@@ -218,19 +218,16 @@ export function createGreenhouseLife(ctx) {
   let target = /** @type {{ kind: string, line: string, pot?: (typeof pots)[number] } | null} */ (null); // what the action button would do now: { kind, pot? }
 
   // a job done: pays AWARDS.greenhousejob once a walk (the walk's own once-a-walk rule: a resumed walk keeps it), counts its journal page when paid, and its line is the toast
-  /** @param {'seeds' | 'water'} job @param {string} page @param {string} key @param {string} label */
-  function jobDone(job, page, key, label) {
+  function jobDone(/** @type {'seeds' | 'water'} */ job, /** @type {string} */ page, /** @type {string} */ key, /** @type {string} */ label) {
     gates[job].drop();
     noteFinish(progression, 'greenhouse', `greenhouse-${job}`, 'greenhouse');
     const paid = log ? log.awardOnce('greenhousejob', JOB_KEYS[job], label) : 0;
     if (paid > 0) { try { progression?.recordSighting?.(page); } catch { /* a stand-in save */ } } else if (!log) say(key, label);
   }
   const wateredCount = () => pots.filter((p) => p.watered).length;
-  /** @param {{ x: number, z: number }} pos */
-  const thirstyNear = (pos) => pots.find((p) => !p.watered && dist(pos, p.sp) < POT_R);
+  const thirstyNear = (/** @type {{ x: number, z: number }} */ pos) => pots.find((p) => !p.watered && dist(pos, p.sp) < POT_R);
 
-  /** @param {{ x: number, z: number } | null | undefined} catPos */
-  function decide(catPos) {
+  function decide(/** @type {{ x: number, z: number } | null | undefined} */ catPos) {
     if (disposed || !catPos || quiet) return null;
     if (gates.seeds.free() && seedState === 'looking' && seeds >= SEEDS && dist(catPos, P.POTTING.tray) < TRAY_R) return { kind: 'sow', line: phrase('greenhouse.seed.prompt') };
     if (!gates.water.free()) return null;
@@ -267,12 +264,10 @@ export function createGreenhouseLife(ctx) {
     } } : {}),
     // the greenhouse's own jobs still to do (the welcome card, game/walkjobs.js)
     jobOffers: () => (quiet ? [] : [...(seedState === 'sown' ? [] : ['seeds']), ...(pots.every((p) => p.watered) ? [] : ['water'])]),
-    /** @param {Parameters<typeof moments.start>[0]} kind @param {Parameters<typeof moments.start>[2]} at */
-    startMoment(kind, at) { return disposed ? false : moments.start(kind, clock, at); }, // (pictures and tests; the walk starts its own)
+    startMoment(/** @type {Parameters<typeof moments.start>[0]} */ kind, /** @type {Parameters<typeof moments.start>[2]} */ at) { return disposed ? false : moments.start(kind, clock, at); }, // (pictures and tests; the walk starts its own)
     get state() { return { seeds, seedState, held, watered: wateredCount(), thirsty: thirsty.slice(), set: set.map((s) => ({ ...s })), allWatered }; },
     get meshes() { return { cues: cues.mesh, packets, sprouts, can, pots: pots.map((p) => p.leaves), clouds: pots.map((p) => p.cloud) }; },
-    /** @param {{ x: number, z: number } | null | undefined} catPos */
-    promptAt(catPos) {
+    promptAt(/** @type {{ x: number, z: number } | null | undefined} */ catPos) {
       target = decide(catPos);
       return target ? target.line : null;
     },
@@ -306,8 +301,7 @@ export function createGreenhouseLife(ctx) {
       }
       return t.kind;
     },
-    /** @param {number} dt @param {number} t */
-    update(dt, t, catPos = /** @type {{ x: number, y: number, z: number } | null} */ (null), camera = /** @type {THREE.Camera | null} */ (null), session = /** @type {import('../types/walkdeps.js').LiveSession & { rest?: { kind?: string } | null } | null} */ (null)) {
+    update(/** @type {number} */ dt, /** @type {number} */ t, catPos = /** @type {{ x: number, y: number, z: number } | null} */ (null), camera = /** @type {THREE.Camera | null} */ (null), session = /** @type {import('../types/walkdeps.js').LiveSession & { rest?: { kind?: string } | null } | null} */ (null)) {
       void camera;
       if (disposed) return;
       gates.seeds.see(session); gates.water.see(session);

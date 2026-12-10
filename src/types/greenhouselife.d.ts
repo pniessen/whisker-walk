@@ -18,7 +18,7 @@ export interface GreenhouseCtx {
   fest?: unknown;
   jobFlags?: unknown;
   fx?: { rainbow?: number | null; [key: string]: unknown } | null;
-  audio?: { findChime?: () => void; [key: string]: unknown } | null;
+  audio?: import('./net.js').AudioApi | null;
   mist?: THREE.Mesh<THREE.BufferGeometry, THREE.MeshBasicMaterial> | null;
   roomMist?: THREE.Mesh<THREE.BufferGeometry, THREE.MeshBasicMaterial> | null;
   koi?: THREE.Object3D | null;
