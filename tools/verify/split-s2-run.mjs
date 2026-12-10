@@ -13,6 +13,7 @@ import { join, dirname, resolve } from 'node:path';
 import { fileURLToPath } from 'node:url';
 import { readPort, connect, evaluate } from '../../scripts/record-page.mjs';
 import { findChrome, chromeArgs, launchCommand } from '../../scripts/soak/chrome.mjs';
+import { trackBrowser } from '../../scripts/browserclose.mjs';
 
 const ROOT = resolve(dirname(fileURLToPath(import.meta.url)), '..', '..');
 const arg = (name, d) => { const i = process.argv.indexOf(`--${name}`); return i > 0 ? process.argv[i + 1] : d; };
@@ -57,13 +58,13 @@ async function main() {
   if (src !== SOURCE) writeFileSync(VIEW, src);
   const vite = spawn('npx', ['vite', '--port', String(port), '--strictPort', '--host', '127.0.0.1'], { cwd: ROOT, stdio: 'ignore' });
   const profile = mkdtempSync(join(tmpdir(), 's2-chrome-'));
-  let chrome = null;
+  let browser = null;
   try {
     for (let i = 0; i < 100 && !(await fetchOk(`http://127.0.0.1:${port}/`)); i++) await sleep(300);
     const args = chromeArgs({ profile, headed: false, w: W, h: H }).filter((a) => a !== 'about:blank');
     args.push('--disable-gpu-vsync', '--disable-frame-rate-limit', 'about:blank');
     const { cmd, args: cargs } = launchCommand(findChrome(), args);
-    chrome = spawn(cmd, cargs, { stdio: 'ignore' });
+    browser = trackBrowser(spawn(cmd, cargs, { stdio: 'ignore' }), { profile });
     const cport = await readPort(profile);
     const target = await (await fetch(`http://127.0.0.1:${cport}/json/new?about:blank`, { method: 'PUT' })).json();
     const cdp = await connect(target.webSocketDebuggerUrl);
@@ -117,7 +118,7 @@ async function main() {
     if (arg('json', null)) writeFileSync(arg('json'), JSON.stringify(out, null, 1));
     console.log(JSON.stringify(out));
   } finally {
-    try { chrome?.kill('SIGKILL'); } catch { /* gone */ }
+    await browser?.close();
     try { vite.kill('SIGTERM'); } catch { /* gone */ }
     await sleep(400);
     rmSync(profile, { recursive: true, force: true });

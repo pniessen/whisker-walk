@@ -103,9 +103,39 @@ export function turnToward(yaw, want, maxStep) {
 export const inRect = (r, x, z, inset = 0) => x >= r.minX + inset && x <= r.maxX - inset && z >= r.minZ + inset && z <= r.maxZ - inset;
 // How far (x, z) is clear of the nearest collider's edge (negative: inside one).
 export function clearance(colliders, x, z) {
+  // Math.hypot is slow: rank every collider by a cheap square root, and take the exact Math.hypot only for the ones
+  // within 1e-9 of the nearest so far (every one within 1e-9 of the nearest of all is among them), so the result is
+  // bit-identical to the plain loop. One that is already too far on x alone costs no square root either.
+  let approx = Infinity, cut = Infinity, best = Infinity;
+  for (let i = 0; i < colliders.length; i++) {
+    const c = colliders[i];
+    const dx = x - c.x;
+    if (Math.abs(dx) - c.r > cut) continue; // its distance is at least this
+    const dz = z - c.z;
+    const a = Math.sqrt(dx * dx + dz * dz) - c.r;
+    if (a <= cut) {
+      best = Math.min(best, Math.hypot(dx, dz) - c.r);
+      if (a < approx) { approx = a; cut = a + 1e-9; }
+    }
+  }
+  if (!Number.isFinite(approx)) return clearanceExact(colliders, x, z);
+  return best;
+}
+/** @param {{x:number,z:number,r:number}[]} colliders @param {number} x @param {number} z */
+function clearanceExact(colliders, x, z) {
   let best = Infinity;
   for (const c of colliders) best = Math.min(best, Math.hypot(x - c.x, z - c.z) - c.r);
   return best;
+}
+// Math.hypot(dx, dz) < r, exactly, calling Math.hypot only when the answer is within a hair of r.
+/** @param {number} dx @param {number} dz @param {number} r */
+export function hypotLt(dx, dz, r) {
+  const d2 = dx * dx + dz * dz;
+  if (!(r > 1e-100 && r < 1e100) || !(d2 < 1e200)) return Math.hypot(dx, dz) < r;
+  const r2 = r * r;
+  if (d2 < r2 * (1 - 1e-9)) return true;
+  if (d2 > r2 * (1 + 1e-9)) return false;
+  return Math.hypot(dx, dz) < r;
 }
 // Moves p out to `margin` from every collider it is too near. Mutates p.
 export function pushOut(p, colliders, margin) {
