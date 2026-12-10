@@ -4,6 +4,8 @@
 // cue that points at it, in both word sets with no banned word; the distance is within sight of that cue; and nothing carried is ever saved.
 // What the code has no concept of is written as it.todo with the reason (the six finds have no on-ground cue yet; the jobs pay and the guide ring points at the bench and the packets).
 import { describe, it, expect, beforeEach, afterEach } from 'vitest';
+import { setCuesForced } from '../src/cues.js';
+beforeEach(() => setCuesForced(false)); // the off path: these tests are about ?cues=0
 import * as THREE from 'three';
 import { stubCanvasDocument } from './helpers/canvas.js';
 import { memoryStorage } from './helpers/storage.js';
