@@ -1,6 +1,8 @@
 import { describe, it, expect, vi } from 'vitest';
 import * as THREE from 'three';
 import { readFileSync } from 'node:fs';
+import { RESERVED_PLACE_IDS } from '../src/reservedplaces.js';
+import { AREA_LOADERS } from '../src/world/areas.js';
 import { stubCanvasDocument } from './helpers/canvas.js';
 import { neutralise, inlineWalkParts } from './helpers/readsrc.js';
 
@@ -44,7 +46,8 @@ it('only the Rooftops, the Old House and Lighthouse Point place moves', async ()
   // built as walk.js builds it: only the Rooftops' record and the house's have
   // `traversal` (Lighthouse Point's stair, milestone 2; the house's climbs up the furniture: Old House step 2, ruling
   // D2; ruling S2-5 records it here).
-  const ids = Object.keys(createProgression({ getItem: () => null, setItem() {} }).state.walks);
+  const ids = Object.keys(createProgression({ getItem: () => null, setItem() {} }).state.walks)
+    .filter((id) => !RESERVED_PLACE_IDS.includes(id) || id in AREA_LOADERS); // (a reserved id has a count before its world is built)
   expect(ids.length).toBeGreaterThan(10);
   const withMoves = [];
   for (const id of ids) {

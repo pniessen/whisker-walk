@@ -13,7 +13,7 @@ The manifest is only a checklist the test can read:
 ## The generator (a world behind a dev switch)
 
 `node scripts/newworld.mjs --id <id> --name "<Name>" [--desc "..."] [--dry]` does the steps below that are the same for every new world, for a world reached only
-with `?<id>=1` (no catalog row, map place, gate, walks key or save change): the loader and entry-module lines (`src/world/areas.js`), the switch (`src/devworlds.js`,
+with `?<id>=1` (no catalog row, map place, gate or save change; no walks key unless the id is reserved, below): the loader and entry-module lines (`src/world/areas.js`), the switch (`src/devworlds.js`,
 which `walk.js` reads, so `walk.js` is never edited again), a `STAGED_AREAS` row (`scripts/buildjson.mjs`), the manifest row, the `features/editions.json` line, the
 `KNOWN_GAPS` entry in `test/worldmanifest.test.js`, and the files `src/world/<id>.js` (a bare walkable place), `<id>plan.js`, `<id>stages.js`, `<id>stageb.js` and
 `test/<id>.contract.test.js`. It refuses an id that is already a world or a `?switch` name in `features/editions.json`, and a name with a quote, apostrophe or backslash, and writes nothing if a table has lost its anchor. `test/newworld.test.js` builds a fixture world
@@ -32,6 +32,21 @@ NOT generated: that is the save and the owner's say (see below). The first world
 
 A new `walks` key or story record changes the saved game: read `docs/save-format.md`, and ask the owner before merging
 (`CLAUDE.md`, "Pull requests and merging").
+
+## Reserved ids: a ladder world needs no save step
+
+Save format 13 registered the id of every world on the build ladder at once (`src/reservedplaces.js`): `hollow`, `bonebrook`,
+`lake`, `fen`, `lakefen`, `venice`, `canal`, `skyreach`, `savanna`, `dunes`, `greatwall`, `terraces`, `paris`, `clockbend` (London),
+`canyon`, `hillpath`, `polder`, `fjord`, `sunreed` (Pyramids), `windisle` (Easter Island). The save already keeps each as a walk
+count, an unlocked place, today's place, a story record, a job place and a race, gift or Winter Lights place. So:
+
+- **Use a reserved id as the world's id.** Putting it on the map (catalog row, map place, story, and `--promote` once the generator
+  has it) then **never raises `SAVE_FORMAT`**: `test/saveids.test.js` already lists the id. The walks line is already in
+  `defaultState()`, so add none.
+- The list is not shown anywhere. Until a world has a catalog row its id is on no map, menu or area list, and today's place being
+  one walks the town. Never remove an id from the list.
+- An id that is **not** on the list is a save-format step of its own. So are a world's keepsakes, journal pages and finds.
+- A reserved id walked with `?<id>=1` is counted in `walks`; the generator writes `walksKey` and no walks gap for it.
 
 ## The row
 

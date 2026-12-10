@@ -1,5 +1,5 @@
 // The world generator (docs/new-world.md): `node scripts/newworld.mjs --id hollow --name "Harvest Hollow" [--desc "..."] [--root DIR] [--dry | --write-golden]`.
-// It writes the steps that are the same for every new world, behind a dev switch (?<id>=1; no catalog row, no map place, no gate, no walks key, no save change):
+// It writes the steps that are the same for every new world, behind a dev switch (?<id>=1; no catalog row, no map place, no gate, no save change; a reserved id, src/reservedplaces.js, already has its walk count):
 //   edits:   src/world/areas.js (loader and entry modules), src/devworlds.js (the switch), scripts/buildjson.mjs (a STAGED_AREAS row), features/worlds.json (the row),
 //            features/editions.json (the line), test/worldmanifest.test.js (KNOWN_GAPS: the tables a dev-switch world has no line in), src/coop/table.js (a solo place),
 //            src/world/holidayspots.js (one string of Winter Lights), and the id in the three tests that list every area by hand (gorgelife, holidaylightsdecor, worldwalk.thumbs)
@@ -21,6 +21,13 @@ function insertInside(src, open, close, text, file) {
 }
 const cap = (id) => id[0].toUpperCase() + id.slice(1);
 
+/** The place ids the save already keeps (src/reservedplaces.js), read from its text so --root works. */
+export function reservedIds(read) {
+  const m = /RESERVED_PLACE_IDS = Object\.freeze\(\[([^\]]*)\]\)/.exec(read('src/reservedplaces.js'));
+  if (!m) throw new Error('src/reservedplaces.js: cannot find RESERVED_PLACE_IDS');
+  return [...m[1].matchAll(/'([a-z]+)'/g)].map((x) => x[1]);
+}
+
 /** The files a world needs, as { edits: { path: newText }, creates: { path: text } }. `read(path)` gives a repo file's text; `exists(path)` says whether it is there. */
 export function generate({ id, name, desc = `${name} (a new world, behind a dev switch)` }, read, exists) {
   if (!/^[a-z]{3,20}$/.test(id)) throw new Error(`id '${id}': use 3 to 20 lowercase letters (it is the file name and the switch)`);
@@ -40,15 +47,16 @@ export function generate({ id, name, desc = `${name} (a new world, behind a dev 
   };
   for (const p of Object.keys(creates)) if (exists(p)) throw new Error(`${p} is already there`);
 
+  const reserved = reservedIds(read).includes(id); // a reserved id is in the save already: its walk count is kept
   const edits = {};
   let s = read('src/world/areas.js');
-  s = insertInside(s, 'const loaders = {', '\n};', `\n  // ${name} (?${id}=1 only: no catalog row, no gate, no walks key; src/world/${id}stages.js).\n  ${id}: () => Promise.all([import('./${id}.js'), import('./${id}stages.js').then((s) => s.load${cap(id)}Stages())]).then(([w]) => own('${id}', w)),`, 'src/world/areas.js');
+  s = insertInside(s, 'const loaders = {', '\n};', `\n  // ${name} (?${id}=1 only: no catalog row, no gate${reserved ? '' : ', no walks key'}; src/world/${id}stages.js).\n  ${id}: () => Promise.all([import('./${id}.js'), import('./${id}stages.js').then((s) => s.load${cap(id)}Stages())]).then(([w]) => own('${id}', w)),`, 'src/world/areas.js');
   s = insertInside(s, 'const entryModules = {', '\n};', `\n  ${id}: Object.freeze(['src/world/${id}.js']), // stage A; the one stage is in STAGED_AREAS (scripts/buildjson.mjs), loaded with it by the loader above`, 'src/world/areas.js');
   edits['src/world/areas.js'] = s;
   edits['src/devworlds.js'] = insertInside(read('src/devworlds.js'), 'const SWITCHES = {', '\n};', `\n  ${id}: (/** @type {URLSearchParams} */ q) => q.get('${id}') === '1',`, 'src/devworlds.js');
   edits['scripts/buildjson.mjs'] = insertInside(read('scripts/buildjson.mjs'), 'export const STAGED_AREAS = Object.freeze([', '\n]);',
     `\n  { id: '${id}', label: '${`${id} stages`.padEnd(14)}', stageCeiling: 65, totalCeiling: 150, stages: [\n    ['${id}b', 'b', ['src/world/${id}stageb.js']], // the drawn pieces: out of the landing\n  ] },`, 'scripts/buildjson.mjs');
-  const worlds = [...rows, { budget: 'staged', flag: null, gate: null, id, jobs: null, map: null, modules: [`src/world/${id}.js`], nameKey: null, region: null, storyPlace: false, storyRecord: null, walksKey: null }]
+  const worlds = [...rows, { budget: 'staged', flag: null, gate: null, id, jobs: null, map: null, modules: [`src/world/${id}.js`], nameKey: null, region: null, storyPlace: false, storyRecord: null, walksKey: reserved ? id : null }]
     .sort((a, b) => (a.id < b.id ? -1 : 1));
   edits['features/worlds.json'] = manifestText(worlds);
   const ed = read('features/editions.json');
@@ -68,7 +76,7 @@ export function generate({ id, name, desc = `${name} (a new world, behind a dev 
   const decor = listed('test/holidaylightsdecor.test.js', /( {4}Object\.assign\(bounds, \{\n)/, (m) => `${m}      ${id}: ${U}_BOUNDS,\n`);
   edits['test/holidaylightsdecor.test.js'] = insertInside(decor, 'const { ROOFS_BOUNDS }', '\nconst { AREA_LOADERS }', `\nconst { ${U}_BOUNDS } = await import('../src/world/${id}plan.js');`, 'test/holidaylightsdecor.test.js');
   edits['test/gorgelife.test.js'] = listed('test/gorgelife.test.js', /(expect\(withLife\((?:false|true)\)\)\.toEqual\(\[)([^\]]*)(\]\))/g, (_m, a, l, c) => `${a}${sortedAdd(l)}${c}`);
-  const gaps = ['catalog', 'walks', 'region', 'map', 'layout', 'land', 'icon', 'jobplaces', 'jobloader', 'picture', 'thumb'].map((k) => `${k}: DEVSWITCH('${id}')`);
+  const gaps = ['catalog', 'walks', 'region', 'map', 'layout', 'land', 'icon', 'jobplaces', 'jobloader', 'picture', 'thumb'].filter((k) => !(reserved && k === 'walks')).map((k) => `${k}: DEVSWITCH('${id}')`);
   const t = read('test/worldmanifest.test.js');
   const gapAt = t.indexOf('const KNOWN_GAPS = {\n');
   if (gapAt < 0) throw new Error('test/worldmanifest.test.js: cannot find KNOWN_GAPS');
