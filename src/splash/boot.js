@@ -1,6 +1,6 @@
-// Loaded first by index.html as its own tiny script. It plays the new loading screen only when asked: `?splash=flat` or
+// Fetched by gate.js (start-up's only piece) when index.html's inline script found a show asked for. It plays the new loading screen only when asked: `?splash=flat` or
 // `?splash=3d` for one page load, or the player's choice in Settings (Drawn or 3D, kept in `ww.splash`'s style field). With neither,
-// it does nothing at all (today's splash and its boot script are untouched). The renderer is fetched lazily and run by the shared
+// it is not fetched, and would do nothing at all (today's splash and its boot script are untouched). The renderer is fetched lazily and run by the shared
 // core (src/splash/show.js). 3-D falls back to the drawn cat for this launch when its code is not ready within ENGINE_MS or fails
 // to load (no WebGL is caught later, inside render3d.js). The choice itself is never changed by a fallback.
 // The iPhone/iPad app's own cover fades when the page says its splash has painted (index.html); the show starts a
