@@ -100,7 +100,7 @@ export function clownPose(f, t, out = {}) {
   const o = /** @type {ClownPose} */ (out); at(T, o);
   const nx = at(T + 0.1, /** @type {ClownPose} */ ({}));
   out.yaw = Math.atan2(nx.x - o.x, nx.z - o.z);
-  out.y = reefY(out.x, out.z) + 0.45 + 0.3 * Math.sin(0.9 * T + ph);
+  out.y = reefY(o.x, o.z) + 0.45 + 0.3 * Math.sin(0.9 * T + ph);
   out.beat = T * 9 + ph;
   out.size = f.size;
   return /** @type {ClownPose} */ (out);
