@@ -1,6 +1,8 @@
 import { installJobTools } from './helpers/jobtools.js';
 // The job, live (place jobs Task 10): src/jobs/live.js with the real core and stub machinery edges.
 import { describe, it, expect, vi, beforeEach, afterEach } from 'vitest';
+import { setCuesForced } from '../src/cues.js';
+beforeEach(() => setCuesForced(false)); // the off path: these tests are about ?cues=0
 import * as THREE from 'three';
 import { watchedNote } from './helpers/joblive.js';
 import { readSource } from './helpers/readsrc.js';

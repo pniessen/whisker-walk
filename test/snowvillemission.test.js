@@ -1,7 +1,9 @@
 // Snowville, milestone V2: Tilly and chapter one. The pure step machine (steps 0 to 2 and the ladder beyond), the sanitiser/merge/table pins, the story's places (clear of
 // every collider, inside the plan's keep-out circles), Tilly's shy follow, and the real life on a bare THREE.Scene: meet, pick up, carry (never saved), light the lantern,
 // the meow's ring, the partner's credit and the `sv-` wire, reduced motion, the one-light rule and both word sets.
-import { describe, it, expect } from 'vitest';
+import { describe, it, expect, beforeEach } from 'vitest';
+import { setCuesForced } from '../src/cues.js';
+beforeEach(() => setCuesForced(false)); // the off path: these tests are about ?cues=0
 import * as THREE from 'three';
 import { readFileSync } from 'node:fs';
 import * as M from '../src/world/snowvillemission.js';
