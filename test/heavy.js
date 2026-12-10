@@ -48,6 +48,7 @@ export const HEAVY_COST = [
   ['builder.test.js', 41],
   ['catmodel.test.js', 40],
   ['coopm5jungle.test.js', 33],
+  ['newworld.smoke.test.js', 32],
   ['gorgelife.test.js', 32],
   ['mergeprops.test.js', 31],
   ['walkready.test.js', 31],
