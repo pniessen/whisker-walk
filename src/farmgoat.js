@@ -5,8 +5,8 @@ import { JOB } from './farmjobids.js';
 import { dist, pt, inWater } from './farmjobutil.js';
 
 /** @typedef {{ x: number, z: number, y?: number, stop?: boolean }} GoatPt */
-/** @typedef {Omit<ReturnType<typeof import('./farmsim.js').createFarmSim>['goats'][number], 'carry' | 'script'> & { carry: string | null, script: ((g: GoatAnimal, dt: number, cat: GoatCat) => void) | null }} GoatAnimal */
-/** @typedef {{ x: number, z: number, perched?: unknown, inWater?: boolean }} GoatCat */
+/** @typedef {import('./types/farmgoats.js').Goat} GoatAnimal */
+/** @typedef {import('./types/farmgoats.js').GoatCat} GoatCat */
 /** @typedef {ReturnType<typeof import('./farmsim.js').createFarmSim>} FarmSim */
 
 const clamp = (/** @type {number} */ v, /** @type {number} */ lo, /** @type {number} */ hi) => Math.min(hi, Math.max(lo, v));
@@ -67,7 +67,7 @@ export function createFarmGoat({ A, area, sim, state, events, advance }) {
   const colliders = area.colliders ?? [];
   const bounds = area.bounds;
   const waters = area.waters ?? [];
-  const hatGoat = /** @type {GoatAnimal} */ (/** @type {unknown} */ (sim.goats[0]));
+  const hatGoat = sim.goats[0];
   const routePoints = goatRoute(A);
   const route = hopLine(routePoints);
   const stops = routePoints.map((p, i) => (p.stop ? route.cum[i] : null)).filter((s) => s !== null);
