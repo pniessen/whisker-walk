@@ -13,6 +13,7 @@
 import * as THREE from 'three';
 import { phrase } from '../clanphrases.js';
 import { createPathRide, stepPath, hopOffSpot } from './pathride.js';
+import { createRideLeap, createCameraHandback } from '../game/rideleap.js';
 import * as C from './crystalcartplan.js';
 import * as D from './crystalcartparts.js';
 import { crystalY } from './crystalplan.js';
@@ -48,6 +49,7 @@ export function createCartLive(ctx) {
   let wantOff = false;
   let camera = /** @type {THREE.Camera | null} */ (null);
   let camW = 0;
+  const handback = createCameraHandback(); // the ride's framing, given back gently once she is off
   let clock = 0;
   let rode = false;
   const seatRec = { x: 0, z: 0, y: /** @type {number} */ (C.CART.seatY), yaw: 0, pose: 'requestPet', ride: false };
@@ -66,6 +68,10 @@ export function createCartLive(ctx) {
     spot.pos.set(ride.x, cart.group.position.y + C.SPOT.up, ride.z);
   }
 
+  const leap = createRideLeap({ floor: (x, z) => gy(x, z), reducedMotion });
+  const aim = { x: 0, y: 0, z: 0 };
+  const seatAt = () => { aim.x = ride.x; aim.z = ride.z; aim.y = gy(ride.x, ride.z) + Math.max(0.05, C.CART.seatY + C.CART.lift); return aim; };
+
   // ---- the walk's hooks (session.fair) ---------------------------------------------------------------------------------------
   function seatCat(cat, player, session) {
     seatRec.x = ride.x;
@@ -80,16 +86,17 @@ export function createCartLive(ctx) {
     session.idleTime = 0;
   }
 
-  const blocked = (session) => !!session?.perched;
+  const blocked = (session) => !!(session?.perched || session?.leaping);
 
+  // she leaps in (game/rideleap.js); the cart waits for her (step() holds it) and goes on once she has landed
   function board(cat, player, session) {
-    riding = true;
-    player.halt?.();
-    session.perched = seatRec;
-    if (session.fair) session.fair.riding = { id: 'crystal-cart' };
-    if (ride.dwell > BOARD_DWELL) ride = { ...ride, dwell: BOARD_DWELL };
-    seatCat(cat, player, session);
-    if (!rode) { rode = true; try { ctx.progression?.recordSighting?.('cccart'); } catch { /* a stand-in save */ } }
+    leap.begin({ cat, player, session }, { to: seatAt, land: () => {
+      riding = true;
+      if (session.fair) session.fair.riding = { id: 'crystal-cart' };
+      if (ride.dwell > BOARD_DWELL) ride = { ...ride, dwell: BOARD_DWELL };
+      seatCat(cat, player, session);
+      if (!rode) { rode = true; try { ctx.progression?.recordSighting?.('cccart'); } catch { /* a stand-in save */ } }
+    } });
   }
 
   function getOut(cat, player, session, spots = C.HOP_SPOTS) {
@@ -98,10 +105,9 @@ export function createCartLive(ctx) {
     session.perched = null;
     session.perchHold = null;
     if (session.fair) session.fair.riding = null;
-    player.perchY = 0;
-    cat.position.set(to.x, gy(to.x, to.z), to.z);
     cat.rotation.set(0, ride.heading + Math.PI, 0);
-    player.halt?.();
+    const down = { x: to.x, y: gy(to.x, to.z), z: to.z };
+    leap.begin({ cat, player, session }, { to: () => down }, true); // and a jump down, the same way
   }
 
   function step(dt, t, cat, player, session) {
@@ -110,7 +116,7 @@ export function createCartLive(ctx) {
       const d = player.inputDirection();
       input = { fwd: d.x * Math.sin(ride.heading) + d.z * Math.cos(ride.heading), side: 0 };
     }
-    ride = stepPath(ride, input, dt, C.CART_SPEC, C.TRACK_PATH);
+    if (!leap.boarding) ride = stepPath(ride, input, dt, C.CART_SPEC, C.TRACK_PATH);
     if (riding) {
       before.x = cat.position.x; before.y = cat.position.y; before.z = cat.position.z;
       seatCat(cat, player, session);
@@ -122,6 +128,7 @@ export function createCartLive(ctx) {
         const vx = camera.position.x - c.x, vy = camera.position.y - c.y, vz = camera.position.z - c.z;
         camera.position.set(c.x + vx * out, c.y + vy * out + SEAT_FRAME.camUp * camW, c.z + vz * out);
         camera.lookAt(c.x, c.y + 0.54, c.z);
+        handback.keep(camera, c, camW);
       }
     }
   }
@@ -133,12 +140,13 @@ export function createCartLive(ctx) {
       if (!installed) return;
       const { cat, player, session } = args;
       ticked = true;
-      if (wantOn && !riding) { wantOn = false; if (!blocked(session)) board(cat, player, session); }
+      leap.step(dt);
+      if (wantOn && !riding && !leap.on) { wantOn = false; if (!blocked(session)) board(cat, player, session); }
       if (wantOff && riding) { wantOff = false; getOut(cat, player, session); }
       wantOn = false;
       wantOff = false;
       step(dt, t, cat, player, session);
-      if (!riding && camW > 0) { camW = Math.max(0, camW - dt * SEAT_FRAME.camEase * (camW + 0.3)); if (camW < 0.004) camW = 0; }
+      if (!riding && camW > 0) { camW = Math.max(0, camW - dt * SEAT_FRAME.camEase * (camW + 0.3)); if (camW < 0.004) camW = 0; handback.ease(camera, cat.position, camW); }
     },
     late(dt, t, args) {
       if (!riding) return prev().late?.(dt, t, args);
@@ -147,10 +155,11 @@ export function createCartLive(ctx) {
       session.perchHold = seatRec;
       return undefined;
     },
-    jump(...a) { return riding ? false : (prev().jump?.(...a) ?? false); },
-    pawKind(...a) { return riding ? 'none' : (prev().pawKind?.(...a) ?? null); },
-    canBoard(...a) { return riding ? false : (prev().canBoard?.(...a) ?? false); },
+    jump(...a) { return leap.on ? true : riding ? false : (prev().jump?.(...a) ?? false); },
+    pawKind(...a) { return riding || leap.on ? 'none' : (prev().pawKind?.(...a) ?? null); },
+    canBoard(...a) { return riding || leap.on ? false : (prev().canBoard?.(...a) ?? false); },
     groundSpot(...a) {
+      if (leap.on) { const at = leap.spot; return { x: at.x, z: at.z }; }
       if (!riding) return prev().groundSpot?.(...a) ?? null;
       const to = hopOffSpot(ride, C.PLATFORM_SPOTS); // a walk that ends on the cart is saved on a platform
       return { x: to.x, z: to.z };
@@ -169,7 +178,7 @@ export function createCartLive(ctx) {
   function decide(catPos) {
     if (!catPos) return null;
     if (riding) return { kind: 'off', line: phrase('crystal.wc.cart.off') };
-    if (blocked(hookSession) || ride.dwell <= 0.05) return null; // only while it waits on a platform
+    if (leap.on || blocked(hookSession) || ride.dwell <= 0.05) return null; // only while it waits on a platform
     return dist(catPos, ride) <= C.CART.reach ? { kind: 'on', line: phrase('crystal.wc.cart.board') } : null;
   }
 
@@ -197,7 +206,7 @@ export function createCartLive(ctx) {
       clock += d;
       camera = cam ?? camera;
       if (session) install(session);
-      if (!ticked) ride = stepPath(ride, null, d, C.CART_SPEC, C.TRACK_PATH); // (the walk's hook did not run this frame: the cart still moves)
+      if (!ticked && !leap.boarding) ride = stepPath(ride, null, d, C.CART_SPEC, C.TRACK_PATH); // (the walk's hook did not run this frame: the cart still moves)
       ticked = false;
       place(clock);
     },
@@ -205,6 +214,7 @@ export function createCartLive(ctx) {
       // a walk that ends while she rides: set her down on a platform, the fair she found put back
       const s = hookSession;
       if (riding && s?.cat && ctxPlayer) getOut(s.cat, ctxPlayer, s, C.PLATFORM_SPOTS);
+      leap.finish(); // no walk is left to land her in: straight to the ground
       if (s && installed) {
         if (s.perched === seatRec) { s.perched = null; s.perchHold = null; }
         if (s.fair && s.fair !== hookOrig) s.fair = hookOrig;

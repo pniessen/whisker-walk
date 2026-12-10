@@ -4,6 +4,7 @@
 // whatever. The setting is read each time the picker opens, so a change needs no reload. This is all start-up carries: the keeper
 // (src/worldwalk/index.js createDoor) and the map itself arrive with the chunk, on the first look at Change place.
 import { note } from '../diagnostics.js';
+import { readMemory } from '../render/adaptive.js';
 import { safeStorage } from '../safestorage.js';
 import { createSettings } from '../settings.js';
 
@@ -38,7 +39,7 @@ export function createWalkMapDoor(o) {
   /** @type {ReturnType<typeof import('../worldwalk/index.js').createDoor> | null} */ let kept = null; // the keeper, once it is here
   let addressSeen = false;
   const style = () => walkMapStyle(undefined, o.settings);
-  const ask = () => (door ??= import('../worldwalk/index.js').then((m) => (kept = m.createDoor({ ...o, style }))).catch((err) => { door = null; throw err; }));
+  const ask = () => (door ??= import('../worldwalk/index.js').then((m) => (kept = m.createDoor({ ...o, style, storage: safeStorage(), lite: readMemory(safeStorage()).rung >= 6 }))).catch((err) => { door = null; throw err; }));
   return {
     on: () => { const search = addressSeen ? '' : undefined; addressSeen = true; return walkMapOn(search, undefined, o.settings); }, // the address speaks once per page, so the switch can be turned back
     /** What the frame holds until the chunk arrives. */

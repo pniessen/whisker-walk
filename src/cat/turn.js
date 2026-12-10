@@ -67,6 +67,7 @@ const ease = (/** @type {number} */ dt, /** @type {number} */ tau) => 1 - Math.e
 
 const _e = new THREE.Euler(), _q = new THREE.Quaternion(), _c = new THREE.Vector3(), _box = new THREE.Box3();
 const HEAD_MID = new WeakMap(); // head part -> its box's middle (head frame), as the bumps measure it
+/** @param {import('three').Object3D} cat @param {import('three').Object3D} head */ export const primeHeadMid = (cat, head) => { if (!HEAD_MID.has(head)) headMid(cat, head); }; // askpet.js: measured at first sight of her, in the pose she walks in
 
 /** @typedef {{ t: number, yaw: number, debt: number, h: number, s: number, p: number, tail: number, tailV: number, lean: number, ph: number, w: number, tx: number, on: boolean }} TurnRecord */
 
@@ -120,12 +121,7 @@ function step(r, turned, dt, speed, standing, reducedMotion) {
 /** @param {import('three').Object3D} cat @param {TurnRecord} r @param {number} k */
 function bend(cat, r, k) {
   const { body, head, tail, tailPivots, legs } = cat.userData.parts;
-  const x0 = headMid(cat, head), z0h = _c.z;
-  head.rotation.y += clamp(TURN.head * r.h, TURN.headMax) * k;
-  head.rotation.z += r.lean * TURN.leanHead;
-  headMid(cat, head);
-  head.position.x += x0 - _c.x;
-  head.position.z += z0h - _c.z;
+  turnHeadInPlace(cat, head, 0, clamp(TURN.head * r.h, TURN.headMax) * k, r.lean * TURN.leanHead);
   const B = clamp(TURN.shoulders * r.s - TURN.hips * r.p, TURN.bodyMax) * k;
   body.rotation.y += B;
   body.rotation.z += r.lean; // + rolls the cat's left side down: into a left turn (+ heading rate)
@@ -141,6 +137,18 @@ function bend(cat, r, k) {
   const ta = clamp(r.tail, TURN.tailMax) * k;
   for (let i = 0; i < tailPivots.length; i++) tailPivots[i].rotation.y += ta * (TURN.tailShare[i] ?? 0);
   if (r.w > 0) stepPaws(legs, r);
+}
+
+// Turn her head about the middle of its box, not its own pivot, so it stays where it was on the ground.
+/** @param {import('three').Object3D} cat @param {import('three').Object3D} head @param {number} rx @param {number} ry @param {number} rz */
+export function turnHeadInPlace(cat, head, rx, ry, rz) {
+  const x0 = headMid(cat, head), z0 = _c.z;
+  head.rotation.x += rx;
+  head.rotation.y += ry;
+  head.rotation.z += rz;
+  headMid(cat, head);
+  head.position.x += x0 - _c.x;
+  head.position.z += z0 - _c.z;
 }
 
 // Her head box's middle in the cat's frame (into _c; answers its x), as the head stands now.

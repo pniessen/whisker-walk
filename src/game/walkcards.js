@@ -9,9 +9,8 @@ import { jobsOn } from '../jobs/jobflag.js';
 import { storyRow } from '../placestory/hook.js';
 import { PAW } from '../ui/pawicon.js';
 import { carryLabel } from '../carry.js';
-import { clampZoomStep, maxZoomStep } from '../camzoom.js';
 import { jobPauseProps, jobPauseHtml } from './walkjobs.js';
-import { pauseSoundHtml, pauseSoundOf } from './pausebits.js';
+import { pauseSoundOf } from './pausebits.js';
 import { tvState, padHtml } from '../tvseam.js';
 import { line as tutorialLine } from '../tutorialwords.js';
 
@@ -42,48 +41,41 @@ export function cardMode(s) {
 // still be skipped, a third, quiet button, "Skip the lesson"; and on the
 // guided first walk's Ready? card (a keyboard, before the walk has begun) one
 // line of controls in place of the list, which the pause card keeps.
-// `sound` ({ sound, music }: each on or off, from settings; pauseSoundOf
-// below) adds the Sound and Music switches under the resume button, so a
-// child on a touch screen can turn the sound down without ending the walk.
-// Not on the Ready? card: nothing has been heard yet.
-// With them (controls review, 2026-11-19) the camera's four View steps, as
-// chips: the + and − buttons left the walk screen (pinch and the wheel stay),
-// and this is where the view is picked now. The den stops at Middle
-// (camzoom.js), so Far and Farther are greyed there. In a walk together the
-// key list adds the chat keys.
+// The paused card is trimmed to the essentials (the owner, 2026-12-08): her cat, the title, Keep exploring, Head home and, with a place story,
+// Story so far. The rank line, the day's errands (the HUD has them), the Sound and Music switches, the View row and the controls list are not on
+// it: the settings stay in Settings, M still toggles sound and the wheel still zooms. (`_sound` is kept so callers need not change.) The Ready?
+// card keeps its controls list.
 // `note`: one line why she is back on the card (a walk-on that could not
 // go). A toast would sit under the card, so the card carries it; it is drawn
 // only when passed, so the next time the card is drawn it is gone.
-export function pauseCardFor(s, touch, sound = /** @type {ReturnType<typeof pauseSoundOf>} */ (null), note = /** @type {string | null} */ (null)) {
+export function pauseCardFor(s, touch, _sound = /** @type {ReturnType<typeof pauseSoundOf>} */ (null), note = /** @type {string | null} */ (null)) {
   const mode = cardMode(s);
   const L = s.lesson;
-  const max = maxZoomStep(s.areaId);
-  const view = sound && Number.isInteger(sound.zoom) ? { step: clampZoomStep(sound.zoom, max), max } : null;
   return pauseCardHtml({
     welcome: mode === 'paused' ? null : s.welcome, touch, portrait: s.portrait, mode,
     skip: !!L && !L.finished && !L.skipped,
     oneLine: mode === 'ready' && !touch && L?.kind === 'first' && !L.skipped,
-    story: !!s.storyOn, rank: s.rankTitle, sound, view, room: !!s.net, note,
+    story: !!s.storyOn, room: !!s.net, note,
     // Back to where she came from: only after a gate or a gateway, started walk, solo or a room's host.
-    back: mode === 'paused' && s.arrivedVia && s.backName && (!s.net || s.net.isHost?.()) ? s.backName : null, ...jobPauseProps(s), // (a job walk adds its premise and the day's extras)
+    back: mode === 'paused' && s.arrivedVia && s.backName && (!s.net || s.net.isHost?.()) ? s.backName : null, ...jobPauseProps(s), // (a job walk adds its premise)
   });
 }
-export function pauseCardHtml({ welcome, touch, portrait = /** @type {string | null} */ (null), mode = 'ready', skip = false, oneLine = false, sound = /** @type {ReturnType<typeof pauseSoundOf>} */ (null), view = /** @type {{ step: number, max: number } | null} */ (null), room = false, note = /** @type {string | null} */ (null), back = /** @type {string | null} */ (null), story = false, extras = null, premise = null, extrasLabel = '', rank = '' }) {
+export function pauseCardHtml({ welcome, touch, portrait = /** @type {string | null} */ (null), mode = 'ready', skip = false, oneLine = false, room = false, note = /** @type {string | null} */ (null), back = /** @type {string | null} */ (null), story = false, premise = null }) {
   // TV mode with the pad as the input: the pad's words, with button pictures (src/tv/padwords.js).
   const pad = (id) => (tvState.input === 'pad' ? tvState.padLine?.(id) : null);
-  const padSegs = pad(oneLine ? 'ready.keys' : 'pad.pause.controls')?.split(' · ');
+  const padSegs = mode !== 'ready' ? null : pad(oneLine ? 'ready.keys' : 'pad.pause.controls')?.split(' · ');
   const go = pad(mode === 'ready' ? 'pad.go' : 'pad.keep');
   return `<div class="pause-card" role="dialog" aria-modal="true" aria-labelledby="pause-title"><div class="screen-panel">
     ${portrait ? `<img class="screen-cat" src="${escapeHtml(portrait)}" alt="">` : ''}
     <div class="screen-body"><h1 id="pause-title">${CARD_TITLE[mode] ?? CARD_TITLE.ready}</h1>
     ${welcome ? `<p class="home-welcome">${escapeHtml(tvState.on && mode === 'back' ? welcome.replace(/^Welcome back!\s*/, '') : welcome)}</p>` : ''}${note ? `
-    <p class="pause-note" role="status">${escapeHtml(note)}</p>` : ''}${rank && mode === 'paused' ? `<p class="pause-rank">🏆 ${escapeHtml(rank)}</p>` : ''}${jobPauseHtml({ mode, premise, extras, extrasLabel })}
+    <p class="pause-note" role="status">${escapeHtml(note)}</p>` : ''}${jobPauseHtml({ mode, premise })}
     <div class="screen-actions">
-      <button id="btn-resume" class="${mode === 'ready' ? 'primary' : 'choice choice-stay'}">${(go && padHtml(go)) || resumeLabel(mode, touch)}</button>${sound && mode !== 'ready' ? pauseSoundHtml(sound, view) : ''}
+      <button id="btn-resume" class="${mode === 'ready' ? 'primary' : 'choice choice-stay'}">${(go && padHtml(go)) || resumeLabel(mode, touch)}</button>
       ${back ? `<button id="btn-back" class="secondary">${escapeHtml(phrase('walk.back', back))}</button>` : ''}${story ? '<button id="btn-story" class="secondary">Story so far</button>' : ''}<button id="btn-end" class="${mode === 'ready' ? 'secondary' : 'choice choice-home'}">Head home</button>${skip ? `
       <button id="${SKIP_LESSON_ID}" class="quiet">${escapeHtml(tutorialLine('guide.skip'))}</button>` : ''}
     </div>
-    <p class="controls-hint">${hintHtml(padSegs ?? (oneLine ? [tutorialLine('ready.keys')] : touch ? TOUCH_HINT : room ? [...KEYS_HINT, ...ROOM_KEYS_HINT] : KEYS_HINT))}</p></div></div></div>`;
+    ${mode === 'ready' ? `<p class="controls-hint">${hintHtml(padSegs ?? (oneLine ? [tutorialLine('ready.keys')] : touch ? TOUCH_HINT : room ? [...KEYS_HINT, ...ROOM_KEYS_HINT] : KEYS_HINT))}</p>` : ''}</div></div></div>`;
 }
 export const SKIP_LESSON_ID = 'btn-skip-lesson';
 // The places with a story card (ui/storycard.js, a lazy chunk; test/storycards.test.js checks the list against the catalog there).

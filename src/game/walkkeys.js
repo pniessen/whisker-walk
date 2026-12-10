@@ -13,12 +13,26 @@ import { hintMax } from '../hints.js';
 import { line as tutorialLine } from '../tutorialwords.js';
 import { PAUSE_SOUND_ID } from './walk.js';
 
+// M, and the HUD's speaker button: settings.muted is the single source of truth (see applySettings); this just flips it, as the homebase
+// checkbox does. Audio only reads it back through applySettings()'s audio.setMuted() call.
+export function toggleMuted(/** @type {Pick<import('../types/walkkeys.js').WalkKeysDeps, 'settings' | 'applySettings' | 'homebase' | 'hud' | 'overlay'>} */ { settings, applySettings, homebase, hud, overlay }) {
+  const next = !settings.get('muted');
+  settings.set('muted', next);
+  applySettings();
+  homebase.refresh();
+  const sw = /** @type {HTMLInputElement | null} */ (overlay.querySelector(`#${PAUSE_SOUND_ID}`));
+  if (sw) sw.checked = !next; // the pause card's Sound switch, if it is up
+  hud.toast(next ? 'Sound off 🔇' : 'Sound on 🔊');
+  return next;
+}
+
 /** @param {import('../types/walkkeys.js').WalkKeysDeps} deps */
 export function createWalkKeys({
   sessionStore, player, hud, settings, progression, homebase, overlay,
   applySettings, handleInteract, doMeow, doPounceOrClimb, doCameraToggle, zoomBy,
   doc = document, // the page; a test hands its own
 }) {
+  hud.onSoundTap(() => toggleMuted({ settings, applySettings, homebase, hud, overlay })); // the HUD's speaker button: the M key's own flip
   doc.addEventListener('keydown', (e) => {
     const session = sessionStore.get();
     // Clan Life Part 2: while the fight sheet is up, every key is the fight's
@@ -55,16 +69,7 @@ export function createWalkKeys({
       doMeow();
     }
     if (e.code === 'KeyM' && !typing) {
-      // settings.muted is the single source of truth (see applySettings) —
-      // M just flips it, same as the homebase checkbox does; audio only
-      // ever reads it back via applySettings()'s audio.setMuted() call.
-      const next = !settings.get('muted');
-      settings.set('muted', next);
-      applySettings();
-      homebase.refresh();
-      const sw = /** @type {HTMLInputElement | null} */ (overlay.querySelector(`#${PAUSE_SOUND_ID}`));
-      if (sw) sw.checked = !next; // the pause card's Sound switch, if it is up
-      hud.toast(next ? 'Sound off 🔇' : 'Sound on 🔊');
+      toggleMuted({ settings, applySettings, homebase, hud, overlay });
     }
     // T threw the yarn ball until the controls review (2026-11-19); yarn balls
     // lie around to find now. For her first few walks after, T says so,
@@ -80,7 +85,7 @@ export function createWalkKeys({
         !session.cameraMode && session.freezeTime <= 0) {
       doPounceOrClimb();
     }
-    if (e.code === 'KeyC' && session && player.engaged) {
+    if (e.code === 'KeyC' && session && player.engaged && !e.repeat) {
       doCameraToggle();
     }
     // + / = zoom in, - zooms out, by character first (non-US layouts) then

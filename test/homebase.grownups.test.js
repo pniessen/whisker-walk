@@ -109,11 +109,11 @@ describe('the For grown-ups sheet id', () => {
 });
 
 describe('the Menu\'s doors', () => {
-  it('menu has seven tiles (My cat before My den) then a Settings row, and no For grown-ups door (owner, 2026-12-07: its rows are under Settings > Advanced settings)', () => {
+  it('menu has eight tiles (My cats after Play together, the login tile before My den) then a Settings row, and no For grown-ups door (owner, 2026-12-07: its rows are under Settings > Advanced settings)', () => {
     setup();
     openSheet('menu');
     const h = html();
-    expect(tileOrder(h)).toEqual(['together', 'colony', 'journal', 'album', 'skills', 'sync', '#btn-visit-den']);
+    expect(tileOrder(h)).toEqual(['together', 'mycats', 'colony', 'journal', 'album', 'skills', 'sync', '#btn-visit-den']);
     expect(tilesOf(h)).not.toContain('data-dr-sheet="controls"');
     expect(outsideTiles(h)).toContain('<button class="hb-row" data-dr-sheet="controls">');
     expect(count(h, 'data-dr-sheet="controls"')).toBe(1);
@@ -135,16 +135,16 @@ describe('the Menu\'s doors', () => {
     setup({ state: (st) => { st.edition = 'legacy'; } });
     openSheet('menu');
     const h = html();
-    expect(tileOrder(h)).toEqual(['together', 'colony', 'journal', 'album', 'skills', 'sync', '#btn-visit-den']);
+    expect(tileOrder(h)).toEqual(['together', 'mycats', 'colony', 'journal', 'album', 'skills', 'sync', '#btn-visit-den']);
     expect(outsideTiles(h)).toContain('<button class="hb-row" data-dr-sheet="controls">');
     expect(count(h, 'data-dr-sheet="grownups"')).toBe(0);
     for (const id of ['settings', 'code']) expect(h).not.toContain(`data-dr-sheet="${id}"`);
   });
-  it('offline (no rooms, no cloud): four tiles and the den, no Play together, and nothing throws', () => {
+  it('offline (no rooms, no cloud): five tiles and the den, no Play together, and nothing throws', () => {
     expect(() => setup({ rooms: null, sync: null })).not.toThrow();
     expect(() => openSheet('menu')).not.toThrow();
     const h = html();
-    expect(tileOrder(h)).toEqual(['colony', 'journal', 'album', 'skills', '#btn-visit-den']);
+    expect(tileOrder(h)).toEqual(['mycats', 'colony', 'journal', 'album', 'skills', '#btn-visit-den']);
     expect(h).not.toContain('data-dr-sheet="together"');
     expect(count(h, 'data-dr-sheet="grownups"')).toBe(0);
     expect(() => openSheet('grownups')).not.toThrow(); // the old id still opens Settings with Advanced open

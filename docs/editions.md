@@ -9,12 +9,12 @@ Status: on | off | flag (off by default, behind a switch; ios/android have no ad
 
 | Edition | missing | flag-only | differs |
 |---|---|---|---|
-| web | 0 | 15 | 0 |
-| ios | 0 | 13 | 0 |
-| android | 0 | 13 | 0 |
-| board | 0 | 13 | 0 |
-| family | 0 | 15 | 0 |
-| swift | 25 | 0 | 3 |
+| web | 0 | 20 | 0 |
+| ios | 0 | 17 | 0 |
+| android | 0 | 17 | 0 |
+| board | 0 | 18 | 0 |
+| family | 0 | 20 | 0 |
+| swift | 32 | 0 | 4 |
 
 ## All entries
 
@@ -47,6 +47,7 @@ Status: on | off | flag (off by default, behind a switch; ios/android have no ad
 | family-extra-place | build:__PRIVATE_FAMILY__ (off in every build but the family one) | na | na | na | na | on | na |
 | crystal-echo-deep | ?deep (on; ?deep=0 turns it off) | on | on | on | on | on | on |
 | board-build | build:__BOARD__ (off except vite --mode board / board-family) | na | na | na | on | na | na |
+| board-table-map | ?table (off) | flag | na | na | on | flag | na |
 | board-spotter | ?spotter (off) | na | na | na | flag | na | na |
 | board-piecelab | ?piecelab (off) | na | na | na | flag | na | na |
 | board-save-mirror |  | na | na | na | on | na | na |
@@ -64,16 +65,20 @@ Status: on | off | flag (off by default, behind a switch; ios/android have no ad
 | monthly-events | ?monthly (off; ?monthly=1 turns it on, ?monthly=2027-02 pins a month) | flag | flag | flag | flag | flag | missing |
 | park-nestday | ?nestday (off; builders and playtests only) | flag | flag | flag | flag | flag | na |
 | map-style | ?mapstyle (diorama; ?mapstyle=board picks the board style) | on | on | on | on | on | missing |
-| map-table | ?table (off on a desk (?table=1), on in Board builds; nothing built yet) | flag | flag | flag | on | flag | missing |
 | map-daynight | ?hour (the real clock; ?hour=21.5 shows another hour; off under the board map style) | on | on | on | on | on | missing |
 | den-upstairs | ?upstairs (off; ?upstairs=1 turns it on) | flag | flag | flag | flag | flag | missing |
+| bonus-moonflower | ?teasel ?moonday (off) | flag | flag | flag | flag | flag | missing |
+| bonus-roundup | ?roundup ?roundupday (off; ?roundup=1 turns it on; ?roundupday=1 makes every Farm walk a new day (builders and playtests only)) | flag | flag | flag | flag | flag | missing |
+| bonus-pocket | ?pocket ?pocketday (off; ?pocket=1 turns it on; ?pocketday=1 makes every Snowville walk a new day (builders and playtests only)) | flag | flag | flag | flag | flag | missing |
 | raft-arc | ?raft (off) | flag | flag | flag | flag | flag | missing |
 | long-dry | ?longdry (on; ?longdry=0 turns it off) | on | on | on | on | on | missing |
 | mochi-arc | ?mochi (on; ?mochi=0 turns it off) | on | on | on | on | on | on |
 | role-quests | ?rolequests (off) | flag | flag | flag | flag | flag | missing |
 | jobs | ?jobs ?jobdev (on; ?jobs=0 turns them off; ?jobdev picks one for a test) | on | on | on | on | on | on |
+| cue-language | ?cues (off) | flag | flag | flag | flag | flag | missing |
 | needs-two | ?needstwo (off) | flag | flag | flag | flag | flag | missing |
 | errands-marlo-pip |  | on | on | on | on | on | differs (owner chose errands open to every cat, not only the story cat) |
+| errands-one-list |  | on | on | on | on | on | differs (the Swift edition keeps its own goals box and pause menu) |
 | daily-race |  | on | on | on | on | on | on |
 | race-week | ?raceweek (off) | flag | flag | flag | flag | flag | missing |
 | birthday-surprise | ?bday (off (a calendar date turns it on too)) | flag | flag | flag | flag | flag | missing |
@@ -81,12 +86,14 @@ Status: on | off | flag (off by default, behind a switch; ios/android have no ad
 | guided-walk |  | on | on | on | on | on | on |
 | journal |  | on | on | on | on | on | on |
 | skills |  | on | on | on | on | on | missing |
+| job-roofs-long-leap |  | on | on | on | on | on | missing |
 | den-shop |  | on | on | on | on | on | on |
 | den-wishes |  | on | on | on | on | on | missing |
 | paw-cart | ?cart ?cartweek (off; ?cartweek pins the week) | flag | flag | flag | flag | flag | missing |
 | wardrobe |  | on | on | on | on | on | on |
 | cat-body |  | on | on | on | on | on | on |
 | clans |  | on | on | on | on | on | on |
+| flow-fights | ?flow (off; ?flow=1 turns it on for one page load, never saved) | flag | flag | flag | flag | flag | missing |
 | rival-patrols-strays |  | on | on | on | on | on | missing |
 | series-switch |  | on | on | on | on | on | on |
 | seasons |  | on | on | on | on | on | missing |
@@ -95,6 +102,8 @@ Status: on | off | flag (off by default, behind a switch; ios/android have no ad
 | music-two | ?music2 (off) | flag | flag | flag | na | flag | na |
 | haptics |  | on | on | on | na | na | on |
 | controls |  | on | on | on | on | on | on |
+| cat-tail-head-life |  | on | on | on | on | on | missing |
+| cat-sit-move |  | on | on | on | on | on | missing |
 | accessibility |  | on | on | on | on | on | on |
 | tv-mode | ?tv ?profile (off; offered once on a TV-like device; ?tv=0 declines; ?profile forces a device profile) | on | on | on | on | on | on |
 | couch-play | ?coop (off; ?coop=1 / ?coop=0 override one page load) | on | on | on | on | on | on |

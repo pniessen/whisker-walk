@@ -14,14 +14,15 @@
 // =============================================================================
 import { phrase } from '../clanphrases.js';
 import './reefsealridewords.js';
+import { createRideLeap, createCameraHandback } from '../game/rideleap.js';
 
 export const SEAL_RIDE = Object.freeze({ reach: 3.6, seconds: 40, seatUp: 0.3, camOut: 0.35, camUp: 0.4, camEase: 2.4, friendLapse: 60, journalKey: 'reef-seal-ride', journalPage: 'rfseal' });
 const SEAT_ID = 'reef-seal';
 
 // createSealRide({ ride: sea.ride, reefY, player, say, log, progression, sendEvent }) -> { on, off, promptAt, interact, update, credit, hooks, install, state, dispose }
-export function createSealRide(ctx) {
+export function createSealRide(/** @type {import('../types/reefsealride.js').SealRideCtx} */ ctx) {
   const { ride, reefY, player: ctxPlayer = null } = ctx;
-  const gy = (x, z) => reefY(x, z);
+  const gy = (/** @type {number} */ x, /** @type {number} */ z) => reefY(x, z);
   let mine = -1; // the seal she rides, or -1
   let ridden = 0; // seconds on this ride
   let clock = 0;
@@ -30,18 +31,23 @@ export function createSealRide(ctx) {
   let wantOff = false;
   let camera = /** @type {import('three').Camera | null} */ (null);
   let camW = 0;
-  let hookSession = /** @type {{ cat?: import('three').Object3D, perched?: unknown, perchHold?: unknown, fair?: { update?: ((...a: unknown[]) => unknown), late?: ((...a: unknown[]) => unknown), jump?: ((...a: unknown[]) => unknown), pawKind?: ((...a: unknown[]) => unknown), groundSpot?: ((...a: unknown[]) => unknown), riding?: { id?: string } | null } | null } | null} */ (null);
-  let hookOrig = /** @type {{ update?: ((...a: unknown[]) => unknown), late?: ((...a: unknown[]) => unknown), jump?: ((...a: unknown[]) => unknown), pawKind?: ((...a: unknown[]) => unknown), groundSpot?: ((...a: unknown[]) => unknown), riding?: { id?: string } | null } | null | undefined} */ (null);
+  const handback = createCameraHandback(); // the ride's framing, given back gently once she is off
+  let hookSession = /** @type {import('../types/reefsealride.js').SealSession | null} */ (null);
+  let hookOrig = /** @type {import('../types/reefsealride.js').SealFair | null | undefined} */ (null);
   let installed = false;
   let told = false;
-  const friends = {}; // seal index -> the clock at which a partner's claim lapses
+  const friends = /** @type {Record<string, number>} */ ({}); // seal index -> the clock at which a partner's claim lapses
   const seatRec = { x: 0, z: 0, y: 0.9, yaw: 0, pose: 'requestPet', swim: true, reefRide: true, ride: false };
   const before = { x: 0, y: 0, z: 0 };
   const spot = { x: 0, z: 0 };
+  const leap = createRideLeap({ floor: gy, reducedMotion: !!ctx.reducedMotion });
+  const aim = { x: 0, y: 0, z: 0 };
+  let claim = -1; // the seal she is in the air toward: hers from the take-off
 
   const lapse = () => { for (const k of Object.keys(friends)) if (clock > friends[k]) { ride.release(Number(k), 'friend'); delete friends[k]; } };
-  const send = (ev) => { try { ctx.sendEvent?.(ev); } catch { /* no room */ } };
+  const send = (/** @type {import('../types/reefsealride.js').SealEvent} */ ev) => { try { ctx.sendEvent?.(ev); } catch { /* no room */ } };
 
+  /** @param {import('three').Object3D} cat @param {import('../types/reefsealride.js').SealPlayer} player @param {import('../types/reefsealride.js').SealSession} session */
   function seatCat(cat, player, session) {
     const v = ride.pose(mine);
     const y = v.y + SEAL_RIDE.seatUp * v.size;
@@ -57,31 +63,37 @@ export function createSealRide(ctx) {
     session.idleTime = 0;
   }
 
-  const blocked = (session) => !!session?.perched; // a mount's rider (or anyone on a perch) is not offered a seal
+  const blocked = (/** @type {import('../types/reefsealride.js').SealSession | null | undefined} */ session) => !!(session?.perched || session?.leaping); // a mount's rider (or anyone on a perch) is not offered a seal
 
+  /** @param {number} i @param {import('three').Object3D} cat @param {import('../types/reefsealride.js').SealPlayer} player @param {import('../types/reefsealride.js').SealSession} session */
   function board(i, cat, player, session) {
     if (!ride.hold(i, 'me')) return false;
-    mine = i;
-    ridden = 0;
-    player.halt?.();
+    claim = i;
     player.clearFloat?.();
-    session.perched = seatRec;
-    if (session.fair) session.fair.riding = { id: SEAT_ID, rideId: 'reef' };
-    seatCat(cat, player, session);
     send({ kind: 'seal-in', seal: i });
-    if (!told) {
-      told = true;
-      try {
-        ctx.log?.awardOnce?.('reeffind', SEAL_RIDE.journalKey, phrase('reef.sealride.find'));
-        ctx.progression?.recordSighting?.(SEAL_RIDE.journalPage);
-      } catch { /* a stand-in save */ }
-    }
-    ctx.say?.(phrase('reef.sealride.tip'));
+    // she leaps onto its back wherever it has swum to (game/rideleap.js); the ride's clock and the stick start once she has landed
+    const to = () => { const v = ride.pose(i); aim.x = v.x; aim.y = v.y + SEAL_RIDE.seatUp * v.size; aim.z = v.z; return aim; };
+    leap.begin({ cat, player, session }, { to, abort: () => { claim = -1; ride.release(i, 'me'); send({ kind: 'seal-out', seal: i }); }, land: () => {
+      claim = -1;
+      mine = i;
+      ridden = 0;
+      if (session.fair) session.fair.riding = { id: SEAT_ID, rideId: 'reef' };
+      seatCat(cat, player, session);
+      if (!told) {
+        told = true;
+        try {
+          ctx.log?.awardOnce?.('reeffind', SEAL_RIDE.journalKey, phrase('reef.sealride.find'));
+          ctx.progression?.recordSighting?.(SEAL_RIDE.journalPage);
+        } catch { /* a stand-in save */ }
+      }
+      ctx.say?.(phrase('reef.sealride.tip'));
+    } });
     return true;
   }
 
-  // Off the seal: the cat stays where she is (in the water a float, one metre over the seabed at least), nothing is left held.
-  function getOut(cat, player, session, soft = false) {
+  // Off the seal: a jump down to the seabed under it (at once when the walk ends or something else has taken her), nothing is left held.
+  /** @param {import('three').Object3D | null} cat @param {import('../types/reefsealride.js').SealPlayer | null} player @param {import('../types/reefsealride.js').SealSession | null | undefined} session */
+  function getOut(cat, player, session, soft = false, jumpDown = true) {
     const i = mine;
     mine = -1;
     ridden = 0;
@@ -91,16 +103,23 @@ export function createSealRide(ctx) {
       if (session.perchHold === seatRec) session.perchHold = null;
       if (session.fair?.riding?.id === SEAT_ID) session.fair.riding = null;
     }
-    if (player) player.perchY = 0;
-    if (cat) {
+    if (cat && player && session && jumpDown) {
       const x = cat.position.x; const z = cat.position.z;
-      cat.position.set(x, Math.max(cat.position.y, gy(x, z) + 0.05), z);
+      const down = { x, y: gy(x, z) + 0.05, z };
+      leap.begin({ cat, player, session }, { to: () => down }, true);
+    } else {
+      if (player) player.perchY = 0;
+      if (cat) {
+        const x = cat.position.x; const z = cat.position.z;
+        cat.position.set(x, Math.max(cat.position.y, gy(x, z) + 0.05), z);
+      }
+      player?.halt?.();
     }
-    player?.halt?.();
     send({ kind: 'seal-out', seal: i });
     if (soft) ctx.say?.(phrase('reef.sealride.end'));
   }
 
+  /** @param {number} dt @param {import('three').Object3D} cat @param {import('../types/reefsealride.js').SealPlayer} player @param {import('../types/reefsealride.js').SealSession} session */
   function drive(dt, cat, player, session) {
     before.x = cat.position.x; before.y = cat.position.y; before.z = cat.position.z;
     ridden += dt;
@@ -110,9 +129,11 @@ export function createSealRide(ctx) {
       camera.position.set(camera.position.x + cat.position.x - before.x, camera.position.y + cat.position.y - before.y, camera.position.z + cat.position.z - before.z);
       camW += (1 - camW) * Math.min(1, dt * SEAL_RIDE.camEase);
       applyCamera(cat.position, ride.pose(mine));
+      handback.keep(camera, cat.position, camW);
     }
   }
 
+  /** @param {{ x: number, y: number, z: number }} c @param {import('../types/reefsealride.js').SealPose} v */
   function applyCamera(c, v) {
     if (!camera || !c) return;
     const out = 1 + SEAL_RIDE.camOut * camW;
@@ -122,10 +143,11 @@ export function createSealRide(ctx) {
     camera.lookAt(c.x + Math.sin(v.yaw) * 1.0, c.y + 0.5, c.z + Math.cos(v.yaw) * 1.0);
   }
 
-  const step = (dt, { cat, player, session }) => {
+  const step = (/** @type {number} */ dt, /** @type {import('../types/reefsealride.js').SealWho} */ { cat, player, session }) => {
     if (!installed) return;
-    if (mine >= 0 && session.perched !== seatRec) { getOut(cat, player, session); return; } // something else took her off the seat
-    if (wantOn >= 0 && mine < 0) { const i = wantOn; wantOn = -1; if (!blocked(session)) board(i, cat, player, session); }
+    leap.step(dt);
+    if (mine >= 0 && session.perched !== seatRec) { getOut(cat, player, session, false, false); return; } // something else took her off the seat
+    if (wantOn >= 0 && mine < 0 && !leap.on) { const i = wantOn; wantOn = -1; if (!blocked(session)) board(i, cat, player, session); }
     if (wantOff && mine >= 0) { wantOff = false; getOut(cat, player, session); }
     wantOn = -1;
     wantOff = false;
@@ -135,14 +157,20 @@ export function createSealRide(ctx) {
     } else if (camW > 0) {
       camW = Math.max(0, camW - dt * SEAL_RIDE.camEase * (camW + 0.3));
       if (camW < 0.004) camW = 0;
+      handback.ease(camera, cat.position, camW);
     }
   };
   const hooks = {
+    /** @param {number} dt @param {number} t @param {import('../types/reefsealride.js').SealWho} c */
     update(dt, t, c) { hookOrig?.update?.(dt, t, c); step(dt > 0 ? Math.min(dt, 0.25) : 0, c); },
+    /** @param {number} dt @param {number} t @param {{ session?: import('../types/reefsealride.js').SealSession | null }} c */
     late(dt, t, c) { hookOrig?.late?.(dt, t, c); if (mine >= 0 && c.session) c.session.perchHold = seatRec; },
-    jump(c) { return mine >= 0 ? false : (hookOrig?.jump?.(c) ?? false); },
-    pawKind(...a) { return mine >= 0 ? 'none' : (hookOrig?.pawKind?.(...a) ?? null); },
+    /** @param {unknown} c */
+    jump(c) { return leap.on ? true : mine >= 0 ? false : (hookOrig?.jump?.(c) ?? false); },
+    /** @param {...unknown} a */
+    pawKind(...a) { return mine >= 0 || leap.on ? 'none' : (hookOrig?.pawKind?.(...a) ?? null); },
     groundSpot() {
+      if (leap.on) { const at = leap.spot; spot.x = at.x; spot.z = at.z; return spot; }
       if (mine < 0) return hookOrig?.groundSpot?.() ?? null;
       const v = ride.pose(mine);
       spot.x = v.x; spot.z = v.z;
@@ -150,6 +178,7 @@ export function createSealRide(ctx) {
     },
   };
 
+  /** @param {import('../types/reefsealride.js').SealSession | null | undefined} session */
   function install(session) {
     if (installed || !session) return;
     hookSession = session;
@@ -159,8 +188,8 @@ export function createSealRide(ctx) {
   }
 
   // The two prompt sources: `off` is asked first (while she rides, nothing else may hide "Hop off"), `on` is asked last (the Sealab's hatch, a chest and Marlo win).
-  const decideOn = (catPos) => {
-    if (!catPos || mine >= 0 || blocked(hookSession)) return null;
+  const decideOn = (/** @type {{ x: number, y: number, z: number } | null | undefined} */ catPos) => {
+    if (!catPos || mine >= 0 || leap.on || blocked(hookSession)) return null;
     const i = ride.near(catPos, SEAL_RIDE.reach);
     return i >= 0 ? { kind: 'on', seal: i, line: phrase('reef.sealride.on') } : null;
   };
@@ -172,7 +201,7 @@ export function createSealRide(ctx) {
     return w.kind;
   };
   const offSource = { promptAt() { want = mine >= 0 ? { kind: 'off', line: phrase('reef.sealride.off') } : null; return want ? want.line : null; }, interact: press };
-  const onSource = { promptAt(catPos) { want = decideOn(catPos); return want ? want.line : null; }, interact: press };
+  const onSource = { promptAt(/** @type {{ x: number, y: number, z: number } | null | undefined} */ catPos) { want = decideOn(catPos); return want ? want.line : null; }, interact: press };
 
   return {
     on: onSource,
@@ -181,8 +210,9 @@ export function createSealRide(ctx) {
     install,
     get riding() { return mine >= 0; },
     get state() { return { riding: mine >= 0, seal: mine, ridden, camW }; },
-    promptAt(catPos) { return offSource.promptAt() ?? onSource.promptAt(catPos); },
+    promptAt(/** @type {{ x: number, y: number, z: number } | null | undefined} */ catPos) { return offSource.promptAt() ?? onSource.promptAt(catPos); },
     interact: press,
+    /** @param {number} dt @param {number} t @param {unknown} catPos @param {import('three').Camera | null | undefined} cam @param {import('../types/reefsealride.js').SealSession | null | undefined} session */
     update(dt, t, catPos, cam, session) {
       clock += dt > 0 ? dt : 0;
       camera = cam ?? camera;
@@ -190,6 +220,7 @@ export function createSealRide(ctx) {
       lapse();
     },
     // a partner's ride: 'seal-in' takes a seal for them, 'seal-out' gives it back; a seal she holds herself stays hers
+    /** @param {import('../types/reefsealride.js').SealEvent | null | undefined} ev */
     credit(ev) {
       if (!ev || typeof ev !== 'object') return null;
       const i = ev.seal;
@@ -208,7 +239,8 @@ export function createSealRide(ctx) {
     },
     dispose() {
       const s = hookSession;
-      if (mine >= 0) getOut(s?.cat ?? null, ctxPlayer, s);
+      if (mine >= 0) getOut(s?.cat ?? null, ctxPlayer, s, false, false);
+      leap.finish(); // no walk is left to land her in
       for (const k of Object.keys(friends)) ride.release(Number(k), 'friend');
       if (s && installed) {
         if (s.perched === seatRec) { s.perched = null; s.perchHold = null; }

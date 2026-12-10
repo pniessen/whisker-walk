@@ -2,6 +2,8 @@ import * as THREE from 'three';
 import { litMaterial } from './render/materials.js';
 import { nearestDry } from './world/water.js';
 import { groundOf } from './ground.js';
+import { cuesOn } from './cues.js';
+import { pawDecal } from './cuemarks.js';
 
 export function rollTreats(rng, pois, count = 2) {
   return rollTreatsAt(rng, pois, count).map((t) => t.treat);
@@ -155,12 +157,13 @@ export function createScent(scene, area, rng) {
   // `rand` is the wobble's source: the walk's stream unless a caller hands in
   // its own (the stand-still sniff, which must not draw from the stream).
   function layTrail(from, to, { steps = 7, life = 8, peak = 0.85, color = 0xf2e04e, rand = rng } = /** @type {any} */ ({})) {
+    const cue = cuesOn(), yaw = Math.atan2(to.x - from.x, to.z - from.z); // ?cues=1: every trail is the one paw print in the one colour, whatever `color` asks
     for (const p of trailPoints(from, to, rand, steps)) {
-      const decal = new THREE.Mesh(
+      const decal = cue ? pawDecal(yaw, peak) : new THREE.Mesh(
         new THREE.CircleGeometry(0.14, 8),
         new THREE.MeshBasicMaterial({ color, transparent: true, opacity: peak })
       );
-      decal.rotation.x = -Math.PI / 2;
+      if (!cue) decal.rotation.x = -Math.PI / 2;
       decal.position.set(p.x, ground.y(p.x, p.z) + 0.03, p.z);
       scene.add(decal);
       decals.push({ mesh: decal, life, peak });
@@ -288,7 +291,7 @@ export function createScent(scene, area, rng) {
           // trail every few seconds, which would have turned a rounding error
           // into a real per-walk leak. Each decal owns its geometry and
           // material outright — nothing else references them.
-          d.mesh.geometry.dispose();
+          if (!d.mesh.userData.sharedGeometry) d.mesh.geometry.dispose(); // (a cue print's shape is shared)
           d.mesh.material.dispose();
           decals.splice(decals.indexOf(d), 1);
         }

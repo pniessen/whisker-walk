@@ -11,6 +11,9 @@ import { longDryNext } from './longdry/nextwords.js';
 import { soFarNow } from './longdry/sofar.js';
 import { PLACE_STORIES } from './list.js';
 import { raftOn } from '../raftflag.js';
+import { teaselOn } from '../teaselflag.js';
+import { roundupOn } from '../roundupflag.js';
+import { pocketOn } from '../pocketflag.js';
 import { TERRITORIES, dueOn } from './longdry/rules.js';
 import { cardHint } from './park/help.js';
 
@@ -146,7 +149,46 @@ const RAFT_CARD = {
     ? ['The planks are on your raft.', 'Something still glints out on the sandbar.']
     : ['An old raft. It needs five things.', 'First, planks: there is driftwood along the water’s edge.']),
 };
-export const cardsNow = () => (raftOn() ? { ...STORY_CARDS, seaside: RAFT_CARD } : STORY_CARDS);
+// Gaffer's Round-up's card, only with ?roundup=1: so it is not in STORY_CARDS, and every reader asks cardsNow(). (No `done` lines: when the
+// round-up is told, the Farm's own card is back.)
+/** @type {import('../types/placestory.js').StoryCardDef} */
+const ROUNDUP_CARD = {
+  title: 'Gaffer’s Round-up',
+  preview: 'Gaffer the old sheepdog lies by his kennel and whines toward the hen run. There are no hens in it.',
+  soFar: (rec) => [
+    'Gaffer’s hips are stiff. You are his legs.',
+    ...(rec.step >= 1 ? ['The gap in the hen run is mended.'] : []),
+    ...(rec.step >= 2 ? ['Four hens are home. One more is still out.'] : []),
+    ...(rec.step >= 3 ? ['All five hens are home, and a gust has let them out again.'] : []),
+  ].slice(-3),
+};
+// Pocket and the Snow's card, only with ?pocket=1 (Snowville has no other story card).
+/** @type {import('../types/placestory.js').StoryCardDef} */
+const POCKET_CARD = {
+  title: 'Pocket and the Snow',
+  preview: 'A shy hare peeks out of a burrow in the fir wood, and is gone. She has never come out for anyone.',
+  soFar: (rec) => [
+    'Pocket the hare wants a friend, and only knows one game: hide, and be found.',
+    ...(rec.step >= 1 ? ['Her paw prints lead to the pond.'] : []),
+    ...(rec.step >= 3 ? ['You found her at the pond and by the snowman.'] : []),
+    ...(rec.step >= 4 ? ['The little fox has woken. It follows you at a distance.'] : []),
+  ].slice(-3),
+};
+// The Moonflower's card, only with ?teasel=1 (the Greenhouse's usual card is back once the flower has opened).
+/** @type {import('../types/placestory.js').StoryCardDef} */
+const MOONFLOWER_CARD = {
+  title: 'The Moonflower',
+  preview: 'A hedgehog waits beside a flower bud that has never opened.',
+  soFar: (rec) => [
+    'A hedgehog waits beside a flower bud that has never opened.',
+    ...(rec.step >= 1 ? ['Teasel showed you the bud.'] : []),
+    ...(rec.step >= 2 ? ['The bud has had a drink.'] : []),
+    ...(rec.step >= 3 ? ['The bud is plump and trembling.'] : []),
+  ].slice(-3),
+  lines: (rec) => (rec?.done ? null : rec && rec.step ? MOONFLOWER_CARD.soFar?.(rec) ?? null : [MOONFLOWER_CARD.preview]),
+};
+/** @returns {Record<string, import('../types/placestory.js').StoryCardDef>} */
+export const cardsNow = () => (raftOn() || roundupOn() || teaselOn() || pocketOn() ? { ...STORY_CARDS, ...(raftOn() ? { seaside: RAFT_CARD } : {}), ...(roundupOn() ? { farm: ROUNDUP_CARD } : {}), ...(teaselOn() ? { greenhouse: MOONFLOWER_CARD } : {}), ...(pocketOn() ? { snowville: POCKET_CARD } : {}) } : STORY_CARDS);
 
 const say = (/** @type {import('../types/placestory.js').StoryText} */ t) => (typeof t === 'function' ? t() : t);
 

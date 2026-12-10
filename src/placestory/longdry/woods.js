@@ -193,6 +193,13 @@ function build(host, due) {
       if (!walk.reducedMotion && !host.reducedMotion) floating.float.position.y = AFLOAT + Math.sin(clock * 2.2) * 0.035;
       for (const a of all) a.animate(dt);
     },
+    // what the open step wants of her, for the cue marks (?cues=1)
+    cue() {
+      const old0 = old[0].group.position;
+      if (stage === 'meet') return { key: 'meet', goal: old0, caller: old0, n: said };
+      if (stage === 'follow' || stage === 'drink') return { key: 'follow', goal: pool };
+      return stage === 'stick' ? { key: 'stick', goal: stickAt, take: [stickAt] } : null;
+    },
     soFar() {
       if (stage === 'meet') return said ? [words.nowListen()] : null;
       if (stage === 'stick') return [words.nowStick()];

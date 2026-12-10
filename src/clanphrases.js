@@ -489,13 +489,15 @@ const LATER = Object.freeze({
   // the Menu's tile and the sheet's heading for the player's own group of cats
   'menu.myCats': () => `My ${groupWord()}`,
   // the Menu's tile for the cat login sheet (save / load my cat on any device)
-  'menu.myCat': 'My cat',
+  'menu.myCat': 'Use my cat on another device',
   // the Journal's quiet line where the stray friends used to be; reads the tile's phrase when called
   'journal.friendsMoved': () => `Your cat friends are in ${phrase('menu.myCats')} now ›`,
 
   // ---- the passport's new-stamp line and the pause card's Back button (interconnectivity I4) ----
   'passport.stamp': (place) => `A new stamp: ${place}`,
   'walk.back': (place) => `Back to ${place}`,
+  // One kind of small thing to do (the owner, 2026-12-08): Today's errands, the daily tallies and the world errands in one list. The same in every set.
+  'errands.today': "Today's errands",
   'goals.home': 'All done! Head home whenever you like 🏡',
   // Light the Lights (src/game/winterlights.js): the walk summary's lines, the same in every set
   'winter.lit': (n) => `✨ ${n} more ${n === 1 ? 'light is' : 'lights are'} lit here`,
@@ -649,6 +651,14 @@ const LATER = Object.freeze({
   'wear.cosybeanie.name': 'Cosy Mitten Beanie',
   'wear.kindnesscap.name': 'Kindness Cap',
   'wear.clovercap.name': 'Lucky Clover Cap',
+  'wear.eggbonnet.name': 'Egg Hunt Bonnet',
+  'wear.petalcollar.name': 'Petal Collar',
+  'wear.shellcharm.name': 'Shell Charm',
+  'wear.fireflylantern.name': 'Firefly Lantern',
+  'wear.kitetail.name': 'Kite Tail',
+  'wear.acornsatchel.name': 'Acorn Satchel',
+  'wear.pumpkinhat.name': 'Pumpkin Hat',
+  'wear.leafscarf.name': 'Leaf Scarf',
   'wear.monthlyPrize': 'Earned in a monthly hunt',
   // The holiday outfits (src/foundwear/holidaywear.js): real-world holiday words, the same in every set. Winter Lights, earned.
   'wear.lanterncharm.name': 'Lantern Charm',
@@ -669,6 +679,16 @@ const LATER = Object.freeze({
   'wear.geltpouch.name': 'Gelt Pouch',
   'wear.snowflakesweater.name': 'Silver Snowflake Sweater',
   'wear.menorahglow.name': 'Menorah Glow',
+  // Held (save format 9, HOLIDAY_WEAR_HELD): Harvest Moon, Spring Bloom, Summer Splash, Friendship Day, Moonlit Masquerade, the Ride pack. Not shown yet.
+  'wear.moonlanterncollar.name': 'Moon Lantern Collar', 'wear.harveststrawhat.name': 'Harvest Straw Hat', 'wear.plaidscarf.name': 'Plaid Scarf',
+  'wear.applebasket.name': 'Apple Basket', 'wear.harvestvest.name': 'Harvest Knit Vest', 'wear.littleharvestmoon.name': 'Little Harvest Moon',
+  'wear.daisycollar.name': 'Daisy Chain Collar', 'wear.wateringcan.name': 'Little Watering Can', 'wear.sprouthat.name': 'Sprout Sunhat',
+  'wear.blossomcrown.name': 'Blossom Crown', 'wear.lollycollar.name': 'Ice-Lolly Collar', 'wear.sunvisor.name': 'Sun Visor',
+  'wear.duckring.name': 'Duck Ring', 'wear.lollyshades.name': 'Lolly Shades', 'wear.friendcharm.name': 'Friendship Charm',
+  'wear.plumehat.name': 'Parade Plume Hat', 'wear.masqbow.name': 'Masquerade Bow', 'wear.smileylantern.name': 'Smiley Lantern Collar',
+  'wear.starrycape.name': 'Starry Cape', 'wear.dressupcoat.name': 'Dress-up Coat', 'wear.masquerademask.name': 'Masquerade Mask',
+  'wear.pompomhat.name': 'Pompom Hat', 'wear.skisash.name': 'Ski Sash', 'wear.longshiphat.name': 'Longship Cap',
+  'wear.furcollar.name': 'Fur Collar', 'wear.aviatorcap.name': 'Aviator Cap', 'wear.cloudscarf.name': 'Cloud Scarf',
   // The Jungle lodge's found anklets (a placeholder name, the same in every set)
   'wear.fernanklet.name': 'Fern Anklet',
   // Lighthouse Point's journal pages (src/lighthousepages.js): drawn before the place is ever walked, so they are
