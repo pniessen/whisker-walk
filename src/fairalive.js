@@ -29,13 +29,14 @@ export const ALIVE = Object.freeze({
   lucky: Object.freeze({ every: 75, odds: 0.45, len: 40, near: 4.5 }),
   paper: Object.freeze([0xe8403a, 0xf7c93b, 0x3b8de0, 0x4cb860, 0xe86aa8, 0xffffff]),
 });
-const hash = (n, s) => { let h = (Math.imul(n | 0, 0x9e3779b1) ^ Math.imul(s | 0, 0x85ebca6b)) | 0; h ^= h >>> 15; h = Math.imul(h, 0x2c1b3c6d); h ^= h >>> 13; return (h >>> 0) / 4294967296; };
-const smooth = (a, b, x) => { const t = Math.min(1, Math.max(0, (x - a) / (b - a))); return t * t * (3 - 2 * t); };
+const hash = (/** @type {number} */ n, /** @type {number} */ s) => { let h = (Math.imul(n | 0, 0x9e3779b1) ^ Math.imul(s | 0, 0x85ebca6b)) | 0; h ^= h >>> 15; h = Math.imul(h, 0x2c1b3c6d); h ^= h >>> 13; return (h >>> 0) / 4294967296; };
+const smooth = (/** @type {number} */ a, /** @type {number} */ b, /** @type {number} */ x) => { const t = Math.min(1, Math.max(0, (x - a) / (b - a))); return t * t * (3 - 2 * t); };
 
 // whether a spot is on the midway or round the plaza (where the fair's confetti and popcorn lie)
-export const littered = (x, z) => (Math.abs(x) < 8 && z > 8) || Math.hypot(x, z) < 14;
+export const littered = (/** @type {number} */ x, /** @type {number} */ z) => (Math.abs(x) < 8 && z > 8) || Math.hypot(x, z) < 14;
 
 // Where the firework of cycle `n` goes off (a point in the sky), and how far along `T` is in its cycle.
+/** @param {number} T */
 export function fireAt(T) {
   const per = ALIVE.fireEvery;
   const n = Math.floor(T / per);
@@ -44,6 +45,7 @@ export function fireAt(T) {
 }
 
 // the hot-air balloon (null when none is up): drifts across the sky behind the big wheel
+/** @param {number} T */
 export function balloonAt(T) {
   const B = ALIVE.balloon; const n = Math.floor(T / B.every); const local = T - n * B.every;
   if (hash(n, 21) >= B.odds || local >= B.len) return null;
@@ -51,13 +53,15 @@ export function balloonAt(T) {
   return { n, x: s * WIND.x, y: B.y + 1.2 * Math.sin(u * 7), z: -50 + hash(n, 23) * 6 + s * WIND.z };
 }
 // a burst of confetti cannons from the big wheel: seconds since it went off, or -1
+/** @param {number} T */
 export function cannonAt(T) {
   const C = ALIVE.cannon; const n = Math.floor(T / C.every); const local = T - n * C.every;
   return hash(n, 31) < C.odds && local < C.life ? local : -1;
 }
 // a flock of paper lanterns rising at dusk: seconds into it, or -1
-export const flockAt = (T) => { const F = ALIVE.flock; const n = Math.floor(T / F.every); const l = T - n * F.every; return hash(n, 41) < F.odds && l < F.len ? l : -1; };
+export const flockAt = (/** @type {number} */ T) => { const F = ALIVE.flock; const n = Math.floor(T / F.every); const l = T - n * F.every; return hash(n, 41) < F.odds && l < F.len ? l : -1; };
 // the lucky bulb: { n, x, y, z, local } while one is up (a bulb on a stall's front that turns gold when she passes)
+/** @param {number} T */
 export function luckyAt(T) {
   const L = ALIVE.lucky; const n = Math.floor(T / L.every); const local = T - n * L.every;
   if (hash(n, 51) >= L.odds || local >= L.len) return null;
@@ -66,6 +70,7 @@ export function luckyAt(T) {
 }
 
 let _dot = /** @type {THREE.DataTexture | null} */ (null); let _soft = /** @type {THREE.DataTexture | null} */ (null);
+/** @param {boolean} soft */
 function dot(soft) { // the round sprite (soft: beauty pass 7's own, a gentle falloff all the way out, for haze and halos)
   if (soft ? _soft : _dot) return soft ? _soft : _dot;
   const n = 16; const d = new Uint8Array(n * n * 4);
@@ -77,6 +82,7 @@ function dot(soft) { // the round sprite (soft: beauty pass 7's own, a gentle fa
   if (soft) _soft = t; else _dot = t;
   return t;
 }
+/** @param {number} count @param {number} size @param {boolean} additive @param {string} name @param {boolean} [soft] */
 function makePoints(count, size, additive, name, soft = false) {
   const pos = new Float32Array(count * 3).fill(-999);
   const col = new Float32Array(count * 3);
@@ -99,7 +105,7 @@ function makePoints(count, size, additive, name, soft = false) {
 
 // createFairAlive({ scene, reducedMotion, scale }) -> { update(dt, T, catPos, lit, speed), counts, dispose() }
 // scale: the quality tier's ambientScale (1, 0.5, 0.25): the pools shrink with it.
-export function createFairAlive({ scene, reducedMotion = false, scale = 1, area = /** @type {{ rides?: { crystalBall?: THREE.Object3D, merryGoRound?: { musicBoxDrum?: THREE.Object3D } }, anchors?: { wheelHub?: { x: number, y: number, z: number } } } | null} */ (null), onEvent = /** @type {any} */ (() => {}), weather = null, ground, fest: festOpts = {} }) {
+export function createFairAlive({ scene = /** @type {THREE.Scene} */ (/** @type {unknown} */ (undefined)), reducedMotion = false, scale = 1, area = /** @type {{ rides?: { crystalBall?: THREE.Object3D, merryGoRound?: { musicBoxDrum?: THREE.Object3D } }, anchors?: { wheelHub?: { x: number, y: number, z: number } } } | null} */ (null), onEvent = /** @type {any} */ (() => {}), weather = null, ground = /** @type {typeof import('./ground.js').FLAT_GROUND | undefined} */ (undefined), fest: festOpts = {} }) {
   const k = Math.max(0.25, Math.min(1, Number.isFinite(scale) ? scale : 1));
   const nBits = reducedMotion ? 0 : Math.max(4, Math.round(ALIVE.bits * k));
   const nSteam = reducedMotion ? 0 : Math.max(2, Math.round(ALIVE.steam * k));
@@ -130,12 +136,13 @@ export function createFairAlive({ scene, reducedMotion = false, scale = 1, area 
   if (area?.rides?.merryGoRound?.musicBoxDrum) { area.rides.merryGoRound.musicBoxDrum.updateWorldMatrix(true, false); area.rides.merryGoRound.musicBoxDrum.getWorldPosition(calli); }
   const wx = reducedMotion ? null : createFairWx({ scene, area, k, onEvent, weather, ground, hub, mgr: { x: 0, z: 0 }, calli, bulbs: ALIVE.bulbs, glow: { pos: glow.pos, col: glow.col, siz: glow.siz, at: nSteam + 2 + nLant }, bits: { pos: bits.pos, col: bits.col, siz: bits.siz, at: nBits + nDrift }, fire: { pos: fire.pos, col: fire.col, siz: fire.siz, at: nSpark, n: wc.fire } });
   const vistas = createVistas({ scene, glow: { pos: vis.pos, col: vis.col, siz: vis.siz, at: 0 }, pts: vis.pts, geo: vis.geo, k, reducedMotion, ground, onEvent });
-  const puff = (x, z, n = 16, big = 1) => { for (let i = 0; i < n; i++) spawn(x, z, big > 1 ? 12 : 9, 0, big); };
+  const puff = (/** @type {number} */ x, /** @type {number} */ z, n = 16, big = 1) => { for (let i = 0; i < n; i++) spawn(x, z, big > 1 ? 12 : 9, 0, big); };
   const pals = createFairPals({ scene, reducedMotion, scale: k, makePoints, hub: area?.anchors?.wheelHub ? hub : null, ground, onEvent, puff });
   const fest = festOpts === false ? null : createFairFest({ scene, area, ground, reducedMotion, k, calli, bulbs: ALIVE.bulbs, onEvent, ...festOpts }); // beauty pass 9: festive evenings, the season's goods, pass 8's cues, a calm display (fairfest.js)
-  const voice = createFairVoice({ motion: !reducedMotion, k, pals, puff, cue: fest ? (what, x, z) => fest.cue(what, x, z) : null, onEvent }); // beauty pass 8: her call and her landings answered (fairvoice.js)
+  const voice = createFairVoice({ motion: !reducedMotion, k, pals, puff, cue: fest ? (/** @type {string} */ what, /** @type {number} */ x, /** @type {number} */ z) => fest.cue(what, x, z) : null, onEvent }); // beauty pass 8: her call and her landings answered (fairvoice.js)
 
   let sizeDirty = false;
+  /** @param {number} x @param {number} z @param {number} speed @param {number} yaw @param {number} [big] */
   function spawn(x, z, speed, yaw, big = 1) {
     const s = kick[slot]; if (bits.siz[slot] !== big) { bits.siz[slot] = big; sizeDirty = true; } slot = (slot + 1) % kick.length; n++; // (big: her landing's puff is made of larger scraps)
     const paper = littered(x, z);
@@ -155,7 +162,7 @@ export function createFairAlive({ scene, reducedMotion = false, scale = 1, area 
     fest,
     counts: { pals: pals.counts, bits: nBits, steam: nSteam, spark: nSpark, drift: nDrift, lanterns: nLant, paper: nPaper },
     // update(dt, T, catPos {x, z}, lit 0..1 (the fair's lights), speed m/s, yaw)
-    update(dt, T, catPos, lit = 0, speed = 0, yaw = 0) {
+    update(/** @type {number} */ dt, /** @type {number} */ T, /** @type {{ x: number, z: number } | null} */ catPos, lit = 0, speed = 0, yaw = 0) {
       pals.update(dt, T, catPos, lit, speed);
       voice.update(dt, T, catPos);
       if (reducedMotion) { vistas.update(Math.max(0, Math.min(dt, 0.25)) || 0, T, catPos, yaw, lit, speed); return; } // (only the warm light)
