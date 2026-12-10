@@ -196,8 +196,9 @@ export function createWorldScene({ reduced = false, createRenderer = () => new W
   const tmp = new Vector3();
   const far = new Vector3();
 
+  const posed = cam.pose(); // filled anew each time
   function aim() {
-    const p = cam.pose();
+    const p = cam.pose(posed);
     camera.position.set(p.pos.x, p.pos.y, p.pos.z);
     camera.lookAt(p.look.x, p.look.y, p.look.z);
     camera.updateMatrixWorld(true);

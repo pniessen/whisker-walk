@@ -1,6 +1,7 @@
 // The elder's quest (src/rolequest/elderdeeds.js, anchors.js, look.js, words.js, index.js): the three deeds as machines on a stand-in host,
 // the whole quest end to end through the controller (three deeds, then the ceremony, then the role is hers), her grey muzzle (colour only),
 // the words in both sets, and that nothing of it shows without ?rolequests=1.
+import { eachRow } from './helpers/eachrow.js';
 import { describe, it, expect, vi, afterEach } from 'vitest';
 import * as THREE from 'three';
 import { stubCanvasDocument } from './helpers/canvas.js';
@@ -46,8 +47,8 @@ function walk(deed, a, b, pace, after = 0) {
   return stay(deed, b, after) ?? r;
 }
 
-describe.each(A.CLAN_PLACES)('the elder deeds in %s', (place) => {
-  it('the stories: sit still beside the elder and the kits come and sit; moving about starts the hearing over', () => {
+describe('the elder deeds', () => {
+  it('every place: the stories: sit still beside the elder and the kits come and sit; moving about starts the hearing over', () => eachRow(A.CLAN_PLACES, String, (place) => {
     const { host, tools, scene } = stage();
     const me = A.sitSpot(place);
     const d = D.storiesDeed(host, place, tools);
@@ -61,8 +62,8 @@ describe.each(A.CLAN_PLACES)('the elder deeds in %s', (place) => {
     expect(stay(d, me, 2)).toBe('done');
     d.dispose();
     expect(scene.children.length).toBe(0);
-  });
-  it('the old path: an apprentice follows her to the scenic spot', () => {
+  }, { after: () => setRoleQuestsForced(null) }), 600000);
+  it('every place: the old path: an apprentice follows her to the scenic spot', () => eachRow(A.CLAN_PLACES, String, (place) => {
     const { host, tools, scene } = stage();
     const start = A.apprenticeStart(place), end = A.pathEnd(place);
     const d = D.pathDeed(host, place, tools);
@@ -79,8 +80,8 @@ describe.each(A.CLAN_PLACES)('the elder deeds in %s', (place) => {
     expect(r).toBe('done');
     d.dispose();
     expect(scene.children.length).toBe(0);
-  });
-  it('fresh-kill: creep up softly, take the mouse, bring it to the elders; rushing sends it off', () => {
+  }, { after: () => setRoleQuestsForced(null) }), 600000);
+  it('every place: fresh-kill: creep up softly, take the mouse, bring it to the elders; rushing sends it off', () => eachRow(A.CLAN_PLACES, String, (place) => {
     const { host, tools, noise, scene } = stage();
     const spot = A.preySpot(place).at, to = A.sitSpot(place);
     const d = D.freshKillDeed(host, place, tools);
@@ -96,7 +97,7 @@ describe.each(A.CLAN_PLACES)('the elder deeds in %s', (place) => {
     expect(noise.mouth.at(-1)[0]).toBe(false);
     d.dispose();
     expect(scene.children.length).toBe(0);
-  });
+  }, { after: () => setRoleQuestsForced(null) }), 600000);
 });
 
 /** a made cat in a clan's home, a warrior, whose open quest is the elder's; and a stand-in host over her save */
