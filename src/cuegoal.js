@@ -1,4 +1,4 @@
-// THE GOAL PLACES' PILLAR (?cues=1; docs/superpowers/specs/2026-12-08-cue-language-design.md). A place with its own "go here" mark (the Moon's ring, a lantern's
+// THE GOAL PLACES' PILLAR (on by default, ?cues=0 turns it off; docs/superpowers/specs/2026-12-08-cue-language-design.md). A place with its own "go here" mark (the Moon's ring, a lantern's
 // light, a race's next hoop) shows the one shared Pillar instead. This is only the doorway: the mark (cuegoallive.js) is fetched with the flag on, so a staged
 // place carries next to nothing of it in its own download (test/lazybuild.test.js holds each one to its total).
 import { cuesOn } from './cues.js';
@@ -10,7 +10,7 @@ import { cuesOn } from './cues.js';
 /** The mark's code (one fetch however many places ask). */
 export const loadMarks = () => import('./cuegoallive.js');
 
-/** @param {GoalScene} scene @param {{ rank?: number }} [o] @returns {GoalMark | null} null with the flag off */
+/** @param {GoalScene} scene @param {{ rank?: number }} [o] @returns {GoalMark | null} null with ?cues=0 */
 export function goalPillar(scene, { rank = 0 } = {}) {
   if (!cuesOn()) return null;
   let real = /** @type {GoalMark | null} */ (null), gone = false;
