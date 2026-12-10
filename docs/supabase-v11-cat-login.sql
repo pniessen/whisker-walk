@@ -15,7 +15,9 @@
 -- Plan:   docs/superpowers/plans/2026-11-22-cat-login.md.
 --
 -- RUN BY THE OWNER, ONE STEP AT A TIME. Agents stay off the database. This
--- file is text: nothing has run it, and no test has contacted a database.
+-- file is text: no test has contacted a database.
+-- STATE (2026-12-08): the owner has applied all three steps to the live project.
+-- Nothing is left to run. The runbook below is for a rebuild, a check or a rollback.
 -- Milestone 2 wrote STEP 1, milestone 3 wrote STEP 2, milestone 4 wrote STEP 3 (hop codes).
 --
 -- Running STEP 1 changes and deletes NO row of player data. It adds three
@@ -54,6 +56,9 @@
 --      STEP 3  hop codes                          adds one private table (hops), four functions, two limit names
 --    Each step takes effect at once, on every device, with no new build; the game works before
 --    and after each (a build that does not find a function carries on as it did).
+--    The whole order for a new project: docs/supabase-setup.sql, supabase-colony.sql, supabase-v10-limits.sql
+--    (these are migrations 0001 to 0003), then this file's steps 1, 2, 3, then the later files in number order
+--    (supabase/migrations/ 0007 on).
 --    Run step 2 only after step 1 has run and both iPads and the Mac have the build with the
 --    My cat sheet (an older build can still type and use old-shape codes, and never sees the new
 --    ones). Run step 3 last, after step 1 (it needs step 1's checks and nothing else): until it has run,
@@ -125,15 +130,59 @@
 --  V14. Nothing is waiting there (expect 0 when nobody is adding a device; this shows no code and no secret):
 --   select count(*) as open_hops from public.hops where expires_at > now();
 --
--- D. ROLLBACK: each step's text has its own "Rollback" lines. For step 1 it is
---    a few statements and moves no data.
+--  After devices have used the cloud, V5 and V9 no longer show 0 or "untouched": that is expected.
+--
+--  The whole state in one look, at any later time (one at a time):
+--
+--  V15. All seven v11 functions, who may run them (seven rows; anon_can_run true, signed_in_can_run false):
+--   select p.proname as function_name, has_function_privilege('anon', p.oid, 'execute') as anon_can_run,
+--          has_function_privilege('authenticated', p.oid, 'execute') as signed_in_can_run
+--     from pg_proc p
+--    where p.pronamespace = 'public'::regnamespace
+--      and p.proname in ('peek_save', 'sync_save', 'rotate_cat_code', 'hop_open', 'hop_join', 'hop_answer', 'hop_poll')
+--    order by p.proname;
+--
+--  V16. upsert_save still carries both v11 changes (expect true, true). A false here means an older
+--       setup file was run again: see section E.
+--   select p.prosrc like '%existing.v >= 2%' as has_step_1_line,
+--          p.prosrc like '%[A-Z]{3,6}(-[A-Z]{3,6}){3}%' as has_step_2_shape
+--     from pg_proc p where p.pronamespace = 'public'::regnamespace and p.proname = 'upsert_save';
+--
+--  V17. The public key cannot read the two private tables directly (expect false, false):
+--   select has_table_privilege('anon', 'public.saves', 'select') as anon_reads_saves,
+--          has_table_privilege('anon', 'public.hops', 'select') as anon_reads_hops;
+--
+-- D. ROLLBACK: each step's text has its own "Rollback" lines. Take the steps off in REVERSE order:
+--      step 3  drops the four hop functions, the hops table and its limit rows. Safe by itself.
+--      step 2  puts step 1's upsert_save back, drops rotate_cat_code and its limit row.
+--      step 1  only after step 2 (rotate_cat_code needs the columns step 1 added): puts v10's
+--              upsert_save back, drops peek_save, sync_save, their limit rows and the three columns.
+--    No step's rollback deletes a saved cat. The game works with any of them taken off (it does not
+--    find the function and carries on the older way). Emptied entries left by changed cat codes stay.
+--
+-- E. RUNNING AN OLDER SETUP FILE AGAIN. Several older files define the same functions and put their
+--    own older text back. Do not re-run supabase-setup.sql, supabase-v7-secret-fix.sql,
+--    supabase-v8-hardening.sql, supabase-v9-delete.sql, supabase-colony.sql or supabase-v10-limits.sql
+--    on the live project without this order afterwards:
+--      1. after supabase-setup, v7, v8, v9 or colony: run v10's STEP 3 again (its limited versions of
+--         the save, profile and delete functions);
+--      2. after any of those, or after v10's STEP 3: run THIS file's STEP 1, then straight after, STEP 2;
+--      3. check with V16 (and V15).
+--    supabase-v14-revoke-old-functions.sql only changes who may run functions and needs nothing after it.
+--    STEP 3 of this file replaces nothing from an older file and need not be run again.
+--
+-- F. KNOWN LIMITS, noted at the final read (2026-12-08), not changed:
+--      - A changed cat code's old entry keeps a stand-in secret, and load_save hands it to whoever types
+--        the old code, so they could write under the OLD code. The cat itself is under the new code.
+--      - v10's clean-up goes by saves.updated_at, not saves.last_seen: a device that only asks looks idle.
+--      - A save the clean-up removed is not made again by sync_save; the game says it cannot reach the cloud.
 --
 -- ═════════════════════════════ HOW IT WORKS ═════════════════════════════
 --
 --   rotate_cat_code(code, secret, new_code, new_secret)   (step 2)
 --      one function = one transaction: the cat moves to the new code with the new secret (rev + 1), the
 --      profile's secret follows (only for the cat the save names, only from the old secret), and the
---      OLD code stays as an empty row with a secret nobody has. A device still on the old code is then
+--      OLD code stays as an empty row with a new random secret (see F). A device still on the old code is then
 --      answered 'denied' (it shows "this cat moved to a new cat code"), and nobody can claim the old
 --      code for a new save, because a stranger holding the old code gets an empty row, not the cat.
 --      answers: ok, denied, busy, bad. Needs the right secret; a wrong one counts as a load miss.

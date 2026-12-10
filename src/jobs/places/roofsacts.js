@@ -170,8 +170,8 @@ export function makePigeon(actorCtx, opts, k) {
       go(p, spd);
     },
     sit() { dest = null; flight = null; route = null; },
-    call() { callT = 0.8; },
-    act(a) { if (a === 'hop' || a === 'shoo') hopT = 0.4; else if (a === 'call') callT = 0.8; },
+    call() { callT = 0.8; if (chick) hopT = 0.4; }, // (a chick hops as it cheeps)
+    act(a) { if (a === 'hop' || a === 'shoo') hopT = 0.4; else if (a === 'call') { callT = 0.8; if (chick) hopT = 0.4; } },
     update(dt) {
       if (dead) return;
       t += dt;

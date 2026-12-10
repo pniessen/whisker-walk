@@ -418,8 +418,8 @@ const lanterns = {
   enter(k, step, h) {
     // a big halo on each coral's orb and a tall column over it, in its own colour: dim while dark, a big pulse when it is its turn (seen from far off)
     const marks = LANTERNS.map((p, i) => {
-      const halo = glowMesh(blob(1.3), HALO[i], 0.12), column = glowMesh(blob(0.5), HALO[i], 0.1);
-      column.scale.set(1, 9, 1); halo.material.fog = false; column.material.fog = false;
+      const halo = glowMesh(blob(1.3), HALO[i], 0.12), column = glowMesh(cuesOn() ? new THREE.OctahedronGeometry(0.7) : blob(0.5), HALO[i], 0.1);
+      column.scale.set(1, cuesOn() ? 1.4 : 9, 1); halo.material.fog = false; column.material.fog = false;
       const y = gy(k, p.x, p.z);
       halo.position.set(p.x, y + 3.4, p.z); column.position.set(p.x, y + 5, p.z);
       k.scene.add(halo, column);

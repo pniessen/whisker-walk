@@ -111,7 +111,7 @@ const withTimeout = (p, ms) => Promise.race([p, timeoutAfter(ms)]);
  *   onApplied()     the caller re-draws what shows the save
  *   setStatus(s)    'catching' | 'saved' | 'caught' | 'offline' | 'signedout' | 'newer'
  * -> { open(), push(), pull() }, each -> a word: 'none' | 'saved' | 'caught' | 'offline' |
- *    'signedout' | 'newer' | 'deferred' | 'busy' | 'too-big' | { legacy: true, push?: true }
+ *    'signedout' | 'newer' | 'deferred' | 'busy' | 'too-big' | 'held' | { legacy: true, push?: true }
  */
 export function createCatSync({ tools, storage, getCloud, readLink, progression, compose, atHome = () => true, toast = /** @type {(line: string) => void} */ (() => {}), onApplied = () => {}, setStatus = /** @type {(word: string) => void} */ (() => {}), now = Date.now, timeoutMs = CATCHUP_TIMEOUT_MS }) {
   useSaveTools(tools);
@@ -241,6 +241,10 @@ export function createCatSync({ tools, storage, getCloud, readLink, progression,
     const cloud = getCloud();
     if (!link || !cloud) return 'none';
     if (newerSeen) return done('newer');
+    // Save guard (2026-12-09): a page playing fresh, or keeping a save it must not write, neither catches up
+    // nor pushes (progression.syncHeld); a save of a higher format than this build's is never sent.
+    if (isNewer({ save: progression.state })) return holdForUpdate();
+    if (progression.syncHeld === true) return 'held';
     setStatus('catching');
     try {
       // 'pull' is a legacy push that was refused as stale: fetch, merge, say whether to push again
