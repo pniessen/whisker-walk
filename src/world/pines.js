@@ -195,8 +195,8 @@ export const PINES_WATERS = Object.freeze([
 // side of the mire stays on that side, and none crosses into the deep swamp.
 // ISLAND_KEEP_OUT stays as it was, for the patrols that will need only the
 // island's part.
-const bogCapsule = (w) => Object.freeze({ x1: w.x, z1: w.z, x2: w.x, z2: w.z, r: w.r + ISLAND_KEEP_OUT.margin });
-const mireRect = (w) => Object.freeze({ minX: w.minX, maxX: w.maxX, minZ: w.minZ, maxZ: w.maxZ });
+const bogCapsule = (/** @type {import('../types/render.js').Disc} */ w) => Object.freeze({ x1: w.x, z1: w.z, x2: w.x, z2: w.z, r: w.r + ISLAND_KEEP_OUT.margin });
+const mireRect = (/** @type {import('../types/render.js').Bounds} */ w) => Object.freeze({ minX: w.minX, maxX: w.maxX, minZ: w.minZ, maxZ: w.maxZ });
 export const PINES_KEEP_OUT = Object.freeze({
   rects: Object.freeze([...ISLAND_KEEP_OUT.rects, mireRect(MIRE_NORTH), mireRect(MIRE_WEST)]),
   capsules: Object.freeze([...ISLAND_KEEP_OUT.capsules, ...[BOG_1, BOG_2, BOG_3, BOG_4].map(bogCapsule)]),
@@ -372,10 +372,10 @@ export const PINES_KEEP_CLEAR = Object.freeze([
 // clearance never reshuffles the rest. Spots are rounded to the centimetre so
 // they are clean data (they end up in colliders).
 
-const r2 = (v) => Math.round(v * 100) / 100;
+const r2 = (/** @type {number} */ v) => Math.round(v * 100) / 100;
 
 // Distance from (x, z) to an axis-aligned rectangle (0 inside it).
-const rectDist = (d, x, z) => Math.hypot(
+const rectDist = (/** @type {import('../types/render.js').Bounds} */ d, /** @type {number} */ x, /** @type {number} */ z) => Math.hypot(
   Math.max(d.minX - x, 0, x - d.maxX), Math.max(d.minZ - z, 0, z - d.maxZ));
 // The decks the fit rules keep clear of: the two mire crossings, named. Not
 // every water's decks: rectDist reads a rect's minX, which the island bridge's
@@ -383,19 +383,19 @@ const rectDist = (d, x, z) => Math.hypot(
 // The bridge has its own rule (bridgeDist).
 export const DECKS = Object.freeze([LOG_BRIDGE, STEPPING_STONES]);
 // Distance from (x, z) to the bridge deck's centreline.
-const bridgeDist = (x, z) => segDist(x, z, BRIDGE_DECK.x1, BRIDGE_DECK.z1, BRIDGE_DECK.x2, BRIDGE_DECK.z2);
+const bridgeDist = (/** @type {number} */ x, /** @type {number} */ z) => segDist(x, z, BRIDGE_DECK.x1, BRIDGE_DECK.z1, BRIDGE_DECK.x2, BRIDGE_DECK.z2);
 // Whether (x, z) is on the island or within a metre of its rim. The island is
 // ground now, so the water rules no longer keep scenery off it; this does.
 // It is the meeting place, not more of the forest. The extra metre keeps the
 // shore reeds' lines from running along its rim.
-const onIsland = (x, z) => Math.hypot(x - ISLAND_LAND.x, z - ISLAND_LAND.z) < ISLAND_LAND.r + 1;
+const onIsland = (/** @type {number} */ x, /** @type {number} */ z) => Math.hypot(x - ISLAND_LAND.x, z - ISLAND_LAND.z) < ISLAND_LAND.r + 1;
 // The waters with their decks taken away: a deck is dry for a cat, but it is
 // still the mire for a tree or a reed.
 const UNDECKED = PINES_WATERS.map((w) => ({ ...w, decks: [] }));
 // How far (x, z) is from the nearest water's edge, decks ignored.
-const waterDist = (x, z) => Math.min(...UNDECKED.map((w) => b.waterGap(w, x, z)));
-const inBounds = (x, z) => x >= BOUNDS.minX && x <= BOUNDS.maxX && z >= BOUNDS.minZ && z <= BOUNDS.maxZ;
-const pathDist = (x, z) => Math.min(...PINES_PATHS.map((seg) => segDist(x, z, ...seg)));
+const waterDist = (/** @type {number} */ x, /** @type {number} */ z) => Math.min(...UNDECKED.map((w) => b.waterGap(w, x, z)));
+const inBounds = (/** @type {number} */ x, /** @type {number} */ z) => x >= BOUNDS.minX && x <= BOUNDS.maxX && z >= BOUNDS.minZ && z <= BOUNDS.maxZ;
+const pathDist = (/** @type {number} */ x, /** @type {number} */ z) => Math.min(...PINES_PATHS.map((seg) => segDist(x, z, ...seg)));
 // The paths as the chase camera sees them. The far zoom step puts the camera
 // about 7 m behind the cat, so where a path bends or ends the camera leaves
 // the path's corridor: a cat at a segment's end looking back down it has the
@@ -409,7 +409,7 @@ const CAM_BACK = ZOOM_STEPS[2].dist;
   return [x1 - ux, z1 - uz, x2 + ux, z2 + uz];
 }
 const CAM_PATHS = PINES_PATHS.map(stretched);
-const camPathDist = (x, z) => Math.min(...CAM_PATHS.map((seg) => segDist(x, z, ...seg)));
+const camPathDist = (/** @type {number} */ x, /** @type {number} */ z) => Math.min(...CAM_PATHS.map((seg) => segDist(x, z, ...seg)));
 
 // The trail over the Moor border (owner answer 4 of the border-crossings
 // plan): a 2 m deer track branching off the east path at (33, -11) and running
@@ -426,10 +426,10 @@ const CAM_TRAIL = PINES_TRAIL.map(stretched);
 // from the trail itself. It is the last filter in each scatter export, applied
 // to the finished lists, so no rng draw, cap or spacing check changes and
 // nothing but the trees and beds on the trail moves.
-const trailClear = (x, z, d, cam = false) => (cam ? CAM_TRAIL : PINES_TRAIL)
+const trailClear = (/** @type {number} */ x, /** @type {number} */ z, /** @type {number} */ d, cam = false) => (cam ? CAM_TRAIL : PINES_TRAIL)
   .every((seg) => segDist(x, z, ...seg) >= d);
 const BED_TRAIL_CLEAR = TRAIL_W / 2 + 0.8; // the paths' 2.3 m rule less 0.5 m
-const clearOf = (x, z, d) => PINES_KEEP_CLEAR.every(([px, pz]) => Math.hypot(x - px, z - pz) >= d);
+const clearOf = (/** @type {number} */ x, /** @type {number} */ z, /** @type {number} */ d) => PINES_KEEP_CLEAR.every(([px, pz]) => Math.hypot(x - px, z - pz) >= d);
 
 // The fallen pine's two ends: it lies along its local z, turned to `yaw`. Its
 // perch is not in PINES_KEEP_CLEAR, so the scenery keeps clear of its whole
@@ -440,7 +440,7 @@ function fallenPineEnds() {
   return [FALLEN_PINE.x - sx * h, FALLEN_PINE.z - sz * h, FALLEN_PINE.x + sx * h, FALLEN_PINE.z + sz * h];
 }
 const FALLEN_SEG = fallenPineEnds();
-const fallenDist = (x, z) => segDist(x, z, ...FALLEN_SEG);
+const fallenDist = (/** @type {number} */ x, /** @type {number} */ z) => segDist(x, z, ...FALLEN_SEG);
 
 // The pines. A 4.5 m grid over the whole map, each candidate jittered and
 // kept by a roll against its zone's share: thin in the swamp west of the mire
@@ -466,14 +466,14 @@ const PINE_SPACING = 3.2;
 const MAX_NEAR = 40;
 const MAX_STAND = 150;
 const PINE_REACH = 1.3; // builder.pine's lowest cone, per unit of scale
-const canopyClearFor = (width, scale) => width / 2 + PINE_REACH * scale + 0.5;
-const canopyClear = (scale) => canopyClearFor(PATH_W, scale);
+const canopyClearFor = (/** @type {number} */ width, /** @type {number} */ scale) => width / 2 + PINE_REACH * scale + 0.5;
+const canopyClear = (/** @type {number} */ scale) => canopyClearFor(PATH_W, scale);
 // The share of candidates kept in each zone.
-function pineShare(x, z) {
+function pineShare(/** @type {number} */ x, /** @type {number} */ z) {
   if (x < -27) return z < -6 ? 0.35 : 0.25; // the deep swamp, then the outer swamp
   return 0.85;
 }
-function pineFits(x, z, scale, kept) {
+function pineFits(/** @type {number} */ x, /** @type {number} */ z, /** @type {number} */ scale, /** @type {import('../types/pines.js').PineTree[]} */ kept) {
   if (!inBounds(x, z)) return false;
   if (waterDist(x, z) < 2.5) return false;
   if (DECKS.some((d) => rectDist(d, x, z) < 4)) return false;
@@ -495,7 +495,7 @@ function placedPines() {
   if (!placedOnce) placedOnce = freezePines(placePines());
   return placedOnce;
 }
-const freezePines = ({ near, stand }) => Object.freeze({
+const freezePines = (/** @type {{ near: import('../types/pines.js').PineTree[], stand: import('../types/pines.js').PineTree[] }} */ { near, stand }) => Object.freeze({
   near: Object.freeze(near.map((o) => Object.freeze(o))),
   stand: Object.freeze(stand.map((o) => Object.freeze(o))),
 });
@@ -529,7 +529,7 @@ function placePines() {
 // every other pine, the spacing and the draw counts are as they were.
 const CAMP_PINE_FROM = Object.freeze({ x: -35.92, z: 43.2 });
 const CAMP_PINE_TO = Object.freeze({ x: -33.2, z: 47.6 });
-const moveCampPine = (t) => (
+const moveCampPine = (/** @type {import('../types/pines.js').PineTree} */ t) => (
   t.x === CAMP_PINE_FROM.x && t.z === CAMP_PINE_FROM.z ? { ...t, x: CAMP_PINE_TO.x, z: CAMP_PINE_TO.z } : t
 );
 // The trail clearing: a pine whose canopy breaks the paths' rule for the 2 m
@@ -541,7 +541,7 @@ let treesOnce = /** @type {ReturnType<typeof placedPines> | null} */ (null);
 export function pinesTrees() {
   if (treesOnce) return treesOnce;
   const { near, stand } = placedPines();
-  const onTrail = (t) => !trailClear(t.x, t.z, canopyClearFor(TRAIL_W, t.scale), true);
+  const onTrail = (/** @type {import('../types/pines.js').PineTree} */ t) => !trailClear(t.x, t.z, canopyClearFor(TRAIL_W, t.scale), true);
   treesOnce = Object.freeze({
     near: Object.freeze(near.filter((t) => !onTrail(t))),
     stand: Object.freeze(stand.filter((t) => !onTrail(t))),
@@ -558,7 +558,7 @@ export function pinesTrees() {
 const FERNS = { from: -47.5, cell: 4, jitter: 1.5, keep: 0.6, cap: 220 };
 const TOADSTOOLS = { from: -46.5, cell: 7, jitter: 2.5, keep: 0.5, cap: 60 };
 const SWAMP_X = -27;
-function floorFits(x, z, trunks) {
+function floorFits(/** @type {number} */ x, /** @type {number} */ z, /** @type {import('../types/pines.js').PineTree[]} */ trunks) {
   if (!inBounds(x, z)) return false;
   if (waterDist(x, z) < 1.0) return false;
   if (DECKS.some((d) => rectDist(d, x, z) < 3)) return false;
@@ -575,7 +575,7 @@ export function pinesUndergrowth() {
   // the ferns off its old spot, so no fern appears that was not there before
   const { near, stand } = placedPines();
   const trunks = [...near, ...stand];
-  const scatter = (rule, allowed) => {
+  const scatter = (/** @type {typeof FERNS} */ rule, /** @type {(x: number) => boolean} */ allowed) => {
     const spots = [];
     for (let gz = rule.from; gz < BOUNDS.maxZ; gz += rule.cell) {
       for (let gx = rule.from; gx < BOUNDS.maxX; gx += rule.cell) {
@@ -587,7 +587,7 @@ export function pinesUndergrowth() {
     }
     return spots.filter((s) => trailClear(s.x, s.z, BED_TRAIL_CLEAR)); // the trail clearing, last
   };
-  const ferns = scatter(FERNS, (x) => x >= SWAMP_X);
+  const ferns = scatter(FERNS, (/** @type {number} */ x) => x >= SWAMP_X);
   const toadstools = scatter(TOADSTOOLS, () => true);
   return { ferns, toadstools };
 }
@@ -603,31 +603,31 @@ export function pinesUndergrowth() {
 const FLOOR_FLAT_PATH = PATH_W / 2 + 0.15;
 const FLOOR_FLAT_TRAIL = TRAIL_W / 2 + 0.15;
 const PINES_CAMP = DISCS.pines;
-const inCamp = (x, z) => Math.hypot(x - PINES_CAMP.cx, z - PINES_CAMP.cz) < PINES_CAMP.r;
-function flatFits(x, z) {
+const inCamp = (/** @type {number} */ x, /** @type {number} */ z) => Math.hypot(x - PINES_CAMP.cx, z - PINES_CAMP.cz) < PINES_CAMP.r;
+function flatFits(/** @type {number} */ x, /** @type {number} */ z) {
   if (!inBounds(x, z) || inCamp(x, z) || onIsland(x, z)) return false;
   if (waterDist(x, z) < 0.6) return false;
   if (bridgeDist(x, z) < BRIDGE_DECK.halfW + 0.5) return false;
   if (PINES_PATHS.some((seg) => segDist(x, z, ...seg) < FLOOR_FLAT_PATH)) return false;
   return PINES_TRAIL.every((seg) => segDist(x, z, ...seg) >= FLOOR_FLAT_TRAIL);
 }
-const standFits = (x, z, trunks) => flatFits(x, z) && floorFits(x, z, trunks) && trailClear(x, z, BED_TRAIL_CLEAR);
+const standFits = (/** @type {number} */ x, /** @type {number} */ z, /** @type {import('../types/pines.js').PineTree[]} */ trunks) => flatFits(x, z) && floorFits(x, z, trunks) && trailClear(x, z, BED_TRAIL_CLEAR);
 const FLOOR_NEEDLES = { near: 26, stand: 10, reach: 2.4 };
 const FLOOR_CONES = { near: 3, stand: 1, reach: 1.8 };
 const FLOOR_MOSS = { cell: 5, cap: 40, per: 3 };
 const FLOOR_BERRIES = { cell: 7, cap: 18, apart: 3 };
-const r3 = (v) => Math.round(v * 1000) / 1000;
+const r3 = (/** @type {number} */ v) => Math.round(v * 1000) / 1000;
 export function pinesFloor() {
   const rng = mulberry32(seedFromCode('pines-floor'));
   const { near, stand } = pinesTrees();
   const trees = [...near, ...stand];
-  const needles = [];
-  const cones = [];
+  const needles = /** @type {import('../types/pines.js').FloorBit[]} */ ([]);
+  const cones = /** @type {import('../types/pines.js').FloorBit[]} */ ([]);
   const moss = [];
-  const blueberries = [];
+  const blueberries = /** @type {import('../types/pines.js').Berry[]} */ ([]);
 
   // needles, drifted round each pine (none inside its trunk), and its cones
-  const drop = (t, n, reach, minD, fits, out, s0) => {
+  const drop = (/** @type {import('../types/pines.js').PineTree} */ t, /** @type {number} */ n, /** @type {number} */ reach, /** @type {number} */ minD, /** @type {(x: number, z: number) => boolean} */ fits, /** @type {import('../types/pines.js').FloorBit[]} */ out, /** @type {number} */ s0) => {
     for (let i = 0; i < n; i++) {
       const a = rng() * Math.PI * 2;
       const d = (minD + (reach - minD) * Math.sqrt(rng())) * t.scale;
@@ -642,14 +642,14 @@ export function pinesFloor() {
   for (const t of trees) {
     const isNear = nearSet.has(t);
     drop(t, isNear ? FLOOR_NEEDLES.near : FLOOR_NEEDLES.stand, FLOOR_NEEDLES.reach, 0.35, flatFits, needles, 0.85);
-    const notTrunk = (x, z) => trees.every((u) => u === t || Math.hypot(x - u.x, z - u.z) >= 0.9 * u.scale);
-    drop(t, isNear ? FLOOR_CONES.near : FLOOR_CONES.stand, FLOOR_CONES.reach, 0.5, (x, z) => flatFits(x, z)
+    const notTrunk = (/** @type {number} */ x, /** @type {number} */ z) => trees.every((u) => u === t || Math.hypot(x - u.x, z - u.z) >= 0.9 * u.scale);
+    drop(t, isNear ? FLOOR_CONES.near : FLOOR_CONES.stand, FLOOR_CONES.reach, 0.5, (/** @type {number} */ x, /** @type {number} */ z) => flatFits(x, z)
       && floorFits(x, z, []) && notTrunk(x, z) && trailClear(x, z, BED_TRAIL_CLEAR), cones, 0.9);
   }
 
   // candidate centres on a jittered grid, ranked by a roll, so a cap thins
   // them evenly rather than from the north
-  const centres = (cell, want) => {
+  const centres = (/** @type {number} */ cell, /** @type {(x: number, z: number) => boolean} */ want) => {
     const out = [];
     for (let gz = BOUNDS.minZ + cell / 2; gz < BOUNDS.maxZ; gz += cell) {
       for (let gx = BOUNDS.minX + cell / 2; gx < BOUNDS.maxX; gx += cell) {
@@ -664,7 +664,7 @@ export function pinesFloor() {
 
   // moss: patches of up to three cushions where the ground's moss patches are,
   // out from under the pines
-  for (const c of centres(FLOOR_MOSS.cell, (x, z) => pinesMossField(x, z) > 0.4 && canopyShade(trees, x, z) < 0.6)) {
+  for (const c of centres(FLOOR_MOSS.cell, (/** @type {number} */ x, /** @type {number} */ z) => pinesMossField(x, z) > 0.4 && canopyShade(trees, x, z) < 0.6)) {
     for (let k = 0; k < FLOOR_MOSS.per; k++) {
       const a = rng() * Math.PI * 2;
       const d = k === 0 ? 0 : 0.45 + 0.7 * rng();
@@ -676,7 +676,7 @@ export function pinesFloor() {
   }
 
   // blueberries: at the edges of the trees (part shade), well apart
-  for (const c of centres(FLOOR_BERRIES.cell, (x, z) => {
+  for (const c of centres(FLOOR_BERRIES.cell, (/** @type {number} */ x, /** @type {number} */ z) => {
     const sh = canopyShade(trees, x, z);
     return sh > 0.05 && sh < 0.7;
   })) {
@@ -703,7 +703,7 @@ const pinesTint = once(() => {
 // Which one is the last build's (grass.js reads this during that walk), so
 // the switch is not read again for every sample.
 let tintGrown = false;
-export const pinesGroundTint = (x, z) => (tintGrown ? grow.grownGroundTint(x, z) : pinesTint()(x, z));
+export const pinesGroundTint = (/** @type {number} */ x, /** @type {number} */ z) => (tintGrown ? grow.grownGroundTint(x, z) : pinesTint()(x, z));
 
 // Reeds, a clump every 2 m, half a metre out round each bog, along both banks
 // of the mire, and along the bay's and the lake's shores on this side. None
@@ -712,8 +712,8 @@ export const pinesGroundTint = (x, z) => (tintGrown ? grow.grownGroundTint(x, z)
 // bridge foot (all in PINES_KEEP_CLEAR).
 const REED_STEP = 2;
 export function pinesReeds() {
-  const spots = [];
-  const add = (x, z, shore = false) => {
+  const spots = /** @type {import('../types/render.js').XZ[]} */ ([]);
+  const add = (/** @type {number} */ x, /** @type {number} */ z, shore = false) => {
     x = r2(x); z = r2(z);
     if (!inBounds(x, z)) return;
     if (shore && onIsland(x, z)) return;
@@ -723,7 +723,7 @@ export function pinesReeds() {
     if (!clearOf(x, z, 3)) return;
     spots.push({ x, z });
   };
-  const along = (from, to, at, shore = false) => {
+  const along = (/** @type {number} */ from, /** @type {number} */ to, /** @type {(n: number) => [number, number]} */ at, shore = false) => {
     for (let v = from; v <= to; v += REED_STEP) add(...at(v), shore);
   };
   // round each bog
@@ -736,18 +736,18 @@ export function pinesReeds() {
     }
   }
   // the mire's banks: mire-north's west and east, mire-west's north and south
-  along(-50, -6, (z) => [MIRE_NORTH.minX - 0.5, z]);
-  along(-50, -6, (z) => [MIRE_NORTH.maxX + 0.5, z]);
-  along(-50, -27, (x) => [x, MIRE_WEST.minZ - 0.5]);
-  along(-50, -27, (x) => [x, MIRE_WEST.maxZ + 0.5]);
+  along(-50, -6, (/** @type {number} */ z) => [MIRE_NORTH.minX - 0.5, z]);
+  along(-50, -6, (/** @type {number} */ z) => [MIRE_NORTH.maxX + 0.5, z]);
+  along(-50, -27, (/** @type {number} */ x) => [x, MIRE_WEST.minZ - 0.5]);
+  along(-50, -27, (/** @type {number} */ x) => [x, MIRE_WEST.maxZ + 0.5]);
   // the bay's west, north and south shores (kept off the island, which is
   // ground now and gets its own ring of reeds)
-  along(5, 44, (z) => [LAKE_BAY.minX - 0.5, z], true);
-  along(0, 30, (x) => [x, LAKE_BAY.minZ - 0.5], true);
-  along(0, 26, (x) => [x, LAKE_BAY.maxZ + 0.5], true);
+  along(5, 44, (/** @type {number} */ z) => [LAKE_BAY.minX - 0.5, z], true);
+  along(0, 30, (/** @type {number} */ x) => [x, LAKE_BAY.minZ - 0.5], true);
+  along(0, 26, (/** @type {number} */ x) => [x, LAKE_BAY.maxZ + 0.5], true);
   // the lake's north shore, and its west shore below the bay
-  along(30, 50, (x) => [x, LAKE.minZ - 0.5], true);
-  along(44, 50, (z) => [LAKE.minX - 0.5, z], true);
+  along(30, 50, (/** @type {number} */ x) => [x, LAKE.minZ - 0.5], true);
+  along(44, 50, (/** @type {number} */ z) => [LAKE.minX - 0.5, z], true);
   // and the island's own ring, inside its rim (island.js), in the same bed
   // the trail clearing, last: no reed grows on the trail
   return [...spots.filter((s) => trailClear(s.x, s.z, BED_TRAIL_CLEAR)), ...islandReeds()];
@@ -801,7 +801,7 @@ function critterSpawns() {
 // end of a walk, so a module-level cache would hand the next walk a disposed
 // one.
 const MOSSY = 0x7f8a6c;
-function mossyBoulder(x, z, material) {
+function mossyBoulder(/** @type {number} */ x, /** @type {number} */ z, /** @type {THREE.Material} */ material) {
   const m = new THREE.Mesh(new THREE.DodecahedronGeometry(0.5, 0), material);
   m.position.set(x, 0.3, z);
   return m;
@@ -818,7 +818,7 @@ let grown = /** @type {{ bounds: typeof grow.GROWN, waters: typeof PINES_WATERS,
 function grownPines() {
   if (!grown) {
     const waters = /** @type {typeof PINES_WATERS} */ (/** @type {unknown} */ (grow.grownWaters()));
-    const byId = (id) => waters.find((w) => w.id === id);
+    const byId = (/** @type {string} */ id) => waters.find((w) => w.id === id);
     grown = Object.freeze({
       bounds: grow.GROWN,
       waters,
@@ -839,7 +839,7 @@ function grownPines() {
 
 // Beauty round: fallen twigs, roots, fairy rings and path-edge tufts, drawn
 // into the floor mesh (pinesbeauty.js), so no new mesh or draw. Built once.
-function edgeFits(x, z) {
+function edgeFits(/** @type {number} */ x, /** @type {number} */ z) {
   if (!inBounds(x, z) || inCamp(x, z) || onIsland(x, z)) return false;
   if (waterDist(x, z) < 1 || bridgeDist(x, z) < BRIDGE_DECK.halfW + 1) return false;
   if (!clearOf(x, z, 1.6) || !trailClear(x, z, BED_TRAIL_CLEAR)) return false;
@@ -851,7 +851,7 @@ const pinesBeautyBits = once(() => {
   return pinesBeauty({
     trees,
     ok: flatFits,
-    okTall: (x, z) => standFits(x, z, trees),
+    okTall: (/** @type {number} */ x, /** @type {number} */ z) => standFits(x, z, trees),
     okEdge: edgeFits,
     paths: PINES_PATHS,
   });
@@ -876,7 +876,7 @@ export function pinesReedItems() {
   return all.slice(0, all.length - islandReeds().length).map(({ x, z }) => ({ x, z, r: 0 }));
 }
 
-export function build(scene, { water = {}, wind } = /** @type {any} */ ({})) {
+export function build(/** @type {THREE.Scene} */ scene, { water = {}, wind } = /** @type {any} */ ({})) {
   const G = growOn() ? grownPines() : null;
   tintGrown = !!G;
   const waters = G ? G.waters : PINES_WATERS;
@@ -889,7 +889,7 @@ export function build(scene, { water = {}, wind } = /** @type {any} */ ({})) {
   scene.add(b.horizonBand(G ? G.horizon : PINES_HORIZON));
 
   const colliders = [];
-  const addC = (x, z, r) => colliders.push({ x, z, r });
+  const addC = (/** @type {number} */ x, /** @type {number} */ z, /** @type {number} */ r) => colliders.push({ x, z, r });
   const perches = [];
 
   // --- the water --------------------------------------------------------------
@@ -899,7 +899,7 @@ export function build(scene, { water = {}, wind } = /** @type {any} */ ({})) {
   const waterFx = PINES_WATERS.map((w, i) => {
     const fx = createWater(G ? waters[i] : w, {
       color: WATER_COLOR,
-      ...WATER_LOOK[w.id],
+      ...WATER_LOOK[/** @type {keyof typeof WATER_LOOK} */ (w.id)],
       quality: water.quality ?? 'high',
       reducedMotion: water.reducedMotion ?? false,
       waters,
@@ -962,7 +962,7 @@ export function build(scene, { water = {}, wind } = /** @type {any} */ ({})) {
   };
   for (const P of [LIGHTNING_STUMP, FROG_STONE]) {
     const pillar = new THREE.Mesh(
-      fillGeometry(new THREE.BufferGeometry(), pillarData[P.name]()),
+      fillGeometry(new THREE.BufferGeometry(), pillarData[/** @type {keyof typeof pillarData} */ (P.name)]()),
       litMaterial(0xffffff, { ...surfaceProps(P.surface), vertexColors: true }),
     );
     pillar.name = P.name;
@@ -1056,7 +1056,7 @@ export function build(scene, { water = {}, wind } = /** @type {any} */ ({})) {
     // island's beds and everything gameplay reads stay whole. Tags only:
     // nothing is built, moved or drawn differently here.
     for (const g of nearPines) streamTree(g);
-    const bed = (name) => /** @type {(typeof beds)[number]} */ (beds.find(([n]) => n === name))[1];
+    const bed = (/** @type {string} */ name) => /** @type {(typeof beds)[number]} */ (beds.find(([n]) => n === name))[1];
     streamSmall(bed('ferns'), ferns.map(({ x, z }) => ({ x, z, r: 0 })), { layer: 'fine' });
     streamSmall(bed('reeds'), pinesReedItems(), { layer: 'fine', reach: 0.6 });
     streamSmall(floorMesh, pinesFloorItems(), { reach: 0.6 });
@@ -1066,7 +1066,7 @@ export function build(scene, { water = {}, wind } = /** @type {any} */ ({})) {
     // Beauty PIN-1: the sun shafts, one more strip object (local uuids, so no
     // Math.random draw moves; none with the switch off, which keeps the old Pines)
     shafts = withLocalUuids('pines-shafts', () => addPinesShafts(scene, pinesShaftPlan(
-      (x, z) => floorFits(x, z, []),
+      (/** @type {number} */ x, /** @type {number} */ z) => floorFits(x, z, []),
       (() => { const { near, stand } = placedPines(); return [...near, ...stand]; })(),
     )));
     if (shafts) shafts.mesh.userData.strip = 'strips';
@@ -1076,7 +1076,7 @@ export function build(scene, { water = {}, wind } = /** @type {any} */ ({})) {
 
   const moments = [
     { id: 'frog-plop', type: 'frog', label: 'a frog hopping for the bog', x: FROG_HIDES[0].x, z: FROG_HIDES[0].z, from: { x: -30, z: 22 } },
-    ...ISLAND_MOMENTS.map((m) => ({ ...m, from: { ...m.from } })),
+    ...ISLAND_MOMENTS.map((/** @type {(typeof ISLAND_MOMENTS)[number]} */ m) => ({ ...m, from: { ...m.from } })),
   ];
 
   return {
@@ -1103,7 +1103,7 @@ export function build(scene, { water = {}, wind } = /** @type {any} */ ({})) {
       ...(G ? [...north.northCollectibles(), ...west.westCollectibles()] : [])],
     scenics: [...[...SCENICS, ...ISLAND_SCENICS].map((c) => ({ ...c })),
       ...(G ? [...north.northScenics(), ...west.westScenics()] : [])],
-    critterSpawns: [...critterSpawns(), ...ISLAND_CRITTERS.map((c) => ({ ...c }))],
+    critterSpawns: [...critterSpawns(), ...ISLAND_CRITTERS.map((/** @type {(typeof ISLAND_CRITTERS)[number]} */ c) => ({ ...c }))],
     moments,
     puddles: [...PUDDLES, ...ISLAND_PUDDLES].map((p) => ({ ...p })),
     waters,

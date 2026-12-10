@@ -1,7 +1,9 @@
 #!/usr/bin/env node
 // Bakes the world map's picture of each place: the real area, built through the real loader, from one fixed camera each
 // (tools/verify/bake-places-views.js) under the walk's own light, to public/places/thumb/<id>.webp (small, cosy, 400x225).
-// Re-run it when a place changes:  node scripts/bake-places.mjs [--only id,id] [--out dir] [--chrome path]
+// Re-run it when a place changes:  node scripts/bake-places.mjs [--only id,id | --stale] [--out dir] [--chrome path]
+// --stale bakes only the places whose world source changed since their picture was baked (hashes in <out>/sources.json,
+// scripts/placehash.mjs); --list-stale just prints them. test/worldwalk.thumbs.test.js fails while any picture is stale.
 // It starts its own Vite dev server (killed at the end, by its pid) and drives scripts/record-page.mjs, one Chrome per place.
 import { spawn, spawnSync } from 'node:child_process';
 import { mkdirSync, mkdtempSync, rmSync, statSync, writeFileSync, readFileSync, copyFileSync } from 'node:fs';
@@ -10,13 +12,17 @@ import { join, dirname } from 'node:path';
 import { fileURLToPath } from 'node:url';
 import { AREA_LOADERS } from '../src/world/areas.js';
 import { pickChrome } from './chromepath.mjs';
+import { placeHash, viewOf, readSources, staleIds } from './placehash.mjs';
 import { CLOSEUPS } from '../tools/verify/bake-places-closeups.js';
 
 const root = join(dirname(fileURLToPath(import.meta.url)), '..');
 const args = process.argv.slice(2);
 const opt = (name, dflt) => { const i = args.indexOf(name); return i >= 0 ? args[i + 1] : dflt; };
-const ids = (opt('--only', '') || Object.keys(AREA_LOADERS).join(',')).split(',').filter(Boolean);
 const out = opt('--out', join(root, 'public/places/thumb'));
+const everyId = Object.keys(AREA_LOADERS).filter((k) => !['garden', 'upstairs', 'playroom'].includes(k)); // the places with a card
+if (args.includes('--list-stale')) { console.log(staleIds(everyId, out).join('\n')); process.exit(0); }
+const ids = args.includes('--stale') ? staleIds(everyId, out) : (opt('--only', '') || everyId.join(',')).split(',').filter(Boolean);
+if (!ids.length) { console.log('every picture is up to date'); process.exit(0); }
 const chrome = opt('--chrome', pickChrome()); // $WW_CHROME, else the headless shell (no Dock icon), else the app (scripts/chromepath.mjs)
 const PORT = Number(opt('--port', '5199'));
 const CANDS = args.includes('--candidates'); // three views per place into a labelled contact sheet, nothing written to public/
@@ -26,6 +32,8 @@ mkdirSync(out, { recursive: true });
 const shots = mkdtempSync(join(tmpdir(), 'bake-places-'));
 const vite = spawn('npx', ['vite', '--port', String(PORT), '--strictPort', '--host', '127.0.0.1'], { cwd: root, stdio: 'ignore' });
 let failed = 0;
+/** @type {Record<string, string>} */
+const baked = {};
 try {
   for (let i = 0; i < 100; i++) { // wait for the server
     try { if ((await fetch(`http://127.0.0.1:${PORT}/`)).ok) break; } catch { /* not yet */ }
@@ -50,6 +58,7 @@ try {
     if (w.status !== 0) { console.error(`cwebp failed for ${id}`); failed++; continue; }
     const kb = statSync(keepPng ? join(out, `${id}.png`) : file).size / 1024;
     total += kb;
+    if (!keepPng) baked[id] = placeHash(id, viewOf(id));
     console.log(`${id}: ${kb.toFixed(1)} kB`);
   }
   if (CANDS) { // contact sheets of six places a page (three views each), labelled place/a/b/c
@@ -62,6 +71,7 @@ try {
     }
   } else console.log(`total ${total.toFixed(0)} kB for ${ids.length} places`);
 } finally {
+  if (Object.keys(baked).length) writeFileSync(join(out, 'sources.json'), JSON.stringify(Object.fromEntries(Object.entries({ ...readSources(out), ...baked }).sort()), null, 1) + '\n');
   vite.kill('SIGTERM');
   rmSync(shots, { recursive: true, force: true });
 }
