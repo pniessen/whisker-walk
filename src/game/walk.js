@@ -721,7 +721,7 @@ export function createWalkLifecycle({
     setupRival(
       active, areaData, areaId, audio, borderFoe, borderScars, cat, clanCats, clanHome, clanWalkable, ground, hud, isDen, log, myBorderIds, myScarKey,
       occluders, onScarsChanged, ownedMovesNow, pace, picks, pid, player, playerMarks, progression, reducedMotion, resume, roomSeed, scene, session,
-      setupPatrolFights, soloSeed, state, tier, walkStamp,
+      setupPatrolFights, soloSeed, state, tier, walkStamp, camera,
     );
     // A walk picked up again (never the den) says so instead.
     const welcome = resume

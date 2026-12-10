@@ -143,7 +143,7 @@ export function createKit(/** @type {string} */ prefix) {
       if (!b) buckets.set(id, (b = { key, mat, noCast, geos: [] }));
       b.geos.push(geo);
     },
-    meshes() {
+    meshes(/** @type {((mesh: THREE.Mesh, pieces: THREE.BufferGeometry[]) => void) | undefined} */ mark = undefined) {
       return [...buckets.values()].map((b) => {
         const m = new THREE.Mesh(b.geos.length === 1 ? b.geos[0] : mergeGeometries(b.geos), b.mat);
         m.name = `${prefix}:${b.key}${b.noCast ? 'Soft' : ''}`;
@@ -151,6 +151,7 @@ export function createKit(/** @type {string} */ prefix) {
         m.receiveShadow = true;
         Object.assign(m.userData, { noContactShadow: true, noMerge: true });
         if (b.noCast) m.userData.noCast = true;
+        mark?.(m, b.geos);
         return m;
       });
     },
@@ -423,7 +424,11 @@ export function treeParts(/** @type {TreeKind} */ k) {
   return parts;
 }
 function putTree(/** @type {Kit} */ kit, /** @type {Mats} */ M, /** @type {TreeKind} */ k, /** @type {boolean} */ back) {
-  treeParts(k).forEach(([geo, hex], i) => kit.put(back ? 'treeBack' : 'tree', M.paint, stand(paint(geo, hex, i), k.x, k.z, -0.1, k.x * 5), { noCast: back }));
+  treeParts(k).forEach(([geo, hex], i) => {
+    const piece = stand(paint(geo, hex, i), k.x, k.z, -0.1, k.x * 5);
+    piece.userData.fadeTree = `${k.x},${k.z}`; // (junglefade.js: which tree a trunk or a clump of leaves is)
+    kit.put(back ? 'treeBack' : 'tree', M.paint, piece, { noCast: back });
+  });
 }
 export function drawTrees(/** @type {Kit} */ kit, /** @type {Mats} */ M) {
   const trees = P.scatterTrees();
