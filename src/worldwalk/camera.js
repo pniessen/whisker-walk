@@ -27,19 +27,19 @@ const smooth01 = (/** @type {number} */ t) => { const u = clamp(t, 0, 1); return
 export function inside(/** @type {number[][]} */ poly, /** @type {number} */ x, /** @type {number} */ z) {
   let c = false;
   for (let i = 0, j = poly.length - 1; i < poly.length; j = i++) {
-    const xi = poly[i][0], zi = poly[i][1], xj = poly[j][0], zj = poly[j][1]; // (indexed, here and below: unpacking a pair can make garbage each frame)
+    const [xi, zi] = poly[i], [xj, zj] = poly[j];
     if ((zi > z) !== (zj > z) && x < ((xj - xi) * (z - zi)) / (zj - zi) + xi) c = !c;
   }
   return c;
 }
 
 /** The point itself when it is over the land, else the nearest point of the coast (written into `out`, if given one to reuse). */
-export function clampToLand(/** @type {number[][] | undefined} */ poly, /** @type {number} */ x, /** @type {number} */ z, out = { x: 0, z: 0 }) {
+export function clampToLand(/** @type {number[][] | undefined} */ poly, /** @type {number} */ x, /** @type {number} */ z, out = { x, z }) {
   out.x = x; out.z = z;
   if (!poly?.length || inside(poly, x, z)) return out;
   let best = Infinity;
   for (let i = 0; i < poly.length; i++) {
-    const a = poly[i], b = poly[(i + 1) % poly.length], ax = a[0], az = a[1], bx = b[0], bz = b[1];
+    const [ax, az] = poly[i], [bx, bz] = poly[(i + 1) % poly.length];
     const dx = bx - ax, dz = bz - az, L = dx * dx + dz * dz || 1;
     const t = clamp(((x - ax) * dx + (z - az) * dz) / L, 0, 1);
     const px = ax + dx * t, pz = az + dz * t, d = (px - x) ** 2 + (pz - z) ** 2;
@@ -50,7 +50,6 @@ export function clampToLand(/** @type {number[][] | undefined} */ poly, /** @typ
 
 /** @typedef {{ x: number, y: number, z: number }} Spot */
 /** @typedef {{ pos: Spot, look: Spot, tilt: number, dist: number }} Pose */
-const newPose = () => /** @type {Pose} */ ({ pos: { x: 0, y: 0, z: 0 }, look: { x: 0, y: 0, z: 0 }, tilt: 0, dist: 0 });
 
 /**
  * The rig. `land` is the coast in scene units ([x, z] pairs), `groundAt` the scene's height of the ground (and of what stands on it).
@@ -62,8 +61,7 @@ export function createCameraRig({ land = [], groundAt = () => 0, reduced = false
   const CENTRE = { ...CENTRE_LAND }; // the overview's point; a style with its own picture (the board) moves it with setFrame
   const want = { dist: NEAR, tilt: TILT_START, px: 0, pz: 0, bx: CENTRE.x, by: 0, bz: CENTRE.z };
   const cur = { ...want };
-  const KEYS = /** @type {(keyof typeof cur)[]} */ (Object.keys(cur));
-  const looked = { bx: 0, by: 0, bz: 0, x: 0, z: 0 }, held = { x: 0, z: 0 }; // reused: nothing new each frame
+  const looked = /** @type {{ bx: number, by: number, bz: number, x: number, z: number }} */ ({}); // filled by lookOf, reused: nothing new each frame
   const along = (/** @type {number} */ d) => (far > near ? (d - near) / (far - near) : 0);
   /** The point looked at for these values: the cat's spot sliding to the map's middle as it zooms out, plus the pan. */
   const lookOf = (/** @type {{ dist: number, bx: number, by: number, bz: number, px: number, pz: number }} */ v) => {
@@ -75,8 +73,8 @@ export function createCameraRig({ land = [], groundAt = () => 0, reduced = false
   /** Keep the wanted look over the land: a pan that would leave it is cut back to the coast. */
   const keepOnLand = () => {
     const l = lookOf(want);
-    const c = clampToLand(land, l.x, l.z, held);
-    want.px = c.x - l.bx; want.pz = c.z - l.bz;
+    clampToLand(land, l.x, l.z, l);
+    want.px = l.x - l.bx; want.pz = l.z - l.bz;
   };
   const snapTo = (/** @type {(keyof typeof cur)[]} */ keys) => { for (const k of keys) cur[k] = want[k]; };
 
@@ -175,25 +173,24 @@ export function createCameraRig({ land = [], groundAt = () => 0, reduced = false
     step(/** @type {number} */ dt) {
       const k = reduced ? 1 : 1 - Math.exp(-Math.max(0, dt) * GLIDE);
       let moved = false;
-      for (let i = 0; i < KEYS.length; i++) {
-        const key = KEYS[i];
-        if (cur[key] === want[key]) continue; // (there already: no write)
+      for (const name in cur) { // (`in` builds no list of the keys each frame)
+        const key = /** @type {keyof typeof cur} */ (name);
         const gap = want[key] - cur[key];
         if (Math.abs(gap) > (key === 'tilt' ? 1e-4 : 0.005)) { moved = true; cur[key] += gap * k; } else cur[key] = want[key];
       }
       return moved;
     },
     /** Where the camera stands and the point it looks at, kept clear of the ground and the landmarks. A caller that asks each frame passes its own `out` to be filled; without one it gets a fresh pose to keep. */
-    pose(out = newPose()) {
+    pose(out = /** @type {Pose} */ ({ pos: {}, look: {} })) {
       const l = lookOf(cur);
-      const c = clampToLand(land, l.x, l.z, held);
       const { pos, look } = out;
-      look.x = c.x; look.y = l.by; look.z = c.z;
+      clampToLand(land, l.x, l.z, look);
+      look.y = l.by;
       let t = cur.tilt, d = cur.dist;
-      pos.x = look.x; pos.y = look.y + d * Math.sin(t); pos.z = look.z + d * Math.cos(t);
-      for (let i = 0; i < 400 && pos.y < groundAt(pos.x, pos.z) + CLEAR; i++) {
+      for (let i = 0; ; i++) { // steeper, then farther, until the camera is over what stands under it
+        pos.x = look.x; pos.y = look.y + d * Math.sin(t); pos.z = look.z + d * Math.cos(t);
+        if (!(i < 400 && pos.y < groundAt(pos.x, pos.z) + CLEAR)) break;
         if (t < TILT_MAX) t = Math.min(TILT_MAX, t + 0.01); else d *= 1.05;
-        pos.y = look.y + d * Math.sin(t); pos.z = look.z + d * Math.cos(t);
       }
       out.tilt = t; out.dist = d;
       return out;
