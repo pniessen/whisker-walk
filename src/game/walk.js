@@ -63,7 +63,7 @@ import { pickOnCrossing, viaPlan, walkOnMove, GATE_MOMENT_MS, gateMomentHtml, ne
 import { placeName, effectiveArea } from '../edition.js';
 import { homeWelcome } from '../clanhomes.js';
 import { phrase } from '../clanphrases.js';
-import { newWalkSeed, newClearSeed, resumeWelcome } from './walkresume.js';
+import { newWalkSeed, newClearSeed, resumeWelcome, walkEarned } from './walkresume.js';
 import { lessonFor } from './guidewalk.js';
 import { setTextureTier } from '../render/textures.js';
 import { setCrowdStride } from '../cat/stride.js';
@@ -827,7 +827,7 @@ export function createWalkLifecycle({
     pushProfileNow(); // refresh the public profile (rank/equip may have changed) while a petName exists
 
     // compute summary numbers while the session is still live
-    const earned = progression.state.points - session.startPoints;
+    const earned = walkEarned(progression.state, session); // paws earned, never minus what she spent (a den shop buy)
     // Den walks carry no goals (session.goals is null there) — the summary
     // below hides the goals stat entirely rather than show "0/3".
     const goalsDone = session.goals ? session.goals.goals.filter((g) => g.done).length : 0;
