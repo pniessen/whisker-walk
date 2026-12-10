@@ -15,7 +15,6 @@ import { groundH, slopeAt, drawLand, placeTints, SEA_Y, COAST } from './terrain.
 import { placeScenery, drawScenery, drawRiver } from './scenery.js';
 import { createCameraRig, NEAR } from './camera.js';
 
-const DIR = new Vector3(0, 0.82, 0.57).normalize(); // the close view's direction (the style frames its overview along it)
 const LM_SCALE = 1.4; // landmarks are drawn about 9 units tall and scaled up so they read from the overview
 const SEA = 0x5fb8e0;
 const SEA_AT = [92, SEA_Y, 47]; // the water (terrain.js: the land rises out of it and the coves dip under it)
@@ -207,7 +206,8 @@ export function createWorldScene({ reduced = false, createRenderer = () => new W
     return Math.max(205 / (2 * t * camera.aspect), 112 / (2 * t)) * 1.02;
   }
   function fit() {
-    const o = style?.overview?.(camera, DIR); // the style's own whole-map framing (the board's), else the land's
+    const t = cam.wantTilt; // (a style frames along it: today's angle, or one held, the table's)
+    const o = style?.overview?.(camera, new Vector3(0, Math.sin(t), Math.cos(t))); // the style's own whole-map framing (the board's), else the land's
     if (o) { cam.setFrame({ centre: o.at, land: o.land, lockTilt: true }); cam.setRange(NEAR, o.dist); aim(); } else cam.setRange(NEAR, overviewDist());
   }
 
@@ -343,15 +343,16 @@ export function createWorldScene({ reduced = false, createRenderer = () => new W
   /** @type {import('./sceneapi.js').WorldSceneApi} */
   const world = {
     style, glowMat, cam,
-    add: (o) => { scene.add(o); },
-    remove: (o) => { scene.remove(o); },
+    add: (o) => void scene.add(o),
+    remove: (o) => void scene.remove(o),
     lights: { hemi, sun, get sky() { return /** @type {Color} */ (scene.background); }, seaMat: sea.material },
     parts: movers,
     partRest: (id) => { const at = rest.get(id); return at ? { x: at[0], y: at[1], z: at[2] } : null; },
     setCue: (on) => { cueOn = !!on; cue.visible = cueOn && !!cueAt; },
     anchorOf: (stopId) => { const s = placed.find((x) => x.id === stopId); return s ? { x: s.x, z: s.z, h: s.h, r: PLAZA_R } : null; },
     coast: style ? null : COAST,
-    playGate: (node) => { openGate(makeGate(node)); },
+    playGate: (node) => openGate(makeGate(node)),
+    refit: () => { fit(); aim(); },
   };
   return api;
 }

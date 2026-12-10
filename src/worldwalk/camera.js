@@ -130,7 +130,7 @@ export function createCameraRig({ land = [], groundAt = () => 0, reduced = false
     },
     /** Hold the tilt at this angle (a glide; no hand tilts it meanwhile), or null to let it go. */
     lockTilt(/** @type {number | null} */ a) {
-      heldTilt = a === null || !Number.isFinite(a) ? null : clamp(a, TILT_MIN, TILT_MAX);
+      heldTilt = Number.isFinite(a) ? clamp(/** @type {number} */ (a), TILT_MIN, TILT_MAX) : null;
       const to = heldTilt ?? (frameLock ? TILT_START : null);
       if (to === null) return;
       want.tilt = to;
@@ -139,7 +139,7 @@ export function createCameraRig({ land = [], groundAt = () => 0, reduced = false
     /** Look at a point of the map, at a distance if given: a glide. It is a pan, so "back to cat" lets it go. */
     lookAtPoint(/** @type {number} */ x, /** @type {number} */ z, /** @type {number | undefined} */ dist = undefined) {
       if (!Number.isFinite(x) || !Number.isFinite(z)) return;
-      if (dist !== undefined && Number.isFinite(dist)) want.dist = clamp(dist, near, far);
+      if (Number.isFinite(dist)) want.dist = clamp(/** @type {number} */ (dist), near, far);
       const l = lookOf(want);
       want.px = x - l.bx; want.pz = z - l.bz;
       keepOnLand();

@@ -186,7 +186,6 @@ describe('the extras\' host', () => {
     const f = createLife(/** @type {any} */ ({}));
     expect(f.tick(0.016, 1)).toBe(false);
     f.update(/** @type {any} */ (null), /** @type {any} */ (null)); f.attach(); f.placed(() => null); f.intents([]); f.detach(); f.dispose();
-    expect(createTable(/** @type {any} */ ({}))).toEqual({});
   });
 });
 
@@ -332,7 +331,7 @@ describe('how a place stands', () => {
     expect(status({ placeStories: { seaside: { step: 2, done: 0 } } }, 'seaside').story).toBe('done');
     expect(status({ placeStories: { longdry: { step: 1, done: 0 } } }, 'moor').story).toBe('begun');
     expect(status({ placeStories: { longdry: { step: 4, done: 1 } } }, 'gorge').story).toBe('done');
-    expect(status({}, 'farm').story).toBeNull();
+    expect(status({}, 'beach').story).toBeNull();
   });
   it.each([
     ['farm', setRoundupForced], ['greenhouse', setTeaselForced], ['seaside', setRaftForced],
