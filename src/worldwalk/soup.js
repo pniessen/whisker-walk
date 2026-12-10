@@ -7,7 +7,7 @@ const TAU = Math.PI * 2;
 /** @typedef {number[]} V A point [x, y, z] (or [x, z, h] on a path). */
 /** @typedef {number[]} C A colour [r, g, b]. */
 /** @type {(c: C, k: number) => C} */
-const shade = (c, k) => c.map((v) => Math.min(1, v * k));
+export const shade = (c, k) => c.map((v) => Math.min(1, v * k));
 
 export class Soup {
   constructor() {

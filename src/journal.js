@@ -22,7 +22,8 @@ import { jungleOn } from './jungleflag.js';
 import { GREENHOUSE_PAGES, GREENHOUSE_PAGE_WORDS } from './greenhousepages.js';
 import { greenhouseOn } from './greenhouseflag.js';
 import { RIDE_PAGE_WORDS, FAIR_PAGE_WORDS } from './fairwords.js';
-import { TUNNEL_PAIRS, tunnelsFound } from './tunnelpairs.js';
+import { TUNNEL_PAIRS } from './tunnelpairs.js';
+import { tunnelsFound } from './tunnelfound.js';
 import { tunnelsOn } from './tunnelflag.js';
 
 // All content here is a fixed, static catalog (ids/emoji/names/hints are

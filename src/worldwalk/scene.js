@@ -10,7 +10,7 @@ import {
 import { PLAZA_R } from './graph.js';
 import { burrowMarks } from './tunnels.js';
 import { drawLandmark } from './landmarks.js';
-import { Soup } from './soup.js';
+import { Soup, shade } from './soup.js';
 import { groundH, slopeAt, drawLand, placeTints, SEA_Y, COAST } from './terrain.js';
 import { placeScenery, drawScenery, drawRiver } from './scenery.js';
 import { createCameraRig, NEAR } from './camera.js';
@@ -25,7 +25,6 @@ export const ROAD_LIFT = 0.2; // a road is drawn this far over the land (its str
 const MAX_H = 16; // nothing on the land is higher (the ray for a tap starts down from here)
 const rgb = (/** @type {number | string} */ hex) => { const c = new Color(hex); return [c.r, c.g, c.b]; };
 const mix = (/** @type {number[]} */ a, /** @type {number[]} */ b, /** @type {number} */ t) => a.map((v, i) => v + (b[i] - v) * t);
-const shade = (/** @type {number[]} */ c, /** @type {number} */ k) => c.map((v) => Math.min(1, v * k));
 
 export { Soup };
 
@@ -186,11 +185,9 @@ export function createWorldScene({ reduced = false, createRenderer = () => new W
 
   const camera = new PerspectiveCamera(38, 1, 1, 600);
   style?.setup?.({ scene, sea, land, rig, camera });
-  let stops = /** @type {{ x: number, z: number, h: number }[]} */ ([]);
+  let stops = /** @type {ReturnType<typeof import('./model.js').walkMapModel>['stops']} */ ([]);
   const groundAt = (/** @type {number} */ x, /** @type {number} */ z) => groundHeight(stops, x, z);
   const cam = createCameraRig({ land: LAND, groundAt, reduced, fov: camera.fov }); // zoom, pan and tilt (camera.js)
-  /** @type {ReturnType<typeof import('./model.js').walkMapModel>['stops']} */ let placed = [];
-  /** @type {Map<string, number[]>} */ const rest = new Map(); // where each moving part stands when it is still
   let cueOn = true;
   let w = 1, h = 1, cat = /** @type {import('three').Object3D | null} */ (null), cueAt = /** @type {{ x: number, z: number, h: number } | null} */ (null);
   const tmp = new Vector3();
@@ -247,10 +244,9 @@ export function createWorldScene({ reduced = false, createRenderer = () => new W
       glow.geometry.dispose();
       glow.geometry = lights.tris ? lights.geometry() : new BufferGeometry();
       glow.visible = lights.tris > 0;
-      stops = placed = model.stops;
+      stops = model.stops;
       for (const m of movers.values()) { movers.delete(m.name); m.geometry.dispose(); props.remove(m); }
-      rest.clear();
-      for (const pt of list) { rest.set(pt.id, pt.pivot); const m = new Mesh(pt.geometry, land.material); m.name = pt.id; m.position.fromArray(pt.pivot); props.add(m); movers.set(pt.id, m); }
+      for (const pt of list) { const m = new Mesh(pt.geometry, land.material); m.name = pt.id; m.position.fromArray(pt.pivot); m.userData.at = m.position.clone(); props.add(m); movers.set(pt.id, m); } // (at: where it stands when still)
       if (style) fit();
       const now = new Set([...model.graph.nodes.values()].filter((n) => n.gate).map((n) => n.id));
       for (const [id, g] of gates) {
@@ -345,9 +341,9 @@ export function createWorldScene({ reduced = false, createRenderer = () => new W
     remove: (o) => { scene.remove(o); },
     lights: { hemi, sun, get sky() { return /** @type {Color} */ (scene.background); }, seaMat: sea.material },
     parts: movers,
-    partRest: (id) => { const at = rest.get(id); return at ? { x: at[0], y: at[1], z: at[2] } : null; },
+    partRest: (id) => movers.get(id)?.userData.at ?? null,
     setCue: (on) => { cueOn = !!on; cue.visible = cueOn && !!cueAt; },
-    anchorOf: (stopId) => { const s = placed.find((x) => x.id === stopId); return s ? { x: s.x, z: s.z, h: s.h, r: PLAZA_R } : null; },
+    anchorOf: (stopId) => { const s = stops.find((x) => x.id === stopId); return s ? { x: s.x, z: s.z, h: s.h, r: PLAZA_R } : null; },
     coast: style ? null : COAST,
     playGate: (node) => { openGate(makeGate(node)); },
   };

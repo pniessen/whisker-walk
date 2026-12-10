@@ -5,11 +5,11 @@
 // Frame: (x, y, z) is the landmark's spot, just behind the plaza's middle (the cat stands in the middle, the camera looks from
 // the south, +z); a miniature is about 9 units tall and 9 across before scene.js scales it up (LM_SCALE). Fronts face +z.
 
+import { shade as dim } from './soup.js';
+
 /** @typedef {number[]} V */
 /** @typedef {number[]} C */
 /** @typedef {number | number[]} Col A hex colour or an [r, g, b]. */
-/** @type {(c: C, k: number) => C} */
-const dim = (c, k) => c.map((v) => Math.min(1, v * k));
 
 /**
  * The kit for stop `s`.
