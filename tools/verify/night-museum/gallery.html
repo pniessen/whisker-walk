@@ -1,0 +1,37 @@
+<!doctype html><meta charset="utf-8"><title>Night museum: the gallery (flat mock-up)</title>
+<style>html,body{margin:0;background:#2b2740}svg{display:block}text{font-family:system-ui,sans-serif;fill:#3a2e24}</style>
+<!-- Flat mock-up for docs/superpowers/specs/2026-12-10-night-museum-design.md. Plain shapes only; PNG gitignored. -->
+<svg width="960" height="540" viewBox="0 0 960 540" xmlns="http://www.w3.org/2000/svg">
+<defs><radialGradient id="lamp"><stop offset="0" stop-color="#fff0b8" stop-opacity=".9"/><stop offset="1" stop-color="#fff0b8" stop-opacity="0"/></radialGradient></defs>
+<rect width="960" height="540" fill="#f1ead8"/>
+<text x="480" y="28" text-anchor="middle" font-size="19" font-weight="bold">The gallery: four rooms, four colours, one frame each; the green one has wandered off its hook</text>
+<!-- four rooms side by side as a cutaway; each wall a different soft colour -->
+<g>
+<rect x="20" y="44" width="225" height="380" fill="#cfe6f6"/><rect x="250" y="44" width="225" height="380" fill="#fbe3a8"/><rect x="480" y="44" width="225" height="380" fill="#cfe9c8"/><rect x="710" y="44" width="230" height="380" fill="#f7cfd8"/>
+<g fill="#7a5a3a"><rect x="245" y="44" width="5" height="380"/><rect x="475" y="44" width="5" height="380"/><rect x="705" y="44" width="5" height="380"/></g>
+<rect x="20" y="424" width="920" height="96" fill="#e5c79a"/><g stroke="#cfae7c" stroke-width="2"><path d="M20 456h920M20 488h920"/></g>
+<!-- lamp pools on the floor, never black -->
+<ellipse cx="132" cy="470" rx="90" ry="22" fill="url(#lamp)"/><ellipse cx="362" cy="470" rx="90" ry="22" fill="url(#lamp)"/><ellipse cx="592" cy="470" rx="90" ry="22" fill="url(#lamp)"/><ellipse cx="825" cy="470" rx="90" ry="22" fill="url(#lamp)"/>
+</g>
+<!-- frames: sea (blue), sun (yellow), meadow (green, MISSING), flower (pink) -->
+<g stroke="#7a5a2a" stroke-width="6">
+<rect x="62" y="110" width="140" height="106" fill="#6aa8dc"/><path d="M62 190 q35 -26 70 0 t70 0 v26 h-140z" fill="#3f7fbc" stroke="none"/><circle cx="160" cy="146" r="16" fill="#fff3b0" stroke="none"/>
+<rect x="292" y="110" width="140" height="106" fill="#f1b640"/><circle cx="362" cy="163" r="34" fill="#fff0a0" stroke="none"/><path d="M362 112 v-0 M362 120 l0 -6" stroke="none"/>
+<rect x="752" y="110" width="140" height="106" fill="#ee86a0"/><circle cx="822" cy="163" r="18" fill="#fff" stroke="none"/><circle cx="822" cy="163" r="7" fill="#f6c84a" stroke="none"/>
+</g>
+<!-- the empty hook and its pale outline in the green room -->
+<rect x="522" y="110" width="140" height="106" fill="none" stroke="#c0603a" stroke-width="4" stroke-dasharray="8 6"/><circle cx="592" cy="102" r="5" fill="#8a6a3a"/>
+<text x="592" y="168" text-anchor="middle" font-size="12" style="fill:#c0603a">home</text>
+<!-- the green painting, leaning against the pink room's wall (it wandered the wrong way) -->
+<g transform="translate(786,330) rotate(-6)"><rect width="110" height="84" fill="#7cc27a" stroke="#7a5a2a" stroke-width="6"/><path d="M0 62 q27 -22 55 0 t55 0 v22 h-110z" fill="#4c9a54" stroke="none"/></g>
+<!-- little easel feet and the path home -->
+<path d="M770 400 Q700 436 640 436 Q600 436 592 230" fill="none" stroke="#c0603a" stroke-width="3" stroke-dasharray="3 7" stroke-linecap="round"/>
+<!-- the cat, shoulder to the frame -->
+<g transform="translate(700,442) scale(1.15)"><ellipse cx="0" cy="14" rx="30" ry="20" fill="#e89a3c"/><circle cx="-22" cy="-4" r="17" fill="#e89a3c"/><path d="M-34 -18 l-3 -17 l-11 13z M-17 -20 l-11 -14 l-4 18z" fill="#e89a3c"/><circle cx="-28" cy="-6" r="2.4" fill="#3a2e24"/><path d="M30 12 q26 -4 30 -30" stroke="#e89a3c" stroke-width="9" fill="none" stroke-linecap="round"/></g>
+<!-- brass rope-posts and bench for scale -->
+<g fill="#b8924a"><rect x="116" y="392" width="8" height="36"/><circle cx="120" cy="388" r="8"/><rect x="146" y="392" width="8" height="36"/><circle cx="150" cy="388" r="8"/></g><path d="M120 396 q15 12 30 0" stroke="#c0603a" stroke-width="4" fill="none"/>
+<text x="480" y="470" text-anchor="middle" font-size="13" style="display:none"> </text>
+<text x="480" y="500" text-anchor="middle" font-size="13">The match is by colour and picture, never by reading: the green painting goes in the green room.</text>
+<text x="480" y="520" text-anchor="middle" font-size="12" style="fill:#7a6a52">Flat paint. Soft coloured walls, lamp pools, no shadows to fear.</text>
+</svg>
+<script>window.__ready=true;window.__shot=function(n){return n};</script>
