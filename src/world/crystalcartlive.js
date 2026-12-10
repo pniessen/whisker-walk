@@ -21,14 +21,18 @@ import './crystalcartwords.js';
 
 export { SEAT_FRAME };
 const START_DWELL = 3; // the cart waits this long at the north platform when the cave opens
+/** @typedef {{ perchY?: number, inputActive?: boolean, inputDirection: () => { x: number, z: number } }} Rider */
 
 // createCartLive(ctx) -> { promptAt, interact, update, hooks, install, state, credit, spottable, dispose }
 // ctx: { scene, ground, player, reducedMotion, tier, progression }
+/** @param {{ scene: THREE.Object3D, ground?: { y: (x: number, z: number) => number } | null, player?: Rider | null, reducedMotion?: boolean, tier?: unknown, progression?: { recordSighting?: (id: string) => unknown } | null }} ctx */
 export function createCartLive(ctx) {
   const { scene, reducedMotion = false } = ctx;
   const ground = ctx.ground;
+  /** @type {(x: number, z: number) => number} */
   const gy = (x, z) => (ground ? ground.y(x, z) : crystalY(x, z));
-  const objs = [];
+  const objs = /** @type {THREE.Object3D[]} */ ([]);
+  /** @param {THREE.Object3D} o */
   const add = (o) => { scene.add(o); objs.push(o); return o; };
 
   add(D.drawTrack());
@@ -38,8 +42,10 @@ export function createCartLive(ctx) {
 
   const start = { ...createPathRide(C.TRACK_PATH, C.CART_SPEC, 0), dwell: START_DWELL, stop: 'north', lastStop: 0 };
   const spot = { type: C.SPOT.type, label: phrase('crystal.wc.cart.name'), pos: new THREE.Vector3(start.x, gy(start.x, start.z) + C.SPOT.up, start.z), range: C.SPOT.range };
+  /** @param {ReturnType<typeof createPathRide>} ride */
   const tangent = (ride) => (ride.dir < 0 ? ride.heading + Math.PI : ride.heading); // the cart never turns round: it rolls back the way it came
 
+  /** @param {number} t @param {ReturnType<typeof createPathRide>} ride */
   function place(t, ride) {
     const h = tangent(ride);
     const fx = Math.sin(h) * 0.6, fz = Math.cos(h) * 0.6;

@@ -20,14 +20,14 @@ import { calm } from './crystalcalm.js';
 import { bus } from '../events.js';
 
 const TAU = Math.PI * 2;
-const sstep = (u) => { const x = u < 0 ? 0 : u > 1 ? 1 : u; return x * x * (3 - 2 * x); };
-const hash = (n) => { let h = (n * 374761393 + 668265263) | 0; h = (h ^ (h >>> 13)) * 1274126177; return ((h ^ (h >>> 16)) >>> 0) / 4294967296; };
+const sstep = (/** @type {number} */ u) => { const x = u < 0 ? 0 : u > 1 ? 1 : u; return x * x * (3 - 2 * x); };
+const hash = (/** @type {number} */ n) => { let h = (n * 374761393 + 668265263) | 0; h = (h ^ (h >>> 13)) * 1274126177; return ((h ^ (h >>> 16)) >>> 0) / 4294967296; };
 export const CS = Object.freeze({
   worms: Object.freeze({ high: 14, low: 10, lite: 6 }), cracks: Object.freeze({ high: 3, low: 2, lite: 1 }), bats: Object.freeze({ high: 4, low: 3, lite: 2 }), moths: Object.freeze({ high: 6, low: 4, lite: 2 }),
   drips: Object.freeze({ high: 3, low: 2, lite: 1 }), stars: Object.freeze({ high: 12, low: 9, lite: 6 }), lines: Object.freeze({ high: 18, low: 18, lite: 0 }), beamDots: 17, ringDots: 3,
   secretStill: 4, secretR: 2.6, secretAway: 9, secretLen: 10, batGap: 8, batLen: 5, readEvery: 20,
 });
-const R = [0, 0, 0]; const rgb = (o, a, b, c) => { R[0] = a; R[1] = b; R[2] = c; o.rgb = R; }; // (one scratch colour: the caller copies it at once)
+const R = [0, 0, 0]; const rgb = (/** @type {{ rgb: readonly number[] }} */ o, /** @type {number} */ a, /** @type {number} */ b, /** @type {number} */ c) => { R[0] = a; R[1] = b; R[2] = c; o.rgb = R; }; // (one scratch colour: the caller copies it at once)
 const PENTA = Object.freeze([1, 9 / 8, 5 / 4, 3 / 2, 5 / 3]); // a major pentatonic: any drips together agree
 const CHORD = Object.freeze([1, 1.25, 1.5, 2]);
 const CRACKS = Object.freeze([[-10, 10], [12, 6], [0, -8]]);
@@ -37,33 +37,33 @@ const OUTLINE = Object.freeze([5, 9, 7, 4, 11, 10, 3, 6, 8]); // (chin, cheek, e
 const CAT = Object.freeze([[-0.4, 1.1], [0.4, 1.1], [0, 0.75], [-0.95, 2.35], [0.95, 2.35], [0, 0.1], [-1.2, 1.0], [1.2, 1.0], [-0.75, 0.3], [0.75, 0.3], [-0.3, 1.75], [0.3, 1.75]]);
 
 /** The northern year as a warmth 0 (high summer) to 1 (midwinter). Pure. */
-export const warmth = (d) => { const doy = (Date.UTC(d.getFullYear(), d.getMonth(), d.getDate()) - Date.UTC(d.getFullYear(), 0, 0)) / 864e5; return 0.5 + 0.5 * Math.cos(TAU * (doy - 355) / 365); };
+export const warmth = (/** @type {Date} */ d) => { const doy = (Date.UTC(d.getFullYear(), d.getMonth(), d.getDate()) - Date.UTC(d.getFullYear(), 0, 0)) / 864e5; return 0.5 + 0.5 * Math.cos(TAU * (doy - 355) / 365); };
 const AMBER = Object.freeze([1.3, 1.0, 0.6]); const COOL = Object.freeze([0.66, 1.08, 1.3]); // (pass 13: a wider swing, so the season reads at the play camera)
 /** The decor shader's glow tint for a warmth (a multiplier, never past 1.3). Pure. */
-export const glowTint = (w, out = [0, 0, 0]) => { for (let k = 0; k < 3; k++) out[k] = COOL[k] + (AMBER[k] - COOL[k]) * w; return out; };
+export const glowTint = (/** @type {number} */ w, /** @type {number[]} */ out = [0, 0, 0]) => { for (let k = 0; k < 3; k++) out[k] = COOL[k] + (AMBER[k] - COOL[k]) * w; return out; };
 /** How much daylight falls through the roof cracks at hour h (0 to 24): full around 12:30, none outside 11:00 to 14:00. Pure. */
-export const noonBeam = (h) => sstep((1.6 - Math.abs(h - 12.5)) / 1.2);
+export const noonBeam = (/** @type {number} */ h) => sstep((1.6 - Math.abs(h - 12.5)) / 1.2);
 /** A drip's fall and ring at s seconds into its cycle: { fall: 0..1 (0 not falling), ring: 0..1 (0 no ring) }. Pure. */
-export const dripPhase = (s, o = {}) => { o.fall = s >= 0 && s < 0.7 ? s / 0.7 : 0; o.ring = s >= 0.7 && s < 1.9 ? (s - 0.7) / 1.2 : 0; return o; };
+export const dripPhase = (/** @type {number} */ s, /** @type {{ fall: number, ring: number }} */ o = { fall: 0, ring: 0 }) => { o.fall = s >= 0 && s < 0.7 ? s / 0.7 : 0; o.ring = s >= 0.7 && s < 1.9 ? (s - 0.7) / 1.2 : 0; return o; };
 /** The salamander's eye: 1 open, 0 shut for 0.18 s every 4.7 s. Pure. */
-export const eyeOpen = (t) => ((t % 4.7) < 0.18 ? 0 : 1);
+export const eyeOpen = (/** @type {number} */ t) => ((t % 4.7) < 0.18 ? 0 : 1);
 
-export function createSeasonLayer({ rung = 'high', reducedMotion = false, audio = null, now = null } = /** @type {any} */ ({})) {
+export function createSeasonLayer({ rung = 'high', reducedMotion = false, audio = null, now = null } = /** @type {{ rung?: 'high' | 'low' | 'lite', reducedMotion?: boolean, audio?: Parameters<typeof humNote>[0], now?: (() => Date) | null }} */ ({})) {
   const NW = CS.worms[rung]; const NC = CS.cracks[rung]; const NB = CS.bats[rung]; const NM = CS.moths[rung]; const ND = CS.drips[rung]; const NT = CS.stars[rung]; const NL = CS.lines[rung];
-  const o0 = { w: 0, c: NW, b: NW + NC * CS.beamDots }; o0.m = o0.b + NB; o0.e = o0.m + NM; o0.d = o0.e + 1; o0.s = o0.d + ND * (1 + CS.ringDots); o0.h = o0.s; o0.t = o0.h + NT; o0.l = o0.t + NT; const n = o0.l + NL; // (stars: a soft dark halo each, then the star, so a star reads over a pale crystal)
+  const o0 = /** @type {{ w: number, c: number, b: number, m: number, e: number, d: number, s: number, h: number, t: number, l: number }} */ ({ w: 0, c: NW, b: NW + NC * CS.beamDots }); o0.m = o0.b + NB; o0.e = o0.m + NM; o0.d = o0.e + 1; o0.s = o0.d + ND * (1 + CS.ringDots); o0.h = o0.s; o0.t = o0.h + NT; o0.l = o0.t + NT; const n = o0.l + NL; // (stars: a soft dark halo each, then the star, so a star reads over a pale crystal)
   const stal = scatterStalactites(); const step0 = Math.max(1, Math.floor(stal.length / NW));
   const worms = Array.from({ length: NW }, (_x, i) => { const s = stal[(i * step0 + 3) % stal.length]; return { x: s.x, z: s.z, y: s.y - s.h - 0.05, ph: hash(i + 5) * TAU }; });
-  const sites = planBeauty2('high').hero.map((h) => ({ x: h.x, z: h.z, mid: crystalY(h.x, h.z) + 0.9 + h.s * 0.5, s: h.s, rgb: ZONE_RGB[h.hue] ?? AMBER }));
+  const sites = planBeauty2('high').hero.map((/** @type {{ x: number, z: number, s: number, hue: string }} */ h) => ({ x: h.x, z: h.z, mid: crystalY(h.x, h.z) + 0.9 + h.s * 0.5, s: h.s, rgb: /** @type {Record<string, readonly number[]>} */ (ZONE_RGB)[h.hue] ?? AMBER }));
   const bat = Array.from({ length: NB }, () => ({ x: 0, y: 0, z: 0, dx: 1, dz: 0 }));
-  const pose = {}; const eye = { x: 0, y: -50, z: 0 }; const tint = [1, 1, 1]; const want = [1, 1, 1]; const d = new Date(0);
+  const pose = /** @type {{ x: number, y: number, z: number, yaw: number }} */ ({}); const eye = { x: 0, y: -50, z: 0 }; const tint = [1, 1, 1]; const want = [1, 1, 1]; const d = new Date(0);
   const c = { x: 0, z: 0 }; const DP = { fall: 0, ring: 0 }; const drip = ND ? DRIPS.slice(0, ND).map(() => ({ n: -1 })) : [];
-  const st = { clock: 0, warm: 0.5, noon: 0, nextRead: 0, meowed: false, batAt: -99, nextBat: 0, still: 0, armed: true, fired: false, secretAt: -99, secretCount: 0, fx: 0, fz: -1, lastX: 1e9, lastZ: 1e9, drips: 0, bats: 0, tint };
+  const st = /** @type {{ clock: number, warm: number, noon: number, nextRead: number, meowed: boolean, batAt: number, nextBat: number, still: number, armed: boolean, fired: boolean, secretAt: number, secretCount: number, fx: number, fz: number, lastX: number, lastZ: number, drips: number, bats: number, tint: number[], sx: number, sy?: number, sz: number }} */ ({ clock: 0, warm: 0.5, noon: 0, nextRead: 0, meowed: false, batAt: -99, nextBat: 0, still: 0, armed: true, fired: false, secretAt: -99, secretCount: 0, fx: 0, fz: -1, lastX: 1e9, lastZ: 1e9, drips: 0, bats: 0, tint });
   const read = () => { d.setTime(now ? now().getTime() : Date.now()); st.warm = warmth(d); st.noon = noonBeam(d.getHours() + d.getMinutes() / 60); glowTint(st.warm, want); };
   read();
   tint[0] = want[0]; tint[1] = want[1]; tint[2] = want[2];
-  const off = [bus.on('tip:did', (e) => { if (e && e.id === 'call') st.meowed = true; })];
+  const off = [bus.on('tip:did', (/** @type {{ id?: string } | undefined} */ e) => { if (e && e.id === 'call') st.meowed = true; })];
 
-  function step(dt, t, cat, session) {
+  function step(/** @type {number} */ dt, /** @type {number} */ t, /** @type {{ x: number, z: number } | null | undefined} */ cat, /** @type {{ perched?: boolean } | null | undefined} */ session) {
     st.clock += reducedMotion ? 0 : dt;
     if (t >= st.nextRead) { st.nextRead = t + CS.readEvery; read(); }
     const k = Math.min(1, dt * 0.4); for (let i = 0; i < 3; i++) tint[i] += (want[i] - tint[i]) * k;
@@ -88,7 +88,7 @@ export function createSeasonLayer({ rung = 'high', reducedMotion = false, audio 
     }
   }
   /** Slot j (0 to n) at time t: fills out { x, y, z, a, rgb, s } (s = size scale). Pure but for the shared `out`. */
-  function at(j, t, out) {
+  function at(/** @type {number} */ j, /** @type {number} */ t, /** @type {{ x: number, y: number, z: number, a: number, s: number, rgb: readonly number[] }} */ out) {
     out.a = 0; out.y = -50; out.x = c.x; out.z = c.z; out.s = 1; out.rgb = COOL;
     const w = st.warm; const cl = st.clock; const rm = reducedMotion;
     if (j < o0.c) { // ceiling glow-worms
