@@ -3,6 +3,7 @@
 // built scene); every clock the house reads is injected (now, part, dayKey), and "clock independence" at the end proves it
 // by driving every module under four system clocks. Checks that every pass repeated are tables: the pool and its ceilings
 // first; reduced motion, "lite draws none / sounds / fixed size" and the source pins last.
+import { dadShowBuild } from './helpers/dadshow.js';
 import { describe, it, expect, vi, beforeEach, afterEach, beforeAll, afterAll } from 'vitest';
 import { readdirSync } from 'node:fs';
 import { createHash } from 'node:crypto';
@@ -2044,5 +2045,19 @@ describe('clock independence: no module reads the system clock', () => {
       out.push(b.said);
       return out;
     });
+  });
+});
+
+describe('"The Dad Show" television', () => {
+  it('stands on the cellar\'s barrels with the switch on, adds no collider, and is gone with it off', async () => {
+    const { loadHouseStages } = await import('../src/world/housestages.js');
+    await loadHouseStages();
+    const world = await import('../src/world/house.js');
+    const on = dadShowBuild(world, true);
+    const off = dadShowBuild(world, false);
+    expect(on.regions).toEqual(['card']);
+    expect(off.regions).toEqual([]);
+    expect(off.colliders).toBe(on.colliders);
+    expect([on.meshes - off.meshes, on.triangles - off.triangles]).toEqual([2, 62]); // what the sign costs to draw, exactly
   });
 });
