@@ -483,7 +483,7 @@ function stepPlayer(/** @type {import('./types/playerstep.js').PlayerStepApi} */
   const pz = avatar.position.z;
   avatar.position.addScaledVector(velocity, dt);
 
-  collidePass(avatar, velocity, api.perchY, colliders, bounds, waters, bumps, blocked);
+  collidePass(avatar, velocity, api.perchY, colliders, bounds, waters, bumps, blocked, api.carried);
   // Gorge part 1 (R3, R4). The edge slide runs LAST, after the collider
   // push, the water pass and the bounds clamp, so nothing can push the cat
   // over a rim after it. Then y: the ground under the cat, plus perchY
@@ -611,7 +611,7 @@ export function createPlayer(/** @type {THREE.Camera} */ camera, /** @type {HTML
 
   const core = {
     locked: false, pitchMax: PITCH_MAX, // the camera's highest pitch: a place may lower it (Skyreach, world/skyglidelive.js); the two clamps below read it
-    speedFactor: 1, // 0 while frozen by a scare; 1 normally
+    speedFactor: 1, carried: false, // 0 while frozen by a scare, 1 normally; carried: an authored glide has her in the air, so no collider or soft bump pushes her
     perchY: 0,
     // The Reef's float height above the seabed (milestone R0: the placeholder, always 0; R1 implements the float). Read-only, never saved,
     // never written to perchY, cleared on perch, nap and walk end (setAvatar). Only the readers in test/reefseams.test.js's allow-list may read it.

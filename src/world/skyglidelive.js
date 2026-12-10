@@ -5,6 +5,7 @@
 //   * THE HOOK (the Moon's pounce-carry hook, the same pattern): on its first frame the live hangs a copy of the walk's `session.traversal` with an update and a jump of its own. While a glide
 //     runs the player is held (halt, speedFactor 0), the cat is carried along the arc by skyglide.js, the walk's own hop (the jump button) is swallowed, no prompt shows (busy), and her
 //     height is the walk's `session.hopLift` (game/avatar.js adds it to the drawn height; perchY is never written). The camera rises 60 percent of it.
+//   * NOTHING PUSHES HER IN THE AIR. The arc crosses both islands' rim puffs, so while she is carried the mover skips the collider push (player.carried, playermove.js).
 //   * THE CAMERA CAP. The live lowers the player's pitchMax to GLIDE.pitchMax for the walk (src/player.js), so the camera never looks more than about 26 degrees down over the
 //     cloud sea; dispose gives the walk's own 0.85 back.
 //   * NEVER LEFT IN THE AIR: a frame hitch, a walk that ends, a dispose mid-glide all place her on the landing spot (the pure rules do the placing).
@@ -18,11 +19,11 @@ import './skyglidewords.js';
 
 /** @typedef {{ x: number, z: number }} XZ */
 /** @typedef {{ position: { x: number, z: number, set: (x: number, y: number, z: number) => void }, rotation: { y: number } }} CatLike */
-/** @typedef {{ halt: () => void, speedFactor: number, inputActive?: boolean, inputDirection: () => XZ }} PlayerLike */
+/** @typedef {{ halt: () => void, speedFactor: number, inputActive?: boolean, inputDirection: () => XZ, carried?: boolean }} PlayerLike */
 /** @typedef {{ cat?: CatLike, traversal?: unknown, hopLift?: number, idleTime?: number, perched?: unknown, fight?: unknown }} SessionLike */
 /** @typedef {{ update: (dt: number, t: number, ctx: unknown) => void, jump: (ctx: unknown) => boolean, late: (dt: number, t: number, ctx: unknown) => void, busy: boolean, speed: number | null }} Traversal */
 
-/** @param {{ player?: { pitchMax: number, addOrbit?: (dx: number, dy: number) => void } | null, reducedMotion?: boolean, ground?: { y?: (x: number, z: number) => number } | null }} [ctx] */
+/** @param {{ player?: { pitchMax: number, carried?: boolean, addOrbit?: (dx: number, dy: number) => void } | null, reducedMotion?: boolean, ground?: { y?: (x: number, z: number) => number } | null }} [ctx] */
 export function createGlideLive({ player = null, reducedMotion = false, ground = null } = {}) {
   const gy = (/** @type {number} */ x, /** @type {number} */ z) => (ground?.y ? ground.y(x, z) : 0);
   if (player) { player.pitchMax = GLIDE.pitchMax; player.addOrbit?.(0, 0); } // the cap, and the pitch brought inside it now
@@ -42,6 +43,7 @@ export function createGlideLive({ player = null, reducedMotion = false, ground =
     pl.halt();
     pl.speedFactor = 0;
     session.idleTime = 0;
+    pl.carried = g.phase !== 'done'; // the rim does not push her off the arc; on the landing frame the colliders are back
     if (g.phase === 'done') st = null; // placed on the landing spot: she is standing there
   }
 
@@ -114,7 +116,7 @@ export function createGlideLive({ player = null, reducedMotion = false, ground =
       if (installed && hookSession && hookSession.traversal !== undefined) hookSession.traversal = hookOrig;
       if (hookSession) hookSession.hopLift = 0;
       installed = false;
-      if (player) player.pitchMax = PITCH_MAX;
+      if (player) { player.pitchMax = PITCH_MAX; player.carried = false; }
     },
   };
 }

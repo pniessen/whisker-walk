@@ -202,7 +202,7 @@ export function stepClimb(cl, dt, off) {
 
 // The collision pass of one frame, run after the step has moved `avatar`: the colliders, the soft bumps (people),
 // the water pass and the bounds clamp, in that order. `blocked` is the water pass's capability test (update reads it).
-export function collidePass(avatar, velocity, perchY, colliders, bounds, waters, bumps, blocked) {
+export function collidePass(avatar, velocity, perchY, colliders, bounds, waters, bumps, blocked, carried = false) {
   // Skip collider push while perched (perchY > 0): a perched cat is
   // standing ON the object (car roof, crate, rooftop…), often snapped to
   // that very collider's own center, so this push is exactly what would
@@ -210,7 +210,9 @@ export function collidePass(avatar, velocity, perchY, colliders, bounds, waters,
   // (perchY === 0) still get pushed out of every collider as before —
   // INCLUDING mid-hop, because the hop is a render offset and never
   // reaches perchY. A pouncing cat cannot pass through a wall.
-  if (perchY === 0) {
+  // Skipped too while she is CARRIED along an authored arc (the Skyreach
+  // glide): she is drawn metres above the puffs and the arc crosses them.
+  if (perchY === 0 && !carried) {
     pushOutOfColliders(avatar.position, colliders);
     // The soft bumps (people): the same push, after the colliders, for
     // her middle and then her head and her body's ends (catPoints).

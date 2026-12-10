@@ -121,6 +121,7 @@ export function build(scene) {
     puddles: [],
     tippables: [],
     perches: [],
+    strays: false, // two small islands in open air: no loners, colony cats or visitor (they would walk on the cloud sea, and a greet would outrank Glide)
     groundBounce: 0x79ad57,
     skyDusk: SKY_DUSK,
     // slice 2: the wind glide from either pad (world/skyglidelive.js)

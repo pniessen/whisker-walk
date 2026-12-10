@@ -389,3 +389,75 @@ describe('Glide on keyboard, gamepad and phone (spec section 5)', () => {
     for (const f of ['src/ui/hud.js', 'src/ui/touchui.js', 'src/saveformat.js', 'test/fixtures/save-keys.json']) expect(readSource(f), f).not.toMatch(/skyglide|skyreach/i);
   });
 });
+
+// ---- the rim does not push her mid-glide (docs/reviews/2026-12-10-skyreach.md, finding 1) --------------------------------------------------------------------------------
+
+describe('the real mover leaves her on the arc (the walk\'s own step order)', () => {
+  /** the real player and the real glide hook with the area's colliders, stepped as boot/walkframe.js does: traversal hook, player.update, then the area life */
+  function realWalk() {
+    const camera = new THREE.PerspectiveCamera();
+    const player = createPlayer(camera, /** @type {any} */ ({ addEventListener() {} }));
+    const cat = new THREE.Object3D();
+    player.setAvatar(cat, 3);
+    player.enable();
+    const session = { cat, traversal: NO_TRAVERSAL, hopLift: 0, idleTime: 1, perched: null, fight: null };
+    const life = createGlideLive({ player: /** @type {any} */ (player) });
+    const ctx = { cat, player, session };
+    return {
+      cat, player, session, life,
+      frame() {
+        session.traversal.update(DT, 0, /** @type {any} */ (ctx));
+        player.update(DT, area.colliders, area.bounds, area.waters);
+        player.speedFactor = 1; // game/avatar.js sets it again after the mover
+        life.update(DT, 0, cat.position, camera, session);
+      },
+    };
+  }
+
+  for (const pad of P.PADS) {
+    it(`from ${pad.id}, no steering: every frame is within 0.05 m of the arc, and on landing the rim holds her again`, () => {
+      const w = realWalk();
+      w.frame();
+      w.cat.position.set(pad.x, 0, pad.z);
+      expect(w.life.promptAt(w.cat.position)).not.toBeNull();
+      w.life.interact();
+      w.frame(); // the press is taken on this frame; the arc starts on the next
+      expect(w.life.active).toBe(true);
+      const arc = G.startGlide({ x: w.cat.position.x, z: w.cat.position.z, pad });
+      let worst = 0;
+      let overRim = 0; // frames on which the arc is inside a rim puff, where the push used to move her
+      for (let n = 0; n < 600 && w.life.active; n++) {
+        G.stepGlide(arc, DT);
+        w.frame();
+        worst = Math.max(worst, Math.hypot(w.cat.position.x - arc.x, w.cat.position.z - arc.z));
+        if (inCollider(arc.x, arc.z)) overRim++;
+        expect(w.player.carried).toBe(w.life.active);
+      }
+      expect(w.life.active).toBe(false);
+      expect(overRim, 'the arc really crosses the rim').toBeGreaterThan(5);
+      expect(worst).toBeLessThan(0.05);
+      // on the ground again: walk outward for 8 s and she stays on her island, clear of every puff
+      const far = /** @type {typeof P.ISLAND_A} */ (P.islandAt(arc.x, arc.z));
+      w.player.setTouchMove(/** @type {any} */ ({ x: 0, z: 1, mag: 1 }));
+      const from = { x: w.cat.position.x, z: w.cat.position.z };
+      for (let n = 0; n < 480; n++) {
+        w.frame();
+        expect(P.insideIsland(far, w.cat.position.x, w.cat.position.z), `frame ${n}`).toBe(true);
+        expect(onFreeGround(w.cat.position.x, w.cat.position.z), `frame ${n}`).toBe(true);
+      }
+      expect(Math.hypot(w.cat.position.x - from.x, w.cat.position.z - from.z), 'she really walked').toBeGreaterThan(3);
+    });
+  }
+
+  it('a walk that ends mid-glide gives the push back', () => {
+    const w = realWalk();
+    w.frame();
+    w.cat.position.set(P.PAD_A.x, 0, P.PAD_A.z);
+    w.life.promptAt(w.cat.position);
+    w.life.interact();
+    for (let n = 0; n < 60; n++) w.frame();
+    expect(w.player.carried).toBe(true);
+    w.life.dispose();
+    expect(w.player.carried).toBe(false);
+  });
+});
