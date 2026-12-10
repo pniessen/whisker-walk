@@ -16,6 +16,7 @@ import { buildThings, blanket } from './things.js';
 import { createRopes } from './ropes.js';
 import { createRescue } from './rescue.js';
 import { pebbleCue } from './cue.js';
+import { cuesOn } from '../../cues.js';
 
 const LEAP = 'long-leap';
 // (host.addItem names a story's items story-<place>-<id>)
@@ -138,7 +139,7 @@ function chapter(/** @type {import('../../types/placestory.js').StoryHost} */ ho
         rescue.nap(dt);
         return;
       }
-      if (host.step() < 1 && near(catPos, PEBBLE_AT, SEEN_R)) { host.advance(1); seenAt = t; }
+      if (host.step() < 1 && near(catPos, PEBBLE_AT, SEEN_R)) { host.advance(1); seenAt = t; if (cuesOn()) sound('mew'); } // Pebble answers: one mew, and the cue's burst shows where she is
       if (!lineUp()) ropes.update(dt, t, catPos);
       rescue.update(dt, catPos);
     },
