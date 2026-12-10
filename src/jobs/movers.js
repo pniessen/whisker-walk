@@ -5,13 +5,18 @@
 // booleans come from the live layer (`running` follows the game's own rule).
 // A creature never teleports: every move is at most speed * dt.
 // Lazy jobs chunk only.
+/** @typedef {import('../types/jobs.js').XZ} XZ */
+/** @typedef {import('../types/jobs.js').MoverCat} MoverCat */
 
 // A long frame (a hitch, a tab resume) counts as at most this long.
+/** @typedef {{ x: number, z: number, i: number, mode: string, hideLeft: number, hideTo: XZ | null, started: boolean, beyond: number, lost: boolean, done: boolean, stopLeft: number }} FollowState */
+/** @typedef {{ x: number, z: number, mode: string, done: boolean, started: boolean, v: number, crumbs: XZ[] }} LeadState */
+/** @typedef {{ x: number, z: number, i: number, mode: string, caught: boolean }} FleeState */
 export const MAX_DT = 0.1;
-const dist = (ax, az, bx, bz) => Math.hypot(ax - bx, az - bz);
+const dist = (/** @type {number} */ ax, /** @type {number} */ az, /** @type {number} */ bx, /** @type {number} */ bz) => Math.hypot(ax - bx, az - bz);
 
 // Move (x,z) toward (tx,tz) by at most `most` metres.
-function toward(x, z, tx, tz, most) {
+function toward(/** @type {number} */ x, /** @type {number} */ z, /** @type {number} */ tx, /** @type {number} */ tz, /** @type {number} */ most) {
   const d = dist(x, z, tx, tz);
   if (d <= most || d === 0) return { x: tx, z: tz, arrived: true };
   const k = most / d;
@@ -28,13 +33,13 @@ export const FLEE = Object.freeze({ SPEED: 3, POUNCE: 1.2, STALK: 0.8, ARRIVE: 0
 
 // A path point may carry `stop: seconds`: the creature halts there that long (looking back at the cat) before it goes on.
 // state = { x, z, i, mode: 'go'|'wait'|'hide', hideLeft, hideTo, started, beyond, lost, done, stopLeft }
-export function followMover({ path, wake = 4.5, lag = 9, speed = 1.6, hides = [] }) {
+export function followMover(/** @type {{ path: (XZ & { stop?: number })[], wake?: number, lag?: number, speed?: number, hides?: XZ[] }} */ { path, wake = 4.5, lag = 9, speed = 1.6, hides = [] }) {
   const last = path.length - 1;
   return {
     init() {
-      return { x: path[0].x, z: path[0].z, i: Math.min(1, last), mode: 'wait', hideLeft: 0, hideTo: null, started: false, beyond: 0, lost: false, done: last <= 0 };
+      return /** @type {FollowState} */ ({ x: path[0].x, z: path[0].z, i: Math.min(1, last), mode: 'wait', hideLeft: 0, hideTo: null, started: false, beyond: 0, lost: false, done: last <= 0 });
     },
-    step(s, cat, dt) {
+    step(/** @type {FollowState} */ s, /** @type {MoverCat} */ cat, /** @type {number} */ dt) {
       dt = Math.min(dt, MAX_DT);
       if (s.done) return { ...s };
       const n = { ...s };
@@ -65,7 +70,7 @@ export function followMover({ path, wake = 4.5, lag = 9, speed = 1.6, hides = []
         const m = toward(s.x, s.z, tgt.x, tgt.z, speed * dt);
         n.x = m.x; n.z = m.z; n.mode = 'go'; n.started = true; n.beyond = 0;
         if (m.arrived) {
-          if (s.i >= last) n.done = true; else { n.i = s.i + 1; if (tgt.stop > 0) n.stopLeft = tgt.stop; }
+          if (s.i >= last) n.done = true; else { n.i = s.i + 1; if (/** @type {number} */ (tgt.stop) > 0) n.stopLeft = /** @type {number} */ (tgt.stop); }
         }
       } else {
         n.mode = 'wait';
@@ -84,10 +89,10 @@ export function followMover({ path, wake = 4.5, lag = 9, speed = 1.6, hides = []
 // river she crossed by a log is crossed by the log; `wet(x, z) -> true` is a place the creature will not step into (it waits, calling, until she comes back).
 export const CRUMB_EVERY = 0.6;
 const CRUMB_MAX = 400;
-export function leadMover({ start, home, near = 2.5, far = 6, call = 10, speed = 1.8, trail = false, wet = /** @type {((x: number, z: number) => boolean) | null} */ (null) }) {
+export function leadMover(/** @type {{ start: XZ, home: XZ, near?: number, far?: number, call?: number, speed?: number, trail?: boolean, wet?: ((x: number, z: number) => boolean) | null }} */ { start, home, near = 2.5, far = 6, call = 10, speed = 1.8, trail = false, wet = /** @type {((x: number, z: number) => boolean) | null} */ (null) }) {
   return {
-    init() { return { x: start.x, z: start.z, mode: 'wait', done: false, started: false, v: speed, ...(trail ? { crumbs: [] } : {}) }; },
-    step(s, cat, dt) {
+    init() { return /** @type {LeadState} */ ({ x: start.x, z: start.z, mode: 'wait', done: false, started: false, v: speed, ...(trail ? { crumbs: [] } : {}) }); },
+    step(/** @type {LeadState} */ s, /** @type {MoverCat} */ cat, /** @type {number} */ dt) {
       dt = Math.min(dt, MAX_DT);
       if (s.done) return { ...s };
       const n = { ...s };
@@ -104,7 +109,7 @@ export function leadMover({ start, home, near = 2.5, far = 6, call = 10, speed =
       if (d > reach) { n.mode = d > call ? 'call' : 'wait'; return n; }
       if (d <= far) n.started = true;
       const catV = Number.isFinite(cat.speed) ? cat.speed : cat.running ? LEAD.RUN_GUESS : 0;
-      const v = Math.min(LEAD.MAX_SPEED, Math.max(speed, catV * LEAD.CHASE + LEAD.EXTRA));
+      const v = Math.min(LEAD.MAX_SPEED, Math.max(speed, /** @type {number} */ (catV) * LEAD.CHASE + LEAD.EXTRA));
       n.v = v;
       const stand = dist(cat.x, cat.z, home.x, home.z) <= LEAD.HOME ? 0.6 : near; // (she stands in the home ring: it comes right up, so it can reach the ring itself)
       if (d > stand) {
@@ -146,10 +151,10 @@ export function leadMover({ start, home, near = 2.5, far = 6, call = 10, speed =
 }
 
 // state = { x, z, i, mode: 'idle'|'bolt'|'caught', caught }
-export function fleeMover({ spots, spook = 3, speed = FLEE.SPEED }) {
+export function fleeMover(/** @type {{ spots: XZ[], spook?: number, speed?: number }} */ { spots, spook = 3, speed = FLEE.SPEED }) {
   return {
-    init() { return { x: spots[0].x, z: spots[0].z, i: 0, mode: 'idle', caught: false }; },
-    step(s, cat, dt) {
+    init() { return /** @type {FleeState} */ ({ x: spots[0].x, z: spots[0].z, i: 0, mode: 'idle', caught: false }); },
+    step(/** @type {FleeState} */ s, /** @type {MoverCat} */ cat, /** @type {number} */ dt) {
       dt = Math.min(dt, MAX_DT);
       if (s.caught) return { ...s };
       const n = { ...s };
