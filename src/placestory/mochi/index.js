@@ -391,7 +391,7 @@ export function joinMochi(session, inner, o) {
   // ?cues=1: her own marks (the place's story has its own engine; one step at a time shows)
   /** @type {{ update(dt: number, cat: { x: number, z: number }, c: unknown): void, afterCamera(dt: number): void, dispose(): void } | null} */ let cues = null;
   let gone = false;
-  if (cuesOn()) import('../cuestory.js').then((m) => { if (!gone) cues = m.createStoryCues(/** @type {never} */ ({ place: 'mochi', session, scene: walk.scene, ground: walk.ground, get cat() { return sess.cat; }, reducedMotion: !!walk.reducedMotion, walk })); }, (err) => o.note('area', err));
+  if (cuesOn() && walk.scene) import('../cuestory.js').then((m) => { if (!gone) cues = m.createStoryCues(/** @type {never} */ ({ place: 'mochi', session, scene: walk.scene, ground: walk.ground, get cat() { return sess.cat; }, reducedMotion: !!walk.reducedMotion, walk })); }, (err) => o.note('area', err));
   return {
     ...inner, // every hook the place's story has, so the walk never calls one that is not there; those below add Mochi's part or answer with no story
     host: inner?.host,

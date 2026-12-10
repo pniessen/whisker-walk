@@ -56,6 +56,8 @@ export const IDLE = Object.freeze({
   sneeze: Object.freeze({ every: 50, win: 26, p: 0.5, dur: 1, wind: 0.25, snap: 0.12, settle: 0.65, dip: 0.2, shake: 0.09, ears: 0.5 }),
 });
 const SITS = new Set(['perch', 'requestPet']);
+// slotEvent's [shortest, longest] for the events of one fixed length, made once (not on every frame)
+const SCRATCH_DUR = [SCRATCH.dur, SCRATCH.dur], SNEEZE_WIN = [IDLE.sneeze.win, IDLE.sneeze.win];
 // the channels' salts (any distinct numbers)
 const CH = { breath: 11, blink: 23, earL: 37, earR: 41, glance: 53, curl: 67, root: 71, twitch: 83, shift: 97, rate: 101, sneeze: 109, scratch: 150 };
 
@@ -181,7 +183,7 @@ export function idleLife(cat, state, t, moveSpeed, reducedMotion) {
 
 /** @param {THREE.Object3D} cat @param {number} seed @param {number} t @param {number} w */
 function scratch(cat, seed, t, w) {
-  const u = slotEvent(seed, CH.scratch, SCRATCH.every, SCRATCH.p, [SCRATCH.dur, SCRATCH.dur], t);
+  const u = slotEvent(seed, CH.scratch, SCRATCH.every, SCRATCH.p, SCRATCH_DUR, t);
   if (u >= 0) sitScratch(cat, u, EV[0], EV[1], w);
 }
 
@@ -245,7 +247,7 @@ function lidsTo(set, open, L) {
 /** @param {THREE.Object3D} cat @param {Ud} parts @param {number} seed @param {number} t @param {number} w */
 function sneeze(cat, parts, seed, t, w) {
   const S = IDLE.sneeze;
-  const u = slotEvent(seed, CH.sneeze, S.every, S.p, [S.win, S.win], t);
+  const u = slotEvent(seed, CH.sneeze, S.every, S.p, SNEEZE_WIN, t);
   const q = u * S.win; // seconds into the sneeze (the window's first second holds it)
   if (u < 0 || q >= S.dur) return;
   const side = EV[0] < 0.5 ? -1 : 1;
@@ -256,7 +258,10 @@ function sneeze(cat, parts, seed, t, w) {
   else if (q < S.settle) { const k = smooth(st); dip = 1 - k; shake = 0.35 * Math.sin(Math.PI * 4 * st) * (1 - st); flat = 1 - k; } // the settle
   else squeeze *= 1 - smooth((q - S.settle) / (S.dur - S.settle)); // the slow blink open
   if (dip || shake) turnHeadInPlace(cat, parts.head, S.dip * dip * w, S.shake * shake * side * w, 0);
-  if (flat) for (const ear of [parts.earL, parts.earR]) ear.rotation.x += S.ears * flat * w;
+  if (flat) {
+    parts.earL.rotation.x += S.ears * flat * w;
+    parts.earR.rotation.x += S.ears * flat * w;
+  }
   const set = parts.head.userData.eyes;
   if (set && squeeze) lidsTo(set, 1 - squeeze * w, BLINK);
 }
