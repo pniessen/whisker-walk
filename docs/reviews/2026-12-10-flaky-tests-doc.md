@@ -33,7 +33,9 @@ Line numbers for `docs/flaky-tests.md` are those **before** this change. No test
 - CI runs eight shards (`.github/workflows/ci.yml:51`, `:59`; the same in `deploy.yml:111`, `:134`), each job limited to 30 minutes
   (`ci.yml:47`), `fail-fast: false`. Vitest's own worker count is used (nothing in `ci.yml` or `vite.config.js` sets one).
 - Shards are dealt by `test/heavy.js` (`HEAVY_COST`, `dealShards`), and heavy files start first. Of the five named files,
-  `gorgelife`, `catcape` and `housefinds` are listed (so `npm run test:quick` skips them); `areaimport` and `audio` are not.
+  `gorgelife` and `housefinds` are heavy (`test/heavy.js:45`, `:78`, so `npm run test:quick` skips them); `catcape` is only in
+  the second, dealing-only table (`:136`); `areaimport` and `audio` are in neither. (`docs/ci-timing.md` describes the
+  2026-12-10 re-measurement.)
 - `scripts/balanced-run.sh` caps workers (5 on the laptop `:12`, 4 on the box `:22`). It changes no timeout.
 
 **CLAUDE.md's note** that the heavy Reef, Fair and Gorge tests can time out on a busy machine is not in the doc.
@@ -47,7 +49,7 @@ and nobody can tell which files flake most today. This review did not measure th
 including `gorgelife` (a row of this doc), `housecamera`, `houseguards`, `jobsreef`, `treehouse.contract`, `reefsealride`,
 `crashhunt.reef`, `reeflab`, `catcodes` and `roofs`. This shows which files have the least spare time on a starved
 machine, not which flake on CI. `housecamera` and `houseguards` also passed their own longer limits (60 to 180 s) under
-that load.
+that load. Every file that failed passed when rerun in smaller groups, most with a longer default limit.
 
 **Tight spot to watch.** The cape sweeps that were split out of `catcape.test.js` into 16 files (`catcape.{fur,tail,sit,tie}.*`)
 run with explicit 30 s limits (`test/helpers/cape.js:131`, `:151`, `:185`, `:214`). An explicit limit also overrides
@@ -90,10 +92,6 @@ straystuck straywater telechunk telegates.walk telemoon telesuit trailidentity t
 tunnel.walk tvchunk tvoffline upstairs.walk viewclear2 walkcast walkearned walkfreed walkon warehouselook
 waterevening waterlooks
 ```
-
-## Seen on the way, not changed
-
-- `docs/ci-timing.md` describes four shards (measured 2026-11-29); CI runs eight.
 
 ## Suggested follow-ups
 
