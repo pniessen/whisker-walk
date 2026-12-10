@@ -74,7 +74,7 @@ describe('goalWords: every step, both word sets', () => {
       expect(hasPhrase(id), id).toBe(true);
       withOffWords(() => { expect(hasPhrase(id), id).toBe(true); expect(bannedIn(phrase(id)), id).toBeNull(); expect(phrase(id)).not.toMatch(/Silverpelt|Clan/); });
     }
-    expect(G.arrivalWords()).toHaveLength(3);
+    expect(G.arrivalWords()).toHaveLength(4);
   });
   it('the chip words say what Marlo needs', () => {
     expect(G.chipWords({ kind: 'shell' })).toBe('Marlo needs a shell');
@@ -121,10 +121,10 @@ describe('the live guide', () => {
     const r = rig();
     r.run(1);
     expect(r.g.state.cardOn).toBe(true);
-    expect(r.g.els.card.children.map((c) => c.textContent).slice(0, 3)).toEqual(G.arrivalWords());
+    expect(r.g.els.card.children.map((c) => c.textContent).slice(0, 4)).toEqual(G.arrivalWords());
     expect(r.g.els.root.style.pointerEvents).toBe('none');
     expect(r.g.els.line.textContent).toMatch(/Say hello to Marlo/);
-    r.g.els.card.children[3]?.listeners.click?.[0].f();
+    r.g.els.card.children[4]?.listeners.click?.[0].f();
     expect(r.g.state.cardOn).toBe(false);
     r.life.dispose();
   });

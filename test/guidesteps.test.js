@@ -132,7 +132,7 @@ describe('Reef: lantern corals by colour', () => {
     up(m, 60);
     up(m, 100);
     expect(keys().filter((k) => k === 'reef-hatch-hint')).toHaveLength(1);
-    expect(phrase('reef.hatch.hint')).toMatch(/Sunken Boat/);
+    expect(phrase('reef.hatch.hint')).toMatch(/airlock/);
   });
 });
 

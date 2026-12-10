@@ -221,7 +221,7 @@ export function createMarlo(ctx) {
   let bubbleT = -100;
   let wobble = -100; // when a shell was tried on (the sigh)
   let lit = 0; // the lantern corals glowing on this walk (never saved; world/reefhouse.js sets it)
-  let hatchHintAt = -1; // once Marlo's story is told: when to point at the Sealab's ring (never in the middle of his story)
+  let hatchHintAt = -1; // once Marlo's story is told: when to point at the Sealab's airlock (never in the middle of his story)
   let tryT = 0; // seconds she has waited near Marlo with shell three given
   let goalCur = /** @type {ReturnType<typeof goalPoint> | null} */ (null);
   let goalAt = -100;

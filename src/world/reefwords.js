@@ -49,7 +49,7 @@ export const LINES = Object.freeze({
   'reef.lantern.try.0': 'Try the pink one first.',
   'reef.lantern.try.1': 'Try the gold one next.',
   'reef.lantern.try.2': 'Try the sea-blue one last.',
-  'reef.hatch.hint': 'Psst! A ring by the Sunken Boat leads down to a secret station.',
+  'reef.hatch.hint': 'Psst! The big station has a round door on its west side. An airlock!',
   'reef.lantern.lit': 'The coral glows!',
   'reef.lantern.all': 'Every lantern is lit! Marlo is ready for the party.',
   'reef.parade.prompt': 'Start the housewarming',
@@ -79,6 +79,7 @@ export const LINES = Object.freeze({
   'reef.guide.arrive1': clan('Welcome to the Reef!', 'Welcome to the Reef! The water is warm and bright.'),
   'reef.guide.arrive2': 'A shy crab named Marlo needs a new shell.',
   'reef.guide.arrive3': 'Look for three shells: one in the kelp, one up high on a ledge and one in a cave.',
+  'reef.guide.arrive4': 'The big station has a round door on its west side: go in through the airlock.',
   'reef.guide.close': 'OK',
   'reef.pearl': 'Marlo gives you a pearl for your collar!',
 });

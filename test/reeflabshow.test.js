@@ -122,7 +122,7 @@ describe('on a walk', () => {
     const player = createPlayer(camera, null, { headless: true });
     const cat = new THREE.Group();
     const o = L.HATCH.outside;
-    cat.position.set(o.x + 1.2, P.reefY(o.x + 1.2, o.z), o.z);
+    cat.position.set(o.x - 0.5, P.reefY(o.x - 0.5, o.z), o.z);
     player.setAvatar(cat, 0.7);
     player.setFloat(placeFloat('reef'));
     player.setGround(placed.ground);
@@ -134,7 +134,7 @@ describe('on a walk', () => {
     m.step = (secs) => { for (let i = 0; i < Math.round(secs * 60); i++) { m.t += 1 / 60; player.update(1 / 60, [], P.REEF_BOUNDS, []); life.update(1 / 60, m.t, cat.position, camera, session); } };
     m.go = (x, z) => { cat.position.set(x, P.reefY(x, z), z); m.step(0.05); };
     m.press = () => { const line = life.promptAt(cat.position); const kind = life.interact(); return { line, kind }; };
-    m.down = () => { m.go(L.HATCH.outside.x + 1.2, L.HATCH.outside.z); m.press(); m.step(1); };
+    m.down = () => { m.go(L.HATCH.outside.x - 0.5, L.HATCH.outside.z); m.press(); m.step(1); };
     m.up = () => { m.go(L.HATCH.inside.exit.x, L.HATCH.inside.exit.z); m.press(); m.step(1); };
     m.power = () => { // all three fuses in, the last one from the sand
       m.down();

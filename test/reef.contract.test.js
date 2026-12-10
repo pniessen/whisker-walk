@@ -687,7 +687,7 @@ describe('REF-4: the Sealab dressing (glow pools, notes, bubbling jars)', () => 
     sc.traverse((o) => { if (o.isMesh && o.name.startsWith('lab:')) names.push(o.name); if (o.isPointLight) lights++; });
     expect(names.sort()).toEqual(['lab:detail', 'lab:fixtures', 'lab:glass', 'lab:glow', 'lab:hatch', 'lab:hull', 'lab:roof', 'lab:walls']);
     expect(lights).toBe(1);
-    expect(L.labColliders().length).toBe(L.wallColliders().length + L.PROP_COLLIDERS.length + 1);
+    expect(L.labColliders().length).toBe(L.wallColliders().length + L.PROP_COLLIDERS.length);
     const text = readSource('src/world/reeflabdress.js');
     expect(text).not.toMatch(/Math\.random|Date\.now|new Date|performance\.now|PointLight|new THREE\.Mesh\b|Collider|ShaderMaterial|CanvasTexture/);
     expect(text).toMatch(/^import \* as L from '\.\/reeflabplan\.js';$/m);
@@ -737,7 +737,7 @@ describe('REF-4: the Sealab dressing (glow pools, notes, bubbling jars)', () => 
       const sc = new THREE.Scene(); const placed = build(sc);
       const player = { floatY: 0, halt() {}, setFloat() {}, clearFloat() {}, setCameraZoom() {}, floatRow: { floatMax: 2.2, rise: 1.2, sink: 0.6 }, cameraZoomStep: 1 };
       const life = placed.life({ scene: sc, progression: createProgression(memoryStorage()), player, reducedMotion, visits: 1, doc: null });
-      const cat = new THREE.Group(); const cam = new THREE.PerspectiveCamera(); const o = L.HATCH.outside; cat.position.set(o.x + 1, 0, o.z);
+      const cat = new THREE.Group(); const cam = new THREE.PerspectiveCamera(); const o = L.HATCH.outside; cat.position.set(o.x - 0.5, 0, o.z);
       let t = 0; const tick = (n) => { for (let i = 0; i < n; i++) { t += 1 / 60; life.update(1 / 60, t, cat.position, cam, { cat }); } };
       life.update(1 / 60, 0, cat.position, cam, { cat }); life.promptAt(cat.position); life.interact(); tick(90);
       const g = sc.getObjectByName('lab:glow'); const { start, verts, specs } = g.userData.beads;

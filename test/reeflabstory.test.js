@@ -178,7 +178,7 @@ describe('on a walk', () => {
     const player = createPlayer(camera, null, { headless: true });
     const cat = new THREE.Group();
     const o = L.HATCH.outside;
-    cat.position.set(...(at ?? [o.x + 1.2, P.reefY(o.x + 1.2, o.z), o.z]));
+    cat.position.set(...(at ?? [o.x - 0.5, P.reefY(o.x - 0.5, o.z), o.z]));
     player.setAvatar(cat, 0.7);
     player.setFloat(placeFloat('reef'));
     player.setGround(placed.ground);
@@ -190,7 +190,7 @@ describe('on a walk', () => {
     m.step = (secs) => { for (let i = 0; i < Math.round(secs * 60); i++) { m.t += 1 / 60; player.update(1 / 60, [], P.REEF_BOUNDS, []); life.update(1 / 60, m.t, cat.position, camera, session); } };
     m.go = (x, z) => { cat.position.set(x, P.reefY(x, z), z); m.step(0.05); };
     m.press = () => { const line = life.promptAt(cat.position); const kind = life.interact(); return { line, kind }; };
-    m.down = () => { m.go(L.HATCH.outside.x + 1.2, L.HATCH.outside.z); m.press(); m.step(1); };
+    m.down = () => { m.go(L.HATCH.outside.x - 0.5, L.HATCH.outside.z); m.press(); m.step(1); };
     m.up = () => { m.go(L.HATCH.inside.exit.x, L.HATCH.inside.exit.z); m.press(); m.step(1); };
     made.push(m);
     return m;
@@ -335,12 +335,12 @@ describe('on a walk', () => {
   it('the prompts do not compete: the arbiter order is Marlo and the errand, then a fuse, then the hatch; a fuse and the hatch are never in reach of one spot', () => {
     const m = make();
     const o = L.HATCH.outside;
-    m.go(o.x + 1.2, o.z);
+    m.go(o.x - 0.5, o.z);
     expect(m.life.promptAt(m.cat.position)).toBe(phrase('reef.lab.down'));
     m.go(spot(2).x, spot(2).z);
     expect(m.life.promptAt(m.cat.position)).toBe(phrase('reef.lab.fuse.prompt'));
     m.press();
-    m.go(o.x + 1.2, o.z);
+    m.go(o.x - 0.5, o.z);
     expect(m.life.promptAt(m.cat.position)).toBe(phrase('reef.lab.down')); // carrying: the ring's offer, never a second pickup
     const calls = [];
     const src = (name, line) => ({ promptAt: () => { calls.push(name); return line; }, interact: () => { calls.push(`${name}!`); return name; } });

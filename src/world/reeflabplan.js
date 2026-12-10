@@ -1,6 +1,6 @@
 // =============================================================================
 // THE REEF, THE SEALAB: THE PLAN (milestone R13). Pure data and pure functions (no THREE, no clock, no Math.random): a dry research station under the
-// seabed, "Tidewell Station", entered through a round hatch beside the Sunken Boat. Four rooms (the control room, the aquarium hall, the bunk room
+// seabed, "Tidewell Station", entered through a round airlock door in its west wall. Four rooms (the control room, the aquarium hall, the bunk room
 // and galley, the observation dome) joined by two short halls and two doorways into a ring. reeflabparts.js draws from this; reeflablive.js runs the hatch;
 // the tests read it. North is -z, east is +x, heights are metres over the floor (the seabed's zero). docs/superpowers/plans/2026-11-27-reef-wave2.md, R13.
 //
@@ -160,18 +160,35 @@ export const PROP_COLLIDERS = Object.freeze(CIRCLES([
   [12.6, -38.7, 0.45], [13.5, -38.7, 0.45], [14.4, -38.7, 0.45],
   [15.5, -38.7, 0.45], [16.4, -38.7, 0.45], [17.3, -38.7, 0.45],
 ]));
-// The hatch's collar on the seabed is solid too (a cat walks round it to the prompt).
-export const HATCH_COLLIDER = Object.freeze({ x: -27.6, z: -32.0, r: 0.8 });
-export const labColliders = () => [...wallColliders(), ...PROP_COLLIDERS, HATCH_COLLIDER];
+// (The airlock's porch is open floor: nothing solid stands in front of the door.)
+export const labColliders = () => [...wallColliders(), ...PROP_COLLIDERS];
 
-// ---- the hatch ---------------------------------------------------------------------------------------------------------------------------------
-// OUTSIDE: a round ring set in the seabed 3 m east of the Sunken Boat's hull, a short ladder going down (a prop). Standing within `reach` of its middle offers
-// "Climb down"; she comes up again at `landing`, 2 m from the ring. INSIDE: a ladder up on the control room's west wall; standing within `reach` of `exit`
-// offers "Climb up"; she arrives at `arrive`, 1.6 m from it.
+// ---- the airlock -------------------------------------------------------------------------------------------------------------------------------
+// OUTSIDE: a round airlock door built into the station's WEST wall (the side facing the Sunken Boat), with a lit porch of boards in front of it. Standing within
+// `reach` of `x, z` (on the porch, a step from the door) offers "Go in through the airlock"; she comes out again at `landing`, the far end of the porch, just
+// outside that reach. `near`: how close she must come for the once-a-walk nudge. INSIDE: a ladder up on the control room's west wall; standing within `reach`
+// of `exit` offers "Go out through the airlock"; she arrives at `arrive`, 1.6 m from it.
+export const AIRLOCK = Object.freeze({ x: LAB_BUILD.minX, z: -33.2, y: 1.1, r: 0.75, porch: Object.freeze({ minX: -3.0, maxX: LAB_BUILD.minX, minZ: -34.3, maxZ: -32.1 }) });
 export const HATCH = Object.freeze({
-  outside: Object.freeze({ x: -27.6, z: -32.0, r: 0.9, reach: 1.7, landing: Object.freeze({ x: -26.0, z: -33.2 }) }),
+  outside: Object.freeze({ x: -1.2, z: AIRLOCK.z, r: AIRLOCK.r, reach: 1.4, near: 5, landing: Object.freeze({ x: -2.8, z: AIRLOCK.z }) }),
   inside: Object.freeze({ ladder: Object.freeze({ x: -0.2, z: -31.6 }), exit: Object.freeze({ x: 0.9, z: -31.6 }), reach: 1.3, arrive: Object.freeze({ x: 2.4, z: -32.2 }) }),
 });
+
+// The airlock's bubbles: a pure offset for bubble i of AIR_BUBBLES at time t (a slow rise from the porch, a little sway); the live moves the vertices with it.
+export const AIR_BUBBLES = 5;
+export const AIR_RISE = 3.4; // m a bubble climbs before it starts again
+/** @param {number} i @param {number} t @param {{ dx?: number, dy?: number, dz?: number }} [out] */
+export function airBubbleAt(i, t, out = {}) {
+  const period = 4.2 + 0.7 * (i % 3);
+  const u = (((t / period + i / AIR_BUBBLES) % 1) + 1) % 1;
+  out.dy = u * AIR_RISE;
+  out.dx = Math.sin(t * 0.9 + i * 2.1) * 0.12 * u;
+  out.dz = Math.cos(t * 0.7 + i * 1.3) * 0.12 * u;
+  return out;
+}
+// Whether the airlock still draws her eye (its lamp glows, its bubbles rise): until she has been through it once this walk, or has any of the station's story in her save (read only).
+/** @param {number} labBits @param {boolean} enteredThisWalk */
+export const airlockCalls = (labBits, enteredThisWalk) => !enteredThisWalk && ((labBits | 0) & 15) === 0;
 
 // ---- data for the milestones after this one (drawn, but nothing runs on them yet) --------------------------------------------------------------------
 // The three empty fuse sockets on the control room's panel wall (R14 puts the fuses in them), and the aquarium hall's three big tanks (R14 puts creatures in).

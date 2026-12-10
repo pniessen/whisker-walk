@@ -41,7 +41,7 @@ describe('the plan (reefrideplan.js)', () => {
       for (const [p, d] of marks) expect(Math.hypot(r.x - p.x, r.z - p.z) - r.park, `${r.id} vs ${JSON.stringify(p)}`).toBeGreaterThan(d - 1.5);
       expect(L.LAB_FOOT.minX - r.x).toBeGreaterThan(10);
       expect(R.isFree(r.x, r.z, { colliders: solids, keepOut: Z.rideKeepOut() }, R.RIDES[r.id].radius)).toBe(true);
-      expect(Math.hypot(r.x - ST.lab.plan.HATCH.outside.x, r.z - ST.lab.plan.HATCH.outside.z)).toBeLessThan(12); // beside the Boat and the hatch
+      expect(R.isFree(ST.lab.plan.HATCH.outside.x, ST.lab.plan.HATCH.outside.z, { colliders: [], keepOut: Z.rideKeepOut() }, R.RIDES.saucer.radius)).toBe(false); // no mount parks or floats on the airlock's porch
       expect(isWalkableAt(area, r.x + r.reach - 0.5, r.z)).toBe(true);
     }
     expect(Math.hypot(Z.RACKS.scooter.x - Z.RACKS.saucer.x, Z.RACKS.scooter.z - Z.RACKS.saucer.z)).toBeGreaterThan(R.RIDES.scooter.radius + R.RIDES.saucer.radius + 1);

@@ -1,0 +1,64 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Reef: the way into Tidewell Station (picture page)</title>
+<!-- The Reef's Sealab from OUTSIDE (real build and the Reef's own life), looking at the way in: the airlock door in the station's west wall (the BEFORE page is the same
+     file served from a checkout of the base commit, where the way in is the ring in the seabed by the Sunken Boat). URL params: size=WxH (default 960x540).
+     Shots (window.__shot with scripts/record-page.mjs): far (10 m from the way in), near (3 m, the porch), porch (the follow camera's view of her standing on the porch,
+     behind and above her, looking at the door), wide (the whole station from the west), beacon2 (far, a few seconds later: the bubbles have risen).
+     NOT in the game's page. -->
+<style>html,body{margin:0;background:#0b2a3a;overflow:hidden}canvas{position:fixed;left:0;top:0;display:block}body>*:not(canvas){display:none!important}</style>
+</head>
+<body>
+<script type="module">
+  import * as THREE from 'three';
+  import { loadReefStages } from '/src/world/reefstages.js';
+  const params = new URLSearchParams(location.search);
+  const [W, H] = (params.get('size') || '960x540').split('x').map(Number);
+  const renderer = new THREE.WebGLRenderer({ antialias: true, preserveDrawingBuffer: true });
+  renderer.setSize(W, H); renderer.setPixelRatio(1);
+  document.body.prepend(renderer.domElement);
+  await loadReefStages();
+  const { build } = await import('/src/world/reef.js');
+  const { createProgression } = await import('/src/progression.js');
+  const L = await import('/src/world/reeflabplan.js');
+  const P = await import('/src/world/reefplan.js');
+  const scene = new THREE.Scene();
+  scene.background = new THREE.Color(P.WATER_LOOK.top);
+  scene.fog = new THREE.Fog(P.WATER_LOOK.horizon, P.WATER_LOOK.fogNear, P.WATER_LOOK.fogFar);
+  scene.add(new THREE.HemisphereLight(0xcdeeff, 0x2a5a60, 1.8));
+  const sun = new THREE.DirectionalLight(P.WATER_LOOK.sunColor, 1.6); sun.position.set(-20, 40, 10); scene.add(sun);
+  const area = build(scene, { water: { quality: { name: 'high', shadows: false } } });
+  const memory = { _m: {}, getItem(k) { return this._m[k] ?? null; }, setItem(k, v) { this._m[k] = String(v); }, removeItem(k) { delete this._m[k]; } };
+  const camera = new THREE.PerspectiveCamera(60, W / H, 0.05, 200);
+  const cat = new THREE.Group();
+  const player = { perchY: 0, floatY: 0, halt() {}, setFloat() {}, clearFloat() {}, setCameraZoom() {}, floatRow: { floatMax: 2.2, rise: 1.2, sink: 0.6 }, cameraZoomStep: 1, inputDirection() { return { x: 0, z: 0 }; } };
+  const life = area.life({ scene, progression: createProgression(memory), player, reducedMotion: false, visits: 1, doc: null });
+  const session = { cat };
+  const o = L.HATCH.outside;
+  const ground = (x, z) => P.reefY(x, z);
+  cat.position.set(o.x - 18, ground(o.x - 18, o.z), o.z);
+  let t = 0;
+  const step = (n) => { for (let i = 0; i < n; i++) { t += 1 / 30; life.update(1 / 30, t, cat.position, camera, session); } };
+  step(10);
+  const aim = { x: L.AIRLOCK ? L.AIRLOCK.x : o.x, z: L.AIRLOCK ? L.AIRLOCK.z : o.z, y: L.AIRLOCK ? L.LAB_FLOOR_Y + L.AIRLOCK.y : ground(o.x, o.z) + 0.5 };
+  const look = (c, tg, fov = 60) => { camera.fov = fov; camera.updateProjectionMatrix(); camera.position.set(c[0], c[1], c[2]); camera.lookAt(tg[0], tg[1], tg[2]); renderer.render(scene, camera); };
+  const shots = {
+    far: () => look([aim.x - 10, aim.y + 1.2, aim.z + 1.5], [aim.x, aim.y - 0.2, aim.z]),
+    beacon2: () => { step(75); look([aim.x - 10, aim.y + 1.2, aim.z + 1.5], [aim.x, aim.y - 0.2, aim.z]); },
+    near: () => look([aim.x - 3.2, aim.y + 0.9, aim.z + 1.6], [aim.x, aim.y - 0.1, aim.z], 62),
+    porch: () => { // her on the porch (a small stand-in marker), the follow camera behind and above her
+      cat.position.set(o.x - 1.0, ground(o.x - 1.0, o.z), o.z); step(3);
+      const marker = new THREE.Mesh(new THREE.BoxGeometry(0.4, 0.5, 0.8), new THREE.MeshBasicMaterial({ color: 0xf0a040 })); marker.position.set(cat.position.x, cat.position.y + 0.35, cat.position.z); marker.rotation.y = Math.PI / 2; scene.add(marker);
+      look([cat.position.x - 3.6, cat.position.y + 3.0, cat.position.z + 0.6], [cat.position.x + 0.6, cat.position.y + 0.8, cat.position.z], 55); scene.remove(marker);
+    },
+    wide: () => look([aim.x - 16, aim.y + 7, aim.z + 14], [aim.x + 6, aim.y, aim.z - 2], 62),
+  };
+  window.__shot = (name) => { shots[name]?.(); return name; };
+  window.__scene = scene; window.__life = life; window.__step = step;
+  window.__ready = true;
+</script>
+</body>
+</html>

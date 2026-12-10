@@ -1,13 +1,15 @@
 // =============================================================================
 // THE REEF, THE SEALAB ON A WALK (milestone R13): the hatch and what changes while she is inside. A drawing and a place she is set in, never a rule she can
 // lose to: nothing here reads or writes the save.
-//   * THE HATCH: standing by the ring beside the Sunken Boat offers "Climb down" (the lowest-priority offer of the Reef's prompt arbiter, so Marlo's and the
-//     errand's win); inside, standing by the ladder offers "Climb up". A trip fades the picture out, sets her on the other side (the way the warm bubble sets her
+//   * THE AIRLOCK: standing on the porch of the round door in the station's west wall offers "Go in through the airlock" (the Reef's prompt arbiter asks it
+//     second, behind only "Hop off", so a seal ride or Marlo never hides the way in); inside, standing by the ladder offers "Go out through the airlock". A trip fades the picture out, sets her on the other side (the way the warm bubble sets her
 //     at the ladder's foot), fades back, and puts the camera's zoom back at once (setCameraZoom, instant). Reduced motion: no fade.
 //   * INSIDE: her float is off (player.setFloat(null); coming out restores the Reef's own row, so the physics table has no new row), the air gauge is paused,
 //     the one real light (made at build with intensity 0) is raised and follows her, the fog eases from 6/40 m to 14/60 m (and back), the outside hull is
 //     hidden and the inside shown, and only her own room's wall faces are drawn (a wall seen from the next room would stand between the camera and her).
 //     The Reef's fish, seals and the rest stay as they are: they swim outside the walls, which are opaque, and the dome's glass shows them.
+//   * THE BEACON: until she has been through the door once this walk (and while the save has none of the station's story), the door's lamp glows softly and a few
+//     bubbles rise at the porch (one small mesh; still under reduced motion), and coming within HATCH.outside.near says one soft line, once a walk. Read-only.
 //   * THE LIGHTS: the panel wall's cells blink (still, all on, under reduced motion); the lower rungs leave the small props undrawn.
 // =============================================================================
 
@@ -17,12 +19,15 @@ import { createTravel, startTravel, stepTravel, travelling } from './reeflabtrav
 import { labBeadAt } from './reeflabdress.js';
 import './reeflabwords.js';
 
+const BEACON_EVERY = 0.05;
+const BEACON_PULSE = { lo: 0.22, hi: 0.4, still: 0.32 }; // the halo's opacity (the same figures as reeflabairlock.js BEACON)
+
 export const INSIDE = Object.freeze({ fogNear: 14, fogFar: 60, light: 2.0, lightY: 3.0, lightEase: 4, fogEase: 2 });
 const BLINK_EVERY = 0.15;
 
 // createLabLive(ctx) -> { promptAt, interact, update, dispose, inside }; ctx: { scene, reefY, look (the Reef's WATER_LOOK), player, reducedMotion, tier, say, setPaused, doc }.
 // (It takes the Reef's seabed height and look from the caller, so this stage's chunk imports nothing of the Reef's plan: the build keeps one shared plan chunk out of start-up.)
-export function createLabLive({ scene, reefY, look, player = /** @type {ReturnType<typeof import('../player.js').createPlayer> | null} */ (null), reducedMotion = false, tier = /** @type {import('../types/walkdeps.js').WalkTier | null} */ (null), say = /** @type {((line: string) => void) | null} */ (null), setPaused = /** @type {((on: boolean) => void) | null} */ (null), doc = globalThis.document }) {
+export function createLabLive({ scene, reefY, look, player = /** @type {ReturnType<typeof import('../player.js').createPlayer> | null} */ (null), reducedMotion = false, tier = /** @type {import('../types/walkdeps.js').WalkTier | null} */ (null), say = /** @type {((line: string) => void) | null} */ (null), setPaused = /** @type {((on: boolean) => void) | null} */ (null), doc = globalThis.document, labBits = /** @type {() => number} */ (() => 0) }) {
   const lowTier = !!tier && (tier.name === 'low' || tier.shadows === false || (tier.rung ?? 0) >= 3);
   const get = (n) => scene.getObjectByName(n) ?? null;
   const interior = get('lab:interior');
@@ -31,6 +36,7 @@ export function createLabLive({ scene, reefY, look, player = /** @type {ReturnTy
   const walls = get('lab:walls');
   const glow = get('lab:glow');
   const light = get('lab:light');
+  const beacon = get('lab:hatch'); // (its second draw group is the beacon: material 1)
   const travel = createTravel();
   let inside = false;
   let home = /** @type {{ floatMax: number, rise: number, sink: number } | null} */ (null); // the Reef's own float row, kept while she is inside (the player hands it back: no new physics row, no import of the table here)
@@ -39,6 +45,9 @@ export function createLabLive({ scene, reefY, look, player = /** @type {ReturnTy
   let clock = 0;
   let acc = 0;
   let bAcc = 0;
+  let enteredWalk = false; // she has been through the door this walk: the beacon rests
+  let nudged = false; // the near line has been said this walk
+  let kAcc = 0;
 
   // the fade: one full-screen veil in the walk's own HUD, drawn only while a trip lasts
   const veil = doc?.createElement?.('div') ?? null;
@@ -79,9 +88,27 @@ export function createLabLive({ scene, reefY, look, player = /** @type {ReturnTy
     bPos.needsUpdate = true;
   }
 
+  // the beacon's bubbles: the mesh's vertices from the first bubble on, kept as drawn and moved by L.airBubbleAt; the halo's opacity breathes
+  const bb = beacon?.userData?.bubbles ?? null;
+  const kPos = beacon && bb ? beacon.geometry.attributes.position : null;
+  const kOrig = kPos ? Float32Array.from(kPos.array.subarray(bb.start * 3, (bb.start + bb.verts * bb.count) * 3)) : null;
+  const kAt = { dx: 0, dy: 0, dz: 0 };
+  function rise(/** @type {number} */ t) {
+    if (!kPos || !kOrig) return;
+    for (let i = 0; i < bb.count; i++) {
+      const o = L.airBubbleAt(i, t, kAt);
+      for (let v = 0; v < bb.verts; v++) { const k = i * bb.verts * 3 + v * 3; const a = bb.start * 3 + k; kPos.array[a] = kOrig[k] + (o.dx ?? 0); kPos.array[a + 1] = kOrig[k + 1] + (o.dy ?? 0); kPos.array[a + 2] = kOrig[k + 2] + (o.dz ?? 0); }
+    }
+    kPos.needsUpdate = true;
+  }
+  rise(0.37); // (a still frame: where reduced motion leaves them)
+  const beaconMat = /** @type {import('three').Material | null} */ (beacon && Array.isArray(beacon.material) ? beacon.material[1] : null);
+  if (beaconMat) beaconMat.visible = false;
+
   function place(dir, s) {
     const cat = s.cat;
     if (dir === 'down') {
+      enteredWalk = true;
       const a = L.HATCH.inside.arrive;
       cat.position.set(a.x, reefY(a.x, a.z), a.z);
       inside = true;
@@ -130,6 +157,8 @@ export function createLabLive({ scene, reefY, look, player = /** @type {ReturnTy
   return {
     get inside() { return inside; },
     get travelling() { return travelling(travel); },
+    // The airlock's offer alone (the Reef's arbiter asks it before a mount's or Marlo's): null unless she stands on the porch, outside.
+    doorPromptAt(catPos) { return inside ? null : this.promptAt(catPos); },
     promptAt(catPos) {
       want = null;
       if (!catPos || travelling(travel)) return null;
@@ -159,6 +188,17 @@ export function createLabLive({ scene, reefY, look, player = /** @type {ReturnTy
       // set down somewhere else while inside (a lift, a reset): the inside state ends with it
       if (inside && !travelling(travel) && !L.insideLab(catPos.x, catPos.z, 1.0)) leave();
       show(catPos, dt);
+      // the beacon: lit until her first visit; the line once a walk, when she comes near
+      const calls = !inside && L.airlockCalls(labBits(), enteredWalk);
+      if (beaconMat) {
+        beaconMat.visible = calls;
+        if (calls) {
+          const mat = beaconMat;
+          mat.opacity = reducedMotion ? BEACON_PULSE.still : BEACON_PULSE.lo + (BEACON_PULSE.hi - BEACON_PULSE.lo) * (0.5 + 0.5 * Math.sin(clock * 1.3));
+          if (!reducedMotion) { kAcc += dt; if (kAcc >= BEACON_EVERY) { kAcc = 0; rise(clock); } }
+        }
+      }
+      if (!nudged && calls && catPos && Math.hypot(catPos.x - L.AIRLOCK.x, catPos.z - L.AIRLOCK.z) < L.HATCH.outside.near) { nudged = true; say?.(phrase('reef.lab.near')); }
       if (inside && !reducedMotion) {
         acc += dt;
         if (acc >= BLINK_EVERY) { acc = 0; blink(clock, false); }

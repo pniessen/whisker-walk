@@ -203,7 +203,7 @@ export function hullParts(/** @type {HullEnv} */ env, /** @type {HullBox} */ b, 
   // ---- porthole windows ringed in metal: north, south and west faces (on the flat runs)
   for (const x of [1.9, 4.9, 7.9, 10.9, 13.9]) porthole(env, x, 2.0, b.minZ, Math.PI, hull, glow);
   for (const x of [1.9, 4.9, 7.9]) porthole(env, x, 2.0, b.maxZ, 0, hull, glow);
-  for (const z of [-37.0, -34.5, -32.0]) porthole(env, b.minX, 2.0, z, -Math.PI / 2, hull, glow);
+  for (const z of [-37.0, -35.6]) porthole(env, b.minX, 2.0, z, -Math.PI / 2, hull, glow); // (the airlock door is in the middle of this face, z -33.2: reeflabairlock.js)
   // ---- the side hatch with its hand wheel (south face, east of the portholes): a ringed round door, hinges, a wheel with spokes, two lamps beside it
   const hx = 11.6; const hy = 1.25; const hz = b.maxZ;
   const place = (/** @type {Geo} */ g) => g.translate(hx, hy, hz);

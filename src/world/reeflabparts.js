@@ -9,12 +9,14 @@
 //   lab:glass    the tanks' water-blue panes and the dome's panes and crown: the real Reef shows through
 //   lab:roof     the ceiling (it casts no shadow: the roof must not darken the rooms)
 //   lab:hull     the building seen from OUTSIDE (shown only while she is outside)
-//   lab:hatch    the round hatch beside the Sunken Boat, with its short ladder (an outside prop, always shown)
+//   lab:hatch    the airlock door in the station's west wall with its porch and lamps (an outside prop, always shown)
+//                (its second draw group is the airlock's soft glow and rising bubbles, which the life shows until her first visit)
 // plus ONE PointLight (intensity 0 until she is inside: the Reef never has a second). The inside meshes are in the group 'lab:interior'.
 // =============================================================================
 
 import * as L from './reeflabplan.js';
 import { hullParts } from './reeflabhull.js';
+import { airlockParts, beaconParts, BEACON } from './reeflabairlock.js';
 import { drawLabDressing } from './reeflabdress.js';
 
 // three and the merge are handed in by the Reef (reef.js, through register): a stage chunk that imported them itself would take three out of start-up's file
@@ -287,23 +289,9 @@ function hull(/** @type {boolean} */ lowTier) {
   return hullParts({ THREE, tone, bx, cy, COL, dome: L.ROOMS.dome, domeWall: DOME_WALL, domeRise: DOME_RISE, floorY: L.LAB_FLOOR_Y }, L.LAB_BUILD, lowTier);
 }
 
-// The round hatch beside the Sunken Boat: a brass collar on the seabed, a lit disc below its rim, the lid swung back, and a short ladder to the rim. Unlit
-// vertex colour (it must read from a distance in the water's fog).
+// The airlock door, its porch and lamps (reeflabairlock.js): unlit vertex colour, so it reads from a distance in the water's fog.
 function hatch(/** @type {(x: number, z: number) => number} */ reefY) {
-  const h = L.HATCH.outside;
-  const y = reefY(h.x, h.z);
-  const g = /** @type {Geo[]} */ ([]);
-  g.push(tone(new THREE.CylinderGeometry(h.r - 0.05, h.r + 0.05, 0.4, 16, 1, true).translate(h.x, y + 0.2, h.z), COL.brass));
-  g.push(tone(new THREE.TorusGeometry(h.r, 0.08, 3, 16).rotateX(Math.PI / 2).translate(h.x, y + 0.4, h.z), COL.tealDark));
-  g.push(disc(h.r - 0.08, h.x, y + 0.12, h.z, 'u', COL.lamp, 16), disc(h.r * 0.55, h.x, y + 0.13, h.z, 'u', 0xfff4d0, 12));
-  const lid = new THREE.CircleGeometry(h.r + 0.05, 16).rotateX(-Math.PI / 2).rotateZ(1.25).translate(h.x - h.r - 0.35, y + 0.55, h.z);
-  g.push(tone(lid, COL.tealDark));
-  const wx = h.x - h.r - 0.35; // a hand wheel on the lid (a ring, three spokes, a hub), lying with it
-  g.push(tone(new THREE.TorusGeometry(0.22, 0.035, 3, 8).rotateX(Math.PI / 2).translate(wx, y + 0.6, h.z), COL.brass), tone(new THREE.CylinderGeometry(0.06, 0.06, 0.1, 6).translate(wx, y + 0.58, h.z), COL.brass));
-  for (let k = 0; k < 3; k++) g.push(tone(new THREE.BoxGeometry(0.44, 0.03, 0.03).rotateY((k * Math.PI) / 3).translate(wx, y + 0.6, h.z), COL.brass));
-  for (const sx of [-0.28, 0.28]) g.push(tone(new THREE.CylinderGeometry(0.03, 0.03, 0.85, 5).translate(h.x + sx, y + 0.45, h.z + h.r - 0.18), COL.brass));
-  for (const k of [0.25, 0.5, 0.75]) g.push(tone(new THREE.CylinderGeometry(0.025, 0.025, 0.56, 5).rotateZ(Math.PI / 2).translate(h.x, y + k * 0.9, h.z + h.r - 0.18), COL.brass));
-  return g;
+  return airlockParts({ THREE, tone, bx }, reefY);
 }
 
 // ---- the materials and the build -------------------------------------------------------------------------------------------------------------------
@@ -318,6 +306,7 @@ export function labMaterials() {
     roof: lit({ emissiveIntensity: 0.55 }),
     hull: new THREE.MeshStandardMaterial({ vertexColors: true, roughness: 0.8, metalness: 0 }),
     hatch: new THREE.MeshBasicMaterial({ vertexColors: true, side: THREE.DoubleSide }),
+    beacon: new THREE.MeshBasicMaterial({ vertexColors: true, transparent: true, opacity: BEACON.opacityStill, depthWrite: false, fog: true }),
   };
 }
 
@@ -367,7 +356,16 @@ export function buildLab(/** @type {import('three').Object3D} */ scene, /** @typ
   const hp = hull(lowTier);
   const hullMesh = meshOf(hp.hull, M.hull, 'lab:hull');
   hullMesh.position.y = L.LAB_FLOOR_Y;
-  const hatchMesh = meshOf([...hatch(reefY), ...hp.glow], M.hatch, 'lab:hatch'); // (the hull's lamps and window panes are unlit, so they ride with the hatch)
+  // the hatch mesh has two draw groups: the door, porch and the hull's unlit lamps and panes (always shown), and the airlock's beacon (a soft halo and a few rising
+  // bubbles, translucent; the life shows it by its material's `visible` until her first visit). One mesh, so the Reef's mesh budget does not grow.
+  const bp = beaconParts({ THREE, tone }, reefY);
+  const solid = mergeGeometries([...hatch(reefY), ...hp.glow]);
+  const hatchMesh = new THREE.Mesh(mergeGeometries([solid, mergeGeometries(bp.geos)], true), [M.hatch, M.beacon]);
+  hatchMesh.name = 'lab:hatch';
+  hatchMesh.castShadow = false;
+  hatchMesh.receiveShadow = false;
+  hatchMesh.frustumCulled = false;
+  Object.assign(hatchMesh.userData, FLAGS, { bubbles: { ...bp.bubbles, start: solid.attributes.position.count + bp.bubbles.start } });
   scene.add(interior, hullMesh, hatchMesh);
   // ONE real light, made now at intensity 0 so the shader's light count never changes mid-walk; the life raises it while she is inside
   const light = new THREE.PointLight(0xffd9a8, 0, 13, 1.6);

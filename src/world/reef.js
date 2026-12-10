@@ -115,7 +115,7 @@ export function build(scene, opts) {
         const deep = createReefDeepLife({ ...ctx, say: base.say }); // the plankton and the Deep's three soft lines (R8)
         const sea = createReefSealsLife(ctx); // the seals, octopuses and dolphin family (photo and journal subjects through `spottable`)
         const more = createReefMoreLife(ctx); // jellyfish, clownfish, seahorses, mantas, a whale, moray eels and squid
-        const lab = ST.lab.createLabLive({ scene: ctx.scene, reefY: P.reefY, look: P.WATER_LOOK, player: ctx.player, reducedMotion: ctx.reducedMotion, tier: ctx.tier, say: base.say, doc: ctx.doc ?? globalThis.document }); // the hatch and the inside (R13)
+        const lab = ST.lab.createLabLive({ scene: ctx.scene, reefY: P.reefY, look: P.WATER_LOOK, player: ctx.player, reducedMotion: ctx.reducedMotion, tier: ctx.tier, say: base.say, doc: ctx.doc ?? globalThis.document, labBits: () => Number(ctx.progression?.state?.reef?.lab) | 0 }); // the airlock and the inside (R13)
         const pr = ctx.progression;
         const story = ST.lab.createLabStory({ // the fuses, the aquarium's fish and the shy shark (R14); the save and the walk reach it only through `io`
           scene: ctx.scene, reefY: P.reefY, lab, player: ctx.player, reducedMotion: ctx.reducedMotion, tier: ctx.tier, say: base.say, audio: ctx.audio, Vec3: K.T3.Vector3,
@@ -132,7 +132,8 @@ export function build(scene, opts) {
         const ride = ST.ride.createRideLive(rideKit, ctx, area, base, P); // the two mounts (R12)
         const sealRide = ST.ride.createSealRide({ ride: sea.ride, reefY: P.reefY, player: ctx.player, say: base.say, log: ctx.log, progression: ctx.progression, sendEvent: ctx.sendEvent }); // a free ride on a swimming seal
         const wreck = ST.wreck.life?.({ ...ctx, say: base.say, THREE }); // the galleon's flag, journal spot and soft lines (R16)
-        const prompt = createPromptArbiter([sealRide.off, ride, base, story, wreck?.chest, lab, sealRide.on]); // "Hop off" (and "Hop on" at a rack) come first; // Marlo's and the errand's offers win, then a fuse's, and the hatch is the lowest
+        const airlock = { promptAt: (/** @type {{ x: number, y: number, z: number } | null} */ c) => lab.doorPromptAt(c), interact: () => lab.interact() }; // the airlock's offer alone, at the porch only
+        const prompt = createPromptArbiter([sealRide.off, airlock, ride, base, story, wreck?.chest, lab, sealRide.on]); // "Hop off" comes first, then the airlock at its own porch (it beats "Hop on", Marlo's and the errand's offers there); elsewhere Marlo's and the errand's win, then a fuse's
         const divers = ST.ride.createDiversLive([Soup, moreMesh, tube, ellipsoid, paddle, bodyMatrix, P.reefY], { scene: ctx.scene, Vec3: K.T3.Vector3, reducedMotion: ctx.reducedMotion, tier: ctx.tier, say: base.say }); // the divers, the research ship and the big spotted shark (R18)
         return {
           ...base,

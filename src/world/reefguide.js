@@ -21,7 +21,7 @@ export { nowWords };
 const placeWords = (i, g) => nowWords(g.x, g.z, i.cat ?? REEF_SPAWN, i.fx ?? 0, i.fz ?? -1);
 
 // The arrival card's three lines, in order (the live part draws them once, at the start of a first visit).
-export const arrivalWords = () => [phrase('reef.guide.arrive1'), phrase('reef.guide.arrive2'), phrase('reef.guide.arrive3')];
+export const arrivalWords = () => [phrase('reef.guide.arrive1'), phrase('reef.guide.arrive2'), phrase('reef.guide.arrive3'), phrase('reef.guide.arrive4')];
 
 // What the goal line says. info: { goal: { g: { kind, shell?, lantern? }, x, z } (marlo.goalNow()), metres: how far Marlo is (deliver), cat { x, z } + fx, fz (which way she faces: the goal's place is said from there; without them, from the ladder), errand: today's errand is waiting }.
 // '' when there is nothing to say (the story is told and today's errand is done or not offered).

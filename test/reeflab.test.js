@@ -27,7 +27,7 @@ const S = await import('../src/world/reefstory.js');
 const Q = await import('../src/world/reeffindsplan.js');
 const DEEP = await import('../src/world/reefdeep.js');
 const T = await import('../src/world/reeflabtravel.js');
-const { createPromptArbiter } = await import('../src/world/reefprompt.js');
+const Z = await import('../src/world/reefrideplan.js');const { createPromptArbiter } = await import('../src/world/reefprompt.js');
 const { LINES } = await import('../src/world/reeflabwords.js');
 const { phrase } = await import('../src/clanphrases.js');
 const { createProgression } = await import('../src/progression.js');
@@ -76,12 +76,16 @@ describe('the plan (reeflabplan.js)', () => {
       ...Object.values(Q.REEF_FIND_MARKS).map((p) => [p, 2]), ...P.KEEP_OUT.map((k) => [{ x: k[0], z: k[1] }, k[2]]), [P.REEF_SPAWN, 2], [S.MARLO.start, 2]];
     for (const [p, r] of marks) expect(rectGap(p.x, p.z) - r, JSON.stringify(p)).toBeGreaterThanOrEqual(0);
     expect(rectGap(DEEP.BOAT.x, DEEP.BOAT.z)).toBeGreaterThan(20);
-    expect(P.zoneAt(L.HATCH.outside.x, L.HATCH.outside.z)).toBe('deep');
+    expect(inFoot(L.HATCH.outside.x, L.HATCH.outside.z)).toBe(true); // the airlock's porch is on the building's apron
   });
-  it('the hatch ring stands beside the Boat on open sand: 1.5 m clear of every other solid, off the finds, the pockets and the scenic spots', () => {
+  it('the airlock door is in the station\'s west wall, its porch is open floor on the apron (nothing solid on it), off the finds, the pockets and the scenic spots', () => {
     const h = L.HATCH.outside;
-    expect(Math.hypot(h.x - DEEP.BOAT.x, h.z - DEEP.BOAT.z)).toBeLessThan(7);
-    for (const c of otherCols) expect(Math.hypot(h.x - c.x, h.z - c.z) - c.r - L.HATCH_COLLIDER.r, JSON.stringify(c)).toBeGreaterThan(1.5);
+    const a = L.AIRLOCK;
+    expect(a.x).toBe(L.LAB_BUILD.minX); expect(a.z).toBeGreaterThan(L.LAB_BUILD.minZ + 2); expect(a.z).toBeLessThan(L.LAB_BUILD.maxZ - 2);
+    expect(h.x).toBeGreaterThanOrEqual(a.porch.minX); expect(h.x).toBeLessThanOrEqual(a.porch.maxX); expect(h.z).toBeGreaterThanOrEqual(a.porch.minZ); expect(h.z).toBeLessThanOrEqual(a.porch.maxZ);
+    expect(inFoot(a.porch.minX + 0.01, a.porch.minZ + 0.01) && inFoot(a.porch.maxX - 0.01, a.porch.maxZ - 0.01)).toBe(true);
+    for (const c of labCols) expect(rectGap(c.x, c.z, a.porch) - c.r, JSON.stringify(c)).toBeGreaterThan(-0.1); // nothing stands on the porch (a wall link's own edge may touch it)
+    for (const c of otherCols) expect(rectGap(c.x, c.z, a.porch) - c.r, JSON.stringify(c)).toBeGreaterThan(1.5);
     for (const p of [...S.POCKETS, ...Q.REEF_SCENICS, ...Q.REEF_COLLECTIBLES, ...Q.REEF_GOLD, ...Object.values(Q.REEF_FIND_MARKS)]) expect(Math.hypot(h.x - p.x, h.z - p.z), JSON.stringify(p)).toBeGreaterThan(2.2);
     expect(Math.hypot(h.landing.x - h.x, h.landing.z - h.z)).toBeGreaterThan(h.reach); // she is not offered the climb the moment she lands
     const e = L.HATCH.inside;
@@ -300,7 +304,7 @@ describe('the one real light, and the shadows', () => {
     expect(bad).toBe(0);
     // the lamps and panes are unlit vertex colour in the hatch mesh (more than the hatch's own few parts)
     expect(tris(scene, 'lab:hatch')).toBeGreaterThan(300);
-    expect(hatch.material.isMeshBasicMaterial).toBe(true);
+    expect(hatch.material.every((mm) => mm.isMeshBasicMaterial)).toBe(true); // (two draw groups: the door and lamps, and the airlock beacon)
     const lowScene = new THREE.Scene();
     build(lowScene, { water: { quality: { name: 'low', shadows: false, rung: 3 } } });
     expect(tris(lowScene, 'lab:hull')).toBeLessThan(tris(scene, 'lab:hull'));
@@ -341,7 +345,7 @@ describe('the hatch\'s round trip', () => {
     const player = createPlayer(camera, null, { headless: true });
     const cat = new THREE.Group();
     const o = L.HATCH.outside;
-    cat.position.set(o.x + 1.2, P.reefY(o.x + 1.2, o.z), o.z);
+    cat.position.set(o.x - 0.5, P.reefY(o.x - 0.5, o.z), o.z);
     player.setAvatar(cat, 0.7);
     player.setFloat(placeFloat('reef'));
     player.setGround(placed.ground);
@@ -357,7 +361,7 @@ describe('the hatch\'s round trip', () => {
     const m = make();
     m.step(0.1);
     expect(m.life.promptAt(m.cat.position)).toBe(phrase('reef.lab.down'));
-    expect(phrase('reef.lab.down')).toMatch(/Tidewell Station/);
+    expect(phrase('reef.lab.down')).toMatch(/airlock/);
     expect(m.player.canFloat).toBe(true);
     const row = m.player.floatRow;
     expect(row).toEqual(placeFloat('reef'));
@@ -408,7 +412,7 @@ describe('the hatch\'s round trip', () => {
     expect(m.scene.getObjectByName('lab:hull').visible).toBe(true);
     m.step(3);
     expect(Object.keys(PLACE_PHYSICS)).toEqual(['moon', 'reef']); // no new physics row
-    expect(P.zoneAt(m.cat.position.x, m.cat.position.z)).toBe('deep');
+    expect(Math.hypot(m.cat.position.x - L.HATCH.outside.landing.x, m.cat.position.z - L.HATCH.outside.landing.z)).toBeLessThan(0.5); // still on the porch
   });
   it('a trip is a fade: covered at the middle, clear at the ends; under reduced motion she is placed at once with no veil; a press mid-trip does nothing', () => {
     const s = T.createTravel();
@@ -443,7 +447,7 @@ describe('the hatch\'s round trip', () => {
     const o = L.HATCH.outside;
     m.cat.position.set(o.x + 6, 0, o.z);
     expect(m.life.promptAt(m.cat.position)).toBeNull();
-    m.cat.position.set(o.x + 1.2, 0, o.z);
+    m.cat.position.set(o.x - 0.5, 0, o.z);
     expect(m.life.promptAt(m.cat.position)).toBe(phrase('reef.lab.down'));
     const calls = [];
     const src = (name, line) => ({ promptAt: () => { calls.push(name); return line; }, interact: () => { calls.push(`${name}!`); return name; } });
@@ -457,6 +461,110 @@ describe('the hatch\'s round trip', () => {
     expect(arb2.promptAt({})).toBe('climb');
     expect(arb2.interact()).toBe('hatch');
   });
+  it('at the airlock\'s porch "Go in" wins over "Ride the seal" and a rack\'s "Hop on"; "Hop off" still comes first; away from the porch the mount\'s offer shows', () => {
+    const m = make();
+    const o = L.HATCH.outside;
+    m.life.sealRide.on.promptAt = () => 'Ride the seal'; // a seal in range, wherever she stands
+    m.cat.position.set(o.x, 0, o.z);
+    expect(m.life.promptAt(m.cat.position)).toBe(phrase('reef.lab.down'));
+    m.cat.position.set(o.x - o.reach - 0.3, 0, o.z);
+    expect(m.life.promptAt(m.cat.position)).toBe('Ride the seal');
+    m.life.sealRide.off.promptAt = () => 'Hop off';
+    m.cat.position.set(o.x, 0, o.z);
+    expect(m.life.promptAt(m.cat.position)).toBe('Hop off');
+  });
+  it('the porch is inside the mounts\' keep-out (no seal, scooter or saucer parks or floats in front of the door)', () => {
+    const a = L.AIRLOCK.porch;
+    for (const [x, z] of [[a.minX + 0.1, a.minZ + 0.1], [a.maxX - 0.1, a.maxZ - 0.1], [L.HATCH.outside.x, L.HATCH.outside.z], [L.HATCH.outside.landing.x, L.HATCH.outside.landing.z]]) {
+      expect(Z.rideKeepOut().some((k) => x >= k.minX && x <= k.maxX && z >= k.minZ && z <= k.maxZ), `${x},${z}`).toBe(true);
+    }
+  });
+});
+
+describe('the airlock is seen from afar and nudges once', () => {
+  const lamp = (m) => m.scene.getObjectByName('lab:hatch').material[1];
+  const withLab = (bits) => { const progression = createProgression(memoryStorage()); progression.state.reef = { ...(progression.state.reef ?? {}), lab: bits }; return progression; };
+  const walk = (extra = {}) => {
+    const sc = new THREE.Scene();
+    const placed = build(sc);
+    const progression = extra.progression ?? createProgression(memoryStorage());
+    const log = createDiscoveryLog(progression);
+    log.startWalk();
+    const camera = new THREE.PerspectiveCamera();
+    const player = createPlayer(camera, null, { headless: true });
+    const cat = new THREE.Group();
+    const said = [];
+    cat.position.set(L.HATCH.outside.x - 20, 0, L.HATCH.outside.z);
+    player.setAvatar(cat, 0.7); player.setFloat(placeFloat('reef')); player.setGround(placed.ground); player.enable();
+    const life = placed.life({ scene: sc, log, progression, player, reducedMotion: false, visits: 1, doc: null, ...extra });
+    const m = { life, scene: sc, player, cat, camera, t: 0, said };
+    m.step = (secs) => { for (let i = 0; i < Math.round(secs * 60); i++) { m.t += 1 / 60; player.update(1 / 60, [], B, []); life.update(1 / 60, m.t, cat.position, camera, { cat }); } };
+    return m;
+  };
+  it('from the first visit the door\'s lamp glows and bubbles rise (a second draw group of the hatch mesh, no new mesh); the bubbles climb; it breathes', () => {
+    const m = walk();
+    m.step(0.2);
+    expect(lamp(m).visible).toBe(true);
+    const pos = m.scene.getObjectByName('lab:hatch').geometry.attributes.position;
+    const bb = m.scene.getObjectByName('lab:hatch').userData.bubbles;
+    const y0 = pos.array[bb.start * 3 + 1];
+    const o0 = lamp(m).opacity;
+    m.step(1.1);
+    expect(pos.array[bb.start * 3 + 1]).not.toBe(y0);
+    expect(lamp(m).opacity).not.toBe(o0);
+    expect(lamp(m).opacity).toBeGreaterThan(0.1); expect(lamp(m).opacity).toBeLessThan(0.6);
+    m.life.dispose();
+  });
+  it('it rests once she has been through the door, and for a save that has the station\'s story', () => {
+    const m = walk();
+    m.step(0.2);
+    expect(lamp(m).visible).toBe(true);
+    const o = L.HATCH.outside;
+    m.cat.position.set(o.x, 0, o.z); m.step(0.1);
+    m.life.promptAt(m.cat.position); m.life.interact(); m.step(1);
+    m.life.lab.inside && m.cat.position.set(L.HATCH.inside.exit.x, L.LAB_FLOOR_Y, L.HATCH.inside.exit.z);
+    m.step(0.1); m.life.promptAt(m.cat.position); m.life.interact(); m.step(1);
+    expect(m.life.lab.inside).toBe(false);
+    expect(lamp(m).visible).toBe(false); // she has been inside: back out on the porch, the beacon is off
+    m.life.dispose();
+    for (const bits of [1, 2, 4, 8]) { const w = walk({ progression: withLab(bits) }); w.step(0.2); expect(lamp(w).visible, `lab ${bits}`).toBe(false); w.life.dispose(); }
+  });
+  it('under reduced motion the glow is still (a fixed opacity) and the bubbles do not move', () => {
+    const m = walk({ reducedMotion: true });
+    m.step(0.2);
+    const pos = m.scene.getObjectByName('lab:hatch').geometry.attributes.position;
+    const bb = m.scene.getObjectByName('lab:hatch').userData.bubbles;
+    const y0 = pos.array[bb.start * 3 + 1]; const o0 = lamp(m).opacity;
+    m.step(2);
+    expect(lamp(m).visible).toBe(true);
+    expect(lamp(m).opacity).toBe(o0); expect(pos.array[bb.start * 3 + 1]).toBe(y0);
+    m.life.dispose();
+  });
+  it('coming within 5 m says the airlock line once a walk (not before, not twice); a save that has been inside hears nothing', async () => {
+    const { createLabLive } = await import('../src/world/reeflablive.js');
+    const o = L.HATCH.outside;
+    const run = (bits) => {
+      const sc = new THREE.Scene();
+      build(sc);
+      const heard = [];
+      const lab = createLabLive({ scene: sc, reefY: P.reefY, look: P.WATER_LOOK, say: (t) => heard.push(t), doc: null, labBits: () => bits });
+      const at = (dx) => { lab.update(1 / 60, 1, { x: o.x - dx, y: 0, z: o.z }, null, null); };
+      return { heard, at, lab };
+    };
+    const a = run(0);
+    a.at(12);
+    expect(a.heard).toEqual([]); // 12 m away: not yet
+    a.at(4);
+    expect(a.heard).toEqual([phrase('reef.lab.near')]);
+    expect(phrase('reef.lab.near')).toMatch(/airlock/);
+    a.at(12); a.at(3); a.at(1);
+    expect(a.heard).toHaveLength(1); // once a walk
+    a.lab.dispose();
+    const b = run(1);
+    b.at(2);
+    expect(b.heard).toEqual([]); // a save that has begun the station's story is not nudged again
+    b.lab.dispose();
+  });
 });
 
 describe('the lights and the lower rungs', () => {
@@ -468,7 +576,7 @@ describe('the lights and the lower rungs', () => {
     const cat = new THREE.Group();
     const camera = new THREE.PerspectiveCamera();
     let t = 0;
-    const go = () => { const o = L.HATCH.outside; cat.position.set(o.x + 1, 0, o.z); life.update(1 / 60, t, cat.position, camera, { cat }); life.promptAt(cat.position); life.interact(); for (let i = 0; i < 90; i++) { t += 1 / 60; life.update(1 / 60, t, cat.position, camera, { cat }); } };
+    const go = () => { const o = L.HATCH.outside; cat.position.set(o.x - 0.5, 0, o.z); life.update(1 / 60, t, cat.position, camera, { cat }); life.promptAt(cat.position); life.interact(); for (let i = 0; i < 90; i++) { t += 1 / 60; life.update(1 / 60, t, cat.position, camera, { cat }); } };
     return { sc, life, go, cat, camera, tick: (secs) => { for (let i = 0; i < Math.round(secs * 60); i++) { t += 1 / 60; life.update(1 / 60, t, cat.position, camera, { cat }); } } };
   };
   const cells = (sc) => { const g = sc.getObjectByName('lab:glow'); return Float32Array.from(g.geometry.attributes.color.array.subarray(g.userData.led.start * 3, (g.userData.led.start + g.userData.led.verts * g.userData.led.count) * 3)); };
