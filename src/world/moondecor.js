@@ -14,8 +14,8 @@ import { clear } from './moonbeautyplan.js';
 const hyp = Math.hypot;
 
 // The radius each kind keeps clear (m): a standing kind keeps half the plan's keep-outs clear (they are sized for rocks), a flat one a quarter.
-export const DECOR_R = Object.freeze({ antenna: 0.5, dish: 0.8, solar: 1.7, crate: 0.55, pod: 1.0, flag: 0.3, beacon: 0.3, lamp: 0.4, sign: 0.5, wreck: 1.8, garden: 1.9, rack: 0.9, tank: 0.8, cable: 0.12, trail: 0.12 });
-const FLAT = new Set(['cable', 'trail']);
+export const DECOR_R = Object.freeze({ antenna: 0.5, dish: 0.8, solar: 1.7, crate: 0.55, pod: 1.0, flag: 0.3, beacon: 0.3, lamp: 0.4, sign: 0.5, wreck: 1.8, garden: 1.9, rack: 0.9, tank: 0.8, cable: 0.12, trail: 0.12, cairn: 0.5, shade: 0.12 });
+const FLAT = new Set(['cable', 'trail', 'shade']); // (a shade is a dark patch under a prop: it lies flat and may sit at the prop's own foot)
 
 // Places the plan's own colliders do not cover: the airlock's footprint, the Quiet Plain (a margin round it), the flag's and the Old Dish's find zones, Star Hill's foot and
 // ramp, the pad's disc and the craters' bowls.
@@ -76,7 +76,7 @@ export function placeDecor(rows, seed, lite = false) {
     if (lite && i % 2) return;
     const p = nudge(x, z, DECOR_R[k], FLAT.has(k));
     if (!p) return;
-    if (out.some((o) => !FLAT.has(o.k) && hyp(o.x - p.x, o.z - p.z) < 0.9 + (DECOR_R[o.k] + DECOR_R[k]) * 0.4)) return;
+    if (!FLAT.has(k) && out.some((o) => !FLAT.has(o.k) && hyp(o.x - p.x, o.z - p.z) < 0.9 + (DECOR_R[o.k] + DECOR_R[k]) * 0.4)) return;
     out.push({ k, x: p.x, z: p.z, yaw: row[3] ?? 0, c: row[4] ?? 0 });
   });
   return out;
