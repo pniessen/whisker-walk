@@ -32,12 +32,11 @@ export function stopHtml(/** @type {Stop} */ s, seen = s.name) {
     + `<span class="wwm-pin" aria-hidden="true" style="--wwm-flag:${escapeHtml(s.color)}">${escapeHtml(flagIcon(s))}</span><span class="wwm-name" aria-hidden="true">${escapeHtml(seen)}</span></button>`;
 }
 
-/** The bar under the map: the list, the whole map (close up when zoomed out), and "back to cat" while the view is moved off her. */
-export function barHtml(/** @type {{ listOpen?: boolean, whole?: boolean, hasScene?: boolean, back?: boolean, listFirst?: boolean }} */ { listOpen, whole, hasScene, back = false, listFirst = false }) {
+/** The bar under the map: the list and the whole map (close up when zoomed out). "Back to my cat" is on the map (controls.js). */
+export function barHtml(/** @type {{ listOpen?: boolean, whole?: boolean, hasScene?: boolean, listFirst?: boolean }} */ { listOpen, whole, hasScene, listFirst = false }) {
   const mapWord = listFirst && listOpen && hasScene; // the list-first trial: while the list is up, the same button is the way to the map
   return `<button type="button" class="wwm-btn" data-wwm-list aria-expanded="${!!listOpen}">${mapWord ? '🗺️' : '🗒️'} ${escapeHtml(phrase(mapWord ? 'wwm.map' : 'wwm.list'))}</button>`
-    + (hasScene ? `<button type="button" class="wwm-btn" data-wwm-whole aria-pressed="${!!whole}">${whole ? '🐾' : '🔭'} ${escapeHtml(phrase(whole ? 'wwm.near' : 'wwm.whole'))}</button>` : '')
-    + (hasScene && back ? `<button type="button" class="wwm-btn" data-wwm-back>🐈 ${escapeHtml(phrase('wwm.back'))}</button>` : '');
+    + (hasScene ? `<button type="button" class="wwm-btn" data-wwm-whole aria-pressed="${!!whole}">${whole ? '🐾' : '🔭'} ${escapeHtml(phrase(whole ? 'wwm.near' : 'wwm.whole'))}</button>` : '');
 }
 
 /**
