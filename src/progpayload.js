@@ -156,7 +156,7 @@ export function payloadApi(ctx) {
       if (before) {
         const kept = readBackup(storage, 'merge');
         const day = (/** @type {number} */ ms) => new Date(ms).toISOString().slice(0, 10);
-        if (!kept || kept.at === null || day(kept.at) !== day(Date.now())) writeBackup(storage, 'merge', before);
+        if ((!kept || kept.at === null || day(kept.at) !== day(Date.now())) && !writeBackup(storage, 'merge', before)) return false; // no copy, no merge (as Load from cloud)
       }
       try {
         storage.setItem(SAVE_KEY, JSON.stringify(merged));

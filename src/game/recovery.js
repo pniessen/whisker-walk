@@ -28,7 +28,7 @@ export function createFrameGuard({ streak = TRIP_STREAK, inWindow = TRIP_IN_WIND
   let windowCount = 0;
   return {
     ok() { run = 0; },
-    fail(now) {
+    fail(/** @type {number} */ now) {
       run += 1;
       if (windowCount === 0 || now - windowStart > windowMs) {
         windowStart = now;
@@ -53,7 +53,7 @@ export const RELOAD_GAP_MS = 60_000;
 // lastAt: the stamp read back (a string, or null). A stamp a little in the
 // future (the clock was set back) counts as recent, the safe answer; one an
 // hour or more ahead means nothing and is ignored.
-export function mayAutoReload(lastAt, now, gapMs = RELOAD_GAP_MS) {
+export function mayAutoReload(/** @type {string | number | null | undefined} */ lastAt, /** @type {number} */ now, gapMs = RELOAD_GAP_MS) {
   if (lastAt === null || lastAt === undefined || lastAt === '') return true;
   const at = Number(lastAt);
   if (!Number.isFinite(at)) return true;
@@ -63,11 +63,11 @@ export function mayAutoReload(lastAt, now, gapMs = RELOAD_GAP_MS) {
 // Reads the stamp and, when a reload is allowed, writes the new one first.
 // Storage that cannot be read or written means no automatic reload: without
 // the stamp nothing would stop a loop.
-export function claimAutoReload(storage, now, gapMs = RELOAD_GAP_MS) {
+export function claimAutoReload(/** @type {Pick<Storage, 'getItem' | 'setItem'> | null} */ storage, /** @type {number} */ now, gapMs = RELOAD_GAP_MS) {
   try {
-    if (!mayAutoReload(storage.getItem(RELOAD_KEY), now, gapMs)) return false;
-    storage.setItem(RELOAD_KEY, String(now));
-    return storage.getItem(RELOAD_KEY) === String(now);
+    if (!mayAutoReload(/** @type {Storage} */ (storage).getItem(RELOAD_KEY), now, gapMs)) return false;
+    /** @type {Storage} */ (storage).setItem(RELOAD_KEY, String(now));
+    return /** @type {Storage} */ (storage).getItem(RELOAD_KEY) === String(now);
   } catch {
     return false;
   }
