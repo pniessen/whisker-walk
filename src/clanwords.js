@@ -320,7 +320,7 @@ export const PHRASES = Object.freeze({
   'role.say.leader.1': 'The whole Clan is ready for you to speak.',
   'role.goal.medicine': 'Find three herbs',
   'role.goal.leader': 'Hold a Gathering',
-  'role.ui.needHome': 'Choose your Clan in Settings first',
+  'role.ui.needHome': 'Choose your Clan in Change place first',
   // the start card of the Gull Rock story (placestory/lighthouse/words.js)
   'pebble.card': 'Biscuit’s kitten Pebble is out on the rock, beyond her mother’s reach. No Clan cat would leave a little one out there.',
 });
