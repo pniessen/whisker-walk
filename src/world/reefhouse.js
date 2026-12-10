@@ -11,7 +11,7 @@
 // No fail state, nothing timed that she can lose. Draws no random number and reads no clock of its own (the walk's dt only).
 // =============================================================================
 
-import * as THREE from 'three';
+import * as THREE from 'three'; import { goalPillar } from '../cuegoal.js';
 import { mergeGeometries } from 'three/examples/jsm/utils/BufferGeometryUtils.js';
 import { phrase } from '../clanphrases.js';
 import { say, plain, radialTexture } from './reefkit.js';
@@ -161,6 +161,8 @@ export function createHousewarming(ctx) {
     return { orb, sp, mat, beam, level: 0, pop: 0, wasOn: false };
   });
   for (const o of orbs) scene.add(o.orb, o.sp, o.beam);
+  const goalMark = goalPillar(scene); // ?cues=1: only the next lantern stands out as a place to go, with the one Pillar
+  let nextAt = /** @type {{ x: number, y: number, z: number } | null} */ (null);
 
   // the parade's creatures
   const paint = new THREE.MeshStandardMaterial({ vertexColors: true, roughness: 0.8 });
@@ -215,6 +217,7 @@ export function createHousewarming(ctx) {
     const r = rec();
     const popDt = Math.min(0.25, Math.max(0, clock - lastPlace)); lastPlace = clock;
     const g = paradeAt(k);
+    nextAt = null;
     for (let i = 0; i < orbs.length; i++) {
       const o = orbs[i];
       const lit = litNow();
@@ -239,10 +242,11 @@ export function createHousewarming(ctx) {
       // the column and the floor ring: strong once lit, a softer breathing one on the lantern she is to touch next, none on a lantern still waiting its turn
       const beamLevel = o.level * (0.55 + 0.25 * slow) + (next ? 0.22 + 0.2 * pulse : 0) + flash * 0.25 + o.pop * 0.35;
       o.beam.material.opacity = Math.min(0.42, beamLevel * 0.55);
-      o.beam.visible = o.beam.material.opacity > 0.01;
+      o.beam.visible = o.beam.material.opacity > 0.01 && !goalMark;
+      if (next) nextAt = o.beam.position;
     }
     primed = true;
-    void catPos;
+    goalMark?.update(0, nextAt, catPos);
   }
 
   function placeParade(k) {
@@ -315,6 +319,7 @@ export function createHousewarming(ctx) {
     dispose() {
       if (disposed) return;
       disposed = true;
+      goalMark?.dispose();
       par = null;
       for (const o of orbs) { scene.remove(o.orb, o.sp, o.beam); o.orb.geometry.dispose(); o.mat.dispose(); o.sp.material.dispose(); o.beam.geometry.dispose(); o.beam.material.dispose(); }
       for (const o of [manta, turtle, shoal]) {

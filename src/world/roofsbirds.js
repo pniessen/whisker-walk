@@ -178,7 +178,7 @@ export function resetGuidePage() {
 // The flights between the perches, made once per built place (11-26 ms on a
 // laptop, more on an iPad) and shared by its walks: keyed by its perches.
 const graphs = new WeakMap();
-function graphOf(/** @type {object} */ perches) {
+function graphOf(/** @type {readonly import('../types/roofsflock.js').Perch[]} */ perches) {
   let g = graphs.get(perches);
   if (!g) {
     g = flightGraph(perches, ROOFS_TRAVERSAL);
@@ -272,7 +272,7 @@ function readGuide(/** @type {{ get(): string | null } | null} */ store) {
 // -> { birds, meshes, update(dt, catPos, camera), dispose() }. `critters` is
 // the walk's (critters.js), or null; `visits` her walks here before this one;
 // `guideStore` as above (default deviceGuideStore()).
-export function createRoofsBirds(/** @type {{ birdPerches: object }} */ area, { scene, critters = null, visits = 0, reducedMotion = false, guideStore = deviceGuideStore() } = /** @type {any} */ ({})) {
+export function createRoofsBirds(/** @type {{ birdPerches: readonly import('../types/roofsflock.js').Perch[] }} */ area, { scene, critters = null, visits = 0, reducedMotion = false, guideStore = deviceGuideStore() } = /** @type {any} */ ({})) {
   const index = perchIndex(area.birdPerches);
   const memory = readGuide(guideStore);
   const guideWaits = !crossedThisPage && (memory.readable ? !memory.crossed : visits === 0);
