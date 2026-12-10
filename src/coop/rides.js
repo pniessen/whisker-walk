@@ -90,7 +90,7 @@ export function createRides() {
         b.position.set(lOut.x, lOut.y, lOut.z);
         pl.perchY = Math.max(0, lOut.y - gy(lOut.x, lOut.z));
         if (landed) landLeap(s, e);
-        else b.rotation.y = leap.yaw;
+        else if (leap.turns) b.rotation.y = leap.yaw;
         pl.halt?.();
         return true;
       }
