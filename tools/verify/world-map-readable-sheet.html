@@ -1,0 +1,18 @@
+<!doctype html>
+<meta charset="utf-8">
+<title>Walk-around map: before and after</title>
+<style>body{margin:0;padding:8px;background:#111;color:#fff;font:14px system-ui}table{border-spacing:8px;table-layout:fixed}img{display:block;width:var(--w)}th{text-align:left}</style>
+<table id="t"></table>
+<script type="module">
+// The before and after pictures (world-map-readable.mjs) side by side: ?size=390x844&w=260
+const q = new URLSearchParams(location.search);
+const size = q.get('size') ?? '390x844';
+document.body.style.setProperty('--w', `${Number(q.get('w')) || 260}px`);
+const cols = [['fresh', 'rest'], ['fresh', 'whole'], ['nine', 'rest'], ['nine', 'whole']];
+const t = document.getElementById('t');
+t.innerHTML = `<tr><th></th>${cols.map(([s, v]) => `<th>${s === 'fresh' ? 'fresh save' : '~9 places open'}, ${v === 'rest' ? 'at rest' : 'whole map'}</th>`).join('')}</tr>`
+  + ['before', 'after'].map((tag) => `<tr><th>${tag}</th>${cols.map(([s, v]) => `<td><img src="map-readable/${tag}/${size}-${s}/${v}.png"></td>`).join('')}</tr>`).join('');
+await Promise.all([...document.images].map((i) => i.decode().catch(() => {})));
+window.__ready = true;
+window.__shot = (name) => name;
+</script>

@@ -192,8 +192,7 @@ export function createWorldScene({ reduced = false, createRenderer = () => new W
   /** @type {ReturnType<typeof import('./model.js').walkMapModel>['stops']} */ let placed = [];
   /** @type {Map<string, number[]>} */ const rest = new Map(); // where each moving part stands when it is still
   let cueOn = true;
-  let catTop = 0;
-  let w = 1, h = 1, cat =/** @type {import('three').Object3D | null} */ (null), cueAt = /** @type {{ x: number, z: number, h: number } | null} */ (null);
+  let w = 1, h = 1, cat = /** @type {import('three').Object3D | null} */ (null), cueAt = /** @type {{ x: number, z: number, h: number } | null} */ (null);
   const tmp = new Vector3();
   const far = new Vector3();
 
@@ -221,8 +220,6 @@ export function createWorldScene({ reduced = false, createRenderer = () => new W
     /** Zoomed all the way out (or nearly): the whole map. */
     get overview() { return cam.whole; },
     get catObject() { return cat; },
-    /** How far over where she stands the cat's head reaches (0: no cat). */
-    get catTop() { return catTop; },
     /** The landmarks' moving parts by id ('fair:wheel', 'docks:boat' ...): each turns about its own position. */
     get parts() { return movers; },
     /** Draw only the gates of these places; the ?maplocks=hidden trial. */
@@ -274,7 +271,6 @@ export function createWorldScene({ reduced = false, createRenderer = () => new W
     setCat(/** @type {import('three').Object3D | null} */ obj, length = 5.6) {
       if (cat) rig.remove(cat);
       cat = obj;
-      catTop = 0;
       if (!cat) return;
       const b = new Box3().setFromObject(cat);
       const size = b.getSize(new Vector3());
@@ -283,7 +279,6 @@ export function createWorldScene({ reduced = false, createRenderer = () => new W
       const lo = new Box3().setFromObject(cat);
       cat.position.y -= lo.min.y - (style?.catLift ?? 0); // feet on the ground (or the style's base)
       rig.add(cat);
-      catTop = size.y * k + 0.6;
     },
     /** The cat stands here, facing this way. */
     putCat(/** @type {number} */ x, /** @type {number} */ z, /** @type {number} */ hh, /** @type {number} */ yaw) { rig.position.set(x, style?.catY ? style.catY(x, z, hh) : hh + 0.2, z); rig.rotation.y = yaw; },

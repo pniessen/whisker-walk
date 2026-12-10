@@ -13,8 +13,6 @@ import { placeStatus } from './life/status.js';
 import { flagIcon, flagLabel, stopHtml } from './views.js'; // (views.js also puts words.js into the phrase table)
 import './card.css';
 
-export { layNames } from './names.js'; // (the whole map's names on an upright phone: index.js asks for them through this chunk)
-
 addPhrases(CARD_LINES);
 
 /** @typedef {ReturnType<typeof import('./model.js').walkMapModel>} Model */
@@ -77,7 +75,8 @@ export function dressStops(/** @type {Element} */ stopsEl, /** @type {Model} */ 
     const s = model.stops.find((/** @type {Model['stops'][number]} */ x) => x.id === b.getAttribute('data-wwm-stop'));
     if (!s) continue;
     const news = newsOf(state, s, catalog), pin = b.querySelector('.wwm-pin');
-    const can = !s.open && s.canOpen; // she can pay for it now: an open padlock and a glow (card.css), not a locked place
+    const can = !s.open && !!s.canOpen; // she can pay for it now: an open padlock and a glow (names.css), not a locked place
+    b.classList.toggle('can', can);
     if (pin) pin.textContent = can && !s.next ? '🔓' : flagIcon(s, news);
     b.setAttribute('aria-label', can ? `${flagLabel(s, news)}. ${phrase('wwm.canopen')}` : flagLabel(s, news));
   }

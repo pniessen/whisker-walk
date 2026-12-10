@@ -1,7 +1,10 @@
-// The whole map on a phone held upright is far too small for fifteen names. There only her open places, the where-next one and
-// the one she points at are named; the rest are small icons. The named ones are laid out so none covers another or a flag:
-// under (or over) its flag if there is room, else out on the open sea with a thin line back to the flag. It comes with the
-// card's lazy chunk (card.js), so until that has arrived the names are as they were.
+// What the flags do once this small lazy chunk is here (index.js asks for it as the map is first shown; until then they are
+// plain). Where she stands at rest, the flag stands over the cat's head, so it never hides her. And the whole map on a phone
+// held upright is far too small for fifteen names: there only her open places, the where-next one and the one she points at
+// are named, the rest are small icons. The named ones are laid out so none covers another or a flag: under (or over) its
+// flag if there is room, else out on the open sea with a thin line back to the flag.
+import { Box3 } from 'three';
+import './names.css';
 
 /** @typedef {{ x: number, y: number, w: number, h: number }} Box a centre and a size, in px */
 /** @typedef {{ el: HTMLElement, s: { id: string, open?: boolean, next?: boolean, selected?: boolean }, x: number, y: number }} Flag a place's button and where it is */
@@ -43,6 +46,59 @@ export function placeNames(items, taken, view) {
     if (spot) used.push({ x: spot.x, y: spot.y, w: it.w, h: it.h });
   }
   return out;
+}
+
+/** @type {WeakMap<import('three').Object3D, number>} */
+const tops = new WeakMap(); // how far over where she stands each cat's head reaches (measured once)
+const catTop = (/** @type {import('three').Object3D | null | undefined} */ cat) => {
+  if (!cat?.parent) return 0;
+  let top = tops.get(cat);
+  if (top === undefined) { cat.parent.updateMatrixWorld(true); tops.set(cat, (top = new Box3().setFromObject(cat).max.y - cat.parent.position.y + 0.8)); }
+  return top;
+};
+
+/**
+ * Stand her place's flag over the cat's head while she rests there (a style with its own name spots, the board, hides nobody).
+ * @param {Flag[]} flags @param {Pick<ReturnType<typeof import('./scene.js').createWorldScene>, 'catObject' | 'project' | 'style'>} scene
+ * @param {Pick<ReturnType<typeof import('./walker.js').createWalker>, 'moving' | 'pos' | 'x' | 'z' | 'h'>} walker
+ */
+export function liftOverCat(flags, scene, walker) {
+  const top = scene.style ? 0 : catTop(scene.catObject);
+  for (const f of flags) {
+    const p = top && !walker.moving && walker.pos.node === f.s.id ? scene.project(walker.x, walker.z, walker.h + top) : null;
+    f.el.classList.toggle('over-cat', !!p);
+    if (!p) continue;
+    f.el.style.transform = `translate(${Math.round(p.x)}px, ${Math.round(p.y)}px) translate(-50%, -100%)`;
+    f.x = p.x; f.y = p.y;
+  }
+}
+
+/** @type {WeakMap<HTMLElement, { id: string | null }>} */
+const mice = new WeakMap();
+/** The place the mouse is on, in this map's flags (a mouse only: a finger's tap must not move the names under it). */
+function mouseOn(/** @type {HTMLElement} */ stopsEl, /** @type {() => void} */ redraw) {
+  let at = mice.get(stopsEl);
+  if (at) return at.id;
+  const mouse = (at = { id: /** @type {string | null} */ (null) });
+  mice.set(stopsEl, mouse);
+  const hover = (/** @type {Event} */ ev) => {
+    if (/** @type {PointerEvent} */ (ev).pointerType !== 'mouse') return;
+    const id = ev.type === 'pointerout' ? null : /** @type {Element | null} */ (ev.target)?.closest?.('[data-wwm-stop]')?.getAttribute('data-wwm-stop') ?? null;
+    if (id !== mouse.id) { mouse.id = id; redraw(); }
+  };
+  stopsEl.addEventListener('pointerover', hover);
+  stopsEl.addEventListener('pointerout', hover);
+  return mouse.id;
+}
+
+/**
+ * Everything above, for flags index.js has just positioned. `card`: the place whose card is up.
+ * @param {Flag[]} flags @param {{ scene: Parameters<typeof liftOverCat>[1] & { overview: boolean }, walker: Parameters<typeof liftOverCat>[2], stopsEl: HTMLElement, card: string | null, redraw: () => void }} o
+ */
+export function arrange(flags, { scene, walker, stopsEl, card, redraw }) {
+  liftOverCat(flags, scene, walker);
+  const pointed = mouseOn(stopsEl, redraw) ?? card;
+  layNames(flags, { view: { w: stopsEl.clientWidth, h: stopsEl.clientHeight }, whole: !!scene.overview, pointed, own: !!scene.style?.declutter });
 }
 
 const part = (/** @type {HTMLElement} */ el, /** @type {string} */ sel) => /** @type {HTMLElement | null} */ (el.querySelector(sel));
