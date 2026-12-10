@@ -5,7 +5,7 @@
 // every place to tap straight in. "Go" is today's own button (data-dr-place), so a pick goes through the same code.
 import { phrase } from '../clanphrases.js';
 import { walkMapModel, tripTo } from './model.js';
-import { stopsHtml, locksSig, barHtml, listHtml } from './views.js';
+import { stopHtml, barHtml, listHtml } from './views.js';
 import { createWalker } from './walker.js';
 import { createMapInput } from './input.js';
 import { createMapLoop } from './loop.js';
@@ -66,13 +66,13 @@ export function createWalkMap(deps) {
   let ro = /** @type {ResizeObserver | null} */ (null);
   let barSig = '';
   let shownSig = ''; // the shut places drawn now (?maplocks=hidden: those near the cat)
-  const lockMode = ((/** @type {string | undefined} */ l) => (l === 'next' || l === 'hidden' ? l : 'all'))(deps.locks?.()); // read once for this map's life
+  const lockMode = deps.locks?.() ?? 'all'; // read once for this map's life (card.js takes anything else as all)
   let cards = /** @type {typeof import('./card.js') | null} */ (null); // the picture card and what the flags learn (card.js)
   let fetching = false;
 
   const walker = createWalker({ model, reduced, onArrive: (node) => { loop.invalidate(); const id = wanted ? null : stopOfNode(node); wanted = null; if (id) showCard(id); } }); // (a place she was sent to has its card up already)
   /** ?maplocks=hidden: a shut place comes into view as she nears it (asked every frame, like every extra). */
-  const nearLocks = { tick: () => { if (lockMode !== 'hidden' || locksSig(model, lockMode, walker.x, walker.z) === shownSig) return false; drawStops(); return true; } };
+  const nearLocks = { tick: () => { if (lockMode !== 'hidden' || !cards || cards.locksSig(model, lockMode, walker.x, walker.z) === shownSig) return false; drawStops(); return true; } };
   const features = createFeatureHost({ own: [createSway({ scene: () => scene, reduced: () => reduced }), nearLocks], ...deps.features });
 
   const root = doc.createElement('div');
@@ -92,9 +92,10 @@ export function createWalkMap(deps) {
   // ---- the page's pieces (views.js draws them) ---------------------------------------------------------------------
   function dressStops() { cards?.dressStops(stopsEl, model, state, catalog); }
   function drawStops() {
-    const { html: namesHtml, sig, gates } = stopsHtml(model, lockMode, walker.x, walker.z);
-    shownSig = sig; stopsEl.innerHTML = namesHtml; dressStops();
-    if (gates) scene?.showGatesOf(gates); // (?maplocks=hidden only)
+    const look = lockMode === 'all' ? null : cards?.stopsHtml(model, lockMode, walker.x, walker.z); // (the ?maplocks= trial)
+    const namesHtml = look ? look.html : model.stops.map((s) => stopHtml(s)).join('');
+    shownSig = look?.sig ?? ''; stopsEl.innerHTML = namesHtml; dressStops();
+    if (look?.gates) scene?.showGatesOf(look.gates); // (?maplocks=hidden only)
     loop.invalidate(); positionStops();
   }
   function paintCard() { cardSlot.innerHTML = cardId && cards ? cards.cardHtml(model, state, cardId, picture) : ''; }
@@ -103,7 +104,7 @@ export function createWalkMap(deps) {
     if (cards || fetching) return;
     fetching = true;
     (deps.cards ?? (() => import('./card.js')))().then(
-      (m) => { cards = m; dressStops(); paintCard(); loop.invalidate(); },
+      (m) => { cards = m; if (lockMode === 'all') dressStops(); else drawStops(); paintCard(); loop.invalidate(); },
       (err) => { console.warn('Whisker Walk: the map cards could not load', err); if (cardId) setList(true); },
     ).finally(() => { fetching = false; });
   }
@@ -168,7 +169,6 @@ export function createWalkMap(deps) {
       cat?.userData?.markReady?.then(() => loop.invalidate(), () => {}); // (a scar mark arrives later)
       resize();
       loop.applyCat();
-      if (lockMode === 'hidden') drawStops(); // (the gates of far shut places are not drawn)
       scene.camera.updateMatrixWorld();
     } catch (err) {
       console.warn('Whisker Walk: the world map picture could not start', err);

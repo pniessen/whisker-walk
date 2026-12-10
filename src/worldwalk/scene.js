@@ -265,7 +265,6 @@ export function createWorldScene({ reduced = false, createRenderer = () => new W
         const n = /** @type {NonNullable<ReturnType<typeof model.graph.nodes.get>>} */ (model.graph.nodes.get(id)), had = gates.get(id);
         if (had) standGate(had.group, n); else gates.set(id, makeGate(n));
       }
-      if (gateOnly) api.showGatesOf(gateOnly);
       const nx = model.stops.find((s) => s.next);
       cueAt = nx ? { x: nx.x, z: nx.z, h: nx.h } : null;
       cue.visible = cueOn && !!cueAt;

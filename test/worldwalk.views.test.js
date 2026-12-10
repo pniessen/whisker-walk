@@ -4,8 +4,9 @@ import { describe, it, expect, afterEach, vi } from 'vitest';
 import { globSync, readFileSync } from 'node:fs';
 import { CATALOG } from '../src/progression.js';
 import { walkMapModel } from '../src/worldwalk/model.js';
-import { stopHtml, barHtml, listHtml, shownLocks, LOCK_NEAR } from '../src/worldwalk/views.js';
-import { cardHtml } from '../src/worldwalk/card.js';
+import { stopHtml, barHtml, listHtml } from '../src/worldwalk/views.js';
+import * as cards from '../src/worldwalk/card.js';
+import { cardHtml, lockedStopHtml, shownLocks, LOCK_NEAR } from '../src/worldwalk/card.js';
 import { createWalkMap } from '../src/worldwalk/index.js';
 import { escapeHtml } from '../src/escapehtml.js';
 import { LINES } from '../src/worldwalk/words.js';
@@ -191,31 +192,31 @@ describe('the locked-place look trial (?maplocks=)', () => {
     const park = m.stops.find((s) => s.id === 'park');
     expect(stopHtml(park)).toBe('<button type="button" class="wwm-stop here" data-wwm-stop="park" aria-label="'
       + `${park.name}. ${phrase('wwm.today')}"><span class="wwm-pin" aria-hidden="true" style="--wwm-flag:${park.color}">🐾</span><span class="wwm-name" aria-hidden="true">${park.name}</span></button>`);
-    for (const s of m.stops) expect(stopHtml(s, 'all', shownLocks(m, 'all', here.x, here.z))).toBe(stopHtml(s));
+    for (const s of m.stops) expect(lockedStopHtml(s, 'all', shownLocks(m, 'all', here.x, here.z))).toBe(stopHtml(s));
     expect(stopHtml(shut[0])).toContain('🔒');
     expect(stopHtml(shut[0])).toContain(shut[0].name);
   });
   it('next names only the next place; the other shut ones say Locked on the map but keep their name for a screen reader', () => {
     expect(next).toBeTruthy(); // (the model marks the one place markNext picked; with paws to spare it can be a free, open one)
     const upNext = { ...shut[0], upNext: true };
-    expect(stopHtml(upNext, 'next')).toBe(stopHtml(upNext));
+    expect(lockedStopHtml(upNext, 'next')).toBe(stopHtml(upNext));
     const other = shut.find((s) => !s.upNext);
-    const html = stopHtml(other, 'next');
+    const html = lockedStopHtml(other, 'next');
     expect(html).toContain(`<span class="wwm-name" aria-hidden="true">${phrase('wwm.locked')}</span>`);
     expect(html).toContain(`aria-label="${other.name}. ${phrase('wwm.locked')}"`);
     expect(html).toContain('🔒');
-    for (const s of m.stops.filter((x) => x.open)) expect(stopHtml(s, 'next')).toBe(stopHtml(s));
+    for (const s of m.stops.filter((x) => x.open)) expect(lockedStopHtml(s, 'next')).toBe(stopHtml(s));
   });
   it('hidden draws a shut place only near the cat, and never hides an open one', () => {
     const far = shut.find((s) => Math.hypot(s.x - here.x, s.z - here.z) > LOCK_NEAR);
     expect(far).toBeTruthy();
     const shown = shownLocks(m, 'hidden', here.x, here.z);
     expect(shown.has(far.id)).toBe(false);
-    expect(stopHtml(far, 'hidden', shown)).toBe('');
+    expect(lockedStopHtml(far, 'hidden', shown)).toBe('');
     const set = shownLocks(m, 'hidden', far.x, far.z);
     expect(set.has(far.id)).toBe(true);
-    expect(stopHtml(far, 'hidden', set)).toBe(stopHtml(far));
-    for (const s of m.stops.filter((x) => x.open)) expect(stopHtml(s, 'hidden', shown)).toBe(stopHtml(s));
+    expect(lockedStopHtml(far, 'hidden', set)).toBe(stopHtml(far));
+    for (const s of m.stops.filter((x) => x.open)) expect(lockedStopHtml(s, 'hidden', shown)).toBe(stopHtml(s));
     expect(shownLocks(m, 'all', here.x, here.z).size).toBe(shut.length);
   });
   it('the list stays honest in every look: every place, shut ones with a lock', () => {
@@ -234,7 +235,7 @@ describe('the locked-place look trial (?maplocks=)', () => {
     settings.set('mapLocks', 'nonsense');
     expect(settings.get('mapLocks')).toBe('all');
   });
-  it('the map on screen draws a far shut place, and its gate, once the cat is near it (hidden)', () => {
+  it('the map on screen draws a far shut place, and its gate, once the cat is near it (hidden)', async () => {
     const el = () => {
       const parts = new Map();
       return {
@@ -251,10 +252,11 @@ describe('the locked-place look trial (?maplocks=)', () => {
       showGatesOf: (ids) => gates.push(ids), dispose() {},
     };
     const map = createWalkMap({
-      state: rich(), catalog: CATALOG, locks: () => 'hidden', createScene: () => scene, features: { loaders: [] }, cards: () => new Promise(() => {}),
+      state: rich(), catalog: CATALOG, locks: () => 'hidden', createScene: () => scene, features: { loaders: [] }, cards: async () => cards,
       raf: (cb) => { frame = cb; return 1; }, caf() {}, doc: { createElement: () => (root = el()), addEventListener() {}, removeEventListener() {} },
     });
     map.attach({ replaceChildren() {} });
+    await new Promise((r) => setTimeout(r, 0)); // (the trial's chunk)
     const far = map.model.stops.filter((s) => !s.open).find((s) => Math.hypot(s.x - map.walker.x, s.z - map.walker.z) > LOCK_NEAR);
     const drawn = () => root.querySelector('.wwm-stops').innerHTML.includes(`data-wwm-stop="${far.id}"`);
     frame(16);

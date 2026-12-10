@@ -6,24 +6,6 @@ import { LINES } from './words.js';
 
 addPhrases(LINES);
 
-/** ?maplocks=hidden: a shut place shows (pin and gate) only while the cat is within this many world units of it. */
-export const LOCK_NEAR = 40;
-
-/** The shut places drawn now: all of them, except with maplocks=hidden, where only those near (x, z). An open place is never in this set. */
-export function shownLocks(/** @type {import('./model.js').WalkModel} */ model, locks = 'all', x = 0, z = 0) {
-  const shut = model.stops.filter((s) => !s.open);
-  return new Set((locks === 'hidden' ? shut.filter((s) => Math.hypot(s.x - x, s.z - z) <= LOCK_NEAR) : shut).map((s) => s.id));
-}
-
-/** A key for the shut places drawn now, so the controller redraws only when it changes. */
-export const locksSig = (/** @type {import('./model.js').WalkModel} */ model, locks = 'all', x = 0, z = 0) => [...shownLocks(model, locks, x, z)].join();
-
-/** Every place's button for the cat at (x, z): the html, the key for it, and the places whose gates are drawn (null: all of them). */
-export function stopsHtml(/** @type {import('./model.js').WalkModel} */ model, locks = 'all', x = 0, z = 0) {
-  const shown = shownLocks(model, locks, x, z);
-  return { html: model.stops.map((s) => stopHtml(s, locks, shown)).join(''), sig: [...shown].join(), gates: locks === 'hidden' ? shown : null };
-}
-
 /** @typedef {ReturnType<typeof import('./model.js').walkMapModel>['stops'][number]} Stop */
 
 /** The flag's sign. Colour is never the only cue. `news` is what card.js has learnt of the place ('new', 'done' or ''). */
@@ -43,15 +25,9 @@ export function flagLabel(/** @type {Stop} */ s, news = '') {
   return say.join('. ');
 }
 
-/**
- * A place's flag and name, over the picture (positioned by the controller): a pennant in the place's colour.
- * locks (the ?maplocks= trial): 'all' is today's; 'next' names only the next shut place (the others show "Locked"; their label keeps the
- * name); 'hidden' draws a shut place not in `shown` as nothing (the list still has it).
- */
-export function stopHtml(/** @type {Stop} */ s, locks = 'all', shown = /** @type {Set<string> | null} */ (null)) {
+/** A place's flag and name, over the picture (positioned by the controller): a pennant in the place's colour. `seen`: the name drawn. */
+export function stopHtml(/** @type {Stop} */ s, seen = s.name) {
   const shut = !s.open;
-  if (shut && locks === 'hidden' && shown && !shown.has(s.id)) return '';
-  const seen = shut && locks === 'next' && !s.upNext ? phrase('wwm.locked') : s.name; // (the name drawn on the map)
   return `<button type="button" class="wwm-stop${shut ? ' shut' : ''}${s.selected ? ' here' : ''}${s.next ? ' next' : ''}" data-wwm-stop="${escapeHtml(s.id)}" aria-label="${escapeHtml(flagLabel(s))}">`
     + `<span class="wwm-pin" aria-hidden="true" style="--wwm-flag:${escapeHtml(s.color)}">${escapeHtml(flagIcon(s))}</span><span class="wwm-name" aria-hidden="true">${escapeHtml(seen)}</span></button>`;
 }

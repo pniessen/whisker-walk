@@ -9,7 +9,7 @@ import { withTeaser } from '../ui/placeteaser.js';
 import { storyLineOf, storyLineHtml } from '../ui/storylineseam.js';
 import { progressMarks } from './model.js';
 import { placeStatus } from './life/status.js';
-import { flagIcon, flagLabel } from './views.js'; // (views.js also puts words.js into the phrase table)
+import { flagIcon, flagLabel, stopHtml } from './views.js'; // (views.js also puts words.js into the phrase table)
 import './card.css';
 
 /** @typedef {ReturnType<typeof import('./model.js').walkMapModel>} Model */
@@ -27,6 +27,36 @@ export function newsOf(state, stop, catalog = CATALOG) {
   const status = placeStatus(state, catalog, stop);
   if (status.complete) return 'done';
   return status.walked ? '' : 'new';
+}
+
+// ---- the locked-place look trial (?maplocks=next or hidden). It lives in this chunk so the map's own stays under its ceiling:
+// until this has arrived the flags are today's.
+
+/** ?maplocks=hidden: a shut place shows (pin and gate) only while the cat is within this many world units of it. */
+export const LOCK_NEAR = 40;
+
+/** The shut places drawn now: all of them, except with maplocks=hidden, where only those near (x, z). An open place is never in this set. */
+export function shownLocks(/** @type {Model} */ model, locks = 'all', x = 0, z = 0) {
+  const shut = model.stops.filter((s) => !s.open);
+  return new Set((locks === 'hidden' ? shut.filter((s) => Math.hypot(s.x - x, s.z - z) <= LOCK_NEAR) : shut).map((s) => s.id));
+}
+
+/** A key for the shut places drawn now, so the controller redraws only when it changes. */
+export const locksSig = (/** @type {Model} */ model, locks = 'all', x = 0, z = 0) => [...shownLocks(model, locks, x, z)].join();
+
+/**
+ * A place's flag in a look: 'all' is today's; 'next' names only the next shut place (the others show "Locked"; their label keeps the
+ * name); 'hidden' draws a shut place not in `shown` as nothing (the list still has it).
+ */
+export function lockedStopHtml(/** @type {Model['stops'][number]} */ s, locks = 'all', shown = /** @type {Set<string> | null} */ (null)) {
+  if (!s.open && locks === 'hidden' && shown && !shown.has(s.id)) return '';
+  return stopHtml(s, !s.open && locks === 'next' && !s.upNext ? phrase('wwm.locked') : s.name);
+}
+
+/** Every place's flag for the cat at (x, z): the html, the key for it, and the places whose gates are drawn (null: all of them). */
+export function stopsHtml(/** @type {Model} */ model, locks = 'all', x = 0, z = 0) {
+  const shown = shownLocks(model, locks, x, z);
+  return { html: model.stops.map((s) => lockedStopHtml(s, locks, shown)).join(''), sig: [...shown].join(), gates: locks === 'hidden' ? shown : null };
 }
 
 /** Put what is known now on the flags already drawn (in place, so the focus stays where it is). */
