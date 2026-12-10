@@ -2,12 +2,21 @@
 // cat may come down, and the nearest free ground to a seat.
 import { CAT_RADIUS, FAN, FAN_AHEAD, RIDE } from './fairsimconst.js';
 
+/** @typedef {import('./types/render.js').XZ} XZ */
+/** @typedef {import('./types/render.js').Disc} Disc */
+/** @typedef {import('./types/render.js').Bounds} Bounds */
+/** @typedef {{ cx: number, cz: number, baseR: number }} Round */
+/** @typedef {{ x: number, z: number, rideId?: string }} Seat */
+/** @typedef {{ colliders?: Disc[], bounds?: Bounds, wet?: (x: number, z: number, margin: number) => boolean }} OffEnv */
+
 // createGettingOff(area, { mgr, cups, boat, slide, wheel, coaster }) → { swept, free, dismountSpot }
+/** @param {{ bounds?: Bounds, colliders: Disc[] }} area @param {{ mgr: Round, cups: Round, boat: { cx: number, cz: number }, slide: { cx: number, cz: number, low: XZ[] }, wheel: { cx: number, cz: number, sweepX: number, sweepZ: number }, coaster: { track: { points: XZ[] } } }} rides */
 export function createGettingOff(area, { mgr, cups, boat, slide, wheel, coaster }) {
   // ---- getting off ---------------------------------------------------------------
   // Whether (x, z) is under or in something a ride moves through: the
   // platform of the merry-go-round (its collider covers the same disc), the
   // strip under the big wheel, the coaster's track.
+  /** @param {number} x @param {number} z @returns {boolean} */
   function swept(x, z) {
     if (Math.hypot(x - mgr.cx, z - mgr.cz) < mgr.baseR + CAT_RADIUS) return true;
     // the teacups' floor (its collider covers the same disc)
@@ -31,7 +40,9 @@ export function createGettingOff(area, { mgr, cups, boat, slide, wheel, coaster 
     return false;
   }
 
+  /** @type {(b: Bounds | undefined, x: number, z: number, m: number) => boolean} */
   const inBounds = (b, x, z, m) => !b || (x >= b.minX + m && x <= b.maxX - m && z >= b.minZ + m && z <= b.maxZ - m);
+  /** @param {Disc[]} colliders @param {number} x @param {number} z @param {number} need @returns {boolean} */
   function clearOf(colliders, x, z, need) {
     for (let i = 0; i < colliders.length; i++) {
       const c = colliders[i];
@@ -42,6 +53,7 @@ export function createGettingOff(area, { mgr, cups, boat, slide, wheel, coaster 
   // free(x, z, env): may a cat that gets off a ride come down here?
   //   env   { colliders, bounds, wet(x, z, margin) }: the walk's own lists
   //         (colliders grow as props are added) and its water test.
+  /** @param {number} x @param {number} z @param {OffEnv} env @returns {boolean} */
   function free(x, z, env) {
     return inBounds(env.bounds ?? area.bounds, x, z, RIDE.BOUNDS_MARGIN)
       && clearOf(env.colliders ?? area.colliders, x, z, CAT_RADIUS + RIDE.LAND_MARGIN)
@@ -50,6 +62,7 @@ export function createGettingOff(area, { mgr, cups, boat, slide, wheel, coaster 
   }
 
   // The way off a seat when she has pushed no way herself: outwards.
+  /** @param {Seat} seat @param {XZ} out @returns {XZ} */
   function awayFrom(seat, out) {
     if (seat.rideId === 'mgr') { out.x = seat.x - mgr.cx; out.z = seat.z - mgr.cz; }
     else if (seat.rideId === 'cups') { out.x = seat.x - cups.cx; out.z = seat.z - cups.cz; }
@@ -66,6 +79,7 @@ export function createGettingOff(area, { mgr, cups, boat, slide, wheel, coaster 
   // the seat the way she pushed (`toward`, or outwards from the ride), or
   // failing that the nearest anywhere. ONE reused object. `ok` is false only if nothing within 14 m is
   // free, which no seat of this fair can produce (test/fairsim.test.js).
+  /** @param {Seat} seat @param {XZ | null | undefined} toward @param {OffEnv} [env] @returns {{ x: number, z: number, ok: boolean }} */
   function dismountSpot(seat, toward, env = {}) {
     let tx = toward ? toward.x : 0;
     let tz = toward ? toward.z : 0;
