@@ -28,8 +28,8 @@ Severity: **high** breaks play for many players; **medium** a player can get stu
 | 12 | several | see below | Per-frame allocation in update loops (new arrays, objects, closures, strings, `querySelector`) in new code. | Nothing directly; garbage-collection pressure on older iPads. | low | Reported |
 
 Per-frame allocations (finding 12), for whoever next touches these files:
-- `src/worldwalk/boardhop.js:52`, `boardturn.js:45`, `placeStops`/`quietCrowded` (#369, board map only).
-- `src/worldwalk/camera.js:150`, `:157` (#363, the map's camera loop).
+- `src/worldwalk/boardhop.js:52`, `boardturn.js:45`, `placeStops`/`quietCrowded` (#369, board map only). The hop and the turned board's `to`/`back`: Fixed: #727. `placeStops`/`quietCrowded`: still open.
+- `src/worldwalk/camera.js:150`, `:157` (#363, the map's camera loop). Fixed: #727.
 - `src/game/greetcue.js:36-39` (#235, first three walks). Fixed: #715.
 - `src/errands/index.js:100-102` `syncRows` (#406, every walk frame). Fixed: #715.
 - `src/placestory/park/scene.js:121`, `park/index.js:99` (#287, the Park story).
