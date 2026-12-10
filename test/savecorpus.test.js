@@ -1,7 +1,9 @@
-// Every old save must still load whole. test/fixtures/saves/ holds one made-up save per SAVE_FORMAT, written by the last
-// build of that format (format 0: the last build before the number), two older save versions, and the biggest save the
-// game can hold. Each is loaded by this build and merged with a fresh save, both ways round: nothing in the file may be
-// missing or changed afterwards. A new format needs its fixture here (docs/save-format.md). No real child's data.
+// Every old save must still load whole. test/fixtures/saves/corpus/ holds one made-up save per SAVE_FORMAT, written by the
+// last build of that format (format 0: the last build before the number), two older save versions, and the biggest save
+// the game can hold. Each (and the Legacy save beside the folder) is loaded by this build and merged with a fresh save,
+// both ways round: nothing in the file may be missing or changed afterwards. A new format needs its fixture there
+// (docs/save-format.md). No real child's data. (Its own folder: test/catstats/effects.test.js reads saves/*.json as saves
+// from before skills were per cat, and most of these are from after.)
 import { describe, it, expect } from 'vitest';
 import { readFileSync, readdirSync } from 'node:fs';
 import { createProgression, sanitizeSave, CATALOG, SAVE_KEY } from '../src/progression.js';
@@ -17,8 +19,8 @@ import { memoryStorage } from './helpers/storage.js';
 
 useSaveTools({ CATALOG, sanitizeSave, mergeColony, mergeUsage, sanitizeMarks, MARK_AREAS, CUSTOM_IDS, CUSTOM_BASE, CUSTOM_MAX, OUTFIT_IDS, sameWear, mergeJobs });
 
-const DIR = new URL('./fixtures/saves/', import.meta.url);
-const files = readdirSync(DIR).filter((f) => f.endsWith('.json')).sort();
+const DIR = new URL('./fixtures/saves/corpus/', import.meta.url);
+const files = [...readdirSync(DIR).filter((f) => f.endsWith('.json')).sort(), '../save-legacy-2026-11-28.json'];
 const read = (f) => JSON.parse(readFileSync(new URL(f, DIR), 'utf8'));
 const json = (v) => JSON.parse(JSON.stringify(v));
 const isObj = (v) => v !== null && typeof v === 'object' && !Array.isArray(v);
@@ -99,7 +101,7 @@ describe('the collection of old saves', () => {
   it('has one for every format, 0 to this one, and the biggest', () => {
     for (let n = 0; n <= SAVE_FORMAT; n++) {
       const name = `format-${String(n).padStart(2, '0')}.json`;
-      expect(files, `add test/fixtures/saves/${name} (docs/save-format.md)`).toContain(name);
+      expect(files, `add test/fixtures/saves/corpus/${name} (docs/save-format.md)`).toContain(name);
       expect(read(name).format ?? 0, name).toBe(n);
     }
     expect(files).toContain('biggest.json');
