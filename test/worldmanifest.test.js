@@ -57,8 +57,13 @@ function pictures(dir, ext) {
 const HOME = 'home, not a place to unlock: built from the home screen';
 const UPSTAIRS = 'the den\'s Upstairs (?upstairs=1): a room behind the den\'s north door, no catalog row, map entry, picture or walk count';
 const FLAP = 'the Secret Garden: reached only by the den\'s hidden cat flap, so that it stays a secret';
+const DEVSWITCH = (/** @type {string} */ sw) => `a dev-switch world (?${sw}=1, src/devworlds.js): no catalog row, map entry, picture or walk count until the owner puts it on the map`;
 /** @type {Record<string, Record<string, string>>} */
 const KNOWN_GAPS = {
+  hollow: { // (scripts/newworld.mjs writes this entry)
+    catalog: DEVSWITCH('hollow'), walks: DEVSWITCH('hollow'), region: DEVSWITCH('hollow'), map: DEVSWITCH('hollow'), layout: DEVSWITCH('hollow'), land: DEVSWITCH('hollow'),
+    icon: DEVSWITCH('hollow'), jobplaces: DEVSWITCH('hollow'), jobloader: DEVSWITCH('hollow'), picture: DEVSWITCH('hollow'), thumb: DEVSWITCH('hollow'),
+  },
   den: {
     catalog: HOME, region: HOME, map: HOME, layout: HOME, land: HOME, icon: HOME, jobplaces: `${HOME}; jobs never apply in the den`, jobloader: HOME,
   },
@@ -76,8 +81,6 @@ const KNOWN_GAPS = {
 // A story record id the save keeps that no src/placestory/list.js row writes.
 /** @type {Record<string, string>} */
 const KNOWN_RECORD_GAPS = {
-  farm: 'reserved with the story foundation (2026-12-03); no Farm story row yet. Saves may hold it, so it stays allowed',
-  greenhouse: 'reserved with the story foundation (2026-12-03); no Greenhouse story row yet. Saves may hold it, so it stays allowed',
 };
 // A story record that belongs to no single world.
 /** @type {Record<string, string>} */

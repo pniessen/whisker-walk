@@ -575,7 +575,7 @@ const STATES = {
 // crossing, not a perch chain, so it is a 0 in the table like its neighbours.
 const SKILL_KEYED = Object.freeze({ 'gm-neigh-4': 'spring-paws', 'nest-find': 'spring-paws', 'gm-park-4': 'sure-claws', 'drey-find': 'sure-claws', 'gm-farm-4': 'fence-runner', 'hayloft-find': 'fence-runner' });
 // The two slice 2 rewards on the ground, which no perch chain models: the Seaside's bottle and mouse by the seal's rock (a swim, Sea Legs) and the Park's acorn stash
-// at the race's finish (a weak key, Long Zoomies). Left out of the hop tables; proved in test/trials.rewards2.test.js.
+// at the race's finish (a weak key, Long Zoomies). Left out of the hop tables; proved in test/trials.contract.test.js.
 const GROUND_KEYED = new Set(['gm-sea-4', 'gm-park-5']);
 const NOT_MODELLED = new Set(['house', 'lighthouse', 'moon', 'greenhouse', 'reef', 'crystal', 'snowville', 'jungle', 'treehouse']); // (the Treehouse's three are walked on its own plan, up its flights of stairs: test/treehousefinds.test.js) (Snowville's three are on foot, walked on its own plan: test/snowvillefinds.test.js) (the Greenhouse's three are walked on its own plan: test/greenhousegold.test.js) (Lighthouse Point's three are walked on its own plan: test/lighthousegold.test.js; the Moon's three are climbed on the Moon's own budget: test/moonfinds.test.js; the Reef's are floated to, R3)
 const CLIMB_MICE = Object.entries(GOLD_MICE).filter(([area]) => !NOT_MODELLED.has(area)).map(([area, mice]) => [area, mice.filter((m) => !SKILL_KEYED[m.id] && !GROUND_KEYED.has(m.id))]);

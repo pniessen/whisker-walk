@@ -55,6 +55,9 @@ export const REST_TOASTS = Object.freeze({
   nap: 'Zzz… 💤',
 });
 
+// The purr's look (cat/purrflutter.js): its 0..1 amount, eased toward 1 while a nap runs (0.4 s) and toward 0 after (0.8 s).
+export const purrStep = (/** @type {number} */ a, /** @type {boolean} */ on, /** @type {number} */ dt) => on ? Math.min(1, a + dt / 0.4) : Math.max(0, a - dt / 0.8);
+
 /** @param {unknown} k @returns {k is RestKind} */
 const isRestKind = (k) => typeof k === 'string' && REST_KINDS.includes(k);
 

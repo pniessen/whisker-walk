@@ -106,7 +106,7 @@ export function build(scene, opts) {
       // no strays, and with them no ghosts, no wanderer, no rival, no clan cats (game/walk.js's one switch for "no cats at all")
       strays: false,
       // daily goals: only the kinds she can finish here (the walk always draws three of them)
-      goalTypes: Object.freeze(['collectible', 'photo', 'scenic']),
+      goalTypes: Object.freeze(['collectible', 'photo', 'scenic', 'play', 'treasure']),
       ground: P.createReefGround(),
       // the light, the kelp's sway, Marlo and chapter one (world/reefstorylife.js), with the finds on top
       life: (ctx) => {
