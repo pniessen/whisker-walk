@@ -311,7 +311,7 @@ export function renderWorldMapHtml(model) {
   const shapeOf = (r) => (onLand(r) ? patches[r.id] ?? '' : r.id === 'reef' ? wavyPath(r.x, r.y, r.r * 1.3) : blobPath(r.id, r.x, r.y, r.r * 1.05));
   const land = m.regions.filter(onLand).map((r) => `<path class="${landClass(r)}" fill="${fillOf(r)}" d="${shapeOf(r)}"${cueAttrs(r)}/>`).join('');
   const borders = `<path class="wm-border" d="${m.regions.filter(onLand).map((r) => patches[r.id] ?? '').join('')}"/>`;
-  const glows = m.regions.filter(onLand).map((r) => openGlowHtml(r, shapeOf(r))).join('');
+  const glows = m.regions.filter(onLand).map((/** @type {{ canOpen?: boolean }} */ r) => openGlowHtml(r, shapeOf(r))).join('');
   const afar = m.regions.filter((r) => !onLand(r)).map((r) => `<path class="${landClass(r)}" fill="${fillOf(r)}" d="${shapeOf(r)}"${cueAttrs(r)}/>${r.id === 'reef' ? bubblesHtml(r) : ''}`).join('');
   const beam = m.regions.some((r) => r.id === 'moon') ? `<path class="wm-beam" d="M${pt(MOON_BEAM[0])} C${pt(MOON_BEAM[1])} ${pt(MOON_BEAM[2])} ${pt(MOON_BEAM[3])}"/>` : '';
   const water = `<path class="tm-river-bank" d="${smoothPath(m.river, false)}"/><path class="tm-river" d="${smoothPath(m.river, false)}"/>`
