@@ -52,7 +52,8 @@ describe('a generated world passes the checks, in a temporary copy of the repo',
   };
   beforeAll(() => {
     dir = mkdtempSync(join(tmpdir(), 'newworld-smoke-'));
-    for (const p of ['src', 'test', 'scripts', 'features', 'public/places', 'ios/refresh-lib.mjs', 'package.json', 'vite.config.js', 'jsconfig.json', 'jsconfig.noimplicitany.json']) {
+    // what those checks read; a file one of them starts to import from elsewhere goes in this list (the failure's output names it)
+    for (const p of ['src', 'test', 'scripts', 'features', 'public/places', 'tools/verify/bake-places-views.js', 'ios/refresh-lib.mjs', 'package.json', 'vite.config.js', 'jsconfig.json', 'jsconfig.noimplicitany.json']) {
       cpSync(join(ROOT, p), join(dir, p), { recursive: true });
     }
     symlinkSync(join(ROOT, 'node_modules'), join(dir, 'node_modules'), 'junction');
