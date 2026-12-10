@@ -9,7 +9,7 @@ export type PadHookArg = (info: number) => void;
 export interface PadGlueOptions {
   win?: Window; nav?: Navigator;
   getEngaged?: () => boolean; getCameraMode?: () => boolean; isFighting?: () => boolean; isWalkingOn?: () => boolean; canResume?: () => boolean;
-  onMove?: (v: { x: number; z: number; mag?: number } | null) => void; onOrbit?: (dx: number, dy: number) => void; onAction?: (name: string) => void;
+  onMove?: (v: { x: number; z: number; mag: number } | null) => void; onOrbit?: (dx: number, dy: number) => void; onAction?: (name: string) => void;
   onKick?: (k: boolean) => void; onResume?: () => void; toast?: (text: string) => void;
   onPadUse?: PadHookArg; onPadConnect?: PadHookArg; onPadDisconnect?: PadHookArg;
   onMenuButton?: (i: number) => boolean | void; onLook?: (rad: number) => boolean | void;
