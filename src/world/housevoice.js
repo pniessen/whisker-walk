@@ -118,7 +118,8 @@ export function createHouseVoice({ scene = null, audio = null, reducedMotion = f
   const rise = (/** @type {number} */ x, /** @type {number} */ y, /** @type {number} */ z, /** @type {number} */ cnt, /** @type {number[]} */ rgb, life = 2.4, spread = 0.35) => { // a haze that lifts and thins
     for (let i = 0; i < cnt; i++) { const a = h(20 + i) * TAU; take(life, { x: x + Math.cos(a) * spread * h(21 + i), y: y + 0.1, z: z + Math.sin(a) * spread * h(22 + i), vx: 0.08 * Math.cos(a), vz: 0.08 * Math.sin(a), vy: 0.3 + 0.25 * h(23 + i), size: 0.8, rgb, g: 0.5, fade: life * 0.6, delay: 0.04 * i }); }
   };
-  const glints = (/** @type {number} */ x, /** @type {number} */ y, /** @type {number} */ z, /** @type {number} */ cnt, life = 1.8, rgb = deco(GOLD, [0.95, 0.97, 1]), r = 0.35) => { // gold specks that hover and flicker
+  const speck = deco(GOLD, [0.95, 0.97, 1]); // (picked once: a default parameter would ask the switch on every call)
+  const glints = (/** @type {number} */ x, /** @type {number} */ y, /** @type {number} */ z, /** @type {number} */ cnt, life = 1.8, rgb = speck, r = 0.35) => { // gold specks that hover and flicker
     for (let i = 0; i < cnt; i++) { const a = (i / cnt) * TAU + h(30); take(life, { x: x + Math.cos(a) * r, y: y + 0.1 * Math.sin(i * 2), z: z + Math.sin(a) * r, vy: 0.22 + 0.1 * h(31 + i), size: 0.5, rgb, g: 1, fl: 0.55, fw: 10 + i, fade: life * 0.5, delay: 0.1 * i }); }
   };
   const fall = (/** @type {number} */ x, /** @type {number} */ y, /** @type {number} */ z, /** @type {number} */ cnt, rgb = HAZE) => { // dust shaken down from a height

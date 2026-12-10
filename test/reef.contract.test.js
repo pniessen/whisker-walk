@@ -747,6 +747,18 @@ describe('REF-4: the Sealab dressing (glow pools, notes, bubbling jars)', () => 
     expect(live.inside).toBe(true); expect(live.same).toBe(false);
     expect(still.inside).toBe(true); expect(still.same).toBe(true);
   });
+  it('a bead\'s offset can be written into a kept object: the same object back, the same numbers', () => {
+    const out = { dx: 9, dy: 9, dz: 9 };
+    for (const b of LD.labBeads()) {
+      for (const t of [0, 0.05, 1.3, 7.7, 41, 600.25]) {
+        const fresh = LD.labBeadAt(b, t);
+        expect(LD.labBeadAt(b, t, out)).toBe(out);
+        expect(out).toEqual(fresh);
+        const n = b.ph + t * b.sp; const n0 = b.ph; // the loop and the sway as first written
+        expect(out).toEqual({ dx: 0.012 * Math.sin(t * 2.3 + b.k) - 0.012 * Math.sin(b.k), dy: (n - Math.floor(n) - (n0 - Math.floor(n0))) * LD.BEADS.h, dz: 0 });
+      }
+    }
+  });
   it('the lab stage chunk stays under its ceiling and stage A (the Reef\'s own chunk) is not touched by the dressing', () => {
     const labFiles = ['reefstagelab', 'reeflabplan', 'reeflabparts', 'reeflabhull', 'reeflablive', 'reeflabstory', 'reeflabshow', 'reeflabshowdraw', 'reeflabcritters', 'reeflabtravel', 'reeflabwords', 'reeflabdress'];
     const gz = gzipSync(Buffer.from(labFiles.map((f) => readFileSync(`src/world/${f}.js`, 'utf8')).join('\n'))).length / 1024;
