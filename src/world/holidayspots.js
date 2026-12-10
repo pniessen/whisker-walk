@@ -275,6 +275,10 @@ export const WINTER_STRINGS = Object.freeze({
   hollow: Object.freeze([
     { points: [[-2.2, 2.6, 22], [2.2, 2.6, 22]], sag: 0.2 },
   ]),
+  // Lake and Fen at Dusk (src/world/lakefen.js): a string of lights across the camp trail where she arrives
+  lakefen: Object.freeze([
+    { points: [[1.8, 2.6, 28], [6.2, 2.6, 28]], sag: 0.2 },
+  ]),
 });
 
 // The palette of string `i` of an area's list: its own `palette`, else alternating by position (the first warm, the second bluewhite...).
