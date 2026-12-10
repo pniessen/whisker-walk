@@ -98,7 +98,7 @@ A grove of Pacific-coast redwoods on a fern-carpeted floor, always a bright, sof
 
 ## 6. The story (picture: `cabin.png`, `grove.png`)
 
-**D7. The arc: "The ranger's lantern" and the tree with a door. Recommended: yes.** Reasons: it has a clear small goal, a place to look, a reveal and no enemy; **and it matches what these two players like**, a girl of 11 who loves Warrior Cats' secret places and a boy of 9 who likes finding things [E, `whisker-walk-players.md`: she loves Warrior Cats; the spec's anti-goals are written around them].
+**D7. The arc: "The ranger's lantern" and the tree with a door. Recommended: yes.** Reasons: it has a clear small goal, a place to look, a reveal and no enemy; **and it matches what these two players like**, an older child who loves Warrior Cats' secret places and a younger one who likes finding things [E, `whisker-walk-players.md`: she loves Warrior Cats; the spec's anti-goals are written around them].
 
 **The set-up:** the cabin's lantern hook is empty. A small Steller's jay hops on the porch rail and flies up the trail, then waits; the cat follows (kind `follow`). **No ranger is shown**: a pencil-drawn note pinned inside the window (a picture of a lantern, no words) says "someone lost this".
 
