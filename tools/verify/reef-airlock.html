@@ -43,12 +43,13 @@
   let t = 0;
   const step = (n) => { for (let i = 0; i < n; i++) { t += 1 / 30; life.update(1 / 30, t, cat.position, camera, session); } };
   step(10);
+  const dir = L.AIRLOCK ? -1 : 1; // the new way in is seen from the west (the open sea side); the old ring from the east, with the Sunken Boat behind it
   const aim = { x: L.AIRLOCK ? L.AIRLOCK.x : o.x, z: L.AIRLOCK ? L.AIRLOCK.z : o.z, y: L.AIRLOCK ? L.LAB_FLOOR_Y + L.AIRLOCK.y : ground(o.x, o.z) + 0.5 };
   const look = (c, tg, fov = 60) => { camera.fov = fov; camera.updateProjectionMatrix(); camera.position.set(c[0], c[1], c[2]); camera.lookAt(tg[0], tg[1], tg[2]); renderer.render(scene, camera); };
   const shots = {
-    far: () => look([aim.x - 10, aim.y + 1.2, aim.z + 1.5], [aim.x, aim.y - 0.2, aim.z]),
-    beacon2: () => { step(75); look([aim.x - 10, aim.y + 1.2, aim.z + 1.5], [aim.x, aim.y - 0.2, aim.z]); },
-    near: () => look([aim.x - 3.2, aim.y + 0.9, aim.z + 1.6], [aim.x, aim.y - 0.1, aim.z], 62),
+    far: () => look([aim.x + dir * 10, aim.y + 1.2, aim.z + 1.5], [aim.x, aim.y - 0.2, aim.z]),
+    beacon2: () => { step(75); look([aim.x + dir * 10, aim.y + 1.2, aim.z + 1.5], [aim.x, aim.y - 0.2, aim.z]); },
+    near: () => look([aim.x + dir * 3.2, aim.y + 0.9, aim.z + 1.6], [aim.x, aim.y - 0.1, aim.z], 62),
     porch: () => { // her on the porch (a small stand-in marker), the follow camera behind and above her
       cat.position.set(o.x - 1.0, ground(o.x - 1.0, o.z), o.z); step(3);
       const marker = new THREE.Mesh(new THREE.BoxGeometry(0.4, 0.5, 0.8), new THREE.MeshBasicMaterial({ color: 0xf0a040 })); marker.position.set(cat.position.x, cat.position.y + 0.35, cat.position.z); marker.rotation.y = Math.PI / 2; scene.add(marker);

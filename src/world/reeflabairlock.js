@@ -9,7 +9,7 @@ import * as L from './reeflabplan.js';
 
 /** @typedef {import('three').BufferGeometry} Geo */
 const LOOK = Object.freeze({ brass: 0xc99a3a, dark: 0x1d4a4f, teal: 0x2f6f73, wood: 0x9a7348, woodDark: 0x6e5034, lamp: 0xffe2a8, pane: 0x9fe0ff, metal: 0x9aaeb3, halo: 0xffe9b8, bubble: 0xd8f6ff });
-export const BEACON = Object.freeze({ lampY: 2.55, bubbleR: 0.1, haloR: 0.9, opacityLo: 0.22, opacityHi: 0.4, opacityStill: 0.32 });
+export const BEACON = Object.freeze({ lampY: 2.55, bubbleR: 0.1, haloR: 0.65, opacityLo: 0.2, opacityHi: 0.36, opacityStill: 0.28 });
 
 // The door, the porch and the lamps: [lit geometries]. `reefY` gives the seabed's height under the porch (the deck stands a hand above its highest corner).
 export function airlockParts(/** @type {{ THREE: typeof import('three'), tone: (g: Geo, hex: number) => Geo, bx: (...a: number[]) => Geo }} */ kit, /** @type {(x: number, z: number) => number} */ reefY) {

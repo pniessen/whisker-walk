@@ -20,7 +20,7 @@ import { labBeadAt } from './reeflabdress.js';
 import './reeflabwords.js';
 
 const BEACON_EVERY = 0.05;
-const BEACON_PULSE = { lo: 0.22, hi: 0.4, still: 0.32 }; // the halo's opacity (the same figures as reeflabairlock.js BEACON)
+const BEACON_PULSE = { lo: 0.2, hi: 0.36, still: 0.28 }; // the halo's opacity (the same figures as reeflabairlock.js BEACON)
 
 export const INSIDE = Object.freeze({ fogNear: 14, fogFar: 60, light: 2.0, lightY: 3.0, lightEase: 4, fogEase: 2 });
 const BLINK_EVERY = 0.15;
@@ -158,7 +158,7 @@ export function createLabLive({ scene, reefY, look, player = /** @type {ReturnTy
     get inside() { return inside; },
     get travelling() { return travelling(travel); },
     // The airlock's offer alone (the Reef's arbiter asks it before a mount's or Marlo's): null unless she stands on the porch, outside.
-    doorPromptAt(catPos) { return inside ? null : this.promptAt(catPos); },
+    doorPromptAt(/** @type {{ x: number, y?: number, z: number } | null} */ catPos) { return inside ? null : this.promptAt(catPos); },
     promptAt(catPos) {
       want = null;
       if (!catPos || travelling(travel)) return null;
