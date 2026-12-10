@@ -73,18 +73,18 @@ export function liftOverCat(flags, scene, walker) {
   }
 }
 
-/** @type {WeakMap<HTMLElement, { id: string | null }>} */
+/** @type {WeakMap<HTMLElement, { id: string | null, again: () => void }>} */
 const mice = new WeakMap();
 /** The place the mouse is on, in this map's flags (a mouse only: a finger's tap must not move the names under it). */
-function mouseOn(/** @type {HTMLElement} */ stopsEl, /** @type {() => void} */ redraw) {
-  let at = mice.get(stopsEl);
-  if (at) return at.id;
-  const mouse = (at = { id: /** @type {string | null} */ (null) });
+function mouseOn(/** @type {HTMLElement} */ stopsEl, /** @type {() => void} */ again) {
+  const at = mice.get(stopsEl);
+  if (at) { at.again = again; return at.id; }
+  const mouse = { id: /** @type {string | null} */ (null), again };
   mice.set(stopsEl, mouse);
   const hover = (/** @type {Event} */ ev) => {
     if (/** @type {PointerEvent} */ (ev).pointerType !== 'mouse') return;
     const id = ev.type === 'pointerout' ? null : /** @type {Element | null} */ (ev.target)?.closest?.('[data-wwm-stop]')?.getAttribute('data-wwm-stop') ?? null;
-    if (id !== mouse.id) { mouse.id = id; redraw(); }
+    if (id !== mouse.id) { mouse.id = id; mouse.again(); } // (nothing moves on the map, so the names are laid again here)
   };
   stopsEl.addEventListener('pointerover', hover);
   stopsEl.addEventListener('pointerout', hover);
@@ -92,12 +92,15 @@ function mouseOn(/** @type {HTMLElement} */ stopsEl, /** @type {() => void} */ r
 }
 
 /**
- * Everything above, for flags index.js has just positioned. `card`: the place whose card is up.
- * @param {Flag[]} flags @param {{ scene: Parameters<typeof liftOverCat>[1] & { overview: boolean }, walker: Parameters<typeof liftOverCat>[2], stopsEl: HTMLElement, card: string | null, redraw: () => void }} o
+ * Everything above, for flags index.js has just positioned. The one she points at is under the mouse, or has its card up.
+ * (As little as possible is handed over: the call is in the map's own chunk, which is at its ceiling.)
+ * @param {Flag[]} flags @param {Parameters<typeof liftOverCat>[1] & { overview: boolean }} scene
+ * @param {Parameters<typeof liftOverCat>[2]} walker @param {HTMLElement} stopsEl
  */
-export function arrange(flags, { scene, walker, stopsEl, card, redraw }) {
+export function arrange(flags, scene, walker, stopsEl) {
   liftOverCat(flags, scene, walker);
-  const pointed = mouseOn(stopsEl, redraw) ?? card;
+  const card = stopsEl.closest?.('.wwm')?.querySelector('[data-wwm-card]')?.getAttribute('data-wwm-card') ?? null;
+  const pointed = mouseOn(stopsEl, () => arrange(flags, scene, walker, stopsEl)) ?? card;
   layNames(flags, { view: { w: stopsEl.clientWidth, h: stopsEl.clientHeight }, whole: !!scene.overview, pointed, own: !!scene.style?.declutter });
 }
 
@@ -105,8 +108,27 @@ const part = (/** @type {HTMLElement} */ el, /** @type {string} */ sel) => /** @
 const reset = (/** @type {HTMLElement} */ el) => {
   const name = part(el, '.wwm-name');
   if (name?.style.transform) name.style.transform = '';
-  el.classList.remove('lined');
 };
+
+/** @typedef {{ x: number, y: number, len: number, turn: number }} Line from its flag out to a name moved away from it */
+
+/** Draw the lines in one layer behind every flag, so none crosses a name (the layer and its lines are used again). */
+function drawLines(/** @type {HTMLElement | null | undefined} */ host, /** @type {Line[]} */ lines) {
+  if (!host?.ownerDocument) return;
+  let layer = /** @type {HTMLElement | null} */ (host.querySelector('.wwm-lines'));
+  if (!layer) {
+    if (!lines.length) return;
+    layer = host.ownerDocument.createElement('div');
+    layer.className = 'wwm-lines';
+    layer.setAttribute('aria-hidden', 'true');
+    host.prepend(layer);
+  }
+  while (layer.children.length > lines.length) layer.lastChild?.remove();
+  lines.forEach((l, i) => {
+    const at = /** @type {HTMLElement} */ (layer.children[i] ?? layer.appendChild(host.ownerDocument.createElement('i')));
+    at.style.cssText = `left:${Math.round(l.x)}px;top:${Math.round(l.y)}px;width:${Math.round(l.len)}px;rotate:${l.turn.toFixed(3)}rad`;
+  });
+}
 
 /**
  * Lay out the names of these flags (already positioned: x, y is where each button's anchor landed). `own`: a style that
@@ -120,7 +142,9 @@ export function layNames(flags, { view, whole, pointed, own = false }) {
     el.classList.toggle('pointed', s.id === pointed);
     if (!own) { reset(el); el.classList.remove('unnamed'); }
   }
-  if (!on || own) return;
+  const host = /** @type {HTMLElement | null | undefined} */ (flags[0]?.el.parentNode);
+  if (!on || own) { drawLines(host, []); return; }
+  /** @type {Line[]} */ const lines = [];
   /** @type {Box[]} */ const taken = [];
   const items = [], names = new Map();
   for (const { el, s, x, y } of flags) {
@@ -135,20 +159,17 @@ export function layNames(flags, { view, whole, pointed, own = false }) {
     const w = name.offsetWidth, h = name.offsetHeight;
     const at = { x: left + name.offsetLeft + w / 2, y: top + name.offsetTop + h / 2 }; // where it is with no move
     items.push({ id: s.id, rank: nameRank(s, s.id === pointed), w, h, x: box.x, below: box.y + box.h / 2 + h / 2, above: box.y - box.h / 2 - h / 2 });
-    names.set(s.id, { el, name, at, pin: box, left, top });
+    names.set(s.id, { el, name, at, pin: box });
   }
   const spots = placeNames(items, taken, view);
-  for (const [id, { el, name, at, pin, left, top }] of names) {
+  for (const [id, { el, name, at, pin }] of names) {
     const to = spots.get(id);
     el.classList.toggle('unnamed', !to);
     if (!to) continue;
     name.style.transform = `translate(${Math.round(to.x - at.x)}px, ${Math.round(to.y - at.y)}px)`;
     const dx = to.x - pin.x, dy = to.y - pin.y, len = Math.hypot(dx, dy);
     if (len < pin.h + name.offsetHeight) continue; // (against its flag: no line needed)
-    el.classList.add('lined');
-    el.style.setProperty('--wwm-line-x', `${Math.round(pin.x - left)}px`);
-    el.style.setProperty('--wwm-line-y', `${Math.round(pin.y - top)}px`);
-    el.style.setProperty('--wwm-line-len', `${Math.round(len)}px`);
-    el.style.setProperty('--wwm-line-turn', `${Math.atan2(dy, dx).toFixed(3)}rad`);
+    lines.push({ x: pin.x, y: pin.y, len, turn: Math.atan2(dy, dx) });
   }
+  drawLines(host, lines);
 }

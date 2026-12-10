@@ -6,7 +6,8 @@ import { CATALOG } from '../src/progression.js';
 import { walkMapModel } from '../src/worldwalk/model.js';
 import { stopHtml, barHtml, listHtml } from '../src/worldwalk/views.js';
 import * as cards from '../src/worldwalk/card.js';
-import { tallPhone, isNamed, nameRank, placeNames } from '../src/worldwalk/names.js';
+import { tallPhone, isNamed, nameRank, placeNames, liftOverCat } from '../src/worldwalk/names.js';
+import { Group, Mesh, BoxGeometry } from 'three';
 import { cardHtml, lockedStopHtml, shownLocks, LOCK_NEAR } from '../src/worldwalk/card.js';
 import { createWalkMap } from '../src/worldwalk/index.js';
 import { escapeHtml } from '../src/escapehtml.js';
@@ -368,6 +369,20 @@ describe('readable on a phone held upright (names.js)', () => {
       expect(a.x + a.w / 2).toBeLessThanOrEqual(phone.w);
       for (const b of [...flags, ...boxes.slice(i + 1)]) expect(overlap(a, b)).toBe(false);
     }
+  });
+  it('where she rests, the flag stands over the cat\'s head; walking on, it goes back', () => {
+    const el = () => { const classes = new Set(); return { classes, style: { transform: '' }, classList: { toggle: (c, on) => (on ? classes.add(c) : classes.delete(c)) } }; };
+    const rig = new Group(), cat = new Mesh(new BoxGeometry(1, 4, 1));
+    cat.position.y = 2; rig.add(cat); rig.position.y = 10;
+    const flags = [{ el: el(), s: { id: 'park' }, x: 50, y: 60 }, { el: el(), s: { id: 'docks' }, x: 90, y: 60 }];
+    const scene = /** @type {any} */ ({ style: null, catObject: cat, project: (x, z, h) => ({ x, y: 100 - h }) });
+    const walker = /** @type {any} */ ({ moving: false, pos: { node: 'park' }, x: 50, z: 0, h: 10 });
+    liftOverCat(flags, scene, walker);
+    expect(flags.map((f) => f.el.classes.has('over-cat'))).toEqual([true, false]);
+    expect(flags[0].y).toBeCloseTo(100 - (10 + 4 + 0.8));
+    expect(flags[0].el.style.transform).toContain('-100%');
+    liftOverCat(flags, scene, { ...walker, moving: true });
+    expect(flags[0].el.classes.has('over-cat')).toBe(false);
   });
   it('a name with nowhere to go is left out, the more important one kept', () => {
     const items = [1, 2].map((rank) => ({ id: `r${rank}`, rank, w: 90, h: 20, x: 50, below: 15, above: 15 }));

@@ -15,6 +15,17 @@ import './card.css';
 
 addPhrases(CARD_LINES);
 
+// The flags' manners (names.js: her cat in view, a phone's names) are a lazy chunk of their own, asked for from here because
+// the map's own chunk is at its ceiling and this one is not. Until it arrives the flags stay plain; then they are laid again.
+let manners = /** @type {typeof import('./names.js') | null} */ (null);
+let last = /** @type {Parameters<typeof import('./names.js').arrange> | null} */ (null);
+import('./names.js').then((m) => { manners = m; if (last) m.arrange(...last); }, () => {});
+/** names.js's arrange, for flags index.js has just positioned. */
+export function arrange(/** @type {Parameters<typeof import('./names.js').arrange>} */ ...args) {
+  last = args;
+  manners?.arrange(...args);
+}
+
 /** @typedef {ReturnType<typeof import('./model.js').walkMapModel>} Model */
 /** @typedef {import('../types/save.js').State} State */
 
@@ -92,7 +103,7 @@ export function dressStops(/** @type {Element} */ stopsEl, /** @type {Model} */ 
     if (!s) continue;
     const news = newsOf(state, s, catalog), pin = b.querySelector('.wwm-pin');
     const can = !s.open && !!s.canOpen; // she can pay for it now: an open padlock and a glow (names.css), not a locked place
-    b.classList.toggle('can', can);
+    b.classList?.toggle('can', can);
     if (pin) pin.textContent = can && !s.next ? '🔓' : flagIcon(s, news);
     b.setAttribute('aria-label', can ? `${flagLabel(s, news)}. ${phrase('wwm.canopen')}` : flagLabel(s, news));
   }
