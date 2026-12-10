@@ -1,3 +1,4 @@
+import { eachRow } from './helpers/eachrow.js';
 import { describe, it, expect } from 'vitest';
 import * as THREE from 'three';
 import { stubCanvasDocument } from './helpers/canvas.js';
@@ -64,8 +65,7 @@ const edgesIn = (scene) => {
 const ONCE_ARC_ONLY = ['river', 'moor'];
 
 describe('edgeSpots', () => {
-  for (const name of Object.keys(AREAS)) {
-    it(`${name}: deterministic, and every spot is at least 4.5 m outside the bounds`, () => {
+  it(`every place: deterministic, and every spot is at least 4.5 m outside the bounds`, () => eachRow(Object.keys(AREAS), String, (name) => {
       const { opts, rec } = built[name];
       expect(opts, `${AREAS[name]} exported`).toBeTruthy();
       expect(Object.isFrozen(opts)).toBe(true);
@@ -86,8 +86,7 @@ describe('edgeSpots', () => {
         expect(out, `${s.kind} at ${s.x.toFixed(1)},${s.z.toFixed(1)}`).toBeGreaterThanOrEqual(4.5);
         expect(Number.isFinite(s.yaw)).toBe(true);
       }
-    });
-  }
+    }), 120000);
 
   it('EDGE_STYLES is frozen and has the six styles', () => {
     // polish-places Task 4 added 'dune' (the Seaside's; test/seaside.test.js).
@@ -142,8 +141,7 @@ describe('the edge, its own noCast mesh under the band', () => {
     return hit ? hit.point.y : null;
   };
 
-  for (const name of Object.keys(AREAS)) {
-    it(`${name}: the band is ring only, one 'horizonEdge' child holds the dressing, low near the bounds, dry, gaps open, seated`, () => {
+  it(`every place: the band is ring only, one 'horizonEdge' child holds the dressing, low near the bounds, dry, gaps open, seated`, () => eachRow(Object.keys(AREAS), String, (name) => {
       const { scene, rec, opts, noEdge } = built[name];
       const bands = bandOf(scene);
       expect(bands).toHaveLength(1);
@@ -217,8 +215,7 @@ describe('the edge, its own noCast mesh under the band', () => {
           .toBeLessThanOrEqual(ground + 1e-6);
       }
       expect(checked).toBeGreaterThan(spots.length * 0.8);
-    }, 120_000);
-  }
+    }), 120000);
 
   it('an unknown edge style throws rather than drawing an undressed band', () => {
     expect(() => b.horizonBand({ inner: 56, outer: 116, edge: { half: 60, style: 'hegde' } })).toThrow(/unknown style/);

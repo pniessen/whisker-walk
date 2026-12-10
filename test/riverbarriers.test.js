@@ -1,6 +1,7 @@
 import { describe, it, expect, beforeAll, afterAll } from 'vitest';
 import * as THREE from 'three';
 import { stubCanvasDocument } from './helpers/canvas.js';
+import { rowsIt } from './helpers/table.js';
 
 // NO INVISIBLE BARRIERS IN THE WATER (a playtester, 2026-12-07: "mysterious barriers" while swimming in a river).
 //
@@ -55,27 +56,25 @@ function steps(area, x, z, tx, tz) {
 const wet = (waters, x, z, depth) => waterClearance(waters, x, z) < -depth && deckDistance(waters, x, z) > depth;
 
 describe('a swimmer is never stopped in open water', () => {
-  for (const id of IDS) {
-    it(`${id}: every short step between two wet points inside the bounds is allowed`, () => {
-      const { area } = built[id];
-      const b = area.bounds;
-      const stopped = [];
-      for (let x = b.minX + 0.5; x < b.maxX - 0.5; x += 0.5) {
-        for (let z = b.minZ + 0.5; z < b.maxZ - 0.5; z += 0.5) {
-          if (!wet(area.waters, x, z, 0.4)) continue;
-          for (let k = 0; k < 8; k++) {
-            const tx = x + 0.3 * Math.cos((k * Math.PI) / 4), tz = z + 0.3 * Math.sin((k * Math.PI) / 4);
-            if (tx < b.minX || tx > b.maxX || tz < b.minZ || tz > b.maxZ || !wet(area.waters, tx, tz, 0.4)) continue;
-            if (!holds(area, tx, tz) || !steps(area, x, z, tx, tz)) {
-              const hit = area.colliders.filter((/** @type {any} */ c) => Math.hypot(tx - c.x, tz - c.z) < c.r + CAT_RADIUS);
-              stopped.push(`${id} (${tx.toFixed(2)}, ${tz.toFixed(2)}) ${hit.map((/** @type {any} */ c) => `collider (${c.x}, ${c.z}) r ${c.r}`).join('; ') || 'the ground edge'}`);
-            }
+  rowsIt('every area: every short step between two wet points inside the bounds is allowed', IDS, (id) => {
+    const { area } = built[id];
+    const b = area.bounds;
+    const stopped = [];
+    for (let x = b.minX + 0.5; x < b.maxX - 0.5; x += 0.5) {
+      for (let z = b.minZ + 0.5; z < b.maxZ - 0.5; z += 0.5) {
+        if (!wet(area.waters, x, z, 0.4)) continue;
+        for (let k = 0; k < 8; k++) {
+          const tx = x + 0.3 * Math.cos((k * Math.PI) / 4), tz = z + 0.3 * Math.sin((k * Math.PI) / 4);
+          if (tx < b.minX || tx > b.maxX || tz < b.minZ || tz > b.maxZ || !wet(area.waters, tx, tz, 0.4)) continue;
+          if (!holds(area, tx, tz) || !steps(area, x, z, tx, tz)) {
+            const hit = area.colliders.filter((/** @type {any} */ c) => Math.hypot(tx - c.x, tz - c.z) < c.r + CAT_RADIUS);
+            stopped.push(`${id} (${tx.toFixed(2)}, ${tz.toFixed(2)}) ${hit.map((/** @type {any} */ c) => `collider (${c.x}, ${c.z}) r ${c.r}`).join('; ') || 'the ground edge'}`);
           }
         }
       }
-      expect(stopped.slice(0, 12)).toEqual([]);
-    });
-  }
+    }
+    expect(stopped.slice(0, 12)).toEqual([]);
+  });
 });
 
 // What the walk adds to the live list after the build (src/game/walkprops.js, walkbuild.js).
@@ -83,85 +82,79 @@ describe('a swimmer is never stopped in open water', () => {
 // into the canal on purpose, to a last post in the water (R20, src/gateways.js).
 const DRAWN_IN_WATER = [{ area: 'docks', x: 35, why: 'the promenade gate railing runs out to a last post in the canal (R20)' }];
 describe('the colliders the walk adds later stand clear of open water', () => {
-  for (const id of IDS) {
-    it(`${id}: rests, flaps, gates and border posts`, () => {
-      const { scene, area } = built[id];
-      const props = propsFor(id);
-      const rests = createRests(scene, props.rests, {});
-      rests.add(area.rests);
-      const lists = [rests.colliders, createPushThroughs(scene, props.flaps, {}).colliders, addGatewayDressing(scene, id, {}).colliders, addBorderDressing(scene, id, {}).colliders];
-      const blocking = [];
-      for (const c of lists.flat()) {
-        if (waterClearance(area.waters, c.x, c.z) >= c.r + CAT_RADIUS) continue; // does not reach the water
-        if (deckDistance(area.waters, c.x, c.z) < 1) continue; // beside a deck: a post or gate frame on the pier or a bridge
-        if (DRAWN_IN_WATER.some((d) => d.area === id && d.x === c.x)) continue;
-        blocking.push(`${id} (${c.x}, ${c.z}) r ${c.r}`);
-      }
-      expect(blocking).toEqual([]);
-    });
-  }
+  rowsIt('every area: the rests, flaps, gates and border posts the walk adds stand clear', IDS, (id) => {
+    const { scene, area } = built[id];
+    const props = propsFor(id);
+    const rests = createRests(scene, props.rests, {});
+    rests.add(area.rests);
+    const lists = [rests.colliders, createPushThroughs(scene, props.flaps, {}).colliders, addGatewayDressing(scene, id, {}).colliders, addBorderDressing(scene, id, {}).colliders];
+    const blocking = [];
+    for (const c of lists.flat()) {
+      if (waterClearance(area.waters, c.x, c.z) >= c.r + CAT_RADIUS) continue; // does not reach the water
+      if (deckDistance(area.waters, c.x, c.z) < 1) continue; // beside a deck: a post or gate frame on the pier or a bridge
+      if (DRAWN_IN_WATER.some((d) => d.area === id && d.x === c.x)) continue;
+      blocking.push(`${id} (${c.x}, ${c.z}) r ${c.r}`);
+    }
+    expect(blocking).toEqual([]);
+  });
 });
 
 describe('every bank can be climbed out of', () => {
-  for (const id of IDS) {
-    it(`${id}: at least nine in ten of each water's bank is open`, () => {
-      const { area } = built[id];
-      const b = area.bounds;
-      /** @type {Map<string, { tot: number, ok: number }>} */
-      const per = new Map();
-      for (const p of shorePieces(area.waters)) {
-        const len = Math.hypot(p.bx - p.ax, p.bz - p.az);
-        const n = Math.max(1, Math.floor(len));
-        const ux = (p.bx - p.ax) / len, uz = (p.bz - p.az) / len;
-        for (let i = 0; i < n; i++) {
-          const t = (i + 0.5) / n;
-          const x = p.ax + (p.bx - p.ax) * t, z = p.az + (p.bz - p.az) * t;
-          if (x < b.minX + 1 || x > b.maxX - 1 || z < b.minZ + 1 || z > b.maxZ - 1) continue;
-          let seen = false, ok = false;
-          for (const s of [1, -1]) {
-            const nx = -uz * s, nz = ux * s;
-            if (!(waterClearance(area.waters, x + nx * 0.8, z + nz * 0.8) > 0.3) || !(waterClearance(area.waters, x - nx * 0.5, z - nz * 0.5) < -0.3)) continue;
-            seen = true;
-            if (deckDistance(area.waters, x + nx * 0.8, z + nz * 0.8) <= 0 || (holds(area, x + nx * 0.8, z + nz * 0.8) && holds(area, x - nx * 0.5, z - nz * 0.5) && holds(area, x + nx * 0.15, z + nz * 0.15))) ok = true;
-          }
-          if (!seen) continue;
-          const r = per.get(p.id) ?? { tot: 0, ok: 0 };
-          r.tot++;
-          if (ok) r.ok++;
-          per.set(p.id, r);
+  rowsIt('every area: at least nine in ten of each water\'s bank is open', IDS, (id) => {
+    const { area } = built[id];
+    const b = area.bounds;
+    /** @type {Map<string, { tot: number, ok: number }>} */
+    const per = new Map();
+    for (const p of shorePieces(area.waters)) {
+      const len = Math.hypot(p.bx - p.ax, p.bz - p.az);
+      const n = Math.max(1, Math.floor(len));
+      const ux = (p.bx - p.ax) / len, uz = (p.bz - p.az) / len;
+      for (let i = 0; i < n; i++) {
+        const t = (i + 0.5) / n;
+        const x = p.ax + (p.bx - p.ax) * t, z = p.az + (p.bz - p.az) * t;
+        if (x < b.minX + 1 || x > b.maxX - 1 || z < b.minZ + 1 || z > b.maxZ - 1) continue;
+        let seen = false, ok = false;
+        for (const s of [1, -1]) {
+          const nx = -uz * s, nz = ux * s;
+          if (!(waterClearance(area.waters, x + nx * 0.8, z + nz * 0.8) > 0.3) || !(waterClearance(area.waters, x - nx * 0.5, z - nz * 0.5) < -0.3)) continue;
+          seen = true;
+          if (deckDistance(area.waters, x + nx * 0.8, z + nz * 0.8) <= 0 || (holds(area, x + nx * 0.8, z + nz * 0.8) && holds(area, x - nx * 0.5, z - nz * 0.5) && holds(area, x + nx * 0.15, z + nz * 0.15))) ok = true;
         }
+        if (!seen) continue;
+        const r = per.get(p.id) ?? { tot: 0, ok: 0 };
+        r.tot++;
+        if (ok) r.ok++;
+        per.set(p.id, r);
       }
-      const closed = [...per].filter(([, r]) => r.ok / r.tot < 0.9).map(([k, r]) => `${id} ${k} ${r.ok}/${r.tot}`);
-      expect(closed).toEqual([]);
-    });
-  }
+    }
+    const closed = [...per].filter(([, r]) => r.ok / r.tot < 0.9).map(([k, r]) => `${id} ${k} ${r.ok}/${r.tot}`);
+    expect(closed).toEqual([]);
+  });
 });
 
 // The drawn water is the declared water: a mesh with no footprint would be water the cat walks through, a footprint with
 // no mesh would be an invisible lake. (The Lighthouse's tide pools are drawn by the tide's own dressing.)
 const DRAWN_ELSEWHERE = new Set(['lighthouse:pool-1', 'lighthouse:pool-2', 'lighthouse:pool-3', 'lighthouse:pool-4', 'lighthouse:pool-5', 'lighthouse:pool-6']);
 describe('the drawn water is the water the game knows', () => {
-  for (const id of IDS) {
-    it(`${id}: each water mesh sits exactly on its footprint`, () => {
-      const { scene, area } = built[id];
-      scene.updateMatrixWorld(true);
-      const problems = [];
-      const seen = new Set();
-      scene.traverse((o) => {
-        if (!o.name?.startsWith('water:')) return;
-        const wid = o.name.slice(6);
-        seen.add(wid);
-        const w = area.waters.find((/** @type {any} */ x) => x.id === wid);
-        if (!w) { problems.push(`${id} ${wid}: drawn with no footprint`); return; }
-        const bb = new THREE.Box3().setFromObject(o);
-        const want = w.kind === 'circle' ? [w.x - w.r, w.x + w.r, w.z - w.r, w.z + w.r] : [w.minX, w.maxX, w.minZ, w.maxZ];
-        const got = [bb.min.x, bb.max.x, bb.min.z, bb.max.z];
-        if (got.some((v, i) => Math.abs(v - want[i]) > 0.05)) problems.push(`${id} ${wid}: mesh ${got.map((v) => v.toFixed(2))} footprint ${want}`);
-      });
-      for (const w of area.waters) if (!seen.has(w.id) && !DRAWN_ELSEWHERE.has(`${id}:${w.id}`)) problems.push(`${id} ${w.id}: a footprint with no drawn water`);
-      expect(problems).toEqual([]);
+  rowsIt('every area: each water mesh sits exactly on its footprint', IDS, (id) => {
+    const { scene, area } = built[id];
+    scene.updateMatrixWorld(true);
+    const problems = [];
+    const seen = new Set();
+    scene.traverse((o) => {
+      if (!o.name?.startsWith('water:')) return;
+      const wid = o.name.slice(6);
+      seen.add(wid);
+      const w = area.waters.find((/** @type {any} */ x) => x.id === wid);
+      if (!w) { problems.push(`${id} ${wid}: drawn with no footprint`); return; }
+      const bb = new THREE.Box3().setFromObject(o);
+      const want = w.kind === 'circle' ? [w.x - w.r, w.x + w.r, w.z - w.r, w.z + w.r] : [w.minX, w.maxX, w.minZ, w.maxZ];
+      const got = [bb.min.x, bb.max.x, bb.min.z, bb.max.z];
+      if (got.some((v, i) => Math.abs(v - want[i]) > 0.05)) problems.push(`${id} ${wid}: mesh ${got.map((v) => v.toFixed(2))} footprint ${want}`);
     });
-  }
+    for (const w of area.waters) if (!seen.has(w.id) && !DRAWN_ELSEWHERE.has(`${id}:${w.id}`)) problems.push(`${id} ${w.id}: a footprint with no drawn water`);
+    expect(problems).toEqual([]);
+  });
 });
 
 // THE AREA'S EDGE IN OPEN WATER. A river or lake that runs on past an area's bounds is drawn on under the hills (tens of
@@ -188,25 +181,23 @@ describe('where open water meets the area edge', () => {
     expect([...found].filter((k) => !known.has(k))).toEqual([]);
     expect([...known].filter((k) => !found.has(k))).toEqual([]);
   });
-  for (const id of IDS) {
-    it(`${id}: a drawn blocker stands within half a metre of the stop line along the whole edge`, () => {
-      const { scene, area } = built[id];
-      const { group, lines } = addWaterEnds(scene, area, area.ground);
-      const b = area.bounds;
-      const problems = [];
-      for (const l of lines) {
-        const bound = { minX: b.minX, maxX: b.maxX, minZ: b.minZ, maxZ: b.maxZ }[l.edge];
-        const at = l.axis === 'x' ? l.x1 : l.z1;
-        if (Math.abs(at - bound) > Math.min(0.5, END_OFF + 1e-6) || Math.sign(at - bound) !== l.side) problems.push(`${id} ${l.edge}: the line is not on the stop line`);
-        const a = l.axis === 'x' ? Math.min(l.z1, l.z2) : Math.min(l.x1, l.x2), z = l.axis === 'x' ? Math.max(l.z1, l.z2) : Math.max(l.x1, l.x2);
-        if (a > l.lo + 1e-6 || z < l.hi - 1e-6) problems.push(`${id} ${l.edge}: the line stops short of the water`);
-      }
-      const drawn = group.children.length;
-      if (lines.length && drawn === 0) problems.push(`${id}: nothing is drawn`);
-      if (drawn > 4 + lines.length) problems.push(`${id}: ${drawn} meshes, over the allowance`);
-      expect(problems).toEqual([]);
-    });
-  }
+  rowsIt('every area: a drawn blocker stands within half a metre of the stop line along the whole edge', IDS, (id) => {
+    const { scene, area } = built[id];
+    const { group, lines } = addWaterEnds(scene, area, area.ground);
+    const b = area.bounds;
+    const problems = [];
+    for (const l of lines) {
+      const bound = { minX: b.minX, maxX: b.maxX, minZ: b.minZ, maxZ: b.maxZ }[l.edge];
+      const at = l.axis === 'x' ? l.x1 : l.z1;
+      if (Math.abs(at - bound) > Math.min(0.5, END_OFF + 1e-6) || Math.sign(at - bound) !== l.side) problems.push(`${id} ${l.edge}: the line is not on the stop line`);
+      const a = l.axis === 'x' ? Math.min(l.z1, l.z2) : Math.min(l.x1, l.x2), z = l.axis === 'x' ? Math.max(l.z1, l.z2) : Math.max(l.x1, l.x2);
+      if (a > l.lo + 1e-6 || z < l.hi - 1e-6) problems.push(`${id} ${l.edge}: the line stops short of the water`);
+    }
+    const drawn = group.children.length;
+    if (lines.length && drawn === 0) problems.push(`${id}: nothing is drawn`);
+    if (drawn > 4 + lines.length) problems.push(`${id}: ${drawn} meshes, over the allowance`);
+    expect(problems).toEqual([]);
+  });
   it('draws only one wood, rock or buoy mesh per kind per area', () => {
     for (const id of IDS) {
       const scene = new THREE.Scene();
