@@ -3,6 +3,8 @@ import './helpers/jobtools.js';
 // Every recipe is good; every point is reachable on foot from the spawn (the float only for R2's divers); the octopus sneak has a fair route; the words, the endings and the budgets
 // hold; the Reef's own code honours the job (no errand on a job walk, adopted Sela, the hooks); and with ?jobs=0 / no job the Reef is exactly today's.
 import { describe, it, expect, beforeEach, afterEach } from 'vitest';
+import { setCuesForced } from '../src/cues.js';
+beforeEach(() => setCuesForced(false)); // the off path: these tests are about ?cues=0
 import * as THREE from 'three';
 import { readFileSync } from 'node:fs';
 import { makeDom, makeRig } from './helpers/joblive.js';

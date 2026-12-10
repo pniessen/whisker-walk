@@ -15,6 +15,7 @@ import { TOP, NEAR_POST, FAR_POST, PEBBLE_AT, PORCH, LIP, BLANKET_AT, RIGHT, TAK
 import { buildThings, blanket } from './things.js';
 import { createRopes } from './ropes.js';
 import { createRescue } from './rescue.js';
+import { pebbleCue } from './cue.js';
 
 const LEAP = 'long-leap';
 // (host.addItem names a story's items story-<place>-<id>)
@@ -85,6 +86,7 @@ function chapter(/** @type {import('../../types/placestory.js').StoryHost} */ ho
     failed: () => { if (!leaps()) host.setFlags(WAITS[WALKS]); }, // a failed try: Pebble is home next walk (unless she passes)
   };
   session.trialStory = hooks;
+  const cueNow = { step: 0, held: /** @type {string | null} */ (null), tied: false, wrong: 0, leaps: false, phase: '', pulls: 0 }; // pebbleCue's input, reused each frame
 
   // A place job under way, its finish scene included (it still has Biscuit then).
   const busy = () => host.jobBusy() || (!!session.job?.done && session.job.over === false);
@@ -143,6 +145,11 @@ function chapter(/** @type {import('../../types/placestory.js').StoryHost} */ ho
     prompt: (/** @type {import('three').Vector3} */ p) => action(p)?.line ?? null,
     interact() { action(host.cat.position)?.run(); },
     meow() { rescue.answer(); },
+    cue() {
+      if (busy() || rescue.lifting) return null;
+      cueNow.step = host.step(); cueNow.held = host.holding(); cueNow.tied = ropes.tied; cueNow.wrong = ropes.wrong; cueNow.leaps = leaps(); cueNow.phase = rescue.phase; cueNow.pulls = rescue.pulls;
+      return pebbleCue(cueNow, host.cat.position);
+    },
     jump: () => rescue.lifting, // with Pebble in the air the button does nothing: she cannot be taken across
     dispose() {
       if (session.trialStory === hooks) session.trialStory = null;

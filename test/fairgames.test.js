@@ -11,6 +11,10 @@ import { readFileSync } from 'node:fs';
 import { stubCanvasDocument } from './helpers/canvas.js';
 import { memoryStorage } from './helpers/storage.js';
 import { inlineWalkParts } from './helpers/readsrc.js';
+import { setDadShow } from '../src/world/dadshow.js';
+
+// This file pins each place itself. "The Dad Show" signs (src/world/dadshow.js) are off here; their exact cost is pinned in the places' contracts.
+setDadShow(false);
 
 stubCanvasDocument();
 
@@ -1755,7 +1759,7 @@ describe('in the walk: the real pieces, the real prompt and E, a real save', () 
     expect(walkSrc).toMatch(/for \(const g of fairShow\.groups\) decals\.follow\(g\)/);
     const inter = code('game/interactprompts.js'); // the prompt ladder, lifted out of interactions.js
     expect(inter).toMatch(/s\.prompt = \{ kind: 'fair', data: action \}/);
-    expect(code('game/interactions.js')).toMatch(/s\.prompt\.kind === 'fair'[\s\S]{0,300}s\.fair\.act\(s\.prompt\.data\)/); // the E press stays in interactions.js
+    expect(code('game/interacthandle.js')).toMatch(/s\.prompt\.kind === 'fair'[\s\S]{0,300}s\.fair\.act\(s\.prompt\.data\)/); // the E press lives in interacthandle.js
     expect(code('game/interactactions.js')).toMatch(/session\.fair\?\.meow\?\.\(session\.cat\.position\)/); // the meow, lifted out of interactions.js
     expect(typeof createInteractions).toBe('function');
     // the show's dice are its own: never the walk's
@@ -1874,5 +1878,6 @@ describe('what it costs to draw', () => {
   });
 });
 
-const MEASURED_PEOPLE = { high: 5706, mid: 3934, low: 2130 };
+// (2026-12-08: +80 on each tier, the juggler's costume: the jester hat's three balled points and the ruff.)
+const MEASURED_PEOPLE = { high: 5786, mid: 4014, low: 2210 };
 const SHOW_CAP = 8000;

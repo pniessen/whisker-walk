@@ -1,0 +1,85 @@
+<!doctype html>
+<meta charset="utf-8">
+<title>Pocket and the Snow: each day in the real Snowville</title>
+<style>body{margin:0;background:#cfdcec;overflow:hidden}#hud{position:fixed;bottom:8px;left:8px;color:#fff;background:rgba(0,0,0,.6);padding:6px 10px;border-radius:8px;font:12px Avenir,sans-serif}</style>
+<div id="hud">loading…</div>
+<script type="module">
+// Pictures of Pocket and the Snow (src/placestory/snowville/): the REAL Snowville (world/snowville.js), the story's own scene
+// (snowville/scene.js) put at each day's moment, and the cat. ?size=390x844 for the phone shape; ?after=0 draws the same views with no story
+// (the "before"). Shots: d1 d1b d2 d3 d4 d5 d5b, scarf (open the page with ?worn=1), and the same camera with nothing of the story when ?after=0.
+import * as THREE from 'three';
+import { buildEnvMap } from '/src/render/materials.js';
+import { setTextureTier } from '/src/render/textures.js';
+import { createSun, createFill, SUN_BIAS, assignShadowCasters } from '/src/render/rig.js';
+import { createShadowFit } from '/src/render/shadowfit.js';
+import { applyDusk, duskEnv, tintDuskLawn } from '/src/render/dusk.js';
+import { build } from '/src/world/snowville.js';
+import { loadSnowvilleStages } from '/src/world/snowvillestages.js';
+import { buildCat } from '/src/cat/model.js';
+import { animateCat } from '/src/cat/animator.js';
+import { createPocketScene } from '/src/placestory/snowville/scene.js';
+import * as P from '/src/placestory/snowville/spots.js';
+
+const q = new URLSearchParams(location.search);
+const [W, H] = (q.get('size') ?? '1280x800').split('x').map(Number);
+const renderer = new THREE.WebGLRenderer({ antialias: true, preserveDrawingBuffer: true });
+renderer.setSize(W, H); renderer.setPixelRatio(1);
+renderer.shadowMap.enabled = true; renderer.shadowMap.type = THREE.PCFShadowMap;
+renderer.toneMapping = THREE.ACESFilmicToneMapping; renderer.toneMappingExposure = 1.1;
+document.body.appendChild(renderer.domElement);
+const tier = { name: 'high', shadows: true, envIntensity: 0.45 };
+setTextureTier(tier);
+const scene = new THREE.Scene();
+scene.environment = buildEnvMap(renderer);
+const sun = createSun(); scene.add(sun);
+const fill = createFill(0x8d8c93); scene.add(fill);
+await loadSnowvilleStages();
+const area = build(scene, { water: { quality: tier, reducedMotion: false } });
+const look = applyDusk({ scene, sun, fill, areaData: area });
+tintDuskLawn({ ground: scene.children.filter((c) => c.isMesh && (c.userData.ground || c.userData.duskTint)), grass: null, look });
+scene.environmentIntensity = duskEnv(tier.envIntensity, look);
+const camera = new THREE.PerspectiveCamera(W < H ? 70 : 60, W / H, 0.05, 300);
+const shadows = createShadowFit(sun, camera, { radius: 24, mapSize: 2048 });
+sun.shadow.bias = SUN_BIAS;
+
+const host = {
+  add: (o) => { scene.add(o); return o; }, ground: { y: (x, z) => area.ground.y(x, z) }, reducedMotion: false, session: {}, walk: {},
+  addItem() { return true; }, removeItem() {}, rng: () => 0.5,
+};
+const S = createPocketScene(host);
+const cat = buildCat('tabby', { neck: q.get('worn') === '1' ? 'haresscarf' : null }); scene.add(cat);
+assignShadowCasters(scene);
+const hud = (s) => { document.getElementById('hud').textContent = s; };
+const FACE = (dx, dz) => Math.atan2(dx, dz) + Math.PI;
+const gy = (p) => area.ground.y(p.x, p.z);
+const put = (o, p, yaw, lift = 0) => { o.position.set(p.x, gy(p) + lift, p.z); o.rotation.y = yaw; };
+const cam = (x, y, z, tx, ty, tz) => { camera.position.set(x, y, z); camera.lookAt(tx, ty, tz); };
+const run = (secs) => { for (let t = 0; t < secs; t += 1 / 30) S.update(1 / 30); };
+const draw = (label) => { shadows.update(); renderer.render(scene, camera); hud(label); };
+const after = q.get('after') !== '0';
+const show = (on, who, p, sink) => { who.show(after && on); if (on) who.place(p, sink); };
+
+// view(x, z, dist, yawDegrees, height, lookHeight): the camera `dist` metres from (x, z), round the compass by yaw (0 = south of it, 90 = east), looking at it
+const view = (x, z, d, yaw, h = 1.5, ly = 0.6) => { const r = (yaw * Math.PI) / 180; cam(x + Math.sin(r) * d, gy({ x, z }) + h, z + Math.cos(r) * d, x, gy({ x, z }) + ly, z); };
+const SHOTS = {
+  // day 1: the burrow in the fir wood; she stands still beside it and Pocket peeks out
+  d1: () => { S.sync(0, after); show(true, S.pocket, P.BURROW, S.SINK.up); S.pocket.face({ x: -6.4, z: -27.2 }); put(cat, { x: -6.4, z: -27.4 }, FACE(-1.8, 1.2)); animateCat(cat, 'sit', 0.2, 0, true); view(-7.3, -26.7, 4.2, 40, 1.3, 0.55); },
+  // after day 1: her prints lead off from the burrow toward the pond
+  d1b: () => { S.sync(1, false); S.pocket.show(false); put(cat, { x: -9.5, z: -22.4 }, FACE(-0.6, 1)); animateCat(cat, 'walk', 0.2, 1, true); view(-9.4, -20, 5.5, 20, 2.6, 0.2); },
+  // day 2: the hare's head and ears over a drift on the pond's bank, the cat sitting near
+  d2: () => { S.sync(1, after); show(true, S.pocket, P.EARS_POND, S.SINK.ears); S.pocket.face({ x: -12.4, z: -6.2 }); put(cat, { x: -12.4, z: -6.4 }, FACE(-1, 0)); animateCat(cat, 'sit', 0.2, 0, true); view(-13.7, -6.3, 5.2, 70, 1.5, 0.55); },
+  // day 3: the hare's ears behind the snowman, the cat up on the drift
+  d3: () => { S.sync(2, after); show(true, S.pocket, P.EARS_SNOWMAN, S.SINK.ears); put(cat, P.DRIFT, FACE(-1, 0.3), P.DRIFT.h - 0.05); animateCat(cat, 'sit', 0.2, 0, true); view(2.7, 15.4, 5.6, 270, 1.9, 0.7); },
+  // day 4: the fox cub follows her, Pocket's ears over the snow ahead
+  d4: () => { S.sync(3, after); show(true, S.pocket, P.HIDE_CUB, S.SINK.ears); show(true, S.cub, { x: -2.4, z: 29.2 }); S.cub.face(P.HIDE_CUB); put(cat, { x: -4.2, z: 28 }, FACE(-1, -0.4)); animateCat(cat, 'stalk', 0.2, 1, true); view(-3.4, 27.8, 4.4, 60, 1.5, 0.5); },
+  // day 5: nobody is hiding; the cat sits still at the Great Fir's foot while Pocket and the fox cub look (d5a..d5d: the same moment from four sides)
+  d5: () => { SHOTS.d5at(); cam(0.4, 3.4, -20.8, 6.2, 0.5, -26.6); },
+  d5at: () => { S.sync(4, after); show(true, S.pocket, { x: 4.2, z: -25.4 }); S.pocket.face(P.FIR); show(true, S.cub, { x: 5.9, z: -24.8 }); S.cub.face(P.FIR); put(cat, { x: P.FIR.x + 0.2, z: P.FIR.z + 0.6 }, FACE(0, -1)); animateCat(cat, 'sit', 0.2, 0, true); },
+  // the end: Pocket back at the burrow for good
+  d5b: () => { S.sync(5, false); S.pocket.show(after); put(cat, { x: -6.4, z: -27.4 }, FACE(-1.8, 1.2)); animateCat(cat, 'sit', 0.2, 0, true); view(-7.3, -26.7, 4.2, 40, 1.3, 0.55); },
+  // the scarf, worn (open the page with ?worn=1)
+  scarf: () => { S.sync(5, false); S.pocket.show(false); put(cat, { x: -3, z: 21 }, FACE(0.3, 1)); animateCat(cat, 'sit', 0.2, 0, true); view(-3, 21, 1.3, 20, 0.9, 0.45); },
+};
+window.__shot = (name) => { if (!SHOTS[name]) throw new Error(`no shot ${name}`); cat.visible = true; SHOTS[name](); run(2); draw(name); return name; };
+window.__ready = true;
+</script>

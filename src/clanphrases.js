@@ -51,7 +51,7 @@ const TABLE = Object.freeze({
 
   // ---- editions --------------------------------------------------------------
   'edition.title.canon': () => `${suffix()} Edition`,
-  'edition.game': (editionTitle) => `Whisker Walk 2: ${editionTitle}`,
+  'edition.game': (editionTitle) => `Whisker Walk: ${editionTitle}`,
   'prize.warpaint.canon': () => `${suffix()} War Paint`,
 
   // ---- picking a home group --------------------------------------------------
@@ -679,6 +679,16 @@ const LATER = Object.freeze({
   'wear.geltpouch.name': 'Gelt Pouch',
   'wear.snowflakesweater.name': 'Silver Snowflake Sweater',
   'wear.menorahglow.name': 'Menorah Glow',
+  // Held (save format 9, HOLIDAY_WEAR_HELD): Harvest Moon, Spring Bloom, Summer Splash, Friendship Day, Moonlit Masquerade, the Ride pack. Not shown yet.
+  'wear.moonlanterncollar.name': 'Moon Lantern Collar', 'wear.harveststrawhat.name': 'Harvest Straw Hat', 'wear.plaidscarf.name': 'Plaid Scarf',
+  'wear.applebasket.name': 'Apple Basket', 'wear.harvestvest.name': 'Harvest Knit Vest', 'wear.littleharvestmoon.name': 'Little Harvest Moon',
+  'wear.daisycollar.name': 'Daisy Chain Collar', 'wear.wateringcan.name': 'Little Watering Can', 'wear.sprouthat.name': 'Sprout Sunhat',
+  'wear.blossomcrown.name': 'Blossom Crown', 'wear.lollycollar.name': 'Ice-Lolly Collar', 'wear.sunvisor.name': 'Sun Visor',
+  'wear.duckring.name': 'Duck Ring', 'wear.lollyshades.name': 'Lolly Shades', 'wear.friendcharm.name': 'Friendship Charm',
+  'wear.plumehat.name': 'Parade Plume Hat', 'wear.masqbow.name': 'Masquerade Bow', 'wear.smileylantern.name': 'Smiley Lantern Collar',
+  'wear.starrycape.name': 'Starry Cape', 'wear.dressupcoat.name': 'Dress-up Coat', 'wear.masquerademask.name': 'Masquerade Mask',
+  'wear.pompomhat.name': 'Pompom Hat', 'wear.skisash.name': 'Ski Sash', 'wear.longshiphat.name': 'Longship Cap',
+  'wear.furcollar.name': 'Fur Collar', 'wear.aviatorcap.name': 'Aviator Cap', 'wear.cloudscarf.name': 'Cloud Scarf',
   // The Jungle lodge's found anklets (a placeholder name, the same in every set)
   'wear.fernanklet.name': 'Fern Anklet',
   // Lighthouse Point's journal pages (src/lighthousepages.js): drawn before the place is ever walked, so they are
