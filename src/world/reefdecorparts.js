@@ -13,7 +13,7 @@ import { reefY } from './reefplan.js';
 import * as D from './reefdecor.js';
 
 const ACCENT = [0xff7aa8, 0xffb347, 0x7ad7ff, 0xb58cff]; // beauty pass 1: now and then a head in a bright accent colour, so no garden is one tone
-const cyl = (rt, rb, h, seg = 6, open = false) => new THREE.CylinderGeometry(rt, rb, h, seg, 1, open);
+const cyl = (/** @type {number} */ rt, /** @type {number} */ rb, /** @type {number} */ h, seg = 6, open = false) => new THREE.CylinderGeometry(rt, rb, h, seg, 1, open);
 
 // ---- the tufts: seven tapered blades fanned from one root, pale at the foot and white at the tip (the instance's colour does the rest) -----------------------------------
 export function tuftGeometry() {
@@ -39,6 +39,7 @@ export function tuftGeometry() {
   return geo;
 }
 
+/** @param {Parameters<typeof kelpMaterial>[0]} kelpTime */
 export function drawTufts(kelpTime) {
   const list = D.scatterTufts();
   const mat = kelpMaterial(kelpTime);
@@ -72,14 +73,15 @@ export function drawTufts(kelpTime) {
 
 // ---- the still pieces ---------------------------------------------------------------------------------------------------------------------------------
 // A fan of triangles (apex at the origin, rim ragged, a little bowed), stripes alternating c1 and c2, both faces: sea fans and scallop shells.
-function fanGeo(sc, c1, c2, N = 9, spread = Math.PI * 0.85) {
+/** @param {number} sc @param {number} c1 @param {number} c2 */
+function fanGeo(sc, c1, c2,N = 9, spread = Math.PI * 0.85) {
   const pos = [];
   const col = [];
   const A = new THREE.Color(c1);
   const B = new THREE.Color(c2);
   const base = new THREE.Color(c2).multiplyScalar(0.7);
   const a0 = Math.PI / 2 - spread / 2;
-  const pt = (i) => { const a = a0 + (spread * i) / N; const r = sc * (0.82 + 0.18 * Math.abs(Math.sin(i * 2.3 + sc * 5))); return [Math.cos(a) * r, Math.sin(a) * r, 0.16 * sc * Math.cos(a) ** 2]; };
+  const pt = (/** @type {number} */ i) => { const a = a0 + (spread * i) / N; const r = sc * (0.82 + 0.18 * Math.abs(Math.sin(i * 2.3 + sc * 5))); return [Math.cos(a) * r, Math.sin(a) * r, 0.16 * sc * Math.cos(a) ** 2]; };
   for (let i = 0; i < N; i++) {
     const p = pt(i);
     const q = pt(i + 1);
@@ -95,12 +97,13 @@ function fanGeo(sc, c1, c2, N = 9, spread = Math.PI * 0.85) {
   return g;
 }
 // A five-armed star lying flat, a little domed (ten triangles from the middle).
+/** @param {number} r @param {number} hex */
 function starGeo(r, hex) {
   const pos = [];
   const c = new THREE.Color(hex);
   const pale = new THREE.Color(hex).offsetHSL(0, -0.1, 0.14);
   const col = [];
-  const ring = (i) => { const a = (i * Math.PI) / 5; const rr = i % 2 ? r * 0.38 : r; return [Math.cos(a) * rr, i % 2 ? 0.026 : 0.012, Math.sin(a) * rr]; };
+  const ring = (/** @type {number} */ i) => { const a = (i * Math.PI) / 5; const rr = i % 2 ? r * 0.38 : r; return [Math.cos(a) * rr, i % 2 ? 0.026 : 0.012, Math.sin(a) * rr]; };
   for (let i = 0; i < 10; i++) { pos.push(0, 0.05, 0, ...ring(i + 1), ...ring(i)); col.push(pale.r, pale.g, pale.b, c.r, c.g, c.b, c.r, c.g, c.b); }
   const g = new THREE.BufferGeometry();
   g.setAttribute('position', new THREE.Float32BufferAttribute(pos, 3));
@@ -111,8 +114,9 @@ function starGeo(r, hex) {
 }
 
 // beauty pass 1: a stone, pebble or urchin body resting on the sand never shows its underside: drop the non-indexed triangles that face down (every attribute kept in step).
+/** @param {THREE.BufferGeometry} g */
 export function topOnly(g) {
-  const P = g.attributes.position;
+  const P = /** @type {THREE.BufferAttribute & Record<string, (i: number) => number>} */ (g.attributes.position);
   const keep = [];
   for (let t = 0; t < P.count; t += 3) {
     const [ax, ay, az, bx, by, bz] = [1, 2].flatMap((k) => ['X', 'Y', 'Z'].map((c) => P['get' + c](t + k) - P['get' + c](t)));
@@ -122,7 +126,7 @@ export function topOnly(g) {
   const out = new THREE.BufferGeometry();
   for (const [name, a] of Object.entries(g.attributes)) {
     const n = a.itemSize * 3;
-    const arr = new a.array.constructor(keep.length * n);
+    const arr = new /** @type {Float32ArrayConstructor} */ (a.array.constructor)(keep.length * n);
     keep.forEach((t, i) => arr.set(a.array.subarray(t * a.itemSize, t * a.itemSize + n), i * n));
     out.setAttribute(name, new THREE.BufferAttribute(arr, a.itemSize));
   }
@@ -130,6 +134,7 @@ export function topOnly(g) {
 }
 
 // The seabed's slope along a short piece lying at yaw `ry` (the angle `at` rolls it by so both ends meet the sand).
+/** @param {number} x @param {number} z @param {number} ry @param {number} len */
 function slopeOf(x, z, ry, len) {
   const dx = Math.cos(ry) * len / 2;
   const dz = -Math.sin(ry) * len / 2;
@@ -139,11 +144,11 @@ function slopeOf(x, z, ry, len) {
 // Everything still, as { a: [geometries of the first half], b: [the rest] }; `a` is what the lower rungs draw.
 export function decorGeometries() {
   const d = D.scatterDecor();
-  const a = [];
-  const b = [];
-  const put = (it, geo, x, z, dy, ry, rz, hex) => (it.half ? b : a).push(shadePaint(hex === null ? at(geo, x, z, dy, ry, rz) : paint(at(geo, x, z, dy, ry, rz), hex)));
-  const pairOf = (table, it) => { const l = table[it.zone]; return l[it.c % l.length]; };
-  const jit = (hex, it, k = 1) => nudge(hex, (it.t - 0.5) * 0.07 * k, (it.s - 0.5) * 0.14 * k, (it.t * 3 % 1 - 0.5) * 0.1 * k);
+  const a = /** @type {THREE.BufferGeometry[]} */ ([]);
+  const b = /** @type {THREE.BufferGeometry[]} */ ([]);
+  const put = (/** @type {import('../types/reefdecor.js').DecorItem} */ it, /** @type {THREE.BufferGeometry} */ geo, /** @type {number} */ x, /** @type {number} */ z, /** @type {number} */ dy, /** @type {number} */ ry, /** @type {number} */ rz, /** @type {number | null} */ hex) => (it.half ? b : a).push(shadePaint(hex === null ? at(geo, x, z, dy, ry, rz) : paint(at(geo, x, z, dy, ry, rz), hex)));
+  const pairOf = (/** @type {Readonly<Record<import('../types/reefdecor.js').DecorZone, number[][]>>} */ table, /** @type {import('../types/reefdecor.js').DecorItem} */ it) => { const l = table[it.zone]; return l[it.c % l.length]; };
+  const jit = (/** @type {number} */ hex, /** @type {import('../types/reefdecor.js').DecorItem} */ it, k = 1) => nudge(hex, (it.t - 0.5) * 0.07 * k, (it.s - 0.5) * 0.14 * k, (it.t * 3 % 1 - 0.5) * 0.1 * k);
 
   for (const it of d.arch) {
     const [c1, c2] = pairOf(D.FAN_PAIRS, it);
@@ -207,7 +212,7 @@ export function decorGeometries() {
       put(it, new THREE.CircleGeometry(rr * 0.7, 6).rotateX(-Math.PI / 2).translate(ox, h - 0.012, oz), it.x, it.z, -0.02, 0, 0, c2);
     }
   }
-  const URCH = { kelp: [0x7a2a3a, 0xe0a8a0], coral: [0x6a2a70, 0xe8c0e0], deep: [0x23305a, 0x8fb8e0] };
+  const URCH = /** @type {Partial<Record<import('../types/reefdecor.js').DecorZone, number[]>>} */ ({ kelp: [0x7a2a3a, 0xe0a8a0], coral: [0x6a2a70, 0xe8c0e0], deep: [0x23305a, 0x8fb8e0] });
   for (const it of d.urchin) {
     const [body, spine] = URCH[it.zone] ?? [0x5a3a78, 0xc9b4d8];
     put(it, topOnly(new THREE.IcosahedronGeometry(0.1, 0).scale(1, 0.8, 1)), it.x, it.z, 0.08, 0, 0, body);
@@ -241,6 +246,7 @@ export function decorGeometries() {
   return { a, b };
 }
 
+/** @param {{ paint: THREE.Material }} M */
 export function drawDecor(M) {
   const { a, b } = decorGeometries();
   const all = [...a, ...b];

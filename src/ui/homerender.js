@@ -15,7 +15,7 @@ import { promptHtml, promptTap } from './homeprompt.js';
 
 
 // The page title and the boot splash name the save's edition. index.html
-// ships both neutral ("Whisker Walk 2"), because the splash is up before the
+// ships both neutral ("Whisker Walk"), because the splash is up before the
 // save is read; every home-screen render fills them in, so the first render
 // names the word set's one edition. (Legacy Edition is retired: there is one edition, so no argument.)
 export function showEditionTitle(doc) {
@@ -132,10 +132,10 @@ export function createHomeRender(ctx) {
       return;
     }
     const points = asFiniteNonNeg(s.points, 0);
-    // The top bar copies the walk HUD: the title as plain words (Launch A: the
+    // The top bar copies the walk HUD: the logo (public/logo-header.svg) and the edition (Launch A: the
     // edition switch lives in Settings only), the points and rank pills, the
     // quiet visit pill and the Menu door.
-    const headerHtml = `<h1 class="dr-title">${PAW} Whisker Walk 2 · <span class="dr-edition">${escapeHtml(editionTitle())}</span></h1>`
+    const headerHtml = `<h1 class="dr-title"><img class="dr-logo" src="${escapeHtml(`${import.meta.env.BASE_URL}logo-header.svg`)}" alt="Whisker Walk" width="862" height="257"> <span class="dr-edition">${escapeHtml(editionTitle())}</span></h1>`
       + `<div class="hb-pill hb-points" role="img" aria-label="${points} paw points">${PAW} ${points}</div>`
       + '<button class="hb-menu-btn" data-dr-sheet="menu" aria-label="Menu"><span aria-hidden="true">☰</span><span class="hb-menu-word"> Menu</span></button>';
     const room = H.ensureDressing();
