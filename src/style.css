@@ -1245,15 +1245,14 @@ body.touch-mode .chat-tray {
 /* A tablet held upright: 18% would land on the goals and the skill badge row under them. */
 @media (min-width: 600px) and (min-height: 700px) and (orientation: portrait) { .skill-unlock { top: max(18%, 232px); } }
 @media (max-width: 480px) {
-  /* Browser-verified on a 375px viewport: at 12% the card landed on top of
-     the .hud-goals list in the top-left. Drop it clear of the whole HUD
-     header, and tighten the kicker so "NEW ABILITY UNLOCKED" stops wrapping
-     to two lines at this width. */
-  .skill-unlock { top: 26%; }
-  .skill-unlock-inner { padding: 12px 18px; }
-  .skill-unlock-kicker { font-size: 0.64rem; letter-spacing: 0.1em; }
-  .skill-unlock-name { font-size: 1.2rem; }
-  .skill-unlock-effect { font-size: 0.82rem; }
+  /* Browser-verified on a 375px viewport: at 12% the card landed on top of the .hud-goals list in the top-left, so it sits clear of the HUD header.
+     Playtester: messages take a quarter of the screen. The card is one short paragraph (the name, then what it does); the kicker and the feat stay
+     out (the toast says the same words), text stays 14 px, the effect may wrap and is never cut. */
+  .skill-unlock { top: 26%; left: 4px; right: 4px; transform: none; display: flex; justify-content: center; }
+  .skill-unlock-inner { padding: 2px 5px; border-width: 1px; border-radius: 10px; box-shadow: none; font-size: 14px; line-height: 1.15; max-width: 100%; }
+  .skill-unlock-kicker, .skill-unlock-feat { display: none; }
+  .skill-unlock-name, .skill-unlock-effect { display: inline; margin: 0; font-size: 14px; }
+  .skill-unlock-name .paw { font-size: 14px; line-height: 1; vertical-align: top; }
 }
 
 /* --- v21 Colony tab. One bar per cat: .colony-bar reuses the .skill-bar look
@@ -1488,8 +1487,8 @@ p.colony-empty, .colony-full { font-size: 0.9rem; color: #c0ccdd; margin: 8px 0;
 
 /* the top bar: the walk HUD's pills (translucent dark, round ends, the light paw) */
 .dr-top { grid-area: header; display: flex; align-items: center; gap: 8px; min-width: 0; }
-.dr-title { font-weight: 700; font-size: 16px; opacity: .8; margin-right: 6px; white-space: nowrap; }
-.dr-edition { color: var(--gold); font-weight: 700; }
+.dr-title { display: flex; align-items: center; gap: 8px; min-width: 0; font-weight: 700; font-size: 16px; margin-right: 6px; white-space: nowrap; }
+.dr-edition { color: var(--gold); font-weight: 700; } .dr .dr-logo { height: 48px; width: auto; max-width: 100%; min-width: 0; object-fit: contain; margin: -2px 0; } /* the one-line header logo */
 .hb-pill { background: var(--hud); border-radius: 999px; padding: 6px 14px; font-size: 15px; white-space: nowrap;
   color: #fff; text-shadow: 0 1px 3px rgba(0, 0, 0, .5); }
 .hb-points { color: var(--gold); font-weight: 800; font-size: 17px; }
@@ -2009,13 +2008,13 @@ p.colony-empty, .colony-full { font-size: 0.9rem; color: #c0ccdd; margin: 8px 0;
   .dr-dock .dusk { align-self: flex-start; }
   .dr-today-card .dr-town-note { text-shadow: none; }
 }
-/* phone only (an iPad in portrait keeps them): the top bar's title, rank pill
-   and Menu word go, so the points and the Menu fit one row; the cat's name
+/* phone only (an iPad in portrait keeps them): the top bar's edition words, rank pill
+   and Menu word go (the logo stays), so the points and the Menu fit one row; the cat's name
    and personality a size smaller */
 @media (max-width: 600px) {
-  /* the title is the splash's job on a phone: kept for screen readers only */
-  .dr-title { position: absolute; width: 1px; height: 1px; margin: -1px; padding: 0; overflow: hidden;
-    clip: rect(0 0 0 0); clip-path: inset(50%); border: 0; white-space: nowrap; }
+  /* the edition's words are the splash's job on a phone: kept for screen readers only */
+  .dr-edition { position: absolute; width: 1px; height: 1px; margin: -1px; padding: 0; overflow: hidden;
+    clip: rect(0 0 0 0); clip-path: inset(50%); border: 0; white-space: nowrap; } .dr .dr-logo { height: 40px; margin: 0; }
   .hb-rank { display: none; }
   .dr .hb-menu-btn { padding: 6px 12px; }
   .hb-menu-word { display: none; }
@@ -2908,9 +2907,9 @@ html.phone .hud-badge-more { font-size: 12px; }
     grid-template-areas: "header header" "hero wearing" "hero today" "hero dock"; }
   .dr:not(.dr-building) { min-height: 0; }
   .dr.dr-view-wardrobe { grid-template-areas: "header header" "hero wearing" "hero wearing" "hero dock"; }
-  /* the title is the splash's job here too: kept for screen readers only */
-  .dr-title { position: absolute; width: 1px; height: 1px; margin: -1px; padding: 0; overflow: hidden;
-    clip: rect(0 0 0 0); clip-path: inset(50%); border: 0; white-space: nowrap; }
+  /* the edition's words are for screen readers only here too */
+  .dr-edition { position: absolute; width: 1px; height: 1px; margin: -1px; padding: 0; overflow: hidden;
+    clip: rect(0 0 0 0); clip-path: inset(50%); border: 0; white-space: nowrap; } .dr .dr-logo { height: 40px; margin: 0; }
   .dr-stage { min-height: 110px; }
   .dr-hero-name { font-size: 20px; }
   .dr .dr-portrait { width: 46px; height: 46px; }

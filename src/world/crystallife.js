@@ -210,6 +210,7 @@ export function humNote(audio, stone = 0, ratio = 1, delay = 0, /** @type {{ lev
   return true;
 }
 
+const takeAt = S.STONES.map(() => ({ x: 0, y: 0, z: 0 })); // one point per stone's mark, filled anew each frame (a Twinkle only copies it)
 // createLumi(ctx) -> { promptAt, interact, credit, update, goal, state, dispose }
 // ctx: { scene, progression, audio, reducedMotion, colliders }
 /** @param {{ scene: THREE.Scene, progression?: { state?: { crystal?: unknown }, addPoints?: (n: number) => void, recordSighting?: Function } | null, audio?: { chime?: Function, getContext?: Function, isMuted?: Function, getMaster?: Function } | null, reducedMotion?: boolean, colliders?: unknown, jobFlags?: { lumi?: { on?: boolean, yaw: number, glow: number, to?: { x: number, z: number } | null, x?: number, z?: number, yawNow?: number } }, send?: Function }} ctx */
@@ -334,7 +335,6 @@ export function createLumi(ctx) {
   }
 
   // ---- placing things each frame ---------------------------------------------------------------------------------------------
-  const takeAt = S.STONES.map(() => ({ x: 0, y: 0, z: 0 })); // one point per stone's mark, filled anew each frame (a Twinkle only copies it)
   /** @param {number} i @param {number} t @param {{ x: number, y: number, z: number } | null} catPos @param {unknown} session */
   function placeStone(i, t, catPos, session) {
     const s = S.STONES[i];

@@ -7,7 +7,7 @@
 
 ## 1. Intent, and the why
 
-Whisker Walk is played by two kids, aged 11 and 9, on separate devices, in
+Whisker Walk is played by two kids, on separate devices, in
 what they want to be the same world. That sentence is the whole design
 constraint and it was not written down anywhere before this document.
 

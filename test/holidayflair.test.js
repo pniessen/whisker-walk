@@ -2,7 +2,7 @@
 // the words, the badges (nine lights, no six-pointed star), reduced motion, the Settings choice, and what is built where.
 import { describe, it, expect } from 'vitest';
 import { pickHoliday, greeting, menorahSvg, mountFlair, FLAIR_CSS } from '../src/ui/holidayflair.js';
-import { setHolidayOverride, hanukkahFirstNight } from '../src/holidays.js';
+import { setHolidayOverride, hanukkahFirstNight, holidayOn, holidayWindow, holidayOwnDay, OWN_DAY_MOVING } from '../src/holidays.js';
 import { createSettings } from '../src/settings.js';
 import { memoryStorage } from './helpers/storage.js';
 import { bannedIn } from './helpers/offwords.js';
@@ -131,5 +131,116 @@ describe('what is built where', () => {
     expect(r.top.querySelector('.dr-title').className).toContain('hf-snow');
     const c = fakeRoot(); mountFlair(c.root, { now: at(12, 20) });
     expect(c.top.querySelector('.dr-title').className).not.toContain('hf-snow');
+  });
+});
+
+// ---- C0, the shared calendar step (docs/superpowers/specs/2026-12-10-holiday-calendar-design.md, D1, D2): the rule over TEST-ONLY future ids ----
+// None of these ids is listed in HOLIDAY_IDS; the table below is the spec's section 1 window column, and the moving days are the spec's own.
+describe('C0: an own day for every holiday, any pick honoured', () => {
+  const T = (y, m, d) => new Date(y, m - 1, d).getTime();
+  const LUNAR_NY = { 2027: [2, 6], 2028: [1, 26], 2029: [2, 13], 2030: [2, 3] };
+  const DIWALI = { 2027: [10, 29], 2028: [10, 17], 2029: [11, 5], 2030: [10, 26] };
+  const FUTURE = ['valentine', 'lunar', 'spring', 'summer', 'catday', 'harvest', 'masquerade', 'diwali', 'kwanzaa'];
+  const WIN = {
+    valentine: (y) => [T(y, 2, 11), T(y, 2, 18)],
+    lunar: (y) => { const [m, d] = LUNAR_NY[y] ?? [2, 1]; return [T(y, m, d - 1), T(y, m, d + 15)]; },
+    spring: (y) => [T(y, 3, 15), T(y, 3, 26)],
+    summer: (y) => [T(y, 6, 14), T(y, 6, 29)],
+    catday: (y) => [T(y, 8, 5), T(y, 8, 12)],
+    harvest: (y) => [T(y, 9, 22), T(y, 11, 16)],
+    masquerade: (y) => [T(y, 10, 28), T(y, 11, 4)],
+    diwali: (y) => { const [m, d] = DIWALI[y] ?? [10, 28]; return [T(y, m, d - 3), T(y, m, d + 4)]; },
+    kwanzaa: (y) => [T(y, 12, 26), T(y, 12, 33)],
+  };
+  const MOVING = { hanukkah: OWN_DAY_MOVING.hanukkah, lunar: (y) => LUNAR_NY[y] ?? [2, 1], diwali: (y) => DIWALI[y] ?? [10, 28] };
+  const cal = {
+    ids: ['winter', 'christmas', 'hanukkah', ...FUTURE],
+    on: (id, now) => {
+      if (!FUTURE.includes(id)) return holidayOn(id, now, { override: { holiday: null, night: null } });
+      const t = new Date(now).getTime(), y = new Date(now).getFullYear();
+      return [y - 1, y].some((yy) => { const [a, b] = WIN[id](yy); return t >= a && t < b; });
+    },
+    window: (id, y) => (FUTURE.includes(id) ? (([from, to]) => ({ from, to }))(WIN[id](y)) : holidayWindow(id, y)),
+    ownDay: (id, y) => holidayOwnDay(id, y, MOVING),
+  };
+  const shown = (m, d, y, p = 'auto') => { setHolidayOverride(null); return pickHoliday(p, at(m, d, y), cal)?.id; };
+  const days = (y, m, a, b) => Array.from({ length: b - a + 1 }, (_, i) => [m, a + i, y]);
+
+  it('the own-day table: the spec dates, and a missing one is no day at all', () => {
+    const md = (id, y) => { const t = holidayOwnDay(id, y, MOVING); return t === null ? null : [new Date(t).getMonth() + 1, new Date(t).getDate()]; };
+    expect(['valentine', 'spring', 'summer', 'catday', 'harvest', 'masquerade', 'kwanzaa', 'christmas'].map((id) => md(id, 2027)))
+      .toEqual([[2, 14], [3, 20], [6, 21], [8, 8], [9, 22], [10, 31], [12, 26], [12, 25]]);
+    expect(md('lunar', 2029)).toEqual([2, 13]); expect(md('diwali', 2030)).toEqual([10, 26]); expect(md('hanukkah', 2027)).toEqual([12, 24]);
+    expect(md('winter', 2027)).toBe(null); expect(md('nonsense', 2027)).toBe(null);
+  });
+
+  it('valentine / lunar: 2027 Friendship Day 11 to 17 Feb, Lunar either side; 2029 Lunar 12 and 13 Feb then Friendship 14 to 17', () => {
+    for (const [m, d, y] of days(2027, 2, 5, 10)) expect(shown(m, d, y), `${d} Feb 2027`).toBe('lunar');
+    for (const [m, d, y] of days(2027, 2, 11, 17)) expect(shown(m, d, y), `${d} Feb 2027`).toBe('valentine');
+    for (const [m, d, y] of days(2027, 2, 18, 20)) expect(shown(m, d, y), `${d} Feb 2027`).toBe('lunar');
+    expect(shown(2, 11, 2029)).toBe('valentine');
+    for (const d of [12, 13]) expect(shown(2, d, 2029), `${d} Feb 2029`).toBe('lunar');
+    for (const d of [14, 15, 16, 17]) expect(shown(2, d, 2029), `${d} Feb 2029`).toBe('valentine');
+    for (const d of [18, 20, 27]) expect(shown(2, d, 2029), `${d} Feb 2029`).toBe('lunar');
+    expect(shown(2, 9, 2028)).toBe('lunar'); expect(shown(2, 11, 2028)).toBe('valentine'); // Lunar 2028 ends 9 Feb: no overlap
+    for (const [m, d, y] of days(2030, 2, 11, 17)) expect(shown(m, d, y), `${d} Feb 2030`).toBe('valentine'); // Lunar's own day is 3 Feb
+  });
+
+  it('harvest / masquerade: Masquerade shows all seven days, 28 Oct to 3 Nov, every year, Harvest held for the Menu', () => {
+    const diwaliNearer = { 2027: ['10-28', '10-29', '10-30'], 2029: ['11-3'], 2030: ['10-28'] };
+    for (const y of [2027, 2028, 2029, 2030]) for (const [m, d] of [...days(y, 10, 28, 31), ...days(y, 11, 1, 3)]) {
+      if ((diwaliNearer[y] ?? []).includes(`${m}-${d}`)) continue;
+      setHolidayOverride(null);
+      const h = pickHoliday('auto', at(m, d, y), cal);
+      expect(h.id, `${d}/${m}/${y}`).toBe('masquerade');
+      expect(h.others).toContain('harvest');
+    }
+  });
+
+  it('harvest / diwali: Diwali shows on every day of its window that Masquerade does not hold, Harvest named after it', () => {
+    const rows = [[2027, 10, 26, 27], [2028, 10, 14, 20], [2029, 11, 4, 8], [2030, 10, 23, 27]];
+    for (const [y, m, a, b] of rows) for (const [mm, d, yy] of days(y, m, a, b)) {
+      setHolidayOverride(null);
+      const h = pickHoliday('auto', at(mm, d, yy), cal);
+      expect(h.id, `${d}/${mm}/${yy}`).toBe('diwali');
+      expect(h.others).toContain('harvest');
+    }
+  });
+
+  it('masquerade / diwali: 2027 Diwali 26 to 30 Oct, Masquerade 31 Oct to 3 Nov; 2029 and 2030 go by the nearer own day', () => {
+    for (const [m, d, y] of days(2027, 10, 26, 30)) expect(shown(m, d, y), `${d} Oct 2027`).toBe('diwali');
+    for (const [m, d, y] of [...days(2027, 10, 31, 31), ...days(2027, 11, 1, 3)]) expect(shown(m, d, y), `${d}/${m} 2027`).toBe('masquerade');
+    expect(shown(11, 2, 2029)).toBe('masquerade'); expect(shown(11, 3, 2029)).toBe('diwali'); // own days 31 Oct and 5 Nov
+    expect(shown(10, 28, 2030)).toBe('diwali'); expect(shown(10, 29, 2030)).toBe('masquerade'); // own days 26 and 31 Oct
+    expect(shown(10, 20, 2028)).toBe('diwali'); expect(shown(10, 28, 2028)).toBe('masquerade'); // none in 2028
+  });
+
+  it('christmas / hanukkah / kwanzaa: Kwanzaa from 26 Dec (Hanukkah 2027 loses nights 3 to 8 on the home, still named in the Menu); 25 Dec stays Christmas', () => {
+    for (const y of [2027, 2028, 2029, 2030]) { expect(shown(12, 25, y), `25 Dec ${y}`).not.toBe('kwanzaa'); expect(shown(12, 26, y), `26 Dec ${y}`).toBe('kwanzaa'); }
+    for (const d of [26, 27, 28, 29, 30, 31]) expect(shown(12, d, 2027), `${d} Dec 2027`).toBe('kwanzaa');
+    expect(shown(1, 1, 2028)).toBe('kwanzaa');
+    setHolidayOverride(null);
+    expect(pickHoliday('auto', at(12, 28, 2027), cal).others).toContain('hanukkah');
+    expect(shown(12, 25, 2027)).toBe('christmas');
+    for (const d of [26, 27, 28]) expect(shown(12, d, 2030), `${d} Dec 2030`).toBe('kwanzaa');
+    expect(shown(12, 22, 2030)).toBe('hanukkah');
+  });
+
+  it('every listed id is honoured as the Settings pick inside its window, and Automatic is used outside it', () => {
+    setHolidayOverride(null);
+    const cases = [['valentine', 2, 12, 2029], ['lunar', 2, 14, 2027], ['harvest', 10, 30, 2027], ['masquerade', 11, 1, 2028], ['diwali', 11, 1, 2027], ['kwanzaa', 12, 27, 2027], ['hanukkah', 12, 27, 2027], ['christmas', 12, 10, 2026]];
+    for (const [id, m, d, y] of cases) expect(pickHoliday(id, at(m, d, y), cal)?.id, `${id} ${d}/${m}/${y}`).toBe(id);
+    expect(pickHoliday('valentine', at(2, 9, 2027), cal)?.id).toBe('lunar'); // out of window: Automatic
+    expect(pickHoliday('spring', at(7, 4, 2027), cal)).toBe(null);
+    expect(pickHoliday('off', at(2, 14, 2027), cal)).toBe(null);
+    expect(pickHoliday('nonsense', at(2, 14, 2027), cal)?.id).toBe('valentine');
+  });
+
+  it('`others` is a list in the shown-first order: the Menu can name three; `other` is its first', () => {
+    setHolidayOverride(null);
+    const h = pickHoliday('auto', at(10, 31, 2027), cal);
+    expect(h.id).toBe('masquerade'); expect(h.others).toEqual(['diwali', 'harvest']); expect(h.other).toBe('diwali');
+    expect(pickHoliday('auto', at(12, 20, 2026))).toMatchObject({ id: 'christmas', others: [], other: null });
+    expect(pickHoliday('auto', at(12, 5, 2026))).toMatchObject({ id: 'hanukkah', others: ['christmas'], other: 'christmas' });
   });
 });

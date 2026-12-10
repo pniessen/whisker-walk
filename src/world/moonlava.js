@@ -30,6 +30,7 @@ export const CAVE_REACH = 24; // m: the tube is at least this long from the mout
 const CTRL = Object.freeze([[-35, 0], [-42.4, 0], [-45.6, -4.6], [-50.4, -3.8], [-51.2, 0.6], [-45.4, 1.8], [-42.2, 4.2], [-43.8, 8.0], [-48.4, 8.0]]);
 export const FILLET = 2.2; // m: the smallest radius of a bend of the way
 
+/** @param {readonly (readonly number[])[]} v @param {number} R @param {number} [step] */
 function fillet(v, R, step = 0.25) {
   const out = [[v[0][0], v[0][1]]];
   for (let i = 1; i < v.length - 1; i++) {
@@ -64,6 +65,7 @@ export const PATH = (() => {
     return Object.freeze({ x, z, s });
   }));
 })();
+/** @param {number} s */
 const at = (s) => {
   let i = 1;
   while (i < PATH.length - 1 && PATH[i].s < s) i++;
@@ -84,15 +86,20 @@ export const PATH_LENGTH = S_CHAMBER - S_MOUTH; // from the mouth to the room's 
 // The massif's half width and height along the tube: at the mouth it is only a rim round the arch (a cave mouth in the dust, not a bunker's wall) and it swells to its full size over
 // FLARE metres of the way. (The colliders' fat row and the sealing pass follow it.)
 export const FLARE = 5;
+/** @param {number} t */
 const sm = (t) => (t <= 0 ? 0 : t >= 1 ? 1 : t * t * (3 - 2 * t));
+/** @param {number} s */
 export const flareAt = (s) => sm((s - S_MOUTH) / FLARE);
+/** @param {number} s */
 export const rockHalf = (s) => { const w0 = TUBE.shellW + 0.8; return w0 + (TUBE.outerW - w0) * flareAt(s); };
+/** @param {number} s */
 export const rockHeight = (s) => { const h0 = TUBE.shellH + 0.8; return h0 + (TUBE.outerH - h0) * flareAt(s); };
 // The direction the way runs into the chamber (west): the room's far end lies along it.
 export const ENTRY_DIR = Object.freeze({ x: -1, z: 0 });
 export const S_END = S_CHAMBER + CHAMBER.shellR; // the shell's far end (inside), the massif's is S_CHAMBER + CHAMBER.outerR
 
 // The nearest point on the centreline (the approach and the stub in the chamber included): { d, s, x, z }.
+/** @param {number} x @param {number} z */
 export function nearest(x, z) {
   let best = /** @type {{ d: number, s: number, x: number, z: number } | null} */ (null);
   for (let i = 1; i < PATH.length; i++) {
@@ -112,6 +119,7 @@ export function nearest(x, z) {
 
 // How far along the way from the mouth she is (0 at and before the mouth, up to PATH_LENGTH at the room's middle), and whether she is in the corridor or the room
 // (`pad` metres beyond the free width).
+/** @param {number} x @param {number} z @param {number} [pad] */
 export function caveDepth(x, z, pad = 0) {
   const c = Math.hypot(x - CHAMBER.x, z - CHAMBER.z);
   if (c <= CHAMBER.r + pad) return Math.max(0, S_CHAMBER - c - S_MOUTH);
@@ -119,23 +127,29 @@ export function caveDepth(x, z, pad = 0) {
   if (n.d <= TUBE.half + pad && n.s >= S_MOUTH) return n.s - S_MOUTH;
   return 0;
 }
+/** @param {number} x @param {number} z @param {number} [pad] */
 export const inCave = (x, z, pad = 0) => caveDepth(x, z, pad) > 0 || (Math.hypot(x - CHAMBER.x, z - CHAMBER.z) <= CHAMBER.r + pad);
 // Inside the mouth by `depth` metres of way (the massif's exterior is hidden from here: the camera is in the rock).
+/** @param {number} x @param {number} z @param {number} [depth] */
 export const mouthIn = (x, z, depth = 0.3) => inCave(x, z, 0.4) && caveDepth(x, z, 0.4) >= depth;
 // Deep inside (everything outside the cave is not drawn from here).
 export const DEEP_AT = 4;
+/** @param {number} x @param {number} z */
 export const insideDeep = (x, z) => inCave(x, z, 0.4) && caveDepth(x, z, 0.4) >= DEEP_AT;
 
 // ---- the colliders ---------------------------------------------------------------------------------------------------------
 
+/** @param {number} x @param {number} z @param {number} r */
 const c = (x, z, r) => Object.freeze({ x, z, r });
 function wallRows() {
   const out = [];
   const { half, wall, fat } = TUBE;
   const offA = half + wall; // a wall circle's middle: its inner edge is the corridor's
   const offB = half + 2 * wall + fat - 0.6; // the fat row behind it (reaches the massif's own half width)
+  /** @param {number} x @param {number} z @param {number} r */
   const clear = (x, z, r) => nearest(x, z).d >= half + r - 0.01;
-  const crowded = (x, z, list, gap) => list.some((q) => Math.hypot(q.x - x, q.z - z) < gap);
+  /** @param {number} x @param {number} z @param {{ x: number, z: number }[]} list @param {number} gap */
+  const crowded = (x, z, list, gap) => list.some((/** @type {{ x: number, z: number }} */ q) => Math.hypot(q.x - x, q.z - z) < gap);
   // the tube, from the mouth plane to the room's edge, both sides: close-set walls (0.7 m) so no gap on the outside of a bend lets anything wider than a cat through
   const wallsA = [];
   for (let s = S_MOUTH; s <= S_ROOM + 0.4; s += 0.7) {
@@ -174,6 +188,7 @@ function wallRows() {
 }
 
 // Where the massif is: along the way from the mouth (its half width) and round the room.
+/** @param {number} x @param {number} z */
 const inRock = (x, z) => {
   const room = Math.hypot(x - CHAMBER.x, z - CHAMBER.z);
   if (room <= CHAMBER.r + 0.4) return false; // the room itself
@@ -184,6 +199,7 @@ const inRock = (x, z) => {
 // Seal the rock: where two legs of the tube lie close, the rows above leave a seam a cat could slip into. Flood the circles from the plain (a cat's radius, a 0.25 m grid); any spot
 // of rock that is reached gets a circle of its own (as fat as it can be without touching the corridor), and again until none is. Pure and deterministic; test/moonlava.test.js floods
 // the final list the same way.
+/** @param {{ x: number, z: number, r: number }[]} list */
 function seal(list) {
   const R = 0.35;
   const step = 0.25;
@@ -193,6 +209,7 @@ function seal(list) {
   const nz = Math.round((15 - z0) / step);
   const out = list.slice();
   for (let pass = 0; pass < 14; pass++) {
+    /** @param {number} x @param {number} z */
     const free = (x, z) => {
       if (x < -54 + R) return false;
       for (const q of out) if (Math.hypot(x - q.x, z - q.z) < q.r + R) return false;
@@ -212,7 +229,7 @@ function seal(list) {
       stack.push([i + 1, j], [i - 1, j], [i, j + 1], [i, j - 1]);
     }
     if (!leaks.length) break;
-    const added = [];
+    const added = /** @type {{ x: number, z: number, r: number }[]} */ ([]);
     for (const [x, z] of leaks) {
       if (added.some((q) => Math.hypot(x - q.x, z - q.z) < q.r)) continue;
       const r = Math.min(1.0, Math.max(0.3, nearest(x, z).d - TUBE.half - 0.02));
@@ -276,6 +293,7 @@ export const CRYSTALS = (() => {
 })();
 
 // The glow at a spot of floor or wall (0 dark .. 1 bright): each cluster lights its surroundings, falling off over about 2.5 m.
+/** @param {number} x @param {number} z */
 export function lightAt(x, z) {
   let sum = 0;
   for (const q of CRYSTALS) {
@@ -286,6 +304,7 @@ export function lightAt(x, z) {
 }
 
 // How many crystal clusters stand within `reach` metres of a point on the way (the tube's "always lit" check).
+/** @param {number} x @param {number} z @param {number} [reach] */
 export function crystalsNear(x, z, reach = 3) {
   let n = 0;
   for (const q of CRYSTALS) if (Math.hypot(x - q.x, z - q.z) <= reach) n++;
