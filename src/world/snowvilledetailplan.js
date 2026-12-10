@@ -13,7 +13,7 @@ import { SNOWVILLE_FIND_ZONES, SNOWVILLE_COLLECTIBLES, SNOWVILLE_GOLD } from './
 import { ALL_SPOTS as JOB_SPOTS } from './snowvillejob.js';
 import { mulberry32 } from '../rng.js';
 
-const r2 = (v) => Math.round(v * 100) / 100;
+const r2 = (/** @type {number} */ v) => Math.round(v * 100) / 100;
 const f = Object.freeze;
 
 // What nothing small may stand on: finds, collectibles, golden mice, the walk's own spots (a collider list is added by `isOpen`).
@@ -33,7 +33,7 @@ export const SKI_KEEP = f([[20.4, -27.4], [18.6, -24.4], [16.0, -21.4], [13.8, -
 export const MOBILE_KEEP = f([[20, 10], [25, 10], [26.5, 15], [25.5, 20], [27, 25], [24, 27.5], [22, 25], [22, 20], [19.5, 16]]);
 let _solid = /** @type {ReturnType<typeof P.snowvilleColliders> | null} */ (null);
 const solids = () => (_solid ??= [...P.snowvilleColliders(), ...wingColliders()]);
-export function isOpen(x, z, clear = 1.2, placed = []) {
+export function isOpen(/** @type {number} */ x, /** @type {number} */ z, clear = 1.2, /** @type {readonly { x: number, z: number }[]} */ placed = []) {
   for (const o of placed) if (Math.hypot(x - o.x, z - o.z) < 1.3 + clear * 0.4) return false;
   if (!P.clearOf(x, z, clear * 0.5)) return false;
   for (const c of solids()) if (Math.hypot(x - c.x, z - c.z) < c.r + clear) return false;
@@ -44,10 +44,10 @@ export function isOpen(x, z, clear = 1.2, placed = []) {
   return true;
 }
 
-function scatter(seed, n, tries, keepApart, test, placed) {
+function scatter(/** @type {number} */ seed, /** @type {number} */ n, /** @type {number} */ tries, /** @type {number} */ keepApart, /** @type {(x: number, z: number) => boolean} */ test, /** @type {{ x: number, z: number }[]} */ placed) {
   const rng = mulberry32(seed);
   const B = P.SNOWVILLE_BOUNDS;
-  const out = [];
+  const out = /** @type {{ x: number, z: number, s: number, yaw: number }[]} */ ([]);
   let t = 0;
   while (out.length < n && t++ < tries) {
     const x = B.minX + 3 + rng() * (B.maxX - B.minX - 6);
@@ -65,11 +65,11 @@ function scatter(seed, n, tries, keepApart, test, placed) {
 // ---- the layout: the well, three more snowmen, the bare frosted birches and the snow-capped stumps, placed one after another so none touches another ------------------------------
 export const BIRCH_COUNT = 10;
 export const STUMP_COUNT = 8;
-const pick = (list, placed) => { const p = list.find(([x, z]) => isOpen(x, z, 1.4, placed)) ?? list[list.length - 1]; placed.push({ x: p[0], z: p[1] }); return p; };
+const pick = (/** @type {readonly (readonly number[])[]} */ list, /** @type {{ x: number, z: number }[]} */ placed) => { const p = list.find(([x, z]) => isOpen(x, z, 1.4, placed)) ?? list[list.length - 1]; placed.push({ x: p[0], z: p[1] }); return p; };
 let _layout = /** @type {{ well: { x: number, z: number, r: number, yaw: number }, snowmen: { x: number, z: number, yaw: number, kit: number }[], birches: { x: number, z: number, s: number, yaw: number }[], stumps: { x: number, z: number, s: number, yaw: number }[] } | null} */ (null);
 function layout() {
   if (_layout) return _layout;
-  const placed = [];
+  const placed = /** @type {{ x: number, z: number }[]} */ ([]);
   // the well, in the square's north-east corner (the first open spot)
   const [wx, wz] = pick([[14, 8], [16, 10], [13, 12], [-13, 20], [-24, 12]], placed);
   const well = f({ x: wx, z: wz, r: 0.85, yaw: 0.4 });
@@ -100,16 +100,16 @@ export const ROOF_BOARD = f({ baker: 0x6f3a2f, west1: 0x4a5a74, west2: 0x7a4a3c,
 
 // ---- the footprints to each door: alternate left and right, one per 0.6 m out from the steps, in the cottage's own frame ------------------------------------------
 export const PRINTS = 8;
-export function footprints(c) {
+export function footprints(/** @type {{ d: number }} */ c) {
   const out = [];
   for (let i = 0; i < PRINTS; i++) out.push({ lx: (i % 2 ? 1 : -1) * 0.17, lz: c.d / 2 + 1.15 + i * 0.62, yaw: (i % 2 ? 0.08 : -0.08) * (1 + (i % 3)) });
   return out;
 }
-export const toWorld = (c, lx, lz) => [r2(c.x + lx * Math.cos(c.yaw) + lz * Math.sin(c.yaw)), r2(c.z - lx * Math.sin(c.yaw) + lz * Math.cos(c.yaw))];
+export const toWorld = (/** @type {{ x: number, z: number, yaw: number }} */ c, /** @type {number} */ lx, /** @type {number} */ lz) => [r2(c.x + lx * Math.cos(c.yaw) + lz * Math.sin(c.yaw)), r2(c.z - lx * Math.sin(c.yaw) + lz * Math.cos(c.yaw))];
 
 // ---- the clumps of snow on the fir tiers: a seeded handful per fir, on one side (the wind's), more where the tree is bigger ------------------------------------------
 export const CLUMPS_PER_FIR = 3;
-export function clumps(k, i) {
+export function clumps(/** @type {{ tiers: number }} */ k, /** @type {number} */ i) {
   const rng = mulberry32((0x636c6d70 ^ Math.imul(i + 1, 0x9e3779b1)) >>> 0);
   const wind = rng() * 6.28;
   const out = [];
