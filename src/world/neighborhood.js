@@ -403,7 +403,7 @@ export function build(scene, { water = {}, wind, gateEnds = [] } = /** @type {{ 
     moments,
     // Dusk porch and window light (world/neighborhoodglow.js).
     // PLACE JOBS (src/jobs/places/neighborhood.js): the bird-seed job has a squirrel at the feeder, so WHILE a job runs the feeder-raid moment sits out (jobQuiet, as in the park).
-    life: (/** @type {{ scene?: object, dusk?: boolean, tier?: { name?: string } }} */ { scene: into, dusk, tier } = {}) => { const glow = addPorchGlow(into, lots, { dusk, tier }); return { update() {}, dispose() { glow?.dispose(); }, jobQuiet(/** @type {boolean} */ on) { const at = moments.indexOf(raid); if (on && at >= 0) moments.splice(at, 1); else if (!on && at < 0) moments.splice(0, 0, raid); } }; },
+    life: (/** @type {{ scene?: import('three').Scene, dusk?: boolean, tier?: { name?: string } }} */ { scene: into, dusk, tier } = {}) => { const glow = addPorchGlow(into, lots, { dusk, tier }); return { update() {}, dispose() { glow?.dispose(); }, jobQuiet(/** @type {boolean} */ on) { const at = moments.indexOf(raid); if (on && at >= 0) moments.splice(at, 1); else if (!on && at < 0) moments.splice(0, 0, raid); } }; },
     puddles,
     // The colour the hemisphere fill bounces up off this area's floor
     // (game/walk.js). It is the LAWN's own hex from the b.ground() call at the
