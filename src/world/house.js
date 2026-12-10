@@ -44,7 +44,7 @@ import {
   skirtMesh, lampGroup, partsKit, kitBox, kitFace, kitMesh, FRONT_DOOR_W, furnitureMesh, flatsMesh, standInMesh,
   cellarLidMeshes, secretBookcaseGroup, plankMesh, pawMarksMesh, findParts, houseSconceSpots,
 } from './houseparts.js';
-import { fullLevels } from '../houselevels.js';
+import { fullLevels } from '../houselevels.js'; import { addDadShow } from './dadshow.js';
 import { createHouseLife } from './houselife.js';
 import {
   HOUSE_KNOCKABLES, HOUSE_HIDES, HOUSE_MICE, HOUSE_YARN_SPOTS, HOUSE_SCENICS, HOUSE_FINDS,
@@ -692,7 +692,7 @@ function buildPlan(/** @type {THREE.Scene} */ scene, /** @type {ReturnType<typeo
       }
       scene.add(g);
     });
-    const { parts, fading } = furnish(scene, material, START_LEVEL, plan.traversal);
+    const { parts, fading } = furnish(scene, material, START_LEVEL, plan.traversal); if (old) addDadShow(scene, 'tv', [25.4, levelY('cellar') + 0.95, -0.52, Math.PI], null, 'cellar'); // a little TV on the cellar's barrels
     // the front door's two leaves, each a pivot at its hinge (west, east), or null when shut for good
     const pivots = [...sectionMeshes.values()].map((m) => m.userData.doorPivot).filter(Boolean)
       .sort((a, b) => a.position.x - b.position.x);
