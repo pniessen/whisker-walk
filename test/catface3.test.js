@@ -341,7 +341,7 @@ describe('B6, the shell ears', () => {
         expect(ear.children).toHaveLength(0);
         expect(old.children).toHaveLength(1);
         expect(Math.abs(ear.position.x)).toBeGreaterThan(Math.abs(old.position.x));
-        expect(ear.position.y).toBeLessThan(old.position.y);
+        if (breed !== 'persian') expect(ear.position.y).toBeLessThan(old.position.y); // the Persian's own ear set sits on the skull (test/persianears.test.js)
         expect(ear.rotation.x).toBeLessThan(0);
         expect(ear.rotation.z).toBeCloseTo(old.rotation.z, 9); // the animator's lean, as built
         const pts = headVerts(cat, ear), oldPts = headVerts(was, old);

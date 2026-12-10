@@ -14,12 +14,12 @@ export const REACT = Object.freeze({ radius: 2.1, rise: 7, fall: 1.15, leafPush:
 export const RIPPLE = Object.freeze({ life: 1.2, rise: 1.5, step: 0.45, rain: 0.2, points: 10, maxR: 1.35 });
 export const PETALS = Object.freeze({ life: 2.0, count: 12, touch: 1.15, rest: 7, gravity: 3.6 });
 
-const hash = (n) => { let h = (n * 374761393 + 668265263) | 0; h = (h ^ (h >>> 13)) * 1274126177; return ((h ^ (h >>> 16)) >>> 0) / 4294967296; };
+const hash = (/** @type {number} */ n) => { let h = (n * 374761393 + 668265263) | 0; h = (h ^ (h >>> 13)) * 1274126177; return ((h ^ (h >>> 16)) >>> 0) / 4294967296; };
 const TAU = Math.PI * 2;
-const bump = (p, c, w) => { let d = Math.abs(p - c); d = Math.min(d, 1 - d); return Math.max(0, 1 - d / w) ** 1.5; };
+const bump = (/** @type {number} */ p, /** @type {number} */ c, /** @type {number} */ w) => { let d = Math.abs(p - c); d = Math.min(d, 1 - d); return Math.max(0, 1 - d / w) ** 1.5; };
 
 /** The jungle's hour at walk time t: { dawn, noon, dusk, mist, shaft, glow, warm: [r, g, b] }, each 0..1 (shaft and glow can pass 1). Pure; the walk starts in the morning. */
-export function dayAt(t) {
+export function dayAt(/** @type {number} */ t) {
   const p = ((t / DAY) + 0.12) % 1;
   const dawn = bump(p, 0.05, 0.2); const noon = bump(p, 0.42, 0.22); const dusk = bump(p, 0.78, 0.2);
   const night = bump(p, 0.92, 0.16); // pass 9: the deep of the night, between the dusk and the next dawn (about fifty seconds of each 420 are properly dark)
@@ -33,13 +33,13 @@ export function dayAt(t) {
 }
 
 /** A brush of foliage: `react` per piece (a Float32Array the caller keeps), eased from the cat's distance; fills away-from-her unit vectors. Returns how many pieces newly stirred. */
-export function brush(pieces, react, awayX, awayZ, cat, dt, moving) {
+export function brush(/** @type {{ cx?: number, cz?: number }[]} */ pieces, /** @type {Float32Array} */ react, /** @type {Float32Array} */ awayX, /** @type {Float32Array} */ awayZ, /** @type {{ x: number, z: number }} */ cat, /** @type {number} */ dt, /** @type {boolean} */ moving) {
   let stirred = 0;
   const R = REACT.radius;
   for (let i = 0; i < pieces.length; i++) {
     const p = pieces[i];
     if (p.cx === undefined) { react[i] = 0; continue; }
-    const dx = p.cx - cat.x; const dz = p.cz - cat.z; const d = Math.hypot(dx, dz);
+    const dx = p.cx - cat.x; const dz = /** @type {number} */ (p.cz) - cat.z; const d = Math.hypot(dx, dz);
     const near = d < R ? (1 - d / R) ** 0.7 * (moving ? 1 : REACT.quiet) : 0;
     const was = react[i];
     if (near > react[i]) react[i] += (near - react[i]) * Math.min(1, dt * REACT.rise); else react[i] *= Math.exp(-dt * REACT.fall);
@@ -50,7 +50,7 @@ export function brush(pieces, react, awayX, awayZ, cat, dt, moving) {
 }
 
 /** The offset a stirred piece takes: pushed away from her, plus a quick shiver that dies with it. Fills out {x, z}. */
-export function brushOffset(p, react, ax, az, t, out) {
+export function brushOffset(/** @type {{ push: number, ph: number }} */ p, /** @type {number} */ react, /** @type {number} */ ax, /** @type {number} */ az, /** @type {number} */ t, /** @type {{ x: number, z: number }} */ out) {
   const r = react;
   const push = p.push * r; const sh = REACT.wobble * r * r * Math.sin(t * 11 + p.ph * 3);
   out.x = ax * push + sh; out.z = az * push - sh * 0.7;
@@ -65,10 +65,10 @@ export function createPool(/** @type {{ ripples?: number, bursts?: number }} */ 
   let ringNext = 0; let burstNext = 0; let seeds = 0; let lastRing = { x: 1e9, z: 1e9 }; let nextRain = 0;
   return {
     rings, burstSet,
-    ripple(x, y, z, big = 1) { const r = rings[ringNext++ % rings.length]; Object.assign(r, { on: true, x, y, z, age: 0, big }); },
-    burst(x, y, z, rgb) { const b = burstSet[burstNext++ % burstSet.length]; Object.assign(b, { on: true, age: 0, x, y, z, rgb, seed: ++seeds }); },
+    ripple(/** @type {number} */ x, /** @type {number} */ y, /** @type {number} */ z, big = 1) { const r = rings[ringNext++ % rings.length]; Object.assign(r, { on: true, x, y, z, age: 0, big }); },
+    burst(/** @type {number} */ x, /** @type {number} */ y, /** @type {number} */ z, /** @type {number[]} */ rgb) { const b = burstSet[burstNext++ % burstSet.length]; Object.assign(b, { on: true, age: 0, x, y, z, rgb, seed: ++seeds }); },
     /** wading: a ring each step in the river; in a shower, drops land round her */
-    step(t, cat, rain, dt, moving) {
+    step(/** @type {number} */ t, /** @type {{ x: number, z: number }} */ cat, /** @type {number} */ rain, /** @type {number} */ dt, /** @type {boolean} */ moving) {
       const wet = P.riverDist(cat.x, cat.z) < P.RIVER_W + 0.25;
       if (wet && moving && Math.hypot(cat.x - lastRing.x, cat.z - lastRing.z) > RIPPLE.step) {
         this.ripple(cat.x, P.jungleY(cat.x, cat.z) + P.RIVER_DEPTH + 0.02, cat.z, 1); lastRing = { x: cat.x, z: cat.z };
@@ -83,7 +83,7 @@ export function createPool(/** @type {{ ripples?: number, bursts?: number }} */ 
       return null;
     },
     /** touching a flowering shrub: its petals burst (each shrub rests afterwards) */
-    touch(t, cat, shrubs, hexRgb) {
+    touch(/** @type {number} */ t, /** @type {{ x: number, z: number }} */ cat, /** @type {{ x: number, z: number, s: number, pal: number }[]} */ shrubs, /** @type {(pal: number) => number[]} */ hexRgb) {
       for (let i = 0; i < shrubs.length; i++) {
         const s = shrubs[i];
         if (Math.hypot(s.x - cat.x, s.z - cat.z) > PETALS.touch * s.s) continue;
@@ -92,9 +92,9 @@ export function createPool(/** @type {{ ripples?: number, bursts?: number }} */ 
       }
       return false;
     },
-    advance(dt) { for (const r of rings) if (r.on && (r.age += dt) > RIPPLE.life) r.on = false; for (const b of burstSet) if (b.on && (b.age += dt) > PETALS.life) b.on = false; },
+    advance(/** @type {number} */ dt) { for (const r of rings) if (r.on && (r.age += dt) > RIPPLE.life) r.on = false; for (const b of burstSet) if (b.on && (b.age += dt) > PETALS.life) b.on = false; },
     /** one ring's point k (0..RIPPLE.points-1): { x, y, z, g } with g the brightness 0..1 (0 when idle) */
-    ringPoint(r, k, out) {
+    ringPoint(/** @type {{ on: boolean, x: number, y: number, z: number, age: number, big: number }} */ r, /** @type {number} */ k, /** @type {{ x: number, y: number, z: number, g: number }} */ out) {
       if (!r.on) { out.g = 0; return out; }
       const u = r.age / RIPPLE.life; const rad = (0.15 + RIPPLE.maxR * (1 - (1 - u) ** 2)) * r.big;
       const a = (k / RIPPLE.points) * TAU + r.age * 0.4;
@@ -102,7 +102,7 @@ export function createPool(/** @type {{ ripples?: number, bursts?: number }} */ 
       return out;
     },
     /** one burst petal k (0..PETALS.count-1) */
-    petalPoint(b, k, out) {
+    petalPoint(/** @type {{ on: boolean, age: number, x: number, y: number, z: number, rgb: number[], seed: number }} */ b, /** @type {number} */ k, /** @type {{ x: number, y: number, z: number, g: number }} */ out) {
       if (!b.on) { out.g = 0; return out; }
       const a = hash(b.seed * 31 + k * 7) * TAU; const sp = 0.8 + 1.6 * hash(b.seed * 17 + k * 3 + 1); const up = 1.2 + 1.8 * hash(b.seed * 13 + k * 5 + 2);
       const t = b.age; const swirl = 0.5 * Math.sin(t * 3 + k);
