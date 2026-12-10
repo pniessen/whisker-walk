@@ -1,0 +1,31 @@
+<!doctype html><meta charset="utf-8"><title>Bamboo Mist: the boardwalk at dusk (flat mock-up)</title>
+<!-- Flat picture of mood and sizes only, not the game's renderer or final art. window.__ready, window.__shot(name) with name = view. The cat's eye, about 0.5 m up. -->
+<body style="margin:0;background:#1d2a2c">
+<svg width="960" height="540" viewBox="0 0 960 540">
+<defs>
+<linearGradient id="sky" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#3b5560"/><stop offset="0.55" stop-color="#8fa9a6"/><stop offset="1" stop-color="#b9c9c2"/></linearGradient>
+<linearGradient id="fog" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#c3d3cc" stop-opacity="0"/><stop offset="0.5" stop-color="#c3d3cc" stop-opacity="0.8"/><stop offset="1" stop-color="#c3d3cc" stop-opacity="0"/></linearGradient>
+</defs>
+<rect width="960" height="540" fill="url(#sky)"/>
+<g id="far" opacity="0.28" fill="#4d7a5c"></g>
+<g id="mid" opacity="0.55" fill="#3f7050"></g>
+<rect y="170" width="960" height="190" fill="url(#fog)"/>
+<polygon points="0,330 960,330 960,540 0,540" fill="#5f8a96"/>
+<g id="planks"></g>
+<g fill="#6a5a44"><rect x="238" y="300" width="9" height="62"/><rect x="722" y="300" width="9" height="62"/><rect x="170" y="355" width="12" height="90"/><rect x="788" y="355" width="12" height="90"/></g>
+<g><rect x="650" y="190" width="6" height="150" fill="#6a5a44"/><rect x="620" y="190" width="70" height="6" fill="#6a5a44"/>
+<g fill="#e0b24a" stroke="#7a5a18"><rect x="628" y="196" width="8" height="40"/><rect x="643" y="196" width="8" height="52"/><rect x="658" y="196" width="8" height="34"/><rect x="673" y="196" width="8" height="46"/></g></g>
+<g stroke="#4a5558" fill="none" stroke-width="3"><path d="M330 330 V270 Q330 240 340 232"/></g>
+<ellipse cx="332" cy="262" rx="14" ry="20" fill="#9aa8aa"/><circle cx="342" cy="228" r="7" fill="#9aa8aa"/><path d="M348 226 l24 4" stroke="#c09040" stroke-width="3"/>
+<g transform="translate(470,430)"><ellipse cx="0" cy="0" rx="38" ry="26" fill="#b57a42"/><circle cx="0" cy="-36" r="22" fill="#b57a42"/><polygon points="-20,-52 -12,-70 -4,-52" fill="#b57a42"/><polygon points="4,-52 12,-70 20,-52" fill="#b57a42"/><path d="M-30 12 Q-60 -10 -48 -40" stroke="#b57a42" stroke-width="9" fill="none"/></g>
+<rect width="960" height="540" fill="#1d2a3c" opacity="0.18"/>
+<text x="16" y="526" fill="#e7efe9" font-size="14" font-family="sans-serif">boardwalk at dusk: cool fog, a heron on its post, a chime on its post, the cat on the planks. Flat mock-up.</text>
+</svg>
+<script>
+const NS='http://www.w3.org/2000/svg';let r=7;const rnd=()=>(r=(r*16807)%2147483647)/2147483647;
+function stalks(id,n,y0,y1,w){const g=document.getElementById(id);for(let i=0;i<n;i++){const x=rnd()*960,wd=w*(0.7+rnd()*0.6);const e=document.createElementNS(NS,'rect');e.setAttribute('x',x);e.setAttribute('y',y0-rnd()*60);e.setAttribute('width',wd);e.setAttribute('height',y1);g.appendChild(e)}}
+stalks('far',60,0,360,7);stalks('mid',34,-20,340,13);
+const p=document.getElementById('planks');
+for(let i=0;i<14;i++){const t=i/13,y=540-Math.pow(t,0.55)*205,w=520*(1-t)+90*t,e=document.createElementNS(NS,'rect');e.setAttribute('x',480-w/2);e.setAttribute('y',y);e.setAttribute('width',w);e.setAttribute('height',Math.max(5,26*(1-t)+2));e.setAttribute('fill',i%2?'#a98558':'#b8956a');e.setAttribute('stroke','#6a5237');p.appendChild(e)}
+window.__ready=true;window.__shot=(n)=>n;
+</script></body>
