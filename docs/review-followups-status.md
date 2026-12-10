@@ -21,7 +21,7 @@ since have merged. "Queued" means the name is in a list and its code is not on `
 | 2 | Co-walks pay both cats; "Together you found N" | **DONE on main** | `src/game/netevents.js:219-226` (a find a co-walker made pays this cat too, in rooms that agree on `game/together.js`; "got there first" remains only where they do not); `src/coop/words.js:35` (`coop.tally`) |
 | 3 | The apprentice path (clan deeds, warrior ceremony) | **HELD for the owner**: it changes the save format | Review row 3 says so. What exists today: roles by walk count and role quests (PRs #307, #309). No apprentice-by-deeds code found |
 | 4 | One paw sink worth wanting | **DONE on main** (den wishes); **DONE behind a flag** (weekly cart, bigger den) | `src/denwishes.js`, `features/editions.json:66` (on); `src/cart.js`, `features/editions.json:67` (`?cart`, off); Playroom upstairs behind `?upstairs=1` (commit `205f91ee8`) |
-| 5 | Fewer, bigger rewards (pay "Spotted a pigeon" once) | **HELD for the owner**: needs the children's playtest first (the 9-year-old may like the drip) | Nothing built; the review row says "playtest first" |
+| 5 | Fewer, bigger rewards (pay "Spotted a pigeon" once) | **HELD for the owner**: needs the children's playtest first (the younger child may like the drip) | Nothing built; the review row says "playtest first" |
 | 6 | One "needs two" moment per job when two cats walk | **DONE behind a flag** | `src/jobs/needstwo.js:1-3`; `features/editions.json:55` (`?needstwo=1`, off) |
 | 7 | Couch co-op: the second child picks their own cat and earns their own paws | **HELD for the owner**: changes the save format | Review row 7 (the couch spec's Option B). Couch mode itself is on (`features/editions.json:82`) with a shared cat |
 | 8 | A first-week path for a stranger's child | **DONE behind a flag** | `src/ui/firstweek.js:19` (`?firstweek=1`), called from `src/ui/nextthing.js:162-163`; `features/editions.json:61` (off) |
@@ -79,5 +79,5 @@ since have merged. "Queued" means the name is in a list and its code is not on `
    and the Reef wreck and ledge** (C/worst-ten rows 4, 9, 6, 7, 10).
 4. **Try "needs two" and the weekly race best with the two of them together** (`?needstwo=1`, `?raceweek=1`). They are the only
    changes built for the pair, both are off, and the race best is built to never set one child against the other.
-5. **Decide the apprentice path for the 11-year-old** (row 3, a save-format decision). It is the largest thing the review asked for
+5. **Decide the apprentice path for the older child** (row 3, a save-format decision). It is the largest thing the review asked for
    that serves what she loves, and it is waiting only on a yes.
