@@ -1,0 +1,295 @@
+// The play-fight dance (?flow=1, off by default, never saved; docs/research/2026-12-07-fluid-fights.md, direction A,
+// first slice). A stand-in for the fight panel: the same `ui` object clanfight.js draws through (showChallenge,
+// showFight, hide, key), so the rules (fight.js), the pill, the wire events and the save are the panel's own.
+//
+// What differs while a fight is on:
+//   - no sheet: a small score strip at the top, and the clue as a soft icon floating over the other cat, whose body
+//     shows it too (flowTell, read by clanfightstage.js);
+//   - the walk's own controls answer: touch paw / meow / photo buttons are Pounce / Swipe / Dodge, a pad's
+//     A / X / B, the keys Space / E / Q (1 2 3 still work), and a sideways push of the stick or keys is a Dodge;
+//   - an answer counts only once the tell has fully shown (TELL_SHOWN), and speed never matters after that;
+//   - results are short (fightactions.js flowActionTime, FLOW_BEAT).
+// "Show buttons" (H, L1) brings the panel back for the rest of the walk: the easy way, today's fight sheet.
+//
+// While it is the fight's, <body> carries `flow-fighting`: answerChallenge (fightanswer.js) reads it to send the
+// touch and pad actions here as key('touch:meow') / key('pad:interact'), and main.js to leave the pad on the walk.
+// Like fightui.js it imports nothing that stores anything.
+import * as THREE from 'three';
+import './flowfight.css';
+import './flowfightwords.js';
+import { createFightUi, fightScore, MOVE_LABELS, FIGHT_TEACH } from './fightui.js';
+import { BUTTONS } from '../fight.js';
+import { flowActionTime, FLOW_BEAT } from '../fightactions.js';
+import { phrase } from '../clanphrases.js';
+import { escapeHtml } from '../escapehtml.js';
+import { pawify } from './pawicon.js';
+import { teachFor } from '../fightmoves.js';
+import { tvState } from '../tvseam.js';
+
+export const flowOn = (search = globalThis.location?.search ?? '') => /[?&]flow=1(?:&|$)/.test(search);
+
+/** @typedef {{ id: string, name: string, used?: boolean }} Special */
+/** @typedef {{ phase: string, round: number, wins: number, losses: number, line?: string | null, clue?: { icon: string, text: string } | null, specials?: Special[] }} FightModel */
+/** @typedef {import('../fightactions.js').Round} Round */
+/** @typedef {{ reducedMotion?: boolean, ground?: { flat?: boolean, y: (x: number, z: number) => number } | null }} FrameSession */
+
+export const TELL_SHOWN = 0.5;   // s of the clue before an answer counts: the tell has fully shown
+export const SIDESTEP_PUSH = 0.6; // a stick or key push this far sideways is a Dodge...
+const SIDESTEP_REST = 0.3;        // ...once it has been this near rest since the last one
+const TELL_UP = 0.95;             // m above the ground the icon floats
+
+// ---- the tell in the other cat's body ---------------------------------------
+const TELL_BUILD = 0.5;  // s the shape takes to build (TELL_SHOWN)
+const CREEP = 0.3;       // m a crouching cat creeps toward her
+const WIGGLE = 0.14;     // rad of its hindquarter wiggle
+const REAR = 0.4;        // rad nose-up of a raised paw
+const ROCK = 0.07;       // m a backing cat rocks as it gathers itself
+const ease = (/** @type {number} */ u) => { const k = u > 0 ? Math.min(1, u) : 0; return k * k * (3 - 2 * k); };
+
+// `frame` is the intruder's clue frame (fightactions.js makeFrame), already in
+// its clue pose and, for a charge, backed up. `t` is seconds of the clue.
+// Reduced motion: a held pose, with the charge already backed up.
+export function flowTell(/** @type {{ along: number, roll: number, pitch: number }} */ frame, /** @type {string | null} */ move, /** @type {number} */ t, /** @type {boolean} */ reducedMotion, /** @type {number} */ backUp) {
+  if (reducedMotion) {
+    if (move === 'charge') frame.along = -backUp;
+    return frame;
+  }
+  const k = ease(t / TELL_BUILD);
+  const s = Math.max(0, Number.isFinite(t) ? t : 0);
+  if (move === 'pounce') {
+    frame.along = CREEP * ease(s / 2);
+    frame.roll = WIGGLE * k * Math.sin(14 * s);
+  } else if (move === 'swipe') {
+    frame.pitch = k * (REAR + 0.1 * Math.sin(7 * s));
+  } else if (move === 'charge') {
+    frame.along += ROCK * k * Math.sin(9 * s);
+  }
+  return frame;
+}
+
+const TIMING_FLOW = (/** @type {boolean} */ reducedMotion) => ({ actionTime: (/** @type {object} */ e) => flowActionTime(/** @type {Round} */ (e), reducedMotion), beatTime: FLOW_BEAT });
+export const FLOW = Object.freeze({ timing: TIMING_FLOW, actionTime: flowActionTime, beatTime: FLOW_BEAT, tell: flowTell });
+
+// ---- the controls -------------------------------------------------------------
+const PRESS = Object.freeze({
+  touch: Object.freeze({ pounce: 'pounce', meow: 'swipe', camera: 'dodge' }),
+  pad: Object.freeze({ pounce: 'pounce', interact: 'swipe', meow: 'dodge' }),
+  key: Object.freeze({ ' ': 'pounce', e: 'swipe', q: 'dodge', 1: 'pounce', 2: 'swipe', 3: 'dodge' }),
+});
+// The walk's touch buttons while a fight is on: [data-action, move, picture].
+const TOUCH_BUTTONS = Object.freeze([['pounce', 'pounce', '⬆️'], ['meow', 'swipe', '💥'], ['camera', 'dodge', '💨']]);
+
+function hintFor(/** @type {boolean} */ hasSpecials) {
+  const pad = tvState.input === 'pad';
+  const touch = !pad && globalThis.document?.body?.classList?.contains?.('touch-mode');
+  const line = phrase(pad ? 'flow.hintPad' : touch ? 'flow.hintTouch' : 'flow.hintKeys');
+  return pad && hasSpecials ? `${line} · ${phrase('flow.hintPadSpecial')}` : line;
+}
+
+// The strip's HTML. `picked` is the special a pad has picked (or null).
+export function renderFlowHtml(/** @type {FightModel} */ { wins, losses, line, specials = [] }, picked = /** @type {string | null} */ (null), hint = hintFor(specials.length > 0)) {
+  const head = typeof line === 'string' && line ? line : phrase('flow.watch');
+  return '<div class="flow-score">' + fightScore(wins, losses) + '</div>'
+    + `<div class="flow-line">${pawify(escapeHtml(head))}</div>`
+    + '<div class="flow-extra">'
+    + specials.map((/** @type {Special} */ m, /** @type {number} */ i) => `<button type="button" class="flow-special${m.id === picked ? ' picked' : ''}" data-move="${escapeHtml(m.id)}"${m.used ? ' disabled' : ''}>${escapeHtml(m.name)}<span class="fight-key">${escapeHtml(String(BUTTONS.length + 1 + i))}</span></button>`).join('')
+    + `<button type="button" class="flow-panel" data-flow-panel>${escapeHtml(phrase('flow.panel'))}</button>`
+    + '</div>'
+    + `<div class="flow-hint">${escapeHtml(hint)}</div>`
+    + `<div class="flow-hint">${escapeHtml(FIGHT_TEACH + teachFor(specials.map((/** @type {Special} */ m) => m.id)))}</div>`;
+}
+
+/**
+ * @param {HTMLElement} root the #hud element
+ * @param {{ onFight?: () => void, onBackOff?: () => void, onMove?: (m: string) => void,
+ *   player?: { engaged?: boolean, stickInput?: (out: { x: number, z: number }) => { x: number, z: number } } | null, camera?: THREE.Camera | null }} opts
+ */
+export function createFlowFightUi(root, opts = {}) {
+  const { onMove = () => {}, player = null, camera = null } = opts;
+  const panel = createFightUi(root, opts);
+  let easy = false;       // "Show buttons": the panel, for the rest of the walk
+  let model = /** @type {FightModel | null} */ (null); // the latest showFight model, while a fight is on
+  let strip = /** @type {HTMLElement | null} */ (null);
+  let tell = /** @type {HTMLElement | null} */ (null);
+  let lastHtml = '';
+  let lastTell = '';
+  let age = 0;            // s the clue now shown has been up
+  let ageRound = -1;
+  let rested = false;     // the stick has been at rest since the last sidestep
+  let picked = /** @type {string | null} */ (null);
+  const relabelled = /** @type {{ el: HTMLElement, label: string | null }[]} */ ([]);
+  const stick = { x: 0, z: 0 };
+  const at = new THREE.Vector3();
+
+  const body = () => globalThis.document?.body ?? null;
+  const unused = () => (model?.specials ?? []).filter((/** @type {Special} */ m) => !m.used);
+
+  function play(/** @type {string} */ move) {
+    if (!model || easy || model.phase !== 'clue' || age < TELL_SHOWN) return;
+    onMove(move);
+  }
+
+  const label = (/** @type {string} */ move) => MOVE_LABELS[/** @type {keyof typeof MOVE_LABELS} */ (move)];
+
+  function relabel() {
+    if (relabelled.length) return;
+    for (const [action, move, picture] of TOUCH_BUTTONS) {
+      const el = /** @type {HTMLElement | null} */ (root.querySelector?.(`.tui-btn[data-action="${action}"]`) ?? null);
+      if (!el) continue;
+      relabelled.push({ el, label: el.getAttribute('aria-label') });
+      el.setAttribute('data-flow', `${picture}\n${label(move)}`);
+      el.setAttribute('aria-label', label(move));
+    }
+  }
+
+  function drop() {
+    strip?.remove();
+    tell?.remove();
+    strip = null;
+    tell = null;
+    lastHtml = '';
+    lastTell = '';
+    for (const { el, label } of relabelled) {
+      el.removeAttribute('data-flow');
+      if (label !== null) el.setAttribute('aria-label', label);
+    }
+    relabelled.length = 0;
+    root.classList.remove('flow-fighting');
+    body()?.classList?.remove('flow-fighting');
+  }
+
+  function showPanel() {
+    if (!model) return;
+    easy = true;
+    drop();
+    panel.showFight(model);
+  }
+
+  function onClick(/** @type {Event} */ e) {
+    const target = /** @type {Element | null} */ (e?.target);
+    const el = target?.closest?.('[data-flow-panel], [data-move]');
+    if (!el) return;
+    const move = el.getAttribute('data-move');
+    if (move === null) showPanel();
+    else if (unused().some((/** @type {Special} */ m) => m.id === move)) play(move);
+  }
+
+  function draw() {
+    if (!strip) {
+      strip = document.createElement('div');
+      strip.className = 'hud-flow';
+      strip.addEventListener('click', onClick);
+      root.appendChild(strip);
+      tell = document.createElement('div');
+      tell.className = 'flow-tell';
+      tell.setAttribute('role', 'img');
+      root.appendChild(tell);
+    }
+    const html = renderFlowHtml(/** @type {FightModel} */ (model), picked);
+    if (html !== lastHtml) { strip.innerHTML = html; lastHtml = html; }
+    relabel();
+    root.classList.add('flow-fighting');
+    body()?.classList?.add('flow-fighting');
+  }
+
+  // A pad's special: Y picks the next unused one, R1 plays it.
+  function pickNext() {
+    const left = unused();
+    if (!left.length) return;
+    picked = left[(left.findIndex((/** @type {Special} */ m) => m.id === picked) + 1) % left.length].id;
+    draw();
+  }
+
+  function press(/** @type {string} */ k) {
+    const cut = k.indexOf(':');
+    const source = cut > 0 ? k.slice(0, cut) : 'key';
+    const name = cut > 0 ? k.slice(cut + 1) : k.toLowerCase();
+    if (source === 'pad' && name === 'camera') return pickNext();
+    if (source === 'pad' && name === 'zoomIn') {
+      if (unused().some((/** @type {Special} */ m) => m.id === picked)) play(/** @type {string} */ (picked));
+      return;
+    }
+    if ((source === 'pad' && name === 'zoomOut') || (source === 'key' && name === 'h')) return showPanel();
+    const table = /** @type {Record<string, Record<string, string>>} */ (PRESS)[source];
+    if (table && Object.hasOwn(table, name)) { play(table[name]); return; }
+    if (source === 'key' && name.length === 1) {
+      const s = (model?.specials ?? [])['4567'.indexOf(name)];
+      if (s && !s.used) play(s.id);
+    }
+  }
+
+  // The icon over the other cat, kept on screen whatever the camera does.
+  function placeTell(/** @type {FrameSession} */ s, /** @type {{ x: number, z: number } | null} */ foeAt) {
+    if (!tell || !model) return;
+    const clue = model.phase === 'clue' ? model.clue : null;
+    const key = clue ? `${model.round}|${clue.icon}` : '';
+    if (key !== lastTell) {
+      lastTell = key;
+      tell.textContent = clue ? clue.icon : '';
+      tell.setAttribute('aria-label', clue ? clue.text : '');
+      tell.className = `flow-tell${clue ? ' on' : ''}${s.reducedMotion ? ' still' : ''}`;
+    }
+    if (!clue || !camera || !foeAt) return;
+    const y = s.ground && !s.ground.flat ? s.ground.y(foeAt.x, foeAt.z) : 0;
+    at.set(foeAt.x, y + TELL_UP, foeAt.z).project(camera);
+    if (!Number.isFinite(at.x) || !Number.isFinite(at.y)) return;
+    tell.style.left = `${Math.max(8, Math.min(92, 50 + at.x * 50))}%`;
+    tell.style.top = `${Math.max(22, Math.min(78, 50 - at.y * 50))}%`;
+  }
+
+  // A push that starts sideways is a Dodge. Screen left or right, whatever the
+  // camera does, from the touch circle, a pad's stick or the A / D / arrow keys.
+  function sidestep() {
+    if (!player?.stickInput || player.engaged === false) return; // never from the pause card
+    player.stickInput(stick);
+    if (Math.hypot(stick.x, stick.z) < SIDESTEP_REST) { rested = true; return; }
+    if (!rested || Math.abs(stick.x) < SIDESTEP_PUSH || Math.abs(stick.x) <= Math.abs(stick.z)) return;
+    rested = false;
+    play('dodge');
+  }
+
+  return {
+    flow: FLOW,
+    get showing() { return model && !easy ? 'fight' : panel.showing; },
+    get easy() { return easy; },
+    showChallenge(/** @type {Parameters<typeof panel.showChallenge>[0]} */ m) {
+      model = null;
+      drop();
+      panel.showChallenge(m);
+    },
+    showFight(/** @type {FightModel} */ m) {
+      if (!model) { picked = null; age = 0; ageRound = -1; rested = false; }
+      model = m;
+      if (easy) { panel.showFight(m); return; }
+      if (panel.showing) panel.hide(); // the pill
+      draw();
+    },
+    hide() {
+      model = null;
+      drop();
+      panel.hide();
+    },
+    // Each frame of the rounds (clanfight.js), after the cats are placed.
+    frame(/** @type {number} */ dt, /** @type {FrameSession} */ s, /** @type {{ x: number, z: number } | null} */ foeAt) {
+      if (!model || easy) return;
+      if (model.phase !== 'clue' || model.round !== ageRound) {
+        age = 0;
+        ageRound = model.phase === 'clue' ? model.round : -1;
+        if (model.phase !== 'clue') rested = false;
+      }
+      if (model.phase === 'clue') age += dt;
+      placeTell(s, foeAt);
+      sidestep();
+    },
+    key(/** @type {string} */ k) {
+      if (!model || easy) return panel.key(k);
+      if (typeof k === 'string') press(k);
+      return true;
+    },
+  };
+}
+
+// What the walk builds: the panel as it was, unless the address says ?flow=1.
+export function createFightUiFor(/** @type {HTMLElement} */ root, /** @type {Parameters<typeof createFlowFightUi>[1]} */ opts) {
+  return flowOn() ? createFlowFightUi(root, opts) : createFightUi(root, opts);
+}

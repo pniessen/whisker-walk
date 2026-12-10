@@ -48,9 +48,16 @@
 import { hash01 } from './warehouselook.js';
 import { CALLS, EAR, loudness } from './roofssound.js';
 
+/** @typedef {{ x: number, y?: number, z: number }} Pt */
+/** @typedef {Pt & { group?: { position: Pt }, pos?: Pt, flying?: boolean, fleeing?: boolean }} Pigeon */
+/** @typedef {{ bees: Pt, gulls: Pt, bells: Pt, accordion?: Pt, till?: Pt }} ZoneSpots */
+/** @typedef {{ getContext: () => AudioContext | null | undefined, getMaster: () => GainNode | null | undefined, isMuted?: () => boolean }} MarketAudio */
+/** @typedef {{ osc: AudioScheduledSourceNode, g: GainNode, end: number }} Sounding */
+/** @typedef {(typeof CALLS)[keyof typeof CALLS]} Call */
+
 export const MARKET_SOUND_SALT = 131;
 
-const note = (f, at, dur) => Object.freeze({ f, at, dur });
+const note = /** @param {number} f @param {number} at @param {number} dur */ (f, at, dur) => Object.freeze({ f, at, dur });
 const G4 = 392, A4 = 440, B4 = 493.88, D5 = 587.33, E5 = 659.25, FS5 = 739.99, G5 = 783.99;
 // A happy little fiddle tune in G, 0.3 s a step.
 export const MUSIC = Object.freeze({
@@ -122,6 +129,7 @@ export const VOICE = Object.freeze({
 });
 // beauty pass 13: capBeds(g, max) scales every bed's gain by one factor when their sum is over max (the Treehouse's pass 14 pattern)
 export const BED_MAX = 0.04;
+/** @param {Record<string, number>} g @param {number} [max] */
 export function capBeds(g, max = BED_MAX) { let s = 0; for (const k in g) s += g[k]; if (s <= max || s <= 0) return g; const f = max / s; for (const k in g) g[k] *= f; return g; }
 const MAX_SOUNDING = 16; // a transient sound may start only while fewer than this are sounding
 const BIRD_N = 40;
@@ -136,8 +144,8 @@ const MUSIC_N = 0;
 const STALL_N = 10;
 const PIGEON_N = 20;
 
-const posOf = (p) => p?.group?.position ?? p?.pos ?? p;
-const dist = (a, b) => Math.hypot(a.x - b.x, (a.y ?? 0) - (b.y ?? 0), a.z - b.z);
+const posOf = /** @param {Pigeon} p */ (p) => p?.group?.position ?? p?.pos ?? p;
+const dist = /** @param {Pt} a @param {Pt} b */ (a, b) => Math.hypot(a.x - b.x, (a.y ?? 0) - (b.y ?? 0), a.z - b.z);
 
 // createMarketSound(audio, { pigeons, musician, stalls }) -> { update(dt, catPos, t), bell(), dispose() }.
 // `audio` the game's (src/audio.js: getContext, getMaster, isMuted);
@@ -145,21 +153,22 @@ const dist = (a, b) => Math.hypot(a.x - b.x, (a.y ?? 0) - (b.y ?? 0), a.z - b.z)
 // with `pos` or `group.position`, skipped while `flying` or `fleeing`;
 // `musician` their pitch ({ x, z }) or null; `stalls` the four treat stalls'
 // middles ({ x, z }). `t` (the walk's seconds) is not read: the clocks run on dt.
-export function createMarketSound(audio, { pigeons = [], musician = null, stalls = [], chimes = [], zones = null } = /** @type {any} */ ({})) {
+/** @param {MarketAudio} audio @param {{ pigeons?: Pigeon[] | null, musician?: Pt | null, stalls?: Pt[], chimes?: Pt[], zones?: ZoneSpots | null }} [opts] */
+export function createMarketSound(audio, { pigeons = [], musician = null, stalls = [], chimes = [], zones = null } = {}) {
   let walk = 0;
   let ac = /** @type {AudioContext | null} */ (null);
   let master = /** @type {GainNode | null} */ (null);
   let noise = /** @type {AudioBuffer | null} */ (null);
   let broken = false;
   let gone = false;
-  const sounding = []; // { osc, g, end } in the context's time (osc: an oscillator or a buffer source)
+  const sounding = /** @type {Sounding[]} */ ([]); // { osc, g, end } in the context's time (osc: an oscillator or a buffer source)
 
   // the tune
   let tuneAt = MUSIC.rest * hash01(MUSIC_N, 0, MARKET_SOUND_SALT);
   let noteI = 0;
   // the stalls' and the pigeons' clocks
   const stallCount = stalls.map(() => 0);
-  const gapOf = (n, k, every) => every[0] + (every[1] - every[0]) * hash01(n, k, MARKET_SOUND_SALT);
+  const gapOf = /** @param {number} n @param {number} k @param {readonly number[]} every */ (n, k, every) => every[0] + (every[1] - every[0]) * hash01(n, k, MARKET_SOUND_SALT);
   const stallDue = stalls.map((_, j) => gapOf(STALL_N + j, 0, CHATTER.every));
   let part = 0.35;
   let crowd = 0;
@@ -167,8 +176,8 @@ export function createMarketSound(audio, { pigeons = [], musician = null, stalls
   let birdDue = gapOf(BIRD_N, 0, DAYPART.every);
   const chimeNext = chimes.map(() => 0);
   const chimeIn = chimes.map(() => false);
-  const pigeonCount = [];
-  const pigeonDue = [];
+  const pigeonCount = /** @type {number[]} */ ([]);
+  const pigeonDue = /** @type {number[]} */ ([]);
 
   const muted = () => audio?.isMuted?.() !== false;
 
@@ -208,11 +217,11 @@ export function createMarketSound(audio, { pigeons = [], musician = null, stalls
     return ac;
   }
 
-  const prune = (now) => {
+  const prune = /** @param {number} now */ (now) => {
     for (let i = sounding.length - 1; i >= 0; i--) if (sounding[i].end <= now) sounding.splice(i, 1);
   };
   // an ended node lets go of what it was joined to
-  const letGo = (...nodes) => () => {
+  const letGo = /** @param {...{ disconnect: () => void }} nodes */ (...nodes) => () => {
     for (const n of nodes) {
       try {
         n.disconnect();
@@ -223,6 +232,7 @@ export function createMarketSound(audio, { pigeons = [], musician = null, stalls
   };
 
   // one tone: `type` at f -> to Hz from t0 for dur s, rising over attack to amp
+  /** @param {AudioContext} c @param {OscillatorType} type @param {number} f @param {number} to @param {number} t0 @param {number} dur @param {number} attack @param {number} amp */
   function tone(c, type, f, to, t0, dur, attack, amp) {
     const osc = c.createOscillator();
     const g = c.createGain();
@@ -233,7 +243,7 @@ export function createMarketSound(audio, { pigeons = [], musician = null, stalls
     g.gain.setValueAtTime(FLOOR, t0);
     g.gain.linearRampToValueAtTime(Math.max(amp, FLOOR * 2), t0 + attack);
     g.gain.exponentialRampToValueAtTime(FLOOR, t0 + dur);
-    osc.connect(g).connect(master);
+    osc.connect(g).connect(/** @type {GainNode} */ (master));
     osc.onended = letGo(osc, g);
     osc.start(t0);
     osc.stop(t0 + dur + 0.05);
@@ -241,6 +251,7 @@ export function createMarketSound(audio, { pigeons = [], musician = null, stalls
   }
 
   // `fn(c, now)` with the context, if there is one to play on
+  /** @param {(c: AudioContext, now: number) => void} fn */
   function withBus(fn) {
     const c = bus();
     if (!c) return;
@@ -253,6 +264,7 @@ export function createMarketSound(audio, { pigeons = [], musician = null, stalls
     }
   }
 
+  /** @param {AudioContext} c */
   function noiseBuffer(c) {
     if (noise) return noise;
     const n = Math.max(1, Math.round(NOISE_S * (c.sampleRate || 44100)));
@@ -263,9 +275,10 @@ export function createMarketSound(audio, { pigeons = [], musician = null, stalls
   }
 
   // stall j's k-th murmur: two or three bursts, at loudness l
+  /** @param {number} j @param {number} k @param {number} l */
   function murmur(j, k, l) {
     const n = STALL_N + j;
-    const h = (s) => hash01(n, k * 16 + s, MARKET_SOUND_SALT);
+    const h = /** @param {number} s */ (s) => hash01(n, k * 16 + s, MARKET_SOUND_SALT);
     withBus((c, now) => {
       const buf = noiseBuffer(c);
       const bursts = 2 + (h(1) < 0.5 ? 0 : 1);
@@ -286,7 +299,7 @@ export function createMarketSound(audio, { pigeons = [], musician = null, stalls
         g.gain.setValueAtTime(FLOOR, t0);
         g.gain.linearRampToValueAtTime(amp, t0 + 0.06);
         g.gain.exponentialRampToValueAtTime(FLOOR, t0 + len);
-        src.connect(bp).connect(g).connect(master);
+        src.connect(bp).connect(g).connect(/** @type {GainNode} */ (master));
         src.onended = letGo(src, bp, g);
         const offset = h(15 - b) * Math.max(0, NOISE_S - len - 0.05);
         src.start(t0, offset, len + 0.05);
@@ -296,6 +309,7 @@ export function createMarketSound(audio, { pigeons = [], musician = null, stalls
     });
   }
 
+  /** @param {number} l */
   function coo(l) {
     const amp = CALLS.pigeon.gain * l;
     if (amp < QUIET) return;
@@ -304,6 +318,7 @@ export function createMarketSound(audio, { pigeons = [], musician = null, stalls
     });
   }
 
+  /** @param {Call} call @param {number} l */
   function chirp(call, l) {
     const amp = call.gain * l;
     if (amp < QUIET) return;
@@ -312,6 +327,7 @@ export function createMarketSound(audio, { pigeons = [], musician = null, stalls
     });
   }
 
+  /** @param {boolean} quiet @param {Pt | null} catPos */
   function stepTune(quiet, catPos) {
     const notes = MUSIC.notes;
     // a long frame (or a walk picked up a long way in): no backlog of plays
@@ -325,7 +341,7 @@ export function createMarketSound(audio, { pigeons = [], musician = null, stalls
       const when = tuneAt + n.at;
       if (when > walk + LOOKAHEAD) break;
       if (!quiet && musician && when >= walk - LATE) {
-        const amp = MUSIC.gain * loudness(dist(catPos, musician), MUSIC.ear);
+        const amp = MUSIC.gain * loudness(dist(/** @type {Pt} */ (catPos), musician), MUSIC.ear);
         if (amp >= QUIET) withBus((c, now) => tone(c, MUSIC.type, n.f, n.f, now + Math.max(0, when - walk), n.dur, MUSIC.attack, amp));
       }
       noteI++;
@@ -341,6 +357,7 @@ export function createMarketSound(audio, { pigeons = [], musician = null, stalls
   let nightW = 0;
   const nightAt = { cricket: 0, box: 12, murmur: 0 };
   const bed = { air: /** @type {{ src: AudioBufferSourceNode, f: BiquadFilterNode, g: GainNode } | null} */ (null), made: false, extra: /** @type {{ burble: { kind: string, src: AudioBufferSourceNode | null, osc: OscillatorNode[], g: GainNode }, banter: { kind: string, src: AudioBufferSourceNode | null, osc: OscillatorNode[], g: GainNode }, accordion: { kind: string, src: AudioBufferSourceNode | null, osc: OscillatorNode[], g: GainNode } } | null} */ (null), tillDue: 6, tillN: 0, chord: -1, water: /** @type {{ src: AudioBufferSourceNode, g: GainNode } | null} */ (null), bees: /** @type {{ o: OscillatorNode, lfo: OscillatorNode, g: GainNode } | null} */ (null), wGain: 0, bGain: 0, gullDue: 0, bellDue: 0, gullN: 0, bellN: 0, greeted: false };
+  /** @param {AudioContext} c */
   function makeBeds(c) {
     bed.made = true;
     try {
@@ -353,7 +370,7 @@ export function createMarketSound(audio, { pigeons = [], musician = null, stalls
       lp.Q.value = 0.45;
       const g = c.createGain();
       g.gain.value = 0;
-      src.connect(lp).connect(g).connect(master);
+      src.connect(lp).connect(g).connect(/** @type {GainNode} */ (master));
       src.start();
       bed.water = { src, g };
       const o = c.createOscillator();
@@ -370,19 +387,19 @@ export function createMarketSound(audio, { pigeons = [], musician = null, stalls
       bp.Q.value = 3;
       const g2 = c.createGain();
       g2.gain.value = 0;
-      o.connect(bp).connect(g2).connect(master);
+      o.connect(bp).connect(g2).connect(/** @type {GainNode} */ (master));
       o.start();
       lfo.start();
       bed.bees = { o, lfo, g: g2 };
       // beauty pass 13: the fountain's bubbling (noise through a narrow band that sweeps, chopped quickly), the fish stall's banter (a murmur
       // through a vowel-like band, chopped at a syllable's pace) and an accordion (three triangles in a chord that changes slowly, a little tremolo)
-      const mk = (kind, band, q, lfos) => {
+      const mk = /** @param {string} kind @param {number} band @param {number} q @param {[string, number, number][]} lfos */ (kind, band, q, lfos) => {
         const src = c.createBufferSource(); src.buffer = noiseBuffer(c); src.loop = true;
         const bp = c.createBiquadFilter(); bp.type = 'bandpass'; bp.frequency.value = band; bp.Q.value = q;
         const am = c.createGain(); am.gain.value = 0.5;
         const g = c.createGain(); g.gain.value = 0;
-        src.connect(bp).connect(am).connect(g).connect(master);
-        const osc = [];
+        src.connect(bp).connect(am).connect(g).connect(/** @type {GainNode} */ (master));
+        const osc = /** @type {OscillatorNode[]} */ ([]);
         for (const [to, f, depth] of lfos) { const l = c.createOscillator(); l.frequency.value = f; const lg = c.createGain(); lg.gain.value = depth; l.connect(lg).connect(to === 'f' ? bp.frequency : am.gain); l.start(); osc.push(l); }
         src.start();
         return { kind, src, osc, g };
@@ -391,14 +408,14 @@ export function createMarketSound(audio, { pigeons = [], musician = null, stalls
       const alp = c.createBiquadFilter(); alp.type = 'lowpass'; alp.frequency.value = 1500; alp.Q.value = 0.4;
       const am = c.createGain(); am.gain.value = 0.85; const trem = c.createOscillator(); trem.frequency.value = 5.2; const tg = c.createGain(); tg.gain.value = 0.15; trem.connect(tg).connect(am.gain);
       const voices = ZONES.accordion.chords[0].map((f, i) => { const o = c.createOscillator(); o.type = i === 1 ? 'sawtooth' : 'triangle'; o.frequency.value = f; o.connect(alp); o.start(); return o; });
-      alp.connect(am).connect(acc).connect(master);
+      alp.connect(am).connect(acc).connect(/** @type {GainNode} */ (master));
       trem.start();
       bed.extra = { burble: mk('burble', 1100, 5, [['f', 3.1, 380], ['a', 6.3, 0.5]]), banter: mk('banter', 520, 1.4, [['f', 0.37, 140], ['a', 3.9, 0.5]]), accordion: { kind: 'accordion', src: null, osc: [...voices, trem], g: acc } };
     } catch {
       bed.water = bed.bees = bed.extra = null; // no beds on a context that cannot make them; the rest plays on
     }
   }
-  const ease = (node, to, now) => {
+  const ease = /** @param {{ gain: AudioParam }} node @param {number} to @param {number} now */ (node, to, now) => {
     try {
       node.gain.setTargetAtTime(to, now, ZONES.ease);
     } catch {
@@ -407,7 +424,7 @@ export function createMarketSound(audio, { pigeons = [], musician = null, stalls
   };
 
   return {
-    update(dt, catPos) {
+    update(/** @type {number} */ dt, /** @type {Pt | null} */ catPos) {
       if (gone) return;
       walk += Number.isFinite(dt) && dt > 0 ? dt : 0;
       const quiet = muted() || !catPos;
@@ -502,7 +519,7 @@ export function createMarketSound(audio, { pigeons = [], musician = null, stalls
         g.gain.setValueAtTime(FLOOR, now);
         g.gain.linearRampToValueAtTime(0.05 * level, now + 0.5);
         g.gain.exponentialRampToValueAtTime(FLOOR, now + 2.8);
-        src.connect(lp).connect(g).connect(master);
+        src.connect(lp).connect(g).connect(/** @type {GainNode} */ (master));
         src.onended = letGo(src, lp, g);
         src.start(now);
         src.stop(now + 2.9);
@@ -563,7 +580,7 @@ export function createMarketSound(audio, { pigeons = [], musician = null, stalls
     },
     // beauty pass 8: the night's sound (marketlife.js through the weather, every frame): w 0..1; crickets, a music-box phrase far off,
     // a low murmur of the late market and the fountain louder (zones() reads nightW)
-    night(w, t) {
+    night(/** @type {number} */ w, /** @type {number} */ t) {
       if (gone || muted() || !(w > 0.05)) { nightW = 0; return; }
       nightW = w;
       if (t >= nightAt.cricket) {
@@ -580,7 +597,7 @@ export function createMarketSound(audio, { pigeons = [], musician = null, stalls
       }
     },
     // beauty pass 10: the crowd, every frame (marketrhythm.js): -0.6 lunch lull .. 1 afternoon rush
-    crowd(k) {
+    crowd(/** @type {number} */ k) {
       if (Number.isFinite(k)) crowd = Math.min(1, Math.max(-0.6, k));
     },
     // beauty pass 10: the fiddler plays a few bars for her (she sat still within earshot); d her distance
@@ -599,9 +616,9 @@ export function createMarketSound(audio, { pigeons = [], musician = null, stalls
     },
     // beauty pass 12 (marketvoice.js): her voice and moves, each a soft little sound by her distance d: 'coo' (the pigeons answer a meow),
     // 'fiddle' (the fiddler's two answering notes), 'knock' (a landing on a crate), 'bike' (the delivery bicycle's bell, two dings), 'tink' (the parked bicycle's bell trembling as she passes)
-    voice(kind, d = 0) {
+    voice(/** @type {string} */ kind, d = 0) {
       if (gone || muted()) return;
-      const spec = VOICE[kind];
+      const spec = VOICE[/** @type {keyof typeof VOICE} */ (kind)];
       if (!spec) return;
       const l = loudness(d, spec.ear);
       if (!(l > 0)) return;
@@ -609,11 +626,11 @@ export function createMarketSound(audio, { pigeons = [], musician = null, stalls
       withBus((c, now) => spec.notes.forEach(([f, to, at, len, k = 1]) => tone(c, spec.type, f, to, now + at, len, spec.attack, spec.gain * l * k)));
     },
     // the part of the day: 0 morning .. 1 evening (marketlife.js)
-    setPart(p) {
+    setPart(/** @type {number} */ p) {
       if (Number.isFinite(p)) part = Math.min(1, Math.max(0, p));
     },
     // beauty pass 5: the zone beds' gains for her spot this frame (marketlife.js, every frame)
-    zones(dt, catPos) {
+    zones(/** @type {number} */ dt, /** @type {Pt | null} */ catPos) {
       if (gone || !zones) return;
       const quiet = muted() || !catPos;
       const c = bus();
@@ -621,7 +638,7 @@ export function createMarketSound(audio, { pigeons = [], musician = null, stalls
       try {
         if (!bed.made) makeBeds(c);
         const now = c.currentTime;
-        const fd = Math.hypot(catPos.x - ZONES.water.at.x, catPos.z - ZONES.water.at.z);
+        const fd = Math.hypot(/** @type {Pt} */ (catPos).x - ZONES.water.at.x, /** @type {Pt} */ (catPos).z - ZONES.water.at.z);
         const gains = {
           water: quiet ? 0 : (1 + 0.6 * nightW) * ZONES.water.gain * loudness(fd, ZONES.water.ear),
           bees: quiet ? 0 : ZONES.bees.gain * loudness(dist(catPos, zones.bees), ZONES.bees.ear),
@@ -673,7 +690,7 @@ export function createMarketSound(audio, { pigeons = [], musician = null, stalls
       });
     },
     // the first stall she comes up to says hello with three rising notes; true once it has played
-    greetNear(catPos) {
+    greetNear(/** @type {Pt | null} */ catPos) {
       if (gone || muted() || !catPos || !zones) return false;
       const hit = chimes.some((q) => dist(catPos, q) < ZONES.greet.near);
       if (!hit) return false;

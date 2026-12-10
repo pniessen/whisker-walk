@@ -1,4 +1,4 @@
-import * as THREE from 'three';
+/** @import { Hex, Cover, BackAnchor, GridVert, BackOpts, LatheRow, WingShape } from '../types/catfound.js' */ import * as THREE from 'three';
 import { mergeGeometries, mergeVertices } from 'three/examples/jsm/utils/BufferGeometryUtils.js';
 import { litMaterial } from '../render/materials.js';
 import { TORSO, deformTorso, shellInflate, torsoUnitAt } from './torso.js';
@@ -47,27 +47,27 @@ const WING_SPOT = 0xffffff;
 const SEAT = 0.0025;
 const WING_SEAT = 0.004;
 
-const colourCache = new Map();
-function rgb(hex) {
+const colourCache = /** @type {Map<Hex, THREE.Color>} */ (new Map());
+function rgb(/** @type {Hex} */ hex) {
   if (hex instanceof THREE.Color) return hex;
   let c = colourCache.get(hex);
   if (!c) { c = new THREE.Color(hex); colourCache.set(hex, c); }
   return c;
 }
-const mix = (a, b, t) => rgb(a).clone().lerp(rgb(b), t);
-const shade = (hex, k) => rgb(hex).clone().multiplyScalar(k);
+const mix = (/** @type {Hex} */ a, /** @type {Hex} */ b, /** @type {number} */ t) => rgb(a).clone().lerp(rgb(b), t);
+const shade = (/** @type {Hex} */ hex, /** @type {number} */ k) => rgb(hex).clone().multiplyScalar(k);
 
 // --- the surface ----------------------------------------------------------
 
-const smooth = (e0, e1, x) => { const t = Math.min(1, Math.max(0, (x - e0) / (e1 - e0))); return t * t * (3 - 2 * t); };
-const coverK = (uy, cover) => (cover === 'fur' ? 1 : cover === 'shell' ? shellInflate(uy) : shellInflate(uy) * CAPE.inflate);
+const smooth = (/** @type {number} */ e0, /** @type {number} */ e1, /** @type {number} */ x) => { const t = Math.min(1, Math.max(0, (x - e0) / (e1 - e0))); return t * t * (3 - 2 * t); };
+const coverK = (/** @type {number} */ uy, /** @type {Cover} */ cover) => (cover === 'fur' ? 1 : cover === 'shell' ? shellInflate(uy) : shellInflate(uy) * CAPE.inflate);
 
 // The outer surface over the undeformed unit direction u, body-local (before
 // the body's scale): the fur (torso.js torsoSurface), a coat shell (inflated
 // by shellInflate, as model.js coatShell) or the cape's cloth (model.js
 // capePoint: the shell's inflation, CAPE.inflate more, and its hem flared out
 // sideways — nothing on the back, where the flare is 0).
-function coverLocal(ux, uy, uz, cover, out) {
+function coverLocal(/** @type {number} */ ux, /** @type {number} */ uy, /** @type {number} */ uz, /** @type {Cover} */ cover, /** @type {THREE.Vector3} */ out) {
   const [x, y, z] = deformTorso(ux, uy, uz);
   const k = TORSO.R * coverK(uy, cover);
   out.set(x * k, y * k, z * k);
@@ -75,18 +75,18 @@ function coverLocal(ux, uy, uz, cover, out) {
   return out;
 }
 const _u = new THREE.Vector3();
-function coverScaled(u, cover, bodyScale, out = new THREE.Vector3()) {
+function coverScaled(/** @type {THREE.Vector3} */ u, /** @type {Cover} */ cover, /** @type {readonly number[]} */ bodyScale, out = new THREE.Vector3()) {
   _u.copy(u).normalize();
   return coverLocal(_u.x, _u.y, _u.z, cover, out).multiply(_v3(bodyScale));
 }
 const _sv = new THREE.Vector3();
-const _v3 = (a) => _sv.set(a[0], a[1], a[2]);
+const _v3 = (/** @type {ArrayLike<number>} */ a) => _sv.set(a[0], a[1], a[2]);
 
 // The point on the outer surface over the unit direction `dir`, in the
 // body-SCALED frame (divide by bodyScale to enter the body's own frame), its
 // outward normal, and the forward tangent there (toward the head, -z, made
 // perpendicular to the normal). `lift` moves the point out along the normal.
-export function backAnchor(dir, { bodyScale, cover = 'fur' }, lift = 0) {
+export function backAnchor(/** @type {readonly number[]} */ dir, /** @type {{ bodyScale: readonly number[], cover?: Cover }} */ { bodyScale, cover = 'fur' }, lift = 0) {
   const u = new THREE.Vector3(...dir).normalize();
   const at = coverScaled(u, cover, bodyScale);
   const t1 = new THREE.Vector3().crossVectors(u, Math.abs(u.x) < 0.9 ? new THREE.Vector3(1, 0, 0) : new THREE.Vector3(0, 1, 0)).normalize();
@@ -103,7 +103,7 @@ export function backAnchor(dir, { bodyScale, cover = 'fur' }, lift = 0) {
 
 // The item frame on an anchor: x to the side, y = n out of the back, z toward
 // the tail.
-function frameOf(anchor) {
+function frameOf(/** @type {BackAnchor} */ anchor) {
   const y = anchor.n.clone().normalize();
   const z = anchor.fwd.clone().negate().normalize();
   const x = new THREE.Vector3().crossVectors(y, z).normalize();
@@ -112,7 +112,7 @@ function frameOf(anchor) {
 
 // Turn geometry built in the item frame onto the anchor (body-scaled frame),
 // then bring it into the body's frame by 1 / bodyScale (counter-scaled).
-export function placeOnBack(geo, anchor, bodyScale) {
+export function placeOnBack(/** @type {THREE.BufferGeometry} */ geo, /** @type {BackAnchor} */ anchor, /** @type {readonly number[]} */ bodyScale) {
   geo.applyMatrix4(frameOf(anchor));
   geo.scale(1 / bodyScale[0], 1 / bodyScale[1], 1 / bodyScale[2]);
   return geo;
@@ -122,7 +122,7 @@ export function placeOnBack(geo, anchor, bodyScale) {
 // surface, measured along the ray from the body's centre through it.
 const _p = new THREE.Vector3(), _l = new THREE.Vector3(), _s = new THREE.Vector3();
 const _ua = [0, 0, 0];
-function clearance(geo, cover, bodyScale, which = /** @type {THREE.Vector3 | null} */ (null)) {
+function clearance(/** @type {THREE.BufferGeometry} */ geo, /** @type {Cover} */ cover, /** @type {readonly number[]} */ bodyScale, which = /** @type {THREE.Vector3 | null} */ (null)) {
   const p = geo.attributes.position;
   let low = Infinity;
   for (let i = 0; i < p.count; i++) {
@@ -138,17 +138,17 @@ function clearance(geo, cover, bodyScale, which = /** @type {THREE.Vector3 | nul
 
 // How far along the anchor's normal item-frame geometry must be lifted so its
 // closest vertex is `gap` off the surface.
-function seatLift(geo, anchor, cover, bodyScale, gap) {
+function seatLift(/** @type {THREE.BufferGeometry} */ geo, /** @type {BackAnchor} */ anchor, /** @type {Cover} */ cover, /** @type {readonly number[]} */ bodyScale, /** @type {number} */ gap) {
   return gap - clearance(geo.clone().applyMatrix4(frameOf(anchor)), cover, bodyScale);
 }
 // The anchor over `dir`, lifted so `geo` (item frame) rests `gap` off the surface.
-export function seatedAnchor(geo, dir, cover, bodyScale, gap) {
+export function seatedAnchor(/** @type {THREE.BufferGeometry} */ geo, /** @type {readonly number[]} */ dir, /** @type {Cover} */ cover, /** @type {readonly number[]} */ bodyScale, /** @type {number} */ gap) {
   const lift = seatLift(geo, backAnchor(dir, { bodyScale, cover }), cover, bodyScale, gap);
   return backAnchor(dir, { bodyScale, cover }, lift);
 }
 // Straps (body-scaled frame) brought into the body's frame and merged with
 // the placed item.
-function withStraps(item, straps, bodyScale) {
+function withStraps(/** @type {THREE.BufferGeometry} */ item, /** @type {THREE.BufferGeometry[]} */ straps, /** @type {readonly number[]} */ bodyScale) {
   for (const g of straps) g.scale(1 / bodyScale[0], 1 / bodyScale[1], 1 / bodyScale[2]);
   const geo = mergeGeometries([item, ...straps]);
   geo.computeVertexNormals();
@@ -159,9 +159,9 @@ function withStraps(item, straps, bodyScale) {
 
 // A grid of nu × nv vertices: f(i, j) -> { p, c, out? }; `out` hints which
 // way the faces point (the winding is flipped if the hints disagree).
-function grid(nu, nv, { wrapU = false } = {}, f) {
+/** @param {number} nu @param {number} nv @param {{ wrapU?: boolean }} opts @param {(i: number, j: number) => GridVert} f */ function grid(nu, nv, { wrapU = false } = {}, f) {
   const pos = new Float32Array(nu * nv * 3), col = new Float32Array(nu * nv * 3);
-  const hints = [];
+  const hints = /** @type {[number, THREE.Vector3][]} */ ([]);
   for (let i = 0; i < nu; i++) {
     for (let j = 0; j < nv; j++) {
       const k = i * nv + j, v = f(i, j), c = rgb(v.c);
@@ -185,19 +185,19 @@ function grid(nu, nv, { wrapU = false } = {}, f) {
   geo.computeVertexNormals();
   return orient(geo, hints);
 }
-function orient(geo, hints) {
+function orient(/** @type {THREE.BufferGeometry} */ geo, /** @type {[number, THREE.Vector3][]} */ hints) {
   if (!hints.length) return geo;
   const n = geo.attributes.normal;
   let vote = 0;
   for (const [k, out] of hints) vote += n.getX(k) * out.x + n.getY(k) * out.y + n.getZ(k) * out.z;
   if (vote < 0) {
-    const ix = geo.index.array;
+    const ix = /** @type {THREE.BufferAttribute} */ (geo.index).array;
     for (let t = 0; t < ix.length; t += 3) { const s = ix[t + 1]; ix[t + 1] = ix[t + 2]; ix[t + 2] = s; }
     geo.computeVertexNormals();
   }
   return geo;
 }
-function paint(geo, colour) {
+function paint(/** @type {THREE.BufferGeometry} */ geo, /** @type {Hex | ((x: number, y: number, z: number) => Hex)} */ colour) {
   const p = geo.attributes.position, col = new Float32Array(p.count * 3);
   for (let i = 0; i < p.count; i++) {
     const c = rgb(typeof colour === 'function' ? colour(p.getX(i), p.getY(i), p.getZ(i)) : colour);
@@ -211,7 +211,7 @@ function paint(geo, colour) {
 // segmented box whose every point is carried onto the rounded surface.
 // rbPoint(q, h, r, off) is the same projection for any point q on (or
 // outside) the plain box, `off` further out along the surface normal.
-function rbPoint(q, h, r, off = 0) {
+function rbPoint(/** @type {THREE.Vector3} */ q, /** @type {number[]} */ h, /** @type {number} */ r, off = 0) {
   const inner = new THREE.Vector3(
     Math.max(-(h[0] - r), Math.min(h[0] - r, q.x)),
     Math.max(-(h[1] - r), Math.min(h[1] - r, q.y)),
@@ -221,7 +221,7 @@ function rbPoint(q, h, r, off = 0) {
   n.normalize();
   return [inner.addScaledVector(n, r + off), n];
 }
-function roundedBox(h, r, segs, colour) {
+function roundedBox(/** @type {number[]} */ h, /** @type {number} */ r, /** @type {[number, number, number]} */ segs, /** @type {Hex | ((x: number, y: number, z: number) => Hex)} */ colour) {
   let geo = /** @type {any} */ (new THREE.BoxGeometry(2 * h[0], 2 * h[1], 2 * h[2], ...segs));
   geo.deleteAttribute('uv');
   geo.deleteAttribute('normal');
@@ -237,7 +237,7 @@ function roundedBox(h, r, segs, colour) {
 }
 
 // A lathe round `axis` from `base`: rows [t, r, colour] (t along the axis).
-function lathe(rows, sides, base, axis) {
+function lathe(/** @type {LatheRow[]} */ rows, /** @type {number} */ sides, /** @type {THREE.Vector3} */ base, /** @type {THREE.Vector3} */ axis) {
   const a = axis.clone().normalize();
   const u = new THREE.Vector3().crossVectors(a, Math.abs(a.y) < 0.9 ? new THREE.Vector3(0, 1, 0) : new THREE.Vector3(1, 0, 0)).normalize();
   const w = new THREE.Vector3().crossVectors(a, u);
@@ -249,7 +249,7 @@ function lathe(rows, sides, base, axis) {
 }
 
 // A thin wedge (a fin): triangle a, b, c, `thick` through, along `n`.
-function fin(a, b, c, n, thick, hex) {
+function fin(/** @type {THREE.Vector3} */ a, /** @type {THREE.Vector3} */ b, /** @type {THREE.Vector3} */ c, /** @type {THREE.Vector3} */ n, /** @type {number} */ thick, /** @type {Hex} */ hex) {
   const h = n.clone().normalize().multiplyScalar(thick / 2);
   const P = [a, b, c].flatMap((v) => [v.clone().add(h), v.clone().sub(h)]);
   const geo = new THREE.BufferGeometry();
@@ -265,10 +265,10 @@ function fin(a, b, c, n, thick, hex) {
 
 // The surface direction at body-local direction height uz and angle phi from
 // the top (toward +x): u = (r sin phi, r cos phi, uz), r = sqrt(1 - uz²).
-const ringDir = (uz, phi) => { const r = Math.sqrt(1 - uz * uz); return new THREE.Vector3(r * Math.sin(phi), r * Math.cos(phi), uz); };
+const ringDir = (/** @type {number} */ uz, /** @type {number} */ phi) => { const r = Math.sqrt(1 - uz * uz); return new THREE.Vector3(r * Math.sin(phi), r * Math.cos(phi), uz); };
 // Where a cape's cloth ends round the flank at height uz (its edge, a = 1),
 // the shorter of the standing and the sitting cloth.
-function capeEdge(uz) {
+function capeEdge(/** @type {number} */ uz) {
   return Math.min(...[CAPE, CAPE_SIT].map((C) => {
     const s = Math.min(1, Math.max(0, (uz - C.zFront) / (C.zBackSide - C.zFront)));
     return s < 0.5 ? C.wrapFront + (C.wrapMid - C.wrapFront) * smooth(0, 0.5, s) : C.wrapMid + (C.wrapBack - C.wrapMid) * smooth(0.5, 1, s);
@@ -279,7 +279,7 @@ function capeEdge(uz) {
 // front of the shoulder at that height to phi STRAP.to — over a cape, ending
 // just above its hem.
 export const STRAP = Object.freeze({ uz: -0.45, from: 0.5, to: 2.3, out: 0.004, width: 0.016, thick: 0.004, hemGap: 0.1 });
-function strap(from, side, cover, bodyScale, steps) {
+function strap(/** @type {THREE.Vector3} */ from, /** @type {number} */ side, /** @type {Cover} */ cover, /** @type {readonly number[]} */ bodyScale, /** @type {number} */ steps) {
   const fl = new THREE.Vector3(from.x / bodyScale[0], from.y / bodyScale[1], from.z / bodyScale[2]);
   const u0 = new THREE.Vector3(...torsoUnitAt(fl.toArray()));
   const uz0 = u0.z, phi0 = Math.atan2(Math.abs(u0.x), u0.y);
@@ -293,7 +293,7 @@ function strap(from, side, cover, bodyScale, steps) {
     const w = [g * g * g, 3 * g * g * f, 3 * g * f * f, f * f * f];
     path.push([0, 1].map((c) => w.reduce((a, wk, q) => a + wk * Q[q][c], 0)));
   }
-  const C = [], N = [];
+  const C = /** @type {THREE.Vector3[]} */ ([]), N = /** @type {THREE.Vector3[]} */ ([]);
   for (const [uz, phi] of path) {
     const u = ringDir(uz, side * phi);
     const P = coverScaled(u, cover, bodyScale);
@@ -332,12 +332,12 @@ function strap(from, side, cover, bodyScale, steps) {
 // buckle; a small pocket on the tail end; two grey straps.
 export const PACK = Object.freeze({ dir: [0, 0.94, 0.18], size: [0.216, 0.115, 0.175], r: 0.04, bend: 0.5, puff: 0.016, belly: 0.07, k: 1.35 });
 // the flap, the buckle and the pocket (the Tiny Backpack's trims)
-function packTrims(h, lift, simple, K) {
+function packTrims(/** @type {number[]} */ h, /** @type {number} */ lift, /** @type {boolean} */ simple, /** @type {number} */ K) {
   // the flap: over the top's front half and down the front face, 3 mm off it,
   // its edges tucked onto the pack; the tongue longer in the middle
   const [fi, fj] = simple ? [5, 6] : [8, 9];
   const fw = h[0] - 0.008 * K, frontRows = Math.round(fj * 0.35);
-  const tongue = (x) => (0.012 - 0.03 * (x / fw) ** 2) * K;
+  const tongue = (/** @type {number} */ x) => (0.012 - 0.03 * (x / fw) ** 2) * K;
   const flap = grid(fi, fj, {}, (i, j) => {
     const x = -fw + (2 * fw * i) / (fi - 1);
     let q;
@@ -375,14 +375,14 @@ const HAY = Object.freeze({ size: 1.2, straw: 0xd9b75a, dark: 0xb8963e, light: 0
   stalks: [0xecd27e, 0xd9b75a, 0xb8963e] });
 const BASKET = Object.freeze({ size: 1, light: 0xc8935a, dark: 0x96643a, rim: 0x7a4e2c, twine: 0x8a5a32, bandX: 0, bandW: 0.007, off: 0.003, arch: 0.07,
   stalks: [0x4f9a3a, 0x3f7e30, 0x6cb04a], leaf: [0x4f9a3a, 0x3f7e30], petals: [0xf2a0c0, 0xf2e04e, 0xfdfaf2, 0xe0607a, 0xb48ae0] });
-function hayColour(h) {
+/** @param {number[]} h @returns {(x: number, y: number, z: number) => Hex} */ function hayColour(h) {
   return (x, y, z) => {
     if (y < -h[1] + 0.012) return shade(HAY.dark, 0.85);
     if (Math.abs(x) > h[0] - 0.014) return (Math.round(y * 160) + Math.round(z * 140)) & 1 ? HAY.cut : HAY.dark;
     return [HAY.straw, HAY.light, HAY.dark][(((Math.round(y * 70) + 2 * Math.round(z * 55)) % 3) + 3) % 3];
   };
 }
-function basketColour(h) {
+/** @param {number[]} h @returns {(x: number, y: number, z: number) => Hex} */ function basketColour(h) {
   const B = BASKET;
   return (x, y, z) => {
     if (y > h[1] - 0.008) return (Math.round(x * 90) + 3 * Math.round(z * 90)) % 4 ? B.leaf[Math.round(x * 50 + z * 30) & 1] : B.petals[(((Math.round(x * 45) + 2 * Math.round(z * 45)) % 5) + 5) % 5];
@@ -392,7 +392,7 @@ function basketColour(h) {
 }
 // two twine bands round the bale's short way (in y-z), loose stalks out of its top and ends
 // (one band where bandX is 0: the basket's handle, over its middle)
-function hayTrims(h, lift, simple, /** @type {any} */ L = HAY) {
+function hayTrims(/** @type {number[]} */ h, /** @type {number} */ lift, /** @type {boolean} */ simple, /** @type {any} */ L = HAY) {
   const around = simple ? 12 : 24;
   const bands = (L.bandX ? [-1, 1] : [1]).map((side) => grid(around, 2, { wrapU: true }, (i, j) => {
     const th = (2 * Math.PI * i) / around + Math.PI / 4;
@@ -422,7 +422,7 @@ function hayTrims(h, lift, simple, /** @type {any} */ L = HAY) {
 }
 
 // `hay`: HAY (the bale) or BASKET (the Flower Basket), or nothing (the Tiny Backpack)
-function backpack({ bodyScale, cover, simple, fx }, hay = /** @type {typeof HAY | typeof BASKET | null} */ (null)) {
+function backpack(/** @type {BackOpts} */ { bodyScale, cover, simple, fx }, hay = /** @type {typeof HAY | typeof BASKET | null} */ (null)) {
   const sz = hay ? hay.size : 1;
   const h = [PACK.size[0] / 2 * fx * sz, PACK.size[1] / 2 * sz, PACK.size[2] / 2 * sz], K = PACK.k;
   const lift = h[1];   // the item frame's origin is on the surface; the pack stands on it
@@ -431,7 +431,7 @@ function backpack({ bodyScale, cover, simple, fx }, hay = /** @type {typeof HAY 
   const parts = hay ? [body, ...hayTrims(h, lift, simple, hay)] : [body, ...packTrims(h, lift, simple, K)];
   // soft: the top domes up to PACK.puff in the middle and the sides belly out
   // (x × 1 + PACK.belly at mid-height); then the whole pack bends to the back
-  const free = (v, hv) => Math.max(0, 1 - (v / hv) ** 2);
+  const free = (/** @type {number} */ v, /** @type {number} */ hv) => Math.max(0, 1 - (v / hv) ** 2);
   for (const g of parts) {
     const p = g.attributes.position;
     for (let i = 0; i < p.count; i++) {
@@ -463,7 +463,7 @@ function backpack({ bodyScale, cover, simple, fx }, hay = /** @type {typeof HAY 
 // Built at the brief's sizes and scaled by `k` (fix round 1: 1.2×, and moved
 // back from z 0.1, so the walk camera sees it past the head).
 export const JETPACK = Object.freeze({ dir: [0, 0.94, 0.17], k: 1.2, plate: [0.15, 0.025, 0.17], plateR: 0.011, tankX: 0.055, tankR: 0.04, tankL: 0.2, flameDir: [0, -0.32, 1] });
-function jetpack({ bodyScale, cover, simple, fx }) {
+function jetpack(/** @type {BackOpts} */ { bodyScale, cover, simple, fx }) {
   const J = JETPACK;
   const h = [J.plate[0] / 2 * fx, J.plate[1] / 2, J.plate[2] / 2];
   const plate = roundedBox(h, J.plateR, simple ? [3, 1, 3] : [5, 2, 5], (x, y) => (y > 0 ? shade(JETPACK_DARK, 1.25) : JETPACK_DARK));
@@ -472,7 +472,7 @@ function jetpack({ bodyScale, cover, simple, fx }) {
   const parts = [plate];
   const R = J.tankR, L = J.tankL, ty = 2 * h[1] + R - 0.006;
   const S = JETPACK_SILVER, RED = JETPACK_RED, D = JETPACK_DARK;
-  const tankRows = simple
+  /** @type {LatheRow[]} */ const tankRows = simple
     ? [[-L / 2, 0, RED], [-L / 2 + 0.03, R * 0.72, RED], [-L / 2 + 0.055, R, RED], [-L / 2 + 0.058, R, S], [0.03, R, S], [0.03, R * 1.08, RED], [0.045, R * 1.08, RED], [0.045, R, S], [L / 2 - 0.025, R * 0.92, S], [L / 2, 0, S]]
     : [[-L / 2, 0, RED], [-L / 2 + 0.012, R * 0.42, RED], [-L / 2 + 0.03, R * 0.74, RED], [-L / 2 + 0.048, R * 0.94, RED], [-L / 2 + 0.056, R, RED],
       [-L / 2 + 0.058, R * 1.06, D], [-L / 2 + 0.066, R * 1.06, D], [-L / 2 + 0.068, R, S], [0.03, R, S], [0.03, R * 1.08, RED], [0.045, R * 1.08, RED],
@@ -539,7 +539,7 @@ export const WINGS = Object.freeze({
   fore: { len: 0.34, from: 0.6, to: 1.5, shape: [[0, 0.6], [0.35, 0.95], [0.6, 1], [0.85, 0.82], [1, 0.58]] },
   hind: { len: 0.24, from: 0.05, to: 0.7, shape: [[0, 0.68], [0.4, 1], [0.75, 0.92], [1, 0.62]] },
 });
-function outline(shape, t) {
+function outline(/** @type {number[][]} */ shape, /** @type {number} */ t) {
   for (let k = 1; k < shape.length; k++) {
     if (t <= shape[k][0]) {
       const [t0, r0] = shape[k - 1], [t1, r1] = shape[k];
@@ -548,7 +548,7 @@ function outline(shape, t) {
   }
   return shape[shape.length - 1][1];
 }
-function wingPanel(W, /** @type {any} */ { body, spots }, side, simple, layer) {
+function wingPanel(/** @type {WingShape} */ W, /** @type {any} */ { body, spots }, /** @type {number} */ side, /** @type {boolean} */ simple, /** @type {number} */ layer) {
   const spokes = simple ? 8 : 13, rings = simple ? [0, 0.4, 0.7, 0.86, 1] : [0, 0.3, 0.55, 0.75, 0.88, 1];
   const r0 = 0.012;
   const veinEvery = simple ? 2 : 3;
@@ -570,12 +570,12 @@ function wingPanel(W, /** @type {any} */ { body, spots }, side, simple, layer) {
 }
 // 2-3 white spots near the forewing's tip: on the ring inside the band,
 // between veins, on the spokes round the tip (t ~0.6).
-const foreSpots = (i, j, spokes, nr) => {
+const foreSpots = (/** @type {number} */ i, /** @type {number} */ j, /** @type {number} */ spokes, /** @type {number} */ nr) => {
   if (j !== nr - 3) return false;
   const tip = Math.round(0.6 * (spokes - 1));
   return spokes > 8 ? [tip - 2, tip - 1, tip + 1].includes(i) && i % 3 !== 0 : [tip - 1, tip + 1].includes(i) && i % 2 !== 0;
 };
-function wing(side, { bodyScale, cover, simple }) {
+function wing(/** @type {number} */ side, /** @type {BackOpts} */ { bodyScale, cover, simple }) {
   const fore = wingPanel(WINGS.fore, { body: WING_CORAL, spots: foreSpots }, side, simple, 0);
   const hind = wingPanel(WINGS.hind, { body: WING_SAGE }, side, simple, WINGS.layer);
   const geo = mergeGeometries([fore, hind]);
@@ -596,7 +596,7 @@ function wing(side, { bodyScale, cover, simple }) {
 
 // --- the items ------------------------------------------------------------
 
-function mesh(id, geo, side) {
+/** @param {string} id @param {THREE.BufferGeometry} geo @param {boolean} [side] */ function mesh(id, geo, side) {
   const material = litMaterial(0xffffff, { vertexColors: true });
   if (side) material.side = THREE.DoubleSide;
   const m = new THREE.Mesh(geo, material);
@@ -612,7 +612,7 @@ function mesh(id, geo, side) {
 // wing mesh (userData.wing -1 | 1 and userData.hinge { point, dir, low } in
 // the pivot's body-scaled frame, for animator.js's flutter). Every mesh has
 // userData.backItem = id.
-export function buildBackItem(id, { bodyScale = TORSO.SCALE, cover = 'fur', simple = false } = /** @type {any} */ ({})) {
+export function buildBackItem(/** @type {unknown} */ id, { bodyScale = TORSO.SCALE, cover = 'fur', simple = false } = /** @type {any} */ ({})) {
   const fx = bodyScale[0] / TORSO.SCALE[0];
   const opts = { bodyScale, cover, simple, fx };
   if (id === 'backpack') return backpack(opts).map((g) => mesh(id, g));
@@ -683,15 +683,15 @@ export const DRAWSTRING = Object.freeze({ x: 0.075, run: [-0.36, -0.74], out: 0.
 // tail), before it is draped: a grid wrapping round the mouth (u) from the
 // outer pole, over the outer shell to the mouth, over the rolled rim, and down
 // the lining to the inner pole (v).
-function hoodScoop(color, simple, trim) {
+function hoodScoop(/** @type {number} */ color, /** @type {boolean} */ simple, /** @type {number | null | undefined} */ trim) {
   const [W, H, D] = HOOD.size, A = W / 2, C = D / 2, t = HOOD.thick;
   const n = new THREE.Vector3(...HOOD.open).normalize();
   const e1 = new THREE.Vector3(1, 0, 0), e2 = new THREE.Vector3().crossVectors(n, e1).normalize();
   const psiMax = Math.acos(-HOOD.cut);
-  const flat = (y, floor) => (y >= 0 ? y : y * HOOD.flat) + floor;
+  const flat = (/** @type {number} */ y, /** @type {number} */ floor) => (y >= 0 ? y : y * HOOD.flat) + floor;
   // a point on the unit sphere's cap (psi from the pole -n), onto the
   // ellipsoid with half axes ax, the lower half pressed flat
-  const onShell = (psi, th, ax, floor) => {
+  const onShell = (/** @type {number} */ psi, /** @type {number} */ th, /** @type {number[]} */ ax, /** @type {number} */ floor) => {
     const s = n.clone().multiplyScalar(-Math.cos(psi))
       .addScaledVector(e1, Math.cos(th) * Math.sin(psi)).addScaledVector(e2, Math.sin(th) * Math.sin(psi));
     return new THREE.Vector3(s.x * ax[0], flat(s.y * ax[1], floor), s.z * ax[2]);
@@ -705,7 +705,7 @@ function hoodScoop(color, simple, trim) {
   // the ellipsoid map), for the roll
   const m = new THREE.Vector3(n.x / A, n.y / H, n.z / C).normalize();
   const rim = trim ?? shade(color, HOOD.rimShade), lining = trim ? shade(trim, 0.92) : shade(color, HOOD.liningShade), fold = shade(color, HOOD.foldShade); // `trim`: a fur-trimmed hood (the Snow Parka): the rolled rim and the lining in its colour
-  const rows = [];
+  const rows = /** @type {{ kind: string, f: number }[]} */ ([]);
   for (const f of outerRows) rows.push({ kind: 'outer', f });
   for (let k = 0; k <= rollSteps; k++) rows.push({ kind: 'roll', f: k / rollSteps });
   for (const f of innerRows) rows.push({ kind: 'inner', f });
@@ -735,7 +735,7 @@ function hoodScoop(color, simple, trim) {
 // Lay item-frame geometry on the cover round an anchor: each vertex keeps its
 // height (y) above the surface point under it (x, z on the anchor's tangent
 // plane), plus `gap`, along the anchor's normal. Body-scaled frame.
-function drape(geo, anchor, cover, bodyScale, gap) {
+function drape(/** @type {THREE.BufferGeometry} */ geo, /** @type {BackAnchor} */ anchor, /** @type {Cover} */ cover, /** @type {readonly number[]} */ bodyScale, /** @type {number} */ gap) {
   const f = frameOf(anchor), X = new THREE.Vector3(), Y = new THREE.Vector3(), Z = new THREE.Vector3();
   f.extractBasis(X, Y, Z);
   const p = geo.attributes.position, q = new THREE.Vector3(), u = [0, 0, 0], S = new THREE.Vector3();
@@ -754,9 +754,9 @@ function drape(geo, anchor, cover, bodyScale, gap) {
 
 // A drawstring hanging down the chest: a thin cord on the shell from `top` to
 // `bottom` (unit-direction heights) at side x, and a toggle at its end.
-function drawstring(side, /** @type {number[]} */ [top, bottom], bodyScale, simple) {
+function drawstring(/** @type {number} */ side, /** @type {number[]} */ [top, bottom], /** @type {readonly number[]} */ bodyScale, /** @type {boolean} */ simple) {
   const S = DRAWSTRING, steps = simple ? 4 : 7, sides = simple ? 4 : 5;
-  const C = [];
+  const C = /** @type {BackAnchor[]} */ ([]);
   for (let k = 0; k <= steps; k++) {
     const uy = top + (bottom - top) * (k / steps);
     const a = backAnchor([side * S.x, uy, -1], { bodyScale, cover: 'shell' }, S.out + S.r);
@@ -778,7 +778,7 @@ function drawstring(side, /** @type {number[]} */ [top, bottom], bodyScale, simp
 
 // The hood's geometry, body-local: its scoop over `dir` and the drawstrings,
 // if any.
-export function hoodGeometry(color, { bodyScale = TORSO.SCALE, simple = false, drawstrings = false, dir = HOOD.dir, flat = 1, trim } = /** @type {any} */ ({})) {
+export function hoodGeometry(/** @type {number} */ color, { bodyScale = TORSO.SCALE, simple = false, drawstrings = false, dir = HOOD.dir, flat = 1, trim } = /** @type {any} */ ({})) {
   const scoop = hoodScoop(color, simple, trim);
   // pressed flat, the scoop's underside sits at y >= -flat·H; lift it onto 0
   let low = Infinity;
@@ -819,7 +819,7 @@ export function hoodGeometry(color, { bodyScale = TORSO.SCALE, simple = false, d
 // With a back item on (`tuck`), the spot it slides to is under the backpack
 // or jetpack, behind the wings' roots, so as it slides it is also pressed
 // flat (height × 1 → HOOD.tuck), tucked under the pack like a patch of coat.
-export function buildHood(color, { bodyScale = TORSO.SCALE, simple = false, drawstrings = false, tuck = false, trim } = /** @type {any} */ ({})) {
+export function buildHood(/** @type {number} */ color, { bodyScale = TORSO.SCALE, simple = false, drawstrings = false, tuck = false, trim } = /** @type {any} */ ({})) {
   const opts = { bodyScale, simple, drawstrings, trim };
   const geo = hoodGeometry(color, { ...opts, dir: HOOD.dir });
   const a = geo.attributes.position.array, targets = [];
@@ -860,8 +860,8 @@ export function buildHood(color, { bodyScale = TORSO.SCALE, simple = false, draw
 // Slide the hood to s (0 standing .. 1 the nap's spot): blend the morph
 // targets either side of s (target j lies at s = (j + 1) / steps; s = 0 is
 // the geometry itself). Allocates nothing.
-export function slideHoodTo(mesh, s) {
-  const w = mesh.morphTargetInfluences, n = w.length;
+export function slideHoodTo(/** @type {THREE.Mesh} */ mesh, /** @type {number} */ s) {
+  const w = /** @type {number[]} */ (mesh.morphTargetInfluences), n = w.length;
   const x = Math.min(1, Math.max(0, s)) * n, k = Math.min(n - 1, Math.floor(x)), f = x - k;
   w.fill(0);
   if (k > 0) w[k - 1] = 1 - f;

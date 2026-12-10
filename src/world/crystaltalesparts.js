@@ -8,35 +8,40 @@ import * as THREE from 'three';
 import * as P from './crystalplan.js';
 import { STATUE, CAMP, WHEEL, BENCH, MURAL, BED, RAINBOW, WAYMARKS, trailPrints, talesRung } from './crystaltalesplan.js';
 
+/** @typedef {import('three').BufferGeometry} Geo */
+/** @typedef {{ x: number, z: number, yaw: number, k?: number }} Site */
+/** @typedef {{ tone: (g: Geo, lo: number, hi: number, top: number) => Geo, cone: (r: number, h: number, seg?: number) => Geo, raw: (pos: number[], col: number[]) => Geo, tag: (g: Geo, kind: number, ph?: number) => Geo, glint: (x: number, y: number, z: number, r: number, hex: number, yaw: number) => Geo, disc: (x: number, z: number, r: number, wob: number, col: (t: number) => number[], rings?: number, seg?: number) => Geo }} Kit */
+/** @typedef {(geo: Geo, lx?: number, lz?: number, dy?: number) => Geo} Framer */
+/** @typedef {number[]} Rgb */
 const TAU = Math.PI * 2;
-const col = (hex) => new THREE.Color(hex);
+const col = (/** @type {number} */ hex) => new THREE.Color(hex);
 
 // A group's frame: local x/z about the site, turned by yaw, standing on the floor at the site's height.
-function frame(site) {
+function frame(/** @type {Site} */ site) {
   const y0 = P.crystalY(site.x, site.z);
   const k = site.k ?? 1; // a prop's own scale (the camp and the bench are drawn a little over life size, so they read from the play camera)
-  return (geo, lx = 0, lz = 0, dy = 0) => { if (k !== 1) geo.scale(k, k, k); geo.translate(lx * k, dy * k, lz * k); geo.rotateY(site.yaw); geo.translate(site.x, y0, site.z); return geo; };
+  return (/** @type {Geo} */ geo, lx = 0, lz = 0, dy = 0) => { if (k !== 1) geo.scale(k, k, k); geo.translate(lx * k, dy * k, lz * k); geo.rotateY(site.yaw); geo.translate(site.x, y0, site.z); return geo; };
 }
-const box = (H, w, h, d, lo, hi) => H.tone(new THREE.BoxGeometry(w, h, d).translate(0, h / 2, 0), lo, hi, h);
+const box = (/** @type {Kit} */ H, /** @type {number} */ w, /** @type {number} */ h, /** @type {number} */ d, /** @type {number} */ lo, /** @type {number} */ hi) => H.tone(new THREE.BoxGeometry(w, h, d).translate(0, h / 2, 0), lo, hi, h);
 
 // A flat-colour decal builder: triangles in (u, v) mapped to the world by `map`, each corner with its own rgb (additive, so black fades to nothing).
-function decal(map) {
-  const pos = []; const colr = [];
-  const tri = (a, b, c) => { for (const p of [a, b, c]) { const w = map(p[0], p[1]); pos.push(w[0], w[1], w[2]); colr.push(p[2], p[3], p[4]); } };
+function decal(/** @type {(u: number, v: number) => number[]} */ map) {
+  const pos = /** @type {number[]} */ ([]); const colr = /** @type {number[]} */ ([]);
+  const tri = (/** @type {number[]} */ a, /** @type {number[]} */ b, /** @type {number[]} */ c) => { for (const p of [a, b, c]) { const w = map(p[0], p[1]); pos.push(w[0], w[1], w[2]); colr.push(p[2], p[3], p[4]); } };
   // a fan: an ellipse about (cx, cy), n triangles, bright centre colour c0 and rim colour c1
-  const fan = (cx, cy, rx, ry, n, c0, c1, rot = 0) => {
+  const fan = (/** @type {number} */ cx, /** @type {number} */ cy, /** @type {number} */ rx, /** @type {number} */ ry, /** @type {number} */ n, /** @type {Rgb} */ c0, /** @type {Rgb} */ c1, rot = 0) => {
     for (let i = 0; i < n; i++) {
       const a0 = rot + (i / n) * TAU; const a1 = rot + ((i + 1) / n) * TAU;
       tri([cx, cy, ...c0], [cx + Math.cos(a0) * rx, cy + Math.sin(a0) * ry, ...c1], [cx + Math.cos(a1) * rx, cy + Math.sin(a1) * ry, ...c1]);
     }
   };
-  const quad = (a, b, c, d) => { tri(a, b, c); tri(b, d, c); };
+  const quad = (/** @type {number[]} */ a, /** @type {number[]} */ b, /** @type {number[]} */ c, /** @type {number[]} */ d) => { tri(a, b, c); tri(b, d, c); };
   return { tri, fan, quad, pos, colr };
 }
-const sc = (c, k) => [c[0] * k, c[1] * k, c[2] * k];
+const sc = (/** @type {Rgb} */ c, /** @type {number} */ k) => [c[0] * k, c[1] * k, c[2] * k];
 
 // ---- the camp ---------------------------------------------------------------------------------------------------------------
-function camp(H, stone, glow, light) {
+function camp(/** @type {Kit} */ H, /** @type {Geo[]} */ stone, /** @type {Geo[]} */ glow, /** @type {Geo[]} */ light) {
   const F = frame(CAMP);
   // a cold ring of five stones, one ember still breathing in the ash
   for (let i = 0; i < 5; i++) {
@@ -61,11 +66,11 @@ function camp(H, stone, glow, light) {
   light.push(F(H.glint(0, 0, 0, 0.18, 0xffd890, 0.3), 0.05, -0.62, 0.3));
 }
 // the fire ring's last ember: a small warm disc
-function ember(H) { return H.disc(CAMP.x, CAMP.z, 0.42, 2, (t) => { const k = 0.5 * (1 - t) ** 1.4; return [k, 0.34 * k, 0.1 * k]; }, 2, 8); }
+function ember(/** @type {Kit} */ H) { return H.disc(CAMP.x, CAMP.z, 0.42, 2, (t) => { const k = 0.5 * (1 - t) ** 1.4; return [k, 0.34 * k, 0.1 * k]; }, 2, 8); }
 
 // ---- the sleeping stone cat (beauty pass 5): body, head on its paws, two ears and a tail curled round; about 220 triangles of the stone mesh -----------------------------
-function statue(H, stone) {
-  const F = frame(STATUE); const T = (g, lo, hi, top) => H.tone(g, lo, hi, top);
+function statue(/** @type {Kit} */ H, /** @type {Geo[]} */ stone) {
+  const F = frame(STATUE); const T = (/** @type {Geo} */ g, /** @type {number} */ lo, /** @type {number} */ hi, /** @type {number} */ top) => H.tone(g, lo, hi, top);
   const lo = 0x9484b0; const hi = 0xe6dcf4;
   stone.push(F(T(new THREE.SphereGeometry(0.34, 8, 5).scale(1.1, 0.72, 1.3).translate(0, 0.2, -0.12), lo, hi, 0.42), 0, 0, 0));
   stone.push(F(T(new THREE.SphereGeometry(0.2, 7, 5).scale(1, 0.85, 1).translate(0, 0.22, 0.42), lo, hi, 0.4), 0, 0, 0));
@@ -74,9 +79,9 @@ function statue(H, stone) {
 }
 
 // ---- the toppled wheel ------------------------------------------------------------------------------------------------------
-function wheel(H, stone, glow, light) {
+function wheel(/** @type {Kit} */ H, /** @type {Geo[]} */ stone, /** @type {Geo[]} */ glow, /** @type {Geo[]} */ light) {
   const F = frame(WHEEL);
-  const wood = (g) => H.tone(g, 0xc89a60, 0xffe4b0, 1.2); // (pass 7: lighter again; lighter wood: the dark wheel was lost against the dark floor)
+  const wood = (/** @type {Geo} */ g) => H.tone(g, 0xc89a60, 0xffe4b0, 1.2); // (pass 7: lighter again; lighter wood: the dark wheel was lost against the dark floor)
   const rim = wood(new THREE.TorusGeometry(0.5, 0.075, 4, 12).rotateX(0)); // a ring in the XY plane, its centre 0.5 m up
   rim.translate(0, 0.5, 0);
   const hub = wood(new THREE.CylinderGeometry(0.08, 0.08, 0.12, 6).rotateX(Math.PI / 2).translate(0, 0.5, 0));
@@ -92,9 +97,9 @@ function wheel(H, stone, glow, light) {
 }
 
 // ---- the collector's workbench ----------------------------------------------------------------------------------------------
-function bench(H, stone, glow, light) {
+function bench(/** @type {Kit} */ H, /** @type {Geo[]} */ stone, /** @type {Geo[]} */ glow, /** @type {Geo[]} */ light) {
   const F = frame(BENCH);
-  const wood = (w, h, d, a = 0x7c5c3c, b = 0xc8a070) => box(H, w, h, d, a, b); // (pass 7: lighter wood, so the bench reads against the floor)
+  const wood = (/** @type {number} */ w, /** @type {number} */ h, /** @type {number} */ d, a = 0x7c5c3c, b = 0xc8a070) => box(H, w, h, d, a, b); // (pass 7: lighter wood, so the bench reads against the floor)
   stone.push(F(wood(1.1, 0.06, 0.5), 0, 0, 0.5));
   for (const [lx, lz] of [[-0.48, -0.2], [0.48, -0.2], [-0.48, 0.2], [0.48, 0.2]]) stone.push(F(wood(0.06, 0.5, 0.06, 0x3e2a1e, 0x6a4c34), lx, lz, 0));
   stone.push(F(wood(0.95, 0.04, 0.4, 0x4a3426, 0x7a5c40), 0, 0, 0.16));
@@ -113,7 +118,7 @@ function bench(H, stone, glow, light) {
 
 // ---- the mural of cats ------------------------------------------------------------------------------------------------------
 const PIGMENTS = [[1, 0.72, 0.28], [1, 0.42, 0.66], [0.3, 0.9, 0.82], [0.7, 0.5, 1], [1, 0.58, 0.3], [0.5, 0.85, 1]];
-function mural(H, stone, light) {
+function mural(/** @type {Kit} */ H, /** @type {Geo[]} */ stone, /** @type {Geo[]} */ light) {
   const F = frame(MURAL);
   // the slab: a wide grey-violet stone, a little taller in the middle, leaning back a touch
   stone.push(F(box(H, MURAL.w, MURAL.h, 0.5, 0x2e2440, 0x5e4e74), 0, 0, 0)); // (pass 7: a darker slab, so the bright paint reads from the main path)
@@ -123,7 +128,7 @@ function mural(H, stone, light) {
   const K = 1.72; // the paint is drawn at 1.72 times the sketch's size and set up high on the slab, so it clears the rim rocks in front
   const D = decal((u, v) => [MURAL.x + u * K * ca, y0 + 0.85 + v * K, MURAL.z - u * K * sa + 0.27]);
   D.fan(0.7, 1.4, 0.55, 0.55, 12, [0.24, 0.2, 0.12], [0.03, 0.02, 0.01]);
-  const kitty = (u, v, s, c, flip = 1, tail = 1) => {
+  const kitty = (/** @type {number} */ u, /** @type {number} */ v, /** @type {number} */ s, /** @type {Rgb} */ c, flip = 1, tail = 1) => {
     const hot = sc(c, 0.8); const rim = sc(c, 0.42); // (pass 7: brighter cats with a lighter rim: a glow outline)
     D.fan(u, v + 0.2 * s, 0.17 * s, 0.22 * s, 7, hot, rim);
     D.fan(u + 0.1 * s * flip, v + 0.46 * s, 0.1 * s, 0.09 * s, 6, hot, rim);
@@ -144,7 +149,7 @@ function mural(H, stone, light) {
 }
 
 // ---- the moss bed ------------------------------------------------------------------------------------------------------------
-function bed(H, stone, glow, light) {
+function bed(/** @type {Kit} */ H, /** @type {Geo[]} */ stone, /** @type {Geo[]} */ glow, /** @type {Geo[]} */ light) {
   const F = frame(BED);
   glow.push(F(H.tone(new THREE.SphereGeometry(0.85, 8, 3, 0, TAU, 0, Math.PI / 2).scale(1, 0.4, 0.85), 0x1c5a34, 0x78e8a0, 0.34), 0, 0, 0));
   for (let i = 0; i < 6; i++) { const a = (i / 6) * TAU; stone.push(F(H.tone(new THREE.OctahedronGeometry(0.12 + 0.02 * (i % 2), 0), 0x5e5060, 0x8c7c8e, 0.16).scale(1, 0.7, 1), Math.cos(a) * 1.0, Math.sin(a) * 0.84, 0)); }
@@ -152,7 +157,7 @@ function bed(H, stone, glow, light) {
 }
 
 // ---- the waymarks and the paw prints -------------------------------------------------------------------------------------
-function waymarks(H, stone, light, n) {
+function waymarks(/** @type {Kit} */ H, /** @type {Geo[]} */ stone, /** @type {Geo[]} */ light, /** @type {number} */ n) {
   WAYMARKS.slice(0, n).forEach((w) => {
     const F = frame(w);
     stone.push(F(box(H, 0.73, 0.13, 0.91, 0x4c3e58, 0x8c7c9c), 0, 0, 0)); // a low flat slab with an arrow carved in its top, pointing the way (local +z)
@@ -165,7 +170,7 @@ function waymarks(H, stone, light, n) {
     light.push(H.raw(D.pos, D.colr));
   });
 }
-function prints(H, light, n) {
+function prints(/** @type {Kit} */ H, /** @type {Geo[]} */ light, /** @type {number} */ n) {
   const list = trailPrints().slice(0, n);
   list.forEach((p, i) => {
     const ca = Math.cos(p.yaw); const sa = Math.sin(p.yaw);
@@ -178,13 +183,13 @@ function prints(H, light, n) {
 }
 
 // ---- the rainbow over the Blue Pool's mist (shown only by the bloom: kind 7 in the shader) ----------------------------
-function rainbow(H, light) {
+function rainbow(/** @type {Kit} */ H, /** @type {Geo[]} */ light) {
   const bands = [[1, 0.1, 0.12], [1, 0.5, 0.05], [0.55, 1, 0.1], [0.1, 0.7, 1], [0.55, 0.2, 1]];
   const y0 = P.crystalY(RAINBOW.x, RAINBOW.z) + 0.6; const seg = 8; const w = 0.4;
-  const pos = []; const colr = [];
+  const pos = /** @type {number[]} */ ([]); const colr = /** @type {number[]} */ ([]);
   bands.forEach((c, b) => {
     const r0 = RAINBOW.R - b * w; const r1 = r0 - w * 0.95;
-    const at = (a, r, k) => { pos.push(RAINBOW.x + Math.cos(a) * r * RAINBOW.tx, y0 + Math.sin(a) * r * 0.85, RAINBOW.z + Math.cos(a) * r * RAINBOW.tz); colr.push(c[0] * k, c[1] * k, c[2] * k); };
+    const at = (/** @type {number} */ a, /** @type {number} */ r, /** @type {number} */ k) => { pos.push(RAINBOW.x + Math.cos(a) * r * RAINBOW.tx, y0 + Math.sin(a) * r * 0.85, RAINBOW.z + Math.cos(a) * r * RAINBOW.tz); colr.push(c[0] * k, c[1] * k, c[2] * k); };
     for (let s = 0; s < seg; s++) {
       const a0 = (s / seg) * Math.PI; const a1 = ((s + 1) / seg) * Math.PI;
       const e0 = Math.sin(a0) ** 0.6; const e1 = Math.sin(a1) ** 0.6; // fades to nothing where it meets the water
@@ -195,7 +200,7 @@ function rainbow(H, light) {
 }
 
 // drawTales(H, rung, { stone, glow, light }): push every piece into the three lists
-export function drawTales(H, rung, { stone, glow, light }) {
+export function drawTales(/** @type {Kit} */ H, /** @type {string} */ rung, /** @type {{ stone: Geo[], glow: Geo[], light: Geo[] }} */ { stone, glow, light }) {
   const R = talesRung(rung);
   camp(H, stone, glow, light); statue(H, stone); wheel(H, stone, glow, light); bench(H, stone, glow, light); mural(H, stone, light); bed(H, stone, glow, light);
   waymarks(H, stone, light, R.marks); prints(H, light, R.prints);

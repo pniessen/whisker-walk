@@ -107,6 +107,11 @@ export function parseArgs(argv) {
   return opts;
 }
 
+// A tiny script that still ends in a whole export statement is a real stub module (an edition's empty stand-in,
+// e.g. `function e(e){return{}}export{e as createTable};`, 48 bytes), not a cut-off file.
+/** @param {string} text */
+export const wholeStub = (text) => /\bexport\s*\{[^{}]+\}\s*;?\s*$/.test(text);
+
 // A cache-busting query keeps the CDN from answering with a stale copy.
 const bust = (url) => url + (url.includes('?') ? '&' : '?') + 'smoke=' + Date.now();
 
@@ -124,7 +129,7 @@ export async function runChecks({ base, commit }, log = () => {}) {
       const r = await get(url);
       if (r.status !== 200) problems.push(`${kind} ${url}: HTTP ${r.status}`);
       else if (!contentTypeOk(kind, r.type)) problems.push(`${kind} ${url}: odd content type "${r.type}"`);
-      else if (r.body.length < minBytes) problems.push(`${kind} ${url}: only ${r.body.length} bytes`);
+      else if (r.body.length < minBytes && !(kind === 'script' && wholeStub(r.body.toString('utf8')))) problems.push(`${kind} ${url}: only ${r.body.length} bytes`);
       else {
         log(`ok  ${kind} ${url} (${r.body.length} bytes)`);
         if (/html|script|stylesheet|manifest|precache|modulepreload/.test(kind)) problems.push(...wordProblems(kind, url, r.body.toString('utf8')));

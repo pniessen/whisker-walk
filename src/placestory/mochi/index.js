@@ -147,7 +147,7 @@ function createMochi(session, walk, extra) {
   }
   function release() {
     if (!mine) return;
-    mine.userData.jobHeld = false;
+    mine.userData.jobHeld = mine.userData.noNuzzle = false;
     mine.scale.copy(own.scale); mine.rotation.order = own.order; mine.rotation.x = 0; mine.rotation.z = 0;
     collar?.dispose(); collar = null;
     mine = null;
@@ -226,10 +226,10 @@ function createMochi(session, walk, extra) {
 
   const lessonPose = (/** @type {Obj} */ k) => lessonPoseOf(lesson, lesson === hush, { base: tryBase, land: tryLand }, walk.ground, k); // her drawn pose from the lesson's phase; the try also moves her
 
-  // ---- the greeting
+  const away = () => mode === 'follow' || mode === 'look' || mode === 'circle' || mode === 'hay' || mode === 'shelve'; // (the greeting: none is offered then)
   const prompt = (/** @type {V3} */ cat) => {
     const k = mine;
-    if (!k || mode === 'follow' || mode === 'look' || mode === 'circle' || mode === 'hay' || mode === 'shelve') return null;
+    if (!k || away()) return null;
     return dist2(cat, k.position) < PROMPT_M && (walk.ground.sameLevel?.(cat.x, cat.z, k.position.x, k.position.z) ?? true) ? 'E — nuzzle Mochi' : null;
   };
   function greet() {
@@ -364,7 +364,7 @@ function createMochi(session, walk, extra) {
   }
 
   function draw(/** @type {Obj} */ k, /** @type {import('./pose.js').Pose} */ pose) {
-    drawn = pose;
+    drawn = pose; k.userData.noNuzzle = away(); // (the walk's own nuzzle offer too: kitten.js)
     k.position.y += mode === 'follow' && lesson.s.phase === 'try' ? 0 : pose.y; // (the try puts its own lift in)
     k.rotation.y = yaw + pose.yaw;
     k.rotation.x = pose.pitch; k.rotation.z = pose.roll;
@@ -391,8 +391,9 @@ export function joinMochi(session, inner, o) {
   // ?cues=1: her own marks (the place's story has its own engine; one step at a time shows)
   /** @type {{ update(dt: number, cat: { x: number, z: number }, c: unknown): void, afterCamera(dt: number): void, dispose(): void } | null} */ let cues = null;
   let gone = false;
-  if (cuesOn()) import('../cuestory.js').then((m) => { if (!gone) cues = m.createStoryCues(/** @type {never} */ ({ place: 'mochi', session, scene: walk.scene, ground: walk.ground, get cat() { return sess.cat; }, reducedMotion: !!walk.reducedMotion, walk })); }, (err) => o.note('area', err));
+  if (cuesOn() && walk.scene) import('../cuestory.js').then((m) => { if (!gone) cues = m.createStoryCues(/** @type {never} */ ({ place: 'mochi', session, scene: walk.scene, ground: walk.ground, get cat() { return sess.cat; }, reducedMotion: !!walk.reducedMotion, walk })); }, (err) => o.note('area', err));
   return {
+    ...inner, // every hook the place's story has, so the walk never calls one that is not there; those below add Mochi's part or answer with no story
     host: inner?.host,
     update(/** @type {number} */ dt, /** @type {number} */ t, /** @type {import('three').Vector3} */ catPos) {
       inner?.update?.(dt, t, catPos);
