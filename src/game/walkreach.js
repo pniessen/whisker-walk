@@ -51,5 +51,13 @@ export function liftCat(/** @type {import('../types/gameplay.js').PlaySession} *
   t.then?.();
 }
 
+// What E says where the rooftops' jump button would make a move (traversallive.js pressKind): E makes it too.
+const MOVE_PROMPTS = /** @type {Readonly<Record<string, string>>} */ ({ climb: 'E — climb up', leap: 'E — jump across', drop: 'E — hop down' });
+export function moveLine(/** @type {import('../types/gameplay.js').PlaySession} */ session, /** @type {import('../types/gameplay.js').Player} */ player) {
+  const move = session.traversal?.pressKind?.({ cat: session.cat, player, session });
+  return move && Object.hasOwn(MOVE_PROMPTS, move) ? MOVE_PROMPTS[move] : null;
+}
+
 hooks.rest = restingY;
+hooks.move = moveLine;
 hooks.lift = liftCat;

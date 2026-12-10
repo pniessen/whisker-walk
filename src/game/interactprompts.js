@@ -31,12 +31,11 @@ import { note } from '../diagnostics.js';
 import { lessonOpen } from './straycare.js';
 import { stepNear } from './stepnear.js';
 import { overDeck, yarnInReach, CARRY_REACH } from './interactcarry.js';
+import { hooks } from '../lazyhooks.js';
 
 // How far off the cat spots the Gorge's goat for the journal: past its 6 m
 // notice (critters.js GOAT_NOTICE), so she sees it before it bolts.
 export const GOAT_SPOT = 10;
-// What E says where the rooftops' jump button would make a move (traversallive.js pressKind): E makes it too.
-const MOVE_PROMPTS = /** @type {Readonly<Record<string, string>>} */ ({ climb: 'E — climb up', leap: 'E — jump across', drop: 'E — hop down' });
 // The shipped 2.5 m greet reach, named so the reconciliation prompt and the greet cannot drift apart.
 export const STRAY_PROMPT_RANGE = 2.5;
 // The reconciliation price: a treat bought with whisker points, deliberately the 10 a found gift pays.
@@ -589,8 +588,8 @@ function ladderC(s, catP, g, lesson, k, hushed) {
   // could land somewhere the cat cannot reach. Nor on a raised deck (the
   // pier, the Docks bridges; ruling R42): the cat just keeps holding it.
   // (On the rooftops, where the jump button would make a move, E says so and makes it: traversallive.js.)
-  const move = !s.prompt && !s.perched ? s.traversal?.pressKind?.({ cat: s.cat, player: k.player, session: s }) : null;
-  if (move && Object.hasOwn(MOVE_PROMPTS, move)) { s.prompt = { kind: 'move' }; setPrompt(MOVE_PROMPTS[move]); }
+  const move = !s.prompt && !s.perched ? hooks.move(s, k.player) : null;
+  if (move) { s.prompt = { kind: 'move' }; setPrompt(move); }
   if (!s.prompt && carry?.mouth.held && !carry.mouth.held.treat && !carry.mouth.held.story && !s.perched && !player.inWater && !overDeck(s)) {
     s.prompt = { kind: 'drop' }; setPrompt(carry.mouth.held.job && !carry.mouth.held.label ? JOB_WORDS.goat.putPrompt() : `E — put the ${carry.mouth.held.label ?? carryLabel(carry.mouth.held.kind)} down`);
   }
