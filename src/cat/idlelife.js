@@ -58,7 +58,7 @@ export const IDLE = Object.freeze({
 const SITS = new Set(['perch', 'requestPet']);
 // slotEvent's [shortest, longest] for the events of one fixed length, made once (not on every frame)
 const SCRATCH_DUR = [SCRATCH.dur, SCRATCH.dur], SNEEZE_WIN = [IDLE.sneeze.win, IDLE.sneeze.win];
-// the channels' salts (any distinct numbers)
+// the channels' salts (any distinct numbers; also in use: 131, 137 askpet.js, 160 headtilt.js, 211, 212 taillife.js, 227, 228 headlife.js)
 const CH = { breath: 11, blink: 23, earL: 37, earR: 41, glance: 53, curl: 67, root: 71, twitch: 83, shift: 97, rate: 101, sneeze: 109, scratch: 150 };
 
 // a 32-bit integer hash of the integers (a, b)
@@ -93,6 +93,8 @@ export function slotEvent(seed, ch, every, p, dur, t) {
   return u;
 }
 export const eventValues = () => EV;
+/** which of that channel's slots t is in @param {number} seed @param {number} ch @param {number} every @param {number} t */
+export const slotIndex = (seed, ch, every, t) => Math.floor(t / every + rnd(seed, ch, 0x7ffff));
 // A slow drift in -1..1: smooth steps between a random value per knot.
 /** @param {number} seed @param {number} ch @param {number} every @param {number} t */
 export function drift(seed, ch, every, t) {

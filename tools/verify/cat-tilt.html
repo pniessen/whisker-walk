@@ -1,0 +1,97 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<title>Cat head tilt</title>
+<!-- The curious head tilt (src/cat/headtilt.js): the real buildCat() rig, posed still by animateCat(), with the real
+     headLife() glancing at a spot ahead and to her right, photographed at four moments of one tilt.
+     ?layer=0 is "before" (the same glance with the tilt held off), ?layer=1 "after". Shot by cat-tilt-shot.mjs. -->
+<style>
+  html, body { margin: 0; background: #fff; font: 12px/1.3 system-ui, sans-serif; color: #222; overflow: hidden; }
+  canvas { position: fixed; left: 0; top: 0; }
+</style>
+</head>
+<body>
+<script type="module">
+  import * as THREE from 'three';
+  import { buildCat } from '/src/cat/model.js';
+  import { animateCat } from '/src/cat/animator.js';
+  import { headLife } from '/src/cat/headlife.js';
+
+  const layer = new URLSearchParams(location.search).get('layer') !== '0';
+  const AT = [[0, 'level'], [0.75, 'tipped'], [1.85, 'other side'], [2.9, 'level']];
+  const DT = 1 / 60;
+  const other = new THREE.Group(); other.position.set(0.6, 0, -1.6);
+  const session = { started: true, critters: { list: [] }, remotes: { list: [{ group: other }] } };
+  const make = (outfit, seed) => {
+    const c = buildCat('tabby', outfit);
+    c.userData.walkOf = () => session;
+    c.userData.idleSeed = seed;
+    return c;
+  };
+  const step = (cat, t) => { animateCat(cat, 'follow', t, 0, true); headLife(cat, 'follow', t, 0, false); };
+
+  // the first seed whose first tilt swings over, with the glance still on late in it
+  function find() {
+    for (let seed = 1; seed < 500; seed++) {
+      const cat = make(undefined, seed);
+      let at = null;
+      for (let i = 1; i < 400 / DT; i++) {
+        step(cat, i * DT);
+        const r = cat.userData.headLife;
+        if (at === null && r.tiltAt > -Infinity) { if (!r.tiltFlip) break; at = r.tiltAt; }
+        if (at !== null && i * DT >= at + 2.1) { if (r.on) return { seed, at }; break; }
+      }
+    }
+    throw new Error('no tilt found');
+  }
+
+  const { seed, at } = find();
+  const CW = 300, CH = 260, HEAD = 34, LEFT = 110;
+  const rows = [];
+  for (const [dressed, name] of [[undefined, 'bare'], [{ head: 'tophat', neck: 'scarf' }, 'dressed']]) for (const view of ['front', '3/4']) rows.push({ dressed, name, view });
+  const W = LEFT + AT.length * CW, H = HEAD + rows.length * CH;
+  const gl = document.createElement('canvas'), ov = document.createElement('canvas');
+  document.body.append(gl, ov);
+  gl.width = ov.width = W; gl.height = ov.height = H;
+  const renderer = new THREE.WebGLRenderer({ canvas: gl, antialias: true, preserveDrawingBuffer: true });
+  renderer.setPixelRatio(1);
+  renderer.setSize(W, H, false);
+  renderer.setScissorTest(true);
+  renderer.outputColorSpace = THREE.SRGBColorSpace;
+  const scene = new THREE.Scene();
+  scene.add(new THREE.HemisphereLight(0xffffff, 0x8a8f99, 1.1));
+  const sun = new THREE.DirectionalLight(0xffffff, 1.6); sun.position.set(2, 4, -3); scene.add(sun);
+  const ctx = ov.getContext('2d');
+  renderer.setViewport(0, 0, W, H); renderer.setScissor(0, 0, W, H); renderer.setClearColor(0xffffff); renderer.clear();
+  renderer.setClearColor(0xd9dce0);
+  const DIRS = { front: [0, 0.12, -1], '3/4': [0.65, 0.25, -0.75] };
+  const camera = new THREE.PerspectiveCamera(22, CW / CH, 0.05, 50);
+  const target = new THREE.Vector3(0, 0.47, -0.2);
+  rows.forEach((row, ri) => {
+    const cat = make(row.dressed, seed);
+    scene.add(cat);
+    let f = 0;
+    for (let i = 1; f < AT.length; i++) {
+      const t = i * DT;
+      if (!layer && cat.userData.headLife) cat.userData.headLife.tiltAt = -Infinity;
+      step(cat, t);
+      if (t < at + AT[f][0] - 1e-9) continue;
+      camera.position.copy(target).addScaledVector(new THREE.Vector3(...DIRS[row.view]).normalize(), 2.9);
+      camera.lookAt(target);
+      const x = LEFT + f * CW, yTop = HEAD + ri * CH;
+      renderer.setViewport(x, H - yTop - CH, CW - 4, CH - 4); renderer.setScissor(x, H - yTop - CH, CW - 4, CH - 4);
+      renderer.render(scene, camera);
+      ctx.fillStyle = '#222'; ctx.font = '12px system-ui';
+      ctx.fillText(`${f + 1} ${AT[f][1]}  ${AT[f][0]} s  roll ${(cat.userData.parts.head.rotation.z * 180 / Math.PI).toFixed(1)} deg`, x + 6, yTop + 14);
+      f++;
+    }
+    scene.remove(cat);
+    ctx.font = 'bold 12px system-ui';
+    ctx.fillText(`${row.name} ${row.view}`, 8, HEAD + ri * CH + CH / 2);
+  });
+  ctx.font = 'bold 14px system-ui';
+  ctx.fillText(`${layer ? 'AFTER (the curious head tilt)' : 'BEFORE (the glance alone)'}: she glances at a cat ahead and to her right`, 8, 22);
+</script>
+</body>
+</html>
