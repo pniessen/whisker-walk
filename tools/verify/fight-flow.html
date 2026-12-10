@@ -107,6 +107,7 @@
     if (coop.two) animateCat(friend, 'requestPet', t, 0, reducedMotion);
     cam.update(dt, { subject: fight.cameraSubject, cameraMode: false, camera: camera, cat: mine.position, sheetTop: null });
     camera.updateMatrixWorld();
+    fight.afterCamera?.();
   }
   const until = (pred) => { for (let i = 0; i < 900 && !pred(); i++) step(); return pred(); };
   const wait = (sec) => { for (let x = 0; x < sec; x += 1 / 30) step(); };
