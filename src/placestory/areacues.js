@@ -4,7 +4,7 @@
 //   1. write a pure function that answers what the open step wants (the Cue of cuestory.js), or null (world/snowvillecue.js is the model);
 //   2. in the area's life, `if (cuesOn()) import(...)`, make one with createAreaStoryCues and call update() LAST in the life's own update (the walk has
 //      placed the follow camera by then, so the camera beat can write it), and dispose() with the life;
-//   3. hide the story's old glints and rings when cuesOn().
+//   3. hide the story's old glints and rings when cuesOn(), and bring them back if that import fails (world/snowville.js marksLost).
 import { createStoryCues } from './cuestory.js';
 
 /** @typedef {import('./cuestory.js').Cue} Cue */

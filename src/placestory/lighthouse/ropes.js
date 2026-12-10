@@ -2,7 +2,6 @@
 // splashes, the little one falls far short) and go back where they were; the right one holds. After two wrong ones the right
 // coil glints. Nothing about the coils is saved: only the line, once it is up.
 import { phrase } from '../../clanphrases.js';
-import { cuesOn } from '../../cues.js';
 import './words.js';
 import { COILS, RIGHT, NEAR_POST, FAR_POST, LAY_AT, TOP } from './spots.js';
 import { coil, topOf } from './things.js';
@@ -86,7 +85,7 @@ export function createRopes(host, things, { leaps, sound }) {
       for (const c of COILS) meshes[c.id].scale.setScalar(held === c.id ? MOUTH_SIZE : 1);
       if (trying) testStep(dt);
       else if (tied) show(held === RIGHT ? mouth.set(catPos.x, catPos.y + 0.35, catPos.z) : lay, held === RIGHT ? 0.2 : 0.5); // the near end stays on the post
-      const glint = !cuesOn() && wrong >= 2 && !tied && held !== RIGHT; // (?cues=1: the Pillar goes to the right one)
+      const glint = !host.marks && wrong >= 2 && !tied && held !== RIGHT; // (with the cue marks here, the Pillar goes to the right one)
       things.glint.visible = glint;
       if (!glint) return;
       const right = meshes[RIGHT].position;

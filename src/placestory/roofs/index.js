@@ -14,7 +14,6 @@ import { createMagpieScene, homeOf } from './scene.js';
 import { createSpyglass } from './view.js';
 import { createAntics } from './antics.js';
 import { magpieCue } from './cue.js';
-import { cuesOn } from '../../cues.js';
 import {
   HIGH_Y, TOP_Y, LANTERN, LOFT, TAKEOFF, NEST, THEFT_FROM, THEFT_PASS, THEFT_LAND, PILE, GUARD, FOIL_SPOTS, SUN, SCARED_AT, LOFT_PERCH, TOWER_PERCH,
   TELESCOPE_AT, SPIKE_AT, TAKE_R, TAKEOFF_R, NEST_R, TELESCOPE_R, SPIKE_R,
@@ -337,10 +336,10 @@ export function start(host) {
       stepBird(dt, p);
       stepLook(dt);
       scene.update(dt);
-      scene.loftMark(st.mouth === 'bell' && !cuesOn() && !doneBefore && !theft && !host.isDone(), dt, p);
+      scene.loftMark(st.mouth === 'bell' && !host.marks && !doneBefore && !theft && !host.isDone(), dt, p);
       scene.sun(t);
       if (ending > 0) { ending -= dt; scene.wheel(t); }
-      scene.glint(cuesOn() || doneBefore || theft || host.isDone() ? [] : targetsOf(st, leaps), p, t, antics.pointing ? 2.6 : 1); // (?cues=1: the shared marks instead)
+      scene.glint(host.marks || doneBefore || theft || host.isDone() ? [] : targetsOf(st, leaps), p, t, antics.pointing ? 2.6 : 1); // (the cue marks instead, when they are here)
       last.x = p.x; last.y = p.y; last.z = p.z;
     },
     prompt: (/** @type {At} */ p) => act(p)?.text ?? null,
