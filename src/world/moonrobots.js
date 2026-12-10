@@ -26,7 +26,7 @@ export function hash01(/** @type {number} */ i, /** @type {number} */ salt) {
   return ((h ^ (h >>> 16)) >>> 0) / 4294967296;
 }
 // New salts, none shared with any other Moon or place stream.
-export const SALTS = Object.freeze({ drone: 0x4d4c0d01, cleaner: 0x4d4c0c02, convoy: 0x4d4c0e03, moth: 0x4d4c0f04, pixel: 0x4d4c0a05, spot: 0x4d4c0b06, blink: 0x4d4c0907, moonling: 0x4d4c0808 });
+export const SALTS = Object.freeze({ drone: 0x4d4c0d01, cleaner: 0x4d4c0c02, convoy: 0x4d4c0e03, moth: 0x4d4c0f04, pixel: 0x4d4c0a05, spot: 0x4d4c0b06, blink: 0x4d4c0907, moonling: 0x4d4c0808, dust: 0x4d4c0709 });
 
 // 'high' | 'low' | 'lite' from the walk's quality tier (as the Reef's sea life reads it).
 export function lifeRung(/** @type {{ shadows?: boolean, name?: string, rung?: number } | null | undefined} */ tier) {
@@ -36,9 +36,9 @@ export function lifeRung(/** @type {{ shadows?: boolean, name?: string, rung?: n
 }
 // What each rung keeps (the pixel visitor and the cleaner bot are one each everywhere).
 export const LIFE_COUNT = Object.freeze({
-  high: Object.freeze({ drones: 4, convoy: 3, moths: 6 }),
-  low: Object.freeze({ drones: 3, convoy: 2, moths: 4 }),
-  lite: Object.freeze({ drones: 2, convoy: 2, moths: 4 }),
+  high: Object.freeze({ drones: 4, convoy: 3, moths: 6, dust: 6 }),
+  low: Object.freeze({ drones: 3, convoy: 2, moths: 4, dust: 0 }),
+  lite: Object.freeze({ drones: 2, convoy: 2, moths: 4, dust: 0 }),
 });
 
 // ---- the survey drones --------------------------------------------------------------------------------------------------------------
@@ -170,6 +170,26 @@ export function mothPose(/** @type {{ phase: number, w: number, home: { x: numbe
   out.tone = m.tone;
   return out;
 }
+
+// ---- the dust puffs at Star Hill's lamps (beauty MON-1) ------------------------------------------------------------------------------
+// A few pale motes that rise from the dust in each lamp's pool and drift off down-sun, fading in and out (they ride the moths' one Points, so no draw of their own; the high rung only).
+// The pools are the Hill's two lamps' (moonstagehill.js rows, the lamp head's 0.42 m reach included); a puff's place, rate and phase are hashed from its own stream.
+export const DUST_HOMES = Object.freeze([[-23.98, -26.4], [-28.68, -26.06]].map(([x, z]) => Object.freeze({ x, z })));
+export const DUSTS = Object.freeze([0, 1, 2, 3, 4, 5].map((i) => Object.freeze({
+  id: i, home: DUST_HOMES[i % DUST_HOMES.length], a: hash01(i, SALTS.dust) * TAU, r: 0.25 + hash01(i + 11, SALTS.dust) * 0.7,
+  rate: 0.045 + hash01(i + 19, SALTS.dust) * 0.04, phase: hash01(i + 31, SALTS.dust), rise: 0.5 + hash01(i + 43, SALTS.dust) * 0.5,
+})));
+/** @typedef {{ x: number, z: number, h: number, glow: number }} DustOut */
+// dustPose(d, t, out) -> { x, z, h (metres over the ground: 0.1 to 0.75), glow (0 to 0.3: faint, fading at both ends of its rise) }
+/** @type {(d: (typeof DUSTS)[number], t: number, out: DustOut) => DustOut} */
+export const dustPose = (d, t, out) => {
+  const life = (d.phase + t * d.rate) % 1;
+  out.x = d.home.x + Math.cos(d.a) * d.r + life * 1.1 + 0.05 * Math.sin(t * 0.9 + d.phase * 9); // down-sun is +x +z
+  out.z = d.home.z + Math.sin(d.a) * d.r + life * 0.7 + 0.05 * Math.cos(t * 0.7 + d.phase * 7);
+  out.h = 0.1 + life * 0.65 * d.rise;
+  out.glow = 0.3 * Math.sin(Math.PI * life);
+  return out;
+};
 
 // ---- the pixel visitor ----------------------------------------------------------------------------------------------------------------------
 // Four quiet corners, each an open disc 4.2 m across clear of everything; the walk's seed and its visit count pick the corner, so she meets it somewhere else on another walk.

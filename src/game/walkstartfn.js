@@ -49,7 +49,7 @@ export function createStartWalk(c) {
   // wins over the arrival's yaw); the spawn still seeds the race pad, the
   // kitten, the wanderer and the guided walk, and no stream is drawn from
   // differently.
-  /** @param {{ duskMode?: boolean, roomSeed?: number, areaOverride?: string, resume?: { seed?: number, stamp?: string } | null, arrive?: { x: number, z: number, yaw: number } | null, birthday?: boolean, suitUp?: boolean, cameFrom?: string | null }} [opts] */
+  /** @param {{ duskMode?: boolean, roomSeed?: number, areaOverride?: string, resume?: import('../types/gamewalkparts.js').ResumeNote | null, arrive?: { x: number, z: number, yaw: number } | null, birthday?: boolean, suitUp?: boolean, cameFrom?: string | null }} [opts] */
   function startWalk({ duskMode = false, roomSeed, areaOverride, resume = null, arrive = null, birthday = false, suitUp = false, cameFrom = null } = {}) {
     counters.walksStarted += 1;
     // The place's pack (F6), before anything touches the save: a start whose
