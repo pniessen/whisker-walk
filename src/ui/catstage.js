@@ -169,8 +169,8 @@ export function measure(obj) {
   obj.updateMatrixWorld(true);
   const pts = /** @type {number[]} */ ([]); // y, reach, y, reach, ...
   const v = new THREE.Vector3();
-  obj.traverse((/** @type {any} */ o) => {
-    const pos = o.geometry?.attributes?.position;
+  obj.traverse((o) => {
+    const pos = /** @type {THREE.Mesh} */ (o).geometry?.attributes?.position;
     for (let i = 0; pos && i < pos.count; i++) {
       v.fromBufferAttribute(pos, i).applyMatrix4(o.matrixWorld);
       pts.push(v.y, Math.hypot(v.x, v.z));
