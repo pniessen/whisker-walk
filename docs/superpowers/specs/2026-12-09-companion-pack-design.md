@@ -1,6 +1,6 @@
 # The Companion pack: a small follower beside the cat (design)
 
-Status: DESIGN ONLY, 2026-12-09. No code, no test and no save change in this pull request. Bundle idea 4 of `docs/research/2026-12-08-world-pack-ideas.md:304`, rank 4 (`:321`, "Warm and photo-friendly; one new rig, then cheap variants"). Players: a girl of 11 and a boy of 9, and the younger children the pack is meant for (`:304`, "Younger players; photo mode").
+Status: DESIGN ONLY, 2026-12-09. No code, no test and no save change in this pull request. Bundle idea 4 of `docs/research/2026-12-08-world-pack-ideas.md:304`, rank 4 (`:321`, "Warm and photo-friendly; one new rig, then cheap variants"). Players: two children, and the younger children the pack is meant for (`:304`, "Younger players; photo mode").
 
 Picture mock-ups (flat, no game code): `tools/verify/companion-mockup.html`, rendered to `tools/verify/companion-pictures/pals.png` (the four), `walk.png` (the follow rule and the hop) and `shelf.png` (the shelf and the dressing-room picker). The pictures are gitignored; the page is in git (its name does not start with `verify-`, which `.gitignore:23` ignores). Re-render with `node scripts/record-page.mjs --url file://$PWD/tools/verify/companion-mockup.html --out tools/verify/companion-pictures --shots pals,walk,shelf`.
 

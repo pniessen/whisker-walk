@@ -1,6 +1,6 @@
 # The Postcard Album: one true fact and one thing to look for in every place (design)
 
-Status: DESIGN ONLY, 2026-12-10. No game code, no test and no save change in this pull request. It is the idea in section 6 of `docs/research/2026-12-08-world-landmarks-pack.md:197`, applied to the places that exist today (no new world is needed). Players: a girl of 11 and a boy of 9, and a parent reading along.
+Status: DESIGN ONLY, 2026-12-10. No game code, no test and no save change in this pull request. It is the idea in section 6 of `docs/research/2026-12-08-world-landmarks-pack.md:197`, applied to the places that exist today (no new world is needed). Players: two children, and a parent reading along.
 
 **Read this first:** none of the facts below has been checked against a source. The run that wrote this page had no web access (search and fetch were both refused). Every fact is marked **verify before use** and names where to check it; job 2 may not merge until a person has done that.
 

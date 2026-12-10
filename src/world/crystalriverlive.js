@@ -23,14 +23,19 @@ import './crystalriverwords.js';
 export { SEAT_FRAME };
 export const FALL_SIGHT = 16; // she has "seen the falls" within this many metres of the sheet
 
+/** @typedef {{ perchY?: number, inputActive?: boolean, inputDirection(): { x: number, z: number } }} RiverPlayer */
+/** @typedef {{ scene: THREE.Scene, ground?: { y: (x: number, z: number) => number } | null, player?: RiverPlayer | null, reducedMotion?: boolean, tier?: { name?: string, shadows?: boolean, rung?: number } | null, progression?: { recordSighting?: (id: string) => unknown } | null }} RiverCtx */
 // createRiverLive(ctx) -> { promptAt, interact, update, hooks, install, state, credit, dispose }
 // ctx: { scene, ground, colliders, player, reducedMotion, tier, progression }
+/** @param {RiverCtx} ctx */
 export function createRiverLive(ctx) {
   const { scene, reducedMotion = false } = ctx;
   const ground = ctx.ground;
+  /** @param {number} x @param {number} z */
   const gy = (x, z) => (ground ? ground.y(x, z) : 0);
   const low = !!ctx.tier && (ctx.tier.name === 'low' || ctx.tier.shadows === false || (ctx.tier.rung ?? 0) >= 3);
-  const objs = [];
+  /** @type {THREE.Object3D[]} */ const objs = [];
+  /** @template {THREE.Object3D} T @param {T} o @returns {T} */
   const add = (o) => { scene.add(o); objs.push(o); return o; };
 
   add(D.drawWater());
@@ -60,6 +65,7 @@ export function createRiverLive(ctx) {
   const start = createPathRide(R.BOAT_PATH, R.BOAT_SPEC, R.STOPS[0].s - 6);
   let sawFalls = false;
 
+  /** @param {number} t @param {ReturnType<typeof createPathRide>} ride */
   function place(t, ride) {
     const bob = reducedMotion ? 0 : 0.02 * Math.sin(t * 1.7);
     boat.group.position.set(ride.x, gy(ride.x, ride.z) + R.WATER_LIFT + bob, ride.z);
@@ -67,6 +73,7 @@ export function createRiverLive(ctx) {
     boat.halo.material.opacity = reducedMotion ? 0.5 : 0.45 + 0.1 * Math.sin(t * 2.3);
   }
 
+  /** @param {number} t */
   function animate(t) {
     // the flow's dashes ride the centreline at 0.9 m/s (still under reduced motion)
     for (let i = 0; i < D.DASHES; i++) {
