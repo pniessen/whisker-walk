@@ -334,7 +334,6 @@ export function createLumi(ctx) {
   }
 
   // ---- placing things each frame ---------------------------------------------------------------------------------------------
-  const takeAt = S.STONES.map(() => ({ x: 0, y: 0, z: 0 })); // one point per stone's mark, filled anew each frame (a Twinkle only copies it)
   /** @param {number} i @param {number} t @param {{ x: number, y: number, z: number } | null} catPos @param {unknown} session */
   function placeStone(i, t, catPos, session) {
     const s = S.STONES[i];
@@ -358,7 +357,7 @@ export function createLumi(ctx) {
       gl.position.set(x, y + 0.5, z);
       gl.material.opacity = reducedMotion ? 0.75 : 0.45 + 0.4 * Math.sin(t * 3.1 + i * 2);
     }
-    if (takes) { const p = takeAt[i]; p.x = x; p.y = y; p.z = z; takes.set(`stone${i}`, gl.visible ? p : null); gl.visible = false; }
+    if (takes) { takes.set(`stone${i}`, gl.visible ? { x, y, z } : null); gl.visible = false; }
   }
 
   /** @param {number} t @param {{ x: number, y: number, z: number } | null} catPos */
