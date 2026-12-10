@@ -29,7 +29,7 @@ import { activeHolidays } from '../holidays.js'; import { monthlyEvent } from '.
 import { BufferGeometry, BufferAttribute, BoxGeometry, ConeGeometry, CylinderGeometry, OctahedronGeometry, TorusGeometry, Mesh, MeshStandardMaterial, MeshBasicMaterial, Group } from 'three';
 // the classes the holiday decor chunk draws with (it imports no three.js itself: see world/holidaydecor.js)
 const DECOR_THREE = [BufferGeometry, BufferAttribute, BoxGeometry, ConeGeometry, CylinderGeometry, OctahedronGeometry, TorusGeometry, Mesh, MeshStandardMaterial, MeshBasicMaterial, Group];
-import { moonShortcut } from '../moonflag.js';
+import { moonShortcut } from '../moonflag.js'; import { skyreachShortcut, skyreachArrive } from '../skyreachflag.js';
 import { reefShortcut } from '../reefflag.js';
 import { pauseSoundOf } from './pausebits.js';
 import { pauseCardFor, startStoryCard, bankedLines, guideSummaryLines } from './walkcards.js';
@@ -262,7 +262,7 @@ export function createWalkLifecycle({
     // ?lighthouse=1: a solo Lighthouse Point walk, either edition, never in a room (Lighthouse milestone 1).
     if (lighthouseOn() && !getPendingRoom()) return startWalkWhenReady({ duskMode, areaOverride: 'lighthouse' });
     if (greenhouseShortcut() && !getPendingRoom()) return startWalkWhenReady({ duskMode, areaOverride: 'greenhouse' });
-    if (moonShortcut() && !getPendingRoom()) return startWalkWhenReady({ duskMode, areaOverride: 'moon' }); // ?moon=1: a solo walk on the Moon
+    if (moonShortcut() && !getPendingRoom()) return startWalkWhenReady({ duskMode, areaOverride: 'moon' }); if (skyreachShortcut() && !getPendingRoom()) return startWalkWhenReady({ duskMode, areaOverride: 'skyreach', arrive: skyreachArrive() }); // ?moon=1: a solo walk on the Moon; ?skyreach=1 (=b for ledge B): the glide prototype's two islands (off otherwise)
     if (crystalShortcut() && !getPendingRoom()) return startWalkWhenReady({ duskMode, areaOverride: 'crystal' }); // ?crystal=1: a solo walk in the Crystal Cave
     if (snowvilleShortcut() && !getPendingRoom()) return startWalkWhenReady({ duskMode, areaOverride: 'snowville' }); // ?snowville=1: a solo walk in Snowville
     if (jungleShortcut() && !getPendingRoom()) return startWalkWhenReady({ duskMode, areaOverride: 'jungle' }); // ?jungle=1: a solo walk in the Jungle lodge
@@ -510,7 +510,7 @@ export function createWalkLifecycle({
     // (den.build(scene, { placed })) and a stack of walk-system guards below
     // — no weather/secrets/quest/strays/goals/race/goldMice/sky-life indoors,
     // but ghosts still visit and the kitten's home-stage still shows up.
-    const isDen = areaId === 'den' || areaId === 'garden' || areaId === 'upstairs' || areaId === 'playroom'; // the Secret Garden and the den's Upstairs are built like the den: a small place with no weather systems of the outdoor kind, no strays, goals or map
+    const isDen = areaId === 'den' || areaId === 'garden' || areaId === 'upstairs' || areaId === 'playroom' || areaId === 'skyreach'; // the Secret Garden and the den's Upstairs are built like the den: a small place with no weather systems of the outdoor kind, no strays, goals or map
     // Indoors (indoor.js: the den and the Old House): no weather, secrets,
     // strays, legend or sky birds. Daily goals and the corner map are the den's
     // own guards: the den has neither, the house has both (Old House D11, D12).

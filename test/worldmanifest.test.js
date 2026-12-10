@@ -57,8 +57,12 @@ function pictures(dir, ext) {
 const HOME = 'home, not a place to unlock: built from the home screen';
 const UPSTAIRS = 'the den\'s Upstairs (?upstairs=1): a room behind the den\'s north door, no catalog row, map entry, picture or walk count';
 const FLAP = 'the Secret Garden: reached only by the den\'s hidden cat flap, so that it stays a secret';
+const SKYREACH = 'Skyreach: a flagged prototype, reached only by ?skyreach=1 (no catalog row, map entry, gate, picture or walk count; save-free)';
 /** @type {Record<string, Record<string, string>>} */
 const KNOWN_GAPS = {
+  skyreach: {
+    catalog: SKYREACH, walks: SKYREACH, region: SKYREACH, map: SKYREACH, layout: SKYREACH, land: SKYREACH, icon: SKYREACH, jobplaces: SKYREACH, jobloader: SKYREACH, picture: SKYREACH, thumb: SKYREACH,
+  },
   den: {
     catalog: HOME, region: HOME, map: HOME, layout: HOME, land: HOME, icon: HOME, jobplaces: `${HOME}; jobs never apply in the den`, jobloader: HOME,
   },

@@ -160,6 +160,7 @@ describe('Winter Lights strings in every area', () => {
       greenhouse: GREENHOUSE_BOUNDS, fair: FAIR_BOUNDS, roofs: ROOFS_BOUNDS, den: { minX: -8, maxX: 8, minZ: -8, maxZ: 8 }, garden: { minX: -10, maxX: 10, minZ: -10, maxZ: 10 }, upstairs: { minX: -8, maxX: 8, minZ: -4, maxZ: 4 }, playroom: { minX: -6, maxX: 6, minZ: -6, maxZ: 6 }, woods: WIDE_CORE, river: WIDE_CORE };
     const sq = (h, d = h) => ({ minX: -h, maxX: h, minZ: -d, maxZ: d });
     Object.assign(bounds, {
+      skyreach: { minX: -17.5, maxX: 46.5, minZ: -14.5, maxZ: 14.5 },
       moor: sq(50), pines: sq(50), gorge: sq(50), moon: sq(54, 50), reef: sq(48, 42),
       crystal: sq(36, 32), treehouse: sq(32), jungle: sq(44, 38),
     });
