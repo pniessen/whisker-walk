@@ -152,12 +152,14 @@ export function createInteractSenses({ progression, hud, audio, log, player, get
   // start and gains anything left during this walk, so the prompt can never
   // offer a spot twice.
   function openScenicNear(/** @type {PlaySession} */ s, /** @type {import('three').Vector3} */ catP) {
-    const taken = new Set(s.gifts.list.map((g) => g.spot));
+    const held = s.gifts.list;
     const g = s.ground ?? FLAT_GROUND; // R10: only a spot on her own level
     let best = /** @type {import('../types/gameplay.js').Scenic | null} */ (null);
     let bestD = GIFT_LEAVE_RANGE;
     for (const sc of s.areaData.scenics ?? []) {
-      if (taken.has(sc.id)) continue;
+      let taken = false;
+      for (let i = 0; i < held.length; i++) if (held[i].spot === sc.id) { taken = true; break; }
+      if (taken) continue;
       // The Pines' island finds are not gift spots: with no stash there, no
       // ghost can ever bring a gift from it.
       if (sc.gifts === false) continue;

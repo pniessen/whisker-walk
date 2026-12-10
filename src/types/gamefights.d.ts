@@ -24,6 +24,7 @@ export interface StagerCtx {
   audio: { landThump(): unknown; hiss(): unknown };
   actions: boolean;
   scars: boolean;
+  flow?: typeof import('../ui/flowfightui.js').FLOW;
   reducedMotion: boolean;
   ground: (x: number, z: number) => boolean;
   T: { y(x: number, z: number): number } | null;

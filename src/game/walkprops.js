@@ -63,7 +63,7 @@ export function setupProps(areaData, areaId, bdayLife, bdayOn, bdayPerClan, bday
   // she was holding with her (netevents.js). Harmless solo: no remote ever
   // holds anything there.
   // Found outfits: a partner rebuilt for a new look keeps her clan escort.
-  takeHeldItemsWithRemotes(remotes, carry.items, cat, { getClanCats: () => clanCats });
+  takeHeldItemsWithRemotes(/** @type {import('../types/netevents.js').NetRemotes} */ (/** @type {unknown} */ (remotes)), carry.items, cat, { getClanCats: () => clanCats });
   // v21 3b Task 10 — the cups, pots and books a perched cat can knock off a
   // ledge. A knocked one stays down for the rest of this walk and nothing is
   // saved. Created after mergeStaticProps, so nothing here is merged; the

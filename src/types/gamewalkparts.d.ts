@@ -252,6 +252,7 @@ export type ChatSession = Omit<WalkSession, 'net' | 'strayCats' | 'ghosts' | 're
 
 /** What walkrival.js hands setupPatrolFights (game/walkfight.js). */
 export type PatrolDeps = Pick<WalkArgs, 'progression' | 'hud' | 'audio' | 'log' | 'player' | 'onScarsChanged' | 'areaId' | 'areaData' | 'picks' | 'state' | 'roomSeed' | 'soloSeed' | 'resume' | 'walkStamp' | 'pid' | 'cat' | 'active' | 'ground' | 'pace' | 'reducedMotion' | 'clanWalkable' | 'clanCats' | 'myScarKey' | 'ownedMovesNow'> & {
+  camera?: import('three').Camera;
   NO_CLAN_CATS: typeof import('../game/walkconsts.js').NO_CLAN_CATS;
   catDims: typeof import('../cat/model.js').catDims;
 };
@@ -308,6 +309,7 @@ export interface TeardownSession {
   clanBuddy?: { id: string } | null; playerId?: string; netOffs?: (() => void)[]; rest?: unknown; chasing?: unknown;
   net?: { sendEvent(ev: object): void; leave(): unknown } | null;
   clanFight: { abort(): void }; cat: THREE.Group; scene: THREE.Scene; carry: { items: Disposable };
+  cueTakes?: Disposable;
   fightCam?: Disposable | null; stripTiles?: Disposable; treeFade?: Disposable; story?: Disposable | null; job?: Disposable | null;
   weather: { dispose?(): void }; playerMarks?: Disposable; farm?: Disposable; fair?: Disposable; market?: Disposable; traversal?: Disposable;
   holidayFinds?: Disposable | null; storyCard?: Disposable | null; wants?: Disposable | null; trial?: Disposable | null; errands?: Disposable | null;

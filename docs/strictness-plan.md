@@ -360,3 +360,5 @@ Left for step 2 among the 1-error files: the four `boot/*` factories (a `d` of d
 `gameplay.d.ts` and `gamewalkparts.d.ts`. The one left is `pauseCardFor`'s `s` (`walkcards.js`): `boot/overlayclicks.js` passes a
 session that may be null, so the fix belongs on the caller's side. Many JSDoc casts mark places where `WalkSession` declares a rig more
 narrowly than the code uses it; widening `src/types/session.d.ts` would let them go.
+
+Refreshed onto `main` on 2026-12-10: `main` had grown since, so the merged tree has 20,033 errors against its baseline of 21,574, and `src/game/` has 245 left, in code added after this step (`clanfight.js`, `walkjobs.js`, `interactprompts.js`, `walk.js` and others).

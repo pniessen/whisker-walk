@@ -44,8 +44,8 @@ export function setupSelf(areaData, areaId, camera, ground, player, progression,
   const pace = paceFor(active.breed, (cat.userData.stars = effectStars(state, walkedCatId(state), active.breed))); // Speed, Senses and Courage for this walk (catstats/effects.js)
   player.setAvatar(cat, placePace(pace, areaId));
   player.setFloat(placeFloat(areaId)); // the Reef's float row (null everywhere else: nothing moves)
-  player.setGround(ground);
-  player.setCameraGround(areaData.cameraGround); // the house's floors without the furniture tops; elsewhere none
+  player.setGround(/** @type {Parameters<typeof player.setGround>[0]} */ (ground));
+  player.setCameraGround(/** @type {Parameters<typeof player.setCameraGround>[0]} */ (areaData.cameraGround)); // the house's floors without the furniture tops; elsewhere none
   // v18 CF-10b: without this, Long Zoomies did nothing in the running game —
   // player.js shipped the tuning and the state machine, but nothing ever
   // handed the player the save. Set AFTER setAvatar, which resets the charge

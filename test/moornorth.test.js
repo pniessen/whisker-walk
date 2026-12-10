@@ -158,8 +158,9 @@ describe('with the switch on, the core did not move', () => {
     const off = budgetOf(offScene.children, rig);
     const on = budgetOf(core(onScene), rig);
     // today's Moor, as test/budget.test.js counts it
+    // MOR-3 (cairns, stone ring, minus the far tors' fallen rocks): 64,870 -> 64,890
     // beauty-moor: 64,120 -> 64,870 (+750: flowers, cotton-grass, wool, hoof prints, bog and moss patches, folded into the two dressing meshes)
-    expect(off).toEqual({ meshes: 87, casters: 47, triangles: 64870 });
+    expect(off).toEqual({ meshes: 87, casters: 47, triangles: 64890 });
     expect(on.meshes).toBe(off.meshes);
     expect(on.casters).toBe(off.casters);
     const reach = (scene) => scene.children.filter((c) => REACHING.includes(c.name)).reduce((n, c) => n + trianglesOf(c), 0);
@@ -701,7 +702,8 @@ describe('the budget, switch on: the most the Moor puts on screen at once', () =
 
   it('from the spawn, in the south-east, the Moor costs no more than today', () => {
     const here = m.at(moor.SPAWN.x, moor.SPAWN.z, LAYERS);
-    expect(here.triangles).toBeLessThan(64870); // beauty-moor: 64,120 -> 64,870
+    expect(here.triangles).toBeLessThan(64870); // MOR-3 (cairns, stone ring, minus the far tors' fallen rocks): 64,870 -> 64,890
+    // beauty-moor: 64,120 -> 64,870
     expect(here.meshes).toBeLessThan(87);
   });
 });

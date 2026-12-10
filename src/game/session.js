@@ -153,6 +153,7 @@ const FIELDS = [
   ['findCard', 'late (findcard.js): the find card being shown { id }, or null'],
   ['findNoseAt', 'late (foundwear/live.js): walkTime of the last Twitchy Nose trail to the find, or of the last skill check it failed'],
   ['holidayFinds', 'late (walk.js): the holiday errand finds (world/holidayfinds.js), or null off season'],
+  ['cueTakes', 'late (walk.js, ?cues=1): the Twinkles on collectibles and finds lying about (cuetakes.js), or null'],
   ['winterLights', 'late (walk.js): the walk\'s Light the Lights tracker (game/winterlights.js), or null when the lights are not on'],
   ['winterLit', 'late (walk.js): this place\'s lit thirds 0..3 at the walk\'s start, or null when the lights are not on'],
   ['storyOn', 'late (walkcards.js): this place has a story card (the pause card then offers Story so far)'],

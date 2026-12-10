@@ -54,8 +54,8 @@ export function finishStart(areaData, areaId, arrive, audio, birthday, buildMapL
     const yaw = lesson?.kind === 'camp' ? lesson.heading : arrive.yaw;
     cat.position.set(spot.x, ground.y(spot.x, spot.z), spot.z);
     cat.rotation.y = /** @type {number} */ (yaw);
-    player.setViewYaw(yaw);
-    camera.position.copy(cat.position).add(cameraOffset(yaw, 0.18, startView.dist, startView.height));
+    player.setViewYaw(/** @type {number} */ (yaw));
+    camera.position.copy(cat.position).add(cameraOffset(/** @type {number} */ (yaw), 0.18, startView.dist, startView.height));
     camera.lookAt(cat.position.x, cat.position.y + CAT_LOOK_Y, cat.position.z);
   } else if (birthday && areaId === BDAY_AREA) {
     // The birthday walk: at the foot of the island bridge, facing along it.
@@ -63,14 +63,14 @@ export function finishStart(areaData, areaId, arrive, audio, birthday, buildMapL
     const yaw = headingToward(spot, BRIDGE_ISLAND_END);
     cat.position.set(spot.x, ground.y(spot.x, spot.z), spot.z);
     cat.rotation.y = yaw;
-    player.setViewYaw(yaw);
-    camera.position.copy(cat.position).add(cameraOffset(yaw, 0.18, startView.dist, startView.height));
+    player.setViewYaw(/** @type {number} */ (yaw));
+    camera.position.copy(cat.position).add(cameraOffset(/** @type {number} */ (yaw), 0.18, startView.dist, startView.height));
     camera.lookAt(cat.position.x, cat.position.y + CAT_LOOK_Y, cat.position.z);
   } else if (lesson?.kind === 'camp') {
     // The first walk on home land: the cat and the camera start facing the camp.
     cat.rotation.y = /** @type {number} */ (lesson.heading);
-    player.setViewYaw(lesson.heading);
-    camera.position.copy(cat.position).add(cameraOffset(lesson.heading, 0.18, startView.dist, startView.height));
+    player.setViewYaw(/** @type {number} */ (lesson.heading));
+    camera.position.copy(cat.position).add(cameraOffset(/** @type {number} */ (lesson.heading), 0.18, startView.dist, startView.height));
     camera.lookAt(cat.position.x, cat.position.y + CAT_LOOK_Y, cat.position.z);
   }
   // A place whose life keeps the view clear (the Old House: its walls sink and
