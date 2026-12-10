@@ -610,7 +610,7 @@ export function createPlayer(/** @type {THREE.Camera} */ camera, /** @type {HTML
   };
 
   const core = {
-    locked: false,
+    locked: false, pitchMax: PITCH_MAX, // the camera's highest pitch: a place may lower it (Skyreach, world/skyglidelive.js); the two clamps below read it
     speedFactor: 1, // 0 while frozen by a scare; 1 normally
     perchY: 0,
     // The Reef's float height above the seabed (milestone R0: the placeholder, always 0; R1 implements the float). Read-only, never saved,
@@ -743,7 +743,7 @@ export function createPlayer(/** @type {THREE.Camera} */ camera, /** @type {HTML
     addOrbit(/** @type {number} */ dx, /** @type {number} */ dy) {
       yaw -= dx * 0.0045;
       pitch += (invertY ? -dy : dy) * 0.004;
-      pitch = THREE.MathUtils.clamp(pitch, -0.25, PITCH_MAX);
+      pitch = THREE.MathUtils.clamp(pitch, -0.25, api.pitchMax);
     },
     setInvertY(/** @type {unknown} */ v) {
       invertY = !!v;
@@ -828,7 +828,7 @@ export function createPlayer(/** @type {THREE.Camera} */ camera, /** @type {HTML
     look(/** @type {number} */ dx, /** @type {number} */ dy) {
       yaw -= dx * 0.0024;
       pitch += (invertY ? -dy : dy) * 0.002;
-      pitch = THREE.MathUtils.clamp(pitch, -0.25, PITCH_MAX);
+      pitch = THREE.MathUtils.clamp(pitch, -0.25, api.pitchMax);
     },
   });
 
