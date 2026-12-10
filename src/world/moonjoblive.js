@@ -12,7 +12,7 @@
 // Props are made only for today's errand, never casters, one mesh each, drawn only within PROP_NEAR metres of her (the draw gate).
 // =============================================================================
 
-import * as THREE from 'three';
+import * as THREE from 'three'; import { goalPillar } from '../cuegoal.js';
 import { phrase } from '../clanphrases.js';
 import { bus } from '../events.js';
 import * as P from './moonplan.js';
@@ -23,7 +23,7 @@ import { paint } from './moonparts.js';
 import { mergeGeometries } from 'three/examples/jsm/utils/BufferGeometryUtils.js';
 
 /** @typedef {{ x: number, z: number }} XZ */
-/** @typedef {{ scene: import('three').Object3D, reducedMotion?: boolean, ground?: { y: (x: number, z: number) => number }, progression?: { state?: { moon?: unknown, journal?: { mnjob?: unknown } }, recordSighting?: (k: string) => void } | null, log?: { count: (k: string) => number, awardOnce: (a: string, k: string, label: string) => number } | null, audio?: unknown, roomSeed?: number, visits?: number, boundOn?: boolean, base?: { board?: { setAlbum?: (a: unknown) => void }, pip?: { position: XZ }, state?: { carrying?: unknown } } | null, star?: { setGuest?: (g: unknown, done?: () => void) => void } | null, launch?: { setSecond?: (fn: (() => void) | null) => void, second?: { stage?: number }, carryingCard?: number } | null, rover?: { state?: { riding?: boolean, x: number, z: number } } | null }} JobCtx */
+/** @typedef {{ scene: import('three').Object3D, reducedMotion?: boolean, ground?: { y: (x: number, z: number) => number }, progression?: { state?: { moon?: unknown, journal?: { mnjob?: unknown } }, recordSighting?: (k: string) => void } | null, log?: { count: (k: string) => number, awardOnce: (a: string, k: string, label: string) => number } | null, audio?: Parameters<typeof createMoonSound>[0], roomSeed?: number, visits?: number, boundOn?: boolean, base?: { board?: { setAlbum?: (a: unknown) => void }, pip?: { position: XZ }, state?: { carrying?: unknown } } | null, star?: { setGuest?: (g: unknown, done?: () => void) => void } | null, launch?: { setSecond?: (fn: (() => void) | null) => void, second?: { stage?: number }, carryingCard?: number } | null, rover?: { state?: { riding?: boolean, x: number, z: number } } | null }} JobCtx */
 export const PROP_NEAR = 55; // m: a tray or a glove farther than this from her is not drawn
 export const GLOVE_REACH = 1.8; // m: pick the glove up
 export const PIP_REACH = 2.6; // m: give it to Pip
@@ -143,6 +143,7 @@ export function createJobLive(/** @type {JobCtx} */ ctx) {
   let tray = /** @type {ReturnType<typeof makeTray> | null} */ (null);
   let gloveMesh = /** @type {ReturnType<typeof makeGlove> | null} */ (null);
   let marker = /** @type {ReturnType<typeof makeMarker> | null} */ (null);
+  const post = goalPillar(scene, { rank: 1 }); // ?cues=1: Dot's next post is the Pillar, not a ring of its own
   /** @type {{ at: number, fn: () => void }[]} */
   const later = [];
 
@@ -275,7 +276,8 @@ export function createJobLive(/** @type {JobCtx} */ ctx) {
       for (let i = later.length - 1; i >= 0; i--) if (clock >= later[i].at) later.splice(i, 1)[0].fn();
       if (catPos) pos = { x: catPos.x, z: catPos.z, y: catPos.y ?? 0 };
       session0 = session ?? session0;
-      if (!active()) return;
+      if (!active()) { post?.update(dt, null); return; }
+      let postAt = /** @type {{ x: number, y: number, z: number } | null} */ (null);
       if (owed && gate.free() && complete(false)) return;
       if (glove === 'carried' && !gate.free()) glove = 'home';
       if (!told && gate.free() && clock > 2.5) { told = true; const g = goal(); if (g?.line) say('moon-job-today', g.line); }
@@ -301,6 +303,7 @@ export function createJobLive(/** @type {JobCtx} */ ctx) {
           marker.visible = near(p);
           marker.position.set(p.x, ground.y(p.x, p.z), p.z);
           marker.scale.setScalar(reducedMotion ? 1 : 1 + 0.06 * Math.sin(clock * 3));
+          if (post) { marker.visible = false; postAt = marker.position; }
         }
       } else if (kind === 'glove' && gloveMesh) {
         if (glove === 'carried' && (base?.state?.carrying ?? null) !== null) glove = 'home'; // a cell in her mouth takes the place: the glove goes back where it lay
@@ -317,11 +320,13 @@ export function createJobLive(/** @type {JobCtx} */ ctx) {
           gloveMesh.visible = near(spot);
         }
       }
+      post?.update(dt, active() ? postAt : null, catPos, /** @type {{ cuePin?: unknown } | null} */ (session)?.cuePin);
       void camera;
     },
     dispose() {
       if (disposed) return;
       disposed = true;
+      post?.dispose();
       if (kind === 'guest') star?.setGuest?.(null);
       if (kind === 'rocket') launch?.setSecond?.(null);
       for (const m of [tray, gloveMesh, marker]) {

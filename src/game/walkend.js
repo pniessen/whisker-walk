@@ -94,6 +94,7 @@ export function createWalkTeardown({ renderer, camera, composerRig, player, hud,
     session.pushThroughs.dispose();
     session.rests.dispose();
     session.rest = null; // and a nap ends with the walk: no tick, no purr
+    session.greetCue?.dispose(); session.greetCue = null; // the one-goal walks' cat cue: its ring comes off its cat
     session.dog.dispose();
     session.playerMarks?.dispose();
     disposeHenRig(session.cat); // Hagrid's spare body geometry, if he fought
@@ -126,7 +127,7 @@ export function createWalkTeardown({ renderer, camera, composerRig, player, hud,
     session.traversal?.dispose();
     session.goldMice.dispose();
     session.find.dispose();
-    session.holidayFinds?.dispose();
+    session.holidayFinds?.dispose(); session.cueTakes?.dispose();
     session.storyCard?.dispose();
     session.wants?.dispose(); session.trial?.dispose(); // the keyed spots' wants, and the skill trial's hoops, props, hazards and clock (game/trialhook.js); the offer stays ready
     session.rival.dispose();

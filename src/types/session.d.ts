@@ -58,7 +58,7 @@ export interface WalkSession {
   /** The walk's errands (src/errands/index.js, ?jobs=1); race is session.race then. */
   /** The world errands started this walk, as list rows (src/errands/index.js fills it; goals.js goalRows reads it). */
   errandRows?: { id: string; text: string; type: string; target: number; progress: number; done: boolean }[] | null;
-  errands?: { update(dt: number): void; dispose(): void; hop?: { aim(): { x: number; z: number; y?: number } | null } | null } | null;
+  cueTakes?: { update(dt: number): void; dispose(): void } | null; errands?: { update(dt: number, t?: number): void; dispose(): void; hop?: { aim(): { x: number; z: number; y?: number } | null } | null } | null;
   raceDate: string; raceRingShown: number | null;
   minimap?: { show(): void; hide(): void; update(...args: unknown[]): void; mode?: string; setMode?(mode: string): void } | null; minimapShown: boolean | null;
   campMarker?: unknown; postMarkers?: unknown; scenicsVisited: unknown;
@@ -69,7 +69,7 @@ export interface WalkSession {
   // ── Fields the walk side reads and writes (every name in src/game/session.js is here; each starts undefined) ──
   // Walk identity and mode
   duskMode?: boolean; duskActive?: boolean; countsDusk?: boolean; useComposer?: boolean; walkStamp?: string; soloSeed?: number; roomSeed?: number;
-  resumed?: boolean; birthdayVisit?: boolean; storyOn?: boolean; colonyWalk?: boolean; clanHome?: unknown; startPoints?: number; catsGreeted?: number;
+  resumed?: boolean; birthdayVisit?: boolean; storyOn?: boolean; colonyWalk?: boolean; clanHome?: unknown; startPoints?: number; startLifetime?: number; catsGreeted?: number;
   walkTime?: number; cameFrom?: string | null; backName?: string | null; arrivedVia?: unknown; gates?: unknown; kittenPlanKind?: string | null;
   // Lazily loaded modules and per-walk helpers
   jobsMod?: unknown; swimMod?: unknown; minimapKit?: { createMinimap: (...args: unknown[]) => unknown; buildMapLayer: (...args: unknown[]) => unknown } | null;

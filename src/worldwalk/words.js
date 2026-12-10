@@ -8,6 +8,8 @@ export const LINES = Object.freeze({
   'wwm.list': 'List',
   'wwm.list.title': 'All places',
   'wwm.list.back': 'Back to the map',
+  'wwm.map': 'Map',
+  'wwm.lastplace': 'Back to the last place',
   'wwm.whole': 'Whole map',
   'wwm.near': 'Close up',
   'wwm.back': 'Back to my cat',
@@ -21,6 +23,8 @@ export const LINES = Object.freeze({
   'wwm.finds': 'Finds',
   'wwm.story.begun': 'to find',
   'wwm.story.done': 'told',
+  'wwm.new': 'Something new here',
+  'wwm.alldone': 'All done here',
   'wwm.walks': (/** @type {number} */ n) => (n === 1 ? '1 walk' : `${n} walks`),
   'wwm.nopicture': 'The map picture could not start. The list works the same.',
 });

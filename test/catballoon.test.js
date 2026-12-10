@@ -4,6 +4,7 @@ import { buildCat } from '../src/cat/model.js';
 import { animateCat } from '../src/cat/animator.js';
 import { PRESETS, STATES } from './helpers/catfingerprint.js';
 import { ready, firstHitRaycaster } from './helpers/bvh.js';
+import { grid, cover } from './helpers/grid.js';
 
 // polish-pose Task 3 (2026-11-02, ruling P3): balloons float upright in every
 // pose. Sitting, the single balloon and the bunch rode the tipped torso and
@@ -20,7 +21,8 @@ const BREEDS = PRESETS.filter((b) => b !== 'hagrid');
 const KITS = ['balloon', 'balloonbunch', 'tailballoon', 'kitetailribbon', 'candyflosspuff']; // tailballoon: the Fairground's prize, tied on at the root of the tail
 const PIECES = { balloon: 3, balloonbunch: 6, tailballoon: 4, kitetailribbon: 2, candyflosspuff: 2 };   // the ribbon: string + one mesh of four bows; the puff: stick + cloud
 const STRINGS = { balloon: 1, balloonbunch: 3, tailballoon: 1, kitetailribbon: 1, candyflosspuff: 1 };
-const CASES = BREEDS.flatMap((b) => [false, true].flatMap((simple) => KITS.map((k) => [b, simple, k])));
+const ALL_CASES = BREEDS.flatMap((b) => [false, true].flatMap((simple) => KITS.map((k) => [b, simple, k])));
+const CASES = grid(ALL_CASES, { keep: [ALL_CASES[0], ALL_CASES[ALL_CASES.length - 1], ...cover(ALL_CASES)], sample: 3, seed: 'catballoon' }); // PRs: the edges, every breed, both builds, every state once, plus a seeded sample; WW_TEST_GRID=full runs all
 const BARE = { collar: null, head: null, face: null, neck: null, feet: null, body: null };
 const kitCat = (b, simple, back) => buildCat(b, { ...BARE, back }, { simple });
 const pieces = (cat) => cat.children.filter((c) => c.userData.float);
