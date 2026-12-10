@@ -567,3 +567,30 @@ export const TAIL_HOOK_SIDE = -1; // the cat's left (-x)
   }
   return;
 }
+
+/** The state poses, in order (pose() builds P only for a state that gets here: follow never does). True when the state's pose is the whole pose (pose() returns); false falls through to the walk gait and the tail chain. @param {PoseCtx} P */
+export function poseState(P) {
+  const { state } = P;
+  if (state === 'wade') { poseWade(P); return true; }
+  if (state === 'swim') { poseSwim(P); return true; }
+  if (state === 'shake') { poseShake(P); return true; }
+  if (state === 'nap') { poseNap(P); return true; }
+  if (state === 'stretch') { poseStretch(P); return true; }
+  if (state === 'groom') { poseGroom(P); return true; }
+  if (state === 'requestPet' || state === 'perch') { poseSit(P); return true; }
+  if (state === 'sniff') { poseSniff(P); }
+  if (state === 'stalk') { poseStalk(P); }
+  if (state === 'pounce') { posePounce(P); return true; }
+  if (state === 'scared') { poseScared(P); }
+  if (state === 'cross') { poseCross(P); }
+  if (state === 'swipe') { poseSwipe(P); return true; }
+  if (state === 'backUp') { poseBackUp(P); return true; }
+  if (state === 'rearUp') { poseRearUp(P); return true; }
+  if (state === 'flinch') { poseFlinch(P); return true; }
+  if (state === 'pinned') { posePinned(P); return true; }
+  if (state === 'pinning') { posePinning(P); return true; }
+  if (state === 'roll') { poseRoll(P); return true; }
+  if (state === 'arch') { poseArch(P); }
+  if (state === 'land') { poseLand(P); return true; }
+  return false;
+}

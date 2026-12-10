@@ -3651,6 +3651,21 @@ describe('the Moonflower: a bonus story, behind ?teasel=1', () => {
     };
     const newHarness = () => H.walkHarness({ save: (p) => { p.setTutorialFirst('done'); p.setArea('greenhouse'); } });
 
+    it('points at the fluffs still hanging as they are knocked down, from one list that is filled anew', async () => {
+      const h = await H.walkHarness({ save: (p) => { p.setTutorialFirst('done'); p.setArea('greenhouse'); p.state.placeStories = { greenhouse: { ...REC, step: 2 } }; } });
+      R.setMoonDayForced(true);
+      const b = await walker(h);
+      const list = b.live().targets();
+      expect(list).toEqual([...S.FLUFFS]);
+      for (let i = 0; i < S.FLUFFS.length; i++) {
+        b.go({ x: S.FLUFFS[i].x + 1, z: S.FLUFFS[i].z - 1 });
+        b.session.story.jump();
+        expect(b.live().targets()).toEqual(S.FLUFFS.slice(i + 1));
+        expect(b.live().targets()).toBe(list);
+      }
+      b.end();
+    }, 60000);
+
     it('plays the four days: follow, water (half spills if she runs), fluffs, bloom; the pin is hers, and the day gate holds', async () => {
       const h = await newHarness();
       R.setMoonDayForced(true);

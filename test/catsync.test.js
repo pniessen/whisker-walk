@@ -56,7 +56,7 @@ function server({ v11 = true } = {}) {
 function device(srv, { petName = 'Pickle', linked = true, atHome = true, base = null } = {}) {
   const raw = memoryStorage({}, { removeItem: true, expose: 'm' });
   if (linked) { raw.setItem('whisker-walk-cloudcode', CODE); raw.setItem('whisker-walk-cloudsecret', SECRET); }
-  if (base) raw.setItem(SYNCBASE_KEY, typeof base === 'string' ? base : JSON.stringify(base));
+  if (base) { createProgression(raw).addPoints(0); raw.setItem(SYNCBASE_KEY, typeof base === 'string' ? base : JSON.stringify(base)); } // a device that has synced has a save
   const progression = createProgression(raw);
   if (petName) progression.setPetName(petName);
   const dev = { offline: false, home: atHome, toasts: [], statuses: [], applied: 0, raw, progression };

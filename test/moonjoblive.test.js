@@ -1,7 +1,9 @@
 // The Moon, milestone 9 on a walk: Pip's postcard of the day through the real Moon life. After the story (and not before): today's errand from the room's seed, each of the six
 // done for real without any bound (with the bound's switch on AND off), 25 paws once a walk and one postcard in the album, the board and the ring, a partner's credit, a resumed walk,
 // the props (one mesh, no caster, drawn only near) and what the walk never does.
-import { describe, it, expect, vi, afterEach } from 'vitest';
+import { describe, it, expect, vi, afterEach, beforeEach } from 'vitest';
+import { setCuesForced } from '../src/cues.js';
+beforeEach(() => setCuesForced(false)); // the off path: these tests are about ?cues=0
 import * as THREE from 'three';
 import { readFileSync, globSync } from 'node:fs';
 import * as P from '../src/world/moonplan.js';
