@@ -8,7 +8,10 @@
 //   - the walk's own controls answer: touch paw / meow / photo buttons are Pounce / Swipe / Dodge, a pad's
 //     A / X / B, the keys Space / E / Q (1 2 3 still work), and a sideways push of the stick or keys is a Dodge;
 //   - an answer counts only once the tell has fully shown (TELL_SHOWN), and speed never matters after that;
-//   - results are short (fightactions.js flowActionTime, FLOW_BEAT).
+//   - results are short (fightactions.js flowActionTime, FLOW_BEAT);
+//   - two kids are a tag-team (flowteam.js): couch cat two's pad (src/coop/fightmate.js, 'mate:' keys), and on a
+//     Board a second row of buttons facing the far side of the glass ("Two players").
+// Under "Show buttons" (the Easy assist) the right button pulses once the tell has shown.
 // "Show buttons" (H, L1) brings the panel back for the rest of the walk: the easy way, today's fight sheet.
 //
 // While it is the fight's, <body> carries `flow-fighting`: answerChallenge (fightanswer.js) reads it to send the
@@ -17,14 +20,18 @@
 import * as THREE from 'three';
 import './flowfight.css';
 import './flowfightwords.js';
-import { createFightUi, fightScore, MOVE_LABELS, FIGHT_TEACH } from './fightui.js';
-import { BUTTONS } from '../fight.js';
+import { createFightUi, fightScore, MOVE_LABELS, FIGHT_TEACH, FIGHT_LINES } from './fightui.js';
 import { flowActionTime, FLOW_BEAT } from '../fightactions.js';
 import { phrase } from '../clanphrases.js';
 import { escapeHtml } from '../escapehtml.js';
 import { pawify } from './pawicon.js';
 import { teachFor } from '../fightmoves.js';
 import { tvState } from '../tvseam.js';
+import { coop } from '../coopseam.js';
+import { setFightTell } from '../cat/animator.js';
+import { BUTTONS, CLUES } from '../fight.js';
+import { bendTell } from './flowtell.js';
+import { createTeam, moveOf, beats } from './flowteam.js';
 
 export const flowOn = (search = globalThis.location?.search ?? '') => /[?&]flow=1(?:&|$)/.test(search);
 
@@ -36,14 +43,17 @@ export const flowOn = (search = globalThis.location?.search ?? '') => /[?&]flow=
 export const TELL_SHOWN = 0.5;   // s of the clue before an answer counts: the tell has fully shown
 export const SIDESTEP_PUSH = 0.6; // a stick or key push this far sideways is a Dodge...
 const SIDESTEP_REST = 0.3;        // ...once it has been this near rest since the last one
-const TELL_UP = 0.95;             // m above the ground the icon floats
+const TELL_UP = 1.12;             // m above the ground the icon floats
+const BODY_UP = 0.3;              // m: the middle of the other cat, for reduced motion's sparkle ring
+const FOE_NEAR = 1.1;             // m from the other cat's own spot: the cat the tell bends (mine is further off)
+const onBoard = () => typeof __BOARD__ !== 'undefined' && !!__BOARD__;
 
 // ---- the tell in the other cat's body ---------------------------------------
 const TELL_BUILD = 0.5;  // s the shape takes to build (TELL_SHOWN)
-const CREEP = 0.3;       // m a crouching cat creeps toward her
-const WIGGLE = 0.14;     // rad of its hindquarter wiggle
-const REAR = 0.4;        // rad nose-up of a raised paw
-const ROCK = 0.07;       // m a backing cat rocks as it gathers itself
+const CREEP = 0.45;      // m a crouching cat creeps toward her
+const WIGGLE = 0.22;     // rad of its hindquarter wiggle
+const REAR = 0.48;       // rad nose-up of a raised paw
+const ROCK = 0.12;       // m a backing cat rocks as it gathers itself
 const ease = (/** @type {number} */ u) => { const k = u > 0 ? Math.min(1, u) : 0; return k * k * (3 - 2 * k); };
 
 // `frame` is the intruder's clue frame (fightactions.js makeFrame), already in
@@ -75,6 +85,8 @@ const PRESS = Object.freeze({
   touch: Object.freeze({ pounce: 'pounce', meow: 'swipe', camera: 'dodge' }),
   pad: Object.freeze({ pounce: 'pounce', interact: 'swipe', meow: 'dodge' }),
   key: Object.freeze({ ' ': 'pounce', e: 'swipe', q: 'dodge', 1: 'pounce', 2: 'swipe', 3: 'dodge' }),
+  // the tag-team partner: cat two's pad, or the far side of a Board
+  mate: Object.freeze({ pounce: 'pounce', swipe: 'swipe', dodge: 'dodge', sidestep: 'dodge' }),
 });
 // The walk's touch buttons while a fight is on: [data-action, move, picture].
 const TOUCH_BUTTONS = Object.freeze([['pounce', 'pounce', '⬆️'], ['meow', 'swipe', '💥'], ['camera', 'dodge', '💨']]);
@@ -87,25 +99,33 @@ function hintFor(/** @type {boolean} */ hasSpecials) {
 }
 
 // The strip's HTML. `picked` is the special a pad has picked (or null).
-export function renderFlowHtml(/** @type {FightModel} */ { wins, losses, line, specials = [] }, picked = /** @type {string | null} */ (null), hint = hintFor(specials.length > 0)) {
+export function renderFlowHtml(/** @type {FightModel} */ { wins, losses, line, specials = [] }, picked = /** @type {string | null} */ (null), hint = hintFor(specials.length > 0), team = /** @type {{ on?: boolean, offer?: boolean }} */ ({})) {
   const head = typeof line === 'string' && line ? line : phrase('flow.watch');
   return '<div class="flow-score">' + fightScore(wins, losses) + '</div>'
     + `<div class="flow-line">${pawify(escapeHtml(head))}</div>`
     + '<div class="flow-extra">'
     + specials.map((/** @type {Special} */ m, /** @type {number} */ i) => `<button type="button" class="flow-special${m.id === picked ? ' picked' : ''}" data-move="${escapeHtml(m.id)}"${m.used ? ' disabled' : ''}>${escapeHtml(m.name)}<span class="fight-key">${escapeHtml(String(BUTTONS.length + 1 + i))}</span></button>`).join('')
+    + (team.offer ? `<button type="button" class="flow-panel" data-flow-team>${escapeHtml(phrase('flow.two'))}</button>` : '')
     + `<button type="button" class="flow-panel" data-flow-panel>${escapeHtml(phrase('flow.panel'))}</button>`
     + '</div>'
+    + (team.on ? `<div class="flow-hint">${escapeHtml(phrase('flow.team'))}</div>` : '')
     + `<div class="flow-hint">${escapeHtml(hint)}</div>`
     + `<div class="flow-hint">${escapeHtml(FIGHT_TEACH + teachFor(specials.map((/** @type {Special} */ m) => m.id)))}</div>`;
+}
+
+// The Board's second row, turned to face the kid across the glass.
+export function renderMateHtml(/** @type {boolean} */ hadGo) {
+  return BUTTONS.map((b) => `<button type="button" class="flow-key" data-mate="${escapeHtml(b)}"${hadGo ? ' disabled' : ''}>${escapeHtml(MOVE_LABELS[/** @type {keyof typeof MOVE_LABELS} */ (b)])}</button>`).join('');
 }
 
 /**
  * @param {HTMLElement} root the #hud element
  * @param {{ onFight?: () => void, onBackOff?: () => void, onMove?: (m: string) => void,
- *   player?: { engaged?: boolean, stickInput?: (out: { x: number, z: number }) => { x: number, z: number } } | null, camera?: THREE.Camera | null }} opts
+ *   player?: { engaged?: boolean, stickInput?: (out: { x: number, z: number }) => { x: number, z: number } } | null, camera?: THREE.Camera | null,
+ *   board?: boolean }} opts
  */
 export function createFlowFightUi(root, opts = {}) {
-  const { onMove = () => {}, player = null, camera = null } = opts;
+  const { onMove = () => {}, player = null, camera = null, board = onBoard() } = opts;
   const panel = createFightUi(root, opts);
   let easy = false;       // "Show buttons": the panel, for the rest of the walk
   let model = /** @type {FightModel | null} */ (null); // the latest showFight model, while a fight is on
@@ -120,13 +140,36 @@ export function createFlowFightUi(root, opts = {}) {
   const relabelled = /** @type {{ el: HTMLElement, label: string | null }[]} */ ([]);
   const stick = { x: 0, z: 0 };
   const at = new THREE.Vector3();
+  const team = createTeam();
+  let boardPair = false;  // "Two players" on a Board, for the rest of the walk
+  let mates = /** @type {HTMLElement | null} */ (null);
+  let ring = /** @type {HTMLElement | null} */ (null);
+  let mateHtml = '';
+  let looked = false;     // a second look has already given both another go
+  let foe = /** @type {{ x: number, z: number } | null} */ (null);
+  let mine = /** @type {unknown} */ (null); // my cat's drawn group
+  let still = false;      // reduced motion
+
+  const paired = () => boardPair || !!coop.two;
+
+  // The stretch and tail lash (flowtell.js), on the cat standing at the other cat's spot in its clue pose.
+  setFightTell((cat, state) => {
+    if (!model || easy || model.phase !== 'clue' || cat === mine || !foe) return;
+    const move = moveOf(model.clue);
+    if (!move || state !== CLUES[/** @type {keyof typeof CLUES} */ (move)].pose) return;
+    if (Math.hypot(cat.position.x - foe.x, cat.position.z - foe.z) > FOE_NEAR) return;
+    bendTell(cat, move, age, still);
+  });
 
   const body = () => globalThis.document?.body ?? null;
   const unused = () => (model?.specials ?? []).filter((/** @type {Special} */ m) => !m.used);
 
-  function play(/** @type {string} */ move) {
+  function play(/** @type {string} */ move, who = 'one') {
     if (!model || easy || model.phase !== 'clue' || age < TELL_SHOWN) return;
-    onMove(move);
+    if (!paired()) { onMove(move); return; }
+    const verdict = team.judge(who, move, moveOf(model.clue));
+    if (verdict === 'play') onMove(move);
+    else if (verdict === 'hold') draw();
   }
 
   const label = (/** @type {string} */ move) => MOVE_LABELS[/** @type {keyof typeof MOVE_LABELS} */ (move)];
@@ -145,6 +188,11 @@ export function createFlowFightUi(root, opts = {}) {
   function drop() {
     strip?.remove();
     tell?.remove();
+    mates?.remove();
+    ring?.remove();
+    mates = null;
+    ring = null;
+    mateHtml = '';
     strip = null;
     tell = null;
     lastHtml = '';
@@ -155,6 +203,7 @@ export function createFlowFightUi(root, opts = {}) {
     }
     relabelled.length = 0;
     root.classList.remove('flow-fighting');
+    root.classList.remove('flow-pair');
     body()?.classList?.remove('flow-fighting');
   }
 
@@ -168,10 +217,31 @@ export function createFlowFightUi(root, opts = {}) {
   function onClick(/** @type {Event} */ e) {
     const target = /** @type {Element | null} */ (e?.target);
     const el = target?.closest?.('[data-flow-panel], [data-move]');
-    if (!el) return;
+    if (!el) { if (target?.closest?.('[data-flow-team]')) { boardPair = true; draw(); } return; }
     const move = el.getAttribute('data-move');
     if (move === null) showPanel();
     else if (unused().some((/** @type {Special} */ m) => m.id === move)) play(move);
+  }
+
+  // The far side's buttons. A second finger on the glass makes no click, so a touch answers at once.
+  function onMate(/** @type {Event} */ e) {
+    const el = /** @type {Element | null} */ (e?.target)?.closest?.('[data-mate]');
+    if (!el) return;
+    e.preventDefault?.();
+    play(/** @type {string} */ (el.getAttribute('data-mate')), 'mate');
+  }
+
+  function drawMates() {
+    if (!boardPair) return;
+    if (!mates) {
+      mates = document.createElement('div');
+      mates.className = 'flow-mates';
+      mates.addEventListener('touchstart', onMate);
+      mates.addEventListener('click', onMate);
+      root.appendChild(mates);
+    }
+    const html = renderMateHtml(team.has('mate'));
+    if (html !== mateHtml) { mates.innerHTML = html; mateHtml = html; }
   }
 
   function draw() {
@@ -185,8 +255,12 @@ export function createFlowFightUi(root, opts = {}) {
       tell.setAttribute('role', 'img');
       root.appendChild(tell);
     }
-    const html = renderFlowHtml(/** @type {FightModel} */ (model), picked);
+    const shown = /** @type {FightModel} */ (model);
+    const tried = (team.has('one') || team.has('mate')) && shown.phase === 'clue';
+    const html = renderFlowHtml(tried ? { ...shown, line: phrase('flow.tried') } : shown, picked, undefined, { on: paired(), offer: board && !paired() });
     if (html !== lastHtml) { strip.innerHTML = html; lastHtml = html; }
+    drawMates();
+    root.classList.toggle?.('flow-pair', boardPair);
     relabel();
     root.classList.add('flow-fighting');
     body()?.classList?.add('flow-fighting');
@@ -211,7 +285,8 @@ export function createFlowFightUi(root, opts = {}) {
     }
     if ((source === 'pad' && name === 'zoomOut') || (source === 'key' && name === 'h')) return showPanel();
     const table = /** @type {Record<string, Record<string, string>>} */ (PRESS)[source];
-    if (table && Object.hasOwn(table, name)) { play(table[name]); return; }
+    if (table && Object.hasOwn(table, name)) { play(table[name], source === 'mate' ? 'mate' : 'one'); return; }
+    if (source === 'pad' && name === 'sidestep') return play('dodge');
     if (source === 'key' && name.length === 1) {
       const s = (model?.specials ?? [])['4567'.indexOf(name)];
       if (s && !s.used) play(s.id);
@@ -229,12 +304,38 @@ export function createFlowFightUi(root, opts = {}) {
       tell.setAttribute('aria-label', clue ? clue.text : '');
       tell.className = `flow-tell${clue ? ' on' : ''}${s.reducedMotion ? ' still' : ''}`;
     }
+    placeRing(s, clue ? foeAt : null);
     if (!clue || !camera || !foeAt) return;
     const y = s.ground && !s.ground.flat ? s.ground.y(foeAt.x, foeAt.z) : 0;
     at.set(foeAt.x, y + TELL_UP, foeAt.z).project(camera);
     if (!Number.isFinite(at.x) || !Number.isFinite(at.y)) return;
     tell.style.left = `${Math.max(8, Math.min(92, 50 + at.x * 50))}%`;
     tell.style.top = `${Math.max(22, Math.min(78, 50 - at.y * 50))}%`;
+  }
+
+  // Reduced motion: the held pose gets a still ring of sparkles round the cat.
+  function placeRing(/** @type {FrameSession} */ s, /** @type {{ x: number, z: number } | null} */ foeAt) {
+    if (!s.reducedMotion || !foeAt || !camera) { ring?.remove(); ring = null; return; }
+    const y = s.ground && !s.ground.flat ? s.ground.y(foeAt.x, foeAt.z) : 0;
+    at.set(foeAt.x, y + BODY_UP, foeAt.z).project(camera);
+    if (!Number.isFinite(at.x) || !Number.isFinite(at.y)) return;
+    if (!ring) {
+      ring = document.createElement('div');
+      ring.className = 'flow-ring';
+      ring.setAttribute('aria-hidden', 'true');
+      ring.innerHTML = '<span>✦</span><span>✦</span><span>✦</span><span>✦</span><span>✦</span><span>✦</span><span>✦</span><span>✦</span>';
+      root.appendChild(ring);
+    }
+    ring.style.left = `${50 + at.x * 50}%`;
+    ring.style.top = `${50 - at.y * 50}%`;
+  }
+
+  // The Easy assist: once the tell has shown, the panel's right button pulses.
+  function hintRight() {
+    const move = moveOf(model?.clue);
+    if (!model || model.phase !== 'clue' || !move || age < TELL_SHOWN) return;
+    const right = BUTTONS.find((b) => beats(b, move));
+    root.querySelector?.(`.hud-fight .fight-move[data-move="${right}"]`)?.classList.add('flow-pulse');
   }
 
   // A push that starts sideways is a Dodge. Screen left or right, whatever the
@@ -259,6 +360,8 @@ export function createFlowFightUi(root, opts = {}) {
     },
     showFight(/** @type {FightModel} */ m) {
       if (!model) { picked = null; age = 0; ageRound = -1; rested = false; }
+      if (m.phase !== 'clue' || m.round !== model?.round) { team.reset(); looked = false; }
+      else if (!looked && m.line === FIGHT_LINES.secondLook) { team.reset(); looked = true; }
       model = m;
       if (easy) { panel.showFight(m); return; }
       if (panel.showing) panel.hide(); // the pill
@@ -271,13 +374,17 @@ export function createFlowFightUi(root, opts = {}) {
     },
     // Each frame of the rounds (clanfight.js), after the cats are placed.
     frame(/** @type {number} */ dt, /** @type {FrameSession} */ s, /** @type {{ x: number, z: number } | null} */ foeAt) {
-      if (!model || easy) return;
+      if (!model) return;
+      foe = foeAt;
+      mine = /** @type {{ cat?: unknown }} */ (s).cat;
+      still = !!s.reducedMotion;
       if (model.phase !== 'clue' || model.round !== ageRound) {
         age = 0;
         ageRound = model.phase === 'clue' ? model.round : -1;
         if (model.phase !== 'clue') rested = false;
       }
       if (model.phase === 'clue') age += dt;
+      if (easy) { hintRight(); return; }
       placeTell(s, foeAt);
       sidestep();
     },
