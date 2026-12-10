@@ -4,6 +4,7 @@ import { progressMarks } from '../model.js';
 import { STORY_DONE_STEP, storyDone } from '../../jobs/jobflag.js';
 import { JOB_SET } from '../../jobs/jobset.js';
 import { PLACE_STORIES } from '../../placestory/list.js';
+import { storyRow } from '../../placestory/hook.js';
 import { readSaga } from '../../placestory/longdry/rules.js';
 import { growOn } from '../../grow.js';
 
@@ -21,7 +22,8 @@ function storyStatus(state, place) {
     const saved = /** @type {Record<string, { step?: number } | undefined>} */ (/** @type {unknown} */ (state));
     return stepWord(storyDone(place, saved), saved?.[place]?.step ?? 0);
   }
-  if (!Object.hasOwn(PLACE_STORIES, place)) return null;
+  // (a story behind a switch that is off, which she has no record of, is no story here: the Farm's round-up and the like)
+  if (!Object.hasOwn(PLACE_STORIES, place) || (!storyRow(place) && !state?.placeStories?.[place])) return null;
   if (PLACE_STORIES[place].record === 'longdry') { // (one story across the five clan territories)
     const saga = readSaga(state?.placeStories?.longdry);
     return stepWord(saga.done, saga.step);
