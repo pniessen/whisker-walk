@@ -64,6 +64,13 @@ describe('start-up and places in a built manifest', () => {
     expect(precacheManifest(['assets/a.js', 'assets/b.js', 'assets/c.js']).build).not.toBe(a.build);
     expect(a.build).toMatch(/^[0-9a-f]{12}$/);
   });
+  // The precache holds assets/ only, so the start screen's logo gets there by being imported (a public/ URL would not be).
+  it("the header logo is imported, so the build puts it in assets/, never inlined", () => {
+    const src = readSource('src/ui/homerender.js');
+    expect(src).toContain("import logoUrl from './logo-header.svg?no-inline';");
+    expect(src).not.toContain('}logo-header.svg');
+    expect(readSource('src/ui/logo-header.svg')).toContain('<svg');
+  });
 });
 
 describe('the TV chunk guard', () => {
