@@ -9,11 +9,13 @@ import { NO_FIND } from '../foundwear/live.js';
 import { stateIsHere } from '../gatecross.js';
 import { phraseById, shouldShowIncomingChat } from '../chat.js';
 
+/** @typedef {import('../types/gamewalkparts.js').NetSession} Net */
+
 /**
  * wireNetHandlers(session, deps): call it for a walk that has a room (session.net).
  * @param {import('../types/session.js').WalkSession} session
  */
-export function wireNetHandlers(session, {
+export function wireNetHandlers(session, /** @type {import('../types/gamewalkparts.js').NetDeps} */ {
   sessionStore, blockList, remotes, jobs, areaId, nowSec, hud, applyRemoteEvent, settings, mutedIds, chatRate, chatBubbles,
 }) {
     const net = session.net;
@@ -26,12 +28,12 @@ export function wireNetHandlers(session, {
     let rosterSeen = /** @type {Set<string> | null} */ (null);
     // The roster as last heard (net.onRoster replays it at once), for a
     // co-walker drawn again by its state below.
-    let rosterNow = [];
+    let rosterNow = /** @type {import('../types/net.js').PresenceProfile[]} */ ([]);
     // Every handler's remover is kept (session.netOffs): freeWalk takes them
     // all off, so a room kept for a walk-on hands nothing to this walk.
-    const keep = (off) => { if (typeof off === 'function') session.netOffs.push(off); };
+    const keep = (/** @type {(() => void) | undefined} */ off) => { if (typeof off === 'function') session.netOffs.push(off); };
     keep(net.onRoster((roster) => {
-      const session = sessionStore.get();
+      const session = /** @type {Net | null} */ (/** @type {unknown} */ (sessionStore.get()));
       if (!session) return; // presence sync can land after endWalk tore the session down
       rosterNow = Array.isArray(roster) ? roster : [];
       const liveIds = new Set(roster.filter((p) => !blockList.has(p.playerId)).map((p) => p.playerId));
@@ -46,7 +48,7 @@ export function wireNetHandlers(session, {
         session.find.dispose();
         session.find = NO_FIND;
       }
-      jobs.roomCheck(session, areaId, roster); // place jobs: the same rule
+      jobs.roomCheck(/** @type {Parameters<typeof jobs.roomCheck>[0]} */ (/** @type {unknown} */ (session)), areaId, roster); // place jobs: the same rule
       session.together = togetherAgreed(roster, session.playerId); // co-walk finds pay every cat only while every member's build agrees (game/together.js)
       const firstSync = rosterSeen === null;
       rosterSeen ??= new Set();
@@ -59,11 +61,11 @@ export function wireNetHandlers(session, {
           if (!firstSync) hud.toast(`${entry.petName} joined in 🐾`); // sanitized by remotecats
         }
       }
-      hud.setRoster(remotes.list.map((r) => r.petName));
+      hud.setRoster(remotes.list.map((/** @type {{ petName: string }} */ r) => r.petName));
       session.chatWheel?.refresh();
     }));
     keep(net.onState((state) => {
-      const session = sessionStore.get();
+      const session = /** @type {Net | null} */ (/** @type {unknown} */ (sessionStore.get()));
       if (!session) return; // a state can land after endWalk tore the session down
       if (state.id === session.playerId) return; // explicit self-filter; applyState is a no-op for us anyway
       // World map step 3: a co-walker in another place (a walk-on a moment
@@ -75,11 +77,11 @@ export function wireNetHandlers(session, {
       // state draws it again from the roster, where it is. State for anyone
       // not in the roster, or hidden, is still dropped (applyState ignores
       // an id it has no cat for).
-      if (!remotes.list.some((r) => r.playerId === state.id) && !blockList.has(state.id)) {
+      if (!remotes.list.some((/** @type {{ playerId: string }} */ r) => r.playerId === state.id) && !blockList.has(state.id)) {
         const p = rosterNow.find((m) => m?.playerId === state.id);
         if (p) {
           remotes.upsert(p, nowSec());
-          hud.setRoster(remotes.list.map((r) => r.petName));
+          hud.setRoster(remotes.list.map((/** @type {{ petName: string }} */ r) => r.petName));
           session.chatWheel?.refresh();
         }
       }
@@ -99,13 +101,13 @@ export function wireNetHandlers(session, {
     keep(net.onChat((msg) => {
       if (!shouldShowIncomingChat(msg.id, {
         hideChat: settings.get('hideChat'),
-        isMuted: (id) => mutedIds.has(id),
-        isBlocked: (id) => blockList.has(id),
+        isMuted: (/** @type {string} */ id) => mutedIds.has(id),
+        isBlocked: (/** @type {string} */ id) => blockList.has(id),
       })) return;
       if (!chatRate.allow(msg.id)) return;
       const p = phraseById(msg.phraseId);
       if (!p) return;
-      const entry = sessionStore.get().remotes.list.find((r) => r.playerId === msg.id);
+      const entry = /** @type {Net} */ (/** @type {unknown} */ (sessionStore.get())).remotes.list.find((/** @type {{ playerId: string }} */ r) => r.playerId === msg.id);
       if (entry) chatBubbles.show(entry.group, p.text);
     }));
 }

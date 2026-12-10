@@ -1,6 +1,6 @@
 # Harvest Moon, the autumn holiday (design)
 
-Status: DESIGN ONLY, 2026-12-09. No code. Row H9 of `docs/superpowers/plans/2026-11-27-holiday-merch.md` ("Later wave: Harvest Moon, Spring Bloom, Summer Splash on the same machinery, +1.5 kB start-up, about +6 kB lazy") and D12 of `docs/superpowers/specs/2026-11-27-holiday-merch-design.md` name it. Players: a girl of 11 and a boy of 9. Rules carried over from the winter spec: kind, nothing scary, no countdown pressure, no real money, nothing sold for cash.
+Status: DESIGN ONLY, 2026-12-09. No code. Row H9 of `docs/superpowers/plans/2026-11-27-holiday-merch.md` ("Later wave: Harvest Moon, Spring Bloom, Summer Splash on the same machinery, +1.5 kB start-up, about +6 kB lazy") and D12 of `docs/superpowers/specs/2026-11-27-holiday-merch-design.md` name it. Players: two children. Rules carried over from the winter spec: kind, nothing scary, no countdown pressure, no real money, nothing sold for cash.
 
 Sister specs: Spring Bloom and Summer Splash had **not landed** when this was written (`ls docs/superpowers/specs | grep -iE "spring|summer"` is empty). So this follows the **winter spec's** section order and numbering style (decisions `D1` onward, each with a one-line recommendation and its reason). When the other two land, their season ids (`spring`, `summer`) are added to the same `HOLIDAY_IDS` list and the shared parts (D2, D6, D20, D23) must be made to agree; nothing here depends on them.
 

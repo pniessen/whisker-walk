@@ -50,7 +50,7 @@ describe('the card says where to go', () => {
 
 describe('the words', () => {
   const all = () => { const w = gorgeWords(); return [...w.prologue(), ...w.visit(), ...Object.entries(w).filter(([k]) => k !== 'prologue' && k !== 'visit').map(([, f]) => f('gorge'))]; };
-  it('are short enough for a 9-year-old and in the set in use', () => {
+  it('are short enough for a young reader and in the set in use', () => {
     const said = all();
     expect(said.join(' ')).toContain('apprentice');
     expect(said.join(' ')).toContain('CliffClan');

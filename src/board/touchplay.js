@@ -20,6 +20,7 @@ import { planRoute, createFollower } from './route.js';
 import { pickables, pickAt } from './pick.js';
 import { createRoles } from './spotter.js';
 import { createSpotFingers } from './spotfingers.js';
+import { flowFighting } from '../ui/fightanswer.js';
 
 export const BOARD_TAP_PX = 24; // a finger on this glass moves further than a phone's while it taps (was 10)
 export const TAP_MS = 300; // under this, still: a tap; over it (or moved) the finger leads
@@ -85,7 +86,7 @@ export function createTouchPlay(deps) {
   /** @param {{ clientX: number, clientY: number }} t */ const at = (t) => { const { w, h } = size(); return pagePoint(t.clientX, t.clientY, w, h, flipped()); };
 
   /** @param {Walk} walk @param {{ x: number, z: number, mag: number } | null} vec */ function setStick(walk, vec) {
-    if (vec) { walk.player.setTouchMove(vec); lastStick = true; } else if (lastStick) { walk.player.setTouchMove(null); lastStick = false; }
+    if (vec && !flowFighting()) { walk.player.setTouchMove(vec); lastStick = true; } else if (lastStick) { walk.player.setTouchMove(null); lastStick = false; } // in a ?flow=1 fight a finger on the glass is never a sidestep
   }
   function release() {
     leading = false;

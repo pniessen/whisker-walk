@@ -3,7 +3,7 @@
 // (the My cat sheet's way, src/ui/catloginwords.js). The same in every word set except the two lines that take a
 // word from the set (the keeper's cat's house word, the people asleep in the window): those take it at read time
 // from words().OUTSIDE_WORDS, so a set that needs its own wording puts the id in its PHRASES (src/offclanwords.js)
-// and that wins. Both sets are checked by test/lighthouselamp.test.js and test/lighthousewords.test.js. The
+// and that wins. Both sets are checked by test/lighthouselamp.test.js and test/lighthousefinds.test.js. The
 // journal's own page names and hints are in the start-up table (src/clanphrases.js), because the journal is drawn
 // before the place has ever been walked.
 import { addPhrases } from '../clanphrases.js';

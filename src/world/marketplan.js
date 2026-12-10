@@ -59,6 +59,7 @@
 
 import { phrase } from '../clanphrases.js';
 const freeze = Object.freeze;
+/** @param {number} x @param {number} z */
 const pt = (x, z) => freeze({ x, z });
 
 export const MARKET_BOUNDS = freeze({ minX: -21, maxX: 21, minZ: -21, maxZ: 23 });
@@ -79,6 +80,7 @@ export const CAFE = freeze({
 export const MAST_TOP = 6.2;
 export const POLE_H = 4.7;
 const BUNTING_SAG = 0.45;
+/** @param {{ x: number, y: number, z: number }} a @param {number} t */
 export const buntingPoint = (a, t) => ({
   x: a.x + (FOUNTAIN.x - a.x) * t,
   y: a.y + (MAST_TOP - a.y) * t - 4 * BUNTING_SAG * t * (1 - t),
@@ -87,10 +89,13 @@ export const buntingPoint = (a, t) => ({
 
 // How a treat is reached and where a hide sits, in a stall's local frame.
 const HIDE_SIDE = 1;
+/** @param {number} w @param {number} d @param {number} [side] */
 const treatSpot = (w, d, side = HIDE_SIDE) => ({ lx: side * (w / 2 - 0.3), lz: d / 2 + 0.35 });
+/** @param {number} w @param {number} d @param {number} [side] */
 const hideSpot = (w, d, side = HIDE_SIDE) => ({ lx: side * (w / 2 + 1.2), lz: d / 2 - 0.3 });
 const HIDE_R = 0.6;
 
+/** @param {number} x @param {number} z */
 const unitToFountain = (x, z) => {
   const len = Math.hypot(x, z);
   return { x: -x / len, z: -z / len };
@@ -102,7 +107,9 @@ const unitToFountain = (x, z) => {
 // its sag and its slope to the front, the one formula the drawing and the
 // perches share.
 export const AWNING = freeze({ y: 2.35, rise: 2.5, over: 0.4, front: 0.45, back: 0.15 });
+/** @param {number} v */
 const clamp01 = (v) => Math.min(1, Math.max(0, v));
+/** @param {{ w: number, d: number }} s @param {number} lx @param {number} lz */
 export function awningHeight(s, lx, lz) {
   const sx = s.w + AWNING.over;
   const z0 = -s.d / 2 - AWNING.back;
@@ -112,6 +119,8 @@ export function awningHeight(s, lx, lz) {
 }
 
 // Raw table: id, kind, at, face, w, d, treat (kind, y), hasHide, hideSide (default 1; step 3's fruit stall is -1), serving keeper.
+/** @typedef {{ id: string, kind: string, at: number[], face?: number[], w: number, d: number, treat: [string, number] | null, hide: boolean, hideSide?: number, hang?: boolean, keeper: boolean }} RawStall */
+/** @type {RawStall[]} */
 const RAW = [
   { id: 'fish', kind: 'treat', at: [-11, 2], w: 3.0, d: 2.0, treat: ['fishhead', 0.55], hide: true, keeper: true },
   { id: 'baker', kind: 'treat', at: [-7, -10.5], w: 3.0, d: 2.0, treat: ['sausageroll', 0.6], hide: true, keeper: true },
@@ -132,16 +141,19 @@ const RAW = [
   { id: 'cafe', kind: 'cafe', at: [-6.3, 13.5], w: 0, d: 0, treat: ['crumbs', 0], hide: false, keeper: false },
 ];
 
+/** @param {{ at: { x: number, z: number }, face: { x: number, z: number } }} stall @param {number} x @param {number} z */
 export function toStall(stall, x, z) {
   const dx = x - stall.at.x, dz = z - stall.at.z;
   const { x: fx, z: fz } = stall.face;
   return { lx: dx * -fz + dz * fx, lz: dx * fx + dz * fz };
 }
+/** @param {{ at: { x: number, z: number }, face: { x: number, z: number } }} stall @param {number} lx @param {number} lz */
 export function fromStall(stall, lx, lz) {
   const { x: fx, z: fz } = stall.face;
   return { x: stall.at.x + lx * -fz + lz * fx, z: stall.at.z + lx * fx + lz * fz };
 }
 
+/** @param {RawStall} raw */
 function makeStall(raw) {
   const at = pt(raw.at[0], raw.at[1]);
   const face = raw.face ? pt(raw.face[0], raw.face[1]) : freeze(unitToFountain(at.x, at.z));
@@ -167,11 +179,13 @@ function makeStall(raw) {
 
 export const STALLS = freeze(RAW.map(makeStall));
 export const TREAT_STALLS = freeze(['fish', 'baker', 'cheese', 'milk', 'toys', 'plants', 'bric', 'butcher']);
+/** @param {string} id */
 export const stallById = (id) => /** @type {(typeof STALLS)[number]} */ (STALLS.find((s) => s.id === id));
 
 // Colliders: circles along each counter's width, r = d/2 + 0.1, centred on the
 // counter's axis (local z = 0). The outer circle sits 0.9 m inside the counter's
 // end, so a cat can get from the hide to the treat's corner. The cafe has none.
+/** @param {(typeof STALLS)[number]} s */
 function stallColliders(s) {
   if (s.w <= 0) return [];
   const r = s.d / 2 + 0.1;
@@ -256,17 +270,22 @@ const CLUTTER_RAW = [
 // its front (every view lane ends 0.5 m inside the front line) and, for the
 // baker, of the flour sacks behind; the milk cart's behind its shafts.
 export const CLIMB_STACK = freeze({ h: 0.95, r: 0.3, out: 0.55 });
-const CLIMB_LZ = freeze({ fish: 0.1, baker: 0.15, cheese: 0, milk: -0.9, flowers: -0.2, fruit: -0.6, toys: 0.1, plants: -0.2, bric: 0, butcher: 0.1 });
+const CLIMB_LZ = freeze(/** @type {Record<string, number> & { plants: number, bric: number, butcher: number, toys: number }} */ ({ fish: 0.1, baker: 0.15, cheese: 0, milk: -0.9, flowers: -0.2, fruit: -0.6, toys: 0.1, plants: -0.2, bric: 0, butcher: 0.1 }));
+/** @param {(typeof STALLS)[number]} s */
 const climbAt = (s) => fromStall(s, -s.hideSide * (s.w / 2 + CLIMB_STACK.out), CLIMB_LZ[s.id]);
+/** @param {number} v */
 const r2 = (v) => Math.round(v * 100) / 100;
 for (const s of STALLS.filter((q) => q.w > 0)) {
   const p = climbAt(s);
   CLUTTER_RAW.push([`crates-${s.id}`, 'crates', r2(p.x), r2(p.z), r2(Math.atan2(s.face.x, s.face.z) + 0.15)]);
 }
-const CLUTTER_HALF = freeze({ barrow: [1.26, 0.5], bench: [0.83, 0.25], tub: [0.4, 0.4], stack: [0.55, 0.5], board: [0.75, 0.15], bicycle: [0.85, 0.26], crates: [0.27, 0.27], chalkboard: [0.28, 0.26] });
+const CLUTTER_HALF = freeze(/** @type {Record<string, number[]>} */ ({ barrow: [1.26, 0.5], bench: [0.83, 0.25], tub: [0.4, 0.4], stack: [0.55, 0.5], board: [0.75, 0.15], bicycle: [0.85, 0.26], crates: [0.27, 0.27], chalkboard: [0.28, 0.26] }));
 // a bench faces the fountain: its yaw turns its seat's front (+z) to (0, 0)
+/** @param {number} x @param {number} z */
 const benchYaw = (x, z) => Math.atan2(FOUNTAIN.x - x, FOUNTAIN.z - z);
+/** @param {string} kind @param {number} x @param {number} z @param {number} yaw */
 function clutterSolid(kind, x, z, yaw) {
+  /** @param {number} d */
   const along = (d) => ({ x: x + d * Math.cos(yaw), z: z - d * Math.sin(yaw) });
   if (kind === 'barrow') return [-0.4, 0.4].map((d) => freeze({ ...along(d), r: 0.45 }));
   if (kind === 'tub') return [freeze({ x, z, r: 0.4 })];
@@ -281,6 +300,7 @@ export const MARKET_CLUTTER = freeze(/** @type {any[][]} */ (CLUTTER_RAW).map(([
   const yaw = kind === 'bench' ? benchYaw(x, z) : y;
   return freeze({ id, kind, x, z, yaw, half: CLUTTER_HALF[kind], solid: freeze(clutterSolid(kind, x, z, yaw)) });
 }));
+/** @param {string} id */
 const clutterById = (id) => /** @type {(typeof MARKET_CLUTTER)[number]} */ (MARKET_CLUTTER.find((c) => c.id === id));
 export const BENCH_AT = clutterById('bench-fountain');
 export const BICYCLE_AT = clutterById('bicycle');
@@ -295,7 +315,8 @@ export const BICYCLE_BASKET_AT = freeze({
   z: BICYCLE_AT.z + BIKE.basketY * Math.sin(BIKE.lean),
   y: BIKE.basketY * Math.cos(BIKE.lean),
 });
-const standColliders = (s) => (s.kind === 'treat' ? [freeze({ x: s.treat.x, z: s.treat.z, r: STAND_R })] : []);
+/** @param {(typeof STALLS)[number]} s */
+const standColliders = (s) => (s.kind === 'treat' ? [freeze({ x: /** @type {{ x: number, z: number }} */ (s.treat).x, z: /** @type {{ x: number, z: number }} */ (s.treat).z, r: STAND_R })] : []);
 const FRUIT_CRATE_AT = fromStall(stallById('fruit'), FRUIT_CRATE.lx, FRUIT_CRATE.lz);
 // The milk cart's shafts (Task 6) lie out from its end away from the hide, down
 // to the cobbles (market.js draws them, `len` long from the cart's end, at the
@@ -316,6 +337,7 @@ export const STALL_PROPS = freeze({
   bric: freeze({ lz: CLIMB_LZ.bric, outs: freeze([1.2, 1.6, 2.0]), tops: freeze([0.3, 0.6, 0.9]), r: 0.3 }),
   butcher: freeze({ lz: CLIMB_LZ.butcher, blockOut: 1.3, blockTop: 0.75, blockR: 0.3, railFront: 1.0 }),
 });
+/** @param {(typeof STALLS)[number]} s @param {number} out @param {number} lz */
 const outAt = (s, out, lz) => fromStall(s, -s.hideSide * (s.w / 2 + out), lz);
 // The toy stall's two tippables (marketfruit.js: the yarn basket, whose wool rolls, and the pull-along toy),
 // on the cobbles past its crates, behind its counter's front line; each solid, r as marketfruit.js's own.
@@ -325,13 +347,14 @@ export const TOY_TIPS = freeze({
   basket: freeze({ ...(({ x, z }) => ({ x: r2(x), z: r2(z) }))(fromStall(TOYS_AT, -TOYS_AT.hideSide * (TOYS_AT.w / 2 + 2.3), CLIMB_LZ.toys - 0.55)), r: 0.4 }),
   toy: freeze({ ...(({ x, z }) => ({ x: r2(x), z: r2(z) }))(fromStall(TOYS_AT, -TOYS_AT.hideSide * (TOYS_AT.w / 2 + 2.3), CLIMB_LZ.toys + 0.5)), r: 0.4 }),
 });
+/** @param {(typeof STALLS)[number]} s @returns {Readonly<{ x: number, z: number, r: number }>[]} */
 function extraSolids(s) {
-  const P = STALL_PROPS[s.id];
   if (s.id === 'toys') return [freeze({ x: TOY_TIPS.basket.x, z: TOY_TIPS.basket.z, r: TOY_TIPS.basket.r }), freeze({ x: TOY_TIPS.toy.x, z: TOY_TIPS.toy.z, r: TOY_TIPS.toy.r })];
-  if (!P) return [];
   const lzc = CLIMB_LZ[s.id];
-  if (s.id === 'plants') return [-P.half, 0, P.half].map((d) => freeze({ ...outAt(s, P.colliderOut, lzc + d), r: P.colliderR }));
-  if (s.id === 'bric') return P.outs.map((o) => freeze({ ...outAt(s, o, lzc), r: P.r }));
+  if (s.id === 'plants') { const P = STALL_PROPS.plants; return [-P.half, 0, P.half].map((d) => freeze({ ...outAt(s, P.colliderOut, lzc + d), r: P.colliderR })); }
+  if (s.id === 'bric') { const P = STALL_PROPS.bric; return P.outs.map((o) => freeze({ ...outAt(s, o, lzc), r: P.r })); }
+  if (s.id !== 'butcher') return [];
+  const P = STALL_PROPS.butcher;
   const stack = fromStall(s, s.hideSide * (s.w / 2 - 0.3), s.d / 2 + P.railFront);
   return [freeze({ ...outAt(s, P.blockOut, lzc), r: P.blockR }), freeze({ x: stack.x, z: stack.z, r: CLIMB_STACK.r })];
 }
@@ -376,18 +399,20 @@ export const MARKET_HIDES = freeze(/** @type {any[]} */ (STALLS).filter((s) => s
 // Strays keep out of every treat counter's watch zone (local |lx| <= w/2 + 1.0,
 // d/2 <= lz <= d/2 + 3.2) plus 0.5 m, and out of each treat stall's hide.
 // These are MARKET.WATCH_DEPTH and MARKET.WATCH_SIDE (src/marketrules.js), kept as
-// literals here because the rules import this plan; test/marketrules.test.js holds
+// literals here because the rules import this plan; test/marketlive.test.js holds
 // MARKET_KEEPOUT to the real zone.
 const ZONE_DEPTH = 3.2;
 const ZONE_SIDE = 1.0;
 const ZONE_MARGIN = 0.5;
+/** @param {(typeof STALLS)[number]} s */
 function zoneCapsule(s) {
   const mid = s.d / 2 + ZONE_DEPTH / 2;
   const a = fromStall(s, -(s.w / 2 + ZONE_SIDE), mid);
   const b = fromStall(s, s.w / 2 + ZONE_SIDE, mid);
   return freeze({ x1: a.x, z1: a.z, x2: b.x, z2: b.z, r: ZONE_DEPTH / 2 + ZONE_MARGIN });
 }
-const hideCapsule = (s) => freeze({ x1: s.hide.x, z1: s.hide.z, x2: s.hide.x, z2: s.hide.z, r: s.hide.r + ZONE_MARGIN });
+/** @param {(typeof STALLS)[number]} s */
+const hideCapsule = (s) => freeze({ x1: /** @type {{ x: number, z: number, r: number }} */ (s.hide).x, z1: /** @type {{ x: number, z: number, r: number }} */ (s.hide).z, x2: /** @type {{ x: number, z: number, r: number }} */ (s.hide).x, z2: /** @type {{ x: number, z: number, r: number }} */ (s.hide).z, r: /** @type {{ x: number, z: number, r: number }} */ (s.hide).r + ZONE_MARGIN });
 const TREAT_STALL_ROWS = TREAT_STALLS.map(stallById);
 // Strays never read the area's colliders (only her own cat does), so before
 // 2026-11-27 they walked straight through the stalls, the fountain, the
@@ -395,6 +420,7 @@ const TREAT_STALL_ROWS = TREAT_STALLS.map(stallById);
 // keep-out point-capsule, a cat's body (STRAY_BODY) wider than the solid, so a
 // stray's centre stays outside it.
 const STRAY_BODY = 0.35;
+/** @param {{ x: number, z: number, r: number }} c */
 const solidCapsule = (c) => freeze({ x1: c.x, z1: c.z, x2: c.x, z2: c.z, r: c.r + STRAY_BODY });
 export const MARKET_KEEPOUT = freeze({
   rects: freeze([]),
@@ -447,9 +473,11 @@ export const MARKET_COLLECTIBLES = freeze([
 // --shots), 'px,py,pz,lx,ly,lz' in world metres. A counter's shot stands 3 m in
 // front of its counter, on its middle, at a cat's height, looking at the counter
 // (built from the plan, so it follows a stall that moves).
+/** @param {number[]} n */
 const view = (...n) => n.map((v) => +v.toFixed(2)).join(',');
 const COUNTER_EYE = 0.5; // m: a cat's eye, near enough
 const COUNTER_LOOK = 1.5; // m: up a little, so the stall's sign over its awning is in
+/** @param {string} id */
 function counterShot(id) {
   const s = stallById(id);
   const eye = fromStall(s, 0, s.d / 2 + 3);
@@ -508,6 +536,7 @@ export const MARKET_MOMENT_SHOTS = Object.freeze({
 // sacks (neither drawn: mesh false), a bucket of flowers on the flower trestle's
 // top that falls toward the cobbles in front of it, a cafe cup on table 2 (the
 // third), two lamp-post-and-board marks, a paper bag and a dropped glove.
+/** @param {number} v */
 const cm = (v) => Math.round(v * 100) / 100;
 const FLOWERS = stallById('flowers');
 const TRESTLE_TOP = fromStall(FLOWERS, FLOWERS.w / 2 + 1.2, FLOWERS.d / 2 - 0.3); // the flower trestle's middle
@@ -518,7 +547,9 @@ const CUP_TABLE = CAFE.tables[2];
 const BUCKET_Y = 0.775;
 // the four stalls' knockables (2026-11-22): three clay pots on the plant stall's tiers, three pieces of
 // crockery on the trunks, the butcher's bucket of bones on its block; each falls to its own curated spot
+/** @param {{ x: number, z: number }} p @param {number} y */
 const wx = (p, y) => ({ x: cm(p.x), z: cm(p.z), y });
+/** @param {{ x: number, z: number }} p */
 const fall = (p) => freeze({ x: cm(p.x), z: cm(p.z), y: 0.01 });
 const PLANTS = stallById('plants');
 const BRIC = stallById('bric');
@@ -561,7 +592,7 @@ const PROP_ROWS = {
 // about 0.95 m from the crates: in reach both ways, so from the awning the button
 // is the crates again, and clear of the stallholder under it). The four treat stalls' awnings are lookouts, plainly named:
 // each name from the phrase table (src/clanphrases.js, the same in both word sets), read when it is shown.
-const ROOF_LABELS = freeze({
+const ROOF_LABELS = freeze(/** @type {Record<string, () => string>} */ ({
   fish: () => phrase('market.perch.fish'),
   baker: () => phrase('market.perch.baker'),
   cheese: () => phrase('market.perch.cheese'),
@@ -570,7 +601,9 @@ const ROOF_LABELS = freeze({
   plants: () => phrase('market.perch.plants'),
   bric: () => phrase('market.perch.bric'),
   butcher: () => phrase('market.perch.butcher'),
-});
+}));
+/** @typedef {{ x: number, z: number, y: number, kind: string, rail?: string, vantage?: boolean }} Perch */
+/** @param {(typeof STALLS)[number]} s */
 function stallPerches(s) {
   const side = -s.hideSide;
   const lz = CLIMB_LZ[s.id];
@@ -579,23 +612,25 @@ function stallPerches(s) {
   const rlz = Math.max(lz, -s.d / 2 - AWNING.back + 0.25); // on the sheet (the milk cart's crates stand behind it)
   const roof = fromStall(s, rlx, rlz);
   const label = ROOF_LABELS[s.id];
+  /** @type {Perch} */
   const top = { x: r2(roof.x), z: r2(roof.z), y: r2(awningHeight(s, rlx, rlz)), kind: 'roof' };
   if (label) {
     Object.defineProperty(top, 'label', { enumerable: true, get: label });
     top.vantage = true;
   }
+  /** @type {{ stack: (typeof CLIMB_STACKS)[number] | undefined, crate: Perch, roof: Perch, tiers?: readonly Perch[], rail?: Perch }} */
   const out = {
     stack: CLIMB_STACKS.find((c) => c.stall === s.id),
     crate: freeze({ x: r2(crate.x), z: r2(crate.z), y: CLIMB_STACK.h, kind: 'crate' }),
     roof: freeze(top),
   };
-  const P = STALL_PROPS[s.id];
+  /** @param {{ x: number, z: number }} p @param {number} y @param {{ rail?: string }} [extra] */
   const perchOf = (p, y, extra = {}) => freeze({ x: r2(p.x), z: r2(p.z), y, kind: 'crate', ...extra });
-  if (s.id === 'plants') out.tiers = freeze([perchOf(outAt(s, P.lowOut, lz), P.lowTop), perchOf(outAt(s, P.highOut, lz), P.highTop)]);
-  if (s.id === 'bric') out.tiers = freeze(P.outs.map((o, i) => perchOf(outAt(s, o, lz), P.tops[i])));
+  if (s.id === 'plants') out.tiers = freeze([perchOf(outAt(s, STALL_PROPS.plants.lowOut, lz), STALL_PROPS.plants.lowTop), perchOf(outAt(s, STALL_PROPS.plants.highOut, lz), STALL_PROPS.plants.highTop)]);
+  if (s.id === 'bric') out.tiers = freeze(STALL_PROPS.bric.outs.map((o, i) => perchOf(outAt(s, o, lz), STALL_PROPS.bric.tops[i])));
   if (s.id === 'butcher') {
     // the rail's perch: the crates' top in front of the string, 0.1 m toward it from the stack's middle
-    const t = s.treat;
+    const t = /** @type {{ x: number, z: number }} */ (s.treat);
     const dx = t.x - RAIL_STACK.x, dz = t.z - RAIL_STACK.z, d = Math.hypot(dx, dz);
     out.rail = perchOf({ x: RAIL_STACK.x + (dx / d) * 0.1, z: RAIL_STACK.z + (dz / d) * 0.1 }, CLIMB_STACK.h, { rail: 'butcher' });
   }
@@ -603,6 +638,7 @@ function stallPerches(s) {
 }
 const CLIMBS = Object.fromEntries(STALLS.filter((s) => s.w > 0).map((s) => [s.id, freeze(stallPerches(s))]));
 // stallClimb(id) -> that stall's { stack, crate, roof } (the stack a MARKET_CLUTTER row)
+/** @param {string} id */
 export const stallClimb = (id) => CLIMBS[id] ?? null;
 // The flower trestle's top (V2), its cloth's top, at its back end behind the bucket
 // (the bucket is knocked off from here: knockables.js's 0.3 m and the knock's 1 m)
