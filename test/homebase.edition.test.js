@@ -150,7 +150,7 @@ describe('the title names the edition', () => {
   it('index.html ships a neutral title and splash, since the splash shows before the save is read', () => {
     const html = readFileSync(new URL('../index.html', import.meta.url), 'utf8');
     expect(html).toContain('<title>Whisker Walk 2</title>');
-    expect(html).toContain('aria-label="Whisker Walk 2"');
+    expect(html).toContain('aria-label="Whisker Walk"'); // the game is "Whisker Walk" now (owner 2026-12-10)
     expect(html).not.toContain(`${CLAN_SUFFIX} Edition`);
   });
 });
