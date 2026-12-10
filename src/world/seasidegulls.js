@@ -54,22 +54,22 @@ const PIVOT = [
   [0, BODY_Y, 0], [0, 0.29, 0.15], [0.085, 0.3, 0.03], [-0.085, 0.3, 0.03], [0.04, 0.16, 0], [-0.04, 0.16, 0],
 ];
 
-function tris(list, hex) {
+function tris(/** @type {number[][][]} */ list, /** @type {number} */ hex) {
   const g = new THREE.BufferGeometry();
   g.setAttribute('position', new THREE.Float32BufferAttribute(list.flat(2), 3));
   return part(g, hex);
 }
 // a wing, the right one's points (x out, z forward) from its shoulder; the left mirrors x
-function wingParts(side) {
-  const m = (a) => [side * a[0] + PIVOT[side > 0 ? P.WING_R : P.WING_L][0], a[1] + PIVOT[P.WING_R][1], a[2] + PIVOT[P.WING_R][2]];
+function wingParts(/** @type {number} */ side) {
+  const m = (/** @type {number[]} */ a) => [side * a[0] + PIVOT[side > 0 ? P.WING_R : P.WING_L][0], a[1] + PIVOT[P.WING_R][1], a[2] + PIVOT[P.WING_R][2]];
   const A = m([0, 0, 0.1]); const B = m([0, 0, -0.13]); const C = m([0.3, 0, 0.07]); const D = m([0.32, 0, -0.15]);
   const F = m([0.44, 0, 0.0]); const E = m([0.5, 0, -0.1]);
   return [tris([[A, C, D], [A, D, B]], GREY), tris([[C, F, E], [C, E, D]], BLACK)];
 }
 // the template: [{ geo, part }]
 function template() {
-  const out = [];
-  const add = (geo, partId) => out.push({ geo, part: partId });
+  const out = /** @type {{ geo: THREE.BufferGeometry, part: number }[]} */ ([]);
+  const add = (/** @type {THREE.BufferGeometry} */ geo, /** @type {number} */ partId) => out.push({ geo, part: partId });
   add(part(new THREE.SphereGeometry(1, 7, 4).scale(0.1, 0.095, 0.22).translate(0, BODY_Y, 0), WHITE), P.BODY);
   add(part(new THREE.BoxGeometry(0.09, 0.02, 0.14).translate(0, BODY_Y + 0.025, -0.27), WHITE), P.BODY);
   add(part(new THREE.SphereGeometry(0.062, 6, 4).translate(0, BODY_Y + 0.11, 0.2), WHITE), P.HEAD);
@@ -85,8 +85,8 @@ function template() {
   return out;
 }
 
-const ss = (a, b, x) => { const k = Math.min(1, Math.max(0, (x - a) / (b - a))); return k * k * (3 - 2 * k); };
-function hash01(s) {
+const ss = (/** @type {number} */ a, /** @type {number} */ b, /** @type {number} */ x) => { const k = Math.min(1, Math.max(0, (x - a) / (b - a))); return k * k * (3 - 2 * k); };
+function hash01(/** @type {string} */ s) {
   let h = 2166136261;
   for (let i = 0; i < s.length; i++) h = Math.imul(h ^ s.charCodeAt(i), 16777619);
   h = Math.imul(h ^ (h >>> 15), 0x85ebca6b);
@@ -136,11 +136,12 @@ function buildGulls(/** @type {{ reducedMotion?: boolean, rung?: number, hide?: 
       g, ph, x: 0, y: 0, z: 0, yaw: g.yaw ?? 0, pitch: 0, roll: 0,
       fold: 1, flap: 0, tuck: 0, step: 0, peck: 0, turn: 0, bob: 0,
       // hop
-      at: 'home', fly: -1, from: null, to: null, rest: 0, restYaw: g.yaw ?? 0,
+      at: 'home', fly: -1, from: /** @type {{ x: number, z: number } | null} */ (null), to: /** @type {{ x: number, z: number } | null} */ (null), rest: 0, restYaw: g.yaw ?? 0,
     };
     return st;
   });
 
+  /** @typedef {typeof gulls[number]} Gull */
   const _q = new THREE.Quaternion(); const _qz = new THREE.Quaternion(); const _qg = new THREE.Quaternion();
   const _e = new THREE.Euler();
   const _m = new THREE.Matrix4(); const _pm = new THREE.Matrix4(); const _full = new THREE.Matrix4();
@@ -149,14 +150,14 @@ function buildGulls(/** @type {{ reducedMotion?: boolean, rung?: number, hide?: 
   const fulls = Array.from({ length: 6 }, () => new THREE.Matrix4());
 
   // a part's own motion about its joint, in the gull's frame (written into fulls[k])
-  function partMatrix(k, q, gMat) {
+  function partMatrix(/** @type {number} */ k, /** @type {THREE.Quaternion} */ q, /** @type {THREE.Matrix4} */ gMat) {
     _pm.makeRotationFromQuaternion(q);
     _v.set(PIVOT[k][0], PIVOT[k][1], PIVOT[k][2]).applyQuaternion(q);
     _pm.setPosition(PIVOT[k][0] - _v.x, PIVOT[k][1] - _v.y, PIVOT[k][2] - _v.z);
     fulls[k].multiplyMatrices(gMat, _pm);
   }
 
-  function write(i, s) {
+  function write(/** @type {number} */ i, /** @type {Gull} */ s) {
     _pos.set(s.x, s.y, s.z);
     _e.set(s.pitch, s.yaw, s.roll, 'YXZ');
     _qg.setFromEuler(_e);
@@ -187,15 +188,15 @@ function buildGulls(/** @type {{ reducedMotion?: boolean, rung?: number, hide?: 
   }
 
   // the idle head: a slow look about, and now and then a peck
-  function idle(s, t) {
+  function idle(/** @type {Gull} */ s, /** @type {number} */ t) {
     const a = t * 0.9 + s.ph * TAU;
     s.turn = 0.7 * Math.sin(a * 0.45) * Math.sin(a * 0.17 + 1);
     const k = ((t / 6.5 + s.ph) % 1 + 1) % 1;
     s.peck = k < 0.12 ? 0.9 * Math.sin((k / 0.12) * Math.PI) : 0.05 * Math.sin(a);
   }
-  function grounded(s) { s.fold = 1; s.flap = 0; s.tuck = 0; s.step = 0; s.pitch = 0; s.roll = 0; }
+  function grounded(/** @type {Gull} */ s) { s.fold = 1; s.flap = 0; s.tuck = 0; s.step = 0; s.pitch = 0; s.roll = 0; }
 
-  function poseGull(s, t, dt, cat) {
+  function poseGull(/** @type {Gull} */ s, /** @type {number} */ t, /** @type {number} */ dt, /** @type {{ x: number, z: number } | null} */ cat) {
     const g = s.g;
     if (g.mode === 'post') {
       const p = SEASIDE_POSTS[g.post];
@@ -239,7 +240,7 @@ function buildGulls(/** @type {{ reducedMotion?: boolean, rung?: number, hide?: 
     }
   }
 
-  function hop(s, t, dt, cat) {
+  function hop(/** @type {Gull} */ s, /** @type {number} */ t, /** @type {number} */ dt, /** @type {{ x: number, z: number } | null} */ cat) {
     const g = s.g;
     if (s.fly >= 0) {
       s.fly += dt;
@@ -259,8 +260,9 @@ function buildGulls(/** @type {{ reducedMotion?: boolean, rung?: number, hide?: 
     if (s.fly >= 0) {
       const u = s.fly / FLY_SECONDS;
       const e = ss(0, 1, u);
-      const dx = s.to.x - s.from.x; const dz = s.to.z - s.from.z;
-      s.x = s.from.x + dx * e; s.z = s.from.z + dz * e;
+      const from = /** @type {{ x: number, z: number }} */ (s.from); const to = /** @type {{ x: number, z: number }} */ (s.to); // set whenever she flies
+      const dx = to.x - from.x; const dz = to.z - from.z;
+      s.x = from.x + dx * e; s.z = from.z + dz * e;
       s.y = footY(s.x, s.z) + 2.4 * Math.sin(Math.PI * u) ** 1.3;
       s.yaw = Math.atan2(dx, dz);
       s.pitch = -0.4 * (1 - ss(0.1, 0.5, u)) - 0.35 * ss(0.8, 0.95, u) * (1 - ss(0.95, 1, u));
@@ -280,7 +282,7 @@ function buildGulls(/** @type {{ reducedMotion?: boolean, rung?: number, hide?: 
   // PLACE JOBS: a gull the job borrows sits out under the sand (hidden by id: hide(ids), or the `hide` it is built with; shown again by show()); the rest of the flock goes on
   const hidden = new Set(hide);
   let frozen = false;
-  function update(dt, t, cat) {
+  function update(/** @type {number} */ dt, /** @type {number} */ t, /** @type {{ x: number, z: number } | null} */ cat) {
     if (frozen) return;
     for (let i = 0; i < n; i++) {
       poseGull(gulls[i], reducedMotion ? 0 : t, reducedMotion ? 0 : dt, reducedMotion ? null : cat);

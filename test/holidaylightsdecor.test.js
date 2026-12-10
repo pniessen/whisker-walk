@@ -29,6 +29,7 @@ const { FAIR_BOUNDS } = await import('../src/world/fair.js');
 const { ROOFS_BOUNDS } = await import('../src/world/roofsplan.js');
 const { HOLLOW_BOUNDS } = await import('../src/world/hollowplan.js');
 const { AURORA_BOUNDS } = await import('../src/world/auroraplan.js');
+const { VENICE_BOUNDS } = await import('../src/world/veniceplan.js');
 const { AREA_LOADERS } = await import('../src/world/areas.js');
 const WIDE_CORE = { minX: -50, maxX: 50, minZ: -50, maxZ: 50 };
 
@@ -163,6 +164,7 @@ describe('Winter Lights strings in every area', () => {
     const sq = (h, d = h) => ({ minX: -h, maxX: h, minZ: -d, maxZ: d });
     Object.assign(bounds, {
       aurora: AURORA_BOUNDS,
+      venice: VENICE_BOUNDS,
       skyreach: { minX: -17.5, maxX: 46.5, minZ: -14.5, maxZ: 14.5 },
       hollow: HOLLOW_BOUNDS, moor: sq(50), pines: sq(50), gorge: sq(50), moon: sq(54, 50), reef: sq(48, 42),
       crystal: sq(36, 32), treehouse: sq(32), jungle: sq(44, 38),
