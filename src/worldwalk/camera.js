@@ -57,7 +57,8 @@ const newPose = () => /** @type {Pose} */ ({ pos: { x: 0, y: 0, z: 0 }, look: { 
  * @param {{ land?: number[][], groundAt?: (x: number, z: number) => number, reduced?: boolean, fov?: number }} [o]
  */
 export function createCameraRig({ land = [], groundAt = () => 0, reduced = false, fov = 38 } = {}) {
-  let near = NEAR, far = NEAR * 2, lockTilt = false;
+  let near = NEAR, far = NEAR * 2, frameLock = false;
+  let heldTilt = /** @type {number | null} */ (null); // an angle held by lockTilt (the Board's table: straight down)
   const CENTRE = { ...CENTRE_LAND }; // the overview's point; a style with its own picture (the board) moves it with setFrame
   const want = { dist: NEAR, tilt: TILT_START, px: 0, pz: 0, bx: CENTRE.x, by: 0, bz: CENTRE.z };
   const cur = { ...want };
@@ -84,6 +85,8 @@ export function createCameraRig({ land = [], groundAt = () => 0, reduced = false
     get far() { return far; },
     get dist() { return cur.dist; },
     get tilt() { return cur.tilt; },
+    /** How far out the zoom is now: 0 the close view, 1 the whole map. */
+    get zoomT() { return clamp(along(cur.dist), 0, 1); },
     get wantDist() { return want.dist; },
     get wantTilt() { return want.tilt; },
     /** The pan offset it is heading for, in map units. */
@@ -105,8 +108,8 @@ export function createCameraRig({ land = [], groundAt = () => 0, reduced = false
     setFrame(/** @type {{ centre: { x: number, z: number }, land?: number[][] | null, lockTilt?: boolean }} */ f) {
       CENTRE.x = f.centre.x; CENTRE.z = f.centre.z;
       if (f.land) land = f.land;
-      lockTilt = !!f.lockTilt;
-      if (lockTilt) { want.tilt = TILT_START; cur.tilt = TILT_START; }
+      frameLock = !!f.lockTilt;
+      if (frameLock && heldTilt === null) { want.tilt = TILT_START; cur.tilt = TILT_START; }
       keepOnLand();
     },
     /** Where the cat is (map units, plaza height). */
@@ -129,9 +132,26 @@ export function createCameraRig({ land = [], groundAt = () => 0, reduced = false
     },
     /** Tilt by an angle (positive: more steeply down). */
     tiltBy(/** @type {number} */ a, snap = false) {
-      if (lockTilt || !Number.isFinite(a)) return;
+      if (frameLock || heldTilt !== null || !Number.isFinite(a)) return;
       want.tilt = clamp(want.tilt + a, TILT_MIN, TILT_MAX);
       if (snap || reduced) snapTo(['tilt']);
+    },
+    /** Hold the tilt at this angle (a glide; no hand tilts it meanwhile), or null to let it go. */
+    lockTilt(/** @type {number | null} */ a) {
+      heldTilt = a === null || !Number.isFinite(a) ? null : clamp(a, TILT_MIN, TILT_MAX);
+      const to = heldTilt ?? (frameLock ? TILT_START : null);
+      if (to === null) return;
+      want.tilt = to;
+      if (reduced) snapTo(['tilt']);
+    },
+    /** Look at a point of the map, at a distance if given: a glide. It is a pan, so "back to cat" lets it go. */
+    lookAtPoint(/** @type {number} */ x, /** @type {number} */ z, /** @type {number | undefined} */ dist = undefined) {
+      if (!Number.isFinite(x) || !Number.isFinite(z)) return;
+      if (dist !== undefined && Number.isFinite(dist)) want.dist = clamp(dist, near, far);
+      const l = lookOf(want);
+      want.px = x - l.bx; want.pz = z - l.bz;
+      keepOnLand();
+      if (reduced) snapTo(['dist', 'px', 'pz']);
     },
     /** Move the view by map units. */
     panBy(/** @type {number} */ dx, /** @type {number} */ dz, snap = false) {

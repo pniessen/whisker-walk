@@ -43,6 +43,10 @@
   // shadow fit, the bias and the caster sweep once the scene is complete.
   const sun = createSun();
   scene.add(sun);
+  { // set the sun's height before the shadow fit reads its direction
+    const deg = { noon: 62, low: 8 }[Q.get('sun')];
+    if (deg) { const h = Math.hypot(sun.position.x, sun.position.z), a = (deg * Math.PI) / 180; sun.position.set(sun.position.x / h * 60 * Math.cos(a), 60 * Math.sin(a), sun.position.z / h * 60 * Math.cos(a)); }
+  }
 
   const wind = createWind({ reducedMotion: false });
   const area = build(scene, { water: { quality: tier, reducedMotion: false }, wind });
@@ -81,6 +85,9 @@
     cluster:  { pos: [11, 1.8, 8],     look: [11, 1.0, -7] },
     under:    { pos: [2, 1.3, 34],     look: [9, 0, 30] },
     close:    { pos: [10.5, 1.6, 36.5], look: [9, 0, 31] },
+    // PRK-3 close looks at the two waters' glints.
+    gpond:    { pos: [-14, 3.5, 9],    look: [-14, 0, 3] },
+    gfount:   { pos: [0, 3.4, 25],     look: [0, 0.6, 20] },
     // Trees and bushes, for the wind check.
     trees:    { pos: [-16, 3.0, 20],   look: [-24, 2.0, 30] },
     // Far view: everything should have flattened back to colour.
@@ -112,6 +119,11 @@
   if (Q.get('dusk') === '1') applyDusk({ scene, sun, fill: scene.children.find((o) => o.isHemisphereLight), areaData: area });
   const dapple = scene.children.find((o) => o.name === 'parkDapple');
   if (dapple && Q.get('dapple') === '0') dapple.visible = false;
+  // PRK-3: ?glint=0 hides the water glints (the before picture); ?gt=N holds their clock at N seconds so a picture is repeatable
+  // (the game runs it from performance.now); ?sun=noon raises the sun to a midday height, ?sun=low drops it to a late-afternoon one (same bearing; the game's own is about 19 degrees)
+  const glint = scene.children.find((o) => o.name === 'parkGlint');
+  if (glint && Q.get('glint') === '0') glint.visible = false;
+  if (glint && Q.get('gt')) { glint.onBeforeRender = () => {}; glint.userData.glint.uGlintTime.value = Number(Q.get('gt')); }
   // scripts/record-page.mjs: window.__ready, then window.__shot(name) per picture
   window.__shot = (name) => __view(name);
   window.__ready = true;
