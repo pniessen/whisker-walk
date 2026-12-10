@@ -98,6 +98,14 @@ export function pounceCatchLine(cat) {
 
 // The yarn ball's roll home (tickYarnHome).
 let swimWarned = false; // the swim chunk's load failure is logged once
+let swimFailedAt = -Infinity; // nowSec() of its last failure: the next try waits SWIM_RETRY_S, not just the next frame
+const SWIM_RETRY_S = 5;
+/** @param {{ swimMod?: typeof import('../cat/reefswim.js') | null }} s */
+function loadSwim(s) {
+  if (nowSec() - swimFailedAt < SWIM_RETRY_S) return;
+  s.swimMod = null; // loading
+  import('../cat/reefswim.js').then((m) => { s.swimMod = m; }).catch((err) => { s.swimMod = undefined; swimFailedAt = nowSec(); if (!swimWarned) { swimWarned = true; console.warn('swim chunk failed to load; will retry', err); } });
+}
 const _paws = new THREE.Vector3(), _catchAt = new THREE.Vector3(), _momentTo = new THREE.Vector3(); // per-frame scratch (read at once, never kept)
 const YARN_HOME_S = 25;
 const YARN_CHECK_S = 0.5;
@@ -524,7 +532,7 @@ export function createAvatarUpdater({
     const sp = shakeProgress(ws), amount = Math.sin(Math.PI * sp); cat.userData.shakeP = sp > 0 ? sp : undefined; // the shake's wave reads the progress (cat/shakewave.js)
     // The Reef's swim pose (cat/reefswim.js): only where the place has a float, so nothing anywhere else moves a byte.
     // Loaded the first time a place has a float, so the start-up bundle never carries it.
-    if (player.canFloat && s.swimMod === undefined) { s.swimMod = null; import('../cat/reefswim.js').then((m) => { s.swimMod = m; }).catch((err) => { s.swimMod = undefined; if (!swimWarned) { swimWarned = true; console.warn('swim chunk failed to load; will retry', err); } }); }
+    if (player.canFloat && s.swimMod === undefined) loadSwim(s);
     const sm = /** @type {NonNullable<PlaySession['swimMod']>} */ (s.swimMod);
     const swim = sm ? (s.swim ??= sm.newSwim()) : null;
     if (swim) {

@@ -7,6 +7,10 @@ import { createProgression, CATALOG } from '../src/progression.js';
 import { setJobsForced, JOB_PLACES, STORY_DONE_STEP } from '../src/jobs/jobflag.js';
 import { JOB_SET } from '../src/jobs/jobset.js';
 import { PLACE_STORIES } from '../src/placestory/list.js';
+import { setRoundupForced } from '../src/roundupflag.js';
+import { setTeaselForced } from '../src/teaselflag.js';
+import { dayStamp, setRoundupDayForced } from '../src/placestory/farm/rules.js';
+import { setMoonDayForced } from '../src/placestory/greenhouse/rules.js';
 import { setTele } from '../src/teleflag.js';
 import { setTreehouse } from '../src/treehouseflag.js';
 import { setJungle } from '../src/jungleflag.js';
@@ -64,6 +68,24 @@ describe('nextOpen: which job or story step', () => {
   it('never promises a story that needs a skill she does not have', () => {
     const jobs = doneAll(...recipes('lighthouse'), ...recipes('roofs'));
     expect(point(base(['lighthouse', 'roofs'], { jobs }))).toBeNull();
+  });
+
+  it.each([
+    ['farm', setRoundupForced, setRoundupDayForced],
+    ['greenhouse', setTeaselForced, setMoonDayForced],
+  ])('one stage a day: the %s story is not named again until tomorrow', (place, on, everyDay) => {
+    const at = (slot) => point(base([place], { placeStories: { [place]: { step: 1, slot: [slot] } } }));
+    const today = dayStamp(), yesterday = dayStamp(new Date(Date.now() - 86400000));
+    on(true);
+    try {
+      expect(at(today)?.kind).not.toBe('story');
+      expect(at(yesterday)).toMatchObject({ place, kind: 'story', text: expect.stringContaining(STORY_HOOKS[place]) });
+      everyDay(true); // (?roundupday=1, ?moonday=1: every walk is a new day)
+      expect(at(today)).toMatchObject({ place, kind: 'story' });
+    } finally {
+      on(null);
+      everyDay(null);
+    }
   });
 
   it('the Long Dry: a part waiting in her territory is the step there', () => {
