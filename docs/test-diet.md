@@ -51,8 +51,8 @@ Exactly (b) above. A diet PR does not edit these files at all.
    protected list, progression, and the place-by-spot files (foundspots, errandspots, greenhousesolid, water, interactions),
    whose rows are distinct world facts, not combinations.
 5. Duplicates found by per-file coverage: `node scripts/testdup.mjs` (`--run`, then `--analyze --report`) lists test
-   files whose coverage over src/ another file already has. First report, a report only (nothing removed):
-   `docs/test-diet-duplicates.md`. The next step takes it.
+   files whose coverage over src/ another file already has. Full measurement:
+   `docs/test-diet-duplicates.md`. The next step takes it. First folds done (24 files, moved whole); the rest are marked in that file.
 6. Table tests for near-identical rows, `test/helpers/table.js` (guarded by `test/table.helper.test.js`): `rowsIt(name,
    rows, fn)` is one test over all the rows, and `describeRows(title, rows, declare)` is `describe.each` with one test per
    check. Both run every row and name each one that failed, so a loop or `it.each` that only changes a number, place or

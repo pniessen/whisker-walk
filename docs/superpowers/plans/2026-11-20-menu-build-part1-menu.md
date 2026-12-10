@@ -15,7 +15,7 @@
 - Work only in `/Users/pniessen/CLAUDE-CODE/projects/cat-game/.claude/worktrees/menu-build`. Never touch the main checkout `/Users/pniessen/CLAUDE-CODE/projects/cat-game`. Never read or print `.env.local`. No database work. No merge, no push.
 - Pink (`.primary`) only on Start. Nothing removed from the game, only moved.
 - No series word (clan, colony, rank words, place words from `clanwords.js`) typed in a string literal outside the word tables; `test/clanwords.test.js` scans `src`. New phrase ids are our own words. Read `words()`/`phrase()` at render time, never in a module-level const.
-- Text is pitched for a 9-year-old.
+- Text is pitched for a young reader.
 - After a wording change, refresh snapshots with `UPDATE_SERIES_SNAPSHOT=1 UPDATE_OFF_SNAPSHOT=1 npx vitest run test/serieswords` (and `test/offwords.test.js` when it pins the change), then read the fixture diff and revert any drift unrelated to the task.
 - No tests that read source text (rule S1, `docs/SESSION-HANDOFF.md`).
 - Float fixtures use `closeDiffs` (CI runs on Linux).

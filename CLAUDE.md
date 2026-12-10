@@ -55,6 +55,7 @@ while the other is overloaded. Check both with `node scripts/macs.mjs --once` be
   annotations, so in files those tests read, annotate on one line, never with a multi-line block.
 - **Do not reformat whole files** (`npm run format` is opt-in and for files you touch; most of the repo does not match Prettier).
 - **A new feature, place, setting or `?switch` needs its line in `features/editions.json`** (status per edition; `test/editions.test.js` fails without it).
+- **Never write the children's ages, grades or names into the repo** (it is public): say "two children" or "a young reader". `test/noages.scan.test.js` fails on them.
 - **Never commit**: backups or dumps, `.env.local`, database passwords, a `service_role` key, pictures under `tools/verify/`
   (that folder's pictures are gitignored). The Supabase URL and the *anon* key are public by design.
 - **Never rewrite `main`'s history or force-push it.**
@@ -71,7 +72,7 @@ The owner does not want to review or merge pull requests by hand, and does not w
 session **may merge** a pull request when **all** of these hold:
 
 1. The session opened it for the owner, or it is a Dependabot update (any size).
-2. Every required check is green **on the latest commit**: `static`, `test (1)` to `test (4)`, `build`, and CodeQL. None skipped, none still running.
+2. Every required check is green **on the latest commit**: `static`, `test (1)` to `test (8)`, `build`, and CodeQL. None skipped, none still running.
 3. It has no conflicts, and it is merged with **Create a merge commit** (not squash).
 
 Afterwards the session tells the owner, in two or three lines: what merged, that `main` is now deploying (about 12 minutes),

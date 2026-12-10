@@ -12,6 +12,7 @@ import { PRESETS } from './helpers/catfingerprint.js';
 import { closeDiffs } from './helpers/closeto.js';
 import { gridCover } from './helpers/grid.js';
 import { rowsIt } from './helpers/table.js';
+import { ready } from './helpers/bvh.js';
 
 // polish-pose Task 1 (2026-11-02): the napping tail lies flush and curls
 // round. Before, the nap lowered the body 10 cm and squashed it, but the tail
@@ -58,7 +59,7 @@ const outside = (cat, P) => {
   const Pw = P.clone().multiplyScalar(s), dir = Pw.clone().sub(C).normalize();
   const F = Pw.clone().addScaledVector(dir, 1);
   ray.set(F, dir.clone().negate());
-  const hit = ray.intersectObjects([body, underside], false)[0];
+  const hit = ray.intersectObjects([ready(body), ready(underside)], false)[0];
   if (!hit) return Infinity;
   return (hit.distance - F.distanceTo(Pw)) / s; // + : the surface lies beyond P, so P is outside
 };
