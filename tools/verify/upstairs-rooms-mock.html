@@ -1,0 +1,257 @@
+<!doctype html>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Upstairs rooms 2 and 3: mock-ups</title>
+<style>
+  body { margin: 0; background: #4e4e58; font: 14px Avenir, system-ui, sans-serif; overflow: hidden; }
+  canvas { display: block; }
+  #title { position: fixed; top: 10px; left: 10px; right: 10px; text-align: center; color: #fff1cc; z-index: 5; }
+  #title b { background: #5a3a24; padding: 6px 12px; border-radius: 10px; display: inline-block; font-size: 17px; }
+  .tag { position: fixed; transform: translate(-50%, -100%); background: #fff8e4; color: #3a2414; border: 2px solid #5a3a24; border-radius: 50%; width: 24px; height: 24px; line-height: 24px; text-align: center; font-weight: bold; z-index: 5; }
+  #key { position: fixed; left: 10px; right: 10px; bottom: 10px; display: flex; flex-wrap: wrap; gap: 5px 8px; justify-content: center; z-index: 5; }
+  #key span { background: #fff8e4; color: #3a2414; border-radius: 8px; padding: 4px 9px; white-space: nowrap; }
+</style>
+<div id="title"></div>
+<div id="key"></div>
+<script type="module">
+  // MOCK-UPS ONLY (docs/superpowers/specs/2026-12-09-upstairs-rooms-2-3-design.md): today's Playroom, drawn by the game's
+  // own src/world/playroom.js, and two proposed rooms drawn with the same shell, shapes and piece format. Nothing here is
+  // imported by the game. Run a dev server, then, once for each size (390x844 and 1280x800):
+  //   node scripts/record-page.mjs --url http://localhost:5191/tools/verify/upstairs-rooms-mock.html \
+  //     --out tools/verify/upstairs-rooms/1280 --shots playroom,sunporch,loft --size 1280x800
+  // window.__stats() gives each room's meshes, casters and triangles, counted as test/upstairs.test.js counts them.
+  import * as THREE from 'three';
+  import { buildEnvMap } from '/src/render/materials.js';
+  import { setTextureTier, setTextureAnisotropy } from '/src/render/textures.js';
+  import { createSun, createFill, SUN_BIAS, assignShadowCasters } from '/src/render/rig.js';
+  import { createShadowFit } from '/src/render/shadowfit.js';
+  import { mergeStaticProps } from '/src/render/mergeprops.js';
+  import * as b from '/src/world/builder.js';
+  import { roomShell, windowPane, door, box } from '/src/world/upstairsparts.js';
+  import { buildLook, lookPart as P } from '/src/world/dencart.js';
+  import { build as buildPlayroom, PLAYROOM_SPAWN, PLAYROOM_NAPS, PLAYROOM_EXIT } from '/src/world/playroom.js';
+  import { PLAYROOM_SPOTS, PLAYROOM_ITEMS } from '/src/denrooms.js';
+  import { buildCat } from '/src/cat/model.js';
+  import { createDenCats } from '/src/dencats.js';
+  import { strayBreed } from '/src/straynames.js';
+  import { CATALOG } from '/src/progression.js';
+
+  const W = innerWidth, H = innerHeight;
+  const renderer = new THREE.WebGLRenderer({ antialias: true });
+  renderer.setSize(W, H);
+  renderer.setPixelRatio(1);
+  renderer.shadowMap.enabled = true;
+  renderer.shadowMap.type = THREE.PCFShadowMap;
+  renderer.toneMapping = THREE.ACESFilmicToneMapping;
+  renderer.toneMappingExposure = 1.1;
+  setTextureAnisotropy(Math.min(4, renderer.capabilities.getMaxAnisotropy()));
+  document.body.appendChild(renderer.domElement);
+  const tier = { name: 'high', envIntensity: 0.45 };
+  setTextureTier(tier);
+  const env = buildEnvMap(renderer);
+  const camera = new THREE.PerspectiveCamera(50, W / H, 0.1, 300);
+
+  const WOOD = 0xa8743a, DARK = 0x5a3a24, CREAM = 0xfff4e0, GREEN = 0x5faa4a, LEAF = 0x7acc5a, YELLOW = 0xf2c14e, GOLD = 0xd8b04a;
+
+  // ---- room 2's six pieces (r is the one round collider; none over 0.95) ----
+  const PORCH = {
+    suncushion: { name: 'Sun Cushion', price: 100, r: 0.55, parts: [
+      P('cyl', [0.55, 0.55, 0.16], [0, 0.08, 0], YELLOW), P('tor', [0.5, 0.07], [0, 0.16, 0], 0xe89040), P('sph', [0.16], [0, 0.16, 0], 0xe89040, [1, 0.35, 1]),
+    ] },
+    windchimes: { name: 'Wind Chimes', price: 120, r: 0.35, parts: [
+      P('cyl', [0.25, 0.3, 0.06], [0, 0.03, 0], WOOD), P('cyl', [0.03, 0.03, 1.6], [-0.3, 0.83, 0], WOOD), P('box', [0.7, 0.05, 0.05], [0.02, 1.62, 0], WOOD),
+      ...[[0.0, 0.5], [0.12, 0.66], [0.24, 0.42], [0.36, 0.58]].flatMap(([x, h]) => [P('cyl', [0.005, 0.005, 0.18], [x, 1.52, 0], 0x666666), P('cyl', [0.035, 0.035, h], [x, 1.43 - h / 2, 0], 0xb8dce8)]),
+    ] },
+    fernbed: { name: 'Fern Bed', price: 140, r: 0.7, parts: [
+      P('tor', [0.5, 0.16], [0, 0.16, 0], 0x4f7a3c), P('cyl', [0.48, 0.48, 0.1], [0, 0.06, 0], 0x8ac46a),
+      ...Array.from({ length: 8 }, (_, i) => { const a = i * 0.785; return P('sph', [0.2], [Math.cos(a) * 0.52, 0.34, Math.sin(a) * 0.52], i % 2 ? GREEN : LEAF, [0.55, 1.1, 0.55]); }),
+    ] },
+    lemontree: { name: 'Lemon Tree', price: 160, r: 0.6, parts: [
+      P('cyl', [0.36, 0.27, 0.45], [0, 0.23, 0], 0xc8683a), P('cyl', [0.08, 0.1, 0.8], [0, 0.8, 0], DARK),
+      P('sph', [0.52], [0, 1.45, 0], GREEN), P('sph', [0.34], [0.3, 1.25, 0.15], LEAF),
+      ...[[0.38, 1.6, 0.3], [-0.35, 1.35, 0.4], [-0.1, 1.75, 0.44], [0.15, 1.2, 0.5], [-0.45, 1.65, 0.18]].map((at) => P('sph', [0.09], at, 0xffe03a, [1, 1.2, 1])),
+    ] },
+    baskshelf: { name: 'Basking Shelf', price: 180, r: 0.85, parts: [
+      P('box', [0.1, 0.55, 0.5], [-0.65, 0.28, 0], WOOD), P('box', [0.1, 0.55, 0.5], [0.65, 0.28, 0], WOOD), P('box', [1.55, 0.08, 0.62], [0, 0.59, 0], 0xc89a5a),
+      P('box', [1.3, 0.07, 0.5], [0, 0.66, 0], 0xe86a5a), P('box', [0.5, 0.2, 0.45], [-0.9, 0.1, 0.1], 0xc89a5a),
+    ] },
+    porchhammock: { name: 'Sunny Hammock', price: 200, r: 0.95, parts: [
+      P('cyl', [0.06, 0.09, 1.2], [-0.85, 0.6, 0], DARK), P('cyl', [0.06, 0.09, 1.2], [0.85, 0.6, 0], DARK),
+      ...[-0.6, -0.36, -0.12, 0.12, 0.36, 0.6].map((x, i) => P('box', [0.245, 0.06, 0.65], [x, 0.5 + Math.abs(x) * 0.35, 0], i % 2 ? 0xfff4e0 : 0x3fa8b8)),
+      P('cylx', [0.015, 0.015, 0.34], [-0.77, 0.82, 0], CREAM), P('cylx', [0.015, 0.015, 0.34], [0.77, 0.82, 0], CREAM),
+    ] },
+  };
+
+  // ---- room 3's six pieces ----
+  const LOFT = {
+    lanternstring: { name: 'Lantern String', price: 120, r: 0.85, parts: [
+      P('cyl', [0.04, 0.05, 1.3], [-0.78, 0.65, 0], DARK), P('cyl', [0.04, 0.05, 1.3], [0.78, 0.65, 0], DARK), P('cylx', [0.01, 0.01, 1.56], [0, 1.28, 0], 0x222222),
+      ...[-0.52, -0.17, 0.17, 0.52].map((x, i) => P('sph', [0.12], [x, 1.1, 0], [0xffd060, 0xff8a5a, 0xffe89a, 0xf0a0c0][i], [1, 1.25, 1])),
+    ] },
+    oldtrunk: { name: 'Old Trunk', price: 150, r: 0.7, parts: [
+      P('box', [1.1, 0.45, 0.65], [0, 0.23, 0], 0x7a4a2a), P('cylx', [0.32, 0.32, 1.1], [0, 0.46, 0], 0x8a5a32),
+      P('box', [0.08, 0.5, 0.68], [-0.35, 0.28, 0], GOLD), P('box', [0.08, 0.5, 0.68], [0.35, 0.28, 0], GOLD), P('box', [0.16, 0.16, 0.05], [0, 0.42, 0.34], GOLD),
+    ] },
+    quiltnest: { name: 'Quilt Nest', price: 170, r: 0.7, parts: [
+      P('tor', [0.52, 0.18], [0, 0.18, 0], 0x6a5a9a), P('cyl', [0.5, 0.5, 0.1], [0, 0.06, 0], 0x4a3a6a),
+      ...[[-0.18, -0.18, 0xd8506a], [0.18, -0.18, YELLOW], [-0.18, 0.18, 0x4fa8c8], [0.18, 0.18, 0xe8e0c8]].map(([x, z, c]) => P('box', [0.34, 0.07, 0.34], [x, 0.14, z], c)),
+    ] },
+    storychair: { name: 'Story Chair', price: 190, r: 0.75, parts: [
+      P('box', [0.9, 0.34, 0.75], [0, 0.25, 0], 0x9a3a3a), P('box', [0.9, 0.85, 0.18], [0, 0.82, -0.33], 0x9a3a3a),
+      P('box', [0.18, 0.3, 0.75], [-0.53, 0.52, 0], 0x7a2a2a), P('box', [0.18, 0.3, 0.75], [0.53, 0.52, 0], 0x7a2a2a), P('box', [0.65, 0.1, 0.55], [0, 0.46, 0.05], 0xd8a05a),
+      P('box', [0.34, 0.07, 0.26], [0.05, 0.55, 0.12], 0x2a4a7a), P('box', [0.3, 0.02, 0.22], [0.05, 0.595, 0.12], CREAM),
+    ] },
+    rooftopperch: { name: 'Rooftop Perch', price: 200, r: 0.7, parts: [
+      P('cyl', [0.09, 0.11, 1.0], [0, 0.5, 0], WOOD), P('cyl', [0.4, 0.45, 0.08], [0, 0.04, 0], DARK), P('box', [1.0, 0.1, 0.6], [0, 1.04, 0], 0xb85a3a),
+      ...[-0.32, 0, 0.32].map((x) => P('box', [0.28, 0.05, 0.64], [x, 1.1, 0], 0x9a4430)),
+      P('box', [0.2, 0.34, 0.2], [0.36, 1.28, -0.16], 0x8a8078), P('box', [0.5, 0.2, 0.4], [-0.3, 0.45, 0.22], 0xb85a3a),
+    ] },
+    startelescope: { name: 'Star Telescope', price: 250, r: 0.65, parts: [
+      ...[[-0.28, 0.22], [0.28, 0.22], [0, -0.3]].map(([x, z]) => P('cyl', [0.03, 0.045, 0.9], [x * 0.7, 0.45, z * 0.7], WOOD)),
+      P('cylz', [0.14, 0.14, 0.9], [0, 1.02, -0.05], 0x2a4a8a), P('cylz', [0.18, 0.18, 0.18], [0, 1.02, -0.52], GOLD), P('cylz', [0.08, 0.08, 0.22], [0, 1.02, 0.48], GOLD),
+      P('sph', [0.07], [0, 0.9, 0], DARK),
+    ] },
+  };
+
+  /** The Playroom's plan, reused: same shell size, six spots, two nap cushions, the way out in the west wall. */
+  function room(scene, { placed, wall, floor, skirting, sky, cushions, doorColour, dress }) {
+    b.applySky(scene, sky[0], sky[1]);
+    const shell = roomShell(scene, { halfX: 5, halfZ: 5, wall, floor, skirting });
+    const decor = new THREE.Group();
+    dress(decor, shell);
+    PLAYROOM_NAPS.forEach((n, i) => { const c = box(0.9, 0.12, 0.7, cushions[i]); c.position.set(n.x, 0.06, n.z); decor.add(c); });
+    scene.add(decor);
+    door(scene, { x: -shell.wx + 0.1, z: PLAYROOM_EXIT.z, face: 'w', colour: doorColour, open: true });
+    if (placed) PLAYROOM_SPOTS.forEach((s, i) => scene.add(buildLook(placed[i], s).mesh));
+    return { groundBounce: floor };
+  }
+  const still = (m) => { m.userData.noCast = true; return m; };
+  const at = (m, x, y, z) => { m.position.set(x, y, z); return m; };
+
+  // Room 2, the Sun Porch: tall windows, a glass roof edge high on the back wall (nothing over the floor), plants.
+  const porchDress = (g, { wx, wz }) => {
+    g.add(b.rugRect(0, -1.4, 7, 5, 0x7ac0a0, 0xfff4e0));
+    for (const x of [-3.6, -1.2, 1.2, 3.6]) windowPane(g, { x, y: 1.65, z: -wz + 0.12, w: 1.6, h: 1.5, face: 'n' });
+    windowPane(g, { x: wx - 0.12, y: 1.65, z: -1.5, w: 2.4, h: 1.5, face: 'e' });
+    for (let i = 0; i < 6; i++) {
+      const x = -wx + 1 + i * 2;
+      const pane = still(at(box(1.9, 0.04, 1.1, 0xcfeef8, { emissive: 0xbfe0f4, emissiveIntensity: 0.4 }), x, 3.35, -wz + 0.45));
+      pane.rotation.x = 0.7;
+      const bar = still(at(box(0.08, 0.08, 1.2, 0xf4ead8), x - 1, 3.37, -wz + 0.45));
+      bar.rotation.x = 0.7;
+      g.add(pane, bar);
+    }
+    g.add(b.pottedPlant(-wx + 0.6, -wz + 0.7, 1.1), b.pottedPlant(wx - 0.6, -wz + 0.7, 1.1), b.pottedPlant(wx - 0.6, 2.2, 0.8));
+  };
+  // Room 3, the Loft: dark beams, a round window full of night, little stars on the back wall.
+  const loftDress = (g, { wx, wz }) => {
+    g.add(b.rugRect(0, -1.4, 7, 5, 0x6a3a4a, 0xc8a040));
+    for (const x of [-wx + 0.2, -3, 3, wx - 0.2]) g.add(still(at(box(0.22, 3.0, 0.14, DARK), x, 1.5, -wz + 0.16)));
+    g.add(still(at(box(wx * 2, 0.24, 0.2, DARK), 0, 2.9, -wz + 0.2)));
+    for (const s of [-1, 1]) {
+      const slope = still(at(box(2.6, 0.16, 0.14, DARK), s * 1.7, 2.6, -wz + 0.22));
+      slope.rotation.z = -s * 0.32;
+      g.add(slope);
+      for (const z of [-3, 0, 3]) g.add(still(at(box(0.14, 3.0, 0.22, DARK), s * (wx - 0.16), 1.5, z)));
+    }
+    const glass = still(at(new THREE.Mesh(new THREE.CircleGeometry(0.75, 28), new THREE.MeshBasicMaterial({ color: 0x1c2858 })), 0, 1.75, -wz + 0.14));
+    const rim = still(at(new THREE.Mesh(new THREE.TorusGeometry(0.76, 0.08, 8, 28), new THREE.MeshStandardMaterial({ color: WOOD })), 0, 1.75, -wz + 0.16));
+    const moon = still(at(new THREE.Mesh(new THREE.CircleGeometry(0.18, 20), new THREE.MeshBasicMaterial({ color: 0xfff4c8 })), 0.25, 2.0, -wz + 0.16));
+    g.add(glass, rim, moon);
+    const star = new THREE.MeshBasicMaterial({ color: 0xffe27a });
+    const small = [[-0.35, 1.95], [-0.15, 1.45], [0.4, 1.55], [-0.45, 1.5]];
+    const wide = [[-5, 2.5], [-4.2, 1.8], [-2.2, 2.4], [-1.6, 1.5], [1.9, 2.3], [2.4, 1.4], [4.1, 2.5], [4.9, 1.7]];
+    for (const [x, y] of small) g.add(still(at(new THREE.Mesh(new THREE.CircleGeometry(0.03, 6), star), x, y, -wz + 0.17)));
+    for (const [x, y] of wide) g.add(still(at(new THREE.Mesh(new THREE.CircleGeometry(0.08, 4), star), x, y, -wz + 0.17)));
+  };
+
+  const PLAY_IDS = Object.keys(PLAYROOM_ITEMS);
+  const ROOMS = {
+    playroom: {
+      title: "Room 1, the Playroom (built; 800 🐾)",
+      pieces: PLAY_IDS.map((id) => PLAYROOM_ITEMS[id]),
+      make: (scene, full) => buildPlayroom(scene, { placed: full ? Object.fromEntries(PLAYROOM_SPOTS.map((s, i) => [s.id, PLAY_IDS[i]])) : {} }),
+    },
+    sunporch: {
+      title: 'Idea for room 2: the Sun Porch (1,600 🐾)',
+      // spot order a..f: tall things at the back, low things at the front and middle
+      pieces: [PORCH.lemontree, PORCH.baskshelf, PORCH.windchimes, PORCH.porchhammock, PORCH.fernbed, PORCH.suncushion],
+      make(scene, full) {
+        return room(scene, { placed: full ? this.pieces : null, wall: 0xf2ead0, floor: 0xb8885a, skirting: 0x7ac0a0, sky: [0x8fd0f0, 0xfdeec8], cushions: [0xf2a04a, 0x6ac4a0], doorColour: 0xe0a040, dress: porchDress });
+      },
+    },
+    loft: {
+      title: 'Idea for room 3: the Loft (2,400 🐾)',
+      pieces: [LOFT.rooftopperch, LOFT.startelescope, LOFT.storychair, LOFT.lanternstring, LOFT.oldtrunk, LOFT.quiltnest],
+      make(scene, full) {
+        return room(scene, { placed: full ? this.pieces : null, wall: 0x8a7a9a, floor: 0x7a5030, skirting: DARK, sky: [0x101838, 0x4a3a6a], cushions: [0xc85a6a, 0x4a6aa8], doorColour: 0x6a5a9a, dress: loftDress });
+      },
+    },
+  };
+
+  const NAPPERS = ['Biscuit', 'Moss'];
+  function stage(id) {
+    const scene = new THREE.Scene();
+    scene.environment = env;
+    scene.environmentIntensity = tier.envIntensity;
+    const sun = createSun();
+    scene.add(sun);
+    const area = ROOMS[id].make(scene, true);
+    scene.add(createFill(area.groundBounce));
+    const home = (n) => { const k = (Math.hypot(n.x, n.z) + 0.9) / Math.hypot(n.x, n.z); return { x: n.x * k, z: n.z * k }; };
+        createDenCats(scene, PLAYROOM_NAPS.map((n, i) => ({ name: NAPPERS[i], breed: strayBreed(NAPPERS[i]), look: null, home: home(n), moment: { act: 'nap', spot: 'home' }, wear: {} })), { reducedMotion: true, obstacles: [] }).update(0, 1, { x: 0, z: 3 });
+    const cat = buildCat('tabby', {});
+    cat.position.set(PLAYROOM_SPAWN.x, 0, PLAYROOM_SPAWN.z - 0.6);
+    scene.add(cat);
+    const shadows = createShadowFit(sun, camera, { radius: 18, mapSize: 2048 });
+    sun.shadow.bias = SUN_BIAS;
+    assignShadowCasters(scene);
+    return { scene, shadows };
+  }
+
+  function show(id) {
+    const st = stage(id);
+    // frame the whole 10 x 10 room: pull back until its width fits (a phone held upright is the tight case)
+    const target = new THREE.Vector3(0, 0.6, -0.8);
+    const dir = new THREE.Vector3(0, 0.6, 0.8).normalize();
+    const portrait = W < H;
+    camera.fov = portrait ? 60 : 50;
+    camera.updateProjectionMatrix();
+    const halfW = Math.tan((camera.fov * Math.PI) / 360) * camera.aspect;
+    const dist = Math.max(portrait ? 5.6 / halfW : 6.8 / halfW, 14.5);
+    camera.position.copy(target).addScaledVector(dir, dist);
+    camera.lookAt(target);
+    camera.updateMatrixWorld();
+    st.shadows.update();
+    renderer.render(st.scene, camera);
+    document.getElementById('title').innerHTML = `<b>${ROOMS[id].title}</b>`;
+    document.querySelectorAll('.tag').forEach((e) => e.remove());
+    PLAYROOM_SPOTS.forEach((s, i) => {
+      const v = new THREE.Vector3(s.x, 0.05, s.z + 0.9).project(camera);
+      const tag = Object.assign(document.createElement('div'), { className: 'tag', textContent: String(i + 1) });
+      tag.style.left = `${((v.x + 1) / 2) * W}px`;
+      tag.style.top = `${((1 - v.y) / 2) * H + 12}px`;
+      document.body.appendChild(tag);
+    });
+    document.getElementById('key').innerHTML = ROOMS[id].pieces.map((p, i) => `<span><b>${i + 1}</b> ${p.name} · ${p.price} 🐾</span>`).join('');
+  }
+
+  function count(id, full) {
+    const scene = new THREE.Scene();
+    ROOMS[id].make(scene, full);
+    mergeStaticProps(scene);
+    let meshes = 0, casters = 0, triangles = 0;
+    scene.traverse((o) => {
+      if (!o.isMesh) return;
+      meshes++;
+      const g = o.geometry;
+      triangles += (g.index ? g.index.count : g.attributes.position.count) / 3;
+      if (!o.userData.noCast && !o.material?.transparent) casters++;
+    });
+    return { meshes, casters, triangles: Math.round(triangles) };
+  }
+  window.__stats = () => Object.keys(ROOMS).map((id) => ({ id, empty: count(id, false), full: count(id, true), price: ROOMS[id].pieces.reduce((n, p) => n + p.price, 0), widest: Math.max(...ROOMS[id].pieces.map((p) => p.r ?? 0)) }));
+  window.__shot = (name) => { show(name); return name; };
+  show('sunporch');
+  window.__ready = true;
+</script>

@@ -10,6 +10,7 @@ import { PRESETS, fingerprintCat } from './helpers/catfingerprint.js';
 import { pokes as pokesOf, T1 } from './helpers/catpoke.js';
 import { flankLumps, tailRootAboveRump } from './helpers/catflank.js';
 import { readSource } from './helpers/readsrc.js';
+import { ready } from './helpers/bvh.js';
 
 // Legs fold at the joints (body refinement Task 5, R1-R3): sitting tucks the
 // hind legs under the haunch with the foot flat in front, napping and being
@@ -301,7 +302,7 @@ describe('legs fold at the joints (Task 5)', () => {
           for (let j = 0; j < sides; j++) c.add(_v.fromBufferAttribute(pos, j));
           c.divideScalar(sides).applyMatrix4(limb.matrixWorld);
           ray.set(_o.set(c.x, 5, c.z), DOWN);
-          const top = ray.intersectObject(body, false)[0];
+          const top = ray.intersectObject(ready(body), false)[0];
           ray.set(_o.set(c.x, -5, c.z), UP);
           const bottom = ray.intersectObject(body, false)[0];
           const at = `${name}${simple ? ' simple' : ''} ${state} leg ${i}`;

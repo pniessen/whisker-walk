@@ -1,0 +1,21 @@
+{
+ "_note": "Every id a child could buy with paws on 2026-12-09: cats, accessories and areas with a price over 0 (not a prize), and every priced den piece. test/pricedids.test.js checks each is still in the catalogue or in RETIRED_CATS, because the save cleaner drops an id it no longer knows with no refund. Add to this list; never remove from it.",
+ "cats": ["black", "calico", "d2", "digit", "hagrid", "mainecoon", "persian", "robbie", "siamese", "zeetoo"],
+ "accessories": [
+  "applebasket", "aviatorcap", "backpack", "balloon", "bandana", "beanie", "bell", "bellflower", "berryscarf", "bluescarf",
+  "bluestarbeanie", "booties", "bowtie", "candyscarf", "cape", "cloudscarf", "crown", "daisycollar", "dreidelcharm", "dressupcoat",
+  "duckring", "evergreensweater", "explorerhat", "eyepatch", "featherwrap", "ferrycap", "furcollar", "geltpouch", "glasses", "glow",
+  "harveststrawhat", "harvestvest", "heart", "honeyscarf", "hoodie", "jetpack", "jinglecollar", "lollycollar", "longshiphat", "masqbow",
+  "meadowscarf", "monocle", "moonlanterncollar", "mossbeanie", "mosspendant", "necktie", "nightstar", "oceanscarf", "plaidscarf", "plumbeanie",
+  "plumehat", "pompomhat", "postcap", "rainboots", "raincoat", "rainscarf", "redcozyhat", "reindeerantlers", "scarf", "skisash",
+  "smileylantern", "sneakers", "snowflakesweater", "socks", "sprouthat", "starrycape", "studded", "sunglasses", "sunhat", "sunsetscarf",
+  "sunvisor", "sweater", "tophat", "wateringcan", "wings", "wizard"
+ ],
+ "areas": ["docks", "fair", "farm", "house", "lighthouse", "market", "park", "roofs", "seaside"],
+ "den": [
+  "acornbasket", "armchair", "ballpit", "bed", "boatbed", "boxfort", "catnippot", "cattree", "climbwall", "dresser",
+  "featherrug", "fishtank", "hammockbed", "hollowlog", "kickerfish", "lamp", "mossbed", "mushroomseat", "paperlantern", "pawmat",
+  "plant", "pondbowl", "room1", "ropebridge", "rug", "scratcher", "shellbox", "starpillow", "sunstool", "telly",
+  "toybasket", "toymobile", "tunnel", "tunnelmaze", "yarnheap"
+ ]
+}

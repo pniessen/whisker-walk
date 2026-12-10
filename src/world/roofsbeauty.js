@@ -21,11 +21,11 @@ const GREENS = Object.freeze([0x3f6b35, 0x4e7d3c, 0x5c8c43, 0x35603a]);
 const BLOOMS = Object.freeze([0xd04a4a, 0xe8c63c, 0xf0ece0, 0xd980a8, 0x9a6ac8]);
 
 // how many of each a roof gets, by its id or the prefix of it
-const POT_ROOFS = Object.freeze({ flatHouse: 2, roofTerrace: 2, cornerShop: 3, warehouse: 4, garages: 2, ext: 0, dormer: 1 });
-const keyOf = (r) => (r.id in POT_ROOFS ? r.id : r.id.split('-')[0]);
+export const POT_ROOFS = /** @type {Readonly<Record<string, number>>} */ (Object.freeze({ flatHouse: 2, roofTerrace: 2, cornerShop: 3, warehouse: 4, garages: 2, ext: 0, dormer: 1 }));
+export const keyOf = (/** @type {import('../types/beautyparts.js').FlatRoof} */ r) => (r.id in POT_ROOFS ? r.id : r.id.split('-')[0]);
 
 // A point on the roof margin: s along its perimeter (0..1), `in` metres inside.
-function onMargin(r, s, inside) {
+function onMargin(/** @type {import('../types/beautyparts.js').FlatRoof} */ r, /** @type {number} */ s, /** @type {number} */ inside) {
   const [W, D] = [r.x1 - r.x0, r.z1 - r.z0];
   const t = s * 2 * (W + D);
   if (t < W) return [r.x0 + t, r.z0 + inside, 0, 1];
@@ -34,9 +34,9 @@ function onMargin(r, s, inside) {
   return [r.x0 + inside, r.z1 - (t - 2 * W - D), 1, 0];
 }
 
-function blob(x, y, z, n, rx, rz, turn, seed) {
-  const pos = [];
-  const pts = [];
+function blob(/** @type {number} */ x, /** @type {number} */ y, /** @type {number} */ z, /** @type {number} */ n, /** @type {number} */ rx, /** @type {number} */ rz, /** @type {number} */ turn, /** @type {number} */ seed) {
+  const pos = /** @type {number[]} */ ([]);
+  const pts = /** @type {number[][]} */ ([]);
   for (let k = 0; k < n; k++) {
     const a = ((k + 0.6 * (hash01(seed, k, 131) - 0.5)) / n) * 2 * Math.PI;
     const [u, v] = [rx * Math.cos(a) * (0.8 + 0.4 * hash01(seed, k, 133)), rz * Math.sin(a)];
@@ -49,7 +49,7 @@ function blob(x, y, z, n, rx, rz, turn, seed) {
   return g;
 }
 
-function leafCone(x, y, z, h, w, lean, yaw, seed) {
+function leafCone(/** @type {number} */ x, /** @type {number} */ y, /** @type {number} */ z, /** @type {number} */ h, /** @type {number} */ w, /** @type {number} */ lean, /** @type {number} */ yaw, /** @type {number} */ seed) {
   const g = new THREE.ConeGeometry(w, h, 3, 1, true);
   g.translate(0, h / 2, 0);
   g.rotateZ(lean);
@@ -58,7 +58,7 @@ function leafCone(x, y, z, h, w, lean, yaw, seed) {
   return g;
 }
 
-function potClump(put, x, y, z, seed) {
+function potClump(/** @type {import('../types/beautyparts.js').RoofsBeautyArgs['put']} */ put, /** @type {number} */ x, /** @type {number} */ y, /** @type {number} */ z, /** @type {number} */ seed) {
   const pot = POTS[Math.floor(hash01(seed, 2, 139) * POTS.length)];
   const [h, rt, rb] = [0.2 + 0.1 * hash01(seed, 3, 141), 0.13 + 0.04 * hash01(seed, 4, 143), 0.09];
   const body = new THREE.CylinderGeometry(rt, rb, h, 6, 1, true);
@@ -82,7 +82,7 @@ function potClump(put, x, y, z, seed) {
   }
 }
 
-function weedTuft(put, x, y, z, seed) {
+function weedTuft(/** @type {import('../types/beautyparts.js').RoofsBeautyArgs['put']} */ put, /** @type {number} */ x, /** @type {number} */ y, /** @type {number} */ z, /** @type {number} */ seed) {
   for (let k = 0; k < 3; k++) {
     const a = ((k - 1) * 0.8) + hash01(seed, k, 165);
     put(leafCone(x, y, z, 0.16 + 0.12 * hash01(seed, k, 167), 0.02, 0.3 + 0.2 * hash01(seed, k, 169), a, seed + k), GREENS[Math.abs(seed + k) % GREENS.length]);
@@ -91,15 +91,15 @@ function weedTuft(put, x, y, z, seed) {
 
 // `roofs`: the flat BLOCKS; `put(geo, color)`: into the paint bucket;
 // `clear(roof, x, z, r, avoid)`: roofs.js feltClear; `avoid`: its keep-out list.
-export function roofsBeauty({ roofs, put, clear, avoid }) {
-  const made = [];
-  for (const r of roofs) {
+export function roofsBeauty(/** @type {import('../types/beautyparts.js').RoofsBeautyArgs} */ { roofs, put, clear, avoid, potSpots = [] }) {
+  const made = /** @type {string[]} */ ([]);
+  for (const r of /** @type {import('../types/beautyparts.js').FlatRoof[]} */ (roofs)) {
     const [W, D] = [r.x1 - r.x0, r.z1 - r.z0];
     if (W < 3 || D < 3 || r.id === 'lanternStage' || r.id === 'belfry') continue;
     const per = 2 * (W + D);
-    const taken = [];
-    const ok = (x, z, rad) => !taken.some((p) => Math.hypot(p[0] - x, p[1] - z) < p[2] + rad) && clear(r, x, z, rad + 0.05, avoid);
-    const claim = (x, z, rad) => { taken.push([x, z, rad]); return true; };
+    const taken = /** @type {number[][]} */ ([]);
+    const ok = (/** @type {number} */ x, /** @type {number} */ z, /** @type {number} */ rad) => !taken.some((p) => Math.hypot(p[0] - x, p[1] - z) < p[2] + rad) && clear(r, x, z, rad + 0.05, avoid);
+    const claim = (/** @type {number} */ x, /** @type {number} */ z, /** @type {number} */ rad) => { taken.push([x, z, rad]); return true; };
     const seed0 = r.x0 * 1.7 + r.z0 * 2.3 + r.id.length;
     // moss and lichen creeping in from the margin
     const mossN = Math.max(2, Math.min(9, Math.round(per / 7)));
@@ -179,6 +179,7 @@ export function roofsBeauty({ roofs, put, clear, avoid }) {
       for (let k = 0; k < n; k++) {
         const along = (k - (n - 1) / 2) * 0.3;
         potClump(put, x - nz * along, r.y, z + nx * along, Math.floor(seed0 * 11) + j * 5 + k);
+        potSpots.push({ x: x - nz * along, z: z + nx * along }); // the puddles (roofspuddles.js) keep clear of them
         made.push('pot');
       }
       planted++;

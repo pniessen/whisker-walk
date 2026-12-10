@@ -19,7 +19,7 @@ import { phrase } from '../clanphrases.js';
 import { bus } from '../events.js';
 
 // The guided first walk's steps 1 to 5 (game/guidewalk.js sets session.lesson).
-export const lessonOpen = (s) => s?.lesson?.open === true;
+export const lessonOpen = (/** @type {{ lesson?: { open?: unknown } | null } | null | undefined} */ s) => s?.lesson?.open === true;
 
 // Task 5 (the clanmates): the most a walk pays for each clan verb (touch noses for
 // the first 4 clan cats, boop for 4, patrols for 2). A verb past its cap
@@ -27,15 +27,16 @@ export const lessonOpen = (s) => s?.lesson?.open === true;
 export const CLAN_PAY_CAP = Object.freeze({ friend: 4, boop: 4, patrol: 2 });
 
 // The toast for a meal. The very first meal the colony ever has says what "1/6" means (the same plain words in both word sets).
-export const feedToast = (name, have, need, first) => `You fed ${name} 🐟 — ${have}/${need}${first ? ` · ${need} meals and ${name} will trust you` : ''}`;
+export const feedToast = (/** @type {string} */ name, /** @type {number} */ have, /** @type {number} */ need, /** @type {boolean} */ first) => `You fed ${name} 🐟 — ${have}/${need}${first ? ` · ${need} meals and ${name} will trust you` : ''}`;
 
+/** @param {{ progression: ReturnType<typeof import('../progression.js').createProgression>, hud: ReturnType<typeof import('../ui/hud.js').createHud>, audio: ReturnType<typeof import('../audio.js').createAudio>, log: import('../types/save.js').DiscoveryLog, pid: string, colonySync?: ReturnType<typeof import('./colonysync.js').createColonySync> | null, catVoice: () => void }} deps */
 export function createStrayCare({ progression, hud, audio, log, pid, colonySync, catVoice }) {
   // One cat's lifetime greet count off the live save. recordGreet's return
   // value names only the BASE 1/3/6 rungs, so Charmer — which moves the
   // rungs and never the count — has to read the raw number to know which rung
   // a greet just crossed. Coerced rather than trusted: state.friends round
   // trips through a cloud payload the server stores as opaque jsonb.
-  function greetsFor(name) {
+  function greetsFor(/** @type {string} */ name) {
     const g = progression.state?.friends?.[name]?.greets;
     return typeof g === 'number' && Number.isFinite(g) && g >= 0 ? g : 0;
   }
@@ -52,7 +53,7 @@ export function createStrayCare({ progression, hud, audio, log, pid, colonySync,
 
   // A clan verb's award, under its per-walk cap. The count goes up only when
   // awardOnce actually paid, so a repeat on the same cat never uses a slot.
-  function clanPay(s, type, key, label) {
+  function clanPay(/** @type {import('../types/gamefights.js').StraySession} */ s, /** @type {keyof typeof CLAN_PAY_CAP} */ type, /** @type {string} */ key, /** @type {string} */ label) {
     const paid = s.clanPaid ?? (s.clanPaid = { friend: 0, boop: 0, patrol: 0 });
     if (paid[type] >= CLAN_PAY_CAP[type]) return;
     if (log.awardOnce(type, key, label) > 0) paid[type] += 1;
@@ -65,7 +66,7 @@ export function createStrayCare({ progression, hud, audio, log, pid, colonySync,
   // stopped it) gets the ordinary goodbye. Pays only a patrol of at least
   // PATROL_MIN seconds, under the walk's cap. Any other cat (a co-walker's
   // buddy, or one already ended) is a no-op, so nothing pays twice.
-  function endClanPatrol(s, cat, reason, seconds) {
+  function endClanPatrol(/** @type {import('../types/gamefights.js').StraySession | null | undefined} */ s, /** @type {{ id: string, name: string } | null | undefined} */ cat, /** @type {string} */ reason, /** @type {number} */ seconds) {
     if (!s || !cat || s.clanBuddy !== cat) return;
     s.clanBuddy = null;
     const paying = Number.isFinite(seconds) && seconds >= PATROL_MIN;
@@ -83,7 +84,7 @@ export function createStrayCare({ progression, hud, audio, log, pid, colonySync,
   // interact prompt (below) and chat greetings (sendPhrase in startWalk) so
   // there is exactly one path that can ever pay out a stray friendship
   // award — talking never awards more than booping.
-  function awardStrayGreet(s, stray) {
+  function awardStrayGreet(/** @type {import('../types/gamefights.js').StraySession} */ s, /** @type {ReturnType<typeof import('../straycats.js').createStrayCats>['strays'][number]} */ stray) {
     // -------------------------------------------------------------------
     // v20 Ruffled Fur — THE STRAYS-ONLY RULE IS ENFORCED HERE, not in enemies.js.
     //
@@ -137,7 +138,7 @@ export function createStrayCare({ progression, hud, audio, log, pid, colonySync,
       s.strayCats.turnHostile(stray, s.cat.position);
       audio.hiss();
       s.fx?.burst(stray.group.position, 0x8a3a4a, 10);
-      hud.toast(`${stray.name} hisses and backs away…${outsider(stray.name, 'grudge', (w) => phrase('outside.crossNow', w))} 😾`);
+      hud.toast(`${stray.name} hisses and backs away…${outsider(stray.name, 'grudge', (/** @type {string} */ w) => phrase('outside.crossNow', w))} 😾`);
       bus.emit('tip', { id: 'hiss', name: stray.name });
       // No friendship award and NO recordGreet: it did not go well. That is
       // also why the greet count — and therefore the ♡/♥/💕 ladder and D5's
@@ -179,6 +180,7 @@ export function createStrayCare({ progression, hud, audio, log, pid, colonySync,
   }
 
   // The clan's outsider word after a stray's name (" the loner").
+  /** @param {string} name @param {string} key @param {(w: string) => string} [make] */
   function outsider(name, key, make) {
     return outsideTag(progression.state?.colony, name, key, make);
   }
@@ -186,7 +188,7 @@ export function createStrayCare({ progression, hud, audio, log, pid, colonySync,
   // livesElsewhere(colony, name, areaId) → bool. This name is already a
   // colony cat with its fixed spot in a DIFFERENT area. Shared by the prompt
   // scan and feedStray so the two cannot disagree.
-  function livesElsewhere(colony, name, areaId) {
+  function livesElsewhere(/** @type {import('../types/save.js').Colony | null | undefined} */ colony, /** @type {string} */ name, /** @type {string} */ areaId) {
     const entry = Array.isArray(colony?.cats) ? colony.cats.find((c) => c.name === name) : null;
     return !!entry && entry.area !== areaId;
   }
@@ -194,7 +196,7 @@ export function createStrayCare({ progression, hud, audio, log, pid, colonySync,
   // Could this stray be fed on this walk, once greeted? The feed prompt's own
   // rules, asked by the guided first walk before it asks the child to share a
   // fish (a full colony, or a cat that lives elsewhere, passes that step over).
-  function canFeedStray(s, stray) {
+  function canFeedStray(/** @type {import('../types/gamefights.js').StraySession} */ s, /** @type {ReturnType<typeof import('../straycats.js').createStrayCats>['strays'][number]} */ stray) {
     const colony = progression.state?.colony;
     if (!colony || !progression.feedColonyCat || !feedsHere(s.areaId)) return false;
     if (!isGrudgeableStray(s.strayCats, stray) || stray.cross || progression.hasGrudge?.(stray.name)) return false;
@@ -226,7 +228,7 @@ export function createStrayCare({ progression, hud, audio, log, pid, colonySync,
   // No whisker points, ever (spec §4 anti-goal): no log.award, no awardOnce.
   // The friendship award was paid by the greet that unlocked this prompt.
   // -------------------------------------------------------------------
-  function feedStray(s, stray) {
+  function feedStray(/** @type {import('../types/gamefights.js').StraySession} */ s, /** @type {ReturnType<typeof import('../straycats.js').createStrayCats>['strays'][number]} */ stray) {
     if (!isGrudgeableStray(s.strayCats, stray) || stray.cross || !stray.greeted) return;
     if (progression.hasGrudge?.(stray.name) || !progression.feedColonyCat) return;
     if (livesElsewhere(progression.state.colony, stray.name, s.areaId)) return;
@@ -242,11 +244,11 @@ export function createStrayCare({ progression, hud, audio, log, pid, colonySync,
     bus.emit('guide:did', { what: 'feed', stray }); // the guided walk's step 3
     // The bar after this feed. With a partner, who fed how much — the bar is
     // shared, and seeing your sibling's share is the point of sharing it.
-    const { have, need, byPlayer } = r.progress;
+    const { have, need, byPlayer } = /** @type {import('../types/save.js').TamingProgress} */ (r.progress);
     const partner = progression.colonyMembers?.() === 2 ? progression.state.colony.partner : null;
     let text = feedToast(name, have, need, !wasColony && progression.state.colony.cats.length === 1);
     if (partner) {
-      const fedBy = (id) => byPlayer.find((p) => p.by === id)?.n ?? 0;
+      const fedBy = (/** @type {string} */ id) => byPlayer.find((p) => p.by === id)?.n ?? 0;
       text += ` (you ${fedBy(pid)} · ${partner.petName} ${fedBy(partner.playerId)})`;
     }
     hud.toast(text);
@@ -290,7 +292,7 @@ export function createStrayCare({ progression, hud, audio, log, pid, colonySync,
   // No whisker points (spec §4), same as feedStray. The den is built once per
   // visit and only drops a fed little one on the NEXT build, so it is hidden
   // here at once and flagged so the prompt scan never offers it again.
-  function feedDenLittle(s, little) {
+  function feedDenLittle(/** @type {import('../types/gamefights.js').StraySession} */ s, /** @type {{ name: string, queen?: string, fed?: boolean, group: import('three').Object3D }} */ little) {
     if (!progression.feedColonyCat || little.fed) return;
     const mother = progression.state.colony.cats.find((c) => c.name === little.queen);
     if (!mother) return;
@@ -304,7 +306,7 @@ export function createStrayCare({ progression, hud, audio, log, pid, colonySync,
     little.group.visible = false;
     s.fx?.burst(little.group.position, 0xf2c14e, 12);
     audio.trill(0.8);
-    const { have, need } = r.progress;
+    const { have, need } = /** @type {import('../types/save.js').TamingProgress} */ (r.progress);
     hud.toast(`You fed ${name} 🐟 — ${have}/${need}`);
     colonySync?.pushFeed({ cat: name, walk: s.walkStamp });
     if (s.net && s.colonyWalk) s.net.sendEvent({ v: 1, id: s.playerId, type: 'colony-feed', cat: name });

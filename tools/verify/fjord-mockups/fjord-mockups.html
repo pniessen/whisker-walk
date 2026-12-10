@@ -1,0 +1,287 @@
+<!doctype html>
+<meta charset="utf-8">
+<title>Fjord Harbour as its own world: flat mock-ups (not the game's renderer)</title>
+<style>
+  html,body{margin:0;padding:0;background:#1a2230;font:14px system-ui,sans-serif;overflow:hidden}
+  svg{display:none}
+  svg.on{display:block}
+</style>
+<!-- Flat paintings for docs/superpowers/specs/2026-12-09-fjord-harbour-design.md (option A: its own world).
+     Page protocol of scripts/record-page.mjs: window.__ready, window.__shot(name).
+     Shots and their sizes: compare 960x540; layout 960x1040; view, village, rowing, shelf 960x540; phone 390x844.
+     Composition and sizes only, not the real art. Flat primitive shapes, no imports, no network. -->
+
+<svg id="compare"  width="960" height="540"  viewBox="0 0 960 540"></svg>
+<svg id="layout"   width="960" height="1040" viewBox="0 0 960 1040"></svg>
+<svg id="view"     width="960" height="540"  viewBox="0 0 960 540"></svg>
+<svg id="village"  width="960" height="540"  viewBox="0 0 960 540"></svg>
+<svg id="rowing"   width="960" height="540"  viewBox="0 0 960 540"></svg>
+<svg id="shelf"    width="960" height="540"  viewBox="0 0 960 540"></svg>
+<svg id="phone"    width="390" height="844"  viewBox="0 0 390 844"></svg>
+
+<script type="module">
+const NS = 'http://www.w3.org/2000/svg';
+let S;
+const el = (tag, a = {}, text) => {
+  const e = document.createElementNS(NS, tag);
+  for (const [k, v] of Object.entries(a)) e.setAttribute(k, v);
+  if (text !== undefined) e.textContent = text;
+  S.appendChild(e);
+  return e;
+};
+const R = (x, y, w, h, fill, a = {}) => el('rect', { x, y, width: w, height: h, fill, ...a });
+const C = (cx, cy, r, fill, a = {}) => el('circle', { cx, cy, r, fill, ...a });
+const E = (cx, cy, rx, ry, fill, a = {}) => el('ellipse', { cx, cy, rx, ry, fill, ...a });
+const P = (pts, fill, a = {}) => el('polygon', { points: pts.map((p) => p.join(',')).join(' '), fill, ...a });
+const L = (pts, stroke, w = 2, a = {}) => el('polyline', { points: pts.map((p) => p.join(',')).join(' '), fill: 'none', stroke, 'stroke-width': w, 'stroke-linecap': 'round', 'stroke-linejoin': 'round', ...a });
+const T = (x, y, s, size = 13, fill = '#22303c', a = {}) => el('text', { x, y, 'font-size': size, fill, ...a }, s);
+const B = (x, y, s, size = 13, fill = '#22303c') => T(x, y, s, size, fill, { 'font-weight': 'bold' });
+
+// ---- shared pieces -------------------------------------------------------
+const sky = (id, h) => {
+  const g = el('linearGradient', { id, x1: 0, y1: 0, x2: 0, y2: 1 });
+  for (const [o, c] of [[0, '#243a66'], [0.55, '#5778a8'], [0.85, '#c3b6cf'], [1, '#f1d6b4']]) {
+    const s = document.createElementNS(NS, 'stop');
+    s.setAttribute('offset', o); s.setAttribute('stop-color', c); g.appendChild(s);
+  }
+  R(0, 0, 1000, h, `url(#${id})`);
+};
+const house = (x, y, w, wall, roof = '#3b4048') => {
+  const h = w * 0.75;
+  R(x, y - h, w, h, wall);
+  P([[x - w * 0.1, y - h], [x + w / 2, y - h - w * 0.45], [x + w * 1.1, y - h]], roof);
+  for (const dx of [0.18, 0.62]) R(x + w * dx, y - h * 0.75, w * 0.2, h * 0.28, '#ffd884', { stroke: '#f4f0e6', 'stroke-width': 2 });
+  R(x + w * 0.42, y - h * 0.4, w * 0.18, h * 0.4, '#f4f0e6');
+};
+const fall = (x, y0, y1, w) => {
+  P([[x - w / 2, y0], [x + w / 2, y0], [x + w * 0.9, y1], [x - w * 0.9, y1]], '#dbe9f4', { opacity: 0.92 });
+  L([[x - w * 0.15, y0 + 4], [x - w * 0.35, y1 - 4]], '#fff', 2);
+  L([[x + w * 0.2, y0 + 12], [x + w * 0.4, y1 - 12]], '#fff', 2);
+  for (const [dx, r] of [[-w, w * 0.45], [0, w * 0.6], [w, w * 0.4]]) E(x + dx, y1, r, r * 0.45, '#eef5fb', { opacity: 0.85 });
+};
+const cat = (x, y, s, body, a = {}) => { // sitting, seen from behind and a little to one side; (x, y) = seat
+  const g = [['E', 0, -22, 22, 26], ['C', 0, -56, 17], ['P', [[-15, -66], [-12, -88], [-2, -72]]], ['P', [[15, -66], [12, -88], [2, -72]]]];
+  for (const q of g) {
+    if (q[0] === 'E') E(x + q[1] * s, y + q[2] * s, q[3] * s, q[4] * s, body, a);
+    else if (q[0] === 'C') C(x + q[1] * s, y + q[2] * s, q[3] * s, body, a);
+    else P(q[1].map(([px, py]) => [x + px * s, y + py * s]), body, a);
+  }
+  el('path', { d: `M${x + 18 * s} ${y - 10 * s} q ${22 * s} ${2 * s} ${18 * s} ${-26 * s}`, fill: 'none', stroke: body, 'stroke-width': 8 * s, 'stroke-linecap': 'round' });
+};
+const otter = (x, y, s) => {
+  E(x, y - 26 * s, 20 * s, 32 * s, '#6b4a33'); E(x, y - 18 * s, 11 * s, 20 * s, '#c9a983');
+  C(x, y - 64 * s, 17 * s, '#6b4a33'); E(x, y - 59 * s, 10 * s, 7 * s, '#c9a983');
+  for (const d of [-1, 1]) { C(x + d * 13 * s, y - 77 * s, 5 * s, '#6b4a33'); C(x + d * 6 * s, y - 68 * s, 2.4 * s, '#111'); }
+  C(x, y - 61 * s, 3 * s, '#111');
+  R(x - 17 * s, y - 50 * s, 34 * s, 8 * s, '#c9483c');
+};
+const gull = (x, y, s = 1) => { E(x, y, 13 * s, 8 * s, '#eef1f3'); C(x + 11 * s, y - 8 * s, 5.5 * s, '#eef1f3'); P([[x + 16 * s, y - 9 * s], [x + 24 * s, y - 7 * s], [x + 16 * s, y - 5 * s]], '#e8a33a'); L([[x - 3 * s, y + 7 * s], [x - 3 * s, y + 13 * s]], '#e8a33a', 2); };
+const rack = (x, y, w, h, fish = 6, empty = 0) => {
+  for (const dx of [0, w]) { L([[x + dx - 14, y], [x + dx, y - h]], '#7a5532', 5); L([[x + dx + 14, y], [x + dx, y - h]], '#7a5532', 5); }
+  L([[x - 6, y - h + 6], [x + w + 6, y - h + 6]], '#7a5532', 5);
+  for (let i = 0; i < fish; i++) {
+    const fx = x + 10 + i * ((w - 20) / Math.max(1, fish - 1));
+    if (i >= fish - empty) { C(fx, y - h + 14, 4, 'none', { stroke: '#ffd36b', 'stroke-width': 2 }); continue; }
+    P([[fx - 5, y - h + 10], [fx, y - h + 42], [fx + 5, y - h + 10]], '#cfd6dc', { stroke: '#7d8a96' });
+  }
+};
+const star = (x, y, r) => P([[x, y - r], [x + r * 0.28, y - r * 0.28], [x + r, y], [x + r * 0.28, y + r * 0.28], [x, y + r], [x - r * 0.28, y + r * 0.28], [x - r, y], [x - r * 0.28, y - r * 0.28]], '#ffd36b', { stroke: '#7a5a10' });
+
+// ---- 1. COMPARE ----------------------------------------------------------
+function compare() {
+  R(0, 0, 960, 540, '#f3f1ec');
+  B(20, 30, 'The three nearest places, and what is new', 18);
+  const xs = [30, 170, 365, 560, 755];
+  R(20, 46, 920, 30, '#22303c');
+  ['', 'Snowville', 'Lighthouse Point', 'Old Docks', 'Fjord Harbour'].forEach((h, i) => B(xs[i], 66, h, 14, '#fff'));
+  const rows = [
+    ['Look', ['snow village,', 'fir trees, far ridge'], ['headland, one', 'striped tower'], ['brick warehouses,', 'a 7 m canal'], ['water between', 'rock walls, falls']],
+    ['What she does', ['walk, skate,', 'Lantern Night'], ['climb the tower,', 'rock pools, lamp'], ['roof climbing,', 'tip things over'], ['ROW, two oars;', 'racks; shelf path']],
+    ['Time of day', ['always the same', 'bright snow'], ['always golden', 'evening'], ['grey day; dark', 'on dusk walks'], ['always blue hour', '(low rose horizon)']],
+    ['Ride', ['sled, skis,', 'snowmobile'], ['none (the far', 'ferry is scenery)'], ['punt: 1 cat,', 'straight across'], ['rowboat: 2 cats,', 'a 100 m route']],
+  ];
+  rows.forEach((row, r) => {
+    const y = 80 + r * 74;
+    R(20, y, 920, 70, r % 2 ? '#ebe7df' : '#fff');
+    R(745, y, 195, 70, '#dceede');
+    B(xs[0], y + 40, row[0]);
+    row.slice(1).forEach((c, i) => c.forEach((s, k) => T(xs[i + 1], y + 30 + k * 20, s)));
+  });
+  R(20, 392, 920, 128, '#fff6dc', { stroke: '#d8c48a' });
+  B(34, 418, 'Why a child would call it new: "it is the place where WE row".', 15);
+  T(34, 446, 'Every other ride in the game moves by itself or is steered by one cat. Here the boat goes because paws pull the oars, in turn.', 13);
+  T(34, 470, 'Also near, and answered in the doc: the Gorge (rock you climb), the Crystal Cave (a one-seat boat past a fall, underground),', 13);
+  T(34, 492, 'and Lantern Lake\'s planned canoe (the strongest remaining overlap: still open).', 13);
+}
+
+// ---- 2. LAYOUT -----------------------------------------------------------
+function layout() {
+  const K = 7, X = (x) => 265 + x * K, Z = (z) => 535 + z * K; // 7 px per metre; north (-z) up
+  const M = (list) => list.map(([x, z]) => [X(x), Z(z)]);
+  R(0, 0, 960, 1040, '#f3f1ec');
+  B(20, 30, 'From above: 70 x 140 m walkable (start values). North is up.', 18);
+  R(X(-35), Z(-70), 70 * K, 140 * K, '#8b8f93');
+  R(X(-35), Z(40), 70 * K, 30 * K, '#8fae6e');
+  const water = [[-6, -62], [-12, -50], [-14, -34], [-8, -18], [-5, -4], [-11, 10], [-15, 26], [-17, 38], [-14, 46], [-2, 49], [12, 46], [14, 38], [12, 22], [6, 8], [3, -4], [10, -18], [13, -28], [26, -33], [29, -42], [19, -47], [12, -46], [8, -62]];
+  P(M(water), '#3d6b86');
+  // shelf path on the west wall
+  L(M([[-20, 48], [-24, 34], [-22, 16], [-14, 2], [-10, -8], [-16, -20], [-16, -27]]), '#d9b46a', 11);
+  T(X(-34), Z(21), 'shelf path', 12, '#222'); T(X(-34), Z(24), 'climbs to 5 m', 12, '#222');
+  // falls
+  for (const [x, z, n] of [[-14, -24, 'Curtain Fall'], [10, 17, 'Thread Fall'], [1, -63, 'Great Fall']]) { C(X(x), Z(z), 12, '#eef5fb'); T(X(x) + 15, Z(z) + 4, n, 12, '#fff'); }
+  // rock tooth and cove
+  P(M([[12, -39], [16, -33], [18, -38], [15, -41]]), '#6d7175');
+  T(X(13), Z(-50), 'Float Cove (boat only)', 12, '#fff');
+  // routes
+  L(M([[0, 43], [-4, 30], [-1, 16], [-1, -4], [1, -18], [4, -29]]), '#ffd36b', 4);
+  L(M([[4, -29], [12, -32], [18, -36], [22, -39]]), '#ffd36b', 4);
+  L(M([[4, -29], [4, -45], [14, -46], [22, -42]]), '#fff', 3, { 'stroke-dasharray': '7 6' });
+  L(M([[4, -29], [-8, -36], [-2, -46], [12, -45], [22, -41]]), '#c9a7ee', 3, { 'stroke-dasharray': '2 7' });
+  L(M([[4, -29], [1, -44], [1, -56]]), '#ffd36b', 2, { 'stroke-dasharray': '4 5' });
+  C(X(-8), Z(-36), 5, '#e05a5a'); T(X(-14), Z(-38), 'bell buoy', 11, '#fff');
+  // narrows
+  L(M([[-5, -4], [3, -4]]), '#fff', 2, { 'stroke-dasharray': '3 3' });
+  T(X(5), Z(-3), 'Echo Narrows (8 m)', 12, '#fff');
+  // village
+  R(X(-1.5), Z(42), 3 * K, 9 * K, '#8a6a44');
+  for (const [x, z, c] of [[-24, 58, '#b9483c'], [-12, 62, '#e2b84a'], [2, 64, '#eee8da'], [-14, 51, '#7a3b30']]) { R(X(x), Z(z), 7 * K, 5 * K, c, { stroke: '#333' }); }
+  for (let i = 0; i < 3; i++) { L(M([[15 + i * 5, 49], [15 + i * 5, 57]]), '#5b3d22', 5); }
+  T(X(15), Z(61), 'drying racks', 12, '#222'); T(X(-5), Z(54), 'jetty', 12, '#222');
+  C(X(0), Z(44), 6, '#ffd36b', { stroke: '#222' });
+  L(M([[0, 70], [0, 50]]), '#222', 2, { 'stroke-dasharray': '3 4' });
+  T(X(-34), Z(68), 'in by boat from Lighthouse Point', 12, '#222');
+  for (const [x, z, n] of [[-9, 55, 1], [-3, -9, 2], [-24, -24, 3], [25, -37, 4]]) { C(X(x), Z(z), 13, '#22303c'); T(X(x) - 4, Z(z) + 5, String(n), 14, '#fff', { 'font-weight': 'bold' }); }
+  B(X(-6), Z(-66), 'head of the fjord', 12, '#fff');
+  // legend
+  R(540, 54, 400, 960, '#fff', { stroke: '#c9c2b6' });
+  const put = (y, s, bold) => (bold ? B(556, y, s) : T(556, y, s));
+  put(82, 'The four spots worth reaching', true);
+  ['1  The village: jetty, painted houses, the racks', '2  Echo Narrows: a meow comes back twice', '3  Curtain Ledge: the path goes BEHIND the fall', '4  Float Cove: only a boat gets in'].forEach((s, i) => put(108 + i * 24, s));
+  put(224, 'The row route (same cove, three ways in)', true);
+  L([[556, 248], [600, 248]], '#d89b1d', 4); T(610, 253, 'low tide: straight through the arch');
+  L([[556, 274], [600, 274]], '#555', 3, { 'stroke-dasharray': '7 6' }); T(610, 279, 'high tide: round behind the rock tooth');
+  L([[556, 300], [600, 300]], '#8a5fc4', 3, { 'stroke-dasharray': '2 7' }); T(610, 305, 'mist: follow the bell buoy');
+  put(330, 'The walk seed picks the tide. Never the clock.');
+  put(352, 'The cove is open in all three.');
+  put(398, 'Edges', true);
+  ['East and west: rock walls 18 to 24 m, never climbed', 'except the one shelf path.', 'North: the Great Fall and fog.', 'South: village meadow, a drystone wall, the sea', 'behind a flat far card.', 'Deep water: a shore chain of rocks keeps a', 'swimmer in the shallows. Boat only beyond.'].forEach((s, i) => put(422 + i * 22, s));
+  put(610, 'Never stuck', true);
+  ['The boat drifts forward even if nobody rows.', '"Hop off" sets her on the nearest landing.', 'Every landing has a path or the boat waiting.'].forEach((s, i) => put(634 + i * 22, s));
+  put(730, 'Lengths (est.)', true);
+  ['Jetty to cove: about 100 m', 'two cats in rhythm, 1.8 m/s: about 1 minute', 'one cat and the otter, 1.2 m/s: about 80 s', 'Shelf path: about 85 m'].forEach((s, i) => put(754 + i * 22, s));
+}
+
+// ---- 3. VIEW: up the fjord from the jetty --------------------------------
+function view() {
+  sky('s3', 330);
+  P([[300, 330], [380, 170], [430, 200], [480, 140], [540, 190], [600, 160], [660, 330]], '#8c9cc0');
+  fall(485, 185, 318, 9);
+  P([[0, 330], [0, 20], [90, 45], [150, 110], [230, 130], [290, 215], [360, 240], [410, 330]], '#3c4660');
+  P([[960, 330], [960, 10], [860, 60], [800, 130], [710, 150], [660, 230], [580, 255], [540, 330]], '#4a5470');
+  fall(180, 130, 345, 14); fall(770, 140, 355, 18);
+  R(0, 330, 960, 210, '#35567a');
+  P([[400, 330], [560, 330], [660, 540], [300, 540]], '#4f74a0', { opacity: 0.6 });
+  P([[0, 540], [0, 330], [410, 330], [270, 360], [180, 430], [0, 470]], '#2c3550');
+  P([[960, 540], [960, 330], [540, 330], [690, 365], [790, 430], [960, 480]], '#333d58');
+  for (const [x, y, w] of [[405, 372, 60], [520, 345, 34], [430, 420, 90]]) L([[x, y], [x + w, y]], '#c3b6cf', 2, { opacity: 0.6 });
+  // a rowboat far up, two small cats
+  P([[455, 372], [525, 372], [512, 388], [468, 388]], '#a2452f'); cat(476, 374, 0.28, '#d98b3a'); cat(504, 374, 0.28, '#3a3a40');
+  R(0, 495, 340, 45, '#6b4d31'); for (let i = 0; i < 8; i++) L([[i * 44, 495], [i * 44 - 14, 540]], '#4d3622', 2);
+  cat(190, 512, 0.9, '#d98b3a'); otter(285, 515, 0.9);
+  B(20, 30, 'The long view from the jetty (cat height). The same sky at any clock time. No aurora.', 16, '#fff');
+}
+
+// ---- 4. VILLAGE AND RACKS ------------------------------------------------
+function village() {
+  sky('s4', 300);
+  P([[0, 300], [0, 70], [160, 130], [300, 90], [470, 220], [560, 300]], '#46506c');
+  P([[560, 300], [660, 170], [780, 190], [960, 60], [960, 300]], '#525c78');
+  fall(250, 110, 240, 9);
+  R(0, 250, 960, 290, '#6f8a62');
+  R(0, 430, 960, 110, '#7d7f84');
+  house(40, 300, 110, '#b9483c'); house(190, 285, 90, '#e2b84a'); house(310, 300, 100, '#eee8da', '#6b3a32'); house(450, 280, 70, '#5f7f9a');
+  rack(560, 440, 150, 150, 7, 3); rack(760, 400, 110, 110, 6, 0); rack(450, 390, 80, 80, 4, 0);
+  gull(612, 276, 1.3); gull(668, 278, 1.2); gull(860, 280, 1);
+  R(150, 430, 90, 40, '#7a5532'); for (const dx of [10, 34, 58]) P([[150 + dx, 428], [162 + dx, 414], [180 + dx, 428]], '#cfd6dc', { stroke: '#7d8a96' });
+  otter(280, 470, 1.1);
+  cat(480, 505, 1.1, '#d98b3a');
+  P([[505, 438], [522, 428], [540, 440], [524, 446]], '#cfd6dc', { stroke: '#7d8a96' });
+  star(690, 330, 11);
+  T(140, 495, 'fish from the morning boat', 13, '#fff'); T(590, 480, 'three empty hooks to fill', 13, '#fff'); T(780, 430, 'gulls: they flap off, unhurt', 13, '#fff');
+  B(20, 30, 'The village job: fill the racks, then mind them', 16, '#fff');
+}
+
+// ---- 5. ROWING -----------------------------------------------------------
+function rowing() {
+  sky('s5', 240);
+  P([[0, 270], [0, 30], [130, 70], [240, 180], [370, 270]], '#3c4660');
+  P([[960, 270], [960, 20], [830, 90], [720, 190], [600, 270]], '#4a5470');
+  fall(120, 80, 270, 14); fall(850, 100, 270, 12);
+  R(0, 265, 960, 275, '#35567a');
+  for (const [x, y, w] of [[90, 330, 80], [760, 350, 110], [150, 470, 130], [700, 500, 90]]) L([[x, y], [x + w, y]], '#8aa8c8', 3);
+  // oars: left one in the water (pulling), right one lifted (next)
+  L([[400, 370], [200, 458]], '#c79a5e', 9); E(188, 464, 34, 12, '#c79a5e', { transform: 'rotate(-24 188 464)' });
+  for (const [x, y, r] of [[150, 470, 8], [178, 488, 6], [215, 480, 7], [132, 456, 5]]) C(x, y, r, '#eef5fb');
+  L([[560, 370], [770, 300]], '#c79a5e', 9); E(785, 295, 34, 12, '#c79a5e', { transform: 'rotate(-19 785 295)' });
+  star(800, 268, 13);
+  // hull
+  P([[270, 380], [690, 380], [640, 470], [320, 470]], '#a2452f');
+  R(270, 372, 420, 14, '#eee8da');
+  P([[300, 386], [660, 386], [630, 420], [330, 420]], '#7e3424');
+  cat(390, 388, 1.25, '#d98b3a'); cat(572, 388, 1.25, '#3a3a40');
+  B(325, 520, 'this oar pulls now', 14, '#fff'); B(690, 245, 'next: this oar lifts and glints', 14, '#fff');
+  R(250, 70, 460, 62, '#101726', { opacity: 0.75, rx: 10 });
+  T(270, 96, 'Two cats: tap on your turn (or hold). 1.8 m/s in rhythm.', 14, '#fff');
+  T(270, 120, 'One cat: the otter takes the second oar. 1.2 m/s.', 14, '#fff');
+  B(20, 30, 'Rowing together: one boat, two oars', 16, '#fff');
+}
+
+// ---- 6. SHELF PATH BEHIND CURTAIN FALL -----------------------------------
+function shelf() {
+  R(0, 0, 960, 540, '#3c4660');
+  sky('s6', 380); R(0, 380, 960, 160, '#35567a');
+  P([[0, 0], [250, 0], [300, 120], [250, 230], [330, 330], [330, 540], [0, 540]], '#454f69');
+  P([[0, 0], [620, 0], [560, 70], [380, 90], [250, 40]], '#353e57');
+  P([[0, 330], [330, 330], [640, 372], [660, 410], [0, 470]], '#8b8f93');
+  L([[330, 330], [640, 372]], '#c9a96a', 8);
+  P([[430, 40], [560, 40], [610, 520], [450, 520]], '#dbe9f4', { opacity: 0.55 });
+  for (const x of [455, 485, 520, 550]) L([[x, 60], [x + 22, 500]], '#fff', 3, { opacity: 0.8 });
+  for (const [x, r] of [[450, 40], [530, 55], [610, 36]]) E(x, 515, r, r * 0.45, '#eef5fb');
+  cat(250, 395, 1.1, '#d98b3a');
+  P([[760, 470], [860, 470], [842, 496], [776, 496]], '#a2452f'); cat(812, 470, 0.45, '#3a3a40'); L([[790, 478], [730, 494]], '#c79a5e', 4);
+  star(590, 352, 12);
+  B(20, 505, 'the ledge, 5 m up, with a stone lip: she cannot fall', 14, '#fff');
+  B(20, 528, 'behind the water: spray, a roar, and a view out', 14, '#fff');
+  B(20, 30, 'Curtain Ledge: you walk the one shelf path; the water is what you travel on', 16, '#fff');
+}
+
+// ---- 7. PHONE 390 x 844 --------------------------------------------------
+function phone() {
+  sky('s7', 460);
+  P([[90, 430], [140, 300], [190, 330], [230, 270], [300, 430]], '#8c9cc0'); fall(225, 305, 420, 8);
+  P([[0, 450], [0, 110], [60, 160], [100, 300], [150, 340], [185, 450]], '#3c4660');
+  P([[390, 450], [390, 90], [330, 190], [300, 290], [250, 350], [215, 450]], '#4a5470');
+  fall(45, 175, 465, 12); fall(345, 190, 470, 13);
+  R(0, 440, 390, 404, '#35567a');
+  for (const [x, y, w] of [[30, 520, 60], [270, 560, 80], [60, 760, 90]]) L([[x, y], [x + w, y]], '#8aa8c8', 3);
+  L([[135, 600], [28, 668]], '#c79a5e', 8); E(24, 672, 24, 9, '#c79a5e'); L([[255, 600], [362, 556]], '#c79a5e', 8); E(366, 553, 24, 9, '#c79a5e');
+  for (const [x, y, r] of [[30, 690, 6], [58, 682, 5]]) C(x, y, r, '#eef5fb');
+  P([[70, 610], [320, 610], [285, 690], [105, 690]], '#a2452f'); R(70, 603, 250, 12, '#eee8da');
+  cat(145, 615, 1.05, '#d98b3a'); otter(250, 625, 0.85);
+  // HUD, sketched where the game's phone controls sit
+  C(342, 56, 40, '#101726', { opacity: 0.8 }); L([[342, 20], [342, 92]], '#35567a', 14);
+  P([[342, 30], [352, 46], [342, 62], [332, 46]], '#ffd36b', { stroke: '#222', 'stroke-width': 2 });
+  R(12, 20, 210, 40, '#101726', { opacity: 0.7, rx: 10 }); T(24, 45, 'Row to Float Cove', 15, '#fff');
+  C(80, 770, 52, '#fff', { opacity: 0.18 }); C(80, 770, 22, '#fff', { opacity: 0.4 });
+  C(312, 760, 44, '#ffd36b', { opacity: 0.9 }); B(293, 766, 'Row!', 15);
+  C(332, 676, 30, '#fff', { opacity: 0.25 }); T(316, 681, 'meow', 12, '#fff');
+  T(95, 822, 'hold = row on your turns', 13, '#fff');
+}
+
+const draw = { compare, layout, view, village, rowing, shelf, phone };
+for (const [id, fn] of Object.entries(draw)) { S = document.getElementById(id); fn(); }
+const show = (name) => { for (const s of document.querySelectorAll('svg')) s.classList.toggle('on', s.id === name); };
+window.__ready = true;
+window.__shot = (name) => { show(name); return name; };
+show('compare');
+</script>
