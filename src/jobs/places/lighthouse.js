@@ -43,7 +43,7 @@ const GLASSES = Object.freeze({
       handoff: { sight: 'The keeper\'s cat runs out to meet her, sits down, mews and looks toward the rock pools', at: at2(BISC_MEET), sound: 'mew', actor: { who: 'biscuit', act: 'walkTo', to: at2(BISC_MEET) } },
       beacon: { sight: 'a red crab scuttles sideways across the sand with a pair of glasses glinting in its claws, rattling, pale rings spreading from it', at: at2(CRAB_AT), sound: 'rattle', actor: { who: 'crab', act: 'call' } },
       notice: { x: CRAB_AT.x, y: 0.6, z: CRAB_AT.z }, state: 'she is beside the crab, which is holding a pair of glasses', stamp: '🦀',
-      kidSays: 'The cat mews and looks at the pools, and a crab runs by with glasses in its claws! I go to the crab.',
+      kidSays: 'Go to the crab with the glasses.',
       fx: ['callring', 'light-crab', 'light-biscuit'],
     },
     { // 2. it scuttles sideways toward the rock pools, stopping to wave its claws at her; it waits when she falls back
@@ -52,7 +52,7 @@ const GLASSES = Object.freeze({
       handoff: { sight: 'The crab scuttles off toward the rock pools, then stops and waves its claws with the glasses at her', at: at2(CRAB_AT), sound: 'rattle', actor: { who: 'crab', act: 'call' } },
       beacon: { sight: 'twinkles on the glasses in its claws wherever the crab runs; it waits and waves whenever she falls behind, and the keeper\'s cat trots along behind her', at: at2(CRAB_AT), actor: { who: 'crab', act: 'look' } },
       notice: { x: /** @type {{ x: number, z: number }} */ (CRAB_PATH.at(-1)).x, y: 0.5, z: /** @type {{ x: number, z: number }} */ (CRAB_PATH.at(-1)).z }, state: 'the crab has led her to the high ledge by the first rock pool', stamp: '🏃',
-      kidSays: 'The crab runs sideways with the glasses and waits for me. I follow it, but I do not rush it.',
+      kidSays: 'Follow the crab. Walk, do not run.',
       fx: ['light-crab', 'light-biscuit'],
     },
     { // 3. it climbs the big flat rock beside the pool and holds the glasses up; she hops up after it
@@ -60,7 +60,7 @@ const GLASSES = Object.freeze({
       handoff: { sight: 'The crab climbs up onto the big rock by the pool and holds the glasses up, waving its claws', at: { x: LEDGE_TOP.x, y: 0.8, z: LEDGE_TOP.z }, sound: 'rattle', actor: { who: 'crab', act: 'call' } },
       beacon: { sight: 'twinkles on the glasses held up high on the rock', at: { x: LEDGE_TOP.x, y: 1.1, z: LEDGE_TOP.z }, actor: { who: 'crab', act: 'look' } },
       notice: { x: LEDGE_TOP.x, y: 1, z: LEDGE_TOP.z }, state: 'she is up on the rock beside the crab', stamp: '🪨',
-      kidSays: 'The crab is up on a rock with the glasses! I hop up after it.',
+      kidSays: 'The crab is on the rock. {Act} to hop up.',
       fx: ['light-crab', 'light-biscuit'],
     },
     { // 4. it drops the glasses in the sand and slips into the pool; Biscuit runs ahead up the cliff path to the cottage, where the keeper waits at her door
@@ -68,7 +68,7 @@ const GLASSES = Object.freeze({
       handoff: { sight: 'The crab drops the glasses in the sand and dives into the pool; the keeper\'s cat mews and looks along the cliff path', at: at2(DROP), sound: 'mew', actor: { who: 'biscuit', act: 'call' } },
       beacon: { sight: 'twinkles on the glasses lying in the sand; once she has them the keeper\'s cat trots ahead up the cliff path, waiting and looking back whenever she falls behind, and the keeper waves at her door', at: at2(DROP), actor: { who: 'biscuit', act: 'call' } },
       notice: { x: DOOR.x, y: PLATEAU_Y + 0.6, z: DOOR.z }, state: 'the glasses are at the keeper\'s door', stamp: '👓',
-      kidSays: 'The glasses are in the sand! I pick them up and follow the cat home to the cottage.',
+      kidSays: '{Act} to pick up the glasses. Take them home.',
       fx: ['light-crab', 'light-biscuit'],
     },
   ],

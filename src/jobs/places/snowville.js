@@ -40,7 +40,7 @@ const JOB = Object.freeze({
       handoff: { sight: 'A baker stands by the arch holding an empty tray, and waves to her', at: at2(BAKER_AT), sound: 'call', actor: { who: 'baker', act: 'call' } },
       beacon: { sight: 'the baker looks down at his empty tray, then along the lamp posts to a robin chirping on the first one', at: at2(ROBIN_START), sound: 'call', actor: { who: 'robin', act: 'call' } },
       notice: { x: BAKER_AT.x, y: 1.6, z: BAKER_AT.z }, state: 'she is by the baker and his empty tray', stamp: '👂',
-      kidSays: 'The baker is holding an empty tray, and he looks at a robin on the lamp post! I go and see.',
+      kidSays: 'Go to the robin on the lamp post.',
       fx: ['callring', 'snow-moves'],
     },
     { // 2. the robin hops from lamp post to lamp post up the lane, back, and over the arch to the gate court, pausing on each, waiting whenever she falls behind
@@ -49,7 +49,7 @@ const JOB = Object.freeze({
       handoff: { sight: 'The robin hops off its lamp post to the next one and looks back at her', at: at2(ROBIN_START), sound: 'call', actor: { who: 'robin', act: 'call' } },
       beacon: { sight: 'the robin hopping from lamp post to lamp post up the lane, stopping to chirp and look back; at the far end by the gate court a warm glow', at: at2(ROBIN_END), sound: 'call', actor: { who: 'robin', act: 'call' } },
       notice: { x: ROBIN_END.x, y: 3.4, z: ROBIN_END.z }, state: 'the robin is on the last lamp post, by the gate court', stamp: '🐦',
-      kidSays: 'The robin hops from lamp to lamp and waits for me every time I fall behind. I follow it all the way round to the gate court!',
+      kidSays: 'Follow the robin to the gate court.',
       fx: ['callring', 'snow-moves'],
     },
     { // 3. the robin, on the last lamp, flies down to the brazier and perches there looking at the fox, then goes silent; the fox sleeps in the glow with the gingerbread by her paws, her slow snore the only sound; she lifts her chin, turns her head and looks (a pale cone on the snow); the brazier is a place to creep behind
@@ -58,7 +58,7 @@ const JOB = Object.freeze({
       handoff: { sight: 'The robin flies down from the lamp to perch by the glowing brazier, looking at a fox curled up asleep there with a gingerbread cat by her paws; a pale cone on the snow shows where she looks', at: at2(BRAZIER), sound: 'snore', actor: { who: 'fox', act: 'stand' } },
       beacon: { sight: 'the robin perched silent by the brazier, looking at the sleeping fox; her slow snore from the brazier; the gingerbread cat by her paws, the brazier to creep behind', at: at2(BRAZIER), sound: 'snore', actor: { who: 'fox', act: 'stand' } },
       notice: { x: FOX_AT.x, y: 0.5, z: FOX_AT.z }, state: 'she is by the gingerbread and the fox never saw her', stamp: '🤫',
-      kidSays: 'The robin flew down and is staring at a sleeping fox by the fire, and I can hear her snore! The gingerbread is by her paws. I creep up behind the brazier when she looks away.',
+      kidSays: 'Creep to the gingerbread while the fox looks away.',
       fx: ['callring', 'snow-moves'],
     },
     { // 4. the gingerbread cat lies on the snow by her paws; pick it up
@@ -66,7 +66,7 @@ const JOB = Object.freeze({
       handoff: { sight: 'The gingerbread cat lies on the snow by the sleeping fox, twinkling', at: at2(GINGER_AT), sound: 'call', actor: { who: 'robin', act: 'call' } },
       beacon: { sight: 'a sparkle on the gingerbread cat, and the robin perched by the brazier looking at it', at: at2(GINGER_AT), actor: { who: 'robin', act: 'call' } },
       notice: { x: GINGER_AT.x, y: 0.3, z: GINGER_AT.z }, state: 'the gingerbread is in her mouth', stamp: '🍪',
-      kidSays: 'There is the gingerbread cat! I pick it up in my mouth, very softly.',
+      kidSays: 'Go to the gingerbread and {act} to pick it up.',
       fx: ['callring', 'snow-moves'],
     },
     { // 5. back to the baker, who waves her in
@@ -74,7 +74,7 @@ const JOB = Object.freeze({
       handoff: { sight: 'By the arch the baker waves both arms to her, calling', at: at2(BAKER_AT), sound: 'call', actor: { who: 'baker', act: 'call' } },
       beacon: { sight: 'the baker with his tray held out, looking at her', at: at2(BAKER_AT), actor: { who: 'baker', act: 'look' } },
       notice: { x: BAKER_AT.x, y: 1.2, z: BAKER_AT.z }, state: 'the gingerbread is on the baker\'s tray', stamp: '🎉',
-      kidSays: 'The baker is waving for his gingerbread! I carry it back to him and put it on his tray.',
+      kidSays: 'Carry the gingerbread back to the baker.',
       fx: ['callring', 'snow-moves'],
     },
   ],

@@ -209,7 +209,7 @@ export interface JobSession {
     items?: {
       list?: JobItem[];
       addHidden?(item: { id: string; kind: string; x: number; z: number; label: string; mesh?: THREE.Object3D | null }): { mesh?: THREE.Object3D } | null | undefined;
-      placeAt?(id: string, x: number, z: number): void;
+      placeAt?(id: string, x: number, z: number, y?: number): void;
       showAt?(id: string, x: number, z: number): void;
       take?(id: string): void;
       hold?(id: string, cat: unknown): void;
@@ -233,7 +233,7 @@ export interface JobKit {
   cue?: boolean;
   camera?: THREE.Camera | null;
   session: JobSession;
-  player?: { setViewYaw?(yaw: number): void; speed?: number } | null;
+  player?: { setViewYaw?(yaw: number): void; speed?: number; canFloat?: boolean } | null;
   cues: ReturnType<typeof createCueSounds>;
   sparkle: ReturnType<typeof createSparkle>;
   scene: THREE.Scene;
@@ -281,6 +281,7 @@ export interface MoverState {
 /** One frame's facts for the step machines (kinds.js). */
 export interface JobFacts {
   cat?: JobCat;
+  dropped?: JobPoint | null;
   pounced?: boolean;
   interacted?: boolean;
   seen?: boolean;
@@ -315,6 +316,10 @@ export interface JobStep {
   /** a carry step's item, and a reach step's `holding` */
   item?: string;
   holding?: string;
+  /** carry: the height its item lies at, when that is above the ground (a ridge). */
+  itemY?: number;
+  /** reach: how far under where.y still counts (default 0.3). */
+  below?: number;
   grab?: boolean;
   itemKind: string;
   itemAt: JobPoint;

@@ -39,7 +39,7 @@ const JOB = Object.freeze({
       handoff: { sight: 'A parrot swoops down at her from the north-east, circling her head and calling, pale rings spreading from it', at: at3(GUIDE_FROM), sound: 'call', actor: { who: 'guide', act: 'call' } },
       beacon: { sight: 'the parrot flies west round the lodge to the fruit grove, waiting for her; in the grove a baby parrot peeps; far off the parent calls over the tall tree', at: at2(CHICK_START), sound: 'squeak', actor: { who: 'guide', act: 'call' } },
       notice: { x: CHICK_START.x, y: 0.4, z: CHICK_START.z }, state: 'she is in the grove with the parrot circling over a little green chick', stamp: '👂',
-      kidSays: 'A parrot swoops at me and flies off, looking back! In the fruit grove a tiny green chick is peeping.',
+      kidSays: 'Follow the parrot to the fruit grove.',
       fx: ['callring', 'jungle-moves'],
     },
     { // 2. the chick hops away east along the lodge's north side to the log bridge, pausing, waiting whenever she falls behind; the parrot circles over it
@@ -48,7 +48,7 @@ const JOB = Object.freeze({
       handoff: { sight: 'The chick hops a few hops, peeps and looks back at her; the parrot circles above it', at: at2(CHICK_START), sound: 'squeak', actor: { who: 'chick', act: 'call' } },
       beacon: { sight: 'the chick hopping east along the lodge\'s north side, stopping to peep and look back, a parrot circling over it', at: at2(CHICK_PATH[1]), sound: 'squeak', actor: { who: 'chick', act: 'call' } },
       notice: { x: CHICK_END.x, y: 0.4, z: CHICK_END.z }, state: 'the chick has stopped at the log bridge and is peeping', stamp: '🐥',
-      kidSays: 'The chick hops away and waits for me every time I fall behind. I follow it all the way to the log bridge!',
+      kidSays: 'Follow the chick to the log bridge.',
       fx: ['callring', 'jungle-moves'],
     },
     { // 3. the chick sits at the bridge's end, peeping; pick it up
@@ -56,7 +56,7 @@ const JOB = Object.freeze({
       handoff: { sight: 'The chick sits peeping at the log bridge\'s end, twinkling, the parrot circling over it', at: at2(CHICK_END), sound: 'squeak', actor: { who: 'guide', act: 'call' } },
       beacon: { sight: 'a sparkle on the chick; the parrot above calls and looks north across the bridge', at: at2(CHICK_END), sound: 'squeak', actor: { who: 'guide', act: 'call' } },
       notice: { x: CHICK_END.x, y: 0.5, z: CHICK_END.z }, state: 'the chick is in her mouth', stamp: '🦜',
-      kidSays: 'There is the little chick! I pick it up gently in my mouth.',
+      kidSays: 'Go to the chick and {act} to pick it up.',
       fx: ['callring', 'jungle-moves'],
     },
     { // 4. over the log bridge and up the hill, the parrot flying ahead and waiting; the parent circles above the tall tree, then comes down to the nest on its low branch; one hop up onto the branch
@@ -64,7 +64,7 @@ const JOB = Object.freeze({
       handoff: { sight: 'The parrot over the bridge flies off up the hill to the tall tree and lands on its low branch beside a nest, calling; from the nest a small chick peeps', at: NEST_HIGH, sound: 'squeak', actor: { who: 'sibling', act: 'call' } },
       beacon: { sight: 'the nest of twigs on the low branch of the tall tree on the hill, the parrot perched beside it calling and a small chick peeping from the twigs, the parent circling down', at: NEST_HIGH, sound: 'squeak', actor: { who: 'sibling', act: 'call' } },
       notice: { x: NEST_AT.x, y: NEST_AT.y + 0.3, z: NEST_AT.z }, state: 'the chick is in the nest on the low branch', stamp: '🪺',
-      kidSays: 'The parrot flies ahead up the hill to a nest on the low branch, and a little chick is peeping in it! I hop up onto the low branch and put the chick in.',
+      kidSays: 'Take the chick to the nest. {Act} to hop up.',
       fx: ['callring', 'jungle-moves'],
     },
   ],

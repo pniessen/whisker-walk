@@ -35,6 +35,8 @@ import { overDeck, yarnInReach, CARRY_REACH } from './interactcarry.js';
 // How far off the cat spots the Gorge's goat for the journal: past its 6 m
 // notice (critters.js GOAT_NOTICE), so she sees it before it bolts.
 export const GOAT_SPOT = 10;
+// What E says where the rooftops' jump button would make a move (traversallive.js pressKind): E makes it too.
+const MOVE_PROMPTS = /** @type {Readonly<Record<string, string>>} */ ({ climb: 'E — climb up', leap: 'E — jump across', drop: 'E — hop down' });
 // The shipped 2.5 m greet reach, named so the reconciliation prompt and the greet cannot drift apart.
 export const STRAY_PROMPT_RANGE = 2.5;
 // The reconciliation price: a treat bought with whisker points, deliberately the 10 a found gift pays.
@@ -585,8 +587,10 @@ function ladderC(s, catP, g, lesson, k, hushed) {
   // prompt the player walked over for. Put it down wherever nothing else is,
   // but only from the ground: dropped from a roof or a car, or in water, it
   // could land somewhere the cat cannot reach. Nor on a raised deck (the
-  // pier, the Docks bridges; ruling R42): a drop is placed at ground height,
-  // under the boards, where it cannot be seen. The cat just keeps holding it.
+  // pier, the Docks bridges; ruling R42): the cat just keeps holding it.
+  // (On the rooftops, where the jump button would make a move, E says so and makes it: traversallive.js.)
+  const move = !s.prompt && !s.perched ? s.traversal?.pressKind?.({ cat: s.cat, player: k.player, session: s }) : null;
+  if (move && Object.hasOwn(MOVE_PROMPTS, move)) { s.prompt = { kind: 'move' }; setPrompt(MOVE_PROMPTS[move]); }
   if (!s.prompt && carry?.mouth.held && !carry.mouth.held.treat && !carry.mouth.held.story && !s.perched && !player.inWater && !overDeck(s)) {
     s.prompt = { kind: 'drop' }; setPrompt(carry.mouth.held.job && !carry.mouth.held.label ? JOB_WORDS.goat.putPrompt() : `E — put the ${carry.mouth.held.label ?? carryLabel(carry.mouth.held.kind)} down`);
   }
@@ -655,6 +659,8 @@ export function createPromptScan(k) {
     const own = lesson ? null : s.areaLife?.promptAt?.(catP);
     s.stepNear = stepNear(s, catP, own); // (an open step's target in reach: it has the button to itself; game/stepnear.js)
     const hushed = s.stepNear || !!s.job?.hush?.(catP); // a place job at hand: no bystander offers (nose touch, feed, scratch, mark, nibble)
+    const lift = s.job?.lift?.(catP) ?? s.trial?.lift?.(catP) ?? s.areaLife?.lift?.(catP); // something to get up to: E does the climb
+    if (lift) { s.prompt = { kind: 'lift', data: lift }; setPrompt(lift.line); }
     ladderA(s, catP, g, perchWorldY, k);
     ladderB(s, catP, g, lesson, k, hushed, own);
     ladderC(s, catP, g, lesson, k, hushed);

@@ -99,6 +99,8 @@ export function createInteractCarry({ hud, player, audio = /** @type {{ findChim
       x = Math.min(b.maxX, Math.max(b.minX, x));
       z = Math.min(b.maxZ, Math.max(b.minZ, z));
     }
+    // (a job's own thing never goes inside something solid, where it could be neither seen nor reached: it lands at her paws instead)
+    if (item?.job && s.areaData?.colliders?.some((/** @type {{ x: number, z: number, r: number }} */ c) => c.r > 0 && Math.hypot(c.x - x, c.z - z) < c.r)) ({ x, z } = s.cat.position);
     const released = putDown(s.carry.mouth, x, z, item ? { x: item.homeX, z: item.homeZ } : null);
     if (released) {
       s.carry.items.placeAt(released.id, x, z);

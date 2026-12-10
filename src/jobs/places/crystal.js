@@ -37,7 +37,7 @@ const JOB = Object.freeze({
       handoff: { sight: 'Lumi the glow-worm drifts ahead of her toward the dark hall on the west, her tail glowing bright with pale rings, and waits at its mouth; from inside the hall comes a faint squeak', at: at2(HALL_MOUTH), sound: 'squeak', actor: { who: 'lumi', act: 'show', to: at2(HALL_LOOK) } },
       beacon: { sight: 'Lumi glowing at the mouth of the dark west hall, turned to it; a faint squeak from inside; the mother bat hangs quiet under the arch', at: at2(HALL_MOUTH), sound: 'squeak', actor: { who: 'lumi', act: 'show', to: at2(HALL_LOOK) } },
       notice: { x: MOTHER_AT.x, y: MOTHER_AT.y, z: MOTHER_AT.z }, state: 'she is at the mouth of the west hall', stamp: '🦇',
-      kidSays: 'Lumi glows and floats ahead to the dark hall, and something squeaks in there! I go that way.',
+      kidSays: 'Follow Lumi to the squeak in the dark hall.',
       fx: ['callring', 'crystal-moves'],
     },
     { // 2. a drift of glow-bugs lifts off by the hall's mouth and floats west along it, pausing, waiting whenever she falls behind
@@ -46,7 +46,7 @@ const JOB = Object.freeze({
       handoff: { sight: 'A drift of glow-bugs lifts off the floor by the hall and floats west, then stops and waits for her', at: at2(BUG_START), sound: 'chime', actor: { who: 'bugs', act: 'call' } },
       beacon: { sight: 'the glow-bugs drifting west along the hall, pausing for her; far ahead on the stone shelf by the forge a faint squeak and a sparkle', at: at3(PUP_AT), sound: 'squeak', actor: { who: 'bugs', act: 'call' } },
       notice: { x: BUG_START.x, y: 1.4, z: BUG_START.z }, state: 'the glow-bugs have settled in the hall by the forge', stamp: '✨',
-      kidSays: 'The glow-bugs float away down the dark hall and wait for me every time I fall behind. I follow them to the forge.',
+      kidSays: 'Follow the glow-bugs to the forge.',
       fx: ['callring', 'crystal-moves'],
     },
     { // 3. the glow-bugs gather over a tiny bat clinging to the stone shelf; one hop up beside it
@@ -54,7 +54,7 @@ const JOB = Object.freeze({
       handoff: { sight: 'The glow-bugs circle over the stone shelf, where a tiny bat clings and peeps', at: at3(PUP_AT), sound: 'squeak', actor: { who: 'pup', act: 'call' } },
       beacon: { sight: 'the tiny bat on the shelf, peeping, wings quivering, the glow-bugs floating over it, pale rings spreading', at: at3(PUP_AT), sound: 'squeak', actor: { who: 'pup', act: 'call' } },
       notice: { x: PUP_AT.x, y: PUP_AT.y + 0.4, z: PUP_AT.z }, state: 'she is up on the shelf beside the pup', stamp: '🧗',
-      kidSays: 'There is the baby bat, hanging on the stone shelf! I hop up beside it.',
+      kidSays: 'The bat is on the shelf. {Act} to hop up.',
       fx: ['callring', 'crystal-moves'],
     },
     { // 4. the pup lets go and flutters after her; far across the hall its mother hangs under the arch, squeaking
@@ -63,7 +63,7 @@ const JOB = Object.freeze({
       handoff: { sight: 'The pup flutters off the shelf and after her; far away the mother bat spreads her wings under the arch and squeaks', at: at3(MOTHER_AT), sound: 'squeak', actor: { who: 'mother', act: 'call' } },
       beacon: { sight: 'the mother bat under the arch, squeaking with pale rings spreading, the pup and the glow-bugs fluttering after the cat', at: at3(MOTHER_AT), sound: 'squeak', actor: { who: 'mother', act: 'call' } },
       notice: { x: MOTHER_AT.x, y: MOTHER_AT.y, z: MOTHER_AT.z }, state: 'the pup is by its mother under the arch', stamp: '💜',
-      kidSays: 'The baby bat flutters after me, and its mother is squeaking under the arch! I take it back across the hall.',
+      kidSays: 'Walk back to the arch. The baby bat follows you.',
       fx: ['callring', 'crystal-moves'],
     },
   ],

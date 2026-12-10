@@ -126,13 +126,35 @@ export function buildCarryMesh(kind) {
 }
 
 // Every distinct geometry / material under an object, so each is freed once.
-function collect(root, geos, mats) {
+function collect(/** @type {import('three').Object3D} */ root, /** @type {Set<unknown>} */ geos, /** @type {Set<unknown>} */ mats) {
   root.traverse((o) => {
     if (o.geometry) geos.add(o.geometry);
     if (o.material) {
       for (const m of Array.isArray(o.material) ? o.material : [o.material]) mats.add(m);
     }
   });
+}
+
+// The height a thing put down at (x, z) rests at: the top of whatever is DRAWN there, within SURFACE_UP of the ground (a porch slab, a deck, a step),
+// so it never lies hidden under it. Cats and see-through things are not floors. Run only when something is put down.
+const SURFACE_UP = 0.8;
+const ray = new THREE.Raycaster();
+const rayFrom = new THREE.Vector3();
+const DOWN = new THREE.Vector3(0, -1, 0);
+export function restingY(/** @type {import('three').Object3D | null | undefined} */ scene, /** @type {number} */ x, /** @type {number} */ z, /** @type {number} */ base, /** @type {import('three').Object3D[]} */ skip = []) {
+  const meshes = /** @type {import('three').Object3D[]} */ ([]);
+  const gather = (/** @type {import('three').Object3D & { isMesh?: boolean, isInstancedMesh?: boolean, isSkinnedMesh?: boolean, material?: { transparent?: boolean } }} */ o) => {
+    if (!o.visible || o.userData?.breed !== undefined || skip.includes(o)) return;
+    if (o.isMesh && !o.isInstancedMesh && !o.isSkinnedMesh && !o.material?.transparent) meshes.push(o);
+    for (const c of o.children) gather(c);
+  };
+  for (const c of scene?.children ?? []) gather(c);
+  if (!meshes.length) return base;
+  scene?.updateMatrixWorld?.();
+  ray.set(rayFrom.set(x, base + SURFACE_UP, z), DOWN);
+  ray.far = SURFACE_UP;
+  const hit = ray.intersectObjects(meshes, false)[0];
+  return hit ? Math.max(base, hit.point.y) : base;
 }
 
 // createCarryables(scene, list) — list is [{ id, kind, x, z }] (propsFor's
@@ -150,18 +172,18 @@ export function createCarryables(scene, list, { ground = FLAT_GROUND } = /** @ty
     const lift = Number.isFinite(box.min.y) ? -box.min.y : 0;
     const item = { id: c.id, kind: c.kind, label: c.label, mesh: obj, onGround: true, holder: null, homeX: c.x, homeZ: c.z, lift };
     obj.position.set(c.x, ground.y(c.x, c.z) + lift, c.z);
-    scene.add(obj);
+    scene.add(obj); // (at home it lies where the world put it)
     items.push(item);
     byId.set(c.id, item);
     return item;
   }
   for (const c of list ?? []) make(c);
 
-  function place(item, x, z) {
+  function place(item, x, z, from = /** @type {number} */ (-Infinity)) {
     item.onGround = true;
     item.holder = null;
     leaveMouth(item.mesh);
-    item.mesh.position.set(x, ground.y(x, z) + item.lift, z);
+    item.mesh.position.set(x, restingY(scene, x, z, Math.max(from, ground.y(x, z)), items.map((i) => i.mesh)) + item.lift, z);
     item.mesh.quaternion.identity();
     item.mesh.visible = true;
   }
@@ -210,9 +232,9 @@ export function createCarryables(scene, list, { ground = FLAT_GROUND } = /** @ty
       it.holder = holder ?? null;
       it.mesh.visible = !!holder;
     },
-    placeAt(id, x, z) {
+    placeAt(id, x, z, /** @type {number | undefined} */ y = undefined) {
       const it = byId.get(id);
-      if (it) place(it, x, z);
+      if (it) place(it, x, z, y);
     },
     // Off the ground and held by nobody visible (a keepsake already in the den).
     take(id) {

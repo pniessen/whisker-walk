@@ -55,7 +55,7 @@ const JOB = Object.freeze({
       handoff: { sight: 'The white pigeon coos in the alley, looking at her', at: at3(GUIDE_START), sound: 'call', actor: { who: 'guide', act: 'call' } },
       beacon: { sight: 'it flutters onto the bin lid, then the shed roof', at: at3(ROUTE_SHED[0]), sound: 'call', actor: { who: 'guide', act: 'walkTo', to: { ...at2(ROUTE_SHED[1]), route: 'shed' } } },
       notice: { x: GUIDE_START.x, y: 0.6, z: GUIDE_START.z }, state: 'she is up on the shed roof, and the white pigeon is on it with her', stamp: '🕊️',
-      kidSays: 'A white pigeon is cooing at me, and it flutters up to the bin and the shed roof! I climb up after it.',
+      kidSays: 'Follow the pigeon up. {Act} to climb.',
       fx: ['callring'],
     },
     { // 2. it hops roof to roof, plank to pipe to ridge to chimney, and waits whenever she falls behind; it stops on the clock tower's first ring
@@ -64,7 +64,7 @@ const JOB = Object.freeze({
       handoff: { sight: 'it coos from the shed roof and flies on', at: at3(TOWER_PATH[0]), sound: 'call', actor: { who: 'guide', act: 'call' } },
       beacon: { sight: 'rings from the white pigeon as it hops from roof to roof', at: at3(TOWER_PATH[1]), sound: 'call', actor: { who: 'guide', act: 'look' } },
       notice: { x: TOWER_PATH[0].x, y: TOWER_PATH[0].y + 0.6, z: TOWER_PATH[0].z }, state: 'she is on the clock tower, beside the white pigeon', stamp: '🏙️',
-      kidSays: 'The white pigeon hops from roof to roof, and waits when I fall behind. I follow it all the way to the clock tower!',
+      kidSays: 'Follow the pigeon to the clock tower.',
       fx: ['callring', 'spot'], // (spot: a slim column of light that rides the guide, so it is seen from afar and stays lit on the first ring)
     },
     { // 3. the pigeon flies up onto the belfry's edge and calls; a small chick cheeps up there, rings of light spreading from it; twinkles climb the belfry's one climb
@@ -72,7 +72,7 @@ const JOB = Object.freeze({
       handoff: { sight: 'The white pigeon calls from the edge of the belfry', at: at3(GUIDE_BELFRY), sound: 'squeak', actor: { who: 'guide', act: 'walkTo', to: at3(GUIDE_BELFRY) } },
       beacon: { sight: 'rings from a chick on the belfry, twinkles up the one way', at: at3(CHICK_START), stairs: STAIR_BELFRY.map(at3), sound: 'squeak', actor: { who: 'chick', act: 'call' }, beckon: 'chick' },
       notice: { x: GUIDE_BELFRY.x, y: GUIDE_BELFRY.y + 0.6, z: GUIDE_BELFRY.z }, state: 'she is on the belfry beside the little chick', stamp: '🐥',
-      kidSays: 'The white pigeon is on the belfry calling, and a little chick is cheeping up there! I climb up to it.',
+      kidSays: 'The chick is up in the belfry. {Act} to climb up.',
       fx: ['beckon', 'stairglow'], // (beckon: the chick waves, hops and cheeps toward her under a column of light, again and again)
     },
     { // 4. the chick follows her down and along the warehouse roof; the white pigeon flies on ahead, perch by perch, to the pigeon loft, where the other pigeons coo
@@ -81,7 +81,7 @@ const JOB = Object.freeze({
       handoff: { sight: 'The chick hops down; the white pigeon flies off west', at: at3(ROUTE_HOME[0]), sound: 'call', actor: { who: 'guide', act: 'walkTo', to: { ...at2(ROUTE_HOME[0]), route: 'home' } } },
       beacon: { sight: 'the white pigeon hops on toward the loft', at: at3(GUIDE_LOFT), sound: 'call', actor: { who: 'guide', act: 'look' }, path: [at3(CHICK_START), ...ROUTE_HOME.map(at3)] },
       notice: { x: GUIDE_LOFT.x, y: LOFT_Y + 0.5, z: GUIDE_LOFT.z }, state: 'the little chick is on the pigeon loft, home', stamp: '🏠',
-      kidSays: 'The chick hops after me, and the white pigeon flies ahead toward the pigeon loft! I lead the chick home.',
+      kidSays: 'Walk to the pigeon loft. The chick follows.',
       fx: ['callring', 'wisp'], // (wisp: motes streaming from the chick along the warehouse roof toward the loft)
     },
   ],
@@ -108,15 +108,15 @@ const KITE_JOB = Object.freeze({
       handoff: { sight: 'A bright kite flaps and whistles on a chimney', at: at3(KITE_STACK), sound: 'rattle' },
       beacon: { sight: 'a column of light on the kite, motes up to the ridge', at: at3(KITE_STAIRS[1]), stairs: KITE_STAIRS.map(at3), path: [KITE_NOTICE_UP, at3(KITE_STAIRS[2]), at3(KITE_STACK)], spot: [{ ...at3(KITE_STACK), h: 8 }] },
       notice: { x: KITE_STACK.x, y: 9, z: KITE_STACK.z }, state: 'she is on the roof terrace under the ridge', stamp: '🪁',
-      kidSays: 'A kite is stuck up on a chimney, flapping and whistling! I go to the roof under it.',
+      kidSays: 'Go to the roof under the flapping kite.',
       fx: ['stairglow', 'wisp', 'spot', 'clearzone'],
     },
     { // 2. up to the chimney stack and along the ridge to the kite
-      kind: 'reach', where: { x: KITE_REACH.x, z: KITE_REACH.z, y: KITE_REACH.y, r: KITE_REACH.r }, retry: at2(KITE_RETRY),
+      kind: 'reach', where: { x: KITE_REACH.x, z: KITE_REACH.z, y: KITE_REACH.y, r: KITE_REACH.r }, below: 2.2, retry: at2(KITE_RETRY),
       handoff: { sight: 'The kite tugs harder on its chimney and whistles', at: at3(KITE_STACK), sound: 'rattle' },
       beacon: { sight: 'twinkles climb to the chimney stack and the ridge leads along to the kite', at: at3(KITE_STACK), stairs: KITE_STAIRS.map(at3) },
       notice: { x: KITE_STACK.x, y: 9, z: KITE_STACK.z }, state: 'she is on the ridge beside the kite', stamp: '🧗',
-      kidSays: 'I climb up to the chimney and walk along the ridge to the kite.',
+      kidSays: 'The kite is up on the chimney. {Act} to climb.',
       fx: ['stairglow', 'clearzone'],
     },
     { // 3. a gust frees it; it skitters along the ridge in gusts until it is caught on the end stack
@@ -125,15 +125,15 @@ const KITE_JOB = Object.freeze({
       handoff: { sight: 'A gust tugs the kite free and it skips away along the ridge, whistling', at: at3(KITE_RUN[0]), sound: 'rattle' },
       beacon: { sight: 'a twinkle where the kite lands next, each gust a little further downwind', at: at3(KITE_RUN[3]) },
       notice: { x: KITE_RUN[0].x, y: 8.9, z: KITE_RUN[0].z }, state: 'she has pinned the kite', stamp: '💨',
-      kidSays: 'The wind pushes the kite along the ridge! I follow until I can pin it.',
+      kidSays: 'Get close to the kite and {act} to catch it.',
       fx: ['roofs-gust', 'clearzone'],
     },
     { // 4. down to the front eave, where a child waves up from the pavement
-      kind: 'carry', item: 'roofs-kite-item', itemKind: 'kite', itemAt: at2(KITE_RUN[3]), autoDrop: true, where: { x: EAVE.x, z: EAVE.z, y: EAVE.y, r: EAVE.r },
+      kind: 'carry', item: 'roofs-kite-item', itemKind: 'kite', itemAt: at2(KITE_RUN[3]), itemY: KITE_RUN[3].y, autoDrop: true, where: { x: EAVE.x, z: EAVE.z, y: EAVE.y, r: EAVE.r },
       handoff: { sight: 'A child waves from the pavement below', at: at3(KITE_CHILD), sound: 'call' },
       beacon: { sight: 'a pool of light over the waving child', at: { x: EAVE.x, y: EAVE.y, z: EAVE.z }, pools: [{ x: EAVE.x, z: EAVE.z, r: EAVE.r }] },
       notice: { x: KITE_CHILD.x, y: -2, z: KITE_CHILD.z }, state: 'the kite has gone down to the child', stamp: '🏠',
-      kidSays: 'Someone small is waving from the street! I carry the kite to the glowing edge.',
+      kidSays: 'Carry the kite to the glowing edge of the roof.',
       fx: ['roofs-kite-taken', 'lightpool', 'beckon', 'clearzone'],
     },
   ],
@@ -160,7 +160,7 @@ const CHIMNEYS = Object.freeze({
       handoff: { sight: 'A pigeon puffs smoke on a chimney', at: at3(CHIMNEY_STACKS[1]), sound: 'call', actor: { who: 'p1', act: 'call' } },
       beacon: { sight: 'a column of light on it, motes along the ridge', at: at3(CHIMNEY_STACKS[1]), spot: [{ ...at3(CHIMNEY_STACKS[1]), h: 7 }], path: [at3({ x: -9.9, y: 8.1, z: 7.5 }), at3(CHIMNEY_STACKS[1])] },
       notice: { x: CHIMNEY_STACKS[1].x, y: 8.6, z: CHIMNEY_STACKS[1].z }, state: 'she is by the puffing chimney', stamp: '🕊️',
-      kidSays: 'A pigeon is puffing smoke on a chimney! I go up to see.',
+      kidSays: 'Go to the pigeon puffing smoke.',
       fx: ['roofs-one-smoke', 'wisp', 'spot', 'clearzone'],
     },
     { // 2. three pigeons, three chimneys, one after another; she stands by each in the same order
@@ -168,7 +168,7 @@ const CHIMNEYS = Object.freeze({
       handoff: { sight: 'The pigeons flutter in turn, each puffing', at: at3(CHIMNEY_STACKS[CHIMNEY_ORDER[0]]), sound: 'call' },
       beacon: { sight: 'one column of light after another, in order', at: at3(CHIMNEY_STACKS[CHIMNEY_ORDER[0]]) },
       notice: { x: CHIMNEY_STACKS[CHIMNEY_ORDER[0]].x, y: 8.8, z: CHIMNEY_STACKS[CHIMNEY_ORDER[0]].z }, state: 'she has stood by all three chimneys in order', stamp: '💨',
-      kidSays: 'The chimneys puff one after another. I go and stand by them in the same order!',
+      kidSays: 'Stand by the chimneys in the order they puffed.',
       fx: ['roofs-smoke-show', 'clearzone'],
     },
     { // 3. the last pigeon hops on along the ridge to the warm chimney, waiting for her
@@ -177,7 +177,7 @@ const CHIMNEYS = Object.freeze({
       handoff: { sight: 'The last pigeon hops off along the ridge and looks back', at: at3(LEADER_PATH[0]), sound: 'call', actor: { who: 'p2', act: 'call' } },
       beacon: { sight: 'the warm chimney curls smoke into rings and the pigeon hops toward it', at: at3(WARM_STACK) },
       notice: { x: WARM_STACK.x, y: 8.8, z: WARM_STACK.z }, state: 'the pigeon and the cat are at the warm chimney', stamp: '♨️',
-      kidSays: 'The pigeon wants me to follow it to the warm chimney with the smoke rings!',
+      kidSays: 'Follow the pigeon to the warm chimney.',
       fx: ['roofs-warm-rings', 'callring', 'clearzone'],
     },
   ],
@@ -203,7 +203,7 @@ const LONG_LEAP = Object.freeze({
       handoff: { sight: 'A pigeon flaps over the lantern roof and drops something shiny', at: at3(LL_DROP), sound: 'call', actor: { who: 'guide', act: 'walkTo', to: at3(LL_DROP) } },
       beacon: { sight: 'the shiny thing sparkles on the far roof; the pigeon coos from the tank\'s rim', at: at3(THIMBLE), sound: 'call', actor: { who: 'guide', act: 'walkTo', to: at3(LL_PERCH) } },
       notice: { x: THIMBLE.x, y: 13.4, z: THIMBLE.z }, state: 'she is at the tank\'s rim, looking across at the shiny thing', stamp: '✨',
-      kidSays: 'A pigeon dropped something shiny on the far roof! The gap is too wide for me yet, but I look across.',
+      kidSays: 'Go to the roof edge and look across.',
       fx: ['roofs-thimble-drop', 'callring'],
     },
     { // 2. the pigeon hops ahead and waits at each landing: down the warehouse, back to the extensions, west over the three little leaps to the course's start
@@ -212,7 +212,7 @@ const LONG_LEAP = Object.freeze({
       handoff: { sight: 'it coos from the rim and flies on', at: at3(LL_PERCH), sound: 'call', actor: { who: 'guide', act: 'call' } },
       beacon: { sight: 'rings from the pigeon as it hops from roof to roof, and over the little gaps', at: at3(LL_PATH[1]), sound: 'call', actor: { who: 'guide', act: 'look' } },
       notice: { x: LL_PATH[1].x, y: LL_PATH[1].y + 0.6, z: LL_PATH[1].z }, state: 'she is on the back extension where the leaping course starts, beside the pigeon', stamp: '🏙️',
-      kidSays: 'The pigeon hops ahead and waits for me at every roof, even over the little gaps! I follow it.',
+      kidSays: 'Follow the pigeon over the roofs.',
       fx: ['callring', 'spot'],
     },
     { // 3. the course's own marker glows here (🏹) and the pigeon waits on it; the trial card asks; on a pass she leaps the long gap and lands where the shiny thing lies
@@ -220,7 +220,7 @@ const LONG_LEAP = Object.freeze({
       handoff: { sight: 'the pigeon waits on the glowing marker and coos', at: at3(LL_START), sound: 'call', actor: { who: 'guide', act: 'call' } },
       beacon: { sight: 'far away the shiny thing sparkles on the lantern roof', at: at3(THIMBLE), sound: 'call', actor: { who: 'guide', act: 'call' } },
       notice: { x: LL_START.x, y: LL_START.y + 0.6, z: LL_START.z }, state: 'she has leaped the long gap and is by the shiny thing', stamp: '🏹',
-      kidSays: 'The pigeon waits on the glowing marker, and the shiny thing sparkles far away. I learn the long leap, and sail across!',
+      kidSays: 'Try the long leap from the glowing spot. {Act}.',
       fx: ['callring'],
     },
   ],

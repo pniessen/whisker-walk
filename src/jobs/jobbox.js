@@ -15,6 +15,9 @@ const CSS = `
 #hud.job-on #hud-goals { display: none; }
 #hud.job-glimpse .hud-job { visibility: hidden; } /* the caption says the same words, and on a phone it would sit over the box */
 .hud-job .job-head { font-weight: 700; margin-bottom: 4px; overflow-wrap: anywhere; }
+.hud-job .job-say { margin-bottom: 5px; font-size: 13px; line-height: 1.25; color: #ffe9b8; display: -webkit-box; -webkit-box-orient: vertical; -webkit-line-clamp: 2; overflow: hidden; }
+html.phone .hud-job .job-say, body.touch-mode .hud-job .job-say { margin-bottom: 3px; font-size: 12px; }
+html.tv .hud-job .job-say, html.tv body.touch-mode .hud-job .job-say { font-size: calc(24px * var(--tv-s, 1)); margin-bottom: calc(8px * var(--tv-s, 1)); }
 .hud-job ol { list-style: none; margin: 0; padding: 0; display: flex; gap: 6px; flex-wrap: wrap; }
 .hud-job li { min-width: 28px; height: 28px; line-height: 28px; text-align: center; font-size: 20px; border-radius: 8px; background: rgba(255,255,255,0.1); }
 .hud-job li.now { background: rgba(255,246,226,0.35); animation: job-now 1.4s ease-in-out infinite; }
@@ -80,7 +83,7 @@ export function createJobBox(/** @type {HTMLElement} */ hudRoot, { reduced = fal
   /** @type {(string | null)[]} */ let prev = [];
   let disposed = false;
 
-  function set(/** @type {{ heading: string, stamps: (string | null)[], current: number, finish?: string } | null} */ view) {
+  function set(/** @type {{ heading: string, stamps: (string | null)[], current: number, finish?: string, say?: string } | null} */ view) {
     if (!view) {
       el.classList.add('hidden');
       hudRoot.classList.remove('job-on');
@@ -98,6 +101,12 @@ export function createJobBox(/** @type {HTMLElement} */ hudRoot, { reduced = fal
       fin.textContent = view.finish;
       kids.push(fin);
     } else {
+      if (view.say) {
+        const say = doc.createElement('div');
+        say.className = 'job-say';
+        say.textContent = view.say;
+        kids.push(say);
+      }
       const ol = doc.createElement('ol');
       view.stamps.forEach((/** @type {string | null} */ st, /** @type {number} */ i) => {
         const li = doc.createElement('li');

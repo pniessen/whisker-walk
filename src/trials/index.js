@@ -35,6 +35,8 @@ export { runnerOpts, quietMoment, walkQuietFacts } from './hookup.js';
 export { placeCourses } from './places.js';
 
 const MARKER_R = 1.2; // m: walking this close to the start marker offers the trial again
+const LIFT_M = 5; // m across, and LIFT_UP up or down: this near a start, E takes her to it (the owner, 2026-12-10: how to begin is obvious)
+const LIFT_UP = 4;
 const HAIR = 0.15; // m: feet this near the ground below the course are on it
 const FINALE_MAX = 8; // s: the finale leap gives up (and the runner goes idle) if it has not finished by then
 const CLIMB_FINALE = 1.2; // s: a perch finale's climb is shown this long before the runner goes idle
@@ -239,6 +241,10 @@ export function createTrialRunner(opts) {
 
   return {
     get busy() { return mode === 'running' || mode === 'tumble' || mode === 'failcard' || mode === 'finale'; },
+    lift(at) { // beside (or below) a start: the walk's E line (game/interactprompts.js)
+      const c = mode === 'idle' && !disposed ? list.find((k) => Math.hypot(at.x - k.start.x, at.z - k.start.z) <= LIFT_M && Math.abs(at.y - k.start.y) <= LIFT_UP) : null;
+      return c ? { x: c.start.x, y: c.start.y, z: c.start.z, line: 'E — try the skill course', then: () => offer(c) } : null;
+    },
     update(dt) {
       if (disposed) return;
       walkT += dt > 0 ? dt : 0;

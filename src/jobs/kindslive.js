@@ -251,7 +251,7 @@ function enterItem(/** @type {JobKit} */ k, /** @type {JobStep} */ step, /** @ty
   const mesh = exists ? undefined : buildItemMesh(step.itemKind);
   const made = items.addHidden({ id, kind: step.itemKind, x: at.x, z: at.z, label: itemLabel(step.itemKind), mesh });
   if (mesh && made && made.mesh !== mesh) freeMesh(mesh); // built but not used
-  if (!heldNow(k, id)) items.placeAt?.(id, at.x, at.z);
+  if (!heldNow(k, id)) items.placeAt?.(id, at.x, at.z, step.itemY); // (itemY: it lies up there, on a ridge, never inside the roof under it)
 }
 function freeMesh(/** @type {import('three').Object3D} */ root) {
   root.traverse((/** @type {JobNode} */ o) => { o.geometry?.dispose?.(); for (const m of o.material ? /** @type {{ dispose?: () => void }[]} */ ([]).concat(o.material) : []) m.dispose?.(); });

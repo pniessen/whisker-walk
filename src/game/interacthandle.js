@@ -337,6 +337,10 @@ export function handleInteract(s, d) {
     } else {
       hud.toast('You are out of gifts to leave for now 🎁');
     }
+  } else if (s.prompt.kind === 'lift') {
+    d.doLift(s.prompt.data);
+  } else if (s.prompt.kind === 'move') {
+    s.traversal.jump({ cat: s.cat, player: d.player, session: s });
   } else if (s.prompt.kind === 'race') {
     s.race.begin();
   } else if (s.prompt.kind === 'dig') {

@@ -18,6 +18,14 @@ export const RUN_SPEED = 3.5 * 0.85;
 // Metres above or below where.y that a carry delivery still counts as at that height.
 export const DELIVER_HEIGHT = 0.6;
 
+// A delivery is generous (the owner, 2026-12-10): at least this wide, though never so wide that the pickup spot itself is inside it.
+export const DELIVER_MIN_R = 3.5;
+export function deliverR(/** @type {JobStep} */ step) {
+  const w = /** @type {JobPoint & { r?: number }} */ (step.where), at = step.itemAt;
+  const room = at && w ? Math.hypot(at.x - w.x, at.z - w.z) - 1 : DELIVER_MIN_R;
+  return Math.max(w?.r ?? 0, Math.min(DELIVER_MIN_R, room));
+}
+
 /** @typedef {{ found?: number[], [kept: string]: unknown }} State */
 /** @typedef {(f: JobFacts, step: JobStep, cat: JobCat) => { done?: boolean, failed?: boolean }} Verdict */
 const isNum = /** @type {(n: unknown) => n is number} */ ((n) => typeof n === 'number' && Number.isFinite(n));
@@ -46,7 +54,7 @@ export const KINDS = {
   reach: simple((f, /** @type {JobStep} */ step, /** @type {JobCat} */ cat) => {
     const y = step.where && isNum(step.where.y) ? step.where.y : 0;
     if (step.holding && (!cat || cat.carrying !== step.holding)) return {};
-    return { done: within(cat, step.where) && !!cat && isNum(cat.y) && /** @type {number} */ (cat.y) >= y - 0.3 };
+    return { done: within(cat, step.where) && !!cat && isNum(cat.y) && /** @type {number} */ (cat.y) >= y - (step.below ?? 0.3) }; // (below: a go-here light she can stand in from lower down counts)
   }),
 
   wade: simple((f, /** @type {JobStep} */ step, /** @type {JobCat} */ cat) => ({ done: within(cat, step.where) && !!cat && typeof cat.water === 'string' && cat.water !== 'dry' })),
@@ -57,14 +65,22 @@ export const KINDS = {
   }),
 
   // `grab: true`: picking the item up is the whole step (done the moment it is in her mouth, wherever she is).
-  // Otherwise she delivers it: by the spot (and, when where.y is set, at that height, within DELIVER_HEIGHT either way) and put down.
-  carry: simple((f, /** @type {JobStep} */ step, /** @type {JobCat} */ cat) => {
-    if (!step.item || !cat || cat.carrying !== step.item) return {};
-    if (step.grab === true) return { done: true };
-    if (!within(cat, step.where)) return {};
-    if (isNum(step.where.y) && !(isNum(cat.y) && Math.abs(cat.y - /** @type {number} */ (step.where.y)) <= DELIVER_HEIGHT)) return {};
-    return { done: step.autoDrop === true || f.interacted === true };
-  }),
+  // Otherwise she delivers it: by the spot (and, when where.y is set, no more than DELIVER_HEIGHT below it) and put down.
+  // Once she has had it, one lying anywhere inside the delivery circle (facts.dropped) counts too.
+  carry: {
+    init: () => ({}),
+    tick: (/** @type {State} */ state, /** @type {JobFacts} */ facts, /** @type {JobStep} */ step) => {
+      const f = facts || {}, cat = f.cat, next = { ...state };
+      if (!step?.item || !cat) return fin(next);
+      const holding = cat.carrying === step.item;
+      if (holding) next.carried = true;
+      if (step.grab === true) return fin(next, holding);
+      const at = holding ? cat : next.carried ? f.dropped : null;
+      if (!at || !step.where || !within(/** @type {JobCat} */ (at), holding ? step.where : { ...step.where, r: deliverR(step) })) return fin(next);
+      if (isNum(step.where.y) && !(isNum(at.y) && Math.abs(/** @type {number} */ (at.y) - /** @type {number} */ (step.where.y)) <= DELIVER_HEIGHT)) return fin(next);
+      return fin(next, !holding || step.autoDrop === true || f.interacted === true);
+    },
+  },
 
   follow: simple((f, /** @type {JobStep} */ step) => {
     const m = f.mover;

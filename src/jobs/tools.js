@@ -10,6 +10,10 @@ export function useJobTools(/** @type {typeof T} */ t) {
 export function clearJobTools() { T = {}; } // for a test of a walk that never injected them
 // Written so the phrase-table guard (which looks for literal phrase('id') calls) does not mistake the wrapper for a call.
 export const phrase = (/** @type {unknown[]} */ ...a) => T['phrase'](...a);
+// A line a recipe carries, read through the table so a word set may say its own.
+export const sayPhrase = (/** @type {string} */ id, /** @type {string} */ words) => { T['addPhrases']?.({ [id]: words }); return /** @type {string} */ (T['phrase'] ? T['phrase'](id) : words); };
+export const inputKind = () => /** @type {string} */ (T['inputKind']?.() ?? 'keys');
+export const padText = (/** @type {string} */ s) => /** @type {string} */ (T['padText']?.(s) ?? s);
 // three.js itself comes in the same way (a lazy chunk that imports it splits the bundler's three chunk in two).
 export const THREE = /** @type {typeof import('three')} */ (new Proxy({}, { get: (_t, k) => (T.THREE || {})[/** @type {string} */ (k)] }));
 export const buildCat = (/** @type {unknown[]} */ ...a) => T.buildCat(...a);

@@ -39,7 +39,7 @@ function recipeFor(/** @type {number} */ n) {
         handoff: { sight: 'Pip beside her turns his glowing lantern head toward the far crater, beeps and rolls off toward it, and in the crater a big glowing moonling blinks and beeps', at: at2(MUM_AT), sound: 'call', actor: { who: 'mum', act: 'call' } },
         beacon: { sight: 'the big moonling blinking in the bowl of the crater, pale rings spreading from it with every beep, while Pip waits ahead at the crater\'s near rim', at: at2(MUM_AT), sound: 'call', actor: { who: 'mum', act: 'call' } },
         notice: { x: MUM_AT.x, y: 1.0, z: MUM_AT.z }, state: 'she is at the rim of the crater, beside Pip', stamp: '👂',
-        kidSays: 'Pip points his light at that crater, and something big and glowy in it is beeping and blinking at me!',
+        kidSays: 'Go to the crater where Pip shines his light.',
         fx: ['callring', 'moon-moves'],
       },
       { // 2. a little glowing moonling springs out over the crater's north rim and bounces away across the plain and up the rock pillars of Skip Ridge, where it glows and squeaks on top; Pip turns to watch it
@@ -47,7 +47,7 @@ function recipeFor(/** @type {number} */ n) {
         handoff: { sight: 'A little glowing moonling springs over the crater\'s north rim in front of her and bounces away across the plain toward the tall rock pillars far ahead, squeaking, with the big one beeping behind', at: at2(BABY_START), sound: 'squeak', actor: { who: 'baby', act: 'call' } },
         beacon: { sight: 'the little moonling glowing and squeaking on top of a rock pillar of the ridge, pale rings spreading from it as it hops, while Pip faces it from the crater rim', at: { x: top.x, y: top.y, z: top.z }, sound: 'squeak', actor: { who: 'baby', act: 'call' } },
         notice: { x: top.x, y: top.y + 0.8, z: top.z }, state: 'she is up on the rock pillar, beside the little moonling', stamp: '🧗',
-        kidSays: 'The little glowy one bounced all the way up those rock pillars! I have to hop up there to get it.',
+        kidSays: 'Go up the rock pillars. {Act} to hop up.',
         fx: ['callring', 'moon-moves'],
       },
       { // 3. the little one bounces after her down the pillars and over the plain, waiting and squeaking when she falls behind, home to the big one in the bowl
@@ -56,7 +56,7 @@ function recipeFor(/** @type {number} */ n) {
         handoff: { sight: 'The little moonling beside her bounces and glows and looks back south across the plain, where far away the big moonling blinks and beeps for it to come home', at: { x: top.x, z: top.z }, sound: 'squeak', actor: { who: 'baby', act: 'call' } },
         beacon: { sight: 'the big moonling blinking in the bowl, pale rings spreading from it as it beeps; the little moonling bounces down the pillars after the cat and waits whenever she falls behind', at: at2(MUM_AT), sound: 'call', actor: { who: 'mum', act: 'call' } },
         notice: { x: MUM_AT.x, y: 1.0, z: MUM_AT.z }, state: 'the little moonling is beside its mum in the crater', stamp: '🏠',
-        kidSays: 'The little glowy one bounces after me! The big one is blinking in the crater, so I walk it home slowly.',
+        kidSays: 'Walk slowly to the crater. The little one follows.',
         fx: ['callring', 'moon-moves'],
       },
     ],

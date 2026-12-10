@@ -1,0 +1,40 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>The job card's next-step line</title>
+<style>
+  /* a flat stand-in for the walk behind the HUD: the card is what is being looked at */
+  html, body { margin: 0; height: 100%; background: linear-gradient(#7fb6d9 0 45%, #8fae6b 45% 100%); }
+  #hud { position: fixed; inset: 0; }
+  #pill { position: absolute; left: 50%; bottom: 22%; transform: translateX(-50%); white-space: nowrap; background: rgba(20,26,38,.7); color: #fff; border-radius: 999px; padding: 8px 18px; font: 700 15px system-ui; }
+</style>
+</head>
+<body>
+<div id="hud"><div id="hud-goals"></div><div id="pill"></div></div>
+<script type="module">
+// ?touch=1 a touch screen, ?phone=1 a phone, ?before=1 the card as it was (no line). Photographed by job-say-shot.mjs.
+import '../../src/style.css';
+import { phrase, addPhrases } from '../../src/clanphrases.js';
+import { useJobTools } from '../../src/jobs/tools.js';
+
+const q = new URLSearchParams(location.search);
+if (q.get('phone') === '1') document.documentElement.classList.add('phone');
+if (q.get('touch') === '1') document.body.classList.add('touch-mode');
+useJobTools({ phrase, addPhrases, inputKind: () => 'keys', padText: (s) => s });
+const { RECIPES } = await import('../../src/jobs/places/lighthouse.js');
+const { createJobBox } = await import('../../src/jobs/jobbox.js');
+const { createStepSay } = await import('../../src/jobs/say.js');
+const recipe = RECIPES.find((r) => r.id === 'lighthouse-glasses');
+const hud = document.getElementById('hud');
+const index = Number(q.get('step') ?? 2);
+const say = q.get('before') === '1' ? '' : createStepSay(recipe, hud).line(index);
+createJobBox(hud, {}).set({ heading: phrase(recipe.premise), say, stamps: recipe.steps.map((s, i) => (i < index ? s.stamp : null)), current: index });
+const pill = document.getElementById('pill');
+if (q.get('before') === '1') pill.remove();
+else pill.textContent = q.get('touch') === '1' ? 'hop up' : 'E — hop up';
+window.__ready = true;
+</script>
+</body>
+</html>

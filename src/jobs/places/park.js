@@ -54,7 +54,7 @@ const PICNIC = Object.freeze({
       handoff: { sight: 'A child by the bench points up into the oak and calls, and a squirrel chatters out on the low limb with a sandwich in its mouth', at: at2(CHILD), sound: 'squeak', actor: { who: 'child', act: 'show', to: { x: LIMB.x, y: LIMB.y, z: LIMB.z } } },
       beacon: { sight: 'twinkles on the squirrel and its sandwich on the oak limb, rings spreading from the child as she calls up to it', at: { x: LIMB.x, y: LIMB.y + 0.3, z: LIMB.z }, sound: 'squeak', actor: { who: 'child', act: 'call' } },
       notice: { x: CHILD.x, y: 1, z: CHILD.z }, state: 'she is at the bench, below the oak', stamp: '👂',
-      kidSays: 'A girl is pointing up at the tree, and a squirrel up there has her sandwich!',
+      kidSays: 'Go to the girl by the tree.',
       actors: [squirrel()], fx: ['callring', 'park-hush', 'clearzone'],
     },
     { // 2. onto the bench, then up to the oak's branch (1.98 m across, 1.52 m up): the squirrel looks down at her
@@ -62,7 +62,7 @@ const PICNIC = Object.freeze({
       handoff: { sight: 'The squirrel on the limb looks down at her, tail flicking, and hops', at: { x: LIMB.x, y: LIMB.y, z: LIMB.z }, sound: 'squeak', actor: { who: 'squirrel', act: 'peek' } },
       beacon: { sight: 'twinkles climb from the bench to the oak branch above the squirrel, which keeps looking down at her', at: { x: BRANCH.x, y: BRANCH.y, z: BRANCH.z }, stairs: CLIMB.map((p) => ({ ...p })), actor: { who: 'squirrel', act: 'look' } },
       notice: { x: LIMB.x, y: LIMB.y + 0.3, z: LIMB.z }, state: 'she is on the oak branch, beside the squirrel', stamp: '🧗',
-      kidSays: 'The squirrel is up in the tree! I hop on the bench and then up onto the branch.',
+      kidSays: 'The squirrel is in the tree. {Act} to climb up.',
       actors: [squirrel()], fx: ['stairglow', 'park-hush', 'clearzone'],
     },
     { // 3. it jumps down and bolts across the lawn from bush to bush with the sandwich; stalk and pounce, and it lets go (never hurt)
@@ -71,7 +71,7 @@ const PICNIC = Object.freeze({
       handoff: { sight: 'The squirrel jumps down from the limb and scampers across the grass with the sandwich in its mouth, and stops to look back at her', at: at2(HUNT[0]), sound: 'squeak', actor: { who: 'squirrel', act: 'call' } },
       beacon: { sight: 'a small bright pool of light on the squirrel with the sandwich, which bolts to the next bush whenever she comes near', at: at2(HUNT[0]), pools: [{ x: HUNT[0].x, z: HUNT[0].z, r: 1.2 }], actor: { who: 'squirrel', act: 'look' } },
       notice: { x: HUNT[0].x, y: 0.3, z: HUNT[0].z }, state: 'she has caught the squirrel; it lets go of the sandwich', stamp: '🐾',
-      kidSays: 'The squirrel ran off with the sandwich! I sneak up quietly and pounce, and it drops it.',
+      kidSays: 'Creep close, then {act} to catch the squirrel.',
       fx: ['park-chase', 'callring', 'lightpool', 'park-hush', 'clearzone'],
     },
     { // 4. the sandwich in her mouth, back to the bench; the child waves and calls
@@ -79,7 +79,7 @@ const PICNIC = Object.freeze({
       handoff: { sight: 'The squirrel drops the sandwich on the grass and scampers off; the child by the bench jumps up and down and waves', at: at2(CHILD), sound: 'call', actor: { who: 'child', act: 'call' } },
       beacon: { sight: 'a sparkle on the sandwich in the grass, and the child by the bench waving to her', at: at2(HUNT[0]), actor: { who: 'child', act: 'look' } },
       notice: { x: CHILD.x, y: 1, z: CHILD.z }, state: 'the sandwich is back at the bench', stamp: '🥪',
-      kidSays: 'The sandwich is on the grass! I pick it up and carry it back to the girl by the bench.',
+      kidSays: '{Act} to pick up the sandwich. Take it to the girl.',
       fx: ['park-drop', 'callring', 'park-hush', 'clearzone'],
     },
   ],
@@ -102,7 +102,7 @@ const FEATHERS_JOB = Object.freeze({
       handoff: { sight: 'A little girl by the fountain holds up a feather crown with bare gaps in it, and a feather drifts down past her', at: at2(GIRL), sound: 'call', actor: { who: 'girl', act: 'show', to: { x: FEATHER_A.x, y: 0.2, z: FEATHER_A.z } } },
       beacon: { sight: 'twinkles on the girl with her crown, and a puff of down rising from the lawn across the path', at: at2(FEATHER_A), actor: { who: 'girl', act: 'look' } },
       notice: { x: GIRL.x, y: 1, z: GIRL.z }, state: 'she is with the girl at the fountain', stamp: '🪶',
-      kidSays: 'The girl is holding a crown with empty gaps, and a feather floats down! I look for more feathers.',
+      kidSays: 'Go to the girl with the crown.',
       fx: ['callring', 'clearzone'],
     },
     { // 2. two feathers: one on the western lawn, one on the pond shore; each puffs a little down, and glints and twitches when she is near
@@ -110,7 +110,7 @@ const FEATHERS_JOB = Object.freeze({
       handoff: { sight: 'The girl points across the path, a puff of down lifts from the lawn, and a feather twitches in the grass', at: at2(FEATHER_A), sound: 'rattle', actor: { who: 'girl', act: 'show', to: { x: FEATHER_A.x, y: 0.2, z: FEATHER_A.z } } },
       beacon: { sight: 'a great feather turning in the air over each of two spots, one on the lawn and one by the pond, little feathers drifting to them from the girl\'s crown', at: at2(FEATHERS[1]), plume: { from: at2(GIRL) } },
       notice: { x: FEATHER_A.x, y: 0.4, z: FEATHER_A.z }, state: 'she has found the two feathers', stamp: '🔍',
-      kidSays: 'There is a puff of down on the lawn and another by the pond. I sniff around until I find a feather in each.',
+      kidSays: 'Find a feather on the lawn and one by the pond.',
       fx: ['park-feathers', 'park-plume', 'spot', 'clearzone'],
     },
     { // 3. the third feather flutters in the fountain's spray on the rim; the rim is the way up (a small hop)
@@ -118,7 +118,7 @@ const FEATHERS_JOB = Object.freeze({
       handoff: { sight: 'A feather flutters high in the fountain spray, on the rim of the basin', at: { x: RIM.x, y: RIM.y + 0.4, z: RIM.z }, sound: 'chime' },
       beacon: { sight: 'a great feather turning in the air over the fountain rim, little feathers drifting to it from where she stands, and twinkles stepping up onto the rim', at: { x: RIM.x, y: RIM.y + 0.4, z: RIM.z }, spot: [{ x: RIM.x, y: RIM.y, z: RIM.z, h: 5 }], sound: 'chime', stairs: RIM_HOP.map((p) => ({ ...p })) },
       notice: { x: RIM.x, y: RIM.y + 0.4, z: RIM.z }, state: 'she is on the fountain rim, by the feather', stamp: '⛲',
-      kidSays: 'A feather is dancing in the spray up on the fountain edge! I hop up onto the rim.',
+      kidSays: 'A feather is on the fountain. {Act} to hop up.',
       fx: ['park-rimfeather', 'park-plume', 'stairglow', 'spot', 'clearzone'],
     },
     { // 4. back to the girl, who tucks the feathers in
@@ -126,7 +126,7 @@ const FEATHERS_JOB = Object.freeze({
       handoff: { sight: 'The girl by the fountain waves her crown, pale rings spreading from her', at: at2(GIRL), sound: 'call', actor: { who: 'girl', act: 'call' } },
       beacon: { sight: 'the girl at the fountain holding up her crown, looking at her', at: at2(GIRL), actor: { who: 'girl', act: 'look' } },
       notice: { x: GIRL.x, y: 1, z: GIRL.z }, state: 'she is back with the girl, who tucks in the feathers', stamp: '👑',
-      kidSays: 'I have all three feathers! I go back to the girl with the crown.',
+      kidSays: 'Take the feathers to the girl.',
       fx: ['beckon', 'clearzone'],
     },
   ],
@@ -149,7 +149,7 @@ const BUTTERFLY_JOB = Object.freeze({
       handoff: { sight: 'An old woman by the bench pats her bare head and looks about, and a bright blue butterfly lifts and hovers close', at: at2(WOMAN), sound: 'call', actor: { who: 'woman', act: 'call' } },
       beacon: { sight: 'twinkles on the blue butterfly hovering by the old woman, then moving off down the path', at: { x: BUTTERFLY_START.x, y: 1, z: BUTTERFLY_START.z }, actor: { who: 'butterfly', act: 'look' } },
       notice: { x: WOMAN.x, y: 1, z: WOMAN.z }, state: 'she is by the old woman, with the butterfly', stamp: '🦋',
-      kidSays: 'The old woman has lost something off her head, and a bright blue butterfly is looking right at me!',
+      kidSays: 'Go to the blue butterfly.',
       fx: ['callring', 'clearzone'],
     },
     { // 2. slowly along the path past the pond and into the north meadow; it waits at each bend and goes on only when she is near and not rushing (a rush makes it hover, never flee)
@@ -158,7 +158,7 @@ const BUTTERFLY_JOB = Object.freeze({
       handoff: { sight: 'The butterfly flutters off down the path, stops and looks back at her', at: { x: BUTTERFLY_START.x, y: 1, z: BUTTERFLY_START.z }, sound: 'chime', actor: { who: 'woman', act: 'walkTo', to: { ...at2(BENCH_WOMAN), via: WOMAN_VIA.map(at2) } } },
       beacon: { sight: 'a trail of twinkles behind the blue butterfly, which waits in the air whenever she falls behind', at: { x: BUTTERFLY_START.x, y: 1, z: BUTTERFLY_START.z } },
       notice: { x: BUTTERFLY_START.x, y: 1, z: BUTTERFLY_START.z }, state: 'the butterfly has led her to the meadow', stamp: '🌼',
-      kidSays: 'The butterfly flutters down the path and waits for me at every bend. I follow it slowly, and it hovers if I hurry.',
+      kidSays: 'Follow the butterfly slowly.',
       fx: ['park-trail', 'spot', 'clearzone'],
     },
     { // 3. the straw hat lies in the long grass, the butterfly circling it
@@ -166,7 +166,7 @@ const BUTTERFLY_JOB = Object.freeze({
       handoff: { sight: 'The butterfly circles a straw hat lying in the long grass', at: at2(HAT_AT), sound: 'chime', actor: { who: 'butterfly', act: 'stand' } },
       beacon: { sight: 'a big straw hat bobbing under a column of light, the butterfly circling it', at: at2(HAT_AT), spot: [{ ...at2(HAT_AT), h: 5 }], actor: { who: 'butterfly', act: 'stand' } },
       notice: { x: HAT_AT.x, y: 0.3, z: HAT_AT.z }, state: 'the straw hat is in her mouth', stamp: '👒',
-      kidSays: 'There is the straw hat, with the butterfly dancing round it! I pick it up.',
+      kidSays: 'Go to the hat and {act} to pick it up.',
       fx: ['big', 'spot', 'clearzone'],
     },
     { // 4. back to the old woman, who has walked down to the meadow bench
@@ -174,7 +174,7 @@ const BUTTERFLY_JOB = Object.freeze({
       handoff: { sight: 'The old woman stands by the meadow bench and waves, pale rings spreading from her', at: at2(BENCH_WOMAN), sound: 'call', actor: { who: 'woman', act: 'call' } },
       beacon: { sight: 'the old woman by the meadow bench, looking at her', at: at2(BENCH_WOMAN), actor: { who: 'woman', act: 'look' } },
       notice: { x: BENCH_WOMAN.x, y: 1, z: BENCH_WOMAN.z }, state: 'the hat is at the old woman\'s feet', stamp: '🎉',
-      kidSays: 'The old woman walked down to the bench! I carry her hat over to her.',
+      kidSays: 'Carry the hat to the woman by the bench.',
       fx: ['beckon', 'clearzone'],
     },
   ],
