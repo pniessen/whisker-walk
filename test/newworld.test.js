@@ -70,6 +70,12 @@ describe('scripts/newworld.mjs: refusals', () => {
     expect(t).toContain(`const { TESTMEADOW_BOUNDS } = await import('../src/world/testmeadowplan.js');`);
     expect(t).toContain('testmeadow: TESTMEADOW_BOUNDS,');
   });
+  it('writes a world a walk can start in: places of interest for the gnome, and only errands it can finish', () => {
+    expect(result.creates[`src/world/${FIXTURE.id}plan.js`]).toMatch(/_POIS = Object\.freeze\(\[\[0, 0\], \[0, 14\]\]/);
+    const world = result.creates[`src/world/${FIXTURE.id}.js`];
+    expect(world).toContain('pois: P.TESTMEADOW_POIS.map(');
+    expect(world).toContain("goalTypes: Object.freeze(['critter', 'photo', 'treasure', 'friend'])");
+  });
   it('writes a typed build(), so a new world passes typecheck:nia as generated', () => {
     expect(result.creates[`src/world/${FIXTURE.id}.js`]).toContain("export function build(/** @type {import('three').Scene} */ scene) {");
   });

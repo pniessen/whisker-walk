@@ -12,6 +12,7 @@ await loadHollowStages();
 const { build } = await import('../src/world/hollow.js');
 const { AREA_LOADERS, AREA_ENTRY_MODULES } = await import('../src/world/areas.js');
 const { devWorldShortcut } = await import('../src/devworlds.js');
+const { createGoals, GOAL_POOL, goalFits } = await import('../src/goals.js');
 
 const inside = (x, z, m = 0) => x >= P.HOLLOW_BOUNDS.minX + m && x <= P.HOLLOW_BOUNDS.maxX - m && z >= P.HOLLOW_BOUNDS.minZ + m && z <= P.HOLLOW_BOUNDS.maxZ - m;
 
@@ -110,5 +111,13 @@ describe('Harvest Hollow: the seams', () => {
     const { readFileSync } = await import('node:fs');
     const row = JSON.parse(readFileSync(new URL('../features/worlds.json', import.meta.url), 'utf8')).worlds.find((/** @type {{ id: string }} */ r) => r.id === 'hollow');
     expect(row).toMatchObject({ budget: 'staged', gate: null, flag: null, storyPlace: false, storyRecord: null, walksKey: null, map: null });
+  });
+});
+
+describe('Harvest Hollow: today\'s errands', () => {
+  it('offers only errands that can be finished here (no scenics, yarn ball, finds, boxes or villagers yet)', () => {
+    const area = build(new THREE.Scene());
+    expect(GOAL_POOL.filter((g) => goalFits(g, area)).map((g) => g.type).sort()).toEqual(['critter', 'friend', 'photo', 'treasure']);
+    for (const r of [0, 0.3, 0.6, 0.99]) expect(createGoals(() => r, area).goals).toHaveLength(3);
   });
 });

@@ -65,6 +65,7 @@ export function build(/** @type {import('three').Scene} */ scene) {
       pois: P.HOLLOW_POIS.map((p) => ({ ...p })),
       collectibles: [],
       scenics: [],
+      goalTypes: Object.freeze(['critter', 'photo', 'treasure', 'friend']), // only the errands that can be finished here (goals.js): no scenics, yarn spot, finds, boxes or villagers yet
       tippables: [],
       boxes: [],
       critterSpawns: [],

@@ -86,6 +86,8 @@ function planText(id, name) {
 export const ${id.toUpperCase()}_NAME = '${name}';
 export const ${id.toUpperCase()}_BOUNDS = Object.freeze({ minX: -30, maxX: 30, minZ: -30, maxZ: 30 });
 export const ${id.toUpperCase()}_SPAWN = Object.freeze({ x: 0, z: 26 });
+// places of interest: never empty (every walk hides a gnome at one, secrets.js); five or more also gets the daily race
+export const ${id.toUpperCase()}_POIS = Object.freeze([[0, 0], [0, 14]].map(([x, z]) => Object.freeze({ x, z })));
 `;
 }
 function stagesText(id, name) {
@@ -142,9 +144,10 @@ export function build(/** @type {import('three').Scene} */ scene) {
       waters: [],
       waterFx: [],
       perches: [],
-      pois: [],
+      pois: P.${U}_POIS.map((p) => ({ ...p })),
       collectibles: [],
       scenics: [],
+      goalTypes: Object.freeze(['critter', 'photo', 'treasure', 'friend']), // only the errands that can be finished here (goals.js): widen as the place gains things
       tippables: [],
       boxes: [],
       critterSpawns: [],
