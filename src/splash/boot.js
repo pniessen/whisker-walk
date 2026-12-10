@@ -5,7 +5,6 @@
 // to load (no WebGL is caught later, inside render3d.js). The choice itself is never changed by a fallback.
 // The iPhone/iPad app's own cover fades when the page says its splash has painted (index.html); the show starts a
 // moment after, so the cat does not walk in under the fading cover.
-import { runShow } from './show.js';
 import { readSplash, wantedStyle } from './store.js';
 import { safeStorage } from '../safestorage.js';
 
@@ -31,8 +30,8 @@ export function bootSplash({ win = window, doc = document, storage, load = () =>
   const hideOldLogo = () => doc.getElementById?.('splash')?.classList?.add('flat-pending');
   if (!inApp) hideOldLogo();
   /** @param {import('./show.js').SplashRenderer} renderer */
-  const go = (renderer) => { runShow({ win, doc, storage: store, record, renderer, hide }); };
-  const drawn = async () => { go((await load()).createFlatRenderer()); };
+  const go = async (renderer) => { (await import('./show.js')).runShow({ win, doc, storage: store, record, renderer, hide }); }; // the core is fetched only for a show
+  const drawn = async () => { await go((await load()).createFlatRenderer()); };
   const threeD = async () => {
     /** @type {import('./show.js').SplashRenderer | null} */
     let renderer = null;
@@ -41,7 +40,7 @@ export function bootSplash({ win = window, doc = document, storage, load = () =>
       const m = /** @type {{ createSplash3dRenderer: MakeRenderer }} */ (await Promise.race([load3d(), slow]));
       renderer = m.createSplash3dRenderer();
     } catch { renderer = null; } // too slow, or the code would not load: the drawn cat plays this launch
-    if (renderer) go(renderer); else await drawn();
+    if (renderer) await go(renderer); else await drawn();
   };
   return new Promise((resolve) => {
     win.setTimeout(() => {
