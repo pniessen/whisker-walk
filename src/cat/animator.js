@@ -179,7 +179,7 @@ const HEAD_NECKWEAR = new Set(['swim']);
     tail.position.y = _anchor.y;
     tail.position.z = _anchor.z;
   }
-  bodyLook?.(cat, state, t, moveSpeed, reducedMotion); cat.userData.swimDo?.(cat, t); // the head's and tail's life (cat/catlife.js); the Reef's swim pose, blended over this one (cat/reefswim.js; only her own cat afloat)
+  bodyLook?.(cat, state, t, moveSpeed, reducedMotion); cat.userData.swimDo?.(cat, t); cat.userData.rideDo?.(cat, t); // the head's and tail's life (cat/catlife.js); the Reef's swim pose, blended over this one (cat/reefswim.js; only her own cat afloat); the skateboard's (skate/boardpose.js)
   // Every state, once the body is where the pose fit left it.
   floatBalloons(cat);
   fitNeckSkin(cat, state);
