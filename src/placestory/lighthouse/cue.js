@@ -1,6 +1,6 @@
 // What Pebble's chapter wants of her, for the cue marks (?cues=1; placestory/cuestory.js): the lip where Biscuit watches, a coil, the posts, the
 // blanket, the three pulls. Biscuit is the one who wants her.
-import { TOP, NEAR_POST, FAR_POST, BISCUIT_AT, BLANKET_AT, LAY_AT, COILS, RIGHT, PULLS } from './spots.js';
+import { TOP, NEAR_POST, FAR_POST, PEBBLE_AT, BISCUIT_AT, BLANKET_AT, LAY_AT, COILS, RIGHT, PULLS } from './spots.js';
 
 /** @typedef {{ x: number, z: number }} Pt */
 /** @typedef {import('../cuestory.js').Cue} Cue */
@@ -8,10 +8,10 @@ import { TOP, NEAR_POST, FAR_POST, BISCUIT_AT, BLANKET_AT, LAY_AT, COILS, RIGHT,
 // Asked every frame, so nothing is built here: the points and the still steps are made once, and the rope step is one reused cue. The engine keeps a
 // step's goal and caller, never the cue or its take list, so no point here is ever written to.
 const up = (/** @type {Pt} */ p) => ({ x: p.x, z: p.z, level: TOP });
-const near = up(NEAR_POST), far = up(FAR_POST), biscuit = up(BISCUIT_AT), lay = up(LAY_AT), rug = up(BLANKET_AT);
+const near = up(NEAR_POST), far = up(FAR_POST), biscuit = up(BISCUIT_AT), pebble = up(PEBBLE_AT), lay = up(LAY_AT), rug = up(BLANKET_AT);
 const d2 = (/** @type {Pt} */ a, /** @type {Pt} */ b) => Math.hypot(a.x - b.x, a.z - b.z);
 
-const SEE = { key: 'see', goal: biscuit, caller: biscuit };
+const SEE = { key: 'see', goal: pebble, take: COILS.map((c) => ({ x: c.x, z: c.z })), caller: biscuit }; // the mark sits on Pebble; the ropes twinkle from the start
 const HOOK = { key: 'hook', goal: far, take: [far], caller: biscuit };
 const LAY = { key: 'lay', goal: lay, take: [lay], caller: biscuit };
 const WATCH = { key: 'watch', goal: near, caller: biscuit };
