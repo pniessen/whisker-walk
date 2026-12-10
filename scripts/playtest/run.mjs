@@ -1,0 +1,89 @@
+#!/usr/bin/env node
+// The play-test runner: for each place, a player (`claude -p` in an empty temporary folder, with no tool but the game's own)
+// plays the built game, and the judge writes a report. docs/playtest.md.
+//   npm run build && node scripts/playtest/run.mjs [lighthouse docks seaside] [--model sonnet] [--max-usd 6]
+import { spawn } from 'node:child_process';
+import { existsSync, mkdirSync, mkdtempSync, readFileSync, rmSync, writeFileSync } from 'node:fs';
+import { tmpdir } from 'node:os';
+import { join, resolve } from 'node:path';
+import { pathToFileURL } from 'node:url';
+import { PLACES } from './places.mjs';
+import { TOOLS } from './session.mjs';
+import { report } from './report.mjs';
+
+const HERE = new URL('.', import.meta.url).pathname;
+const ROOT = resolve(HERE, '../..');
+
+export function parseArgs(argv) {
+  const o = { places: /** @type {string[]} */ ([]), model: 'sonnet', maxUsd: 6 };
+  for (let i = 0; i < argv.length; i++) {
+    if (argv[i] === '--model') o.model = argv[++i];
+    else if (argv[i] === '--max-usd') o.maxUsd = Number(argv[++i]);
+    else if (Object.hasOwn(PLACES, argv[i])) o.places.push(argv[i]);
+    else throw new Error(`unknown argument "${argv[i]}" (places: ${Object.keys(PLACES).join(', ')}; --model, --max-usd)`);
+  }
+  if (!o.places.length) o.places = Object.keys(PLACES);
+  return o;
+}
+
+/** The player's command line: every built-in tool off, no settings or project files read, only the game's tools allowed. */
+export function playerArgs({ model, mcpConfig, system, maxUsd }) {
+  return ['-p', 'Look at the screen and start playing.', '--model', model, '--system-prompt', system, '--tools', '', '--setting-sources', '', '--disable-slash-commands',
+    '--strict-mcp-config', '--mcp-config', mcpConfig, '--allowedTools', TOOLS.map((t) => `mcp__game__${t.name}`).join(','), '--permission-mode', 'dontAsk',
+    '--max-budget-usd', String(maxUsd), '--output-format', 'stream-json', '--verbose'];
+}
+
+/** From the player's stream: the tools it was given, and what it spent. */
+export function readStream(text) {
+  let tools = /** @type {string[] | null} */ (null);
+  let usage = null;
+  for (const line of text.split('\n')) {
+    let m;
+    try { m = JSON.parse(line); } catch { continue; }
+    if (m.type === 'system' && m.subtype === 'init') tools = m.tools;
+    if (m.type === 'result') {
+      const all = Object.entries(m.modelUsage ?? {});
+      const sum = (k) => all.reduce((n, [, u]) => n + (u[k] ?? 0), 0);
+      usage = { model: all.map(([name]) => name).join(', '), input: sum('inputTokens'), output: sum('outputTokens'), cacheRead: sum('cacheReadInputTokens'), cacheWrite: sum('cacheCreationInputTokens'), cost: m.total_cost_usd ?? 0 };
+    }
+  }
+  return { tools, usage };
+}
+
+async function playOne(place, { model, maxUsd }, outDir) {
+  rmSync(outDir, { recursive: true, force: true });
+  mkdirSync(outDir, { recursive: true });
+  const empty = mkdtempSync(join(tmpdir(), 'pt-player-'));
+  const mcpConfig = join(outDir, 'mcp.json');
+  writeFileSync(mcpConfig, JSON.stringify({ mcpServers: { game: { command: process.execPath, args: [join(HERE, 'mcp.mjs')], env: { PT_PLACE: place, PT_OUT: outDir } } } }));
+  const system = readFileSync(join(HERE, 'player.md'), 'utf8');
+  const child = spawn('claude', playerArgs({ model, mcpConfig, system, maxUsd }), { cwd: empty, stdio: ['ignore', 'pipe', 'pipe'], env: { ...process.env, MCP_TIMEOUT: '180000', MCP_TOOL_TIMEOUT: '300000', CLAUDE_CODE_DISABLE_AUTO_MEMORY: '1' } });
+  let out = '', err = '';
+  child.stdout.on('data', (d) => { out += d; writeFileSync(join(outDir, 'player.ndjson'), out); });
+  child.stderr.on('data', (d) => { err += d; });
+  const code = await new Promise((r) => child.on('close', r));
+  rmSync(empty, { recursive: true, force: true });
+  const { tools, usage } = readStream(out);
+  const extra = (tools ?? []).filter((t) => !t.startsWith('mcp__game__'));
+  if (extra.length) throw new Error(`the player had tools it must not have: ${extra.join(', ')}`);
+  if (!existsSync(join(outDir, 'judge.json'))) throw new Error(`no judge record for ${place} (claude exit ${code}): ${err.slice(-600) || out.slice(-600)}`);
+  return { judge: JSON.parse(readFileSync(join(outDir, 'judge.json'), 'utf8')), usage, code };
+}
+
+async function main() {
+  const o = parseArgs(process.argv.slice(2));
+  const date = new Date().toISOString().slice(0, 10);
+  const docs = join(ROOT, 'docs/reviews/playtest');
+  mkdirSync(docs, { recursive: true });
+  for (const place of o.places) {
+    console.log(`playing ${place} ...`);
+    const { judge, usage, code } = await playOne(place, o, join(ROOT, 'playtest-out', place));
+    const file = join(docs, `${date}-${place}.md`);
+    writeFileSync(file, `${report({ date, judge, usage })}\n`);
+    console.log(`${place}: ${judge.done ? 'finished' : 'not finished'}, ${judge.barriers.length} barrier(s), ${judge.playerActions} actions (claude exit ${code}) -> ${file}`);
+  }
+}
+
+if (process.argv[1] && import.meta.url === pathToFileURL(process.argv[1]).href) {
+  main().catch((e) => { console.error(e.message); process.exit(1); });
+}

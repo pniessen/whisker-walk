@@ -219,6 +219,7 @@ export function createCueSounds(/** @type {{ getContext?: () => AudioContext | n
     const track = (/** @type {AudioNode} */ n) => { nodes.push(n); };
     const len = Math.min(VOICES[cue.voice](cue.ac, cue.gain, t0, track, cue.pitch), VOICE_LEN);
     cue.shots.push({ nodes, end: t0 + len + 0.1 });
+    /** @type {{ __ptHear?: (voice: string, pan: number, gain: number) => void }} */ (globalThis).__ptHear?.(cue.voice, last ? panFor(last.pos, last.yaw, cue.at) : 0, cue.volume * cue.loud * (last ? gainFor(Math.hypot(cue.at.x - last.pos.x, cue.at.z - last.pos.z)) : 1)); // the play-test harness's captions (src/playtestseam.js)
   }
 
   function reap(/** @type {Cue} */ cue, /** @type {number} */ now, /** @type {boolean} */ all) {
