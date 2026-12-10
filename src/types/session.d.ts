@@ -11,6 +11,8 @@ export type Bumps = { x: number; z: number; r: number }[];
 /** The corner map's inputs main.js mutates every frame. */
 export interface MapFrame { race: WalkSession['race'] | null; quest: WalkSession['quest']; scenics: unknown; visitedScenics: unknown; remotes: { x: number; z: number; color: number }[]; camp: unknown; posts: unknown; ladder?: boolean; guide?: { x: number; z: number } | null; cuePin?: { x: number; z: number; still?: boolean } | null }
 export interface WalkSession {
+  /** Settings "Fights: Buttons", read at walk start: the fight is the panel, not the dance. */
+  fightButtons?: boolean;
   scene: THREE.Scene;
   areaData: { bounds: { minX: number; maxX: number; minZ: number; maxZ: number }; colliders: unknown[]; scenics: unknown; waters: unknown[] };
   areaId: string;
