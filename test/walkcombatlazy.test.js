@@ -66,3 +66,19 @@ describe('the rival cats and intruders are not part of start-up', () => {
     expect(src).toContain("import('./seniordeeds.js')");
   });
 });
+
+// Start-up diet 6: what startWalk builds with, the teardown (walkcore.js) and the corner map come the same way.
+describe('the walk\'s building blocks are not part of start-up', () => {
+  const DIET6 = ['walkcore', 'walkself', 'walklook', 'walkcast', 'walkprops', 'walkencounters', 'walkstart', 'walkend', 'walkghosts'].map((n) => `src/game/${n}.js`).concat('src/render/dusk.js');
+
+  it('nothing start-up imports statically reaches them', () => {
+    expect(startupSources().filter((f) => DIET6.includes(f))).toEqual([]);
+  });
+
+  it('a place\'s pack has them before its walk can start', async () => {
+    for (const id of ['woods', 'den']) {
+      const pack = await AREA_LOADERS[id]();
+      for (const k of ['setupSelf', 'setupLook', 'setupCast', 'setupGiftsAndDen', 'setupProps', 'setupEncounters', 'finishStart', 'createWalkTeardown', 'spawnGhostsFor', 'createShadowFit', 'createNoShadows']) expect(typeof pack.life.walk[k], k).toBe('function');
+    }
+  });
+});

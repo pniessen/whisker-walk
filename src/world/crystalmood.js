@@ -20,30 +20,34 @@ import { createVista } from './crystalvista.js'; // beauty pass 8: photogenic vi
 
 export const MOOD = Object.freeze({ len: 90, fade: 15, count: 4 });
 export const SONG = Object.freeze({ still: 6, speed: 0.3, gap: 14, phrase: Object.freeze([1, 1.25, 1.5, 2, 1.5]), step: 0.5, rise: 2.2 });
+/** @param {number} a @param {number} b @param {number} x */
 const sm = (a, b, x) => { const k = Math.min(1, Math.max(0, (x - a) / (b - a))); return k * k * (3 - 2 * k); };
+/** @param {number} n @param {number} s */
 const hash = (n, s) => { let h = (Math.imul(n | 0, 0x9e3779b1) ^ Math.imul(s | 0, 0x85ebca6b)) | 0; h ^= h >>> 15; h = Math.imul(h, 0x2c1b3c6d); h ^= h >>> 13; return (h >>> 0) / 4294967296; };
 // [calm, resonance, aurora, dream] weights (they sum to 1) at the walk's clock t
+/** @param {number} t */
 export function moodAt(t) {
   const u = ((t % (MOOD.len * MOOD.count)) + MOOD.len * MOOD.count) % (MOOD.len * MOOD.count); const i = Math.floor(u / MOOD.len); const k = sm(MOOD.len - MOOD.fade, MOOD.len, u - i * MOOD.len);
   const w = [0, 0, 0, 0]; w[i] = 1 - k; w[(i + 1) % MOOD.count] = k; return w;
 }
 // the draft: s 0..1 (gusts come about once a minute), ang its heading in radians
+/** @param {number} t */
 export const windAt = (t) => ({ s: sm(0.25, 0.85, 0.5 + 0.5 * Math.sin(t * 0.11 + Math.sin(t * 0.031) * 2)), ang: 0.6 + t * 0.013 + Math.sin(t * 0.05) });
 export const heroSites = () => planBeauty2('high').hero;
 
 // createCrystalMood({ scene, decor, audio, tier, reducedMotion }) -> { update(dt, t, catPos), songs, state, dispose() }
-export function createCrystalMood({ scene, decor = /** @type {{ uniforms?: { mood: { value: import('three').Vector4 }, ling: { value: import('three').Vector4 } } } | null} */ (null), audio = /** @type {import('../types/net.js').AudioApi | null} */ (null), tier = /** @type {import('../types/walkdeps.js').WalkTier | null} */ (null), reducedMotion = false }) {
+export function createCrystalMood({ scene = /** @type {import('three').Scene & { fog: import('three').Fog | null }} */ (/** @type {unknown} */ (null)), decor = /** @type {{ uniforms?: { mood: { value: import('three').Vector4 }, ling: { value: import('three').Vector4 } } } | null} */ (null), audio = /** @type {import('../types/net.js').AudioApi | null} */ (null), tier = /** @type {import('../types/walkdeps.js').WalkTier | null} */ (null), reducedMotion = false }) {
   const low = !!tier && (tier.name === 'low' || tier.shadows === false || (tier.rung ?? 0) >= 3);
   const U = decor?.uniforms; const heroes = heroSites();
   const door = scene.getObjectByName('crystal:glow')?.material; // the arch's door of light: it thins out as she comes through, so the camera behind never loses her (pass 7)
   if (door) { door.transparent = true; door.needsUpdate = true; }
   calm.reset();
-  const vista = createVista({ allow: () => calm.allow('gold'), scene, tier, reducedMotion, chime: (v) => { try { [1, 1.25, 1.5].forEach((r, i) => humNote(audio, v.stone, 2 * r, i * 0.26, { level: 0.55 })); } catch { /* a chime is a nicety */ } } });
+  const vista = createVista({ allow: () => calm.allow('gold'), scene, tier, reducedMotion, chime: (/** @type {{ stone: number }} */ v) => { try { [1, 1.25, 1.5].forEach((r, i) => humNote(audio, v.stone, 2 * r, i * 0.26, { level: 0.55 })); } catch { /* a chime is a nicety */ } } });
   const uM = { value: new THREE.Vector4(0, 0, 0, 0) }; // the dome's: aurora, clock, dream, resonance
   const gm = scene.getObjectByName('crystal:ground')?.material; const dome = scene.getObjectByName('crystal:dome'); const dm = dome?.material;
   if (dm) {
     dm.customProgramCacheKey = () => 'crystalDome6';
-    dm.onBeforeCompile = (sh) => {
+    dm.onBeforeCompile = (/** @type {{ uniforms: Record<string, unknown>, vertexShader: string, fragmentShader: string }} */ sh) => {
       sh.uniforms.uM = uM;
       sh.vertexShader = `varying vec3 vWp;\n${sh.vertexShader}`.replace('#include <begin_vertex>', '#include <begin_vertex>\n vWp = position;');
       sh.fragmentShader = `uniform vec4 uM;\nvarying vec3 vWp;\n${sh.fragmentShader}`.replace('#include <color_fragment>', `#include <color_fragment>
@@ -60,13 +64,14 @@ export function createCrystalMood({ scene, decor = /** @type {{ uniforms?: { moo
   const points = new THREE.Points(geo, new THREE.PointsMaterial({ map: dotTexture(), alphaTest: 0.02, size: 0.16, sizeAttenuation: true, vertexColors: true, transparent: true, opacity: 1, blending: THREE.AdditiveBlending, depthWrite: false, fog: true }));
   points.name = 'crystal:drift'; points.frustumCulled = false; points.visible = false; Object.assign(points.userData, { noCast: true, noContactShadow: true, noMerge: true });
   if (N) scene.add(points);
-  const fogN = scene.fog?.near ?? 5; const fogF = scene.fog?.far ?? 38; const lights = []; scene.traverse((o) => { if (o.isLight) lights.push([o, o.intensity]); }); const envBase = scene.environmentIntensity ?? 0;
+  const fogN = scene.fog?.near ?? 5; const fogF = scene.fog?.far ?? 38; const lights = /** @type {[{ intensity: number }, number][]} */ ([]); scene.traverse((o) => { const l = /** @type {import('three').Object3D & { isLight?: boolean, intensity: number }} */ (o); if (l.isLight) lights.push([l, l.intensity]); }); const envBase = scene.environmentIntensity ?? 0;
   const BOX = 16; let ox = 0; let oy = 0; let oz = 0;
   let still = 0; let last = /** @type {{ x: number, z: number } | null} */ (null); let on = -1; let sungAt = -1e9; let clock = 0; let ling = 0; let lingAt = /** @type {ReturnType<typeof heroSites>[number] | null} */ (null); let songs = 0; let broken = false; let state = { mood: [1, 0, 0, 0], wind: 0, ling: 0 };
   // sound: a resonance hum, the draft's whistle, a drip chain now and then; no node while muted
   let snd = /** @type {{ ac: AudioContext, hg: GainNode, wg: GainNode, wo: OscillatorNode, os: OscillatorNode[] } | null} */ (null); let chain = -1;
   const muted = () => !audio || typeof audio.getContext !== 'function' || !!audio.isMuted?.();
   function stopSnd() { if (!snd) return; const { ac, os } = snd; snd = null; try { for (const o of os) o.stop(ac.currentTime + 0.4); } catch { /* closed */ } }
+  /** @param {number[]} w @param {{ s: number, ang: number }} wd @param {number} t */
   function sound(w, wd, t) {
     if (broken || reducedMotion) return;
     if (muted()) { stopSnd(); return; }
@@ -83,16 +88,18 @@ export function createCrystalMood({ scene, decor = /** @type {{ uniforms?: { moo
       if (slot !== chain && t - slot * 37 > 18) { chain = slot; if (hash(slot, 7) > 0.35) for (let i = 0; i < 3; i++) humNote(audio, 2, 2.0, i * 0.3, { level: 0.1 * (1 - i * 0.3) }); }
     } catch { broken = true; snd = null; }
   }
+  /** @param {{ hue: string }} h @param {number} idx */
   function sing(h, idx) {
     if (clock - sungAt < SONG.gap) return; sungAt = clock;
-    try { let any = false; SONG.phrase.forEach((r, i) => { if (humNote(audio, (idx + i) % 3, (HUE_PITCH[h.hue] ?? 1) * r, i * SONG.step, { level: 0.8 })) any = true; }); if (any) songs++; } catch { broken = true; }
+    try { let hummed = false; SONG.phrase.forEach((r, i) => { if (humNote(audio, (idx + i) % 3, (/** @type {Record<string, number>} */ (HUE_PITCH)[h.hue] ?? 1) * r, i * SONG.step, { level: 0.8 })) hummed = true; }); if (hummed) songs++; } catch { broken = true; }
   }
   return {
     points,
     get songs() { return songs; },
     vista,
-    late: (catPos, camera) => vista.late(catPos, camera), // after Lumi's update (crystal.js): the vista's warm rim on her fur borrows the cave's one light
+    late: (/** @type {{ x: number, z: number }} */ catPos, /** @type {import('three').Camera} */ camera) => vista.late(catPos, camera), // after Lumi's update (crystal.js): the vista's warm rim on her fur borrows the cave's one light
     get state() { return state; },
+    /** @param {number} dt @param {number} t @param {{ x: number, z: number } | null} catPos @param {import('three').Camera} camera */
     update(dt, t, catPos, camera) {
       dt = Math.max(0, Math.min(dt, 0.25)) || 0; clock += dt;
       // the linger: still for SONG.still seconds beside a hero crystal
@@ -100,7 +107,7 @@ export function createCrystalMood({ scene, decor = /** @type {{ uniforms?: { moo
         if (last && dt > 0) { if (Math.hypot(catPos.x - last.x, catPos.z - last.z) / dt > SONG.speed) { still = 0; on = -1; } else still += dt; }
         last = { x: catPos.x, z: catPos.z };
         if (still >= SONG.still && on < 0 && (calm.allow('song') || still > SONG.still + 4)) {
-          let bi = -1; let bd = 1e9; heroes.forEach((h, i) => { const d = Math.hypot(catPos.x - h.x, catPos.z - h.z); if (d < h.s * 0.55 + 2.4 && d < bd) { bd = d; bi = i; } });
+          let bi = -1; let bd = 1e9; heroes.forEach((/** @type {ReturnType<typeof heroSites>[number]} */ h, /** @type {number} */ i) => { const d = Math.hypot(catPos.x - h.x, catPos.z - h.z); if (d < h.s * 0.55 + 2.4 && d < bd) { bd = d; bi = i; } });
           if (bi >= 0) { on = bi; lingAt = heroes[bi]; sing(lingAt, bi); }
         }
       }
@@ -130,7 +137,7 @@ export function createCrystalMood({ scene, decor = /** @type {{ uniforms?: { moo
           for (let i = 0; i < nSong; i++) { // the song's motes: a rising spiral round the lit crystal
             const j = nFlow + i; const h = lingAt; const g = h ? ling : 0;
             if (!h || g < 0.02) { pos[j * 3 + 1] = -999; col[j * 3] = col[j * 3 + 1] = col[j * 3 + 2] = 0; continue; }
-            const a = t * 1.5 + i * 0.785; const r = h.s * 0.5 + 0.7; const u = (t * 0.4 + i / nSong) % 1; const rgb = ZONE_RGB[h.hue] ?? [1, 1, 1];
+            const a = t * 1.5 + i * 0.785; const r = h.s * 0.5 + 0.7; const u = (t * 0.4 + i / nSong) % 1; const rgb = /** @type {Record<string, readonly number[]>} */ (ZONE_RGB)[h.hue] ?? [1, 1, 1];
             pos[j * 3] = h.x + Math.cos(a) * r; pos[j * 3 + 1] = crystalY(h.x, h.z) + 0.3 + u * SONG.rise * 1.5; pos[j * 3 + 2] = h.z + Math.sin(a) * r;
             const f = g * Math.sin(u * 3.1416); col[j * 3] = (rgb[0] * 0.6 + 0.4) * f; col[j * 3 + 1] = (rgb[1] * 0.6 + 0.4) * f; col[j * 3 + 2] = (rgb[2] * 0.6 + 0.4) * f;
           }

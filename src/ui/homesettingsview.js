@@ -8,6 +8,8 @@ import { seriesAvailable, seriesMode, SERIES_ON } from '../wordset.js';
 import { note } from '../diagnostics.js';
 import { line as tutorialLine } from '../tutorialwords.js';
 import { tvState } from '../tvseam.js';
+import { readSplash, shownStyle } from '../splash/store.js';
+import { safeStorage } from '../safestorage.js';
 import { HOLIDAY_DECOR } from '../settings.js';
 
 export function createHomeSettingsView(ctx) {
@@ -34,6 +36,7 @@ export function createHomeSettingsView(ctx) {
     // The corner map's mode is kept on the save, not in settings, because
     // tapping the map during a walk flips the same value.
     const mapMode = progression.state.mapMode;
+    const splash = shownStyle(readSplash(safeStorage()));
     return `
       <section class="settings-section"><h2>Settings ⚙️</h2>
         <div class="settings-grid">
@@ -67,6 +70,10 @@ export function createHomeSettingsView(ctx) {
           <label class="settings-row settings-quality">
             <span class="settings-label">Holiday decorations</span>
             <select id="set-holiday">${HOLIDAY_DECOR.map((v) => `<option value="${v}"${s.holidayDecor === v ? ' selected' : ''}>${v === 'auto' ? 'Automatic' : v[0].toUpperCase() + v.slice(1)}</option>`).join('')}</select>
+          </label>
+          <label class="settings-row settings-quality">
+            <span class="settings-label">Loading screen</span>
+            <select id="set-splash">${splash ? '' : '<option value="" disabled selected>Choose…</option>'}<option value="flat"${splash === 'flat' ? ' selected' : ''}>Drawn</option><option value="3d"${splash === '3d' ? ' selected' : ''}>3D</option></select>
           </label>
           ${settingsSwitchHtml('set-left-handed', !!s.leftHanded, 'Left-handed touch controls')}
           ${settingsSwitchHtml('set-reduced-motion', !!s.reducedMotion, 'Reduced motion')}
