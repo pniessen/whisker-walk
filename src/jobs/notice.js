@@ -13,14 +13,15 @@ import { HUSH } from './shared.js';
 
 /** @typedef {{ x: number, z: number }} Pt */
 /** @typedef {{ id: string, icon?: string, noticeR?: number, noticeAt?: Pt, noticeY?: number, noticeStill?: number, noCritter?: boolean, also?: { type: string, at?: Pt }, trouble?: { type: string, at?: Pt }, signal?: Record<string, unknown>, signalWhen?: string, steps?: readonly { where?: Pt, handoff?: { at?: Pt, sound?: string }, beacon?: { sound?: string } }[] }} RecipeLike */
-/** @typedef {{ active: boolean, done: boolean, over: boolean, rung?: number, recipe: RecipeLike, run?: unknown, premiseText?: string | null, update: (dt: number, t: number, cat: Pt, camera: unknown, session?: unknown) => void, afterCamera: (dt: number) => void, ask: (clueOnly?: boolean) => void, hush?: (cat: Pt) => boolean, near?: (cat: Pt) => boolean, credit?: (ev: object) => void, snapshot: () => object | null, dispose: () => void }} LiveJob */
-/** @typedef {{ id?: string, update: (dt: number, cat: Pt) => string, dispose: () => void }} Cue */
+/** @typedef {{ active: boolean, done: boolean, over: boolean, rung?: number, recipe: RecipeLike, run?: unknown, premiseText?: string | null, update: (dt: number, t: number, cat: Pt, camera: unknown, session?: unknown) => void, afterCamera: (dt: number) => void, ask: (clueOnly?: boolean) => void, lift?: (cat: Pt) => object | null, hush?: (cat: Pt) => boolean, near?: (cat: Pt) => boolean, credit?: (ev: object) => void, snapshot: () => object | null, dispose: () => void }} LiveJob */
+/** @typedef {{ id?: string, anchor?: Pt, update: (dt: number, cat: Pt) => string, dispose: () => void }} Cue */
 /** @typedef {{ job?: { active?: boolean, busyOwn?: boolean, claim?: (id: string) => boolean, release?: (id: string) => void } | null, areaData?: { jobFlags?: Record<string, unknown> } | null }} GateSession */
 /** @typedef {{ session: GateSession, scene: import('three').Scene, audio?: Parameters<typeof createCueSounds>[0], reducedMotion?: boolean, ground?: { y?: (x: number, z: number) => number } | null, note?: (kind: string, err: unknown) => void, los?: (cat: Pt, at: Pt) => boolean }} SetCtx */
 /** @typedef {{ sparkle?: { show?: (id: string, at: Pt) => void, hide?: (id: string) => void }, cues?: { play?: (voice: string, at: Pt, o: object) => { stop?: () => void } | null }, voice?: string, makeActor?: (at: Pt) => { update?: (dt: number) => void, act?: (a: string) => void, light?: (on: boolean) => void, dispose?: () => void } | null, los?: (cat: Pt, at: Pt) => boolean }} CueDeps */
 
 export const NOTICE_R = 6; // metres at which a trouble is noticed (a recipe's own `noticeR` is shorter: gorge-echo waits beside the spawn, so she has to walk up to it)
-const CUE_EVERY = 6; // seconds between the trouble's calls
+export const START_R = 4; // m from the rings: E starts the job
+const CUE_EVERY = 6;// seconds between the trouble's calls
 const CUE_VOLUME = 0.7;
 const dist2d = (/** @type {Pt} */ a, /** @type {Pt} */ b) => Math.hypot(a.x - b.x, a.z - b.z);
 
@@ -192,6 +193,12 @@ export function createJobSet(/** @type {SetCtx} */ ctx, /** @type {readonly Reci
     claim(/** @type {string} */ id) { if (!api.canClaim(id)) return false; own.set(id, 0); return true; },
     release(/** @type {string} */ id) { own.delete(id); },
     ask(/** @type {boolean=} */ clueOnly) { cur?.ask(clueOnly); },
+    // E by the rings of a job not yet started begins it (nobody has to know to stand still there); a running job answers for its own step.
+    lift(/** @type {Pt} */ cat) {
+      if (cur) return cur.lift?.(cat) ?? null;
+      const t = troubles.find((x) => dist2d(cat, x.cue.anchor ?? troubleAnchor(x.recipe) ?? cat) <= START_R);
+      return t && !jobBusy(session) ? { line: 'E — help here', then: () => { begin(t.recipe); } } : null;
+    },
     // a running job answers for itself; else any trouble waiting close by
     hush(/** @type {Pt} */ cat) { return cur ? !!cur.hush?.(cat) : troubles.some((t) => dist2d(cat, troubleAnchor(t.recipe) ?? cat) <= HUSH); },
     near(/** @type {Pt} */ cat) { return !!cur?.near?.(cat); }, // (a noticed job's open step only)

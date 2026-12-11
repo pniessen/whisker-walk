@@ -202,6 +202,10 @@ export interface JobSession {
   scent?: { trailTo(from: XZ, to: XZ, opts: { color: number; rand: () => number }): unknown };
   notice?: { at: JobPoint; until: number; kind: string } | null;
   autoTrot?: unknown;
+  /** where a job item she put down lies (kindslive.js; listed in game/session.js) */
+  jobLies?: XZ | null;
+  perched?: unknown;
+  sniffTime?: number;
   rest?: unknown;
   pounceTime?: number;
   fair?: { riding?: unknown };
@@ -210,7 +214,7 @@ export interface JobSession {
     items?: {
       list?: JobItem[];
       addHidden?(item: { id: string; kind: string; x: number; z: number; label: string; mesh?: THREE.Object3D | null }): { mesh?: THREE.Object3D } | null | undefined;
-      placeAt?(id: string, x: number, z: number): void;
+      placeAt?(id: string, x: number, z: number, y?: number): void;
       showAt?(id: string, x: number, z: number): void;
       take?(id: string): void;
       hold?(id: string, cat: unknown): void;
@@ -234,7 +238,7 @@ export interface JobKit {
   cue?: boolean;
   camera?: THREE.Camera | null;
   session: JobSession;
-  player?: { setViewYaw?(yaw: number): void; speed?: number } | null;
+  player?: { setViewYaw?(yaw: number): void; speed?: number; canFloat?: boolean } | null;
   cues: ReturnType<typeof createCueSounds>;
   sparkle: ReturnType<typeof createSparkle>;
   scene: THREE.Scene;
@@ -282,6 +286,7 @@ export interface MoverState {
 /** One frame's facts for the step machines (kinds.js). */
 export interface JobFacts {
   cat?: JobCat;
+  dropped?: JobPoint | null;
   pounced?: boolean;
   interacted?: boolean;
   seen?: boolean;
@@ -289,6 +294,8 @@ export interface JobFacts {
   items?: { found?: number[] } | null;
   repeat?: { shown?: boolean; pressed?: number | null } | null;
   secs?: number;
+  /** a job item she put down: where it lies, y = hers as she did */
+  dropped?: JobPoint | null;
 }
 
 /** One step of a recipe. The optional members are read by the kind or effect that asks for them. */
@@ -316,6 +323,10 @@ export interface JobStep {
   /** a carry step's item, and a reach step's `holding` */
   item?: string;
   holding?: string;
+  /** carry: the height its item lies at, when that is above the ground (a ridge). */
+  itemY?: number;
+  /** reach: how far under where.y still counts (default 0.3). */
+  below?: number;
   grab?: boolean;
   itemKind: string;
   itemAt: JobPoint;
@@ -362,6 +373,9 @@ export interface StepHandle {
   beacon: { sparkleId: string; cueHandle: CueHandle | null } | null;
   /** a carry (or holding) step's item (only those steps' effects read it) */
   itemId: string;
+  /** she has carried it in this step, and where she put it down since */
+  had?: boolean;
+  lies?: JobPoint | null;
   /** the search kind's own part */
   s: { found: Set<number>; shown: Set<number>; still: number[]; given: Set<number>; carry: number };
   /** the repeat kind's own part */
