@@ -32,6 +32,7 @@ const { createProgression } = await import('../src/progression.js');
 const { createDiscoveryLog } = await import('../src/discoveries.js');
 const { mem } = await import('./helpers/lighthouselife.js');
 const { createTippables } = await import('../src/tippables.js');
+const { buildItemMesh } = await import('../src/jobs/itemmeshes.js');
 
 const area = plan.lighthouseArea();
 const JOB = RECIPES[0];
@@ -478,5 +479,122 @@ describe('the Lighthouse job: it is dealt, on the flag only', () => {
     setJobsForced(false);
     expect(jobsApply(base)).toBe(false);
     setJobsForced(null);
+  });
+});
+
+// ---- the clarity pass (job-clarity scorecard, 2026-12-10): the glasses are seen, and the keeper puts them on -------------------------------
+describe('the Lighthouse job: the clarity pass moved nothing', () => {
+  it('the step list, ids, positions, radii and words are the ones the job had', () => {
+    const at = (p) => (p ? [p.x, p.z, ...(p.r ? [p.r] : []), ...(p.y !== undefined ? [p.y] : [])] : null);
+    expect([JOB.id, JOB.noticeR, JOB.noticeStill, JOB.ending, JOB.premise, JOB.finish]).toEqual(['lighthouse-glasses', 1.5, 1, 'light-purr', 'lighthouse.job.glasses.premise', 'lighthouse.job.glasses.finish']);
+    expect(JOB.cast.map((a) => [a.who, a.type, at(a.at)])).toEqual([['biscuit', 'light-biscuit', [9.4, 33.6]], ['crab', 'light-crab', [21.4, 33.4]], ['keeper', 'person', [-28.4, -9]]]);
+    expect(JOB.steps.map((s) => [s.kind, at(s.where), at(s.retry), at(s.itemAt), at(s.notice), s.stamp])).toEqual([
+      ['listen', [18.3, 29.5, 3.2], null, null, [18.3, 29.5, 0.6], '🦀'],
+      ['follow', [7.9, 14.4, 1.6], [15.8, 31.6], null, [7.9, 14.4, 0.5], '🏃'],
+      ['reach', [6, 12, 1.4, 0.72], [8.9, 15.2], null, [6.4, 12.3, 1], '🪨'],
+      ['carry', [-27.2, -7.1, 1.8], null, [8.4, 13.6], [-28, -7, 6.6], '👓'],
+    ]);
+    expect(CARRY.item).toBe('light-glasses');
+    expect(LINES[JOB.premise]).toBe('The keeper lost her glasses, and a crab is carrying them off!');
+    expect(LINES[JOB.finish]).toBe('The keeper can see again, and Biscuit purrs.');
+  });
+});
+
+describe('the Lighthouse job: the glasses can be seen', () => {
+  const find = (root, name) => { let got = null; root.traverse((o) => { if (o.name === name) got = o; }); return got; };
+  // across, in metres, as drawn (whichever way it is turned)
+  const width = (o) => {
+    const mesh = find(o, 'light-glasses-pair');
+    mesh.updateWorldMatrix(true, false);
+    mesh.geometry.computeBoundingBox();
+    return (mesh.geometry.boundingBox.max.x - mesh.geometry.boundingBox.min.x) * mesh.getWorldScale(new THREE.Vector3()).x;
+  };
+  const toStep = (r, n) => { r.frames(2); for (let i = 0; i < n; i++) { r.job.credit({ job: JOB.id, step: i }); r.frames(2); } };
+  const lying = (r) => { // the job item, as the walk's own carryables would draw it
+    const mesh = buildItemMesh('glasses');
+    scene.add(mesh);
+    r.items.list = [{ id: 'light-glasses', mesh }];
+    return mesh;
+  };
+  it('in the crab\'s claws they are about as wide as the crab (they were 0.28 m), one bold mesh', () => {
+    const r = rig();
+    r.frames(2);
+    const held = find(crabOf(), 'job-item-glasses');
+    expect(held.children).toHaveLength(1);
+    expect(width(held)).toBeGreaterThan(0.65);
+    r.job.dispose();
+  });
+  it('waiting at its hole and on the ledge the crab turns to face her, and on the ledge it holds the glasses up higher', () => {
+    const r = rig();
+    const off = (p) => { // how far from facing p (the model faces -z)
+      const c = crabOf(), d = c.rotation.y - Math.atan2(p.x - c.position.x, p.z - c.position.z) - Math.PI;
+      return Math.abs(Math.atan2(Math.sin(d), Math.cos(d)));
+    };
+    r.at(D.SPAWN.x, 0, D.SPAWN.z);
+    r.frames(80);
+    expect(off(D.SPAWN)).toBeLessThan(0.1);
+    const low = find(crabOf(), 'job-item-glasses').position.y;
+    for (const i of [0, 1]) { r.job.credit({ job: JOB.id, step: i }); r.frames(2); }
+    r.at(D.LEDGE_RETRY.x, 0, D.LEDGE_RETRY.z);
+    r.frames(250);
+    expect(find(crabOf(), 'job-item-glasses').position.y).toBeGreaterThan(low + 0.1);
+    expect(off(D.LEDGE_RETRY)).toBeLessThan(0.1);
+    r.job.dispose();
+  });
+  it('in the sand they lie big, off the ground and still; in her mouth they are their own size again; put down on the way they stay where they are put', () => {
+    for (const reducedMotion of [false, true]) {
+      const r = rig({ reducedMotion });
+      const mesh = lying(r), own = mesh.scale.x;
+      toStep(r, 3);
+      r.at(D.DROP.x - 2, 0, D.DROP.z);
+      r.frames(40);
+      expect(width(mesh)).toBeGreaterThan(0.65); // (they were 0.25 m)
+      expect(near(mesh.position, D.DROP)).toBeLessThan(0.01);
+      expect(mesh.position.y).toBeGreaterThan(0.1);
+      const was = [mesh.position.y, mesh.rotation.y];
+      r.frames(10);
+      expect([mesh.position.y, mesh.rotation.y], `reduced ${reducedMotion}`).toEqual(was);
+      r.session.carry.mouth.held = { id: 'light-glasses' };
+      r.frames(2);
+      expect(mesh.scale.x).toBe(own);
+      expect(mesh.children[0].rotation.x).toBeLessThan(-1); // tipped nearly flat, so both rings show from above
+      r.session.carry.mouth.held = null;
+      mesh.position.set(0, 0, 20);
+      r.frames(5);
+      expect(near(mesh.position, { x: 0, z: 20 })).toBeLessThan(0.01);
+      expect(width(mesh)).toBeGreaterThan(0.65);
+      r.job.dispose();
+      scene.remove(mesh);
+    }
+  });
+  it('the keeper turns toward her and waves at her door once the glasses are on their way', () => {
+    const r = rig();
+    toStep(r, 3);
+    const k = peopleOf()[0], was = k.rotation.y;
+    r.at(D.DOOR.x + 6, 6, D.DOOR.z - 6);
+    r.frames(60);
+    expect(k.rotation.y).not.toBeCloseTo(was, 2);
+    r.job.dispose();
+  });
+  it('at the finish she is in view without glasses, they fly to her and stay on her head; reduced motion: on at once, still; nothing is left over', () => {
+    for (const reducedMotion of [false, true]) {
+      const r = rig({ reducedMotion });
+      r.frames(2);
+      r.at(D.DELIVER.x, 6, D.DELIVER.z);
+      for (let i = 0; i < JOB.steps.length; i++) { r.job.credit({ job: JOB.id, step: i }); r.frames(1); }
+      const k = peopleOf()[0];
+      expect(k.visible).toBe(true);
+      same(k.position, D.KEEPER_AT);
+      const onHead = () => find(k, 'light-glasses-pair')?.parent.name === 'head';
+      expect(onHead(), `reduced ${reducedMotion}`).toBe(reducedMotion);
+      const was = find(k, 'light-glasses-pair')?.position.toArray();
+      r.frames(12); // (the ending's slot closes at 1.4 s under reduced motion)
+      expect(onHead(), `reduced ${reducedMotion}`).toBe(true);
+      const pair = find(k, 'light-glasses-pair');
+      expect(width(pair)).toBeGreaterThan(0.12);
+      if (reducedMotion) expect(pair.position.toArray()).toEqual(was);
+      r.job.dispose();
+      expect(find(scene, 'light-glasses-pair')).toBeNull();
+    }
   });
 });
