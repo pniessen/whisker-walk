@@ -31,7 +31,7 @@ export interface SkateSession {
   /** The skateboard's lean, read by game/avatar.js while she rides. */
   rideTilt?: { pitch: number; roll: number } | null;
   /** The co-walkers (src/remotecats.js), for their boards. */
-  remotes?: { list: import('../skate/boardguests.js').Guest[] } | null;
+  remotes?: { list: import('../skate/boardguests.js').Guest[]; placed?: import('../skate/boardguests.js').Guest[] } | null;
   traversal?: { busy?: boolean } | null;
   critters?: { bumps?: { x: number; z: number; r: number }[] } | null;
   strayCats?: { strays?: { group: THREE.Object3D }[] } | null;
