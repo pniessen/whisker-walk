@@ -42,3 +42,25 @@ Player actions: 79.
 - Last tries: press e, press c, press space, press c, hold w 3, turn left 45, hold w 2.5, turn left 35, hold w+a 3, turn right 5
 - The judge could not move the game past this step.
 - Picture: ![barrier 1](../pictures/park-errand-hop-step2.jpg)
+
+## Run 3, 2026-12-11: stuck
+
+Job watched: `park-errand-hop`. Player: claude-sonnet-5-5 with only the screen, its words and sound captions. The job was NOT finished.
+
+Player actions: 55. 
+
+### Steps
+
+| Step | What it asks | Result | Actions |
+|---|---|---|---|
+| 1 | Find the trouble: walk up to whoever needs help, so the job starts | done after confusion | 15 |
+| 2 | Finish the errand she started | not finished when the session ended | 40 |
+
+### Barriers
+
+#### Barrier 1: step 2, Finish the errand she started
+- The player believed: Keep going.
+- The player saw: Post ahead.
+- Last tries: turn right 60, hold w 4, turn left 90, turn left 35, hold w 4, hold w+d 1.2, turn right 150, hold w+d 1, hold w+d 0.4, hold w 2
+- The judge could not move the game past this step.
+- Picture: ![barrier 1](../pictures/park-errand-hop-step2.jpg)
