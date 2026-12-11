@@ -81,6 +81,35 @@
    "barriers": [],
    "pageErrors": [],
    "error": null
+  },
+  {
+   "n": 4,
+   "date": "2026-12-11",
+   "wish": "Today's errands",
+   "result": "passed",
+   "stuck": [],
+   "why": "",
+   "done": true,
+   "actions": 7,
+   "steps": [
+    {
+     "step": 0,
+     "kind": "find",
+     "result": "unaided",
+     "actions": 3
+    },
+    {
+     "step": 1,
+     "kind": "tally",
+     "result": "unaided",
+     "actions": 0
+    }
+   ],
+   "barriers": [],
+   "pageErrors": [
+    "WrongDocumentError: The root document of this element is not valid for pointer lock."
+   ],
+   "error": null
   }
  ]
 }
