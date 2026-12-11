@@ -21,3 +21,24 @@ Player actions: 53.
 - Last tries: hold w 3, hold d 2.5, hold w 1.5, hold w 0.8, hold a 0.4, hold d 0.5, press space, wait 2, hold s+a 0.4, hold d+space 0.8
 - The judge could not move the game past this step.
 - Picture: ![barrier 1](../pictures/house-errand-stalk-step2.jpg)
+
+## Run 2, 2026-12-11: stuck
+
+Job watched: `house-errand-stalk`. Player: claude-sonnet-5-5 with only the screen, its words and sound captions. The job was NOT finished.
+
+Player actions: 40. 
+
+### Steps
+
+| Step | What it asks | Result | Actions |
+|---|---|---|---|
+| 1 | Find the trouble: walk up to whoever needs help, so the job starts | not finished when the session ended | 40 |
+
+### Barriers
+
+#### Barrier 1: step 1, Find the trouble: walk up to whoever needs help, so the job starts
+- The player believed: The hall stairs are over there on the right.
+- The player saw: Back in the bedroom. On the right is the stripy wall like the one by the first stairs.
+- Last tries: hold w 1, hold shift+w+d 1.2, hold a 0.2, hold w 1, turn left 90, turn left 90, turn right 90, hold w+a 1.8, hold w 2.2, hold w+d 1.6
+- The judge could not move the game past this step.
+- Picture: ![barrier 1](../pictures/house-errand-stalk-step1.jpg)

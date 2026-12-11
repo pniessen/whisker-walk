@@ -36,6 +36,35 @@
    ],
    "pageErrors": [],
    "error": null
+  },
+  {
+   "n": 2,
+   "date": "2026-12-11",
+   "result": "stuck",
+   "stuck": [
+    0
+   ],
+   "why": "",
+   "done": false,
+   "actions": 40,
+   "steps": [],
+   "barriers": [
+    {
+     "step": 0,
+     "kind": "find",
+     "meant": null,
+     "think": "The hall stairs are over there on the right.",
+     "see": "Back in the bedroom. On the right is the stripy wall like the one by the first stairs.",
+     "screen": "WORDS ON THE SCREEN:\n- 531\n- The Old House\n- ✓ Visit 2 special places — 2/2\n- ○ Play with a yarn ball\n- The yarn ball is on the hall runner. Bat it 4 times.\n- ○ Find 2 things in the new rooms — 0/2\n- ←↑↓→/WASD move · Space jump · E do it · V meow · C photo · Esc pause\n- 🦘\n- 🌊\n- 👃\n- 🐱\n\nSOUNDS SINCE YOUR LAST TURN:\n- a whisker ping (×3)\n- a creak (×4)",
+     "tries": "hold w 1, hold shift+w+d 1.2, hold a 0.2, hold w 1, turn left 90, turn left 90, turn right 90, hold w+a 1.8, hold w 2.2, hold w+d 1.6",
+     "picture": "house-errand-stalk-step1.jpg",
+     "gate": [],
+     "holding": null,
+     "otherJob": null
+    }
+   ],
+   "pageErrors": [],
+   "error": null
   }
  ]
 }
