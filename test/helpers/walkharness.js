@@ -103,12 +103,13 @@ function fakeOverlay() {
 //                      walk's player and home screen (default: no-ops)
 //   settingsValues     settings the walk reads besides muted, by key (default: none)
 //   haptics            the haptics handle a story is handed (default: none)
+//   denShop            the den shop the walk is handed (default: none)
 export function walkHarness({
   save = () => {}, renderer = null, pendingRoom = null,
   onWalkedOn = () => {}, onWalkEnded = () => {},
   areas: loader = areas, isOnline = () => true,
   pid = 'me', applyRemoteEvent = () => {}, blockList = new Set(),
-  isTouch = false, player = anything(), homebase = anything(), settingsValues = {}, haptics = null, audio = anything(),
+  isTouch = false, player = anything(), homebase = anything(), settingsValues = {}, haptics = null, audio = anything(), denShop = null,
 } = {}) {
   const sessionStore = createSessionStore();
   let room = pendingRoom;
@@ -136,7 +137,7 @@ export function walkHarness({
     // HIGH, so the walk builds everything a tier can add (normal maps, grass,
     // shadows); no post-processing, which needs a real renderer.
     qualityAdapter: { beginWalk: () => ({ ...resolveQuality({ override: 'high' }), postFx: false }) },
-    denShop: null,
+    denShop,
     onWalkedOn, onWalkEnded,
     areas: loader,
     homeToast: (t) => homeToasts.push(t),

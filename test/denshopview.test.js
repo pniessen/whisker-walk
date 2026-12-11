@@ -13,6 +13,7 @@ import { createProgression } from '../src/progression.js';
 import { CONFIRM_DELAY_MS } from '../src/ui/colonypanel.js';
 import { createEmitter } from '../src/events.js';
 import { createDenShopView } from '../src/ui/denshopview.js';
+import { setUpstairsForced } from '../src/upstairsflag.js';
 
 class Node {
   constructor(name, parent = null) {
@@ -73,7 +74,7 @@ function dispatch(target, type, props = {}) {
   return ev;
 }
 
-function setup({ progression: prog = null } = {}) {
+function setup({ progression: prog = null, getSession = () => null } = {}) {
   const doc = new Node('document');
   doc.body = new Node('body', doc);
   const app = new Node('app', doc.body);
@@ -93,7 +94,7 @@ function setup({ progression: prog = null } = {}) {
   const resume = vi.fn();
   const progression = prog ?? { state: { points: 0, den: { owned: [], placed: {} } } };
   const view = createDenShopView({
-    progression, pause, resume, bus, canvas, doc, hudRoot: hud, mountRoot: app,
+    progression, pause, resume, bus, canvas, doc, hudRoot: hud, mountRoot: app, getSession,
   });
   const sheet = app.children.find((c) => c.attrs.role === 'dialog');
   const hint = app.children.find((c) => c.attrs.id === 'den-shop-hint');
@@ -574,6 +575,30 @@ describe('den shop: from the home screen and the pad (M4)', () => {
     expect(t.sheet.cls.has('den-home')).toBe(false);
   });
 
+  for (const id of ['btn-visit-den', 'btn-my-den']) {
+    it(`Done gives focus back to #${id}, found again after the home screen is redrawn`, () => {
+      const t = homeRig();
+      expect(t.sheet.attrs['aria-modal']).toBe('true');
+      const fresh = { focus: vi.fn() };
+      t.doc.getElementById = (x) => (x === id && t.closed.mock.calls.length ? fresh : null);
+      t.doc.activeElement = { id };
+      t.view.openHome({});
+      t.doc.activeElement = { id: '' }; // Done now has it
+      t.tapAttr('data-den-done');
+      expect(fresh.focus).toHaveBeenCalledTimes(1);
+    });
+  }
+
+  it('Walk in does not pull focus back to the home screen', () => {
+    const t = homeRig();
+    const focus = vi.fn();
+    t.doc.getElementById = () => ({ focus });
+    t.doc.activeElement = { id: 'btn-my-den' };
+    t.view.openHome({});
+    t.tapAttr('data-den-walk-in');
+    expect(focus).not.toHaveBeenCalled();
+  });
+
   it('Walk in closes the sheet, then walks in; a den walk opens the plain panel with no Walk in', () => {
     const t = homeRig();
     const go = vi.fn(() => expect(t.view.isOpen).toBe(false));
@@ -641,5 +666,59 @@ describe('den shop: from the home screen and the pad (M4)', () => {
     } finally {
       tv.resetTv();
     }
+  });
+});
+
+// The list's scroll place belongs to one tab, and a step starts from the tab on screen.
+describe('den shop: changing tab', () => {
+  beforeEach(() => vi.stubGlobal('localStorage', { getItem: () => null, setItem: () => {} })); // nothing remembered
+  afterEach(() => { vi.unstubAllGlobals(); setUpstairsForced(null); });
+
+  function rig({ owned = ['bed'], areaId = 'den' } = {}) {
+    const map = new Map();
+    const progression = createProgression({ getItem: (k) => (map.has(k) ? map.get(k) : null), setItem: (k, v) => map.set(k, String(v)) });
+    progression.state.den.owned = [...owned];
+    const t = setup({ progression, getSession: () => ({ areaId }) });
+    // as in a browser, writing the sheet's HTML makes a new list, scrolled to its top
+    let html = '';
+    let body = { scrollTop: 0 };
+    Object.defineProperty(t.sheet, 'innerHTML', { get: () => html, set: (v) => { html = v; body = { scrollTop: 0 }; } });
+    t.sheet.querySelector = (sel) => (sel === '.ds-body' ? body : null);
+    t.view.setActive(true);
+    t.view.open();
+    const tab = (id) => {
+      const b = new Node('button', t.sheet);
+      b.attrs['data-den-tab'] = id;
+      b.dataset.denTab = id;
+      return b;
+    };
+    return { ...t, tab, scroll: () => body.scrollTop, scrollTo: (y) => { body.scrollTop = y; }, shown: () => /id="ds-tab-(\w+)" data-den-tab="\w+" aria-selected="true"/.exec(html)?.[1] };
+  }
+
+  it('a new tab starts at the top', () => {
+    const t = rig();
+    t.scrollTo(120);
+    dispatch(t.tab('shop'), 'click');
+    expect(t.shown()).toBe('shop');
+    expect(t.scroll()).toBe(0);
+  });
+
+  it('a re-draw of the same tab keeps its place', () => {
+    const t = rig();
+    dispatch(t.tab('shop'), 'click');
+    t.scrollTo(120);
+    dispatch(t.tab('shop'), 'click');
+    expect(t.scroll()).toBe(120);
+  });
+
+  it('the first R1 or arrow press in a fresh Playroom steps from the Shop it is showing', () => {
+    setUpstairsForced(true);
+    const pad = rig({ owned: ['room1'], areaId: 'playroom' });
+    expect(pad.shown()).toBe('shop'); // the room is hers, but nothing the Playroom lists is
+    pad.view.padButton(5); // R1
+    expect(pad.shown()).toBe('things');
+    const keys = rig({ owned: ['room1'], areaId: 'playroom' });
+    dispatch(keys.tab('shop'), 'keydown', { code: 'ArrowRight' });
+    expect(keys.shown()).toBe('things');
   });
 });

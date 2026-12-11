@@ -1,6 +1,7 @@
 import { describe, it, expect, beforeAll } from 'vitest';
 import * as THREE from 'three';
 import { stubCanvasDocument } from './helpers/canvas.js';
+import { describeRows } from './helpers/table.js';
 
 stubCanvasDocument();
 
@@ -57,7 +58,7 @@ it('every area with spots has a builder here', () => {
 });
 // How near the stone, the seat or the rim under a raised spot must be.
 const REST_TOL = 0.05;
-describe.each(Object.keys(BUILDERS))('%s find spots', (areaId) => {
+describeRows('find spots, every area', Object.keys(BUILDERS), ({ it, beforeAll }, areaId) => {
   let area, flood, scene, ground;
   beforeAll(async () => {
     scene = new THREE.Scene();

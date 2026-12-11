@@ -30,6 +30,7 @@ import { markNext } from './nextplace.js';
 import { STAR, territoryMapModel, placeState } from './territories.js';
 import { mochiNext } from './placestory/mochi/next.js';
 import { mochiOn } from './placestory/hook.js';
+import { areaOffer } from './areaoffer.js';
 
 export const WORLD = Object.freeze({ w: 1840, h: 920 });
 
@@ -159,6 +160,9 @@ export function worldMapModel(state, catalog, /** @type {{ touch?: boolean }} */
       ...placeState(state, catalog, p.areaId, { touch }),
     })),
   ];
+  // Far: locked, and the place that opens it is not hers yet either. Unexplored land, no padlock (the next ones keep it).
+  const mine = Array.isArray(state?.unlocked?.areas) ? state.unlocked.areas : [];
+  for (const r of regions) /** @type {{ far?: boolean }} */ (r).far = r.locked && !mine.includes(areaOffer(state, catalog, r.areaId)?.requires?.area ?? '');
   const mochi = mochiOn() ? mochiNext(state) : null; // her face on the place she wants to go (slice 2)
   if (mochi) for (const r of regions) if (r.areaId === mochi.place) r.mochi = true;
   const next = markNext(state, regions); // the one "where next" cue (src/nextplace.js): at most one place carries it

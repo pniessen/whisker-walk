@@ -1,5 +1,7 @@
 # Long Shadow Flats: a desert Southwest world (design only, 2026-12-10)
 
+> **Replaced (2026-12-10)** by [one red-rock desert world](2026-12-10-red-rock-desert-design.md). Do not build from this: the owner has ruled out its spire and its coyote.
+
 Lane E7 (future world planning), job `world-plan-desert-southwest`, asked for by the owner on 2026-12-10 ("think Shiprock and Monument Valley"). Docs only: nothing in `src/`, `features/`, `scripts/` or `test/` changes. Players: two children. Gentle, no fail screen, no way to be stuck. Tags: **[E]** read in code or a doc this session, **[J]** my judgment, **(est.)** an estimate. **Facts about real places must be checked against a reliable source before they go on a postcard; legal remarks are recollection, not advice.**
 
 Pictures (gitignored; page `tools/verify/verify-desert-southwest-mockups.html`): `tools/verify/desert-southwest-mockups/{plan,overlook,wash,storm,lead,night,phone}.png`. Flat primitive shapes that show composition and sizes, not the game's renderer, cats or final art.

@@ -202,12 +202,12 @@ function previewHtml(cl, a) {
   // (untrusted) save, so `s.rank` is always one of RANKS' own titles and the numbers are plain finite
   // numbers, but this fires BEFORE the user confirms anything, so the rendered text is escaped here too.
   return `
-        <div class="sync-preview">
+        <div class="sync-preview" role="group" aria-label="Compare before loading">
           <div class="sync-compare">
             <div class="sync-col"><h3>This device</h3><div>${e(fmt(cl.preview.local))}</div></div>
             <div class="sync-col"><h3>${e(a.phrase('catlogin.preview.cloud'))}</h3><div>${e(fmt(cl.preview.cloud))}</div></div>
           </div>
-          <div class="tag error">Loading will overwrite everything on this device. You can undo it here afterwards, but photos won’t come back.</div>
+          <div class="tag error" role="alert">Loading will overwrite everything on this device. You can undo it here afterwards, but photos won’t come back.</div>
           <div class="sync-actions">
             <button id="sync-confirm-load" class="primary" ${cl.busy ? 'disabled' : ''}>Confirm — overwrite this device</button>
             <button id="sync-cancel-load" ${cl.busy ? 'disabled' : ''}>Cancel</button>
@@ -284,6 +284,12 @@ function hopChanged(kind, run, cl, a) {
     a.render();
   };
 }
+// The compare card has just arrived: the redraw took away the button she pressed, so focus goes to the safe answer.
+function drawPreview(/** @type {{ preview?: unknown }} */ cl, /** @type {{ render: () => void, root: ParentNode }} */ a) {
+  a.render();
+  if (cl.preview) /** @type {HTMLElement | null | undefined} */ (a.root.querySelector?.('#sync-cancel-load'))?.focus?.({ preventScroll: true });
+}
+
 // The first device said OK: the cat code is in hand, and the normal Is-this-your-cat card comes next.
 async function arrived(code, cl, a) {
   cl.hop = null; cl.hopEntry = false; cl.hopTyped = '';
@@ -291,7 +297,7 @@ async function arrived(code, cl, a) {
   const res = await a.sync.previewLoad(code);
   cl.busy = false;
   if (res.ok) cl.preview = res.preview; else cl.error = res.error;
-  a.render();
+  drawPreview(cl, a);
 }
 async function hopClick(id, e, cl, a) {
   const sync = a.sync;
@@ -408,7 +414,7 @@ export async function click(e, cl, a) {
       const res = await sync.previewLoad(code);
       cl.busy = false;
       if (res.ok) cl.preview = res.preview; else cl.error = res.error;
-      a.render();
+      drawPreview(cl, a);
       return true;
     }
     case 'sync-confirm-load': {
@@ -418,6 +424,7 @@ export async function click(e, cl, a) {
       cl.preview = null;
       cl.typed = '';
       cl.bringOpen = false;
+      if (res.oldKeyOpen) cl.status = a.phrase('catlogin.oldkey');
       a.afterConfirm(res);
       return true;
     }

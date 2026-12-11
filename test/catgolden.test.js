@@ -1,3 +1,4 @@
+import { eachRow } from './helpers/eachrow.js';
 import { describe, it, expect } from 'vitest';
 import fs from 'node:fs';
 import { fingerprintCat, buildFor, goldenKeys, hagridKeys } from './helpers/catfingerprint.js';
@@ -38,12 +39,12 @@ const GOLDEN = JSON.parse(fs.readFileSync(GOLDEN_FILE, 'utf8'));
 const HAGRID = JSON.parse(fs.readFileSync(HAGRID_FILE, 'utf8'));
 
 describe('cat golden fingerprints', () => {
-  it.each(goldenKeys())('%s matches its golden fingerprint', (key) => {
+  it('every cat: matches its golden fingerprint', () => eachRow(goldenKeys(), String, (key) => {
     expect(fingerprintCat(buildFor(key))).toEqual(GOLDEN[key]);
-  });
-  it.each(hagridKeys())('%s matches its golden (write-once since the 2026-11-01 body refinement; built and animated)', (key) => {
+  }), 120000);
+  it('every Hagrid key: matches its golden (write-once since the 2026-11-01 body refinement; built and animated)', () => eachRow(hagridKeys(), String, (key) => {
     expect(fingerprintCat(buildFor(key))).toEqual(HAGRID[key]);
-  });
+  }), 120000);
   it('every key builds byte-identically twice', () => {
     for (const key of [...goldenKeys(), ...hagridKeys()]) {
       expect(fingerprintCat(buildFor(key))).toEqual(fingerprintCat(buildFor(key)));

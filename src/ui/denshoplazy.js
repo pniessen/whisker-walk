@@ -31,6 +31,12 @@ export function createLazyDenShop(opts = {}, load = defaultLoad) {
   }
 
   return {
+    // A buy made in the room itself (the Playroom's door): saved online and shown at once, as after any den shop buy.
+    paid() {
+      const o = /** @type {{ sync?: { autoSync?: () => void }, hud?: { setPoints?: (n: number) => void }, progression: { state: { points: number } } }} */ (opts);
+      o.sync?.autoSync?.();
+      o.hud?.setPoints?.(o.progression.state.points);
+    },
     setActive(on) {
       active = !!on;
       if (view) { view.setActive(active); return; }

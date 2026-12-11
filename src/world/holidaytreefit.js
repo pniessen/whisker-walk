@@ -23,16 +23,16 @@ export function crownTriangles(/** @type {import('three').Object3D} */ scene, /*
     const g = o.geometry;
     if (!g.boundingSphere) g.computeBoundingSphere();
     const m = o.matrixWorld.elements, s = /** @type {import('three').Sphere} */ (g.boundingSphere);
-    const wx = (x, y, z) => m[0] * x + m[4] * y + m[8] * z + m[12];
-    const wy = (x, y, z) => m[1] * x + m[5] * y + m[9] * z + m[13];
-    const wz = (x, y, z) => m[2] * x + m[6] * y + m[10] * z + m[14];
+    const wx = (/** @type {number} */ x, /** @type {number} */ y, /** @type {number} */ z) => m[0] * x + m[4] * y + m[8] * z + m[12];
+    const wy = (/** @type {number} */ x, /** @type {number} */ y, /** @type {number} */ z) => m[1] * x + m[5] * y + m[9] * z + m[13];
+    const wz = (/** @type {number} */ x, /** @type {number} */ y, /** @type {number} */ z) => m[2] * x + m[6] * y + m[10] * z + m[14];
     const cx = wx(s.center.x, s.center.y, s.center.z), cz = wz(s.center.x, s.center.y, s.center.z);
     const wide = s.radius * o.matrixWorld.getMaxScaleOnAxis();
     const near = trees.map((t, i) => (Math.hypot(cx - t.x, cz - t.z) < wide + t.crownR + 1 ? i : -1)).filter((i) => i >= 0);
     if (!near.length) return;
     const p = g.attributes.position, ix = g.index, n = (ix ? ix.count : p.count) / 3;
     for (let f = 0; f < n; f++) {
-      const tri = [];
+      /** @type {number[]} */ const tri = [];
       for (let k = 0; k < 3; k++) {
         const v = ix ? ix.getX(f * 3 + k) : f * 3 + k;
         const x = p.getX(v), y = p.getY(v), z = p.getZ(v);
@@ -50,7 +50,7 @@ export function crownTriangles(/** @type {import('three').Object3D} */ scene, /*
 }
 
 // The farthest of the triangles along the ray from (ox, oy, oz) towards the unit (dx, dy, dz), no farther than `max`; 0 for none (Möller-Trumbore, both faces).
-function farthest(/** @type {Tri[]} */ tris, ox, oy, oz, dx, dy, dz, max) {
+function farthest(/** @type {Tri[]} */ tris, /** @type {number} */ ox, /** @type {number} */ oy, /** @type {number} */ oz, /** @type {number} */ dx, /** @type {number} */ dy, /** @type {number} */ dz, /** @type {number} */ max) {
   let best = 0;
   for (const t of tris) {
     const ax = t[3] - t[0], ay = t[4] - t[1], az = t[5] - t[2];
@@ -74,6 +74,7 @@ function farthest(/** @type {Tri[]} */ tris, ox, oy, oz, dx, dy, dz, max) {
  * How far out a light of radius `r` sits at height `y`, angle `a` (x = sin a, z = cos a, as the cones are made) on a little tree of
  * stacked seven-sided cones: half in the widest flat face there. For the decorated trees (holidaydecor.js, holidaybling.js).
  * @param {readonly (readonly number[])[]} skirts each [bottom radius, height, centre height]
+ * @param {number} y @param {number} a @param {number} r
  */
 export function onSkirts(skirts, y, a, r) {
   const side = (Math.PI * 2) / 7;
@@ -93,7 +94,7 @@ export function fitToCrown(t, bulbs, tris, r) {
   if (!tris.length) return [...bulbs];
   const mid = t.base + t.height / 2;
   return bulbs.map((b) => {
-    const out = (oy, tx, ty, tz) => {
+    const out = (/** @type {number} */ oy, /** @type {number} */ tx, /** @type {number} */ ty, /** @type {number} */ tz) => {
       const len = Math.hypot(tx, ty, tz) || 1, dx = tx / len, dy = ty / len, dz = tz / len;
       const d = farthest(tris, t.x, oy, t.z, dx, dy, dz, len + 0.8);
       return { d, len, at: { ...b, x: t.x + dx * (d + SINK * r), y: oy + dy * (d + SINK * r), z: t.z + dz * (d + SINK * r) } };

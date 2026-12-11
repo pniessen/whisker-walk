@@ -16,6 +16,8 @@
 //
 // Zooming is instant (no animation), so reduced motion needs nothing more.
 import './wherenextring.css';
+import './worldmap.css';
+import { keepNamesIn } from './mapnames.js';
 import { WORLD_VIEW } from './territorymap.js';
 import { pagePoint } from '../touchinput.js';
 import { MIN_TARGET_PX, floorScale, minScaleFor, clampView, startView, viewBoxAttr } from './mapframe.js';
@@ -100,9 +102,12 @@ export function attachMapPan(frame, { world = WORLD_VIEW, targets = [], focus = 
   const minScale = minScaleFor(targets);
 
   const api = { view: /** @type {{ x: number, y: number, w: number, h: number } | null} */ (null), detach };
+  const names = keepNamesIn(svg, minScale);
+  let boxPx = box0.w; // the map's width on screen
   const show = (v) => {
     api.view = v;
     svg.setAttribute?.('viewBox', viewBoxAttr(v));
+    names(v, boxPx);
   };
   const change = (v) => {
     if (same(v, api.view)) return;
@@ -110,7 +115,7 @@ export function attachMapPan(frame, { world = WORLD_VIEW, targets = [], focus = 
     onView(v);
   };
   const at = focus ?? [ox(world) + world.w / 2, oy(world) + world.h / 2];
-  show(finite(view) ? refit(view, box0, world, minScale) : startView(world, box0, at, minScale));
+  show(finite(view) ? refit(view, box0, world, minScale) : startView(world, box0, at, minScale, targets));
 
   // Pointers down on the map, by id; the box is read once per gesture.
   const pointers = new Map();
@@ -140,6 +145,7 @@ export function attachMapPan(frame, { world = WORLD_VIEW, targets = [], focus = 
       swallow = false;
       const was = box;
       box = readBox() ?? box;
+      boxPx = box.w;
       // the box may have changed shape since the last gesture (rotation)
       change(refit(api.view, box, world, minScale, was));
     }
@@ -272,6 +278,7 @@ export function attachMapPan(frame, { world = WORLD_VIEW, targets = [], focus = 
     if (!b || (b.w === box.w && b.h === box.h)) return;
     const was = box;
     box = { ...b };
+    boxPx = b.w;
     change(refit(api.view, b, world, minScale, was));
   }
   let observer = /** @type {ResizeObserver | null} */ (null);

@@ -19,6 +19,16 @@ const GOLDEN_FILE = 'test/fixtures/newworld-golden.json';
 
 const result = generate(FIXTURE, read, exists);
 
+describe('scripts/newworld.mjs: a reserved id (src/reservedplaces.js)', () => {
+  it('keeps the walk count the save already has: the row says so and no walks gap is written', () => {
+    const reservedToo = (/** @type {string} */ p) => (p === 'src/reservedplaces.js' ? read(p).replace("'hollow',", "'hollow', 'testmeadow',") : read(p));
+    const { edits } = generate(FIXTURE, reservedToo, exists);
+    const row = JSON.parse(edits['features/worlds.json']).worlds.find((/** @type {{ id: string }} */ r) => r.id === FIXTURE.id);
+    expect(row.walksKey).toBe(FIXTURE.id);
+    expect(edits['test/worldmanifest.test.js']).not.toContain(`walks: DEVSWITCH('${FIXTURE.id}')`);
+  });
+});
+
 describe('scripts/newworld.mjs: the golden fixture world', () => {
   const golden = JSON.parse(read(GOLDEN_FILE));
   it('creates the same five files as the golden file', () => {
@@ -161,8 +171,8 @@ describe('scripts/newworld.mjs --promote: refusals', () => {
     expect(run({ map: `120,${PLACE_R - 1}` })).toThrow(`keep it ${PLACE_R} inside`);
   });
   it('the generator keeps a reserved id\'s walk count in its row, and asks for no gap there', () => {
-    const made = generate({ id: 'bonebrook', name: 'Bone Brook' }, read, exists);
-    expect(JSON.parse(made.edits['features/worlds.json']).worlds.find((/** @type {{ id: string }} */ r) => r.id === 'bonebrook')).toMatchObject({ walksKey: 'bonebrook' });
-    expect(made.edits['test/worldmanifest.test.js']).not.toContain("walks: DEVSWITCH('bonebrook')");
+    const made = generate({ id: 'savanna', name: 'Savanna' }, read, exists);
+    expect(JSON.parse(made.edits['features/worlds.json']).worlds.find((/** @type {{ id: string }} */ r) => r.id === 'savanna')).toMatchObject({ walksKey: 'savanna' });
+    expect(made.edits['test/worldmanifest.test.js']).not.toContain("walks: DEVSWITCH('savanna')");
   });
 });
