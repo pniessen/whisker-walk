@@ -62,3 +62,26 @@ Player actions: 40.
 - Last tries: turn right 110, hold w 1.2, press e, hold w 2.8, turn left 22, hold w 1.6, hold w 0.6, press e, turn left 45, hold w 1.2
 - The judge could not move the game past this step.
 - Picture: ![barrier 1](../pictures/pines-errand-hop-step1.jpg)
+
+## Run 4, 2026-12-11: stuck
+
+Job watched: `pines-errand-hop`. Player: claude-sonnet-5-5 with only the screen, its words and sound captions. The job was NOT finished.
+
+The player's wish: “Hop course”.
+
+Player actions: 60. 
+
+### Steps
+
+| Step | What it asks | Result | Actions |
+|---|---|---|---|
+| 1 | Find the trouble: walk up to whoever needs help, so the job starts | not finished when the session ended | 60 |
+
+### Barriers
+
+#### Barrier 1: step 1, Find the trouble: walk up to whoever needs help, so the job starts
+- The player believed: I went the wrong way. Turn around.
+- The player saw: Water ahead; the dome on the map is behind me.
+- Last tries: hold w 3.5, turn left 90, hold w 3, hold w+a 0.4, hold w 0.9, turn left 90, hold w 2.5, hold w+space 1.5, hold w 1.5, turn right 180
+- The judge could not move the game past this step.
+- Picture: ![barrier 1](../pictures/pines-errand-hop-step1-wish.jpg)
