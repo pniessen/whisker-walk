@@ -41,3 +41,24 @@ Player actions: 40.
 - Last tries: turn left 45, hold w 3.5, turn left 70, hold w 4, turn left 65, hold w 3, hold w+a 1, hold w 0.8, press e, press e
 - The judge could not move the game past this step.
 - Picture: ![barrier 1](../pictures/neighborhood-quest-step1.jpg)
+
+## Run 3, 2026-12-11: stuck
+
+Job watched: `neighborhood-quest`. Player: claude-sonnet-5-5 with only the screen, its words and sound captions. The job was NOT finished.
+
+Player actions: 40. 
+
+### Steps
+
+| Step | What it asks | Result | Actions |
+|---|---|---|---|
+| 1 | Find the trouble: walk up to whoever needs help, so the job starts | not finished when the session ended | 40 |
+
+### Barriers
+
+#### Barrier 1: step 1, Find the trouble: walk up to whoever needs help, so the job starts
+- The player believed: The dog chased me last time. If I creep quietly with shift, maybe I can look for a sock.
+- The player saw: Fenced yard with the doghouse and puppy ahead.
+- Last tries: hold w 0.8, press e, turn right 110, hold w 0.7, turn right 80, hold w+space 0.8, turn right 30, hold w 1.2, press e, hold shift+w 4
+- The judge could not move the game past this step.
+- Picture: ![barrier 1](../pictures/neighborhood-quest-step1.jpg)
