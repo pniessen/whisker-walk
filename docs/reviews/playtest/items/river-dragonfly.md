@@ -30,3 +30,40 @@ Player actions: 68.
 - The player saw: After hop.
 - Last tries: press space, wait 1.5, hold s+space 0.5, wait 2, hold s 1, wait 4, wait 1, wait 1, hold w+space 0.5, wait 1
 - Picture: ![barrier 2](../pictures/river-dragonfly-step3.jpg)
+
+## Run 2, 2026-12-11: stuck
+
+Job watched: `river-dragonfly`. Player: claude-sonnet-5-5 with only the screen, its words and sound captions. The job was finished (blocked steps were moved on by the judge).
+
+Player actions: 85. 
+
+### Steps
+
+| Step | What it asks | Result | Actions |
+|---|---|---|---|
+| 1 | Find the trouble: walk up to whoever needs help, so the job starts | **BLOCKED** | 25 |
+| 2 | Go to the one who is calling or showing something. Meant: “Go to the dragonflies over the stones.” | **BLOCKED** | 25 |
+| 3 | repeat. Meant: “Hop on the stones in the order they landed.” | **BLOCKED** | 25 |
+| 4 | Get up to it. Meant: “They are on the rock. {Act} to hop up.” | done unaided | 6 |
+
+### Barriers
+
+#### Barrier 1: step 1, Find the trouble: walk up to whoever needs help, so the job starts
+- The player believed: A treasure!
+- The player saw: E — pick up a kingfisher feather.
+- Last tries: press e, press e, turn right 90, hold w 4, turn right 80, hold w 3, turn left 20, hold w 1.5, hold s+a 0.6, press e
+- Picture: ![barrier 1](../pictures/river-dragonfly-step1.jpg)
+
+#### Barrier 2: step 2, Go to the one who is calling or showing something
+- The game means the child to think: “Go to the dragonflies over the stones.”
+- The player believed: The real spot may be a bit further this way.
+- The player saw: Map pin's tip is just below the dot. I now face the other way down the river.
+- Last tries: hold space 0.3, wait 3, hold s+a 0.8, wait 3, turn right 180, hold a 0.7, wait 3, hold d+space 0.9, wait 3, hold w 1.5
+- Picture: ![barrier 2](../pictures/river-dragonfly-step2.jpg)
+
+#### Barrier 3: step 3, repeat
+- The game means the child to think: “Hop on the stones in the order they landed.”
+- The player believed: Wait for the ear to change.
+- The player saw: Near blue.
+- Last tries: hold s+space 0.5, wait 2, hold s 0.8, wait 1, hold w+space 0.8, wait 1, hold w+space 0.6, wait 2, hold w+space 0.4, wait 4
+- Picture: ![barrier 3](../pictures/river-dragonfly-step3.jpg)
