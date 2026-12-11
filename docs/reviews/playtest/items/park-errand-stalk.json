@@ -65,6 +65,42 @@
    ],
    "pageErrors": [],
    "error": null
+  },
+  {
+   "n": 3,
+   "date": "2026-12-11",
+   "result": "stuck",
+   "stuck": [
+    1
+   ],
+   "why": "",
+   "done": false,
+   "actions": 47,
+   "steps": [
+    {
+     "step": 0,
+     "kind": "find",
+     "result": "unaided",
+     "actions": 7
+    }
+   ],
+   "barriers": [
+    {
+     "step": 1,
+     "kind": "errand",
+     "meant": null,
+     "think": "See the star, and look for one more pot or bin.",
+     "see": "2 of 3 knocked over. Gold star past the bench on the right.",
+     "screen": "WORDS ON THE SCREEN:\n- 657\n- City Park\n- ✓ Spot 4 animals — 4/4\n- ○ Knock 3 things over — 2/3\n- Walk up to a pot or a bin. Press E.\n- ✓ Say hello to 3 cats — 3/3\n- ←↑↓→/WASD move · Space jump · E do it · V meow · C photo · Esc pause\n- 🦘\n- 🌊\n- 👃\n- 🐱\n\nSOUNDS SINCE YOUR LAST TURN:\n- (none)",
+     "tries": "hold w 2.5, hold w+a 2, hold w 2.2, hold w 3, hold w 2, turn left 140, hold w+a 2.5, hold w+a 1.3, press e, hold w+d 1.5",
+     "picture": "park-errand-stalk-step2.jpg",
+     "gate": [],
+     "holding": null,
+     "otherJob": null
+    }
+   ],
+   "pageErrors": [],
+   "error": null
   }
  ]
 }

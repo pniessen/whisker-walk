@@ -42,3 +42,25 @@ Player actions: 40.
 - Last tries: turn left 70, hold w 3.5, hold w 4, hold w 3, turn right 180, hold w 2.3, hold s+a 0.6, press e, turn right 45, hold w 4
 - The judge could not move the game past this step.
 - Picture: ![barrier 1](../pictures/park-errand-stalk-step1.jpg)
+
+## Run 3, 2026-12-11: stuck
+
+Job watched: `park-errand-stalk`. Player: claude-sonnet-5-5 with only the screen, its words and sound captions. The job was NOT finished.
+
+Player actions: 47. 
+
+### Steps
+
+| Step | What it asks | Result | Actions |
+|---|---|---|---|
+| 1 | Find the trouble: walk up to whoever needs help, so the job starts | done unaided | 7 |
+| 2 | Finish the errand she started | not finished when the session ended | 40 |
+
+### Barriers
+
+#### Barrier 1: step 2, Finish the errand she started
+- The player believed: See the star, and look for one more pot or bin.
+- The player saw: 2 of 3 knocked over. Gold star past the bench on the right.
+- Last tries: hold w 2.5, hold w+a 2, hold w 2.2, hold w 3, hold w 2, turn left 140, hold w+a 2.5, hold w+a 1.3, press e, hold w+d 1.5
+- The judge could not move the game past this step.
+- Picture: ![barrier 1](../pictures/park-errand-stalk-step2.jpg)
