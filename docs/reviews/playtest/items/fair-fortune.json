@@ -1,0 +1,59 @@
+{
+ "id": "fair-fortune",
+ "runs": [
+  {
+   "n": 1,
+   "date": "2026-12-11",
+   "result": "stuck",
+   "stuck": [
+    3
+   ],
+   "why": "",
+   "done": true,
+   "actions": 53,
+   "steps": [
+    {
+     "step": 0,
+     "kind": "find",
+     "result": "unaided",
+     "actions": 10
+    },
+    {
+     "step": 1,
+     "kind": "listen",
+     "result": "unaided",
+     "actions": 8
+    },
+    {
+     "step": 2,
+     "kind": "hunt",
+     "result": "unaided",
+     "actions": 6
+    },
+    {
+     "step": 3,
+     "kind": "carry",
+     "result": "blocked",
+     "actions": 25
+    }
+   ],
+   "barriers": [
+    {
+     "step": 3,
+     "kind": "carry",
+     "meant": "Carry the ball to the light in the tent.",
+     "think": "Walk to the tent.",
+     "see": "Facing the pin.",
+     "screen": "WORDS ON THE SCREEN:\n- 543\n- The Fairground\n- The fortune teller's crystal ball rolled away down the midway!\n- Carry the ball to the light in the tent.\n- 🔮\n- ✨\n- ○\n- E — put the crystal ball down\n- ←↑↓→/WASD move · Space jump · E do it · V meow · C photo · Esc pause\n- 🦘\n- 🌊\n- 👃\n- 🐱\n\nSOUNDS SINCE YOUR LAST TURN:\n- a peep\n- a whisker ping (×2)\n- wind rushing past",
+     "tries": "hold w 2.5, turn left 35, hold w 1.2, turn left 60, hold w 0.7, hold a+s 0.8, press e, turn right 140, turn right 50, hold w 2",
+     "picture": "fair-fortune-step4.jpg",
+     "gate": [],
+     "holding": "fair-ball",
+     "otherJob": null
+    }
+   ],
+   "pageErrors": [],
+   "error": null
+  }
+ ]
+}
