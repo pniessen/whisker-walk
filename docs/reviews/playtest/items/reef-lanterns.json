@@ -236,6 +236,81 @@
    ],
    "pageErrors": [],
    "error": null
+  },
+  {
+   "n": 4,
+   "date": "2026-12-11",
+   "wish": "the dark lanterns",
+   "result": "stuck",
+   "stuck": [
+    0,
+    4
+   ],
+   "why": "",
+   "done": true,
+   "actions": 123,
+   "steps": [
+    {
+     "step": 0,
+     "kind": "find",
+     "result": "blocked",
+     "actions": 60
+    },
+    {
+     "step": 1,
+     "kind": "listen",
+     "result": "unaided",
+     "actions": 10
+    },
+    {
+     "step": 2,
+     "kind": "reach",
+     "result": "unaided",
+     "actions": 2
+    },
+    {
+     "step": 3,
+     "kind": "lead",
+     "result": "confused",
+     "actions": 24
+    },
+    {
+     "step": 4,
+     "kind": "repeat",
+     "result": "blocked",
+     "actions": 25
+    }
+   ],
+   "barriers": [
+    {
+     "step": 0,
+     "kind": "find",
+     "meant": null,
+     "think": "Give it a moment.",
+     "see": "Waiting for any screen to show.",
+     "screen": "WORDS ON THE SCREEN:\n- 565\n- The Reef\n- ○ Pick up 2 treasures — 0/2\n- Find something shiny. Press E.\n- ○ Visit 2 special places — 1/2\n- ○ Play with a yarn ball\n- Ride the seal\n- ←↑↓→/WASD swim · hold Space to float up · E do it · V meow · C photo · Esc pause\n- Marlo’s errand of the day: go and see him.\n- 🦘\n- 🌊\n- 👃\n- 🐱\n\nSOUNDS SINCE YOUR LAST TURN:\n- a whisker ping (×2)",
+     "tries": "turn right 25, hold w 4, hold w 1.5, turn left 105, hold w 3.5, hold w+d 3, turn right 30, hold w 3.5, press escape, wait 2",
+     "picture": "reef-lanterns-step1-wish.jpg",
+     "gate": [],
+     "holding": null,
+     "otherJob": null
+    },
+    {
+     "step": 4,
+     "kind": "repeat",
+     "meant": "Touch the lanterns in the order they lit.",
+     "think": "Listen for the next.",
+     "see": "Watching.",
+     "screen": "WORDS ON THE SCREEN:\n- 615\n- The Reef\n- The lantern corals have gone dark, and the Glow Cave is shining.\n- Touch the lanterns in the order they lit.\n- ✨\n- 🐟\n- 💛\n- ○\n- ←↑↓→/WASD swim · hold Space to float up · E do it · V meow · C photo · Esc pause\n- 🦘\n- 🌊\n- 👃\n- 🐱\n\nSOUNDS SINCE YOUR LAST TURN:\n- (none)",
+     "tries": "turn left 80, hold w 1.2, hold a 1.1, hold s 1.8, wait 2, hold w 1.9, wait 4, hold s 1.6, wait 1, wait 1",
+     "picture": "reef-lanterns-step5-wish.jpg",
+     "gate": [],
+     "holding": null,
+     "otherJob": null
+    }
+   ],
+   "pageErrors": [],
+   "error": null
   }
  ]
 }

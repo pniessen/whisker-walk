@@ -99,3 +99,36 @@ Player actions: 102.
 - The player saw: Facing the far lantern.
 - Last tries: hold d 0.7, hold a 1.8, turn left 90, wait 3, turn right 65, hold s+space 1.8, hold w+d 2.2, hold d 0.5, turn left 20, hold w 1.5
 - Picture: ![barrier 3](../pictures/reef-lanterns-step5.jpg)
+
+## Run 4, 2026-12-11: stuck
+
+Job watched: `reef-lanterns`. Player: claude-sonnet-5-5 with only the screen, its words and sound captions. The job was finished (blocked steps were moved on by the judge).
+
+The player's wish: “the dark lanterns”.
+
+Player actions: 123. 
+
+### Steps
+
+| Step | What it asks | Result | Actions |
+|---|---|---|---|
+| 1 | Find the trouble: walk up to whoever needs help, so the job starts | **BLOCKED** | 60 |
+| 2 | Go to the one who is calling or showing something. Meant: “Swim to the glow in the cave.” | done unaided | 10 |
+| 3 | Get up to it. Meant: “Swim close to the sleeping fish.” | done unaided | 2 |
+| 4 | lead. Meant: “Lead the fish to the dark lanterns.” | done after confusion | 24 |
+| 5 | repeat. Meant: “Touch the lanterns in the order they lit.” | **BLOCKED** | 25 |
+
+### Barriers
+
+#### Barrier 1: step 1, Find the trouble: walk up to whoever needs help, so the job starts
+- The player believed: Give it a moment.
+- The player saw: Waiting for any screen to show.
+- Last tries: turn right 25, hold w 4, hold w 1.5, turn left 105, hold w 3.5, hold w+d 3, turn right 30, hold w 3.5, press escape, wait 2
+- Picture: ![barrier 1](../pictures/reef-lanterns-step1-wish.jpg)
+
+#### Barrier 2: step 5, repeat
+- The game means the child to think: “Touch the lanterns in the order they lit.”
+- The player believed: Listen for the next.
+- The player saw: Watching.
+- Last tries: turn left 80, hold w 1.2, hold a 1.1, hold s 1.8, wait 2, hold w 1.9, wait 4, hold s 1.6, wait 1, wait 1
+- Picture: ![barrier 2](../pictures/reef-lanterns-step5-wish.jpg)
