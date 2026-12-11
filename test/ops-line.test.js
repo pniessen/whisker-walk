@@ -1,6 +1,6 @@
 import { describe, it, expect } from 'vitest';
 import { readFileSync } from 'node:fs';
-import { shipped, nudges, parseCsv, utilization, hardware, mergeRate, flow, capacityLine, parseJobs, parseLanes, parseBacklog, classifyPr, deptKey, fromFiles, lastMerges } from '../scripts/ops/line.mjs';
+import { shipped, nudges, parseCsv, utilization, hardware, mergeRate, flow, capacityLine, parseJobs, parseLanes, parseBacklog, classifyPr, deptKey, fromFiles, lastMerges, panel } from '../scripts/ops/line.mjs';
 import { renderPage } from '../scripts/ops/linepage.mjs';
 
 const fx = (f) => readFileSync(new URL(`./fixtures/ops/${f}`, import.meta.url), 'utf8');
@@ -51,6 +51,24 @@ describe('production line parsing', () => {
     const html = renderPage({ asOf: '2026-12-08T10:00:00Z', backlog: {}, held: [], macs: [{ machine: 'm', capacity: 10, usedUnits: 4, load: 0.3, mem: 50, queued: [{ name: 'q', weight: 2 }], running: [{ name: 'r', weight: 3, minutes: 1 }] }], merges: { prs: [], recent: [] } });
     expect(html).toContain('used 4 of 10 units');
     expect(html).toContain('w3');
+  });
+  it('keeps the page short: what matters up front, the lane rules left out, the rest folded away', () => {
+    const html = renderPage({ asOf: '2026-12-08T10:00:00Z', backlog: {}, held: ['L8 WORLDS: four at once'], paused: true, macs: [{ machine: 'mini', queued: [], running: [{ name: 'r', minutes: 1 }] }], flow: { merged24h: 322, mergedPerHour: 13.4, waiting: 100 }, merges: { prs: [{ number: 7, title: 'x (OWNER APPROVAL: look)', state: 'green' }], recent: ['== train: 1 2'] } });
+    expect(html).not.toContain('L8 WORLDS');
+    expect(html).toMatch(/Waiting for you[\s\S]*#7/);
+    expect(html).toContain('New builds are paused');
+    expect(html.indexOf('<summary>More numbers')).toBeGreaterThan(html.indexOf('Merge line'));
+    expect(html.indexOf('== train')).toBeGreaterThan(html.indexOf('<summary>More numbers'));
+  });
+  it('the terminal view says the same things: headline numbers, what waits for you, no lane rules, short job lists', () => {
+    const jobs = Array.from({ length: 9 }, (_, i) => ({ name: `job-${i}`, minutes: 1 }));
+    const text = panel({ asOf: '2026-12-08T10:00:00Z', backlog: {}, held: ['L8 WORLDS: four at once'], paused: true, macs: [{ machine: 'mini', queued: [], running: jobs }], flow: { merged24h: 322, mergedPerHour: 13.4, waiting: 100 }, merges: { prs: [{ number: 7, title: 'x (OWNER APPROVAL: look)', state: 'green' }, { number: 8, title: 'y', state: 'red' }], recent: [] } });
+    expect(text).not.toContain('L8 WORLDS');
+    expect(text).toMatch(/322 landed in 24 h +100 waiting/);
+    expect(text).toMatch(/WAITING FOR YOU[\s\S]*#7/);
+    expect(text).toMatch(/1 ready .* 1 being repaired/);
+    expect(text).toContain('New builds are paused');
+    expect(text).toContain('+3 more');
   });
   it('works out merges per hour across midnight and compares with finished jobs', () => {
     const log = '23:00 #1 merged as a\n23:30 #2 merged as b\n00:30 #3 merged as c\n== train: 4 00:40';
