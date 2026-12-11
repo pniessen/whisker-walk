@@ -1,0 +1,34 @@
+# story-crystal: Lumi's story (crystal)
+
+## Run 1, 2026-12-11: stuck
+
+Job watched: `story-crystal`. Player: claude-sonnet-5-5 with only the screen, its words and sound captions. The job was finished (blocked steps were moved on by the judge).
+
+Player actions: 93. 
+
+### Steps
+
+| Step | What it asks | Result | Actions |
+|---|---|---|---|
+| 1 | Find the trouble: walk up to whoever needs help, so the job starts | done unaided | 8 |
+| 2 | The story's next step | done after confusion | 17 |
+| 3 | The story's next step | **BLOCKED** | 25 |
+| 4 | The story's next step | **BLOCKED** | 25 |
+| 5 | The story's next step | done unaided | 1 |
+| 6 | The story's next step | done unaided | 11 |
+| 7 | The story's next step | done unaided | 2 |
+| 8 | The story's next step | done unaided | skipped over |
+
+### Barriers
+
+#### Barrier 1: step 3, The story's next step
+- The player believed: The great crystal is probably under the blue beam.
+- The player saw: My cat sits on a stepping stone. The big blue beam is on my left.
+- Last tries: turn left 120, hold w 2, press e, hold w 1.5, turn left 90, hold w 1.5, hold w 0.8, hold w+space 0.8, turn right 90, turn left 70
+- Picture: ![barrier 1](../pictures/story-crystal-step3.jpg)
+
+#### Barrier 2: step 4, The story's next step
+- The player believed: I went west before from the gold crystal. Maybe the nook is east. Turn right to look.
+- The player saw: Rocks in front, wall goes both ways.
+- Last tries: hold w 2, turn right 100, hold w 2, hold w 2, hold w 2, turn left 160, hold w 1.2, hold w 2, press v, turn right 90
+- Picture: ![barrier 2](../pictures/story-crystal-step4.jpg)
