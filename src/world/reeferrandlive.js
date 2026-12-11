@@ -197,7 +197,7 @@ export function createErrandLive(/** @type {{ scene: import('three').Scene, redu
         progression.addPoints?.(0); // the save's own "persist now": it adds nothing
         try { progression.recordSighting?.('rfalbum'); } catch { /* a stand-in save */ }
         say('reef-errand-card', `${E.ALBUM[i][0]} ${SAY['reef.errand.postcard']()}`);
-        if (E.nextPostcard(progression.state.reef.album) < 0) say('reef-errand-full', SAY['reef.errand.full']());
+        if (E.nextPostcard(/** @type {number} */ (progression.state.reef.album)) < 0) say('reef-errand-full', SAY['reef.errand.full']());
       }
       try { progression?.recordSighting?.('rferrand'); } catch { /* a stand-in save */ }
     }

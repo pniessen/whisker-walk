@@ -173,7 +173,7 @@ export function createGreenhouseGuideLive(ctx) {
   }
   /** @param {{ x: number, z: number } | null | undefined} catPos @param {number} t */
   function frameRing(catPos, t) {
-    if (goalMark) { goalMark.update(0, gp && catPos ? gp : null, catPos); ring.visible = false; live.ringOn = false; return; }
+    goalMark?.update(0, gp && catPos ? gp : null, catPos); if (goalMark?.up) { ring.visible = false; live.ringOn = false; return; }
     if (!gp || !catPos) { ring.visible = false; live.ringOn = false; return; }
     const d = Math.hypot(catPos.x - gp.x, catPos.z - gp.z);
     live.ringOn = ring.visible = d < RING_NEAR;
