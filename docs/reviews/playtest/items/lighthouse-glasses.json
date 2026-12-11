@@ -164,6 +164,81 @@
    "barriers": [],
    "pageErrors": [],
    "error": null
+  },
+  {
+   "n": 4,
+   "date": "2026-12-11",
+   "wish": "the keeper's glasses",
+   "result": "stuck",
+   "stuck": [
+    0,
+    1
+   ],
+   "why": "",
+   "done": true,
+   "actions": 106,
+   "steps": [
+    {
+     "step": 0,
+     "kind": "find",
+     "result": "blocked",
+     "actions": 60
+    },
+    {
+     "step": 1,
+     "kind": "listen",
+     "result": "blocked",
+     "actions": 25
+    },
+    {
+     "step": 2,
+     "kind": "follow",
+     "result": "unaided",
+     "actions": 4
+    },
+    {
+     "step": 3,
+     "kind": "reach",
+     "result": "unaided",
+     "actions": 2
+    },
+    {
+     "step": 4,
+     "kind": "carry",
+     "result": "confused",
+     "actions": 14
+    }
+   ],
+   "barriers": [
+    {
+     "step": 0,
+     "kind": "find",
+     "meant": null,
+     "think": "Climb.",
+     "see": "More steps.",
+     "screen": "WORDS ON THE SCREEN:\n- 550\n- Lighthouse Point\n- ○ Take 2 photos — 0/2\n- Press C. Point at an animal. Click.\n- ○ Say hello to 3 cats — 0/3\n- ○ Pounce on 2 animals — 0/2\n- ←↑↓→/WASD move · Space jump · E do it · V meow · C photo · Esc pause\n- 🦘\n- 🌊\n- 👃\n- 🐱\n\nSOUNDS SINCE YOUR LAST TURN:\n- a whisker ping",
+     "tries": "hold w 0.9, turn right 45, hold w 1.2, turn right 35, hold w 1.2, turn right 35, hold w 1, hold w 1.1, turn right 45, hold w 1.1",
+     "picture": "lighthouse-glasses-step1-wish.jpg",
+     "gate": [],
+     "holding": null,
+     "otherJob": null
+    },
+    {
+     "step": 1,
+     "kind": "listen",
+     "meant": "Go to the crab with the glasses.",
+     "think": "The pin should be about ahead-right. Walk and watch the map.",
+     "see": "Free on the grass, with blue paw prints ahead and a sandy beach to the right.",
+     "screen": "WORDS ON THE SCREEN:\n- 550\n- Lighthouse Point\n- The keeper lost her glasses, and a crab is carrying them off!\n- Go to the crab with the glasses.\n- ○\n- ○\n- ○\n- ○\n- ←↑↓→/WASD move · Space jump · E do it · V meow · C photo · Esc pause\n- 🦘\n- 🌊\n- 👃\n- 🐱\n\nSOUNDS SINCE YOUR LAST TURN:\n- a whisker ping (×3)\n- wind rushing past",
+     "tries": "hold d 0.8, hold s+d 1, hold s 1, hold s+d 1, hold s+d 1.5, turn right 145, hold w 2, hold w+d 3, hold d+space 1.5, hold w 3",
+     "picture": "lighthouse-glasses-step2-wish.jpg",
+     "gate": [],
+     "holding": null,
+     "otherJob": null
+    }
+   ],
+   "pageErrors": [],
+   "error": null
   }
  ]
 }

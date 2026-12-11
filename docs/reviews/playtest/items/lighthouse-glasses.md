@@ -69,3 +69,36 @@ Player actions: 45.
 ### Barriers
 
 None.
+
+## Run 4, 2026-12-11: stuck
+
+Job watched: `lighthouse-glasses`. Player: claude-sonnet-5-5 with only the screen, its words and sound captions. The job was finished (blocked steps were moved on by the judge).
+
+The player's wish: “the keeper's glasses”.
+
+Player actions: 106. 
+
+### Steps
+
+| Step | What it asks | Result | Actions |
+|---|---|---|---|
+| 1 | Find the trouble: walk up to whoever needs help, so the job starts | **BLOCKED** | 60 |
+| 2 | Go to the one who is calling or showing something. Meant: “Go to the crab with the glasses.” | **BLOCKED** | 25 |
+| 3 | Follow it to where it goes. Meant: “Follow the crab. Walk, do not run.” | done unaided | 4 |
+| 4 | Get up to it. Meant: “The crab is on the rock. {Act} to hop up.” | done unaided | 2 |
+| 5 | Pick the thing up, or take it where it belongs. Meant: “{Act} to pick up the glasses. Take them home.” | done after confusion | 14 |
+
+### Barriers
+
+#### Barrier 1: step 1, Find the trouble: walk up to whoever needs help, so the job starts
+- The player believed: Climb.
+- The player saw: More steps.
+- Last tries: hold w 0.9, turn right 45, hold w 1.2, turn right 35, hold w 1.2, turn right 35, hold w 1, hold w 1.1, turn right 45, hold w 1.1
+- Picture: ![barrier 1](../pictures/lighthouse-glasses-step1-wish.jpg)
+
+#### Barrier 2: step 2, Go to the one who is calling or showing something
+- The game means the child to think: “Go to the crab with the glasses.”
+- The player believed: The pin should be about ahead-right. Walk and watch the map.
+- The player saw: Free on the grass, with blue paw prints ahead and a sandy beach to the right.
+- Last tries: hold d 0.8, hold s+d 1, hold s 1, hold s+d 1, hold s+d 1.5, turn right 145, hold w 2, hold w+d 3, hold d+space 1.5, hold w 3
+- Picture: ![barrier 2](../pictures/lighthouse-glasses-step2-wish.jpg)
