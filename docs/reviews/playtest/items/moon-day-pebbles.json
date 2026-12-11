@@ -58,6 +58,35 @@
    ],
    "pageErrors": [],
    "error": null
+  },
+  {
+   "n": 3,
+   "date": "2026-12-11",
+   "result": "stuck",
+   "stuck": [
+    0
+   ],
+   "why": "",
+   "done": false,
+   "actions": 40,
+   "steps": [],
+   "barriers": [
+    {
+     "step": 0,
+     "kind": "find",
+     "meant": null,
+     "think": "I'm stuck inside or very close to a box. Back away.",
+     "see": "The screen is just big flat yellow and grey. I can't see my cat.",
+     "screen": "WORDS ON THE SCREEN:\n- 592\n- The Moon\n- ←↑↓→/WASD move · Space jump · E do it · V meow · C photo · Esc pause\n- 🦘\n- 🌊\n- 👃\n- 🐱\n- Pip needs glowing pebbles (2 of 3). Look about 25 m to your left.\n- 25 m\n\nSOUNDS SINCE YOUR LAST TURN:\n- (none)",
+     "tries": "turn left 150, hold w 1.5, press v, turn left 180, hold w 1.8, hold w 0.8, turn right 110, press e, press space, hold s 1.5",
+     "picture": "moon-day-pebbles-step1.jpg",
+     "gate": [],
+     "holding": null,
+     "otherJob": null
+    }
+   ],
+   "pageErrors": [],
+   "error": null
   }
  ]
 }
