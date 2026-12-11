@@ -66,7 +66,8 @@ export function avatarBaseY(ground, cat, player, s) {
 const slopeTarget = { pitch: 0, roll: 0 };
 /** @param {Parameters<typeof groundTilt>[0] | null | undefined} ground @param {THREE.Object3D} cat @param {Player} player @param {{ slopeTilt?: { pitch: number, roll: number }, rideTilt?: { pitch: number, roll: number } | null }} s @param {number} dt */
 export function avatarSlopeTilt(ground, cat, player, s, dt) {
-  if (!ground || ground.flat || s.rideTilt) return s.rideTilt ?? null; // the skateboard leans her with its deck (src/skate/)
+  if (!ground || ground.flat) return s.rideTilt ?? null;
+  if (s.rideTilt) { s.slopeTilt = Object.assign(s.slopeTilt ?? {}, s.rideTilt); return s.rideTilt; } // the skateboard leans her with its deck (src/skate/); the slope's lean then eases on from there
   if (player.perchY > 0) {
     slopeTarget.pitch = 0;
     slopeTarget.roll = 0;

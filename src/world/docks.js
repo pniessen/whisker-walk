@@ -581,5 +581,5 @@ export function build(scene, { water = {} } = /** @type {any} */ ({})) {
   // lobster pots, on their own local uuid stream and adding no record. Last,
   // so its meshes are the scene's last children. See world/docksdressing.js.
   dressDocks(scene, area, { reducedMotion: water.reducedMotion ?? false, quality: water.quality });
-  return skateRecord('docks', area); // ?skate=1: the found boards
+  return skateRecord('docks', area); // the found boards (skateflag.js)
 }

@@ -97,7 +97,7 @@ describe('docks dressing', () => {
   it('adds no record to the area', () => {
     const area = WORLDS.docks.build(new THREE.Scene());
     expect(Object.keys(area).sort()).toEqual([
-      'bounds', 'boxes', 'collectibles', 'colliders', 'critterSpawns', 'groundBounce', 'moments',
+      'bounds', 'boxes', 'collectibles', 'colliders', 'critterSpawns', 'groundBounce', 'life', 'moments', // (life: the skateboard's, skateRecord)
       'name', 'perches', 'pois', 'puddles', 'scenics', 'skyDusk', 'spawn', 'tippables', 'waterFx', 'waters',
     ]);
     // The values themselves: the stubbed-compare case below.
@@ -132,6 +132,10 @@ describe('docks dressing', () => {
       if (k === 'waterFx') {
         // live water objects: same count, same kind
         expect(dressed[k].length, k).toBe(plain[k].length);
+        continue;
+      }
+      if (k === 'life') { // a closure over its own build (the skateboard's, skateRecord): the same kind, never the same function
+        expect(typeof dressed[k], k).toBe(typeof plain[k]);
         continue;
       }
       expect(dressed[k], k).toEqual(plain[k]);

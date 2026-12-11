@@ -504,7 +504,13 @@ describe('the Fairground job: it is dealt, on the flag only, and asks nothing of
     setJobsForced(false);
     try { expect(jobsApply({ areaId: 'fair' })).toBe(false); } finally { setJobsForced(null); }
   });
-  it('the fair has no errand system to quiet (its life is rides and stall games): the area hands back no life of its own', () => {
-    expect(area.life).toBeUndefined();
+  it('the fair has no errand system to quiet (its life is rides and stall games): the only life it hands back is the skateboard\'s, with none of the errand hooks', async () => {
+    const life = area.life({ scene: new THREE.Scene(), player: {} });
+    for (const hook of ['jobQuiet', 'jobOffers', 'restoreErrand', 'job']) expect(life[hook], hook).toBeUndefined();
+    await life.skateReady;
+    life.dispose();
+    const { setSkate } = await import('../src/skateflag.js');
+    setSkate(false);
+    try { expect(world.build(new THREE.Scene()).life).toBeUndefined(); } finally { setSkate(null); }
   });
 });
