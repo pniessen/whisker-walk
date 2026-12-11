@@ -41,3 +41,24 @@ Player actions: 40.
 - Last tries: hold w 4, turn right 25, hold w+space 4, hold w+space 4, hold w 4, turn right 35, hold w 3.5, hold w 2.5, turn right 60, hold d 1.3
 - The judge could not move the game past this step.
 - Picture: ![barrier 1](../pictures/reef-errand-sniff-step1.jpg)
+
+## Run 3, 2026-12-11: stuck
+
+Job watched: `reef-errand-sniff`. Player: claude-sonnet-5-5 with only the screen, its words and sound captions. The job was NOT finished.
+
+Player actions: 40. 
+
+### Steps
+
+| Step | What it asks | Result | Actions |
+|---|---|---|---|
+| 1 | Find the trouble: walk up to whoever needs help, so the job starts | not finished when the session ended | 40 |
+
+### Barriers
+
+#### Barrier 1: step 1, Find the trouble: walk up to whoever needs help, so the job starts
+- The player believed: Get a sparkle on the boat, maybe a second treasure.
+- The player saw: My cat floated over the lid, by the sparkles on the wreck.
+- Last tries: hold w 3, turn right 90, turn right 135, hold w 4, hold w 4, hold w 3, hold w+d 1.8, hold d 1.2, hold w 0.8, hold w 1
+- The judge could not move the game past this step.
+- Picture: ![barrier 1](../pictures/reef-errand-sniff-step1.jpg)
