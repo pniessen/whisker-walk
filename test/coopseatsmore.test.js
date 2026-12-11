@@ -100,7 +100,7 @@ describe('the pillion: cat two on the back of cat one\'s ride', () => {
   const land = (m) => { for (let i = 0; i < 40 && m.seat.leaping; i++) m.seat.carry(1 / 30, m.body, m.player); expect(m.seat.leaping).toBe(false); };
 
   it('every id is one a ride really sets (read from the ride files, so a renamed id cannot slip past)', () => {
-    const src = ['crystalriverlive', 'crystalcartlive', 'snowvillesledlive', 'snowvilleskislive', 'snowvillemobilelive', 'moonsledlive'].map((f) => readSource(`src/world/${f}.js`)).join('\n');
+    const src = ['crystalriverlive', 'crystalcartlive', 'snowvillesledlive', 'snowvilleskislive', 'snowvillemobilelive', 'moonsledlive', 'venicegondola'].map((f) => readSource(`src/world/${f}.js`)).join('\n');
     for (const id of PILLION_RIDES) expect(src, id).toContain(`'${id}'`);
   });
 

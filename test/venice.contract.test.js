@@ -185,3 +185,213 @@ describe('Venice: today\'s errands', () => {
     for (const r of [0, 0.3, 0.6, 0.99]) expect(createGoals(() => r, area).goals).toHaveLength(3);
   });
 });
+
+// ---- slice 2: the gondola ride (venicegondola.js on the ride kit) ------------------------------------------------------------------------------------
+const G = await import('../src/world/venicegondolaplan.js');
+const { createGondolaLive } = await import('../src/world/venicegondola.js');
+const { GONDOLA_LINES } = await import('../src/world/venicegondolawords.js');
+const { bus } = await import('../src/events.js');
+
+const town = build(new THREE.Scene());
+const dry = (x, z) => !P.WATERS.some((w) => x > w.minX && x < w.maxX && z > w.minZ && z < w.maxZ);
+const wet = (x, z) => !dry(x, z);
+/** Every half metre she can walk from the spawn, over the bridges' humps (ground.canStep), without wading. */
+function walkable() {
+  const STEP = 0.5, key = (x, z) => `${Math.round(x / STEP)},${Math.round(z / STEP)}`;
+  const seen = new Set([key(P.VENICE_SPAWN.x, P.VENICE_SPAWN.z)]);
+  const queue = [P.VENICE_SPAWN];
+  while (queue.length) {
+    const { x, z } = queue.pop();
+    for (const [dx, dz] of [[STEP, 0], [-STEP, 0], [0, STEP], [0, -STEP]]) {
+      const nx = x + dx, nz = z + dz, k = key(nx, nz);
+      if (!seen.has(k) && isWalkableAt(town, nx, nz) && town.ground.canStep(x, z, nx, nz)) { seen.add(k); queue.push({ x: nx, z: nz }); }
+    }
+  }
+  return (x, z) => [-STEP, 0, STEP].some((dx) => [-STEP, 0, STEP].some((dz) => seen.has(key(x + dx, z + dz))));
+}
+const reached = walkable();
+
+describe('Venice: the bridges the gondola goes under', () => {
+  it('are walkable humps, flat everywhere else, and no steeper than a walk allows', () => {
+    expect(town.ground.y(0, 6.5)).toBeCloseTo(P.BRIDGE.h);
+    expect(town.ground.y(20.5, -8)).toBeCloseTo(P.BRIDGE.h);
+    expect(town.ground.y(0, 1.5)).toBeCloseTo(0);
+    expect(town.ground.y(0, 24)).toBe(0);
+    for (let z = 1.5; z < 11.5; z += 0.25) expect(Math.abs(town.ground.y(0, z + 0.25) - town.ground.y(0, z))).toBeLessThanOrEqual(0.25 / 3 + 1e-9);
+  });
+  it('can be walked across, and every place of interest is still reached on foot', () => {
+    for (const p of [...P.VENICE_POIS, { x: 0, z: -15 }, { x: 27, z: -8 }]) expect(reached(p.x, p.z), `(${p.x}, ${p.z})`).toBe(true);
+  });
+});
+
+describe('Venice: the gondola\'s plan', () => {
+  const along = () => Array.from({ length: Math.ceil(G.ROUTE_LEN * 4) + 1 }, (_, i) => Math.min(G.ROUTE_LEN, i / 4));
+  it('keeps the whole boat on the water, clear of the moored boats and poles, all the way', () => {
+    for (const s of along()) {
+      const b = G.boatAt(s), f = { x: Math.sin(b.heading), z: Math.cos(b.heading) };
+      for (const u of [-2.2, -1.1, 0, 1.1, 2.2]) {
+        const x = b.x + f.x * u, z = b.z + f.z * u, half = Math.abs(u) > 2 ? 0.1 : 0.45;
+        for (const v of [-half, half]) expect(wet(x - f.z * v, z + f.x * v), `s ${s} u ${u}`).toBe(true);
+        for (const p of P.POLES) expect(Math.hypot(p.x - x, p.z - z), `pole ${p.x},${p.z} at s ${s}`).toBeGreaterThan(half + 0.1);
+        for (const m of P.BOATS) {
+          const du = (x - m.x) * Math.cos(m.yaw) - (z - m.z) * Math.sin(m.yaw), dv = (x - m.x) * Math.sin(m.yaw) + (z - m.z) * Math.cos(m.yaw);
+          expect(Math.abs(du) > 2.6 || Math.abs(dv) > 0.45 + half - 0.05, `moored ${m.x},${m.z} at s ${s}`).toBe(true);
+        }
+      }
+    }
+  });
+  it('goes under both bridges, with room for a sitting cat', () => {
+    const under = along().filter((s) => { const b = G.boatAt(s); return G.bridgeGap(b.x, b.z) === 0; });
+    expect(under.some((s) => G.boatAt(s).z > 5)).toBe(true);
+    expect(under.some((s) => G.boatAt(s).z < -5)).toBe(true);
+    expect(P.BRIDGE.h - P.BRIDGE.thick).toBeGreaterThan(1.25);
+  });
+  it('has dry, free hop-off spots, reached on foot, with a second one beside each, and one near every bit of the route', () => {
+    for (const h of [...G.HOP_SPOTS, ...G.END_SPOTS]) {
+      for (const p of [h, { x: h.x + h.along.x * G.BESIDE, z: h.z + h.along.z * G.BESIDE }]) {
+        expect(dry(p.x, p.z) && isWalkableAt(town, p.x, p.z), `dry ${p.x},${p.z}`).toBe(true);
+        expect(town.ground.y(p.x, p.z), `level ${p.x},${p.z}`).toBeLessThan(0.05);
+        for (const c of town.colliders) expect(Math.hypot(c.x - p.x, c.z - p.z) - c.r, `collider ${c.x},${c.z} at ${p.x},${p.z}`).toBeGreaterThan(0.2);
+        expect(reached(p.x, p.z), `reached ${p.x},${p.z}`).toBe(true);
+      }
+    }
+    for (const s of along()) { const b = G.boatAt(s); expect(Math.min(...G.HOP_SPOTS.map((h) => Math.hypot(h.x - b.x, h.z - b.z))), `s ${s}`).toBeLessThan(6); }
+    for (const l of G.LANDINGS) expect(reached(l.quay.x, l.quay.z)).toBe(true);
+  });
+});
+
+function rig(reducedMotion = false) {
+  const scene = new THREE.Scene();
+  const cat = new THREE.Object3D();
+  const [south, square] = G.LANDINGS;
+  cat.position.set(south.quay.x + 1, 0, south.quay.z);
+  const player = { perchY: 0, inputActive: false, dir: { x: 0, z: 0 }, inputDirection() { return this.dir; }, halt() {} };
+  const live = createGondolaLive({ scene, reducedMotion, player, ground: town.ground });
+  const camera = new THREE.PerspectiveCamera();
+  camera.position.set(-13, 3, 15);
+  const orig = { update: () => {}, late: () => {}, jump: () => false, pawKind: () => null, canBoard: () => true, groundSpot: () => null, riding: null };
+  const session = { cat, perched: null, perchHold: null, leaping: false, fair: orig };
+  let t = 0;
+  const tick = (dt = 1 / 30) => { t += dt; live.update(dt, t, cat.position, camera, session); session.fair.update(dt, t, { cat, player, session }); session.fair.late(dt, t, { cat, player, session }); };
+  const land = () => { for (let i = 0; i < 60 && session.leaping; i++) tick(); expect(session.leaping).toBe(false); };
+  const press = () => { const line = live.promptAt(cat.position); live.interact(); tick(); land(); return line; };
+  const run = () => { for (let i = 0; i < 3600 && live.rider.riding; i++) tick(); expect(live.rider.riding).toBe(false); land(); };
+  const rest = () => { for (let i = 0; i < 3600; i++) tick(); };
+  const at = (p) => cat.position.set(p.x, 0, p.z);
+  tick();
+  return { scene, live, cat, camera, player, session, orig, tick, press, run, rest, at, land, south, square };
+}
+const onSpot = (p, spots) => spots.some((h) => Math.hypot(h.x - p.x, h.z - p.z) < 0.02);
+
+describe('Venice: the gondola ride on a walk', () => {
+  it('stand by the landing, press E: she hops onto the stern, is poled under the bridges to the square, and set down; the way back works the same', () => {
+    const r = rig();
+    const said = [];
+    const off = bus.on('discovery', (e) => said.push(e.label));
+    expect(r.press()).toBe(GONDOLA_LINES['venice.gondola.board']);
+    expect(r.live.rider.riding).toBe(true);
+    expect(r.session.fair.riding).toEqual({ id: 'venice-gondola' });
+    expect(r.player.perchY).toBeCloseTo(0.36);
+    expect(wet(r.cat.position.x, r.cat.position.z)).toBe(true);
+    expect(r.live.promptAt(r.cat.position)).toBe(GONDOLA_LINES['venice.gondola.off']);
+    let low = 0, highest = 0;
+    for (let i = 0; i < 3600 && r.live.rider.riding; i++) {
+      r.tick();
+      if (!r.live.rider.riding) break;
+      // the walk draws her at the town's ground plus perchY (game/avatar.js): on the water, even under a bridge, that is the boat's own height
+      expect(town.ground.y(r.cat.position.x, r.cat.position.z) + r.player.perchY).toBeCloseTo(0.36, 4);
+      expect(r.cat.position.y).toBeCloseTo(0.36, 4);
+      const s = G.boatAt(r.live.rider.ride.s);
+      expect(Math.hypot(r.cat.position.x - s.x, r.cat.position.z - s.z)).toBeLessThan(2.4);
+      if (G.bridgeGap(r.cat.position.x, r.cat.position.z) === 0) { low++; highest = Math.max(highest, r.camera.position.y); }
+    }
+    r.land();
+    expect(low).toBeGreaterThan(20);
+    expect(highest).toBeLessThan(P.BRIDGE.h - P.BRIDGE.thick); // the view goes under the arches too
+    expect([r.cat.position.x, r.cat.position.y, r.cat.position.z]).toEqual([r.square.quay.x, 0, r.square.quay.z]);
+    expect(said).toContain(GONDOLA_LINES['venice.gondola.land']);
+    // and back
+    expect(r.press()).toBe(GONDOLA_LINES['venice.gondola.board']);
+    r.run();
+    expect([r.cat.position.x, r.cat.position.z]).toEqual([r.south.quay.x, r.south.quay.z]);
+    expect(r.session.perched).toBeNull();
+    expect(r.player.perchY).toBe(0);
+    off();
+    r.live.dispose();
+  });
+  it('"Hop off" anywhere puts her on a dry bank (under a bridge: as soon as she is out), and the empty gondola goes on to its landing', () => {
+    let hopped = 0;
+    for (const frames of [1, 90, 200, 330, 450, 600, 720]) {
+      const r = rig();
+      r.press();
+      for (let i = 0; i < frames && r.live.rider.riding; i++) r.tick();
+      if (!r.live.rider.riding) { r.live.dispose(); continue; }
+      hopped++;
+      r.live.promptAt(r.cat.position);
+      r.live.interact();
+      for (let i = 0; i < 300 && r.live.rider.riding; i++) r.tick();
+      r.land();
+      expect(onSpot(r.cat.position, G.HOP_SPOTS), `after ${frames}`).toBe(true);
+      expect(dry(r.cat.position.x, r.cat.position.z)).toBe(true);
+      expect(r.session.perched).toBeNull();
+      r.rest();
+      expect(r.live.rider.ride.s).toBeCloseTo(G.ROUTE_LEN);
+      r.live.dispose();
+    }
+    expect(hopped).toBeGreaterThanOrEqual(4);
+  });
+  it('is never a press met with nothing: at the other landing she calls it, and while it comes she is told', () => {
+    const r = rig();
+    r.at(r.square.quay);
+    expect(r.press()).toBe(GONDOLA_LINES['venice.gondola.call']);
+    expect(r.live.promptAt(r.cat.position)).toBe(GONDOLA_LINES['venice.gondola.coming']);
+    r.live.interact();
+    r.rest();
+    expect(r.press()).toBe(GONDOLA_LINES['venice.gondola.board']);
+    expect(r.live.rider.riding).toBe(true);
+    r.live.dispose();
+  });
+  it('reaches generously round each landing and offers nothing far away', () => {
+    const r = rig();
+    for (const [dx, dz] of [[4, 0], [-4, 0], [0, 1.5], [3, 3]]) expect(r.live.promptAt({ x: r.south.quay.x + dx, y: 0, z: r.south.quay.z + dz }), `${dx},${dz}`).toBe(GONDOLA_LINES['venice.gondola.board']);
+    expect(r.live.promptAt({ x: 0, y: 0, z: 24 })).toBeNull();
+    r.live.dispose();
+  });
+  it('never leaves her in the water or stuck when the walk ends mid-ride (or mid-hop)', () => {
+    for (const frames of [2, 100, 300]) {
+      const r = rig();
+      r.live.promptAt(r.cat.position);
+      r.live.interact();
+      for (let i = 0; i < frames; i++) r.tick();
+      const saved = r.session.fair.groundSpot();
+      if (r.live.rider.riding) expect(onSpot(saved, G.END_SPOTS)).toBe(true);
+      r.live.dispose();
+      expect(dry(r.cat.position.x, r.cat.position.z), `after ${frames}`).toBe(true);
+      expect(r.session.fair).toBe(r.orig);
+      expect(r.session.perched).toBeNull();
+      expect(r.session.leaping).toBe(false);
+      expect(r.player.perchY).toBe(0);
+      expect(r.scene.children).toHaveLength(0);
+    }
+  });
+  it('reduced motion: she still rides, with no bob, no stroke and no wake', () => {
+    const r = rig(true);
+    r.press();
+    const arm = [];
+    for (let i = 0; i < 120; i++) { r.tick(); arm.push(r.live.parts.body.rotation.x); }
+    expect(r.live.rider.ride.s).toBeGreaterThan(3);
+    expect(r.live.parts.wake.visible).toBe(false);
+    expect(r.live.parts.boat.position.y).toBe(0);
+    expect(new Set(arm.slice(0, 20)).size).toBe(1);
+    r.live.dispose();
+  });
+  it('is the place\'s life on a walk, and quiet on a bare build', () => {
+    const scene = new THREE.Scene();
+    const life = town.life({ scene });
+    expect(typeof life.promptAt).toBe('function');
+    expect(scene.getObjectByName('venice:ride-gondola')).toBeDefined();
+    life.dispose();
+    expect(scene.children).toHaveLength(0);
+    expect(town.life().promptAt).toBeUndefined();
+  });
+});

@@ -10,6 +10,7 @@ import { hash01 } from './hashmath.js';
 import { STONE, PALE, SHADE, GLASS, ROOF, WOOD, BLACK, BRICK, LEAD, COPPER, GOLD, RED, WHITE, GREEN, SIDES, createKit, box, cyl, on, arch } from './venicekit.js';
 import { drawHouses, drawHouse, drawPalazzi, drawWashing, windowAt, farWindows } from './venicehouses.js';
 import { drawWaterEdge, drawReflections } from './venicewater.js';
+import { createGondolaLive } from './venicegondola.js';
 
 /** @typedef {import('./venicekit.js').Kit} Kit */
 
@@ -113,7 +114,7 @@ function drawWorkshop(/** @type {Kit} */ kit) {
   }
 }
 
-/** A hump bridge over a deck: a flat stone walk (the cat's feet stay level) between parapets that rise to the middle, with a shadowed arch on each side. */
+/** A little flat bridge over a deck (no boat goes under it): a flat stone walk (the cat's feet stay level) between parapets that rise to the middle, with a shadowed arch on each side. */
 function drawBridge(/** @type {Kit} */ kit, /** @type {{ minX: number, maxX: number, minZ: number, maxZ: number }} */ k, /** @type {'x' | 'z'} */ axis) {
   const [a0, a1] = axis === 'z' ? [k.minZ, k.maxZ] : [k.minX, k.maxX];
   const [c0, c1] = axis === 'z' ? [k.minX, k.maxX] : [k.minZ, k.maxZ];
@@ -143,6 +144,34 @@ function drawBridge(/** @type {Kit} */ kit, /** @type {{ minX: number, maxX: num
   }
 }
 
+/** A bridge a boat goes under: the stone follows the way the cat walks it (veniceplan BRIDGE), with a round arch open over the water, brick sides and a pale coping. */
+function drawHighBridge(/** @type {Kit} */ kit, /** @type {{ minX: number, maxX: number, minZ: number, maxZ: number }} */ k, /** @type {'x' | 'z'} */ axis) {
+  const [a0, a1] = axis === 'z' ? [k.minZ, k.maxZ] : [k.minX, k.maxX];
+  const [c0, c1] = axis === 'z' ? [k.minX, k.maxX] : [k.minZ, k.maxZ];
+  const len = a1 - a0, mid = (a0 + a1) / 2, wide = c1 - c0, cross = (c0 + c1) / 2, B = P.BRIDGE;
+  const w = P.WATERS.find((q) => q.id === (axis === 'z' ? 'grandwater' : 'rio'));
+  const half = w ? (axis === 'z' ? w.maxZ - w.minZ : w.maxX - w.minX) / 2 : len / 4;
+  const top = (/** @type {number} */ u) => B.h * Math.min(1, (len / 2 - Math.abs(u)) / (len / 2 - B.top / 2));
+  const under = (/** @type {number} */ u) => (Math.abs(u) >= half ? 0 : Math.max(0, Math.min(top(u) - B.thick, (B.h - B.thick) * Math.sqrt(1 - (u / half) ** 2))));
+  const run = [...new Set([...Array.from({ length: 45 }, (_, i) => (i / 44 - 0.5) * len), -half, half, -B.top / 2, B.top / 2])].sort((a, b) => a - b);
+  const band = (/** @type {(u: number) => number} */ low, /** @type {(u: number) => number} */ high, /** @type {number} */ thick) => {
+    const shape = new THREE.Shape([...run.map((u) => new THREE.Vector2(u, high(u) + 0.004)), ...[...run].reverse().map((u) => new THREE.Vector2(u, low(u)))]);
+    return new THREE.ExtrudeGeometry(shape, { depth: thick, bevelEnabled: false }).translate(0, 0, -thick / 2).rotateY(-Math.PI / 2); // the run now lies along z
+  };
+  const yaw = axis === 'z' ? 0 : Math.PI / 2;
+  const at = (/** @type {number} */ v) => (axis === 'z' ? [cross + v, 0, mid] : [mid, 0, cross - v]);
+  kit.put('bridges', band(under, top, wide), STONE, at(0), { yaw });
+  for (const s of [-1, 1]) {
+    kit.put('bridges', band(under, (u) => top(u) + 0.34, 0.16), BRICK, at(s * (wide / 2 + 0.02)), { yaw });
+    kit.put('bridges', band((u) => top(u) + 0.34, (u) => top(u) + 0.46, 0.26), PALE, at(s * (wide / 2 + 0.02)), { yaw });
+    kit.put('trim', new THREE.TorusGeometry(1, 0.045, 4, 20, Math.PI).scale(half, B.h - B.thick, 1), PALE, at(s * (wide / 2 + 0.11)), { yaw: yaw + Math.PI / 2 }); // the arch's ring
+  }
+  for (let i = 1; i < 14; i++) { // the step lines
+    const u = (i / 14 - 0.5) * len;
+    kit.put('trim', box(wide - 0.3, 0.02, 0.12), SHADE, axis === 'z' ? [cross, top(u) + 0.012, mid + u] : [mid + u, top(u) + 0.012, cross], { yaw });
+  }
+}
+
 function drawWaterside(/** @type {Kit} */ kit) {
   for (const [x1, z1, x2, z2] of P.QUAY_EDGES) {
     const len = Math.hypot(x2 - x1, z2 - z1);
@@ -150,9 +179,12 @@ function drawWaterside(/** @type {Kit} */ kit) {
   }
   const J = P.DECKS.jetty;
   for (let z = J.minZ + 0.3; z < J.maxZ; z += 0.55) kit.put('bridges', box(J.maxX - J.minX, 0.1, 0.5), WOOD, [(J.minX + J.maxX) / 2, 0.05, z], { tone: hash01(z, 0, 4) * 2 - 1 });
-  drawBridge(kit, P.DECKS.hump, 'z');
   drawBridge(kit, P.DECKS.small, 'z');
-  drawBridge(kit, P.DECKS.rio, 'x');
+  for (const b of P.BRIDGES) drawHighBridge(kit, b.deck, b.axis);
+  for (const k of P.STAGES) { // the gondola's landings: a few planks on the quay
+    const w = k.maxX - k.minX, d = k.maxZ - k.minZ;
+    for (let i = 0.2; i < d; i += 0.4) kit.put('bridges', box(w, 0.06, 0.36), WOOD, [(k.minX + k.maxX) / 2, 0.09, k.minZ + i], { tone: hash01(i, w, 5) * 2 - 1 });
+  }
   drawWaterEdge(kit);
 }
 
@@ -222,6 +254,7 @@ function drawInlay(/** @type {Kit} */ kit) {
 }
 
 ST.b = Object.freeze({
+  life: createGondolaLive,
   draw(/** @type {THREE.Scene} */ scene, /** @type {{ reducedMotion?: boolean }} */ { reducedMotion = false } = {}) {
     const kit = createKit();
     drawWaterside(kit);

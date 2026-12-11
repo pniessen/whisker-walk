@@ -36,6 +36,8 @@ await (await import('../src/world/reefstages.js')).loadReefStages();
 const { build: buildReef } = await import('../src/world/reef.js');
 const { build: buildLighthouse } = await import('../src/world/lighthouse.js');
 const { build: buildDen } = await import('../src/world/den.js');
+await (await import('../src/world/venicestages.js')).loadVeniceStages();
+const { build: buildVenice } = await import('../src/world/venice.js');
 const { buildCat } = await import('../src/cat/model.js');
 const { CATALOG } = await import('../src/progression.js');
 const { castsFromBox, isTransparentMat } = await import('../src/render/rig.js');
@@ -144,6 +146,7 @@ const SCENES = [
   ['crystal', buildCrystal, 46850, 126, 111], // 46,782 / 122 / 107 measured: the whole scene with both dressed cats
   ['reef', buildReef, 72557, 136, 111], // 72,507 / 132 / 107 measured: the whole scene (all three lazy stages loaded) with both dressed cats; over the 70,000 soft couch line by 2,507 (place alone 45,823)
   ['moon', buildMoon, 66700, 141, 118], // 63,500 / 134 / 112 measured: the whole scene (all stages loaded) with both dressed cats, under the 70,000 of the place alone
+  ['venice', buildVenice, 81000, 140, 123], // 80,936 / 136 / 119 measured: the whole scene with both dressed cats (the gondola is the place's life, not counted here)
 ];
 
 const markScene = (withPuff = false) => {

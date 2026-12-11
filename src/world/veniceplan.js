@@ -29,8 +29,24 @@ export const DECKS = freeze({
   jetty: deck(-2, 2, 25.5, 32),
   hump: deck(-2, 2, 1.5, 11.5), // the main bridge over the grand canal
   small: deck(-21.2, -18.8, 1.5, 11.5),
-  rio: deck(16.5, 24.5, -9.6, -6.4), // over the side canal, to the glass workshop
+  rio: deck(15, 26, -9.6, -6.4), // over the side canal, to the glass workshop
 });
+/** The two bridges the gondola goes under: real humps the cat walks over, each a ramp up, a level top over the middle of the water and a ramp down (venice.js's ground). */
+export const BRIDGE = freeze({ h: 1.5, top: 1, thick: 0.1 });
+export const BRIDGES = freeze([freeze({ deck: DECKS.hump, axis: /** @type {const} */ ('z') }), freeze({ deck: DECKS.rio, axis: /** @type {const} */ ('x') })]);
+/** The bridges as ground.js strips. */
+export function bridgeStrips() {
+  return BRIDGES.flatMap(({ deck: k, axis }) => {
+    const [a0, a1] = axis === 'z' ? [k.minZ, k.maxZ] : [k.minX, k.maxX];
+    const cross = axis === 'z' ? (k.minX + k.maxX) / 2 : (k.minZ + k.maxZ) / 2;
+    const width = axis === 'z' ? k.maxX - k.minX : k.maxZ - k.minZ;
+    const lo = (a0 + a1 - BRIDGE.top) / 2, hi = (a0 + a1 + BRIDGE.top) / 2;
+    return [[a0, lo, 0, BRIDGE.h], [lo, hi, BRIDGE.h, BRIDGE.h], [hi, a1, BRIDGE.h, 0]].map(([from, to, y0, y1]) =>
+      (axis === 'z' ? { x0: cross, z0: from, x1: cross, z1: to, width, y0, y1 } : { x0: from, z0: cross, x1: to, z1: cross, width, y0, y1 }));
+  });
+}
+/** The gondola's two landing stages: planks on the quay. */
+export const STAGES = freeze([deck(-14.6, -11.4, 10, 11.5), deck(16.4, 18, -18.6, -15.4)]);
 export const WATERS = freeze([
   freeze({ id: 'lagoon', kind: /** @type {const} */ ('rect'), minX: -60, maxX: 60, minZ: 27, maxZ: 60, shallow: 1.2, decks: freeze([DECKS.jetty]) }),
   freeze({ id: 'grandwater', kind: /** @type {const} */ ('rect'), minX: -60, maxX: 60, minZ: 3, maxZ: 10, shallow: 1.2, decks: freeze([DECKS.hump, DECKS.small]) }),
@@ -119,9 +135,9 @@ export const PALAZZI = freeze([
 export const STEPS = freeze([[-9, 3, 1], [13, 3, 1], [-7, 10, -1], [9, 10, -1], [-12, 27, 1], [13, 27, 1]].map((s) => freeze(s)));
 
 // ---- boats (moored, they do not move yet), mooring poles and lamps ------------------------------------------------------------------------------
-export const BOATS = freeze([[-9, 5.3, 0], [9, 7.7, 0], [-29, 7.7, 0], [13, 5.3, 0], [20.5, -19, Math.PI / 2]].map(([x, z, yaw]) => freeze({ x, z, yaw })));
+export const BOATS = freeze([[-9, 5.3, 0], [9, 7.7, 0], [-29, 7.7, 0], [13, 5.3, 0], [20.5, -28, Math.PI / 2]].map(([x, z, yaw]) => freeze({ x, z, yaw })));
 export const WATERBUS = freeze({ x: 5.4, z: 30.4 });
-export const POLES = freeze([[-6.4, 4.6], [-11.6, 4.6], [6.4, 8.4], [11.6, 8.4], [10.4, 4.6], [15.6, 4.6], [-2.6, 31.6], [2.6, 31.6], [19.4, -15.6], [19.4, -22.4], [-10.8, 28.6], [-13.4, 28.8], [11.6, 28.7], [14.5, 28.5], [-9.4, 8.5], [-4.8, 8.3], [21.7, -3.2]].map(([x, z]) => freeze({ x, z })));
+export const POLES = freeze([[-6.4, 4.6], [-11.6, 4.6], [6.4, 8.4], [11.6, 8.4], [10.4, 4.6], [15.6, 4.6], [-2.6, 31.6], [2.6, 31.6], [21.7, -15.6], [21.7, -22.4], [-10.8, 28.6], [-13.4, 28.8], [11.6, 28.7], [14.5, 28.5], [-9.4, 8.5], [-4.8, 8.3], [21.7, -3.2], [-15.7, 8.5], [-10.2, 8.5], [18.35, -20], [18.35, -14]].map(([x, z]) => freeze({ x, z })));
 export const LAMPS = freeze([[-8.5, 25.8], [9.5, 22], [-10, 22], [-12, 13.9], [14, 13.9], [-6, -1.6], [12, -1.6], [-6, -20], [6, -20], [26, -6]].map(([x, z]) => freeze({ x, z })));
 
 // ---- everything solid --------------------------------------------------------------------------------------------------------------------------

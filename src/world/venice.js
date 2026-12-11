@@ -2,13 +2,14 @@
 // VENICE (World Tour stop 1, slice 1: the place). A made-up canal town after Venice: the cat steps off the water bus onto a lagoon promenade, takes a lane over a hump bridge
 // across the grand canal to a paved square with a bell tower, a domed front, an arcade and a winged cat on a column, and crosses the side canal to a glass workshop. This file
 // holds the sky, the stone ground, the paths, the square and the water (waders get the shallows; the bridges and the jetty are dry decks); everything drawn on them is the lazy
-// stage (venicestageb.js). Behind ?venice=1 only: no catalog row, no map place, no gate, no walk count, no save key. Slice 1 has no life: pigeons, boats that move and the story
-// are later slices (docs/research/2026-12-08-world-landmarks-pack.md section 8). Draws no random number and reads no clock; builds in withLocalUuids. Plan: veniceplan.js.
+// stage (venicestageb.js). Behind ?venice=1 only: no catalog row, no map place, no gate, no walk count, no save key. Its life so far is the gondola ride (venicegondola.js, with the stage); pigeons and the
+// story are later slices (docs/research/2026-12-08-world-landmarks-pack.md section 8). Draws no random number and reads no clock; builds in withLocalUuids. Plan: veniceplan.js.
 // =============================================================================
 
 import * as b from './builder.js';
 import { withLocalUuids } from './localuuids.js';
 import { createWater } from '../render/water.js';
+import { createGround } from '../ground.js';
 import * as P from './veniceplan.js';
 import { ST } from './venicestages.js'; // the stage's slot (filled by its chunk, loaded with this one: areas.js)
 
@@ -36,11 +37,13 @@ export function build(/** @type {import('three').Scene} */ scene, { water = {} }
       return h;
     });
     ST.b?.draw?.(scene, { reducedMotion: water.reducedMotion });
+    const ground = createGround({ strips: P.bridgeStrips() }); // flat but for the two bridges the gondola goes under
     return {
       name: P.VENICE_NAME,
       bounds: { ...P.VENICE_BOUNDS },
       spawn: { ...P.VENICE_SPAWN },
       colliders: P.veniceColliders(),
+      ground,
       waters: [...P.WATERS],
       waterFx,
       perches: [],
@@ -55,7 +58,7 @@ export function build(/** @type {import('three').Scene} */ scene, { water = {} }
       puddles: [],
       groundBounce: P.LOOK.stone,
       skyDusk: { top: 0x2f3f6a, horizon: 0xc4849a },
-      life: () => ({ update() {}, dispose() {} }),
+      life: (/** @type {Record<string, unknown>} */ ctx = {}) => (ctx.scene ? ST.b?.life?.(ctx) : null) ?? { update() {}, dispose() {} },
     };
   });
 }
