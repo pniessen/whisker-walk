@@ -1,0 +1,62 @@
+<!doctype html>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>River cloud shade (G-2)</title>
+<style>body { margin: 0; background: #1c2431; } canvas { display: block; }</style>
+<script type="module">
+  // The River's cloud shadows (src/world/moorshade.js, salt 7731) from a walking cat's height.
+  // ?view=bank|bridge, &t=seconds of the water clock, &off=1 takes the shade out (the "before"), &w=390&h=844.
+  import * as THREE from 'three';
+  import { buildEnvMap } from '/src/render/materials.js';
+  import { setTextureTier } from '/src/render/textures.js';
+  import { createWind } from '/src/render/wind.js';
+  import { createSun, createFill, assignShadowCasters } from '/src/render/rig.js';
+  import { createShadowFit } from '/src/render/shadowfit.js';
+  import { buildCat } from '/src/cat/model.js';
+  import * as river from '/src/world/river.js';
+
+  const q = new URLSearchParams(location.search);
+  const W = Number(q.get('w') || 390), H = Number(q.get('h') || 844);
+  const T = Number(q.get('t') || 0);
+  // [cat x, cat z, look-at x, look-at z, camera back, camera height]
+  const VIEWS = {
+    bank: [river.SPAWN.x, river.SPAWN.z, river.SPAWN.x + 6, river.SPAWN.z - 24, 6, 6],
+    bridge: [-23.4, -24.5, -23.4, -2, 3.6, 7],
+  };
+  const [cx, cz, lx, lz, back, high] = VIEWS[q.get('view') || 'bank'];
+
+  const renderer = new THREE.WebGLRenderer({ antialias: true, preserveDrawingBuffer: true });
+  renderer.setSize(W, H);
+  renderer.shadowMap.enabled = true;
+  renderer.toneMapping = THREE.ACESFilmicToneMapping;
+  renderer.toneMappingExposure = 1.1;
+  document.body.appendChild(renderer.domElement);
+  const tier = { name: 'high', envIntensity: 0.45 };
+  setTextureTier(tier);
+  const scene = new THREE.Scene();
+  scene.environment = buildEnvMap(renderer);
+  scene.environmentIntensity = tier.envIntensity;
+  const sun = createSun();
+  scene.add(sun);
+  const area = river.build(scene, { water: { quality: tier, reducedMotion: false }, wind: createWind({ reducedMotion: true }) });
+  scene.add(createFill(area.groundBounce));
+  assignShadowCasters(scene);
+  scene.background = new THREE.Color(0xbcd6ea);
+  const ground = scene.children.find((c) => c.userData.ground);
+  if (q.has('off')) ground.userData.cloudShade.z = 0;
+  else area.waterFx[0].update(T);
+
+  const cat = buildCat('tabby');
+  const yaw = Math.atan2(lx - cx, lz - cz);
+  cat.position.set(cx, 0, cz);
+  cat.rotation.y = yaw + Math.PI;
+  scene.add(cat);
+  const camera = new THREE.PerspectiveCamera(60, W / H, 0.1, 300);
+  camera.position.set(cx - Math.sin(yaw) * back, high, cz - Math.cos(yaw) * back);
+  camera.lookAt(cx + Math.sin(yaw) * 6, 0.2, cz + Math.cos(yaw) * 6);
+  createShadowFit(sun, camera, { radius: 20, mapSize: 2048 }).update?.(cat.position);
+  renderer.render(scene, camera);
+  window.__shot = (name) => { renderer.render(scene, camera); return name; };
+  window.__ready = true;
+  document.title = 'ready';
+</script>
