@@ -64,3 +64,32 @@ Player actions: 40.
 - Last tries: turn right 90, hold w 1.8, hold w+d 0.8, turn right 60, hold w 1.5, hold a 1, hold a+s 0.7, hold s 0.8, press e, hold s+d 0.8
 - The judge could not move the game past this step.
 - Picture: ![barrier 1](../pictures/snowville-day-otter-step1.jpg)
+
+## Run 4, 2026-12-11: stuck
+
+Job watched: `snowville-day-otter`. Player: claude-sonnet-5-5 with only the screen, its words and sound captions. The job was NOT finished.
+
+The player's wish: “the sliding otter”.
+
+Player actions: 60. 
+
+### Steps
+
+| Step | What it asks | Result | Actions |
+|---|---|---|---|
+| 1 | Find the trouble: walk up to whoever needs help, so the job starts | not finished when the session ended | 60 |
+
+### Barriers
+
+#### Barrier 1: step 1, Find the trouble: walk up to whoever needs help, so the job starts
+- The player believed: Face it. Maybe creeping up softly lets me get really close.
+- The player saw: An otter ahead with the duck.
+- Last tries: turn left 30, hold w 0.7, press c, click picture, turn left 50, turn left 35, click picture, press c, turn left 80, turn left 8
+- The judge could not move the game past this step.
+- Picture: ![barrier 1](../pictures/snowville-day-otter-step1-wish.jpg)
+
+### Page errors
+
+- WrongDocumentError: The root document of this element is not valid for pointer lock.
+- WrongDocumentError: The root document of this element is not valid for pointer lock.
+- WrongDocumentError: The root document of this element is not valid for pointer lock.
