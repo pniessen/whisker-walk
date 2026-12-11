@@ -63,3 +63,25 @@ Player actions: 44.
 ### Barriers
 
 None.
+
+## Run 4, 2026-12-11: passed
+
+Job watched: `river-duckling`. Player: claude-sonnet-5-5 with only the screen, its words and sound captions. The job was finished (blocked steps were moved on by the judge).
+
+The player's wish: “the lost duckling”.
+
+Player actions: 50. 
+
+### Steps
+
+| Step | What it asks | Result | Actions |
+|---|---|---|---|
+| 1 | Find the trouble: walk up to whoever needs help, so the job starts | done unaided | 7 |
+| 2 | Go to the one who is calling or showing something. Meant: “Follow the mama duck to the pond.” | done unaided | 10 |
+| 3 | wade. Meant: “Wade into the pond after the mama duck.” | done after confusion | 14 |
+| 4 | search. Meant: “Walk into the swaying reeds to find the duckling.” | done unaided | 1 |
+| 5 | lead. Meant: “Walk slowly to the pond. The duckling follows.” | done after confusion | 18 |
+
+### Barriers
+
+None.
