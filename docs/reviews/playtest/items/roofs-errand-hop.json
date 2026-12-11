@@ -94,6 +94,38 @@
    ],
    "pageErrors": [],
    "error": null
+  },
+  {
+   "n": 4,
+   "date": "2026-12-11",
+   "wish": "Hop course",
+   "result": "stuck",
+   "stuck": [
+    0
+   ],
+   "why": "",
+   "done": false,
+   "actions": 60,
+   "steps": [],
+   "barriers": [
+    {
+     "step": 0,
+     "kind": "find",
+     "meant": null,
+     "think": "Hop onto it.",
+     "see": "Box ahead.",
+     "screen": "WORDS ON THE SCREEN:\n- 540\n- The Rooftops\n- ✓ Spot 4 animals — 4/4\n- ○ Take 2 photos — 0/2\n- Press C. Point at an animal. Click.\n- ○ Dig up a treasure\n- ←↑↓→/WASD move · Space jump · E do it · V meow · C photo · Esc pause\n- 🦘\n- 🌊\n- 👃\n- 🐱\n\nSOUNDS SINCE YOUR LAST TURN:\n- a whoosh\n- a soft thud",
+     "tries": "hold w 4, hold w+a+space 1, press escape, click 515, hold a 1.2, hold w 4, hold s 1.5, turn right 90, turn left 35, hold w+space 0.8",
+     "picture": "roofs-errand-hop-step1-wish.jpg",
+     "gate": [],
+     "holding": null,
+     "otherJob": null
+    }
+   ],
+   "pageErrors": [
+    "WrongDocumentError: The root document of this element is not valid for pointer lock."
+   ],
+   "error": null
   }
  ]
 }

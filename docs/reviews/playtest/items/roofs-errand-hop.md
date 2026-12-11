@@ -63,3 +63,30 @@ Player actions: 40.
 - Last tries: hold a 1.1, press e, hold d 0.5, press e, hold w 1.5, hold s 0.8, hold w+d 0.6, hold w 2.5, hold w+d 1.8, hold w+d 1.3
 - The judge could not move the game past this step.
 - Picture: ![barrier 1](../pictures/roofs-errand-hop-step1.jpg)
+
+## Run 4, 2026-12-11: stuck
+
+Job watched: `roofs-errand-hop`. Player: claude-sonnet-5-5 with only the screen, its words and sound captions. The job was NOT finished.
+
+The player's wish: “Hop course”.
+
+Player actions: 60. 
+
+### Steps
+
+| Step | What it asks | Result | Actions |
+|---|---|---|---|
+| 1 | Find the trouble: walk up to whoever needs help, so the job starts | not finished when the session ended | 60 |
+
+### Barriers
+
+#### Barrier 1: step 1, Find the trouble: walk up to whoever needs help, so the job starts
+- The player believed: Hop onto it.
+- The player saw: Box ahead.
+- Last tries: hold w 4, hold w+a+space 1, press escape, click 515, hold a 1.2, hold w 4, hold s 1.5, turn right 90, turn left 35, hold w+space 0.8
+- The judge could not move the game past this step.
+- Picture: ![barrier 1](../pictures/roofs-errand-hop-step1-wish.jpg)
+
+### Page errors
+
+- WrongDocumentError: The root document of this element is not valid for pointer lock.
