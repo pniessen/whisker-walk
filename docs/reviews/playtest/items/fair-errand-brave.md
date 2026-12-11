@@ -21,3 +21,24 @@ Player actions: 40.
 - The game was holding another job at the time (one job at a time): story-fair
 - The judge could not move the game past this step.
 - Picture: ![barrier 1](../pictures/fair-errand-brave-step1.jpg)
+
+## Run 2, 2026-12-11: stuck
+
+Job watched: `fair-errand-brave`. Player: claude-sonnet-5-5 with only the screen, its words and sound captions. The job was NOT finished.
+
+Player actions: 40. 
+
+### Steps
+
+| Step | What it asks | Result | Actions |
+|---|---|---|---|
+| 1 | Find the trouble: walk up to whoever needs help, so the job starts | not finished when the session ended | 40 |
+
+### Barriers
+
+#### Barrier 1: step 1, Find the trouble: walk up to whoever needs help, so the job starts
+- The player believed: Face them.
+- The player saw: Cats on the left.
+- Last tries: wait 4, wait 4, wait 4, wait 4, wait 4, wait 4, wait 4, wait 4, press space, turn left 45
+- The judge could not move the game past this step.
+- Picture: ![barrier 1](../pictures/fair-errand-brave-step1.jpg)

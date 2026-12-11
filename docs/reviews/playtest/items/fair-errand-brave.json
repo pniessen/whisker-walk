@@ -31,6 +31,35 @@
    ],
    "pageErrors": [],
    "error": null
+  },
+  {
+   "n": 2,
+   "date": "2026-12-11",
+   "result": "stuck",
+   "stuck": [
+    0
+   ],
+   "why": "",
+   "done": false,
+   "actions": 40,
+   "steps": [],
+   "barriers": [
+    {
+     "step": 0,
+     "kind": "find",
+     "meant": null,
+     "think": "Face them.",
+     "see": "Cats on the left.",
+     "screen": "WORDS ON THE SCREEN:\n- 589\n- The Fairground\n- ✓ Visit 2 special places — 2/2\n- ○ Sit in a box\n- Walk into a cardboard box and stop.\n- ○ Say hello to 3 cats — 1/3\n- ←↑↓→/WASD move · Space jump · E do it · V meow · C photo · Esc pause\n- 🦘\n- 🌊\n- 👃\n- 🐱\n\nSOUNDS SINCE YOUR LAST TURN:\n- (none)",
+     "tries": "wait 4, wait 4, wait 4, wait 4, wait 4, wait 4, wait 4, wait 4, press space, turn left 45",
+     "picture": "fair-errand-brave-step1.jpg",
+     "gate": [],
+     "holding": null,
+     "otherJob": null
+    }
+   ],
+   "pageErrors": [],
+   "error": null
   }
  ]
 }
