@@ -50,7 +50,7 @@ export function cardinalNote(audio, k = 0, gain = 1) { // two tiny falling "tew"
 export const small17Count = count(createSmall17);
 export function createSmall17({ put, audio = null, rung = 'high', motion = true, now = null, rich = false, dry = false }) {
   const lite = rung === 'lite'; const nL = lite ? SMALL17.lamps.nLite : SMALL17.lamps.n;
-  const o = {}; let N = 0; const take = (k, c) => { o[k] = N; N += c; };
+  const o = /** @type {Record<string, number>} */ ({}); let N = 0; const take = (k, c) => { o[k] = N; N += c; };
   take('card', 2); take('lamp', nL * 3);
   const st = { count: N, mate: rareMate(now ?? new Date(), rich), scare: 0, away: 0, last: -1, notes: 0, pos: { x: 0, y: 0, z: 0, mx: 0, my: 0, mz: 0 }, nextNote: 9, shown: { card: 0, lamp: 0 } };
   if (dry) return { count: N, offsets: o, state: st };

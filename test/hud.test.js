@@ -831,6 +831,13 @@ describe('the goals\' how line', () => {
     expect(goalsEl().innerHTML.match(/class="goal /g)).toHaveLength(3);
   });
 
+  it('a goal title with markup in it comes out as text', () => {
+    const hud = createHud();
+    hud.setGoals([{ id: 'x', text: '<b>&"', progress: 0, target: 1, done: false }]);
+    expect(goalsEl().innerHTML).toContain('○ &lt;b&gt;&amp;&quot;</div>');
+    expect(goalsEl().innerHTML).not.toContain('<b>');
+  });
+
   it('a goal with no how line (a duo goal) gets none', () => {
     expect(goalHowHtml({ id: 'duo-greet', text: 'Together: greet 5 cats' })).toBe('');
     expect(goalHowHtml({ how: '__proto__' })).toBe('');
