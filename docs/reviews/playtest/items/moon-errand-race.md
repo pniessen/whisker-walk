@@ -63,3 +63,26 @@ Player actions: 40.
 - Last tries: hold w 2.5, turn left 90, hold w 4, hold w 2.5, hold w 2.3, turn right 75, hold w 1.3, hold w 0.6, hold w 0.4, hold w+space 2.5
 - The judge could not move the game past this step.
 - Picture: ![barrier 1](../pictures/moon-errand-race-step1.jpg)
+
+## Run 4, 2026-12-11: stuck
+
+Job watched: `moon-errand-race`. Player: claude-sonnet-5-5 with only the screen, its words and sound captions. The job was NOT finished.
+
+The player's wish: “Zoomies race”.
+
+Player actions: 60. 
+
+### Steps
+
+| Step | What it asks | Result | Actions |
+|---|---|---|---|
+| 1 | Find the trouble: walk up to whoever needs help, so the job starts | not finished when the session ended | 60 |
+
+### Barriers
+
+#### Barrier 1: step 1, Find the trouble: walk up to whoever needs help, so the job starts
+- The player believed: The edge is blocking me. Jump while walking.
+- The player saw: I walked a long time but stayed at the edge of the big dip. My cat is stuck.
+- Last tries: hold w 1.5, turn left 150, hold w 4, turn left 145, hold w 4, turn right 25, hold w 4, hold w 4, hold w 4, hold w+space 2.5
+- The judge could not move the game past this step.
+- Picture: ![barrier 1](../pictures/moon-errand-race-step1-wish.jpg)

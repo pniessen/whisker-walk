@@ -94,6 +94,36 @@
    ],
    "pageErrors": [],
    "error": null
+  },
+  {
+   "n": 4,
+   "date": "2026-12-11",
+   "wish": "Zoomies race",
+   "result": "stuck",
+   "stuck": [
+    0
+   ],
+   "why": "",
+   "done": false,
+   "actions": 60,
+   "steps": [],
+   "barriers": [
+    {
+     "step": 0,
+     "kind": "find",
+     "meant": null,
+     "think": "The edge is blocking me. Jump while walking.",
+     "see": "I walked a long time but stayed at the edge of the big dip. My cat is stuck.",
+     "screen": "WORDS ON THE SCREEN:\n- 627\n- The Moon\n- ←↑↓→/WASD move · Space jump · E do it · V meow · C photo · Esc pause\n- 🦘\n- 🌊\n- 👃\n- 🐱\n- Jump farther than your best on the hop lane, about 25 m ahead.\n\nSOUNDS SINCE YOUR LAST TURN:\n- a whoosh\n- a soft thud\n- wind rushing past",
+     "tries": "hold w 1.5, turn left 150, hold w 4, turn left 145, hold w 4, turn right 25, hold w 4, hold w 4, hold w 4, hold w+space 2.5",
+     "picture": "moon-errand-race-step1-wish.jpg",
+     "gate": [],
+     "holding": null,
+     "otherJob": null
+    }
+   ],
+   "pageErrors": [],
+   "error": null
   }
  ]
 }
