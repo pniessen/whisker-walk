@@ -87,6 +87,36 @@
    ],
    "pageErrors": [],
    "error": null
+  },
+  {
+   "n": 4,
+   "date": "2026-12-11",
+   "wish": "Be brave",
+   "result": "stuck",
+   "stuck": [
+    0
+   ],
+   "why": "",
+   "done": false,
+   "actions": 60,
+   "steps": [],
+   "barriers": [
+    {
+     "step": 0,
+     "kind": "find",
+     "meant": null,
+     "think": "Biff could be in the part I haven't seen.",
+     "see": "Back by the forge. Stars not visited are north-east.",
+     "screen": "WORDS ON THE SCREEN:\n- 594\n- The Crystal Cave\n- ○ Pick up 2 treasures — 0/2\n- Find something shiny. Press E.\n- ○ Take 2 photos — 0/2\n- ○ Play with a yarn ball\n- 🏠\n- Press Esc when you want to go home.\n- ←↑↓→/WASD move · Space jump · E do it · V meow · C photo · Esc pause\n- 🦘\n- 🌊\n- 👃\n- 🐱\n- Lumi’s errand of the day: go and see her.\n\nSOUNDS SINCE YOUR LAST TURN:\n- a whisker ping (×2)",
+     "tries": "hold w 1.2, hold w 4, turn left 80, turn left 8, hold w 3.5, turn left 140, turn right 22, hold w 4, hold w 4, turn left 142",
+     "picture": "docks-errand-brave-step1-wish.jpg",
+     "gate": [],
+     "holding": null,
+     "otherJob": null
+    }
+   ],
+   "pageErrors": [],
+   "error": null
   }
  ]
 }

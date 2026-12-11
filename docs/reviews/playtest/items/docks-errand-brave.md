@@ -62,3 +62,26 @@ Player actions: 40.
 - Last tries: press e, turn left 75, turn left 10, hold w 2.2, turn right 70, hold w 3, turn right 35, hold w 3.5, turn right 6, hold w 2.5
 - The judge could not move the game past this step.
 - Picture: ![barrier 1](../pictures/docks-errand-brave-step1.jpg)
+
+## Run 4, 2026-12-11: stuck
+
+Job watched: `docks-errand-brave`. Player: claude-sonnet-5-5 with only the screen, its words and sound captions. The job was NOT finished.
+
+The player's wish: “Be brave”.
+
+Player actions: 60. 
+
+### Steps
+
+| Step | What it asks | Result | Actions |
+|---|---|---|---|
+| 1 | Find the trouble: walk up to whoever needs help, so the job starts | not finished when the session ended | 60 |
+
+### Barriers
+
+#### Barrier 1: step 1, Find the trouble: walk up to whoever needs help, so the job starts
+- The player believed: Biff could be in the part I haven't seen.
+- The player saw: Back by the forge. Stars not visited are north-east.
+- Last tries: hold w 1.2, hold w 4, turn left 80, turn left 8, hold w 3.5, turn left 140, turn right 22, hold w 4, hold w 4, turn left 142
+- The judge could not move the game past this step.
+- Picture: ![barrier 1](../pictures/docks-errand-brave-step1-wish.jpg)
