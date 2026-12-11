@@ -29,6 +29,35 @@
    ],
    "pageErrors": [],
    "error": null
+  },
+  {
+   "n": 2,
+   "date": "2026-12-11",
+   "result": "stuck",
+   "stuck": [
+    0
+   ],
+   "why": "",
+   "done": false,
+   "actions": 40,
+   "steps": [],
+   "barriers": [
+    {
+     "step": 0,
+     "kind": "find",
+     "meant": null,
+     "think": "Press E.",
+     "see": "\"E — pick up the yarn ball\". Ball right by my paws.",
+     "screen": "WORDS ON THE SCREEN:\n- 510\n- Treehouse Village\n- ○ Take 2 photos — 0/2\n- Press C. Point at an animal. Click.\n- ○ Play with a yarn ball\n- ○ Visit 2 special places — 0/2\n- E — put the yarn ball down\n- ←↑↓→/WASD move · Space jump · E do it · V meow · C photo · Esc pause\n- 🦘\n- 🌊\n- 👃\n- 🐱\n\nSOUNDS SINCE YOUR LAST TURN:\n- a \"found it\" chime",
+     "tries": "hold w+d 2.5, hold d 1, hold w 2.5, hold up 2, hold s+a 1.5, hold a 2, turn left 28, hold w 1.5, hold a 1.2, press e",
+     "picture": "treehouse-errand-sniff-step1.jpg",
+     "gate": [],
+     "holding": "yarn",
+     "otherJob": null
+    }
+   ],
+   "pageErrors": [],
+   "error": null
   }
  ]
 }
