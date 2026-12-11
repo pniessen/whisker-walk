@@ -20,3 +20,21 @@ Player actions: 25.
 - Last tries: turn right 30, hold w 3, turn right 180, hold w 3, turn right 40, hold w 1.3, press e, press e, wait 3, hold d+space 0.6
 - The judge could not move the game past this step.
 - Picture: ![barrier 1](../pictures/story-longdry-gorge-step1.jpg)
+
+## Run 2, 2026-12-11: passed
+
+Job watched: `story-longdry-gorge`. Player: claude-sonnet-5-5 with only the screen, its words and sound captions. The job was finished (blocked steps were moved on by the judge).
+
+Player actions: 29. 
+
+### Steps
+
+| Step | What it asks | Result | Actions |
+|---|---|---|---|
+| 1 | Find the trouble: walk up to whoever needs help, so the job starts | done after confusion | 25 |
+| 2 | The story's next step | done unaided | skipped over |
+| 3 | The story's next step | done unaided | skipped over |
+
+### Barriers
+
+None.
