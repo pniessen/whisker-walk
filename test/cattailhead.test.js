@@ -8,7 +8,10 @@ import { GLANCE, busy } from '../src/cat/headlife.js';
 import { headBoxIn } from '../src/cat/headbox.js';
 import { TAIL, SKULL } from '../src/cat/torso.js';
 import { whiskerPose, WHISKER } from '../src/cat/whiskerlife.js';
-import { installIdleLife } from '../src/cat/idlelife.js';
+import { tapLow } from '../src/cat/tailtap.js';
+import { SALTS } from '../src/cat/salts.js';
+import { slotEvent, installIdleLife } from '../src/cat/idlelife.js';
+import { readSource } from './helpers/readsrc.js';
 import { WATCH, watchStep, watchStop, watchTip } from '../src/cat/watchtip.js';
 
 // The tail's mood and the head's life (src/cat/taillife.js, headlife.js): look only, installed by the game at
@@ -386,6 +389,194 @@ describe('the whiskers pay attention (cat motion, look only)', () => {
   });
 });
 
+describe('the impatient tail tap (cat motion round 9, look only)', () => {
+  const SALT = SALTS.tailTap;
+  const STEP = 1 / 30;
+  const LINK = 0.05; // the lowered carriage's bend of each link
+  // a seed whose slot is open at 7 s and 10 s: she has waited 6 s, so the tap starts as soon as it may
+  const earlySeed = (from = 1) => { for (let s = from; ; s++) if (slotEvent(s, SALT, 120, 0.75, [25, 25], 10) >= 0 && slotEvent(s, SALT, 120, 0.75, [25, 25], 7) >= 0) return s; };
+  const waiter = (seed, breed = 'tabby', wear = undefined, opts = undefined, over = {}) => {
+    const cat = buildCat(breed, wear, opts);
+    const s = session(over);
+    cat.userData.walkOf = () => s;
+    cat.userData.idleSeed = seed;
+    return cat;
+  };
+  /** one run from `from`: returns the times the tap began; `each(t, record)` follows every frame */
+  const watch = (cat, from, seconds, { state = 'follow', speed = 0, rm = false, each = () => {} } = {}) => {
+    const starts = [];
+    let on = false;
+    for (let t = from; t < from + seconds; t += STEP) {
+      animateCat(cat, state, t, speed, rm);
+      const r = cat.userData.tailTap;
+      if (r?.w > 0 && !on) starts.push(t);
+      on = !!(r?.w > 0);
+      each(t, r);
+    }
+    return starts;
+  };
+
+  it('is deterministic per seed, and only about once in two minutes', () => {
+    const a = watch(waiter(5), 1, 600), b = watch(waiter(5), 1, 600), c = watch(waiter(6), 1, 600);
+    expect(a).toEqual(b);
+    expect(a.length).toBeGreaterThan(0);
+    expect(a.length).toBeLessThanOrEqual(5);
+    expect(a.every((t, i) => !i || t - a[i - 1] > 25)).toBe(true);
+    expect(c).not.toEqual(a);
+  });
+
+  it('starts only after six seconds of standing, never sooner', () => {
+    const starts = watch(waiter(earlySeed()), 1, 30);
+    expect(starts.length).toBe(1);
+    expect(starts[0] - 1).toBeGreaterThanOrEqual(6 - 0.2);
+  });
+
+  it('lasts 2 to 2.5 s with two or three taps on an even 0.5 s beat, easing in and out', () => {
+    const counts = new Set();
+    for (let seed = earlySeed(); counts.size < 2 && seed < 600; seed = earlySeed(seed + 1)) {
+      const cat = waiter(seed);
+      const peaks = [];
+      let prev = 0, rising = false, first = -1, last = -1, wMax = 0;
+      watch(cat, 1, 30, { each: (t, r) => {
+        if (!(r.w > 0)) return;
+        if (first < 0) first = t;
+        last = t;
+        wMax = Math.max(wMax, r.w);
+        const up = -cat.userData.parts.tailPivots[3].rotation.x;
+        if (rising && up < prev - 0.05) { peaks.push(t); rising = false; }
+        if (up > prev + 0.05) rising = true;
+        prev = up;
+      } });
+      expect(first).toBeGreaterThan(0);
+      expect(wMax).toBeGreaterThan(0.99);
+      expect(peaks.length).toBeGreaterThanOrEqual(2);
+      expect(peaks.length).toBeLessThanOrEqual(3);
+      peaks.slice(1).forEach((p, i) => expect(Math.abs(p - peaks[i] - 0.5)).toBeLessThan(STEP * 1.5));
+      expect(last - first).toBeGreaterThan(1.9);
+      expect(last - first).toBeLessThan(2.6);
+      counts.add(peaks.length);
+    }
+    expect([...counts].sort()).toEqual([2, 3]);
+    expect(tapLow(0, 3)).toBe(0);
+    expect(tapLow(2.5, 3)).toBe(0);
+    expect(tapLow(1.2, 3)).toBe(1);
+  });
+
+  it('puts the tip on the ground at every drop, on every breed and a kitten, and never under it', () => {
+    const seed = earlySeed();
+    const cases = [...['tabby', 'siamese', 'persian', 'mainecoon', 'robbie', 'd2', 'digit'].map((b) => [b]), ['digit', undefined, { kitten: true }]];
+    for (const [breed, wear, opts] of cases) {
+      const cat = waiter(seed, breed, wear, opts);
+      let low = Infinity, high = -Infinity, drops = 0;
+      watch(cat, 1, 20, { each: (t, r) => {
+        const s = (t - r.t0 - 0.5) % 0.5;
+        if (!(r.w > 0.99) || !(s >= 0.35 && s < 0.35 + STEP)) return;
+        const y = lowest(cat); // the cat stands on y = 0
+        low = Math.min(low, y); high = Math.max(high, y); drops++;
+      } });
+      expect(drops, breed).toBeGreaterThanOrEqual(2);
+      expect(low, `${breed} never through the ground`).toBeGreaterThan(-0.002);
+      expect(high, `${breed} reaches it`).toBeLessThan(0.005);
+    }
+  });
+
+  it('lifts the last two links by 1.3 and 0.7 rad over the lowered carriage', () => {
+    const cat = waiter(earlySeed());
+    let most = [0, 0];
+    watch(cat, 1, 20, { each: (t, r) => {
+      if (!(r.w > 0.99)) return;
+      const P = cat.userData.parts.tailPivots;
+      most = [Math.max(most[0], LINK - P[3].rotation.x), Math.max(most[1], LINK - P[4].rotation.x)];
+    } });
+    expect(Math.abs(most[0] - 1.3)).toBeLessThan(0.06);
+    expect(Math.abs(most[1] - 0.7)).toBeLessThan(0.06);
+  });
+
+  it('turns the idle life\'s tail off while it runs; the tip twitch is there otherwise', () => {
+    installIdleLife();
+    try {
+      const cat = waiter(earlySeed());
+      let during = 0, other = 0;
+      watch(cat, 1, 60, { each: (t, r) => {
+        const y = Math.abs(cat.userData.parts.tailPivots[4].rotation.y);
+        if (r.w > 0.999) during = Math.max(during, y); else if (!(r.w > 0)) other = Math.max(other, y);
+      } });
+      expect(during).toBeLessThan(1e-9);
+      expect(other).toBeGreaterThan(0.01);
+    } finally { setIdleLife(null, (cat, t) => t); }
+  });
+
+  it('never starts while moving, in another pose, with reduced motion, or while anything is on', () => {
+    const seed = earlySeed();
+    const none = (cat, o) => expect(watch(cat, 1, 30, o)).toEqual([]);
+    none(waiter(seed), { speed: 0.5 });
+    none(waiter(seed), { speed: 1.5 });
+    for (const state of ['perch', 'requestPet', 'nap', 'stalk', 'groom']) none(waiter(seed), { state });
+    none(waiter(seed), { rm: true });
+    none(waiter(seed, 'tabby', undefined, undefined, { fight: {} }));
+    none(waiter(seed, 'tabby', undefined, undefined, { job: { active: true } }));
+    none(waiter(seed, 'tabby', undefined, undefined, { storyCard: { isOpen: () => true } }));
+    expect(watch(waiter(seed), 1, 30).length, 'the control starts').toBe(1);
+    const other = buildCat('tabby'); other.userData.idleSeed = seed; // not her own cat
+    none(other);
+    none(waiter(seed, 'hagrid'));
+  });
+
+  it('never while she looks at a friend or greets one', () => {
+    const friend = new THREE.Group(); friend.position.set(1.2, 0, -1.2);
+    let overlap = 0, glanced = 0;
+    for (const seed of [earlySeed(), earlySeed(earlySeed() + 1)]) {
+      const cat = waiter(seed, 'tabby', undefined, undefined, { remotes: { list: [{ group: friend }] } });
+      let was = 0;
+      watch(cat, 1, 240, { each: (t, r) => {
+        if (cat.userData.headLife.w > 0.01) glanced++;
+        if (r?.w > 0 && !(was > 0) && (cat.userData.headLife.w > 0.01 || cat.userData.greeting)) overlap++; // at its start
+        was = r?.w;
+      } });
+    }
+    expect(glanced, 'she did look').toBeGreaterThan(0);
+    expect(overlap).toBe(0);
+  });
+
+  it('gives way when she moves: the weight eases out, never snaps', () => {
+    const cat = waiter(earlySeed());
+    let t = 1;
+    while (!(cat.userData.tailTap?.w > 0.99)) animateCat(cat, 'follow', t += STEP, 0, false);
+    const ws = [];
+    for (let i = 0; i < 12; i++) { animateCat(cat, 'follow', t += STEP, 1.5, false); ws.push(cat.userData.tailTap.w); }
+    expect(ws[0]).toBeGreaterThan(0.5);
+    expect(ws.at(-1)).toBe(0);
+    expect(ws.every((w, i) => !i || w <= ws[i - 1] + 1e-9)).toBe(true);
+  });
+
+  it('is not made over a cape, a coat or a back item', () => {
+    const seed = earlySeed();
+    const BARE = { collar: null, head: null, face: null, neck: null, body: null, back: null, feet: null };
+    for (const wear of [{ ...BARE, body: 'cape' }, { ...BARE, body: 'hoodie' }, { ...BARE, back: 'wings' }]) {
+      const cat = waiter(seed, 'tabby', wear);
+      expect(watch(cat, 1, 30), JSON.stringify(wear)).toEqual([]);
+    }
+  });
+
+  it('leaves the cat\'s place alone and allocates nothing per frame', () => {
+    const cat = waiter(earlySeed());
+    const g = cat.position.clone(), rot = cat.rotation.toArray(), sc = cat.scale.clone();
+    const bodyAt = cat.userData.parts.body.position.toArray();
+    watch(cat, 1, 3);
+    const r = cat.userData.tailTap, meshes = r.meshes, keep = r.keep;
+    watch(cat, 4, 20);
+    expect(cat.userData.tailTap).toBe(r);
+    expect(r.meshes).toBe(meshes);
+    expect(r.keep).toBe(keep);
+    expect(cat.position.equals(g)).toBe(true);
+    expect(cat.rotation.toArray()).toEqual(rot);
+    expect(cat.scale.equals(sc)).toBe(true);
+    expect(cat.userData.parts.body.position.toArray()).toEqual(bodyAt);
+    const src = readSource('src/cat/tailtap.js');
+    expect(src.slice(src.indexOf('const dt = t - r.t')).match(/\bnew\b|=> |\[\.\.\./g) ?? []).toEqual([]);
+  });
+});
+
 // The watching tail tip (src/cat/watchtip.js). The idle life is on here too: its twitch moves the same two links.
 describe('the watching tail tip (cat motion, look only)', () => {
   beforeAll(installIdleLife);
@@ -396,7 +587,8 @@ describe('the watching tail tip (cat motion, look only)', () => {
   function pair(type) {
     const critter = { type, group: new THREE.Group() };
     const a = watcher({ critters: { list: [critter] } }, false).cat, b = watcher({}, false).cat;
-    for (const cat of [a, b]) Object.assign(cat.userData, { idleSeed: SEED, idleRate: 1, idleStart: 0 });
+    // `cape` holds the tail tap (cat/tailtap.js) off both: b, with nothing to look at, would tap while a watches
+    for (const cat of [a, b]) Object.assign(cat.userData, { idleSeed: SEED, idleRate: 1, idleStart: 0, cape: true });
     const move = (t) => critter.group.position.set(1.2 + 0.3 * Math.sin(t * 3), 0, -1.2);
     return { a, b, move };
   }

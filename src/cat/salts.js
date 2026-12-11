@@ -17,7 +17,7 @@
 //   195        elder-cat design (open PR)
 //   200, 201   round 7, tail-up approach
 //   240        round 6, chatter
-//   250, 251   round 9, tail tap
+//   251        round 9, tail tap (250 is built: tailTap; 251 only if a second coin is needed)
 //   260, 261   round 9, double-take
 //   270, 280   snow paws design (open PR), cold paw and shiver (a drift channel would be the next number up)
 //   271, 272   round 10 design (open PR), air sniff and lip-lick: 271 clashes with a drift channel for the cold paw
@@ -33,6 +33,8 @@ export const SALTS = Object.freeze({
   askTilt: 131, askPaw: 137,
   // taillife.js: the swish's drift, and the stalk flick
   tailSwish: 211, tailFlick: 212,
+  // tailtap.js: the impatient tail tap
+  tailTap: 250,
   // headlife.js: the glance at something, and the drift of the head's roll in it
   headGlance: 227, headRollDrift: 228,
   // watchtip.js: which glances swing the tail's tip, and the drift of the swing's size
