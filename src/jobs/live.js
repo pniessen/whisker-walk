@@ -3,6 +3,7 @@
 // Wires the pure core (recipe, kinds, runner, ladder, pick, jobsave, joblog, jobtext) to the machinery (cue sounds, sparkle, watchers,
 // movers, actors, the help ladder, the opening glimpse, the job box, the finish). The hard rule: NO text between the premise and the finish.
 // The world, the cat's body and sound guide the player; this file never calls hud.toast, hud.setHint or hud.setObjective.
+// (A screen reader is told the premise once, through a hidden region of the job's own that sighted players never see: announce.js.)
 // =============================================================================
 import { validateJob } from './recipe.js';
 import { createJobRun } from './runner.js';
@@ -18,6 +19,7 @@ import { createCueSounds } from './cuesound.js';
 import { createSparkle } from './sparkle.js';
 import { createLadderLive, ladderAim } from './ladderlive.js';
 import { createGlimpseLive } from './glimpselive.js';
+import { createPremiseVoice } from './announce.js';
 import { enterKind, updateKind, exitKind, resetKind, canInteract, makeCast, SEARCH } from './kindslive.js';
 import { phrase, THREE, buildCat, animateCat, aimHead, buildCritter, litMaterial, recordJobDone } from './tools.js';
 /** @typedef {import('../types/jobs.js').XZ} XZ */
@@ -163,7 +165,7 @@ function buildJob(/** @type {JobCtx} */ ctx, /** @type {(() => void)[]} */ undo)
   const clock = createLadder();
   const ladder = createLadderLive({ session, sparkle, cues, scent: session.scent, seed, clock: () => now, player });
   const box = createJobBox(/** @type {HTMLElement} */ (ctx.hudRoot), { reduced, onTap: () => api.ask() });
-  undo.push(() => box.dispose());
+  const voice = createPremiseVoice(ctx.hudRoot, premiseText); undo.push(() => box.dispose(), () => voice.dispose());
   const showBox = () => box.set({ heading: premiseText, stamps: run.stamps(), current: run.index });
   showBox(); const wait = firstStepWait(recipe.steps[0], recipe.steps[1], session.cat?.position); // from where she stands as the card comes
 
@@ -301,7 +303,7 @@ function buildJob(/** @type {JobCtx} */ ctx, /** @type {(() => void)[]} */ undo)
     now = t;
     cues.update(catPos, (camera?.getWorldDirection ? (dir ??= camera.position.clone(), camera.getWorldDirection(dir), Math.atan2(-/** @type {NonNullable<typeof dir>} */ (dir).x, -/** @type {NonNullable<typeof dir>} */ (dir).z)) : 0));
     sparkle.update(dt); cue?.tick(dt);
-    tickCrowd();
+    tickCrowd(); voice.tick(dt); // (before the glimpse's early return: she is told as it plays)
     if (sessionEnd) { sessionEnd.left -= dt; if (sessionEnd.left <= 0) { const r = sessionEnd.resolve; sessionEnd = null; r(); } }
     if (finishing) {
       if (endingLeft >= 0) {
@@ -420,7 +422,7 @@ function buildJob(/** @type {JobCtx} */ ctx, /** @type {(() => void)[]} */ undo)
       safe(() => { if (sessionEnd) { const r = sessionEnd.resolve; sessionEnd = null; r(); } });
       safe(() => cues.dispose());
       safe(() => sparkle.dispose());
-      safe(() => box.dispose());
+      safe(() => box.dispose()); safe(() => voice.dispose());
       session.notice = null;
       session.autoTrot = null;
     },
