@@ -20,3 +20,21 @@ Player actions: 40.
 - Last tries: hold s 1.2, hold d 0.7, hold w 2, hold w 1.5, hold w+d 1.2, hold w 0.7, turn left 100, hold w+a 1.3, hold w+a 1.5, turn right 110
 - The judge could not move the game past this step.
 - Picture: ![barrier 1](../pictures/moon-day-bound-step1.jpg)
+
+## Run 2, 2026-12-11: passed
+
+Job watched: `moon-day-bound`. Player: claude-sonnet-5-5 with only the screen, its words and sound captions. The job was finished (blocked steps were moved on by the judge).
+
+Player actions: 17. 
+
+### Steps
+
+| Step | What it asks | Result | Actions |
+|---|---|---|---|
+| 1 | Find the trouble: walk up to whoever needs help, so the job starts | done after confusion | 13 |
+| 2 | Do it | done unaided | skipped over |
+| 3 | Do it | done unaided | skipped over |
+
+### Barriers
+
+None.
