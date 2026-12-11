@@ -29,6 +29,35 @@
    ],
    "pageErrors": [],
    "error": null
+  },
+  {
+   "n": 2,
+   "date": "2026-12-11",
+   "result": "stuck",
+   "stuck": [
+    0
+   ],
+   "why": "",
+   "done": false,
+   "actions": 40,
+   "steps": [],
+   "barriers": [
+    {
+     "step": 0,
+     "kind": "find",
+     "meant": null,
+     "think": "Walk toward the ladder side.",
+     "see": "Still on the shelf, ladder is below on the left.",
+     "screen": "WORDS ON THE SCREEN:\n- 520\n- The Old House\n- ○ Visit 2 special places — 1/2\n- Go to a ☆ on the map.\n- ○ Take 2 photos — 0/2\n- ○ Knock 3 things over — 0/3\n- 🏠\n- Press Esc when you want to go home.\n- E — hop down\n- ←↑↓→/WASD move · Space jump · E do it · V meow · C photo · Esc pause\n- 🦘\n- 🌊\n- 👃\n- 🐱\n\nSOUNDS SINCE YOUR LAST TURN:\n- a whisker ping (×2)\n- a creak",
+     "tries": "hold a+space 0.8, turn left 75, hold w+space 0.8, turn left 55, hold w+space 0.8, hold a+w+space 1.2, hold a 1.5, hold s 1.3, hold w+space 1, hold s+a 1",
+     "picture": "house-errand-brave-step1.jpg",
+     "gate": [],
+     "holding": null,
+     "otherJob": null
+    }
+   ],
+   "pageErrors": [],
+   "error": null
   }
  ]
 }
