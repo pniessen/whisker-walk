@@ -108,6 +108,43 @@
    ],
    "pageErrors": [],
    "error": null
+  },
+  {
+   "n": 4,
+   "date": "2026-12-11",
+   "wish": "The Blackbirds’ Tree",
+   "result": "stuck",
+   "stuck": [
+    1
+   ],
+   "why": "",
+   "done": false,
+   "actions": 35,
+   "steps": [
+    {
+     "step": 0,
+     "kind": "find",
+     "result": "unaided",
+     "actions": 10
+    }
+   ],
+   "barriers": [
+    {
+     "step": 1,
+     "kind": "story",
+     "meant": null,
+     "think": "The first words said E is 'do it/sniff'. Sniffing might find what the birds need.",
+     "see": "My cat by a twig at the oak. No button shown.",
+     "screen": "WORDS ON THE SCREEN:\n- 645\n- City Park\n- Deliver the letter 📨 53 m\n- ○ Dig up a treasure\n- Stand still to sniff. Follow the paw prints. Dig!\n- ○ Spot 4 animals — 1/4\n- ○ Get a head scratch\n- You found a view: oak branch lookout +8 🐾\n- You found a GOLDEN MOUSE! 🥇 +50 🐾\n- E — pick up a downy feather from way up high\n- ←↑↓→/WASD move · Space jump · E do it · V meow · C photo · Esc pause\n- 🦘\n- 🌊\n- 👃\n- 🐱\n\nPOP-UP MESSAGES THAT CAME AND WENT:\n- You found a view: oak branch lookout  +8 🐾\n- You found a GOLDEN MOUSE! 🥇  +50 🐾\n\nSOUNDS SINCE YOUR LAST TURN:\n- a whisker ping (×2)\n- a cat meows\n- a chime (×2)\n- a happy fanfare\n- a soft thud",
+     "tries": "hold w+d 0.7, press e, hold s+a 0.4, hold d+w 0.6, hold s+a 0.7, hold d 0.3, press escape, hold s+d 0.9, hold w+a+space 0.8, press e",
+     "picture": "story-park-step2-wish.jpg",
+     "gate": [],
+     "holding": null,
+     "otherJob": null
+    }
+   ],
+   "pageErrors": [],
+   "error": null
   }
  ]
 }

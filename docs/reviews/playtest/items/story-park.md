@@ -65,3 +65,27 @@ Player actions: 33.
 - Last tries: press escape, hold a 0.4, press e, press space, hold w+space 0.7, hold w+space 0.8, hold w+space 1.3, hold w+space 0.8, hold s 1.5, turn right 10
 - The judge could not move the game past this step.
 - Picture: ![barrier 1](../pictures/story-park-step2.jpg)
+
+## Run 4, 2026-12-11: stuck
+
+Job watched: `story-park`. Player: claude-sonnet-5-5 with only the screen, its words and sound captions. The job was NOT finished.
+
+The player's wish: “The Blackbirds’ Tree”.
+
+Player actions: 35. 
+
+### Steps
+
+| Step | What it asks | Result | Actions |
+|---|---|---|---|
+| 1 | Find the trouble: walk up to whoever needs help, so the job starts | done unaided | 10 |
+| 2 | The story's next step | not finished when the session ended | 25 |
+
+### Barriers
+
+#### Barrier 1: step 2, The story's next step
+- The player believed: The first words said E is 'do it/sniff'. Sniffing might find what the birds need.
+- The player saw: My cat by a twig at the oak. No button shown.
+- Last tries: hold w+d 0.7, press e, hold s+a 0.4, hold d+w 0.6, hold s+a 0.7, hold d 0.3, press escape, hold s+d 0.9, hold w+a+space 0.8, press e
+- The judge could not move the game past this step.
+- Picture: ![barrier 1](../pictures/story-park-step2-wish.jpg)
