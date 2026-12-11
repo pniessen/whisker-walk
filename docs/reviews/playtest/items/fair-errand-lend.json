@@ -31,6 +31,37 @@
    ],
    "pageErrors": [],
    "error": null
+  },
+  {
+   "n": 2,
+   "date": "2026-12-11",
+   "result": "stuck",
+   "stuck": [
+    0
+   ],
+   "why": "",
+   "done": false,
+   "actions": 40,
+   "steps": [],
+   "barriers": [
+    {
+     "step": 0,
+     "kind": "find",
+     "meant": null,
+     "think": "Walk to the star.",
+     "see": "Turned back.",
+     "screen": "WORDS ON THE SCREEN:\n- 675\n- The Fairground\n- ✓ Say hello to 3 cats — 3/3\n- ✓ Visit 2 special places — 2/2\n- ✓ Spot 4 animals — 4/4\n- 😺\n- Press V to call a cat over.\n- Nice view: the caterpillar coaster +8 🐾\n- Errand done: Visit 2 special places +15 🐾\n- ←↑↓→/WASD move · Space jump · E do it · V meow · C photo · Esc pause\n- 🦘\n- 🌊\n- 👃\n- 🐱\n\nPOP-UP MESSAGES THAT CAME AND WENT:\n- Nice view: the caterpillar coaster  +8 🐾\n- Errand done: Visit 2 special places  +15 🐾\n\nSOUNDS SINCE YOUR LAST TURN:\n- a chime (×2)\n- a happy fanfare",
+     "tries": "press e, turn right 180, hold w 3, hold w+d 2, hold w 2.5, hold w 3, hold w 2, hold w 1.5, turn right 160, hold w 1",
+     "picture": "fair-errand-lend-step1.jpg",
+     "gate": [
+      "story-fair"
+     ],
+     "holding": null,
+     "otherJob": null
+    }
+   ],
+   "pageErrors": [],
+   "error": null
   }
  ]
 }
