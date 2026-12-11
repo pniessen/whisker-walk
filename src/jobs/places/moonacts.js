@@ -9,6 +9,7 @@
 // =============================================================================
 import { registerActor, registerStepFx } from '../kindslive.js';
 import { registerEnding } from '../shared.js';
+import { stayWith } from '../stay.js';
 import { THREE, litMaterial } from '../tools.js';
 import { bake, boxTris, prismTris, freeProp } from './docksprops.js';
 import { CRATER, MUM_AT, PIP_RIM, PIP_SPEED, PIP_WAIT_FAR, PIP_WAIT_NEAR, BOUNCE, BOUNCE_PATH, BABY_START, BABY_RUN, PILLARS, standAt } from './moondata.js';
@@ -319,6 +320,7 @@ function homeEnding(/** @type {EndingCtx} */ ctx) {
       quiet?.update?.(dt);
       return t >= (reduced ? 1.4 : 2.8);
     },
+    stay: stayWith(ctx, { at: MUM_AT, actors: [mum, baby], settle: () => quiet?.dispose?.(), cheer: () => { mum?.call?.(); baby?.call?.(); }, every: 4, lift: 2, dist: 5, height: 2 }),
     dispose() { sparkle?.hide?.('moon-end'); mum?.dispose?.(); baby?.dispose?.(); quiet?.dispose?.(); },
   };
 }

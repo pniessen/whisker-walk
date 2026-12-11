@@ -974,6 +974,20 @@ describe('R3: the lanterns, the school and the parade', () => {
     expect(errors(rig2)).toEqual([]);
     rig2.dispose();
   });
+  it('with the cue marks on (the default) step 4 puts a halo and a column on each coral and lights them, drawn with the walk\'s own three.js set', () => {
+    setCuesForced(true);
+    const rig = reefRig(lan);
+    for (let i = 0; i < 3; i++) rig.credit(i);
+    // each coral's two marks by their vertex counts (other marks stand there too): the halo's 32 triangles and the column's 8
+    const marks = () => R.LANTERNS.map((p) => rig.scene.children.filter((o) => o.isMesh && o.position.x === p.x && o.position.z === p.z).map((o) => o.geometry.attributes.position.count).filter((n) => n === 96 || n === 24).sort((a, b) => a - b));
+    const lit = new Set();
+    for (let f = 0; f < 60; f++) { rig.frames(1); rig.hooks.lanterns.forEach((v, i) => { if (v === 1) lit.add(i); }); }
+    expect(errors(rig)).toEqual([]);
+    expect(marks()).toEqual([[24, 96], [24, 96], [24, 96]]);
+    expect(lit.size).toBe(3);
+    rig.dispose();
+    expect(marks()).toEqual([[], [], []]);
+  });
   it('the parade at a normal speed is untouched: 20 s, no job (the story\'s own replay)', () => {
     const rig = reefRig(null, { jobActive: false });
     expect(rig.life.house.start({ own: true })).toBe(true);

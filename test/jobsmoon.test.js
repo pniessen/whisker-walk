@@ -398,12 +398,14 @@ describe('the Moon job: the little one and the mum', () => {
     r.job.credit({ job: JOB.id, step: 0 }); r.frames(3);
     expect(ml().filter((o) => o.visible)).toHaveLength(2);
   });
-  it('the finish: the two glow brighter, a chime, no error, and they are freed with the ending', () => {
+  it('the finish: the two glow brighter, a chime, no error, and they stay until the walk ends', () => {
     const r = rig();
     for (let i = 0; i < JOB.steps.length; i++) { r.frames(2); r.job.credit({ job: JOB.id, step: i }); }
     r.frames(10);
     expect(scene.children.filter((o) => o.name === 'moon-moonling')).toHaveLength(2);
     r.frames(60);
+    expect(scene.children.filter((o) => o.name === 'moon-moonling'), 'still there').toHaveLength(2);
+    r.job.dispose();
     expect(scene.children.filter((o) => o.name === 'moon-moonling')).toHaveLength(0);
     expect(r.note.mock.calls).toEqual([]);
   });
@@ -523,6 +525,7 @@ describe('the Moon: Pip\'s postcard, the written guide, the arrow and the goal r
     expect(r.note.mock.calls).toEqual([]);
     expect(w.life.base.goal().g.kind).toBe('cave'); // (the scene is over: the Moon is itself again, but for the postcard)
     expect(props(w.sc)).toEqual([]);
+    r.job.dispose(); // (the walk ends: the two who stayed go with it)
     w.life.dispose();
   });
   it('the story gate: the Moon deals no job until step 8 (the reply), and the gate row is the mission\'s own number', () => {
