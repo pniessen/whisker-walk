@@ -29,6 +29,42 @@
    ],
    "pageErrors": [],
    "error": null
+  },
+  {
+   "n": 2,
+   "date": "2026-12-11",
+   "result": "stuck",
+   "stuck": [
+    1
+   ],
+   "why": "",
+   "done": false,
+   "actions": 76,
+   "steps": [
+    {
+     "step": 0,
+     "kind": "find",
+     "result": "confused",
+     "actions": 36
+    }
+   ],
+   "barriers": [
+    {
+     "step": 1,
+     "kind": "errand",
+     "meant": null,
+     "think": "Say hello to Paprika.",
+     "see": "A black cat called Paprika on the left.",
+     "screen": "WORDS ON THE SCREEN:\n- 581\n- The Gorge\n- ○ Take 2 photos — 0/2\n- Press C. Point at an animal. Click.\n- ○ Pick up 2 treasures — 1/2\n- ○ Visit 2 special places — 0/2\n- 🧶\n- Run into the ball to bat it.\n- E — touch noses with Paprika\n- ←↑↓→/WASD move · Space jump · E do it · V meow · C photo · Esc pause\n- 🦘\n- 🌊\n- 👃\n- 🐱\n\nSOUNDS SINCE YOUR LAST TURN:\n- a trill",
+     "tries": "hold w 3, turn left 80, hold w 4, hold w 4, turn left 40, hold w 4, turn right 110, hold w 3, turn right 65, turn left 25",
+     "picture": "gorge-errand-hop-step2.jpg",
+     "gate": [],
+     "holding": null,
+     "otherJob": null
+    }
+   ],
+   "pageErrors": [],
+   "error": null
   }
  ]
 }
