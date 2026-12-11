@@ -103,3 +103,29 @@ Player actions: 78.
 - The player saw: The pin has slid down-left, behind me. So the stand is not it.
 - Last tries: hold shift+w 4, turn right 140, hold shift+w+a 3, hold shift+w 3, turn right 90, hold shift+w+d 2.5, hold shift+w 2.2, hold shift+w+d 1, press e, turn right 175
 - Picture: ![barrier 2](../pictures/fair-tune-step4-wish.jpg)
+
+## Run 5, 2026-12-11: stuck
+
+Job watched: `fair-tune`. Player: claude-sonnet-5-5 with only the screen, its words and sound captions. The job was finished (blocked steps were moved on by the judge).
+
+The player's wish: “the music box's tune”.
+
+Player actions: 43. 
+
+### Steps
+
+| Step | What it asks | Result | Actions |
+|---|---|---|---|
+| 1 | Find the trouble: walk up to whoever needs help, so the job starts | done unaided | 5 |
+| 2 | Go to the one who is calling or showing something. Meant: “Go behind the merry-go-round and listen.” | done unaided | 1 |
+| 3 | repeat. Meant: “Walk to the lamps in the order they lit.” | **BLOCKED** | 25 |
+| 4 | Creep past without being seen. Meant: “Creep up to the little box very slowly.” | done unaided | 12 |
+
+### Barriers
+
+#### Barrier 1: step 3, repeat
+- The game means the child to think: “Walk to the lamps in the order they lit.”
+- The player believed: move onto pole
+- The player saw: cat just right of blue pole
+- Last tries: hold s 0.6, wait 4, turn right 120, hold w 2, hold w 1.5, hold s 0.8, hold w 0.3, hold d 0.4, wait 4, hold a 0.3
+- Picture: ![barrier 1](../pictures/fair-tune-step3-wish.jpg)
