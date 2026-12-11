@@ -242,7 +242,7 @@ describe('Appletree Farm: the area record', () => {
     }
   });
 
-  it('says nothing a nine-year-old could not read, and no series word', () => {
+  it('says nothing a young reader could not read, and no series word', () => {
     const words = [area.name, ...area.collectibles.map((c) => c.label), ...area.scenics.map((s) => s.label),
       ...area.moments.map((m) => m.label), ...area.perches.filter((p) => p.label).map((p) => p.label)].join(' ').toLowerCase();
     for (const w of ['clan', 'warrior', 'twoleg', 'kittypet', 'territory', 'starclan', 'apprentice', 'thunderpath', 'prey', 'rogue']) {
