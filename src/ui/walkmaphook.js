@@ -54,8 +54,10 @@ export function createWalkMapDoor(o) {
   /** @type {Promise<ReturnType<typeof import('../worldwalk/index.js').createDoor>> | null} */ let door = null;
   /** @type {ReturnType<typeof import('../worldwalk/index.js').createDoor> | null} */ let kept = null; // the keeper, once it is here
   let addressSeen = false;
-  const style = () => walkMapStyle(undefined, o.settings);
-  const locks = () => walkMapLocks(undefined, o.settings);
+  let styleSeen = false; let locksSeen = false;
+  // the address speaks once per page for the style and the locks too, so a later Settings change is not written over by it
+  const style = () => { const search = styleSeen ? '' : undefined; styleSeen = true; return walkMapStyle(search, o.settings); };
+  const locks = () => { const search = locksSeen ? '' : undefined; locksSeen = true; return walkMapLocks(search, o.settings); };
   const ask = () => (door ??= import('../worldwalk/index.js').then((m) => (kept = m.createDoor({ ...o, style, locks, listFirst: () => walkMapListFirst() }))).catch((err) => { door = null; throw err; }));
   return {
     on: () => { const search = addressSeen ? '' : undefined; addressSeen = true; return walkMapOn(search, undefined, o.settings); }, // the address speaks once per page, so the switch can be turned back

@@ -2,7 +2,7 @@
 // (src/ui/homebasestate.js), the options and fixed helpers through `P`, and its functions with the other parts through `H`.
 import { CATALOG, asFiniteNonNeg } from '../progression.js';
 import { activeCat } from '../customcats.js';
-import { PICK_ATTR, MOMENT_SEEN_KEY, clanPickerModel, clanMomentDue, renderClanMomentHtml } from './clanpicker.js';
+import { PICK_ATTR, MOMENT_ATTR, MOMENT_SEEN_KEY,clanPickerModel, clanMomentDue, renderClanMomentHtml } from './clanpicker.js';
 import { isMilestone, welcomeLine } from '../visits.js';
 import { createVisitCelebration } from './visitcelebration.js';
 import { note, track } from '../diagnostics.js';
@@ -38,7 +38,7 @@ export function createHomeMoments(ctx) {
     S.momentEl = null;
     if (!seen) return; // a walk is starting: nothing more goes up now
     markMomentSeen();
-    try { root.querySelector('#btn-start')?.focus?.({ preventScroll: true }); } catch { /* a nicety */ }
+    try { ((S.openSheet && root.querySelector(`[${MOMENT_ATTR}]`)) || root.querySelector('#btn-start'))?.focus?.({ preventScroll: true }); } catch { /* a nicety */ } // (opened from Settings' row: back to it, not Start)
     // the news card gave way to the moment: it may show now
     try { onCardsClosed?.(); } catch (err) { console.warn('Whisker Walk: cards-closed hook failed', err); note('ui', err); }
     H.syncNearbyCard();
@@ -57,7 +57,7 @@ export function createHomeMoments(ctx) {
     if (!S.shown || !S.greeted || !homeVisible() || S.openSheet || S.dressing?.ui?.builder || S.momentEl || S.newsEl || S.noticeEl || visitOpen() || H.confirmCard.isOpen()) return false;
     return H.showNotice(MOVED_TEXT, { title: MOVED_TITLE, ok: 'OK', onClose: () => settings.set('legacyMoveWalks', walkCount(progression.state)) });
   }
-  // force: Change place's clan line (shown even after "Not yet", and with a
+  // force: Settings' clan line (shown even after "Not yet", and with a
   // clan already picked, to change it: that line is the only way to).
   function showClanMoment({ force = false } = {}) {
     if (!S.shown || S.momentEl || S.newsEl || S.noticeEl || visitOpen() || H.confirmCard.isOpen() || !homeVisible() || S.dressing?.ui?.builder) return false;
