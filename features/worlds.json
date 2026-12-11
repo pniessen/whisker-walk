@@ -3,6 +3,23 @@
     {
       "budget": "staged",
       "flag": null,
+      "gate": null,
+      "id": "aurora",
+      "jobs": null,
+      "map": null,
+      "modules": [
+        "src/world/aurora.js"
+      ],
+      "nameKey": null,
+      "region": null,
+      "storyPlace": false,
+      "storyRecord": null,
+      "walksKey": null
+    },
+
+    {
+      "budget": "staged",
+      "flag": null,
       "gate": "tele",
       "id": "crystal",
       "jobs": "src/jobs/places/crystal.js",
@@ -212,6 +229,23 @@
       "storyPlace": false,
       "storyRecord": null,
       "walksKey": "jungle"
+    },
+
+    {
+      "budget": "staged",
+      "flag": null,
+      "gate": null,
+      "id": "lakefen",
+      "jobs": null,
+      "map": null,
+      "modules": [
+        "src/world/lakefen.js"
+      ],
+      "nameKey": null,
+      "region": null,
+      "storyPlace": false,
+      "storyRecord": null,
+      "walksKey": "lakefen"
     },
 
     {
@@ -470,7 +504,7 @@
       "region": null,
       "storyPlace": false,
       "storyRecord": null,
-      "walksKey": null
+      "walksKey": "skyreach"
     },
 
     {
@@ -544,7 +578,7 @@
       "region": null,
       "storyPlace": false,
       "storyRecord": null,
-      "walksKey": null
+      "walksKey": "venice"
     },
 
     {

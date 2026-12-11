@@ -167,6 +167,7 @@ const OFF_FIXTURE = 'series-words-off-home.json';
 const everything = (text) => !/^Build /.test(text);
 const OFF_IGNORE = [
   'Dusk gets brighter, so you can see more.', // a skill's own line: the evening, not a group
+  '🌙 Dusk', '[aria-label] Explore at dusk', // Settings' Day / Dusk switch: the evening, not a group (alltext.test.js lists the same)
 ];
 describe('everyday words: the home screen and its sheets', () => {
   it('shows exactly the recorded everyday words', () => {
