@@ -1,0 +1,34 @@
+{
+ "id": "snowville-day-button",
+ "runs": [
+  {
+   "n": 1,
+   "date": "2026-12-11",
+   "result": "stuck",
+   "stuck": [
+    0
+   ],
+   "why": "",
+   "done": false,
+   "actions": 40,
+   "steps": [],
+   "barriers": [
+    {
+     "step": 0,
+     "kind": "find",
+     "meant": null,
+     "think": "Say hello to the grey cat.",
+     "see": "A grey cat standing up ahead on the path, and a purple star close on the map.",
+     "screen": "WORDS ON THE SCREEN:\n- 594\n- Snowville\n- ○ Say hello to 3 cats — 1/3\n- Walk up to a cat. Press E.\n- ✓ Dig up a treasure\n- ✓ Visit 2 special places — 2/2\n- 🏠\n- Press Esc when you want to go home.\n- You found a view: the Sled Hill +8 🐾\n- Errand done: Visit 2 special places +15 🐾\n- You spotted a wandering stray cat +5 🐾\n- a grey cat watching the sleds on the hill\n- E — touch noses with Nimbus\n- ←↑↓→/WASD move · Space jump · E do it · V meow · C photo · Esc pause\n- 🦘\n- 🌊\n- 👃\n- 🐱\n\nPOP-UP MESSAGES THAT CAME AND WENT:\n- You found a view: the Sled Hill  +8 🐾\n- Errand done: Visit 2 special places  +15 🐾\n- You spotted a wandering stray cat  +5 🐾\n\nSOUNDS SINCE YOUR LAST TURN:\n- a whisker pin",
+     "tries": "hold w 4, hold w 2.5, turn right 35, hold w 1.2, press v, turn right 110, hold w 2.2, turn left 55, hold w 4, hold w 2.5",
+     "picture": "snowville-day-button-step1.jpg",
+     "gate": [],
+     "holding": null,
+     "otherJob": null
+    }
+   ],
+   "pageErrors": [],
+   "error": null
+  }
+ ]
+}
