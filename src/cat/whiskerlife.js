@@ -1,7 +1,7 @@
 // THE WHISKERS THAT PAY ATTENTION (cat motion, look only; installed with the cat's life, catlife.js).
 // The whiskers are one LineSegments on the head (cathead.js, face.js whiskerGeometry) that never moved, so a sniffing or
 // stalking cat had a face with no "attention" in it. Here they sweep forward WHISKER.sweep and fan WHISKER.fan (scale) with a
-// fine quiver while she sniffs, stalks or pounces, lie back WHISKER.back when she is scared, and rest as built in every other
+// fine quiver while she sniffs, stalks or pounces, lie back WHISKER.back when she is scared or swimming, and rest as built in every other
 // state (nap, sit, walk). The blend takes WHISKER.blend seconds in and out (cat.userData.whiskerW, -1 back .. 1 forward).
 // Only that one object is moved: the fan is its scale about the whisker pad (its position makes up the difference), the sweep
 // turns each side about the muzzle in the geometry's own buffer (the two sides turn opposite ways, which one rotation cannot
@@ -12,7 +12,7 @@
 export const WHISKER = Object.freeze({ sweep: 18 * Math.PI / 180, back: 15 * Math.PI / 180, fan: 1.06, quiver: 0.012, hz: 15, blend: 0.15, pivot: Object.freeze([0, -0.06, -0.21]) });
 
 /** The blend each state asks for: forward (1), back (-1), rest (0). @type {Readonly<Record<string, number>>} */
-const WANT = Object.freeze({ sniff: 1, stalk: 1, pounce: 1, scared: -1 });
+const WANT = Object.freeze({ sniff: 1, stalk: 1, pounce: 1, scared: -1, swim: -1 });
 
 /** Pure: the whiskers' sweep angle (rad, + forward) and fan scale for a blend (-1..1), a time and reduced motion. @param {number} w @param {number} t @param {boolean} reducedMotion @param {{ angle: number, scale: number }} out */
 export function whiskerPose(w, t, reducedMotion, out) {
