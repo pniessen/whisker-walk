@@ -30,6 +30,7 @@
 import * as THREE from 'three';
 import * as P from './treehouseplan.js';
 import { talesPlan, TALE_SLOTS } from './treehousetales.js';
+import { HALO } from './treehousehalos.js';
 
 const CHIM_P = (() => { const b = /** @type {NonNullable<ReturnType<typeof P.deckOf>>} */ (P.deckOf('bakery')); const bh = /** @type {NonNullable<typeof b.hut>} */ (b.hut); return { x: bh.x + 0.95, y: b.y + bh.h + 0.97, z: bh.z + 0.55 }; })(); // the Bakery's chimney (the night stage's CHIMNEY, copied)
 const HOLLOW_P = (() => { const r = (P.OAK.r - (P.OAK.r * 0.38 * 1.7) / P.OAK.h) * 0.97 + 0.04; return { x: P.OAK.x - 0.5 * r, y: 1.7, z: P.OAK.z + 0.866 * r }; })(); // the oak's knothole (the night stage's HOLLOW, copied)
@@ -219,6 +220,7 @@ uniform float uNt;
 varying vec3 vTw;
 varying vec3 vNw;
 varying float vGf;
+vec3 thGlow = vec3(0.0); // the lamps' and the vista's warm light, bounded below (treehousehalos.js)
 ${TALE_FUNCS}`;
 const EMISSIVE_FRAG = (/** @type {boolean} */ leaves) => `#include <emissivemap_fragment>
 {
@@ -230,7 +232,7 @@ const EMISSIVE_FRAG = (/** @type {boolean} */ leaves) => `#include <emissivemap_
     float f = clamp(dot(normalize(vNw), -normalize(d + vec3(0.0, 0.001, 0.0))) * 0.6 + 0.45, 0.0, 1.0);
     pool += a * a * f * uLamp[i].w;
   }
-  totalEmissiveRadiance += (base * 1.1 + vec3(0.05, 0.025, 0.0)) * vec3(1.0, 0.62, 0.26) * pool * (1.5 + 1.1 * uWx.x + 0.5 * uWx.z + 0.4 * uWx.y);
+  thGlow = (base * 1.1 + vec3(0.05, 0.025, 0.0)) * vec3(1.0, 0.62, 0.26) * min(pool * (1.5 + 1.1 * uWx.x + 0.5 * uWx.z + 0.4 * uWx.y), ${HALO.lamp.toFixed(2)});
   totalEmissiveRadiance += base * talGlow * 0.9; // the lantern-lit board lights itself
   // NIGHT (the real clock, treehouseliving.js): a silver rim of moonlight on the edges that face the camera, strongest on the high leaves, and a cool wash on what faces up
   if (uNt > 0.001) { float rm = pow(1.0 - clamp(dot(normalize(vNw), normalize(cameraPosition - vTw)), 0.0, 1.0), 2.2); totalEmissiveRadiance += vec3(0.55, 0.7, 1.0) * rm * uNt * ${leaves ? '0.5 * smoothstep(3.0, 9.0, vTw.y)' : '0.09'} * (0.75 + 0.25 * sin(uTime * 0.4 + vTw.x * 0.3)) + base * vec3(0.2, 0.3, 0.55) * clamp(vNw.y, 0.0, 1.0) * uNt * ${leaves ? '0.35' : '0.2'}; }
@@ -246,7 +248,8 @@ const EMISSIVE_FRAG = (/** @type {boolean} */ leaves) => `#include <emissivemap_
   }
   totalEmissiveRadiance += base * vec3(0.55, 0.6, 0.9) * uWx2.y * 0.9;
   // VISTA (treehousevista.js): a warm key on the focal point (the bell, the kite, the oak's face), strongest on what faces her
-  if (uVz2.z > 0.001) { vec3 fd = vTw - uVz.yzw; float fa = clamp(1.0 - dot(fd, fd) / 40.0, 0.0, 1.0); totalEmissiveRadiance += (base + vec3(0.04, 0.02, 0.0)) * vec3(1.0, 0.64, 0.28) * fa * fa * clamp(dot(normalize(vNw), -normalize(fd + vec3(0.0, 0.001, 0.0))) * 0.5 + 0.6, 0.0, 1.0) * uVz2.z; }
+  if (uVz2.z > 0.001) { vec3 fd = vTw - uVz.yzw; float fa = clamp(1.0 - dot(fd, fd) / 40.0, 0.0, 1.0); thGlow += (base + vec3(0.04, 0.02, 0.0)) * vec3(1.0, 0.64, 0.28) * fa * fa * clamp(dot(normalize(vNw), -normalize(fd + vec3(0.0, 0.001, 0.0))) * 0.5 + 0.6, 0.0, 1.0) * min(uVz2.z, ${HALO.focal.toFixed(2)}); }
+  totalEmissiveRadiance += thGlow;
   // RAINBOW: a band of colour round a point low in the north (red outside, violet inside), laid over the leaves and walls it crosses
   if (uRain > 0.001) {
     vec3 vdir = normalize(vTw - cameraPosition);
@@ -312,14 +315,17 @@ float talGlow = 0.0;
   if (uTale > 0.5) { vec4 tl = tale(vTw, talGlow); diffuseColor.rgb = mix(diffuseColor.rgb, tl.rgb, tl.a); talGlow *= tl.a; }
 }`;
 
+// THE CEILING (owner 2026-12-10): the warm light fills only the headroom under HALO.ceil, so a lit snowy deck can never be pushed to white
+const CEIL_FRAG = `outgoingLight -= thGlow - clamp(vec3(${HALO.ceil.map((n) => n.toFixed(2)).join(', ')}) - (outgoingLight - thGlow), vec3(0.0), thGlow);
+#include <opaque_fragment>`;
 // patch(material, leaves) -> { uTime, uSway, uLamp } uniforms. The two materials share one uniform set (the same objects), so one update drives both.
 function patch(/** @type {import('three').Material} */ material, /** @type {Record<string, { value: unknown }>} */ uniforms, /** @type {boolean} */ leaves) {
   material.onBeforeCompile = (/** @type {import('three').WebGLProgramParametersWithUniforms} */ shader) => {
     Object.assign(shader.uniforms, uniforms);
     shader.vertexShader = shader.vertexShader.replace('#include <common>', COMMON_VERT).replace('#include <begin_vertex>', BEGIN_VERT(leaves));
-    shader.fragmentShader = shader.fragmentShader.replace('#include <common>', COMMON_FRAG).replace('#include <color_fragment>', COLOR_FRAG(leaves)).replace('#include <emissivemap_fragment>', EMISSIVE_FRAG(leaves));
+    shader.fragmentShader = shader.fragmentShader.replace('#include <common>', COMMON_FRAG).replace('#include <color_fragment>', COLOR_FRAG(leaves)).replace('#include <emissivemap_fragment>', EMISSIVE_FRAG(leaves)).replace('#include <opaque_fragment>', CEIL_FRAG);
   };
-  material.customProgramCacheKey = () => (leaves ? 'treehouse-sky-leaves-v6' : 'treehouse-sky-paint-v6');
+  material.customProgramCacheKey = () => (leaves ? 'treehouse-sky-leaves-v7' : 'treehouse-sky-paint-v7');
 }
 // The lit windows (the glow material, unlit): only the tales are painted on them.
 function patchGlow(/** @type {import('three').Material} */ material, /** @type {Record<string, { value: unknown }>} */ uniforms) {

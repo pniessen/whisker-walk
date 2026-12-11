@@ -8,6 +8,7 @@
 // glow and a small pool. `shape` and `pick` are pure. Stage chunk code (made by treehousecritters.js).
 import { capGlow, gate } from './treehousecaps.js'; import { deco } from '../cues.js';
 import * as THREE from 'three';
+import { HALO } from './treehousehalos.js';
 
 const sm = (/** @type {number} */ u) => { const t = Math.min(1, Math.max(0, u)); return t * t * (3 - 2 * t); };
 const fr = (/** @type {number} */ v) => v - Math.floor(v);
@@ -58,7 +59,7 @@ export function createVista(/** @type {import('../types/treehousecritters.js').C
   function apply(/** @type {(typeof VISTAS)[number] | null} */ v, /** @type {number} */ kk, /** @type {number} */ gold) {
     if (!sky) return;
     const f = v ? v.f : { x: 0, y: -50, z: 0 };
-    sky.setVista(f.x, f.y, f.z, kk * (v ? v.haze : 1) * (1 + 0.25 * gold), kk, lite ? 0 : kk * (v ? v.glow : 0) * capGlow(1 + 0.7 * gold, 1.5));
+    sky.setVista(f.x, f.y, f.z, kk * (v ? v.haze : 1) * (1 + 0.25 * gold), kk, lite ? 0 : Math.min(HALO.focal, kk * (v ? v.glow : 0) * HALO.focal * capGlow(1 + 0.7 * gold, 1.5)));
     if (shafts?.material) { shafts.material.opacity *= 1 - 0.3 * kk; if (shafts.material.color) shafts.material.color.setRGB(1, 1 - 0.1 * kk, 1 - 0.32 * kk); }
   }
   function rim(/** @type {{ x: number, y: number, z: number }} */ catPos, /** @type {THREE.Camera | null | undefined} */ camera, /** @type {number} */ kk, /** @type {number} */ gold) { // a warm rim on her fur: the borrowed light sits behind her, up, towards the focal point's side
@@ -68,7 +69,7 @@ export function createVista(/** @type {import('../types/treehousecritters.js').C
     if (kk < 0.02) { if (set !== 0) { lamp.intensity = 0; lamp.color.setHex(lampCol); set = 0; } return; }
     const cx = catPos.x - (camera?.position?.x ?? catPos.x); const cz = catPos.z - (camera?.position?.z ?? catPos.z - 1); const d = Math.hypot(cx, cz) || 1;
     lamp.position.set(catPos.x + (cx / d) * 1.3, catPos.y + 1.5, catPos.z + (cz / d) * 1.3); lamp.color.setHex(0xffae62);
-    set = (2.6 + 1.6 * gold) * kk; lamp.intensity = set;
+    set = (HALO.rim.base + HALO.rim.gold * gold) * kk; lamp.intensity = set;
   }
   return {
     get k() { return k; },

@@ -99,7 +99,7 @@ export function planNook(/** @type {{ n: (k: number) => number }} */ { n }) {
 
 /** createNook(h) -> { draw(t, f, gates, cat), out }. h: { S, M, G, put, base: { s, m, g }, L, still, railAt, voice }; f: { dusk, rh }; cat: { x, y, z, ok } */
 export function createNook(/** @type {import('../types/worldparts.js').NookHandle} */ h) {
-  const { S, M, G, put, base, L, still, railAt, voice, bridgeAt, A: AR0 = null, sd = 1 } = h; const AR = /** @type {import('../types/worldparts.js').NookArt} */ (AR0); const live = { x: 0, y: 0, z: 0 };
+  const { S, M, G, V, put, base, L, still, railAt, voice, bridgeAt, A: AR0 = null, sd = 1 } = h; const AR = /** @type {import('../types/worldparts.js').NookArt} */ (AR0); const live = { x: 0, y: 0, z: 0 };
   const pS = (/** @type {number} */ i, /** @type {number} */ x, /** @type {number} */ y, /** @type {number} */ z, /** @type {number} */ r, /** @type {number} */ g, /** @type {number} */ b, a = 1) => put(S, base.s + i, x, y, z, r, g, b, Math.max(0, Math.min(1, a)));
   const pM = (/** @type {number} */ i, /** @type {number} */ x, /** @type {number} */ y, /** @type {number} */ z, /** @type {number} */ r, /** @type {number} */ g, /** @type {number} */ b, a = 1) => put(M, base.m + i, x, y, z, r, g, b, Math.max(0, Math.min(1, a)));
   const pG = (/** @type {number} */ i, /** @type {number} */ x, /** @type {number} */ y, /** @type {number} */ z, /** @type {number} */ r, /** @type {number} */ g, /** @type {number} */ b, a = 1) => put(G, base.g + i, x, y, z, r, g, b, Math.max(0, Math.min(1, a)));
@@ -551,12 +551,13 @@ export function createNook(/** @type {import('../types/worldparts.js').NookHandl
   // ---- pass 25: rare, on dark nights, a firefly keeper walks across the first bridge with a lantern and two fireflies; they pass without a word ----
   const KEEP = Object.freeze({ every: 170, last: 38 });
   function keeper(/** @type {number} */ t, /** @type {import('../types/worldparts.js').NookFrame} */ f, /** @type {import('../types/worldparts.js').NookGate} */ gate) {
-    const off = () => { if (AR) hideA(ART.keeper); hideS(L.iKeepS, 2); hideG(L.iKeepG); hideG(L.iKeepG + 1); hideG(L.iKeepG + 2); out.keeper = 0; };
-    if (still || !AR || gate.visitor <= 0) return off();
+    const off = () => { V.hide(4); hideS(L.iKeepS, 2); hideG(L.iKeepG); hideG(L.iKeepG + 1); hideG(L.iKeepG + 2); out.keeper = 0; };
+    if (still || gate.visitor <= 0) return off();
     const dark = sm((f.rh.night - 0.4) / 0.3); if (dark < 0.05 || !inWin(t, KEEP, 8, 90, 1230, 0.55)) return off();
     const a = win.a; const u = a / KEEP.last; const p = win.k % 2 ? 0.88 - 0.76 * u : 0.12 + 0.76 * u; const v = env(a, KEEP.last, 3, 4) * dark; out.keeper = v; if (v < 0.02) return off();
     railAt(0, p, 0.3, live); const bob = 0.03 * Math.abs(Math.sin(t * 5)); const x = live.x; const y = live.y - 0.93 + 0.67 + bob; const z = live.z;
-    pA(ART.keeper, x, y, z, 0.8, 0.85, 0.9, v, 31, 1.4); // pass 26: 1.4 times larger, a deeper amber lantern glow so he reads among the bridge's lights
+    const to = { x: 0, y: 0, z: 0 }; railAt(0, p + (win.k % 2 ? -0.02 : 0.02), 0.3, to); // the keeper is in the round (treehousevillagers.js), facing the way they walk
+    if (v >= 0.5) V.set(4, x, live.y - 0.93 + bob, z, Math.atan2(x - to.x, z - to.z), 0, 0); else V.hide(4);
     const lx = x + 0.4; const ly = y - 0.06; const fl = 0.85 + 0.15 * Math.sin(t * 7);
     pG(L.iKeepG, lx, ly, z + 0.03, 1, 0.5, 0.12, v * 0.9 * fl); pG(L.iKeepG + 1, lx, ly, z + 0.05, 1, 0.66, 0.2, v * 0.7 * fl); pG(L.iKeepG + 2, lx, ly, z + 0.08, 1, 0.9, 0.55, v * 0.55 * fl);
     for (let i = 0; i < 2; i++) { if (i === 1 && L.lite) { hideS(L.iKeepS + 1, 1); continue; } const q = t * (1.6 + 0.5 * i) + i * 3; pS(L.iKeepS + i, lx + 0.35 * Math.cos(q), ly + 0.1 + 0.25 * Math.sin(q * 1.3 + i), z + 0.1 + 0.2 * Math.sin(q), 0.8, 1, 0.4, v * (0.4 + 0.6 * Math.max(0, Math.sin(t * 4 + i * 2)))); }
