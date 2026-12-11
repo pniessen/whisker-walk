@@ -60,6 +60,37 @@
    ],
    "pageErrors": [],
    "error": null
+  },
+  {
+   "n": 3,
+   "date": "2026-12-11",
+   "result": "stuck",
+   "stuck": [
+    0
+   ],
+   "why": "",
+   "done": false,
+   "actions": 40,
+   "steps": [],
+   "barriers": [
+    {
+     "step": 0,
+     "kind": "find",
+     "meant": null,
+     "think": "The green door by the cans must be the milking shed.",
+     "see": "Milk cans and a green door on the right, next to the cow.",
+     "screen": "WORDS ON THE SCREEN:\n- 547\n- Appletree Farm\n- Lead the cow to the milking shed 🐄 3 m\n- ○ Take 2 photos — 0/2\n- Press C. Point at an animal. Click.\n- ○ Visit 2 special places — 0/2\n- ○ Say hello to 3 cats — 0/3\n- ←↑↓→/WASD move · Space jump · E do it · V meow · C photo · Esc pause\n- 🦘\n- 🌊\n- 👃\n- 🐱\n\nSOUNDS SINCE YOUR LAST TURN:\n- (none)",
+     "tries": "turn right 120, turn right 45, hold w+space 1.2, turn right 50, hold w+space 1.2, hold w 2, hold w 1.5, hold w 0.8, turn right 90, turn right 70",
+     "picture": "farm-errand-sniff-step1.jpg",
+     "gate": [
+      "farm-cow"
+     ],
+     "holding": null,
+     "otherJob": null
+    }
+   ],
+   "pageErrors": [],
+   "error": null
   }
  ]
 }
