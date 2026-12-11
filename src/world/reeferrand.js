@@ -35,7 +35,7 @@ function hash01(x, z, salt) {
   const h = Math.sin(x * 12.9898 + z * 78.233 + salt * 37.719) * 43758.5453;
   return h - Math.floor(h);
 }
-/** @param {number | null | undefined} roomSeed @param {number} visits */
+/** @param {unknown} roomSeed @param {number} visits */
 const keyOf = (roomSeed, visits) => {
   const solo = roomSeed === undefined || roomSeed === null;
   const a = solo ? Number(visits) || 0 : Number(roomSeed) % 9973;
@@ -49,7 +49,7 @@ const pickOf = (a, b, salt, n) => {
 };
 
 // planReefErrand(roomSeed, visits) -> { kind, shell, glove }. Pure. `shell` is the index (0..4) of the shell that changed colour, `glove` the glove's spot (0..5).
-/** @param {number | null | undefined} roomSeed @param {number} [visits] */
+/** @param {unknown} roomSeed @param {number} [visits] */
 export function planReefErrand(roomSeed, visits = 0) {
   const [a, b] = keyOf(roomSeed, visits);
   return { kind: ERRAND_KINDS[pickOf(a, b, ERRAND_SALT, ERRAND_KINDS.length)], shell: pickOf(a, b, SHELL_SALT, SHELL_IDS.length), glove: pickOf(a, b, GLOVE_SALT, GLOVE_SPOTS.length) };
