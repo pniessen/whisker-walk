@@ -139,3 +139,50 @@ Player actions: 117.
 - The player saw: I'm lined up with the plank going straight across to the far roofs.
 - Last tries: hold s 0.8, hold a 0.4, hold w 2, hold d+w+space 1, turn right 65, hold w 4, hold w 3, hold s 0.5, turn left 75, hold w 1
 - Picture: ![barrier 2](../pictures/roofs-kite-step2-wish.jpg)
+
+## Run 5, 2026-12-11: stuck
+
+Job watched: `roofs-kite`. Player: claude-sonnet-5-5 with only the screen, its words and sound captions. The job was finished (blocked steps were moved on by the judge).
+
+The player's wish: “the snagged kite”.
+
+Player actions: 137. 
+
+### Steps
+
+| Step | What it asks | Result | Actions |
+|---|---|---|---|
+| 1 | Find the trouble: walk up to whoever needs help, so the job starts | **BLOCKED** | 60 |
+| 2 | Go to the one who is calling or showing something. Meant: “Go to the roof under the flapping kite.” | **BLOCKED** | 25 |
+| 3 | Get up to it. Meant: “The kite is up on the chimney. {Act} to climb.” | **BLOCKED** | 25 |
+| 4 | Chase it and pounce. Meant: “Get close to the kite and {act} to catch it.” | done unaided | 1 |
+| 5 | Pick the thing up, or take it where it belongs. Meant: “Carry the kite to the glowing edge of the roof.” | **BLOCKED** | 25 |
+
+### Barriers
+
+#### Barrier 1: step 1, Find the trouble: walk up to whoever needs help, so the job starts
+- The player believed: Go around the building corner
+- The player saw: Open roof to left past the building corner
+- Last tries: turn left 150, turn right 70, turn left 100, hold w 3, hold w 4, hold a+w 3, hold w 3, hold w 4, hold w 4, turn left 45
+- Picture: ![barrier 1](../pictures/roofs-kite-step1-wish.jpg)
+
+#### Barrier 2: step 2, Go to the one who is calling or showing something
+- The game means the child to think: “Go to the roof under the flapping kite.”
+- The player believed: Explore south part of east side for another way
+- The player saw: World edge at east; kite further
+- Last tries: hold w 4, turn right 70, hold w 4, turn right 40, hold w 4, hold w 4, hold w+space 2, turn left 45, hold w 3, turn right 130
+- Picture: ![barrier 2](../pictures/roofs-kite-step2-wish.jpg)
+
+#### Barrier 3: step 3, Get up to it
+- The game means the child to think: “The kite is up on the chimney. {Act} to climb.”
+- The player believed: move onto slope
+- The player saw: -
+- Last tries: hold w 3, hold w 4, press e, hold d+w+space 1.5, hold w 3, hold d+space 1.5, hold w 2, hold w 3, hold d+w+space 1.2, hold d 1.5
+- Picture: ![barrier 3](../pictures/roofs-kite-step3-wish.jpg)
+
+#### Barrier 4: step 5, Pick the thing up, or take it where it belongs
+- The game means the child to think: “Carry the kite to the glowing edge of the roof.”
+- The player believed: Find the pale disc again
+- The player saw: Kite visible at roof edge ahead; glowing star above
+- Last tries: hold w 2, turn left 90, hold w 3, hold a+w 1.5, turn right 25, hold w 3, hold w+a+space 1, hold a 1.5, hold d+s 0.6, turn left 50
+- Picture: ![barrier 4](../pictures/roofs-kite-step5-wish.jpg)

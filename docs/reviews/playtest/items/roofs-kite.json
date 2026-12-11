@@ -325,6 +325,109 @@
    ],
    "pageErrors": [],
    "error": null
+  },
+  {
+   "n": 5,
+   "date": "2026-12-11",
+   "wish": "the snagged kite",
+   "result": "stuck",
+   "stuck": [
+    0,
+    1,
+    2,
+    4
+   ],
+   "why": "",
+   "done": true,
+   "actions": 137,
+   "steps": [
+    {
+     "step": 0,
+     "kind": "find",
+     "result": "blocked",
+     "actions": 60
+    },
+    {
+     "step": 1,
+     "kind": "listen",
+     "result": "blocked",
+     "actions": 25
+    },
+    {
+     "step": 2,
+     "kind": "reach",
+     "result": "blocked",
+     "actions": 25
+    },
+    {
+     "step": 3,
+     "kind": "hunt",
+     "result": "unaided",
+     "actions": 1
+    },
+    {
+     "step": 4,
+     "kind": "carry",
+     "result": "blocked",
+     "actions": 25
+    }
+   ],
+   "barriers": [
+    {
+     "step": 0,
+     "kind": "find",
+     "meant": null,
+     "think": "Go around the building corner",
+     "see": "Open roof to left past the building corner",
+     "screen": "WORDS ON THE SCREEN:\n- 522\n- The Rooftops\n- ○ Say hello to 3 cats — 0/3\n- Walk up to a cat. Press E.\n- ○ Pounce on 2 animals — 0/2\n- ○ Spot 4 animals — 2/4\n- ←↑↓→/WASD move · Space jump · E do it · V meow · C photo · Esc pause\n- 🦘\n- 🌊\n- 👃\n- 🐱\n\nSOUNDS SINCE YOUR LAST TURN:\n- a rattling noise (faint, to your right)\n- a whisker ping",
+     "tries": "turn left 150, turn right 70, turn left 100, hold w 3, hold w 4, hold a+w 3, hold w 3, hold w 4, hold w 4, turn left 45",
+     "picture": "roofs-kite-step1-wish.jpg",
+     "gate": [],
+     "holding": null,
+     "otherJob": null
+    },
+    {
+     "step": 1,
+     "kind": "listen",
+     "meant": "Go to the roof under the flapping kite.",
+     "think": "Explore south part of east side for another way",
+     "see": "World edge at east; kite further",
+     "screen": "WORDS ON THE SCREEN:\n- 522\n- The Rooftops\n- A kite snagged on a chimney, and the wind keeps tugging it loose.\n- Go to the roof under the flapping kite.\n- ○\n- ○\n- ○\n- ○\n- ←↑↓→/WASD move · Space jump · E do it · V meow · C photo · Esc pause\n- 🦘\n- 🌊\n- 👃\n- 🐱\n\nSOUNDS SINCE YOUR LAST TURN:\n- (none)",
+     "tries": "hold w 4, turn right 70, hold w 4, turn right 40, hold w 4, hold w 4, hold w+space 2, turn left 45, hold w 3, turn right 130",
+     "picture": "roofs-kite-step2-wish.jpg",
+     "gate": [],
+     "holding": null,
+     "otherJob": null
+    },
+    {
+     "step": 2,
+     "kind": "reach",
+     "meant": "The kite is up on the chimney. {Act} to climb.",
+     "think": "move onto slope",
+     "see": "-",
+     "screen": "WORDS ON THE SCREEN:\n- 534\n- The Rooftops\n- A kite snagged on a chimney, and the wind keeps tugging it loose.\n- The kite is up on the chimney. Press E to climb.\n- 🪁\n- ○\n- ○\n- ○\n- ←↑↓→/WASD move · Space jump · E do it · V meow · C photo · Esc pause\n- 🦘\n- 🌊\n- 👃\n- 🐱\n\nSOUNDS SINCE YOUR LAST TURN:\n- a whisker ping (×2)",
+     "tries": "hold w 3, hold w 4, press e, hold d+w+space 1.5, hold w 3, hold d+space 1.5, hold w 2, hold w 3, hold d+w+space 1.2, hold d 1.5",
+     "picture": "roofs-kite-step3-wish.jpg",
+     "gate": [],
+     "holding": null,
+     "otherJob": null
+    },
+    {
+     "step": 4,
+     "kind": "carry",
+     "meant": "Carry the kite to the glowing edge of the roof.",
+     "think": "Find the pale disc again",
+     "see": "Kite visible at roof edge ahead; glowing star above",
+     "screen": "WORDS ON THE SCREEN:\n- 559\n- The Rooftops\n- A kite snagged on a chimney, and the wind keeps tugging it loose.\n- Carry the kite to the glowing edge of the roof.\n- 🪁\n- 🧗\n- 💨\n- ○\n- ←↑↓→/WASD move · Space jump · E do it · V meow · C photo · Esc pause\n- 🦘\n- 🌊\n- 👃\n- 🐱\n\nSOUNDS SINCE YOUR LAST TURN:\n- a cat calling (to your right)",
+     "tries": "hold w 2, turn left 90, hold w 3, hold a+w 1.5, turn right 25, hold w 3, hold w+a+space 1, hold a 1.5, hold d+s 0.6, turn left 50",
+     "picture": "roofs-kite-step5-wish.jpg",
+     "gate": [],
+     "holding": null,
+     "otherJob": null
+    }
+   ],
+   "pageErrors": [],
+   "error": null
   }
  ]
 }
