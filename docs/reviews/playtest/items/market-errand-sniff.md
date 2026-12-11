@@ -65,3 +65,28 @@ Player actions: 50.
 - Last tries: hold s+a 1.1, hold w 1.3, press e, wait 1.5, hold shift+w 2.5, wait 3, press v, turn right 150, hold w+d 1.3, wait 3
 - The judge could not move the game past this step.
 - Picture: ![barrier 1](../pictures/market-errand-sniff-step2.jpg)
+
+## Run 4, 2026-12-11: stuck
+
+Job watched: `market-errand-sniff`. Player: claude-sonnet-5-5 with only the screen, its words and sound captions. The job was NOT finished.
+
+The player's wish: “Sniff it out”.
+
+Player actions: 60. 
+
+### Steps
+
+| Step | What it asks | Result | Actions |
+|---|---|---|---|
+| 1 | Find the trouble: walk up to whoever needs help, so the job starts | not finished when the session ended | 60 |
+
+### Barriers
+
+#### Barrier 1: step 1, Find the trouble: walk up to whoever needs help, so the job starts
+- The player believed: Take this key to the cheese.
+- The player saw: I have another key. The pin is at the cheese stall behind me.
+- Last tries: hold w+a 0.8, hold a 0.4, press e, wait 4, press e, turn left 150, hold w+a 1.8, hold a 0.4, press e, turn right 180
+- The game was holding another job at the time (one job at a time): market-pigeons
+- The cat was carrying: story-market-keybig
+- The judge could not move the game past this step.
+- Picture: ![barrier 1](../pictures/market-errand-sniff-step1-wish.jpg)
