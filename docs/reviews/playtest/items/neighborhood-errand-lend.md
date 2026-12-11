@@ -85,3 +85,26 @@ Player actions: 60.
 - Last tries: hold s+a 0.6, press e, hold w 3, wait 4, wait 4, turn right 180, hold w 2.5, hold w 0.7, turn left 80, hold w 2
 - The judge could not move the game past this step.
 - Picture: ![barrier 1](../pictures/neighborhood-errand-lend-step1-wish.jpg)
+
+## Run 5, 2026-12-11: stuck
+
+Job watched: `neighborhood-errand-lend`. Player: claude-sonnet-5-5 with only the screen, its words and sound captions. The job was NOT finished.
+
+The player's wish: “Lend a paw”.
+
+Player actions: 60. 
+
+### Steps
+
+| Step | What it asks | Result | Actions |
+|---|---|---|---|
+| 1 | Find the trouble: walk up to whoever needs help, so the job starts | not finished when the session ended | 60 |
+
+### Barriers
+
+#### Barrier 1: step 1, Find the trouble: walk up to whoever needs help, so the job starts
+- The player believed: sniff clue
+- The player saw: prompt maybe
+- Last tries: hold w 0.6, press e, hold d 0.5, press e, hold a 0.8, press e, hold d 0.6, hold a 0.3, hold d 0.5, press e
+- The judge could not move the game past this step.
+- Picture: ![barrier 1](../pictures/neighborhood-errand-lend-step1-wish.jpg)
