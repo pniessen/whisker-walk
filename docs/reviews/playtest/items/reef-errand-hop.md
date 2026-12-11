@@ -85,3 +85,21 @@ Player actions: 60.
 - Last tries: turn left 50, hold w 2.5, hold space 3, hold space+w 4, hold s+space 3, turn left 15, hold a 1.5, hold w 2.5, turn right 110, hold w 2.5
 - The judge could not move the game past this step.
 - Picture: ![barrier 1](../pictures/reef-errand-hop-step1-wish.jpg)
+
+## Run 5, 2026-12-11: stuck (the player stopped after 34 actions)
+
+Job watched: `reef-errand-hop`. Player: claude-sonnet-5-5 with only the screen, its words and sound captions. The job was NOT finished.
+
+The player's wish: “Hop course”.
+
+Player actions: 34. 
+
+### Steps
+
+| Step | What it asks | Result | Actions |
+|---|---|---|---|
+| 1 | Find the trouble: walk up to whoever needs help, so the job starts | not finished when the session ended | 34 |
+
+### Barriers
+
+None.
