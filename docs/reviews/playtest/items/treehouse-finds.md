@@ -54,3 +54,26 @@ Player actions: 34.
 ### Barriers
 
 None.
+
+## Run 4, 2026-12-11: stuck
+
+Job watched: `treehouse-finds`. Player: claude-sonnet-5-5 with only the screen, its words and sound captions. The job was NOT finished.
+
+The player's wish: “things to find”.
+
+Player actions: 60. 
+
+### Steps
+
+| Step | What it asks | Result | Actions |
+|---|---|---|---|
+| 1 | Find the trouble: walk up to whoever needs help, so the job starts | not finished when the session ended | 60 |
+
+### Barriers
+
+#### Barrier 1: step 1, Find the trouble: walk up to whoever needs help, so the job starts
+- The player believed: My paws are full. Maybe going home puts the things away. I'll see what Esc shows.
+- The player saw: Beside the squirrel; no E sign. A message says press Esc to go home.
+- Last tries: hold w 1, hold d 0.6, turn right 160, hold w 4, turn right 22, hold w 3.5, hold w 1.5, turn right 45, hold w 1.1, press escape
+- The judge could not move the game past this step.
+- Picture: ![barrier 1](../pictures/treehouse-finds-step1-wish.jpg)
