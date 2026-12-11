@@ -16,7 +16,7 @@
   const SHOT = here.get('shot');
   const PARCEL = { x: -17, z: 8 }; // errands/spots.js treehouse lend
   const f = document.getElementById('g');
-  f.src = SHOT === 'blocked' ? '/?jobs=1&jobdev=treehouse-kite' : '/?jobs=0';
+  f.src = SHOT === 'blocked' ? '/?jobs=1&jobdev=treehouse-kite' : '/?jobs=1'; // (the set only starts a job when she notices its trouble: none is running)
   const sleep = (ms) => new Promise((r) => setTimeout(r, ms));
   const win = () => f.contentWindow;
   const doc = () => f.contentDocument;
@@ -61,19 +61,21 @@
     await sleep(2500);
     await dismiss();
   }
-  function stand(at, toward) {
+  function stand(at, toward, y = S().ground.y(at.x, at.z)) {
     const cat = S().cat;
-    cat.position.set(at.x, S().ground.y(at.x, at.z), at.z);
+    cat.position.set(at.x, y, at.z);
     const dx = toward.x - at.x, dz = toward.z - at.z;
     cat.rotation.y = Math.atan2(dx, dz) + Math.PI;
     win().__ww.player.setViewYaw(Math.atan2(-dx, -dz));
   }
   window.__shot = async (name) => {
     await start();
-    if (name === 'blocked') await until(() => S().job?.active, 'the job', 120000);
-    const at = { x: PARCEL.x + 1.8, z: PARCEL.z };
-    for (let i = 0; i < 2; i++) { stand(at, PARCEL); await sleep(2500); await dismiss(); }
-    stand(at, PARCEL); await sleep(1500);
+    // 'blocked': the treehouse's job set only starts a job when she notices its trouble, so the walk is told one is running (what the errand asks: session.job.active)
+    if (name === 'blocked') S().job = new Proxy({ active: true, done: false, over: false, recipe: null, run: null }, { get: (t, k) => (k in t ? t[k] : () => null) }); // (every other question a walk asks of a job answers "nothing")
+    const parcel = await until(() => S().scene.getObjectByName('errand:item:parcel'), 'the parcel', 60000);
+    const y = parcel.position.y, at = { x: PARCEL.x + 2.2, z: PARCEL.z + 0.4 };
+    for (let i = 0; i < 2; i++) { stand(at, PARCEL, y); await sleep(2500); await dismiss(); }
+    stand(at, PARCEL, y); await sleep(1500);
     let stars = 0;
     S().scene.traverse((o) => { if (o.name === 'cue:twinkle' && o.visible) stars++; });
     const line = doc().getElementById('hud-prompt')?.textContent ?? '';
