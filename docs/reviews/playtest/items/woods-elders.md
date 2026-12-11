@@ -80,3 +80,25 @@ Player actions: 73.
 - The player saw: A blue and yellow thing and a log with a little animal ahead.
 - Last tries: hold w 3, hold w 3, press e, press e, press c, click click to snap, click 📷 click to snap · C to lower, click ·, press c, hold w 2.5
 - Picture: ![barrier 1](../pictures/woods-elders-step1.jpg)
+
+## Run 4, 2026-12-11: passed
+
+Job watched: `woods-elders`. Player: claude-sonnet-5-5 with only the screen, its words and sound captions. The job was finished (blocked steps were moved on by the judge).
+
+The player's wish: “the hungry old cats”.
+
+Player actions: 88. 
+
+### Steps
+
+| Step | What it asks | Result | Actions |
+|---|---|---|---|
+| 1 | Find the trouble: walk up to whoever needs help, so the job starts | done after confusion | 54 |
+| 2 | Go to the one who is calling or showing something. Meant: “Go to the mouse under the light.” | done unaided | 1 |
+| 3 | Chase it and pounce. Meant: “Creep up slowly, then {act} to catch the mouse.” | done unaided | 10 |
+| 4 | Pick the thing up, or take it where it belongs. Meant: “Go to the mouse and {act} to pick it up.” | done unaided | 6 |
+| 5 | Pick the thing up, or take it where it belongs. Meant: “Carry the mouse over the log to the old cats.” | done after confusion | 16 |
+
+### Barriers
+
+None.
