@@ -63,13 +63,13 @@ export function createGamepad({
     win.addEventListener?.('gamepadconnected', (e) => {
       if (e.gamepad?.mapping !== 'standard') return; // unknown layout: do nothing rather than guess
       if (activeIndex == null) { activeIndex = e.gamepad.index; state = createPadState(); }
-      onPadConnect?.(/** @type {never} */ (infoOf(e.gamepad)));
+      onPadConnect?.(infoOf(e.gamepad));
       if (!announced) { announced = true; toast?.(line('pad.connected')); }
     });
     win.addEventListener?.('gamepaddisconnected', (e) => {
       if (e.gamepad?.index !== activeIndex) return;
       activeIndex = null;
-      onPadDisconnect?.(/** @type {never} */ (infoOf(e.gamepad)));
+      onPadDisconnect?.(infoOf(e.gamepad));
       // Let go of the stick if it was held when the cable came out.
       if (state.moving) onMove?.(null);
       state = createPadState();
@@ -166,7 +166,7 @@ export function createGamepad({
       if (onPadUse && clock - lastUse >= USE_EVERY_MS
         && (buttons.some(Boolean) || Math.hypot(pad.axes?.[0] || 0, pad.axes?.[1] || 0) > STICK_NAV || Math.hypot(pad.axes?.[2] || 0, pad.axes?.[3] || 0) > STICK_NAV)) {
         lastUse = clock;
-        onPadUse(/** @type {never} */ (infoOf(pad)));
+        onPadUse(infoOf(pad));
       }
       if (mode === 'none') return;
       if (mode === 'menu') {

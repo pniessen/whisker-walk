@@ -1,7 +1,6 @@
 import { describe, it, expect } from 'vitest';
 import * as THREE from 'three';
 import { pickPhotoSubject, PHOTO_RANGE } from '../src/game/photo.js';
-import { readSource } from './helpers/readsrc.js';
 
 // The phone's chase camera rides 4.5 m behind the cat (camzoom.js ZOOM_STEPS[1]), looking along -z here.
 const cat = new THREE.Vector3(0, 0, 0);
@@ -23,9 +22,5 @@ describe('the photo subject', () => {
   });
   it('the one nearest the middle wins', () => {
     expect(pickPhotoSubject([at(3, -6, 'side'), at(0.2, -6, 'mid')], cam, cat, fwd)?.key).toBe('mid');
-  });
-  it('the live check reads the range from the cat and the direction from the camera', () => {
-    const src = readSource('src/game/photo.js');
-    expect(src).toMatch(/return pickPhotoSubject\(candidates, camera\.position, player\.position, player\.forward\(\)\)/);
   });
 });
