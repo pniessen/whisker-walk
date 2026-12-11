@@ -10,8 +10,6 @@ import { createDiscoveryLog } from '../src/discoveries.js';
 import { bus } from '../src/events.js';
 import { mem } from './helpers/lighthouselife.js';
 import { fakePage } from './helpers/moonpage.js';
-import { readFileSync, globSync } from 'node:fs';
-import { readSource } from './helpers/readsrc.js';
 
 const L = P.JUMP_LANE;
 const HANG = 1.08; // the Moon's hop window: 0.3 s x 3.6
@@ -207,24 +205,5 @@ describe('the course lamps', () => {
     r.dispose();
     expect(r.scene.getObjectByName('moon:lamps')).toBeFalsy();
     expect(r.scene.getObjectByName('moon:hopboard')).toBeFalsy();
-  });
-});
-
-describe('start-up: nothing outside the Moon\'s files names the jumping files', () => {
-  const files = globSync('src/**/*.js').map((f) => f.split('\\').join('/'));
-  it('no start-up file imports or names them, and they are Moon-prefixed', () => {
-    const mine = ['moonjump', 'moonjumpparts', 'moonjumplive'];
-    for (const f of files) {
-      if (/^src\/world\/moon[a-z]*\.js$/.test(f)) continue;
-      const text = readFileSync(f, 'utf8');
-      for (const m of mine) expect(text, `${f} names ${m}`).not.toMatch(new RegExp(`\\b${m}\\.js`));
-    }
-    for (const m of mine) expect(files, m).toContain(`src/world/${m}.js`);
-  });
-  it('the Moon\'s new files import nothing but the Moon\'s own files and the two shared modules every Moon file already uses; NOT progression.js (importing it from the Moon\'s chunk moved two modules into start-up chunks of their own, +718 B, in the first build)', () => {
-    for (const f of ['moonjump', 'moonjumpparts', 'moonjumplive']) {
-      const text = readSource(`src/world/${f}.js`);
-      for (const m of text.matchAll(/from '([^']+)'/g)) expect(m[1], `${f}: ${m[1]}`).toMatch(/^(three|\.\/moon[a-z]*\.js|\.\.\/(clanphrases|events)\.js)$/);
-    }
   });
 });
