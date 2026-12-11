@@ -44,7 +44,6 @@
   scene.add(sun);
 
   // A walk's worth of stand-ins: the same shape as test/helpers/couchrig.js.
-  const el = () => ({ children: [], dataset: {}, style: {}, setAttribute() {}, appendChild(c) { return c; }, append() {}, addEventListener() {}, focus() {}, remove() {}, click() {} });
   const camera = new THREE.PerspectiveCamera(70, W / H, 0.1, 500);
   const store = new Map();
   const progression = createProgression({ getItem: (k) => store.get(k) ?? null, setItem: (k, v) => store.set(k, String(v)), removeItem: (k) => store.delete(k) });
@@ -69,7 +68,7 @@
     menuNav: { enter() {}, step() {}, alt() {}, press() {}, scroll() {}, settle() {} }, getEngaged: () => true, toast() {}, isFighting: () => false,
     onMove: (v) => player.setTouchMove(v), onOrbit: (dx, dy) => player.addOrbit(dx, dy), onAction() {}, onResume() {}, canResume: () => true });
   const handle = start({ storage: { getItem: () => JSON.stringify({ follow: true }) }, nav: { getGamepads: () => pads }, getSession: () => session, player, camera,
-    doc: { createElement: el, body: el(), head: el() }, profile: () => 'tv', getState: () => progression.state, catalog: CATALOG, progression, log, audio: {}, toast() {},
+    doc: document.implementation.createHTMLDocument(), profile: () => 'tv', getState: () => progression.state, catalog: CATALOG, progression, log, audio: {}, toast() {},
     act() {}, voice() {}, resume() {}, canResume: () => true });
   session.areaLife = withSkate({ update() {}, dispose() {} }, { areaId: 'neighborhood', areaData: area, scene, player, ground: FLAT_GROUND });
   await session.areaLife.skateReady;
@@ -111,7 +110,7 @@
     renderer.setScissor(col * W, 0, W - 3, H);
     renderer.render(scene, camera);
   }
-  window.__shot = () => {
+  window.__shot = (name) => {
     camera.aspect = W / H;
     camera.updateProjectionMatrix();
     tick(2);
@@ -124,6 +123,7 @@
     tick(90);
     draw(2);
     label('3 s into the ride', W * 2);
+    return name;
   };
   window.__ready = true;
 </script>
