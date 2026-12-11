@@ -1,0 +1,65 @@
+{
+ "id": "house-cheese",
+ "runs": [
+  {
+   "n": 1,
+   "date": "2026-12-11",
+   "result": "stuck",
+   "stuck": [
+    4
+   ],
+   "why": "",
+   "done": true,
+   "actions": 55,
+   "steps": [
+    {
+     "step": 0,
+     "kind": "find",
+     "result": "unaided",
+     "actions": 10
+    },
+    {
+     "step": 1,
+     "kind": "listen",
+     "result": "confused",
+     "actions": 15
+    },
+    {
+     "step": 2,
+     "kind": "reach",
+     "result": "unaided",
+     "actions": 0
+    },
+    {
+     "step": 3,
+     "kind": "hunt",
+     "result": "unaided",
+     "actions": 1
+    },
+    {
+     "step": 4,
+     "kind": "carry",
+     "result": "blocked",
+     "actions": 25
+    }
+   ],
+   "barriers": [
+    {
+     "step": 4,
+     "kind": "carry",
+     "meant": "Carry the cheese upstairs to Mochi.",
+     "think": "Get out of the corner first.",
+     "see": "I am stuck at the corner by the bathroom door, left does nothing.",
+     "screen": "WORDS ON THE SCREEN:\n- 572\n- The Old House\n- A mouse took the cheese down to the cellar, and Mochi is too scared to go.\n- Carry the cheese upstairs to Mochi.\n- 👀\n- 🕯️\n- 🐾\n- ○\n- ←↑↓→/WASD move · Space jump · E do it · V meow · C photo · Esc pause\n- 🦘\n- 🌊\n- 👃\n- 🐱\n\nSOUNDS SINCE YOUR LAST TURN:\n- a small mew (faint, ahead or behind) (×2)\n- a whisker ping (×2)",
+     "tries": "hold w 3, turn left 90, hold w 2, turn left 40, hold w 1.5, hold s 2, hold a 2, hold s+a 1.2, hold a 2, hold w 0.5",
+     "picture": "house-cheese-step5.jpg",
+     "gate": [],
+     "holding": null,
+     "otherJob": null
+    }
+   ],
+   "pageErrors": [],
+   "error": null
+  }
+ ]
+}
