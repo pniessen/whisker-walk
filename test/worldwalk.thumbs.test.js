@@ -32,6 +32,18 @@ describe('the map card pictures', () => {
     expect(placeHash('farm', 'a')).not.toBe(placeHash('farm', 'b'));
     expect(placeHash('farm', 'a')).toBe(placeHash('farm', 'a'));
   });
+  it('only the code counts: comments, JSDoc and layout keep the hash, a real change does not', () => {
+    const of = (/** @type {string} */ src) => placeHash('farm', '', (f) => (f.endsWith('/world/farm.js') ? src : null));
+    const base = of('export const sign = (n) => n.at(0) + "a";');
+    expect(of('/** @param {string[]} n */\n// a note\nexport const sign = (n) =>\n  /** @type {string} */ (n.at(0)) + \'a\'; /* end */\n')).toBe(base);
+    expect(of('export const sign = (n) => n.at(1) + "a";')).not.toBe(base);
+    expect(of('export const url = "http://a";')).not.toBe(of('export const url = "http://b";'));
+    expect(of('export const url = "x /* y */";')).not.toBe(of('export const url = "x ";'));
+  });
+  it('a file named only in a JSDoc type is not one of the place\'s files', () => {
+    const read = (/** @type {string} */ f) => (f.endsWith('/world/farm.js') ? '/** @type {import("./moon.js").X} */\nimport "./den.js";' : '');
+    expect(worldFiles('farm', read)).toEqual(['src/world/den.js', 'src/world/farm.js']);
+  });
   it('a missing or old record counts as stale', () => {
     expect(staleIds(['farm'], 'test/fixtures')).toEqual(['farm']);
   });
