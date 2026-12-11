@@ -311,6 +311,81 @@
    ],
    "pageErrors": [],
    "error": null
+  },
+  {
+   "n": 5,
+   "date": "2026-12-11",
+   "wish": "the dark lanterns",
+   "result": "stuck",
+   "stuck": [
+    3,
+    4
+   ],
+   "why": "",
+   "done": true,
+   "actions": 99,
+   "steps": [
+    {
+     "step": 0,
+     "kind": "find",
+     "result": "confused",
+     "actions": 46
+    },
+    {
+     "step": 1,
+     "kind": "listen",
+     "result": "unaided",
+     "actions": 1
+    },
+    {
+     "step": 2,
+     "kind": "reach",
+     "result": "unaided",
+     "actions": 1
+    },
+    {
+     "step": 3,
+     "kind": "lead",
+     "result": "blocked",
+     "actions": 25
+    },
+    {
+     "step": 4,
+     "kind": "repeat",
+     "result": "blocked",
+     "actions": 25
+    }
+   ],
+   "barriers": [
+    {
+     "step": 3,
+     "kind": "lead",
+     "meant": "Lead the fish to the dark lanterns.",
+     "think": "Go a little more north so I'm right on the dot.",
+     "see": "The pin's dot is just above me on the map. The fish are still with me.",
+     "screen": "WORDS ON THE SCREEN:\n- 618\n- The Reef\n- The lantern corals have gone dark, and the Glow Cave is shining.\n- Lead the fish to the dark lanterns.\n- ✨\n- 🐟\n- ○\n- ○\n- ←↑↓→/WASD swim · hold Space to float up · E do it · V meow · C photo · Esc pause\n- 🦘\n- 🌊\n- 👃\n- 🐱\n\nSOUNDS SINCE YOUR LAST TURN:\n- (none)",
+     "tries": "turn left 60, hold w 1, hold space 1.5, hold space 4, hold w+d 0.7, hold w 1.2, wait 3, turn left 80, hold w 2, turn right 110",
+     "picture": "reef-lanterns-step4-wish.jpg",
+     "gate": [],
+     "holding": null,
+     "otherJob": null
+    },
+    {
+     "step": 4,
+     "kind": "repeat",
+     "meant": "Touch the lanterns in the order they lit.",
+     "think": "I want to see all corals in one view, so I back away.",
+     "see": "Pink coral next to me, orange one at left, another small coral with a pink ball behind.",
+     "screen": "WORDS ON THE SCREEN:\n- 618\n- The Reef\n- The lantern corals have gone dark, and the Glow Cave is shining.\n- Touch the lanterns in the order they lit.\n- ✨\n- 🐟\n- 💛\n- ○\n- ←↑↓→/WASD swim · hold Space to float up · E do it · V meow · C photo · Esc pause\n- 🦘\n- 🌊\n- 👃\n- 🐱\n\nSOUNDS SINCE YOUR LAST TURN:\n- wind rushing past",
+     "tries": "hold w 2, turn right 35, hold w 1, hold d+s 0.8, wait 2, turn left 90, hold w 2.5, turn right 150, turn right 90, hold s 3",
+     "picture": "reef-lanterns-step5-wish.jpg",
+     "gate": [],
+     "holding": null,
+     "otherJob": null
+    }
+   ],
+   "pageErrors": [],
+   "error": null
   }
  ]
 }
