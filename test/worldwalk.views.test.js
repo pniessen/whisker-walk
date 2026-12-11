@@ -121,15 +121,38 @@ describe('what a child could be shown', () => {
 
 describe('the door', () => {
   afterEach(() => vi.unstubAllGlobals());
-  it('is off by default, with or without WebGL', () => {
+  it('is the default map', () => {
     vi.stubGlobal('WebGLRenderingContext', class {});
-    expect(walkMapOn('', memoryStorage())).toBe(false);
-    expect(walkMapOn('?x=1', memoryStorage())).toBe(false);
-    expect(walkMapOn('?map=old', memoryStorage())).toBe(false);
+    expect(walkMapOn('', memoryStorage())).toBe(true);
+    expect(walkMapOn('?x=1', memoryStorage())).toBe(true);
+  });
+  it('?map=old turns it off, and it stays off on later visits', () => {
+    vi.stubGlobal('WebGLRenderingContext', class {});
+    const store = memoryStorage();
+    expect(walkMapOn('?map=old', store)).toBe(false);
+    expect(walkMapOn('', store)).toBe(false);
+    expect(createSettings(store).get('walkMap')).toBe(false);
+  });
+  it('a stored false that nobody chose (the old default, saved with some other setting) does not keep the flat map', () => {
+    vi.stubGlobal('WebGLRenderingContext', class {});
+    const store = memoryStorage();
+    store.setItem('whisker-walk-settings', JSON.stringify({ volume: 0.3, walkMap: false }));
+    expect(walkMapOn('', store)).toBe(true);
+    createSettings(store).set('volume', 0.5);
+    expect(walkMapOn('', store)).toBe(true);
+  });
+  it('the Settings switch off is kept through a reload and later changes', () => {
+    vi.stubGlobal('WebGLRenderingContext', class {});
+    const store = memoryStorage();
+    createSettings(store).set('walkMap', false);
+    createSettings(store).set('volume', 0.5);
+    expect(walkMapOn('', store)).toBe(false);
   });
   it('follows the setting, read each time it is asked', () => {
     vi.stubGlobal('WebGLRenderingContext', class {});
     const store = memoryStorage(); const settings = createSettings(store);
+    expect(walkMapOn('', store, settings)).toBe(true);
+    settings.set('walkMap', false);
     expect(walkMapOn('', store, settings)).toBe(false);
     settings.set('walkMap', true);
     expect(walkMapOn('', store, settings)).toBe(true);

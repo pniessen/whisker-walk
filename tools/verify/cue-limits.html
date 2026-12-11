@@ -1,0 +1,101 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<title>Cue marks limits: the Market Square, a lighthouse job, the Seaside</title>
+<!-- The REAL game in a full-page frame, for before (a server on origin/main) and after (this branch):
+       node tools/verify/cue-limits-shot.mjs
+     Shots: market (the Market Square), lighthouse (the lighthouse-glasses job's first step), seaside (the raft story's first step). The cat is placed, not walked. Pictures are gitignored. -->
+<style>html,body{margin:0;height:100%;background:#000;overflow:hidden}iframe{border:0;width:100vw;height:100vh;display:block}</style>
+</head>
+<body>
+<iframe id="g" title="the game"></iframe>
+<script>
+  const here = new URLSearchParams(location.search);
+  const SHOT = here.get('shot');
+  const PLACE = { market: 'market', lighthouse: 'lighthouse', seaside: 'seaside' }[SHOT];
+  const f = document.getElementById('g');
+  f.src = '/?jobs=1' + (SHOT === 'lighthouse' ? '&jobdev=lighthouse-glasses' : '');
+  f.addEventListener('load', () => { const st = f.contentDocument.createElement('style'); st.textContent = '#hud-toasts{display:none !important}'; f.contentDocument.head.appendChild(st); });
+  const sleep = (ms) => new Promise((r) => setTimeout(r, ms));
+  const win = () => f.contentWindow;
+  const doc = () => f.contentDocument;
+  const card = () => doc()?.querySelector('#overlay:not(.hidden) .pause-card');
+  const button = (re) => [...(doc()?.querySelectorAll('button') ?? [])].find((b) => re.test(b.textContent));
+  async function until(fn, what, ms = 90000) {
+    const end = Date.now() + ms;
+    for (;;) {
+      let v = null;
+      try { v = fn(); } catch { /* the frame is still loading */ }
+      if (v) return v;
+      if (Date.now() > end) throw new Error('timed out waiting for ' + what);
+      await sleep(100);
+    }
+  }
+  const S = () => win().__ww.session;
+  window.__ready = false;
+  (async () => {
+    await until(() => win().__ww?.progression && button(/Explore/), 'the home screen');
+    const p = win().__ww.progression;
+    if (!p.state.unlocked.areas.includes(PLACE)) p.state.unlocked.areas.push(PLACE);
+    p.state.tutorial = { ...(p.state.tutorial ?? {}), first: 'done' };
+    p.setArea(PLACE);
+    await sleep(500);
+    window.__ready = true;
+  })().catch((e) => { document.title = 'FAILED ' + e.message; throw e; });
+
+  async function dismiss() {
+    if (doc().body.textContent.includes('Press E or Esc to close')) { for (const t of [doc(), win()]) t.dispatchEvent(new (win().KeyboardEvent)('keydown', { key: 'Escape', code: 'Escape', bubbles: true })); await sleep(500); }
+    for (let i = 0; i < 8; i++) { const b = [...doc().querySelectorAll('button')].find((x) => /^\s*(OK|Got it|Let's go)\b/i.test(x.textContent) && x.offsetParent); if (!b) break; b.click(); await sleep(400); }
+  }
+  async function start() {
+    button(/Explore/).click();
+    await until(() => card() || S()?.cat, 'the walk to start');
+    await sleep(1500);
+    if (card()) {
+      (doc().getElementById('btn-resume') ?? button(/explore/i)).click();
+      await sleep(1200);
+      if (card()) win().__ww.player.setTouchEngaged(true);
+      await until(() => !card(), 'the walk to engage');
+    }
+    await sleep(2500);
+    await dismiss();
+  }
+  function stand(at, toward) {
+    const cat = S().cat;
+    cat.position.set(at.x, S().ground.y(at.x, at.z), at.z);
+    const dx = toward.x - at.x, dz = toward.z - at.z;
+    cat.rotation.y = Math.atan2(dx, dz) + Math.PI;
+    win().__ww.player.setViewYaw(Math.atan2(-dx, -dz));
+  }
+  const hold = async (at, toward, ms = 2500) => { stand(at, toward); await sleep(ms); await dismiss(); stand(at, toward); await sleep(ms); await dismiss(); await sleep(300); };
+  const back = (to, d) => { const l = Math.hypot(to.x, to.z) || 1; return { x: to.x - (to.x / l) * d, z: to.z - (to.z / l) * d }; };
+
+  window.__shot = async (name) => {
+    await start();
+    if (name === 'lighthouse') {
+      await until(() => S().job?.active && S().job.run, 'the job', 120000);
+      await until(() => !S().glimpseHold, 'the glimpse to end', 120000);
+      await sleep(3000); await dismiss();
+      const st = S().job.recipe.steps[0], to = st.items?.[0] ?? st.itemAt ?? st.where;
+      await hold(back(to, 5), to, 2000);
+    } else if (name === 'market') {
+      // the square, looking over it: every little orb shown, as with the nose on
+      const show = () => { for (const m of S().collectibleMeshes?.values() ?? []) m.visible = true; };
+      const timer = setInterval(show, 30);
+      await sleep(1500);
+      await hold({ x: 0, z: 9 }, { x: 0, z: -4 }, 3000);
+      clearInterval(timer);
+    } else if (name === 'seaside') {
+      const g = await until(() => { let o = null; S().scene.traverse((x) => { if (!o && x.name === 'cue:twinkle') o = x; }); return o; }, 'a star', 60000);
+      await hold(back(g.position, 5), g.position, 3000);
+    }
+    let stars = 0, rings = 0;
+    S().scene.traverse((o) => { const m = o.name === 'cue:twinkle' ? o.material : o.name === 'cue:rings' ? o.children[0].material : null; if (!m || !o.visible || !m.visible) return; if (o.name === 'cue:rings') rings++; else stars++; });
+    console.log('marks', name, stars, rings);
+    document.title = `marks ${name} stars ${stars} rings ${rings}`;
+    return name;
+  };
+</script>
+</body>
+</html>
