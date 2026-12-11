@@ -6,7 +6,6 @@
 // Numbers claimed by designs that are not built (docs/superpowers/specs/*-cat-motion-*, checked 2026-12-10; "open PR" = the
 // design was not merged then). Move a number from this list into the table when its motion is built.
 //   157        round 2, tail chase
-//   160        round 1, curious head tilt
 //   161        round 1, meerkat peek
 //   162        round 1, sunny roll
 //   170        round 4, tail wrapped round the paws
@@ -24,14 +23,19 @@
 //   300, 301   round 8 as revised (open PR), sploot
 //   310, 311   round 8 as revised (open PR), paw-bat
 //   310        stair-descent design (open PR), the hop's coin: clashes with the paw-bat
-// No number named: round 3's sleep swivel and round 2's swim bob. They, and any new design, take one from 320 up.
+// Taken since: 340 (napEar, round 3's sleep swivel, built). No number named: round 2's swim bob. It, and any new design, take
+// one from 322 up (other queued jobs claim 342 and 355 among others: read the open briefs first).
 export const SALTS = Object.freeze({
   // idlelife.js
-  breath: 11, blink: 23, earL: 37, earR: 41, glance: 53, curl: 67, root: 71, twitch: 83, shift: 97, rate: 101, sneeze: 109, scratch: 150,
+  breath: 11, blink: 23, earL: 37, earR: 41, glance: 53, curl: 67, root: 71, twitch: 83, shift: 97, rate: 101, sneeze: 109, scratch: 150, napEar: 340,
   // askpet.js
   askTilt: 131, askPaw: 137,
   // taillife.js: the swish's drift, and the stalk flick
   tailSwish: 211, tailFlick: 212,
   // headlife.js: the glance at something, and the drift of the head's roll in it
   headGlance: 227, headRollDrift: 228,
+  // headtilt.js: the curious tilt's slot
+  headTilt: 160,
+  // watchtip.js: which glances swing the tail's tip, and the drift of the swing's size
+  watchTip: 320, watchTipDrift: 321,
 });

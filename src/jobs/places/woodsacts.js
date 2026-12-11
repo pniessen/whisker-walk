@@ -406,7 +406,7 @@ const drop = {
     }
     const holding = h.itemId && heldNow(k, h.itemId);
     if (holding && !f.carried) { f.carried = true; k.sparkle.show(`step${h.i}`, atGround(k, FOOD_PILE)); }
-    if (!holding && f.carried) { f.carried = false; k.sparkle.show(`step${h.i}`, atGround(k, f.drop)); }
+    if (!holding && f.carried) { f.carried = false; k.sparkle.hide(`step${h.i}`); } // (kindslive.js marks where it lies)
   },
   exit() {},
 };

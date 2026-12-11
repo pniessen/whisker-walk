@@ -12,7 +12,8 @@ import { stayWith } from '../stay.js';
 import { buildItemMesh } from '../itemmeshes.js';
 import { THREE, buildCritter, litMaterial } from '../tools.js';
 import { bake, boxTris, freeProp } from './docksprops.js';
-import { burst, twinkle } from '../../cuemarks.js';
+import { twinkle } from '../../cuemarks.js';
+import { burst } from '../../cuesigns.js';
 import {
   ROOF, GARDENER_FROM, GARDENER_WAIT, GARDENER_END, GARDENER_DOOR, GARDENER_VIA, GARDENER_BACK, HALL_POINT, GARDENER_SPEED, LEAD_FAR, LEAD_NEAR, BIRD_PATH, BIRD_SCALE, HAT_SCALE, HAT_AT, LAND_VIEW, heightAt,
 } from './greenhousedata.js';
@@ -174,7 +175,7 @@ function makeBird(/** @type {JobActorCtx} */ actorCtx, /** @type {PlaceOpts} */ 
       if (!hat || carrying) return;
       carrying = true;
       brighten(hat); hat.scale.multiplyScalar(CLAW_HAT); hat.name = 'green-hat-claws';
-      star = twinkle(p, { size: 1, reduced }); actorCtx?.scene?.add(star.obj);
+      star = twinkle(p, { reduced, job: true }); actorCtx?.scene?.add(star.obj);
       place();
     },
     lookAt(/** @type {JobPoint} */ q) { if (q) { lookP = { x: q.x, z: q.z }; yawGoal = yawTo(p.x, p.z, q.x, q.z); if (reduced) { group.rotation.y = yawGoal; yawGoal = null; } } },

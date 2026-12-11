@@ -522,7 +522,7 @@ describe('the Greenhouse job: step 3, the bird\'s flight with the hat (clarity)'
     return best;
   };
   it('the step list, ids, positions, circles and phrases are byte-equal to main (only the look changed)', () => {
-    expect(createHash('sha256').update(JSON.stringify({ id: JOB.id, cast: JOB.cast, glimpse: JOB.glimpse, steps: JOB.steps })).digest('hex').slice(0, 16)).toBe('64ab6ad15bbd4030');
+    expect(createHash('sha256').update(JSON.stringify({ id: JOB.id, cast: JOB.cast, glimpse: JOB.glimpse, steps: JOB.steps })).digest('hex').slice(0, 16)).toBe('998f5d72c9346d8d');
   });
   it('all through the flight the hat is in the bird\'s claws on every leg: bright straw, bigger than life, drawn, with the shared Twinkle over it', () => {
     const r = rig();

@@ -88,8 +88,8 @@ export function createNoiseSounds({ ensure, getMaster, isMuted, loopedNoiseSourc
     // `loop` is switched off because this is a one-shot; the source is stopped
     // at `dur` regardless, but leaving loop on would be a lie about intent.
     //
-    // WHY IT IS NOT FRIGHTENING — this is a cosy game for ten-to-twelve-year-
-    // olds, and a cross cat has to land as "back off" rather than as a jump
+    // WHY IT IS NOT FRIGHTENING — this is a cosy game for a young
+    // reader, and a cross cat has to land as "back off" rather than as a jump
     // scare. Four deliberate choices, all of them costing tension on purpose:
     //
     //   * NO LOW END. The highpass at 1.6kHz strips everything a growl lives

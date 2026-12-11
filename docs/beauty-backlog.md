@@ -94,7 +94,7 @@ Top entries by score; ties broken by lower budget risk. Each entry's full brief 
 | 39 | ~~REF-3~~ | 2.0 | M/S | ~~Reef wreck dressing, in the wreck stage chunk~~ Done: section 8 |
 | 40 | REF-4 | 2.0 | M/S | Reef lab dressing, in the lab stage chunk |
 | 41 | ~~MON-1~~ | 2.0 | M/S | Moon hill-wing dressing, in the hill stage chunk (done 2026-12-09) |
-| 42 | MON-2 | 2.0 | M/S | Moon rover-wing track marks and wear, in the rover stage chunk |
+| 42 | ~~MON-2~~ | 2.0 | M/S | Moon rover-wing track marks and wear, in the rover stage chunk (done 2026-12-11) |
 | 43 | CRY-1 | 2.0 | M/S | Crystal glint twinkle shader (no mesh) |
 | 44 | ~~DEN-2~~ | done | M/S | ~~Den hanging herbs and wall marks~~ Done: `dendetail.js` (02c70ad4) |
 
@@ -202,7 +202,7 @@ Sparseness columns are estimates: triangles and meshes per 1000 m2 from the tabl
   - **FRM-1** (H/S, 3.0): crop-row colour variation and field-edge wildflowers (vertex colour on the wheat mesh, 0 meshes; flower dots in one existing bucket).
   - **FRM-2** (M/S, 2.0): dusk window glows and lantern pools (1 shared material plus +1 noCast mesh).
   - **FRM-3** (M/S, 2.0): ground wear: tractor tracks, mud puddles and hay scatter as vertex colour (0 meshes).
-  - **FRM-4** (M/S, 2.0): chimney smoke puffs and a spinning weathervane (frozen under reduced motion). +1 mesh.
+  - **FRM-4** (M/S, 2.0): chimney smoke puffs (Done: `farmsmoke.js`) and a spinning weathervane (frozen under reduced motion; still to do).
 
 ### Fairground (BLOCKED until staged)
 - (a) Done: fair beauty round one `cf42c9e6`, `922b2e58`, round two `df315e4f`, `4fa2e3b9`, `1b9c6dce`, merge `add33075`; fair polish merge `7c4f291f`.
@@ -357,3 +357,4 @@ Past rounds before this file are listed under each area in section 5.
 | 2026-12-05 | ~~SEA-3~~ (MKT-4 found already done) | see git log | seaside chunk unchanged to 0.1 kB; start-up unchanged | One value: `warm` on the Seaside's `skyDusk`, using the sky band `sky.js` already offers; dusk walks only; 0 meshes, 0 triangles, no limit raised; static, same on every tier; no random draws, no text. Noticeable only where open sky shows (toward the pier from the north-middle beach, or camera tilted up): at the default pitch facing straight out to sea the far hills hide most of it. `tools/verify/verify-places.html?area=seaside&size=390x844&dusk&bare&cam=14,2.9,24,18,0.6,20` (`&nowarm` is before). MKT-4: pigeons and crumbs already in `market.js` (patch and crumbs), `marketrhythm.js`, `marketcreatures.js`, `marketstreet.js` |
 | 2026-12-09 | ~~DCK-3~~, ~~DCK-4~~ | see git log | docks chunk, see PR; start-up +0 | Five rope coils, six painted shipping boards (fish shed and containers), picture stencils on the eight stall counters and three climbing crates, two dripping fish crates and three drifting gull feathers (`docksharbour.js`), all folded into the docksDressing mesh (0 new meshes, draws, casters or textures; drips and feathers move in the gull vertex shader, still under reduced motion; LOW draws fewer); no words, no colliders, own mulberry32 stream; dressing 30,199 -> 32,432 triangles of 32,756, place 77,351 -> 79,584 of 90,000, no limit raised; picture page tools/verify/verify-docks-harbour.html. Very noticeable at 390x844: boards, stencils and coils; the drip and the feathers are small |
 | 2026-12-09 | ~~MOR-2~~ | see git log | moor area chunk +~1 kB (ceiling 110); start-up unchanged | Cloud shadows: a fragment-shader patch on the Moor ground material (`moorshade.js`), drifting along the clouds' wind at 1.7 m/s (about a minute across the ground), clocked by the lake. 0 meshes, 0 draws, 0 triangles; absent on the low tier; still and fainter under reduced motion. |
+| 2026-12-11 | ~~MON-2~~ | see git log | Moon rover stage chunk, see PR; start-up unchanged | Dot's wheel tracks and the depot's wear (`moonrovertracks.js`): two ruts with tread bars from the charging pad beside the lit posts to the Far Beacon's pad, a spur to the shed's door, the scuffed swing round the pad, a darker parking patch and blown dust at the door; all flat in the existing floor bucket (0 new meshes, draws or casters, under 400 triangles); static, same on every tier; no words, no collider, no random draws; picture page tools/verify/verify-moon-rovertracks.html |
