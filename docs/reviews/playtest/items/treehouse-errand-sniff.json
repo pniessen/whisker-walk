@@ -58,6 +58,35 @@
    ],
    "pageErrors": [],
    "error": null
+  },
+  {
+   "n": 3,
+   "date": "2026-12-11",
+   "result": "stuck",
+   "stuck": [
+    0
+   ],
+   "why": "",
+   "done": false,
+   "actions": 40,
+   "steps": [],
+   "barriers": [
+    {
+     "step": 0,
+     "kind": "find",
+     "meant": null,
+     "think": "Jumping may get me over the rail onto the walkway.",
+     "see": "My cat is stuck at the stair railing.",
+     "screen": "WORDS ON THE SCREEN:\n- 540\n- Treehouse Village\n- ○ Visit 2 special places — 1/2\n- Go to a ☆ on the map.\n- ○ Dig up a treasure\n- ○ Play with a yarn ball\n- 👕\n- It's yours to keep! Change clothes in Dress up.\n- ←↑↓→/WASD move · Space jump · E do it · V meow · C photo · Esc pause\n- 🦘\n- 🌊\n- 👃\n- 🐱\n\nSOUNDS SINCE YOUR LAST TURN:\n- a whoosh\n- a soft thud\n- a whisker ping",
+     "tries": "hold a 0.6, hold w+a 1.3, hold a+s 0.9, hold w 1.2, hold w 0.9, hold w 1.8, click Wear it, hold w 1.5, hold w+d 1.3, hold w+space 1",
+     "picture": "treehouse-errand-sniff-step1.jpg",
+     "gate": [],
+     "holding": null,
+     "otherJob": null
+    }
+   ],
+   "pageErrors": [],
+   "error": null
   }
  ]
 }
