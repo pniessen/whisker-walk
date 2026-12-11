@@ -3,7 +3,9 @@ import { animateCat } from '../src/cat/animator.js';
 import { buildCat } from '../src/cat/model.js';
 import * as THREE from 'three';
 import { createHash } from 'node:crypto';
-import { readFileSync } from 'node:fs';
+import { readdirSync, readFileSync } from 'node:fs';
+import { readSource } from './helpers/readsrc.js';
+import { SALTS } from '../src/cat/salts.js';
 import { SCRATCH } from '../src/cat/sitscratch.js';
 import { IDLE, slotEvent, drift, idleClock, installIdleLife } from '../src/cat/idlelife.js';
 
@@ -43,6 +45,29 @@ describe('the idle timers', () => {
   it('drift stays in -1..1 and is continuous', () => {
     let prev = drift(3, 9, 2, 0);
     for (const t of T) { const d = drift(3, 9, 2, t); expect(Math.abs(d)).toBeLessThanOrEqual(1); expect(Math.abs(d - prev)).toBeLessThan(0.2); prev = d; }
+  });
+});
+
+describe('the channel salts (src/cat/salts.js)', () => {
+  it('keep the numbers they had before the one table', () => {
+    expect(SALTS).toEqual({
+      breath: 11, blink: 23, earL: 37, earR: 41, glance: 53, curl: 67, root: 71, twitch: 83, shift: 97, rate: 101, sneeze: 109, scratch: 150,
+      askTilt: 131, askPaw: 137, tailSwish: 211, tailFlick: 212, headGlance: 227, headRollDrift: 228,
+      watchTip: 320, watchTipDrift: 321, // added with the watching tail tip
+    });
+    expect(Object.isFrozen(SALTS)).toBe(true);
+  });
+  it('are all different, and every slotEvent and drift call in src/cat takes its salt from the table', () => {
+    const values = Object.values(SALTS);
+    expect(new Set(values).size).toBe(values.length);
+    const name = String.raw`(?:CH|SALTS)\.\w+`, named = new RegExp(String.raw`^(?:${name}|\w+ \? ${name} : ${name})$`);
+    const salts = [];
+    for (const file of readdirSync(new URL('../src/cat/', import.meta.url))) {
+      // the second argument of each call (the two definitions are not calls)
+      for (const m of readSource(`src/cat/${file}`).matchAll(/(?<!function )\b(?:slotEvent|drift)\([^,]+,\s*([^,]+),/g)) salts.push([file, m[1].trim()]);
+    }
+    expect(salts.length).toBeGreaterThan(10);
+    expect(salts.filter(([, salt]) => !named.test(salt))).toEqual([]);
   });
 });
 

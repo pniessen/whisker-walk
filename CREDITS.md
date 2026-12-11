@@ -75,7 +75,7 @@ Actions (tests and deploys). They are services, not bundled code. See
 | Every sound and all music | `src/audio.js`, `src/music.js`, `src/catvoice.js` | Made by code in the browser (Web Audio). No sound files ship: `public/sounds/manifest.json` lists none | The project's own |
 | Fonts | `src/style.css`, `index.html` | None shipped and none downloaded. The game names fonts already on the device (Avenir, Nunito, Trebuchet MS, Chalkboard SE, Comic Sans MS, system monospace) and uses whichever is there | Not applicable |
 | Icons and small pictures in the pages | inline SVG in `index.html` and `src/style.css` | Written by hand as code for this project | The project's own |
-| Website icon and logo | `public/icon.svg`, `public/favicon.svg`, `public/logo-header.svg` and the PNGs made from them; sources in `design/logo/svg/` | Written as SVG code for this project with an AI assistant, 2026-12 (`docs/logo.md`). The letters are drawn, not a typeface | The project's own |
+| Website icon and logo | `public/icon.svg`, `public/favicon.svg`, `src/ui/logo-header.svg` and the PNGs made from them; sources in `design/logo/svg/` | Written as SVG code for this project with an AI assistant, 2026-12 (`docs/logo.md`). The letters are drawn, not a typeface | The project's own |
 | App icon | `ios/AppIcon.svg`, `ios/WhiskerWalk/Assets.xcassets/AppIcon.appiconset/AppIcon-1024.png` | The same drawing, square (`docs/logo.md`) | The project's own |
 | App icon | `ios/AppIcon.svg`, `ios/WhiskerWalk/Assets.xcassets/AppIcon.appiconset/AppIcon-1024.png` | Written as SVG code for this project, the PNG made from it (commits `3501561`, `2203154`) | The project's own |
 | Test recordings | `test/fixtures/` | Recorded from the game by its own tests. Not shipped | The project's own |

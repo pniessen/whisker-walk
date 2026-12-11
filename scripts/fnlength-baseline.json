@@ -1,5 +1,5 @@
 {
-  "src/game/walk.js::createWalkLifecycle": 945,
+  "src/game/walk.js::createWalkLifecycle": 941,
   "src/game/walk.js::startWalk": 346,
   "src/world/crystallife.js::createLumi": 367,
   "src/world/greenhouselife.js::createGreenhouseLife": 361,

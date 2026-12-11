@@ -143,6 +143,12 @@
     { id: 'dress', extra: true, def: { x: 3, z: 1, kind: 'adult', sex: 'f', height: 1.68, hairStyle: 'bun', hairColor: 'auburn', top: { kind: 'dress', color: 0x5a7ab0 }, bottom: { kind: 'skirt', color: 0x5a7ab0 }, shoes: 0x3a3330, hat: null, skin: 0xe6bf9e }, label: 'woman in a dress, 1.68 m' },
     { id: 'skirt', extra: true, def: { x: 3.5, z: 1, kind: 'adult', sex: 'f', height: 1.62, hairStyle: 'long', hairColor: 'dark', top: { kind: 'jumper', color: 0xc8604a }, bottom: { kind: 'skirt', color: 0x3e4a66 }, shoes: 0x5a3a28, hat: null, skin: 0xa8734c }, label: 'woman in a skirt, 1.62 m' },
     { id: 'coat', extra: true, def: { x: 4.5, z: 1, kind: 'adult', sex: 'm', height: 1.78, hairStyle: 'crop', hairColor: 'dark', top: { kind: 'coat', color: 0x8a6a4a }, bottom: { kind: 'trousers', color: 0x3e4a5a }, shoes: 0x3a3330, hat: null, skin: 0xf0d2b8 }, label: 'man in a coat, 1.78 m' },
+    // only on the 'carried' shot (the Fairground's visitors, src/fairdress.js): what a hand holds, a painted cheek, a sun hat
+    { id: 'carry-balloon', extra: true, def: { x: 6, z: 1, kind: 'adult', sex: 'f', height: 1.66, hairStyle: 'ponytail', hairColor: 'dark', top: { kind: 'jumper', color: 0xe2433a }, bottom: { kind: 'trousers', color: 0x3e4a66 }, hat: { kind: 'sunhat', color: 0xe8d8a8 }, carry: { kind: 'balloon', color: 0x4a9ad0 } }, label: 'a balloon' },
+    { id: 'carry-floss', extra: true, def: { x: 6.5, z: 1, kind: 'adult', sex: 'm', height: 1.78, hairStyle: 'short', hairColor: 'brown', top: { kind: 'jumper', color: 0xf7c93b }, bottom: { kind: 'trousers', color: 0x4a4a52 }, hat: { kind: 'cap', color: 0x4eb86a }, carry: { kind: 'floss', color: 0xf9a8cf } }, label: 'candy floss' },
+    { id: 'carry-popcorn', extra: true, def: { x: 7, z: 1, kind: 'adult', sex: 'm', height: 1.72, hairStyle: 'crop', hairColor: 'black', top: { kind: 'jumper', color: 0x4eb86a }, bottom: { kind: 'trousers', color: 0x3e4a66 }, hat: null, carry: { kind: 'popcorn', color: 0xd8503a } }, label: 'popcorn' },
+    { id: 'carry-plush', extra: true, def: { x: 7.5, z: 1, kind: 'adult', sex: 'f', height: 1.6, hairStyle: 'bob', hairColor: 'auburn', top: { kind: 'jumper', color: 0x8a6ab0 }, bottom: { kind: 'skirt', color: 0x2e2e36 }, hat: null, carry: { kind: 'plush', color: 0xa8764a } }, label: 'a plush prize' },
+    { id: 'carry-pair', extra: true, def: { x: 8, z: 1, kind: 'child', sex: 'f', hairColor: 'blond', top: { kind: 'jumper', color: 0x4a9ad0 }, hat: { kind: 'sunhat', color: 0xf7c93b }, carry: { kind: 'plush', color: 0xe8a0b8 }, carryKid: { kind: 'balloon', color: 0xe2433a }, kid: { facePaint: 0xe070b0, top: { kind: 'jumper', color: 0xff8a3a }, hat: null } } },
     { id: 'older', def: { x: 4, z: 1, kind: 'older', sex: 'm', height: 1.7, hairStyle: 'short', hairColor: 'white', top: { kind: 'coat', color: 0x7a8a4a }, bottom: { kind: 'trousers', color: 0x7a6a50 }, shoes: 0x3a3330, hat: null, glasses: true, skin: 0xa8734c }, label: 'older man, 1.70 m' },
   ];
   // a second lineup, dressed from spawn spots only (no overrides): how crowds vary
@@ -422,6 +428,15 @@
 
   const SHOTS = {
     // the walk's normal camera: 4.5 m behind and 2.2 m above the cat, looking past her
+    'carried-day': () => {
+      dayLight();
+      const ids = ['carry-balloon', 'carry-floss', 'carry-popcorn', 'carry-plush', 'carry-pair'];
+      ids.forEach((id, i) => { const it = items.find((q) => q.id === id); it.group.position.set(2.2 - i * 1.15, 0, 0); it.group.rotation.y = Math.PI; }); // (they face -z: turned to the camera)
+      cats[0].position.set(30, 0, 30);
+      cam(0.4, 1.35, 6.2, 0, 1.0, 0, 38);
+      settle({ mode: 'stand' }, { which: (it) => it.id.startsWith('carry-') });
+      return 'What a hand holds, in a row: a balloon, candy floss, popcorn, a plush prize, and a child with a painted cheek and a balloon (its grown-up holds a plush).';
+    },
     'lineup-day': () => { dayLight(); cam(0.2, 2.6, 6.7, 0, 0.8, -0.3); settle({ mode: 'stand' }); return 'Standing, the game\'s normal camera, day. The cat is 2 m in front of them: they look at her.'; },
     'lineup-cateye-day': () => { dayLight(); cam(0.2, 0.3, 3.6, 0, 0.95, 0, 60); settle({ mode: 'stand' }); return 'From the cat\'s eye height (0.3 m), day. The new people look down at her, eyes and head, and smile.'; },
     'stride-day': () => {
