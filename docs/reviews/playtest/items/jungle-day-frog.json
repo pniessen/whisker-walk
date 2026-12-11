@@ -1,0 +1,92 @@
+{
+ "id": "jungle-day-frog",
+ "runs": [
+  {
+   "n": 1,
+   "date": "2026-12-11",
+   "result": "stuck",
+   "stuck": [
+    0
+   ],
+   "why": "",
+   "done": false,
+   "actions": 40,
+   "steps": [],
+   "barriers": [
+    {
+     "step": 0,
+     "kind": "find",
+     "meant": null,
+     "think": "Go that way toward the ring and the animal.",
+     "see": "A big leaf blocks the left. A white animal ahead on the right.",
+     "screen": "WORDS ON THE SCREEN:\n- 540\n- The Jungle Lodge\n- ✓ Play with a yarn ball\n- ○ Take 2 photos — 0/2\n- Press C. Point at an animal. Click.\n- ○ Dig up a treasure\n- ←↑↓→/WASD move · Space jump · E do it · V meow · C photo · Esc pause\n- 🦘\n- 🌊\n- 👃\n- 🐱\n\nSOUNDS SINCE YOUR LAST TURN:\n- (none)",
+     "tries": "hold w+a 0.6, hold w+d 0.6, hold a 0.6, turn left 70, hold w 0.8, hold w+d 0.7, hold w 1, hold a 0.5, turn right 160, hold w+d 1.5",
+     "picture": "jungle-day-frog-step1.jpg",
+     "gate": [],
+     "holding": null,
+     "otherJob": null
+    }
+   ],
+   "pageErrors": [],
+   "error": null
+  },
+  {
+   "n": 2,
+   "date": "2026-12-11",
+   "result": "stuck",
+   "stuck": [
+    0
+   ],
+   "why": "",
+   "done": false,
+   "actions": 40,
+   "steps": [],
+   "barriers": [
+    {
+     "step": 0,
+     "kind": "find",
+     "meant": null,
+     "think": "Turn right to follow.",
+     "see": "Ring now up-right on the map. Prints go right, toward a little pond.",
+     "screen": "WORDS ON THE SCREEN:\n- 527\n- The Jungle Lodge\n- ○ Pick up 2 treasures — 1/2\n- Find something shiny. Press E.\n- ○ Dig up a treasure\n- ○ Visit 2 special places — 0/2\n- ←↑↓→/WASD move · Space jump · E do it · V meow · C photo · Esc pause\n- 🦘\n- 🌊\n- 👃\n- 🐱\n\nSOUNDS SINCE YOUR LAST TURN:\n- (none)",
+     "tries": "hold up 1.2, hold left 0.7, hold left 0.8, hold right 0.6, hold up 0.5, hold left 0.9, hold up 0.8, hold up 0.6, hold up 0.8, turn right 50",
+     "picture": "jungle-day-frog-step1.jpg",
+     "gate": [],
+     "holding": null,
+     "otherJob": null
+    }
+   ],
+   "pageErrors": [],
+   "error": null
+  },
+  {
+   "n": 3,
+   "date": "2026-12-11",
+   "result": "stuck",
+   "stuck": [
+    0
+   ],
+   "why": "",
+   "done": false,
+   "actions": 40,
+   "steps": [],
+   "barriers": [
+    {
+     "step": 0,
+     "kind": "find",
+     "meant": null,
+     "think": "Explore this side for the frog or someone needing help.",
+     "see": "Past the hammock now. I spotted a gnome. Plants and trees ahead.",
+     "screen": "WORDS ON THE SCREEN:\n- 607\n- The Jungle Lodge\n- ○ Take 2 photos — 0/2\n- Press C. Point at an animal. Click.\n- ✓ Pick up 2 treasures — 2/2\n- ○ Dig up a treasure\n- ←↑↓→/WASD move · Space jump · E do it · V meow · C photo · Esc pause\n- 🦘\n- 🌊\n- 👃\n- 🐱\n\nSOUNDS SINCE YOUR LAST TURN:\n- wind rushing past",
+     "tries": "press e, turn right 180, hold w 3.5, turn left 45, hold w 1.8, hold w 1.5, hold w 1, turn right 20, hold w+space 1.2, hold w 2.5",
+     "picture": "jungle-day-frog-step1.jpg",
+     "gate": [],
+     "holding": null,
+     "otherJob": null
+    }
+   ],
+   "pageErrors": [],
+   "error": null
+  }
+ ]
+}

@@ -1,0 +1,95 @@
+{
+ "id": "story-longdry-gorge",
+ "runs": [
+  {
+   "n": 1,
+   "date": "2026-12-11",
+   "result": "stuck",
+   "stuck": [
+    0
+   ],
+   "why": "",
+   "done": false,
+   "actions": 25,
+   "steps": [],
+   "barriers": [
+    {
+     "step": 0,
+     "kind": "find",
+     "meant": null,
+     "think": "I need to get on the ramp. Jump over the little wall.",
+     "see": "I am next to the little brick wall of the ramp. The ramp goes up. Blue paws show up near me.",
+     "screen": "WORDS ON THE SCREEN:\n- 500\n- The Gorge\n- ←↑↓→/WASD move · Space jump · E do it · V meow · C photo · Esc pause\n\nSOUNDS SINCE YOUR LAST TURN:\n- a whoosh\n- a soft thud",
+     "tries": "turn right 30, hold w 3, turn right 180, hold w 3, turn right 40, hold w 1.3, press e, press e, wait 3, hold d+space 0.6",
+     "picture": "story-longdry-gorge-step1.jpg",
+     "gate": [],
+     "holding": null,
+     "otherJob": null
+    }
+   ],
+   "pageErrors": [],
+   "error": null
+  },
+  {
+   "n": 2,
+   "date": "2026-12-11",
+   "result": "passed",
+   "stuck": [],
+   "why": "",
+   "done": true,
+   "actions": 29,
+   "steps": [
+    {
+     "step": 0,
+     "kind": "find",
+     "result": "confused",
+     "actions": 25
+    },
+    {
+     "step": 1,
+     "kind": "story",
+     "result": "unaided",
+     "actions": 0
+    },
+    {
+     "step": 2,
+     "kind": "story",
+     "result": "unaided",
+     "actions": 0
+    }
+   ],
+   "barriers": [],
+   "pageErrors": [],
+   "error": null
+  },
+  {
+   "n": 3,
+   "date": "2026-12-11",
+   "result": "stuck",
+   "stuck": [
+    0
+   ],
+   "why": "",
+   "done": false,
+   "actions": 25,
+   "steps": [],
+   "barriers": [
+    {
+     "step": 0,
+     "kind": "find",
+     "meant": null,
+     "think": "Now go left past the end of the little wall.",
+     "see": "Stepping back from the wall end.",
+     "screen": "WORDS ON THE SCREEN:\n- 520\n- The Gorge\n- E — tell about the water\n- ←↑↓→/WASD move · Space jump · E do it · V meow · C photo · Esc pause\n\nSOUNDS SINCE YOUR LAST TURN:\n- (none)",
+     "tries": "wait 2, turn left 180, hold w 3, hold w 4, hold w 3, turn right 90, turn right 90, hold w 2.2, hold s 0.6, hold a 0.7",
+     "picture": "story-longdry-gorge-step1.jpg",
+     "gate": [],
+     "holding": null,
+     "otherJob": null
+    }
+   ],
+   "pageErrors": [],
+   "error": null
+  }
+ ]
+}

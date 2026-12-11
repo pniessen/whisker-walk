@@ -1,0 +1,92 @@
+{
+ "id": "seaside-errand-brave",
+ "runs": [
+  {
+   "n": 1,
+   "date": "2026-12-11",
+   "result": "stuck",
+   "stuck": [
+    0
+   ],
+   "why": "",
+   "done": false,
+   "actions": 40,
+   "steps": [],
+   "barriers": [
+    {
+     "step": 0,
+     "kind": "find",
+     "meant": null,
+     "think": "Walk toward the star.",
+     "see": "Cliff on the right, a purple star on the map very near me.",
+     "screen": "WORDS ON THE SCREEN:\n- 553\n- Seaside\n- ○ Pounce on 2 animals — 0/2\n- Hold Shift to creep close. Then press Space.\n- ○ Dig up a treasure\n- ✓ Sit in a box\n- 🏠\n- Press Esc when you want to go home.\n- ←↑↓→/WASD move · Space jump · E do it · V meow · C photo · Esc pause\n- 🦘\n- 🌊\n- 👃\n- 🐱\n\nSOUNDS SINCE YOUR LAST TURN:\n- (none)",
+     "tries": "hold shift+a 0.3, press space, hold w 3, hold w 1.3, hold w+d 0.6, press e, turn right 90, hold w 4, turn left 100, hold w 1.5",
+     "picture": "seaside-errand-brave-step1.jpg",
+     "gate": [],
+     "holding": null,
+     "otherJob": null
+    }
+   ],
+   "pageErrors": [],
+   "error": null
+  },
+  {
+   "n": 2,
+   "date": "2026-12-11",
+   "result": "stuck",
+   "stuck": [
+    0
+   ],
+   "why": "",
+   "done": false,
+   "actions": 40,
+   "steps": [],
+   "barriers": [
+    {
+     "step": 0,
+     "kind": "find",
+     "meant": null,
+     "think": "Jump over the bench through the hoop.",
+     "see": "A bench is right in front of hoop 5.",
+     "screen": "WORDS ON THE SCREEN:\n- 620\n- Seaside\n- Race: ring 5/5\n- ○ Visit 2 special places — 1/2\n- Go to a ☆ on the map.\n- ○ Pounce on 2 animals — 0/2\n- ○ Get a head scratch\n- E — knock it off! 😼\n- ←↑↓→/WASD move · Space jump · E do it · V meow · C photo · Esc pause\n- 🦘\n- 🌊\n- 👃\n- 🐱\n\nSOUNDS SINCE YOUR LAST TURN:\n- a cat meows\n- a soft thud",
+     "tries": "hold w 1.3, turn right 122, hold w 3.5, hold w+a 0.3, hold w 1.2, turn right 132, hold w 4, turn right 8, hold w 2.2, hold w+space 1",
+     "picture": "seaside-errand-brave-step1.jpg",
+     "gate": [],
+     "holding": null,
+     "otherJob": null
+    }
+   ],
+   "pageErrors": [],
+   "error": null
+  },
+  {
+   "n": 3,
+   "date": "2026-12-11",
+   "result": "stuck",
+   "stuck": [
+    0
+   ],
+   "why": "",
+   "done": false,
+   "actions": 40,
+   "steps": [],
+   "barriers": [
+    {
+     "step": 0,
+     "kind": "find",
+     "meant": null,
+     "think": "Swim that way to find Marlo or the sunken boat.",
+     "see": "Looking north.",
+     "screen": "WORDS ON THE SCREEN:\n- 588\n- The Reef\n- ○ Dig up a treasure\n- Stand still to sniff. Follow the paw prints. Dig!\n- ○ Take 2 photos — 0/2\n- ○ Play with a yarn ball\n- ←↑↓→/WASD swim · hold Space to float up · E do it · V meow · C photo · Esc pause\n- 🦘\n- 🌊\n- 👃\n- 🐱\n- Marlo’s errand of the day: go and see him.\n\nSOUNDS SINCE YOUR LAST TURN:\n- wind rushing past",
+     "tries": "hold a 0.5, press e, wait 4, turn right 150, hold w 2, turn left 85, turn left 55, hold w 0.7, turn right 90, hold w 4",
+     "picture": "seaside-errand-brave-step1.jpg",
+     "gate": [],
+     "holding": null,
+     "otherJob": null
+    }
+   ],
+   "pageErrors": [],
+   "error": null
+  }
+ ]
+}

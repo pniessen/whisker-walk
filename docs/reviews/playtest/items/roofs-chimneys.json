@@ -1,0 +1,251 @@
+{
+ "id": "roofs-chimneys",
+ "runs": [
+  {
+   "n": 1,
+   "date": "2026-12-11",
+   "result": "stuck",
+   "stuck": [
+    0,
+    1,
+    2
+   ],
+   "why": "",
+   "done": true,
+   "actions": 90,
+   "steps": [
+    {
+     "step": 0,
+     "kind": "find",
+     "result": "blocked",
+     "actions": 25
+    },
+    {
+     "step": 1,
+     "kind": "listen",
+     "result": "blocked",
+     "actions": 25
+    },
+    {
+     "step": 2,
+     "kind": "repeat",
+     "result": "blocked",
+     "actions": 25
+    },
+    {
+     "step": 3,
+     "kind": "follow",
+     "result": "unaided",
+     "actions": 11
+    }
+   ],
+   "barriers": [
+    {
+     "step": 0,
+     "kind": "find",
+     "meant": null,
+     "think": "Maybe I'm bumping the little wall on the left. Move a bit right.",
+     "see": "Jumping put me back in the same place. I'm a tiny bit left of the plank.",
+     "screen": "WORDS ON THE SCREEN:\n- 522\n- The Rooftops\n- ○ Spot 4 animals — 2/4\n- Walk near a bird, a mouse or a squirrel.\n- ○ Visit 2 special places — 0/2\n- ○ Dig up a treasure\n- ←↑↓→/WASD move · Space jump · E do it · V meow · C photo · Esc pause\n- 🦘\n- 🌊\n- 👃\n- 🐱\n\nSOUNDS SINCE YOUR LAST TURN:\n- a whisker ping",
+     "tries": "hold w 2, hold a 0.5, hold w 1.5, hold a 0.25, hold w 1.5, turn left 10, hold a 0.3, hold w 0.8, hold w+space 1.2, hold d 0.2",
+     "picture": "roofs-chimneys-step1.jpg",
+     "gate": [],
+     "holding": null,
+     "otherJob": null
+    },
+    {
+     "step": 1,
+     "kind": "listen",
+     "meant": "Go to the pigeon puffing smoke.",
+     "think": "Hop up onto the roof.",
+     "see": "At the top end of the plank, at the roof edge.",
+     "screen": "WORDS ON THE SCREEN:\n- 527\n- The Rooftops\n- The pigeons play follow-the-pigeon across the chimneys. Can you copy them?\n- Go to the pigeon puffing smoke.\n- ○\n- ○\n- ○\n- ←↑↓→/WASD move · Space jump · E do it · V meow · C photo · Esc pause\n- 🦘\n- 🌊\n- 👃\n- 🐱\n\nSOUNDS SINCE YOUR LAST TURN:\n- a whisker ping",
+     "tries": "press space, hold shift+w 2, hold w+d 0.5, hold w 1.5, hold s 0.5, hold w+space 2, hold w 1.6, hold w 1.8, hold w 1.8, hold w+space 1.2",
+     "picture": "roofs-chimneys-step2.jpg",
+     "gate": [],
+     "holding": null,
+     "otherJob": null
+    },
+    {
+     "step": 2,
+     "kind": "repeat",
+     "meant": "Stand by the chimneys in the order they puffed.",
+     "think": "The tall light is calling me back to the first chimney.",
+     "see": "A tall white light far ahead where the first pigeon was.",
+     "screen": "WORDS ON THE SCREEN:\n- 572\n- The Rooftops\n- The pigeons play follow-the-pigeon across the chimneys. Can you copy them?\n- Stand by the chimneys in the order they puffed.\n- 🕊️\n- ○\n- ○\n- E — climb up\n- ←↑↓→/WASD move · Space jump · E do it · V meow · C photo · Esc pause\n- 🦘\n- 🌊\n- 👃\n- 🐱\n\nSOUNDS SINCE YOUR LAST TURN:\n- a whoosh\n- a soft thud\n- wind rushing past\n- a thump-thump (close, ahead or behind)",
+     "tries": "hold w 1, wait 2, hold w+space 0.5, wait 2, hold w+space 3, hold w+space 3, wait 3, turn left 180, hold w+space 2, hold w+space 4",
+     "picture": "roofs-chimneys-step3.jpg",
+     "gate": [],
+     "holding": null,
+     "otherJob": null
+    }
+   ],
+   "pageErrors": [],
+   "error": null
+  },
+  {
+   "n": 2,
+   "date": "2026-12-11",
+   "result": "stuck",
+   "stuck": [
+    0,
+    1,
+    2
+   ],
+   "why": "",
+   "done": true,
+   "actions": 80,
+   "steps": [
+    {
+     "step": 0,
+     "kind": "find",
+     "result": "blocked",
+     "actions": 25
+    },
+    {
+     "step": 1,
+     "kind": "listen",
+     "result": "blocked",
+     "actions": 25
+    },
+    {
+     "step": 2,
+     "kind": "repeat",
+     "result": "blocked",
+     "actions": 25
+    },
+    {
+     "step": 3,
+     "kind": "follow",
+     "result": "unaided",
+     "actions": 1
+    }
+   ],
+   "barriers": [
+    {
+     "step": 0,
+     "kind": "find",
+     "meant": null,
+     "think": "Meow so the cat answers and I can hear which side.",
+     "see": "Sideways now.",
+     "screen": "WORDS ON THE SCREEN:\n- 510\n- The Rooftops\n- ○ Say hello to 3 cats — 0/3\n- Walk up to a cat. Press E.\n- ○ Play with a yarn ball\n- ○ Spot 4 animals — 2/4\n- ←↑↓→/WASD move · Space jump · E do it · V meow · C photo · Esc pause\n- 🦘\n- 🌊\n- 👃\n- 🐱\n\nSOUNDS SINCE YOUR LAST TURN:\n- a cat meows",
+     "tries": "hold w 2, hold a 0.2, hold w 1.8, hold d 0.2, hold w+space 1, hold a 0.3, hold w 1.5, turn right 180, turn right 90, press v",
+     "picture": "roofs-chimneys-step1.jpg",
+     "gate": [],
+     "holding": null,
+     "otherJob": null
+    },
+    {
+     "step": 1,
+     "kind": "listen",
+     "meant": "Go to the pigeon puffing smoke.",
+     "think": "Jump up.",
+     "see": "Closer to the higher roof.",
+     "screen": "WORDS ON THE SCREEN:\n- 525\n- The Rooftops\n- The pigeons play follow-the-pigeon across the chimneys. Can you copy them?\n- Go to the pigeon puffing smoke.\n- ○\n- ○\n- ○\n- E — hop down\n- ←↑↓→/WASD move · Space jump · E do it · V meow · C photo · Esc pause\n- 🦘\n- 🌊\n- 👃\n- 🐱\n\nSOUNDS SINCE YOUR LAST TURN:\n- a whisker ping (×2)\n- a whoosh\n- a soft thud",
+     "tries": "hold w 3, hold d 1.2, hold d+s 0.8, hold d 0.35, hold w 2, hold w 1.8, hold w 2.2, hold w 1.8, hold w 1, hold w+space 1.2",
+     "picture": "roofs-chimneys-step2.jpg",
+     "gate": [],
+     "holding": null,
+     "otherJob": null
+    },
+    {
+     "step": 2,
+     "kind": "repeat",
+     "meant": "Stand by the chimneys in the order they puffed.",
+     "think": "Walk back toward green and pink.",
+     "see": "Facing back.",
+     "screen": "WORDS ON THE SCREEN:\n- 550\n- The Rooftops\n- The pigeons play follow-the-pigeon across the chimneys. Can you copy them?\n- Stand by the chimneys in the order they puffed.\n- 🕊️\n- ○\n- ○\n- ←↑↓→/WASD move · Space jump · E do it · V meow · C photo · Esc pause\n- 🦘\n- 🌊\n- 👃\n- 🐱\n\nSOUNDS SINCE YOUR LAST TURN:\n- a soft chime (ahead or behind)\n- a soft chime (close, ahead or behind)",
+     "tries": "hold w 3, hold w+a 0.7, hold w 3.5, hold w 3.8, hold w 1.3, hold w 1, wait 4, hold w+space 0.8, turn right 180, hold w 3.5",
+     "picture": "roofs-chimneys-step3.jpg",
+     "gate": [],
+     "holding": null,
+     "otherJob": null
+    }
+   ],
+   "pageErrors": [],
+   "error": null
+  },
+  {
+   "n": 3,
+   "date": "2026-12-11",
+   "result": "stuck",
+   "stuck": [
+    0,
+    1,
+    2
+   ],
+   "why": "",
+   "done": true,
+   "actions": 102,
+   "steps": [
+    {
+     "step": 0,
+     "kind": "find",
+     "result": "blocked",
+     "actions": 25
+    },
+    {
+     "step": 1,
+     "kind": "listen",
+     "result": "blocked",
+     "actions": 25
+    },
+    {
+     "step": 2,
+     "kind": "repeat",
+     "result": "blocked",
+     "actions": 25
+    },
+    {
+     "step": 3,
+     "kind": "follow",
+     "result": "confused",
+     "actions": 23
+    }
+   ],
+   "barriers": [
+    {
+     "step": 0,
+     "kind": "find",
+     "meant": null,
+     "think": "Walk along the roof to find the cat and the pigeon.",
+     "see": "A long flat roof stretching ahead with a hoop on it.",
+     "screen": "WORDS ON THE SCREEN:\n- 514\n- The Rooftops\n- ○ Pounce on 2 animals — 0/2\n- Hold Shift to creep close. Then press Space.\n- ○ Spot 4 animals — 2/4\n- ○ Pick up 2 treasures — 0/2\n- 📷\n- Press C to take a photo.\n- ←↑↓→/WASD move · Space jump · E do it · V meow · C photo · Esc pause\n- 🦘\n- 🌊\n- 👃\n- 🐱\n\nSOUNDS SINCE YOUR LAST TURN:\n- a cat calling (to your left)\n- wind rushing past\n- a whisker ping",
+     "tries": "hold w+space 1.5, press e, turn left 90, hold w 2.5, hold a 1.2, hold d+w 1.5, hold d+w 1.8, turn right 120, turn right 60, hold w 3",
+     "picture": "roofs-chimneys-step1.jpg",
+     "gate": [],
+     "holding": null,
+     "otherJob": null
+    },
+    {
+     "step": 1,
+     "kind": "listen",
+     "meant": "Go to the pigeon puffing smoke.",
+     "think": "Keep going.",
+     "see": "A bit further along the plank now.",
+     "screen": "WORDS ON THE SCREEN:\n- 524\n- The Rooftops\n- The pigeons play follow-the-pigeon across the chimneys. Can you copy them?\n- Go to the pigeon puffing smoke.\n- ○\n- ○\n- ○\n- ←↑↓→/WASD move · Space jump · E do it · V meow · C photo · Esc pause\n- 🦘\n- 🌊\n- 👃\n- 🐱\n\nSOUNDS SINCE YOUR LAST TURN:\n- (none)",
+     "tries": "turn right 60, hold w+d 1, hold d 1.2, hold d 0.2, hold w 1.6, hold w 1.8, hold w+space 1, hold s 0.8, hold w+space 1.4, hold w 1.5",
+     "picture": "roofs-chimneys-step2.jpg",
+     "gate": [],
+     "holding": null,
+     "otherJob": null
+    },
+    {
+     "step": 2,
+     "kind": "repeat",
+     "meant": "Stand by the chimneys in the order they puffed.",
+     "think": "Look left at that roof to see if I can reach it.",
+     "see": "Wall ahead; a roof to the left with a post.",
+     "screen": "WORDS ON THE SCREEN:\n- 529\n- The Rooftops\n- The pigeons play follow-the-pigeon across the chimneys. Can you copy them?\n- Stand by the chimneys in the order they puffed.\n- 🕊️\n- ○\n- ○\n- ←↑↓→/WASD move · Space jump · E do it · V meow · C photo · Esc pause\n- 🦘\n- 🌊\n- 👃\n- 🐱\n\nSOUNDS SINCE YOUR LAST TURN:\n- a whisker ping",
+     "tries": "press e, hold d+w 1.5, hold d+w+space 1.2, hold s 0.8, hold d+space 1.2, press e, hold w 1.5, hold w+space 1.5, hold a+space 1.3, turn left 90",
+     "picture": "roofs-chimneys-step3.jpg",
+     "gate": [],
+     "holding": null,
+     "otherJob": null
+    }
+   ],
+   "pageErrors": [],
+   "error": null
+  }
+ ]
+}

@@ -1,0 +1,92 @@
+{
+ "id": "reef-day-snail",
+ "runs": [
+  {
+   "n": 1,
+   "date": "2026-12-11",
+   "result": "stuck",
+   "stuck": [
+    0
+   ],
+   "why": "",
+   "done": false,
+   "actions": 40,
+   "steps": [],
+   "barriers": [
+    {
+     "step": 0,
+     "kind": "find",
+     "meant": null,
+     "think": "Keep going to the star.",
+     "see": "Tall seaweed and paw prints. The map star is just ahead.",
+     "screen": "WORDS ON THE SCREEN:\n- 560\n- The Reef\n- ○ Dig up a treasure\n- Stand still to sniff. Follow the paw prints. Dig!\n- ○ Take 2 photos — 0/2\n- ○ Visit 2 special places — 1/2\n- You found a view: the Kelp Garden +8 🐾\n- E — dig it up\n- ←↑↓→/WASD swim · hold Space to float up · E do it · V meow · C photo · Esc pause\n- Marlo’s errand of the day: go and see him.\n- 🦘\n- 🌊\n- 👃\n- 🐱\n\nPOP-UP MESSAGES THAT CAME AND WENT:\n- You found a view: the Kelp Garden  +8 🐾\n\nSOUNDS SINCE YOUR LAST TURN:\n- a chime",
+     "tries": "hold w 0.8, hold w+a 0.8, press e, hold w 3, turn right 60, hold w 4, hold w+a 0.8, press e, hold w 2.5, hold w 1.5",
+     "picture": "reef-day-snail-step1.jpg",
+     "gate": [],
+     "holding": null,
+     "otherJob": null
+    }
+   ],
+   "pageErrors": [],
+   "error": null
+  },
+  {
+   "n": 2,
+   "date": "2026-12-11",
+   "result": "stuck",
+   "stuck": [
+    0
+   ],
+   "why": "",
+   "done": false,
+   "actions": 40,
+   "steps": [],
+   "barriers": [
+    {
+     "step": 0,
+     "kind": "find",
+     "meant": null,
+     "think": "Steer toward the top of the map to find the Sunken Boat.",
+     "see": "I'm riding the seal! It says hold on and steer gently.",
+     "screen": "WORDS ON THE SCREEN:\n- 532\n- The Reef\n- ○ Take 2 photos — 0/2\n- Press C. Point at an animal. Click.\n- ○ Dig up a treasure\n- ○ Pick up 2 treasures — 0/2\n- Hop off the seal\n- ←↑↓→/WASD swim · hold Space to float up · E do it · V meow · C photo · Esc pause\n- Marlo’s errand of the day: go and see him.\n- 🦘\n- 🌊\n- 👃\n- 🐱\n\nSOUNDS SINCE YOUR LAST TURN:\n- (none)",
+     "tries": "hold w 0.8, turn right 35, hold w 1.2, hold d 0.9, hold a 1.2, turn left 60, turn left 170, hold w 4, press e, hold w 4",
+     "picture": "reef-day-snail-step1.jpg",
+     "gate": [],
+     "holding": null,
+     "otherJob": null
+    }
+   ],
+   "pageErrors": [],
+   "error": null
+  },
+  {
+   "n": 3,
+   "date": "2026-12-11",
+   "result": "stuck",
+   "stuck": [
+    0
+   ],
+   "why": "",
+   "done": false,
+   "actions": 40,
+   "steps": [],
+   "barriers": [
+    {
+     "step": 0,
+     "kind": "find",
+     "meant": null,
+     "think": "Follow the paws again.",
+     "see": "Paw prints lead toward a pile of black rocks and the gold sparkle.",
+     "screen": "WORDS ON THE SCREEN:\n- 542\n- The Reef\n- ○ Play with a yarn ball\n- The yarn ball is on the open sand. Bat it 4 times.\n- ○ Visit 2 special places — 0/2\n- ○ Take 2 photos — 0/2\n- 🏠\n- Press Esc when you want to go home.\n- You spotted a kelp seahorse +5 🐾\n- ←↑↓→/WASD swim · hold Space to float up · E do it · V meow · C photo · Esc pause\n- Marlo’s errand of the day: go and see him.\n- 🦘\n- 🌊\n- 👃\n- 🐱\n\nPOP-UP MESSAGES THAT CAME AND WENT:\n- You spotted a kelp seahorse  +5 🐾\n\nSOUNDS SINCE YOUR LAST TURN:\n- a chime\n- wind rushing past",
+     "tries": "turn left 90, press c, click click to snap, click 📷 click to snap · C to lower, press enter, press c, turn left 120, turn left 50, hold w 3.5, hold w 2.5",
+     "picture": "reef-day-snail-step1.jpg",
+     "gate": [],
+     "holding": null,
+     "otherJob": null
+    }
+   ],
+   "pageErrors": [],
+   "error": null
+  }
+ ]
+}

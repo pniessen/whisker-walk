@@ -1,0 +1,105 @@
+{
+ "id": "farm-errand-stalk",
+ "runs": [
+  {
+   "n": 1,
+   "date": "2026-12-11",
+   "result": "stuck",
+   "stuck": [
+    0
+   ],
+   "why": "",
+   "done": false,
+   "actions": 40,
+   "steps": [],
+   "barriers": [
+    {
+     "step": 0,
+     "kind": "find",
+     "meant": null,
+     "think": "Chicks are more important. Look back across the farm from the pond.",
+     "see": "Two errands done! Left: knock over pots or bins, and 3 chicks.",
+     "screen": "WORDS ON THE SCREEN:\n- 652\n- Appletree Farm\n- Walk the chicks home: 1 of 4 🐤\n- ✓ Spot 4 animals — 4/4\n- ✓ Visit 2 special places — 2/2\n- ○ Knock 3 things over — 1/3\n- Walk up to a pot or a bin. Press E.\n- 🏠\n- Press Esc when you want to go home.\n- Errand done: Visit 2 special places +15 🐾\n- You spotted a paddling duck +5 🐾\n- ←↑↓→/WASD move · Space jump · E do it · V meow · C photo · Esc pause\n- 🦘\n- 🌊\n- 👃\n- 🐱\n\nPOP-UP MESSAGES THAT CAME AND WENT:\n- Errand done: Visit 2 special places  +15 🐾\n- You spotted a paddling duck  +5 🐾\n\nSOUNDS SINCE YOUR LAST TURN:\n- a chime\n- a whisker ping",
+     "tries": "hold w 2, hold w+a 2, hold a 1, press e, turn left 130, hold w 3, turn right 80, hold w 2, hold w 2.5, turn right 180",
+     "picture": "farm-errand-stalk-step1.jpg",
+     "gate": [
+      "farm-chicks"
+     ],
+     "holding": null,
+     "otherJob": null
+    }
+   ],
+   "pageErrors": [],
+   "error": null
+  },
+  {
+   "n": 2,
+   "date": "2026-12-11",
+   "result": "stuck",
+   "stuck": [
+    1
+   ],
+   "why": "",
+   "done": false,
+   "actions": 53,
+   "steps": [
+    {
+     "step": 0,
+     "kind": "find",
+     "result": "confused",
+     "actions": 13
+    }
+   ],
+   "barriers": [
+    {
+     "step": 1,
+     "kind": "errand",
+     "meant": null,
+     "think": "Try E again now that I moved.",
+     "see": "\"here\" on the hat sign; the hat must be by my tail.",
+     "screen": "WORDS ON THE SCREEN:\n- 610\n- Appletree Farm\n- Pick up the straw hat 👒 here\n- ○ Say hello to 3 cats — 2/3\n- Walk up to a cat. Press E.\n- ○ Knock 3 things over — 0/3\n- ✓ Play with a yarn ball\n- ←↑↓→/WASD move · Space jump · E do it · V meow · C photo · Esc pause\n- 🦘\n- 🌊\n- 👃\n- 🐱\n\nSOUNDS SINCE YOUR LAST TURN:\n- a whisker ping",
+     "tries": "turn right 45, hold w+space 2, turn right 40, hold w 1.8, turn right 22, hold w 2.5, hold a 0.7, press e, hold d 0.4, press e",
+     "picture": "farm-errand-stalk-step2.jpg",
+     "gate": [
+      "farm-goat"
+     ],
+     "holding": null,
+     "otherJob": null
+    }
+   ],
+   "pageErrors": [],
+   "error": null
+  },
+  {
+   "n": 3,
+   "date": "2026-12-11",
+   "result": "stuck",
+   "stuck": [
+    0
+   ],
+   "why": "",
+   "done": false,
+   "actions": 40,
+   "steps": [],
+   "barriers": [
+    {
+     "step": 0,
+     "kind": "find",
+     "meant": null,
+     "think": "Let the chick come in.",
+     "see": "It says \"here\" but still 0 of 4. Chick is behind me.",
+     "screen": "WORDS ON THE SCREEN:\n- 581\n- Appletree Farm\n- Walk the chicks home: 0 of 4 🐤 here\n- ○ Dig up a treasure\n- Stand still to sniff. Follow the paw prints. Dig!\n- ○ Pounce on 2 animals — 0/2\n- ✓ Spot 4 animals — 4/4\n- ←↑↓→/WASD move · Space jump · E do it · V meow · C photo · Esc pause\n- 🦘\n- 🌊\n- 👃\n- 🐱\n\nSOUNDS SINCE YOUR LAST TURN:\n- (none)",
+     "tries": "hold w 2, turn left 175, wait 3, hold w 3, hold w+a 1.2, turn left 170, turn left 20, hold w 2.5, hold w 1.2, wait 3",
+     "picture": "farm-errand-stalk-step1.jpg",
+     "gate": [
+      "farm-chicks"
+     ],
+     "holding": null,
+     "otherJob": null
+    }
+   ],
+   "pageErrors": [],
+   "error": null
+  }
+ ]
+}

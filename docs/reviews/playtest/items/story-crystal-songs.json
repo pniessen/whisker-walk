@@ -1,0 +1,92 @@
+{
+ "id": "story-crystal-songs",
+ "runs": [
+  {
+   "n": 1,
+   "date": "2026-12-11",
+   "result": "stuck",
+   "stuck": [
+    0
+   ],
+   "why": "",
+   "done": false,
+   "actions": 25,
+   "steps": [],
+   "barriers": [
+    {
+     "step": 0,
+     "kind": "find",
+     "meant": null,
+     "think": "Walk to the nearest star.",
+     "see": "Facing toward the stars.",
+     "screen": "WORDS ON THE SCREEN:\n- 515\n- The Crystal Cave\n- ○ Visit 2 special places — 0/2\n- Go to a ☆ on the map.\n- ○ Pick up 2 treasures — 1/2\n- ○ Play with a yarn ball\n- 🧶\n- A yarn ball! Run into it to bat it.\n- ←↑↓→/WASD move · Space jump · E do it · V meow · C photo · Esc pause\n- Lumi’s errand of the day: go and see her.\n- 🦘\n- 🌊\n- 👃\n- 🐱\n\nSOUNDS SINCE YOUR LAST TURN:\n- wind rushing past",
+     "tries": "hold a 0.5, hold a 0.4, hold d 0.3, wait 2, press v, turn left 60, hold w 0.3, hold d 0.6, turn left 90, hold w 3",
+     "picture": "story-crystal-songs-step1.jpg",
+     "gate": [],
+     "holding": null,
+     "otherJob": null
+    }
+   ],
+   "pageErrors": [],
+   "error": null
+  },
+  {
+   "n": 2,
+   "date": "2026-12-11",
+   "result": "stuck",
+   "stuck": [
+    0
+   ],
+   "why": "",
+   "done": false,
+   "actions": 25,
+   "steps": [],
+   "barriers": [
+    {
+     "step": 0,
+     "kind": "find",
+     "meant": null,
+     "think": "Hop onto the bowl.",
+     "see": "My cat is on top of the rock, next to the bright bowl.",
+     "screen": "WORDS ON THE SCREEN:\n- 583\n- The Crystal Cave\n- ○ Take 2 photos — 0/2\n- Press C. Point at an animal. Click.\n- ○ Pick up 2 treasures — 1/2\n- ○ Play with a yarn ball\n- ←↑↓→/WASD move · Space jump · E do it · V meow · C photo · Esc pause\n- Lumi’s errand of the day: go and see her.\n- 🦘\n- 🌊\n- 👃\n- 🐱\n\nSOUNDS SINCE YOUR LAST TURN:\n- a whisker ping (×3)\n- a whoosh\n- a soft thud",
+     "tries": "press enter, press c, hold w+a 2, turn right 60, hold w 4, press e, hold w 3.5, hold d 1.2, hold d+space 1.2, hold d+space 0.7",
+     "picture": "story-crystal-songs-step1.jpg",
+     "gate": [],
+     "holding": null,
+     "otherJob": null
+    }
+   ],
+   "pageErrors": [],
+   "error": null
+  },
+  {
+   "n": 3,
+   "date": "2026-12-11",
+   "result": "stuck",
+   "stuck": [
+    0
+   ],
+   "why": "",
+   "done": false,
+   "actions": 25,
+   "steps": [],
+   "barriers": [
+    {
+     "step": 0,
+     "kind": "find",
+     "meant": null,
+     "think": "The next star is north-west on the map.",
+     "see": "Camera down.",
+     "screen": "WORDS ON THE SCREEN:\n- 538\n- The Crystal Cave\n- ○ Visit 2 special places — 1/2\n- Go to a ☆ on the map.\n- ○ Dig up a treasure\n- ○ Take 2 photos — 0/2\n- ←↑↓→/WASD move · Space jump · E do it · V meow · C photo · Esc pause\n- Lumi’s errand of the day: go and see her.\n- 🦘\n- 🌊\n- 👃\n- 🐱\n\nSOUNDS SINCE YOUR LAST TURN:\n- a whisker ping",
+     "tries": "turn left 90, hold w 3, turn right 65, hold w 1.8, press c, click click to snap, click 📷 click to snap · C to lower, press enter, press c, turn left 80",
+     "picture": "story-crystal-songs-step1.jpg",
+     "gate": [],
+     "holding": null,
+     "otherJob": null
+    }
+   ],
+   "pageErrors": [],
+   "error": null
+  }
+ ]
+}

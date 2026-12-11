@@ -1,0 +1,92 @@
+{
+ "id": "snowville-errand-lend",
+ "runs": [
+  {
+   "n": 1,
+   "date": "2026-12-11",
+   "result": "stuck",
+   "stuck": [
+    0
+   ],
+   "why": "",
+   "done": false,
+   "actions": 40,
+   "steps": [],
+   "barriers": [
+    {
+     "step": 0,
+     "kind": "find",
+     "meant": null,
+     "think": "Maybe someone to say hello to.",
+     "see": "A dark blue cat by the stall on the left.",
+     "screen": "WORDS ON THE SCREEN:\n- 603\n- Snowville\n- ○ Say hello to 3 cats — 1/3\n- Walk up to a cat. Press E.\n- ✓ Pick up 2 treasures — 2/2\n- ✓ Dig up a treasure\n- 🏠\n- Press Esc when you want to go home.\n- ←↑↓→/WASD move · Space jump · E do it · V meow · C photo · Esc pause\n- 🦘\n- 🌊\n- 👃\n- 🐱\n\nSOUNDS SINCE YOUR LAST TURN:\n- a whisker ping",
+     "tries": "turn right 18, hold w 3, turn right 60, hold w 0.7, press e, turn left 150, turn right 100, turn right 130, hold w 3.5, turn left 27",
+     "picture": "snowville-errand-lend-step1.jpg",
+     "gate": [],
+     "holding": null,
+     "otherJob": null
+    }
+   ],
+   "pageErrors": [],
+   "error": null
+  },
+  {
+   "n": 2,
+   "date": "2026-12-11",
+   "result": "stuck",
+   "stuck": [
+    0
+   ],
+   "why": "",
+   "done": false,
+   "actions": 40,
+   "steps": [],
+   "barriers": [
+    {
+     "step": 0,
+     "kind": "find",
+     "meant": null,
+     "think": "Walk to it.",
+     "see": "Light beam ahead.",
+     "screen": "WORDS ON THE SCREEN:\n- 568\n- Snowville\n- ○ Take 2 photos — 0/2\n- Press C. Point at an animal. Click.\n- ○ Play with a yarn ball\n- ○ Dig up a treasure\n- E — pick up the parcel\n- ←↑↓→/WASD move · Space jump · E do it · V meow · C photo · Esc pause\n- 🦘\n- 🌊\n- 👃\n- 🐱\n\nSOUNDS SINCE YOUR LAST TURN:\n- wind rushing past",
+     "tries": "hold w+d 1, hold w 2, click Light up the village again, turn left 70, hold w 2, turn right 100, turn right 20, hold w 3, turn left 40, hold w 2.5",
+     "picture": "snowville-errand-lend-step1.jpg",
+     "gate": [],
+     "holding": null,
+     "otherJob": null
+    }
+   ],
+   "pageErrors": [],
+   "error": null
+  },
+  {
+   "n": 3,
+   "date": "2026-12-11",
+   "result": "stuck",
+   "stuck": [
+    0
+   ],
+   "why": "",
+   "done": false,
+   "actions": 40,
+   "steps": [],
+   "barriers": [
+    {
+     "step": 0,
+     "kind": "find",
+     "meant": null,
+     "think": "I can pick it up. Might be useful to someone.",
+     "see": "\"E — pick up a pinecone\" with a sparkle right there.",
+     "screen": "WORDS ON THE SCREEN:\n- 584\n- Snowville\n- ○ Say hello to 3 cats — 1/3\n- Walk up to a cat. Press E.\n- ○ Visit 2 special places — 1/2\n- ○ Play with a yarn ball\n- You found a pinecone +10 🐾\n- ←↑↓→/WASD move · Space jump · E do it · V meow · C photo · Esc pause\n- 🦘\n- 🌊\n- 👃\n- 🐱\n\nPOP-UP MESSAGES THAT CAME AND WENT:\n- You found a pinecone  +10 🐾\n\nSOUNDS SINCE YOUR LAST TURN:\n- a collecting jingle",
+     "tries": "hold w 2.5, turn left 55, hold w+a 0.5, hold w 1.2, press e, hold w 3, hold w+a 0.5, hold w 0.8, hold s 0.9, press e",
+     "picture": "snowville-errand-lend-step1.jpg",
+     "gate": [],
+     "holding": null,
+     "otherJob": null
+    }
+   ],
+   "pageErrors": [],
+   "error": null
+  }
+ ]
+}

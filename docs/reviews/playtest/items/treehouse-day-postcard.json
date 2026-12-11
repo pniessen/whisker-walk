@@ -1,0 +1,92 @@
+{
+ "id": "treehouse-day-postcard",
+ "runs": [
+  {
+   "n": 1,
+   "date": "2026-12-11",
+   "result": "stuck",
+   "stuck": [
+    0
+   ],
+   "why": "",
+   "done": false,
+   "actions": 40,
+   "steps": [],
+   "barriers": [
+    {
+     "step": 0,
+     "kind": "find",
+     "meant": null,
+     "think": "Back out from under the tree house.",
+     "see": "Forward does not move me again.",
+     "screen": "WORDS ON THE SCREEN:\n- 517\n- Treehouse Village\n- Race: ring 5/5\n- ○ Dig up a treasure\n- Stand still to sniff. Follow the paw prints. Dig!\n- ○ Visit 2 special places — 0/2\n- ○ Take 2 photos — 0/2\n- ←↑↓→/WASD move · Space jump · E do it · V meow · C photo · Esc pause\n- 🦘\n- 🌊\n- 👃\n- 🐱\n\nSOUNDS SINCE YOUR LAST TURN:\n- a whisker ping (×3)\n- wind rushing past",
+     "tries": "hold w 1.5, hold w+d 1, hold a 0.6, hold w 2.5, hold w+space 1.5, hold a 1.5, hold w 2, turn left 50, hold w 2, hold s 2",
+     "picture": "treehouse-day-postcard-step1.jpg",
+     "gate": [],
+     "holding": null,
+     "otherJob": null
+    }
+   ],
+   "pageErrors": [],
+   "error": null
+  },
+  {
+   "n": 2,
+   "date": "2026-12-11",
+   "result": "stuck",
+   "stuck": [
+    0
+   ],
+   "why": "",
+   "done": false,
+   "actions": 40,
+   "steps": [],
+   "barriers": [
+    {
+     "step": 0,
+     "kind": "find",
+     "meant": null,
+     "think": "Get that star.",
+     "see": "On the deck. A gold star to the right, more stairs going up right.",
+     "screen": "WORDS ON THE SCREEN:\n- 530\n- Treehouse Village\n- ○ Take 2 photos — 0/2\n- Press C. Point at an animal. Click.\n- ○ Visit 2 special places — 1/2\n- ○ Dig up a treasure\n- ←↑↓→/WASD move · Space jump · E do it · V meow · C photo · Esc pause\n- 🦘\n- 🌊\n- 👃\n- 🐱\n\nSOUNDS SINCE YOUR LAST TURN:\n- (none)",
+     "tries": "turn right 90, hold w 2, hold a+space 0.6, hold w+space 1.2, hold s 1.5, hold a 1, turn right 25, hold w 0.8, hold w 1.8, hold d 1.2",
+     "picture": "treehouse-day-postcard-step1.jpg",
+     "gate": [],
+     "holding": null,
+     "otherJob": null
+    }
+   ],
+   "pageErrors": [],
+   "error": null
+  },
+  {
+   "n": 3,
+   "date": "2026-12-11",
+   "result": "stuck",
+   "stuck": [
+    0
+   ],
+   "why": "",
+   "done": false,
+   "actions": 40,
+   "steps": [],
+   "barriers": [
+    {
+     "step": 0,
+     "kind": "find",
+     "meant": null,
+     "think": "Keep going.",
+     "see": "Heading to the blue ball.",
+     "screen": "WORDS ON THE SCREEN:\n- 525\n- Treehouse Village\n- ○ Take 2 photos — 0/2\n- Press C. Point at an animal. Click.\n- ○ Play with a yarn ball\n- ○ Visit 2 special places — 0/2\n- 🏠\n- Press Esc when you want to go home.\n- ←↑↓→/WASD move · Space jump · E do it · V meow · C photo · Esc pause\n- 🦘\n- 🌊\n- 👃\n- 🐱\n\nSOUNDS SINCE YOUR LAST TURN:\n- (none)",
+     "tries": "hold d 1, press e, hold w+d 2, turn right 150, hold w 1.3, hold s+d 0.6, hold a 1.2, hold a 1, hold w+a 1, hold w 1.5",
+     "picture": "treehouse-day-postcard-step1.jpg",
+     "gate": [],
+     "holding": null,
+     "otherJob": null
+    }
+   ],
+   "pageErrors": [],
+   "error": null
+  }
+ ]
+}

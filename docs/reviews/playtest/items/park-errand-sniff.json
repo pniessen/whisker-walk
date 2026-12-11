@@ -1,0 +1,92 @@
+{
+ "id": "park-errand-sniff",
+ "runs": [
+  {
+   "n": 1,
+   "date": "2026-12-11",
+   "result": "stuck",
+   "stuck": [
+    0
+   ],
+   "why": "",
+   "done": false,
+   "actions": 40,
+   "steps": [],
+   "barriers": [
+    {
+     "step": 0,
+     "kind": "find",
+     "meant": null,
+     "think": "The sparkle isn't where the pin is. Maybe the pin is to my left.",
+     "see": "7 m. The map pin is just above my cat, toward the N.",
+     "screen": "WORDS ON THE SCREEN:\n- 750\n- City Park\n- Find the lost glasses 👓 7 m\n- ○ Play with a yarn ball\n- The yarn ball is by the fountain bench. Bat it 4 times.\n- ✓ Get a head scratch\n- ○ Say hello to 3 cats — 1/3\n- ←↑↓→/WASD move · Space jump · E do it · V meow · C photo · Esc pause\n- 🦘\n- 🌊\n- 👃\n- 🐱\n\nSOUNDS SINCE YOUR LAST TURN:\n- (none)",
+     "tries": "hold w 4, hold w 4, hold w 3, turn right 135, hold w 3, hold w 2.5, hold w 1.5, hold w+d 0.4, hold w 0.9, turn left 90",
+     "picture": "park-errand-sniff-step1.jpg",
+     "gate": [],
+     "holding": null,
+     "otherJob": null
+    }
+   ],
+   "pageErrors": [],
+   "error": null
+  },
+  {
+   "n": 2,
+   "date": "2026-12-11",
+   "result": "stuck",
+   "stuck": [
+    0
+   ],
+   "why": "",
+   "done": false,
+   "actions": 40,
+   "steps": [],
+   "barriers": [
+    {
+     "step": 0,
+     "kind": "find",
+     "meant": null,
+     "think": "Walk to her.",
+     "see": "Woman should be ahead.",
+     "screen": "WORDS ON THE SCREEN:\n- 665\n- City Park\n- ○ Take 2 photos — 0/2\n- Press C. Point at an animal. Click.\n- ○ Say hello to 3 cats — 1/3\n- ✓ Spot 4 animals — 4/4\n- 🐾\n- Press Space to jump up.\n- E — get head scratches\n- ←↑↓→/WASD move · Space jump · E do it · V meow · C photo · Esc pause\n- 🦘\n- 🌊\n- 👃\n- 🐱\n\nSOUNDS SINCE YOUR LAST TURN:\n- a whisker ping (×3)\n- a trill (×6)",
+     "tries": "hold w 1.2, hold w 1.2, press e, hold w 1.2, hold s 0.6, turn left 10, hold w 3.2, hold w 1.3, turn right 130, hold w 0.8",
+     "picture": "park-errand-sniff-step1.jpg",
+     "gate": [],
+     "holding": null,
+     "otherJob": null
+    }
+   ],
+   "pageErrors": [],
+   "error": null
+  },
+  {
+   "n": 3,
+   "date": "2026-12-11",
+   "result": "stuck",
+   "stuck": [
+    0
+   ],
+   "why": "",
+   "done": false,
+   "actions": 40,
+   "steps": [],
+   "barriers": [
+    {
+     "step": 0,
+     "kind": "find",
+     "meant": null,
+     "think": "Walk up to one.",
+     "see": "Facing the black cats.",
+     "screen": "WORDS ON THE SCREEN:\n- 674\n- City Park\n- ○ Say hello to 3 cats — 1/3\n- Walk up to a cat. Press E.\n- ○ Pick up 2 treasures — 1/2\n- ✓ Visit 2 special places — 2/2\n- ←↑↓→/WASD move · Space jump · E do it · V meow · C photo · Esc pause\n- 🦘\n- 🌊\n- 👃\n- 🐱\n\nSOUNDS SINCE YOUR LAST TURN:\n- a trill (×3)",
+     "tries": "press e, turn left 150, hold w 2, turn left 50, press v, turn left 20, hold w 2.5, hold w 1.8, turn right 38, hold w 1.7",
+     "picture": "park-errand-sniff-step1.jpg",
+     "gate": [],
+     "holding": null,
+     "otherJob": null
+    }
+   ],
+   "pageErrors": [],
+   "error": null
+  }
+ ]
+}

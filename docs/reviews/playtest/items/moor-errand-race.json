@@ -1,0 +1,99 @@
+{
+ "id": "moor-errand-race",
+ "runs": [
+  {
+   "n": 1,
+   "date": "2026-12-11",
+   "result": "stuck",
+   "stuck": [
+    0
+   ],
+   "why": "",
+   "done": false,
+   "actions": 40,
+   "steps": [],
+   "barriers": [
+    {
+     "step": 0,
+     "kind": "find",
+     "meant": null,
+     "think": "To get across I can jump. Face the wall first.",
+     "see": "Stone wall on my right, standing stones past it.",
+     "screen": "WORDS ON THE SCREEN:\n- 584\n- The Moor\n- ✓ Visit 2 special places — 2/2\n- ○ Play with a yarn ball\n- The yarn ball is by the High Tor. Bat it 4 times.\n- ○ Pick up 2 treasures — 1/2\n- ←↑↓→/WASD move · Space jump · E do it · V meow · C photo · Esc pause\n- 🦘\n- 🌊\n- 👃\n- 🐱\n\nSOUNDS SINCE YOUR LAST TURN:\n- (none)",
+     "tries": "hold w 2, press e, hold w 4, hold w 4, turn right 45, hold w 2.5, turn left 120, turn right 15, hold w 4, turn right 45",
+     "picture": "moor-errand-race-step1.jpg",
+     "gate": [],
+     "holding": null,
+     "otherJob": null
+    }
+   ],
+   "pageErrors": [],
+   "error": null
+  },
+  {
+   "n": 2,
+   "date": "2026-12-11",
+   "result": "stuck",
+   "stuck": [
+    0
+   ],
+   "why": "",
+   "done": false,
+   "actions": 40,
+   "steps": [],
+   "barriers": [
+    {
+     "step": 0,
+     "kind": "find",
+     "meant": null,
+     "think": "Say hello.",
+     "see": "E — touch noses with Zucchini. Rabbits and holes.",
+     "screen": "WORDS ON THE SCREEN:\n- 567\n- The Moor\n- ○ Take 2 photos — 0/2\n- Press C. Point at an animal. Click.\n- ○ Pounce on 2 animals — 0/2\n- ✓ Visit 2 special places — 2/2\n- Errand done: Visit 2 special places +15 🐾\n- You spotted a bounding rabbit +5 🐾\n- You smell something… follow the paw prints! 👃\n- ←↑↓→/WASD move · Space jump · E do it · V meow · C photo · Esc pause\n- 🦘\n- 🌊\n- 👃\n- 🐱\n\nPOP-UP MESSAGES THAT CAME AND WENT:\n- You spotted a bounding rabbit  +5 🐾\n\nSOUNDS SINCE YOUR LAST TURN:\n- (none)",
+     "tries": "hold w 3, hold w 2.5, turn right 130, hold w 2, turn right 22, hold w 2, turn left 10, hold w 2, hold w 1.8, press e",
+     "picture": "moor-errand-race-step1.jpg",
+     "gate": [],
+     "holding": null,
+     "otherJob": null
+    }
+   ],
+   "pageErrors": [],
+   "error": null
+  },
+  {
+   "n": 3,
+   "date": "2026-12-11",
+   "result": "stuck",
+   "stuck": [
+    1
+   ],
+   "why": "",
+   "done": false,
+   "actions": 54,
+   "steps": [
+    {
+     "step": 0,
+     "kind": "find",
+     "result": "confused",
+     "actions": 14
+    }
+   ],
+   "barriers": [
+    {
+     "step": 1,
+     "kind": "errand",
+     "meant": null,
+     "think": "That red thing might be the last ring.",
+     "see": "Something small and red-white far off to the right. Map 5 is left and a bit up.",
+     "screen": "WORDS ON THE SCREEN:\n- 520\n- The Moor\n- Race: ring 5/5\n- ○ Pounce on 2 animals — 0/2\n- Hold Shift to creep close. Then press Space.\n- ○ Dig up a treasure\n- ○ Pick up 2 treasures — 0/2\n- ○ Zoomies race\n- ←↑↓→/WASD move · Space jump · E do it · V meow · C photo · Esc pause\n- 🦘\n- 🌊\n- 👃\n- 🐱\n\nSOUNDS SINCE YOUR LAST TURN:\n- (none)",
+     "tries": "turn left 120, turn right 16, hold w 4, hold w 4, hold w 3.5, hold w 1.3, turn left 90, turn left 45, hold w 4, turn right 28",
+     "picture": "moor-errand-race-step2.jpg",
+     "gate": [],
+     "holding": null,
+     "otherJob": null
+    }
+   ],
+   "pageErrors": [],
+   "error": null
+  }
+ ]
+}

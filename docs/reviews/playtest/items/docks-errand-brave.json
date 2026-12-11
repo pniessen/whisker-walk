@@ -1,0 +1,92 @@
+{
+ "id": "docks-errand-brave",
+ "runs": [
+  {
+   "n": 1,
+   "date": "2026-12-11",
+   "result": "stuck",
+   "stuck": [
+    0
+   ],
+   "why": "",
+   "done": false,
+   "actions": 40,
+   "steps": [],
+   "barriers": [
+    {
+     "step": 0,
+     "kind": "find",
+     "meant": null,
+     "think": "Pick it up.",
+     "see": "E — pick up a dented sardine tin.",
+     "screen": "WORDS ON THE SCREEN:\n- 551\n- The Old Docks\n- ○ Play with a yarn ball\n- The yarn ball is by a quay bench. Bat it 4 times.\n- ○ Spot 4 animals — 2/4\n- ○ Say hello to 3 cats — 0/3\n- You found a dented sardine tin +10 🐾\n- ←↑↓→/WASD move · Space jump · E do it · V meow · C photo · Esc pause\n- 🦘\n- 🌊\n- 👃\n- 🐱\n\nPOP-UP MESSAGES THAT CAME AND WENT:\n- You found a dented sardine tin  +10 🐾\n\nSOUNDS SINCE YOUR LAST TURN:\n- a collecting jingle",
+     "tries": "click Wear it, press e, turn right 50, turn left 130, hold w 1.5, turn right 140, turn right 150, turn left 6, hold w 2.5, press e",
+     "picture": "docks-errand-brave-step1.jpg",
+     "gate": [],
+     "holding": null,
+     "otherJob": null
+    }
+   ],
+   "pageErrors": [],
+   "error": null
+  },
+  {
+   "n": 2,
+   "date": "2026-12-11",
+   "result": "stuck",
+   "stuck": [
+    0
+   ],
+   "why": "",
+   "done": false,
+   "actions": 40,
+   "steps": [],
+   "barriers": [
+    {
+     "step": 0,
+     "kind": "find",
+     "meant": null,
+     "think": "Found her! Pick her up and take her to the lady.",
+     "see": "The kitten is next to me. \"E — scoop up the kitten\".",
+     "screen": "WORDS ON THE SCREEN:\n- 608\n- The Old Docks\n- ✓ Spot 4 animals — 4/4\n- ○ Play with a yarn ball\n- The yarn ball is by a quay bench. Bat it 4 times.\n- ○ Sit in a box\n- You found the kitten! She purrs and scampers home. +25 🐾\n- ←↑↓→/WASD move · Space jump · E do it · V meow · C photo · Esc pause\n- 🦘\n- 🌊\n- 👃\n- 🐱\n\nPOP-UP MESSAGES THAT CAME AND WENT:\n- You found the kitten! She purrs and scampers home.  +25 🐾\n\nSOUNDS SINCE YOUR LAST TURN:\n- a chime\n- a whisker ping",
+     "tries": "turn left 65, hold w 0.6, turn left 60, hold w 0.5, press e, press e, turn left 35, turn left 20, hold w 1.2, press e",
+     "picture": "docks-errand-brave-step1.jpg",
+     "gate": [],
+     "holding": null,
+     "otherJob": null
+    }
+   ],
+   "pageErrors": [],
+   "error": null
+  },
+  {
+   "n": 3,
+   "date": "2026-12-11",
+   "result": "stuck",
+   "stuck": [
+    0
+   ],
+   "why": "",
+   "done": false,
+   "actions": 40,
+   "steps": [],
+   "barriers": [
+    {
+     "step": 0,
+     "kind": "find",
+     "meant": null,
+     "think": "Walk.",
+     "see": "Heading to beam.",
+     "screen": "WORDS ON THE SCREEN:\n- 624\n- The Old Docks\n- Find the lost glasses 👓 10 m\n- ○ Say hello to 3 cats — 1/3\n- Walk up to a cat. Press E.\n- ○ Get a head scratch\n- ✓ Spot 4 animals — 4/4\n- ←↑↓→/WASD move · Space jump · E do it · V meow · C photo · Esc pause\n- 🦘\n- 🌊\n- 👃\n- 🐱\n\nSOUNDS SINCE YOUR LAST TURN:\n- wind rushing past",
+     "tries": "press e, turn left 75, turn left 10, hold w 2.2, turn right 70, hold w 3, turn right 35, hold w 3.5, turn right 6, hold w 2.5",
+     "picture": "docks-errand-brave-step1.jpg",
+     "gate": [],
+     "holding": null,
+     "otherJob": null
+    }
+   ],
+   "pageErrors": [],
+   "error": null
+  }
+ ]
+}

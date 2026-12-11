@@ -1,0 +1,181 @@
+{
+ "id": "river-kingfisher",
+ "runs": [
+  {
+   "n": 1,
+   "date": "2026-12-11",
+   "result": "stuck",
+   "stuck": [
+    0,
+    3
+   ],
+   "why": "",
+   "done": true,
+   "actions": 78,
+   "steps": [
+    {
+     "step": 0,
+     "kind": "find",
+     "result": "blocked",
+     "actions": 25
+    },
+    {
+     "step": 1,
+     "kind": "listen",
+     "result": "confused",
+     "actions": 13
+    },
+    {
+     "step": 2,
+     "kind": "follow",
+     "result": "unaided",
+     "actions": 11
+    },
+    {
+     "step": 3,
+     "kind": "wade",
+     "result": "blocked",
+     "actions": 25
+    }
+   ],
+   "barriers": [
+    {
+     "step": 0,
+     "kind": "find",
+     "meant": null,
+     "think": "Walk into it.",
+     "see": "Ball is below and left of my cat.",
+     "screen": "WORDS ON THE SCREEN:\n- 538\n- The River and Marshes\n- ○ Play with a yarn ball\n- The yarn ball is by the fallen log. Bat it 4 times.\n- ○ Pounce on 2 animals — 0/2\n- ○ Take 2 photos — 0/2\n- ←↑↓→/WASD move · Space jump · E do it · V meow · C photo · Esc pause\n- 🦘\n- 🌊\n- 👃\n- 🐱\n\nSOUNDS SINCE YOUR LAST TURN:\n- a soft chime (ahead or behind)",
+     "tries": "press q, wait 2, hold d 0.7, hold s 0.5, hold s+d 0.6, press e, press e, wait 2, hold d 1.3, hold s+a 0.8",
+     "picture": "river-kingfisher-step1.jpg",
+     "gate": [],
+     "holding": null,
+     "otherJob": null
+    },
+    {
+     "step": 3,
+     "kind": "wade",
+     "meant": "Paddle in where the rings are.",
+     "think": "I don't know what 'paddle in' wants. Maybe the pause screen says something.",
+     "see": "Still nothing in the rings. I'm stuck.",
+     "screen": "WORDS ON THE SCREEN:\n- 573\n- The River and Marshes\n- A kingfisher flashes between the willows. Follow it to its fishing spot!\n- Paddle in where the rings are.\n- 👂\n- 🐦\n- ○\n- ←↑↓→/WASD move · Space jump · E do it · V meow · C photo · Esc pause\n- 🦘\n- 🌊\n- 👃\n- 🐱\n\nSOUNDS SINCE YOUR LAST TURN:\n- a whisker ping\n- bubbles (close, to your left)",
+     "tries": "hold a 0.5, press v, wait 4, press e, hold s 1.8, hold w 1.7, wait 3, hold d 3.5, hold a 2.8, press escape",
+     "picture": "river-kingfisher-step4.jpg",
+     "gate": [],
+     "holding": null,
+     "otherJob": null
+    }
+   ],
+   "pageErrors": [],
+   "error": null
+  },
+  {
+   "n": 2,
+   "date": "2026-12-11",
+   "result": "stuck",
+   "stuck": [
+    0
+   ],
+   "why": "",
+   "done": true,
+   "actions": 55,
+   "steps": [
+    {
+     "step": 0,
+     "kind": "find",
+     "result": "blocked",
+     "actions": 25
+    },
+    {
+     "step": 1,
+     "kind": "listen",
+     "result": "confused",
+     "actions": 13
+    },
+    {
+     "step": 2,
+     "kind": "follow",
+     "result": "unaided",
+     "actions": 12
+    },
+    {
+     "step": 3,
+     "kind": "wade",
+     "result": "unaided",
+     "actions": 1
+    }
+   ],
+   "barriers": [
+    {
+     "step": 0,
+     "kind": "find",
+     "meant": null,
+     "think": "Get close, then jump on it gently.",
+     "see": "Getting nearer to the stray cat.",
+     "screen": "WORDS ON THE SCREEN:\n- 550\n- The River and Marshes\n- ○ Visit 2 special places — 1/2\n- Go to a ☆ on the map.\n- ○ Pick up 2 treasures — 1/2\n- ○ Pounce on 2 animals — 0/2\n- You saw a rainbow after the rain! 🌈 +15 🐾\n- ←↑↓→/WASD move · Space jump · E do it · V meow · C photo · Esc pause\n- 🦘\n- 🌊\n- 👃\n- 🐱\n\nSOUNDS SINCE YOUR LAST TURN:\n- a whisker ping",
+     "tries": "hold w 2.5, hold d 0.9, press e, turn right 35, hold w 3, turn right 35, hold w 2, turn right 110, hold w+d 0.4, hold w 0.9",
+     "picture": "river-kingfisher-step1.jpg",
+     "gate": [],
+     "holding": null,
+     "otherJob": null
+    }
+   ],
+   "pageErrors": [],
+   "error": null
+  },
+  {
+   "n": 3,
+   "date": "2026-12-11",
+   "result": "stuck",
+   "stuck": [
+    0
+   ],
+   "why": "",
+   "done": true,
+   "actions": 54,
+   "steps": [
+    {
+     "step": 0,
+     "kind": "find",
+     "result": "blocked",
+     "actions": 25
+    },
+    {
+     "step": 1,
+     "kind": "listen",
+     "result": "unaided",
+     "actions": 10
+    },
+    {
+     "step": 2,
+     "kind": "follow",
+     "result": "unaided",
+     "actions": 11
+    },
+    {
+     "step": 3,
+     "kind": "wade",
+     "result": "unaided",
+     "actions": 4
+    }
+   ],
+   "barriers": [
+    {
+     "step": 0,
+     "kind": "find",
+     "meant": null,
+     "think": "Back up to touch it.",
+     "see": "Gold star behind me.",
+     "screen": "WORDS ON THE SCREEN:\n- 591\n- The River and Marshes\n- ○ Pounce on 2 animals — 0/2\n- Hold Shift to creep close. Then press Space.\n- ○ Say hello to 3 cats — 0/3\n- ○ Take 2 photos — 0/2\n- E — pick up a kingfisher feather\n- ←↑↓→/WASD move · Space jump · E do it · V meow · C photo · Esc pause\n- 🦘\n- 🌊\n- 👃\n- 🐱\n\nSOUNDS SINCE YOUR LAST TURN:\n- (none)",
+     "tries": "hold w 2, turn left 90, hold w 2.2, press e, press space, hold w+space 0.8, turn left 65, hold w 3, press v, hold s 1.2",
+     "picture": "river-kingfisher-step1.jpg",
+     "gate": [],
+     "holding": null,
+     "otherJob": null
+    }
+   ],
+   "pageErrors": [],
+   "error": null
+  }
+ ]
+}

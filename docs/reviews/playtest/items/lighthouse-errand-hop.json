@@ -1,0 +1,96 @@
+{
+ "id": "lighthouse-errand-hop",
+ "runs": [
+  {
+   "n": 1,
+   "date": "2026-12-11",
+   "result": "stuck",
+   "stuck": [
+    0
+   ],
+   "why": "",
+   "done": false,
+   "actions": 40,
+   "steps": [],
+   "barriers": [
+    {
+     "step": 0,
+     "kind": "find",
+     "meant": null,
+     "think": "Keep climbing to the top.",
+     "see": "I'm climbing the stairs, kitten behind me. A cat calls to my right.",
+     "screen": "WORDS ON THE SCREEN:\n- 511\n- Lighthouse Point\n- ○ Take 2 photos — 0/2\n- Press C. Point at an animal. Click.\n- ○ Dig up a treasure\n- ○ Sit in a box\n- 🏠\n- Press Esc when you want to go home.\n- ←↑↓→/WASD move · Space jump · E do it · V meow · C photo · Esc pause\n- 🦘\n- 🌊\n- 👃\n- 🐱\n\nSOUNDS SINCE YOUR LAST TURN:\n- wind rushing past\n- a cat calling (to your right)",
+     "tries": "press v, press e, turn right 180, hold w 2.5, turn left 22, hold w 2, turn right 115, hold d 0.25, hold w 3, hold w 4",
+     "picture": "lighthouse-errand-hop-step1.jpg",
+     "gate": [
+      "lighthouse-kitten"
+     ],
+     "holding": null,
+     "otherJob": null
+    }
+   ],
+   "pageErrors": [],
+   "error": null
+  },
+  {
+   "n": 2,
+   "date": "2026-12-11",
+   "result": "stuck",
+   "stuck": [
+    0
+   ],
+   "why": "",
+   "done": false,
+   "actions": 40,
+   "steps": [],
+   "barriers": [
+    {
+     "step": 0,
+     "kind": "find",
+     "meant": null,
+     "think": "Go closer to the cat there.",
+     "see": "Facing the cottage side.",
+     "screen": "WORDS ON THE SCREEN:\n- 594\n- Lighthouse Point\n- ○ Dig up a treasure\n- Stand still to sniff. Follow the paw prints. Dig!\n- ✓ Spot 4 animals — 4/4\n- ○ Pounce on 2 animals — 0/2\n- 🏠\n- Press Esc when you want to go home.\n- You spotted a wandering stray cat +5 🐾\n- Nice view: the keeper’s porch +8 🐾\n- ←↑↓→/WASD move · Space jump · E do it · V meow · C photo · Esc pause\n- 🦘\n- 🌊\n- 👃\n- 🐱\n\nPOP-UP MESSAGES THAT CAME AND WENT:\n- Nice view: the keeper’s porch  +8 🐾\n\nSOUNDS SINCE YOUR LAST TURN:\n- a cat calling (close, ahead or behind)\n- a chime",
+     "tries": "hold w 1.1, turn right 120, turn left 35, hold w 1.2, hold a 0.4, hold w 1.5, hold s+a 0.5, hold w 3.5, turn left 30, hold w 1.5",
+     "picture": "lighthouse-errand-hop-step1.jpg",
+     "gate": [
+      "lighthouse-kitten"
+     ],
+     "holding": null,
+     "otherJob": null
+    }
+   ],
+   "pageErrors": [],
+   "error": null
+  },
+  {
+   "n": 3,
+   "date": "2026-12-11",
+   "result": "stuck",
+   "stuck": [
+    0
+   ],
+   "why": "",
+   "done": false,
+   "actions": 40,
+   "steps": [],
+   "barriers": [
+    {
+     "step": 0,
+     "kind": "find",
+     "meant": null,
+     "think": "I was walking into the tower. The steps go up more to the left.",
+     "see": "My cat stopped moving, squashed against the tower side of the stairs.",
+     "screen": "WORDS ON THE SCREEN:\n- 571\n- Lighthouse Point\n- ○ Pick up 2 treasures — 0/2\n- Find something shiny. Press E.\n- ○ Pounce on 2 animals — 0/2\n- ○ Play with a yarn ball\n- 🏠\n- Press Esc when you want to go home.\n- ←↑↓→/WASD move · Space jump · E do it · V meow · C photo · Esc pause\n- 🦘\n- 🌊\n- 👃\n- 🐱\n\nSOUNDS SINCE YOUR LAST TURN:\n- a whisker ping",
+     "tries": "hold w 1.3, turn left 70, turn right 25, hold w 0.6, turn left 80, hold a 0.3, hold w 1.2, hold w 1.2, turn right 30, turn left 55",
+     "picture": "lighthouse-errand-hop-step1.jpg",
+     "gate": [],
+     "holding": null,
+     "otherJob": null
+    }
+   ],
+   "pageErrors": [],
+   "error": null
+  }
+ ]
+}

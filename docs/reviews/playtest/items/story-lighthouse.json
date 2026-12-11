@@ -1,0 +1,98 @@
+{
+ "id": "story-lighthouse",
+ "runs": [
+  {
+   "n": 1,
+   "date": "2026-12-11",
+   "result": "stuck",
+   "stuck": [
+    0
+   ],
+   "why": "",
+   "done": false,
+   "actions": 25,
+   "steps": [],
+   "barriers": [
+    {
+     "step": 0,
+     "kind": "find",
+     "meant": null,
+     "think": "I should take the kitten somewhere safe. The ring is the only marker I see.",
+     "see": "Two cat friends made. The orange ring is far down on the map, behind me. Kitten still here.",
+     "screen": "WORDS ON THE SCREEN:\n- 560\n- Lighthouse Point\n- ○ Visit 2 special places — 1/2\n- Go to a ☆ on the map.\n- ✓ Spot 4 animals — 4/4\n- ○ Say hello to 3 cats — 2/3\n- You made a new cat friend +6 🐾\n- ←↑↓→/WASD move · Space jump · E do it · V meow · C photo · Esc pause\n- 🦘\n- 🌊\n- 👃\n- 🐱\n\nSOUNDS SINCE YOUR LAST TURN:\n- (none)",
+     "tries": "hold w+d 1.1, hold w+d 1.3, hold w 1.4, hold w+a 1, hold w+d 0.8, hold shift+w 2.5, press e, hold shift+w+d 2, press e, turn right 180",
+     "picture": "story-lighthouse-step1.jpg",
+     "gate": [
+      "lighthouse-kitten"
+     ],
+     "holding": null,
+     "otherJob": null
+    }
+   ],
+   "pageErrors": [],
+   "error": null
+  },
+  {
+   "n": 2,
+   "date": "2026-12-11",
+   "result": "stuck",
+   "stuck": [
+    0
+   ],
+   "why": "",
+   "done": false,
+   "actions": 25,
+   "steps": [],
+   "barriers": [
+    {
+     "step": 0,
+     "kind": "find",
+     "meant": null,
+     "think": "The next stairs go back to the right.",
+     "see": "At the landing.",
+     "screen": "WORDS ON THE SCREEN:\n- 527\n- Lighthouse Point\n- ○ Visit 2 special places — 0/2\n- Go to a ☆ on the map.\n- ○ Spot 4 animals — 3/4\n- ○ Knock 3 things over — 0/3\n- You spotted a sneaky garden gnome +12 🐾\n- ←↑↓→/WASD move · Space jump · E do it · V meow · C photo · Esc pause\n- 🦘\n- 🌊\n- 👃\n- 🐱\n\nSOUNDS SINCE YOUR LAST TURN:\n- (none)",
+     "tries": "hold d 0.3, hold w 3.5, hold s 3.2, hold s 1.3, hold d 1.3, hold a 0.45, hold w 2, hold w 3, hold w 1.7, turn right 120",
+     "picture": "story-lighthouse-step1.jpg",
+     "gate": [
+      "lighthouse-kitten"
+     ],
+     "holding": null,
+     "otherJob": null
+    }
+   ],
+   "pageErrors": [],
+   "error": null
+  },
+  {
+   "n": 3,
+   "date": "2026-12-11",
+   "result": "stuck",
+   "stuck": [
+    0
+   ],
+   "why": "",
+   "done": false,
+   "actions": 25,
+   "steps": [],
+   "barriers": [
+    {
+     "step": 0,
+     "kind": "find",
+     "meant": null,
+     "think": "Walk right up to it to get the E tag.",
+     "see": "Sparkle ahead.",
+     "screen": "WORDS ON THE SCREEN:\n- 510\n- Lighthouse Point\n- ○ Pick up 2 treasures — 0/2\n- Find something shiny. Press E.\n- ○ Visit 2 special places — 0/2\n- ○ Dig up a treasure\n- E — pick up a bobbing cork float\n- ←↑↓→/WASD move · Space jump · E do it · V meow · C photo · Esc pause\n- 🦘\n- 🌊\n- 👃\n- 🐱\n\nSOUNDS SINCE YOUR LAST TURN:\n- (none)",
+     "tries": "hold w 2, hold w 0.8, turn left 30, hold w 0.6, turn right 90, hold w 2, press v, wait 3, turn left 35, hold w 0.4",
+     "picture": "story-lighthouse-step1.jpg",
+     "gate": [
+      "lighthouse-kitten"
+     ],
+     "holding": null,
+     "otherJob": null
+    }
+   ],
+   "pageErrors": [],
+   "error": null
+  }
+ ]
+}

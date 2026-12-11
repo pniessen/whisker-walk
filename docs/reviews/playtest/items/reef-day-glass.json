@@ -1,0 +1,92 @@
+{
+ "id": "reef-day-glass",
+ "runs": [
+  {
+   "n": 1,
+   "date": "2026-12-11",
+   "result": "stuck",
+   "stuck": [
+    0
+   ],
+   "why": "",
+   "done": false,
+   "actions": 40,
+   "steps": [],
+   "barriers": [
+    {
+     "step": 0,
+     "kind": "find",
+     "meant": null,
+     "think": "Swim to it.",
+     "see": "Something orange is just behind my cat, straight ahead.",
+     "screen": "WORDS ON THE SCREEN:\n- 595\n- The Reef\n- ○ Take 2 photos — 0/2\n- Press C. Point at an animal. Click.\n- ○ Play with a yarn ball\n- ✓ Pick up 2 treasures — 2/2\n- Give it to Marlo\n- ←↑↓→/WASD swim · hold Space to float up · E do it · V meow · C photo · Esc pause\n- Marlo’s errand of the day: go and see him.\n- 🦘\n- 🌊\n- 👃\n- 🐱\n\nSOUNDS SINCE YOUR LAST TURN:\n- (none)",
+     "tries": "turn left 175, hold w 4, turn right 30, hold w 4, turn left 25, hold w 4, hold w 4, hold w+a 2, turn right 145, hold w 1",
+     "picture": "reef-day-glass-step1.jpg",
+     "gate": [],
+     "holding": null,
+     "otherJob": null
+    }
+   ],
+   "pageErrors": [],
+   "error": null
+  },
+  {
+   "n": 2,
+   "date": "2026-12-11",
+   "result": "stuck",
+   "stuck": [
+    0
+   ],
+   "why": "",
+   "done": false,
+   "actions": 40,
+   "steps": [],
+   "barriers": [
+    {
+     "step": 0,
+     "kind": "find",
+     "meant": null,
+     "think": "One of them could be sea-glass. Even if my paws are full, I can see what they are.",
+     "see": "Three gold sparkles ahead in the distance. I heard whisker pings.",
+     "screen": "WORDS ON THE SCREEN:\n- 570\n- The Reef\n- ○ Dig up a treasure\n- Stand still to sniff. Follow the paw prints. Dig!\n- ○ Play with a yarn ball\n- ✓ Pick up 2 treasures — 2/2\n- 🏠\n- Press Esc when you want to go home.\n- ←↑↓→/WASD swim · hold Space to float up · E do it · V meow · C photo · Esc pause\n- Marlo’s errand of the day: go and see him.\n- 🦘\n- 🌊\n- 👃\n- 🐱\n\nSOUNDS SINCE YOUR LAST TURN:\n- a whisker ping (×3)\n- wind rushing past",
+     "tries": "turn right 40, hold w 2, hold w+d 2, hold w+d 1, wait 2, hold s+a 1.2, press e, turn left 40, hold w 3, hold w 3",
+     "picture": "reef-day-glass-step1.jpg",
+     "gate": [],
+     "holding": null,
+     "otherJob": null
+    }
+   ],
+   "pageErrors": [],
+   "error": null
+  },
+  {
+   "n": 3,
+   "date": "2026-12-11",
+   "result": "stuck",
+   "stuck": [
+    0
+   ],
+   "why": "",
+   "done": false,
+   "actions": 40,
+   "steps": [],
+   "barriers": [
+    {
+     "step": 0,
+     "kind": "find",
+     "meant": null,
+     "think": "Marlo wants three pieces. Three dots together might be them.",
+     "see": "The map shows three grey dots close together up north. A diver waved.",
+     "screen": "WORDS ON THE SCREEN:\n- 538\n- The Reef\n- ○ Play with a yarn ball\n- The yarn ball is on the open sand. Bat it 4 times.\n- ○ Visit 2 special places — 1/2\n- ○ Take 2 photos — 0/2\n- ←↑↓→/WASD swim · hold Space to float up · E do it · V meow · C photo · Esc pause\n- A friendly diver waves hello!\n- Marlo’s errand of the day: go and see him.\n- 🦘\n- 🌊\n- 👃\n- 🐱\n\nSOUNDS SINCE YOUR LAST TURN:\n- a whisker ping",
+     "tries": "hold d 0.5, press e, hold space 1, turn left 175, hold w 2.5, turn left 45, hold w 1, turn left 70, hold w 0.7, turn left 120",
+     "picture": "reef-day-glass-step1.jpg",
+     "gate": [],
+     "holding": null,
+     "otherJob": null
+    }
+   ],
+   "pageErrors": [],
+   "error": null
+  }
+ ]
+}

@@ -1,0 +1,106 @@
+{
+ "id": "docks-errand-race",
+ "runs": [
+  {
+   "n": 1,
+   "date": "2026-12-11",
+   "result": "stuck",
+   "stuck": [
+    0
+   ],
+   "why": "",
+   "done": false,
+   "actions": 40,
+   "steps": [],
+   "barriers": [
+    {
+     "step": 0,
+     "kind": "find",
+     "meant": null,
+     "think": "The purple person should be along the water to the left.",
+     "see": "Over the bridge now. Big red building ahead.",
+     "screen": "WORDS ON THE SCREEN:\n- 571\n- The Old Docks\n- ○ Get a head scratch\n- Find a person. Press E.\n- ○ Play with a yarn ball\n- ○ Visit 2 special places — 0/2\n- You spotted a wandering stray cat +5 🐾\n- ←↑↓→/WASD move · Space jump · E do it · V meow · C photo · Esc pause\n- 🦘\n- 🌊\n- 👃\n- 🐱\n\nSOUNDS SINCE YOUR LAST TURN:\n- (none)",
+     "tries": "hold w 3, hold w+d 0.8, turn right 55, turn right 90, hold w 3, turn left 90, hold d 0.8, hold w 3.2, hold w 1.2, turn left 90",
+     "picture": "docks-errand-race-step1.jpg",
+     "gate": [],
+     "holding": null,
+     "otherJob": null
+    }
+   ],
+   "pageErrors": [],
+   "error": null
+  },
+  {
+   "n": 2,
+   "date": "2026-12-11",
+   "result": "stuck",
+   "stuck": [
+    1
+   ],
+   "why": "",
+   "done": false,
+   "actions": 49,
+   "steps": [
+    {
+     "step": 0,
+     "kind": "find",
+     "result": "unaided",
+     "actions": 9
+    }
+   ],
+   "barriers": [
+    {
+     "step": 1,
+     "kind": "errand",
+     "meant": null,
+     "think": "Step back and right to reach Ramen.",
+     "see": "Ramen, a white cat, is right behind me on the right.",
+     "screen": "WORDS ON THE SCREEN:\n- 569\n- The Old Docks\n- ○ Get a head scratch\n- Find a person. Press E.\n- ○ Say hello to 3 cats — 1/3\n- ○ Take 2 photos — 0/2\n- ←↑↓→/WASD move · Space jump · E do it · V meow · C photo · Esc pause\n- 🦘\n- 🌊\n- 👃\n- 🐱\n\nSOUNDS SINCE YOUR LAST TURN:\n- a trill",
+     "tries": "hold w 3.2, hold w 1.5, press e, press e, turn left 10, hold w 3, turn left 13, hold w 2.8, hold w 2, hold s+d 0.6",
+     "picture": "docks-errand-race-step2.jpg",
+     "gate": [],
+     "holding": null,
+     "otherJob": null
+    }
+   ],
+   "pageErrors": [],
+   "error": null
+  },
+  {
+   "n": 3,
+   "date": "2026-12-11",
+   "result": "stuck",
+   "stuck": [
+    1
+   ],
+   "why": "",
+   "done": false,
+   "actions": 59,
+   "steps": [
+    {
+     "step": 0,
+     "kind": "find",
+     "result": "confused",
+     "actions": 19
+    }
+   ],
+   "barriers": [
+    {
+     "step": 1,
+     "kind": "errand",
+     "meant": null,
+     "think": "Walk on to the 1.",
+     "see": "Map 1 is just ahead. A green bush with orange dots, then a house.",
+     "screen": "WORDS ON THE SCREEN:\n- 620\n- The Old Docks\n- Race: ring 1/5\n- ○ Play with a yarn ball\n- The yarn ball is by a quay bench. Bat it 4 times.\n- ✓ Sit in a box\n- ○ Pounce on 2 animals — 0/2\n- ○ Zoomies race\n- ←↑↓→/WASD move · Space jump · E do it · V meow · C photo · Esc pause\n- 🦘\n- 🌊\n- 👃\n- 🐱\n\nSOUNDS SINCE YOUR LAST TURN:\n- (none)",
+     "tries": "hold w 2.5, turn right 25, hold w 1.8, hold w+d 1, hold w 1.5, hold w 1, hold w+a 0.6, hold s 0.3, hold w+d 0.8, hold w 1",
+     "picture": "docks-errand-race-step2.jpg",
+     "gate": [],
+     "holding": null,
+     "otherJob": null
+    }
+   ],
+   "pageErrors": [],
+   "error": null
+  }
+ ]
+}

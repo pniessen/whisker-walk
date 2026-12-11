@@ -1,0 +1,153 @@
+{
+ "id": "river-duckling",
+ "runs": [
+  {
+   "n": 1,
+   "date": "2026-12-11",
+   "result": "stuck",
+   "stuck": [
+    0
+   ],
+   "why": "",
+   "done": true,
+   "actions": 85,
+   "steps": [
+    {
+     "step": 0,
+     "kind": "find",
+     "result": "blocked",
+     "actions": 25
+    },
+    {
+     "step": 1,
+     "kind": "listen",
+     "result": "confused",
+     "actions": 25
+    },
+    {
+     "step": 2,
+     "kind": "wade",
+     "result": "unaided",
+     "actions": 11
+    },
+    {
+     "step": 3,
+     "kind": "search",
+     "result": "unaided",
+     "actions": 8
+    },
+    {
+     "step": 4,
+     "kind": "lead",
+     "result": "unaided",
+     "actions": 12
+    }
+   ],
+   "barriers": [
+    {
+     "step": 0,
+     "kind": "find",
+     "meant": null,
+     "think": "Get out of the water and go to Popcorn.",
+     "see": "Popcorn ahead left by the path. I'm in the water edge. A splash.",
+     "screen": "WORDS ON THE SCREEN:\n- 528\n- The River and Marshes\n- ○ Say hello to 3 cats — 0/3\n- Walk up to a cat. Press E.\n- ○ Pounce on 2 animals — 0/2\n- ○ Take 2 photos — 0/2\n- ←↑↓→/WASD move · Space jump · E do it · V meow · C photo · Esc pause\n- 🦘\n- 🌊\n- 👃\n- 🐱\n\nSOUNDS SINCE YOUR LAST TURN:\n- (none)",
+     "tries": "hold w 0.8, press e, turn left 70, press c, click click to snap, click 📷 click to snap · C to lower, press c, turn left 25, hold w 1.4, turn left 15",
+     "picture": "river-duckling-step1.jpg",
+     "gate": [],
+     "holding": null,
+     "otherJob": null
+    }
+   ],
+   "pageErrors": [],
+   "error": null
+  },
+  {
+   "n": 2,
+   "date": "2026-12-11",
+   "result": "passed",
+   "stuck": [],
+   "why": "",
+   "done": true,
+   "actions": 48,
+   "steps": [
+    {
+     "step": 0,
+     "kind": "find",
+     "result": "unaided",
+     "actions": 9
+    },
+    {
+     "step": 1,
+     "kind": "listen",
+     "result": "unaided",
+     "actions": 4
+    },
+    {
+     "step": 2,
+     "kind": "wade",
+     "result": "confused",
+     "actions": 19
+    },
+    {
+     "step": 3,
+     "kind": "search",
+     "result": "unaided",
+     "actions": 8
+    },
+    {
+     "step": 4,
+     "kind": "lead",
+     "result": "unaided",
+     "actions": 4
+    }
+   ],
+   "barriers": [],
+   "pageErrors": [],
+   "error": null
+  },
+  {
+   "n": 3,
+   "date": "2026-12-11",
+   "result": "passed",
+   "stuck": [],
+   "why": "",
+   "done": true,
+   "actions": 44,
+   "steps": [
+    {
+     "step": 0,
+     "kind": "find",
+     "result": "unaided",
+     "actions": 10
+    },
+    {
+     "step": 1,
+     "kind": "listen",
+     "result": "unaided",
+     "actions": 4
+    },
+    {
+     "step": 2,
+     "kind": "wade",
+     "result": "confused",
+     "actions": 20
+    },
+    {
+     "step": 3,
+     "kind": "search",
+     "result": "unaided",
+     "actions": 1
+    },
+    {
+     "step": 4,
+     "kind": "lead",
+     "result": "unaided",
+     "actions": 5
+    }
+   ],
+   "barriers": [],
+   "pageErrors": [],
+   "error": null
+  }
+ ]
+}

@@ -1,0 +1,92 @@
+{
+ "id": "story-reef-wreck",
+ "runs": [
+  {
+   "n": 1,
+   "date": "2026-12-11",
+   "result": "stuck",
+   "stuck": [
+    0
+   ],
+   "why": "",
+   "done": false,
+   "actions": 25,
+   "steps": [],
+   "barriers": [
+    {
+     "step": 0,
+     "kind": "find",
+     "meant": null,
+     "think": "Go get the shiny thing.",
+     "see": "Sparkle ahead-left, closer. The party button is gone now.",
+     "screen": "WORDS ON THE SCREEN:\n- 520\n- The Reef\n- ○ Pick up 2 treasures — 0/2\n- Find something shiny. Press E.\n- ○ Dig up a treasure\n- ○ Visit 2 special places — 0/2\n- ←↑↓→/WASD swim · hold Space to float up · E do it · V meow · C photo · Esc pause\n- Marlo’s errand of the day: go and see him.\n- 🦘\n- 🌊\n- 👃\n- 🐱\n\nSOUNDS SINCE YOUR LAST TURN:\n- (none)",
+     "tries": "hold w 0.6, hold w+d 0.4, wait 3, turn right 100, hold a+s 0.4, press v, hold a 0.8, hold a+s 1.2, hold w+a 1, hold w+a 1.5",
+     "picture": "story-reef-wreck-step1.jpg",
+     "gate": [],
+     "holding": null,
+     "otherJob": null
+    }
+   ],
+   "pageErrors": [],
+   "error": null
+  },
+  {
+   "n": 2,
+   "date": "2026-12-11",
+   "result": "stuck",
+   "stuck": [
+    0
+   ],
+   "why": "",
+   "done": false,
+   "actions": 25,
+   "steps": [],
+   "barriers": [
+    {
+     "step": 0,
+     "kind": "find",
+     "meant": null,
+     "think": "He has an errand. E means do it, maybe it makes him tell me.",
+     "see": "Marlo with a small white mark over his head. No button.",
+     "screen": "WORDS ON THE SCREEN:\n- 532\n- The Reef\n- ○ Take 2 photos — 0/2\n- Press C. Point at an animal. Click.\n- ○ Pick up 2 treasures — 0/2\n- ○ Dig up a treasure\n- Nothing on the breeze.\n- Ride the seal\n- ←↑↓→/WASD swim · hold Space to float up · E do it · V meow · C photo · Esc pause\n- Marlo’s errand of the day: go and see him.\n- 🦘\n- 🌊\n- 👃\n- 🐱\n\nSOUNDS SINCE YOUR LAST TURN:\n- (none)",
+     "tries": "hold w+d 0.4, turn right 60, hold a 0.5, press e, wait 4, hold w 0.7, hold d 0.4, press v, wait 1.5, press e",
+     "picture": "story-reef-wreck-step1.jpg",
+     "gate": [],
+     "holding": null,
+     "otherJob": null
+    }
+   ],
+   "pageErrors": [],
+   "error": null
+  },
+  {
+   "n": 3,
+   "date": "2026-12-11",
+   "result": "stuck",
+   "stuck": [
+    0
+   ],
+   "why": "",
+   "done": false,
+   "actions": 25,
+   "steps": [],
+   "barriers": [
+    {
+     "step": 0,
+     "kind": "find",
+     "meant": null,
+     "think": "He might answer.",
+     "see": "Waiting to see what Marlo says.",
+     "screen": "WORDS ON THE SCREEN:\n- 532\n- The Reef\n- ○ Take 2 photos — 0/2\n- Press C. Point at an animal. Click.\n- ○ Play with a yarn ball\n- ○ Pick up 2 treasures — 0/2\n- Ride the seal\n- ←↑↓→/WASD swim · hold Space to float up · E do it · V meow · C photo · Esc pause\n- Marlo’s errand of the day: go and see him.\n- 🦘\n- 🌊\n- 👃\n- 🐱\n\nSOUNDS SINCE YOUR LAST TURN:\n- (none)",
+     "tries": "press v, hold w 0.5, hold w 0.8, turn left 60, press e, wait 4, hold w 0.6, hold w+d 0.6, press v, wait 3",
+     "picture": "story-reef-wreck-step1.jpg",
+     "gate": [],
+     "holding": null,
+     "otherJob": null
+    }
+   ],
+   "pageErrors": [],
+   "error": null
+  }
+ ]
+}

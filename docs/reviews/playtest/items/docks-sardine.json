@@ -1,0 +1,185 @@
+{
+ "id": "docks-sardine",
+ "runs": [
+  {
+   "n": 1,
+   "date": "2026-12-11",
+   "result": "stuck",
+   "stuck": [
+    0
+   ],
+   "why": "",
+   "done": true,
+   "actions": 81,
+   "steps": [
+    {
+     "step": 0,
+     "kind": "find",
+     "result": "blocked",
+     "actions": 25
+    },
+    {
+     "step": 1,
+     "kind": "listen",
+     "result": "confused",
+     "actions": 24
+    },
+    {
+     "step": 2,
+     "kind": "sneak",
+     "result": "unaided",
+     "actions": 9
+    },
+    {
+     "step": 3,
+     "kind": "carry",
+     "result": "unaided",
+     "actions": 1
+    },
+    {
+     "step": 4,
+     "kind": "carry",
+     "result": "confused",
+     "actions": 18
+    }
+   ],
+   "barriers": [
+    {
+     "step": 0,
+     "kind": "find",
+     "meant": null,
+     "think": "I like it, so wear it.",
+     "see": "You found an Anchor Charm! Wear it / Later.",
+     "screen": "WORDS ON THE SCREEN:\n- 530\n- The Old Docks\n- ○ Get a head scratch\n- Find a person. Press E.\n- ○ Take 2 photos — 0/2\n- ○ Visit 2 special places — 0/2\n- 👕\n- It's yours to keep! Change clothes in Dress up.\n- E — paw it over\n- ←↑↓→/WASD move · Space jump · E do it · V meow · C photo · Esc pause\n- 🦘\n- 🌊\n- 👃\n- 🐱\n\nSOUNDS SINCE YOUR LAST TURN:\n- (none)",
+     "tries": "hold w 2, turn left 75, press e, press c, click click to snap, click 📷 click to snap · C to lower, press c, turn left 20, hold w 1.3, click Wear it",
+     "picture": "docks-sardine-step1.jpg",
+     "gate": [],
+     "holding": null,
+     "otherJob": null
+    }
+   ],
+   "pageErrors": [],
+   "error": null
+  },
+  {
+   "n": 2,
+   "date": "2026-12-11",
+   "result": "stuck",
+   "stuck": [
+    1
+   ],
+   "why": "",
+   "done": true,
+   "actions": 57,
+   "steps": [
+    {
+     "step": 0,
+     "kind": "find",
+     "result": "unaided",
+     "actions": 5
+    },
+    {
+     "step": 1,
+     "kind": "listen",
+     "result": "blocked",
+     "actions": 25
+    },
+    {
+     "step": 2,
+     "kind": "sneak",
+     "result": "unaided",
+     "actions": 3
+    },
+    {
+     "step": 3,
+     "kind": "carry",
+     "result": "unaided",
+     "actions": 1
+    },
+    {
+     "step": 4,
+     "kind": "carry",
+     "result": "confused",
+     "actions": 19
+    }
+   ],
+   "barriers": [
+    {
+     "step": 1,
+     "kind": "listen",
+     "meant": "Go to the light by the fish market.",
+     "think": "The ring might mark the light. Go under it.",
+     "see": "A big pale ring floats in the sky ahead, above a wooden tower.",
+     "screen": "WORDS ON THE SCREEN:\n- 505\n- The Old Docks\n- Old Salty is hungry, and the fish market is full of sardines.\n- Go to the light by the fish market.\n- ○\n- ○\n- ○\n- ○\n- ←↑↓→/WASD move · Space jump · E do it · V meow · C photo · Esc pause\n- 🦘\n- 🌊\n- 👃\n- 🐱\n\nSOUNDS SINCE YOUR LAST TURN:\n- a gull crying (close, to your left)\n- wind rushing past\n- a gull crying (ahead or behind)",
+     "tries": "hold w+d 1.2, turn left 80, hold w 0.8, press e, click Not now, hold d 1, hold w 1.2, turn left 130, hold w 2.5, hold w 3",
+     "picture": "docks-sardine-step2.jpg",
+     "gate": [],
+     "holding": null,
+     "otherJob": null
+    }
+   ],
+   "pageErrors": [],
+   "error": null
+  },
+  {
+   "n": 3,
+   "date": "2026-12-11",
+   "result": "stuck",
+   "stuck": [
+    4
+   ],
+   "why": "",
+   "done": true,
+   "actions": 71,
+   "steps": [
+    {
+     "step": 0,
+     "kind": "find",
+     "result": "unaided",
+     "actions": 10
+    },
+    {
+     "step": 1,
+     "kind": "listen",
+     "result": "confused",
+     "actions": 19
+    },
+    {
+     "step": 2,
+     "kind": "sneak",
+     "result": "unaided",
+     "actions": 12
+    },
+    {
+     "step": 3,
+     "kind": "carry",
+     "result": "unaided",
+     "actions": 1
+    },
+    {
+     "step": 4,
+     "kind": "carry",
+     "result": "blocked",
+     "actions": 25
+    }
+   ],
+   "barriers": [
+    {
+     "step": 4,
+     "kind": "carry",
+     "meant": "Take it up the crane. {Act} to climb.",
+     "think": "Try touching the left post from here.",
+     "see": "Crane in front of me with two posts. Rats!",
+     "screen": "WORDS ON THE SCREEN:\n- 540\n- The Old Docks\n- Old Salty is hungry, and the fish market is full of sardines.\n- Take it up the crane. Press E to climb.\n- 🐟\n- 🤫\n- 🐟\n- ○\n- You spotted a rat gang raiding a spilled fish crate! +12 🐾\n- You spotted a dockside rat +5 🐾\n- E — put the sardine down\n- ←↑↓→/WASD move · Space jump · E do it · V meow · C photo · Esc pause\n- 🦘\n- 🌊\n- 👃\n- 🐱\n\nPOP-UP MESSAGES THAT CAME AND WENT:\n- You spotted a dockside rat  +5 🐾\n\nSOUNDS SINCE YOUR LAST TURN:\n- a whisker ping (×4)\n- a chime",
+     "tries": "press e, turn right 180, press space, hold w+a 0.7, hold d 1.6, hold s+a 0.8, turn left 45, hold w 1, turn right 180, hold w 1.5",
+     "picture": "docks-sardine-step5.jpg",
+     "gate": [],
+     "holding": "docks-sardine",
+     "otherJob": null
+    }
+   ],
+   "pageErrors": [],
+   "error": null
+  }
+ ]
+}

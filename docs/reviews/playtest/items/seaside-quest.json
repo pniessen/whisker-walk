@@ -1,0 +1,95 @@
+{
+ "id": "seaside-quest",
+ "runs": [
+  {
+   "n": 1,
+   "date": "2026-12-11",
+   "result": "stuck",
+   "stuck": [
+    0
+   ],
+   "why": "",
+   "done": false,
+   "actions": 40,
+   "steps": [],
+   "barriers": [
+    {
+     "step": 0,
+     "kind": "find",
+     "meant": null,
+     "think": "Another treasure!",
+     "see": "A shiny sparkle behind the ice cream cart on the left.",
+     "screen": "WORDS ON THE SCREEN:\n- 531\n- Seaside\n- ○ Pick up 2 treasures — 0/2\n- Find something shiny. Press E.\n- ○ Sit in a box\n- ○ Pounce on 2 animals — 0/2\n- ←↑↓→/WASD move · Space jump · E do it · V meow · C photo · Esc pause\n- 🦘\n- 🌊\n- 👃\n- 🐱\n\nSOUNDS SINCE YOUR LAST TURN:\n- (none)",
+     "tries": "press c, click click to snap, press c, hold w 3, turn right 100, hold w 4, hold w 4, turn right 140, hold w 3, turn left 45",
+     "picture": "seaside-quest-step1.jpg",
+     "gate": [],
+     "holding": null,
+     "otherJob": null
+    }
+   ],
+   "pageErrors": [],
+   "error": null
+  },
+  {
+   "n": 2,
+   "date": "2026-12-11",
+   "result": "passed",
+   "stuck": [],
+   "why": "",
+   "done": true,
+   "actions": 18,
+   "steps": [
+    {
+     "step": 0,
+     "kind": "find",
+     "result": "unaided",
+     "actions": 6
+    },
+    {
+     "step": 1,
+     "kind": "quest",
+     "result": "unaided",
+     "actions": 8
+    },
+    {
+     "step": 2,
+     "kind": "quest",
+     "result": "unaided",
+     "actions": 0
+    }
+   ],
+   "barriers": [],
+   "pageErrors": [],
+   "error": null
+  },
+  {
+   "n": 3,
+   "date": "2026-12-11",
+   "result": "stuck",
+   "stuck": [
+    0
+   ],
+   "why": "",
+   "done": false,
+   "actions": 40,
+   "steps": [],
+   "barriers": [
+    {
+     "step": 0,
+     "kind": "find",
+     "meant": null,
+     "think": "People might scratch my head, or need help.",
+     "see": "People and a cart over by the sea. Errand: head scratch.",
+     "screen": "WORDS ON THE SCREEN:\n- 612\n- Seaside\n- ✓ Pick up 2 treasures — 2/2\n- ○ Take 2 photos — 0/2\n- Press C. Point at an animal. Click.\n- ○ Get a head scratch\n- 🏠\n- Press Esc when you want to go home.\n- You spotted a wandering stray cat +5 🐾\n- E — touch noses with Pickles\n- ←↑↓→/WASD move · Space jump · E do it · V meow · C photo · Esc pause\n- 🦘\n- 🌊\n- 👃\n- 🐱\n\nPOP-UP MESSAGES THAT CAME AND WENT:\n- You spotted a wandering stray cat  +5 🐾\n\nSOUNDS SINCE YOUR LAST TURN:\n- wind rushing past\n- a chime\n- a trill",
+     "tries": "hold w 0.8, press e, turn right 40, hold w 0.7, turn right 60, hold w 0.5, turn right 50, hold w 0.4, press e, hold w 4",
+     "picture": "seaside-quest-step1.jpg",
+     "gate": [],
+     "holding": null,
+     "otherJob": null
+    }
+   ],
+   "pageErrors": [],
+   "error": null
+  }
+ ]
+}

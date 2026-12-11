@@ -1,0 +1,37 @@
+{
+ "id": "park-quest",
+ "runs": [
+  {
+   "n": 1,
+   "date": "2026-12-11",
+   "result": "passed",
+   "stuck": [],
+   "why": "",
+   "done": true,
+   "actions": 15,
+   "steps": [
+    {
+     "step": 0,
+     "kind": "find",
+     "result": "unaided",
+     "actions": 7
+    },
+    {
+     "step": 1,
+     "kind": "quest",
+     "result": "unaided",
+     "actions": 4
+    },
+    {
+     "step": 2,
+     "kind": "quest",
+     "result": "unaided",
+     "actions": 0
+    }
+   ],
+   "barriers": [],
+   "pageErrors": [],
+   "error": null
+  }
+ ]
+}

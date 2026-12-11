@@ -1,0 +1,103 @@
+{
+ "id": "fair-errand-lend",
+ "runs": [
+  {
+   "n": 1,
+   "date": "2026-12-11",
+   "result": "stuck",
+   "stuck": [
+    0
+   ],
+   "why": "",
+   "done": false,
+   "actions": 40,
+   "steps": [],
+   "barriers": [
+    {
+     "step": 0,
+     "kind": "find",
+     "meant": null,
+     "think": "Walk to it.",
+     "see": "Facing the pin.",
+     "screen": "WORDS ON THE SCREEN:\n- 553\n- The Fairground\n- ○ Spot 4 animals — 1/4\n- Walk near a bird, a mouse or a squirrel.\n- ○ Say hello to 3 cats — 1/3\n- ○ Pick up 2 treasures — 1/2\n- ←↑↓→/WASD move · Space jump · E do it · V meow · C photo · Esc pause\n- 🦘\n- 🌊\n- 👃\n- 🐱\n\nSOUNDS SINCE YOUR LAST TURN:\n- wind rushing past",
+     "tries": "turn left 40, hold up 2.5, hold up 0.7, hold up+space 0.8, turn left 100, hold up 3, turn left 65, hold up 3.5, turn left 105, hold up 3.5",
+     "picture": "fair-errand-lend-step1.jpg",
+     "gate": [
+      "story-fair"
+     ],
+     "holding": null,
+     "otherJob": null
+    }
+   ],
+   "pageErrors": [],
+   "error": null
+  },
+  {
+   "n": 2,
+   "date": "2026-12-11",
+   "result": "stuck",
+   "stuck": [
+    0
+   ],
+   "why": "",
+   "done": false,
+   "actions": 40,
+   "steps": [],
+   "barriers": [
+    {
+     "step": 0,
+     "kind": "find",
+     "meant": null,
+     "think": "Walk to the star.",
+     "see": "Turned back.",
+     "screen": "WORDS ON THE SCREEN:\n- 675\n- The Fairground\n- ✓ Say hello to 3 cats — 3/3\n- ✓ Visit 2 special places — 2/2\n- ✓ Spot 4 animals — 4/4\n- 😺\n- Press V to call a cat over.\n- Nice view: the caterpillar coaster +8 🐾\n- Errand done: Visit 2 special places +15 🐾\n- ←↑↓→/WASD move · Space jump · E do it · V meow · C photo · Esc pause\n- 🦘\n- 🌊\n- 👃\n- 🐱\n\nPOP-UP MESSAGES THAT CAME AND WENT:\n- Nice view: the caterpillar coaster  +8 🐾\n- Errand done: Visit 2 special places  +15 🐾\n\nSOUNDS SINCE YOUR LAST TURN:\n- a chime (×2)\n- a happy fanfare",
+     "tries": "press e, turn right 180, hold w 3, hold w+d 2, hold w 2.5, hold w 3, hold w 2, hold w 1.5, turn right 160, hold w 1",
+     "picture": "fair-errand-lend-step1.jpg",
+     "gate": [
+      "story-fair"
+     ],
+     "holding": null,
+     "otherJob": null
+    }
+   ],
+   "pageErrors": [],
+   "error": null
+  },
+  {
+   "n": 3,
+   "date": "2026-12-11",
+   "result": "stuck",
+   "stuck": [
+    1
+   ],
+   "why": "",
+   "done": false,
+   "actions": 45,
+   "steps": [
+    {
+     "step": 0,
+     "kind": "find",
+     "result": "unaided",
+     "actions": 5
+    }
+   ],
+   "barriers": [
+    {
+     "step": 1,
+     "kind": "errand",
+     "meant": null,
+     "think": "The game said follow the paw prints. Maybe they lead to the parcel's owner.",
+     "see": "Light blue paw prints go on ahead past me, toward the black cat.",
+     "screen": "WORDS ON THE SCREEN:\n- 574\n- The Fairground\n- ○ Take 2 photos — 0/2\n- Press C. Point at an animal. Click.\n- ○ Knock 3 things over — 1/3\n- ○ Sit in a box\n- ○ Lend a paw\n- 🏠\n- Press Esc when you want to go home.\n- You spotted a wandering stray cat +5 🐾\n- ←↑↓→/WASD move · Space jump · E do it · V meow · C photo · Esc pause\n- 🦘\n- 🌊\n- 👃\n- 🐱\n\nPOP-UP MESSAGES THAT CAME AND WENT:\n- You spotted a wandering stray cat  +5 🐾\n\nSOUNDS SINCE YOUR LAST TURN:\n- a trill\n- wind rushing past\n- a ride bell\n- a whisker ping\n- a chime",
+     "tries": "hold w 1.3, turn right 130, hold w 1.5, turn right 30, hold w 1.7, hold w 1.1, press v, wait 3, press escape, hold w 3",
+     "picture": "fair-errand-lend-step2.jpg",
+     "gate": [],
+     "holding": null,
+     "otherJob": null
+    }
+   ],
+   "pageErrors": [],
+   "error": null
+  }
+ ]
+}

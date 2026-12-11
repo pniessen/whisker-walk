@@ -53,6 +53,7 @@ export function planJobs(/** @type {string} */ areaId, /** @type {{ roomSeed?: n
   if (dev) return dev;
   const ok = (/** @type {Record<string, unknown>} */ j) => (/** @type {string[]} */ (j.needs) ?? []).every((/** @type {string} */ n) => can(n));
   if (roomSeed !== undefined && roomSeed !== null) { const one = planJob(areaId, opts); return one ? [one] : null; }
-  const all = (RECIPES_BY_PLACE[areaId] ?? []).filter(ok);
-  return all.length ? all : null;
+  const only = /** @type {{ __ptOnly?: string }} */ (globalThis).__ptOnly; // (the play-test harness watches one job at a time; no player's page sets it)
+  const all = (RECIPES_BY_PLACE[areaId] ?? []).filter((j) => (only ? j.id === only : ok(j)));
+  return all.length || only ? all : null; // (an empty set is still a set: the place behaves as on any job walk)
 }

@@ -1,0 +1,92 @@
+{
+ "id": "treehouse-day-stamp",
+ "runs": [
+  {
+   "n": 1,
+   "date": "2026-12-11",
+   "result": "stuck",
+   "stuck": [
+    0
+   ],
+   "why": "",
+   "done": false,
+   "actions": 40,
+   "steps": [],
+   "barriers": [
+    {
+     "step": 0,
+     "kind": "find",
+     "meant": null,
+     "think": "Aim at it.",
+     "see": "Hoop 5 is clearly visible to the right now!",
+     "screen": "WORDS ON THE SCREEN:\n- 505\n- Treehouse Village\n- Race: ring 5/5\n- ○ Dig up a treasure\n- Stand still to sniff. Follow the paw prints. Dig!\n- ○ Take 2 photos — 0/2\n- ○ Visit 2 special places — 0/2\n- ←↑↓→/WASD move · Space jump · E do it · V meow · C photo · Esc pause\n- 🦘\n- 🌊\n- 👃\n- 🐱\n\nSOUNDS SINCE YOUR LAST TURN:\n- a whisker ping",
+     "tries": "hold s 1, turn left 60, hold w 1.5, turn right 52, hold w 2.5, turn left 90, hold w 2, turn right 50, hold w 2.5, turn right 35",
+     "picture": "treehouse-day-stamp-step1.jpg",
+     "gate": [],
+     "holding": null,
+     "otherJob": null
+    }
+   ],
+   "pageErrors": [],
+   "error": null
+  },
+  {
+   "n": 2,
+   "date": "2026-12-11",
+   "result": "stuck",
+   "stuck": [
+    0
+   ],
+   "why": "",
+   "done": false,
+   "actions": 40,
+   "steps": [],
+   "barriers": [
+    {
+     "step": 0,
+     "kind": "find",
+     "meant": null,
+     "think": "Run to the ring.",
+     "see": "Turned toward the ring side.",
+     "screen": "WORDS ON THE SCREEN:\n- 530\n- Treehouse Village\n- Race: ring 1/5\n- ○ Play with a yarn ball\n- The yarn ball is on the leafy roots. Bat it 4 times.\n- ○ Visit 2 special places — 0/2\n- ○ Take 2 photos — 0/2\n- 🏠\n- Press Esc when you want to go home.\n- ←↑↓→/WASD move · Space jump · E do it · V meow · C photo · Esc pause\n- 🦘\n- 🌊\n- 👃\n- 🐱\n\nSOUNDS SINCE YOUR LAST TURN:\n- wind rushing past",
+     "tries": "hold w 3, hold w+a 0.8, hold w+d 0.9, press e, turn left 90, turn left 90, turn left 80, hold w 3, turn left 130, hold w 2.5",
+     "picture": "treehouse-day-stamp-step1.jpg",
+     "gate": [],
+     "holding": null,
+     "otherJob": null
+    }
+   ],
+   "pageErrors": [],
+   "error": null
+  },
+  {
+   "n": 3,
+   "date": "2026-12-11",
+   "result": "stuck",
+   "stuck": [
+    0
+   ],
+   "why": "",
+   "done": false,
+   "actions": 40,
+   "steps": [],
+   "barriers": [
+    {
+     "step": 0,
+     "kind": "find",
+     "meant": null,
+     "think": "Run past the cats to the ring.",
+     "see": "Ring light ahead. Two little cats by the post.",
+     "screen": "WORDS ON THE SCREEN:\n- 517\n- Treehouse Village\n- Race: ring 5/5\n- ○ Take 2 photos — 0/2\n- Press C. Point at an animal. Click.\n- ○ Visit 2 special places — 0/2\n- ○ Dig up a treasure\n- 🏠\n- Press Esc when you want to go home.\n- ←↑↓→/WASD move · Space jump · E do it · V meow · C photo · Esc pause\n- 🦘\n- 🌊\n- 👃\n- 🐱\n\nSOUNDS SINCE YOUR LAST TURN:\n- a whisker ping (×2)\n- wind rushing past",
+     "tries": "hold w 2.5, hold w 2.5, hold w+space 1.5, hold a 1.5, hold w 2.5, hold s 1.2, hold a 2.5, turn right 38, hold w 2.2, hold w 2.5",
+     "picture": "treehouse-day-stamp-step1.jpg",
+     "gate": [],
+     "holding": null,
+     "otherJob": null
+    }
+   ],
+   "pageErrors": [],
+   "error": null
+  }
+ ]
+}

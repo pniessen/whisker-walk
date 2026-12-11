@@ -1,0 +1,108 @@
+{
+ "id": "market-errand-sniff",
+ "runs": [
+  {
+   "n": 1,
+   "date": "2026-12-11",
+   "result": "stuck",
+   "stuck": [
+    1
+   ],
+   "why": "",
+   "done": false,
+   "actions": 57,
+   "steps": [
+    {
+     "step": 0,
+     "kind": "find",
+     "result": "confused",
+     "actions": 17
+    }
+   ],
+   "barriers": [
+    {
+     "step": 1,
+     "kind": "errand",
+     "meant": null,
+     "think": "East is on my left.",
+     "see": "Map: the ☆ is just to the side of my red dot, to the east.",
+     "screen": "WORDS ON THE SCREEN:\n- 720\n- The Market Square\n- ○ Visit 2 special places — 1/2\n- Go to a ☆ on the map.\n- ✓ Say hello to 3 cats — 3/3\n- ✓ Dig up a treasure\n- ←↑↓→/WASD move · Space jump · E do it · V meow · C photo · Esc pause\n- 🦘\n- 🌊\n- 👃\n- 🐱\n\nSOUNDS SINCE YOUR LAST TURN:\n- (none)",
+     "tries": "turn right 110, hold w 1.5, hold w 1.3, turn left 45, hold w 1.5, hold s+a 0.6, press e, hold w+d 1.5, hold w 1.5, turn left 100",
+     "picture": "market-errand-sniff-step2.jpg",
+     "gate": [],
+     "holding": null,
+     "otherJob": null
+    }
+   ],
+   "pageErrors": [],
+   "error": null
+  },
+  {
+   "n": 2,
+   "date": "2026-12-11",
+   "result": "stuck",
+   "stuck": [
+    0
+   ],
+   "why": "",
+   "done": false,
+   "actions": 40,
+   "steps": [],
+   "barriers": [
+    {
+     "step": 0,
+     "kind": "find",
+     "meant": null,
+     "think": "The game is showing me a ball. Wait to get my cat back.",
+     "see": "The camera flew away. \"Run into the ball to bat it.\" I don't know if the key was taken.",
+     "screen": "WORDS ON THE SCREEN:\n- 595\n- The Market Square\n- ○ Knock 3 things over — 0/3\n- Walk up to a pot or a bin. Press E.\n- ○ Pick up 2 treasures — 1/2\n- ✓ Say hello to 3 cats — 3/3\n- 🧶\n- Run into the ball to bat it.\n- ←↑↓→/WASD move · Space jump · E do it · V meow · C photo · Esc pause\n- 🦘\n- 🌊\n- 👃\n- 🐱\n\nSOUNDS SINCE YOUR LAST TURN:\n- a whisker ping (×3)",
+     "tries": "hold w 2, hold d 1.8, hold w+d 1.2, hold w+d 0.9, press e, hold d+s 0.5, hold s+d 0.8, hold s 1, press e, wait 3",
+     "picture": "market-errand-sniff-step1.jpg",
+     "gate": [
+      "market-pigeons"
+     ],
+     "holding": null,
+     "otherJob": null
+    }
+   ],
+   "pageErrors": [],
+   "error": null
+  },
+  {
+   "n": 3,
+   "date": "2026-12-11",
+   "result": "stuck",
+   "stuck": [
+    1
+   ],
+   "why": "",
+   "done": false,
+   "actions": 50,
+   "steps": [
+    {
+     "step": 0,
+     "kind": "find",
+     "result": "unaided",
+     "actions": 10
+    }
+   ],
+   "barriers": [
+    {
+     "step": 1,
+     "kind": "errand",
+     "meant": null,
+     "think": "Stand still to sniff.",
+     "see": "Now I stop.",
+     "screen": "WORDS ON THE SCREEN:\n- 632\n- The Market Square\n- ○ Dig up a treasure\n- Stand still to sniff. Follow the paw prints. Dig!\n- ○ Pounce on 2 animals — 0/2\n- ○ Play with a yarn ball\n- ○ Sniff it out\n- E — pick up the straw hat\n- ←↑↓→/WASD move · Space jump · E do it · V meow · C photo · Esc pause\n- 🦘\n- 🌊\n- 👃\n- 🐱\n\nSOUNDS SINCE YOUR LAST TURN:\n- a whisker ping",
+     "tries": "hold s+a 1.1, hold w 1.3, press e, wait 1.5, hold shift+w 2.5, wait 3, press v, turn right 150, hold w+d 1.3, wait 3",
+     "picture": "market-errand-sniff-step2.jpg",
+     "gate": [],
+     "holding": null,
+     "otherJob": null
+    }
+   ],
+   "pageErrors": [],
+   "error": null
+  }
+ ]
+}

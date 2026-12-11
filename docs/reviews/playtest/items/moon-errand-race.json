@@ -1,0 +1,99 @@
+{
+ "id": "moon-errand-race",
+ "runs": [
+  {
+   "n": 1,
+   "date": "2026-12-11",
+   "result": "stuck",
+   "stuck": [
+    0
+   ],
+   "why": "",
+   "done": false,
+   "actions": 40,
+   "steps": [],
+   "barriers": [
+    {
+     "step": 0,
+     "kind": "find",
+     "meant": null,
+     "think": "Walk to the very end where the line is.",
+     "see": "The end of the lane is just ahead.",
+     "screen": "WORDS ON THE SCREEN:\n- 540\n- The Moon\n- ←↑↓→/WASD move · Space jump · E do it · V meow · C photo · Esc pause\n- 🦘\n- 🌊\n- 👃\n- 🐱\n- Jump farther than your best on the hop lane, about 5 m to your right.\n\nSOUNDS SINCE YOUR LAST TURN:\n- (none)",
+     "tries": "hold w 3, hold w 2.8, turn right 70, hold w 0.8, hold a 0.6, hold w+space 2, turn right 180, hold w+a 0.4, hold w 1.2, hold w 0.4",
+     "picture": "moon-errand-race-step1.jpg",
+     "gate": [],
+     "holding": null,
+     "otherJob": null
+    }
+   ],
+   "pageErrors": [],
+   "error": null
+  },
+  {
+   "n": 2,
+   "date": "2026-12-11",
+   "result": "stuck",
+   "stuck": [
+    1
+   ],
+   "why": "",
+   "done": false,
+   "actions": 45,
+   "steps": [
+    {
+     "step": 0,
+     "kind": "find",
+     "result": "unaided",
+     "actions": 5
+    }
+   ],
+   "barriers": [
+    {
+     "step": 1,
+     "kind": "errand",
+     "meant": null,
+     "think": "Face down the lane.",
+     "see": "At the lane end.",
+     "screen": "WORDS ON THE SCREEN:\n- 575\n- The Moon\n- Race: ring 1/5\n- ←↑↓→/WASD move · Space jump · E do it · V meow · C photo · Esc pause\n- 🦘\n- 🌊\n- 👃\n- 🐱\n- Jump farther than your best on the hop lane, about 5 m to your right.\n\nSOUNDS SINCE YOUR LAST TURN:\n- (none)",
+     "tries": "hold d 2, hold w 3.5, press v, turn left 100, hold w 3.5, turn right 60, hold w 2.3, hold w 2.5, hold w+d 1, turn left 90",
+     "picture": "moon-errand-race-step2.jpg",
+     "gate": [],
+     "holding": null,
+     "otherJob": null
+    }
+   ],
+   "pageErrors": [],
+   "error": null
+  },
+  {
+   "n": 3,
+   "date": "2026-12-11",
+   "result": "stuck",
+   "stuck": [
+    0
+   ],
+   "why": "",
+   "done": false,
+   "actions": 40,
+   "steps": [],
+   "barriers": [
+    {
+     "step": 0,
+     "kind": "find",
+     "meant": null,
+     "think": "Now jump forward from the line for a big jump.",
+     "see": "At the line.",
+     "screen": "WORDS ON THE SCREEN:\n- 595\n- The Moon\n- You got a new postcard from Earth for the album +25 🐾\n- New record!\n- That is all for today. Pip will have a new errand next walk.\n- ←↑↓→/WASD move · Space jump · E do it · V meow · C photo · Esc pause\n- 🦘\n- 🌊\n- 👃\n- 🐱\n- The base is awake! Look around the Moon.\n\nPOP-UP MESSAGES THAT CAME AND WENT:\n- You got a new postcard from Earth for the album  +25 🐾\n\nSOUNDS SINCE YOUR LAST TURN:\n- a whoosh\n- a chime (×3)\n- a soft thud\n- wind rushing past",
+     "tries": "hold w 2.5, turn left 90, hold w 4, hold w 2.5, hold w 2.3, turn right 75, hold w 1.3, hold w 0.6, hold w 0.4, hold w+space 2.5",
+     "picture": "moon-errand-race-step1.jpg",
+     "gate": [],
+     "holding": null,
+     "otherJob": null
+    }
+   ],
+   "pageErrors": [],
+   "error": null
+  }
+ ]
+}

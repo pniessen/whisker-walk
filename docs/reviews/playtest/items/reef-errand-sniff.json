@@ -1,0 +1,92 @@
+{
+ "id": "reef-errand-sniff",
+ "runs": [
+  {
+   "n": 1,
+   "date": "2026-12-11",
+   "result": "stuck",
+   "stuck": [
+    0
+   ],
+   "why": "",
+   "done": false,
+   "actions": 40,
+   "steps": [],
+   "barriers": [
+    {
+     "step": 0,
+     "kind": "find",
+     "meant": null,
+     "think": "I need a ring next to this boat.",
+     "see": "A big boat with lights, a wreath on a post, a sparkle to the right.",
+     "screen": "WORDS ON THE SCREEN:\n- 537\n- The Reef\n- ○ Dig up a treasure\n- Stand still to sniff. Follow the paw prints. Dig!\n- ○ Visit 2 special places — 0/2\n- ○ Take 2 photos — 0/2\n- ←↑↓→/WASD swim · hold Space to float up · E do it · V meow · C photo · Esc pause\n- Marlo’s errand of the day: go and see him.\n- 🦘\n- 🌊\n- 👃\n- 🐱\n\nSOUNDS SINCE YOUR LAST TURN:\n- (none)",
+     "tries": "hold w 0.7, turn right 180, turn left 60, hold w 4, turn right 28, hold w 4, hold w 4, hold w 4, hold w 2.5, turn right 70",
+     "picture": "reef-errand-sniff-step1.jpg",
+     "gate": [],
+     "holding": null,
+     "otherJob": null
+    }
+   ],
+   "pageErrors": [],
+   "error": null
+  },
+  {
+   "n": 2,
+   "date": "2026-12-11",
+   "result": "stuck",
+   "stuck": [
+    0
+   ],
+   "why": "",
+   "done": false,
+   "actions": 40,
+   "steps": [],
+   "barriers": [
+    {
+     "step": 0,
+     "kind": "find",
+     "meant": null,
+     "think": "That looks like treasure to pick up.",
+     "see": "Big gold twinkle and a yellow coin on my right, near Marlo.",
+     "screen": "WORDS ON THE SCREEN:\n- 568\n- The Reef\n- Race: ring 1/5\n- ○ Take 2 photos — 0/2\n- Press C. Point at an animal. Click.\n- ○ Pick up 2 treasures — 0/2\n- ✓ Visit 2 special places — 2/2\n- Watch the housewarming again\n- ←↑↓→/WASD swim · hold Space to float up · E do it · V meow · C photo · Esc pause\n- Marlo’s errand of the day: go and see him.\n- 🦘\n- 🌊\n- 👃\n- 🐱\n\nSOUNDS SINCE YOUR LAST TURN:\n- a whisker ping (×4)",
+     "tries": "hold w 4, turn right 25, hold w+space 4, hold w+space 4, hold w 4, turn right 35, hold w 3.5, hold w 2.5, turn right 60, hold d 1.3",
+     "picture": "reef-errand-sniff-step1.jpg",
+     "gate": [],
+     "holding": null,
+     "otherJob": null
+    }
+   ],
+   "pageErrors": [],
+   "error": null
+  },
+  {
+   "n": 3,
+   "date": "2026-12-11",
+   "result": "stuck",
+   "stuck": [
+    0
+   ],
+   "why": "",
+   "done": false,
+   "actions": 40,
+   "steps": [],
+   "barriers": [
+    {
+     "step": 0,
+     "kind": "find",
+     "meant": null,
+     "think": "Get a sparkle on the boat, maybe a second treasure.",
+     "see": "My cat floated over the lid, by the sparkles on the wreck.",
+     "screen": "WORDS ON THE SCREEN:\n- 543\n- The Reef\n- ○ Take 2 photos — 0/2\n- Press C. Point at an animal. Click.\n- ○ Visit 2 special places — 1/2\n- ○ Pick up 2 treasures — 1/2\n- ←↑↓→/WASD swim · hold Space to float up · E do it · V meow · C photo · Esc pause\n- Marlo’s errand of the day: go and see him.\n- 🦘\n- 🌊\n- 👃\n- 🐱\n\nSOUNDS SINCE YOUR LAST TURN:\n- a whisker ping (×2)",
+     "tries": "hold w 3, turn right 90, turn right 135, hold w 4, hold w 4, hold w 3, hold w+d 1.8, hold d 1.2, hold w 0.8, hold w 1",
+     "picture": "reef-errand-sniff-step1.jpg",
+     "gate": [],
+     "holding": null,
+     "otherJob": null
+    }
+   ],
+   "pageErrors": [],
+   "error": null
+  }
+ ]
+}

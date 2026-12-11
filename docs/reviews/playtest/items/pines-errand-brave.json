@@ -1,0 +1,92 @@
+{
+ "id": "pines-errand-brave",
+ "runs": [
+  {
+   "n": 1,
+   "date": "2026-12-11",
+   "result": "stuck",
+   "stuck": [
+    0
+   ],
+   "why": "",
+   "done": false,
+   "actions": 40,
+   "steps": [],
+   "barriers": [
+    {
+     "step": 0,
+     "kind": "find",
+     "meant": null,
+     "think": "The stump with the gold sparkle is behind the camera.",
+     "see": "My cat faces me. Blue paw prints, a white little thing, a rock.",
+     "screen": "WORDS ON THE SCREEN:\n- 526\n- The Pines and Swamp\n- ○ Say hello to 3 cats — 1/3\n- Walk up to a cat. Press E.\n- ○ Pounce on 2 animals — 0/2\n- ○ Take 2 photos — 0/2\n- ←↑↓→/WASD move · Space jump · E do it · V meow · C photo · Esc pause\n- 🦘\n- 🌊\n- 👃\n- 🐱\n\nSOUNDS SINCE YOUR LAST TURN:\n- a whisker ping (×2)",
+     "tries": "turn left 20, hold w 3, turn right 45, hold w 2, turn right 28, hold w 2, turn left 20, hold w 3.5, press q, turn left 160",
+     "picture": "pines-errand-brave-step1.jpg",
+     "gate": [],
+     "holding": null,
+     "otherJob": null
+    }
+   ],
+   "pageErrors": [],
+   "error": null
+  },
+  {
+   "n": 2,
+   "date": "2026-12-11",
+   "result": "stuck",
+   "stuck": [
+    0
+   ],
+   "why": "",
+   "done": false,
+   "actions": 40,
+   "steps": [],
+   "barriers": [
+    {
+     "step": 0,
+     "kind": "find",
+     "meant": null,
+     "think": "Go see if they need help.",
+     "see": "A black cat and a brown animal ahead in the trees.",
+     "screen": "WORDS ON THE SCREEN:\n- 520\n- The Pines and Swamp\n- ○ Take 2 photos — 0/2\n- Press C. Point at an animal. Click.\n- ○ Play with a yarn ball\n- ○ Dig up a treasure\n- You spotted a wandering stray cat +5 🐾\n- Frog looks at you, then lets you walk on. 🐾\n- ←↑↓→/WASD move · Space jump · E do it · V meow · C photo · Esc pause\n- 🦘\n- 🌊\n- 👃\n- 🐱\n\nPOP-UP MESSAGES THAT CAME AND WENT:\n- You spotted a wandering stray cat  +5 🐾\n\nSOUNDS SINCE YOUR LAST TURN:\n- a chime\n- wind rushing past",
+     "tries": "turn left 25, hold w 2, press q, turn left 20, hold w 3, turn left 130, turn right 5, hold w 4, hold w 4, hold w 2.2",
+     "picture": "pines-errand-brave-step1.jpg",
+     "gate": [],
+     "holding": null,
+     "otherJob": null
+    }
+   ],
+   "pageErrors": [],
+   "error": null
+  },
+  {
+   "n": 3,
+   "date": "2026-12-11",
+   "result": "stuck",
+   "stuck": [
+    0
+   ],
+   "why": "",
+   "done": false,
+   "actions": 40,
+   "steps": [],
+   "barriers": [
+    {
+     "step": 0,
+     "kind": "find",
+     "meant": null,
+     "think": "Look right for Beetle.",
+     "see": "A frog plopped into the bog. Beetle is off to the right behind the tree.",
+     "screen": "WORDS ON THE SCREEN:\n- 543\n- The Pines and Swamp\n- ○ Pounce on 2 animals — 0/2\n- Hold Shift to creep close. Then press Space.\n- ○ Visit 2 special places — 0/2\n- ○ Spot 4 animals — 2/4\n- The frog plopped into the bog! 🐸\n- ←↑↓→/WASD move · Space jump · E do it · V meow · C photo · Esc pause\n- 🦘\n- 🌊\n- 👃\n- 🐱\n\nSOUNDS SINCE YOUR LAST TURN:\n- (none)",
+     "tries": "hold w 1.2, turn right 50, hold w 1, turn right 28, hold w 1.3, turn right 55, hold w 1.2, turn right 22, hold w 1.1, turn right 50",
+     "picture": "pines-errand-brave-step1.jpg",
+     "gate": [],
+     "holding": null,
+     "otherJob": null
+    }
+   ],
+   "pageErrors": [],
+   "error": null
+  }
+ ]
+}

@@ -1,0 +1,92 @@
+{
+ "id": "house-errand-race",
+ "runs": [
+  {
+   "n": 1,
+   "date": "2026-12-11",
+   "result": "stuck",
+   "stuck": [
+    0
+   ],
+   "why": "",
+   "done": false,
+   "actions": 40,
+   "steps": [],
+   "barriers": [
+    {
+     "step": 0,
+     "kind": "find",
+     "meant": null,
+     "think": "Go a tiny bit more forward, then leap left.",
+     "see": "I crossed the plank. The gold thing's shelf is just to the left, with a small gap.",
+     "screen": "WORDS ON THE SCREEN:\n- 508\n- The Old House\n- ○ Sit in a box\n- Walk into a cardboard box and stop.\n- ○ Take 2 photos — 0/2\n- ○ Play with a yarn ball\n- ←↑↓→/WASD move · Space jump · E do it · V meow · C photo · Esc pause\n- 🦘\n- 🌊\n- 👃\n- 🐱\n\nSOUNDS SINCE YOUR LAST TURN:\n- a creak",
+     "tries": "hold d+space 0.6, hold a+s+space 0.7, hold d+space 0.4, hold a 0.3, hold s 0.4, press e, press e, hold w 0.8, hold w 0.8, hold w 0.4",
+     "picture": "house-errand-race-step1.jpg",
+     "gate": [],
+     "holding": null,
+     "otherJob": null
+    }
+   ],
+   "pageErrors": [],
+   "error": null
+  },
+  {
+   "n": 2,
+   "date": "2026-12-11",
+   "result": "stuck",
+   "stuck": [
+    0
+   ],
+   "why": "",
+   "done": false,
+   "actions": 40,
+   "steps": [],
+   "barriers": [
+    {
+     "step": 0,
+     "kind": "find",
+     "meant": null,
+     "think": "I came from this way, so there's an opening somewhere around it.",
+     "see": "A glass room with a moon window in front of me.",
+     "screen": "WORDS ON THE SCREEN:\n- 543\n- The Old House\n- ✓ Visit 2 special places — 2/2\n- ○ Knock 3 things over — 0/3\n- Walk up to a pot or a bin. Press E.\n- ○ Find 2 things in the new rooms — 0/2\n- ←↑↓→/WASD move · Space jump · E do it · V meow · C photo · Esc pause\n- 🦘\n- 🌊\n- 👃\n- 🐱\n\nSOUNDS SINCE YOUR LAST TURN:\n- (none)",
+     "tries": "turn left 90, hold w 2.5, hold s 4, turn right 90, hold w 3.5, hold s 0.5, hold s 0.2, hold space+s 0.4, turn right 180, hold a 1",
+     "picture": "house-errand-race-step1.jpg",
+     "gate": [],
+     "holding": null,
+     "otherJob": null
+    }
+   ],
+   "pageErrors": [],
+   "error": null
+  },
+  {
+   "n": 3,
+   "date": "2026-12-11",
+   "result": "stuck",
+   "stuck": [
+    0
+   ],
+   "why": "",
+   "done": false,
+   "actions": 40,
+   "steps": [],
+   "barriers": [
+    {
+     "step": 0,
+     "kind": "find",
+     "meant": null,
+     "think": "Look right for the kitchen.",
+     "see": "In the pink room.",
+     "screen": "WORDS ON THE SCREEN:\n- 566\n- The Old House\n- ○ Knock 3 things over — 0/3\n- Walk up to a pot or a bin. Press E.\n- ✓ Visit 2 special places — 2/2\n- ○ Play with a yarn ball\n- ←↑↓→/WASD move · Space jump · E do it · V meow · C photo · Esc pause\n- 🦘\n- 🌊\n- 👃\n- 🐱\n\nSOUNDS SINCE YOUR LAST TURN:\n- (none)",
+     "tries": "turn right 60, hold w+d 1.8, hold w 1.5, hold s 0.8, hold d 2, hold s+d 0.7, hold w 3, turn right 90, hold w 2, turn right 90",
+     "picture": "house-errand-race-step1.jpg",
+     "gate": [],
+     "holding": null,
+     "otherJob": null
+    }
+   ],
+   "pageErrors": [],
+   "error": null
+  }
+ ]
+}

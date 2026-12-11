@@ -1,0 +1,49 @@
+{
+ "id": "woods-kitten",
+ "runs": [
+  {
+   "n": 1,
+   "date": "2026-12-11",
+   "result": "passed",
+   "stuck": [],
+   "why": "",
+   "done": true,
+   "actions": 44,
+   "steps": [
+    {
+     "step": 0,
+     "kind": "find",
+     "result": "unaided",
+     "actions": 4
+    },
+    {
+     "step": 1,
+     "kind": "listen",
+     "result": "confused",
+     "actions": 15
+    },
+    {
+     "step": 2,
+     "kind": "listen",
+     "result": "unaided",
+     "actions": 4
+    },
+    {
+     "step": 3,
+     "kind": "search",
+     "result": "unaided",
+     "actions": 0
+    },
+    {
+     "step": 4,
+     "kind": "carry",
+     "result": "confused",
+     "actions": 17
+    }
+   ],
+   "barriers": [],
+   "pageErrors": [],
+   "error": null
+  }
+ ]
+}

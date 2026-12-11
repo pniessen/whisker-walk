@@ -1,0 +1,92 @@
+{
+ "id": "river-errand-sniff",
+ "runs": [
+  {
+   "n": 1,
+   "date": "2026-12-11",
+   "result": "stuck",
+   "stuck": [
+    0
+   ],
+   "why": "",
+   "done": false,
+   "actions": 40,
+   "steps": [],
+   "barriers": [
+    {
+     "step": 0,
+     "kind": "find",
+     "meant": null,
+     "think": "Walk into it.",
+     "see": "Beam ahead.",
+     "screen": "WORDS ON THE SCREEN:\n- 561\n- The River and Marshes\n- ○ Play with a yarn ball\n- The yarn ball is by the fallen log. Bat it 4 times.\n- ✓ Pick up 2 treasures — 2/2\n- ○ Dig up a treasure\n- ←↑↓→/WASD move · Space jump · E do it · V meow · C photo · Esc pause\n- 🦘\n- 🌊\n- 👃\n- 🐱\n\nSOUNDS SINCE YOUR LAST TURN:\n- wind rushing past",
+     "tries": "turn right 100, turn right 30, hold w 2, hold w+d 1, hold d+w 1.2, hold w 4, press q, hold w 3, turn right 40, hold w 2",
+     "picture": "river-errand-sniff-step1.jpg",
+     "gate": [],
+     "holding": null,
+     "otherJob": null
+    }
+   ],
+   "pageErrors": [],
+   "error": null
+  },
+  {
+   "n": 2,
+   "date": "2026-12-11",
+   "result": "stuck",
+   "stuck": [
+    0
+   ],
+   "why": "",
+   "done": false,
+   "actions": 40,
+   "steps": [],
+   "barriers": [
+    {
+     "step": 0,
+     "kind": "find",
+     "meant": null,
+     "think": "The E sign appeared near the ball before. Get close again.",
+     "see": "Ball just behind my tail. Bumping doesn't seem to count.",
+     "screen": "WORDS ON THE SCREEN:\n- 664\n- The River and Marshes\n- ○ Play with a yarn ball\n- The yarn ball is by the fallen log. Bat it 4 times.\n- ✓ Spot 4 animals — 4/4\n- ○ Pounce on 2 animals — 0/2\n- 📷\n- Press C to take a photo.\n- E — pick up the yarn ball\n- ←↑↓→/WASD move · Space jump · E do it · V meow · C photo · Esc pause\n- 🦘\n- 🌊\n- 👃\n- 🐱\n\nSOUNDS SINCE YOUR LAST TURN:\n- (none)",
+     "tries": "turn right 20, hold w 3, hold w+d 0.6, hold w+d 0.5, hold w+d 0.8, hold a 0.8, hold d 1.2, hold a 1, hold d 0.6, hold a 0.5",
+     "picture": "river-errand-sniff-step1.jpg",
+     "gate": [],
+     "holding": null,
+     "otherJob": null
+    }
+   ],
+   "pageErrors": [],
+   "error": null
+  },
+  {
+   "n": 3,
+   "date": "2026-12-11",
+   "result": "stuck",
+   "stuck": [
+    0
+   ],
+   "why": "",
+   "done": false,
+   "actions": 40,
+   "steps": [],
+   "barriers": [
+    {
+     "step": 0,
+     "kind": "find",
+     "meant": null,
+     "think": "Keep going into it.",
+     "see": "Near the star.",
+     "screen": "WORDS ON THE SCREEN:\n- 547\n- The River and Marshes\n- ○ Take 2 photos — 0/2\n- Press C. Point at an animal. Click.\n- ○ Dig up a treasure\n- ○ Spot 4 animals — 3/4\n- ←↑↓→/WASD move · Space jump · E do it · V meow · C photo · Esc pause\n- 🦘\n- 🌊\n- 👃\n- 🐱\n\nSOUNDS SINCE YOUR LAST TURN:\n- (none)",
+     "tries": "hold w 2.5, press e, hold w 4, turn left 45, hold w 2.5, press q, turn left 95, hold w 2, hold w+a 0.6, hold w 1",
+     "picture": "river-errand-sniff-step1.jpg",
+     "gate": [],
+     "holding": null,
+     "otherJob": null
+    }
+   ],
+   "pageErrors": [],
+   "error": null
+  }
+ ]
+}

@@ -1,0 +1,101 @@
+{
+ "id": "story-longdry-prologue",
+ "runs": [
+  {
+   "n": 1,
+   "date": "2026-12-11",
+   "result": "stuck",
+   "stuck": [
+    0
+   ],
+   "why": "",
+   "done": false,
+   "actions": 25,
+   "steps": [],
+   "barriers": [
+    {
+     "step": 0,
+     "kind": "find",
+     "meant": null,
+     "think": "The pool may be where the damp moss is.",
+     "see": "Pale spots go left, and there is a little pool of water on the left. I got 8 more paw points and a chime.",
+     "screen": "WORDS ON THE SCREEN:\n- 508\n- The Woods\n- ←↑↓→/WASD move · Space jump · E do it · V meow · C photo · Esc pause\n\nSOUNDS SINCE YOUR LAST TURN:\n- (none)",
+     "tries": "press e, press e, wait 4, turn right 180, hold w 3, hold w 4, hold w 4, hold w 4, hold w 3.5, turn left 60",
+     "picture": "story-longdry-prologue-step1.jpg",
+     "gate": [],
+     "holding": null,
+     "otherJob": null
+    }
+   ],
+   "pageErrors": [],
+   "error": null
+  },
+  {
+   "n": 2,
+   "date": "2026-12-11",
+   "result": "passed",
+   "stuck": [],
+   "why": "",
+   "done": true,
+   "actions": 26,
+   "steps": [
+    {
+     "step": 0,
+     "kind": "find",
+     "result": "confused",
+     "actions": 22
+    },
+    {
+     "step": 1,
+     "kind": "story",
+     "result": "unaided",
+     "actions": 0
+    },
+    {
+     "step": 2,
+     "kind": "story",
+     "result": "unaided",
+     "actions": 0
+    },
+    {
+     "step": 3,
+     "kind": "story",
+     "result": "unaided",
+     "actions": 0
+    }
+   ],
+   "barriers": [],
+   "pageErrors": [],
+   "error": null
+  },
+  {
+   "n": 3,
+   "date": "2026-12-11",
+   "result": "stuck",
+   "stuck": [
+    0
+   ],
+   "why": "",
+   "done": false,
+   "actions": 25,
+   "steps": [],
+   "barriers": [
+    {
+     "step": 0,
+     "kind": "find",
+     "meant": null,
+     "think": "Go back into the spring and touch the thing.",
+     "see": "The spring is just behind my cat. Words: something floating in the spring, go and touch it.",
+     "screen": "WORDS ON THE SCREEN:\n- 500\n- The Woods\n- Water! A little spring, hiding here all along.\n- Something is floating in the spring. Go and touch it.\n- ←↑↓→/WASD move · Space jump · E do it · V meow · C photo · Esc pause\n\nSOUNDS SINCE YOUR LAST TURN:\n- (none)",
+     "tries": "hold up 3, hold up 3, turn right 50, hold up 3, hold up 3, turn right 30, hold up 3, hold up 4, turn right 60, turn right 180",
+     "picture": "story-longdry-prologue-step1.jpg",
+     "gate": [],
+     "holding": null,
+     "otherJob": null
+    }
+   ],
+   "pageErrors": [],
+   "error": null
+  }
+ ]
+}

@@ -1,0 +1,169 @@
+{
+ "id": "neighborhood-seed",
+ "runs": [
+  {
+   "n": 1,
+   "date": "2026-12-11",
+   "result": "stuck",
+   "stuck": [
+    4
+   ],
+   "why": "",
+   "done": true,
+   "actions": 50,
+   "steps": [
+    {
+     "step": 0,
+     "kind": "find",
+     "result": "unaided",
+     "actions": 1
+    },
+    {
+     "step": 1,
+     "kind": "listen",
+     "result": "unaided",
+     "actions": 3
+    },
+    {
+     "step": 2,
+     "kind": "follow",
+     "result": "confused",
+     "actions": 15
+    },
+    {
+     "step": 3,
+     "kind": "reach",
+     "result": "unaided",
+     "actions": 2
+    },
+    {
+     "step": 4,
+     "kind": "carry",
+     "result": "blocked",
+     "actions": 25
+    }
+   ],
+   "barriers": [
+    {
+     "step": 4,
+     "kind": "carry",
+     "meant": "{Act} to pick up the bag. Take it to the birds.",
+     "think": "Walk toward the pin.",
+     "see": "Carrying the bag.",
+     "screen": "WORDS ON THE SCREEN:\n- 615\n- Peopleville\n- A squirrel ran off with the bird seed, and the little birds are hungry.\n- Press E to pick up the bag. Take it to the birds.\n- 🐦\n- 🏃\n- 🧗\n- ○\n- E — put the seed bag down\n- ←↑↓→/WASD move · Space jump · E do it · V meow · C photo · Esc pause\n- 🦘\n- 🌊\n- 👃\n- 🐱\n\nSOUNDS SINCE YOUR LAST TURN:\n- wind rushing past",
+     "tries": "turn left 60, hold w 1.8, hold w 0.8, hold w 0.6, hold w 0.9, turn right 180, hold w 1.6, press e, turn left 165, hold w 3",
+     "picture": "neighborhood-seed-step5.jpg",
+     "gate": [],
+     "holding": "hood-seedbag",
+     "otherJob": null
+    }
+   ],
+   "pageErrors": [],
+   "error": null
+  },
+  {
+   "n": 2,
+   "date": "2026-12-11",
+   "result": "passed",
+   "stuck": [],
+   "why": "",
+   "done": true,
+   "actions": 40,
+   "steps": [
+    {
+     "step": 0,
+     "kind": "find",
+     "result": "unaided",
+     "actions": 1
+    },
+    {
+     "step": 1,
+     "kind": "listen",
+     "result": "unaided",
+     "actions": 2
+    },
+    {
+     "step": 2,
+     "kind": "follow",
+     "result": "confused",
+     "actions": 14
+    },
+    {
+     "step": 3,
+     "kind": "reach",
+     "result": "unaided",
+     "actions": 2
+    },
+    {
+     "step": 4,
+     "kind": "carry",
+     "result": "confused",
+     "actions": 17
+    }
+   ],
+   "barriers": [],
+   "pageErrors": [],
+   "error": null
+  },
+  {
+   "n": 3,
+   "date": "2026-12-11",
+   "result": "stuck",
+   "stuck": [
+    4
+   ],
+   "why": "",
+   "done": true,
+   "actions": 60,
+   "steps": [
+    {
+     "step": 0,
+     "kind": "find",
+     "result": "unaided",
+     "actions": 6
+    },
+    {
+     "step": 1,
+     "kind": "listen",
+     "result": "unaided",
+     "actions": 3
+    },
+    {
+     "step": 2,
+     "kind": "follow",
+     "result": "confused",
+     "actions": 20
+    },
+    {
+     "step": 3,
+     "kind": "reach",
+     "result": "unaided",
+     "actions": 2
+    },
+    {
+     "step": 4,
+     "kind": "carry",
+     "result": "blocked",
+     "actions": 25
+    }
+   ],
+   "barriers": [
+    {
+     "step": 4,
+     "kind": "carry",
+     "meant": "{Act} to pick up the bag. Take it to the birds.",
+     "think": "Try picking up the bag again.",
+     "see": "Still on the sign.",
+     "screen": "WORDS ON THE SCREEN:\n- 583\n- Peopleville\n- A squirrel ran off with the bird seed, and the little birds are hungry.\n- Press E to pick up the bag. Take it to the birds.\n- 🐦\n- 🏃\n- 🧗\n- ○\n- ←↑↓→/WASD move · Space jump · E do it · V meow · C photo · Esc pause\n- 🦘\n- 🌊\n- 👃\n- 🐱\n\nSOUNDS SINCE YOUR LAST TURN:\n- a squeak (to your left)\n- a cat calling (to your left)",
+     "tries": "turn right 20, hold w 0.8, turn right 60, hold w 0.6, hold w 0.6, hold w+space 0.6, hold d+space 0.6, press e, hold shift+w 0.3, press e",
+     "picture": "neighborhood-seed-step5.jpg",
+     "gate": [],
+     "holding": null,
+     "otherJob": null
+    }
+   ],
+   "pageErrors": [],
+   "error": null
+  }
+ ]
+}

@@ -1,0 +1,92 @@
+{
+ "id": "moon-errand-lend",
+ "runs": [
+  {
+   "n": 1,
+   "date": "2026-12-11",
+   "result": "stuck",
+   "stuck": [
+    0
+   ],
+   "why": "",
+   "done": false,
+   "actions": 40,
+   "steps": [],
+   "barriers": [
+    {
+     "step": 0,
+     "kind": "find",
+     "meant": null,
+     "think": "Go to the start of the strip.",
+     "see": "A long flat strip with posts (the hop lane) ahead-left, and a red ring.",
+     "screen": "WORDS ON THE SCREEN:\n- 602\n- The Moon\n- ←↑↓→/WASD move · Space jump · E do it · V meow · C photo · Esc pause\n- 🦘\n- 🌊\n- 👃\n- 🐱\n- Jump farther than your best on the hop lane, about 10 m ahead.\n\nSOUNDS SINCE YOUR LAST TURN:\n- (none)",
+     "tries": "hold w 1.2, wait 4, turn left 55, hold w 3, hold a 0.7, hold w 2.5, turn left 75, hold w 4, hold w 4, turn left 65",
+     "picture": "moon-errand-lend-step1.jpg",
+     "gate": [],
+     "holding": null,
+     "otherJob": null
+    }
+   ],
+   "pageErrors": [],
+   "error": null
+  },
+  {
+   "n": 2,
+   "date": "2026-12-11",
+   "result": "stuck",
+   "stuck": [
+    0
+   ],
+   "why": "",
+   "done": false,
+   "actions": 40,
+   "steps": [],
+   "barriers": [
+    {
+     "step": 0,
+     "kind": "find",
+     "meant": null,
+     "think": "Go on around to check the machine and find the door.",
+     "see": "Dome on the left, a dark round machine ahead, pink ball with sparkle on right.",
+     "screen": "WORDS ON THE SCREEN:\n- 562\n- The Moon\n- You spotted the Old Dish, listening to space +12 🐾\n- ←↑↓→/WASD move · Space jump · E do it · V meow · C photo · Esc pause\n- 🦘\n- 🌊\n- 👃\n- 🐱\n- The base is awake! Look around the Moon.\n\nPOP-UP MESSAGES THAT CAME AND WENT:\n- You spotted the Old Dish, listening to space  +12 🐾\n\nSOUNDS SINCE YOUR LAST TURN:\n- wind rushing past\n- a chime",
+     "tries": "turn right 70, hold w 4, hold w 3, turn left 45, hold w 4, hold w 3, hold w+space 1.5, turn right 80, hold w 2.5, hold w 2",
+     "picture": "moon-errand-lend-step1.jpg",
+     "gate": [],
+     "holding": null,
+     "otherJob": null
+    }
+   ],
+   "pageErrors": [],
+   "error": null
+  },
+  {
+   "n": 3,
+   "date": "2026-12-11",
+   "result": "stuck",
+   "stuck": [
+    0
+   ],
+   "why": "",
+   "done": false,
+   "actions": 40,
+   "steps": [],
+   "barriers": [
+    {
+     "step": 0,
+     "kind": "find",
+     "meant": null,
+     "think": "The words aren't a button. Maybe the dot is.",
+     "see": "A little dot is listed on the screen.",
+     "screen": "WORDS ON THE SCREEN:\n- 569\n- ←↑↓→/WASD move · Space jump · E do it · V meow · C photo · Esc pause\n- ·\n- 📷 click to snap · C to lower\n- 🦘\n- 🌊\n- 👃\n- 🐱\n- The base is awake! Look around the Moon.\n\nSOUNDS SINCE YOUR LAST TURN:\n- (none)",
+     "tries": "turn left 90, hold w 1, turn right 180, hold w+space 2, wait 2, turn right 180, press c, click click to snap, click 📷 click to snap · C to lower, click ·",
+     "picture": "moon-errand-lend-step1.jpg",
+     "gate": [],
+     "holding": null,
+     "otherJob": null
+    }
+   ],
+   "pageErrors": [],
+   "error": null
+  }
+ ]
+}

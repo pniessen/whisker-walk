@@ -1,0 +1,92 @@
+{
+ "id": "moon-finds",
+ "runs": [
+  {
+   "n": 1,
+   "date": "2026-12-11",
+   "result": "stuck",
+   "stuck": [
+    0
+   ],
+   "why": "",
+   "done": false,
+   "actions": 40,
+   "steps": [],
+   "barriers": [
+    {
+     "step": 0,
+     "kind": "find",
+     "meant": null,
+     "think": "Face back down the lane.",
+     "see": "At the end of the lane.",
+     "screen": "WORDS ON THE SCREEN:\n- 615\n- The Moon\n- 🏠\n- Press Esc when you want to go home.\n- ←↑↓→/WASD move · Space jump · E do it · V meow · C photo · Esc pause\n- 🦘\n- 🌊\n- 👃\n- 🐱\n- Jump farther than your best on the hop lane, about 5 m to your right.\n\nSOUNDS SINCE YOUR LAST TURN:\n- (none)",
+     "tries": "hold w+space 2.5, turn right 165, hold w 1.5, hold w+d 0.5, turn left 128, hold w+space 1.8, turn left 180, hold w 1.7, hold w 1.2, turn left 180",
+     "picture": "moon-finds-step1.jpg",
+     "gate": [],
+     "holding": null,
+     "otherJob": null
+    }
+   ],
+   "pageErrors": [],
+   "error": null
+  },
+  {
+   "n": 2,
+   "date": "2026-12-11",
+   "result": "stuck",
+   "stuck": [
+    0
+   ],
+   "why": "",
+   "done": false,
+   "actions": 40,
+   "steps": [],
+   "barriers": [
+    {
+     "step": 0,
+     "kind": "find",
+     "meant": null,
+     "think": "Walk to the start.",
+     "see": "Facing the hop lane.",
+     "screen": "WORDS ON THE SCREEN:\n- 565\n- The Moon\n- ←↑↓→/WASD move · Space jump · E do it · V meow · C photo · Esc pause\n- 🦘\n- 🌊\n- 👃\n- 🐱\n- Jump farther than your best on the hop lane, about 10 m ahead.\n\nSOUNDS SINCE YOUR LAST TURN:\n- wind rushing past",
+     "tries": "turn right 50, hold w 3, hold w+d 0.8, hold w 4, turn left 90, hold w 4, turn right 90, hold w 3.5, turn left 65, hold w 1.8",
+     "picture": "moon-finds-step1.jpg",
+     "gate": [],
+     "holding": null,
+     "otherJob": null
+    }
+   ],
+   "pageErrors": [],
+   "error": null
+  },
+  {
+   "n": 3,
+   "date": "2026-12-11",
+   "result": "stuck",
+   "stuck": [
+    0
+   ],
+   "why": "",
+   "done": false,
+   "actions": 40,
+   "steps": [],
+   "barriers": [
+    {
+     "step": 0,
+     "kind": "find",
+     "meant": null,
+     "think": "The door is somewhere else. I follow the prints around.",
+     "see": "The wall will not let me through. Paw prints go right along the dome.",
+     "screen": "WORDS ON THE SCREEN:\n- 550\n- The Moon\n- ←↑↓→/WASD move · Space jump · E do it · V meow · C photo · Esc pause\n- 🦘\n- 🌊\n- 👃\n- 🐱\n- The base is awake! Look around the Moon.\n\nSOUNDS SINCE YOUR LAST TURN:\n- wind rushing past",
+     "tries": "hold w 3, hold s+d 0.7, turn left 30, hold w 4, hold w 3, hold w 4, hold w 4, hold w 3, hold w+a+space 1.5, hold d+w 2.5",
+     "picture": "moon-finds-step1.jpg",
+     "gate": [],
+     "holding": null,
+     "otherJob": null
+    }
+   ],
+   "pageErrors": [],
+   "error": null
+  }
+ ]
+}

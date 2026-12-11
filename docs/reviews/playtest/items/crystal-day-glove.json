@@ -1,0 +1,95 @@
+{
+ "id": "crystal-day-glove",
+ "runs": [
+  {
+   "n": 1,
+   "date": "2026-12-11",
+   "result": "stuck",
+   "stuck": [
+    0
+   ],
+   "why": "",
+   "done": false,
+   "actions": 40,
+   "steps": [],
+   "barriers": [
+    {
+     "step": 0,
+     "kind": "find",
+     "meant": null,
+     "think": "Step back to the ball again.",
+     "see": "After pounce.",
+     "screen": "WORDS ON THE SCREEN:\n- 522\n- The Crystal Cave\n- ○ Play with a yarn ball\n- The yarn ball is on the smooth stone. Bat it 4 times.\n- ○ Dig up a treasure\n- ○ Pick up 2 treasures — 0/2\n- E — pick up the yarn ball\n- ←↑↓→/WASD move · Space jump · E do it · V meow · C photo · Esc pause\n- Lumi’s errand of the day: go and see her.\n- 🦘\n- 🌊\n- 👃\n- 🐱\n\nSOUNDS SINCE YOUR LAST TURN:\n- (none)",
+     "tries": "press space, hold a+w 0.8, press space, hold s+a 0.7, hold s 0.8, press space, hold s 0.5, press space, press space, hold s 0.4",
+     "picture": "crystal-day-glove-step1.jpg",
+     "gate": [],
+     "holding": null,
+     "otherJob": null
+    }
+   ],
+   "pageErrors": [],
+   "error": null
+  },
+  {
+   "n": 2,
+   "date": "2026-12-11",
+   "result": "stuck",
+   "stuck": [
+    0
+   ],
+   "why": "",
+   "done": false,
+   "actions": 40,
+   "steps": [],
+   "barriers": [
+    {
+     "step": 0,
+     "kind": "find",
+     "meant": null,
+     "think": "I don't know what the stars are; maybe someone is there.",
+     "see": "\"Nothing on the breeze.\" A purple star on the map very close to me.",
+     "screen": "WORDS ON THE SCREEN:\n- 577\n- The Crystal Cave\n- ○ Play with a yarn ball\n- The yarn ball is on the smooth stone. Bat it 4 times.\n- ✓ Pick up 2 treasures — 2/2\n- ✓ Dig up a treasure\n- ←↑↓→/WASD move · Space jump · E do it · V meow · C photo · Esc pause\n- Lumi’s errand of the day: go and see her.\n- 🦘\n- 🌊\n- 👃\n- 🐱\n\nSOUNDS SINCE YOUR LAST TURN:\n- (none)",
+     "tries": "hold w 1, hold w 1, hold w 1, hold w 1.2, press e, turn right 180, hold w 0.5, press v, press e, turn right 45",
+     "picture": "crystal-day-glove-step1.jpg",
+     "gate": [],
+     "holding": null,
+     "otherJob": null
+    }
+   ],
+   "pageErrors": [],
+   "error": null
+  },
+  {
+   "n": 3,
+   "date": "2026-12-11",
+   "result": "passed",
+   "stuck": [],
+   "why": "",
+   "done": true,
+   "actions": 35,
+   "steps": [
+    {
+     "step": 0,
+     "kind": "find",
+     "result": "confused",
+     "actions": 27
+    },
+    {
+     "step": 1,
+     "kind": "quick",
+     "result": "unaided",
+     "actions": 4
+    },
+    {
+     "step": 2,
+     "kind": "quick",
+     "result": "unaided",
+     "actions": 0
+    }
+   ],
+   "barriers": [],
+   "pageErrors": [],
+   "error": null
+  }
+ ]
+}

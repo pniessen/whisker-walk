@@ -1,0 +1,98 @@
+{
+ "id": "farm-errand-brave",
+ "runs": [
+  {
+   "n": 1,
+   "date": "2026-12-11",
+   "result": "stuck",
+   "stuck": [
+    0
+   ],
+   "why": "",
+   "done": false,
+   "actions": 40,
+   "steps": [],
+   "barriers": [
+    {
+     "step": 0,
+     "kind": "find",
+     "meant": null,
+     "think": "Someone needs help!",
+     "see": "E — help the hen find her chicks.",
+     "screen": "WORDS ON THE SCREEN:\n- 630\n- Appletree Farm\n- Walk the chicks home: 0 of 4 🐤\n- ○ Play with a yarn ball\n- The yarn ball is by the hay bales. Bat it 4 times.\n- ○ Knock 3 things over — 0/3\n- ✓ Say hello to 3 cats — 3/3\n- Cluck! The hen has lost her four chicks. Can you find them? 🐤\n- ←↑↓→/WASD move · Space jump · E do it · V meow · C photo · Esc pause\n- 🦘\n- 🌊\n- 👃\n- 🐱\n\nSOUNDS SINCE YOUR LAST TURN:\n- a hen clucks\n- a trill\n- a whisker ping",
+     "tries": "hold w+a 1.8, hold w+a 0.9, hold s+d 0.6, press e, turn right 170, hold w+space 1.2, press space, press space, hold w 3.5, press e",
+     "picture": "farm-errand-brave-step1.jpg",
+     "gate": [
+      "farm-chicks"
+     ],
+     "holding": null,
+     "otherJob": null
+    }
+   ],
+   "pageErrors": [],
+   "error": null
+  },
+  {
+   "n": 2,
+   "date": "2026-12-11",
+   "result": "stuck",
+   "stuck": [
+    0
+   ],
+   "why": "",
+   "done": false,
+   "actions": 40,
+   "steps": [],
+   "barriers": [
+    {
+     "step": 0,
+     "kind": "find",
+     "meant": null,
+     "think": "Pick up chick number two!",
+     "see": "A little chick ahead, a bit right, near the tractor shed.",
+     "screen": "WORDS ON THE SCREEN:\n- 568\n- Appletree Farm\n- Walk the chicks home: 1 of 4 🐤\n- ○ Dig up a treasure\n- Stand still to sniff. Follow the paw prints. Dig!\n- ○ Pounce on 2 animals — 0/2\n- ○ Pick up 2 treasures — 1/2\n- 🧶\n- A yarn ball! Run into it to bat it.\n- ←↑↓→/WASD move · Space jump · E do it · V meow · C photo · Esc pause\n- 🦘\n- 🌊\n- 👃\n- 🐱\n\nSOUNDS SINCE YOUR LAST TURN:\n- a whisker ping (×2)",
+     "tries": "turn right 100, turn left 35, hold w 3, hold w 2.5, hold w 0.8, hold w+d 1, hold s+d 0.9, turn right 180, hold w 3.5, hold w 1.6",
+     "picture": "farm-errand-brave-step1.jpg",
+     "gate": [
+      "farm-chicks"
+     ],
+     "holding": null,
+     "otherJob": null
+    }
+   ],
+   "pageErrors": [],
+   "error": null
+  },
+  {
+   "n": 3,
+   "date": "2026-12-11",
+   "result": "stuck",
+   "stuck": [
+    0
+   ],
+   "why": "",
+   "done": false,
+   "actions": 40,
+   "steps": [],
+   "barriers": [
+    {
+     "step": 0,
+     "kind": "find",
+     "meant": null,
+     "think": "Get the mouse behind me.",
+     "see": "2 of 5 mice. One mouse behind me bottom right. Popcorn cat on left.",
+     "screen": "WORDS ON THE SCREEN:\n- 569\n- Appletree Farm\n- Send the mice home: 3 of 5 🐭\n- ○ Say hello to 3 cats — 2/3\n- Walk up to a cat. Press E.\n- ○ Play with a yarn ball\n- ○ Pounce on 2 animals — 0/2\n- Squeak! Five mice are after the grain. Walk up to each one and it will run home. 🐭\n- The mouse dived under cover! 🐭\n- ←↑↓→/WASD move · Space jump · E do it · V meow · C photo · Esc pause\n- 🦘\n- 🌊\n- 👃\n- 🐱\n\nSOUNDS SINCE YOUR LAST TURN:\n- a peep",
+     "tries": "wait 3, hold s+a 0.6, hold w+a 0.8, turn left 25, hold w 1.1, press e, hold w+d 0.8, press e, hold w 0.8, hold s+d 0.8",
+     "picture": "farm-errand-brave-step1.jpg",
+     "gate": [
+      "farm-mice"
+     ],
+     "holding": null,
+     "otherJob": null
+    }
+   ],
+   "pageErrors": [],
+   "error": null
+  }
+ ]
+}

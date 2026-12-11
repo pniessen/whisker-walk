@@ -1,0 +1,169 @@
+{
+ "id": "fair-juggler",
+ "runs": [
+  {
+   "n": 1,
+   "date": "2026-12-11",
+   "result": "stuck",
+   "stuck": [
+    2
+   ],
+   "why": "",
+   "done": true,
+   "actions": 63,
+   "steps": [
+    {
+     "step": 0,
+     "kind": "find",
+     "result": "unaided",
+     "actions": 1
+    },
+    {
+     "step": 1,
+     "kind": "listen",
+     "result": "unaided",
+     "actions": 2
+    },
+    {
+     "step": 2,
+     "kind": "search",
+     "result": "blocked",
+     "actions": 25
+    },
+    {
+     "step": 3,
+     "kind": "reach",
+     "result": "confused",
+     "actions": 18
+    },
+    {
+     "step": 4,
+     "kind": "carry",
+     "result": "confused",
+     "actions": 13
+    }
+   ],
+   "barriers": [
+    {
+     "step": 2,
+     "kind": "search",
+     "meant": "Walk to both glittering pins in the grass.",
+     "think": "The juggler lost the pins, so maybe he wants them back.",
+     "see": "I heard a found-it chime. I am holding a pin. The juggler is behind me.",
+     "screen": "WORDS ON THE SCREEN:\n- 517\n- The Fairground\n- The juggler's pins flew everywhere, and the show starts soon.\n- Walk to both glittering pins in the grass.\n- 🤹\n- ○\n- ○\n- ○\n- E — put the juggling pin down\n- ←↑↓→/WASD move · Space jump · E do it · V meow · C photo · Esc pause\n- 🦘\n- 🌊\n- 👃\n- 🐱\n\nSOUNDS SINCE YOUR LAST TURN:\n- a soft chime (close, ahead or behind)\n- a ride bell",
+     "tries": "press e, turn right 150, turn right 15, hold w 1.5, hold d 0.5, turn right 180, turn right 12, hold w 1.5, press e, turn right 180",
+     "picture": "fair-juggler-step3.jpg",
+     "gate": [],
+     "holding": "fair-pin-1",
+     "otherJob": null
+    }
+   ],
+   "pageErrors": [],
+   "error": null
+  },
+  {
+   "n": 2,
+   "date": "2026-12-11",
+   "result": "passed",
+   "stuck": [],
+   "why": "",
+   "done": true,
+   "actions": 42,
+   "steps": [
+    {
+     "step": 0,
+     "kind": "find",
+     "result": "unaided",
+     "actions": 1
+    },
+    {
+     "step": 1,
+     "kind": "listen",
+     "result": "unaided",
+     "actions": 0
+    },
+    {
+     "step": 2,
+     "kind": "search",
+     "result": "confused",
+     "actions": 13
+    },
+    {
+     "step": 3,
+     "kind": "reach",
+     "result": "confused",
+     "actions": 16
+    },
+    {
+     "step": 4,
+     "kind": "carry",
+     "result": "unaided",
+     "actions": 8
+    }
+   ],
+   "barriers": [],
+   "pageErrors": [],
+   "error": null
+  },
+  {
+   "n": 3,
+   "date": "2026-12-11",
+   "result": "stuck",
+   "stuck": [
+    2
+   ],
+   "why": "",
+   "done": true,
+   "actions": 71,
+   "steps": [
+    {
+     "step": 0,
+     "kind": "find",
+     "result": "unaided",
+     "actions": 1
+    },
+    {
+     "step": 1,
+     "kind": "listen",
+     "result": "unaided",
+     "actions": 3
+    },
+    {
+     "step": 2,
+     "kind": "search",
+     "result": "blocked",
+     "actions": 25
+    },
+    {
+     "step": 3,
+     "kind": "reach",
+     "result": "confused",
+     "actions": 20
+    },
+    {
+     "step": 4,
+     "kind": "carry",
+     "result": "confused",
+     "actions": 18
+    }
+   ],
+   "barriers": [
+    {
+     "step": 2,
+     "kind": "search",
+     "meant": "Walk to both glittering pins in the grass.",
+     "think": "The sparkly pin is where the mark is, probably toward the tall slide.",
+     "see": "The yellow mark is just above my dot on the map. This pin doesn't sparkle.",
+     "screen": "WORDS ON THE SCREEN:\n- 515\n- The Fairground\n- The juggler's pins flew everywhere, and the show starts soon.\n- Walk to both glittering pins in the grass.\n- 🤹\n- ○\n- ○\n- ○\n- E — pick up the juggling pin\n- ←↑↓→/WASD move · Space jump · E do it · V meow · C photo · Esc pause\n- 🦘\n- 🌊\n- 👃\n- 🐱\n\nSOUNDS SINCE YOUR LAST TURN:\n- a soft chime (close, to your right)",
+     "tries": "hold w 1, turn left 60, turn left 70, turn left 90, turn right 50, turn right 50, hold w 1.2, turn left 120, hold w 1, turn right 140",
+     "picture": "fair-juggler-step3.jpg",
+     "gate": [],
+     "holding": null,
+     "otherJob": null
+    }
+   ],
+   "pageErrors": [],
+   "error": null
+  }
+ ]
+}

@@ -1,0 +1,92 @@
+{
+ "id": "crystal-errand-sniff",
+ "runs": [
+  {
+   "n": 1,
+   "date": "2026-12-11",
+   "result": "stuck",
+   "stuck": [
+    0
+   ],
+   "why": "",
+   "done": false,
+   "actions": 40,
+   "steps": [],
+   "barriers": [
+    {
+     "step": 0,
+     "kind": "find",
+     "meant": null,
+     "think": "I still need to find Lumi. Maybe the yellow ring is her.",
+     "see": "Errand done: visit 2 special places! The yellow ring on the map is down to the right of me on the map.",
+     "screen": "WORDS ON THE SCREEN:\n- 558\n- The Crystal Cave\n- ○ Take 2 photos — 0/2\n- Press C. Point at an animal. Click.\n- ○ Dig up a treasure\n- ✓ Visit 2 special places — 2/2\n- Errand done: Visit 2 special places +15 🐾\n- ←↑↓→/WASD move · Space jump · E do it · V meow · C photo · Esc pause\n- Lumi’s errand of the day: go and see her.\n- 🦘\n- 🌊\n- 👃\n- 🐱\n\nSOUNDS SINCE YOUR LAST TURN:\n- a whisker ping (×2)",
+     "tries": "turn left 160, hold w 2, turn right 20, hold w 2.5, turn right 85, hold w 4, turn right 30, hold w 1.8, hold w 1, turn left 90",
+     "picture": "crystal-errand-sniff-step1.jpg",
+     "gate": [],
+     "holding": null,
+     "otherJob": null
+    }
+   ],
+   "pageErrors": [],
+   "error": null
+  },
+  {
+   "n": 2,
+   "date": "2026-12-11",
+   "result": "stuck",
+   "stuck": [
+    0
+   ],
+   "why": "",
+   "done": false,
+   "actions": 40,
+   "steps": [],
+   "barriers": [
+    {
+     "step": 0,
+     "kind": "find",
+     "meant": null,
+     "think": "Follow the paw prints to the treasure.",
+     "see": "Pale paw prints go off to the left, past a blue lantern. Whisker pings.",
+     "screen": "WORDS ON THE SCREEN:\n- 650\n- The Crystal Cave\n- ✓ Visit 2 special places — 2/2\n- ○ Dig up a treasure\n- Stand still to sniff. Follow the paw prints. Dig!\n- ○ Play with a yarn ball\n- ←↑↓→/WASD move · Space jump · E do it · V meow · C photo · Esc pause\n- Lumi’s errand of the day: go and see her.\n- 🦘\n- 🌊\n- 👃\n- 🐱\n\nSOUNDS SINCE YOUR LAST TURN:\n- a whisker ping (×2)",
+     "tries": "turn left 35, hold w 4, turn right 140, hold w 4, hold w+a 2, turn right 20, hold w 2.2, hold w 1.3, wait 4, hold w+a 1.2",
+     "picture": "crystal-errand-sniff-step1.jpg",
+     "gate": [],
+     "holding": null,
+     "otherJob": null
+    }
+   ],
+   "pageErrors": [],
+   "error": null
+  },
+  {
+   "n": 3,
+   "date": "2026-12-11",
+   "result": "stuck",
+   "stuck": [
+    0
+   ],
+   "why": "",
+   "done": false,
+   "actions": 40,
+   "steps": [],
+   "barriers": [
+    {
+     "step": 0,
+     "kind": "find",
+     "meant": null,
+     "think": "Up close there might be an E button.",
+     "see": "Right below the picture of little bunny-like creatures.",
+     "screen": "WORDS ON THE SCREEN:\n- 588\n- The Crystal Cave\n- ○ Pick up 2 treasures — 0/2\n- Find something shiny. Press E.\n- ○ Dig up a treasure\n- ○ Play with a yarn ball\n- 🏠\n- Press Esc when you want to go home.\n- ←↑↓→/WASD move · Space jump · E do it · V meow · C photo · Esc pause\n- Lumi’s errand of the day: go and see her.\n- 🦘\n- 🌊\n- 👃\n- 🐱\n\nSOUNDS SINCE YOUR LAST TURN:\n- a whisker ping",
+     "tries": "turn right 90, hold w 0.7, turn right 150, hold w 0.8, turn left 130, hold w 0.9, turn left 20, hold w 2.5, hold w 2.5, hold w 1.2",
+     "picture": "crystal-errand-sniff-step1.jpg",
+     "gate": [],
+     "holding": null,
+     "otherJob": null
+    }
+   ],
+   "pageErrors": [],
+   "error": null
+  }
+ ]
+}

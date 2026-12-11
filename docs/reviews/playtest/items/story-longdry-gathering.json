@@ -1,0 +1,92 @@
+{
+ "id": "story-longdry-gathering",
+ "runs": [
+  {
+   "n": 1,
+   "date": "2026-12-11",
+   "result": "stuck",
+   "stuck": [
+    0
+   ],
+   "why": "",
+   "done": false,
+   "actions": 25,
+   "steps": [],
+   "barriers": [
+    {
+     "step": 0,
+     "kind": "find",
+     "meant": null,
+     "think": "Next clue.",
+     "see": "E button still showing.",
+     "screen": "WORDS ON THE SCREEN:\n- 536\n- The Pines and Swamp\n- A loud slap, and rings on the water. Something big dived.\n- E — lay down a clue\n- ←↑↓→/WASD move · Space jump · E do it · V meow · C photo · Esc pause\n\nSOUNDS SINCE YOUR LAST TURN:\n- a whisker ping (×3)\n- a cat meows\n- a \"found it\" chime",
+     "tries": "hold w 4, turn left 8, hold w 2.5, hold w 1.8, press e, press e, wait 2, press e, wait 4, press e",
+     "picture": "story-longdry-gathering-step1.jpg",
+     "gate": [],
+     "holding": null,
+     "otherJob": null
+    }
+   ],
+   "pageErrors": [],
+   "error": null
+  },
+  {
+   "n": 2,
+   "date": "2026-12-11",
+   "result": "stuck",
+   "stuck": [
+    0
+   ],
+   "why": "",
+   "done": false,
+   "actions": 25,
+   "steps": [],
+   "barriers": [
+    {
+     "step": 0,
+     "kind": "find",
+     "meant": null,
+     "think": "Let the words finish.",
+     "see": "Waiting to read.",
+     "screen": "WORDS ON THE SCREEN:\n- 516\n- The Pines and Swamp\n- A loud slap, and rings on the water. Something big dived.\n- E — lay down a clue\n- ←↑↓→/WASD move · Space jump · E do it · V meow · C photo · Esc pause\n\nSOUNDS SINCE YOUR LAST TURN:\n- a whisker ping (×3)",
+     "tries": "turn right 10, hold up 4, hold up 4, press e, press e, press v, press v, wait 3, press e, wait 4",
+     "picture": "story-longdry-gathering-step1.jpg",
+     "gate": [],
+     "holding": null,
+     "otherJob": null
+    }
+   ],
+   "pageErrors": [],
+   "error": null
+  },
+  {
+   "n": 3,
+   "date": "2026-12-11",
+   "result": "stuck",
+   "stuck": [
+    0
+   ],
+   "why": "",
+   "done": false,
+   "actions": 25,
+   "steps": [],
+   "barriers": [
+    {
+     "step": 0,
+     "kind": "find",
+     "meant": null,
+     "think": "E works after the words go away. Wait.",
+     "see": "Fourth clue: swamp rising, missing water going there.",
+     "screen": "WORDS ON THE SCREEN:\n- 531\n- The Pines and Swamp\n- The swamp is rising. So the missing water is going there.\n- E — lay down a clue\n- ←↑↓→/WASD move · Space jump · E do it · V meow · C photo · Esc pause\n\nSOUNDS SINCE YOUR LAST TURN:\n- a whisker ping (×2)",
+     "tries": "hold w 2.5, press e, press e, press v, press v, press e, press e, wait 3, press e, wait 3",
+     "picture": "story-longdry-gathering-step1.jpg",
+     "gate": [],
+     "holding": null,
+     "otherJob": null
+    }
+   ],
+   "pageErrors": [],
+   "error": null
+  }
+ ]
+}

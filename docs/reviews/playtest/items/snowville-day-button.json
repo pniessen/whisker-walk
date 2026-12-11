@@ -1,0 +1,92 @@
+{
+ "id": "snowville-day-button",
+ "runs": [
+  {
+   "n": 1,
+   "date": "2026-12-11",
+   "result": "stuck",
+   "stuck": [
+    0
+   ],
+   "why": "",
+   "done": false,
+   "actions": 40,
+   "steps": [],
+   "barriers": [
+    {
+     "step": 0,
+     "kind": "find",
+     "meant": null,
+     "think": "Say hello to the grey cat.",
+     "see": "A grey cat standing up ahead on the path, and a purple star close on the map.",
+     "screen": "WORDS ON THE SCREEN:\n- 594\n- Snowville\n- ○ Say hello to 3 cats — 1/3\n- Walk up to a cat. Press E.\n- ✓ Dig up a treasure\n- ✓ Visit 2 special places — 2/2\n- 🏠\n- Press Esc when you want to go home.\n- You found a view: the Sled Hill +8 🐾\n- Errand done: Visit 2 special places +15 🐾\n- You spotted a wandering stray cat +5 🐾\n- a grey cat watching the sleds on the hill\n- E — touch noses with Nimbus\n- ←↑↓→/WASD move · Space jump · E do it · V meow · C photo · Esc pause\n- 🦘\n- 🌊\n- 👃\n- 🐱\n\nPOP-UP MESSAGES THAT CAME AND WENT:\n- You found a view: the Sled Hill  +8 🐾\n- Errand done: Visit 2 special places  +15 🐾\n- You spotted a wandering stray cat  +5 🐾\n\nSOUNDS SINCE YOUR LAST TURN:\n- a whisker pin",
+     "tries": "hold w 4, hold w 2.5, turn right 35, hold w 1.2, press v, turn right 110, hold w 2.2, turn left 55, hold w 4, hold w 2.5",
+     "picture": "snowville-day-button-step1.jpg",
+     "gate": [],
+     "holding": null,
+     "otherJob": null
+    }
+   ],
+   "pageErrors": [],
+   "error": null
+  },
+  {
+   "n": 2,
+   "date": "2026-12-11",
+   "result": "stuck",
+   "stuck": [
+    0
+   ],
+   "why": "",
+   "done": false,
+   "actions": 40,
+   "steps": [],
+   "barriers": [
+    {
+     "step": 0,
+     "kind": "find",
+     "meant": null,
+     "think": "Walk up to it.",
+     "see": "White cat ahead.",
+     "screen": "WORDS ON THE SCREEN:\n- 596\n- Snowville\n- ○ Pick up 2 treasures — 1/2\n- Find something shiny. Press E.\n- ○ Play with a yarn ball\n- ○ Say hello to 3 cats — 1/3\n- Light up the village again\n- ←↑↓→/WASD move · Space jump · E do it · V meow · C photo · Esc pause\n- 🦘\n- 🌊\n- 👃\n- 🐱\n\nSOUNDS SINCE YOUR LAST TURN:\n- (none)",
+     "tries": "hold w 1.3, hold w+a 0.5, hold w 2, turn right 90, hold w 2, hold w+d 1.2, turn right 20, hold w 1.6, turn left 30, hold w 1.1",
+     "picture": "snowville-day-button-step1.jpg",
+     "gate": [],
+     "holding": null,
+     "otherJob": null
+    }
+   ],
+   "pageErrors": [],
+   "error": null
+  },
+  {
+   "n": 3,
+   "date": "2026-12-11",
+   "result": "stuck",
+   "stuck": [
+    0
+   ],
+   "why": "",
+   "done": false,
+   "actions": 40,
+   "steps": [],
+   "barriers": [
+    {
+     "step": 0,
+     "kind": "find",
+     "meant": null,
+     "think": "Walk back toward me, into the ball.",
+     "see": "Blue yarn ball right at the bottom, in front of my cat's nose.",
+     "screen": "WORDS ON THE SCREEN:\n- 510\n- Snowville\n- ○ Dig up a treasure\n- Stand still to sniff. Follow the paw prints. Dig!\n- ○ Visit 2 special places — 0/2\n- ○ Play with a yarn ball\n- E — pick up the yarn ball\n- ←↑↓→/WASD move · Space jump · E do it · V meow · C photo · Esc pause\n- 🦘\n- 🌊\n- 👃\n- 🐱\n\nSOUNDS SINCE YOUR LAST TURN:\n- (none)",
+     "tries": "hold w 2.5, hold w 1.8, turn left 40, hold w 1, turn left 35, hold w 0.8, hold a 0.6, turn left 100, turn right 180, hold s 0.8",
+     "picture": "snowville-day-button-step1.jpg",
+     "gate": [],
+     "holding": null,
+     "otherJob": null
+    }
+   ],
+   "pageErrors": [],
+   "error": null
+  }
+ ]
+}

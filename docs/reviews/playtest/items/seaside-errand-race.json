@@ -1,0 +1,98 @@
+{
+ "id": "seaside-errand-race",
+ "runs": [
+  {
+   "n": 1,
+   "date": "2026-12-11",
+   "result": "stuck",
+   "stuck": [
+    0
+   ],
+   "why": "",
+   "done": false,
+   "actions": 40,
+   "steps": [],
+   "barriers": [
+    {
+     "step": 0,
+     "kind": "find",
+     "meant": null,
+     "think": "Keep going to it.",
+     "see": "Swimming. The gold sparkle by the rocks is ahead.",
+     "screen": "WORDS ON THE SCREEN:\n- 699\n- Seaside\n- ✓ Say hello to 3 cats — 3/3\n- ✓ Visit 2 special places — 2/2\n- ○ Take 2 photos — 0/2\n- Press C. Point at an animal. Click.\n- Nice view: the seal’s rock +8 🐾\n- Errand done: Visit 2 special places +15 🐾\n- ←↑↓→/WASD move · Space jump · E do it · V meow · C photo · Esc pause\n- 🦘\n- 🌊\n- 👃\n- 🐱\n\nPOP-UP MESSAGES THAT CAME AND WENT:\n- Nice view: the seal’s rock  +8 🐾\n- Errand done: Visit 2 special places  +15 🐾\n\nSOUNDS SINCE YOUR LAST TURN:\n- a splash (×13)\n- a chime (×2)\n- a whisker ping (×3)",
+     "tries": "hold w 3, hold w+d 1.5, turn left 28, hold w 2, turn right 85, hold w 1.5, hold w 1.5, turn right 105, hold w 2, hold w 3",
+     "picture": "seaside-errand-race-step1.jpg",
+     "gate": [],
+     "holding": null,
+     "otherJob": null
+    }
+   ],
+   "pageErrors": [],
+   "error": null
+  },
+  {
+   "n": 2,
+   "date": "2026-12-11",
+   "result": "passed",
+   "stuck": [],
+   "why": "",
+   "done": true,
+   "actions": 63,
+   "steps": [
+    {
+     "step": 0,
+     "kind": "find",
+     "result": "confused",
+     "actions": 25
+    },
+    {
+     "step": 1,
+     "kind": "errand",
+     "result": "confused",
+     "actions": 34
+    },
+    {
+     "step": 2,
+     "kind": "errand",
+     "result": "unaided",
+     "actions": 0
+    }
+   ],
+   "barriers": [],
+   "pageErrors": [],
+   "error": null
+  },
+  {
+   "n": 3,
+   "date": "2026-12-11",
+   "result": "passed",
+   "stuck": [],
+   "why": "",
+   "done": true,
+   "actions": 73,
+   "steps": [
+    {
+     "step": 0,
+     "kind": "find",
+     "result": "confused",
+     "actions": 38
+    },
+    {
+     "step": 1,
+     "kind": "errand",
+     "result": "confused",
+     "actions": 31
+    },
+    {
+     "step": 2,
+     "kind": "errand",
+     "result": "unaided",
+     "actions": 0
+    }
+   ],
+   "barriers": [],
+   "pageErrors": [],
+   "error": null
+  }
+ ]
+}

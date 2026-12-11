@@ -91,9 +91,9 @@ export function launchCommand(chrome, args, platform = process.platform, memCap 
 }
 
 // Chrome runs detached in its own process group and is stopped by that group's id (never by name).
-export async function launchChrome({ chrome, headed, gpu, angle, audio, plant, w, h, memCap = null }) {
+export async function launchChrome({ chrome, headed, gpu, angle, audio, plant, w, h, memCap = null, extra = /** @type {string[]} */ ([]) }) {
   const profile = mkdtempSync(join(tmpdir(), 'soak-chrome-'));
-  const { cmd, args } = launchCommand(chrome, chromeArgs({ profile, headed, gpu, angle, audio, plant, w, h, memCap }), process.platform, memCap);
+  const { cmd, args } = launchCommand(chrome, [...extra, ...chromeArgs({ profile, headed, gpu, angle, audio, plant, w, h, memCap })], process.platform, memCap);
   const child = spawn(cmd, args, { stdio: 'ignore', detached: process.platform !== 'win32', env: { ...process.env, ...launchEnv({ gpu }) } });
   const killGroup = (/** @type {NodeJS.Signals} */ signal) => {
     try { if (process.platform !== 'win32') process.kill(-child.pid, signal); else child.kill(signal); } catch { try { child.kill(signal); } catch { /* gone */ } }

@@ -1,0 +1,167 @@
+{
+ "id": "fair-tune",
+ "runs": [
+  {
+   "n": 1,
+   "date": "2026-12-11",
+   "result": "stuck",
+   "stuck": [
+    2
+   ],
+   "why": "",
+   "done": true,
+   "actions": 47,
+   "steps": [
+    {
+     "step": 0,
+     "kind": "find",
+     "result": "unaided",
+     "actions": 8
+    },
+    {
+     "step": 1,
+     "kind": "listen",
+     "result": "unaided",
+     "actions": 1
+    },
+    {
+     "step": 2,
+     "kind": "repeat",
+     "result": "blocked",
+     "actions": 25
+    },
+    {
+     "step": 3,
+     "kind": "sneak",
+     "result": "unaided",
+     "actions": 9
+    }
+   ],
+   "barriers": [
+    {
+     "step": 2,
+     "kind": "repeat",
+     "meant": "Walk to the lamps in the order they lit.",
+     "think": "Touch blue first.",
+     "see": "Blue lamp just to my right.",
+     "screen": "WORDS ON THE SCREEN:\n- 551\n- The Fairground\n- The merry-go-round's music box lost its tune. Can you play it back?\n- Walk to the lamps in the order they lit.\n- 🎵\n- ○\n- ○\n- ←↑↓→/WASD move · Space jump · E do it · V meow · C photo · Esc pause\n- 🦘\n- 🌊\n- 👃\n- 🐱\n\nSOUNDS SINCE YOUR LAST TURN:\n- a ride bell\n- a whisker ping\n- a soft chime (close, ahead or behind)",
+     "tries": "wait 4, turn right 130, hold w+d 0.8, hold w 1, hold a 0.5, wait 3, hold w 1.6, wait 2, hold s 1.6, hold d 0.6",
+     "picture": "fair-tune-step3.jpg",
+     "gate": [],
+     "holding": null,
+     "otherJob": null
+    }
+   ],
+   "pageErrors": [],
+   "error": null
+  },
+  {
+   "n": 2,
+   "date": "2026-12-11",
+   "result": "stuck",
+   "stuck": [
+    2
+   ],
+   "why": "",
+   "done": true,
+   "actions": 47,
+   "steps": [
+    {
+     "step": 0,
+     "kind": "find",
+     "result": "unaided",
+     "actions": 8
+    },
+    {
+     "step": 1,
+     "kind": "listen",
+     "result": "unaided",
+     "actions": 1
+    },
+    {
+     "step": 2,
+     "kind": "repeat",
+     "result": "blocked",
+     "actions": 25
+    },
+    {
+     "step": 3,
+     "kind": "sneak",
+     "result": "unaided",
+     "actions": 9
+    }
+   ],
+   "barriers": [
+    {
+     "step": 2,
+     "kind": "repeat",
+     "meant": "Walk to the lamps in the order they lit.",
+     "think": "I am stuck. A cat can meow, maybe the music box answers with its tune.",
+     "see": "I am right on the red lamp and the slots did not change.",
+     "screen": "WORDS ON THE SCREEN:\n- 530\n- The Fairground\n- The merry-go-round's music box lost its tune. Can you play it back?\n- Walk to the lamps in the order they lit.\n- 🎵\n- ○\n- ○\n- ←↑↓→/WASD move · Space jump · E do it · V meow · C photo · Esc pause\n- 🦘\n- 🌊\n- 👃\n- 🐱\n\nSOUNDS SINCE YOUR LAST TURN:\n- a soft chime (close, to your left) (×2)\n- a cat meows\n- a cat calling (close, to your left)\n- a soft chime (close, ahead or behind)",
+     "tries": "turn right 150, turn left 45, hold w 1.7, hold a 0.6, hold w 4, turn right 180, hold w 3, turn left 8, hold w 1.3, press v",
+     "picture": "fair-tune-step3.jpg",
+     "gate": [],
+     "holding": null,
+     "otherJob": null
+    }
+   ],
+   "pageErrors": [],
+   "error": null
+  },
+  {
+   "n": 3,
+   "date": "2026-12-11",
+   "result": "stuck",
+   "stuck": [
+    0
+   ],
+   "why": "",
+   "done": true,
+   "actions": 72,
+   "steps": [
+    {
+     "step": 0,
+     "kind": "find",
+     "result": "blocked",
+     "actions": 25
+    },
+    {
+     "step": 1,
+     "kind": "listen",
+     "result": "confused",
+     "actions": 25
+    },
+    {
+     "step": 2,
+     "kind": "repeat",
+     "result": "confused",
+     "actions": 13
+    },
+    {
+     "step": 3,
+     "kind": "sneak",
+     "result": "unaided",
+     "actions": 5
+    }
+   ],
+   "barriers": [
+    {
+     "step": 0,
+     "kind": "find",
+     "meant": null,
+     "think": "I want to visit the cat and meow at it.",
+     "see": "A grey cat behind the Hook a Duck sign, and another cat further back by the picnic blanket.",
+     "screen": "WORDS ON THE SCREEN:\n- 522\n- The Fairground\n- ○ Play with a yarn ball\n- The yarn ball is by the prize stall. Bat it 4 times.\n- ○ Visit 2 special places — 0/2\n- ○ Pick up 2 treasures — 0/2\n- You spotted a wandering stray cat +5 🐾\n- E — play Hook a Duck\n- ←↑↓→/WASD move · Space jump · E do it · V meow · C photo · Esc pause\n- 🦘\n- 🌊\n- 👃\n- 🐱\n\nPOP-UP MESSAGES THAT CAME AND WENT:\n- You spotted a wandering stray cat  +5 🐾\n\nSOUNDS SINCE YOUR LAST TURN:\n- a whisker ping (×2)\n- a chime\n- a splash (×3)\n- a soft thud\n- a soft chime (to your right)",
+     "tries": "hold left 0.8, hold right 1.2, hold left 1, press e, press e, hold left 0.5, turn left 75, hold up+right 1.2, hold up+right 1.1, hold up+right 1",
+     "picture": "fair-tune-step1.jpg",
+     "gate": [],
+     "holding": null,
+     "otherJob": null
+    }
+   ],
+   "pageErrors": [],
+   "error": null
+  }
+ ]
+}

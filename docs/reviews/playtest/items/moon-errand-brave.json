@@ -1,0 +1,92 @@
+{
+ "id": "moon-errand-brave",
+ "runs": [
+  {
+   "n": 1,
+   "date": "2026-12-11",
+   "result": "stuck",
+   "stuck": [
+    0
+   ],
+   "why": "",
+   "done": false,
+   "actions": 40,
+   "steps": [],
+   "barriers": [
+    {
+     "step": 0,
+     "kind": "find",
+     "meant": null,
+     "think": "There should be a door into the dome somewhere. Look right.",
+     "see": "The big dome is on the right with a wall around it. The sparkle is just a pebble.",
+     "screen": "WORDS ON THE SCREEN:\n- 610\n- The Moon\n- You spotted a lunar moth of light +5 🐾\n- ←↑↓→/WASD move · Space jump · E do it · V meow · C photo · Esc pause\n- 🦘\n- 🌊\n- 👃\n- 🐱\n- The base is awake! Look around the Moon.\n\nPOP-UP MESSAGES THAT CAME AND WENT:\n- You spotted a lunar moth of light  +5 🐾\n\nSOUNDS SINCE YOUR LAST TURN:\n- a chime",
+     "tries": "press e, hold w 2.5, turn left 18, hold w 4, press e, click Not now, hold s 1, turn right 100, hold w 3, turn right 75",
+     "picture": "moon-errand-brave-step1.jpg",
+     "gate": [],
+     "holding": null,
+     "otherJob": null
+    }
+   ],
+   "pageErrors": [],
+   "error": null
+  },
+  {
+   "n": 2,
+   "date": "2026-12-11",
+   "result": "stuck",
+   "stuck": [
+    0
+   ],
+   "why": "",
+   "done": false,
+   "actions": 40,
+   "steps": [],
+   "barriers": [
+    {
+     "step": 0,
+     "kind": "find",
+     "meant": null,
+     "think": "Walk up close; maybe E appears.",
+     "see": "Pink ball with star a bit ahead and right.",
+     "screen": "WORDS ON THE SCREEN:\n- 550\n- The Moon\n- 🏠\n- Press Esc when you want to go home.\n- E — pick up a glowing pebble\n- ←↑↓→/WASD move · Space jump · E do it · V meow · C photo · Esc pause\n- 🦘\n- 🌊\n- 👃\n- 🐱\n- The base is awake! Look around the Moon.\n\nSOUNDS SINCE YOUR LAST TURN:\n- (none)",
+     "tries": "hold w 0.4, turn right 180, hold w+space 1.2, turn right 180, hold w 3.5, turn left 80, turn left 15, hold w 2, turn right 180, hold w 1",
+     "picture": "moon-errand-brave-step1.jpg",
+     "gate": [],
+     "holding": null,
+     "otherJob": null
+    }
+   ],
+   "pageErrors": [],
+   "error": null
+  },
+  {
+   "n": 3,
+   "date": "2026-12-11",
+   "result": "stuck",
+   "stuck": [
+    0
+   ],
+   "why": "",
+   "done": false,
+   "actions": 40,
+   "steps": [],
+   "barriers": [
+    {
+     "step": 0,
+     "kind": "find",
+     "meant": null,
+     "think": "Walk along them.",
+     "see": "Facing the prints.",
+     "screen": "WORDS ON THE SCREEN:\n- 547\n- The Moon\n- ←↑↓→/WASD move · Space jump · E do it · V meow · C photo · Esc pause\n- 🦘\n- 🌊\n- 👃\n- 🐱\n\nSOUNDS SINCE YOUR LAST TURN:\n- wind rushing past",
+     "tries": "hold w 2, hold w 0.8, press e, wait 4, turn left 80, hold w 3, hold w 4, hold w 3, turn left 45, hold w 3",
+     "picture": "moon-errand-brave-step1.jpg",
+     "gate": [],
+     "holding": null,
+     "otherJob": null
+    }
+   ],
+   "pageErrors": [],
+   "error": null
+  }
+ ]
+}

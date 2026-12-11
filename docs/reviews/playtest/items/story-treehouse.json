@@ -1,0 +1,383 @@
+{
+ "id": "story-treehouse",
+ "runs": [
+  {
+   "n": 1,
+   "date": "2026-12-11",
+   "result": "stuck",
+   "stuck": [
+    1,
+    2,
+    3,
+    4,
+    5
+   ],
+   "why": "",
+   "done": false,
+   "actions": 150,
+   "steps": [
+    {
+     "step": 0,
+     "kind": "find",
+     "result": "unaided",
+     "actions": 2
+    },
+    {
+     "step": 1,
+     "kind": "story",
+     "result": "blocked",
+     "actions": 25
+    },
+    {
+     "step": 2,
+     "kind": "story",
+     "result": "blocked",
+     "actions": 25
+    },
+    {
+     "step": 3,
+     "kind": "story",
+     "result": "blocked",
+     "actions": 25
+    },
+    {
+     "step": 4,
+     "kind": "story",
+     "result": "blocked",
+     "actions": 25
+    },
+    {
+     "step": 5,
+     "kind": "story",
+     "result": "blocked",
+     "actions": 25
+    }
+   ],
+   "barriers": [
+    {
+     "step": 1,
+     "kind": "story",
+     "meant": null,
+     "think": "Walk that way to find the stairs.",
+     "see": "Turned left.",
+     "screen": "WORDS ON THE SCREEN:\n- 517\n- Treehouse Village\n- ○ Visit 2 special places — 0/2\n- Go to a ☆ on the map.\n- ○ Play with a yarn ball\n- ○ Dig up a treasure\n- ←↑↓→/WASD move · Space jump · E do it · V meow · C photo · Esc pause\n- 🦘\n- 🌊\n- 👃\n- 🐱\n\nSOUNDS SINCE YOUR LAST TURN:\n- a whisker ping (×3)\n- wind rushing past",
+     "tries": "hold w 2.5, hold a 0.7, hold w 3, turn right 50, hold w 2.5, hold w+space 1.5, hold d 2, turn right 45, turn left 100, hold w 3.5",
+     "picture": "story-treehouse-step2.jpg",
+     "gate": [],
+     "holding": null,
+     "otherJob": null
+    },
+    {
+     "step": 2,
+     "kind": "story",
+     "meant": null,
+     "think": "Keep going straight.",
+     "see": "On the bridge. It goes ahead and bends toward the book hut.",
+     "screen": "WORDS ON THE SCREEN:\n- 530\n- Treehouse Village\n- ○ Dig up a treasure\n- Stand still to sniff. Follow the paw prints. Dig!\n- ○ Visit 2 special places — 1/2\n- ○ Play with a yarn ball\n- ✨\n- Something is twinkling! Go and see.\n- ←↑↓→/WASD move · Space jump · E do it · V meow · C photo · Esc pause\n- 🦘\n- 🌊\n- 👃\n- 🐱\n\nSOUNDS SINCE YOUR LAST TURN:\n- a whisker ping (×2)\n- wind rushing past",
+     "tries": "turn right 22, hold w 1.3, hold w 1.2, hold s 0.8, hold s 0.6, hold a 0.4, hold d 0.2, hold w 1.6, hold w 2, hold w 2",
+     "picture": "story-treehouse-step3.jpg",
+     "gate": [],
+     "holding": null,
+     "otherJob": null
+    },
+    {
+     "step": 3,
+     "kind": "story",
+     "meant": null,
+     "think": "Step left to the bridge.",
+     "see": "Backed off the post.",
+     "screen": "WORDS ON THE SCREEN:\n- 553\n- Treehouse Village\n- ✓ Visit 2 special places — 2/2\n- ○ Dig up a treasure\n- Stand still to sniff. Follow the paw prints. Dig!\n- ○ Play with a yarn ball\n- ←↑↓→/WASD move · Space jump · E do it · V meow · C photo · Esc pause\n- 🦘\n- 🌊\n- 👃\n- 🐱\n\nSOUNDS SINCE YOUR LAST TURN:\n- a whisker ping (×3)",
+     "tries": "hold w 1.5, press e, turn left 60, hold s+d 0.4, hold w 1.8, hold w 0.6, turn left 40, hold w 0.8, hold s 0.3, hold a 0.4",
+     "picture": "story-treehouse-step4.jpg",
+     "gate": [],
+     "holding": null,
+     "otherJob": null
+    },
+    {
+     "step": 4,
+     "kind": "story",
+     "meant": null,
+     "think": "The bridge goes left.",
+     "see": "Next deck.",
+     "screen": "WORDS ON THE SCREEN:\n- 553\n- Treehouse Village\n- ○ Dig up a treasure\n- Stand still to sniff. Follow the paw prints. Dig!\n- ○ Play with a yarn ball\n- ✓ Visit 2 special places — 2/2\n- 👃\n- You smell something! Follow the paw prints.\n- ←↑↓→/WASD move · Space jump · E do it · V meow · C photo · Esc pause\n- 🦘\n- 🌊\n- 👃\n- 🐱\n\nSOUNDS SINCE YOUR LAST TURN:\n- a whisker ping (×2)",
+     "tries": "hold d 0.5, turn left 14, hold w+space 2.5, turn right 45, hold d+space 0.3, hold w 4, turn left 55, hold d+space 0.6, hold w 2.2, turn left 30",
+     "picture": "story-treehouse-step5.jpg",
+     "gate": [],
+     "holding": null,
+     "otherJob": null
+    },
+    {
+     "step": 5,
+     "kind": "story",
+     "meant": null,
+     "think": "Wait.",
+     "see": "Resting.",
+     "screen": "WORDS ON THE SCREEN:\n- 510\n- Treehouse Village\n- ○ Dig up a treasure\n- Stand still to sniff. Follow the paw prints. Dig!\n- ○ Take 2 photos — 0/2\n- ○ Visit 2 special places — 0/2\n- ←↑↓→/WASD move · Space jump · E do it · V meow · C photo · Esc pause\n- 🦘\n- 🌊\n- 👃\n- 🐱\n\nSOUNDS SINCE YOUR LAST TURN:\n- (none)",
+     "tries": "hold d+space 0.3, hold w 4, press c, click click to snap, wait 4, press c, wait 4, wait 4, wait 4, wait 4",
+     "picture": "story-treehouse-step6.jpg",
+     "gate": [],
+     "holding": null,
+     "otherJob": null
+    }
+   ],
+   "pageErrors": [],
+   "error": null
+  },
+  {
+   "n": 2,
+   "date": "2026-12-11",
+   "result": "stuck",
+   "stuck": [
+    1,
+    2,
+    3,
+    4,
+    5
+   ],
+   "why": "",
+   "done": false,
+   "actions": 150,
+   "steps": [
+    {
+     "step": 0,
+     "kind": "find",
+     "result": "unaided",
+     "actions": 2
+    },
+    {
+     "step": 1,
+     "kind": "story",
+     "result": "blocked",
+     "actions": 25
+    },
+    {
+     "step": 2,
+     "kind": "story",
+     "result": "blocked",
+     "actions": 25
+    },
+    {
+     "step": 3,
+     "kind": "story",
+     "result": "blocked",
+     "actions": 25
+    },
+    {
+     "step": 4,
+     "kind": "story",
+     "result": "blocked",
+     "actions": 25
+    },
+    {
+     "step": 5,
+     "kind": "story",
+     "result": "blocked",
+     "actions": 25
+    }
+   ],
+   "barriers": [
+    {
+     "step": 1,
+     "kind": "story",
+     "meant": null,
+     "think": "Walk and look for stairs.",
+     "see": "Looking a new way.",
+     "screen": "WORDS ON THE SCREEN:\n- 505\n- Treehouse Village\n- ○ Dig up a treasure\n- Stand still to sniff. Follow the paw prints. Dig!\n- ○ Visit 2 special places — 0/2\n- ○ Take 2 photos — 0/2\n- 👃\n- You smell something! Follow the paw prints.\n- ←↑↓→/WASD move · Space jump · E do it · V meow · C photo · Esc pause\n- 🦘\n- 🌊\n- 👃\n- 🐱\n\nSOUNDS SINCE YOUR LAST TURN:\n- a whisker ping (×2)",
+     "tries": "hold a 1.5, turn right 60, press v, turn right 60, turn left 35, hold w 1.5, hold w 3.5, hold a+w 2.5, turn right 90, hold w 1.5",
+     "picture": "story-treehouse-step2.jpg",
+     "gate": [],
+     "holding": null,
+     "otherJob": null
+    },
+    {
+     "step": 2,
+     "kind": "story",
+     "meant": null,
+     "think": "Something sticks there. Try going slanted.",
+     "see": "Walking straight stops at the same place.",
+     "screen": "WORDS ON THE SCREEN:\n- 546\n- Treehouse Village\n- ○ Dig up a treasure\n- Stand still to sniff. Follow the paw prints. Dig!\n- ○ Take 2 photos — 0/2\n- ○ Visit 2 special places — 1/2\n- ←↑↓→/WASD move · Space jump · E do it · V meow · C photo · Esc pause\n- 🦘\n- 🌊\n- 👃\n- 🐱\n\nSOUNDS SINCE YOUR LAST TURN:\n- a whoosh\n- a soft thud",
+     "tries": "hold w 1.5, hold w 1.5, hold d 0.3, hold w 1.5, hold w+space 1.5, turn right 20, hold w 1, hold d 0.3, hold w 2, hold w+d+space 1",
+     "picture": "story-treehouse-step3.jpg",
+     "gate": [],
+     "holding": null,
+     "otherJob": null
+    },
+    {
+     "step": 3,
+     "kind": "story",
+     "meant": null,
+     "think": "I want to wear it.",
+     "see": "I found a green Canopy Cap!",
+     "screen": "WORDS ON THE SCREEN:\n- 530\n- Treehouse Village\n- ○ Take 2 photos — 0/2\n- Press C. Point at an animal. Click.\n- ○ Visit 2 special places — 1/2\n- ○ Dig up a treasure\n- 👕\n- It's yours to keep! Change clothes in Dress up.\n- ←↑↓→/WASD move · Space jump · E do it · V meow · C photo · Esc pause\n- 🦘\n- 🌊\n- 👃\n- 🐱\n\nSOUNDS SINCE YOUR LAST TURN:\n- (none)",
+     "tries": "hold w+space 1.5, hold s 0.6, hold s 0.7, hold a 0.4, hold d 0.45, hold w 1, hold s 1, hold a 0.22, hold w 2.5, click Wear it",
+     "picture": "story-treehouse-step4.jpg",
+     "gate": [],
+     "holding": null,
+     "otherJob": null
+    },
+    {
+     "step": 4,
+     "kind": "story",
+     "meant": null,
+     "think": "Climb.",
+     "see": "Stairs ahead.",
+     "screen": "WORDS ON THE SCREEN:\n- 518\n- Treehouse Village\n- ○ Take 2 photos — 0/2\n- Press C. Point at an animal. Click.\n- ○ Play with a yarn ball\n- ○ Visit 2 special places — 1/2\n- 👃\n- You smell something! Follow the paw prints.\n- ←↑↓→/WASD move · Space jump · E do it · V meow · C photo · Esc pause\n- 🦘\n- 🌊\n- 👃\n- 🐱\n- You found something to wear! ✨\n- Canopy Cap\n- It’s in the dress-up at home now, for good.\n- Wear it\n- Later\n\nSOUNDS SINCE YOUR LAST TURN:\n- a happy fanfare",
+     "tries": "turn right 65, turn left 7, hold w 2.3, hold s 0.8, hold a 0.9, turn right 65, hold a 0.5, hold w 2, turn right 90, hold w 2.5",
+     "picture": "story-treehouse-step5.jpg",
+     "gate": [],
+     "holding": null,
+     "otherJob": null
+    },
+    {
+     "step": 5,
+     "kind": "story",
+     "meant": null,
+     "think": "Face the trunk.",
+     "see": "Open ground; the tree trunk is a bit left.",
+     "screen": "WORDS ON THE SCREEN:\n- 510\n- Treehouse Village\n- ○ Play with a yarn ball\n- The yarn ball is on the leafy roots. Bat it 4 times.\n- ○ Take 2 photos — 0/2\n- ○ Visit 2 special places — 0/2\n- ←↑↓→/WASD move · Space jump · E do it · V meow · C photo · Esc pause\n- 🦘\n- 🌊\n- 👃\n- 🐱\n\nSOUNDS SINCE YOUR LAST TURN:\n- a whisker ping",
+     "tries": "turn right 150, turn right 45, hold w 3, hold w+d 2.5, hold d 1.2, hold w 3, hold s 0.7, turn right 45, hold w 1.5, turn left 20",
+     "picture": "story-treehouse-step6.jpg",
+     "gate": [],
+     "holding": null,
+     "otherJob": null
+    }
+   ],
+   "pageErrors": [],
+   "error": null
+  },
+  {
+   "n": 3,
+   "date": "2026-12-11",
+   "result": "stuck",
+   "stuck": [
+    2,
+    3,
+    4,
+    5,
+    6
+   ],
+   "why": "",
+   "done": true,
+   "actions": 148,
+   "steps": [
+    {
+     "step": 0,
+     "kind": "find",
+     "result": "unaided",
+     "actions": 2
+    },
+    {
+     "step": 1,
+     "kind": "story",
+     "result": "confused",
+     "actions": 17
+    },
+    {
+     "step": 2,
+     "kind": "story",
+     "result": "blocked",
+     "actions": 25
+    },
+    {
+     "step": 3,
+     "kind": "story",
+     "result": "blocked",
+     "actions": 25
+    },
+    {
+     "step": 4,
+     "kind": "story",
+     "result": "blocked",
+     "actions": 25
+    },
+    {
+     "step": 5,
+     "kind": "story",
+     "result": "blocked",
+     "actions": 25
+    },
+    {
+     "step": 6,
+     "kind": "story",
+     "result": "blocked",
+     "actions": 25
+    },
+    {
+     "step": 7,
+     "kind": "story",
+     "result": "unaided",
+     "actions": 0
+    }
+   ],
+   "barriers": [
+    {
+     "step": 2,
+     "kind": "story",
+     "meant": null,
+     "think": "Walk there.",
+     "see": "Stairs bottom ahead.",
+     "screen": "WORDS ON THE SCREEN:\n- 518\n- Treehouse Village\n- ○ Take 2 photos — 0/2\n- Press C. Point at an animal. Click.\n- ○ Visit 2 special places — 1/2\n- ○ Dig up a treasure\n- 🏠\n- Press Esc when you want to go home.\n- ←↑↓→/WASD move · Space jump · E do it · V meow · C photo · Esc pause\n- 🦘\n- 🌊\n- 👃\n- 🐱\n\nSOUNDS SINCE YOUR LAST TURN:\n- (none)",
+     "tries": "press v, turn left 60, turn right 5, hold w 2.5, press v, wait 1.5, turn left 60, hold w+a 1.5, turn left 28, hold w 1.4",
+     "picture": "story-treehouse-step3.jpg",
+     "gate": [],
+     "holding": null,
+     "otherJob": null
+    },
+    {
+     "step": 3,
+     "kind": "story",
+     "meant": null,
+     "think": "Go back to where the ramp starts.",
+     "see": "I'm beside the ramp, under its left rail.",
+     "screen": "WORDS ON THE SCREEN:\n- 553\n- Treehouse Village\n- ○ Dig up a treasure\n- Stand still to sniff. Follow the paw prints. Dig!\n- ○ Play with a yarn ball\n- ✓ Visit 2 special places — 2/2\n- ✨\n- Something is twinkling! Go and see.\n- ←↑↓→/WASD move · Space jump · E do it · V meow · C photo · Esc pause\n- 🦘\n- 🌊\n- 👃\n- 🐱\n\nSOUNDS SINCE YOUR LAST TURN:\n- a whisker ping (×3)",
+     "tries": "hold w+d 0.4, turn right 12, hold d 0.2, hold w 1.6, hold w 2, hold w+d 0.7, press e, turn left 50, hold w 1.8, hold s 1",
+     "picture": "story-treehouse-step4.jpg",
+     "gate": [],
+     "holding": null,
+     "otherJob": null
+    },
+    {
+     "step": 4,
+     "kind": "story",
+     "meant": null,
+     "think": "Go back past the end of the rail, then right.",
+     "see": "The bottom of the steps is to my right, near the front.",
+     "screen": "WORDS ON THE SCREEN:\n- 538\n- Treehouse Village\n- ○ Play with a yarn ball\n- The yarn ball is on the leafy roots. Bat it 4 times.\n- ○ Dig up a treasure\n- ○ Take 2 photos — 0/2\n- ←↑↓→/WASD move · Space jump · E do it · V meow · C photo · Esc pause\n- 🦘\n- 🌊\n- 👃\n- 🐱\n\nSOUNDS SINCE YOUR LAST TURN:\n- a whisker ping (×2)",
+     "tries": "hold d 0.2, hold w 1.6, hold w 2, hold w+d 0.7, turn left 50, hold d 0.3, hold w 1, hold d+space 0.4, hold s 0.7, hold s+d 0.5",
+     "picture": "story-treehouse-step5.jpg",
+     "gate": [],
+     "holding": null,
+     "otherJob": null
+    },
+    {
+     "step": 5,
+     "kind": "story",
+     "meant": null,
+     "think": "Maybe they know about the supper.",
+     "see": "Two cats in blue coats just right of me.",
+     "screen": "WORDS ON THE SCREEN:\n- 518\n- Treehouse Village\n- ○ Dig up a treasure\n- Stand still to sniff. Follow the paw prints. Dig!\n- ○ Play with a yarn ball\n- ○ Take 2 photos — 0/2\n- ←↑↓→/WASD move · Space jump · E do it · V meow · C photo · Esc pause\n- 🦘\n- 🌊\n- 👃\n- 🐱\n\nSOUNDS SINCE YOUR LAST TURN:\n- a whisker ping",
+     "tries": "turn left 8, hold w 2.4, hold w+a 1.5, turn left 45, turn left 70, hold w 3.5, hold w 2, hold w+a 1.5, hold d 1.2, hold w+d 0.8",
+     "picture": "story-treehouse-step6.jpg",
+     "gate": [],
+     "holding": null,
+     "otherJob": null
+    },
+    {
+     "step": 6,
+     "kind": "story",
+     "meant": null,
+     "think": "Going up finds a special place.",
+     "see": "On the bottom of the Bakery stairs.",
+     "screen": "WORDS ON THE SCREEN:\n- 557\n- Treehouse Village\n- ✓ Dig up a treasure\n- ○ Visit 2 special places — 0/2\n- Go to a ☆ on the map.\n- ✓ Play with a yarn ball\n- You had a very good play session +5 🐾\n- Errand done: Play with a yarn ball +15 🐾\n- ←↑↓→/WASD move · Space jump · E do it · V meow · C photo · Esc pause\n- 🦘\n- 🌊\n- 👃\n- 🐱\n\nSOUNDS SINCE YOUR LAST TURN:\n- (none)",
+     "tries": "hold w 1.4, turn right 85, hold w 1, hold d 0.6, turn left 5, hold w+a 0.9, hold d 0.9, hold a 0.8, hold d 0.8, turn right 30",
+     "picture": "story-treehouse-step7.jpg",
+     "gate": [],
+     "holding": null,
+     "otherJob": null
+    }
+   ],
+   "pageErrors": [],
+   "error": null
+  }
+ ]
+}

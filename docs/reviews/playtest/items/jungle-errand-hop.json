@@ -1,0 +1,92 @@
+{
+ "id": "jungle-errand-hop",
+ "runs": [
+  {
+   "n": 1,
+   "date": "2026-12-11",
+   "result": "stuck",
+   "stuck": [
+    0
+   ],
+   "why": "",
+   "done": false,
+   "actions": 40,
+   "steps": [],
+   "barriers": [
+    {
+     "step": 0,
+     "kind": "find",
+     "meant": null,
+     "think": "More shiny things. Go to the next star.",
+     "see": "GOLDEN MOUSE! +50. Another star by the log bridge, a pale leaf-like thing near it.",
+     "screen": "WORDS ON THE SCREEN:\n- 595\n- The Jungle Lodge\n- ○ Play with a yarn ball\n- The yarn ball is in the ferns. Bat it 4 times.\n- ✓ Pick up 2 treasures — 2/2\n- ○ Take 2 photos — 0/2\n- ←↑↓→/WASD move · Space jump · E do it · V meow · C photo · Esc pause\n- 🦘\n- 🌊\n- 👃\n- 🐱\n\nSOUNDS SINCE YOUR LAST TURN:\n- a \"found it\" chime",
+     "tries": "press e, wait 4, wait 4, turn left 90, turn right 150, hold w 3, hold d 2.5, hold w 3, hold w 2, hold w+d 1.2",
+     "picture": "jungle-errand-hop-step1.jpg",
+     "gate": [],
+     "holding": null,
+     "otherJob": null
+    }
+   ],
+   "pageErrors": [],
+   "error": null
+  },
+  {
+   "n": 2,
+   "date": "2026-12-11",
+   "result": "stuck",
+   "stuck": [
+    0
+   ],
+   "why": "",
+   "done": false,
+   "actions": 40,
+   "steps": [],
+   "barriers": [
+    {
+     "step": 0,
+     "kind": "find",
+     "meant": null,
+     "think": "Someone may have left those. Look around.",
+     "see": "A path and big leaf umbrellas. A fishing rod and a blue cup by me.",
+     "screen": "WORDS ON THE SCREEN:\n- 560\n- The Jungle Lodge\n- ○ Play with a yarn ball\n- The yarn ball is in the ferns. Bat it 4 times.\n- ○ Take 2 photos — 0/2\n- ○ Visit 2 special places — 0/2\n- ←↑↓→/WASD move · Space jump · E do it · V meow · C photo · Esc pause\n- 🦘\n- 🌊\n- 👃\n- 🐱\n\nSOUNDS SINCE YOUR LAST TURN:\n- a whisker ping",
+     "tries": "hold w 1.5, turn left 165, hold w 1.5, hold w 1.8, turn left 100, hold w 1.8, press v, turn right 50, hold w 3, turn left 90",
+     "picture": "jungle-errand-hop-step1.jpg",
+     "gate": [],
+     "holding": null,
+     "otherJob": null
+    }
+   ],
+   "pageErrors": [],
+   "error": null
+  },
+  {
+   "n": 3,
+   "date": "2026-12-11",
+   "result": "stuck",
+   "stuck": [
+    0
+   ],
+   "why": "",
+   "done": false,
+   "actions": 40,
+   "steps": [],
+   "barriers": [
+    {
+     "step": 0,
+     "kind": "find",
+     "meant": null,
+     "think": "The blue prints confuse me. I'll go to the orange ring and see what is there.",
+     "see": "The orange ring on the map is just a little ahead of my cat, slightly left. Yellow mushrooms there.",
+     "screen": "WORDS ON THE SCREEN:\n- 510\n- The Jungle Lodge\n- ○ Dig up a treasure\n- Stand still to sniff. Follow the paw prints. Dig!\n- ○ Pick up 2 treasures — 0/2\n- ○ Visit 2 special places — 0/2\n- ←↑↓→/WASD move · Space jump · E do it · V meow · C photo · Esc pause\n- 🦘\n- 🌊\n- 👃\n- 🐱\n\nSOUNDS SINCE YOUR LAST TURN:\n- (none)",
+     "tries": "hold w+d 1, press e, hold w 3, wait 4, turn left 180, hold w 2.5, wait 3, hold w 2.5, wait 3, hold w+a 0.8",
+     "picture": "jungle-errand-hop-step1.jpg",
+     "gate": [],
+     "holding": null,
+     "otherJob": null
+    }
+   ],
+   "pageErrors": [],
+   "error": null
+  }
+ ]
+}

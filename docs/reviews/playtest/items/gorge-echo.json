@@ -1,0 +1,181 @@
+{
+ "id": "gorge-echo",
+ "runs": [
+  {
+   "n": 1,
+   "date": "2026-12-11",
+   "result": "stuck",
+   "stuck": [
+    2,
+    3
+   ],
+   "why": "",
+   "done": true,
+   "actions": 61,
+   "steps": [
+    {
+     "step": 0,
+     "kind": "find",
+     "result": "unaided",
+     "actions": 1
+    },
+    {
+     "step": 1,
+     "kind": "listen",
+     "result": "unaided",
+     "actions": 6
+    },
+    {
+     "step": 2,
+     "kind": "search",
+     "result": "blocked",
+     "actions": 25
+    },
+    {
+     "step": 3,
+     "kind": "lead",
+     "result": "blocked",
+     "actions": 25
+    }
+   ],
+   "barriers": [
+    {
+     "step": 2,
+     "kind": "search",
+     "meant": "Go into the cave and look for the little cat.",
+     "think": "Walk around.",
+     "see": "Facing past the corner.",
+     "screen": "WORDS ON THE SCREEN:\n- 575\n- The Gorge\n- A young scout is lost in the caves, and her mew echoes.\n- Go into the cave and look for the little cat.\n- 👂\n- ○\n- ○\n- ←↑↓→/WASD move · Space jump · E do it · V meow · C photo · Esc pause\n- 🦘\n- 🌊\n- 👃\n- 🐱\n\nSOUNDS SINCE YOUR LAST TURN:\n- a small mew (close, to your right)",
+     "tries": "press v, turn right 80, turn left 40, hold w 1.8, turn left 80, hold w 1.5, turn right 75, hold w 1.2, turn left 45, hold w 1.5",
+     "picture": "gorge-echo-step3.jpg",
+     "gate": [],
+     "holding": null,
+     "otherJob": null
+    },
+    {
+     "step": 3,
+     "kind": "lead",
+     "meant": "Walk slowly up the climb. The little cat follows.",
+     "think": "Maybe I have to hop up onto the ledge here. Face the wall.",
+     "see": "Paw prints stop by the wall. The ledge on top is wide and flat. The marker is just over there.",
+     "screen": "WORDS ON THE SCREEN:\n- 595\n- The Gorge\n- A young scout is lost in the caves, and her mew echoes.\n- Walk slowly up the climb. The little cat follows.\n- 👂\n- 🔍\n- ○\n- ←↑↓→/WASD move · Space jump · E do it · V meow · C photo · Esc pause\n- 🦘\n- 🌊\n- 👃\n- 🐱\n\nSOUNDS SINCE YOUR LAST TURN:\n- a cat calling (to your left)",
+     "tries": "turn right 60, turn right 180, turn left 25, hold shift+w 3.5, hold shift+w 4, turn right 150, hold shift+w 4, turn right 50, hold shift+w 4, turn left 80",
+     "picture": "gorge-echo-step4.jpg",
+     "gate": [],
+     "holding": null,
+     "otherJob": null
+    }
+   ],
+   "pageErrors": [],
+   "error": null
+  },
+  {
+   "n": 2,
+   "date": "2026-12-11",
+   "result": "stuck",
+   "stuck": [
+    3
+   ],
+   "why": "",
+   "done": true,
+   "actions": 51,
+   "steps": [
+    {
+     "step": 0,
+     "kind": "find",
+     "result": "unaided",
+     "actions": 1
+    },
+    {
+     "step": 1,
+     "kind": "listen",
+     "result": "unaided",
+     "actions": 7
+    },
+    {
+     "step": 2,
+     "kind": "search",
+     "result": "confused",
+     "actions": 14
+    },
+    {
+     "step": 3,
+     "kind": "lead",
+     "result": "blocked",
+     "actions": 25
+    }
+   ],
+   "barriers": [
+    {
+     "step": 3,
+     "kind": "lead",
+     "meant": "Walk slowly up the climb. The little cat follows.",
+     "think": "Walk forward a bit so I can see.",
+     "see": "The camera is squished against my cat again. The marker is south.",
+     "screen": "WORDS ON THE SCREEN:\n- 531\n- The Gorge\n- A young scout is lost in the caves, and her mew echoes.\n- Walk slowly up the climb. The little cat follows.\n- 👂\n- 🔍\n- ○\n- ←↑↓→/WASD move · Space jump · E do it · V meow · C photo · Esc pause\n- 🦘\n- 🌊\n- 👃\n- 🐱\n\nSOUNDS SINCE YOUR LAST TURN:\n- (none)",
+     "tries": "hold shift+a 0.8, hold shift+w 4, hold shift+w 4, hold shift+w 4, hold shift+w 4, hold shift+w 4, hold shift+w 4, hold shift+w 4, turn right 170, hold shift+w 2",
+     "picture": "gorge-echo-step4.jpg",
+     "gate": [],
+     "holding": null,
+     "otherJob": null
+    }
+   ],
+   "pageErrors": [],
+   "error": null
+  },
+  {
+   "n": 3,
+   "date": "2026-12-11",
+   "result": "stuck",
+   "stuck": [
+    3
+   ],
+   "why": "",
+   "done": true,
+   "actions": 51,
+   "steps": [
+    {
+     "step": 0,
+     "kind": "find",
+     "result": "unaided",
+     "actions": 1
+    },
+    {
+     "step": 1,
+     "kind": "listen",
+     "result": "unaided",
+     "actions": 8
+    },
+    {
+     "step": 2,
+     "kind": "search",
+     "result": "confused",
+     "actions": 13
+    },
+    {
+     "step": 3,
+     "kind": "lead",
+     "result": "blocked",
+     "actions": 25
+    }
+   ],
+   "barriers": [
+    {
+     "step": 3,
+     "kind": "lead",
+     "meant": "Walk slowly up the climb. The little cat follows.",
+     "think": "Walk to the end of the ledge where it's low.",
+     "see": "The ledge goes along beside me, its end is just ahead. Pin is close, up and a bit right.",
+     "screen": "WORDS ON THE SCREEN:\n- 518\n- The Gorge\n- A young scout is lost in the caves, and her mew echoes.\n- Walk slowly up the climb. The little cat follows.\n- 👂\n- 🔍\n- ○\n- ←↑↓→/WASD move · Space jump · E do it · V meow · C photo · Esc pause\n- 🦘\n- 🌊\n- 👃\n- 🐱\n\nSOUNDS SINCE YOUR LAST TURN:\n- a cat calling (to your left)\n- a cat calling (close, to your left)",
+     "tries": "turn right 90, hold w 2.5, turn right 95, hold w 3, hold shift+w 4, turn left 25, hold shift+w 4, turn right 50, hold shift+w 3, hold shift+w 4",
+     "picture": "gorge-echo-step4.jpg",
+     "gate": [],
+     "holding": null,
+     "otherJob": null
+    }
+   ],
+   "pageErrors": [],
+   "error": null
+  }
+ ]
+}

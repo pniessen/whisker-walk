@@ -1,0 +1,95 @@
+{
+ "id": "docks-errand-stalk",
+ "runs": [
+  {
+   "n": 1,
+   "date": "2026-12-11",
+   "result": "stuck",
+   "stuck": [
+    0
+   ],
+   "why": "",
+   "done": false,
+   "actions": 40,
+   "steps": [],
+   "barriers": [
+    {
+     "step": 0,
+     "kind": "find",
+     "meant": null,
+     "think": "Walk to it.",
+     "see": "Facing the star's direction.",
+     "screen": "WORDS ON THE SCREEN:\n- 533\n- The Crystal Cave\n- ○ Dig up a treasure\n- Stand still to sniff. Follow the paw prints. Dig!\n- ○ Visit 2 special places — 1/2\n- ○ Take 2 photos — 0/2\n- You spotted a jewel beetle +5 🐾\n- ←↑↓→/WASD move · Space jump · E do it · V meow · C photo · Esc pause\n- 🦘\n- 🌊\n- 👃\n- 🐱\n- Lumi’s errand of the day: go and see her.\n\nPOP-UP MESSAGES THAT CAME AND WENT:\n- You spotted a jewel beetle  +5 🐾\n\nSOUNDS SINCE YOUR LAST TURN:\n- a chime",
+     "tries": "hold w 0.8, wait 3, turn left 60, hold w 1.5, hold w 2, turn left 35, hold w 1.5, hold w 1.5, turn left 110, hold w 1",
+     "picture": "docks-errand-stalk-step1.jpg",
+     "gate": [],
+     "holding": null,
+     "otherJob": null
+    }
+   ],
+   "pageErrors": [],
+   "error": null
+  },
+  {
+   "n": 2,
+   "date": "2026-12-11",
+   "result": "passed",
+   "stuck": [],
+   "why": "",
+   "done": true,
+   "actions": 43,
+   "steps": [
+    {
+     "step": 0,
+     "kind": "find",
+     "result": "confused",
+     "actions": 35
+    },
+    {
+     "step": 1,
+     "kind": "errand",
+     "result": "unaided",
+     "actions": 4
+    },
+    {
+     "step": 2,
+     "kind": "errand",
+     "result": "unaided",
+     "actions": 0
+    }
+   ],
+   "barriers": [],
+   "pageErrors": [],
+   "error": null
+  },
+  {
+   "n": 3,
+   "date": "2026-12-11",
+   "result": "stuck",
+   "stuck": [
+    0
+   ],
+   "why": "",
+   "done": false,
+   "actions": 40,
+   "steps": [],
+   "barriers": [
+    {
+     "step": 0,
+     "kind": "find",
+     "meant": null,
+     "think": "It might take me somewhere new where someone needs help.",
+     "see": "\"E — Go through\" at the swirly rocks.",
+     "screen": "WORDS ON THE SCREEN:\n- 594\n- The Old Docks\n- ○ Knock 3 things over — 0/3\n- Walk up to a pot or a bin. Press E.\n- ○ Pounce on 2 animals — 0/2\n- ○ Take 2 photos — 0/2\n- 🏠\n- Press Esc when you want to go home.\n- ←↑↓→/WASD move · Space jump · E do it · V meow · C photo · Esc pause\n- 🦘\n- 🌊\n- 👃\n- 🐱\n- Go through to the Crystal Cave?\n- Go through\n- Not now\n\nSOUNDS SINCE YOUR LAST TURN:\n- (none)",
+     "tries": "hold w 4, press e, hold w 3.5, turn right 50, hold w 2.5, hold w 2.5, turn left 90, hold w 0.8, hold w 1.2, press e",
+     "picture": "docks-errand-stalk-step1.jpg",
+     "gate": [],
+     "holding": null,
+     "otherJob": null
+    }
+   ],
+   "pageErrors": [],
+   "error": null
+  }
+ ]
+}

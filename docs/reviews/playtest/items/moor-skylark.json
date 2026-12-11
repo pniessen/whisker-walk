@@ -1,0 +1,199 @@
+{
+ "id": "moor-skylark",
+ "runs": [
+  {
+   "n": 1,
+   "date": "2026-12-11",
+   "result": "stuck",
+   "stuck": [
+    0,
+    3
+   ],
+   "why": "",
+   "done": true,
+   "actions": 76,
+   "steps": [
+    {
+     "step": 0,
+     "kind": "find",
+     "result": "blocked",
+     "actions": 25
+    },
+    {
+     "step": 1,
+     "kind": "listen",
+     "result": "unaided",
+     "actions": 3
+    },
+    {
+     "step": 2,
+     "kind": "follow",
+     "result": "confused",
+     "actions": 16
+    },
+    {
+     "step": 3,
+     "kind": "follow",
+     "result": "blocked",
+     "actions": 25
+    },
+    {
+     "step": 4,
+     "kind": "reach",
+     "result": "unaided",
+     "actions": 3
+    }
+   ],
+   "barriers": [
+    {
+     "step": 0,
+     "kind": "find",
+     "meant": null,
+     "think": "Follow the prints to the animals.",
+     "see": "Blue paw prints lead left; animals near the ring.",
+     "screen": "WORDS ON THE SCREEN:\n- 522\n- The Moor\n- ○ Take 2 photos — 0/2\n- Press C. Point at an animal. Click.\n- ○ Play with a yarn ball\n- ○ Visit 2 special places — 0/2\n- You spotted a butterfly +5 🐾\n- ←↑↓→/WASD move · Space jump · E do it · V meow · C photo · Esc pause\n- 🦘\n- 🌊\n- 👃\n- 🐱\n\nPOP-UP MESSAGES THAT CAME AND WENT:\n- You spotted a butterfly  +5 🐾\n\nSOUNDS SINCE YOUR LAST TURN:\n- a chime\n- a soft chime (ahead or behind)",
+     "tries": "turn right 22, hold w 2.5, hold w 2.2, press e, click Show buttons, press 1, press 1, press e, hold w 3.5, turn left 35",
+     "picture": "moor-skylark-step1.jpg",
+     "gate": [],
+     "holding": null,
+     "otherJob": null
+    },
+    {
+     "step": 3,
+     "kind": "follow",
+     "meant": "Cross the stones and follow it to the lake.",
+     "think": "Get inside it.",
+     "see": "Beam just right.",
+     "screen": "WORDS ON THE SCREEN:\n- 562\n- The Moor\n- A skylark is singing over the heath. Run with it across the stones to the lake!\n- Cross the stones and follow it to the lake.\n- 👂\n- 🐦\n- ○\n- ○\n- ←↑↓→/WASD move · Space jump · E do it · V meow · C photo · Esc pause\n- 🦘\n- 🌊\n- 👃\n- 🐱\n\nSOUNDS SINCE YOUR LAST TURN:\n- a soft chime (close, to your right)",
+     "tries": "hold w 1.3, turn right 120, turn right 8, hold w 3.5, turn right 110, hold w 2.2, turn right 80, turn right 32, hold w 0.9, turn right 18",
+     "picture": "moor-skylark-step4.jpg",
+     "gate": [],
+     "holding": null,
+     "otherJob": null
+    }
+   ],
+   "pageErrors": [],
+   "error": null
+  },
+  {
+   "n": 2,
+   "date": "2026-12-11",
+   "result": "stuck",
+   "stuck": [
+    0
+   ],
+   "why": "",
+   "done": true,
+   "actions": 61,
+   "steps": [
+    {
+     "step": 0,
+     "kind": "find",
+     "result": "blocked",
+     "actions": 25
+    },
+    {
+     "step": 1,
+     "kind": "listen",
+     "result": "unaided",
+     "actions": 5
+    },
+    {
+     "step": 2,
+     "kind": "follow",
+     "result": "confused",
+     "actions": 15
+    },
+    {
+     "step": 3,
+     "kind": "follow",
+     "result": "unaided",
+     "actions": 6
+    },
+    {
+     "step": 4,
+     "kind": "reach",
+     "result": "unaided",
+     "actions": 6
+    }
+   ],
+   "barriers": [
+    {
+     "step": 0,
+     "kind": "find",
+     "meant": null,
+     "think": "Aim at it.",
+     "see": "Light ahead a little left.",
+     "screen": "WORDS ON THE SCREEN:\n- 515\n- The Moor\n- Race: ring 3/5\n- ○ Play with a yarn ball\n- The yarn ball is by the High Tor. Bat it 4 times.\n- ○ Pounce on 2 animals — 0/2\n- ○ Pick up 2 treasures — 0/2\n- ←↑↓→/WASD move · Space jump · E do it · V meow · C photo · Esc pause\n- 🦘\n- 🌊\n- 👃\n- 🐱\n\nSOUNDS SINCE YOUR LAST TURN:\n- a soft chime (faint, to your left)",
+     "tries": "turn right 95, hold w 4, hold w 4, hold w 1.5, hold a 0.8, turn right 180, hold w 4, turn left 30, hold w 4, turn left 8",
+     "picture": "moor-skylark-step1.jpg",
+     "gate": [],
+     "holding": null,
+     "otherJob": null
+    }
+   ],
+   "pageErrors": [],
+   "error": null
+  },
+  {
+   "n": 3,
+   "date": "2026-12-11",
+   "result": "stuck",
+   "stuck": [
+    0
+   ],
+   "why": "",
+   "done": true,
+   "actions": 76,
+   "steps": [
+    {
+     "step": 0,
+     "kind": "find",
+     "result": "blocked",
+     "actions": 25
+    },
+    {
+     "step": 1,
+     "kind": "listen",
+     "result": "confused",
+     "actions": 13
+    },
+    {
+     "step": 2,
+     "kind": "follow",
+     "result": "unaided",
+     "actions": 7
+    },
+    {
+     "step": 3,
+     "kind": "follow",
+     "result": "confused",
+     "actions": 23
+    },
+    {
+     "step": 4,
+     "kind": "reach",
+     "result": "unaided",
+     "actions": 4
+    }
+   ],
+   "barriers": [
+    {
+     "step": 0,
+     "kind": "find",
+     "meant": null,
+     "think": "I don't know what it is. I'll look.",
+     "see": "A red and white ring peeks out on the left, behind my errands list.",
+     "screen": "WORDS ON THE SCREEN:\n- 526\n- The Moor\n- ○ Spot 4 animals — 2/4\n- Walk near a bird, a mouse or a squirrel.\n- ○ Say hello to 3 cats — 1/3\n- ○ Play with a yarn ball\n- ←↑↓→/WASD move · Space jump · E do it · V meow · C photo · Esc pause\n- 🦘\n- 🌊\n- 👃\n- 🐱\n\nSOUNDS SINCE YOUR LAST TURN:\n- (none)",
+     "tries": "hold a 1.2, hold a 0.7, press e, press e, turn left 25, hold w 1.5, turn left 60, turn right 110, hold w 2, turn left 45",
+     "picture": "moor-skylark-step1.jpg",
+     "gate": [],
+     "holding": null,
+     "otherJob": null
+    }
+   ],
+   "pageErrors": [],
+   "error": null
+  }
+ ]
+}

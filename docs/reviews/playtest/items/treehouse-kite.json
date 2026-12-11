@@ -1,0 +1,259 @@
+{
+ "id": "treehouse-kite",
+ "runs": [
+  {
+   "n": 1,
+   "date": "2026-12-11",
+   "result": "stuck",
+   "stuck": [
+    2,
+    3,
+    5
+   ],
+   "why": "",
+   "done": true,
+   "actions": 105,
+   "steps": [
+    {
+     "step": 0,
+     "kind": "find",
+     "result": "unaided",
+     "actions": 10
+    },
+    {
+     "step": 1,
+     "kind": "listen",
+     "result": "confused",
+     "actions": 13
+    },
+    {
+     "step": 2,
+     "kind": "reach",
+     "result": "blocked",
+     "actions": 25
+    },
+    {
+     "step": 3,
+     "kind": "sneak",
+     "result": "blocked",
+     "actions": 25
+    },
+    {
+     "step": 4,
+     "kind": "carry",
+     "result": "unaided",
+     "actions": 3
+    },
+    {
+     "step": 5,
+     "kind": "carry",
+     "result": "blocked",
+     "actions": 25
+    }
+   ],
+   "barriers": [
+    {
+     "step": 2,
+     "kind": "reach",
+     "meant": "The kite is on the top deck. {Act} to climb.",
+     "think": "I have to go back further to the very bottom step.",
+     "see": "I'm still next to the stairs, outside the rail.",
+     "screen": "WORDS ON THE SCREEN:\n- 530\n- Treehouse Village\n- The children's kite is stuck high in the treetops.\n- The kite is on the top deck. Press E to climb.\n- 🪁\n- ○\n- ○\n- ○\n- ○\n- ←↑↓→/WASD move · Space jump · E do it · V meow · C photo · Esc pause\n- 🦘\n- 🌊\n- 👃\n- 🐱\n\nSOUNDS SINCE YOUR LAST TURN:\n- a whisker ping\n- a soft chime (to your left)",
+     "tries": "hold a 1, turn right 45, hold w 1.5, hold w 1.2, turn right 45, hold w 1.5, hold s 0.5, hold a 0.3, hold w 1.2, hold s 1",
+     "picture": "treehouse-kite-step3.jpg",
+     "gate": [],
+     "holding": null,
+     "otherJob": null
+    },
+    {
+     "step": 3,
+     "kind": "sneak",
+     "meant": "Creep to the kite while the owl looks away.",
+     "think": "Face straight up the bridge steps and jump forward.",
+     "see": "Jumping against the rail does not get me up now.",
+     "screen": "WORDS ON THE SCREEN:\n- 608\n- Treehouse Village\n- The children's kite is stuck high in the treetops.\n- Creep to the kite while the owl looks away.\n- 🪁\n- 🧗\n- ○\n- ○\n- ○\n- ←↑↓→/WASD move · Space jump · E do it · V meow · C photo · Esc pause\n- 🦘\n- 🌊\n- 👃\n- 🐱\n\nSOUNDS SINCE YOUR LAST TURN:\n- a whisker ping (×2)\n- a soft chime (close, ahead or behind)",
+     "tries": "turn right 80, hold a 1.5, hold a+space 1.5, turn left 70, wait 3, turn right 70, hold a+space 1.5, hold a+w+space 1.5, hold a+space 1.5, turn left 70",
+     "picture": "treehouse-kite-step4.jpg",
+     "gate": [],
+     "holding": null,
+     "otherJob": null
+    },
+    {
+     "step": 5,
+     "kind": "carry",
+     "meant": "Follow the girl down with the kite.",
+     "think": "Keep following her.",
+     "see": "Following down the branch walk. The girl is just ahead.",
+     "screen": "WORDS ON THE SCREEN:\n- 678\n- Treehouse Village\n- The children's kite is stuck high in the treetops.\n- Follow the girl down with the kite.\n- 🪁\n- 🧗\n- 🤫\n- 🪁\n- ○\n- E — put the kite down\n- ←↑↓→/WASD move · Space jump · E do it · V meow · C photo · Esc pause\n- 🦘\n- 🌊\n- 👃\n- 🐱\n\nSOUNDS SINCE YOUR LAST TURN:\n- a cat calling (close, ahead or behind)\n- a whisker ping (×2)\n- wind rushing past\n- a cat calling (ahead or behind) (×2)",
+     "tries": "hold s 0.4, hold d 1.5, turn left 110, hold a 2, turn left 35, hold w 2.5, hold w 3, hold w+d+space 1.5, hold w 2.5, hold w 3",
+     "picture": "treehouse-kite-step6.jpg",
+     "gate": [],
+     "holding": "treehouse-kite",
+     "otherJob": null
+    }
+   ],
+   "pageErrors": [],
+   "error": null
+  },
+  {
+   "n": 2,
+   "date": "2026-12-11",
+   "result": "stuck",
+   "stuck": [
+    2,
+    3
+   ],
+   "why": "",
+   "done": true,
+   "actions": 111,
+   "steps": [
+    {
+     "step": 0,
+     "kind": "find",
+     "result": "confused",
+     "actions": 16
+    },
+    {
+     "step": 1,
+     "kind": "listen",
+     "result": "confused",
+     "actions": 18
+    },
+    {
+     "step": 2,
+     "kind": "reach",
+     "result": "blocked",
+     "actions": 25
+    },
+    {
+     "step": 3,
+     "kind": "sneak",
+     "result": "blocked",
+     "actions": 25
+    },
+    {
+     "step": 4,
+     "kind": "carry",
+     "result": "unaided",
+     "actions": 1
+    },
+    {
+     "step": 5,
+     "kind": "carry",
+     "result": "confused",
+     "actions": 22
+    }
+   ],
+   "barriers": [
+    {
+     "step": 2,
+     "kind": "reach",
+     "meant": "The kite is on the top deck. {Act} to climb.",
+     "think": "Keep climbing toward the top deck.",
+     "see": "Stairs continue to a walkway with a gold star, going toward the big tree.",
+     "screen": "WORDS ON THE SCREEN:\n- 528\n- Treehouse Village\n- The children's kite is stuck high in the treetops.\n- The kite is on the top deck. Press E to climb.\n- 🪁\n- ○\n- ○\n- ○\n- ○\n- ←↑↓→/WASD move · Space jump · E do it · V meow · C photo · Esc pause\n- 🦘\n- 🌊\n- 👃\n- 🐱\n\nSOUNDS SINCE YOUR LAST TURN:\n- a whisker ping (×2)\n- a soft chime (ahead or behind) (×2)",
+     "tries": "hold s+a 1.5, turn left 45, turn left 25, hold w 2.2, turn right 80, hold d 0.5, hold w 1.5, turn right 60, hold w 1.8, hold w 1.2",
+     "picture": "treehouse-kite-step3.jpg",
+     "gate": [],
+     "holding": null,
+     "otherJob": null
+    },
+    {
+     "step": 3,
+     "kind": "sneak",
+     "meant": "Creep to the kite while the owl looks away.",
+     "think": "Again.",
+     "see": "Going up.",
+     "screen": "WORDS ON THE SCREEN:\n- 668\n- Treehouse Village\n- The children's kite is stuck high in the treetops.\n- Creep to the kite while the owl looks away.\n- 🪁\n- 🧗\n- ○\n- ○\n- ○\n- ←↑↓→/WASD move · Space jump · E do it · V meow · C photo · Esc pause\n- 🦘\n- 🌊\n- 👃\n- 🐱\n\nSOUNDS SINCE YOUR LAST TURN:\n- a whoosh\n- a soft chime (close, ahead or behind) (×2)\n- a soft thud\n- a cat calling (close, to your right)\n- a whisker ping",
+     "tries": "hold w 3, turn right 80, hold a 2, hold a+space 1.5, hold a+space 1.5, hold a+space 1.5, turn left 70, hold w+space 1.5, hold w+space 1.5, hold w+space 1.5",
+     "picture": "treehouse-kite-step4.jpg",
+     "gate": [],
+     "holding": null,
+     "otherJob": null
+    }
+   ],
+   "pageErrors": [],
+   "error": null
+  },
+  {
+   "n": 3,
+   "date": "2026-12-11",
+   "result": "stuck",
+   "stuck": [
+    2,
+    5
+   ],
+   "why": "",
+   "done": true,
+   "actions": 102,
+   "steps": [
+    {
+     "step": 0,
+     "kind": "find",
+     "result": "confused",
+     "actions": 16
+    },
+    {
+     "step": 1,
+     "kind": "listen",
+     "result": "unaided",
+     "actions": 7
+    },
+    {
+     "step": 2,
+     "kind": "reach",
+     "result": "blocked",
+     "actions": 25
+    },
+    {
+     "step": 3,
+     "kind": "sneak",
+     "result": "confused",
+     "actions": 22
+    },
+    {
+     "step": 4,
+     "kind": "carry",
+     "result": "unaided",
+     "actions": 3
+    },
+    {
+     "step": 5,
+     "kind": "carry",
+     "result": "blocked",
+     "actions": 25
+    }
+   ],
+   "barriers": [
+    {
+     "step": 2,
+     "kind": "reach",
+     "meant": "The kite is on the top deck. {Act} to climb.",
+     "think": "I need to be further left, in line with the steps.",
+     "see": "Stuck at the same rail again, right of the stairs.",
+     "screen": "WORDS ON THE SCREEN:\n- 542\n- Treehouse Village\n- The children's kite is stuck high in the treetops.\n- The kite is on the top deck. Press E to climb.\n- 🪁\n- ○\n- ○\n- ○\n- ○\n- You found the Cosy Bakery! Warm bread smells float out of the window. +12 🐾\n- ←↑↓→/WASD move · Space jump · E do it · V meow · C photo · Esc pause\n- 🦘\n- 🌊\n- 👃\n- 🐱\n\nSOUNDS SINCE YOUR LAST TURN:\n- a whisker ping\n- a soft chime (ahead or behind)",
+     "tries": "hold s 1.6, hold d 1.2, hold w+d 1.5, turn right 40, hold w 3, hold a+space 0.8, hold w 1.5, hold s+a 1.2, hold w+d 1.8, hold s 0.8",
+     "picture": "treehouse-kite-step3.jpg",
+     "gate": [],
+     "holding": null,
+     "otherJob": null
+    },
+    {
+     "step": 5,
+     "kind": "carry",
+     "meant": "Follow the girl down with the kite.",
+     "think": "The stairs down should be at that gap.",
+     "see": "A rail is in front of my cat. There seems to be a gap a bit right, by the cat in the blue coat.",
+     "screen": "WORDS ON THE SCREEN:\n- 687\n- Treehouse Village\n- The children's kite is stuck high in the treetops.\n- Follow the girl down with the kite.\n- 🪁\n- 🧗\n- 🤫\n- 🪁\n- ○\n- E — put the kite down\n- ←↑↓→/WASD move · Space jump · E do it · V meow · C photo · Esc pause\n- 🦘\n- 🌊\n- 👃\n- 🐱\n\nSOUNDS SINCE YOUR LAST TURN:\n- a cat calling (to your left)",
+     "tries": "hold s+d 0.4, hold w 3, click Wear it, hold w 3, hold w+a 2, hold a 2, hold w+a+space 1.5, turn left 45, hold w 2.5, hold d 0.6",
+     "picture": "treehouse-kite-step6.jpg",
+     "gate": [],
+     "holding": "treehouse-kite",
+     "otherJob": null
+    }
+   ],
+   "pageErrors": [],
+   "error": null
+  }
+ ]
+}

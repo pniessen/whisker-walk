@@ -1,0 +1,64 @@
+# story-docks: Where Does the Supper Go? (docks)
+
+## Run 1, 2026-12-11: stuck
+
+Job watched: `story-docks`. Player: claude-sonnet-5-5 with only the screen, its words and sound captions. The job was NOT finished.
+
+Player actions: 25. 
+
+### Steps
+
+| Step | What it asks | Result | Actions |
+|---|---|---|---|
+| 1 | Find the trouble: walk up to whoever needs help, so the job starts | not finished when the session ended | 25 |
+
+### Barriers
+
+#### Barrier 1: step 1, Find the trouble: walk up to whoever needs help, so the job starts
+- The player believed: Walk north to the pin.
+- The player saw: A bench, a house with an anchor, a sign 'Fresh Catch', pin ahead on map.
+- Last tries: press e, hold w 3, hold w 1.2, turn right 80, hold w 1.5, turn left 60, hold w 1.1, press e, turn right 90, hold w 1.6
+- The judge could not move the game past this step.
+- Picture: ![barrier 1](../pictures/story-docks-step1.jpg)
+
+## Run 2, 2026-12-11: stuck
+
+Job watched: `story-docks`. Player: claude-sonnet-5-5 with only the screen, its words and sound captions. The job was NOT finished.
+
+Player actions: 25. 
+
+### Steps
+
+| Step | What it asks | Result | Actions |
+|---|---|---|---|
+| 1 | Find the trouble: walk up to whoever needs help, so the job starts | not finished when the session ended | 25 |
+
+### Barriers
+
+#### Barrier 1: step 1, Find the trouble: walk up to whoever needs help, so the job starts
+- The player believed: Walk to it.
+- The player saw: Sparkle with pink thing.
+- Last tries: click click to snap, click 📷 click to snap · C to lower, press e, press e, press enter, press c, hold w+a 1.5, hold w 2, turn right 30, hold w 1.8
+- The judge could not move the game past this step.
+- Picture: ![barrier 1](../pictures/story-docks-step1.jpg)
+
+## Run 3, 2026-12-11: stuck
+
+Job watched: `story-docks`. Player: claude-sonnet-5-5 with only the screen, its words and sound captions. The job was NOT finished.
+
+Player actions: 25. 
+
+### Steps
+
+| Step | What it asks | Result | Actions |
+|---|---|---|---|
+| 1 | Find the trouble: walk up to whoever needs help, so the job starts | not finished when the session ended | 25 |
+
+### Barriers
+
+#### Barrier 1: step 1, Find the trouble: walk up to whoever needs help, so the job starts
+- The player believed: I'll go up to the light.
+- The player saw: The light is shining on a spot by the water, past the purple fish stall. Cats Custard and another are around.
+- Last tries: hold w+d 1, turn right 50, turn right 20, hold shift+w 1.5, turn right 110, turn left 30, hold shift+w 0.6, press e, hold w+a 1.2, hold w 1.8
+- The judge could not move the game past this step.
+- Picture: ![barrier 1](../pictures/story-docks-step1.jpg)

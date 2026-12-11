@@ -1,0 +1,99 @@
+{
+ "id": "market-mouse",
+ "runs": [
+  {
+   "n": 1,
+   "date": "2026-12-11",
+   "result": "stuck",
+   "stuck": [
+    0
+   ],
+   "why": "",
+   "done": false,
+   "actions": 40,
+   "steps": [],
+   "barriers": [
+    {
+     "step": 0,
+     "kind": "find",
+     "meant": null,
+     "think": "Maybe the person in pink lost the glove.",
+     "see": "Dad Show stall on the left with a person in pink. Glove still carried.",
+     "screen": "WORDS ON THE SCREEN:\n- 631\n- The Market Square\n- ○ Play with a yarn ball\n- The yarn ball is by the fountain bench. Bat it 4 times.\n- ○ Pounce on 2 animals — 0/2\n- ○ Pick up 2 treasures — 1/2\n- 🐾\n- You can carry it home. Or put it down.\n- You found a red ribbon +10 🐾\n- E — put the glove down\n- ←↑↓→/WASD move · Space jump · E do it · V meow · C photo · Esc pause\n- 🦘\n- 🌊\n- 👃\n- 🐱\n\nSOUNDS SINCE YOUR LAST TURN:\n- a whisker ping",
+     "tries": "turn right 20, hold w 2.5, turn left 110, turn left 35, hold w 2.2, turn right 15, hold w 1.4, hold s+d 0.6, press e, turn left 45",
+     "picture": "market-mouse-step1.jpg",
+     "gate": [
+      "market-glove"
+     ],
+     "holding": "market-glove-1",
+     "otherJob": null
+    }
+   ],
+   "pageErrors": [],
+   "error": null
+  },
+  {
+   "n": 2,
+   "date": "2026-12-11",
+   "result": "stuck",
+   "stuck": [
+    0
+   ],
+   "why": "",
+   "done": false,
+   "actions": 40,
+   "steps": [],
+   "barriers": [
+    {
+     "step": 0,
+     "kind": "find",
+     "meant": null,
+     "think": "Maybe the fish seller says something.",
+     "see": "Waiting by the fish stall.",
+     "screen": "WORDS ON THE SCREEN:\n- 630\n- The Market Square\n- ○ Take 2 photos — 0/2\n- Press C. Point at an animal. Click.\n- ○ Pounce on 2 animals — 0/2\n- ✓ Spot 4 animals — 4/4\n- E — put the glove down\n- ←↑↓→/WASD move · Space jump · E do it · V meow · C photo · Esc pause\n- 🦘\n- 🌊\n- 👃\n- 🐱\n\nSOUNDS SINCE YOUR LAST TURN:\n- a whisker ping",
+     "tries": "press e, press v, turn right 65, hold w 2, hold w 2, hold w 1.2, turn right 140, hold w 1.3, press e, wait 3",
+     "picture": "market-mouse-step1.jpg",
+     "gate": [
+      "market-glove"
+     ],
+     "holding": "market-glove-1",
+     "otherJob": null
+    }
+   ],
+   "pageErrors": [],
+   "error": null
+  },
+  {
+   "n": 3,
+   "date": "2026-12-11",
+   "result": "passed",
+   "stuck": [],
+   "why": "",
+   "done": true,
+   "actions": 27,
+   "steps": [
+    {
+     "step": 0,
+     "kind": "find",
+     "result": "confused",
+     "actions": 20
+    },
+    {
+     "step": 1,
+     "kind": "quick",
+     "result": "unaided",
+     "actions": 3
+    },
+    {
+     "step": 2,
+     "kind": "quick",
+     "result": "unaided",
+     "actions": 0
+    }
+   ],
+   "barriers": [],
+   "pageErrors": [],
+   "error": null
+  }
+ ]
+}

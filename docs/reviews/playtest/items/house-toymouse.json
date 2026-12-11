@@ -1,0 +1,187 @@
+{
+ "id": "house-toymouse",
+ "runs": [
+  {
+   "n": 1,
+   "date": "2026-12-11",
+   "result": "stuck",
+   "stuck": [
+    4
+   ],
+   "why": "",
+   "done": true,
+   "actions": 44,
+   "steps": [
+    {
+     "step": 0,
+     "kind": "find",
+     "result": "unaided",
+     "actions": 1
+    },
+    {
+     "step": 1,
+     "kind": "listen",
+     "result": "unaided",
+     "actions": 3
+    },
+    {
+     "step": 2,
+     "kind": "reach",
+     "result": "unaided",
+     "actions": 10
+    },
+    {
+     "step": 3,
+     "kind": "carry",
+     "result": "unaided",
+     "actions": 1
+    },
+    {
+     "step": 4,
+     "kind": "sneak",
+     "result": "blocked",
+     "actions": 25
+    },
+    {
+     "step": 5,
+     "kind": "carry",
+     "result": "unaided",
+     "actions": 0
+    }
+   ],
+   "barriers": [
+    {
+     "step": 4,
+     "kind": "sneak",
+     "meant": "Creep to Mochi while the dog looks away.",
+     "think": "Maybe Mochi is to the right, not straight through the door.",
+     "see": "The mew is close on my right, and the pin is down-right of me.",
+     "screen": "WORDS ON THE SCREEN:\n- 551\n- The Old House\n- Mochi lost her toy mouse, and she will not nap without it.\n- Creep to Mochi while the dog looks away.\n- 👂\n- 🧗\n- 🐭\n- ○\n- ○\n- E — put the toy mouse down\n- ←↑↓→/WASD move · Space jump · E do it · V meow · C photo · Esc pause\n- 🦘\n- 🌊\n- 👃\n- 🐱\n\nSOUNDS SINCE YOUR LAST TURN:\n- a small mew (close, to your left)",
+     "tries": "hold w+shift 1.5, hold a 0.5, hold w 1, hold w+shift 1.5, hold a 0.5, hold w 1.1, wait 3, hold a 0.5, wait 3, turn right 90",
+     "picture": "house-toymouse-step5.jpg",
+     "gate": [],
+     "holding": "house-toymouse",
+     "otherJob": null
+    }
+   ],
+   "pageErrors": [],
+   "error": null
+  },
+  {
+   "n": 2,
+   "date": "2026-12-11",
+   "result": "stuck",
+   "stuck": [
+    4
+   ],
+   "why": "",
+   "done": true,
+   "actions": 56,
+   "steps": [
+    {
+     "step": 0,
+     "kind": "find",
+     "result": "unaided",
+     "actions": 1
+    },
+    {
+     "step": 1,
+     "kind": "listen",
+     "result": "unaided",
+     "actions": 3
+    },
+    {
+     "step": 2,
+     "kind": "reach",
+     "result": "confused",
+     "actions": 16
+    },
+    {
+     "step": 3,
+     "kind": "carry",
+     "result": "unaided",
+     "actions": 7
+    },
+    {
+     "step": 4,
+     "kind": "sneak",
+     "result": "blocked",
+     "actions": 25
+    },
+    {
+     "step": 5,
+     "kind": "carry",
+     "result": "unaided",
+     "actions": 0
+    }
+   ],
+   "barriers": [
+    {
+     "step": 4,
+     "kind": "sneak",
+     "meant": "Creep to Mochi while the dog looks away.",
+     "think": "A tiny step right, then forward.",
+     "see": "The left corner of the doorway is in front of my nose.",
+     "screen": "WORDS ON THE SCREEN:\n- 533\n- The Old House\n- Mochi lost her toy mouse, and she will not nap without it.\n- Creep to Mochi while the dog looks away.\n- 👂\n- 🧗\n- 🐭\n- ○\n- ○\n- E — put the toy mouse down\n- ←↑↓→/WASD move · Space jump · E do it · V meow · C photo · Esc pause\n- 🦘\n- 🌊\n- 👃\n- 🐱\n\nSOUNDS SINCE YOUR LAST TURN:\n- a creak\n- a thump-thump (to your right) (×2)\n- a small mew (close, to your right)",
+     "tries": "hold w+shift 3, turn left 20, hold w+shift 3, hold a+shift 1.2, hold w+shift 3, wait 2, hold w+shift 1.5, hold a+shift 1.2, hold w+shift 2, hold d+shift 0.5",
+     "picture": "house-toymouse-step5.jpg",
+     "gate": [],
+     "holding": "house-toymouse",
+     "otherJob": null
+    }
+   ],
+   "pageErrors": [],
+   "error": null
+  },
+  {
+   "n": 3,
+   "date": "2026-12-11",
+   "result": "passed",
+   "stuck": [],
+   "why": "",
+   "done": true,
+   "actions": 34,
+   "steps": [
+    {
+     "step": 0,
+     "kind": "find",
+     "result": "unaided",
+     "actions": 1
+    },
+    {
+     "step": 1,
+     "kind": "listen",
+     "result": "unaided",
+     "actions": 3
+    },
+    {
+     "step": 2,
+     "kind": "reach",
+     "result": "unaided",
+     "actions": 12
+    },
+    {
+     "step": 3,
+     "kind": "carry",
+     "result": "unaided",
+     "actions": 1
+    },
+    {
+     "step": 4,
+     "kind": "sneak",
+     "result": "confused",
+     "actions": 13
+    },
+    {
+     "step": 5,
+     "kind": "carry",
+     "result": "unaided",
+     "actions": 0
+    }
+   ],
+   "barriers": [],
+   "pageErrors": [],
+   "error": null
+  }
+ ]
+}

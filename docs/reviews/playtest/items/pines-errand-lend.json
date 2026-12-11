@@ -1,0 +1,92 @@
+{
+ "id": "pines-errand-lend",
+ "runs": [
+  {
+   "n": 1,
+   "date": "2026-12-11",
+   "result": "stuck",
+   "stuck": [
+    0
+   ],
+   "why": "",
+   "done": false,
+   "actions": 40,
+   "steps": [],
+   "barriers": [
+    {
+     "step": 0,
+     "kind": "find",
+     "meant": null,
+     "think": "Say hello nicely.",
+     "see": "Adder, a black-brown cat. E — touch noses.",
+     "screen": "WORDS ON THE SCREEN:\n- 686\n- The Pines and Swamp\n- ○ Play with a yarn ball\n- The yarn ball is by the fallen pine. Bat it 4 times.\n- ○ Dig up a treasure\n- ✓ Visit 2 special places — 2/2\n- 🏠\n- Press Esc when you want to go home.\n- Adder looks at you, then lets you walk on. 🐾\n- You shared a nose touch with Adder +6 🐾\n- ←↑↓→/WASD move · Space jump · E do it · V meow · C photo · Esc pause\n- 🦘\n- 🌊\n- 👃\n- 🐱\n\nPOP-UP MESSAGES THAT CAME AND WENT:\n- You shared a nose touch with Adder  +6 🐾\n\nSOUNDS SINCE YOUR LAST TURN:\n- a trill\n- a chime",
+     "tries": "press space, turn right 100, turn left 18, hold w 3, turn left 40, hold w 1.3, turn left 45, hold w 1.5, hold w 2.2, press e",
+     "picture": "pines-errand-lend-step1.jpg",
+     "gate": [],
+     "holding": null,
+     "otherJob": null
+    }
+   ],
+   "pageErrors": [],
+   "error": null
+  },
+  {
+   "n": 2,
+   "date": "2026-12-11",
+   "result": "stuck",
+   "stuck": [
+    0
+   ],
+   "why": "",
+   "done": false,
+   "actions": 40,
+   "steps": [],
+   "barriers": [
+    {
+     "step": 0,
+     "kind": "find",
+     "meant": null,
+     "think": "Walk to the star on the map.",
+     "see": "Looking left now.",
+     "screen": "WORDS ON THE SCREEN:\n- 668\n- The Pines and Swamp\n- Your home base 🏡 71 m\n- ✓ Pick up 2 treasures — 2/2\n- ✓ Visit 2 special places — 2/2\n- ✓ Spot 4 animals — 4/4\n- Nice view: the lake, looking over to the Woods +8 🐾\n- Errand done: Visit 2 special places +15 🐾\n- ←↑↓→/WASD move · Space jump · E do it · V meow · C photo · Esc pause\n- 🦘\n- 🌊\n- 👃\n- 🐱\n\nPOP-UP MESSAGES THAT CAME AND WENT:\n- You spotted a songbird  +5 🐾\n- Nice view: the lake, looking over to the Woods  +8 🐾\n- Errand done: Visit 2 special places  +15 🐾\n\nSOUNDS SINCE YOUR LAST TURN:\n- a whisker ping (×4)\n- a chime (×4)\n- wind rushing past\n- a happy fanfare",
+     "tries": "press e, press e, wait 2, hold w 2, turn left 65, hold w 4, turn right 45, hold w 2, turn left 75, hold w 2.5",
+     "picture": "pines-errand-lend-step1.jpg",
+     "gate": [],
+     "holding": null,
+     "otherJob": null
+    }
+   ],
+   "pageErrors": [],
+   "error": null
+  },
+  {
+   "n": 3,
+   "date": "2026-12-11",
+   "result": "stuck",
+   "stuck": [
+    0
+   ],
+   "why": "",
+   "done": false,
+   "actions": 40,
+   "steps": [],
+   "barriers": [
+    {
+     "step": 0,
+     "kind": "find",
+     "meant": null,
+     "think": "Explore for someone in trouble.",
+     "see": "Forest.",
+     "screen": "WORDS ON THE SCREEN:\n- 561\n- The Pines and Swamp\n- ○ Take 2 photos — 0/2\n- Press C. Point at an animal. Click.\n- ○ Pounce on 2 animals — 0/2\n- ○ Play with a yarn ball\n- 🏠\n- Press Esc when you want to go home.\n- ←↑↓→/WASD move · Space jump · E do it · V meow · C photo · Esc pause\n- 🦘\n- 🌊\n- 👃\n- 🐱\n\nSOUNDS SINCE YOUR LAST TURN:\n- wind rushing past",
+     "tries": "hold w 4, hold w 4, hold w 1.8, turn left 45, hold w 1.2, hold w 0.8, press e, hold w 1.5, turn right 75, hold w 4",
+     "picture": "pines-errand-lend-step1.jpg",
+     "gate": [],
+     "holding": null,
+     "otherJob": null
+    }
+   ],
+   "pageErrors": [],
+   "error": null
+  }
+ ]
+}

@@ -1,0 +1,104 @@
+{
+ "id": "farm-errand-lend",
+ "runs": [
+  {
+   "n": 1,
+   "date": "2026-12-11",
+   "result": "stuck",
+   "stuck": [
+    1
+   ],
+   "why": "",
+   "done": false,
+   "actions": 47,
+   "steps": [
+    {
+     "step": 0,
+     "kind": "find",
+     "result": "unaided",
+     "actions": 7
+    }
+   ],
+   "barriers": [
+    {
+     "step": 1,
+     "kind": "errand",
+     "meant": null,
+     "think": "The coop is the little house in the fence behind me.",
+     "see": "A chick follows me! It says walk it back to the hen coop, 12 m.",
+     "screen": "WORDS ON THE SCREEN:\n- 641\n- Appletree Farm\n- Walk the chicks home: 0 of 4 🐤 12 m\n- ○ Sit in a box\n- Walk into a cardboard box and stop.\n- ○ Visit 2 special places — 0/2\n- ✓ Spot 4 animals — 4/4\n- ○ Lend a paw\n- Peep! A chick is following you. Walk it back to the hen coop. 🐤\n- ←↑↓→/WASD move · Space jump · E do it · V meow · C photo · Esc pause\n- 🦘\n- 🌊\n- 👃\n- 🐱\n\nSOUNDS SINCE YOUR LAST TURN:\n- (none)",
+     "tries": "hold w 2.5, turn right 160, hold w 2, press v, turn right 150, hold w 2.5, turn right 70, hold w 2.5, hold w+d 0.9, turn right 170",
+     "picture": "farm-errand-lend-step2.jpg",
+     "gate": [
+      "farm-chicks"
+     ],
+     "holding": null,
+     "otherJob": null
+    }
+   ],
+   "pageErrors": [],
+   "error": null
+  },
+  {
+   "n": 2,
+   "date": "2026-12-11",
+   "result": "stuck",
+   "stuck": [
+    0
+   ],
+   "why": "",
+   "done": false,
+   "actions": 40,
+   "steps": [],
+   "barriers": [
+    {
+     "step": 0,
+     "kind": "find",
+     "meant": null,
+     "think": "The game said V calls a cat over.",
+     "see": "Sheepdog with me, pumpkins, house. No cat close.",
+     "screen": "WORDS ON THE SCREEN:\n- 622\n- Appletree Farm\n- ○ Say hello to 3 cats — 2/3\n- Walk up to a cat. Press E.\n- ○ Dig up a treasure\n- ○ Pick up 2 treasures — 0/2\n- E — put the glove down\n- ←↑↓→/WASD move · Space jump · E do it · V meow · C photo · Esc pause\n- 🦘\n- 🌊\n- 👃\n- 🐱\n\nSOUNDS SINCE YOUR LAST TURN:\n- a cat meows",
+     "tries": "turn left 70, hold w 0.9, turn right 30, hold w 4, turn left 22, hold w 3, hold w+a 0.7, hold w 0.7, turn right 170, press v",
+     "picture": "farm-errand-lend-step1.jpg",
+     "gate": [],
+     "holding": "farm-glove-1",
+     "otherJob": null
+    }
+   ],
+   "pageErrors": [],
+   "error": null
+  },
+  {
+   "n": 3,
+   "date": "2026-12-11",
+   "result": "passed",
+   "stuck": [],
+   "why": "",
+   "done": true,
+   "actions": 18,
+   "steps": [
+    {
+     "step": 0,
+     "kind": "find",
+     "result": "unaided",
+     "actions": 7
+    },
+    {
+     "step": 1,
+     "kind": "errand",
+     "result": "unaided",
+     "actions": 7
+    },
+    {
+     "step": 2,
+     "kind": "errand",
+     "result": "unaided",
+     "actions": 0
+    }
+   ],
+   "barriers": [],
+   "pageErrors": [],
+   "error": null
+  }
+ ]
+}

@@ -1,0 +1,101 @@
+{
+ "id": "farm-chicks",
+ "runs": [
+  {
+   "n": 1,
+   "date": "2026-12-11",
+   "result": "stuck",
+   "stuck": [
+    0
+   ],
+   "why": "",
+   "done": false,
+   "actions": 40,
+   "steps": [],
+   "barriers": [
+    {
+     "step": 0,
+     "kind": "find",
+     "meant": null,
+     "think": "Maybe that is the cow and her walk.",
+     "see": "A brown animal by milk cans near the white house, and a sparkle.",
+     "screen": "WORDS ON THE SCREEN:\n- 607\n- Appletree Farm\n- ○ Dig up a treasure\n- Stand still to sniff. Follow the paw prints. Dig!\n- ○ Pick up 2 treasures — 0/2\n- ○ Visit 2 special places — 0/2\n- You spotted a wandering stray cat +5 🐾\n- E — touch noses with Turnip\n- ←↑↓→/WASD move · Space jump · E do it · V meow · C photo · Esc pause\n- 🦘\n- 🌊\n- 👃\n- 🐱\n\nPOP-UP MESSAGES THAT CAME AND WENT:\n- You spotted a wandering stray cat  +5 🐾\n\nSOUNDS SINCE YOUR LAST TURN:\n- wind rushing past\n- a \"found it\" chime\n- a chime\n- a trill",
+     "tries": "hold w 3.5, press e, hold w 3, turn right 110, turn left 30, hold w 1, turn right 150, press e, hold w 4, hold w 4",
+     "picture": "farm-chicks-step1.jpg",
+     "gate": [],
+     "holding": null,
+     "otherJob": null
+    }
+   ],
+   "pageErrors": [],
+   "error": null
+  },
+  {
+   "n": 2,
+   "date": "2026-12-11",
+   "result": "stuck",
+   "stuck": [
+    1
+   ],
+   "why": "",
+   "done": false,
+   "actions": 56,
+   "steps": [
+    {
+     "step": 0,
+     "kind": "find",
+     "result": "confused",
+     "actions": 16
+    }
+   ],
+   "barriers": [
+    {
+     "step": 1,
+     "kind": "quick",
+     "meant": null,
+     "think": "A chick is close. Look around for it.",
+     "see": "I heard peep peep! Wheat field, scarecrow, hay rolls.",
+     "screen": "WORDS ON THE SCREEN:\n- 671\n- Appletree Farm\n- Walk the chicks home: 1 of 4 🐤\n- ○ Pick up 2 treasures — 1/2\n- Find something shiny. Press E.\n- ○ Knock 3 things over — 0/3\n- ○ Pounce on 2 animals — 0/2\n- The mouse dived under cover! 🐭\n- ←↑↓→/WASD move · Space jump · E do it · V meow · C photo · Esc pause\n- 🦘\n- 🌊\n- 👃\n- 🐱\n\nSOUNDS SINCE YOUR LAST TURN:\n- a whisker ping",
+     "tries": "hold up 4, turn left 90, hold up 4, turn left 110, hold up+space 1, hold up 4, hold up 2.5, turn right 80, hold up 3.5, turn right 120",
+     "picture": "farm-chicks-step2.jpg",
+     "gate": [
+      "farm-chicks"
+     ],
+     "holding": null,
+     "otherJob": null
+    }
+   ],
+   "pageErrors": [],
+   "error": null
+  },
+  {
+   "n": 3,
+   "date": "2026-12-11",
+   "result": "stuck",
+   "stuck": [
+    0
+   ],
+   "why": "",
+   "done": false,
+   "actions": 40,
+   "steps": [],
+   "barriers": [
+    {
+     "step": 0,
+     "kind": "find",
+     "meant": null,
+     "think": "Gold stars seem to be jobs. Find the next one.",
+     "see": "Hat is back. There's a gold star behind the tree on the left.",
+     "screen": "WORDS ON THE SCREEN:\n- 625\n- Appletree Farm\n- ○ Pick up 2 treasures — 1/2\n- Find something shiny. Press E.\n- ○ Pounce on 2 animals — 0/2\n- ✓ Spot 4 animals — 4/4\n- ←↑↓→/WASD move · Space jump · E do it · V meow · C photo · Esc pause\n- 🦘\n- 🌊\n- 👃\n- 🐱\n\nSOUNDS SINCE YOUR LAST TURN:\n- (none)",
+     "tries": "turn right 100, turn right 8, hold w 2.8, press e, turn right 12, hold w 3, hold w 0.8, press e, wait 3, turn left 60",
+     "picture": "farm-chicks-step1.jpg",
+     "gate": [],
+     "holding": null,
+     "otherJob": null
+    }
+   ],
+   "pageErrors": [],
+   "error": null
+  }
+ ]
+}

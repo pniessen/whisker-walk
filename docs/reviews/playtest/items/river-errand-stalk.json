@@ -1,0 +1,92 @@
+{
+ "id": "river-errand-stalk",
+ "runs": [
+  {
+   "n": 1,
+   "date": "2026-12-11",
+   "result": "stuck",
+   "stuck": [
+    0
+   ],
+   "why": "",
+   "done": false,
+   "actions": 40,
+   "steps": [],
+   "barriers": [
+    {
+     "step": 0,
+     "kind": "find",
+     "meant": null,
+     "think": "That is a treasure.",
+     "see": "E — pick up a silver fish scale.",
+     "screen": "WORDS ON THE SCREEN:\n- 543\n- The River and Marshes\n- ○ Pick up 2 treasures — 1/2\n- Find something shiny. Press E.\n- ○ Say hello to 3 cats — 1/3\n- ○ Take 2 photos — 0/2\n- You found a silver fish scale +10 🐾\n- ←↑↓→/WASD move · Space jump · E do it · V meow · C photo · Esc pause\n- 🦘\n- 🌊\n- 👃\n- 🐱\n\nPOP-UP MESSAGES THAT CAME AND WENT:\n- You found a silver fish scale  +10 🐾\n\nSOUNDS SINCE YOUR LAST TURN:\n- a collecting jingle",
+     "tries": "turn left 70, hold w 2.2, turn left 20, hold w 1.7, press q, turn left 80, hold w 2.2, turn left 35, hold w 1.4, press e",
+     "picture": "river-errand-stalk-step1.jpg",
+     "gate": [],
+     "holding": null,
+     "otherJob": null
+    }
+   ],
+   "pageErrors": [],
+   "error": null
+  },
+  {
+   "n": 2,
+   "date": "2026-12-11",
+   "result": "stuck",
+   "stuck": [
+    0
+   ],
+   "why": "",
+   "done": false,
+   "actions": 40,
+   "steps": [],
+   "barriers": [
+    {
+     "step": 0,
+     "kind": "find",
+     "meant": null,
+     "think": "Explore for animals; one more animal to spot.",
+     "see": "Pine woods ahead, river on the left, a faint circle far off.",
+     "screen": "WORDS ON THE SCREEN:\n- 605\n- The River and Marshes\n- ○ Spot 4 animals — 3/4\n- Walk near a bird, a mouse or a squirrel.\n- ○ Take 2 photos — 0/2\n- ○ Pounce on 2 animals — 0/2\n- ←↑↓→/WASD move · Space jump · E do it · V meow · C photo · Esc pause\n- 🦘\n- 🌊\n- 👃\n- 🐱\n\nSOUNDS SINCE YOUR LAST TURN:\n- wind rushing past",
+     "tries": "hold a 0.4, press e, turn right 100, hold w+a 2, hold w 1.5, turn left 95, turn left 75, hold w 4, hold w+a 4, hold w 3.5",
+     "picture": "river-errand-stalk-step1.jpg",
+     "gate": [],
+     "holding": null,
+     "otherJob": null
+    }
+   ],
+   "pageErrors": [],
+   "error": null
+  },
+  {
+   "n": 3,
+   "date": "2026-12-11",
+   "result": "stuck",
+   "stuck": [
+    0
+   ],
+   "why": "",
+   "done": false,
+   "actions": 40,
+   "steps": [],
+   "barriers": [
+    {
+     "step": 0,
+     "kind": "find",
+     "meant": null,
+     "think": "He's crouching so I dodge.",
+     "see": "Dipper is crouching low. Words: Crouch → Dodge. Q dodge.",
+     "screen": "WORDS ON THE SCREEN:\n- 515\n- The River and Marshes\n- ○ Take 2 photos — 0/2\n- Press C. Point at an animal. Click.\n- ○ Spot 4 animals — 1/4\n- ○ Dig up a treasure\n- 🏠\n- Press Esc when you want to go home.\n- ←↑↓→/WASD move · Space jump · E do it · V meow · C photo · Esc pause\n- 🦘\n- 🌊\n- 👃\n- 🐱\n- You\n- It\n- Watch the other cat!\n- Show buttons\n- Space pounce · E swipe · Q dodge (or step sideways) · H buttons\n- Crouch → Dodge · Paw up → Pounce · Backs up → Swipe\n- 🐾\n\nSOUNDS SINCE YOUR LAST TURN:\n- a whoosh\n- a soft thud",
+     "tries": "hold w 4, turn left 120, hold w 4, hold w 4, hold w 4, hold w 4, turn left 12, hold w 3, press e, press q",
+     "picture": "river-errand-stalk-step1.jpg",
+     "gate": [],
+     "holding": null,
+     "otherJob": null
+    }
+   ],
+   "pageErrors": [],
+   "error": null
+  }
+ ]
+}

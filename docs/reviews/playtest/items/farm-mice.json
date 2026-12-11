@@ -1,0 +1,96 @@
+{
+ "id": "farm-mice",
+ "runs": [
+  {
+   "n": 1,
+   "date": "2026-12-11",
+   "result": "stuck",
+   "stuck": [
+    0
+   ],
+   "why": "",
+   "done": false,
+   "actions": 40,
+   "steps": [],
+   "barriers": [
+    {
+     "step": 0,
+     "kind": "find",
+     "meant": null,
+     "think": "Line up.",
+     "see": "Goat straight ahead in the yard.",
+     "screen": "WORDS ON THE SCREEN:\n- 645\n- Appletree Farm\n- Catch the goat with the hat 🐐 10 m\n- ✓ Dig up a treasure\n- ○ Sit in a box\n- Walk into a cardboard box and stop.\n- ✓ Knock 3 things over — 3/3\n- 📷\n- Press C to take a photo.\n- E — touch noses with Dumpling\n- ←↑↓→/WASD move · Space jump · E do it · V meow · C photo · Esc pause\n- 🦘\n- 🌊\n- 👃\n- 🐱\n\nSOUNDS SINCE YOUR LAST TURN:\n- (none)",
+     "tries": "hold w 2.5, turn right 35, hold w 2, turn left 30, hold w 2.3, hold w 2.5, turn right 55, hold w 1.2, turn right 80, turn right 9",
+     "picture": "farm-mice-step1.jpg",
+     "gate": [
+      "farm-goat"
+     ],
+     "holding": null,
+     "otherJob": null
+    }
+   ],
+   "pageErrors": [],
+   "error": null
+  },
+  {
+   "n": 2,
+   "date": "2026-12-11",
+   "result": "stuck",
+   "stuck": [
+    0
+   ],
+   "why": "",
+   "done": false,
+   "actions": 40,
+   "steps": [],
+   "barriers": [
+    {
+     "step": 0,
+     "kind": "find",
+     "meant": null,
+     "think": "Follow the paw prints; the cow may be by the fences.",
+     "see": "Paw prints lead to a gold twinkle by fences. A cat is up in the barn window.",
+     "screen": "WORDS ON THE SCREEN:\n- 562\n- Appletree Farm\n- ○ Play with a yarn ball\n- The yarn ball is by the hay bales. Bat it 4 times.\n- ○ Take 2 photos — 0/2\n- ○ Say hello to 3 cats — 2/3\n- Nice view: the big red barn +8 🐾\n- You spotted a sneaky garden gnome +12 🐾\n- E — paw it over\n- ←↑↓→/WASD move · Space jump · E do it · V meow · C photo · Esc pause\n- 🦘\n- 🌊\n- 👃\n- 🐱\n\nPOP-UP MESSAGES THAT CAME AND WENT:\n- Nice view: the big red barn  +8 🐾\n- You spotted a sneaky garden gnome  +12 🐾\n\nSOUNDS SINCE YOUR LAST TURN:\n- a whisker ping (×2)\n- a \"found it\" chime\n- wind rushing past\n- a chime (×2)",
+     "tries": "turn right 70, hold s 0.8, press v, wait 3, wait 3, hold w+d 0.8, hold s+d 0.5, hold s+d 1, turn left 100, hold w 3",
+     "picture": "farm-mice-step1.jpg",
+     "gate": [],
+     "holding": null,
+     "otherJob": null
+    }
+   ],
+   "pageErrors": [],
+   "error": null
+  },
+  {
+   "n": 3,
+   "date": "2026-12-11",
+   "result": "stuck",
+   "stuck": [
+    0
+   ],
+   "why": "",
+   "done": false,
+   "actions": 40,
+   "steps": [],
+   "barriers": [
+    {
+     "step": 0,
+     "kind": "find",
+     "meant": null,
+     "think": "I haven't looked in the big yard near the well and tractor.",
+     "see": "In the hen pen. House and garden ahead.",
+     "screen": "WORDS ON THE SCREEN:\n- 584\n- Appletree Farm\n- Walk the chicks home: 1 of 4 🐤\n- ✓ Spot 4 animals — 4/4\n- ○ Take 2 photos — 0/2\n- Press C. Point at an animal. Click.\n- ○ Pick up 2 treasures — 0/2\n- ←↑↓→/WASD move · Space jump · E do it · V meow · C photo · Esc pause\n- 🦘\n- 🌊\n- 👃\n- 🐱\n\nSOUNDS SINCE YOUR LAST TURN:\n- (none)",
+     "tries": "turn right 150, hold w+a 0.5, hold w 2.5, hold w 0.8, hold d 1, hold s 0.8, turn right 120, press e, turn right 90, turn left 100",
+     "picture": "farm-mice-step1.jpg",
+     "gate": [
+      "farm-chicks"
+     ],
+     "holding": null,
+     "otherJob": null
+    }
+   ],
+   "pageErrors": [],
+   "error": null
+  }
+ ]
+}

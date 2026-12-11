@@ -1,0 +1,92 @@
+{
+ "id": "treehouse-day-acorns",
+ "runs": [
+  {
+   "n": 1,
+   "date": "2026-12-11",
+   "result": "stuck",
+   "stuck": [
+    0
+   ],
+   "why": "",
+   "done": false,
+   "actions": 40,
+   "steps": [],
+   "barriers": [
+    {
+     "step": 0,
+     "kind": "find",
+     "meant": null,
+     "think": "Go back a bit and then well round to the left of the post.",
+     "see": "Same spot after jumping. This post keeps catching me.",
+     "screen": "WORDS ON THE SCREEN:\n- 517\n- Treehouse Village\n- Race: ring 5/5\n- ○ Dig up a treasure\n- Stand still to sniff. Follow the paw prints. Dig!\n- ○ Take 2 photos — 0/2\n- ○ Play with a yarn ball\n- ✨\n- Something is twinkling! Go and see.\n- ←↑↓→/WASD move · Space jump · E do it · V meow · C photo · Esc pause\n- 🦘\n- 🌊\n- 👃\n- 🐱\n\nSOUNDS SINCE YOUR LAST TURN:\n- a whisker ping (×3)",
+     "tries": "turn right 90, hold w 2.5, turn right 5, hold w 2.2, hold d 0.4, hold w 2, hold d 0.9, hold w 1.5, hold w+space 1.2, hold s+a 1",
+     "picture": "treehouse-day-acorns-step1.jpg",
+     "gate": [],
+     "holding": null,
+     "otherJob": null
+    }
+   ],
+   "pageErrors": [],
+   "error": null
+  },
+  {
+   "n": 2,
+   "date": "2026-12-11",
+   "result": "stuck",
+   "stuck": [
+    0
+   ],
+   "why": "",
+   "done": false,
+   "actions": 40,
+   "steps": [],
+   "barriers": [
+    {
+     "step": 0,
+     "kind": "find",
+     "meant": null,
+     "think": "From here there may be a gap.",
+     "see": "I can see the hoop by the big tree trunk, right of the pole.",
+     "screen": "WORDS ON THE SCREEN:\n- 517\n- Treehouse Village\n- Race: ring 5/5\n- ○ Dig up a treasure\n- Stand still to sniff. Follow the paw prints. Dig!\n- ○ Visit 2 special places — 0/2\n- ○ Play with a yarn ball\n- ←↑↓→/WASD move · Space jump · E do it · V meow · C photo · Esc pause\n- 🦘\n- 🌊\n- 👃\n- 🐱\n\nSOUNDS SINCE YOUR LAST TURN:\n- a whisker ping",
+     "tries": "turn left 28, hold s 0.8, turn right 28, hold a 0.8, hold w 1.8, turn left 45, hold w 1.3, hold s 2, turn right 20, turn right 13",
+     "picture": "treehouse-day-acorns-step1.jpg",
+     "gate": [],
+     "holding": null,
+     "otherJob": null
+    }
+   ],
+   "pageErrors": [],
+   "error": null
+  },
+  {
+   "n": 3,
+   "date": "2026-12-11",
+   "result": "stuck",
+   "stuck": [
+    0
+   ],
+   "why": "",
+   "done": false,
+   "actions": 40,
+   "steps": [],
+   "barriers": [
+    {
+     "step": 0,
+     "kind": "find",
+     "meant": null,
+     "think": "Last ring is behind me to the left.",
+     "see": "5/5! The last one is on the left-bottom of the map.",
+     "screen": "WORDS ON THE SCREEN:\n- 556\n- Treehouse Village\n- Race: ring 5/5\n- ✓ Dig up a treasure\n- ○ Take 2 photos — 0/2\n- Press C. Point at an animal. Click.\n- ○ Visit 2 special places — 0/2\n- ←↑↓→/WASD move · Space jump · E do it · V meow · C photo · Esc pause\n- 🦘\n- 🌊\n- 👃\n- 🐱\n\nSOUNDS SINCE YOUR LAST TURN:\n- (none)",
+     "tries": "hold w 2.4, hold w+space 1.3, turn left 173, hold w 2.4, turn left 21, hold w+space 1.8, turn left 100, turn left 12, hold w+space 1, turn left 137",
+     "picture": "treehouse-day-acorns-step1.jpg",
+     "gate": [],
+     "holding": null,
+     "otherJob": null
+    }
+   ],
+   "pageErrors": [],
+   "error": null
+  }
+ ]
+}

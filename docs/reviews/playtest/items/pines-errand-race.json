@@ -1,0 +1,106 @@
+{
+ "id": "pines-errand-race",
+ "runs": [
+  {
+   "n": 1,
+   "date": "2026-12-11",
+   "result": "stuck",
+   "stuck": [
+    0
+   ],
+   "why": "",
+   "done": false,
+   "actions": 40,
+   "steps": [],
+   "barriers": [
+    {
+     "step": 0,
+     "kind": "find",
+     "meant": null,
+     "think": "Something special is happening there. Maybe the UFO!",
+     "see": "A big beam of white light on the right.",
+     "screen": "WORDS ON THE SCREEN:\n- 617\n- The Pines and Swamp\n- ✓ Pick up 2 treasures — 2/2\n- ○ Spot 4 animals — 2/4\n- Walk near a bird, a mouse or a squirrel.\n- ○ Dig up a treasure\n- ←↑↓→/WASD move · Space jump · E do it · V meow · C photo · Esc pause\n- 🦘\n- 🌊\n- 👃\n- 🐱\n\nSOUNDS SINCE YOUR LAST TURN:\n- (none)",
+     "tries": "hold w 4, hold w 1.3, press e, press 1, press 1, press e, turn right 60, hold w 3.5, turn right 45, turn right 30",
+     "picture": "pines-errand-race-step1.jpg",
+     "gate": [],
+     "holding": null,
+     "otherJob": null
+    }
+   ],
+   "pageErrors": [],
+   "error": null
+  },
+  {
+   "n": 2,
+   "date": "2026-12-11",
+   "result": "stuck",
+   "stuck": [
+    1
+   ],
+   "why": "",
+   "done": false,
+   "actions": 57,
+   "steps": [
+    {
+     "step": 0,
+     "kind": "find",
+     "result": "confused",
+     "actions": 17
+    }
+   ],
+   "barriers": [
+    {
+     "step": 1,
+     "kind": "errand",
+     "meant": null,
+     "think": "I keep seeing these blue paw prints. Maybe they lead to someone who needs help.",
+     "see": "Blue paw prints go off to the right. Sardine has gone.",
+     "screen": "WORDS ON THE SCREEN:\n- 741\n- The Pines and Swamp\n- ✓ Spot 4 animals — 4/4\n- ○ Take 2 photos — 0/2\n- Press C. Point at an animal. Click.\n- ○ Say hello to 3 cats — 2/3\n- ←↑↓→/WASD move · Space jump · E do it · V meow · C photo · Esc pause\n- 🦘\n- 🌊\n- 👃\n- 🐱\n\nSOUNDS SINCE YOUR LAST TURN:\n- (none)",
+     "tries": "turn left 18, hold w 3.5, turn right 17, hold w 1.8, turn right 32, hold w 1.7, turn right 155, hold w+d 0.5, hold w 2.2, turn right 65",
+     "picture": "pines-errand-race-step2.jpg",
+     "gate": [],
+     "holding": null,
+     "otherJob": null
+    }
+   ],
+   "pageErrors": [],
+   "error": null
+  },
+  {
+   "n": 3,
+   "date": "2026-12-11",
+   "result": "stuck",
+   "stuck": [
+    1
+   ],
+   "why": "",
+   "done": false,
+   "actions": 53,
+   "steps": [
+    {
+     "step": 0,
+     "kind": "find",
+     "result": "confused",
+     "actions": 13
+    }
+   ],
+   "barriers": [
+    {
+     "step": 1,
+     "kind": "errand",
+     "meant": null,
+     "think": "Run there.",
+     "see": "Turned toward ring 3.",
+     "screen": "WORDS ON THE SCREEN:\n- 550\n- The Pines and Swamp\n- Race: ring 3/5\n- ✓ Spot 4 animals — 4/4\n- ○ Pick up 2 treasures — 1/2\n- Find something shiny. Press E.\n- ○ Take 2 photos — 0/2\n- ○ Zoomies race\n- You spotted a busy squirrel +5 🐾\n- ←↑↓→/WASD move · Space jump · E do it · V meow · C photo · Esc pause\n- 🦘\n- 🌊\n- 👃\n- 🐱\n\nPOP-UP MESSAGES THAT CAME AND WENT:\n- You spotted a busy squirrel  +5 🐾\n\nSOUNDS SINCE YOUR LAST TURN:\n- wind rushing past\n- a chime\n- a whisker ping",
+     "tries": "hold w 4, hold w 4, hold w 3, hold w 4, press q, hold w 3, turn right 7, hold w+space 1.2, turn right 155, hold w 4",
+     "picture": "pines-errand-race-step2.jpg",
+     "gate": [],
+     "holding": null,
+     "otherJob": null
+    }
+   ],
+   "pageErrors": [],
+   "error": null
+  }
+ ]
+}

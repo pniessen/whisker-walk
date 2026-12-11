@@ -1,0 +1,183 @@
+{
+ "id": "seaside-flag",
+ "runs": [
+  {
+   "n": 1,
+   "date": "2026-12-11",
+   "result": "stuck",
+   "stuck": [
+    0
+   ],
+   "why": "",
+   "done": true,
+   "actions": 61,
+   "steps": [
+    {
+     "step": 0,
+     "kind": "find",
+     "result": "blocked",
+     "actions": 25
+    },
+    {
+     "step": 1,
+     "kind": "listen",
+     "result": "unaided",
+     "actions": 6
+    },
+    {
+     "step": 2,
+     "kind": "sneak",
+     "result": "unaided",
+     "actions": 2
+    },
+    {
+     "step": 3,
+     "kind": "hunt",
+     "result": "unaided",
+     "actions": 1
+    },
+    {
+     "step": 4,
+     "kind": "carry",
+     "result": "confused",
+     "actions": 23
+    }
+   ],
+   "barriers": [
+    {
+     "step": 0,
+     "kind": "find",
+     "meant": null,
+     "think": "Go to it.",
+     "see": "Twinkle ahead on the shore.",
+     "screen": "WORDS ON THE SCREEN:\n- 590\n- Seaside\n- ○ Sit in a box\n- Walk into a cardboard box and stop.\n- ○ Dig up a treasure\n- ○ Pick up 2 treasures — 0/2\n- You spotted a wandering stray cat +5 🐾\n- ←↑↓→/WASD move · Space jump · E do it · V meow · C photo · Esc pause\n- 🦘\n- 🌊\n- 👃\n- 🐱\n\nPOP-UP MESSAGES THAT CAME AND WENT:\n- You spotted a wandering stray cat  +5 🐾\n\nSOUNDS SINCE YOUR LAST TURN:\n- a splash (×7)\n- a \"found it\" chime\n- a chime\n- a whisker ping (×2)\n- a cat calling (ahead or behind)",
+     "tries": "hold d 0.8, press e, hold w 2.5, turn right 17, hold w 1.7, press e, turn left 22, hold w 2, turn left 25, hold w 1.5",
+     "picture": "seaside-flag-step1.jpg",
+     "gate": [],
+     "holding": null,
+     "otherJob": null
+    }
+   ],
+   "pageErrors": [],
+   "error": null
+  },
+  {
+   "n": 2,
+   "date": "2026-12-11",
+   "result": "stuck",
+   "stuck": [
+    2,
+    4
+   ],
+   "why": "",
+   "done": true,
+   "actions": 64,
+   "steps": [
+    {
+     "step": 0,
+     "kind": "find",
+     "result": "unaided",
+     "actions": 4
+    },
+    {
+     "step": 1,
+     "kind": "listen",
+     "result": "unaided",
+     "actions": 4
+    },
+    {
+     "step": 2,
+     "kind": "sneak",
+     "result": "blocked",
+     "actions": 25
+    },
+    {
+     "step": 3,
+     "kind": "hunt",
+     "result": "unaided",
+     "actions": 2
+    },
+    {
+     "step": 4,
+     "kind": "carry",
+     "result": "blocked",
+     "actions": 25
+    }
+   ],
+   "barriers": [
+    {
+     "step": 2,
+     "kind": "sneak",
+     "meant": "Creep up while the gull looks away.",
+     "think": "Stay hidden until the gull turns right.",
+     "see": "I went through the gap. I can't see my cat, it must be behind the door. Gull faces me.",
+     "screen": "WORDS ON THE SCREEN:\n- 525\n- Seaside\n- A gull stole the flag off a sand castle, and the little boy is sad.\n- Creep up while the gull looks away.\n- 🏖️\n- ○\n- ○\n- ○\n- ←↑↓→/WASD move · Space jump · E do it · V meow · C photo · Esc pause\n- 🦘\n- 🌊\n- 👃\n- 🐱\n\nSOUNDS SINCE YOUR LAST TURN:\n- (none)",
+     "tries": "wait 2, wait 1.5, hold shift+w 1.8, hold shift+d 0.8, wait 2.5, wait 1.5, wait 1.5, hold shift+a 0.8, hold shift+w 1.6, wait 2.5",
+     "picture": "seaside-flag-step3.jpg",
+     "gate": [],
+     "holding": null,
+     "otherJob": null
+    },
+    {
+     "step": 4,
+     "kind": "carry",
+     "meant": "{Act} to pick up the flag. Follow the boy back.",
+     "think": "Go to the pin and find the boy.",
+     "see": "Another small castle by my feet, and the pin is a little ahead.",
+     "screen": "WORDS ON THE SCREEN:\n- 552\n- Seaside\n- A gull stole the flag off a sand castle, and the little boy is sad.\n- Press E to pick up the flag. Follow the boy back.\n- 🏖️\n- 🤫\n- 🐾\n- ○\n- E — put the flag down\n- ←↑↓→/WASD move · Space jump · E do it · V meow · C photo · Esc pause\n- 🦘\n- 🌊\n- 👃\n- 🐱\n\nSOUNDS SINCE YOUR LAST TURN:\n- a cat calling (ahead or behind)",
+     "tries": "hold w 2, turn left 180, turn right 22, hold w 1.8, turn right 165, hold w 1.8, turn left 10, hold w 1.5, turn right 80, hold w 1",
+     "picture": "seaside-flag-step5.jpg",
+     "gate": [],
+     "holding": "seaside-flag",
+     "otherJob": null
+    }
+   ],
+   "pageErrors": [],
+   "error": null
+  },
+  {
+   "n": 3,
+   "date": "2026-12-11",
+   "result": "passed",
+   "stuck": [],
+   "why": "",
+   "done": true,
+   "actions": 40,
+   "steps": [
+    {
+     "step": 0,
+     "kind": "find",
+     "result": "unaided",
+     "actions": 4
+    },
+    {
+     "step": 1,
+     "kind": "listen",
+     "result": "unaided",
+     "actions": 5
+    },
+    {
+     "step": 2,
+     "kind": "sneak",
+     "result": "unaided",
+     "actions": 1
+    },
+    {
+     "step": 3,
+     "kind": "hunt",
+     "result": "unaided",
+     "actions": 1
+    },
+    {
+     "step": 4,
+     "kind": "carry",
+     "result": "confused",
+     "actions": 25
+    }
+   ],
+   "barriers": [],
+   "pageErrors": [],
+   "error": null
+  }
+ ]
+}

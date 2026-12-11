@@ -1,0 +1,94 @@
+{
+ "id": "reef-errand-race",
+ "runs": [
+  {
+   "n": 1,
+   "date": "2026-12-11",
+   "result": "stuck",
+   "stuck": [
+    0
+   ],
+   "why": "",
+   "done": false,
+   "actions": 40,
+   "steps": [],
+   "barriers": [
+    {
+     "step": 0,
+     "kind": "find",
+     "meant": null,
+     "think": "He likes me. Maybe he'll say what the errand is if I wait.",
+     "see": "Marlo shows a pink heart and 'Marlo has an errand'.",
+     "screen": "WORDS ON THE SCREEN:\n- 527\n- The Reef\n- ○ Take 2 photos — 0/2\n- Press C. Point at an animal. Click.\n- ○ Dig up a treasure\n- ○ Pick up 2 treasures — 0/2\n- Watch the housewarming again\n- ←↑↓→/WASD swim · hold Space to float up · E do it · V meow · C photo · Esc pause\n- Marlo’s errand of the day: go and see him.\n- 🦘\n- 🌊\n- 👃\n- 🐱\n\nSOUNDS SINCE YOUR LAST TURN:\n- (none)",
+     "tries": "hold w 1.2, click Hop off the seal, hold s 0.8, press e, turn left 150, hold w+d 1, hold w 0.7, hold a 0.5, press v, wait 4",
+     "picture": "reef-errand-race-step1.jpg",
+     "gate": [],
+     "holding": null,
+     "otherJob": null
+    }
+   ],
+   "pageErrors": [],
+   "error": null
+  },
+  {
+   "n": 2,
+   "date": "2026-12-11",
+   "result": "stuck",
+   "stuck": [
+    0
+   ],
+   "why": "",
+   "done": false,
+   "actions": 40,
+   "steps": [],
+   "barriers": [
+    {
+     "step": 0,
+     "kind": "find",
+     "meant": null,
+     "think": "I want to go back to digging.",
+     "see": "I'm riding a seal. \"Hop off the seal\".",
+     "screen": "WORDS ON THE SCREEN:\n- 542\n- The Reef\n- ○ Play with a yarn ball\n- The yarn ball is on the open sand. Bat it 4 times.\n- ○ Take 2 photos — 0/2\n- ○ Dig up a treasure\n- You rode a seal! It paddled you round the reef. +12 🐾\n- Watch the housewarming again\n- ←↑↓→/WASD swim · hold Space to float up · E do it · V meow · C photo · Esc pause\n- Hold on! Steer gently with the stick.\n- Marlo’s errand of the day: go and see him.\n- 🦘\n- 🌊\n- 👃\n- 🐱\n\nSOUNDS SINCE YOUR LAST TURN:\n- a soft thud",
+     "tries": "click click to snap, click 📷 click to snap · C to lower, press enter, press space, press c, hold w 1, hold w 2, hold w 2.5, press e, press e",
+     "picture": "reef-errand-race-step1.jpg",
+     "gate": [],
+     "holding": null,
+     "otherJob": null
+    }
+   ],
+   "pageErrors": [],
+   "error": null
+  },
+  {
+   "n": 3,
+   "date": "2026-12-11",
+   "result": "stuck",
+   "stuck": [
+    0
+   ],
+   "why": "",
+   "done": false,
+   "actions": 40,
+   "steps": [],
+   "barriers": [
+    {
+     "step": 0,
+     "kind": "find",
+     "meant": null,
+     "think": "Explore toward the glowing place, maybe the Sealab.",
+     "see": "Sand, rocks and coral ahead, a glowing place far off.",
+     "screen": "WORDS ON THE SCREEN:\n- 527\n- The Reef\n- ○ Take 2 photos — 0/2\n- Press C. Point at an animal. Click.\n- ○ Dig up a treasure\n- ○ Play with a yarn ball\n- ←↑↓→/WASD swim · hold Space to float up · E do it · V meow · C photo · Esc pause\n- Marlo’s errand of the day: go and see him.\n- 🦘\n- 🌊\n- 👃\n- 🐱\n\nSOUNDS SINCE YOUR LAST TURN:\n- wind rushing past",
+     "tries": "press e, turn left 180, hold w 3.5, turn right 80, hold d 0.8, press v, wait 2, turn right 90, hold w 3, hold w 4",
+     "picture": "reef-errand-race-step1.jpg",
+     "gate": [
+      "reef-snail"
+     ],
+     "holding": null,
+     "otherJob": null
+    }
+   ],
+   "pageErrors": [],
+   "error": null
+  }
+ ]
+}

@@ -1,0 +1,92 @@
+{
+ "id": "moon-day-rocket",
+ "runs": [
+  {
+   "n": 1,
+   "date": "2026-12-11",
+   "result": "stuck",
+   "stuck": [
+    0
+   ],
+   "why": "",
+   "done": false,
+   "actions": 40,
+   "steps": [],
+   "barriers": [
+    {
+     "step": 0,
+     "kind": "find",
+     "meant": null,
+     "think": "Keep going.",
+     "see": "Star ahead.",
+     "screen": "WORDS ON THE SCREEN:\n- 597\n- The Moon\n- ←↑↓→/WASD move · Space jump · E do it · V meow · C photo · Esc pause\n- 🦘\n- 🌊\n- 👃\n- 🐱\n- Write another postcard at the Message Desk, about 55 m to your left.\n- 55 m\n\nSOUNDS SINCE YOUR LAST TURN:\n- (none)",
+     "tries": "hold w+a 1, hold w 2, hold w+a 1.2, press e, hold w 4, hold w 3, press v, turn left 45, hold w+space 0.6, hold w 1.5",
+     "picture": "moon-day-rocket-step1.jpg",
+     "gate": [],
+     "holding": null,
+     "otherJob": null
+    }
+   ],
+   "pageErrors": [],
+   "error": null
+  },
+  {
+   "n": 2,
+   "date": "2026-12-11",
+   "result": "stuck",
+   "stuck": [
+    0
+   ],
+   "why": "",
+   "done": false,
+   "actions": 40,
+   "steps": [],
+   "barriers": [
+    {
+     "step": 0,
+     "kind": "find",
+     "meant": null,
+     "think": "Walk and listen for beeps.",
+     "see": "Facing the dots way.",
+     "screen": "WORDS ON THE SCREEN:\n- 599\n- The Moon\n- ←↑↓→/WASD move · Space jump · E do it · V meow · C photo · Esc pause\n- 🦘\n- 🌊\n- 👃\n- 🐱\n- Write another postcard at the Message Desk, about 65 m behind you.\n- 65 m\n\nSOUNDS SINCE YOUR LAST TURN:\n- wind rushing past",
+     "tries": "hold w 3.5, hold s 2, hold w 1.8, hold w 2, turn right 40, hold w 3.5, press v, hold w 3.5, turn right 40, hold w 4",
+     "picture": "moon-day-rocket-step1.jpg",
+     "gate": [],
+     "holding": null,
+     "otherJob": null
+    }
+   ],
+   "pageErrors": [],
+   "error": null
+  },
+  {
+   "n": 3,
+   "date": "2026-12-11",
+   "result": "stuck",
+   "stuck": [
+    0
+   ],
+   "why": "",
+   "done": false,
+   "actions": 40,
+   "steps": [],
+   "barriers": [
+    {
+     "step": 0,
+     "kind": "find",
+     "meant": null,
+     "think": "Jump the rock and go on.",
+     "see": "Rocket close ahead, a rock in front.",
+     "screen": "WORDS ON THE SCREEN:\n- 577\n- The Moon\n- ←↑↓→/WASD move · Space jump · E do it · V meow · C photo · Esc pause\n- 🦘\n- 🌊\n- 👃\n- 🐱\n- Post the new postcard in the rocket, about 25 m ahead.\n\nSOUNDS SINCE YOUR LAST TURN:\n- a whoosh\n- a whisker ping (×2)\n- a soft thud",
+     "tries": "turn left 15, hold w 2.5, hold w 1.5, turn left 65, hold w 3, hold w 4, hold w 4, turn left 45, hold w 4, hold w+space 1",
+     "picture": "moon-day-rocket-step1.jpg",
+     "gate": [],
+     "holding": null,
+     "otherJob": null
+    }
+   ],
+   "pageErrors": [],
+   "error": null
+  }
+ ]
+}

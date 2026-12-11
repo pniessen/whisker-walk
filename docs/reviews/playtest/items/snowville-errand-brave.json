@@ -1,0 +1,92 @@
+{
+ "id": "snowville-errand-brave",
+ "runs": [
+  {
+   "n": 1,
+   "date": "2026-12-11",
+   "result": "stuck",
+   "stuck": [
+    0
+   ],
+   "why": "",
+   "done": false,
+   "actions": 40,
+   "steps": [],
+   "barriers": [
+    {
+     "step": 0,
+     "kind": "find",
+     "meant": null,
+     "think": "V meows hello.",
+     "see": "Near the white cat and person.",
+     "screen": "WORDS ON THE SCREEN:\n- 532\n- Snowville\n- ○ Take 2 photos — 0/2\n- Press C. Point at an animal. Click.\n- ○ Dig up a treasure\n- ○ Say hello to 3 cats — 0/3\n- ←↑↓→/WASD move · Space jump · E do it · V meow · C photo · Esc pause\n- 🦘\n- 🌊\n- 👃\n- 🐱\n\nSOUNDS SINCE YOUR LAST TURN:\n- a cat meows\n- a chime\n- a dog barks",
+     "tries": "press e, turn left 100, hold w 2, turn left 35, hold w 1, turn left 55, hold w 1.2, hold w 1.8, hold w 1.4, press v",
+     "picture": "snowville-errand-brave-step1.jpg",
+     "gate": [],
+     "holding": null,
+     "otherJob": null
+    }
+   ],
+   "pageErrors": [],
+   "error": null
+  },
+  {
+   "n": 2,
+   "date": "2026-12-11",
+   "result": "stuck",
+   "stuck": [
+    0
+   ],
+   "why": "",
+   "done": false,
+   "actions": 40,
+   "steps": [],
+   "barriers": [
+    {
+     "step": 0,
+     "kind": "find",
+     "meant": null,
+     "think": "Walk a little.",
+     "see": "Facing the star.",
+     "screen": "WORDS ON THE SCREEN:\n- 594\n- Snowville\n- ○ Say hello to 3 cats — 1/3\n- Walk up to a cat. Press E.\n- ○ Visit 2 special places — 1/2\n- ○ Pick up 2 treasures — 1/2\n- 🏠\n- Press Esc when you want to go home.\n- ←↑↓→/WASD move · Space jump · E do it · V meow · C photo · Esc pause\n- 🦘\n- 🌊\n- 👃\n- 🐱\n\nSOUNDS SINCE YOUR LAST TURN:\n- (none)",
+     "tries": "hold w 2, hold w 2, turn right 50, hold w 2.5, turn left 30, hold w 1.8, turn left 50, hold w 1, turn left 45, hold w 0.7",
+     "picture": "snowville-errand-brave-step1.jpg",
+     "gate": [],
+     "holding": null,
+     "otherJob": null
+    }
+   ],
+   "pageErrors": [],
+   "error": null
+  },
+  {
+   "n": 3,
+   "date": "2026-12-11",
+   "result": "stuck",
+   "stuck": [
+    0
+   ],
+   "why": "",
+   "done": false,
+   "actions": 40,
+   "steps": [],
+   "barriers": [
+    {
+     "step": 0,
+     "kind": "find",
+     "meant": null,
+     "think": "Maybe it is a treasure to dig up.",
+     "see": "A little brown mound in the snow ahead, past a flag string.",
+     "screen": "WORDS ON THE SCREEN:\n- 546\n- Snowville\n- ○ Say hello to 3 cats — 1/3\n- Walk up to a cat. Press E.\n- ○ Dig up a treasure\n- ○ Take 2 photos — 0/2\n- You spotted a friendly robin +5 🐾\n- E — dig it up\n- ←↑↓→/WASD move · Space jump · E do it · V meow · C photo · Esc pause\n- 🦘\n- 🌊\n- 👃\n- 🐱\n\nPOP-UP MESSAGES THAT CAME AND WENT:\n- You spotted a friendly robin  +5 🐾\n\nSOUNDS SINCE YOUR LAST TURN:\n- a chime",
+     "tries": "hold w 1.5, hold w+d 0.8, turn left 130, turn right 35, hold w 3, turn left 110, hold w 3, turn right 45, hold w 2, hold w 1.2",
+     "picture": "snowville-errand-brave-step1.jpg",
+     "gate": [],
+     "holding": null,
+     "otherJob": null
+    }
+   ],
+   "pageErrors": [],
+   "error": null
+  }
+ ]
+}

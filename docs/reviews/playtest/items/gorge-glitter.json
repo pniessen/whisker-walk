@@ -1,0 +1,181 @@
+{
+ "id": "gorge-glitter",
+ "runs": [
+  {
+   "n": 1,
+   "date": "2026-12-11",
+   "result": "stuck",
+   "stuck": [
+    1
+   ],
+   "why": "",
+   "done": true,
+   "actions": 71,
+   "steps": [
+    {
+     "step": 0,
+     "kind": "find",
+     "result": "confused",
+     "actions": 23
+    },
+    {
+     "step": 1,
+     "kind": "listen",
+     "result": "blocked",
+     "actions": 25
+    },
+    {
+     "step": 2,
+     "kind": "repeat",
+     "result": "confused",
+     "actions": 14
+    },
+    {
+     "step": 3,
+     "kind": "reach",
+     "result": "unaided",
+     "actions": 5
+    }
+   ],
+   "barriers": [
+    {
+     "step": 1,
+     "kind": "listen",
+     "meant": "Follow the little lights up to the cave.",
+     "think": "Follow dots.",
+     "see": "On the ledge.",
+     "screen": "WORDS ON THE SCREEN:\n- 533\n- The Gorge\n- Something glitters at the back of the Glitter Cave. Copy its chimes to reach it!\n- Follow the little lights up to the cave.\n- ○\n- ○\n- ○\n- ←↑↓→/WASD move · Space jump · E do it · V meow · C photo · Esc pause\n- 🦘\n- 🌊\n- 👃\n- 🐱\n\nSOUNDS SINCE YOUR LAST TURN:\n- wind rushing past",
+     "tries": "hold w+d 1.5, hold w 2.5, hold w 2.5, hold w 1.4, turn left 55, hold w 0.9, turn left 110, hold w 3, hold w+a 0.5, hold w 3.5",
+     "picture": "gorge-glitter-step2.jpg",
+     "gate": [],
+     "holding": null,
+     "otherJob": null
+    }
+   ],
+   "pageErrors": [],
+   "error": null
+  },
+  {
+   "n": 2,
+   "date": "2026-12-11",
+   "result": "stuck",
+   "stuck": [
+    1
+   ],
+   "why": "",
+   "done": true,
+   "actions": 57,
+   "steps": [
+    {
+     "step": 0,
+     "kind": "find",
+     "result": "unaided",
+     "actions": 12
+    },
+    {
+     "step": 1,
+     "kind": "listen",
+     "result": "blocked",
+     "actions": 25
+    },
+    {
+     "step": 2,
+     "kind": "repeat",
+     "result": "unaided",
+     "actions": 12
+    },
+    {
+     "step": 3,
+     "kind": "reach",
+     "result": "unaided",
+     "actions": 4
+    }
+   ],
+   "barriers": [
+    {
+     "step": 1,
+     "kind": "listen",
+     "meant": "Follow the little lights up to the cave.",
+     "think": "Keep going.",
+     "see": "Up the ramp.",
+     "screen": "WORDS ON THE SCREEN:\n- 541\n- The Gorge\n- Something glitters at the back of the Glitter Cave. Copy its chimes to reach it!\n- Follow the little lights up to the cave.\n- ○\n- ○\n- ○\n- ←↑↓→/WASD move · Space jump · E do it · V meow · C photo · Esc pause\n- 🦘\n- 🌊\n- 👃\n- 🐱\n\nSOUNDS SINCE YOUR LAST TURN:\n- wind rushing past",
+     "tries": "turn left 60, hold w 3.5, hold d 0.4, hold w 4, hold w+d 1.2, turn right 60, hold w 1.3, turn right 140, hold w 4, hold w 2.5",
+     "picture": "gorge-glitter-step2.jpg",
+     "gate": [],
+     "holding": null,
+     "otherJob": null
+    }
+   ],
+   "pageErrors": [],
+   "error": null
+  },
+  {
+   "n": 3,
+   "date": "2026-12-11",
+   "result": "stuck",
+   "stuck": [
+    1,
+    2
+   ],
+   "why": "",
+   "done": true,
+   "actions": 70,
+   "steps": [
+    {
+     "step": 0,
+     "kind": "find",
+     "result": "confused",
+     "actions": 13
+    },
+    {
+     "step": 1,
+     "kind": "listen",
+     "result": "blocked",
+     "actions": 25
+    },
+    {
+     "step": 2,
+     "kind": "repeat",
+     "result": "blocked",
+     "actions": 25
+    },
+    {
+     "step": 3,
+     "kind": "reach",
+     "result": "unaided",
+     "actions": 3
+    }
+   ],
+   "barriers": [
+    {
+     "step": 1,
+     "kind": "listen",
+     "meant": "Follow the little lights up to the cave.",
+     "think": "Maybe those cats need something. Go look.",
+     "see": "Two red cats sit by a rock at the end. The lights loop back to the left.",
+     "screen": "WORDS ON THE SCREEN:\n- 519\n- The Gorge\n- Something glitters at the back of the Glitter Cave. Copy its chimes to reach it!\n- Follow the little lights up to the cave.\n- ○\n- ○\n- ○\n- ←↑↓→/WASD move · Space jump · E do it · V meow · C photo · Esc pause\n- 🦘\n- 🌊\n- 👃\n- 🐱\n\nSOUNDS SINCE YOUR LAST TURN:\n- wind rushing past",
+     "tries": "turn right 150, turn right 30, hold w 2, hold s 2.2, hold s 0.7, hold a 0.8, hold w 1.5, hold w 4, hold w 3, hold w 2",
+     "picture": "gorge-glitter-step2.jpg",
+     "gate": [],
+     "holding": null,
+     "otherJob": null
+    },
+    {
+     "step": 2,
+     "kind": "repeat",
+     "meant": "Touch the crystals in the order they lit.",
+     "think": "Step back into it and see what happens.",
+     "see": "The blue crystal is just behind me.",
+     "screen": "WORDS ON THE SCREEN:\n- 519\n- The Gorge\n- Something glitters at the back of the Glitter Cave. Copy its chimes to reach it!\n- Touch the crystals in the order they lit.\n- 👂\n- ○\n- ○\n- ←↑↓→/WASD move · Space jump · E do it · V meow · C photo · Esc pause\n- 🦘\n- 🌊\n- 👃\n- 🐱\n\nSOUNDS SINCE YOUR LAST TURN:\n- a thump-thump (close, ahead or behind)",
+     "tries": "hold w 0.4, wait 2, hold a+w 0.9, hold s 0.5, wait 4, hold d+s 0.3, turn right 180, turn right 180, hold w 1, hold s+d 0.4",
+     "picture": "gorge-glitter-step3.jpg",
+     "gate": [],
+     "holding": null,
+     "otherJob": null
+    }
+   ],
+   "pageErrors": [],
+   "error": null
+  }
+ ]
+}

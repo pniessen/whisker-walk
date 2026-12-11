@@ -1,0 +1,113 @@
+{
+ "id": "story-mochi-hush",
+ "runs": [
+  {
+   "n": 1,
+   "date": "2026-12-11",
+   "result": "stuck",
+   "stuck": [
+    1
+   ],
+   "why": "",
+   "done": false,
+   "actions": 30,
+   "steps": [
+    {
+     "step": 0,
+     "kind": "find",
+     "result": "unaided",
+     "actions": 5
+    }
+   ],
+   "barriers": [
+    {
+     "step": 1,
+     "kind": "story",
+     "meant": null,
+     "think": "Go on.",
+     "see": "Bench ahead.",
+     "screen": "WORDS ON THE SCREEN:\n- 672\n- City Park\n- ✓ Get a head scratch\n- ○ Knock 3 things over — 0/3\n- Walk up to a pot or a bin. Press E.\n- ○ Say hello to 3 cats — 1/3\n- ←↑↓→/WASD move · Space jump · E do it · V meow · C photo · Esc pause\n- 🦘\n- 🌊\n- 👃\n- 🐱\n\nSOUNDS SINCE YOUR LAST TURN:\n- a trill (×6)\n- wind rushing past",
+     "tries": "press c, click click to snap, press c, hold w 3, press e, turn right 60, hold w+d 0.5, hold w 4, hold w+d 1, hold w 2.5",
+     "picture": "story-mochi-hush-step2.jpg",
+     "gate": [],
+     "holding": null,
+     "otherJob": null
+    }
+   ],
+   "pageErrors": [],
+   "error": null
+  },
+  {
+   "n": 2,
+   "date": "2026-12-11",
+   "result": "stuck",
+   "stuck": [
+    1
+   ],
+   "why": "",
+   "done": false,
+   "actions": 30,
+   "steps": [
+    {
+     "step": 0,
+     "kind": "find",
+     "result": "unaided",
+     "actions": 5
+    }
+   ],
+   "barriers": [
+    {
+     "step": 1,
+     "kind": "story",
+     "meant": null,
+     "think": "Maybe something is at the birdbath.",
+     "see": "Pin is right by me on the map. Birdbath and flowers ahead.",
+     "screen": "WORDS ON THE SCREEN:\n- 560\n- City Park\n- ○ Sit in a box\n- Walk into a cardboard box and stop.\n- ✓ Spot 4 animals — 4/4\n- ○ Play with a yarn ball\n- ←↑↓→/WASD move · Space jump · E do it · V meow · C photo · Esc pause\n- 🦘\n- 🌊\n- 👃\n- 🐱\n\nSOUNDS SINCE YOUR LAST TURN:\n- a trill (×6)\n- wind rushing past",
+     "tries": "press c, click click to snap, press c, hold s 0.4, press e, turn left 90, hold w 1.8, hold w+d 2, hold w+d 1.2, hold w 2",
+     "picture": "story-mochi-hush-step2.jpg",
+     "gate": [],
+     "holding": null,
+     "otherJob": null
+    }
+   ],
+   "pageErrors": [],
+   "error": null
+  },
+  {
+   "n": 3,
+   "date": "2026-12-11",
+   "result": "stuck",
+   "stuck": [
+    1
+   ],
+   "why": "",
+   "done": false,
+   "actions": 33,
+   "steps": [
+    {
+     "step": 0,
+     "kind": "find",
+     "result": "unaided",
+     "actions": 8
+    }
+   ],
+   "barriers": [
+    {
+     "step": 1,
+     "kind": "story",
+     "meant": null,
+     "think": "Keep walking and it should open up.",
+     "see": "I only see a grey wall very close. I'm in the doorway.",
+     "screen": "WORDS ON THE SCREEN:\n- 534\n- The Moon\n- ←↑↓→/WASD move · Space jump · E do it · V meow · C photo · Esc pause\n- 🦘\n- 🌊\n- 👃\n- 🐱\n- Jump farther than your best on the hop lane, about 50 m to your right.\n- 50 m\n\nSOUNDS SINCE YOUR LAST TURN:\n- (none)",
+     "tries": "hold w 2.2, hold w+space 1.2, hold w+space 2, hold d 2, turn left 45, hold s 0.6, hold d 0.9, hold a 0.3, hold w 2.2, hold w 1.5",
+     "picture": "story-mochi-hush-step2.jpg",
+     "gate": [],
+     "holding": null,
+     "otherJob": null
+    }
+   ],
+   "pageErrors": [],
+   "error": null
+  }
+ ]
+}

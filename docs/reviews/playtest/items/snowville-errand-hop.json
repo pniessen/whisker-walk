@@ -1,0 +1,92 @@
+{
+ "id": "snowville-errand-hop",
+ "runs": [
+  {
+   "n": 1,
+   "date": "2026-12-11",
+   "result": "stuck",
+   "stuck": [
+    0
+   ],
+   "why": "",
+   "done": false,
+   "actions": 40,
+   "steps": [],
+   "barriers": [
+    {
+     "step": 0,
+     "kind": "find",
+     "meant": null,
+     "think": "A light beam looks like something is happening there. I want to find out.",
+     "see": "A tall bright beam of light ahead, near a red ring.",
+     "screen": "WORDS ON THE SCREEN:\n- 603\n- Snowville\n- ✓ Pick up 2 treasures — 2/2\n- ○ Take 2 photos — 0/2\n- Press C. Point at an animal. Click.\n- ○ Dig up a treasure\n- You spotted a wandering stray cat +5 🐾\n- a grey cat watching the sleds on the hill\n- E — touch noses with Nimbus\n- ←↑↓→/WASD move · Space jump · E do it · V meow · C photo · Esc pause\n- 🦘\n- 🌊\n- 👃\n- 🐱\n\nPOP-UP MESSAGES THAT CAME AND WENT:\n- You spotted a wandering stray cat  +5 🐾\n\nSOUNDS SINCE YOUR LAST TURN:\n- wind rushing past\n- a chime (×3)\n- a trill",
+     "tries": "hold s 0.6, press e, press c, click Take 2 photos, press c, turn right 40, press e, turn right 160, hold w 3, hold w 3",
+     "picture": "snowville-errand-hop-step1.jpg",
+     "gate": [],
+     "holding": null,
+     "otherJob": null
+    }
+   ],
+   "pageErrors": [],
+   "error": null
+  },
+  {
+   "n": 2,
+   "date": "2026-12-11",
+   "result": "stuck",
+   "stuck": [
+    0
+   ],
+   "why": "",
+   "done": false,
+   "actions": 40,
+   "steps": [],
+   "barriers": [
+    {
+     "step": 0,
+     "kind": "find",
+     "meant": null,
+     "think": "To play, maybe put it down and then bump it.",
+     "see": "I have the yarn in my mouth. It says E — put it down.",
+     "screen": "WORDS ON THE SCREEN:\n- 551\n- Snowville\n- ✓ Visit 2 special places — 2/2\n- ○ Dig up a treasure\n- Stand still to sniff. Follow the paw prints. Dig!\n- ○ Play with a yarn ball\n- ←↑↓→/WASD move · Space jump · E do it · V meow · C photo · Esc pause\n- 🦘\n- 🌊\n- 👃\n- 🐱\n\nSOUNDS SINCE YOUR LAST TURN:\n- (none)",
+     "tries": "turn right 60, wait 2, turn right 22, hold w 2.5, turn right 25, hold w 1.2, hold s+d 0.9, hold d 0.9, press e, press e",
+     "picture": "snowville-errand-hop-step1.jpg",
+     "gate": [],
+     "holding": null,
+     "otherJob": null
+    }
+   ],
+   "pageErrors": [],
+   "error": null
+  },
+  {
+   "n": 3,
+   "date": "2026-12-11",
+   "result": "stuck",
+   "stuck": [
+    0
+   ],
+   "why": "",
+   "done": false,
+   "actions": 40,
+   "steps": [],
+   "barriers": [
+    {
+     "step": 0,
+     "kind": "find",
+     "meant": null,
+     "think": "Walk north to the far part, toward the stars on the map.",
+     "see": "Village street.",
+     "screen": "WORDS ON THE SCREEN:\n- 554\n- Snowville\n- ○ Take 2 photos — 0/2\n- Press C. Point at an animal. Click.\n- ○ Say hello to 3 cats — 0/3\n- ○ Visit 2 special places — 1/2\n- ←↑↓→/WASD move · Space jump · E do it · V meow · C photo · Esc pause\n- 🦘\n- 🌊\n- 👃\n- 🐱\n\nSOUNDS SINCE YOUR LAST TURN:\n- wind rushing past",
+     "tries": "hold w 2, hold w+d 0.7, press v, hold w+d 1.8, hold w 2, turn right 180, hold w+d 2.2, hold w+d 0.8, turn left 40, hold w 3.5",
+     "picture": "snowville-errand-hop-step1.jpg",
+     "gate": [],
+     "holding": null,
+     "otherJob": null
+    }
+   ],
+   "pageErrors": [],
+   "error": null
+  }
+ ]
+}

@@ -1,0 +1,110 @@
+{
+ "id": "reef-day-school",
+ "runs": [
+  {
+   "n": 1,
+   "date": "2026-12-11",
+   "result": "stuck",
+   "stuck": [
+    1
+   ],
+   "why": "",
+   "done": false,
+   "actions": 68,
+   "steps": [
+    {
+     "step": 0,
+     "kind": "find",
+     "result": "confused",
+     "actions": 28
+    }
+   ],
+   "barriers": [
+    {
+     "step": 1,
+     "kind": "quick",
+     "meant": null,
+     "think": "That might be the Sealab. The way down may be a ring on or near it.",
+     "see": "A huge round building with yellow-black stripes. Looks like a station!",
+     "screen": "WORDS ON THE SCREEN:\n- 634\n- The Reef\n- ○ Pick up 2 treasures — 1/2\n- Find something shiny. Press E.\n- ○ Play with a yarn ball\n- ○ Visit 2 special places — 1/2\n- You spotted a sneaky garden gnome +12 🐾\n- ←↑↓→/WASD swim · hold Space to float up · E do it · V meow · C photo · Esc pause\n- Marlo’s errand of the day: go and see him.\n- 🦘\n- 🌊\n- 👃\n- 🐱\n\nPOP-UP MESSAGES THAT CAME AND WENT:\n- You spotted a sneaky garden gnome  +12 🐾\n\nSOUNDS SINCE YOUR LAST TURN:\n- wind rushing past\n- a chime\n- a whisker ping",
+     "tries": "wait 4, hold s 1.6, turn right 70, hold w+d 1.1, hold w+d 0.4, turn right 90, turn right 90, hold w+d 2.5, hold space+w 3, hold space+w 4",
+     "picture": "reef-day-school-step2.jpg",
+     "gate": [
+      "reef-school"
+     ],
+     "holding": null,
+     "otherJob": null
+    }
+   ],
+   "pageErrors": [],
+   "error": null
+  },
+  {
+   "n": 2,
+   "date": "2026-12-11",
+   "result": "stuck",
+   "stuck": [
+    1
+   ],
+   "why": "",
+   "done": false,
+   "actions": 77,
+   "steps": [
+    {
+     "step": 0,
+     "kind": "find",
+     "result": "confused",
+     "actions": 37
+    }
+   ],
+   "barriers": [
+    {
+     "step": 1,
+     "kind": "quick",
+     "meant": null,
+     "think": "Further toward the stars.",
+     "see": "Riding.",
+     "screen": "WORDS ON THE SCREEN:\n- 601\n- The Reef\n- ✓ Pick up 2 treasures — 2/2\n- ○ Dig up a treasure\n- Stand still to sniff. Follow the paw prints. Dig!\n- ○ Take 2 photos — 0/2\n- Hop off the seal\n- ←↑↓→/WASD swim · hold Space to float up · E do it · V meow · C photo · Esc pause\n- Marlo’s errand of the day: go and see him.\n- 🦘\n- 🌊\n- 👃\n- 🐱\n\nSOUNDS SINCE YOUR LAST TURN:\n- (none)",
+     "tries": "wait 3, turn right 180, wait 3, hold w 3.5, wait 3, press e, hold w+d 2, hold w 4, hold w+space 4, hold w 4",
+     "picture": "reef-day-school-step2.jpg",
+     "gate": [
+      "reef-school"
+     ],
+     "holding": null,
+     "otherJob": null
+    }
+   ],
+   "pageErrors": [],
+   "error": null
+  },
+  {
+   "n": 3,
+   "date": "2026-12-11",
+   "result": "stuck",
+   "stuck": [
+    0
+   ],
+   "why": "",
+   "done": false,
+   "actions": 40,
+   "steps": [],
+   "barriers": [
+    {
+     "step": 0,
+     "kind": "find",
+     "meant": null,
+     "think": "Touch it.",
+     "see": "The pink thing is just right and ahead.",
+     "screen": "WORDS ON THE SCREEN:\n- 530\n- The Reef\n- ○ Play with a yarn ball\n- The yarn ball is on the open sand. Bat it 4 times.\n- ○ Pick up 2 treasures — 1/2\n- ○ Dig up a treasure\n- E — pick up a pearly shell\n- ←↑↓→/WASD swim · hold Space to float up · E do it · V meow · C photo · Esc pause\n- Marlo’s errand of the day: go and see him.\n- 🦘\n- 🌊\n- 👃\n- 🐱\n\nSOUNDS SINCE YOUR LAST TURN:\n- (none)",
+     "tries": "hold s 0.6, hold d 0.4, hold space 0.6, press e, turn right 45, hold w 1.5, hold w 2, hold w 2, hold w 0.7, hold w+d 0.5",
+     "picture": "reef-day-school-step1.jpg",
+     "gate": [],
+     "holding": null,
+     "otherJob": null
+    }
+   ],
+   "pageErrors": [],
+   "error": null
+  }
+ ]
+}

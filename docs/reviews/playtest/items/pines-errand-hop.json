@@ -1,0 +1,92 @@
+{
+ "id": "pines-errand-hop",
+ "runs": [
+  {
+   "n": 1,
+   "date": "2026-12-11",
+   "result": "stuck",
+   "stuck": [
+    0
+   ],
+   "why": "",
+   "done": false,
+   "actions": 40,
+   "steps": [],
+   "barriers": [
+    {
+     "step": 0,
+     "kind": "find",
+     "meant": null,
+     "think": "Pounce with Space.",
+     "see": "Facing about where the squirrel is.",
+     "screen": "WORDS ON THE SCREEN:\n- 676\n- The Pines and Swamp\n- ○ Dig up a treasure\n- Stand still to sniff. Follow the paw prints. Dig!\n- ○ Pounce on 2 animals — 0/2\n- ✓ Pick up 2 treasures — 2/2\n- 🏠\n- Press Esc when you want to go home.\n- ←↑↓→/WASD move · Space jump · E do it · V meow · C photo · Esc pause\n- 🦘\n- 🌊\n- 👃\n- 🐱\n\nSOUNDS SINCE YOUR LAST TURN:\n- a whoosh\n- a soft thud",
+     "tries": "hold w 1.5, hold s+d 0.5, press e, press e, turn right 32, hold shift+w 2, turn left 22, hold shift+w 1.2, turn right 65, press space",
+     "picture": "pines-errand-hop-step1.jpg",
+     "gate": [],
+     "holding": null,
+     "otherJob": null
+    }
+   ],
+   "pageErrors": [],
+   "error": null
+  },
+  {
+   "n": 2,
+   "date": "2026-12-11",
+   "result": "stuck",
+   "stuck": [
+    0
+   ],
+   "why": "",
+   "done": false,
+   "actions": 40,
+   "steps": [],
+   "barriers": [
+    {
+     "step": 0,
+     "kind": "find",
+     "meant": null,
+     "think": "Go onto the island. Maybe the dark spot is a place to dig.",
+     "see": "An island with sparkles, a flag, a red ring, and a round hole-like spot.",
+     "screen": "WORDS ON THE SCREEN:\n- 599\n- The Pines and Swamp\n- ○ Spot 4 animals — 3/4\n- Walk near a bird, a mouse or a squirrel.\n- ○ Dig up a treasure\n- ○ Say hello to 3 cats — 1/3\n- E — dig it up\n- ←↑↓→/WASD move · Space jump · E do it · V meow · C photo · Esc pause\n- 🦘\n- 🌊\n- 👃\n- 🐱\n\nSOUNDS SINCE YOUR LAST TURN:\n- a splash (×5)\n- a whisker ping",
+     "tries": "hold w+d 1, hold w 3.5, hold w 3.5, hold w+d+space 0.8, hold w+d 0.4, hold w 0.3, press e, hold w 1.5, hold w 3.5, hold w 2.5",
+     "picture": "pines-errand-hop-step1.jpg",
+     "gate": [],
+     "holding": null,
+     "otherJob": null
+    }
+   ],
+   "pageErrors": [],
+   "error": null
+  },
+  {
+   "n": 3,
+   "date": "2026-12-11",
+   "result": "stuck",
+   "stuck": [
+    0
+   ],
+   "why": "",
+   "done": false,
+   "actions": 40,
+   "steps": [],
+   "barriers": [
+    {
+     "step": 0,
+     "kind": "find",
+     "meant": null,
+     "think": "Walk to it.",
+     "see": "Star ahead.",
+     "screen": "WORDS ON THE SCREEN:\n- 579\n- The Pines and Swamp\n- ○ Say hello to 3 cats — 1/3\n- Walk up to a cat. Press E.\n- ○ Dig up a treasure\n- ○ Take 2 photos — 0/2\n- You came across a bright beetle wing on a flat stone +10 🐾\n- You found a view: the stone ring under the old ash +8 🐾\n- ←↑↓→/WASD move · Space jump · E do it · V meow · C photo · Esc pause\n- 🦘\n- 🌊\n- 👃\n- 🐱\n\nPOP-UP MESSAGES THAT CAME AND WENT:\n- You found a view: the stone ring under the old ash  +8 🐾\n\nSOUNDS SINCE YOUR LAST TURN:\n- a whisker ping (×2)\n- a chime",
+     "tries": "turn right 110, hold w 1.2, press e, hold w 2.8, turn left 22, hold w 1.6, hold w 0.6, press e, turn left 45, hold w 1.2",
+     "picture": "pines-errand-hop-step1.jpg",
+     "gate": [],
+     "holding": null,
+     "otherJob": null
+    }
+   ],
+   "pageErrors": [],
+   "error": null
+  }
+ ]
+}

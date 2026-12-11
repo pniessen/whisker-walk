@@ -1,0 +1,99 @@
+{
+ "id": "docks-errand-sniff",
+ "runs": [
+  {
+   "n": 1,
+   "date": "2026-12-11",
+   "result": "stuck",
+   "stuck": [
+    0
+   ],
+   "why": "",
+   "done": false,
+   "actions": 40,
+   "steps": [],
+   "barriers": [
+    {
+     "step": 0,
+     "kind": "find",
+     "meant": null,
+     "think": "Walk to the glasses.",
+     "see": "Facing toward the marker.",
+     "screen": "WORDS ON THE SCREEN:\n- 594\n- The Old Docks\n- Find the lost glasses 👓 26 m\n- ○ Pounce on 2 animals — 0/2\n- Hold Shift to creep close. Then press Space.\n- ○ Dig up a treasure\n- ○ Take 2 photos — 0/2\n- 📷\n- Press C to take a photo.\n- E — put the yarn ball down\n- ←↑↓→/WASD move · Space jump · E do it · V meow · C photo · Esc pause\n- 🦘\n- 🌊\n- 👃\n- 🐱\n\nSOUNDS SINCE YOUR LAST TURN:\n- a whisker ping (×4)\n- wind rushing past",
+     "tries": "hold w+d 1.5, press e, hold w 3, turn left 30, hold w 3, turn left 55, hold w 2.5, turn left 75, turn left 60, hold w 2",
+     "picture": "docks-errand-sniff-step1.jpg",
+     "gate": [],
+     "holding": "yarn",
+     "otherJob": null
+    }
+   ],
+   "pageErrors": [],
+   "error": null
+  },
+  {
+   "n": 2,
+   "date": "2026-12-11",
+   "result": "stuck",
+   "stuck": [
+    1
+   ],
+   "why": "",
+   "done": false,
+   "actions": 53,
+   "steps": [
+    {
+     "step": 0,
+     "kind": "find",
+     "result": "confused",
+     "actions": 13
+    }
+   ],
+   "barriers": [
+    {
+     "step": 1,
+     "kind": "errand",
+     "meant": null,
+     "think": "Maybe stand right on the prints behind the crates.",
+     "see": "Prints show just beside the crates, toward the wall.",
+     "screen": "WORDS ON THE SCREEN:\n- 661\n- The Old Docks\n- ✓ Visit 2 special places — 2/2\n- ○ Dig up a treasure\n- Stand still to sniff. Follow the paw prints. Dig!\n- ✓ Sit in a box\n- 🏠\n- Press Esc when you want to go home.\n- ←↑↓→/WASD move · Space jump · E do it · V meow · C photo · Esc pause\n- 🦘\n- 🌊\n- 👃\n- 🐱\n\nSOUNDS SINCE YOUR LAST TURN:\n- a whisker ping (×2)",
+     "tries": "hold d 0.6, wait 3, hold s 1.2, hold d 2.5, wait 3.5, hold a+w 1.5, wait 3, hold a 0.9, wait 3, hold w+a 1",
+     "picture": "docks-errand-sniff-step2.jpg",
+     "gate": [],
+     "holding": null,
+     "otherJob": null
+    }
+   ],
+   "pageErrors": [],
+   "error": null
+  },
+  {
+   "n": 3,
+   "date": "2026-12-11",
+   "result": "stuck",
+   "stuck": [
+    0
+   ],
+   "why": "",
+   "done": false,
+   "actions": 40,
+   "steps": [],
+   "barriers": [
+    {
+     "step": 0,
+     "kind": "find",
+     "meant": null,
+     "think": "Pounce now.",
+     "see": "Facing the crab.",
+     "screen": "WORDS ON THE SCREEN:\n- 586\n- The Old Docks\n- ✓ Pick up 2 treasures — 2/2\n- ○ Pounce on 2 animals — 0/2\n- Hold Shift to creep close. Then press Space.\n- ✓ Spot 4 animals — 4/4\n- 📷\n- Press C to take a photo.\n- Dock Crew chased you back over their border! 🐾\n- ←↑↓→/WASD move · Space jump · E do it · V meow · C photo · Esc pause\n- 🦘\n- 🌊\n- 👃\n- 🐱\n\nSOUNDS SINCE YOUR LAST TURN:\n- a whoosh\n- a soft thud",
+     "tries": "turn right 145, turn right 160, hold w 3, turn left 90, hold w 2, turn right 35, hold shift+w 2, hold shift+w+d 1, hold shift+a 0.5, press space",
+     "picture": "docks-errand-sniff-step1.jpg",
+     "gate": [],
+     "holding": null,
+     "otherJob": null
+    }
+   ],
+   "pageErrors": [],
+   "error": null
+  }
+ ]
+}

@@ -1,0 +1,98 @@
+{
+ "id": "story-roundup",
+ "runs": [
+  {
+   "n": 1,
+   "date": "2026-12-11",
+   "result": "stuck",
+   "stuck": [
+    0
+   ],
+   "why": "",
+   "done": false,
+   "actions": 25,
+   "steps": [],
+   "barriers": [
+    {
+     "step": 0,
+     "kind": "find",
+     "meant": null,
+     "think": "The coop is the little hen house behind me. Turn around and go back.",
+     "see": "A chick is following me! Walk it back to the hen coop, 14 m. The sheepdog wants to come too.",
+     "screen": "WORDS ON THE SCREEN:\n- 544\n- Appletree Farm\n- Walk the chicks home: 0 of 4 🐤 14 m\n- ○ Take 2 photos — 0/2\n- Press C. Point at an animal. Click.\n- ○ Visit 2 special places — 1/2\n- ○ Pick up 2 treasures — 0/2\n- The sheepdog wants to walk with you 🐶\n- You spotted the farm’s sheepdog +5 🐾\n- E — put the bit of rope down\n- ←↑↓→/WASD move · Space jump · E do it · V meow · C photo · Esc pause\n- 🦘\n- 🌊\n- 👃\n- 🐱\n\nPOP-UP MESSAGES THAT CAME AND WENT:\n- You spotted the farm’s sheepdog  +5 🐾\n\nSOUNDS SINCE YOUR LAST TURN:\n- (none)",
+     "tries": "hold w 1.8, hold s 2.5, press e, turn left 70, hold w 2, turn left 130, hold w+a 2, hold w 2.5, hold w+d 1, turn right 180",
+     "picture": "story-roundup-step1.jpg",
+     "gate": [
+      "farm-chicks"
+     ],
+     "holding": "farm-rope-1",
+     "otherJob": null
+    }
+   ],
+   "pageErrors": [],
+   "error": null
+  },
+  {
+   "n": 2,
+   "date": "2026-12-11",
+   "result": "stuck",
+   "stuck": [
+    0
+   ],
+   "why": "",
+   "done": false,
+   "actions": 25,
+   "steps": [],
+   "barriers": [
+    {
+     "step": 0,
+     "kind": "find",
+     "meant": null,
+     "think": "Walk the chick home.",
+     "see": "The hen coop is ahead, little house inside the fence. Chick and dog following.",
+     "screen": "WORDS ON THE SCREEN:\n- 555\n- Appletree Farm\n- Walk the chicks home: 0 of 4 🐤\n- ○ Play with a yarn ball\n- The yarn ball is by the hay bales. Bat it 4 times.\n- ○ Visit 2 special places — 1/2\n- ○ Dig up a treasure\n- ←↑↓→/WASD move · Space jump · E do it · V meow · C photo · Esc pause\n- 🦘\n- 🌊\n- 👃\n- 🐱\n\nSOUNDS SINCE YOUR LAST TURN:\n- wind rushing past\n- a peep\n- a trill",
+     "tries": "hold w 2.5, turn right 80, turn left 35, hold w 1.5, turn left 130, turn right 12, hold w 1.7, turn left 180, turn right 70, hold w 3.5",
+     "picture": "story-roundup-step1.jpg",
+     "gate": [
+      "farm-chicks"
+     ],
+     "holding": null,
+     "otherJob": null
+    }
+   ],
+   "pageErrors": [],
+   "error": null
+  },
+  {
+   "n": 3,
+   "date": "2026-12-11",
+   "result": "stuck",
+   "stuck": [
+    0
+   ],
+   "why": "",
+   "done": false,
+   "actions": 25,
+   "steps": [],
+   "barriers": [
+    {
+     "step": 0,
+     "kind": "find",
+     "meant": null,
+     "think": "Earlier I saw a dog by a blue kennel past the well. That might be Gaffer.",
+     "see": "In the pen. No smell, no chicks.",
+     "screen": "WORDS ON THE SCREEN:\n- 533\n- Appletree Farm\n- Walk the chicks home: 0 of 4 🐤\n- ○ Visit 2 special places — 1/2\n- Go to a ☆ on the map.\n- ○ Play with a yarn ball\n- ○ Take 2 photos — 0/2\n- ←↑↓→/WASD move · Space jump · E do it · V meow · C photo · Esc pause\n- 🦘\n- 🌊\n- 👃\n- 🐱\n\nSOUNDS SINCE YOUR LAST TURN:\n- (none)",
+     "tries": "press v, hold w 3, press c, turn right 100, click click to snap, press enter, press c, hold w 1.5, press e, turn left 110",
+     "picture": "story-roundup-step1.jpg",
+     "gate": [
+      "farm-chicks"
+     ],
+     "holding": null,
+     "otherJob": null
+    }
+   ],
+   "pageErrors": [],
+   "error": null
+  }
+ ]
+}

@@ -1,0 +1,101 @@
+{
+ "id": "snowville-day-otter",
+ "runs": [
+  {
+   "n": 1,
+   "date": "2026-12-11",
+   "result": "stuck",
+   "stuck": [
+    0
+   ],
+   "why": "",
+   "done": false,
+   "actions": 40,
+   "steps": [],
+   "barriers": [
+    {
+     "step": 0,
+     "kind": "find",
+     "meant": null,
+     "think": "I saw a grey cat far past the fire before. Go there.",
+     "see": "Biscuit's fire ahead.",
+     "screen": "WORDS ON THE SCREEN:\n- 521\n- Snowville\n- ○ Play with a yarn ball\n- The yarn ball is by the cottages. Bat it 4 times.\n- ○ Say hello to 3 cats — 1/3\n- ○ Dig up a treasure\n- ←↑↓→/WASD move · Space jump · E do it · V meow · C photo · Esc pause\n- 🦘\n- 🌊\n- 👃\n- 🐱\n\nSOUNDS SINCE YOUR LAST TURN:\n- wind rushing past",
+     "tries": "hold w 2.5, hold w 2, turn left 35, hold w 2, turn right 180, hold w 2.5, press e, turn left 35, hold w 3, hold w 3",
+     "picture": "snowville-day-otter-step1.jpg",
+     "gate": [],
+     "holding": null,
+     "otherJob": null
+    }
+   ],
+   "pageErrors": [],
+   "error": null
+  },
+  {
+   "n": 2,
+   "date": "2026-12-11",
+   "result": "stuck",
+   "stuck": [
+    1
+   ],
+   "why": "",
+   "done": false,
+   "actions": 67,
+   "steps": [
+    {
+     "step": 0,
+     "kind": "find",
+     "result": "confused",
+     "actions": 27
+    }
+   ],
+   "barriers": [
+    {
+     "step": 1,
+     "kind": "quick",
+     "meant": null,
+     "think": "The errand says walk up to a cat and press E.",
+     "see": "I'm right beside Biscuit the white cat.",
+     "screen": "WORDS ON THE SCREEN:\n- 538\n- Snowville\n- ○ Say hello to 3 cats — 0/3\n- Walk up to a cat. Press E.\n- ○ Play with a yarn ball\n- ○ Take 2 photos — 0/2\n- 🏠\n- Press Esc when you want to go home.\n- Lantern Night begins! Watch the village glow.\n- E — touch noses with Biscuit\n- ←↑↓→/WASD move · Space jump · E do it · V meow · C photo · Esc pause\n- 🦘\n- 🌊\n- 👃\n- 🐱\n\nSOUNDS SINCE YOUR LAST TURN:\n- a chime (×2)\n- a trill",
+     "tries": "turn right 180, hold w 1.2, press v, wait 3, turn left 45, hold w 2.2, turn left 22, hold w 1.3, hold w 0.5, press e",
+     "picture": "snowville-day-otter-step2.jpg",
+     "gate": [
+      "snowville-otter"
+     ],
+     "holding": null,
+     "otherJob": null
+    }
+   ],
+   "pageErrors": [],
+   "error": null
+  },
+  {
+   "n": 3,
+   "date": "2026-12-11",
+   "result": "stuck",
+   "stuck": [
+    0
+   ],
+   "why": "",
+   "done": false,
+   "actions": 40,
+   "steps": [],
+   "barriers": [
+    {
+     "step": 0,
+     "kind": "find",
+     "meant": null,
+     "think": "Go back and a bit right to touch the star.",
+     "see": "New friend Nimbus! The star on the map is just a tiny bit down-left of me.",
+     "screen": "WORDS ON THE SCREEN:\n- 586\n- Snowville\n- ✓ Visit 2 special places — 2/2\n- ○ Dig up a treasure\n- Stand still to sniff. Follow the paw prints. Dig!\n- ○ Take 2 photos — 0/2\n- You spotted a wandering stray cat +5 🐾\n- You found a view: the Sled Hill +8 🐾\n- ←↑↓→/WASD move · Space jump · E do it · V meow · C photo · Esc pause\n- 🦘\n- 🌊\n- 👃\n- 🐱\n\nPOP-UP MESSAGES THAT CAME AND WENT:\n- You spotted a wandering stray cat  +5 🐾\n- You found a view: the Sled Hill  +8 🐾\n\nSOUNDS SINCE YOUR LAST TURN:\n- a chime (×3)\n- a whisker ping",
+     "tries": "turn right 90, hold w 1.8, hold w+d 0.8, turn right 60, hold w 1.5, hold a 1, hold a+s 0.7, hold s 0.8, press e, hold s+d 0.8",
+     "picture": "snowville-day-otter-step1.jpg",
+     "gate": [],
+     "holding": null,
+     "otherJob": null
+    }
+   ],
+   "pageErrors": [],
+   "error": null
+  }
+ ]
+}

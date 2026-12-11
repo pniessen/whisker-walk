@@ -1,0 +1,65 @@
+# fair-errand-hop: errand: hop (fair)
+
+## Run 1, 2026-12-11: stuck
+
+Job watched: `fair-errand-hop`. Player: claude-sonnet-5-5 with only the screen, its words and sound captions. The job was NOT finished.
+
+Player actions: 40. 
+
+### Steps
+
+| Step | What it asks | Result | Actions |
+|---|---|---|---|
+| 1 | Find the trouble: walk up to whoever needs help, so the job starts | not finished when the session ended | 40 |
+
+### Barriers
+
+#### Barrier 1: step 1, Find the trouble: walk up to whoever needs help, so the job starts
+- The player believed: Go touch it.
+- The player saw: Star ahead.
+- Last tries: turn left 90, hold w 4, turn left 60, turn left 60, hold w 3, turn left 25, hold w 1.2, press e, turn right 35, hold w 1.2
+- The game was holding another job at the time (one job at a time): story-fair
+- The judge could not move the game past this step.
+- Picture: ![barrier 1](../pictures/fair-errand-hop-step1.jpg)
+
+## Run 2, 2026-12-11: stuck
+
+Job watched: `fair-errand-hop`. Player: claude-sonnet-5-5 with only the screen, its words and sound captions. The job was NOT finished.
+
+Player actions: 40. 
+
+### Steps
+
+| Step | What it asks | Result | Actions |
+|---|---|---|---|
+| 1 | Find the trouble: walk up to whoever needs help, so the job starts | not finished when the session ended | 40 |
+
+### Barriers
+
+#### Barrier 1: step 1, Find the trouble: walk up to whoever needs help, so the job starts
+- The player believed: That's a treasure! Face it.
+- The player saw: A shiny orange thing sits on the wooden platform to my right. Wooden steps behind right.
+- Last tries: turn left 160, hold w 2, hold w+d 0.6, hold s+d 0.3, hold a 0.3, hold w+d 1.2, hold w 0.9, press e, press v, turn right 75
+- The judge could not move the game past this step.
+- Picture: ![barrier 1](../pictures/fair-errand-hop-step1.jpg)
+
+## Run 3, 2026-12-11: stuck
+
+Job watched: `fair-errand-hop`. Player: claude-sonnet-5-5 with only the screen, its words and sound captions. The job was NOT finished.
+
+Player actions: 40. 
+
+### Steps
+
+| Step | What it asks | Result | Actions |
+|---|---|---|---|
+| 1 | Find the trouble: walk up to whoever needs help, so the job starts | not finished when the session ended | 40 |
+
+### Barriers
+
+#### Barrier 1: step 1, Find the trouble: walk up to whoever needs help, so the job starts
+- The player believed: Paw prints lead on; boxes to sit in too.
+- The player saw: Stacks of boxes left and right of a hedge, paw prints ahead, a sparkle on the left.
+- Last tries: hold w 3, hold w+a 1, hold a 0.8, hold d+s 0.8, press space, hold w 4, turn right 40, hold w 4, hold w 3.5, hold w 1.8
+- The judge could not move the game past this step.
+- Picture: ![barrier 1](../pictures/fair-errand-hop-step1.jpg)

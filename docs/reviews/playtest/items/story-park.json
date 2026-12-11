@@ -1,0 +1,113 @@
+{
+ "id": "story-park",
+ "runs": [
+  {
+   "n": 1,
+   "date": "2026-12-11",
+   "result": "stuck",
+   "stuck": [
+    1
+   ],
+   "why": "",
+   "done": false,
+   "actions": 34,
+   "steps": [
+    {
+     "step": 0,
+     "kind": "find",
+     "result": "unaided",
+     "actions": 9
+    }
+   ],
+   "barriers": [
+    {
+     "step": 1,
+     "kind": "story",
+     "meant": null,
+     "think": "The bird might tell me what to do with the feather if I say hello.",
+     "see": "I got the downy feather. The blackbird is flapping right in front of me.",
+     "screen": "WORDS ON THE SCREEN:\n- 782\n- City Park\n- ✓ Visit 2 special places — 2/2\n- ○ Dig up a treasure\n- Stand still to sniff. Follow the paw prints. Dig!\n- ○ Play with a yarn ball\n- You came across a downy feather from way up high +10 🐾\n- E — touch noses with Churro\n- ←↑↓→/WASD move · Space jump · E do it · V meow · C photo · Esc pause\n- 🦘\n- 🌊\n- 👃\n- 🐱\n\nSOUNDS SINCE YOUR LAST TURN:\n- a whisker ping (×2)\n- a cat meows (×2)",
+     "tries": "hold w 1, turn right 140, hold w 4, turn right 30, hold w 2.5, hold w+d 1, turn left 35, hold w+space 0.8, press e, press v",
+     "picture": "story-park-step2.jpg",
+     "gate": [],
+     "holding": null,
+     "otherJob": null
+    }
+   ],
+   "pageErrors": [],
+   "error": null
+  },
+  {
+   "n": 2,
+   "date": "2026-12-11",
+   "result": "stuck",
+   "stuck": [
+    1
+   ],
+   "why": "",
+   "done": false,
+   "actions": 34,
+   "steps": [
+    {
+     "step": 0,
+     "kind": "find",
+     "result": "unaided",
+     "actions": 9
+    }
+   ],
+   "barriers": [
+    {
+     "step": 1,
+     "kind": "story",
+     "meant": null,
+     "think": "The star is at the pond.",
+     "see": "A pond ahead on the right. The map's star is just by the pond, to my right.",
+     "screen": "WORDS ON THE SCREEN:\n- 711\n- City Park\n- ○ Visit 2 special places — 1/2\n- Go to a ☆ on the map.\n- ✓ Get a head scratch\n- ○ Play with a yarn ball\n- ←↑↓→/WASD move · Space jump · E do it · V meow · C photo · Esc pause\n- 🦘\n- 🌊\n- 👃\n- 🐱\n\nSOUNDS SINCE YOUR LAST TURN:\n- a trill (×5)",
+     "tries": "press v, wait 3, press escape, turn left 45, hold w 3, hold w 3, press e, turn right 100, hold w 3, turn right 45",
+     "picture": "story-park-step2.jpg",
+     "gate": [],
+     "holding": null,
+     "otherJob": null
+    }
+   ],
+   "pageErrors": [],
+   "error": null
+  },
+  {
+   "n": 3,
+   "date": "2026-12-11",
+   "result": "stuck",
+   "stuck": [
+    1
+   ],
+   "why": "",
+   "done": false,
+   "actions": 33,
+   "steps": [
+    {
+     "step": 0,
+     "kind": "find",
+     "result": "unaided",
+     "actions": 8
+    }
+   ],
+   "barriers": [
+    {
+     "step": 1,
+     "kind": "story",
+     "meant": null,
+     "think": "I'll go to the right side of the trunk this time.",
+     "see": "The oak with the blackbird on top is straight ahead, bench to its left.",
+     "screen": "WORDS ON THE SCREEN:\n- 690\n- City Park\n- ○ Knock 3 things over — 0/3\n- Walk up to a pot or a bin. Press E.\n- ○ Dig up a treasure\n- ○ Say hello to 3 cats — 0/3\n- ←↑↓→/WASD move · Space jump · E do it · V meow · C photo · Esc pause\n- 🦘\n- 🌊\n- 👃\n- 🐱\n\nSOUNDS SINCE YOUR LAST TURN:\n- a trill (×6)\n- a whisker ping (×2)",
+     "tries": "press escape, hold a 0.4, press e, press space, hold w+space 0.7, hold w+space 0.8, hold w+space 1.3, hold w+space 0.8, hold s 1.5, turn right 10",
+     "picture": "story-park-step2.jpg",
+     "gate": [],
+     "holding": null,
+     "otherJob": null
+    }
+   ],
+   "pageErrors": [],
+   "error": null
+  }
+ ]
+}

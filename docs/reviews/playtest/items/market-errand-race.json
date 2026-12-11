@@ -1,0 +1,92 @@
+{
+ "id": "market-errand-race",
+ "runs": [
+  {
+   "n": 1,
+   "date": "2026-12-11",
+   "result": "stuck",
+   "stuck": [
+    0
+   ],
+   "why": "",
+   "done": false,
+   "actions": 40,
+   "steps": [],
+   "barriers": [
+    {
+     "step": 0,
+     "kind": "find",
+     "meant": null,
+     "think": "Sniff.",
+     "see": "Moved away from the stall.",
+     "screen": "WORDS ON THE SCREEN:\n- 646\n- The Market Square\n- ○ Dig up a treasure\n- Stand still to sniff. Follow the paw prints. Dig!\n- ○ Knock 3 things over — 0/3\n- ✓ Spot 4 animals — 4/4\n- E — touch noses with Dumpling\n- ←↑↓→/WASD move · Space jump · E do it · V meow · C photo · Esc pause\n- 🦘\n- 🌊\n- 👃\n- 🐱\n\nSOUNDS SINCE YOUR LAST TURN:\n- a trill",
+     "tries": "press e, wait 3, hold w 1.3, wait 4, press v, wait 3, turn left 60, wait 3, hold a 1.2, wait 3",
+     "picture": "market-errand-race-step1.jpg",
+     "gate": [],
+     "holding": null,
+     "otherJob": null
+    }
+   ],
+   "pageErrors": [],
+   "error": null
+  },
+  {
+   "n": 2,
+   "date": "2026-12-11",
+   "result": "stuck",
+   "stuck": [
+    0
+   ],
+   "why": "",
+   "done": false,
+   "actions": 40,
+   "steps": [],
+   "barriers": [
+    {
+     "step": 0,
+     "kind": "find",
+     "meant": null,
+     "think": "Run into the ball now, then go see the twinkle.",
+     "see": "Ball straight ahead. \"Something is twinkling! Go and see.\" A tall light far away.",
+     "screen": "WORDS ON THE SCREEN:\n- 600\n- The Market Square\n- ○ Dig up a treasure\n- Stand still to sniff. Follow the paw prints. Dig!\n- ○ Play with a yarn ball\n- ✓ Spot 4 animals — 4/4\n- ←↑↓→/WASD move · Space jump · E do it · V meow · C photo · Esc pause\n- 🦘\n- 🌊\n- 👃\n- 🐱\n\nSOUNDS SINCE YOUR LAST TURN:\n- a whisker ping (×2)",
+     "tries": "hold w 2, turn right 12, hold w 1.8, hold w+d 0.5, hold s+a 0.6, hold d 0.8, hold a 1.2, hold d 1.3, turn left 80, hold w 1.5",
+     "picture": "market-errand-race-step1.jpg",
+     "gate": [],
+     "holding": null,
+     "otherJob": null
+    }
+   ],
+   "pageErrors": [],
+   "error": null
+  },
+  {
+   "n": 3,
+   "date": "2026-12-11",
+   "result": "stuck",
+   "stuck": [
+    0
+   ],
+   "why": "",
+   "done": false,
+   "actions": 40,
+   "steps": [],
+   "barriers": [
+    {
+     "step": 0,
+     "kind": "find",
+     "meant": null,
+     "think": "The treasure trail goes left of me.",
+     "see": "Paw prints go down to the left, past the little table.",
+     "screen": "WORDS ON THE SCREEN:\n- 666\n- The Market Square\n- ✓ Say hello to 3 cats — 3/3\n- ○ Dig up a treasure\n- Stand still to sniff. Follow the paw prints. Dig!\n- ○ Knock 3 things over — 0/3\n- 😺\n- Press V to call a cat over.\n- ←↑↓→/WASD move · Space jump · E do it · V meow · C photo · Esc pause\n- 🦘\n- 🌊\n- 👃\n- 🐱\n\nSOUNDS SINCE YOUR LAST TURN:\n- a whisker ping",
+     "tries": "press e, turn right 160, wait 3, hold s 1.8, wait 2.5, press e, turn left 70, hold w+a 1.8, wait 2.5, turn left 110",
+     "picture": "market-errand-race-step1.jpg",
+     "gate": [],
+     "holding": null,
+     "otherJob": null
+    }
+   ],
+   "pageErrors": [],
+   "error": null
+  }
+ ]
+}

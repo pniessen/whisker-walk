@@ -1,0 +1,383 @@
+{
+ "id": "story-moon",
+ "runs": [
+  {
+   "n": 1,
+   "date": "2026-12-11",
+   "result": "stuck",
+   "stuck": [
+    1,
+    2,
+    4,
+    5
+   ],
+   "why": "",
+   "done": true,
+   "actions": 150,
+   "steps": [
+    {
+     "step": 0,
+     "kind": "find",
+     "result": "unaided",
+     "actions": 2
+    },
+    {
+     "step": 1,
+     "kind": "story",
+     "result": "blocked",
+     "actions": 25
+    },
+    {
+     "step": 2,
+     "kind": "story",
+     "result": "blocked",
+     "actions": 25
+    },
+    {
+     "step": 3,
+     "kind": "story",
+     "result": "unaided",
+     "actions": 7
+    },
+    {
+     "step": 4,
+     "kind": "story",
+     "result": "blocked",
+     "actions": 25
+    },
+    {
+     "step": 5,
+     "kind": "story",
+     "result": "blocked",
+     "actions": 25
+    },
+    {
+     "step": 6,
+     "kind": "story",
+     "result": "confused",
+     "actions": 16
+    },
+    {
+     "step": 7,
+     "kind": "story",
+     "result": "confused",
+     "actions": 24
+    },
+    {
+     "step": 8,
+     "kind": "story",
+     "result": "unaided",
+     "actions": 0
+    }
+   ],
+   "barriers": [
+    {
+     "step": 1,
+     "kind": "story",
+     "meant": null,
+     "think": "Follow the wall round until there is a gap.",
+     "see": "The wall curves on ahead, Core is to my left. No door yet.",
+     "screen": "WORDS ON THE SCREEN:\n- 560\n- The Moon\n- ←↑↓→/WASD move · Space jump · E do it · V meow · C photo · Esc pause\n- Take the power cell to the Core in the dome, about 10 m to your left.\n- 10 m\n- 🦘\n- 🌊\n- 👃\n- 🐱\n\nSOUNDS SINCE YOUR LAST TURN:\n- wind rushing past",
+     "tries": "turn right 180, hold w 4, hold w 4, hold w 3, hold w 3.5, hold w 2.5, hold w+space 1.5, hold d 2.5, hold w 2, hold w 2.5",
+     "picture": "story-moon-step2.jpg",
+     "gate": [],
+     "holding": null,
+     "otherJob": null
+    },
+    {
+     "step": 2,
+     "kind": "story",
+     "meant": null,
+     "think": "Go through the door; maybe it leads into the dome.",
+     "see": "The yellow doorway is just ahead to the left, and it is open.",
+     "screen": "WORDS ON THE SCREEN:\n- 532\n- The Moon\n- 🏠\n- Press Esc when you want to go home.\n- ←↑↓→/WASD move · Space jump · E do it · V meow · C photo · Esc pause\n- 🦘\n- 🌊\n- 👃\n- 🐱\n- Take the power cell to the Core in the dome, about 15 m ahead.\n\nSOUNDS SINCE YOUR LAST TURN:\n- (none)",
+     "tries": "press space, press e, turn left 120, hold w 4, hold w 4, hold w 4, turn right 35, turn left 10, hold w 3.5, hold a 0.5",
+     "picture": "story-moon-step3.jpg",
+     "gate": [],
+     "holding": null,
+     "otherJob": null
+    },
+    {
+     "step": 4,
+     "kind": "story",
+     "meant": null,
+     "think": "Turn with it.",
+     "see": "Path bends right.",
+     "screen": "WORDS ON THE SCREEN:\n- 565\n- The Moon\n- ←↑↓→/WASD move · Space jump · E do it · V meow · C photo · Esc pause\n- 🦘\n- 🌊\n- 👃\n- 🐱\n- The telescope is at the top of the hill. Join the stars: Mouse, then Cat.\n- 10 m\n\nSOUNDS SINCE YOUR LAST TURN:\n- (none)",
+     "tries": "hold w+a 0.8, hold w 1.5, hold w 1.2, turn right 45, hold w 1.5, hold w+d 1, turn right 35, hold w+d 0.5, hold w 1, turn right 50",
+     "picture": "story-moon-step5.jpg",
+     "gate": [],
+     "holding": null,
+     "otherJob": null
+    },
+    {
+     "step": 5,
+     "kind": "story",
+     "meant": null,
+     "think": "Closer.",
+     "see": "Desk ahead.",
+     "screen": "WORDS ON THE SCREEN:\n- 565\n- The Moon\n- E — write a postcard\n- ←↑↓→/WASD move · Space jump · E do it · V meow · C photo · Esc pause\n- 🦘\n- 🌊\n- 👃\n- 🐱\n- Write a postcard at the Message Desk in the dome, about 5 m ahead.\n\nSOUNDS SINCE YOUR LAST TURN:\n- (none)",
+     "tries": "turn left 90, turn right 20, hold w 2.2, hold s 1, hold d 0.7, turn left 40, hold w 1.8, hold w 2, hold w+d 0.4, hold w 0.8",
+     "picture": "story-moon-step6.jpg",
+     "gate": [],
+     "holding": null,
+     "otherJob": null
+    }
+   ],
+   "pageErrors": [],
+   "error": null
+  },
+  {
+   "n": 2,
+   "date": "2026-12-11",
+   "result": "stuck",
+   "stuck": [
+    1,
+    2,
+    4,
+    5
+   ],
+   "why": "",
+   "done": true,
+   "actions": 145,
+   "steps": [
+    {
+     "step": 0,
+     "kind": "find",
+     "result": "unaided",
+     "actions": 4
+    },
+    {
+     "step": 1,
+     "kind": "story",
+     "result": "blocked",
+     "actions": 25
+    },
+    {
+     "step": 2,
+     "kind": "story",
+     "result": "blocked",
+     "actions": 25
+    },
+    {
+     "step": 3,
+     "kind": "story",
+     "result": "unaided",
+     "actions": 6
+    },
+    {
+     "step": 4,
+     "kind": "story",
+     "result": "blocked",
+     "actions": 25
+    },
+    {
+     "step": 5,
+     "kind": "story",
+     "result": "blocked",
+     "actions": 25
+    },
+    {
+     "step": 6,
+     "kind": "story",
+     "result": "confused",
+     "actions": 15
+    },
+    {
+     "step": 7,
+     "kind": "story",
+     "result": "confused",
+     "actions": 16
+    },
+    {
+     "step": 8,
+     "kind": "story",
+     "result": "unaided",
+     "actions": 0
+    }
+   ],
+   "barriers": [
+    {
+     "step": 1,
+     "kind": "story",
+     "meant": null,
+     "think": "Maybe I can jump over the wall. Face it.",
+     "see": "Dome wall to the right. A pebble to pick up, not important.",
+     "screen": "WORDS ON THE SCREEN:\n- 572\n- The Moon\n- E — pick up a glowing pebble\n- ←↑↓→/WASD move · Space jump · E do it · V meow · C photo · Esc pause\n- Take the power cell to the Core in the dome, about 15 m ahead.\n- 🦘\n- 🌊\n- 👃\n- 🐱\n\nSOUNDS SINCE YOUR LAST TURN:\n- (none)",
+     "tries": "turn right 25, hold w 4, hold w 3.5, hold w 1.5, hold d 2, hold w+d 2.5, turn left 80, press v, hold a 1.8, turn right 50",
+     "picture": "story-moon-step2.jpg",
+     "gate": [],
+     "holding": null,
+     "otherJob": null
+    },
+    {
+     "step": 2,
+     "kind": "story",
+     "meant": null,
+     "think": "The door must be on another side. Follow the wall round to the right.",
+     "see": "Jumping bumped the wall. Paw prints go right.",
+     "screen": "WORDS ON THE SCREEN:\n- 510\n- The Moon\n- ←↑↓→/WASD move · Space jump · E do it · V meow · C photo · Esc pause\n- 🦘\n- 🌊\n- 👃\n- 🐱\n- Take the power cell to the Core in the dome, about 10 m to your left.\n- 10 m\n\nSOUNDS SINCE YOUR LAST TURN:\n- (none)",
+     "tries": "press space, press e, turn left 130, hold w 4, hold w 4, hold w 3, hold w 4, hold w 1.8, hold w+space 1.2, turn right 60",
+     "picture": "story-moon-step3.jpg",
+     "gate": [],
+     "holding": null,
+     "otherJob": null
+    },
+    {
+     "step": 4,
+     "kind": "story",
+     "meant": null,
+     "think": "I can see the top. Face it.",
+     "see": "The top floor with white pillars is just right, a low ledge up.",
+     "screen": "WORDS ON THE SCREEN:\n- 510\n- The Moon\n- ←↑↓→/WASD move · Space jump · E do it · V meow · C photo · Esc pause\n- 🦘\n- 🌊\n- 👃\n- 🐱\n- The telescope is at the top of the hill. Join the stars: Mouse, then Cat.\n\nSOUNDS SINCE YOUR LAST TURN:\n- (none)",
+     "tries": "hold w 1.8, turn right 50, hold w 1.8, turn right 65, hold w 1.8, turn left 70, hold w 1.5, turn right 60, hold w 1.5, turn right 65",
+     "picture": "story-moon-step5.jpg",
+     "gate": [],
+     "holding": null,
+     "otherJob": null
+    },
+    {
+     "step": 5,
+     "kind": "story",
+     "meant": null,
+     "think": "Rocket was to the left.",
+     "see": "Outside.",
+     "screen": "WORDS ON THE SCREEN:\n- 527\n- The Moon\n- ←↑↓→/WASD move · Space jump · E do it · V meow · C photo · Esc pause\n- 🦘\n- 🌊\n- 👃\n- 🐱\n- Take the postcard to the rocket and post it, about 85 m ahead.\n\nSOUNDS SINCE YOUR LAST TURN:\n- (none)",
+     "tries": "hold w 2.5, hold w 1.5, hold w 1.2, hold w 0.7, press e, press enter, turn right 180, hold w 3.5, hold w 2.5, turn left 110",
+     "picture": "story-moon-step6.jpg",
+     "gate": [],
+     "holding": null,
+     "otherJob": null
+    }
+   ],
+   "pageErrors": [],
+   "error": null
+  },
+  {
+   "n": 3,
+   "date": "2026-12-11",
+   "result": "stuck",
+   "stuck": [
+    1,
+    2,
+    4,
+    5
+   ],
+   "why": "",
+   "done": true,
+   "actions": 150,
+   "steps": [
+    {
+     "step": 0,
+     "kind": "find",
+     "result": "unaided",
+     "actions": 4
+    },
+    {
+     "step": 1,
+     "kind": "story",
+     "result": "blocked",
+     "actions": 25
+    },
+    {
+     "step": 2,
+     "kind": "story",
+     "result": "blocked",
+     "actions": 25
+    },
+    {
+     "step": 3,
+     "kind": "story",
+     "result": "unaided",
+     "actions": 8
+    },
+    {
+     "step": 4,
+     "kind": "story",
+     "result": "blocked",
+     "actions": 25
+    },
+    {
+     "step": 5,
+     "kind": "story",
+     "result": "blocked",
+     "actions": 25
+    },
+    {
+     "step": 6,
+     "kind": "story",
+     "result": "confused",
+     "actions": 13
+    },
+    {
+     "step": 7,
+     "kind": "story",
+     "result": "confused",
+     "actions": 22
+    },
+    {
+     "step": 8,
+     "kind": "story",
+     "result": "unaided",
+     "actions": 0
+    }
+   ],
+   "barriers": [
+    {
+     "step": 1,
+     "kind": "story",
+     "meant": null,
+     "think": "Pip may show the way.",
+     "see": "Watching for Pip.",
+     "screen": "WORDS ON THE SCREEN:\n- 515\n- The Moon\n- ←↑↓→/WASD move · Space jump · E do it · V meow · C photo · Esc pause\n- Take the power cell to the Core in the dome, about 10 m ahead.\n- 🦘\n- 🌊\n- 👃\n- 🐱\n\nSOUNDS SINCE YOUR LAST TURN:\n- (none)",
+     "tries": "hold a 1, hold w 4, hold w 4, hold w 4, turn right 30, hold w 3, hold w 2.5, hold w+space 1.2, press v, wait 3",
+     "picture": "story-moon-step2.jpg",
+     "gate": [],
+     "holding": null,
+     "otherJob": null
+    },
+    {
+     "step": 2,
+     "kind": "story",
+     "meant": null,
+     "think": "Forward.",
+     "see": "Heading to the dome.",
+     "screen": "WORDS ON THE SCREEN:\n- 510\n- The Moon\n- ←↑↓→/WASD move · Space jump · E do it · V meow · C photo · Esc pause\n- 🦘\n- 🌊\n- 👃\n- 🐱\n- Take the power cell to the Core in the dome, about 50 m ahead.\n\nSOUNDS SINCE YOUR LAST TURN:\n- wind rushing past",
+     "tries": "hold d+w 0.4, press e, hold w+space 0.8, press e, press space, turn right 180, hold a 1.2, hold w 4, turn right 20, hold w 4",
+     "picture": "story-moon-step3.jpg",
+     "gate": [],
+     "holding": null,
+     "otherJob": null
+    },
+    {
+     "step": 4,
+     "kind": "story",
+     "meant": null,
+     "think": "I turned too far. Up must be to the left.",
+     "see": "I'm bumping into the wall. The yellow start line is behind to the right.",
+     "screen": "WORDS ON THE SCREEN:\n- 530\n- The Moon\n- ←↑↓→/WASD move · Space jump · E do it · V meow · C photo · Esc pause\n- 🦘\n- 🌊\n- 👃\n- 🐱\n- The telescope is at the top of the hill. Join the stars: Mouse, then Cat.\n\nSOUNDS SINCE YOUR LAST TURN:\n- (none)",
+     "tries": "turn right 35, hold w 1.2, turn right 40, hold w 1.2, hold w+a 1, turn right 45, hold w 1.5, turn right 45, hold w 1.5, turn left 60",
+     "picture": "story-moon-step5.jpg",
+     "gate": [],
+     "holding": null,
+     "otherJob": null
+    },
+    {
+     "step": 5,
+     "kind": "story",
+     "meant": null,
+     "think": "I never really went inside the little house. Maybe that's the way in.",
+     "see": "The dome is to the right, and the little house with the yellow door is beyond it.",
+     "screen": "WORDS ON THE SCREEN:\n- 527\n- The Moon\n- ←↑↓→/WASD move · Space jump · E do it · V meow · C photo · Esc pause\n- 🦘\n- 🌊\n- 👃\n- 🐱\n- Write a postcard at the Message Desk in the dome, about 10 m ahead.\n\nSOUNDS SINCE YOUR LAST TURN:\n- (none)",
+     "tries": "hold d 1.5, hold w 1.5, turn left 60, hold w+space 1.2, hold w+space 1.8, hold a 2.5, turn right 60, hold d 3, turn left 90, turn right 15",
+     "picture": "story-moon-step6.jpg",
+     "gate": [],
+     "holding": null,
+     "otherJob": null
+    }
+   ],
+   "pageErrors": [],
+   "error": null
+  }
+ ]
+}

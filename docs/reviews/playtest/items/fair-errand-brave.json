@@ -1,0 +1,96 @@
+{
+ "id": "fair-errand-brave",
+ "runs": [
+  {
+   "n": 1,
+   "date": "2026-12-11",
+   "result": "stuck",
+   "stuck": [
+    0
+   ],
+   "why": "",
+   "done": false,
+   "actions": 40,
+   "steps": [],
+   "barriers": [
+    {
+     "step": 0,
+     "kind": "find",
+     "meant": null,
+     "think": "Face it.",
+     "see": "Black cat close on my left.",
+     "screen": "WORDS ON THE SCREEN:\n- 538\n- The Fairground\n- ○ Say hello to 3 cats — 0/3\n- Walk up to a cat. Press E.\n- ○ Pick up 2 treasures — 0/2\n- ○ Knock 3 things over — 0/3\n- ←↑↓→/WASD move · Space jump · E do it · V meow · C photo · Esc pause\n- 🦘\n- 🌊\n- 👃\n- 🐱\n\nSOUNDS SINCE YOUR LAST TURN:\n- (none)",
+     "tries": "press e, hold s 0.8, press e, hold w 1.8, hold s 1.7, press e, hold w 1.7, turn left 30, hold w 1.8, turn left 65",
+     "picture": "fair-errand-brave-step1.jpg",
+     "gate": [
+      "story-fair"
+     ],
+     "holding": null,
+     "otherJob": null
+    }
+   ],
+   "pageErrors": [],
+   "error": null
+  },
+  {
+   "n": 2,
+   "date": "2026-12-11",
+   "result": "stuck",
+   "stuck": [
+    0
+   ],
+   "why": "",
+   "done": false,
+   "actions": 40,
+   "steps": [],
+   "barriers": [
+    {
+     "step": 0,
+     "kind": "find",
+     "meant": null,
+     "think": "Face them.",
+     "see": "Cats on the left.",
+     "screen": "WORDS ON THE SCREEN:\n- 589\n- The Fairground\n- ✓ Visit 2 special places — 2/2\n- ○ Sit in a box\n- Walk into a cardboard box and stop.\n- ○ Say hello to 3 cats — 1/3\n- ←↑↓→/WASD move · Space jump · E do it · V meow · C photo · Esc pause\n- 🦘\n- 🌊\n- 👃\n- 🐱\n\nSOUNDS SINCE YOUR LAST TURN:\n- (none)",
+     "tries": "wait 4, wait 4, wait 4, wait 4, wait 4, wait 4, wait 4, wait 4, press space, turn left 45",
+     "picture": "fair-errand-brave-step1.jpg",
+     "gate": [],
+     "holding": null,
+     "otherJob": null
+    }
+   ],
+   "pageErrors": [],
+   "error": null
+  },
+  {
+   "n": 3,
+   "date": "2026-12-11",
+   "result": "stuck",
+   "stuck": [
+    0
+   ],
+   "why": "",
+   "done": false,
+   "actions": 40,
+   "steps": [],
+   "barriers": [
+    {
+     "step": 0,
+     "kind": "find",
+     "meant": null,
+     "think": "Face him.",
+     "see": "Orange cat ahead to the right on the path.",
+     "screen": "WORDS ON THE SCREEN:\n- 572\n- The Fairground\n- ○ Knock 3 things over — 0/3\n- Walk up to a pot or a bin. Press E.\n- ○ Take 2 photos — 0/2\n- ✓ Visit 2 special places — 2/2\n- 😺\n- Press V to call a cat over.\n- ←↑↓→/WASD move · Space jump · E do it · V meow · C photo · Esc pause\n- 🦘\n- 🌊\n- 👃\n- 🐱\n\nSOUNDS SINCE YOUR LAST TURN:\n- a whisker ping",
+     "tries": "turn right 110, hold w 1.5, turn left 40, hold w 2, hold w 0.6, press v, hold w 1.2, press e, hold w 2, turn right 20",
+     "picture": "fair-errand-brave-step1.jpg",
+     "gate": [
+      "story-fair"
+     ],
+     "holding": null,
+     "otherJob": null
+    }
+   ],
+   "pageErrors": [],
+   "error": null
+  }
+ ]
+}

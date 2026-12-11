@@ -107,6 +107,7 @@
     {"id":"quality-ladder","kind":"system","desc":"Adaptive graphics quality (Auto, high, low, bare) with a perf readout","switches":["?rung","?perf"],"default":"auto; ?rung forces a rung; ?perf shows the readout for one load","settings":["quality","perfReadout"],"status":{"web":"on","ios":"on","android":"on","board":"on","family":"on","swift":"na"}},
     {"id":"render-resolution","kind":"system","desc":"Render resolution","status":{"web":"on","ios":"on","android":"on","board":"on","family":"on","swift":"differs"},"why":{"swift":"owner chose full 3x resolution on the native app"}},
     {"id":"dev-quiet","kind":"dev","desc":"Sound-off pages for tests and dev server","switches":["?mute","?sound"],"default":"on for webdriver and the dev server","status":{"web":"flag","ios":"na","android":"na","board":"na","family":"flag","swift":"na"}},
-    {"id":"soak-seam","kind":"dev","desc":"Soak-test hook for the spare machines","switches":["?soak"],"default":"off","status":{"web":"flag","ios":"na","android":"na","board":"na","family":"flag","swift":"na"}}
+    {"id":"soak-seam","kind":"dev","desc":"Soak-test hook for the spare machines","switches":["?soak"],"default":"off","status":{"web":"flag","ios":"na","android":"na","board":"na","family":"flag","swift":"na"}},
+    {"id":"playtest-seam","kind":"dev","desc":"Play-test harness hook for scripts/playtest/ (needs the harness's own page script too, so the switch alone does nothing)","switches":["?playtest"],"default":"off","status":{"web":"flag","ios":"na","android":"na","board":"na","family":"flag","swift":"na"}}
   ]
 }

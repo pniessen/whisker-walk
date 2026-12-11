@@ -1,0 +1,92 @@
+{
+ "id": "seaside-errand-lend",
+ "runs": [
+  {
+   "n": 1,
+   "date": "2026-12-11",
+   "result": "stuck",
+   "stuck": [
+    0
+   ],
+   "why": "",
+   "done": false,
+   "actions": 40,
+   "steps": [],
+   "barriers": [
+    {
+     "step": 0,
+     "kind": "find",
+     "meant": null,
+     "think": "I want to touch noses with Baron, so get closer to him, not the cup.",
+     "see": "Baron von Fluff is just to my right. It says E paw it over, for a little blue cup.",
+     "screen": "WORDS ON THE SCREEN:\n- 587\n- Seaside\n- ○ Visit 2 special places — 0/2\n- Go to a ☆ on the map.\n- ○ Dig up a treasure\n- ○ Say hello to 3 cats — 2/3\n- E — touch noses with Baron von Fluff\n- ←↑↓→/WASD move · Space jump · E do it · V meow · C photo · Esc pause\n- 🦘\n- 🌊\n- 👃\n- 🐱\n\nSOUNDS SINCE YOUR LAST TURN:\n- a trill",
+     "tries": "wait 3, press e, turn right 22, hold w 1.5, turn right 35, hold w 1, press v, wait 3, hold w 1.5, hold d 0.5",
+     "picture": "seaside-errand-lend-step1.jpg",
+     "gate": [],
+     "holding": null,
+     "otherJob": null
+    }
+   ],
+   "pageErrors": [],
+   "error": null
+  },
+  {
+   "n": 2,
+   "date": "2026-12-11",
+   "result": "stuck",
+   "stuck": [
+    0
+   ],
+   "why": "",
+   "done": false,
+   "actions": 40,
+   "steps": [],
+   "barriers": [
+    {
+     "step": 0,
+     "kind": "find",
+     "meant": null,
+     "think": "She may say something.",
+     "see": "\"E — get head scratches\" by the person in red.",
+     "screen": "WORDS ON THE SCREEN:\n- 891\n- Seaside\n- ✓ Pick up 2 treasures — 2/2\n- ✓ Spot 4 animals — 4/4\n- ✓ Get a head scratch\n- You found a buried treasure! +12 🐾\n- Again — blissful head scratches +2 🐾\n- ←↑↓→/WASD move · Space jump · E do it · V meow · C photo · Esc pause\n- 🦘\n- 🌊\n- 👃\n- 🐱\n\nPOP-UP MESSAGES THAT CAME AND WENT:\n- Again — blissful head scratches  +2 🐾\n\nSOUNDS SINCE YOUR LAST TURN:\n- a chime\n- purring",
+     "tries": "turn left 80, hold w 4, hold w 1.3, turn left 25, hold w 4, press v, hold w 2, hold w+space 1.2, press e, press e",
+     "picture": "seaside-errand-lend-step1.jpg",
+     "gate": [],
+     "holding": null,
+     "otherJob": null
+    }
+   ],
+   "pageErrors": [],
+   "error": null
+  },
+  {
+   "n": 3,
+   "date": "2026-12-11",
+   "result": "stuck",
+   "stuck": [
+    0
+   ],
+   "why": "",
+   "done": false,
+   "actions": 40,
+   "steps": [],
+   "barriers": [
+    {
+     "step": 0,
+     "kind": "find",
+     "meant": null,
+     "think": "Go to the light.",
+     "see": "Back to the beach with the light beam.",
+     "screen": "WORDS ON THE SCREEN:\n- 755\n- Seaside\n- ○ Take 2 photos — 0/2\n- Press C. Point at an animal. Click.\n- ✓ Pick up 2 treasures — 2/2\n- ✓ Dig up a treasure\n- 👕\n- It's yours to keep! Change clothes in Dress up.\n- ←↑↓→/WASD move · Space jump · E do it · V meow · C photo · Esc pause\n- 🦘\n- 🌊\n- 👃\n- 🐱\n\nSOUNDS SINCE YOUR LAST TURN:\n- a trill\n- wind rushing past",
+     "tries": "hold w 2, press e, turn right 45, hold w+space 1, press e, turn right 50, hold w 4, hold w 3.5, click Wear it, hold w 4",
+     "picture": "seaside-errand-lend-step1.jpg",
+     "gate": [],
+     "holding": null,
+     "otherJob": null
+    }
+   ],
+   "pageErrors": [],
+   "error": null
+  }
+ ]
+}

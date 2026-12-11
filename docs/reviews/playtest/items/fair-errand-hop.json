@@ -1,0 +1,94 @@
+{
+ "id": "fair-errand-hop",
+ "runs": [
+  {
+   "n": 1,
+   "date": "2026-12-11",
+   "result": "stuck",
+   "stuck": [
+    0
+   ],
+   "why": "",
+   "done": false,
+   "actions": 40,
+   "steps": [],
+   "barriers": [
+    {
+     "step": 0,
+     "kind": "find",
+     "meant": null,
+     "think": "Go touch it.",
+     "see": "Star ahead.",
+     "screen": "WORDS ON THE SCREEN:\n- 613\n- The Fairground\n- ✓ Spot 4 animals — 4/4\n- ✓ Visit 2 special places — 2/2\n- ○ Take 2 photos — 0/2\n- Press C. Point at an animal. Click.\n- 🏠\n- Press Esc when you want to go home.\n- You spotted a wandering stray cat +5 🐾\n- ←↑↓→/WASD move · Space jump · E do it · V meow · C photo · Esc pause\n- 🦘\n- 🌊\n- 👃\n- 🐱\n\nPOP-UP MESSAGES THAT CAME AND WENT:\n- You spotted a wandering stray cat  +5 🐾\n\nSOUNDS SINCE YOUR LAST TURN:\n- a whisker ping (×3)\n- a chime",
+     "tries": "turn left 90, hold w 4, turn left 60, turn left 60, hold w 3, turn left 25, hold w 1.2, press e, turn right 35, hold w 1.2",
+     "picture": "fair-errand-hop-step1.jpg",
+     "gate": [
+      "story-fair"
+     ],
+     "holding": null,
+     "otherJob": null
+    }
+   ],
+   "pageErrors": [],
+   "error": null
+  },
+  {
+   "n": 2,
+   "date": "2026-12-11",
+   "result": "stuck",
+   "stuck": [
+    0
+   ],
+   "why": "",
+   "done": false,
+   "actions": 40,
+   "steps": [],
+   "barriers": [
+    {
+     "step": 0,
+     "kind": "find",
+     "meant": null,
+     "think": "That's a treasure! Face it.",
+     "see": "A shiny orange thing sits on the wooden platform to my right. Wooden steps behind right.",
+     "screen": "WORDS ON THE SCREEN:\n- 591\n- The Fairground\n- ○ Pick up 2 treasures — 0/2\n- Find something shiny. Press E.\n- ✓ Visit 2 special places — 2/2\n- ○ Knock 3 things over — 2/3\n- ←↑↓→/WASD move · Space jump · E do it · V meow · C photo · Esc pause\n- 🦘\n- 🌊\n- 👃\n- 🐱\n\nSOUNDS SINCE YOUR LAST TURN:\n- a ride bell",
+     "tries": "turn left 160, hold w 2, hold w+d 0.6, hold s+d 0.3, hold a 0.3, hold w+d 1.2, hold w 0.9, press e, press v, turn right 75",
+     "picture": "fair-errand-hop-step1.jpg",
+     "gate": [],
+     "holding": null,
+     "otherJob": null
+    }
+   ],
+   "pageErrors": [],
+   "error": null
+  },
+  {
+   "n": 3,
+   "date": "2026-12-11",
+   "result": "stuck",
+   "stuck": [
+    0
+   ],
+   "why": "",
+   "done": false,
+   "actions": 40,
+   "steps": [],
+   "barriers": [
+    {
+     "step": 0,
+     "kind": "find",
+     "meant": null,
+     "think": "Paw prints lead on; boxes to sit in too.",
+     "see": "Stacks of boxes left and right of a hedge, paw prints ahead, a sparkle on the left.",
+     "screen": "WORDS ON THE SCREEN:\n- 626\n- The Fairground\n- ○ Dig up a treasure\n- Stand still to sniff. Follow the paw prints. Dig!\n- ○ Play with a yarn ball\n- ○ Sit in a box\n- 🏠\n- Press Esc when you want to go home.\n- ←↑↓→/WASD move · Space jump · E do it · V meow · C photo · Esc pause\n- 🦘\n- 🌊\n- 👃\n- 🐱\n\nSOUNDS SINCE YOUR LAST TURN:\n- wind rushing past\n- a hen clucks",
+     "tries": "hold w 3, hold w+a 1, hold a 0.8, hold d+s 0.8, press space, hold w 4, turn right 40, hold w 4, hold w 3.5, hold w 1.8",
+     "picture": "fair-errand-hop-step1.jpg",
+     "gate": [],
+     "holding": null,
+     "otherJob": null
+    }
+   ],
+   "pageErrors": [],
+   "error": null
+  }
+ ]
+}
