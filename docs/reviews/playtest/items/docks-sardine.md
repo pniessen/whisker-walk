@@ -74,3 +74,25 @@ Player actions: 71.
 - Last tries: press e, turn right 180, press space, hold w+a 0.7, hold d 1.6, hold s+a 0.8, turn left 45, hold w 1, turn right 180, hold w 1.5
 - The cat was carrying: docks-sardine
 - Picture: ![barrier 1](../pictures/docks-sardine-step5.jpg)
+
+## Run 4, 2026-12-11: passed
+
+Job watched: `docks-sardine`. Player: claude-sonnet-5-5 with only the screen, its words and sound captions. The job was finished (blocked steps were moved on by the judge).
+
+The player's wish: “Old Salty's sardines”.
+
+Player actions: 29. 
+
+### Steps
+
+| Step | What it asks | Result | Actions |
+|---|---|---|---|
+| 1 | Find the trouble: walk up to whoever needs help, so the job starts | done unaided | 6 |
+| 2 | Go to the one who is calling or showing something. Meant: “Go to the light by the fish market.” | done unaided | 3 |
+| 3 | Creep past without being seen. Meant: “Creep to the crate while the man looks away.” | done unaided | 2 |
+| 4 | Pick the thing up, or take it where it belongs. Meant: “Go to the sardine and {act} to pick it up.” | done unaided | 1 |
+| 5 | Pick the thing up, or take it where it belongs. Meant: “Take it up the crane. {Act} to climb.” | done after confusion | 14 |
+
+### Barriers
+
+None.
