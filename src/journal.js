@@ -1,6 +1,7 @@
 // v15 Collector's Journal — static catalog + Album-tab renderer for the 12
 // JOURNAL_TYPES ids tracked in progression.js's state.journal.
 import { phrase } from './clanphrases.js';
+import { escapeHtml } from './escapehtml.js';
 import { note } from './diagnostics.js';
 export { storyPagesHtml, storyPagesAboveHtml, storyPagesBelowHtml } from './placestory/journalpage.js'; // the new place stories' pages, under the journal's own (homebase.js)
 import { PAGE_WORDS } from './farmwords.js';
@@ -26,7 +27,7 @@ import { TUNNEL_PAIRS, tunnelsFound } from './tunnelpairs.js';
 import { tunnelsOn } from './tunnelflag.js';
 
 // All content here is a fixed, static catalog (ids/emoji/names/hints are
-// never user- or network-supplied), so none of it needs HTML-escaping.
+// never user- or network-supplied); names and hints are escaped all the same.
 // The neighbour as a dressed Twoleg, drawn after the box-and-ball villager
 // the game had before the lifelike people (trouser legs, shoes, a coat
 // flaring at the hips, a scarf, a round head, a bobble hat, one arm waving).
@@ -144,7 +145,7 @@ export function renderJournalHtml(journal, goldenFound, goldenTotal, { chasedOff
     if (count > 0) {
       return `<div class="journal-card spotted">
         <span class="journal-emoji">${c.art || c.emoji}</span>
-        <span class="journal-name">${c.name}</span>
+        <span class="journal-name">${escapeHtml(c.name)}</span>
         <span class="journal-count">×${count}</span>
       </div>`;
     }
@@ -153,7 +154,7 @@ export function renderJournalHtml(journal, goldenFound, goldenTotal, { chasedOff
     // label says what it means.
     return `<div class="journal-card unspotted" role="group" aria-label="Not found yet">
       <span class="journal-emoji silhouette" aria-hidden="true">${c.art || c.emoji}</span>
-      <span class="journal-hint">${c.hint}</span>
+      <span class="journal-hint">${escapeHtml(c.hint)}</span>
     </div>`;
   }).join('');
   const chased = chasedOff === undefined ? ''
