@@ -67,3 +67,40 @@ Player actions: 85.
 - The player saw: Near blue.
 - Last tries: hold s+space 0.5, wait 2, hold s 0.8, wait 1, hold w+space 0.8, wait 1, hold w+space 0.6, wait 2, hold w+space 0.4, wait 4
 - Picture: ![barrier 3](../pictures/river-dragonfly-step3.jpg)
+
+## Run 3, 2026-12-11: stuck
+
+Job watched: `river-dragonfly`. Player: claude-sonnet-5-5 with only the screen, its words and sound captions. The job was finished (blocked steps were moved on by the judge).
+
+Player actions: 84. 
+
+### Steps
+
+| Step | What it asks | Result | Actions |
+|---|---|---|---|
+| 1 | Find the trouble: walk up to whoever needs help, so the job starts | **BLOCKED** | 25 |
+| 2 | Go to the one who is calling or showing something. Meant: “Go to the dragonflies over the stones.” | **BLOCKED** | 25 |
+| 3 | repeat. Meant: “Hop on the stones in the order they landed.” | **BLOCKED** | 25 |
+| 4 | Get up to it. Meant: “They are on the rock. {Act} to hop up.” | done unaided | 5 |
+
+### Barriers
+
+#### Barrier 1: step 1, Find the trouble: walk up to whoever needs help, so the job starts
+- The player believed: Walk right into the yarn.
+- The player saw: Yarn ball just right of my cat. "You spotted 2 critters".
+- Last tries: turn right 100, turn left 45, hold w+space 0.8, hold w+d 0.5, hold w 1.5, press e, turn left 18, hold w 3, hold a 0.6, hold d 0.8
+- Picture: ![barrier 1](../pictures/river-dragonfly-step1.jpg)
+
+#### Barrier 2: step 2, Go to the one who is calling or showing something
+- The game means the child to think: “Go to the dragonflies over the stones.”
+- The player believed: Face the stones so I can go to the dragonflies.
+- The player saw: My cat faces me, stones behind it with dragonflies at the far end.
+- Last tries: wait 4, hold w 1.5, hold w 0.6, press e, turn left 180, hold w 1.2, wait 4, hold w 2.3, turn right 180, turn right 8
+- Picture: ![barrier 2](../pictures/river-dragonfly-step2.jpg)
+
+#### Barrier 3: step 3, repeat
+- The game means the child to think: “Hop on the stones in the order they landed.”
+- The player believed: Look where I am and the circles.
+- The player saw: Jumped forward.
+- Last tries: wait 1, wait 1, hold s+space 0.4, wait 1.5, wait 4, wait 4, hold s 0.5, press space, hold w+space 0.8, wait 1.5
+- Picture: ![barrier 3](../pictures/river-dragonfly-step3.jpg)
