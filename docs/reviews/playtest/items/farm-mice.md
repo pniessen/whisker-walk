@@ -64,3 +64,23 @@ Player actions: 40.
 - The game was holding another job at the time (one job at a time): farm-chicks
 - The judge could not move the game past this step.
 - Picture: ![barrier 1](../pictures/farm-mice-step1.jpg)
+
+## Run 4, 2026-12-11: passed
+
+Job watched: `farm-mice`. Player: claude-sonnet-5-5 with only the screen, its words and sound captions. The job was finished (blocked steps were moved on by the judge).
+
+The player's wish: “the mice in the grain”.
+
+Player actions: 36. 
+
+### Steps
+
+| Step | What it asks | Result | Actions |
+|---|---|---|---|
+| 1 | Find the trouble: walk up to whoever needs help, so the job starts | done after confusion | 32 |
+| 2 | Do it | done unaided | 3 |
+| 3 | Do it | done unaided | skipped over |
+
+### Barriers
+
+None.
