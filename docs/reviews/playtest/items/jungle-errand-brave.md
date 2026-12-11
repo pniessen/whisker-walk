@@ -62,3 +62,26 @@ Player actions: 40.
 - Last tries: click 📷 click to snap · C to lower, press enter, click ·, press c, turn right 70, hold a 0.5, wait 3, hold a 0.7, wait 3, hold w 0.8
 - The judge could not move the game past this step.
 - Picture: ![barrier 1](../pictures/jungle-errand-brave-step1.jpg)
+
+## Run 4, 2026-12-11: stuck
+
+Job watched: `jungle-errand-brave`. Player: claude-sonnet-5-5 with only the screen, its words and sound captions. The job was NOT finished.
+
+The player's wish: “Be brave”.
+
+Player actions: 60. 
+
+### Steps
+
+| Step | What it asks | Result | Actions |
+|---|---|---|---|
+| 1 | Find the trouble: walk up to whoever needs help, so the job starts | not finished when the session ended | 60 |
+
+### Barriers
+
+#### Barrier 1: step 1, Find the trouble: walk up to whoever needs help, so the job starts
+- The player believed: It might be a gate to another place, where Biff can be brave.
+- The player saw: A golden arch with lights far ahead on the left.
+- Last tries: hold w 1.8, turn right 60, turn right 35, hold w 1.6, hold w 1.5, press e, click Go through, wait 3, press e, turn left 22
+- The judge could not move the game past this step.
+- Picture: ![barrier 1](../pictures/jungle-errand-brave-step1-wish.jpg)

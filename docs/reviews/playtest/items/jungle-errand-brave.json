@@ -87,6 +87,36 @@
    ],
    "pageErrors": [],
    "error": null
+  },
+  {
+   "n": 4,
+   "date": "2026-12-11",
+   "wish": "Be brave",
+   "result": "stuck",
+   "stuck": [
+    0
+   ],
+   "why": "",
+   "done": false,
+   "actions": 60,
+   "steps": [],
+   "barriers": [
+    {
+     "step": 0,
+     "kind": "find",
+     "meant": null,
+     "think": "It might be a gate to another place, where Biff can be brave.",
+     "see": "A golden arch with lights far ahead on the left.",
+     "screen": "WORDS ON THE SCREEN:\n- 582\n- The Greenhouse\n- ○ Knock 3 things over — 0/3\n- Walk up to a pot or a bin. Press E.\n- ○ Visit 2 special places — 0/2\n- ○ Dig up a treasure\n- 🌿\n- The gardener lost some seeds. Can you find them?\n- You smell something… follow the paw prints! 👃\n- ←↑↓→/WASD move · Space jump · E do it · V meow · C photo · Esc pause\n- 🦘\n- 🌊\n- 👃\n- 🐱\n- Go to the potting bench: the seed job and the watering job are there, about 10 m behind you.\n- 10 m\n\nSOUNDS SINCE YOUR LAST TURN:\n- (none)",
+     "tries": "hold w 1.8, turn right 60, turn right 35, hold w 1.6, hold w 1.5, press e, click Go through, wait 3, press e, turn left 22",
+     "picture": "jungle-errand-brave-step1-wish.jpg",
+     "gate": [],
+     "holding": null,
+     "otherJob": null
+    }
+   ],
+   "pageErrors": [],
+   "error": null
   }
  ]
 }
