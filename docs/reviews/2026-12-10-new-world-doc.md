@@ -7,7 +7,8 @@ Stale sentences are fixed in the same pull request. No code or test changed. The
 Line numbers for `docs/new-world.md` are not given, as this pull request moves them.
 
 **Since this was written** (merging `main`): save format 14 reserved the rest of the build ladder's ids, so what is said below about "three" reserved ids and format 13 is
-history; `docs/new-world.md`, "Reserved ids", has the list. The line numbers into the generator are from before that merge.
+history; `docs/new-world.md`, "Reserved ids", has the list. Finding 2 below is fixed on `main`: the generator no longer writes "no walks key" for a reserved id.
+The line numbers into the generator are from before that merge.
 
 ## The generator
 
