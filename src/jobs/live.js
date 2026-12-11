@@ -244,19 +244,19 @@ function buildJob(/** @type {JobCtx} */ ctx, /** @type {(() => void)[]} */ undo)
   }
 
   // ---- finishing ----------------------------------------------------------------------
-  let ending = /** @type {{ update?: (dt: number) => unknown, dispose?: () => void } | null} */ (null), endingLeft = 0, payResult = /** @type {ReturnType<typeof payJob> | null} */ (null), paid = false;
+  let ending = /** @type {{ update?: (dt: number) => unknown, dispose?: () => void, seconds?: number } | null} */ (null), endingLeft = 0, payResult = /** @type {ReturnType<typeof payJob> | null} */ (null), paid = false;
   function beginEnding() {
     active = false;
     finishing = true;
     session.autoTrot = null;
     session.notice = null;
-    let scene2 = null;
-    try { scene2 = ENDINGS[recipe.ending]?.({ ...ctx, recipe, session, scene, reduced, actorCtx, people: actorCtx.people, groundY, sparkle, cues, cast: castApi, tools: TOOLS }) ?? null; } catch (err) { ctx.note?.('job', err); }
+    let scene2 = /** @type {{ update?: (dt: number) => unknown, dispose?: () => void, seconds?: number } | null} */ (null);
+    try { scene2 = ENDINGS[recipe.ending]?.({ ...ctx, recipe, session, scene, reduced, actorCtx, people: actorCtx.people, groundY, sparkle, cues, cast: castApi, tools: TOOLS, glance: kctx.glance }) ?? null; } catch (err) { ctx.note?.('job', err); }
     ending = scene2;
     for (const a of cast.all.slice()) if (!adopted.has(a)) { try { a.dispose?.(); } catch (err) { ctx.note?.('job', err); } } // the ones the ending did not adopt are gone
     cast.all.splice(0, cast.all.length, ...cast.all.filter((a) => adopted.has(a)));
     for (const [who, a] of [...cast.actors]) if (!adopted.has(a)) cast.actors.delete(who);
-    endingLeft = reduced ? 1.5 : ENDING_SECONDS;
+    endingLeft = Math.min(ENDING_MAX, ending?.seconds ?? (reduced ? 1.5 : ENDING_SECONDS)); // (an ending that looks somewhere says how long it needs)
     // Paid now, at the last step: the ending scene and the finish box follow, and leaving during them is leaving a finished job.
     try {
       payResult = payJob({ log: ctx.log, progression: ctx.progression, recipe, place: recipe.place });

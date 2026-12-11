@@ -103,7 +103,7 @@ export function buildShaft(/** @type {JobPoint} */ at, { reduced = false, ground
 }
 
 const RING_EVERY = 2.5, RING_LIFE = 1.3, RING_MAX = 3.2;
-function ringGeo(/** @type {number} */ r0, /** @type {number} */ r1, sides = 20) { // a flat annulus lying in x-z
+export function ringGeo(/** @type {number} */ r0, /** @type {number} */ r1, sides = 20) { // a flat annulus lying in x-z
   const pos = [], idx = [];
   for (let i = 0; i < sides; i++) { const a = (i / sides) * Math.PI * 2, c = Math.cos(a), s = Math.sin(a); pos.push(c * r0, 0, s * r0, c * r1, 0, s * r1); }
   for (let i = 0; i < sides; i++) { const j = (i + 1) % sides; idx.push(i * 2, i * 2 + 1, j * 2 + 1, i * 2, j * 2 + 1, j * 2); }
