@@ -41,3 +41,25 @@ Player actions: 40.
 - Last tries: hold w 3, hold w 2.5, turn right 130, hold w 2, turn right 22, hold w 2, turn left 10, hold w 2, hold w 1.8, press e
 - The judge could not move the game past this step.
 - Picture: ![barrier 1](../pictures/moor-errand-race-step1.jpg)
+
+## Run 3, 2026-12-11: stuck
+
+Job watched: `moor-errand-race`. Player: claude-sonnet-5-5 with only the screen, its words and sound captions. The job was NOT finished.
+
+Player actions: 54. 
+
+### Steps
+
+| Step | What it asks | Result | Actions |
+|---|---|---|---|
+| 1 | Find the trouble: walk up to whoever needs help, so the job starts | done after confusion | 14 |
+| 2 | Finish the errand she started | not finished when the session ended | 40 |
+
+### Barriers
+
+#### Barrier 1: step 2, Finish the errand she started
+- The player believed: That red thing might be the last ring.
+- The player saw: Something small and red-white far off to the right. Map 5 is left and a bit up.
+- Last tries: turn left 120, turn right 16, hold w 4, hold w 4, hold w 3.5, hold w 1.3, turn left 90, turn left 45, hold w 4, turn right 28
+- The judge could not move the game past this step.
+- Picture: ![barrier 1](../pictures/moor-errand-race-step2.jpg)
