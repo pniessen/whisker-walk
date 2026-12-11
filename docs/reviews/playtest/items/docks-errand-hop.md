@@ -63,3 +63,27 @@ Player actions: 40.
 - The cat was carrying: docks-rope-1
 - The judge could not move the game past this step.
 - Picture: ![barrier 1](../pictures/docks-errand-hop-step1.jpg)
+
+## Run 4, 2026-12-11: stuck
+
+Job watched: `docks-errand-hop`. Player: claude-sonnet-5-5 with only the screen, its words and sound captions. The job was NOT finished.
+
+The player's wish: “Hop course”.
+
+Player actions: 91. 
+
+### Steps
+
+| Step | What it asks | Result | Actions |
+|---|---|---|---|
+| 1 | Find the trouble: walk up to whoever needs help, so the job starts | done unaided | 11 |
+| 2 | Finish the errand she started | not finished when the session ended | 80 |
+
+### Barriers
+
+#### Barrier 1: step 2, Finish the errand she started
+- The player believed: Look left to find what the pin marks.
+- The player saw: I'm on top of the shelf. Pin close on my left.
+- Last tries: hold w 2.5, turn right 60, turn left 20, hold w 3.5, turn right 8, hold w 4, hold w 2, hold w+a 1, hold w+space 1, turn left 90
+- The judge could not move the game past this step.
+- Picture: ![barrier 1](../pictures/docks-errand-hop-step2-wish.jpg)

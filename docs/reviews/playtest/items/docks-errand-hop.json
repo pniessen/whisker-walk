@@ -87,6 +87,43 @@
    ],
    "pageErrors": [],
    "error": null
+  },
+  {
+   "n": 4,
+   "date": "2026-12-11",
+   "wish": "Hop course",
+   "result": "stuck",
+   "stuck": [
+    1
+   ],
+   "why": "",
+   "done": false,
+   "actions": 91,
+   "steps": [
+    {
+     "step": 0,
+     "kind": "find",
+     "result": "unaided",
+     "actions": 11
+    }
+   ],
+   "barriers": [
+    {
+     "step": 1,
+     "kind": "errand",
+     "meant": null,
+     "think": "Look left to find what the pin marks.",
+     "see": "I'm on top of the shelf. Pin close on my left.",
+     "screen": "WORDS ON THE SCREEN:\n- 693\n- Peopleville\n- ○ Pick up 2 treasures — 0/2\n- Find something shiny. Press E.\n- ○ Spot 4 animals — 2/4\n- ○ Sit in a box\n- ←↑↓→/WASD move · Space jump · E do it · V meow · C photo · Esc pause\n- 🦘\n- 🌊\n- 👃\n- 🐱\n\nSOUNDS SINCE YOUR LAST TURN:\n- (none)",
+     "tries": "hold w 2.5, turn right 60, turn left 20, hold w 3.5, turn right 8, hold w 4, hold w 2, hold w+a 1, hold w+space 1, turn left 90",
+     "picture": "docks-errand-hop-step2-wish.jpg",
+     "gate": [],
+     "holding": null,
+     "otherJob": null
+    }
+   ],
+   "pageErrors": [],
+   "error": null
   }
  ]
 }
