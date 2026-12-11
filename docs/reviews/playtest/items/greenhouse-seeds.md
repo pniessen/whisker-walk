@@ -68,3 +68,23 @@ Player actions: 47.
 - The game was holding another job at the time (one job at a time): greenhouse-seeds
 - The judge could not move the game past this step.
 - Picture: ![barrier 1](../pictures/greenhouse-seeds-step2.jpg)
+
+## Run 4, 2026-12-11: passed
+
+Job watched: `greenhouse-seeds`. Player: claude-sonnet-5-5 with only the screen, its words and sound captions. The job was finished (blocked steps were moved on by the judge).
+
+The player's wish: “the lost seeds”.
+
+Player actions: 76. 
+
+### Steps
+
+| Step | What it asks | Result | Actions |
+|---|---|---|---|
+| 1 | Find the trouble: walk up to whoever needs help, so the job starts | done unaided | 10 |
+| 2 | Do it | done after confusion | 65 |
+| 3 | Do it | done unaided | skipped over |
+
+### Barriers
+
+None.
