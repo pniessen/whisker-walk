@@ -2,7 +2,8 @@
 // just wrote (pose() resets them next frame). Place, speed, the waterline and the sink (cat/waterlook.js) are not read
 // or written.
 //
-//   head     held high and still, nose up: nothing of the stroke reaches it
+//   head     held high, nose up; paddling, it rises on each pull and dips on the recovery (cat/swimbob.js), the chin
+//            kept over the water. Only once her water fit is measured (cat/waterlook.js), which says where the water is
 //   paddle   each leg pulls back quickly (STROKE.power of the cycle) and comes forward slowly with its knee bent;
 //            left and right alternate, and the hind pair runs offset from the front pair
 //   body     a slight roll toward the front paw that is pulling, and a small lift with each pull
@@ -10,14 +11,19 @@
 //   still    a slower, smaller treading paddle
 //   blend    wade <-> swim: the difference from the pose last drawn is let go over STROKE.blend seconds
 //
-// Reduced motion: smaller legs, tail and steering; no roll and no lift.
+// Reduced motion: smaller legs, tail, steering and head bob; no roll and no lift.
 //
 // Cats with folds only: Hagrid keeps the plain pose. So does the Reef (cat/reefswim.js builds its underwater swim on
 // the plain pose, marked by userData.swimDo). Installed with the rest of the cat's life (cat/catlife.js), so the
 // start-up bundle never carries it. A record per cat (userData.swimLook), made once; nothing is allocated after that.
 
+import * as THREE from 'three';
 import { applyStride } from './stride.js';
-import { idleClock } from './idlelife.js';
+import { idleClock, rnd, seedOf } from './idlelife.js';
+import { SALTS } from './salts.js';
+import { SWIM_BOB, bobAt, bobSize } from './swimbob.js';
+import { headBoxIn } from './headbox.js';
+import { WATER_FIT, BOB } from './waterlook.js';
 
 export const STROKE = Object.freeze({
   power: 0.36, // of a leg's cycle spent pulling back; the rest is the recovery
@@ -41,7 +47,9 @@ const LINKS = 5;
 // length and bend, then per tail link bend and turn
 const LEG0 = 8, TAIL0 = LEG0 + 12, LEN = TAIL0 + 2 * LINKS;
 
-/** @typedef {{ t: number, key: string, ph: number, m: number, since: number, last: Float64Array, off: Float64Array, cur: Float64Array }} SwimRecord */
+const CHIN = 0.01; // m the head stays over the highest water, the float's own bob (waterlook.js BOB) counted
+
+/** @typedef {{ fit?: number, t: number, key: string, ph: number, m: number, since: number, last: Float64Array, off: Float64Array, cur: Float64Array }} SwimRecord */
 
 const _leg = { swing: 0, bend: 0 };
 /**
@@ -83,6 +91,26 @@ function write(cat, v) {
   for (let i = 0; i < LINKS; i++) { tailPivots[i].rotation.x = v[TAIL0 + 2 * i]; tailPivots[i].rotation.y = v[TAIL0 + 2 * i + 1]; }
 }
 
+const _box = new THREE.Box3(), _low = new THREE.Box3(), _at = new THREE.Matrix4(), _pos = new THREE.Vector3(), _turn = new THREE.Quaternion(), _euler = new THREE.Euler();
+
+/**
+ * How much of the bob her chin has room for, 0..1: her measured head, afloat at the sink her water fit gives, at the
+ * bottom of the largest dip. Measured once a cat.
+ * @param {import('three').Object3D} cat @param {Float64Array} v the swim pose without the bob
+ */
+function chinFit(cat, v) {
+  const { parts, waterFit: water } = cat.userData, head = parts.head;
+  headBoxIn(parts, _box, { worn: false });
+  const over = (/** @type {number} */ k) => { // the chin's height over the highest water, k of the bob (- is the dip)
+    const bob = bobAt(SWIM_BOB.peak, k);
+    _euler.set(STROKE.noseUp + bob.pitch, head.rotation.y, head.rotation.z, head.rotation.order);
+    _at.compose(_pos.set(v[2], v[3] + bob.height / cat.scale.y, v[4]), _turn.setFromEuler(_euler), head.scale);
+    return cat.scale.y * (_low.copy(_box).applyMatrix4(_at).min.y - water.torsoMin - WATER_FIT.cat.swim * water.torsoH) - BOB.amp;
+  };
+  const rest = over(0), drop = rest - over(-SWIM_BOB.size[1]);
+  return drop > 0 ? Math.max(0, Math.min(1, (rest - CHIN) / drop)) : 1;
+}
+
 /** The swimming stroke over the plain swim pose, into v. @param {import('three').Object3D} cat @param {SwimRecord} r @param {number} t @param {boolean} reducedMotion */
 function paddle(cat, r, t, reducedMotion) {
   const v = r.cur, S = STROKE.swim, T = STROKE.tread, m = r.m;
@@ -90,6 +118,12 @@ function paddle(cat, r, t, reducedMotion) {
   const kl = reducedMotion ? STROKE.soft.legs : 1, kt = reducedMotion ? STROKE.soft.tail : 1;
   const front = mix(T.front, S.front) * kl, hind = mix(T.hind, S.hind) * kl, bend = mix(T.bend, S.bend) * kl;
   v[5] = STROKE.noseUp;
+  if (cat.userData.waterFit) {
+    const own = bobSize(rnd((cat.userData.idleSeed ??= seedOf(cat)), SALTS.swimBob, 1));
+    const bob = bobAt(r.ph, own * (r.fit ??= chinFit(cat, v)) * m * (reducedMotion ? SWIM_BOB.soft : 1)); // m: none treading
+    v[3] += bob.height / cat.scale.y; // metres, whatever her size
+    v[5] += bob.pitch;
+  }
   for (let i = 0; i < 4; i++) {
     const k = LEG0 + 3 * i, s = strokeAt(r.ph + STROKE.phase[i]);
     v[k] = STROKE.mid[i] + s.swing * (i < 2 ? front : hind);
