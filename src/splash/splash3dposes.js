@@ -7,6 +7,7 @@
 import * as THREE from 'three';
 import { animateCat } from '../cat/animator.js';
 import { wavePose, unshift } from './splashwave.js';
+import { butterflyFlight } from './splashbutterfly.js';
 
 export const ENDINGS = /** @type {const} */ (['wave', 'bat', 'nap', 'fly']);
 /** @typedef {typeof ENDINGS[number]} Ending */
@@ -19,7 +20,7 @@ const clamp01 = (/** @type {number} */ x) => Math.min(1, Math.max(0, x));
 const ease = (/** @type {number} */ x) => x * x * (3 - 2 * x);
 
 /** @typedef {{ stopZ: number, startZ: number, letterZ: number, letterY?: number, flyZ: (frac: number) => number }} Stage */
-/** @typedef {{ wobble: number, fly: { on: boolean, x: number, y: number, z: number, flap: number }, zz: number }} Props */
+/** @typedef {{ wobble: number, fly: ReturnType<typeof butterflyFlight> | null, zz: number }} Props */
 
 /** The front paw on the camera's side (front legs are 0 and 1). @param {THREE.Object3D} cat */
 function nearPaw(cat) {
@@ -133,7 +134,7 @@ const set = (cat, state, t, speed, jump) => animateCat(cat, state, t, speed, fal
  */
 export function poseCat(cat, ending, t, st) {
   /** @type {Props} */
-  const props = { wobble: -1, fly: { on: false, x: 0.1, y: 0.5, z: 0, flap: 0 }, zz: -1 };
+  const props = { wobble: -1, fly: null, zz: -1 };
   cat.position.setScalar(0); cat.rotation.set(0, 0, 0); // the splash's floor is y = 0
   unshift(cat); // the wave's weight shift, off again before she is posed
   const leap = ending === 'bat' ? batLeap(cat, st, t) : null;
@@ -180,8 +181,7 @@ export function poseCat(cat, ending, t, st) {
       }
     }
   } else { // fly: a butterfly drifts in, she hops after it and tumbles
-    const gone = clamp01((s - 0.9) / 1.1);
-    props.fly = { on: s > 0 && gone < 1, x: 0.1, y: 0.55 + 0.06 * Math.sin(s * 5) + 0.9 * ease(gone), z: st.flyZ(1.05 - 0.3 * clamp01(s / 0.9) - 0.2 * ease(gone)), flap: 0.25 + 0.75 * Math.abs(Math.sin(s * 22)) };
+    props.fly = butterflyFlight(s, st.flyZ);
     if (s < 0.9) set(cat, 'requestPet', t, 0, 0);
     else if (s < 1.3) { const u = (s - 0.9) / 0.4; set(cat, 'pounce', t, 0, u); cat.position.z = stop - 0.4 * u; cat.position.y = 0.26 * Math.sin(Math.PI * u); }
     else if (s < 1.5) { set(cat, 'land', t, 0, (s - 1.3) / 0.2); cat.position.z = stop - 0.4; }

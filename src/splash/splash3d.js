@@ -11,6 +11,7 @@ import * as THREE from 'three';
 import { buildCat } from '../cat/model.js';
 import { lookToStyle, COATS, MARKS, EYES } from '../customcats.js';
 import { installIdleLife } from '../cat/idlelife.js';
+import { createButterfly, placeButterfly } from './splashbutterfly.js';
 import { poseCat, DURATION, REDUCED_LEN, ENDINGS } from './splash3dposes.js';
 
 /** @typedef {import('./splash3dposes.js').Ending} Ending */
@@ -98,7 +99,7 @@ export function createSplash3d() {
     drawAt(t) { run?.draw(t); },
     get duration() { return run ? run.duration : 0; },
     /** What a test can look at: the scene, and whether it was torn down. */
-    get debug() { return run ? { scene: run.scene, renderer: run.renderer, cat: run.cat, canvas: run.canvas } : null; },
+    get debug() { return run ? { scene: run.scene, renderer: run.renderer, cat: run.cat, canvas: run.canvas, camera: run.camera } : null; },
   };
   /** @param {'done' | 'skipped' | 'unavailable'} why */
   function finish(why) {
@@ -143,12 +144,7 @@ function setup(host, opts, done) {
   const shadow = new THREE.Mesh(new THREE.CircleGeometry(0.34, 24), new THREE.MeshBasicMaterial({ color: 0x20301c, transparent: true, opacity: 0.22 }));
   shadow.rotation.x = -Math.PI / 2; shadow.rotation.z = Math.PI / 2; shadow.scale.set(1.35, 1, 0.75); scene.add(shadow);
 
-  // the butterfly (ending 4): two flapping wings
-  const wingGeo = new THREE.CircleGeometry(0.09, 10).rotateY(Math.PI / 2);
-  const fly = new THREE.Group(); fly.visible = false;
-  const wingMat = new THREE.MeshBasicMaterial({ color: 0xf2a33a, side: THREE.DoubleSide });
-  const wings = [-1, 1].map((side) => { const m = new THREE.Mesh(wingGeo, wingMat); m.userData.side = side; fly.add(m); return m; });
-  scene.add(fly);
+  const fly = createButterfly(); fly.visible = false; scene.add(fly); // ending 4
 
   // the nap's z: a small filled Z that floats up and fades (two of them, one after the other)
   const zShape = new THREE.Shape([[-1, 1], [1, 1], [-0.5, -0.6], [1, -0.6], [1, -1], [-1, -1], [0.5, 0.6], [-1, 0.6]].map(([x, y]) => new THREE.Vector2(x * 0.5, y * 0.5)));
@@ -193,11 +189,10 @@ function setup(host, opts, done) {
   function draw(t) {
     const tt = Math.min(Math.max(0, t), duration);
     let props;
-    if (reduced) { poseCat(cat, 'wave', 1.1, { ...stage, startZ: stage.stopZ }); props = { wobble: -1, fly: { on: false, x: 0, y: 0, z: 0, flap: 0 }, zz: -1 }; } // sits (the paw is not up yet)
+    if (reduced) { poseCat(cat, 'wave', 1.1, { ...stage, startZ: stage.stopZ }); props = { wobble: -1, fly: null, zz: -1 }; } // sits (the paw is not up yet)
     else props = poseCat(cat, ending, tt, stage);
     shadow.position.set(cat.position.x, SHADOW_Y, cat.position.z); shadow.visible = cat.position.y < 0.3 && Math.abs(cat.rotation.z) < 0.3;
-    fly.visible = props.fly.on;
-    if (props.fly.on) { fly.position.set(props.fly.x, props.fly.y, props.fly.z); wings.forEach((m) => { m.scale.z = props.fly.flap; m.position.z = m.userData.side * 0.09 * props.fly.flap; }); }
+    placeButterfly(fly, props.fly);
     cat.updateMatrixWorld(true);
     const head = cat.userData.parts.head.getWorldPosition(new THREE.Vector3());
     zs.forEach((m, i) => {
@@ -224,7 +219,7 @@ function setup(host, opts, done) {
   raf = clock.raf(tick);
 
   return {
-    scene, renderer, cat, canvas, duration, draw,
+    scene, renderer, cat, canvas, camera, duration, draw,
     stop() { stopped = true; if (raf) clock.caf(raf); },
     destroy() {
       stopped = true; if (raf) clock.caf(raf);

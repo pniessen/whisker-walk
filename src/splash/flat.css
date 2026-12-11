@@ -218,8 +218,16 @@
 
   /* ---- 4: a butterfly drifts past, she hops after it and tumbles ---- */
   #splash-stage[data-e="4"] #bf { animation: e4-bf 4s linear forwards; }
-  #splash-stage[data-e="4"] .wing { animation: flap .16s ease-in-out infinite; }
-  @keyframes flap { 50% { scale: .25 1; } }
+  /* the wings fold and open in depth (they narrow and tip up), three unlike beats to a round; the hind pair a beat behind */
+  #splash-stage[data-e="4"] .wing { animation: flap .57s ease-in-out infinite; }
+  #splash-stage[data-e="4"] .wing-h { animation-delay: .035s; }
+  @keyframes flap {
+    0%, 100% { transform: scaleX(1) skewY(0deg); } 16% { transform: scaleX(.3) skewY(-26deg); } 33% { transform: scaleX(.96) skewY(3deg); }
+    50% { transform: scaleX(.5) skewY(-19deg); } 65% { transform: scaleX(1) skewY(0deg); } 82% { transform: scaleX(.2) skewY(-30deg); }
+  }
+  #splash-stage[data-e="4"] .bf-bank { animation: e4-bank 4s ease-in-out forwards; }
+  /* she leans the way she is going and rocks into each turn */
+  @keyframes e4-bank { 0%, 36% { rotate: -34deg; } 47% { rotate: -22deg; } 54% { rotate: 6deg; } 61% { rotate: 24deg; } 69% { rotate: -14deg; } 77% { rotate: 8deg; } 86%, 100% { rotate: 34deg; } }
   #splash-stage[data-e="4"] #jumper { animation: e4-jump 4s linear forwards; }
   #splash-stage[data-e="4"] .p-head { animation: e4-head 4s linear forwards; }
   #splash-stage[data-e="4"] .p-torso { animation: e4-torso 4s linear forwards; }
@@ -229,15 +237,14 @@
   #splash-stage[data-e="4"] .p-tail { animation: e4-tail 4s linear forwards; }
   #splash-stage[data-e="4"] .p-blink { animation: e4-blink 4s linear forwards; }
   #bf { translate: 900px 200px; }
+  /* a light, uneven bob along the way; at the end she flies off into the distance */
   @keyframes e4-bf {
-    0%, 33% { translate: 880px 250px; }
-    43% { translate: 700px 226px; }
-    50% { translate: 610px 262px; }
-    57% { translate: 580px 214px; }
-    65% { translate: 640px 190px; }
-    74% { translate: 600px 236px; }
-    84% { translate: 700px 150px; }
-    100% { translate: 880px 40px; }
+    0%, 33% { translate: 880px 250px; scale: 1; }
+    37% { translate: 806px 218px; } 40% { translate: 752px 244px; } 43% { translate: 700px 220px; } 47% { translate: 650px 262px; }
+    50% { translate: 610px 246px; } 54% { translate: 574px 256px; } 57% { translate: 582px 208px; } 61% { translate: 618px 222px; }
+    65% { translate: 640px 182px; } 69% { translate: 622px 216px; } 74% { translate: 598px 232px; } 78% { translate: 638px 178px; }
+    84% { translate: 700px 152px; scale: 1; } 89% { translate: 722px 108px; } 93% { translate: 788px 112px; }
+    100% { translate: 880px 40px; scale: .35; }
   }
   @keyframes e4-blink { 0%, 100% { scale: 1 1; } 40%, 86% { scale: 1.18 1.22; } 90% { scale: 1 1; } }
   @keyframes e4-jump {
