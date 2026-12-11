@@ -1,0 +1,41 @@
+{
+ "id": "story-mochi-hush",
+ "runs": [
+  {
+   "n": 1,
+   "date": "2026-12-11",
+   "result": "stuck",
+   "stuck": [
+    1
+   ],
+   "why": "",
+   "done": false,
+   "actions": 30,
+   "steps": [
+    {
+     "step": 0,
+     "kind": "find",
+     "result": "unaided",
+     "actions": 5
+    }
+   ],
+   "barriers": [
+    {
+     "step": 1,
+     "kind": "story",
+     "meant": null,
+     "think": "Go on.",
+     "see": "Bench ahead.",
+     "screen": "WORDS ON THE SCREEN:\n- 672\n- City Park\n- ✓ Get a head scratch\n- ○ Knock 3 things over — 0/3\n- Walk up to a pot or a bin. Press E.\n- ○ Say hello to 3 cats — 1/3\n- ←↑↓→/WASD move · Space jump · E do it · V meow · C photo · Esc pause\n- 🦘\n- 🌊\n- 👃\n- 🐱\n\nSOUNDS SINCE YOUR LAST TURN:\n- a trill (×6)\n- wind rushing past",
+     "tries": "press c, click click to snap, press c, hold w 3, press e, turn right 60, hold w+d 0.5, hold w 4, hold w+d 1, hold w 2.5",
+     "picture": "story-mochi-hush-step2.jpg",
+     "gate": [],
+     "holding": null,
+     "otherJob": null
+    }
+   ],
+   "pageErrors": [],
+   "error": null
+  }
+ ]
+}
