@@ -7,6 +7,7 @@
 // =============================================================================
 import { registerActor, registerStepFx } from '../kindslive.js';
 import { registerEnding } from '../shared.js';
+import { pillar } from '../../cuesigns.js';
 import { createAdoptActor } from '../actors.js';
 import { buildItemMesh } from '../itemmeshes.js';
 import { THREE } from '../tools.js';
@@ -592,12 +593,14 @@ const camflash = {
 };
 
 // 'reef-glassbeam' (R2 step 3): the lilac sea-glass in its own tall shimmering lilac column with a big halo, so it is the brightest thing in the picture.
-/** @typedef {{ k: import('../../types/jobs.js').JobKit; at: import('../../types/jobs.js').JobPoint; y: number; beam: import('three').Mesh<import('three').BufferGeometry, import('three').MeshBasicMaterial>; halo: import('three').Mesh<import('three').BufferGeometry, import('three').MeshBasicMaterial>; pos: Float32Array; geo: import('three').BufferGeometry; mat: import('three').PointsMaterial; pts: import('three').Points; n: number; t: number; }} GlassbeamState */
+/** @typedef {{ mark: ReturnType<typeof pillar> | null; k: import('../../types/jobs.js').JobKit; at: import('../../types/jobs.js').JobPoint; y: number; beam: import('three').Mesh<import('three').BufferGeometry, import('three').MeshBasicMaterial>; halo: import('three').Mesh<import('three').BufferGeometry, import('three').MeshBasicMaterial>; pos: Float32Array; geo: import('three').BufferGeometry; mat: import('three').PointsMaterial; pts: import('three').Points; n: number; t: number; }} GlassbeamState */
 /** @type {import('../../types/jobs.js').StepFx<GlassbeamState>} */
 const glassbeam = {
   enter(/** @type {JobKit} */ k, /** @type {JobStep} */ step) {
     const at = step.beacon.at, y = gy(k, at.x, at.z);
-    const beam = glowMesh(blob(1.6), 0xa070ff, 0.5); beam.scale.set(1, 16, 1); beam.material.fog = false; beam.position.set(at.x, y + 8, at.z); beam.name = 'reef-glassbeam'; // (its own lilac light, not the gold "go here" Pillar: it stands with the cue marks on too, until she has the glass)
+    const beam = glowMesh(blob(1.6), 0xa070ff, 0.5); beam.scale.set(1, 16, 1); beam.material.fog = false; beam.position.set(at.x, y + 8, at.z); beam.name = 'reef-glassbeam'; beam.visible = !k.cue; // (with the cue marks, only the Pillar stands tall)
+    const mark = k.cue ? pillar({ x: at.x, y, z: at.z }) : null; // the cue language's Pillar over the glass at once, not after the wait: this step's goal is far off and has nobody calling from it
+    if (mark) k.scene.add(mark.obj);
     const halo = glowMesh(blob(1.4), 0xe6d2ff, 0.5); halo.material.fog = false; halo.position.set(at.x, y + 0.9, at.z);
     k.scene.add(beam, halo);
     turnToward(k, at, 2, { x: DEN.x + 4, y: 5, z: DEN.z + 10 }); // the octopus in front, its arm out, the glass in its shaft beyond
@@ -605,17 +608,23 @@ const glassbeam = {
     geo.setAttribute('position', new THREE.BufferAttribute(pos, 3));
     const mat = new THREE.PointsMaterial({ color: 0xf2e6ff, size: 0.9, transparent: true, opacity: 0.95, depthWrite: false, fog: false });
     const pts = new THREE.Points(geo, mat); pts.frustumCulled = false; pts.userData.noMerge = true; k.scene.add(pts);
-    return { k, at, y, beam, halo, pos, geo, mat, pts, n, t: 0 };
+    return { k, at, y, beam, halo, mark, pos, geo, mat, pts, n, t: 0 };
   },
-  update(f, /** @type {number} */ dt) {
+  update(f, /** @type {number} */ dt, /** @type {import('../../types/jobs.js').JobPoint} */ cat) {
     f.t += f.k.reduced ? 0 : dt;
-    f.beam.visible = f.halo.visible = f.pts.visible = f.k.session?.carry?.mouth?.held?.id !== 'reef-glass'; // (picked up: no light left over bare sand)
+    const lying = f.k.session?.carry?.mouth?.held?.id !== 'reef-glass'; // (picked up: no light left over bare sand)
+    f.halo.visible = f.pts.visible = lying; f.beam.visible = lying && !f.k.cue;
+    if (f.mark) {
+      f.mark.update(dt, cat);
+      const other = f.k.scene.children.some((o) => o.name === 'cue:pillar' && o !== f.mark?.obj); // (the help ladder's own, once it comes: one in view, never two)
+      f.mark.obj.visible &&= lying && !other;
+    }
     const sh = f.k.reduced ? 1 : 0.75 + 0.25 * Math.sin(f.t * 5);
     f.beam.material.opacity = 0.45 + 0.35 * sh; f.halo.material.opacity = 0.35 + 0.35 * sh; f.halo.scale.setScalar(0.9 + 0.3 * sh);
     for (let i = 0; i < f.n; i++) { const u = (i / f.n + f.t * 0.2) % 1, a = i * 2.4 + f.t; f.pos[i * 3] = f.at.x + Math.cos(a) * 0.9; f.pos[i * 3 + 1] = f.y + 0.3 + u * 7; f.pos[i * 3 + 2] = f.at.z + Math.sin(a) * 0.9; }
     f.geo.attributes.position.needsUpdate = true;
   },
-  exit(f) { freeProp(f.beam); freeProp(f.halo); f.pts.parent?.remove(f.pts); f.geo.dispose(); f.mat.dispose(); },
+  exit(f) { f.mark?.dispose(); freeProp(f.beam); freeProp(f.halo); f.pts.parent?.remove(f.pts); f.geo.dispose(); f.mat.dispose(); },
 };
 
 // 'reef-column' (R2's last step): the two divers big over the spot, a column of bubbles rising from the sand past them.
