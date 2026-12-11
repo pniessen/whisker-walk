@@ -66,3 +66,23 @@ Player actions: 40.
 - The game was holding another job at the time (one job at a time): farm-chicks
 - The judge could not move the game past this step.
 - Picture: ![barrier 1](../pictures/farm-errand-stalk-step1.jpg)
+
+## Run 4, 2026-12-11: passed
+
+Job watched: `farm-errand-stalk`. Player: claude-sonnet-5-5 with only the screen, its words and sound captions. The job was finished (blocked steps were moved on by the judge).
+
+The player's wish: “Stalk quietly”.
+
+Player actions: 50. 
+
+### Steps
+
+| Step | What it asks | Result | Actions |
+|---|---|---|---|
+| 1 | Find the trouble: walk up to whoever needs help, so the job starts | done after confusion | 33 |
+| 2 | Finish the errand she started | done after confusion | 16 |
+| 3 | Finish the errand she started | done unaided | skipped over |
+
+### Barriers
+
+None.
