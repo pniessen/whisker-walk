@@ -62,3 +62,21 @@ Player actions: 40.
 - Last tries: hold w 2.5, press e, hold w 4, turn left 45, hold w 2.5, press q, turn left 95, hold w 2, hold w+a 0.6, hold w 1
 - The judge could not move the game past this step.
 - Picture: ![barrier 1](../pictures/river-errand-sniff-step1.jpg)
+
+## Run 4, 2026-12-11: stuck (the player stopped after 54 actions)
+
+Job watched: `river-errand-sniff`. Player: claude-sonnet-5-5 with only the screen, its words and sound captions. The job was NOT finished.
+
+The player's wish: “Sniff it out”.
+
+Player actions: 54. 
+
+### Steps
+
+| Step | What it asks | Result | Actions |
+|---|---|---|---|
+| 1 | Find the trouble: walk up to whoever needs help, so the job starts | not finished when the session ended | 54 |
+
+### Barriers
+
+None.
