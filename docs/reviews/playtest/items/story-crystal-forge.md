@@ -85,3 +85,26 @@ Player actions: 60.
 - Last tries: hold w+a 1.2, turn right 25, hold w 2, hold w+d 1.2, hold w+space 1.2, turn left 22, hold w 3, hold w 1.8, hold w+space 2, hold d 0.8
 - The judge could not move the game past this step.
 - Picture: ![barrier 1](../pictures/story-crystal-forge-step1-wish.jpg)
+
+## Run 5, 2026-12-11: stuck
+
+Job watched: `story-crystal-forge`. Player: claude-sonnet-5-5 with only the screen, its words and sound captions. The job was NOT finished.
+
+The player's wish: “Crystal Circlet”.
+
+Player actions: 60. 
+
+### Steps
+
+| Step | What it asks | Result | Actions |
+|---|---|---|---|
+| 1 | Find the trouble: walk up to whoever needs help, so the job starts | not finished when the session ended | 60 |
+
+### Barriers
+
+#### Barrier 1: step 1, Find the trouble: walk up to whoever needs help, so the job starts
+- The player believed: The table may be a workbench. Go close to see if E appears.
+- The player saw: A grey table with a little gold thing on it, to the right. Candles behind.
+- Last tries: hold d 1.3, hold s+d 1.5, hold s 2.2, hold s+a 2.4, hold a 2, hold a 1.8, hold w+a 1.8, hold w+a 2, hold w 1.3, hold w+d 0.9
+- The judge could not move the game past this step.
+- Picture: ![barrier 1](../pictures/story-crystal-forge-step1-wish.jpg)
