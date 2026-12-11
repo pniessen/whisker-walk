@@ -62,3 +62,23 @@ Player actions: 25.
 - Last tries: hold w 3, turn right 20, hold w 4, hold w 4, hold w+a 0.4, hold w 0.8, press e, hold w 1.4, press e, wait 3
 - The judge could not move the game past this step.
 - Picture: ![barrier 1](../pictures/story-longdry-moor-step1.jpg)
+
+## Run 4, 2026-12-11: passed
+
+Job watched: `story-longdry-moor`. Player: claude-sonnet-5-5 with only the screen, its words and sound captions. The job was finished (blocked steps were moved on by the judge).
+
+The player's wish: “The Long Dry”.
+
+Player actions: 39. 
+
+### Steps
+
+| Step | What it asks | Result | Actions |
+|---|---|---|---|
+| 1 | Find the trouble: walk up to whoever needs help, so the job starts | done after confusion | 35 |
+| 2 | The story's next step | done unaided | skipped over |
+| 3 | The story's next step | done unaided | skipped over |
+
+### Barriers
+
+None.
