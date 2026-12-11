@@ -16,7 +16,8 @@ import { THREE } from './tools.js';
 /** @typedef {import('../types/jobs.js').JobKit} JobKit */
 /** @typedef {import('../types/jobs.js').JobStep} JobStep */
 /** @typedef {import('../types/jobs.js').StepHandle} StepHandle */
-import { callRings, RING_NEAR } from '../cuemarks.js';
+import { RING_NEAR } from '../cuemarks.js';
+import { callRings } from '../cuesigns.js';
 import { CUE, cuesOn } from '../cues.js';
 import { stillMotion } from '../reducedmotion.js';
 import { jobCueKit } from './places/registry.js';
@@ -158,7 +159,7 @@ registerStepFx('callring', {
     const f = { rings: /** @type {{ update(dt: number): void, dispose(): void, obj?: import('three').Object3D }} */ (/** @type {unknown} */ (null)), h, who, k };
     const far = k.cue && step.beacon?.actor?.act === 'look' ? step.where : null; // someone who only watches gets no rings away from the place to go
     const follow = () => { if (fixed) return fixed; const g = h.actors.get(/** @type {string} */ (who))?.group; return !g || g.visible === false || (far && Math.hypot(g.position.x - far.x, g.position.z - far.z) > RING_NEAR) ? null : g.position; };
-    if (k.cue) { f.rings = callRings(follow, { reduced: k.reduced }); k.scene.add(/** @type {import('three').Object3D} */ (f.rings.obj)); } // the cue language's Call rings (src/cues.js)
+    if (k.cue) { f.rings = callRings(follow, { reduced: k.reduced, job: true }); k.scene.add(/** @type {import('three').Object3D} */ (f.rings.obj)); } // the cue language's Call rings (src/cues.js)
     else f.rings = buildRings(k.scene, follow, { reduced: k.reduced });
     return f;
   },

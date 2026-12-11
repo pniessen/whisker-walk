@@ -10,6 +10,9 @@ scripts/remote-run.sh -- npx vitest run test/reef.test.js
 scripts/remote-run.sh -- 'npm run build && npm run headroom'
 ```
 
+For a full test run, prefer `scripts/balanced-run.sh` (below): it picks the idler Mac. Use `remote-run.sh` directly when the
+run must go to the box. A build run there leaves its `dist` on the box, not here; builds belong on this Mac.
+
 Several words are run as given; one quoted string is run by `bash -c`, so `&&` and `|` work. The exit status is the
 command's, so `&&` chains on your side work as they would locally. Output streams back as it happens.
 
@@ -70,8 +73,8 @@ scripts/mini-agent.sh rm jobs-batch-a                                # remove it
 
 The owner wants both Macs used fully (CLAUDE.md, "Use both Macs, fully"). `scripts/balanced-run.sh <command>` runs a heavy command
 where there is room: a test run (`vitest`, `test:quick`, no build) goes to whichever Mac has the lower load per core (laptop load / 12,
-box load / 10), two runs at a time on each (5 vitest workers on the laptop, 4 on the box); when one Mac's two slots are full it takes
-the other. Builds always run on the laptop, since their output is needed there. If the box refuses a run (exit 3) it runs on the
+box load / 10), two runs at a time on each (5 vitest workers on the laptop, 4 on the box, unless the command sets its own); when one Mac's two slots are full it takes
+the other, and when all four are busy it waits (rechecking every 20 s). Builds always run on the laptop, since their output is needed there. If the box refuses a run (exit 3) it runs on the
 laptop instead. Before it existed, extra runs only went to the box once the laptop was full, and at one point the laptop sat at load
 30 on 12 cores while the box idled at 5%.
 

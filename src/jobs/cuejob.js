@@ -9,7 +9,8 @@
 //           a followed or hunted creature; the nearest unfound item; the one she gives what she found to.
 // A finished step changes the world: a burst of confetti where it was done, the character there waves, and a carried thing is drawn big enough to see.
 import { openStep } from '../cueladder.js';
-import { RING_NEAR, burst, callRings, pawTrail, pillar, twinkle, widest } from '../cuemarks.js';
+import { RING_NEAR, STAR_LIFT, pawTrail, twinkle, widest } from '../cuemarks.js';
+import { burst, callRings, pillar } from '../cuesigns.js';
 import { trailRoute } from '../trailroute.js';
 
 /** @typedef {{ x: number, y?: number, z: number }} Pt */
@@ -129,7 +130,7 @@ function quietSparkle(/** @type {SceneLike} */ scene, /** @type {boolean} */ red
   return {
     show(id, at) {
       if (id !== 'key-glint') return;
-      if (!star) { star = twinkle(at, { size: 1, reduced }); scene.add(star.obj); } else star.move(at);
+      if (!star) { star = twinkle(at, { reduced, job: true }); scene.add(star.obj); } else star.move(at);
     },
     hide(id) { if (id === 'key-glint') drop(); },
     pulse() {},
@@ -175,20 +176,20 @@ export function createCueJob(/** @type {{ scene: SceneLike, reduced?: boolean }}
     const caller = () => (step.kind === 'hunt' ? null : callerOf(k, step, handle));
     const watching = handle?.actors.get(step.watcher?.actor?.who ?? '');
     const ringAt = () => { const a = caller(), g = a?.group; return g && a !== watching && g.visible !== false && flat(g.position, now.goal) <= RING_NEAR ? g.position : null; };
-    const rings = hasRings(step) ? null : callRings(ringAt, { reduced });
+    const rings = hasRings(step) ? null : callRings(ringAt, { reduced, job: true });
     if (rings) k.scene.add(rings.obj);
     const dropTrail = () => { trail?.dispose(); trail = null; };
     const ev = { event: false, paused: false }; // what h.update is told each frame
-    const drawTakes = (/** @type {number} */ dt) => {
+    const drawTakes = (/** @type {number} */ dt, /** @type {Pt} */ cat) => {
       for (let n = 0; n < now.take.length; n++) {
         const p = now.take[n];
-        if (!stars[n]) { stars[n] = twinkle(p, { reduced }); k.scene.add(stars[n].obj); }
-        stars[n].obj.position.set(p.x, (p.y ?? 0) + 0.9, p.z);
-        stars[n].update(dt);
+        if (!stars[n]) { stars[n] = twinkle(p, { reduced, job: true }); k.scene.add(stars[n].obj); }
+        stars[n].obj.position.set(p.x, (p.y ?? 0) + STAR_LIFT, p.z);
+        stars[n].update(dt, cat);
       }
       while (stars.length > now.take.length) stars.pop()?.dispose();
     };
-    drawTakes(0);
+    drawTakes(0, k.session.cat.position);
     const h = openStep({
       kind: 'job', target: now.goal, firstTime, place: recipe.place, session: k.session,
       hooks: {
@@ -228,8 +229,8 @@ export function createCueJob(/** @type {{ scene: SceneLike, reduced?: boolean }}
         ev.event = event;
         ev.paused = cardUp(k.session, dt) || paused; // the clock also waits while a card is read
         h.update(dt, cat, ev);
-        drawTakes(dt);
-        rings?.update(dt);
+        drawTakes(dt, cat);
+        rings?.update(dt, cat);
         col?.obj.position.set(now.goal.x, now.goal.y ?? 0, now.goal.z);
         col?.update(dt, cat);
         if (trail && (trailLeft -= dt) <= 0) dropTrail();
