@@ -240,6 +240,51 @@
     "WrongDocumentError: The root document of this element is not valid for pointer lock."
    ],
    "error": null
+  },
+  {
+   "n": 5,
+   "date": "2026-12-11",
+   "wish": "the feather crown",
+   "result": "passed",
+   "stuck": [],
+   "why": "",
+   "done": true,
+   "actions": 66,
+   "steps": [
+    {
+     "step": 0,
+     "kind": "find",
+     "result": "confused",
+     "actions": 42
+    },
+    {
+     "step": 1,
+     "kind": "listen",
+     "result": "unaided",
+     "actions": 1
+    },
+    {
+     "step": 2,
+     "kind": "search",
+     "result": "unaided",
+     "actions": 8
+    },
+    {
+     "step": 3,
+     "kind": "reach",
+     "result": "unaided",
+     "actions": 10
+    },
+    {
+     "step": 4,
+     "kind": "reach",
+     "result": "unaided",
+     "actions": 3
+    }
+   ],
+   "barriers": [],
+   "pageErrors": [],
+   "error": null
   }
  ]
 }
