@@ -21,6 +21,14 @@ describe('phonehud.css', () => {
     expect(preludes.length).toBeGreaterThan(10);
     for (const p of preludes) for (const sel of topLevel(p)) expect(sel.startsWith('html.phone'), sel).toBe(true);
   });
+  it('keeps the skill card\'s kicker and feat for a screen reader: it undoes the display:none of style.css, and hides them from the eye only', () => {
+    const style = readFileSync(new URL('../src/style.css', import.meta.url), 'utf8');
+    expect(style).toContain('.skill-unlock-kicker, .skill-unlock-feat { display: none; }'); // the narrow-window rule, which a phone gets too
+    const mine = /html\.phone \.skill-unlock-kicker, html\.phone \.skill-unlock-feat \{([^}]*)\}/.exec(css)?.[1] ?? '';
+    expect(mine).toMatch(/(?:^|;)\s*display: block\b/); // (display:none drops a box from the accessibility tree)
+    expect(mine).toMatch(/position: absolute[^}]*clip-path: inset\(50%\)/);
+    expect(mine).not.toMatch(/visibility: hidden|display: none/);
+  });
   it('is loaded lazily, on a phone only, at boot and again at each walk start, and a failed download is caught (ui/phonesheetload.js)', () => {
     const load = readSource('../src/ui/phonesheetload.js');
     expect(load).toContain("if (getProfile() != 'phone') return null;");
@@ -40,13 +48,13 @@ const progression = { state: { walks: {} } };
 const make = (win) => createStoryCard({ doc: page(), win, place: 'moon', progression, touch: true, nav: null });
 
 describe('the story card on a phone', () => {
-  it('comes by itself as two lines with no title and no OK button, and a tap on the card closes it', () => {
+  it('comes by itself as one sentence with no title and no OK button, and a tap on the card closes it', () => {
     const c = make({ innerWidth: 390, innerHeight: 844 });
     expect(c.isOpen()).toBe(true);
     const [title, body, , ok] = c.els.card.children;
     expect(title.style.display).toBe('none');
     expect(ok.style.display).toBe('none');
-    expect(body.children.length).toBeLessThanOrEqual(2);
+    expect(body.children.length).toBe(1);
     expect(c.els.card.style.pointerEvents).toBe('auto');
     c.els.card.on.click();
     expect(c.isOpen()).toBe(false);
@@ -87,7 +95,7 @@ describe('the rank on the pause card', () => {
 const SHEET = readFileSync(new URL('../src/ui/phonehud.css', import.meta.url), 'utf8');
 const css = SHEET.replace(/\/\*[\s\S]*?\*\//g, '');
 const STYLE = readFileSync(new URL('../src/style.css', import.meta.url), 'utf8');
-const SCREENS = [[390, 844], [844, 390]];
+const SCREENS = [[390, 844], [844, 390], [360, 640], [640, 360]];
 
 /** @param {string} selector the exact rule prelude @returns {string} its declarations */
 const rule = (selector) => {
@@ -133,6 +141,19 @@ describe('phone messages stay under a quarter of the screen', () => {
   it('the job box has a 44 px hit area and steps aside (hidden, not cancelled) for a story card or a toast', () => {
     expect(rule('html.phone .hud-job.tap::before')).toMatch(/height: 44px/);
     expect(css).toMatch(/html\.phone:has\(\[data-story-card\][^{]*\) \.hud-job, html\.phone:has\(#hud-toasts > \.toast\) \.hud-job \{ visibility: hidden !important; \}/);
+  });
+  it('goals, badges, caption and job box wait (hidden, not removed) while a card or a pill is up; the line, hint and toasts also wait during a pill', () => {
+    expect(css).toContain('html.phone:has([data-story-card]:not([style*="display: none"]), .skill-unlock) :is(#hud-goals, #hud-badges, #hud-area, .hud-job) { visibility: hidden !important; }');
+    expect(css).toContain('html.phone:has(.skill-unlock) :is([data-guide-line], #hud-hint, #hud-toasts) { visibility: hidden !important; }');
+    const src = readSource('../src/ui/hud.js') + readSource('../src/ui/skillbadges.js');
+    for (const id of ['hud-goals', 'hud-badges', 'hud-area']) expect(src, id).toContain(id);
+  });
+  it('sideways the job box is one line and at most 62vw wide (and, as one line, still at most a quarter tall)', () => {
+    const m = /@media \(max-height: 500px\) \{ html\.phone \.hud-job:not\(\.hidden\) \{ max-width: min\((\d+)vw, (\d+)px\) !important; \} html\.phone \.hud-job \.job-head \{ -webkit-line-clamp: (\d) !important; \} \}/.exec(css);
+    expect(m).not.toBeNull();
+    expect(Number(m?.[1])).toBeLessThanOrEqual(62);
+    expect(Number(m?.[3])).toBe(1);
+    expect(1 * 14 * 1.2 + 2 * 3).toBeLessThanOrEqual(360 * 0.25);
   });
   it('the new skill pill is 14 px or more', () => {
     expect(num(rule('html.phone .skill-unlock-effect'), 'font-size')).toBeGreaterThanOrEqual(14);

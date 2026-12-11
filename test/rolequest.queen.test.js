@@ -121,6 +121,24 @@ describe('the queen deeds', () => {
     d.dispose();
     expect(kitsIn(scene).length).toBe(0);
   }, { after: () => setRoleQuestsForced(null) }), 600000);
+  it('the "find me" signs hold still with reduced motion (the switch or the device), and bob without it', () => {
+    const signsAt = (/** @type {boolean} */ reducedMotion) => {
+      const { host, tools, scene } = stage();
+      Object.assign(host, { reducedMotion });
+      const d = D.hideDeed(host, 'woods', tools);
+      const signs = scene.children.filter((c) => c.name === 'rq:littleglint');
+      expect(signs.length).toBe(2);
+      return [0.3, 1.1].map((dt) => { d.update(dt, { x: 500, z: 500 }); return signs.map((g) => [g.position.toArray(), g.scale.toArray(), g.rotation.y]); });
+    };
+    const [a, b] = signsAt(false);
+    expect(a).not.toEqual(b);
+    const [c, e] = signsAt(true);
+    expect(c).toEqual(e);
+    vi.stubGlobal('matchMedia', () => ({ matches: true }));
+    const [f, g] = signsAt(false);
+    vi.stubGlobal('matchMedia', undefined); // (not unstubAllGlobals: the file's canvas document stays)
+    expect(f).toEqual(g);
+  });
 });
 
 /** a made cat in a clan's home, a warrior, whose open quest is the queen's; and a stand-in host over her save */
