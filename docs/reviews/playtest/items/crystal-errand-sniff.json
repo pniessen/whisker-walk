@@ -117,6 +117,36 @@
    ],
    "pageErrors": [],
    "error": null
+  },
+  {
+   "n": 5,
+   "date": "2026-12-11",
+   "wish": "Sniff it out",
+   "result": "stuck",
+   "stuck": [
+    0
+   ],
+   "why": "",
+   "done": false,
+   "actions": 60,
+   "steps": [],
+   "barriers": [
+    {
+     "step": 0,
+     "kind": "find",
+     "meant": null,
+     "think": "sniff again in new area",
+     "see": "Blue prints are my own trail",
+     "screen": "WORDS ON THE SCREEN:\n- 604\n- The Crystal Cave\n- ○ Visit 2 special places — 1/2\n- Go to a ☆ on the map.\n- ○ Dig up a treasure\n- ○ Play with a yarn ball\n- You smell something… follow the paw prints! 👃\n- ←↑↓→/WASD move · Space jump · E do it · V meow · C photo · Esc pause\n- Lumi’s errand of the day: go and see her.\n- 🦘\n- 🌊\n- 👃\n- 🐱\n\nSOUNDS SINCE YOUR LAST TURN:\n- (none)",
+     "tries": "hold w 1, turn right 180, hold w 0.8, hold w 0.5, press e, turn right 40, hold w 2, press e, hold w 3, press e",
+     "picture": "crystal-errand-sniff-step1-wish.jpg",
+     "gate": [],
+     "holding": null,
+     "otherJob": null
+    }
+   ],
+   "pageErrors": [],
+   "error": null
   }
  ]
 }
