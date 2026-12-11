@@ -7,7 +7,7 @@ import { stillMotion } from './reducedmotion.js';
 import { RING_FAINT, flag, free, mat, watch } from './cuemarks.js';
 
 /** @typedef {import('./cuemarks.js').Mark} Mark */
-/** @type {{ col?: CylinderGeometry, disc?: RingGeometry, ring?: RingGeometry }} */ const S = {};
+/** @type {{ col?: CylinderGeometry, disc?: RingGeometry, ring?: RingGeometry, thin?: RingGeometry }} */ const S = {};
 
 // Pillar: "go here". A soft gold column, brightest at the foot, that fades as the cat gets close. Callers keep at most one in view.
 const BANDS = 5, FOOT_LIFT = 0.05; // the foot disc sits just above the ground the group stands on
@@ -35,12 +35,14 @@ export function pillar(/** @type {{ x: number, y?: number, z: number }} */ at, {
 
 // Call rings: "someone is calling you". Faint pale rings spreading on the ground from the caller; `at` is read each frame, so it can follow a walking caller.
 // `job`: the caller the current job or story step wants (kept before any other set).
-export function callRings(/** @type {() => { x: number, y?: number, z: number } | null | undefined} */ at, { reduced = false, max = 1.8, job = false } = {}) {
+// `soft`: smaller, thinner rings (the River: broad pale discs spread over the water and past its banks).
+export function callRings(/** @type {() => { x: number, y?: number, z: number } | null | undefined} */ at, { reduced = false, max = 1.8, job = false, soft = false } = {}) {
   S.ring ??= new RingGeometry(0.8, 1, 40).rotateX(-Math.PI / 2); // a band, so from a distance and a low angle it still reads as a ring on the ground, never a sparkle
+  const geo = soft ? (S.thin ??= new RingGeometry(0.88, 1, 40).rotateX(-Math.PI / 2)) : S.ring, from = soft ? 0.4 : 0.3, reach = soft ? 0.8 : max;
   const g = flag(new Group());
   g.name = 'cue:rings';
   reduced = stillMotion(reduced);
-  const ms = [0, 1, 2].map(() => { const m = flag(new Mesh(S.ring, mat(CUE.call, 0))); g.add(m); return m; });
+  const ms = [0, 1, 2].map(() => { const m = flag(new Mesh(geo, mat(CUE.call, 0))); g.add(m); return m; });
   const mats = ms.map((m) => /** @type {MeshBasicMaterial} */ (m.material));
   /** @type {Mark} */ const mark = { obj: g, mats, rings: true, job, cat: null, d: 0 };
   watch(mark);
@@ -51,7 +53,7 @@ export function callRings(/** @type {() => { x: number, y?: number, z: number } 
     if (p) g.position.set(p.x, (p.y ?? 0) + 0.08, p.z);
     for (let i = 0; i < ms.length; i++) {
       const u = reduced ? 0.35 + 0.3 * i : (((t / 3.2 - i / 3) % 1) + 1) % 1;
-      ms[i].scale.setScalar(0.3 + max * u); mats[i].opacity = RING_FAINT * (1 - u) ** 1.1;
+      ms[i].scale.setScalar(from + reach * u); mats[i].opacity = RING_FAINT * (1 - u) ** 1.1;
     }
   };
   upd();

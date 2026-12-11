@@ -172,7 +172,7 @@ export function createCueJob(/** @type {{ scene: SceneLike, reduced?: boolean }}
     let col = /** @type {ReturnType<typeof pillar> | null} */ (null);
     let trail = /** @type {ReturnType<typeof pawTrail> | null} */ (null), trailLeft = 0;
     const caller = () => (step.kind === 'hunt' ? null : callerOf(k, step, handle));
-    const rings = hasRings(step) ? null : callRings(() => { const g = caller()?.group; return g && g.visible !== false ? g.position : null; }, { reduced, job: true });
+    const rings = hasRings(step) ? null : callRings(() => { const g = caller()?.group; return g && g.visible !== false ? g.position : null; }, { reduced, job: true, soft: recipe.place === 'river' });
     if (rings) k.scene.add(rings.obj);
     const dropTrail = () => { trail?.dispose(); trail = null; };
     const ev = { event: false, paused: false }; // what h.update is told each frame
@@ -270,7 +270,7 @@ export function createTroubleRings(/** @type {{ scene: SceneLike, reduced?: bool
     show(/** @type {string} */ id, /** @type {Pt} */ at) {
       drop(id);
       const p = { x: at.x, y: at.y ?? groundY?.(at.x, at.z) ?? 0, z: at.z };
-      const r = callRings(() => p, { reduced });
+      const r = callRings(() => p, { reduced, soft: id.startsWith('river-') });
       scene.add(r.obj);
       shown.set(id, r);
     },

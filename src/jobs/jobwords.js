@@ -161,7 +161,7 @@ export const LINES = Object.freeze({
   // The River's kingfisher and dragonflies, the Moor's skylark and warren. No clan or series word; never the family word (so "baby rabbits").
   'river.job.kingfisher.premise': 'A kingfisher flashes between the willows. Follow it to its fishing spot!',
   'river.job.kingfisher.finish': 'Splash! The kingfisher caught a fish. What a clever bird!',
-  'river.job.dragonfly.premise': 'Dragonflies are dancing over the stepping stones. Hop along in their order!',
+  'river.job.dragonfly.premise': 'Watch which stones the dragonflies land on. Then hop on them in the same order!',
   'river.job.dragonfly.finish': 'Up they spiral! You danced just like a dragonfly.',
   'moor.job.skylark.premise': 'A skylark is singing over the heath. Run with it across the stones to the lake!',
   'moor.job.skylark.finish': 'Up, up goes the skylark, singing just for you!',
