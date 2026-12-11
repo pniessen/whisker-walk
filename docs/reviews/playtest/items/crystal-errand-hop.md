@@ -41,3 +41,21 @@ Player actions: 40.
 - Last tries: hold w 3, hold w 3.5, hold w 3, hold w+d 1.5, hold s 1.5, turn left 90, turn left 75, hold w 2.5, turn right 180, wait 3
 - The judge could not move the game past this step.
 - Picture: ![barrier 1](../pictures/crystal-errand-hop-step1.jpg)
+
+## Run 3, 2026-12-11: passed
+
+Job watched: `crystal-errand-hop`. Player: claude-sonnet-5-5 with only the screen, its words and sound captions. The job was finished (blocked steps were moved on by the judge).
+
+Player actions: 53. 
+
+### Steps
+
+| Step | What it asks | Result | Actions |
+|---|---|---|---|
+| 1 | Find the trouble: walk up to whoever needs help, so the job starts | done after confusion | 27 |
+| 2 | Finish the errand she started | done after confusion | 22 |
+| 3 | Finish the errand she started | done unaided | skipped over |
+
+### Barriers
+
+None.
