@@ -2,6 +2,7 @@ import * as THREE from 'three';
 import { mergeGeometries } from 'three/examples/jsm/utils/BufferGeometryUtils.js';
 import { withLocalUuids } from './localuuids.js';
 import { docksBeautyParts } from './docksbeauty.js';
+import { net, rope, wetUnder } from './docksnets.js';
 import { harbourItems, harbourLow, harbourParts, harbourShader, holdStill } from './docksharbour.js';
 export { withLocalUuids };
 
@@ -348,46 +349,6 @@ function barrels(/** @type {import('../types/docksdressing.js').Parts} */ parts,
   for (const d of barrelsOf(c)) barrel(parts, d.x, d.y, d.z, d.hex);
 }
 
-function net(/** @type {import('../types/docksdressing.js').Parts} */ parts, /** @type {(k: number) => number} */ h, /** @type {import('../types/docksdressing.js').Cluster} */ c) {
-  // a heap: the top half of an ellipsoid, a = 1.2 across, b = 0.6 high,
-  // c = 0.95 deep, its height made lumpy (by position, so the seams of the
-  // sphere stay closed), with a second, taller lump slumped against it.
-  // Net green, darker than any grass, so it never reads as a bush or a pond.
-  // Out in a yard it lies flatter (b 0.42, the lump 0.48), so with the lumps
-  // (up to ×1.18) and the floats it stays under 0.6 m (rule 2).
-  const low = !!c.yard;
-  const A = 1.2, B = low ? 0.42 : 0.6, C = 0.95;
-  const lumpy = (/** @type {THREE.BufferGeometry} */ g, /** @type {number} */ sx, /** @type {number} */ sy, /** @type {number} */ sz, /** @type {number} */ x, /** @type {number} */ z) => {
-    g.scale(sx, sy, sz);
-    const p = g.attributes.position;
-    for (let i = 0; i < p.count; i++) {
-      const f = 0.82 + 0.36 * hash01(Math.round(p.getX(i) * 100), Math.round(p.getZ(i) * 100), 5 + h(1));
-      p.setY(i, p.getY(i) * f);
-    }
-    return g.translate(x, 0, z);
-  };
-  const half = () => new THREE.SphereGeometry(1, 10, 4, 0, Math.PI * 2, 0, Math.PI / 2);
-  parts.push(paint(lumpy(half(), A, B, C, 0, 0), 0x2f5446, 0.16));
-  parts.push(paint(lumpy(half(), 0.6, low ? 0.48 : 0.78, 0.55, -0.4, 0.25), 0x34584a, 0.16));
-  // a cord of floats draped over it, spread round the heap
-  for (let i = 0; i < 5; i++) {
-    const ang = h(2) * Math.PI * 2 + i * 1.25 + (h(3 + i) - 0.5) * 0.4;
-    const rr = 0.4 + h(8 + i) * 0.4;
-    const fx = Math.cos(ang) * rr * A, fz = Math.sin(ang) * rr * C;
-    const fy = B * Math.sqrt(Math.max(0, 1 - (fx / A) ** 2 - (fz / C) ** 2));
-    parts.push(paint(new THREE.SphereGeometry(0.12, 6, 4), 0xe0803a, 0.05).translate(fx, fy + 0.06, fz));
-  }
-}
-
-function rope(/** @type {import('../types/docksdressing.js').Parts} */ parts, /** @type {(k: number) => number} */ h) {
-  const coil = (/** @type {number} */ R, /** @type {number} */ t, /** @type {number} */ x, /** @type {number} */ y, /** @type {number} */ z) => parts.push(place(
-    paint(new THREE.TorusGeometry(R, t, 5, 12).rotateX(Math.PI / 2).scale(1, 0.55, 1), 0xc8b088, 0.08),
-    x, y + t * 0.55, z, h(9) * Math.PI));
-  coil(0.3, 0.085, -0.2, 0, 0);
-  coil(0.22, 0.075, -0.2, 0.09, 0);
-  coil(0.2, 0.07, 0.38, 0, 0.25);
-}
-
 function pot(/** @type {import('../types/docksdressing.js').Parts} */ parts, /** @type {number} */ x, /** @type {number} */ y, /** @type {number} */ z, /** @type {number} */ yaw, /** @type {number} */ tone) {
   const wood = lerpHex(0xa88058, 0x8a6a4a, tone);
   const mesh = 0x46503f;
@@ -451,7 +412,12 @@ function fishbox(/** @type {import('../types/docksdressing.js').Parts} */ parts,
   if (h(3) > 0.3) stack(-0.15, 0.52, 1, 60);
 }
 
-const KINDS = { crates, barrels, net, rope, pots, fishbox };
+const KIT = { paint, hash01 };
+const KINDS = {
+  crates, barrels, pots, fishbox,
+  net: (/** @type {import('../types/docksdressing.js').Parts} */ parts, /** @type {(k: number) => number} */ h, /** @type {import('../types/docksdressing.js').Cluster} */ c) => net(parts, h, c, KIT),
+  rope: (/** @type {import('../types/docksdressing.js').Parts} */ parts, /** @type {(k: number) => number} */ h) => rope(parts, h, KIT),
+};
 
 // ---- the blobs --------------------------------------------------------------
 // A soft dark disc under each cluster: alpha 0.4 at the centre to 0 at the rim.
@@ -1170,7 +1136,7 @@ export function dressDocks(/** @type {THREE.Scene} */ scene, /** @type {{ puddle
       props.onBeforeRender = () => { u.uGullTime.value = (performance.now() / 1000) % 3600; };
     }
 
-    const blobs = mergeParts(CLUSTERS.map((c) => blob(c.x, c.z, radiusOf(c) + 0.3)));
+    const blobs = mergeParts(CLUSTERS.map((c) => wetUnder(blob(c.x, c.z, radiusOf(c) + 0.3), c.kind)));
     const shade = tag(new THREE.Mesh(blobs, new THREE.MeshBasicMaterial({
       vertexColors: true, transparent: true, depthWrite: false,
       polygonOffset: true, polygonOffsetFactor: -1,
