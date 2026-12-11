@@ -1,0 +1,22 @@
+# story-roofs: The Magpie's Stash (roofs)
+
+## Run 1, 2026-12-11: stuck
+
+Job watched: `story-roofs`. Player: claude-sonnet-5-5 with only the screen, its words and sound captions. The job was NOT finished.
+
+Player actions: 25. 
+
+### Steps
+
+| Step | What it asks | Result | Actions |
+|---|---|---|---|
+| 1 | Find the trouble: walk up to whoever needs help, so the job starts | not finished when the session ended | 25 |
+
+### Barriers
+
+#### Barrier 1: step 1, Find the trouble: walk up to whoever needs help, so the job starts
+- The player believed: The blue paws and boxes look like the way up.
+- The player saw: Blue paw prints go along the lane. Stacked boxes ahead with little flags. A dog up on the roof.
+- Last tries: hold a+space 0.25, hold w+space 0.7, turn left 80, hold a+space 0.25, hold d+space 1.2, hold w+a+space 0.25, press space, hold w 1.2, hold w 2.5, hold w 2.2
+- The judge could not move the game past this step.
+- Picture: ![barrier 1](../pictures/story-roofs-step1.jpg)
