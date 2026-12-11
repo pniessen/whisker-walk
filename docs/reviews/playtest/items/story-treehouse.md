@@ -150,3 +150,56 @@ Player actions: 148.
 - The player saw: On the bottom of the Bakery stairs.
 - Last tries: hold w 1.4, turn right 85, hold w 1, hold d 0.6, turn left 5, hold w+a 0.9, hold d 0.9, hold a 0.8, hold d 0.8, turn right 30
 - Picture: ![barrier 5](../pictures/story-treehouse-step7.jpg)
+
+## Run 4, 2026-12-11: stuck
+
+Job watched: `story-treehouse`. Player: claude-sonnet-5-5 with only the screen, its words and sound captions. The job was finished (blocked steps were moved on by the judge).
+
+The player's wish: “Nutmeg’s Letters”.
+
+Player actions: 148. 
+
+### Steps
+
+| Step | What it asks | Result | Actions |
+|---|---|---|---|
+| 1 | Find the trouble: walk up to whoever needs help, so the job starts | done unaided | 2 |
+| 2 | The story's next step | done after confusion | 17 |
+| 3 | The story's next step | **BLOCKED** | 25 |
+| 4 | The story's next step | **BLOCKED** | 25 |
+| 5 | The story's next step | **BLOCKED** | 25 |
+| 6 | The story's next step | **BLOCKED** | 25 |
+| 7 | The story's next step | **BLOCKED** | 25 |
+| 8 | The story's next step | done unaided | skipped over |
+
+### Barriers
+
+#### Barrier 1: step 3, The story's next step
+- The player believed: That's the way to the Bookshop.
+- The player saw: Stairs lead up from here to bridges and a house with colourful things far ahead.
+- Last tries: turn left 70, turn left 35, hold w 2.5, hold w+a 2.2, turn right 45, hold s 1.3, turn left 8, hold w 2, turn right 40, hold w 2
+- Picture: ![barrier 1](../pictures/story-treehouse-step3-wish.jpg)
+
+#### Barrier 2: step 4, The story's next step
+- The player believed: A present from walking up here. Choosing closes it.
+- The player saw: 'You found something to wear! Canopy Cap.' Wear it / Later.
+- Last tries: hold s 1.2, hold a 0.3, hold w+space 1.8, hold s+d 0.5, hold a 0.2, hold w 1.5, hold s 0.7, hold d 0.3, hold w 2.5, click Wear it
+- Picture: ![barrier 2](../pictures/story-treehouse-step4-wish.jpg)
+
+#### Barrier 3: step 5, The story's next step
+- The player believed: Angle left onto them.
+- The player saw: The stairs are just ahead-left of me.
+- Last tries: hold w 0.7, turn right 65, hold d 0.25, turn right 42, hold a 0.35, hold w 2.2, turn right 52, hold s 0.6, hold d 0.5, hold w+a 0.4
+- Picture: ![barrier 3](../pictures/story-treehouse-step5-wish.jpg)
+
+#### Barrier 4: step 6, The story's next step
+- The player believed: Meow again to see where the lights go from here.
+- The player saw: Near the big tree now.
+- Last tries: hold d 0.5, hold d 0.8, press escape, wait 2, hold a 0.4, turn right 180, turn right 180, press v, hold w 3, press v
+- Picture: ![barrier 4](../pictures/story-treehouse-step6-wish.jpg)
+
+#### Barrier 5: step 7, The story's next step
+- The player believed: Back out to the bottom of the stairs first.
+- The player saw: The stair rail is between me and the steps.
+- Last tries: turn left 45, hold w 1.8, hold w+a 2.2, turn right 107, hold a 0.4, hold w 2.3, hold w+d 1.2, hold a+space 0.6, hold w+space 1.2, hold s 1
+- Picture: ![barrier 5](../pictures/story-treehouse-step7-wish.jpg)
