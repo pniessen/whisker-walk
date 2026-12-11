@@ -29,6 +29,35 @@
    ],
    "pageErrors": [],
    "error": null
+  },
+  {
+   "n": 2,
+   "date": "2026-12-11",
+   "result": "stuck",
+   "stuck": [
+    0
+   ],
+   "why": "",
+   "done": false,
+   "actions": 40,
+   "steps": [],
+   "barriers": [
+    {
+     "step": 0,
+     "kind": "find",
+     "meant": null,
+     "think": "Go onto the island. Maybe the dark spot is a place to dig.",
+     "see": "An island with sparkles, a flag, a red ring, and a round hole-like spot.",
+     "screen": "WORDS ON THE SCREEN:\n- 599\n- The Pines and Swamp\n- ○ Spot 4 animals — 3/4\n- Walk near a bird, a mouse or a squirrel.\n- ○ Dig up a treasure\n- ○ Say hello to 3 cats — 1/3\n- E — dig it up\n- ←↑↓→/WASD move · Space jump · E do it · V meow · C photo · Esc pause\n- 🦘\n- 🌊\n- 👃\n- 🐱\n\nSOUNDS SINCE YOUR LAST TURN:\n- a splash (×5)\n- a whisker ping",
+     "tries": "hold w+d 1, hold w 3.5, hold w 3.5, hold w+d+space 0.8, hold w+d 0.4, hold w 0.3, press e, hold w 1.5, hold w 3.5, hold w 2.5",
+     "picture": "pines-errand-hop-step1.jpg",
+     "gate": [],
+     "holding": null,
+     "otherJob": null
+    }
+   ],
+   "pageErrors": [],
+   "error": null
   }
  ]
 }
