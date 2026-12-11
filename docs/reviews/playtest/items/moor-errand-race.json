@@ -1,0 +1,34 @@
+{
+ "id": "moor-errand-race",
+ "runs": [
+  {
+   "n": 1,
+   "date": "2026-12-11",
+   "result": "stuck",
+   "stuck": [
+    0
+   ],
+   "why": "",
+   "done": false,
+   "actions": 40,
+   "steps": [],
+   "barriers": [
+    {
+     "step": 0,
+     "kind": "find",
+     "meant": null,
+     "think": "To get across I can jump. Face the wall first.",
+     "see": "Stone wall on my right, standing stones past it.",
+     "screen": "WORDS ON THE SCREEN:\n- 584\n- The Moor\n- ✓ Visit 2 special places — 2/2\n- ○ Play with a yarn ball\n- The yarn ball is by the High Tor. Bat it 4 times.\n- ○ Pick up 2 treasures — 1/2\n- ←↑↓→/WASD move · Space jump · E do it · V meow · C photo · Esc pause\n- 🦘\n- 🌊\n- 👃\n- 🐱\n\nSOUNDS SINCE YOUR LAST TURN:\n- (none)",
+     "tries": "hold w 2, press e, hold w 4, hold w 4, turn right 45, hold w 2.5, turn left 120, turn right 15, hold w 4, turn right 45",
+     "picture": "moor-errand-race-step1.jpg",
+     "gate": [],
+     "holding": null,
+     "otherJob": null
+    }
+   ],
+   "pageErrors": [],
+   "error": null
+  }
+ ]
+}
