@@ -120,6 +120,36 @@
    ],
    "pageErrors": [],
    "error": null
+  },
+  {
+   "n": 5,
+   "date": "2026-12-11",
+   "wish": "the neighbor",
+   "result": "stuck",
+   "stuck": [
+    0
+   ],
+   "why": "",
+   "done": false,
+   "actions": 60,
+   "steps": [],
+   "barriers": [
+    {
+     "step": 0,
+     "kind": "find",
+     "meant": null,
+     "think": "follow ring",
+     "see": "ring at northeast on minimap",
+     "screen": "WORDS ON THE SCREEN:\n- 599\n- The Old Docks\n- ○ Pounce on 2 animals — 0/2\n- Hold Shift to creep close. Then press Space.\n- ✓ Say hello to 3 cats — 3/3\n- ○ Knock 3 things over — 0/3\n- Churro hisses and backs away… a loner now! 😾\n- ←↑↓→/WASD move · Space jump · E do it · V meow · C photo · Esc pause\n- 🦘\n- 🌊\n- 👃\n- 🐱\n\nSOUNDS SINCE YOUR LAST TURN:\n- a whisker ping",
+     "tries": "wait 2, turn right 70, hold w 4, hold w 4, press e, hold w 4, hold a 1.5, hold w 4, press e, turn right 45",
+     "picture": "docks-quest-step1-wish.jpg",
+     "gate": [],
+     "holding": null,
+     "otherJob": null
+    }
+   ],
+   "pageErrors": [],
+   "error": null
   }
  ]
 }
