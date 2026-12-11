@@ -29,6 +29,35 @@
    ],
    "pageErrors": [],
    "error": null
+  },
+  {
+   "n": 2,
+   "date": "2026-12-11",
+   "result": "stuck",
+   "stuck": [
+    0
+   ],
+   "why": "",
+   "done": false,
+   "actions": 40,
+   "steps": [],
+   "barriers": [
+    {
+     "step": 0,
+     "kind": "find",
+     "meant": null,
+     "think": "Walk there.",
+     "see": "Facing it.",
+     "screen": "WORDS ON THE SCREEN:\n- 630\n- The Crystal Cave\n- ○ Take 2 photos — 0/2\n- Press C. Point at an animal. Click.\n- ✓ Dig up a treasure\n- ○ Play with a yarn ball\n- 🏠\n- Press Esc when you want to go home.\n- ←↑↓→/WASD move · Space jump · E do it · V meow · C photo · Esc pause\n- Lumi’s errand of the day: go and see her.\n- 🦘\n- 🌊\n- 👃\n- 🐱\n\nSOUNDS SINCE YOUR LAST TURN:\n- wind rushing past\n- a whisker ping",
+     "tries": "turn right 115, hold w 2.5, hold w 1.5, turn left 45, hold w 1.2, press e, turn right 130, hold w 4, turn right 25, hold w 3",
+     "picture": "crystal-errand-brave-step1.jpg",
+     "gate": [],
+     "holding": null,
+     "otherJob": null
+    }
+   ],
+   "pageErrors": [],
+   "error": null
   }
  ]
 }
