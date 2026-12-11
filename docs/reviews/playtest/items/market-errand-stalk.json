@@ -124,6 +124,36 @@
    ],
    "pageErrors": [],
    "error": null
+  },
+  {
+   "n": 5,
+   "date": "2026-12-11",
+   "wish": "Stalk quietly",
+   "result": "stuck",
+   "stuck": [
+    0
+   ],
+   "why": "",
+   "done": false,
+   "actions": 60,
+   "steps": [],
+   "barriers": [
+    {
+     "step": 0,
+     "kind": "find",
+     "meant": null,
+     "think": "stalk the pigeons",
+     "see": "pigeons by bench behind fiddler",
+     "screen": "WORDS ON THE SCREEN:\n- 647\n- The Market Square\n- ○ Visit 2 special places — 1/2\n- Go to a ☆ on the map.\n- ✓ Spot 4 animals — 4/4\n- ○ Dig up a treasure\n- ←↑↓→/WASD move · Space jump · E do it · V meow · C photo · Esc pause\n- 🦘\n- 🌊\n- 👃\n- 🐱\n\nSOUNDS SINCE YOUR LAST TURN:\n- (none)",
+     "tries": "turn left 80, hold w 3, turn left 55, hold shift+w 0.8, wait 4, wait 4, wait 4, turn right 30, hold shift+w 0.6, turn left 15",
+     "picture": "market-errand-stalk-step1-wish.jpg",
+     "gate": [],
+     "holding": null,
+     "otherJob": null
+    }
+   ],
+   "pageErrors": [],
+   "error": null
   }
  ]
 }

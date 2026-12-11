@@ -86,3 +86,26 @@ Player actions: 60.
 - Last tries: turn left 180, hold shift+w 4, press escape, wait 2, hold w+d 2.5, hold shift+a 1.6, press space, wait 2, hold w 3, turn left 90
 - The judge could not move the game past this step.
 - Picture: ![barrier 1](../pictures/market-errand-stalk-step1-wish.jpg)
+
+## Run 5, 2026-12-11: stuck
+
+Job watched: `market-errand-stalk`. Player: claude-sonnet-5-5 with only the screen, its words and sound captions. The job was NOT finished.
+
+The player's wish: “Stalk quietly”.
+
+Player actions: 60. 
+
+### Steps
+
+| Step | What it asks | Result | Actions |
+|---|---|---|---|
+| 1 | Find the trouble: walk up to whoever needs help, so the job starts | not finished when the session ended | 60 |
+
+### Barriers
+
+#### Barrier 1: step 1, Find the trouble: walk up to whoever needs help, so the job starts
+- The player believed: stalk the pigeons
+- The player saw: pigeons by bench behind fiddler
+- Last tries: turn left 80, hold w 3, turn left 55, hold shift+w 0.8, wait 4, wait 4, wait 4, turn right 30, hold shift+w 0.6, turn left 15
+- The judge could not move the game past this step.
+- Picture: ![barrier 1](../pictures/market-errand-stalk-step1-wish.jpg)
