@@ -3,12 +3,12 @@
 An audit, no code (2026-12-10, `main` at b71dff12c). Spec: `docs/superpowers/specs/2026-12-08-cue-language-design.md` (marks table line 61,
 "How it gets built" line 81). Every row below was found by reading what each consumer reaches, not from names.
 
-**State of the switch.** On `main`, `cuesOn()` is still default **off** (`src/cues.js:10`, `=== '1'`); PR #573 turns it on for everyone
-(`?cues=0` off). Everything below says what a child sees **with the flag on**. Review findings of #573 (OS reduced motion, per-frame
-garbage in `cuetakes.js`, flag edge-case tests, a failing cue chunk killing a place) are queued jobs, not repeated here.
+**State of the switch.** `cuesOn()` is default **on** (`src/cues.js:10-13`; `?cues=0` turns it off, `?cues=1` is harmless) since PR #573.
+Everything below says what a child sees with the cues on. (Written 2026-12-10 while the switch was still off; checked again in
+`docs/reviews/2026-12-11-cue-coverage-doc.md`.)
 
-**Mark kinds** (spec line 61): **take** = Twinkle (`twinkle` `src/cuemarks.js:23`), **go** = Pillar (`pillar` :42), **call** = Call rings
-(`callRings` :65), **trail** = paw trail (`pawTrail` :98); the celebration is `burst` :115. Right kind = the mark's meaning matches the thing.
+**Mark kinds** (spec line 61): **take** = Twinkle (`twinkle` `src/cuemarks.js:93`), **go** = Pillar (`pillar` `src/cuesigns.js:14`), **call** = Call rings
+(`callRings` `cuesigns.js:38`), **trail** = paw trail (`pawTrail` `cuemarks.js:130`); the celebration is `burst` `cuesigns.js:64`. Right kind = the mark's meaning matches the thing.
 
 **Places: 22**, equal to the keys of `PLACE_LOADERS` (`src/jobs/places/registry.js:5`) and to the rows of `ERRAND_SPOTS`
 (`src/errands/spots.js:36-58`). 48 jobs in 22 places.
@@ -98,7 +98,7 @@ Converted to the one Pillar (`goalPillar`): `race.js:298`, `trials/hoops.js:28`,
 
 - `src/errands/brave.js:91`: while crossing out, the errand reports `take: goal.position`; the far mark is where she must **go**, not a thing she takes, so a Twinkle there is the wrong kind (it should be Pillar only; the floating thing in water stays itself).
 - `src/errands/stalk.js:111`: the prey is only a `to` (Pillar). A jobs `hunt` step puts a Twinkle on the hunted creature (`cuejob.js:91`). One of the two is out of step; the spec table says "take" for something she can take or use, so either is defensible, but they should agree.
-- Not wrong, only stale: about 107 comments say "?cues=1" as the switch, and 38 sites (23 files) keep an old look behind `!cuesOn()`.
+- Not wrong, only stale: about 106 comments (94 files) say "?cues=1" as the switch, and 21 sites (14 files) keep an old look behind `!cuesOn()` (recounted 2026-12-11).
 
 ## 6. The gaps, in order (at most 8; none is in `~/tripq-laptop/jobs.txt`)
 
@@ -112,7 +112,7 @@ Weight is the lane's 1-3 (1 small, 3 heavy). A look job renders before/after pic
 | D | `cue-finds-stage-places` | Twinkles on the six find spots of Jungle, Snowville and Treehouse, exactly as `reeffinds.js:70` does (a spot table plus one `findMarks` call; each has a `*findsplan.js`) | `src/world/junglefinds.js:58`, `snowvillefinds.js:59`, `treehousefinds.js:58` and their plans; test beside `test/cuefinds.test.js` | 2 | same pattern as Reef and Crystal, three places in one pass |
 | E | `cue-errand-kinds-fix` | make brave and stalk follow the table: no Twinkle on the brave far mark (`brave.js:91`), and decide stalk's prey (`stalk.js:111`) to match jobs' hunt | `src/errands/brave.js`, `src/errands/stalk.js`, `test/` errand cue test | 1 | tiny, removes two wrong-kind marks |
 | F | `cue-finds-other-places` | Lighthouse, Moon and Roofs finds (they are found by standing still, like Reef's): decide, then Twinkle the spots. **Needs the owner's yes** because the spec lists only four places for finds | `src/world/lighthousefinds.js`, `moonfinds.js`, `roofsfinds.js`; House/Farm/Fair later | 2 | closes finds; hold until the owner says whether all finds are marked |
-| G | `cue-retire-old-looks` | after #573 merges and the owner is happy: delete the `!cuesOn()` branches and the "?cues=1" comments (38 sites in 23 files, about 107 comments), then drop the flag test seams | `grep -rn "!cuesOn()" src`, `src/cues.js`, `docs/*` | 3 | the spec says "the flag goes on and the old constants go"; do last, one file group at a time to avoid `src/world/` conflicts |
+| G | `cue-retire-old-looks` | #573 has merged; once the owner is happy: delete the `!cuesOn()` branches and the "?cues=1" comments (21 sites in 14 files, about 106 comments), then drop the flag test seams | `grep -rn "!cuesOn()" src`, `src/cues.js`, `docs/*` | 3 | the spec says "the flag goes on and the old constants go"; do last, one file group at a time to avoid `src/world/` conflicts |
 
 Seven jobs. Suggested order: **A, B, D, E** (independent, can run together), then **C** (needs pictures), **F** after an owner decision,
 **G** last. The one question for the owner: should *every* find in the game get a Twinkle (gap F), or only the four the spec named?
