@@ -8,6 +8,8 @@ import { readSource } from './helpers/readsrc.js';
 import { SALTS } from '../src/cat/salts.js';
 import { SCRATCH } from '../src/cat/sitscratch.js';
 import { IDLE, slotEvent, drift, idleClock, installIdleLife } from '../src/cat/idlelife.js';
+import { CHASE, chaseAt, chaseLength, tailChase } from '../src/cat/tailchase.js';
+import { withDrawYaw } from '../src/game/composer.js';
 
 installIdleLife(); // the game does this at start-up (main.js)
 
@@ -52,7 +54,7 @@ describe('the channel salts (src/cat/salts.js)', () => {
   it('keep the numbers they had before the one table', () => {
     expect(SALTS).toEqual({
       breath: 11, blink: 23, earL: 37, earR: 41, glance: 53, curl: 67, root: 71, twitch: 83, shift: 97, rate: 101, sneeze: 109, scratch: 150,
-      askTilt: 131, askPaw: 137, tailSwish: 211, tailFlick: 212, headGlance: 227, headRollDrift: 228,
+      askTilt: 131, askPaw: 137, tailChase: 157, tailSwish: 211, tailFlick: 212, headGlance: 227, headRollDrift: 228,
       watchTip: 320, watchTipDrift: 321, // added with the watching tail tip
     });
     expect(Object.isFrozen(SALTS)).toBe(true);
@@ -436,5 +438,163 @@ describe('the ear seam (userData.earShare)', () => {
       const e = ear(cat);
       expect([e[0], e[1], e[3], e[4]]).toEqual([b.x, b.y, b.xr, b.yr]);
     }
+  });
+});
+
+// THE TAIL CHASE (src/cat/tailchase.js): a standing cat spins after her own tail. The spin is userData.drawYaw, which
+// only the draw adds to the group (game/composer.js withDrawYaw): her heading is never written.
+describe('the tail chase (tailchase.js)', () => {
+  const TURN_ = 2 * Math.PI;
+  it('the pose is zero at both ends, and the yaw goes round whole turns and no more', () => {
+    for (const turns of [1, 2]) for (const side of [1, -1]) {
+      const len = chaseLength(turns, false), spinEnd = CHASE.notice + CHASE.circle[turns - 1];
+      for (const s of [0, len, len + 1]) for (const v of Object.values({ ...chaseAt(s, turns, side, false) })) expect(Math.abs(v)).toBeLessThan(1e-9);
+      let prev = 0, total = 0;
+      for (const s of sample(0, len, 1 / 60)) {
+        const yaw = chaseAt(s, turns, side, false).yaw;
+        const d = yaw - prev - TURN_ * Math.round((yaw - prev) / TURN_);
+        expect(d * side).toBeGreaterThan(-1e-9); // one way round
+        total += d; prev = yaw;
+        if (s >= spinEnd) expect(yaw).toBe(0);
+      }
+      expect(total).toBeCloseTo(side * TURN_ * turns, 9);
+    }
+    expect(CHASE.circle[1]).toBeCloseTo(1.6, 9);
+  });
+  it('with reduced motion there is no spin, curl or paw steps: a head turn and a shake', () => {
+    const seen = { head: 0, wobble: 0 };
+    for (const s of sample(0, chaseLength(2, true), 1 / 60)) {
+      const c = chaseAt(s, 2, 1, true);
+      expect([c.yaw, c.body, c.link, c.paw, c.ear]).toEqual([0, 0, 0, 0, 0]);
+      seen.head = Math.max(seen.head, Math.abs(c.head)); seen.wobble = Math.max(seen.wobble, Math.abs(c.wobble));
+    }
+    expect(seen.head).toBeGreaterThan(0.5);
+    expect(seen.wobble).toBeGreaterThan(0.2);
+  });
+
+  // her own cat on a walk; `walk` is what userData.walkOf answers (game/avatar.js)
+  const own = (seed, role, walk = {}) => {
+    const cat = buildCat('tabby'), s = { started: true, scene: new THREE.Scene(), ...walk };
+    s.scene.add(cat);
+    cat.userData.idleSeed = seed; if (role) cat.userData.roleScale = role; cat.userData.walkOf = () => s;
+    return { cat, s };
+  };
+  // one frame as the game poses her: animateCat, then the chase (the game has it in catlife.js bodyLook)
+  const step = ({ cat }, t, state = 'follow', speed = 0, rm = false) => { animateCat(cat, state, t, speed, rm); tailChase(cat, state, t, speed, rm); return cat.userData.drawYaw; };
+  // the seconds each chase began, over `secs` of standing at 10 frames a second (the chase alone)
+  const starts = (c, secs) => {
+    const out = [];
+    for (let i = 0; i <= secs * 10; i++) {
+      tailChase(c.cat, 'follow', i / 10, 0, false);
+      const r = c.cat.userData.tailChase;
+      if (r.on && out.at(-1) !== r.last) out.push(r.last);
+    }
+    return out;
+  };
+
+  it('a standing kit chases once in some minutes, never twice in 150 s; a grown cat rarely; seeded and replayable', () => {
+    const spy = vi.spyOn(Math, 'random');
+    const a = own(7, 0.6), b = own(7, 0.6), other = own(8, 0.6), grown = own(7);
+    spy.mockClear(); // building a cat may draw; stepping one must not
+    const kit = starts(a, 3000);
+    expect(spy).not.toHaveBeenCalled();
+    spy.mockRestore();
+    expect(kit.length).toBeGreaterThanOrEqual(5);
+    for (let i = 1; i < kit.length; i++) expect(kit[i] - kit[i - 1]).toBeGreaterThanOrEqual(CHASE.gap);
+    expect(starts(b, 3000)).toEqual(kit);
+    expect(starts(other, 3000).filter((t) => kit.some((k) => Math.abs(k - t) < 1)).length).toBeLessThan(kit.length / 4); // not in step
+    expect(starts(grown, 3000).length).toBeLessThan(kit.length);
+    expect(readSource('src/cat/tailchase.js')).not.toMatch(/Math\.random|Date\.now|performance\.now/);
+  });
+
+  // the first time seed 7 as a kit begins one, standing from 0
+  const first = () => starts(own(7, 0.6), 600)[0];
+  // stand her from just before it; answers the cat once the spin is well under way
+  const spinning = (walk) => {
+    const FIRST = first(), c = own(7, 0.6, walk);
+    let t = FIRST - 1;
+    for (; t < FIRST + 2 && !(c.cat.userData.tailChase?.since >= 0.7); t += 1 / 30) step(c, t);
+    return { ...c, t };
+  };
+
+  it('the heading, place and scale her bumps, the people and the camera read are the same before, during and after', () => {
+    const FIRST = first(), c = own(7, 0.6);
+    c.cat.rotation.y = 1.2345; c.cat.position.set(3, 0, -2);
+    const read = () => [c.cat.rotation.y, ...c.cat.position.toArray(), ...c.cat.scale.toArray()];
+    const before = read();
+    let most = 0, drawn = 0;
+    for (let t = FIRST - 1; t < FIRST + 4; t += 1 / 30) {
+      most = Math.max(most, Math.abs(step(c, t)));
+      expect(read()).toEqual(before);
+      // the draw turns her by drawYaw, then puts the heading and the matrices back
+      withDrawYaw(c.cat, () => { if (c.cat.userData.drawYaw) { drawn++; expect(c.cat.rotation.y).toBe(1.2345 + c.cat.userData.drawYaw); c.cat.updateMatrixWorld(true); } });
+      expect(read()).toEqual(before);
+      if (c.cat.userData.drawYaw) {
+        const z = new THREE.Vector3().setFromMatrixColumn(c.cat.matrixWorld, 2);
+        expect(Math.atan2(z.x, z.z)).toBeCloseTo(1.2345, 9);
+      }
+    }
+    expect(most).toBeGreaterThan(3);
+    expect(drawn).toBeGreaterThan(20);
+    expect(c.cat.userData.drawYaw).toBe(0);
+    expect(c.cat.userData.tailChase.on).toBe(false);
+  });
+  it('the turning of cat/turn.js never takes the spin for a real turn', () => {
+    const FIRST = first(), on = own(7, 0.6), off = own(7, 0.6, { cameraMode: true });
+    for (let t = FIRST - 1; t < FIRST + 4; t += 1 / 30) {
+      step(on, t); step(off, t);
+      expect({ ...on.cat.userData.turn, ph: 0 }).toEqual({ ...off.cat.userData.turn, ph: 0 }); // (ph starts at each cat's own blinkSeed)
+    }
+  });
+  it('never starts while moving, in another pose, in a fight, on a ride, in a lesson, on a slope or near a cat or person', () => {
+    const FIRST = first();
+    const none = (walk, { state = 'follow', speed = 0, setup } = {}) => {
+      const c = own(7, 0.6, walk);
+      setup?.(c);
+      for (let t = FIRST - 1; t < FIRST + 2; t += 1 / 30) expect(step(c, t, state, speed)).toBe(0);
+    };
+    none({}, { speed: 1.4 });
+    for (const state of ['requestPet', 'nap', 'groom', 'swim', 'perch']) none({}, { state });
+    for (const walk of [{ fight: {} }, { perched: { ride: {} } }, { perched: {} }, { rideTilt: {} }, { lesson: { open: true } }, { chasing: true }, { started: false }]) none(walk);
+    none({}, { setup: ({ cat }) => { cat.rotation.x = 0.2; } });
+    const person = () => { const g = new THREE.Group(); g.add(new THREE.SkinnedMesh()); return g; };
+    for (const other of [() => buildCat('tabby'), person]) {
+      none({}, { setup: ({ s }) => { const o = other(); o.position.set(1.5, 0, 0); s.scene.add(o); s.scene.updateMatrixWorld(true); } });
+    }
+    const hag = buildCat('hagrid');
+    hag.userData.walkOf = () => ({ started: true });
+    tailChase(hag, 'follow', FIRST, 0, false);
+    expect(hag.userData.drawYaw).toBe(0);
+    expect(hag.userData.tailChase).toBeUndefined();
+    // a cat that is not hers (no walkOf) never chases
+    const stranger = buildCat('tabby');
+    for (let t = 0; t < 600; t += 0.2) { tailChase(stranger, 'follow', t, 0, false); expect(stranger.userData.drawYaw).toBe(0); }
+  });
+  it('something coming up mid-spin lets it go within 0.2 s, ending on her own heading', () => {
+    const near = new THREE.Group(); near.add(new THREE.SkinnedMesh());
+    for (const happen of [(c) => { c.s.fight = {}; }, () => { near.position.x = 1; near.updateMatrixWorld(true); }]) {
+      near.position.x = 4;
+      const scene = new THREE.Scene(); scene.add(near); scene.updateMatrixWorld(true);
+      const c = spinning({ scene });
+      let prev = c.cat.userData.drawYaw;
+      expect(prev).not.toBe(0);
+      happen(c);
+      for (let t = c.t; t < c.t + 0.25; t += 1 / 30) {
+        const yaw = step(c, t);
+        const d = yaw - prev - TURN_ * Math.round((yaw - prev) / TURN_);
+        expect(Math.abs(d)).toBeLessThan(2); // no jump the long way round
+        prev = yaw;
+      }
+      expect(c.cat.userData.drawYaw).toBe(0);
+      expect(c.cat.userData.tailChase.on).toBe(false);
+    }
+    const c = spinning();
+    expect(step(c, c.t, 'requestPet')).toBe(0); // another pose is its own from the first frame
+  });
+  it('reduced motion never turns her', () => {
+    const FIRST = first(), c = own(7, 0.6);
+    let head = 0;
+    for (let t = FIRST - 1; t < FIRST + 2; t += 1 / 30) { expect(step(c, t, 'follow', 0, true)).toBe(0); head = Math.max(head, Math.abs(c.cat.userData.parts.head.rotation.y)); }
+    expect(head).toBeGreaterThan(0.4);
   });
 });
