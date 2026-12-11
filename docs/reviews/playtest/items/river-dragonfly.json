@@ -232,6 +232,61 @@
    ],
    "pageErrors": [],
    "error": null
+  },
+  {
+   "n": 4,
+   "date": "2026-12-11",
+   "wish": "the dancing dragonflies",
+   "result": "stuck",
+   "stuck": [
+    2
+   ],
+   "why": "",
+   "done": true,
+   "actions": 56,
+   "steps": [
+    {
+     "step": 0,
+     "kind": "find",
+     "result": "confused",
+     "actions": 16
+    },
+    {
+     "step": 1,
+     "kind": "listen",
+     "result": "unaided",
+     "actions": 9
+    },
+    {
+     "step": 2,
+     "kind": "repeat",
+     "result": "blocked",
+     "actions": 25
+    },
+    {
+     "step": 3,
+     "kind": "reach",
+     "result": "unaided",
+     "actions": 4
+    }
+   ],
+   "barriers": [
+    {
+     "step": 2,
+     "kind": "repeat",
+     "meant": "Hop on the stones in the order they landed.",
+     "think": "I am not quite on the pink one yet.",
+     "see": "My cat is just short of the pink shape, on the stone before it.",
+     "screen": "WORDS ON THE SCREEN:\n- 528\n- The River and Marshes\n- Dragonflies are dancing over the stepping stones. Hop along in their order!\n- Hop on the stones in the order they landed.\n- 👂\n- ○\n- ○\n- ←↑↓→/WASD move · Space jump · E do it · V meow · C photo · Esc pause\n- 🦘\n- 🌊\n- 👃\n- 🐱\n\nSOUNDS SINCE YOUR LAST TURN:\n- (none)",
+     "tries": "hold s 1.6, wait 1, wait 1, wait 1, wait 1, wait 1, wait 1, wait 1, hold w+space 0.7, hold w 0.3",
+     "picture": "river-dragonfly-step3-wish.jpg",
+     "gate": [],
+     "holding": null,
+     "otherJob": null
+    }
+   ],
+   "pageErrors": [],
+   "error": null
   }
  ]
 }
