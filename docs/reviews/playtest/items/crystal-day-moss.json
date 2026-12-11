@@ -119,6 +119,38 @@
    ],
    "pageErrors": [],
    "error": null
+  },
+  {
+   "n": 5,
+   "date": "2026-12-11",
+   "wish": "the glow moss",
+   "result": "stuck",
+   "stuck": [
+    0
+   ],
+   "why": "",
+   "done": false,
+   "actions": 60,
+   "steps": [],
+   "barriers": [
+    {
+     "step": 0,
+     "kind": "find",
+     "meant": null,
+     "think": "Get to it",
+     "see": "Hollow star just south of me",
+     "screen": "WORDS ON THE SCREEN:\n- 616\n- The Crystal Cave\n- ○ Pick up 2 treasures — 0/2\n- Find something shiny. Press E.\n- ✓ Visit 2 special places — 2/2\n- ○ Dig up a treasure\n- ←↑↓→/WASD move · Space jump · E do it · V meow · C photo · Esc pause\n- Lumi’s errand of the day: go and see her.\n- 🦘\n- 🌊\n- 👃\n- 🐱\n\nSOUNDS SINCE YOUR LAST TURN:\n- a whisker ping",
+     "tries": "press e, turn right 180, hold w 0.5, press e, click picture, hold w 4, hold w+d 3, turn left 100, hold w 4, turn left 180",
+     "picture": "crystal-day-moss-step1-wish.jpg",
+     "gate": [],
+     "holding": null,
+     "otherJob": null
+    }
+   ],
+   "pageErrors": [
+    "WrongDocumentError: The root document of this element is not valid for pointer lock."
+   ],
+   "error": null
   }
  ]
 }
