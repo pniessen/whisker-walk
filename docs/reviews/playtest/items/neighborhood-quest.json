@@ -1,0 +1,34 @@
+{
+ "id": "neighborhood-quest",
+ "runs": [
+  {
+   "n": 1,
+   "date": "2026-12-11",
+   "result": "stuck",
+   "stuck": [
+    0
+   ],
+   "why": "",
+   "done": false,
+   "actions": 40,
+   "steps": [],
+   "barriers": [
+    {
+     "step": 0,
+     "kind": "find",
+     "meant": null,
+     "think": "See if she says something new.",
+     "see": "'E — talk to her' again.",
+     "screen": "WORDS ON THE SCREEN:\n- 543\n- Peopleville\n- ✓ Spot 4 animals — 4/4\n- ○ Sit in a box\n- Walk into a cardboard box and stop.\n- ○ Pick up 2 treasures — 0/2\n- “Everybody walks under my line.”\n- E — talk to her\n- ←↑↓→/WASD move · Space jump · E do it · V meow · C photo · Esc pause\n- 🦘\n- 🌊\n- 👃\n- 🐱\n\nSOUNDS SINCE YOUR LAST TURN:\n- a whisker ping",
+     "tries": "hold w+a 1, hold w 2, turn left 55, hold w 1.3, press e, hold d 0.6, hold a 0.6, hold a 1, hold w+d 0.8, press e",
+     "picture": "neighborhood-quest-step1.jpg",
+     "gate": [],
+     "holding": null,
+     "otherJob": null
+    }
+   ],
+   "pageErrors": [],
+   "error": null
+  }
+ ]
+}
