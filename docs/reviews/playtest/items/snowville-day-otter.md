@@ -93,3 +93,26 @@ Player actions: 60.
 - WrongDocumentError: The root document of this element is not valid for pointer lock.
 - WrongDocumentError: The root document of this element is not valid for pointer lock.
 - WrongDocumentError: The root document of this element is not valid for pointer lock.
+
+## Run 5, 2026-12-11: stuck
+
+Job watched: `snowville-day-otter`. Player: claude-sonnet-5-5 with only the screen, its words and sound captions. The job was NOT finished.
+
+The player's wish: “the sliding otter”.
+
+Player actions: 60. 
+
+### Steps
+
+| Step | What it asks | Result | Actions |
+|---|---|---|---|
+| 1 | Find the trouble: walk up to whoever needs help, so the job starts | not finished when the session ended | 60 |
+
+### Barriers
+
+#### Barrier 1: step 1, Find the trouble: walk up to whoever needs help, so the job starts
+- The player believed: Run on the ice to slide
+- The player saw: Cat slipping on ice
+- Last tries: turn right 60, turn right 70, hold w 2, turn left 35, hold w 1.5, turn right 60, hold d 1.5, press e, press v, hold w 2
+- The judge could not move the game past this step.
+- Picture: ![barrier 1](../pictures/snowville-day-otter-step1-wish.jpg)

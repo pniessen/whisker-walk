@@ -130,6 +130,36 @@
     "WrongDocumentError: The root document of this element is not valid for pointer lock."
    ],
    "error": null
+  },
+  {
+   "n": 5,
+   "date": "2026-12-11",
+   "wish": "the sliding otter",
+   "result": "stuck",
+   "stuck": [
+    0
+   ],
+   "why": "",
+   "done": false,
+   "actions": 60,
+   "steps": [],
+   "barriers": [
+    {
+     "step": 0,
+     "kind": "find",
+     "meant": null,
+     "think": "Run on the ice to slide",
+     "see": "Cat slipping on ice",
+     "screen": "WORDS ON THE SCREEN:\n- 575\n- Snowville\n- ○ Dig up a treasure\n- Stand still to sniff. Follow the paw prints. Dig!\n- ✓ Visit 2 special places — 2/2\n- ○ Take 2 photos — 0/2\n- 👃\n- You smell something! Follow the paw prints.\n- ←↑↓→/WASD move · Space jump · E do it · V meow · C photo · Esc pause\n- 🦘\n- 🌊\n- 👃\n- 🐱\n\nSOUNDS SINCE YOUR LAST TURN:\n- a whisker ping\n- wind rushing past",
+     "tries": "turn right 60, turn right 70, hold w 2, turn left 35, hold w 1.5, turn right 60, hold d 1.5, press e, press v, hold w 2",
+     "picture": "snowville-day-otter-step1-wish.jpg",
+     "gate": [],
+     "holding": null,
+     "otherJob": null
+    }
+   ],
+   "pageErrors": [],
+   "error": null
   }
  ]
 }
