@@ -66,3 +66,26 @@ Player actions: 33.
 - Last tries: press v, turn left 30, hold a 0.6, turn right 20, hold w 1, hold w+space 0.6, hold a+space 0.8, turn left 30, hold w+a 0.4, turn right 30
 - The judge could not move the game past this step.
 - Picture: ![barrier 1](../pictures/story-mochi-hayloft-step2.jpg)
+
+## Run 4, 2026-12-11: stuck
+
+Job watched: `story-mochi-hayloft`. Player: claude-sonnet-5-5 with only the screen, its words and sound captions. The job was NOT finished.
+
+The player's wish: “Mochi wants to explore”.
+
+Player actions: 60. 
+
+### Steps
+
+| Step | What it asks | Result | Actions |
+|---|---|---|---|
+| 1 | Find the trouble: walk up to whoever needs help, so the job starts | not finished when the session ended | 60 |
+
+### Barriers
+
+#### Barrier 1: step 1, Find the trouble: walk up to whoever needs help, so the job starts
+- The player believed: One more place on the farm that I may not have seen.
+- The player saw: Found the apple orchard! Another star shows far up-left on the map.
+- Last tries: hold w 4, press escape, turn right 80, hold w 4, hold w 3.5, turn right 118, hold w 4, hold w 4, hold w 1.2, turn left 177
+- The judge could not move the game past this step.
+- Picture: ![barrier 1](../pictures/story-mochi-hayloft-step1-wish.jpg)

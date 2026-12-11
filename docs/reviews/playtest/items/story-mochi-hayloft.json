@@ -110,6 +110,36 @@
    ],
    "pageErrors": [],
    "error": null
+  },
+  {
+   "n": 4,
+   "date": "2026-12-11",
+   "wish": "Mochi wants to explore",
+   "result": "stuck",
+   "stuck": [
+    0
+   ],
+   "why": "",
+   "done": false,
+   "actions": 60,
+   "steps": [],
+   "barriers": [
+    {
+     "step": 0,
+     "kind": "find",
+     "meant": null,
+     "think": "One more place on the farm that I may not have seen.",
+     "see": "Found the apple orchard! Another star shows far up-left on the map.",
+     "screen": "WORDS ON THE SCREEN:\n- 737\n- Appletree Farm\n- ✓ Visit 2 special places — 2/2\n- ✓ Spot 4 animals — 4/4\n- ○ Sit in a box\n- Walk into a cardboard box and stop.\n- You spotted a sneaky garden gnome +12 🐾\n- You found a view: the apple orchard +8 🐾\n- ←↑↓→/WASD move · Space jump · E do it · V meow · C photo · Esc pause\n- 🦘\n- 🌊\n- 👃\n- 🐱\n\nSOUNDS SINCE YOUR LAST TURN:\n- (none)",
+     "tries": "hold w 4, press escape, turn right 80, hold w 4, hold w 3.5, turn right 118, hold w 4, hold w 4, hold w 1.2, turn left 177",
+     "picture": "story-mochi-hayloft-step1-wish.jpg",
+     "gate": [],
+     "holding": null,
+     "otherJob": null
+    }
+   ],
+   "pageErrors": [],
+   "error": null
   }
  ]
 }
