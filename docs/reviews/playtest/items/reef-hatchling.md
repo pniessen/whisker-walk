@@ -37,3 +37,27 @@ Player actions: 97.
 - The player saw: Facing mum.
 - Last tries: turn right 75, hold w 1, press v, turn left 20, hold w+space 2.5, hold w 2.5, turn right 180, hold w 4, turn left 20, hold w 1.8
 - Picture: ![barrier 3](../pictures/reef-hatchling-step5.jpg)
+
+## Run 2, 2026-12-11: stuck
+
+Job watched: `reef-hatchling`. Player: claude-sonnet-5-5 with only the screen, its words and sound captions. The job was finished (blocked steps were moved on by the judge).
+
+Player actions: 71. 
+
+### Steps
+
+| Step | What it asks | Result | Actions |
+|---|---|---|---|
+| 1 | Find the trouble: walk up to whoever needs help, so the job starts | **BLOCKED** | 25 |
+| 2 | Go to the one who is calling or showing something. Meant: “Swim to the seaweed where the turtle looks.” | done unaided | 8 |
+| 3 | search. Meant: “Swim to each clump of seaweed to look.” | done after confusion | 25 |
+| 4 | Follow it to where it goes. Meant: “Swim slowly after the little turtle.” | done unaided | 5 |
+| 5 | lead. Meant: “Swim to Sela. The little turtle follows.” | done unaided | 4 |
+
+### Barriers
+
+#### Barrier 1: step 1, Find the trouble: walk up to whoever needs help, so the job starts
+- The player believed: If I swim onto it I might pick it up.
+- The player saw: The big gold sparkle is just in front, with something red under it.
+- Last tries: wait 4, wait 4, wait 4, wait 4, hold w+d 0.5, hold w+d 0.4, turn left 60, hold w 2.5, hold w 1, hold w 0.8
+- Picture: ![barrier 1](../pictures/reef-hatchling-step1.jpg)
