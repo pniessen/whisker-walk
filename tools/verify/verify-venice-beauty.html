@@ -1,0 +1,82 @@
+<!doctype html>
+<meta charset="utf-8">
+<title>Venice beauty: pictures from the cat's eye</title>
+<style>html,body{margin:0;overflow:hidden;background:#000}</style>
+<!-- Venice beauty pass 1. The built place drawn with the game's renderer settings, sun, sky, water, cat and follow camera (src/player.js), one frame per
+     picture (no loop, so it is quick without a graphics card). Driven by tools/verify/venice-beauty-shot.mjs: window.__shot(name), window.__stats().
+     Not the whole walk: no post effects, weather, HUD or sound. -->
+<script type="module">
+  import * as THREE from 'three';
+  import { setUpRenderer } from '/src/boot/rendersetup.js';
+  import { createSun, createFill } from '/src/render/rig.js';
+  import { createPlayer } from '/src/player.js';
+  import { buildCat } from '/src/cat/model.js';
+  import { loadVeniceStages } from '/src/world/venicestages.js';
+  import { build } from '/src/world/venice.js';
+  import { applyDusk, createLampPools } from '/src/render/dusk.js';
+  import { eveningWater } from '/src/render/water.js';
+
+  const renderer = new THREE.WebGLRenderer({ antialias: true, preserveDrawingBuffer: true });
+  document.body.append(renderer.domElement);
+  const env = setUpRenderer(renderer, true);
+  renderer.setPixelRatio(1);
+  await loadVeniceStages();
+  const scene = new THREE.Scene();
+  const area = build(scene, {});
+  scene.environment = env;
+  scene.environmentIntensity = 0.45;
+  const sun = createSun();
+  sun.castShadow = true;
+  sun.shadow.mapSize.set(2048, 2048);
+  Object.assign(sun.shadow.camera, { left: -45, right: 45, top: 45, bottom: -45, near: 1, far: 160 });
+  sun.position.setLength(60);
+  const fill = createFill(area.groundBounce);
+  scene.add(sun, fill);
+  // an always-evening place is lit as the walk lights it (game/walklook.js)
+  if (area.evening) {
+    const look = applyDusk({ scene, sun, fill, areaData: area });
+    scene.environmentIntensity = 0.45 * look.envScale;
+    createLampPools(scene);
+    eveningWater(area.waterFx, 'dusk');
+  }
+  const camera = new THREE.PerspectiveCamera(70, innerWidth / innerHeight, 0.1, 300);
+  const player = createPlayer(camera, null, { headless: true });
+  const cat = buildCat('tabby');
+  scene.add(cat);
+
+  const N = 0, E = -90, S = 180, W = 90; // view yaw in degrees (0 looks north, -z)
+  const SPOTS = {
+    arrival: [0, 24, N], lagoon: [-8, 24, S], promenade: [-14, 23.5, E], lane: [0, 15, N], 'hump-bridge': [0, 9.5, N],
+    'grand-east': [1.2, 6.8, E], 'grand-west': [-1.2, 6.8, W], 'small-bridge': [-20, 6.5, E], 'south-quay': [-15, 12, -55], 'north-quay': [13, 1, 120],
+    square: [2, -2, 25], 'square-front': [0, -10, N], arcade: [-8, -4, 60], 'rio-bridge': [19.2, -8, N], 'rio-bank': [15.8, -17, -55], workshop: [26.5, -6.5, 8],
+    'house-close': [-8, 23.2, N],
+    // beauty pass 2: the square and its landmarks
+    tower: [-5, -5.5, 30], cafe: [3, -2.5, -35], 'square-east': [-6, -10, E], 'square-west': [6, -10, W], 'square-south': [-1, -18.5, S],
+    // beauty pass 3: distance and light
+    'lagoon-east': [12, 25, -130], 'lagoon-west': [-12, 25, 130], 'jetty-end': [0, 30, S], 'far-east': [28, 12.5, E], 'far-west': [-28, 12.5, W], 'rio-north': [19.2, -8, 15], lamps: [-8, 21, 40],
+    'arcade-walk': [-15.7, -3, N], column: [4, -0.5, -40], 'front-close': [-3, -17.5, -10], washing: [0, 22.5, 6], 'from-hump': [0, 6.5, N],
+  };
+  const life = area.life({ scene, ground: area.ground });
+  let clock = 0;
+  window.__spots = Object.keys(SPOTS);
+  const render = () => { renderer.render(scene, camera); };
+  window.__shot = (name) => {
+    const [x, z, deg] = SPOTS[name];
+    player.setAvatar(cat, 3.5);
+    cat.position.set(x, area.ground.y(x, z), z);
+    cat.rotation.y = (deg * Math.PI) / 180 + Math.PI;
+    player.setViewYaw((deg * Math.PI) / 180);
+    player.enable();
+    for (let i = 0; i < 120; i++) {
+      player.update(1 / 30, area.colliders, area.bounds, area.waters);
+      cat.position.y = area.ground.y(cat.position.x, cat.position.z);
+      clock += 1 / 30;
+      life.update(1 / 30, clock, cat.position, camera, null);
+    }
+    for (const w of area.waterFx) w.update?.(2);
+    render();
+    return name;
+  };
+  window.__stats = () => ({ calls: renderer.info.render.calls, triangles: renderer.info.render.triangles });
+  window.__ready = true;
+</script>
