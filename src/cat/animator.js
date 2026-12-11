@@ -216,7 +216,7 @@ const bump = (/** @type {number} */ x) => Math.sin(Math.PI * Math.min(1, Math.ma
   if (!set) return; // Hagrid
   const off = cat.userData.blinkSeed ?? 0; t = idleClock(cat, t); // 0..1, set by whoever places many cats (strays, clan cats)
   let open = 1;
-  if (state === 'nap') open = 0;
+  if (state === 'nap') open = cat.userData.knead?.lid ?? 0; // shut, but part way up while she kneads (cat/knead.js)
   else {
     const q = (t + off * BLINK.every) % BLINK.every;
     if (q < BLINK.quick) open = 1 - bump(q / BLINK.quick);

@@ -1,3 +1,4 @@
+import { eachRow } from './helpers/eachrow.js';
 import { describe, it, expect } from 'vitest';
 import * as THREE from 'three';
 import { readFileSync } from 'node:fs';
@@ -36,15 +37,13 @@ function counted(seed) {
 const SEEDS = Array.from({ length: 400 }, (_, i) => 1000 + i * 7919);
 
 describe('goals fit the area', () => {
-  for (const [id, area] of Object.entries(AREAS)) {
-    it(`every goal drawn in ${id} can be finished there`, () => {
+  it(`every place: every goal drawn there can be finished there`, () => eachRow(Object.entries(AREAS), (p) => p[0], ([id, area]) => {
       for (const seed of SEEDS) {
         for (const g of createGoals(mulberry32(seed), area).goals) {
           expect(completable(g, area), `${id} seed ${seed}: ${g.id}`).toBe(true);
         }
       }
-    });
-  }
+    }), 120000);
 
   it('the Woods never offers tipping, a box or head scratches', () => {
     const seen = new Set();
