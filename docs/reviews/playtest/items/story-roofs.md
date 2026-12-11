@@ -85,3 +85,26 @@ Player actions: 60.
 - Last tries: hold up 0.8, hold up+space 1.5, hold left+space 0.9, hold left+space 1, turn left 90, hold up+space 0.9, hold left 0.5, hold up+space 1, turn right 90, hold up+left 0.8
 - The judge could not move the game past this step.
 - Picture: ![barrier 1](../pictures/story-roofs-step1-wish.jpg)
+
+## Run 5, 2026-12-11: stuck
+
+Job watched: `story-roofs`. Player: claude-sonnet-5-5 with only the screen, its words and sound captions. The job was NOT finished.
+
+The player's wish: “The Magpie’s Stash”.
+
+Player actions: 60. 
+
+### Steps
+
+| Step | What it asks | Result | Actions |
+|---|---|---|---|
+| 1 | Find the trouble: walk up to whoever needs help, so the job starts | not finished when the session ended | 60 |
+
+### Barriers
+
+#### Barrier 1: step 1, Find the trouble: walk up to whoever needs help, so the job starts
+- The player believed: Follow paws forward (E would likely jump back).
+- The player saw: Paws on this roof, roofs stretching ahead.
+- Last tries: hold up+right+space 0.8, turn right 90, turn right 70, turn left 130, turn right 50, hold up 1.2, hold up+space 0.8, press e, turn left 60, hold up 1
+- The judge could not move the game past this step.
+- Picture: ![barrier 1](../pictures/story-roofs-step1-wish.jpg)
