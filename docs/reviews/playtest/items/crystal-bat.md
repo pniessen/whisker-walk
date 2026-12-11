@@ -98,3 +98,30 @@ Player actions: 109.
 - The player saw: Facing back to the cave.
 - Last tries: hold a 1.2, hold w 4, turn left 70, hold w+d 3, turn right 45, hold w 4, turn right 45, hold w 4, turn right 145, hold w 4
 - Picture: ![barrier 1](../pictures/crystal-bat-step1-wish.jpg)
+
+## Run 5, 2026-12-11: stuck
+
+Job watched: `crystal-bat`. Player: claude-sonnet-5-5 with only the screen, its words and sound captions. The job was finished (blocked steps were moved on by the judge).
+
+The player's wish: “the lost bat pup”.
+
+Player actions: 60. 
+
+### Steps
+
+| Step | What it asks | Result | Actions |
+|---|---|---|---|
+| 1 | Find the trouble: walk up to whoever needs help, so the job starts | done unaided | 8 |
+| 2 | Go to the one who is calling or showing something. Meant: “Follow Lumi to the squeak in the dark hall.” | **BLOCKED** | 25 |
+| 3 | Follow it to where it goes. Meant: “Follow the glow-bugs to the forge.” | done unaided | 6 |
+| 4 | Get up to it. Meant: “The bat is on the shelf. {Act} to hop up.” | done unaided | 7 |
+| 5 | lead. Meant: “Walk back to the arch. The baby bat follows you.” | done after confusion | 13 |
+
+### Barriers
+
+#### Barrier 1: step 2, Go to the one who is calling or showing something
+- The game means the child to think: “Follow Lumi to the squeak in the dark hall.”
+- The player believed: The mother bat should be close. Look right.
+- The player saw: I'm right at the pin again. Squeak close on the right.
+- Last tries: turn right 160, hold d+w 0.8, wait 4, hold d 1, hold w+a 1, turn right 90, hold w 2.5, turn right 170, hold w 3, turn right 90
+- Picture: ![barrier 1](../pictures/crystal-bat-step2-wish.jpg)

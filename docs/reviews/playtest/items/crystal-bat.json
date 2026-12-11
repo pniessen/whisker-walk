@@ -241,6 +241,67 @@
    ],
    "pageErrors": [],
    "error": null
+  },
+  {
+   "n": 5,
+   "date": "2026-12-11",
+   "wish": "the lost bat pup",
+   "result": "stuck",
+   "stuck": [
+    1
+   ],
+   "why": "",
+   "done": true,
+   "actions": 60,
+   "steps": [
+    {
+     "step": 0,
+     "kind": "find",
+     "result": "unaided",
+     "actions": 8
+    },
+    {
+     "step": 1,
+     "kind": "listen",
+     "result": "blocked",
+     "actions": 25
+    },
+    {
+     "step": 2,
+     "kind": "follow",
+     "result": "unaided",
+     "actions": 6
+    },
+    {
+     "step": 3,
+     "kind": "reach",
+     "result": "unaided",
+     "actions": 7
+    },
+    {
+     "step": 4,
+     "kind": "lead",
+     "result": "confused",
+     "actions": 13
+    }
+   ],
+   "barriers": [
+    {
+     "step": 1,
+     "kind": "listen",
+     "meant": "Follow Lumi to the squeak in the dark hall.",
+     "think": "The mother bat should be close. Look right.",
+     "see": "I'm right at the pin again. Squeak close on the right.",
+     "screen": "WORDS ON THE SCREEN:\n- 517\n- The Crystal Cave\n- A baby bat is lost in the dark, and its mother is squeaking.\n- Follow Lumi to the squeak in the dark hall.\n- ○\n- ○\n- ○\n- ○\n- ←↑↓→/WASD move · Space jump · E do it · V meow · C photo · Esc pause\n- 🦘\n- 🌊\n- 👃\n- 🐱\n\nSOUNDS SINCE YOUR LAST TURN:\n- a squeak (close, to your right)",
+     "tries": "turn right 160, hold d+w 0.8, wait 4, hold d 1, hold w+a 1, turn right 90, hold w 2.5, turn right 170, hold w 3, turn right 90",
+     "picture": "crystal-bat-step2-wish.jpg",
+     "gate": [],
+     "holding": null,
+     "otherJob": null
+    }
+   ],
+   "pageErrors": [],
+   "error": null
   }
  ]
 }
