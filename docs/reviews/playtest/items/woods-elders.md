@@ -56,3 +56,27 @@ Player actions: 69.
 - Last tries: turn left 22, hold w 1.7, hold w+space 1.5, hold w 4, turn left 12, hold w 4, turn left 28, hold w 3.5, turn left 38, hold w 3.5
 - The cat was carrying: woods-mouse
 - Picture: ![barrier 2](../pictures/woods-elders-step5.jpg)
+
+## Run 3, 2026-12-11: stuck
+
+Job watched: `woods-elders`. Player: claude-sonnet-5-5 with only the screen, its words and sound captions. The job was finished (blocked steps were moved on by the judge).
+
+Player actions: 73. 
+
+### Steps
+
+| Step | What it asks | Result | Actions |
+|---|---|---|---|
+| 1 | Find the trouble: walk up to whoever needs help, so the job starts | **BLOCKED** | 25 |
+| 2 | Go to the one who is calling or showing something. Meant: “Go to the mouse under the light.” | done unaided | 12 |
+| 3 | Chase it and pounce. Meant: “Creep up slowly, then {act} to catch the mouse.” | done unaided | 4 |
+| 4 | Pick the thing up, or take it where it belongs. Meant: “Go to the mouse and {act} to pick it up.” | done after confusion | 13 |
+| 5 | Pick the thing up, or take it where it belongs. Meant: “Carry the mouse over the log to the old cats.” | done after confusion | 15 |
+
+### Barriers
+
+#### Barrier 1: step 1, Find the trouble: walk up to whoever needs help, so the job starts
+- The player believed: Go see who is there.
+- The player saw: A blue and yellow thing and a log with a little animal ahead.
+- Last tries: hold w 3, hold w 3, press e, press e, press c, click click to snap, click 📷 click to snap · C to lower, click ·, press c, hold w 2.5
+- Picture: ![barrier 1](../pictures/woods-elders-step1.jpg)
