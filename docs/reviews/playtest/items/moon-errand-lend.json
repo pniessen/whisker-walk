@@ -1,0 +1,34 @@
+{
+ "id": "moon-errand-lend",
+ "runs": [
+  {
+   "n": 1,
+   "date": "2026-12-11",
+   "result": "stuck",
+   "stuck": [
+    0
+   ],
+   "why": "",
+   "done": false,
+   "actions": 40,
+   "steps": [],
+   "barriers": [
+    {
+     "step": 0,
+     "kind": "find",
+     "meant": null,
+     "think": "Go to the start of the strip.",
+     "see": "A long flat strip with posts (the hop lane) ahead-left, and a red ring.",
+     "screen": "WORDS ON THE SCREEN:\n- 602\n- The Moon\n- ←↑↓→/WASD move · Space jump · E do it · V meow · C photo · Esc pause\n- 🦘\n- 🌊\n- 👃\n- 🐱\n- Jump farther than your best on the hop lane, about 10 m ahead.\n\nSOUNDS SINCE YOUR LAST TURN:\n- (none)",
+     "tries": "hold w 1.2, wait 4, turn left 55, hold w 3, hold a 0.7, hold w 2.5, turn left 75, hold w 4, hold w 4, turn left 65",
+     "picture": "moon-errand-lend-step1.jpg",
+     "gate": [],
+     "holding": null,
+     "otherJob": null
+    }
+   ],
+   "pageErrors": [],
+   "error": null
+  }
+ ]
+}
