@@ -73,3 +73,40 @@ Player actions: 80.
 - The player saw: Facing back.
 - Last tries: hold w 3, hold w+a 0.7, hold w 3.5, hold w 3.8, hold w 1.3, hold w 1, wait 4, hold w+space 0.8, turn right 180, hold w 3.5
 - Picture: ![barrier 3](../pictures/roofs-chimneys-step3.jpg)
+
+## Run 3, 2026-12-11: stuck
+
+Job watched: `roofs-chimneys`. Player: claude-sonnet-5-5 with only the screen, its words and sound captions. The job was finished (blocked steps were moved on by the judge).
+
+Player actions: 102. 
+
+### Steps
+
+| Step | What it asks | Result | Actions |
+|---|---|---|---|
+| 1 | Find the trouble: walk up to whoever needs help, so the job starts | **BLOCKED** | 25 |
+| 2 | Go to the one who is calling or showing something. Meant: “Go to the pigeon puffing smoke.” | **BLOCKED** | 25 |
+| 3 | repeat. Meant: “Stand by the chimneys in the order they puffed.” | **BLOCKED** | 25 |
+| 4 | Follow it to where it goes. Meant: “Follow the pigeon to the warm chimney.” | done after confusion | 23 |
+
+### Barriers
+
+#### Barrier 1: step 1, Find the trouble: walk up to whoever needs help, so the job starts
+- The player believed: Walk along the roof to find the cat and the pigeon.
+- The player saw: A long flat roof stretching ahead with a hoop on it.
+- Last tries: hold w+space 1.5, press e, turn left 90, hold w 2.5, hold a 1.2, hold d+w 1.5, hold d+w 1.8, turn right 120, turn right 60, hold w 3
+- Picture: ![barrier 1](../pictures/roofs-chimneys-step1.jpg)
+
+#### Barrier 2: step 2, Go to the one who is calling or showing something
+- The game means the child to think: “Go to the pigeon puffing smoke.”
+- The player believed: Keep going.
+- The player saw: A bit further along the plank now.
+- Last tries: turn right 60, hold w+d 1, hold d 1.2, hold d 0.2, hold w 1.6, hold w 1.8, hold w+space 1, hold s 0.8, hold w+space 1.4, hold w 1.5
+- Picture: ![barrier 2](../pictures/roofs-chimneys-step2.jpg)
+
+#### Barrier 3: step 3, repeat
+- The game means the child to think: “Stand by the chimneys in the order they puffed.”
+- The player believed: Look left at that roof to see if I can reach it.
+- The player saw: Wall ahead; a roof to the left with a post.
+- Last tries: press e, hold d+w 1.5, hold d+w+space 1.2, hold s 0.8, hold d+space 1.2, press e, hold w 1.5, hold w+space 1.5, hold a+space 1.3, turn left 90
+- Picture: ![barrier 3](../pictures/roofs-chimneys-step3.jpg)
