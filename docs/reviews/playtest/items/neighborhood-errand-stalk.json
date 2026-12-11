@@ -1,0 +1,34 @@
+{
+ "id": "neighborhood-errand-stalk",
+ "runs": [
+  {
+   "n": 1,
+   "date": "2026-12-11",
+   "result": "stuck",
+   "stuck": [
+    0
+   ],
+   "why": "",
+   "done": false,
+   "actions": 40,
+   "steps": [],
+   "barriers": [
+    {
+     "step": 0,
+     "kind": "find",
+     "meant": null,
+     "think": "Go talk to her.",
+     "see": "Lady on the left by stars.",
+     "screen": "WORDS ON THE SCREEN:\n- 594\n- Peopleville\n- ✓ Get a head scratch\n- ✓ Spot 4 animals — 4/4\n- ○ Take 2 photos — 0/2\n- Press C. Point at an animal. Click.\n- The squirrel dived under cover! 🐭\n- E — sniff the line in the dirt\n- ←↑↓→/WASD move · Space jump · E do it · V meow · C photo · Esc pause\n- 🦘\n- 🌊\n- 👃\n- 🐱\n\nSOUNDS SINCE YOUR LAST TURN:\n- a whisker ping",
+     "tries": "hold a 1, press e, hold a 0.7, hold a 0.6, hold d 0.6, hold w 1.5, hold w 2.5, turn left 180, hold w 2.5, hold w+a 1.1",
+     "picture": "neighborhood-errand-stalk-step1.jpg",
+     "gate": [],
+     "holding": null,
+     "otherJob": null
+    }
+   ],
+   "pageErrors": [],
+   "error": null
+  }
+ ]
+}
