@@ -115,6 +115,8 @@ export function auroraColliders() {
     ...ridge().map((k) => ({ x: k.x, z: k.z, r: k.r * 0.85 })),
     ...LEDGES.map((k) => ({ x: k.x, z: k.z, r: k.r })),
     { x: CAVE.x - CAVE.r, z: CAVE.z, r: 1.1 }, { x: CAVE.x + CAVE.r, z: CAVE.z, r: 1.1 }, { x: CAVE.x, z: CAVE.z - 2.2, r: 2.6 },
+    { x: CAVE.x - 2.6, z: CAVE.z - 1.8, r: 2 }, { x: CAVE.x + 2.8, z: CAVE.z - 2, r: 2.1 }, // the two big lumps of ice behind the arch
+    ...[-1.1, 0, 1.1].map((dx) => ({ x: CAVE.x + dx, z: CAVE.z - 0.4, r: 1.1 })), // the painted mouth: she stops at it, not through it
     { x: BENCH.x, z: BENCH.z, r: BENCH.r },
     ...LAMPS.map((k) => ({ x: k.x, z: k.z, r: 0.18 })),
   ];
