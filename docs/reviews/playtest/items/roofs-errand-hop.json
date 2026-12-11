@@ -29,6 +29,42 @@
    ],
    "pageErrors": [],
    "error": null
+  },
+  {
+   "n": 2,
+   "date": "2026-12-11",
+   "result": "stuck",
+   "stuck": [
+    1
+   ],
+   "why": "",
+   "done": false,
+   "actions": 69,
+   "steps": [
+    {
+     "step": 0,
+     "kind": "find",
+     "result": "confused",
+     "actions": 29
+    }
+   ],
+   "barriers": [
+    {
+     "step": 1,
+     "kind": "errand",
+     "meant": null,
+     "think": "Keep going to the yellow ring.",
+     "see": "A ring on the map ahead; a hoop and a red thing on the ground.",
+     "screen": "WORDS ON THE SCREEN:\n- 515\n- The Rooftops\n- ○ Take 2 photos — 0/2\n- Press C. Point at an animal. Click.\n- ○ Visit 2 special places — 0/2\n- ○ Play with a yarn ball\n- ○ Hop course\n- ←↑↓→/WASD move · Space jump · E do it · V meow · C photo · Esc pause\n- 🦘\n- 🌊\n- 👃\n- 🐱\n\nSOUNDS SINCE YOUR LAST TURN:\n- (none)",
+     "tries": "hold w+space 3, turn left 180, hold w 2.5, turn right 100, hold w+space 2.5, hold w+space 3, turn left 90, hold w 0.9, hold w+a 1.2, hold w+a 1.5",
+     "picture": "roofs-errand-hop-step2.jpg",
+     "gate": [],
+     "holding": null,
+     "otherJob": null
+    }
+   ],
+   "pageErrors": [],
+   "error": null
   }
  ]
 }
