@@ -342,7 +342,7 @@ export function build(scene, { water = {}, wind, gateEnds = [] } = /** @type {an
     kennel: parts.kennel(KENNEL_AT.x, KENNEL_AT.z, EAST),
     tractor: parts.tractor(TRACTOR_AT.x, TRACTOR_AT.z, WEST),
     bales: parts.hayBales([...BARN_BALES, ...ROUND_BALES]),
-    fences: parts.fences([...FENCE_RUNS, ...cutForGates(FRONT_RUNS, gateEnds)], /** @type {any} */ (GATES)),
+    fences: parts.fences(/** @type {Parameters<typeof parts.fences>[0]} */ ([...FENCE_RUNS, ...cutForGates(FRONT_RUNS, gateEnds)]), /** @type {any} */ (GATES)),
     gate: parts.gateArch(GATE_AT.x, GATE_AT.z, 2.6),
     scarecrow: parts.scarecrow(SCARECROW_AT.x, SCARECROW_AT.z, 0.5),
     scarecrowHat: parts.scarecrowHat(SCARECROW_AT.x, SCARECROW_AT.z, 0.5),

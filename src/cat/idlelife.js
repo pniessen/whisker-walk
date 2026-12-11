@@ -10,10 +10,10 @@
 //   * a weight shift: the legs lean a hair, as if the cat moved its weight;
 //   * a scratch (rare, sitting only; sitscratch.js): a hind paw up behind the ear, 4 to 6 strokes, 1.4 s in all;
 //   * a sneeze (rare, 25 s apart at least): eyes squeezed, a quick head dip and shake with
-//     the ears flat, a settle and a slow blink, about a second in all.
+//     the ears flat, a settle and a slow blink, about a second in all; then, standing, 6 in 10 wipe the nose (pawwipe.js).
 // Never the body's place, turn or scale, nor the head's place or scale (the player's bumping
-// and the people's touch read those: playermove.js, people/reach.js). Only the sneeze turns
-// the head, about its own box's middle (turn.js).
+// and the people's touch read those: playermove.js, people/reach.js). Only the sneeze, its wipe
+// and the scratch turn the head, about its own box's middle (turn.js).
 //
 // Installed once at start-up (main.js: installIdleLife, its own small chunk):
 // until then, and in tests that pin a pose, animateCat is exactly as before.
@@ -41,6 +41,7 @@ import * as THREE from 'three';
 import { BLINK, setIdleLife } from './animator.js';
 import { turnHeadInPlace } from './turn.js';
 import { SCRATCH, sitScratch } from './sitscratch.js';
+import { pawWipe } from './pawwipe.js';
 import { SALTS as CH } from './salts.js'; // the channels' salts
 
 export const IDLE = Object.freeze({
@@ -195,7 +196,7 @@ export function idleLife(cat, state, t, moveSpeed, reducedMotion) {
   ud.idleMoved = true;
   const look = ud.headLife?.w > 0.01 ? 0 : glance(parts.head.userData.eyes, seed, t, w); // not while her head looks at something (headlife.js)
   ears(ud, parts, seed, t, w, look);
-  if (!(ud.headLife?.w > 0.01)) sneeze(cat, parts, seed, t, w); // nor while her head looks at something
+  sneeze(cat, parts, seed, t, w, standing);
   tail(parts.tailPivots, seed, t, w, standing, (1 - (ud.tailLife?.watch ?? 0)) * (1 - 0.7 * Math.min(1, ud.tailWrap?.p ?? 0))); // the watching tip takes the twitch's place (watchtip.js); small over her paws (tailwrap.js)
   if (!standing && !(ud.headLife?.w > 0.01)) scratch(cat, seed, t, w); // nor while her head looks at something
   if (standing) for (const leg of parts.legs) leg.rotation.z += IDLE.shift.lean * w * drift(seed, CH.shift, IDLE.shift.every, t);
@@ -284,13 +285,25 @@ function lidsTo(set, open, L) {
 // The sneeze, in one second: the head lifts a hair and the eyes squeeze shut
 // (0.25 s), a fast snap (0.12 s) dips the head forward and shakes it, the ears
 // flat, then it settles and the eyes open in a slow blink. The head turns about
-// its box's middle, so it stays where it was on the ground.
-/** @param {THREE.Object3D} cat @param {Ud} parts @param {number} seed @param {number} t @param {number} w */
-function sneeze(cat, parts, seed, t, w) {
+// its box's middle, so it stays where it was on the ground. Standing, the paw
+// wipe may follow (pawwipe.js), only on from a sneeze that was really drawn
+// (userData.sneezed: when either was last drawn). Never while her head looks at
+// something; a look that begins during the wipe eases the paw down.
+/** @param {THREE.Object3D} cat @param {Ud} parts @param {number} seed @param {number} t @param {number} w @param {boolean} standing */
+function sneeze(cat, parts, seed, t, w, standing) {
   const S = IDLE.sneeze;
   const u = slotEvent(seed, CH.sneeze, S.every, S.p, SNEEZE_WIN, t);
   const q = u * S.win; // seconds into the sneeze (the window's first second holds it)
-  if (u < 0 || q >= S.dur) return;
+  if (u < 0) return;
+  const ud = cat.userData, looking = ud.headLife?.w ?? 0;
+  if (q >= S.dur) {
+    if (!standing || ud.rideDo || !(t >= ud.sneezed && t - ud.sneezed <= 0.25) || looking >= 1) return;
+    ud.sneezed = t;
+    pawWipe(cat, q - S.dur, EV[1], w * (1 - Math.max(0, looking)));
+    return;
+  }
+  if (looking > 0.01) return;
+  ud.sneezed = standing ? t : -Infinity; // a sneeze sat through gets no wipe
   const side = EV[0] < 0.5 ? -1 : 1;
   const sn = (q - S.wind) / S.snap, st = (q - S.wind - S.snap) / (S.settle - S.wind - S.snap);
   let dip = 0, shake = 0, squeeze = 0.9, flat = 0;

@@ -1727,7 +1727,7 @@ describe('the walk: a cat on the caterpillar coaster', () => {
 describe('the first ride: one friendly line and a journal page', () => {
   function fakeStorage() { const m = new Map(); return { getItem: (k) => (m.has(k) ? m.get(k) : null), setItem: (k, x) => m.set(k, String(x)) }; }
 
-  it('has a page and a line for every ride, in words a nine-year-old can read', () => {
+  it('has a page and a line for every ride, in words a young reader can read', () => {
     for (const ride of RIDE_IDS) {
       if (ride === 'boat') continue; // the Viking boat has a line once a walk and no page (test/fairboat.test.js)
       const page = RIDE_PAGE[ride];
