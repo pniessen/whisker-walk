@@ -128,6 +128,43 @@
     "WrongDocumentError: The root document of this element is not valid for pointer lock."
    ],
    "error": null
+  },
+  {
+   "n": 5,
+   "date": "2026-12-11",
+   "wish": "Zoomies race",
+   "result": "stuck",
+   "stuck": [
+    1
+   ],
+   "why": "",
+   "done": false,
+   "actions": 89,
+   "steps": [
+    {
+     "step": 0,
+     "kind": "find",
+     "result": "unaided",
+     "actions": 9
+    }
+   ],
+   "barriers": [
+    {
+     "step": 1,
+     "kind": "errand",
+     "meant": null,
+     "think": "move right to ring 4 position",
+     "see": "marker 4 just right on map",
+     "screen": "WORDS ON THE SCREEN:\n- 623\n- Appletree Farm\n- Race: ring 4/5\n- ○ Play with a yarn ball\n- The yarn ball is by the hay bales. Bat it 4 times.\n- ○ Pick up 2 treasures — 0/2\n- ✓ Spot 4 animals — 4/4\n- ○ Zoomies race\n- ←↑↓→/WASD move · Space jump · E do it · V meow · C photo · Esc pause\n- 🦘\n- 🌊\n- 👃\n- 🐱\n\nSOUNDS SINCE YOUR LAST TURN:\n- a whisker ping (×2)",
+     "tries": "hold w+d 3, hold d+w 3, hold d 2.5, hold w 2, turn right 70, hold d 2.5, hold d 2, hold w+d 1.5, hold s+d 1.2, hold d 1.2",
+     "picture": "farm-errand-race-step2-wish.jpg",
+     "gate": [],
+     "holding": null,
+     "otherJob": null
+    }
+   ],
+   "pageErrors": [],
+   "error": null
   }
  ]
 }

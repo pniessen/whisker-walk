@@ -92,3 +92,27 @@ Player actions: 60.
 ### Page errors
 
 - WrongDocumentError: The root document of this element is not valid for pointer lock.
+
+## Run 5, 2026-12-11: stuck
+
+Job watched: `farm-errand-race`. Player: claude-sonnet-5-5 with only the screen, its words and sound captions. The job was NOT finished.
+
+The player's wish: “Zoomies race”.
+
+Player actions: 89. 
+
+### Steps
+
+| Step | What it asks | Result | Actions |
+|---|---|---|---|
+| 1 | Find the trouble: walk up to whoever needs help, so the job starts | done unaided | 9 |
+| 2 | Finish the errand she started | not finished when the session ended | 80 |
+
+### Barriers
+
+#### Barrier 1: step 2, Finish the errand she started
+- The player believed: move right to ring 4 position
+- The player saw: marker 4 just right on map
+- Last tries: hold w+d 3, hold d+w 3, hold d 2.5, hold w 2, turn right 70, hold d 2.5, hold d 2, hold w+d 1.5, hold s+d 1.2, hold d 1.2
+- The judge could not move the game past this step.
+- Picture: ![barrier 1](../pictures/farm-errand-race-step2-wish.jpg)
