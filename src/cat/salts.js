@@ -21,16 +21,20 @@
 //   271        round 10 design (open PR), air sniff: 271 clashes with a drift channel for the cold paw
 //   300, 301   round 8 as revised (open PR), sploot
 //   310, 311   round 8 as revised (open PR), paw-bat
-//   310        stair-descent design (open PR), the hop's coin: clashes with the paw-bat
+//   310        stair-descent design: clashed with the paw-bat, so it was built on 360 (stairHop)
 // Taken since: 340 (napEar, round 3's sleep swivel, built). No number named: round 2's swim bob. It, and any new design, take
-// one from 322 up (other queued jobs claim 342 and 355 among others: read the open briefs first).
+// one from 323 up (other queued jobs claim 342 and 355 among others: read the open briefs first).
 export const SALTS = Object.freeze({
   // idlelife.js
   breath: 11, blink: 23, earL: 37, earR: 41, glance: 53, curl: 67, root: 71, twitch: 83, shift: 97, rate: 101, sneeze: 109, scratch: 150, napEar: 340,
+  // stairclimb.js: the coin for the hop off the last step of a descent (and her strength, on another index)
+  stairHop: 360,
   // askpet.js
   askTilt: 131, askPaw: 137,
   // taillife.js: the swish's drift, and the stalk flick
   tailSwish: 211, tailFlick: 212,
+  // listenpaw.js: which job cues lift her paw, and which paw
+  listenPaw: 322,
   // headlife.js: the glance at something, and the drift of the head's roll in it
   headGlance: 227, headRollDrift: 228,
   // flankrub.js: the window the rub may start in, and the drift of how far she leans

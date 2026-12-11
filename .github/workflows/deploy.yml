@@ -120,10 +120,10 @@ jobs:
           GH_TOKEN: ${{ github.token }}
         run: node scripts/deploy-proof.mjs
 
-  # The whole suite, split over eight machines that run side by side (owner,
-  # 2026-12-10: faster merges). Each takes about an eighth of the whole.
-  # `--shard` is vitest's own split, so all the test parts together are
-  # exactly `npm test`. If any part fails, nothing is built or deployed.
+  # The whole suite, split over several machines that run side by side (owner,
+  # 2026-12-10: faster merges). `--shard` is vitest's own split, so all the test
+  # shards together are exactly `npm test`. The matrix list must be 1..N, with the
+  # same N after `--shard` and in all three workflows (test/ciworkflow.test.js). If any part fails, nothing is built or deployed.
   # Skipped only when `proof` says so; `!cancelled()` lets it run even when `proof` failed.
   test:
     needs: [gate, proof] # not static (HQ 2026-12-09): the suite starts with it; build still waits for static AND test, so nothing deploys unless both pass

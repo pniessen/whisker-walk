@@ -2237,3 +2237,53 @@ describe('clarity: the Rain Supper is seen from the way in', () => {
     }
   });
 });
+
+// Jungle Lodge beauty pass 24: the stepping stones sit in the water (wet rims, ripples, a drifting leaf). Its own tiny Points; no mesh, no triangle, no collider; the stones and the paths are untouched.
+describe('pass 24', () => {
+  const { readFileSync } = __s19;
+  const HIGH = { name: 'high', shadows: true };
+  const LOW = { name: 'low', rung: 3, shadows: true };
+  const LITE = { name: 'low', rung: 5, shadows: false };
+  const cam = { position: { x: -9.4, z: -9 } };
+  const load = async () => import('../src/world/junglebeauty24.js');
+  const make = async (tier, reducedMotion = false) => { const M = await load(); const scene = new __s0.Scene(); return { M, scene, s: M.createStoneLife({ scene, tier, reducedMotion }) }; };
+  const alphas = (s) => Array.from(s.pts.geometry.attributes.aA.array);
+  it('adds one Points and nothing else: no mesh, no triangle, no caster', async () => {
+    const { scene, s } = await make(HIGH); expect(scene.children).toHaveLength(1); expect(scene.children[0].isPoints).toBe(true); expect(scene.children[0].userData.noCast).toBe(true);
+    s.update(0.25, 500, cam); expect(s.count).toBe(11); expect(scene.children.some((c) => c.isMesh)).toBe(false); s.dispose(); expect(scene.children).toHaveLength(0);
+  });
+  it('has its own three sprite cells, each used once, and takes none of the visitors cells', async () => {
+    const { CELL24 } = await load(); const v = Object.values(CELL24); expect(new Set(v).size).toBe(3); expect(Math.max(...v)).toBeLessThan(4);
+    expect(readFileSync('src/world/junglebeauty24.js', 'utf8')).not.toMatch(/junglebeauty13|CELL\.|ROWS/);
+  });
+  it('the ripple and the leaf are pure functions of t, the five stones seldom in step', async () => {
+    const { ripple, leafAt } = await load();
+    for (const t of [0, 61.3, 500.7, 12345.6]) { for (let i = 0; i < 5; i++) expect(ripple(i, t)).toEqual(ripple(i, t)); expect({ ...leafAt(t) }).toEqual({ ...leafAt(t) }); }
+    let same = 0; let any = 0; for (let t = 0; t < 400; t += 0.5) { const on = [0, 1, 2, 3, 4].map((i) => ripple(i, t).a > 0); const n = on.filter(Boolean).length; if (n) any++; if (n === 5) same++; } expect(any).toBeGreaterThan(100); expect(same).toBeLessThan(24); // all five at once is a rare chance, under 3% of the half-seconds
+    for (let t = 0; t < 400; t += 3) for (let i = 0; i < 5; i++) { const r = ripple(i, t); expect(r.a).toBeGreaterThanOrEqual(0); expect(r.a).toBeLessThanOrEqual(1); }
+  });
+  it('the leaf starts again: it comes in at the top of the stream, passes the stones, fades out and returns after its cycle', async () => {
+    const { leafAt, V24 } = await load(); expect(leafAt(0).a).toBe(0); const mid = leafAt(37); expect(mid.a).toBe(1); expect(mid.x).toBeGreaterThan(-14.2); expect(mid.x).toBeLessThan(-11);
+    expect(leafAt(V24.leafEvery - 0.1).a).toBe(0); expect(leafAt(V24.leafEvery + 37).x).toBeCloseTo(mid.x, 6);
+  });
+  it('reduced motion: the still rims only, no ripple, no leaf', async () => {
+    const { s } = await make(HIGH, true); for (const t of [500, 504, 505, 536]) { s.update(0.25, t, cam); const a = alphas(s); for (let i = 0; i < 5; i++) expect(a[i]).toBeGreaterThan(0.3); for (let i = 5; i < 11; i++) expect(a[i]).toBe(0); } s.dispose();
+  });
+  it('moves on the high rung: a ripple and the leaf show by day', async () => {
+    const { s } = await make(HIGH); s.update(0.25, 504, cam); expect(alphas(s).slice(5, 10).some((a) => a > 0.05)).toBe(true); s.update(0.25, 536, cam); expect(alphas(s)[10]).toBeGreaterThan(0.5); s.dispose();
+  });
+  it('lower rungs draw fewer or none; the lite rung hides the Points', async () => {
+    const { M } = await make(HIGH); expect(M.count24('high')).toBe(11); expect(M.count24('low')).toBe(5); expect(M.count24('lite')).toBe(0);
+    const l = await make(LOW); l.s.update(0.25, 504, cam); expect(l.s.count).toBe(5); expect(alphas(l.s).filter((a) => a > 0)).toHaveLength(5); l.s.dispose();
+    const t = await make(LITE); t.s.update(0.25, 504, cam); expect(t.s.count).toBe(0); expect(t.s.pts.visible).toBe(false); t.s.dispose();
+  });
+  it('leaves the stones and the paths alone: same five places, no collider or mesh in this file', async () => {
+    const P = await import('../src/world/jungleplan.js');
+    expect(P.STEPPING.map((s) => [s.x, s.z])).toEqual([[-14.2, -3.6], [-13.2, -5.4], [-12.4, -7.2], [-11.8, -9.0], [-11.2, -10.6]]);
+    const src = readFileSync('src/world/junglebeauty24.js', 'utf8').replace(/\/\/.*$/gm, ''); expect(src).not.toMatch(/collider|keepClear|InstancedMesh|new THREE\.Mesh/);
+  });
+  it('reads no clock or random number, makes no sound and uses none of the banned words', async () => {
+    const src = readFileSync('src/world/junglebeauty24.js', 'utf8').replace(/\/\/.*$/gm, ''); expect(src).not.toMatch(/Date\.now|new Date|Math\.random|performance\.now|DataTexture|playTune|audio|createOscillator/);
+    for (const w of ['moonflow', 'great oak', 'bark', 'hiss']) expect(src.toLowerCase().includes(w), w).toBe(false);
+  });
+});
