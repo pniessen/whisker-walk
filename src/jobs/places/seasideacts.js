@@ -271,14 +271,15 @@ const drop = {
     }
     const it = itemOf(k, h.itemId);
     if (it?.mesh && !heldNow(k, h.itemId) && f.placed) { // the flag floats and turns a little until it is picked up
-      f.base ??= floorAt(k, f.at.x, f.at.z);
+      f.base ??= floorAt(k, it.mesh.position.x, it.mesh.position.z);
       it.mesh.position.y = f.base + 0.3 + (k.reduced ? 0 : 0.06 * Math.sin(f.t * 3));
       if (!k.reduced) it.mesh.rotation.y += dt * 1.6;
     }
     const holding = h.itemId && heldNow(k, h.itemId);
     boyActs(f, dt, /** @type {boolean} */ (holding));
+    if (holding) f.base = null; // put down again it floats over the ground it is on
     if (holding && !f.carried) { f.carried = true; k.sparkle.show(`step${h.i}`, atGround(k, f.step.where, 0.4)); }
-    if (!holding && f.carried) { f.carried = false; k.sparkle.show(`step${h.i}`, { x: f.at.x, y: floorAt(k, f.at.x, f.at.z) + 0.1, z: f.at.z }); } // dropped on the way
+    if (!holding && f.carried) { f.carried = false; k.sparkle.hide(`step${h.i}`); } // dropped on the way (kindslive.js marks where)
   },
   exit() {},
 };
