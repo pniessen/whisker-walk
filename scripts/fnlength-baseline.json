@@ -7,6 +7,5 @@
   "src/world/marketlife.js::createMarketLife": 319,
   "src/world/moonbaselive.js::createBaseLife": 443,
   "src/world/reefridelive.js::createRideLive": 345,
-  "src/world/snowvillelife.js::createTilly": 301,
   "src/world/snowvillemobilelive.js::createMobileLive": 304
 }
