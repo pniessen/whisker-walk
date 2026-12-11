@@ -21,3 +21,24 @@ Player actions: 64.
 - Last tries: turn left 70, turn right 150, turn left 80, hold w+space 1.8, hold w+space 1.2, hold w 1.2, turn right 130, turn right 45, hold d 2.5, turn right 100
 - The judge could not move the game past this step.
 - Picture: ![barrier 1](../pictures/river-errand-brave-step2.jpg)
+
+## Run 2, 2026-12-11: stuck
+
+Job watched: `river-errand-brave`. Player: claude-sonnet-5-5 with only the screen, its words and sound captions. The job was NOT finished.
+
+Player actions: 40. 
+
+### Steps
+
+| Step | What it asks | Result | Actions |
+|---|---|---|---|
+| 1 | Find the trouble: walk up to whoever needs help, so the job starts | not finished when the session ended | 40 |
+
+### Barriers
+
+#### Barrier 1: step 1, Find the trouble: walk up to whoever needs help, so the job starts
+- The player believed: Second hello.
+- The player saw: E — touch noses with Paprika.
+- Last tries: hold w 3.5, turn right 22, hold w 2.5, hold w+a 0.5, hold w 0.6, press e, hold w 0.4, press e, hold w 1.2, press e
+- The judge could not move the game past this step.
+- Picture: ![barrier 1](../pictures/river-errand-brave-step1.jpg)
