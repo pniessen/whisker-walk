@@ -194,7 +194,7 @@ export interface ControlsDeps {
   getHomebase: () => ReturnType<typeof createHomeBase>;
   handleTouchAction: (name: string) => void;
   padBack: () => boolean | void;
-  padHintsOn: (i: number) => void;
+  padHintsOn: (i: import('./padglue.js').PadInfo) => void;
   tvOffer: () => void;
 }
 

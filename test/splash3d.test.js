@@ -425,3 +425,35 @@ describe('the drawn loading screen: the chase', () => {
     }
   });
 });
+
+// The kitten (it joins every ending) beside the bed and the chase.
+describe('splash3d: the kitten, the bed and the mouse', () => {
+  /** Every vertex of the kitten, in the world. @param {THREE.Scene} scene @param {(v: THREE.Vector3) => void} each */
+  const kittenPoints = (scene, each) => {
+    const kitten = /** @type {THREE.Object3D} */ (scene.children.find((o) => o.userData.idleSeed === 11)), v = new THREE.Vector3();
+    scene.updateMatrixWorld(true);
+    kitten.traverseVisible((o) => {
+      const m = /** @type {THREE.Mesh} */ (o);
+      if (!m.isMesh) return;
+      const p = m.geometry.attributes.position;
+      for (let i = 0; i < p.count; i++) each(v.fromBufferAttribute(p, i).applyMatrix4(m.matrixWorld));
+    });
+  };
+  it('curls up beside the bed, never through its rim', () => {
+    const r = started({ ending: 3 }); const bed = r.find('bed');
+    let near = Infinity;
+    for (let f = 20; f <= 240; f += 2) { r.s.drawAt(f / 60); kittenPoints(r.d.scene, (v) => { near = Math.min(near, fromRim(v.x, v.z - bed.position.z)); }); }
+    expect(near).toBeGreaterThan(BED.tube * 0.5);
+    r.s.dispose();
+  });
+  it('keeps out of the mouse\'s way', () => {
+    const r = started({ ending: 5 }); const body = r.find('mouse-body');
+    const mid = new THREE.Vector3(); let near = Infinity;
+    for (let f = 0; f <= 240; f += 2) {
+      r.s.drawAt(f / 60); r.d.scene.updateMatrixWorld(true); body.getWorldPosition(mid);
+      kittenPoints(r.d.scene, (v) => { near = Math.min(near, v.distanceTo(mid)); });
+    }
+    expect(near).toBeGreaterThan(0.09);
+    r.s.dispose();
+  });
+});

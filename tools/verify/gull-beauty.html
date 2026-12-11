@@ -1,0 +1,81 @@
+<!doctype html>
+<meta charset="utf-8">
+<title>The Seaside gull, close up</title>
+<!-- Before pictures: serve a copy of origin/main's src with this page on a second port. -->
+<style>body { margin: 0; background: #9fc8e8; } canvas { display: block; } #hud { position: fixed; top: 8px; left: 8px; font: 600 18px Avenir, sans-serif; color: #fff; background: rgba(0,0,0,.6); padding: 4px 10px; border-radius: 8px; }</style>
+<div id="hud"></div>
+<script type="module">
+  import * as THREE from 'three';
+  import { buildEnvMap, litMaterial } from '/src/render/materials.js';
+  import { createSun, createFill, SUN_BIAS, assignShadowCasters } from '/src/render/rig.js';
+  import { createShadowFit } from '/src/render/shadowfit.js';
+  import { build } from '/src/world/seaside.js';
+  import { createSeasideGulls } from '/src/world/seasidegulls.js';
+  import { createSeasideLife } from '/src/world/seasidelife.js';
+  import { useJobTools } from '/src/jobs/tools.js';
+  import { buildActor } from '/src/jobs/kindslive.js';
+  import { registerSeasideActs } from '/src/jobs/places/seasideacts.js';
+  import { phrase, addPhrases } from '/src/clanphrases.js';
+  import { buildCat } from '/src/cat/model.js';
+  import { buildCritter, createCritters } from '/src/critters.js';
+
+  const q = new URLSearchParams(location.search);
+  const W = +q.get('w') || 640, H = +q.get('h') || 480;
+  const renderer = new THREE.WebGLRenderer({ antialias: true });
+  renderer.setSize(W, H); renderer.setPixelRatio(1);
+  renderer.shadowMap.enabled = true; renderer.shadowMap.type = THREE.PCFShadowMap;
+  renderer.toneMapping = THREE.ACESFilmicToneMapping; renderer.toneMappingExposure = 1.1;
+  document.body.appendChild(renderer.domElement);
+  const scene = new THREE.Scene();
+  scene.environment = buildEnvMap(renderer); scene.environmentIntensity = 0.45;
+  scene.background = new THREE.Color(0x9fc8e8);
+  const sun = createSun(); scene.add(sun);
+  const area = build(scene, {});
+  scene.add(createFill(area.groundBounce));
+  const camera = new THREE.PerspectiveCamera(35, W / H, 0.05, 300);
+  const shadows = createShadowFit(sun, camera, { radius: 20, mapSize: 2048 });
+  sun.shadow.bias = SUN_BIAS;
+  assignShadowCasters(scene);
+
+  useJobTools({ THREE, phrase, addPhrases, buildCat, buildCritter, litMaterial });
+  registerSeasideActs();
+  // the walk's own ground gull, dressed by the Seaside's life (before: the plain one)
+  const critters = createCritters(scene, [{ type: 'seagull', x: 12, z: 4 }], {});
+  const life = createSeasideLife({ scene, critters });
+  const gulls = life.gulls;
+  const kit = { groundY: () => 0, session: null };
+  const thief = buildActor({ type: 'seaside-gull', at: { x: 27, z: -10 }, yaw: 0, flag: true }, { scene }, kit);
+  const glider = buildActor({ type: 'seaside-glider', cx: 30, cz: 3, radius: 4, height: 2.6, speed: 0, phase: 0 }, { scene }, kit);
+
+  const stateOf = (id) => gulls.gulls.find((s) => s.g.id === id);
+  // look at a point from an angle: az round the target's own heading (0 = from its front), el up, d away
+  function look(p, heading, az, el, d) {
+    const a = heading + az;
+    camera.position.set(p.x + Math.sin(a) * Math.cos(el) * d, p.y + Math.sin(el) * d, p.z + Math.cos(a) * Math.cos(el) * d);
+    camera.lookAt(p.x, p.y, p.z);
+    camera.updateProjectionMatrix();
+  }
+  const flock = (id, t, { az = 1.2, el = 0.22, d = 1.5, up = 0.2 } = {}) => {
+    gulls.update(0, t, null);
+    const s = stateOf(id);
+    look(new THREE.Vector3(s.x, s.y + up, s.z), s.yaw, az, el, d);
+  };
+  // the first time the walking gull is mid-step
+  const stepping = () => { let best = 0, at = 0; for (let t = 0; t < 16; t += 0.02) { gulls.update(0, t, null); const k = stateOf('walk-1').step; if (k > best) { best = k; at = t; } } return at; };
+  const frames = (n) => { for (let i = 0; i < n; i++) thief.update(1 / 30); };
+  const SHOTS = {
+    standing: () => flock('stand-1', 1),
+    'standing-front': () => flock('stand-1', 1, { az: 0.35 }),
+    walking: () => flock('walk-1', stepping(), { az: 1.45 }),
+    flying: () => flock('glide-1', 2, { az: 0.8, el: 0.55, d: 2.5, up: 0.25 }),
+    'flying-below': () => flock('glide-1', 2, { az: 0.5, el: -0.5, d: 2.5, up: 0.25 }),
+    post: () => flock('post-2', 1, { az: 1.9, el: 0.2, d: 1.8 }),
+    thief: () => look(new THREE.Vector3(27, 0.55, -10), Math.PI, 0.9, 0.2, 3),
+    'thief-flying': () => { thief.flyAway({ x: 27, z: -5 }); frames(8); const p = thief.group.position; look(new THREE.Vector3(p.x, p.y + 0.55, p.z), 0, 0.7, 0.3, 4.4); },
+    'lunch-glider': () => { const p = glider.group.position; look(new THREE.Vector3(p.x, p.y + 0.4, p.z), glider.group.rotation.y + Math.PI, 0.8, 0.45, 3.6); },
+    'ground-gull': () => look(new THREE.Vector3(12, 0.14, 4), Math.PI, 0.9, 0.3, 1.3),
+    'jetty-from-play': () => { camera.fov = 60; look(new THREE.Vector3(29, 0.8, -11), 0, -1.45, 0.22, 5.2); },
+  };
+  window.__shot = (name) => { camera.fov = 35; document.getElementById('hud').textContent = (q.get('tag') || '') + ' · ' + name; SHOTS[name](); scene.updateMatrixWorld(true); shadows.update(); renderer.render(scene, camera); return name; };
+  window.__ready = true;
+</script>

@@ -9,6 +9,7 @@ The owner wants a cuter loading screen: the Whisker Walk logo, and the player's 
 - The cat is the player's own active cat; a brand-new device (no cat yet) shows the logo's cream cat.
 - Four endings take turns, one per launch: (1) sit, slow blink, wave a paw; (2) bat a logo letter: crouch, bum wiggle, pounce, the letter wobbles; (3) circle twice, curl up for a nap, tail over nose, a tiny z; (4) a butterfly drifts past, she hops after it and tumbles.
 - Owner, 2026-12-10: the butterfly is a real one (`splashbutterfly.js`; drawn: `#bffore`, `#bfhind`), and the nap has a soft cushion bed with a raised rim that she steps into (`splashbed.js`; drawn: `.bed`). Close-ups: `tools/verify/splash-props.html`; pictures: `docs/pictures/splash-butterfly-bed/`.
+- Owner, 2026-12-10 ("cat chases mouse as a cute entry scene"): a fifth ending in the same turn-taking (`ww.splash.next` is now 1 to 5). A small round mouse scampers in, she trots after it, it zigs back, she skids, turns and loses it, it hops up her back to sit on her head, she looks up and slow-blinks at us. Nobody is caught or frightened. Reduced motion: she sits with the mouse on her head. 3-D: `splashmouse.js`; drawn: `#mouse` and the `e5-*` keyframes. The kitten sits well back and watches. Pictures: `docs/pictures/splash-mouse-chase/`.
 - Both a 2-D (flat drawn, from #701) and a 3-D (real game cat, from #704) version get built.
 
 ## HQ's calls (the owner can overrule)

@@ -83,11 +83,11 @@ if (v === 'model') { // the 3-D butterfly alone and large
   stage.style.flex = 'none';
   // the flat logo as a picture behind the 3-D canvas: the stage without its drawn cat, butterfly and bed
   const clone = stage.cloneNode(true);
-  clone.querySelectorAll('#walker, #bf, #puff, #mouse, .bed').forEach((n) => n.remove());
-  clone.removeAttribute('style'); clone.setAttribute('width', String(W)); clone.setAttribute('height', String(H));
+  clone.querySelectorAll('#walker, #kwalker, #bf, #puff, #mouse, .bed').forEach((n) => n.remove());
+  clone.removeAttribute('style'); clone.setAttribute('width', String(stage.getBoundingClientRect().width)); clone.setAttribute('height', String(stage.getBoundingClientRect().height));
   const sr = stage.getBoundingClientRect(), hr = splash.getBoundingClientRect();
   const img = new Image();
-  img.src = 'data:image/svg+xml;charset=utf-8,' + encodeURIComponent(new XMLSerializer().serializeToString(clone).replace(/width="\d+" height="\d+"/, `width="${sr.width}" height="${sr.height}"`));
+  img.src = 'data:image/svg+xml;charset=utf-8,' + encodeURIComponent(new XMLSerializer().serializeToString(clone).replace(/<!--[\s\S]*?-->/g, '')); // a comment with two hyphens is not XML
   await img.decode();
   const s = createSplash3d();
   s.start(splash, { ending: e, reducedMotion: rm, coat: { base: '#e8923c', belly: '#f8e8cf', stripe: '#b35a18', pattern: 'stripes', eye: '#4e9440' }, clock: { now: () => 0, raf: () => 1, caf() {} }, ...measureLogo(splash, document) });
@@ -97,7 +97,11 @@ if (v === 'model') { // the 3-D butterfly alone and large
   const follow = q.get('follow');
   const at = q.get('at')?.split(',').map(Number); // a fixed crop centre, host px
   for (const t of times) {
-    if (e === 5 && !rm) for (let f = Math.max(0, Math.round(t * 60) - 40); f < Math.round(t * 60); f++) s.drawAt(f / 60); // the sit-down is drawn from frame to frame
+    if (e === 5 && !rm) { // the sit-down is drawn from frame to frame: step up to the moment without painting
+      const paint = renderer.render; renderer.render = () => {};
+      for (let f = Math.max(0, Math.round(t * 60) - 40); f < Math.round(t * 60); f++) s.drawAt(f / 60);
+      renderer.render = paint;
+    }
     s.drawAt(t);
     let cx = W / 2, cy = H / 2, cw = box, ch = box / aspect;
     if (follow) {

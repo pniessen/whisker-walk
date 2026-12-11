@@ -130,11 +130,13 @@ export function createWalkErrands(
     sniff,
     stalk,
     brave,
-    // an errand under way and what it is about in reach (game/stepnear.js); a race or a hop course is all one step
-    near(/** @type {{ x: number, z: number }} */ at) {
+    // the E offer of a start she is by (game/starpress.js), or null
+    press: () => lend?.press() ?? stalk?.press() ?? null,
+    // an errand under way and what it is about in reach (game/stepnear.js); a race or a hop course is all one step, but E does nothing in them (button)
+    near(/** @type {{ x: number, z: number }} */ at, button = false) {
       const on = (/** @type {{ state?: string } | null} */ e) => e?.state === 'running';
       const spots = ERRAND_SPOTS[place];
-      return on(race) || on(hop) || (on(lend) && nearAny(at, [lend?.point()])) || (on(sniff) && nearAny(at, [sniff?.target()]))
+      return (!button && (on(race) || on(hop))) || (on(lend) && nearAny(at, [lend?.point()])) || (on(sniff) && nearAny(at, [sniff?.target()]))
         || (on(stalk) && nearAny(at, [spots.stalk?.to ?? spots.stalk])) || (on(brave) && nearAny(at, [brave?.goal.position]));
     },
     update(/** @type {number} */ dt, /** @type {number | undefined} */ t = undefined) { for (const e of others) e?.update(dt); cue?.update(dt, t); syncRows(); },

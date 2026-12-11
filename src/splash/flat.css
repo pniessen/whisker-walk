@@ -12,26 +12,26 @@
 #splash-stage[data-pat="calico"] .pa2 { fill: var(--patch2); } /* calico: patches in two colours */
 #splash-edition-flat { text-transform: uppercase; }
 #splash-stage { --patch2: #2e2a2a; --base: #f1e0c2; --belly: #f1e0c2; --stripe: #d8bd8f; --pat: 0; --eye: #1c2431; --ear: #e7a9a0; --nose: #f0a58c; }
-  #splash-stage { --stop: 400px; --ground: 402px; }
-  #splash-stage[data-e="2"] { --stop: 432px; }
+  #splash-stage { --stop: 400px; --ground: 402px; --hx: -31px; --hy: -10px; } /* --hx, --hy: ending 2's pounce moved from the old logo's 2 to the k */
+  #splash-stage[data-e="2"] { --stop: 380px; } /* she crouches under the k of "Walk", a short leap from it */
   #splash-stage[data-e="3"] { --stop: 232px; }
-  #splash-stage[data-e="4"] { --stop: 300px; }
+  #splash-stage[data-e="4"] { --stop: 370px; }
 
   /* every moving part turns about its own joint, which is the local origin 0 0 */
   #splash-stage .part { transform-origin: 0 0; }
   #splash-stage .p-fore { transform-origin: 0 28px; } /* the near front leg's elbow */
   #cat { --leg: 26deg; filter: var(--rim, none); }
   /* a narrow portrait screen (a phone): the stage is drawn bigger so the logo, cat and ground fill the width (the scene spans
-     about x 215 to 585, so a little over 120% of the width of the drawing), and sits a little high so the ground is near the lower third. Wide screens are as before. */
+     about x 190 to 610: the kitten behind her, the cat, her leap; about 106% of the width of the drawing), and sits a little high so the ground is near the lower third. Wide screens are as before. */
   @media (max-width: 600px) and (orientation: portrait) {
-    #splash.flat #splash-stage { flex: none; width: 122vw; max-width: 760px; position: relative; top: -6vh; }
+    #splash.flat #splash-stage { flex: none; width: 106vw; max-width: 760px; position: relative; top: -6vh; }
   }
 
   /* ---- the walk (same for every ending): 1.5 s, then the ending to 4.0 s ---- */
   #walker { translate: -190px var(--ground); }
   #splash-stage[data-e] #walker { animation: walkin 1.5s cubic-bezier(.2,.5,.4,1) forwards; }
-  /* a wide screen shows past the drawing (the stage overflows): the parked cat, butterfly and mouse stay hidden until their own show starts; the 3-D show never starts them */
-  #splash-stage:not([data-e]):not(.rm) #walker, #splash-stage:not([data-e="4"]) #bf, #splash-stage:not([data-e="5"]):not(.rm-mouse) #mouse { visibility: hidden; }
+  /* a wide screen shows past the drawing (the stage overflows): the parked cats, butterfly and mouse stay hidden until their own show starts; the 3-D show never starts them */
+  #splash-stage:not([data-e]):not(.rm) #walker, #splash-stage:not([data-e]):not(.rm) #kwalker, #splash-stage:not([data-e="4"]) #bf, #splash-stage:not([data-e="5"]):not(.rm-mouse) #mouse { visibility: hidden; }
   @keyframes walkin { from { translate: -190px var(--ground); } to { translate: var(--stop) var(--ground); } }
   #splash-stage[data-e] #bob { animation: bob .1875s ease-in-out 8; }
   @keyframes bob { 50% { translate: 0 -4px; } }
@@ -46,7 +46,7 @@
   @keyframes blink { 0%, 8%, 100% { scale: 1 1; } 4% { scale: 1 .08; } }
 
   /* ---- the sit pose, shared by endings 1, 2 and 4 and by reduced motion ---- */
-  #cat {
+  #cat, #kitten {
     --sit-torso: translate(-50px, 17px) rotate(-61deg) scale(.85, 1);
     --sit-head: translate(-99px, -22px);
     --sit-lb: translate(-10px, 54px) rotate(-90deg);
@@ -90,7 +90,7 @@
   /* a slow blink (twice), 0.55 s each */
   @keyframes e1-blink { 0%, 52%, 62%, 100% { scale: 1 1; } 57% { scale: 1 .06; } 80% { scale: 1 1; } 85% { scale: 1 .06; } 90% { scale: 1 1; } }
 
-  /* ---- 2: bat a letter of the logo: crouch, bum wiggle, pounce, the letter wobbles ---- */
+  /* ---- 2: bat the k of the logo: crouch, bum wiggle, pounce, the letter wobbles ---- */
   #splash-stage[data-e="2"] .p-torso { animation: e2-torso 4s linear forwards; }
   #splash-stage[data-e="2"] .p-head { animation: e2-head 4s linear forwards; }
   #splash-stage[data-e="2"] .p-lb { animation: e2-lb 4s linear forwards; }
@@ -98,7 +98,7 @@
   #splash-stage[data-e="2"] .p-lfn { animation: e2-lfn 4s linear forwards; }
   #splash-stage[data-e="2"] .p-tail { animation: e2-tail 4s linear forwards; }
   #splash-stage[data-e="2"] #jumper { animation: e2-jump 4s linear forwards; }
-  #splash-stage[data-e="2"] #letter2 { animation: wobble 1s ease-out 2.78s; }
+  #splash-stage[data-e="2"] #letterK { animation: wobble 1s ease-out 2.78s; }
   #splash-stage[data-e="2"] #puff { animation: puff .8s ease-out 3.12s forwards; }
   #splash-stage[data-e="2"] .p-blink { animation: e2-blink 4s linear forwards; }
   @keyframes wobble { 0% { rotate: 0deg; translate: 0 0; } 10% { rotate: 22deg; translate: 8px -10px; } 28% { rotate: -16deg; translate: 0 0; }
@@ -106,7 +106,7 @@
   @keyframes e2-blink { 0%, 100% { scale: 1 1; } 38%, 62% { scale: 1.15 1.2; } 65% { scale: 1 1; } 86% { scale: 1 1; } 91% { scale: 1 .06; } 96% { scale: 1 1; } }
   @keyframes e2-jump {
     0%, 62% { transform: translate(0, 0) rotate(0deg); }
-    /* --hx and --hy (flat.js) move the pounce to where the 2 really is; 0 on the font it was drawn on */
+    /* --hx and --hy (above) move the pounce to the k; these keyframes were drawn for the old logo's 2 */
     66% { transform: translate(calc(26px + var(--hx, 0px) * .4), -16px) rotate(-6deg); }
     69.5% { transform: translate(calc(66px + var(--hx, 0px)), calc(-71px + var(--hy, 0px))) rotate(-16deg); }
     74% { transform: translate(calc(82px + var(--hx, 0px)), calc(-56px + var(--hy, 0px) * .8)) rotate(-6deg); }
@@ -365,8 +365,8 @@
     0% { translate: -60px 402px; }
     23% { translate: 556px 402px; }
     28% { translate: 560px 402px; }
-    40% { translate: 225px 402px; }
-    44% { translate: 225px 402px; }
+    40% { translate: 306px 402px; }
+    44% { translate: 306px 402px; }
     55% { translate: 528px 402px; }
     62% { translate: 528px 402px; }
     65.5% { translate: 505px 296px; }

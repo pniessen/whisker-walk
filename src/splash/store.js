@@ -34,8 +34,8 @@ export function wantedStyle(query, record) {
   return record.style;
 }
 
-/** What the Settings row shows: the chosen one, else Drawn (the default). @param {SplashRecord} record @returns {'flat' | '3d'} */
-export const shownStyle = (record) => record.style ?? 'flat';
+/** What the Settings row shows as picked: the chosen one, else '' (its "Choose…" line), so that picking either one is a change the browser reports. @param {SplashRecord} record @returns {'flat' | '3d' | ''} */
+export const shownStyle = (record) => record.style ?? '';
 
 /** The Settings row: keeps the player's choice (anything but 'flat' or '3d' is ignored). @param {Pick<Storage, 'getItem' | 'setItem'> | null | undefined} storage @param {unknown} style @returns {boolean} whether it was kept */
 export function chooseSplash(storage, style) {
