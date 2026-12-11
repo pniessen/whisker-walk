@@ -291,6 +291,10 @@ export const WINTER_STRINGS = Object.freeze({
   venice: Object.freeze([
     { points: [[-4.7, 3.2, 18], [4.5, 3.2, 18]], sag: 0.35 },
   ]),
+  // a dev-switch world (src/world/bonebrook.js): a string of lights up and over the dig tent's open front
+  bonebrook: Object.freeze([
+    { points: [[18.6, 0.5, -6.3], [18.6, 3.2, -4], [18.6, 0.5, -1.7]], sag: 0.04 },
+  ]),
 });
 
 // The palette of string `i` of an area's list: its own `palette`, else alternating by position (the first warm, the second bluewhite...).
