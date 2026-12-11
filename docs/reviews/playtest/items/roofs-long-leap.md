@@ -131,3 +131,54 @@ Player actions: 104.
 - The player saw: At the plank.
 - Last tries: hold d 0.8, turn right 22, hold a 0.3, hold w 3.5, hold a 0.7, turn left 28, hold d 0.8, turn right 24, hold a 0.5, hold w 1
 - Picture: ![barrier 4](../pictures/roofs-long-leap-step4.jpg)
+
+## Run 4, 2026-12-11: stuck
+
+Job watched: `roofs-long-leap`. Player: claude-sonnet-5-5 with only the screen, its words and sound captions. The job was finished (blocked steps were moved on by the judge).
+
+The player's wish: “the long leap”.
+
+Player actions: 139. 
+
+### Steps
+
+| Step | What it asks | Result | Actions |
+|---|---|---|---|
+| 1 | Find the trouble: walk up to whoever needs help, so the job starts | **BLOCKED** | 60 |
+| 2 | Go to the one who is calling or showing something. Meant: “Go to the roof edge and look across.” | **BLOCKED** | 25 |
+| 3 | Follow it to where it goes. Meant: “Follow the pigeon over the roofs.” | **BLOCKED** | 25 |
+| 4 | Get up to it. Meant: “Try the long leap from the glowing spot. {Act}.” | **BLOCKED** | 25 |
+
+### Barriers
+
+#### Barrier 1: step 1, Find the trouble: walk up to whoever needs help, so the job starts
+- The player believed: Aim at the pink star.
+- The player saw: Pink star ahead-left behind a wall.
+- Last tries: hold d+space 1, hold s 0.8, hold d 1.2, hold d+space 1.5, hold w+space 2.5, turn right 90, hold w+space 2, turn right 180, hold w+space 2, turn left 25
+- Picture: ![barrier 1](../pictures/roofs-long-leap-step1-wish.jpg)
+
+#### Barrier 2: step 2, Go to the one who is calling or showing something
+- The game means the child to think: “Go to the roof edge and look across.”
+- The player believed: Stacked crates look like real steps up to the roof!
+- The player saw: Further west: a stack of crates by the garages, and black bags.
+- Last tries: hold w+space 0.3, turn right 90, hold w+space 0.3, turn right 90, hold w+space 0.2, turn right 14, hold w+space 0.7, turn left 180, hold w 4, hold w 2.5
+- Picture: ![barrier 2](../pictures/roofs-long-leap-step2-wish.jpg)
+
+#### Barrier 3: step 3, Follow it to where it goes
+- The game means the child to think: “Follow the pigeon over the roofs.”
+- The player believed: Keep going to the light.
+- The player saw: The light beam and pigeon ahead, a bit left.
+- Last tries: hold w+space 1.5, hold w 1.5, press e, turn right 150, turn right 180, turn left 125, hold w 2, turn right 45, hold w 3, turn left 8
+- Picture: ![barrier 3](../pictures/roofs-long-leap-step3-wish.jpg)
+
+#### Barrier 4: step 4, Get up to it
+- The game means the child to think: “Try the long leap from the glowing spot. {Act}.”
+- The player believed: Better walk to the edge until E — jump across shows.
+- The player saw: Same spot again: jumping that gap just puts me back.
+- Last tries: hold w 0.7, press e, hold w 1.3, turn right 85, turn right 150, hold s 0.5, turn left 75, hold w+space 2.5, hold w+space 3.5, hold w 0.2
+- Picture: ![barrier 4](../pictures/roofs-long-leap-step4-wish.jpg)
+
+### Page errors
+
+- WrongDocumentError: The root document of this element is not valid for pointer lock.
+- WrongDocumentError: The root document of this element is not valid for pointer lock.
