@@ -1,0 +1,34 @@
+{
+ "id": "woods-errand-lend",
+ "runs": [
+  {
+   "n": 1,
+   "date": "2026-12-11",
+   "result": "stuck",
+   "stuck": [
+    0
+   ],
+   "why": "",
+   "done": false,
+   "actions": 40,
+   "steps": [],
+   "barriers": [
+    {
+     "step": 0,
+     "kind": "find",
+     "meant": null,
+     "think": "Walk along it.",
+     "see": "Paw trail ahead.",
+     "screen": "WORDS ON THE SCREEN:\n- 556\n- The Woods\n- ○ Dig up a treasure\n- Stand still to sniff. Follow the paw prints. Dig!\n- ○ Pounce on 2 animals — 0/2\n- ○ Say hello to 3 cats — 1/3\n- ←↑↓→/WASD move · Space jump · E do it · V meow · C photo · Esc pause\n- 🦘\n- 🌊\n- 👃\n- 🐱\n\nSOUNDS SINCE YOUR LAST TURN:\n- wind rushing past",
+     "tries": "turn right 45, hold w 1.5, turn right 130, press e, turn right 12, hold w 1.8, hold w 1.3, press e, turn right 18, hold w 2.5",
+     "picture": "woods-errand-lend-step1.jpg",
+     "gate": [],
+     "holding": null,
+     "otherJob": null
+    }
+   ],
+   "pageErrors": [],
+   "error": null
+  }
+ ]
+}
