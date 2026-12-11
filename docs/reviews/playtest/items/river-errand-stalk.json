@@ -87,6 +87,36 @@
    ],
    "pageErrors": [],
    "error": null
+  },
+  {
+   "n": 4,
+   "date": "2026-12-11",
+   "wish": "Stalk quietly",
+   "result": "stuck",
+   "stuck": [
+    0
+   ],
+   "why": "",
+   "done": false,
+   "actions": 60,
+   "steps": [],
+   "barriers": [
+    {
+     "step": 0,
+     "kind": "find",
+     "meant": null,
+     "think": "Something is happening there. I should go and see.",
+     "see": "A tall beam of light ahead left.",
+     "screen": "WORDS ON THE SCREEN:\n- 568\n- The River and Marshes\n- ○ Visit 2 special places — 1/2\n- Go to a ☆ on the map.\n- ○ Dig up a treasure\n- ○ Play with a yarn ball\n- ←↑↓→/WASD move · Space jump · E do it · V meow · C photo · Esc pause\n- 🦘\n- 🌊\n- 👃\n- 🐱\n\nSOUNDS SINCE YOUR LAST TURN:\n- (none)",
+     "tries": "hold shift+w 4, turn left 22, hold shift+w 4, turn left 12, hold shift+w 4, hold shift+w 3, turn left 75, turn left 25, hold shift+w 2.5, turn left 18",
+     "picture": "river-errand-stalk-step1-wish.jpg",
+     "gate": [],
+     "holding": null,
+     "otherJob": null
+    }
+   ],
+   "pageErrors": [],
+   "error": null
   }
  ]
 }

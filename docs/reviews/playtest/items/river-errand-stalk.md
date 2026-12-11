@@ -62,3 +62,26 @@ Player actions: 40.
 - Last tries: hold w 4, turn left 120, hold w 4, hold w 4, hold w 4, hold w 4, turn left 12, hold w 3, press e, press q
 - The judge could not move the game past this step.
 - Picture: ![barrier 1](../pictures/river-errand-stalk-step1.jpg)
+
+## Run 4, 2026-12-11: stuck
+
+Job watched: `river-errand-stalk`. Player: claude-sonnet-5-5 with only the screen, its words and sound captions. The job was NOT finished.
+
+The player's wish: “Stalk quietly”.
+
+Player actions: 60. 
+
+### Steps
+
+| Step | What it asks | Result | Actions |
+|---|---|---|---|
+| 1 | Find the trouble: walk up to whoever needs help, so the job starts | not finished when the session ended | 60 |
+
+### Barriers
+
+#### Barrier 1: step 1, Find the trouble: walk up to whoever needs help, so the job starts
+- The player believed: Something is happening there. I should go and see.
+- The player saw: A tall beam of light ahead left.
+- Last tries: hold shift+w 4, turn left 22, hold shift+w 4, turn left 12, hold shift+w 4, hold shift+w 3, turn left 75, turn left 25, hold shift+w 2.5, turn left 18
+- The judge could not move the game past this step.
+- Picture: ![barrier 1](../pictures/river-errand-stalk-step1-wish.jpg)
