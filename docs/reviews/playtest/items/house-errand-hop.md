@@ -62,3 +62,26 @@ Player actions: 40.
 - Last tries: hold right 4, hold up 1.3, hold right 3, hold down 4, hold right 3, hold up+right 2.5, hold right 1.3, hold up 1.5, hold left 2, hold left 2.2
 - The judge could not move the game past this step.
 - Picture: ![barrier 1](../pictures/house-errand-hop-step1.jpg)
+
+## Run 4, 2026-12-11: stuck
+
+Job watched: `house-errand-hop`. Player: claude-sonnet-5-5 with only the screen, its words and sound captions. The job was NOT finished.
+
+The player's wish: “Hop course”.
+
+Player actions: 60. 
+
+### Steps
+
+| Step | What it asks | Result | Actions |
+|---|---|---|---|
+| 1 | Find the trouble: walk up to whoever needs help, so the job starts | not finished when the session ended | 60 |
+
+### Barriers
+
+#### Barrier 1: step 1, Find the trouble: walk up to whoever needs help, so the job starts
+- The player believed: Turn round and read the flag.
+- The player saw: Hopped the second bar. Its post has a flag, but I can't see a number from this side.
+- Last tries: hold w+d 1.3, hold w+d 1.2, hold w+d+space 1, hold a 0.25, hold w+space 0.8, hold w 3, hold w 2.2, hold w 0.4, hold w+space 0.8, turn right 90
+- The judge could not move the game past this step.
+- Picture: ![barrier 1](../pictures/house-errand-hop-step1-wish.jpg)
