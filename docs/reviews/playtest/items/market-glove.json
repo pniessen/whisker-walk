@@ -1,0 +1,34 @@
+{
+ "id": "market-glove",
+ "runs": [
+  {
+   "n": 1,
+   "date": "2026-12-11",
+   "result": "stuck",
+   "stuck": [
+    0
+   ],
+   "why": "",
+   "done": false,
+   "actions": 40,
+   "steps": [],
+   "barriers": [
+    {
+     "step": 0,
+     "kind": "find",
+     "meant": null,
+     "think": "Pots are up high. A cat can jump up.",
+     "see": "My cat is beside the little table; two pots on top. No E button.",
+     "screen": "WORDS ON THE SCREEN:\n- 601\n- The Market Square\n- ✓ Say hello to 3 cats — 3/3\n- ○ Knock 3 things over — 0/3\n- Walk up to a pot or a bin. Press E.\n- ○ Dig up a treasure\n- ←↑↓→/WASD move · Space jump · E do it · V meow · C photo · Esc pause\n- 🦘\n- 🌊\n- 👃\n- 🐱\n\nSOUNDS SINCE YOUR LAST TURN:\n- a whoosh\n- a soft thud\n- a whisker ping",
+     "tries": "hold w 1.2, hold s 0.5, press e, hold w 0.3, turn right 20, hold w 1.5, hold w 1, wait 2, hold w+a 0.8, hold space+d 0.4",
+     "picture": "market-glove-step1.jpg",
+     "gate": [],
+     "holding": null,
+     "otherJob": null
+    }
+   ],
+   "pageErrors": [],
+   "error": null
+  }
+ ]
+}
