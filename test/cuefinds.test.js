@@ -263,10 +263,29 @@ describe('errands in the cue language', () => {
       expect(looks).toBeGreaterThan(0);
       looks = 0;
       for (let i = 0; i < 600; i++) r.cue.update(1 / 60);
-      expect(looks).toBeLessThan(600 / 10);
+      expect(looks).toBeLessThanOrEqual(10 * 4 + 1); // 10 s, one look per CARD_LOOK (0.25 s, cueerrands.js)
+      expect(looks).toBeGreaterThanOrEqual(10 * 4 * 0.9); // (float steps may stretch a wait by a frame)
       up = false;
       r.run(46);
       expect(pillars(r.scene).length).toBe(1);
+    } finally { globalThis.document = was; }
+  });
+  it('a pause card that closed while the cue was away is not remembered', () => {
+    setCuesForced(true);
+    const was = globalThis.document;
+    let up = true;
+    const answers = [];
+    globalThis.document = { ...was, createElement: (t) => was.createElement(t), querySelector: () => { answers.push(up); return up ? {} : null; } };
+    try {
+      const r = rig();
+      r.cue.update(1 / 60); // the card is seen
+      r.session.job = { active: true }; // a job takes the screen
+      for (let i = 0; i < 60; i++) r.cue.update(1 / 60); // longer than CARD_LOOK
+      up = false;
+      r.session.job = null;
+      answers.length = 0;
+      r.cue.update(1 / 60);
+      expect(answers).toEqual([false]); // the very first frame back asks the page again, and hears no card
     } finally { globalThis.document = was; }
   });
   it('the nearest start not done on this walk, held until another is clearly nearer', () => {
