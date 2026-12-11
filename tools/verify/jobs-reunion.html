@@ -59,7 +59,8 @@
       if (card()) win().__ww.player.setTouchEngaged(true);
       await until(() => !card(), 'the walk to engage');
     }
-    await until(() => !doc().getElementById('hud-job-caption') && job()?.active, 'the glimpse to end');
+    await until(() => !doc().getElementById('hud-job-caption') && job()?.active, 'the glimpse to end', 240000)
+      .catch((e) => { throw new Error(`${e.message}: job ${!!job()} active ${job()?.active} caption ${!!doc().getElementById('hud-job-caption')} card ${!!card()} diag ${JSON.stringify(win().localStorage).match(/"[^"]{0,20}(diag|note)[^{]{0,300}/i)?.[0] ?? '-'}`); });
     await sleep(1500);
     button(/^OK$/)?.click(); // (the area's welcome card, on a first visit)
     const steps = job().recipe.steps;

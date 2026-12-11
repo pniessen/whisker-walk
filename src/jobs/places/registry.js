@@ -81,8 +81,8 @@ export function loadPlace(/** @type {string} */ areaId, /** @type {Record<string
   if (pending.has(areaId)) return pending.get(areaId);
   // A place whose recipes have a person (NEEDS_PEOPLE) gets the people kit here, on a job walk only (its area pack carries it only for the places that always draw people): a failed fetch is a failed place, so no job.
   const fail = () => { pending.delete(areaId); return false; };
-  // the second set of sight cues and the job runner are chunks of their own, fetched beside the place's (to keep the core under its ceiling)
-  const p = Promise.all([loaders[areaId](), import('../showcues.js'), import('../live.js'), cuesOn() ? loadCueKit() : null]).then(async ([mod, cues, live]) => {
+  // the second set of sight cues, the job runner and the finish scene are chunks of their own, fetched beside the place's (to keep the core and each place under their ceilings)
+  const p = Promise.all([loaders[areaId](), import('../showcues.js'), import('../live.js'), cuesOn() ? loadCueKit() : null, import('../scenekit.js')]).then(async ([mod, cues, live]) => {
     cardOf = cues.cardFor;
     runner = live;
     if (mod.NEEDS_PEOPLE && !peopleKit) peopleKit = (await import('../../people/index.js')).createPeopleKit;
