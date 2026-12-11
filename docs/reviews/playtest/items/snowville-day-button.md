@@ -62,3 +62,26 @@ Player actions: 40.
 - Last tries: hold w 2.5, hold w 1.8, turn left 40, hold w 1, turn left 35, hold w 0.8, hold a 0.6, turn left 100, turn right 180, hold s 0.8
 - The judge could not move the game past this step.
 - Picture: ![barrier 1](../pictures/snowville-day-button-step1.jpg)
+
+## Run 4, 2026-12-11: stuck
+
+Job watched: `snowville-day-button`. Player: claude-sonnet-5-5 with only the screen, its words and sound captions. The job was NOT finished.
+
+The player's wish: “the lost button”.
+
+Player actions: 60. 
+
+### Steps
+
+| Step | What it asks | Result | Actions |
+|---|---|---|---|
+| 1 | Find the trouble: walk up to whoever needs help, so the job starts | not finished when the session ended | 60 |
+
+### Barriers
+
+#### Barrier 1: step 1, Find the trouble: walk up to whoever needs help, so the job starts
+- The player believed: Step right and forward to reach the sparkle.
+- The player saw: Sparkle and pink ball to the right of a rock.
+- Last tries: turn left 120, turn right 8, hold w 2, hold w+d 0.8, hold w+a 0.8, press e, turn left 28, hold w 2, hold w 1.3, hold w+d 0.8
+- The judge could not move the game past this step.
+- Picture: ![barrier 1](../pictures/snowville-day-button-step1-wish.jpg)
