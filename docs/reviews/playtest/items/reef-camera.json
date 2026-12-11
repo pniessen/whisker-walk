@@ -1,0 +1,99 @@
+{
+ "id": "reef-camera",
+ "runs": [
+  {
+   "n": 1,
+   "date": "2026-12-11",
+   "result": "stuck",
+   "stuck": [
+    0,
+    3,
+    5
+   ],
+   "why": "",
+   "done": true,
+   "actions": 116,
+   "steps": [
+    {
+     "step": 0,
+     "kind": "find",
+     "result": "blocked",
+     "actions": 25
+    },
+    {
+     "step": 1,
+     "kind": "listen",
+     "result": "confused",
+     "actions": 13
+    },
+    {
+     "step": 2,
+     "kind": "sneak",
+     "result": "confused",
+     "actions": 23
+    },
+    {
+     "step": 3,
+     "kind": "carry",
+     "result": "blocked",
+     "actions": 25
+    },
+    {
+     "step": 4,
+     "kind": "carry",
+     "result": "unaided",
+     "actions": 1
+    },
+    {
+     "step": 5,
+     "kind": "reach",
+     "result": "blocked",
+     "actions": 25
+    }
+   ],
+   "barriers": [
+    {
+     "step": 0,
+     "kind": "find",
+     "meant": null,
+     "think": "Pick up the treasure.",
+     "see": "A button says E, pick up a pearly shell.",
+     "screen": "WORDS ON THE SCREEN:\n- 530\n- The Reef\n- ○ Dig up a treasure\n- Stand still to sniff. Follow the paw prints. Dig!\n- ○ Pick up 2 treasures — 1/2\n- ○ Take 2 photos — 0/2\n- 👃\n- You smell something! Follow the paw prints.\n- You found a pearly shell +10 🐾\n- ←↑↓→/WASD swim · hold Space to float up · E do it · V meow · C photo · Esc pause\n- Marlo’s errand of the day: go and see him.\n- 🦘\n- 🌊\n- 👃\n- 🐱\n\nPOP-UP MESSAGES THAT CAME AND WENT:\n- You found a pearly shell  +10 🐾\n\nSOUNDS SINCE YOUR LAST TURN:\n- a collecting jingle",
+     "tries": "hold w 0.6, turn right 35, hold w 0.4, press v, hold w 0.3, wait 4, turn left 45, hold w 3, hold w+d 0.8, press e",
+     "picture": "reef-camera-step1.jpg",
+     "gate": [],
+     "holding": null,
+     "otherJob": null
+    },
+    {
+     "step": 3,
+     "kind": "carry",
+     "meant": "{Act} to pick up the glass. Take it to the octopus.",
+     "think": "A bit further to the octopus.",
+     "see": "Near the rings.",
+     "screen": "WORDS ON THE SCREEN:\n- 625\n- The Reef\n- Something is flashing by the octopus. It looks like a diver's camera!\n- Press E to pick up the glass. Take it to the octopus.\n- 📸\n- 🤫\n- ○\n- ○\n- ○\n- E — put the piece of sea glass down\n- ←↑↓→/WASD swim · hold Space to float up · E do it · V meow · C photo · Esc pause\n- 🦘\n- 🌊\n- 👃\n- 🐱\n\nSOUNDS SINCE YOUR LAST TURN:\n- a whisker ping (×2)",
+     "tries": "turn left 50, hold w+a 0.6, press e, turn left 140, hold w 3, turn right 45, hold w 1.5, hold w 2, hold w+d 0.7, hold w 0.6",
+     "picture": "reef-camera-step4.jpg",
+     "gate": [],
+     "holding": "reef-glass",
+     "otherJob": null
+    },
+    {
+     "step": 5,
+     "kind": "reach",
+     "meant": "Hold jump to float up to the divers.",
+     "think": "More.",
+     "see": "Still rising.",
+     "screen": "WORDS ON THE SCREEN:\n- 625\n- The Reef\n- Something is flashing by the octopus. It looks like a diver's camera!\n- Hold jump to float up to the divers.\n- 📸\n- 🤫\n- 🔷\n- 📷\n- ○\n- Watch the housewarming again\n- ←↑↓→/WASD swim · hold Space to float up · E do it · V meow · C photo · Esc pause\n- 🦘\n- 🌊\n- 👃\n- 🐱\n\nSOUNDS SINCE YOUR LAST TURN:\n- a whisker ping (×3)",
+     "tries": "turn left 30, hold space+w 3, turn left 100, turn left 25, hold space+w 1, hold space 4, hold space+a 0.8, hold space 4, hold space 4, hold space 4",
+     "picture": "reef-camera-step6.jpg",
+     "gate": [],
+     "holding": "reef-camera",
+     "otherJob": null
+    }
+   ],
+   "pageErrors": [],
+   "error": null
+  }
+ ]
+}
