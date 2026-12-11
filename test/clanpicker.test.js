@@ -272,10 +272,10 @@ describe('renderClanMomentHtml', () => {
     expect(html.match(new RegExp(PICK_ATTR, 'g'))).toHaveLength(5);
     for (const id of pickableClans()) expect(html).toContain(`${PICK_ATTR}="${id}"`);
   });
-  it('has a Not yet button and says the pick can change later in Change place', () => {
+  it('has a Not yet button and says the pick can change later in Settings', () => {
     expect(html).toMatch(new RegExp(`<button type="button" class="join-moment-later" data-${word}-later>Not yet</button>`));
-    expect(html).toContain('change it later in 🗺️ Change place');
-    expect(html).not.toContain('Settings');
+    expect(html).toContain('change it later in ⚙️ Settings');
+    expect(html).not.toContain('Change place');
   });
   it('opened again with a pick, it says she is changing and its button keeps hers', () => {
     const out = renderClanMomentHtml(clanPickerModel(save({ clanPick: { mine: 'moor', partner: null, partnerId: null } })), 'Robin');
