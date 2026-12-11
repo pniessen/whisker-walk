@@ -56,3 +56,27 @@ Player actions: 73.
 ### Barriers
 
 None.
+
+## Run 4, 2026-12-11: passed
+
+Job watched: `seaside-errand-race`. Player: claude-sonnet-5-5 with only the screen, its words and sound captions. The job was finished (blocked steps were moved on by the judge).
+
+The player's wish: “Zoomies race”.
+
+Player actions: 68. 
+
+### Steps
+
+| Step | What it asks | Result | Actions |
+|---|---|---|---|
+| 1 | Find the trouble: walk up to whoever needs help, so the job starts | done after confusion | 19 |
+| 2 | Finish the errand she started | done after confusion | 46 |
+| 3 | Finish the errand she started | done unaided | skipped over |
+
+### Barriers
+
+None.
+
+### Page errors
+
+- WrongDocumentError: The root document of this element is not valid for pointer lock.
