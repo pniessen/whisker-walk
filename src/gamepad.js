@@ -48,10 +48,20 @@ export function createGamepad({
   // { id, vendor } of a pad: Chrome's id reads "... (STANDARD GAMEPAD Vendor: 054c Product: 0ce6)", Firefox's "054c-0ce6-...".
   const infoOf = (/** @type {{ id?: string }} */ p) => ({ id: p.id, vendor: (/Vendor:\s*(\w{4})/i.exec(/** @type {string} */ (p.id)) || /^(\w{4})-\w{4}-/.exec(/** @type {string} */ (p.id)) || [])[1] ?? null });
 
+  // The pad is gone (unplugged, or found missing by pick()): let go of everything it held, once, and forget
+  // its menu buttons, so a button down at the unplug does not swallow the next pad's first press.
+  const release = () => {
+    if (state.moving) onMove?.(null);
+    if (state.kick) onKick?.(false);
+    state = createPadState();
+    gate = null; prevDir = null; held = new Set(); prevDown = new Set();
+  };
+
   const pick = () => {
     let pads;
     try { pads = nav.getGamepads() || []; } catch { return null; }
     if (activeIndex != null && pads[activeIndex]?.connected) return pads[activeIndex];
+    if (activeIndex != null) release(); // lost before (or without) the disconnect event
     for (const p of pads) {
       if (p && p.connected && p.mapping === 'standard') { activeIndex = p.index; state = createPadState(); return p; }
     }
@@ -70,9 +80,7 @@ export function createGamepad({
       if (e.gamepad?.index !== activeIndex) return;
       activeIndex = null;
       onPadDisconnect?.(infoOf(e.gamepad));
-      // Let go of the stick if it was held when the cable came out.
-      if (state.moving) onMove?.(null);
-      state = createPadState();
+      release();
     });
   }
 

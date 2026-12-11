@@ -2184,6 +2184,8 @@ describe('clarity: the Rain Supper is seen from the way in', () => {
     const star = scene.getObjectByName('cue:twinkle');
     expect(star.position.x).toBe(S.FRUITS[0].x); expect(star.position.z).toBe(S.FRUITS[0].z);
     expect(star.position.y).toBeGreaterThan(__d3.jungleY(S.FRUITS[0].x, S.FRUITS[0].z));
+    expect(star.visible).toBe(false); // the grove is far from the veranda: a far target keeps only the pin (owner 2026-12-10)
+    tick({ x: S.FRUITS[0].x + 3, y: 0, z: S.FRUITS[0].z });
     expect(star.visible).toBe(true);
   });
   it('the Pillar goes when she is greeted, the Twinkle when the mango is in her mouth; ?cues=0 draws neither', async () => {
