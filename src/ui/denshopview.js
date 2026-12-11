@@ -115,7 +115,7 @@ export function createDenShopView({
   });
 
   // The last tab she used is kept on this device only (never in the save).
-  let tab = /** @type {string | null} */ (null);
+  let tab = /** @type {string | null} */ (null), shown = ''; // shown: the tab on screen (the sheet picks one when nothing is remembered)
 
   // While the pad is the input the panel says what its buttons do: pictures when the glyph
   // module is there, plain words otherwise. Nothing from the save goes in.
@@ -123,10 +123,10 @@ export function createDenShopView({
 
   function render() {
     const body = sheet.querySelector('.ds-body');
-    const scroll = body ? body.scrollTop : 0, here = shopFor(home ? null : getSession()?.areaId, progression.state.den.owned); // the den's, or the Playroom's
+    const scroll = body ? body.scrollTop : 0, was = shown, here = shopFor(home ? null : getSession()?.areaId, progression.state.den.owned); // the den's, or the Playroom's
     sheet.innerHTML = renderDenShopHtml(progression.state, here.items, here.spots, { otherSpots: here.others, note, stage, tab: tab ?? undefined, home, padKeysHtml: padKeysHtml(), wishesHtml: renderWishesHtml(progression.state), cartHtml: renderCartHtml(progression.state) });
-    const next = sheet.querySelector('.ds-body');
-    if (next) next.scrollTop = scroll;
+    const next = sheet.querySelector('.ds-body'); shown = /aria-labelledby="ds-tab-(\w+)"/.exec(sheet.innerHTML)?.[1] ?? '';
+    if (next) next.scrollTop = shown === was ? scroll : 0; // another tab starts at its top
   }
 
   function show(asHome = false) {
@@ -319,7 +319,7 @@ export function createDenShopView({
     const onTab = t?.closest?.('[data-den-tab]');
     if (onTab && (e.code === 'ArrowLeft' || e.code === 'ArrowRight')) {
       e.preventDefault?.();
-      setTab(wishes.nextTab(tab, e.code === 'ArrowLeft' ? -1 : 1));
+      setTab(wishes.nextTab(shown, e.code === 'ArrowLeft' ? -1 : 1));
       return;
     }
     // Delete or Backspace on a standing piece (nothing in hand) puts it away.
@@ -335,7 +335,7 @@ export function createDenShopView({
   // closes. True when the panel took the press, so the zoom and resume it would have meant stay quiet.
   function padButton(i) {
     if (!open || confirm.isOpen()) return false;
-    if (i === PAD_BUTTONS.L1 || i === PAD_BUTTONS.R1) { setTab(wishes.nextTab(tab, i === PAD_BUTTONS.L1 ? -1 : 1)); return true; }
+    if (i === PAD_BUTTONS.L1 || i === PAD_BUTTONS.R1) { setTab(wishes.nextTab(shown, i === PAD_BUTTONS.L1 ? -1 : 1)); return true; }
     if (i === PAD_BUTTONS.X) {
       const el = doc.activeElement;
       const onSpot = el?.closest?.('[data-den-plan-spot]');

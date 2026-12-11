@@ -37,7 +37,10 @@ describe('the Lighthouse glasses in a real walk', () => {
     pressE('drop'); frames(40);
     expect(s.job.done).toBe(false);
     expect(Math.hypot(lies().x + 25, lies().z - 8), 'they stay where she put them').toBeLessThan(1);
-    to(lies().x, lies().z); frames(2);
+    to(lies().x, lies().z);
+    const nosy = s.strayCats.strays[0];
+    nosy.group.position.copy(s.cat.position); // a stray right beside them does not take the button from the pick-up
+    frames(2);
     pressE('carry'); frames(3);
     expect(s.carry.mouth.held?.id).toBe('light-glasses');
     to(-27, -2.5); frames(2); // beside the house, outside the circle she would have to carry them into

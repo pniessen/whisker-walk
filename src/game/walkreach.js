@@ -1,9 +1,11 @@
-// The parts of a walk that start-up never needs (see walkextras.js, which loads this): what E does on a 'lift' prompt, and where a thing
-// that is put down rests. Both are handed to start-up through lazyhooks.js.
+// The parts of a walk that start-up never needs (see walkextras.js, which loads this): what E does on a 'lift' prompt or with nothing
+// to do, and where a thing that is put down rests. All are handed to start-up through lazyhooks.js.
 import * as THREE from 'three';
 import { hooks } from '../lazyhooks.js';
 import { FLAT_GROUND } from '../ground.js';
 import { bus } from '../events.js';
+import { bestPerch } from '../climbing.js';
+import { placeBudget } from '../placephysics.js';
 
 // The height a thing put down at (x, z) rests at: the top of whatever is DRAWN there, within SURFACE_UP of the ground (a porch slab, a deck, a step),
 // so it never lies hidden under it. Cats and see-through things are not floors. Run only when something is put down.
@@ -58,6 +60,21 @@ export function moveLine(/** @type {import('../types/gameplay.js').PlaySession} 
   return move && Object.hasOwn(MOVE_PROMPTS, move) ? MOVE_PROMPTS[move] : null;
 }
 
+// E with no prompt beside something to get up on: do it rather than answer "nothing". -> whether she hopped.
+export function hopIfAny(/** @type {import('../types/gameplay.js').PlaySession} */ session, /** @type {import('../types/gameplay.js').Player} */ player,
+  /** @type {Parameters<typeof placeBudget>[0]} */ state, /** @type {() => void} */ pounceOrClimb) {
+  if (session.cameraMode || session.freezeTime > 0 || session.chasing || session.perched || session.rest || player.canFloat) return false;
+  const kind = session.traversal?.pressKind?.({ cat: session.cat, player, session });
+  if (!kind) {
+    const next = bestPerch(session.areaData?.perches ?? [], session.cat.position, player.perchY, session.perched,
+      placeBudget(state, session.areaId), { state, ground: session.ground ?? FLAT_GROUND });
+    if (!next || next.y <= player.perchY + 0.2) return false;
+  } else if (kind === 'busy' || kind === 'look') return false;
+  pounceOrClimb();
+  return true;
+}
+
 hooks.rest = restingY;
 hooks.move = moveLine;
 hooks.lift = liftCat;
+hooks.hop = hopIfAny;

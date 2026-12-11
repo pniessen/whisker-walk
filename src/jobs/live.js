@@ -16,6 +16,7 @@ import { jobPeopleKit, jobTwoKit, jobCueKit } from './places/registry.js';
 import { ENDINGS, registerEnding, HUSH } from './shared.js';
 import { createCueSounds } from './cuesound.js';
 import { createSparkle } from './sparkle.js';
+import { STEP_NEAR } from '../game/stepnear.js';
 import { createLadderLive, ladderAim } from './ladderlive.js';
 import { createGlimpseLive } from './glimpselive.js';
 import { liftFor } from './lift.js';
@@ -383,7 +384,7 @@ function buildJob(/** @type {JobCtx} */ ctx, /** @type {(() => void)[]} */ undo)
     get rung() { return cue ? cue.rung : clock.rung; },
     recipe, run, premiseText,
     hush: (/** @type {JobPoint} */ cat) => api.active && jobHush(stepIndex < 0 ? null : recipe.steps[stepIndex], cat, session.carry?.mouth?.held, handle?.moverState), // the walk asks (game/interactions.js): should the bystanders' offers keep quiet where the cat is?
-    near: (/** @type {{ x: number, z: number }} */ cat) => api.active && stepIndex >= 0 && jobHush(recipe.steps[stepIndex], cat, null, handle?.moverState), // an open step's target in reach (game/stepnear.js)
+    near: (/** @type {{ x: number, z: number }} */ cat) => api.active && stepIndex >= 0 && (jobHush(recipe.steps[stepIndex], cat, null, handle?.moverState) || (!!session.jobLies && Math.hypot(session.jobLies.x - cat.x, session.jobLies.z - cat.z) <= STEP_NEAR)), // an open step's target, or a job thing she put down, in reach (game/stepnear.js)
     lift: (/** @type {JobPoint} */ cat) => (!api.active || stepIndex < 0 || two?.holding || hop || player?.canFloat ? null // what E would do here for the open step (lift.js), or null
       : liftFor(recipe.steps[stepIndex], { x: cat.x, y: cat.y ?? 0, z: cat.z, carrying: /** @type {string | undefined} */ (session.carry?.mouth?.held?.id) }, handle?.moverState)),
     /** @param {boolean} [clueOnly] */ ask(clueOnly) {

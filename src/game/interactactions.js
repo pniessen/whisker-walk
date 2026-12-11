@@ -243,19 +243,8 @@ export function createInteractActions({ progression, hud, audio, log, player, ca
   // E on a 'lift' prompt (game/walkreach.js).
   const doLift = (/** @type {{ x?: number, y?: number, z?: number, then?: () => void }} */ t) => hooks.lift(/** @type {PlaySession} */ (getSession()), t, player, startClimbJump, catVoice);
 
-  // E with no prompt beside something to get up on: do it rather than answer "nothing". -> whether she hopped.
-  function doHopIfAny() {
-    const session = /** @type {PlaySession} */ (getSession());
-    if (session.cameraMode || session.freezeTime > 0 || session.chasing || session.perched || session.rest || player.canFloat) return false;
-    const kind = session.traversal?.pressKind?.({ cat: session.cat, player, session });
-    if (!kind) {
-      const next = bestPerch(session.areaData?.perches ?? [], session.cat.position, player.perchY, session.perched,
-        placeBudget(progression.state, session.areaId), { state: progression.state, ground: session.ground ?? FLAT_GROUND });
-      if (!next || next.y <= player.perchY + 0.2) return false;
-    } else if (kind === 'busy' || kind === 'look') return false;
-    doPounceOrClimb();
-    return true;
-  }
+  // E with no prompt beside something to get up on (game/walkreach.js). -> whether she hopped.
+  const doHopIfAny = () => hooks.hop(/** @type {PlaySession} */ (getSession()), player, progression.state, doPounceOrClimb);
 
   function doCameraToggle() {
     const session = /** @type {PlaySession} */ (getSession());
