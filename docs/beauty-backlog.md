@@ -202,7 +202,7 @@ Sparseness columns are estimates: triangles and meshes per 1000 m2 from the tabl
   - **FRM-1** (H/S, 3.0): crop-row colour variation and field-edge wildflowers (vertex colour on the wheat mesh, 0 meshes; flower dots in one existing bucket).
   - **FRM-2** (M/S, 2.0): dusk window glows and lantern pools (1 shared material plus +1 noCast mesh).
   - **FRM-3** (M/S, 2.0): ground wear: tractor tracks, mud puddles and hay scatter as vertex colour (0 meshes).
-  - **FRM-4** (M/S, 2.0): chimney smoke puffs and a spinning weathervane (frozen under reduced motion). +1 mesh.
+  - **FRM-4** (M/S, 2.0): chimney smoke puffs (Done: `farmsmoke.js`) and a spinning weathervane (frozen under reduced motion; still to do).
 
 ### Fairground (BLOCKED until staged)
 - (a) Done: fair beauty round one `cf42c9e6`, `922b2e58`, round two `df315e4f`, `4fa2e3b9`, `1b9c6dce`, merge `add33075`; fair polish merge `7c4f291f`.
