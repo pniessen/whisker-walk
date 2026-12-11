@@ -1,5 +1,5 @@
 import * as THREE from 'three';
-import { callRings } from '../cuemarks.js';
+import { callRings } from '../cuesigns.js';
 import { createCueSounds } from '../jobs/cuesound.js';
 import { KEEPER_DOOR } from './lighthouseplan.js';
 
@@ -35,7 +35,7 @@ export function createKeeperCues(/** @type {{ scene: THREE.Object3D, ground: { y
   const sounds = createCueSounds(/** @type {Parameters<typeof createCueSounds>[0]} */ (audio));
   const doorY = ground.y(KEEPER_DOOR.x, KEEPER_DOOR.z);
   let calling = false;
-  const rings = callRings(() => (calling ? { x: KEEPER_DOOR.x, y: doorY, z: KEEPER_DOOR.z } : null), { reduced: reducedMotion });
+  const rings = callRings(() => (calling ? { x: KEEPER_DOOR.x, y: doorY, z: KEEPER_DOOR.z } : null), { reduced: reducedMotion, job: true });
   scene.add(rings.obj);
   // the lamp: the cottage's own warm glass colour (lighthouseparts.js M.glow), as additive glow in the doorway and on the step
   const warm = () => new THREE.MeshBasicMaterial({ color: 0xffd9a0, transparent: true, opacity: 0, blending: THREE.AdditiveBlending, depthWrite: false, fog: false, side: THREE.DoubleSide });
@@ -69,7 +69,7 @@ export function createKeeperCues(/** @type {{ scene: THREE.Object3D, ground: { y
       let yaw = 0;
       if (camera?.getWorldDirection) { camera.getWorldDirection(dir); yaw = Math.atan2(-dir.x, -dir.z); }
       if (following && t >= callAt) { callAt = t + 5; sounds.play('call', KEEPER_DOOR); }
-      rings.update(step);
+      rings.update(step, cat);
       if (cat) sounds.update(cat, yaw);
     },
     dispose() {
