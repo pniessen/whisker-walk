@@ -170,6 +170,84 @@
    ],
    "pageErrors": [],
    "error": null
+  },
+  {
+   "n": 3,
+   "date": "2026-12-11",
+   "result": "stuck",
+   "stuck": [
+    2
+   ],
+   "why": "",
+   "done": true,
+   "actions": 84,
+   "steps": [
+    {
+     "step": 0,
+     "kind": "find",
+     "result": "unaided",
+     "actions": 4
+    },
+    {
+     "step": 1,
+     "kind": "story",
+     "result": "unaided",
+     "actions": 9
+    },
+    {
+     "step": 2,
+     "kind": "story",
+     "result": "blocked",
+     "actions": 25
+    },
+    {
+     "step": 3,
+     "kind": "story",
+     "result": "confused",
+     "actions": 18
+    },
+    {
+     "step": 4,
+     "kind": "story",
+     "result": "unaided",
+     "actions": 0
+    },
+    {
+     "step": 5,
+     "kind": "story",
+     "result": "confused",
+     "actions": 21
+    },
+    {
+     "step": 6,
+     "kind": "story",
+     "result": "unaided",
+     "actions": 3
+    },
+    {
+     "step": 7,
+     "kind": "story",
+     "result": "unaided",
+     "actions": 0
+    }
+   ],
+   "barriers": [
+    {
+     "step": 2,
+     "kind": "story",
+     "meant": null,
+     "think": "Hold Space a long time to rise high over the top.",
+     "see": "I can't see my cat. She must be low, behind the stump.",
+     "screen": "WORDS ON THE SCREEN:\n- 550\n- The Reef\n- ○ Take 2 photos — 0/2\n- Press C. Point at an animal. Click.\n- ○ Visit 2 special places — 1/2\n- ○ Pick up 2 treasures — 0/2\n- Pick up the shell\n- ←↑↓→/WASD swim · hold Space to float up · E do it · V meow · C photo · Esc pause\n- Find shell 2 of 3: up high on the coral ledge. Hold the kick button to float.\n- 🦘\n- 🌊\n- 👃\n- 🐱\n\nSOUNDS SINCE YOUR LAST TURN:\n- a whisker ping (×3)",
+     "tries": "hold space+w+d 0.8, hold space+w 0.6, hold space+w 1.5, hold space+s 0.8, hold space+d 1, hold space 1.5, hold space+w 0.8, hold space+s 0.4, hold space+s 0.3, hold space 2.5",
+     "picture": "story-reef-step3.jpg",
+     "gate": [],
+     "holding": null,
+     "otherJob": null
+    }
+   ],
+   "pageErrors": [],
+   "error": null
   }
  ]
 }
