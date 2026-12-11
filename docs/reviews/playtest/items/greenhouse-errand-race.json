@@ -31,6 +31,37 @@
    ],
    "pageErrors": [],
    "error": null
+  },
+  {
+   "n": 2,
+   "date": "2026-12-11",
+   "result": "stuck",
+   "stuck": [
+    0
+   ],
+   "why": "",
+   "done": false,
+   "actions": 40,
+   "steps": [],
+   "barriers": [
+    {
+     "step": 0,
+     "kind": "find",
+     "meant": null,
+     "think": "Small walk.",
+     "see": "Facing it.",
+     "screen": "WORDS ON THE SCREEN:\n- 577\n- The Greenhouse\n- ○ Say hello to 3 cats — 2/3\n- Walk up to a cat. Press E.\n- ○ Sit in a box\n- ○ Dig up a treasure\n- 🏠\n- Press Esc when you want to go home.\n- You spotted a wandering stray cat +5 🐾\n- ←↑↓→/WASD move · Space jump · E do it · V meow · C photo · Esc pause\n- Find the seed packets (4 of 5), about 5 m ahead.\n- 🦘\n- 🌊\n- 👃\n- 🐱\n\nSOUNDS SINCE YOUR LAST TURN:\n- (none)",
+     "tries": "hold w 1.3, hold w 0.8, turn right 90, hold w 0.6, hold w 1.7, hold w 1.1, hold w 1.2, press e, turn left 90, hold w 0.6",
+     "picture": "greenhouse-errand-race-step1.jpg",
+     "gate": [
+      "greenhouse-seeds"
+     ],
+     "holding": null,
+     "otherJob": null
+    }
+   ],
+   "pageErrors": [],
+   "error": null
   }
  ]
 }
