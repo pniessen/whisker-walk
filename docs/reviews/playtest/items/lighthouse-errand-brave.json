@@ -89,6 +89,36 @@
    ],
    "pageErrors": [],
    "error": null
+  },
+  {
+   "n": 4,
+   "date": "2026-12-11",
+   "wish": "Be brave",
+   "result": "stuck",
+   "stuck": [
+    0
+   ],
+   "why": "",
+   "done": false,
+   "actions": 60,
+   "steps": [],
+   "barriers": [
+    {
+     "step": 0,
+     "kind": "find",
+     "meant": null,
+     "think": "Get below the rail end first, then step right between the rails.",
+     "see": "I am just left of the left rail, near the bottom.",
+     "screen": "WORDS ON THE SCREEN:\n- 553\n- Lighthouse Point\n- ○ Pick up 2 treasures — 0/2\n- Find something shiny. Press E.\n- ○ Sit in a box\n- ○ Pounce on 2 animals — 0/2\n- 🏠\n- Press Esc when you want to go home.\n- ←↑↓→/WASD move · Space jump · E do it · V meow · C photo · Esc pause\n- 🦘\n- 🌊\n- 👃\n- 🐱\n\nSOUNDS SINCE YOUR LAST TURN:\n- a whisker ping",
+     "tries": "turn left 8, hold w 3, hold w 1.3, turn left 90, turn left 14, hold w 1, turn right 20, hold w 0.8, hold s 1.4, hold s 0.5",
+     "picture": "lighthouse-errand-brave-step1-wish.jpg",
+     "gate": [],
+     "holding": null,
+     "otherJob": null
+    }
+   ],
+   "pageErrors": [],
+   "error": null
   }
  ]
 }
