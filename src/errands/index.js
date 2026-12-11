@@ -130,8 +130,8 @@ export function createWalkErrands(
     sniff,
     stalk,
     brave,
-    // the E offer of a start she is by (game/starpress.js), or null
-    press: () => lend?.press() ?? stalk?.press() ?? null,
+    // what the button says by a start she is by (game/starpress.js), or null: { line, run } E takes it; { line, note, again } it cannot be taken now (and says why)
+    offer: (/** @type {unknown} */ _at = undefined) => lend?.offer() ?? stalk?.offer() ?? null,
     // an errand under way and what it is about in reach (game/stepnear.js); a race or a hop course is all one step, but E does nothing in them (button)
     near(/** @type {{ x: number, z: number }} */ at, button = false) {
       const on = (/** @type {{ state?: string } | null} */ e) => e?.state === 'running';

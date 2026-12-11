@@ -3023,14 +3023,13 @@ describe('Gift Paws (v18 Task 3.2)', () => {
     expect(h.progression.state.gifts).toHaveLength(1);
   });
 
-  it('refuses (and says so) once the save cap is full', () => {
+  it('offers nothing once the save cap is full (owner 2026-12-10: never "leave a gift" with none to leave), and E pays nothing', () => {
     const saved = Array.from({ length: 8 }, (_, i) => ({ area: 'park', spot: `held-${i}` }));
     const h = giftHarness({ skills: ['gift-paws'], saved });
     h.walkTo(3, 23);
-    expect(h.session.prompt.kind).toBe('gift-leave'); // the spot is free…
+    expect(h.session.prompt).toBe(null); // the spot is free, but the satchel is not: no offer
     h.pressE();
-    expect(h.progression.state.gifts).toHaveLength(8); // …but the satchel is not
-    expect(h.toasts.at(-1)).toContain('out of gifts');
+    expect(h.progression.state.gifts).toHaveLength(8);
     expect(h.progression.state.points).toBe(AWARDS.scenic); // no gift award paid
   });
 

@@ -391,8 +391,10 @@ export function handleInteract(s, d) {
     hud.toast(/** @type {Loose} */ (REST_TOASTS)[rest.kind]);
     if (rest.kind === 'nap') { audio.purr?.(NAP_PURR_LEN); bus.emit('purr', { seconds: NAP_PURR_LEN }); }
   } else if (s.prompt.kind === 'star') {
-    if (!s.prompt.data.run) d.doPounce();
-    else { const why = s.prompt.data.run(); if (why) hud.toast(why); }
+    const star = s.prompt.data;
+    if (star.run) { const why = star.run(); if (why) hud.toast(why); }
+    else if (star.pounce) d.doPounce();
+    else star.again?.(); // a line only: it cannot be taken now, its line is on the screen, and it answers again
   } else if (s.prompt.kind === 'scratch') {
     s.prompt.data.scratched = true;
     s.critters.scratchHello?.(s.prompt.data); // they kneel for it (lifelike people)

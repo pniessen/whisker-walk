@@ -17,7 +17,7 @@ import { cuesOn } from '../cues.js';
 import { phrase } from '../clanphrases.js';
 
 export const TOUCH_R = 1.2; // metres: she is at a thing
-export const PRESS_R = 2.5; // ...and this near the parcel, E answers
+export const PRESS_R = 3; // ...and this near the parcel, E answers (a generous reach)
 export const PERSON_R = 2.2; // ...or beside someone
 export const REARM_R = 5; // after it ends, she must leave the start this far before it starts again
 export const LEASH = 20; // metres farther from where she is going than when she set out: she has walked off
@@ -182,17 +182,13 @@ export function createLendErrand(/** @type {LendCtx} */ ctx) {
       if (strayCat) return { to: strayCat.position, n: 2 };
       return deed === 'fetch' ? { to: whereFriend(0) } : { to: spot, take: blocked() || mouthFull() ? undefined : item?.position }; // (a star only while she can take it)
     },
-    /** The E button by the parcel and its star. run() -> why not, in words, or null: it is hers. */
-    press() {
-      if (!cuesOn() || stage !== 'idle' || deed !== 'deliver' || dist(cat.position, spot) >= PRESS_R) return null;
-      return {
-        line: phrase('errand.press.parcel'),
-        run: () => {
-          if (!blocked() && !mouthFull()) { self.start(); return null; }
-          answer.away(); answer.no(spot);
-          return phrase(blocked() ? 'errand.press.later' : 'errand.press.full');
-        },
-      };
+    /** The E button by the parcel and its star (errands/index.js offer). { line, run() -> null }: E takes it. { line, note, again() }: it cannot be taken now, and the line says why every time she is by it. */
+    offer() {
+      if (!cuesOn() || dist(cat.position, spot) >= PRESS_R) return null;
+      if (stage === 'seek') return { line: phrase('errand.press.item'), run: () => { if (stage === 'seek') { quest.accept(); leave('carry', whereFriend(0)); } return null; } };
+      if (stage !== 'idle' || deed !== 'deliver') return null;
+      if (blocked() || mouthFull()) return { line: phrase(blocked() ? 'errand.press.later' : 'errand.press.full'), note: true, again: () => { answer.away(); answer.no(spot); } };
+      return { line: phrase('errand.press.parcel'), run: () => { if (!blocked() && !mouthFull()) self.start(); return null; } };
     },
     update(/** @type {number} */ dt) {
       clock += dt;

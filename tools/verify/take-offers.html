@@ -1,0 +1,86 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<title>"I can't pick this up": the Treehouse parcel while the kite job runs, and with no job</title>
+<!-- The REAL game in a full-page frame, for before (a server on origin/main) and after (this branch):
+       node tools/verify/take-offers-shot.mjs
+     Shots: blocked (the kite job is running: the parcel wears no star and the line says why), free (no job: the star, and the line says what to press).
+     The cat is placed, not walked. Pictures are gitignored. -->
+<style>html,body{margin:0;height:100%;background:#000;overflow:hidden}iframe{border:0;width:100vw;height:100vh;display:block}</style>
+</head>
+<body>
+<iframe id="g" title="the game"></iframe>
+<script>
+  const here = new URLSearchParams(location.search);
+  const SHOT = here.get('shot');
+  const PARCEL = { x: -17, z: 8 }; // errands/spots.js treehouse lend
+  const f = document.getElementById('g');
+  f.src = SHOT === 'blocked' ? '/?jobs=1&jobdev=treehouse-kite' : '/?jobs=0';
+  const sleep = (ms) => new Promise((r) => setTimeout(r, ms));
+  const win = () => f.contentWindow;
+  const doc = () => f.contentDocument;
+  const card = () => doc()?.querySelector('#overlay:not(.hidden) .pause-card');
+  const button = (re) => [...(doc()?.querySelectorAll('button') ?? [])].find((b) => re.test(b.textContent));
+  async function until(fn, what, ms = 90000) {
+    const end = Date.now() + ms;
+    for (;;) {
+      let v = null;
+      try { v = fn(); } catch { /* the frame is still loading */ }
+      if (v) return v;
+      if (Date.now() > end) throw new Error('timed out waiting for ' + what);
+      await sleep(100);
+    }
+  }
+  const S = () => win().__ww.session;
+  window.__ready = false;
+  (async () => {
+    await until(() => win().__ww?.progression && button(/Explore/), 'the home screen');
+    const p = win().__ww.progression;
+    if (!p.state.unlocked.areas.includes('treehouse')) p.state.unlocked.areas.push('treehouse');
+    p.state.tutorial = { ...(p.state.tutorial ?? {}), first: 'done' };
+    p.setArea('treehouse');
+    await sleep(500);
+    window.__ready = true;
+  })().catch((e) => { document.title = 'FAILED ' + e.message; throw e; });
+
+  async function dismiss() {
+    if (doc().body.textContent.includes('Press E or Esc to close')) { for (const t of [doc(), win()]) t.dispatchEvent(new (win().KeyboardEvent)('keydown', { key: 'Escape', code: 'Escape', bubbles: true })); await sleep(400); }
+    for (let i = 0; i < 8; i++) { const b = [...doc().querySelectorAll('button')].find((x) => /^\s*(OK|Got it|Let's go)\b/i.test(x.textContent) && x.offsetParent); if (!b) break; b.click(); await sleep(400); }
+  }
+  async function start() {
+    button(/Explore/).click();
+    await until(() => card() || S()?.cat, 'the walk to start');
+    await sleep(1500);
+    if (card()) {
+      (doc().getElementById('btn-resume') ?? button(/explore/i)).click();
+      await sleep(1200);
+      if (card()) win().__ww.player.setTouchEngaged(true);
+      await until(() => !card(), 'the walk to engage');
+    }
+    await sleep(2500);
+    await dismiss();
+  }
+  function stand(at, toward) {
+    const cat = S().cat;
+    cat.position.set(at.x, S().ground.y(at.x, at.z), at.z);
+    const dx = toward.x - at.x, dz = toward.z - at.z;
+    cat.rotation.y = Math.atan2(dx, dz) + Math.PI;
+    win().__ww.player.setViewYaw(Math.atan2(-dx, -dz));
+  }
+  window.__shot = async (name) => {
+    await start();
+    if (name === 'blocked') await until(() => S().job?.active, 'the job', 120000);
+    const at = { x: PARCEL.x + 1.8, z: PARCEL.z };
+    for (let i = 0; i < 2; i++) { stand(at, PARCEL); await sleep(2500); await dismiss(); }
+    stand(at, PARCEL); await sleep(1500);
+    let stars = 0;
+    S().scene.traverse((o) => { if (o.name === 'cue:twinkle' && o.visible) stars++; });
+    const line = doc().getElementById('hud-prompt')?.textContent ?? '';
+    console.log('take-offers', name, 'job', !!S().job?.active, 'stars', stars, 'prompt', JSON.stringify(line));
+    document.title = `take-offers ${name} stars ${stars}`;
+    return name;
+  };
+</script>
+</body>
+</html>

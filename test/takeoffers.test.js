@@ -30,7 +30,7 @@ function village({ job = false, mouth = null } = {}) {
   const scene = new THREE.Scene();
   const cat = new THREE.Object3D();
   cat.position.set(parcel.x + 6, 0, parcel.z);
-  const session = { cat, job: job ? { active: true } : null, carry: { mouth: { held: mouth } }, toy: null, race: null };
+  const session = { cat, job: job ? { active: true } : null, carry: { mouth: { held: mouth } }, toy: null, race: null, areaData: { collectibles: [], pois: [] } };
   const progression = createProgression(memStorage());
   const errands = createWalkErrands(session, { scene, areaId: 'treehouse', ground: FLAT_GROUND, seed: 1, log: createDiscoveryLog(progression), hud: { setObjective() {} } });
   const put = (x, z) => { cat.position.set(x, 0, z); errands.update(0.1); return errands.offer(cat.position); };
