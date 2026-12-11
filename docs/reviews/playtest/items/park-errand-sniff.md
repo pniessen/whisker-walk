@@ -85,3 +85,21 @@ Player actions: 60.
 - Last tries: hold w+a 1, wait 4, hold a 0.8, wait 4, turn right 100, wait 4, hold w+a 0.6, hold w 1, wait 4, hold s 0.8
 - The judge could not move the game past this step.
 - Picture: ![barrier 1](../pictures/park-errand-sniff-step1-wish.jpg)
+
+## Run 5, 2026-12-11: stuck (the player stopped after 10 actions)
+
+Job watched: `park-errand-sniff`. Player: claude-sonnet-5-5 with only the screen, its words and sound captions. The job was NOT finished.
+
+The player's wish: “Sniff it out”.
+
+Player actions: 10. 
+
+### Steps
+
+| Step | What it asks | Result | Actions |
+|---|---|---|---|
+| 1 | Find the trouble: walk up to whoever needs help, so the job starts | not finished when the session ended | 10 |
+
+### Barriers
+
+None.
