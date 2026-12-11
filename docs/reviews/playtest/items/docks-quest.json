@@ -90,6 +90,36 @@
    ],
    "pageErrors": [],
    "error": null
+  },
+  {
+   "n": 4,
+   "date": "2026-12-11",
+   "wish": "the neighbor",
+   "result": "stuck",
+   "stuck": [
+    0
+   ],
+   "why": "",
+   "done": false,
+   "actions": 60,
+   "steps": [],
+   "barriers": [
+    {
+     "step": 0,
+     "kind": "find",
+     "meant": null,
+     "think": "I met the neighbor. Maybe there are more, or one that needs help, across the water. The bridge looks a little to my left.",
+     "see": "The neighbors by the water. The map shows a road across the water just to the east.",
+     "screen": "WORDS ON THE SCREEN:\n- 555\n- The Old Docks\n- ○ Play with a yarn ball\n- The yarn ball is by a quay bench. Bat it 4 times.\n- ○ Take 2 photos — 0/2\n- ○ Visit 2 special places — 0/2\n- 🏠\n- Press Esc when you want to go home.\n- You spotted a wandering stray cat +5 🐾\n- E — touch noses with Static\n- ←↑↓→/WASD move · Space jump · E do it · V meow · C photo · Esc pause\n- 🦘\n- 🌊\n- 👃\n- 🐱\n\nPOP-UP MESSAGES THAT CAME AND WENT:\n- You spotted a wandering stray cat  +5 🐾\n\nSOUNDS SINCE YOUR LAST TURN:\n- a whisker ping\n- a trill\n- a chime",
+     "tries": "hold w 4, turn right 38, hold w 1.8, press e, wait 3, wait 4, hold w 0.4, press v, wait 3, turn left 90",
+     "picture": "docks-quest-step1-wish.jpg",
+     "gate": [],
+     "holding": null,
+     "otherJob": null
+    }
+   ],
+   "pageErrors": [],
+   "error": null
   }
  ]
 }
