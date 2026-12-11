@@ -701,10 +701,10 @@
  ],
  ".summary-card": [
   "display: grid;place-items: center;align-content: center;gap: 14px;position: relative;height: 100%;background: rgba(20, 26, 38, 0.55);text-align: center",
-  "@media (max-width: 480px) | padding: 16px 4vw;overflow-y: auto;gap: 10px"
+  "@media (max-width: 480px) | padding: 16px 4vw;gap: 10px"
  ],
  ".summary-card .primary": [
-  "background: #e7a9a0;color: #1c2431;border: 0;border-radius: 999px;font: inherit;font-weight: 700;font-size: 1.1rem;padding: 12px 36px;min-height: 48px;min-width: 200px;cursor: pointer;position: sticky;bottom: 12px;box-shadow: 0 0 0 10px #223047;/* stays in view when a long summary scrolls */",
+  "background: #e7a9a0;color: #1c2431;border: 0;border-radius: 999px;font: inherit;font-weight: 700;font-size: 1.1rem;padding: 12px 36px;min-height: 48px;min-width: 200px;cursor: pointer;/* in its own row under the words: ui/summarycard.css */",
   "@media (max-height: 500px) | padding: 8px 30px"
  ],
  ".summary-card h1": [
