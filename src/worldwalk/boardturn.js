@@ -7,10 +7,10 @@ import { groundH } from './terrain.js';
 const MID = [92, 47]; // the middle it turns about
 const FORESHORTEN = 0.82; // the camera's look down: a depth shows this much of itself
 
-/** A map point where the turned board draws it. @returns {number[]} [x, z] */
-export const turnPoint = (/** @type {number} */ x, /** @type {number} */ z) => [MID[0] + (z - MID[1]), MID[1] - (x - MID[0])];
+/** A map point where the turned board draws it (into `out`, if given one to reuse). @returns {number[]} [x, z] */
+export const turnPoint = (/** @type {number} */ x, /** @type {number} */ z, out = [0, 0]) => { out[0] = MID[0] + (z - MID[1]); out[1] = MID[1] - (x - MID[0]); return out; };
 /** And back: a point of the turned picture on the map. @returns {number[]} [x, z] */
-export const unturnPoint = (/** @type {number} */ x, /** @type {number} */ z) => [MID[0] - (z - MID[1]), MID[1] + (x - MID[0])];
+export const unturnPoint = (/** @type {number} */ x, /** @type {number} */ z, out = [0, 0]) => { out[0] = MID[0] - (z - MID[1]); out[1] = MID[1] + (x - MID[0]); return out; };
 
 /** The model with its places, roads and gates where the turned board draws them (a copy: the walk's own is untouched). */
 export function turnModel(/** @type {ReturnType<typeof import('./model.js').walkMapModel>} */ model) {
@@ -43,8 +43,10 @@ export function turningScene(inner, style) {
   /** @type {ReturnType<typeof import('./model.js').walkMapModel> | null} */ let model = null;
   /** The board as the map lies (unturned), for the choice. */
   let flat = style.bounds();
-  const to = (/** @type {number} */ x, /** @type {number} */ z) => (style.turned ? turnPoint(x, z) : [x, z]);
-  const back = (/** @type {number} */ x, /** @type {number} */ z) => (style.turned ? unturnPoint(x, z) : [x, z]);
+  const seen = [0, 0]; // the answer of `to` and `back`, reused (every frame of a walk): read it at once
+  const asIs = (/** @type {number} */ x, /** @type {number} */ z) => { seen[0] = x; seen[1] = z; return seen; };
+  const to = (/** @type {number} */ x, /** @type {number} */ z) => (style.turned ? turnPoint(x, z, seen) : asIs(x, z));
+  const back = (/** @type {number} */ x, /** @type {number} */ z) => (style.turned ? unturnPoint(x, z, seen) : asIs(x, z));
   const draw = () => {
     if (!model) return;
     inner.setModel(style.turned ? turnModel(model) : model);
@@ -60,8 +62,8 @@ export function turningScene(inner, style) {
       if (want !== style.turned) { style.turned = want; draw(); inner.cam.backToCat(); }
       inner.resize(w, h);
     },
-    putCat(/** @type {number} */ x, /** @type {number} */ z, /** @type {number} */ h, /** @type {number} */ yaw) { const [vx, vz] = to(x, z); inner.putCat(vx, vz, h, style.turned ? yaw + Math.PI / 2 : yaw); },
-    follow(/** @type {number} */ x, /** @type {number} */ z, /** @type {number} */ h) { const [vx, vz] = to(x, z); inner.follow(vx, vz, h); },
+    putCat(/** @type {number} */ x, /** @type {number} */ z, /** @type {number} */ h, /** @type {number} */ yaw) { const v = to(x, z); inner.putCat(v[0], v[1], h, style.turned ? yaw + Math.PI / 2 : yaw); },
+    follow(/** @type {number} */ x, /** @type {number} */ z, /** @type {number} */ h) { const v = to(x, z); inner.follow(v[0], v[1], h); },
     anchor(/** @type {{ id: string, x: number, z: number, h: number }} */ s) { const a = inner.anchor(s); if (!a) return null; const [x, z] = back(a.x, a.z); return { x, z, h: a.h }; },
     project(/** @type {number} */ x, /** @type {number} */ z, h = 0) { const [vx, vz] = to(x, z); return inner.project(vx, vz, h); },
     pick(/** @type {number} */ px, /** @type {number} */ py) { const g = inner.pick(px, py); if (!g) return null; const [x, z] = back(g.x, g.z); return { x, z }; },

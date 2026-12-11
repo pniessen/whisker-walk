@@ -17,23 +17,26 @@ import { placeLine, clearToasts, underLine } from './guideroom.js';
 export const LOOK_EVERY = 0.25; // s
 export const WATCH_MS = 900; // ms without a frame (the walk is paused) before the guide hides itself
 // the couch scale (the Moon's world/moontv.js tvScale, without the Moon's pad bar): on a TV the words are bigger, from the page's own font size
+/** @param {Document | undefined} doc @param {Window | undefined} win */
 function tvScale(doc, win) {
   const el = doc?.documentElement;
   if (!el?.classList?.contains?.('tv')) return { tv: false, s: 1 };
   let px = NaN;
-  try { px = parseFloat(win?.getComputedStyle?.(el)?.fontSize); } catch { /* none */ }
+  try { px = parseFloat(/** @type {string} */ (win?.getComputedStyle?.(el)?.fontSize)); } catch { /* none */ }
   return { tv: true, s: Number.isFinite(px) && px > 0 ? Math.min(3, Math.max(1, px / 24)) : 1 };
 }
 const AQUA = '#f4a6d0';
 const INK = 'rgba(48,18,44,.88)';
 
+/** @typedef {{ x: number, y: number, z: number, g: { kind: string, stone?: number, icon?: string } }} CrystalGoalPoint the goal (crystallife.js goalNow) */
+/** @param {{ doc: Document, win: Window | undefined, lumi: { goalNow: () => CrystalGoalPoint, bubble?: { sprite?: import('three').Sprite } }, errand?: { state?: { eligible?: boolean, done?: boolean } } | null, progression?: { state?: { crystal?: { step?: number } } } | null }} ctx */
 export function createCrystalGuideLive(ctx) {
   const { doc, win, lumi, errand, progression } = ctx;
   const live = { text: '', lineOn: false, arrowOn: false, rel: 0, metres: 0, x: 0, y: 0, chip: '', chipOn: false, hidden: false };
   const els = { root: null, line: null, arrow: null, disc: null, tri: null, label: null, chip: null };
   if (!doc?.body || typeof doc.createElement !== 'function' || !lumi) return { state: live, els, update() {}, dispose() {}, look() {} };
 
-  const make = (css) => { const e = doc.createElement('div'); Object.assign(e.style, css); return e; };
+  const make = (/** @type {Partial<CSSStyleDeclaration>} */ css) => { const e = doc.createElement('div'); Object.assign(e.style, css); return e; };
   const host = doc.getElementById?.('hud') ?? doc.body;
   const root = make({ position: 'absolute', left: '0', top: '0', right: '0', bottom: '0', overflow: 'hidden', pointerEvents: 'none', zIndex: '1', display: 'none' });
   root.setAttribute?.('data-crystal-guide', '1');
@@ -70,12 +73,12 @@ export function createCrystalGuideLive(ctx) {
   let disposed = false;
   let lineH = 0;
   let movedTo = /** @type {number | null} */ (null); // where the line stands now, if not in its own place (guideroom.js)
-  let cat = null;
-  let lastCam = null;
-  let gp = /** @type {{ x: number, y: number, z: number, g: string } | null} */ (null); // the goal as of the last look (four times a second): the arrow and the chip read it each frame
+  let cat = /** @type {{ x: number, z: number } | null} */ (null);
+  let lastCam = /** @type {import('three').PerspectiveCamera | null} */ (null);
+  let gp = /** @type {CrystalGoalPoint | null} */ (null); // the goal as of the last look (four times a second): the arrow and the chip read it each frame
   const last = { deg: 1e9, x: 0, y: 0, m: 0, cx: 1e9, cy: 0, flip: 0, a: 0 };
 
-  const css = (e, o) => Object.assign(e.style, o);
+  const css = (/** @type {HTMLElement} */ e, /** @type {Partial<CSSStyleDeclaration>} */ o) => Object.assign(e.style, o);
   function layout() {
     if (disposed) return;
     const sc = tvScale(doc, win);
@@ -88,7 +91,7 @@ export function createCrystalGuideLive(ctx) {
     const D = tv ? 64 * s : touch ? 40 : 46;
     const a = tv ? 15 * s : touch ? 10 : 12;
     U = { font: f, D, top: tv ? size.H * 0.05 + 76 * s : narrow ? 16 + (touch ? 110 : 150) + 34 : 64, edge: tv ? size.W * 0.05 + 40 * s : 30, touch, tv };
-    const pad = (k) => `${Math.round(f * k * 0.3)}px ${Math.round(f * k * 0.8)}px`;
+    const pad = (/** @type {number} */ k) => `${Math.round(f * k * 0.3)}px ${Math.round(f * k * 0.8)}px`;
     css(line, {
       top: tv ? 'calc(var(--tv-s, 1) * 76px)' : narrow ? 'calc(max(16px, env(safe-area-inset-top)) + var(--map-size, 110px) + 34px)' : 'calc(max(16px, env(safe-area-inset-top)) + 48px)',
       left: tv ? '0' : 'max(16px, env(safe-area-inset-left))',
@@ -102,7 +105,7 @@ export function createCrystalGuideLive(ctx) {
     last.deg = 1e9; last.cx = 1e9;
   }
 
-  function show(on) {
+  function show(/** @type {boolean} */ on) {
     if (on === shown) return;
     shown = on;
     root.style.display = on ? 'block' : 'none';
@@ -110,7 +113,7 @@ export function createCrystalGuideLive(ctx) {
   }
 
   const stepOf = () => progression?.state?.crystal?.step ?? 0;
-  const dist = (p, q) => Math.hypot(p.x - q.x, p.z - q.z);
+  const dist = (/** @type {{ x: number, z: number }} */ p, /** @type {{ x: number, z: number }} */ q) => Math.hypot(p.x - q.x, p.z - q.z);
   // the story is told, the errand was on offer when the walk began and is not done yet
   const errandWaits = () => stepOf() >= 7 && !!errand?.state?.eligible && !errand.state.done;
 
@@ -133,7 +136,7 @@ export function createCrystalGuideLive(ctx) {
   }
 
   // ---- the arrow and the chip (each frame) ---------------------------------------------------------------------------------------------
-  function paintArrow(on, rel, x, y, metres) {
+  function paintArrow(/** @type {boolean} */ on, rel = 0, x = 0, y = 0, metres = 0) {
     if (!on) { if (live.arrowOn) { arrow.style.display = 'none'; live.arrowOn = false; } return; }
     live.rel = rel; live.x = x; live.y = y;
     const deg = Math.round((rel * 180) / Math.PI);
@@ -156,6 +159,7 @@ export function createCrystalGuideLive(ctx) {
     rect.b = Math.max(top + U.D, U.tv ? H * 0.7 : U.touch ? H - 300 : H * 0.72 - 20);
     return rect;
   }
+  /** @param {{ x: number, z: number } | null | undefined} catPos @param {import('three').PerspectiveCamera | null | undefined} camera */
   function frameArrow(catPos, camera) {
     // no arrow when there is nothing to do (the story is told and no errand waits)
     if (!gp || !catPos || !camera || !live.text) return paintArrow(false);
@@ -169,10 +173,10 @@ export function createCrystalGuideLive(ctx) {
     if (eOut.x > size.W - U.edge - mapW - U.D && eOut.y < mapB) eOut.y = mapB;
     return paintArrow(true, aOut.rel, eOut.x, eOut.y, Math.max(5, round5(aOut.dist)));
   }
-  function frameChip(camera) {
+  function frameChip(/** @type {import('three').PerspectiveCamera | null | undefined} */ camera) {
     const sp = lumi.bubble?.sprite;
     const text = sp?.visible && camera && gp ? chipWords(gp.g, errandWaits()) : '';
-    if (!text) { if (live.chipOn) { chip.style.display = 'none'; live.chipOn = false; live.chip = ''; last.cx = 1e9; } return; }
+    if (!text || !sp) { if (live.chipOn) { chip.style.display = 'none'; live.chipOn = false; live.chip = ''; last.cx = 1e9; } return; }
     viewOf(camera, view);
     projectPoint(view, sp.position.x, sp.position.y, sp.position.z, size.W, size.H, pOut);
     const half = pOut.ok ? (0.35 / (pOut.depth * 2 * view.tanV)) * size.H : 0;
@@ -197,6 +201,7 @@ export function createCrystalGuideLive(ctx) {
     state: live,
     els,
     look,
+    /** @param {number} dt @param {number} t @param {{ x: number, z: number } | null | undefined} catPos @param {import('three').PerspectiveCamera | null | undefined} camera */
     update(dt, t, catPos, camera) {
       if (disposed) return;
       lastAt = Date.now();

@@ -7,6 +7,7 @@
 // Reduced motion: one held tilt, no swing to the other side, slower eases (and the glance's own smaller share of it).
 // A function of (seed, t, the record's few numbers); allocates nothing.
 import { slotEvent, slotIndex, eventValues } from './idlelife.js';
+import { SALTS } from './salts.js';
 
 export const TILT = Object.freeze({
   every: 150, p: 0.8, window: 12, // s: the slot, its chance, the armed window in it
@@ -16,7 +17,6 @@ export const TILT = Object.freeze({
   ease: 0.3, easeSoft: 0.5, // s: in and out; with reduced motion
   hold: 1.2, other: 2.2, // s from the start: the first side is left; the second side is left
 });
-const SALT = 160;
 const WINDOW = [TILT.window, TILT.window];
 
 /**
@@ -26,8 +26,8 @@ const WINDOW = [TILT.window, TILT.window];
 
 /** A glance has just taken up its target at t: tilt with it, if this slot's window is open and unused. @param {TiltRecord} r @param {number} seed @param {number} t */
 export function armTilt(r, seed, t) {
-  if (slotEvent(seed, SALT, TILT.every, TILT.p, WINDOW, t) < 0) return;
-  const slot = slotIndex(seed, SALT, TILT.every, t);
+  if (slotEvent(seed, SALTS.headTilt, TILT.every, TILT.p, WINDOW, t) < 0) return;
+  const slot = slotIndex(seed, SALTS.headTilt, TILT.every, t);
   if (slot === r.firedSlot || Math.abs(t - r.firedAt) < TILT.gap) return;
   const v = eventValues();
   r.firedSlot = slot;

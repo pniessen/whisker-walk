@@ -24,6 +24,7 @@ import { trotShare } from './gait.js';
 import { TURN } from './turn.js';
 import { stretchTail } from './taillay.js';
 import { slotEvent, eventValues, drift, idleClock } from './idlelife.js';
+import { SALTS } from './salts.js';
 
 export const TAIL_LIFE = Object.freeze({
   // each link's lift above level (rad), root to tip
@@ -49,7 +50,6 @@ export const BLEND = Object.freeze({ time: 0.12, quick: 0.05, done: 1, speedJump
 
 const STATES = new Set(['follow', 'stalk', 'perch', 'requestPet', 'nap', 'groom', 'sniff', 'land', 'pounce', 'stretch', 'scared', 'wade', 'swim']);
 const N = 5, ROOT = 0, PX = 1, PY = PX + N, STRETCH = PY + N, LEN = STRETCH + 1; // the channels: the root's lift, each link's bend and turn, the links' length (taillay.js)
-const SALT = 211; // the stalk flick's channel in the idle life's slots
 
 /** @typedef {{ t: number, key: string, speed: number, stream: number, greet: number, since: number, landAt: number, last: Float64Array, off: Float64Array, cur: Float64Array }} TailRecord */
 
@@ -106,7 +106,7 @@ function mood(cat, r, state, t, reducedMotion) {
     for (let i = 0; i < N; i++) v[PY + i] += (T.greetHook[i] - v[PY + i]) * w;
   }
   if (state === 'stalk' && !reducedMotion) {
-    const S = T.stalk, u = slotEvent(seed, SALT + 1, S.every, S.p, /** @type {number[]} */ (S.dur), t);
+    const S = T.stalk, u = slotEvent(seed, SALTS.tailFlick, S.every, S.p, /** @type {number[]} */ (S.dur), t);
     if (u >= 0) {
       const s = S.amp * Math.sin(Math.PI * u) * Math.sin(Math.PI * 4 * u) * (eventValues()[0] < 0.5 ? -1 : 1);
       v[PY + N - 1] += s;
@@ -131,7 +131,7 @@ function swish(cat, state, t, reducedMotion, w) {
   if (!S) return;
   const { tail, tailPivots } = cat.userData.parts;
   const bt = idleClock(cat, t);
-  const size = w * (reducedMotion ? T.soft : 1) * (0.75 + 0.25 * drift(cat.userData.idleSeed ?? 0, SALT, 7.3, t));
+  const size = w * (reducedMotion ? T.soft : 1) * (0.75 + 0.25 * drift(cat.userData.idleSeed ?? 0, SALTS.tailSwish, 7.3, t));
   _q.copy(tail.quaternion);
   for (let i = 0; i < N; i++) {
     const p = tailPivots[i], a = S.share[i] * size * (0.5 - 0.5 * Math.cos(bt * S.freq - i * 0.45));

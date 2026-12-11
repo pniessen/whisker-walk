@@ -14,6 +14,7 @@ import * as THREE from 'three';
 import { turnHeadInPlace } from './turn.js';
 import { slotEvent, drift } from './idlelife.js';
 import { armTilt, tiltRoll } from './headtilt.js';
+import { SALTS } from './salts.js';
 
 export const GLANCE = Object.freeze({
   every: 5.5, p: 0.65, dur: Object.freeze([1.7, 2.8]),
@@ -28,7 +29,6 @@ export const GLANCE = Object.freeze({
 });
 
 const IDLE_STATES = new Set(['follow', 'perch', 'requestPet']);
-const SALT = 227;
 const TAU = 2 * Math.PI;
 const wrap = (/** @type {number} */ a) => a - TAU * Math.round(a / TAU);
 const clamp = (/** @type {number} */ v, /** @type {number} */ lo, /** @type {number} */ hi) => (v < lo ? lo : v > hi ? hi : v);
@@ -116,7 +116,7 @@ function look(cat, r, s, t, dt, idle) {
   const free = idle && !busy(s) && !(ud.headAim?.w > 0) && !(ud.noticeAim?.w > 0);
   r.still = free ? r.still + dt : 0;
   const seed = ud.idleSeed ?? 0;
-  const on = r.still > GLANCE.still && slotEvent(seed, SALT, GLANCE.every, GLANCE.p, /** @type {number[]} */ (GLANCE.dur), t) >= 0;
+  const on = r.still > GLANCE.still && slotEvent(seed, SALTS.headGlance, GLANCE.every, GLANCE.p, /** @type {number[]} */ (GLANCE.dur), t) >= 0;
   if (on && !r.on && !(r.w > 0.01)) { r.armed = 0; r.target = null; r.tiltAt = -Infinity; around(s, note); }
   else if (on && r.armed >= 0) {
     r.armed += dt;
@@ -157,6 +157,6 @@ export function headLife(cat, state, t, moveSpeed, reducedMotion) {
   if (!want && r.w < 1e-3) { r.w = 0; return; }
   const k = r.w * (reducedMotion ? GLANCE.soft : 1);
   // a hair of tilt with every look, and now and then the curious tilt (headtilt.js)
-  turnHeadInPlace(cat, parts.head, r.up * k, r.yaw * k, (0.05 * drift(ud.idleSeed ?? 0, SALT + 1, 4.1, t) + tiltRoll(r, t, reducedMotion)) * k);
+  turnHeadInPlace(cat, parts.head, r.up * k, r.yaw * k, (0.05 * drift(ud.idleSeed ?? 0, SALTS.headRollDrift, 4.1, t) + tiltRoll(r, t, reducedMotion)) * k);
   ud.greeting = !!want && r.friend && state === 'follow';
 }

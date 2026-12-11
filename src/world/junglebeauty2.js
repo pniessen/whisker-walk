@@ -563,7 +563,7 @@ export function createJungleBeauty2({ scene = /** @type {THREE.Scene} */ (/** @t
       } else if (p.kind === 'rx') {
         rx.at(p.i, t, _cr); mSize[i] = _cr.size; mCol[i * 3] = _cr.rgb[0] * _cr.g; mCol[i * 3 + 1] = _cr.rgb[1] * _cr.g; mCol[i * 3 + 2] = _cr.rgb[2] * _cr.g; mPos[i * 3] = _cr.x; mPos[i * 3 + 1] = _cr.y; mPos[i * 3 + 2] = _cr.z; continue;
       } else if (p.kind === 'ng') {
-        nightPoint(p, t, N, catAt, hoot, _ng); x = _ng.x; y = _ng.y; z = _ng.z; g = _ng.g; mSize[i] = _ng.size;
+        nightPoint(/** @type {Parameters<typeof nightPoint>[0]} */ (/** @type {unknown} */ (p)), t, N, catAt, hoot, _ng); x = _ng.x; y = _ng.y; z = _ng.z; g = _ng.g; mSize[i] = _ng.size;
       } else if (p.kind === 'night') {
         const o = Math.max(bloomNow(t), N * (0.7 + 0.3 * Math.sin(t * 1.7 + p.s.x * 0.3))); const sm = o * o * (3 - 2 * o); const s = /** @type {ReturnType<typeof bloomSpots>[number]} */ (p.s);
         x = s.x; z = s.z; y = s.y + 0.25 + 0.15 * sm; g = sm * (p.halo ? 0.3 : 0.85 + 0.15 * Math.sin(t * 2.1 + p.i)); mSize[i] = p.size * (0.15 + 0.85 * sm);

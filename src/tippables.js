@@ -50,8 +50,10 @@ const CASCADE_RADIUS = 2.6;
 // The walk is iterative, so a long chain costs queue entries, not stack.
 const CASCADE_MAX_HOPS = 2;
 
+/** @param {number} color */
 const mat = (color) => litMaterial(color);
 
+/** @param {string} kind */
 function buildTippable(kind) {
   const g = new THREE.Group();
   if (kind === 'pot') {
@@ -86,6 +88,7 @@ function buildTippable(kind) {
 // shared mutation for tipping an entry, used by both tip(e) (caller already
 // has the entry, e.g. from nearest()) and tipById(id) (remote events only
 // carry the id over the wire)
+/** @param {{ tipped: boolean, anim: number }} e */
 function tipEntry(e) {
   if (e.tipped) return false;
   e.tipped = true;
@@ -103,10 +106,12 @@ function tipEntry(e) {
 // call, so both co-walkers derive the same id for the same prop. Co-walk tips
 // travel by id, so a page-lifetime counter would send a remote tip to the
 // wrong prop whenever the two devices had taken different numbers of walks.
+/** @param {THREE.Object3D} scene @param {{ x: number, z: number, kind: string, prompt?: string, build?: () => THREE.Group }[]} spots @param {{ getState?: () => unknown, ground?: { y: (x: number, z: number) => number, flat?: boolean } }} [opts] */
 export function createTippables(scene, spots, opts = {}) {
   const getState = typeof opts.getState === 'function' ? opts.getState : () => null;
   const bigSwat = () => hasSkill(getState(), BIG_SWAT_ID);
   const ground = opts.ground ?? FLAT_GROUND; // Gorge part 1: props stand on it
+  /** @type {{ id: string, kind?: string, group: THREE.Group, tipped: boolean, anim: number, gy: number, prompt: string | null }[]} */
   const list = [];
   spots.forEach((spot, i) => {
     const group = typeof spot.build === 'function' ? spot.build() : buildTippable(spot.kind);
@@ -125,6 +130,7 @@ export function createTippables(scene, spots, opts = {}) {
   // props sitting inside each other's CASCADE_RADIUS therefore settle instead
   // of bouncing the chain back and forth — the failure mode this shape exists
   // to prevent.
+  /** @param {(typeof list)[number]} origin */
   function cascadeFrom(origin) {
     let frontier = [origin];
     for (let hop = 0; hop < CASCADE_MAX_HOPS && frontier.length; hop++) {
@@ -147,8 +153,9 @@ export function createTippables(scene, spots, opts = {}) {
     // this call, so widening it here silently re-prioritises the whole prompt
     // chain (see the CASCADE_RADIUS note above). Big Swat's reach lives in
     // cascadeFrom, where it cannot shadow another interaction.
+    /** @param {THREE.Vector3} pos @param {number} maxDist */
     nearest(pos, maxDist) {
-      let best = null;
+      let best = /** @type {(typeof list)[number] | null} */ (null);
       let bestD = maxDist;
       for (const e of list) {
         if (e.tipped) continue;
@@ -172,6 +179,7 @@ export function createTippables(scene, spots, opts = {}) {
     // ability earned by tipping 40 things must not make tipping score less.
     // The diff lives at the call site rather than in a richer return value so
     // this contract stays the boolean every other caller already expects.
+    /** @param {(typeof list)[number]} e */
     tip(e) {
       if (!tipEntry(e)) return false;
       if (bigSwat()) cascadeFrom(e);
@@ -182,10 +190,12 @@ export function createTippables(scene, spots, opts = {}) {
     // so cascading here would knock down props the sender still sees standing
     // and can still swat. Whether the SENDER had the ability is unknowable
     // without a protocol change, which the spec's non-goals rule out.
+    /** @param {string} id */
     tipById(id) {
       const e = list.find((x) => x.id === id);
       return e ? tipEntry(e) : false;
     },
+    /** @param {number} dt */
     update(dt) {
       for (const e of list) {
         if (!e.tipped || e.anim <= 0) continue;

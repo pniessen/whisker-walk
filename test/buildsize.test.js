@@ -64,6 +64,13 @@ describe('start-up and places in a built manifest', () => {
     expect(precacheManifest(['assets/a.js', 'assets/b.js', 'assets/c.js']).build).not.toBe(a.build);
     expect(a.build).toMatch(/^[0-9a-f]{12}$/);
   });
+  // The precache holds assets/ only, so the start screen's logo gets there by being imported (a public/ URL would not be).
+  it("the header logo is imported, so the build puts it in assets/, never inlined", () => {
+    const src = readSource('src/ui/homerender.js');
+    expect(src).toContain("import logoUrl from './logo-header.svg?no-inline';");
+    expect(src).not.toContain('}logo-header.svg');
+    expect(readSource('src/ui/logo-header.svg')).toContain('<svg');
+  });
 });
 
 describe('the TV chunk guard', () => {
@@ -142,7 +149,7 @@ describe('the skill trials chunk guard', () => {
 });
 
 describe('the walk extras chunk guard', () => {
-  const walkM = { ...M, 'src/game/walkextras.js': { file: 'assets/walkextras.js', isDynamicEntry: true, imports: ['_three.js'] }, 'src/game/walkscene.js': { file: 'assets/walkscene.js', isDynamicEntry: true }, 'src/game/walklive.js': { file: 'assets/walklive.js', isDynamicEntry: true }, 'src/game/walkcombat.js': { file: 'assets/walkcombat.js', isDynamicEntry: true }, 'src/game/walkscenery.js': { file: 'assets/walkscenery.js', isDynamicEntry: true }, 'src/game/walksocial.js': { file: 'assets/walksocial.js', isDynamicEntry: true }, 'src/game/walkrival.js': { file: 'assets/walkrival.js', isDynamicEntry: true } };
+  const walkM = { ...M, 'src/game/walkextras.js': { file: 'assets/walkextras.js', isDynamicEntry: true, imports: ['_three.js'] }, 'src/game/walkscene.js': { file: 'assets/walkscene.js', isDynamicEntry: true }, 'src/game/walklive.js': { file: 'assets/walklive.js', isDynamicEntry: true }, 'src/game/walkcombat.js': { file: 'assets/walkcombat.js', isDynamicEntry: true }, 'src/game/walkscenery.js': { file: 'assets/walkscenery.js', isDynamicEntry: true }, 'src/game/walksocial.js': { file: 'assets/walksocial.js', isDynamicEntry: true }, 'src/game/walkrival.js': { file: 'assets/walkrival.js', isDynamicEntry: true }, 'src/game/walkcore.js': { file: 'assets/walkcore.js', isDynamicEntry: true } };
   it('a walk-extras chunk that is lazy passes, with its own 30 kB ceiling', () => {
     expect(lazyProblems(walkM, WALK_ENTRY_MODULES)).toEqual([]);
     expect(WALK_GZIP_CEILING_KB).toBe(30);
@@ -152,7 +159,7 @@ describe('the walk extras chunk guard', () => {
     expect(lazyProblems(bad, WALK_ENTRY_MODULES)[0]).toMatch(/src\/game\/walkextras\.js/);
   });
   it('guards the scene and live chunks too', () => {
-    for (const mod of ['src/game/walkscene.js', 'src/game/walklive.js', 'src/game/walkcombat.js', 'src/game/walkscenery.js', 'src/game/walksocial.js', 'src/game/walkrival.js']) {
+    for (const mod of ['src/game/walkscene.js', 'src/game/walklive.js', 'src/game/walkcombat.js', 'src/game/walkscenery.js', 'src/game/walksocial.js', 'src/game/walkrival.js', 'src/game/walkcore.js']) {
       const bad = { ...walkM, 'index.html': { ...walkM['index.html'], imports: [...walkM['index.html'].imports, mod] } };
       expect(lazyProblems(bad, WALK_ENTRY_MODULES).join('\n')).toContain(mod);
     }
