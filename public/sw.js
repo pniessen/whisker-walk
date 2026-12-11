@@ -1,6 +1,6 @@
 // Whisker Walk service worker — offline app shell plus every file of a build.
-// Bump CACHE whenever the caching strategy changes; activate() wipes any
-// caches from a previous version. v2 (F6, places load on demand): the first
+// Bump CACHE whenever the caching strategy changes; activate() wipes this
+// game's caches from a previous version. v2 (F6, places load on demand): the first
 // F6 deploy drops the v1 cache. That costs nothing a child can see, because a
 // pre-F6 page carries every place in its main chunk (Rooftops aside, a dev
 // switch), so no open v1 page ever asks for a file only v1's cache held.
@@ -9,6 +9,11 @@
 // (vite.config.js), so every deploy changes its bytes and the browser installs
 // the new worker; the rest is byte-for-byte this file.
 const CACHE = 'whisker-v2';
+// The web address may be shared (every github.io site of one account), and so
+// is its cache storage: only names with this start are ever deleted, and every
+// lookup is in CACHE alone (fromCache), never the origin-wide caches.match.
+const CACHE_PREFIX = 'whisker-';
+const fromCache = (request) => caches.open(CACHE).then((cache) => cache.match(request));
 
 // self.registration.scope is the absolute URL this SW was registered under
 // ('http://host/' in dev, 'https://host/whisker-walk/' on Pages) — deriving
@@ -263,7 +268,8 @@ self.addEventListener('activate', (event) => {
   event.waitUntil(
     caches
       .keys()
-      .then((keys) => Promise.all(keys.filter((key) => key !== CACHE).map((key) => caches.delete(key))))
+      .then((keys) => keys.filter((key) => key.startsWith(CACHE_PREFIX) && key !== CACHE))
+      .then((old) => Promise.all(old.map((key) => caches.delete(key))))
       .then(() => (installListed ? pruneAssets() : undefined))
       .catch(() => {})
       .then(() => self.clients.claim())
@@ -287,7 +293,7 @@ self.addEventListener('fetch', (event) => {
     // fall back to the cached shell when offline.
     // If the network has not answered in NAV_TIMEOUT, answer with the cached
     // shell (a slow answer that arrives later is still cached, never an error).
-    const cachedShell = () => caches.match(request).then((cached) => cached || caches.match(INDEX));
+    const cachedShell = () => fromCache(request).then((cached) => cached || fromCache(INDEX));
     const network = fetch(request).then((response) => {
       if (response.ok) {
         const copy = response.clone();
@@ -315,7 +321,7 @@ self.addEventListener('fetch', (event) => {
     // Hashed build assets are immutable — cache-first, network as fallback.
     // No prune here: pruning follows activate and a top-up.
     event.respondWith(
-      caches.match(request).then(
+      fromCache(request).then(
         (cached) =>
           cached ||
           fetch(request).then((response) => {
@@ -341,6 +347,6 @@ self.addEventListener('fetch', (event) => {
         }
         return response;
       })
-      .catch(() => caches.match(request))
+      .catch(() => fromCache(request))
   );
 });
