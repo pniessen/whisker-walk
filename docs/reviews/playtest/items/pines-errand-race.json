@@ -29,6 +29,42 @@
    ],
    "pageErrors": [],
    "error": null
+  },
+  {
+   "n": 2,
+   "date": "2026-12-11",
+   "result": "stuck",
+   "stuck": [
+    1
+   ],
+   "why": "",
+   "done": false,
+   "actions": 57,
+   "steps": [
+    {
+     "step": 0,
+     "kind": "find",
+     "result": "confused",
+     "actions": 17
+    }
+   ],
+   "barriers": [
+    {
+     "step": 1,
+     "kind": "errand",
+     "meant": null,
+     "think": "I keep seeing these blue paw prints. Maybe they lead to someone who needs help.",
+     "see": "Blue paw prints go off to the right. Sardine has gone.",
+     "screen": "WORDS ON THE SCREEN:\n- 741\n- The Pines and Swamp\n- ✓ Spot 4 animals — 4/4\n- ○ Take 2 photos — 0/2\n- Press C. Point at an animal. Click.\n- ○ Say hello to 3 cats — 2/3\n- ←↑↓→/WASD move · Space jump · E do it · V meow · C photo · Esc pause\n- 🦘\n- 🌊\n- 👃\n- 🐱\n\nSOUNDS SINCE YOUR LAST TURN:\n- (none)",
+     "tries": "turn left 18, hold w 3.5, turn right 17, hold w 1.8, turn right 32, hold w 1.7, turn right 155, hold w+d 0.5, hold w 2.2, turn right 65",
+     "picture": "pines-errand-race-step2.jpg",
+     "gate": [],
+     "holding": null,
+     "otherJob": null
+    }
+   ],
+   "pageErrors": [],
+   "error": null
   }
  ]
 }
