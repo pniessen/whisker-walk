@@ -71,3 +71,42 @@ Player actions: 112.
 - The player saw: Pick up the candle!
 - Last tries: hold w 1.4, hold d 0.4, click Wear it, press v, turn right 70, turn right 22, hold w 1.8, turn right 22, hold w 1.2, press e
 - Picture: ![barrier 2](../pictures/story-snowville-step3.jpg)
+
+## Run 3, 2026-12-11: stuck
+
+Job watched: `story-snowville`. Player: claude-sonnet-5-5 with only the screen, its words and sound captions. The job was finished (blocked steps were moved on by the judge).
+
+Player actions: 98. 
+
+### Steps
+
+| Step | What it asks | Result | Actions |
+|---|---|---|---|
+| 1 | Find the trouble: walk up to whoever needs help, so the job starts | done unaided | 8 |
+| 2 | The story's next step | **BLOCKED** | 25 |
+| 3 | The story's next step | **BLOCKED** | 25 |
+| 4 | The story's next step | **BLOCKED** | 25 |
+| 5 | The story's next step | done unaided | 7 |
+| 6 | The story's next step | done unaided | 1 |
+| 7 | The story's next step | done unaided | 3 |
+| 8 | The story's next step | done unaided | skipped over |
+
+### Barriers
+
+#### Barrier 1: step 2, The story's next step
+- The player believed: So I should go the opposite way.
+- The player saw: The pin got farther away when I walked that way.
+- Last tries: turn right 35, hold w 0.8, turn right 50, hold w 1, turn right 45, hold w 1.2, turn right 90, turn right 90, hold w+d 1.2, turn right 180
+- Picture: ![barrier 1](../pictures/story-snowville-step2.jpg)
+
+#### Barrier 2: step 3, The story's next step
+- The player believed: Go to the lantern.
+- The player saw: Facing pin.
+- Last tries: turn right 90, hold w 2.5, turn right 65, hold w 1, press e, wait 3, turn right 70, hold w 1.3, turn right 30, hold w 1.2
+- Picture: ![barrier 2](../pictures/story-snowville-step3.jpg)
+
+#### Barrier 3: step 4, The story's next step
+- The player believed: I'm probably not close enough. Go right up to the post.
+- The player saw: Nothing happened. The lamp post is a bit ahead and right. I still hold the candle.
+- Last tries: wait 4, hold w 2.5, turn left 75, hold w 1.5, turn left 100, turn right 20, hold w 1.5, press e, wait 3, turn right 22
+- Picture: ![barrier 3](../pictures/story-snowville-step4.jpg)
