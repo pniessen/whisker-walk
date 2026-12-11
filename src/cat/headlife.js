@@ -5,14 +5,15 @@
 // then turns her head to something near (another cat, a person, a critter that is moving), holds it a moment and
 // looks back. Never while anything is going on (busy below), never over a job's or a stallholder's own look
 // (cat/headaim.js). The head turns about the middle of its own box (cat/turn.js turnHeadInPlace), so it stays where it was on the ground. Standing and looking at a cat or a
-// person, her tail goes up in greeting (cat/taillife.js reads userData.greeting).
+// person, her tail goes up in greeting (cat/taillife.js reads userData.greeting). WALKING toward one, it goes up too
+// (approach below writes userData.approach: the friend's distance, else 0).
 //
 // Her own cat is the one the walk marks (game/avatar.js: userData.walkOf answers the walk session). When she glances
 // is the idle life's seeded slots; whom, the nearest thing in front. One record per cat; no per-frame allocation.
 
 import * as THREE from 'three';
 import { turnHeadInPlace } from './turn.js';
-import { slotEvent, drift } from './idlelife.js';
+import { slotEvent, drift, coin, seedOf } from './idlelife.js';
 import { SALTS } from './salts.js';
 
 export const GLANCE = Object.freeze({
@@ -25,6 +26,24 @@ export const GLANCE = Object.freeze({
   maxYaw: 0.75, maxUp: 0.3, maxDown: 0.2,
   in: 0.16, out: 0.2, quit: 0.07, // the ease's time constants: turning, turning back, and when something comes up
   soft: 0.6, // reduced motion: the turn's share, and the eases that much slower
+});
+
+// The tail-up approach (cat motion round 7). A friend ahead and getting nearer is noticed; the choice to greet them
+// tail up is a seeded coin made once per approach and held to its end.
+export const APPROACH = Object.freeze({
+  every: 0.25, // s between looks for a friend
+  near: 1.2, far: 4.5, // m: where one is noticed
+  keep: 0.2, // m beyond far before one already noticed is let go
+  cone: 0.5, // rad off her nose
+  beside: 1, // m: nearer than this a friend is only let go once behind her
+  close: 0.05, // m nearer since the last look
+  recede: 0.5, // m back from the nearest it got: the friend has gone
+  // m/s: above every cat's walk (catstats/effects.js paceFor), below the zoomies. The design said 1.6, a stray's pace,
+  // which her own cat is over at every full step.
+  maxSpeed: 4.8,
+  p: 0.7, // the share of approaches made tail up
+  linger: 2, // s the tail stays up after she stops: the standing greeting needs about a second to begin
+  again: 2, // s: the same friend found again this soon is the same approach
 });
 
 const IDLE_STATES = new Set(['follow', 'perch', 'requestPet']);
@@ -42,6 +61,7 @@ const clamp = (/** @type {number} */ v, /** @type {number} */ lo, /** @type {num
  *   job?: { active?: boolean, done?: boolean, over?: boolean } | null, critters?: { list?: (Held & { type?: string, hidden?: boolean, scratch?: unknown })[] },
  *   remotes?: { list?: Held[] }, clanCats?: { list?: Held[] }, strayCats?: { strays?: Held[] }, denCats?: { list?: Held[] }, farm?: { groups?: Seen[] } }} Walk
  * @typedef {{ t: number, still: number, w: number, yaw: number, up: number, on: boolean, armed: number, target: Seen | null, rise: number, friend: boolean }} HeadRecord
+ * @typedef {{ to: Seen | null, last: Seen | null, lostAt: number, count: number, carry: boolean, min: number, stop: number, looked: number, look: number, listed: boolean, d: WeakMap<Seen, number>, at: WeakMap<Seen, number> }} ApproachRecord
  */
 
 // Anything going on that is hers to attend to: no glance then.
@@ -56,12 +76,18 @@ export function busy(s) {
   return false;
 }
 
+/** @param {Held[] | undefined} cats @param {(o: Seen, up: number, friend: boolean, moving: boolean) => void} see */
+function seeCats(cats, see) {
+  if (cats) for (let i = 0; i < cats.length; i++) { const g = cats[i].group; if (g) see(g, 0.45, true, false); }
+}
+
 // Every thing near enough to look at, to `see` (thing, its eye height over its feet, is it a cat or a person, must it move).
 /** @param {Walk} s @param {(o: Seen, up: number, friend: boolean, moving: boolean) => void} see */
 function around(s, see) {
-  for (const cats of [s.remotes?.list, s.clanCats?.list, s.strayCats?.strays, s.denCats?.list]) {
-    if (cats) for (let i = 0; i < cats.length; i++) { const g = cats[i].group; if (g) see(g, 0.45, true, false); }
-  }
+  seeCats(s.remotes?.list, see); // one call each, no array: this is walked while she walks (approach below)
+  seeCats(s.clanCats?.list, see);
+  seeCats(s.strayCats?.strays, see);
+  seeCats(s.denCats?.list, see);
   const critters = s.critters?.list;
   if (critters) for (let i = 0; i < critters.length; i++) {
     const c = critters[i];
@@ -132,6 +158,54 @@ function look(cat, r, s, t, dt, idle) {
   return free;
 }
 
+// The approach's scratch, as the glance's above.
+let _rec = /** @type {ApproachRecord | null} */ (null), _found = /** @type {Seen | null} */ (null), _near = 0;
+/** how far off her nose o is (rad) @param {THREE.Object3D} cat @param {Seen} o */
+const bearing = (cat, o) => Math.abs(wrap(Math.atan2(cat.position.x - o.position.x, cat.position.z - o.position.z) - cat.rotation.y));
+/** @param {Seen} o @param {number} _lift @param {boolean} friend */
+function spot(o, _lift, friend) {
+  const cat = /** @type {THREE.Object3D} */ (_cat), u = /** @type {ApproachRecord} */ (_rec);
+  if (!friend || o === cat || o.visible === false) return;
+  if (o === u.to) u.listed = true;
+  const d = Math.hypot(o.position.x - cat.position.x, o.position.z - cat.position.z);
+  const closing = u.at.get(o) === u.look - 1 && /** @type {number} */ (u.d.get(o)) - d >= APPROACH.close;
+  u.d.set(o, d);
+  u.at.set(o, u.look);
+  if (closing && d >= APPROACH.near && d <= APPROACH.far && d < _near && Math.abs(o.position.y - cat.position.y) <= 2 && bearing(cat, o) <= APPROACH.cone) { _near = d; _found = o; }
+}
+
+/** The approach is over. @param {THREE.Object3D} cat @param {ApproachRecord} u @param {number} t */
+function letGo(cat, u, t) {
+  if (u.to) { u.last = u.to; u.lostAt = t; u.to = null; }
+  cat.userData.approach = 0;
+}
+
+/** Is she walking up to a friend? Writes userData.approach. @param {THREE.Object3D} cat @param {Walk} s @param {number} t @param {number} dt @param {string} state @param {number} moveSpeed */
+function approach(cat, s, t, dt, state, moveSpeed) {
+  const ud = cat.userData, A = APPROACH;
+  const u = /** @type {ApproachRecord} */ (ud.tailUp ??= { to: null, last: null, lostAt: -1e9, count: 0, carry: false, min: 0, stop: 0, looked: -1e9, look: 0, listed: false, d: new WeakMap(), at: new WeakMap() });
+  const walking = moveSpeed > 0.1;
+  if (state !== 'follow' || !(dt > 0) || !(moveSpeed < A.maxSpeed) || (!walking && !u.to) || busy(s)) { letGo(cat, u, t); return; }
+  if (!(t >= u.looked && t - u.looked < A.every)) {
+    u.looked = t; u.look++; u.listed = false;
+    _cat = cat; _rec = u; _found = null; _near = Infinity;
+    around(s, spot);
+    if (u.to && !u.listed) letGo(cat, u, t);
+    else if (!u.to && _found && walking) {
+      if (_found !== u.last || t - u.lostAt > A.again) u.carry = coin((ud.idleSeed ??= seedOf(cat)), SALTS.tailUp, ++u.count) < A.p;
+      u.to = _found; u.min = _near; u.stop = 0;
+    }
+    _cat = null; _rec = null; _found = null;
+  }
+  const o = u.to;
+  if (!o) { ud.approach = 0; return; }
+  const d = Math.hypot(o.position.x - cat.position.x, o.position.z - cat.position.z);
+  u.min = Math.min(u.min, d);
+  u.stop = walking ? 0 : u.stop + dt;
+  if (o.visible === false || d > A.far + A.keep || d > u.min + A.recede || u.stop > A.linger || bearing(cat, o) > (d < A.beside ? Math.PI / 2 : A.cone)) { letGo(cat, u, t); return; }
+  ud.approach = u.carry ? Math.max(d, 0.01) : 0;
+}
+
 /** The head's life, after pose() and its fits, before the neck is fitted. Her own cat only. @param {THREE.Object3D} cat @param {string} state @param {number} t @param {number} moveSpeed @param {boolean} reducedMotion */
 export function headLife(cat, state, t, moveSpeed, reducedMotion) {
   const ud = cat.userData, parts = ud.parts;
@@ -144,6 +218,7 @@ export function headLife(cat, state, t, moveSpeed, reducedMotion) {
   const jumped = !(dt >= 0 && dt <= 0.25);
   if (jumped) { r.still = 0; r.w = 0; r.target = null; r.armed = -1; r.on = false; dt = 0; }
   r.t = t;
+  approach(cat, s, t, dt, state, moveSpeed); // a clock jump (dt 0) ends it
 
   if (!IDLE_STATES.has(state)) { r.w = 0; r.still = 0; r.target = null; r.armed = -1; r.on = false; return; } // the pose's own head from the first frame
   const free = look(cat, r, s, t, dt, moveSpeed <= 0.1);
