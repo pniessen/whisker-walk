@@ -2,6 +2,7 @@
 // HERE (a ceiling row, a source-pin row, a describe block of behaviour rows), not a new test file.
 // The pass blocks below were folded from treehousebeauty3-35 and treehousepolish2-3. Every case sets its hour and date
 // through ctx, never the system clock (the "system clock" row proves it).
+import { eachRow } from './helpers/eachrow.js';
 import { describe, it, expect, beforeAll, vi } from 'vitest';
 import * as THREE from 'three';
 import { stubCanvasDocument } from './helpers/canvas.js';
@@ -42,6 +43,9 @@ const M_treehouseparts = await import('../src/world/treehouseparts.js');
 
 // The whole frame (build plus life), ceilings at today's values. Lower them when the area gets cheaper; never raise.
 const CEILINGS = [['meshes', 23], ['casters', 1], ['triangles', 60413]];
+/** Rows each pass adds to one table test at the foot of this file. @type {Record<'cells' | 'hours', [string, () => void][]>} */
+const EVERY_PASS = { cells: [], hours: [] };
+
 describe('budget ceilings', () => {
   let whole;
   beforeAll(() => { whole = measureWithLife(build).whole; });
@@ -70,12 +74,12 @@ const PINS = [
   ['treehousetrim', null],
 ];
 describe('source pins', () => {
-  it.each(PINS)('%s: words honest, forbidden code absent', (name, forbidden) => {
+  it('every source file: words honest, forbidden code absent', () => eachRow(PINS, (r) => r[0], ([name, forbidden]) => {
     const src = readSource(`src/world/${name}.js`);
     expect(src.length).toBeGreaterThan(100);
     for (const w of WORDS) expect(src.toLowerCase(), name).not.toContain(w);
     if (forbidden) expect(src).not.toMatch(forbidden);
-  });
+  }), 120000);
 });
 
 // The passes used to repeat every case under three system clocks. One row instead: everything the village's fest layer
@@ -1798,10 +1802,10 @@ describe('beauty pass 31', () => {
   const fl = (m, i0, n, t1, step = 0.25, at = WALK) => { const o = { seen: 0, ys: [], cells: new Set() }; for (let t = 0; t < t1; t += step) { m.fest.update(t, step, at); let c = 0; for (let j = 0; j < n; j++) { const s = slot(m, i0 + j); if (s.a > 0.5) { c++; o.cells.add(s.cell); o.ys.push(s.y); } } if (c) o.seen++; } return o; };
   const scan = (m, slotI, t1, step = 0.25, at = WALK) => { const o = { seen: 0, cells: new Set(), xs: [], ys: [], sc: new Set() }; for (let t = 0; t < t1; t += step) { m.fest.update(t, step, at); const s = slot(m, slotI); if (s.a > 0.5) { o.seen++; o.cells.add(s.cell); o.xs.push(s.x); o.ys.push(s.y); o.sc.add(s.sc); } } return o; };
 
-  it('one more slot, two more cells, read from the exported constants', () => {
+  EVERY_PASS.cells.push(['beauty pass 31', () => {
     const m = mk('high', false, 1); expect(art(m).geometry.attributes.aCell.count).toBe(N.ART.slots); expect(N.ART.turtle).toBe(57); expect(N.ART.cells).toBeGreaterThan(49); expect(N.ART.cells).toBeLessThanOrEqual(64);
     expect(m.scene.children.length).toBe(5); expect(art(m).material.map.isDataTexture).toBeFalsy(); expect(art(m).material.blending).toBe(THREE.NormalBlending); expect(art(m).castShadow).toBe(false);
-  });
+  }]);
 
   it('the turtle (cells 48-49) walks by day in spring, summer and autumn, moving west to east; never in winter, at night or in reduced motion', () => {
     for (const sd of [0, 1, 2]) {
@@ -1818,10 +1822,10 @@ describe('beauty pass 31', () => {
     expect(tucked).toBeGreaterThan(5); expect(walked).toBeGreaterThan(20);
   });
 
-  it('is the same at every hour for reduced motion, and the walk hides it on the bare rung', () => {
+  EVERY_PASS.hours.push(['beauty pass 31', () => {
     const m = mk('high', false, 1, 12.5); setBareGate(THREE.Points, true, m.scene); try { expect(art(m).visible).toBe(false); } finally { setBareGate(THREE.Points, false); }
     for (const h of [6.5, 12.5, 23.5]) expect(scan(mk('high', true, 1, h), N.ART.turtle, 300).seen).toBe(0);
-  });
+  }]);
 });
 
 // The Treehouse, beauty pass 32: a file of three ants carries leaf-pieces across the clearing's south-east by day (not winter) and halts while she is close; the turtle now shares the ants' walker and behaves as before.
@@ -1843,10 +1847,10 @@ describe('beauty pass 32', () => {
   const fl = (m, i0, n, t1, step = 0.25, at = WALK) => { const o = { seen: 0, ys: [], cells: new Set() }; for (let t = 0; t < t1; t += step) { m.fest.update(t, step, at); let c = 0; for (let j = 0; j < n; j++) { const s = slot(m, i0 + j); if (s.a > 0.5) { c++; o.cells.add(s.cell); o.ys.push(s.y); } } if (c) o.seen++; } return o; };
   const scan = (m, slotI, t1, step = 0.25, at = WALK) => { const o = { seen: 0, cells: new Set(), xs: [], ys: [], sc: new Set() }; for (let t = 0; t < t1; t += step) { m.fest.update(t, step, at); const s = slot(m, slotI); if (s.a > 0.5) { o.seen++; o.cells.add(s.cell); o.xs.push(s.x); o.ys.push(s.y); o.sc.add(s.sc); } } return o; };
 
-  it('one more slot, two more cells, read from the exported constants', () => {
+  EVERY_PASS.cells.push(['beauty pass 32', () => {
     const m = mk('high', false, 1); expect(art(m).geometry.attributes.aCell.count).toBe(N.ART.slots); expect(N.ART.ants).toBe(58); expect(N.ART.cells).toBeGreaterThan(51); expect(N.ART.cells).toBeLessThanOrEqual(64);
     expect(m.scene.children.length).toBe(5); expect(art(m).material.map.isDataTexture).toBeFalsy(); expect(art(m).material.blending).toBe(THREE.NormalBlending); expect(art(m).castShadow).toBe(false);
-  });
+  }]);
 
   it('the ants (cells 50-51) walk by day in spring, summer and autumn, west to east, swapping legs; never in winter, at night or in reduced motion', () => {
     for (const sd of [0, 1, 2]) {
@@ -1863,10 +1867,10 @@ describe('beauty pass 32', () => {
     expect(still50).toBeGreaterThan(5); expect(moved).toBeGreaterThan(20); expect(tucked).toBe(0);
   });
 
-  it('is the same at every hour for reduced motion, and the walk hides it on the bare rung', () => {
+  EVERY_PASS.hours.push(['beauty pass 32', () => {
     const m = mk('high', false, 1, 12.5); setBareGate(THREE.Points, true, m.scene); try { expect(art(m).visible).toBe(false); } finally { setBareGate(THREE.Points, false); }
     for (const h of [6.5, 12.5, 23.5]) expect(scan(mk('high', true, 1, h), N.ART.ants, 300).seen).toBe(0);
-  });
+  }]);
 });
 
 // The Treehouse, beauty pass 33: a dung beetle pushes a big ball across the clearing's south by day (not winter) and halts while she is close; the ants and the turtle behave as before.
@@ -1888,10 +1892,10 @@ describe('beauty pass 33', () => {
   const fl = (m, i0, n, t1, step = 0.25, at = WALK) => { const o = { seen: 0, ys: [], cells: new Set() }; for (let t = 0; t < t1; t += step) { m.fest.update(t, step, at); let c = 0; for (let j = 0; j < n; j++) { const s = slot(m, i0 + j); if (s.a > 0.5) { c++; o.cells.add(s.cell); o.ys.push(s.y); } } if (c) o.seen++; } return o; };
   const scan = (m, slotI, t1, step = 0.25, at = WALK) => { const o = { seen: 0, cells: new Set(), xs: [], ys: [], sc: new Set() }; for (let t = 0; t < t1; t += step) { m.fest.update(t, step, at); const s = slot(m, slotI); if (s.a > 0.5) { o.seen++; o.cells.add(s.cell); o.xs.push(s.x); o.ys.push(s.y); o.sc.add(s.sc); } } return o; };
 
-  it('one more slot, two more cells, read from the exported constants', () => {
+  EVERY_PASS.cells.push(['beauty pass 33', () => {
     const m = mk('high', false, 1); expect(art(m).geometry.attributes.aCell.count).toBe(N.ART.slots); expect(N.ART.beetle).toBe(59); expect(N.ART.cells).toBeGreaterThan(53); expect(N.ART.cells).toBeLessThanOrEqual(64);
     expect(m.scene.children.length).toBe(5); expect(art(m).material.map.isDataTexture).toBeFalsy(); expect(art(m).material.blending).toBe(THREE.NormalBlending); expect(art(m).castShadow).toBe(false);
-  });
+  }]);
 
   it('the beetle (cells 52-53) walk by day in spring, summer and autumn, west to east, swapping legs; never in winter, at night or in reduced motion', () => {
     for (const sd of [0, 1, 2]) {
@@ -1908,10 +1912,10 @@ describe('beauty pass 33', () => {
     expect(still50).toBeGreaterThan(5); expect(moved).toBeGreaterThan(20); expect(tucked).toBe(0);
   });
 
-  it('is the same at every hour for reduced motion, and the walk hides it on the bare rung', () => {
+  EVERY_PASS.hours.push(['beauty pass 33', () => {
     const m = mk('high', false, 1, 12.5); setBareGate(THREE.Points, true, m.scene); try { expect(art(m).visible).toBe(false); } finally { setBareGate(THREE.Points, false); }
     for (const h of [6.5, 12.5, 23.5]) expect(scan(mk('high', true, 1, h), N.ART.beetle, 300).seen).toBe(0);
-  });
+  }]);
 });
 
 // The Treehouse, beauty pass 34: a grasshopper sits and leaps through the clearing's south-east grass on summer and autumn days, hopping away fast if she comes close; the beetle, ants and turtle behave as before.
@@ -1933,10 +1937,10 @@ describe('beauty pass 34', () => {
   const fl = (m, i0, n, t1, step = 0.25, at = WALK) => { const o = { seen: 0, ys: [], cells: new Set() }; for (let t = 0; t < t1; t += step) { m.fest.update(t, step, at); let c = 0; for (let j = 0; j < n; j++) { const s = slot(m, i0 + j); if (s.a > 0.5) { c++; o.cells.add(s.cell); o.ys.push(s.y); } } if (c) o.seen++; } return o; };
   const scan = (m, slotI, t1, step = 0.25, at = WALK) => { const o = { seen: 0, cells: new Set(), xs: [], ys: [], sc: new Set() }; for (let t = 0; t < t1; t += step) { m.fest.update(t, step, at); const s = slot(m, slotI); if (s.a > 0.5) { o.seen++; o.cells.add(s.cell); o.xs.push(s.x); o.ys.push(s.y); o.sc.add(s.sc); } } return o; };
 
-  it('one more slot, two more cells, read from the exported constants', () => {
+  EVERY_PASS.cells.push(['beauty pass 34', () => {
     const m = mk('high', false, 1); expect(art(m).geometry.attributes.aCell.count).toBe(N.ART.slots); expect(N.ART.hopper).toBe(60); expect(N.ART.cells).toBeGreaterThan(55); expect(N.ART.cells).toBeLessThanOrEqual(64);
     expect(m.scene.children.length).toBe(5); expect(art(m).material.map.isDataTexture).toBeFalsy(); expect(art(m).material.blending).toBe(THREE.NormalBlending); expect(art(m).castShadow).toBe(false);
-  });
+  }]);
 
   it('the grasshopper (cells 54-55) hops east by day in summer and autumn, sitting then leaping; never in spring, winter, at night or in reduced motion', () => {
     for (const sd of [1, 2]) {
@@ -1955,10 +1959,10 @@ describe('beauty pass 34', () => {
     expect(scan(mk('high', false, 1, 12.5), N.ART.ants, 4000).seen).toBeGreaterThan(20);
   });
 
-  it('is the same at every hour for reduced motion, and the walk hides it on the bare rung', () => {
+  EVERY_PASS.hours.push(['beauty pass 34', () => {
     const m = mk('high', false, 1, 12.5); setBareGate(THREE.Points, true, m.scene); try { expect(art(m).visible).toBe(false); } finally { setBareGate(THREE.Points, false); }
     for (const h of [6.5, 12.5, 23.5]) expect(scan(mk('high', true, 1, h), N.ART.hopper, 300).seen).toBe(0);
-  });
+  }]);
 });
 
 // The Treehouse, beauty pass 35: a toad sits in the clearing's south-west at dusk and by night (not winter), puffing its throat, and hops west away if she comes close; the grasshopper behaves as before.
@@ -1980,10 +1984,10 @@ describe('beauty pass 35', () => {
   const fl = (m, i0, n, t1, step = 0.25, at = WALK) => { const o = { seen: 0, ys: [], cells: new Set() }; for (let t = 0; t < t1; t += step) { m.fest.update(t, step, at); let c = 0; for (let j = 0; j < n; j++) { const s = slot(m, i0 + j); if (s.a > 0.5) { c++; o.cells.add(s.cell); o.ys.push(s.y); } } if (c) o.seen++; } return o; };
   const scan = (m, slotI, t1, step = 0.25, at = WALK) => { const o = { seen: 0, cells: new Set(), xs: [], ys: [], sc: new Set() }; for (let t = 0; t < t1; t += step) { m.fest.update(t, step, at); const s = slot(m, slotI); if (s.a > 0.5) { o.seen++; o.cells.add(s.cell); o.xs.push(s.x); o.ys.push(s.y); o.sc.add(s.sc); } } return o; };
 
-  it('one more slot, two more cells, read from the exported constants', () => {
+  EVERY_PASS.cells.push(['beauty pass 35', () => {
     const m = mk('high', false, 1); expect(art(m).geometry.attributes.aCell.count).toBe(N.ART.slots); expect(N.ART.toad).toBe(N.ART.slots - 1); expect(N.ART.cells).toBeGreaterThan(57); expect(N.ART.cells).toBeLessThanOrEqual(64);
     expect(m.scene.children.length).toBe(5); expect(art(m).material.map.isDataTexture).toBeFalsy(); expect(art(m).material.blending).toBe(THREE.NormalBlending); expect(art(m).castShadow).toBe(false);
-  });
+  }]);
 
   it('the toad (cells 56-57) sits and puffs at dusk and by night in spring, summer and autumn; never in winter, by day or in reduced motion', () => {
     for (const sd of [0, 1, 2]) {
@@ -2002,10 +2006,10 @@ describe('beauty pass 35', () => {
     expect(scan(mk('high', false, 1, 12.5), N.ART.hopper, 4000).seen).toBeGreaterThan(20);
   });
 
-  it('is the same at every hour for reduced motion, and the walk hides it on the bare rung', () => {
+  EVERY_PASS.hours.push(['beauty pass 35', () => {
     const m = mk('high', false, 1, 12.5); setBareGate(THREE.Points, true, m.scene); try { expect(art(m).visible).toBe(false); } finally { setBareGate(THREE.Points, false); }
     for (const h of [6.5, 12.5, 23.5]) expect(scan(mk('high', true, 1, h), N.ART.toad, 300).seen).toBe(0);
-  });
+  }]);
 });
 
 // The Treehouse village, beauty round two (2026-11-27): realistic trees, shrubs, canopy lumps, house dressing, grass and organic sun shafts.
@@ -2586,3 +2590,8 @@ describe('the budget: low-poly cats, one mesh each, inside the village row', () 
   });
 });
 }
+
+describe('every pass', () => {
+  it('one more slot, two more cells, read from the exported constants', () => eachRow(EVERY_PASS.cells, (r) => r[0], (r) => { M_treehousecaps.resetVoices(); M_treehousecaps.setEvents({}); r[1](); }, { after: () => { vi.useRealTimers(); } }), 600_000);
+  it('is the same at every hour for reduced motion, and the walk hides it on the bare rung', () => eachRow(EVERY_PASS.hours, (r) => r[0], (r) => { M_treehousecaps.resetVoices(); M_treehousecaps.setEvents({}); r[1](); }, { after: () => { vi.useRealTimers(); } }), 600_000);
+});
