@@ -123,6 +123,36 @@
    ],
    "pageErrors": [],
    "error": null
+  },
+  {
+   "n": 5,
+   "date": "2026-12-11",
+   "wish": "Gull Rock",
+   "result": "stuck",
+   "stuck": [
+    0
+   ],
+   "why": "",
+   "done": false,
+   "actions": 60,
+   "steps": [],
+   "barriers": [
+    {
+     "step": 0,
+     "kind": "find",
+     "meant": null,
+     "think": "Back away from it and off the edge.",
+     "see": "Right up against the lamp.",
+     "screen": "WORDS ON THE SCREEN:\n- 667\n- Lighthouse Point\n- ○ Say hello to 3 cats — 1/3\n- Walk up to a cat. Press E.\n- ○ Play with a yarn ball\n- ✓ Visit 2 special places — 2/2\n- 🏠\n- Press Esc when you want to go home.\n- ←↑↓→/WASD move · Space jump · E do it · V meow · C photo · Esc pause\n- 🦘\n- 🌊\n- 👃\n- 🐱\n\nSOUNDS SINCE YOUR LAST TURN:\n- a whisker ping (×5)\n- a whoosh\n- a soft thud\n- wind rushing past",
+     "tries": "turn left 60, press escape, click Lighthouse Point, turn left 90, hold w+space 2.5, turn left 180, hold w+space 2, turn right 70, hold w+space 2, hold s+space 3",
+     "picture": "story-lighthouse-step1-wish.jpg",
+     "gate": [],
+     "holding": null,
+     "otherJob": null
+    }
+   ],
+   "pageErrors": [],
+   "error": null
   }
  ]
 }
