@@ -304,7 +304,7 @@ function sneeze(cat, parts, seed, t, w, standing) {
   if (u < 0) return;
   const ud = cat.userData, looking = ud.headLife?.w ?? 0;
   if (q >= S.dur) {
-    if (!standing || ud.rideDo || !(t >= ud.sneezed && t - ud.sneezed <= 0.25) || looking >= 1) return;
+    if (!standing || ud.rideDo || ud.flankRub?.on || !(t >= ud.sneezed && t - ud.sneezed <= 0.25) || looking >= 1) return; // (nor while she rubs a friend: flankrub.js)
     ud.sneezed = t;
     pawWipe(cat, q - S.dur, EV[1], w * (1 - Math.max(0, looking)));
     return;

@@ -113,6 +113,8 @@ Risks: only 3 test files mention it, so cheap. The kit functions are shared by t
 
 ### 5. src/world/roofs.js (3236)
 
+**Partly done 2026-12-11:** seam 2 below is `roofsstreet.js` (660 lines), and the geometry and bucket kit both files build from is `roofskit.js` (the `makeKit` prerequisite for the later seams). `roofs.js` is 2325 lines. The line numbers below are from before the move.
+
 Top-level `drawX(K, group, M, ...)` functions, each building one part of the roofs place, called from `build()` (537 to 660). Already split into roofsair, roofsbeauty, roofsbirds, roofsfinds, roofsflock, roofsmoments, roofsparts, roofsplan, roofssky, roofssound.
 
 Seams:
