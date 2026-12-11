@@ -1,6 +1,7 @@
 import { describe, it, expect } from 'vitest';
 import * as THREE from 'three';
 import { stubCanvasDocument } from './helpers/canvas.js';
+import { rowsIt } from './helpers/table.js';
 
 stubCanvasDocument();
 
@@ -58,11 +59,11 @@ describe('everything stands on ground she can walk to', () => {
     ...rows([P.POTTING.canHome], 'bench'),
   ];
   // a garden pot is solid since the solid pass (2026-12-07): she is not ON it, she reaches it (the watering is within POT_R) from open ground beside it
-  it.each(rows(P.ALL_POT_SPOTS, 'pot'))('%s is a solid pot with open reached ground within 1.2 m of it', (_, p) => {
+  rowsIt('every garden pot is a solid pot with open reached ground within 1.2 m of it', rows(P.ALL_POT_SPOTS, 'pot'), (_, p) => {
     expect(W.walkable(p.x, p.z)).toBe(false);
     expect([[1, 0], [-1, 0], [0, 1], [0, -1]].some(([dx, dz]) => W.walkable(p.x + dx * 1.0, p.z + dz * 1.0) && W.reachable(p.x + dx * 1.0, p.z + dz * 1.0, 0.3))).toBe(true);
   });
-  it.each(items)('%s is walkable and reached on foot from the spawn', (_, p) => {
+  rowsIt('every thing is walkable and reached on foot from the spawn', items, (_, p) => {
     expect(W.walkable(p.x, p.z)).toBe(true);
     expect(W.reachable(p.x, p.z)).toBe(true);
     expect(inWater(area.waters, p.x, p.z)).toBe(false);

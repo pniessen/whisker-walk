@@ -23,6 +23,7 @@ export const LINES = Object.freeze({
   'catlogin.change.note': 'Other devices will need the new code.',
   'catlogin.change.no': 'Keep it',
   'catlogin.change.yes': 'Yes, change it',
+  'catlogin.oldkey': 'Tell a grown-up: someone with your old cat code may still be able to act as your cat online.',
   'catlogin.unlink.note': (/** @type {string} */ words) => `Your cat code is ${words}. Write it down. It’s the only way to get this cat back.`,
   'catlogin.preview.cloud': 'In the cloud',
   // New player (moved here from Game settings)
