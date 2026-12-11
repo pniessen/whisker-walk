@@ -1,6 +1,7 @@
 // The flat (2-D) loading-screen renderer (?splash=flat): the drawing is static markup in index.html (#splash-stage) and
-// the motion is CSS keyframes (flat.css); this only sets her coat and starts the chosen ending. The four endings:
-// 1 sit, slow blink, wave a paw; 2 bat a letter of the logo; 3 circle twice and nap; 4 chase a butterfly and tumble.
+// the motion is CSS keyframes (flat.css); this only sets her coat and starts the chosen ending. The five endings:
+// 1 sit, slow blink, wave a paw; 2 bat a letter of the logo; 3 circle twice and nap; 4 chase a butterfly and tumble;
+// 5 chase a mouse, which ends up on her head.
 import './flat.css';
 
 export const SHOW_MS = 4000;
@@ -77,6 +78,7 @@ export function createFlatRenderer({ setT = (/** @type {() => void} */ f, /** @t
       if (reducedMotion) {
         stage.classList.add('rm'); // she simply sits under the logo
         if (ending === 3) stage.classList.add('rm-nap'); // or, on a nap's turn, lies already curled in her bed
+        if (ending === 5) stage.classList.add('rm-mouse'); // or, after the chase, sits with the mouse on her head
         timer = setT(() => r.onDone?.(), REDUCED_MS);
       } else {
         stage.getBoundingClientRect?.(); // the cat is off screen at the left; the ending starts her walk

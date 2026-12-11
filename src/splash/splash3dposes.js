@@ -10,11 +10,12 @@ import { wavePose, unshift } from './splashwave.js';
 import { butterflyFlight } from './splashbutterfly.js';
 import { BED, clearOfBed, stepOver } from './splashbed.js';
 import { NAP_EASE, napEase, napRoot } from '../cat/napease.js';
+import { chasePose } from './splashmouse.js';
 
-export const ENDINGS = /** @type {const} */ (['wave', 'bat', 'nap', 'fly']);
+export const ENDINGS = /** @type {const} */ (['wave', 'bat', 'nap', 'fly', 'mouse']);
 /** @typedef {typeof ENDINGS[number]} Ending */
 export const WALK = 1.0; // s: walking in
-export const ENDING_LEN = { wave: 3.0, bat: 3.0, nap: 3.0, fly: 3.0 }; // s: the ending after the walk
+export const ENDING_LEN = { wave: 3.0, bat: 3.0, nap: 3.0, fly: 3.0, mouse: 3.0 }; // s: the ending after the walk
 export const REDUCED_LEN = 1.0; // s: reduced motion: she just sits
 export const DURATION = (/** @type {Ending} */ e) => WALK + ENDING_LEN[e];
 
@@ -22,7 +23,7 @@ const clamp01 = (/** @type {number} */ x) => Math.min(1, Math.max(0, x));
 const ease = (/** @type {number} */ x) => x * x * (3 - 2 * x);
 
 /** @typedef {{ stopZ: number, startZ: number, letterZ: number, letterY?: number, flyZ: (frac: number) => number }} Stage */
-/** @typedef {{ wobble: number, fly: ReturnType<typeof butterflyFlight> | null, zz: number, bed?: { up: number, dip: number, z: number } }} Props */
+/** @typedef {{ wobble: number, fly: ReturnType<typeof butterflyFlight> | null, zz: number, bed?: { up: number, dip: number, z: number }, mouse?: import('./splashmouse.js').MouseAt }} Props */
 
 /** The front paw on the camera's side (front legs are 0 and 1). @param {THREE.Object3D} cat */
 function nearPaw(cat) {
@@ -208,6 +209,12 @@ export function poseCat(cat, ending, t, st) {
   const props = { wobble: -1, fly: null, zz: -1 };
   cat.position.setScalar(0); cat.rotation.set(0, 0, 0); // the splash's floor is y = 0
   unshift(cat); // the wave's weight shift, off again before she is posed
+  if (ending === 'mouse') { // the chase (splashmouse.js) keeps its own clock from the first frame
+    const chase = chasePose(cat, st, t);
+    props.mouse = chase.mouse;
+    if (chase.blink >= 0) slowBlink(cat, chase.blink);
+    return props;
+  }
   const leap = ending === 'bat' ? batLeap(cat, st, t) : null;
   const apex = st.letterZ - (leap?.reach ?? 0); // her origin at the top of the leap: the paw is on the letter
   const stop = leap ? apex + 0.42 : ending === 'nap' ? st.stopZ + NAP.from : st.stopZ; // a leap's distance short of the letter; a step short of the bed

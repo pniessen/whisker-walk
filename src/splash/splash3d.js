@@ -13,6 +13,7 @@ import { lookToStyle, COATS, MARKS, EYES } from '../customcats.js';
 import { installIdleLife } from '../cat/idlelife.js';
 import { createButterfly, placeButterfly } from './splashbutterfly.js';
 import { BED, createBed, placeBed } from './splashbed.js';
+import { createMouse, placeMouse } from './splashmouse.js';
 import { poseCat, DURATION, REDUCED_LEN, ENDINGS } from './splash3dposes.js';
 
 /** @typedef {import('./splash3dposes.js').Ending} Ending */
@@ -147,6 +148,7 @@ function setup(host, opts, done) {
 
   const fly = createButterfly(); fly.visible = false; scene.add(fly); // ending 4
   const bed = createBed(); scene.add(bed); // ending 3
+  const mouse = createMouse(); scene.add(mouse); // ending 5
 
   // the nap's z: a small filled Z that floats up and fades (two of them, one after the other)
   const zShape = new THREE.Shape([[-1, 1], [1, 1], [-0.5, -0.6], [1, -0.6], [1, -1], [-1, -1], [0.5, 0.6], [-1, 0.6]].map(([x, y]) => new THREE.Vector2(x * 0.5, y * 0.5)));
@@ -183,7 +185,7 @@ function setup(host, opts, done) {
     const o = camera.position, d = new THREE.Vector3(0, 1 - 2 * frac, 0.5).unproject(camera).sub(o).normalize();
     return o.y + d.y * (-o.x / d.x);
   };
-  const stage = { letterY: opts.letterY === undefined ? undefined : Math.max(0, worldY(opts.letterY)), startZ: worldZ(-0.14), stopZ: worldZ(ending === 'fly' ? 0.4 : ending === 'nap' ? 0.62 : 0.58), letterZ: worldZ(opts.letterX ?? 0.4), flyZ: (/** @type {number} */ f) => worldZ(f) };
+  const stage = { letterY: opts.letterY === undefined ? undefined : Math.max(0, worldY(opts.letterY)), startZ: worldZ(-0.14), stopZ: worldZ(ending === 'fly' ? 0.4 : ending === 'nap' ? 0.62 : ending === 'mouse' ? 0.5 : 0.58), letterZ: worldZ(opts.letterX ?? 0.4), flyZ: (/** @type {number} */ f) => worldZ(f) };
 
   const duration = reduced ? REDUCED_LEN : DURATION(ending);
   let raf = 0, t0 = -1, stopped = false, lastWobble = -2;
@@ -192,11 +194,14 @@ function setup(host, opts, done) {
     const tt = Math.min(Math.max(0, t), duration);
     let props;
     if (reduced && ending === 'nap') props = { ...poseCat(cat, 'nap', DURATION('nap'), stage), zz: -1 }; // already curled in the bed
+    else if (reduced && ending === 'mouse') props = poseCat(cat, 'mouse', DURATION('mouse'), stage); // sits, the mouse on her head
     else if (reduced) { poseCat(cat, 'wave', 1.1, { ...stage, startZ: stage.stopZ }); props = { wobble: -1, fly: null, zz: -1 }; } // sits (the paw is not up yet)
     else props = poseCat(cat, ending, tt, stage);
     placeBed(bed, props.bed ?? null);
     shadow.position.set(cat.position.x, SHADOW_Y, cat.position.z); shadow.visible = cat.position.y < 0.3 && Math.abs(cat.rotation.z) < 0.3 && !(props.bed && Math.abs(cat.position.z - props.bed.z) < BED.r);
+    shadow.rotation.z = Math.PI / 2 + (ending === 'mouse' ? cat.rotation.y : 0); // it lies along her as she turns
     placeButterfly(fly, props.fly);
+    placeMouse(mouse, props.mouse);
     cat.updateMatrixWorld(true);
     const head = cat.userData.parts.head.getWorldPosition(new THREE.Vector3());
     zs.forEach((m, i) => {

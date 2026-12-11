@@ -1,6 +1,6 @@
 /* The loading screen, flat drawn version (?splash=flat): the player's own cat walks in under the logo and does one
    adorable thing. Loaded only in that mode (src/splash/flat.js). Everything is CSS keyframes on the static markup of
-   #splash-stage in index.html; src/splash/flat.js only sets the coat variables and data-e (the ending, 1 to 4).
+   #splash-stage in index.html; src/splash/flat.js only sets the coat variables and data-e (the ending, 1 to 5).
    Each moving part turns about its own joint, which is the local origin 0 0. */
 #splash.flat { overflow: hidden; transition-duration: .65s; } /* the fade is today's 650 ms: index.html removes the splash at 650 ms */
 #splash.flat .splash-inner { display: none; }
@@ -30,8 +30,8 @@
   /* ---- the walk (same for every ending): 1.5 s, then the ending to 4.0 s ---- */
   #walker { translate: -190px var(--ground); }
   #splash-stage[data-e] #walker { animation: walkin 1.5s cubic-bezier(.2,.5,.4,1) forwards; }
-  /* a wide screen shows past the drawing (the stage overflows): the parked cat and butterfly stay hidden until their own show starts; the 3-D show never starts them */
-  #splash-stage:not([data-e]):not(.rm) #walker, #splash-stage:not([data-e="4"]) #bf { visibility: hidden; }
+  /* a wide screen shows past the drawing (the stage overflows): the parked cat, butterfly and mouse stay hidden until their own show starts; the 3-D show never starts them */
+  #splash-stage:not([data-e]):not(.rm) #walker, #splash-stage:not([data-e="4"]) #bf, #splash-stage:not([data-e="5"]):not(.rm-mouse) #mouse { visibility: hidden; }
   @keyframes walkin { from { translate: -190px var(--ground); } to { translate: var(--stop) var(--ground); } }
   #splash-stage[data-e] #bob { animation: bob .1875s ease-in-out 8; }
   @keyframes bob { 50% { translate: 0 -4px; } }
@@ -314,3 +314,74 @@
   #splash-stage.rm-nap #tailcurl { display: inline; opacity: 1; stroke-dashoffset: 0; }
   #splash-stage.rm-nap #tailcurl2 { opacity: var(--pat); }
   #splash-stage.rm-nap[data-pat="points"] #tailcurlpts { display: inline; opacity: 1; }
+
+  /* ---- 5: she chases a mouse (owner 2026-12-10): in it scampers, she trots after, it zigs back under her, she skids and turns,
+     it runs back under to behind her, she sits, it hops up her back to her head; she looks up, then slow-blinks at us ---- */
+  #splash-stage[data-e="5"] #walker { animation: e5-walk 4s linear forwards; }
+  @keyframes e5-walk {
+    0%, 4% { translate: -240px var(--ground); animation-timing-function: cubic-bezier(.3,.3,.4,1); }
+    33% { translate: 394px var(--ground); animation-timing-function: ease-in-out; }
+    38%, 100% { translate: 380px var(--ground); }
+  }
+  #splash-stage[data-e="5"] #bob { animation: bob .1875s ease-in-out .16s 6; }
+  #splash-stage[data-e="5"] .step-a { animation: swing .28s ease-in-out .16s 4; }
+  #splash-stage[data-e="5"] .step-b { animation: swing .28s ease-in-out .02s 4.5; }
+  /* low while she runs, back on her heels as she skids */
+  #splash-stage[data-e="5"] #jumper { animation: e5-skid 4s ease-in-out forwards; }
+  @keyframes e5-skid { 0% { transform: translate(0, 4px) rotate(3deg); } 29% { transform: translate(0, 4px) rotate(3deg); } 34% { transform: translate(0, 2px) rotate(-8deg); } 40%, 100% { transform: translate(0, 0) rotate(0deg); } }
+  #splash-stage[data-e="5"] #flipper { animation: e5-flip 4s linear forwards; }
+  @keyframes e5-flip {
+    0%, 36% { transform: translate(0, 0) scale(1, 1); }
+    41% { transform: translate(0, -12px) scale(0, 1.04); }
+    46%, 100% { transform: translate(0, 0) scale(-1, 1); }
+  }
+  #splash-stage[data-e="5"] .p-torso { animation: e5-torso 4s ease-in-out forwards; }
+  #splash-stage[data-e="5"] .p-head { animation: e5-head 4s ease-in-out forwards; }
+  #splash-stage[data-e="5"] .p-lb { animation: e5-lb 4s ease-in-out forwards; }
+  #splash-stage[data-e="5"] .p-lf { animation: e5-lf 4s ease-in-out forwards; }
+  #splash-stage[data-e="5"] .p-lfn { animation: e5-lfn 4s ease-in-out forwards; }
+  #splash-stage[data-e="5"] .p-tail { animation: e5-tail 4s ease-in-out forwards; }
+  #splash-stage[data-e="5"] .p-blink { animation: e5-blink 4s linear forwards; }
+  @keyframes e5-torso { 0%, 52% { transform: none; } 61%, 100% { transform: var(--sit-torso); } }
+  /* this way, that way (where did it go?), down into the sit, up at what is on her, and level again */
+  @keyframes e5-head {
+    0%, 45% { transform: translate(0, 0) rotate(0deg); }
+    48% { transform: translate(0, 0) rotate(12deg); }
+    52% { transform: translate(0, 0) rotate(-12deg); }
+    61%, 79% { transform: var(--sit-head) rotate(0deg); }
+    83%, 85% { transform: var(--sit-head) rotate(-9deg); }
+    89%, 100% { transform: var(--sit-head) rotate(0deg); }
+  }
+  @keyframes e5-lb { 0%, 52% { transform: translate(0, 0) rotate(0deg); } 61%, 100% { transform: var(--sit-lb); } }
+  @keyframes e5-lf { 0%, 52% { transform: translate(0, 0) scale(1, 1); } 61%, 100% { transform: var(--sit-lf); } }
+  @keyframes e5-lfn { 0%, 52% { transform: translate(0, 0) scale(1, 1) rotate(0deg); } 61%, 100% { transform: var(--sit-lf) rotate(0deg); } }
+  @keyframes e5-tail { 0%, 52% { transform: translate(0, 0) rotate(0deg); } 61% { transform: var(--sit-tail); } 85% { transform: var(--sit-tail) rotate(9deg); } 100% { transform: var(--sit-tail) rotate(2deg); } }
+  /* wide eyes while she looks for it; one long slow blink at the end */
+  @keyframes e5-blink { 0%, 44% { scale: 1 1; } 47%, 54% { scale: 1.15 1.2; } 60%, 87% { scale: 1 1; } 92%, 95% { scale: 1 .06; } 100% { scale: 1 1; } }
+  /* the mouse: its feet's way over the stage (it is not in her moving group), and which way it faces */
+  #mouse { translate: -80px var(--ground); }
+  #splash-stage[data-e="5"] #mouse { animation: e5-mouse 4s linear forwards; }
+  @keyframes e5-mouse {
+    0% { translate: -60px 402px; }
+    23% { translate: 556px 402px; }
+    28% { translate: 560px 402px; }
+    40% { translate: 225px 402px; }
+    44% { translate: 225px 402px; }
+    55% { translate: 528px 402px; }
+    62% { translate: 528px 402px; }
+    65.5% { translate: 505px 296px; }
+    69% { translate: 464px 322px; }
+    71% { translate: 464px 322px; }
+    75% { translate: 428px 218px; }
+    79% { translate: 376px 233px; }
+    83% { translate: 382px 234px; }
+    85% { translate: 382px 234px; }
+    89%, 100% { translate: 376px 233px; }
+  }
+  /* little hurrying bounces while it runs, and which way it faces */
+  #splash-stage[data-e="5"] .mouse-run { animation: e5-run .13s ease-in-out 17; }
+  @keyframes e5-run { 50% { translate: 0 -5px; } }
+  #splash-stage[data-e="5"] .mouse-face { animation: e5-face 4s linear forwards; }
+  @keyframes e5-face { 0%, 25% { scale: 1 1; } 27%, 42% { scale: -1 1; } 44%, 58% { scale: 1 1; } 60%, 100% { scale: -1 1; } }
+  /* reduced motion after the chase: sitting, the mouse on her head */
+  #splash-stage.rm-mouse #mouse { translate: 395px 233px; }

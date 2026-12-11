@@ -53,7 +53,7 @@ if (v === 'model') { // the 3-D butterfly alone and large
   const stage = showStage(splash);
   for (const [k, val] of [['--base', '#e8923c'], ['--belly', '#f8e8cf'], ['--stripe', '#b35a18'], ['--eye', '#4e9440'], ['--pat', '1']]) stage.style.setProperty(k, val);
   stage.setAttribute('data-pat', 'stripes');
-  if (rm) { stage.classList.add('rm'); if (e === 3) stage.classList.add('rm-nap'); } else stage.setAttribute('data-e', String(e));
+  if (rm) { stage.classList.add('rm'); if (e === 3) stage.classList.add('rm-nap'); if (e === 5) stage.classList.add('rm-mouse'); } else stage.setAttribute('data-e', String(e));
   const t = times[0];
   for (const a of document.getAnimations()) { a.pause(); a.currentTime = t * 1000; }
   let [x, y, w, h] = (q.get('vb') ?? '150,0,500,450').split(',').map(Number);
@@ -83,7 +83,7 @@ if (v === 'model') { // the 3-D butterfly alone and large
   stage.style.flex = 'none';
   // the flat logo as a picture behind the 3-D canvas: the stage without its drawn cat, butterfly and bed
   const clone = stage.cloneNode(true);
-  clone.querySelectorAll('#walker, #bf, #puff, .bed').forEach((n) => n.remove());
+  clone.querySelectorAll('#walker, #bf, #puff, #mouse, .bed').forEach((n) => n.remove());
   clone.removeAttribute('style'); clone.setAttribute('width', String(W)); clone.setAttribute('height', String(H));
   const sr = stage.getBoundingClientRect(), hr = splash.getBoundingClientRect();
   const img = new Image();
@@ -97,6 +97,7 @@ if (v === 'model') { // the 3-D butterfly alone and large
   const follow = q.get('follow');
   const at = q.get('at')?.split(',').map(Number); // a fixed crop centre, host px
   for (const t of times) {
+    if (e === 5 && !rm) for (let f = Math.max(0, Math.round(t * 60) - 40); f < Math.round(t * 60); f++) s.drawAt(f / 60); // the sit-down is drawn from frame to frame
     s.drawAt(t);
     let cx = W / 2, cy = H / 2, cw = box, ch = box / aspect;
     if (follow) {
