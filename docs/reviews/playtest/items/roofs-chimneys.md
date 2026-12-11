@@ -160,3 +160,42 @@ Player actions: 139.
 ### Page errors
 
 - WrongDocumentError: The root document of this element is not valid for pointer lock.
+
+## Run 5, 2026-12-11: stuck
+
+Job watched: `roofs-chimneys`. Player: claude-sonnet-5-5 with only the screen, its words and sound captions. The job was finished (blocked steps were moved on by the judge).
+
+The player's wish: “the chimney game”.
+
+Player actions: 133. 
+
+### Steps
+
+| Step | What it asks | Result | Actions |
+|---|---|---|---|
+| 1 | Find the trouble: walk up to whoever needs help, so the job starts | **BLOCKED** | 60 |
+| 2 | Go to the one who is calling or showing something. Meant: “Go to the pigeon puffing smoke.” | **BLOCKED** | 25 |
+| 3 | repeat. Meant: “Stand by the chimneys in the order they puffed.” | **BLOCKED** | 25 |
+| 4 | Follow it to where it goes. Meant: “Follow the pigeon to the warm chimney.” | done after confusion | 23 |
+
+### Barriers
+
+#### Barrier 1: step 1, Find the trouble: walk up to whoever needs help, so the job starts
+- The player believed: Go to white cat that calls
+- The player saw: White cat in yard to the east
+- Last tries: press e, hold w+space 1, hold d+w+space 1, press e, hold w 2, hold d 2, hold w 1, press e, press v, hold d 4
+- Picture: ![barrier 1](../pictures/roofs-chimneys-step1-wish.jpg)
+
+#### Barrier 2: step 2, Go to the one who is calling or showing something
+- The game means the child to think: “Go to the pigeon puffing smoke.”
+- The player believed: Go west
+- The player saw: Cat beside red wall, open space left
+- Last tries: hold d 3, hold w 4, hold w 3, hold w 4, turn left 170, hold w 3, hold a 3, hold a 2, turn left 180, hold a 3
+- Picture: ![barrier 2](../pictures/roofs-chimneys-step2-wish.jpg)
+
+#### Barrier 3: step 3, repeat
+- The game means the child to think: “Stand by the chimneys in the order they puffed.”
+- The player believed: Follow ridge to pin
+- The player saw: On the stack, ridge continues north with more chimneys
+- Last tries: hold w 3, hold w 3, hold w 4, wait 3, hold w+a 3, hold w 4, hold w+space 1.5, hold w 4, press e, hold w 4
+- Picture: ![barrier 3](../pictures/roofs-chimneys-step3-wish.jpg)

@@ -345,6 +345,89 @@
     "WrongDocumentError: The root document of this element is not valid for pointer lock."
    ],
    "error": null
+  },
+  {
+   "n": 5,
+   "date": "2026-12-11",
+   "wish": "the chimney game",
+   "result": "stuck",
+   "stuck": [
+    0,
+    1,
+    2
+   ],
+   "why": "",
+   "done": true,
+   "actions": 133,
+   "steps": [
+    {
+     "step": 0,
+     "kind": "find",
+     "result": "blocked",
+     "actions": 60
+    },
+    {
+     "step": 1,
+     "kind": "listen",
+     "result": "blocked",
+     "actions": 25
+    },
+    {
+     "step": 2,
+     "kind": "repeat",
+     "result": "blocked",
+     "actions": 25
+    },
+    {
+     "step": 3,
+     "kind": "follow",
+     "result": "confused",
+     "actions": 23
+    }
+   ],
+   "barriers": [
+    {
+     "step": 0,
+     "kind": "find",
+     "meant": null,
+     "think": "Go to white cat that calls",
+     "see": "White cat in yard to the east",
+     "screen": "WORDS ON THE SCREEN:\n- 520\n- The Rooftops\n- ○ Pick up 2 treasures — 1/2\n- Find something shiny. Press E.\n- ○ Pounce on 2 animals — 0/2\n- ○ Dig up a treasure\n- ←↑↓→/WASD move · Space jump · E do it · V meow · C photo · Esc pause\n- 🦘\n- 🌊\n- 👃\n- 🐱\n\nSOUNDS SINCE YOUR LAST TURN:\n- a whisker ping\n- a cat calling (ahead or behind)\n- wind rushing past",
+     "tries": "press e, hold w+space 1, hold d+w+space 1, press e, hold w 2, hold d 2, hold w 1, press e, press v, hold d 4",
+     "picture": "roofs-chimneys-step1-wish.jpg",
+     "gate": [],
+     "holding": null,
+     "otherJob": null
+    },
+    {
+     "step": 1,
+     "kind": "listen",
+     "meant": "Go to the pigeon puffing smoke.",
+     "think": "Go west",
+     "see": "Cat beside red wall, open space left",
+     "screen": "WORDS ON THE SCREEN:\n- 520\n- The Rooftops\n- The pigeons play follow-the-pigeon across the chimneys. Can you copy them?\n- Go to the pigeon puffing smoke.\n- ○\n- ○\n- ○\n- ←↑↓→/WASD move · Space jump · E do it · V meow · C photo · Esc pause\n- 🦘\n- 🌊\n- 👃\n- 🐱\n\nSOUNDS SINCE YOUR LAST TURN:\n- wind rushing past\n- a whisker ping",
+     "tries": "hold d 3, hold w 4, hold w 3, hold w 4, turn left 170, hold w 3, hold a 3, hold a 2, turn left 180, hold a 3",
+     "picture": "roofs-chimneys-step2-wish.jpg",
+     "gate": [],
+     "holding": null,
+     "otherJob": null
+    },
+    {
+     "step": 2,
+     "kind": "repeat",
+     "meant": "Stand by the chimneys in the order they puffed.",
+     "think": "Follow ridge to pin",
+     "see": "On the stack, ridge continues north with more chimneys",
+     "screen": "WORDS ON THE SCREEN:\n- 550\n- The Rooftops\n- The pigeons play follow-the-pigeon across the chimneys. Can you copy them?\n- Stand by the chimneys in the order they puffed.\n- 🕊️\n- ○\n- ○\n- ←↑↓→/WASD move · Space jump · E do it · V meow · C photo · Esc pause\n- 🦘\n- 🌊\n- 👃\n- 🐱\n\nSOUNDS SINCE YOUR LAST TURN:\n- a soft chime (ahead or behind)\n- a soft chime (faint, ahead or behind)\n- a soft chime (close, ahead or behind)",
+     "tries": "hold w 3, hold w 3, hold w 4, wait 3, hold w+a 3, hold w 4, hold w+space 1.5, hold w 4, press e, hold w 4",
+     "picture": "roofs-chimneys-step3-wish.jpg",
+     "gate": [],
+     "holding": null,
+     "otherJob": null
+    }
+   ],
+   "pageErrors": [],
+   "error": null
   }
  ]
 }
