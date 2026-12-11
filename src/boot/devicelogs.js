@@ -60,14 +60,17 @@ export function startDeviceLogs(d) {
 
 // The play and speed reports (src/telemetry.js, its own chunk; docs/telemetry.md). Until it is here, what happens waits
 // in a short line (the diagnostics tap); it loads with the first thing that happens while "Send play and speed
-// reports" is on (so switching it on later starts it too), never under tests. Off: it does not load and sends nothing.
+// reports" is on (so switching it on later starts it too), never under tests. Off: it does not load and sends nothing,
+// and nothing is kept for later: what waits here and the stored record (with an unfinished walk's row) are thrown away.
 /** @param {Pick<import('../types/bootdeps.js').DeviceLogsDeps, 'renderer' | 'settings' | 'storage'> & { rung: () => object, readyMs: number }} d */
-function startReports({ renderer, settings, storage, rung, readyMs }) {
+export function startReports({ renderer, settings, storage, rung, readyMs }) {
   /** @type {ReturnType<typeof import('../telemetry.js').startTelemetry> | null} */ let tel = null;
   let loading = false;
   /** @type {[string, unknown, number][]} */ const held = [];
+  const off = () => settings.get('crashUpload') !== true;
+  const forget = () => { held.length = 0; try { storage.removeItem?.('whisker-walk-telemetry'); } catch { /* nothing to remove */ } }; // TELEMETRY_KEY (src/telemetry.js): that chunk must not load while off
   const start = () => {
-    if (loading || import.meta.env.MODE === 'test' || settings.get('crashUpload') !== true) return;
+    if (loading || import.meta.env.MODE === 'test' || off()) return;
     loading = true;
     Promise.all([import('../telemetry.js'), import('../logsend.js')]).then(([m, s]) => {
       tel = m.startTelemetry({ settings, storage, send: s.reportSender(), build: BUILD_STAMP, isApp: !!readDeviceProfile(window), device: () => readDeviceProfile(window), rung, renderer, deviceClass: deviceClass(), firstPaintMs: firstPaintMs(), readyMs });
@@ -76,7 +79,14 @@ function startReports({ renderer, settings, storage, rung, readyMs }) {
       for (const e of held.splice(0)) t.tap(...e);
     }).catch(() => { loading = false; });
   };
-  diagnostics.setTap((name, detail, at) => { held.push([name, detail, at]); if (held.length > 60) held.shift(); start(); });
+  diagnostics.setTap((name, detail, at) => { if (off()) return; held.push([name, detail, at]); if (held.length > 60) held.shift(); start(); });
+  settings.watch?.((key) => {
+    if (key !== 'crashUpload') return;
+    if (!off()) { tel?.shown(); return; } // on again: the session counts as open from here
+    forget();
+    tel?.drop();
+  });
+  if (off()) forget();
   start();
   return { get: () => tel };
 }
