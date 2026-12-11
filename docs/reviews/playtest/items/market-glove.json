@@ -91,6 +91,36 @@
    ],
    "pageErrors": [],
    "error": null
+  },
+  {
+   "n": 4,
+   "date": "2026-12-11",
+   "wish": "the dropped glove",
+   "result": "stuck",
+   "stuck": [
+    0
+   ],
+   "why": "",
+   "done": false,
+   "actions": 60,
+   "steps": [],
+   "barriers": [
+    {
+     "step": 0,
+     "kind": "find",
+     "meant": null,
+     "think": "I haven't been right up by the north-west shops. Look there.",
+     "see": "Facing west. The north-west side is to my right.",
+     "screen": "WORDS ON THE SCREEN:\n- 699\n- The Market Square\n- ✓ Spot 4 animals — 4/4\n- ○ Say hello to 3 cats — 0/3\n- Walk up to a cat. Press E.\n- ○ Pounce on 2 animals — 0/2\n- ←↑↓→/WASD move · Space jump · E do it · V meow · C photo · Esc pause\n- 🦘\n- 🌊\n- 👃\n- 🐱\n\nSOUNDS SINCE YOUR LAST TURN:\n- (none)",
+     "tries": "hold w 3, press v, turn right 45, hold w 4, hold w 2.5, turn left 180, hold w 3, hold w 3.5, press escape, turn right 75",
+     "picture": "market-glove-step1-wish.jpg",
+     "gate": [],
+     "holding": null,
+     "otherJob": null
+    }
+   ],
+   "pageErrors": [],
+   "error": null
   }
  ]
 }
