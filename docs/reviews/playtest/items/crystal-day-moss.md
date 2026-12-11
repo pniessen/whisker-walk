@@ -42,3 +42,24 @@ Player actions: 40.
 - The game was holding another job at the time (one job at a time): crystal-glove
 - The judge could not move the game past this step.
 - Picture: ![barrier 1](../pictures/crystal-day-moss-step1.jpg)
+
+## Run 3, 2026-12-11: stuck
+
+Job watched: `crystal-day-moss`. Player: claude-sonnet-5-5 with only the screen, its words and sound captions. The job was NOT finished.
+
+Player actions: 40. 
+
+### Steps
+
+| Step | What it asks | Result | Actions |
+|---|---|---|---|
+| 1 | Find the trouble: walk up to whoever needs help, so the job starts | not finished when the session ended | 40 |
+
+### Barriers
+
+#### Barrier 1: step 1, Find the trouble: walk up to whoever needs help, so the job starts
+- The player believed: The bottom says "E do it". Maybe E talks to her.
+- The player saw: Lumi is right by me, but no yellow E button.
+- Last tries: turn right 180, hold w 0.7, hold a 0.7, hold w 0.7, hold d 0.6, press v, hold d+w 0.6, press v, hold s 0.4, press e
+- The judge could not move the game past this step.
+- Picture: ![barrier 1](../pictures/crystal-day-moss-step1.jpg)

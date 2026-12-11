@@ -60,6 +60,35 @@
    ],
    "pageErrors": [],
    "error": null
+  },
+  {
+   "n": 3,
+   "date": "2026-12-11",
+   "result": "stuck",
+   "stuck": [
+    0
+   ],
+   "why": "",
+   "done": false,
+   "actions": 40,
+   "steps": [],
+   "barriers": [
+    {
+     "step": 0,
+     "kind": "find",
+     "meant": null,
+     "think": "The bottom says \"E do it\". Maybe E talks to her.",
+     "see": "Lumi is right by me, but no yellow E button.",
+     "screen": "WORDS ON THE SCREEN:\n- 528\n- The Crystal Cave\n- ○ Dig up a treasure\n- Stand still to sniff. Follow the paw prints. Dig!\n- ○ Play with a yarn ball\n- ○ Take 2 photos — 0/2\n- Nothing on the breeze.\n- ←↑↓→/WASD move · Space jump · E do it · V meow · C photo · Esc pause\n- Lumi’s errand of the day: go and see her.\n- 🦘\n- 🌊\n- 👃\n- 🐱\n\nSOUNDS SINCE YOUR LAST TURN:\n- (none)",
+     "tries": "turn right 180, hold w 0.7, hold a 0.7, hold w 0.7, hold d 0.6, press v, hold d+w 0.6, press v, hold s 0.4, press e",
+     "picture": "crystal-day-moss-step1.jpg",
+     "gate": [],
+     "holding": null,
+     "otherJob": null
+    }
+   ],
+   "pageErrors": [],
+   "error": null
   }
  ]
 }
