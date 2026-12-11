@@ -8,7 +8,8 @@ import { readSource } from './helpers/readsrc.js';
 import { SALTS } from '../src/cat/salts.js';
 import { triangles, PRESETS } from './helpers/catfingerprint.js';
 import { SCRATCH } from '../src/cat/sitscratch.js';
-import { IDLE, slotEvent, eventValues, drift, idleClock, installIdleLife } from '../src/cat/idlelife.js';
+import { IDLE, slotEvent, eventValues, drift, idleClock, installIdleLife, rnd } from '../src/cat/idlelife.js';
+import { listenPaw, LISTEN } from '../src/cat/listenpaw.js';
 import { WIPE } from '../src/cat/pawwipe.js';
 import { kittenProportions } from '../src/kitten.js';
 import { CATALOG } from '../src/progression.js';
@@ -56,9 +57,11 @@ describe('the channel salts (src/cat/salts.js)', () => {
   it('keep the numbers they had before the one table', () => {
     expect(SALTS).toEqual({
       breath: 11, blink: 23, earL: 37, earR: 41, glance: 53, curl: 67, root: 71, twitch: 83, shift: 97, rate: 101, sneeze: 109, scratch: 150, napEar: 340,
-      askTilt: 131, askPaw: 137, tailSwish: 211, tailFlick: 212, headGlance: 227, headRollDrift: 228, headTilt: 160,
+      askTilt: 131, askPaw: 137, tailSwish: 211, tailFlick: 212, headGlance: 227, headRollDrift: 228, headTilt: 160, flankRub: 180, flankRubSize: 181,
       watchTip: 320, watchTipDrift: 321, // added with the watching tail tip
+      listenPaw: 322,
       lick: 333, // added with the lip-lick
+      stairHop: 360, // added with the stair descent
     });
     expect(Object.isFrozen(SALTS)).toBe(true);
   });
@@ -370,6 +373,7 @@ describe('the paw wipe after a sneeze', () => {
     // sat through the sneeze, then stood: still none (the legs are compared to the same standing cat)
     expect(worst(LEFT, { state: (q) => (q < 1 ? 'requestPet' : 'follow') })).toBe(0);
     expect(worst(LEFT, { speed: () => 1.5 })).toBe(0);
+    expect(worst(LEFT, { before: (q, a, b) => { a.userData.flankRub = b.userData.flankRub = { on: true }; } })).toBe(0); // she is rubbing a friend
     expect(worst(LEFT, { before: (q, a, b) => { a.userData.rideDo = b.userData.rideDo = () => {}; } })).toBe(0);
     // walking off part-way ends it: it does not come back when she stops
     expect(worst(LEFT, { speed: (q) => (q > 1.3 && q < 1.8 ? 1.5 : 0) }, 1.9)).toBe(0);
@@ -463,6 +467,26 @@ describe('the paw wipe after a sneeze', () => {
       expect(Math.sqrt(gap), id).toBeGreaterThan(0.005);
     }
     expect(tried).toBeGreaterThan(60); // each worn item, with each paw
+  });
+  it('shares her fore paws with the listening paw: whichever starts first has them', () => {
+    let n = 0; // a cue count whose next cue lifts a paw, for this seed
+    while (!(rnd(7, SALTS.listenPaw, (n + 1) * 2) < LISTEN.p)) n++;
+    for (const [from, wipes] of [[S.dur - 0.3, false], [S.dur + 0.4, true]]) {
+      const cat = seeded();
+      cat.userData.walkOf = () => ({});
+      cat.userData.listen = { n, heard: false, at: Infinity, off: Infinity, leg: 0, up: 1, hold: 0, bent: null, tip: 0 };
+      let wiped = false, listened = false;
+      for (let f = 0; f <= 160; f++) {
+        const q = f / 60, t = LEFT + q;
+        cat.userData.noticeAim = { w: q >= from && q < from + 1.5 ? 1 : 0, yaw: -0.5, up: 0 }; // her right paw; the wipe is her left
+        animateCat(cat, 'follow', t, 0, false);
+        listenPaw(cat, 'follow', t, 0, false);
+        const [a, b] = cat.userData.parts.legs;
+        if (Math.abs(a.rotation.x) > 0.5) wiped = true;
+        if (cat.userData.listen.bent === b) listened = true;
+      }
+      expect([wiped, listened]).toEqual([wipes, !wipes]);
+    }
   });
   it('allocates nothing on a frame', () => {
     const body = readSource('src/cat/pawwipe.js').split('export function pawWipe')[1];
