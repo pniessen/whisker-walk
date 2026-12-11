@@ -88,3 +88,26 @@ Player actions: 106.
 - Last tries: turn left 70, hold d 1.8, turn left 80, turn right 65, hold w+shift+space 2, hold d 2.2, turn left 90, turn right 40, hold w 1.8, press space
 - The judge could not move the game past this step.
 - Picture: ![barrier 1](../pictures/roofs-errand-sniff-step2-wish.jpg)
+
+## Run 5, 2026-12-11: stuck
+
+Job watched: `roofs-errand-sniff`. Player: claude-sonnet-5-5 with only the screen, its words and sound captions. The job was NOT finished.
+
+The player's wish: “Sniff it out”.
+
+Player actions: 60. 
+
+### Steps
+
+| Step | What it asks | Result | Actions |
+|---|---|---|---|
+| 1 | Find the trouble: walk up to whoever needs help, so the job starts | not finished when the session ended | 60 |
+
+### Barriers
+
+#### Barrier 1: step 1, Find the trouble: walk up to whoever needs help, so the job starts
+- The player believed: keep going to the ring
+- The player saw: alley continues, ring 1 should be ahead
+- Last tries: turn right 60, hold d 1.5, turn left 90, press e, hold w 3, hold s 4, hold s 4, press e, hold s 4, hold s 4
+- The judge could not move the game past this step.
+- Picture: ![barrier 1](../pictures/roofs-errand-sniff-step1-wish.jpg)
