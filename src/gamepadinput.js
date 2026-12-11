@@ -77,6 +77,7 @@ export function pressedEdges(prev, current) {
   return out;
 }
 
+/** @returns {{ buttons: boolean[], moving: boolean, kick?: boolean }} */
 export function createPadState() {
   return { buttons: [], moving: false };
 }

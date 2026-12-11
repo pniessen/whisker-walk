@@ -3,24 +3,31 @@
 // Wires the pure core (recipe, kinds, runner, ladder, pick, jobsave, joblog, jobtext) to the machinery (cue sounds, sparkle, watchers,
 // movers, actors, the help ladder, the opening glimpse, the job box, the finish). The hard rule: NO text between the premise and the finish.
 // The world, the cat's body and sound guide the player; this file never calls hud.toast, hud.setHint or hud.setObjective.
+// (A screen reader is told the premise once, through a hidden region of the job's own that sighted players never see: jobtext.js.)
 // =============================================================================
 import { validateJob } from './recipe.js';
 import { createJobRun } from './runner.js';
 import { createLadder, LADDER } from './ladder.js';
 import { createJobLog } from './joblog.js';
 import { track } from '../diagnostics.js';
-import { jobText } from './jobtext.js';
+import { jobText, createPremiseVoice } from './jobtext.js';
 import { finishJob, payJob } from './finish.js';
 import { createJobBox } from './jobbox.js';
 import { jobPeopleKit, jobTwoKit, jobCueKit } from './places/registry.js';
 import { ENDINGS, registerEnding, HUSH } from './shared.js';
 import { createCueSounds } from './cuesound.js';
+import { createGreeter } from './greet.js';
 import { createSparkle } from './sparkle.js';
+import { STEP_NEAR } from '../game/stepnear.js';
 import { createLadderLive, ladderAim } from './ladderlive.js';
 import { createGlimpseLive } from './glimpselive.js';
+import { liftFor } from './lift.js';
+import { createStepSay } from './say.js';
+import { createJumpAnswer } from './jumpanswer.js';
 import { enterKind, updateKind, exitKind, resetKind, canInteract, makeCast, SEARCH } from './kindslive.js';
 import { phrase, THREE, buildCat, animateCat, aimHead, buildCritter, litMaterial, recordJobDone } from './tools.js';
 /** @typedef {import('../types/jobs.js').XZ} XZ */
+/** @typedef {{ update?: (dt: number) => unknown, dispose?: () => void, stay?: ReturnType<typeof import('./stay.js').stayWith> }} Ending */
 /** @typedef {import('../types/jobs.js').JobStep} JobStep */
 /** @typedef {import('../types/jobs.js').JobPoint} JobPoint */
 
@@ -34,7 +41,7 @@ export { ENDINGS, registerEnding, HUSH };
 // (an explicit object, not `import * as`: a namespace import makes the bundler add a runtime helper to the start-up files)
 const TOOLS = Object.freeze({ phrase, THREE, buildCat, animateCat, aimHead, buildCritter, litMaterial, recordJobDone });
 /** @typedef {{ id?: string, done?: boolean, index?: number, state?: Record<string, unknown> }} Saved */
-/** @typedef {{ session: Session, scene: import('three').Scene, recipe: JobRecipe, player?: { speed?: number, stalking?: boolean, inputActive?: boolean, zooming?: boolean, water?: string } | null, saved?: Saved | null, roomSeed?: number | null, camera?: import('three').Camera | null, hudRoot?: HTMLElement, progression: Parameters<typeof finishJob>[0]['progression'], log: Parameters<typeof finishJob>[0]['log'], audio?: Parameters<typeof createCueSounds>[0], ground?: { y?: (x: number, z: number) => number } | null, reducedMotion?: boolean, pace?: number, jobLog?: ReturnType<typeof createJobLog>, skipGlimpse?: boolean, split?: boolean, cardShowedPremise?: boolean, people?: unknown, twoRoom?: () => boolean, note?: (where: string, err: unknown) => void }} JobCtx */
+/** @typedef {{ session: Session, scene: import('three').Scene, recipe: JobRecipe, player?: { speed?: number, stalking?: boolean, inputActive?: boolean, zooming?: boolean, water?: string, canFloat?: boolean } | null, saved?: Saved | null, roomSeed?: number | null, camera?: import('three').Camera | null, hudRoot?: HTMLElement, progression: Parameters<typeof finishJob>[0]['progression'], log: Parameters<typeof finishJob>[0]['log'], audio?: Parameters<typeof createCueSounds>[0], ground?: { y?: (x: number, z: number) => number } | null, reducedMotion?: boolean, pace?: number, jobLog?: ReturnType<typeof createJobLog>, skipGlimpse?: boolean, split?: boolean, cardShowedPremise?: boolean, people?: unknown, twoRoom?: () => boolean, note?: (where: string, err: unknown) => void }} JobCtx */
 /** @typedef {import('../types/jobs.js').JobRecipe} JobRecipe */
 /** @typedef {import('../types/jobs.js').StepHandle} StepHandle */
 /** @typedef {import('../types/jobs.js').JobSession} Session */
@@ -94,6 +101,22 @@ export function jobHush(/** @type {JobStep | null} */ step, /** @type {JobPoint}
 }
 
 // A carry step a partner finished: the item goes from this device's mouth and world.
+// The cast the ending did not adopt is gone.
+function keepAdopted(/** @type {ReturnType<typeof makeCast>} */ cast, /** @type {Set<unknown>} */ adopted, /** @type {JobCtx['note']} */ note) {
+  for (const a of cast.all.slice()) if (!adopted.has(a)) { try { a.dispose?.(); } catch (err) { note?.('job', err); } }
+  cast.all.splice(0, cast.all.length, ...cast.all.filter((a) => adopted.has(a)));
+  for (const [who, a] of [...cast.actors]) if (!adopted.has(a)) cast.actors.delete(who);
+}
+
+// The pay, at the last step: leaving during the ending is leaving a finished job.
+function payNow(/** @type {JobCtx} */ ctx, /** @type {JobRecipe} */ recipe, /** @type {ReturnType<typeof createJobLog>} */ jobLog) {
+  try {
+    const payResult = payJob({ log: ctx.log, progression: ctx.progression, recipe, place: recipe.place });
+    jobLog.jobEnd({ job: recipe.id, outcome: 'done' }); track('job', { id: recipe.id, out: 'done', steps: recipe.steps.length });
+    return { payResult, paid: true };
+  } catch (err) { ctx.note?.('job', err); return { payResult: null, paid: false }; }
+}
+
 function dropJobItem(/** @type {Session} */ session, /** @type {JobStep} */ step) {
   if (step?.kind !== 'carry' || !step.item) return;
   const mouth = session.carry?.mouth;
@@ -163,8 +186,9 @@ function buildJob(/** @type {JobCtx} */ ctx, /** @type {(() => void)[]} */ undo)
   const clock = createLadder();
   const ladder = createLadderLive({ session, sparkle, cues, scent: session.scent, seed, clock: () => now, player });
   const box = createJobBox(/** @type {HTMLElement} */ (ctx.hudRoot), { reduced, onTap: () => api.ask() });
-  undo.push(() => box.dispose());
-  const showBox = () => box.set({ heading: premiseText, stamps: run.stamps(), current: run.index });
+  const voice = createPremiseVoice(ctx.hudRoot, premiseText); undo.push(() => box.dispose(), () => voice.dispose()); const jump = createJumpAnswer({ session, scene, player: /** @type {Parameters<typeof createJumpAnswer>[0]['player']} */ (player), state: () => ctx.progression?.state, reduced, now: () => now }); const greet = createGreeter({ session, cues, now: () => now, point: () => api.ask(true) }); // ("jump!": a press below a high target); a character met out of order answers (greet.js)
+  const say = createStepSay(recipe, ctx.hudRoot);
+  const showBox = () => box.set({ heading: premiseText, say: say.line(run.index), stamps: run.stamps(), current: run.index });
   showBox(); const wait = firstStepWait(recipe.steps[0], recipe.steps[1], session.cat?.position); // from where she stands as the card comes
 
   // ---- per-step machinery: kindslive.js owns the hand-off, beacon, watcher, mover, actors and the kind's own part ----------
@@ -194,7 +218,7 @@ function buildJob(/** @type {JobCtx} */ ctx, /** @type {(() => void)[]} */ undo)
 
   function leaveStep(/** @type {string} */ reason) {
     if (stepIndex < 0) return;
-    two?.close(); cue?.close(reason);
+    two?.close(); cue?.close(reason); jump.clear();
     ladder.clear();
     clock.reset();
     session.notice = null;
@@ -238,35 +262,29 @@ function buildJob(/** @type {JobCtx} */ ctx, /** @type {(() => void)[]} */ undo)
     prevPounce = pt;
     facts.interacted = !!prevHeld && !!prevHeld.job && !held;
     prevHeld = held;
-    facts.seen = false; facts.mover = null; facts.items = null; facts.repeat = null;
+    facts.seen = false; facts.mover = null; facts.items = null; facts.repeat = null; facts.dropped = null;
     if (handle) Object.assign(facts, updateKind(handle, dt, c, facts));
     return facts;
   }
 
   // ---- finishing ----------------------------------------------------------------------
-  let ending = /** @type {{ update?: (dt: number) => unknown, dispose?: () => void } | null} */ (null), endingLeft = 0, payResult = /** @type {ReturnType<typeof payJob> | null} */ (null), paid = false;
+  let ending = /** @type {Ending | null} */ (null), after = /** @type {ReturnType<ReturnType<typeof import('./stay.js').stayWith>['carry']> | null} */ (null), endingLeft = 0, payResult = /** @type {ReturnType<typeof payJob> | null} */ (null), paid = false;
   function beginEnding() {
     active = false;
     finishing = true;
     session.autoTrot = null;
     session.notice = null;
-    let scene2 = null;
+    let scene2 = /** @type {Ending | null} */ (null);
     try { scene2 = ENDINGS[recipe.ending]?.({ ...ctx, recipe, session, scene, reduced, actorCtx, people: actorCtx.people, groundY, sparkle, cues, cast: castApi, tools: TOOLS }) ?? null; } catch (err) { ctx.note?.('job', err); }
     ending = scene2;
-    for (const a of cast.all.slice()) if (!adopted.has(a)) { try { a.dispose?.(); } catch (err) { ctx.note?.('job', err); } } // the ones the ending did not adopt are gone
-    cast.all.splice(0, cast.all.length, ...cast.all.filter((a) => adopted.has(a)));
-    for (const [who, a] of [...cast.actors]) if (!adopted.has(a)) cast.actors.delete(who);
+    keepAdopted(cast, adopted, ctx.note);
     endingLeft = reduced ? 1.5 : ENDING_SECONDS;
-    // Paid now, at the last step: the ending scene and the finish box follow, and leaving during them is leaving a finished job.
-    try {
-      payResult = payJob({ log: ctx.log, progression: ctx.progression, recipe, place: recipe.place });
-      jobLog.jobEnd({ job: recipe.id, outcome: 'done' }); track('job', { id: recipe.id, out: 'done', steps: recipe.steps.length });
-      paid = true;
-    } catch (err) { ctx.note?.('job', err); }
+    if (ending?.stay) { glimpseLive?.dispose(); glimpseLive = ending.stay.hold(ctx, session, createGlimpseLive, () => { glimpseLive = null; }); } // (the old hold is let go first)
+    ({ payResult, paid } = payNow(ctx, recipe, jobLog)); // paid now, at the last step: the ending scene and the finish box follow
   }
   function endEnding() {
-    ending?.dispose?.();
-    cast.dispose();
+    if (ending?.stay) after = ending.stay.carry(ending, cast.all.splice(0), ctx.camera, ctx.note); // with a stay, carried on until the walk ends
+    else { ending?.dispose?.(); cast.dispose(); }
     ending = null;
     const wait = (/** @type {number} */ ms) => new Promise((resolve) => { sessionEnd = { left: ms / 1000, resolve }; });
     if (!paid) { box.set(null); endingLeft = -1; return; } // the pay failed: nothing to show
@@ -300,17 +318,19 @@ function buildJob(/** @type {JobCtx} */ ctx, /** @type {(() => void)[]} */ undo)
   function tickJob(/** @type {number} */ dt, /** @type {number} */ t, /** @type {XZ} */ catPos, /** @type {import('three').Camera | null | undefined} */ camera) {
     now = t;
     cues.update(catPos, (camera?.getWorldDirection ? (dir ??= camera.position.clone(), camera.getWorldDirection(dir), Math.atan2(-/** @type {NonNullable<typeof dir>} */ (dir).x, -/** @type {NonNullable<typeof dir>} */ (dir).z)) : 0));
-    sparkle.update(dt); cue?.tick(dt);
-    tickCrowd();
+    sparkle.update(dt); cue?.tick(dt); jump.update(dt);
+    tickCrowd(); voice.tick(dt); // (before the glimpse's early return: she is told as it plays)
     if (sessionEnd) { sessionEnd.left -= dt; if (sessionEnd.left <= 0) { const r = sessionEnd.resolve; sessionEnd = null; r(); } }
     if (finishing) {
       if (endingLeft >= 0) {
         const over = ending?.update?.(dt) === true;
+        ending?.stay?.fx(dt, session.cat.position);
         endingLeft -= dt;
         if (over || endingLeft <= 0) endEnding();
-      }
+      } else after?.update(dt, session.cat.position);
       return;
     }
+    if (say.changed()) showBox(); // (the line names the button of what is in her hands now)
     for (const a of cast.all) a.update?.(dt); // the cast lives through the glimpse and every step
     if (glimpseLive?.active) return; // the glimpse holds the walk; the ladder clock waits too
     if (!entered) { entered = true; enterStep(run.index); }
@@ -338,12 +358,12 @@ function buildJob(/** @type {JobCtx} */ ctx, /** @type {(() => void)[]} */ undo)
       else hop = { from: { x: from.x, y: from.y, z: from.z }, to: { x: to.x, y: groundY(to.x, to.z), z: to.z }, t: 0 };
       resetKind(/** @type {StepHandle} */ (handle));
       session.autoTrot = null;
-      aim = ladderAim(step, f.cat.carrying);
-      best = dist2d(to, /** @type {XZ} */ (aim));
+      aim = ladderAim(step, f.cat.carrying, session.jobLies);
+      best = dist2d(to,/** @type {XZ} */ (aim));
     }
-    if (r.stepDone !== undefined) { stepDone(r.stepDone, !!r.jobDone); return; }
+    if (r.stepDone !== undefined) { stepDone(r.stepDone, !!r.jobDone); return; } else greet(dt, handle, ladderAim(step, f.cat.carrying, session.jobLies), stepSecs);
     // the help ladder: progress = a step event (handled above) or getting 3 m closer; the auto-trot's gain never counts
-    const nowAim = ladderAim(step, f.cat.carrying);
+    const nowAim = ladderAim(step, f.cat.carrying, session.jobLies);
     let progressed = false;
     if (nowAim !== aim) { aim = nowAim; best = dist2d(f.cat, /** @type {XZ} */ (aim)); progressed = true; } // the item is in her mouth: that was progress
     const d = dist2d(f.cat, /** @type {XZ} */ (aim));
@@ -369,17 +389,19 @@ function buildJob(/** @type {JobCtx} */ ctx, /** @type {(() => void)[]} */ undo)
     get rung() { return cue ? cue.rung : clock.rung; },
     recipe, run, premiseText,
     hush: (/** @type {JobPoint} */ cat) => api.active && jobHush(stepIndex < 0 ? null : recipe.steps[stepIndex], cat, session.carry?.mouth?.held, handle?.moverState), // the walk asks (game/interactions.js): should the bystanders' offers keep quiet where the cat is?
-    near: (/** @type {{ x: number, z: number }} */ cat) => api.active && stepIndex >= 0 && jobHush(recipe.steps[stepIndex], cat, null, handle?.moverState), // an open step's target in reach (game/stepnear.js)
+    near: (/** @type {{ x: number, z: number }} */ cat) => api.active && stepIndex >= 0 && (jobHush(recipe.steps[stepIndex], cat, null, handle?.moverState) || (!!session.jobLies && Math.hypot(session.jobLies.x - cat.x, session.jobLies.z - cat.z) <= STEP_NEAR)), // an open step's target, or a job thing she put down, in reach (game/stepnear.js)
+    lift: (/** @type {JobPoint} */ cat) => (!api.active || stepIndex < 0 || two?.holding || hop || player?.canFloat ? null // what E would do here for the open step (lift.js), or null
+      : liftFor(recipe.steps[stepIndex], { x: cat.x, y: cat.y ?? 0, z: cat.z, carrying: /** @type {string | undefined} */ (session.carry?.mouth?.held?.id) }, handle?.moverState)),
     /** @param {boolean} [clueOnly] */ ask(clueOnly) {
       if (disposed || !active || stepIndex < 0) return;
       if (two?.holding) { two.ask(); return; }
       if (!clueOnly && handle && canInteract(handle, session.cat.position)) { handle.keyHit = true; return; } // by a target the press is an interact, not an ask
       askCount += 1; if (!clueOnly) answerPress(recipe, stepIndex, handle, /** @type {never} */ (session), cues, now);
-      if (cue) { cue.ask(); topRung = Math.max(topRung, cue.rung); return; }
+      if (cue) { cue.ask(); topRung = Math.max(topRung, cue.rung); if (!clueOnly) jump.press(recipe.steps[stepIndex]); return; }
       clock.ask();
       topRung = Math.max(topRung, 3);
       lastRung = 3;
-      ladder.apply(3, recipe.steps[stepIndex], beacon, askCount);
+      ladder.apply(3, recipe.steps[stepIndex], beacon, askCount); if (!clueOnly) jump.press(recipe.steps[stepIndex]); // below a high target: she looks up and is shown the hop
     },
     // One throw inside a job (an actor, a fx, a hook) must never take the walk with it: it is noted, the job is torn down (that frees the glimpse's hold on the camera and the cat) and the walk goes on without it.
     afterCamera(/** @type {number} */ dt) { try { glimpseLive?.update(dt); } catch (err) { crash(err); } },
@@ -387,6 +409,7 @@ function buildJob(/** @type {JobCtx} */ ctx, /** @type {(() => void)[]} */ undo)
       if (disposed) return;
       try { tickJob(dt, t, catPos, camera); } catch (err) { crash(err); }
     },
+    keep() { const k = after?.take(crowd) ?? null; if (k) crowd = null; return k; }, // the helped ones, handed on before the finished job is disposed (jobs/notice.js)
     // A partner finished step ev.step of job ev.job. A later step than ours catches us up through the gap; an earlier one, another job's, or
     // garbage is ignored. Only one cat holds the job item: a carry step credited here takes the item off this device's world and mouth.
     credit(/** @type {{ job?: string, step: number, two?: boolean } | null | undefined} */ ev) {
@@ -413,14 +436,12 @@ function buildJob(/** @type {JobCtx} */ ctx, /** @type {(() => void)[]} */ undo)
       safe(() => leaveStep('left'));
       safe(() => two?.dispose()); safe(() => cue?.dispose());
       safe(() => { glimpseLive?.dispose(); }); glimpseLive = null;
-      safe(() => { ending?.dispose?.(); }); ending = null;
-      safe(() => cast.dispose());
-      safe(() => crowd?.dispose?.());
-      crowd = null;
+      safe(() => { ending?.dispose?.(); }); safe(() => ending?.stay?.dispose()); ending = null; safe(() => after?.drop()); safe(() => cast.dispose());
+      safe(() => crowd?.dispose?.()); crowd = null;
       safe(() => { if (sessionEnd) { const r = sessionEnd.resolve; sessionEnd = null; r(); } });
       safe(() => cues.dispose());
       safe(() => sparkle.dispose());
-      safe(() => box.dispose());
+      safe(() => box.dispose()); safe(() => voice.dispose());
       session.notice = null;
       session.autoTrot = null;
     },

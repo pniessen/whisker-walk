@@ -291,6 +291,8 @@ export function createNav({ doc, back, onActive, now = () => globalThis.performa
         const st = cs ? cs(n) : {};
         return { x: dx && n.scrollWidth > n.clientWidth && real(st.overflowX || ''), y: dy && n.scrollHeight > n.clientHeight && real(st.overflowY || '') };
       };
+      const words = /** @type {HTMLElement | null | undefined} */ (cur?.closest?.('.summary-panel')?.querySelector('.summary-body'));
+      if (dy && words && words.scrollHeight > words.clientHeight) { words.scrollBy({ left: 0, top: dy }); return true; } // the walk summary: Continue is under its words
       for (let n = cur ? cur.parentElement : layer; n; n = n.parentElement) {
         const { x, y } = test(n);
         if (x || y) { n.scrollBy({ left: x ? dx : 0, top: y ? dy : 0 }); return true; }

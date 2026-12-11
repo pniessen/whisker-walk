@@ -5,6 +5,7 @@
 // =============================================================================
 import { registerActor, registerStepFx, atGround } from '../kindslive.js';
 import { registerEnding } from '../shared.js';
+import { stayWith } from '../stay.js';
 import { createCritterActor, createPersonActor } from '../actors.js';
 import { buildItemMesh } from '../itemmeshes.js';
 import { buildRings } from '../fx.js';
@@ -120,8 +121,9 @@ const drop = {
       if (!k.reduced) it.mesh.rotation.y += dt * 1.6;
     }
     const holding = h.itemId && heldNow(k, h.itemId);
+    if (holding) f.base = undefined; // put down again it floats over the ground it is on
     if (holding && !f.carried) { f.carried = true; k.sparkle.show(`step${h.i}`, atGround(k, f.step.where, 0.4)); }
-    if (!holding && f.carried) { f.carried = false; k.sparkle.show(`step${h.i}`, atGround(k, f.at)); } // dropped on the way
+    if (!holding && f.carried) { f.carried = false; k.sparkle.hide(`step${h.i}`); } // dropped on the way (kindslive.js marks where)
   },
   exit(f) { f.sq.dispose(); },
 };
@@ -159,6 +161,7 @@ function crustEnding(/** @type {EndingCtx} */ ctx) {
       child.update(dt);
       return t >= 2.4;
     },
+    stay: stayWith(ctx, { at: { x: from.x, z: from.z }, actors: [child], lift: 1.2, dist: 3 }),
     dispose() { child.dispose(); freeTree(crust); },
   };
 }
@@ -426,6 +429,7 @@ function crownEnding(/** @type {EndingCtx} */ ctx) {
       girl?.update?.(dt);
       return t >= (reduced ? 1.4 : 2.4);
     },
+    stay: stayWith(ctx, { at: GIRL, actors: [girl], lift: 1.5, dist: 3.2 }),
     dispose() { girl?.dispose?.(); },
   };
 }
@@ -456,6 +460,7 @@ function hatEnding(/** @type {EndingCtx} */ ctx) {
       if (fly && t > 1.8) fly.group.visible = false;
       return t >= (reduced ? 1.4 : 2.4);
     },
+    stay: stayWith(ctx, { at: BENCH_WOMAN, actors: [woman], lift: 1.7, dist: 3.4, height: 1.6 }),
     dispose() { if (hat) freeProp(hat); woman?.dispose?.(); fly?.dispose?.(); },
   };
 }

@@ -75,7 +75,7 @@ export function createWalkMap(deps) {
 
   const walker = createWalker({ model, reduced, onArrive: (node) => { loop.invalidate(); const id = wanted ? null : stopOfNode(node); wanted = null; if (id) showCard(id); } }); // (a place she was sent to has its card up already)
   /** ?maplocks=hidden: a shut place comes into view as she nears it (asked every frame, like every extra). */
-  const nearLocks = { tick: () => lockMode === 'hidden' && !!cards?.locksMoved(stopsEl, model, walker) && (drawStops(), true) };
+  const nearLocks = { tick: () => lockMode === 'hidden' && !!cards?.locksMoved(stopsEl, model, walker, doc) &&(drawStops(), true) };
   const features = createFeatureHost({ own: [createSway({ scene: () => scene, reduced: () => reduced }), nearLocks], ...deps.features });
 
   const root = doc.createElement('div');
@@ -101,7 +101,7 @@ export function createWalkMap(deps) {
     if (cards || fetching) return;
     fetching = true;
     (deps.cards ?? (() => import('./card.js')))().then(
-      (m) => { cards = m; dressStops(); paintCard(); loop.invalidate(); },
+      (m) => { cards = m; m.keepFocus(stopsEl, doc, dressStops); paintCard(); loop.invalidate(); },
       (err) => { console.warn('Whisker Walk: the map cards could not load', err); if (cardId) setList(true); },
     ).finally(() => { fetching = false; });
   }

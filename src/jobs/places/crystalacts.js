@@ -8,6 +8,7 @@
 // =============================================================================
 import { registerActor, registerStepFx } from '../kindslive.js';
 import { registerEnding } from '../shared.js';
+import { stayWith } from '../stay.js';
 import { THREE, litMaterial } from '../tools.js';
 import { bake, boxTris, prismTris, freeProp, glowMesh } from './docksprops.js';
 import {
@@ -290,15 +291,16 @@ function reunionEnding(/** @type {EndingCtx} */ ctx) {
   const c = { x: PUP_HOME.x, y: 2.4, z: PUP_HOME.z - 0.6 };
   const here = { x: c.x, y: c.y, z: c.z };
   lumi?.faceTo({ x: c.x, z: c.z });
-  let t = 0, notes = 0, off = false;
+  let t = 0, notes = 0, circling = false;
   sparkle?.show?.('crystal-end', here);
   if (reduced) { mother?.placeAt({ x: c.x - 0.7, y: c.y, z: c.z }); pup?.placeAt({ x: c.x + 0.5, y: c.y - 0.2, z: c.z }); mother?.unorbit(); pup?.unorbit(); }
   else { mother?.flyTo({ x: c.x - 0.8, y: c.y + 0.2, z: c.z }, 3); pup?.flyTo({ x: c.x + 0.6, y: c.y - 0.1, z: c.z }, 3); }
   return {
+    // mother and pup stay, circling together over the court, the bugs under them and Lumi watching
+    stay: stayWith(ctx, { at: here, actors: [mother, pup, bugs, lumi], tick: () => bugs?.hoverAt({ x: c.x, z: c.z, y: c.y + 0.2 }), voice: 'chime', every: 4, lift: 0.8, dist: 4, height: 0.4 }),
     update(/** @type {number} */ dt) {
       t += dt;
-      if (!reduced && t > 0.9 && !off && mother && pup) { mother.orbit(c.x, c.y + 0.1, c.z, 1.0, 1.7); pup.orbit(c.x, c.y - 0.1, c.z, 0.55, -2.2); }
-      if (!off && t > 2.6 && !reduced) { off = true; mother?.flyTo({ x: c.x - 9, y: 4.6, z: c.z - 4 }, 6); pup?.flyTo({ x: c.x - 9.6, y: 4.2, z: c.z - 3.4 }, 6); }
+      if (!reduced && t > 0.9 && !circling && mother && pup) { circling = true; mother.orbit(c.x, c.y + 0.1, c.z, 1.0, 1.7); pup.orbit(c.x, c.y - 0.1, c.z, 0.55, -2.2); }
       if (notes < 3 && t > 0.5 + notes * 0.6) { notes++; cues?.play('chime', here, { loop: false, volume: 0.7 }); (notes % 2 ? mother : pup)?.call(); bugs?.call(); }
       if (bugs) bugs.hoverAt({ x: c.x, z: c.z, y: c.y + 0.2 });
       mother?.update?.(dt); pup?.update?.(dt); bugs?.update?.(dt); lumi?.update?.(dt);
