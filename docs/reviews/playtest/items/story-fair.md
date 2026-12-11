@@ -65,3 +65,29 @@ Player actions: 35.
 - Last tries: press enter, press c, turn right 30, hold w 3, hold w 2, turn right 160, hold w 2.5, hold w 1.6, press e, turn right 40
 - The judge could not move the game past this step.
 - Picture: ![barrier 1](../pictures/story-fair-step2.jpg)
+
+## Run 4, 2026-12-11: stuck
+
+Job watched: `story-fair`. Player: claude-sonnet-5-5 with only the screen, its words and sound captions. The job was NOT finished.
+
+The player's wish: “The Ginger Show-off”.
+
+Player actions: 39. 
+
+### Steps
+
+| Step | What it asks | Result | Actions |
+|---|---|---|---|
+| 1 | Find the trouble: walk up to whoever needs help, so the job starts | done unaided | 9 |
+| 2 | The story's next step | done unaided | 5 |
+| 3 | The story's next step | not finished when the session ended | 25 |
+
+### Barriers
+
+#### Barrier 1: step 3, The story's next step
+- The player believed: Jumping on the bell button won rosettes, so maybe jumping through a hoop is another trick.
+- The player saw: I found a golden mouse! A big white hoop stands ahead to the right, next to a juggler.
+- Last tries: hold a 0.3, press space, wait 2, turn right 160, turn right 35, turn right 10, hold w 2, turn right 18, hold w 0.6, turn right 22
+- The game was holding another job at the time (one job at a time): story-fair
+- The judge could not move the game past this step.
+- Picture: ![barrier 1](../pictures/story-fair-step3-wish.jpg)

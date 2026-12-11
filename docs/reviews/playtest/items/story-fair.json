@@ -108,6 +108,51 @@
    ],
    "pageErrors": [],
    "error": null
+  },
+  {
+   "n": 4,
+   "date": "2026-12-11",
+   "wish": "The Ginger Show-off",
+   "result": "stuck",
+   "stuck": [
+    2
+   ],
+   "why": "",
+   "done": false,
+   "actions": 39,
+   "steps": [
+    {
+     "step": 0,
+     "kind": "find",
+     "result": "unaided",
+     "actions": 9
+    },
+    {
+     "step": 1,
+     "kind": "story",
+     "result": "unaided",
+     "actions": 5
+    }
+   ],
+   "barriers": [
+    {
+     "step": 2,
+     "kind": "story",
+     "meant": null,
+     "think": "Jumping on the bell button won rosettes, so maybe jumping through a hoop is another trick.",
+     "see": "I found a golden mouse! A big white hoop stands ahead to the right, next to a juggler.",
+     "screen": "WORDS ON THE SCREEN:\n- 585\n- The Fairground\n- ○ Say hello to 3 cats — 0/3\n- Walk up to a cat. Press E.\n- ○ Spot 4 animals — 3/4\n- ○ Visit 2 special places — 1/2\n- ←↑↓→/WASD move · Space jump · E do it · V meow · C photo · Esc pause\n- 🦘\n- 🌊\n- 👃\n- 🐱\n\nSOUNDS SINCE YOUR LAST TURN:\n- (none)",
+     "tries": "hold a 0.3, press space, wait 2, turn right 160, turn right 35, turn right 10, hold w 2, turn right 18, hold w 0.6, turn right 22",
+     "picture": "story-fair-step3-wish.jpg",
+     "gate": [
+      "story-fair"
+     ],
+     "holding": null,
+     "otherJob": null
+    }
+   ],
+   "pageErrors": [],
+   "error": null
   }
  ]
 }
