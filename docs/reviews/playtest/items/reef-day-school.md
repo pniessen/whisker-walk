@@ -22,3 +22,26 @@ Player actions: 68.
 - The game was holding another job at the time (one job at a time): reef-school
 - The judge could not move the game past this step.
 - Picture: ![barrier 1](../pictures/reef-day-school-step2.jpg)
+
+## Run 2, 2026-12-11: stuck
+
+Job watched: `reef-day-school`. Player: claude-sonnet-5-5 with only the screen, its words and sound captions. The job was NOT finished.
+
+Player actions: 77. 
+
+### Steps
+
+| Step | What it asks | Result | Actions |
+|---|---|---|---|
+| 1 | Find the trouble: walk up to whoever needs help, so the job starts | done after confusion | 37 |
+| 2 | Do it | not finished when the session ended | 40 |
+
+### Barriers
+
+#### Barrier 1: step 2, Do it
+- The player believed: Further toward the stars.
+- The player saw: Riding.
+- Last tries: wait 3, turn right 180, wait 3, hold w 3.5, wait 3, press e, hold w+d 2, hold w 4, hold w+space 4, hold w 4
+- The game was holding another job at the time (one job at a time): reef-school
+- The judge could not move the game past this step.
+- Picture: ![barrier 1](../pictures/reef-day-school-step2.jpg)
