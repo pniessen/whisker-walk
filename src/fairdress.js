@@ -6,8 +6,8 @@
 //
 //   * in the right hand: a balloon on a string, a stick of candy floss, a paper bag of popcorn,
 //     a small plush prize, or nothing (a few);
-//   * fair clothes within the people kit's own kits: a sun hat or a cap, a bright jumper, and a
-//     painted cheek on some children;
+//   * fair clothes within the people kit's own kits: a sun hat or a cap for some, a bright jumper
+//     (all but a grown-up in a dress), and a painted cheek on some children;
 //   * never two neighbours alike (the visitors in a ring, a child with its own grown-up): a
 //     neighbour never holds the same kind of thing, nor wears the same colour of jumper or hat.
 // =============================================================================
@@ -78,7 +78,8 @@ export function fairDefs(/** @type {{ x: number, z: number }[]} */ spots) {
       def.hat = { kind: look.sex === 'f' || dress < 0.1 ? 'sunhat' : 'cap', color: look.sex === 'f' || dress < 0.1 ? colourFor([0xe8d8a8, 0xf7c93b, 0xf9a8cf], spotHash(x, z, 64), nextTo) : hc };
       mine.push(def.hat.color);
     }
-    if (look.top.kind !== 'dress' && spotHash(x, z, 65) < 0.5) {
+    // (every grown-up not in a dress: far off, a jumper is 32 triangles under a t-shirt and 24 under a coat)
+    if (look.top.kind !== 'dress') {
       const jc = colourFor(BRIGHT, spotHash(x, z, 66), [...nextTo, ...mine]);
       def.top = { kind: 'jumper', color: jc };
       mine.push(jc);
@@ -88,7 +89,7 @@ export function fairDefs(/** @type {{ x: number, z: number }[]} */ spots) {
       def.carryKid = kidCarry;
       const kid = /** @type {NonNullable<FairDef['kid']>} */ ({});
       const kc = colourFor(BRIGHT, spotHash(x, z, 69), [...nextTo, ...mine]);
-      kid.top = { kind: spotHash(x, z, 70) < 0.5 ? 'jumper' : 'tshirt', color: kc };
+      kid.top = { kind: 'jumper', color: kc };
       mine.push(kc);
       if (spotHash(x, z, 71) < 0.5) kid.facePaint = pick(PAINT, spotHash(x, z, 72));
       if (spotHash(x, z, 73) < 0.4) kid.hat = { kind: 'bobble', color: colourFor(BRIGHT, spotHash(x, z, 74), mine) };

@@ -15,6 +15,8 @@ const WHITE = 0xf4f0e8;
 const LEAN = 0.3;
 
 const tube = (/** @type {number} */ r0, /** @type {number} */ r1, /** @type {number} */ h, /** @type {number} */ n) => new THREE.CylinderGeometry(r0, r1, h, n, 1, false);
+// A thin string or stick: no end caps (its ends are in the hand and in what it holds)
+const rod = (/** @type {number} */ r, /** @type {number} */ h) => new THREE.CylinderGeometry(r, r, h, 3, 1, true);
 
 // A balloon's string (m): longer on a taller body, and short on a child, so the balloon's top stays
 // under the straight arm held up (what a child could still hold).
@@ -38,11 +40,11 @@ export function carryShapes(/** @type {import('../types/people.js').PersonLook} 
     const len = balloonString(look);
     const ry = 0.16 * s;
     const lean = (/** @type {THREE.BufferGeometry} */ g) => g.rotateZ(-LEAN).translate(gx, gy, 0);
-    out.push({ geo: lean(tube(0.004, 0.004, len, 3).translate(0, len / 2, 0)), color: WHITE });
+    out.push({ geo: lean(rod(0.004, len).translate(0, len / 2, 0)), color: WHITE });
     out.push({ geo: lean(ellipsoid(0.125 * s, ry, 0.125 * s, near ? 8 : 6, h).translate(0, len + ry * 0.92, 0)), color: c.color });
   } else if (c.kind === 'floss') {
     // a stick held up, and a cloud of floss on it
-    out.push({ geo: tube(0.006 * s, 0.006 * s, 0.3 * s, 3).translate(gx, gy + 0.12 * s, 0), color: STICK });
+    out.push({ geo: rod(0.006 * s, 0.3 * s).translate(gx, gy + 0.12 * s, 0), color: STICK });
     out.push({ geo: ellipsoid(0.09 * s, 0.1 * s, 0.09 * s, w, h).translate(gx, gy + 0.3 * s, 0), color: c.color });
     if (near) out.push({ geo: ellipsoid(0.06 * s, 0.05 * s, 0.06 * s, 5, 3).translate(gx, gy + 0.39 * s, 0), color: WHITE });
   } else if (c.kind === 'popcorn') {

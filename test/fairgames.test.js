@@ -1887,5 +1887,5 @@ describe('what it costs to draw', () => {
 
 // (2026-12-08: +80 on each tier, the juggler's costume: the jester hat's three balled points and the ruff.)
 // (2026-12-09: +208 high, +140 mid, +68 low, the visitors at the fair: what they hold, src/fairdress.js; one more mesh on none.)
-const MEASURED_PEOPLE = { high: 5994, mid: 4154, low: 2278 };
+const MEASURED_PEOPLE = { high: 5790, mid: 4052, low: 2246 };
 const SHOW_CAP = 8000;

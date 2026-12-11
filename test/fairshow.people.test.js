@@ -695,7 +695,7 @@ describe('a day at the fair: what the visitors hold and wear', () => {
     for (const v of w.show.visitors.list) for (const person of kit.buildSpot({ x: v.look.x, z: v.look.z }).people) bare += person.stats.farTris;
     const after = w.show.people.filter((p) => !p.juggler).reduce((n, p) => n + p.person.stats.farTris, 0);
     expect(after).toBeGreaterThan(bare);
-    expect(after - bare).toBeLessThan(400); // 208 on the high tier (5,786 to 5,994), under the show's 8,000
+    expect(after - bare).toBeLessThan(400); // 4 on the high tier (5,786 to 5,790: the far jumpers pay for the held things), under the show's 8,000
     kit.dispose();
   });
 
