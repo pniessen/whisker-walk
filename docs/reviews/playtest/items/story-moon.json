@@ -378,6 +378,133 @@
    ],
    "pageErrors": [],
    "error": null
+  },
+  {
+   "n": 4,
+   "date": "2026-12-11",
+   "wish": "Pip on the Moon",
+   "result": "stuck",
+   "stuck": [
+    1,
+    2,
+    4,
+    5
+   ],
+   "why": "",
+   "done": true,
+   "actions": 147,
+   "steps": [
+    {
+     "step": 0,
+     "kind": "find",
+     "result": "unaided",
+     "actions": 3
+    },
+    {
+     "step": 1,
+     "kind": "story",
+     "result": "blocked",
+     "actions": 25
+    },
+    {
+     "step": 2,
+     "kind": "story",
+     "result": "blocked",
+     "actions": 25
+    },
+    {
+     "step": 3,
+     "kind": "story",
+     "result": "unaided",
+     "actions": 6
+    },
+    {
+     "step": 4,
+     "kind": "story",
+     "result": "blocked",
+     "actions": 25
+    },
+    {
+     "step": 5,
+     "kind": "story",
+     "result": "blocked",
+     "actions": 25
+    },
+    {
+     "step": 6,
+     "kind": "story",
+     "result": "confused",
+     "actions": 16
+    },
+    {
+     "step": 7,
+     "kind": "story",
+     "result": "confused",
+     "actions": 18
+    },
+    {
+     "step": 8,
+     "kind": "story",
+     "result": "unaided",
+     "actions": 0
+    }
+   ],
+   "barriers": [
+    {
+     "step": 1,
+     "kind": "story",
+     "meant": null,
+     "think": "Pip can show me how to get in.",
+     "see": "Cat is stopped at the white wall boxes around the dome. Message: meow to call Pip, a gold ring shows the way.",
+     "screen": "WORDS ON THE SCREEN:\n- 555\n- The Moon\n- Meow to call Pip. A gold ring shows the way.\n- ←↑↓→/WASD move · Space jump · E do it · V meow · C photo · Esc pause\n- Take the power cell to the Core in the dome, about 10 m ahead.\n- Plug it into the Core\n- 🦘\n- 🌊\n- 👃\n- 🐱\n\nSOUNDS SINCE YOUR LAST TURN:\n- a cat meows",
+     "tries": "press space, press e, turn right 180, hold w 4, hold w 4, hold w 4, hold w 3, turn left 25, hold w 2, press v",
+     "picture": "story-moon-step2-wish.jpg",
+     "gate": [],
+     "holding": null,
+     "otherJob": null
+    },
+    {
+     "step": 2,
+     "kind": "story",
+     "meant": null,
+     "think": "Get closer and look for the way in.",
+     "see": "Near dome.",
+     "screen": "WORDS ON THE SCREEN:\n- 505\n- The Moon\n- ←↑↓→/WASD move · Space jump · E do it · V meow · C photo · Esc pause\n- 🦘\n- 🌊\n- 👃\n- 🐱\n- Take the power cell to the Core in the dome, about 25 m to your left.\n- 25 m\n\nSOUNDS SINCE YOUR LAST TURN:\n- wind rushing past",
+     "tries": "hold w 0.6, hold s+a 0.3, press space, press space, press e, turn right 180, hold w 4, hold w 4, hold w 4, hold w 2.5",
+     "picture": "story-moon-step3-wish.jpg",
+     "gate": [],
+     "holding": null,
+     "otherJob": null
+    },
+    {
+     "step": 4,
+     "kind": "story",
+     "meant": null,
+     "think": "Follow it.",
+     "see": "Ramp curving.",
+     "screen": "WORDS ON THE SCREEN:\n- 510\n- The Moon\n- ←↑↓→/WASD move · Space jump · E do it · V meow · C photo · Esc pause\n- 🦘\n- 🌊\n- 👃\n- 🐱\n- The telescope is at the top of the hill. Join the stars: Mouse, then Cat.\n\nSOUNDS SINCE YOUR LAST TURN:\n- (none)",
+     "tries": "hold w 1.5, turn right 35, hold w 1.5, turn right 45, hold w 1.5, turn left 60, hold w 1.3, turn right 40, hold w 1.3, turn right 45",
+     "picture": "story-moon-step5-wish.jpg",
+     "gate": [],
+     "holding": null,
+     "otherJob": null
+    },
+    {
+     "step": 5,
+     "kind": "story",
+     "meant": null,
+     "think": "I have not been all round the dome yet. Keep going, wall on my right.",
+     "see": "No gold ring that I can see.",
+     "screen": "WORDS ON THE SCREEN:\n- 517\n- The Moon\n- ←↑↓→/WASD move · Space jump · E do it · V meow · C photo · Esc pause\n- 🦘\n- 🌊\n- 👃\n- 🐱\n- Write a postcard at the Message Desk in the dome, about 5 m ahead.\n\nSOUNDS SINCE YOUR LAST TURN:\n- (none)",
+     "tries": "hold w 1.5, hold w 1, turn right 25, hold w 2, turn right 80, press space, hold w+space 1.2, press v, wait 2, turn left 75",
+     "picture": "story-moon-step6-wish.jpg",
+     "gate": [],
+     "holding": null,
+     "otherJob": null
+    }
+   ],
+   "pageErrors": [],
+   "error": null
   }
  ]
 }
