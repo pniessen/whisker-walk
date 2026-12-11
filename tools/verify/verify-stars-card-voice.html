@@ -1,0 +1,52 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Skill card takes its turn: harness</title>
+<!-- Dev only, like the other verify-*.html. The REAL style.css, HUD (createHud), phone sheet, skill card (celebrate.js) and line placing (world/guideroom.js)
+     over a stand-in walk; the guide's line and speech chip are stand-ins with the guides' own DOM shape ([data-reef-guide]: line, arrow, chip).
+     tools/verify/stars-card-voice-shot.mjs drives it: window.__shot(name) for line, chip or hint with the card up; window.__state() says what is visible. -->
+<style>
+  html:root, html:root body { margin: 0; height: 100%; overflow: hidden; background: linear-gradient(#9fd0ee 0 45%, #8cba7a 45% 100%); font: 16px/1.4 Avenir, Nunito, 'Trebuchet MS', sans-serif; color: #fff; }
+</style>
+</head>
+<body>
+<div id="hud"></div>
+<script type="module">
+  import '/src/style.css';
+  import { createHud } from '/src/ui/hud.js';
+  import { createUnlockCelebration } from '/src/game/celebrate.js';
+  import { placeLine } from '/src/world/guideroom.js';
+  import { SKILLS } from '/src/skills.js';
+  const phone = new URLSearchParams(location.search).get('desktop') !== '1';
+  if (phone) { document.body.classList.add('touch-mode'); document.documentElement.classList.add('phone'); await import('/src/ui/phonehud.css'); }
+  const hud = createHud();
+  const make = (css, parent) => { const e = document.createElement('div'); Object.assign(e.style, css); parent.appendChild(e); return e; };
+  const root = make({ position: 'absolute', inset: '0', overflow: 'hidden', pointerEvents: 'none', zIndex: '1' }, document.getElementById('hud'));
+  root.setAttribute('data-reef-guide', '1');
+  const line = make({ position: 'absolute', left: '0', right: '0', top: '64px', margin: '0 auto', width: 'fit-content', textAlign: 'center', boxSizing: 'border-box', color: '#fff', fontWeight: '700', fontSize: '16px', padding: '6px 14px', border: '2px solid #7fe0e6', borderRadius: '14px', background: 'rgba(12,38,52,.88)' }, root);
+  make({}, root).setAttribute('aria-hidden', 'true'); // the edge arrow
+  const chip = make({ position: 'absolute', whiteSpace: 'nowrap', color: '#10303f', background: 'rgba(255,255,255,.96)', fontWeight: '800', fontSize: '14px', padding: '4px 10px', borderRadius: '12px' }, root);
+  chip.setAttribute('aria-hidden', 'true');
+  const cel = createUnlockCelebration(document.body);
+  const longest = [...SKILLS].sort((a, b) => (b.name + b.effect + b.feat).length - (a.name + a.effect + a.feat).length)[0];
+  window.__shot = (name) => {
+    line.textContent = name === 'line' ? 'Say hello to Marlo, the little crab by the ladder at the far end of the long wooden jetty' : '';
+    line.style.display = name === 'line' ? '' : 'none';
+    chip.textContent = 'Marlo needs a shell';
+    chip.style.display = name === 'chip' ? '' : 'none';
+    Object.assign(chip.style, { left: `${innerWidth * 0.5 - 70}px`, top: `${Math.round(innerHeight * 0.56)}px` });
+    hud.setHint(name === 'hint' ? 'Walk over to the ladder and tap the cat button to say hello.' : '', '🐾');
+    cel.show(longest);
+    if (name === 'line') setInterval(() => placeLine(line, document, window), 250); // the guides look four times a second
+    return name;
+  };
+  window.__state = () => Object.fromEntries([['card', '.skill-unlock'], ['line', '[data-guide-line]'], ['chip', '[data-reef-guide] > div:nth-child(3)'], ['hint', '#hud-hint']].map(([k, sel]) => {
+    const e = document.querySelector(sel);
+    return [k, !!e && getComputedStyle(e).visibility === 'visible' && e.getBoundingClientRect().height > 0];
+  }));
+  window.__ready = true;
+</script>
+</body>
+</html>
