@@ -10,6 +10,7 @@ const P = await import('../src/world/skyreachplan.js');
 const { build } = await import('../src/world/skyreach.js');
 const { createSkyreachLife, offerAt, REACH, WISP } = await import('../src/world/skyreachlife.js');
 const { STREAKS } = await import('../src/world/skyreachparts.js');
+const { goalOf, hintLine, HINT_SEC } = await import('../src/world/skyreachstory.js');
 const { createSkySound, SKY_SOUNDS } = await import('../src/world/skyreachsound.js');
 const { SKYREACH_LINES } = await import('../src/world/skyreachwords.js');
 const { GLIDE, GLIDE_TOTAL, startGlide, stepGlide } = await import('../src/world/skyglide.js');
@@ -127,6 +128,8 @@ describe('the story, told in one walk', () => {
     expect(bow.visible).toBe(true);
     expect(bow.material.opacity).toBeCloseTo(0.85, 5);
     expect(wisp.position.y).toBeLessThan(2.5);
+    expect(w.press(P.WISP_SPOT)).toBe('E — Tell Wisp about her rainbow');
+    expect(keys().at(-1)).toBe('skyreach.finale'); // slice 4: the first hello after the rainbow ends the story
     w.press(P.WISP_SPOT);
     expect(keys().at(-1)).toBe('skyreach.wisp.done');
     w.press(P.BELL_SPOT);
@@ -220,5 +223,80 @@ describe('sound and words', () => {
     expect(phrase('skyreach.wisp.more', 1)).toContain('One more sky-flower');
     expect(phrase('skyreach.wisp.more', 2)).toContain('2 more sky-flowers');
     for (const id of Object.keys(SKYREACH_LINES)) expect(phrase(id, 1)).not.toMatch(/clan|warrior|apprentice|medicine/i);
+  });
+});
+
+describe('slice 4: Wisp\'s story has a want, a path and help, and one walk finishes it', () => {
+  it('a walker who only follows the beam and presses E finishes the story, with the real glide both ways, and nothing is saved', () => {
+    const w = makeWalk();
+    const seen = new Set();
+    let steps = 0;
+    while (!w.life.done && steps++ < 400) {
+      w.run(0.2);
+      const g = w.life.goal;
+      if (!g) { w.run(0.5); continue; }
+      seen.add(g.kind);
+      const prompt = w.press(g);
+      expect(prompt, `${g.kind} at ${steps}`).toMatch(/^E — /); // the beam only ever points at something that says what to press
+      w.run(g.kind === 'pad' || g.kind === 'home' ? GLIDE_TOTAL + 0.5 : 0.3);
+    }
+    expect(w.life.done).toBe(true);
+    expect([...seen].sort()).toEqual(['bell', 'finish', 'flower', 'hello', 'home', 'pad']);
+    expect(keys().at(-1)).toBe('skyreach.finale');
+    expect(w.life.goal).toBeNull();
+    expect(w.scene.getObjectByName('skyreach:beacon')?.visible).toBe(false);
+    expect(w.bursts.n).toBeGreaterThan(8);
+    expect(w.press(P.WISP_SPOT)).toBe('E — Say hello to Wisp'); // after the end she still answers
+    expect(keys().at(-1)).toBe('skyreach.wisp.done');
+  });
+
+  it('the path: where she stands decides what is next, on either island', () => {
+    const g = { met: false, done: false };
+    const story = { got: [false, false, false], rung: false, riseT: -1 };
+    expect(goalOf(story, g, P.SKYREACH_SPAWN)?.kind).toBe('hello');
+    g.met = true;
+    expect(goalOf(story, g, { x: -9, z: -5 })).toMatchObject({ kind: 'flower', x: P.FLOWER_SPOTS[0].x });
+    expect(goalOf(story, g, P.SKYREACH_ARRIVE_B)?.kind).toBe('home');
+    story.got = [true, true, true];
+    expect(goalOf(story, g, P.SKYREACH_SPAWN)?.kind).toBe('pad');
+    expect(goalOf(story, g, P.SKYREACH_ARRIVE_B)?.kind).toBe('bell');
+    story.rung = true;
+    expect(goalOf(story, g, P.SKYREACH_ARRIVE_B)?.kind).toBe('home');
+    expect(goalOf(story, g, P.SKYREACH_SPAWN)?.kind).toBe('finish');
+    expect(goalOf(story, g, { x: 22, z: 0 })).toBeNull(); // in the air
+    story.riseT = 1;
+    expect(goalOf(story, g, P.SKYREACH_SPAWN)).toBeNull(); // Wisp is up in the sky
+    expect(goalOf({ ...story, riseT: -1 }, { met: true, done: true }, P.SKYREACH_SPAWN)).toBeNull();
+  });
+
+  it('the help: a quiet spell brings a kind line saying what to press, plainer the second time, and any progress starts the count again', () => {
+    const w = makeWalk();
+    w.run(HINT_SEC + 2);
+    const first = said.filter((s) => s.label === hintLine('hello', 0));
+    expect(first).toHaveLength(1);
+    expect(hintLine('hello', 0)).toMatch(/press E/);
+    w.run(HINT_SEC);
+    expect(said.filter((s) => s.label === hintLine('hello', 1))).toHaveLength(1);
+    expect(hintLine('hello', 1)).toMatch(/beam/);
+    said = [];
+    w.press(P.WISP_SPOT); // progress: the next hint is for the next thing
+    w.run(HINT_SEC - 3);
+    expect(said.filter((s) => s.label.includes('beam') || s.label.includes('press E'))).toHaveLength(0);
+    for (const kind of /** @type {const} */ (['hello', 'flower', 'pad', 'bell', 'home', 'finish'])) {
+      for (const again of [0, 1]) expect(hintLine(kind, again), `${kind} ${again}`).toMatch(/press E|then press E|press E to/);
+    }
+  });
+
+  it('the beam: hidden in the air, still under reduced motion, coloured by what is next', () => {
+    const w = makeWalk({ reducedMotion: true });
+    const beam = /** @type {THREE.Mesh<any, any>} */ (w.scene.getObjectByName('skyreach:beacon'));
+    w.run(0.5);
+    expect(beam.visible).toBe(true);
+    expect([beam.position.x, beam.position.z]).toEqual([P.WISP_SPOT.x, P.WISP_SPOT.z]);
+    const o = beam.material.opacity;
+    w.run(1);
+    expect(beam.material.opacity).toBe(o);
+    w.press(P.PAD_A);
+    expect(w.life.goal).toBeNull();
   });
 });

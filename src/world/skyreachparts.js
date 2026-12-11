@@ -102,6 +102,14 @@ export function createRainbow(scene) {
   return /** @type {THREE.Mesh<THREE.BufferGeometry, THREE.MeshBasicMaterial>} */ (bow);
 }
 
+/** The beam of light over what to do next: a tall, soft, open column and a ring on the grass (one mesh, moved by the life; hidden while nothing is next). @param {THREE.Object3D} scene */
+export function createBeacon(scene) {
+  const geo = mergeGeometries([new THREE.CylinderGeometry(0.28, 0.4, 7, 12, 1, true).translate(0, 3.5, 0), new THREE.RingGeometry(0.8, 1.0, 24).rotateX(-Math.PI / 2).translate(0, 0.06, 0)], false);
+  const mesh = add(scene, geo, matte({ color: 0xffffff, transparent: true, opacity: 0.3, depthWrite: false, side: THREE.DoubleSide, fog: false }), 'skyreach:beacon');
+  mesh.visible = false;
+  return /** @type {THREE.Mesh<THREE.BufferGeometry, THREE.MeshBasicMaterial>} */ (mesh);
+}
+
 const h = (/** @type {number} */ n) => { const s = Math.sin(n * 12.9898 + 4.1) * 43758.5453; return s - Math.floor(s); }; // fixed scatter, no stream
 
 /** The wind: flat painted streaks in one instanced mesh. `update(t)` moves them; with no motion allowed it is called once with 0. @param {THREE.Object3D} scene @param {boolean} lite */

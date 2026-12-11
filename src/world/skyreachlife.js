@@ -5,6 +5,7 @@
 //   * THREE SKY-FLOWERS on A. Gathering one sends its bloom to Wisp, who gets a breeze ribbon and grows a little.
 //   * THE BELL on ledge B (E hops her up to it; the walk's own hop rings it too). With all three breezes in, Wisp floats up, rains a small rainbow across the gap and drifts down.
 //   * THE CLOUD CUSHION on B: sit and watch the clouds.
+//   * THE STORY (slice 4, skyreachstory.js): Wisp's want (to float and make a rainbow), the PATH (a soft beam of light over the one next thing to do) and the HELP (a kind line after a quiet spell, plainer the second time). It ends when she tells Wisp about the rainbow after the bell: a finale twirl of colours.
 //   * The wind: a rising column over each pad and gusts through the grass (held still under reduced motion, halved on the lite rung).
 // EVERY PRESS IS ANSWERED. Anything usable says what to press while she is near (reach is generous), and a press gets a sound or a line, whatever the story's state.
 // No score, no timer, no fail. No random number; its only clock is the walk's seconds.
@@ -12,13 +13,15 @@
 import { phrase } from '../clanphrases.js';
 import { bus } from '../events.js';
 import * as P from './skyreachplan.js';
-import { createWisp, createFlowers, createBell, createRainbow, createWind, FLOWER_COLOURS, BOW } from './skyreachparts.js';
+import { createWisp, createFlowers, createBell, createRainbow, createWind, createBeacon, FLOWER_COLOURS, BOW } from './skyreachparts.js';
+import { goalOf, hintLine, progressKey, HINT_SEC } from './skyreachstory.js';
 import { createSkySound } from './skyreachsound.js';
 import './skyreachwords.js';
 
 export const REACH = Object.freeze({ flower: 2.2, bell: 2.5, wisp: 2.4, cushion: 2.0 }); // metres: generous
 export const HOP = Object.freeze({ sec: 0.5, h: 0.8 }); // the E hop under the bell
 export const WISP = Object.freeze({ y: 0.75, restRungY: 1.6, topY: 9.6, upSec: 3, rainSec: 3.5, downSec: 3, flySec: 1.2 });
+const BEAM = Object.freeze({ hello: 0xffffff, flower: 0xffd166, pad: 0x9fd0f2, bell: 0xf2c14e, home: 0x9fd0f2, finish: 0xffffff }); // the beam's colour by what is next (a flower's own colour while gathering)
 const SIT_IDLE = 11; // the walk's idle clock set past "sit" (game/avatar.js)
 
 const ease = (/** @type {number} */ u) => { const x = Math.min(1, Math.max(0, u)); return x * x * (3 - 2 * x); };
@@ -99,6 +102,7 @@ export function createSkyreachLife(ctx, createGlide) {
   const blooms = createFlowers(scene);
   const bell = createBell(scene);
   const bow = createRainbow(scene);
+  const beacon = createBeacon(scene);
   const wind = createWind(scene, lite);
   const puffs = /** @type {import('three').Mesh | undefined} */ (scene.getObjectByName('skyreach:sea-puffs'));
   if (lite && puffs) puffs.geometry.setDrawRange(0, Math.floor((puffs.geometry.index?.count ?? 0) / 2)); // half the cloud sea's puffs
@@ -113,6 +117,8 @@ export function createSkyreachLife(ctx, createGlide) {
   let flying = false;
   let clock = 0;
   let welcomed = false;
+  const guide = { met: false, done: false, idle: 0, said: 0, key: '' };
+  /** @type {ReturnType<typeof goalOf>} */ let goal = null;
 
   // the walk's own hop under the bell rings it too (the glide's jump hook tells us)
   const glide = createGlide({ ...ctx, player, onJump: () => { if (catAt && near(catAt, P.BELL_SPOT) <= REACH.bell) ringBell(); } });
@@ -132,12 +138,38 @@ export function createSkyreachLife(ctx, createGlide) {
     }
   }
 
+  /** The last hello: Wisp twirls and the colours of the rainbow burst round her. The story is told; nothing is saved. @param {SessionLike} session */
+  function finale(session) {
+    guide.done = true;
+    sound.play('rainbow');
+    if (!still) for (const c of [...FLOWER_COLOURS, 0xf0284a, 0x2fb457]) session.fx?.burst({ x: wisp.group.position.x, y: wisp.group.position.y + 0.4, z: wisp.group.position.z }, c, 8, { ttl: 1.6, gravity: 2 });
+    say(phrase('skyreach.finale'));
+  }
+
+  /** The path and the help: the beam over what is next, and a kind line after a quiet spell. @param {number} dt */
+  function guideStep(dt) {
+    goal = glide.active ? null : goalOf(story, guide, catAt);
+    const key = progressKey(goal, story, guide.done);
+    if (key !== guide.key) { guide.key = key; guide.idle = 0; guide.said = 0; }
+    else if (goal) guide.idle += dt;
+    if (goal && guide.idle >= HINT_SEC) { guide.idle = 0; say(hintLine(goal.kind, guide.said++)); }
+    beacon.visible = !!goal;
+    if (!goal) return;
+    const at = goal;
+    const pulse = still ? 0 : Math.sin(clock * 3) * 0.1;
+    beacon.position.set(at.x, 0, at.z);
+    beacon.scale.set(1 + pulse, 1, 1 + pulse);
+    beacon.material.color.set(at.kind === 'flower' ? FLOWER_COLOURS[P.FLOWER_SPOTS.findIndex((f) => f.x === at.x && f.z === at.z)] : BEAM[at.kind]);
+    beacon.material.opacity = 0.3 + pulse;
+  }
+
   /** @param {NonNullable<ReturnType<typeof offerAt>>} what @param {SessionLike} session */
   function act(what, session) {
     const cat = session.cat;
     if (!cat) return;
     if (what.kind === 'flower' && !story.got[what.i]) {
       story.got[what.i] = true;
+      guide.met = true;
       if (!still) story.flights.push({ i: what.i, t: 0 });
       const have = story.got.filter(Boolean).length;
       sound.play(/** @type {'flower1' | 'flower2' | 'flower3'} */ (`flower${have}`));
@@ -145,6 +177,8 @@ export function createSkyreachLife(ctx, createGlide) {
       if (have === 3) say(phrase('skyreach.got.all'));
       else say(phrase('skyreach.got', have));
     } else if (what.kind === 'wisp') {
+      guide.met = true;
+      if (story.rung && !guide.done) return finale(session);
       sound.play('hello');
       greetWisp(story);
     } else if (what.kind === 'bell') {
@@ -193,6 +227,8 @@ export function createSkyreachLife(ctx, createGlide) {
   return {
     glide,
     story,
+    get goal() { return goal; }, // what is next (the beam is over it), or null
+    get done() { return guide.done; },
     get active() { return glide.active; },
     promptAt(/** @type {{ x: number, z: number } | null | undefined} */ catPos) {
       const g = glide.promptAt(catPos);
@@ -200,7 +236,7 @@ export function createSkyreachLife(ctx, createGlide) {
       offer = catPos && !glide.active ? offerAt(catPos, story) : null;
       if (!offer) return null;
       const k = offer.kind;
-      return k === 'flower' ? phrase('skyreach.flower') : k === 'wisp' ? phrase('skyreach.wisp') : k === 'bell' ? phrase('skyreach.bell') : phrase('skyreach.cushion');
+      return k === 'flower' ? phrase('skyreach.flower') : k === 'wisp' ? (story.rung && !guide.done ? phrase('skyreach.wisp.finish') : phrase('skyreach.wisp')) : k === 'bell' ? phrase('skyreach.bell') : phrase('skyreach.cushion');
     },
     interact() {
       if (offer?.kind === 'glide') glide.interact();
@@ -220,6 +256,7 @@ export function createSkyreachLife(ctx, createGlide) {
         else if (session) session.hopLift = (session.hopLift ?? 0) + Math.sin((hopT / HOP.sec) * Math.PI) * HOP.h;
       }
       animate(d, session);
+      guideStep(d);
       if (!welcomed && clock > 1.2) { welcomed = true; say(phrase('skyreach.arrive')); }
     },
     dispose() {
