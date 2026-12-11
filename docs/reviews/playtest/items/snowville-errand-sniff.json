@@ -1,0 +1,34 @@
+{
+ "id": "snowville-errand-sniff",
+ "runs": [
+  {
+   "n": 1,
+   "date": "2026-12-11",
+   "result": "stuck",
+   "stuck": [
+    0
+   ],
+   "why": "",
+   "done": false,
+   "actions": 40,
+   "steps": [],
+   "barriers": [
+    {
+     "step": 0,
+     "kind": "find",
+     "meant": null,
+     "think": "Go back to the village to find cats to greet.",
+     "see": "Got a pinecone! 1 of 2 treasures. Trees ahead.",
+     "screen": "WORDS ON THE SCREEN:\n- 535\n- Snowville\n- ○ Say hello to 3 cats — 0/3\n- Walk up to a cat. Press E.\n- ○ Dig up a treasure\n- ○ Pick up 2 treasures — 1/2\n- ←↑↓→/WASD move · Space jump · E do it · V meow · C photo · Esc pause\n- 🦘\n- 🌊\n- 👃\n- 🐱\n\nSOUNDS SINCE YOUR LAST TURN:\n- (none)",
+     "tries": "hold w 2.5, turn right 25, hold w 1.8, press e, hold w 1.8, turn left 70, turn right 35, hold w 1.5, press e, turn left 150",
+     "picture": "snowville-errand-sniff-step1.jpg",
+     "gate": [],
+     "holding": null,
+     "otherJob": null
+    }
+   ],
+   "pageErrors": [],
+   "error": null
+  }
+ ]
+}
