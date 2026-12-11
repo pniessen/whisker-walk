@@ -119,3 +119,36 @@ Player actions: 56.
 - The player saw: Pin point is down and a bit left of my dot; my arrow points right.
 - Last tries: hold w 1.5, turn left 160, hold w 1.6, hold w 1.5, turn right 125, hold w 2.4, hold w 1.8, turn right 180, hold a 1.2, turn right 110
 - Picture: ![barrier 1](../pictures/reef-hatchling-step3-wish.jpg)
+
+## Run 5, 2026-12-11: stuck
+
+Job watched: `reef-hatchling`. Player: claude-sonnet-5-5 with only the screen, its words and sound captions. The job was finished (blocked steps were moved on by the judge).
+
+The player's wish: “Sela's little one”.
+
+Player actions: 122. 
+
+### Steps
+
+| Step | What it asks | Result | Actions |
+|---|---|---|---|
+| 1 | Find the trouble: walk up to whoever needs help, so the job starts | **BLOCKED** | 60 |
+| 2 | Go to the one who is calling or showing something. Meant: “Swim to the seaweed where the turtle looks.” | done unaided | 8 |
+| 3 | search. Meant: “Swim to each clump of seaweed to look.” | done after confusion | 21 |
+| 4 | Follow it to where it goes. Meant: “Swim slowly after the little turtle.” | done unaided | 7 |
+| 5 | lead. Meant: “Swim to Sela. The little turtle follows.” | **BLOCKED** | 25 |
+
+### Barriers
+
+#### Barrier 1: step 1, Find the trouble: walk up to whoever needs help, so the job starts
+- The player believed: Turn toward it.
+- The player saw: The 10 m arrow is now on the right.
+- Last tries: hold s+space 2.5, turn left 90, hold w+space 2, turn right 90, hold w 1, hold s+d 2.5, hold w+space 4, turn left 90, turn left 180, turn right 90
+- Picture: ![barrier 1](../pictures/reef-hatchling-step1-wish.jpg)
+
+#### Barrier 2: step 5, lead
+- The game means the child to think: “Swim to Sela. The little turtle follows.”
+- The player believed: Turn around to the pin.
+- The player saw: Pin is to the west-south-west on the map; I'm facing east.
+- Last tries: turn right 170, hold w 1.5, hold w 2, hold w+d 1.5, wait 3, hold w+d 2.5, turn left 90, hold w+a 2.5, hold d+w 1.5, turn left 160
+- Picture: ![barrier 2](../pictures/reef-hatchling-step5-wish.jpg)
