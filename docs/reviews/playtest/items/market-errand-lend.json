@@ -58,6 +58,37 @@
    ],
    "pageErrors": [],
    "error": null
+  },
+  {
+   "n": 3,
+   "date": "2026-12-11",
+   "result": "stuck",
+   "stuck": [
+    0
+   ],
+   "why": "",
+   "done": false,
+   "actions": 40,
+   "steps": [],
+   "barriers": [
+    {
+     "step": 0,
+     "kind": "find",
+     "meant": null,
+     "think": "Go to it and bump it.",
+     "see": "Blue ball up and left, behind the bench.",
+     "screen": "WORDS ON THE SCREEN:\n- 651\n- The Market Square\n- ○ Play with a yarn ball\n- The yarn ball is by the fountain bench. Bat it 4 times.\n- ○ Take 2 photos — 0/2\n- ○ Knock 3 things over — 0/3\n- Oi, you rascal! 🧹\n- ←↑↓→/WASD move · Space jump · E do it · V meow · C photo · Esc pause\n- 🦘\n- 🌊\n- 👃\n- 🐱\n\nSOUNDS SINCE YOUR LAST TURN:\n- a trill\n- a \"found it\" chime\n- a soft thud",
+     "tries": "hold w+a 1.5, press e, turn left 80, hold w+a 1.5, hold a+s 0.6, press e, press e, hold a+s 0.6, hold w 1.5, hold w+a 1.1",
+     "picture": "market-errand-lend-step1.jpg",
+     "gate": [
+      "market-pigeons"
+     ],
+     "holding": null,
+     "otherJob": null
+    }
+   ],
+   "pageErrors": [],
+   "error": null
   }
  ]
 }
