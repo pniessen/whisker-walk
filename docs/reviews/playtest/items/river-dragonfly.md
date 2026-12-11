@@ -130,3 +130,36 @@ Player actions: 56.
 - The player saw: My cat is just short of the pink shape, on the stone before it.
 - Last tries: hold s 1.6, wait 1, wait 1, wait 1, wait 1, wait 1, wait 1, wait 1, hold w+space 0.7, hold w 0.3
 - Picture: ![barrier 1](../pictures/river-dragonfly-step3-wish.jpg)
+
+## Run 5, 2026-12-11: stuck
+
+Job watched: `river-dragonfly`. Player: claude-sonnet-5-5 with only the screen, its words and sound captions. The job was finished (blocked steps were moved on by the judge).
+
+The player's wish: “the dancing dragonflies”.
+
+Player actions: 83. 
+
+### Steps
+
+| Step | What it asks | Result | Actions |
+|---|---|---|---|
+| 1 | Find the trouble: walk up to whoever needs help, so the job starts | done after confusion | 26 |
+| 2 | Go to the one who is calling or showing something. Meant: “Go to the dragonflies over the stones.” | **BLOCKED** | 25 |
+| 3 | repeat. Meant: “Hop on the stones in the order they landed.” | **BLOCKED** | 25 |
+| 4 | Get up to it. Meant: “They are on the rock. {Act} to hop up.” | done unaided | 3 |
+
+### Barriers
+
+#### Barrier 1: step 2, Go to the one who is calling or showing something
+- The game means the child to think: “Go to the dragonflies over the stones.”
+- The player believed: Looking along the line of stones might show something I missed.
+- The player saw: Back toward the stones.
+- Last tries: wait 3, hold d+s 0.8, wait 2, hold w+space 0.3, wait 3, hold d 0.7, wait 3, hold a+w 1, hold s+space 0.5, turn right 90
+- Picture: ![barrier 1](../pictures/river-dragonfly-step2-wish.jpg)
+
+#### Barrier 2: step 3, repeat
+- The game means the child to think: “Hop on the stones in the order they landed.”
+- The player believed: Check the circles and sounds.
+- The player saw: Hopped.
+- Last tries: hold s 2.5, wait 4, wait 1, wait 1, wait 1, wait 1, wait 1, hold w 2, hold w+space 0.3, wait 1
+- Picture: ![barrier 2](../pictures/river-dragonfly-step3-wish.jpg)
