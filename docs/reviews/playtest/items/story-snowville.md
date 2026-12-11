@@ -38,3 +38,36 @@ Player actions: 99.
 - The player saw: Carry the candle down to the foot of the hill. Button: Take the sled down.
 - Last tries: turn left 130, hold w+space 1, turn right 35, hold w 2, turn right 40, hold w+space 0.8, turn right 140, hold w 1.1, press e, press e
 - Picture: ![barrier 3](../pictures/story-snowville-step4.jpg)
+
+## Run 2, 2026-12-11: stuck
+
+Job watched: `story-snowville`. Player: claude-sonnet-5-5 with only the screen, its words and sound captions. The job was finished (blocked steps were moved on by the judge).
+
+Player actions: 112. 
+
+### Steps
+
+| Step | What it asks | Result | Actions |
+|---|---|---|---|
+| 1 | Find the trouble: walk up to whoever needs help, so the job starts | done unaided | 11 |
+| 2 | The story's next step | **BLOCKED** | 25 |
+| 3 | The story's next step | **BLOCKED** | 25 |
+| 4 | The story's next step | done after confusion | 23 |
+| 5 | The story's next step | done after confusion | 19 |
+| 6 | The story's next step | done unaided | 2 |
+| 7 | The story's next step | done unaided | 3 |
+| 8 | The story's next step | done unaided | skipped over |
+
+### Barriers
+
+#### Barrier 1: step 2, The story's next step
+- The player believed: Go round to the right of this house.
+- The player saw: Pin is still to the right on the map.
+- Last tries: turn right 70, press v, turn right 50, turn right 35, hold w 1.6, hold w 1, turn right 55, turn right 45, hold w 1.3, turn right 50
+- Picture: ![barrier 1](../pictures/story-snowville-step2.jpg)
+
+#### Barrier 2: step 3, The story's next step
+- The player believed: E is do it.
+- The player saw: Pick up the candle!
+- Last tries: hold w 1.4, hold d 0.4, click Wear it, press v, turn right 70, turn right 22, hold w 1.8, turn right 22, hold w 1.2, press e
+- Picture: ![barrier 2](../pictures/story-snowville-step3.jpg)

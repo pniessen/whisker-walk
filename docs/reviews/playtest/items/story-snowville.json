@@ -106,6 +106,98 @@
    ],
    "pageErrors": [],
    "error": null
+  },
+  {
+   "n": 2,
+   "date": "2026-12-11",
+   "result": "stuck",
+   "stuck": [
+    1,
+    2
+   ],
+   "why": "",
+   "done": true,
+   "actions": 112,
+   "steps": [
+    {
+     "step": 0,
+     "kind": "find",
+     "result": "unaided",
+     "actions": 11
+    },
+    {
+     "step": 1,
+     "kind": "story",
+     "result": "blocked",
+     "actions": 25
+    },
+    {
+     "step": 2,
+     "kind": "story",
+     "result": "blocked",
+     "actions": 25
+    },
+    {
+     "step": 3,
+     "kind": "story",
+     "result": "confused",
+     "actions": 23
+    },
+    {
+     "step": 4,
+     "kind": "story",
+     "result": "confused",
+     "actions": 19
+    },
+    {
+     "step": 5,
+     "kind": "story",
+     "result": "unaided",
+     "actions": 2
+    },
+    {
+     "step": 6,
+     "kind": "story",
+     "result": "unaided",
+     "actions": 3
+    },
+    {
+     "step": 7,
+     "kind": "story",
+     "result": "unaided",
+     "actions": 0
+    }
+   ],
+   "barriers": [
+    {
+     "step": 1,
+     "kind": "story",
+     "meant": null,
+     "think": "Go round to the right of this house.",
+     "see": "Pin is still to the right on the map.",
+     "screen": "WORDS ON THE SCREEN:\n- 524\n- Snowville\n- ○ Say hello to 3 cats — 1/3\n- Walk up to a cat. Press E.\n- ○ Dig up a treasure\n- ○ Visit 2 special places — 1/2\n- ←↑↓→/WASD move · Space jump · E do it · V meow · C photo · Esc pause\n- 🦘\n- 🌊\n- 👃\n- 🐱\n\nSOUNDS SINCE YOUR LAST TURN:\n- (none)",
+     "tries": "turn right 70, press v, turn right 50, turn right 35, hold w 1.6, hold w 1, turn right 55, turn right 45, hold w 1.3, turn right 50",
+     "picture": "story-snowville-step2.jpg",
+     "gate": [],
+     "holding": null,
+     "otherJob": null
+    },
+    {
+     "step": 2,
+     "kind": "story",
+     "meant": null,
+     "think": "E is do it.",
+     "see": "Pick up the candle!",
+     "screen": "WORDS ON THE SCREEN:\n- 540\n- Snowville\n- ○ Pick up 2 treasures — 1/2\n- Find something shiny. Press E.\n- ○ Say hello to 3 cats — 0/3\n- ○ Visit 2 special places — 1/2\n- Carry the candle to the lantern by the skating pond!\n- ←↑↓→/WASD move · Space jump · E do it · V meow · C photo · Esc pause\n- 🦘\n- 🌊\n- 👃\n- 🐱\n\nSOUNDS SINCE YOUR LAST TURN:\n- a whisker ping (×2)\n- a chime (×2)",
+     "tries": "hold w 1.4, hold d 0.4, click Wear it, press v, turn right 70, turn right 22, hold w 1.8, turn right 22, hold w 1.2, press e",
+     "picture": "story-snowville-step3.jpg",
+     "gate": [],
+     "holding": null,
+     "otherJob": null
+    }
+   ],
+   "pageErrors": [],
+   "error": null
   }
  ]
 }
