@@ -24,11 +24,11 @@ export const BLOOM = Object.freeze({ grow: 2.6, line: 0.4 }); // s for the flowe
 export const FINALE = Object.freeze({ swell: 1.3, swells: 4, fade: 3, rest: 0.4, line: 2.8 }); // Earth's finale (seconds): four and a half slow swells (it ends on a peak), then a fade to a faint halo
 export const FAR_BLOOM = 45; // m: the flowers are not drawn beyond this from the dome (one draw)
 const HIDE = ['moonPlace', 'moon:ground', 'moon:rocks-small', 'moon:rocks-big', 'moon:wing', 'moon:wingC', 'moon:domeglow'];
-const smooth = (k) => { const t = Math.min(1, Math.max(0, k)); return t * t * (3 - 2 * t); };
-const say = (key, label) => bus.emit('discovery', { type: 'greenhousenote', key, label, points: 0, repeat: false });
+const smooth = (/** @type {number} */ k) => { const t = Math.min(1, Math.max(0, k)); return t * t * (3 - 2 * t); };
+const say = (/** @type {string} */ key, /** @type {string} */ label) => bus.emit('discovery', { type: 'greenhousenote', key, label, points: 0, repeat: false });
 
 // The Earth's shimmer at k seconds into the finale (pure; `reduced`: a steady bright glow for a few seconds, no swells).
-export function finaleLevel(k, reduced = false) {
+export function finaleLevel(/** @type {number} */ k, reduced = false) {
   if (k < 0) return FINALE.rest;
   const swellsEnd = FINALE.swell * (FINALE.swells + 0.5);
   const fade = FINALE.rest + (1 - FINALE.rest) * (1 - smooth((k - swellsEnd) / FINALE.fade));
@@ -41,7 +41,7 @@ export const FINALE_LENGTH = FINALE.swell * (FINALE.swells + 0.5) + FINALE.fade;
 // One flower: five petals round a bud on a stem, vertex-coloured (the instance colour tints each).
 function flowerGeometry() {
   const parts = [];
-  const col = (g, hex) => {
+  const col = (/** @type {import('three').BufferGeometry} */ g, /** @type {number} */ hex) => {
     const n = g.attributes.position.count;
     const c = new THREE.Color(hex);
     const a = new Float32Array(n * 3);
@@ -72,12 +72,12 @@ const FLOWER_TINTS = Object.freeze([0xffb6e1, 0xb690ff, 0x8affc0, 0xffe08a, 0x9f
 
 // createDeepLive(ctx) -> { update, state, inside, dispose, ... }
 // ctx: { scene, reducedMotion, ground, audio, progression, sky, launch (the launch life, for its `state.reply`), pip }
-export function createDeepLive(ctx) {
+export function createDeepLive(/** @type {{ scene: import('three').Scene, reducedMotion?: boolean, progression?: { state?: { moon?: object } } | null, ground?: { y: (x: number, z: number) => number }, audio?: Parameters<typeof createMoonSound>[0], sky?: { shimmer?: number, setShimmer?: (v: number) => void }, launch?: { state?: { reply?: boolean } }, pip?: { dance?: () => void } }} */ ctx) {
   const { scene, reducedMotion = false, progression = null } = ctx;
   const ground = ctx.ground ?? { y: P.moonY };
   const sound = createMoonSound(ctx.audio ?? null);
   const zones = createZones();
-  const byName = (n) => scene.getObjectByName(n) ?? null;
+  const byName = (/** @type {string} */ n) => scene.getObjectByName(n) ?? null;
   let massif = byName('moon:massif');
   let fill = byName('moon:cavefill');
   const rec = () => progression?.state?.moon ?? {};
@@ -91,8 +91,8 @@ export function createDeepLive(ctx) {
   let deepNow = false;
   let hidden = /** @type {Map<import('three').Object3D, boolean> | null} */ (null); // Map(object -> what it was) while the outside is not drawn
   let bloomK = wasIn ? 1 : 0;
-  const timers = [];
-  const later = (secs, fn) => timers.push({ at: clock + secs, fn });
+  const timers = /** @type {{ at: number, fn: () => void }[]} */ ([]);
+  const later = (/** @type {number} */ secs, /** @type {() => void} */ fn) => timers.push({ at: clock + secs, fn });
 
   // the Star Garden's flowers: one InstancedMesh over the six planters, scaled up from nothing
   const geo = flowerGeometry();
@@ -106,8 +106,8 @@ export function createDeepLive(ctx) {
   const m4 = new THREE.Matrix4();
   const q0 = new THREE.Quaternion();
   const bv = new THREE.Vector3(), bs = new THREE.Vector3();
-  let lastBloom;
-  const setBloom = (k) => {
+  let lastBloom = /** @type {number | undefined} */ (undefined);
+  const setBloom = (/** @type {number} */ k) => {
     if (k !== lastBloom) {
       lastBloom = k;
       bs.setScalar(Math.max(0.0001, smooth(k)));
@@ -125,7 +125,7 @@ export function createDeepLive(ctx) {
   scene.add(flowers);
 
   // Outside undrawn: every frame she is deep inside the named things are put back to hidden (the wings' own lives set their visibility each frame), remembering what each was.
-  function setOutside(on) {
+  function setOutside(/** @type {boolean} */ on) {
     if (!on) {
       hidden = hidden ?? new Map();
       for (const n of HIDE) {
@@ -162,7 +162,8 @@ export function createDeepLive(ctx) {
     get hiddenOutside() { return !!hidden; },
     get state() { return { clock, bloom: bloomK, finale: finaleT0 === null ? null : clock - finaleT0, mouthIn: mIn, inside: deepNow, zone: zones.near('D'), shimmer: ctx.sky?.shimmer ?? 0 }; },
     get flowers() { return flowers; },
-    update(dt, t, catPos = /** @type {{ x: number, z: number } | null} */ (null), ..._rest) {
+    /** @param {...unknown} _rest */
+    update(/** @type {number} */ dt, /** @type {number} */ t, catPos = /** @type {{ x: number, z: number } | null} */ (null), ..._rest) {
       if (disposed) return;
       clock += dt > 0 ? dt : 0;
       for (let i = timers.length - 1; i >= 0; i--) if (clock >= timers[i].at) { const f = timers.splice(i, 1)[0].fn; f(); }
@@ -172,7 +173,7 @@ export function createDeepLive(ctx) {
       wasIn = inNow;
       // the zone and the inside
       if (catPos) {
-        const near = zones.update(catPos.x, catPos.z).D;
+        const near = /** @type {Record<string, boolean>} */ (zones.update(catPos.x, catPos.z)).D;
         if (fill) fill.visible = near;
         mIn = L.mouthIn(catPos.x, catPos.z);
         deepNow = L.insideDeep(catPos.x, catPos.z);

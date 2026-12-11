@@ -10,12 +10,12 @@ Status: on | off | flag (off by default, behind a switch; ios/android have no ad
 
 | Edition | missing | flag-only | differs |
 |---|---|---|---|
-| web | 0 | 29 | 0 |
-| ios | 0 | 26 | 0 |
-| android | 0 | 26 | 0 |
-| board | 0 | 26 | 0 |
-| family | 0 | 29 | 0 |
-| swift | 43 | 0 | 4 |
+| web | 0 | 30 | 0 |
+| ios | 0 | 28 | 0 |
+| android | 0 | 28 | 0 |
+| board | 0 | 28 | 0 |
+| family | 0 | 30 | 0 |
+| swift | 45 | 0 | 4 |
 
 ## All entries
 
@@ -62,7 +62,7 @@ Status: on | off | flag (off by default, behind a switch; ios/android have no ad
 | telemetry |  | on | on | on | on | on | on |
 | world-map |  | on | on | on | on | on | on |
 | world-map-table | ?table (on for the Board; ?table=1 elsewhere) | flag | flag | flag | on | flag | missing |
-| walk-around-map | ?map (off; ?map=new / ?map=old sets it) | on | on | on | on | on | missing |
+| walk-around-map | ?map (on; ?map=old (or the Settings switch) gives the flat map, ?map=new turns it back on) | on | on | on | on | on | missing |
 | teleport-gates | ?gates ?suit (on; ?gates=0 turns it off; ?suit=space|dive previews a gate suit) | on | on | on | on | on | differs (the teleport swirl is browser CSS; swift has its own gateways without it) |
 | loading-screen-flat | ?splash (off; today's splash) | flag | flag | flag | flag | flag | missing |
 | secret-tunnels | ?tunnels (off) | flag | flag | flag | flag | flag | missing |
@@ -74,8 +74,10 @@ Status: on | off | flag (off by default, behind a switch; ios/android have no ad
 | map-style | ?mapstyle (diorama; the Settings row "Map style" or ?mapstyle=board picks the board style) | on | on | on | on | on | missing |
 | map-locks | ?maplocks (all; ?maplocks=next or ?maplocks=hidden tries the others (remembered per device)) | flag | flag | flag | flag | flag | missing |
 | secret-garden |  | on | on | on | on | on | missing |
+| world-lakefen | ?lakefen (off; ?lakefen=1 starts a solo walk there (a dev switch, not in the menu)) | flag | flag | flag | flag | flag | missing |
 | world-aurora | ?aurora (off; ?aurora=1 starts a solo walk there (a dev switch, not in the menu)) | flag | flag | flag | flag | flag | missing |
 | world-venice | ?venice (off; ?venice=1 starts a solo walk there (a dev switch, not in the menu)) | flag | flag | flag | flag | flag | missing |
+| world-bonebrook | ?bonebrook (off; ?bonebrook=1 starts a solo walk there (a dev switch, not in the menu)) | flag | flag | flag | flag | flag | missing |
 | den-upstairs | ?upstairs (off; ?upstairs=1 turns it on) | flag | flag | flag | flag | flag | missing |
 | place-skyreach | ?skyreach (off; ?skyreach=1 turns it on (?skyreach=b arrives on ledge B)) | flag | flag | flag | flag | flag | missing |
 | bonus-moonflower | ?teasel ?moonday (off) | flag | flag | flag | flag | flag | missing |
@@ -126,4 +128,3 @@ Status: on | off | flag (off by default, behind a switch; ios/android have no ad
 | render-resolution |  | on | on | on | on | on | differs (owner chose full 3x resolution on the native app) |
 | dev-quiet | ?mute ?sound (on for webdriver and the dev server) | flag | na | na | na | flag | na |
 | soak-seam | ?soak (off) | flag | na | na | na | flag | na |
-| playtest-seam | ?playtest (off) | flag | na | na | na | flag | na |

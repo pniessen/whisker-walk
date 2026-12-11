@@ -326,7 +326,7 @@ function init() {
   // the place loader, rooms, nearby joining and the den shop. What is made further down arrives as a thunk.
   const {
     petNameFor, completeBoop, completeTag, noteBat, applyRemoteEvent, snapPhoto, colonySync,
-    doMeow, doPounceOrClimb, doCameraToggle, handleTouchAction, updateInteractions, awardStrayGreet, handleInteract, tickCarryRain, endClanPatrol, canFeedStray,
+    doMeow, doPounceOrClimb, doCameraToggle, doHopIfAny, handleTouchAction, updateInteractions, awardStrayGreet, handleInteract, tickCarryRain, endClanPatrol, canFeedStray,
     updateAvatar, updateMoments, areas, rooms, pushProfileNow, getPendingRoom, clearPendingRoom, startRoomTogether, nearby, denShop,
   } = createSystems({
     MP, pid, storage, getCloud, getPsecret, log, hud, audio, samples, catVoice, progression, settings, cloudToast, renderer, camera, player, album,
@@ -400,7 +400,7 @@ function init() {
   createWalkKeys({
     sessionStore, player, hud, settings, progression, homebase, overlay,
     applySettings: () => applySettings(), handleInteract: (s) => handleInteract(s), doMeow: () => doMeow(),
-    doPounceOrClimb: () => doPounceOrClimb(), doCameraToggle: () => doCameraToggle(), zoomBy: (dir) => zoomBy(dir),
+    doPounceOrClimb: () => doPounceOrClimb(), doCameraToggle: () => doCameraToggle(), doHopIfAny: () => doHopIfAny(), zoomBy: (dir) => zoomBy(dir),
   });
   const noteWalk = attachPageLife({ storage, player, log, haptics, zoomBy, snapPhoto, getSession: () => session, getIsTouch: () => isTouch });
   // Mid-walk resume: pick up the walk the game was closed in. Last in init,
