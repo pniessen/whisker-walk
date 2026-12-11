@@ -12,32 +12,34 @@ export const EVENT_ORDER = Object.freeze(['voice', 'golden', 'weather', 'surpris
 export const EASE_TO = 0.3;
 /** Pass 15: the steady sound beds (the hearth's hush, the wind in the pines) share ONE ceiling: the sum of their levels never passes BED_CAP, they ease down together (never a switch). Pure; sets out. */
 export const BED_CAP = 0.02;
+/** @param {readonly number[]} asks @param {number} [cap] @param {number[]} [out] */
 export function capBeds(asks, cap = BED_CAP, out = []) { let s = 0; for (const a of asks) s += a; const k = s > cap ? cap / s : 1; for (let i = 0; i < asks.length; i++) out[i] = asks[i] * k; return out; }
 
 /** Gains 1 or EASE_TO per event for the set of events now on (an object of booleans). Pure. */
-export function eventGains(on, out = {}) {
+export function eventGains(/** @type {Record<string, boolean | undefined>} */ on, /** @type {Record<string, number>} */ out = {}) {
   let n = 0;
   for (const k of EVENT_ORDER) { if (on[k]) { n++; out[k] = n <= 2 ? 1 : EASE_TO; } else out[k] = 1; }
   return out;
 }
 /** The scale for the additive layers: 1 up to the cap, then cap/sum, never below GLOW.floor. Pure. */
-export function glowScale(sum) { return sum <= GLOW.cap ? 1 : Math.max(GLOW.floor, GLOW.cap / sum); }
+export function glowScale(/** @type {number} */ sum) { return sum <= GLOW.cap ? 1 : Math.max(GLOW.floor, GLOW.cap / sum); }
 
-const op = (pts, v) => { const m = pts?.material; if (m) m.opacity = v; };
+const op = (/** @type {import('../types/snowvillecoherence').FadeLayer | null | undefined} */ pts, /** @type {number} */ v) => { const m = /** @type {{ opacity: number } | undefined} */ (pts?.material); if (m) m.opacity = v; };
 
 /** One per walk; call apply() once a frame after every layer's own update. */
-export function createCoherence({ weather, vista, rx, festival, wonder, night = /** @type {{ glow?: number, points?: object } | null} */ (null), halos = [] }) {
-  const on = {}; const gains = {}; let ease = { voice: 1, golden: 1, weather: 1, surprise: 1, festival: 1 }; let scale = 1;
+/** @param {import('../types/snowvillecoherence').CoherenceParts} parts */
+export function createCoherence({ weather, vista, rx, festival, wonder, night = null, halos = [] }) {
+  const on = /** @type {Record<string, boolean>} */ ({}); const gains = /** @type {Record<string, number>} */ ({}); let ease = /** @type {Record<string, number>} */ ({ voice: 1, golden: 1, weather: 1, surprise: 1, festival: 1 }); let scale = 1;
   return {
     get gains() { return gains; }, get scale() { return scale; },
-    apply(t) {
+    apply(/** @type {number} */ t) {
       on.voice = (rx?.pulse?.(t) ?? 0) > 0.02;
       on.golden = (vista?.state?.gold ?? -1) >= 0;
       on.weather = !!weather?.state?.kind;
       on.surprise = !!wonder?.state?.kind;
       on.festival = !!festival?.active && (SHARED.fest ?? 0) > 0.05;
       eventGains(on, gains);
-      const sm = (a, b) => a + (b - a) * 0.12; // (eased frame by frame, never a jump)
+      const sm = (/** @type {number} */ a, /** @type {number} */ b) => a + (b - a) * 0.12; // (eased frame by frame, never a jump)
       for (const k of EVENT_ORDER) ease[k] = sm(ease[k], gains[k]);
       for (const p of weather?.points ?? []) if (weather.state.kind || ease.weather < 0.999) op({ material: p.material }, ease.weather);
       op(wonder?.points, ease.surprise); op(festival?.points, ease.festival);

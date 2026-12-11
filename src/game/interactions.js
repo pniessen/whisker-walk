@@ -178,7 +178,7 @@ export function createInteractions({
 
   // The E press itself lives in interacthandle.js; this hands it what the closure shares.
   const interactCtx = {
-    log, hud, audio, catVoice, progression, completeBoop, spendablePoints, MP, pid, getCloud, getPsecret,
+    log, hud, audio, catVoice, progression, completeBoop, spendablePoints, MP, pid, getCloud, getPsecret, doPounce: doPounceOrClimb,
     pickUpYarn, pickUpCarryable, putDownCarried, leaveMark,
     awardStrayGreet, feedStray, feedDenLittle, clanPay, endClanPatrol, askCrossing, askGate, askGateBuy,
   };
