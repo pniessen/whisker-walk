@@ -58,6 +58,35 @@
    ],
    "pageErrors": [],
    "error": null
+  },
+  {
+   "n": 3,
+   "date": "2026-12-11",
+   "result": "stuck",
+   "stuck": [
+    0
+   ],
+   "why": "",
+   "done": false,
+   "actions": 40,
+   "steps": [],
+   "barriers": [
+    {
+     "step": 0,
+     "kind": "find",
+     "meant": null,
+     "think": "Treasure. Pick it up.",
+     "see": "\"E — pick up a glass float from a net\" at the sparkle.",
+     "screen": "WORDS ON THE SCREEN:\n- 733\n- The Old Docks\n- ○ Play with a yarn ball\n- The yarn ball is by a quay bench. Bat it 4 times.\n- ○ Take 2 photos — 0/2\n- ✓ Visit 2 special places — 2/2\n- 🐾\n- You can carry it home. Or put it down.\n- You came across a glass float from a net +10 🐾\n- E — put the bit of rope down\n- ←↑↓→/WASD move · Space jump · E do it · V meow · C photo · Esc pause\n- 🦘\n- 🌊\n- 👃\n- 🐱\n\nPOP-UP MESSAGES THAT CAME AND WENT:\n- You came across a glass float from a net  +10 🐾\n\nSOUNDS SINCE YOUR LAST TURN:\n- a collecting jingle",
+     "tries": "turn left 100, hold w 3.5, hold w+space 2.5, press e, hold w 2.5, hold w+a 0.8, turn right 70, hold w 3, hold w 1.2, press e",
+     "picture": "docks-errand-hop-step1.jpg",
+     "gate": [],
+     "holding": "docks-rope-1",
+     "otherJob": null
+    }
+   ],
+   "pageErrors": [],
+   "error": null
   }
  ]
 }
