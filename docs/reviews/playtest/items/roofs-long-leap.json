@@ -192,6 +192,102 @@
    ],
    "pageErrors": [],
    "error": null
+  },
+  {
+   "n": 3,
+   "date": "2026-12-11",
+   "result": "stuck",
+   "stuck": [
+    0,
+    1,
+    2,
+    3
+   ],
+   "why": "",
+   "done": true,
+   "actions": 104,
+   "steps": [
+    {
+     "step": 0,
+     "kind": "find",
+     "result": "blocked",
+     "actions": 25
+    },
+    {
+     "step": 1,
+     "kind": "listen",
+     "result": "blocked",
+     "actions": 25
+    },
+    {
+     "step": 2,
+     "kind": "follow",
+     "result": "blocked",
+     "actions": 25
+    },
+    {
+     "step": 3,
+     "kind": "reach",
+     "result": "blocked",
+     "actions": 25
+    }
+   ],
+   "barriers": [
+    {
+     "step": 0,
+     "kind": "find",
+     "meant": null,
+     "think": "Go up.",
+     "see": "At the bottom of the stairs.",
+     "screen": "WORDS ON THE SCREEN:\n- 510\n- The Rooftops\n- ○ Play with a yarn ball\n- The yarn ball is on the garage roof. Bat it 4 times.\n- ○ Dig up a treasure\n- ○ Take 2 photos — 0/2\n- ←↑↓→/WASD move · Space jump · E do it · V meow · C photo · Esc pause\n- 🦘\n- 🌊\n- 👃\n- 🐱\n\nSOUNDS SINCE YOUR LAST TURN:\n- wind rushing past",
+     "tries": "turn right 80, hold w 2.5, hold s 2.5, hold w 1.2, turn left 20, hold w 1, hold a 0.8, turn right 45, hold d 0.3, hold w 2.5",
+     "picture": "roofs-long-leap-step1.jpg",
+     "gate": [],
+     "holding": null,
+     "otherJob": null
+    },
+    {
+     "step": 1,
+     "kind": "listen",
+     "meant": "Go to the roof edge and look across.",
+     "think": "I can't go further here. I'll look around for the paw prints and anything shiny.",
+     "see": "A wall with windows right in front. Paw prints at my feet.",
+     "screen": "WORDS ON THE SCREEN:\n- 515\n- The Rooftops\n- A pigeon dropped something shiny on a far roof.\n- Go to the roof edge and look across.\n- ○\n- ○\n- ○\n- ←↑↓→/WASD move · Space jump · E do it · V meow · C photo · Esc pause\n- 🦘\n- 🌊\n- 👃\n- 🐱\n\nSOUNDS SINCE YOUR LAST TURN:\n- a whisker ping",
+     "tries": "turn right 60, turn left 60, press space, hold s 0.6, hold w+space 1.5, press e, hold d 1, press e, hold w 2, turn right 90",
+     "picture": "roofs-long-leap-step2.jpg",
+     "gate": [],
+     "holding": null,
+     "otherJob": null
+    },
+    {
+     "step": 2,
+     "kind": "follow",
+     "meant": "Follow the pigeon over the roofs.",
+     "think": "Go through to the pigeon.",
+     "see": "By the opening.",
+     "screen": "WORDS ON THE SCREEN:\n- 575\n- The Rooftops\n- A pigeon dropped something shiny on a far roof.\n- Follow the pigeon over the roofs.\n- ✨\n- ○\n- ○\n- ←↑↓→/WASD move · Space jump · E do it · V meow · C photo · Esc pause\n- 🦘\n- 🌊\n- 👃\n- 🐱\n\nSOUNDS SINCE YOUR LAST TURN:\n- a whisker ping (×3)\n- wind rushing past",
+     "tries": "hold w 2, turn left 14, hold w 3, hold w 3.5, hold w 2.5, hold w 1.5, turn right 70, hold w 3, hold d 0.5, hold w 2.5",
+     "picture": "roofs-long-leap-step3.jpg",
+     "gate": [],
+     "holding": null,
+     "otherJob": null
+    },
+    {
+     "step": 3,
+     "kind": "reach",
+     "meant": "Try the long leap from the glowing spot. {Act}.",
+     "think": "Walk onto it carefully.",
+     "see": "At the plank.",
+     "screen": "WORDS ON THE SCREEN:\n- 575\n- The Rooftops\n- A pigeon dropped something shiny on a far roof.\n- Try the long leap from the glowing spot. Press E.\n- ✨\n- 🏙️\n- ○\n- E — hop down\n- ←↑↓→/WASD move · Space jump · E do it · V meow · C photo · Esc pause\n- 🦘\n- 🌊\n- 👃\n- 🐱\n\nSOUNDS SINCE YOUR LAST TURN:\n- (none)",
+     "tries": "hold d 0.8, turn right 22, hold a 0.3, hold w 3.5, hold a 0.7, turn left 28, hold d 0.8, turn right 24, hold a 0.5, hold w 1",
+     "picture": "roofs-long-leap-step4.jpg",
+     "gate": [],
+     "holding": null,
+     "otherJob": null
+    }
+   ],
+   "pageErrors": [],
+   "error": null
   }
  ]
 }
