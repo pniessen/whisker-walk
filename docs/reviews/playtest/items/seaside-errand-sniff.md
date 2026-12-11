@@ -78,3 +78,21 @@ Player actions: 51.
 ### Barriers
 
 None.
+
+## Run 5, 2026-12-11: stuck (the player stopped after 29 actions)
+
+Job watched: `seaside-errand-sniff`. Player: claude-sonnet-5-5 with only the screen, its words and sound captions. The job was NOT finished.
+
+The player's wish: “Sniff it out”.
+
+Player actions: 29. 
+
+### Steps
+
+| Step | What it asks | Result | Actions |
+|---|---|---|---|
+| 1 | Find the trouble: walk up to whoever needs help, so the job starts | not finished when the session ended | 29 |
+
+### Barriers
+
+None.
