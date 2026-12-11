@@ -58,6 +58,35 @@
    ],
    "pageErrors": [],
    "error": null
+  },
+  {
+   "n": 3,
+   "date": "2026-12-11",
+   "result": "stuck",
+   "stuck": [
+    0
+   ],
+   "why": "",
+   "done": false,
+   "actions": 40,
+   "steps": [],
+   "barriers": [
+    {
+     "step": 0,
+     "kind": "find",
+     "meant": null,
+     "think": "Follow the paw prints.",
+     "see": "1 of 2 treasures. White paw prints lead ahead.",
+     "screen": "WORDS ON THE SCREEN:\n- 638\n- The Crystal Cave\n- ○ Pick up 2 treasures — 1/2\n- Find something shiny. Press E.\n- ○ Play with a yarn ball\n- ✓ Visit 2 special places — 2/2\n- Nice view: the Rose Hall +8 🐾\n- Errand done: Visit 2 special places +15 🐾\n- ←↑↓→/WASD move · Space jump · E do it · V meow · C photo · Esc pause\n- Lumi’s errand of the day: go and see her.\n- 🦘\n- 🌊\n- 👃\n- 🐱\n\nPOP-UP MESSAGES THAT CAME AND WENT:\n- Nice view: the Rose Hall  +8 🐾\n- Errand done: Visit 2 special places  +15 🐾\n\nSOUNDS SINCE YOUR LAST TURN:\n- a whisker ping (×2)\n- wind rushing past\n- a chime (×2)",
+     "tries": "turn right 90, turn right 40, hold w 1.3, turn left 30, hold w 2.2, turn right 30, hold w 4, hold w 3, press e, hold w 2",
+     "picture": "crystal-day-relight-step1.jpg",
+     "gate": [],
+     "holding": null,
+     "otherJob": null
+    }
+   ],
+   "pageErrors": [],
+   "error": null
   }
  ]
 }
