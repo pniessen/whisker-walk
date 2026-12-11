@@ -10,12 +10,12 @@ Status: on | off | flag (off by default, behind a switch; ios/android have no ad
 
 | Edition | missing | flag-only | differs |
 |---|---|---|---|
-| web | 0 | 28 | 0 |
-| ios | 0 | 26 | 0 |
-| android | 0 | 26 | 0 |
-| board | 0 | 26 | 0 |
-| family | 0 | 28 | 0 |
-| swift | 43 | 0 | 4 |
+| web | 0 | 29 | 0 |
+| ios | 0 | 27 | 0 |
+| android | 0 | 27 | 0 |
+| board | 0 | 27 | 0 |
+| family | 0 | 29 | 0 |
+| swift | 44 | 0 | 4 |
 
 ## All entries
 
@@ -35,6 +35,7 @@ Status: on | off | flag (off by default, behind a switch; ios/android have no ad
 | place-reef | ?reef (on; ?reef=0 turns it off) | on | on | on | on | on | on |
 | place-moon | ?moon (on; ?moon=0 turns it off) | on | on | on | on | on | on |
 | place-crystal | ?crystal (on; ?crystal=0 turns it off) | on | on | on | on | on | on |
+| feature-tour-balloon | ?tour (off; ?tour=1 shows the balloon on the world map) | flag | flag | flag | flag | flag | missing |
 | world-hollow | ?hollow (off; ?hollow=1 starts a solo walk there (a dev switch, not in the menu)) | flag | flag | flag | flag | flag | missing |
 | place-snowville | ?snowville (on; ?snowville=0 turns it off) | on | on | on | on | on | on |
 | place-jungle | ?jungle (on; ?jungle=0 turns it off) | on | on | on | on | on | on |
