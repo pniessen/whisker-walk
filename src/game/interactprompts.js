@@ -29,7 +29,7 @@ import { villagerPos } from '../critters.js';
 import { REST_PROMPTS } from '../rests.js';
 import { note } from '../diagnostics.js';
 import { lessonOpen } from './straycare.js';
-import { stepNear } from './stepnear.js'; import { starPress } from './starpress.js';
+import { stepNear } from './stepnear.js'; import { starPress, errandStar } from './starpress.js';
 import { overDeck, yarnInReach, CARRY_REACH } from './interactcarry.js';
 import { hooks } from '../lazyhooks.js';
 
@@ -237,6 +237,7 @@ function ladderA(s, catP, g, perchWorldY, k) {
 
 function ladderB(s, catP, g, lesson, k, hushed, /** @type {string | null | undefined} */ own) {
   const { progression, player, pid, setPrompt, spendablePoints, outsider, livesElsewhere, restInReach } = k;
+  const strayQuiet = hushed || (!lesson && !!errandStar(s)); // (by an errand's star the button is the star's: game/starpress.js)
   if (!s.prompt) {
     // v20 Ruffled Fur. ONE branch, in the exact slot the greet prompt has
     // always occupied, offering one of two mutually exclusive things to the
@@ -263,7 +264,7 @@ function ladderB(s, catP, g, lesson, k, hushed, /** @type {string | null | undef
     // The affordability message lives in the PROMPT, not only in the press,
     // mirroring the 'collect' branch's "Paws full!" — the player finds out
     // before committing. handleInteract re-checks it regardless.
-    const stray = hushed ? null : s.strayCats.nearest(catP, STRAY_PROMPT_RANGE, { promptable: true });
+    const stray = strayQuiet ? null : s.strayCats.nearest(catP, STRAY_PROMPT_RANGE, { promptable: true });
     if (stray && stray.cross) {
       s.prompt = { kind: 'stray-gift', data: stray };
       setPrompt(spendablePoints() >= TREAT_COST
@@ -322,7 +323,7 @@ function ladderB(s, catP, g, lesson, k, hushed, /** @type {string | null | undef
     // nothing and tame a cat out of place. The territories (the Woods, the
     // River, the Moor, the Pines) are in COLONY_AREAS and are fed.
     const colony = progression.state?.colony;
-    if (!hushed && colony && progression.feedColonyCat && feedsHere(s.areaId)) {
+    if (!strayQuiet && colony && progression.feedColonyCat && feedsHere(s.areaId)) {
       const members = progression.colonyMembers?.() ?? 1;
       const now = Date.now();
       const answer = (st) => canFeed(colony, st.name, pid, s.walkStamp, { members, now });
