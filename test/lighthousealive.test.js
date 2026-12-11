@@ -145,4 +145,28 @@ describe('the lighthouse alive layer', () => {
     alive.update(0.03, 20, cam, 0, 0, null);
     expect(snapshot(alive, scene)).not.toBe(a);
   });
+  describe('the same seed gives the same build, and the switches still switch', () => {
+    const fingerprint = (opts) => {
+      const { alive, scene, cam } = rig(opts);
+      const cat = { x: 17, y: 0, z: 30 };
+      for (let i = 0; i < 40; i++) alive.update(1 / 30, 3 + i / 30, cam, 0.5, 1, cat);
+      return {
+        names: scene.children.map((o) => o.name),
+        positions: [...alive.objects.map((o) => Array.from(o.geometry.attributes.position.array).join(',')), alive.printVerts, alive.creatureTris],
+        alive,
+      };
+    };
+    it('two builds with the same seed list the same scene objects, names and positions', () => {
+      const a = fingerprint({ seed: 'abc' }); const b = fingerprint({ seed: 'abc' });
+      expect(b.names).toEqual(a.names);
+      expect(b.names).toEqual(expect.arrayContaining(['lighthouse:gulls', 'lighthouse:seafx', 'lighthouse:wetprints']));
+      expect(b.positions).toEqual(a.positions);
+    });
+    it('reduced motion still changes what is drawn, and crabsOff still takes the crabs out', () => {
+      const base = fingerprint({ seed: 'abc' });
+      expect(fingerprint({ seed: 'abc', reducedMotion: true }).positions).not.toEqual(base.positions);
+      const off = fingerprint({ seed: 'abc', crabsOff: true });
+      expect(off.alive.creatureTris).toBeLessThan(base.alive.creatureTris);
+    });
+  });
 });
