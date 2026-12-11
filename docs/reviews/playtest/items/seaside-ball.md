@@ -68,3 +68,24 @@ Player actions: 56.
 - The player saw: Sun came out. Brown cat ahead on the right.
 - Last tries: turn right 90, hold w 1.8, hold w+d 1.2, hold w 1.3, press v, wait 3, press e, press e, turn left 70, hold w+d 1.1
 - Picture: ![barrier 1](../pictures/seaside-ball-step1.jpg)
+
+## Run 4, 2026-12-11: passed
+
+Job watched: `seaside-ball`. Player: claude-sonnet-5-5 with only the screen, its words and sound captions. The job was finished (blocked steps were moved on by the judge).
+
+The player's wish: “the runaway beach ball”.
+
+Player actions: 68. 
+
+### Steps
+
+| Step | What it asks | Result | Actions |
+|---|---|---|---|
+| 1 | Find the trouble: walk up to whoever needs help, so the job starts | done after confusion | 48 |
+| 2 | Go to the one who is calling or showing something. Meant: “Run after the big ball down the beach.” | done unaided | 4 |
+| 3 | Chase it and pounce. Meant: “Creep up low, then {act} to catch the ball.” | done after confusion | 13 |
+| 4 | Get up to it. Meant: “Go to the ball by the towels.” | done unaided | 2 |
+
+### Barriers
+
+None.
