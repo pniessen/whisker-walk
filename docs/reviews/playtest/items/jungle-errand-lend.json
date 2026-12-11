@@ -87,6 +87,36 @@
    ],
    "pageErrors": [],
    "error": null
+  },
+  {
+   "n": 4,
+   "date": "2026-12-11",
+   "wish": "Lend a paw",
+   "result": "stuck",
+   "stuck": [
+    0
+   ],
+   "why": "",
+   "done": false,
+   "actions": 60,
+   "steps": [],
+   "barriers": [
+    {
+     "step": 0,
+     "kind": "find",
+     "meant": null,
+     "think": "Go to the ball; maybe we play together.",
+     "see": "Blue yarn ball a bit ahead, Maple to its right.",
+     "screen": "WORDS ON THE SCREEN:\n- 510\n- The Jungle Lodge\n- ○ Play with a yarn ball\n- The yarn ball is in the ferns. Bat it 4 times.\n- ○ Take 2 photos — 0/2\n- ○ Pick up 2 treasures — 0/2\n- E — pick up the yarn ball\n- ←↑↓→/WASD move · Space jump · E do it · V meow · C photo · Esc pause\n- 🦘\n- 🌊\n- 👃\n- 🐱\n\nSOUNDS SINCE YOUR LAST TURN:\n- (none)",
+     "tries": "hold w 1.8, turn left 110, turn right 30, hold w 2, turn right 18, hold w 1.2, turn right 160, hold w 1.8, press e, hold w 1",
+     "picture": "jungle-errand-lend-step1-wish.jpg",
+     "gate": [],
+     "holding": null,
+     "otherJob": null
+    }
+   ],
+   "pageErrors": [],
+   "error": null
   }
  ]
 }
