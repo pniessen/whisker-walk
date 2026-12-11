@@ -117,6 +117,45 @@
    ],
    "pageErrors": [],
    "error": null
+  },
+  {
+   "n": 5,
+   "date": "2026-12-11",
+   "wish": "Sniff it out",
+   "result": "stuck",
+   "stuck": [
+    1
+   ],
+   "why": "",
+   "done": false,
+   "actions": 96,
+   "steps": [
+    {
+     "step": 0,
+     "kind": "find",
+     "result": "confused",
+     "actions": 16
+    }
+   ],
+   "barriers": [
+    {
+     "step": 1,
+     "kind": "errand",
+     "meant": null,
+     "think": "nose icon may explain sniffing",
+     "see": "icons row: kangaroo, wave, nose, cat",
+     "screen": "WORDS ON THE SCREEN:\n- 610\n- The Reef\n- ○ Take 2 photos — 0/2\n- Press C. Point at an animal. Click.\n- ○ Dig up a treasure\n- ✓ Pick up 2 treasures — 2/2\n- Ride the seal\n- ←↑↓→/WASD swim · hold Space to float up · E do it · V meow · C photo · Esc pause\n- Marlo’s errand of the day: go and see him.\n- 🦘\n- 🌊\n- 👃\n- 🐱\n\nSOUNDS SINCE YOUR LAST TURN:\n- (none)",
+     "tries": "hold a 0.5, press e, hold d 1.5, press e, hold s 3, press e, hold w 4, hold w 3, press e, click picture",
+     "picture": "reef-errand-sniff-step2-wish.jpg",
+     "gate": [],
+     "holding": null,
+     "otherJob": null
+    }
+   ],
+   "pageErrors": [
+    "WrongDocumentError: The root document of this element is not valid for pointer lock."
+   ],
+   "error": null
   }
  ]
 }

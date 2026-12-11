@@ -85,3 +85,31 @@ Player actions: 60.
 - Last tries: wait 4, press e, turn right 100, hold w 4, press e, hold w+a 3, hold a 0.8, turn right 10, hold w 3, turn right 35
 - The judge could not move the game past this step.
 - Picture: ![barrier 1](../pictures/reef-errand-sniff-step1-wish.jpg)
+
+## Run 5, 2026-12-11: stuck
+
+Job watched: `reef-errand-sniff`. Player: claude-sonnet-5-5 with only the screen, its words and sound captions. The job was NOT finished.
+
+The player's wish: “Sniff it out”.
+
+Player actions: 96. 
+
+### Steps
+
+| Step | What it asks | Result | Actions |
+|---|---|---|---|
+| 1 | Find the trouble: walk up to whoever needs help, so the job starts | done after confusion | 16 |
+| 2 | Finish the errand she started | not finished when the session ended | 80 |
+
+### Barriers
+
+#### Barrier 1: step 2, Finish the errand she started
+- The player believed: nose icon may explain sniffing
+- The player saw: icons row: kangaroo, wave, nose, cat
+- Last tries: hold a 0.5, press e, hold d 1.5, press e, hold s 3, press e, hold w 4, hold w 3, press e, click picture
+- The judge could not move the game past this step.
+- Picture: ![barrier 1](../pictures/reef-errand-sniff-step2-wish.jpg)
+
+### Page errors
+
+- WrongDocumentError: The root document of this element is not valid for pointer lock.
