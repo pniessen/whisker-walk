@@ -87,6 +87,36 @@
    ],
    "pageErrors": [],
    "error": null
+  },
+  {
+   "n": 4,
+   "date": "2026-12-11",
+   "wish": "The Sealab",
+   "result": "stuck",
+   "stuck": [
+    0
+   ],
+   "why": "",
+   "done": false,
+   "actions": 60,
+   "steps": [],
+   "barriers": [
+    {
+     "step": 0,
+     "kind": "find",
+     "meant": null,
+     "think": "Look left, north, for the control room.",
+     "see": "At the end of the tanks.",
+     "screen": "WORDS ON THE SCREEN:\n- 628\n- The Reef\n- Race: ring 1/5\n- ○ Play with a yarn ball\n- The yarn ball is on the open sand. Bat it 4 times.\n- ○ Pick up 2 treasures — 0/2\n- ✓ Visit 2 special places — 2/2\n- Ride the seal\n- ←↑↓→/WASD move · Space jump · E do it · V meow · C photo · Esc pause\n- Carry the fuse to the panel in the control room.\n- 10 m\n- 🦘\n- 🌊\n- 👃\n- 🐱\n\nSOUNDS SINCE YOUR LAST TURN:\n- (none)",
+     "tries": "turn left 90, turn right 180, hold w 0.8, turn left 90, hold w+a 1, wait 4, turn right 180, hold w 2.5, hold w 1.8, turn left 90",
+     "picture": "story-reef-lab-step1-wish.jpg",
+     "gate": [],
+     "holding": null,
+     "otherJob": null
+    }
+   ],
+   "pageErrors": [],
+   "error": null
   }
  ]
 }
