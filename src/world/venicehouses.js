@@ -93,11 +93,11 @@ const at3 = (/** @type {number} */ x, /** @type {number} */ y, /** @type {number
 /** A flared chimney, the canal town's own. */
 function chimney(/** @type {Kit} */ kit, /** @type {number} */ x, /** @type {number} */ y, /** @type {number} */ z, /** @type {number} */ wall) {
   kit.put('roofs', box(0.34, 1.3, 0.34), wall, [x, y + 0.9, z]);
-  kit.put('roofs', cyl(0.4, 0.19, 0.45, 6), BRICK, [x, y + 1.75, z]);
+  kit.put('roofs', new THREE.CylinderGeometry(0.4, 0.19, 0.45, 6, 1, true), BRICK, [x, y + 1.75, z]); // no ends: nobody looks down a chimney
 }
 
 /** One narrow house. `shared` is the way its party wall looks (nothing is drawn on it). */
-export function drawHouse(/** @type {Kit} */ kit, /** @type {{ x: number, z: number, w: number, d: number, h: number, wall: number, shared?: number | null }} */ u) {
+export function drawHouse(/** @type {Kit} */ kit, /** @type {{ x: number, z: number, w: number, d: number, h: number, wall: number, shared?: number | null }} */ u, /** @type {number | null} */ hidden = null) {
   const tone = hash01(u.x, u.z, 1) - 0.5;
   // no party wall: a camera backed into a house looks through it, as through any wall, not at the neighbour's blank side
   const body = box(u.w, u.h, u.d), index = /** @type {THREE.BufferAttribute} */ (body.index), side = BOX_FACE.indexOf(u.shared ?? NaN);
@@ -111,7 +111,7 @@ export function drawHouse(/** @type {Kit} */ kit, /** @type {{ x: number, z: num
   kit.put('roofs', roof, ROOF, [u.x, u.h + 0.63, u.z], { tone });
   chimney(kit, u.x + u.w * 0.24, u.h, u.z + (hash01(u.x, u.z, 2) - 0.5) * u.d * 0.4, u.wall);
   for (const yaw of SIDES) {
-    if (u.shared === yaw) continue;
+    if (u.shared === yaw || hidden === yaw) continue;
     const across = Math.abs(Math.cos(yaw)) > 0.5;
     const [x, , z] = on(u.x, 0, u.z, yaw, (across ? u.d : u.w) / 2);
     if (Math.abs(x) > 30.4 || z < -32.6) continue; // the town's outer backs: nobody can stand there to see them
@@ -119,19 +119,31 @@ export function drawHouse(/** @type {Kit} */ kit, /** @type {{ x: number, z: num
   }
 }
 export function drawHouses(/** @type {Kit} */ kit) {
-  for (const u of P.houseUnits()) drawHouse(kit, u);
+  // the houses west of the arcade stand half a metre off the long house behind it: nobody can see those faces
+  for (const u of P.houseUnits()) drawHouse(kit, u, u.x < -20 && u.z > P.ARCADE.minZ && u.z < P.ARCADE.maxZ ? Math.PI / 2 : null);
 }
 
-/** Washing hung across a lane, high over the cat's head. */
+/** Washing hung across a lane, high over the cat's head: a sagging line of shirts, towels, trousers and socks, each pegged at the top. */
 export function drawWashing(/** @type {Kit} */ kit) {
-  const CLOTH = [WHITE, 0xd98a75, BLUE, WHITE, 0xe0ae5a, 0x7fa08a];
+  const CLOTH = [WHITE, 0xd98a75, BLUE, WHITE, 0xe0ae5a, 0x7fa08a, 0xc0453a];
+  const SHAPES = [
+    [[-0.22, 0], [-0.46, -0.16], [-0.34, -0.3], [-0.24, -0.22], [-0.24, -0.72], [0.24, -0.72], [0.24, -0.22], [0.34, -0.3], [0.46, -0.16], [0.22, 0]], // a shirt
+    [[-0.3, 0], [-0.3, -0.86], [0.3, -0.86], [0.3, 0]], // a towel
+    [[-0.22, 0], [-0.3, -0.9], [-0.06, -0.9], [0, -0.34], [0.06, -0.9], [0.3, -0.9], [0.22, 0]], // trousers
+    [[-0.08, 0], [-0.08, -0.38], [-0.24, -0.46], [-0.18, -0.56], [0.08, -0.46], [0.08, 0]], // a sock
+  ].map((s) => new THREE.Shape(s.map(([u, v]) => new THREE.Vector2(u, v))));
   for (const [x1, x2, z, y] of P.WASHING) {
-    kit.put('trim', box(x2 - x1, 0.025, 0.025), BLACK, [(x1 + x2) / 2, y, z]);
-    const n = Math.floor((x2 - x1) / 1.05);
+    const sag = (/** @type {number} */ t) => y - Math.sin(Math.PI * t) * 0.3;
+    for (let i = 0; i < 4; i++) {
+      const a = i / 4, c = (i + 1) / 4, run = (x2 - x1) / 4, drop = sag(c) - sag(a);
+      kit.put('trim', box(Math.hypot(run, drop), 0.025, 0.025), BLACK, [x1 + (x2 - x1) * ((a + c) / 2), (sag(a) + sag(c)) / 2, z], { roll: Math.atan2(drop, run) });
+    }
+    const n = Math.floor((x2 - x1) / 0.95);
     for (let i = 0; i < n; i++) {
-      const x = x1 + ((i + 0.5) / n) * (x2 - x1), tall = 0.45 + hash01(x, z, 51) * 0.45, wide = 0.4 + hash01(x, z, 52) * 0.3;
-      const hex = CLOTH[Math.floor(hash01(x, z, 53) * CLOTH.length)];
-      for (const yaw of [0, Math.PI]) kit.put('trim', new THREE.PlaneGeometry(wide, tall), hex, [x, y - tall / 2, z], { yaw });
+      const t = (i + 0.5) / n, x = x1 + t * (x2 - x1), shape = SHAPES[Math.floor(hash01(x, z, 51) * SHAPES.length)];
+      const hex = CLOTH[Math.floor(hash01(x, z, 53) * CLOTH.length)], tall = 0.65 + hash01(x, z, 52) * 0.3;
+      for (const yaw of [0, Math.PI]) kit.put('trim', new THREE.ShapeGeometry(shape).scale(1, tall, 1), hex, [x, sag(t), z], { yaw });
+      for (const yaw of [0, Math.PI]) kit.put('trim', new THREE.PlaneGeometry(0.05, 0.09), WOOD, [x, sag(t), z + (yaw ? -0.012 : 0.012)], { yaw }); // the peg
     }
   }
 }

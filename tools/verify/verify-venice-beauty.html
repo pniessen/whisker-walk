@@ -40,17 +40,27 @@
     'grand-east': [1.2, 6.8, E], 'grand-west': [-1.2, 6.8, W], 'small-bridge': [-20, 6.5, E], 'south-quay': [-15, 12, -55], 'north-quay': [13, 1, 120],
     square: [2, -2, 25], 'square-front': [0, -10, N], arcade: [-8, -4, 60], 'rio-bridge': [19.2, -8, N], 'rio-bank': [15.8, -17, -55], workshop: [26.5, -6.5, 8],
     'house-close': [-8, 23.2, N],
+    // beauty pass 2: the square and its landmarks
+    tower: [-5, -5.5, 30], cafe: [3, -2.5, -35], 'square-east': [-6, -10, E], 'square-west': [6, -10, W], 'square-south': [-1, -18.5, S],
+    'arcade-walk': [-15.7, -3, N], column: [4, -0.5, -40], 'front-close': [-3, -17.5, -10], washing: [0, 22.5, 6], 'from-hump': [0, 6.5, N],
   };
+  const life = area.life({ scene, ground: area.ground });
+  let clock = 0;
   window.__spots = Object.keys(SPOTS);
   const render = () => { renderer.render(scene, camera); };
   window.__shot = (name) => {
     const [x, z, deg] = SPOTS[name];
     player.setAvatar(cat, 3.5);
-    cat.position.set(x, 0, z);
+    cat.position.set(x, area.ground.y(x, z), z);
     cat.rotation.y = (deg * Math.PI) / 180 + Math.PI;
     player.setViewYaw((deg * Math.PI) / 180);
     player.enable();
-    for (let i = 0; i < 120; i++) player.update(1 / 30, area.colliders, area.bounds, area.waters);
+    for (let i = 0; i < 120; i++) {
+      player.update(1 / 30, area.colliders, area.bounds, area.waters);
+      cat.position.y = area.ground.y(cat.position.x, cat.position.z);
+      clock += 1 / 30;
+      life.update(1 / 30, clock, cat.position, camera, null);
+    }
     for (const w of area.waterFx) w.update?.(2);
     render();
     return name;

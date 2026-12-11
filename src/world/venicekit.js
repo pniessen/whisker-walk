@@ -43,7 +43,7 @@ export function createKit() {
     meshes: () => [...buckets].map(([key, geos]) => {
       const m = new THREE.Mesh(mergeGeometries(geos), mat);
       m.name = `venice:${key}`;
-      m.castShadow = key !== 'trim' && key !== 'far';
+      m.castShadow = !['trim', 'far', 'statue', 'domes'].includes(key);
       m.receiveShadow = true;
       Object.assign(m.userData, { noContactShadow: true, noMerge: true });
       return m;
@@ -62,7 +62,7 @@ export const on = (/** @type {number} */ x, /** @type {number} */ y, /** @type {
 export function arch(/** @type {Kit} */ kit, /** @type {number} */ hex, /** @type {number[]} */ at, /** @type {number} */ yaw, /** @type {number} */ w, /** @type {number} */ h) {
   const r = w / 2, body = h - r, [x, y, z] = at;
   kit.put('trim', new THREE.PlaneGeometry(w, body), hex, [x, y + body / 2, z], { yaw });
-  kit.put('trim', new THREE.CircleGeometry(r, 8, 0, Math.PI), hex, [x, y + body, z], { yaw });
+  kit.put('trim', new THREE.CircleGeometry(r, 6, 0, Math.PI), hex, [x, y + body, z], { yaw });
 }
 
 /** A pointed canal-town arch (five triangles), `w` wide and `h` tall, standing on `at` and facing `yaw`. */

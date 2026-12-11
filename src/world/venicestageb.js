@@ -1,5 +1,5 @@
-// Venice, stage b: everything drawn on the stone and the water: the kerbs, the bridges and jetty, the bell tower, the domed front, the arcade, the winged cat on its column,
-// the glass workshop, the moored boats, lamps and the islands far off; the houses are venicehouses.js's and the waterside (steps, poles, reflections) venicewater.js's.
+// Venice, stage b: everything drawn on the stone and the water: the kerbs, the bridges and jetty, the glass workshop, the moored boats and the islands far off; the square and
+// its landmarks are venicesquare.js's, the houses venicehouses.js's and the waterside (steps, poles, reflections) venicewater.js's. Its life: the gondola and the pigeons.
 // Fills ST.b when it loads (venicestages.js); venice.js calls draw(scene) inside its own withLocalUuids. Plain geometry painted by vertex colour and merged into a handful
 // of meshes (venicekit.js). No canvas, no Math.random: every number is veniceplan.js's, and the small variations are hash01 of the piece's own place. All Venice-inspired
 // and drawn our own way: no real brand or logo.
@@ -7,95 +7,14 @@ import * as THREE from 'three';
 import { ST } from './venicestages.js';
 import * as P from './veniceplan.js';
 import { hash01 } from './hashmath.js';
-import { STONE, PALE, SHADE, GLASS, ROOF, WOOD, BLACK, BRICK, LEAD, COPPER, GOLD, RED, WHITE, GREEN, SIDES, createKit, box, cyl, on, arch } from './venicekit.js';
-import { drawHouses, drawHouse, drawPalazzi, drawWashing, windowAt, farWindows } from './venicehouses.js';
+import { STONE, PALE, SHADE, GLASS, ROOF, WOOD, BLACK, BRICK, LEAD, COPPER, GOLD, RED, WHITE, GREEN, createKit, box, cyl, arch } from './venicekit.js';
+import { drawHouses, drawHouse, drawPalazzi, drawWashing, farWindows } from './venicehouses.js';
 import { drawWaterEdge, drawReflections } from './venicewater.js';
 import { createGondolaLive } from './venicegondola.js';
+import { drawSquare } from './venicesquare.js';
+import { createPigeons } from './venicepigeons.js';
 
 /** @typedef {import('./venicekit.js').Kit} Kit */
-
-/** The bell tower: a brick shaft, a pale belfry with arched openings, a green copper spire and a gold ball. */
-function drawTower(/** @type {Kit} */ kit) {
-  const { x, z, side: s, shaft } = P.TOWER;
-  kit.put('tower', box(s + 0.6, 0.7, s + 0.6), STONE, [x, 0.35, z]);
-  kit.put('tower', box(s, shaft, s), BRICK, [x, shaft / 2, z]);
-  for (const dx of [-1, 1]) for (const dz of [-1, 1]) kit.put('tower', box(0.3, shaft, 0.3), BRICK, [x + (dx * s) / 2, shaft / 2, z + (dz * s) / 2], { tone: -1 });
-  kit.put('tower', box(s + 0.5, 0.3, s + 0.5), PALE, [x, shaft + 0.15, z]);
-  kit.put('tower', box(s, 2.6, s), PALE, [x, shaft + 1.6, z]);
-  for (const yaw of SIDES) {
-    for (const u of [-0.9, 0, 0.9]) arch(kit, GLASS, on(x, shaft + 0.6, z, yaw, s / 2 + 0.02, u), yaw, 0.62, 1.8);
-    arch(kit, PALE, on(x, shaft - 2.4, z, yaw, s / 2 + 0.03), yaw, 1.1, 1.6);
-    arch(kit, GLASS, on(x, shaft - 2.3, z, yaw, s / 2 + 0.05), yaw, 0.8, 1.35);
-  }
-  arch(kit, WOOD, [x, 0.7, z + s / 2 + 0.05], 0, 1.2, 2.1);
-  kit.put('tower', box(s + 0.5, 0.35, s + 0.5), PALE, [x, shaft + 3.05, z]);
-  kit.put('tower', new THREE.ConeGeometry((s + 0.2) * Math.SQRT1_2, 3.6, 4), COPPER, [x, shaft + 5, z], { yaw: Math.PI / 4 });
-  kit.put('tower', new THREE.SphereGeometry(0.3, 8, 6), GOLD, [x, shaft + 6.95, z]);
-}
-
-/** The domed front: a pale hall with three arched doors set in colour, a row of little arches above, three lead domes with gold tips and corner pinnacles. */
-function drawFront(/** @type {Kit} */ kit) {
-  const { x, z, w, d, h } = P.FRONT;
-  const face = z + d / 2;
-  kit.put('front', box(w, h, d), PALE, [x, h / 2, z]);
-  kit.put('front', box(w + 1.4, 0.18, 1.4), STONE, [x, 0.09, face + 0.7]); // the step
-  for (const [u, aw, ah] of [[-6.4, 3.4, 4], [0, 4.4, 5], [6.4, 3.4, 4]]) {
-    arch(kit, SHADE, [x + u, 0, face + 0.03], 0, aw + 0.7, ah + 0.35);
-    arch(kit, u ? 0x4a86a8 : GOLD, [x + u, 0, face + 0.05], 0, aw, ah);
-    arch(kit, WOOD, [x + u, 0, face + 0.07], 0, aw * 0.6, ah * 0.6);
-  }
-  for (let u = -w / 2 + 1; u <= w / 2 - 1; u += 1.5) arch(kit, GLASS, [x + u, 5.3, face + 0.03], 0, 0.7, 0.95);
-  kit.put('front', box(w + 0.5, 0.3, d + 0.5), STONE, [x, h + 0.15, z]);
-  for (let i = 0; i <= 6; i++) {
-    const u = (i / 6 - 0.5) * w;
-    kit.put('front', box(0.42, 0.8, 0.42), PALE, [x + u, h + 0.7, face]);
-    kit.put('front', new THREE.ConeGeometry(0.32, 0.8, 4), STONE, [x + u, h + 1.5, face], { yaw: Math.PI / 4 });
-  }
-  for (const [u, back, r] of [[-6, 0, 2.2], [0, 0.4, 3.1], [6, 0, 2.2]]) {
-    kit.put('front', cyl(r, r, 1.2, 12), PALE, [x + u, h + 0.8, z - back]);
-    kit.put('domes', new THREE.SphereGeometry(r * 1.04, 14, 8, 0, Math.PI * 2, 0, Math.PI / 2).scale(1, 1.2, 1), LEAD, [x + u, h + 1.4, z - back]);
-    kit.put('domes', cyl(0.18, 0.28, 0.6, 6), PALE, [x + u, h + 1.4 + r * 1.2 + 0.25, z - back]);
-    kit.put('domes', new THREE.SphereGeometry(0.22, 8, 6), GOLD, [x + u, h + 1.4 + r * 1.2 + 0.7, z - back]);
-  }
-}
-
-/** The arcade: round columns, arches between them and a long house above and behind. */
-function drawArcade(/** @type {Kit} */ kit) {
-  const A = P.ARCADE, cols = P.arcadeColumns();
-  const len = A.maxZ - A.minZ, mid = (A.minZ + A.maxZ) / 2;
-  for (const c of cols) {
-    kit.put('arcade', cyl(0.17, 0.2, 2.5), PALE, [c.x, 1.25, c.z]);
-    kit.put('arcade', box(0.5, 0.16, 0.5), STONE, [c.x, 2.55, c.z]);
-  }
-  for (let i = 0; i + 1 < cols.length; i++) {
-    const z = (cols[i].z + cols[i + 1].z) / 2;
-    kit.put('arcade', new THREE.TorusGeometry(A.bay / 2 - 0.1, 0.14, 4, 10, Math.PI), PALE, [A.x, 2.55, z], { yaw: Math.PI / 2 });
-    windowAt(kit, A.x + 0.11, 4.45, z, Math.PI / 2);
-    arch(kit, GLASS, [A.x - 1.98, 0, z], Math.PI / 2, 1.2, 2.2);
-  }
-  kit.put('arcade', box(0.2, 2.2, len), 0xd9a96a, [A.x, 5, mid]); // the upper storey's front
-  kit.put('walls', box(4, 6.1, len), 0xd9a96a, [A.x - 4, 3.05, mid]);
-  kit.put('walls', box(2.1, 0.3, len), SHADE, [A.x - 1, 4, mid]); // the walk's ceiling
-  kit.put('roofs', box(6.6, 0.35, len + 0.4), ROOF, [A.x - 2.8, 6.3, mid]);
-}
-
-/** A column with a winged cat on top (our own take on a city's winged emblem), sitting and looking south over the water. */
-function drawColumn(/** @type {Kit} */ kit) {
-  const { x, z, h } = P.COLUMN;
-  kit.put('column', box(1.4, 0.3, 1.4), STONE, [x, 0.15, z]);
-  kit.put('column', box(1, 0.3, 1), PALE, [x, 0.45, z]);
-  kit.put('column', cyl(0.24, 0.32, h - 0.9, 10), SHADE, [x, (h + 0.3) / 2, z]);
-  kit.put('column', box(0.95, 0.3, 0.95), PALE, [x, h - 0.15, z]);
-  kit.put('statue', new THREE.SphereGeometry(0.34, 10, 8).scale(0.9, 1.15, 1), GOLD, [x, h + 0.36, z - 0.05]);
-  kit.put('statue', new THREE.SphereGeometry(0.25, 10, 8), GOLD, [x, h + 0.9, z + 0.12]);
-  for (const s of [-1, 1]) {
-    kit.put('statue', new THREE.ConeGeometry(0.09, 0.22, 4), GOLD, [x + s * 0.13, h + 1.17, z + 0.12], { roll: -s * 0.25 });
-    kit.put('statue', box(0.12, 0.34, 0.12), GOLD, [x + s * 0.15, h + 0.17, z + 0.26]);
-    const wing = new THREE.Shape([[0.14, 0.62], [0.42, 1.02], [0.9, 1.32], [0.84, 1.04], [0.68, 0.98], [0.7, 0.8], [0.5, 0.74], [0.5, 0.56], [0.14, 0.34]].map(([u, v]) => new THREE.Vector2(s * u, v)));
-    kit.put('statue', new THREE.ExtrudeGeometry(wing, { depth: 0.08, bevelEnabled: false }), GOLD, [x, h, z - 0.24], { tone: -1 });
-  }
-  kit.put('statue', new THREE.TorusGeometry(0.3, 0.07, 5, 10, Math.PI), GOLD, [x + 0.3, h + 0.1, z - 0.2], { pitch: -Math.PI / 2 });
-}
 
 /** The glassmaker's: a warm brick house, its wide doorway glowing orange behind a rail, a tall chimney and a few glass pieces on a shelf outside. */
 function drawWorkshop(/** @type {Kit} */ kit) {
@@ -137,9 +56,9 @@ function drawBridge(/** @type {Kit} */ kit, /** @type {{ minX: number, maxX: num
   const span = Math.min(3.2, len * 0.32);
   for (const s of [-1, 1]) { // the arch: a pale ring round the shadow under the bridge
     const side = at(0, 0.05, s * (wide / 2 + 0.02));
-    const ring = new THREE.TorusGeometry(1, 0.09, 4, 16, Math.PI).scale(span, 0.66, 1);
+    const ring = new THREE.TorusGeometry(1, 0.09, 3, 12, Math.PI).scale(span, 0.66, 1);
     kit.put('trim', ring, PALE, side, { yaw: yaw + Math.PI / 2 });
-    const under = new THREE.CircleGeometry(1, 16, 0, Math.PI).scale(span, 0.62, 1);
+    const under = new THREE.CircleGeometry(1, 12, 0, Math.PI).scale(span, 0.62, 1);
     kit.put('trim', under, 0x27403d, at(0, 0.04, s * (wide / 2 + 0.012)), { yaw: axis === 'z' ? (s * Math.PI) / 2 : (1 - s) * (Math.PI / 2) }); // looking out from its own side
   }
 }
@@ -153,7 +72,7 @@ function drawHighBridge(/** @type {Kit} */ kit, /** @type {{ minX: number, maxX:
   const half = w ? (axis === 'z' ? w.maxZ - w.minZ : w.maxX - w.minX) / 2 : len / 4;
   const top = (/** @type {number} */ u) => B.h * Math.min(1, (len / 2 - Math.abs(u)) / (len / 2 - B.top / 2));
   const under = (/** @type {number} */ u) => (Math.abs(u) >= half ? 0 : Math.max(0, Math.min(top(u) - B.thick, (B.h - B.thick) * Math.sqrt(1 - (u / half) ** 2))));
-  const run = [...new Set([...Array.from({ length: 45 }, (_, i) => (i / 44 - 0.5) * len), -half, half, -B.top / 2, B.top / 2])].sort((a, b) => a - b);
+  const run = [...new Set([...Array.from({ length: 29 }, (_, i) => (i / 28 - 0.5) * len), -half, half, -B.top / 2, B.top / 2])].sort((a, b) => a - b);
   const band = (/** @type {(u: number) => number} */ low, /** @type {(u: number) => number} */ high, /** @type {number} */ thick) => {
     const shape = new THREE.Shape([...run.map((u) => new THREE.Vector2(u, high(u) + 0.004)), ...[...run].reverse().map((u) => new THREE.Vector2(u, low(u)))]);
     return new THREE.ExtrudeGeometry(shape, { depth: thick, bevelEnabled: false }).translate(0, 0, -thick / 2).rotateY(-Math.PI / 2); // the run now lies along z
@@ -164,7 +83,7 @@ function drawHighBridge(/** @type {Kit} */ kit, /** @type {{ minX: number, maxX:
   for (const s of [-1, 1]) {
     kit.put('bridges', band(under, (u) => top(u) + 0.34, 0.16), BRICK, at(s * (wide / 2 + 0.02)), { yaw });
     kit.put('bridges', band((u) => top(u) + 0.34, (u) => top(u) + 0.46, 0.26), PALE, at(s * (wide / 2 + 0.02)), { yaw });
-    kit.put('trim', new THREE.TorusGeometry(1, 0.045, 4, 20, Math.PI).scale(half, B.h - B.thick, 1), PALE, at(s * (wide / 2 + 0.11)), { yaw: yaw + Math.PI / 2 }); // the arch's ring
+    kit.put('trim', new THREE.TorusGeometry(1, 0.045, 3, 14, Math.PI).scale(half, B.h - B.thick, 1), PALE, at(s * (wide / 2 + 0.11)), { yaw: yaw + Math.PI / 2 }); // the arch's ring
   }
   for (let i = 1; i < 14; i++) { // the step lines
     const u = (i / 14 - 0.5) * len;
@@ -215,14 +134,6 @@ function drawWaterBus(/** @type {Kit} */ kit) {
   }
 }
 
-function drawLamps(/** @type {Kit} */ kit) {
-  for (const l of P.LAMPS) {
-    kit.put('poles', cyl(0.06, 0.12, 2.5, 6), BLACK, [l.x, 1.25, l.z]);
-    kit.put('poles', box(0.28, 0.34, 0.28), 0xffdc90, [l.x, 2.66, l.z]);
-    kit.put('poles', new THREE.ConeGeometry(0.27, 0.2, 4), BLACK, [l.x, 2.93, l.z], { yaw: Math.PI / 4 });
-  }
-}
-
 /** Far off over the water and round the town: islands, rooftops and a couple of towers in the haze. Beyond the bounds, so nothing here is solid. */
 function drawFar(/** @type {Kit} */ kit) {
   /** @type {number[][]} */ const blocks = [];
@@ -245,31 +156,35 @@ function drawFar(/** @type {Kit} */ kit) {
   kit.put('far', new THREE.SphereGeometry(3, 12, 6, 0, Math.PI * 2, 0, Math.PI / 2), LEAD, [14, 6, 56]);
 }
 
-/** The pale inlaid lines across the square's paving. */
-function drawInlay(/** @type {Kit} */ kit) {
-  const S = P.SQUARE;
-  const flat = (/** @type {number} */ x, /** @type {number} */ z, /** @type {number} */ w, /** @type {number} */ d) => kit.put('trim', new THREE.PlaneGeometry(w, d), P.LOOK.inlay, [x, 0.016, z], { pitch: -Math.PI / 2 });
-  for (const z of [-18.6, -11, -5, -1.8]) flat((S.minX + S.maxX) / 2, z, S.maxX - S.minX - 1, 0.24);
-  for (const x of [-13.8, -9.2, -4.6, 4.6, 9.2, 13.8]) flat(x, (S.minZ + S.maxZ) / 2, 0.24, S.maxZ - S.minZ - 1);
+/** The place's life: the gondola ride, and the pigeons on the square. */
+function life(/** @type {Parameters<typeof createGondolaLive>[0]} */ ctx) {
+  const gondola = createGondolaLive(ctx), pigeons = createPigeons(ctx);
+  return {
+    ...gondola,
+    pigeons,
+    update(/** @type {Parameters<typeof gondola.update>} */ ...args) {
+      gondola.update(...args);
+      pigeons.update(args[0], /** @type {{ x: number, y: number, z: number } | null} */ (args[2]));
+    },
+    dispose() {
+      gondola.dispose();
+      pigeons.dispose();
+    },
+  };
 }
 
 ST.b = Object.freeze({
-  life: createGondolaLive,
+  life,
   draw(/** @type {THREE.Scene} */ scene, /** @type {{ reducedMotion?: boolean }} */ { reducedMotion = false } = {}) {
     const kit = createKit();
     drawWaterside(kit);
-    drawInlay(kit);
     drawHouses(kit);
     drawWashing(kit);
     drawPalazzi(kit);
-    drawTower(kit);
-    drawFront(kit);
-    drawArcade(kit);
-    drawColumn(kit);
+    drawSquare(kit);
     drawWorkshop(kit);
     for (const boat of P.BOATS) drawBoat(kit, boat);
     drawWaterBus(kit);
-    drawLamps(kit);
     drawFar(kit);
     for (const m of kit.meshes()) scene.add(m);
     drawReflections(scene, reducedMotion);

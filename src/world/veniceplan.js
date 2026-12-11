@@ -92,6 +92,20 @@ export const TOWER = freeze({ x: -10.5, z: -13.4, side: 3.6, shaft: 13 }); // th
 export const FRONT = freeze({ x: 0, z: -27, w: 20, d: 7, h: 6.4 }); // the domed front (seen from the ground; nothing to climb)
 export const COLUMN = freeze({ x: 8.5, z: -3.6, h: 5.2 }); // the winged cat on its column
 export const ARCADE = freeze({ x: -17, minZ: -21, maxZ: -2, bay: 2.7 }); // a covered walk along the square's west side
+export const COLUMN2 = freeze({ x: 13, z: -3.6, h: 5.2 }); // and a gold fish on its twin
+export const WELL = freeze({ x: -5.6, z: -15.4 });
+/** The flag masts before the domed front. */
+export const MASTS = freeze([[-4.2, -21], [4.2, -21], [10.4, -21]].map(([x, z]) => freeze({ x, z })));
+/** The café tables: `turn` is where the first of its `chairs` stands. All off the paths. */
+export const CAFES = freeze([[-14.2, -3.9, 3, 0.6], [-14, -11.6, 2, 1.7], [-14.1, -18.2, 2, 0], [6.2, -12.2, 3, 2.1], [10.6, -14.4, 2, 0.8], [6.8, -18, 3, 1.1]]
+  .map(([x, z, chairs, turn]) => freeze({ x, z, chairs, turn })));
+export const SQUARE_Y = 0.02; // the square's stone lies over the paths where they cross it
+export const PAVING_Y = 0.024; // and the inlay over that
+/** Where the pigeons start, in two huddles, and the open places they come down on. */
+export const PIGEONS = freeze([[-1.2, -4.2], [-0.4, -4.9], [0.7, -4.4], [1.4, -5.4], [-1.9, -5.6], [0.1, -5.9], [2.3, -4.1], [-0.9, -3.3],
+  [1.6, -13.4], [2.5, -14.1], [0.8, -14.6], [2, -15.6], [-0.2, -13.2], [3.3, -13], [-1.1, -15]].map(([x, z]) => freeze({ x, z })));
+export const PIGEON_LANDS = freeze([[-6, -3.4], [3.4, -4], [-1, -11.4], [-7.6, -11], [2.6, -17], [-2.4, -18.4], [3.6, -9.6], [-12.4, -6.2], [10.6, -6.4], [-9, -18.4], [-3.2, -6.4], [9.4, -10.4]]
+  .map(([x, z]) => freeze({ x, z })));
 export const WORKSHOP = freeze({ x: 27.6, z: -13.4, w: 7, d: 6, h: 3.8 }); // the glassmaker's, a warm glow behind its door
 
 // ---- the houses: { x, z, w, d, h, wall } (pastel walls, terracotta roofs) ----------------------------------------------------------------------
@@ -122,7 +136,7 @@ export function houseUnits() {
   });
 }
 /** Washing lines over the lanes: [from x, to x, z, height]. */
-export const WASHING = freeze([[-24.3, -17.6, 17.4, 5.4], [-4.7, 4.5, 16.4, 5.8], [-4.7, 4.5, 20, 6.6]].map((w) => freeze(w)));
+export const WASHING = freeze([[-24.3, -17.6, 17.4, 5.4], [-24.3, -17.6, 20, 6.4], [-4.7, 4.5, 16.4, 6.4], [-4.7, 4.5, 20, 7]].map((w) => freeze(w)));
 /** The old houses past the town's edge, standing in the water; `face` is the way the water front looks. */
 export const PALAZZI = freeze([
   ...[36.5, 40.9, 45.3, 49.7, 54.1].flatMap((x, i) => [-1, 1].flatMap((s) => [
@@ -163,6 +177,10 @@ export function veniceColliders() {
     ...arcadeColumns().map((c) => ({ x: c.x, z: c.z, r: 0.3 })),
     { x: TOWER.x, z: TOWER.z, r: round2(TOWER.side * 0.62) },
     { x: COLUMN.x, z: COLUMN.z, r: 0.7 },
+    { x: COLUMN2.x, z: COLUMN2.z, r: 0.7 },
+    { x: WELL.x, z: WELL.z, r: 0.8 },
+    ...MASTS.map((m) => ({ x: m.x, z: m.z, r: 0.3 })),
+    ...CAFES.map((c) => ({ x: c.x, z: c.z, r: 0.85 })),
     ...LAMPS.map((l) => ({ x: l.x, z: l.z, r: 0.22 })),
   ];
 }
@@ -170,7 +188,7 @@ export function veniceColliders() {
 // ---- the look (start: tuned from pictures) ------------------------------------------------------------------------------------------------------
 export const LOOK = freeze({
   top: 0x7fb6e4, horizon: 0xf0dcc4, // a soft blue over a warm sea haze
-  stone: 0xa89a86, path: 0xbcae93, square: 0xb9ad9a, inlay: 0xe4dcc8, kerb: 0xe6dfd0,
+  stone: 0xa89a86, path: 0xbcae93, square: 0x938b84, inlay: 0xeee7d6, kerb: 0xe6dfd0,
   water: 0x357f70, foam: 0.3, foamStrength: 0.14, glare: 0.2, // a deep green canal, hardly any pale rim (a bank, not a beach), a gentler sun glint
 });
 export const VENICE_POIS = freeze([[0, 18], [-20, 18], [0, 6.5], [-8, -5], [6, -15], [26, -8], [-24, 12.5]].map(([x, z]) => freeze({ x, z })));

@@ -29,7 +29,7 @@ export function drawWaterEdge(/** @type {Kit} */ kit) {
     }
   }
   for (const [n, p] of P.POLES.entries()) { // tall, a little out of true, spiral-striped, with a gold cap
-    const pole = new THREE.CylinderGeometry(0.11, 0.12, 2.2, 8, 11, true).toNonIndexed();
+    const pole = new THREE.CylinderGeometry(0.11, 0.12, 2.2, 5, 9, true).toNonIndexed();
     const a = pole.attributes.position, col = new Float32Array(a.count * 3);
     const bands = [new THREE.Color(n % 3 === 1 ? BLUE : RED), new THREE.Color(WHITE)];
     for (let i = 0; i < a.count; i += 3) {
@@ -41,14 +41,14 @@ export function drawWaterEdge(/** @type {Kit} */ kit) {
     const lean = (hash01(p.x, p.z, 71) - 0.5) * 0.12;
     pole.translate(0, 1.1, 0).rotateZ(lean).translate(p.x, 0, p.z);
     kit.own('poles', pole);
-    kit.own('poles', paint(new THREE.SphereGeometry(0.15, 6, 4).translate(0, 2.3, 0).rotateZ(lean).translate(p.x, 0, p.z), GOLD));
+    kit.own('poles', paint(new THREE.OctahedronGeometry(0.17).translate(0, 2.3, 0).rotateZ(lean).translate(p.x, 0, p.z), GOLD));
   }
 }
 
 /** One wavering streak from (x, z) the way (dx, dz): bright at the root, gone at the tip. Pushes positions and RGBA. */
 function streak(/** @type {number[]} */ pos, /** @type {number[]} */ col, /** @type {number} */ x, /** @type {number} */ z, /** @type {number} */ dx, /** @type {number} */ dz,
   /** @type {number} */ len, /** @type {number} */ width, /** @type {number} */ hex, /** @type {number} */ alpha) {
-  const c = new THREE.Color(hex), N = 5;
+  const c = new THREE.Color(hex), N = 4;
   const at = (/** @type {number} */ i, /** @type {number} */ side) => {
     const t = i / N, sway = Math.sin(t * 5 + x * 2 + z * 3) * 0.07 * t, half = (width / 2) * (1 - 0.6 * t);
     const u = sway + side * half;

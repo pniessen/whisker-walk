@@ -2,8 +2,8 @@
 // VENICE (World Tour stop 1, slice 1: the place). A made-up canal town after Venice: the cat steps off the water bus onto a lagoon promenade, takes a lane over a hump bridge
 // across the grand canal to a paved square with a bell tower, a domed front, an arcade and a winged cat on a column, and crosses the side canal to a glass workshop. This file
 // holds the sky, the stone ground, the paths, the square and the water (waders get the shallows; the bridges and the jetty are dry decks); everything drawn on them is the lazy
-// stage (venicestageb.js). Behind ?venice=1 only: no catalog row, no map place, no gate, no walk count, no save key. Its life so far is the gondola ride (venicegondola.js, with the stage); pigeons and the
-// story are later slices (docs/research/2026-12-08-world-landmarks-pack.md section 8). Draws no random number and reads no clock; builds in withLocalUuids. Plan: veniceplan.js.
+// stage (venicestageb.js). Behind ?venice=1 only: no catalog row, no map place, no gate, no walk count, no save key. Its life so far is the gondola ride (venicegondola.js, with the stage); pigeons flutter on the square (venicepigeons.js); the
+// story is a later slice (docs/research/2026-12-08-world-landmarks-pack.md section 8). Draws no random number and reads no clock; builds in withLocalUuids. Plan: veniceplan.js.
 // =============================================================================
 
 import * as b from './builder.js';
@@ -18,10 +18,10 @@ export { VENICE_NAME, VENICE_BOUNDS, VENICE_SPAWN } from './veniceplan.js';
 export function build(/** @type {import('three').Scene} */ scene, { water = {} } = /** @type {{ water?: { quality?: string | { name?: string }, reducedMotion?: boolean } }} */ ({})) {
   return withLocalUuids('venice-build', () => {
     b.applySky(scene, P.LOOK.top, P.LOOK.horizon);
-    scene.add(b.ground(120, P.LOOK.stone, { surface: 'flagstone' }));
+    scene.add(b.ground(96, P.LOOK.stone, { surface: 'flagstone' }));
     const S = P.SQUARE, mid = (S.minX + S.maxX) / 2;
     const square = b.path(mid, S.minZ, mid, S.maxZ, S.maxX - S.minX, { surface: 'flagstone', color: P.LOOK.square });
-    square.position.y = 0.006;
+    square.position.y = P.SQUARE_Y;
     scene.add(square);
     // the paths run under the water where they meet a canal: over it the deck is the way (venicestageb.js draws it)
     P.PATHS.forEach((g, i) => {

@@ -104,7 +104,7 @@ describe('Venice: the built place', () => {
     expect(tris).toBeLessThan(60000);
     expect(scene.children.length).toBeLessThan(60);
   });
-  it('life is quiet in slice 1 (no pigeons, no jobs, no moving boats yet) and disposes cleanly', () => {
+  it('life is quiet on a bare build (no scene: no pigeons, no gondola) and disposes cleanly', () => {
     const life = area.life();
     expect(() => { life.update(); life.dispose(); }).not.toThrow();
   });
@@ -393,5 +393,59 @@ describe('Venice: the gondola ride on a walk', () => {
     life.dispose();
     expect(scene.children).toHaveLength(0);
     expect(town.life().promptAt).toBeUndefined();
+  });
+});
+
+// ---- beauty pass 2: the square and its landmarks (venicesquare.js, venicepigeons.js) -----------------------------------------------------------------
+const { createPigeons, SCARE } = await import('../src/world/venicepigeons.js');
+
+describe('Venice: beauty pass 2 (the square and its landmarks)', () => {
+  const S = P.SQUARE;
+  const onSquare = (p) => p.x > S.minX && p.x < S.maxX && p.z > S.minZ && p.z < S.maxZ;
+
+  it('stands the café tables, the well, the second column and the masts on the square, solid, off every path and clear of the places of interest', () => {
+    for (const p of [P.WELL, P.COLUMN2, ...P.MASTS, ...P.CAFES]) {
+      expect(onSquare(p), `(${p.x}, ${p.z})`).toBe(true);
+      expect(P.pathGap(p.x, p.z), `(${p.x}, ${p.z})`).toBeGreaterThan(0.5);
+      for (const q of P.VENICE_POIS) expect(Math.hypot(q.x - p.x, q.z - p.z), `(${p.x}, ${p.z})`).toBeGreaterThan(1.4);
+      expect(P.veniceColliders().some((c) => c.x === p.x && c.z === p.z), `solid at (${p.x}, ${p.z})`).toBe(true);
+    }
+  });
+  it('lays the pale inlay over the square\'s stone, which covers the paths that cross it', () => {
+    expect(P.PAVING_Y).toBeGreaterThan(P.SQUARE_Y);
+    expect(P.SQUARE_Y).toBeGreaterThan(0.012);
+  });
+  it('starts the pigeons and lands them in open places, and never makes them something to hunt or press', () => {
+    for (const p of [...P.PIGEONS, ...P.PIGEON_LANDS]) {
+      expect(onSquare(p), `(${p.x}, ${p.z})`).toBe(true);
+      for (const c of P.veniceColliders()) expect(Math.hypot(c.x - p.x, c.z - p.z) - c.r, `(${p.x}, ${p.z})`).toBeGreaterThan(0.3);
+    }
+    expect(town.critterSpawns).toEqual([]);
+    expect(town.goalTypes).not.toContain('critter');
+    const life = town.life({ scene: new THREE.Scene() });
+    expect(life.promptAt({ x: P.PIGEONS[0].x, y: 0, z: P.PIGEONS[0].z })).toBeNull();
+    life.dispose();
+  });
+  it('sends a pigeon up out of the cat\'s way and down again well off, the same way every time, low under reduced motion', () => {
+    const run = (reducedMotion) => {
+      const scene = new THREE.Scene(), flock = createPigeons({ scene, reducedMotion });
+      expect(scene.children.map((m) => m.name)).toEqual(['venice:pigeons-body', 'venice:pigeons-left', 'venice:pigeons-right']);
+      const cat = { x: P.PIGEONS[0].x, y: 0, z: P.PIGEONS[0].z };
+      flock.update(1 / 30, cat);
+      const up = flock.birds.filter((b) => b.air >= 0);
+      expect(up.length).toBeGreaterThan(0);
+      for (const b of up) expect(Math.hypot(b.to.x - cat.x, b.to.z - cat.z)).toBeGreaterThan(SCARE);
+      let high = 0;
+      for (let i = 0; i < 120; i++) { flock.update(1 / 30, { x: 0, y: 0, z: 24 }); high = Math.max(high, ...flock.birds.map((b) => b.y)); }
+      expect(flock.birds.every((b) => b.air < 0 && b.y === 0)).toBe(true);
+      const ended = flock.birds.map((b) => [b.x, b.z]);
+      flock.dispose();
+      expect(scene.children).toHaveLength(0);
+      return { high, ended };
+    };
+    const a = run(false), b = run(false), still = run(true);
+    expect(b.ended).toEqual(a.ended);
+    expect(a.high).toBeGreaterThan(1);
+    expect(still.high).toBeLessThanOrEqual(0.5);
   });
 });
