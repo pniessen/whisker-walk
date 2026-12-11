@@ -61,6 +61,38 @@
    "barriers": [],
    "pageErrors": [],
    "error": null
+  },
+  {
+   "n": 3,
+   "date": "2026-12-11",
+   "result": "passed",
+   "stuck": [],
+   "why": "",
+   "done": true,
+   "actions": 19,
+   "steps": [
+    {
+     "step": 0,
+     "kind": "find",
+     "result": "unaided",
+     "actions": 9
+    },
+    {
+     "step": 1,
+     "kind": "quick",
+     "result": "unaided",
+     "actions": 6
+    },
+    {
+     "step": 2,
+     "kind": "quick",
+     "result": "unaided",
+     "actions": 0
+    }
+   ],
+   "barriers": [],
+   "pageErrors": [],
+   "error": null
   }
  ]
 }
