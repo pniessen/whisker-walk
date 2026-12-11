@@ -62,3 +62,25 @@ Player actions: 40.
 - Last tries: press e, turn right 180, hold w 3.5, turn left 45, hold w 1.8, hold w 1.5, hold w 1, turn right 20, hold w+space 1.2, hold w 2.5
 - The judge could not move the game past this step.
 - Picture: ![barrier 1](../pictures/jungle-day-frog-step1.jpg)
+
+## Run 4, 2026-12-11: stuck (the player stopped after 40 actions)
+
+Job watched: `jungle-day-frog`. Player: claude-sonnet-5-5 with only the screen, its words and sound captions. The job was NOT finished.
+
+The player's wish: “the singing frog”.
+
+Player actions: 40. 
+
+### Steps
+
+| Step | What it asks | Result | Actions |
+|---|---|---|---|
+| 1 | Find the trouble: walk up to whoever needs help, so the job starts | not finished when the session ended | 40 |
+
+### Barriers
+
+None.
+
+### Page errors
+
+- WrongDocumentError: The root document of this element is not valid for pointer lock.
