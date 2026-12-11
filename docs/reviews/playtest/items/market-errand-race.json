@@ -1,0 +1,34 @@
+{
+ "id": "market-errand-race",
+ "runs": [
+  {
+   "n": 1,
+   "date": "2026-12-11",
+   "result": "stuck",
+   "stuck": [
+    0
+   ],
+   "why": "",
+   "done": false,
+   "actions": 40,
+   "steps": [],
+   "barriers": [
+    {
+     "step": 0,
+     "kind": "find",
+     "meant": null,
+     "think": "Sniff.",
+     "see": "Moved away from the stall.",
+     "screen": "WORDS ON THE SCREEN:\n- 646\n- The Market Square\n- ○ Dig up a treasure\n- Stand still to sniff. Follow the paw prints. Dig!\n- ○ Knock 3 things over — 0/3\n- ✓ Spot 4 animals — 4/4\n- E — touch noses with Dumpling\n- ←↑↓→/WASD move · Space jump · E do it · V meow · C photo · Esc pause\n- 🦘\n- 🌊\n- 👃\n- 🐱\n\nSOUNDS SINCE YOUR LAST TURN:\n- a trill",
+     "tries": "press e, wait 3, hold w 1.3, wait 4, press v, wait 3, turn left 60, wait 3, hold a 1.2, wait 3",
+     "picture": "market-errand-race-step1.jpg",
+     "gate": [],
+     "holding": null,
+     "otherJob": null
+    }
+   ],
+   "pageErrors": [],
+   "error": null
+  }
+ ]
+}
