@@ -119,6 +119,36 @@
    ],
    "pageErrors": [],
    "error": null
+  },
+  {
+   "n": 5,
+   "date": "2026-12-11",
+   "wish": "Hop course",
+   "result": "stuck",
+   "stuck": [
+    0
+   ],
+   "why": "",
+   "done": false,
+   "actions": 60,
+   "steps": [],
+   "barriers": [
+    {
+     "step": 0,
+     "kind": "find",
+     "meant": null,
+     "think": "keep going to the ring",
+     "see": "moving south",
+     "screen": "WORDS ON THE SCREEN:\n- 544\n- The Jungle Lodge\n- ○ Play with a yarn ball\n- The yarn ball is in the ferns. Bat it 4 times.\n- ✓ Dig up a treasure\n- ○ Visit 2 special places — 0/2\n- ←↑↓→/WASD move · Space jump · E do it · V meow · C photo · Esc pause\n- 🦘\n- 🌊\n- 👃\n- 🐱\n\nSOUNDS SINCE YOUR LAST TURN:\n- a whisker ping\n- wind rushing past",
+     "tries": "turn right 180, hold w 4, hold w 4, hold w 1.5, press e, hold w 2.5, press e, hold w+space 1.5, hold s 4, hold s 4",
+     "picture": "jungle-errand-hop-step1-wish.jpg",
+     "gate": [],
+     "holding": null,
+     "otherJob": null
+    }
+   ],
+   "pageErrors": [],
+   "error": null
   }
  ]
 }
