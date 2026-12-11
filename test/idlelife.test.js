@@ -51,7 +51,7 @@ describe('the idle timers', () => {
 describe('the channel salts (src/cat/salts.js)', () => {
   it('keep the numbers they had before the one table', () => {
     expect(SALTS).toEqual({
-      breath: 11, blink: 23, earL: 37, earR: 41, glance: 53, curl: 67, root: 71, twitch: 83, shift: 97, rate: 101, sneeze: 109, scratch: 150,
+      breath: 11, blink: 23, earL: 37, earR: 41, glance: 53, curl: 67, root: 71, twitch: 83, shift: 97, rate: 101, sneeze: 109, scratch: 150, napEar: 340,
       askTilt: 131, askPaw: 137, tailSwish: 211, tailFlick: 212, headGlance: 227, headRollDrift: 228, headTilt: 160,
       watchTip: 320, watchTipDrift: 321, // added with the watching tail tip
     });
@@ -436,5 +436,75 @@ describe('the ear seam (userData.earShare)', () => {
       const e = ear(cat);
       expect([e[0], e[1], e[3], e[4]]).toEqual([b.x, b.y, b.xr, b.yr]);
     }
+  });
+});
+
+// THE NAP'S EAR SWIVEL (round 3): a sleeping cat's one ear turns out and tips back, then the other, now and then.
+describe('the nap ear swivel', () => {
+  const N = IDLE.napEar;
+  const evStart = (seed, from = 0) => { for (let t = from; t < from + 2000; t += 0.01) if (slotEvent(seed, SALTS.napEar, N.every, N.p, N.dur, t) >= 0) return t; return -1; };
+  // one cat is posed with its own seed (the swivel on) or with a seed that has no event there (the plain nap, same clock: the cat's rate and start are cached on first use)
+  const quiet = (t0) => { for (let s = 1000; ; s++) if (evStart(s, t0 - 1) < 0 || evStart(s, t0 - 1) > t0 + 5) return s; };
+  const rig = (breed = 'tabby') => { const c = twin(breed); animateCat(c, 'nap', 1, 0, false); return c; };
+  const at = (cat, t, seed, rm = false) => { cat.userData.idleSeed = seed; animateCat(cat, 'nap', t, 0, rm); return ear(cat); };
+  const sweep = (t0, rm = false) => {
+    const c = rig(), off = quiet(t0), out = [];
+    for (let q = -0.1; q <= 0.9; q += 0.005) { const on = at(c, t0 + q, 7, rm), plain = at(c, t0 + q, off, rm); out.push({ q, on, plain }); }
+    return out;
+  };
+  it('is a pure function of (seed, t)', () => {
+    const t0 = evStart(7), a = rig(), b = rig();
+    for (const q of [0.05, 0.2, 0.4, 0.6]) expect(at(a, t0 + q, 7)).toEqual(at(b, t0 + q, 7));
+  });
+  it('comes at least once in 3 minutes of nap, and never in another state', () => {
+    let n = 0, prev = false;
+    for (let t = 0; t < 180; t += 0.05) { const on = slotEvent(7, SALTS.napEar, N.every, N.p, N.dur, t) >= 0; if (on && !prev) n++; prev = on; }
+    expect(n).toBeGreaterThanOrEqual(1);
+    const t0 = evStart(7), c = rig(), off = quiet(t0);
+    for (let q = 0; q < 0.8; q += 0.05) { // walking: idle life takes no part, so the seed makes no difference
+      c.userData.idleSeed = 7; animateCat(c, 'follow', t0 + q, 1.5, false); const on = ear(c);
+      c.userData.idleSeed = off; animateCat(c, 'follow', t0 + q, 1.5, false); expect(on).toEqual(ear(c));
+    }
+  });
+  it('starts and ends at today\'s nap pose, and peaks at the stated yaw, tip and droop', () => {
+    const t0 = evStart(7), rows = sweep(t0);
+    let yaw = 0, tip = 0, droopRatio = 1;
+    const seen = [false, false];
+    for (const { q, on, plain } of rows) {
+      const d = on.map((v, i) => v - plain[i]);
+      if (q < -0.02 || q > 0.82) for (const v of d) expect(Math.abs(v)).toBeLessThan(1e-6);
+      for (const i of [0, 1]) if (Math.abs(d[i * 3 + 1]) > 1e-9) seen[i] = true;
+      yaw = Math.max(yaw, Math.abs(d[1]), Math.abs(d[4])); tip = Math.max(tip, Math.abs(d[0]), Math.abs(d[3]));
+      for (const i of [0, 1]) if (Math.abs(plain[i * 3 + 2]) > 0.05) droopRatio = Math.min(droopRatio, on[i * 3 + 2] / plain[i * 3 + 2]);
+    }
+    expect(seen).toEqual([true, true]); // one ear, then the other
+    expect(yaw).toBeGreaterThan(N.yaw[0] - 0.01); expect(yaw).toBeLessThanOrEqual(N.yaw[1] + 1e-9);
+    expect(tip).toBeGreaterThan(N.tip - 0.005); expect(tip).toBeLessThanOrEqual(N.tip + 1e-9);
+    expect(droopRatio).toBeGreaterThan(1 - N.droop - 0.01); expect(droopRatio).toBeLessThan(1 - N.droop + 0.01);
+  });
+  it('turns the second ear 0.05 s before the first is back', () => {
+    const rows = sweep(evStart(7)), on = (i) => rows.filter((r) => Math.abs(r.on[i * 3 + 1] - r.plain[i * 3 + 1]) > 1e-9).map((r) => r.q);
+    const spans = [on(0), on(1)].sort((a, b) => a[0] - b[0]);
+    expect(spans[0][spans[0].length - 1] - spans[1][0]).toBeGreaterThan(0.03);
+    expect(spans[0][spans[0].length - 1] - spans[1][0]).toBeLessThan(0.07);
+  });
+  it('differs by seed', () => {
+    expect(evStart(7)).not.toBe(evStart(8));
+    const a = rig(), b = rig(), t = evStart(7) + 0.2;
+    expect(at(a, t, 7)).not.toEqual(at(b, t, 8));
+  });
+  it('turns half as far, in 0.6 s, in reduced motion', () => {
+    const t0 = evStart(7), peak = (rows) => Math.max(...rows.map(({ on, plain }) => Math.abs(on[1] - plain[1]))), full = sweep(t0), rm = sweep(t0, true);
+    expect(peak(rm)).toBeCloseTo(peak(full) * 0.5, 2);
+    expect(Math.max(...rm.filter((r) => Math.abs(r.on[1] - r.plain[1]) + Math.abs(r.on[4] - r.plain[4]) > 1e-9).map((r) => r.q))).toBeLessThan(0.62);
+  });
+  it('leaves Hagrid, a cat without folds, the body and the head alone', () => {
+    const t0 = evStart(7), off = quiet(t0);
+    for (const make of [() => rig('hagrid'), () => { const c = rig(); for (const leg of c.userData.parts.legs) leg.userData.folds = false; return c; }]) {
+      const c = make();
+      for (let q = 0; q < 0.8; q += 0.05) { const on = at(c, t0 + q, 7), plain = at(c, t0 + q, off); expect(on).toEqual(plain); }
+    }
+    const c = rig();
+    for (let q = 0; q < 0.8; q += 0.05) { at(c, t0 + q, 7); const on = firm(c); at(c, t0 + q, off); expect(on).toEqual(firm(c)); }
   });
 });

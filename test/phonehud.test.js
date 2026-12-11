@@ -40,13 +40,13 @@ const progression = { state: { walks: {} } };
 const make = (win) => createStoryCard({ doc: page(), win, place: 'moon', progression, touch: true, nav: null });
 
 describe('the story card on a phone', () => {
-  it('comes by itself as two lines with no title and no OK button, and a tap on the card closes it', () => {
+  it('comes by itself as one sentence with no title and no OK button, and a tap on the card closes it', () => {
     const c = make({ innerWidth: 390, innerHeight: 844 });
     expect(c.isOpen()).toBe(true);
     const [title, body, , ok] = c.els.card.children;
     expect(title.style.display).toBe('none');
     expect(ok.style.display).toBe('none');
-    expect(body.children.length).toBeLessThanOrEqual(2);
+    expect(body.children.length).toBe(1);
     expect(c.els.card.style.pointerEvents).toBe('auto');
     c.els.card.on.click();
     expect(c.isOpen()).toBe(false);
@@ -87,7 +87,7 @@ describe('the rank on the pause card', () => {
 const SHEET = readFileSync(new URL('../src/ui/phonehud.css', import.meta.url), 'utf8');
 const css = SHEET.replace(/\/\*[\s\S]*?\*\//g, '');
 const STYLE = readFileSync(new URL('../src/style.css', import.meta.url), 'utf8');
-const SCREENS = [[390, 844], [844, 390]];
+const SCREENS = [[390, 844], [844, 390], [360, 640], [640, 360]];
 
 /** @param {string} selector the exact rule prelude @returns {string} its declarations */
 const rule = (selector) => {
