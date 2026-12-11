@@ -20,3 +20,21 @@ Player actions: 40.
 - Last tries: turn left 45, hold w 1.2, hold w 1.3, hold w 1.2, turn left 100, hold w 4, hold w 4, hold w 2, turn left 90, hold a 0.5
 - The judge could not move the game past this step.
 - Picture: ![barrier 1](../pictures/crystal-errand-lend-step1.jpg)
+
+## Run 2, 2026-12-11: passed
+
+Job watched: `crystal-errand-lend`. Player: claude-sonnet-5-5 with only the screen, its words and sound captions. The job was finished (blocked steps were moved on by the judge).
+
+Player actions: 48. 
+
+### Steps
+
+| Step | What it asks | Result | Actions |
+|---|---|---|---|
+| 1 | Find the trouble: walk up to whoever needs help, so the job starts | done after confusion | 34 |
+| 2 | Finish the errand she started | done unaided | 10 |
+| 3 | Finish the errand she started | done unaided | skipped over |
+
+### Barriers
+
+None.
