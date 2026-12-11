@@ -174,6 +174,86 @@
    ],
    "pageErrors": [],
    "error": null
+  },
+  {
+   "n": 3,
+   "date": "2026-12-11",
+   "result": "stuck",
+   "stuck": [
+    2,
+    5
+   ],
+   "why": "",
+   "done": true,
+   "actions": 102,
+   "steps": [
+    {
+     "step": 0,
+     "kind": "find",
+     "result": "confused",
+     "actions": 16
+    },
+    {
+     "step": 1,
+     "kind": "listen",
+     "result": "unaided",
+     "actions": 7
+    },
+    {
+     "step": 2,
+     "kind": "reach",
+     "result": "blocked",
+     "actions": 25
+    },
+    {
+     "step": 3,
+     "kind": "sneak",
+     "result": "confused",
+     "actions": 22
+    },
+    {
+     "step": 4,
+     "kind": "carry",
+     "result": "unaided",
+     "actions": 3
+    },
+    {
+     "step": 5,
+     "kind": "carry",
+     "result": "blocked",
+     "actions": 25
+    }
+   ],
+   "barriers": [
+    {
+     "step": 2,
+     "kind": "reach",
+     "meant": "The kite is on the top deck. {Act} to climb.",
+     "think": "I need to be further left, in line with the steps.",
+     "see": "Stuck at the same rail again, right of the stairs.",
+     "screen": "WORDS ON THE SCREEN:\n- 542\n- Treehouse Village\n- The children's kite is stuck high in the treetops.\n- The kite is on the top deck. Press E to climb.\n- 🪁\n- ○\n- ○\n- ○\n- ○\n- You found the Cosy Bakery! Warm bread smells float out of the window. +12 🐾\n- ←↑↓→/WASD move · Space jump · E do it · V meow · C photo · Esc pause\n- 🦘\n- 🌊\n- 👃\n- 🐱\n\nSOUNDS SINCE YOUR LAST TURN:\n- a whisker ping\n- a soft chime (ahead or behind)",
+     "tries": "hold s 1.6, hold d 1.2, hold w+d 1.5, turn right 40, hold w 3, hold a+space 0.8, hold w 1.5, hold s+a 1.2, hold w+d 1.8, hold s 0.8",
+     "picture": "treehouse-kite-step3.jpg",
+     "gate": [],
+     "holding": null,
+     "otherJob": null
+    },
+    {
+     "step": 5,
+     "kind": "carry",
+     "meant": "Follow the girl down with the kite.",
+     "think": "The stairs down should be at that gap.",
+     "see": "A rail is in front of my cat. There seems to be a gap a bit right, by the cat in the blue coat.",
+     "screen": "WORDS ON THE SCREEN:\n- 687\n- Treehouse Village\n- The children's kite is stuck high in the treetops.\n- Follow the girl down with the kite.\n- 🪁\n- 🧗\n- 🤫\n- 🪁\n- ○\n- E — put the kite down\n- ←↑↓→/WASD move · Space jump · E do it · V meow · C photo · Esc pause\n- 🦘\n- 🌊\n- 👃\n- 🐱\n\nSOUNDS SINCE YOUR LAST TURN:\n- a cat calling (to your left)",
+     "tries": "hold s+d 0.4, hold w 3, click Wear it, hold w 3, hold w+a 2, hold a 2, hold w+a+space 1.5, turn left 45, hold w 2.5, hold d 0.6",
+     "picture": "treehouse-kite-step6.jpg",
+     "gate": [],
+     "holding": "treehouse-kite",
+     "otherJob": null
+    }
+   ],
+   "pageErrors": [],
+   "error": null
   }
  ]
 }
