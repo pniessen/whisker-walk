@@ -87,6 +87,36 @@
    ],
    "pageErrors": [],
    "error": null
+  },
+  {
+   "n": 4,
+   "date": "2026-12-11",
+   "wish": "Where Does the Supper Go?",
+   "result": "stuck",
+   "stuck": [
+    0
+   ],
+   "why": "",
+   "done": false,
+   "actions": 60,
+   "steps": [],
+   "barriers": [
+    {
+     "step": 0,
+     "kind": "find",
+     "meant": null,
+     "think": "The prints seem to go on along the container.",
+     "see": "Prints around me by the blue container; a charm to pick up (not my job today).",
+     "screen": "WORDS ON THE SCREEN:\n- 565\n- The Old Docks\n- ○ Say hello to 3 cats — 0/3\n- Walk up to a cat. Press E.\n- ○ Pounce on 2 animals — 0/2\n- ○ Sit in a box\n- ←↑↓→/WASD move · Space jump · E do it · V meow · C photo · Esc pause\n- 🦘\n- 🌊\n- 👃\n- 🐱\n\nSOUNDS SINCE YOUR LAST TURN:\n- (none)",
+     "tries": "hold w 2, hold w+d 1.2, hold a 1, hold w 1.5, turn right 60, hold w 1.5, turn right 20, hold w 1.2, turn right 70, hold w 1.5",
+     "picture": "story-docks-step1-wish.jpg",
+     "gate": [],
+     "holding": null,
+     "otherJob": null
+    }
+   ],
+   "pageErrors": [],
+   "error": null
   }
  ]
 }
