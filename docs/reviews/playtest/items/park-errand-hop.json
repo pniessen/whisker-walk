@@ -1,0 +1,34 @@
+{
+ "id": "park-errand-hop",
+ "runs": [
+  {
+   "n": 1,
+   "date": "2026-12-11",
+   "result": "stuck",
+   "stuck": [
+    0
+   ],
+   "why": "",
+   "done": false,
+   "actions": 40,
+   "steps": [],
+   "barriers": [
+    {
+     "step": 0,
+     "kind": "find",
+     "meant": null,
+     "think": "Keep going to it.",
+     "see": "Brown cat ahead, slightly left.",
+     "screen": "WORDS ON THE SCREEN:\n- 649\n- City Park\n- ○ Say hello to 3 cats — 0/3\n- Walk up to a cat. Press E.\n- ○ Play with a yarn ball\n- ✓ Spot 4 animals — 4/4\n- ←↑↓→/WASD move · Space jump · E do it · V meow · C photo · Esc pause\n- 🦘\n- 🌊\n- 👃\n- 🐱\n\nSOUNDS SINCE YOUR LAST TURN:\n- (none)",
+     "tries": "turn right 65, hold w 0.6, turn right 45, hold w 1, turn right 14, hold w 1.1, turn right 110, turn right 35, hold w 1, turn left 10",
+     "picture": "park-errand-hop-step1.jpg",
+     "gate": [],
+     "holding": null,
+     "otherJob": null
+    }
+   ],
+   "pageErrors": [],
+   "error": null
+  }
+ ]
+}
