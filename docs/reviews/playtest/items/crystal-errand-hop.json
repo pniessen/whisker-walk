@@ -29,6 +29,35 @@
    ],
    "pageErrors": [],
    "error": null
+  },
+  {
+   "n": 2,
+   "date": "2026-12-11",
+   "result": "stuck",
+   "stuck": [
+    0
+   ],
+   "why": "",
+   "done": false,
+   "actions": 40,
+   "steps": [],
+   "barriers": [
+    {
+     "step": 0,
+     "kind": "find",
+     "meant": null,
+     "think": "If she comes close, maybe something appears.",
+     "see": "Waiting for the critter to catch up.",
+     "screen": "WORDS ON THE SCREEN:\n- 613\n- The Crystal Cave\n- ✓ Pick up 2 treasures — 2/2\n- ○ Play with a yarn ball\n- The yarn ball is on the smooth stone. Bat it 4 times.\n- ✓ Visit 2 special places — 2/2\n- ←↑↓→/WASD move · Space jump · E do it · V meow · C photo · Esc pause\n- Lumi’s errand of the day: go and see her.\n- 🦘\n- 🌊\n- 👃\n- 🐱\n\nSOUNDS SINCE YOUR LAST TURN:\n- (none)",
+     "tries": "hold w 3, hold w 3.5, hold w 3, hold w+d 1.5, hold s 1.5, turn left 90, turn left 75, hold w 2.5, turn right 180, wait 3",
+     "picture": "crystal-errand-hop-step1.jpg",
+     "gate": [],
+     "holding": null,
+     "otherJob": null
+    }
+   ],
+   "pageErrors": [],
+   "error": null
   }
  ]
 }
