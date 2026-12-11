@@ -75,3 +75,34 @@ Player actions: 86.
 - The player saw: The glowing circle is on my right, beyond the ridge.
 - Last tries: hold w+space 1, turn left 45, hold d 0.8, hold w+space 0.5, wait 1.5, turn right 90, hold s 1, turn left 60, hold w+space 1, turn right 40
 - Picture: ![barrier 3](../pictures/roofs-kite-step5.jpg)
+
+## Run 3, 2026-12-11: stuck
+
+Job watched: `roofs-kite`. Player: claude-sonnet-5-5 with only the screen, its words and sound captions. The job was finished (blocked steps were moved on by the judge).
+
+Player actions: 70. 
+
+### Steps
+
+| Step | What it asks | Result | Actions |
+|---|---|---|---|
+| 1 | Find the trouble: walk up to whoever needs help, so the job starts | **BLOCKED** | 25 |
+| 2 | Go to the one who is calling or showing something. Meant: “Go to the roof under the flapping kite.” | **BLOCKED** | 25 |
+| 3 | Get up to it. Meant: “The kite is up on the chimney. {Act} to climb.” | done unaided | 6 |
+| 4 | Chase it and pounce. Meant: “Get close to the kite and {act} to catch it.” | done unaided | 3 |
+| 5 | Pick the thing up, or take it where it belongs. Meant: “Carry the kite to the glowing edge of the roof.” | done unaided | 7 |
+
+### Barriers
+
+#### Barrier 1: step 1, Find the trouble: walk up to whoever needs help, so the job starts
+- The player believed: Walk right, up the stairs.
+- The player saw: I'm at the bottom of the stairs. They go up to the right.
+- Last tries: hold w+space 1, hold w+space 1.5, hold w+space 1.5, turn left 70, turn left 25, hold w 2.5, press space, hold w+space 1, hold a 1.2, hold d 2
+- Picture: ![barrier 1](../pictures/roofs-kite-step1.jpg)
+
+#### Barrier 2: step 2, Go to the one who is calling or showing something
+- The game means the child to think: “Go to the roof under the flapping kite.”
+- The player believed: Go forward toward the pin.
+- The player saw: Up on the high roof.
+- Last tries: hold a 0.35, turn right 20, hold w 1.5, hold w 3, hold w 1.8, hold w 2, press e, hold w 1.5, press e, hold w 2
+- Picture: ![barrier 2](../pictures/roofs-kite-step2.jpg)

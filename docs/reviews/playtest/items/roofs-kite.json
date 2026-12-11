@@ -176,6 +176,80 @@
    ],
    "pageErrors": [],
    "error": null
+  },
+  {
+   "n": 3,
+   "date": "2026-12-11",
+   "result": "stuck",
+   "stuck": [
+    0,
+    1
+   ],
+   "why": "",
+   "done": true,
+   "actions": 70,
+   "steps": [
+    {
+     "step": 0,
+     "kind": "find",
+     "result": "blocked",
+     "actions": 25
+    },
+    {
+     "step": 1,
+     "kind": "listen",
+     "result": "blocked",
+     "actions": 25
+    },
+    {
+     "step": 2,
+     "kind": "reach",
+     "result": "unaided",
+     "actions": 6
+    },
+    {
+     "step": 3,
+     "kind": "hunt",
+     "result": "unaided",
+     "actions": 3
+    },
+    {
+     "step": 4,
+     "kind": "carry",
+     "result": "unaided",
+     "actions": 7
+    }
+   ],
+   "barriers": [
+    {
+     "step": 0,
+     "kind": "find",
+     "meant": null,
+     "think": "Walk right, up the stairs.",
+     "see": "I'm at the bottom of the stairs. They go up to the right.",
+     "screen": "WORDS ON THE SCREEN:\n- 514\n- The Rooftops\n- ○ Pick up 2 treasures — 0/2\n- Find something shiny. Press E.\n- ○ Visit 2 special places — 0/2\n- ○ Play with a yarn ball\n- ←↑↓→/WASD move · Space jump · E do it · V meow · C photo · Esc pause\n- 🦘\n- 🌊\n- 👃\n- 🐱\n\nSOUNDS SINCE YOUR LAST TURN:\n- wind rushing past",
+     "tries": "hold w+space 1, hold w+space 1.5, hold w+space 1.5, turn left 70, turn left 25, hold w 2.5, press space, hold w+space 1, hold a 1.2, hold d 2",
+     "picture": "roofs-kite-step1.jpg",
+     "gate": [],
+     "holding": null,
+     "otherJob": null
+    },
+    {
+     "step": 1,
+     "kind": "listen",
+     "meant": "Go to the roof under the flapping kite.",
+     "think": "Go forward toward the pin.",
+     "see": "Up on the high roof.",
+     "screen": "WORDS ON THE SCREEN:\n- 542\n- The Rooftops\n- A kite snagged on a chimney, and the wind keeps tugging it loose.\n- Go to the roof under the flapping kite.\n- ○\n- ○\n- ○\n- ○\n- You found a view: the terrace roofs +8 🐾\n- ←↑↓→/WASD move · Space jump · E do it · V meow · C photo · Esc pause\n- 🦘\n- 🌊\n- 👃\n- 🐱\n\nPOP-UP MESSAGES THAT CAME AND WENT:\n- You found a view: the terrace roofs  +8 🐾\n\nSOUNDS SINCE YOUR LAST TURN:\n- a chime\n- wind rushing past",
+     "tries": "hold a 0.35, turn right 20, hold w 1.5, hold w 3, hold w 1.8, hold w 2, press e, hold w 1.5, press e, hold w 2",
+     "picture": "roofs-kite-step2.jpg",
+     "gate": [],
+     "holding": null,
+     "otherJob": null
+    }
+   ],
+   "pageErrors": [],
+   "error": null
   }
  ]
 }
