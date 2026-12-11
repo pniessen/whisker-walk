@@ -134,6 +134,80 @@
    ],
    "pageErrors": [],
    "error": null
+  },
+  {
+   "n": 3,
+   "date": "2026-12-11",
+   "result": "stuck",
+   "stuck": [
+    0,
+    4
+   ],
+   "why": "",
+   "done": true,
+   "actions": 79,
+   "steps": [
+    {
+     "step": 0,
+     "kind": "find",
+     "result": "blocked",
+     "actions": 25
+    },
+    {
+     "step": 1,
+     "kind": "listen",
+     "result": "unaided",
+     "actions": 12
+    },
+    {
+     "step": 2,
+     "kind": "reach",
+     "result": "unaided",
+     "actions": 8
+    },
+    {
+     "step": 3,
+     "kind": "hunt",
+     "result": "unaided",
+     "actions": 5
+    },
+    {
+     "step": 4,
+     "kind": "carry",
+     "result": "blocked",
+     "actions": 25
+    }
+   ],
+   "barriers": [
+    {
+     "step": 0,
+     "kind": "find",
+     "meant": null,
+     "think": "Explore the right side of the room.",
+     "see": "Open doorway to the right with a green room.",
+     "screen": "WORDS ON THE SCREEN:\n- 520\n- The Old House\n- ○ Knock 3 things over — 0/3\n- Walk up to a pot or a bin. Press E.\n- ○ Sit in a box\n- ○ Take 2 photos — 0/2\n- ←↑↓→/WASD move · Space jump · E do it · V meow · C photo · Esc pause\n- 🦘\n- 🌊\n- 👃\n- 🐱\n\nSOUNDS SINCE YOUR LAST TURN:\n- a whisker ping (×3)\n- a squeak (to your left)\n- a creak (×3)\n- wind rushing past",
+     "tries": "hold a 0.5, hold d 0.8, hold w+a+space 0.6, hold s+a 1, hold a 1.2, turn right 100, hold s 0.3, hold w 2.5, turn right 90, hold d 2",
+     "picture": "house-cheese-step1.jpg",
+     "gate": [],
+     "holding": null,
+     "otherJob": null
+    },
+    {
+     "step": 4,
+     "kind": "carry",
+     "meant": "Carry the cheese upstairs to Mochi.",
+     "think": "Keep going down to the cellar.",
+     "see": "I'm on the cellar stairs.",
+     "screen": "WORDS ON THE SCREEN:\n- 543\n- The Old House\n- A mouse took the cheese down to the cellar, and Mochi is too scared to go.\n- Carry the cheese upstairs to Mochi.\n- 👀\n- 🕯️\n- 🐾\n- ○\n- ←↑↓→/WASD move · Space jump · E do it · V meow · C photo · Esc pause\n- 🦘\n- 🌊\n- 👃\n- 🐱\n\nSOUNDS SINCE YOUR LAST TURN:\n- a small mew (close, to your left)\n- a creak (×4)\n- a whisker ping (×2)\n- wind rushing past\n- a small mew (to your left)",
+     "tries": "hold a 0.8, hold d 0.8, turn left 150, hold w 3.5, hold w+a 2, hold d 3.2, hold s 1.3, turn right 90, hold d+s 1.2, hold d 2",
+     "picture": "house-cheese-step5.jpg",
+     "gate": [],
+     "holding": null,
+     "otherJob": null
+    }
+   ],
+   "pageErrors": [],
+   "error": null
   }
  ]
 }
