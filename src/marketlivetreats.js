@@ -17,9 +17,11 @@ const _view = { x: 0, z: 0, stalking: false, high: false };
 /** @typedef {{ at: { x: number, z: number }, face: { x: number, z: number }, w: number, d: number, treat: TreatSpot }} TreatPlan */
 /** @typedef {{ st: TreatStall, backT: number, graceT: number, graceWho: string }} TreatRow */
 /** @typedef {ReturnType<typeof import('./marketlivecats.js').createCats>} MarketCats */
-/** @param {{ scene: THREE.Scene, area: { treatMeshes?: Record<string, THREE.Object3D>, jobFlags?: { quiet?: boolean } }, gy: (x: number, z: number) => number, seen: { cat: THREE.Object3D | null, player: import('./types/walkdeps.js').LivePlayer | null, session: import('./types/walkdeps.js').LiveSession | null }, reducedMotion: boolean, onEvent: (e: object) => void }} E @param {{ stalls: TreatStall[], plans: Record<string, TreatPlan>, stallLive: Record<string, TreatStall>, rowById: Record<string, TreatRow>, cats: MarketCats, shoo: ReturnType<typeof import('./marketlivesneak.js').createSneak>['shoo'], onEat: () => void }} parts */
+/** @param {{ scene: THREE.Object3D, area: unknown, gy: (x: number, z: number) => number, seen: { cat: THREE.Object3D | null, player: import('./types/walkdeps.js').LivePlayer | null, session: import('./types/walkdeps.js').LiveSession | null }, reducedMotion: boolean, onEvent: (e: never) => void }} E @param {{ stalls: TreatStall[], plans: Record<string, TreatPlan>, stallLive: Record<string, TreatStall>, rowById: Record<string, TreatRow>, cats: MarketCats, shoo: ReturnType<typeof import('./marketlivesneak.js').createSneak>['shoo'], onEat: () => void }} parts */
 export function createTreats(E, parts) {
-  const { scene, area, gy, seen, reducedMotion, onEvent } = E;
+  const { scene, gy, seen, reducedMotion } = E;
+  const onEvent = /** @type {(e: object) => void} */ (E.onEvent);
+  const area = /** @type {{ treatMeshes?: Record<string, THREE.Object3D>, jobFlags?: { quiet?: boolean } }} */ (E.area);
   const { stalls, plans, stallLive, rowById, cats, shoo, onEat } = parts;
   const { me, remoteRecs, catRecord } = cats;
 
@@ -207,9 +209,9 @@ export function createTreats(E, parts) {
     a.prompt = TREAT_WORDS[/** @type {keyof typeof TREAT_WORDS} */ (plans[best.id].treat.kind)].prompt;
     return a;
   }
-  function act(/** @type {{ kind: string, stall: string } | null} */ action, /** @type {import('./types/walkdeps.js').LiveSession | null} */ s, { dropHeld } = /** @type {{ dropHeld?: () => void }} */ ({})) {
+  function act(/** @type {{ kind?: string, stall?: unknown } | null} */ action, /** @type {import('./types/walkdeps.js').LiveSession | null} */ s, { dropHeld } = /** @type {{ dropHeld?: () => void }} */ ({})) {
     if (!action || action.kind !== 'grab' || !s) return false;
-    return grab(action.stall, s, dropHeld, false);
+    return grab(/** @type {string} */ (action.stall), s, dropHeld, false);
   }
   function remotePick(/** @type {NonNullable<NonNullable<import('./types/walkdeps.js').LiveSession['remotes']>['list']>[number]} */ remote, /** @type {string} */ itemId) {
     const id = treatStallOf(itemId);
