@@ -29,6 +29,35 @@
    ],
    "pageErrors": [],
    "error": null
+  },
+  {
+   "n": 2,
+   "date": "2026-12-11",
+   "result": "stuck",
+   "stuck": [
+    0
+   ],
+   "why": "",
+   "done": false,
+   "actions": 25,
+   "steps": [],
+   "barriers": [
+    {
+     "step": 0,
+     "kind": "find",
+     "meant": null,
+     "think": "Now the Pines first cat, the middle black one.",
+     "see": "Moor cats will listen. The black cat in the middle has the ring now.",
+     "screen": "WORDS ON THE SCREEN:\n- 508\n- The Moor\n- E — meow to the first cat\n- ←↑↓→/WASD move · Space jump · E do it · V meow · C photo · Esc pause\n\nSOUNDS SINCE YOUR LAST TURN:\n- (none)",
+     "tries": "hold w 3, turn left 30, hold w 4, hold w 4, press v, wait 2, hold w 1.2, press e, wait 2, hold w 1.5",
+     "picture": "story-longdry-moor-step1.jpg",
+     "gate": [],
+     "holding": null,
+     "otherJob": null
+    }
+   ],
+   "pageErrors": [],
+   "error": null
   }
  ]
 }
