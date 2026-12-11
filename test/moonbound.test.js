@@ -23,7 +23,7 @@ import { CUSTOM_IDS, CUSTOM_BASE, CUSTOM_MAX } from '../src/customcats.js';
 useSaveTools({ CATALOG, sanitizeSave, mergeColony, mergeUsage, sanitizeMarks, MARK_AREAS, CUSTOM_IDS, CUSTOM_BASE, CUSTOM_MAX, OUTFIT_IDS, sameWear, mergeJobs });
 
 const T = 1.08; // the Moon's pounce window
-const H = 1.4; // the Moon's hop (3.6 with Spring Paws)
+const H = 0.84; // the Moon's hop (2.16 with Spring Paws)
 const ground = P.createMoonGround();
 const world = { bounds: P.MOON_BOUNDS, colliders: P.MOON_COLLIDERS, rifts: P.RIFTS, canStep: ground.canStep };
 const FPS = 60;
@@ -211,9 +211,9 @@ describe('the rifts: three trenches that only a bound crosses, and a bound never
 });
 
 describe('the ring gates', () => {
-  it('are five hoops of radius 1.2 m with centres 1.6 to 2.5 m over the dust, in a row west to east, clear of Dot\'s track, the colliders, the lane and each other', () => {
+  it('are five hoops of radius 1.2 m with centres 1.44 to 1.98 m over the dust, in a row west to east, clear of Dot\'s track, the colliders, the lane and each other', () => {
     expect(P.RING_GATES).toHaveLength(5);
-    expect(P.RING_GATES.map((g) => g.y)).toEqual([1.6, 1.8, 2.0, 2.25, 2.5]);
+    expect(P.RING_GATES.map((g) => g.y)).toEqual([1.44, 1.56, 1.68, 1.83, 1.98]);
     const area = build(new THREE.Scene());
     for (const [i, g] of P.RING_GATES.entries()) {
       expect(g.r).toBe(1.2);
