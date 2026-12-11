@@ -15,6 +15,7 @@ import { placeName, effectiveArea } from '../edition.js';
 import { renderStartButtonHtml } from './colonypanel.js';
 import { sheets, loadSheetKit, frameMap } from './sheetseam.js';
 import { note, track } from '../diagnostics.js';
+import { tourSeam } from '../tourflag.js';
 
 export function createHomeNav(ctx) {
   const { P, H } = ctx;
@@ -225,6 +226,7 @@ export function createHomeNav(ctx) {
     if (S.openSheet === 'places') n += walkDoor.depth() + (S.dressing?.ui?.mapCard ? 1 : 0); // a place's card (and the walkable map's card or list), over the map
     if (S.newsEl || S.noticeEl || S.momentEl || S.nearbyEl) n += 1;
     if (H.confirmCard.isOpen()) n += 1;
+    if (tourSeam.close) n += 1; // Juniper's stop card or flight (?tour=1)
     if (H.celebration.isShowing()) n += 1;
     return n;
   }
@@ -232,6 +234,7 @@ export function createHomeNav(ctx) {
   // answered "Not now", the celebration "Yay!"). true when there was one.
   function back() {
     if (!S.shown || !homeVisible()) return false;
+    if (tourSeam.close) { tourSeam.close(); return true; }
     if (H.confirmCard.isOpen()) { H.confirmCard.cancel(); return true; }
     if (H.celebration.isShowing()) { H.celebration.close(); return true; } // its dim layer is over the rest; closing wears the prize
     if (S.momentEl) { H.closeClanMoment(true); return true; }
