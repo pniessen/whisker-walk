@@ -1,0 +1,34 @@
+{
+ "id": "moon-errand-sniff",
+ "runs": [
+  {
+   "n": 1,
+   "date": "2026-12-11",
+   "result": "stuck",
+   "stuck": [
+    0
+   ],
+   "why": "",
+   "done": false,
+   "actions": 40,
+   "steps": [],
+   "barriers": [
+    {
+     "step": 0,
+     "kind": "find",
+     "meant": null,
+     "think": "Meowing talks to friends. Maybe Pip knows about the beeps.",
+     "see": "Board says 3.9 m, my best. Pip is just ahead.",
+     "screen": "WORDS ON THE SCREEN:\n- 585\n- The Moon\n- That is all for today. Pip will have a new errand next walk.\n- ←↑↓→/WASD move · Space jump · E do it · V meow · C photo · Esc pause\n- 🦘\n- 🌊\n- 👃\n- 🐱\n- The base is awake! Look around the Moon.\n- The base is awake!\n\nSOUNDS SINCE YOUR LAST TURN:\n- a cat meows",
+     "tries": "hold a 0.8, hold s+a 0.6, turn right 8, hold w+space 2.5, hold s 2.8, hold w 0.3, hold w+space 1.5, turn left 90, turn left 100, press v",
+     "picture": "moon-errand-sniff-step1.jpg",
+     "gate": [],
+     "holding": null,
+     "otherJob": null
+    }
+   ],
+   "pageErrors": [],
+   "error": null
+  }
+ ]
+}
