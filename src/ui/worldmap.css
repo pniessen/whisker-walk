@@ -1,0 +1,15 @@
+/* Change place's cues (ui/territorymap.js): a far place is quiet unexplored land; one she can open now glows gold. */
+.territory-map.world-map .tm-land.built.locked[data-far] { fill: #bfd097; stroke-dasharray: none; }
+.territory-map.world-map .wm-afar[data-far] { fill-opacity: .45; }
+.world-map .tm-region[data-far] .wm-words { opacity: .55; }
+.world-map .tm-region[data-far] .tm-name { font-weight: 600; }
+.world-map .tm-region[data-far] .tm-line { display: none; }
+.world-map .wm-open-glow, .world-map .wm-open-edge { fill: none; stroke-linejoin: round; pointer-events: none; }
+.world-map .wm-open-glow { fill: #ffe566; fill-opacity: .28; stroke: #ffe566; stroke-width: 34; stroke-opacity: .7; }
+.world-map .wm-open-edge { stroke: #e79a00; stroke-width: 12; }
+.world-map .wm-open-badge { pointer-events: none; }
+.world-map .wm-open-badge circle { fill: #ffd84a; stroke: #7a4d00; stroke-width: 3; }
+.world-map .wm-open-badge text { font-size: 28px; }
+.world-map .tm-region[data-open] .tm-line { fill: #6b3d00; font-weight: 800; }
+/* (a name stays 14 px or more on a phone: 30 board units at the least zoom) */
+.world-map .tm-small.wm-isle { font-size: 30px; font-weight: 700; }
