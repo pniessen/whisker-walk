@@ -1,0 +1,84 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<title>Cat nap ear swivel: before / after strip</title>
+<!-- The REAL motion (src/cat/idlelife.js napEars), not a mock-up: one napping cat, six frames across one swivel.
+     Top row today's nap (a seed with no event there: same clock, same breathing), bottom row the swivel.
+     URL param: v=three|top (the view). window.__shot(name) redraws and returns the name; window.__ready is true after the first draw.
+     node scripts/record-page.mjs --url http://localhost:5433/tools/verify/cat-nap-ear-swivel.html --out tools/verify/cat-nap-ear-swivel-pics --shots strip --size 1280x800 -->
+<style>
+  html, body { margin: 0; background: #d9dce0; font: 12px/1.3 system-ui, sans-serif; color: #222; overflow: hidden; }
+  canvas { position: fixed; left: 0; top: 0; }
+</style>
+</head>
+<body>
+<script type="module">
+  import * as THREE from 'three';
+  import { buildCat } from '/src/cat/model.js';
+  import { animateCat } from '/src/cat/animator.js';
+  import { installIdleLife, slotEvent, IDLE } from '/src/cat/idlelife.js';
+  import { SALTS } from '/src/cat/salts.js';
+
+  installIdleLife();
+  const params = new URLSearchParams(location.search);
+  const VIEWS = { three: [0.26, 0.55, 0.82], top: [-0.1, 1, 0.3] };
+  const view = VIEWS[params.get('v')] ?? VIEWS.three;
+  const N = IDLE.napEar, SEED = 7;
+  const ev = (seed, from) => { for (let t = from; t < from + 2000; t += 0.01) if (slotEvent(seed, SALTS.napEar, N.every, N.p, N.dur, t) >= 0) return t; return -1; };
+  const T0 = ev(SEED, 0) - 0.02;
+  let QUIET = 1000; while (ev(QUIET, T0 - 1) >= 0 && ev(QUIET, T0 - 1) < T0 + 5) QUIET++;
+  const times = [0.02, 0.17, 0.3, 0.45, 0.6, 0.75]; // seconds into the event (its first 0.4 s turns one ear, then the other)
+  const rows = [{ label: 'today', seed: QUIET }, { label: 'swivel', seed: SEED }];
+
+  const CW = 200, HEAD = 26, LEFT = 80, CH = 387, W = LEFT + times.length * CW, H = 800;
+  const gl = document.createElement('canvas'), ov = document.createElement('canvas');
+  document.body.append(gl, ov);
+  gl.width = ov.width = W; gl.height = ov.height = H;
+  gl.style.width = ov.style.width = `${W}px`; gl.style.height = ov.style.height = `${H}px`;
+  const renderer = new THREE.WebGLRenderer({ canvas: gl, antialias: true, preserveDrawingBuffer: true });
+  renderer.setPixelRatio(1); renderer.setSize(W, H, false); renderer.setScissorTest(true);
+  renderer.outputColorSpace = THREE.SRGBColorSpace;
+  const scene = new THREE.Scene();
+  scene.background = new THREE.Color(0xd9dce0);
+  scene.add(new THREE.HemisphereLight(0xffffff, 0x8a8f99, 1.1));
+  const sun = new THREE.DirectionalLight(0xffffff, 1.6); sun.position.set(2, 4, -3); scene.add(sun);
+  const fill = new THREE.DirectionalLight(0xffffff, 0.5); fill.position.set(-3, 2, 4); scene.add(fill);
+  const ground = new THREE.Mesh(new THREE.PlaneGeometry(20, 20), new THREE.MeshBasicMaterial({ color: 0xeceef0 }));
+  ground.rotation.x = -Math.PI / 2; scene.add(ground);
+  const cat = buildCat('tabby'); cat.userData.idleSeed = SEED; scene.add(cat);
+  cat.position.set(0, 0, 0); cat.rotation.y = Math.PI * 0.9;
+  animateCat(cat, 'nap', 1, 0, false); // caches the cat's own clock, so both rows breathe alike
+  const camera = new THREE.PerspectiveCamera(26, CW / CH, 0.05, 50);
+  const target = new THREE.Vector3(0.0, 0.1, 0.0);
+
+  function draw() {
+    const ctx = ov.getContext('2d');
+    ctx.clearRect(0, 0, W, H);
+    renderer.setViewport(0, 0, W, H); renderer.setScissor(0, 0, W, H);
+    renderer.setClearColor(0xffffff); renderer.clear();
+    rows.forEach((row, ri) => {
+      times.forEach((q, f) => {
+        cat.userData.idleSeed = row.seed;
+        animateCat(cat, 'nap', T0 + q, 0, false);
+        scene.updateMatrixWorld(true);
+        camera.position.copy(target).addScaledVector(new THREE.Vector3(...view).normalize(), 3.0);
+        camera.lookAt(target); camera.updateProjectionMatrix();
+        const x = LEFT + f * CW, yTop = HEAD + ri * CH, y = H - yTop - CH;
+        renderer.setViewport(x, y, CW, CH); renderer.setScissor(x, y, CW, CH);
+        renderer.render(scene, camera);
+        ctx.fillStyle = '#333'; ctx.font = '11px system-ui';
+        ctx.fillText(`${f + 1}  ${q.toFixed(2)} s`, x + 4, yTop + 13);
+      });
+      ctx.fillStyle = '#222'; ctx.font = 'bold 12px system-ui';
+      ctx.fillText(row.label, 6, HEAD + ri * CH + CH / 2);
+    });
+    ctx.fillStyle = '#111'; ctx.font = 'bold 14px system-ui';
+    ctx.fillText('a sleeping cat\'s ears swivel: one ear, then the other (real motion)', 6, 18);
+  }
+  window.__shot = (name) => { draw(); return name; };
+  draw();
+  window.__ready = true;
+</script>
+</body>
+</html>
