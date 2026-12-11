@@ -1,13 +1,14 @@
 import { describe, it, expect, afterEach } from 'vitest';
 import { rig, pad, set, find, reset, PAD_BUTTONS } from './helpers/couchrig.js';
+import { createBackWiring } from '../src/boot/backwiring.js';
 
 afterEach(reset);
 const A = PAD_BUTTONS.A, X = PAD_BUTTONS.X, Y = PAD_BUTTONS.Y, START = PAD_BUTTONS.START;
 
-function menuRig(kindNow = 'ready') {
+function menuRig(kindNow = 'ready', padExtra = {}) {
   const kind = { v: 'walk' };
   const host = { children: [], appendChild(c) { this.children.push(c); c.parent = this; return c; } };
-  const r = rig({ profile: 'laptop', ctxExtra: { enabled: () => true, menuKind: () => kind.v, readyHost: () => host } });
+  const r = rig({ profile: 'laptop', padExtra, ctxExtra: { enabled: () => true, menuKind: () => kind.v, readyHost: () => host } });
   // both pads in, in the walk
   set(r, pad(0, [X]), pad(1)); r.tick(2);
   set(r, pad(0), pad(1)); r.tick(2);
@@ -64,6 +65,65 @@ describe('which pad answers which menu', () => {
     const r = menuRig('other');
     r.tap(1, START);
     expect(r.resumed.n).toBe(0);
+  });
+});
+
+// The pad's B as main.js wires it (src/boot/backwiring.js), on a paused walk's Pause card with a pad gone to sleep.
+function lostRig(gone) {
+  const had = globalThis.window;
+  globalThis.window = /** a page with no history */ ({});
+  let r = null;
+  const { padBack } = createBackWiring({
+    overlay: { classList: { contains: () => false }, querySelector: (q) => (q === '#btn-resume' && !r.player.engaged ? {} : null) },
+    getSession: () => r.session, getIsTouch: () => true, denShop: {}, homebase: { back: () => false, depth: () => 0 },
+    player: { get engaged() { return r.player.engaged; }, setTouchEngaged: (v) => r.player.setTouchEngaged(v) },
+    findCard: {}, crossing: null, doCameraToggle() {}, handleTouchAction() {}, resumeWalk: () => r.player.setTouchEngaged(true),
+  });
+  globalThis.window = had;
+  r = menuRig('walk', { padBack });
+  const card = () => find(r.doc, 'coop-lost');
+  let here = [1 - gone];
+  const send = (down = []) => { set(r, ...here.map((i, n) => pad(i, n === 0 ? down : []))); r.tick(2); };
+  r.press = (b) => { send([b]); send(); };
+  r.choose = (i) => { card().children[0].children[2].children[i].click(); r.tick(2); };
+  r.wake = () => { here = [gone, 1 - gone]; r.press(X); };
+  send(); r.kind.v = 'pause'; r.tick(3); // the walk pauses and the card asks for the pad
+  expect(card().hidden).toBe(false);
+  expect(r.player.engaged).toBe(false);
+  r.card = card;
+  return r;
+}
+
+describe.each([['two', 1], ['one', 0]])('the lost-controller card, pad %s asleep', (_, gone) => {
+  it.each([['B', PAD_BUTTONS.B], ['Start', START]])('%s does not resume the walk under it, and does after Wait', (__, b) => {
+    const r = lostRig(gone);
+    r.press(b);
+    expect(r.player.engaged).toBe(false);
+    expect(r.card().hidden).toBe(false);
+    r.presses.length = 0;
+    r.press(A); // the other pad still presses the card's own buttons
+    expect(r.presses.length).toBe(1);
+    r.choose(0);
+    expect(r.card().hidden).toBe(true);
+    r.press(b);
+    expect(r.player.engaged).toBe(true);
+  });
+
+  it.each([['B', PAD_BUTTONS.B], ['Start', START]])('%s resumes again after Play without', (__, b) => {
+    const r = lostRig(gone);
+    r.choose(1);
+    expect(r.card().hidden).toBe(true);
+    r.press(b);
+    expect(r.player.engaged).toBe(true);
+  });
+
+  it.each([['B', PAD_BUTTONS.B], ['Start', START]])('%s resumes again once the pad is back', (__, b) => {
+    const r = lostRig(gone);
+    r.wake();
+    expect(r.card().hidden).toBe(true);
+    expect(r.player.engaged).toBe(false);
+    r.press(b);
+    expect(r.player.engaged).toBe(true);
   });
 });
 

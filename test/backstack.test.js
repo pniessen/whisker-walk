@@ -387,6 +387,9 @@ describe('Back with a piece to place (den shop UX M2)', () => {
     expect(padBackAction({ walking: true, cardUp: true, placing: true })).toBe('back');
     expect(padBackAction({ walking: true, cardUp: true })).toBe('resume');
   });
+  it('couch play: the pad does not walk on from under the lost-controller card', () => {
+    expect(padBackAction({ walking: true, cardUp: true, lost: true })).toBe('none');
+  });
 });
 
 describe('the den sheet opened from the home screen (den shop UX M4)', () => {

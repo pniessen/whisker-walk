@@ -33,6 +33,8 @@ html.tv .coop-lost{font-size:24px}
 html.tv .coop-lost .coop-card{max-width:min(80vw,34em)}
 `;
 
+import { coop } from '../coopseam.js';
+
 export function createCards(/** @type {{ doc?: Document }} */ { doc = document } = {}) {
   const make = /** @type {<K extends keyof HTMLElementTagNameMap>(tag: K, cls?: string) => HTMLElementTagNameMap[K]} */ ((tag, cls) => { const e = doc.createElement(tag); if (cls) e.className = cls; return e; });
   const style = make('style');
@@ -111,10 +113,11 @@ export function createCards(/** @type {{ doc?: Document }} */ { doc = document }
       title.textContent = t; hint.textContent = h; wait.textContent = w; without.textContent = wo;
       onWait = a; onWithout = b;
       lost.setAttribute('aria-label', t);
+      coop.lost = true;
       if (lost.hidden) { lost.hidden = false; try { wait.focus?.(); } catch { /* no focus here */ } }
     },
-    hideLost() { lost.hidden = true; onWait = null; onWithout = null; },
+    hideLost() { coop.lost = false; lost.hidden = true; onWait = null; onWithout = null; },
     get lostShown() { return !lost.hidden; },
-    dispose() { for (const e of [style, join, tally, hints, lost]) e.remove?.(); },
+    dispose() { coop.lost = false; for (const e of [style, join, tally, hints, lost]) e.remove?.(); },
   };
 }
