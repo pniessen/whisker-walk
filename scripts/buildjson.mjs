@@ -171,6 +171,9 @@ export const STAGED_AREAS = Object.freeze([
   { id: 'lakefen', label: 'lakefen stages', stageCeiling: 65, totalCeiling: 150, stages: [
     ['lakefenb', 'b', ['src/world/lakefenstageb.js']], // the camp, the canoe and the fen's things (the landing holds the ground, the water, the paths, the jetty and the trees)
   ] },
+  { id: 'aurora', label: 'aurora stages ', stageCeiling: 65, totalCeiling: 150, stages: [
+    ['aurorab', 'b', ['src/world/aurorastageb.js']], // the drawn pieces: out of the landing
+  ] },
   { id: 'venice', label: 'venice stages ', stageCeiling: 65, totalCeiling: 150, stages: [
     ['veniceb', 'b', ['src/world/venicestageb.js']], // the drawn pieces: out of the landing
   ] },
