@@ -42,3 +42,24 @@ Player actions: 40.
 - Last tries: turn right 80, turn right 15, hold w 1.6, hold d+w 0.9, turn left 90, hold w+d 0.6, turn left 65, hold w 1.5, hold w+a 0.6, hold w 1.2
 - The judge could not move the game past this step.
 - Picture: ![barrier 1](../pictures/lighthouse-errand-brave-step1.jpg)
+
+## Run 3, 2026-12-11: stuck
+
+Job watched: `lighthouse-errand-brave`. Player: claude-sonnet-5-5 with only the screen, its words and sound captions. The job was NOT finished.
+
+Player actions: 40. 
+
+### Steps
+
+| Step | What it asks | Result | Actions |
+|---|---|---|---|
+| 1 | Find the trouble: walk up to whoever needs help, so the job starts | not finished when the session ended | 40 |
+
+### Barriers
+
+#### Barrier 1: step 1, Find the trouble: walk up to whoever needs help, so the job starts
+- The player believed: Keep climbing to the big lamp.
+- The player saw: I'm on the winding stairs, they go ahead and curve right.
+- Last tries: turn left 12, hold w 2, turn right 80, hold d 1.2, hold w 1.8, turn left 40, hold w 1.3, turn left 80, hold w 1, hold w 1.5
+- The judge could not move the game past this step.
+- Picture: ![barrier 1](../pictures/lighthouse-errand-brave-step1.jpg)
