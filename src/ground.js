@@ -185,7 +185,7 @@ function cellOf(grid, x, z) {
 // the plain highest-wins ground, so the camera never dips under any floor, and has no ceilings. `camera` is the house's camera ground: every floor still counts
 // (the camera never dips under one) except a shape lying over her own spot above her floor (her ceiling).
 export function createGround({ base = 0, strips = /** @type {{ x0: number, z0: number, x1: number, z1: number, width: number, y0?: number, y1?: number, y?: number, terrain?: boolean }[]} */ ([]), discs = /** @type {{ x: number, z: number, r: number, y: number, terrain?: boolean }[]} */ ([]), ceilings = /** @type {{ x0: number, z0: number, x1: number, z1: number, width: number, y0?: number, y1?: number, y?: number }[]} */ ([]), stack = /** @type {{ climb?: number, cell?: { y: number, x: number, z: number, under: boolean }, camera?: boolean, walkers?: boolean } | null} */ (null) } = {}, /** @type {{ index?: boolean }} */ { index = true } = {}) {
-  const STK = stack ? { climb: stack.climb ?? STACK_CLIMB, cell: stack.cell ?? { y: Infinity, x: 0, z: 0, under: false }, camera: !!stack.camera, walkers: !!stack.walkers } : null;
+  const STK = stack ? { climb: stack.climb ?? STACK_CLIMB, cell: stack.cell ?? { y: Infinity, x: 0, z: 0, under: false }, camera: !!stack.camera, walkers: stack.walkers } : null;
   const S = strips.map(prep);
   const D = discs.map((d) => ({ x: d.x, z: d.z, r2: d.r * d.r, y: d.y, terr: d.terrain === true }));
   const C = ceilings.map(prep);
@@ -376,7 +376,7 @@ export function createGround({ base = 0, strips = /** @type {{ x0: number, z0: n
       },
       focusY: () => STK.cell.y,
       // (spec.walkers) read the floors as another walker whose feet are at `fy` does; returns hers, to hand back after.
-      ...(STK.walkers ? { stand(/** @type {number} */ fy) { const was = STK.cell.y; STK.cell.y = fy; return was; } } : null),
+      ...(STK.walkers ? { stand(/** @type {number} */ fy) { const was = STK.cell.y; return STK.cell.y = fy, was; } } : null),
     } : null),
   });
   return self;
