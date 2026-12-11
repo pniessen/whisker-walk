@@ -41,3 +41,24 @@ Player actions: 40.
 - Last tries: press v, hold w+d 1.5, turn right 70, hold w 1.8, hold w+d 1, hold d 0.8, press e, turn right 180, hold w 3, hold w 3
 - The judge could not move the game past this step.
 - Picture: ![barrier 1](../pictures/jungle-finds-step1.jpg)
+
+## Run 3, 2026-12-11: stuck
+
+Job watched: `jungle-finds`. Player: claude-sonnet-5-5 with only the screen, its words and sound captions. The job was NOT finished.
+
+Player actions: 40. 
+
+### Steps
+
+| Step | What it asks | Result | Actions |
+|---|---|---|---|
+| 1 | Find the trouble: walk up to whoever needs help, so the job starts | not finished when the session ended | 40 |
+
+### Barriers
+
+#### Barrier 1: step 1, Find the trouble: walk up to whoever needs help, so the job starts
+- The player believed: Go around the right side of the hut to look.
+- The player saw: My cat is in the bushes behind a hut. To the right there are flags and things.
+- Last tries: hold w+space 1.2, press e, hold s+space 0.4, turn left 110, hold w 2.8, hold w 1.8, hold w+space 1.5, turn left 60, hold w 2.2, hold w+d 2
+- The judge could not move the game past this step.
+- Picture: ![barrier 1](../pictures/jungle-finds-step1.jpg)
