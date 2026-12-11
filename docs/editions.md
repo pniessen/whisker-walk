@@ -10,12 +10,12 @@ Status: on | off | flag (off by default, behind a switch; ios/android have no ad
 
 | Edition | missing | flag-only | differs |
 |---|---|---|---|
-| web | 0 | 29 | 0 |
-| ios | 0 | 27 | 0 |
-| android | 0 | 27 | 0 |
-| board | 0 | 27 | 0 |
-| family | 0 | 29 | 0 |
-| swift | 45 | 0 | 4 |
+| web | 0 | 30 | 0 |
+| ios | 0 | 28 | 0 |
+| android | 0 | 28 | 0 |
+| board | 0 | 28 | 0 |
+| family | 0 | 30 | 0 |
+| swift | 46 | 0 | 4 |
 
 ## All entries
 
@@ -78,6 +78,7 @@ Status: on | off | flag (off by default, behind a switch; ios/android have no ad
 | world-lakefen | ?lakefen (off; ?lakefen=1 starts a solo walk there (a dev switch, not in the menu)) | flag | flag | flag | flag | flag | missing |
 | world-aurora | ?aurora (off; ?aurora=1 starts a solo walk there (a dev switch, not in the menu)) | flag | flag | flag | flag | flag | missing |
 | world-venice | ?venice (off; ?venice=1 starts a solo walk there (a dev switch, not in the menu)) | flag | flag | flag | flag | flag | missing |
+| world-bonebrook | ?bonebrook (off; ?bonebrook=1 starts a solo walk there (a dev switch, not in the menu)) | flag | flag | flag | flag | flag | missing |
 | den-upstairs | ?upstairs (off; ?upstairs=1 turns it on) | flag | flag | flag | flag | flag | missing |
 | place-skyreach | ?skyreach (off; ?skyreach=1 turns it on (?skyreach=b arrives on ledge B)) | flag | flag | flag | flag | flag | missing |
 | bonus-moonflower | ?teasel ?moonday (off) | flag | flag | flag | flag | flag | missing |

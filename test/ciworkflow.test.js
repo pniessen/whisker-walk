@@ -1,5 +1,6 @@
 import { describe, it, expect } from 'vitest';
 import { readFileSync } from 'node:fs';
+import { readSource } from './helpers/readsrc.js';
 
 // .github/workflows/ci.yml runs the checks of deploy.yml before a merge. These tests keep the two in step and keep
 // the pull-request workflow safe: no secrets, read-only token, no deploy. (No YAML package in node_modules, so
@@ -27,6 +28,14 @@ describe('ci.yml (checks on pull requests)', () => {
 
   it('has the three jobs branch protection will require', () => {
     for (const job of ['static', 'test', 'build']) expect(ci).toMatch(new RegExp(`^  ${job}:`, 'm'));
+  });
+
+  it('names the same required checks in its header comment as docs/security-settings.md', () => {
+    const names = (file, re) => [...(readSource(file).match(re)?.[0] ?? '').matchAll(/`([^`]+)`/g)].map((m) => m[1]);
+    const header = names('.github/workflows/ci.yml', /^# Branch protection .* should require:.*$/m);
+    const doc = names('docs/security-settings.md', /\*\*Require status checks to pass\*\*[\s\S]*?\(the names/);
+    expect(header).toEqual(expect.arrayContaining(['static', 'build', 'CodeQL']));
+    expect(header).toEqual(doc);
   });
 
   it('runs every check deploy.yml runs before it builds for the site', () => {
