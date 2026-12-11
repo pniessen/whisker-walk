@@ -43,3 +43,24 @@ Player actions: 40.
 - Last tries: hold d 0.8, hold w 1.2, press space, hold w 1, hold w+a 1.5, hold s+d 1, hold w+shift+space 1.5, turn left 90, hold d 0.7, hold d+space 0.8
 - The judge could not move the game past this step.
 - Picture: ![barrier 1](../pictures/roofs-errand-sniff-step1.jpg)
+
+## Run 3, 2026-12-11: stuck
+
+Job watched: `roofs-errand-sniff`. Player: claude-sonnet-5-5 with only the screen, its words and sound captions. The job was NOT finished.
+
+Player actions: 40. 
+
+### Steps
+
+| Step | What it asks | Result | Actions |
+|---|---|---|---|
+| 1 | Find the trouble: walk up to whoever needs help, so the job starts | not finished when the session ended | 40 |
+
+### Barriers
+
+#### Barrier 1: step 1, Find the trouble: walk up to whoever needs help, so the job starts
+- The player believed: I might hop on the box to get up high, the stars are that way.
+- The player saw: A white box next to a blue house.
+- Last tries: turn right 35, hold w 2, turn right 80, hold w 2.5, turn right 55, hold w 2, turn right 65, hold w 2, hold w 3, turn right 65
+- The judge could not move the game past this step.
+- Picture: ![barrier 1](../pictures/roofs-errand-sniff-step1.jpg)

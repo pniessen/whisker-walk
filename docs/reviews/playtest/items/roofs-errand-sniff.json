@@ -65,6 +65,35 @@
    ],
    "pageErrors": [],
    "error": null
+  },
+  {
+   "n": 3,
+   "date": "2026-12-11",
+   "result": "stuck",
+   "stuck": [
+    0
+   ],
+   "why": "",
+   "done": false,
+   "actions": 40,
+   "steps": [],
+   "barriers": [
+    {
+     "step": 0,
+     "kind": "find",
+     "meant": null,
+     "think": "I might hop on the box to get up high, the stars are that way.",
+     "see": "A white box next to a blue house.",
+     "screen": "WORDS ON THE SCREEN:\n- 520\n- The Rooftops\n- ○ Visit 2 special places — 0/2\n- Go to a ☆ on the map.\n- ○ Dig up a treasure\n- ○ Spot 4 animals — 2/4\n- ←↑↓→/WASD move · Space jump · E do it · V meow · C photo · Esc pause\n- 🦘\n- 🌊\n- 👃\n- 🐱\n\nSOUNDS SINCE YOUR LAST TURN:\n- (none)",
+     "tries": "turn right 35, hold w 2, turn right 80, hold w 2.5, turn right 55, hold w 2, turn right 65, hold w 2, hold w 3, turn right 65",
+     "picture": "roofs-errand-sniff-step1.jpg",
+     "gate": [],
+     "holding": null,
+     "otherJob": null
+    }
+   ],
+   "pageErrors": [],
+   "error": null
   }
  ]
 }
