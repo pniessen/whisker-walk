@@ -40,3 +40,36 @@ Player actions: 105.
 - Last tries: hold s 0.4, hold d 1.5, turn left 110, hold a 2, turn left 35, hold w 2.5, hold w 3, hold w+d+space 1.5, hold w 2.5, hold w 3
 - The cat was carrying: treehouse-kite
 - Picture: ![barrier 3](../pictures/treehouse-kite-step6.jpg)
+
+## Run 2, 2026-12-11: stuck
+
+Job watched: `treehouse-kite`. Player: claude-sonnet-5-5 with only the screen, its words and sound captions. The job was finished (blocked steps were moved on by the judge).
+
+Player actions: 111. 
+
+### Steps
+
+| Step | What it asks | Result | Actions |
+|---|---|---|---|
+| 1 | Find the trouble: walk up to whoever needs help, so the job starts | done after confusion | 16 |
+| 2 | Go to the one who is calling or showing something. Meant: “Go with the girl to the bottom of the stairs.” | done after confusion | 18 |
+| 3 | Get up to it. Meant: “The kite is on the top deck. {Act} to climb.” | **BLOCKED** | 25 |
+| 4 | Creep past without being seen. Meant: “Creep to the kite while the owl looks away.” | **BLOCKED** | 25 |
+| 5 | Pick the thing up, or take it where it belongs. Meant: “Go to the kite and {act} to pick it up.” | done unaided | 1 |
+| 6 | Pick the thing up, or take it where it belongs. Meant: “Follow the girl down with the kite.” | done after confusion | 22 |
+
+### Barriers
+
+#### Barrier 1: step 3, Get up to it
+- The game means the child to think: “The kite is on the top deck. {Act} to climb.”
+- The player believed: Keep climbing toward the top deck.
+- The player saw: Stairs continue to a walkway with a gold star, going toward the big tree.
+- Last tries: hold s+a 1.5, turn left 45, turn left 25, hold w 2.2, turn right 80, hold d 0.5, hold w 1.5, turn right 60, hold w 1.8, hold w 1.2
+- Picture: ![barrier 1](../pictures/treehouse-kite-step3.jpg)
+
+#### Barrier 2: step 4, Creep past without being seen
+- The game means the child to think: “Creep to the kite while the owl looks away.”
+- The player believed: Again.
+- The player saw: Going up.
+- Last tries: hold w 3, turn right 80, hold a 2, hold a+space 1.5, hold a+space 1.5, hold a+space 1.5, turn left 70, hold w+space 1.5, hold w+space 1.5, hold w+space 1.5
+- Picture: ![barrier 2](../pictures/treehouse-kite-step4.jpg)
