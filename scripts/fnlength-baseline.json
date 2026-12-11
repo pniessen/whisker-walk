@@ -3,12 +3,7 @@
   "src/game/walk.js::startWalk": 346,
   "src/world/greenhouseliving.js::createLiving": 1391,
   "src/world/greenhouseliving.js::dots": 1337,
-  "src/world/houselife.js::createHouseLife": 319,
   "src/world/marketerrandlive.js::createErrands": 347,
-  "src/world/marketlife.js::createMarketLife": 319,
-  "src/world/moonbaselive.js::createBaseLife": 443,
-  "src/world/moonlaunchlive.js::createLaunchLive": 380,
   "src/world/reefridelive.js::createRideLive": 345,
-  "src/world/snowvillelife.js::createTilly": 301,
   "src/world/snowvillemobilelive.js::createMobileLive": 304
 }

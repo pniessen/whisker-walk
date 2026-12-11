@@ -15,6 +15,7 @@ import { openStep } from '../cueladder.js';
 import { stillMotion } from '../reducedmotion.js';
 import { pawTrail, twinkle } from '../cuemarks.js';
 import { callRings, pillar } from '../cuesigns.js';
+import { trailRoute } from '../trailroute.js';
 import { Raycaster, Vector3 } from 'three';
 import { frameBeat } from '../cuebeat.js';
 import { createGlimpseLive } from '../jobs/glimpselive.js';
@@ -93,7 +94,7 @@ export function createStoryCues(host) {
         trail: (t) => {
           me.trail?.dispose();
           const c0 = host.cat.position, n = Math.max(3, Math.min(10, Math.round(Math.hypot(t.x - c0.x, t.z - c0.z) / 1.5)));
-          me.trail = pawTrail({ x: c0.x, y: c0.y ?? gy(c0), z: c0.z }, t, { steps: n }); // (from her paws: she may be on a roof)
+          me.trail = pawTrail({ x: c0.x, y: c0.y ?? gy(c0), z: c0.z }, t, { steps: n, ...trailRoute(host.place, c0, t) }); // (from her paws: she may be on a roof)
           scene.add(me.trail.obj);
           me.trailLeft = TRAIL_SECONDS;
         },
@@ -119,6 +120,8 @@ export function createStoryCues(host) {
   function tick(dt, cat, from) {
     const c = from && 'cue' in from ? from.cue?.() ?? null : /** @type {Cue | null} */ (from && 'key' in from ? from : null);
     age += dt; now += dt;
+    // ONE "go here" at a time: while a place job is open its marks are the only ones. The story's are all taken down (no celebration; they come back after).
+    if (/** @type {{ job?: { active?: boolean } | null }} */ (/** @type {unknown} */ (session)).job?.active) { stopBeat(); closeStep(); syncStars([]); rings.update(dt); return; }
     if (!c) {
       if (cur) answer(cur.goal ?? cur.caller);
       stopBeat(); closeStep(); syncStars([]); // (the beat too: with no cue, as with a second cat in, afterCamera never ends it and glimpseHold would keep her still)

@@ -7,6 +7,8 @@
 // (cat/headaim.js). The head turns about the middle of its own box (cat/turn.js turnHeadInPlace), so it stays where it was on the ground. Standing and looking at a cat or a
 // person, her tail goes up in greeting (cat/taillife.js reads userData.greeting).
 //
+// A flying thing clearly over her head tips it right back instead (cat/lookup.js: its own reach, clamp and eases).
+//
 // Her own cat is the one the walk marks (game/avatar.js: userData.walkOf answers the walk session). When she glances
 // is the idle life's seeded slots; whom, the nearest thing in front. One record per cat; no per-frame allocation.
 
@@ -15,6 +17,7 @@ import { turnHeadInPlace } from './turn.js';
 import { slotEvent, slotIndex, drift } from './idlelife.js';
 import { armTilt, tiltRoll } from './headtilt.js';
 import { SALTS } from './salts.js';
+import { LOOKUP, overhead, flies, lookEars, lookMax } from './lookup.js';
 
 export const GLANCE = Object.freeze({
   every: 5.5, p: 0.65, dur: Object.freeze([1.7, 2.8]),
@@ -44,7 +47,8 @@ const clamp = (/** @type {number} */ v, /** @type {number} */ lo, /** @type {num
  *   job?: { active?: boolean, done?: boolean, over?: boolean } | null, critters?: { list?: (Held & { type?: string, hidden?: boolean, scratch?: unknown })[] },
  *   remotes?: { list?: Held[] }, clanCats?: { list?: Held[] }, strayCats?: { strays?: Held[] }, denCats?: { list?: Held[] }, farm?: { groups?: Seen[] } }} Walk
  * @typedef {import('./watchtip.js').Watching} Watching
- * @typedef {{ t: number, still: number, w: number, yaw: number, up: number, on: boolean, armed: number, target: Seen | null, rise: number, friend: boolean, watching: Watching } & import('./headtilt.js').TiltRecord} HeadRecord
+ * @typedef {{ t: number, still: number, w: number, yaw: number, up: number, on: boolean, armed: number, target: Seen | null, rise: number, friend: boolean, watching: Watching,
+ *   high: boolean, long: number, cool: number } & import('./headtilt.js').TiltRecord} HeadRecord `high`: this look is a look up; `long`: how long it has been; `cool`: no other before then
  */
 
 // Anything going on that is hers to attend to: no glance then.
@@ -78,6 +82,7 @@ function around(s, see) {
 
 // The scan's scratch (one cat looks at a time; no closure is made per scan).
 let _cat = /** @type {THREE.Object3D | null} */ (null), _best = /** @type {Seen | null} */ (null), _score = 0, _up = 0, _friend = false, _bird = false;
+let _high = false, _rested = true; // the look up: is the chosen thing overhead, and is she past the last one's cooldown
 /** @param {Seen} o */
 const note = (o) => { const u = o.userData; u.seenX = o.position.x; u.seenZ = o.position.z; };
 /** @param {Seen} o @param {number} up @param {boolean} friend @param {boolean} moving @param {string} [type] */
@@ -86,11 +91,14 @@ function weigh(o, up, friend, moving, type) {
   if (o === cat || o.visible === false) return;
   const dx = o.position.x - cat.position.x, dz = o.position.z - cat.position.z;
   const d = Math.hypot(dx, dz);
-  if (!(d <= GLANCE.range && d > 0.15) || Math.abs(o.position.y - cat.position.y) > 2) return;
+  const dy = o.position.y - cat.position.y;
+  const high = _rested && flies(type) && overhead(cat, o, up, false); // a look up reaches further and higher
+  if (!(d > 0.15) || (!high && !(d <= GLANCE.range && Math.abs(dy) <= 2))) return;
   if (Math.abs(wrap(Math.atan2(-dx, -dz) - cat.rotation.y)) > GLANCE.behind) return;
   if (moving && !(Math.hypot(o.position.x - (o.userData.seenX ?? o.position.x), o.position.z - (o.userData.seenZ ?? o.position.z)) > GLANCE.moved)) return;
-  const score = moving ? d * 0.7 : d; // something stirring catches the eye first
-  if (score < _score) { _score = score; _best = o; _up = up; _friend = friend; _bird = BIRDS.has(type ?? ''); }
+  const far = Math.abs(dy) > 2 ? Math.hypot(d, dy) : d; // high up counts its height too: nearer still wins
+  const score = moving ? far * 0.7 : far; // something stirring catches the eye first
+  if (score < _score) { _score = score; _best = o; _up = up; _friend = friend; _bird = BIRDS.has(type ?? ''); _high = high; }
 }
 
 // Aim r at its target: the turn and lift from her head to it (held to the glance's limits), eased so a target moving
@@ -103,7 +111,7 @@ function aim(cat, r, dt, first) {
   const dx = o.position.x - cat.position.x, dz = o.position.z - cat.position.z;
   const yaw = clamp(wrap(Math.atan2(-dx, -dz) - cat.rotation.y), -GLANCE.maxYaw, GLANCE.maxYaw);
   const dy = o.position.y + r.rise - (cat.position.y + head.position.y * cat.scale.y);
-  const up = clamp(Math.atan2(dy, Math.hypot(dx, dz)), -GLANCE.maxDown, GLANCE.maxUp);
+  const up = clamp(Math.atan2(dy, Math.hypot(dx, dz)), -GLANCE.maxDown, r.high ? lookMax(cat) : GLANCE.maxUp);
   if (!Number.isFinite(yaw) || !Number.isFinite(up)) return;
   if (first) { r.yaw = yaw; r.up = up; return; }
   const most = 4 * dt;
@@ -119,18 +127,20 @@ function look(cat, r, s, t, dt, idle) {
   r.still = free ? r.still + dt : 0;
   const seed = ud.idleSeed ?? 0;
   const on = r.still > GLANCE.still && slotEvent(seed, SALTS.headGlance, GLANCE.every, GLANCE.p, /** @type {number[]} */ (GLANCE.dur), t) >= 0;
-  if (on && !r.on && !(r.w > 0.01)) { r.armed = 0; r.target = null; r.tiltAt = -Infinity; around(s, note); }
+  if (on && !r.on && !(r.w > 0.01)) { r.armed = 0; r.target = null; r.high = false; r.tiltAt = -Infinity; around(s, note); }
   else if (on && r.armed >= 0) {
     r.armed += dt;
     if (r.armed >= GLANCE.watch) {
-      _cat = cat; _best = null; _score = Infinity;
+      _cat = cat; _best = null; _score = Infinity; _high = false;
+      _rested = !(r.cool - t > 0 && r.cool - t <= LOOKUP.cooldown); // (a clock set back does not hold her)
       around(s, weigh);
       r.target = _best; r.rise = _up; r.friend = _friend; r.armed = -1;
+      r.high = _high; r.long = 0;
       r.watching.kind = _bird ? 'bird' : 'critter';
       r.watching.slot = slotIndex(seed, SALTS.headGlance,GLANCE.every, t);
       _cat = null; _best = null;
       aim(cat, r, dt, true);
-      if (r.target) armTilt(r, seed, t);
+      if (r.target && !r.high) armTilt(r, seed, t); // a look up carries no curious tilt: its hat limits were measured level
     }
   }
   if (!on) r.armed = -1;
@@ -138,15 +148,30 @@ function look(cat, r, s, t, dt, idle) {
   return free;
 }
 
+// A look up goes on while the thing stays overhead and in front, LOOKUP.hold at the most; then it is over for good.
+/** @param {THREE.Object3D} cat @param {HeadRecord} r @param {number} t @param {number} dt @param {number} want */
+function lookingUp(cat, r, t, dt, want) {
+  const o = r.target;
+  r.long += dt;
+  if (!want || !o || r.long > LOOKUP.hold || !overhead(cat, o, r.rise, true)
+    || Math.abs(wrap(Math.atan2(cat.position.x - o.position.x, cat.position.z - o.position.z) - cat.rotation.y)) > GLANCE.behind) {
+    r.target = null;
+    return 0;
+  }
+  r.cool = t + LOOKUP.cooldown;
+  return 1;
+}
+
 /** The head's life, after pose() and its fits, before the neck is fitted. Her own cat only. @param {THREE.Object3D} cat @param {string} state @param {number} t @param {number} moveSpeed @param {boolean} reducedMotion */
 export function headLife(cat, state, t, moveSpeed, reducedMotion) {
   const ud = cat.userData, parts = ud.parts;
   const s = ud.walkOf?.(); // only her own cat is marked
   if (!s || ud.breed === 'hagrid' || !parts?.head || !parts.legs?.[0]?.userData.folds) return;
+  lookEars(ud, 0); // set again below, while she looks up
   ud.greeting = false;
   ud.watching = null; // set below: what she is watching, for the other glance motions (cat/watchtip.js)
   let r = /** @type {HeadRecord | undefined} */ (ud.headLife);
-  if (!r) r = ud.headLife = { t, still: 0, w: 0, yaw: 0, up: 0, on: false, armed: -1, target: null, rise: 0, friend: false, watching: /** @type {Watching} */ ({ kind: 'critter', held: 0, slot: 0 }), tiltAt: -Infinity, tiltSide: 1, tiltFlip: false, firedSlot: NaN, firedAt: -Infinity };
+  if (!r) r = ud.headLife = { t, still: 0, w: 0, yaw: 0, up: 0, on: false, armed: -1, target: null, rise: 0, friend: false, high: false, long: 0, cool: 0, watching: /** @type {Watching} */ ({ kind: 'critter', held: 0, slot: 0 }), tiltAt: -Infinity, tiltSide: 1, tiltFlip: false, firedSlot: NaN, firedAt: -Infinity };
   let dt = t - r.t;
   const jumped = !(dt >= 0 && dt <= 0.25);
   if (jumped) { r.still = 0; r.w = 0; r.target = null; r.armed = -1; r.on = false; dt = 0; }
@@ -154,9 +179,11 @@ export function headLife(cat, state, t, moveSpeed, reducedMotion) {
 
   if (!IDLE_STATES.has(state)) { r.w = 0; r.still = 0; r.target = null; r.armed = -1; r.on = false; return; } // the pose's own head from the first frame
   const free = look(cat, r, s, t, dt, moveSpeed <= 0.1);
-  const want = free && r.on && r.target && r.target.visible !== false ? 1 : 0;
+  let want = free && (r.on || r.high) && r.target && r.target.visible !== false ? 1 : 0; // a look up outlasts its slot
+  if (r.high) want = lookingUp(cat, r, t, dt, want);
   const slow = reducedMotion ? 1 / GLANCE.soft : 1;
-  const tau = (want ? GLANCE.in : free ? GLANCE.out : GLANCE.quit) * slow;
+  const ease = r.high ? LOOKUP : GLANCE;
+  const tau = (want ? ease.in : free ? ease.out : GLANCE.quit) * slow;
   r.w += (want - r.w) * (1 - Math.exp(-dt / tau));
   if (want) aim(cat, r, dt, false);
   r.watching.held = r.w > 0.9 ? r.watching.held + dt : 0;
@@ -166,4 +193,5 @@ export function headLife(cat, state, t, moveSpeed, reducedMotion) {
   // a hair of tilt with every look, and now and then the curious tilt (headtilt.js)
   turnHeadInPlace(cat, parts.head, r.up * k, r.yaw * k, (0.05 * drift(ud.idleSeed ?? 0, SALTS.headRollDrift, 4.1, t) + tiltRoll(r, t, reducedMotion)) * k);
   ud.greeting = !!want && r.friend && state === 'follow';
+  if (r.high) lookEars(ud, LOOKUP.earShare * r.up * k);
 }
