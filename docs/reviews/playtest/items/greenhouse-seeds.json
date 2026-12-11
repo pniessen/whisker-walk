@@ -1,0 +1,43 @@
+{
+ "id": "greenhouse-seeds",
+ "runs": [
+  {
+   "n": 1,
+   "date": "2026-12-11",
+   "result": "stuck",
+   "stuck": [
+    1
+   ],
+   "why": "",
+   "done": false,
+   "actions": 49,
+   "steps": [
+    {
+     "step": 0,
+     "kind": "find",
+     "result": "unaided",
+     "actions": 9
+    }
+   ],
+   "barriers": [
+    {
+     "step": 1,
+     "kind": "quick",
+     "meant": null,
+     "think": "The door must be further along. Keep sliding.",
+     "see": "Still glass wall. Fountain outside.",
+     "screen": "WORDS ON THE SCREEN:\n- 579\n- The Greenhouse\n- ○ Say hello to 3 cats — 1/3\n- Walk up to a cat. Press E.\n- ○ Pounce on 2 animals — 0/2\n- ○ Take 2 photos — 0/2\n- You spotted a wandering stray cat +5 🐾\n- ←↑↓→/WASD move · Space jump · E do it · V meow · C photo · Esc pause\n- Take the packets to the seed tray by the potting bench, about 30 m to your left.\n- 30 m\n- 🦘\n- 🌊\n- 👃\n- 🐱\n\nPOP-UP MESSAGES THAT CAME AND WENT:\n- You spotted a wandering stray cat  +5 🐾\n\nSOUNDS SINCE YOUR LAST TURN:\n- a chime (×2)\n- wind rushing past",
+     "tries": "hold w 2, hold w 1.4, hold w 0.9, turn right 90, hold w 3, turn left 90, hold w 2.5, turn right 90, hold d 2, hold d 2",
+     "picture": "greenhouse-seeds-step2.jpg",
+     "gate": [
+      "greenhouse-seeds"
+     ],
+     "holding": null,
+     "otherJob": null
+    }
+   ],
+   "pageErrors": [],
+   "error": null
+  }
+ ]
+}
