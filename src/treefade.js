@@ -125,6 +125,14 @@ export function segmentHitsBox(a, b, box) {
 // re-places its entry's x, z and shapes).
 export const fadeEntryOf = new WeakMap();
 
+// A box entry: the fade of a building, or of a group tagged userData.fadeBox.
+const boxEntry = (/** @type {THREE.Object3D} */ obj, /** @type {THREE.Box3} */ { min, max }) => ({
+  obj,
+  box: { minX: min.x, maxX: max.x, minY: min.y, maxY: max.y, minZ: min.z, maxZ: max.z },
+  x: (min.x + max.x) / 2, z: (min.z + max.z) / 2,
+  R: Math.hypot(max.x - min.x, max.z - min.z) / 2, top: max.y,
+});
+
 // Fade-only entries for the walk camera: tagged shapes (userData.fadeOccluder)
 // and window-bearing building groups. Same entry shape as findOccluders.
 export function findFadeOccluders(scene) {
@@ -132,6 +140,7 @@ export function findFadeOccluders(scene) {
   scene.updateMatrixWorld(true);
   scene.traverse((o) => {
     if (o.userData?.viewFade) out.push({ view: o.userData.viewFade });
+    if (o.userData?.fadeBox) out.push(boxEntry(o, new THREE.Box3().setFromObject(o, true))); // a square block (the Rooftops' tower body): a building's test
     const shapes = o.userData?.fadeOccluder;
     if (!shapes) return;
     const e = o.matrixWorld.elements;
@@ -162,13 +171,7 @@ export function findFadeOccluders(scene) {
     for (const b of bounds) yb.union(b);
     const half = (yb.min.y + yb.max.y) / 2;
     for (let i = 0; i < bounds.length; i++) if (bounds[i].min.y < half) xb.union(bounds[i]);
-    const b = { min: { x: xb.min.x, z: xb.min.z }, max: { x: xb.max.x, z: xb.max.z } };
-    out.push({
-      obj: child,
-      box: { minX: b.min.x, maxX: b.max.x, minY: yb.min.y, maxY: yb.max.y, minZ: b.min.z, maxZ: b.max.z },
-      x: (b.min.x + b.max.x) / 2, z: (b.min.z + b.max.z) / 2,
-      R: Math.hypot(b.max.x - b.min.x, b.max.z - b.min.z) / 2, top: yb.max.y,
-    });
+    out.push(boxEntry(child, new THREE.Box3(new THREE.Vector3(xb.min.x, yb.min.y, xb.min.z), new THREE.Vector3(xb.max.x, yb.max.y, xb.max.z))));
   }
   return out;
 }
