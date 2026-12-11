@@ -180,6 +180,7 @@
     "src/world/forestfloor.js": 3,
     "src/world/gateway.js": 3,
     "src/world/gorge.js": 9,
+    "src/world/gorgecaves.js": 1,
     "src/world/gorgeshape.js": 1,
     "src/world/greenhouse.js": 1,
     "src/world/greenhousebeds.js": 1,
