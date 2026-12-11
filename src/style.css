@@ -839,7 +839,7 @@ html:not(.tv) body.touch-mode .settings-section input[type="range"]::-moz-range-
 }
 .wt-code-input { text-transform: uppercase; width: 5em; letter-spacing: 0.1em; }
 /* Every code box has a visible name above it (not just a placeholder). */
-.code-field { display: flex; flex-direction: column; align-items: flex-start; gap: 4px; }
+.code-field { display: flex; flex-direction: column; align-items: flex-start; gap: 4px; } .code-field > div { max-width: 100%; }
 .code-label { display: block; font-size: 0.95rem; font-weight: 700; color: #e4ebf5; margin: 6px 0 2px; }
 .friend-code-share { margin: 4px 0 8px; }
 /* Placeholders at least 4.5:1 on their field (the browser's grey was ~2.1:1). */
@@ -882,7 +882,7 @@ html:not(.tv) body.touch-mode .settings-section input[type="range"]::-moz-range-
 .catlogin-more-body { display: flex; flex-direction: column; align-items: flex-start; gap: 8px; }
 /* Unlink on its own row, well away from Sync now (it asks first, too). */
 .sync-unlink-row { margin-top: 22px; }
-.sync-code-input { text-transform: uppercase; width: 14em; letter-spacing: 0.04em; }
+.sync-code-input { text-transform: uppercase; width: 19em; max-width: 100%; min-width: 0; box-sizing: border-box; letter-spacing: 0.04em; min-height: 44px; padding: 8px 14px; border: 1px solid rgba(255,255,255,0.25); border-radius: 999px; background: rgba(255,255,255,0.1); color: #fff; font-family: inherit; font-size: 16px; }.sync-code-input::placeholder { letter-spacing: 0; }
 .sync-code-big { display: flex; flex-direction: column; align-items: flex-start; gap: 8px; }
 .sync-code-value { font-size: 1.5rem; font-weight: 700; color: #f2c14e; letter-spacing: 0.03em; }
 .sync-compare { display: grid; grid-template-columns: 1fr 1fr; gap: 16px; margin-bottom: 10px; }
