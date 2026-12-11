@@ -298,19 +298,44 @@ describe('Change place (the places sheet)', () => {
     expect(h).toContain('← Back to my cat');
     expect(h).not.toContain('id="btn-start"');
   });
-  it('Clan Edition before a pick, Woods closed: no clan line; Woods open: a Choose button', () => {
-    setup();
+  // The map screen is Back, the title and the map: Day / Dusk and her clan's
+  // line are in Settings (owner, 2026-12-10).
+  it('has no Day / Dusk switch and no clan line, only the title in the Back row', () => {
+    setup({ state: (st) => { woodsOpened(st); st.clanPick = { mine: 'river', partner: null, partnerId: null }; } });
     openSheet('places');
-    expect(dressingMock.placesArgs.at(-1).clanLineHtml).toBe('');
-    setup({ state: woodsOpened });
-    openSheet('places');
-    expect(dressingMock.placesArgs.at(-1).clanLineHtml).toContain(MOMENT_ATTR);
+    const h = html();
+    expect(h).toMatch(/<div class="hb-sheet-head"><button id="hb-back" class="hb-back">[^<]*<\/button><h2 id="hb-places-title">Change place<\/h2><\/div>/);
+    expect(h).not.toContain('dusk-toggle');
+    expect(h).not.toContain('hb-dusk');
+    expect(h).not.toContain('hb-pick');
+    expect(h).not.toContain(MOMENT_ATTR);
+    expect(dressingMock.placesArgs.at(-1).clanLineHtml).toBeUndefined();
   });
-  it('after a pick the clan line says who she is, and is the door to change it', () => {
+  it('Settings, before a pick: no clan line while the Woods is closed; a Choose button once it is open', () => {
+    setup();
+    openSheet('controls');
+    expect(html()).not.toContain(MOMENT_ATTR);
+    setup({ state: woodsOpened });
+    openSheet('controls');
+    expect(html()).toContain('class="hb-pick-choose"');
+    expect(html()).toContain(MOMENT_ATTR);
+  });
+  it('Settings, after a pick: the clan line says who she is, and is the door to change it', () => {
     setup({ state: (st) => { st.clanPick = { mine: 'river', partner: null, partnerId: null }; } });
-    openSheet('places');
-    expect(dressingMock.placesArgs.at(-1).clanLineHtml).toContain('hb-pick-line');
-    expect(dressingMock.placesArgs.at(-1).clanLineHtml).toContain(MOMENT_ATTR);
+    openSheet('controls');
+    expect(html()).toContain('<button type="button" class="hb-pick-line"');
+    expect(html()).toContain(MOMENT_ATTR);
+  });
+  it('closing the cards opened from Settings puts focus back on its row, not on Start', () => {
+    setup({ state: (st) => { st.clanPick = { mine: 'river', partner: null, partnerId: null }; } });
+    openSheet('controls');
+    const row = { focus: vi.fn() };
+    const start = { focus: vi.fn() };
+    doc.root.querySelector = (sel) => (sel === `[${MOMENT_ATTR}]` ? row : sel === '#btn-start' ? start : null);
+    clickRoot({ [`[${MOMENT_ATTR}]`]: {} });
+    moment().listeners.click({ target: { closest: (sel) => (sel === '.join-moment-later' ? {} : null) } });
+    expect(row.focus).toHaveBeenCalled();
+    expect(start.focus).not.toHaveBeenCalled();
   });
   it('a place she cannot open answers the tap: one line says what is missing, and the card wobbles', () => {
     const toast = vi.fn();
@@ -533,21 +558,21 @@ describe('the clan moment', () => {
       expect(moment().innerHTML).toContain(words);
     }
   });
-  it('Change place\'s Choose button brings it back after Not yet', () => {
+  it('Settings\' Choose button brings it back after Not yet', () => {
     const { hb } = setup({ state: woodsOpened });
     hb.showVisit(PLAIN);
     moment().listeners.click({ target: { closest: (sel) => (sel === '.join-moment-later' ? {} : null) } });
-    openSheet('places');
+    openSheet('controls');
     clickRoot({ [`[${MOMENT_ATTR}]`]: {} });
     expect(moment()).toBeTruthy();
   });
-  it('with a clan picked, Change place\'s clan line opens the same five cards, and a card changes it', () => {
+  it('with a clan picked, Settings\' clan line opens the same five cards, and a card changes it', () => {
     const noteOwnPick = vi.fn(() => Promise.resolve(true));
     const colonySync = { status: () => ({ mode: 'local' }), pull() {}, noteOwnPick };
     // picked long ago, the moment seen, even with the Woods not open on this save
     const { progression } = setup({ colonySync, state: (st) => { st.clanPick = { mine: 'river', partner: null, partnerId: null }; } });
     store.set(MOMENT_SEEN_KEY, '1');
-    openSheet('places');
+    openSheet('controls');
     clickRoot({ [`[${MOMENT_ATTR}]`]: {} });
     const el = moment();
     expect(el).toBeTruthy();
@@ -557,7 +582,7 @@ describe('the clan moment', () => {
     expect(progression.state.clanPick.mine).toBe('moor');
     expect(noteOwnPick).toHaveBeenCalledTimes(1);
     expect(moment()).toBeUndefined();
-    expect(html()).toContain('data-sheet="places"');
+    expect(html()).toContain('data-sheet="controls"');
   });
   it('a picked clan never brings the moment up by itself, only from its line', () => {
     const { hb } = setup({ state: (st) => { woodsOpened(st); st.clanPick = { mine: 'river', partner: null, partnerId: null }; } });
@@ -772,7 +797,9 @@ describe('Settings: main rows and Advanced', () => {
     for (const id of ADVANCED) expect(h.indexOf(`id="${id}"`)).toBeGreaterThan(adv);
     expect(h).toContain('hb-sheet-dock');
     expect(h).toContain('id="btn-start"');
-    expect(h).not.toContain('id="dusk-toggle"');
+    // Day / Dusk stands at the top of the card, above the sound rows
+    expect(h.indexOf('id="dusk-toggle"')).toBeGreaterThan(h.indexOf('<h2>Settings ⚙️</h2>'));
+    expect(h.indexOf('id="dusk-toggle"')).toBeLessThan(at[0]);
   });
   it('the For grown-ups door, from the Menu, lands on the same card', () => {
     setup();
@@ -907,7 +934,7 @@ describe('Play together holds the friends (Friends folded in)', () => {
   });
 });
 
-describe('Day / Dusk in Change place', () => {
+describe('Day / Dusk in Settings', () => {
   function setupStart({ glow = true, rooms = null } = {}) {
     const progression = createProgression(memStorage());
     if (glow) { progression.state.unlocked.accessories.push('glow'); progression.state.equipped.collar = 'glow'; }
@@ -918,18 +945,20 @@ describe('Day / Dusk in Change place', () => {
   }
   const chooseDusk = (checked) => doc.root.listeners.change({ target: { id: 'dusk-toggle', checked, dataset: {} } });
   const pressStart = () => doc.root.listeners.click({ target: { id: 'btn-start', dataset: {}, closest: () => null } });
-  it('is at the top of Change place, labelled Day and Dusk, the real control keeping its id', () => {
+  it('is at the top of Settings, labelled Day and Dusk, the real control keeping its id; the map has none', () => {
     setupStart();
     openSheet('places');
+    expect(html()).not.toContain('dusk-toggle');
+    openSheet('controls');
     const h = html();
     expect(h).toContain('<span class="hb-dusk-day">☀️ Day</span><span class="hb-dusk-night">🌙 Dusk</span>');
     expect(h).toMatch(/<input type="checkbox" id="dusk-toggle" role="switch" aria-label="Explore at dusk"\s*\/>/);
-    expect(h.indexOf('class="hb-dusk"')).toBeLessThan(h.indexOf('class="dr-where"'));
-    expect(h).not.toContain('Glow Collar');
+    expect(h.indexOf('class="hb-dusk"')).toBeLessThan(h.indexOf('class="settings-grid"'));
+    expect(h).not.toContain('Glow Collar</small>');
   });
   it('without the Glow Collar it is greyed and says why, instead of hiding', () => {
     setupStart({ glow: false });
-    openSheet('places');
+    openSheet('controls');
     const h = html();
     expect(h).toContain('class="hb-dusk off"');
     expect(h).toMatch(/id="dusk-toggle"[^>]*aria-describedby="dusk-why" disabled/);
@@ -938,7 +967,7 @@ describe('Day / Dusk in Change place', () => {
   it('home shows a small moon when dusk is chosen, and Start from home walks at dusk', () => {
     const { onStartWalk } = setupStart();
     expect(html()).not.toContain('dr-dusk-badge');
-    openSheet('places');
+    openSheet('controls');
     chooseDusk(true);
     openSheet(null);
     expect(html()).toContain('<span class="dr-dusk-badge" role="img" aria-label="Explore at dusk">🌙</span>');
@@ -948,12 +977,12 @@ describe('Day / Dusk in Change place', () => {
   });
   it('the choice stands when home is shown again (back from a walk)', () => {
     const { hb, onStartWalk } = setupStart();
-    openSheet('places');
+    openSheet('controls');
     chooseDusk(true);
     hb.hide();
     hb.show();
     expect(html()).toContain('dr-dusk-badge');
-    openSheet('places');
+    openSheet('controls');
     expect(html()).toMatch(/id="dusk-toggle"[^>]*checked/);
     openSheet(null);
     pressStart();
@@ -961,7 +990,7 @@ describe('Day / Dusk in Change place', () => {
   });
   it('dusk only counts while the Glow Collar is on', () => {
     const { progression, onStartWalk } = setupStart();
-    openSheet('places');
+    openSheet('controls');
     chooseDusk(true);
     progression.state.equipped.collar = null;
     openSheet(null);
@@ -971,7 +1000,7 @@ describe('Day / Dusk in Change place', () => {
   });
   it('Play together has no copy of the switch, and a room start gets the dusk chosen', () => {
     const { onStartWalk } = setupStart({ rooms: OPEN_ROOMS });
-    openSheet('places');
+    openSheet('controls');
     chooseDusk(true);
     openSheet('together');
     expect(html()).not.toContain('id="dusk-toggle"');
