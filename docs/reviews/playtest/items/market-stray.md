@@ -86,3 +86,26 @@ Player actions: 60.
 - The game was holding another job at the time (one job at a time): market-pigeons
 - The judge could not move the game past this step.
 - Picture: ![barrier 1](../pictures/market-stray-step1-wish.jpg)
+
+## Run 5, 2026-12-11: stuck
+
+Job watched: `market-stray`. Player: claude-sonnet-5-5 with only the screen, its words and sound captions. The job was NOT finished.
+
+The player's wish: “the thin cat”.
+
+Player actions: 60. 
+
+### Steps
+
+| Step | What it asks | Result | Actions |
+|---|---|---|---|
+| 1 | Find the trouble: walk up to whoever needs help, so the job starts | not finished when the session ended | 60 |
+
+### Barriers
+
+#### Barrier 1: step 1, Find the trouble: walk up to whoever needs help, so the job starts
+- The player believed: Go to the pin's point and see what is there.
+- The player saw: Pin tip a bit lower and left of me. A coin to pick up.
+- Last tries: hold w 2.5, hold w 2, hold w+a 0.7, hold d 0.9, hold s+d 0.8, hold w 0.6, hold s 1.2, hold w+d 0.8, hold s 0.9, hold s+a 0.8
+- The judge could not move the game past this step.
+- Picture: ![barrier 1](../pictures/market-stray-step1-wish.jpg)

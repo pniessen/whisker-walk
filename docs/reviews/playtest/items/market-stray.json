@@ -119,6 +119,36 @@
    ],
    "pageErrors": [],
    "error": null
+  },
+  {
+   "n": 5,
+   "date": "2026-12-11",
+   "wish": "the thin cat",
+   "result": "stuck",
+   "stuck": [
+    0
+   ],
+   "why": "",
+   "done": false,
+   "actions": 60,
+   "steps": [],
+   "barriers": [
+    {
+     "step": 0,
+     "kind": "find",
+     "meant": null,
+     "think": "Go to the pin's point and see what is there.",
+     "see": "Pin tip a bit lower and left of me. A coin to pick up.",
+     "screen": "WORDS ON THE SCREEN:\n- 645\n- The Market Square\n- ✓ Say hello to 3 cats — 3/3\n- ○ Pick up 2 treasures — 0/2\n- Find something shiny. Press E.\n- ○ Visit 2 special places — 1/2\n- 🏠\n- Press Esc when you want to go home.\n- ←↑↓→/WASD move · Space jump · E do it · V meow · C photo · Esc pause\n- 🦘\n- 🌊\n- 👃\n- 🐱\n\nSOUNDS SINCE YOUR LAST TURN:\n- (none)",
+     "tries": "hold w 2.5, hold w 2, hold w+a 0.7, hold d 0.9, hold s+d 0.8, hold w 0.6, hold s 1.2, hold w+d 0.8, hold s 0.9, hold s+a 0.8",
+     "picture": "market-stray-step1-wish.jpg",
+     "gate": [],
+     "holding": null,
+     "otherJob": null
+    }
+   ],
+   "pageErrors": [],
+   "error": null
   }
  ]
 }
