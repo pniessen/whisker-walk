@@ -59,3 +59,23 @@ Player actions: 40.
 - Last tries: hold w 0.8, press e, turn right 40, hold w 0.7, turn right 60, hold w 0.5, turn right 50, hold w 0.4, press e, hold w 4
 - The judge could not move the game past this step.
 - Picture: ![barrier 1](../pictures/seaside-quest-step1.jpg)
+
+## Run 4, 2026-12-11: passed
+
+Job watched: `seaside-quest`. Player: claude-sonnet-5-5 with only the screen, its words and sound captions. The job was finished (blocked steps were moved on by the judge).
+
+The player's wish: “the neighbor”.
+
+Player actions: 59. 
+
+### Steps
+
+| Step | What it asks | Result | Actions |
+|---|---|---|---|
+| 1 | Find the trouble: walk up to whoever needs help, so the job starts | done after confusion | 49 |
+| 2 | Finish the neighbour's quest | done unaided | 6 |
+| 3 | Finish the neighbour's quest | done unaided | skipped over |
+
+### Barriers
+
+None.
