@@ -63,3 +63,26 @@ Player actions: 40.
 - Last tries: hold w 0.8, hold a 0.7, hold d+s 1.3, hold space+d 0.4, turn right 45, hold space+a 0.7, hold space+d 0.4, hold d+s 2.5, hold w 1.1, hold w+d+space 1
 - The judge could not move the game past this step.
 - Picture: ![barrier 1](../pictures/house-errand-stalk-step1.jpg)
+
+## Run 4, 2026-12-11: stuck
+
+Job watched: `house-errand-stalk`. Player: claude-sonnet-5-5 with only the screen, its words and sound captions. The job was NOT finished.
+
+The player's wish: “Stalk quietly”.
+
+Player actions: 60. 
+
+### Steps
+
+| Step | What it asks | Result | Actions |
+|---|---|---|---|
+| 1 | Find the trouble: walk up to whoever needs help, so the job starts | not finished when the session ended | 60 |
+
+### Barriers
+
+#### Barrier 1: step 1, Find the trouble: walk up to whoever needs help, so the job starts
+- The player believed: Mice showed up when I first came to a place. I'll go somewhere else; look for the stairs.
+- The player saw: Corner with boxes. No mouse here.
+- Last tries: turn left 135, hold shift+s+a 0.8, hold shift+w 1.5, press escape, wait 2, hold shift+w+d 3, turn right 150, hold shift+w+d 3, wait 4, turn left 150
+- The judge could not move the game past this step.
+- Picture: ![barrier 1](../pictures/house-errand-stalk-step1-wish.jpg)
