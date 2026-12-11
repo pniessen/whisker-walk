@@ -20,3 +20,24 @@ Player actions: 40.
 - Last tries: hold d 0.9, hold s 0.6, hold w+a+space 0.7, press v, hold d+s 0.9, hold d 0.4, hold s+d 0.9, hold w 0.8, hold w+a 0.5, hold d+s 1.3
 - The judge could not move the game past this step.
 - Picture: ![barrier 1](../pictures/house-errand-hop-step1.jpg)
+
+## Run 2, 2026-12-11: stuck
+
+Job watched: `house-errand-hop`. Player: claude-sonnet-5-5 with only the screen, its words and sound captions. The job was NOT finished.
+
+Player actions: 40. 
+
+### Steps
+
+| Step | What it asks | Result | Actions |
+|---|---|---|---|
+| 1 | Find the trouble: walk up to whoever needs help, so the job starts | not finished when the session ended | 40 |
+
+### Barriers
+
+#### Barrier 1: step 1, Find the trouble: walk up to whoever needs help, so the job starts
+- The player believed: I'll look at the drawing, it might be a clue.
+- The player saw: Old Thimble says something in the parlour is still waiting. There's a drawing on the floor by her.
+- Last tries: hold w 1.5, hold w 2, hold w 1.5, hold w+d 1.5, turn left 100, hold w 2.2, turn left 60, hold w 1.8, hold w+d 1.6, press e
+- The judge could not move the game past this step.
+- Picture: ![barrier 1](../pictures/house-errand-hop-step1.jpg)
