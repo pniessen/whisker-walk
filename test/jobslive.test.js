@@ -130,9 +130,9 @@ describe('one throw inside a job never takes the walk with it', () => {
   });
 });
 
-// A screen reader is told what the trouble is (docs/reviews/2026-12-10-a11y-new-screens.md, row 6): src/jobs/announce.js.
+// A screen reader is told what the trouble is (docs/reviews/2026-12-10-a11y-new-screens.md, row 6): createPremiseVoice in src/jobs/jobtext.js.
 describe('the premise is said once to a screen reader', () => {
-  const regions = () => hudRoot.children.filter((c) => c.className === 'job-say');
+  const regions = () => hudRoot.children.filter((c) => c.className === 'job-announce');
   const said = () => regions().flatMap((c) => c.writes);
   const premise = jobText(TEST_RECIPE, 'premise');
   it.each([

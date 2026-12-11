@@ -216,7 +216,7 @@ export function createWalkLifecycle({
   });
 
   // Set by startWalk from the place's pack (game/walkextras.js); every use is inside a walk.
-  let createWaterDressing, createContactShadows, createClouds, createStripTiles, createPawPrints, createPlayerMarks, buildMapLayer, createMinimap, createGreetCue, createTraversalLive, NO_TRAVERSAL, traversalEventEffects, traversalTally, createHomeCats, addGatewayDressing, NO_GATES, createSplash, createPartyBalloons, createPushThroughs, createKnockables, createTippables, createToy, buildYarnBall, createFx, createScent, createCueCollectibles, startGrowthWatch, growthCardHtml;
+  let createWaterDressing, createContactShadows, createClouds, createStripTiles, createPawPrints, createPlayerMarks, buildMapLayer, createMinimap, createGreetCue, createTraversalLive, NO_TRAVERSAL, traversalEventEffects, traversalTally, createHomeCats, addGatewayDressing, NO_GATES, createSplash, createPartyBalloons, createPushThroughs, createKnockables, createTippables, createToy, buildYarnBall, createFx, createScent, createCueCollectibles, startGrowthWatch, growthCardHtml, /** @type {typeof import('../ui/summaryfit.js').watchSummaryCard} */ watchSummaryCard;
   let rollWeather, createWeather, rainPuddleSpots, rollGhosts, createGhosts, createYardDog, kittenPlan, createKittenEncounter, raceCourse, createRace, createClanFight, setupPatrolFights, createFightUi, dressGround, setupGoalsAndLife, setupCritters, wireChat, setupRival, setupIntruders; // (the last six are startWalk's own blocks: game/walkscenery.js, walksocial.js, walkrival.js)
   let /** @type {typeof import('./walkself.js').setupSelf} */ setupSelf, /** @type {typeof import('./walklook.js').setupLook} */ setupLook, /** @type {typeof import('./walkcast.js').setupCast} */ setupCast, /** @type {typeof import('./walkprops.js').setupGiftsAndDen} */ setupGiftsAndDen, /** @type {typeof import('./walkprops.js').setupProps} */ setupProps, /** @type {typeof import('./walkencounters.js').setupEncounters} */ setupEncounters, /** @type {typeof import('./walkstart.js').finishStart} */ finishStart, /** @type {typeof import('./walkend.js').createWalkTeardown} */ createWalkTeardown, /** @type {typeof import('./walkghosts.js').spawnGhosts} */ spawnGhostsFor, /** @type {typeof import('../render/shadowfit.js').createShadowFit} */ createShadowFit, /** @type {typeof import('../render/shadowfit.js').createNoShadows} */ createNoShadows; // (more of startWalk's blocks and the teardown: game/walkcore.js)
   let /** @type {ReturnType<typeof import('./walkend.js').createWalkTeardown>['freeWalk']} */ freeWalk, /** @type {ReturnType<typeof import('./walkend.js').createWalkTeardown>['takeBirthdayPhoto']} */ takeBirthdayPhoto; // (game/walkend.js): made by the first walk's start, so every use comes after it
@@ -412,7 +412,7 @@ export function createWalkLifecycle({
     // The Farm's animals and the Fair's rides and games come with their place.
     const { createFarmAnimals, createFairLive, createFairShow, createMarketLive, createPeopleKit, lodNearFor } = pack.life;
     // Weather, ghosts, the yard dog, the kitten and the race come beside the place (game/walkextras.js).
-    ({ rollWeather, createWeather, rainPuddleSpots, rollGhosts, createGhosts, createYardDog, kittenPlan, createKittenEncounter, raceCourse, createRace, startGrowthWatch, growthCardHtml } = pack.life.walk);
+    ({ rollWeather, createWeather, rainPuddleSpots, rollGhosts, createGhosts, createYardDog, kittenPlan, createKittenEncounter, raceCourse, createRace, startGrowthWatch, growthCardHtml, watchSummaryCard } = pack.life.walk);
     ({ createWaterDressing, createContactShadows, createClouds, createStripTiles, createPawPrints, createPlayerMarks, buildMapLayer, createMinimap, createGreetCue, createTraversalLive, NO_TRAVERSAL, traversalEventEffects, traversalTally, createHomeCats, addGatewayDressing, NO_GATES, createSplash, createPartyBalloons, createPushThroughs, createKnockables, createTippables, createToy, buildYarnBall, createFx, createScent, createCueCollectibles, createClanFight, setupPatrolFights, createFightUi, dressGround, setupGoalsAndLife, setupCritters, wireChat, setupRival, setupIntruders } = pack.life.walk); ({ setupSelf, setupLook, setupCast, setupGiftsAndDen, setupProps, setupEncounters, finishStart, createWalkTeardown, spawnGhostsFor, createShadowFit, createNoShadows } = pack.life.walk); if (!freeWalk) ({ freeWalk, takeBirthdayPhoto } = createWalkTeardown({ renderer, camera, composerRig, player, hud, touchUI, audio, music, album, denShop, sessionStore, clearPendingRoom }));
     // A visit prize held for the tap (styles A and C) goes on FIRST, before
     // anything below reads state.equipped (the avatar, the collar/crown
@@ -867,7 +867,7 @@ export function createWalkLifecycle({
     const reduced = prefersReducedMotion(settings);
     const summaryHtml = `<div class="summary-card">
       ${isRecord ? bestWalkConfetti(earned, { reduced }) : ''}
-      <div class="screen-panel summary-panel">
+      <div class="screen-panel summary-panel"><div class="summary-body">
       ${portrait ? `<img class="screen-cat" src="${escapeHtml(portrait)}" alt="">` : ''}
       <h1>Home again!</h1>
       <div class="summary-cheer">${escapeHtml(summaryCheer(earned, discoveries))}</div>
@@ -881,15 +881,15 @@ export function createWalkLifecycle({
       ${lines.mochi ? `<div class="best-line">${lines.mochi}</div>` : ''}${lines.winter ? `<div class="best-line">${lines.winter}</div>` : ''}
       ${lines.brought ? `<div class="best-line">${lines.brought}</div>` : ''}${growthCardHtml(progression.state)}${wishSummaryHtml(progression.state)}
       ${stampName ? `<div class="best-line">${escapeHtml(phrase('passport.stamp', stampName))}</div>` : ''}${crossHtml}
-      <button id="btn-summary-continue" class="primary">Continue${padTag('⟦confirm⟧')}</button>
-      </div>
+      </div><div class="summary-foot"><div class="summary-more" aria-hidden="true">▼ more</div><button id="btn-summary-continue" class="primary">Continue${padTag('⟦confirm⟧')}</button>
+      </div></div>
     </div>`;
 
     freeWalk(session);
 
     overlay.innerHTML = summaryHtml;
     countUp(overlay, { reduced });
-    overlay.classList.remove('hidden');
+    overlay.classList.remove('hidden'); watchSummaryCard(overlay);
   }
 
   // The summary's own lines for what a walk walked on from banked, for

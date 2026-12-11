@@ -79,7 +79,7 @@ import { shorePieces } from '../world/water.js';
 // the surface stays fully opaque (see the note on OPACITY below), and there is
 // no reflection probe, no refraction, no caustics and no depth-buffer edge
 // fade. The target is "an inviting pond in a picture book", and the test for
-// whether we overshot is whether a five-year-old would call it water — not
+// whether we overshot is whether a young reader would call it water — not
 // whether an artist would call it accurate.
 //
 // OPACITY. A transparent surface is the obvious "deep water" trick and it is
