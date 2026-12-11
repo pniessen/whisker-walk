@@ -85,3 +85,21 @@ Player actions: 60.
 - Last tries: hold w 0.7, press v, wait 2, press e, turn right 180, wait 4, press e, hold s 1.5, turn right 180, hold w+d 2
 - The judge could not move the game past this step.
 - Picture: ![barrier 1](../pictures/snowville-day-lights-step1-wish.jpg)
+
+## Run 5, 2026-12-11: stuck (the player stopped after 29 actions)
+
+Job watched: `snowville-day-lights`. Player: claude-sonnet-5-5 with only the screen, its words and sound captions. The job was NOT finished.
+
+The player's wish: “the village lights”.
+
+Player actions: 29. 
+
+### Steps
+
+| Step | What it asks | Result | Actions |
+|---|---|---|---|
+| 1 | Find the trouble: walk up to whoever needs help, so the job starts | not finished when the session ended | 29 |
+
+### Barriers
+
+None.
