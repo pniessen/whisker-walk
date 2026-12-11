@@ -106,3 +106,36 @@ Player actions: 70.
 - The player saw: Up on the high roof.
 - Last tries: hold a 0.35, turn right 20, hold w 1.5, hold w 3, hold w 1.8, hold w 2, press e, hold w 1.5, press e, hold w 2
 - Picture: ![barrier 2](../pictures/roofs-kite-step2.jpg)
+
+## Run 4, 2026-12-11: stuck
+
+Job watched: `roofs-kite`. Player: claude-sonnet-5-5 with only the screen, its words and sound captions. The job was finished (blocked steps were moved on by the judge).
+
+The player's wish: “the snagged kite”.
+
+Player actions: 117. 
+
+### Steps
+
+| Step | What it asks | Result | Actions |
+|---|---|---|---|
+| 1 | Find the trouble: walk up to whoever needs help, so the job starts | **BLOCKED** | 60 |
+| 2 | Go to the one who is calling or showing something. Meant: “Go to the roof under the flapping kite.” | **BLOCKED** | 25 |
+| 3 | Get up to it. Meant: “The kite is up on the chimney. {Act} to climb.” | done after confusion | 17 |
+| 4 | Chase it and pounce. Meant: “Get close to the kite and {act} to catch it.” | done unaided | 6 |
+| 5 | Pick the thing up, or take it where it belongs. Meant: “Carry the kite to the glowing edge of the roof.” | done unaided | 6 |
+
+### Barriers
+
+#### Barrier 1: step 1, Find the trouble: walk up to whoever needs help, so the job starts
+- The player believed: Now walk right to be behind the plank end.
+- The player saw: Stepped back.
+- Last tries: hold d+space 0.7, turn left 75, hold s 1, hold d 1.5, hold s+d+space 1, hold w 1.5, turn right 70, hold w+space 2, hold s 0.6, hold d 1.2
+- Picture: ![barrier 1](../pictures/roofs-kite-step1-wish.jpg)
+
+#### Barrier 2: step 2, Go to the one who is calling or showing something
+- The game means the child to think: “Go to the roof under the flapping kite.”
+- The player believed: Walk across the plank, carefully.
+- The player saw: I'm lined up with the plank going straight across to the far roofs.
+- Last tries: hold s 0.8, hold a 0.4, hold w 2, hold d+w+space 1, turn right 65, hold w 4, hold w 3, hold s 0.5, turn left 75, hold w 1
+- Picture: ![barrier 2](../pictures/roofs-kite-step2-wish.jpg)

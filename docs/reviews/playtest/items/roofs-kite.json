@@ -250,6 +250,81 @@
    ],
    "pageErrors": [],
    "error": null
+  },
+  {
+   "n": 4,
+   "date": "2026-12-11",
+   "wish": "the snagged kite",
+   "result": "stuck",
+   "stuck": [
+    0,
+    1
+   ],
+   "why": "",
+   "done": true,
+   "actions": 117,
+   "steps": [
+    {
+     "step": 0,
+     "kind": "find",
+     "result": "blocked",
+     "actions": 60
+    },
+    {
+     "step": 1,
+     "kind": "listen",
+     "result": "blocked",
+     "actions": 25
+    },
+    {
+     "step": 2,
+     "kind": "reach",
+     "result": "confused",
+     "actions": 17
+    },
+    {
+     "step": 3,
+     "kind": "hunt",
+     "result": "unaided",
+     "actions": 6
+    },
+    {
+     "step": 4,
+     "kind": "carry",
+     "result": "unaided",
+     "actions": 6
+    }
+   ],
+   "barriers": [
+    {
+     "step": 0,
+     "kind": "find",
+     "meant": null,
+     "think": "Now walk right to be behind the plank end.",
+     "see": "Stepped back.",
+     "screen": "WORDS ON THE SCREEN:\n- 520\n- The Rooftops\n- ○ Pounce on 2 animals — 0/2\n- Hold Shift to creep close. Then press Space.\n- ○ Pick up 2 treasures — 0/2\n- ○ Play with a yarn ball\n- 📷\n- Press C to take a photo.\n- ←↑↓→/WASD move · Space jump · E do it · V meow · C photo · Esc pause\n- 🦘\n- 🌊\n- 👃\n- 🐱\n\nSOUNDS SINCE YOUR LAST TURN:\n- a rattling noise (to your left)",
+     "tries": "hold d+space 0.7, turn left 75, hold s 1, hold d 1.5, hold s+d+space 1, hold w 1.5, turn right 70, hold w+space 2, hold s 0.6, hold d 1.2",
+     "picture": "roofs-kite-step1-wish.jpg",
+     "gate": [],
+     "holding": null,
+     "otherJob": null
+    },
+    {
+     "step": 1,
+     "kind": "listen",
+     "meant": "Go to the roof under the flapping kite.",
+     "think": "Walk across the plank, carefully.",
+     "see": "I'm lined up with the plank going straight across to the far roofs.",
+     "screen": "WORDS ON THE SCREEN:\n- 520\n- The Rooftops\n- A kite snagged on a chimney, and the wind keeps tugging it loose.\n- Go to the roof under the flapping kite.\n- ○\n- ○\n- ○\n- ○\n- ←↑↓→/WASD move · Space jump · E do it · V meow · C photo · Esc pause\n- 🦘\n- 🌊\n- 👃\n- 🐱\n\nSOUNDS SINCE YOUR LAST TURN:\n- (none)",
+     "tries": "hold s 0.8, hold a 0.4, hold w 2, hold d+w+space 1, turn right 65, hold w 4, hold w 3, hold s 0.5, turn left 75, hold w 1",
+     "picture": "roofs-kite-step2-wish.jpg",
+     "gate": [],
+     "holding": null,
+     "otherJob": null
+    }
+   ],
+   "pageErrors": [],
+   "error": null
   }
  ]
 }
