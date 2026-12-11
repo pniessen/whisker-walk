@@ -9,6 +9,7 @@
 //   * the tail: its curl slowly lifts and settles, and the tip twitches;
 //   * a weight shift: the legs lean a hair, as if the cat moved its weight;
 //   * a scratch (rare, sitting only; sitscratch.js): a hind paw up behind the ear, 4 to 6 strokes, 1.4 s in all;
+//   * a lip-lick after a meal at a dish (liplick.js): a small tongue tip sweeps across the muzzle, one swallow;
 //   * a sneeze (rare, 25 s apart at least): eyes squeezed, a quick head dip and shake with
 //     the ears flat, a settle and a slow blink, about a second in all.
 // Never the body's place, turn or scale, nor the head's place or scale (the player's bumping
@@ -41,6 +42,7 @@ import * as THREE from 'three';
 import { BLINK, setIdleLife } from './animator.js';
 import { turnHeadInPlace } from './turn.js';
 import { SCRATCH, sitScratch } from './sitscratch.js';
+import { lick, lickNote, lickSwell } from './liplick.js';
 import { SALTS as CH } from './salts.js'; // the channels' salts
 
 export const IDLE = Object.freeze({
@@ -177,23 +179,28 @@ export function idleLife(cat, state, t, moveSpeed, reducedMotion) {
   const ud = cat.userData, parts = ud.parts;
   if (!parts?.earL || !parts.head || ud.breed === 'hagrid' || !parts.legs?.[0]?.userData.folds) return;
   rests(ud, parts);
+  lickNote(cat, t, rollLick);
   if (ud.idleMoved) putBack(ud, parts);
   shareEars(ud, parts);
   const standing = state === 'follow';
   if (!(standing || SITS.has(state)) || !(moveSpeed <= IDLE.still)) return;
   const w = smooth(1 - Math.max(0, moveSpeed) / IDLE.still); // eases in as the last step stops
   const seed = (ud.idleSeed ??= seedOf(cat));
-  if (standing || !coated(parts.body)) breathe(parts, seed, t, w);
+  if (standing || !coated(parts.body)) breathe(parts, seed, t, w, lickSwell(ud, t));
   slowBlink(parts.head.userData.eyes, seed, t, BLINK);
   if (reducedMotion) return;
   ud.idleMoved = true;
   const look = ud.headLife?.w > 0.01 ? 0 : glance(parts.head.userData.eyes, seed, t, w); // not while her head looks at something (headlife.js)
   ears(ud, parts, seed, t, w, look);
   if (!(ud.headLife?.w > 0.01)) sneeze(cat, parts, seed, t, w); // nor while her head looks at something
+  if (!(ud.headLife?.w > 0.01) && lick(cat, parts.head, t, w)) { const set = parts.head.userData.eyes; if (set) lidsTo(set, ud.lipLick.open, BLINK); } // nor while her head looks at something
   tail(parts.tailPivots, seed, t, w, standing);
   if (!standing && !(ud.headLife?.w > 0.01)) scratch(cat, seed, t, w); // nor while her head looks at something
   if (standing) for (const leg of parts.legs) leg.rotation.z += IDLE.shift.lean * w * drift(seed, CH.shift, IDLE.shift.every, t);
 }
+
+/** @param {THREE.Object3D} cat @param {number} n */
+const rollLick = (cat, n) => rnd(cat.userData.idleSeed ??= seedOf(cat), CH.lick, n); // the lip-lick's coin for her n-th meal
 
 /** @param {THREE.Object3D} cat @param {number} seed @param {number} t @param {number} w */
 function scratch(cat, seed, t, w) {
@@ -215,15 +222,15 @@ function coated(/** @type {THREE.Object3D} */ body) {
 // scales it (keepChestUnderHead): position = c − K·c, so a scale change k moves
 // it by −c·k. Standing and sitting (the sit's drop is a plain move, which
 // this adds to), and only while the underside is not moved aside or turned.
-/** @param {Ud} parts @param {number} seed @param {number} t @param {number} w */
-function breathe(parts, seed, t, w) {
+/** @param {Ud} parts @param {number} seed @param {number} t @param {number} w @param {number} swallow the lip-lick's extra swell */
+function breathe(parts, seed, t, w, swallow) {
   const u = parts.underside;
   const c = u?.userData.chestCentre;
   if (!c || u.userData.aside || u.rotation.y) return;
   const B = IDLE.breath;
   const rate = lerp(rnd(seed, CH.breath, 1), B.rate[0], B.rate[1]);
   const phase = t * rate + B.wobble * drift(seed, CH.breath, B.wobbleEvery, t) + 6.283 * rnd(seed, CH.breath, 2);
-  const k = B.amp * w * (0.5 + 0.5 * Math.sin(phase));
+  const k = B.amp * w * (0.5 + 0.5 * Math.sin(phase)) + swallow * w;
   const kx = u.scale.x * k, ky = u.scale.y * k;
   u.scale.x += kx; u.scale.y += ky;
   u.position.x -= c[0] * kx; u.position.y -= c[1] * ky;

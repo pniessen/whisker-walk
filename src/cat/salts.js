@@ -20,7 +20,7 @@
 //   250, 251   round 9, tail tap
 //   260, 261   round 9, double-take
 //   270, 280   snow paws design (open PR), cold paw and shiver (a drift channel would be the next number up)
-//   271, 272   round 10 design (open PR), air sniff and lip-lick: 271 clashes with a drift channel for the cold paw
+//   271        round 10 design (open PR), air sniff: 271 clashes with a drift channel for the cold paw
 //   300, 301   round 8 as revised (open PR), sploot
 //   310, 311   round 8 as revised (open PR), paw-bat
 //   310        stair-descent design (open PR), the hop's coin: clashes with the paw-bat
@@ -34,4 +34,6 @@ export const SALTS = Object.freeze({
   tailSwish: 211, tailFlick: 212,
   // headlife.js: the glance at something, and the drift of the head's roll in it
   headGlance: 227, headRollDrift: 228,
+  // liplick.js: the coin for a meal's lick
+  lick: 333,
 });
