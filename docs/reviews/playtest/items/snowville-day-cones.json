@@ -29,6 +29,35 @@
    ],
    "pageErrors": [],
    "error": null
+  },
+  {
+   "n": 2,
+   "date": "2026-12-11",
+   "result": "stuck",
+   "stuck": [
+    0
+   ],
+   "why": "",
+   "done": false,
+   "actions": 40,
+   "steps": [],
+   "barriers": [
+    {
+     "step": 0,
+     "kind": "find",
+     "meant": null,
+     "think": "Keep going.",
+     "see": "Heading to the cat.",
+     "screen": "WORDS ON THE SCREEN:\n- 563\n- Snowville\n- ○ Say hello to 3 cats — 1/3\n- Walk up to a cat. Press E.\n- ✓ Dig up a treasure\n- ○ Visit 2 special places — 1/2\n- 🏠\n- Press Esc when you want to go home.\n- You spotted a wandering stray cat +5 🐾\n- a grey cat watching the sleds on the hill\n- ←↑↓→/WASD move · Space jump · E do it · V meow · C photo · Esc pause\n- 🦘\n- 🌊\n- 👃\n- 🐱\n\nPOP-UP MESSAGES THAT CAME AND WENT:\n- You spotted a wandering stray cat  +5 🐾\n\nSOUNDS SINCE YOUR LAST TURN:\n- wind rushing past\n- a chime (×2)",
+     "tries": "press e, press e, wait 3, turn right 70, turn right 100, hold w 1.5, hold w 2, turn right 30, hold w+d 1, hold w 2.5",
+     "picture": "snowville-day-cones-step1.jpg",
+     "gate": [],
+     "holding": null,
+     "otherJob": null
+    }
+   ],
+   "pageErrors": [],
+   "error": null
   }
  ]
 }
