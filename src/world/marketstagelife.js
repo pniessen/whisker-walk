@@ -12,5 +12,12 @@ import { withSkate } from '../skateflag.js';
 ST.life = Object.freeze({ createMarketLife: (area, ctx) => {
   const c = ctx.fest !== undefined ? ctx : { ...ctx, fest: festivalOf(ctx.holidayDecor, ctx.now ?? new Date(), ctx.season ?? seasonOf(ctx.now ?? new Date())) };
   dressFacades(area, c);
-  return withSkate(createMarketLife(area, c), { areaId: 'market', areaData: area, scene: c.scene, player: c.player, ground: c.ground, reducedMotion: c.reducedMotion }); // ?skate=1: the found boards
+  const life = createMarketLife(area, c);
+  const shops = ST.shops?.createMarketShops(area, c, { bell: (/** @type {number} */ level) => life.sound?.bell(level) }); // ?shops=1: the three shops (marketshops.js)
+  if (shops) { // she walks into a shop: its update runs after the square's and puts the camera right once she is inside
+    const { update, dispose } = life;
+    life.update = (dt, t, catPos, camera, session) => { update(dt, t, catPos, camera, session); shops.update(dt, t, catPos ?? null, camera ?? null, session ?? null); };
+    life.dispose = () => { shops.dispose(); dispose(); };
+  }
+  return withSkate(life, { areaId: 'market', areaData: area, scene: c.scene, player: c.player, ground: c.ground, reducedMotion: c.reducedMotion }); // ?skate=1: the found boards
 } });
