@@ -59,10 +59,10 @@ export function buildHearts(/** @type {import('three').Scene | undefined} */ sce
 }
 
 /**
- * @typedef {{ update?: (dt: number) => void, call?: () => void, faceTo?: (p: JobPoint) => void }} Stayer
+ * @typedef {{ update?: (dt: number) => void, call?: () => void, faceTo?: (p: JobPoint) => void, dispose?: () => void }} Stayer
  * @typedef {{ at: { x: number, y?: number, z: number }, actors?: (Stayer | null | undefined)[], tick?: (dt: number, t: number) => void, cheer?: (n: number) => void,
  *   hold?: () => void, settle?: () => void, every?: number, hearts?: () => JobPoint, lift?: number, size?: number, dist?: number, height?: number, view?: { x: number, z: number },
- *   voice?: string, purr?: boolean, seconds?: number }} StayOpts
+ *   voice?: string, purr?: boolean, seconds?: number, folk?: boolean }} StayOpts
  */
 // The direction from `at` to where the shot stands: round from the line to her cat.
 export function viewFrom(/** @type {{ x: number, z: number }} */ at, /** @type {{ x: number, z: number } | null | undefined} */ cat, swing = SWING) {
@@ -141,12 +141,19 @@ export function stayWith(/** @type {EndingCtx} */ ctx, /** @type {StayOpts} */ o
     idle(/** @type {number} */ dt, /** @type {JobPoint | null | undefined} */ cat) {
       if (gone) return;
       o.hold?.();
+      if (o.folk) ctx.session?.areaData?.jobFlags?.borrowFolk?.(); // the Seaside's own people stay away while the job's are here
       for (const a of actors) a.update?.(dt);
       o.tick?.(dt, t);
       api.fx(dt, cat, true);
     },
     settle() { o.settle?.(); },
-    dispose() { if (gone) return; gone = true; hearts?.dispose(); cues?.dispose(); },
+    dispose() {
+      if (gone) return;
+      gone = true; hearts?.dispose(); cues?.dispose();
+      if (!o.folk) return;
+      for (const a of actors) a.dispose?.();
+      ctx.session?.areaData?.jobFlags?.restoreFolk?.(); // and the beach's own people are back
+    },
   };
   return api;
 }
