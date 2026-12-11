@@ -62,6 +62,37 @@
    ],
    "pageErrors": [],
    "error": null
+  },
+  {
+   "n": 3,
+   "date": "2026-12-11",
+   "result": "stuck",
+   "stuck": [
+    0
+   ],
+   "why": "",
+   "done": false,
+   "actions": 40,
+   "steps": [],
+   "barriers": [
+    {
+     "step": 0,
+     "kind": "find",
+     "meant": null,
+     "think": "Turn left, walk. I don't want to go home yet.",
+     "see": "Last packet 15 m to the left.",
+     "screen": "WORDS ON THE SCREEN:\n- 569\n- The Greenhouse\n- ○ Pick up 2 treasures — 0/2\n- Find something shiny. Press E.\n- ✓ Spot 4 animals — 4/4\n- ○ Say hello to 3 cats — 1/3\n- 🏠\n- Press Esc when you want to go home.\n- ←↑↓→/WASD move · Space jump · E do it · V meow · C photo · Esc pause\n- Find the seed packets (4 of 5), about 15 m ahead.\n- 🦘\n- 🌊\n- 👃\n- 🐱\n\nSOUNDS SINCE YOUR LAST TURN:\n- a whisker ping (×2)",
+     "tries": "hold w+a 0.6, hold w 1.3, hold w 1.2, hold w 0.8, hold w 0.7, turn left 90, hold w 0.8, turn left 165, hold w 0.8, turn left 90",
+     "picture": "greenhouse-finds-step1.jpg",
+     "gate": [
+      "greenhouse-seeds"
+     ],
+     "holding": null,
+     "otherJob": null
+    }
+   ],
+   "pageErrors": [],
+   "error": null
   }
  ]
 }
