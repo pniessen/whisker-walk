@@ -1,7 +1,7 @@
 // =============================================================================
 // PLACE JOBS, THE PINES: ACTORS, STEP EFFECTS AND THE FINISH SCENE (lazy jobs chunk only). registerPinesActs() is called once, from pines.js.
 // No new static geometry on the Pines: the cast is three ducks (the game's own duck, drawn bigger so a child sees it from far off) and the egg, which is the job's own carried item
-// (the 'egg' item of itemmeshes.js) put in the shallows from the glimpse on, and a small nest of twigs where it belongs. The Pines' own three ducks and the island's duck moment sit out of the walk (pines.js life). The only words: "Follow the duck!" (duckfollow.js).
+// (the 'egg' item of itemmeshes.js) put in the shallows from the glimpse on, and a small nest of twigs where it belongs. The Pines' own three ducks and the island's duck moment sit out of the walk (pines.js life). The only words: "Follow the duck!" (../duckfollow.js).
 // =============================================================================
 import { registerStepFx, registerActor } from '../kindslive.js';
 import { registerEnding } from '../shared.js';
@@ -9,7 +9,6 @@ import { buildPool } from '../fx.js';
 import { createCritterActor } from '../actors.js';
 import { makeOwl, makeFrog, featherMesh } from './pinesprops.js';
 import { buildItemMesh, itemLabel, boxGeo, geometry } from '../itemmeshes.js';
-import './duckfollow.js';
 import { THREE, litMaterial, phrase } from '../tools.js';
 import { EGG, FUSS_R, NEST, NEST_MUM, FEATHER, STONES_SPOT, OWL_AT, FROG_WAY, FROG_CHOIR, STONE_PERCH } from './pinesdata.js';
 /** @typedef {import('../../types/jobs.js').JobSession} JobSession */

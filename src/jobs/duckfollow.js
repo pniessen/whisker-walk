@@ -1,8 +1,8 @@
 // "Follow the duck!" (lazy jobs chunk only): the step effect 'duck-follow'. While a step in which a mother duck leads the way runs, three short words stand low
 // on the screen (the owner's rule: a thing she can use says what to do). It leaves with the step. Text goes in by textContent.
-import { registerStepFx } from '../kindslive.js';
-import { ensureJobStyle } from '../jobbox.js';
-import { phrase } from '../tools.js';
+import { registerStepFx } from './kindslive.js';
+import { ensureJobStyle } from './jobbox.js';
+import { phrase } from './tools.js';
 
 const CSS = `
 #hud-job-follow {
@@ -14,7 +14,7 @@ const CSS = `
 html.tv #hud-job-follow { bottom: calc(var(--tv-s, 1) * 90px); font-size: calc(34px * var(--tv-s, 1)); }
 `;
 
-/** @type {import('../../types/jobs.js').StepFx<{ el: HTMLElement | null }>} */
+/** @type {import('../types/jobs.js').StepFx<{ el: HTMLElement | null }>} */
 const follow = {
   enter() {
     const hud = globalThis.document?.getElementById?.('hud');

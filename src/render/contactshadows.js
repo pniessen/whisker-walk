@@ -607,7 +607,7 @@ export function createContactShadows(/** @type {import('three').Object3D} */ sce
     // the 97th critter is a cosmetic non-event, and a walk that throws in the
     // middle of spawning strays is not.
     if (followers.length >= moverCapacity) return;
-    let r = radius;
+    let r = radius ?? object3d.userData?.decalRadius;
     if (!(r > 0)) {
       _box.setFromObject(object3d);
       r = _box.isEmpty()

@@ -178,7 +178,7 @@ const BUILDERS = {
   duckling(/** @type {Group} */ g) {
     const duck = /** @type {Group} */ (buildCritter('duck', { duck: 'duckling' })); // the game's duck as a chick of itself (src/duckmodel.js)
     duck.scale.setScalar(0.55);
-    duck.position.y = -0.1; // its middle at the origin
+    duck.translateY(-0.1); // its middle at the origin (an offset inside the item's own group, not a height over the ground)
     for (const m of /** @type {import('three').Mesh[]} */ (duck.children)) { m.castShadow = false; m.userData.noCast = true; }
     const turn = new THREE.Group(); // the items' creatures face +x
     turn.rotation.y = -Math.PI / 2;

@@ -258,7 +258,7 @@ export function buildCritter(type, def = {}, kit = null, area = null) {
       g.add(glow);
     }
   } else if (type === 'duck') {
-    duckMaker?.(g, def); // the duck model (duckmodel.js) comes with the walk
+    g.userData.decalRadius = 0.2592; duckMaker?.(g, def); // the duck model (duckmodel.js) comes with the walk; its ground shadow stays the size it always was
   } else if (type === 'crab') {
     const body = box(0.2, 0.08, 0.14, 0xe06848);
     body.position.y = 0.06;
