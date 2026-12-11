@@ -1,4 +1,4 @@
-import { describe, test, expect } from 'vitest';
+import { describe, test, expect, vi } from 'vitest';
 import { USAGE_IDS, UNCOUNTED_SHEETS, USAGE_NAME, USAGE_MAX, sanitizeUsage, bumpUsage, mergeUsage, usageRows, usageHtml } from '../src/usage.js';
 import { HOME_SHEETS } from '../src/ui/dressingroom.js';
 import { createProgression } from '../src/progression.js';
@@ -98,5 +98,22 @@ describe('privacy wording matches what is uploaded', () => {
     expect(md).not.toContain('The count stays on the device.');
     expect(md).toContain('the counts go with it');
     expect(md).toContain('how often each screen was opened');
+  });
+});
+
+describe('the readout escapes row names', () => {
+  test('a name with markup in it comes out as text', async () => {
+    // USAGE_NAME is frozen: the one name read when asked (the colony row) stands in for all of them
+    vi.resetModules();
+    vi.doMock('../src/clanphrases.js', () => ({ phrase: () => '<b>&"' }));
+    try {
+      const fresh = await import('../src/usage.js');
+      const html = fresh.usageHtml({});
+      expect(html).toContain('<th scope="row">&lt;b&gt;&amp;&quot;</th>');
+      expect(html).not.toContain('<b>');
+    } finally {
+      vi.doUnmock('../src/clanphrases.js');
+      vi.resetModules();
+    }
   });
 });
