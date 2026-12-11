@@ -13,7 +13,8 @@
 // A story kept in a world area (not placestory/list.js) hooks up through areacues.js.
 import { openStep } from '../cueladder.js';
 import { stillMotion } from '../reducedmotion.js';
-import { callRings, pawTrail, pillar, twinkle } from '../cuemarks.js';
+import { pawTrail, twinkle } from '../cuemarks.js';
+import { callRings, pillar } from '../cuesigns.js';
 import { Raycaster, Vector3 } from 'three';
 import { frameBeat } from '../cuebeat.js';
 import { createGlimpseLive } from '../jobs/glimpselive.js';
@@ -40,7 +41,7 @@ export function createStoryCues(host) {
   let age = 0, now = 0, broken = false;
   /** @type {{ key: string, n: number, goal: Pt | null, setAt: Pt | null, caller: Pt | null, line: (() => void) | null, h: ReturnType<typeof openStep>, col: ReturnType<typeof pillar> | null, trail: ReturnType<typeof pawTrail> | null, trailLeft: number, beatIn: number } | null} */
   let cur = null;
-  const rings = callRings(() => (cur?.caller && !near(cur.caller, host.cat.position, 3.5) ? { x: cur.caller.x, y: gy(cur.caller), z: cur.caller.z } : null), { reduced, max: 4.5 });
+  const rings = callRings(() => (cur?.caller && !near(cur.caller, host.cat.position, 3.5) ? { x: cur.caller.x, y: gy(cur.caller), z: cur.caller.z } : null), { reduced, job: true });
   scene.add(rings.obj);
   /** @type {Map<string, ReturnType<typeof twinkle>>} */ const stars = new Map();
   /** @type {ReturnType<typeof createGlimpseLive> | null} */ let beat = null;
@@ -108,7 +109,7 @@ export function createStoryCues(host) {
       const id = p.id ?? `${p.x.toFixed(1)},${p.z.toFixed(1)},${p.level ?? ''}`;
       want.add(id);
       let t = stars.get(id);
-      if (!t) { t = twinkle({ x: p.x, y: gy(p) + (p.up ?? 0), z: p.z }, { reduced }); scene.add(t.obj); stars.set(id, t); }
+      if (!t) { t = twinkle({ x: p.x, y: gy(p) + (p.up ?? 0), z: p.z }, { reduced, job: true }); scene.add(t.obj); stars.set(id, t); }
       else if (p.id) { t.obj.position.x = p.x; t.obj.position.z = p.z; } // (a thing adrift)
     }
     for (const [id, t] of stars) if (!want.has(id)) { t.dispose(); stars.delete(id); }
@@ -121,7 +122,7 @@ export function createStoryCues(host) {
     if (!c) {
       if (cur) answer(cur.goal ?? cur.caller);
       stopBeat(); closeStep(); syncStars([]); // (the beat too: with no cue, as with a second cat in, afterCamera never ends it and glimpseHold would keep her still)
-      rings.update(dt);
+      rings.update(dt, cat);
       return;
     }
     let event = false;
@@ -146,8 +147,8 @@ export function createStoryCues(host) {
       if (me.beatIn <= 0 && aim && !beat && c.beat !== false) startBeat(aim, cat);
     }
     syncStars(c.take ?? []);
-    for (const t of stars.values()) t.update(dt);
-    rings.update(dt);
+    for (const t of stars.values()) t.update(dt, cat);
+    rings.update(dt, cat);
   }
 
   return {
