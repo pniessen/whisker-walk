@@ -63,3 +63,23 @@ Player actions: 54.
 - Last tries: turn left 120, turn right 16, hold w 4, hold w 4, hold w 3.5, hold w 1.3, turn left 90, turn left 45, hold w 4, turn right 28
 - The judge could not move the game past this step.
 - Picture: ![barrier 1](../pictures/moor-errand-race-step2.jpg)
+
+## Run 4, 2026-12-11: passed
+
+Job watched: `moor-errand-race`. Player: claude-sonnet-5-5 with only the screen, its words and sound captions. The job was finished (blocked steps were moved on by the judge).
+
+The player's wish: “Zoomies race”.
+
+Player actions: 53. 
+
+### Steps
+
+| Step | What it asks | Result | Actions |
+|---|---|---|---|
+| 1 | Find the trouble: walk up to whoever needs help, so the job starts | done unaided | 10 |
+| 2 | Finish the errand she started | done after confusion | 41 |
+| 3 | Finish the errand she started | done unaided | skipped over |
+
+### Barriers
+
+None.
