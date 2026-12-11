@@ -89,6 +89,38 @@
    ],
    "pageErrors": [],
    "error": null
+  },
+  {
+   "n": 4,
+   "date": "2026-12-11",
+   "wish": "Lend a paw",
+   "result": "stuck",
+   "stuck": [
+    0
+   ],
+   "why": "",
+   "done": false,
+   "actions": 60,
+   "steps": [],
+   "barriers": [
+    {
+     "step": 0,
+     "kind": "find",
+     "meant": null,
+     "think": "Walk right up to it so a button might show.",
+     "see": "The lidded box is just right and ahead of my cat, by the red mat.",
+     "screen": "WORDS ON THE SCREEN:\n- 601\n- The Market Square\n- ○ Play with a yarn ball\n- The yarn ball is by the fountain bench. Bat it 4 times.\n- ○ Pounce on 2 animals — 0/2\n- ○ Pick up 2 treasures — 0/2\n- 🧶\n- A yarn ball! Run into it to bat it.\n- You spotted a wandering stray cat +5 🐾\n- ←↑↓→/WASD move · Space jump · E do it · V meow · C photo · Esc pause\n- 🦘\n- 🌊\n- 👃\n- 🐱\n\nSOUNDS SINCE YOUR LAST TURN:\n- a trill",
+     "tries": "hold a 1, hold w 1.2, turn right 150, turn left 25, hold w 1.8, hold w+a 1.3, hold d 0.6, press e, hold a 0.5, hold w+d 0.8",
+     "picture": "market-errand-lend-step1-wish.jpg",
+     "gate": [
+      "market-pigeons"
+     ],
+     "holding": null,
+     "otherJob": null
+    }
+   ],
+   "pageErrors": [],
+   "error": null
   }
  ]
 }

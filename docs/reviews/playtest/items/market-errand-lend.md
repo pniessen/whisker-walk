@@ -63,3 +63,27 @@ Player actions: 40.
 - The game was holding another job at the time (one job at a time): market-pigeons
 - The judge could not move the game past this step.
 - Picture: ![barrier 1](../pictures/market-errand-lend-step1.jpg)
+
+## Run 4, 2026-12-11: stuck
+
+Job watched: `market-errand-lend`. Player: claude-sonnet-5-5 with only the screen, its words and sound captions. The job was NOT finished.
+
+The player's wish: “Lend a paw”.
+
+Player actions: 60. 
+
+### Steps
+
+| Step | What it asks | Result | Actions |
+|---|---|---|---|
+| 1 | Find the trouble: walk up to whoever needs help, so the job starts | not finished when the session ended | 60 |
+
+### Barriers
+
+#### Barrier 1: step 1, Find the trouble: walk up to whoever needs help, so the job starts
+- The player believed: Walk right up to it so a button might show.
+- The player saw: The lidded box is just right and ahead of my cat, by the red mat.
+- Last tries: hold a 1, hold w 1.2, turn right 150, turn left 25, hold w 1.8, hold w+a 1.3, hold d 0.6, press e, hold a 0.5, hold w+d 0.8
+- The game was holding another job at the time (one job at a time): market-pigeons
+- The judge could not move the game past this step.
+- Picture: ![barrier 1](../pictures/market-errand-lend-step1-wish.jpg)
