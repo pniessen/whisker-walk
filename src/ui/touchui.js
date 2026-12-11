@@ -171,6 +171,7 @@ export function createTouchUI(root, callbacks, opts = /** @type {{ leftHanded?: 
     for (const t of e.changedTouches) {
       if (isButtonTarget(t.target) || isPromptTarget(t.target)) continue; // let the button's own click handler fire
       e.preventDefault();
+      /** @type {HTMLElement | null} */ (document.activeElement)?.blur?.(); // preventDefault keeps focus, and the open errands list is held by it: a touch on the world closes it
       const { x, y } = at(t);
       // left-handed mirrors the zone split: joystick lives in the right 40%
       // instead of the left, orbit-drag takes the remaining (left) 60%.

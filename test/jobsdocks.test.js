@@ -593,7 +593,7 @@ describe('D2: the rat, the key and the barge', () => {
     const { createHash } = await import('node:crypto');
     const recipe = byId['docks-key'];
     const pin = createHash('sha256').update(JSON.stringify(recipe)).digest('hex').slice(0, 12);
-    expect(pin).toBe('e43dd25a7e53'); // (main's, 2026-12-09)
+    expect(pin).toBe('ae6a134b66f4'); // (re-recorded 2026-12-10: the plain kidSays lines the owner asked for)
   });
 });
 
