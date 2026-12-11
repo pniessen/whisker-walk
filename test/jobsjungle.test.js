@@ -119,8 +119,8 @@ describe('the Jungle job: where things are', () => {
     expect(D.CHICK_END.z).toBeGreaterThan(P.LOG_BRIDGE.z + P.LOG_BRIDGE.len / 2 - 0.1); // the bridge's south end
     expect(Math.abs(D.CHICK_END.x - P.LOG_BRIDGE.x)).toBeLessThan(2);
     expect(D.BRANCH_Y).toBe(W.branchY());
-    expect(D.PERCH).toMatchObject({ x: W.BRANCH.x, z: W.BRANCH.z - 0.5, y: W.branchY() });
-    expect(area0.perches.some((p) => p.x === D.PERCH.x && p.z === D.PERCH.z && p.y === D.PERCH.y)).toBe(true);
+    expect(D.PERCH).toMatchObject({ x: W.BRANCH.x, z: W.BRANCH.z, y: W.branchY() });
+    expect(area0.perches.some((p) => p.x === D.PERCH.x && p.z === D.PERCH.z && Math.abs(P.jungleY(p.x, p.z) + p.y - D.PERCH.y) < 0.05)).toBe(true); // a perch's y is over the ground, the job's is the world height she sits at
     expect(near(D.NEST_AT, D.PERCH)).toBeLessThan(1.2);
     expect(near(D.NEST_AT, W.BRANCH_TREE)).toBeLessThan(3.2); // on the limb, near the trunk of the canopy walk's tree
     expect(near(D.MUM_HIGH, W.BRANCH_TREE)).toBeLessThan(4);
@@ -311,6 +311,7 @@ describe('the Jungle job: the parrots (the world\'s own macaws, driven)', () => 
     const r2 = rig();
     for (let i = 0; i < JOB.steps.length; i++) { r2.frames(2); r2.job.credit({ job: JOB.id, step: i }); }
     r2.frames(40);
+    r2.job.dispose(); // (they stay by the nest until the walk ends)
     expect(flags.macaws.every((m) => !m.on)).toBe(true);
     expect(noteMsgs(r2)).toEqual([]);
   });
@@ -351,6 +352,7 @@ describe('the Jungle job: the chick', () => {
     expect(r.items.take).toHaveBeenCalledWith('jungle-chick');
     r.frames(60);
     expect(noteMsgs(r)).toEqual([]);
+    r.job.dispose(); // (the first walk's family stayed in this scene: it goes before the second)
     const rr = rig({ reducedMotion: true });
     rr.at(D.CHICK_START.x + 3, 0, D.CHICK_START.z);
     rr.job.credit({ job: JOB.id, step: 0 });

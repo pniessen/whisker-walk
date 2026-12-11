@@ -252,7 +252,7 @@ export function build(scene, { water = {}, wind } = /** @type {any} */ ({})) {
   basin.name = 'fountainBasin';
   fountain.add(basin);
   // THE FOUNTAIN'S WATER KEEPS THE PRESET, and does not become a second
-  // createWater. That is water.js's own split, written down in its ROUGH_DEEP
+  // createWater. That is the water's own split, written down in waterramp.js's ROUGH_DEEP
   // note: a body with a `waters` footprint record is drawn by createWater, and
   // water WITHOUT one — this disc, and the puddles — takes the 'water' preset.
   // The three reasons all hold here. It has no footprint record (v19 left it

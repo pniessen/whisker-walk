@@ -37,7 +37,7 @@ The 16 files at or over 1,500 lines on 2026-11-29 (animator was exactly 1,500). 
 
 | Rank | File | Lines | Value | Risk | Effort | Verdict |
 | ---: | --- | ---: | --- | --- | --- | --- |
-| 1 | `src/render/waterdress.js` | 1661 | med | very low | S | Pure module scope, 7 pin tests, one importer. |
+| 1 | `src/render/waterdress.js` | 1661 | med | very low | S | Pure module scope, 7 pin tests, one importer. **Seam 1 (bank profiles) done: `waterdressbank.js`; 1348 lines now.** |
 | 2 | `src/world/plants.js` | 1896 | med | very low | S | One importer, no pins, flat list of independent exports. |
 | 3 | `src/world/gorge.js` | 1957 | high | low | M | Already half-split (gorgebeauty, gorgeshape); clear sections. 46 tests touch it. |
 | 4 | `src/world/houseparts.js` | 2541 | high | low | M | 3 pin tests, 4 importers; sections are labelled in the file. **Seam 2 (atlas) done: `houseatlas.js`; Seam 1 (furniture) done 2026-12-11; 1214 lines now.** |
@@ -112,6 +112,8 @@ Stays: the kit (`partsKit`, `kitFace`, `kitBox`, `kitMesh`), panes/floors/stairs
 Risks: only 3 test files mention it, so cheap. The kit functions are shared by the other three, so they must stay in the base and the new modules import from it (no cycle if `houseparts.js` re-exports the new modules **after** the kit is defined; use `export *` at the bottom, or move the kit into `housekit.js` first). It sits in the house landing (52.2 of 110 kB, `housebudget.test.js`). Effort: M.
 
 ### 5. src/world/roofs.js (3236)
+
+**Partly done 2026-12-11:** seam 2 below is `roofsstreet.js` (660 lines), and the geometry and bucket kit both files build from is `roofskit.js` (the `makeKit` prerequisite for the later seams). `roofs.js` is 2325 lines. The line numbers below are from before the move.
 
 Top-level `drawX(K, group, M, ...)` functions, each building one part of the roofs place, called from `build()` (537 to 660). Already split into roofsair, roofsbeauty, roofsbirds, roofsfinds, roofsflock, roofsmoments, roofsparts, roofsplan, roofssky, roofssound.
 
