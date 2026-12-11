@@ -3,6 +3,8 @@
 // page ever fetches it. It captions the game's sounds (a player hears them; the player agent cannot) and gives the judge the
 // job's step and the cat's spot. It writes only when the judge moves a stuck job past a step.
 
+import { bus } from './events.js';
+
 /** @typedef {import('./types/session.js').WalkSession} Walk */
 /** @typedef {{ x: number, y?: number, z: number }} Pt */
 /** @typedef {{ job?: string, step: number, two?: boolean }} Credit */
@@ -57,6 +59,14 @@ export function install({ audio, player, getSession }, target = /** @type {Recor
     }
     return j;
   };
+  // what an errand, a story or a hand-built job moves: the awards paid this walk, the errands' own states and the saved record
+  const awards = /** @type {{ type: string, key: string }[]} */ ([]);
+  bus.on('discovery', (/** @type {{ type: string, key: string }} */ e) => { awards.push({ type: e.type, key: e.key }); });
+  const saved = () => { try { return JSON.parse(target.localStorage ? /** @type {Storage} */ (target.localStorage).getItem('whisker-walk-save') ?? '{}' : '{}'); } catch { return {}; } };
+  const errandStates = (/** @type {Walk | null} */ s) => {
+    const all = /** @type {Record<string, { state?: string } | null | undefined>} */ (/** @type {unknown} */ (s?.errands ?? {}));
+    return Object.fromEntries(['race', 'hop', 'stalk', 'sniff', 'brave', 'lend'].map((k) => [k, (k === 'race' ? s?.race : all[k])?.state ?? null]));
+  };
   const api = {
     sounds: () => heard.splice(0),
     engage() { player.setTouchEngaged(true); },
@@ -69,6 +79,8 @@ export function install({ audio, player, getSession }, target = /** @type {Recor
       const mouth = /** @type {{ held?: { id?: string } | null } | undefined} */ (/** @type {{ mouth?: unknown } | undefined} */ (/** @type {unknown} */ (s?.carry))?.mouth);
       return {
         gate: [...owners], holding: mouth?.held?.id ?? null,
+        awards: awards.slice(), save: saved(), errands: errandStates(s), quest: s?.quest ? { state: s.quest.state } : null,
+        goals: s?.goals?.goals.map((g) => ({ done: !!g.done })) ?? [],
         walking: !!s, cat: p ? { x: Math.round(p.x * 10) / 10, y: Math.round(p.y * 10) / 10, z: Math.round(p.z * 10) / 10 } : null,
         job: j?.recipe?.id ?? null, index, steps: j?.recipe?.steps?.map((x) => x.kind ?? '?') ?? null, done: !!j?.done,
         meant: j?.recipe?.steps?.map((x) => x.kidSays ?? '') ?? null, // what a child is meant to think at each step, for the report

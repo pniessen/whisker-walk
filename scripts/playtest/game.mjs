@@ -13,6 +13,7 @@ export const MAX_HOLD_MS = 4000;
 // A player takes a moment between doing things, standing still: the game runs this long after every action (some things only
 // happen to a cat who stops). While the player thinks, the clock stands still.
 export const SETTLE_MS = 1500;
+export const BURST_MS = 400;
 const ROOT = resolve(new URL('../..', import.meta.url).pathname);
 
 const KEYS = {
@@ -55,8 +56,18 @@ function checkDist(dist) {
   }
 }
 
-export async function openGame({ place, dist = join(ROOT, 'dist'), cat = 'tabby' }) {
-  if (!Object.hasOwn(PLACES, place)) throw new Error(`no such play-test place: ${place} (${Object.keys(PLACES).join(', ')})`);
+/** The save a walk is planted with: every place open, then what the item needs (and what the judge adds to move a story on). */
+export function plantedSave(item, place, cat, extra) {
+  const save = buildSeedSave({ place, cat });
+  save.petName = 'Biff';
+  item?.seed?.(save);
+  extra?.(save);
+  return save;
+}
+
+export async function openGame({ place, item = undefined, extra = undefined, dist = join(ROOT, 'dist'), cat = 'tabby' }) {
+  if (item) place = item.place;
+  else if (!Object.hasOwn(PLACES, place)) throw new Error(`no such play-test place: ${place} (${Object.keys(PLACES).join(', ')})`);
   checkDist(dist);
   const server = await startServer(dist, { inject: false });
   const chrome = await launchChrome({ chrome: pickChrome(), headed: false, gpu: process.platform === 'darwin' ? 'mac' : 'software', w: SIZE.w, h: SIZE.h, extra: process.platform === 'darwin' ? ['--use-angle=metal', '--enable-gpu'] : [] });
@@ -70,12 +81,12 @@ export async function openGame({ place, dist = join(ROOT, 'dist'), cat = 'tabby'
     await tab.send('Network.enable');
     await tab.send('Network.setBlockedURLs', { urls: ['*supabase.co*'] });
     await tab.send('Emulation.setDeviceMetricsOverride', { width: SIZE.w, height: SIZE.h, deviceScaleFactor: 1, mobile: false });
-    const save = buildSeedSave({ place, cat });
-    save.petName = 'Biff';
+    const save = plantedSave(item, place, cat, extra);
     const settings = { ...seedSettings({}), showTips: true, perfReadout: false, quality: 'auto' };
     const seed = `if (!sessionStorage.getItem('pt')) { sessionStorage.setItem('pt', '1'); localStorage.setItem(${JSON.stringify(SAVE_KEY)}, ${JSON.stringify(JSON.stringify(save))}); localStorage.setItem(${JSON.stringify(SETTINGS_KEY)}, ${JSON.stringify(JSON.stringify(settings))}); }`;
-    await tab.send('Page.addScriptToEvaluateOnNewDocument', { source: `${seed}\n${readFileSync(new URL('./clock.js', import.meta.url), 'utf8')}` });
-    await tab.send('Page.navigate', { url: `${server.localUrl}?playtest=1&sound=1&rung=3` });
+    const only = item?.only ? `window.__ptOnly = ${JSON.stringify(item.only)};` : '';
+    await tab.send('Page.addScriptToEvaluateOnNewDocument', { source: `${seed}\n${only}\n${readFileSync(new URL('./clock.js', import.meta.url), 'utf8')}` });
+    await tab.send('Page.navigate', { url: `${server.localUrl}?${new URLSearchParams({ playtest: '1', sound: '1', rung: '3', ...(item?.query ?? {}) })}` });
 
     const run = (/** @type {string} */ js) => evalIn(tab, js);
     const advance = (/** @type {number} */ ms, breath = 0) => run(`window.__ptClock.advance(${Math.round(ms)}, ${breath})`);
@@ -117,8 +128,11 @@ export async function openGame({ place, dist = join(ROOT, 'dist'), cat = 'tabby'
         const text = await run('window.__ptClock.screenText()');
         const toasts = await run('window.__ptClock.toasts()');
         const sounds = await run('window.__ptGame.sounds()');
-        const shot = await tab.send('Page.captureScreenshot', { format: 'jpeg', quality: 80, clip: { x: 0, y: 0, width: SIZE.w, height: SIZE.h, scale: 1 } });
-        return { jpeg: Buffer.from(shot.data, 'base64'), text, toasts, sounds };
+        // a short burst, so that what moves can be noticed: two small pictures a moment apart, then the picture as it is now
+        const shoot = async (/** @type {number} */ scale, quality = 70) => Buffer.from((await tab.send('Page.captureScreenshot', { format: 'jpeg', quality, clip: { x: 0, y: 0, width: SIZE.w, height: SIZE.h, scale } })).data, 'base64');
+        const before = [];
+        for (let i = 0; i < 2; i++) { before.push(await shoot(0.5)); await advance(BURST_MS); }
+        return { before, jpeg: await shoot(1, 80), text, toasts, sounds };
       },
       async hold(/** @type {string} */ keys, /** @type {number} */ ms) {
         const list = parseKeys(keys);

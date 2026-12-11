@@ -1,0 +1,37 @@
+#!/usr/bin/env node
+// Writes docs/reviews/playtest/inventory.md from items.mjs:  node scripts/playtest/inventory.mjs
+import { mkdirSync, writeFileSync } from 'node:fs';
+import { join, resolve } from 'node:path';
+import { ITEMS, NOT_JUDGED } from './items.mjs';
+import { ALL_PLACES } from '../soak/save.mjs';
+
+const HOW = (/** @type {import('./items.mjs').Item} */ i) => ({
+  job: 'every step of the job (the game\'s own step counter)', save: 'the saved story record', award: 'the award paid when it is done', errand: 'the errand\'s own state and its award', quest: 'the quest\'s state', goals: 'a tally marked done',
+})[i.watch.type];
+
+export function inventory() {
+  const out = ['# Play-test inventory: every story, job and errand', '',
+    `Written by \`node scripts/playtest/inventory.mjs\` from \`scripts/playtest/items.mjs\`, which reads the game's own tables where it has them. ${ITEMS.length} items: ${ITEMS.filter((i) => i.released).length} released, ${ITEMS.filter((i) => !i.released).length} behind a flag. Released ones run first.`, ''];
+  const count = new Map();
+  for (const i of ITEMS) count.set(i.group, (count.get(i.group) ?? 0) + 1);
+  out.push(`By kind: ${[...count].map(([g, n]) => `${g} ${n}`).join(', ')}.`, '');
+  for (const place of ALL_PLACES) {
+    const here = ITEMS.filter((i) => i.place === place);
+    if (!here.length) continue;
+    out.push(`## ${place}`, '', '| Item | Kind | What it is | Released | The judge watches |', '|---|---|---|---|---|');
+    for (const i of here) out.push(`| \`${i.id}\` | ${i.group} | ${i.name}${i.note ? ` (${i.note})` : ''} | ${i.released ? 'yes' : `no (\`?${Object.keys(i.query ?? {}).join('`, `?')}\`)`} | ${HOW(i)} |`);
+    out.push('');
+  }
+  out.push('## Not judged', '', 'Listed so that nothing is silently left out.', '', '| What | Why |', '|---|---|', ...NOT_JUDGED.map(([a, b]) => `| ${a} | ${b} |`), '',
+    '## How an item is set up', '',
+    '- A fresh save with every place open and the first walk done. Other places\' stories are marked told, so jobs are dealt.',
+    '- A job or an errand is watched alone: the other jobs and errands of its kind are not laid out that walk. A player therefore never has to choose between troubles; the place\'s own animals, people and activities are all still there.',
+    '- A story is seeded where its earlier parts would leave it (the Long Dry, Mochi, an errand of the day: the walk count that deals it).',
+    '- The player is told nothing about the item. Its instructions are `scripts/playtest/player.md`, the same for all of them.');
+  return `${out.join('\n')}\n`;
+}
+
+const dir = resolve(new URL('../..', import.meta.url).pathname, 'docs/reviews/playtest');
+mkdirSync(dir, { recursive: true });
+writeFileSync(join(dir, 'inventory.md'), inventory());
+console.log(`${ITEMS.length} items -> docs/reviews/playtest/inventory.md`);

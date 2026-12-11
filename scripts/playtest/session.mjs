@@ -5,8 +5,11 @@ import { join } from 'node:path';
 import { describeLook } from './game.mjs';
 import { createJudge } from './judge.mjs';
 import { PLACES } from './places.mjs';
+import { observe, progressOf } from './observe.mjs';
 
 export const MAX_ACTIONS = 150;
+export const QUICK_STUCK_AFTER = 40; // an errand or a find has no steps to move between: she gets longer to get there and do it
+const picture = (/** @type {Buffer} */ b) => ({ type: 'image', data: b.toString('base64'), mimeType: 'image/jpeg' });
 const AFTER_DONE = 3; // she may see the ending
 const OVER = 'That is the end of today\'s play. Do not press anything else. Say goodbye in one sentence.';
 
@@ -26,10 +29,17 @@ export const TOOLS = Object.freeze([
   tool('wait', 'Do nothing and watch for a few seconds.', { seconds: { type: 'number', description: '1 to 4' } }, ['seconds']),
 ]);
 
-export function createSession({ place, outDir, open, maxActions = MAX_ACTIONS }) {
+export function createSession({ place, item = undefined, outDir, open, maxActions = MAX_ACTIONS }) {
   mkdirSync(outDir, { recursive: true });
-  const { job: target } = PLACES[/** @type {keyof typeof PLACES} */ (place)];
-  const judge = createJudge({ target });
+  const what = item ?? { id: place, place, watch: { type: 'job', job: PLACES[/** @type {keyof typeof PLACES} */ (place)].job } };
+  const { watch } = what;
+  const target = watch.type === 'job' ? watch.job : what.id;
+  const quick = watch.type !== 'job' && watch.type !== 'save';
+  const chapter = watch.type === 'save' && watch.unit === 'step' && watch.path.length === 2 && watch.path[1] === 'step'; // (a stuck step can be told for her)
+  const judge = createJudge({ target, ...(quick ? { stuckAfter: QUICK_STUCK_AFTER } : {}) });
+  let over = false;
+  let from = 0; // the units the planted save already holds
+  let error = null;
   const barriers = [];
   const recent = [];
   let meant = /** @type {string[]} */ ([]); // the recipe's own line for each step, once the job has started
@@ -37,25 +47,36 @@ export function createSession({ place, outDir, open, maxActions = MAX_ACTIONS })
   let looks = 0;
   let actions = 0;
   let afterDone = 0;
-  const save = () => writeFileSync(join(outDir, 'judge.json'), JSON.stringify({ place, ...judge.summary(), meant, playerActions: actions, barriers, pageErrors: game?.errors ?? [] }, null, 2));
+  const save = () => writeFileSync(join(outDir, 'judge.json'), JSON.stringify({ place: what.id, ...judge.summary(), meant, playerActions: actions, barriers, pageErrors: game?.errors ?? [], error }, null, 2));
   const log = (row) => appendFileSync(join(outDir, 'log.ndjson'), `${JSON.stringify(row)}\n`);
 
   async function view(note = '') {
     const l = await game.look();
     const file = `look-${String(++looks).padStart(3, '0')}.jpg`;
     writeFileSync(join(outDir, file), l.jpeg);
-    return { file, words: describeLook(l), content: [{ type: 'image', data: l.jpeg.toString('base64'), mimeType: 'image/jpeg' }, { type: 'text', text: `${note}${describeLook(l)}` }] };
+    return { file, words: describeLook(l), content: [...(l.before ?? []).map(picture), picture(l.jpeg), { type: 'text', text: `${note}${l.before?.length ? 'The pictures are a moment apart, in order: the last one is now.\n\n' : ''}${describeLook(l)}` }] };
   }
 
+  const seenNow = async () => observe(what, await game.state(), from);
   async function moveOn(shown) {
     const before = await game.state();
     const step = judge.step;
-    barriers.push({ step, kind: judge.kind(), picture: shown.file, screen: shown.words, tried: recent.slice(-10), otherJob: before.job && before.job !== target ? before.job : null, cat: before.cat, aim: before.aim, gate: before.gate, holding: before.holding });
-    // Another job in the way is finished off first (one job at a time), then ours is started or moved on.
-    if (before.job && before.job !== target && before.steps) await game.skip(before.job, before.steps.length - 1);
-    await game.skip(target, before.job === target ? before.index : null);
-    barriers.at(-1).movedOn = judge.skipped(await game.state());
+    const barrier = { step, kind: judge.kind(), picture: shown.file, screen: shown.words, tried: recent.slice(-10), otherJob: before.job && before.job !== target ? before.job : null, cat: before.cat, aim: before.aim, gate: before.gate, holding: before.holding };
+    barriers.push(barrier);
     recent.length = 0;
+    if (watch.type === 'job') {
+      // Another job in the way is finished off first (one job at a time), then ours is started or moved on.
+      if (before.job && before.job !== target && before.steps) await game.skip(before.job, before.steps.length - 1);
+      await game.skip(target, before.job === target ? before.index : null);
+    } else if (chapter) {
+      // A chapter story is told one step further in her save, and the walk starts again.
+      const [place] = watch.path;
+      const to = (before.save?.[place]?.step | 0) + 1;
+      await game.close();
+      game = await open(what, (s) => { s[place] = { ...(before.save?.[place] ?? {}), step: to }; });
+    } else { over = true; barrier.movedOn = false; return; }
+    barrier.movedOn = judge.skipped(await seenNow());
+    if (!barrier.movedOn && chapter) over = true;
   }
 
   async function act(name, a) {
@@ -73,12 +94,13 @@ export function createSession({ place, outDir, open, maxActions = MAX_ACTIONS })
   return {
     async call(name, args = {}) {
       if (!game) {
-        game = await open(place);
+        game = await open(what);
+        if (watch.type === 'save') from = progressOf(watch, await game.state()).p;
         const first = await view(`The walk is starting. The card you read before it said:\n${game.card.map((x) => `- ${x}`).join('\n')}\n\n`);
-        log({ n: 0, tool: 'start', picture: first.file, words: first.words, state: await game.state() });
+        log({ n: 0, tool: 'start', picture: first.file, words: first.words, state: { ...(await game.state()), save: undefined } });
         if (name === 'look') return first.content;
       }
-      if (actions >= maxActions || afterDone > AFTER_DONE) return [{ type: 'text', text: OVER }];
+      if (over || actions >= maxActions || afterDone > AFTER_DONE) return [{ type: 'text', text: OVER }];
       if (name === 'look') return (await view()).content;
       let note = '';
       try { note = await act(name, args); } catch (e) { return [{ type: 'text', text: String(e.message) }]; }
@@ -87,15 +109,15 @@ export function createSession({ place, outDir, open, maxActions = MAX_ACTIONS })
       const { see, think, try: attempt, ...input } = args;
       recent.push({ see, think, try: attempt, tool: name, input });
       const shown = await view(note);
-      const seen = await game.state();
-      if (seen.job === target && seen.meant) meant = seen.meant;
-      const verdict = judge.act(seen);
-      log({ n: actions, tool: name, input, see, think, try: attempt, picture: shown.file, words: shown.words, step: judge.step, state: await game.state() });
+      const raw = await game.state();
+      if (raw.job === target && raw.meant) meant = raw.meant;
+      const verdict = judge.act(observe(what, raw, from));
+      log({ n: actions, tool: name, input, see, think, try: attempt, picture: shown.file, words: shown.words, step: judge.step, state: { ...raw, save: undefined } });
       let result = shown;
       if (verdict.barrier !== undefined) {
         await moveOn(shown);
         result = await view();
-        log({ n: actions, tool: 'judge-moves-on', picture: result.file, words: result.words, step: judge.step, state: await game.state() });
+        log({ n: actions, tool: 'judge-moves-on', picture: result.file, words: result.words, step: judge.step });
       }
       save();
       return result.content;

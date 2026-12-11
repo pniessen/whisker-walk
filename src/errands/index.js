@@ -32,7 +32,8 @@ const MAKERS = Object.freeze({ lend: createLendErrand, hop: createHopErrand, sni
 
 /** One errand of a kind for a place, or null when it does not fit there. ctx: that errand's own (the head of its file). */
 export function createErrand(/** @type {import('./spots.js').ErrandKind} */ kind, /** @type {{ place: string } & Record<string, unknown>} */ ctx) {
-  const spot = errandsFor(ctx.place).includes(kind) ? ERRAND_SPOTS[ctx.place][kind] : null;
+  const only = /** @type {{ __ptOnly?: string }} */ (globalThis).__ptOnly; // (the play-test harness watches one errand at a time)
+  const spot = errandsFor(ctx.place).includes(kind) && (!only || only === `errand-${ctx.place}-${kind}`) ? ERRAND_SPOTS[ctx.place][kind] : null;
   if (!spot) return null;
   const all = /** @type {never} */ ({ ...ctx, spot });
   if (kind !== 'race') return MAKERS[kind](all);

@@ -4,10 +4,12 @@
 import { createInterface } from 'node:readline';
 import { createSession, TOOLS } from './session.mjs';
 import { openGame } from './game.mjs';
+import { itemById } from './items.mjs';
 
 const { PT_PLACE: place, PT_OUT: outDir } = process.env;
-if (!place || !outDir) { console.error('PT_PLACE and PT_OUT are needed (scripts/playtest/run.mjs sets them)'); process.exit(2); }
-const session = createSession({ place, outDir, open: (p) => openGame({ place: p }) });
+const item = process.env.PT_ITEM ? itemById(process.env.PT_ITEM) : undefined;
+if ((!place && !item) || !outDir) { console.error('PT_PLACE and PT_OUT are needed (scripts/playtest/run.mjs sets them)'); process.exit(2); }
+const session = createSession({ place, item, outDir, open: (what, extra) => openGame({ place: what.place, item, extra }) });
 const send = (msg) => process.stdout.write(`${JSON.stringify({ jsonrpc: '2.0', ...msg })}\n`);
 
 let queue = Promise.resolve();

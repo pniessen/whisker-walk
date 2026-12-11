@@ -10,19 +10,24 @@ import { pathToFileURL } from 'node:url';
 import { PLACES } from './places.mjs';
 import { TOOLS } from './session.mjs';
 import { report } from './report.mjs';
+import { itemById } from './items.mjs';
+import { recordRun } from './results.mjs';
 
 const HERE = new URL('.', import.meta.url).pathname;
 const ROOT = resolve(HERE, '../..');
 
 export function parseArgs(argv) {
-  const o = { places: /** @type {string[]} */ ([]), model: 'sonnet', maxUsd: 6 };
+  const o = { places: /** @type {string[]} */ ([]), model: 'sonnet', maxUsd: 6, item: /** @type {string | undefined} */ (undefined) };
   for (let i = 0; i < argv.length; i++) {
     if (argv[i] === '--model') o.model = argv[++i];
-    else if (argv[i] === '--max-usd') o.maxUsd = Number(argv[++i]);
+    else if (argv[i] === '--item') {
+      o.item = argv[++i];
+      if (!itemById(o.item)) throw new Error(`no such item "${o.item}" (docs/reviews/playtest/inventory.md lists them)`);
+    } else if (argv[i] === '--max-usd') o.maxUsd = Number(argv[++i]);
     else if (Object.hasOwn(PLACES, argv[i])) o.places.push(argv[i]);
     else throw new Error(`unknown argument "${argv[i]}" (places: ${Object.keys(PLACES).join(', ')}; --model, --max-usd)`);
   }
-  if (!o.places.length) o.places = Object.keys(PLACES);
+  if (!o.places.length && !o.item) o.places = Object.keys(PLACES);
   return o;
 }
 
@@ -43,25 +48,27 @@ export function playerEnv(env) {
 export function readStream(text) {
   let tools = /** @type {string[] | null} */ (null);
   let usage = null;
+  let ended = /** @type {string | null} */ (null); // why the player stopped, when it was not by finishing its turn
   for (const line of text.split('\n')) {
     let m;
     try { m = JSON.parse(line); } catch { continue; }
     if (m.type === 'system' && m.subtype === 'init') tools = m.tools;
     if (m.type === 'result') {
+      if (m.is_error || (m.subtype && m.subtype !== 'success')) ended = String(m.result ?? m.subtype).slice(0, 300);
       const all = Object.entries(m.modelUsage ?? {});
       const sum = (k) => all.reduce((n, [, u]) => n + (u[k] ?? 0), 0);
       usage = { model: all.map(([name]) => name).join(', '), input: sum('inputTokens'), output: sum('outputTokens'), cacheRead: sum('cacheReadInputTokens'), cacheWrite: sum('cacheCreationInputTokens'), cost: m.total_cost_usd ?? 0 };
     }
   }
-  return { tools, usage };
+  return { tools, usage, ended };
 }
 
-async function playOne(place, { model, maxUsd }, outDir) {
+async function playOne(place, { model, maxUsd }, outDir, item = undefined) {
   rmSync(outDir, { recursive: true, force: true });
   mkdirSync(outDir, { recursive: true });
   const empty = mkdtempSync(join(tmpdir(), 'pt-player-'));
   const mcpConfig = join(outDir, 'mcp.json');
-  writeFileSync(mcpConfig, JSON.stringify({ mcpServers: { game: { command: process.execPath, args: [join(HERE, 'mcp.mjs')], env: { PT_PLACE: place, PT_OUT: outDir } } } }));
+  writeFileSync(mcpConfig, JSON.stringify({ mcpServers: { game: { command: process.execPath, args: [join(HERE, 'mcp.mjs')], env: { PT_PLACE: place, PT_OUT: outDir, ...(item ? { PT_ITEM: item } : {}) } } } }));
   const system = readFileSync(join(HERE, 'player.md'), 'utf8');
   const child = spawn('claude', playerArgs({ model, mcpConfig, system, maxUsd }), { cwd: empty, stdio: ['ignore', 'pipe', 'pipe'], env: playerEnv(process.env) });
   let out = '', err = '';
@@ -69,11 +76,11 @@ async function playOne(place, { model, maxUsd }, outDir) {
   child.stderr.on('data', (d) => { err += d; });
   const code = await new Promise((r) => child.on('close', r));
   rmSync(empty, { recursive: true, force: true });
-  const { tools, usage } = readStream(out);
+  const { tools, usage, ended } = readStream(out);
   const extra = (tools ?? []).filter((t) => !t.startsWith('mcp__game__'));
   if (extra.length) throw new Error(`the player had tools it must not have: ${extra.join(', ')}`);
   if (!existsSync(join(outDir, 'judge.json'))) throw new Error(`no judge record for ${place} (claude exit ${code}): ${err.slice(-600) || out.slice(-600)}`);
-  return { judge: JSON.parse(readFileSync(join(outDir, 'judge.json'), 'utf8')), usage, code };
+  return { judge: JSON.parse(readFileSync(join(outDir, 'judge.json'), 'utf8')), usage, code, ended };
 }
 
 async function main() {
@@ -81,6 +88,14 @@ async function main() {
   const date = new Date().toISOString().slice(0, 10);
   const docs = join(ROOT, 'docs/reviews/playtest');
   mkdirSync(docs, { recursive: true });
+  if (o.item) {
+    const item = /** @type {NonNullable<ReturnType<typeof itemById>>} */ (itemById(o.item));
+    const outDir = join(ROOT, 'playtest-out', item.id);
+    const played = await playOne(item.place, o, outDir, item.id);
+    const run = recordRun({ docs, outDir, date, item, ...played });
+    console.log(`${item.id}: ${run.result}${run.stuck.length ? ` at ${run.stuck.map((s) => s + 1).join(', ')}` : ''}, ${run.actions} actions`);
+    return;
+  }
   for (const place of o.places) {
     console.log(`playing ${place} ...`);
     const { judge, usage, code } = await playOne(place, o, join(ROOT, 'playtest-out', place));
