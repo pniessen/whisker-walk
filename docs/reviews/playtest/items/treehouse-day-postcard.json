@@ -58,6 +58,35 @@
    ],
    "pageErrors": [],
    "error": null
+  },
+  {
+   "n": 3,
+   "date": "2026-12-11",
+   "result": "stuck",
+   "stuck": [
+    0
+   ],
+   "why": "",
+   "done": false,
+   "actions": 40,
+   "steps": [],
+   "barriers": [
+    {
+     "step": 0,
+     "kind": "find",
+     "meant": null,
+     "think": "Keep going.",
+     "see": "Heading to the blue ball.",
+     "screen": "WORDS ON THE SCREEN:\n- 525\n- Treehouse Village\n- ○ Take 2 photos — 0/2\n- Press C. Point at an animal. Click.\n- ○ Play with a yarn ball\n- ○ Visit 2 special places — 0/2\n- 🏠\n- Press Esc when you want to go home.\n- ←↑↓→/WASD move · Space jump · E do it · V meow · C photo · Esc pause\n- 🦘\n- 🌊\n- 👃\n- 🐱\n\nSOUNDS SINCE YOUR LAST TURN:\n- (none)",
+     "tries": "hold d 1, press e, hold w+d 2, turn right 150, hold w 1.3, hold s+d 0.6, hold a 1.2, hold a 1, hold w+a 1, hold w 1.5",
+     "picture": "treehouse-day-postcard-step1.jpg",
+     "gate": [],
+     "holding": null,
+     "otherJob": null
+    }
+   ],
+   "pageErrors": [],
+   "error": null
   }
  ]
 }
