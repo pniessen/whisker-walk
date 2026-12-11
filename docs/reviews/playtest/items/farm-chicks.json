@@ -29,6 +29,44 @@
    ],
    "pageErrors": [],
    "error": null
+  },
+  {
+   "n": 2,
+   "date": "2026-12-11",
+   "result": "stuck",
+   "stuck": [
+    1
+   ],
+   "why": "",
+   "done": false,
+   "actions": 56,
+   "steps": [
+    {
+     "step": 0,
+     "kind": "find",
+     "result": "confused",
+     "actions": 16
+    }
+   ],
+   "barriers": [
+    {
+     "step": 1,
+     "kind": "quick",
+     "meant": null,
+     "think": "A chick is close. Look around for it.",
+     "see": "I heard peep peep! Wheat field, scarecrow, hay rolls.",
+     "screen": "WORDS ON THE SCREEN:\n- 671\n- Appletree Farm\n- Walk the chicks home: 1 of 4 🐤\n- ○ Pick up 2 treasures — 1/2\n- Find something shiny. Press E.\n- ○ Knock 3 things over — 0/3\n- ○ Pounce on 2 animals — 0/2\n- The mouse dived under cover! 🐭\n- ←↑↓→/WASD move · Space jump · E do it · V meow · C photo · Esc pause\n- 🦘\n- 🌊\n- 👃\n- 🐱\n\nSOUNDS SINCE YOUR LAST TURN:\n- a whisker ping",
+     "tries": "hold up 4, turn left 90, hold up 4, turn left 110, hold up+space 1, hold up 4, hold up 2.5, turn right 80, hold up 3.5, turn right 120",
+     "picture": "farm-chicks-step2.jpg",
+     "gate": [
+      "farm-chicks"
+     ],
+     "holding": null,
+     "otherJob": null
+    }
+   ],
+   "pageErrors": [],
+   "error": null
   }
  ]
 }

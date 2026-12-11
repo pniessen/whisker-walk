@@ -20,3 +20,26 @@ Player actions: 40.
 - Last tries: hold w 3.5, press e, hold w 3, turn right 110, turn left 30, hold w 1, turn right 150, press e, hold w 4, hold w 4
 - The judge could not move the game past this step.
 - Picture: ![barrier 1](../pictures/farm-chicks-step1.jpg)
+
+## Run 2, 2026-12-11: stuck
+
+Job watched: `farm-chicks`. Player: claude-sonnet-5-5 with only the screen, its words and sound captions. The job was NOT finished.
+
+Player actions: 56. 
+
+### Steps
+
+| Step | What it asks | Result | Actions |
+|---|---|---|---|
+| 1 | Find the trouble: walk up to whoever needs help, so the job starts | done after confusion | 16 |
+| 2 | Do it | not finished when the session ended | 40 |
+
+### Barriers
+
+#### Barrier 1: step 2, Do it
+- The player believed: A chick is close. Look around for it.
+- The player saw: I heard peep peep! Wheat field, scarecrow, hay rolls.
+- Last tries: hold up 4, turn left 90, hold up 4, turn left 110, hold up+space 1, hold up 4, hold up 2.5, turn right 80, hold up 3.5, turn right 120
+- The game was holding another job at the time (one job at a time): farm-chicks
+- The judge could not move the game past this step.
+- Picture: ![barrier 1](../pictures/farm-chicks-step2.jpg)
