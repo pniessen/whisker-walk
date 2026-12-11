@@ -150,3 +150,55 @@ Player actions: 148.
 - The player saw: On the bottom of the Bakery stairs.
 - Last tries: hold w 1.4, turn right 85, hold w 1, hold d 0.6, turn left 5, hold w+a 0.9, hold d 0.9, hold a 0.8, hold d 0.8, turn right 30
 - Picture: ![barrier 5](../pictures/story-treehouse-step7.jpg)
+
+## Run 4, 2026-12-11: stuck
+
+Job watched: `story-treehouse`. Player: claude-sonnet-5-5 with only the screen, its words and sound captions. The job was NOT finished.
+
+The player's wish: “Nutmeg’s Letters”.
+
+Player actions: 150. 
+
+### Steps
+
+| Step | What it asks | Result | Actions |
+|---|---|---|---|
+| 1 | Find the trouble: walk up to whoever needs help, so the job starts | done unaided | 2 |
+| 2 | The story's next step | **BLOCKED** | 25 |
+| 3 | The story's next step | **BLOCKED** | 25 |
+| 4 | The story's next step | **BLOCKED** | 25 |
+| 5 | The story's next step | **BLOCKED** | 25 |
+| 6 | The story's next step | **BLOCKED** | 25 |
+| 7 | The story's next step | not finished when the session ended | 23 |
+
+### Barriers
+
+#### Barrier 1: step 2, The story's next step
+- The player believed: Keep going to the deck.
+- The player saw: I'm on the stairs, halfway up.
+- Last tries: hold w 1.8, hold w+space 0.6, turn right 65, turn right 30, hold w 1.5, hold s 1.2, hold a 0.4, turn right 17, hold w 0.8, hold w 0.9
+- Picture: ![barrier 1](../pictures/story-treehouse-step2-wish.jpg)
+
+#### Barrier 2: step 3, The story's next step
+- The player believed: I must start at the bottom step, like last time.
+- The player saw: My cat is beside the higher stairs, on the deck, not on them.
+- Last tries: turn right 15, hold a 1.1, hold d 0.25, turn left 7, hold w 0.8, hold w 0.8, turn right 45, hold w 0.8, click Later, hold s 0.7
+- Picture: ![barrier 2](../pictures/story-treehouse-step3-wish.jpg)
+
+#### Barrier 3: step 4, The story's next step
+- The player believed: Wait for them to go so I can see.
+- The player saw: Messages in the way.
+- Last tries: hold w 1.7, hold s 1.3, hold a 0.3, hold w 0.8, hold s 0.8, hold d 0.25, hold w 0.8, hold w 0.8, turn right 62, wait 3
+- Picture: ![barrier 3](../pictures/story-treehouse-step4-wish.jpg)
+
+#### Barrier 4: step 5, The story's next step
+- The player believed: Climb.
+- The player saw: Stairs ahead.
+- Last tries: click Later, hold w 0.9, turn left 13, hold w 1.3, hold w 1.4, hold w 1, turn left 55, wait 1.5, hold d 0.3, hold w 0.9
+- Picture: ![barrier 4](../pictures/story-treehouse-step5-wish.jpg)
+
+#### Barrier 5: step 6, The story's next step
+- The player believed: Cross to the Bookshop.
+- The player saw: Walkway ahead.
+- Last tries: hold w 2, wait 4, wait 4, wait 4, hold s 0.3, hold d 0.25, hold w 1.6, hold w 0.9, turn left 13, hold w 3.7
+- Picture: ![barrier 5](../pictures/story-treehouse-step6-wish.jpg)
