@@ -37,6 +37,7 @@
 import * as THREE from 'three';
 import { withLocalUuids } from './localuuids.js';
 import { hash01 } from './warehouselook.js';
+import { puffMesh, puffShape, writePuff } from './smokepuffs.js';
 import { downwind } from './roofsplan.js';
 
 /** @typedef {{ x: number, y: number, z: number }} Pos3 */ /** @typedef {Pos3 & { s: number, a: number }} Puff */ /** @typedef {{ y: number, scale: number, opacity: number, drift: number }} Ring */
@@ -118,9 +119,9 @@ const CURL = Object.freeze({ amp: 0.15, rate: 1.3, wave: 0.5 }); // m across the
 const FADE_IN = 0.1; // of a puff's life, fading in from nothing
 const FADE_OUT = 0.4; // of a puff's life, fading out to nothing
 const SPACING = 0.4; // of the gap between two puffs: how far each is shifted off the even spacing, at most
-// Each puff's fixed shape: a turn and a slight squash (x, y, z scale ranges)
-const SHAPE = Object.freeze({ x: Object.freeze([0.85, 1.15]), y: Object.freeze([0.75, 0.95]), z: Object.freeze([0.85, 1.15]) });
-const SALT = Object.freeze({ curl: 71, spacing: 73, turn: 79, squash: 89 });
+const SALT = Object.freeze({ curl: 71, spacing: 73 });
+
+export { puffShape }; // smokepuffs.js: the Farm's chimney uses it too
 
 const ramp = (/** @type {number} */ u) => {
   const k = u <= 0 ? 0 : u >= 1 ? 1 : u;
@@ -149,58 +150,12 @@ const ramp = (/** @type {number} */ u) => {
   return out;
 }
 
-// Puff `i` of `pot`'s fixed shape, as a column-major 3x3 (its turn times its
-// squash) into `out` (9 numbers) from `o`. Pure.
-/** @param {Pos3} pot @param {number} i */ export function puffShape(pot, i,out = new Float32Array(9), o = 0) {
-  const h = (/** @type {number} */ salt, /** @type {number} */ k) => hash01(pot.x + i + 0.37 * k, pot.z - k, salt);
-  const m = new THREE.Matrix4().makeRotationFromEuler(new THREE.Euler(h(SALT.turn, 0) * TAU, h(SALT.turn, 1) * TAU, h(SALT.turn, 2) * TAU));
-  const sq = [SHAPE.x, SHAPE.y, SHAPE.z].map(([lo, hi], k) => lo + (hi - lo) * h(SALT.squash, k));
-  const e = m.elements;
-  for (let c = 0; c < 3; c++) for (let r = 0; r < 3; r++) out[o + c * 3 + r] = e[c * 4 + r] * sq[c];
-  return out;
-}
-
-// The puff's material: soft, its normals the sphere's (smooth), its alpha the
-// instance's aFade, and the rim fading out so the silhouette's facets vanish.
-function smokeMaterial() {
-  const material = new THREE.MeshStandardMaterial({ color: SMOKE.color, roughness: 1, metalness: 0, flatShading: false, transparent: true, opacity: SMOKE.opacity, depthWrite: false });
-  material.onBeforeCompile = (shader) => {
-    shader.vertexShader = shader.vertexShader
-      .replace('#include <common>', `#include <common>
-attribute float aFade;
-varying float vFade;`)
-      .replace('#include <begin_vertex>', `#include <begin_vertex>
-vFade = aFade;`);
-    shader.fragmentShader = shader.fragmentShader
-      .replace('#include <common>', `#include <common>
-varying float vFade;`)
-      .replace('#include <normal_fragment_begin>', `#include <normal_fragment_begin>
-diffuseColor.a *= vFade * smoothstep(0.1, 0.8, abs(dot(normalize(vNormal), normalize(vViewPosition))));`);
-  };
-  material.customProgramCacheKey = () => 'roofs-smoke-v1';
-  return material;
-}
-
 // The smoke over `pots` ([{ x, y, z }]): one InstancedMesh (roofsSmoke) of
 // SMOKE.perPot puffs each, an icosahedron (20 triangles) with smooth normals.
 // update(t) takes walk seconds and allocates nothing.
 /** @param {THREE.Scene} scene @param {readonly unknown[]} pots each one a Pos3 (marketlife.js hands its chimneys as unknown[]) */ export function createRoofsSmoke(scene, pots,/** @type {{ reducedMotion?: boolean }} */ { reducedMotion = false } = {}) {
   const count = pots.length * SMOKE.perPot;
-  const fade = new Float32Array(count);
-  const mesh = withLocalUuids('roofs-smoke', () => {
-    const geometry = new THREE.IcosahedronGeometry(1, 0);
-    // on a unit icosahedron the sphere's normal at a vertex is the vertex
-    geometry.setAttribute('normal', new THREE.BufferAttribute(geometry.attributes.position.array.slice(), 3));
-    const m = new THREE.InstancedMesh(geometry, smokeMaterial(), count);
-    geometry.setAttribute('aFade', new THREE.InstancedBufferAttribute(fade, 1).setUsage(THREE.DynamicDrawUsage));
-    m.name = 'roofsSmoke';
-    m.castShadow = false;
-    m.receiveShadow = false;
-    m.userData.noCast = true;
-    m.frustumCulled = false; // S12: always one draw
-    m.instanceMatrix.setUsage(THREE.DynamicDrawUsage);
-    return m;
-  });
+  const { mesh, fade } = puffMesh({ name: 'roofsSmoke', stream: 'roofs-smoke', count, color: SMOKE.color, opacity: SMOKE.opacity });
   const shapes = new Float32Array(count * 9);
   let n = 0;
   for (const pot of /** @type {readonly Pos3[]} */ (pots)) for (let i = 0; i < SMOKE.perPot; i++, n++) puffShape(pot, i, shapes, n * 9);
@@ -215,19 +170,7 @@ diffuseColor.a *= vFade * smoothstep(0.1, 0.8, abs(dot(normalize(vNormal), norma
     for (const pot of /** @type {readonly Pos3[]} */ (pots)) {
       for (let i = 0; i < SMOKE.perPot; i++, k++) {
         puffAt(pot, i, tt, at);
-        // its shape times its size, and its place, straight into the matrix (column-major)
-        const o = k * 16;
-        const q = k * 9;
-        for (let c = 0; c < 3; c++) {
-          e[o + c * 4] = shapes[q + c * 3] * at.s;
-          e[o + c * 4 + 1] = shapes[q + c * 3 + 1] * at.s;
-          e[o + c * 4 + 2] = shapes[q + c * 3 + 2] * at.s;
-          e[o + c * 4 + 3] = 0;
-        }
-        e[o + 12] = at.x;
-        e[o + 13] = at.y;
-        e[o + 14] = at.z;
-        e[o + 15] = 1;
+        writePuff(e, k, shapes, at);
         fade[k] = at.a;
       }
     }
