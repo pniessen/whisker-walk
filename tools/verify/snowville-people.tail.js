@@ -4,7 +4,7 @@ export function peopleShots({ THREE, ST, F, N, life, ground, camera, put, cat, f
   // each person: the hour they are out, what to wait for, and where they are now
   const PEOPLE = {
     post: { hour: 13, until: () => F.postmanAt(time()).walking && F.postmanAt(time()).z > 9, at: post },
-    shov: { hour: 9, at: () => ({ x: 5.5, z: 18 + 4 * Math.sin(time() * 0.045), hx: 0, hz: -1 }) },
+    shov: { hour: 9, at: () => ({ x: 5.5, z: 18 + 4 * Math.sin(time() * 0.045), hx: -0.25, hz: 1 }) },
     kid: { hour: 13, until: () => { const k = F.kidAt(0, time()); return !k.sliding && k.u < 0.6 && k.u > 0.3; }, at: () => { const p = F.trackAt(F.kidAt(0, time()).u); return { x: p.x, z: p.z, hx: -p.hx, hz: -p.hz }; } },
     sled: { hour: 13, until: () => { const k = F.kidAt(0, time()); return k.sliding && k.u > 0.3 && k.u < 0.4; }, at: () => { const p = F.trackAt(F.kidAt(0, time()).u); return { x: p.x, z: p.z, hx: p.hx, hz: p.hz }; } },
     lighter: { hour: 17.5, until: () => ST.state.lighter.pose === 1 && ST.state.lighter.a > 0.9, at: () => ST.state.lighter },
@@ -16,13 +16,14 @@ export function peopleShots({ THREE, ST, F, N, life, ground, camera, put, cat, f
     lamp2: { hour: 13, until: () => ST.small25.state.go > 0, at: () => ({ x: ST.small25.state.pos.x, z: ST.small25.state.pos.z, hx: ST.small25.state.face, hz: 0 }) },
   };
   const VIEWS = { front: 0, side: Math.PI / 2, back: Math.PI };
-  window.__person = (name, view, dist = 3.2) => {
+  const CLOSE = { 'post-back': 1.5, 'shov-back': 1.1 };
+  window.__person = (name, view, dist = CLOSE[`${name}-${view}`] ?? 3.2) => {
     const q = PEOPLE[name]; window.__tilt = 0;
     put(0, 30, 0, -1); setLock(null); hourAt(q.hour); frame(); hourAt(q.hour);
     if (q.until) until(q.until, 400);
     const aim = () => { const p = q.at(); const l = Math.hypot(p.hx, p.hz) || 1; const a = Math.atan2(p.hx / l, p.hz / l) + VIEWS[view]; const gy = ground.y(p.x, p.z);
-      setLock([[p.x + Math.sin(a) * dist, gy + 1.45, p.z + Math.cos(a) * dist], [p.x, gy + 0.85, p.z], 55]); };
-    for (let i = 0; i < 4; i++) { aim(); frame(); }
+      setLock([[p.x + Math.sin(a) * dist, gy + (name === 'shov' && view === 'back' ? 3.1 : 1.45), p.z + Math.cos(a) * dist], [p.x, gy + 0.85, p.z], 55]); };
+    for (let i = 0; i < 20; i++) { aim(); frame(); }
     const p = q.at();
     return JSON.stringify({ person: [p.x, p.z, p.hx, p.hz], t: time() });
   };
