@@ -45,10 +45,10 @@ jobs:
           echo "current=$current" >> "$GITHUB_OUTPUT"
 
   # Cheap early checks (type-check ratchet, lint, any-ratchet), run once here
-  # rather than in `build`. A typing or lint failure stops the run before the
-  # four test shards start. Type-check ratchet: jsconfig.json and
-  # scripts/typecheck-baseline.json; it fails only if a file gets MORE errors
-  # than its baseline.
+  # rather than in `build`. The test shards start alongside it; a typing or
+  # lint failure means nothing is built or deployed. Type-check ratchet:
+  # jsconfig.json and scripts/typecheck-baseline.json; it fails only if a file
+  # gets MORE errors than its baseline.
   static:
     needs: gate
     if: needs.gate.outputs.current == 'true'
@@ -93,10 +93,11 @@ jobs:
       - if: steps.stale.outputs.stale != 'true'
         run: npm run fnlength
 
-  # The whole suite, split over eight machines that run side by side (four
-  # until 2026-12-10, owner: faster merges). Each takes about an eighth of
-  # the whole. `--shard` is vitest's own split, so the eight parts together are
-  # exactly `npm test`. If any part fails, nothing is built or deployed.
+  # The whole suite, split over several machines that run side by side. The
+  # files are dealt by cost (test/heavy.js), and all the test shards together
+  # are exactly `npm test`. If any part fails, nothing is built or deployed.
+  # The matrix list must be 1..N, with the same N after `--shard` and in all
+  # three workflows (test/ciworkflow.test.js).
   test:
     needs: gate # not static (HQ 2026-12-09): the suite starts with it; build still waits for static AND test, so nothing deploys unless both pass
     if: needs.gate.outputs.current == 'true'

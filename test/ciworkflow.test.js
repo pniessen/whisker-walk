@@ -67,3 +67,59 @@ describe('ci.yml (checks on pull requests)', () => {
     }
   });
 });
+
+// The shard lists and the `/N` of the three workflows that split the suite. A list entry dropped, or a smaller N,
+// would leave files that no machine runs while every check stays green.
+const SHARDED = ['ci.yml', 'deploy.yml', 'nightly-full.yml'];
+
+/** @param {Record<string, string>} files workflow name to text. Returns what is wrong; empty means the whole suite runs. */
+const shardProblems = (files) => {
+  const problems = [];
+  const totals = [];
+  for (const [name, text] of Object.entries(files)) {
+    const yml = text.replace(/^\s*#.*$/gm, ''); // comments may say anything
+    const lists = [...yml.matchAll(/^\s*shard:\s*\[([^\]]*)\]/gm)].map((m) => m[1].split(',').map((s) => Number(s.trim())));
+    const commands = yml.match(/--shard\b.*$/gm) ?? [];
+    const total = Number(commands[0]?.match(/^--shard=\$\{\{ matrix\.shard \}\}\/(\d+)\s*$/)?.[1]);
+    if (lists.length !== 1) problems.push(`${name}: expected one inline shard list, found ${lists.length}`);
+    else if (commands.length !== 1 || !total) problems.push(`${name}: expected one --shard=\${{ matrix.shard }}/N command`);
+    else {
+      const want = Array.from({ length: total }, (_, i) => i + 1);
+      if (lists[0].join() !== want.join()) problems.push(`${name}: shard list [${lists[0]}] is not 1..${total}`);
+      totals.push(total);
+    }
+  }
+  if (new Set(totals).size > 1) problems.push(`the workflows disagree on N: ${totals.join(', ')}`);
+  return problems;
+};
+
+describe('the test shards in ci.yml, deploy.yml and nightly-full.yml', () => {
+  const real = Object.fromEntries(SHARDED.map((f) => [f, read(f)]));
+  const total = Number(ci.match(/--shard=\$\{\{ matrix\.shard \}\}\/(\d+)/)?.[1]);
+  const numbers = Array.from({ length: total }, (_, i) => i + 1);
+  const list = `shard: [${numbers.join(', ')}]`;
+  const slash = `}}/${total}`;
+  /** The real files with one of them edited; fails if the edit found nothing to change. */
+  const edited = (name, from, to, files = real) => {
+    const text = files[name].replace(from, to);
+    expect(text, `${name} was edited`).not.toBe(files[name]);
+    return { ...files, [name]: text };
+  };
+
+  it('each list is exactly 1..N and all three agree on N', () => {
+    expect(shardProblems(real)).toEqual([]);
+  });
+
+  it.each(SHARDED)('notices a dropped list entry, a /4 command and a hand-picked shard in %s', (name) => {
+    const dropped = edited(name, list, `shard: [${numbers.slice(0, -1).join(', ')}]`);
+    expect(shardProblems(dropped).join()).toContain(`${name}: shard list`);
+    expect(shardProblems(edited(name, slash, '}}/4')).join()).toContain(`${name}: shard list`);
+    const fixed = edited(name, '--shard=${{ matrix.shard }}', '--shard=1');
+    expect(shardProblems(fixed).join()).toContain(`${name}: expected one --shard`);
+  });
+
+  it.each(SHARDED)('notices %s disagreeing on N when its own list and command match', (name) => {
+    const four = edited(name, slash, '}}/4', edited(name, list, 'shard: [1, 2, 3, 4]'));
+    expect(shardProblems(four)).toEqual([expect.stringContaining('disagree on N')]);
+  });
+});
