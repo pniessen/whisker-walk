@@ -87,6 +87,36 @@
    ],
    "pageErrors": [],
    "error": null
+  },
+  {
+   "n": 4,
+   "date": "2026-12-11",
+   "wish": "Sniff it out",
+   "result": "stuck",
+   "stuck": [
+    0
+   ],
+   "why": "",
+   "done": false,
+   "actions": 60,
+   "steps": [],
+   "barriers": [
+    {
+     "step": 0,
+     "kind": "find",
+     "meant": null,
+     "think": "Something might be inside.",
+     "see": "A dark garage doorway just ahead.",
+     "screen": "WORDS ON THE SCREEN:\n- 592\n- The Moon\n- ←↑↓→/WASD move · Space jump · E do it · V meow · C photo · Esc pause\n- 🦘\n- 🌊\n- 👃\n- 🐱\n- Jump farther than your best on the hop lane, about 55 m to your right.\n\nSOUNDS SINCE YOUR LAST TURN:\n- (none)",
+     "tries": "hold w+d 1, hold w 2.5, turn right 120, turn right 25, hold w 1.2, hold w+d 0.8, turn left 55, hold w 4, hold w 4, hold w+d 1",
+     "picture": "moon-errand-sniff-step1-wish.jpg",
+     "gate": [],
+     "holding": null,
+     "otherJob": null
+    }
+   ],
+   "pageErrors": [],
+   "error": null
   }
  ]
 }
