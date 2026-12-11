@@ -1,0 +1,34 @@
+{
+ "id": "market-errand-hop",
+ "runs": [
+  {
+   "n": 1,
+   "date": "2026-12-11",
+   "result": "stuck",
+   "stuck": [
+    0
+   ],
+   "why": "",
+   "done": false,
+   "actions": 40,
+   "steps": [],
+   "barriers": [
+    {
+     "step": 0,
+     "kind": "find",
+     "meant": null,
+     "think": "Follow the prints and check that dark box.",
+     "see": "Paw prints go right, towards a stall with bread and a dark box that might be a bin.",
+     "screen": "WORDS ON THE SCREEN:\n- 556\n- The Market Square\n- ○ Knock 3 things over — 0/3\n- Walk up to a pot or a bin. Press E.\n- ○ Play with a yarn ball\n- ○ Take 2 photos — 0/2\n- ←↑↓→/WASD move · Space jump · E do it · V meow · C photo · Esc pause\n- 🦘\n- 🌊\n- 👃\n- 🐱\n\nSOUNDS SINCE YOUR LAST TURN:\n- (none)",
+     "tries": "turn left 20, hold w 2, hold w 1, turn left 80, turn right 160, turn left 20, hold w 1.8, hold w 1, turn left 155, turn right 55",
+     "picture": "market-errand-hop-step1.jpg",
+     "gate": [],
+     "holding": null,
+     "otherJob": null
+    }
+   ],
+   "pageErrors": [],
+   "error": null
+  }
+ ]
+}
