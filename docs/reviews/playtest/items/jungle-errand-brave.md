@@ -1,0 +1,22 @@
+# jungle-errand-brave: errand: brave (jungle)
+
+## Run 1, 2026-12-11: stuck
+
+Job watched: `jungle-errand-brave`. Player: claude-sonnet-5-5 with only the screen, its words and sound captions. The job was NOT finished.
+
+Player actions: 40. 
+
+### Steps
+
+| Step | What it asks | Result | Actions |
+|---|---|---|---|
+| 1 | Find the trouble: walk up to whoever needs help, so the job starts | not finished when the session ended | 40 |
+
+### Barriers
+
+#### Barrier 1: step 1, Find the trouble: walk up to whoever needs help, so the job starts
+- The player believed: That way seems to be on my left.
+- The player saw: Now the ring is up and right on the map; I went too far down.
+- Last tries: turn right 45, hold w 2.5, turn left 35, hold w 1.5, hold d 0.7, hold s+d 1, hold d 1.2, hold w+d 0.9, hold w+d 1, hold a 1.6
+- The judge could not move the game past this step.
+- Picture: ![barrier 1](../pictures/jungle-errand-brave-step1.jpg)
