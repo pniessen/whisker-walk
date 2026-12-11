@@ -17,6 +17,7 @@ import { createEmitter } from '../src/events.js';
 import { createFairVoice, VOICE } from '../src/fairvoice.js';
 import { stubCanvasDocument } from './helpers/canvas.js';
 import { setHolidayOverride } from '../src/holidays.js';
+import { setCuesForced } from '../src/cues.js';
 import { decorSet } from '../src/world/holidaydecor.js';
 import { FEST, festOf, festPalette, showAt, recolorBulbs, createFairFest } from '../src/fairfest.js';
 
@@ -446,6 +447,39 @@ describe('fair pass 9', () => {
       const full = mk({ k: 1 }); const lite = mk({ k: 0.25 });
       expect(lite.f.counts.spark).toBeLessThan(full.f.counts.spark);
       full.f.update(1 / 30, 5000, 1); full.f.update(1 / 30, 10, 1);
+    });
+  });
+
+  describe('the festival colours are picked once, when built', () => {
+    afterEach(() => { setCuesForced(null); vi.unstubAllGlobals(); });
+    /** From here on, how often the page address is asked. */
+    const addressReads = () => { let n = 0; const Real = URLSearchParams; vi.stubGlobal('URLSearchParams', class extends Real { constructor(q) { super(q); n++; } }); return () => n; };
+    const hexAt = (pts, i) => new THREE.Color().fromArray(pts.geometry.attributes.color.array, i * 3).getHex();
+    /** She trots up the midway, kicking up scraps (lit 0, so a bit shows its own colour). */
+    const walk = (a) => { for (let f = 0; f < 100; f++) a.update(1 / 30, 100 + f / 30, { x: 0, z: 14 + f * 0.1 }, 0, 3, 0); };
+
+    it('the ticket bell\'s ring: 100 frames never read the page address, and its colour follows the switch', () => {
+      const n = hourWith(true);
+      const ring = () => { const { f, pts } = mk({ offset: 0 }); f.cue('bell', -5.7, 40); f.update(1 / 30, 200, 0); return hexAt(pts, 16 + FEST.note.n + 1); }; // (after the still dressing, the notes and the bell itself)
+      setCuesForced(null);
+      const { f } = mk({ offset: 0 }); const reads = addressReads();
+      for (let i = 0; i < 100; i++) { f.cue('note'); f.cue('bell', -5.7, 40); f.update(1 / 30, n * 3600 + 2 + i / 30, 1, { x: 2, z: 9 }); }
+      expect(reads()).toBe(0);
+      setCuesForced(false); expect(ring()).toBe(0xfff0c0);
+      setCuesForced(true); expect(ring()).toBe(0xffffff);
+    });
+    it('the paper scraps: 100 frames never read the page address, and their colour follows the switch', () => {
+      setFairSeason('summer'); // no petals or leaves among the kicked bits
+      const scraps = () => { const sc = new THREE.Scene(); const a = createFairAlive({ scene: sc, fest: false }); walk(a); const pts = sc.getObjectByName('fair:bits'); return Array.from({ length: a.counts.bits }, (_, i) => hexAt(pts, i)); };
+      setCuesForced(null);
+      const a = createFairAlive({ scene: new THREE.Scene() }); const reads = addressReads();
+      walk(a); expect(reads()).toBe(0);
+      setCuesForced(false); const off = scraps();
+      setCuesForced(true); const on = scraps();
+      const slots = off.flatMap((hex, i) => (hex === 0xfff0c8 ? [i] : [])); // the same walk, so the same slots hold the scraps
+      expect(slots.length).toBeGreaterThan(0);
+      for (const i of slots) expect(on[i]).toBe(0xffffff);
+      expect(on).not.toContain(0xfff0c8);
     });
   });
 
