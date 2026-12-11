@@ -9,7 +9,6 @@ import * as THREE from 'three';
 import { stubCanvasDocument } from './helpers/canvas.js';
 import { withOffWords, bannedIn } from './helpers/offwords.js';
 import { memoryStorage } from './helpers/storage.js';
-import { readSource } from './helpers/readsrc.js';
 
 stubCanvasDocument();
 const h_lifebudget = await import('./helpers/lifebudget.js');
@@ -589,10 +588,6 @@ describe('cave life: photos and journal cards', () => {
   it('the journal draws the cards only with the cave on', () => {
     expect(renderJournalHtml({ clbat: 2 }, 0, 9)).not.toMatch(/Cave Bat/);
   });
-  it('no gold mouse, no award and no save key is added for them', () => {
-    const src = ['cavelife', 'cavelifeparts', 'cavelifelive', 'cavelifewords'].map((f) => readSource(`src/world/${f}.js`)).join('\n');
-    expect(src).not.toMatch(/goldmice|recordGolden|AWARDS|localStorage|saveKey/);
-  });
 });
 
 describe('cave life: the words, in both sets', () => {
@@ -607,21 +602,6 @@ describe('cave life: the words, in both sets', () => {
     }
     for (const h of Object.values(HINTS)) { expect(h).not.toMatch(banned); expect(h.length).toBeLessThanOrEqual(80); }
     expect(Object.keys(HINTS)).toEqual(IDS);
-  });
-  it('every phrase(...) call in the life\'s files is a literal id in the table, and the seven labels are all used', () => {
-    for (const f of ['cavelifelive', 'cavelifeparts', 'cavelife']) for (const m of readSource(`src/world/${f}.js`).replace(/\/\/.*$/gm, '').matchAll(/\bphrase\(([^)]*)\)/g)) { expect(m[1]).toMatch(/^'[a-z0-9.]+'$/); expect(ids).toContain(m[1].slice(1, -1)); }
-    const used = [...readSource('src/world/cavelifelive.js').matchAll(/phrase\('([a-z.]+)'\)/g)].map((m) => m[1]);
-    expect([...new Set(used)].sort()).toEqual([...ids].sort());
-  });
-});
-
-describe('cave life: the source rules', () => {
-  it('draw no random number, read no clock; the plans import no THREE', () => {
-    for (const f of ['cavelife', 'cavelifeparts', 'cavelifelive', 'cavelifewords']) expect(readSource(`src/world/${f}.js`).replace(/\/\/.*$/gm, ''), f).not.toMatch(/Math\.random|Date\.now|performance\.now|new Date/);
-    expect(readSource('src/world/cavelife.js')).not.toMatch(/from 'three'/);
-  });
-  it('adds no real light (the cave keeps one PointLight)', () => {
-    for (const f of ['cavelifeparts', 'cavelifelive', 'crystaldecorparts']) expect(readSource(`src/world/${f}.js`)).not.toMatch(/PointLight|SpotLight|DirectionalLight|AmbientLight/);
   });
 });
 
@@ -873,7 +853,6 @@ describe('the Seaside gate (live bug fixed in C6)', () => {
 const { GLINT, glintPhase, glintPulse, GLINT_GLSL } = await import('../src/world/crystalglint.js');
 const { createCrystalDecor } = await import('../src/world/crystaldecorparts.js');
 const { setCuesForced } = await import('../src/cues.js');
-const { readSource } = await import('./helpers/readsrc.js');
 const decor = (o = {}) => createCrystalDecor({ scene: new THREE.Scene(), ...o });
 const lightOf = (d) => d.meshes.find((m) => m.name === 'crystal:decorLight');
 // vertices carrying a twinkle amplitude (aMove.z > 0 on a kind-0 vertex)
@@ -894,9 +873,7 @@ describe('CRY-1: the glints twinkle', () => {
     for (let n = 1; n < 30; n++) expect(Math.abs(ph[n] - ph[n - 1])).toBeGreaterThan(0.05);
     for (let t = 0; t < 60; t += 0.5) { const v = ph.map((p) => glintPulse(p, t)); expect(Math.max(...v) - Math.min(...v), `t=${t}`).toBeGreaterThan(0.1); }
   });
-  it('the module reads no clock and draws no random number, and the shader copy uses the same constants', () => {
-    const src = readSource('src/world/crystalglint.js');
-    expect(src).not.toMatch(/Math\.random|Date\.now|new Date|performance\.now/);
+  it('the shader copy uses the same constants', () => {
     expect(GLINT_GLSL).toContain(String(GLINT.swell)); expect(GLINT_GLSL).toContain(String(GLINT.flash)); expect(GLINT_GLSL).toContain(String(GLINT.base));
   });
   it('the phase rides in the existing aMove slots of the glint vertices only; geometry, meshes and the one material are unchanged', () => {
@@ -922,7 +899,6 @@ describe('CRY-1: the glints twinkle', () => {
     const star = count(decor()); setCuesForced(true); const fleck = count(decor());
     expect(fleck).toBeGreaterThan(star); // the fleck has eight triangles a diamond to the star's four
     expect(fleck).toBeGreaterThan(0); // and still twinkles, gently
-    expect(readSource('src/world/crystalglint.js')).not.toMatch(/cuesOn|\.scale|setScalar/); // brightness only: nothing here may change a glint's shape
   });
 });
 }

@@ -28,6 +28,8 @@ async function serve(place, port, out) {
     return `PICTURE: ${file}\n\n${describeLook(look)}`;
   };
   createServer((req, res) => {
+    res.setHeader('Content-Type', 'text/plain; charset=utf-8'); // plain text: an error that echoes the request is never read as a page
+    res.setHeader('X-Content-Type-Options', 'nosniff');
     const argv = JSON.parse(decodeURIComponent((req.url ?? '/').slice(1)) || '[]');
     queue = queue.then(() => answer(argv)).then((text) => res.end(text), (e) => res.end(`error: ${e.message}`));
   }).listen(port, '127.0.0.1', () => console.log(`ready: ${place} on port ${port}, pictures in ${out}`));

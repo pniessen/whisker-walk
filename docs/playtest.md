@@ -41,3 +41,8 @@ Add its job to `places.mjs`. Check the step kinds read well in `report.mjs`.
 - One run is one sample. Run again before believing that a barrier is gone.
 - The player sees still pictures, so it misses movement. Ambient place sounds made directly with Web Audio have no caption.
 - It reads better and more patiently than a young child: a pass is weak evidence, a barrier is strong enough to look at.
+
+## Which account pays
+
+The player runs on the signed-in Claude plan. The runner removes any API key, auth token or other endpoint from the player's
+environment, so a run never bills API credits. If `claude` is not signed in on that machine, the run fails and says so.

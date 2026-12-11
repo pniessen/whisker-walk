@@ -33,6 +33,12 @@ export function playerArgs({ model, mcpConfig, system, maxUsd }) {
     '--max-budget-usd', String(maxUsd), '--output-format', 'stream-json', '--verbose'];
 }
 
+/** The player's environment. No API key or other endpoint is passed on, so a run uses the signed-in Claude plan and never bills API credits. */
+export function playerEnv(env) {
+  const kept = Object.fromEntries(Object.entries(env).filter(([k]) => !/^ANTHROPIC_(API_KEY|AUTH_TOKEN|BASE_URL)$/.test(k)));
+  return { ...kept, MCP_TIMEOUT: '180000', MCP_TOOL_TIMEOUT: '300000', CLAUDE_CODE_DISABLE_AUTO_MEMORY: '1' };
+}
+
 /** From the player's stream: the tools it was given, and what it spent. */
 export function readStream(text) {
   let tools = /** @type {string[] | null} */ (null);
@@ -57,7 +63,7 @@ async function playOne(place, { model, maxUsd }, outDir) {
   const mcpConfig = join(outDir, 'mcp.json');
   writeFileSync(mcpConfig, JSON.stringify({ mcpServers: { game: { command: process.execPath, args: [join(HERE, 'mcp.mjs')], env: { PT_PLACE: place, PT_OUT: outDir } } } }));
   const system = readFileSync(join(HERE, 'player.md'), 'utf8');
-  const child = spawn('claude', playerArgs({ model, mcpConfig, system, maxUsd }), { cwd: empty, stdio: ['ignore', 'pipe', 'pipe'], env: { ...process.env, MCP_TIMEOUT: '180000', MCP_TOOL_TIMEOUT: '300000', CLAUDE_CODE_DISABLE_AUTO_MEMORY: '1' } });
+  const child = spawn('claude', playerArgs({ model, mcpConfig, system, maxUsd }), { cwd: empty, stdio: ['ignore', 'pipe', 'pipe'], env: playerEnv(process.env) });
   let out = '', err = '';
   child.stdout.on('data', (d) => { out += d; writeFileSync(join(outDir, 'player.ndjson'), out); });
   child.stderr.on('data', (d) => { err += d; });

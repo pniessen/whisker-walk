@@ -6,7 +6,7 @@ import vm from 'node:vm';
 import { createJudge, STUCK_AFTER } from '../scripts/playtest/judge.mjs';
 import { describeLook, parseKeys, tally } from '../scripts/playtest/game.mjs';
 import { TOOLS } from '../scripts/playtest/session.mjs';
-import { parseArgs, playerArgs, readStream } from '../scripts/playtest/run.mjs';
+import { parseArgs, playerArgs, playerEnv, readStream } from '../scripts/playtest/run.mjs';
 import { report } from '../scripts/playtest/report.mjs';
 import { cueCaption, install } from '../src/playtestseam.js';
 import { CUE_VOICES } from '../src/jobs/cuesound.js';
@@ -79,6 +79,12 @@ describe('the player\'s isolation', () => {
     expect(args).toContain('--strict-mcp-config');
     expect(args[args.indexOf('--permission-mode') + 1]).toBe('dontAsk');
     expect(args[args.indexOf('--allowedTools') + 1].split(',')).toEqual(TOOLS.map((t) => `mcp__game__${t.name}`));
+  });
+  it('runs on the signed-in plan: no API key or other endpoint is passed on from the shell', () => {
+    const env = playerEnv({ PATH: '/bin', ANTHROPIC_API_KEY: 'dummy', ANTHROPIC_AUTH_TOKEN: 'dummy', ANTHROPIC_BASE_URL: 'https://example.invalid' });
+    expect(Object.keys(env).filter((k) => k.startsWith('ANTHROPIC_'))).toEqual([]);
+    expect(env.PATH).toBe('/bin');
+    expect(env.MCP_TIMEOUT).toBe('180000');
   });
   it('is told nothing about steps, judges or the code', () => {
     const said = `${readFileSync(new URL('../scripts/playtest/player.md', import.meta.url), 'utf8')}${JSON.stringify(TOOLS)}`;

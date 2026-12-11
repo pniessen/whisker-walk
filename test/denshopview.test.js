@@ -575,6 +575,30 @@ describe('den shop: from the home screen and the pad (M4)', () => {
     expect(t.sheet.cls.has('den-home')).toBe(false);
   });
 
+  for (const id of ['btn-visit-den', 'btn-my-den']) {
+    it(`Done gives focus back to #${id}, found again after the home screen is redrawn`, () => {
+      const t = homeRig();
+      expect(t.sheet.attrs['aria-modal']).toBe('true');
+      const fresh = { focus: vi.fn() };
+      t.doc.getElementById = (x) => (x === id && t.closed.mock.calls.length ? fresh : null);
+      t.doc.activeElement = { id };
+      t.view.openHome({});
+      t.doc.activeElement = { id: '' }; // Done now has it
+      t.tapAttr('data-den-done');
+      expect(fresh.focus).toHaveBeenCalledTimes(1);
+    });
+  }
+
+  it('Walk in does not pull focus back to the home screen', () => {
+    const t = homeRig();
+    const focus = vi.fn();
+    t.doc.getElementById = () => ({ focus });
+    t.doc.activeElement = { id: 'btn-my-den' };
+    t.view.openHome({});
+    t.tapAttr('data-den-walk-in');
+    expect(focus).not.toHaveBeenCalled();
+  });
+
   it('Walk in closes the sheet, then walks in; a den walk opens the plain panel with no Walk in', () => {
     const t = homeRig();
     const go = vi.fn(() => expect(t.view.isOpen).toBe(false));
