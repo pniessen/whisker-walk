@@ -1,0 +1,41 @@
+{
+ "id": "story-fair",
+ "runs": [
+  {
+   "n": 1,
+   "date": "2026-12-11",
+   "result": "stuck",
+   "stuck": [
+    1
+   ],
+   "why": "",
+   "done": false,
+   "actions": 47,
+   "steps": [
+    {
+     "step": 0,
+     "kind": "find",
+     "result": "confused",
+     "actions": 22
+    }
+   ],
+   "barriers": [
+    {
+     "step": 1,
+     "kind": "story",
+     "meant": null,
+     "think": "Go to Sardine for the third hello.",
+     "see": "Sardine the cat is just behind me, bottom left.",
+     "screen": "WORDS ON THE SCREEN:\n- 567\n- The Fairground\n- ○ Say hello to 3 cats — 2/3\n- Walk up to a cat. Press E.\n- ○ Dig up a treasure\n- ○ Pick up 2 treasures — 1/2\n- ←↑↓→/WASD move · Space jump · E do it · V meow · C photo · Esc pause\n- 🦘\n- 🌊\n- 👃\n- 🐱\n\nSOUNDS SINCE YOUR LAST TURN:\n- (none)",
+     "tries": "hold w 2.5, turn right 35, hold w 1.5, hold w 2.2, hold w 1, press e, wait 2, press e, wait 4, hold s+a 0.5",
+     "picture": "story-fair-step2.jpg",
+     "gate": [],
+     "holding": null,
+     "otherJob": null
+    }
+   ],
+   "pageErrors": [],
+   "error": null
+  }
+ ]
+}
