@@ -365,6 +365,8 @@ describe('the paw wipe after a sneeze', () => {
     expect(worst(LEFT, looking(1, 9))).toBe(0);
     expect(worst(LEFT, looking(1, 1))).toBe(0); // the sneeze itself was held back: no wipe, though the look is over
     expect(worst(LEFT, { state: () => 'requestPet' })).toBe(0);
+    // sat through the sneeze, then stood: still none (the legs are compared to the same standing cat)
+    expect(worst(LEFT, { state: (q) => (q < 1 ? 'requestPet' : 'follow') })).toBe(0);
     expect(worst(LEFT, { speed: () => 1.5 })).toBe(0);
     expect(worst(LEFT, { before: (q, a, b) => { a.userData.rideDo = b.userData.rideDo = () => {}; } })).toBe(0);
     // walking off part-way ends it: it does not come back when she stops

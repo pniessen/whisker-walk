@@ -279,7 +279,7 @@ function sneeze(cat, parts, seed, t, w, standing) {
     return;
   }
   if (looking > 0.01) return;
-  ud.sneezed = t;
+  ud.sneezed = standing ? t : -Infinity; // a sneeze sat through gets no wipe
   const side = EV[0] < 0.5 ? -1 : 1;
   const sn = (q - S.wind) / S.snap, st = (q - S.wind - S.snap) / (S.settle - S.wind - S.snap);
   let dip = 0, shake = 0, squeeze = 0.9, flat = 0;
