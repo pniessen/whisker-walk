@@ -38,3 +38,24 @@ Player actions: 18.
 ### Barriers
 
 None.
+
+## Run 3, 2026-12-11: stuck
+
+Job watched: `seaside-quest`. Player: claude-sonnet-5-5 with only the screen, its words and sound captions. The job was NOT finished.
+
+Player actions: 40. 
+
+### Steps
+
+| Step | What it asks | Result | Actions |
+|---|---|---|---|
+| 1 | Find the trouble: walk up to whoever needs help, so the job starts | not finished when the session ended | 40 |
+
+### Barriers
+
+#### Barrier 1: step 1, Find the trouble: walk up to whoever needs help, so the job starts
+- The player believed: People might scratch my head, or need help.
+- The player saw: People and a cart over by the sea. Errand: head scratch.
+- Last tries: hold w 0.8, press e, turn right 40, hold w 0.7, turn right 60, hold w 0.5, turn right 50, hold w 0.4, press e, hold w 4
+- The judge could not move the game past this step.
+- Picture: ![barrier 1](../pictures/seaside-quest-step1.jpg)
