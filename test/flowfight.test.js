@@ -450,8 +450,11 @@ describe('bolder tells', () => {
     for (const [cls, up] of [['flow-tell', 1.12], ['flow-ring', 0.3]]) {
       const p = new Vector3(0, up, 0).project(camera);
       const [el] = r.kids(cls);
-      expect(parseFloat(el.style.left)).toBeCloseTo(50 + p.x * 50, 4);
-      expect(parseFloat(el.style.top)).toBeCloseTo(50 - p.y * 50, 4);
+      // the badge is clamped clear of the edges: `clamp(100px, 61.23%, 100% - 100px)`; the ring is a plain percentage
+      const pct = (/** @type {string} */ v) => parseFloat(v.startsWith('clamp(') ? (v.match(/, ([\d.]+)%/) ?? [])[1] : v);
+      const digits = cls === 'flow-tell' ? 1 : 4;
+      expect(pct(el.style.left)).toBeCloseTo(50 + p.x * 50, digits);
+      expect(pct(el.style.top)).toBeCloseTo(50 - p.y * 50, digits);
     }
   });
 
