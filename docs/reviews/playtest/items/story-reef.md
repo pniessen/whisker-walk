@@ -1,0 +1,34 @@
+# story-reef: Marlo's story (reef)
+
+## Run 1, 2026-12-11: stuck
+
+Job watched: `story-reef`. Player: claude-sonnet-5-5 with only the screen, its words and sound captions. The job was finished (blocked steps were moved on by the judge).
+
+Player actions: 97. 
+
+### Steps
+
+| Step | What it asks | Result | Actions |
+|---|---|---|---|
+| 1 | Find the trouble: walk up to whoever needs help, so the job starts | done unaided | 6 |
+| 2 | The story's next step | done unaided | 9 |
+| 3 | The story's next step | **BLOCKED** | 25 |
+| 4 | The story's next step | **BLOCKED** | 25 |
+| 5 | The story's next step | done unaided | 2 |
+| 6 | The story's next step | done after confusion | 23 |
+| 7 | The story's next step | done unaided | 3 |
+| 8 | The story's next step | done unaided | skipped over |
+
+### Barriers
+
+#### Barrier 1: step 3, The story's next step
+- The player believed: Now the shell. Look left for the arrow or ledge.
+- The player saw: Found a golden mouse! Big sparkles to my left.
+- Last tries: wait 3, turn right 35, press v, hold w+space 3.5, hold space+w 2, hold space+w 3, turn left 90, turn left 75, hold space+w 2.2, turn left 70
+- Picture: ![barrier 1](../pictures/story-reef-step3.jpg)
+
+#### Barrier 2: step 4, The story's next step
+- The player believed: Turn a bit to make the arrow show.
+- The player saw: Meowed.
+- Last tries: turn right 90, hold w+space 3.5, press v, turn right 50, turn right 110, turn right 100, turn right 90, hold w 2.5, press v, turn left 45
+- Picture: ![barrier 2](../pictures/story-reef-step4.jpg)
