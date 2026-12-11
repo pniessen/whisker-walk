@@ -108,6 +108,43 @@
    ],
    "pageErrors": [],
    "error": null
+  },
+  {
+   "n": 4,
+   "date": "2026-12-11",
+   "wish": "Mochi wants to explore",
+   "result": "stuck",
+   "stuck": [
+    1
+   ],
+   "why": "",
+   "done": false,
+   "actions": 28,
+   "steps": [
+    {
+     "step": 0,
+     "kind": "find",
+     "result": "unaided",
+     "actions": 3
+    }
+   ],
+   "barriers": [
+    {
+     "step": 1,
+     "kind": "story",
+     "meant": null,
+     "think": "The empty star is one place Mochi has not seen with me. Turn around to go there.",
+     "see": "Sunny now! Mochi is following again. The empty star is at the top of the map, behind me.",
+     "screen": "WORDS ON THE SCREEN:\n- 581\n- City Park\n- ○ Knock 3 things over — 0/3\n- Walk up to a pot or a bin. Press E.\n- ○ Pick up 2 treasures — 0/2\n- ✓ Spot 4 animals — 4/4\n- ←↑↓→/WASD move · Space jump · E do it · V meow · C photo · Esc pause\n- 🦘\n- 🌊\n- 👃\n- 🐱\n\nSOUNDS SINCE YOUR LAST TURN:\n- a trill (×2)",
+     "tries": "wait 3, turn left 150, hold up 1.2, hold right 0.8, turn right 35, hold up 1, turn right 30, hold up 0.8, hold up 1.8, turn right 150",
+     "picture": "story-mochi-hush-step2-wish.jpg",
+     "gate": [],
+     "holding": null,
+     "otherJob": null
+    }
+   ],
+   "pageErrors": [],
+   "error": null
   }
  ]
 }

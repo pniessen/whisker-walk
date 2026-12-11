@@ -65,3 +65,27 @@ Player actions: 33.
 - Last tries: hold w 2.2, hold w+space 1.2, hold w+space 2, hold d 2, turn left 45, hold s 0.6, hold d 0.9, hold a 0.3, hold w 2.2, hold w 1.5
 - The judge could not move the game past this step.
 - Picture: ![barrier 1](../pictures/story-mochi-hush-step2.jpg)
+
+## Run 4, 2026-12-11: stuck
+
+Job watched: `story-mochi-hush`. Player: claude-sonnet-5-5 with only the screen, its words and sound captions. The job was NOT finished.
+
+The player's wish: “Mochi wants to explore”.
+
+Player actions: 28. 
+
+### Steps
+
+| Step | What it asks | Result | Actions |
+|---|---|---|---|
+| 1 | Find the trouble: walk up to whoever needs help, so the job starts | done unaided | 3 |
+| 2 | The story's next step | not finished when the session ended | 25 |
+
+### Barriers
+
+#### Barrier 1: step 2, The story's next step
+- The player believed: The empty star is one place Mochi has not seen with me. Turn around to go there.
+- The player saw: Sunny now! Mochi is following again. The empty star is at the top of the map, behind me.
+- Last tries: wait 3, turn left 150, hold up 1.2, hold right 0.8, turn right 35, hold up 1, turn right 30, hold up 0.8, hold up 1.8, turn right 150
+- The judge could not move the game past this step.
+- Picture: ![barrier 1](../pictures/story-mochi-hush-step2-wish.jpg)
