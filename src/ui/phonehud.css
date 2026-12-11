@@ -41,5 +41,12 @@ html.phone .hud-job.tap::before { content: ''; position: absolute; left: 0; righ
 /* 6b. One message at a time: the job box waits (hidden, not cancelled) while a story card or a toast shows, and is back when they go. */
 html.phone:has([data-story-card]:not([style*="display: none"])) .hud-job, html.phone:has(#hud-toasts > .toast) .hud-job { visibility: hidden !important; }
 
+/* 6c. One voice at a time, for the furniture too: while a story card or a new-skill pill is up, the goals pill, the skill badges, the map's caption and the job box wait (hidden, not removed); during a pill the direction line, hint and toasts wait as well. They are back when the card or pill goes (docs/superpowers/specs/2026-12-09-phone-small-screen-design.md R1). */
+html.phone:has([data-story-card]:not([style*="display: none"]), .skill-unlock) :is(#hud-goals, #hud-badges, #hud-area, .hud-job) { visibility: hidden !important; }
+html.phone:has(.skill-unlock) :is([data-guide-line], #hud-hint, #hud-toasts) { visibility: hidden !important; }
+
+/* 6d. Sideways (under 500 px tall) the job box is one line of words, at most 62vw wide, not a strip across the screen (R4). */
+@media (max-height: 500px) { html.phone .hud-job:not(.hidden) { max-width: min(62vw, 400px) !important; } html.phone .hud-job .job-head { -webkit-line-clamp: 1 !important; } }
+
 /* 7. A short phone (under 700 px tall) gets a 72 px map. */
 @media (max-height: 700px) { html.phone body.touch-mode { --map-size: 72px; } }
