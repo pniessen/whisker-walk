@@ -21,6 +21,14 @@ describe('phonehud.css', () => {
     expect(preludes.length).toBeGreaterThan(10);
     for (const p of preludes) for (const sel of topLevel(p)) expect(sel.startsWith('html.phone'), sel).toBe(true);
   });
+  it('keeps the skill card\'s kicker and feat for a screen reader: it undoes the display:none of style.css, and hides them from the eye only', () => {
+    const style = readFileSync(new URL('../src/style.css', import.meta.url), 'utf8');
+    expect(style).toContain('.skill-unlock-kicker, .skill-unlock-feat { display: none; }'); // the narrow-window rule, which a phone gets too
+    const mine = /html\.phone \.skill-unlock-kicker, html\.phone \.skill-unlock-feat \{([^}]*)\}/.exec(css)?.[1] ?? '';
+    expect(mine).toMatch(/(?:^|;)\s*display: block\b/); // (display:none drops a box from the accessibility tree)
+    expect(mine).toMatch(/position: absolute[^}]*clip-path: inset\(50%\)/);
+    expect(mine).not.toMatch(/visibility: hidden|display: none/);
+  });
   it('is loaded lazily, on a phone only, at boot and again at each walk start, and a failed download is caught (ui/phonesheetload.js)', () => {
     const load = readSource('../src/ui/phonesheetload.js');
     expect(load).toContain("if (getProfile() != 'phone') return null;");
