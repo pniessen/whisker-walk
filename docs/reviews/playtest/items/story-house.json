@@ -29,6 +29,35 @@
    ],
    "pageErrors": [],
    "error": null
+  },
+  {
+   "n": 2,
+   "date": "2026-12-11",
+   "result": "stuck",
+   "stuck": [
+    0
+   ],
+   "why": "",
+   "done": false,
+   "actions": 25,
+   "steps": [],
+   "barriers": [
+    {
+     "step": 0,
+     "kind": "find",
+     "meant": null,
+     "think": "Maybe I should take a photo, like the drawing.",
+     "see": "The view looks a lot like the drawing: chair, lamp, window with moon, books. Jumping didn't do anything.",
+     "screen": "WORDS ON THE SCREEN:\n- 520\n- ○ Find 2 things in the new rooms — 0/2\n- Visit the rooms past the parlour. Lie in a sunny patch.\n- ○ Play with a yarn ball\n- ○ Sit in a box\n- ←↑↓→/WASD move · Space jump · E do it · V meow · C photo · Esc pause\n- ·\n- 📷 click to snap · C to lower\n- 🦘\n- 🌊\n- 👃\n- 🐱\n\nSOUNDS SINCE YOUR LAST TURN:\n- a whisker ping (×3)",
+     "tries": "press e, wait 1.5, hold d 0.5, hold s 0.6, hold a+w+space 0.7, turn left 70, hold a+space 0.5, hold s 0.4, hold d+space 0.4, press c",
+     "picture": "story-house-step1.jpg",
+     "gate": [],
+     "holding": null,
+     "otherJob": null
+    }
+   ],
+   "pageErrors": [],
+   "error": null
   }
  ]
 }

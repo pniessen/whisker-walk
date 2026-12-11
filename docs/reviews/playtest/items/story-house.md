@@ -20,3 +20,24 @@ Player actions: 25.
 - Last tries: hold a 0.8, hold w+d 0.5, press v, hold d 0.8, hold d+space 0.4, hold a+s+space 0.4, hold s+space 0.7, hold a+w 1, hold s 2.5, turn left 180
 - The judge could not move the game past this step.
 - Picture: ![barrier 1](../pictures/story-house-step1.jpg)
+
+## Run 2, 2026-12-11: stuck
+
+Job watched: `story-house`. Player: claude-sonnet-5-5 with only the screen, its words and sound captions. The job was NOT finished.
+
+Player actions: 25. 
+
+### Steps
+
+| Step | What it asks | Result | Actions |
+|---|---|---|---|
+| 1 | Find the trouble: walk up to whoever needs help, so the job starts | not finished when the session ended | 25 |
+
+### Barriers
+
+#### Barrier 1: step 1, Find the trouble: walk up to whoever needs help, so the job starts
+- The player believed: Maybe I should take a photo, like the drawing.
+- The player saw: The view looks a lot like the drawing: chair, lamp, window with moon, books. Jumping didn't do anything.
+- Last tries: press e, wait 1.5, hold d 0.5, hold s 0.6, hold a+w+space 0.7, turn left 70, hold a+space 0.5, hold s 0.4, hold d+space 0.4, press c
+- The judge could not move the game past this step.
+- Picture: ![barrier 1](../pictures/story-house-step1.jpg)
