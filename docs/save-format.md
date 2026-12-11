@@ -24,6 +24,7 @@ Decided by the owner on 2026-12-05 (review items A and G, `docs/engineering-revi
    Then add the format's line to the log below, naming each new top-level key in backticks, or saying "No new top-level key" (`test/saveformat.test.js` compares the two).
 3. `test/saveformat.test.js` fails a new top-level key whose format was not bumped (the fresh save's keys must equal the entry for `SAVE_FORMAT`).
 4. The new key still needs a merge rule (`src/catmerge.js`) and a sentinel (`test/savekeys.test.js`), as before.
+5. Add `test/fixtures/saves/corpus/format-NN.json`: a made-up save of the new format, written by this build and holding the new things (never a real child's save). `test/savecorpus.test.js` fails without it, and holds every older file to loading whole. Never edit an older file.
 
 A new catalogue id with no new key (a new accessory in `CATALOG`) is also a bump: the test cannot see it, so it is on the author.
 
