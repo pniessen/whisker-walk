@@ -10,6 +10,7 @@
 // A finished step changes the world: a burst of confetti where it was done, the character there waves, and a carried thing is drawn big enough to see.
 import { openStep } from '../cueladder.js';
 import { RING_NEAR, burst, callRings, pawTrail, pillar, twinkle, widest } from '../cuemarks.js';
+import { trailRoute } from '../trailroute.js';
 
 /** @typedef {{ x: number, y?: number, z: number }} Pt */
 /** @typedef {{ group?: { position: Pt, visible?: boolean }, call?: () => void, faceTo?: (p: Pt) => void }} Actor */
@@ -200,7 +201,7 @@ export function createCueJob(/** @type {{ scene: SceneLike, reduced?: boolean }}
         trail: () => {
           dropTrail();
           const c = k.session.cat.position, t = now.goal, n = Math.max(3, Math.min(10, Math.round(flat(c, t) / 1.5)));
-          trail = pawTrail({ x: c.x, y: k.groundY ? k.groundY(c.x, c.z) : 0, z: c.z }, t, { steps: n, place: recipe.place });
+          trail = pawTrail({ x: c.x, y: k.groundY ? k.groundY(c.x, c.z) : 0, z: c.z }, t, { steps: n, ...trailRoute(recipe.place, c, t) });
           k.scene.add(trail.obj);
           trailLeft = TRAIL_SECONDS;
         },

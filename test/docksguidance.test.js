@@ -10,7 +10,8 @@ vi.mock('../src/jobs/kindslive.js', async (importOriginal) => {
   return { ...actual, registerStepFx: (name, f) => { fx[name] = f; actual.registerStepFx(name, f); } }; // (keeps hold of the effects to try one)
 });
 
-import { trailVia, pawTrail } from '../src/cuemarks.js';
+import { pawTrail } from '../src/cuemarks.js';
+import { trailVia, trailRoute } from '../src/trailroute.js';
 import { openStep } from '../src/cueladder.js';
 import { setCuesForced } from '../src/cues.js';
 import { createStoryCues } from '../src/placestory/cuestory.js';
@@ -55,7 +56,7 @@ describe('the paw trail goes over a bridge', () => {
   it('has no print in the canal, whichever bank she starts on', () => {
     for (const from of [{ x: 12, z: 12 }, { x: -20, z: 8 }, { x: 25, z: 5 }]) {
       for (const to of [{ x: 11, z: -31.5 }, { x: -16, z: -12 }]) {
-        const t = pawTrail(from, to, { place: 'docks' });
+        const t = pawTrail(from, to, trailRoute('docks', from, to));
         for (const m of t.obj.children) expect(wet(m.position), `${m.position.x}, ${m.position.z}`).toBe(false);
         t.dispose();
       }
