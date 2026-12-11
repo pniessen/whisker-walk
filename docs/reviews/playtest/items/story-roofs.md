@@ -62,3 +62,26 @@ Player actions: 25.
 - Last tries: hold a+s 0.8, hold w 1.5, hold s 1.2, hold d 0.2, hold w 1, hold s 0.5, hold a+space 0.5, hold space+a+w 0.7, hold s 1.1, turn right 30
 - The judge could not move the game past this step.
 - Picture: ![barrier 1](../pictures/story-roofs-step1.jpg)
+
+## Run 4, 2026-12-11: stuck
+
+Job watched: `story-roofs`. Player: claude-sonnet-5-5 with only the screen, its words and sound captions. The job was NOT finished.
+
+The player's wish: “The Magpie’s Stash”.
+
+Player actions: 60. 
+
+### Steps
+
+| Step | What it asks | Result | Actions |
+|---|---|---|---|
+| 1 | Find the trouble: walk up to whoever needs help, so the job starts | not finished when the session ended | 60 |
+
+### Barriers
+
+#### Barrier 1: step 1, Find the trouble: walk up to whoever needs help, so the job starts
+- The player believed: Go ahead toward the pin and look for a way up.
+- The player saw: A sparkle and pink ball just ahead-left, tall yellow house behind. Pin straight ahead.
+- Last tries: hold up 0.8, hold up+space 1.5, hold left+space 0.9, hold left+space 1, turn left 90, hold up+space 0.9, hold left 0.5, hold up+space 1, turn right 90, hold up+left 0.8
+- The judge could not move the game past this step.
+- Picture: ![barrier 1](../pictures/story-roofs-step1-wish.jpg)
