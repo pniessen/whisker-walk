@@ -25,7 +25,7 @@ export const BOARD = Object.freeze({
   leanEase: 8,
   uphillSlow: 0.15, // as walking (src/player.js UPHILL_SLOW)
   downhillGain: 0.1, // the cap downhill, over top speed
-  bumpOfRun: 0.7, // times her run: this fast or faster, a bump is a wobble; slower, she slides along
+  bumpOfRun: 0.7, // times her run: this fast or faster, a bump is a wobble; slower, she slides along, and keeps only the speed that carries her along it
   wobbleSeconds: 0.45,
   subStep: 0.25, // m: the longest move between two looks at the world
   maxDt: 0.1,
@@ -125,12 +125,16 @@ function move(/** @type {BoardState} */ s, /** @type {number} */ dist, /** @type
         s.v = 0;
         return true;
       }
-      // slowly: slide along it, as walking does
+      // slowly: slide along it, as walking does. Her speed follows what the board does: none held square against it, most of it on a glancing slide.
+      // The ceiling leaves room for one more step's push, so leaning on a thing never builds up to a bump
       const into = fx * hit.nx + fz * hit.nz;
       const rest = ds * (1 - hit.u);
       nx = hit.x + (fx - into * hit.nx) * rest;
       nz = hit.z + (fz - into * hit.nz) * rest;
-      if (world.blocked(hit.x, hit.z, nx, nz)) { nx = hit.x; nz = hit.z; }
+      let along = Math.hypot(fx - into * hit.nx, fz - into * hit.nz);
+      if (world.blocked(hit.x, hit.z, nx, nz)) { nx = hit.x; nz = hit.z; along = 0; }
+      const push = (BOARD.topSpeedOfRun / BOARD.buildSeconds) * BOARD.maxDt; // of her run: the most one step adds
+      s.v = Math.min(s.v, along * (BOARD.bumpOfRun - push) * s.run);
     }
     if (!ok(nx, nz)) { stop(nx, nz); return false; }
     s.x = nx;
@@ -186,8 +190,7 @@ function fly(/** @type {BoardState} */ s, /** @type {number} */ dt, /** @type {B
     s.v = 0;
     return;
   }
-  s.mode = 'ride';
-  s.v = from.v;
+  s.mode = 'ride'; // (with the take-off's speed, less what a slide along something in the air took)
   if (spin) { s.heading = from.heading + Math.PI; s.fakie = true; }
 }
 
