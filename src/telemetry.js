@@ -14,7 +14,7 @@
 //
 // Limits: at most LIMITS.rows rows a session, at most LIMITS[kind] of each kind; counts and steps go out in batches
 // (with the walk row at the walk's end, or when the page is hidden). The switch is read before every send: off sends
-// nothing, not even the session row. Offline or a failed send: the rows are dropped, never retried.
+// nothing, not even the session row, and what happens while it is off is dropped, never kept for later. Offline or a failed send: the rows are dropped, never retried.
 import { createGapTally } from './perflogcore.js';
 import { PRODUCT, reportBuild } from './logsend.js';
 
@@ -178,12 +178,19 @@ export function createTelemetry({ enabled, send, storage = null, now = () => Dat
     const mem = p?.memoryGB ?? /** @type {NavLike | undefined} */ (globalThis.navigator)?.deviceMemory;
     return { build, device: p?.model ?? '', memoryGB: typeof mem === 'number' ? mem : null, app: isApp, thermal: live.thermal, lowPower: live.lowPower };
   };
-  const save = () => writeState(storage, st);
   const on = () => { try { return enabled() === true; } catch { return false; } };
+  const save = () => { if (on()) writeState(storage, st); };
+
+  /** The switch is off: everything gathered and the stored record go. */
+  function drop() {
+    uses.clear(); warns.clear(); stepAt.clear(); steps = []; walk = null; loadAt = -1;
+    st = { clean: false, crash: false, walk: null };
+    try { storage?.removeItem?.(TELEMETRY_KEY); } catch { /* nothing to remove */ }
+  }
 
   // Out: the switch first, then the per-kind and per-session caps. Rows over a cap are dropped, not queued.
   function out(rows) {
-    if (!on()) { uses.clear(); warns.clear(); steps = []; return 0; }
+    if (!on()) { drop(); return 0; }
     const go = [];
     for (const r of rows) {
       if (!r || sent.rows >= LIMITS.rows || sent[r.kind] >= LIMITS[r.kind]) continue;
@@ -258,9 +265,11 @@ export function createTelemetry({ enabled, send, storage = null, now = () => Dat
   }
 
   return {
+    drop,
     /** The diagnostics tap (src/diagnostics.js setTap): name, detail, wall-clock time. Never throws. */
     tap(name, detail, at = now()) {
       try {
+        if (!on()) return;
         if (name === 'crumb' && typeof detail === 'string') onCrumb(detail, at);
         else if (name === 'use') bump(uses, detail);
         else if (name === 'warn') bump(warns, detail);
@@ -278,6 +287,7 @@ export function createTelemetry({ enabled, send, storage = null, now = () => Dat
       try {
         const p0 = profile();
         if (p0 && THERMAL.includes(p0.thermal)) live = { thermal: p0.thermal, lowPower: p0.lowPower === true };
+        if (!on()) { drop(); return; } // switched off while this chunk was on its way
         const last = readState(storage);
         const prev = previousEnd(last);
         st = { clean: false, crash: false, walk: null };
@@ -298,6 +308,7 @@ export function createTelemetry({ enabled, send, storage = null, now = () => Dat
     /** Each walk frame (src/boot/walkframe.js through the perf log): the clock and the walk (null at home). */
     frame(t, session) {
       try {
+        if (!on()) { walk = null; return; }
         if (!session) { ended = null; if (walk) endWalk('other'); return; }
         if (session === ended) return;
         if (!walk || walk.session !== session) { if (walk) endWalk('other'); startWalk(session, now()); }
