@@ -88,6 +88,94 @@
    ],
    "pageErrors": [],
    "error": null
+  },
+  {
+   "n": 2,
+   "date": "2026-12-11",
+   "result": "stuck",
+   "stuck": [
+    1,
+    2,
+    4
+   ],
+   "why": "",
+   "done": true,
+   "actions": 82,
+   "steps": [
+    {
+     "step": 0,
+     "kind": "find",
+     "result": "unaided",
+     "actions": 2
+    },
+    {
+     "step": 1,
+     "kind": "listen",
+     "result": "blocked",
+     "actions": 25
+    },
+    {
+     "step": 2,
+     "kind": "follow",
+     "result": "blocked",
+     "actions": 25
+    },
+    {
+     "step": 3,
+     "kind": "reach",
+     "result": "unaided",
+     "actions": 1
+    },
+    {
+     "step": 4,
+     "kind": "lead",
+     "result": "blocked",
+     "actions": 25
+    }
+   ],
+   "barriers": [
+    {
+     "step": 1,
+     "kind": "listen",
+     "meant": "Follow the pigeon up. {Act} to climb.",
+     "think": "Jump onto the right wall first, then up to the roof, like a step.",
+     "see": "Low brick walls on both sides, the roof with the pigeon above.",
+     "screen": "WORDS ON THE SCREEN:\n- 510\n- The Rooftops\n- The youngest pigeon got lost on the clock tower and cannot fly home.\n- Follow the pigeon up. Press E to climb.\n- ○\n- ○\n- ○\n- ○\n- ←↑↓→/WASD move · Space jump · E do it · V meow · C photo · Esc pause\n- 🦘\n- 🌊\n- 👃\n- 🐱\n\nSOUNDS SINCE YOUR LAST TURN:\n- a whoosh\n- a soft thud\n- a cat calling (close, ahead or behind)",
+     "tries": "turn left 80, hold w 1.5, hold w 1, turn left 80, hold w 0.6, press e, turn left 90, hold w 1.2, hold a+space 0.5, hold d+space 0.8",
+     "picture": "roofs-pigeon-step2.jpg",
+     "gate": [],
+     "holding": null,
+     "otherJob": null
+    },
+    {
+     "step": 2,
+     "kind": "follow",
+     "meant": "Follow the pigeon to the clock tower.",
+     "think": "Run and jump.",
+     "see": "Stepped back.",
+     "screen": "WORDS ON THE SCREEN:\n- 515\n- The Rooftops\n- The youngest pigeon got lost on the clock tower and cannot fly home.\n- Follow the pigeon to the clock tower.\n- 🕊️\n- ○\n- ○\n- ○\n- E — jump across\n- ←↑↓→/WASD move · Space jump · E do it · V meow · C photo · Esc pause\n- 🦘\n- 🌊\n- 👃\n- 🐱\n\nSOUNDS SINCE YOUR LAST TURN:\n- a whoosh\n- a soft thud\n- a cat calling (close, to your right)",
+     "tries": "hold w 2, hold s 0.4, hold d 0.4, hold w 3, hold w 3, hold w 3, hold w 1.5, hold w+space 0.8, hold s 0.6, hold w+space 1.5",
+     "picture": "roofs-pigeon-step3.jpg",
+     "gate": [],
+     "holding": null,
+     "otherJob": null
+    },
+    {
+     "step": 4,
+     "kind": "lead",
+     "meant": "Walk to the pigeon loft. The chick follows.",
+     "think": "Go along the left side of the tower and look for the sign.",
+     "see": "At the front left corner now.",
+     "screen": "WORDS ON THE SCREEN:\n- 525\n- The Rooftops\n- The youngest pigeon got lost on the clock tower and cannot fly home.\n- Walk to the pigeon loft. The chick follows.\n- 🕊️\n- 🏙️\n- 🐥\n- ○\n- ←↑↓→/WASD move · Space jump · E do it · V meow · C photo · Esc pause\n- 🦘\n- 🌊\n- 👃\n- 🐱\n\nSOUNDS SINCE YOUR LAST TURN:\n- a whisker ping (×3)",
+     "tries": "hold a 0.8, hold a+space 2, turn right 180, hold w 3, hold w+d+space 2, hold s 3.5, press e, hold s 1.5, hold a 1, hold w 1",
+     "picture": "roofs-pigeon-step5.jpg",
+     "gate": [],
+     "holding": null,
+     "otherJob": null
+    }
+   ],
+   "pageErrors": [],
+   "error": null
   }
  ]
 }
