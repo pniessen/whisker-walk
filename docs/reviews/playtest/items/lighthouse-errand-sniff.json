@@ -1,0 +1,34 @@
+{
+ "id": "lighthouse-errand-sniff",
+ "runs": [
+  {
+   "n": 1,
+   "date": "2026-12-11",
+   "result": "stuck",
+   "stuck": [
+    0
+   ],
+   "why": "",
+   "done": false,
+   "actions": 40,
+   "steps": [],
+   "barriers": [
+    {
+     "step": 0,
+     "kind": "find",
+     "meant": null,
+     "think": "Walk there.",
+     "see": "Facing right of the low stair end.",
+     "screen": "WORDS ON THE SCREEN:\n- 592\n- Lighthouse Point\n- ○ Visit 2 special places — 1/2\n- Go to a ☆ on the map.\n- ✓ Spot 4 animals — 4/4\n- ○ Dig up a treasure\n- ←↑↓→/WASD move · Space jump · E do it · V meow · C photo · Esc pause\n- 🦘\n- 🌊\n- 👃\n- 🐱\n\nSOUNDS SINCE YOUR LAST TURN:\n- a whisker ping (×2)",
+     "tries": "turn left 25, hold w 1.2, press e, hold w 1.5, turn left 35, hold w 1, hold w 1.5, turn right 150, turn right 35, hold w 1.8",
+     "picture": "lighthouse-errand-sniff-step1.jpg",
+     "gate": [],
+     "holding": null,
+     "otherJob": null
+    }
+   ],
+   "pageErrors": [],
+   "error": null
+  }
+ ]
+}
