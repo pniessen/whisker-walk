@@ -9,7 +9,6 @@ import { registerEnding } from '../shared.js';
 import { createCatActor, createCritterActor, createAdoptActor } from '../actors.js';
 import { THREE, animateCat, aimHead } from '../tools.js';
 import { buildShaft } from '../fx.js';
-import { cuesOn } from '../../cues.js';
 import { glowMesh, freeProp } from './docksprops.js';
 import {
   MOOR_SCENT, SNIFF_AT, SNIFF_R, SCENT_TRAIL, SCENT_END, POST_ITEMS, POST_PATH, POST_RIVER, ELDER_SLOTS, ELDER_WALK, ELDER_LOOK, FOOD_PILE, MEET, wayPrints,
@@ -249,9 +248,9 @@ const marks = {
       return { m, shown: 0 };
     });
     // a column of light over each post until she has marked it (the two are 18 m apart: one column would not say both)
-    const shafts = POST_ITEMS.map((_, i) => { const p = posts[i], s = buildShaft({ x: p.x, y: gy(k, p.x, p.z), z: p.z }, { reduced: k.reduced, scale: 1.4, boost: 1.9 }); k.scene.add(s.group); return { s, t: 0 }; });
+    const shafts = POST_ITEMS.map((_, i) => { const p = posts[i], s = buildShaft({ x: p.x, y: gy(k, p.x, p.z), z: p.z }, { reduced: k.reduced, scale: 1.4, boost: 1.9, cued: k.cue }); k.scene.add(s.group); return { s, t: 0 }; });
     // a sparkle burst on each post and a pulse ring round it that grows as she comes near
-    const rings = posts.map((p) => { const m = glowMesh(annulus(0.7, 1), 0xfff2c8, 0.8); m.visible = !cuesOn(); m.position.set(p.x, gy(k, p.x, p.z) + 0.08, p.z); k.scene.add(m); return m; });
+    const rings = posts.map((p) => { const m = glowMesh(annulus(0.7, 1), 0xfff2c8, 0.8); m.visible = !k.cue; m.position.set(p.x, gy(k, p.x, p.z) + 0.08, p.z); k.scene.add(m); return m; });
     posts.forEach((p, i) => k.sparkle.show(`post${i}`, atGround(k, p)));
     return { k, h, decals, shafts, rings, posts, t: 0, seen: new Set() };
   },
@@ -405,7 +404,7 @@ const drop = {
     }
     const holding = h.itemId && heldNow(k, h.itemId);
     if (holding && !f.carried) { f.carried = true; k.sparkle.show(`step${h.i}`, atGround(k, FOOD_PILE)); }
-    if (!holding && f.carried) { f.carried = false; k.sparkle.show(`step${h.i}`, atGround(k, f.drop)); }
+    if (!holding && f.carried) { f.carried = false; k.sparkle.hide(`step${h.i}`); } // (kindslive.js marks where it lies)
   },
   exit() {},
 };

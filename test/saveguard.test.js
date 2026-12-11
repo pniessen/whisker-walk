@@ -143,6 +143,25 @@ describe('a linked device whose save key has vanished', () => {
       expect(save.lifetimePoints).toBe(500);
     }
   });
+  it('the next page load takes the cloud\'s choices, not the fresh save\'s defaults', async () => {
+    const srv = server();
+    const chosen = {
+      equipped: { cat: 'black', collar: 'bell' }, area: 'park', den: { owned: ['rug'], placed: { 'rug-spot': 'rug' } },
+      mapMode: 'turn', wordSet: 'on',
+    };
+    srv.payload.save = JSON.parse(JSON.stringify(sanitizeSave({
+      ...GOOD(), ...chosen, changedAt: Date.now() - 1000,
+      unlocked: { cats: ['tabby', 'black'], accessories: ['bell'], areas: ['park'] },
+    })));
+    const st = storageWith(null);
+    device(srv, st); // held: the fresh save is written, nothing is sent
+    const next = device(srv, st);
+    expect(next.progression.state.changedAt).toBe(0);
+    expect(await next.sync.catchUp()).toBe('caught');
+    for (const save of [next.progression.state, JSON.parse(st.getItem(KEY)), srv.payload.save]) {
+      expect(save).toMatchObject({ ...chosen, points: 120, lifetimePoints: 500 });
+    }
+  });
   it('a device with no link and no base is not held and saves as before', () => {
     const st = memoryStorage({}, { removeItem: true });
     const p = createProgression(st);

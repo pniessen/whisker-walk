@@ -3,8 +3,9 @@
 import * as THREE from 'three';
 import { mergeGeometries } from 'three/examples/jsm/utils/BufferGeometryUtils.js';
 import { litMaterial } from '../../render/materials.js';
+import { GULL_JOINTS, gullPieces, gullGeometry } from '../../world/gullshape.js';
 
-const OLDWOOD = 0x6f5a42, DRIFT = 0xc89258, DRIFT2 = 0xb8824c, SAND = 0xc9a466, ROPE = 0x9a7a48, GULL = 0xf4f2ec, WINGTIP = 0x4a4a52, BEAK = 0xe8a030;
+const OLDWOOD = 0x6f5a42, DRIFT = 0xc89258, DRIFT2 = 0xb8824c, SAND = 0xc9a466, ROPE = 0x9a7a48;
 const _c = new THREE.Color();
 
 /** One piece: `geo` turned, moved and tinted. */
@@ -67,8 +68,5 @@ export const sandbar = () => mesh('sandbar', [
   dome(3.2, SAND, [0, 0, 0], [1, 0.2, 0.75]), dome(1.6, 0xe4cd9a, [0.9, 0.2, -0.3], [1, 0.3, 0.9]),
   box(0.7, 0.3, 0.45, 0x5a3a24, [-0.3, 0.68, 0.1], [0.12, 0.5, 0.18]), box(0.08, 0.32, 0.47, 0xd8b050, [-0.3, 0.69, 0.1], [0.12, 0.5, 0.18]),
 ]);
-// a gull, nose along +z, wings out
-export const gull = () => mesh('gull', [
-  gem(0.2, GULL, [0, 0, 0], [0.8, 0.7, 1.9]), gem(0.1, GULL, [0, 0.07, 0.38]), box(0.05, 0.04, 0.14, BEAK, [0, 0.05, 0.52]),
-  ...[-1, 1].flatMap((s) => [box(0.55, 0.025, 0.24, GULL, [s * 0.37, 0.08, 0], [0, 0, s * 0.22]), box(0.28, 0.025, 0.15, WINGTIP, [s * 0.75, 0.13, -0.05], [0, s * 0.25, -s * 0.1])]),
-]);
+// a gull, nose along +z, wings out and legs tucked away (it only ever circles): gullshape.js's, half again its size, its middle at the origin
+export const gull = () => mesh('gull', [gullGeometry({ BufferGeometry: THREE.BufferGeometry, BufferAttribute: THREE.BufferAttribute, Color: THREE.Color }, gullPieces({ far: true }).slice(0, 4), { origin: GULL_JOINTS.body }).scale(1.5, 1.5, 1.5).toNonIndexed()]);

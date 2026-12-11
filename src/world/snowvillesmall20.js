@@ -45,7 +45,7 @@ export function catMew(audio, k = 0, gain = 1) { // one tiny "mew": a short risi
 export const small20Count = count(createSmall20);
 export function createSmall20({ put, audio = null, rung = 'high', motion = true, dry = false }) {
   const lite = rung === 'lite'; const nW = lite ? 1 : SMALL20.windows.length; const nB = lite ? 0 : 2;
-  const o = {}; let N = 0; const take = (k, c) => { o[k] = N; N += c; }; take('win', nW * 3); take('step', 3 + nB);
+  const o = /** @type {Record<string, number>} */ ({}); let N = 0; const take = (k, c) => { o[k] = N; N += c; }; take('win', nW * 3); take('step', 3 + nB);
   const st = { count: N, last: -1, mews: 0, near: new Array(nW).fill(0), up: new Array(nW).fill(0), stepUp: 0, stepAway: 0, stepFled: 0, shown: { win: 0, step: 0 }, pos: { wx: 0, wy: 0, wz: 0, sx: 0, sy: 0, sz: 0 } };
   if (dry) return { count: N, offsets: o, state: st };
   const { P_, rcol, cnt } = slotKit(st, put);

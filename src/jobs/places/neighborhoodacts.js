@@ -7,9 +7,10 @@ import { registerActor, registerStepFx, atGround } from '../kindslive.js';
 import { registerEnding } from '../shared.js';
 import { createCritterActor } from '../actors.js';
 import { buildItemMesh } from '../itemmeshes.js';
+import { buildShaft } from '../fx.js';
 import { THREE, buildCritter, litMaterial } from '../tools.js';
 import { bake, boxTris, prismTris, freeProp, glowMesh } from './docksprops.js';
-import { FEEDER, FEEDER_COLLIDER, SQUIRREL_START, DOG_AT, DOG_LOOKS, GLASSES_AT, FLAP, KEY_AT } from './neighborhooddata.js';
+import { FEEDER, FEEDER_COLLIDER, SQUIRREL_START, DOG_AT, DOG_LOOKS, GLASSES_AT, FLAP, KEY_AT, BOY } from './neighborhooddata.js';
 /** @typedef {import('../../types/jobs.js').XZ} XZ */
 /** @typedef {import('../../types/jobs.js').PlaceActorOpts} PlaceOpts */
 /** @typedef {import('../../types/jobs.js').JobNode} JobNode */
@@ -26,7 +27,7 @@ const BIRD_SCALE = 2.7; // a garden bird is a hand span: this one is about 50 cm
 const SQUIRREL_SCALE = 4;
 const TRAY_Y = 1.48;
 const FLOOR = 0; // the feeder group's own ground level (the group is placed on the ground)
-const BAG_LIFT = 0.17; // the bag in the squirrel's arms, in the squirrel group's own frame
+const BAG_LIFT = 0.115; // the bag in the squirrel's arms, in the squirrel group's own frame
 
 function solid(/** @type {import('../../types/jobs.js').MeshPart[]} */ parts, /** @type {string} */ name) {
   const mesh = new THREE.Mesh(bake(parts), litMaterial(0xffffff, { vertexColors: true, side: THREE.DoubleSide }));
@@ -389,16 +390,65 @@ const hoodFlap = {
   exit(f) { freeProp(f.m); },
 };
 // The key in the yard (step 3 of the gate) gives a faint jingle when she is near.
-/** @typedef {{ k: import('../../types/jobs.js').JobKit; every: number; }} HoodKeyState */
+// In step 2 (no item yet) the key lies there bigger, with a twinkle, so it is seen from the flap.
+/** @typedef {{ k: import('../../types/jobs.js').JobKit; every: number; m: import('three').Object3D | null; }} HoodKeyState */
 /** @type {import('../../types/jobs.js').StepFx<HoodKeyState>} */
 const hoodKey = {
-  enter(/** @type {JobKit} */ k) { return { k, every: 0 }; },
+  enter(/** @type {JobKit} */ k, /** @type {JobStep} */ step) {
+    let m = /** @type {import('three').Object3D | null} */ (null);
+    if (!step?.item) {
+      m = /** @type {import('three').Object3D} */ (buildItemMesh('key'));
+      m.scale.multiplyScalar(2.4);
+      m.position.set(KEY_AT.x, (k.groundY ? k.groundY(KEY_AT.x, KEY_AT.z) : 0) + 0.08, KEY_AT.z);
+      m.traverse((o) => { if (o.isMesh) { o.castShadow = false; o.userData.noCast = true; } });
+      k.scene.add(m);
+    }
+    k.sparkle.show('hood-keyglint', atGround(k, KEY_AT, 0.3));
+    return { k, every: 0, m };
+  },
   update(f, /** @type {number} */ dt, c) {
     f.every -= dt;
     if (f.every <= 0 && Math.hypot(c.x - KEY_AT.x, c.z - KEY_AT.z) < 7) { f.every = 2.4; f.k.cues?.play?.('rattle', { x: KEY_AT.x, y: 0.2, z: KEY_AT.z }, { loop: false, volume: 0.35 }); }
   },
-  exit() {},
+  exit(f) { f.k.sparkle.hide?.('hood-keyglint'); if (f.m) freeProp(f.m); },
 };
+// Step 4 of the gate: the key in her mouth cannot be seen from behind, so a slim column rides on her; and a short look at the boy waving by the gate, from the street side, then back to her own view.
+const BOY_VIEW = [{ x: BOY.x + 2.6, y: 1.5, z: BOY.z + 2.4, lookX: BOY.x - 0.6, lookY: 0.9, lookZ: BOY.z }];
+/** @typedef {{ k: import('../../types/jobs.js').JobKit; s: ReturnType<typeof buildShaft>; t: number; }} HoodHandState */
+/** @type {import('../../types/jobs.js').StepFx<HoodHandState>} */
+const hoodHand = {
+  enter(/** @type {JobKit} */ k) {
+    const s = buildShaft({ x: 0, y: 0, z: 0 }, { reduced: k.reduced, scale: 0.28, boost: 3, height: 2.4, cued: k.cue });
+    k.scene.add(s.group);
+    k.glance?.(BOY_VIEW);
+    return { k, s, t: 0 };
+  },
+  update(f, /** @type {number} */ dt, c) {
+    f.t += dt;
+    f.s.group.position.set(c.x, c.y ?? (f.k.groundY ? f.k.groundY(c.x, c.z) : 0), c.z);
+    f.s.update(f.t, c);
+  },
+  exit(f) { f.s.dispose(); },
+};
+// The gate's leaf: a wooden panel over the flap's board that swings open toward the boy when he takes the key, on a dark opening. Reduced motion: it stands open, still.
+function makeLeaf(/** @type {import('../../types/jobs.js').EndingCtx} */ c) {
+  const y = (c.groundY ? c.groundY(FLAP.x, FLAP.z) : 0) + 0.08, x = FLAP.x + 0.07;
+  const root = new THREE.Group();
+  root.name = 'hood-gate-leaf';
+  const hole = glowMesh(boxTris(0.03, 0.8, 0.96), 0x2b2118, 0.95);
+  hole.position.set(x, y + 0.4, FLAP.z);
+  const pivot = new THREE.Group();
+  pivot.position.set(x + 0.03, y, FLAP.z - 0.48);
+  const leaf = glowMesh(boxTris(0.05, 0.8, 0.94), 0xb88c52, 1);
+  leaf.position.set(0, 0.8 / 2, 0.94 / 2); // (the panel's own middle, hung from the pivot at its foot and its hinge edge)
+  pivot.add(leaf);
+  root.add(hole, pivot);
+  c.scene.add(root);
+  const set = (/** @type {number} */ u) => { pivot.rotation.y = u * 1.45; hole.visible = u > 0.02; };
+  set(c.reduced ? 1 : 0);
+  return { root, set };
+}
+const LEAF_SWING = 1.1;
 
 // The finishes. Glasses: Grandpa bends to take them and puts them on, the dog sleeps on. Gate: the boy takes the key, the gate clicks, he cheers.
 function bendEnding(/** @type {{ who: string, item: string, kneel?: boolean }} */ taken, /** @type {import('../../types/jobs.js').JobPoint} */ chimeAt) {
@@ -424,7 +474,15 @@ function bendEnding(/** @type {{ who: string, item: string, kneel?: boolean }} *
   };
 }
 const glassesEnding = bendEnding({ who: 'grandpa', item: 'hood-glasses', kneel: true }, { x: 16, z: -22 });
-const gateEnding = bendEnding({ who: 'boy', item: 'hood-key', kneel: false }, { x: FLAP.x, y: 0.6, z: FLAP.z });
+const gateTake = bendEnding({ who: 'boy', item: 'hood-key', kneel: false }, { x: FLAP.x, y: 0.6, z: FLAP.z });
+const gateEnding = (/** @type {import('../../types/jobs.js').EndingCtx} */ ctx) => {
+  const inner = gateTake(ctx), leaf = makeLeaf(ctx);
+  let t = 0;
+  return {
+    update(/** @type {number} */ dt) { t += dt; if (!ctx.reduced) leaf.set(Math.min(1, Math.max(0, (t - 0.8) / LEAF_SWING))); return inner.update?.(dt); },
+    dispose() { inner.dispose?.(); freeProp(leaf.root); },
+  };
+};
 
 export function registerNeighborhoodActs() {
   registerActor('hood-feeder', makeFeeder);
@@ -436,6 +494,7 @@ export function registerNeighborhoodActs() {
   registerStepFx('hood-glasses', hoodGlasses);
   registerStepFx('hood-flap', hoodFlap);
   registerStepFx('hood-key', hoodKey);
+  registerStepFx('hood-hand', hoodHand);
   registerEnding('hood-glasses', glassesEnding);
   registerEnding('hood-gate', gateEnding);
 }

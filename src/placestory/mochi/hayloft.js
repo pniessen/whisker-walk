@@ -17,6 +17,7 @@ import * as R from './hayrules.js';
 import * as P from './pose.js';
 import { HAYLOFT, KEEP_MOUSE } from './next.js';
 import { makeHusk } from './corner.js';
+import { stillMotion } from '../../reducedmotion.js';
 
 const STRAW_Y = 0.17; // on her head
 const EAR_Y = 0.03;
@@ -49,7 +50,7 @@ const face = (/** @type {{ x: number, z: number }} */ from, /** @type {{ x: numb
 const mat = (/** @type {number} */ c) => new THREE.MeshStandardMaterial({ color: c, roughness: 0.95 });
 
 /**
- * @typedef {{ scene: THREE.Scene, ground: { y(x: number, z: number): number }, areaData?: { anchors?: { baleRoute?: V3[] } }, audio?: { bleat?(v: number): void }, player?: { viewYaw?(): number } }} FarmWalk
+ * @typedef {{ scene: THREE.Scene, ground: { y(x: number, z: number): number }, areaData?: { anchors?: { baleRoute?: V3[] } }, audio?: { bleat?(v: number): void }, player?: { viewYaw?(): number }, reducedMotion?: boolean }} FarmWalk
  * @typedef {{ x: number, z: number, y: number, yaw: number, moving?: boolean, head?: number, script: unknown, mode: string, timer: number, plan: unknown[], hop: unknown }} Goat
  * @typedef {{ perched?: V3 | null, farm?: { sim?: { goats?: Goat[] }, loft?: { cat: THREE.Object3D, kittens: THREE.Object3D[] } } }} FarmSession
  * @typedef {{ walk: FarmWalk, session: FarmSession, write: (c: Record<string, unknown>) => void, sound: { chirp(p?: number): void, trill(): void, cant(): void, mew(): void },
@@ -58,6 +59,7 @@ const mat = (/** @type {number} */ c) => new THREE.MeshStandardMaterial({ color:
 /** @param {Kit} kit @param {{ seen: boolean }} start */
 export function createHayloft(kit, start) {
   const { walk, session } = kit;
+  const still = stillMotion(walk.reducedMotion); // (the kittens and the barn cat still travel; only the wiggles stop)
   const farm = session.farm;
   const route = /** @type {V3[]} */ (walk.areaData?.anchors?.baleRoute ?? []);
   const goat = farm?.sim?.goats?.[1] ?? null;
@@ -160,13 +162,13 @@ export function createHayloft(kit, start) {
       if (i > 1) return;
       const off = i === 0 ? { x: 0.2, z: 0.4 } : { x: -0.3, z: 0.15 };
       k.position.set(mix(nest.kittens[i].x, door.x + off.x, out), mix(nest.kittens[i].y, door.y, out), mix(nest.kittens[i].z, door.z + off.z, out));
-      k.rotation.z = (i ? -1 : 1) * 0.9 * Math.sin(tt * 7) * out; // over each other
+      k.rotation.z = still ? 0 : (i ? -1 : 1) * 0.9 * Math.sin(tt * 7) * out; // over each other
     });
     const near = { x: cat.x - 0.9, y: cat.y, z: cat.z + 0.1 };
     const go = ease(Math.min(Math.max(tt - 0.6, 0) / 1.4, 1 - Math.max(0, tt - (PAYOFF_A_S - 0.8)) / 0.8));
     loft.cat.position.set(mix(nest.cat.x, near.x, go), mix(nest.cat.y, near.y, go), mix(nest.cat.z, near.z, go));
     loft.cat.rotation.y = face(loft.cat.position, cat) + Math.PI;
-    loft.cat.rotation.x = 0.12 * Math.sin(tt * 3) * go; // the nose touch
+    loft.cat.rotation.x = still ? 0 : 0.12 * Math.sin(tt * 3) * go; // the nose touch
   }
   function loftRestore() {
     if (!loft || !nest) return;

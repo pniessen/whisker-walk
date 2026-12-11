@@ -2184,6 +2184,8 @@ describe('clarity: the Rain Supper is seen from the way in', () => {
     const star = scene.getObjectByName('cue:twinkle');
     expect(star.position.x).toBe(S.FRUITS[0].x); expect(star.position.z).toBe(S.FRUITS[0].z);
     expect(star.position.y).toBeGreaterThan(__d3.jungleY(S.FRUITS[0].x, S.FRUITS[0].z));
+    expect(star.visible).toBe(false); // the grove is far from the veranda: a far target keeps only the pin (owner 2026-12-10)
+    tick({ x: S.FRUITS[0].x + 3, y: 0, z: S.FRUITS[0].z });
     expect(star.visible).toBe(true);
   });
   it('the Pillar goes when she is greeted, the Twinkle when the mango is in her mouth; ?cues=0 draws neither', async () => {
@@ -2200,6 +2202,26 @@ describe('clarity: the Rain Supper is seen from the way in', () => {
     const off = await make(false);
     expect(off.m.state.marks).toEqual([]);
     expect(off.scene.getObjectByName('cue:pillar')).toBeUndefined(); expect(off.scene.getObjectByName('cue:twinkle')).toBeUndefined();
+  });
+  it('one gold column at a time: Mossy\'s waits while an errand\'s Pillar, a map pin or a job is up, and comes back after', async () => {
+    const [S, { pillar }, { m, scene }] = await Promise.all([storyP, import('../src/cuesigns.js'), make(true)]);
+    const cat = { x: -6, y: 0.55, z: 25 };
+    const columns = () => scene.children.filter((c) => c.name === 'cue:pillar' && c.visible);
+    const tick = (more) => m.update(0.05, 1, cat, null, { cat: { rotation: { y: 0 } }, ...more });
+    const onMossy = () => columns().map((c) => [c.position.x, c.position.z]);
+    const errand = pillar({ x: 9, z: 9 });
+    errand.update(0, cat); scene.add(errand.obj);
+    tick();
+    expect(columns()).toEqual([errand.obj]);
+    errand.dispose(); tick();
+    expect(onMossy()).toEqual([[S.MOSSY.start.x, S.MOSSY.start.z]]);
+    for (const busy of [{ cuePin: { x: 9, z: 9 } }, { job: { active: true } }]) {
+      tick(busy);
+      expect(columns()).toEqual([]);
+      tick();
+      expect(onMossy()).toEqual([[S.MOSSY.start.x, S.MOSSY.start.z]]);
+    }
+    m.dispose();
   });
   it('a carried mango is in front of the cat, for yaw 0, pi/2 and pi (a bare cat and one with a head)', async () => {
     const { carryAt } = await carryP;
