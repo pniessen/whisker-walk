@@ -6,6 +6,7 @@ export const CARD_LINES = Object.freeze({
   'wwm.close': 'Close',
   'wwm.new': 'Something new here',
   'wwm.alldone': 'All done here',
+  'wwm.canopen': 'You can open this',
   'wwm.story': 'Story',
   'wwm.jobs': 'Jobs',
   'wwm.finds': 'Finds',

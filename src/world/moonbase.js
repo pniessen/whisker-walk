@@ -18,6 +18,10 @@ export const LAMP = Object.freeze({ dim: 0x303a4c, on: 0xfff0c4 });
 export const CORE_GLOW = Object.freeze({ dim: 0x1d3a3a, on: 0xffffff });
 export const GLASS = Object.freeze({ cold: 0.1, warm: 0.2 });
 
+/** @typedef {ReturnType<typeof import('./moonparts.js').createKit>} Kit */
+/** @typedef {ReturnType<typeof import('./moonparts.js').moonMaterials>} MoonMats */
+/** @typedef {ReturnType<typeof baseMaterials>} BaseMats */
+
 export function baseMaterials() {
   const dish = new THREE.MeshStandardMaterial({ vertexColors: true, roughness: 0.55, side: THREE.DoubleSide });
   return {
@@ -30,10 +34,10 @@ export function baseMaterials() {
   };
 }
 
-const oct = (r) => new THREE.OctahedronGeometry(r, 0);
-const ringFlat = (r0, r1, seg = 24) => new THREE.RingGeometry(r0, r1, seg).rotateX(-Math.PI / 2);
+const oct = (/** @type {number} */ r) => new THREE.OctahedronGeometry(r, 0);
+const ringFlat = (/** @type {number} */ r0, /** @type {number} */ r1, seg = 24) => new THREE.RingGeometry(r0, r1, seg).rotateX(-Math.PI / 2);
 
-export function drawDome(kit, M, B) {
+export function drawDome(/** @type {Kit} */ kit, /** @type {MoonMats} */ M, /** @type {BaseMats} */ B) {
   const { x, z, wall, floor, glass } = P.DOME;
   // floor and its ring of paving, the wall's low white pillars and a rail along their tops
   kit.put('floor', M.paint, paint(at(new THREE.CircleGeometry(floor, 32).rotateX(-Math.PI / 2), x, z, 0.04), BASE_COL.floor), { noCast: true });
@@ -63,7 +67,7 @@ export function drawDome(kit, M, B) {
   }
 }
 
-export function drawAirlock(kit, M, B) {
+export function drawAirlock(/** @type {Kit} */ kit, /** @type {MoonMats} */ M, /** @type {BaseMats} */ B) {
   const { x0, x1, z, half } = P.AIRLOCK;
   const mid = (x0 + x1) / 2;
   const len = x1 - x0;
@@ -87,7 +91,7 @@ export function drawAirlock(kit, M, B) {
   for (const [key, s] of /** @type {[string, number][]} */ ([['doorL', -1], ['doorR', 1]])) kit.put(key, M.paint, paint(at(box(0.14, 2.1, half - 0.1), x1, z + s * (half / 2 - 0.05), 1.05), BASE_COL.rail), { noCast: true }); // (beauty round 1) a sliding leaf casts no shadow: two draws fewer
 }
 
-export function drawCore(kit, M, B) {
+export function drawCore(/** @type {Kit} */ kit, /** @type {MoonMats} */ M, /** @type {BaseMats} */ B) {
   const { x, z, r, top } = P.CORE;
   kit.put('paint', M.paint, paint(at(cyl(r, r + 0.15, top, 10), x, z, top / 2), BASE_COL.core));
   kit.put('floor', M.paint, paint(at(cyl(r + 0.05, r + 0.05, 0.1, 10), x, z, 0.5), BASE_COL.teal), { noCast: true });
@@ -99,7 +103,7 @@ export function drawCore(kit, M, B) {
   });
 }
 
-export function drawBoard(kit, M, B) {
+export function drawBoard(/** @type {Kit} */ kit, /** @type {MoonMats} */ M, /** @type {BaseMats} */ B) {
   const { x, z, w, h, y } = P.BOARD;
   for (const s of [-1, 1]) kit.put('paint', M.paint, paint(at(box(0.18, y + h / 2 + 0.1, 0.18), x - 0.12, z + s * (w / 2 - 0.1), (y + h / 2 + 0.1) / 2), BASE_COL.core));
   kit.put('paint', M.paint, paint(at(box(0.16, h + 0.3, w + 0.3), x - 0.04, z, y), BASE_COL.rail));
@@ -108,7 +112,7 @@ export function drawBoard(kit, M, B) {
   kit.put('board', B.board, paint(at(face, x + 0.06, z, y), 0xffffff), { noCast: true });
 }
 
-export function drawPlanters(kit, M, B) {
+export function drawPlanters(/** @type {Kit} */ kit, /** @type {MoonMats} */ M, /** @type {BaseMats} */ B) {
   for (const p of P.PLANTERS) {
     kit.put('paint', M.paint, paint(at(cyl(0.56, 0.4, 0.5, 8), p.x, p.z, 0.25), BASE_COL.rail));
     kit.put('floor', M.paint, paint(at(cyl(0.46, 0.46, 0.06, 8), p.x, p.z, 0.5), 0x3a3326), { noCast: true });
@@ -119,7 +123,7 @@ export function drawPlanters(kit, M, B) {
   }
 }
 
-export function drawDish(kit, M, B) {
+export function drawDish(/** @type {Kit} */ kit, /** @type {MoonMats} */ M, /** @type {BaseMats} */ B) {
   const { x, z, post, bowl } = P.OLD_DISH;
   kit.put('paint', M.paint, paint(at(box(1.8, 0.5, 1.8), x, z, 0.25), BASE_COL.core));
   kit.put('paint', M.paint, paint(at(cyl(0.3, 0.38, post, 8), x, z, post / 2 + 0.2), BASE_COL.rail));
@@ -139,7 +143,7 @@ export function drawDish(kit, M, B) {
 }
 
 // Skip Ridge: two stacked rock pillars, a scatter of rocks at their feet and the Ridge cell's plinth on the top.
-export function drawSkip(kit, M, B) {
+export function drawSkip(/** @type {Kit} */ kit, /** @type {MoonMats} */ M, /** @type {BaseMats} */ B) {
   for (const p of P.SKIP) {
     const g = P.moonY(p.x, p.z);
     kit.put('stone', M.stone, paint(new THREE.CylinderGeometry(p.r * 0.86, p.r * 1.15, p.y + 0.6, 9).translate(p.x, g + (p.y - 0.6) / 2 - 0.0, p.z), BASE_COL.ridge));
@@ -158,7 +162,7 @@ export function drawSkip(kit, M, B) {
 }
 
 // (beauty round 5) Pebble drifts: little flat grey stones in loose clumps round the landing and the spawn's path, folded into the non-casting 'floor' bucket (no mesh, no draw, no caster).
-function drawDrifts(kit, M) {
+function drawDrifts(/** @type {Kit} */ kit, /** @type {MoonMats} */ M) {
   const r = mulberry32(0xd71f7), a = [0x9a9a9c, 0x82828a, 0xaaa8a4, 0x8a888d];
   for (let i = 0; i < 20; i++) {
     const cx = (r() - 0.5) * 16, cz = 33 + r() * 17;
@@ -169,7 +173,7 @@ function drawDrifts(kit, M) {
   }
 }
 
-export function drawBase(kit, M) {
+export function drawBase(/** @type {Kit} */ kit, /** @type {MoonMats} */ M) {
   const B = baseMaterials();
   drawDome(kit, M, B);
   drawAirlock(kit, M, B);
