@@ -29,6 +29,35 @@
    ],
    "pageErrors": [],
    "error": null
+  },
+  {
+   "n": 2,
+   "date": "2026-12-11",
+   "result": "stuck",
+   "stuck": [
+    0
+   ],
+   "why": "",
+   "done": false,
+   "actions": 40,
+   "steps": [],
+   "barriers": [
+    {
+     "step": 0,
+     "kind": "find",
+     "meant": null,
+     "think": "Step left so I'm on the stairs side of the rail.",
+     "see": "The stairs go up a bit to my left. The thin rail is in front of me.",
+     "screen": "WORDS ON THE SCREEN:\n- 618\n- Lighthouse Point\n- ○ Sit in a box\n- Walk into a cardboard box and stop.\n- ○ Pick up 2 treasures — 0/2\n- ○ Pounce on 2 animals — 0/2\n- ←↑↓→/WASD move · Space jump · E do it · V meow · C photo · Esc pause\n- 🦘\n- 🌊\n- 👃\n- 🐱\n\nSOUNDS SINCE YOUR LAST TURN:\n- a whisker ping",
+     "tries": "turn left 75, hold w 1.5, hold s 1.6, hold w 2.3, hold w 1, hold s 3, hold w 0.8, hold d 0.3, hold w 0.8, hold a 0.3",
+     "picture": "lighthouse-errand-sniff-step1.jpg",
+     "gate": [],
+     "holding": null,
+     "otherJob": null
+    }
+   ],
+   "pageErrors": [],
+   "error": null
   }
  ]
 }
