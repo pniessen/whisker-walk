@@ -14,7 +14,7 @@ const _view = { x: 0, z: 0, stalking: false, high: false };
 
 /** @typedef {{ id: string, itemId: string, treatOut: boolean, refillT: number, cooing: { who: string } | null, look: { cooing?: boolean } | null }} TreatStall */
 /** @typedef {{ x: number, y: number, z: number, kind: string, hang?: boolean }} TreatSpot */
-/** @typedef {{ face: { x: number, z: number }, treat: TreatSpot }} TreatPlan */
+/** @typedef {{ at: { x: number, z: number }, face: { x: number, z: number }, w: number, d: number, treat: TreatSpot }} TreatPlan */
 /** @typedef {{ st: TreatStall, backT: number, graceT: number, graceWho: string }} TreatRow */
 /** @typedef {ReturnType<typeof import('./marketlivecats.js').createCats>} MarketCats */
 /** @param {{ scene: THREE.Scene, area: { treatMeshes?: Record<string, THREE.Object3D>, jobFlags?: { quiet?: boolean } }, gy: (x: number, z: number) => number, seen: { cat: THREE.Object3D | null, player: import('./types/walkdeps.js').LivePlayer | null, session: import('./types/walkdeps.js').LiveSession | null }, reducedMotion: boolean, onEvent: (e: object) => void }} E @param {{ stalls: TreatStall[], plans: Record<string, TreatPlan>, stallLive: Record<string, TreatStall>, rowById: Record<string, TreatRow>, cats: MarketCats, shoo: ReturnType<typeof import('./marketlivesneak.js').createSneak>['shoo'], onEat: () => void }} parts */
@@ -149,7 +149,7 @@ export function createTreats(E, parts) {
       _view.stalking = p?.stalking === true;
       _view.high = Math.max(cat.position.y - gy(_view.x, _view.z), perchUp) >= MARKET.HIGH_Y;
       if (st.look) st.look.cooing = !!st.cooing;
-      if (st.cooing?.who === 'me' || (!(row.backT > 0) && stallSees(plan, st.look, _view, MARKET_HIDES))) {
+      if (st.cooing?.who === 'me' || (!(row.backT > 0) && stallSees(plan, /** @type {{ cooing?: boolean }} */ (st.look), _view, MARKET_HIDES))) {
         if (!seen.cat) seen.cat = cat;
         if (!seen.session) seen.session = s;
         me.treat = false;
