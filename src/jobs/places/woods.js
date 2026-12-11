@@ -13,7 +13,7 @@ import { registerWoodsActs } from './woodsacts.js';
 import {
   COATS, wetAt, MOTHER_START, MOTHER_TRAIL, MOTHER_WAIT, TRAILHEAD, GAP_N, KITTEN_AT, HOLLOW, CAMP_ROUTE, LOG_VIA, MEET, MEET_R, MEET_SHAFT, MEET_ROUTE,
   WARRIOR_AT, SNIFF_AT, SNIFF_R, SCENT_END, MOOR_CAT, MOOR_HIDES, MOOR_YAWS, SNEAK_TO, SNEAK_RETRY, POST_PATH, POST_RIVER, POST_ITEMS, MOOR_EXIT, MARKS_WHERE, WARRIOR_BACK, WARRIOR_BORDER,
-  BRAMBLES, MOUSE_SPOTS, MOUSE_START, HUNT_WHERE, HUNT_RETRY, FOOD_PILE, PILE_STAND,
+  BRAMBLES, MOUSE_SPOTS, MOUSE_START, HUNT_WHERE, HUNT_RETRY, FOOD_PILE, PILE_STAND, MEET_PACE,
 } from './woodsdata.js';
 /** @typedef {import('../../types/jobs.js').XZ} XZ */
 /** @typedef {import('../../types/jobs.js').JobPoint} JobPoint */
@@ -35,8 +35,8 @@ const look = (/** @type {JobPoint} */ at, turn = 0) => ({ type: 'woods-look', wh
 // =============================================================================================================
 // W1: the lost kitten
 // =============================================================================================================
-const mother = () => ({ type: 'woods-cat', who: 'mother', name: 'Mother cat', coat: COATS.mother, scale: 1.25, at: at2(MOTHER_START), yaw: yawFacing(MOTHER_START, MOTHER_TRAIL[1]), routes: { trail: MOTHER_TRAIL.map(at2), home: CAMP_ROUTE.map(at2), meet: MEET_ROUTE.map(at2) } });
-const kitten = () => ({ type: 'woods-cat', who: 'kitten', name: 'Kitten', coat: COATS.kitten, scale: 0.62, at: at2(KITTEN_AT), yaw: yawFacing(KITTEN_AT, GAP_N), sit: true });
+const mother = () => ({ type: 'woods-cat', who: 'mother', name: 'Mother cat', coat: COATS.mother, scale: 1.25, at: at2(MOTHER_START), yaw: yawFacing(MOTHER_START, MOTHER_TRAIL[1]), routes: { trail: MOTHER_TRAIL.map(at2), home: CAMP_ROUTE.map(at2), meet: MEET_ROUTE.map(at2) }, paces: { meet: MEET_PACE } });
+const kitten = () => ({ type: 'woods-cat', who: 'kitten', name: 'Kitten', coat: COATS.kitten, scale: 0.7, at: at2(KITTEN_AT), yaw: yawFacing(KITTEN_AT, GAP_N), sit: true });
 const MOTHER_GAZE = { x: -2, y: 0.3, z: 52 }; // down the faint trail
 
 const KITTEN = Object.freeze({
