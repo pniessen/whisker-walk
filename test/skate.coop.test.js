@@ -14,6 +14,7 @@ const { DECK_TOP } = await import('../src/skate/boardmesh.js');
 const { SKATE_SPOTS } = await import('../src/skate/spots.js');
 const { SKATE_LINES } = await import('../src/skate/words.js');
 const { liftForState } = await import('../src/remotecats.js');
+const { createClanFight } = await import('../src/game/clanfight.js');
 
 const SPOTS = SKATE_SPOTS.neighborhood;
 let live = null;
@@ -154,9 +155,9 @@ describe('co-walk', () => {
 });
 
 /** Cat one and cat two on one screen in the Neighborhood, the skateboard's life beside it. */
-async function couch() {
+async function couch(opts) {
   setSkate(true);
-  const r = rig();
+  const r = rig(opts);
   const s = r.session;
   const area = build(s.scene);
   s.areaData = { ...s.areaData, ...area };
@@ -311,5 +312,75 @@ describe('over the Fairground\'s rides', () => {
     live.dispose();
     live = null;
     expect(session.fair).toBe(fair);
+  });
+});
+
+// A rival walking up to a cat, over the REAL clan fight (fake intruder and pill).
+describe('couch play: no fight on a skateboard', () => {
+  async function rivalCouch() {
+    const cur = { visit: 7, clan: 'moor', member: { name: 'Mossjaw', id: 'moor-2' }, pos: { x: 500, z: 500 }, state: 'walking' };
+    const ui = {
+      showChallenge: () => {}, showFight: () => {}, hide: () => {},
+      key: (k) => { if (k === 'e') cf.startFight(); else cf.backOff(); return true; },
+    };
+    const cf = createClanFight({
+      intruders: {
+        current: () => ({ ...cur, pos: { ...cur.pos } }), hold: () => { cur.state = 'held'; }, release: () => { cur.state = 'walking'; },
+        flee: () => { cur.state = 'fleeing'; }, stage() {}, isFled: () => false,
+      },
+      ui, audio: { hiss() {}, pounceWhoosh() {}, landThump() {} }, fx: { burst() {}, slash() {} }, hud: { toast() {} }, log: { awardOnce: () => 0 },
+      areaId: 'neighborhood', walkStamp: 'w1', playerId: 'me', playerSpecial: null, reducedMotion: false, now: () => 1000, isGround: () => true,
+      player: { inWater: false, halt() {} }, runSpeed: 3, clanHome: true, picks: ['neighborhood'], ownedMoves: () => [], onWon() {}, onLost() {},
+    });
+    const c = await couch({ clanFight: cf });
+    const drawn = () => c.s.remotes.list.find((e) => e.playerId === SECOND_ID).group;
+    const two = () => c.r.h.mover.body.position;
+    /** The rival walks up 2 m from `at`. */
+    const walkUp = (at) => { cur.pos = { x: at.x + 2, z: at.z }; };
+    const boardLeft = () => {
+      const rider = live.second();
+      expect(rider.riding()).toBe(false);
+      expect(drawn().userData.rideDo).toBeUndefined();
+      expect(drawn().rotation.z).toBe(0);
+      expect(c.r.h.mover.player.perchY).toBe(0);
+      expect(live.boards[1].by).toBe(null);
+      expect(rider.sources[0].promptAt({ x: live.boards[1].x, y: 0, z: live.boards[1].z })).toBe(SKATE_LINES['skate.on']);
+    };
+    return { ...c, cf, walkUp, drawn, boardLeft, two };
+  }
+
+  it('cat two\'s fight: no rival challenges it while it rides; off the board, the fight starts and the board is left', async () => {
+    const c = await rivalCouch();
+    c.hopTwoOn();
+    c.walkUp(c.two());
+    c.tick(10);
+    expect(c.cf.uiShowing).toBe(null);
+    expect(live.second().riding()).toBe(true);
+    c.tap(PAD_BUTTONS.X); // the button still means "Hop off"
+    c.tick(60);
+    c.walkUp(c.two());
+    c.tick(5);
+    expect(c.cf.uiShowing).toBe('challenge');
+    expect(c.r.h.fights.fighter).toBe(1);
+    c.tap(PAD_BUTTONS.X);
+    c.tick(30);
+    expect(c.cf.uiShowing).toBe('fight');
+    expect(c.r.h.fights.stage.fight).toBeTruthy();
+    c.boardLeft();
+  });
+
+  it('cat one\'s fight: cat two gets off its board and the board is left rideable', async () => {
+    const c = await rivalCouch();
+    c.hopTwoOn();
+    c.walkUp(c.r.cat.position);
+    c.tick(5);
+    expect(c.cf.uiShowing).toBe('challenge');
+    expect(c.r.h.fights.fighter).toBe(0);
+    expect(live.second().riding()).toBe(true); // an unanswered challenge leaves it riding
+    c.cf.startFight();
+    c.tick(30);
+    expect(c.cf.uiShowing).toBe('fight');
+    expect(c.s.fight).toBeTruthy();
+    c.boardLeft();
   });
 });
