@@ -87,6 +87,38 @@
    ],
    "pageErrors": [],
    "error": null
+  },
+  {
+   "n": 4,
+   "date": "2026-12-11",
+   "wish": "the thin cat",
+   "result": "stuck",
+   "stuck": [
+    0
+   ],
+   "why": "",
+   "done": false,
+   "actions": 60,
+   "steps": [],
+   "barriers": [
+    {
+     "step": 0,
+     "kind": "find",
+     "meant": null,
+     "think": "Go forward past it to look for the bin.",
+     "see": "Right of the stall.",
+     "screen": "WORDS ON THE SCREEN:\n- 642\n- The Market Square\n- ✓ Say hello to 3 cats — 3/3\n- ✓ Spot 4 animals — 4/4\n- ○ Visit 2 special places — 1/2\n- Go to a ☆ on the map.\n- 👕\n- It's yours to keep! Change clothes in Dress up.\n- ←↑↓→/WASD move · Space jump · E do it · V meow · C photo · Esc pause\n- 🦘\n- 🌊\n- 👃\n- 🐱\n\nSOUNDS SINCE YOUR LAST TURN:\n- (none)",
+     "tries": "press e, turn right 110, hold w 2, hold d 2.5, hold s+d 1, hold d 2, click Later, hold w 0.8, hold d 1.2, hold w 1",
+     "picture": "market-stray-step1-wish.jpg",
+     "gate": [
+      "market-pigeons"
+     ],
+     "holding": null,
+     "otherJob": null
+    }
+   ],
+   "pageErrors": [],
+   "error": null
   }
  ]
 }
