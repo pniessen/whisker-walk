@@ -87,6 +87,36 @@
    ],
    "pageErrors": [],
    "error": null
+  },
+  {
+   "n": 4,
+   "date": "2026-12-11",
+   "wish": "the glow bugs",
+   "result": "stuck",
+   "stuck": [
+    0
+   ],
+   "why": "",
+   "done": false,
+   "actions": 60,
+   "steps": [],
+   "barriers": [
+    {
+     "step": 0,
+     "kind": "find",
+     "meant": null,
+     "think": "Look north along the stream for anything glowing or alive.",
+     "see": "A stream, a boat, a glowing mushroom. East edge.",
+     "screen": "WORDS ON THE SCREEN:\n- 608\n- The Crystal Cave\n- ✓ Visit 2 special places — 2/2\n- ○ Pick up 2 treasures — 0/2\n- Find something shiny. Press E.\n- ○ Dig up a treasure\n- You spotted a glowing mushroom grotto +5 🐾\n- ←↑↓→/WASD move · Space jump · E do it · V meow · C photo · Esc pause\n- Lumi’s errand of the day: go and see her.\n- 🦘\n- 🌊\n- 👃\n- 🐱\n\nPOP-UP MESSAGES THAT CAME AND WENT:\n- You spotted a glowing mushroom grotto  +5 🐾\n\nSOUNDS SINCE YOUR LAST TURN:\n- a whisker ping\n- a chime",
+     "tries": "turn left 50, hold w 3, hold w 3, turn right 90, turn right 135, hold w 4, hold w 4, turn left 20, hold w 4, turn left 80",
+     "picture": "crystal-day-bug-step1-wish.jpg",
+     "gate": [],
+     "holding": null,
+     "otherJob": null
+    }
+   ],
+   "pageErrors": [],
+   "error": null
   }
  ]
 }
