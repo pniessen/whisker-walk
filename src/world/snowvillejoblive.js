@@ -127,7 +127,7 @@ export function createSnowErrandLive(ctx) {
   const { scene, reducedMotion = false, progression = null, log = null, audio = null } = ctx;
   const tillyAt = () => ctx.tilly?.tilly ?? null;
   const eligible = M.normalize(progression?.state?.snowville).step >= M.STEP.done; // the story was told before this walk began
-  const plan = E.planSnowErrand(ctx.roomSeed, ctx.visits ?? 0);
+  const plan = E.planSnowErrand(/** @type {number | null | undefined} */ (ctx.roomSeed), ctx.visits ?? 0);
   const kind = plan.kind;
   const gate = jobGate(`snowville-${kind}`); // one job at a time (jobgate.js)
   let done = !!log && log.count(E.ERRAND_KEY) > 0; // a resumed walk that already paid it
@@ -183,7 +183,7 @@ export function createSnowErrandLive(ctx) {
         progression.addPoints?.(0); // the save's own "persist now": it adds nothing
         try { progression.recordSighting?.('sw5'); } catch { /* a stand-in save */ }
         say('snowville-job-card', `${E.ALBUM[i][0]} ${SAY['snowville.job.postcard']()}`);
-        if (E.nextPostcard(progression.state.snowville.album) < 0) say('snowville-job-full', SAY['snowville.job.full']());
+        if (E.nextPostcard(/** @type {number} */ (progression.state.snowville.album)) < 0) say('snowville-job-full', SAY['snowville.job.full']());
       }
       try { progression?.recordSighting?.('sw4'); } catch { /* a stand-in save */ }
     }
@@ -231,7 +231,7 @@ export function createSnowErrandLive(ctx) {
     },
     // an errand done by anyone in the room (an `sv-job` event): the same pay on this device, once
     credit(/** @type {unknown} */ ev) {
-      if (!E.isJobEvent(ev) || disposed) return null;
+      if (!E.isJobEvent(/** @type {{ kind?: string } | null | undefined} */ (ev)) || disposed) return null;
       return complete({ remote: true }) ? 'job' : null;
     },
     update(/** @type {number} */ dt, /** @type {number} */ t, catPos = /** @type {{ x: number, y?: number, z: number } | null} */ (null), camera = null, session = /** @type {{ cat?: THREE.Object3D, collectibleMeshes?: Map<unknown, unknown> } | null} */ (null)) {
