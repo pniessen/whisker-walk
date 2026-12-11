@@ -43,8 +43,8 @@ const JOB = Object.freeze({
     { // 2. a drift of glow-bugs lifts off by the hall's mouth and floats west along it, pausing, waiting whenever she falls behind
       kind: 'follow', where: { ...FOLLOW_WHERE }, retry: at2(FOLLOW_RETRY),
       mover: { type: 'follow', path: BUG_PATH.map((p) => (p.stop ? { x: p.x, z: p.z, stop: p.stop } : at2(p))), hides: [], wake: 4.5, lag: 9, speed: BUG_SPEED, actor: { who: 'bugs' } },
-      handoff: { sight: 'A drift of glow-bugs lifts off the floor at the mouth of the hall and floats west, then stops and waits for her', at: at2(BUG_START), sound: 'chime', actor: { who: 'bugs', act: 'call' } },
-      beacon: { sight: 'the glow-bugs drifting west along the hall, pausing for her; far ahead on the stone shelf by the forge pale rings and a faint squeak', at: at3(PUP_AT), ringAt: at3(PUP_AT), sound: 'squeak', actor: { who: 'bugs', act: 'call' } },
+      handoff: { sight: 'A drift of glow-bugs lifts off the floor by the hall and floats west, then stops and waits for her', at: at2(BUG_START), sound: 'chime', actor: { who: 'bugs', act: 'call' } },
+      beacon: { sight: 'the glow-bugs drifting west along the hall, pausing for her; far ahead on the stone shelf by the forge a faint squeak and a sparkle', at: at3(PUP_AT), ringAt: at3(PUP_AT), sound: 'squeak', actor: { who: 'bugs', act: 'call' } },
       notice: { x: BUG_START.x, y: 1.4, z: BUG_START.z }, state: 'the glow-bugs have settled in the hall by the forge', stamp: '✨',
       kidSays: 'Follow the glow-bugs to the forge.',
       fx: ['callring', 'crystal-moves'],
