@@ -29,6 +29,42 @@
    ],
    "pageErrors": [],
    "error": null
+  },
+  {
+   "n": 2,
+   "date": "2026-12-11",
+   "result": "stuck",
+   "stuck": [
+    1
+   ],
+   "why": "",
+   "done": false,
+   "actions": 69,
+   "steps": [
+    {
+     "step": 0,
+     "kind": "find",
+     "result": "confused",
+     "actions": 29
+    }
+   ],
+   "barriers": [
+    {
+     "step": 1,
+     "kind": "errand",
+     "meant": null,
+     "think": "Last ring! Turn all the way round.",
+     "see": "Ring 5/5 next. Map 5 is behind me, down-left on the map.",
+     "screen": "WORDS ON THE SCREEN:\n- 594\n- The Woods\n- Race: ring 5/5\n- ○ Visit 2 special places — 0/2\n- Go to a ☆ on the map.\n- ○ Say hello to 3 cats — 0/3\n- ✓ Dig up a treasure\n- ○ Zoomies race\n- ←↑↓→/WASD move · Space jump · E do it · V meow · C photo · Esc pause\n- 🦘\n- 🌊\n- 👃\n- 🐱\n\nSOUNDS SINCE YOUR LAST TURN:\n- (none)",
+     "tries": "hold w+space 1, turn left 18, hold w 3.5, turn left 5, hold w 3.2, hold w 1.6, turn right 5, hold w+space 1.8, hold w+space 0.8, turn right 180",
+     "picture": "woods-errand-race-step2.jpg",
+     "gate": [],
+     "holding": null,
+     "otherJob": null
+    }
+   ],
+   "pageErrors": [],
+   "error": null
   }
  ]
 }

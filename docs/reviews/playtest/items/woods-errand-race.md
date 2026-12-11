@@ -20,3 +20,25 @@ Player actions: 40.
 - Last tries: hold w 1.3, turn right 90, turn right 30, hold w 2, turn right 30, hold w 1.6, hold w 1.1, press v, wait 3, turn left 10
 - The judge could not move the game past this step.
 - Picture: ![barrier 1](../pictures/woods-errand-race-step1.jpg)
+
+## Run 2, 2026-12-11: stuck
+
+Job watched: `woods-errand-race`. Player: claude-sonnet-5-5 with only the screen, its words and sound captions. The job was NOT finished.
+
+Player actions: 69. 
+
+### Steps
+
+| Step | What it asks | Result | Actions |
+|---|---|---|---|
+| 1 | Find the trouble: walk up to whoever needs help, so the job starts | done after confusion | 29 |
+| 2 | Finish the errand she started | not finished when the session ended | 40 |
+
+### Barriers
+
+#### Barrier 1: step 2, Finish the errand she started
+- The player believed: Last ring! Turn all the way round.
+- The player saw: Ring 5/5 next. Map 5 is behind me, down-left on the map.
+- Last tries: hold w+space 1, turn left 18, hold w 3.5, turn left 5, hold w 3.2, hold w 1.6, turn right 5, hold w+space 1.8, hold w+space 0.8, turn right 180
+- The judge could not move the game past this step.
+- Picture: ![barrier 1](../pictures/woods-errand-race-step2.jpg)
