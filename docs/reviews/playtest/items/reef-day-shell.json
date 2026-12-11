@@ -29,6 +29,35 @@
    ],
    "pageErrors": [],
    "error": null
+  },
+  {
+   "n": 2,
+   "date": "2026-12-11",
+   "result": "stuck",
+   "stuck": [
+    0
+   ],
+   "why": "",
+   "done": false,
+   "actions": 40,
+   "steps": [],
+   "barriers": [
+    {
+     "step": 0,
+     "kind": "find",
+     "meant": null,
+     "think": "One errand is photos; this is a good picture.",
+     "see": "I'm at the Sunken Boat. It looks nice, with jellyfish.",
+     "screen": "WORDS ON THE SCREEN:\n- 562\n- ○ Dig up a treasure\n- Stand still to sniff. Follow the paw prints. Dig!\n- ○ Play with a yarn ball\n- ○ Take 2 photos — 0/2\n- 🏠\n- Press Esc when you want to go home.\n- Nice view: the Sunken Boat +8 🐾\n- ←↑↓→/WASD swim · hold Space to float up · E do it · V meow · C photo · Esc pause\n- ·\n- 📷 click to snap · C to lower\n- Marlo’s errand of the day: go and see him.\n- 🦘\n- 🌊\n- 👃\n- 🐱\n\nSOUNDS SINCE YOUR LAST TURN:\n- a whisker ping",
+     "tries": "hold d 0.8, hold w+a 1.5, hold w 1.5, wait 4, hold a 1.2, turn right 30, hold w 4, hold w 4, hold w 3, press c",
+     "picture": "reef-day-shell-step1.jpg",
+     "gate": [],
+     "holding": null,
+     "otherJob": null
+    }
+   ],
+   "pageErrors": [],
+   "error": null
   }
  ]
 }
