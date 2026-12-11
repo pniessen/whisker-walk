@@ -31,6 +31,37 @@
    ],
    "pageErrors": [],
    "error": null
+  },
+  {
+   "n": 2,
+   "date": "2026-12-11",
+   "result": "stuck",
+   "stuck": [
+    0
+   ],
+   "why": "",
+   "done": false,
+   "actions": 25,
+   "steps": [],
+   "barriers": [
+    {
+     "step": 0,
+     "kind": "find",
+     "meant": null,
+     "think": "The next stairs go back to the right.",
+     "see": "At the landing.",
+     "screen": "WORDS ON THE SCREEN:\n- 527\n- Lighthouse Point\n- ○ Visit 2 special places — 0/2\n- Go to a ☆ on the map.\n- ○ Spot 4 animals — 3/4\n- ○ Knock 3 things over — 0/3\n- You spotted a sneaky garden gnome +12 🐾\n- ←↑↓→/WASD move · Space jump · E do it · V meow · C photo · Esc pause\n- 🦘\n- 🌊\n- 👃\n- 🐱\n\nSOUNDS SINCE YOUR LAST TURN:\n- (none)",
+     "tries": "hold d 0.3, hold w 3.5, hold s 3.2, hold s 1.3, hold d 1.3, hold a 0.45, hold w 2, hold w 3, hold w 1.7, turn right 120",
+     "picture": "story-lighthouse-step1.jpg",
+     "gate": [
+      "lighthouse-kitten"
+     ],
+     "holding": null,
+     "otherJob": null
+    }
+   ],
+   "pageErrors": [],
+   "error": null
   }
  ]
 }
