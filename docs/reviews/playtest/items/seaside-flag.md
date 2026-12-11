@@ -56,3 +56,23 @@ Player actions: 64.
 - Last tries: hold w 2, turn left 180, turn right 22, hold w 1.8, turn right 165, hold w 1.8, turn left 10, hold w 1.5, turn right 80, hold w 1
 - The cat was carrying: seaside-flag
 - Picture: ![barrier 2](../pictures/seaside-flag-step5.jpg)
+
+## Run 3, 2026-12-11: passed
+
+Job watched: `seaside-flag`. Player: claude-sonnet-5-5 with only the screen, its words and sound captions. The job was finished (blocked steps were moved on by the judge).
+
+Player actions: 40. 
+
+### Steps
+
+| Step | What it asks | Result | Actions |
+|---|---|---|---|
+| 1 | Find the trouble: walk up to whoever needs help, so the job starts | done unaided | 4 |
+| 2 | Go to the one who is calling or showing something. Meant: “Go to the gull out on the pier.” | done unaided | 5 |
+| 3 | Creep past without being seen. Meant: “Creep up while the gull looks away.” | done unaided | 1 |
+| 4 | Chase it and pounce. Meant: “Creep close, then {act} to catch the gull.” | done unaided | 1 |
+| 5 | Pick the thing up, or take it where it belongs. Meant: “{Act} to pick up the flag. Follow the boy back.” | done after confusion | 25 |
+
+### Barriers
+
+None.
