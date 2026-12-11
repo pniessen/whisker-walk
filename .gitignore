@@ -50,6 +50,8 @@ verify-*.html
 !verify-highstone.html
 # The cat's jump as a before/after frame strip (cat jump rounds, docs/superpowers/specs/2026-12-07-cat-jump-design.md): the owner approves the jump from its pictures.
 !verify-catjump.html
+# The sleepy nod before the nap: its before/after strip, the owner's sign-off record.
+!verify-cat-sleepy-nod.html
 
 # Brainstorming visual-companion scratch (mockups, server state)
 .superpowers/
