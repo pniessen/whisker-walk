@@ -62,3 +62,26 @@ Player actions: 40.
 - Last tries: wait 3, hold w 4, turn right 60, hold s+d 0.8, hold w 4, hold w 4, hold w+d 1.5, hold w+d 1, hold w 1, hold w+d 0.7
 - The judge could not move the game past this step.
 - Picture: ![barrier 1](../pictures/reef-errand-brave-step1.jpg)
+
+## Run 4, 2026-12-11: stuck
+
+Job watched: `reef-errand-brave`. Player: claude-sonnet-5-5 with only the screen, its words and sound captions. The job was NOT finished.
+
+The player's wish: “Be brave”.
+
+Player actions: 60. 
+
+### Steps
+
+| Step | What it asks | Result | Actions |
+|---|---|---|---|
+| 1 | Find the trouble: walk up to whoever needs help, so the job starts | not finished when the session ended | 60 |
+
+### Barriers
+
+#### Barrier 1: step 1, Find the trouble: walk up to whoever needs help, so the job starts
+- The player believed: When I meowed before, a "Marlo has an errand" sign showed up. Meowing may point to him.
+- The player saw: A snail, tall grass. No sign of Marlo.
+- Last tries: hold w 3.5, turn left 90, hold w 1.8, turn left 180, hold w 3, hold w+a 1.2, hold w 1, turn left 60, hold w 4, press v
+- The judge could not move the game past this step.
+- Picture: ![barrier 1](../pictures/reef-errand-brave-step1-wish.jpg)

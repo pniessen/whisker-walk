@@ -87,6 +87,36 @@
    ],
    "pageErrors": [],
    "error": null
+  },
+  {
+   "n": 4,
+   "date": "2026-12-11",
+   "wish": "Be brave",
+   "result": "stuck",
+   "stuck": [
+    0
+   ],
+   "why": "",
+   "done": false,
+   "actions": 60,
+   "steps": [],
+   "barriers": [
+    {
+     "step": 0,
+     "kind": "find",
+     "meant": null,
+     "think": "When I meowed before, a \"Marlo has an errand\" sign showed up. Meowing may point to him.",
+     "see": "A snail, tall grass. No sign of Marlo.",
+     "screen": "WORDS ON THE SCREEN:\n- 600\n- The Reef\n- Race: ring 1/5\n- ✓ Visit 2 special places — 2/2\n- ○ Take 2 photos — 0/2\n- Press C. Point at an animal. Click.\n- ○ Pick up 2 treasures — 0/2\n- ←↑↓→/WASD swim · hold Space to float up · E do it · V meow · C photo · Esc pause\n- Marlo’s errand of the day: go and see him.\n- 🦘\n- 🌊\n- 👃\n- 🐱\n\nSOUNDS SINCE YOUR LAST TURN:\n- a cat meows\n- a chime",
+     "tries": "hold w 3.5, turn left 90, hold w 1.8, turn left 180, hold w 3, hold w+a 1.2, hold w 1, turn left 60, hold w 4, press v",
+     "picture": "reef-errand-brave-step1-wish.jpg",
+     "gate": [],
+     "holding": null,
+     "otherJob": null
+    }
+   ],
+   "pageErrors": [],
+   "error": null
   }
  ]
 }
