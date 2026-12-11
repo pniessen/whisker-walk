@@ -278,7 +278,7 @@ export function isGrudgeableStray(strayCats, cat) {
 // and first timer from ITS OWN `rng`, never from `rng` above: the walk
 // stream's position after spawn stays 47 + 5 * count (pinned with a counting
 // rng). Only a legendary name is an extra, once, and never one already cast.
-// `reducedMotion` holds a legendary glow still, at the top of its breath.
+// `reducedMotion` holds the strays' small motions and a legendary glow still.
 // `ground` (Gorge part 1, R9) is the walk's ground, groundOf(area) when not
 // given: strays stand on it and a step over a rim slides along it. It draws
 // nothing, so the stream count above is unchanged.

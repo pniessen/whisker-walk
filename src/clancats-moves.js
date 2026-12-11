@@ -67,7 +67,7 @@ export const yawToward = (x, z, tx, tz) => Math.atan2(tx - x, tz - z) + Math.PI;
 
 // The walk home (split out to keep createClanMoves short): ctx as there, plus
 // endLeg. Returns { updateHomeward }.
-function createHomeward({ G, okStep, bounds, endLeg }) {
+function createHomeward({ G, okStep, bounds, reducedMotion = false, endLeg }) {
   // Back along the trail, newest point first, then to its home spot. Trail
   // points are places it stood (1 m apart), so on flat ground retracing them
   // needs no check (on raised ground each step is checked like the last leg).
@@ -129,7 +129,7 @@ function createHomeward({ G, okStep, bounds, endLeg }) {
         if (G) p.y = G.y(p.x, p.z);
       }
     }
-    animateCat(c.group, 'follow', t, HOME_SPEED);
+    animateCat(c.group, 'follow', t, HOME_SPEED, reducedMotion);
   }
 
   // A step round whatever stands between a homeward cat and home: the goal
@@ -213,7 +213,7 @@ export function createClanMoves({ G, ok, okStep, list, kitSeats, bounds, areaId,
 
   function updateKit(c, dt, t) {
     if (reducedMotion) {
-      animateCat(c.group, 'requestPet', t, 0);
+      animateCat(c.group, 'requestPet', t, 0, reducedMotion);
       return;
     }
     const p = c.group.position;
@@ -228,7 +228,7 @@ export function createClanMoves({ G, ok, okStep, list, kitSeats, bounds, areaId,
       p.x = c.hopFrom.x + dx * c.hopT - (dz / dl) * bow;
       p.z = c.hopFrom.z + dz * c.hopT + (dx / dl) * bow;
       p.y = G ? G.y(p.x, p.z) + Math.sin(Math.PI * c.hopT) * KIT_HOP_HEIGHT : Math.sin(Math.PI * c.hopT) * KIT_HOP_HEIGHT;
-      animateCat(c.group, 'pounce', t, ROAM_SPEED);
+      animateCat(c.group, 'pounce', t, ROAM_SPEED, reducedMotion);
       if (c.hopT >= 1) {
         p.set(c.hopTo.x, G ? G.y(c.hopTo.x, c.hopTo.z) : 0, c.hopTo.z);
         c.state = 'post';
@@ -244,10 +244,10 @@ export function createClanMoves({ G, ok, okStep, list, kitSeats, bounds, areaId,
       // hopping, wait a beat. No random draw here, so streams are untouched.
       const ti = c.at ^ 1;
       const partner = list.find((o) => o !== c && o.kitSeat >= 0 && o.kitSeat === (c.kitSeat ^ 1));
-      if (!kitSeats[ti]) { c.timer = 2; return animateCat(c.group, 'pounce', t, 0); }
+      if (!kitSeats[ti]) { c.timer = 2; return animateCat(c.group, 'pounce', t, 0, reducedMotion); }
       if (partner && partner.at === ti && partner.state !== 'post') {
         c.timer = 0.5;
-        return animateCat(c.group, 'pounce', t, 0);
+        return animateCat(c.group, 'pounce', t, 0, reducedMotion);
       }
       const swap = partner && partner.at === ti;
       const startHop = (k, to) => {
@@ -263,7 +263,7 @@ export function createClanMoves({ G, ok, okStep, list, kitSeats, bounds, areaId,
       c.at = ti;
       if (swap) { startHop(partner, kitSeats[fromAt]); partner.at = fromAt; }
     }
-    animateCat(c.group, 'pounce', t, 0);
+    animateCat(c.group, 'pounce', t, 0, reducedMotion);
   }
 
   function updateRoamer(c, dt, t) {
@@ -286,7 +286,7 @@ export function createClanMoves({ G, ok, okStep, list, kitSeats, bounds, areaId,
           p.z = nz;
           if (G) p.y = G.y(nx, nz);
           c.group.rotation.y = Math.atan2(dx, dz) + Math.PI;
-          animateCat(c.group, 'follow', t, ROAM_SPEED);
+          animateCat(c.group, 'follow', t, ROAM_SPEED, reducedMotion);
           return;
         }
       }
@@ -314,7 +314,7 @@ export function createClanMoves({ G, ok, okStep, list, kitSeats, bounds, areaId,
         endLeg(c);
       }
     }
-    animateCat(c.group, c.pose, t, 0);
+    animateCat(c.group, c.pose, t, 0, reducedMotion);
   }
 
   // A buddy beside its target: BUDDY_SIDE to the target's right (the target's
@@ -335,7 +335,7 @@ export function createClanMoves({ G, ok, okStep, list, kitSeats, bounds, areaId,
     }
     if (b.mark > 0) {
       b.mark -= dt;
-      animateCat(c.group, 'stretch', t, 0);
+      animateCat(c.group, 'stretch', t, 0, reducedMotion);
     } else {
       const yaw = b.target.rotation?.y ?? 0;
       const gx = tp.x + Math.cos(yaw) * BUDDY_SIDE;
@@ -371,7 +371,7 @@ export function createClanMoves({ G, ok, okStep, list, kitSeats, bounds, areaId,
       if (!last || Math.hypot(p.x - last.x, p.z - last.z) >= TRAIL_STEP) {
         if (c.trail.length < TRAIL_MAX) c.trail.push({ x: p.x, z: p.z });
       }
-      animateCat(c.group, 'follow', t, speed);
+      animateCat(c.group, 'follow', t, speed, reducedMotion);
     }
     let reason = buddyEnded(c, { areaId, bounds });
     if (reason === 'far' && b.blockedAt != null && b.seconds - b.blockedAt <= BUDDY_BLOCK_MEMORY) reason = 'terrain';
@@ -401,7 +401,7 @@ export function createClanMoves({ G, ok, okStep, list, kitSeats, bounds, areaId,
     c.timer = 2 + c.wanderRng() * 4;
   }
 
-  const { updateHomeward } = createHomeward({ G, okStep, bounds, endLeg });
+  const { updateHomeward } = createHomeward({ G, okStep, bounds, reducedMotion, endLeg });
 
   return { holdStep, hold, postPose, updateKit, updateRoamer, updateBuddy, updateHomeward, endBuddy, endLeg };
 }

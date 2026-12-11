@@ -63,7 +63,7 @@ function sanitizeGhostProfile(raw) {
  * ghosts don't react to the player's toy/speed/stalking the way strays do,
  * they're atmosphere until you walk up and greet them).
  */
-/** @param {THREE.Scene} scene @param {Parameters<typeof groundOf>[0]} area @param {Parameters<typeof sanitizeGhostProfile>[0][]} profiles @param {() => number} [rng] @param {{ ground?: ReturnType<typeof groundOf>, wanderRng?: () => number, gift?: { x: number, z: number } | null }} [opts] */
+/** @param {THREE.Scene} scene @param {Parameters<typeof groundOf>[0]} area @param {Parameters<typeof sanitizeGhostProfile>[0][]} profiles @param {() => number} [rng] @param {{ ground?: ReturnType<typeof groundOf>, wanderRng?: () => number, gift?: { x: number, z: number } | null, reducedMotion?: boolean }} [opts] */
 export function createGhosts(scene, area, profiles, rng = Math.random, opts = {}) {
   // Bigger areas: ghosts are placed and wander on the frozen core.
   const b = area.core ?? area.bounds;
@@ -71,6 +71,7 @@ export function createGhosts(scene, area, profiles, rng = Math.random, opts = {}
   const ghosts = [];
   // Gorge part 1 (R9): ghosts stand on the walk's ground and stop at rims.
   const ground = opts?.ground ?? groundOf(area);
+  const reducedMotion = !!opts?.reducedMotion; // their small motions hold still; they still walk
   // v18 Task 3.2 Gift Paws: a gift this player stashed at a scenic spot on
   // an earlier walk, which a ghost visitor is here to have found. Handed to
   // the FIRST ghost only — at most one gift is found per walk (see
@@ -198,7 +199,7 @@ export function createGhosts(scene, area, profiles, rng = Math.random, opts = {}
     update(dt, t) {
       for (const g of ghosts) {
         if (g.state === 'greet') {
-          animateCat(g.group, 'requestPet', t, 0); // sitting up, head raised toward you
+          animateCat(g.group, 'requestPet', t, 0, reducedMotion); // sitting up, head raised toward you
           g.timer -= dt;
           if (g.timer <= 0) {
             g.state = 'idle';
@@ -256,7 +257,7 @@ export function createGhosts(scene, area, profiles, rng = Math.random, opts = {}
           ground.slide(px, pz, g.group.position);
           g.group.position.y = ground.y(g.group.position.x, g.group.position.z);
         }
-        animateCat(g.group, g.state === 'idle' ? g.pose : 'follow', t, speed);
+        animateCat(g.group, g.state === 'idle' ? g.pose : 'follow', t, speed, reducedMotion);
       }
       // Gorge part 1 (R7): each ghost leans to the slope under it. Flat: nothing.
       if (!ground.flat) for (const g of ghosts) leanOnGround(g.group, ground);
