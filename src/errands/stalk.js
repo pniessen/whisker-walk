@@ -25,9 +25,9 @@ export const FLEE_SPEED = 4;
 export const FLEE_FAR = 3.5; // how far from its patch it scurries
 export const HIDE_S = 2; // it waits this long, and until she is further off, before it comes back
 export const PREY_SEEN_R = 8; // metres: with the cue language on, the prey is out this near the start spot, or nearer
-export const PREY_SCALE = 3.5; // drawn this much bigger then (a mouse is a speck at 7 m)
-// ...and the bigger kinds by less, so no prey is longer or taller than the cat, a small kit too (test/errandstalk.test.js measures them)
-export const PREY_SCALES = Object.freeze({ rat: 1.35, rabbit: 1.5, crab: 2.2, bird: 2.65 });
+export const PREY_SCALE = 3.3; // drawn this much bigger then (a mouse is a speck at 7 m)
+// ...and the bigger kinds by less, so no prey is longer or taller than the cat, a small kit too (test/errandstalk.test.js measures the drawn shapes)
+export const PREY_SCALES = Object.freeze({ rat: 1.35, rabbit: 1.4, crab: 2.2, bird: 2.2 });
 export const PERK_S = 0.6; // the first creep: it freezes and rises for this long
 export const LEASH = 18; // metres from its patch: she has walked off
 
