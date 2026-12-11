@@ -21,3 +21,21 @@ Player actions: 65.
 - Last tries: turn left 15, hold w 3.5, turn right 38, hold w 1.1, hold s 0.6, press e, turn left 60, turn left 6, hold w 2, turn left 14
 - The judge could not move the game past this step.
 - Picture: ![barrier 1](../pictures/woods-errand-stalk-step2.jpg)
+
+## Run 2, 2026-12-11: passed
+
+Job watched: `woods-errand-stalk`. Player: claude-sonnet-5-5 with only the screen, its words and sound captions. The job was finished (blocked steps were moved on by the judge).
+
+Player actions: 20. 
+
+### Steps
+
+| Step | What it asks | Result | Actions |
+|---|---|---|---|
+| 1 | Find the trouble: walk up to whoever needs help, so the job starts | done after confusion | 14 |
+| 2 | Finish the errand she started | done unaided | 2 |
+| 3 | Finish the errand she started | done unaided | skipped over |
+
+### Barriers
+
+None.
