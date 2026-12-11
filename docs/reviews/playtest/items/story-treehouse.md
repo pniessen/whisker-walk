@@ -49,3 +49,53 @@ Player actions: 150.
 - The player saw: Resting.
 - Last tries: hold d+space 0.3, hold w 4, press c, click click to snap, wait 4, press c, wait 4, wait 4, wait 4, wait 4
 - Picture: ![barrier 5](../pictures/story-treehouse-step6.jpg)
+
+## Run 2, 2026-12-11: stuck
+
+Job watched: `story-treehouse`. Player: claude-sonnet-5-5 with only the screen, its words and sound captions. The job was NOT finished.
+
+Player actions: 150. 
+
+### Steps
+
+| Step | What it asks | Result | Actions |
+|---|---|---|---|
+| 1 | Find the trouble: walk up to whoever needs help, so the job starts | done unaided | 2 |
+| 2 | The story's next step | **BLOCKED** | 25 |
+| 3 | The story's next step | **BLOCKED** | 25 |
+| 4 | The story's next step | **BLOCKED** | 25 |
+| 5 | The story's next step | **BLOCKED** | 25 |
+| 6 | The story's next step | **BLOCKED** | 25 |
+| 7 | The story's next step | not finished when the session ended | 23 |
+
+### Barriers
+
+#### Barrier 1: step 2, The story's next step
+- The player believed: Walk and look for stairs.
+- The player saw: Looking a new way.
+- Last tries: hold a 1.5, turn right 60, press v, turn right 60, turn left 35, hold w 1.5, hold w 3.5, hold a+w 2.5, turn right 90, hold w 1.5
+- Picture: ![barrier 1](../pictures/story-treehouse-step2.jpg)
+
+#### Barrier 2: step 3, The story's next step
+- The player believed: Something sticks there. Try going slanted.
+- The player saw: Walking straight stops at the same place.
+- Last tries: hold w 1.5, hold w 1.5, hold d 0.3, hold w 1.5, hold w+space 1.5, turn right 20, hold w 1, hold d 0.3, hold w 2, hold w+d+space 1
+- Picture: ![barrier 2](../pictures/story-treehouse-step3.jpg)
+
+#### Barrier 3: step 4, The story's next step
+- The player believed: I want to wear it.
+- The player saw: I found a green Canopy Cap!
+- Last tries: hold w+space 1.5, hold s 0.6, hold s 0.7, hold a 0.4, hold d 0.45, hold w 1, hold s 1, hold a 0.22, hold w 2.5, click Wear it
+- Picture: ![barrier 3](../pictures/story-treehouse-step4.jpg)
+
+#### Barrier 4: step 5, The story's next step
+- The player believed: Climb.
+- The player saw: Stairs ahead.
+- Last tries: turn right 65, turn left 7, hold w 2.3, hold s 0.8, hold a 0.9, turn right 65, hold a 0.5, hold w 2, turn right 90, hold w 2.5
+- Picture: ![barrier 4](../pictures/story-treehouse-step5.jpg)
+
+#### Barrier 5: step 6, The story's next step
+- The player believed: Face the trunk.
+- The player saw: Open ground; the tree trunk is a bit left.
+- Last tries: turn right 150, turn right 45, hold w 3, hold w+d 2.5, hold d 1.2, hold w 3, hold s 0.7, turn right 45, hold w 1.5, turn left 20
+- Picture: ![barrier 5](../pictures/story-treehouse-step6.jpg)
