@@ -54,3 +54,26 @@ Player actions: 11.
 ### Barriers
 
 None.
+
+## Run 4, 2026-12-11: stuck
+
+Job watched: `snowville-finds`. Player: claude-sonnet-5-5 with only the screen, its words and sound captions. The job was NOT finished.
+
+The player's wish: “things to find”.
+
+Player actions: 60. 
+
+### Steps
+
+| Step | What it asks | Result | Actions |
+|---|---|---|---|
+| 1 | Find the trouble: walk up to whoever needs help, so the job starts | not finished when the session ended | 60 |
+
+### Barriers
+
+#### Barrier 1: step 1, Find the trouble: walk up to whoever needs help, so the job starts
+- The player believed: Come down off the hill toward the village and look from the open.
+- The player saw: A tree blocks the view; flags and village ahead.
+- Last tries: turn right 100, press e, turn left 95, hold w 3, hold w+d 0.5, hold w 2.5, turn right 80, hold w 1.8, turn right 90, hold w 1.5
+- The judge could not move the game past this step.
+- Picture: ![barrier 1](../pictures/snowville-finds-step1-wish.jpg)
