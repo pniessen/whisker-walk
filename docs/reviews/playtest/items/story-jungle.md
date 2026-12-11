@@ -38,3 +38,42 @@ Player actions: 100.
 - The player saw: E — pick up a jungle berry.
 - Last tries: hold w 3, turn left 15, hold w 3, hold w 2.5, turn left 35, press v, hold w 2.5, turn left 60, hold w+a 1.3, press e
 - Picture: ![barrier 3](../pictures/story-jungle-step4.jpg)
+
+## Run 2, 2026-12-11: stuck
+
+Job watched: `story-jungle`. Player: claude-sonnet-5-5 with only the screen, its words and sound captions. The job was finished (blocked steps were moved on by the judge).
+
+Player actions: 98. 
+
+### Steps
+
+| Step | What it asks | Result | Actions |
+|---|---|---|---|
+| 1 | Find the trouble: walk up to whoever needs help, so the job starts | done unaided | 6 |
+| 2 | The story's next step | **BLOCKED** | 25 |
+| 3 | The story's next step | **BLOCKED** | 25 |
+| 4 | The story's next step | **BLOCKED** | 25 |
+| 5 | The story's next step | done unaided | 10 |
+| 6 | The story's next step | done unaided | 1 |
+| 7 | The story's next step | done unaided | 2 |
+| 8 | The story's next step | done unaided | skipped over |
+
+### Barriers
+
+#### Barrier 1: step 2, The story's next step
+- The player believed: Follow the paws left.
+- The player saw: Paw prints go off to the left. A gold star there too.
+- Last tries: hold w 1.5, hold s+d 0.8, press e, turn right 70, press e, press c, click click to snap, press c, hold w 1.5, turn left 60
+- Picture: ![barrier 1](../pictures/story-jungle-step2.jpg)
+
+#### Barrier 2: step 3, The story's next step
+- The player believed: Go say hello.
+- The player saw: Facing the hanging animal.
+- Last tries: hold w 2.5, press v, wait 2, turn left 80, hold w 3, hold w 3.5, turn left 70, hold w 3.5, turn right 28, hold w 1.8
+- Picture: ![barrier 2](../pictures/story-jungle-step3.jpg)
+
+#### Barrier 3: step 4, The story's next step
+- The player believed: The game says jump now!
+- The player saw: "Press Space to jump up."
+- Last tries: hold a+space 0.5, hold s+d 0.7, press space, hold a 0.25, press space, hold s 0.35, press space, press e, hold d+space 0.5, press space
+- Picture: ![barrier 3](../pictures/story-jungle-step4.jpg)
