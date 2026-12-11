@@ -86,3 +86,30 @@ Player actions: 60.
 - Last tries: hold w 1.5, turn left 150, hold w 4, turn left 145, hold w 4, turn right 25, hold w 4, hold w 4, hold w 4, hold w+space 2.5
 - The judge could not move the game past this step.
 - Picture: ![barrier 1](../pictures/moon-errand-race-step1-wish.jpg)
+
+## Run 5, 2026-12-11: stuck
+
+Job watched: `moon-errand-race`. Player: claude-sonnet-5-5 with only the screen, its words and sound captions. The job was NOT finished.
+
+The player's wish: “Zoomies race”.
+
+Player actions: 60. 
+
+### Steps
+
+| Step | What it asks | Result | Actions |
+|---|---|---|---|
+| 1 | Find the trouble: walk up to whoever needs help, so the job starts | not finished when the session ended | 60 |
+
+### Barriers
+
+#### Barrier 1: step 1, Find the trouble: walk up to whoever needs help, so the job starts
+- The player believed: go
+- The player saw: walking
+- Last tries: hold w+a 4, hold a+space 1, turn right 120, hold w 4, hold w 4, hold w+d 3, hold w 3, press escape, turn right 70, hold w 4
+- The judge could not move the game past this step.
+- Picture: ![barrier 1](../pictures/moon-errand-race-step1-wish.jpg)
+
+### Page errors
+
+- WrongDocumentError: The root document of this element is not valid for pointer lock.
