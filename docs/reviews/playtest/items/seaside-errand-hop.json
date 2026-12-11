@@ -29,6 +29,42 @@
    ],
    "pageErrors": [],
    "error": null
+  },
+  {
+   "n": 2,
+   "date": "2026-12-11",
+   "result": "stuck",
+   "stuck": [
+    1
+   ],
+   "why": "",
+   "done": false,
+   "actions": 79,
+   "steps": [
+    {
+     "step": 0,
+     "kind": "find",
+     "result": "confused",
+     "actions": 39
+    }
+   ],
+   "barriers": [
+    {
+     "step": 1,
+     "kind": "errand",
+     "meant": null,
+     "think": "Get up onto the pier.",
+     "see": "Pier ahead and left.",
+     "screen": "WORDS ON THE SCREEN:\n- 868\n- Seaside\n- ✓ Say hello to 3 cats — 3/3\n- ✓ Sit in a box\n- ✓ Play with a yarn ball\n- ←↑↓→/WASD move · Space jump · E do it · V meow · C photo · Esc pause\n- 🦘\n- 🌊\n- 👃\n- 🐱\n\nSOUNDS SINCE YOUR LAST TURN:\n- a whoosh\n- a splash (×9)",
+     "tries": "hold s 0.5, press e, hold w 4, hold w+d 2, hold w 4, hold w 4, turn right 180, hold w 4, press e, hold w+space 1.2",
+     "picture": "seaside-errand-hop-step2.jpg",
+     "gate": [],
+     "holding": null,
+     "otherJob": null
+    }
+   ],
+   "pageErrors": [],
+   "error": null
   }
  ]
 }
