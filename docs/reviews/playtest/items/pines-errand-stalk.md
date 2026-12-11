@@ -41,3 +41,21 @@ Player actions: 40.
 - Last tries: turn right 18, click click to snap, click 📷 click to snap · C to lower, click ·, press enter, press c, turn right 60, turn left 50, hold w 4, press e
 - The judge could not move the game past this step.
 - Picture: ![barrier 1](../pictures/pines-errand-stalk-step1.jpg)
+
+## Run 3, 2026-12-11: passed
+
+Job watched: `pines-errand-stalk`. Player: claude-sonnet-5-5 with only the screen, its words and sound captions. The job was finished (blocked steps were moved on by the judge).
+
+Player actions: 24. 
+
+### Steps
+
+| Step | What it asks | Result | Actions |
+|---|---|---|---|
+| 1 | Find the trouble: walk up to whoever needs help, so the job starts | done after confusion | 17 |
+| 2 | Finish the errand she started | done unaided | 3 |
+| 3 | Finish the errand she started | done unaided | skipped over |
+
+### Barriers
+
+None.
