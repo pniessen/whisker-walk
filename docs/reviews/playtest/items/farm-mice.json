@@ -60,6 +60,37 @@
    ],
    "pageErrors": [],
    "error": null
+  },
+  {
+   "n": 3,
+   "date": "2026-12-11",
+   "result": "stuck",
+   "stuck": [
+    0
+   ],
+   "why": "",
+   "done": false,
+   "actions": 40,
+   "steps": [],
+   "barriers": [
+    {
+     "step": 0,
+     "kind": "find",
+     "meant": null,
+     "think": "I haven't looked in the big yard near the well and tractor.",
+     "see": "In the hen pen. House and garden ahead.",
+     "screen": "WORDS ON THE SCREEN:\n- 584\n- Appletree Farm\n- Walk the chicks home: 1 of 4 🐤\n- ✓ Spot 4 animals — 4/4\n- ○ Take 2 photos — 0/2\n- Press C. Point at an animal. Click.\n- ○ Pick up 2 treasures — 0/2\n- ←↑↓→/WASD move · Space jump · E do it · V meow · C photo · Esc pause\n- 🦘\n- 🌊\n- 👃\n- 🐱\n\nSOUNDS SINCE YOUR LAST TURN:\n- (none)",
+     "tries": "turn right 150, hold w+a 0.5, hold w 2.5, hold w 0.8, hold d 1, hold s 0.8, turn right 120, press e, turn right 90, turn left 100",
+     "picture": "farm-mice-step1.jpg",
+     "gate": [
+      "farm-chicks"
+     ],
+     "holding": null,
+     "otherJob": null
+    }
+   ],
+   "pageErrors": [],
+   "error": null
   }
  ]
 }
