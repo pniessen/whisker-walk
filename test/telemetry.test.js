@@ -65,7 +65,8 @@ describe('the switch', () => {
   });
   it('the chunk is loaded only while the switch is on, and never under tests (src/boot/devicelogs.js)', () => {
     const src = readSource('src/boot/devicelogs.js');
-    expect(src).toMatch(/if \(loading \|\| import\.meta\.env\.MODE === 'test' \|\| settings\.get\('crashUpload'\) !== true\) return;/);
+    expect(src).toMatch(/if \(loading \|\| import\.meta\.env\.MODE === 'test' \|\| off\(\)\) return;/);
+    expect(src).toMatch(/const off = \(\) => settings\.get\('crashUpload'\) !== true;/);
   });
 });
 
