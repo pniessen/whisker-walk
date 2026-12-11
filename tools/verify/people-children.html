@@ -277,9 +277,10 @@
   };
 
   window.__log = LOG;
-  window.__shot = (name) => { STRIPS[name](); return name; };
-  const first = new URLSearchParams(location.search).get('strip');
-  if (first) STRIPS[first]();
+  // The name can come from the address: only a strip of our own is ever called.
+  const show = (name) => { if (Object.hasOwn(STRIPS, name) && typeof STRIPS[name] === 'function') STRIPS[name](); };
+  window.__shot = (name) => { show(name); return name; };
+  show(new URLSearchParams(location.search).get('strip'));
   window.__ready = true;
 </script>
 </body>
