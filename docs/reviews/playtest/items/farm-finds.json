@@ -29,6 +29,37 @@
    ],
    "pageErrors": [],
    "error": null
+  },
+  {
+   "n": 2,
+   "date": "2026-12-11",
+   "result": "stuck",
+   "stuck": [
+    0
+   ],
+   "why": "",
+   "done": false,
+   "actions": 40,
+   "steps": [],
+   "barriers": [
+    {
+     "step": 0,
+     "kind": "find",
+     "meant": null,
+     "think": "Home is maybe the chicken house.",
+     "see": "It says walk the chicks home, 0 of 4. The chicken house is on the left.",
+     "screen": "WORDS ON THE SCREEN:\n- 605\n- Appletree Farm\n- Walk the chicks home: 0 of 4 🐤\n- ○ Visit 2 special places — 1/2\n- Go to a ☆ on the map.\n- ✓ Knock 3 things over — 3/3\n- ✓ Sit in a box\n- 🏠\n- Press Esc when you want to go home.\n- Cluck! The hen has lost her four chicks. Can you find them? 🐤\n- ←↑↓→/WASD move · Space jump · E do it · V meow · C photo · Esc pause\n- 🦘\n- 🌊\n- 👃\n- 🐱\n\nSOUNDS SINCE YOUR LAST TURN:\n- a whisker ping",
+     "tries": "turn right 60, hold w 1, turn left 135, hold w 1.5, turn left 140, hold w 2, turn right 45, hold w 0.8, press e, turn left 75",
+     "picture": "farm-finds-step1.jpg",
+     "gate": [
+      "farm-chicks"
+     ],
+     "holding": null,
+     "otherJob": null
+    }
+   ],
+   "pageErrors": [],
+   "error": null
   }
  ]
 }
