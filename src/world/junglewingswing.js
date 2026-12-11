@@ -152,7 +152,7 @@ export function createSwing(/** @type {{ scene: import('three').Scene, reducedMo
   return {
     get riding() { return riding; },
     get angle() { return angle; },
-    promptAt(/** @type {Pt} */ p) { return p && open(p) ? phrase('jungle.swing.on') : null; },
+    promptAt(/** @type {Pt | null | undefined} */ p) { return p && open(p) ? phrase('jungle.swing.on') : null; },
     interact() {
       const p = hooked?.cat?.position;
       if (!p || !open(p)) return null;
