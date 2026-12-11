@@ -29,6 +29,37 @@
    ],
    "pageErrors": [],
    "error": null
+  },
+  {
+   "n": 2,
+   "date": "2026-12-11",
+   "result": "stuck",
+   "stuck": [
+    0
+   ],
+   "why": "",
+   "done": false,
+   "actions": 40,
+   "steps": [],
+   "barriers": [
+    {
+     "step": 0,
+     "kind": "find",
+     "meant": null,
+     "think": "This is the lost glove! Maybe Biff can get braver with it.",
+     "see": "An orange glove lies next to me, with a button: Pick it up.",
+     "screen": "WORDS ON THE SCREEN:\n- 617\n- The Crystal Cave\n- ○ Pick up 2 treasures — 1/2\n- Find something shiny. Press E.\n- ○ Visit 2 special places — 1/2\n- ○ Dig up a treasure\n- Got it! Take it along.\n- ←↑↓→/WASD move · Space jump · E do it · V meow · C photo · Esc pause\n- Lumi’s errand of the day: go and see her.\n- 20 m\n- 🦘\n- 🌊\n- 👃\n- 🐱\n\nSOUNDS SINCE YOUR LAST TURN:\n- a chime (×2)",
+     "tries": "turn left 120, hold w 1.8, turn right 50, turn left 140, hold w 1.2, turn right 110, turn right 55, hold w 2, hold w 1.2, press e",
+     "picture": "crystal-day-moss-step1.jpg",
+     "gate": [
+      "crystal-glove"
+     ],
+     "holding": null,
+     "otherJob": null
+    }
+   ],
+   "pageErrors": [],
+   "error": null
   }
  ]
 }
