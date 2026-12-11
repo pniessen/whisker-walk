@@ -1,0 +1,34 @@
+{
+ "id": "snowville-day-lights",
+ "runs": [
+  {
+   "n": 1,
+   "date": "2026-12-11",
+   "result": "stuck",
+   "stuck": [
+    0
+   ],
+   "why": "",
+   "done": false,
+   "actions": 40,
+   "steps": [],
+   "barriers": [
+    {
+     "step": 0,
+     "kind": "find",
+     "meant": null,
+     "think": "Cats are probably near the lights and stalls.",
+     "see": "A house wall ahead, black cat on a far roof. Village lights are to the left.",
+     "screen": "WORDS ON THE SCREEN:\n- 565\n- Snowville\n- ○ Say hello to 3 cats — 1/3\n- Walk up to a cat. Press E.\n- ○ Visit 2 special places — 0/2\n- ○ Take 2 photos — 0/2\n- ←↑↓→/WASD move · Space jump · E do it · V meow · C photo · Esc pause\n- 🦘\n- 🌊\n- 👃\n- 🐱\n\nSOUNDS SINCE YOUR LAST TURN:\n- (none)",
+     "tries": "hold w+a 1.5, hold w+a 1.3, hold w+a 1.8, hold a 1, turn right 130, hold w+d 1.5, hold s 0.5, press e, hold w 2.5, turn left 60",
+     "picture": "snowville-day-lights-step1.jpg",
+     "gate": [],
+     "holding": null,
+     "otherJob": null
+    }
+   ],
+   "pageErrors": [],
+   "error": null
+  }
+ ]
+}
