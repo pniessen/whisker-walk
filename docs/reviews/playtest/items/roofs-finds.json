@@ -58,6 +58,35 @@
    ],
    "pageErrors": [],
    "error": null
+  },
+  {
+   "n": 3,
+   "date": "2026-12-11",
+   "result": "stuck",
+   "stuck": [
+    0
+   ],
+   "why": "",
+   "done": false,
+   "actions": 40,
+   "steps": [],
+   "barriers": [
+    {
+     "step": 0,
+     "kind": "find",
+     "meant": null,
+     "think": "Follow the prints; maybe the plank is a way across.",
+     "see": "Paw prints lead along the roof to a hoop. A long wooden plank goes across to the houses.",
+     "screen": "WORDS ON THE SCREEN:\n- 547\n- The Rooftops\n- ○ Pick up 2 treasures — 0/2\n- Find something shiny. Press E.\n- ✓ Dig up a treasure\n- ○ Take 2 photos — 0/2\n- ←↑↓→/WASD move · Space jump · E do it · V meow · C photo · Esc pause\n- 🦘\n- 🌊\n- 👃\n- 🐱\n\nSOUNDS SINCE YOUR LAST TURN:\n- a whisker ping (×2)",
+     "tries": "press e, hold w 2.5, turn right 45, hold w+space 1.2, hold w+space 1.2, turn right 35, hold w 1.2, hold w+space 2.5, turn left 70, hold w 1.5",
+     "picture": "roofs-finds-step1.jpg",
+     "gate": [],
+     "holding": null,
+     "otherJob": null
+    }
+   ],
+   "pageErrors": [],
+   "error": null
   }
  ]
 }
