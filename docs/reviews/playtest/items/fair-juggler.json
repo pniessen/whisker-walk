@@ -164,6 +164,81 @@
    ],
    "pageErrors": [],
    "error": null
+  },
+  {
+   "n": 4,
+   "date": "2026-12-11",
+   "wish": "the juggler's pins",
+   "result": "stuck",
+   "stuck": [
+    2,
+    3
+   ],
+   "why": "",
+   "done": true,
+   "actions": 64,
+   "steps": [
+    {
+     "step": 0,
+     "kind": "find",
+     "result": "unaided",
+     "actions": 1
+    },
+    {
+     "step": 1,
+     "kind": "listen",
+     "result": "unaided",
+     "actions": 0
+    },
+    {
+     "step": 2,
+     "kind": "search",
+     "result": "blocked",
+     "actions": 25
+    },
+    {
+     "step": 3,
+     "kind": "reach",
+     "result": "blocked",
+     "actions": 25
+    },
+    {
+     "step": 4,
+     "kind": "carry",
+     "result": "unaided",
+     "actions": 12
+    }
+   ],
+   "barriers": [
+    {
+     "step": 2,
+     "kind": "search",
+     "meant": "Walk to both glittering pins in the grass.",
+     "think": "Look back toward the juggler and for any glittering pin.",
+     "see": "Pin set down.",
+     "screen": "WORDS ON THE SCREEN:\n- 527\n- The Fairground\n- The juggler's pins flew everywhere, and the show starts soon.\n- Walk to both glittering pins in the grass.\n- 🤹\n- ○\n- ○\n- ○\n- E — pick up the juggling pin\n- ←↑↓→/WASD move · Space jump · E do it · V meow · C photo · Esc pause\n- 🦘\n- 🌊\n- 👃\n- 🐱\n\nSOUNDS SINCE YOUR LAST TURN:\n- (none)",
+     "tries": "turn left 22, hold w 2, hold w+a 1.2, turn right 40, turn right 45, hold w 1, hold w 0.8, hold w 0.5, press e, turn right 150",
+     "picture": "fair-juggler-step3-wish.jpg",
+     "gate": [],
+     "holding": null,
+     "otherJob": null
+    },
+    {
+     "step": 3,
+     "kind": "reach",
+     "meant": "Climb the tower to the last pin. {Act} to climb.",
+     "think": "I should touch the lowest step so E shows.",
+     "see": "I'm inside the door. The lowest step is just ahead on the right.",
+     "screen": "WORDS ON THE SCREEN:\n- 527\n- The Fairground\n- The juggler's pins flew everywhere, and the show starts soon.\n- Climb the tower to the last pin. Press E to climb.\n- 🤹\n- 🔍\n- ○\n- ○\n- ←↑↓→/WASD move · Space jump · E do it · V meow · C photo · Esc pause\n- 🦘\n- 🌊\n- 👃\n- 🐱\n\nSOUNDS SINCE YOUR LAST TURN:\n- a whisker ping (×2)\n- a gull crying (close, ahead or behind)",
+     "tries": "hold d 1.3, turn left 50, turn right 17, hold w 1.3, turn right 22, hold w 1, hold d 2, turn left 65, hold w 0.8, hold w+d 0.6",
+     "picture": "fair-juggler-step4-wish.jpg",
+     "gate": [],
+     "holding": null,
+     "otherJob": null
+    }
+   ],
+   "pageErrors": [],
+   "error": null
   }
  ]
 }
