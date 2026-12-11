@@ -87,7 +87,10 @@ if (v === 'model') { // the 3-D butterfly alone and large
   clone.removeAttribute('style'); clone.setAttribute('width', String(stage.getBoundingClientRect().width)); clone.setAttribute('height', String(stage.getBoundingClientRect().height));
   const sr = stage.getBoundingClientRect(), hr = splash.getBoundingClientRect();
   const img = new Image();
-  img.src = 'data:image/svg+xml;charset=utf-8,' + encodeURIComponent(new XMLSerializer().serializeToString(clone).replace(/<!--[\s\S]*?-->/g, '')); // a comment with two hyphens is not XML
+  const notes = document.createTreeWalker(clone, NodeFilter.SHOW_COMMENT), comments = []; // a comment with two hyphens is not XML
+  while (notes.nextNode()) comments.push(notes.currentNode);
+  comments.forEach((n) => n.remove());
+  img.src = 'data:image/svg+xml;charset=utf-8,' + encodeURIComponent(new XMLSerializer().serializeToString(clone));
   await img.decode();
   const s = createSplash3d();
   s.start(splash, { ending: e, reducedMotion: rm, coat: { base: '#e8923c', belly: '#f8e8cf', stripe: '#b35a18', pattern: 'stripes', eye: '#4e9440' }, clock: { now: () => 0, raf: () => 1, caf() {} }, ...measureLogo(splash, document) });
