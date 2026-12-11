@@ -29,6 +29,37 @@
    ],
    "pageErrors": [],
    "error": null
+  },
+  {
+   "n": 2,
+   "date": "2026-12-11",
+   "result": "stuck",
+   "stuck": [
+    0
+   ],
+   "why": "",
+   "done": false,
+   "actions": 40,
+   "steps": [],
+   "barriers": [
+    {
+     "step": 0,
+     "kind": "find",
+     "meant": null,
+     "think": "Chicks follow me when I walk, so I find them and walk home.",
+     "see": "\"Walk the chicks home: 0 of 4\". I saw a yellow chick behind me near the path.",
+     "screen": "WORDS ON THE SCREEN:\n- 607\n- Appletree Farm\n- Walk the chicks home: 0 of 4 🐤\n- ○ Take 2 photos — 0/2\n- Press C. Point at an animal. Click.\n- ○ Say hello to 3 cats — 2/3\n- ○ Knock 3 things over — 2/3\n- Cluck! The hen has lost her four chicks. Can you find them? 🐤\n- ←↑↓→/WASD move · Space jump · E do it · V meow · C photo · Esc pause\n- 🦘\n- 🌊\n- 👃\n- 🐱\n\nSOUNDS SINCE YOUR LAST TURN:\n- (none)",
+     "tries": "hold s+a 0.5, turn left 35, hold w 1.2, hold d 0.9, press e, hold w+a 0.5, press e, hold w 1.8, press e, turn right 150",
+     "picture": "farm-errand-sniff-step1.jpg",
+     "gate": [
+      "farm-chicks"
+     ],
+     "holding": null,
+     "otherJob": null
+    }
+   ],
+   "pageErrors": [],
+   "error": null
   }
  ]
 }
