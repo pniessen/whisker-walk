@@ -82,3 +82,21 @@ Player actions: 60.
 - Last tries: hold shift+s 0.5, press space, hold s+space 0.4, press space, turn right 180, turn right 90, turn left 95, turn left 120, turn right 125, hold shift+w 3
 - The judge could not move the game past this step.
 - Picture: ![barrier 1](../pictures/docks-errand-stalk-step1-wish.jpg)
+
+## Run 5, 2026-12-11: stuck (the player stopped after 30 actions)
+
+Job watched: `docks-errand-stalk`. Player: claude-sonnet-5-5 with only the screen, its words and sound captions. The job was NOT finished.
+
+The player's wish: “Stalk quietly”.
+
+Player actions: 30. 
+
+### Steps
+
+| Step | What it asks | Result | Actions |
+|---|---|---|---|
+| 1 | Find the trouble: walk up to whoever needs help, so the job starts | not finished when the session ended | 30 |
+
+### Barriers
+
+None.
