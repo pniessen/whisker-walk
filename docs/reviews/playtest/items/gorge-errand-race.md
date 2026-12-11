@@ -41,3 +41,25 @@ Player actions: 40.
 - Last tries: hold s 0.4, press e, hold s+d 0.5, hold w 0.4, turn right 180, hold w 3, turn right 150, hold w 1.5, turn right 100, turn right 90
 - The judge could not move the game past this step.
 - Picture: ![barrier 1](../pictures/gorge-errand-race-step1.jpg)
+
+## Run 3, 2026-12-11: stuck
+
+Job watched: `gorge-errand-race`. Player: claude-sonnet-5-5 with only the screen, its words and sound captions. The job was NOT finished.
+
+Player actions: 56. 
+
+### Steps
+
+| Step | What it asks | Result | Actions |
+|---|---|---|---|
+| 1 | Find the trouble: walk up to whoever needs help, so the job starts | done after confusion | 16 |
+| 2 | Finish the errand she started | not finished when the session ended | 40 |
+
+### Barriers
+
+#### Barrier 1: step 2, Finish the errand she started
+- The player believed: Go around the end of the wall to get behind it.
+- The player saw: The wall's end is just ahead, and the ring with the light is up on the left.
+- Last tries: turn right 180, hold w+a 0.5, hold d 0.6, hold a 1.2, hold d 0.8, press e, hold w 2.5, hold w 1.5, turn left 90, hold w 2
+- The judge could not move the game past this step.
+- Picture: ![barrier 1](../pictures/gorge-errand-race-step2.jpg)
