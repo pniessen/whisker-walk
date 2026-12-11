@@ -145,6 +145,43 @@
    ],
    "pageErrors": [],
    "error": null
+  },
+  {
+   "n": 5,
+   "date": "2026-12-11",
+   "wish": "Mochi wants to explore",
+   "result": "stuck",
+   "stuck": [
+    1
+   ],
+   "why": "",
+   "done": false,
+   "actions": 27,
+   "steps": [
+    {
+     "step": 0,
+     "kind": "find",
+     "result": "unaided",
+     "actions": 2
+    }
+   ],
+   "barriers": [
+    {
+     "step": 1,
+     "kind": "story",
+     "meant": null,
+     "think": "Walk to the west star.",
+     "see": "Turned around.",
+     "screen": "WORDS ON THE SCREEN:\n- 592\n- Peopleville\n- ○ Play with a yarn ball\n- The yarn ball is by the playground bench. Bat it 4 times.\n- ✓ Visit 2 special places — 2/2\n- ○ Say hello to 3 cats — 0/3\n- You spotted a wandering stray cat +5 🐾\n- ←↑↓→/WASD move · Space jump · E do it · V meow · C photo · Esc pause\n- 🦘\n- 🌊\n- 👃\n- 🐱\n\nPOP-UP MESSAGES THAT CAME AND WENT:\n- You spotted a wandering stray cat  +5 🐾\n\nSOUNDS SINCE YOUR LAST TURN:\n- a whisker ping (×3)\n- wind rushing past\n- a chime",
+     "tries": "turn left 90, turn left 20, hold w 1.5, turn left 100, turn left 12, hold w 1, press e, press e, turn right 150, hold w 3",
+     "picture": "story-mochi-up-step2-wish.jpg",
+     "gate": [],
+     "holding": null,
+     "otherJob": null
+    }
+   ],
+   "pageErrors": [],
+   "error": null
   }
  ]
 }
