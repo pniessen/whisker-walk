@@ -131,6 +131,36 @@
    ],
    "pageErrors": [],
    "error": null
+  },
+  {
+   "n": 5,
+   "date": "2026-12-11",
+   "wish": "Hop course",
+   "result": "stuck",
+   "stuck": [
+    0
+   ],
+   "why": "",
+   "done": false,
+   "actions": 60,
+   "steps": [],
+   "barriers": [
+    {
+     "step": 0,
+     "kind": "find",
+     "meant": null,
+     "think": "get near to greet",
+     "see": "Beignet cat to my left",
+     "screen": "WORDS ON THE SCREEN:\n- 715\n- City Park\n- Deliver the letter 📨 24 m\n- ○ Take 2 photos — 0/2\n- Press C. Point at an animal. Click.\n- ○ Sit in a box\n- ○ Say hello to 3 cats — 2/3\n- ←↑↓→/WASD move · Space jump · E do it · V meow · C photo · Esc pause\n- 🦘\n- 🌊\n- 👃\n- 🐱\n\nSOUNDS SINCE YOUR LAST TURN:\n- a trill (×4)",
+     "tries": "hold w 3, hold d 1, hold w 3, turn right 40, hold w 3, turn left 80, hold w 4, turn right 180, hold w 4, hold a 0.6",
+     "picture": "park-errand-hop-step1-wish.jpg",
+     "gate": [],
+     "holding": null,
+     "otherJob": null
+    }
+   ],
+   "pageErrors": [],
+   "error": null
   }
  ]
 }
