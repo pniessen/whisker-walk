@@ -494,10 +494,10 @@ describe('the Crystal job: a visible first step and a clear way back (clarity pa
     expect(JOB.steps.map((s) => [s.kind, s.where.r, s.stamp])).toEqual([['listen', 2, '🦇'], ['follow', 2.2, '✨'], ['reach', 1.6, '🧗'], ['lead', 2.6, '💜']]);
     expect(JOB.steps.map((s) => s.state)).toEqual(['she is at the mouth of the west hall', 'the glow-bugs have settled in the hall by the forge', 'she is up on the shelf beside the pup', 'the pup is by its mother under the arch']);
     expect(JOB.steps.map((s) => s.kidSays)).toEqual([
-      'Lumi glows and floats ahead to the dark hall, and something squeaks in there! I go that way.',
-      'The glow-bugs float away down the dark hall and wait for me every time I fall behind. I follow them to the forge.',
-      'There is the baby bat, hanging on the stone shelf! I hop up beside it.',
-      'The baby bat flutters after me, and its mother is squeaking under the arch! I take it back across the hall.',
+      'Follow Lumi to the squeak in the dark hall.',
+      'Follow the glow-bugs to the forge.',
+      'The bat is on the shelf. {Act} to hop up.',
+      'Walk back to the arch. The baby bat follows you.',
     ]);
     expect(LINES[JOB.premise]).toBe('A baby bat is lost in the dark, and its mother is squeaking.');
   });
