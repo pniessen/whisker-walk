@@ -2,7 +2,7 @@
 
 2026-12-11. An AI player (`claude -p`, Sonnet) played each of the 269 items in [inventory.md](inventory.md) with only the screen, its words, sound captions and, new in this round, three pictures a moment apart. It was told nothing about the item. Each item was run once; each stuck one twice more. One report per item is in `items/`, with a picture of each stuck step in `pictures/`.
 
-The game played was `main` **plus [#1139](https://github.com/pniessen/whisker-walk/pull/1139)** (E does the hop, the next-step line), which is not in `main` yet. `main` alone may be worse. No game code was fixed here.
+The game played was `main` as of the evening of 2026-12-10 **plus [#1139](https://github.com/pniessen/whisker-walk/pull/1139)** (E does the hop, the next-step line). #1139 has since merged. `main` also gained other clarity changes while the runs were going (Mochi's Hush among them), which these results do not include: re-run an item before fixing it. No game code was fixed here.
 
 **How to read it.** A pass is weak evidence: this player reads every word and never tires, and a passed item was run only once. "Stuck repeatedly" means the same step stopped it in at least two runs. It is worth a look; it is not proof that a child would stop there.
 
