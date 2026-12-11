@@ -43,3 +43,25 @@ Player actions: 29.
 - Last tries: turn right 150, turn right 35, hold w 2, hold w+d 0.8, press e, hold w 3, turn right 35, hold w 1.5, hold w 2.5, hold w+d 0.6
 - The judge could not move the game past this step.
 - Picture: ![barrier 1](../pictures/story-mochi-up-step2.jpg)
+
+## Run 3, 2026-12-11: stuck
+
+Job watched: `story-mochi-up`. Player: claude-sonnet-5-5 with only the screen, its words and sound captions. The job was NOT finished.
+
+Player actions: 34. 
+
+### Steps
+
+| Step | What it asks | Result | Actions |
+|---|---|---|---|
+| 1 | Find the trouble: walk up to whoever needs help, so the job starts | done unaided | 9 |
+| 2 | The story's next step | not finished when the session ended | 25 |
+
+### Barriers
+
+#### Barrier 1: step 2, The story's next step
+- The player believed: Something special is there. Go!
+- The player saw: A tall white light beam with gold stars ahead.
+- Last tries: turn right 60, hold w 2, wait 2.5, hold w 1.5, wait 3, turn right 65, hold w+d 1, hold w 3, turn right 60, hold w 3.5
+- The judge could not move the game past this step.
+- Picture: ![barrier 1](../pictures/story-mochi-up-step2.jpg)

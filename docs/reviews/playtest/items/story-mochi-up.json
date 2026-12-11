@@ -72,6 +72,42 @@
    ],
    "pageErrors": [],
    "error": null
+  },
+  {
+   "n": 3,
+   "date": "2026-12-11",
+   "result": "stuck",
+   "stuck": [
+    1
+   ],
+   "why": "",
+   "done": false,
+   "actions": 34,
+   "steps": [
+    {
+     "step": 0,
+     "kind": "find",
+     "result": "unaided",
+     "actions": 9
+    }
+   ],
+   "barriers": [
+    {
+     "step": 1,
+     "kind": "story",
+     "meant": null,
+     "think": "Something special is there. Go!",
+     "see": "A tall white light beam with gold stars ahead.",
+     "screen": "WORDS ON THE SCREEN:\n- 529\n- Peopleville\n- ✓ Get a head scratch\n- ○ Dig up a treasure\n- Stand still to sniff. Follow the paw prints. Dig!\n- ○ Sit in a box\n- You spotted a wandering stray cat +5 🐾\n- ←↑↓→/WASD move · Space jump · E do it · V meow · C photo · Esc pause\n- 🦘\n- 🌊\n- 👃\n- 🐱\n\nPOP-UP MESSAGES THAT CAME AND WENT:\n- You spotted a wandering stray cat  +5 🐾\n\nSOUNDS SINCE YOUR LAST TURN:\n- a whisker ping (×3)\n- wind rushing past\n- a chime",
+     "tries": "turn right 60, hold w 2, wait 2.5, hold w 1.5, wait 3, turn right 65, hold w+d 1, hold w 3, turn right 60, hold w 3.5",
+     "picture": "story-mochi-up-step2.jpg",
+     "gate": [],
+     "holding": null,
+     "otherJob": null
+    }
+   ],
+   "pageErrors": [],
+   "error": null
   }
  ]
 }
