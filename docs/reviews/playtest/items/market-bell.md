@@ -41,3 +41,24 @@ Player actions: 40.
 - Last tries: hold s+d 0.9, press e, hold w 0.4, wait 4, hold w 0.2, hold s 0.6, wait 2, hold shift+w 1.8, wait 4, hold shift+w+a 0.8
 - The judge could not move the game past this step.
 - Picture: ![barrier 1](../pictures/market-bell-step1.jpg)
+
+## Run 3, 2026-12-11: stuck
+
+Job watched: `market-bell`. Player: claude-sonnet-5-5 with only the screen, its words and sound captions. The job was NOT finished.
+
+Player actions: 40. 
+
+### Steps
+
+| Step | What it asks | Result | Actions |
+|---|---|---|---|
+| 1 | Find the trouble: walk up to whoever needs help, so the job starts | not finished when the session ended | 40 |
+
+### Barriers
+
+#### Barrier 1: step 1, Find the trouble: walk up to whoever needs help, so the job starts
+- The player believed: The key might be at the pin again.
+- The player saw: The pin is straight ahead past the fountain.
+- Last tries: hold w 2, turn left 70, wait 4, turn right 160, hold w+d 0.8, hold w 1.8, press e, wait 4, turn right 130, hold w+d 1.5
+- The judge could not move the game past this step.
+- Picture: ![barrier 1](../pictures/market-bell-step1.jpg)
