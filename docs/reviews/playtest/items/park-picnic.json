@@ -104,6 +104,50 @@
    "barriers": [],
    "pageErrors": [],
    "error": null
+  },
+  {
+   "n": 3,
+   "date": "2026-12-11",
+   "result": "passed",
+   "stuck": [],
+   "why": "",
+   "done": true,
+   "actions": 26,
+   "steps": [
+    {
+     "step": 0,
+     "kind": "find",
+     "result": "unaided",
+     "actions": 3
+    },
+    {
+     "step": 1,
+     "kind": "listen",
+     "result": "unaided",
+     "actions": 2
+    },
+    {
+     "step": 2,
+     "kind": "reach",
+     "result": "unaided",
+     "actions": 3
+    },
+    {
+     "step": 3,
+     "kind": "hunt",
+     "result": "unaided",
+     "actions": 3
+    },
+    {
+     "step": 4,
+     "kind": "carry",
+     "result": "unaided",
+     "actions": 11
+    }
+   ],
+   "barriers": [],
+   "pageErrors": [],
+   "error": null
   }
  ]
 }
