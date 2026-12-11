@@ -121,6 +121,38 @@
    ],
    "pageErrors": [],
    "error": null
+  },
+  {
+   "n": 5,
+   "date": "2026-12-11",
+   "wish": "the dropped glove",
+   "result": "stuck",
+   "stuck": [
+    0
+   ],
+   "why": "",
+   "done": false,
+   "actions": 60,
+   "steps": [],
+   "barriers": [
+    {
+     "step": 0,
+     "kind": "find",
+     "meant": null,
+     "think": "I've never really checked what the pin is. It could be someone who lost the glove.",
+     "see": "The yellow pin is straight ahead on the map, far across the square.",
+     "screen": "WORDS ON THE SCREEN:\n- 667\n- The Market Square\n- ○ Dig up a treasure\n- Stand still to sniff. Follow the paw prints. Dig!\n- ○ Pounce on 2 animals — 0/2\n- ○ Pick up 2 treasures — 0/2\n- 👕\n- It's yours to keep! Change clothes in Dress up.\n- ←↑↓→/WASD move · Space jump · E do it · V meow · C photo · Esc pause\n- 🦘\n- 🌊\n- 👃\n- 🐱\n\nSOUNDS SINCE YOUR LAST TURN:\n- a whisker ping (×4)\n- wind rushing past",
+     "tries": "hold a 1, hold w 1.8, hold w+d 1.8, hold w 3.5, turn right 90, hold w 2.5, click Wear it, turn right 100, click Today's errands, hold w 4",
+     "picture": "market-glove-step1-wish.jpg",
+     "gate": [
+      "market-pigeons"
+     ],
+     "holding": null,
+     "otherJob": null
+    }
+   ],
+   "pageErrors": [],
+   "error": null
   }
  ]
 }
