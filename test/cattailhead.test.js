@@ -6,6 +6,7 @@ import { bodyLook } from '../src/cat/catlife.js';
 import { TAIL_LIFE, BLEND } from '../src/cat/taillife.js';
 import { GLANCE, busy, headLife } from '../src/cat/headlife.js';
 import { TILT, armTilt, tiltRoll } from '../src/cat/headtilt.js';
+import { BUNT } from '../src/cat/headbunt.js';
 import { headBoxIn } from '../src/cat/headbox.js';
 import { TAIL, SKULL } from '../src/cat/torso.js';
 import { whiskerPose, WHISKER } from '../src/cat/whiskerlife.js';
@@ -620,4 +621,144 @@ describe('the watching tail tip (cat motion, look only)', () => {
     expect(most).toBe(0);
     expect(apart).toBe(0);
   }, 60_000);
+});
+
+// The head-bunt (src/cat/headbunt.js). The twin greets something at the same spot that is not a cat: the same glance, the
+// same tail, no bunt, so every difference between the two is the bunt's.
+describe('the head-bunt (cat motion, look only)', () => {
+  const SEED = 12345;
+  const AT = [0.5, -0.5]; // 0.71 m, to her front right
+  const friendCat = buildCat('calico');
+
+  function greeter(friend, breed = 'tabby') {
+    const cat = make(breed);
+    const g = friend ?? new THREE.Group();
+    g.position.set(AT[0], 0, AT[1]);
+    const s = session({ remotes: { list: [{ group: g }] } });
+    cat.userData.walkOf = () => s;
+    Object.assign(cat.userData, { idleSeed: SEED, idleRate: 1, idleStart: 0, blinkSeed: 0 });
+    return { cat, s, g };
+  }
+  const headOf = (cat) => { const h = cat.userData.parts.head; return [...h.position.toArray(), h.rotation.x, h.rotation.y, h.rotation.z]; };
+  const eyesOf = (cat) => cat.userData.parts.head.userData.eyes.eyes.map((e) => e.scale.y);
+  const apart = (a, b) => Math.max(...a.map((v, i) => Math.abs(v - b[i])));
+  /** her and her twin side by side for `seconds`; each(t, a, b, moved, lids) */
+  function twins(each, { seconds = 90, rm = false, state = () => 'follow', speed = () => 0, move = null } = {}) {
+    const a = greeter(friendCat), b = greeter();
+    for (let i = 0; i < seconds / DT; i++) {
+      const t = 1 + i * DT;
+      move?.(t, a, b);
+      animateCat(a.cat, state(t), t, speed(t), rm);
+      animateCat(b.cat, state(t), t, speed(t), rm);
+      each(t, a.cat, b.cat, apart(headOf(a.cat), headOf(b.cat)), apart(eyesOf(a.cat), eyesOf(b.cat)));
+    }
+  }
+  /** the stretches of frames in which the two heads differ */
+  function bunts(opts) {
+    const found = [];
+    let cur = null;
+    twins((t, a, b, moved) => {
+      if (moved <= 1e-6) { cur = null; return; }
+      if (!cur) found.push(cur = { from: t, to: t, slot: a.userData.headBunt.slot, first: moved, last: moved, ahead: 0, roll: 0 });
+      cur.to = t;
+      cur.last = moved;
+      cur.ahead = Math.max(cur.ahead, headMid(b).z - headMid(a).z);
+      const rz = a.userData.parts.head.rotation.z - b.userData.parts.head.rotation.z;
+      if (Math.abs(rz) > Math.abs(cur.roll)) cur.roll = rz;
+    }, opts);
+    return found;
+  }
+
+  it('slides the head forward and back in about a second, once in a glance, from the pose to the pose', () => {
+    const found = bunts();
+    expect(found.length).toBeGreaterThan(1);
+    expect(new Set(found.map((f) => f.slot)).size).toBe(found.length);
+    for (const f of found) {
+      expect(f.to - f.from).toBeGreaterThan(0.9);
+      expect(f.to - f.from).toBeLessThan(1.1);
+      expect(f.first, 'starts from the pose').toBeLessThan(0.005);
+      expect(f.last, 'ends at the pose').toBeLessThan(0.005);
+      expect(f.ahead).toBeGreaterThan(0.055);
+      expect(f.ahead).toBeLessThan(0.067);
+      expect(f.roll, 'the top of the head to the friend, on her right').toBeCloseTo(-BUNT.roll, 3);
+    }
+  }, 120_000);
+
+  it('half shuts the eyes, keeps the tail, and leaves her place, heading and the bumps measure alone', () => {
+    let lids = 0, outside = 0, tail = 0, shifted = 0, back = 0;
+    twins((t, a, b, moved, eyes) => {
+      if (moved > 1e-6) {
+        lids = Math.max(lids, eyes);
+        const shift = a.userData.drawnShift;
+        shift(-1); back = Math.max(back, apart(headOf(a), headOf(b))); shift(1);
+        shifted++;
+      } else {
+        outside = Math.max(outside, eyes);
+        expect(a.userData.drawnShift ?? null).toBe(null);
+      }
+      tail = Math.max(tail, tip(a).distanceTo(tip(b)));
+      expect(a.position.lengthSq() + Math.abs(a.rotation.x) + Math.abs(a.rotation.y) + Math.abs(a.rotation.z)).toBe(0);
+      expect(a.scale.toArray()).toEqual(b.scale.toArray());
+    }, { seconds: 45 });
+    expect(shifted).toBeGreaterThan(30);
+    expect(back, 'the bumps measure her as the pose has her').toBeLessThan(1e-9);
+    expect(lids).toBeGreaterThan(0.2 * friendCat.userData.parts.head.userData.eyes.eyes[0].scale.y);
+    expect(outside).toBeLessThan(1e-6);
+    expect(tail).toBeLessThan(1e-9);
+  }, 120_000);
+
+  it('is a pure function of the seed, the time and her record', () => {
+    const play = () => { const out = []; twins((t, a) => { out.push(...headOf(a)); }, { seconds: 30 }); return out; };
+    expect(play()).toEqual(play());
+  }, 120_000);
+
+  it('is gentler with reduced motion: half the slide and roll, slower, no push', () => {
+    const found = bunts({ rm: true });
+    expect(found.length).toBeGreaterThan(0);
+    for (const f of found) {
+      expect(f.to - f.from).toBeGreaterThan(1.2);
+      expect(f.to - f.from).toBeLessThan(1.45);
+      expect(f.ahead).toBeLessThanOrEqual(BUNT.soft.slide + 1e-6);
+      expect(Math.abs(f.roll)).toBeLessThanOrEqual(BUNT.soft.roll + 1e-9);
+    }
+  }, 120_000);
+
+  it('not for a passer-by, a person, a friend too far off, a walking, sitting or busy cat', () => {
+    const none = (opts, why) => expect(bunts({ seconds: 60, ...opts }).length, why).toBe(0);
+    // near for 0.4 s at a time, otherwise 1.4 m off
+    none({ move: (t, a, b) => { const k = (t % 0.9) < 0.4 ? 1 : 2; for (const c of [a, b]) c.g.position.set(AT[0] * k, 0, AT[1] * k); } }, 'passing');
+    none({ move: (t, a, b) => { for (const c of [a, b]) c.g.position.set(0.7, 0, -0.7); } }, 'at 0.99 m');
+    none({ speed: () => 1.4 }, 'walking');
+    none({ state: () => 'requestPet' }, 'sitting');
+    none({ move: (t, a, b) => { for (const c of [a, b]) c.s.fight = {}; } }, 'busy');
+    none({ move: (t, a, b) => { for (const c of [a, b]) { const h = c.cat.userData.headLife; if (h) h.tiltAt = t - 0.6; } } }, 'in a curious tilt');
+    const person = greeter();
+    run(person.cat, 'follow', 0, 1, 60);
+    expect(person.cat.userData.headBunt.slot, 'a person').toBeNaN();
+    expect(person.cat.userData.drawnShift ?? null).toBe(null);
+  }, 120_000);
+
+  it('drops the frame she moves off', () => {
+    let on = 0, after = 0;
+    let go = Infinity;
+    twins((t, a, b, moved) => {
+      if (t > go) after = Math.max(after, moved);
+      else if (moved > 0.03 && go === Infinity) { on = moved; go = t + DT / 2; }
+    }, { seconds: 45, speed: (t) => (t > go ? 1.4 : 0) });
+    expect(on).toBeGreaterThan(0.03);
+    expect(after).toBeLessThan(1e-9);
+  }, 120_000);
+
+  it('writes nothing for Hagrid, a cat that is not hers, or in a fight pose', () => {
+    const hagrid = greeter(friendCat, 'hagrid');
+    run(hagrid.cat, 'follow', 0, 1, 20);
+    const other = make();
+    run(other, 'follow', 0, 1, 20);
+    expect([hagrid.cat.userData.headBunt, other.userData.headBunt]).toEqual([undefined, undefined]);
+    for (const state of ['cross', 'swipe']) {
+      let most = 0;
+      twins((t, a, b, moved, eyes) => { most = Math.max(most, moved, eyes); }, { seconds: 15, state: () => state });
+      expect(most, state).toBe(0);
+    }
+  }, 120_000);
 });
