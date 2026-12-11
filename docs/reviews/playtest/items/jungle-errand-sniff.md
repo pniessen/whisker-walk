@@ -41,3 +41,24 @@ Player actions: 40.
 - Last tries: turn right 180, hold w 1.8, hold d 0.8, hold d+s 0.7, turn left 80, turn left 20, hold w 3.5, hold w 3, hold w+d 1.3, turn left 80
 - The judge could not move the game past this step.
 - Picture: ![barrier 1](../pictures/jungle-errand-sniff-step1.jpg)
+
+## Run 3, 2026-12-11: stuck
+
+Job watched: `jungle-errand-sniff`. Player: claude-sonnet-5-5 with only the screen, its words and sound captions. The job was NOT finished.
+
+Player actions: 40. 
+
+### Steps
+
+| Step | What it asks | Result | Actions |
+|---|---|---|---|
+| 1 | Find the trouble: walk up to whoever needs help, so the job starts | not finished when the session ended | 40 |
+
+### Barriers
+
+#### Barrier 1: step 1, Find the trouble: walk up to whoever needs help, so the job starts
+- The player believed: Maybe I bat it by running into it.
+- The player saw: Jumping did nothing to the ball. It is just below-left of me.
+- Last tries: press e, turn left 90, turn right 160, hold w 2.5, hold w+d 1.3, hold d 1, hold a+s 0.8, hold w+a 0.9, press space, hold a+s 0.6
+- The judge could not move the game past this step.
+- Picture: ![barrier 1](../pictures/jungle-errand-sniff-step1.jpg)
