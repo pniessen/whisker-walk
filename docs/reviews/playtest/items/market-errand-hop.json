@@ -89,6 +89,38 @@
    ],
    "pageErrors": [],
    "error": null
+  },
+  {
+   "n": 4,
+   "date": "2026-12-11",
+   "wish": "Hop course",
+   "result": "stuck",
+   "stuck": [
+    0
+   ],
+   "why": "",
+   "done": false,
+   "actions": 60,
+   "steps": [],
+   "barriers": [
+    {
+     "step": 0,
+     "kind": "find",
+     "meant": null,
+     "think": "Face the hoop again.",
+     "see": "Walked a little further.",
+     "screen": "WORDS ON THE SCREEN:\n- 684\n- The Market Square\n- ○ Knock 3 things over — 0/3\n- Walk up to a pot or a bin. Press E.\n- ✓ Dig up a treasure\n- ✓ Spot 4 animals — 4/4\n- ←↑↓→/WASD move · Space jump · E do it · V meow · C photo · Esc pause\n- 🦘\n- 🌊\n- 👃\n- 🐱\n\nSOUNDS SINCE YOUR LAST TURN:\n- (none)",
+     "tries": "hold w+space 0.8, turn left 22, hold w+space 0.8, turn left 18, hold w+space 0.7, turn right 180, turn right 8, hold w+space 0.9, hold w 0.4, turn left 180",
+     "picture": "market-errand-hop-step1-wish.jpg",
+     "gate": [
+      "market-pigeons"
+     ],
+     "holding": null,
+     "otherJob": null
+    }
+   ],
+   "pageErrors": [],
+   "error": null
   }
  ]
 }

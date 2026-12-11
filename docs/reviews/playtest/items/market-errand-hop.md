@@ -64,3 +64,27 @@ Player actions: 40.
 - Last tries: wait 3, turn left 180, hold w 3, turn left 20, hold w 2.5, hold w 1.5, turn right 90, hold w+a 1, hold w 1.2, turn right 90
 - The judge could not move the game past this step.
 - Picture: ![barrier 1](../pictures/market-errand-hop-step1.jpg)
+
+## Run 4, 2026-12-11: stuck
+
+Job watched: `market-errand-hop`. Player: claude-sonnet-5-5 with only the screen, its words and sound captions. The job was NOT finished.
+
+The player's wish: “Hop course”.
+
+Player actions: 60. 
+
+### Steps
+
+| Step | What it asks | Result | Actions |
+|---|---|---|---|
+| 1 | Find the trouble: walk up to whoever needs help, so the job starts | not finished when the session ended | 60 |
+
+### Barriers
+
+#### Barrier 1: step 1, Find the trouble: walk up to whoever needs help, so the job starts
+- The player believed: Face the hoop again.
+- The player saw: Walked a little further.
+- Last tries: hold w+space 0.8, turn left 22, hold w+space 0.8, turn left 18, hold w+space 0.7, turn right 180, turn right 8, hold w+space 0.9, hold w 0.4, turn left 180
+- The game was holding another job at the time (one job at a time): market-pigeons
+- The judge could not move the game past this step.
+- Picture: ![barrier 1](../pictures/market-errand-hop-step1-wish.jpg)
