@@ -5,6 +5,11 @@ import { animateCat, setBodyLook } from '../src/cat/animator.js';
 import { swimLook, strokeAt, STROKE } from '../src/cat/swimpose.js';
 import { WATERLINE, WATER_FIT, BOB, SINK_RATE, RISE_RATE, sinkTarget, applyWaterLook } from '../src/cat/waterlook.js';
 import { createWaterState } from '../src/waterstate.js';
+import { SWIM_BOB, bobAt, bobSize } from '../src/cat/swimbob.js';
+import { headBoxIn } from '../src/cat/headbox.js';
+import { rnd } from '../src/cat/idlelife.js';
+import { SALTS } from '../src/cat/salts.js';
+import { whiskerLife, whiskerPose, WHISKER } from '../src/cat/whiskerlife.js';
 import { PRESETS, fingerprintCat } from './helpers/catfingerprint.js';
 
 // The swim at the surface (cat/swimpose.js), laid over the plain pose as the game lays it (cat/catlife.js).
@@ -269,4 +274,139 @@ describe('what shows above the water', () => {
       }
     });
   }
+});
+
+// The swimmer's head bob (cat/swimbob.js, laid in cat/swimpose.js). It needs her water fit, which the game measures on the
+// first frame in water (sinkTarget); the rows above pose cats without one, so their head is the still one.
+const afloat = (b, opts) => { const cat = buildCat(b, undefined, opts); cat.position.y = -sinkTarget(cat, 'swim'); return cat; };
+const FRAMES = Math.round(60 / STROKE.swim.rate); // one paddling stroke
+// the head's height (m) and pitch away from the still head, and her stroke phase, over `n` frames
+function stroke(cat, { speed = 1.2, rm = false, n = FRAMES, seed = 5 } = {}) {
+  cat.userData.idleSeed = seed;
+  const still = buildCat(cat.userData.breed), clock = { t: 0 }, rows = [];
+  animateCat(still, 'swim', 1, speed);
+  run(cat, clock, 'swim', 30, { speed, rm });
+  run(cat, clock, 'swim', n, { speed, rm, each: () => rows.push({
+    h: (parts(cat).head.position.y - parts(still).head.position.y) * cat.scale.y,
+    p: parts(cat).head.rotation.x - STROKE.noseUp, ph: cat.userData.swimLook.ph,
+  }) });
+  return rows;
+}
+const most = (rows, k = 'h') => Math.max(...rows.map((r) => Math.abs(r[k])));
+
+describe('the head bob', () => {
+  it('bobAt is pure: top at 0.18 (+1.6 cm, +0.09 rad), bottom at 0.68, level between, once a stroke', () => {
+    const at = (u, k) => ({ ...bobAt(u, k) });
+    expect(at(0.18)).toEqual({ height: 0.016, pitch: 0.09 });
+    expect(at(0.68).height).toBeCloseTo(-0.016, 12);
+    expect(at(0.68).pitch).toBeCloseTo(-0.09, 12);
+    expect(at(0.43).height).toBeCloseTo(0, 12);
+    expect(at(1.3, 0.5).height).toBeCloseTo(at(0.3).height / 2, 12);
+    let sum = 0;
+    for (let i = 0; i < 1000; i++) {
+      const b = at(i / 1000);
+      sum += b.height;
+      expect(Math.abs(b.height)).toBeLessThanOrEqual(SWIM_BOB.height);
+      expect(Math.abs(b.pitch)).toBeLessThanOrEqual(SWIM_BOB.pitch);
+    }
+    expect(sum / 1000).toBeCloseTo(0, 9);
+    expect([bobSize(0), bobSize(1)]).toEqual([0.85, 1.15]);
+  });
+
+  it('on the cat: locked to the stroke, up on the pull and down on the recovery, in metres whatever her size', () => {
+    for (const b of ['tabby', 'mainecoon', 'digit']) {
+      const rows = stroke(afloat(b)), k = bobSize(rnd(5, SALTS.swimBob, 1));
+      for (const r of rows) {
+        expect(r.h, b).toBeCloseTo(bobAt(r.ph, k).height, 4);
+        expect(r.p, b).toBeCloseTo(bobAt(r.ph, k).pitch, 3);
+      }
+      expect(most(rows), b).toBeGreaterThan(0.012);
+    }
+  });
+
+  it('none treading, and it eases in with the paddle', () => {
+    expect(most(stroke(afloat('tabby'), { speed: 0, n: 100 }))).toBeCloseTo(0, 12);
+    const cat = afloat('tabby'), clock = { t: 0 }, ys = [];
+    run(cat, clock, 'swim', 30, { speed: 0 });
+    run(cat, clock, 'swim', 90, { each: () => ys.push(parts(cat).head.position.y) });
+    for (let i = 1; i < ys.length; i++) expect(Math.abs(ys[i] - ys[i - 1])).toBeLessThan(0.0025); // no snap
+    expect(Math.abs(ys[1] - ys[0])).toBeLessThan(0.0005);
+    expect(Math.max(...ys) - Math.min(...ys)).toBeGreaterThan(0.015);
+  });
+
+  it('two seeds differ in size; one seed replays', () => {
+    const a = most(stroke(afloat('tabby'), { seed: 1 })), b = most(stroke(afloat('tabby'), { seed: 2 }));
+    expect(Math.abs(a - b)).toBeGreaterThan(0.0005);
+    expect(stroke(afloat('tabby'), { seed: 1 })).toEqual(stroke(afloat('tabby'), { seed: 1 }));
+  });
+
+  it('reduced motion is 0.4 of the full size', () => {
+    const full = stroke(afloat('tabby')), soft = stroke(afloat('tabby'), { rm: true });
+    for (const k of ['h', 'p']) expect(most(soft, k) / most(full, k), k).toBeCloseTo(0.4, 2);
+  });
+
+  it('a cat with less room for her chin bobs less, and not at all with none', () => {
+    // a deeper float than the measured one puts the water nearer her chin
+    const deeper = (up) => {
+      const cat = afloat('digit');
+      cat.userData.waterFit = { ...cat.userData.waterFit, torsoMin: cat.userData.waterFit.torsoMin + up };
+      return most(stroke(cat));
+    };
+    const full = deeper(0), less = deeper(0.0035), none = deeper(0.05);
+    expect(less).toBeLessThan(0.9 * full);
+    expect(less).toBeGreaterThan(0);
+    expect(none).toBe(0);
+  });
+
+  for (const [b, opts] of [...[...PRESETS, 'ribbonkit'].map((k) => [k, {}]), ['tabby', { kitten: true }]]) {
+    it(`${b}${opts.kitten ? ' kitten' : ''}: the chin stays 1 cm over the highest water through a whole stroke`, () => {
+      for (const seed of [1, 2, 3]) {
+        const cat = afloat(b, opts), y = cat.position.y, clock = { t: 0 };
+        cat.userData.idleSeed = seed;
+        run(cat, clock, 'swim', 30);
+        run(cat, clock, 'swim', FRAMES, { each: () => {
+          cat.position.y = y;
+          cat.updateMatrixWorld(true);
+          const box = headBoxIn(parts(cat), new THREE.Box3()).applyMatrix4(parts(cat).head.matrixWorld);
+          expect(box.min.y - WATERLINE - BOB.amp).toBeGreaterThanOrEqual(0.01);
+        } });
+      }
+    });
+  }
+
+  it('moves the head only: place, heading, body, legs, tail and whiskers are as without it', () => {
+    const a = afloat('tabby'), b = buildCat('tabby');
+    run(a, { t: 0 }, 'swim', 47);
+    run(b, { t: 0 }, 'swim', 47);
+    const A = sample(a), B = sample(b);
+    expect(A.headY).not.toBe(B.headY);
+    for (const k in A) if (k !== 'headY' && k !== 'headPitch') expect(A[k], k).toBe(B[k]);
+    expect([a.position.x, a.position.z, a.rotation.y]).toEqual([0, 0, 0]);
+    expect(a.position.y).toBe(-sinkTarget(a, 'swim'));
+    const w = (c) => Array.from(parts(c).whiskers[0].geometry.attributes.position.array);
+    expect(w(a)).toEqual(w(b));
+  });
+
+  it('Hagrid, and a cat without folds, are left alone', () => {
+    for (const breed of ['hagrid', 'tabby']) {
+      const a = buildCat(breed), b = buildCat(breed);
+      sinkTarget(a, 'swim');
+      for (const c of [a, b]) {
+        c.userData.idleSeed = 5;
+        if (breed === 'tabby') delete parts(c).legs[0].userData.folds;
+      }
+      animateCat(a, 'swim', 1.7, 1.2);
+      setBodyLook(null);
+      animateCat(b, 'swim', 1.7, 1.2);
+      setBodyLook(swimLook);
+      expect(fingerprintCat(a), breed).toEqual(fingerprintCat(b));
+    }
+  });
+
+  it('the whiskers lie back in the water', () => {
+    const cat = buildCat('tabby');
+    for (let i = 0; i < 30; i++) whiskerLife(cat, 'swim', i * DT, false);
+    expect(cat.userData.whiskerW).toBe(-1);
+    expect(whiskerPose(-1, 0, true, { angle: 0, scale: 1 }).angle).toBeCloseTo(-WHISKER.back, 12);
+  });
 });
