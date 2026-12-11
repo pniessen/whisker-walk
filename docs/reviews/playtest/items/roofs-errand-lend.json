@@ -1,0 +1,34 @@
+{
+ "id": "roofs-errand-lend",
+ "runs": [
+  {
+   "n": 1,
+   "date": "2026-12-11",
+   "result": "stuck",
+   "stuck": [
+    0
+   ],
+   "why": "",
+   "done": false,
+   "actions": 40,
+   "steps": [],
+   "barriers": [
+    {
+     "step": 0,
+     "kind": "find",
+     "meant": null,
+     "think": "Be exactly on the plank.",
+     "see": "Now my cat is just right of the plank, stuck at the edge again.",
+     "screen": "WORDS ON THE SCREEN:\n- 515\n- The Rooftops\n- ○ Pick up 2 treasures — 0/2\n- Find something shiny. Press E.\n- ○ Visit 2 special places — 0/2\n- ○ Dig up a treasure\n- ←↑↓→/WASD move · Space jump · E do it · V meow · C photo · Esc pause\n- 🦘\n- 🌊\n- 👃\n- 🐱\n\nSOUNDS SINCE YOUR LAST TURN:\n- (none)",
+     "tries": "hold w+d 1.2, hold w+d+space 1, hold w 1, hold w+space 1.5, press v, hold d 1.2, hold w 1.5, hold d 0.2, hold w 1.5, hold a 0.2",
+     "picture": "roofs-errand-lend-step1.jpg",
+     "gate": [],
+     "holding": null,
+     "otherJob": null
+    }
+   ],
+   "pageErrors": [],
+   "error": null
+  }
+ ]
+}
