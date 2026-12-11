@@ -105,6 +105,25 @@
     "WrongDocumentError: The root document of this element is not valid for pointer lock."
    ],
    "error": null
+  },
+  {
+   "n": 5,
+   "date": "2026-12-11",
+   "wish": "old sunken ship",
+   "result": "stuck",
+   "stuck": [
+    0
+   ],
+   "why": "the player stopped after 56 actions",
+   "done": false,
+   "actions": 56,
+   "steps": [],
+   "barriers": [],
+   "pageErrors": [
+    "WrongDocumentError: The root document of this element is not valid for pointer lock.",
+    "WrongDocumentError: The root document of this element is not valid for pointer lock."
+   ],
+   "error": null
   }
  ]
 }
