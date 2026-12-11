@@ -1,0 +1,34 @@
+{
+ "id": "crystal-day-change",
+ "runs": [
+  {
+   "n": 1,
+   "date": "2026-12-11",
+   "result": "stuck",
+   "stuck": [
+    0
+   ],
+   "why": "",
+   "done": false,
+   "actions": 40,
+   "steps": [],
+   "barriers": [
+    {
+     "step": 0,
+     "kind": "find",
+     "meant": null,
+     "think": "She may say something.",
+     "see": "Waiting for her answer.",
+     "screen": "WORDS ON THE SCREEN:\n- 545\n- The Crystal Cave\n- ○ Play with a yarn ball\n- The yarn ball is on the smooth stone. Bat it 4 times.\n- ○ Visit 2 special places — 1/2\n- ○ Dig up a treasure\n- ←↑↓→/WASD move · Space jump · E do it · V meow · C photo · Esc pause\n- Lumi’s errand of the day: go and see her.\n- 🦘\n- 🌊\n- 👃\n- 🐱\n\nSOUNDS SINCE YOUR LAST TURN:\n- (none)",
+     "tries": "hold w 1.8, turn left 35, hold w 2, hold w 2.5, turn left 90, turn left 35, hold w 1.8, hold s 0.8, press v, wait 2",
+     "picture": "crystal-day-change-step1.jpg",
+     "gate": [],
+     "holding": null,
+     "otherJob": null
+    }
+   ],
+   "pageErrors": [],
+   "error": null
+  }
+ ]
+}
