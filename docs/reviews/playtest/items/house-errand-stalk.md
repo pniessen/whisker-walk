@@ -86,3 +86,21 @@ Player actions: 60.
 - Last tries: turn left 135, hold shift+s+a 0.8, hold shift+w 1.5, press escape, wait 2, hold shift+w+d 3, turn right 150, hold shift+w+d 3, wait 4, turn left 150
 - The judge could not move the game past this step.
 - Picture: ![barrier 1](../pictures/house-errand-stalk-step1-wish.jpg)
+
+## Run 5, 2026-12-11: stuck (the player stopped after 52 actions)
+
+Job watched: `house-errand-stalk`. Player: claude-sonnet-5-5 with only the screen, its words and sound captions. The job was NOT finished.
+
+The player's wish: “Stalk quietly”.
+
+Player actions: 52. 
+
+### Steps
+
+| Step | What it asks | Result | Actions |
+|---|---|---|---|
+| 1 | Find the trouble: walk up to whoever needs help, so the job starts | not finished when the session ended | 52 |
+
+### Barriers
+
+None.
