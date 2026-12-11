@@ -65,6 +65,35 @@
    ],
    "pageErrors": [],
    "error": null
+  },
+  {
+   "n": 3,
+   "date": "2026-12-11",
+   "result": "stuck",
+   "stuck": [
+    0
+   ],
+   "why": "",
+   "done": false,
+   "actions": 40,
+   "steps": [],
+   "barriers": [
+    {
+     "step": 0,
+     "kind": "find",
+     "meant": null,
+     "think": "Maybe the game wants a photo here. I'm not sure.",
+     "see": "I'm inside the light now. \"Press C to take a photo.\"",
+     "screen": "WORDS ON THE SCREEN:\n- 592\n- ○ Play with a yarn ball\n- The yarn ball is by the High Tor. Bat it 4 times.\n- ○ Dig up a treasure\n- ○ Pick up 2 treasures — 1/2\n- ←↑↓→/WASD move · Space jump · E do it · V meow · C photo · Esc pause\n- ·\n- 📷 click to snap · C to lower\n- 🦘\n- 🌊\n- 👃\n- 🐱\n\nSOUNDS SINCE YOUR LAST TURN:\n- (none)",
+     "tries": "hold w 0.4, hold w 1, turn right 150, hold w 0.8, turn right 20, hold w 4, hold w 3.5, turn left 20, hold w 2.5, press c",
+     "picture": "moor-errand-sniff-step1.jpg",
+     "gate": [],
+     "holding": null,
+     "otherJob": null
+    }
+   ],
+   "pageErrors": [],
+   "error": null
   }
  ]
 }

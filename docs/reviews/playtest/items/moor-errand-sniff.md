@@ -42,3 +42,24 @@ Player actions: 40.
 - Last tries: hold w 2, press e, turn left 90, wait 4, turn left 90, hold w 4, hold w 4, press e, wait 2, turn left 25
 - The judge could not move the game past this step.
 - Picture: ![barrier 1](../pictures/moor-errand-sniff-step1.jpg)
+
+## Run 3, 2026-12-11: stuck
+
+Job watched: `moor-errand-sniff`. Player: claude-sonnet-5-5 with only the screen, its words and sound captions. The job was NOT finished.
+
+Player actions: 40. 
+
+### Steps
+
+| Step | What it asks | Result | Actions |
+|---|---|---|---|
+| 1 | Find the trouble: walk up to whoever needs help, so the job starts | not finished when the session ended | 40 |
+
+### Barriers
+
+#### Barrier 1: step 1, Find the trouble: walk up to whoever needs help, so the job starts
+- The player believed: Maybe the game wants a photo here. I'm not sure.
+- The player saw: I'm inside the light now. "Press C to take a photo."
+- Last tries: hold w 0.4, hold w 1, turn right 150, hold w 0.8, turn right 20, hold w 4, hold w 3.5, turn left 20, hold w 2.5, press c
+- The judge could not move the game past this step.
+- Picture: ![barrier 1](../pictures/moor-errand-sniff-step1.jpg)
