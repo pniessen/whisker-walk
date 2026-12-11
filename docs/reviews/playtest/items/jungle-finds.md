@@ -62,3 +62,26 @@ Player actions: 40.
 - Last tries: hold w+space 1.2, press e, hold s+space 0.4, turn left 110, hold w 2.8, hold w 1.8, hold w+space 1.5, turn left 60, hold w 2.2, hold w+d 2
 - The judge could not move the game past this step.
 - Picture: ![barrier 1](../pictures/jungle-finds-step1.jpg)
+
+## Run 4, 2026-12-11: stuck
+
+Job watched: `jungle-finds`. Player: claude-sonnet-5-5 with only the screen, its words and sound captions. The job was NOT finished.
+
+The player's wish: “things to find”.
+
+Player actions: 60. 
+
+### Steps
+
+| Step | What it asks | Result | Actions |
+|---|---|---|---|
+| 1 | Find the trouble: walk up to whoever needs help, so the job starts | not finished when the session ended | 60 |
+
+### Barriers
+
+#### Barrier 1: step 1, Find the trouble: walk up to whoever needs help, so the job starts
+- The player believed: Walk into the new part and watch for twinkles and prints.
+- The player saw: Turned to the other side.
+- Last tries: hold up 2.5, hold up 1.5, hold up+right 0.6, hold down 0.4, turn right 160, hold up 2.5, hold left 0.9, hold right 1, turn right 140, hold up 3.5
+- The judge could not move the game past this step.
+- Picture: ![barrier 1](../pictures/jungle-finds-step1-wish.jpg)
