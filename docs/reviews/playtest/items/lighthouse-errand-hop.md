@@ -43,3 +43,24 @@ Player actions: 40.
 - The game was holding another job at the time (one job at a time): lighthouse-kitten
 - The judge could not move the game past this step.
 - Picture: ![barrier 1](../pictures/lighthouse-errand-hop-step1.jpg)
+
+## Run 3, 2026-12-11: stuck
+
+Job watched: `lighthouse-errand-hop`. Player: claude-sonnet-5-5 with only the screen, its words and sound captions. The job was NOT finished.
+
+Player actions: 40. 
+
+### Steps
+
+| Step | What it asks | Result | Actions |
+|---|---|---|---|
+| 1 | Find the trouble: walk up to whoever needs help, so the job starts | not finished when the session ended | 40 |
+
+### Barriers
+
+#### Barrier 1: step 1, Find the trouble: walk up to whoever needs help, so the job starts
+- The player believed: I was walking into the tower. The steps go up more to the left.
+- The player saw: My cat stopped moving, squashed against the tower side of the stairs.
+- Last tries: hold w 1.3, turn left 70, turn right 25, hold w 0.6, turn left 80, hold a 0.3, hold w 1.2, hold w 1.2, turn right 30, turn left 55
+- The judge could not move the game past this step.
+- Picture: ![barrier 1](../pictures/lighthouse-errand-hop-step1.jpg)
