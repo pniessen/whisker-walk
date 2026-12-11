@@ -124,6 +124,36 @@
    ],
    "pageErrors": [],
    "error": null
+  },
+  {
+   "n": 5,
+   "date": "2026-12-11",
+   "wish": "the playful mouse",
+   "result": "stuck",
+   "stuck": [
+    0
+   ],
+   "why": "",
+   "done": false,
+   "actions": 60,
+   "steps": [],
+   "barriers": [
+    {
+     "step": 0,
+     "kind": "find",
+     "meant": null,
+     "think": "Creep so it doesn't run away.",
+     "see": "Mouse ahead.",
+     "screen": "WORDS ON THE SCREEN:\n- 704\n- Peopleville\n- ○ Pounce on 2 animals — 0/2\n- Hold Shift to creep close. Then press Space.\n- ○ Play with a yarn ball\n- ○ Get a head scratch\n- 📷\n- Press C to take a photo.\n- ←↑↓→/WASD move · Space jump · E do it · V meow · C photo · Esc pause\n- 🦘\n- 🌊\n- 👃\n- 🐱\n- You found something to wear! ✨\n- Bottle-top Collar\n- It’s in the dress-up at home now, for good.\n- Wear it\n- Later\n\nSOUNDS SINCE YOUR LAST TURN:\n- a happy fanfare",
+     "tries": "hold d+w 1, press escape, wait 1, turn left 100, hold w 4, hold w+a 1.8, turn right 25, hold d+w 1.2, turn left 15, hold shift+w 1.2",
+     "picture": "market-mouse-step1-wish.jpg",
+     "gate": [],
+     "holding": null,
+     "otherJob": null
+    }
+   ],
+   "pageErrors": [],
+   "error": null
   }
  ]
 }
