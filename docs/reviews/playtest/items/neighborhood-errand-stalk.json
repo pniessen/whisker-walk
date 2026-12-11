@@ -58,6 +58,35 @@
    ],
    "pageErrors": [],
    "error": null
+  },
+  {
+   "n": 3,
+   "date": "2026-12-11",
+   "result": "stuck",
+   "stuck": [
+    0
+   ],
+   "why": "",
+   "done": false,
+   "actions": 40,
+   "steps": [],
+   "barriers": [
+    {
+     "step": 0,
+     "kind": "find",
+     "meant": null,
+     "think": "The paw prints and the pin go that way, over the road.",
+     "see": "It says: You smell something! Follow the paw prints. Blue paw prints go across the road to a tall red box with a pole.",
+     "screen": "WORDS ON THE SCREEN:\n- 542\n- Peopleville\n- ○ Get a head scratch\n- Find a person. Press E.\n- ○ Play with a yarn ball\n- ○ Say hello to 3 cats — 2/3\n- 👃\n- You smell something! Follow the paw prints.\n- ←↑↓→/WASD move · Space jump · E do it · V meow · C photo · Esc pause\n- 🦘\n- 🌊\n- 👃\n- 🐱\n\nSOUNDS SINCE YOUR LAST TURN:\n- a whisker ping",
+     "tries": "turn left 180, press e, hold w 2.5, hold w 1, press e, turn left 55, hold w 0.7, hold a+s 0.5, press e, turn right 55",
+     "picture": "neighborhood-errand-stalk-step1.jpg",
+     "gate": [],
+     "holding": null,
+     "otherJob": null
+    }
+   ],
+   "pageErrors": [],
+   "error": null
   }
  ]
 }
