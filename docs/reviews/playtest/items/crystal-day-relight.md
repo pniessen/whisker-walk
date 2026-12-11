@@ -85,3 +85,26 @@ Player actions: 60.
 - Last tries: hold w 1.8, hold w 1, turn left 95, hold w 4, hold w 1.2, hold w 3, hold w 3.5, turn right 38, hold w 1.5, hold d 0.5
 - The judge could not move the game past this step.
 - Picture: ![barrier 1](../pictures/crystal-day-relight-step1-wish.jpg)
+
+## Run 5, 2026-12-11: stuck
+
+Job watched: `crystal-day-relight`. Player: claude-sonnet-5-5 with only the screen, its words and sound captions. The job was NOT finished.
+
+The player's wish: “the dim crystals”.
+
+Player actions: 60. 
+
+### Steps
+
+| Step | What it asks | Result | Actions |
+|---|---|---|---|
+| 1 | Find the trouble: walk up to whoever needs help, so the job starts | not finished when the session ended | 60 |
+
+### Barriers
+
+#### Barrier 1: step 1, Find the trouble: walk up to whoever needs help, so the job starts
+- The player believed: south more
+- The player saw: open area
+- Last tries: hold s+d 1, hold a 4, hold s+a 4, hold s+a 4, hold s 4, hold s 3, turn left 90, hold s 3, hold w 3, hold s 4
+- The judge could not move the game past this step.
+- Picture: ![barrier 1](../pictures/crystal-day-relight-step1-wish.jpg)
