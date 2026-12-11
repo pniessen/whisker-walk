@@ -20,3 +20,26 @@ Player actions: 40.
 - Last tries: hold w 2.5, hold w 2, turn left 35, hold w 2, turn right 180, hold w 2.5, press e, turn left 35, hold w 3, hold w 3
 - The judge could not move the game past this step.
 - Picture: ![barrier 1](../pictures/snowville-day-otter-step1.jpg)
+
+## Run 2, 2026-12-11: stuck
+
+Job watched: `snowville-day-otter`. Player: claude-sonnet-5-5 with only the screen, its words and sound captions. The job was NOT finished.
+
+Player actions: 67. 
+
+### Steps
+
+| Step | What it asks | Result | Actions |
+|---|---|---|---|
+| 1 | Find the trouble: walk up to whoever needs help, so the job starts | done after confusion | 27 |
+| 2 | Do it | not finished when the session ended | 40 |
+
+### Barriers
+
+#### Barrier 1: step 2, Do it
+- The player believed: The errand says walk up to a cat and press E.
+- The player saw: I'm right beside Biscuit the white cat.
+- Last tries: turn right 180, hold w 1.2, press v, wait 3, turn left 45, hold w 2.2, turn left 22, hold w 1.3, hold w 0.5, press e
+- The game was holding another job at the time (one job at a time): snowville-otter
+- The judge could not move the game past this step.
+- Picture: ![barrier 1](../pictures/snowville-day-otter-step2.jpg)

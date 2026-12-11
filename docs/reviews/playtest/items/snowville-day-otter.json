@@ -29,6 +29,44 @@
    ],
    "pageErrors": [],
    "error": null
+  },
+  {
+   "n": 2,
+   "date": "2026-12-11",
+   "result": "stuck",
+   "stuck": [
+    1
+   ],
+   "why": "",
+   "done": false,
+   "actions": 67,
+   "steps": [
+    {
+     "step": 0,
+     "kind": "find",
+     "result": "confused",
+     "actions": 27
+    }
+   ],
+   "barriers": [
+    {
+     "step": 1,
+     "kind": "quick",
+     "meant": null,
+     "think": "The errand says walk up to a cat and press E.",
+     "see": "I'm right beside Biscuit the white cat.",
+     "screen": "WORDS ON THE SCREEN:\n- 538\n- Snowville\n- ○ Say hello to 3 cats — 0/3\n- Walk up to a cat. Press E.\n- ○ Play with a yarn ball\n- ○ Take 2 photos — 0/2\n- 🏠\n- Press Esc when you want to go home.\n- Lantern Night begins! Watch the village glow.\n- E — touch noses with Biscuit\n- ←↑↓→/WASD move · Space jump · E do it · V meow · C photo · Esc pause\n- 🦘\n- 🌊\n- 👃\n- 🐱\n\nSOUNDS SINCE YOUR LAST TURN:\n- a chime (×2)\n- a trill",
+     "tries": "turn right 180, hold w 1.2, press v, wait 3, turn left 45, hold w 2.2, turn left 22, hold w 1.3, hold w 0.5, press e",
+     "picture": "snowville-day-otter-step2.jpg",
+     "gate": [
+      "snowville-otter"
+     ],
+     "holding": null,
+     "otherJob": null
+    }
+   ],
+   "pageErrors": [],
+   "error": null
   }
  ]
 }
