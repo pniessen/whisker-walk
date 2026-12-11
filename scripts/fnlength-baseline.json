@@ -9,7 +9,6 @@
   "src/world/lighthousealive.js::createLighthouseAlive": 448,
   "src/world/marketerrandlive.js::createErrands": 347,
   "src/world/marketlife.js::createMarketLife": 319,
-  "src/world/marketsound.js::createMarketSound": 560,
   "src/world/moonbaselive.js::createBaseLife": 443,
   "src/world/moonlaunchlive.js::createLaunchLive": 380,
   "src/world/moonroverlive.js::createRoverLive": 447,
