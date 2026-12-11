@@ -62,3 +62,23 @@ Player actions: 40.
 - Last tries: hold d 1.5, click Wear it, turn right 70, hold w 2.5, hold w+d 1, turn right 170, hold w+d 0.5, press v, press e, turn right 35
 - The judge could not move the game past this step.
 - Picture: ![barrier 1](../pictures/crystal-day-prisms-step1.jpg)
+
+## Run 4, 2026-12-11: passed
+
+Job watched: `crystal-day-prisms`. Player: claude-sonnet-5-5 with only the screen, its words and sound captions. The job was finished (blocked steps were moved on by the judge).
+
+The player's wish: “the turning prisms”.
+
+Player actions: 59. 
+
+### Steps
+
+| Step | What it asks | Result | Actions |
+|---|---|---|---|
+| 1 | Find the trouble: walk up to whoever needs help, so the job starts | done after confusion | 51 |
+| 2 | Do it | done unaided | 5 |
+| 3 | Do it | done unaided | skipped over |
+
+### Barriers
+
+None.
