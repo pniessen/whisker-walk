@@ -117,6 +117,39 @@
    ],
    "pageErrors": [],
    "error": null
+  },
+  {
+   "n": 5,
+   "date": "2026-12-11",
+   "wish": "the slow snail",
+   "result": "stuck",
+   "stuck": [
+    0
+   ],
+   "why": "",
+   "done": false,
+   "actions": 60,
+   "steps": [],
+   "barriers": [
+    {
+     "step": 0,
+     "kind": "find",
+     "meant": null,
+     "think": "Continue to sunken boat",
+     "see": "wreck debris ahead",
+     "screen": "WORDS ON THE SCREEN:\n- 654\n- The Reef\n- ✓ Take 2 photos — 2/2\n- ○ Dig up a treasure\n- Stand still to sniff. Follow the paw prints. Dig!\n- ○ Play with a yarn ball\n- You found a view: the Sandy Flats +8 🐾\n- ←↑↓→/WASD swim · hold Space to float up · E do it · V meow · C photo · Esc pause\n- Marlo’s errand of the day: go and see him.\n- 🦘\n- 🌊\n- 👃\n- 🐱\n\nPOP-UP MESSAGES THAT CAME AND WENT:\n- You found a view: the Sandy Flats  +8 🐾\n\nSOUNDS SINCE YOUR LAST TURN:\n- a chime\n- wind rushing past",
+     "tries": "press c, click picture, click picture, press c, press space, hold s 1, wait 3, press escape, hold w+d 4, hold w 4",
+     "picture": "reef-day-snail-step1-wish.jpg",
+     "gate": [],
+     "holding": null,
+     "otherJob": null
+    }
+   ],
+   "pageErrors": [
+    "WrongDocumentError: The root document of this element is not valid for pointer lock.",
+    "WrongDocumentError: The root document of this element is not valid for pointer lock."
+   ],
+   "error": null
   }
  ]
 }
