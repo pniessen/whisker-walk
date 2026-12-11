@@ -62,3 +62,25 @@ Player actions: 40.
 - Last tries: hold w 2.4, hold w+space 1.3, turn left 173, hold w 2.4, turn left 21, hold w+space 1.8, turn left 100, turn left 12, hold w+space 1, turn left 137
 - The judge could not move the game past this step.
 - Picture: ![barrier 1](../pictures/treehouse-day-acorns-step1.jpg)
+
+## Run 4, 2026-12-11: stuck (the player stopped after 55 actions)
+
+Job watched: `treehouse-day-acorns`. Player: claude-sonnet-5-5 with only the screen, its words and sound captions. The job was NOT finished.
+
+The player's wish: “the scattered acorns”.
+
+Player actions: 55. 
+
+### Steps
+
+| Step | What it asks | Result | Actions |
+|---|---|---|---|
+| 1 | Find the trouble: walk up to whoever needs help, so the job starts | not finished when the session ended | 55 |
+
+### Barriers
+
+None.
+
+### Page errors
+
+- WrongDocumentError: The root document of this element is not valid for pointer lock.

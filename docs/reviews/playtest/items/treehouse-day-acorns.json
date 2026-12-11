@@ -87,6 +87,24 @@
    ],
    "pageErrors": [],
    "error": null
+  },
+  {
+   "n": 4,
+   "date": "2026-12-11",
+   "wish": "the scattered acorns",
+   "result": "stuck",
+   "stuck": [
+    0
+   ],
+   "why": "the player stopped after 55 actions",
+   "done": false,
+   "actions": 55,
+   "steps": [],
+   "barriers": [],
+   "pageErrors": [
+    "WrongDocumentError: The root document of this element is not valid for pointer lock."
+   ],
+   "error": null
   }
  ]
 }
