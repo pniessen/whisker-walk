@@ -125,7 +125,7 @@ describe('the kick-push', () => {
   });
 });
 
-describe('the trick clock (the tricks themselves are Task 3)', () => {
+describe('the trick clock', () => {
   const trick = (trickT, name = 'ollie') => board({ mode: 'air', trick: name, trickT });
   it('crouch, pop, tuck, land', () => {
     expect([0.1, 0.3, 0.6, 0.9].map((k) => ridePhase(trick(k), 0))).toEqual(['crouch', 'pop', 'tuck', 'land']);
@@ -165,6 +165,18 @@ describe('reduced motion', () => {
       for (const p of paws(cat)) expect(Math.abs(p.low - DECK_TOP)).toBeLessThanOrEqual(0.02);
       expect(cat.userData.parts.body.rotation.z).toBe(0);
     }
+  });
+});
+
+describe('reduced motion in a trick', () => {
+  it('one held crouch: lower than the stance, the same all through, paws on the deck', () => {
+    const o = { reducedMotion: true, hold: true };
+    const at = (k) => ride(buildCat('tabby'), board({ mode: 'air', trick: 'spin', trickT: k }), 5, o);
+    const stance = ride(buildCat('tabby'), board(), 5, { reducedMotion: true }).userData.parts.body.position.y;
+    const [a, b] = [at(0.2), at(0.8)];
+    expect(a.userData.parts.body.position.y).toBeLessThan(stance - 0.04);
+    expect(b.userData.parts.body.position.y).toBeCloseTo(a.userData.parts.body.position.y, 6);
+    for (const p of paws(b)) expect(Math.abs(p.low - DECK_TOP)).toBeLessThanOrEqual(0.02);
   });
 });
 

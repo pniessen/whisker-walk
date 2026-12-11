@@ -1,0 +1,226 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<title>People at work: mock-up strips</title>
+<!-- THROWAWAY mock-up for docs/superpowers/specs/2026-12-10-people-work-design.md. Not game code.
+     The real figure (src/people/index.js kit), its real grounding (applyPose) and gaze (stepGaze), and the Market's own
+     broom (buildBroom). The work poses are written into person.target.rot HERE (pose.js has none yet). Counter, crates
+     and cat are plain boxes. Arm angles are found by a small search that puts each hand on its mark; the page prints them.
+     URL: ?strip=sweep|knead|stack  ?size=1450x470 -->
+<style>
+  html, body { margin: 0; background: #cfd6dc; overflow: hidden; font: 13px/1.3 system-ui, sans-serif; color: #222; }
+  canvas { display: block; }
+  #labels span { position: fixed; transform: translate(-50%, 0); background: rgba(255,255,255,.92); padding: 2px 6px; border-radius: 4px; text-align: center; font-size: 12px; line-height: 1.25; }
+  #numbers { display: none; }
+</style>
+</head>
+<body>
+<div id="labels"></div><pre id="numbers"></pre>
+<script type="module">
+  import * as THREE from 'three';
+  import { createPeopleKit, pose, applyPose, createGaze, stepGaze } from '/src/people/index.js';
+  import { buildBroom } from '/src/world/marketparts.js';
+
+  const params = new URLSearchParams(location.search);
+  const strip = params.get('strip') || 'sweep';
+  const [W, H] = (params.get('size') || '1450x470').split('x').map(Number);
+  const renderer = new THREE.WebGLRenderer({ antialias: true, preserveDrawingBuffer: true });
+  renderer.setSize(W, H); renderer.setPixelRatio(1);
+  renderer.outputColorSpace = THREE.SRGBColorSpace;
+  renderer.shadowMap.enabled = true;
+  document.body.prepend(renderer.domElement);
+  const scene = new THREE.Scene();
+  scene.background = new THREE.Color(0xdfe9ee);
+  scene.add(new THREE.HemisphereLight(0xffffff, 0x8a9a70, 1.5));
+  const sun = new THREE.DirectionalLight(0xfff2dc, 2.3);
+  sun.position.set(-4, 8, 6); sun.castShadow = true;
+  sun.shadow.mapSize.set(2048, 2048);
+  Object.assign(sun.shadow.camera, { left: -9, right: 9, top: 4, bottom: -4, near: 1, far: 30 });
+  scene.add(sun);
+  const ground = new THREE.Mesh(new THREE.PlaneGeometry(60, 30), new THREE.MeshStandardMaterial({ color: 0xcfc7b6, roughness: 0.95 }));
+  ground.rotation.x = -Math.PI / 2; ground.receiveShadow = true; scene.add(ground);
+
+  const camera = new THREE.PerspectiveCamera(28, W / H, 0.1, 100);
+  const kit = createPeopleKit({ camera, reducedMotion: false });
+  const std = (c, r = 0.85) => new THREE.MeshStandardMaterial({ color: c, roughness: r });
+  const box = (w, h, d, c, x, y, z, parent) => { const m = new THREE.Mesh(new THREE.BoxGeometry(w, h, d), std(c)); m.position.set(x, y, z); m.castShadow = m.receiveShadow = true; parent.add(m); return m; };
+  const crate = (x, y, z, parent) => { const m = box(0.44, 0.29, 0.36, 0xb08d5e, x, y, z, parent); for (const dy of [-0.07, 0.07]) box(0.452, 0.025, 0.372, 0x6e5038, 0, dy, 0, m); return m; };
+
+  const DEFS = {
+    sweeper: { kind: 'adult', sex: 'f', height: 1.62, girth: 1.08, hairStyle: 'bob', hairColor: 'auburn', top: { kind: 'jumper', color: 0xd8a640 }, bottom: { kind: 'trousers', color: 0x7a6a50 }, hat: { kind: 'sunhat', color: 0xe8d8a8 } },
+    baker: { kind: 'adult', sex: 'm', height: 1.78, girth: 1.12, hairStyle: 'crop', hairColor: 'brown', top: { kind: 'jumper', color: 0xf3eedd }, bottom: { kind: 'trousers', color: 0x5a5a60 }, hat: { kind: 'cap', color: 0xfafaf4 } },
+    stacker: { kind: 'adult', sex: 'm', height: 1.70, girth: 1.06, hairStyle: 'short', hairColor: 'grey', top: { kind: 'jumper', color: 0xe0b22a }, bottom: { kind: 'trousers', color: 0x4a4a52 }, hat: { kind: 'cap', color: 0xe0b22a } },
+  };
+
+  // ---- the poses (figure frame: faces -z; +x on a thigh or upper arm swings it forward; -x on the chest leans forward) ----
+  const at = (p, n) => p.skeleton.bones.findIndex((b) => b.name === n) * 3;
+  const set = (p, n, x = 0, y = 0, z = 0) => { const i = at(p, n); p.target.rot[i] = x; p.target.rot[i + 1] = y; p.target.rot[i + 2] = z; };
+  function body(p, { chest = 0, neck = 0, head = 0, twist = 0, thigh = [0, 0], shin = [0, 0], splay = 0.05 }) {
+    set(p, 'chest', chest, twist, 0); set(p, 'neck', neck, -twist * 0.4, 0); set(p, 'head', head, -twist * 0.3, 0);
+    ['L', 'R'].forEach((L, i) => { const sd = i ? 1 : -1; set(p, 'thigh' + L, thigh[i], 0, sd * splay); set(p, 'shin' + L, shin[i], 0, 0); set(p, 'foot' + L, -(thigh[i] + shin[i]), 0, -sd * splay); });
+  }
+  const hand = (p, L, out) => { p.figure.updateMatrixWorld(true); return p.bones['hand' + L].localToWorld(out.set(0, -0.46 * p.look.dims.hand, 0)); };
+  const apply = (p) => { applyPose(p, 1, 0); p.figure.updateMatrixWorld(true); };
+  // put a hand on a world point: search upperArm (x, z) and forearm x (coordinate descent; the mock-up only)
+  function reachFor(p, L, mark) {
+    const sd = L === 'L' ? -1 : 1, v = new THREE.Vector3();
+    const a = [0.6, sd * 0.1, 0.8];
+    const lo = [-0.8, sd < 0 ? -1.2 : -0.5, 0], hi = [2.2, sd < 0 ? 0.9 : 1.2, 2.5];
+    const err = () => { set(p, 'upperArm' + L, a[0], 0, a[1]); set(p, 'forearm' + L, a[2], 0, 0); apply(p); return hand(p, L, v).distanceTo(mark); };
+    let best = err();
+    for (let step = 0.4; step > 0.004; step *= 0.6) {
+      for (let n = 0; n < 12; n++) {
+        let moved = false;
+        for (let i = 0; i < 3; i++) for (const d of [step, -step]) {
+          const was = a[i];
+          a[i] = Math.min(hi[i], Math.max(lo[i], was + d));
+          const e = err();
+          if (e < best - 1e-5) { best = e; moved = true; } else a[i] = was;
+        }
+        if (!moved) break;
+      }
+    }
+    err();
+    return { upperX: +a[0].toFixed(2), upperZ: +a[1].toFixed(2), forearmX: +a[2].toFixed(2), miss: +best.toFixed(3) };
+  }
+
+  // (a mark is relative to where the figure stands: it moves with the one step of the stack's last frame)
+  const world = (g, x, y, z) => g.localToWorld(new THREE.Vector3(x, y, z + (g.userData.step || 0)));
+  const BROOM = 1.35; // grip to the broom head's lowest point (marketparts.js buildBroom)
+  const notes = [];
+
+  // each poses p inside g (g's frame: the figure faces -z)
+  const SWEEP = (p, g, u, show) => { // u 0..1 through one stroke: reach out to the right, pull through to the left
+    const k = 0.5 - 0.5 * Math.cos(Math.PI * 2 * u);
+    body(p, { chest: -0.24 - 0.1 * (1 - k), neck: 0.12, head: 0.06, twist: -0.28 + 0.56 * k, thigh: [0.22, -0.08], shin: [-0.3, -0.12] });
+    apply(p);
+    const top = world(g, 0.02, p.look.dims.shoulderY - 0.40, -0.26 + 0.05 * k);
+    const rr = reachFor(p, 'R', top);
+    const grip = hand(p, 'R', new THREE.Vector3());
+    const az = 0.55 - 1.1 * k; // the head's way round from straight ahead
+    const drop = Math.min(0.99, grip.y / BROOM), out = Math.sqrt(1 - drop * drop);
+    const dir = new THREE.Vector3(Math.sin(az) * out, -drop, -Math.cos(az) * out).applyQuaternion(g.getWorldQuaternion(new THREE.Quaternion()));
+    dir.y = -drop;
+    const rl = reachFor(p, 'L', grip.clone().addScaledVector(dir, 0.22));
+    const broom = buildBroom();
+    broom.quaternion.setFromUnitVectors(new THREE.Vector3(0, -1, 0), dir); broom.position.copy(grip); scene.add(broom);
+    broom.traverse((m) => { if (m.isMesh) m.castShadow = true; });
+    notes.push({ show, u, right: rr, left: rl, gripY: +grip.y.toFixed(2) });
+  };
+  const KNEAD = (p, g, u, show) => { // u 0..1: lean in and press (0.5), rock back (0 and 1); the hands alternate a little
+    const k = 0.5 - 0.5 * Math.cos(Math.PI * 2 * u);
+    const alt = Math.sin(Math.PI * 2 * u);
+    body(p, { chest: -0.14 - 0.22 * k, neck: -0.05, head: -0.18, twist: 0.07 * alt, thigh: [0.16, -0.06], shin: [-0.16, -0.06] });
+    apply(p);
+    const y = 1.065 - 0.03 * k; // just over the back shelf's middle board (top 0.99 m)
+    const r = reachFor(p, 'R', world(g, 0.14, y + 0.07 * Math.max(0, -alt), -0.34 - 0.08 * k));
+    const l = reachFor(p, 'L', world(g, -0.14, y + 0.07 * Math.max(0, alt), -0.34 - 0.08 * k));
+    const dough = new THREE.Mesh(new THREE.SphereGeometry(0.14, 12, 8), std(0xefd9a8)); dough.scale.set(1.15 + 0.2 * k, 0.55 - 0.18 * k, 0.9); dough.position.set(0, 1.02, -0.43); dough.castShadow = true; g.add(dough);
+    notes.push({ show, u, right: r, left: l });
+  };
+  // stack: 'bend' (take it off the ground), 'lift', 'carry', 'place' (on the third level), 'rest'
+  const STACK_AT = {
+    bend: { chest: -0.95, neck: 0.4, head: 0.2, thigh: [1.2, 1.0], shin: [-1.6, -1.4], y: 0.34, z: -0.48 },
+    lift: { chest: -0.35, neck: 0.12, head: 0.05, thigh: [0.55, 0.45], shin: [-0.75, -0.65], y: 0.68, z: -0.45 },
+    carry: { chest: 0.08, neck: -0.04, head: 0, thigh: [0.12, -0.08], shin: [-0.12, -0.1], y: 0.98, z: -0.38 },
+    place: { chest: -0.28, neck: 0.08, head: -0.05, thigh: [0.25, -0.05], shin: [-0.3, -0.1], y: 0.78, z: -0.44 },
+    rest: { chest: -0.01, thigh: [0.02, 0.02], shin: [-0.04, -0.04] },
+  };
+  const STACK = (p, g, key, show) => {
+    const s = STACK_AT[key];
+    body(p, s);
+    apply(p);
+    let r = null, l = null;
+    if (key !== 'rest') {
+      r = reachFor(p, 'R', world(g, 0.23, s.y, s.z));
+      l = reachFor(p, 'L', world(g, -0.23, s.y, s.z));
+      const a = hand(p, 'R', new THREE.Vector3()), b = hand(p, 'L', new THREE.Vector3());
+      const mid = g.worldToLocal(a.add(b).multiplyScalar(0.5));
+      crate(mid.x, Math.max(0.145, mid.y), mid.z - 0.02, g);
+    }
+    notes.push({ show, key, right: r, left: l });
+  };
+
+  // the cat is near: back to an attending stand, then the real gaze turns head and eyes to the cat
+  function attend(p, g, catAt) {
+    pose(p, { mode: 'stand', t: 0, reducedMotion: true }); apply(p);
+    if (strip === 'sweep') reachFor(p, 'R', world(g, 0.24, 1.3, -0.24)); // the broom rests upright in the right hand
+    const gaze = createGaze(p.look);
+    const target = world(g, catAt[0], 0.3, catAt[1]);
+    for (let i = 0; i < 150; i++) { applyPose(p, 1 / 60); stepGaze(p, gaze, 1 / 60, i / 60, { target, reducedMotion: true }); }
+    if (strip === 'sweep') {
+      const broom = buildBroom(); broom.position.copy(hand(p, 'R', new THREE.Vector3())); scene.add(broom);
+      broom.traverse((m) => { if (m.isMesh) m.castShadow = true; });
+    }
+    const cat = new THREE.Group(); cat.position.set(catAt[0], 0, catAt[1]); g.add(cat);
+    const c = 0xe08a3a;
+    box(0.2, 0.22, 0.32, c, 0, 0.18, 0, cat); box(0.17, 0.16, 0.15, c, 0, 0.35, 0.15, cat);
+    for (const sx of [-0.055, 0.055]) box(0.045, 0.07, 0.04, c, sx, 0.46, 0.15, cat);
+    box(0.045, 0.28, 0.045, c, 0, 0.36, -0.18, cat);
+  }
+
+  const STRIPS = {
+    sweep: { who: 'sweeper', yaw: -2.25, frames: [
+      ['today: standing, broom hidden', null],
+      ['reach: bristles out to the right', 0],
+      ['mid stroke (0.4 s)', 0.25],
+      ['pull through, to the left (0.8 s)', 0.5],
+      ['back out (1.2 s)', 0.75],
+      ['the cat is near: stops, looks', 'attend'],
+    ] },
+    knead: { who: 'baker', yaw: -1.15, frames: [
+      ['today: turned to the back shelf, arms down', null],
+      ['hands on the dough (0 s)', 0],
+      ['lean in, left hand lifted (0.3 s)', 0.25],
+      ['press (0.6 s)', 0.5],
+      ['rock back, right hand lifted (0.9 s)', 0.75],
+      ['a cat behind them: no look (back turned)', 'attend'],
+    ] },
+    stack: { who: 'stacker', yaw: -2.25, frames: [
+      ['bend: take the crate (0 s)', 'bend'],
+      ['lift with the knees (0.6 s)', 'lift'],
+      ['carry (1.2 s)', 'carry'],
+      ['set it on the stack (2.0 s)', 'place'],
+      ['stand back (the stack is one higher)', 'rest'],
+      ['the cat is near: stops, looks', 'attend'],
+    ] },
+  };
+  const S = STRIPS[strip];
+  const GAP = 2.2, placed = [];
+  S.frames.forEach(([label, u], i) => {
+    const g = new THREE.Group();
+    g.position.set((i - (S.frames.length - 1) / 2) * GAP, 0, 0);
+    g.rotation.y = S.yaw; scene.add(g);
+    const p = kit.buildSpot(DEFS[S.who]).people[0];
+    p.setDetail('near'); g.add(p.figure); p.mesh.castShadow = true; g.updateMatrixWorld(true);
+    pose(p, { mode: 'stand', t: 0, reducedMotion: true }); apply(p);
+    if (strip === 'knead') { // the counter: its board at 0.9 m
+      // the stall's back shelf (market.js drawStall), seen from a keeper turned to it: two boards 0.3 deep, 0.3 m ahead
+      for (const sx of [-0.7, 0.7]) box(0.06, 1.42, 0.3, 0x8a6a48, sx, 0.71, -0.45, g);
+      for (const sy of [0.47, 0.97, 1.42]) box(1.5, 0.04, 0.3, 0x8a6a48, 0, sy, -0.45, g);
+    }
+    if (strip === 'stack') {
+      const behind = u === 'rest' || u === 'attend';
+      for (let n = 0; n < (behind ? 3 : 2); n++) crate(0, 0.145 + n * 0.29, -0.86, g);
+      if (u === 'place') { p.figure.position.z = g.userData.step = -0.32; g.updateMatrixWorld(true); } // one short step up to the stack
+    }
+    if (u === 'attend') attend(p, g, strip === 'sweep' ? [-0.8, -0.8] : strip === 'knead' ? [0.8, 0.7] : [0.75, -0.75]);
+    else if (u !== null) {
+      if (strip === 'sweep') SWEEP(p, g, u, label); else if (strip === 'knead') KNEAD(p, g, u, label); else STACK(p, g, u, label);
+    }
+    placed.push({ g, label });
+  });
+  camera.position.set(0, 2.1, 9.4); camera.lookAt(0, 0.8, 0); camera.updateMatrixWorld();
+  renderer.render(scene, camera);
+  placed.forEach(({ g, label }) => {
+    const v = new THREE.Vector3(g.position.x, 0, 0).project(camera);
+    const sp = document.createElement('span');
+    sp.textContent = label; sp.style.left = `${(v.x * 0.5 + 0.5) * W}px`; sp.style.top = `${H - 48}px`; sp.style.width = `${Math.floor(W / S.frames.length) - 40}px`;
+    document.getElementById('labels').appendChild(sp);
+  });
+  document.getElementById('numbers').textContent = JSON.stringify(notes);
+  document.title = 'ready';
+</script>
+</body>
+</html>
