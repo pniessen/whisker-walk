@@ -130,6 +130,36 @@
    ],
    "pageErrors": [],
    "error": null
+  },
+  {
+   "n": 5,
+   "date": "2026-12-11",
+   "wish": "Hop course",
+   "result": "stuck",
+   "stuck": [
+    0
+   ],
+   "why": "",
+   "done": false,
+   "actions": 60,
+   "steps": [],
+   "barriers": [
+    {
+     "step": 0,
+     "kind": "find",
+     "meant": null,
+     "think": "Face Pretzel and get close",
+     "see": "Pretzel left ahead",
+     "screen": "WORDS ON THE SCREEN:\n- 601\n- Appletree Farm\n- ○ Sit in a box\n- Walk into a cardboard box and stop.\n- ○ Say hello to 3 cats — 1/3\n- ○ Play with a yarn ball\n- You spotted a squirrel running off with an apple! +12 🐾\n- ←↑↓→/WASD move · Space jump · E do it · V meow · C photo · Esc pause\n- 🦘\n- 🌊\n- 👃\n- 🐱\n\nSOUNDS SINCE YOUR LAST TURN:\n- (none)",
+     "tries": "press e, turn right 50, hold w 1.5, turn right 50, hold w 1, turn right 25, hold w 2, turn right 35, hold w 1.5, turn left 40",
+     "picture": "farm-errand-hop-step1-wish.jpg",
+     "gate": [],
+     "holding": null,
+     "otherJob": null
+    }
+   ],
+   "pageErrors": [],
+   "error": null
   }
  ]
 }
