@@ -20,3 +20,24 @@ Player actions: 40.
 - Last tries: hold w 2, hold w+a 1.2, press v, hold d 0.6, hold a+w 1, turn left 80, hold w 2.5, turn right 30, hold w 2.3, hold w+d 1.1
 - The judge could not move the game past this step.
 - Picture: ![barrier 1](../pictures/moon-day-pebbles-step1.jpg)
+
+## Run 2, 2026-12-11: stuck
+
+Job watched: `moon-day-pebbles`. Player: claude-sonnet-5-5 with only the screen, its words and sound captions. The job was NOT finished.
+
+Player actions: 40. 
+
+### Steps
+
+| Step | What it asks | Result | Actions |
+|---|---|---|---|
+| 1 | Find the trouble: walk up to whoever needs help, so the job starts | not finished when the session ended | 40 |
+
+### Barriers
+
+#### Barrier 1: step 1, Find the trouble: walk up to whoever needs help, so the job starts
+- The player believed: I'll meow to call Pip for help.
+- The player saw: Still full. Pip is not anywhere I can see.
+- Last tries: hold w 2.5, turn right 75, hold w 1.8, hold w 1.1, hold a 0.6, press escape, wait 2, turn right 180, press e, press v
+- The judge could not move the game past this step.
+- Picture: ![barrier 1](../pictures/moon-day-pebbles-step1.jpg)

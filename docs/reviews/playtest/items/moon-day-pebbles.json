@@ -29,6 +29,35 @@
    ],
    "pageErrors": [],
    "error": null
+  },
+  {
+   "n": 2,
+   "date": "2026-12-11",
+   "result": "stuck",
+   "stuck": [
+    0
+   ],
+   "why": "",
+   "done": false,
+   "actions": 40,
+   "steps": [],
+   "barriers": [
+    {
+     "step": 0,
+     "kind": "find",
+     "meant": null,
+     "think": "I'll meow to call Pip for help.",
+     "see": "Still full. Pip is not anywhere I can see.",
+     "screen": "WORDS ON THE SCREEN:\n- 590\n- The Moon\n- Paws full! (carry limit reached)\n- ←↑↓→/WASD move · Space jump · E do it · V meow · C photo · Esc pause\n- 🦘\n- 🌊\n- 👃\n- 🐱\n- Pip needs glowing pebbles (2 of 3). Look about 5 m behind you.\n- Pip needs glowing pebbles\n\nSOUNDS SINCE YOUR LAST TURN:\n- a cat meows",
+     "tries": "hold w 2.5, turn right 75, hold w 1.8, hold w 1.1, hold a 0.6, press escape, wait 2, turn right 180, press e, press v",
+     "picture": "moon-day-pebbles-step1.jpg",
+     "gate": [],
+     "holding": null,
+     "otherJob": null
+    }
+   ],
+   "pageErrors": [],
+   "error": null
   }
  ]
 }
