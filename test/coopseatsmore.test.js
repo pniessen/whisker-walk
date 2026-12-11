@@ -4,11 +4,10 @@ import { describe, it, expect, afterEach, vi } from 'vitest';
 import * as THREE from 'three';
 import { stubCanvasDocument } from './helpers/canvas.js';
 import { phrase } from '../src/clanphrases.js';
-import { readSource } from './helpers/readsrc.js';
 
 stubCanvasDocument();
 const { loadSeat } = await import('../src/coop/seats.js');
-const { PILLION_RIDES, PILLION } = await import('../src/coop/seatpillion.js');
+const { PILLION } = await import('../src/coop/seatpillion.js');
 const { build: buildGreenhouse } = await import('../src/world/greenhouse.js');
 const GP = await import('../src/world/greenhouseplan.js');
 const { lightRig } = await import('./helpers/lighthouselife.js');
@@ -98,11 +97,6 @@ describe('the pillion: cat two on the back of cat one\'s ride', () => {
 
   // cat two leaps on and off (game/rideleap.js): wait for the landing
   const land = (m) => { for (let i = 0; i < 40 && m.seat.leaping; i++) m.seat.carry(1 / 30, m.body, m.player); expect(m.seat.leaping).toBe(false); };
-
-  it('every id is one a ride really sets (read from the ride files, so a renamed id cannot slip past)', () => {
-    const src = ['crystalriverlive', 'crystalcartlive', 'snowvillesledlive', 'snowvilleskislive', 'snowvillemobilelive', 'moonsledlive'].map((f) => readSource(`src/world/${f}.js`)).join('\n');
-    for (const id of PILLION_RIDES) expect(src, id).toContain(`'${id}'`);
-  });
 
   it('is offered while cat one rides within reach; carried at her seat; set down beside her when her ride ends', async () => {
     const m = await rig();

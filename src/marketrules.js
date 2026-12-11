@@ -7,6 +7,8 @@ import { DOG_NOTICE_STALKED } from './dogs.js';
 import { TREAT_STALLS, toStall } from './world/marketplan.js';
 import { SHOO_TOAST_GAP } from './marketnone.js';
 
+/** @typedef {Parameters<typeof toStall>[0] & { w: number, d: number }} Stall */
+/** @typedef {{ x: number, z: number, stalking?: boolean, high?: boolean }} Cat */
 export const MARKET = Object.freeze({
   BUSY_S: 1.6, TURN_S: 0.4, STILL_SPEED: 0.3, STILL_S: 1.0, APPROACH: 0.15, COO_S: 4.0,
   SHOO_S: 1.2, SHOO_REST_S: 2.0, HOP_DIST: 1.2, HOP_S: 0.3, TREAT_REACH: 0.8, HOLD_S: 1.0,
@@ -19,7 +21,7 @@ export const MARKET = Object.freeze({
 });
 
 // Is a pounce with `pounceTime` seconds left (0.3 down to 0) inside its catching window?
-export function inHopWindow(pounceTime) {
+export function inHopWindow(/** @type {number} */ pounceTime) {
   if (!(pounceTime > 0)) return false;
   const elapsed = MARKET.POUNCE_S - pounceTime;
   return elapsed >= MARKET.HOP_FROM - 1e-9 && elapsed <= MARKET.HOP_TO + 1e-9;
@@ -41,7 +43,7 @@ export const STALL_TIMES = Object.freeze({
   butcher: Object.freeze({ serve: 5.8, away: 4.6 }),
 });
 
-export const periodOf = (id) => {
+export const periodOf = (/** @type {keyof typeof STALL_TIMES} */ id) => {
   const t = STALL_TIMES[id];
   return t.serve + MARKET.BUSY_S + MARKET.TURN_S + t.away + MARKET.TURN_S;
 };
@@ -49,19 +51,19 @@ export const periodOf = (id) => {
 export const MARKET_STALL_SALT = 0x3a7c51e9;
 
 // One draw per stall, in TREAT_STALLS order, from the stalls' own stream.
-export function stallOffsets(seed) {
+export function stallOffsets(/** @type {number} */ seed) {
   const rng = mulberry32(((seed >>> 0) ^ MARKET_STALL_SALT) >>> 0);
-  const out = {};
-  for (const id of TREAT_STALLS) out[id] = rng() * periodOf(id);
+  const out = /** @type {Record<string, number>} */ ({});
+  for (const id of /** @type {(keyof typeof STALL_TIMES)[]} */ (TREAT_STALLS)) out[id] = rng() * periodOf(id);
   return out;
 }
 
-const ease = (k) => k * k * (3 - 2 * k);
+const ease = (/** @type {number} */ k) => k * k * (3 - 2 * k);
 
 // Where a stall is in its cycle. phase: serve, busy, turn, away, back (k 0..1
 // through it). watching: serve and busy only (M3). bubble: busy, turn, away.
 // facing: 0 front, 1 the back shelf, eased through turn and back.
-export function stallPhase(id, offset, clock, out = {}) {
+export function stallPhase(/** @type {keyof typeof STALL_TIMES} */ id, /** @type {number} */ offset, /** @type {number} */ clock, out = /** @type {{ phase: string, k: number, watching: boolean, bubble: boolean, facing: number }} */ ({})) {
   const t = STALL_TIMES[id], P = periodOf(id);
   let u = (((clock + offset) % P) + P) % P;
   let phase, len;
@@ -83,7 +85,7 @@ export function stallPhase(id, offset, clock, out = {}) {
 
 // In the stall's local frame: in front of the counter only, |lx| <= w/2 + WATCH_SIDE,
 // d/2 <= lz <= d/2 + depth; depth is half as much for a crouched (stalking) cat.
-export function inWatchZone(stall, x, z, stalking) {
+export function inWatchZone(/** @type {Stall} */ stall, /** @type {number} */ x, /** @type {number} */ z, /** @type {boolean | undefined} */ stalking) {
   const { lx, lz } = toStall(stall, x, z);
   const depth = stalking === true ? MARKET.WATCH_DEPTH * MARKET.STALK_SHARE : MARKET.WATCH_DEPTH;
   return Math.abs(lx) <= stall.w / 2 + MARKET.WATCH_SIDE && lz >= stall.d / 2 && lz <= stall.d / 2 + depth;
@@ -91,13 +93,13 @@ export function inWatchZone(stall, x, z, stalking) {
 
 // Up on an awning (at or above HIGH_Y) is the cat's `high` flag; under a trestle is
 // within r of a hide's centre.
-export function isHidden(hides, cat) {
+export function isHidden(/** @type {readonly { x: number, z: number, r: number }[]} */ hides, /** @type {Cat} */ cat) {
   if (cat.high) return true;
   for (const h of hides) if (Math.hypot(cat.x - h.x, cat.z - h.z) <= h.r) return true;
   return false;
 }
 
 // look.cooing is set by the live stall (Task 12); the pure phase never sets it.
-export function stallSees(stall, look, cat, hides) {
+export function stallSees(/** @type {Stall} */ stall, /** @type {{ watching?: boolean, cooing?: boolean }} */ look, /** @type {Cat} */ cat, /** @type {readonly { x: number, z: number, r: number }[]} */ hides) {
   return look.watching === true && !look.cooing && inWatchZone(stall, cat.x, cat.z, cat.stalking) && !isHidden(hides, cat);
 }

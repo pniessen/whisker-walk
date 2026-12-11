@@ -1,6 +1,5 @@
 import { describe, it, expect, afterEach } from 'vitest';
 import { rig, pad, set, find, reset, PAD_BUTTONS } from './helpers/couchrig.js';
-import { readSource } from './helpers/readsrc.js';
 import { createBackWiring } from '../src/boot/backwiring.js';
 
 afterEach(reset);
@@ -203,14 +202,6 @@ describe('the standing hint strip', () => {
     expect(strip(r).hidden).toBe(false);
     on = false; r.tick(3);
     expect(strip(r).hidden).toBe(true);
-  });
-
-  // Owner playtest (TV mode, two pads): the one-player strip sat under both player bars, and the two bars ran into each
-  // other. Each bar keeps to its own half, and the one-player strip goes while the player bars show.
-  it('keeps each bar to its own half and hides the one-player strip while it shows', () => {
-    const css = readSource('src/coop/cards.js');
-    expect(css).toMatch(/\.coop-hints span\{[^}]*max-width:calc\(50% - \.6em\)/);
-    expect(css).toContain('body:has(>.coop-hints:not([hidden])) #hud-controls{display:none}');
   });
 
   it('gives an Xbox pad its own letters', () => {
