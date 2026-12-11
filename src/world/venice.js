@@ -2,13 +2,14 @@
 // VENICE (World Tour stop 1, slice 1: the place). A made-up canal town after Venice: the cat steps off the water bus onto a lagoon promenade, takes a lane over a hump bridge
 // across the grand canal to a paved square with a bell tower, a domed front, an arcade and a winged cat on a column, and crosses the side canal to a glass workshop. This file
 // holds the sky, the stone ground, the paths, the square and the water (waders get the shallows; the bridges and the jetty are dry decks); everything drawn on them is the lazy
-// stage (venicestageb.js). Behind ?venice=1 only: no catalog row, no map place, no gate, no walk count, no save key. Slice 1 has no life: pigeons, boats that move and the story
-// are later slices (docs/research/2026-12-08-world-landmarks-pack.md section 8). Draws no random number and reads no clock; builds in withLocalUuids. Plan: veniceplan.js.
+// stage (venicestageb.js). Behind ?venice=1 only: no catalog row, no map place, no gate, no walk count, no save key. Its life so far is the gondola ride (venicegondola.js, with the stage); pigeons flutter on the square (venicepigeons.js); the
+// It is always a golden evening (veniceplan.js LOOK, LIGHT), and the far skyline, islands and sails are venicedistance.js's. The story is a later slice (docs/research/2026-12-08-world-landmarks-pack.md section 8). Draws no random number and reads no clock; builds in withLocalUuids. Plan: veniceplan.js.
 // =============================================================================
 
 import * as b from './builder.js';
 import { withLocalUuids } from './localuuids.js';
 import { createWater } from '../render/water.js';
+import { createGround } from '../ground.js';
 import * as P from './veniceplan.js';
 import { ST } from './venicestages.js'; // the stage's slot (filled by its chunk, loaded with this one: areas.js)
 
@@ -16,11 +17,12 @@ export { VENICE_NAME, VENICE_BOUNDS, VENICE_SPAWN } from './veniceplan.js';
 
 export function build(/** @type {import('three').Scene} */ scene, { water = {} } = /** @type {{ water?: { quality?: string | { name?: string }, reducedMotion?: boolean } }} */ ({})) {
   return withLocalUuids('venice-build', () => {
-    b.applySky(scene, P.LOOK.top, P.LOOK.horizon);
-    scene.add(b.ground(120, P.LOOK.stone, { surface: 'flagstone' }));
+    const sky = { top: P.LOOK.top, horizon: P.LOOK.horizon, warm: P.LOOK.warm };
+    b.applySky(scene, sky.top, sky.horizon);
+    scene.add(b.ground(96, P.LOOK.stone, { surface: 'flagstone' }));
     const S = P.SQUARE, mid = (S.minX + S.maxX) / 2;
     const square = b.path(mid, S.minZ, mid, S.maxZ, S.maxX - S.minX, { surface: 'flagstone', color: P.LOOK.square });
-    square.position.y = 0.006;
+    square.position.y = P.SQUARE_Y;
     scene.add(square);
     // the paths run under the water where they meet a canal: over it the deck is the way (venicestageb.js draws it)
     P.PATHS.forEach((g, i) => {
@@ -31,16 +33,18 @@ export function build(/** @type {import('three').Scene} */ scene, { water = {} }
       }
     });
     const waterFx = P.WATERS.map((w) => {
-      const h = createWater(w, { color: P.LOOK.water, quality: water.quality, reducedMotion: water.reducedMotion, waters: P.WATERS, y: 0.03 });
+      const h = createWater(w, { color: P.LOOK.water, foam: P.LOOK.foam, foamStrength: P.LOOK.foamStrength, glare: P.LOOK.glare, quality: water.quality, reducedMotion: water.reducedMotion, waters: P.WATERS, y: 0.03, evening: P.WATER_LIGHT });
       scene.add(h.mesh);
       return h;
     });
-    ST.b?.draw?.(scene);
+    ST.b?.draw?.(scene, { reducedMotion: water.reducedMotion });
+    const ground = createGround({ strips: P.bridgeStrips() }); // flat but for the two bridges the gondola goes under
     return {
       name: P.VENICE_NAME,
       bounds: { ...P.VENICE_BOUNDS },
       spawn: { ...P.VENICE_SPAWN },
       colliders: P.veniceColliders(),
+      ground,
       waters: [...P.WATERS],
       waterFx,
       perches: [],
@@ -54,8 +58,10 @@ export function build(/** @type {import('three').Scene} */ scene, { water = {} }
       moments: [],
       puddles: [],
       groundBounce: P.LOOK.stone,
-      skyDusk: { top: 0x2f3f6a, horizon: 0xc4849a },
-      life: () => ({ update() {}, dispose() {} }),
+      skyDusk: sky,
+      duskLight: { ...P.LIGHT },
+      evening: true, // the walk's one switch for "no weather": the golden evening is the place's own light
+      life: (/** @type {Record<string, unknown>} */ ctx = {}) => (ctx.scene ? ST.b?.life?.(ctx) : null) ?? { update() {}, dispose() {} },
     };
   });
 }
