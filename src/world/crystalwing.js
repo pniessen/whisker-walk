@@ -20,13 +20,13 @@ import * as W from './crystalwingplan.js';
 import { showAt, SHOW, MOTE_HUES } from './crystalshow.js';
 import { HEART_DORMANT } from './crystalwingparts.js';
 import { crystalY, HUE_COLOURS } from './crystalplan.js';
-import { humNote } from './crystallife.js';
+import { humNote, createLumi } from './crystallife.js';
 
 export const GEM_ID = 'glimmercollar';
 export const PAY_SEQ = Object.freeze({ gem: 2.6 }); // seconds after the pay moment that Lumi's gem line shows
-const say = (key, label) => bus.emit('discovery', { type: 'greenhousenote', key, label, points: 0, repeat: false });
-const dist = (a, b) => Math.hypot(a.x - b.x, a.z - b.z);
-const smooth = (k) => { const t = Math.min(1, Math.max(0, k)); return t * t * (3 - 2 * t); };
+const say = (/** @type {string} */ key, /** @type {string} */ label) => bus.emit('discovery', { type: 'greenhousenote', key, label, points: 0, repeat: false });
+const dist = (/** @type {{ x: number, z: number }} */ a, /** @type {{ x: number, z: number }} */ b) => Math.hypot(a.x - b.x, a.z - b.z);
+const smooth = (/** @type {number} */ k) => { const t = Math.min(1, Math.max(0, k)); return t * t * (3 - 2 * t); };
 // the Heart's halo: a soft glow with six faint crystal rays
 function heartTexture() {
   const cv = globalThis.document?.createElement?.('canvas');
@@ -61,7 +61,7 @@ function haloTexture() {
 
 // createWing(ctx) -> { promptAt, interact, credit, update, start, showOn, state, dispose }
 // ctx: { scene, lumi (world/crystallife.js's), progression, log, audio, tier, reducedMotion, send (optional: tells the room a show began) }
-export function createWing(ctx) {
+export function createWing(/** @type {{ scene: THREE.Scene, lumi: ReturnType<typeof createLumi>, progression?: { state?: { crystal?: unknown, unlocked?: { accessories?: string[] }, equipped?: { collar?: string | null } } } | null, log?: { awardOnce: (...a: string[]) => unknown } | null, audio?: (Exclude<Parameters<typeof humNote>[0], null | undefined> & { chime?: () => void }) | null, tier?: { name?: string, shadows?: boolean, rung?: number } | null, reducedMotion?: boolean, send?: (ev: object) => void }} */ ctx) {
   const { scene, lumi, reducedMotion = false } = ctx;
   const progression = ctx.progression ?? null;
   const audio = ctx.audio ?? null;
@@ -79,7 +79,7 @@ export function createWing(ctx) {
   let heartLevel = rec().step >= M.STEP.show ? 1 : 0; // awake, eased 0 to 1
   let lampLevel = rec().step >= M.STEP.lit ? 1 : 0;
   let flash = 0;
-  const later = [];
+  const later = /** @type {{ at: number, fn: () => void }[]} */ ([]);
   const heartY = crystalY(S.HEART.x, S.HEART.z);
 
   const tex = haloTexture();
@@ -103,7 +103,7 @@ export function createWing(ctx) {
   const motePos = new Float32Array(moteN * 3);
   const moteCol = new Float32Array(moteN * 3);
   const tint = new THREE.Color();
-  for (let i = 0; i < moteN; i++) { tint.setHex(HUE_COLOURS[MOTE_HUES[i % 4]]).lerp(new THREE.Color(0xffffff), 0.3); moteCol.set([tint.r, tint.g, tint.b], i * 3); }
+  for (let i = 0; i < moteN; i++) { tint.setHex(HUE_COLOURS[/** @type {keyof typeof HUE_COLOURS} */ (MOTE_HUES[i % 4])]).lerp(new THREE.Color(0xffffff), 0.3); moteCol.set([tint.r, tint.g, tint.b], i * 3); }
   const moteGeo = new THREE.BufferGeometry();
   moteGeo.setAttribute('position', new THREE.BufferAttribute(motePos, 3));
   moteGeo.setAttribute('color', new THREE.BufferAttribute(moteCol, 3));
@@ -140,7 +140,7 @@ export function createWing(ctx) {
     return true;
   }
 
-  function decide(catPos) {
+  function decide(/** @type {{ x: number, z: number } | null | undefined} */ catPos) {
     if (disposed || !catPos || par) return null;
     const r = rec();
     if (dist(catPos, S.HEART) >= S.HEART.reach) return null;
@@ -150,7 +150,7 @@ export function createWing(ctx) {
   }
 
   // ---- placing things each frame --------------------------------------------------------------------------------------------
-  function placeNook(t) {
+  function placeNook(/** @type {number} */ t) {
     const base = reducedMotion ? 0 : t * 0.5;
     for (let i = 0; i < W.NOOK.glints; i++) {
       const a = (i / W.NOOK.glints) * Math.PI * 2 + base * 0.3;
@@ -162,8 +162,8 @@ export function createWing(ctx) {
     nook.material.opacity = reducedMotion ? 0.8 : 0.6 + 0.25 * Math.sin(t * 2.3);
   }
 
-  function placeShow(k) {
-    const p = showAt(k);
+  function placeShow(/** @type {number} */ k) {
+    const p = /** @type {Omit<ReturnType<typeof showAt>, 'waves'> & { waves: Record<'blue' | 'gold' | 'rose' | 'heart', number> }} */ (showAt(k));
     const on = p.active;
     const h = on ? p.heart : 0;
     const wake = reducedMotion ? (on ? 0.6 : 0) : Math.max(h, 0);
@@ -177,7 +177,7 @@ export function createWing(ctx) {
     heartHalo.scale.setScalar(12 + (reducedMotion ? 0 : 2.5 * p.waves.heart));
     if (!reducedMotion) heartHalo.material.rotation = clock * 0.06;
     // the three other great crystals flare in turn (a still glow in reduced motion)
-    for (const [hue, i] of Object.entries(HUE_IDX)) {
+    for (const [hue, i] of /** @type {[keyof typeof HUE_IDX, number][]} */ (Object.entries(HUE_IDX))) {
       const hl = lumi.halos?.[i];
       if (!hl || !on) continue;
       const w = reducedMotion ? 0.7 * wake : p.waves[hue];
@@ -207,7 +207,7 @@ export function createWing(ctx) {
   const lampBase = lampCol ? Float32Array.from(lampCol.array) : null;
   const lampPass = W.PASSAGES.flatMap((p, pi) => p.lamps.map(() => pi));
   const lampEase = [0, 0, 0];
-  function placeLamps(t, dt) {
+  function placeLamps(/** @type {number} */ t, /** @type {number} */ dt) {
     const want = rec().step >= M.STEP.lit ? 1 : 0;
     lampLevel += Math.sign(want - lampLevel) * Math.min(Math.abs(want - lampLevel), reducedMotion ? 1 : dt / 1.6);
     if (!lamps) return;
@@ -233,7 +233,7 @@ export function createWing(ctx) {
     get nook() { return nook; },
     showOn: () => !!par,
     start,
-    promptAt(catPos) {
+    promptAt(/** @type {{ x: number, z: number } | null | undefined} */ catPos) {
       target = decide(catPos);
       return target ? target.line : null;
     },
@@ -248,17 +248,17 @@ export function createWing(ctx) {
       return t.kind;
     },
     // a show begun by anyone in the room starts ours (the shared T0), and takes the steps up to the waking in order
-    credit(ev) {
+    credit(/** @type {{ kind?: string, elapsed?: number } | null | undefined} */ ev) {
       if (!ev || typeof ev !== 'object' || ev.kind !== 'show' || !Number.isFinite(ev.elapsed)) return null;
       if (rec().step < M.STEP.show) lumi.step({ kind: 'wake' }, true);
       return start({ own: false, elapsed: ev.elapsed }) ? 'show-start' : null;
     },
-    update(dt, t, catPos = null) {
+    update(/** @type {number} */ dt, /** @type {number} */ t, catPos = null) {
       if (disposed) return;
       const step = dt > 0 ? dt : 0;
       clock += step;
       if (flash > 0) flash = Math.max(0, flash - step * 0.5);
-      while (later.length && later[0].at <= clock) later.shift().fn();
+      while (later.length && later[0].at <= clock) /** @type {{ fn: () => void }} */ (later.shift()).fn();
       let k = -1;
       if (par) {
         k = clock - par.t0;

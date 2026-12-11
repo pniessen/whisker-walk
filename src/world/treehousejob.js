@@ -26,28 +26,33 @@ export const ALBUM = Object.freeze([
   ['🥐', '#e8c27a'], ['📚', '#9a5a3a'], ['🐦', '#6d8fb8'], ['✨', '#f4f0a0'], ['🔭', '#8fc6e8'], ['🌳', '#4f9a48'],
 ].map((p) => Object.freeze(p)));
 
+/** @param {number} x @param {number} z @param {number} salt */
 function hash01(x, z, salt) {
   const h = Math.sin(x * 12.9898 + z * 78.233 + salt * 37.719) * 43758.5453;
   return h - Math.floor(h);
 }
+/** @param {number | null | undefined} roomSeed @param {number} visits */
 const keyOf = (roomSeed, visits) => {
   const solo = roomSeed === undefined || roomSeed === null;
   const a = solo ? Number(visits) || 0 : Number(roomSeed) % 9973;
   const b = solo ? 5 : (Number(roomSeed) >>> 4) % 7919;
   return [Number.isFinite(a) ? a : 0, Number.isFinite(b) ? b : 5];
 };
+/** @param {number} a @param {number} b @param {number} salt @param {number} n */
 const pickOf = (a, b, salt, n) => {
   const i = Math.floor(hash01(a, b, salt) * n);
   return Number.isFinite(i) ? Math.min(n - 1, Math.max(0, i)) : 0;
 };
 
 // planTreeErrand(roomSeed, visits) -> { kind, spot }. Pure. `spot` (0..5) is where the stamp lies.
+/** @param {number | null | undefined} roomSeed @param {number} [visits] */
 export function planTreeErrand(roomSeed, visits = 0) {
   const [a, b] = keyOf(roomSeed, visits);
   return { kind: ERRAND_KINDS[pickOf(a, b, ERRAND_SALT, ERRAND_KINDS.length)], spot: pickOf(a, b, SPOT_SALT, SPOTS.length) };
 }
 
 // ---- the places (test/treehousejob.test.js walks to each from the spawn) ------------------------------------------------------------------------
+/** @param {number} x @param {number} z @param {number} [y=0] @param {{ reach?: number, minY?: number }} [extra] */
 const pt = (x, z, y = 0, extra = {}) => Object.freeze({ x, z, y, ...extra });
 // The four acorns among the six collectibles (treehousefindsplan.js; the test holds the two lists equal). Three of them are asked for.
 export const ACORN_IDS = Object.freeze(['tree-1', 'tree-2', 'tree-4', 'tree-6']);
@@ -65,6 +70,7 @@ export const ALL_SPOTS = Object.freeze([...SPOTS, PARCEL, BELL_DOOR, POSTCARD, O
 
 // ---- the progress rules, each a pure step ------------------------------------------------------------------------------------------------------
 // How many of the ids are gone from the walk's collectibles (picked up, this walk or before it).
+/** @param {Iterable<string>} nowIds @param {Iterable<string>} ids */
 export function gone(nowIds, ids) {
   const now = new Set(nowIds);
   let n = 0;
@@ -73,29 +79,35 @@ export function gone(nowIds, ids) {
 }
 // The lantern she touches now: `lit` lanterns are lit so far; standing at the next one (within reach, at its height) lights it. Never backwards, never a failure: another lantern touched out of
 // order does nothing. Returns the new count.
+/** @param {number} lit @param {{ x: number, z: number, y?: number } | null | undefined} p */
 export function lanternStep(lit, p) {
   const n = Number.isFinite(lit) ? Math.max(0, Math.min(LANTERNS.length, Math.floor(lit))) : 0;
   const L = LANTERNS[n];
   if (!L || !p) return n;
-  const y = Number.isFinite(p.y) ? p.y : 0;
+  const y = Number.isFinite(p.y) ? /** @type {number} */ (p.y) : 0;
   return Math.hypot(p.x - L.x, p.z - L.z) <= L.reach && Math.abs(y - L.y) <= L.dy ? n + 1 : n;
 }
 
 // ---- the album --------------------------------------------------------------------------------------------------------------------------------
+/** @param {number} v */
 const bitsOf = (v) => (Number.isFinite(v) && v > 0 ? Math.floor(v) & 4095 : 0);
+/** @param {number} bits */
 export function albumCount(bits) {
   let n = 0;
   for (let b = bitsOf(bits); b; b &= b - 1) n++;
   return n;
 }
 // The index of the stamp an errand pays now: the lowest bit not yet set, or -1 when the album is full.
+/** @param {number} bits */
 export function nextStamp(bits) {
   const b = bitsOf(bits);
   for (let i = 0; i < ALBUM_SIZE; i++) if (!(b & (1 << i))) return i;
   return -1;
 }
+/** @param {number} bits @param {number} i */
 export const withStamp = (bits, i) => (i >= 0 && i < ALBUM_SIZE ? bitsOf(bits) | (1 << i) : bitsOf(bits));
 
 // The wire form (`th-` events only): an errand done by anyone in the room is done for everyone in it (each device pays its own save).
 export const JOB_WIRE = Object.freeze({ kind: 'th-job' });
-export const isJobEvent = (ev) => !!ev && typeof ev === 'object' && ev.kind === 'th-job';
+/** @param {unknown} ev */
+export const isJobEvent = (ev) => !!ev && typeof ev === 'object' && /** @type {{ kind?: unknown }} */ (ev).kind === 'th-job';

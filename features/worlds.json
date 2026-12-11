@@ -3,6 +3,23 @@
     {
       "budget": "staged",
       "flag": null,
+      "gate": null,
+      "id": "aurora",
+      "jobs": null,
+      "map": null,
+      "modules": [
+        "src/world/aurora.js"
+      ],
+      "nameKey": null,
+      "region": null,
+      "storyPlace": false,
+      "storyRecord": null,
+      "walksKey": null
+    },
+
+    {
+      "budget": "staged",
+      "flag": null,
       "gate": "tele",
       "id": "crystal",
       "jobs": "src/jobs/places/crystal.js",
@@ -161,6 +178,23 @@
       "budget": "staged",
       "flag": null,
       "gate": null,
+      "id": "hollow",
+      "jobs": null,
+      "map": null,
+      "modules": [
+        "src/world/hollow.js"
+      ],
+      "nameKey": null,
+      "region": null,
+      "storyPlace": false,
+      "storyRecord": null,
+      "walksKey": "hollow"
+    },
+
+    {
+      "budget": "staged",
+      "flag": null,
+      "gate": null,
       "id": "house",
       "jobs": "src/jobs/places/house.js",
       "map": {
@@ -195,6 +229,23 @@
       "storyPlace": false,
       "storyRecord": null,
       "walksKey": "jungle"
+    },
+
+    {
+      "budget": "staged",
+      "flag": null,
+      "gate": null,
+      "id": "lakefen",
+      "jobs": null,
+      "map": null,
+      "modules": [
+        "src/world/lakefen.js"
+      ],
+      "nameKey": null,
+      "region": null,
+      "storyPlace": false,
+      "storyRecord": null,
+      "walksKey": "lakefen"
     },
 
     {
@@ -440,6 +491,23 @@
     },
 
     {
+      "budget": "area",
+      "flag": null,
+      "gate": null,
+      "id": "skyreach",
+      "jobs": null,
+      "map": null,
+      "modules": [
+        "src/world/skyreach.js"
+      ],
+      "nameKey": null,
+      "region": null,
+      "storyPlace": false,
+      "storyRecord": null,
+      "walksKey": "skyreach"
+    },
+
+    {
       "budget": "staged",
       "flag": null,
       "gate": "tele",
@@ -494,6 +562,23 @@
       "storyPlace": false,
       "storyRecord": null,
       "walksKey": null
+    },
+
+    {
+      "budget": "staged",
+      "flag": null,
+      "gate": null,
+      "id": "venice",
+      "jobs": null,
+      "map": null,
+      "modules": [
+        "src/world/venice.js"
+      ],
+      "nameKey": null,
+      "region": null,
+      "storyPlace": false,
+      "storyRecord": null,
+      "walksKey": "venice"
     },
 
     {

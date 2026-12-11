@@ -7,7 +7,7 @@
 // Reef's float label, the first-walk words) by watching the real one. It is a child of .touch-ui, so it hides and
 // shows with the walk's controls. board.css lays it out (.board-tray) and keeps it clear of Board's corner buttons.
 
-const ATTRS = ['data-climb', 'data-kick', 'aria-label', 'class'];
+const ATTRS = ['data-climb', 'data-kick', 'data-flow', 'aria-label', 'class']; // data-flow: the move a button is in a fight
 
 /**
  * @param {{ wrap: HTMLElement, doc?: Document }} deps wrap is the walk's .touch-ui
@@ -46,7 +46,7 @@ export function createEdgeTray({ wrap, doc = document }) {
 
   const sync = () => {
     for (const [real, el] of pairs) {
-      for (const a of ['data-climb', 'data-kick', 'aria-label']) {
+      for (const a of ATTRS.slice(0, -1)) {
         const v = real.getAttribute(a);
         if (v === null) el.removeAttribute(a); else el.setAttribute(a, v);
       }

@@ -13,19 +13,19 @@ import { sailorWalk } from './lighthousedetail24.js';
 
 export const D26 = Object.freeze({ solid: 10, glow: 0, solidLite: 0, glowLite: 0, geeseEvery: 4, gullEvery: 4, fishEvery: 5, flock: 5, flockRound: 90, flockY: 24, flockZ: 14, gullRound: 36, benchX: -12, benchZ: -6.45, fishRound: 14, fishX: 46, fishZ: 14, fish: 3 });
 /** Whether a walk in room `seed` sees the geese (1 in 4) / the gull (1 in 4) / the fish (1 in 5). Pure. */
-export const geeseWalk = (seed) => walk(seed, 103, 71, D26.geeseEvery);
-export const gullWalk = (seed) => walk(seed, 107, 73, D26.gullEvery);
-export const fishWalk = (seed) => walk(seed, 109, 79, D26.fishEvery);
+export const geeseWalk = (/** @type {unknown} */ seed) => walk(seed, 103, 71, D26.geeseEvery);
+export const gullWalk = (/** @type {unknown} */ seed) => walk(seed, 107, 73, D26.gullEvery);
+export const fishWalk = (/** @type {unknown} */ seed) => walk(seed, 109, 79, D26.fishEvery);
 /** The hours of the geese, the gull and the fish (0..1). Pure. */
-export const geeseHour = (h) => span(h, 7.5, 17.5, 1);
-export const gullHour = (h) => span(h, 7, 18, 0.8);
-export const fishHour = (h) => span(h, 10, 16, 1);
+export const geeseHour = (/** @type {number} */ h) => span(h, 7.5, 17.5, 1);
+export const gullHour = (/** @type {number} */ h) => span(h, 7, 18, 0.8);
+export const fishHour = (/** @type {number} */ h) => span(h, 10, 16, 1);
 /** The flock's leader at walk second t: { x, e (0..1 seen) }, west to east, then gone for the rest of the round. Pure. */
-export const flockAt = (t) => { const r = (((t % D26.flockRound) + D26.flockRound) % D26.flockRound); return { x: -70 + r * 2.1, e: sst(r / 4) * sst((88 - r) / 4) }; };
+export const flockAt = (/** @type {number} */ t) => { const r = (((t % D26.flockRound) + D26.flockRound) % D26.flockRound); return { x: -70 + r * 2.1, e: sst(r / 4) * sst((88 - r) / 4) }; };
 /** Goose k's place behind the leader: { dx, dy, dz } (pass 27: a clear V as the sky shows it, the lead at the point and two even arms trailing up and down, pairs stepping back and out; no depth). Pure. */
-export const gooseSlot = (k) => { const n = Math.ceil(k / 2); return { dx: -2.1 * n, dy: (k % 2 ? 1 : -1) * 1.25 * n, dz: 0 }; };
+export const gooseSlot = (/** @type {number} */ k) => { const n = Math.ceil(k / 2); return { dx: -2.1 * n, dy: (k % 2 ? 1 : -1) * 1.25 * n, dz: 0 }; };
 /** The gull at walk second t: { mode 0 away / 1 gliding in / 2 on the bench / 3 flying off, x, y (above the seat), chip 0 gone / 1 on the bench / 2 in its beak, e }. Pure. */
-export const gullAt = (t) => {
+export const gullAt = (/** @type {number} */ t) => {
   const r = (((t % D26.gullRound) + D26.gullRound) % D26.gullRound); const bx = D26.benchX;
   if (r < 7) { const k = sst(r / 7); return { mode: 1, x: bx + 16 * (1 - k), y: 4.5 * (1 - k), chip: 1, e: sst(r / 1.5) }; }
   if (r < 14) return { mode: 2, x: bx, y: 0, chip: 1, e: 1 };
@@ -33,11 +33,12 @@ export const gullAt = (t) => {
   return { mode: 0, x: bx, y: 0, chip: 0, e: 0 };
 };
 /** Flying fish k's leap at walk second t: { u 0..1 along the arc or -1 resting, x, y }. They leap in turn, 0.55 s apart. Pure. */
-export const fishAt = (t, k) => { const r = (((t % D26.fishRound) + D26.fishRound) % D26.fishRound); const u = (r - k * 0.55) / 2.2; if (u < 0 || u > 1) return { u: -1, x: D26.fishX + k * 1.4, y: 0 }; return { u, x: D26.fishX + 7 * u + k * 1.4, y: 0.15 + 1.6 * Math.sin(Math.PI * u) }; };
+export const fishAt = (/** @type {number} */ t, /** @type {number} */ k) => { const r = (((t % D26.fishRound) + D26.fishRound) % D26.fishRound); const u = (r - k * 0.55) / 2.2; if (u < 0 || u > 1) return { u: -1, x: D26.fishX + k * 1.4, y: 0 }; return { u, x: D26.fishX + 7 * u + k * 1.4, y: 0.15 + 1.6 * Math.sin(Math.PI * u) }; };
 
+/** @typedef {{ put: (add: number, x: number, y: number, z: number, s: number, r: number, g: number, b: number, kd?: number) => void, t: number, hour: number, motion: boolean, lite: boolean, wx?: { storm: number } | null, seed: unknown, gy: (x: number, z: number) => number, season: string, geese?: unknown, gullchip?: unknown, fish?: unknown, frozen?: boolean }} Frame26 */
 /** One frame of pass 26. `put` is the tide module's. Returns the glow weight. */
-export function drawDetail26({ put, t, hour, motion, lite, wx, seed, gy, season, geese, gullchip, fish, frozen }) {
-  let gw = 0; if (lite) return gw; const storm = wx ? wx.storm : 0; const h24 = ((hour % 24) + 24) % 24; const calm = 1 - Math.min(1, storm * 2); const q = (on, w) => on === 'now' || (!frozen && w(seed));
+export function drawDetail26(/** @type {Frame26} */ { put, t, hour, motion, lite, wx, seed, gy, season, geese, gullchip, fish, frozen }) {
+  let gw = 0; if (lite) return gw; const storm = wx ? wx.storm : 0; const h24 = ((hour % 24) + 24) % 24; const calm = 1 - Math.min(1, storm * 2); const q = (/** @type {unknown} */ on, /** @type {(s: unknown) => boolean} */ w) => on === 'now' || (!frozen && w(seed));
   // ---- THE GEESE in a V across the high sky
   const gk = geeseHour(h24) * calm;
   if (q(geese, geeseWalk) && (geese === 'now' || season === 'spring' || season === 'autumn') && gk > 0.05) {

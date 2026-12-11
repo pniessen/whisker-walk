@@ -32,6 +32,7 @@ export const HOUSE_GOLD_MICE = frozenAll([
 // (housemoves.js HOUSE_PERCHES), y its top over the floor, 0.35-0.6 m off the
 // perch point, clear of what the piece already carries (houseparts.js), and a
 // fallTo on its own room's floor 0.6-1.6 m off.
+/** @param {string} id @param {string} kind @param {number} x @param {number} z @param {number} y @param {number} fx @param {number} fz */
 const knock = (id, kind, x, z, y, fx, fz) => ({ id, kind, x, y, z, fallTo: freeze({ x: fx, z: fz }) });
 export const HOUSE_KNOCKABLES = frozenAll([
   knock('house-cup-1', 'cup', 7.77, -7.8, 0.92, 7.9, -6.75), // counter A, by the jars
@@ -115,6 +116,7 @@ export const HOUSE_BOXES = frozenAll([
 // The lawn's green, under the floor plan.
 export const HOUSE_MAP_GROUND = 0x6f9a52;
 const WALL_STRIP = 0.5;
+/** @param {{ width: number, x0: number, x1: number, z0: number, z1: number }} s */
 const stairRect = (s) => {
   const hw = s.width / 2;
   return Math.abs(s.z1 - s.z0) >= Math.abs(s.x1 - s.x0)
@@ -122,6 +124,7 @@ const stairRect = (s) => {
     : { minX: Math.min(s.x0, s.x1), maxX: Math.max(s.x0, s.x1), minZ: s.z0 - hw, maxZ: s.z0 + hw };
 };
 // A wall line as a WALL_STRIP-wide rectangle along it.
+/** @param {number} x0 @param {number} z0 @param {number} x1 @param {number} z1 */
 const strip = (x0, z0, x1, z1) => {
   const h = WALL_STRIP / 2;
   return Math.abs(z1 - z0) < 1e-9
@@ -137,7 +140,7 @@ const strip = (x0, z0, x1, z1) => {
 const SECRET_OWNERS = new Set(['wonder', 'wonderstair']);
 export function houseMapShapes(/** @type {{ open?: boolean }} */ { open = false } = {}) {
   const out = [];
-  const hidden = (id) => !open && SECRET_OWNERS.has(id);
+  const hidden = (/** @type {string} */ id) => !open && SECRET_OWNERS.has(id);
   for (const r of HOUSE_ROOMS) if (!hidden(r.id)) out.push({ minX: r.minX, maxX: r.maxX, minZ: r.minZ, maxZ: r.maxZ, tone: 'ledge' });
   for (const s of HOUSE_STAIRS) if (!hidden(s.id)) out.push({ ...stairRect(s), tone: 'ledge' });
   for (const q of houseSections()) if (q.kind !== 'lintel' && !hidden(q.owner)) out.push(strip(q.x0, q.z0, q.x1, q.z1));
@@ -162,7 +165,7 @@ let shut = /** @type {Readonly<{ x0: number, z0: number, x1: number, z1: number 
 let shutWardrobe = /** @type {Readonly<{ x0: number, z0: number, x1: number, z1: number }> | null} */ (null);
 function wallLines() {
   if (!lines) {
-    lines = houseSections().filter((q) => q.kind !== 'lintel').map((q) => freeze({ x0: q.x0, z0: q.z0, x1: q.x1, z1: q.z1 }));
+    lines = houseSections().filter((/** @type {{ kind: string }} */ q) => q.kind !== 'lintel').map((/** @type {{ x0: number, z0: number, x1: number, z1: number }} */ q) => freeze({ x0: q.x0, z0: q.z0, x1: q.x1, z1: q.z1 }));
     const b = SECRET_BOOKCASE;
     shut = freeze({ x0: b.x - b.w / 2, z0: b.z, x1: b.x + b.w / 2, z1: b.z });
     const w = SECRET_WARDROBE;
@@ -170,9 +173,11 @@ function wallLines() {
   }
   return lines;
 }
+/** @param {number} x @param {number} z */
 const regionAt = (x, z) => roomAt(x, z) ?? stairAt(x, z);
 
 // where along p->q (0..1) it meets the line a->b, or -1
+/** @param {number} px @param {number} pz @param {number} qx @param {number} qz @param {{ x0: number, z0: number, x1: number, z1: number }} l */
 function cross(px, pz, qx, qz, l) {
   const rx = qx - px, rz = qz - pz;
   const sx = l.x1 - l.x0, sz = l.z1 - l.z0;
@@ -184,6 +189,7 @@ function cross(px, pz, qx, qz, l) {
 }
 // The ball's own side of a line: its unit normal pointing at p, or (p on the line)
 // away from q, where the step was going.
+/** @param {{ x0: number, z0: number, x1: number, z1: number }} l @param {number} px @param {number} pz @param {number} qx @param {number} qz */
 function sideNormal(l, px, pz, qx, qz) {
   const len = Math.hypot(l.x1 - l.x0, l.z1 - l.z0);
   let nx = -(l.z1 - l.z0) / len;
@@ -194,6 +200,7 @@ function sideNormal(l, px, pz, qx, qz) {
   return [nx, nz];
 }
 
+/** @param {number} px @param {number} pz @param {number} x @param {number} z */
 export function toyStop(px, pz, x, z, /** @type {{ secretOpen?: boolean, wardrobeOpen?: boolean }} */ { secretOpen = false, wardrobeOpen = false } = {}) {
   if (regionAt(px, pz) === regionAt(x, z)) return null;
   const all = /** @type {NonNullable<ReturnType<typeof wallLines>>} */ (wallLines());

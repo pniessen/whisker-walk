@@ -17,6 +17,7 @@ import { cuesOn } from '../cues.js';
 import { phrase } from '../clanphrases.js';
 
 export const TOUCH_R = 1.2; // metres: she is at a thing
+export const PRESS_R = 2.5; // ...and this near the parcel, E answers
 export const PERSON_R = 2.2; // ...or beside someone
 export const REARM_R = 5; // after it ends, she must leave the start this far before it starts again
 export const LEASH = 20; // metres farther from where she is going than when she set out: she has walked off
@@ -77,7 +78,7 @@ export function createLendErrand(/** @type {LendCtx} */ ctx) {
 
   const marker = add(markerMesh(), spot.x, spot.z);
   if (cuesOn()) scene.remove(marker); // ?cues=1: no marker of its own: the Pillar, and a Twinkle on the thing to take (cueerrands.js)
-  const answer = createAnswer(ctx, () => marker);
+  const answer = createAnswer(ctx, () => (cuesOn() ? item : marker)); // (what shakes for 'not now' is what she can see)
   const strayCat = deed === 'greet' ? add(catMesh(seed), spot.x, spot.z) : null;
 
   // the quest (quests.js) keeps the state and the target of a thing carried somewhere
@@ -179,7 +180,19 @@ export function createLendErrand(/** @type {LendCtx} */ ctx) {
       if (stage === 'carry') return { to: whereFriend(0), n: 1 };
       if (stage === 'seek') return { to: spot, take: item?.position, n: 0 };
       if (strayCat) return { to: strayCat.position, n: 2 };
-      return deed === 'fetch' ? { to: whereFriend(0) } : { to: spot, take: item?.position };
+      return deed === 'fetch' ? { to: whereFriend(0) } : { to: spot, take: blocked() || mouthFull() ? undefined : item?.position }; // (a star only while she can take it)
+    },
+    /** The E button by the parcel and its star. run() -> why not, in words, or null: it is hers. */
+    press() {
+      if (!cuesOn() || stage !== 'idle' || deed !== 'deliver' || dist(cat.position, spot) >= PRESS_R) return null;
+      return {
+        line: phrase('errand.press.parcel'),
+        run: () => {
+          if (!blocked() && !mouthFull()) { self.start(); return null; }
+          answer.away(); answer.no(spot);
+          return phrase(blocked() ? 'errand.press.later' : 'errand.press.full');
+        },
+      };
     },
     update(/** @type {number} */ dt) {
       clock += dt;

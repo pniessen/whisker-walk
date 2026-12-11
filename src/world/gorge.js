@@ -23,7 +23,7 @@ import { mergeGeometries } from 'three/examples/jsm/utils/BufferGeometryUtils.js
 import { createGorgeLife, GORGE_BIRD_Y } from '../gorgelife.js';
 import { smoothNormals } from './rocknormals.js';
 import { gorgeBeautyParts } from './gorgebeauty.js'; import { addHighlands } from './gorgelog.js'; import { moreStandPines } from './gorgepines2.js';
-import { noise3 } from './rockrelief.js';
+import { noise3 } from './rockrelief.js'; import { addMouthLight } from './gorgemouthlight.js';
 import { wetRock } from './rockwet.js'; import { addHangingFerns } from './gorgehang.js';
 import { ZOOM_STEPS, DEFAULT_ZOOM_STEP, CAM_CEIL_CLEAR } from '../camzoom.js';
 
@@ -637,7 +637,7 @@ export function gorgeMeadow() {
     }
   }
   // the tufts: the clifftop (mostly) and the Lookout and the turn
-  const zones = [[CLIFF, CLIFFTOP, 0.8], [LOOKOUT_LEDGE, LOOKOUT_LEDGE.y0, 0.9], [TURN, TURN.y0, 1]];
+  const zones = /** @type {[typeof CLIFF, number, number][]} */ ([[CLIFF, CLIFFTOP, 0.8], [LOOKOUT_LEDGE, LOOKOUT_LEDGE.y0, 0.9], [TURN, TURN.y0, 1]]);
   const tufts = [];
   for (let i = 0; i < TUFT_TRIES; i++) {
     const u = rng(), ux = rng(), uz = rng(), us = rng(), ur = rng();
@@ -1803,7 +1803,7 @@ export function build(/** @type {THREE.Scene} */ scene, { water = {}, wind } = /
     .map(([id, r]) => [id, { from: shellTris + r.from, to: shellTris + r.to }]));
   appendArches(rockFaces, arches);
   rock.userData.mouthArches = arches.byId;
-  rock.userData.mouthTints = mouthTints;
+  rock.userData.mouthTints = mouthTints; const mouthLight = addMouthLight(scene, GORGE_MOUTH_ARCHES, ground); // GRG-3 (gorgemouthlight.js)
 
   // --- the stream -------------------------------------------------------------
   // Built from its footprint record and added to the scene root directly
@@ -1950,7 +1950,7 @@ export function build(/** @type {THREE.Scene} */ scene, { water = {}, wind } = /
     // merge, before the first frame); dusk, rain and sunset keep the build's.
     life: (/** @type {import('../types/gorge.js').LifeCtx} */ ctx) => {
       if (gorgeDayPaints(ctx)) paintGorgeDay(ctx.scene);
-      return createGorgeLife(/** @type {Parameters<typeof createGorgeLife>[0]} */ (/** @type {unknown} */ ({ ...ctx, caves: GORGE_CAVES, interiors })));
+      return mouthLight.wrap(createGorgeLife(/** @type {Parameters<typeof createGorgeLife>[0]} */ (/** @type {unknown} */ ({ ...ctx, caves: GORGE_CAVES, interiors }))), ctx);
     },
     skyBirdY: GORGE_BIRD_Y,
   };

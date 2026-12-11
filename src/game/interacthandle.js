@@ -337,6 +337,10 @@ export function handleInteract(s, d) {
     } else {
       hud.toast('You are out of gifts to leave for now 🎁');
     }
+  } else if (s.prompt.kind === 'lift') {
+    d.doLift(s.prompt.data);
+  } else if (s.prompt.kind === 'move') {
+    s.traversal.jump({ cat: s.cat, player: d.player, session: s });
   } else if (s.prompt.kind === 'race') {
     s.race.begin();
   } else if (s.prompt.kind === 'dig') {
@@ -386,6 +390,9 @@ export function handleInteract(s, d) {
     s.rest = rest;
     hud.toast(/** @type {Loose} */ (REST_TOASTS)[rest.kind]);
     if (rest.kind === 'nap') { audio.purr?.(NAP_PURR_LEN); bus.emit('purr', { seconds: NAP_PURR_LEN }); }
+  } else if (s.prompt.kind === 'star') {
+    if (!s.prompt.data.run) d.doPounce();
+    else { const why = s.prompt.data.run(); if (why) hud.toast(why); }
   } else if (s.prompt.kind === 'scratch') {
     s.prompt.data.scratched = true;
     s.critters.scratchHello?.(s.prompt.data); // they kneel for it (lifelike people)

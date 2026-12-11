@@ -17,15 +17,15 @@ const DEG = Math.PI / 180;
 // A 256 px Earth: blue sea, green land, white swirls, a thin blue rim. The sun is the game's own low sun, in the
 // north-west, so the lit side is the left one; the right side falls into night, with a few warm city lights.
 // Earth drawn on a square canvas of any size (the sky's quad is 256 px; the binoculars draw it bigger). Returns the 2D context or null.
-export function paintEarth(canvas) {
+export function paintEarth(/** @type {HTMLCanvasElement} */ canvas) {
   const g = canvas.getContext?.('2d');
   if (!g) return null;
   const S = canvas.width;
   const cx = S / 2;
   const R = S * 0.46;
   const rng = mulberry32(0xea47);
-  const at = (p) => [cx + p[0] * R, cx + p[1] * R];
-  const trace = (pts) => { pts.forEach((p, i) => { const [x, y] = at(p); if (i) g.lineTo(x, y); else g.moveTo(x, y); }); g.closePath(); };
+  const at = (/** @type {number[]} */ p) => [cx + p[0] * R, cx + p[1] * R];
+  const trace = (/** @type {number[][]} */ pts) => { pts.forEach((/** @type {number[]} */ p, /** @type {number} */ i) => { const [x, y] = at(p); if (i) g.lineTo(x, y); else g.moveTo(x, y); }); g.closePath(); };
   g.save();
   g.beginPath();
   g.arc(cx, cx, R, 0, Math.PI * 2);
@@ -79,7 +79,7 @@ export function paintEarth(canvas) {
   g.beginPath(); trace(E.latitudeRing(73)); g.fill();
   g.beginPath(); trace(E.latitudeRing(-66)); g.fill();
   // clouds: soft white banks laid in longitude and latitude: the belt over the tropics, a storm curl in the north Atlantic, fronts in the mid latitudes, a scatter
-  const puff = (lon, lat, w, a, tilt) => {
+  const puff = (/** @type {number} */ lon, /** @type {number} */ lat, /** @type {number} */ w, /** @type {number} */ a, /** @type {number} */ tilt) => {
     const p = E.project(lon, lat);
     if (p.z < 0.08) return;
     const [x, y] = at([p.x, -p.y]);
@@ -161,7 +161,7 @@ export const HALO_RINGS = Object.freeze([[0.97, 0.75], [1.05, 0.42], [1.18, 0.2]
 
 // The reply: her stamp drawn in lights on Earth's night side (the right side: the sun is on the left), `level` 0..1 bright. Drawn over paintEarth's picture.
 export const NIGHT_AT = Object.freeze({ x: 0.52, y: -0.04, size: 0.4 }); // in Earth radii from its middle
-export function paintReplyLights(canvas, stamp, level) {
+export function paintReplyLights(/** @type {HTMLCanvasElement} */ canvas, /** @type {number} */ stamp, /** @type {number} */ level) {
   const g = canvas.getContext?.('2d');
   if (!g || !(level > 0) || !ST.drawStampLights) return;
   const S = canvas.width;
@@ -218,13 +218,13 @@ function cloudTexture() {
 
 // Where the stars stand: unit directions crowded low (where the camera looks), a seeded stream, a few brighter ones. (Beauty round 1) A third of them
 // lie along a faint Milky Way, a band tilted 55 degrees across the sky, dimmer and crowded; the rest are many dim stars and a few bright ones.
-export function starField(count) {
+export function starField(/** @type {number} */ count) {
   const rng = mulberry32(0x57a2f1);
   const pos = new Float32Array(count * 3);
   const col = new Float32Array(count * 3);
   const phi = 55 * DEG;
   for (let i = 0; i < count; i++) {
-    let x; let y; let z; let band = false;
+    let x = 0; let y = 0; let z = 0; let band = false; // (typing: the zeros are never read, every branch sets all three)
     if (i % 3 === 0) { // the Milky Way: a great circle, thickened
       const t = rng() * Math.PI * 2;
       const off = (rng() + rng() + rng() - 1.5) * 0.16;
@@ -261,7 +261,7 @@ export const earthDirection = new THREE.Vector3(
   -Math.cos(EARTH.bearingDeg * DEG) * Math.cos(EARTH.elevDeg * DEG),
 );
 
-function skyFlags(o, order) {
+function skyFlags(/** @type {THREE.Object3D} */ o, /** @type {number} */ order) {
   o.castShadow = false;
   o.receiveShadow = false;
   o.frustumCulled = false; // centred on the camera by construction
@@ -272,7 +272,7 @@ function skyFlags(o, order) {
 // The sun's two points: where it lies in the sky (the game's fixed sun, render/rig.js SUN_POSITION: -36, 15, -24) at the stars' distance, a hot white disc
 // and a wide warm glare. aSize multiplies the star size (2.2 px): 1 for a star, ~14 for the disc, ~56 for the glare.
 export const SUN_SKY = Object.freeze({ dir: Object.freeze([-36 / 45.1, 15 / 45.1, -24 / 45.1]), disc: 14, glare: 56 });
-export function withSun({ pos, col }, n) {
+export function withSun(/** @type {{ pos: Float32Array, col: Float32Array }} */ { pos, col }, /** @type {number} */ n) {
   const p = new Float32Array((n + 2) * 3);
   const c = new Float32Array((n + 2) * 3);
   const s = new Float32Array(n + 2).fill(1);
@@ -288,7 +288,7 @@ export function withSun({ pos, col }, n) {
 }
 
 // The stars' point shader: a per-point size, round points, and by size a star (a soft dot), the sun's disc (a hard edge with a short shoulder) or its glare (a wide falloff).
-function pointShader(sh, uMax) {
+function pointShader(/** @type {{ uniforms: Record<string, unknown>, vertexShader: string, fragmentShader: string }} */ sh, /** @type {{ value: number }} */ uMax) {
   sh.uniforms.uMax = uMax;
   sh.vertexShader = sh.vertexShader
     .replace('#include <common>', '#include <common>\nattribute float aSize;\nuniform float uMax;\nvarying float vSz;')
@@ -302,7 +302,7 @@ function pointShader(sh, uMax) {
 }
 
 // createMoonSky({ scene, tier, reducedMotion }) -> { stars, earth, clouds, update(camera, t), dispose() }
-export function createMoonSky({ scene, tier, reducedMotion = false }) {
+export function createMoonSky(/** @type {{ scene: THREE.Scene, tier?: { shadows?: boolean } | null, reducedMotion?: boolean }} */ { scene, tier, reducedMotion = false }) {
   const lite = tier?.shadows === false; // the lite rung: half the stars and a still Earth
   const field = starField(lite ? STARS.lite : STARS.full);
   const n0 = field.pos.length / 3;
@@ -352,7 +352,7 @@ export function createMoonSky({ scene, tier, reducedMotion = false }) {
   // (milestone 6) Earth's answer: her stamp in lights on the night side, drawn again over Earth's own picture when its level changes
   let replyLevel = 0;
   let replyStamp = -1;
-  function setReply(stamp, level) {
+  function setReply(/** @type {number} */ stamp, /** @type {number} */ level) {
     const canvas = map?.userData?.canvas;
     if (!canvas) return;
     const lv = Math.round(Math.max(0, Math.min(1, level)) * 20) / 20; // a step of 5 percent: the canvas is redrawn only when this changes
@@ -367,18 +367,18 @@ export function createMoonSky({ scene, tier, reducedMotion = false }) {
   // (milestone 8) the Deep Cell's finale: a soft additive halo round Earth (made the first time it is asked for, so a walk that never plugs the Deep Cell has none and pays no draw)
   let halo = /** @type {THREE.Mesh<THREE.BufferGeometry, THREE.MeshBasicMaterial> | null} */ (null);
   let haloLevel = 0;
-  function setShimmer(level) {
+  function setShimmer(/** @type {number} */ level) {
     const lv = Math.max(0, Math.min(1, level));
     haloLevel = lv;
     if (!earth) return;
     if (!halo && lv > 0) {
       const R0 = EARTH.size * 0.46;
       const seg = 40;
-      const pos = [];
-      const col = [];
+      const pos = /** @type {number[]} */ ([]);
+      const col = /** @type {number[]} */ ([]);
       // (beauty round 3) a glow, not a disc: five rings whose brightness falls off like a halo (a steep curve), pale blue-white at the rim to nothing at 1.8 radii
       const RINGS = HALO_RINGS;
-      const at = (a, ring) => { const f = ring[1]; pos.push(Math.cos(a) * R0 * ring[0], Math.sin(a) * R0 * ring[0], 0); col.push(0.42 * f, 0.7 * f, 1 * f); };
+      const at = (/** @type {number} */ a, /** @type {number[]} */ ring) => { const f = ring[1]; pos.push(Math.cos(a) * R0 * ring[0], Math.sin(a) * R0 * ring[0], 0); col.push(0.42 * f, 0.7 * f, 1 * f); };
       for (let j = 0; j + 1 < RINGS.length; j++) {
         for (let i = 0; i < seg; i++) {
           const a0 = (i / seg) * Math.PI * 2;
@@ -404,7 +404,7 @@ export function createMoonSky({ scene, tier, reducedMotion = false }) {
     stars, earth, clouds, setReply, setShimmer,
     get halo() { return halo; },
     get shimmer() { return haloLevel; },
-    update(camera, t = 0) {
+    update(/** @type {THREE.Camera} */ camera, t = 0) {
       stars.position.copy(camera.position);
       if (earth) {
         earth.position.copy(camera.position).addScaledVector(earthDirection, EARTH.radius);

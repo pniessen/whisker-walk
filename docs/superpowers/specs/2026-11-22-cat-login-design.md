@@ -24,7 +24,7 @@ What happens today: the cat lives inside one device. There is a way to copy it (
 
 What good looks like: type or tap one small thing, see "Is this your cat?" with the cat's own picture, tap Yes, and the cat is there with everything it had. Walk on either device. Both stay in step. Nobody has an email address, a password, or a real name in the game. If a device is lost, a grown-up can get the cat back with one piece of paper.
 
-Anti-goals (from the players): the 9-year-old must never lose something he earned because his sister's iPad synced later; a code must be typeable by a 3rd-grader on a touch keyboard; nothing may say "account", "log in with email", or "parent screen" (owner decision 2026-11-17: no parent screen in front of going online).
+Anti-goals (from the players): the younger child must never lose something he earned because his sister's iPad synced later; a code must be typeable by a young reader on a touch keyboard; nothing may say "account", "log in with email", or "parent screen" (owner decision 2026-11-17: no parent screen in front of going online).
 
 ---
 
@@ -53,7 +53,7 @@ Anti-goals (from the players): the 9-year-old must never lose something he earne
 
 1. **A cat is stuck to a device id.** Everything that is "about other players" is keyed by `pid`: the cat profile, friendships, the colony (`colony_members.player_id`, `colony_cats.finder_id`, `colony_feeds.by_id`, trades), the clan name (minted from `pid`, `ensureClanName`), `clanPick.partnerId`. The save carries the colony link and partner but **not `pid`**. So after Load from cloud on a second device: the device has a different `pid`; the colony sync gets `'unpaired'` and drops the link (`src/game/colonysync.js:356`); a new profile row is made under the new `pid` (a second copy of the cat in friend lists); the met list is empty (`src/metplayers.js` says so in its header), so ghosts and the Player pets list lose the friends. The kids see "my cat is here, my friends are gone." This is the biggest problem and the reason a code is "a one-time move".
 2. **No automatic catch-up.** Two devices drift. If both are walked offline, the one that uploads second with higher lifetime overwrites the first: items found on the lower-lifetime device are lost (no merge on push).
-3. **The save code is the master key.** It returns the row secret, which is the original device's `psecret`. Anyone with a code can impersonate that cat's profile and colony writes. A code posted in a Roblox chat (the 11-year-old plays Roblox) is a leak with no remedy: there is no way to change a code.
+3. **The save code is the master key.** It returns the row secret, which is the original device's `psecret`. Anyone with a code can impersonate that cat's profile and colony writes. A code posted in a Roblox chat (the older child plays Roblox) is a leak with no remedy: there is no way to change a code.
 4. **Code strength.** 30.6 bits. With the world ceiling of 72,000 guesses a day and N stored saves, the chance of any hit per day is about `72,000 × N / 1.7e9`. At N = 10,000 that is 0.4 a day (the release assessment, item 33, says the same). Fine for four family saves, not for a public game.
 5. **The album rides along on every sync** (up to 1.75 MiB) although a pull needs only the save. Fine on Wi-Fi, bad for an auto-pull on an old iPad.
 6. **Privacy text and code disagree.** `docs/PRIVACY.md` says "a count of how often each screen has been opened. The count stays on the device." But `state.usage` is inside the save, and the save is uploaded whole (`src/usage.js` header admits "travel with a cloud save only because the whole save does"). Either strip `usage` from the payload or fix the text. Recommendation in 4.6.
@@ -127,7 +127,7 @@ One id on two devices is what the kids want ("one cat, many screens"). Its cost:
 
 ### 4.2 The kid flow
 
-All text is for a 3rd-grade reading level: short sentences, no "account", "sync", "token", "authenticate", "rate". Strings live in `src/clanphrases.js` ids so both word sets are covered by the existing seam (`PHRASES` in `src/offclanwords.js` overrides where it differs). Only the strings that name the group differ between sets. Everything else is identical.
+All text is for a young reader: short sentences, no "account", "sync", "token", "authenticate", "rate". Strings live in `src/clanphrases.js` ids so both word sets are covered by the existing seam (`PHRASES` in `src/offclanwords.js` overrides where it differs). Only the strings that name the group differ between sets. Everything else is identical.
 
 Where it lives: the Menu tile that is called "Save" / the Cloud save sheet becomes **"My cat"** (usage id `sync` is kept). The "For grown-ups" row still holds Delete my online data. On a brand-new device the launch screen gets one small quiet text link under Go: **"I already have a cat"**, opening the same sheet.
 

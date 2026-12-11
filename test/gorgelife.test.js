@@ -425,7 +425,7 @@ describe('gorge life: the caves', () => {
   });
 
   it('on any other area none of this exists', async () => {
-    // Only the Gorge, the River, the Rooftops, the Old House, Lighthouse Point (its lamp, milestone 2), the Greenhouse (its mist and sun shafts, milestone 0) and (with the
+    // Only the Gorge, the River, the Rooftops, the Old House, Skyreach (its glide), Lighthouse Point (its lamp, milestone 2), the Greenhouse (its mist and sun shafts, milestone 0) and (with the
     // bigger-areas switch on) the Pines hand walk.js a `life`, and only the
     // Gorge's has a light: the River's (marshlife.js) is its mist and
     // dragonflies, the Rooftops' (roofslife.js) its evening deepening, the Old
@@ -450,8 +450,8 @@ describe('gorge life: the caves', () => {
       }
     };
     setJobsForced(false); // (with jobs on the Pines has a life too, for what its jobs borrow: checked just below)
-    expect(withLife(false)).toEqual(['crystal', 'den', 'farm', 'garden', 'gorge', 'greenhouse', 'house', 'jungle', 'lighthouse', 'market', 'moon', 'neighborhood', 'park', 'playroom', 'reef', 'river', 'roofs', 'seaside', 'snowville', 'treehouse', 'upstairs']); // the Upstairs landing and the Playroom have a life (src/world/upstairs.js, playroom.js); the den's life (its hidden flap's ivy and glow) and the Secret Garden's (sparkles, fireflies, the way back) join; the Farm, the Neighbourhood and the Park join with their place jobs (their life only quiets a moment or an errand on a job walk, and has no light); the Jungle's light (its rain, its mist) joins; the Treehouse village's light (its dapple and its one real light, milestone T1) joins; the Seaside's life (bathers, gulls, vendors) joins; the Moon's life (the sky, the camera's ease, the skip, the landing dust) joined in its milestone 1
-    expect(withLife(true)).toEqual(['crystal', 'den', 'farm', 'garden', 'gorge', 'greenhouse', 'house', 'jungle', 'lighthouse', 'market', 'moon', 'neighborhood', 'park', 'pines', 'playroom', 'reef', 'river', 'roofs', 'seaside', 'snowville', 'treehouse', 'upstairs']);
+    expect(withLife(false)).toEqual(['aurora', 'crystal', 'den', 'farm', 'garden', 'gorge', 'greenhouse', 'hollow', 'house', 'jungle', 'lakefen', 'lighthouse', 'market', 'moon', 'neighborhood', 'park', 'playroom', 'reef', 'river', 'roofs', 'seaside', 'skyreach', 'snowville', 'treehouse', 'upstairs', 'venice']); // the Upstairs landing and the Playroom have a life (src/world/upstairs.js, playroom.js); the den's life (its hidden flap's ivy and glow) and the Secret Garden's (sparkles, fireflies, the way back) join; the Farm, the Neighbourhood and the Park join with their place jobs (their life only quiets a moment or an errand on a job walk, and has no light); the Jungle's light (its rain, its mist) joins; the Treehouse village's light (its dapple and its one real light, milestone T1) joins; the Seaside's life (bathers, gulls, vendors) joins; the Moon's life (the sky, the camera's ease, the skip, the landing dust) joined in its milestone 1
+    expect(withLife(true)).toEqual(['aurora', 'crystal', 'den', 'farm', 'garden', 'gorge', 'greenhouse', 'hollow', 'house', 'jungle', 'lakefen', 'lighthouse', 'market', 'moon', 'neighborhood', 'park', 'pines', 'playroom', 'reef', 'river', 'roofs', 'seaside', 'skyreach', 'snowville', 'treehouse', 'upstairs', 'venice']);
     setJobsForced(null);
     expect(withLife(false)).toContain('pines');
     expect(readFileSync(new URL('marshlife.js', dir), 'utf8')).not.toMatch(/Light\(/);

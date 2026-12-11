@@ -1200,7 +1200,7 @@ body.touch-mode .chat-tray {
 #splash { position: fixed; inset: 0; z-index: 50; display: flex; align-items: center;
   justify-content: center; background: #1c2431; transition: opacity 0.6s ease; }
 #splash.hide { opacity: 0; pointer-events: none; }
-.splash-inner { text-align: center; }
+.splash-inner { text-align: center; } #splash.flat-pending .splash-inner { visibility: hidden; } /* ?splash=flat: the drawn logo (flat.css) replaces it without a jump */
 .splash-inner svg { width: min(52vw, 220px); height: auto; display: block; margin: 0 auto; }
 .splash-word { margin-top: 10px; color: #f1e0c2; font-family: Avenir, 'Nunito', sans-serif;
   font-weight: 700; font-size: 1.7rem; letter-spacing: 0.02em; }
@@ -1245,15 +1245,14 @@ body.touch-mode .chat-tray {
 /* A tablet held upright: 18% would land on the goals and the skill badge row under them. */
 @media (min-width: 600px) and (min-height: 700px) and (orientation: portrait) { .skill-unlock { top: max(18%, 232px); } }
 @media (max-width: 480px) {
-  /* Browser-verified on a 375px viewport: at 12% the card landed on top of
-     the .hud-goals list in the top-left. Drop it clear of the whole HUD
-     header, and tighten the kicker so "NEW ABILITY UNLOCKED" stops wrapping
-     to two lines at this width. */
-  .skill-unlock { top: 26%; }
-  .skill-unlock-inner { padding: 12px 18px; }
-  .skill-unlock-kicker { font-size: 0.64rem; letter-spacing: 0.1em; }
-  .skill-unlock-name { font-size: 1.2rem; }
-  .skill-unlock-effect { font-size: 0.82rem; }
+  /* Browser-verified on a 375px viewport: at 12% the card landed on top of the .hud-goals list in the top-left, so it sits clear of the HUD header.
+     Playtester: messages take a quarter of the screen. The card is one short paragraph (the name, then what it does); the kicker and the feat stay
+     out (the toast says the same words), text stays 14 px, the effect may wrap and is never cut. */
+  .skill-unlock { top: 26%; left: 4px; right: 4px; transform: none; display: flex; justify-content: center; }
+  .skill-unlock-inner { padding: 2px 5px; border-width: 1px; border-radius: 10px; box-shadow: none; font-size: 14px; line-height: 1.15; max-width: 100%; }
+  .skill-unlock-kicker, .skill-unlock-feat { display: none; }
+  .skill-unlock-name, .skill-unlock-effect { display: inline; margin: 0; font-size: 14px; }
+  .skill-unlock-name .paw { font-size: 14px; line-height: 1; vertical-align: top; }
 }
 
 /* --- v21 Colony tab. One bar per cat: .colony-bar reuses the .skill-bar look
@@ -1488,8 +1487,8 @@ p.colony-empty, .colony-full { font-size: 0.9rem; color: #c0ccdd; margin: 8px 0;
 
 /* the top bar: the walk HUD's pills (translucent dark, round ends, the light paw) */
 .dr-top { grid-area: header; display: flex; align-items: center; gap: 8px; min-width: 0; }
-.dr-title { font-weight: 700; font-size: 16px; opacity: .8; margin-right: 6px; white-space: nowrap; }
-.dr-edition { color: var(--gold); font-weight: 700; }
+.dr-title { display: flex; align-items: center; gap: 8px; min-width: 0; font-weight: 700; font-size: 16px; margin-right: 6px; white-space: nowrap; }
+.dr-edition { color: var(--gold); font-weight: 700; } .dr .dr-logo { height: 48px; width: auto; max-width: 100%; min-width: 0; object-fit: contain; margin: -2px 0; } /* the one-line header logo */
 .hb-pill { background: var(--hud); border-radius: 999px; padding: 6px 14px; font-size: 15px; white-space: nowrap;
   color: #fff; text-shadow: 0 1px 3px rgba(0, 0, 0, .5); }
 .hb-points { color: var(--gold); font-weight: 800; font-size: 17px; }
@@ -1858,18 +1857,25 @@ p.colony-empty, .colony-full { font-size: 0.9rem; color: #c0ccdd; margin: 8px 0;
    renderWorldMapHtml): her board and the street places in one SVG that pans
    and pinch-zooms by its viewBox (ui/mappan.js), the zoom buttons at its top
    right and a place's pop-up card over its bottom edge.
-   The map takes the height left on the screen under the sheet's header, at
-   every size: homebase.js marks the sheet hb-sheet-map, which makes it one
+   The map takes the height left on the screen under one row (Back and the
+   title), at every size: homerender.js marks the sheet hb-sheet-map, one
    screen tall and a column, and the map's frame takes the rest, never less
    than 260 px (then the page scrolls). The pan fits the whole world in that
    box (contain); what is left round it is more map (the paper and the sea run
    on past the world), never the page behind. */
 .homebase-scroll.hb-sheet-map { height: 100%; }
+.homebase-scroll.hb-sheet.hb-sheet-map { padding-top: max(12px, env(safe-area-inset-top)); padding-bottom: max(8px, env(safe-area-inset-bottom)); }
+.hb-sheet-map .hb-sheet-head { align-items: center; justify-content: flex-start; margin-bottom: 8px; }
+.hb-sheet.hb-sheet-map .hb-back { margin-bottom: 0; }
+#homebase .hb-sheet-map .hb-sheet-head h2 { margin: 0; font-size: 1.35rem; color: #f1e0c2; }
 .hb-sheet-map .hb-places, .hb-sheet-map .hb-places > .dr-where { display: flex; flex-direction: column; flex: 1 1 auto; }
 #homebase .hb-sheet-map .hb-places { margin-bottom: 0; }
 .hb-sheet-map .wm-frame { flex: 1 1 auto; min-height: 260px; margin: 0; }
 .wm-frame { position: relative; margin: 0 0 12px; }
-.wm-hint { margin: 0 0 8px; padding: 6px 12px; border-radius: 12px; background: rgba(241, 224, 194, .12); color: inherit; font-size: .9rem; line-height: 1.35; }
+/* the first-time line lies over the map's foot, so it costs the map no height */
+.hb-places .dr-where { position: relative; }
+.hb-places .dr-where:has(.wm-card) .wm-hint { display: none; }
+.wm-hint { position: absolute; z-index: 1; left: 8px; right: 8px; bottom: 8px; pointer-events: none; margin: 0; padding: 6px 12px; border-radius: 12px; background: rgba(28, 36, 49, .92); color: #f1e0c2; font-size: .9rem; line-height: 1.35; }
 .territory-map.world-map { position: absolute; inset: 0; width: 100%; height: 100%; max-width: none; margin: 0; border-radius: 12px;
   background: #d4e3b1; /* the meadow, before the pan first fits the view */
   /* the finger pans and pinches the map, never the page (else the browser
@@ -2009,13 +2015,13 @@ p.colony-empty, .colony-full { font-size: 0.9rem; color: #c0ccdd; margin: 8px 0;
   .dr-dock .dusk { align-self: flex-start; }
   .dr-today-card .dr-town-note { text-shadow: none; }
 }
-/* phone only (an iPad in portrait keeps them): the top bar's title, rank pill
-   and Menu word go, so the points and the Menu fit one row; the cat's name
+/* phone only (an iPad in portrait keeps them): the top bar's edition words, rank pill
+   and Menu word go (the logo stays), so the points and the Menu fit one row; the cat's name
    and personality a size smaller */
 @media (max-width: 600px) {
-  /* the title is the splash's job on a phone: kept for screen readers only */
-  .dr-title { position: absolute; width: 1px; height: 1px; margin: -1px; padding: 0; overflow: hidden;
-    clip: rect(0 0 0 0); clip-path: inset(50%); border: 0; white-space: nowrap; }
+  /* the edition's words are the splash's job on a phone: kept for screen readers only */
+  .dr-edition { position: absolute; width: 1px; height: 1px; margin: -1px; padding: 0; overflow: hidden;
+    clip: rect(0 0 0 0); clip-path: inset(50%); border: 0; white-space: nowrap; } .dr .dr-logo { height: 40px; margin: 0; }
   .hb-rank { display: none; }
   .dr .hb-menu-btn { padding: 6px 12px; }
   .hb-menu-word { display: none; }
@@ -2064,7 +2070,7 @@ p.colony-empty, .colony-full { font-size: 0.9rem; color: #c0ccdd; margin: 8px 0;
 
 /* the Menu: the stats line, six big kid tiles (My den last), a slim Sound &
    controls row, one quiet For grown-ups door */
-#homebase .hb-menu h2, #homebase .hb-places h2, #homebase .hb-grownups h2 { font-size: 1.5rem; color: #f1e0c2; margin-bottom: 8px; }
+#homebase .hb-menu h2, #homebase .hb-grownups h2 { font-size: 1.5rem; color: #f1e0c2; margin-bottom: 8px; }
 .hb-menu-stats { display: flex; flex-wrap: wrap; gap: 6px 16px; margin: 0 0 16px; font-size: 14px; color: #f1e0c2; opacity: .9; }
 .hb-tiles { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 12px; }
 /* six columns so five tiles fill the grid: 2+2+2, then 3+3 (no hole) */
@@ -2105,9 +2111,9 @@ p.colony-empty, .colony-full { font-size: 0.9rem; color: #c0ccdd; margin: 8px 0;
   .hb-tile { min-height: 96px; }
 }
 
-/* Change place: the clan in one line, the map, more places and the den */
+/* Change place: the map */
 .hb-places { color: #f1e0c2; }
-/* Day / Dusk at the top: one switch drawn as two halves, the chosen one lit;
+/* Day / Dusk, at the top of Settings (as is her clan's line, .hb-pick-*): one switch drawn as two halves, the chosen one lit;
    greyed (with why) while the Glow Collar is off */
 .hb-dusk { display: flex; flex-wrap: wrap; align-items: center; gap: 6px 12px; margin: 0 0 14px; }
 .hb-dusk-switch { position: relative; display: inline-flex; gap: 2px; padding: 3px; border: 1.5px solid #5b6c88; border-radius: 999px; cursor: pointer; }
@@ -2155,14 +2161,14 @@ button.hb-next-line:hover, button.hb-next-line:focus-visible { background: rgba(
 button.hb-pick-line { width: 100%; min-height: 48px; padding: 10px 16px; border: 1.5px solid #5b6c88; border-radius: 16px;
   background: #2c3d58; color: #f1e0c2; font: inherit; font-size: 15px; text-align: left; cursor: pointer; }
 .hb-pick-line .hb-pick-change { margin-left: auto; color: #f2c14e; white-space: nowrap; }
-.dr-where .hb-pick-choose { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 6px 14px; width: 100%;
+.hb-pick-choose { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 6px 14px; width: 100%;
   margin: 0 0 14px; padding: 12px 16px; min-height: 48px; border: 2px solid #f2c14e; border-radius: 16px;
   background: #2c3d58; color: #f1e0c2; font: inherit; font-size: 15px; text-align: left; cursor: pointer; }
-.dr-where .hb-pick-choose b { color: #f2c14e; }
+.hb-pick-choose b { color: #f2c14e; }
 .dr-building .hb-menu-btn { display: none; } /* no door out of the builder */
 .join-moment-card:focus { outline: none; }
 .hb-places .dr-label { color: #f1e0c2; }
-/* Clan Edition: one column, the clan line over the world map at full width
+/* Clan Edition: one column, the world map at full width
    (the map is every place now: no picture cards beside it), .hb-sheet-map above */
 @media (min-width: 900px) {
   .hb-places .dr-where > .dr-places { grid-template-columns: 1fr 1fr; }
@@ -2908,9 +2914,9 @@ html.phone .hud-badge-more { font-size: 12px; }
     grid-template-areas: "header header" "hero wearing" "hero today" "hero dock"; }
   .dr:not(.dr-building) { min-height: 0; }
   .dr.dr-view-wardrobe { grid-template-areas: "header header" "hero wearing" "hero wearing" "hero dock"; }
-  /* the title is the splash's job here too: kept for screen readers only */
-  .dr-title { position: absolute; width: 1px; height: 1px; margin: -1px; padding: 0; overflow: hidden;
-    clip: rect(0 0 0 0); clip-path: inset(50%); border: 0; white-space: nowrap; }
+  /* the edition's words are for screen readers only here too */
+  .dr-edition { position: absolute; width: 1px; height: 1px; margin: -1px; padding: 0; overflow: hidden;
+    clip: rect(0 0 0 0); clip-path: inset(50%); border: 0; white-space: nowrap; } .dr .dr-logo { height: 40px; margin: 0; }
   .dr-stage { min-height: 110px; }
   .dr-hero-name { font-size: 20px; }
   .dr .dr-portrait { width: 46px; height: 46px; }
@@ -2940,18 +2946,9 @@ html.phone .hud-badge-more { font-size: 12px; }
   /* Dress up: the place line would cost the wardrobe a row; home shows the place */
   .dr-view-wardrobe .dr-dock .where { display: none; }
 
-  /* Change place's world map: the header in less room, so the map gets more
-     of the screen. The title is for screen readers only; Day / Dusk and the
-     clan line share one row, the map under them. A place's card stands at
-     the map's left, top to bottom (a small picture), clear of the zoom
-     buttons at its right, so its Go here is always on screen. */
-  .hb-sheet-map #hb-places-title { position: absolute; width: 1px; height: 1px; margin: -1px; padding: 0; overflow: hidden;
-    clip: rect(0 0 0 0); clip-path: inset(50%); border: 0; white-space: nowrap; }
-  .hb-sheet-map .hb-places { display: grid; grid-template-columns: auto minmax(0, 1fr); grid-template-rows: auto minmax(0, 1fr); column-gap: 12px; row-gap: 8px; }
-  .hb-sheet-map .hb-places > .dr-where { display: contents; }
-  .hb-sheet-map .hb-dusk, .hb-sheet-map .hb-pick-line, .hb-sheet-map .hb-pick-choose { margin: 0; }
-  .hb-sheet-map .wm-frame { grid-column: 1 / -1; }
-  .homebase-scroll.hb-sheet-map { padding-bottom: max(8px, env(safe-area-inset-bottom)); }
+  /* Change place's world map: a place's card stands at the map's left, top to
+     bottom (a small picture), clear of the zoom buttons at its right, so its
+     Go here is always on screen. */
   .wm-card { top: 8px; bottom: 8px; left: 8px; right: auto; width: min(320px, 55%); max-height: none; }
   .wm-card-pic { max-height: 64px; }
 
@@ -2971,7 +2968,7 @@ html.phone .hud-badge-more { font-size: 12px; }
   .hb-sheet-dock .where { flex: 0 1 auto; min-width: 0; }
   .hb-sheet-dock #btn-start { min-height: 48px; padding: 8px 22px; }
   /* the Menu: four tiles to a row, so the Sound & controls row and the grown-ups door are close */
-  #homebase .hb-menu h2, #homebase .hb-places h2 { font-size: 1.25rem; margin-bottom: 4px; }
+  #homebase .hb-menu h2 { font-size: 1.25rem; margin-bottom: 4px; }
   .hb-menu-stats { margin-bottom: 10px; }
   .hb-tiles { display: flex; flex-wrap: wrap; gap: 10px; }
   .hb-tile { flex: 1 1 22%; min-height: 76px; padding: 8px 10px; gap: 2px; }

@@ -28,7 +28,7 @@ describe('the words', () => {
     const w = moorWords();
     return [...w.prologue(), ...w.visit(), ...Object.entries(w).filter(([k]) => k !== 'prologue' && k !== 'visit').map(([, f]) => f('moor'))];
   };
-  it('are short enough for a 9-year-old, say nothing hostile and are in the set in use', () => {
+  it('are short enough for a young reader, say nothing hostile and are in the set in use', () => {
     const said = all();
     for (const line of said) {
       expect(line.length, line).toBeLessThanOrEqual(90);

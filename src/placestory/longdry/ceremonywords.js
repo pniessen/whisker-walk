@@ -1,4 +1,4 @@
-// The ceremony's lines (ceremony.js; lazy with the five chapters). Short, one toast each, for a 9-year-old. Group, rank and camp
+// The ceremony's lines (ceremony.js; lazy with the five chapters). Short, one toast each, for a young reader. Group, rank and camp
 // words come from the set in use. "Riverbringer" is the story's own title, the same in both sets.
 import { addPhrases, phrase } from '../../clanphrases.js';
 import { words, rankWord, RANK_KEYS } from '../../wordset.js';

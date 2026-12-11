@@ -16,8 +16,10 @@ import { THREE } from './tools.js';
 /** @typedef {import('../types/jobs.js').JobKit} JobKit */
 /** @typedef {import('../types/jobs.js').JobStep} JobStep */
 /** @typedef {import('../types/jobs.js').StepHandle} StepHandle */
-import { callRings } from '../cuemarks.js';
+import { callRings } from '../cuesigns.js';
 import { CUE, cuesOn } from '../cues.js';
+import { stillMotion } from '../reducedmotion.js';
+import { jobCueKit } from './places/registry.js';
 
 const COLOUR = 0xffe08a; // the job sparkle's own colour: everything that belongs to today's job is this
 const free = (/** @type {import('three').Object3D & { geometry?: { dispose?: () => void }, material?: { dispose?: () => void } }} */ o) => { o.parent?.remove(o); o.geometry?.dispose?.(); o.material?.dispose?.(); };
@@ -49,11 +51,12 @@ export function shaftFade(/** @type {number} */ d) {
   return SHAFT_FADE.nearLeft + (1 - SHAFT_FADE.nearLeft) * u * u * (3 - 2 * u);
 }
 // -> { group, update(t, catPos?), dispose() }: also used by place code and tests directly.
-// Options: reduced, groundY, scale (width), boost (brightness), height; and for a slender beam seen from far away (the Woods' meeting light):
+// Options: reduced, groundY, scale (width), boost (brightness), height; cued (the cue marks stand in for this column, so it is never drawn: a job step
+// passes its k.cue; default: the job marks are in); and for a slender beam seen from far away (the Woods' meeting light):
 //   grad      stack the outer veil in this many bands, brightest at the foot and fading up (a beam, not a wall)
 //   goneNear  metres from the target inside which it is gone, fading in to full by `goneNear * 2` (default: the usual fade, never gone)
 //   distBoost extra brightness (a fraction, e.g. 1.2 = 2.2 times in all) that builds up between 30 and 90 m off, so a far beam still reads over the trees
-export function buildShaft(/** @type {JobPoint} */ at, { reduced = false, groundY = 0, scale = 1, boost = 1, height = /** @type {number} */ (SHAFT.height), grad = 0, goneNear = 0, distBoost = 0 } = {}) {
+export function buildShaft(/** @type {JobPoint} */ at, { reduced = false, groundY = 0, scale = 1, boost = 1, height = /** @type {number} */ (SHAFT.height), grad = 0, goneNear = 0, distBoost = 0, cued = !!jobCueKit() } = {}) {
   const group = new THREE.Group();
   group.name = 'job-shaft';
   group.userData.noMerge = true;
@@ -79,7 +82,7 @@ export function buildShaft(/** @type {JobPoint} */ at, { reduced = false, ground
   group.add(core);
   group.position.set(at.x, (at.y ?? groundY), at.z);
   group.scale.set(scale, height / SHAFT.height, scale); // a short shaft for something close
-  if (cuesOn()) group.traverse((o) => o.layers.disableAll()); // ?cues=1: the only column of light is the cue language's Pillar, so this one is never drawn
+  if (cued) group.traverse((o) => o.layers.disableAll()); // the cue language's Pillar is then the only column of light; without marks (?cues=0, or their chunk did not come) this one stands
   return {
     group,
     /** @param {JobPoint} [cat] */
@@ -113,6 +116,7 @@ function ringGeo(/** @type {number} */ r0, /** @type {number} */ r1, sides = 20)
 export function buildRings(/** @type {import('three').Scene} */ scene, /** @type {() => JobPoint | null | undefined} */ follow, { reduced = false, every = RING_EVERY, lift = 0.5 } = {}) {
   const rings = [0, 1, 2].map(() => { const m = mesh(ringGeo(0.9, 1), 0, cuesOn() ? CUE.call : COLOUR); m.visible = false; scene.add(m); return { m, age: -1 }; });
   let since = every < 1e8 ? every : 0; // emit at once (an `every` of 1e9 means: only when told)
+  if (cuesOn()) reduced = stillMotion(reduced); // (in the cue language these are Call rings)
   const place = (/** @type {typeof rings[number]} */ r, /** @type {number} */ u) => { const p = follow(); if (!p) return; r.m.position.set(p.x, (p.y ?? 0) + lift, p.z); r.m.scale.setScalar(0.3 + (RING_MAX - 0.3) * u); r.m.material.opacity = 0.5 * (1 - u); };
   const api = {
     emit() { const r = rings.find((x) => x.age < 0); if (!r) return; r.age = reduced ? RING_LIFE * 0.5 : 0; r.m.visible = true; place(r, r.age / RING_LIFE); },
@@ -137,7 +141,7 @@ registerStepFx('shaft', {
     const raw = step.beacon?.shaft ?? step.beacon?.at ?? step.where; // one target, or a list of them
     // it always rises from the ground (a target on a roof is seen by the column passing it, from below)
     const list = (Array.isArray(raw) ? raw : [raw]).map((/** @type {import('../types/jobs.js').ShaftAt} */ at) => {
-      const s = buildShaft({ x: at.x, y: k.groundY ? k.groundY(at.x, at.z) : 0, z: at.z }, { reduced: k.reduced, scale: at.scale ?? step.beacon?.shaftScale ?? 1, height: at.height ?? SHAFT.height, boost: at.boost ?? step.beacon?.shaftBoost ?? 1, grad: at.grad ?? 0, goneNear: at.goneNear ?? 0, distBoost: at.distBoost ?? 0 }); // (a target in a list may carry its own `scale`: a slim one beside the cat)
+      const s = buildShaft({ x: at.x, y: k.groundY ? k.groundY(at.x, at.z) : 0, z: at.z }, { reduced: k.reduced, scale: at.scale ?? step.beacon?.shaftScale ?? 1, height: at.height ?? SHAFT.height, boost: at.boost ?? step.beacon?.shaftBoost ?? 1, grad: at.grad ?? 0, goneNear: at.goneNear ?? 0, distBoost: at.distBoost ?? 0, cued: k.cue }); // (a target in a list may carry its own `scale`: a slim one beside the cat)
       k.scene.add(s.group);
       return s;
     });
@@ -153,7 +157,7 @@ registerStepFx('callring', {
     const fixed = step.beacon?.ringAt ?? null; // rings from a fixed point (a waiting kitten that has no actor any more)
     const f = { rings: /** @type {{ update(dt: number): void, dispose(): void, obj?: import('three').Object3D }} */ (/** @type {unknown} */ (null)), h, who, k };
     const follow = () => { if (fixed) return fixed; const a = h.actors.get(/** @type {string} */ (who)); return a?.group?.visible === false ? null : a?.group?.position; };
-    if (k.cue) { f.rings = callRings(follow, { reduced: k.reduced }); k.scene.add(/** @type {import('three').Object3D} */ (f.rings.obj)); } // the cue language's Call rings (src/cues.js)
+    if (k.cue) { f.rings = callRings(follow, { reduced: k.reduced, job: true }); k.scene.add(/** @type {import('three').Object3D} */ (f.rings.obj)); } // the cue language's Call rings (src/cues.js)
     else f.rings = buildRings(k.scene, follow, { reduced: k.reduced });
     return f;
   },

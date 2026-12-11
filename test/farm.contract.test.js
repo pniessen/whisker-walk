@@ -3,6 +3,7 @@
 // animals live and are posed) and farmanimals.test.js (their cost, the cow ride, the wired-into-the-game block).
 // Counts are CEILINGS: lower them when a pass saves something, never raise them without the reason in the commit.
 // A new Farm beauty pass adds rows here, not a new test file. The big Farm files (farm, farmjobs, farmsim) stay apart.
+import { dadShowBuild } from './helpers/dadshow.js';
 import { describe, it, expect, beforeAll, beforeEach, afterEach } from 'vitest';
 import * as THREE from 'three';
 import { readFileSync, appendFileSync } from 'node:fs';
@@ -1110,5 +1111,17 @@ describe("Gaffer's Round-up", async () => {
     expect(roundupCue({ no: 2, stage: { perched: true }, held: null }, cat)).toMatchObject({ key: 'cluck' });
     expect(roundupCue({ no: 1, stage: { remaining: 3 }, held: null }, cat)).toMatchObject({ goal: P.GATE });
     expect(roundupCue({ no: -1, stage: null, held: null }, cat)).toBeNull();
+  });
+});
+
+describe('"The Dad Show" painted board', () => {
+  it('hangs on the goats\' stand with the switch on, adds no collider, and is gone with it off', () => {
+    stubCanvasDocument();
+    const on = dadShowBuild({ build }, true);
+    const off = dadShowBuild({ build }, false);
+    expect(on.regions).toEqual(['cream']);
+    expect(off.regions).toEqual([]);
+    expect(off.colliders).toBe(on.colliders);
+    expect([on.meshes - off.meshes, on.triangles - off.triangles]).toEqual([2, 14]); // what the sign costs to draw, exactly
   });
 });

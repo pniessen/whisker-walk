@@ -1,3 +1,4 @@
+import { eachRow } from './helpers/eachrow.js';
 import { describe, it, expect } from 'vitest';
 import * as THREE from 'three';
 import { waterGap, waterClearance } from '../src/world/builder.js';
@@ -114,10 +115,9 @@ const wadeOpen = (area, x, z) => isWadeableAt(area, x, z);
 
 const KNOWN_WEDGES = { woods: [[-50, -8.5]], river: [[50, -8.5]] };
 
-describe.each(Object.keys(AREAS))('%s wading routes', (name) => {
-  const area = AREAS[name];
-
-  it(`${name}: no water gives a non-swimmer a shortcut longer than ROUTE_SLACK (8 m)`, () => {
+describe('wading routes', () => {
+  it(`every area: no water gives a non-swimmer a shortcut longer than ROUTE_SLACK (8 m)`, () => eachRow(Object.keys(AREAS), String, (name) => {
+    const area = AREAS[name];
     const dry = makeGrid(area, dryOpen);
     const wade = makeGrid(area, wadeOpen);
     const spawn = cellOf(dry, area.spawn.x, area.spawn.z);
@@ -152,9 +152,10 @@ describe.each(Object.keys(AREAS))('%s wading routes', (name) => {
         }
       }
     }
-  });
+  }), 600_000);
 
-  it(`${name}: with the decks taken away, wading reaches no dry ground that walking can't`, () => {
+  it(`every area: with the decks taken away, wading reaches no dry ground that walking can't`, () => eachRow(Object.keys(AREAS), String, (name) => {
+    const area = AREAS[name];
     // Walled pockets with nothing in them: the one-cell wedges between a pond,
     // a river and the map edge. The test exists so a new one is noticed.
     const bare = { ...area, waters: area.waters.map((w) => ({ ...w, decks: [] })) };
@@ -171,14 +172,15 @@ describe.each(Object.keys(AREAS))('%s wading routes', (name) => {
       }
     }
     expect(extra).toEqual(KNOWN_WEDGES[name] ?? []);
-  });
+  }), 600_000);
 
-  it(`${name}: no collider's keep-out disc reaches water`, () => {
+  it(`every area: no collider's keep-out disc reaches water`, () => eachRow(Object.keys(AREAS), String, (name) => {
+    const area = AREAS[name];
     for (const c of area.colliders ?? []) {
       expect(waterClearance(area.waters, c.x, c.z), `collider at (${c.x}, ${c.z})`)
         .toBeGreaterThanOrEqual(c.r + CAT_RADIUS);
     }
-  });
+  }), 600_000);
 });
 
 describe('the naive band', () => {

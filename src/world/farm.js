@@ -1,4 +1,5 @@
 import * as b from './builder.js';
+import { solidWalls } from './solidwalls.js';
 import { createWater, PARK_POND_LOOK } from '../render/water.js';
 import { addTrails } from './pathribbon.js';
 import { sureClawsTreePerch, SURE_CLAWS_ID } from '../climbing.js';
@@ -11,6 +12,7 @@ import { BARN, BALE, TRACTOR, STAND, SCARECROW, GRAIN_STORE, FARM_COLORS } from 
 import { cutForGates } from '../gateways.js';
 import { farmBeautyParts } from './farmbeauty.js';
 import { addSteps, addNest } from './trialsteps.js';
+import { addDadShow } from './dadshow.js';
 
 // =============================================================================
 // Appletree Farm (docs/superpowers/specs/2026-11-18-farm-design.md), step 1:
@@ -396,6 +398,7 @@ export function build(scene, { water = {}, wind, gateEnds = [] } = /** @type {an
   scene.add(farmhouse);
   addC(FARMHOUSE_AT.x, FARMHOUSE_AT.z, 3.4);
   scene.add(b.bench(BENCH_AT.x, BENCH_AT.z, EAST));
+  addDadShow(scene, 'painted', [GOAT_STAND_AT.x, 0.85, GOAT_STAND_AT.z + 0.79, 0]); // a painted board on the goats' stand
 
   // --- the goat paddock's rocks ------------------------------------------------------------
   for (const [x, z] of [[GOAT_ROCK_AT.x, GOAT_ROCK_AT.z], [-34.2, -25.4], [-33.6, -28.6], [-27.2, -31.5]]) scene.add(b.rock(x, z));
@@ -461,7 +464,12 @@ export function build(scene, { water = {}, wind, gateEnds = [] } = /** @type {an
   const jobFlags = { quiet: false, nest: false };
   return {
     name: 'Appletree Farm',
-    colliders,
+    // the shut buildings' drawn footprints (blockRect's circles let her head cut the corners)
+    colliders: solidWalls(colliders, [
+      { x0: BARN_AT.x - BARN.w / 2, x1: BARN_AT.x + BARN.w / 2, z0: BARN_AT.z - BARN.d / 2, z1: BARN_FRONT, y1: BARN.loft - 0.5 },
+      { x0: shedFront, x1: 20.5, z0: 0.5, z1: 6.5, y1: 2 },
+      { x0: shedFront, x1: 20.5, z0: 9.5, z1: 15.5, y1: 2 },
+    ]),
     bounds: { ...FARM_BOUNDS },
     spawn: { x: SPAWN.x, z: SPAWN.z },
     boxes,

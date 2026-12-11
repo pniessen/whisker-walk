@@ -1,4 +1,5 @@
 // The Docks: the one contract for the harbour dressing (src/world/docksdressing.js). Test diet step 5 (docs/test-diet.md): replaces test/docksdressing.test.js. New passes add rows here, not a new file.
+import { dadShowBuild } from './helpers/dadshow.js';
 import { describe, it, expect, vi } from 'vitest';
 import * as THREE from 'three';
 import { stubCanvasDocument } from './helpers/canvas.js';
@@ -755,6 +756,20 @@ describe('docks harbour things', () => {
       for (const k of cues) {
         expect(Math.hypot(c.getX(0) - k.r, c.getY(0) - k.g, c.getZ(0) - k.b)).toBeGreaterThan(0.1);
       }
+    }
+  });
+});
+
+describe('"The Dad Show" signs (the Docks sticker; the Neighborhood and Seaside billboards)', () => {
+  it('are there with the switch on and gone with it off, the colliders the same', () => {
+    for (const [id, regions] of [['docks', ['cream']], ['neighborhood', ['card']], ['seaside', ['card']]]) {
+      const on = dadShowBuild(WORLDS[id], true);
+      const off = dadShowBuild(WORLDS[id], false);
+      expect(on.regions, id).toEqual(regions);
+      expect(off.regions, id).toEqual([]);
+      expect(off.colliders, id).toBe(on.colliders);
+      // the sticker is one flat mesh; a billboard's panel was there before and still is
+      expect([on.meshes - off.meshes, on.triangles - off.triangles], id).toEqual(id === 'docks' ? [1, 2] : [0, 0]);
     }
   });
 });

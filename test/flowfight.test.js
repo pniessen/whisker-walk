@@ -1,13 +1,20 @@
 // The play-fight dance (?flow=1; docs/research/2026-12-07-fluid-fights.md, direction A, first slice): the stand-in for
 // the fight panel, run against the real fight controller and rules.
 import { describe, test, expect, afterEach } from 'vitest';
+import { PerspectiveCamera, Vector3 } from 'three';
 import { createClanFight } from '../src/game/clanfight.js';
 import {
-  flowOn, flowTell, createFlowFightUi, createFightUiFor, renderFlowHtml, TELL_SHOWN, FLOW,
+  flowOn, flowTell, createFlowFightUi, createFightUiFor, renderFlowHtml, TELL_SHOWN, FLOW, hasCombo,
 } from '../src/ui/flowfightui.js';
 import { flowPress, answerChallenge } from '../src/ui/fightanswer.js';
+import { bendTell } from '../src/ui/flowtell.js';
+import { createTeam, beats, moveOf } from '../src/ui/flowteam.js';
+import { createFightMate } from '../src/coop/fightmate.js';
+import { renderMateHtml } from '../src/ui/flowfightui.js';
+import { coop } from '../src/coopseam.js';
 import { flowActionTime, actionTime, FLOW_ACTION, FLOW_BEAT, makeFrame } from '../src/fightactions.js';
-import { COUNTER, CLUES, TIMING } from '../src/fight.js';
+import { COUNTER, CLUES, TIMING, LONGER_LOOK, createFight } from '../src/fight.js';
+import { RANK_KEYS } from '../src/wordids.js';
 import { phrase, PHRASE_IDS } from '../src/clanphrases.js';
 import { FLOW_LINES } from '../src/ui/flowfightwords.js';
 import { withOffWords } from './helpers/offwords.js';
@@ -46,14 +53,14 @@ function dom() {
 }
 
 // A whole home fight over a fake intruder, with the flow UI (or any other).
-function rig({ reducedMotion = false, ownedMoves = [], flow = true, special = undefined } = {}) {
+function rig({ reducedMotion = false, ownedMoves = [], flow = true, special = undefined, board = false, camera = null, rank = undefined, stars = undefined } = {}) {
   const d = dom();
   const stick = { x: 0, z: 0 };
   const player = { halt() {}, inWater: false, stickInput: (out) => { out.x = stick.x; out.z = stick.z; return out; } };
   let fight = null;
-  const ui = (flow ? createFlowFightUi : createFightUiFor)(d.root, { onMove: (m) => fight.answer(m), onFight: () => fight.startFight(), player });
+  const ui = (flow ? createFlowFightUi : createFightUiFor)(d.root, { buttons: true, onMove: (m) => fight.answer(m), onFight: () => fight.startFight(), player, board, camera });
   const staged = [];
-  const log = { events: [], toasts: [] };
+  const log = { events: [], toasts: [], won: [], lost: [] };
   const intruders = {
     state: 'walking',
     current() { return { visit: 'v1', clan: 'moor', member: { id: 'm1', name: 'Ash' }, pos: { x: 0, z: 0 }, state: this.state }; },
@@ -64,12 +71,13 @@ function rig({ reducedMotion = false, ownedMoves = [], flow = true, special = un
   fight = createClanFight({
     intruders, ui, audio: { hiss() {}, pounceWhoosh() {}, landThump() {} }, fx: { burst() {}, slash() {} },
     hud: { toast: (m) => log.toasts.push(m) }, log: { awardOnce: (...a) => log.events.push(a) },
-    areaId: 'woods', walkStamp: 'w', playerId: 'p', playerSpecial: special, reducedMotion, player,
+    areaId: 'woods', walkStamp: 'w', playerId: 'p', playerSpecial: special, playerStars: stars, playerRank: () => rank, reducedMotion, player,
+    onWon: (r) => log.won.push(r), onLost: (r) => log.lost.push(r),
     hostileTo: () => true, actions: true, ownedMoves: () => ownedMoves, sendEvent: (e) => sent.push(e),
   });
   const s = { cat: { position: { x: 1.6, y: 0, z: 0 }, rotation: { y: 0 } }, reducedMotion };
   let time = 0;
-  const step = (dt = 0.05) => { time += dt; fight.update(dt, s); };
+  const step = (dt = 0.05, moveCamera) => { time += dt; fight.update(dt, s); moveCamera?.(); fight.afterCamera?.(); }; // walkframe's order
   const until = (pred, max = 20) => { for (let t = 0; t < max && !pred(); t += 0.05) step(); expect(pred()).toBeTruthy(); };
   const start = () => { step(); fight.startFight(); };
   const toClue = () => until(() => s.fight?.phase === 'clue');
@@ -87,17 +95,20 @@ function rig({ reducedMotion = false, ownedMoves = [], flow = true, special = un
 }
 
 describe('the switch', () => {
-  test('?flow=1 only, off by default', () => {
-    expect(flowOn('')).toBe(false);
+  test('on by default; Settings "Buttons" or ?flow=0 gives the panel, ?flow=1 the dance', () => {
+    expect(flowOn('')).toBe(true);
+    expect(flowOn('?flow=10')).toBe(true);
     expect(flowOn('?flow=0')).toBe(false);
-    expect(flowOn('?flow=10')).toBe(false);
-    expect(flowOn('?flow=1')).toBe(true);
-    expect(flowOn('?tv=1&flow=1&x=2')).toBe(true);
+    expect(flowOn('?tv=1&flow=0&x=2')).toBe(false);
+    expect(flowOn('', true)).toBe(false);
+    expect(flowOn('?flow=0', true)).toBe(false);
+    expect(flowOn('?flow=1', true)).toBe(true);
   });
 
-  test('without it the walk gets the panel, which carries none of the flow timings', () => {
+  test('the walk gets the dance; with "Buttons" the panel, which carries none of the flow timings', () => {
     const d = dom();
-    const ui = createFightUiFor(d.root, {});
+    expect(createFightUiFor(d.root, {}).flow).toBe(FLOW);
+    const ui = createFightUiFor(d.root, { buttons: true });
     expect(ui.flow).toBeUndefined();
     expect(ui.frame).toBeUndefined();
   });
@@ -290,6 +301,203 @@ describe('answering with the walk controls', () => {
   });
 });
 
+const WRONG = (/** the right button */ right) => ['pounce', 'swipe', 'dodge'].find((b) => b !== right);
+
+describe('the tag-team: two kids, one foe', () => {
+  afterEach(() => { coop.mate = false; });
+
+  test('one wrong guess never takes the other\'s chance; both wrong loses the round', () => {
+    const t = createTeam();
+    expect(t.judge('one', 'pounce', 'pounce')).toBe('hold'); // a crouch is beaten by Dodge
+    expect(t.judge('one', 'dodge', 'pounce')).toBe('ignore');
+    expect(t.judge('mate', 'dodge', 'pounce')).toBe('play');
+    t.reset();
+    expect(t.judge('mate', 'swipe', 'pounce')).toBe('hold');
+    expect(t.judge('one', 'pounce', 'pounce')).toBe('play');
+    expect(beats('rollingTumble', 'swipe')).toBe(true);
+    expect(moveOf(CLUES.charge)).toBe('charge');
+    expect(moveOf(null)).toBe(null);
+  });
+
+  test('couch: cat two\'s right answer wins after cat one\'s wrong one', () => {
+    coop.mate = true;
+    const r = rig();
+    r.start();
+    for (let i = 0; i < 2; i++) {
+      r.round((m) => {
+        r.fight.key(r.keyOf[WRONG(m)]);
+        expect(r.s.fight.phase).toBe('clue');
+        expect(r.kids('hud-flow')[0].innerHTML).toContain(phrase('flow.tried'));
+        expect(flowPress(r.fight, 'touch', 'pause')).toBe(false);
+        r.fight.key(`mate:${m}`);
+      });
+      expect(r.s.fight.wins).toBe(i + 1);
+      expect(r.s.fight.losses).toBe(0);
+    }
+  });
+
+  test('couch: both wrong is one lost round, as gentle as ever', () => {
+    coop.mate = true;
+    const r = rig();
+    r.start();
+    r.round((m) => { r.fight.key(`mate:${WRONG(m)}`); r.fight.key(r.keyOf[WRONG(m)]); });
+    expect([r.s.fight.wins, r.s.fight.losses]).toEqual([0, 1]);
+  });
+
+  test('speed never scores: the partner may answer at the end of the window', () => {
+    coop.mate = true;
+    const r = rig();
+    r.start();
+    r.round((m) => { r.fight.key(r.keyOf[WRONG(m)]); r.wait(TIMING.answer - 1); r.fight.key(`mate:${m}`); });
+    expect(r.s.fight.wins).toBe(1);
+  });
+
+  test('a Board offers "Two players", then a far row of buttons that answers', () => {
+    const r = rig({ board: true });
+    r.start();
+    r.toClue();
+    expect(r.kids('hud-flow')[0].innerHTML).toContain('data-flow-team');
+    expect(r.kids('flow-mates')).toEqual([]);
+    r.kids('hud-flow')[0].listeners.click({ target: { closest: (sel) => (sel === '[data-flow-team]' ? {} : null) } });
+    expect(r.kids('flow-mates')[0].innerHTML).toBe(renderMateHtml(false));
+    r.round((m) => {
+      r.fight.key(r.keyOf[WRONG(m)]);
+      r.kids('flow-mates')[0].listeners.touchstart({ target: { closest: () => ({ getAttribute: () => m }) }, preventDefault() {} });
+    });
+    expect(r.s.fight.wins).toBe(1);
+    r.fight.abort();
+    expect(r.kids('flow-mates')).toEqual([]);
+  });
+
+  test('no "Two players" off a Board, and one kid\'s wrong answer still counts', () => {
+    const r = rig();
+    r.start();
+    r.round((m) => r.fight.key(r.keyOf[WRONG(m)]));
+    expect(r.kids('hud-flow')[0].innerHTML).not.toContain('data-flow-team');
+    expect(r.s.fight.losses).toBe(1);
+  });
+
+  test('the other pad: its buttons and a sideways stick, never a held one', () => {
+    const d = dom();
+    d.body.classList.add('flow-fighting');
+    const keys = [];
+    const fight = { key: (k) => keys.push(k) };
+    const pad = (pressed = [], x = 0) => ({ buttons: Array.from({ length: 17 }, (_, i) => ({ pressed: pressed.includes(i) })), axes: [x, 0] });
+    const mate = createFightMate();
+    let two = pad([0]);
+    const step = (fighter = 0, one = pad()) => mate.step(fight, fighter, (i) => (i ? two : one));
+    step();                       // held as the fight began
+    two = pad(); step();
+    two = pad([0]); step();
+    two = pad([2]); step();
+    two = pad([1]); step();
+    two = pad([], 1); step();
+    expect(keys).toEqual(['mate:pounce', 'mate:swipe', 'mate:dodge', 'mate:sidestep']);
+    // cat two fighting: cat one's pad is the partner, and cat two's stick still sidesteps
+    keys.length = 0; mate.step(null, 0, () => undefined);
+    two = pad(); step(1);
+    two = pad([0], -1); step(1, pad([2]));
+    two = pad(); step(1, pad([]));
+    step(1, pad([2]));
+    expect(keys).toEqual(['mate:swipe', 'pad:sidestep', 'mate:swipe']); // the fighter's own buttons are the walk's to read
+  });
+});
+
+describe('bolder tells', () => {
+  const part = () => ({ position: { x: 0, y: 0, z: 0 }, rotation: { x: 0, y: 0, z: 0 }, scale: { x: 1, y: 1, z: 1 } });
+  const cat = () => ({ userData: { parts: { body: part(), head: part(), tail: part(), tailPivots: [part(), part()], legs: [part(), part(), part(), part()] } } });
+
+  test('a long stretch and a lashing tail; reduced motion holds still', () => {
+    for (const move of ['pounce', 'swipe', 'charge']) {
+      const c = cat();
+      bendTell(c, move, 0.8, false);
+      const p = c.userData.parts;
+      expect(p.body.scale.z).toBeGreaterThan(1.05);
+      expect(p.head.position.z).toBeLessThan(0);
+      expect(p.legs[3].position.z).toBeGreaterThan(0);
+      expect(p.tail.rotation.y).not.toBe(0);
+      const a = cat(), b = cat();
+      bendTell(a, move, 0.1, true);
+      bendTell(b, move, 2.3, true);
+      expect(a).toEqual(b);
+      expect(a.userData.parts.body.scale.z).toBeGreaterThan(1.05);
+    }
+  });
+
+  test('reduced motion: a sparkle ring round the other cat', () => {
+    const camera = { matrixWorldInverse: { elements: [1, 0, 0, 0, 0, 1, 0, 0, 0, 0, 1, 0, 0, 0, 0, 1] }, projectionMatrix: { elements: [1, 0, 0, 0, 0, 1, 0, 0, 0, 0, 1, 0, 0, 0, 0, 1] } };
+    for (const reducedMotion of [true, false]) {
+      const r = rig({ reducedMotion, camera });
+      r.start();
+      r.toClue();
+      r.wait(0.6);
+      expect(r.kids('flow-ring')).toHaveLength(reducedMotion ? 1 : 0);
+    }
+  });
+
+  test('the icon and ring are placed with the camera as the fight camera leaves it', () => {
+    const camera = new PerspectiveCamera(45, 1.6, 0.05, 100);
+    const view = (x, y, z) => { camera.position.set(x, y, z); camera.lookAt(0, 0.4, 0); };
+    const r = rig({ reducedMotion: true, camera });
+    r.start();
+    r.toClue();
+    // As in the walk: the follow camera (drawn from last frame) before the fight's update, the fight camera after it.
+    for (let i = 0; i < 12; i++) { view(4, 1.5, 0); camera.updateMatrixWorld(); r.step(0.05, () => view(0.5, 1.2, 3.5)); }
+    camera.updateMatrixWorld();
+    for (const [cls, up] of [['flow-tell', 1.12], ['flow-ring', 0.3]]) {
+      const p = new Vector3(0, up, 0).project(camera);
+      const [el] = r.kids(cls);
+      expect(parseFloat(el.style.left)).toBeCloseTo(50 + p.x * 50, 4);
+      expect(parseFloat(el.style.top)).toBeCloseTo(50 - p.y * 50, 4);
+    }
+  });
+
+  test('"Show buttons": the right button pulses once the tell has shown', () => {
+    const r = rig();
+    r.start();
+    r.toClue();
+    r.fight.key('h');
+    const found = {};
+    r.root.querySelector = (sel) => (found[sel] ??= new FakeEl());
+    r.wait(TELL_SHOWN + 0.2);
+    const right = COUNTER[r.s.fight.move];
+    expect(found[`.hud-fight .fight-move[data-move="${right}"]`].cls.has('flow-pulse')).toBe(true);
+    expect(Object.keys(found).filter((k) => k.includes('flow-pulse') || k.includes('fight-move'))).toHaveLength(1);
+  });
+});
+
+describe('switched on: the review\'s fixes', () => {
+  afterEach(() => { coop.two = false; coop.mate = false; });
+
+  test('cat two only waiting (carried, or its pad lost) is no partner: one wrong guess loses the round', () => {
+    coop.two = true;
+    const r = rig();
+    r.start();
+    r.round((m) => r.fight.key(r.keyOf[WRONG(m)]));
+    expect(r.s.fight.losses).toBe(1);
+    expect(r.kids('hud-flow')[0].innerHTML).not.toContain(phrase('flow.team'));
+  });
+
+  test('a Board\'s hint does not ask for a sideways push a finger cannot make', () => {
+    const r = rig({ board: true });
+    r.start();
+    r.toClue();
+    expect(r.kids('hud-flow')[0].innerHTML).toContain(phrase('flow.hintBoard'));
+    expect(phrase('flow.hintBoard')).not.toMatch(/sideways/i);
+  });
+
+  test('the game\'s own Reduced motion stills the pulse', () => {
+    const r = rig({ reducedMotion: true });
+    r.start();
+    r.toClue();
+    r.fight.key('h');
+    const found = {};
+    r.root.querySelector = (sel) => (found[sel] ??= new FakeEl());
+    r.wait(TELL_SHOWN + 0.2);
+    expect(found[`.hud-fight .fight-move[data-move="${COUNTER[r.s.fight.move]}"]`].cls.has('still')).toBe(true);
+  });
+});
+
 describe('words and HTML', () => {
   test('the lines join the phrase table when the chunk arrives, the same in both word sets', () => {
     for (const [id, text] of Object.entries(FLOW_LINES)) {
@@ -304,5 +512,125 @@ describe('words and HTML', () => {
     const html = renderFlowHtml({ phase: 'clue', round: 1, wins: 0, losses: 0, line: '<img x>', specials: [{ id: 'pin', name: '<b>' }] }, null, '"<hint>');
     expect(html).not.toMatch(/<img|<b>|<hint>/);
     expect(html).toContain('&lt;b&gt;');
+  });
+});
+
+describe('ranks and Senses in the dance', () => {
+  const RANKED = RANK_KEYS.warrior;
+  const answerRight = (r) => (m) => r.fight.key(r.keyOf[m]);
+
+  test('a kit, or no rank, has one reply; apprentice and every later role has the combo', () => {
+    for (const none of [undefined, null, '', RANK_KEYS.kit]) expect(hasCombo(none)).toBe(false);
+    for (const key of Object.values(RANK_KEYS).filter((k) => k !== RANK_KEYS.kit)) expect(hasCombo(key)).toBe(true);
+    for (const rank of [undefined, RANK_KEYS.kit]) {
+      const r = rig({ rank });
+      r.start();
+      r.round(answerRight(r));
+      r.toClue();
+      expect(r.s.fight.round).toBe(2);
+      expect(r.s.fight.combo).toBe(false);
+    }
+  });
+
+  test('the first round won shows a second tell; right, it is the second win', () => {
+    for (const rank of [RANK_KEYS.apprentice, RANKED]) {
+      const r = rig({ rank, ownedMoves: ['rollingTumble'] });
+      r.start();
+      r.round(answerRight(r));
+      r.toClue();
+      expect([r.s.fight.round, r.s.fight.combo, r.s.fight.wins]).toEqual([1, true, 1]);
+      r.wait(0.1);
+      expect(r.kids('hud-flow')[0].innerHTML).toContain(phrase('flow.combo'));
+      expect(r.kids('flow-tell')[0].cls.has('combo')).toBe(true);
+      expect(r.kids('hud-flow')[0].innerHTML).toMatch(/data-move="rollingTumble" disabled/);
+      // the tell must fully show again, and a special is not the second reply
+      r.fight.key(r.keyOf[COUNTER[r.s.fight.move]]);
+      expect(r.s.fight.phase).toBe('clue');
+      r.wait(TELL_SHOWN);
+      r.fight.key('4');
+      expect([r.s.fight.phase, r.s.fight.used.length]).toEqual(['clue', 0]);
+      r.fight.key(r.keyOf[COUNTER[r.s.fight.move]]);
+      expect([r.s.fight.wins, r.s.fight.losses]).toEqual([2, 0]);
+      r.until(() => r.fight.uiShowing === null);
+      expect(r.intruders.state).toBe('fled');
+      expect(r.log.won).toHaveLength(1);
+      expect(r.log.won[0].site).toBeTruthy();
+    }
+  });
+
+  test('a missed second reply costs nothing, by a wrong answer or by none', () => {
+    for (const how of ['wrong', 'none']) {
+      const r = rig({ rank: RANKED });
+      r.start();
+      r.round(answerRight(r));
+      r.toClue();
+      r.wait(TELL_SHOWN + 0.1);
+      if (how === 'wrong') r.fight.key(r.keyOf[WRONG(COUNTER[r.s.fight.move])]);
+      else r.until(() => r.s.fight.phase !== 'clue');
+      expect([r.s.fight.phase, r.s.fight.wins, r.s.fight.losses], how).toEqual(['beat', 1, 0]);
+      r.toClue();
+      expect([r.s.fight.round, r.s.fight.combo]).toEqual([2, false]);
+      expect(r.kids('hud-flow')[0].innerHTML).toContain(phrase('flow.comboAway'));
+      r.round(answerRight(r));
+      r.until(() => r.fight.uiShowing === null);
+      expect(r.log.lost).toEqual([]);
+      expect(r.intruders.state).toBe('fled');
+    }
+  });
+
+  test('the rules: off unless asked; a lost or special-won round starts no combo', () => {
+    const play = (opts, pick) => {
+      const f = createFight({ rng: () => 0, specials: [{ id: 'x', answers: 'any' }], ...opts });
+      f.step(TIMING.squareOff);
+      f.step(0.5);
+      f.answer(pick);
+      return f;
+    };
+    expect(play({}, 'dodge').comboNext).toBe(false);
+    expect(play({ combo: true }, 'dodge').comboNext).toBe(true);
+    expect(play({ combo: true }, 'swipe').comboNext).toBe(false);
+    expect(play({ combo: true }, 'x').comboNext).toBe(false);
+    // a second look is never spent on the combo
+    const f = play({ combo: true, edge: 'secondLook' }, 'dodge');
+    f.step(TIMING.tumble);
+    const events = f.step(TIMING.answer);
+    expect(events.map((e) => e.type)).toEqual(['comboMiss']);
+  });
+
+  test('Senses stars lengthen the tell, the combo\'s too', () => {
+    const r = rig({ rank: RANKED, stars: { speed: 1, senses: 5, courage: 1 } });
+    r.start();
+    for (let i = 0; i < 2; i++) {
+      r.toClue();
+      r.wait(TIMING.answer + LONGER_LOOK - 0.3);
+      expect(r.s.fight.phase, `tell ${i}`).toBe('clue');
+      r.fight.key(r.keyOf[COUNTER[r.s.fight.move]]);
+    }
+    expect(r.s.fight.wins).toBe(2);
+  });
+
+  test('the reply carries into the next square-off; not with reduced motion', () => {
+    for (const reducedMotion of [false, true]) {
+      const r = rig({ reducedMotion });
+      r.start();
+      r.round(answerRight(r));
+      r.until(() => r.s.fight.phase === 'beat');
+      r.step(0.01);
+      const during = r.staged.at(-1);
+      expect(during.pose === 'arch').toBe(false);
+      if (reducedMotion) expect(during.pose).toBe('cross');
+      r.toClue();
+      expect(r.s.fight.round).toBe(2);
+    }
+    const act = () => ({ ev: {}, len: 1 });
+    const fight = { wins: 1, losses: 0, comboNext: false };
+    const on = act();
+    FLOW.carry(on, fight, false);
+    expect(on).toMatchObject({ carry: true, len: 1 + FLOW_BEAT });
+    for (const [f, rm] of [[fight, true], [{ ...fight, comboNext: true }, false], [{ ...fight, wins: 2 }, false], [{ ...fight, losses: 2 }, false]]) {
+      const off = act();
+      FLOW.carry(off, f, rm);
+      expect(off).toEqual(act());
+    }
   });
 });

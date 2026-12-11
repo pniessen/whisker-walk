@@ -5,7 +5,7 @@ import { CATALOG } from '../src/progression.js';
 import { walkMapModel, tripTo, tripToPoint, isOpen, progressMarks, targetNode } from '../src/worldwalk/model.js';
 import { buildGraph, buildLinks, atNode, route, reachable, stepFrom, nearest, walkSeconds, MAX_S, TAP_SNAP } from '../src/worldwalk/graph.js';
 import { createWalker } from '../src/worldwalk/walker.js';
-import { GATEWAYS } from '../src/worldmap.js';
+import { GATEWAYS, worldMapModel } from '../src/worldmap.js';
 
 const ids = Object.keys(CATALOG.areas);
 const WALKED = Object.fromEntries([...ids, 'den'].map((id) => [id, 9]));
@@ -140,6 +140,15 @@ describe('a place that is shut', () => {
       expect(Math.hypot(w.x - m.stops.find((s) => s.id === id).x, w.z - m.stops.find((s) => s.id === id).z), id).toBeGreaterThan(5);
     }
   });
+  it('marks the one "where next" place, the same one the 2-D map rings (map review 2026-12-10: it never marked any)', () => {
+    const m = walkMapModel(mid(), CATALOG);
+    const marked = m.stops.filter((s) => s.next);
+    expect(marked.length).toBeLessThanOrEqual(1);
+    const two = worldMapModel(mid(), CATALOG);
+    if (two.next) expect(marked.map((s) => s.id)).toEqual([two.next.areaId]);
+    else expect(marked).toEqual([]);
+  });
+
   it('the gate is on its place\'s own road, and an open place has none', () => {
     const m = walkMapModel(mid(), CATALOG);
     expect(m.blocked).toContain('farm'); // two Park walks but it costs 75 and she has the paws: still shut until she opens it

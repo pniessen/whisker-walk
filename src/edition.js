@@ -3,7 +3,7 @@
 // There is one edition now. Legacy Edition (the older plain game that HID the clan layer) was retired on
 // 2026-11-28 (docs/superpowers/specs/2026-11-28-legacy-retirement-design.md); the save field `edition` stays
 // (older builds read it) but always loads as 'canon'. The ids are 'canon' and 'legacy' (not 'clan') because the
-// borrowed-word scan in test/clanwords.test.js flags 'clan' and every PLACE_WORDS value in any src/ string
+// borrowed-word scan in test/serieswords.test.js flags 'clan' and every PLACE_WORDS value in any src/ string
 // literal. Player-facing words come from clanwords.js.
 
 import { words } from './wordset.js';
@@ -11,6 +11,7 @@ import { phrase } from './clanphrases.js';
 import { teleOn } from './teleflag.js';
 import { treehouseOn } from './treehouseflag.js';
 import { jungleOn } from './jungleflag.js';
+import { RESERVED_PLACE_IDS } from './reservedplaces.js';
 
 export const DEFAULT_EDITION = 'canon';
 
@@ -61,10 +62,11 @@ export function placeName(areaId, edition, catalog) {
 }
 
 // Where a walk actually happens: a gate-only place with the gates off (or a place behind its own switch) walks the town,
-// state.area itself is left alone.
+// state.area itself is left alone. A reserved place with no catalog row yet (a newer build's world, src/reservedplaces.js) walks the town too.
 export function effectiveArea(state, catalog) {
   const area = state.area;
   const areas = catalog && catalog.areas;
+  if (areas && !Object.hasOwn(areas, area) && RESERVED_PLACE_IDS.includes(area)) return 'neighborhood';
   if (areas && Object.hasOwn(areas, area) && !areaShown(areas[area])) return 'neighborhood';
   return area;
 }

@@ -21,7 +21,10 @@
 // where the simulation has it (childX/childZ/childYaw). They walk by their
 // own metres walked, say hello with a wave or a kneel on one knee (an older
 // person bows), look at her only when stopped (watching or saying hello),
-// never while walking; the juggler is costumed by hand at 1.76 m and each hand
+// never while walking; a day at the fair (src/fairdress.js, src/fairwatch.js): each
+// holds a balloon, candy floss, popcorn or a plush prize, or nothing, and wears a
+// sun hat, a cap or a bright jumper, a child a painted cheek, and at a ride a
+// grown-up shades their eyes or points; the juggler is costumed by hand at 1.76 m and each hand
 // follows the nearest ball. Their soft bumps (each person's fixed circles,
 // rulings R30/R32/R36) are one list updated in place, `bumps`, that the walk
 // hands to player.update (test/fairshow.people.test.js).
@@ -35,6 +38,7 @@ import { withLocalUuids } from './world/localuuids.js';
 import { FLAT_GROUND } from './ground.js';
 import { SHOW } from './fairshowconst.js';
 import { createFolk } from './fairshowfolk.js';
+import { fairDefs } from './fairdress.js';
 import { createPieces } from './fairshowpieces.js';
 import { JUGGLER_COSTUME } from './jugglercostume.js';
 
@@ -109,13 +113,18 @@ export function createFairShow(scene, area, {
     };
     const figureOf = (person, group, v, child, juggler) => {
       const f = { person, group, v, child, juggler, mode: 'stand', walked: 0, walkFor: 0, stopFor: 0, lastX: 0, lastZ: 0, sc: null,
-        gaze: kit.createGaze(person.look), circles: kit.bumpCircles(person.look), at: bumps.length, upper: /** @type {number[] | null} */ (null) };
+        gaze: kit.createGaze(person.look), circles: kit.bumpCircles(person.look), at: bumps.length, upper: /** @type {number[] | null} */ (null),
+        ix: /** @type {ReturnType<typeof import('./fairwatch.js').armIndex> | null} */ (null), watchW: 0 };
       for (const c of f.circles) bumps.push({ x: 0, z: 0, r: c.r });
       figures.push(f);
       return f;
     };
-    for (const v of visitors.list) {
-      const spot = kit.buildSpot({ x: v.look.x, z: v.look.z });
+    // (a day at the fair: what each holds and wears, from the spot's own hash, src/fairdress.js)
+    // (the dress is part of the visitor's `look`: same x and z, so the spot is what it was)
+    const dressed = fairDefs(visitors.list.map((v) => v.look));
+    for (const [i, v] of visitors.list.entries()) {
+      v.look = dressed[i];
+      const spot = kit.buildSpot(v.look);
       figureOf(spot.people[0], personGroup(v.id, spot.people[0], v.x, v.z, v.yaw), v, false, false);
       if (spot.people[1]) {
         const kid = figureOf(spot.people[1], personGroup(`${v.id}-child`, spot.people[1], v.childX, v.childZ, v.childYaw), v, true, false);

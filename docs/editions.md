@@ -3,18 +3,19 @@
 # One feature list for every edition
 
 Editions: web (public site), ios and android (WebView shells of the same code), board (console build), family (private build), swift (separate native app, `../whisker-walk-native`).
+The android shell is planned (PR #376), not on main yet: until it lands there is no Android build, and anything built for it follows web.
 Status: on | off | flag (off by default, behind a switch; ios/android have no address bar) | na | differs (see why) | missing (not built there yet).
 
 ## Gaps
 
 | Edition | missing | flag-only | differs |
 |---|---|---|---|
-| web | 0 | 14 | 0 |
-| ios | 0 | 12 | 0 |
-| android | 0 | 12 | 0 |
-| board | 0 | 13 | 0 |
-| family | 0 | 14 | 0 |
-| swift | 24 | 0 | 4 |
+| web | 0 | 29 | 0 |
+| ios | 0 | 27 | 0 |
+| android | 0 | 27 | 0 |
+| board | 0 | 27 | 0 |
+| family | 0 | 29 | 0 |
+| swift | 44 | 0 | 4 |
 
 ## All entries
 
@@ -34,6 +35,7 @@ Status: on | off | flag (off by default, behind a switch; ios/android have no ad
 | place-reef | ?reef (on; ?reef=0 turns it off) | on | on | on | on | on | on |
 | place-moon | ?moon (on; ?moon=0 turns it off) | on | on | on | on | on | on |
 | place-crystal | ?crystal (on; ?crystal=0 turns it off) | on | on | on | on | on | on |
+| world-hollow | ?hollow (off; ?hollow=1 starts a solo walk there (a dev switch, not in the menu)) | flag | flag | flag | flag | flag | missing |
 | place-snowville | ?snowville (on; ?snowville=0 turns it off) | on | on | on | on | on | on |
 | place-jungle | ?jungle (on; ?jungle=0 turns it off) | on | on | on | on | on | on |
 | place-docks |  | on | on | on | on | on | on |
@@ -51,50 +53,71 @@ Status: on | off | flag (off by default, behind a switch; ios/android have no ad
 | board-piecelab | ?piecelab (off) | na | na | na | flag | na | na |
 | board-save-mirror |  | na | na | na | on | na | na |
 | offline-cache |  | on | na | na | na | na | na |
-| cloud-saves |  | on | on | on | na | off | missing |
-| cat-codes |  | on | on | on | na | off | missing |
+| cloud-saves |  | on | on | on | on | off | missing |
+| cat-codes |  | on | on | on | on | off | missing |
+| gift-codes |  | on | on | on | on | on | missing |
 | co-walk |  | on | on | on | on | off | missing |
 | nearby |  | on | on | on | on | off | missing |
 | colony-sync |  | on | on | on | on | off | missing |
 | telemetry |  | on | on | on | on | on | on |
 | world-map |  | on | on | on | on | on | on |
-| walk-around-map | ?map (off; ?map=new / ?map=old sets it) | on | on | on | on | on | missing |
+| world-map-table | ?table (on for the Board; ?table=1 elsewhere) | flag | flag | flag | on | flag | missing |
+| walk-around-map | ?map (on; ?map=old (or the Settings switch) gives the flat map, ?map=new turns it back on) | on | on | on | on | on | missing |
 | teleport-gates | ?gates ?suit (on; ?gates=0 turns it off; ?suit=space|dive previews a gate suit) | on | on | on | on | on | differs (the teleport swirl is browser CSS; swift has its own gateways without it) |
+| loading-screen-flat | ?splash (off; today's splash) | flag | flag | flag | flag | flag | missing |
 | secret-tunnels | ?tunnels (off) | flag | flag | flag | flag | flag | missing |
+| loading-screen-choice | ?splash (off; today's splash) | flag | flag | flag | flag | flag | na |
+| splash-3d | ?splash (off) | flag | flag | flag | flag | flag | na |
 | monthly-events | ?monthly (off; ?monthly=1 turns it on, ?monthly=2027-02 pins a month) | flag | flag | flag | flag | flag | missing |
 | park-nestday | ?nestday (off; builders and playtests only) | flag | flag | flag | flag | flag | na |
-| map-style | ?mapstyle (diorama; ?mapstyle=board picks the board style) | on | on | on | on | on | missing |
+| map-list-first | ?maplist (off; ?maplist=first turns it on for that page) | flag | flag | flag | flag | flag | missing |
+| map-style | ?mapstyle (diorama; the Settings row "Map style" or ?mapstyle=board picks the board style) | on | on | on | on | on | missing |
+| map-locks | ?maplocks (all; ?maplocks=next or ?maplocks=hidden tries the others (remembered per device)) | flag | flag | flag | flag | flag | missing |
+| secret-garden |  | on | on | on | on | on | missing |
+| world-lakefen | ?lakefen (off; ?lakefen=1 starts a solo walk there (a dev switch, not in the menu)) | flag | flag | flag | flag | flag | missing |
+| world-aurora | ?aurora (off; ?aurora=1 starts a solo walk there (a dev switch, not in the menu)) | flag | flag | flag | flag | flag | missing |
+| world-venice | ?venice (off; ?venice=1 starts a solo walk there (a dev switch, not in the menu)) | flag | flag | flag | flag | flag | missing |
 | den-upstairs | ?upstairs (off; ?upstairs=1 turns it on) | flag | flag | flag | flag | flag | missing |
+| place-skyreach | ?skyreach (off; ?skyreach=1 turns it on (?skyreach=b arrives on ledge B)) | flag | flag | flag | flag | flag | missing |
+| bonus-moonflower | ?teasel ?moonday (off) | flag | flag | flag | flag | flag | missing |
+| bonus-roundup | ?roundup ?roundupday (off; ?roundup=1 turns it on; ?roundupday=1 makes every Farm walk a new day (builders and playtests only)) | flag | flag | flag | flag | flag | missing |
+| bonus-pocket | ?pocket ?pocketday (off; ?pocket=1 turns it on; ?pocketday=1 makes every Snowville walk a new day (builders and playtests only)) | flag | flag | flag | flag | flag | missing |
 | raft-arc | ?raft (off) | flag | flag | flag | flag | flag | missing |
 | long-dry | ?longdry (on; ?longdry=0 turns it off) | on | on | on | on | on | missing |
+| skateboard | ?skate (off; ?skate=1 turns it on) | flag | flag | flag | flag | flag | missing |
 | mochi-arc | ?mochi (on; ?mochi=0 turns it off) | on | on | on | on | on | on |
 | role-quests | ?rolequests (off) | flag | flag | flag | flag | flag | missing |
 | jobs | ?jobs ?jobdev (on; ?jobs=0 turns them off; ?jobdev picks one for a test) | on | on | on | on | on | on |
+| cue-language | ?cues (on) | on | on | on | on | on | missing |
 | needs-two | ?needstwo (off) | flag | flag | flag | flag | flag | missing |
 | errands-marlo-pip |  | on | on | on | on | on | differs (owner chose errands open to every cat, not only the story cat) |
 | errands-one-list |  | on | on | on | on | on | differs (the Swift edition keeps its own goals box and pause menu) |
 | daily-race |  | on | on | on | on | on | on |
 | race-week | ?raceweek (off) | flag | flag | flag | flag | flag | missing |
-| birthday-surprise | ?bday (off (a calendar date turns it on too)) | flag | flag | flag | flag | flag | missing |
+| birthday-surprise | ?bday (ended: a gift code switched it on until 2026-11-23; ?bday=1 no longer does anything) | flag | flag | flag | flag | flag | missing |
 | first-week | ?firstweek (off) | flag | flag | flag | flag | flag | missing |
 | guided-walk |  | on | on | on | on | on | on |
 | journal |  | on | on | on | on | on | on |
 | skills |  | on | on | on | on | on | missing |
+| job-roofs-long-leap |  | on | on | on | on | on | missing |
 | den-shop |  | on | on | on | on | on | on |
 | den-wishes |  | on | on | on | on | on | missing |
 | paw-cart | ?cart ?cartweek (off; ?cartweek pins the week) | flag | flag | flag | flag | flag | missing |
 | wardrobe |  | on | on | on | on | on | on |
 | cat-body |  | on | on | on | on | on | on |
 | clans |  | on | on | on | on | on | on |
+| flow-fights | ?flow (on; Settings 'Fights: Buttons' (per device) or ?flow=0 gives the panel, ?flow=1 the dance) | on | on | on | on | on | missing |
 | rival-patrols-strays |  | on | on | on | on | on | missing |
 | series-switch |  | on | on | on | on | on | on |
 | seasons |  | on | on | on | on | on | missing |
 | weather-time | ?holiday ?night (real calendar and clock; ?holiday and ?night pin them for a test) | on | on | on | on | on | on |
+| dadShowSigns | build:__DAD_SHOW_SIGNS__ (on; set an edition to off here to leave them out of its build) | on | on | on | on | on | missing |
 | music |  | on | on | on | on | on | on |
 | music-two | ?music2 (off) | flag | flag | flag | na | flag | na |
 | haptics |  | on | on | on | na | na | on |
 | controls |  | on | on | on | on | on | on |
 | cat-tail-head-life |  | on | on | on | on | on | missing |
+| cat-sit-move |  | on | on | on | on | on | missing |
 | accessibility |  | on | on | on | on | on | on |
 | tv-mode | ?tv ?profile (off; offered once on a TV-like device; ?tv=0 declines; ?profile forces a device profile) | on | on | on | on | on | on |
 | couch-play | ?coop (off; ?coop=1 / ?coop=0 override one page load) | on | on | on | on | on | on |

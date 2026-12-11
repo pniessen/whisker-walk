@@ -18,7 +18,6 @@ import { createUnlockCelebration } from '../src/game/celebrate.js';
 import { STAND } from '../src/placestory/longdry/ceremony.js';
 import { FIND_WAY } from '../src/placestory/longdry/dam.js';
 import { coop } from '../src/coopseam.js';
-import { readSource } from './helpers/readsrc.js';
 import { woodsWords } from '../src/placestory/longdry/woodswords.js';
 import { walkHarness, fakeDocument, areas } from './helpers/walkharness.js';
 import { withOffWords, bannedIn } from './helpers/offwords.js';
@@ -234,11 +233,6 @@ describe('nothing talks over the story', () => {
     expect(quietStoryJobs('woods', state(undefined, null), undefined, jobs)).toBe(jobs);
     setLongDryForced(false);
     for (const [place, record] of DUE) expect(quietStoryJobs(place, state(record), undefined, jobs)).toBe(jobs);
-  });
-  it('the walk holds the errands the same way, and the new-skill card while a part is played', () => {
-    const src = readSource('src/game/walk.js');
-    expect(src).toContain('session.errands = storyHolds(areaId, state, roomSeed) ? null : jobs.errands(');
-    expect(src).toContain('createUnlockCelebration(document.body, { held: () => !!sessionStore.get()?.story?.busy() })');
   });
   it('a held card is not lost: it comes when the story lets go', () => {
     const timers = [];

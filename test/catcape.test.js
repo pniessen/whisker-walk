@@ -8,6 +8,7 @@ import {
   DESCRIBE, BREEDS, CAPES, CASES, BARE, kitCat, capeOf, claspOf, verts, meshVerts, world, outside,
   tieOf, atOf, rangeVerts, TIE_SWEEP, SITS, capePieces,
 } from './helpers/cape.js';
+import { rowsIt } from './helpers/table.js';
 
 // polish-pose Task 2 (2026-11-02): a cape is a cloak. The owner: today's capes
 // "look like a dishtowel draped over the tail, they don't cover the back or any
@@ -28,7 +29,7 @@ import {
 const v = new THREE.Vector3();
 
 describe(DESCRIBE, () => {
-  it.each(CASES)('%s %s (simple %s): built on the body, nothing hung on the group', (b, id, simple) => {
+  rowsIt('every row: built on the body, nothing hung on the group', CASES, (b, id, simple) => {
     const cat = kitCat(b, id, simple);
     const cape = capeOf(cat), clasp = claspOf(cat);
     expect(cape, 'the cape on the body').toBeTruthy();
@@ -46,7 +47,7 @@ describe(DESCRIBE, () => {
     cat.traverse((o) => expect(o.userData.hang).toBeUndefined());
   });
 
-  it.each(CASES)('%s %s (simple %s): standing, it covers the back from the neck to the haunch and down the flanks', (b, id, simple) => {
+  rowsIt('every row: standing, it covers the back from the neck to the haunch and down the flanks', CASES, (b, id, simple) => {
     const cat = kitCat(b, id, simple);
     animateCat(cat, 'follow', 1.3, 0, false);
     cat.updateMatrixWorld(true);
@@ -73,7 +74,7 @@ describe(DESCRIBE, () => {
   // vertex ranges ({ clasp: [start, count] | null, bands: [[start, count] ×2],
   // rows }) and userData.at the clasp's centre, body-local.
   // (tieOf, atOf and rangeVerts: test/helpers/cape.js)
-  it.each(CASES)('%s %s (simple %s): one gold clasp at the throat, the front edges running to it from the shoulders', (b, id, simple) => {
+  rowsIt('every row: one gold clasp at the throat, the front edges running to it from the shoulders', CASES, (b, id, simple) => {
     const cat = kitCat(b, id, simple);
     animateCat(cat, 'follow', 1.3, 0, false);
     cat.updateMatrixWorld(true);
@@ -149,7 +150,7 @@ describe(DESCRIBE, () => {
   const THROAT = [['collar', 'bell', false], ['collar', 'heart', false], ['collar', 'tag', false], ['collar', 'sparklecollar', false],
     ['collar', 'studded', true], ['collar', 'glow', true],
     ...['bandana', 'necktie', 'bowtie', 'scarf', 'streamerscarf', 'prizerosette'].map((n) => ['neck', n, false])];
-  it.each(THROAT)('%s %s: the clasp shows %s', (slot, item, shows) => {
+  rowsIt('every row: the clasp shows or gives way as listed', THROAT, (slot, item, shows) => {
     for (const b of ['tabby', 'mainecoon']) {
       const cat = buildCat(b, { ...BARE, body: 'cape', [slot]: item });
       const tie = tieOf(cat);
@@ -188,7 +189,7 @@ describe(DESCRIBE, () => {
   // (SITS, EYES and capePieces: test/helpers/cape.js; the 3% check:
   // catcape.sit.<cape>.test.js)
 
-  it.each(CASES)('%s %s (simple %s): sitting, the cloth never comes within 1 cm of the tail', (b, id, simple) => {
+  rowsIt('every row: sitting, the cloth never comes within 1 cm of the tail', CASES, (b, id, simple) => {
     const cat = kitCat(b, id, simple);
     const tri = new THREE.Triangle(), q = new THREE.Vector3();
     for (const [state, t] of SITS) {
@@ -227,7 +228,7 @@ describe(DESCRIBE, () => {
   // Leaving a pose puts it back: the cape and clasp never move on the body,
   // so after a sit or a nap a follow gives a fresh follow's cloak exactly
   // (the clasp and front bands are re-laid every frame: their vertices too).
-  it.each(BREEDS.flatMap((b) => [false, true].map((simple) => [b, simple])))('%s (simple %s): sit → follow and nap → follow give a fresh follow\'s cape', (b, simple) => {
+  rowsIt('every row: sit → follow and nap → follow give a fresh follow\'s cape', BREEDS.flatMap((b) => [false, true].map((simple) => [b, simple])), (b, simple) => {
     const fresh = kitCat(b, 'confetticape', simple);
     animateCat(fresh, 'follow', 2.1, 0, false);
     fresh.updateMatrixWorld(true);
@@ -245,7 +246,7 @@ describe(DESCRIBE, () => {
     }
   });
 
-  it.each(BREEDS.flatMap((b) => [false, true].map((simple) => [b, simple])))('%s (simple %s): one mesh per material, no new shadow casters', (b, simple) => {
+  rowsIt('every row: one mesh per material, no new shadow casters', BREEDS.flatMap((b) => [false, true].map((simple) => [b, simple])), (b, simple) => {
     const bare = meshCount(buildCat(b, BARE, { simple }));
     // red cape + gold clasp; purple cape + one merged mesh of every dot + clasp
     expect(meshCount(kitCat(b, 'cape', simple)) - bare).toBe(2);

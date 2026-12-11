@@ -64,10 +64,10 @@ export function avatarBaseY(ground, cat, player, s) {
 // eases back to level. The eased { pitch, roll } lives on the session, made
 // once per walk at the slope's own tilt, so a spawn on a slope starts leaning.
 const slopeTarget = { pitch: 0, roll: 0 };
-/** @param {Parameters<typeof groundTilt>[0] | null | undefined} ground @param {THREE.Object3D} cat @param {Player} player @param {{ slopeTilt?: { pitch: number, roll: number } }} s @param {number} dt */
+/** @param {Parameters<typeof groundTilt>[0] | null | undefined} ground @param {THREE.Object3D} cat @param {Player} player @param {{ slopeTilt?: { pitch: number, roll: number }, rideTilt?: { pitch: number, roll: number } | null }} s @param {number} dt */
 export function avatarSlopeTilt(ground, cat, player, s, dt) {
-  if (!ground || ground.flat) return null;
-  if (player.perchY > 0) {
+  if (!ground || ground.flat || s.rideTilt) return s.rideTilt ?? null; // the skateboard leans her with its deck (src/skate/)
+  if (player.perchY !== 0) {
     slopeTarget.pitch = 0;
     slopeTarget.roll = 0;
   } else {

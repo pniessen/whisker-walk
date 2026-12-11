@@ -112,7 +112,7 @@ export function createCatTwo(/** @type {CoopKit} */ kit, /** @type {{ release: (
       ride: (id) => handleFairEvent({ type: 'ride', ride: id }, fairCtx(s)),
       lap: () => handleFairEvent({ type: 'boat-lap' }, fairCtx(s)),
     } : null);
-    const SEATED = SEAT_AREAS.has(s.areaId) ? s : null; // a place with a seat for cat two: fetched now, in no solo walk
+    const SEATED = SEAT_AREAS.has(s.areaId) || (!!s.areaLife && 'skate' in s.areaLife) ? s : null; // a place with a seat for cat two: fetched now, in no solo walk
     if (SEATED) import('./seats.js').then((m) => m.loadSeat(s.areaId, { life: s.areaLife, session: () => w.cur, log: ctx.log, progression: ctx.progression, say: (/** @type {string} */ t) => ctx.toast?.(t) })).then((x) => { if (x && w.cur === SEATED && state.joined) w.seat = x; else x?.release(null, null); }).catch(() => {});
     fights.attach(s, { drawn: () => w.cur?.remotes?.list.find((e) => e.playerId === SECOND_ID)?.group, key: () => w.pick?.key, joined: () => state.joined && !!w.mover });
     cards?.hideTally(); w.tallyLeft = 0;

@@ -399,7 +399,7 @@ export const MARKET_HIDES = freeze(/** @type {any[]} */ (STALLS).filter((s) => s
 // Strays keep out of every treat counter's watch zone (local |lx| <= w/2 + 1.0,
 // d/2 <= lz <= d/2 + 3.2) plus 0.5 m, and out of each treat stall's hide.
 // These are MARKET.WATCH_DEPTH and MARKET.WATCH_SIDE (src/marketrules.js), kept as
-// literals here because the rules import this plan; test/marketrules.test.js holds
+// literals here because the rules import this plan; test/marketlive.test.js holds
 // MARKET_KEEPOUT to the real zone.
 const ZONE_DEPTH = 3.2;
 const ZONE_SIDE = 1.0;

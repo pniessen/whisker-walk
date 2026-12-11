@@ -45,7 +45,7 @@ export const GATE_STONES = Object.freeze(Array.from({ length: 5 }, (_, i) => {
 export const STEP_A = Object.freeze({ x: -3.9, z: 42.7, w: 1.3, y: 1.0 });
 export const STEP_B = Object.freeze({ x: -2.3, z: 41.4, w: 1.5, d: 1.1, y: 2.1 });
 
-const c = (x, z, r) => Object.freeze({ x, z, r });
+const c = (/** @type {number} */ x, /** @type {number} */ z, /** @type {number} */ r) => Object.freeze({ x, z, r });
 // Boulders over a metre across: ten, each a collider (the drawn boulder is a bit smaller than its circle).
 export const BOULDERS = Object.freeze([
   c(-21, 38, 1.3), c(18, 28, 1.2), c(38, 12, 1.4), c(-44, -12, 1.5), c(10, -16, 1.2),
@@ -110,7 +110,7 @@ export const TRACK = Object.freeze([[30, 34], [42, 20], [42.5, 0], [38, -18], [1
 export const TRACK_POST_EVERY = 6; // m along the loop
 
 // The distance from (x, z) to the track's loop (the plain polyline): the rocks keep clear of it, the tests measure it.
-export function trackDistance(x, z) {
+export function trackDistance(/** @type {number} */ x, /** @type {number} */ z) {
   let best = Infinity;
   for (let i = 0; i < TRACK.length; i++) {
     const a = TRACK[i];
@@ -173,16 +173,16 @@ export const STAR_HILL = Object.freeze({
   flat: 0.12, // the last share of the ramp is level (a landing)
 });
 // The ramp's height at a fraction t (0 at the dust, h on the landing) and where the ramp's middle stands at that fraction.
-export const rampHeight = (t) => STAR_HILL.h * Math.min(1, Math.max(0, t) / (1 - STAR_HILL.flat));
-export const rampAngle = (t) => STAR_HILL.a0 + STAR_HILL.turn * t;
-export const rampPoint = (t, k = 0) => {
+export const rampHeight = (/** @type {number} */ t) => STAR_HILL.h * Math.min(1, Math.max(0, t) / (1 - STAR_HILL.flat));
+export const rampAngle = (/** @type {number} */ t) => STAR_HILL.a0 + STAR_HILL.turn * t;
+export const rampPoint = (/** @type {number} */ t, k = 0) => {
   const a = rampAngle(t);
   const r = STAR_HILL.rs + k;
   return { x: STAR_HILL.x + Math.cos(a) * r, z: STAR_HILL.z + Math.sin(a) * r, y: rampHeight(t) };
 };
 const HILL_OUT = STAR_HILL.rs + STAR_HILL.w / 2;
 // How much Star Hill lifts the ground at (x, z): the top's disc, the ramp's band, else 0.
-export function hillAdd(x, z) {
+export function hillAdd(/** @type {number} */ x, /** @type {number} */ z) {
   const H = STAR_HILL;
   const dx = x - H.x;
   const dz = z - H.z;
@@ -287,7 +287,7 @@ export const RIFTS = Object.freeze(MOON_BOUND_ON ? RIFT_DEFS.map(([x0, z0, x1, z
 export const RIFT_LIP = 0.3; // m beyond a rift's half width inside which no landing stands: her body's 0.35 less the 0.05 the colliders' scallops dip
 // Five lit RING GATES in a row west to east along the park's south field (each a hoop of radius R standing in the north-south plane, its centre y metres over the
 // dust, on a short post at its south side): a ring lights when she bounds through it (the walk's own record of this walk, nothing is saved).
-const RING_DEFS = [[-14, -16, 1.6], [-7, -17.5, 1.8], [0, -17, 2.0], [7, -18, 2.25], [14, -17.5, 2.5]];
+const RING_DEFS = [[-14, -16, 1.44], [-7, -17.5, 1.56], [0, -17, 1.68], [7, -18, 1.83], [14, -17.5, 1.98]]; // heights matched to the 0.84 m hop
 export const RING_R = 1.2;
 export const RING_GATES = Object.freeze(MOON_BOUND_ON ? RING_DEFS.map(([x, z, y]) => Object.freeze({ x, z, y, r: RING_R, post: Object.freeze({ x, z: z + RING_R + 0.4 }) })) : []);
 const riftCircles = RIFTS.flatMap((f) => {
@@ -343,7 +343,7 @@ export const MOON_COLLIDERS = Object.freeze([
 ]);
 
 // Perches (heights over the ground under each). No labels: nothing here is a discovery yet.
-const P = (x, z, y, kind) => Object.freeze({ x, z, y, kind });
+const P = (/** @type {number} */ x, /** @type {number} */ z, /** @type {number} */ y, /** @type {string} */ kind) => Object.freeze({ x, z, y, kind });
 export const MOON_PERCHES = Object.freeze([
   P(STEP_A.x, STEP_A.z, STEP_A.y, 'crate'),
   P(STEP_B.x, STEP_B.z, STEP_B.y, 'crate'),
@@ -373,15 +373,15 @@ export const ROCK_KEEP_OUT = Object.freeze([
 
 // Rectangles { minX, maxX, minZ, maxZ } where the rocks, pebbles and rim chunks are taken away AFTER they are scattered (a stage pushes its footprint here; never through ROCK_KEEP_OUT, which
 // would move every rock): every stream and every other item stays exactly as it was. Empty until a wing fills it (X0 only reserves the hook, as the Reef and the Crystal Cave do).
-export const MOON_CLEARS = [];
+/** @type {{ minX: number, maxX: number, minZ: number, maxZ: number }[]} */ export const MOON_CLEARS = [];
 
 // ---- the heightfield -------------------------------------------------------------------------------------------------
 
-const smooth = (t) => (t <= 0 ? 0 : t >= 1 ? 1 : t * t * (3 - 2 * t));
+const smooth = (/** @type {number} */ t) => (t <= 0 ? 0 : t >= 1 ? 1 : t * t * (3 - 2 * t));
 
 // The plain's height at (x, z): the six bowls (a cosine bowl, a low raised rim), the long ridge, the hills that close the
 // far edge. Smooth everywhere; steepest well under the walk's 0.5 per metre inside the bounds.
-export function moonBaseY(x, z) {
+export function moonBaseY(/** @type {number} */ x, /** @type {number} */ z) {
   let y = 0;
   let bowl = 0; // the deepest bowl at the point, not the sum: the twin bowls overlap and must not double their slope
   for (const k of CRATERS) {
@@ -408,14 +408,14 @@ export function moonBaseY(x, z) {
 }
 
 // The plain's height with Star Hill on it (milestone 5): what she walks on and what everything stands on.
-export const moonY = (x, z) => moonBaseY(x, z) + hillAdd(x, z);
+export const moonY = (/** @type {number} */ x, /** @type {number} */ z) => moonBaseY(x, z) + hillAdd(x, z);
 
 // The Moon's ground in the shape the walk reads (src/ground.js's: y, ceil, canStep, slide, sameLevel, gradient, tilt), made
 // from the heightfield above. A step is legal under the same rule as every raised ground (STEP_MAX plus MAX_GRADE a metre).
 const EPS = 0.25;
 export function createMoonGround() {
   const y = moonY;
-  function canStep(ax, az, bx, bz) {
+  function canStep(/** @type {number} */ ax, /** @type {number} */ az, /** @type {number} */ bx, /** @type {number} */ bz) {
     const dx = bx - ax;
     const dz = bz - az;
     const len = Math.sqrt(dx * dx + dz * dz);
@@ -431,7 +431,7 @@ export function createMoonGround() {
     }
     return true;
   }
-  function slide(px, pz, pos) {
+  function slide(/** @type {number} */ px, /** @type {number} */ pz, /** @type {{ x: number, z: number }} */ pos) {
     if (canStep(px, pz, pos.x, pos.z)) return false;
     if (canStep(px, pz, pos.x, pz)) pos.z = pz;
     else if (canStep(px, pz, px, pos.z)) pos.x = px;
@@ -444,13 +444,13 @@ export function createMoonGround() {
     ceil: () => Infinity,
     canStep,
     slide,
-    sameLevel: (ax, az, bx, bz) => Math.abs(y(ax, az) - y(bx, bz)) <= LEVEL_TOL,
-    gradient(x, z, out) {
+    sameLevel: (/** @type {number} */ ax, /** @type {number} */ az, /** @type {number} */ bx, /** @type {number} */ bz) => Math.abs(y(ax, az) - y(bx, bz)) <= LEVEL_TOL,
+    gradient(/** @type {number} */ x, /** @type {number} */ z, /** @type {{ x: number, z: number }} */ out) {
       out.x = (y(x + EPS, z) - y(x - EPS, z)) / (2 * EPS);
       out.z = (y(x, z + EPS) - y(x, z - EPS)) / (2 * EPS);
       return out;
     },
-    tilt: (x, z, yaw, out) => groundTilt(self, x, z, yaw, out),
+    tilt: (/** @type {number} */ x, /** @type {number} */ z, /** @type {number} */ yaw, /** @type {{ pitch: number, roll: number }} */ out) => groundTilt(self, x, z, yaw, out),
   });
   return self;
 }

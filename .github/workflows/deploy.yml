@@ -93,9 +93,9 @@ jobs:
       - if: steps.stale.outputs.stale != 'true'
         run: npm run fnlength
 
-  # The whole suite, split over four machines that run side by side. One
-  # machine took about 12 minutes; a quarter each takes about a quarter of
-  # that. `--shard` is vitest's own split, so the four parts together are
+  # The whole suite, split over eight machines that run side by side (four
+  # until 2026-12-10, owner: faster merges). Each takes about an eighth of
+  # the whole. `--shard` is vitest's own split, so the eight parts together are
   # exactly `npm test`. If any part fails, nothing is built or deployed.
   test:
     needs: gate # not static (HQ 2026-12-09): the suite starts with it; build still waits for static AND test, so nothing deploys unless both pass
@@ -108,7 +108,7 @@ jobs:
     strategy:
       fail-fast: false
       matrix:
-        shard: [1, 2, 3, 4]
+        shard: [1, 2, 3, 4, 5, 6, 7, 8]
     steps:
       - name: Stale check (fails open)
         id: stale
@@ -131,7 +131,7 @@ jobs:
       - if: steps.stale.outputs.stale != 'true'
         run: npm ci
       - if: steps.stale.outputs.stale != 'true'
-        run: npx vitest run --shard=${{ matrix.shard }}/4
+        run: npx vitest run --shard=${{ matrix.shard }}/8
 
   build:
     needs: [static, test]

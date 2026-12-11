@@ -1,3 +1,4 @@
+import { hooks } from './lazyhooks.js';
 import * as THREE from 'three';
 import { litMaterial } from './render/materials.js';
 import { FLAT_GROUND } from './ground.js';
@@ -153,18 +154,18 @@ export function createCarryables(/** @type {THREE.Object3D} */ scene, /** @type 
     const lift = Number.isFinite(box.min.y) ? -box.min.y : 0;
     const item = /** @type {CarryItem} */ ({ id: c.id, kind: c.kind, label: c.label, mesh: obj, onGround: true, holder: null, homeX: c.x, homeZ: c.z, lift });
     obj.position.set(c.x, ground.y(c.x, c.z) + lift, c.z);
-    scene.add(obj);
+    scene.add(obj); // (at home it lies where the world put it)
     items.push(item);
     byId.set(c.id, item);
     return item;
   }
   for (const c of list ?? []) make(c);
 
-  function place(/** @type {CarryItem} */ item, /** @type {number} */ x, /** @type {number} */ z) {
+  function place(/** @type {CarryItem} */ item, /** @type {number} */ x, /** @type {number} */ z, from = /** @type {number} */ (-Infinity)) {
     item.onGround = true;
     item.holder = null;
     leaveMouth(item.mesh);
-    item.mesh.position.set(x, ground.y(x, z) + item.lift, z);
+    item.mesh.position.set(x, hooks.rest(scene, x, z, Math.max(from, ground.y(x, z)), items.map((i) => i.mesh)) + item.lift, z);
     item.mesh.quaternion.identity();
     item.mesh.visible = true;
   }
@@ -213,9 +214,9 @@ export function createCarryables(/** @type {THREE.Object3D} */ scene, /** @type 
       it.holder = holder ?? null;
       it.mesh.visible = !!holder;
     },
-    placeAt(/** @type {string} */ id, /** @type {number} */ x, /** @type {number} */ z) {
+    placeAt(/** @type {string} */ id, /** @type {number} */ x, /** @type {number} */ z, /** @type {number | undefined} */ y = undefined) {
       const it = byId.get(id);
-      if (it) place(it, x, z);
+      if (it) place(it, x, z, y);
     },
     // Off the ground and held by nobody visible (a keepsake already in the den).
     take(/** @type {string} */ id) {

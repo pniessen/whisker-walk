@@ -5,6 +5,10 @@ import { readFileSync } from 'node:fs';
 import { climbBudget, canReach, SURE_CLAWS_ID } from '../src/climbing.js';
 import { JOURNAL_TYPES, CATALOG, createProgression } from '../src/progression.js';
 import { stubCanvasDocument } from './helpers/canvas.js';
+import { setDadShow } from '../src/world/dadshow.js';
+
+// This file pins each place itself. "The Dad Show" signs (src/world/dadshow.js) are off here; their exact cost is pinned in the places' contracts.
+setDadShow(false);
 
 // The Fairground: the place (docs/superpowers/specs/2026-11-18-fairground-design.md).
 // Step 1 built it as files only; step 2 copied FAIR_REGISTRATION's rows into

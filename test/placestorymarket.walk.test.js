@@ -1,8 +1,8 @@
 // The Market story played through by a bot on a real walk (src/placestory/market/): both routes, the keys, the boards, the
 // lunch, the flag, the collar, a walk begun again, rooms, the stallholders' manners, and what it draws.
-import { describe, it, expect, beforeAll, beforeEach, afterEach } from 'vitest';
+import { describe, it, expect, beforeAll, beforeEach, afterEach, vi } from 'vitest';
 import * as THREE from 'three';
-import { walkHarness, areas, fakeDocument } from './helpers/walkharness.js';
+import { walkHarness, areas, fakeDocument, anything } from './helpers/walkharness.js';
 import { loadPlaceStory } from '../src/placestory/hook.js';
 import { createInteractions } from '../src/game/interactions.js';
 import { createInteractActions } from '../src/game/interactactions.js';
@@ -28,7 +28,8 @@ beforeAll(async () => {
 beforeEach(() => { globalThis.document = fakeDocument(); });
 afterEach(() => { delete globalThis.document; });
 
-const atMarket = (save = () => {}) => walkHarness({
+const atMarket = (save = () => {}, audio = undefined) => walkHarness({
+  audio,
   save: (p) => { p.addPoints(9999); p.state.unlocked.areas.push('market'); p.setArea('market'); save(p); },
 });
 
@@ -288,6 +289,50 @@ describe('the story, played through', () => {
     b.offerAt('toys');
     expect(b.held()).toBe('short ribbon');
     b.end();
+  }, 90_000);
+
+  it('the cheese seller eats his lunch once she has gone off: the plate turns to crumbs and a small tick sounds for each of three bites', () => {
+    const ticks = { n: 0 };
+    const b = bot(atMarket(() => {}, anything({ tick: () => { ticks.n++; } })));
+    toKeys(b, 'ribbon');
+    fitKey(b);
+    b.take('wedge', 'thick wedge');
+    b.offerAt('butcher');
+    b.go(offerSpot('cheese'));
+    b.frames(0.5);
+    expect(b.session.scene.getObjectByName('marketStory:cheese').children[0].name).toBe('marketStory:want:lunch');
+    b.go({ x: 0, z: 6 });
+    expect(b.rec().flags & FLAG.LUNCH).toBeTruthy();
+    expect(b.session.scene.getObjectByName('marketStory:cheese').children[0].name).toBe('marketStory:want:crumbs');
+    expect(ticks.n).toBe(1); // the first bite
+    b.frames(3);
+    expect(ticks.n).toBe(3);
+    b.frames(2);
+    expect(ticks.n).toBe(3); // and he is done
+    b.end();
+  }, 90_000);
+
+  it('the cheese seller\'s arm swings three times at his lunch, and holds still under reduced motion (the in-game switch or the device)', () => {
+    const swing = (settingsValues, device) => {
+      if (device) vi.stubGlobal('matchMedia', (q) => ({ matches: q === '(prefers-reduced-motion: reduce)', addEventListener() {}, removeEventListener() {} }));
+      const h = walkHarness({ settingsValues, save: (p) => { p.addPoints(9999); p.state.unlocked.areas.push('market'); p.setArea('market'); p.savePlaceStory((st) => { st.placeStories = { market: { step: 4, done: 0, flags: FLAG.FITTED | FLAG.BOARD_BUTCHER, keeps: 0, best: [0, 0, 0, 0], time: [0, 0, 0, 0], slot: [0, 0, 5, 0, 0, 0, 0, 0] } }; return true; }); } });
+      const b = bot(h);
+      const arm = b.session.market.keepers.cheese.arm;
+      b.go(offerSpot('cheese'));
+      b.frames(0.5);
+      const rest = arm.rotation.z;
+      b.go({ x: 0, z: 6 });
+      expect(b.rec().flags & FLAG.LUNCH).toBeTruthy();
+      let most = 0;
+      for (let i = 0; i < 3 / DT; i++) { b.frames(); most = Math.max(most, Math.abs(arm.rotation.z - rest)); }
+      b.end();
+      vi.unstubAllGlobals();
+      globalThis.document = fakeDocument();
+      return most;
+    };
+    expect(swing({}, false)).toBeGreaterThan(1);
+    expect(swing({ reducedMotion: true }, false)).toBeLessThan(0.3);
+    expect(swing({}, true)).toBeLessThan(0.3);
   }, 90_000);
 
   it('a seller she needs sighs over his broken thing when she is stuck, and says nothing', () => {

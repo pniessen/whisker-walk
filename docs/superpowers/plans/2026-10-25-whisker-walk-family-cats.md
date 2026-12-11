@@ -18,7 +18,7 @@
 - Commit trailer, exactly: `Co-Authored-By: Claude Opus 5 <noreply@anthropic.com>`
 - No SQL. Never commit on `main`; never push or merge.
 - Match the surrounding code: dense explanatory comments where the file already has them, same naming idiom.
-- The players are 11 and 9. Anything Rosa-related is short and kind.
+- The players are children. Anything Rosa-related is short and kind.
 - The model is deterministic (no `Math.random`) and every breed has a mesh ceiling in `test/catmodel.test.js`.
 
 ## Review Focus

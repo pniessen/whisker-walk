@@ -22,6 +22,7 @@ import * as P from './jungleplan.js';
 import { createPromptArbiter } from './promptarbiter.js';
 import { ST } from './junglestages.js';
 import { carryAt, leaveMouth } from '../carrylook.js';
+import { cuesOn } from '../cues.js';
 
 export const RING = Object.freeze({ secs: 6, bubble: 4, points: 30 }); // how long the meow's ring and the picture stay
 export const TABLE_LOOK = Object.freeze({ halo: 2.4, haloHigh: 0.55, rise: 1.2 });
@@ -227,6 +228,8 @@ export function createMossy(ctx) {
   ring.name = 'jungle:meowRing';
   const goalMark = goalPillar(scene); // ?cues=1: the one Pillar stands for the ring and its column; the trail of motes stays
   if (goalMark) ring.geometry.setDrawRange(20, RING.points - 20);
+  let intro = /** @type {ReturnType<typeof import('./jungleclarity.js').createIntroMarks> | null} */ (null); // ?cues=1: Mossy's Pillar and the first mango's Twinkle
+  if (cuesOn()) import('./jungleclarity.js').then((m) => { if (!disposed) intro = m.createIntroMarks(scene, { reduced: reducedMotion }); }, () => {});
   const objects = [group, ...scenery, ...fruits, ...glints, halo, bubble.sprite, ring];
   for (const o of objects) scene.add(o);
 
@@ -346,7 +349,7 @@ export function createMossy(ctx) {
   }
 
   return {
-    get state() { return { clock, carrying, mossy: { ...mossy }, record: rec(), fruitModes: FR.map((f) => fruitMode(f.id)), bubble: bubble.icon, lit }; },
+    get state() { return { clock, carrying, mossy: { ...mossy }, record: rec(), fruitModes: FR.map((f) => fruitMode(f.id)), bubble: bubble.icon, lit, marks: intro?.ids ?? [] }; },
     get mossy() { return mossy; },
     get group() { return group; },
     get fruits() { return fruits; },
@@ -442,6 +445,8 @@ export function createMossy(ctx) {
       } else bubble.sprite.visible = false;
 
       placeRing(t, catPos, session);
+      const mango = FR[0], toFetch = !!mango && wanted() === 0 && carrying === null;
+      intro?.update(step, catPos, r.step < M.STEP.met ? { x: mossy.x, y: S.TABLE.y, z: mossy.z } : null, toFetch ? { x: mango.x, y: P.jungleY(mango.x, mango.z) + mango.y, z: mango.z } : null);
       if (clock - goalAt > 0.5) { goalCur = null; goalAt = clock; }
     },
     dispose() {
@@ -449,6 +454,7 @@ export function createMossy(ctx) {
       disposed = true;
       offMeow?.();
       goalMark?.dispose();
+      intro?.dispose();
       carrying = null; // a fruit in her mouth when the walk ends is not kept: the next walk finds it under the tree
       bubble.dispose();
       for (const o of objects) {

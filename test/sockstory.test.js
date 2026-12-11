@@ -17,7 +17,9 @@ import { build as buildHood } from '../src/world/neighborhood.js';
 import { propsFor } from '../src/propsets.js';
 import { inYard, dogNotices } from '../src/dogs.js';
 import { ERRAND_SPOTS } from '../src/errands/spots.js';
-import { FLAG, readState, MOUTH } from '../src/placestory/neighborhood/rules.js';
+import { FLAG, readState, MOUTH, show } from '../src/placestory/neighborhood/rules.js';
+import { sockCue } from '../src/placestory/neighborhood/cue.js';
+import { setCuesForced } from '../src/cues.js';
 import * as L from '../src/placestory/neighborhood/layout.js';
 import { homeOf } from '../src/placestory/neighborhood/scene.js';
 import { stubMesh } from '../src/placestory/neighborhood/props.js';
@@ -433,6 +435,69 @@ describe('what the world answers with', () => {
     }
     b.end();
   }, 90_000);
+
+  it('the wool she sets down is a patch on the lawn and a sound; ending the wait is a burst, a chime and a call back (?cues on)', () => {
+    const b = bot(atHome());
+    clues(b);
+    const e = ears(b);
+    const who = 'squirrel', at = L.PATCHES[who];
+    expect(b.object(`woolPatch:${who}`).visible).toBe(false);
+    b.go(at);
+    e.clear();
+    b.press('E — hook a strand of wool here');
+    const wool = b.object(`woolPatch:${who}`);
+    expect(wool.visible).toBe(true);
+    wool.geometry.computeBoundingBox();
+    expect(wool.geometry.boundingBox.getCenter(new THREE.Vector3()).distanceTo(new THREE.Vector3(at.x, 0.05, at.z))).toBeLessThan(0.3);
+    expect(e.heard).toContain('trill');
+    for (const other of L.SUSPECTS.filter((w) => w !== who)) { b.go(L.PATCHES[other]); b.press('E — hook a strand of wool here'); }
+    b.go(FAR);
+    b.frames(L.AWAY_S - 1);
+    e.clear();
+    b.frames(2);
+    expect(b.has(FLAG.STUB_DOG | FLAG.STUB_SQUIRREL | FLAG.STUB_MOUSE)).toBe(true);
+    expect(e.heard).toContain('chime');
+    for (const w of L.SUSPECTS) { expect(e.puffs.some((q) => by(L.PATCHES[w])(q) && q.y < 1)).toBe(true); expect(b.object(`woolPatch:${w}`).visible).toBe(false); }
+    const c = sockCue({ st: readState(b.rec()), lying: ['stub-dog', 'stub-squirrel', 'stub-mouse'], fetched: false, following: false, canOpen: false }, FAR, { watching() {}, everybody() {} });
+    expect(c.key).toBe('stub');
+    expect(c.take).toHaveLength(3);
+    expect(c.take.some(by(L.PATCHES.mouse))).toBe(true);
+    expect(c.caller).toBeTruthy();
+    b.end();
+  }, 90_000);
+
+  it('?cues=0: no wool patch, no burst, no chime when the wait ends', () => {
+    setCuesForced(false);
+    try {
+      const b = bot(atHome());
+      clues(b);
+      const e = ears(b);
+      traps(b);
+      for (const w of L.SUSPECTS) expect(b.object(`woolPatch:${w}`).visible).toBe(false);
+      b.go(FAR);
+      b.frames(L.AWAY_S + 1);
+      expect(e.heard).not.toContain('chime');
+      expect(e.puffs.filter((q) => q.y < 1)).toEqual([]); // (the cue engine, loaded before the flag went off, answers higher up)
+      b.end();
+    } finally { setCuesForced(null); }
+  }, 90_000);
+
+  it('what the woman does with a stub is as it always was (a table of show())', () => {
+    const got = [];
+    for (const mouth of ['', 'stub-dog', 'stub-squirrel', 'stub-mouse', 'pompom', 'sock1']) {
+      for (const named of [0, 1024]) {
+        for (const trail of [0, 1, 2]) {
+          const r = show({ flags: named | 7, mouth, trail, open: 0 });
+          got.push(r ? [mouth, named, trail, r.result, r.st.mouth, r.st.flags, r.st.trail] : [mouth, named, trail, null]);
+        }
+      }
+    }
+    const rows = [['stub-dog', 0, 0, 'wrong', '', 519, 1], ['stub-dog', 0, 1, 'wait', 'stub-dog', 7, 1], ['stub-dog', 0, 2, 'wait', 'stub-dog', 7, 2],
+      ['stub-squirrel', 0, 0, 'wrong', '', 519, 2], ['stub-squirrel', 0, 1, 'wait', 'stub-squirrel', 7, 1], ['stub-squirrel', 0, 2, 'wait', 'stub-squirrel', 7, 2],
+      ['stub-mouse', 0, 0, 'right', '', 1031, 0], ['stub-mouse', 0, 1, 'wait', 'stub-mouse', 7, 1], ['stub-mouse', 0, 2, 'wait', 'stub-mouse', 7, 2]];
+    expect(got.filter((r) => r[3] !== null)).toEqual(rows);
+    expect(got.filter((r) => r[3] === null)).toHaveLength(27);
+  });
 
   it('not yet: a shrug, two falling notes, and dust along the trail to follow first', () => {
     const b = bot(atHome());

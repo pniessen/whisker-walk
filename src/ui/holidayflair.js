@@ -6,37 +6,35 @@
 // Equal treatment (D24): one strip, one greeting, one badge and one tint for each holiday, the same size and place. On the
 // days two holidays overlap the home shows the NEARER one (the one whose own day is closer: Christmas is 25 Dec, Hanukkah
 // its first night; a tie goes to the one that began first) and the Menu header says both, the shown one first.
-import { HOLIDAY_IDS, holidayOn, holidayWindow, nightOf, hanukkahFirstNight } from '../holidays.js';
+import { HOLIDAY_IDS, holidayOn, holidayWindow, holidayOwnDay, nightOf } from '../holidays.js';
 import { escapeHtml } from '../escapehtml.js';
 
 const DAY = 86400000;
 const startOfDay = (t) => { const d = new Date(t); return new Date(d.getFullYear(), d.getMonth(), d.getDate()).getTime(); };
 
-// The day a holiday is "on" for the nearer-holiday rule: Christmas Day, or Hanukkah's first night. Winter Lights has none.
-function ownDay(id, year) {
-  if (id === 'christmas') return new Date(year, 11, 25).getTime();
-  const [y, m, d] = hanukkahFirstNight(year);
-  return new Date(y, m - 1, d).getTime();
-}
+// The live calendar; a test hands pickHoliday its own over future ids (the rule is one, the rows are data).
+const LIVE = { ids: HOLIDAY_IDS, on: holidayOn, window: holidayWindow, ownDay: holidayOwnDay };
 
-// Which holiday the home shows: { id, other, night }, or null (nothing in its window, or Off). `pick` is the Settings
-// choice: 'auto', 'christmas', 'hanukkah' or 'off'. A chosen holiday that is not in its window falls back to Automatic.
-// Winter Lights, the shared umbrella, shows only when neither Christmas nor Hanukkah is in its window.
-export function pickHoliday(pick = 'auto', now = new Date()) {
+// Which holiday the home shows: { id, other, others, night }, or null (nothing in its window, or Off). `pick` is the Settings
+// choice: 'auto', 'off' or any listed holiday id; a chosen holiday that is not in its window falls back to Automatic.
+// Open holidays rank by the distance of their own day (holidays.js holidayOwnDay), a tie going to the one that began first.
+// `others` is every other open holiday in that order (the Menu names up to three); `other` is the first of them, or null.
+// Winter Lights, the shared umbrella, shows only when no other holiday is in its window.
+export function pickHoliday(pick = 'auto', now = new Date(), cal = LIVE) {
   if (pick === 'off') return null;
-  const on = HOLIDAY_IDS.filter((id) => id !== 'winter' && holidayOn(id, now));
+  const on = cal.ids.filter((id) => id !== 'winter' && cal.on(id, now));
+  const t = startOfDay(now), y = new Date(now).getFullYear();
+  // Days to the nearest own day (this year's, last year's or next year's: a window can cross New Year), counted in whole days.
+  const far = (h) => Math.min(...[y - 1, y, y + 1].map((yy) => { const d = cal.ownDay(h, yy); return d === null ? Infinity : Math.abs(Math.round((d - t) / DAY)); }));
+  const began = (h) => { for (const yy of [y, y - 1]) { const w = cal.window(h, yy); if (w && t >= w.from && t < w.to) return w.from; } return 0; };
+  const ranked = [...on].sort((a, b) => far(a) - far(b) || began(a) - began(b));
   let id;
-  if ((pick === 'christmas' || pick === 'hanukkah') && on.includes(pick)) id = pick;
-  else if (on.length === 1) id = on[0];
-  else if (on.length > 1) {
-    const t = startOfDay(now), y = new Date(now).getFullYear();
-    const far = (h) => Math.abs(ownDay(h, y) - t);
-    const began = (h) => /** @type {{ from: number }} */ (holidayWindow(h, y)).from;
-    id = [...on].sort((a, b) => far(a) - far(b) || began(a) - began(b))[0];
-  } else if (holidayOn('winter', now)) id = 'winter';
+  if (pick !== 'auto' && on.includes(pick)) id = pick;
+  else if (ranked.length) id = ranked[0];
+  else if (cal.on('winter', now)) id = 'winter';
   else return null;
-  const other = on.find((h) => h !== id) ?? null;
-  return { id, other, night: nightOf(now) };
+  const others = ranked.filter((h) => h !== id);
+  return { id, other: others[0] ?? null, others, night: nightOf(now) };
 }
 
 // The greeting line, plain words, the same in both word sets.
@@ -118,7 +116,7 @@ export function mountFlair(root, { pick = 'auto', reduced = false, now = new Dat
   if (!doc || !hol) return false;
   addStyle(doc);
   doc.documentElement.classList.toggle('hf-still', !!reduced);
-  const { id, other, night } = hol;
+  const { id, others, night } = hol;
   const top = root.querySelector('.dr-top');
   if (top && !top.classList.contains('hf-on')) {
     top.classList.add('hf-on');
@@ -142,7 +140,7 @@ export function mountFlair(root, { pick = 'auto', reduced = false, now = new Dat
     menu.classList.add('hf-menu'); menu.dataset.hf = id;
     const line = doc.createElement('p');
     line.className = 'hf-menu-line';
-    line.innerHTML = escapeHtml(greeting(id, night)) + (other ? ` ${escapeHtml(greeting(other, night))}` : '');
+    line.innerHTML = escapeHtml(greeting(id, night)) + others.slice(0, 3).map((o) => ` ${escapeHtml(greeting(o, night))}`).join('');
     menu.querySelector('h2')?.after(line);
   }
   return true;

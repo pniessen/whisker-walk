@@ -386,3 +386,12 @@ describe('each place\'s own budget row with the decor on it', () => {
     });
   }
 });
+
+describe('C0: the Settings choice list follows the listed ids', () => {
+  it('Automatic, every listed holiday except the Winter Lights umbrella, then Off; today the three it always was', async () => {
+    const { HOLIDAY_DECOR } = await import('../src/settings.js');
+    const { HOLIDAY_IDS } = await import('../src/holidays.js');
+    expect(HOLIDAY_DECOR).toEqual(['auto', ...HOLIDAY_IDS.filter((id) => id !== 'winter'), 'off']);
+    expect(HOLIDAY_DECOR).toEqual(['auto', 'christmas', 'hanukkah', 'off']);
+  });
+});

@@ -124,7 +124,7 @@ describe('the everyday set is whole, and is in every build', () => {
       expect(phrase('landmark.island.ring')).toBe('the stone ring under the old ash');
       expect(ISLAND.name).toBe('The Still Island');
       expect({ ...words().BADGE_WORDS }).toEqual({ woods: 'oak leaf', moor: 'heather sprig', river: 'reed', pines: 'pine cone', gorge: 'crag' });
-      expect(gameTitle('canon')).toBe('Whisker Walk 2');
+      expect(gameTitle('canon')).toBe('Whisker Walk');
     });
   });
 

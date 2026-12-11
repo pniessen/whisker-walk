@@ -210,6 +210,7 @@ export function humNote(audio, stone = 0, ratio = 1, delay = 0, /** @type {{ lev
   return true;
 }
 
+const takeAt = S.STONES.map(() => ({ x: 0, y: 0, z: 0 })); // one point per stone's mark, filled anew each frame (a Twinkle only copies it)
 // createLumi(ctx) -> { promptAt, interact, credit, update, goal, state, dispose }
 // ctx: { scene, progression, audio, reducedMotion, colliders }
 /** @param {{ scene: THREE.Scene, progression?: { state?: { crystal?: unknown }, addPoints?: (n: number) => void, recordSighting?: Function } | null, audio?: { chime?: Function, getContext?: Function, isMuted?: Function, getMaster?: Function } | null, reducedMotion?: boolean, colliders?: unknown, jobFlags?: { lumi?: { on?: boolean, yaw: number, glow: number, to?: { x: number, z: number } | null, x?: number, z?: number, yawNow?: number } }, send?: Function }} ctx */
@@ -357,7 +358,7 @@ export function createLumi(ctx) {
       gl.position.set(x, y + 0.5, z);
       gl.material.opacity = reducedMotion ? 0.75 : 0.45 + 0.4 * Math.sin(t * 3.1 + i * 2);
     }
-    if (takes) { takes.set(`stone${i}`, gl.visible ? { x, y, z } : null); gl.visible = false; }
+    if (takes) { const p = takeAt[i]; p.x = x; p.y = y; p.z = z; takes.set(`stone${i}`, gl.visible ? p : null); gl.visible = false; }
   }
 
   /** @param {number} t @param {{ x: number, y: number, z: number } | null} catPos */

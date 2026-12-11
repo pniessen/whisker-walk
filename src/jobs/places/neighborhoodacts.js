@@ -26,7 +26,7 @@ const BIRD_SCALE = 2.7; // a garden bird is a hand span: this one is about 50 cm
 const SQUIRREL_SCALE = 4;
 const TRAY_Y = 1.48;
 const FLOOR = 0; // the feeder group's own ground level (the group is placed on the ground)
-const BAG_LIFT = 0.17; // the bag in the squirrel's arms, in the squirrel group's own frame
+const BAG_LIFT = 0.115; // the bag in the squirrel's arms, in the squirrel group's own frame
 
 function solid(/** @type {import('../../types/jobs.js').MeshPart[]} */ parts, /** @type {string} */ name) {
   const mesh = new THREE.Mesh(bake(parts), litMaterial(0xffffff, { vertexColors: true, side: THREE.DoubleSide }));

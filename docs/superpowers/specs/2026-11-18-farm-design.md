@@ -8,7 +8,7 @@ owner asked for a new adventure area and chose a farm because "interacting with
 other typical farm animals will be interesting". A farm is the game's own
 place: it is in both editions and reads the same under both word sets.
 
-Players: a girl of 11 and a boy of 9, and soon the public.
+Players: two children, and soon the public.
 
 ## Owner decisions (2026-11-18)
 
@@ -125,7 +125,7 @@ the owner, who approves looks from pictures.
 
 - Performance: stay inside a budget no larger than the Docks' (600 meshes /
   500 casters / 90k triangles) and aim well below it; older iPads matter.
-- Text for a 9-year-old reader. No series words anywhere (the area is shared
+- Text for a young reader reader. No series words anywhere (the area is shared
   by both word sets); the borrowed-word tests must pass untouched.
 - Offline-first: nothing at the Farm contacts the database.
 - "On" series snapshots and the cat shape fixtures stay byte-identical.

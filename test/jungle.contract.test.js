@@ -2153,3 +2153,67 @@ describe('lodge: house and roof detail', () => {
     expect(box.min.y).toBeGreaterThan(__d3.jungleY(__d3.STEPS.x, __d3.LODGE.z1 + 3) - 0.2);
   });
 });
+
+// Clarity pass (story-jungle, step 1): Mossy and the first mango are marked from the way in, and a carried mango rides in front of the cat.
+describe('clarity: the Rain Supper is seen from the way in', () => {
+  const lifeP = import('../src/world/junglelife.js'), storyP = import('../src/world/junglestory.js'), cuesP = import('../src/cues.js');
+  const progP = import('../src/progression.js'), storeP = import('./helpers/storage.js'), carryP = import('../src/carrylook.js');
+  afterEach(async () => (await cuesP).setCuesForced(null));
+  const make = async (forced) => {
+    const [{ createMossy }, { createProgression }, { memoryStorage }, { setCuesForced }] = await Promise.all([lifeP, progP, storeP, cuesP]);
+    setCuesForced(forced);
+    const scene = new __s0.Scene();
+    const progression = createProgression(memoryStorage());
+    const m = createMossy({ scene, progression, reducedMotion: false, send: () => {} });
+    const tick = (cat) => m.update(0.05, 1, cat, null, { cat: { rotation: { y: 0 } } });
+    tick({ x: -6, y: 0.55, z: 25 });
+    await new Promise((r) => setTimeout(r, 50)); // the marks' code is fetched with the flag on
+    tick({ x: -6, y: 0.55, z: 25 });
+    return { m, scene, tick, progression };
+  };
+  it('at the start a Pillar stands on Mossy out of the veranda roof; once she is greeted a Twinkle marks the first mango', async () => {
+    const S = await storyP, { m, scene, tick } = await make(true);
+    expect(m.state.marks).toEqual(['mossy']);
+    const col = scene.getObjectByName('cue:pillar');
+    expect([col.position.x, col.position.z]).toEqual([S.MOSSY.start.x, S.MOSSY.start.z]);
+    const top = col.position.y + col.children[0].scale.y * 5; // five bands of 24 / 5 m
+    expect(top).toBeGreaterThan(__d3.LODGE.roofY + __d3.LODGE_ROOF.rise);
+    const nearM = { x: S.MOSSY.start.x - 1.6, y: 0.55, z: S.MOSSY.start.z };
+    tick(nearM); m.promptAt(nearM); m.interact(); tick(nearM);
+    expect(m.state.marks).toEqual(['mango']);
+    const star = scene.getObjectByName('cue:twinkle');
+    expect(star.position.x).toBe(S.FRUITS[0].x); expect(star.position.z).toBe(S.FRUITS[0].z);
+    expect(star.position.y).toBeGreaterThan(__d3.jungleY(S.FRUITS[0].x, S.FRUITS[0].z));
+    expect(star.visible).toBe(false); // the grove is far from the veranda: a far target keeps only the pin (owner 2026-12-10)
+    tick({ x: S.FRUITS[0].x + 3, y: 0, z: S.FRUITS[0].z });
+    expect(star.visible).toBe(true);
+  });
+  it('the Pillar goes when she is greeted, the Twinkle when the mango is in her mouth; ?cues=0 draws neither', async () => {
+    const { m, tick } = await make(true);
+    const S = await storyP;
+    const nearM = { x: S.MOSSY.start.x - 1.6, y: 0.55, z: S.MOSSY.start.z }, nearF = { x: S.FRUITS[0].x + 0.8, y: 0, z: S.FRUITS[0].z };
+    tick(nearM);
+    expect(m.promptAt(nearM)).toBeTruthy(); m.interact();
+    tick(nearF);
+    expect(m.state.marks).toEqual(['mango']);
+    expect(m.promptAt(nearF)).toBeTruthy(); m.interact();
+    tick(nearF);
+    expect(m.state.marks).toEqual([]);
+    const off = await make(false);
+    expect(off.m.state.marks).toEqual([]);
+    expect(off.scene.getObjectByName('cue:pillar')).toBeUndefined(); expect(off.scene.getObjectByName('cue:twinkle')).toBeUndefined();
+  });
+  it('a carried mango is in front of the cat, for yaw 0, pi/2 and pi (a bare cat and one with a head)', async () => {
+    const { carryAt } = await carryP;
+    for (const yaw of [0, Math.PI / 2, Math.PI]) {
+      const fwd = { x: -Math.sin(yaw), z: -Math.cos(yaw) };
+      const mango = new __s0.Object3D();
+      carryAt(mango, { cat: { rotation: { y: yaw } } }, { x: 3, y: 0, z: 4 });
+      expect((mango.position.x - 3) * fwd.x + (mango.position.z - 4) * fwd.z).toBeGreaterThan(0.3);
+      const cat = new __s0.Group(), head = new __s0.Object3D(), mango2 = new __s0.Object3D();
+      cat.position.set(3, 0, 4); cat.rotation.y = yaw; head.position.set(0, 0.5, -0.3); cat.add(head); cat.userData.parts = { head };
+      carryAt(mango2, { cat }, { x: 3, y: 0, z: 4 });
+      expect((mango2.position.x - 3) * fwd.x + (mango2.position.z - 4) * fwd.z).toBeGreaterThan(0.3);
+    }
+  });
+});
