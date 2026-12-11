@@ -58,6 +58,35 @@
    ],
    "pageErrors": [],
    "error": null
+  },
+  {
+   "n": 3,
+   "date": "2026-12-11",
+   "result": "stuck",
+   "stuck": [
+    0
+   ],
+   "why": "",
+   "done": false,
+   "actions": 40,
+   "steps": [],
+   "barriers": [
+    {
+     "step": 0,
+     "kind": "find",
+     "meant": null,
+     "think": "Maybe the black cat wants something.",
+     "see": "A black cat to the left.",
+     "screen": "WORDS ON THE SCREEN:\n- 565\n- The Jungle Lodge\n- ○ Play with a yarn ball\n- The yarn ball is in the ferns. Bat it 4 times.\n- ○ Visit 2 special places — 0/2\n- ○ Take 2 photos — 0/2\n- ←↑↓→/WASD move · Space jump · E do it · V meow · C photo · Esc pause\n- 🦘\n- 🌊\n- 👃\n- 🐱\n\nSOUNDS SINCE YOUR LAST TURN:\n- (none)",
+     "tries": "hold a+s 1.2, hold a 0.8, turn left 90, hold w 3, turn right 90, hold w 3.5, hold a 1, press e, hold w+d 1.5, turn left 35",
+     "picture": "jungle-day-umbrella-step1.jpg",
+     "gate": [],
+     "holding": null,
+     "otherJob": null
+    }
+   ],
+   "pageErrors": [],
+   "error": null
   }
  ]
 }
