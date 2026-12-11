@@ -6,6 +6,7 @@ import { createHash } from 'node:crypto';
 import { readdirSync, readFileSync } from 'node:fs';
 import { readSource } from './helpers/readsrc.js';
 import { SALTS } from '../src/cat/salts.js';
+import { triangles, PRESETS } from './helpers/catfingerprint.js';
 import { SCRATCH } from '../src/cat/sitscratch.js';
 import { IDLE, slotEvent, eventValues, drift, idleClock, installIdleLife } from '../src/cat/idlelife.js';
 import { WIPE } from '../src/cat/pawwipe.js';
@@ -57,6 +58,7 @@ describe('the channel salts (src/cat/salts.js)', () => {
       breath: 11, blink: 23, earL: 37, earR: 41, glance: 53, curl: 67, root: 71, twitch: 83, shift: 97, rate: 101, sneeze: 109, scratch: 150, napEar: 340,
       askTilt: 131, askPaw: 137, tailSwish: 211, tailFlick: 212, headGlance: 227, headRollDrift: 228, headTilt: 160,
       watchTip: 320, watchTipDrift: 321, // added with the watching tail tip
+      lick: 333, // added with the lip-lick
     });
     expect(Object.isFrozen(SALTS)).toBe(true);
   });
@@ -596,6 +598,111 @@ describe('the ear seam (userData.earShare)', () => {
       animateCat(cat, state, 4.1, speed, true);
       const e = ear(cat);
       expect([e[0], e[1], e[3], e[4]]).toEqual([b.x, b.y, b.xr, b.yr]);
+    }
+  });
+});
+
+describe('the lip-lick after a meal (src/cat/liplick.js)', () => {
+  const DT = 0.02;
+  const tongueOf = (cat) => cat.userData.parts.head.children.find((c) => c.name === 'tongue');
+  const seeded = (seed, breed = 'tabby') => { const c = buildCat(breed); c.userData.idleSeed = seed; return c; };
+  // eats (or drinks) for `secs` from `from` in the 'sniff' pose, then stands: returns the standing frames' tongue and pose
+  const run = (cat, { kind = 'eat', secs = 3, after = 3, speed = () => 0, rm = false, from = 5 } = {}) => {
+    const end = from + secs, frames = [];
+    for (let t = from; t < end - 1e-9; t += DT) { cat.userData.restKind = kind; cat.userData.restT = t - from; animateCat(cat, 'sniff', t, 0, rm); }
+    for (let q = 0; q <= after + 1e-9; q += DT) {
+      cat.userData.restKind = null; cat.userData.restT = undefined;
+      animateCat(cat, 'follow', end + q, speed(q), rm);
+      const m = tongueOf(cat), { head, underside } = cat.userData.parts;
+      frames.push({ q, shown: !!m?.visible, hx: head.rotation.x, us: underside?.scale.y, mesh: m });
+    }
+    return frames;
+  };
+  const startOf = (frames) => frames.find((f) => f.shown)?.q;
+  const SEEDS = [29, 30, 31, 32, 33, 34, 35, 36, 37, 38]; // ten seeds whose first meal's coin shows the 3 in 4 (7 of them lick)
+  const lickSeed = (breed = 'tabby') => SEEDS.find((x) => startOf(run(seeded(x, breed))) !== undefined);
+
+  it('follows about 3 meals in 4: a 3 s meal gives a lick in 7 to 8 of 10 seeds, its tongue out by 0.35 s', () => {
+    const got = SEEDS.map((s) => startOf(run(seeded(s)))).filter((q) => q !== undefined);
+    expect(got.length).toBeGreaterThanOrEqual(7);
+    expect(got.length).toBeLessThanOrEqual(8);
+    for (const q of got) expect(q).toBeLessThanOrEqual(0.4);
+  });
+  it('lasts 1.6 s: the tongue shows only between 0.15 s and 1.15 s, the throat swells once, and it is hidden at the end', () => {
+    const s = lickSeed(), cat = seeded(s);
+    const f = run(cat), shown = f.filter((x) => x.shown), base = run(seeded(s), { kind: 'drink' });
+    expect(shown[0].q).toBeGreaterThanOrEqual(0.15);
+    expect(shown.at(-1).q).toBeLessThanOrEqual(1.17);
+    expect(f.filter((x) => x.q > 1.2).some((x) => x.shown)).toBe(false);
+    expect(tongueOf(cat).visible).toBe(false);
+    let swell = 0;
+    f.forEach((x, i) => { swell = Math.max(swell, x.us - base[i].us); if (x.q < 1.1 || x.q > 1.5) expect(Math.abs(x.us - base[i].us)).toBeLessThan(1e-9); });
+    expect(swell).toBeGreaterThan(0.02);
+  });
+  it('is none after a drink, none after a 1 s rest, none if she moves in the first second, none in reduced motion, none for Hagrid', () => {
+    for (const s of SEEDS) {
+      expect(startOf(run(seeded(s), { kind: 'drink' }))).toBeUndefined();
+      expect(startOf(run(seeded(s), { secs: 1 }))).toBeUndefined();
+      expect(startOf(run(seeded(s), { speed: (q) => (q < 1.05 ? 1.5 : 0) }))).toBeUndefined();
+      expect(startOf(run(seeded(s), { rm: true }))).toBeUndefined();
+      const hag = buildCat('hagrid'); hag.userData.idleSeed = s;
+      expect(startOf(run(hag))).toBeUndefined();
+    }
+  });
+  it('is dropped, and not resumed, when she moves in the middle of it', () => {
+    const f = run(seeded(lickSeed()), { speed: (q) => (q > 0.6 && q < 0.8 ? 1.5 : 0) });
+    expect(f.filter((x) => x.q > 0.8).some((x) => x.shown)).toBe(false);
+    expect(f.some((x) => x.shown)).toBe(true);
+  });
+  it('leaves the cat as it is at q = 0 and at q = 1.6 (the tongue hidden)', () => {
+    const s = lickSeed(), a = run(seeded(s)), b = run(seeded(s), { kind: 'drink' });
+    for (const q of [0, 1.6, 1.62, 2]) {
+      const i = a.findIndex((x) => Math.abs(x.q - q) < 1e-6);
+      expect(a[i].shown).toBe(false);
+      expect(a[i].hx).toBe(b[i].hx);
+      expect(a[i].us).toBe(b[i].us);
+    }
+  });
+  it('keeps the tongue inside a 6 cm box in front of the mouth', () => {
+    const cat = seeded(lickSeed()), got = new THREE.Box3(), box = new THREE.Box3().setFromCenterAndSize(new THREE.Vector3(0, -0.09, -0.235), new THREE.Vector3(0.12, 0.12, 0.12));
+    for (let t = 5; t < 8; t += DT) { cat.userData.restKind = 'eat'; cat.userData.restT = t - 5; animateCat(cat, 'sniff', t, 0, false); }
+    cat.userData.restKind = null;
+    let seen = 0;
+    for (let q = 0; q <= 1.7; q += DT) {
+      animateCat(cat, 'follow', 8 + q, 0, false);
+      const m = tongueOf(cat);
+      if (!m?.visible) continue;
+      seen++;
+      m.updateMatrix();
+      m.geometry.computeBoundingBox();
+      got.copy(m.geometry.boundingBox).applyMatrix4(m.matrix); // in the head's frame
+      expect(box.containsBox(got)).toBe(true);
+    }
+    expect(seen).toBeGreaterThan(20);
+  });
+  it('waits 60 s between licks', () => {
+    const cat = seeded(lickSeed()), at = [];
+    for (let m = 0; m < 30; m++) { // a meal every 10 s for 5 minutes
+      const from = 5 + m * 10, s = startOf(run(cat, { secs: 3, after: 2, from }));
+      if (s !== undefined) at.push(from + 3 + s);
+    }
+    expect(at.length).toBeGreaterThan(2);
+    for (let i = 1; i < at.length; i++) expect(at[i] - at[i - 1]).toBeGreaterThanOrEqual(60 - 0.5);
+  });
+  it('stays inside the cat triangle caps for every breed once the tongue exists, and makes it once', () => {
+    for (const b of PRESETS) {
+      const c = seeded(lickSeed(b), b), f = run(c), mesh = tongueOf(c);
+      expect(mesh).toBeTruthy();
+      expect(f.every((x) => !x.shown || x.mesh === mesh)).toBe(true);
+      expect(triangles(c)).toBeLessThanOrEqual(10350);
+      const simple = buildCat(b, undefined, { simple: true }); simple.userData.idleSeed = lickSeed(b);
+      run(simple);
+      expect(triangles(simple)).toBeLessThanOrEqual(5500);
+      let n = 0; c.traverse(() => n++);
+      run(c, { from: 200 }); // a second meal, long after the cool-down: no second tongue
+      let n2 = 0; c.traverse(() => n2++);
+      expect(n2).toBe(n);
+      expect(tongueOf(c)).toBe(mesh);
     }
   });
 });
