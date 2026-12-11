@@ -41,3 +41,24 @@ Player actions: 40.
 - Last tries: turn left 60, hold w 1.2, hold w+d 0.7, press e, turn right 70, hold w 2, hold s+d 0.4, press e, press e, turn right 150
 - The judge could not move the game past this step.
 - Picture: ![barrier 1](../pictures/neighborhood-errand-brave-step1.jpg)
+
+## Run 3, 2026-12-11: stuck
+
+Job watched: `neighborhood-errand-brave`. Player: claude-sonnet-5-5 with only the screen, its words and sound captions. The job was NOT finished.
+
+Player actions: 40. 
+
+### Steps
+
+| Step | What it asks | Result | Actions |
+|---|---|---|---|
+| 1 | Find the trouble: walk up to whoever needs help, so the job starts | not finished when the session ended | 40 |
+
+### Barriers
+
+#### Barrier 1: step 1, Find the trouble: walk up to whoever needs help, so the job starts
+- The player believed: Jump up while walking.
+- The player saw: Box ahead.
+- Last tries: hold up 1, turn right 27, hold up 1.3, turn right 22, hold up 1.1, hold up 2.2, turn left 22, hold up 1.3, turn right 38, hold up+space 0.8
+- The judge could not move the game past this step.
+- Picture: ![barrier 1](../pictures/neighborhood-errand-brave-step1.jpg)
