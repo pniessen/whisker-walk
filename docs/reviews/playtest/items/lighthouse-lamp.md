@@ -1,0 +1,22 @@
+# lighthouse-lamp: lamp (lighthouse)
+
+## Run 1, 2026-12-11: stuck
+
+Job watched: `lighthouse-lamp`. Player: claude-sonnet-5-5 with only the screen, its words and sound captions. The job was NOT finished.
+
+Player actions: 40. 
+
+### Steps
+
+| Step | What it asks | Result | Actions |
+|---|---|---|---|
+| 1 | Find the trouble: walk up to whoever needs help, so the job starts | not finished when the session ended | 40 |
+
+### Barriers
+
+#### Barrier 1: step 1, Find the trouble: walk up to whoever needs help, so the job starts
+- The player believed: Click to take the picture.
+- The player saw: Photo frame: click to snap. The lighthouse is in view.
+- Last tries: turn right 40, hold w 0.8, hold d 1.2, hold s+a 0.6, press e, turn left 90, press c, turn right 15, hold w 2.2, click click to snap
+- The judge could not move the game past this step.
+- Picture: ![barrier 1](../pictures/lighthouse-lamp-step1.jpg)
