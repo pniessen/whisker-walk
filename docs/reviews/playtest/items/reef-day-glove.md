@@ -41,3 +41,24 @@ Player actions: 40.
 - Last tries: hold s+d 0.8, press e, turn left 100, hold w+a 3, turn left 70, hold w 3, turn left 30, hold w 2.5, turn left 45, hold w 1.5
 - The judge could not move the game past this step.
 - Picture: ![barrier 1](../pictures/reef-day-glove-step1.jpg)
+
+## Run 3, 2026-12-11: stuck
+
+Job watched: `reef-day-glove`. Player: claude-sonnet-5-5 with only the screen, its words and sound captions. The job was NOT finished.
+
+Player actions: 40. 
+
+### Steps
+
+| Step | What it asks | Result | Actions |
+|---|---|---|---|
+| 1 | Find the trouble: walk up to whoever needs help, so the job starts | not finished when the session ended | 40 |
+
+### Barriers
+
+#### Barrier 1: step 1, Find the trouble: walk up to whoever needs help, so the job starts
+- The player believed: Swim there to find a special place.
+- The player saw: Ahead are glowing lights and a big dome shape. A star is up and right on the map.
+- Last tries: press c, hold w 4, press e, hold w 4, press e, hold w 4, hold w 4, turn right 180, hold w 4, hold w 4
+- The judge could not move the game past this step.
+- Picture: ![barrier 1](../pictures/reef-day-glove-step1.jpg)
