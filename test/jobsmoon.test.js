@@ -1,7 +1,7 @@
 import './helpers/jobtools.js';
 // The Moon's place job (src/jobs/places/moon.js, moonacts.js, moondata.js): the recipe, its words, its points (the real plan, walked), the live part (Pip driven through jobFlags, the moonling that
 // bounces after the cat over the Skip Ridge pillars), Pip's postcard and the written guide sitting out on a job walk, the story gate and the flag.
-import { describe, it, expect, beforeEach, afterEach } from 'vitest';
+import { describe, it, expect, beforeAll, beforeEach, afterEach } from 'vitest';
 import * as THREE from 'three';
 import { stubCanvasDocument } from './helpers/canvas.js';
 import { makeDom, makeRig } from './helpers/joblive.js';
@@ -26,7 +26,8 @@ import { LINES } from '../src/jobs/jobwords.js';
 import { jobText } from '../src/jobs/jobtext.js';
 import { JOB_PLACES, jobsApply, setJobsForced, STORY_DONE_STEP, storyDone } from '../src/jobs/jobflag.js';
 import { phrase } from '../src/clanphrases.js';
-import { PLACE_LOADERS } from '../src/jobs/places/registry.js';
+import { PLACE_LOADERS, loadCueKit } from '../src/jobs/places/registry.js';
+import { createTroubleCue, troubleAnchor } from '../src/jobs/notice.js';
 
 stubCanvasDocument();
 
@@ -539,5 +540,126 @@ describe('the Moon: Pip\'s postcard, the written guide, the arrow and the goal r
     setJobsForced(false);
     try { expect(jobsApply({ areaId: 'moon', storyDone: true })).toBe(false); } finally { setJobsForced(null); }
     expect(planJob('moon', { search: '' })).toMatchObject({ id: 'moon-moonling' }); // (planJob only picks; jobsApply decides)
+  });
+});
+
+// ---- the clarity fix (2026-12-11): step 1 is walked, the pillar and the way home are marked -----------------------
+describe('the Moon job: step 1 is walked, and the far places are marked', () => {
+  beforeAll(() => loadCueKit()); // (a walk fetches the shared marks with the place)
+  const anchor = troubleAnchor(BASE);
+  const marks = () => scene.children.filter((o) => o.name === 'cue:pillar' && o.visible);
+  const answered = () => scene.children.some((o) => o.name === 'cue:rings' && o.userData.moonAnswer);
+
+  it('the step list, ids, step radii, places and words are the ones main had', () => {
+    expect([BASE.id, BASE.place, BASE.premise, BASE.finish, BASE.ending]).toEqual(['moon-moonling', 'moon', 'moon.job.moonling.premise', 'moon.job.moonling.finish', 'moon-moonling-home']);
+    expect(variants.slice(0, 2).map((v) => v.steps.map((x) => [x.kind, x.where, x.stamp]))).toEqual([
+      [['listen', { x: 16, z: 12, r: 9 }, '👂'], ['reach', { x: 7.5, z: -34.5, r: 1.6, y: 2.6 }, '🧗'], ['lead', { x: 11.5, z: 11.5, r: 3.5 }, '🏠']],
+      [['listen', { x: 16, z: 12, r: 9 }, '👂'], ['reach', { x: 9.8, z: -37, r: 1.6, y: 5 }, '🧗'], ['lead', { x: 11.5, z: 11.5, r: 3.5 }, '🏠']],
+    ]);
+    expect(variants[0].steps.map((x) => x.kidSays)).toEqual([
+      'Go to the crater where Pip shines his light.',
+      'Go up the rock pillars. {Act} to hop up.',
+      'Walk slowly to the crater. The little one follows.',
+    ]);
+    expect([jobText(BASE, 'premise'), jobText(BASE, 'finish')]).toEqual([LINES[BASE.premise], LINES[BASE.finish]]);
+  });
+
+  it('she notices it from outside the listen circle, whichever side she comes from, and not from the spawn itself', () => {
+    const where = variants[0].steps[0].where, c = BASE.noticeAt;
+    for (let a = 0; a < 72; a++) {
+      const t = (a / 72) * 2 * Math.PI;
+      expect(near({ x: c.x + Math.cos(t) * BASE.noticeR, z: c.z + Math.sin(t) * BASE.noticeR }, where), `side ${a}`).toBeGreaterThan(where.r + 0.5);
+    }
+    expect(near(P.MOON_SPAWN, c)).toBeGreaterThan(BASE.noticeR + 5);
+  });
+
+  it('step 1 is not done at the moment the job starts: she walks to the rim, and there the big moonling answers with rings', () => {
+    const cue = createTroubleCue(BASE, anchor, {});
+    const from = P.MOON_SPAWN, to = BASE.noticeAt, d = near(from, to);
+    let at = null;
+    for (let s = 0; !at && s < d; s += 0.2) {
+      const c = { x: from.x + ((to.x - from.x) * s) / d, z: from.z + ((to.z - from.z) * s) / d };
+      if (cue.update(0.1, c) === 'noticed') at = c;
+    }
+    cue.dispose();
+    const r = rig();
+    r.at(at.x, 0, at.z);
+    r.frames(10);
+    expect(near(at, variants[0].steps[0].where), 'a walk of a few metres is left').toBeGreaterThan(variants[0].steps[0].where.r + 3);
+    expect(r.job.run.index, 'still step 1').toBe(0);
+    const where = variants[0].steps[0].where, e = near(at, where);
+    r.at(where.x + ((at.x - where.x) * (where.r - 0.5)) / e, 0, where.z + ((at.z - where.z) * (where.r - 0.5)) / e);
+    r.frames(3);
+    expect(r.job.run.index, 'at the rim').toBe(1);
+    expect(answered(), 'the mum answers').toBe(true);
+    r.frames(40);
+    expect(answered(), 'only for a moment').toBe(false);
+    r.job.dispose();
+  });
+
+  for (const reducedMotion of [false, true]) {
+    it(`a pillar of light stands on the little one's rock in step 2 (every seed) and in the bowl in step 3${reducedMotion ? ', still under reduced motion' : ''}`, () => {
+      for (const seed of SEEDS) {
+        const recipe = BASE.resolve(seed), top = recipe.steps[1].where;
+        const r = rig({ reducedMotion }, flagsFresh(), recipe);
+        r.at(D.PIP_RIM.x, 0, D.PIP_RIM.z);
+        r.frames(1);
+        expect(marks(), 'none on step 1').toHaveLength(0);
+        r.job.credit({ job: JOB.id, step: 0 });
+        r.frames(3);
+        expect(marks(), `seed ${seed}`).toHaveLength(1);
+        const m = marks()[0];
+        expect([m.position.x, m.position.y, m.position.z]).toEqual([top.x, top.y, top.z]);
+        const still = [...m.position.toArray(), ...m.scale.toArray()];
+        r.frames(20);
+        expect([...m.position.toArray(), ...m.scale.toArray()]).toEqual(still);
+        r.job.credit({ job: JOB.id, step: 1 });
+        r.frames(3);
+        expect(marks(), `seed ${seed}`).toHaveLength(1);
+        expect(near(marks()[0].position, D.MUM_AT)).toBeLessThan(0.1);
+        expect(marks()[0].position.y).toBeCloseTo(P.moonY(D.MUM_AT.x, D.MUM_AT.z), 3);
+        r.job.dispose();
+        expect(scene.children.filter((o) => o.name === 'cue:pillar' || o.userData.moonAnswer)).toEqual([]);
+      }
+    });
+  }
+
+  it('with the marks in, each step still keeps the job\'s own ceilings: 60 draws, 13,000 triangles, no shadow caster', () => {
+    const r = rig();
+    r.at(D.PIP_RIM.x, 0, D.PIP_RIM.z);
+    for (let i = 0; i < JOB.steps.length; i++) {
+      r.frames(3);
+      expect(draws(scene), `step ${i}`).toBeLessThanOrEqual(60);
+      expect(tris(scene), `step ${i}`).toBeLessThanOrEqual(13000);
+      expect(casters(scene)).toBe(0);
+      r.job.credit({ job: JOB.id, step: i });
+    }
+    r.job.dispose();
+  });
+
+  it('a pillar that is in the scene but hidden (the Moon keeps one) does not put the job\'s mark away', () => {
+    const idle = new THREE.Group();
+    idle.name = 'cue:pillar';
+    idle.visible = false;
+    scene.add(idle);
+    const r = rig();
+    r.at(D.PIP_RIM.x, 0, D.PIP_RIM.z);
+    r.frames(1);
+    r.job.credit({ job: JOB.id, step: 0 });
+    r.frames(3);
+    expect(marks()).toHaveLength(1);
+    r.job.dispose();
+  });
+
+  it('never two pillars in view: the job\'s own steps aside when she asks and the help ladder puts one up', () => {
+    const r = rig();
+    r.at(D.PIP_RIM.x, 0, D.PIP_RIM.z);
+    r.frames(1);
+    r.job.credit({ job: JOB.id, step: 0 });
+    r.frames(3);
+    r.job.ask();
+    r.frames(5);
+    expect(marks()).toHaveLength(1);
+    r.job.dispose();
   });
 });
