@@ -58,6 +58,35 @@
    ],
    "pageErrors": [],
    "error": null
+  },
+  {
+   "n": 3,
+   "date": "2026-12-11",
+   "result": "stuck",
+   "stuck": [
+    0
+   ],
+   "why": "",
+   "done": false,
+   "actions": 40,
+   "steps": [],
+   "barriers": [
+    {
+     "step": 0,
+     "kind": "find",
+     "meant": null,
+     "think": "Walk to the sparkle.",
+     "see": "Facing the bridge.",
+     "screen": "WORDS ON THE SCREEN:\n- 529\n- The Pines and Swamp\n- ○ Play with a yarn ball\n- The yarn ball is by the fallen pine. Bat it 4 times.\n- ○ Dig up a treasure\n- ○ Take 2 photos — 0/2\n- ←↑↓→/WASD move · Space jump · E do it · V meow · C photo · Esc pause\n- 🦘\n- 🌊\n- 👃\n- 🐱\n\nSOUNDS SINCE YOUR LAST TURN:\n- (none)",
+     "tries": "hold w 2, turn right 55, hold w 1.5, hold w 1.8, press e, turn right 65, hold w 1.8, hold w 2.2, turn right 35, hold w 1.5",
+     "picture": "pines-errand-sniff-step1.jpg",
+     "gate": [],
+     "holding": null,
+     "otherJob": null
+    }
+   ],
+   "pageErrors": [],
+   "error": null
   }
  ]
 }
