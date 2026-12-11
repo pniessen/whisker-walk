@@ -20,3 +20,24 @@ Player actions: 40.
 - Last tries: hold w 3, hold w 2.5, turn right 45, hold w 2, turn left 45, hold w 2, turn left 75, hold w 2, press e, turn right 40
 - The judge could not move the game past this step.
 - Picture: ![barrier 1](../pictures/gorge-errand-race-step1.jpg)
+
+## Run 2, 2026-12-11: stuck
+
+Job watched: `gorge-errand-race`. Player: claude-sonnet-5-5 with only the screen, its words and sound captions. The job was NOT finished.
+
+Player actions: 40. 
+
+### Steps
+
+| Step | What it asks | Result | Actions |
+|---|---|---|---|
+| 1 | Find the trouble: walk up to whoever needs help, so the job starts | not finished when the session ended | 40 |
+
+### Barriers
+
+#### Barrier 1: step 1, Find the trouble: walk up to whoever needs help, so the job starts
+- The player believed: Keep looking round.
+- The player saw: Crystals and wall; no tunnel yet.
+- Last tries: hold s 0.4, press e, hold s+d 0.5, hold w 0.4, turn right 180, hold w 3, turn right 150, hold w 1.5, turn right 100, turn right 90
+- The judge could not move the game past this step.
+- Picture: ![barrier 1](../pictures/gorge-errand-race-step1.jpg)
