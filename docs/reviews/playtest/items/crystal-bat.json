@@ -180,6 +180,67 @@
    ],
    "pageErrors": [],
    "error": null
+  },
+  {
+   "n": 4,
+   "date": "2026-12-11",
+   "wish": "the lost bat pup",
+   "result": "stuck",
+   "stuck": [
+    0
+   ],
+   "why": "",
+   "done": true,
+   "actions": 109,
+   "steps": [
+    {
+     "step": 0,
+     "kind": "find",
+     "result": "blocked",
+     "actions": 60
+    },
+    {
+     "step": 1,
+     "kind": "listen",
+     "result": "confused",
+     "actions": 23
+    },
+    {
+     "step": 2,
+     "kind": "follow",
+     "result": "unaided",
+     "actions": 5
+    },
+    {
+     "step": 3,
+     "kind": "reach",
+     "result": "unaided",
+     "actions": 5
+    },
+    {
+     "step": 4,
+     "kind": "lead",
+     "result": "confused",
+     "actions": 15
+    }
+   ],
+   "barriers": [
+    {
+     "step": 0,
+     "kind": "find",
+     "meant": null,
+     "think": "Walk to the stars in the north-east.",
+     "see": "Facing back to the cave.",
+     "screen": "WORDS ON THE SCREEN:\n- 553\n- The Crystal Cave\n- ○ Play with a yarn ball\n- The yarn ball is on the smooth stone. Bat it 4 times.\n- ○ Pick up 2 treasures — 0/2\n- ○ Dig up a treasure\n- 🏠\n- Press Esc when you want to go home.\n- ←↑↓→/WASD move · Space jump · E do it · V meow · C photo · Esc pause\n- Lumi’s errand of the day: go and see her.\n- 🦘\n- 🌊\n- 👃\n- 🐱\n\nSOUNDS SINCE YOUR LAST TURN:\n- a squeak (to your right)\n- a whisker ping (×2)\n- wind rushing past",
+     "tries": "hold a 1.2, hold w 4, turn left 70, hold w+d 3, turn right 45, hold w 4, turn right 45, hold w 4, turn right 145, hold w 4",
+     "picture": "crystal-bat-step1-wish.jpg",
+     "gate": [],
+     "holding": null,
+     "otherJob": null
+    }
+   ],
+   "pageErrors": [],
+   "error": null
   }
  ]
 }

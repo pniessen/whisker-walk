@@ -72,3 +72,29 @@ Player actions: 49.
 - The player saw: Pin is just down-left of my dot. My little arrow points down-right.
 - Last tries: turn left 30, hold w 4, turn left 165, hold w 4, turn right 45, hold w 2.5, turn left 105, hold w 2, turn left 75, turn right 110
 - Picture: ![barrier 1](../pictures/crystal-bat-step3.jpg)
+
+## Run 4, 2026-12-11: stuck
+
+Job watched: `crystal-bat`. Player: claude-sonnet-5-5 with only the screen, its words and sound captions. The job was finished (blocked steps were moved on by the judge).
+
+The player's wish: “the lost bat pup”.
+
+Player actions: 109. 
+
+### Steps
+
+| Step | What it asks | Result | Actions |
+|---|---|---|---|
+| 1 | Find the trouble: walk up to whoever needs help, so the job starts | **BLOCKED** | 60 |
+| 2 | Go to the one who is calling or showing something. Meant: “Follow Lumi to the squeak in the dark hall.” | done after confusion | 23 |
+| 3 | Follow it to where it goes. Meant: “Follow the glow-bugs to the forge.” | done unaided | 5 |
+| 4 | Get up to it. Meant: “The bat is on the shelf. {Act} to hop up.” | done unaided | 5 |
+| 5 | lead. Meant: “Walk back to the arch. The baby bat follows you.” | done after confusion | 15 |
+
+### Barriers
+
+#### Barrier 1: step 1, Find the trouble: walk up to whoever needs help, so the job starts
+- The player believed: Walk to the stars in the north-east.
+- The player saw: Facing back to the cave.
+- Last tries: hold a 1.2, hold w 4, turn left 70, hold w+d 3, turn right 45, hold w 4, turn right 45, hold w 4, turn right 145, hold w 4
+- Picture: ![barrier 1](../pictures/crystal-bat-step1-wish.jpg)
