@@ -58,6 +58,35 @@
    ],
    "pageErrors": [],
    "error": null
+  },
+  {
+   "n": 3,
+   "date": "2026-12-11",
+   "result": "stuck",
+   "stuck": [
+    0
+   ],
+   "why": "",
+   "done": false,
+   "actions": 40,
+   "steps": [],
+   "barriers": [
+    {
+     "step": 0,
+     "kind": "find",
+     "meant": null,
+     "think": "Follow the paws again.",
+     "see": "Paw prints lead toward a pile of black rocks and the gold sparkle.",
+     "screen": "WORDS ON THE SCREEN:\n- 542\n- The Reef\n- ○ Play with a yarn ball\n- The yarn ball is on the open sand. Bat it 4 times.\n- ○ Visit 2 special places — 0/2\n- ○ Take 2 photos — 0/2\n- 🏠\n- Press Esc when you want to go home.\n- You spotted a kelp seahorse +5 🐾\n- ←↑↓→/WASD swim · hold Space to float up · E do it · V meow · C photo · Esc pause\n- Marlo’s errand of the day: go and see him.\n- 🦘\n- 🌊\n- 👃\n- 🐱\n\nPOP-UP MESSAGES THAT CAME AND WENT:\n- You spotted a kelp seahorse  +5 🐾\n\nSOUNDS SINCE YOUR LAST TURN:\n- a chime\n- wind rushing past",
+     "tries": "turn left 90, press c, click click to snap, click 📷 click to snap · C to lower, press enter, press c, turn left 120, turn left 50, hold w 3.5, hold w 2.5",
+     "picture": "reef-day-snail-step1.jpg",
+     "gate": [],
+     "holding": null,
+     "otherJob": null
+    }
+   ],
+   "pageErrors": [],
+   "error": null
   }
  ]
 }
