@@ -26,7 +26,7 @@ import { createMochiLog } from './log.js';
 import { createMochiCamera } from './camera.js';
 import { FLAG_UP, FLAG_HUSH, HAYLOFT, SLOT_SHELF, mochiShelfDue } from './next.js';
 import { makeHusk, BASKET, SHELF } from './corner.js';
-import { createPreyWatch, createHayHost, createShelf, lessonPose as lessonPoseOf, findThing as findNear, hushTryPath, createSight, tagOf as tagFor } from './slice2.js';
+import { createPreyWatch, createHayHost, createShelf, lessonPose as lessonPoseOf, findThing as findNear, hushTryPath, hushAsk, createSight, tagOf as tagFor } from './slice2.js';
 
 export const RECORD = 'mochi';
 export const STEP_GREETED = 1;
@@ -112,7 +112,7 @@ function createMochi(session, walk, extra) {
   let yaw = 0;
   let prevPerch = /** @type {Sess['perched']} */ (null);
   let tryBase = /** @type {V3 | null} */ (null);
-  let tryLand = /** @type {V3 | null} */ (null);
+  let tryLand = /** @type {V3 | null} */ (null); let askAt = /** @type {ReturnType<typeof hushAsk>} */ (null);
   let drawn = /** @type {import('./pose.js').Pose} */ (P.rest());
   // the walk's measures (design 6.2), written once when it ends
   const stats = { greeted: false, greetS: 0, metres: 0, putBack: 0, looks: 0, followed: 0 };
@@ -180,12 +180,12 @@ function createMochi(session, walk, extra) {
   // the Hush lesson's show (the cat creeps to pouncing range of prey within 8 m of her, clean when nothing bolted) and her can't
   function hushDetect(/** @type {V3} */ cat, /** @type {Obj} */ k) {
     const near = dist2(k.position, cat) <= SHOW_RANGE_M;
-    const p = preyNear(cat);
+    const p = preyNear(cat); askAt = hushAsk(lesson.s, p); // (the mark for the next show)
     if (!p || !near || !walk.player?.stalking) return;
     const at = /** @type {Obj} */ (p.c.group).position;
     if (p.d <= CREEP_R && !p.c.fleeing && lesson.show(!stalk.bolted)) { // a show, in her sight
       saveLesson(); row(stalk.bolted ? 'show-sloppy' : 'show');
-      ({ base: tryBase, land: tryLand } = hushTryPath(k.position, at));
+      ({ base: tryBase, land: tryLand } = hushTryPath(k.position, at, sight.on ? { view: sight.view, cat } : undefined));
       return;
     }
     if (p.d <= HUSH_NOTICE_M && !p.c.fleeing && lesson.cant()) { saveLesson(); row('cant'); cantSound(); tryBase = null; tryLand = null; } // (rushing at it: she has not learned to be quiet)
@@ -376,7 +376,7 @@ function createMochi(session, walk, extra) {
     release();
     if (everMine && clock > 5) log.walk({ place: extra.place, greeted: stats.greeted, greetS: stats.greetS, metres: Math.round(stats.metres), putBack: stats.putBack, looks: stats.looks, followed: stats.followed });
   }
-  const cue = () => (coop.two ? null : mochiCue(mine, mode, stats.greeted, gate, lookTarget)); // (for the cue marks, ?cues=1)
+  const cue = () => (coop.two ? null : mochiCue(mine, mode, stats.greeted, gate, lookTarget, lesson === hush ? askAt : null)); // (for the cue marks, ?cues=1)
   return { update, cue, prompt, interact: greet, dispose, get lesson() { return lesson; }, up, hush, get hay() { return hayHost.hay; }, get mode() { return mode; }, get drawn() { return drawn; } };
 }
 

@@ -48,6 +48,9 @@ describe('the Mochi cue', () => {
     expect(mochiCue(k, 'gate', true, { x: 3, z: 0 }, null)).toBeNull();
     expect(mochiCue(k, 'look', true, null, { x: 9, z: 9 }).take).toEqual([{ x: 9, z: 9 }]);
     expect(mochiCue(null, 'gate', false, { x: 3, z: 0 }, null)).toBeNull();
+    const ask = { n: 2, at: { x: 4, z: 5 } }; // after a Hush show: a Twinkle on the next prey, and none once it is made
+    expect(mochiCue(k, 'follow', true, null, null, ask)).toEqual({ key: 'hush2', take: [{ x: 4, z: 5 }], beat: false });
+    expect(mochiCue(k, 'follow', true, null, null, null)).toBeNull();
   });
 });
 

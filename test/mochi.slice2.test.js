@@ -6,7 +6,8 @@ import { worldMapModel } from '../src/worldmap.js';
 import { renderWorldMapHtml } from '../src/ui/territorymap.js';
 import { CATALOG } from '../src/progression.js';
 import { setMochiForced, quietStoryJobs } from '../src/placestory/hook.js';
-import { createPreyWatch, hushTryPath, lessonPose } from '../src/placestory/mochi/slice2.js';
+import * as THREE from 'three';
+import { createSight, hushAsk, createPreyWatch, hushTryPath, lessonPose } from '../src/placestory/mochi/slice2.js';
 import * as P from '../src/placestory/mochi/pose.js';
 import { createLesson } from '../src/placestory/mochi/lesson.js';
 import { createShelf } from '../src/placestory/mochi/slice2.js';
@@ -103,6 +104,26 @@ describe('Hush', () => {
     const { base, land } = hushTryPath({ x: 0, z: 0 }, { x: 4, z: 0 });
     expect(base).toEqual({ x: 0, y: 0, z: 0 });
     expect(land.x).toBeCloseTo(3.5, 5);
+  });
+  it('the try path stays in the camera: out of view, her start is drawn in toward the cat', () => {
+    const walk = { camera: new THREE.PerspectiveCamera(50, 16 / 9, 0.1, 100) };
+    walk.camera.position.set(0, 3, 6); walk.camera.lookAt(0, 0, 0); walk.camera.updateMatrixWorld();
+    const sight = createSight(walk); sight.update();
+    const cat = { x: 0, z: 0 };
+    const from = { x: 0, z: 30 }; const prey = { x: 1, z: 1 }; // she stands far behind the camera
+    expect(sight.view(from.x, 0, from.z)).toBe(false);
+    const { base, land } = hushTryPath(from, prey, { view: sight.view, cat });
+    for (const u of [0, 0.5, 1]) expect(sight.view(base.x + (land.x - base.x) * u, 0, base.z + (land.z - base.z) * u)).toBe(true);
+    expect(hushTryPath({ x: 0, z: 2 }, prey, { view: sight.view, cat }).base).toEqual({ x: 0, y: 0, z: 2 }); // already in view: unchanged
+  });
+  it('the next show is asked for once one is done, and the mark goes while a show runs, when the prey bolts, or when she has learned it', () => {
+    const prey = { c: { group: { position: { x: 3, z: 4 } } } };
+    expect(hushAsk({ learned: false, halves: 2, phase: 'idle' }, prey)).toEqual({ n: 2, at: { x: 3, z: 4 } });
+    expect(hushAsk({ learned: false, halves: 0, phase: 'idle' }, prey)).toBeNull(); // (no show yet: the lesson is not asking)
+    expect(hushAsk({ learned: false, halves: 2, phase: 'try' }, prey)).toBeNull();
+    expect(hushAsk({ learned: true, halves: 0, phase: 'idle' }, prey)).toBeNull();
+    expect(hushAsk({ learned: false, halves: 2, phase: 'idle' }, { c: { ...prey.c, fleeing: true } })).toBeNull();
+    expect(hushAsk({ learned: false, halves: 2, phase: 'idle' }, null)).toBeNull();
   });
   it('the three tries: she rushes and stops, creeps nearly all the way with her back lashing, and creeps perfectly then pounces', () => {
     const early = P.hushTry('early', 1.5); const near = P.hushTry('near', 1.9); const win = P.hushTry('win', 2.2);
