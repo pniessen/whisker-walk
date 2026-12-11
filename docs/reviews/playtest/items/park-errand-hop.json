@@ -29,6 +29,42 @@
    ],
    "pageErrors": [],
    "error": null
+  },
+  {
+   "n": 2,
+   "date": "2026-12-11",
+   "result": "stuck",
+   "stuck": [
+    1
+   ],
+   "why": "",
+   "done": false,
+   "actions": 79,
+   "steps": [
+    {
+     "step": 0,
+     "kind": "find",
+     "result": "confused",
+     "actions": 39
+    }
+   ],
+   "barriers": [
+    {
+     "step": 1,
+     "kind": "errand",
+     "meant": null,
+     "think": "Go see them.",
+     "see": "Spinning tops (dreidels) and a star ahead, a cat, a tree.",
+     "screen": "WORDS ON THE SCREEN:\n- 715\n- City Park\n- ○ Take 2 photos — 0/2\n- Press C. Point at an animal. Click.\n- ✓ Visit 2 special places — 2/2\n- ○ Play with a yarn ball\n- You spotted a wandering stray cat +5 🐾\n- ←↑↓→/WASD move · Space jump · E do it · V meow · C photo · Esc pause\n- 🦘\n- 🌊\n- 👃\n- 🐱\n\nSOUNDS SINCE YOUR LAST TURN:\n- a trill",
+     "tries": "press e, press c, press space, press c, hold w 3, turn left 45, hold w 2.5, turn left 35, hold w+a 3, turn right 5",
+     "picture": "park-errand-hop-step2.jpg",
+     "gate": [],
+     "holding": null,
+     "otherJob": null
+    }
+   ],
+   "pageErrors": [],
+   "error": null
   }
  ]
 }
