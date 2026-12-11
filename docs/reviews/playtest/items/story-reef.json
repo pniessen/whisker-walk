@@ -248,69 +248,6 @@
    ],
    "pageErrors": [],
    "error": null
-  },
-  {
-   "n": 4,
-   "date": "2026-12-11",
-   "wish": "Marlo and the Reef",
-   "result": "passed",
-   "stuck": [],
-   "why": "",
-   "done": true,
-   "actions": 74,
-   "steps": [
-    {
-     "step": 0,
-     "kind": "find",
-     "result": "unaided",
-     "actions": 4
-    },
-    {
-     "step": 1,
-     "kind": "story",
-     "result": "confused",
-     "actions": 17
-    },
-    {
-     "step": 2,
-     "kind": "story",
-     "result": "confused",
-     "actions": 21
-    },
-    {
-     "step": 3,
-     "kind": "story",
-     "result": "unaided",
-     "actions": 10
-    },
-    {
-     "step": 4,
-     "kind": "story",
-     "result": "unaided",
-     "actions": 0
-    },
-    {
-     "step": 5,
-     "kind": "story",
-     "result": "confused",
-     "actions": 15
-    },
-    {
-     "step": 6,
-     "kind": "story",
-     "result": "unaided",
-     "actions": 3
-    },
-    {
-     "step": 7,
-     "kind": "story",
-     "result": "unaided",
-     "actions": 0
-    }
-   ],
-   "barriers": [],
-   "pageErrors": [],
-   "error": null
   }
  ]
 }

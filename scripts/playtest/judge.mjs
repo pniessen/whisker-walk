@@ -7,9 +7,12 @@ export const LONG_START_AFTER = 60;
 export const LONG_FINISH_AFTER = 80;
 
 /** Actions without progress before a step is a barrier, for one watch: a number, or by the step she is on. */
-export function budgetFor(/** @type {{ type: string, claim?: string }} */ watch) {
-  if (watch.type === 'errand' || (watch.type === 'award' && watch.claim)) return (/** @type {number} */ step) => (step === 0 ? LONG_START_AFTER : LONG_FINISH_AFTER);
-  return watch.type === 'job' || watch.type === 'save' ? STUCK_AFTER : QUICK_STUCK_AFTER;
+export function budgetFor(/** @type {{ type: string, claim?: string }} */ watch, /** @type {boolean} */ wished = false) {
+  const long = watch.type === 'errand' || (watch.type === 'award' && !!watch.claim);
+  const rest = long ? LONG_FINISH_AFTER : watch.type === 'job' || watch.type === 'save' ? STUCK_AFTER : QUICK_STUCK_AFTER;
+  // With a wish she sets off to look for it, which may be across the whole place: starting gets the long allowance, whatever the item.
+  const first = long || wished ? LONG_START_AFTER : rest;
+  return (/** @type {number} */ step) => (step === 0 ? first : rest);
 }
 export const CONFUSED_AFTER = 12; // more actions than this on one step reads as "done after confusion"
 

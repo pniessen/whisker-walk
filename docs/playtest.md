@@ -33,7 +33,8 @@ done. Every item is therefore measured twice over:
   player's "errands are only extras" line is taken out. An item that passed with no wish is not run again.
 
 A long errand (a world errand, an errand of the day, a hand-built job) has two steps for the judge, start and finish, and gets 60
-actions for the first and 80 for the second (`judge.mjs` `budgetFor`); a job or story step still gets 25.
+actions for the first and 80 for the second (`judge.mjs` `budgetFor`); a job or story step still gets 25. With a wish, every item gets
+60 actions to get started, since looking for it may cross the whole place.
 
 Results are `docs/reviews/playtest/items/<id>.json` and `.md`; a run already there is not run again (move the folder away for a fresh round). The first full round: `docs/reviews/playtest/SUMMARY.md`.
 

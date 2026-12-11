@@ -49,12 +49,14 @@ describe('the wish', () => {
 
 describe('a long errand\'s budget', () => {
   it('is longer to finish than to start, and fits in one session', () => {
+    const of = (id, wished = false) => { const b = budgetFor(itemById(id).watch, wished); return [b(0), b(1)]; };
     const budget = budgetFor(itemById('woods-errand-race').watch);
     expect([budget(0), budget(1)]).toEqual([LONG_START_AFTER, LONG_FINISH_AFTER]);
-    expect(typeof budgetFor(itemById('moon-day-pebbles').watch)).toBe('function');
+    expect(of('moon-day-pebbles')).toEqual([LONG_START_AFTER, LONG_FINISH_AFTER]);
     expect(LONG_START_AFTER + LONG_FINISH_AFTER).toBeLessThanOrEqual(MAX_ACTIONS);
-    expect(budgetFor(itemById('docks-sardine').watch)).toBe(STUCK_AFTER);
-    expect(budgetFor(itemById('farm-finds').watch)).toBe(QUICK_STUCK_AFTER);
+    expect(of('docks-sardine')).toEqual([STUCK_AFTER, STUCK_AFTER]);
+    expect(of('farm-finds')).toEqual([QUICK_STUCK_AFTER, QUICK_STUCK_AFTER]);
+    expect(of('story-reef-lab', true)).toEqual([LONG_START_AFTER, STUCK_AFTER]); // setting off to find it takes longer than one step of it
   });
   it('is what the judge counts, step by step', () => {
     const judge = createJudge({ target: 'j', stuckAfter: (step) => (step === 0 ? 2 : 4) });

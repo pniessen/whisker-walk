@@ -28,13 +28,13 @@ export const TOOLS = Object.freeze([
   tool('wait', 'Do nothing and watch for a few seconds.', { seconds: { type: 'number', description: '1 to 4' } }, ['seconds']),
 ]);
 
-export function createSession({ place, item = undefined, outDir, open, maxActions = MAX_ACTIONS }) {
+export function createSession({ place, item = undefined, outDir, open, maxActions = MAX_ACTIONS, wished = false }) {
   mkdirSync(outDir, { recursive: true });
   const what = item ?? { id: place, place, watch: { type: 'job', job: PLACES[/** @type {keyof typeof PLACES} */ (place)].job } };
   const { watch } = what;
   const target = watch.type === 'job' ? watch.job : what.id;
   const chapter = watch.type === 'save' && watch.unit === 'step' && watch.path.length === 2 && watch.path[1] === 'step'; // (a stuck step can be told for her)
-  const judge = createJudge({ target, stuckAfter: budgetFor(watch) });
+  const judge = createJudge({ target, stuckAfter: budgetFor(watch, wished) });
   let over = false;
   let from = 0; // the units the planted save already holds
   let error = null;

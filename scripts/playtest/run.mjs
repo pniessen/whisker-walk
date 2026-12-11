@@ -71,7 +71,7 @@ async function playOne(place, { model, maxUsd }, outDir, item = undefined, wish 
   mkdirSync(outDir, { recursive: true });
   const empty = mkdtempSync(join(tmpdir(), 'pt-player-'));
   const mcpConfig = join(outDir, 'mcp.json');
-  writeFileSync(mcpConfig, JSON.stringify({ mcpServers: { game: { command: process.execPath, args: [join(HERE, 'mcp.mjs')], env: { PT_PLACE: place, PT_OUT: outDir, ...(item ? { PT_ITEM: item } : {}) } } } }));
+  writeFileSync(mcpConfig, JSON.stringify({ mcpServers: { game: { command: process.execPath, args: [join(HERE, 'mcp.mjs')], env: { PT_PLACE: place, PT_OUT: outDir, ...(item ? { PT_ITEM: item } : {}), ...(wish ? { PT_WISH: '1' } : {}) } } } }));
   const system = playerPrompt(readFileSync(join(HERE, 'player.md'), 'utf8'), wish);
   const child = spawn('claude', playerArgs({ model, mcpConfig, system, maxUsd }), { cwd: empty, stdio: ['ignore', 'pipe', 'pipe'], env: playerEnv(process.env) });
   let out = '', err = '';
