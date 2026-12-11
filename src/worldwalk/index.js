@@ -298,7 +298,7 @@ export function createDoor({ root, getState, getIsTouch, reduced, live, style, l
   /** @type {ReturnType<typeof createWalkMap> | null} */
   let map = null;
   let loading = false;
-  let madeBoard = false; // the style the kept map was made in
+  let madeBoard = false; // the Settings choice the kept map was made for (a failed Board download keeps its plain map)
   const host = () => root.querySelector('[data-wwm-host]');
   return {
     mount() {
@@ -312,7 +312,7 @@ export function createDoor({ root, getState, getIsTouch, reduced, live, style, l
       const make = (/** @type {import('./scene.js').Landmarks | null} */ landmarks, /** @type {typeof createWorldScene | undefined} */ createScene) => {
         loading = false; const at = host();
         if (map || !at) return;
-        madeBoard = !!createScene;
+        madeBoard = want;
         map = createWalkMap({ state: getState(), catalog: CATALOG, getIsTouch, reduced, makeCat: () => heroCat(/** @type {State} */ (getState()), CATALOG), picture: thumbUrl, createScene, landmarks, locks, listFirst: !!listFirst?.() });
         map.attach(at);
       };

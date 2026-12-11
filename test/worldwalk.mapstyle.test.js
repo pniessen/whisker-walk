@@ -82,4 +82,32 @@ describe('a board chunk that fails to load', () => {
     expect(spy).toHaveBeenCalled();
     vi.doUnmock('../src/worldwalk/boardstyle.js');
   });
+  it('keeps the plain map it built until the Settings choice changes, then may try Board again', async () => {
+    vi.resetModules();
+    vi.doMock('../src/worldwalk/boardstyle.js', () => { throw new Error('chunk gone'); });
+    const diag = await import('../src/diagnostics.js');
+    const spy = vi.spyOn(diag, 'note').mockImplementation(() => {});
+    spy.mockClear();
+    const { createDoor } = await import('../src/worldwalk/index.js');
+    stubDom();
+    let want = 'board';
+    const host = { replaceChildren() {} };
+    const door = createDoor({ root: { querySelector: () => host }, getState: state, getIsTouch: () => false, reduced: () => false, live: () => true, style: () => want });
+    const redraw = async () => { door.drop(true); door.mount(); await new Promise((r) => setTimeout(r, 30)); };
+    door.mount();
+    await vi.waitFor(() => expect(made).toEqual(['diorama']), { timeout: 8000 });
+    await redraw();
+    expect(made).toEqual(['diorama']); // mounted twice, built once
+    expect(spy).toHaveBeenCalledTimes(1);
+    want = 'diorama';
+    await redraw();
+    await vi.waitFor(() => expect(made).toEqual(['diorama', 'diorama']), { timeout: 8000 });
+    vi.doUnmock('../src/worldwalk/boardstyle.js');
+    vi.resetModules(); // (the download works this time)
+    vi.doMock('../src/worldwalk/boardstyle.js', () => ({ boardScene: () => () => { made.push('board'); return fakeScene(); } }));
+    want = 'board';
+    await redraw();
+    await vi.waitFor(() => expect(made).toEqual(['diorama', 'diorama', 'board']), { timeout: 8000 });
+    vi.doUnmock('../src/worldwalk/boardstyle.js');
+  });
 });
