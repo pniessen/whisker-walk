@@ -64,3 +64,27 @@ Player actions: 40.
 - Last tries: turn right 35, hold w 2, turn right 80, hold w 2.5, turn right 55, hold w 2, turn right 65, hold w 2, hold w 3, turn right 65
 - The judge could not move the game past this step.
 - Picture: ![barrier 1](../pictures/roofs-errand-sniff-step1.jpg)
+
+## Run 4, 2026-12-11: stuck
+
+Job watched: `roofs-errand-sniff`. Player: claude-sonnet-5-5 with only the screen, its words and sound captions. The job was NOT finished.
+
+The player's wish: “Sniff it out”.
+
+Player actions: 106. 
+
+### Steps
+
+| Step | What it asks | Result | Actions |
+|---|---|---|---|
+| 1 | Find the trouble: walk up to whoever needs help, so the job starts | done after confusion | 26 |
+| 2 | Finish the errand she started | not finished when the session ended | 80 |
+
+### Barriers
+
+#### Barrier 1: step 2, Finish the errand she started
+- The player believed: Climb up here.
+- The player saw: At the tower corner by the wall; prints and a sparkle above on the balcony.
+- Last tries: turn left 70, hold d 1.8, turn left 80, turn right 65, hold w+shift+space 2, hold d 2.2, turn left 90, turn right 40, hold w 1.8, press space
+- The judge could not move the game past this step.
+- Picture: ![barrier 1](../pictures/roofs-errand-sniff-step2-wish.jpg)
