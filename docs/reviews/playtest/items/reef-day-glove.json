@@ -87,6 +87,36 @@
    ],
    "pageErrors": [],
    "error": null
+  },
+  {
+   "n": 4,
+   "date": "2026-12-11",
+   "wish": "the lost glove",
+   "result": "stuck",
+   "stuck": [
+    0
+   ],
+   "why": "",
+   "done": false,
+   "actions": 60,
+   "steps": [],
+   "barriers": [
+    {
+     "step": 0,
+     "kind": "find",
+     "meant": null,
+     "think": "The marker probably shows where to go: maybe to Marlo, who might tell me about Biff and the glove.",
+     "see": "A round arrow marker says 20 m, pointing ahead.",
+     "screen": "WORDS ON THE SCREEN:\n- 673\n- The Reef\n- ○ Play with a yarn ball\n- The yarn ball is on the open sand. Bat it 4 times.\n- ✓ Visit 2 special places — 2/2\n- ○ Dig up a treasure\n- Nice view: the Sunken Boat +8 🐾\n- Errand done: Visit 2 special places +15 🐾\n- ←↑↓→/WASD swim · hold Space to float up · E do it · V meow · C photo · Esc pause\n- Marlo’s errand of the day: go and see him.\n- 🦘\n- 🌊\n- 👃\n- 🐱\n\nPOP-UP MESSAGES THAT CAME AND WENT:\n- Nice view: the Sunken Boat  +8 🐾\n- Errand done: Visit 2 special places  +15 🐾\n\nSOUNDS SINCE YOUR LAST TURN:\n- a whisker ping (×3)\n- wind rushing past\n- a chime (×2)",
+     "tries": "press escape, press escape, wait 2, hold a 1.5, turn left 60, hold w 1.5, turn right 35, hold w 1, press e, hold w+space 3",
+     "picture": "reef-day-glove-step1-wish.jpg",
+     "gate": [],
+     "holding": null,
+     "otherJob": null
+    }
+   ],
+   "pageErrors": [],
+   "error": null
   }
  ]
 }
