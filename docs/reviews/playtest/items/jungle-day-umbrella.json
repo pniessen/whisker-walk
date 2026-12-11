@@ -87,6 +87,36 @@
    ],
    "pageErrors": [],
    "error": null
+  },
+  {
+   "n": 4,
+   "date": "2026-12-11",
+   "wish": "the lost umbrella",
+   "result": "stuck",
+   "stuck": [
+    0
+   ],
+   "why": "",
+   "done": false,
+   "actions": 60,
+   "steps": [],
+   "barriers": [
+    {
+     "step": 0,
+     "kind": "find",
+     "meant": null,
+     "think": "I haven't been there. The umbrella could be by the water.",
+     "see": "A boat or jetty with lights ahead right, by water.",
+     "screen": "WORDS ON THE SCREEN:\n- 572\n- The Jungle Lodge\n- ○ Dig up a treasure\n- Stand still to sniff. Follow the paw prints. Dig!\n- ○ Pick up 2 treasures — 0/2\n- ○ Play with a yarn ball\n- ←↑↓→/WASD move · Space jump · E do it · V meow · C photo · Esc pause\n- 🦘\n- 🌊\n- 👃\n- 🐱\n\nSOUNDS SINCE YOUR LAST TURN:\n- a whisker ping (×2)\n- wind rushing past",
+     "tries": "turn right 15, hold w 1.3, press e, click Not now, press escape, turn left 60, hold w 4, hold w 2.2, turn left 80, hold w+d 2",
+     "picture": "jungle-day-umbrella-step1-wish.jpg",
+     "gate": [],
+     "holding": null,
+     "otherJob": null
+    }
+   ],
+   "pageErrors": [],
+   "error": null
   }
  ]
 }
