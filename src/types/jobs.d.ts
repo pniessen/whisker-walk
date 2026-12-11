@@ -171,7 +171,7 @@ export interface PlaceMoves {
   hasHat: boolean; moving: boolean; poseT0: number; orbiting: boolean; dropGlasses(): void;
   placeAt(p: JobPoint): void;
   orbit(cx: number, cy: number, cz: number, r: number, rate?: number): void;
-  unorbit(): void;
+  unorbit(): void; rest(on: boolean): void; soften(): void; shine(): void;
 }
 /** An actor out of a cast or a step, as the place that named it reads it. */
 export type PlacedActor = JobActor & PlaceMoves;

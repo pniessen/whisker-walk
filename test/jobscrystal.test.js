@@ -483,3 +483,98 @@ describe('the pure movers on the real plan', () => {
     expect(l.done).toBe(true);
   });
 });
+
+describe('the Crystal job: a visible first step and a clear way back (clarity pass, 2026-12-11)', () => {
+  const bugY = () => flags.bugs.pts[0].y - P.crystalY(flags.bugs.pts[0].x, flags.bugs.pts[0].z);
+  const arch = () => named('cue:pillar');
+
+  it('the words, the step list, the ids and the radii are as they were', () => {
+    expect([JOB.id, JOB.place, JOB.noticeR, JOB.icon, JOB.premise, JOB.finish, JOB.ending]).toEqual(['crystal-bat', 'crystal', 5.5, 'batpup', 'crystal.job.bat.premise', 'crystal.job.bat.finish', 'crystal-reunion']);
+    expect(JOB.cast.map((a) => a.who)).toEqual(['lumi', 'bugs', 'pup', 'mother']);
+    expect(JOB.steps.map((s) => [s.kind, s.where.r, s.stamp])).toEqual([['listen', 2, '🦇'], ['follow', 2.2, '✨'], ['reach', 1.6, '🧗'], ['lead', 2.6, '💜']]);
+    expect(JOB.steps.map((s) => s.state)).toEqual(['she is at the mouth of the west hall', 'the glow-bugs have settled in the hall by the forge', 'she is up on the shelf beside the pup', 'the pup is by its mother under the arch']);
+    expect(JOB.steps.map((s) => s.kidSays)).toEqual([
+      'Lumi glows and floats ahead to the dark hall, and something squeaks in there! I go that way.',
+      'The glow-bugs float away down the dark hall and wait for me every time I fall behind. I follow them to the forge.',
+      'There is the baby bat, hanging on the stone shelf! I hop up beside it.',
+      'The baby bat flutters after me, and its mother is squeaking under the arch! I take it back across the hall.',
+    ]);
+    expect(LINES[JOB.premise]).toBe('A baby bat is lost in the dark, and its mother is squeaking.');
+  });
+  it('step 1 is not done when the job is noticed: from any side she is noticed 3 m or more short of the listen spot', () => {
+    expect(JOB.noticeAt).toBeUndefined();
+    expect(JOB.noticeR - near(LISTEN.handoff.at, LISTEN.where) - LISTEN.where.r).toBeGreaterThanOrEqual(3);
+    expect(near(D.SPAWN, D.LISTEN_WHERE)).toBeGreaterThan(JOB.noticeR);
+    expect(isWalkableAt(area0, D.LUMI_PAUSE.x, D.LUMI_PAUSE.z)).toBe(true);
+    const r = rig();
+    r.at(0, 0, 28);
+    r.frames(10);
+    expect(r.job.run.index).toBe(0);
+    r.job.dispose();
+  });
+  it('arriving is seen: the drift rests low and Lumi glows softly, then the drift lifts off by her side and Lumi flares', () => {
+    const r = rig();
+    r.at(0, 0, 28);
+    r.frames(15);
+    expect(bugY()).toBeLessThan(0.9);
+    const soft = flags.lumi.glow;
+    r.at(D.LISTEN_WHERE.x, 0, D.LISTEN_WHERE.z);
+    r.job.credit({ job: JOB.id, step: 0 });
+    r.frames(12);
+    expect(flags.lumi.glow).toBeGreaterThan(soft * 2);
+    expect(bugY()).toBeGreaterThan(1);
+    expect(near(D.BUG_START, D.LISTEN_WHERE) + D.LISTEN_WHERE.r, 'the drift wakes for her at once').toBeLessThan(4.5);
+    r.job.dispose();
+  });
+  it('the pup clings bigger than life, in pale rings while the drift leads there, and is its own size once it follows', () => {
+    const r = rig();
+    r.frames(5);
+    const pup = named('crystal-pup')[0];
+    expect(pup.visible).toBe(true);
+    expect(pup.scale.x).toBeCloseTo(D.PUP_PERCH_SCALE, 3);
+    expect(D.PUP_PERCH_SCALE).toBeGreaterThanOrEqual(D.PUP_SCALE * 1.5);
+    expect(FOLLOW.beacon.ringAt).toEqual({ ...D.PUP_AT });
+    r.job.credit({ job: JOB.id, step: 0 });
+    r.frames(5);
+    const rings = named('cue:rings');
+    expect(rings).toHaveLength(1);
+    expect(near(rings[0].position, D.PUP_AT)).toBeLessThan(0.01);
+    for (let i = 1; i < 3; i++) r.job.credit({ job: JOB.id, step: i });
+    r.at(-19, P.crystalY(-19, 23), 23); // she sets off: it takes wing after her
+    r.frames(60);
+    expect(pup.scale.x).toBeCloseTo(D.PUP_SCALE, 1);
+    r.job.dispose();
+  });
+  it('once the pup follows, the shared pillar stands under the arch (not before), and goes with the job', () => {
+    const r = rig();
+    r.at(-19, P.crystalY(-19, 23), 23); // far from the arch (the pillar fades as she gets near it)
+    for (let i = 0; i < 3; i++) { r.frames(2); expect(arch(), `step ${i}`).toHaveLength(0); r.job.credit({ job: JOB.id, step: i }); }
+    r.frames(5);
+    expect(arch()).toHaveLength(1);
+    expect(arch()[0].visible).toBe(true);
+    expect(near(arch()[0].position, D.ARCH)).toBeLessThan(1);
+    expect(draws(scene)).toBeLessThanOrEqual(60);
+    expect(casters(scene)).toBe(0);
+    r.job.dispose();
+    expect(arch()).toHaveLength(0);
+  });
+  it('under reduced motion the marks are there and still', () => {
+    const r = rig({ reducedMotion: true });
+    r.frames(5);
+    expect(named('crystal-pup')[0].scale.x).toBeCloseTo(D.PUP_PERCH_SCALE, 3);
+    r.job.credit({ job: JOB.id, step: 0 });
+    r.frames(2);
+    const ringSizes = () => named('cue:rings')[0].children.map((m) => m.scale.x);
+    const a = ringSizes();
+    r.frames(7);
+    expect(ringSizes()).toEqual(a);
+    r.job.credit({ job: JOB.id, step: 1 });
+    r.job.credit({ job: JOB.id, step: 2 });
+    r.frames(2);
+    const p = () => [arch()[0].position.toArray(), arch()[0].scale.toArray()];
+    const b = p();
+    r.frames(7);
+    expect(p()).toEqual(b);
+    r.job.dispose();
+  });
+});
