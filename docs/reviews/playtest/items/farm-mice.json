@@ -1,0 +1,36 @@
+{
+ "id": "farm-mice",
+ "runs": [
+  {
+   "n": 1,
+   "date": "2026-12-11",
+   "result": "stuck",
+   "stuck": [
+    0
+   ],
+   "why": "",
+   "done": false,
+   "actions": 40,
+   "steps": [],
+   "barriers": [
+    {
+     "step": 0,
+     "kind": "find",
+     "meant": null,
+     "think": "Line up.",
+     "see": "Goat straight ahead in the yard.",
+     "screen": "WORDS ON THE SCREEN:\n- 645\n- Appletree Farm\n- Catch the goat with the hat 🐐 10 m\n- ✓ Dig up a treasure\n- ○ Sit in a box\n- Walk into a cardboard box and stop.\n- ✓ Knock 3 things over — 3/3\n- 📷\n- Press C to take a photo.\n- E — touch noses with Dumpling\n- ←↑↓→/WASD move · Space jump · E do it · V meow · C photo · Esc pause\n- 🦘\n- 🌊\n- 👃\n- 🐱\n\nSOUNDS SINCE YOUR LAST TURN:\n- (none)",
+     "tries": "hold w 2.5, turn right 35, hold w 2, turn left 30, hold w 2.3, hold w 2.5, turn right 55, hold w 1.2, turn right 80, turn right 9",
+     "picture": "farm-mice-step1.jpg",
+     "gate": [
+      "farm-goat"
+     ],
+     "holding": null,
+     "otherJob": null
+    }
+   ],
+   "pageErrors": [],
+   "error": null
+  }
+ ]
+}
