@@ -13,6 +13,8 @@
   import { buildCat } from '/src/cat/model.js';
   import { loadVeniceStages } from '/src/world/venicestages.js';
   import { build } from '/src/world/venice.js';
+  import { applyDusk, createLampPools } from '/src/render/dusk.js';
+  import { eveningWater } from '/src/render/water.js';
 
   const renderer = new THREE.WebGLRenderer({ antialias: true, preserveDrawingBuffer: true });
   document.body.append(renderer.domElement);
@@ -28,7 +30,15 @@
   sun.shadow.mapSize.set(2048, 2048);
   Object.assign(sun.shadow.camera, { left: -45, right: 45, top: 45, bottom: -45, near: 1, far: 160 });
   sun.position.setLength(60);
-  scene.add(sun, createFill(area.groundBounce));
+  const fill = createFill(area.groundBounce);
+  scene.add(sun, fill);
+  // an always-evening place is lit as the walk lights it (game/walklook.js)
+  if (area.evening) {
+    const look = applyDusk({ scene, sun, fill, areaData: area });
+    scene.environmentIntensity = 0.45 * look.envScale;
+    createLampPools(scene);
+    eveningWater(area.waterFx, 'dusk');
+  }
   const camera = new THREE.PerspectiveCamera(70, innerWidth / innerHeight, 0.1, 300);
   const player = createPlayer(camera, null, { headless: true });
   const cat = buildCat('tabby');
@@ -42,6 +52,8 @@
     'house-close': [-8, 23.2, N],
     // beauty pass 2: the square and its landmarks
     tower: [-5, -5.5, 30], cafe: [3, -2.5, -35], 'square-east': [-6, -10, E], 'square-west': [6, -10, W], 'square-south': [-1, -18.5, S],
+    // beauty pass 3: distance and light
+    'lagoon-east': [12, 25, -130], 'lagoon-west': [-12, 25, 130], 'jetty-end': [0, 30, S], 'far-east': [28, 12.5, E], 'far-west': [-28, 12.5, W], 'rio-north': [19.2, -8, 15], lamps: [-8, 21, 40],
     'arcade-walk': [-15.7, -3, N], column: [4, -0.5, -40], 'front-close': [-3, -17.5, -10], washing: [0, 22.5, 6], 'from-hump': [0, 6.5, N],
   };
   const life = area.life({ scene, ground: area.ground });

@@ -187,8 +187,15 @@ export function veniceColliders() {
 
 // ---- the look (start: tuned from pictures) ------------------------------------------------------------------------------------------------------
 export const LOOK = freeze({
-  top: 0x7fb6e4, horizon: 0xf0dcc4, // a soft blue over a warm sea haze
+  top: 0x7d93c4, horizon: 0xf2bd8c, warm: 0xffa066, // always a golden evening: a soft blue-mauve over apricot haze
   stone: 0xa89a86, path: 0xbcae93, square: 0x938b84, inlay: 0xeee7d6, kerb: 0xe6dfd0,
   water: 0x357f70, foam: 0.3, foamStrength: 0.14, glare: 0.2, // a deep green canal, hardly any pale rim (a bank, not a beach), a gentler sun glint
 });
+/** The evening light on a walk (render/dusk.js applies it): a low warm sun, a lavender fill, long soft haze. */
+export const LIGHT = freeze({
+  sunColor: 0xffc58a, sunIntensity: 2.5, hemiSky: 0xbcb4e6, hemiIntensity: 0.55, groundDim: 0.9, envScale: 0.5, fogNear: 45, fogFar: 150,
+  lawnTint: freeze({ desat: 0, dark: 1, cool: freeze([1, 1, 1]) }),
+});
+/** The canals in that light. */
+export const WATER_LIGHT = freeze({ dusk: freeze({ mul: freeze([1.2, 1.08, 0.95]), glow: 0x000000 }) });
 export const VENICE_POIS = freeze([[0, 18], [-20, 18], [0, 6.5], [-8, -5], [6, -15], [26, -8], [-24, 12.5]].map(([x, z]) => freeze({ x, z })));

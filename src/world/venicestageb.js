@@ -1,4 +1,4 @@
-// Venice, stage b: everything drawn on the stone and the water: the kerbs, the bridges and jetty, the glass workshop, the moored boats and the islands far off; the square and
+// Venice, stage b: everything drawn on the stone and the water: the kerbs, the bridges and jetty, the glass workshop, the moored boats; the far skyline, islands and sails are venicedistance.js's; the square and
 // its landmarks are venicesquare.js's, the houses venicehouses.js's and the waterside (steps, poles, reflections) venicewater.js's. Its life: the gondola and the pigeons.
 // Fills ST.b when it loads (venicestages.js); venice.js calls draw(scene) inside its own withLocalUuids. Plain geometry painted by vertex colour and merged into a handful
 // of meshes (venicekit.js). No canvas, no Math.random: every number is veniceplan.js's, and the small variations are hash01 of the piece's own place. All Venice-inspired
@@ -7,12 +7,13 @@ import * as THREE from 'three';
 import { ST } from './venicestages.js';
 import * as P from './veniceplan.js';
 import { hash01 } from './hashmath.js';
-import { STONE, PALE, SHADE, GLASS, ROOF, WOOD, BLACK, BRICK, LEAD, COPPER, GOLD, RED, WHITE, GREEN, createKit, box, cyl, arch } from './venicekit.js';
-import { drawHouses, drawHouse, drawPalazzi, drawWashing, farWindows } from './venicehouses.js';
+import { STONE, PALE, SHADE, GLASS, WOOD, BLACK, BRICK, LEAD, GOLD, RED, WHITE, GREEN, createKit, box, arch } from './venicekit.js';
+import { drawHouses, drawHouse, drawPalazzi, drawWashing } from './venicehouses.js';
 import { drawWaterEdge, drawReflections } from './venicewater.js';
 import { createGondolaLive } from './venicegondola.js';
 import { drawSquare } from './venicesquare.js';
 import { createPigeons } from './venicepigeons.js';
+import { drawDistance, drawFleet, drawLampGlow } from './venicedistance.js';
 
 /** @typedef {import('./venicekit.js').Kit} Kit */
 
@@ -23,7 +24,7 @@ function drawWorkshop(/** @type {Kit} */ kit) {
   drawHouse(kit, { x, z: z - 0.01, w: w - 0.1, d: d - 0.1, h, wall: BRICK });
   arch(kit, PALE, [x - 0.5, 0, face + 0.1], 0, 2.5, 2.7);
   arch(kit, 0x4a2a1c, [x - 0.5, 0, face + 0.12], 0, 2.1, 2.45);
-  arch(kit, 0xffa640, [x - 0.5, 0.2, face + 0.14], 0, 1.2, 1.4); // the furnace's glow, behind the rail
+  arch(kit, 0xffa640, [x - 0.5, 0.2, face + 0.14], 0, 1.2, 1.4, 'glow'); // the furnace's glow, behind the rail
   for (let i = 0; i < 5; i++) kit.put('trim', box(0.06, 0.8, 0.06), BLACK, [x - 1.5 + i * 0.5, 0.4, face + 0.35]);
   kit.put('trim', box(2.2, 0.07, 0.07), BLACK, [x - 0.5, 0.82, face + 0.35]);
   kit.put('walls', box(0.9, 4, 0.9), BRICK, [x - 2.4, h + 1.4, z - 1], { tone: -1 });
@@ -107,17 +108,17 @@ function drawWaterside(/** @type {Kit} */ kit) {
   drawWaterEdge(kit);
 }
 
-/** A long black rowing boat with its two ends turned up, a red seat and a pale curl at the bow. */
-function drawBoat(/** @type {Kit} */ kit, /** @type {(typeof P.BOATS)[number]} */ boat) {
+/** A black rowing boat: one curved hull rising to its two ends, a red seat and a pale curl at the bow. */
+function drawBoat(/** @type {Kit} */ kit, /** @type {{ x: number, z: number, yaw: number }} */ boat) {
   const { yaw } = boat;
   const at = (/** @type {number} */ u, /** @type {number} */ y) => [boat.x + Math.cos(yaw) * u, y, boat.z - Math.sin(yaw) * u];
-  kit.put('boats', box(3, 0.34, 0.9), BLACK, at(0, 0.24), { yaw });
-  kit.put('boats', box(2.6, 0.05, 0.62), WOOD, at(0, 0.43), { yaw });
-  for (const e of [-1, 1]) {
-    kit.put('boats', new THREE.ConeGeometry(0.46, 1.3, 4).scale(0.55, 1, 1), BLACK, at(e * 2.05, 0.38), { roll: -e * 1.32, yaw });
-    kit.put('boats', box(0.1, 0.5, 0.08), e > 0 ? LEAD : BLACK, at(e * 2.62, 0.76), { yaw });
-  }
-  kit.put('boats', new THREE.TorusGeometry(0.16, 0.04, 4, 8, Math.PI * 1.4), LEAD, at(2.62, 1.14), { yaw });
+  const hull = new THREE.Shape([[-2.6, 0.95], [-2.2, 0.42], [-1.5, 0.08], [1.5, 0.08], [2.2, 0.45], [2.55, 1.15], [2.05, 0.7], [1.4, 0.46], [-1.4, 0.44], [-2, 0.6]].map(([u, v]) => new THREE.Vector2(u, v)));
+  const body = new THREE.ExtrudeGeometry(hull, { depth: 0.84, bevelEnabled: false }).translate(0, 0, -0.42), p = body.attributes.position;
+  for (let i = 0; i < p.count; i++) p.setZ(i, p.getZ(i) * (1 - 0.86 * Math.min(1, Math.abs(p.getX(i)) / 2.6) ** 3)); // slim to a point at both ends, so it is no black slab end-on
+  body.computeVertexNormals();
+  kit.put('boats', body, BLACK, at(0, 0), { yaw });
+  kit.put('boats', new THREE.PlaneGeometry(2.5, 0.6).rotateX(-Math.PI / 2), WOOD, at(0, 0.47), { yaw });
+  kit.put('boats', new THREE.TorusGeometry(0.15, 0.04, 3, 6, Math.PI * 1.4), LEAD, at(2.55, 1.28), { yaw });
   kit.put('boats', box(0.55, 0.22, 0.5), RED, at(-0.5, 0.56), { yaw });
 }
 
@@ -132,28 +133,6 @@ function drawWaterBus(/** @type {Kit} */ kit) {
   for (const s of [-1, 1]) {
     for (let i = 0; i < 4; i++) kit.put('trim', new THREE.PlaneGeometry(0.5, 0.55), GLASS, [x - 1.45 + i * 0.7, 1.4, z + s * 0.87], { yaw: s > 0 ? 0 : Math.PI });
   }
-}
-
-/** Far off over the water and round the town: islands, rooftops and a couple of towers in the haze. Beyond the bounds, so nothing here is solid. */
-function drawFar(/** @type {Kit} */ kit) {
-  /** @type {number[][]} */ const blocks = [];
-  for (let i = 0; i < 18; i++) blocks.push([-48 + i * 5.6, 55 + hash01(i, 1, 31) * 4, 3 + hash01(i, 2, 32) * 2.5]); // an island across the lagoon
-  for (let i = 0; i < 16; i++) blocks.push([-42 + i * 5.6, -41 - hash01(i, 3, 33) * 5, 5 + hash01(i, 4, 34) * 4]); // the town behind
-  for (let i = 0; i < 12; i++) for (const s of [-1, 1]) blocks.push([s * (40 + hash01(i, s + 2, 35) * 4), -36 + i * 5.6, 4 + hash01(i, s + 3, 36) * 3]);
-  blocks.forEach(([x, z, h], i) => {
-    if (z > 0 && z < 13) return; // the grand canal runs on out of the town
-    if (Math.abs(x - 20.5) < 5 && z < 0) return; // and so does the side canal
-    kit.put('far', box(5.2, h, 4), [0xd9a08c, 0xdcb982, 0xd8cdb4, 0xc98c74][i % 4], [x, h / 2, z]);
-    kit.put('far', new THREE.ConeGeometry(3.4, 1.2, 4), ROOF, [x, h + 0.6, z], { yaw: Math.PI / 4 });
-    if (Math.abs(x) < 38) farWindows(kit, x, z > 0 ? z - 2 : z + 2, z > 0 ? Math.PI : 0, 5.2, h);
-    else farWindows(kit, x - Math.sign(x) * 2.6, z, -Math.sign(x) * (Math.PI / 2), 4, h);
-  });
-  for (const [x, z, h] of [[-22, 56, 11], [30, -44, 14]]) {
-    kit.put('far', box(2.4, h, 2.4), BRICK, [x, h / 2, z]);
-    kit.put('far', new THREE.ConeGeometry(1.8, 3.4, 4), COPPER, [x, h + 1.7, z], { yaw: Math.PI / 4 });
-  }
-  kit.put('far', cyl(3, 3, 6, 12), PALE, [14, 3, 56]);
-  kit.put('far', new THREE.SphereGeometry(3, 12, 6, 0, Math.PI * 2, 0, Math.PI / 2), LEAD, [14, 6, 56]);
 }
 
 /** The place's life: the gondola ride, and the pigeons on the square. */
@@ -185,9 +164,12 @@ ST.b = Object.freeze({
     drawWorkshop(kit);
     for (const boat of P.BOATS) drawBoat(kit, boat);
     drawWaterBus(kit);
-    drawFar(kit);
+    for (const boat of [{ x: 39, z: 5.4, yaw: 0 }, { x: -43, z: 7.8, yaw: 0 }]) drawBoat(kit, boat); // further along the canal, past the town
+    drawDistance(kit);
     for (const m of kit.meshes()) scene.add(m);
     drawReflections(scene, reducedMotion);
+    drawFleet(scene, reducedMotion);
+    drawLampGlow(scene);
   },
   colliders: () => [],
 });

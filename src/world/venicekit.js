@@ -5,7 +5,8 @@ import { mergeGeometries } from 'three/examples/jsm/utils/BufferGeometryUtils.js
 import { litMaterial } from '../render/materials.js';
 
 export const STONE = 0xe6dfd0, PALE = 0xf0e9da, SHADE = 0xcfc4ae, GLASS = 0x33485c, SHUTTER = 0x4f7260, ROOF = 0xb5533c, WOOD = 0x7a5434, BLACK = 0x23252b,
-  BRICK = 0xb4654a, LEAD = 0x8f9aa2, COPPER = 0x6fa596, GOLD = 0xe0b04a, RED = 0xc0453a, WHITE = 0xf4efe4, GREEN = 0x4f8a4a, BLUE = 0x3d6590;
+  BRICK = 0xb4654a, LEAD = 0x8f9aa2, COPPER = 0x6fa596, GOLD = 0xe0b04a, RED = 0xc0453a, WHITE = 0xf4efe4, GREEN = 0x4f8a4a, BLUE = 0x3d6590,
+  LAMPLIT = 0xffc46e;
 
 const _c = new THREE.Color();
 export function paint(/** @type {THREE.BufferGeometry} */ geo, /** @type {number} */ hex, tone = 0) {
@@ -26,6 +27,8 @@ export function paint(/** @type {THREE.BufferGeometry} */ geo, /** @type {number
 export function createKit() {
   const mat = litMaterial(0xffffff, { vertexColors: true, roughness: 0.85 });
   /** @type {Map<string, THREE.BufferGeometry[]>} */ const buckets = new Map();
+  // the far cut-outs are painted as they look (haze and all) and the lamp-lit panes shine by themselves
+  const unlit = { skyline: new THREE.MeshBasicMaterial({ vertexColors: true, fog: false, side: THREE.DoubleSide }), glow: new THREE.MeshBasicMaterial({ vertexColors: true }) };
   const own = (/** @type {string} */ key, /** @type {THREE.BufferGeometry} */ g) => {
     let list = buckets.get(key);
     if (!list) buckets.set(key, (list = []));
@@ -41,10 +44,12 @@ export function createKit() {
       own(key, paint(g, hex, tone));
     },
     meshes: () => [...buckets].map(([key, geos]) => {
-      const m = new THREE.Mesh(mergeGeometries(geos), mat);
+      const bright = unlit[/** @type {keyof typeof unlit} */ (key)];
+      const m = new THREE.Mesh(mergeGeometries(geos), bright ?? mat);
       m.name = `venice:${key}`;
       m.castShadow = !['trim', 'far', 'statue', 'domes'].includes(key);
-      m.receiveShadow = true;
+      m.receiveShadow = !bright;
+      if (bright) Object.assign(m, { castShadow: false }).userData.noCast = true;
       Object.assign(m.userData, { noContactShadow: true, noMerge: true });
       return m;
     }),
@@ -59,10 +64,10 @@ export const on = (/** @type {number} */ x, /** @type {number} */ y, /** @type {
   [x + Math.sin(yaw) * out + Math.cos(yaw) * u, y, z + Math.cos(yaw) * out - Math.sin(yaw) * u];
 
 /** An arched opening flat on a wall: a rectangle and a half disc, `w` wide and `h` tall in all, standing on `at` and facing `yaw`. */
-export function arch(/** @type {Kit} */ kit, /** @type {number} */ hex, /** @type {number[]} */ at, /** @type {number} */ yaw, /** @type {number} */ w, /** @type {number} */ h) {
+export function arch(/** @type {Kit} */ kit, /** @type {number} */ hex, /** @type {number[]} */ at, /** @type {number} */ yaw, /** @type {number} */ w, /** @type {number} */ h, key = 'trim') {
   const r = w / 2, body = h - r, [x, y, z] = at;
-  kit.put('trim', new THREE.PlaneGeometry(w, body), hex, [x, y + body / 2, z], { yaw });
-  kit.put('trim', new THREE.CircleGeometry(r, 6, 0, Math.PI), hex, [x, y + body, z], { yaw });
+  kit.put(key, new THREE.PlaneGeometry(w, body), hex, [x, y + body / 2, z], { yaw });
+  kit.put(key, new THREE.CircleGeometry(r, 6, 0, Math.PI), hex, [x, y + body, z], { yaw });
 }
 
 /** A pointed canal-town arch (five triangles), `w` wide and `h` tall, standing on `at` and facing `yaw`. */

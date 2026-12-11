@@ -3,7 +3,7 @@
 // emblems are cats, and no real building, artwork or brand is copied. No canvas, no Math.random.
 import * as THREE from 'three';
 import * as P from './veniceplan.js';
-import { STONE, PALE, SHADE, GLASS, ROOF, WOOD, BLACK, BRICK, LEAD, COPPER, GOLD, RED, WHITE, GREEN, BLUE, SIDES, box, cyl, on, arch, peak } from './venicekit.js';
+import { STONE, PALE, SHADE, GLASS, ROOF, WOOD, BLACK, BRICK, LEAD, COPPER, GOLD, RED, WHITE, GREEN, BLUE, LAMPLIT, SIDES, box, cyl, on, arch, peak } from './venicekit.js';
 
 /** @typedef {import('./venicekit.js').Kit} Kit */
 
@@ -300,7 +300,7 @@ function drawMasts(/** @type {Kit} */ kit) {
 /** An iron lamp: a post on a stone foot with rosy glass lanterns, three of them in the square. */
 function drawLamps(/** @type {Kit} */ kit) {
   const lantern = (/** @type {number} */ x, /** @type {number} */ y, /** @type {number} */ z) => {
-    kit.put('poles', tube(0.17, 0.1, 0.34, 6), 0xffc9a0, [x, y, z]);
+    kit.put('glow', tube(0.17, 0.1, 0.34, 6), LAMPLIT, [x, y, z]);
     kit.put('poles', new THREE.ConeGeometry(0.22, 0.17, 6, 1, true), BLACK, [x, y + 0.25, z]);
     kit.put('poles', new THREE.ConeGeometry(0.1, 0.12, 6, 1, true).rotateX(Math.PI), BLACK, [x, y - 0.2, z]);
   };

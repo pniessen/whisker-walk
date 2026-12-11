@@ -449,3 +449,58 @@ describe('Venice: beauty pass 2 (the square and its landmarks)', () => {
     expect(still.high).toBeLessThanOrEqual(0.5);
   });
 });
+
+// ---- beauty pass 3: distance and light (venicedistance.js) ----------------------------------------------------------------------------------------------
+const D = await import('../src/world/venicedistance.js');
+const { walkDusk } = await import('../src/game/session.js');
+const { createLampPools } = await import('../src/render/dusk.js');
+
+describe('Venice: beauty pass 3 (distance and light)', () => {
+  const scene = new THREE.Scene();
+  const place = build(scene);
+
+  it('is always a golden evening: no weather, a warm horizon the fog agrees with, a low warm sun', () => {
+    expect(place.evening).toBe(true);
+    expect(walkDusk({ evening: place.evening }).eveningLook).toBe(true);
+    expect(place.skyDusk).toEqual({ top: P.LOOK.top, horizon: P.LOOK.horizon, warm: P.LOOK.warm });
+    expect(/** @type {THREE.Fog} */ (scene.fog).color.getHex()).toBe(P.LOOK.horizon);
+    const sun = new THREE.Color(place.duskLight.sunColor);
+    expect(sun.r).toBeGreaterThan(sun.b);
+  });
+  it('stands the skyline, the islands and the sails past the bounds, where nothing needs to be solid', () => {
+    for (const [x, z] of [...D.SAILS, ...D.ROWERS, ...D.ISLANDS]) expect(inside(x, z), `(${x}, ${z})`).toBe(false);
+    const pos = /** @type {THREE.Mesh} */ (scene.getObjectByName('venice:skyline')).geometry.attributes.position;
+    for (let i = 0; i < pos.count; i++) expect(inside(pos.getX(i), pos.getZ(i)), `skyline at ${pos.getX(i)},${pos.getZ(i)}`).toBe(false);
+  });
+  it('draws the far cut-outs and the lit panes unshaded, and none of them casts a shadow', () => {
+    for (const name of ['venice:skyline', 'venice:glow', 'venice:fleet']) {
+      const m = /** @type {THREE.Mesh} */ (scene.getObjectByName(name));
+      expect(m.material, name).toBeInstanceOf(THREE.MeshBasicMaterial);
+      expect(m.castShadow, name).toBe(false);
+      expect(m.userData.noCast, name).toBe(true);
+    }
+  });
+  it('draws a roofline with pointed towers and domes, the same every time', () => {
+    const line = D.roofline(0, 80, 8, 3);
+    expect(D.roofline(0, 80, 8, 3)).toEqual(line);
+    expect(Math.max(...line.map(([, v]) => v))).toBeGreaterThan(8);
+    expect(line.map(([u]) => u).every((u) => u >= -0.5 && u <= 80.5)).toBe(true);
+  });
+  it('lays a warm pool of light under every lamp, fainter than a street lamp\'s on the pale stone', () => {
+    const s = new THREE.Scene();
+    D.drawLampGlow(s);
+    const points = s.getObjectByName('venice:lamp-glow').children;
+    expect(points.map((o) => [o.position.x, o.position.z])).toEqual(P.LAMPS.map((l) => [l.x, l.z]));
+    const peak = () => Math.max(...createLampPools(s).geometry.attributes.color.array);
+    const faint = peak();
+    for (const o of points) delete o.userData.lampPoolK;
+    expect(faint).toBeCloseTo(peak() * 0.32);
+  });
+  it('lets the boats drift, and holds them still under reduced motion', () => {
+    for (const still of [false, true]) {
+      const s = new THREE.Scene();
+      D.drawFleet(s, still);
+      expect(Object.hasOwn(s.getObjectByName('venice:fleet'), 'onBeforeRender')).toBe(!still);
+    }
+  });
+});

@@ -94,6 +94,10 @@ export function reflectionData() {
   }
   for (const p of P.POLES) streak(pos, col, p.x, p.z + 0.12, 0, 1, 1.3, 0.24, RED, 0.7);
   for (const b of P.BOATS) for (const u of [-1, 0, 1]) streak(pos, col, b.x + Math.cos(b.yaw) * u, b.z - Math.sin(b.yaw) * u + (b.yaw ? 0 : 0.45), b.yaw ? 1 : 0, b.yaw ? 0 : 1, 0.9, 0.6, 0x10151a, 0.55);
+  for (let i = 0; i < 16; i++) { // the low sun's glitter, out on the lagoon
+    const x = -22 + i * 2.9 + hash01(i, 1, 85) * 2, z = 31 + hash01(i, 2, 86) * 15;
+    streak(pos, col, x, z, 1, 0, 1 + hash01(i, 3, 87) * 1.8, 0.16, 0xffd9a0, 0.75);
+  }
   return { pos, col };
 }
 

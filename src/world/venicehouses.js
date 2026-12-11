@@ -4,18 +4,19 @@
 import * as THREE from 'three';
 import * as P from './veniceplan.js';
 import { hash01 } from './hashmath.js';
-import { PALE, SHADE, GLASS, SHUTTER, ROOF, WOOD, BLACK, BRICK, GREEN, BLUE, WHITE, SIDES, box, cyl, on, arch, peak } from './venicekit.js';
+import { PALE, SHADE, GLASS, LAMPLIT, SHUTTER, ROOF, WOOD, BLACK, BRICK, GREEN, BLUE, WHITE, SIDES, box, cyl, on, arch, peak } from './venicekit.js';
 
 /** @typedef {import('./venicekit.js').Kit} Kit */
 const FLOWERS = [0xe0526a, 0xf2b43c, 0xd9467f, 0xf4efe4];
 const SHUTTERS = [SHUTTER, 0x5d7f8c, 0x7d4f37];
-const DAMP = 0x8f8b78, LIT = 0x8a7454;
+const DAMP = 0x8f8b78;
 const BOX_FACE = [Math.PI / 2, -Math.PI / 2, 0, Math.PI]; // a box's side faces in its own order (+x, -x, then past top and bottom +z, -z)
 
 /** A window: a stone surround, glass (some warm from a lamp inside), a glazing bar and a sill. */
 export function windowAt(/** @type {Kit} */ kit, /** @type {number} */ x, /** @type {number} */ y, /** @type {number} */ z, /** @type {number} */ yaw) {
   peak(kit, PALE, on(x, y - 0.08, z, yaw, 0.02), yaw, 0.8, 1.38);
-  peak(kit, hash01(x * 5, z * 5 + y, 11) < 0.16 ? LIT : GLASS, on(x, y, z, yaw, 0.035), yaw, 0.6, 1.18);
+  const lit = hash01(x * 5, z * 5 + y, 11) < 0.22;
+  peak(kit, lit ? LAMPLIT : GLASS, on(x, y, z, yaw, 0.035), yaw, 0.6, 1.18, lit ? 'glow' : 'trim');
   kit.put('trim', new THREE.PlaneGeometry(0.05, 0.86), PALE, on(x, y + 0.43, z, yaw, 0.045), { yaw });
   ledge(kit, PALE, on(x, y - 0.1, z, yaw, 0.09), yaw, 0.88, 0.1);
 }
@@ -168,16 +169,10 @@ export function drawPalazzi(/** @type {Kit} */ kit) {
       for (let y = 2.3; y + 1.4 < p.h; y += 1.8) {
         for (const u of [-wide / 4, wide / 4]) {
           peak(kit, PALE, on(x, y - 0.07, z, yaw, 0.02, u), yaw, 0.74, 1.32);
-          peak(kit, GLASS, on(x, y, z, yaw, 0.04, u), yaw, 0.56, 1.14);
+          const lit = hash01(x + u, z + y, 63) < 0.25;
+          peak(kit, lit ? LAMPLIT : GLASS, on(x, y, z, yaw, 0.04, u), yaw, 0.56, 1.14, lit ? 'glow' : 'trim');
         }
       }
     }
-  }
-}
-
-/** Rows of little windows on a far block's face that looks at the town. */
-export function farWindows(/** @type {Kit} */ kit, /** @type {number} */ x, /** @type {number} */ z, /** @type {number} */ yaw, /** @type {number} */ wide, /** @type {number} */ h) {
-  for (let y = 1.4; y + 0.6 < h; y += 1.6) {
-    for (const u of [-wide * 0.28, 0, wide * 0.28]) kit.put('far', new THREE.PlaneGeometry(0.45, 0.75), 0x5a6572, on(x, y, z, yaw, 0.02, u), { yaw });
   }
 }
