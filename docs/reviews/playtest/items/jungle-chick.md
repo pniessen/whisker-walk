@@ -1,0 +1,26 @@
+# jungle-chick: chick (jungle)
+
+## Run 1, 2026-12-11: stuck
+
+Job watched: `jungle-chick`. Player: claude-sonnet-5-5 with only the screen, its words and sound captions. The job was finished (blocked steps were moved on by the judge).
+
+Player actions: 66. 
+
+### Steps
+
+| Step | What it asks | Result | Actions |
+|---|---|---|---|
+| 1 | Find the trouble: walk up to whoever needs help, so the job starts | done unaided | 8 |
+| 2 | Go to the one who is calling or showing something. Meant: “Follow the parrot to the fruit grove.” | done unaided | 11 |
+| 3 | Follow it to where it goes. Meant: “Follow the chick to the log bridge.” | **BLOCKED** | 25 |
+| 4 | Pick the thing up, or take it where it belongs. Meant: “Go to the chick and {act} to pick it up.” | done unaided | 1 |
+| 5 | Pick the thing up, or take it where it belongs. Meant: “Take the chick to the nest. {Act} to hop up.” | done after confusion | 17 |
+
+### Barriers
+
+#### Barrier 1: step 3, Follow it to where it goes
+- The game means the child to think: “Follow the chick to the log bridge.”
+- The player believed: Get close to the chick.
+- The player saw: Facing pin.
+- Last tries: press v, hold w 2, turn right 150, turn right 180, hold w 2.5, turn right 180, hold w 4, turn right 80, turn right 60, hold w 0.8
+- Picture: ![barrier 1](../pictures/jungle-chick-step3.jpg)
