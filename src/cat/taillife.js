@@ -186,7 +186,7 @@ export function tailLife(cat, state, t, moveSpeed, reducedMotion) {
   }
   // a carriage belongs to the follow: leaving it, the blend below carries the tail on from where it was drawn
   if (state !== 'follow') { r.stream = 0; r.greet = 0; }
-  if (jumped || reducedMotion || !WATCHES.has(state) || moveSpeed > 0.1) watchStop(r);
+  if (jumped || reducedMotion || !WATCHES.has(state) || moveSpeed > 0.1 || ud.tailWrap?.p > 0) watchStop(r); // (nor while her tail lies over her paws: tailwrap.js)
   else watchStep(r, ud.watching, ud.idleSeed ?? 0, t, dt);
   r.t = t;
   r.key = key;

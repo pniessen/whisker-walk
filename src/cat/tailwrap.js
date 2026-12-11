@@ -6,7 +6,8 @@
 // wraps at the first moment inside it that she may, once per window at the most, and has unwrapped when it closes. Her own cat
 // only (userData.walkOf), cats with folds only (not Hagrid), the floor sit only: not 'perch', not on a seat, a ride or a mount.
 // It never starts within `lead` s of a paw lift (cat/askpet.js, which lifts no paw while the tail lies over them), and gives
-// way (over `quit` s) to the scratch, to anything she is busy with and to a step. When she stands or the pose changes this
+// way (over `quit` s) to the scratch, to anything she is busy with and to a step. It does not start while her tail tip swings
+// at something she watches (cat/watchtip.js), and no swing starts while it is wrapped. When she stands or the pose changes this
 // writes nothing from that frame on: the tail's mood and the sit-down move carry it on from where it was drawn.
 //
 // Only the tail's links turn and lengthen (taillay.js); the root stays where the sit has it. Reduced motion: a slower, smaller
@@ -102,7 +103,7 @@ export function tailWrap(cat, state, t, moveSpeed, reducedMotion) {
   if (r.on) {
     if (blocked) { r.on = false; r.fast = true; }
     else if (!armed(seed, t + T.out)) r.on = false;
-  } else if (!blocked && r.p === 0 && r.sat >= WRAP.wait[0] + (WRAP.wait[1] - WRAP.wait[0]) * rnd(seed, SALTS.tailWrap, 7)) {
+  } else if (!blocked && r.p === 0 && !(ud.tailLife?.watch > 0) && r.sat >= WRAP.wait[0] + (WRAP.wait[1] - WRAP.wait[0]) * rnd(seed, SALTS.tailWrap, 7)) {
     const slot = slotIndex(seed, SALTS.tailWrap, WRAP.every, t), end = t + WRAP.soft.in + WRAP.soft.out;
     if (slot !== r.slot && armed(seed, t) && armed(seed, end) && slotIndex(seed, SALTS.tailWrap, WRAP.every, end) === slot && !lifting(seed, t)) { r.on = true; r.fast = false; r.slot = slot; }
   }

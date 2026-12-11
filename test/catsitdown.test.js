@@ -498,6 +498,22 @@ describe('the tail wrapped round the front paws', () => {
     expect(onsets.length).toBeLessThanOrEqual(Math.ceil(1000 / WRAP.every) + 1);
   });
 
+  it('never wraps while her tail tip swings at something she watches, and the two never overlap', () => {
+    const group = { position: new THREE.Vector3(0.3, 0.4, -1.5), visible: true, userData: {} };
+    const c = pair('tabby', { critters: { list: [{ type: 'butterfly', group }] } });
+    let watched = 0, wrapped = 0;
+    for (let k = 0; k < 6000; k++) {
+      group.position.x = 0.3 * Math.sin(k * 0.2);
+      c.step('requestPet', 100 + k / 20);
+      const watch = c.cat.userData.tailLife?.watch ?? 0;
+      if (watch > 0) watched++;
+      if (p(c.cat) > 0) wrapped++;
+      expect(watch > 0 && p(c.cat) > 0.05, `frame ${k}`).toBe(false);
+    }
+    expect(watched).toBeGreaterThan(0);
+    expect(wrapped).toBeGreaterThan(0);
+  });
+
   it('is for her own floor sit only: no other cat, no Hagrid, no perch, seat, scratch, fuss or step', () => {
     const t0 = opens();
     const run = (c, state, o) => { for (let k = 0; k < 200; k++) c.step(state, t0 + k * FINE, o); return c; };
