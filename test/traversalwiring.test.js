@@ -44,8 +44,8 @@ it('only the Rooftops, the Old House and Lighthouse Point place moves', async ()
   // built as walk.js builds it: only the Rooftops' record and the house's have
   // `traversal` (Lighthouse Point's stair, milestone 2; the house's climbs up the furniture: Old House step 2, ruling
   // D2; ruling S2-5 records it here).
-  const { RESERVED_PLACE_IDS } = await import('../src/reservedplaces.js'); const { existsSync } = await import('node:fs'); // (a reserved id is counted before its world is made)
-  const ids = Object.keys(createProgression({ getItem: () => null, setItem() {} }).state.walks).filter((id) => !RESERVED_PLACE_IDS.includes(id) || existsSync(new URL(`../src/world/${id}.js`, import.meta.url)));
+  const { RESERVED_PLACE_IDS } = await import('../src/reservedplaces.js'); const { AREA_LOADERS } = await import('../src/world/areas.js'); // (a reserved id is counted before its world is made; src/world/<id>.js may be another world's part, so the loaders say which are worlds)
+  const ids = Object.keys(createProgression({ getItem: () => null, setItem() {} }).state.walks).filter((id) => !RESERVED_PLACE_IDS.includes(id) || id in AREA_LOADERS);
   expect(ids.length).toBeGreaterThan(10);
   const withMoves = [];
   for (const id of ids) {
