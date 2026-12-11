@@ -42,3 +42,24 @@ Player actions: 47.
 - Last tries: hold s 1.2, hold s 1.2, turn right 90, hold s 0.7, hold d 1, hold w 0.5, hold a+s 0.35, hold a 0.2, wait 3, press e
 - The judge could not move the game past this step.
 - Picture: ![barrier 1](../pictures/market-errand-stalk-step2.jpg)
+
+## Run 3, 2026-12-11: stuck
+
+Job watched: `market-errand-stalk`. Player: claude-sonnet-5-5 with only the screen, its words and sound captions. The job was NOT finished.
+
+Player actions: 40. 
+
+### Steps
+
+| Step | What it asks | Result | Actions |
+|---|---|---|---|
+| 1 | Find the trouble: walk up to whoever needs help, so the job starts | not finished when the session ended | 40 |
+
+### Barriers
+
+#### Barrier 1: step 1, Find the trouble: walk up to whoever needs help, so the job starts
+- The player believed: I haven't seen the right side of the square. Another special place may be there.
+- The player saw: A stall in front, the big square behind it, a green tree.
+- Last tries: hold w 1.2, press v, turn left 90, hold w 3, hold d 0.8, hold w 2.5, press e, turn right 180, hold w+d 3, turn right 80
+- The judge could not move the game past this step.
+- Picture: ![barrier 1](../pictures/market-errand-stalk-step1.jpg)
