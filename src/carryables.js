@@ -1,3 +1,4 @@
+import { hooks } from './lazyhooks.js';
 import * as THREE from 'three';
 import { litMaterial } from './render/materials.js';
 import { FLAT_GROUND } from './ground.js';
@@ -126,7 +127,7 @@ export function buildCarryMesh(kind) {
 }
 
 // Every distinct geometry / material under an object, so each is freed once.
-function collect(root, geos, mats) {
+function collect(/** @type {import('three').Object3D} */ root, /** @type {Set<unknown>} */ geos, /** @type {Set<unknown>} */ mats) {
   root.traverse((o) => {
     if (o.geometry) geos.add(o.geometry);
     if (o.material) {
@@ -150,18 +151,18 @@ export function createCarryables(scene, list, { ground = FLAT_GROUND } = /** @ty
     const lift = Number.isFinite(box.min.y) ? -box.min.y : 0;
     const item = { id: c.id, kind: c.kind, label: c.label, mesh: obj, onGround: true, holder: null, homeX: c.x, homeZ: c.z, lift };
     obj.position.set(c.x, ground.y(c.x, c.z) + lift, c.z);
-    scene.add(obj);
+    scene.add(obj); // (at home it lies where the world put it)
     items.push(item);
     byId.set(c.id, item);
     return item;
   }
   for (const c of list ?? []) make(c);
 
-  function place(item, x, z) {
+  function place(item, x, z, from = /** @type {number} */ (-Infinity)) {
     item.onGround = true;
     item.holder = null;
     leaveMouth(item.mesh);
-    item.mesh.position.set(x, ground.y(x, z) + item.lift, z);
+    item.mesh.position.set(x, hooks.rest(scene, x, z, Math.max(from, ground.y(x, z)), items.map((i) => i.mesh)) + item.lift, z);
     item.mesh.quaternion.identity();
     item.mesh.visible = true;
   }
@@ -210,9 +211,9 @@ export function createCarryables(scene, list, { ground = FLAT_GROUND } = /** @ty
       it.holder = holder ?? null;
       it.mesh.visible = !!holder;
     },
-    placeAt(id, x, z) {
+    placeAt(id, x, z, /** @type {number | undefined} */ y = undefined) {
       const it = byId.get(id);
-      if (it) place(it, x, z);
+      if (it) place(it, x, z, y);
     },
     // Off the ground and held by nobody visible (a keepsake already in the den).
     take(id) {
