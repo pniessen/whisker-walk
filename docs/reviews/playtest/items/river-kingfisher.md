@@ -75,3 +75,24 @@ Player actions: 54.
 - The player saw: Gold star behind me.
 - Last tries: hold w 2, turn left 90, hold w 2.2, press e, press space, hold w+space 0.8, turn left 65, hold w 3, press v, hold s 1.2
 - Picture: ![barrier 1](../pictures/river-kingfisher-step1.jpg)
+
+## Run 4, 2026-12-11: passed
+
+Job watched: `river-kingfisher`. Player: claude-sonnet-5-5 with only the screen, its words and sound captions. The job was finished (blocked steps were moved on by the judge).
+
+The player's wish: “the flashing kingfisher”.
+
+Player actions: 55. 
+
+### Steps
+
+| Step | What it asks | Result | Actions |
+|---|---|---|---|
+| 1 | Find the trouble: walk up to whoever needs help, so the job starts | done after confusion | 41 |
+| 2 | Go to the one who is calling or showing something. Meant: “Go to the blue bird in the tree.” | done unaided | 1 |
+| 3 | Follow it to where it goes. Meant: “Follow the blue bird. Walk, do not run.” | done unaided | 10 |
+| 4 | wade. Meant: “Paddle in where the rings are.” | done unaided | 2 |
+
+### Barriers
+
+None.
