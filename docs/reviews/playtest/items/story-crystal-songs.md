@@ -85,3 +85,26 @@ Player actions: 60.
 - Last tries: hold a 0.2, wait 3, press escape, wait 2, hold d 0.5, hold a 0.5, turn right 150, hold w 3, turn right 90, hold w+d 3
 - The judge could not move the game past this step.
 - Picture: ![barrier 1](../pictures/story-crystal-songs-step1-wish.jpg)
+
+## Run 5, 2026-12-11: stuck
+
+Job watched: `story-crystal-songs`. Player: claude-sonnet-5-5 with only the screen, its words and sound captions. The job was NOT finished.
+
+The player's wish: “three songs”.
+
+Player actions: 60. 
+
+### Steps
+
+| Step | What it asks | Result | Actions |
+|---|---|---|---|
+| 1 | Find the trouble: walk up to whoever needs help, so the job starts | not finished when the session ended | 60 |
+
+### Barriers
+
+#### Barrier 1: step 1, Find the trouble: walk up to whoever needs help, so the job starts
+- The player believed: Now I can see every stone while the tune plays.
+- The player saw: Wake button, cat is off all stones, all stones visible.
+- Last tries: wait 4, press space, hold s 2.5, hold w 2.1, press e, hold d 0.8, hold s+a 2.5, hold w 2, hold d 0.5, press e
+- The judge could not move the game past this step.
+- Picture: ![barrier 1](../pictures/story-crystal-songs-step1-wish.jpg)
