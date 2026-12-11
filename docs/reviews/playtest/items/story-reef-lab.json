@@ -117,6 +117,43 @@
    ],
    "pageErrors": [],
    "error": null
+  },
+  {
+   "n": 5,
+   "date": "2026-12-11",
+   "wish": "The Sealab",
+   "result": "stuck",
+   "stuck": [
+    1
+   ],
+   "why": "",
+   "done": false,
+   "actions": 61,
+   "steps": [
+    {
+     "step": 0,
+     "kind": "find",
+     "result": "confused",
+     "actions": 36
+    }
+   ],
+   "barriers": [
+    {
+     "step": 1,
+     "kind": "story",
+     "meant": null,
+     "think": "Last time stepping right got me through.",
+     "see": "Same post by the round table as last time.",
+     "screen": "WORDS ON THE SCREEN:\n- 635\n- The Reef\n- ○ Dig up a treasure\n- Stand still to sniff. Follow the paw prints. Dig!\n- ○ Take 2 photos — 0/2\n- ○ Visit 2 special places — 0/2\n- Watch the housewarming again\n- ←↑↓→/WASD move · Space jump · E do it · V meow · C photo · Esc pause\n- Carry the fuse to the panel in the control room.\n- 🦘\n- 🌊\n- 👃\n- 🐱\n\nSOUNDS SINCE YOUR LAST TURN:\n- (none)",
+     "tries": "hold d 1, hold w 1.2, turn right 90, hold w 0.8, hold w 0.7, press e, turn right 90, hold d 1, hold w 1.5, hold d 0.8",
+     "picture": "story-reef-lab-step2-wish.jpg",
+     "gate": [],
+     "holding": null,
+     "otherJob": null
+    }
+   ],
+   "pageErrors": [],
+   "error": null
   }
  ]
 }
