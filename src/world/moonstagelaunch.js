@@ -7,9 +7,12 @@ import { createLaunchLive } from './moonlaunchlive.js';
 import { createJumpLive } from './moonjumplive.js';
 import { createBoundLive } from './moonboundlive.js';
 import { drawStampLights } from './moonstamps.js';
+import { drawScorch } from './moonlaunchscorch.js';
 
+// (beauty MON-4) the pad's scorch goes down with the standing parts
+const drawStanding = (/** @type {Parameters<typeof drawLaunchStanding>[0]} */ kit, /** @type {Parameters<typeof drawLaunchStanding>[1]} */ M) => { drawLaunchStanding(kit, M); drawScorch(kit, M); };
 
-Object.assign(ST, { drawLaunchStanding, drawLaunchWing, drawBeams, drawLane, drawRifts, drawRingPosts, createLaunchLive, createJumpLive, createBoundLive, drawStampLights });
+Object.assign(ST, { drawLaunchStanding: drawStanding,drawLaunchWing, drawBeams, drawLane, drawRifts, drawRingPosts, createLaunchLive, createJumpLive, createBoundLive, drawStampLights });
 
 const D = (/** @type {number} */ a) => (a * Math.PI) / 180;
 

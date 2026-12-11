@@ -29,6 +29,7 @@ import { createZones } from './moonzones.js';
 import { createMoonSound } from './moonsound.js';
 import { createStampPicker, createEarthView, drawStamp } from './moonstamps.js';
 import { carryAt, leaveMouth } from '../carrylook.js';
+import { shimmerPuffs } from './moonlaunchscorch.js';
 
 export const REACH_L = Object.freeze({ desk: P.MESSAGE_DESK.reach, rocket: P.ROCKET.reach, button: P.LAUNCH_DESK.reach, level: 1.4 });
 export const FAR_ROCKET = 60; // m: beyond this the rocket casts no shadow (the shadow pass is a draw call)
@@ -439,8 +440,8 @@ export function createLaunchLive(ctx) {
             const a = s.alive ? s.alpha : 0;
             col.setXYZ(i, 0.82 * a, 0.83 * a, 0.86 * a);
           }
-          pos.needsUpdate = true;
-          col.needsUpdate = true;
+          shimmerPuffs(pos, col, puffs, pose?.phase, e, baseY); // (beauty MON-4) the heat over the pad while the engine burns
+          pos.needsUpdate = true; col.needsUpdate = true;
         }
       }
       // the countdown board: while a count is on, within sight

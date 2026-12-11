@@ -15,6 +15,7 @@ import { dustGeometry, machineTone } from './moonbeauty.js';
 import * as P from './moonplan.js';
 import { COL, paint, at, box, cyl } from './moonparts.js';
 import { smokeCount } from './moonlaunch.js';
+import { sootPad, sootTank } from './moonlaunchscorch.js';
 
 export const LAUNCH_COL = Object.freeze({
   white: 0xf1f3f8, red: 0xd8503c, yellow: 0xf0c43c, steel: 0x7d848f, dark: 0x2a2f3a, pad: 0xb9bec9, teal: 0x3a9aa8, cream: 0xe8dcc0,
@@ -27,7 +28,7 @@ const L = LAUNCH_COL;
 export function drawLaunchStanding(kit, M) {
   const { PAD, GANTRY, TANKS, LAUNCH_DESK, BENCHES, MESSAGE_DESK, BINOCULARS } = P;
   // the pad: a flat disc, a hazard ring near its edge and a dark blast disc under the rocket
-  kit.put('floor', M.paint, paint(at(new THREE.CircleGeometry(PAD.r, 36).rotateX(-Math.PI / 2), PAD.x, PAD.z, 0.045), L.pad), { noCast: true });
+  kit.put('floor', M.paint, sootPad(paint(at(new THREE.CircleGeometry(PAD.r, 36).rotateX(-Math.PI / 2), PAD.x, PAD.z, 0.045), L.pad)), { noCast: true });
   // (beauty round 6) the pad's slabs: a darker inner ring of worn concrete and four dark seams across it
   kit.put('floor', M.paint, paint(at(new THREE.RingGeometry(2.85, PAD.r - 1.3, 36).rotateX(-Math.PI / 2), PAD.x, PAD.z, 0.052), 0xa3a9b6), { noCast: true });
   for (let i = 0; i < 4; i++) kit.put('floor', M.paint, paint(at(new THREE.PlaneGeometry(PAD.r * 2 - 1.4, 0.07).rotateX(-Math.PI / 2).rotateY((i * Math.PI) / 4), PAD.x, PAD.z, 0.058), 0x7d8390), { noCast: true });
@@ -66,7 +67,7 @@ export function drawLaunchStanding(kit, M) {
 
   // two fuel spheres on short legs, joined by a pipe
   for (const t of TANKS) {
-    kit.put('paint', M.paint, paint(at(new THREE.SphereGeometry(t.r, 12, 9), t.x, t.z, t.r + 0.5), L.white));
+    kit.put('paint', M.paint, sootTank(paint(at(new THREE.SphereGeometry(t.r, 12, 9), t.x, t.z, t.r + 0.5), L.white), t));
     kit.put('paint', M.paint, paint(at(cyl(t.r + 0.03, t.r + 0.03, 0.2, 12), t.x, t.z, t.r + 0.5), L.yellow));
     kit.put('paint', M.paint, paint(at(cyl(t.r + 0.02, t.r + 0.02, 0.07, 12), t.x, t.z, t.r + 1.0), 0x8a93a3)); // (buildings beauty) a seam, a red band and a gauge glow, and the dust apron at its feet
     kit.put('paint', M.paint, paint(at(cyl(t.r * 0.86, t.r * 0.86, 0.16, 12), t.x, t.z, t.r + 1.2), L.red));
