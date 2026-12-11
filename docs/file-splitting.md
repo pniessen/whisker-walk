@@ -76,7 +76,7 @@ One importer and no text pins; every export is an independent builder.
 Seams:
 1. `plantbeds.js`: `reedBed`, `fernBed`, `brambleBed`, `heatherBed`, `gorseBed`, `HEATHER_BASE` (lines 951 to 1570, about 620 lines; the "bed" builders take `(spots, seed)`).
 2. `pines.js` already exists as another file, so call it `pinetrees.js`: `PINE_TRUNK`, `PINE_CONES`, `PINE_OCCLUDER`, `pine`, `pineStand` (1613 to 1853, about 240 lines; check `src/world/pines.js`, 1128 lines, which may be the better home).
-3. `canopy.js`: `CANOPY_KINDS`, `canopyKind`, `softenFoliageNormals`, `canopyGeometry` (74 to 348, about 270 lines), which `tree`, `bush` and `willow` all call.
+3. **Done (2026-12-11):** `canopy.js` (the canopy kinds, tree occluders and `canopyGeometry`; `softenFoliageNormals` was already in `softnormals.js`). `plants.js` re-exports them.
 
 Stays: `tree`, `bush`, `flowerPatch`, `willow`, `lilyPads`, `toadstools` (about 900 lines, still big; a fourth seam is `tree` itself at 349 to 862, 500 lines, if more is needed).
 
