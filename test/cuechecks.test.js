@@ -123,8 +123,8 @@ describe('every light of a job step points where the pin does', () => {
 });
 
 // ---- one job at a time: a job that blocks another says so ------------------------------------------------------------------------------------
-// The places where a hand-built job (or an errand of the day) she has begun keeps the place's own Big Job from starting, and nothing says why.
-const KNOWN_SILENT = ['farm', 'market', 'lighthouse', 'greenhouse', 'moon', 'reef', 'crystal', 'treehouse', 'jungle', 'snowville'];
+// In these places a hand-built job (or an errand of the day) she has begun keeps the place's own Big Job from starting: the walk says why.
+const KNOWN_SILENT = []; // places where a noticed trouble stays shut and nothing says why
 const SHARED = JOB_PLACES.filter((p) => JOB_SET.some((j) => j.place === p && j.source === 'recipe') && JOB_SET.some((j) => j.place === p && j.source !== 'recipe'));
 
 describe('a job that blocks another job', () => {
@@ -136,7 +136,7 @@ describe('a job that blocks another job', () => {
       const [recipe] = RECIPES_BY_PLACE[place];
       let said = 0, started = 0;
       const spy = new Proxy({}, { get: () => () => { said++; } });
-      const session = { cat: { position: new THREE.Vector3() }, areaData: {}, hud: spy };
+      const session = { cat: { position: new THREE.Vector3() }, areaData: {} };
       const set = createJobSet({ session, scene: new THREE.Scene(), hud: spy, audio: spy, note: (_, e) => { throw e; } },
         [recipe], () => { started++; return null; }, null, () => ({ update: () => 'noticed', dispose() {} }));
       session.job = set;
