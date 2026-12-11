@@ -108,6 +108,43 @@
    ],
    "pageErrors": [],
    "error": null
+  },
+  {
+   "n": 4,
+   "date": "2026-12-11",
+   "wish": "Mochi wants to explore",
+   "result": "stuck",
+   "stuck": [
+    1
+   ],
+   "why": "",
+   "done": false,
+   "actions": 27,
+   "steps": [
+    {
+     "step": 0,
+     "kind": "find",
+     "result": "unaided",
+     "actions": 2
+    }
+   ],
+   "barriers": [
+    {
+     "step": 1,
+     "kind": "story",
+     "meant": null,
+     "think": "Mochi wants to explore, so take her to more star places.",
+     "see": "Mochi is following me again. A star on the map is to the west, along the road.",
+     "screen": "WORDS ON THE SCREEN:\n- 580\n- Peopleville\n- ✓ Visit 2 special places — 2/2\n- ✓ Get a head scratch\n- ○ Play with a yarn ball\n- The yarn ball is by the playground bench. Bat it 4 times.\n- ←↑↓→/WASD move · Space jump · E do it · V meow · C photo · Esc pause\n- 🦘\n- 🌊\n- 👃\n- 🐱\n\nSOUNDS SINCE YOUR LAST TURN:\n- a whisker ping (×2)",
+     "tries": "press escape, hold down 0.8, turn right 180, wait 4, hold up 2, turn left 180, hold up 2.5, turn right 45, hold up 1.3, turn right 90",
+     "picture": "story-mochi-up-step2-wish.jpg",
+     "gate": [],
+     "holding": null,
+     "otherJob": null
+    }
+   ],
+   "pageErrors": [],
+   "error": null
   }
  ]
 }

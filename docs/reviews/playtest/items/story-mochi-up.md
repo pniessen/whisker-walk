@@ -65,3 +65,27 @@ Player actions: 34.
 - Last tries: turn right 60, hold w 2, wait 2.5, hold w 1.5, wait 3, turn right 65, hold w+d 1, hold w 3, turn right 60, hold w 3.5
 - The judge could not move the game past this step.
 - Picture: ![barrier 1](../pictures/story-mochi-up-step2.jpg)
+
+## Run 4, 2026-12-11: stuck
+
+Job watched: `story-mochi-up`. Player: claude-sonnet-5-5 with only the screen, its words and sound captions. The job was NOT finished.
+
+The player's wish: “Mochi wants to explore”.
+
+Player actions: 27. 
+
+### Steps
+
+| Step | What it asks | Result | Actions |
+|---|---|---|---|
+| 1 | Find the trouble: walk up to whoever needs help, so the job starts | done unaided | 2 |
+| 2 | The story's next step | not finished when the session ended | 25 |
+
+### Barriers
+
+#### Barrier 1: step 2, The story's next step
+- The player believed: Mochi wants to explore, so take her to more star places.
+- The player saw: Mochi is following me again. A star on the map is to the west, along the road.
+- Last tries: press escape, hold down 0.8, turn right 180, wait 4, hold up 2, turn left 180, hold up 2.5, turn right 45, hold up 1.3, turn right 90
+- The judge could not move the game past this step.
+- Picture: ![barrier 1](../pictures/story-mochi-up-step2-wish.jpg)
