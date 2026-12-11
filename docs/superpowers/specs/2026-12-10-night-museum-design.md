@@ -20,7 +20,7 @@ Everything else is a default. Privacy and legal wording are not touched. No live
 
 **What is genuinely new** (checked against the code and the earlier designs, section 2): a *whole building at night* where the child **tidies**; a verb nothing in the game has (**nudge it home**); and the one mood no world has (indoor, quiet, silver-blue moon through glass with warm lamp pools). **What is reuse:** doors, indoor wall and level hiding from the Old House, glow pools from the Rooftops and Den, a find-at-a-point from the Market, a person figure, the cue language.
 
-**The honest scoring.** Distinct 4 [J] (a new verb, a new mood, a new shape: a ring of halls); Value 3 [J] (a place to explore and a task a seven-year-old can finish; low replay, as with every walk-scoped story); Effort M (about 8 weight, section 11). The risk is not the content, it is **the verb on a phone**: a pushed object is the first thing in the game that is neither carried nor leapt. I answer it by making the nudge **not physics at all** (section 4) and by making slice M1 the proof.
+**The honest scoring.** Distinct 4 [J] (a new verb, a new mood, a new shape: a ring of halls); Value 3 [J] (a place to explore and a task a young reader can finish; low replay, as with every walk-scoped story); Effort M (about 8 weight, section 11). The risk is not the content, it is **the verb on a phone**: a pushed object is the first thing in the game that is neither carried nor leapt. I answer it by making the nudge **not physics at all** (section 4) and by making slice M1 the proof.
 
 **The verdict: build with changes.**
 1. **Small first**: slice M1 is **four spaces and one puzzle** (foyer, atrium, dinosaur hall, tea room; the egg and the saucer), about 27,000 triangles (est.). If the nudge does not feel good with two children, we learn it for 3 weight, not 8.
@@ -70,7 +70,7 @@ After closing time a small city museum is quiet. The night guard has gone to the
 
 ## 4. The signature verb: **nudge it home** (and its loop)
 
-**The thing a child does.** In each hall *one* exhibit is **out of place**. It **twinkles** (the game's take-it cue: a small golden sparkle, `2026-12-08-cue-language-design.md`) and its **home** is a painted **dashed outline** on the plinth, wall or floor. The child walks into it, or **presses the paw button beside it**, and it **slides a little way** along a soft guide line, with a small scrape and a mouse's squeak of effort. A few nudges and it settles into its outline with a **click, a chime and a glow**, and **that hall's lamp in the atrium lights**. **No words are needed**: the question is "does it match the outline?", which a six-year-old can answer.
+**The thing a child does.** In each hall *one* exhibit is **out of place**. It **twinkles** (the game's take-it cue: a small golden sparkle, `2026-12-08-cue-language-design.md`) and its **home** is a painted **dashed outline** on the plinth, wall or floor. The child walks into it, or **presses the paw button beside it**, and it **slides a little way** along a soft guide line, with a small scrape and a mouse's squeak of effort. A few nudges and it settles into its outline with a **click, a chime and a glow**, and **that hall's lamp in the atrium lights**. **No words are needed**: the question is "does it match the outline?", which a young reader can answer.
 
 | Hall | The odd one out | Its home | What "home" does (the reward you hear and see) |
 |---|---|---|---|
