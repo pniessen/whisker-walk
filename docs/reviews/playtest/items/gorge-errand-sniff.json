@@ -29,6 +29,35 @@
    ],
    "pageErrors": [],
    "error": null
+  },
+  {
+   "n": 2,
+   "date": "2026-12-11",
+   "result": "stuck",
+   "stuck": [
+    0
+   ],
+   "why": "",
+   "done": false,
+   "actions": 40,
+   "steps": [],
+   "barriers": [
+    {
+     "step": 0,
+     "kind": "find",
+     "meant": null,
+     "think": "Go onto it.",
+     "see": "The shiny star is just ahead.",
+     "screen": "WORDS ON THE SCREEN:\n- 555\n- The Gorge\n- ○ Pick up 2 treasures — 0/2\n- Find something shiny. Press E.\n- ○ Spot 4 animals — 2/4\n- ✓ Say hello to 3 cats — 3/3\n- ←↑↓→/WASD move · Space jump · E do it · V meow · C photo · Esc pause\n- 🦘\n- 🌊\n- 👃\n- 🐱\n\nSOUNDS SINCE YOUR LAST TURN:\n- (none)",
+     "tries": "hold w 1.5, turn right 100, turn right 28, hold w 1.4, turn left 25, hold w 2, turn left 28, hold w 1.5, hold w 2, hold w 1.3",
+     "picture": "gorge-errand-sniff-step1.jpg",
+     "gate": [],
+     "holding": null,
+     "otherJob": null
+    }
+   ],
+   "pageErrors": [],
+   "error": null
   }
  ]
 }
