@@ -91,6 +91,38 @@
    ],
    "pageErrors": [],
    "error": null
+  },
+  {
+   "n": 4,
+   "date": "2026-12-11",
+   "wish": "Stalk quietly",
+   "result": "stuck",
+   "stuck": [
+    0
+   ],
+   "why": "",
+   "done": false,
+   "actions": 60,
+   "steps": [],
+   "barriers": [
+    {
+     "step": 0,
+     "kind": "find",
+     "meant": null,
+     "think": "Maybe stalking is staying crouched and still beside it.",
+     "see": "Mouse right beside me, not scared.",
+     "screen": "WORDS ON THE SCREEN:\n- 588\n- The Fairground\n- ○ Sit in a box\n- Walk into a cardboard box and stop.\n- ✓ Spot 4 animals — 4/4\n- ✓ Visit 2 special places — 2/2\n- ←↑↓→/WASD move · Space jump · E do it · V meow · C photo · Esc pause\n- 🦘\n- 🌊\n- 👃\n- 🐱\n\nSOUNDS SINCE YOUR LAST TURN:\n- (none)",
+     "tries": "wait 4, turn left 110, turn right 137, turn right 11, hold shift+w 3, hold shift+w 1.2, press space, turn right 17, hold shift+w+space 0.6, hold shift 4",
+     "picture": "fair-errand-stalk-step1-wish.jpg",
+     "gate": [
+      "story-fair"
+     ],
+     "holding": null,
+     "otherJob": null
+    }
+   ],
+   "pageErrors": [],
+   "error": null
   }
  ]
 }

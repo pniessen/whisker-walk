@@ -64,3 +64,27 @@ Player actions: 40.
 - The game was holding another job at the time (one job at a time): story-fair
 - The judge could not move the game past this step.
 - Picture: ![barrier 1](../pictures/fair-errand-stalk-step1.jpg)
+
+## Run 4, 2026-12-11: stuck
+
+Job watched: `fair-errand-stalk`. Player: claude-sonnet-5-5 with only the screen, its words and sound captions. The job was NOT finished.
+
+The player's wish: “Stalk quietly”.
+
+Player actions: 60. 
+
+### Steps
+
+| Step | What it asks | Result | Actions |
+|---|---|---|---|
+| 1 | Find the trouble: walk up to whoever needs help, so the job starts | not finished when the session ended | 60 |
+
+### Barriers
+
+#### Barrier 1: step 1, Find the trouble: walk up to whoever needs help, so the job starts
+- The player believed: Maybe stalking is staying crouched and still beside it.
+- The player saw: Mouse right beside me, not scared.
+- Last tries: wait 4, turn left 110, turn right 137, turn right 11, hold shift+w 3, hold shift+w 1.2, press space, turn right 17, hold shift+w+space 0.6, hold shift 4
+- The game was holding another job at the time (one job at a time): story-fair
+- The judge could not move the game past this step.
+- Picture: ![barrier 1](../pictures/fair-errand-stalk-step1-wish.jpg)
