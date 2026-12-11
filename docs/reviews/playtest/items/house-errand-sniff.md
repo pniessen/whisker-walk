@@ -20,3 +20,24 @@ Player actions: 40.
 - Last tries: hold w+d 1.8, hold w+a 0.9, press c, click click to snap, press enter, click 📷 click to snap · C to lower, press c, hold w+a 1.1, hold w+a 0.6, turn right 90
 - The judge could not move the game past this step.
 - Picture: ![barrier 1](../pictures/house-errand-sniff-step1.jpg)
+
+## Run 2, 2026-12-11: stuck
+
+Job watched: `house-errand-sniff`. Player: claude-sonnet-5-5 with only the screen, its words and sound captions. The job was NOT finished.
+
+Player actions: 40. 
+
+### Steps
+
+| Step | What it asks | Result | Actions |
+|---|---|---|---|
+| 1 | Find the trouble: walk up to whoever needs help, so the job starts | not finished when the session ended | 40 |
+
+### Barriers
+
+#### Barrier 1: step 1, Find the trouble: walk up to whoever needs help, so the job starts
+- The player believed: Chasing it is playing. Run into it again.
+- The player saw: The ball rolled further left, past the presents.
+- Last tries: hold a+s 1.1, hold a+space 0.8, hold w+space 0.6, press e, hold s 0.2, hold a+space 0.5, hold s 0.2, hold s+d 0.6, hold a 0.7, hold a 1
+- The judge could not move the game past this step.
+- Picture: ![barrier 1](../pictures/house-errand-sniff-step1.jpg)
