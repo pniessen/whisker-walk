@@ -29,6 +29,42 @@
    ],
    "pageErrors": [],
    "error": null
+  },
+  {
+   "n": 2,
+   "date": "2026-12-11",
+   "result": "stuck",
+   "stuck": [
+    1
+   ],
+   "why": "",
+   "done": false,
+   "actions": 45,
+   "steps": [
+    {
+     "step": 0,
+     "kind": "find",
+     "result": "unaided",
+     "actions": 5
+    }
+   ],
+   "barriers": [
+    {
+     "step": 1,
+     "kind": "errand",
+     "meant": null,
+     "think": "Face down the lane.",
+     "see": "At the lane end.",
+     "screen": "WORDS ON THE SCREEN:\n- 575\n- The Moon\n- Race: ring 1/5\n- ←↑↓→/WASD move · Space jump · E do it · V meow · C photo · Esc pause\n- 🦘\n- 🌊\n- 👃\n- 🐱\n- Jump farther than your best on the hop lane, about 5 m to your right.\n\nSOUNDS SINCE YOUR LAST TURN:\n- (none)",
+     "tries": "hold d 2, hold w 3.5, press v, turn left 100, hold w 3.5, turn right 60, hold w 2.3, hold w 2.5, hold w+d 1, turn left 90",
+     "picture": "moon-errand-race-step2.jpg",
+     "gate": [],
+     "holding": null,
+     "otherJob": null
+    }
+   ],
+   "pageErrors": [],
+   "error": null
   }
  ]
 }
