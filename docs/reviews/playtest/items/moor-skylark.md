@@ -30,3 +30,27 @@ Player actions: 76.
 - The player saw: Beam just right.
 - Last tries: hold w 1.3, turn right 120, turn right 8, hold w 3.5, turn right 110, hold w 2.2, turn right 80, turn right 32, hold w 0.9, turn right 18
 - Picture: ![barrier 2](../pictures/moor-skylark-step4.jpg)
+
+## Run 2, 2026-12-11: stuck
+
+Job watched: `moor-skylark`. Player: claude-sonnet-5-5 with only the screen, its words and sound captions. The job was finished (blocked steps were moved on by the judge).
+
+Player actions: 61. 
+
+### Steps
+
+| Step | What it asks | Result | Actions |
+|---|---|---|---|
+| 1 | Find the trouble: walk up to whoever needs help, so the job starts | **BLOCKED** | 25 |
+| 2 | Go to the one who is calling or showing something. Meant: “Go to the singing bird.” | done unaided | 5 |
+| 3 | Follow it to where it goes. Meant: “Follow the bird.” | done after confusion | 15 |
+| 4 | Follow it to where it goes. Meant: “Cross the stones and follow it to the lake.” | done unaided | 6 |
+| 5 | Get up to it. Meant: “The bird is on the rock. {Act} to hop up.” | done unaided | 6 |
+
+### Barriers
+
+#### Barrier 1: step 1, Find the trouble: walk up to whoever needs help, so the job starts
+- The player believed: Aim at it.
+- The player saw: Light ahead a little left.
+- Last tries: turn right 95, hold w 4, hold w 4, hold w 1.5, hold a 0.8, turn right 180, hold w 4, turn left 30, hold w 4, turn left 8
+- Picture: ![barrier 1](../pictures/moor-skylark-step1.jpg)
