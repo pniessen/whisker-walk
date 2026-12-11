@@ -1,0 +1,172 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<title>Cat motion, the elder cat: mock-up strips</title>
+<!-- Mock-ups for docs/superpowers/specs/2026-12-10-cat-motion-elder-design.md. Nothing here is built into src/: the real buildCat() cat
+     (scale 0.85, the camp warrior's and elder's own) is posed by the real animateCat(), applyStride(), sitMove(), napEase() and stretchEase().
+     "today" rows are the code as it is; "elder" rows are the same code on a warped clock or with the design's few numbers written over it.
+       motion=walk     'follow' at 1.2 m/s: less knee bend, level back, head and tail a little lower
+       motion=settle   standing to sitting, and sitting to the nap, on the same wall-clock times
+       motion=stretch  a slow forepaw stretch while napping, and the wake-up bow at part strength
+     URL params: motion=walk|settle|stretch.  window.__ready is true after the first draw. -->
+<style>
+  html, body { margin: 0; background: #d9dce0; font: 12px/1.3 system-ui, sans-serif; color: #222; overflow: hidden; }
+  canvas { position: fixed; left: 0; top: 0; }
+</style>
+</head>
+<body>
+<script type="module">
+  import * as THREE from 'three';
+  import { buildCat } from '/src/cat/model.js';
+  import { animateCat, setStretchEase, setBodyLook } from '/src/cat/animator.js';
+  import { applyStride, strideLift } from '/src/cat/stride.js';
+  import { sitMove, SIT_MOVE } from '/src/cat/sitdown.js';
+  import { napEase, napRoot, NAP_EASE } from '/src/cat/napease.js';
+  import { stretchEase, stretchShare } from '/src/cat/stretchease.js';
+
+  // The game's own two hooks (cat/catlife.js), so each ease runs where it does in the game: before the chest, neck and clothes fits.
+  setStretchEase((cat, state, bt) => { stretchEase(cat, state, bt, true); napEase(cat, state, bt, false); });
+  setBodyLook((cat, state, t, moveSpeed) => { napRoot(cat, state); sitMove(cat, state, t, moveSpeed, false); });
+
+  const motion = new URLSearchParams(location.search).get('motion') || 'walk';
+  const sm = (x) => { x = Math.min(1, Math.max(0, x)); return x * x * (3 - 2 * x); };
+
+  // The proposed elder numbers (the design's tables).
+  const ELDER = { bendFore: 0.3, bendHind: 0.2, headTip: 0.13, headDrop: 0.02, tailDrop: 0.35, sitDown: 1.4, napDown: 2.2, pauseAt: 0.45, pause: 0.22 };
+  // The settle's clock: a share u of the elder's time -> a share of the move, with a held pause part way down.
+  const warp = (u) => {
+    const a = (1 - ELDER.pause) * ELDER.pauseAt; // the time the first part takes
+    if (u <= a) return u / (1 - ELDER.pause);
+    if (u <= a + ELDER.pause) return ELDER.pauseAt;
+    return Math.min(1, (u - ELDER.pause) / (1 - ELDER.pause));
+  };
+
+  const SHEETS = {
+    walk: {
+      title: 'Elder walk (1.2 m/s, the same ground speed): paws skim, back stays level, head and tail carried lower',
+      cols: [0, 0.08, 0.16, 0.24, 0.32, 0.40], dist: 3.0, target: [0, 0.25, 0],
+      rows: [['today', 'side', 'side'], ['elder', 'side', 'side'], ['today', '3/4', 'three'], ['elder', '3/4', 'three']],
+    },
+    settle: {
+      title: 'Long settle: the same moments on the same clock, today and elder (she waits part way down)',
+      cols: [0, 0.3, 0.6, 0.9, 1.4, 2.2], dist: 2.9, target: [0, 0.22, 0],
+      rows: [['today', 'sit down', 'side'], ['elder', 'sit down', 'side'], ['today', 'lie down', 'side'], ['elder', 'lie down', 'side']],
+    },
+    stretch: {
+      title: 'Gentle stretch: lying (new), and the wake-up bow at 0.55 strength (today it is the full bow)',
+      cols: [0, 0.2, 0.4, 0.6, 0.8, 1], dist: 2.9, target: [0, 0.2, -0.04],
+      rows: [['today', 'lying', 'three'], ['elder', 'lying', 'three'], ['today', 'wake bow', 'side'], ['elder', 'wake bow', 'side']],
+    },
+  };
+  const M = SHEETS[motion];
+
+  const CW = 220, CH = 170, HEAD = 30, LEFT = 96;
+  const W = LEFT + M.cols.length * CW, H = HEAD + M.rows.length * CH;
+  const gl = document.createElement('canvas'), ov = document.createElement('canvas');
+  document.body.append(gl, ov);
+  gl.width = ov.width = W; gl.height = ov.height = H;
+  gl.style.width = ov.style.width = `${W}px`; gl.style.height = ov.style.height = `${H}px`;
+  const renderer = new THREE.WebGLRenderer({ canvas: gl, antialias: true, preserveDrawingBuffer: true });
+  renderer.setPixelRatio(1); renderer.setSize(W, H, false); renderer.setScissorTest(true);
+  renderer.outputColorSpace = THREE.SRGBColorSpace;
+  const scene = new THREE.Scene();
+  scene.background = new THREE.Color(0xd9dce0);
+  scene.add(new THREE.HemisphereLight(0xffffff, 0x8a8f99, 1.1));
+  const sun = new THREE.DirectionalLight(0xffffff, 1.6); sun.position.set(2, 4, -3); scene.add(sun);
+  const fill = new THREE.DirectionalLight(0xffffff, 0.5); fill.position.set(-3, 2, 4); scene.add(fill);
+  const cv = document.createElement('canvas'); cv.width = cv.height = 64;
+  const cx = cv.getContext('2d');
+  cx.fillStyle = '#eceef0'; cx.fillRect(0, 0, 64, 64); cx.fillStyle = '#cfd3d8'; cx.fillRect(0, 0, 32, 32); cx.fillRect(32, 32, 32, 32);
+  const tex = new THREE.CanvasTexture(cv);
+  tex.wrapS = tex.wrapT = THREE.RepeatWrapping; tex.repeat.set(50, 50); tex.colorSpace = THREE.SRGBColorSpace;
+  const ground = new THREE.Mesh(new THREE.PlaneGeometry(20, 20), new THREE.MeshBasicMaterial({ map: tex }));
+  ground.rotation.x = -Math.PI / 2; scene.add(ground);
+
+  const camera = new THREE.PerspectiveCamera(22, CW / CH, 0.05, 50);
+  const target = new THREE.Vector3(...M.target);
+  const DIRS = { side: [1, 0.1, 0], three: [0.65, 0.3, -0.75] };
+
+  // A fresh cat for every frame, run from rest to the frame's time, so no frame leans on the one before.
+  const fresh = () => { const c = buildCat('tabby'); c.scale.multiplyScalar(0.85); Object.assign(c.userData, { idleRate: 1, idleStart: 0, idleSeed: 1 }); return c; };
+  const hold = (cat, state, from, to) => { for (let t = from; t < to + 1e-6; t += 1 / 120) animateCat(cat, state, t, 0, true); };
+
+  function frame(kind, row, T) {
+    const elder = kind === 'elder';
+    const cat = fresh();
+    const P = cat.userData.parts;
+    if (motion === 'walk') {
+      for (let t = 5; t <= 6 + T + 1e-6; t += 1 / 120) animateCat(cat, 'follow', t, 1.2);
+      if (elder) {
+        for (let i = 0; i < 4; i++) {
+          const ud = P.legs[i].userData;
+          applyStride(P.legs[i], strideLift(ud.gait, ud.gaitAmp) * (i < 2 ? ELDER.bendFore : ELDER.bendHind));
+        }
+        P.body.position.y = cat.userData.base.bodyY; // the walk's 8 mm bob, taken out
+        P.head.rotation.x += ELDER.headTip; P.head.position.y -= ELDER.headDrop;
+        P.tail.rotation.x += ELDER.tailDrop;
+      }
+    } else if (row === 'sit down') {
+      hold(cat, 'follow', 4, 5);
+      // the real sit-down, fed a slowed clock for the elder
+      const dur = elder ? ELDER.sitDown : SIT_MOVE.down;
+      for (let e = 0; e <= T + 1e-6; e += 1 / 240) {
+        const u = Math.min(1, e / dur);
+        animateCat(cat, 'requestPet', 5 + 1e-4 + (elder ? warp(u) * SIT_MOVE.down + Math.max(0, e - dur) : e), 0, true);
+      }
+    } else if (row === 'lie down') {
+      hold(cat, 'requestPet', 4, 5);
+      const dur = elder ? ELDER.napDown : NAP_EASE.inn;
+      for (let e = 0; e <= T + 1e-6; e += 1 / 240) {
+        const u = Math.min(1, e / dur);
+        animateCat(cat, 'nap', 5 + 1e-4 + (elder ? warp(u) * NAP_EASE.inn + Math.max(0, e - dur) : e), 0, true);
+      }
+    } else if (row === 'lying') {
+      hold(cat, 'nap', 4, 5);
+      if (elder) { // the forepaws slide out and the chin lifts, then all of it goes back (3.5 s in the game)
+        const k = sm(T / 0.4) - sm((T - 0.65) / 0.35);
+        for (let i = 0; i < 2; i++) { P.legs[i].position.z -= 0.09 * k; P.legs[i].rotation.x += 0.2 * k; }
+        P.head.rotation.x -= 0.28 * k; P.head.position.y += 0.025 * k;
+      }
+    } else { // wake bow
+      let S = T;
+      if (elder) { // the progress at which today's envelope has 0.55 x today's share
+        const want = 0.55 * stretchShare(T);
+        let lo = 0, hi = 0.33;
+        for (let k = 0; k < 30; k++) { const m = (lo + hi) / 2; if (stretchShare(m) < want) lo = m; else hi = m; }
+        S = lo;
+      }
+      cat.userData.stretchT = Math.min(0.999, Math.max(0.001, S));
+      animateCat(cat, 'stretch', 5, 0, true);
+    }
+    return cat;
+  }
+
+  const ctx = ov.getContext('2d');
+  renderer.setViewport(0, 0, W, H); renderer.setScissor(0, 0, W, H);
+  renderer.setClearColor(0xffffff); renderer.clear();
+  M.rows.forEach(([kind, row, view], ri) => {
+    M.cols.forEach((T, f) => {
+      const cat = frame(kind, row, T);
+      scene.add(cat);
+      cat.updateMatrixWorld(true);
+      camera.position.copy(target).addScaledVector(new THREE.Vector3(...DIRS[view]).normalize(), M.dist);
+      camera.lookAt(target); camera.updateProjectionMatrix();
+      const x = LEFT + f * CW, yTop = HEAD + ri * CH, y = H - yTop - CH;
+      renderer.setViewport(x, y, CW, CH); renderer.setScissor(x, y, CW, CH);
+      renderer.render(scene, camera);
+      scene.remove(cat);
+      ctx.fillStyle = '#333'; ctx.font = '11px system-ui';
+      ctx.fillText(motion === 'stretch' ? `${f + 1}  ${Math.round(T * 100)}%` : `${f + 1}  ${T.toFixed(2)} s`, x + 4, yTop + 13);
+    });
+    ctx.fillStyle = kind === 'elder' ? '#7a3b00' : '#222';
+    ctx.font = 'bold 13px system-ui'; ctx.fillText(kind, 8, HEAD + ri * CH + CH / 2 - 6);
+    ctx.font = '12px system-ui'; ctx.fillText(row, 8, HEAD + ri * CH + CH / 2 + 12);
+    ctx.fillStyle = '#888'; ctx.fillRect(0, HEAD + ri * CH, W, 1);
+  });
+  ctx.fillStyle = '#111'; ctx.font = 'bold 14px system-ui';
+  ctx.fillText('MOCK-UP: ' + M.title, 8, 20);
+  window.__ready = true;
+</script>
+</body>
+</html>

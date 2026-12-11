@@ -11,6 +11,8 @@ import { PAW } from './pawicon.js';
 import { note } from '../diagnostics.js';
 import { loadStoryLine } from './storylineseam.js';
 import { promptHtml, promptTap } from './homeprompt.js';
+// Imported, so it lands in assets/ and the service worker precaches it (public/ files are not). ?no-inline: never inside the start-up script.
+import logoUrl from './logo-header.svg?no-inline';
 
 
 
@@ -132,10 +134,10 @@ export function createHomeRender(ctx) {
       return;
     }
     const points = asFiniteNonNeg(s.points, 0);
-    // The top bar copies the walk HUD: the logo (public/logo-header.svg) and the edition (Launch A: the
+    // The top bar copies the walk HUD: the logo (src/ui/logo-header.svg) and the edition (Launch A: the
     // edition switch lives in Settings only), the points and rank pills, the
     // quiet visit pill and the Menu door.
-    const headerHtml = `<h1 class="dr-title"><img class="dr-logo" src="${escapeHtml(`${import.meta.env.BASE_URL}logo-header.svg`)}" alt="Whisker Walk" width="862" height="257"> <span class="dr-edition">${escapeHtml(editionTitle())}</span></h1>`
+    const headerHtml = `<h1 class="dr-title"><img class="dr-logo" src="${escapeHtml(logoUrl)}" alt="Whisker Walk" width="862" height="257"> <span class="dr-edition">${escapeHtml(editionTitle())}</span></h1>`
       + `<div class="hb-pill hb-points" role="img" aria-label="${points} paw points">${PAW} ${points}</div>`
       + '<button class="hb-menu-btn" data-dr-sheet="menu" aria-label="Menu"><span aria-hidden="true">☰</span><span class="hb-menu-word"> Menu</span></button>';
     const room = H.ensureDressing();

@@ -3,6 +3,23 @@
     {
       "budget": "staged",
       "flag": null,
+      "gate": null,
+      "id": "aurora",
+      "jobs": null,
+      "map": null,
+      "modules": [
+        "src/world/aurora.js"
+      ],
+      "nameKey": null,
+      "region": null,
+      "storyPlace": false,
+      "storyRecord": null,
+      "walksKey": null
+    },
+
+    {
+      "budget": "staged",
+      "flag": null,
       "gate": "tele",
       "id": "crystal",
       "jobs": "src/jobs/places/crystal.js",
@@ -470,7 +487,7 @@
       "region": null,
       "storyPlace": false,
       "storyRecord": null,
-      "walksKey": null
+      "walksKey": "skyreach"
     },
 
     {
@@ -544,7 +561,7 @@
       "region": null,
       "storyPlace": false,
       "storyRecord": null,
-      "walksKey": null
+      "walksKey": "venice"
     },
 
     {

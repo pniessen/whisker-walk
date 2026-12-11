@@ -33,7 +33,7 @@ export function createWalkJobs(/** @type {{ jobThree: Record<string, unknown>, p
     if (!jobsApply({ areaId, isDen: areaId === 'den', lesson, roomCaps: inRoom && jobsAgreed(getPendingRoom()?.roster, pid, growOn(), areaId), storyDone: storyDone(areaId, /** @type {CardArgs[1]} */ (/** @type {unknown} */ (progression.state))), roomSeed: inRoom ? 0 : undefined })) return null;
     loading ??= import('../jobs/index.js').then((m) => { m.useJobTools(/** @type {Parameters<typeof m.useJobTools>[0]} */ (/** @type {unknown} */ ({ THREE: jobThree, phrase, addPhrases, buildCat, animateCat, aimHead, buildCritter, litMaterial, recordJobDone }))); mod = m; }, (err) => { loading = null; note('area', err); });
     // the place's chunk only after the tools went in: a place file registers its words, endings and actors as it is imported
-    return loading.then(() => (mod ? mod.loadPlace(areaId).then((/** @type {boolean} */ ok) => { if (ok) placed.add(areaId); return needsTwoOn() ? mod?.loadTwo() : undefined; }) : undefined));
+    return loading.then(() => (mod ? mod.loadPlace(areaId).then((/** @type {boolean} */ ok) => { if (ok && !mod?.jobCueMissing()) placed.add(areaId); return needsTwoOn() ? mod?.loadTwo() : undefined; }) : undefined));
   };
   return {
     get mod() { return mod; },

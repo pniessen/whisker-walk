@@ -4,9 +4,10 @@
 // life's own twitch of the same two links fades out as this fades in (cat/idlelife.js reads the record's `watch`).
 // Standing, it adds to the links' rotation.y (on the tail's mood, cat/taillife.js); sitting, the tail lies flat, so each
 // of the two turns about the upright instead, or the tip would dip into the ground. Off with reduced motion.
-// Allocates nothing. Salt 240 (the glance's roll) and 241 (the size's drift): see the list beside CH in cat/idlelife.js.
+// Allocates nothing. Its salts: watchTip (the glance's roll) and watchTipDrift (the size's drift) in cat/salts.js.
 import * as THREE from 'three';
 import { rnd, drift } from './idlelife.js';
+import { SALTS } from './salts.js';
 
 export const WATCH = Object.freeze({
   amp: 0.42, // rad each side at the tip link, at the most
@@ -17,7 +18,6 @@ export const WATCH = Object.freeze({
   in: 0.35, out: 0.45, // s
   p: 0.7, // of the glances
 });
-const SALT = 240;
 const TAU = 2 * Math.PI;
 
 /**
@@ -28,12 +28,12 @@ const TAU = 2 * Math.PI;
 /** The swing's weight, one frame on. @param {Tip} r @param {Watching | null | undefined} w @param {number} seed @param {number} t @param {number} dt */
 export function watchStep(r, w, seed, t, dt) {
   if (w && w.slot !== r.slot) { // latched: a look lost and found again in the same slot is the same one
-    const v = rnd(seed, SALT, w.slot * 2);
+    const v = rnd(seed, SALTS.watchTip, w.slot * 2);
     r.slot = w.slot;
     r.at = t;
     r.play = v < WATCH.p;
     r.side = v < WATCH.p / 2 ? -1 : 1;
-    r.freq = WATCH.freq * (1 + WATCH.vary.freq * (2 * rnd(seed, SALT, w.slot * 2 + 1) - 1));
+    r.freq = WATCH.freq * (1 + WATCH.vary.freq * (2 * rnd(seed, SALTS.watchTip, w.slot * 2 + 1) - 1));
   }
   r.p = w && r.play ? Math.min(1, r.p + dt / WATCH.in) : Math.max(0, r.p - dt / WATCH.out);
   r.watch = r.p * r.p * (3 - 2 * r.p);
@@ -47,7 +47,7 @@ const S = [0, 0], M = [0, 0];
 /** @param {Tip} r @param {number} seed @param {number} t */
 function swing(r, seed, t) {
   const phase = TAU * r.freq * (t - r.at);
-  const size = r.watch * r.side * WATCH.amp * (1 - WATCH.vary.size * (0.5 - 0.5 * drift(seed, SALT + 1, 7.3, t)));
+  const size = r.watch * r.side * WATCH.amp * (1 - WATCH.vary.size * (0.5 - 0.5 * drift(seed, SALTS.watchTipDrift,7.3, t)));
   S[0] = size * WATCH.share * Math.sin(phase - WATCH.lag);
   S[1] = size * Math.sin(phase);
   M[0] = Math.abs(size) * WATCH.share;

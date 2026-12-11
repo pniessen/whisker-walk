@@ -149,7 +149,7 @@ export function createJobLive(/** @type {JobCtx} */ ctx) {
 
   const active = () => eligible && !done && !disposed;
   const spot = J.GLOVE_SPOTS[plan.glove];
-  const albumNow = () => J.albumCount(progression?.state?.journal?.mnjob);
+  const albumNow = () => J.albumCount(/** @type {number} */ (progression?.state?.journal?.mnjob));
   const paintBoard = () => base?.board?.setAlbum?.(eligible || albumNow() > 0 ? { count: albumNow(), job: eligible ? /** @type {Record<string, string>} */ (J.JOB_ICON)[kind] : null, jobDone: done, cards: J.ALBUM } : null);
 
   // ---- the props of today's errand ----------------------------------------------------------------------------------------------
@@ -268,7 +268,7 @@ export function createJobLive(/** @type {JobCtx} */ ctx) {
     },
     // the jump board's hop (moonjumplive.js onHop): the "beat your bound" errand
     onHop(/** @type {{ cm?: number, before?: number } | null | undefined} */ h) {
-      if (kind === 'bound' && active() && J.beatsBest(h?.cm, h?.before)) complete(false);
+      if (kind === 'bound' && active() && J.beatsBest(/** @type {number} */ (h?.cm), /** @type {number} */ (h?.before))) complete(false);
     },
     update(/** @type {number} */ dt, /** @type {number} */ t, catPos = /** @type {{ x: number, y: number, z: number } | null} */ (null), camera = null, session = /** @type {typeof session0} */ (null)) {
       if (disposed) return;
