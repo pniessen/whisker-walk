@@ -6,6 +6,9 @@ Stale sentences are fixed in the same pull request. No code or test changed. The
 **How it was checked:** reading, plus a `--dry` run of each command (a made-up id for the first, `hollow` for `--promote`; nothing was written). No real generation or promotion was run.
 Line numbers for `docs/new-world.md` are not given, as this pull request moves them.
 
+**Since this was written** (merging `main`): save format 14 reserved the rest of the build ladder's ids, so what is said below about "three" reserved ids and format 13 is
+history; `docs/new-world.md`, "Reserved ids", has the list. The line numbers into the generator are from before that merge.
+
 ## The generator
 
 | What the document says | Verdict | What settles it |

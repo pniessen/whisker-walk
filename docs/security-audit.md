@@ -2,6 +2,23 @@
 
 Audited 2026-11-29. Read-only review of `src/`, `public/sw.js`, `ios/WhiskerWalk/*.swift`, `index.html`. Nothing was edited except this file. Line numbers were seen while other workers were editing, so each finding names the function and a quoted snippet as well.
 
+## Status 2026-12-10
+
+Re-read against the code of 2026-12-10 (full table: `docs/reviews/2026-12-10-security-audit-doc.md`). The findings below are left as written on 2026-11-29; this section says which still apply.
+
+| # | Status 2026-12-10 |
+|---|---|
+| 1 | **Fixed.** `index.html` has a CSP meta; `docs/csp.md`; `test/csp.test.js`. The four inline `onerror=` are `data-hide-on-error` (`src/ui/placecard.js`). Residuals in `docs/csp.md` stand (inline styles, no frame-ancestors on Pages). |
+| 2 | **Fixed.** `sanitizePetName` (`src/progfields.js`) is used in `src/progsanitize.js`. |
+| 3 | **Fixed.** `src/colony.js` uses `safeRemoteName` for partner and invite names. |
+| 4 | **Mostly fixed.** `holidayflair.js` and `denshopview.js` import `escapeHtml`; a correct local copy remains in `src/ui/denshop.js`. |
+| 5 | **Fixed.** `fetchFriendships` reads through the `friendships_of` RPC; no string-built filter is left. |
+| 6 | **Stands** (`src/journal.js`, `src/usage.js`, `src/ui/hud.js`; constants, allowlisted). |
+| 7, 8, 9 | **Stand** as written. |
+| 10 | **Fixed.** `NavigationRule.decide` only opens externally on a tapped main-frame navigation. |
+
+Locations moved: the `outerHTML =` is now in `src/ui/homecolony.js`, the walk-ended `insertAdjacentHTML` in `src/boot/frameloop.js`; sink counts in the tables below are 2026-11-29 snapshots (about 73 `innerHTML` assignments now). Not seen by the original audit and reviewed on 2026-12-10 with nothing found: the cat key (`src/catkey.js`), the family words key, play and speed reports (`src/logsend.js`, `src/perfupload.js`, `src/crashlog.js`), nearby messages (`sanitizeNearby`), the skateboard and holiday text. The loading screens (#720, #729) were not on `main` yet and are not reviewed.
+
 ## Verdict
 
 **Nothing exploitable found.** Every path where another player, a cloud row, a restored save, a URL parameter or a network or Bonjour message controls text ends in one of: `textContent`, `escapeHtml(...)` at the sink, a closed vocabulary (enum id, catalog key), or a strict allowlist check (`safeRemoteName`, `validPetName`, `sanitizePhoto`, `isStrayName`). The weaknesses are defence-in-depth gaps (no CSP, one save field not validated on load, content-safety inconsistencies, duplicate escapers). Each is rated below as hardening or theoretical. None has a proof of exploitation.
@@ -50,7 +67,7 @@ How this was checked. All sinks were enumerated by grep over `src/`, `public/`, 
 | `<a href>`, `<iframe>`, `<object>`, `<embed>` in templates | 0 | Only `<form>` in `redeem.js` (local, no action). |
 | `tools/verify/*.html` | not shipped | Dev harnesses (mostly git-ignored `verify-*.html`); they use innerHTML with constants and are not a build entry. |
 
-## Proposal: an automated regression check
+## Proposal: an automated regression check (built, see "Regression check" below)
 
 Goal: a new `${expr}` inside an HTML-building template, or a new `innerHTML` sink, fails CI until a person says why it is safe. Two layers.
 
