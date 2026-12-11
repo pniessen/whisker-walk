@@ -131,6 +131,38 @@
    ],
    "pageErrors": [],
    "error": null
+  },
+  {
+   "n": 5,
+   "date": "2026-12-11",
+   "wish": "Lend a paw",
+   "result": "stuck",
+   "stuck": [
+    0
+   ],
+   "why": "",
+   "done": false,
+   "actions": 60,
+   "steps": [],
+   "barriers": [
+    {
+     "step": 0,
+     "kind": "find",
+     "meant": null,
+     "think": "approach door",
+     "see": "green door at right",
+     "screen": "WORDS ON THE SCREEN:\n- 591\n- Appletree Farm\n- Carry the hat to the farmhouse door 👒 12 m\n- ○ Knock 3 things over — 0/3\n- Walk up to a pot or a bin. Press E.\n- ○ Pounce on 2 animals — 0/2\n- ○ Visit 2 special places — 1/2\n- E — put the straw hat down\n- ←↑↓→/WASD move · Space jump · E do it · V meow · C photo · Esc pause\n- 🦘\n- 🌊\n- 👃\n- 🐱\n\nSOUNDS SINCE YOUR LAST TURN:\n- (none)",
+     "tries": "press e, press space, turn left 35, hold w 0.6, turn left 120, hold w 0.7, press e, turn left 35, hold w 4, turn right 30",
+     "picture": "farm-errand-lend-step1-wish.jpg",
+     "gate": [
+      "farm-goat"
+     ],
+     "holding": "farm-job-hat",
+     "otherJob": null
+    }
+   ],
+   "pageErrors": [],
+   "error": null
   }
  ]
 }
