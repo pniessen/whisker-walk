@@ -60,6 +60,66 @@
    ],
    "pageErrors": [],
    "error": null
+  },
+  {
+   "n": 2,
+   "date": "2026-12-11",
+   "result": "stuck",
+   "stuck": [
+    0
+   ],
+   "why": "",
+   "done": true,
+   "actions": 64,
+   "steps": [
+    {
+     "step": 0,
+     "kind": "find",
+     "result": "blocked",
+     "actions": 25
+    },
+    {
+     "step": 1,
+     "kind": "listen",
+     "result": "confused",
+     "actions": 13
+    },
+    {
+     "step": 2,
+     "kind": "follow",
+     "result": "unaided",
+     "actions": 3
+    },
+    {
+     "step": 3,
+     "kind": "reach",
+     "result": "unaided",
+     "actions": 4
+    },
+    {
+     "step": 4,
+     "kind": "lead",
+     "result": "confused",
+     "actions": 15
+    }
+   ],
+   "barriers": [
+    {
+     "step": 0,
+     "kind": "find",
+     "meant": null,
+     "think": "Maybe Lumi likes crystals. E picks it up.",
+     "see": "'E — pick up a tiny crystal'. Lumi has an errand.",
+     "screen": "WORDS ON THE SCREEN:\n- 510\n- The Crystal Cave\n- ○ Take 2 photos — 0/2\n- Press C. Point at an animal. Click.\n- ○ Play with a yarn ball\n- ○ Visit 2 special places — 0/2\n- You came across a tiny crystal +10 🐾\n- ←↑↓→/WASD move · Space jump · E do it · V meow · C photo · Esc pause\n- Lumi’s errand of the day: go and see her.\n- 🦘\n- 🌊\n- 👃\n- 🐱\n\nPOP-UP MESSAGES THAT CAME AND WENT:\n- You came across a tiny crystal  +10 🐾\n\nSOUNDS SINCE YOUR LAST TURN:\n- a collecting jingle",
+     "tries": "press e, turn right 80, hold w 2, turn right 35, hold w 2, hold w 1.2, turn right 180, hold w 0.6, press v, press e",
+     "picture": "crystal-bat-step1.jpg",
+     "gate": [],
+     "holding": null,
+     "otherJob": null
+    }
+   ],
+   "pageErrors": [],
+   "error": null
   }
  ]
 }
