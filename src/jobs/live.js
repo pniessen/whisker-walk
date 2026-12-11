@@ -20,13 +20,10 @@ import { createSparkle } from './sparkle.js';
 import { STEP_NEAR } from '../game/stepnear.js';
 import { createLadderLive, ladderAim } from './ladderlive.js';
 import { createGlimpseLive } from './glimpselive.js';
-<<<<<<< HEAD
 import { GLANCE_HOLD } from './glimpse.js';
-=======
 import { liftFor } from './lift.js';
 import { createStepSay } from './say.js';
 import { createJumpAnswer } from './jumpanswer.js';
->>>>>>> origin/main
 import { enterKind, updateKind, exitKind, resetKind, canInteract, makeCast, SEARCH } from './kindslive.js';
 import { phrase, THREE, buildCat, animateCat, aimHead, buildCritter, litMaterial, recordJobDone } from './tools.js';
 /** @typedef {import('../types/jobs.js').XZ} XZ */
