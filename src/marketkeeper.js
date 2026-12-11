@@ -90,7 +90,7 @@ export const TRADE_DRESS = Object.freeze({
 // triangle pin in marketlive.test.js holds; coats, dresses and skirts cost +60..+100 each)
 
 export function personKeeper({ x, y, z, yaw = 0, people, mode = 'stand', lodNear = kitNear, trade = '' }) {
-  if (typeof people !== 'function') throw new Error('marketFigure: needs the people factory');
+  if (typeof people !== 'function') throw new Error('marketFigure: needs the people factory (opts.people, from the place pack)');
   return withLocalUuids(`market-keeper:${x.toFixed(3)},${z.toFixed(3)}`, () => {
     const kit = people();
     const person = kit.buildSpot({ x, z, ...TRADE_DRESS[trade] }).people[0];
