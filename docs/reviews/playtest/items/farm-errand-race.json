@@ -65,6 +65,37 @@
    ],
    "pageErrors": [],
    "error": null
+  },
+  {
+   "n": 3,
+   "date": "2026-12-11",
+   "result": "stuck",
+   "stuck": [
+    0
+   ],
+   "why": "",
+   "done": false,
+   "actions": 40,
+   "steps": [],
+   "barriers": [
+    {
+     "step": 0,
+     "kind": "find",
+     "meant": null,
+     "think": "Walk it home to the coop.",
+     "see": "A chick follows me. The hen coop is ahead, 10 m.",
+     "screen": "WORDS ON THE SCREEN:\n- 601\n- Appletree Farm\n- Walk the chicks home: 0 of 4 🐤 5 m\n- ✓ Spot 4 animals — 4/4\n- ○ Knock 3 things over — 0/3\n- Walk up to a pot or a bin. Press E.\n- ○ Pick up 2 treasures — 0/2\n- Peep! A chick is following you. Walk it back to the hen coop. 🐤\n- E — put the bit of rope down\n- ←↑↓→/WASD move · Space jump · E do it · V meow · C photo · Esc pause\n- 🦘\n- 🌊\n- 👃\n- 🐱\n\nSOUNDS SINCE YOUR LAST TURN:\n- wind rushing past\n- a peep",
+     "tries": "press e, turn right 120, hold w 2.5, turn right 45, hold w 2.2, turn right 35, hold w 1.3, turn right 90, hold w 1.4, hold w 2.2",
+     "picture": "farm-errand-race-step1.jpg",
+     "gate": [
+      "farm-chicks"
+     ],
+     "holding": "farm-rope-1",
+     "otherJob": null
+    }
+   ],
+   "pageErrors": [],
+   "error": null
   }
  ]
 }
