@@ -29,6 +29,42 @@
    ],
    "pageErrors": [],
    "error": null
+  },
+  {
+   "n": 2,
+   "date": "2026-12-11",
+   "result": "stuck",
+   "stuck": [
+    1
+   ],
+   "why": "",
+   "done": false,
+   "actions": 47,
+   "steps": [
+    {
+     "step": 0,
+     "kind": "find",
+     "result": "unaided",
+     "actions": 7
+    }
+   ],
+   "barriers": [
+    {
+     "step": 1,
+     "kind": "errand",
+     "meant": null,
+     "think": "Now is a good time to grab the fish for the hungry cat.",
+     "see": "The seller looks turned a different way now. E still there.",
+     "screen": "WORDS ON THE SCREEN:\n- 635\n- The Market Square\n- ○ Play with a yarn ball\n- The yarn ball is by the fountain bench. Bat it 4 times.\n- ✓ Say hello to 3 cats — 3/3\n- ○ Knock 3 things over — 0/3\n- ○ Stalk quietly\n- ←↑↓→/WASD move · Space jump · E do it · V meow · C photo · Esc pause\n- 🦘\n- 🌊\n- 👃\n- 🐱\n\nSOUNDS SINCE YOUR LAST TURN:\n- (none)",
+     "tries": "hold s 1.2, hold s 1.2, turn right 90, hold s 0.7, hold d 1, hold w 0.5, hold a+s 0.35, hold a 0.2, wait 3, press e",
+     "picture": "market-errand-stalk-step2.jpg",
+     "gate": [],
+     "holding": null,
+     "otherJob": null
+    }
+   ],
+   "pageErrors": [],
+   "error": null
   }
  ]
 }
