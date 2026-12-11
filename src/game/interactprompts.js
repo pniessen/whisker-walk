@@ -29,7 +29,7 @@ import { villagerPos } from '../critters.js';
 import { REST_PROMPTS } from '../rests.js';
 import { note } from '../diagnostics.js';
 import { lessonOpen } from './straycare.js';
-import { stepNear } from './stepnear.js';
+import { stepNear } from './stepnear.js'; import { starPress } from './starpress.js';
 import { overDeck, yarnInReach, CARRY_REACH } from './interactcarry.js';
 import { hooks } from '../lazyhooks.js';
 
@@ -498,7 +498,7 @@ function ladderC(s, catP, g, lesson, k, hushed) {
   // same mouth, once it has slowed down, never from a perch or swimming. A
   // ball that is a co-walker's (shown as the ghost ball) is not this
   // device's to pick up: her toy is inactive here.
-  if (!s.prompt && carry && !carry.mouth.held && !s.perched && !player.swimming && !s.stepNear && yarnInReach(s, catP)) {
+  if (!s.prompt && carry && !carry.mouth.held && !s.perched && !player.swimming && yarnInReach(s, catP) && !(s.stepNear && stepNear(s, catP, k.own, true))) {
     s.prompt = { kind: 'yarn-pick' };
     setPrompt(`E — pick up the ${carryLabel('yarn')}`);
   }
@@ -663,7 +663,8 @@ export function createPromptScan(k) {
     if (lift) { s.prompt = { kind: 'lift', data: lift }; setPrompt(lift.line); }
     ladderA(s, catP, g, perchWorldY, k);
     ladderB(s, catP, g, lesson, k, hushed, own);
-    ladderC(s, catP, g, lesson, k, hushed);
+    ladderC(s, catP, g, lesson, { ...k, own }, hushed);
+    if (!s.prompt) starPress(s, catP, setPrompt); // (E by a star never does nothing: game/starpress.js)
     // Approach-trill: a short "brrrup?" the moment a stray first comes
     // within greeting range, distinct from the "meow" played on the actual
     // E-to-greet (awardStrayGreet). Only fires on the transition INTO

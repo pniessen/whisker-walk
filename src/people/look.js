@@ -29,11 +29,12 @@ export function pairFor(/** @type {import('../types/people.js').PersonDef} */ de
   // an explicit kind wins: 'child' always pairs, 'adult'/'older' never do
   const child = def.kind === undefined ? spotKind(def) === 'child' : def.kind === 'child';
   if (!child) return null;
-  const kid = personFor({ ...def, kind: 'child' });
+  const { kid: kidDef, carryKid, ...grown } = def; // (dressed by hand: the child's own overrides and what it holds)
+  const kid = personFor({ ...grown, ...(kidDef ?? {}), carry: carryKid ?? null, kind: 'child' });
   const x = Number.isFinite(def.x) ? /** @type {number} */ (def.x) : 0;
   const z = Number.isFinite(def.z) ? /** @type {number} */ (def.z) : 0;
   kid.seed = spotHash(x, z, 20 + CHILD_SEED_SALT);
-  return { adult: personFor({ ...def, kind: 'adult' }), child: kid };
+  return { adult: personFor({ ...grown, kind: 'adult' }), child: kid };
 }
 
 // ---- palettes ---------------------------------------------------------------
@@ -100,6 +101,8 @@ export function personFor(/** @type {import('../types/people.js').PersonDef} */ 
     shoes: def.shoes ?? shoes,
     hat: def.hat === undefined ? hat : def.hat,
     glasses: def.glasses ?? glasses,
+    carry: def.carry ?? null, // what the right hand holds (src/people/carry.js; only when dressed by hand)
+    facePaint: def.facePaint ?? null, // a cheek mark's colour
     seed: u(14), // the idle's own phase (never a roll; a pair's child: salt 20 + 15, see pairFor)
   });
   look.dims = bodyDims(look);

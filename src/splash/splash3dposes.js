@@ -14,14 +14,14 @@ export const ENDING_LEN = { wave: 3.0, bat: 3.0, nap: 3.0, fly: 3.0 }; // s: the
 export const REDUCED_LEN = 1.0; // s: reduced motion: she just sits
 export const DURATION = (/** @type {Ending} */ e) => WALK + ENDING_LEN[e];
 
-const clamp01 = (/** @type {number} */ x) => Math.min(1, Math.max(0, x));
-const ease = (/** @type {number} */ x) => x * x * (3 - 2 * x);
+export const clamp01 = (/** @type {number} */ x) => Math.min(1, Math.max(0, x));
+export const ease = (/** @type {number} */ x) => x * x * (3 - 2 * x);
 
 /** @typedef {{ stopZ: number, startZ: number, letterZ: number, letterY?: number, flyZ: (frac: number) => number }} Stage */
-/** @typedef {{ wobble: number, fly: { on: boolean, x: number, y: number, z: number, flap: number }, zz: number }} Props */
+/** @typedef {{ wobble: number, fly: { on: boolean, x: number, y: number, z: number, flap: number }, zz: number, stop: number }} Props */
 
 /** The front paw on the camera's side (front legs are 0 and 1). @param {THREE.Object3D} cat */
-function nearPaw(cat) {
+export function nearPaw(cat) {
   cat.updateMatrixWorld(true);
   const [a, b] = cat.userData.parts.legs;
   return b.getWorldPosition(new THREE.Vector3()).x > a.getWorldPosition(new THREE.Vector3()).x ? b : a;
@@ -124,7 +124,7 @@ function batLeap(cat, st, t) {
 }
 
 /** @param {THREE.Object3D} cat @param {string} state @param {number} t @param {number} speed @param {number} jump */
-const set = (cat, state, t, speed, jump) => animateCat(cat, state, t, speed, false, 1, jump);
+export const set = (cat, state, t, speed, jump) => animateCat(cat, state, t, speed, false, 1, jump);
 
 /**
  * Pose the cat for t seconds from the start of the show; returns the props' state (the letter's wobble, the butterfly, the z).
@@ -132,11 +132,12 @@ const set = (cat, state, t, speed, jump) => animateCat(cat, state, t, speed, fal
  */
 export function poseCat(cat, ending, t, st) {
   /** @type {Props} */
-  const props = { wobble: -1, fly: { on: false, x: 0.1, y: 0.5, z: 0, flap: 0 }, zz: -1 };
+  const props = { wobble: -1, fly: { on: false, x: 0.1, y: 0.5, z: 0, flap: 0 }, zz: -1, stop: 0 };
   cat.position.setScalar(0); cat.rotation.set(0, 0, 0); // the splash's floor is y = 0
   const leap = ending === 'bat' ? batLeap(cat, st, t) : null;
   const apex = st.letterZ - (leap?.reach ?? 0); // her origin at the top of the leap: the paw is on the letter
   const stop = leap ? apex + 0.42 : st.stopZ; // she crouches a leap's distance short of it
+  props.stop = stop; // the kitten (splash3dkitten.js) stays behind where she stops
   const x = (/** @type {number} */ u) => st.startZ + (stop - st.startZ) * ease(clamp01(u));
   if (t < WALK) { cat.position.z = x(t / WALK); set(cat, 'follow', t, 1.5 * (1 - 0.3 * ease(t / WALK)), 0); return props; }
   const s = t - WALK; // seconds into the ending
@@ -157,7 +158,7 @@ export function poseCat(cat, ending, t, st) {
     else if (s < 0.9) { // the crouch, then the bum wiggle
       set(cat, 'stalk', t, 0, 0); cat.position.z = stop;
       bumWiggle(cat, 0.3 * Math.sin((s - 0.2) * 26) * clamp01((s - 0.35) / 0.12));
-    } else if (s < 1.6) { // the leap: the "2" is higher than she is tall, so she springs up at it, and the paw meets it at the top (BAT_HIT)
+    } else if (s < 1.6) { // the leap: the k is higher than she is tall, so she springs up at it, and the paw meets it at the top (BAT_HIT)
       const u = (s - 0.9) / 0.7, arc = Math.sin(Math.PI * u);
       cat.position.z = u < 0.5 ? stop + (apex - stop) * ease(u * 2) : apex + (hit - apex) * ease((u - 0.5) * 2);
       if (Math.abs(u - 0.5) < 0.14) batPaw(cat, t); else set(cat, 'pounce', t, 0, Math.min(1, u * 1.4));
