@@ -1,7 +1,7 @@
 // =============================================================================
 // PLACE JOBS: WHOEVER WAS HELPED STAYS (owner, play-testing 2026-12-10: the mother vanished the moment she had her kitten). Lazy jobs chunk only.
-// An ending that returns `stay: stayWith(ctx, {...})` is never taken down at the job's end: finale.js holds a camera shot on it, then keeps it ticking until the walk
-// ends. stayWith gives the shot, the small rising hearts, a cheer every few seconds and the idle life of the characters. Nothing collides and nothing is paid:
+// An ending that returns `stay: stayWith(ctx, {...})` is never taken down at the job's end: live.js holds a camera shot on it (any key skips), then keeps it ticking until
+// the walk ends. stayWith gives the shot, the small rising hearts, a cheer every few seconds and the idle life of the characters. Nothing collides and nothing is paid:
 // she can walk right up. Reduced motion: no cheers, and the hearts stand still. No text anywhere.
 // =============================================================================
 import { THREE } from './tools.js';
@@ -11,6 +11,7 @@ import { createCueSounds } from './cuesound.js';
 
 export const SCENE_SECONDS = 5, STILL_SECONDS = 3;
 const HEART_PINK = 0xff5f93, HEARTS = 5, RISE = 0.7, LIFE = 2.2, NEAR = 4;
+const SHOT_GRACE = 0.6; // the key she was still pressing as she arrived does not skip the shot
 const SWING = 1.9; // the shot stands this far (rad) round from the line to her cat, so her own cat is never in front of them
 
 function heartGeometry(/** @type {number} */ r) {
@@ -116,6 +117,17 @@ export function stayWith(/** @type {EndingCtx} */ ctx, /** @type {StayOpts} */ o
   const near = (/** @type {number} */ m) => !her || Math.hypot(her.x - focus.x, her.z - focus.z) <= m;
   const api = {
     focus, view, shot, reduced,
+    // The held shot on the helped ones, or null: never in a split screen, on a walk that shows no glimpses, or without a camera and a page.
+    // glimpse: createGlimpseLive, handed in by the job runner so this chunk does not pull its own.
+    hold(/** @type {{ camera?: import('three').Camera | null, hudRoot?: HTMLElement, split?: boolean, skipGlimpse?: boolean }} */ job, /** @type {{ glimpseHold?: boolean }} */ session, /** @type {typeof import('./glimpselive.js').createGlimpseLive} */ glimpse, /** @type {() => void} */ onDone) {
+      if (job.split || job.skipGlimpse || !job.camera || !job.hudRoot) return null;
+      return glimpse({ camera: job.camera, hudRoot: job.hudRoot, caption: false, stops: [shot, shot, shot, shot], reduced, total: api.seconds, still: api.seconds, grace: SHOT_GRACE, session, onDone });
+    },
+    // The job's last step is over: settle, then everyone is carried (ticking) until the walk ends. held: what the ending adopted, moved out of the job's cast.
+    carry(/** @type {{ dispose?: () => void }} */ ending, /** @type {{ dispose?: () => void }[]} */ held, /** @type {unknown} */ eye, /** @type {((where: string, err: unknown) => void) | undefined} */ note) {
+      api.settle();
+      return keeperOf(ending, api, held, eye, note);
+    },
     // a purr, only while her cat is close enough to hear it (the walk's purr has no distance of its own)
     purr() { if (!gone && near(NEAR + 2)) audio?.purr?.(3); },
     seconds: reduced ? STILL_SECONDS : o.seconds ?? SCENE_SECONDS,
@@ -156,4 +168,33 @@ export function stayWith(/** @type {EndingCtx} */ ctx, /** @type {StayOpts} */ o
     },
   };
   return api;
+}
+
+// A finished job's life after its last step. take(crowd): handed on (jobs/notice.js) before the job is disposed, the job's people factory going with them;
+// drop(): the job is disposed, and what was not handed on goes with it.
+function keeperOf(/** @type {{ dispose?: () => void }} */ ending, /** @type {{ idle: (dt: number, cat: JobPoint | null | undefined) => void, dispose: () => void }} */ stay, /** @type {{ dispose?: () => void }[]} */ held, /** @type {unknown} */ camera, /** @type {((where: string, err: unknown) => void) | undefined} */ note) {
+  let people = /** @type {{ update: () => void, dispose?: () => void } | null} */ (null), gone = false;
+  const safe = (/** @type {() => void} */ f) => { try { f(); } catch (err) { note?.('job', err); } };
+  const dispose = () => {
+    if (gone) return;
+    gone = true;
+    safe(() => ending.dispose?.());
+    safe(() => stay.dispose());
+    for (const a of held.splice(0)) safe(() => a.dispose?.());
+    safe(() => people?.dispose?.());
+  };
+  const keeper = {
+    update(/** @type {number} */ dt, /** @type {JobPoint | null | undefined} */ cat) {
+      if (gone) return;
+      try { stay.idle(dt, cat); if (people && camera) people.update(); } catch (err) { note?.('job', err); dispose(); }
+    },
+    dispose,
+    take(/** @type {typeof people} */ crowd) {
+      if (gone || people) return null;
+      people = crowd ?? { update() {} };
+      return keeper;
+    },
+    drop() { if (!people) dispose(); },
+  };
+  return keeper;
 }

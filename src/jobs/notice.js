@@ -105,7 +105,7 @@ export function createJobSet(/** @type {SetCtx} */ ctx, /** @type {readonly Reci
   /** @type {ReturnType<typeof marks> | null} */ let sparkle = null;
   /** @type {ReturnType<typeof createCueSounds> | null} */ let cues = null;
   let disposed = false;
-  /** @type {{ update(dt: number, cat: Pt): void, dispose(): void }[]} */ const stayers = []; // the helped ones of finished jobs: in the world until the walk ends (finale.js)
+  /** @type {{ update(dt: number, cat: Pt): void, dispose(): void }[]} */ const stayers = []; // the helped ones of finished jobs: in the world until the walk ends (staylive.js)
   /** @type {Pt | null} */ let dir = null; // a Vector3 borrowed from the camera on first use (the cue sounds want its heading)
 
   const marks = () => jobCueKit()?.createTroubleRings({ scene: /** @type {{ add(o: unknown): void }} */ (ctx.scene), reduced: !!ctx.reducedMotion, groundY: ctx.ground?.y?.bind(ctx.ground) }) ?? createSparkle(ctx.scene, { reduced: !!ctx.reducedMotion }); // (?cues=1: someone calling is Call rings)
