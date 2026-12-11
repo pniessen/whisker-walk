@@ -58,6 +58,35 @@
    ],
    "pageErrors": [],
    "error": null
+  },
+  {
+   "n": 3,
+   "date": "2026-12-11",
+   "result": "stuck",
+   "stuck": [
+    0
+   ],
+   "why": "",
+   "done": false,
+   "actions": 40,
+   "steps": [],
+   "barriers": [
+    {
+     "step": 0,
+     "kind": "find",
+     "meant": null,
+     "think": "The words aren't a button. Maybe the dot is.",
+     "see": "A little dot is listed on the screen.",
+     "screen": "WORDS ON THE SCREEN:\n- 569\n- ←↑↓→/WASD move · Space jump · E do it · V meow · C photo · Esc pause\n- ·\n- 📷 click to snap · C to lower\n- 🦘\n- 🌊\n- 👃\n- 🐱\n- The base is awake! Look around the Moon.\n\nSOUNDS SINCE YOUR LAST TURN:\n- (none)",
+     "tries": "turn left 90, hold w 1, turn right 180, hold w+space 2, wait 2, turn right 180, press c, click click to snap, click 📷 click to snap · C to lower, click ·",
+     "picture": "moon-errand-lend-step1.jpg",
+     "gate": [],
+     "holding": null,
+     "otherJob": null
+    }
+   ],
+   "pageErrors": [],
+   "error": null
   }
  ]
 }
