@@ -145,6 +145,43 @@
    ],
    "pageErrors": [],
    "error": null
+  },
+  {
+   "n": 5,
+   "date": "2026-12-11",
+   "wish": "Zoomies race",
+   "result": "stuck",
+   "stuck": [
+    1
+   ],
+   "why": "",
+   "done": false,
+   "actions": 81,
+   "steps": [
+    {
+     "step": 0,
+     "kind": "find",
+     "result": "unaided",
+     "actions": 1
+    }
+   ],
+   "barriers": [
+    {
+     "step": 1,
+     "kind": "errand",
+     "meant": null,
+     "think": "run into ring",
+     "see": "ring ahead beyond stones",
+     "screen": "WORDS ON THE SCREEN:\n- 525\n- The Crystal Cave\n- Race: ring 3/5\n- ○ Take 2 photos — 0/2\n- Press C. Point at an animal. Click.\n- ○ Play with a yarn ball\n- ○ Dig up a treasure\n- ○ Zoomies race\n- Wake the singing stones\n- ←↑↓→/WASD move · Space jump · E do it · V meow · C photo · Esc pause\n- Lumi’s errand of the day: go and see her.\n- 🦘\n- 🌊\n- 👃\n- 🐱\n\nSOUNDS SINCE YOUR LAST TURN:\n- a whisker ping (×3)",
+     "tries": "hold w+shift 4, turn right 20, hold w+shift 4, turn left 35, hold w+shift 4, hold w+shift 4, hold w+shift 4, turn right 25, hold w+shift 3, hold w+shift 3",
+     "picture": "crystal-errand-race-step2-wish.jpg",
+     "gate": [],
+     "holding": null,
+     "otherJob": null
+    }
+   ],
+   "pageErrors": [],
+   "error": null
   }
  ]
 }
