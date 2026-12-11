@@ -20,3 +20,24 @@ Player actions: 40.
 - Last tries: hold up+right 0.9, press e, hold up 1, press e, press e, turn left 90, hold up+left 1, hold up 1.5, hold down 0.5, turn right 180
 - The judge could not move the game past this step.
 - Picture: ![barrier 1](../pictures/neighborhood-errand-brave-step1.jpg)
+
+## Run 2, 2026-12-11: stuck
+
+Job watched: `neighborhood-errand-brave`. Player: claude-sonnet-5-5 with only the screen, its words and sound captions. The job was NOT finished.
+
+Player actions: 40. 
+
+### Steps
+
+| Step | What it asks | Result | Actions |
+|---|---|---|---|
+| 1 | Find the trouble: walk up to whoever needs help, so the job starts | not finished when the session ended | 40 |
+
+### Barriers
+
+#### Barrier 1: step 1, Find the trouble: walk up to whoever needs help, so the job starts
+- The player believed: Maybe something is missing from her line and the dark prints show who did it. Look around.
+- The player saw: She says the same thing. Little dark paw prints on the grass behind me, and a washing line with stars.
+- Last tries: turn left 60, hold w 1.2, hold w+d 0.7, press e, turn right 70, hold w 2, hold s+d 0.4, press e, press e, turn right 150
+- The judge could not move the game past this step.
+- Picture: ![barrier 1](../pictures/neighborhood-errand-brave-step1.jpg)
