@@ -62,3 +62,22 @@ Player actions: 40.
 - Last tries: hold w 3, hold s+d 0.7, turn left 30, hold w 4, hold w 3, hold w 4, hold w 4, hold w 3, hold w+a+space 1.5, hold d+w 2.5
 - The judge could not move the game past this step.
 - Picture: ![barrier 1](../pictures/moon-finds-step1.jpg)
+
+## Run 4, 2026-12-11: passed
+
+Job watched: `moon-finds`. Player: claude-sonnet-5-5 with only the screen, its words and sound captions. The job was finished (blocked steps were moved on by the judge).
+
+The player's wish: “things to find”.
+
+Player actions: 50. 
+
+### Steps
+
+| Step | What it asks | Result | Actions |
+|---|---|---|---|
+| 1 | Find the trouble: walk up to whoever needs help, so the job starts | done after confusion | 46 |
+| 2 | Do it | done unaided | skipped over |
+
+### Barriers
+
+None.
