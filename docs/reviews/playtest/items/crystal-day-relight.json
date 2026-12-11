@@ -87,6 +87,36 @@
    ],
    "pageErrors": [],
    "error": null
+  },
+  {
+   "n": 4,
+   "date": "2026-12-11",
+   "wish": "the dim crystals",
+   "result": "stuck",
+   "stuck": [
+    0
+   ],
+   "why": "",
+   "done": false,
+   "actions": 60,
+   "steps": [],
+   "barriers": [
+    {
+     "step": 0,
+     "kind": "find",
+     "meant": null,
+     "think": "Step right of the rock, then go in.",
+     "see": "A grey rock just ahead-left, yellow crystals to the right, a gap between.",
+     "screen": "WORDS ON THE SCREEN:\n- 545\n- The Crystal Cave\n- ○ Visit 2 special places — 1/2\n- Go to a ☆ on the map.\n- ○ Pick up 2 treasures — 0/2\n- ○ Play with a yarn ball\n- ←↑↓→/WASD move · Space jump · E do it · V meow · C photo · Esc pause\n- Lumi’s errand of the day: go and see her.\n- 🦘\n- 🌊\n- 👃\n- 🐱\n\nSOUNDS SINCE YOUR LAST TURN:\n- a whisker ping (×2)",
+     "tries": "hold w 1.8, hold w 1, turn left 95, hold w 4, hold w 1.2, hold w 3, hold w 3.5, turn right 38, hold w 1.5, hold d 0.5",
+     "picture": "crystal-day-relight-step1-wish.jpg",
+     "gate": [],
+     "holding": null,
+     "otherJob": null
+    }
+   ],
+   "pageErrors": [],
+   "error": null
   }
  ]
 }
