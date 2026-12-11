@@ -21,23 +21,23 @@ export const LOOK_EVERY = 0.25; // s
 export const WATCH_MS = 900; // ms without a frame (the walk is paused) before the guide hides itself
 export const CARD_SECS = 20; // s the arrival card stays up by itself
 // the couch scale (the Moon's world/moontv.js tvScale, without the Moon's pad bar): on a TV the words are bigger, from the page's own font size
-function tvScale(doc, win) {
+function tvScale(/** @type {Document | undefined} */ doc, /** @type {Window | undefined} */ win) {
   const el = doc?.documentElement;
   if (!el?.classList?.contains?.('tv')) return { tv: false, s: 1 };
   let px = NaN;
-  try { px = parseFloat(win?.getComputedStyle?.(el)?.fontSize); } catch { /* none */ }
+  try { px = parseFloat(/** @type {string} */ (win?.getComputedStyle?.(el)?.fontSize)); } catch { /* none */ }
   return { tv: true, s: Number.isFinite(px) && px > 0 ? Math.min(3, Math.max(1, px / 24)) : 1 };
 }
 const AQUA = '#7fe0e6';
 const INK = 'rgba(12,38,52,.88)';
 
-export function createReefGuideLive(ctx) {
+export function createReefGuideLive(/** @type {import('../types/reefguidelive').ReefGuideCtx} */ ctx) {
   const { doc, win, marlo, errand, progression, lab = null } = ctx;
   const live = { text: '', lineOn: false, arrowOn: false, rel: 0, metres: 0, x: 0, y: 0, chip: '', chipOn: false, hidden: false, cardOn: false };
   const els = { root: null, line: null, arrow: null, disc: null, tri: null, label: null, chip: null, card: null };
   if (!doc?.body || typeof doc.createElement !== 'function' || !marlo) return { state: live, els, update() {}, dispose() {}, look() {}, closeCard() {} };
 
-  const make = (css) => { const e = doc.createElement('div'); Object.assign(e.style, css); return e; };
+  const make = (/** @type {Partial<CSSStyleDeclaration>} */ css) => { const e = doc.createElement('div'); Object.assign(e.style, css); return e; };
   const host = doc.getElementById?.('hud') ?? doc.body;
   const root = make({ position: 'absolute', left: '0', top: '0', right: '0', bottom: '0', overflow: 'hidden', pointerEvents: 'none', zIndex: '1', display: 'none' });
   root.setAttribute?.('data-reef-guide', '1');
@@ -80,13 +80,13 @@ export function createReefGuideLive(ctx) {
   let disposed = false;
   let lineH = 0;
   let movedTo = /** @type {number | null} */ (null); // where the line stands now, if not in its own place (guideroom.js)
-  let cat = null;
-  let lastCam = null;
-  let gp = /** @type {{ x: number, y: number, z: number, g?: { kind?: string } } | null} */ (null); // the goal as of the last look (four times a second): the arrow and the chip read it each frame
+  let cat = /** @type {{ x: number, z: number } | null} */ (null);
+  let lastCam = /** @type {import('three').Camera | null} */ (null);
+  let gp = /** @type {import('../types/reefguidelive').ReefGoal | null} */ (null); // the goal as of the last look (four times a second): the arrow and the chip read it each frame
   let cardT = -1; // walk seconds the card has been up (-1: not up)
   const last = { deg: 1e9, x: 0, y: 0, m: 0, cx: 1e9, cy: 0, flip: 0, a: 0 };
 
-  const css = (e, o) => Object.assign(e.style, o);
+  const css = (/** @type {HTMLElement} */ e, /** @type {Partial<CSSStyleDeclaration>} */ o) => Object.assign(e.style, o);
   function layout() {
     if (disposed) return;
     const sc = tvScale(doc, win);
@@ -100,7 +100,7 @@ export function createReefGuideLive(ctx) {
     const a = tv ? 15 * s : touch ? 10 : 12;
     U = { font: f, D, top: tv ? size.H * 0.05 + 142 * s : narrow ? 16 + (touch ? 110 : 150) + 34 : 64, edge: tv ? size.W * 0.05 + 40 * s : 30, touch, tv };
     root.style.zIndex = tv ? '30' : '1'; // on a TV the welcome card must cover the goals and badges, not show them through its words
-    const pad = (k) => `${Math.round(f * k * 0.3)}px ${Math.round(f * k * 0.8)}px`;
+    const pad = (/** @type {number} */ k) => `${Math.round(f * k * 0.3)}px ${Math.round(f * k * 0.8)}px`;
     css(line, {
       // on a TV it sits in the band right of the goals column (tv.css: goals 560 px wide), under the mission banner, so it never lies over either
       top: tv ? 'calc(var(--tv-s, 1) * 142px)' : narrow ? 'calc(max(16px, env(safe-area-inset-top)) + var(--map-size, 110px) + 34px)' : 'calc(max(16px, env(safe-area-inset-top)) + 48px)',
@@ -117,7 +117,7 @@ export function createReefGuideLive(ctx) {
     last.deg = 1e9; last.cx = 1e9;
   }
 
-  function show(on) {
+  function show(/** @type {boolean} */ on) {
     if (on === shown) return;
     shown = on;
     root.style.display = on ? 'block' : 'none';
@@ -141,7 +141,7 @@ export function createReefGuideLive(ctx) {
     live.cardOn = true;
   }
 
-  const dist = (p, q) => Math.hypot(p.x - q.x, p.z - q.z);
+  const dist = (/** @type {{ x: number, z: number }} */ p, /** @type {{ x: number, z: number }} */ q) => Math.hypot(p.x - q.x, p.z - q.z);
   // the story is told, the errand was on offer when the walk began and is not done yet
   const errandWaits = () => stepOf() >= 7 && !!errand?.state?.eligible && !errand.state.done;
 
@@ -151,7 +151,7 @@ export function createReefGuideLive(ctx) {
     gp = marlo.goalNow();
     // the Sealab's fuses (R14) speak once Marlo has nothing to say (the story is told and no errand waits), or while she is in the station or has a fuse in her mouth
     const lg = lab?.goalNow?.();
-    if (lg && ((gp?.g?.kind === 'rest' && !errandWaits()) || lab.state.inside || lab.carrying !== null)) gp = lg;
+    if (lg && ((gp?.g?.kind === 'rest' && !errandWaits()) || /** @type {NonNullable<typeof lab>} */ (lab).state.inside || /** @type {NonNullable<typeof lab>} */ (lab).carrying !== null)) gp = lg;
     if (lastCam) viewOf(lastCam, view);
     const text = errand?.quiet ? '' : goalWords({ goal: gp, cat, fx: view.fx, fz: view.fz, metres: cat ? dist(cat, marlo.marlo) : 0, errand: errandWaits() }); // (a walk with a place job: the guide stays quiet, like every hint, while the job speaks in pictures)
     if (text !== live.text) {
@@ -167,7 +167,7 @@ export function createReefGuideLive(ctx) {
   }
 
   // ---- the arrow and the chip (each frame) ---------------------------------------------------------------------------------------------
-  function paintArrow(on, rel, x, y, metres) {
+  function paintArrow(/** @type {boolean} */ on, rel = 0, x = 0, y = 0, metres = 0) {
     if (!on) { if (live.arrowOn) { arrow.style.display = 'none'; live.arrowOn = false; } return; }
     live.rel = rel; live.x = x; live.y = y;
     const deg = Math.round((rel * 180) / Math.PI);
@@ -190,7 +190,7 @@ export function createReefGuideLive(ctx) {
     rect.b = Math.max(top + U.D, U.tv ? H * 0.7 : U.touch ? H - 300 : H * 0.72 - 20);
     return rect;
   }
-  function frameArrow(catPos, camera) {
+  function frameArrow(/** @type {{ x: number, y: number, z: number } | null | undefined} */ catPos, /** @type {import('three').Camera | null | undefined} */ camera) {
     // no arrow when there is nothing to do (the story is told and no errand waits)
     if (!gp || !catPos || !camera || !live.text) return paintArrow(false);
     viewOf(camera, view);
@@ -203,8 +203,8 @@ export function createReefGuideLive(ctx) {
     if (eOut.x > size.W - U.edge - mapW - U.D && eOut.y < mapB) eOut.y = mapB;
     return paintArrow(true, aOut.rel, eOut.x, eOut.y, Math.max(5, round5(aOut.dist)));
   }
-  function frameChip(camera) {
-    const sp = marlo.bubble?.sprite;
+  function frameChip(/** @type {import('three').Camera | null | undefined} */ camera) {
+    const sp = /** @type {import('../types/reefguidelive').ReefGuideSprite} */ (marlo.bubble?.sprite); // (read only when it shows: the chip's text is '' without it)
     const text = sp?.visible && camera && gp && !errand?.quiet ? chipWords(gp.g, errandWaits()) : '';
     if (!text) { if (live.chipOn) { chip.style.display = 'none'; live.chipOn = false; live.chip = ''; last.cx = 1e9; } return; }
     viewOf(camera, view);
@@ -232,7 +232,7 @@ export function createReefGuideLive(ctx) {
     els,
     look,
     closeCard,
-    update(dt, t, catPos, camera) {
+    update(/** @type {number} */ dt, /** @type {number} */ t, /** @type {{ x: number, y: number, z: number } | null | undefined} */ catPos, /** @type {import('three').Camera | null | undefined} */ camera) {
       if (disposed) return;
       lastAt = Date.now();
       cat = catPos ?? cat;

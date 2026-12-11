@@ -332,7 +332,7 @@ export function createWalkLifecycle({
   let decorMod = /** @type {typeof import('../world/holidayfinds.js') | null} */ (null), decorDressed = /** @type {ReturnType<typeof import('../world/holidayfinds.js').dress>} */ (null); // decorDressed: this walk's dressed place, for setLit
   let decorLoad = /** @type {Promise<void> | null} */ (null);
   function loadHolidayDecor() {
-    if (decorMod || (!monthlyEvent() && (!/^(auto|christmas|hanukkah)$/.test(settings.get('holidayDecor')) || !activeHolidays().length))) return null;
+    if (decorMod || (!monthlyEvent() && ((settings.get('holidayDecor') ?? 'off') === 'off' || !activeHolidays().length))) return null;
     decorLoad ??= import('../world/holidayfinds.js').then((m) => { m.bind(DECOR_THREE); decorMod = m; }, () => { decorLoad = null; });
     return decorLoad;
   }
@@ -643,7 +643,7 @@ export function createWalkLifecycle({
 
     const [areaLife, goals, holdGoals, jobPick] = setupGoalsAndLife(
       areaData, areaId, audio, createPeopleKit, critters, decals, eveningLook, fill, ground, isDen, jobs, lesson, lodNearFor, log, player, progression,
-      qualityAdapter, reducedMotion, resume, roomAtStart, roomSeed, scene, sessionStore, settings, state, sun, tier, toy, walkRng, weather, yarnSpot, walkOn,
+      qualityAdapter, reducedMotion, resume, roomAtStart, roomSeed, scene, sessionStore, settings, state, sun, tier, toy, walkRng, weather, yarnSpot, walkOn, denShop,
     );
     crumb(`walk:${areaId}`);
     const [session] = buildSession(

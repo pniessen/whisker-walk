@@ -114,12 +114,12 @@ function batPaw(cat, t) {
 function batLeap(cat, st, t) {
   const known = leaps.get(st);
   if (known) return known;
-  cat.position.set(0, 0, 0); cat.rotation.set(0.55, 0, 0); batPaw(cat, t);
+  cat.position.setScalar(0); cat.rotation.set(0.55, 0, 0); batPaw(cat, t);
   cat.updateMatrixWorld(true);
   const box = new THREE.Box3().setFromObject(nearPaw(cat));
   const leap = { lift: Math.min(1.1, Math.max(0.18, (st.letterY ?? 0.3) - box.max.y)), reach: Math.min(-0.2, box.min.z) };
   leaps.set(st, leap);
-  cat.position.set(0, 0, 0); cat.rotation.set(0, 0, 0);
+  cat.position.setScalar(0); cat.rotation.set(0, 0, 0);
   return leap;
 }
 

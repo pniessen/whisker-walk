@@ -8,6 +8,7 @@ import { resumableHouseIds } from './houseflag.js';
 import { teleLoad } from './telehook.js';
 import { bootPrefetch } from './bootprefetch.js';
 import { createProgression, CATALOG, SAVE_KEY } from './progression.js';
+import { isDarkPlace } from './progcatalogue.js';
 import { RAW_STORAGE, PLAYER_BOOT } from './playerboot.js';
 import { createDiscoveryLog } from './discoveries.js';
 import { createHud } from './ui/hud.js';
@@ -26,7 +27,7 @@ import { tvWanted } from './tvseam.js';
 import { coop, coopMode } from './coopseam.js'; import { splitMode } from './splitflag.js';
 import { createBlockList } from './blocklist.js';
 import { safeStorage } from './safestorage.js';
-import { installSplashCoat } from './splash/coatof.js'; // the loading screen draws her own cat (src/splash/)
+import { keepSplashCoat } from './splash/gate.js'; // the loading screen (src/splash/)
 import { readCatKey } from './catkey.js';
 import { deviceMetPlayers } from './metplayers.js';
 import { createCloudToast, createCloudSync } from './game/cloudsync.js';
@@ -157,7 +158,7 @@ function init() {
   // only reveals itself via a real touch event, so without this the desktop
   // .hud-controls bar would keep showing alongside the touch UI after an onFirstTouch upgrade.
   const progression = createProgression(storage);
-  installSplashCoat(progression, RAW_STORAGE ?? storage); // ww.splash: her cat's colours, unscoped like the splash reads them
+  keepSplashCoat(progression, RAW_STORAGE ?? storage).catch((err) => note('idle', err)); // ww.splash: her cat's colours for the next launch's loading screen, unscoped like the splash reads them
   import('./othertab.js').then((m) => m.watchOtherTabs({ win: window, storage, saveKey: SAVE_KEY, progression })).catch(() => {}); import('./cat/catlife.js').then((m) => m.installCatLife()).catch((err) => note('idle', err)); // two tabs: src/othertab.js; the cats' idle, tail and head life (src/cat/catlife.js), their own chunk
   // Which words this save reads in (its own choice, else the family's where this device can show them).
   function applyWordSet() {
@@ -358,7 +359,7 @@ function init() {
   // closed in the middle of. Read once, here. A walk left too long is settled
   // now, before the home screen draws its numbers; one still fresh is picked
   // up at the end of init (see "Mid-walk resume" above the render loop).
-  const leftWalk = readResume(storage, { now: Date.now(), areaIds: resumableHouseIds(marketResumable(resumableAreaIds(progression.state.walks))) });
+  const leftWalk = readResume(storage, { now: Date.now(), areaIds: resumableHouseIds(marketResumable(resumableAreaIds(progression.state.walks))).filter((id) => !isDarkPlace(id)) });
   if (leftWalk?.kind === 'stale') {
     clearResume(storage);
     settleAbandoned(progression, leftWalk.data);

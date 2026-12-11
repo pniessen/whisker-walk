@@ -221,8 +221,16 @@ describe('boot (the switch)', () => {
 
 describe('index.html boot script (splash-hidden stays)', () => {
   const html = readFileSync(new URL('../index.html', import.meta.url), 'utf8');
-  const at = html.indexOf('<script>'), script = html.slice(at + '<script>'.length, html.indexOf('</script>', at));
-  if (at < 0 || !script.includes('__splashHide')) throw new Error('index.html boot script not found');
+  // The first attribute-less <script> is the boot script; sliced, not regex-matched (CodeQL js/bad-tag-filter).
+  const open = html.indexOf('<script>');
+  const close = html.indexOf('</script>', open);
+  const script = html.slice(open + '<script>'.length, close);
+  it('runs the real inline boot script from index.html', () => {
+    expect(open).toBeGreaterThan(-1);
+    expect(close).toBeGreaterThan(open);
+    expect(script).toContain('__splashHide');
+    expect(script).toContain('splash-hidden');
+  });
   function run(search) {
     const timers = []; const fired = []; const listeners = {};
     const s = { classList: { add: vi.fn() }, style: {} };

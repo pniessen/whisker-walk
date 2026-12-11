@@ -1,7 +1,8 @@
 // Where the deputy's quest puts things (src/rolequest/borderspots.js and anchors.js, section 5.4): in each of the five territories every border mark,
 // patrol start and the stranger's standing place is on ground a cat can stand on and walk to, the marks are apart and well away from the den, and the
 // leader (the mentor) sits on the camp's rock.
-import { describe, it, expect, beforeAll } from 'vitest';
+import { eachRow } from './helpers/eachrow.js';
+import { describe, it, expect } from 'vitest';
 import * as THREE from 'three';
 import { stubCanvasDocument } from './helpers/canvas.js';
 
@@ -15,15 +16,15 @@ const { isWalkableAt } = await import('../src/player.js');
 const { routePoint } = await import('../src/intruders.js');
 const dist = (a, b) => Math.hypot(a.x - b.x, a.z - b.z);
 
-describe.each(A.CLAN_PLACES)('the deputy spots of %s', (place) => {
-  /** @type {any} */ let area;
-  /** @type {(x: number, z: number, r?: number) => boolean} */ let reaches;
-  beforeAll(async () => {
+describe('the deputy spots', () => {
+  /** @type {Record<string, Promise<{ area: any, reaches: (x: number, z: number, r?: number) => boolean }>>} */ const made = {};
+  const load = (/** @type {string} */ place) => (made[place] ??= (async () => {
     const pack = await AREA_LOADERS[place]();
-    area = pack.world.build(new THREE.Scene(), { wind: null, gateEnds: [] });
-    ({ reaches } = flood(area));
-  }, 120_000);
-  it('every spot is on dry ground and can be walked to', () => {
+    const area = pack.world.build(new THREE.Scene(), { wind: null, gateEnds: [] });
+    return { area, reaches: flood(area).reaches };
+  })());
+  it('every place: every spot is on dry ground and can be walked to', () => eachRow(A.CLAN_PLACES, String, async (place) => {
+    const { area, reaches } = await load(place);
     const s = B.strangerOf(place);
     const spots = [
       ...B.borderMarks(place).map((p, i) => [`mark ${i}`, p]), ...A.patrolStarts(place).map((p, i) => [`warrior start ${i}`, p]),
@@ -31,8 +32,8 @@ describe.each(A.CLAN_PLACES)('the deputy spots of %s', (place) => {
     ];
     const bad = spots.filter(([, p]) => !p || !isWalkableAt(area, p.x, p.z) || !reaches(p.x, p.z, 0.75)).map(([n, p]) => `${n} ${p ? `(${p.x.toFixed(1)}, ${p.z.toFixed(1)})` : 'missing'}`);
     expect(bad).toEqual([]);
-  });
-  it('the marks are three, apart, and a real walk from the den; the duty marks are two of them; the neighbour is a neighbour', () => {
+  }), 600_000);
+  it('every place: the marks are three, apart, and a real walk from the den; the duty marks are two of them; the neighbour is a neighbour', () => eachRow(A.CLAN_PLACES, String, (place) => {
     const door = A.homeSpot(place), marks = B.borderMarks(place);
     expect(marks.length).toBe(3);
     for (let i = 0; i < 3; i++) { expect(dist(marks[i], door)).toBeGreaterThan(8); for (let j = i + 1; j < 3; j++) expect(dist(marks[i], marks[j])).toBeGreaterThanOrEqual(12); }
@@ -40,12 +41,12 @@ describe.each(A.CLAN_PLACES)('the deputy spots of %s', (place) => {
     const s = B.strangerOf(place);
     expect(s.clan).not.toBe(place);
     expect(['woods', 'river', 'moor', 'pines', 'gorge']).toContain(s.clan);
-  });
-  it('the leader (slot 0) sits on the camp\'s rock, and the deputy of the cast is slot 9', () => {
+  }), 600_000);
+  it('every place: the leader (slot 0) sits on the camp\'s rock, and the deputy of the cast is slot 9', () => eachRow(A.CLAN_PLACES, String, (place) => {
     const seat = A.leaderSeat(place);
     expect(seat.y).toBeGreaterThan(0);
     expect(A.castMember(place, 0)?.rank).toBe('leader');
     expect(A.castMember(place, 4)?.rank).toBe('warrior');
     expect(A.castMember(place, 9)?.rank).toBe('deputy');
-  });
+  }), 600_000);
 });
