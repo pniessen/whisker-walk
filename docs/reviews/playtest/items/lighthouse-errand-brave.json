@@ -31,6 +31,35 @@
    ],
    "pageErrors": [],
    "error": null
+  },
+  {
+   "n": 2,
+   "date": "2026-12-11",
+   "result": "stuck",
+   "stuck": [
+    0
+   ],
+   "why": "",
+   "done": false,
+   "actions": 40,
+   "steps": [],
+   "barriers": [
+    {
+     "step": 0,
+     "kind": "find",
+     "meant": null,
+     "think": "Keep climbing.",
+     "see": "Stairs ahead.",
+     "screen": "WORDS ON THE SCREEN:\n- 547\n- Lighthouse Point\n- ○ Say hello to 3 cats — 0/3\n- Walk up to a cat. Press E.\n- ○ Pick up 2 treasures — 0/2\n- ○ Visit 2 special places — 1/2\n- 🏠\n- Press Esc when you want to go home.\n- ←↑↓→/WASD move · Space jump · E do it · V meow · C photo · Esc pause\n- 🦘\n- 🌊\n- 👃\n- 🐱\n\nSOUNDS SINCE YOUR LAST TURN:\n- a whisker ping (×3)",
+     "tries": "turn right 80, turn right 15, hold w 1.6, hold d+w 0.9, turn left 90, hold w+d 0.6, turn left 65, hold w 1.5, hold w+a 0.6, hold w 1.2",
+     "picture": "lighthouse-errand-brave-step1.jpg",
+     "gate": [],
+     "holding": null,
+     "otherJob": null
+    }
+   ],
+   "pageErrors": [],
+   "error": null
   }
  ]
 }
