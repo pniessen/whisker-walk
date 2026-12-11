@@ -29,6 +29,42 @@
    ],
    "pageErrors": [],
    "error": null
+  },
+  {
+   "n": 2,
+   "date": "2026-12-11",
+   "result": "stuck",
+   "stuck": [
+    1
+   ],
+   "why": "",
+   "done": false,
+   "actions": 60,
+   "steps": [
+    {
+     "step": 0,
+     "kind": "find",
+     "result": "confused",
+     "actions": 20
+    }
+   ],
+   "barriers": [
+    {
+     "step": 1,
+     "kind": "errand",
+     "meant": null,
+     "think": "Walk out.",
+     "see": "Sideways now.",
+     "screen": "WORDS ON THE SCREEN:\n- 582\n- The Gorge\n- ✓ Dig up a treasure\n- ✓ Spot 4 animals — 4/4\n- ○ Visit 2 special places — 1/2\n- Go to a ☆ on the map.\n- ←↑↓→/WASD move · Space jump · E do it · V meow · C photo · Esc pause\n- 🦘\n- 🌊\n- 👃\n- 🐱\n\nSOUNDS SINCE YOUR LAST TURN:\n- a whisker ping\n- wind rushing past",
+     "tries": "turn right 60, hold w+space 1.5, hold w 4, hold w 4, hold w 4, turn right 150, hold w 1.5, turn right 180, turn right 90, hold w 2",
+     "picture": "gorge-errand-stalk-step2.jpg",
+     "gate": [],
+     "holding": null,
+     "otherJob": null
+    }
+   ],
+   "pageErrors": [],
+   "error": null
   }
  ]
 }
