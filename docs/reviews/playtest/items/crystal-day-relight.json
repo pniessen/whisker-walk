@@ -1,0 +1,34 @@
+{
+ "id": "crystal-day-relight",
+ "runs": [
+  {
+   "n": 1,
+   "date": "2026-12-11",
+   "result": "stuck",
+   "stuck": [
+    0
+   ],
+   "why": "",
+   "done": false,
+   "actions": 40,
+   "steps": [],
+   "barriers": [
+    {
+     "step": 0,
+     "kind": "find",
+     "meant": null,
+     "think": "Lumi glows, so she might be in the bright middle.",
+     "see": "Big bright beam right ahead.",
+     "screen": "WORDS ON THE SCREEN:\n- 525\n- The Crystal Cave\n- ○ Pick up 2 treasures — 1/2\n- Find something shiny. Press E.\n- ○ Visit 2 special places — 0/2\n- ○ Take 2 photos — 0/2\n- ←↑↓→/WASD move · Space jump · E do it · V meow · C photo · Esc pause\n- Lumi’s errand of the day: go and see her.\n- 🦘\n- 🌊\n- 👃\n- 🐱\n\nSOUNDS SINCE YOUR LAST TURN:\n- a whisker ping",
+     "tries": "hold w+a 0.8, hold s 0.5, press e, press c, turn right 90, click click to snap, click 📷 click to snap · C to lower, press c, turn right 100, hold w 1.5",
+     "picture": "crystal-day-relight-step1.jpg",
+     "gate": [],
+     "holding": null,
+     "otherJob": null
+    }
+   ],
+   "pageErrors": [],
+   "error": null
+  }
+ ]
+}
