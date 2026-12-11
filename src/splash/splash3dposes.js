@@ -8,6 +8,8 @@ import * as THREE from 'three';
 import { animateCat } from '../cat/animator.js';
 import { wavePose, unshift } from './splashwave.js';
 import { butterflyFlight } from './splashbutterfly.js';
+import { BED, clearOfBed, stepOver } from './splashbed.js';
+import { NAP_EASE, napEase, napRoot } from '../cat/napease.js';
 
 export const ENDINGS = /** @type {const} */ (['wave', 'bat', 'nap', 'fly']);
 /** @typedef {typeof ENDINGS[number]} Ending */
@@ -20,7 +22,7 @@ const clamp01 = (/** @type {number} */ x) => Math.min(1, Math.max(0, x));
 const ease = (/** @type {number} */ x) => x * x * (3 - 2 * x);
 
 /** @typedef {{ stopZ: number, startZ: number, letterZ: number, letterY?: number, flyZ: (frac: number) => number }} Stage */
-/** @typedef {{ wobble: number, fly: ReturnType<typeof butterflyFlight> | null, zz: number }} Props */
+/** @typedef {{ wobble: number, fly: ReturnType<typeof butterflyFlight> | null, zz: number, bed?: { up: number, dip: number, z: number } }} Props */
 
 /** The front paw on the camera's side (front legs are 0 and 1). @param {THREE.Object3D} cat */
 function nearPaw(cat) {
@@ -98,7 +100,76 @@ export function tailOverNose(cat, k, lay = 0.035) {
   links.forEach((/** @type {THREE.Object3D} */ l, /** @type {number} */ i) => { l.quaternion.copy(start[i]).slerp(solved[i], k); });
 }
 
-export const BAT_HIT = 1.25; // s into the bat ending: the paw meets the letter (onLetter(0))
+// The nap, in seconds into the ending: she steps over the rim into the bed (to `step`), walks two circles and a half so as to lie with her
+// left side to the camera (to `circle`), lets herself down into a curl (to `curled`), and the tail comes over her nose as the cushion gives.
+// `from` is how far short of the bed's middle she stops walking; `mid` is where the curled cat's middle is from her own origin.
+export const NAP = Object.freeze({ from: 1.18, step: 0.55, circle: 1.65, curled: 2.35, mid: Object.freeze({ x: 0.04, z: 0.15 }) });
+
+/** @param {THREE.Object3D} cat @param {Stage} st @param {number} t @param {Props} props */
+function napPose(cat, st, t, props) {
+  const s = t - WALK, bed = st.stopZ;
+  const over = (/** @type {number} */ a, /** @type {number} */ b) => clamp01((s - a) / (b - a));
+  if (s < NAP.step) { // up and in
+    const u = over(0, NAP.step);
+    cat.position.set(0, BED.floor * ease(u) + 0.13 * Math.sin(Math.PI * u), bed + NAP.from * (1 - ease(u)));
+    set(cat, 'follow', t, 1.2, 0);
+    stepOver(cat, bed);
+  } else if (s < NAP.circle) { // round and round on the cushion, slowing
+    const u = over(NAP.step, NAP.circle), ry = 5 * Math.PI * ease(u), r = 0.05 * Math.sin(Math.PI * u);
+    cat.rotation.y = ry;
+    cat.position.set(r * (Math.cos(ry) - 1), BED.floor, bed - r * Math.sin(ry));
+    set(cat, 'follow', t, 1.4 * (1 - ease(u)), 0);
+    stepOver(cat, bed);
+  } else { // down into the curl: the loaf's own settle (napease.js), stepped by the splash's clock
+    const k = over(NAP.circle, NAP.curled), e = ease(k);
+    cat.rotation.y = Math.PI;
+    cat.position.set(-NAP.mid.x * e, BED.floor, bed - NAP.mid.z * e);
+    settle(cat, t, k);
+    tailOverNose(cat, ease(over(2.1, 2.65)));
+    keepTailUp(cat, (x, z) => clearOfBed(x, z - bed));
+    props.zz = s - 2.2;
+  }
+  const dip = 0.016 * Math.sin(Math.PI * over(1.95, 2.55)) + 0.009 * ease(over(1.95, 2.4)); // it gives, and rises a little again
+  cat.position.y -= dip * over(1.95, 2.0);
+  if (props.bed) props.bed.dip = dip;
+}
+
+/** The nap's settle at k 0..1, from standing to the curled loaf. @param {THREE.Object3D} cat @param {number} t @param {number} k */
+function settle(cat, t, k) {
+  const rec = cat.userData.napRec;
+  if (rec) { rec.p = 0; rec.bt = 0; } // from standing again each frame: the pose stays a function of the clock alone
+  const { head } = cat.userData.parts;
+  set(cat, 'follow', t, 0, 0); napEase(cat, 'follow', 0, false); napRoot(cat, 'follow');
+  const high = head.position.clone();
+  set(cat, 'nap', t, 0, 0);
+  const low = head.position.clone();
+  napEase(cat, 'nap', k * NAP_EASE.inn, false); napRoot(cat, 'nap');
+  // the head comes down with the body: left to its own later run, the neck stretches (the game re-fits the neck after its ease; this does not)
+  head.position.lerpVectors(high, low, ease(clamp01((k - 0.05) / 0.65)));
+}
+
+const _from = new THREE.Vector3(), _to = new THREE.Vector3(), _turn = new THREE.Quaternion(), _parent = new THREE.Quaternion();
+/** Bends any tail link that would dip under `floorAt` (metres, at its end) back up to it, root first, so it never sweeps through the bed. @param {THREE.Object3D} cat @param {(x: number, z: number) => number} floorAt */
+export function keepTailUp(cat, floorAt) {
+  const links = cat.userData.parts.tailPivots;
+  if (links.length < 2) return;
+  const len = links[1].position.length();
+  cat.updateMatrixWorld(true);
+  for (const l of links) {
+    l.updateWorldMatrix(true, false);
+    const at = l.getWorldPosition(_p);
+    _from.set(0, 0, len); l.localToWorld(_from).sub(at); // the link, from its joint to its end
+    const reach = _from.length(), low = Math.min(floorAt(at.x + _from.x, at.z + _from.z), at.y + reach * 0.95);
+    if (at.y + _from.y >= low) continue;
+    const up = Math.max(-1, Math.min(1, (low - at.y) / reach)), flat = Math.hypot(_from.x, _from.z) || 1;
+    _to.set(_from.x / flat * Math.sqrt(1 - up * up), up, _from.z / flat * Math.sqrt(1 - up * up));
+    _turn.setFromUnitVectors(_from.normalize(), _to);
+    l.parent?.getWorldQuaternion(_parent);
+    l.quaternion.premultiply(_parent.clone().invert().multiply(_turn).multiply(_parent));
+  }
+}
+
+export const BAT_HIT =1.25; // s into the bat ending: the paw meets the letter (onLetter(0))
 
 // The swipe at the top of the leap: the near paw is the one that reaches (the animator's swipe raises the far one from this side).
 /** @param {THREE.Object3D} cat @param {number} t */
@@ -139,8 +210,9 @@ export function poseCat(cat, ending, t, st) {
   unshift(cat); // the wave's weight shift, off again before she is posed
   const leap = ending === 'bat' ? batLeap(cat, st, t) : null;
   const apex = st.letterZ - (leap?.reach ?? 0); // her origin at the top of the leap: the paw is on the letter
-  const stop = leap ? apex + 0.42 : st.stopZ; // she crouches a leap's distance short of it
+  const stop = leap ? apex + 0.42 : ending === 'nap' ? st.stopZ + NAP.from : st.stopZ; // a leap's distance short of the letter; a step short of the bed
   const x = (/** @type {number} */ u) => st.startZ + (stop - st.startZ) * ease(clamp01(u));
+  if (ending === 'nap') props.bed = { up: (t - 0.3) / 0.55, dip: 0, z: st.stopZ }; // it puffs in as she arrives
   if (t < WALK) { cat.position.z = x(t / WALK); set(cat, 'follow', t, 1.5 * (1 - 0.3 * ease(t / WALK)), 0); return props; }
   const s = t - WALK; // seconds into the ending
   cat.position.z = stop;
@@ -163,24 +235,8 @@ export function poseCat(cat, ending, t, st) {
       cat.position.y = (leap?.lift ?? 0) * arc;
     } else if (s < 1.8) { set(cat, 'land', t, 0, (s - 1.6) / 0.2); cat.position.z = hit; }
     else { set(cat, 'requestPet', t, 0, 0); cat.position.z = hit; }
-  } else if (ending === 'nap') {
-    const R = 0.2, CIRCLE = 1.2, TURN = 0.25, SIT = 0.2;
-    if (s < CIRCLE) { // two turns on the spot she picked
-      const ry = (s / CIRCLE) * 4 * Math.PI;
-      cat.rotation.y = ry; cat.position.set(R * (Math.cos(ry) - 1), 0, stop - R * Math.sin(ry));
-      set(cat, 'follow', t, 1.5, 0);
-    } else {
-      cat.position.z = stop;
-      cat.rotation.y = Math.PI * ease(clamp01((s - CIRCLE) / TURN)); // she settles with her left side to the camera, where the tail curls
-      const n = s - CIRCLE - TURN - SIT; // seconds into the nap
-      if (n < 0) set(cat, s < CIRCLE + TURN ? 'follow' : 'requestPet', t, 0, 0);
-      else {
-        set(cat, 'nap', t, 0, 0);
-        tailOverNose(cat, ease(clamp01((n - 0.15) / 0.5)));
-        props.zz = n - 0.3;
-      }
-    }
-  } else { // fly: a butterfly drifts in, she hops after it and tumbles
+  } else if (ending === 'nap') napPose(cat, st, t, props);
+  else { // fly: a butterfly drifts in, she hops after it and tumbles
     props.fly = butterflyFlight(s, st.flyZ);
     if (s < 0.9) set(cat, 'requestPet', t, 0, 0);
     else if (s < 1.3) { const u = (s - 0.9) / 0.4; set(cat, 'pounce', t, 0, u); cat.position.z = stop - 0.4 * u; cat.position.y = 0.26 * Math.sin(Math.PI * u); }

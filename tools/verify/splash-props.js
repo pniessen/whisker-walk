@@ -79,6 +79,8 @@ if (v === 'model') { // the 3-D butterfly alone and large
   wrap.append(splash); document.body.append(wrap);
   Object.assign(splash.style, { position: 'absolute', inset: '0' });
   const stage = showStage(splash);
+  stage.style.width = `${Math.min(W, 1.11 * H, 760)}px`; // flat.css sizes it from the window; here the host is the window
+  stage.style.flex = 'none';
   // the flat logo as a picture behind the 3-D canvas: the stage without its drawn cat, butterfly and bed
   const clone = stage.cloneNode(true);
   clone.querySelectorAll('#walker, #bf, #puff, .bed').forEach((n) => n.remove());

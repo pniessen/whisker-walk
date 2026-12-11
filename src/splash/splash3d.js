@@ -12,6 +12,7 @@ import { buildCat } from '../cat/model.js';
 import { lookToStyle, COATS, MARKS, EYES } from '../customcats.js';
 import { installIdleLife } from '../cat/idlelife.js';
 import { createButterfly, placeButterfly } from './splashbutterfly.js';
+import { BED, createBed, placeBed } from './splashbed.js';
 import { poseCat, DURATION, REDUCED_LEN, ENDINGS } from './splash3dposes.js';
 
 /** @typedef {import('./splash3dposes.js').Ending} Ending */
@@ -145,6 +146,7 @@ function setup(host, opts, done) {
   shadow.rotation.x = -Math.PI / 2; shadow.rotation.z = Math.PI / 2; shadow.scale.set(1.35, 1, 0.75); scene.add(shadow);
 
   const fly = createButterfly(); fly.visible = false; scene.add(fly); // ending 4
+  const bed = createBed(); scene.add(bed); // ending 3
 
   // the nap's z: a small filled Z that floats up and fades (two of them, one after the other)
   const zShape = new THREE.Shape([[-1, 1], [1, 1], [-0.5, -0.6], [1, -0.6], [1, -1], [-1, -1], [0.5, 0.6], [-1, 0.6]].map(([x, y]) => new THREE.Vector2(x * 0.5, y * 0.5)));
@@ -181,7 +183,7 @@ function setup(host, opts, done) {
     const o = camera.position, d = new THREE.Vector3(0, 1 - 2 * frac, 0.5).unproject(camera).sub(o).normalize();
     return o.y + d.y * (-o.x / d.x);
   };
-  const stage = { letterY: opts.letterY === undefined ? undefined : Math.max(0, worldY(opts.letterY)), startZ: worldZ(-0.14), stopZ: worldZ(ending === 'fly' ? 0.4 : 0.58), letterZ: worldZ(opts.letterX ?? 0.4), flyZ: (/** @type {number} */ f) => worldZ(f) };
+  const stage = { letterY: opts.letterY === undefined ? undefined : Math.max(0, worldY(opts.letterY)), startZ: worldZ(-0.14), stopZ: worldZ(ending === 'fly' ? 0.4 : ending === 'nap' ? 0.62 : 0.58), letterZ: worldZ(opts.letterX ?? 0.4), flyZ: (/** @type {number} */ f) => worldZ(f) };
 
   const duration = reduced ? REDUCED_LEN : DURATION(ending);
   let raf = 0, t0 = -1, stopped = false, lastWobble = -2;
@@ -189,16 +191,18 @@ function setup(host, opts, done) {
   function draw(t) {
     const tt = Math.min(Math.max(0, t), duration);
     let props;
-    if (reduced) { poseCat(cat, 'wave', 1.1, { ...stage, startZ: stage.stopZ }); props = { wobble: -1, fly: null, zz: -1 }; } // sits (the paw is not up yet)
+    if (reduced && ending === 'nap') props = { ...poseCat(cat, 'nap', DURATION('nap'), stage), zz: -1 }; // already curled in the bed
+    else if (reduced) { poseCat(cat, 'wave', 1.1, { ...stage, startZ: stage.stopZ }); props = { wobble: -1, fly: null, zz: -1 }; } // sits (the paw is not up yet)
     else props = poseCat(cat, ending, tt, stage);
-    shadow.position.set(cat.position.x, SHADOW_Y, cat.position.z); shadow.visible = cat.position.y < 0.3 && Math.abs(cat.rotation.z) < 0.3;
+    placeBed(bed, props.bed ?? null);
+    shadow.position.set(cat.position.x, SHADOW_Y, cat.position.z); shadow.visible = cat.position.y < 0.3 && Math.abs(cat.rotation.z) < 0.3 && !(props.bed && Math.abs(cat.position.z - props.bed.z) < BED.r);
     placeButterfly(fly, props.fly);
     cat.updateMatrixWorld(true);
     const head = cat.userData.parts.head.getWorldPosition(new THREE.Vector3());
     zs.forEach((m, i) => {
       const u = (props.zz - i * 0.5) / 1.0; // each z floats up over a second, the second a beat after the first
       m.visible = props.zz >= 0 && u >= 0 && u <= 1;
-      if (m.visible) { m.position.set(head.x + 0.05, head.y + 0.12 + 0.28 * u, head.z); m.scale.setScalar(0.8 + 0.5 * u); /** @type {THREE.MeshBasicMaterial} */ (m.material).opacity = Math.sin(Math.PI * u); }
+      if (m.visible) { m.position.set(head.x + 0.22, head.y + 0.2 + 0.28 * u, head.z); m.scale.setScalar(0.8 + 0.5 * u); /** @type {THREE.MeshBasicMaterial} */ (m.material).opacity = Math.sin(Math.PI * u); }
     });
     // the paw meets the letter: onLetter(0) once, then the seconds since the hit on each frame, until the show ends
     if (props.wobble >= 0 && props.wobble !== lastWobble) { opts.onLetter?.(lastWobble < 0 && props.wobble < 0.1 ? 0 : props.wobble); }

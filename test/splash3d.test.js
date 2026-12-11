@@ -3,7 +3,10 @@
 import { describe, it, expect } from 'vitest';
 import * as THREE from 'three';
 import { createSplash3d, coatToStyle, splashSwitch } from '../src/splash/splash3d.js';
-import { ENDINGS, DURATION, REDUCED_LEN, tumble, bumWiggle } from '../src/splash/splash3dposes.js';
+import { createButterfly, butterflyFlight } from '../src/splash/splashbutterfly.js';
+import { BED, fromRim } from '../src/splash/splashbed.js';
+import { readFileSync } from 'node:fs';
+import { ENDINGS, DURATION, REDUCED_LEN, WALK, tumble, bumWiggle } from '../src/splash/splash3dposes.js';
 import { sanitizeLook, lookToStyle } from '../src/customcats.js';
 
 const SHOW_MAX = 4.2; // seconds: the design's "about 4 s" with a little give
@@ -193,5 +196,114 @@ describe('splash3d: the letter and the tail', () => {
     const tip = links.at(-1).localToWorld(new THREE.Vector3(0, 0, links[1].position.length()));
     expect(tip.distanceTo(/** @type {THREE.Object3D} */ (nose).getWorldPosition(new THREE.Vector3()))).toBeLessThan(0.1);
     s.dispose();
+  });
+});
+
+// Owner, 2026-12-10: "the butterfly needs some beauty passes", and the nap gets a cat bed. Rows for both (no new test file).
+const started = (/** @type {object} */ extra) => {
+  const k = fakeKit(); const s = createSplash3d();
+  s.start(/** @type {any} */ (k.host), k.opts(extra));
+  const d = /** @type {NonNullable<typeof s.debug>} */ (s.debug);
+  return { s, d, cat: d.cat, find: (/** @type {string} */ n) => /** @type {THREE.Object3D} */ (d.scene.getObjectByName(n)) };
+};
+
+describe('splash3d: the butterfly', () => {
+  it('has fore and hind wings, more than one colour, and costs little', () => {
+    const fly = createButterfly();
+    const wings = fly.userData.wings;
+    expect(wings.map((/** @type {any} */ w) => [w.userData.side, w.userData.hind])).toEqual([[1, false], [1, true], [-1, false], [-1, true]]);
+    const geos = new Set(wings.map((/** @type {any} */ w) => w.children[0].geometry));
+    expect(geos.size).toBe(2); // the left side is the right one mirrored
+    for (const g of geos) {
+      const c = /** @type {any} */ (g).attributes.color, colours = new Set();
+      for (let i = 0; i < c.count; i++) colours.add([c.getX(i), c.getY(i), c.getZ(i)].map((v) => v.toFixed(2)).join());
+      expect(colours.size).toBeGreaterThan(20); // a gradient, an edge, veins and spots
+      expect(c.count).toBeLessThan(3000);
+    }
+  });
+  it('folds its wings in depth, bobs unevenly, banks, and flies off into the distance', () => {
+    const frames = [];
+    for (let s = 0.05; s < 1.9; s += 1 / 60) frames.push(butterflyFlight(s, (f) => -f * 4));
+    const flaps = frames.map((f) => f.flap);
+    expect(Math.min(...flaps)).toBeLessThan(0.1); // wide open
+    expect(Math.max(...flaps)).toBeGreaterThan(1.2); // nearly shut over its back
+    const dips = frames.map((f) => f.y).filter((y, i, a) => i > 0 && i < a.length - 1 && y < a[i - 1] && y <= a[i + 1]);
+    expect(dips.length).toBeGreaterThan(3);
+    const banks = frames.map((f) => f.bank);
+    expect(Math.max(...banks) - Math.min(...banks)).toBeGreaterThan(0.4);
+    for (let i = 1; i < frames.length; i++) expect(Math.abs(frames[i].y - frames[i - 1].y)).toBeLessThan(0.06); // no jump
+    expect(butterflyFlight(1.99, (f) => -f * 4).size).toBeLessThan(0.1); // not out like a light
+  });
+});
+
+describe('splash3d: the nap in her bed', () => {
+  it('only the nap has a bed', () => {
+    for (const ending of [1, 2, 4]) { const r = started({ ending }); r.s.drawAt(2); expect(r.find('bed').visible).toBe(false); r.s.dispose(); }
+  });
+  it('the bed puffs in as she arrives, she is outside it then, and ends curled inside it', () => {
+    const r = started({ ending: 3 }); const bed = r.find('bed');
+    r.s.drawAt(0.1); expect(bed.visible).toBe(false);
+    r.s.drawAt(WALK); expect(bed.visible).toBe(true);
+    expect(r.cat.position.z - bed.position.z).toBeGreaterThan(1); // a step short of it
+    r.s.drawAt(4);
+    expect(Math.abs(r.cat.position.z - bed.position.z)).toBeLessThan(0.3);
+    expect(r.cat.position.y).toBeGreaterThan(0.02); // on the cushion
+    r.s.dispose();
+  });
+  it('circles twice and never passes through the rim (every frame, every part)', () => {
+    const r = started({ ending: 3 }); const bed = r.find('bed'), v = new THREE.Vector3();
+    let deepest = 0, turned = 0, last = 0;
+    for (let f = 20; f <= 240; f++) {
+      r.s.drawAt(f / 60); r.cat.updateMatrixWorld(true);
+      turned += Math.abs(r.cat.rotation.y - last); last = r.cat.rotation.y;
+      r.cat.traverseVisible((o) => {
+        const m = /** @type {THREE.Mesh} */ (o);
+        if (!m.isMesh) return;
+        const p = m.geometry.attributes.position;
+        for (let i = 0; i < p.count; i++) {
+          v.fromBufferAttribute(p, i).applyMatrix4(m.matrixWorld);
+          const d = Math.hypot(fromRim(v.x, v.z - bed.position.z), v.y - BED.tube * BED.puff);
+          deepest = Math.max(deepest, BED.tube * 0.85 - d); // 0.85: a soft rim gives a little
+        }
+      });
+    }
+    expect(turned).toBeGreaterThanOrEqual(4 * Math.PI);
+    expect(deepest).toBeLessThan(0.015);
+    r.s.dispose();
+  });
+  it('the cushion gives as she settles, and comes up a little again', () => {
+    const r = started({ ending: 3 }); const cushion = r.find('bed-cushion');
+    const at = (/** @type {number} */ t) => { r.s.drawAt(t); return cushion.position.y; };
+    const empty = at(WALK), deep = at(WALK + 2.25), rest = at(4);
+    expect(deep).toBeLessThan(empty - 0.012);
+    expect(rest).toBeLessThan(empty);
+    expect(rest).toBeGreaterThan(deep);
+    r.s.dispose();
+  });
+  it('reduced motion: she is already curled in the bed, and nothing moves', () => {
+    const r = started({ ending: 3, reducedMotion: true });
+    const snap = (/** @type {number} */ t) => { r.s.drawAt(t); return [r.cat.position.toArray(), r.cat.userData.parts.head.position.toArray()].flat(); };
+    const a = snap(0);
+    expect(r.find('bed').visible).toBe(true);
+    expect(r.find('bed').scale.x).toBe(1);
+    expect(Math.abs(r.cat.position.z - r.find('bed').position.z)).toBeLessThan(0.3);
+    expect(snap(1)).toEqual(a);
+    r.s.dispose();
+  });
+});
+
+describe('the drawn loading screen: the butterfly and the bed', () => {
+  const html = readFileSync(new URL('../index.html', import.meta.url), 'utf8');
+  it('the near side of the rim is drawn over her, outside her moving group', () => {
+    const walker = html.indexOf('<g id="walker">'), puff = html.indexOf('<g id="puff"');
+    const beds = [...html.matchAll(/<g class="bed">/g)].map((m) => m.index);
+    expect(beds).toHaveLength(2);
+    expect(beds[0]).toBeLessThan(walker);
+    expect(beds[1]).toBeGreaterThan(puff);
+    expect(html.slice(puff, beds[1])).toMatch(/<\/g>\s*<\/g>\s*<!--/); // the walker is closed first
+  });
+  it('the butterfly has two wings a side from one drawing each', () => {
+    expect(html.match(/href="#bffore"/g)).toHaveLength(2);
+    expect(html.match(/href="#bfhind"/g)).toHaveLength(2);
   });
 });

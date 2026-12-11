@@ -39,7 +39,8 @@ function wingGeometry(o, paint) {
   const root = pts[0];
   const mid = pts.reduce((m, p) => m.add(p), new THREE.Vector2()).divideScalar(n);
   const far = Math.max(...pts.map((p) => p.distanceTo(root)));
-  /** @type {number[]} */ const pos = [], col = [];
+  /** @type {number[]} */ const pos = [];
+  /** @type {number[]} */ const col = [];
   const c = new THREE.Color(), c2 = new THREE.Color();
   const shade = (/** @type {THREE.Vector2} */ p) => {
     const u = Math.min(1, p.distanceTo(root) / far);

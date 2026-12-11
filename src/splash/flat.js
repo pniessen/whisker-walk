@@ -76,6 +76,7 @@ export function createFlatRenderer({ setT = (/** @type {() => void} */ f, /** @t
       if (isDark(coat.base)) set('--rim', 'drop-shadow(0 0 1.6px rgba(214, 224, 244, .85)) drop-shadow(0 0 4px rgba(150, 170, 210, .4))'); // a dark coat is lifted off the navy; other coats are left alone
       if (reducedMotion) {
         stage.classList.add('rm'); // she simply sits under the logo
+        if (ending === 3) stage.classList.add('rm-nap'); // or, on a nap's turn, lies already curled in her bed
         timer = setT(() => r.onDone?.(), REDUCED_MS);
       } else {
         stage.getBoundingClientRect?.(); // the cat is off screen at the left; the ending starts her walk

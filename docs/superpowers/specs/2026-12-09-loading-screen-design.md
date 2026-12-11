@@ -8,12 +8,13 @@ The owner wants a cuter loading screen: the Whisker Walk logo, and the player's 
 - The full show plays on every launch, about 4 s; a tap anywhere skips it.
 - The cat is the player's own active cat; a brand-new device (no cat yet) shows the logo's cream cat.
 - Four endings take turns, one per launch: (1) sit, slow blink, wave a paw; (2) bat a logo letter: crouch, bum wiggle, pounce, the letter wobbles; (3) circle twice, curl up for a nap, tail over nose, a tiny z; (4) a butterfly drifts past, she hops after it and tumbles.
+- Owner, 2026-12-10: the butterfly is a real one (`splashbutterfly.js`; drawn: `#bffore`, `#bfhind`), and the nap has a soft cushion bed with a raised rim that she steps into (`splashbed.js`; drawn: `.bed`). Close-ups: `tools/verify/splash-props.html`; pictures: `docs/pictures/splash-butterfly-bed/`.
 - Both a 2-D (flat drawn, from #701) and a 3-D (real game cat, from #704) version get built.
 
 ## HQ's calls (the owner can overrule)
 - No save-format change. The splash runs before the save is read, so it keeps its own tiny localStorage key `ww.splash` = { next: 1-4, style, coat: {base, belly, stripe, pattern, eye} }, written by the game whenever the active cat is loaded or changed (colours only, no names, not cloud-synced). If the coat cannot be got without touching the save or sanitizer shape: STOP and report.
 - Code lives in `src/splash/` modules, never inline script (CSP, docs/csp.md). index.html keeps the static markup; the existing boot script still dispatches `splash-hidden`, now when the show ends or is skipped (the walk greeting waits for it as today).
-- Reduced motion (`prefers-reduced-motion`): the cat simply sits under the logo for ~1 s.
+- Reduced motion (`prefers-reduced-motion`): the cat simply sits under the logo for ~1 s (on a nap's turn: already curled in her bed).
 - The game keeps loading underneath; if loading takes longer than the show, the cat stays in her final pose until the game is ready. The show never delays a game that is ready, by more than its ~4 s.
 - Both versions ship behind switches first: `?splash=flat` and `?splash=3d`, each with its line in features/editions.json. Default stays today's splash until the owner signs off from pictures and films. How the two share launches (the owner's question, pending) is wired in the last job.
 - 3-D: the real cat (buildCat + animator poses), drawn on its own transparent canvas over the flat logo; the flat logo shows instantly, the 3-D cat walks in once the engine is ready (~0.5 s). The three missing motions (hip-only bum wiggle, true tumble, tail over nose on purpose) get built as poses local to the splash, not changes to the walk animator.
