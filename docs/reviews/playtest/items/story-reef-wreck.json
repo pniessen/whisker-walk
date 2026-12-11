@@ -87,6 +87,36 @@
    ],
    "pageErrors": [],
    "error": null
+  },
+  {
+   "n": 4,
+   "date": "2026-12-11",
+   "wish": "old sunken ship",
+   "result": "stuck",
+   "stuck": [
+    0
+   ],
+   "why": "",
+   "done": false,
+   "actions": 25,
+   "steps": [],
+   "barriers": [
+    {
+     "step": 0,
+     "kind": "find",
+     "meant": null,
+     "think": "Hold space to float up, like the words say, and go over.",
+     "see": "The boat's side is in my way. The sparkle is just beyond it.",
+     "screen": "WORDS ON THE SCREEN:\n- 594\n- The Reef\n- ○ Pick up 2 treasures — 0/2\n- Find something shiny. Press E.\n- ○ Dig up a treasure\n- ✓ Visit 2 special places — 2/2\n- ←↑↓→/WASD swim · hold Space to float up · E do it · V meow · C photo · Esc pause\n- Marlo’s errand of the day: go and see him.\n- 🦘\n- 🌊\n- 👃\n- 🐱\n\nSOUNDS SINCE YOUR LAST TURN:\n- a whisker ping (×4)",
+     "tries": "hold w 3, hold w 2, turn left 55, hold w 4, hold w 2.5, wait 3, hold w 1, turn left 20, hold w 0.8, hold w+space 1.2",
+     "picture": "story-reef-wreck-step1-wish.jpg",
+     "gate": [],
+     "holding": null,
+     "otherJob": null
+    }
+   ],
+   "pageErrors": [],
+   "error": null
   }
  ]
 }

@@ -62,3 +62,26 @@ Player actions: 25.
 - Last tries: press v, hold w 0.5, hold w 0.8, turn left 60, press e, wait 4, hold w 0.6, hold w+d 0.6, press v, wait 3
 - The judge could not move the game past this step.
 - Picture: ![barrier 1](../pictures/story-reef-wreck-step1.jpg)
+
+## Run 4, 2026-12-11: stuck
+
+Job watched: `story-reef-wreck`. Player: claude-sonnet-5-5 with only the screen, its words and sound captions. The job was NOT finished.
+
+The player's wish: “old sunken ship”.
+
+Player actions: 25. 
+
+### Steps
+
+| Step | What it asks | Result | Actions |
+|---|---|---|---|
+| 1 | Find the trouble: walk up to whoever needs help, so the job starts | not finished when the session ended | 25 |
+
+### Barriers
+
+#### Barrier 1: step 1, Find the trouble: walk up to whoever needs help, so the job starts
+- The player believed: Hold space to float up, like the words say, and go over.
+- The player saw: The boat's side is in my way. The sparkle is just beyond it.
+- Last tries: hold w 3, hold w 2, turn left 55, hold w 4, hold w 2.5, wait 3, hold w 1, turn left 20, hold w 0.8, hold w+space 1.2
+- The judge could not move the game past this step.
+- Picture: ![barrier 1](../pictures/story-reef-wreck-step1-wish.jpg)
