@@ -56,7 +56,7 @@ describe('the channel salts (src/cat/salts.js)', () => {
   it('keep the numbers they had before the one table', () => {
     expect(SALTS).toEqual({
       breath: 11, blink: 23, earL: 37, earR: 41, glance: 53, curl: 67, root: 71, twitch: 83, shift: 97, rate: 101, sneeze: 109, scratch: 150, napEar: 340,
-      askTilt: 131, askPaw: 137, tailSwish: 211, tailFlick: 212, headGlance: 227, headRollDrift: 228, headTilt: 160,
+      askTilt: 131, askPaw: 137, tailSwish: 211, tailFlick: 212, headGlance: 227, headRollDrift: 228, headTilt: 160, flankRub: 180, flankRubSize: 181,
       watchTip: 320, watchTipDrift: 321, // added with the watching tail tip
       lick: 333, // added with the lip-lick
     });
@@ -370,6 +370,7 @@ describe('the paw wipe after a sneeze', () => {
     // sat through the sneeze, then stood: still none (the legs are compared to the same standing cat)
     expect(worst(LEFT, { state: (q) => (q < 1 ? 'requestPet' : 'follow') })).toBe(0);
     expect(worst(LEFT, { speed: () => 1.5 })).toBe(0);
+    expect(worst(LEFT, { before: (q, a, b) => { a.userData.flankRub = b.userData.flankRub = { on: true }; } })).toBe(0); // she is rubbing a friend
     expect(worst(LEFT, { before: (q, a, b) => { a.userData.rideDo = b.userData.rideDo = () => {}; } })).toBe(0);
     // walking off part-way ends it: it does not come back when she stops
     expect(worst(LEFT, { speed: (q) => (q > 1.3 && q < 1.8 ? 1.5 : 0) }, 1.9)).toBe(0);
