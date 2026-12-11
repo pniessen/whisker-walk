@@ -31,6 +31,7 @@ const { MOMENT_SEEN_KEY, MOMENT_ATTR } = await import('../src/ui/clanpicker.js')
 const { PICK_ATTR } = await import('../src/ui/clanpicker.js');
 const { MENU_TILES, SHEET_NAME } = await import('../src/ui/dressingroom.js');
 const { SKILLS } = await import('../src/skills.js');
+const { readSplash } = await import('../src/splash/store.js');
 
 function fakeEl(doc) {
   const el = {
@@ -1276,5 +1277,25 @@ describe('a save that came from Legacy Edition (retired)', () => {
     boot(ownSettings(), moved);
     expect(noticeEl()).toBeTruthy();
     expect(moment()).toBeUndefined();
+  });
+});
+
+describe('Settings: the loading screen row, from a fresh save', () => {
+  afterEach(() => { delete globalThis.window; });
+  // what a browser has picked, and so what it will not report a change for
+  const picked = () => /<select id="set-splash">.*?<option value="([^"]*)"[^>]* selected>/.exec(html())?.[1];
+  const choose = (value) => doc.root.listeners.change({ target: { id: 'set-splash', value } });
+  const chosen = () => readSplash(globalThis.localStorage).style;
+  it('has neither picked, so choosing Drawn is a real change that is kept', () => {
+    globalThis.window = { localStorage: globalThis.localStorage };
+    setup();
+    openSheet('settings');
+    expect(chosen()).toBeNull();
+    expect(picked()).toBe('');
+    expect(html()).toContain('<option value="" disabled selected>Choose…</option><option value="flat">Drawn</option>');
+    choose('flat');
+    expect(chosen()).toBe('flat');
+    expect(picked()).toBe('flat');
+    expect(html()).not.toContain('Choose…');
   });
 });
