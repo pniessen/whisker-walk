@@ -205,12 +205,14 @@
       
           <!-- the near front paw is drawn over the face, so it can wave and bat in front of it -->
           <g transform="translate(52 -66)"><g class="part p-lf p-lfn"><g class="part step-b">
-            <path d="M0,0 V56" stroke="color-mix(in srgb, var(--base) 88%, #000)" stroke-width="23" stroke-linecap="round" fill="none"/>
-            <path d="M0,0 V56" stroke="var(--base)" stroke-width="20" stroke-linecap="round" fill="none"/>
+            <path d="M0,0 V28" stroke="color-mix(in srgb, var(--base) 88%, #000)" stroke-width="23" stroke-linecap="round" fill="none"/>
+            <g class="part p-fore"><path d="M0,28 V56" stroke="color-mix(in srgb, var(--base) 88%, #000)" stroke-width="23" stroke-linecap="round" fill="none"/></g>
+            <path d="M0,0 V28" stroke="var(--base)" stroke-width="20" stroke-linecap="round" fill="none"/>
+            <g class="part p-fore"><path d="M0,28 V56" stroke="var(--base)" stroke-width="20" stroke-linecap="round" fill="none"/>
             <path d="M0,38 V56" stroke="var(--belly)" stroke-width="20" stroke-linecap="round" fill="none"/>
             <ellipse cx="4" cy="58" rx="14" ry="8" fill="var(--belly)"/>
             <g class="lay lay-pts"><path d="M0,34 V56" stroke="var(--stripe)" stroke-width="20" stroke-linecap="round" fill="none"/><ellipse cx="4" cy="58" rx="14" ry="8" fill="var(--stripe)"/></g>
-            <g class="lay lay-sox"><path d="M0,36 V56" stroke="#f8f4e8" stroke-width="20" stroke-linecap="round" fill="none"/><ellipse cx="4" cy="58" rx="14" ry="8" fill="#f8f4e8"/></g>
+            <g class="lay lay-sox"><path d="M0,36 V56" stroke="#f8f4e8" stroke-width="20" stroke-linecap="round" fill="none"/><ellipse cx="4" cy="58" rx="14" ry="8" fill="#f8f4e8"/></g></g>
           </g></g></g>
       
           <!-- ending 3: the tail that curls over her nose (drawn in the stand-up frame, shown once she is curled) -->

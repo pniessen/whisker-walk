@@ -6,6 +6,7 @@
 //   tailOverNose  the nap's tail lifted off the floor and laid across the nose
 import * as THREE from 'three';
 import { animateCat } from '../cat/animator.js';
+import { wavePose, unshift } from './splashwave.js';
 
 export const ENDINGS = /** @type {const} */ (['wave', 'bat', 'nap', 'fly']);
 /** @typedef {typeof ENDINGS[number]} Ending */
@@ -134,6 +135,7 @@ export function poseCat(cat, ending, t, st) {
   /** @type {Props} */
   const props = { wobble: -1, fly: { on: false, x: 0.1, y: 0.5, z: 0, flap: 0 }, zz: -1 };
   cat.position.setScalar(0); cat.rotation.set(0, 0, 0); // the splash's floor is y = 0
+  unshift(cat); // the wave's weight shift, off again before she is posed
   const leap = ending === 'bat' ? batLeap(cat, st, t) : null;
   const apex = st.letterZ - (leap?.reach ?? 0); // her origin at the top of the leap: the paw is on the letter
   const stop = leap ? apex + 0.42 : st.stopZ; // she crouches a leap's distance short of it
@@ -143,12 +145,7 @@ export function poseCat(cat, ending, t, st) {
   cat.position.z = stop;
   if (ending === 'wave') {
     set(cat, 'requestPet', t, 0, 0);
-    const p = clamp01((s - 0.35) / 0.3), down = 1 - clamp01((s - 1.6) / 0.3); // paw up at 0.35, waving until 1.6
-    if (p > 0 && down > 0) {
-      const leg = nearPaw(cat);
-      leg.rotation.x = 1.9 * ease(p) * down + 0.22 * Math.sin(s * 13) * down;
-      leg.rotation.z = 0.2 * Math.sin(s * 13) * down;
-    }
+    wavePose(cat, nearPaw(cat), s); // a bent leg, the paw beside her chin (splashwave.js)
     slowBlink(cat, (s - 1.9) / 0.9);
   } else if (ending === 'bat') {
     const hit = apex + 0.3; // she rebounds off the letter and lands short of it, so she is whole on a narrow screen

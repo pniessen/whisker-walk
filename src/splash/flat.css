@@ -18,6 +18,7 @@
 
   /* every moving part turns about its own joint, which is the local origin 0 0 */
   #splash-stage .part { transform-origin: 0 0; }
+  #splash-stage .p-fore { transform-origin: 0 28px; } /* the near front leg's elbow */
   #cat { --leg: 26deg; filter: var(--rim, none); }
   /* a narrow portrait screen (a phone): the stage is drawn bigger so the logo, cat and ground fill the width (the scene spans
      about x 215 to 585, so a little over 120% of the width of the drawing), and sits a little high so the ground is near the lower third. Wide screens are as before. */
@@ -56,21 +57,30 @@
   #splash-stage[data-e="1"] .p-lb { animation: e1-lb 4s linear forwards; }
   #splash-stage[data-e="1"] .p-lff { animation: e1-lf 4s linear forwards; }
   #splash-stage[data-e="1"] .p-lfn { animation: e1-lfn 4s linear forwards; }
+  #splash-stage[data-e="1"] .p-fore { animation: e1-fore 4s linear forwards; }
   #splash-stage[data-e="1"] .p-tail { animation: e1-tail 4s ease-in-out forwards; }
   #splash-stage[data-e="1"] .p-blink { animation: e1-blink 4s linear forwards; }
   @keyframes e1-torso { 0%, 37.5% { transform: none; } 48% { transform: var(--sit-torso); } 100% { transform: var(--sit-torso); } }
-  @keyframes e1-head { 0%, 37.5% { transform: translate(0, 0); } 48%, 100% { transform: var(--sit-head); } }
+  @keyframes e1-head { 0%, 37.5% { transform: translate(0, 0) rotate(0deg); } 48%, 52% { transform: var(--sit-head) rotate(0deg); }
+    66%, 82% { transform: var(--sit-head) rotate(5deg); } 94%, 100% { transform: var(--sit-head) rotate(0deg); } }
   @keyframes e1-lb { 0%, 37.5% { transform: translate(0, 0) rotate(0deg); } 48%, 100% { transform: var(--sit-lb); } }
   @keyframes e1-lf { 0%, 37.5% { transform: translate(0, 0) scale(1, 1); } 48%, 100% { transform: var(--sit-lf); } }
+  /* the wave (owner 2026-12-10): the upper arm comes a little forward, the forearm folds up from the elbow beside her chin, two soft dips */
   @keyframes e1-lfn {
     0%, 37.5% { transform: translate(0, 0) scale(1, 1) rotate(0deg); }
-    48%, 56% { transform: var(--sit-lf) rotate(0deg); }
-    62% { transform: translate(-34px, -29px) scale(1, 1) rotate(-108deg); }
-    68% { transform: translate(-34px, -29px) scale(1, 1) rotate(-138deg); }
-    74% { transform: translate(-34px, -29px) scale(1, 1) rotate(-108deg); }
-    80% { transform: translate(-34px, -29px) scale(1, 1) rotate(-138deg); }
-    86% { transform: translate(-34px, -29px) scale(1, 1) rotate(-108deg); }
-    92%, 100% { transform: var(--sit-lf) rotate(0deg); }
+    48% { transform: var(--sit-lf) rotate(0deg); }
+    52% { transform: var(--sit-lf) rotate(0deg); animation-timing-function: ease-in-out; }
+    66%, 82% { transform: translate(-34px, -29px) scale(1, 1) rotate(-48deg); animation-timing-function: ease-in-out; }
+    94%, 100% { transform: var(--sit-lf) rotate(0deg); }
+  }
+  @keyframes e1-fore {
+    0%, 52% { transform: rotate(0deg); animation-timing-function: ease-in-out; }
+    66% { transform: rotate(-137deg); animation-timing-function: ease-in-out; }
+    70% { transform: rotate(-110deg); animation-timing-function: ease-in-out; }
+    74% { transform: rotate(-137deg); animation-timing-function: ease-in-out; }
+    78% { transform: rotate(-110deg); animation-timing-function: ease-in-out; }
+    82% { transform: rotate(-137deg); animation-timing-function: ease-in-out; }
+    94%, 100% { transform: rotate(0deg); }
   }
   @keyframes e1-tail { 0%, 37.5% { transform: translate(0, 0) rotate(0deg); } 48% { transform: var(--sit-tail); }
     60% { transform: var(--sit-tail) rotate(10deg); } 75% { transform: var(--sit-tail) rotate(-8deg); } 100% { transform: var(--sit-tail) rotate(6deg); } }
