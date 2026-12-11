@@ -87,6 +87,36 @@
    ],
    "pageErrors": [],
    "error": null
+  },
+  {
+   "n": 4,
+   "date": "2026-12-11",
+   "wish": "The Old Relay Station",
+   "result": "stuck",
+   "stuck": [
+    0
+   ],
+   "why": "",
+   "done": false,
+   "actions": 60,
+   "steps": [],
+   "barriers": [
+    {
+     "step": 0,
+     "kind": "find",
+     "meant": null,
+     "think": "A dish could be the relay station! Go see.",
+     "see": "A big dish on a rock mound to the west, lamps.",
+     "screen": "WORDS ON THE SCREEN:\n- 537\n- The Moon\n- 🏠\n- Press Esc when you want to go home.\n- ←↑↓→/WASD move · Space jump · E do it · V meow · C photo · Esc pause\n- 🦘\n- 🌊\n- 👃\n- 🐱\n- Jump farther than your best on the hop lane, about 35 m behind you.\n- 35 m\n\nSOUNDS SINCE YOUR LAST TURN:\n- wind rushing past",
+     "tries": "turn left 35, hold w 1.5, press v, turn left 45, hold w 1, turn right 170, hold w 3, hold w 3, turn right 90, hold w 3.5",
+     "picture": "story-moon-relay-step1-wish.jpg",
+     "gate": [],
+     "holding": null,
+     "otherJob": null
+    }
+   ],
+   "pageErrors": [],
+   "error": null
   }
  ]
 }
