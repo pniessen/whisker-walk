@@ -38,6 +38,44 @@
    ],
    "pageErrors": [],
    "error": null
+  },
+  {
+   "n": 2,
+   "date": "2026-12-11",
+   "result": "stuck",
+   "stuck": [
+    1
+   ],
+   "why": "",
+   "done": false,
+   "actions": 76,
+   "steps": [
+    {
+     "step": 0,
+     "kind": "find",
+     "result": "confused",
+     "actions": 36
+    }
+   ],
+   "barriers": [
+    {
+     "step": 1,
+     "kind": "quick",
+     "meant": null,
+     "think": "Go to the door.",
+     "see": "On the path maybe.",
+     "screen": "WORDS ON THE SCREEN:\n- 650\n- Treehouse Village\n- ○ Dig up a treasure\n- Stand still to sniff. Follow the paw prints. Dig!\n- ✓ Visit 2 special places — 2/2\n- ○ Play with a yarn ball\n- You found a GOLDEN MOUSE! 🥇 +50 🐾\n- Ring the bell\n- ←↑↓→/WASD move · Space jump · E do it · V meow · C photo · Esc pause\n- 🦘\n- 🌊\n- 👃\n- 🐱\n\nPOP-UP MESSAGES THAT CAME AND WENT:\n- You found a GOLDEN MOUSE! 🥇  +50 🐾\n\nSOUNDS SINCE YOUR LAST TURN:\n- a whisker ping (×2)\n- a chime\n- a happy fanfare",
+     "tries": "press e, hold w 1, hold w+a 1, hold w+d 1, turn right 40, hold w 1, hold w+space 1, hold s 0.7, hold d 0.4, hold w 1.4",
+     "picture": "treehouse-day-parcel-step2.jpg",
+     "gate": [
+      "treehouse-parcel"
+     ],
+     "holding": null,
+     "otherJob": null
+    }
+   ],
+   "pageErrors": [],
+   "error": null
   }
  ]
 }
