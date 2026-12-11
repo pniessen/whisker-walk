@@ -562,6 +562,18 @@ describe('scroll', () => {
   });
 });
 
+describe('scroll: the end-of-walk card', () => {
+  it('Continue is under the words, not in them: the stick still scrolls the words', () => {
+    const a = pad('button', 0, 0);
+    const words = { scrollWidth: 100, clientWidth: 100, scrollHeight: 400, clientHeight: 100, scrollBy: vi.fn() };
+    a.closest = (sel) => (sel === '.summary-panel' ? { querySelector: () => words } : null);
+    a.parentElement = null;
+    const { doc } = world([a]); doc.activeElement = a;
+    expect(createNav({ doc, back: () => false }).scroll(0, 20)).toBe(true);
+    expect(words.scrollBy).toHaveBeenCalledWith({ left: 0, top: 20 });
+  });
+});
+
 describe('scroll: real scrollers only', () => {
   const box = (o) => { const b = pad('div', 0, 0); Object.assign(b, { scrollWidth: 100, clientWidth: 100, scrollHeight: 50, clientHeight: 50, scrollBy: vi.fn(), parentElement: null }, o); return b; };
   const setup = (chain, styles) => {
