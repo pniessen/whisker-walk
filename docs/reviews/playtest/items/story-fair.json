@@ -72,6 +72,42 @@
    ],
    "pageErrors": [],
    "error": null
+  },
+  {
+   "n": 3,
+   "date": "2026-12-11",
+   "result": "stuck",
+   "stuck": [
+    1
+   ],
+   "why": "",
+   "done": false,
+   "actions": 35,
+   "steps": [
+    {
+     "step": 0,
+     "kind": "find",
+     "result": "unaided",
+     "actions": 10
+    }
+   ],
+   "barriers": [
+    {
+     "step": 1,
+     "kind": "story",
+     "meant": null,
+     "think": "Turn toward it.",
+     "see": "The pin is just ahead right of me.",
+     "screen": "WORDS ON THE SCREEN:\n- 569\n- The Fairground\n- ○ Knock 3 things over — 1/3\n- Walk up to a pot or a bin. Press E.\n- ○ Take 2 photos — 0/2\n- ✓ Spot 4 animals — 4/4\n- You pulled off a gravity check 🐾 +4 🐾\n- ←↑↓→/WASD move · Space jump · E do it · V meow · C photo · Esc pause\n- 🦘\n- 🌊\n- 👃\n- 🐱\n\nSOUNDS SINCE YOUR LAST TURN:\n- a whisker ping (×2)\n- a ride bell",
+     "tries": "press enter, press c, turn right 30, hold w 3, hold w 2, turn right 160, hold w 2.5, hold w 1.6, press e, turn right 40",
+     "picture": "story-fair-step2.jpg",
+     "gate": [],
+     "holding": null,
+     "otherJob": null
+    }
+   ],
+   "pageErrors": [],
+   "error": null
   }
  ]
 }
