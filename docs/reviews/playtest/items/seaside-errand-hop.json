@@ -131,6 +131,45 @@
    ],
    "pageErrors": [],
    "error": null
+  },
+  {
+   "n": 5,
+   "date": "2026-12-11",
+   "wish": "Hop course",
+   "result": "stuck",
+   "stuck": [
+    1
+   ],
+   "why": "",
+   "done": false,
+   "actions": 121,
+   "steps": [
+    {
+     "step": 0,
+     "kind": "find",
+     "result": "confused",
+     "actions": 41
+    }
+   ],
+   "barriers": [
+    {
+     "step": 1,
+     "kind": "errand",
+     "meant": null,
+     "think": "return to Seaside to look for the hop course",
+     "see": "Go through to Seaside?",
+     "screen": "WORDS ON THE SCREEN:\n- Off to Seaside!\n\nSOUNDS SINCE YOUR LAST TURN:\n- (none)",
+     "tries": "click Go through, click Start exploring (click), press e, hold a 1, hold w 1.5, hold d 1.5, turn left 90, press escape, press e, click Go through",
+     "picture": "seaside-errand-hop-step2-wish.jpg",
+     "gate": [],
+     "holding": null,
+     "otherJob": null
+    }
+   ],
+   "pageErrors": [
+    "WrongDocumentError: The root document of this element is not valid for pointer lock."
+   ],
+   "error": null
   }
  ]
 }
