@@ -8,7 +8,7 @@
 //   crouch, pop, tuck, land   the ollie's four shapes (the kickflip's and the spin's too), by the trick clock (board.trick, board.trickT, boardsim.js). A tail stop is a crouch.
 //   wobble   a quick side-to-side balance before the soft step-off
 //
-// Reduced motion: the stance only (no push, no tuck, no lean, no wobble); during a trick (`hold`) one held crouch. Cats with folds only: Hagrid stands on the board in his plain pose.
+// Reduced motion: the stance only (no push, no tuck, no lean, no wobble, a still tail); during a trick (`hold`) one held crouch. Cats with folds only: Hagrid stands on the board in his plain pose.
 // Lengths are in the cat's own frame, whose y = 0 is the deck top (the group is scaled by the breed's size). No clock, no random number; one record-free pass a frame.
 import * as THREE from 'three';
 import { applyStride } from '../cat/stride.js';
@@ -175,5 +175,5 @@ export function applyBoardPose(cat, board, t, opts = {}) {
   // everything but the legs comes down with the back (every one is written afresh next frame: animator.js fitLongLegs)
   if (cat.userData.base?.legLift) for (const child of cat.children) if (!parts.legs.includes(child) && child.userData.liftY !== undefined) child.position.y -= drop;
   ridingLegs(cat, shape, push, drop);
-  upperParts(cat, shape, lean, speed, t, wobble);
+  upperParts(cat, shape, lean, speed, reduced ? 0 : t, wobble); // t drives only the tail's wave: held still with Reduced motion
 }
