@@ -44,3 +44,25 @@ Player actions: 35.
 - The game was holding another job at the time (one job at a time): farm-chicks
 - The judge could not move the game past this step.
 - Picture: ![barrier 1](../pictures/story-mochi-hayloft-step2.jpg)
+
+## Run 3, 2026-12-11: stuck
+
+Job watched: `story-mochi-hayloft`. Player: claude-sonnet-5-5 with only the screen, its words and sound captions. The job was NOT finished.
+
+Player actions: 33. 
+
+### Steps
+
+| Step | What it asks | Result | Actions |
+|---|---|---|---|
+| 1 | Find the trouble: walk up to whoever needs help, so the job starts | done unaided | 8 |
+| 2 | The story's next step | not finished when the session ended | 25 |
+
+### Barriers
+
+#### Barrier 1: step 2, The story's next step
+- The player believed: Climb up again.
+- The player saw: I slipped out and I'm on the grass again.
+- Last tries: press v, turn left 30, hold a 0.6, turn right 20, hold w 1, hold w+space 0.6, hold a+space 0.8, turn left 30, hold w+a 0.4, turn right 30
+- The judge could not move the game past this step.
+- Picture: ![barrier 1](../pictures/story-mochi-hayloft-step2.jpg)
