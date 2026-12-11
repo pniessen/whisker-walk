@@ -19,6 +19,16 @@ const GOLDEN_FILE = 'test/fixtures/newworld-golden.json';
 
 const result = generate(FIXTURE, read, exists);
 
+describe('scripts/newworld.mjs: a reserved id (src/reservedplaces.js)', () => {
+  it('keeps the walk count the save already has: the row says so and no walks gap is written', () => {
+    const reservedToo = (/** @type {string} */ p) => (p === 'src/reservedplaces.js' ? read(p).replace("'hollow',", "'hollow', 'testmeadow',") : read(p));
+    const { edits } = generate(FIXTURE, reservedToo, exists);
+    const row = JSON.parse(edits['features/worlds.json']).worlds.find((/** @type {{ id: string }} */ r) => r.id === FIXTURE.id);
+    expect(row.walksKey).toBe(FIXTURE.id);
+    expect(edits['test/worldmanifest.test.js']).not.toContain(`walks: DEVSWITCH('${FIXTURE.id}')`);
+  });
+});
+
 describe('scripts/newworld.mjs: the golden fixture world', () => {
   const golden = JSON.parse(read(GOLDEN_FILE));
   it('creates the same five files as the golden file', () => {
