@@ -83,3 +83,26 @@ Player actions: 60.
 - Last tries: turn right 28, hold w 1.4, turn right 180, hold w 4, turn right 20, hold shift+w 4, turn left 45, turn right 23, hold shift+w 4, turn left 35
 - The judge could not move the game past this step.
 - Picture: ![barrier 1](../pictures/woods-errand-stalk-step1-wish.jpg)
+
+## Run 5, 2026-12-11: stuck
+
+Job watched: `woods-errand-stalk`. Player: claude-sonnet-5-5 with only the screen, its words and sound captions. The job was NOT finished.
+
+The player's wish: “Stalk quietly”.
+
+Player actions: 60. 
+
+### Steps
+
+| Step | What it asks | Result | Actions |
+|---|---|---|---|
+| 1 | Find the trouble: walk up to whoever needs help, so the job starts | not finished when the session ended | 60 |
+
+### Barriers
+
+#### Barrier 1: step 1, Find the trouble: walk up to whoever needs help, so the job starts
+- The player believed: go back toward starting road
+- The player saw: open moor
+- Last tries: hold shift+w 4, hold shift+a 4, press escape, hold d 4, hold s 4, hold s 4, hold s 4, hold d 4, press v, hold s+d 4
+- The judge could not move the game past this step.
+- Picture: ![barrier 1](../pictures/woods-errand-stalk-step1-wish.jpg)
