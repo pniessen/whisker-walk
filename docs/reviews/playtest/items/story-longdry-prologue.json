@@ -1,0 +1,34 @@
+{
+ "id": "story-longdry-prologue",
+ "runs": [
+  {
+   "n": 1,
+   "date": "2026-12-11",
+   "result": "stuck",
+   "stuck": [
+    0
+   ],
+   "why": "",
+   "done": false,
+   "actions": 25,
+   "steps": [],
+   "barriers": [
+    {
+     "step": 0,
+     "kind": "find",
+     "meant": null,
+     "think": "The pool may be where the damp moss is.",
+     "see": "Pale spots go left, and there is a little pool of water on the left. I got 8 more paw points and a chime.",
+     "screen": "WORDS ON THE SCREEN:\n- 508\n- The Woods\n- ←↑↓→/WASD move · Space jump · E do it · V meow · C photo · Esc pause\n\nSOUNDS SINCE YOUR LAST TURN:\n- (none)",
+     "tries": "press e, press e, wait 4, turn right 180, hold w 3, hold w 4, hold w 4, hold w 4, hold w 3.5, turn left 60",
+     "picture": "story-longdry-prologue-step1.jpg",
+     "gate": [],
+     "holding": null,
+     "otherJob": null
+    }
+   ],
+   "pageErrors": [],
+   "error": null
+  }
+ ]
+}
