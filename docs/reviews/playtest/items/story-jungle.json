@@ -411,6 +411,113 @@
    ],
    "pageErrors": [],
    "error": null
+  },
+  {
+   "n": 5,
+   "date": "2026-12-11",
+   "wish": "The Rain Supper",
+   "result": "stuck",
+   "stuck": [
+    1,
+    2,
+    3
+   ],
+   "why": "",
+   "done": true,
+   "actions": 104,
+   "steps": [
+    {
+     "step": 0,
+     "kind": "find",
+     "result": "unaided",
+     "actions": 10
+    },
+    {
+     "step": 1,
+     "kind": "story",
+     "result": "blocked",
+     "actions": 25
+    },
+    {
+     "step": 2,
+     "kind": "story",
+     "result": "blocked",
+     "actions": 25
+    },
+    {
+     "step": 3,
+     "kind": "story",
+     "result": "blocked",
+     "actions": 25
+    },
+    {
+     "step": 4,
+     "kind": "story",
+     "result": "confused",
+     "actions": 14
+    },
+    {
+     "step": 5,
+     "kind": "story",
+     "result": "unaided",
+     "actions": 1
+    },
+    {
+     "step": 6,
+     "kind": "story",
+     "result": "unaided",
+     "actions": 2
+    },
+    {
+     "step": 7,
+     "kind": "story",
+     "result": "unaided",
+     "actions": 0
+    }
+   ],
+   "barriers": [
+    {
+     "step": 1,
+     "kind": "story",
+     "meant": null,
+     "think": "The first card had \"Story so far\". The pause (Esc) might tell me where the grove is.",
+     "see": "Mossy has a mango bubble, but no words this time.",
+     "screen": "WORDS ON THE SCREEN:\n- 560\n- The Jungle Lodge\n- ○ Play with a yarn ball\n- The yarn ball is in the ferns. Bat it 4 times.\n- ○ Pick up 2 treasures — 0/2\n- ○ Dig up a treasure\n- ←↑↓→/WASD move · Space jump · E do it · V meow · C photo · Esc pause\n- 🦘\n- 🌊\n- 👃\n- 🐱\n\nSOUNDS SINCE YOUR LAST TURN:\n- (none)",
+     "tries": "hold w 3.5, hold w 4, turn left 90, hold w 3.5, press v, hold w+a 3.5, turn right 110, hold d 1.5, press v, press escape",
+     "picture": "story-jungle-step2-wish.jpg",
+     "gate": [],
+     "holding": null,
+     "otherJob": null
+    },
+    {
+     "step": 2,
+     "kind": "story",
+     "meant": null,
+     "think": "By the stove must be the kitchen table.",
+     "see": "The little stove and kettle, and a small round table just left of me.",
+     "screen": "WORDS ON THE SCREEN:\n- 555\n- The Jungle Lodge\n- ○ Pick up 2 treasures — 0/2\n- Find something shiny. Press E.\n- ○ Play with a yarn ball\n- ○ Dig up a treasure\n- 👃\n- You smell something! Follow the paw prints.\n- Look, a rainbow!\n- ←↑↓→/WASD move · Space jump · E do it · V meow · C photo · Esc pause\n- 🦘\n- 🌊\n- 👃\n- 🐱\n\nSOUNDS SINCE YOUR LAST TURN:\n- (none)",
+     "tries": "hold w 2.5, turn right 60, hold w 1.5, hold a 0.8, hold w 1.5, hold d 1.5, turn left 40, hold a 0.6, turn left 130, hold a 0.4",
+     "picture": "story-jungle-step3-wish.jpg",
+     "gate": [],
+     "holding": null,
+     "otherJob": null
+    },
+    {
+     "step": 3,
+     "kind": "story",
+     "meant": null,
+     "think": "Hop straight up from underneath.",
+     "see": "Now I see the red-orange cacao pod on the branch, with my cat right under it.",
+     "screen": "WORDS ON THE SCREEN:\n- 510\n- The Jungle Lodge\n- ○ Play with a yarn ball\n- The yarn ball is in the ferns. Bat it 4 times.\n- ○ Dig up a treasure\n- ○ Visit 2 special places — 0/2\n- ←↑↓→/WASD move · Space jump · E do it · V meow · C photo · Esc pause\n- 🦘\n- 🌊\n- 👃\n- 🐱\n\nSOUNDS SINCE YOUR LAST TURN:\n- a whisker ping (×3)\n- a whoosh\n- a soft thud",
+     "tries": "hold w 2.5, turn right 20, hold w 2, hold w+d 0.8, hold space+w+a 0.5, hold space+s 0.3, hold s 0.6, hold space+w 0.3, turn left 60, press space",
+     "picture": "story-jungle-step4-wish.jpg",
+     "gate": [],
+     "holding": null,
+     "otherJob": null
+    }
+   ],
+   "pageErrors": [],
+   "error": null
   }
  ]
 }

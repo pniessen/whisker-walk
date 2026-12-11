@@ -151,3 +151,44 @@ Player actions: 96.
 - The player saw: Beside the veranda.
 - Last tries: hold w+a 0.5, hold w+space 0.5, press e, turn right 180, hold w 3, hold w 4, hold w 3.5, hold a 0.6, hold w 1.6, turn right 110
 - Picture: ![barrier 3](../pictures/story-jungle-step4-wish.jpg)
+
+## Run 5, 2026-12-11: stuck
+
+Job watched: `story-jungle`. Player: claude-sonnet-5-5 with only the screen, its words and sound captions. The job was finished (blocked steps were moved on by the judge).
+
+The player's wish: “The Rain Supper”.
+
+Player actions: 104. 
+
+### Steps
+
+| Step | What it asks | Result | Actions |
+|---|---|---|---|
+| 1 | Find the trouble: walk up to whoever needs help, so the job starts | done unaided | 10 |
+| 2 | The story's next step | **BLOCKED** | 25 |
+| 3 | The story's next step | **BLOCKED** | 25 |
+| 4 | The story's next step | **BLOCKED** | 25 |
+| 5 | The story's next step | done after confusion | 14 |
+| 6 | The story's next step | done unaided | 1 |
+| 7 | The story's next step | done unaided | 2 |
+| 8 | The story's next step | done unaided | skipped over |
+
+### Barriers
+
+#### Barrier 1: step 2, The story's next step
+- The player believed: The first card had "Story so far". The pause (Esc) might tell me where the grove is.
+- The player saw: Mossy has a mango bubble, but no words this time.
+- Last tries: hold w 3.5, hold w 4, turn left 90, hold w 3.5, press v, hold w+a 3.5, turn right 110, hold d 1.5, press v, press escape
+- Picture: ![barrier 1](../pictures/story-jungle-step2-wish.jpg)
+
+#### Barrier 2: step 3, The story's next step
+- The player believed: By the stove must be the kitchen table.
+- The player saw: The little stove and kettle, and a small round table just left of me.
+- Last tries: hold w 2.5, turn right 60, hold w 1.5, hold a 0.8, hold w 1.5, hold d 1.5, turn left 40, hold a 0.6, turn left 130, hold a 0.4
+- Picture: ![barrier 2](../pictures/story-jungle-step3-wish.jpg)
+
+#### Barrier 3: step 4, The story's next step
+- The player believed: Hop straight up from underneath.
+- The player saw: Now I see the red-orange cacao pod on the branch, with my cat right under it.
+- Last tries: hold w 2.5, turn right 20, hold w 2, hold w+d 0.8, hold space+w+a 0.5, hold space+s 0.3, hold s 0.6, hold space+w 0.3, turn left 60, press space
+- Picture: ![barrier 3](../pictures/story-jungle-step4-wish.jpg)
