@@ -8,6 +8,9 @@ docs **before** this change.
 measuring helper (a temporary test file, removed). Start-up: **612.9 kB** of 720; recorded 612.92
 (`test/fixtures/startup-kb.json:2`), slack 0.5. No fixture, baseline or code file was changed.
 
+After merging `main` at `b57d177ce` (before opening the pull request) the build says 613.0 kB, and no figure in the table
+moved by more than 0.1 kB, so the docs keep the `e46d267fc` figures.
+
 **In short:** rules and mechanisms mostly hold. Nearly every number in `headroom.md` was stale (and three ceilings).
 `startup-breakdown.md` is a history, correct as history, but nothing said so and two of its "not done" items have been done.
 
