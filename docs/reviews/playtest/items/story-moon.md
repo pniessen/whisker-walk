@@ -1,0 +1,47 @@
+# story-moon: The Moon story (to the reply) (moon)
+
+## Run 1, 2026-12-11: stuck
+
+Job watched: `story-moon`. Player: claude-sonnet-5-5 with only the screen, its words and sound captions. The job was finished (blocked steps were moved on by the judge).
+
+Player actions: 150. 
+
+### Steps
+
+| Step | What it asks | Result | Actions |
+|---|---|---|---|
+| 1 | Find the trouble: walk up to whoever needs help, so the job starts | done unaided | 2 |
+| 2 | The story's next step | **BLOCKED** | 25 |
+| 3 | The story's next step | **BLOCKED** | 25 |
+| 4 | The story's next step | done unaided | 7 |
+| 5 | The story's next step | **BLOCKED** | 25 |
+| 6 | The story's next step | **BLOCKED** | 25 |
+| 7 | The story's next step | done after confusion | 16 |
+| 8 | The story's next step | done after confusion | 24 |
+| 9 | The story's next step | done unaided | skipped over |
+
+### Barriers
+
+#### Barrier 1: step 2, The story's next step
+- The player believed: Follow the wall round until there is a gap.
+- The player saw: The wall curves on ahead, Core is to my left. No door yet.
+- Last tries: turn right 180, hold w 4, hold w 4, hold w 3, hold w 3.5, hold w 2.5, hold w+space 1.5, hold d 2.5, hold w 2, hold w 2.5
+- Picture: ![barrier 1](../pictures/story-moon-step2.jpg)
+
+#### Barrier 2: step 3, The story's next step
+- The player believed: Go through the door; maybe it leads into the dome.
+- The player saw: The yellow doorway is just ahead to the left, and it is open.
+- Last tries: press space, press e, turn left 120, hold w 4, hold w 4, hold w 4, turn right 35, turn left 10, hold w 3.5, hold a 0.5
+- Picture: ![barrier 2](../pictures/story-moon-step3.jpg)
+
+#### Barrier 3: step 5, The story's next step
+- The player believed: Turn with it.
+- The player saw: Path bends right.
+- Last tries: hold w+a 0.8, hold w 1.5, hold w 1.2, turn right 45, hold w 1.5, hold w+d 1, turn right 35, hold w+d 0.5, hold w 1, turn right 50
+- Picture: ![barrier 3](../pictures/story-moon-step5.jpg)
+
+#### Barrier 4: step 6, The story's next step
+- The player believed: Closer.
+- The player saw: Desk ahead.
+- Last tries: turn left 90, turn right 20, hold w 2.2, hold s 1, hold d 0.7, turn left 40, hold w 1.8, hold w 2, hold w+d 0.4, hold w 0.8
+- Picture: ![barrier 4](../pictures/story-moon-step6.jpg)
