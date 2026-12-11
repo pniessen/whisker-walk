@@ -170,7 +170,7 @@ export function createLighthouseTide({ scene, ground = null, sound = null, hour 
     // pass 30: a duck hen and her ducklings (lighthousedetail30.js)
     gw += drawDetail30({ put, t, hour: st.hour, motion, lite, wx, seed, gy, tideLevel: st.tide, duck, frozen, cam: view?.cam });
     // pass 31: a hedgehog on the lawn (lighthousedetail31.js)
-    gw += drawDetail31({ put, t, hour: st.hour, motion, lite, wx, seed, gy, hog, cold, frozen, cam: view?.cam });
+    gw += drawDetail31({ put, t, hour: st.hour, motion, lite, wx, seed, gy, hog, cold, frozen, cam: /** @type {{ x: number, z: number } | undefined} */ (view?.cam) });
     // pass 32: an owl on the cottage ridge (lighthousedetail32.js)
     gw += drawDetail32({ put, t, nt: nightAt(st.hour), motion, lite, wx, seed, owl, frozen });
     // pass 33: a snail on the lawn (lighthousedetail33.js)

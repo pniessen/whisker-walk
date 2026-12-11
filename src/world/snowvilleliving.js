@@ -89,6 +89,9 @@ export function createLiving({ scene, tier = null, reducedMotion = false, audio 
   const factor = (c, prev, next) => { if (c) { c.r *= next.r / prev.r; c.g *= next.g / prev.g; c.b *= next.b / prev.b; prev.copy(next); } };
   const st = { arrivals: 0, t0: -1, lastIn: -1e9, was: false, seen: [false, false], hares: /** @type {Hare[]} */ (HARES.map((h, i) => ({ s: 8 * i, ph: 0, wait: 0, dir: i ? -1 : 1 }))), hour: 1, ax: 0, az: 0, foxFirs, owlFirs };
   const fw = new THREE.Vector3(); let nIdx = 0;
+  /** where each animal stands this frame and which dots draw it (the fauna layer shows a 3D shape instead when she is near) */
+  const animals = /** @type {{ key: string, kind: string, x: number, y: number, z: number, yaw: number, s: number, from: number, to: number }[]} */ ([]);
+  const animal = (/** @type {string} */ key, /** @type {string} */ kind, /** @type {number} */ from, /** @type {number} */ x, /** @type {number} */ y, /** @type {number} */ z, /** @type {number} */ yaw, s = 1) => animals.push({ key, kind, x, y, z, yaw, s, from, to: nIdx });
   /** @param {number} x @param {number} y @param {number} z @param {number} s @param {number} r @param {number} g @param {number} b @param {number} a */
   const dot = (x, y, z, s, r, g, b, a) => { if (nIdx >= N || a <= 0.004) return; const o = nIdx * 3; pos[o] = x; pos[o + 1] = y; pos[o + 2] = z; col[nIdx * 4] = r; col[nIdx * 4 + 1] = g; col[nIdx * 4 + 2] = b; col[nIdx * 4 + 3] = a; scl[nIdx] = s * K; nIdx++; };
   // a creature's dots in its own frame (forward = +z, turned by yaw), standing at (x, y, z)
@@ -103,10 +106,12 @@ export function createLiving({ scene, tier = null, reducedMotion = false, audio 
     const x = d > 0 ? H.x0 + (H.x1 - H.x0) * u : H.x1 + (H.x0 - H.x1) * u; const z = d > 0 ? H.z0 + (H.z1 - H.z0) * u : H.z1 + (H.z0 - H.z1) * u;
     const yaw = Math.atan2((H.x1 - H.x0) * d, (H.z1 - H.z0) * d); const y = P.snowY(x, z); const a = Math.min(1, h.s / 2, (L - h.s) / 2 + 0.2); const hy = hopY(h.ph); const ear = seen ? 0.07 : 0;
     sc = 2.3; dot(x, y + 0.16, z, 0.95, 0.3, 0.36, 0.6, 0.5 * a); // its shadow
+    const from = nIdx;
     part(x, y + hy, z, yaw, 0, 0.17, -0.06, 0.34, 0.4, 0.46, 0.68, a); part(x, y + hy, z, yaw, 0, 0.17, 0.1, 0.27, 0.52, 0.58, 0.8, a); // body and chest (a hare looks white on white: a grey-blue shade under it)
     part(x, y + hy, z, yaw, 0, 0.17, -0.22, 0.14, 0.95, 0.95, 1, a); part(x, y + hy, z, yaw, 0, 0.36 + ear * 0.2, 0.22, 0.2, 0.6, 0.65, 0.82, a); // tail, head
     part(x, y + hy, z, yaw, -0.05, 0.56 + ear, 0.16, 0.08, 0.42, 0.4, 0.55, a); part(x, y + hy, z, yaw, 0.05, 0.56 + ear, 0.16, 0.08, 0.42, 0.4, 0.55, a); // ears
     part(x, y + hy, z, yaw, -0.06, 0.4 + ear * 0.2, 0.3, 0.05, 0.1, 0.1, 0.16, a); part(x, y + hy, z, yaw, 0.06, 0.4 + ear * 0.2, 0.3, 0.05, 0.1, 0.1, 0.16, a); // eyes
+    if (a > 0.45) animal(`hare${i}`, 'hare', from, x, y + hy, z, yaw, 1.15);
   }
   /** @param {number} t */
   function fox(t) {
@@ -116,9 +121,11 @@ export function createLiving({ scene, tier = null, reducedMotion = false, audio 
     const F = foxFirs[(k + 1) % foxFirs.length]; const x = F.x + 1.0; const z = F.z + 1.5; const y = P.snowY(x, z); const yaw = 0.5 + 0.25 * Math.sin(t * 0.3 + k) * (t - SHARED.hear < 3.2 ? 0 : 1); const up = t - SHARED.hear < 3.2 ? 0.14 : 0;
     const flick = still ? 0 : Math.max(0, Math.sin(t * 1.9)) ** 6; const sw = 0.18 * Math.sin(t * 9) * flick + 0.1 * Math.sin(t * 0.8);
     sc = 2.1; dot(x, y + 0.16, z, 1.4, 0.4, 0.45, 0.6, 0.28 * a);
+    const from = nIdx;
     part(x, y, z, yaw, 0, 0.3, 0, 0.52, 0.92, 0.5, 0.2, a); part(x, y, z, yaw, 0, 0.34, 0.28, 0.4, 0.94, 0.52, 0.2, a); part(x, y, z, yaw, 0, 0.5 + up, 0.48, 0.3, 0.94, 0.54, 0.22, a); // body, chest, head
     part(x, y, z, yaw, 0, 0.45 + up, 0.64, 0.12, 0.96, 0.92, 0.86, a); // muzzle
     part(x, y, z, yaw, sw * 0.6, 0.36, -0.42, 0.4, 0.9, 0.46, 0.17, a); part(x, y, z, yaw, sw, 0.4, -0.7, 0.34, 0.94, 0.5, 0.18, a); part(x, y, z, yaw, sw * 1.6, 0.42, -0.95, 0.24, 1, 0.97, 0.92, a); // the brush and its white tip
+    if (a > 0.45) animal('treefox', 'foxStand', from, x, y, z, yaw, 1.2);
   }
   /** @param {number} t */
   function owls(t) {
@@ -126,9 +133,11 @@ export function createLiving({ scene, tier = null, reducedMotion = false, audio 
     owlFirs.forEach((F, i) => {
       const yaw = Math.atan2(-2 - F.x, 12 - F.z); const H = 4.5 * F.s; const rr = (1.55 - 1.1 * 0.62) * F.s * 1.3; const x = F.x + Math.sin(yaw) * rr; const z = F.z + Math.cos(yaw) * rr; const y = P.snowY(F.x, F.z) + H * 0.66;
       const heard = t - SHARED.hear < 3.2 || t - SHARED.heed < 4; const turn = still || heard ? 0 : Math.max(-1, Math.min(1, 2.4 * Math.sin(t * 0.34 + i * 2.1))); const blink = !still && Math.sin(t * 0.9 + i * 5) > 0.97 ? 0.1 : 1; // it stares, then swivels, now and then it blinks
+      const from = nIdx;
       part(x, y, z, yaw, 0, 0.18, 0, 0.42, 0.52, 0.42, 0.36, 1); part(x, y, z, yaw, turn * 0.04, 0.45, 0.04, 0.34, 0.62, 0.52, 0.44, 1);
       const eye = (1 - Math.abs(turn) * 0.8) * blink * (heard ? 1.3 : 1); // two big amber eyes slide across the face as it turns and narrow when it looks away
       for (const sx of [-1, 1]) part(x, y, z, yaw, sx * 0.075 + turn * 0.085, 0.45, 0.14, 0.15 * eye, 1.5, 1.1, 0.35, 1);
+      animal(`owl${i}`, 'owl', from, x, y + 0.2, z, yaw + turn * 0.9, 1.15);
     });
   }
   /** @param {number} t */
@@ -139,7 +148,9 @@ export function createLiving({ scene, tier = null, reducedMotion = false, audio 
       const yaw = Math.atan2(q.x - p.x, q.z - p.z) + (i && !still ? 0.35 * Math.sin(tt * 2.1 + i * 2) : 0); const y = P.snowY(p.x, p.z) + 0.06;
       const m = i === 0; const s = m ? 1 : 0.55;
       dot(p.x, y + 0.14, p.z, 0.6 * s * sc, 0.4, 0.5, 0.7, 0.3);
+      const from = nIdx;
       part(p.x, y, p.z, yaw, 0, 0.2 * s, 0, 0.5 * s, m ? 0.62 : 1, m ? 0.5 : 0.82, m ? 0.34 : 0.26, 1); part(p.x, y, p.z, yaw, 0, 0.42 * s, 0.22 * s, 0.28 * s, m ? 0.22 : 1, m ? 0.5 : 0.84, m ? 0.34 : 0.28, 1);
+      animal(`duck${i}`, m ? 'duck' : 'duckling', from, p.x, y, p.z, yaw, m ? 1.35 : 0.85);
     }
   }
   /** @param {number} t */
@@ -171,7 +182,7 @@ export function createLiving({ scene, tier = null, reducedMotion = false, audio 
       if (inSq && !st.was && t - st.lastIn > 45 && d > 0) arrive(t, cx, cz);
       st.was = inSq;
     }
-    nIdx = 0;
+    nIdx = 0; animals.length = 0;
     if (camera?.getWorldDirection) camera.getWorldDirection(fw); else fw.set(0, 0, -1);
     const fl = Math.hypot(fw.x, fw.z) || 1; const cam = camera?.position ?? { x: cx, y: 2, z: cz + 4 };
     for (let i = 0; i < HARES.length; i++) {
@@ -196,7 +207,7 @@ export function createLiving({ scene, tier = null, reducedMotion = false, audio 
     }
   }
   return {
-    state: st, points: pts, band, active: true, update, arrive: (/** @type {number} */ t, /** @type {number} */ cx, /** @type {number} */ cz) => arrive(t, cx, cz),
+    state: st, points: pts, band, active: true, update, animals, arrive: (/** @type {number} */ t, /** @type {number} */ cx, /** @type {number} */ cz) => arrive(t, cx, cz),
     wakeAt: (/** @type {number} */ x, /** @type {number} */ z, /** @type {number} */ t) => (still ? 1 : wakeAt(Math.hypot(x - st.ax, z - st.az), t, st.t0)), // how awake a window or lamp at (x, z) is (0.5 .. 1)
     dispose() {
       scene.remove(pts, band); geo.dispose(); mat.dispose(); bGeo.dispose(); bMat.dispose();

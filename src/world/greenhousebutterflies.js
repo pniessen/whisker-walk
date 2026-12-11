@@ -38,7 +38,7 @@ const POLL_SITES = (() => {
     [hib[1], orc[1], hib[0]], [kit, nip[1], bask[1]], [nip[1], hib[1], bask[0]],
   ];
 })();
-const pollinatorAt = (i, tt, out) => {
+const pollinatorAt = (/** @type {number} */ i, /** @type {number} */ tt, /** @type {{ x: number, y: number, z: number }} */ out) => {
   const bee = i < 3;
   const S = POLL_SITES[i], T = bee ? 9 : 15, tr = bee ? 0.28 : 0.4;
   const u = tt / T + hash01(i, 11, GH_BUTTERFLY_SALT) * 3;
@@ -54,7 +54,7 @@ const pollinatorAt = (i, tt, out) => {
 };
 const COLOURS = Object.freeze([0xf58a2a, 0xf6d23a, 0x4a8af0, 0xf27ab8, 0xb07ae0, 0xffffff]);
 
-const wing = (side) => {
+const wing = (/** @type {number} */ side) => {
   const g = new THREE.BufferGeometry();
   const s = side;
   g.setAttribute('position', new THREE.Float32BufferAttribute([
@@ -65,7 +65,7 @@ const wing = (side) => {
   return g;
 };
 
-const inRoom = (x, z) => x > BUTTERFLY_ROOM.x0 && x < BUTTERFLY_ROOM.x1 && z > BUTTERFLY_ROOM.z0 && z < BUTTERFLY_ROOM.z1;
+const inRoom = (/** @type {number} */ x, /** @type {number} */ z) => x > BUTTERFLY_ROOM.x0 && x < BUTTERFLY_ROOM.x1 && z > BUTTERFLY_ROOM.z0 && z < BUTTERFLY_ROOM.z1;
 
 export function createButterflies(/** @type {{ reducedMotion?: boolean, lite?: boolean }} */ { reducedMotion = false, lite = false } = {}) {
   const count = CHASERS + CLOUD + POLLINATORS;
@@ -89,7 +89,7 @@ export function createButterflies(/** @type {{ reducedMotion?: boolean, lite?: b
   if (lite) mesh.count = CHASERS + CLOUD; // (the low tier draws no pollinators)
   const pa0 = { x: 0, y: 0, z: 0 }, pa1 = { x: 0, y: 0, z: 0 };
 
-  const anchorPos = (k) => ({ x: BUTTERFLY_ANCHORS[k][0], y: BUTTERFLY_ANCHORS[k][2], z: BUTTERFLY_ANCHORS[k][1] });
+  const anchorPos = (/** @type {number} */ k) => ({ x: BUTTERFLY_ANCHORS[k][0], y: BUTTERFLY_ANCHORS[k][2], z: BUTTERFLY_ANCHORS[k][1] });
   const chasers = /** @type {any[]} */ (Array.from({ length: CHASERS }, (_, i) => {
     const a = anchorPos(BUTTERFLY_HOME[i % BUTTERFLY_HOME.length]);
     return { i, anchor: BUTTERFLY_HOME[i % BUTTERFLY_HOME.length], x: a.x, y: a.y, z: a.z, mode: 'rest', yaw: i * 1.7, flutters: 0, landedAt: -1, landX: 0, landZ: 0 };
@@ -102,25 +102,25 @@ export function createButterflies(/** @type {{ reducedMotion?: boolean, lite?: b
     y0: 1.1 + 1.6 * hash01(i, 7, GH_BUTTERFLY_SALT), flap: 8 + 4 * hash01(i, 8, GH_BUTTERFLY_SALT),
     x: 0, y: 0, z: 0, yaw: 0,
   }));
-  const taken = (k, self) => chasers.some((c) => c !== self && (c.anchor === k || c.target === k));
+  const taken = (/** @type {number} */ k, /** @type {(typeof chasers)[number]} */ self) => chasers.some((c) => c !== self && (c.anchor === k || c.target === k));
   const m4 = new THREE.Matrix4();
   const q = new THREE.Quaternion();
   const e = new THREE.Euler();
   const pos = new THREE.Vector3();
   const sc = new THREE.Vector3();
-  const put = (idx, x, y, z, yaw, open, size = 1) => {
+  const put = (/** @type {number} */ idx, /** @type {number} */ x, /** @type {number} */ y, /** @type {number} */ z, /** @type {number} */ yaw, /** @type {number} */ open, size = 1) => {
     q.setFromEuler(e.set(0, yaw, 0));
     mesh.setMatrixAt(idx, m4.compose(pos.set(x, y, z), q, sc.set(open * size, size, size)));
   };
   let clock = 0;
   let disposed = false;
-  let landed = null;
+  let landed = /** @type {(typeof chasers)[number] | null} */ (null);
   let lifted = 0; // pass 13: her meow startles them upward for a couple of seconds (0..1, decays)
 
-  function flutterOff(c, catPos) {
+  function flutterOff(/** @type {(typeof chasers)[number]} */ c, /** @type {{ x: number, z: number }} */ catPos) {
     const here = { x: c.x, z: c.z };
     void here;
-    const ok = [];
+    const ok = /** @type {number[]} */ ([]);
     BUTTERFLY_ANCHORS.forEach((a, k) => {
       if (k === c.anchor || taken(k, c)) return;
       if (Math.hypot(a[0] - catPos.x, a[1] - catPos.z) >= FLEE_FROM) ok.push(k);
@@ -146,7 +146,7 @@ export function createButterflies(/** @type {{ reducedMotion?: boolean, lite?: b
     get chasers() { return chasers.map((c) => ({ i: c.i, x: c.x, y: c.y, z: c.z, mode: c.mode, anchor: c.anchor, flutters: c.flutters, landed: c.mode === 'landed' })); },
     get cloud() { return cloud.map((c) => ({ x: c.x, y: c.y, z: c.z })); },
     // one lands on her head: the first chaser that is not already on her
-    land(catPos) {
+    land(/** @type {{ x: number, z: number }} */ catPos) {
       if (disposed || landed) return false;
       const c = chasers.find((k) => k.mode === 'rest') ?? chasers[0];
       c.mode = 'landed';
@@ -157,7 +157,7 @@ export function createButterflies(/** @type {{ reducedMotion?: boolean, lite?: b
     },
     // her meow: every resting butterfly and the pollinators lift and flap faster for about two seconds (not in reduced motion)
     lift() { if (!disposed && !reducedMotion) lifted = 1; },
-    update(dt, t, catPos = /** @type {{ x: number, y: number, z: number } | null} */ (null)) {
+    update(/** @type {number} */ dt, /** @type {number} */ t, catPos = /** @type {{ x: number, y: number, z: number } | null} */ (null)) {
       if (disposed) return;
       const step = dt > 0 ? dt : 0;
       clock += step;

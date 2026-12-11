@@ -16,6 +16,7 @@
 // =============================================================================
 import { hash01 } from './warehouselook.js';
 import { PIGEONS_AT } from './marketrhythm.js';
+import { oval, limb, soft, head } from './marketpaint.js';
 
 export const SSALT = 733;
 const ss = (/** @type {number} */ a, /** @type {number} */ b, /** @type {number} */ x) => { const k = Math.min(1, Math.max(0, (x - a) / (b - a))); return k * k * (3 - 2 * k); };
@@ -38,7 +39,7 @@ export const HOUR = Object.freeze({ every: 75, off: 40, life: 7, spin: 1.7, rise
 // about half as tall, the way pass 12's rings are), pale chalk with a dark rim so it reads on pale stones.
 export function paintStreet(/** @type {{ g: CanvasRenderingContext2D, at: (i: number, f: () => void) => void, R: (c: string, x: number, y: number, w: number, h: number) => void, E: (c: string, x: number, y: number, rx: number, ry: number) => void }} */ { g, at, R, E }) {
   const chalk = (/** @type {number} */ stage) => () => {
-    g.save(); g.translate(16, 24); g.scale(1, 0.46);
+    g.save(); g.translate(16, 16); // painted square: marketflats.js lays it on the cobbles
     const line = (/** @type {string} */ c, /** @type {number} */ w) => { g.strokeStyle = c; g.lineWidth = w; g.lineCap = 'round'; g.lineJoin = 'round'; };
     const two = (/** @type {() => void} */ draw) => { line('rgba(40,30,50,0.8)', 4.4); draw(); line(stage >= 4 ? '#fffaf0' : '#fff0a0', 2.3); draw(); };
     const disc = (/** @type {string} */ c, /** @type {number} */ x, /** @type {number} */ y, /** @type {number} */ r) => { g.fillStyle = c; g.beginPath(); g.arc(x, y, r, 0, TAU); g.fill(); };
@@ -72,11 +73,11 @@ export function paintStreet(/** @type {{ g: CanvasRenderingContext2D, at: (i: nu
   at(SCELLS.flyA, fly(true)); at(SCELLS.flyB, fly(false));
   // the artist kneeling, seen from the side, a stick of chalk in the hand, feet at the bottom
   at(SCELLS.artist, () => {
-    R('#4a4a5c', 8, 22, 14, 5); R('#2a2420', 5, 26, 6, 3); R('#2a2420', 17, 27, 6, 2); // the kneeling legs and shoes
-    R('#6a8a4a', 9, 12, 11, 12); R('#8aaa6a', 9, 12, 11, 3); // the green smock
-    E('#e8b890', 16, 7, 4.6, 5); E('#3a2418', 16, 4.2, 5.2, 3.4); R('#c8503a', 10, 3, 12, 2.2); // the face, hair and a red scarf for a beret
-    g.strokeStyle = '#6a8a4a'; g.lineWidth = 3; g.lineCap = 'round'; g.beginPath(); g.moveTo(20, 14); g.lineTo(27, 22); g.stroke();
-    R('#e8b890', 26, 22, 3, 3); R('#fff6f0', 28, 24, 3.4, 1.8);
+    oval(g, 'rgba(30,22,18,0.28)', 15, 30, 12, 1.8);
+    limb(g, '#4a4a5c', 4.4, [13, 23, 19, 27.5, 9, 28]); oval(g, '#2a2420', 7.5, 28.4, 3, 1.7); // the kneeling leg
+    soft(g, '#6a8a4a', 8.5, 12, 12, 13, 4.5); soft(g, '#8aaa6a', 9.5, 12.5, 8, 4, 2); // the green smock
+    head(g, 16, 7.4, '#3a2418'); soft(g, '#c8503a', 10.4, 1.4, 11.2, 3.2, 1.6); // a red beret
+    limb(g, '#6a8a4a', 3.2, [18, 15, 22, 20, 27, 23]); oval(g, '#ecbc94', 27.4, 23.4, 1.7, 1.7); limb(g, '#fff6f0', 1.8, [28, 24.5, 30, 26.5]);
   });
 }
 
