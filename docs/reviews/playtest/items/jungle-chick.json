@@ -60,6 +60,66 @@
    ],
    "pageErrors": [],
    "error": null
+  },
+  {
+   "n": 2,
+   "date": "2026-12-11",
+   "result": "stuck",
+   "stuck": [
+    2
+   ],
+   "why": "",
+   "done": true,
+   "actions": 70,
+   "steps": [
+    {
+     "step": 0,
+     "kind": "find",
+     "result": "confused",
+     "actions": 13
+    },
+    {
+     "step": 1,
+     "kind": "listen",
+     "result": "confused",
+     "actions": 13
+    },
+    {
+     "step": 2,
+     "kind": "follow",
+     "result": "blocked",
+     "actions": 25
+    },
+    {
+     "step": 3,
+     "kind": "carry",
+     "result": "unaided",
+     "actions": 1
+    },
+    {
+     "step": 4,
+     "kind": "carry",
+     "result": "confused",
+     "actions": 14
+    }
+   ],
+   "barriers": [
+    {
+     "step": 2,
+     "kind": "follow",
+     "meant": "Follow the chick to the log bridge.",
+     "think": "Creep up gently with Shift so I don't scare it.",
+     "see": "Chick straight ahead.",
+     "screen": "WORDS ON THE SCREEN:\n- 505\n- The Jungle Lodge\n- A baby parrot fell from its nest, and the parrots are calling.\n- Follow the chick to the log bridge.\n- 👂\n- ○\n- ○\n- ○\n- ←↑↓→/WASD move · Space jump · E do it · V meow · C photo · Esc pause\n- 🦘\n- 🌊\n- 👃\n- 🐱\n\nSOUNDS SINCE YOUR LAST TURN:\n- a squeak (close, ahead or behind)",
+     "tries": "wait 3, turn right 80, hold w 2.5, turn right 160, hold w 2, turn right 35, wait 4, wait 4, turn right 15, hold shift+w 2",
+     "picture": "jungle-chick-step3.jpg",
+     "gate": [],
+     "holding": null,
+     "otherJob": null
+    }
+   ],
+   "pageErrors": [],
+   "error": null
   }
  ]
 }
