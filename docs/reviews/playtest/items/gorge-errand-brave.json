@@ -87,6 +87,36 @@
    ],
    "pageErrors": [],
    "error": null
+  },
+  {
+   "n": 4,
+   "date": "2026-12-11",
+   "wish": "Be brave",
+   "result": "stuck",
+   "stuck": [
+    0
+   ],
+   "why": "",
+   "done": false,
+   "actions": 60,
+   "steps": [],
+   "barriers": [
+    {
+     "step": 0,
+     "kind": "find",
+     "meant": null,
+     "think": "That worked once, so swipe again.",
+     "see": "One of my paws is lit gold. The arrow is still there.",
+     "screen": "WORDS ON THE SCREEN:\n- 543\n- The Gorge\n- ○ Play with a yarn ball\n- The yarn ball is by the stream. Bat it 4 times.\n- ○ Take 2 photos — 0/2\n- ○ Say hello to 3 cats — 1/3\n- Merlin lets you pass. 🐾\n- ←↑↓→/WASD move · Space jump · E do it · V meow · C photo · Esc pause\n- 🦘\n- 🌊\n- 👃\n- 🐱\n\nSOUNDS SINCE YOUR LAST TURN:\n- a whoosh\n- a soft thud",
+     "tries": "hold w 4, turn left 15, hold w 2.5, wait 3, press e, turn left 40, hold w 1.8, press e, press e, press e",
+     "picture": "gorge-errand-brave-step1-wish.jpg",
+     "gate": [],
+     "holding": null,
+     "otherJob": null
+    }
+   ],
+   "pageErrors": [],
+   "error": null
   }
  ]
 }
