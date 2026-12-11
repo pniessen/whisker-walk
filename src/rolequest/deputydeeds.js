@@ -5,6 +5,7 @@
 import { createActor, createCampHide } from '../placestory/longdry/actors.js';
 import { RANK_SCALE } from '../clancast.js';
 import { routePoint } from '../intruders.js';
+import { stillMotion } from '../reducedmotion.js';
 import { castMember, homeSpot, patrolStarts } from './anchors.js';
 import { borderMarks, dutyMarks, strangerOf } from './borderspots.js';
 import { packDeed } from './queendeeds.js';
@@ -21,6 +22,7 @@ export const STRANGER_IN = 1.7, STRANGER_OUT = 4.4; // m/s, a slow walk in and a
 export const BACK_R = 2.6; // metres: the patrol is met when it is back this close
 export const WAIT_S = 4; // seconds the patrol looks round at its mark
 const dist = (/** @type {Pt} */ a, /** @type {Pt} */ b) => Math.hypot(a.x - b.x, a.z - b.z);
+const bobOf = (/** @type {StoryHost} */ host) => (stillMotion(host.reducedMotion) ? 0 : 0.06); // how far a "mark me" sign rises and falls
 /** @type {Deed} */
 const NOTHING = Object.freeze({ update: () => 'done', target: () => null, dispose() {} });
 
@@ -39,13 +41,14 @@ export function markDeed(host, place, tools) {
   if (spots.length < 3) return NOTHING;
   const posts = spots.map((at) => ({ at, mesh: put(host, borderPost(), at), g: put(host, glint(), at, 1.1), marked: false }));
   let clock = 0;
+  const bob = bobOf(host);
   return {
     update(dt, cat) {
       clock += dt;
       for (const p of posts) {
         if (p.marked) continue;
         p.g.visible = dist(p.at, cat) < tools.reach();
-        p.g.position.y = host.ground.y(p.at.x, p.at.z) + 1.1 + Math.sin(clock * 3 + p.at.x) * 0.06;
+        p.g.position.y = host.ground.y(p.at.x, p.at.z) + 1.1 + Math.sin(clock * 3 + p.at.x) * bob;
         if (dist(p.at, cat) >= MARK_R) continue;
         p.marked = true; p.g.visible = false; p.mesh.userData.mark(true);
         tools.chime(); tools.sparkle(p.at);
@@ -117,10 +120,11 @@ export function sendDeed(host, place, tools) {
   /** @type {'choose' | 'out' | 'look' | 'back' | 'met'} */ let stage = 'choose';
   /** @type {Pt | null} */ let goal = null;
   let clock = 0, look = 0, met = 0;
+  const bob = bobOf(host);
   return {
     update(dt, cat) {
       clock += dt;
-      for (const p of posts) p.g.position.y = host.ground.y(p.at.x, p.at.z) + 1.1 + Math.sin(clock * 3 + p.at.x) * 0.06;
+      for (const p of posts) p.g.position.y = host.ground.y(p.at.x, p.at.z) + 1.1 + Math.sin(clock * 3 + p.at.x) * bob;
       if (stage === 'choose') {
         const p = posts.find((q) => dist(q.at, cat) < MARK_R + 0.4);
         if (!p) return null;

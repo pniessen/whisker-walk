@@ -36,5 +36,5 @@ export function createHomeCats(scene, areaData, state, reducedMotion, isDen) {
       ...areaData.colliders.map((c) => ({ x: c.x, z: c.z, r: c.r })),
       ...(areaData.boxes ?? []).map((bx) => ({ x: bx.x, z: bx.z, r: 0.5 })),
     ],
-  }), scene, state);
+  }), scene, state, reducedMotion);
 }

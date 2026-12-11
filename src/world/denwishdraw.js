@@ -9,6 +9,7 @@ import * as THREE from 'three';
 import { wishState, wishesGranted, bubbleKind } from '../denwishrules.js';
 import { WISH_KINDS } from '../denwishes.js';
 import { totalWalks } from '../catrole.js';
+import { stillMotion } from '../reducedmotion.js';
 
 const BOWL = 0x4a86c8;
 const TOY = 0xc9a07a;
@@ -127,8 +128,10 @@ function feastRoom(/** @type {number} */ held) {
  * @param {{ list: Array<{ name: string, yaw: number, group: THREE.Group }>, update: (dt: number, t: number, catPos?: { x: number, z: number }) => void, dispose: () => void }} denCats
  * @param {THREE.Scene} scene
  * @param {Partial<import('../types/save.js').State>} state
+ * @param {boolean} [reducedMotion] the game's switch (the device's setting is read here too): the bubble does not bob
  */
-export function attachDenWishes(denCats, scene, state) {
+export function attachDenWishes(denCats, scene, state, reducedMotion = false) {
+  const bob = stillMotion(reducedMotion) ? 0 : 0.06;
   let root = /** @type {THREE.Group | null} */ (null);
   const bubbles = /** @type {Array<{ g: THREE.Group, y: number, phase: number }>} */ ([]);
 
@@ -175,7 +178,7 @@ export function attachDenWishes(denCats, scene, state) {
   denCats.update = (dt, t, catPos) => {
     update(dt, t, catPos);
     for (const b of bubbles) {
-      b.g.position.y = b.y + 0.06 * Math.sin(t * 2 + b.phase);
+      b.g.position.y = b.y + bob * Math.sin(t * 2 + b.phase);
       b.g.rotation.y = Math.atan2((catPos?.x ?? 0) - b.g.position.x, (catPos?.z ?? 4) - b.g.position.z); // turned toward the player's cat
     }
   };

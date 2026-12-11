@@ -4,13 +4,15 @@ import { createTrialRunner } from '../src/trials/index.js';
 import { coursesFor } from '../src/trials/courses.js';
 import { phrase } from '../src/clanphrases.js';
 import { fakeTrialPage } from './helpers/trialpage.js';
+import { stubCanvasDocument } from './helpers/canvas.js';
+import { createMarker } from '../src/trials/hoops.js';
 
 // The live runner (docs/superpowers/plans/2026-12-03-skill-trials.md Task 6), headless with stand-ins: the offer waits for
 // a quiet moment, Not now and the marker, Yes starts hoops and the clock, a fail card with Again and Stop, a pass grants
 // the skill once and takes the finale leap, a replay grants nothing, dispose removes everything, and keys and a pad answer.
 const course = coursesFor('roofs')[0];
 
-function rig({ held = false, quiet = () => true, offerDue = held ? null : 'long-leap' } = {}) {
+function rig({ held = false, quiet = () => true, offerDue = held ? null : 'long-leap', reducedMotion = false } = {}) {
   const page = fakeTrialPage();
   const scene = new THREE.Group();
   const cat = new THREE.Group();
@@ -22,7 +24,7 @@ function rig({ held = false, quiet = () => true, offerDue = held ? null : 'long-
   const finale = { x0: -25, y0: 12.6, z0: -34, x1: -20.65, z1: -34 };
   const runner = createTrialRunner({
     scene, hud: null, cat, player, session: {}, traversal, areaId: 'roofs', state, ground: { y: () => 0 }, hopOf: (id) => (id === course.finale.gap ? finale : null),
-    reducedMotion: false, input: { doc: page.doc, win: undefined, nav: page.nav }, onPass, offerDue, now: () => 0, quiet: () => quiet(),
+    reducedMotion, input: { doc: page.doc, win: undefined, nav: page.nav }, onPass, offerDue, now: () => 0, quiet: () => quiet(),
   });
   const run = (n = 1, dt = 0.1) => { for (let i = 0; i < n; i++) runner.update(dt); };
   return { page, scene, cat, state, traversal, player, onPass, runner, run, finale };
@@ -58,6 +60,34 @@ describe('the offer', () => {
     r.cat.position.x += 6; r.run(); r.cat.position.x -= 6; r.run();
     expect(r.page.texts()).toContain(phrase('trial.replay'));
   });
+});
+
+describe('the start marker under reduced motion', () => {
+  it('holds its pulse, flag and badge still (the switch or the device), and moves without it', () => {
+    stubCanvasDocument();
+    const at = (/** @type {boolean} */ still) => {
+      const scene = new THREE.Group();
+      const marker = createMarker(scene, course.start, '⭐', still);
+      const [base, flag, badge] = /** @type {any[]} */ (marker.group.children);
+      return [0.3, 1.1].map((t) => { marker.look(false, t); return [base.material.opacity, flag.material.opacity, flag.rotation.y, badge.position.y, badge.material.opacity, badge.scale.x]; });
+    };
+    const [a, b] = at(false);
+    for (const i of [0, 1, 2, 3]) expect(a[i]).not.toBe(b[i]);
+    const [c, d] = at(true);
+    expect(c).toEqual(d);
+    expect(c).toEqual([0.95, 0.95, 0, 1.9, 1, 0.9]);
+    // the runner hands its walk's value, and the device's setting counts too
+    const flagTurn = (/** @type {boolean} */ reducedMotion) => {
+      const r = rig({ reducedMotion });
+      r.run(3);
+      return /** @type {any} */ (r.scene.children[0]).children[1].rotation.y;
+    };
+    expect(flagTurn(false)).not.toBe(0);
+    expect(flagTurn(true)).toBe(0);
+    vi.stubGlobal('matchMedia', () => ({ matches: true }));
+    expect(flagTurn(false)).toBe(0);
+    vi.unstubAllGlobals();
+  }); // (this file stubs no global of its own)
 });
 
 describe('an attempt', () => {
