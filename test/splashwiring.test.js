@@ -43,3 +43,15 @@ describe('?splash=3d loads and starts the 3-D splash', () => {
     expect(scene.create).not.toHaveBeenCalled();
   });
 });
+
+// A wide screen shows past the drawing's edges (the stage overflows), so anything parked "off screen" must be hidden until its own show starts.
+describe('the drawn cat and butterfly are hidden while parked', () => {
+  const css = readFileSync('src/splash/flat.css', 'utf8').replace(/\/\*[\s\S]*?\*\//g, '');
+  const hidden = [...css.matchAll(/([^{}]+)\{[^{}]*visibility:\s*hidden[^{}]*\}/g)].flatMap((m) => m[1].split(',').map((s) => s.trim()));
+  it('the cat: hidden under the 3-D show (no ending set), seen when an ending or the still pose is set', () => {
+    expect(hidden).toContain('#splash-stage:not([data-e]):not(.rm) #walker');
+  });
+  it('the butterfly: only ending 4 shows it', () => {
+    expect(hidden).toContain('#splash-stage:not([data-e="4"]) #bf');
+  });
+});
