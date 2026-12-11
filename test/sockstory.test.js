@@ -436,7 +436,7 @@ describe('what the world answers with', () => {
     b.end();
   }, 90_000);
 
-  it('the wool she sets down is a patch on the lawn and a sound; ending the wait is a burst, a chime and a call back (?cues on)', () => {
+  it('the wool she sets down is a patch on the lawn and a sound; ending the wait is a burst and a chime, with no call from the wool (?cues on)', () => {
     const b = bot(atHome());
     clues(b);
     const e = ears(b);
@@ -462,7 +462,8 @@ describe('what the world answers with', () => {
     expect(c.key).toBe('stub');
     expect(c.take).toHaveLength(3);
     expect(c.take.some(by(L.PATCHES.mouse))).toBe(true);
-    expect(c.caller).toBeTruthy();
+    expect(c.take.some(by(c.goal))).toBe(true); // a stub is still where to go
+    expect(c.caller).toBeFalsy(); // nobody is there, so no Call rings
     b.end();
   }, 90_000);
 

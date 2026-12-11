@@ -1,0 +1,93 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<title>Odd Sock Mystery, the wool-stub step: no Call rings from the wool</title>
+<!-- The REAL game in a full-page frame, the story saved at the wool-stub step, the cat placed 7 m from a stub (not walked).
+       npx vite --port 5293 --strictPort
+       node scripts/record-page.mjs --url http://localhost:5293/tools/verify/sock-stub-rings.html --out tools/verify/sock-stub-rings-pics --shots stub,asked
+     Shots: stub (as the step stands), asked (after one meow: the Pillar on the stub). Pictures are gitignored. -->
+<style>html,body{margin:0;height:100%;background:#000;overflow:hidden}iframe{border:0;width:100vw;height:100vh;display:block}</style>
+</head>
+<body>
+<iframe id="g" title="the game"></iframe>
+<script type="module">
+  import { PATCHES } from '/src/placestory/neighborhood/layout.js';
+  import { FLAG, CLUES, HOOKS } from '/src/placestory/neighborhood/rules.js';
+  const f = document.getElementById('g');
+  f.src = '/';
+  f.addEventListener('load', () => { const st = f.contentDocument.createElement('style'); st.textContent = '#hud-toasts{display:none !important}'; f.contentDocument.head.appendChild(st); });
+  const sleep = (ms) => new Promise((r) => setTimeout(r, ms));
+  const win = () => f.contentWindow;
+  const doc = () => f.contentDocument;
+  const card = () => doc()?.querySelector('#overlay:not(.hidden) .pause-card');
+  const button = (re) => [...(doc()?.querySelectorAll('button') ?? [])].find((b) => re.test(b.textContent));
+  async function until(fn, what, ms = 90000) {
+    const end = Date.now() + ms;
+    for (;;) {
+      let v = null;
+      try { v = fn(); } catch { /* the frame is still loading */ }
+      if (v) return v;
+      if (Date.now() > end) throw new Error('timed out waiting for ' + what);
+      await sleep(100);
+    }
+  }
+  const S = () => win().__ww.session;
+  async function dismiss() {
+    if (doc().body.textContent.includes('Press E or Esc to close')) { for (const t of [doc(), win()]) t.dispatchEvent(new (win().KeyboardEvent)('keydown', { key: 'Escape', code: 'Escape', bubbles: true })); await sleep(500); }
+    for (let i = 0; i < 8; i++) { const b = [...doc().querySelectorAll('button')].find((x) => /^\s*(OK|Got it|Let's go)\b/i.test(x.textContent) && x.offsetParent); if (!b) break; b.click(); await sleep(400); }
+  }
+  let started = false;
+  async function start() {
+    if (started) return;
+    started = true;
+    button(/Explore/).click();
+    await until(() => card() || S()?.cat, 'the walk to start');
+    await sleep(1500);
+    if (card()) {
+      (doc().getElementById('btn-resume') ?? button(/explore/i)).click();
+      await sleep(1200);
+      if (card()) win().__ww.player.setTouchEngaged(true);
+      await until(() => !card(), 'the walk to engage');
+    }
+    await sleep(2500);
+    await dismiss();
+  }
+  const stub = PATCHES.mouse;
+  function stand() {
+    const cat = S().cat, d = Math.hypot(stub.x, stub.z) || 1, at = { x: stub.x - (stub.x / d) * 7, z: stub.z - (stub.z / d) * 7 };
+    cat.position.set(at.x, S().ground.y(at.x, at.z), at.z);
+    const dx = stub.x - at.x, dz = stub.z - at.z;
+    cat.rotation.y = Math.atan2(dx, dz) + Math.PI;
+    win().__ww.player.setViewYaw(Math.atan2(-dx, -dz));
+  }
+
+  window.__ready = false;
+  (async () => {
+    await until(() => win().__ww?.progression && button(/Explore/), 'the home screen');
+    const p = win().__ww.progression;
+    p.state.tutorial = { ...(p.state.tutorial ?? {}), first: 'done' };
+    const flags = CLUES | HOOKS | FLAG.STUB_DOG | FLAG.STUB_SQUIRREL | FLAG.STUB_MOUSE;
+    p.state.placeStories = { neighborhood: { step: 2, done: 0, flags, keeps: 0, best: [0, 0, 0, 0], time: [0, 0, 0, 0], slot: [0, 0, 0, 0, 0, 0, 0, 0] } };
+    p.setArea('neighborhood');
+    await sleep(500);
+    window.__ready = true;
+  })().catch((e) => { document.title = 'FAILED ' + e.message; throw e; });
+
+  window.__shot = async (name) => {
+    await start();
+    for (let i = 0; i < 2; i++) { stand(); await sleep(2500); await dismiss(); }
+    if (name === 'asked') {
+      for (const type of ['keydown', 'keyup']) { for (const t of [doc(), win()]) t.dispatchEvent(new (win().KeyboardEvent)(type, { key: 'v', code: 'KeyV', bubbles: true })); await sleep(150); }
+      await sleep(1500);
+      stand();
+      await sleep(800);
+    }
+    const names = [];
+    S().scene.traverse((o) => { if (o.name.startsWith('cue:') && o.visible) names.push(`${o.name}@${o.position.x.toFixed(1)},${o.position.z.toFixed(1)}`); });
+    console.error('marks in view:', names.sort().join(' '));
+    return name;
+  };
+</script>
+</body>
+</html>
