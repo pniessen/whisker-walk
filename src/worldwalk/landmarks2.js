@@ -72,6 +72,16 @@ export const BOARD_LANDMARKS = {
     for (const e of [-0.45, 0.45]) k.box(x - 2.6 + e, y, z + 1.2, 0.08, 2.8, 0.08, 0x8a5a2b);
     k.box(x + 3.6, y, z + 2.2, 0.14, 0.9, 0.14, 0x6b4426); k.box(x + 3.6, y + 0.9, z + 2.2, 0.6, 0.4, 0.35, 0xe5484d);
   },
+  hollow(k) { // Harvest Hollow (behind ?hollow=1): the great red-gold oak, Burdock's door in its roots, an apple tree, a pumpkin patch with a scarecrow, a cart lane
+    const { x, y, z } = k;
+    k.drum(x, y, y + 3.4, z - 1.6, 0.7, null, 0x6b4426, 8, 0.5); k.ball(x, y + 4.4, z - 1.6, 2.6, 0xd0562c, 4, 9, 0.8); k.ball(x + 1.2, y + 3.8, z - 1, 1.6, 0xe0a030, 3, 7);
+    k.box(x, y, z - 0.9, 0.5, 0.7, 0.12, 0x8a5a2b);
+    k.tree(x - 3.4, z + 0.4, 0.8, 0xc9482a); for (const [dx, dz] of [[-3.9, 0.9], [-2.9, 0.1], [-3.4, 1.2]]) k.ball(x + dx, y + 1.1, z + dz, 0.16, 0xe5484d, 2, 5);
+    k.box(x + 3.3, y, z + 0.6, 3.2, 0.04, 2.4, 0x7a5230);
+    for (const [dx, dz] of [[2.2, 0], [3.1, 0.8], [4.1, 0.2], [2.6, 1.5], [3.8, 1.4]]) k.ball(x + dx, y + 0.3, z + dz, 0.38, 0xe8801f, 3, 6, 0.8);
+    k.box(x + 3.3, y, z - 0.4, 0.1, 1.6, 0.1, 0x6b4426); k.box(x + 2.8, y + 1.2, z - 0.4, 1.0, 0.1, 0.1, 0x6b4426); k.ball(x + 3.3, y + 1.8, z - 0.4, 0.3, 0xe8c070, 3, 6); k.cone(x + 3.3, y + 2, z - 0.4, 0.4, 0.35, 0x4a3a2a, 6);
+    k.box(x, y - 0.02, z + 2.4, 1.6, 0.04, 3.2, 0xc9a06a);
+  },
   reef(k) { // the Reef: the stone arch gate, branching coral, sea fans, seaweed, a lifebuoy, a crab and fish
     const { x, y, z } = k;
     for (const sx of [-1, 1]) k.box(x + sx * 1.8, y, z - 1, 1, 4, 1.1, 0x8a8f99);

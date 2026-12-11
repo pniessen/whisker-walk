@@ -9,7 +9,7 @@
 // A place she cannot enter yet is `blocked`: its own node is shut, and a gate stands on its road, GATE_D from its
 // centre. The cat can walk to the gate, never past it. When the place unlocks the model is rebuilt and the gate is gone.
 
-import { GATEWAYS, MOON_BEAM } from '../worldmap.js';
+import { liveGateways, MOON_BEAM } from '../worldmap.js';
 import { groundH } from './terrain.js';
 
 export const SCALE = 0.1; // scene units per map unit
@@ -142,7 +142,7 @@ export function buildLinks(/** @type {WalkStop[]} */ stops, /** @type {Record<st
     comp.set(root(a), root(b));
     return true;
   };
-  for (const g of GATEWAYS) if (by.has(g.from) && by.has(g.to)) add(g.from, g.to, 'road', gatewayPts(g, stopOf(g.from), stopOf(g.to)));
+  for (const g of liveGateways()) if (by.has(g.from) && by.has(g.to)) add(g.from, g.to, 'road', gatewayPts(g, stopOf(g.from), stopOf(g.to)));
   if (by.has('park') && by.has('moon')) add('park', 'moon', 'beam', beamPts(stopOf('park'), stopOf('moon')));
   if (by.has('seaside') && by.has('reef')) add('seaside', 'reef', 'pier');
   // a straight road that would run through a third place is not wanted

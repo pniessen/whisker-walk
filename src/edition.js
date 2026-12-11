@@ -11,6 +11,7 @@ import { phrase } from './clanphrases.js';
 import { teleOn } from './teleflag.js';
 import { treehouseOn } from './treehouseflag.js';
 import { jungleOn } from './jungleflag.js';
+import { hollowOn } from './hollowflag.js';
 import { RESERVED_PLACE_IDS } from './reservedplaces.js';
 
 export const DEFAULT_EDITION = 'canon';
@@ -45,6 +46,7 @@ export function areaShown(entry) {
   if (entry && entry.gate === 'tele' && !teleOn()) return false;
   if (entry && entry.flag === 'treehouse' && !treehouseOn()) return false; // the Treehouse village: behind its own switch until its release pass
   if (entry && entry.flag === 'jungle' && !jungleOn()) return false; // the Jungle lodge: behind its own switch until its release pass
+  if (entry && entry.flag === 'hollow' && !hollowOn()) return false; // Harvest Hollow: on the maps only behind ?hollow=1
   return true;
 }
 

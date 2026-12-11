@@ -74,9 +74,9 @@ const KNOWN_GAPS = {
   skyreach: {
     catalog: SKYREACH, region: SKYREACH, map: SKYREACH, layout: SKYREACH, land: SKYREACH, icon: SKYREACH, jobplaces: SKYREACH, jobloader: SKYREACH, picture: SKYREACH, thumb: SKYREACH,
   },
-  hollow: { // (scripts/newworld.mjs writes this entry)
-    catalog: DEVSWITCH('hollow'), region: DEVSWITCH('hollow'), map: DEVSWITCH('hollow'), layout: DEVSWITCH('hollow'), land: DEVSWITCH('hollow'),
-    icon: DEVSWITCH('hollow'), jobplaces: DEVSWITCH('hollow'), jobloader: DEVSWITCH('hollow'), picture: DEVSWITCH('hollow'), thumb: DEVSWITCH('hollow'),
+  hollow: { // (scripts/newworld.mjs --promote writes this entry)
+    jobplaces: 'no jobs written yet (src/jobs/places/hollow.js)',
+    jobloader: 'no jobs written yet (src/jobs/places/hollow.js)',
   },
   den: {
     catalog: HOME, region: HOME, map: HOME, layout: HOME, land: HOME, icon: HOME, jobplaces: `${HOME}; jobs never apply in the den`, jobloader: HOME,
@@ -95,13 +95,13 @@ const KNOWN_GAPS = {
 // A story record id the save keeps that no src/placestory/list.js row writes.
 /** @type {Record<string, string>} */
 const KNOWN_RECORD_GAPS = {
+  hollow: 'reserved in the save (src/reservedplaces.js); the story row comes with the story',
 };
 // A story record that belongs to no single world.
 /** @type {Record<string, string>} */
 const NOT_A_WORLD_RECORD = {
   mochi: 'Mochi Grows Up follows the kitten across places (src/placestory/mochi/), not one world',
   // reserved place ids (src/reservedplaces.js): in the save before the place is on the map. --promote takes a line out.
-  hollow: 'reserved, not on the map yet',
   bonebrook: 'reserved, not on the map yet',
   lakefen: 'reserved, not on the map yet',
 };

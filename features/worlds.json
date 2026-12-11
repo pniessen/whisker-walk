@@ -176,18 +176,21 @@
 
     {
       "budget": "staged",
-      "flag": null,
+      "flag": "hollow",
       "gate": null,
       "id": "hollow",
       "jobs": null,
-      "map": null,
+      "map": {
+        "node": "hollow",
+        "table": "STREET_PLACES"
+      },
       "modules": [
         "src/world/hollow.js"
       ],
-      "nameKey": null,
-      "region": null,
+      "nameKey": "CATALOG.areas.hollow.name",
+      "region": "suburban",
       "storyPlace": false,
-      "storyRecord": null,
+      "storyRecord": "hollow",
       "walksKey": "hollow"
     },
 

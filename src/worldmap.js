@@ -31,6 +31,7 @@ import { STAR, territoryMapModel, placeState } from './territories.js';
 import { mochiNext } from './placestory/mochi/next.js';
 import { mochiOn } from './placestory/hook.js';
 import { areaOffer } from './areaoffer.js';
+import { hollowOn } from './hollowflag.js';
 
 export const WORLD = Object.freeze({ w: 1840, h: 920 });
 
@@ -50,6 +51,7 @@ export const LAYOUT = Object.freeze({
   crystal: [300, 760], house: [590, 740], docks: [860, 780], market: [1130, 770], seaside: [1430, 770],
   reef: [1710, 740], moon: [1280, -135],
   ...(IS_FAMILY ? { family: [1690, 345] } : {}), // the family build's own house (docs/family-private.md), on the east side by the Farm
+  hollow: [735, 220],
 });
 const at = (id) => ({ x: LAYOUT[id][0], y: LAYOUT[id][1], r: PLACE_R });
 
@@ -65,10 +67,11 @@ export const STREET_PLACES = freezeAll([
   { id: 'greenhouse', areaId: 'greenhouse', ...at('greenhouse') },
   // The Treehouse village: shown only while its switch is on (the row's `flag: 'treehouse'`).
   { id: 'treehouse', areaId: 'treehouse', ...at('treehouse') },
+  { id: 'hollow', areaId: 'hollow', ...at('hollow') },
 ]);
 
 // Land colours for the street places, as territories.js's LAND is for hers.
-export const STREET_LAND = Object.freeze({ park: '#b9dc8f', fair: '#e9b7c9', farm: '#e3cf7e', treehouse: '#a6cf86', docks: '#b7b9bf', seaside: '#ecdca8', lighthouse: '#cfdad2', greenhouse: '#bfe3b5' });
+export const STREET_LAND = Object.freeze({ park: '#b9dc8f', fair: '#e9b7c9', farm: '#e3cf7e', treehouse: '#a6cf86', docks: '#b7b9bf', seaside: '#ecdca8', lighthouse: '#cfdad2', greenhouse: '#bfe3b5', hollow: '#e0b25a' });
 
 // Places she reaches by a teleport gate and may then go back to by the map: drawn ONLY once she has walked the place
 // (state.walks[id] >= 1), so the map never gives away a gate before she finds it. Snowville (the cold north) and the Jungle
@@ -119,6 +122,13 @@ export const GATEWAYS = Object.freeze([
   { id: 'farm-treehouse', from: 'farm', to: 'treehouse', road: [[1360, 290], [1300, 240], [1230, 150], [1200, 120]] },
 ].map((g) => Object.freeze({ ...g, road: pts(g.road) })));
 
+// Roads to a place behind a switch: drawn and walked on the maps only while the switch is on (the Hollow's, ?hollow=1: src/hollowflag.js). GATEWAYS is unchanged without it.
+export const FLAGGED_GATEWAYS = Object.freeze([
+  { id: 'roofs-hollow', from: 'roofs', to: 'hollow', road: [[665, 277], [667, 275.5], [668.5, 274.5], [670, 273]] },
+].map((g) => Object.freeze({ ...g, road: pts(g.road) })));
+/** The roads in front of the child now: the always-on ones, then those of a switched-on place. */
+export const liveGateways = () => (hollowOn() ? [...GATEWAYS, ...FLAGGED_GATEWAYS] : GATEWAYS);
+
 // The Moon's beam: a dotted line from the Park (where its gate is) up through the gap between the Fairground and the
 // Farm, up past the Treehouse village and the Greenhouse, to the rock in the sky.
 export const MOON_BEAM = pts([[1214, 500], [1290, 420], [1280, 200], [1280, -40]]);
@@ -168,7 +178,7 @@ export function worldMapModel(state, catalog, /** @type {{ touch?: boolean }} */
   const next = markNext(state, regions); // the one "where next" cue (src/nextplace.js): at most one place carries it
   return {
     world: WORLD, regions, next, island: board.island, star: board.star, lake: board.lake, pond: board.pond,
-    river: board.river, paths: board.paths, bridge: board.bridge, coast: COAST, gateways: GATEWAYS,
+    river: board.river, paths: board.paths, bridge: board.bridge, coast: COAST, gateways: liveGateways(),
   };
 }
 

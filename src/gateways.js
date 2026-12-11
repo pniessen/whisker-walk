@@ -49,6 +49,7 @@
 // 'inside' and look 'none' (Old House step 4).
 
 import { treehouseOn } from './treehouseflag.js';
+import { hollowOn } from './hollowflag.js';
 
 export const GATE_REACH = 1.6; // m, cat centre to gate centre
 // m: nearer than this to a gate she can go through or open, the place beyond
@@ -171,24 +172,35 @@ export const GATEWAY_ENDS = Object.freeze({
   ]),
 });
 
-export function endsFor(areaId, table = /** @type {Readonly<Record<string, readonly ReturnType<typeof gatewayEnd>[]>>} */ (GATEWAY_ENDS)) {
+// The ends of a place behind ?hollow=1 (src/hollowflag.js): not in GATEWAY_ENDS, so that table is the same without the switch; the default table of every function below adds them while it is on.
+export const HOLLOW_ENDS = Object.freeze({
+  // The ginnel's east edge (bounds x 46, ground x 38 to 46 from z -50 to -13), facing east: a signpost to Harvest Hollow, up the map. She lands 3.65 m in, facing west.
+  roofs: Object.freeze([end({ id: 'roofs-hollow', gateway: 'roofs-hollow', x: 43.25, z: -30, faces: 'east', to: 'hollow', twin: 'hollow-roofs', look: 'signpost' })]),
+  // On the cart lane's south edge (bounds z 30), facing south; she lands 3.65 m in at (0, 23.85), facing north, a little up the lane from the spawn (0, 26).
+  hollow: Object.freeze([end({ id: 'hollow-roofs', gateway: 'roofs-hollow', x: 0, z: 27.5, faces: 'south', to: 'roofs', twin: 'roofs-hollow', look: 'signpost' })]),
+});
+const WITH_HOLLOW = Object.freeze({ ...GATEWAY_ENDS, roofs: Object.freeze([...GATEWAY_ENDS.roofs, ...HOLLOW_ENDS.roofs]), hollow: HOLLOW_ENDS.hollow });
+/** The table in front of the child now. */
+const nowTable = () => (hollowOn() ? WITH_HOLLOW : GATEWAY_ENDS);
+
+export function endsFor(areaId, table = /** @type {Readonly<Record<string, readonly ReturnType<typeof gatewayEnd>[]>>} */ (nowTable())) {
   return typeof areaId === 'string' && own(table, areaId) ? table[areaId] : [];
 }
 
-export function endById(id, table = /** @type {Readonly<Record<string, readonly ReturnType<typeof gatewayEnd>[]>>} */ (GATEWAY_ENDS)) {
+export function endById(id, table = /** @type {Readonly<Record<string, readonly ReturnType<typeof gatewayEnd>[]>>} */ (nowTable())) {
   for (const areaId of Object.keys(table)) {
     for (const e of table[areaId]) if (e.id === id) return { areaId, end: e };
   }
   return null;
 }
 
-export function liveEndsFor(areaId, catalog, table = /** @type {Readonly<Record<string, readonly ReturnType<typeof gatewayEnd>[]>>} */ (GATEWAY_ENDS)) {
+export function liveEndsFor(areaId, catalog, table = /** @type {Readonly<Record<string, readonly ReturnType<typeof gatewayEnd>[]>>} */ (nowTable())) {
   const areas = catalog && catalog.areas;
   // a place behind its own switch (the Treehouse village, `flag: 'treehouse'`) has no live end until the switch is on
-  return endsFor(areaId, table).filter((e) => own(areas, e.to) && !(areas[e.to].flag === 'treehouse' && !treehouseOn()));
+  return endsFor(areaId, table).filter((e) => own(areas, e.to) && !(areas[e.to].flag === 'treehouse' && !treehouseOn()) && !(areas[e.to].flag === 'hollow' && !hollowOn()));
 }
 
-export function gatewayNear(areaId, x, z, catalog, { reach = GATE_REACH, table = GATEWAY_ENDS } = /** @type {any} */ ({})) {
+export function gatewayNear(areaId, x, z, catalog, { reach = GATE_REACH, table = nowTable() } = /** @type {any} */ ({})) {
   if (!Number.isFinite(x) || !Number.isFinite(z)) return null;
   let best = /** @type {ReturnType<typeof liveEndsFor>[number] | null} */ (null);
   let bestD = Infinity;
@@ -199,7 +211,7 @@ export function gatewayNear(areaId, x, z, catalog, { reach = GATE_REACH, table =
   return best;
 }
 
-export function arrivalFor(viaId, table = /** @type {Readonly<Record<string, readonly ReturnType<typeof gatewayEnd>[]>>} */ (GATEWAY_ENDS)) {
+export function arrivalFor(viaId, table = /** @type {Readonly<Record<string, readonly ReturnType<typeof gatewayEnd>[]>>} */ (nowTable())) {
   const via = endById(viaId, table);
   if (!via) return null;
   const hit = endById(via.end.twin, table);

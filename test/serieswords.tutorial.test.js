@@ -76,7 +76,7 @@ function homeLines(edition) {
     // her land is still locked (an older build's pick): the way there, for each home
     wayHome: Object.fromEntries(CLANS.map((id) => [id, said({ ...e, walks: { neighborhood: 2 }, clanPick: { mine: id } })])),
     // one more walk opens the next place, from each place she may be walking
-    opensNext: Object.fromEntries(Object.keys(CATALOG.areas).filter((id) => CATALOG.areas[id].requires).map((id) => {
+    opensNext: Object.fromEntries(Object.keys(CATALOG.areas).filter((id) => CATALOG.areas[id].requires && id !== 'hollow').map((id) => {
       const req = CATALOG.areas[id].requires;
       return [id, said({ ...e, clanPick: { mine: CLANS[0] }, walks: { neighborhood: 3, [CLANS[0]]: 1, [req.area]: req.walks - 1 }, area: req.area, unlocked: { accessories: allWear, areas: ['neighborhood', CLANS[0], req.area] } })];
     })),

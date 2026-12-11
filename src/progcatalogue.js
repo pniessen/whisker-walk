@@ -478,6 +478,8 @@ export const CATALOG = {
     moor: { name: 'The Moor', price: 0, requires: { area: 'woods', walks: 2 }, edition: 'canon' },
     pines: { name: 'The Pines and Swamp', price: 0, requires: { area: 'river', walks: 2 }, edition: 'canon' },
     gorge: { name: 'The Gorge', price: 0, requires: { area: 'moor', walks: 2 }, edition: 'canon' },
+    // Harvest Hollow (scripts/newworld.mjs --promote): a street place, opened after 2 walks in 'roofs'.
+    hollow: { name: 'Harvest Hollow', price: 0, requires: { area: 'roofs', walks: 2 }, flag: 'hollow' },
     ...FAMILY_AREAS, // the private family build's own house (familyflag.js); empty in every other build
   },
 };

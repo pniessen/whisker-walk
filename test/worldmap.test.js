@@ -102,12 +102,12 @@ describe('world map: the world as data', () => {
     expect(WORLD).toEqual({ w: 1840, h: 920 });
     expect(PLACE_R).toBe(84);
     for (const list of [STREET_PLACES, TOWN_PLACES, GATE_PLACES, COAST, GATEWAYS, MOON_BEAM, LAYOUT]) expect(Object.isFrozen(list)).toBe(true);
-    expect(STREET_PLACES.map((p) => p.id)).toEqual(['park', 'fair', 'farm', 'docks', 'seaside', 'lighthouse', 'greenhouse', 'treehouse']);
+    expect(STREET_PLACES.map((p) => p.id)).toEqual(['park', 'fair', 'farm', 'docks', 'seaside', 'lighthouse', 'greenhouse', 'treehouse', 'hollow']);
     expect(TOWN_PLACES.map((p) => p.id)).toEqual(['roofs', 'market', 'house']);
     expect(GATE_PLACES.map((p) => p.id)).toEqual(['reef', 'crystal', 'moon', 'jungle', 'snowville']);
     expect(STREET_PLACES.every((p) => p.areaId === p.id) && TOWN_PLACES.every((p) => p.areaId === p.id) && GATE_PLACES.every((p) => p.areaId === p.id)).toBe(true);
     for (const p of [...STREET_PLACES, ...TOWN_PLACES, ...GATE_PLACES]) expect([p.x, p.y, p.r], p.id).toEqual([...LAYOUT[p.id], PLACE_R]);
-    expect(STREET_LAND).toEqual({ park: '#b9dc8f', fair: '#e9b7c9', farm: '#e3cf7e', docks: '#b7b9bf', seaside: '#ecdca8', lighthouse: '#cfdad2', greenhouse: '#bfe3b5', treehouse: '#a6cf86' });
+    expect(STREET_LAND).toEqual({ park: '#b9dc8f', fair: '#e9b7c9', farm: '#e3cf7e', docks: '#b7b9bf', seaside: '#ecdca8', lighthouse: '#cfdad2', greenhouse: '#bfe3b5', treehouse: '#a6cf86', hollow: '#e0b25a' });
     expect(TOWN_LAND).toEqual({ roofs: '#8e9bb0', market: '#d8b48a', house: '#a3876a' });
     expect(Object.keys(GATE_LAND).sort()).toEqual([...GATE_IDS, 'moon'].filter((v, i, a) => a.indexOf(v) === i).sort());
     expect(ISLAND_HIT_R).toBe(46);
@@ -115,9 +115,9 @@ describe('world map: the world as data', () => {
 
   it('every place in the catalog is on the map exactly once; the gate places only when their switch is on and walked', () => {
     const plain = worldMapModel(fresh(), CATALOG);
-    expect(plain.regions.map((r) => r.areaId).sort()).toEqual(Object.keys(CATALOG.areas).filter((id) => !['greenhouse', 'treehouse', 'snowville', 'jungle', 'reef', 'crystal', 'moon'].includes(id)).sort());
+    expect(plain.regions.map((r) => r.areaId).sort()).toEqual(Object.keys(CATALOG.areas).filter((id) => !['greenhouse', 'treehouse', 'snowville', 'jungle', 'reef', 'crystal', 'moon', 'hollow'].includes(id)).sort());
     const all = worldMapModel(everything(), CATALOG);
-    expect(all.regions.map((r) => r.areaId).sort()).toEqual(Object.keys(CATALOG.areas).filter((id) => id !== 'den').sort());
+    expect(all.regions.map((r) => r.areaId).sort()).toEqual(Object.keys(CATALOG.areas).filter((id) => id !== 'den' && id !== 'hollow').sort()); // (Harvest Hollow only behind ?hollow=1: test/hollowmap.test.js)
     expect(all.world).toEqual(WORLD);
   });
 
@@ -340,7 +340,7 @@ describe('drawing the world', () => {
     expect(park).not.toMatch(/\blocked\b/);
     expect(tagAt(html, 'data-region="woods"')).toMatch(/class="tm-region built locked"/);
     expect(tagAt(html, 'data-region="town"')).toMatch(/class="tm-region built sel"/);
-    for (const [id, fill] of Object.entries(STREET_LAND).filter(([id]) => id !== 'greenhouse' && id !== 'treehouse')) {
+    for (const [id, fill] of Object.entries(STREET_LAND).filter(([id]) => id !== 'greenhouse' && id !== 'treehouse' && id !== 'hollow')) {
       expect(html, id).toMatch(new RegExp(`<path class="tm-land street wm-cell built locked" fill="${fill}" d="M`));
     }
     expect(html).toContain(`<path class="tm-land wm-cell built locked" fill="${LAND.woods}" d="M`);

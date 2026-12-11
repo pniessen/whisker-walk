@@ -17,7 +17,7 @@
   garden: false, // the Secret Garden (behind the den's flap) is a solo place for now
   skyreach: false, // the glide prototype (?skyreach=1): solo only
   upstairs: false, playroom: false, // the den's Upstairs (?upstairs=1): solo places, like the garden
-  hollow: false, // a dev-switch world (?hollow=1, src/devworlds.js): a solo place
+  hollow: false, // on the map (--promote), a solo place until it has its own couch tests
   aurora: false, // a dev-switch world (?aurora=1, src/devworlds.js): a solo place
   venice: false, // a dev-switch world (?venice=1, src/devworlds.js): a solo place
 };

@@ -81,7 +81,7 @@ const FIXTURE = 'series-words-on.json';
 
 const CLANS = Object.keys(HOMES);
 const OLD_AREAS = Object.keys(words().RIVAL_PREFIXES);
-const AREAS = Object.keys(CATALOG.areas);
+const AREAS = Object.keys(CATALOG.areas).filter((id) => id !== 'hollow'); // (Harvest Hollow is on the maps only behind ?hollow=1)
 const STORED = [...CAT_NAMES, ...KIT_NAMES, ...LEGENDARY_NAMES];
 const ME = 'player-me-000001';
 const PARTNER = 'player-sib-00002';

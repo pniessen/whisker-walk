@@ -69,7 +69,8 @@ const MESAS = [[76, 28, 4.2, 6.5], [98.5, 27, 4.6, 7], [87, 21.5, 5.4, 6.5]];
 
 // Every way a road could run: the gateways' curves, and a straight line between any two places near enough to be joined. The
 // coves never bite into the land under one of these (a road along the shore stays on the sand, out of the water).
-const PLACES = Object.entries(LAYOUT).filter(([id]) => !AFAR_IDS.includes(id)).map(([, [mx, my]]) => [mx * S, my * S]);
+// (Harvest Hollow, behind ?hollow=1, is left out of the land: its stop stands on the ground as it is, so the map without the switch is the same land)
+const PLACES = Object.entries(LAYOUT).filter(([id]) => !AFAR_IDS.includes(id) && id !== 'hollow').map(([, [mx, my]]) => [mx * S, my * S]);
 const WAYS = [
   ...GATEWAYS.map((g) => Array.from({ length: 13 }, (_, k) => { const t = k / 12, u = 1 - t, w = [u * u * u, 3 * u * u * t, 3 * u * t * t, t * t * t]; return [0, 1].map((c) => w.reduce((n, wk, q) => n + wk * g.road[q][c], 0) * S); })),
   ...PLACES.flatMap((a, i) => PLACES.slice(i + 1).filter((b) => Math.hypot(a[0] - b[0], a[1] - b[1]) < 36).map((b) => [a, b])),
@@ -97,7 +98,7 @@ function shaped(x, z) {
 }
 
 /** Each place's terrace: its centre and its height (the reef is at sea and the Moon in the sky: neither has one). */
-export const TERRACES = Object.entries(LAYOUT).filter(([id]) => !AFAR_IDS.includes(id)).map(([id, [mx, my]]) => ({ id, x: mx * S, z: my * S, h: shaped(mx * S, my * S) }));
+export const TERRACES = Object.entries(LAYOUT).filter(([id]) => !AFAR_IDS.includes(id) && id !== 'hollow').map(([id, [mx, my]]) => ({ id, x: mx * S, z: my * S, h: shaped(mx * S, my * S) }));
 
 /** The shaped land with its terraces, before it is cut into the grid's triangles. */
 /** @param {number} x @param {number} z */

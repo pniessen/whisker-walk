@@ -23,7 +23,7 @@ addPhrases(REGION_LINES);
 
 export const REGIONS = Object.freeze([
   { id: 'urban', members: ['neighborhood', 'park', 'roofs', 'market', 'greenhouse'] },
-  { id: 'suburban', members: ['farm', 'fair', 'house', 'treehouse'] },
+  { id: 'suburban', members: ['farm', 'fair', 'house', 'treehouse', 'hollow'] },
   { id: 'shore', members: ['docks', 'seaside', 'lighthouse'] },
   { id: 'wild', members: ['woods', 'river', 'moor', 'pines', 'gorge'] },
   { id: 'other', members: ['moon', 'reef', 'crystal', 'snowville', 'jungle'] },
