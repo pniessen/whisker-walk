@@ -249,7 +249,7 @@ export function createMarks({ scene, audio = null, rung = 'high', motion = true,
   }
   const off = [bus.on('pounce:land', () => { st.landed = true; })];
   return {
-    points: pts, step, state: st, prints: pr, fx, born, cborn, count: N,
+    points: pts, step, state: st, prints: pr, fx, born, cborn, count: N, snowcat: { i: iSc, n: nSc, x: sc.x, z: sc.z, yaw: Math.atan2(sc.toX - sc.x, sc.toZ - sc.z) }, // (the fauna layer draws the snow cat as a shape when she is near)
     dispose() { for (const f of off) f(); scene.remove(pts); geo.dispose(); mat.dispose(); },
   };
 }
