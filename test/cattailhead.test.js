@@ -12,12 +12,13 @@ import { headBoxIn } from '../src/cat/headbox.js';
 import { TAIL, SKULL } from '../src/cat/torso.js';
 import { whiskerPose, WHISKER } from '../src/cat/whiskerlife.js';
 import { listenPaw, listenEnvelope, LISTEN } from '../src/cat/listenpaw.js';
-import { installIdleLife, rnd } from '../src/cat/idlelife.js';
+import { installIdleLife, rnd, slotEvent } from '../src/cat/idlelife.js';
 import { SALTS } from '../src/cat/salts.js';
 import { CATALOG } from '../src/progcatalogue.js';
 import { HAT_IDS } from '../src/cat/hats.js';
 import { PRESETS, fingerprintCat } from './helpers/catfingerprint.js';
 import { readSource } from './helpers/readsrc.js';
+import { RUB } from '../src/cat/flankrub.js';
 import { WATCH, watchStep, watchStop, watchTip } from '../src/cat/watchtip.js';
 
 // The tail's mood and the head's life (src/cat/taillife.js, headlife.js): look only, installed by the game at
@@ -502,6 +503,30 @@ describe('the listening paw (cat motion round 5, look only)', () => {
     }
   }, 60_000);
 
+  it('stays down while she rubs a friend, and a paw already up eases down when a rub begins', () => {
+    // frames from t0 with the cue on; the rub is marked on only for the paw's own call (the real rub runs inside animateCat)
+    const rubbed = (cat, twin, t0, seconds, each = () => {}) => {
+      for (let i = 0; i * DT < seconds; i++) {
+        const t = t0 + i * DT;
+        hear(cat, 1);
+        animateCat(cat, 'follow', t, 0, false);
+        animateCat(twin, 'follow', t, 0, false);
+        const rub = cat.userData.flankRub;
+        rub.on = true;
+        listenPaw(cat, 'follow', t, 0, false);
+        rub.on = false;
+        each();
+      }
+    };
+    const cat = own(), twin = own();
+    rubbed(cat, twin, 10, 1.5, () => same(cat, twin));
+    const up = own(), plain = own();
+    listen(up, plain, { seconds: 1, cue: 5 });
+    expect(up.userData.listen.bent).toBeTruthy();
+    rubbed(up, plain, 11, LISTEN.down + 0.1);
+    legsOf(up).forEach((l, k) => expect(most(leg(l), leg(legsOf(plain)[k]))).toBeLessThan(1e-6));
+  });
+
   it('puts the paw down the frame she moves off', () => {
     const cat = own(), twin = own();
     listen(cat, twin, { seconds: 1.2, cue: 5 });
@@ -571,6 +596,173 @@ describe('the listening paw (cat motion round 5, look only)', () => {
     animateCat(cat, 'follow', 1, 0, false);
     expect(cat.userData.listenDo).toBe(listenPaw);
   });
+});
+
+// The flank rub (src/cat/flankrub.js): look only, beside a friend that stands still. The cat faces -z; her left is -x.
+describe('the flank rub', () => {
+  const friendAt = (x, z = 0, w = 0.3) => {
+    const g = new THREE.Group();
+    g.add(new THREE.Mesh(new THREE.BoxGeometry(w, 0.9, w), new THREE.MeshBasicMaterial()));
+    g.position.set(x, 0, z);
+    return g;
+  };
+  // the first moment of the cat's armed window, for a seed
+  const windowOf = (seed) => { for (let t = 0; t < 400; t += 0.25) if (slotEvent(seed, SALTS.flankRub, RUB.every, RUB.p, RUB.win, t) >= 0) return t; return NaN; };
+  const SEED = 3;
+  function scene({ x = -0.55, z = 0, w = 0.2, seed = SEED, dress, breed = 'tabby', move = null, rm = false } = {}) {
+    const cat = dress ? buildCat(breed, dress) : buildCat(breed);
+    const friend = friendAt(x, z, w);
+    const s = session({ remotes: { list: [{ group: friend }] } });
+    cat.userData.walkOf = () => s;
+    cat.userData.idleSeed = seed;
+    const twin = dress ? buildCat(breed, dress) : buildCat(breed);
+    twin.userData.idleSeed = seed;
+    return { cat, twin, friend, t: windowOf(seed) - 0.5, move, rm };
+  }
+  const boxOf = (o) => new THREE.Box3().setFromObject(o);
+  const gapOf = (a, b) => Math.hypot(Math.max(a.min.x - b.max.x, b.min.x - a.max.x, 0), Math.max(a.min.z - b.max.z, b.min.z - a.max.z, 0));
+  // step both until the rub has been on for `el` s (el = 0: its first frame); `each(cat, twin)` after every frame; false if it never got there
+  function stepTo(sc, el, each = null, limit = 40) {
+    const { cat, twin } = sc;
+    for (let i = 0; i < limit / DT; i++) {
+      sc.move?.(sc.friend, sc.t);
+      animateCat(cat, 'follow', sc.t, 0, sc.rm);
+      animateCat(twin, 'follow', sc.t, 0, sc.rm);
+      sc.t += DT;
+      each?.(cat, twin);
+      const r = cat.userData.flankRub;
+      if (r?.on && r.el >= el - 1e-9) return true;
+    }
+    return false;
+  }
+  const delta = (cat, twin) => {
+    const a = cat.userData.parts, b = twin.userData.parts;
+    return { hy: a.head.rotation.y - b.head.rotation.y, hz: a.head.rotation.z - b.head.rotation.z, bx: a.body.position.x - b.body.position.x, bz: a.body.rotation.z - b.body.rotation.z, by: a.body.rotation.y - b.body.rotation.y,
+      tail: a.tail.rotation.x - b.tail.rotation.x, links: a.tailPivots.map((p, i) => p.rotation.y - b.tailPivots[i].rotation.y) };
+  };
+
+  it('rubs a friend on her left and a friend on her right as mirror images', () => {
+    const L = scene({ x: -0.55 }), R = scene({ x: 0.55 });
+    expect(stepTo(L, 2.6) && stepTo(R, 2.6)).toBe(true);
+    const a = delta(L.cat, L.twin), b = delta(R.cat, R.twin);
+    expect(Math.abs(a.hy)).toBeGreaterThan(0.2);
+    const info = JSON.stringify([L.cat.userData.flankRub.size, R.cat.userData.flankRub.size, L.cat.userData.flankRub.fb, R.cat.userData.flankRub.fb, L.cat.userData.flankRub.el, R.cat.userData.flankRub.el, a.bx, b.bx, a.bz, b.bz]);
+    for (const k of ['hy', 'hz', 'bx', 'bz', 'by']) expect(a[k] + b[k], k + info).toBeCloseTo(0, 9);
+    expect(a.tail - b.tail).toBeCloseTo(0, 9);
+    a.links.forEach((v, i) => expect(v + b.links[i]).toBeCloseTo(0, 9));
+    expect(a.hy, 'to a friend on her left').toBeGreaterThan(0); expect(a.bx, 'the body leans toward them').toBeLessThan(0);
+  }, 60_000);
+
+  it('moves the tail, at 2.6 s, to the stated curl and lift, and back to today\'s at the end', () => {
+    for (const x of [-0.55, 0.55]) {
+      const sc = scene({ x, w: 0.1 }), side = x < 0 ? 1 : -1;
+      expect(stepTo(sc, 2.6)).toBe(true);
+      const d = delta(sc.cat, sc.twin);
+      expect(sc.cat.userData.flankRub.fk, "room for the whole curl").toBe(1);
+      expect(d.tail).toBeCloseTo(-RUB.tail.lift, 6);
+      d.links.forEach((v, i) => expect(v, `link ${i}`).toBeCloseTo(-side * RUB.tail.curl[i], 6));
+      let ended = false;
+      for (let i = 0; i < 2.5 / DT; i++) { animateCat(sc.cat, 'follow', sc.t, 0, false); animateCat(sc.twin, 'follow', sc.t, 0, false); sc.t += DT; ended = ended || !sc.cat.userData.flankRub.on; }
+      expect(ended).toBe(true);
+      const e = delta(sc.cat, sc.twin);
+      expect(Math.abs(e.tail) + e.links.reduce((m, v) => m + Math.abs(v), 0)).toBeLessThan(1e-9);
+      expect(sc.cat.userData.drawnShift).toBeNull();
+    }
+  }, 60_000);
+
+  it('does not rub a friend that is too near, too far, in front, behind or moving', () => {
+    const cases = { 'under 0.25 m': { x: -0.2 }, 'over 0.6 m': { x: -0.7 }, 'in front': { x: 0, z: -0.4 }, 'behind': { x: 0, z: 0.4 }, 'in front, a little to the side': { x: -0.2, z: -0.4 }, 'moving': { x: -0.55, move: (f, t) => { f.position.z = 0.3 * t; } } };
+    for (const [name, c] of Object.entries(cases)) {
+      const sc = scene(c);
+      let began = false;
+      stepTo(sc, 1e9, (cat) => { began = began || cat.userData.flankRub?.on; }, 30);
+      expect(began, name).toBeFalsy();
+    }
+    expect(stepTo(scene({ x: -0.55 }), 0.1)).toBe(true); // the same cat and window, with the friend standing still
+  }, 120_000);
+
+  it('does not start over a sneeze or its paw wipe (cat/pawwipe.js aims at the head where the pose has it)', () => {
+    const sc = scene({ x: -0.55 });
+    // userData.sneezed: when a standing sneeze, or its wipe, was last drawn
+    expect(stepTo(sc, 0.1, (cat) => { cat.userData.sneezed = sc.t; }, 30)).toBe(false);
+  });
+
+  it('lets go, in half a second, if the friend moves off', () => {
+    const sc = scene({ x: -0.55 });
+    expect(stepTo(sc, 1.5)).toBe(true);
+    sc.friend.position.x = -1.0;
+    let n = 0;
+    while (sc.cat.userData.flankRub.on && n < 60) { animateCat(sc.cat, 'follow', sc.t, 0, false); animateCat(sc.twin, 'follow', sc.t, 0, false); sc.t += DT; n++; }
+    expect(n * DT).toBeLessThan(0.55);
+    expect(sc.cat.userData.flankRub.on).toBe(false);
+  });
+
+  it('never leans nearer than 3 cm to the friend, and her feet and group never move (dressed too)', () => {
+    for (const [x, w] of [[-0.3, 0.1], [-0.45, 0.2], [-0.6, 0.5], [0.5, 0.3], [0.58, 0.1]]) for (const breed of ['tabby', 'persian']) {
+      const sc = scene({ x, w, breed, dress: { collar: 'bell', head: 'tophat', face: null, neck: null, body: 'cape', back: 'backpack', feet: null } });
+      let least = Infinity, feet = 0, moved = 0, peak = 0, where = '';
+      stepTo(sc, 1e9, (cat, twin) => {
+        if (!cat.userData.flankRub?.on) return;
+        cat.updateMatrixWorld(true); twin.updateMatrixWorld(true);
+        const f = boxOf(sc.friend), p = cat.userData.parts, q = twin.userData.parts;
+        const gb = gapOf(boxOf(p.body), f), gh = Math.min(gapOf(boxOf(p.head), f), gapOf(boxOf(p.tail), f)); // (head: the head or the tail)
+        if (Math.min(gb, gh) < least) { least = Math.min(gb, gh); where = `${gb < gh ? 'body' : 'head or tail'} at ${cat.userData.flankRub.el.toFixed(2)} s, shares ${cat.userData.flankRub.fb.toFixed(2)} ${cat.userData.flankRub.fh.toFixed(2)}`; }
+        for (let i = 0; i < 4; i++) { const a = boxOf(p.legs[i]), b = boxOf(q.legs[i]); feet = Math.max(feet, a.min.distanceTo(b.min), a.max.distanceTo(b.max)); }
+        moved = Math.max(moved, cat.position.lengthSq() + Math.abs(cat.rotation.y), sc.friend.position.distanceTo(new THREE.Vector3(x, 0, 0)));
+        peak = Math.max(peak, Math.abs(p.head.rotation.y - q.head.rotation.y));
+      }, 12);
+      sc.twin.updateMatrixWorld(true);
+      const rest = Math.min(gapOf(boxOf(sc.twin.userData.parts.body), boxOf(sc.friend)), gapOf(boxOf(sc.twin.userData.parts.head), boxOf(sc.friend)));
+      expect(least, `${breed} ${x} ${w} ${where}`).toBeGreaterThanOrEqual(Math.min(0.03, rest) - 1e-9);
+      expect(feet, 'feet').toBeLessThan(1e-6);
+      expect(moved, 'group and friend').toBe(0);
+    }
+  }, 120_000);
+
+  it('writes the lean into drawnShift: taking it off gives the pose\'s own body and head', () => {
+    const sc = scene({ x: -0.55 });
+    expect(stepTo(sc, 2.0)).toBe(true);
+    const { body, head } = sc.cat.userData.parts, twin = sc.twin.userData.parts;
+    expect(Math.abs(body.position.x - twin.body.position.x)).toBeGreaterThan(0.005);
+    sc.cat.userData.drawnShift(-1);
+    for (const [a, b] of [[body.position, twin.body.position], [body.rotation, twin.body.rotation], [head.position, twin.head.position], [head.rotation, twin.head.rotation]]) {
+      expect(Math.abs(a.x - b.x) + Math.abs(a.y - b.y) + Math.abs(a.z - b.z)).toBeLessThan(1e-9);
+    }
+    sc.cat.userData.drawnShift(1);
+    expect(Math.abs(body.position.x - twin.body.position.x)).toBeGreaterThan(0.005);
+  });
+
+  it('is the same for the same seed, differs between seeds, and allocates nothing per frame', () => {
+    const once = (seed) => { const sc = scene({ seed }); stepTo(sc, 2.0); return [sc.t, ...Object.values(delta(sc.cat, sc.twin)).flat()]; };
+    expect(once(SEED)).toEqual(once(SEED));
+    expect(once(SEED)[0]).not.toBe(once(SEED + 1)[0]);
+    const sc = scene();
+    stepTo(sc, 1.0);
+    const r = sc.cat.userData.flankRub, keep = [r, r.b, r.d, r.shift], kids = sc.cat.children.length;
+    stepTo(sc, 2.0);
+    expect([r, r.b, r.d, r.shift]).toEqual(keep);
+    expect(sc.cat.userData.flankRub).toBe(r); expect(sc.cat.children.length).toBe(kids);
+  });
+
+  it('keeps 0.6 of it with reduced motion', () => {
+    const a = scene(), b = scene({ rm: true });
+    expect(stepTo(a, 2.6) && stepTo(b, 2.6)).toBe(true);
+    const full = delta(a.cat, a.twin), soft = delta(b.cat, b.twin);
+    for (const k of ['hy', 'hz', 'bx', 'bz', 'by', 'tail']) expect(soft[k] / full[k], k).toBeCloseTo(0.6, 6);
+  });
+
+  it('does nothing for Hagrid, a cat without the walk, or a cat that is walking', () => {
+    const lone = buildCat('tabby'); lone.userData.idleSeed = SEED;
+    run(lone, 'follow', 0, windowOf(SEED), 20);
+    expect(lone.userData.flankRub).toBeUndefined();
+    const hag = scene({ breed: 'hagrid' });
+    stepTo(hag, 1e9, null, 20);
+    expect(hag.cat.userData.flankRub).toBeUndefined();
+    const sc = scene();
+    let began = false;
+    for (let i = 0; i < 20 / DT; i++) { animateCat(sc.cat, 'follow', sc.t, 1.4, false); sc.t += DT; began = began || sc.cat.userData.flankRub?.on; }
+    expect(began).toBeFalsy();
+  }, 60_000);
 });
 
 // The curious head tilt (src/cat/headtilt.js): the head's roll, now and then, with a glance.

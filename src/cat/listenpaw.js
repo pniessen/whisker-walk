@@ -49,7 +49,8 @@ export function listenPaw(cat, state, t, moveSpeed, reducedMotion) {
   const how = reducedMotion ? LISTEN.calm : LISTEN.full;
   const still = LISTEN.poses.includes(state) && !(moveSpeed > LISTEN.still);
   if (!still) { r.at = r.off = Infinity; r.heard = heard; if (r.bent) straighten(r); return; } // the pose and gait have her legs
-  if (heard && !r.heard && ud.wipedAt !== t && !(listenEnvelope(r, t) > 0)) { // a new cue, with the paw down (and not wiping, pawwipe.js): does this one lift it?
+  const rubbing = !!ud.flankRub?.on; // she leans on a friend, her feet planted (flankrub.js)
+  if (heard && !r.heard && !rubbing && ud.wipedAt !== t && !(listenEnvelope(r, t) > 0)) { // a new cue, with the paw down (and not rubbing or wiping, pawwipe.js): does this one lift it?
     const seed = (ud.idleSeed ??= seedOf(cat)), n = ++r.n;
     r.at = r.off = Infinity;
     if (rnd(seed, SALTS.listenPaw, n * 2) < LISTEN.p) {
@@ -61,7 +62,7 @@ export function listenPaw(cat, state, t, moveSpeed, reducedMotion) {
   r.heard = heard;
   if (r.at !== Infinity && (r.off === Infinity || t < r.off + LISTEN.down)) ud.listenAt = t; // the paw is spoken for
   if (r.at !== Infinity && r.off === Infinity) {
-    if (!heard) r.off = t;
+    if (!heard || rubbing) r.off = t;
     else if (t >= r.at + r.up + r.hold) r.off = r.at + r.up + r.hold;
   }
   const e = r.at === Infinity ? 0 : listenEnvelope(r, t);

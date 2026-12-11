@@ -80,6 +80,64 @@ describe('co-walk', () => {
     expect(live.promptAt({ x: board.x, y: 0, z: board.z })).toBe(SKATE_LINES['skate.on']);
   });
 
+  it.each([
+    ['disconnects', (r) => r.session.remotes.remove('p2')],
+    ['is hidden', (r) => { r.session.remotes.list[0].group.visible = false; }],
+    ['drops off mid-ollie', (r, x, z) => r.session.remotes.applyState({ id: 'p2', pos: [x, z], yaw: Math.PI, pose: 'follow', speed: 0 }, r.t.now)],
+  ])('a partner who %s off the hard ground leaves the board at the last spot it could roll', (_, drop) => {
+    const r = solo();
+    const board = live.boards[0];
+    const spot = { x: board.x, z: board.z };
+    const { rideable } = live.world;
+    r.session.remotes.upsert({ playerId: 'p2', breed: 'siamese', petName: 'Bo' });
+    const guest = () => r.session.remotes.list[0].group;
+    const send = (x, z, h) => r.session.remotes.applyState({ id: 'p2', pos: [x, z], yaw: Math.PI, pose: 'follow', speed: 0, h, seat: 'skate' }, r.t.now);
+    const off = [1, -1, 2, -2, 3, -3, 4, -4].map((d) => spot.x + d).find((x) => !rideable(x, spot.z + 2));
+    expect(off).toBeDefined();
+    let last = null;
+    for (let i = 0; i < 120; i++) { // along the pavement, then in the air out over the edge
+      const x = i < 40 ? spot.x : off;
+      if (i % 8 === 0) send(x, spot.z + Math.min(2, i / 20), i < 40 ? DECK_TOP : DECK_TOP + 0.4);
+      r.tick();
+      const p = guest().position;
+      if (rideable(p.x, p.z)) last = { x: p.x, z: p.z };
+    }
+    expect(rideable(guest().position.x, guest().position.z)).toBe(false);
+    expect(flat(last, spot)).toBeGreaterThan(0.5);
+    drop(r, off, spot.z + 2);
+    for (let i = 0; i < 20; i++) r.tick();
+    expect(board.by).toBe(null);
+    expect(flat(board, last)).toBeLessThan(1e-6);
+    expect(flat(board.mesh.group.position, board)).toBeLessThan(1e-6);
+    // and it is a board that still rolls
+    r.session.cat.position.set(board.x, 0, board.z);
+    live.promptAt(r.session.cat.position);
+    live.interact();
+    for (let i = 0; i < 60; i++) r.tick();
+    const { heading } = live.state;
+    Object.assign(r.player, { inputActive: true, dir: { x: Math.sin(heading), z: Math.cos(heading) } });
+    for (let i = 0; i < 30; i++) r.tick();
+    expect(live.riding).toBe(true);
+    expect(flat(live.state, board)).toBeGreaterThan(0.3);
+  });
+
+  it('a partner who was never on hard ground puts the board back where it was taken from', () => {
+    const r = solo();
+    const board = live.boards[0];
+    const was = { x: board.x, z: board.z, heading: board.heading };
+    const x = [0.5, -0.5, 1, -1, 1.5, -1.5, 2, -2].map((d) => was.x + d).find((v) => !live.world.rideable(v, was.z));
+    expect(x).toBeDefined();
+    r.session.remotes.upsert({ playerId: 'p2', breed: 'siamese', petName: 'Bo' });
+    r.session.remotes.applyState({ id: 'p2', pos: [x, was.z], yaw: 0, pose: 'follow', speed: 0, h: DECK_TOP, seat: 'skate' }, r.t.now);
+    r.session.remotes.list[0].group.position.set(x, 0, was.z); // already there when first drawn
+    r.tick();
+    expect(board.by).toBe('p2');
+    r.session.remotes.remove('p2');
+    r.tick();
+    expect({ x: board.x, z: board.z, heading: board.heading }).toEqual(was);
+    expect(flat(board.mesh.group.position, was)).toBeLessThan(1e-6);
+  });
+
   it('a partner met mid-ride, with no board near, gets one of her own and it goes when she leaves', () => {
     const r = solo();
     r.session.remotes.upsert({ playerId: 'p2', breed: 'siamese', petName: 'Bo' });

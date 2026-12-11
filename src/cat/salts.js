@@ -9,7 +9,6 @@
 //   161        round 1, meerkat peek
 //   162        round 1, sunny roll
 //   170        round 4, tail wrapped round the paws
-//   180, 181   round 7, flank rub
 //   190, 191   round 7, back wriggle
 //   190-192    round 8 (knead, paw-bat, sploot): moved: free numbers start at 300 (the knead is built, and takes no salt)
 //   190-192    kitten design (open PR): clashes with round 7's 190 and 191, so it must move too
@@ -36,6 +35,8 @@ export const SALTS = Object.freeze({
   listenPaw: 322,
   // headlife.js: the glance at something, and the drift of the head's roll in it
   headGlance: 227, headRollDrift: 228,
+  // flankrub.js: the window the rub may start in, and the drift of how far she leans
+  flankRub: 180, flankRubSize: 181,
   // headtilt.js: the curious tilt's slot
   headTilt: 160,
   // watchtip.js: which glances swing the tail's tip, and the drift of the swing's size
