@@ -495,6 +495,42 @@ describe('neighborhood-gate: a bot walks it from the trouble to the finish', () 
   });
 });
 
+describe('neighborhood-gate: the key shows and the gate swings open (clarity)', () => {
+  const leafOf = () => scene.children.find((o) => o.name === 'hood-gate-leaf');
+  const swing = (g) => g.children.find((c) => c.isGroup).rotation.y;
+  it('from the flap side the key lies bigger in the grass under a column; a column rides on her while she carries it', () => {
+    const r = rig(GATE);
+    r.items.list = [];
+    r.frames(3);
+    r.job.credit({ job: GATE.id, step: 0 }); r.frames(3);
+    expect(GATE.steps[1].beacon.spot, 'a column over the key in step 2').toHaveLength(1);
+    const lying = scene.children.filter((o) => o.isGroup && Math.hypot(o.position.x - ND.KEY_AT.x, o.position.z - ND.KEY_AT.z) < 0.05);
+    expect(lying.length, 'the key lies in the grass in step 2').toBeGreaterThan(0);
+    r.job.credit({ job: GATE.id, step: 1 }); r.frames(3);
+    r.job.credit({ job: GATE.id, step: 2 }); r.frames(3);
+    expect(GATE.steps[3].fx).toContain('hood-hand');
+    expect(notes(r)).toEqual([]);
+    r.finish();
+    expect(scene.children.length, 'nothing left behind').toBe(0);
+  });
+  it('at the hand-over the leaf starts shut and ends open; under reduced motion it stands open from the start', () => {
+    for (const reducedMotion of [false, true]) {
+      const r = rig(GATE, { reducedMotion });
+      r.items.list = [];
+      r.frames(3);
+      for (let i = 0; i < GATE.steps.length; i++) { r.job.credit({ job: GATE.id, step: i }); r.frames(2); }
+      const g = leafOf();
+      expect(g, 'the gate leaf is in the scene during the ending').toBeTruthy();
+      if (reducedMotion) expect(swing(g), 'open as a still').toBeGreaterThan(1);
+      else { expect(swing(g)).toBeLessThan(0.2); r.frames(21, 0.1); expect(swing(g), 'swung open').toBeGreaterThan(1); }
+      r.frames(40, 0.1);
+      expect(notes(r)).toEqual([]);
+      r.finish();
+      expect(scene.children.length, 'nothing left behind').toBe(0);
+    }
+  });
+});
+
 describe('park-feathers: a bot walks it from the trouble to the finish', () => {
   it('the girl with her crown is the cue; two feathers are found by standing by them, the third is on the fountain rim, and the girl has them all', () => {
     const r = rig(FEATHERS);

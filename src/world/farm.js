@@ -13,6 +13,7 @@ import { cutForGates } from '../gateways.js';
 import { farmBeautyParts } from './farmbeauty.js';
 import { addSteps, addNest } from './trialsteps.js';
 import { addDadShow } from './dadshow.js';
+import { createFarmSmoke } from './farmsmoke.js';
 
 // =============================================================================
 // Appletree Farm (docs/superpowers/specs/2026-11-18-farm-design.md), step 1:
@@ -81,6 +82,7 @@ export const GRAIN_STORE_AT = pt(17, 3.5);
 export const MILKING_SHED_AT = pt(17, 12.5);
 export const TRACTOR_AT = pt(17.2, -6);
 export const FARMHOUSE_AT = pt(-20, 8);
+const CHIMNEY = Object.freeze([1.2, -0.8]); // on the house's own axes (builder.house); its cap's top is at y 4.95
 export const KENNEL_AT = pt(-15.2, 13.2);
 export const COOP_AT = pt(-18, -7);
 export const HEN_RUN = rect(-22, -12.5, -11, -3);
@@ -392,7 +394,7 @@ export function build(scene, { water = {}, wind, gateEnds = [] } = /** @type {an
   // --- the farmhouse -------------------------------------------------------------------
   // builder.house, turned so its porch faces the yard.
   const farmhouse = b.house(FARMHOUSE_AT.x, FARMHOUSE_AT.z, 0xf1e6c8, 0x8a4338, 'siding',
-    { roof: 'frontGable', door: 0x3f6b4a, shutters: 0x3f6b4a, flowerBox: true, entry: 'porch', chimney: [1.2, -0.8] });
+    { roof: 'frontGable', door: 0x3f6b4a, shutters: 0x3f6b4a, flowerBox: true, entry: 'porch', chimney: /** @type {[number, number]} */ ([...CHIMNEY]) });
   farmhouse.rotation.y = EAST;
   farmhouse.name = 'farmhouse';
   scene.add(farmhouse);
@@ -518,7 +520,7 @@ export function build(scene, { water = {}, wind, gateEnds = [] } = /** @type {an
       { type: 'squirrel', x: 12.2, z: 33.5, x2: 22, z2: 26.5 },
     ],
     jobFlags,
-    life: () => ({ update() {}, dispose() {}, jobQuiet(/** @type {boolean} */ on) { jobFlags.quiet = on; jobFlags.nest = on; } }),
+    life: (/** @type {Parameters<typeof farmLife>[1]} */ walk) => farmLife(jobFlags, walk),
     moments: [
       { id: 'apple-thief', type: 'squirrel', label: 'a squirrel running off with an apple!', x: 12, z: 27.5, from: { x: 28.5, z: 34.5 } },
       { id: 'grain-dash', type: 'mouse', label: 'a mouse scurrying off with a grain of wheat', x: 4, z: 1, from: { x: 12.6, z: 5.8 } },
@@ -609,6 +611,21 @@ export function build(scene, { water = {}, wind, gateEnds = [] } = /** @type {an
       orchard: ORCHARD,
       appleTrees: APPLE_TREES,
     },
+  };
+}
+
+// Where the farmhouse's smoke is born: just over its chimney's cap.
+export const FARMHOUSE_SMOKE_AT = Object.freeze({ ...world(FARMHOUSE_AT, EAST, CHIMNEY[0], CHIMNEY[1]), y: 5.05 });
+
+// The place's own per-walk life: the chimney smoke (farmsmoke.js), and the
+// switch a job walk uses. With no walk (a bare build) nothing is drawn.
+/** @param {{ quiet: boolean, nest: boolean }} jobFlags @param {{ scene?: import('three').Scene, reducedMotion?: boolean, dusk?: boolean, tier?: import('./farmsmoke.js').Tier | null }} [walk] */
+function farmLife(jobFlags, { scene, reducedMotion, dusk, tier } = {}) {
+  const smoke = scene ? createFarmSmoke(scene, FARMHOUSE_SMOKE_AT, { reducedMotion, dusk, tier }) : null;
+  return {
+    update(/** @type {number} */ _dt, /** @type {number} */ t) { smoke?.update(t); },
+    dispose() { smoke?.dispose(); },
+    jobQuiet(/** @type {boolean} */ on) { jobFlags.quiet = on; jobFlags.nest = on; },
   };
 }
 

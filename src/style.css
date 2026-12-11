@@ -1012,7 +1012,7 @@ body:has(#overlay:not(.hidden) .cross-card) #hud-prompt { display: none; }
 .summary-card .primary {
   background: #e7a9a0; color: #1c2431; border: 0; border-radius: 999px;
   font: inherit; font-weight: 700; font-size: 1.1rem; padding: 12px 36px;
-  min-height: 48px; min-width: 200px; cursor: pointer; position: sticky; bottom: 12px; box-shadow: 0 0 0 10px #223047; /* stays in view when a long summary scrolls */
+  min-height: 48px; min-width: 200px; cursor: pointer; /* in its own row under the words: ui/summarycard.css */
 }
 .summary-card .primary:hover { filter: brightness(1.08); }
 .record-banner { background: #f2c14e; color: #3a2a10; font-weight: 700;
@@ -1066,7 +1066,7 @@ body:has(#overlay:not(.hidden) .cross-card) #hud-prompt { display: none; }
      margin) keeps the content in. */
   .summary-card {
     padding: 16px 4vw;
-    overflow-y: auto; gap: 10px;
+    gap: 10px;
   }
   .summary-card h1 { font-size: 1.7rem; }
   /* Two by two on a phone; a Market walk's fifth tile (the goals) across the bottom. */
@@ -1618,7 +1618,7 @@ p.colony-empty, .colony-full { font-size: 0.9rem; color: #c0ccdd; margin: 8px 0;
 .dr-pick.on { outline: 2px solid var(--gold); }
 /* Try on and Unlock stay well apart: a thumb aiming at one never lands on the other */
 .dr-pick.locked { gap: 12px; }
-.dr-pick.locked .act { color: var(--muted); font-weight: 400; }
+.dr-pick.locked .act { color: #a9b6cc; font-weight: 400; }
 .dr-pick.prize-surprise { justify-content: center; font-size: 11px; color: var(--cream);
   background: linear-gradient(135deg, var(--panel), #3a2a4a); border: 1px dashed var(--cream); cursor: default; }
 .dr-pick.prize-surprise .gift { font-size: 30px; line-height: 1.1; }

@@ -92,9 +92,12 @@ export function buildCarryMesh(/** @type {unknown} */ kind) {
       break;
     }
     case 'glove': {
+      // A work glove drawn as one at any size (in her mouth it is about 7x): a cream cuff, a palm, four fingers apart and a thumb
       const m = lit(0xd05a5a);
-      g.add(mesh(new THREE.BoxGeometry(0.08, 0.02, 0.1), m));
-      g.add(mesh(new THREE.BoxGeometry(0.025, 0.02, 0.06), m, 0.05, 0, 0.02));
+      g.add(mesh(new THREE.BoxGeometry(0.07, 0.022, 0.05), m, 0, 0, -0.005));
+      g.add(mesh(new THREE.BoxGeometry(0.076, 0.028, 0.03), lit(0xf3e6c8), 0, 0, -0.045));
+      for (let i = 0; i < 4; i++) { const len = i === 1 || i === 2 ? 0.055 : 0.044; g.add(mesh(new THREE.BoxGeometry(0.013, 0.018, len), m, -0.0285 + i * 0.019, 0, 0.02 + len / 2)); }
+      g.add(mesh(new THREE.BoxGeometry(0.018, 0.018, 0.045), m, 0.048, 0, 0.008).rotateY(0.7));
       break;
     }
     case 'ribbon': {
