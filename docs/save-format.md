@@ -11,7 +11,17 @@ Decided by the owner on 2026-12-05 (review items A and G, `docs/engineering-revi
 
 **Bump `SAVE_FORMAT` by one in the same pull request that grows the save.** Steps:
 1. Raise `SAVE_FORMAT` in `src/saveformat.js`.
-2. Add the next entry to `test/fixtures/save-keys.json` (`"2": [ ...all keys... ]`). Never edit an older entry.
+2. Add the next entry to `test/fixtures/save-keys.json`, under its `formats` object (beside `_about`). Never edit an older entry. Each list is sorted, so a new key goes in its alphabetical place, not at the end:
+   ```json
+   {
+     "_about": "...",
+     "formats": {
+       "1": ["area", "bestWalk", "...every key of format 1..."],
+       "2": ["area", "bestWalk", "...every key of format 1, plus any new one..."]
+     }
+   }
+   ```
+   Then add the format's line to the log below, naming each new top-level key in backticks, or saying "No new top-level key" (`test/saveformat.test.js` compares the two).
 3. `test/saveformat.test.js` fails a new top-level key whose format was not bumped (the fresh save's keys must equal the entry for `SAVE_FORMAT`).
 4. The new key still needs a merge rule (`src/catmerge.js`) and a sentinel (`test/savekeys.test.js`), as before.
 
@@ -20,6 +30,8 @@ A new catalogue id with no new key (a new accessory in `CATALOG`) is also a bump
 ## What the number does
 
 - `format` is saved inside the save (device and cloud). A build writes `max(own SAVE_FORMAT, what the save said)`.
+- A claimed `format` counts only if it is a whole number from 0 to 1000 (`cleanFormat`, `src/saveformat.js`); anything else counts as 0, so `SAVE_FORMAT` must stay within that.
+- `src/saveformat.js` also holds `SAVE_VERSION_LIMIT`, its own copy of `SAVE_VERSION`: a save with a higher `version` counts as newer too. Change the two together (`test/saveformat.test.js` holds them equal).
 - A build that meets a cloud save with a higher `format` (or a higher `version`) **writes nothing to the cloud for the rest of that page load**:
   the catch-up at open, the push after a walk and Sync now all stop, one calm toast says
   "`<name>` is safe on this device. Update the game, then `<name>` can catch up.", the Cloud save sheet shows the same line

@@ -18,8 +18,9 @@
   skyreach: false, // the glide prototype (?skyreach=1): solo only
   upstairs: false, playroom: false, // the den's Upstairs (?upstairs=1): solo places, like the garden
   hollow: false, // a dev-switch world (?hollow=1, src/devworlds.js): a solo place
+  lakefen: false, // a dev-switch world (?lakefen=1, src/devworlds.js): a solo place
   aurora: false, // a dev-switch world (?aurora=1, src/devworlds.js): a solo place
-  venice: false, // a dev-switch world (?venice=1, src/devworlds.js): a solo place
+  venice: true, // a dev-switch world (?venice=1, src/devworlds.js): couch play for the gondola ride (test/coopm5venice.test.js)
 };
 
 export const coopReady = (/** @type {string} */ areaId) => COOP_READY[areaId] === true;

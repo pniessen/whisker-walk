@@ -3,7 +3,11 @@
 import { describe, it, expect } from 'vitest';
 import * as THREE from 'three';
 import { createSplash3d, coatToStyle, splashSwitch } from '../src/splash/splash3d.js';
-import { ENDINGS, DURATION, REDUCED_LEN, tumble, bumWiggle } from '../src/splash/splash3dposes.js';
+import { createButterfly, butterflyFlight } from '../src/splash/splashbutterfly.js';
+import { BED, fromRim } from '../src/splash/splashbed.js';
+import { CHASE } from '../src/splash/splashmouse.js';
+import { readFileSync } from 'node:fs';
+import { ENDINGS, DURATION, REDUCED_LEN, WALK, tumble, bumWiggle } from '../src/splash/splash3dposes.js';
 import { sanitizeLook, lookToStyle } from '../src/customcats.js';
 
 const SHOW_MAX = 4.2; // seconds: the design's "about 4 s" with a little give
@@ -174,7 +178,7 @@ describe('splash3d: the letter and the tail', () => {
     expect(calls.at(-1)).toBe(-1); // torn down: the letter settles
   });
   it('the other endings never touch the letter', () => {
-    for (const ending of [1, 3, 4]) {
+    for (const ending of [1, 3, 4, 5]) {
       const k = fakeKit(); const s = createSplash3d(); /** @type {number[]} */ const calls = [];
       s.start(/** @type {any} */ (k.host), k.opts({ ending, onLetter: (/** @type {number} */ n) => calls.push(n) }));
       k.run(); s.dispose();
@@ -193,5 +197,263 @@ describe('splash3d: the letter and the tail', () => {
     const tip = links.at(-1).localToWorld(new THREE.Vector3(0, 0, links[1].position.length()));
     expect(tip.distanceTo(/** @type {THREE.Object3D} */ (nose).getWorldPosition(new THREE.Vector3()))).toBeLessThan(0.1);
     s.dispose();
+  });
+});
+
+// Owner, 2026-12-10: "the butterfly needs some beauty passes", and the nap gets a cat bed. Rows for both (no new test file).
+const started = (/** @type {object} */ extra) => {
+  const k = fakeKit(); const s = createSplash3d();
+  s.start(/** @type {any} */ (k.host), k.opts(extra));
+  const d = /** @type {NonNullable<typeof s.debug>} */ (s.debug);
+  return { s, d, cat: d.cat, find: (/** @type {string} */ n) => /** @type {THREE.Object3D} */ (d.scene.getObjectByName(n)) };
+};
+
+describe('splash3d: the butterfly', () => {
+  it('has fore and hind wings, more than one colour, and costs little', () => {
+    const fly = createButterfly();
+    const wings = fly.userData.wings;
+    expect(wings.map((/** @type {any} */ w) => [w.userData.side, w.userData.hind])).toEqual([[1, false], [1, true], [-1, false], [-1, true]]);
+    const geos = new Set(wings.map((/** @type {any} */ w) => w.children[0].geometry));
+    expect(geos.size).toBe(2); // the left side is the right one mirrored
+    for (const g of geos) {
+      const c = /** @type {any} */ (g).attributes.color, colours = new Set();
+      for (let i = 0; i < c.count; i++) colours.add([c.getX(i), c.getY(i), c.getZ(i)].map((v) => v.toFixed(2)).join());
+      expect(colours.size).toBeGreaterThan(20); // a gradient, an edge, veins and spots
+      expect(c.count).toBeLessThan(3000);
+    }
+  });
+  it('folds its wings in depth, bobs unevenly, banks, and flies off into the distance', () => {
+    const frames = [];
+    for (let s = 0.05; s < 1.9; s += 1 / 60) frames.push(butterflyFlight(s, (f) => -f * 4));
+    const flaps = frames.map((f) => f.flap);
+    expect(Math.min(...flaps)).toBeLessThan(0.1); // wide open
+    expect(Math.max(...flaps)).toBeGreaterThan(1.2); // nearly shut over its back
+    const dips = frames.map((f) => f.y).filter((y, i, a) => i > 0 && i < a.length - 1 && y < a[i - 1] && y <= a[i + 1]);
+    expect(dips.length).toBeGreaterThan(3);
+    const banks = frames.map((f) => f.bank);
+    expect(Math.max(...banks) - Math.min(...banks)).toBeGreaterThan(0.4);
+    for (let i = 1; i < frames.length; i++) expect(Math.abs(frames[i].y - frames[i - 1].y)).toBeLessThan(0.06); // no jump
+    expect(butterflyFlight(1.99, (f) => -f * 4).size).toBeLessThan(0.1); // not out like a light
+  });
+});
+
+describe('splash3d: the nap in her bed', () => {
+  it('only the nap has a bed', () => {
+    for (const ending of [1, 2, 4, 5]) { const r = started({ ending }); r.s.drawAt(2); expect(r.find('bed').visible).toBe(false); r.s.dispose(); }
+  });
+  it('the bed puffs in as she arrives, she is outside it then, and ends curled inside it', () => {
+    const r = started({ ending: 3 }); const bed = r.find('bed');
+    r.s.drawAt(0.1); expect(bed.visible).toBe(false);
+    r.s.drawAt(WALK); expect(bed.visible).toBe(true);
+    expect(r.cat.position.z - bed.position.z).toBeGreaterThan(1); // a step short of it
+    r.s.drawAt(4);
+    expect(Math.abs(r.cat.position.z - bed.position.z)).toBeLessThan(0.3);
+    expect(r.cat.position.y).toBeGreaterThan(0.02); // on the cushion
+    r.s.dispose();
+  });
+  it('circles twice and never passes through the rim (every frame, every part)', () => {
+    const r = started({ ending: 3 }); const bed = r.find('bed'), v = new THREE.Vector3();
+    let deepest = 0, turned = 0, last = 0;
+    for (let f = 20; f <= 240; f++) {
+      r.s.drawAt(f / 60); r.cat.updateMatrixWorld(true);
+      turned += Math.abs(r.cat.rotation.y - last); last = r.cat.rotation.y;
+      r.cat.traverseVisible((o) => {
+        const m = /** @type {THREE.Mesh} */ (o);
+        if (!m.isMesh) return;
+        const p = m.geometry.attributes.position;
+        for (let i = 0; i < p.count; i++) {
+          v.fromBufferAttribute(p, i).applyMatrix4(m.matrixWorld);
+          const d = Math.hypot(fromRim(v.x, v.z - bed.position.z), v.y - BED.tube * BED.puff);
+          deepest = Math.max(deepest, BED.tube * 0.85 - d); // 0.85: a soft rim gives a little
+        }
+      });
+    }
+    expect(turned).toBeGreaterThanOrEqual(4 * Math.PI);
+    expect(deepest).toBeLessThan(0.015);
+    r.s.dispose();
+  });
+  it('the cushion gives as she settles, and comes up a little again', () => {
+    const r = started({ ending: 3 }); const cushion = r.find('bed-cushion');
+    const at = (/** @type {number} */ t) => { r.s.drawAt(t); return cushion.position.y; };
+    const empty = at(WALK), deep = at(WALK + 2.25), rest = at(4);
+    expect(deep).toBeLessThan(empty - 0.012);
+    expect(rest).toBeLessThan(empty);
+    expect(rest).toBeGreaterThan(deep);
+    r.s.dispose();
+  });
+  it('reduced motion: she is already curled in the bed, and nothing moves', () => {
+    const r = started({ ending: 3, reducedMotion: true });
+    const snap = (/** @type {number} */ t) => { r.s.drawAt(t); return [r.cat.position.toArray(), r.cat.userData.parts.head.position.toArray()].flat(); };
+    const a = snap(0);
+    expect(r.find('bed').visible).toBe(true);
+    expect(r.find('bed').scale.x).toBe(1);
+    expect(Math.abs(r.cat.position.z - r.find('bed').position.z)).toBeLessThan(0.3);
+    expect(snap(1)).toEqual(a);
+    r.s.dispose();
+  });
+});
+
+describe('the drawn loading screen: the butterfly and the bed', () => {
+  const html = readFileSync(new URL('../index.html', import.meta.url), 'utf8');
+  it('the near side of the rim is drawn over her, outside her moving group', () => {
+    const walker = html.indexOf('<g id="walker">'), puff = html.indexOf('<g id="puff"');
+    const beds = [...html.matchAll(/<g class="bed">/g)].map((m) => m.index);
+    expect(beds).toHaveLength(2);
+    expect(beds[0]).toBeLessThan(walker);
+    expect(beds[1]).toBeGreaterThan(puff);
+    expect(html.slice(puff, beds[1])).toMatch(/<\/g>\s*<\/g>\s*<!--/); // the walker is closed first
+  });
+  it('the butterfly has two wings a side from one drawing each', () => {
+    expect(html.match(/href="#bffore"/g)).toHaveLength(2);
+    expect(html.match(/href="#bfhind"/g)).toHaveLength(2);
+  });
+});
+
+// Owner, 2026-12-10: "could we have cat-chases-mouse as a cute entry scene?" The fifth ending.
+describe('splash3d: the chase', () => {
+  /** Is the point inside this closed mesh (odd crossings, by the majority of three rays)? */
+  const inside = (/** @type {THREE.Mesh} */ m, /** @type {THREE.Vector3} */ p) => {
+    const ray = new THREE.Raycaster(), mat = /** @type {any} */ (m.material), side = mat.side;
+    mat.side = THREE.DoubleSide;
+    const odd = [[1, 0.013, 0.007], [0.011, 1, 0.017], [0.019, 0.005, -1]].filter((d) => {
+      ray.set(p, new THREE.Vector3(...d).normalize());
+      const hits = ray.intersectObject(m, false).map((h) => h.distance).filter((x, i, a) => i === 0 || x - a[i - 1] > 1e-6);
+      return hits.length % 2 === 1;
+    }).length;
+    mat.side = side;
+    return odd >= 2;
+  };
+
+  it('is the fifth ending, after the other four', () => {
+    expect(ENDINGS).toEqual(['wave', 'bat', 'nap', 'fly', 'mouse']);
+  });
+
+  it('only the chase has a mouse', () => {
+    for (const ending of [1, 2, 3, 4]) { const r = started({ ending }); r.s.drawAt(2); expect(r.find('mouse').visible).toBe(false); r.s.dispose(); }
+  });
+
+  it('the mouse stays outside her body at every frame, and only touches her where it rests on her', () => {
+    const r = started({ ending: 5 }); const mouse = r.find('mouse'), body = /** @type {THREE.Mesh} */ (r.find('mouse-body'));
+    const v = new THREE.Vector3();
+    /** @type {string[]} */ const bad = [];
+    for (let f = 0; f <= 240; f++) {
+      const t = f / 60; r.s.drawAt(t); r.d.scene.updateMatrixWorld(true);
+      expect(mouse.visible).toBe(true);
+      const mid = body.getWorldPosition(new THREE.Vector3());
+      const resting = t >= CHASE.hop1[1] - 0.03; // landed on her back, then on her head: its feet are on her
+      let near = Infinity;
+      r.cat.traverseVisible((o) => {
+        const m = /** @type {THREE.Mesh} */ (o);
+        if (!m.isMesh) return;
+        const p = m.geometry.attributes.position;
+        for (let i = 0; i < p.count; i++) near = Math.min(near, v.fromBufferAttribute(p, i).applyMatrix4(m.matrixWorld).distanceTo(mid));
+        if (inside(m, mid)) bad.push(`middle inside her at t=${t.toFixed(2)}`);
+      });
+      if (!resting && near < 0.075) bad.push(`through her at t=${t.toFixed(2)} (${near.toFixed(3)} m)`);
+    }
+    expect(bad.slice(0, 6)).toEqual([]);
+    r.s.dispose();
+  }, 60000);
+
+  it('nothing jumps from one frame to the next', () => {
+    const r = started({ ending: 5 }); const mouse = r.find('mouse');
+    const watch = [mouse, r.cat.userData.parts.head, ...r.cat.userData.parts.legs];
+    /** @type {THREE.Vector3[]} */ let last = [];
+    /** @type {number[]} */ const was = [];
+    /** @type {string[]} */ const jumps = [];
+    for (let f = 0; f <= 240; f++) {
+      r.s.drawAt(f / 60); r.d.scene.updateMatrixWorld(true);
+      const now = watch.map((o) => o.getWorldPosition(new THREE.Vector3()));
+      now.forEach((p, i) => {
+        if (!last[i]) return;
+        // a step no longer than the other entrances' own walk-in takes (about 0.12 m on this wide screen), and no sudden change of pace
+        const step = p.distanceTo(last[i]);
+        if (step > 0.15 || (was[i] !== undefined && Math.abs(step - was[i]) > 0.06)) jumps.push(`${i} at t=${(f / 60).toFixed(2)}: ${step.toFixed(3)} m after ${was[i]?.toFixed(3)}`);
+        was[i] = step;
+      });
+      last = now;
+    }
+    expect(jumps).toEqual([]);
+    r.s.dispose();
+  });
+
+  it('she comes in after it, turns round, and ends sitting with it on her head, blinking at us', () => {
+    const r = started({ ending: 5 }); const mouse = r.find('mouse');
+    let f = 0;
+    const at = (/** @type {number} */ t) => { for (; f <= Math.round(t * 60); f++) r.s.drawAt(f / 60); r.d.scene.updateMatrixWorld(true); };
+    at(0.7);
+    expect(mouse.position.z).toBeLessThan(r.cat.position.z - 0.3); // ahead of her (screen right is -z)
+    expect(Math.abs(r.cat.rotation.y)).toBeLessThan(0.05);
+    at(1.9);
+    expect(mouse.position.z).toBeGreaterThan(r.cat.position.z + 0.5); // it has zigged back past her
+    expect(r.cat.rotation.y).toBeCloseTo(CHASE.yaw, 1);
+    at(3.3);
+    const head = r.cat.userData.parts.head.getWorldPosition(new THREE.Vector3());
+    expect(Math.hypot(mouse.position.x - head.x, mouse.position.z - head.z)).toBeLessThan(0.12);
+    expect(mouse.position.y).toBeGreaterThan(head.y + 0.08);
+    const eye = r.cat.userData.parts.head.userData.eyes.eyes[0];
+    at(3.45); const open = eye.scale.y;
+    at(3.78); expect(eye.scale.y).toBeLessThan(open * 0.4);
+    r.s.dispose();
+  });
+
+  it('reduced motion: she sits with the mouse on her head, and nothing moves', () => {
+    const r = started({ ending: 5, reducedMotion: true });
+    const mouse = r.find('mouse');
+    const snap = (/** @type {number} */ t) => { r.s.drawAt(t); r.d.scene.updateMatrixWorld(true); return [r.cat.position.toArray(), r.cat.userData.parts.head.position.toArray(), mouse.position.toArray()].flat(); };
+    const a = snap(0);
+    expect(mouse.visible).toBe(true);
+    expect(mouse.position.y).toBeGreaterThan(r.cat.userData.parts.head.getWorldPosition(new THREE.Vector3()).y + 0.08);
+    snap(1).forEach((v, i) => expect(v).toBeCloseTo(a[i], 6));
+    r.s.dispose();
+  });
+});
+
+describe('the drawn loading screen: the chase', () => {
+  const html = readFileSync(new URL('../index.html', import.meta.url), 'utf8');
+  const css = readFileSync(new URL('../src/splash/flat.css', import.meta.url), 'utf8');
+  it('the mouse is drawn over her, outside her moving group, and shown only on its turn', () => {
+    expect(html.indexOf('<g id="mouse"')).toBeGreaterThan(html.indexOf('<g id="puff"'));
+    expect(css).toContain('#splash-stage:not([data-e="5"]):not(.rm-mouse) #mouse');
+  });
+  it('it never jumps: no leg of its way is faster than 1200 drawing units a second', () => {
+    const frames = [...(/@keyframes e5-mouse \{([\s\S]*?)\n {2}\}/.exec(css)?.[1] ?? '').matchAll(/([\d.]+)% \{ translate: (-?[\d.]+)px (-?[\d.]+)px/g)].map((m) => m.slice(1).map(Number));
+    expect(frames.length).toBeGreaterThan(8);
+    for (let i = 1; i < frames.length; i++) {
+      const [p, x, y] = frames[i], [p0, x0, y0] = frames[i - 1];
+      expect(Math.hypot(x - x0, y - y0) / (((p - p0) / 100) * 4)).toBeLessThan(1200);
+    }
+  });
+});
+
+// The kitten (it joins every ending) beside the bed and the chase.
+describe('splash3d: the kitten, the bed and the mouse', () => {
+  /** Every vertex of the kitten, in the world. @param {THREE.Scene} scene @param {(v: THREE.Vector3) => void} each */
+  const kittenPoints = (scene, each) => {
+    const kitten = /** @type {THREE.Object3D} */ (scene.children.find((o) => o.userData.idleSeed === 11)), v = new THREE.Vector3();
+    scene.updateMatrixWorld(true);
+    kitten.traverseVisible((o) => {
+      const m = /** @type {THREE.Mesh} */ (o);
+      if (!m.isMesh) return;
+      const p = m.geometry.attributes.position;
+      for (let i = 0; i < p.count; i++) each(v.fromBufferAttribute(p, i).applyMatrix4(m.matrixWorld));
+    });
+  };
+  it('curls up beside the bed, never through its rim', () => {
+    const r = started({ ending: 3 }); const bed = r.find('bed');
+    let near = Infinity;
+    for (let f = 20; f <= 240; f += 2) { r.s.drawAt(f / 60); kittenPoints(r.d.scene, (v) => { near = Math.min(near, fromRim(v.x, v.z - bed.position.z)); }); }
+    expect(near).toBeGreaterThan(BED.tube * 0.5);
+    r.s.dispose();
+  });
+  it('keeps out of the mouse\'s way', () => {
+    const r = started({ ending: 5 }); const body = r.find('mouse-body');
+    const mid = new THREE.Vector3(); let near = Infinity;
+    for (let f = 0; f <= 240; f += 2) {
+      r.s.drawAt(f / 60); r.d.scene.updateMatrixWorld(true); body.getWorldPosition(mid);
+      kittenPoints(r.d.scene, (v) => { near = Math.min(near, v.distanceTo(mid)); });
+    }
+    expect(near).toBeGreaterThan(0.09);
+    r.s.dispose();
   });
 });

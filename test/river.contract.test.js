@@ -19,7 +19,7 @@ stubCanvasDocument({ measureText: 10, pointerLock: true });
 
 const river = await import('../src/world/river.js');
 const D = await import('../src/world/riverdress.js');
-const { inWater, waterGap } = await import('../src/world/builder.js');
+const { inWater, waterGap, hash01 } = await import('../src/world/builder.js');
 const { DISCS } = await import('../src/rivalclans.js');
 const { castsFromBox, isTransparentMat } = await import('../src/render/rig.js');
 
@@ -1869,3 +1869,56 @@ describe('water dressing', () => {
 });
 
 }
+
+// G-2: cloud shadows over the River's marsh ground (a patch on its own material; moorshade.js)
+describe('River contract: cloud shadows (G-2)', async () => {
+  const { build: buildRiver } = await import('../src/world/river.js');
+  const { hash01 } = await import('../src/world/builder.js');
+  const built = (water) => { const s = new THREE.Scene(); const a = buildRiver(s, { water }); return { s, a, g: s.children.find((c) => c.userData.ground) }; };
+  const wears = (m) => m.onBeforeCompile.toString().includes('uShade');
+
+  it('only the ground wears the patch, and it adds no mesh, no draw and no triangle', () => {
+    const hi = built({ quality: 'high' });
+    const lo = built({ quality: 'low' });
+    const counts = (s) => { let meshes = 0, tris = 0; s.traverse((o) => { if (!o.isMesh) return; meshes++; tris += (o.geometry.index ? o.geometry.index.count : o.geometry.attributes.position.count) / 3; }); return { meshes, tris }; };
+    expect(counts(hi.s).meshes).toBe(counts(lo.s).meshes); // (the water's own triangles differ by tier, so the ground's are compared on their own)
+    expect(counts(hi.g).tris).toBe(counts(lo.g).tris);
+    expect(hi.g.userData.cloudShade).toBeTruthy();
+    expect(wears(hi.g.material)).toBe(true);
+    hi.s.traverse((o) => { if (o.isMesh && o !== hi.g && o.material && !Array.isArray(o.material)) expect(wears(o.material), o.name).toBe(false); });
+  });
+
+  it('is absent on the low tier', () => {
+    const lo = built({ quality: 'low' });
+    expect(lo.g.userData.cloudShade).toBeUndefined();
+    expect(wears(lo.g.material)).toBe(false);
+  });
+
+  it('drifts along the wind with the river clock, and stands still, fainter, under reduced motion', () => {
+    const hi = built({ quality: 'high' });
+    const u = hi.g.userData.cloudShade;
+    expect(u.x).toBe(0);
+    hi.a.waterFx[0].update(10);
+    expect(u.x).toBeCloseTo(17, 5);
+    const still = built({ quality: 'high', reducedMotion: true });
+    still.a.waterFx[0].update(30);
+    expect(still.g.userData.cloudShade.x).toBe(0);
+    expect(still.g.userData.cloudShade.z).toBeLessThan(u.z);
+    expect(still.g.userData.cloudShade.z).toBeGreaterThan(0);
+  });
+
+  it('is a pure function of the clock and a seed of its own, not the Moor’s', () => {
+    const a = built({ quality: 'high' });
+    const b = built({ quality: 'high' });
+    for (const x of [a, b]) x.a.waterFx[0].update(12.5);
+    expect(a.g.userData.cloudShade.toArray()).toEqual(b.g.userData.cloudShade.toArray());
+    expect(a.g.userData.cloudShade.y).not.toBeCloseTo(hash01(2312, 1, 1) * 40, 5);
+  });
+
+  it('keeps the patch on the clone dusk and rain put on the ground', () => {
+    const { g } = built({ quality: 'high' });
+    const shader = { uniforms: {}, vertexShader: '#include <common>\n#include <begin_vertex>', fragmentShader: '#include <common>\n#include <color_fragment>' };
+    g.material.clone().onBeforeCompile(shader, {});
+    expect(shader.uniforms.uShade).toBeTruthy();
+  });
+});
