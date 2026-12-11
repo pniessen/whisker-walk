@@ -217,7 +217,8 @@ describe('what the worker leaves alone', () => {
     env.net.serve('index.html', 'own index page');
     env.net.serve('assets/late.js', 'own late chunk');
     await withForeignCache(env, ['', 'index.html', '?from=home', 'assets/late.js', 'assets/woods-1.js', 'icon.svg']);
-    const w = await deployWorker(env);
+    const w = startWorker(env);
+    await w.install(); // no activate: only the lookups are under test here
     const text = async (res) => (await res)?.text();
     expect(await text(w.request('assets/late.js'))).toBe('own late chunk'); // cache-first, yet fetched
     env.net.online = false;
