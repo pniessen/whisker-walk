@@ -29,6 +29,35 @@
    ],
    "pageErrors": [],
    "error": null
+  },
+  {
+   "n": 2,
+   "date": "2026-12-11",
+   "result": "stuck",
+   "stuck": [
+    0
+   ],
+   "why": "",
+   "done": false,
+   "actions": 40,
+   "steps": [],
+   "barriers": [
+    {
+     "step": 0,
+     "kind": "find",
+     "meant": null,
+     "think": "I want to go back to digging.",
+     "see": "I'm riding a seal. \"Hop off the seal\".",
+     "screen": "WORDS ON THE SCREEN:\n- 542\n- The Reef\n- ○ Play with a yarn ball\n- The yarn ball is on the open sand. Bat it 4 times.\n- ○ Take 2 photos — 0/2\n- ○ Dig up a treasure\n- You rode a seal! It paddled you round the reef. +12 🐾\n- Watch the housewarming again\n- ←↑↓→/WASD swim · hold Space to float up · E do it · V meow · C photo · Esc pause\n- Hold on! Steer gently with the stick.\n- Marlo’s errand of the day: go and see him.\n- 🦘\n- 🌊\n- 👃\n- 🐱\n\nSOUNDS SINCE YOUR LAST TURN:\n- a soft thud",
+     "tries": "click click to snap, click 📷 click to snap · C to lower, press enter, press space, press c, hold w 1, hold w 2, hold w 2.5, press e, press e",
+     "picture": "reef-errand-race-step1.jpg",
+     "gate": [],
+     "holding": null,
+     "otherJob": null
+    }
+   ],
+   "pageErrors": [],
+   "error": null
   }
  ]
 }
