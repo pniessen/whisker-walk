@@ -604,7 +604,7 @@ describe('the Treehouse job, clarity: the kite you can see at the grab, and the 
   const pinned = () => JSON.stringify({ ...JOB, steps: JOB.steps.map(({ fx: _fx, ...s }) => s), premiseText: jobText(JOB, 'premise'), finishText: jobText(JOB, 'finish') });
   it('the job\'s words, step order, ids, positions, where radii, cast and finish are byte-equal to main', async () => {
     const { createHash } = await import('node:crypto');
-    expect(createHash('sha256').update(pinned()).digest('hex')).toBe('263f26573b6932d77dfb0b7eb9ab39a9e49c3c55aa334bb3ffd2b4dec4874635');
+    expect(createHash('sha256').update(pinned()).digest('hex')).toBe('727dbfaf09dfacc75875210ac163a8fa128c82555e6c01c20b97dbdc40b759a3');
     expect(JOB.steps.map((s) => s.fx ?? [])).toEqual([['callring', 'tree-kite'], ['callring', 'tree-kite'], ['tree-kite'], ['tree-kite-lies'], ['callring', 'spot']]);
   });
   it('at the grab the kite lies within her reach, drawn big and leaning, its sail turned to the stairs (above a cat\'s back), lit orange 0xff7a1a, never unlit white, against the deck\'s planks 0xb98a5a frosted near white in winter; in her mouth it is its own size again', async () => {

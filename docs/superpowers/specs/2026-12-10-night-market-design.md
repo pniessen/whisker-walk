@@ -323,7 +323,7 @@ These are rules for the builder and tests where a test can see them.
 
 ## 12. Attacks on this design, with answers
 
-1. **"Dark is hard to see, and the kids are 9 and 11."** Real. The place is *warm evening*, never black: a **light floor** (D6): the darkest sky, ground
+1. **"Dark is hard to see, and the players are two children."** Real. The place is *warm evening*, never black: a **light floor** (D6): the darkest sky, ground
    and wall colour the grade can produce has a measured luminance above a set minimum (a pure test over the grade's colours), and the cat has a rim
    light. If slice 1's pictures are too dim on an iPad, brighten the grade before adding lights.
 2. **"A 2.8 m lane makes a bad camera."** The biggest risk. Answers: no solid canopy; junctions every 10 to 12 m widen to 5 m; the stairs and roof

@@ -297,16 +297,14 @@ html.tv .summary-card .primary { min-height: calc(76px * var(--tv-s, 1)); min-wi
    place that was picked (B closes it, so there is no X), and map words at the floor. Each place's own lines ("Press X to explore",
    the lock hints) are the panel's job: the map keeps names only. ---- */
 html.tv .homebase-scroll.hb-sheet[data-sheet="places"] { max-width: min(calc(1760px * var(--tv-s, 1)), 100%); }
-html.tv .hb-sheet-map .hb-places > h2 { position: absolute; top: 0; left: 0; right: 0; margin: 0; text-align: center; line-height: calc(76px * var(--tv-s, 1)); font-size: var(--tv-title); pointer-events: none; }
+html.tv #homebase .hb-sheet-map .hb-sheet-head > h2 { position: absolute; top: 0; left: 0; right: 0; margin: 0; text-align: center; line-height: calc(76px * var(--tv-s, 1)); font-size: var(--tv-title); pointer-events: none; }
 html.tv .hb-sheet-map { position: relative; }
 html.tv .hb-sheet .hb-back { margin-bottom: var(--tv-gap); }
-/* the Day / Dusk switch sits in the title row, at the right; the clan line and the hint share one row; the map takes everything else */
-html.tv .hb-sheet-map .hb-places > .hb-dusk { position: absolute; top: calc(8px * var(--tv-s, 1)); right: 0; margin: 0; display: flex; align-items: center; gap: var(--tv-gap); }
-html.tv .hb-places .dr-where { display: grid; grid-template-columns: 1fr 1fr; grid-template-rows: auto minmax(0, 1fr); column-gap: var(--tv-gap-l); align-content: stretch; }
-html.tv .hb-places .dr-where > .hb-pick-line, html.tv .hb-places .dr-where > .hb-pick-choose { width: auto; margin: 0 0 var(--tv-gap); box-sizing: border-box; min-height: calc(64px * var(--tv-s, 1)); font-size: var(--tv-body); align-self: stretch; }
-html.tv .hb-places .dr-where > .wm-hint { margin: 0 0 var(--tv-gap); display: flex; align-items: center; box-sizing: border-box; font-size: var(--tv-body); min-height: calc(64px * var(--tv-s, 1)); }
-html.tv .hb-places .dr-where > .wm-hint:first-child { grid-column: 1 / -1; }
-html.tv .hb-places .dr-where > .wm-frame { grid-column: 1 / -1; min-height: 0; }
+/* the title stands centred in the Back row; the map takes everything else (the first-time hint lies over its foot) */
+html.tv .hb-places .dr-where > .wm-hint { margin: 0; display: flex; align-items: center; box-sizing: border-box; font-size: var(--tv-body); min-height: calc(64px * var(--tv-s, 1)); }
+html.tv .hb-places .dr-where > .wm-frame { min-height: 0; }
+/* her clan's line, in Settings */
+html.tv .hb-pick-line, html.tv .hb-pick-choose { min-height: calc(64px * var(--tv-s, 1)); font-size: var(--tv-body); }
 /* The map's words are in the map's own user units (not --tv-s: the map itself is already sized with the window), set so each reads at 24 px or more
    at the map's fit scale (about 0.7 at 1080p and 1.4 at 2160p: 34 units read as 24 px and up). */
 html.tv .world-map .tm-line, html.tv .world-map .tm-line-small { display: none; } /* today's place has its ring, the picked place its panel */

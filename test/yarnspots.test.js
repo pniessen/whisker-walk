@@ -1,3 +1,4 @@
+import { eachRow } from './helpers/eachrow.js';
 import { describe, test, expect, vi } from 'vitest';
 import * as THREE from 'three';
 import { canvasStub } from './helpers/growriver.js';
@@ -54,8 +55,7 @@ test('every area the game can walk in has two spots, the den too', () => {
   }
 });
 
-describe.each(AREAS)('%s', (a) => {
-  test('both spots stand clear, level and away from everything else', async () => {
+test('every area: both spots stand clear, level and away from everything else', () => eachRow(AREAS, String, async (a) => {
     const ar = await area(a);
     const g = groundOf(ar);
     const s = propsFor(a);
@@ -81,8 +81,7 @@ describe.each(AREAS)('%s', (a) => {
         }
       }
     }
-  });
-});
+}), 600_000);
 
 test('the spot of the day is one of the two, the same for the same key, and both come up', () => {
   for (const a of AREAS) {

@@ -41,6 +41,10 @@
    "touch": "Tap the paw to jump up.",
    "keys": "Press Space to jump up."
   },
+  "hint.float": {
+   "touch": "Hold the paw to swim up.",
+   "keys": "Hold Space to swim up."
+  },
   "hint.hop": {
    "touch": "Tap the paw again to hop down.",
    "keys": "Press Space again to hop down."
@@ -499,6 +503,10 @@
   "hint.jump": {
    "touch": "Tap the paw to jump up.",
    "keys": "Press Space to jump up."
+  },
+  "hint.float": {
+   "touch": "Hold the paw to swim up.",
+   "keys": "Hold Space to swim up."
   },
   "hint.hop": {
    "touch": "Tap the paw again to hop down.",

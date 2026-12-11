@@ -45,10 +45,10 @@ jobs:
           echo "current=$current" >> "$GITHUB_OUTPUT"
 
   # Cheap early checks (type-check ratchet, lint, any-ratchet), run once here
-  # rather than in `build`. The test shards start alongside it; a typing or
-  # lint failure means nothing is built or deployed. Type-check ratchet:
-  # jsconfig.json and scripts/typecheck-baseline.json; it fails only if a file
-  # gets MORE errors than its baseline.
+  # rather than in `build`. A typing or lint failure stops the run before the
+  # test shards start. Type-check ratchet: jsconfig.json and
+  # scripts/typecheck-baseline.json; it fails only if a file gets MORE errors
+  # than its baseline.
   static:
     needs: gate
     if: needs.gate.outputs.current == 'true'
@@ -93,14 +93,41 @@ jobs:
       - if: steps.stale.outputs.stale != 'true'
         run: npm run fnlength
 
-  # The whole suite, split over several machines that run side by side. The
-  # files are dealt by cost (test/heavy.js), and all the test shards together
-  # are exactly `npm test`. If any part fails, nothing is built or deployed.
-  # The matrix list must be 1..N, with the same N after `--shard` and in all
-  # three workflows (test/ciworkflow.test.js).
-  test:
-    needs: gate # not static (HQ 2026-12-09): the suite starts with it; build still waits for static AND test, so nothing deploys unless both pass
+  # May this run skip the tests (owner 2026-12-10)? Only with proof that this exact tree already passed on the
+  # pull request: scripts/deploy-proof.mjs says how, and answers no on any doubt or error. If this job itself
+  # fails, `passed` is empty and the tests run. A manual run always tests.
+  proof:
+    needs: gate
     if: needs.gate.outputs.current == 'true'
+    runs-on: ubuntu-latest
+    timeout-minutes: 3
+    permissions:
+      contents: read
+      checks: read
+    outputs:
+      passed: ${{ steps.proof.outputs.passed }}
+    steps:
+      - uses: actions/checkout@v7
+        with:
+          fetch-depth: 0 # the ancestor check needs history; commits only, plus scripts/
+          filter: blob:none
+          sparse-checkout: scripts
+      - uses: actions/setup-node@v7
+        with:
+          node-version: 26
+      - id: proof
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: node scripts/deploy-proof.mjs
+
+  # The whole suite, split over several machines that run side by side (owner,
+  # 2026-12-10: faster merges). `--shard` is vitest's own split, so all the test
+  # shards together are exactly `npm test`. The matrix list must be 1..N, with the
+  # same N after `--shard` and in all three workflows (test/ciworkflow.test.js). If any part fails, nothing is built or deployed.
+  # Skipped only when `proof` says so; `!cancelled()` lets it run even when `proof` failed.
+  test:
+    needs: [gate, proof] # not static (HQ 2026-12-09): the suite starts with it; build still waits for static AND test, so nothing deploys unless both pass
+    if: "!cancelled() && needs.gate.outputs.current == 'true' && needs.proof.outputs.passed != 'true'"
     runs-on: ubuntu-latest
     timeout-minutes: 30 # as ci.yml: a hung shard stops here, not after six hours
     concurrency:
@@ -134,8 +161,11 @@ jobs:
       - if: steps.stale.outputs.stale != 'true'
         run: npx vitest run --shard=${{ matrix.shard }}/8
 
+  # A skipped `needs` would skip this job too, so the condition is spelled out: static passed, and the tests
+  # either passed or were skipped WITH proof. Failed or cancelled tests never build.
   build:
-    needs: [static, test]
+    needs: [static, proof, test]
+    if: "!cancelled() && needs.static.result == 'success' && (needs.test.result == 'success' || (needs.test.result == 'skipped' && needs.proof.outputs.passed == 'true'))"
     runs-on: ubuntu-latest
     timeout-minutes: 15 # as ci.yml: a hung shard stops here, not after six hours
     concurrency:
@@ -188,9 +218,10 @@ jobs:
         with:
           path: dist
 
+  # The default condition looks at every job upstream, so a skipped `test` would skip this and `smoke` too.
   deploy:
     needs: build
-    if: needs.build.outputs.stale != 'true'
+    if: "!cancelled() && needs.build.result == 'success' && needs.build.outputs.stale != 'true'"
     runs-on: ubuntu-latest
     concurrency:
       group: pages
@@ -208,6 +239,7 @@ jobs:
   # Plain node (no npm ci): scripts/smoke.mjs uses only built-ins and GETs.
   smoke:
     needs: deploy
+    if: "!cancelled() && needs.deploy.result == 'success'"
     runs-on: ubuntu-latest
     timeout-minutes: 8
     steps:
