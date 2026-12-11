@@ -4,7 +4,7 @@
 import { describe, it, expect, vi, afterEach } from 'vitest';
 import { createCloudSync } from '../src/game/cloudsync.js';
 import { SYNCBASE_KEY, readBase } from '../src/game/catsync.js';
-import { createProgression, sanitizeSave } from '../src/progression.js';
+import { createProgression, sanitizeSave, SAVE_KEY } from '../src/progression.js';
 import { memoryStorage } from './helpers/storage.js';
 
 const CODE = 'PLUM-OTTER-CROW-42';
@@ -53,8 +53,8 @@ function server({ v11 = true } = {}) {
   return s;
 }
 
-function device(srv, { petName = 'Pickle', linked = true, atHome = true, base = null } = {}) {
-  const raw = memoryStorage({}, { removeItem: true, expose: 'm' });
+function device(srv, { petName = 'Pickle', linked = true, atHome = true, base = null, storage = null } = {}) {
+  const raw = storage ?? memoryStorage({}, { removeItem: true, expose: 'm' }); // `storage`: the same device, loaded again
   if (linked) { raw.setItem('whisker-walk-cloudcode', CODE); raw.setItem('whisker-walk-cloudsecret', SECRET); }
   if (base) { createProgression(raw).addPoints(0); raw.setItem(SYNCBASE_KEY, typeof base === 'string' ? base : JSON.stringify(base)); } // a device that has synced has a save
   const progression = createProgression(raw);
@@ -449,5 +449,102 @@ describe('nothing is counted twice', () => {
     await d.sync.syncNow();
     expect(d.base().sent).toEqual([]);
     expect(d.base().pending).toBe(true);
+  });
+});
+
+// A full device: writing the save throws, the much smaller base still fits.
+describe('the base never goes ahead of the save on disk', () => {
+  function fillable(d) {
+    const real = d.raw.setItem;
+    d.raw.full = false;
+    d.raw.setItem = (k, v) => { if (d.raw.full && k === SAVE_KEY) throw new Error('QuotaExceededError'); real(k, v); };
+    return d;
+  }
+  // The page is loaded again over the same storage: only what was written is left.
+  const reload = (srv, d) => device(srv, { storage: d.raw, petName: null, linked: false });
+  async function synced({ v11 = true } = {}) {
+    const srv = server({ v11 });
+    srv.seed({ lifetimePoints: 500, points: 500 }); srv.rev = 1;
+    const d = fillable(device(srv));
+    await d.sync.catchUp();
+    await d.sync.syncNow();
+    return { srv, d };
+  }
+  const walk = (d) => { own(d, priced[0]); d.progression.addPoints(50); };
+  const kept = (srv, d) => {
+    expect(srv.payload.save.lifetimePoints).toBeGreaterThanOrEqual(550);
+    expect(srv.payload.save.unlocked.accessories).toContain(priced[0]);
+    expect(lifetime(d)).toBeGreaterThanOrEqual(550);
+    expect(d.progression.state.unlocked.accessories).toContain(priced[0]);
+  };
+
+  it('push path: after a reload the older save is merged, not pushed over the cloud', async () => {
+    const { srv, d } = await synced();
+    d.raw.full = true;
+    walk(d);
+    expect(await d.sync.syncNow()).toMatchObject({ ok: true });
+    expect(srv.payload.save.lifetimePoints).toBe(550); // the cloud has the walk, this device's disk does not
+    d.raw.full = false;
+    const again = reload(srv, d);
+    expect(lifetime(again)).toBe(500);
+    again.progression.addPoints(1);
+    await again.sync.syncNow();
+    kept(srv, again);
+  });
+  it('the same when the next thing is the catch-up at the home screen, with the device still full at first', async () => {
+    const { srv, d } = await synced();
+    d.raw.full = true;
+    walk(d);
+    await d.sync.syncNow();
+    const again = reload(srv, d);
+    expect(await again.sync.catchUp()).toBe('deferred'); // the merged save cannot be written: nothing goes up
+    expect(srv.payload.save.lifetimePoints).toBe(550);
+    d.raw.full = false;
+    await again.sync.catchUp();
+    kept(srv, again);
+  });
+  it('merge path: a cloud that moved on with nothing new is not agreed on either', async () => {
+    const { srv, d } = await synced();
+    d.raw.full = true;
+    walk(d);
+    srv.rev += 1; // another device sent the same save again
+    srv.calls.length = 0;
+    expect(await d.sync.syncNow()).toMatchObject({ ok: true });
+    expect(srv.calls).toHaveLength(2); // merge, then the push of what was added
+    d.raw.full = false;
+    const again = reload(srv, d);
+    again.progression.addPoints(1);
+    await again.sync.syncNow();
+    kept(srv, again);
+  });
+  it('the same page goes on pushing against the right revision, and stores the base again once there is room', async () => {
+    const { srv, d } = await synced();
+    d.raw.full = true;
+    walk(d);
+    await d.sync.syncNow();
+    expect(d.base()).toMatchObject({ rev: null, pending: true, base: null }); // on disk: agreed on nothing
+    srv.calls.length = 0;
+    d.progression.addPoints(5);
+    await d.sync.syncNow();
+    expect(srv.calls.map((c) => c.baseRev)).toEqual([srv.rev - 1]); // one push, no merge
+    expect(srv.payload.save.lifetimePoints).toBe(555);
+    d.raw.full = false;
+    d.progression.addPoints(5);
+    await d.sync.syncNow();
+    expect(d.base()).toMatchObject({ rev: srv.rev, pending: false });
+    expect(d.base().base).not.toBeNull();
+  });
+  it('a server before v11: the older save is merged first as well', async () => {
+    const { srv, d } = await synced({ v11: false });
+    d.raw.full = true;
+    walk(d);
+    await d.sync.syncNow();
+    expect(srv.payload.save.lifetimePoints).toBe(550);
+    d.raw.full = false;
+    const again = reload(srv, d);
+    await again.sync.catchUp();
+    again.progression.addPoints(1);
+    await again.sync.syncNow();
+    kept(srv, again);
   });
 });

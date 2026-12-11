@@ -25,6 +25,7 @@ export const CELLS = Object.freeze({ sparrow: 0, sparrowUp: 1, pigeon: 0, pigeon
 const SIZES = Object.freeze({ sparrow: 0.46, pigeon: 0.7, cat: 0.7, catStretch: 0.9, dog: 0.95, wing: 0.5, petal: 0.11 });
 
 // 16 x 16 pixel pictures, facing right ('.' clear); the letters are PAL's colours
+/** @type {Record<string, number>} */
 const PAL = { b: 0x8a5a38, d: 0x4a3424, c: 0xe2d2b0, o: 0xe0a040, k: 0x161616, t: 0xd98a3e, s: 0xa8581e, w: 0xf2e6d0, p: 0xf2b6b0, n: 0xc0894a, e: 0x5a3418, g: 0x2a2a2a, a: 0xa87238, W: 0xffffff };
 const ART = [
   // sparrow, sparrow with wings up
@@ -101,8 +102,11 @@ void main() {
   #include <colorspace_fragment>
 }`;
 
+/** @param {{ shadows?: boolean, name?: string, rung?: number } | null | undefined} tier */
 const rungLite = (tier) => !!tier && (tier.shadows === false || tier.name === 'low' || (tier.rung ?? 0) >= 3);
+/** @param {number} v */
 const clamp01 = (v) => Math.min(1, Math.max(0, v));
+/** @param {{ x: number, z: number } | null | undefined} p @param {number} x @param {number} z @param {number} r */
 const near2 = (p, x, z, r) => !!p && (p.x - x) ** 2 + (p.z - z) ** 2 < r * r;
 
 // where the things are (the plan's own spots: the crates by the bench, the café, the butcher's side, the flowers)
@@ -128,6 +132,7 @@ const PETAL_COLOURS = [0xf8c8d8, 0xffffff, 0xf3a8c2, 0xfde6ee, 0xf8e08a];
 const BF_COLOURS = [0xf3a8c2, 0xf8d84a, 0xb8a0e8, 0xffffff];
 
 // createCreatures(scene, { reducedMotion, tier }) -> { points, update(dt, t, catPos, o), arrive(t), dispose() } | null
+/** @param {THREE.Scene} scene */
 export function createCreatures(scene, { reducedMotion = false, tier = null } = /** @type {any} */ ({})) {
   if (!scene) return null;
   const lite = rungLite(tier);
@@ -157,12 +162,15 @@ export function createCreatures(scene, { reducedMotion = false, tier = null } = 
   Object.assign(points.userData, { noCast: true, noContactShadow: true, noMerge: true });
   scene.add(points);
 
+  /** @param {number} i @param {number} x @param {number} y @param {number} z @param {number} c @param {number} s @param {number} [f] */
   const set = (i, x, y, z, c, s, f = 0) => {
     pos[i * 3] = x; pos[i * 3 + 1] = y; pos[i * 3 + 2] = z;
     cell[i] = c; size[i] = s; flip[i] = f;
   };
+  /** @param {number} i */
   const hide = (i) => { pos[i * 3 + 1] = HIDDEN; };
   const colour = new THREE.Color();
+  /** @param {number} i @param {number} hex */
   const tintOf = (i, hex) => { colour.setHex(hex); tint[i * 3] = colour.r; tint[i * 3 + 1] = colour.g; tint[i * 3 + 2] = colour.b; };
 
   // static looks (the lite rung and reduced motion draw only these)
@@ -173,6 +181,7 @@ export function createCreatures(scene, { reducedMotion = false, tier = null } = 
   for (let i = 0; i < N_PIGEON; i++) { hide(I.pg + i); size[I.pg + i] = SIZES.pigeon; cell[I.pg + i] = CELLS.pigeon; tintOf(I.pg + i, 0xb8c0d0); }
   for (let i = 0; i < N_PETAL; i++) { hide(I.pt + i); size[I.pt + i] = SIZES.petal; cell[I.pt + i] = CELLS.petal; tintOf(I.pt + i, PETAL_COLOURS[i % PETAL_COLOURS.length]); }
 
+  /** @param {number} i */
   function homeOf(i) {
     return { x: CRUMBS.x + (hash01(i, 1, SALT) - 0.5) * 2.4, z: CRUMBS.z + (hash01(i, 2, SALT) - 0.5) * 1.6 };
   }
@@ -187,6 +196,7 @@ export function createCreatures(scene, { reducedMotion = false, tier = null } = 
   let arrived = false;
   let wagBurst = -1;
 
+  /** @param {number} t @param {{ x: number, y?: number, z: number } | null} catPos @param {number} dt */
   function sparrows(t, catPos, dt) {
     for (let i = 0; i < N_SPARROW; i++) {
       const k = I.sp + i;
@@ -203,7 +213,7 @@ export function createCreatures(scene, { reducedMotion = false, tier = null } = 
         }
         continue;
       }
-      if (near2(catPos, pos[k * 3], pos[k * 3 + 2], 2.3)) {
+      if (catPos && near2(catPos, pos[k * 3], pos[k * 3 + 2], 2.3)) {
         const dx = pos[k * 3] - catPos.x, dz = pos[k * 3 + 2] - catPos.z;
         const l = Math.hypot(dx, dz) || 1;
         f.t = 0; f.dx = dx / l; f.dz = dz / l; f.x0 = pos[k * 3]; f.z0 = pos[k * 3 + 2];
@@ -213,6 +223,7 @@ export function createCreatures(scene, { reducedMotion = false, tier = null } = 
       const per = 1.2 + hash01(i, 3, SALT);
       const n = Math.floor((t + hash01(i, 4, SALT) * 7) / per);
       const ph = ((t + hash01(i, 4, SALT) * 7) / per - n) * per;
+      /** @param {number} m */
       const to = (m) => ({ x: home.x + (hash01(m, i * 7 + 5, SALT) - 0.5) * 0.9, z: home.z + (hash01(m, i * 7 + 6, SALT) - 0.5) * 0.9 });
       const a = to(n - 1), b = to(n);
       const p = clamp01((ph - (per - 0.28)) / 0.28);
@@ -222,6 +233,7 @@ export function createCreatures(scene, { reducedMotion = false, tier = null } = 
     }
   }
 
+  /** @param {number} t @param {number} part */
   function butterflies(t, part) {
     const gone = part > 0.82;
     for (let i = 0; i < N_BUTTERFLY; i++) {
@@ -252,6 +264,7 @@ export function createCreatures(scene, { reducedMotion = false, tier = null } = 
       from[j + 2] = 21.9 + (hash01(i, 14, SALT) - 0.5) * 0.5;
     }
   }
+  /** @param {number} dt */
   function arriving(dt) {
     if (arrival < 0) return;
     arrival += dt;
@@ -284,6 +297,7 @@ export function createCreatures(scene, { reducedMotion = false, tier = null } = 
     count: N,
     uniforms: mat.uniforms,
     // the pixel height of the view (the sprites are sized in metres at the camera's projection)
+    /** @param {number} h */
     setViewHeight(h) { if (Number.isFinite(h) && h > 0) mat.uniforms.uPx.value = h * 0.5; },
     // she has just come into the square: pigeons flutter up and a puff of petals rises at the gate
     arrive(t = 0) {
@@ -293,6 +307,7 @@ export function createCreatures(scene, { reducedMotion = false, tier = null } = 
     },
     get arrived() { return arrived; },
     // part: 0 morning .. 1 evening; tone: the day's tone (vec3) for the sprites' colour
+    /** @param {number} dt @param {number} t */
     update(dt, t, catPos = /** @type {{ x: number, y?: number, z: number } | null} */ (null), { part = 0.3, tone = null, dusk = false } = /** @type {any} */ ({})) {
       if (tone) mat.uniforms.uTone.value.set(tone.x, tone.y, tone.z);
       if (!lowFx) {

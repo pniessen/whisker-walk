@@ -1,5 +1,7 @@
 # The Stone Windows: an Arches-inspired world (design only, 2026-12-10)
 
+> **Replaced (2026-12-10)** by [one red-rock desert world](2026-12-10-red-rock-desert-design.md), where this is zone 2. Do not build from this on its own.
+
 Lane E7 (future world planning), job `world-plan-arches`. Docs only: nothing in `src/`, `features/`, `scripts/` or `test/` changes. The owner asked for an "Arches" national-park-inspired area on 2026-12-10, one of three American-landscape ideas designed together (`world-plan-yosemite`, `world-plan-desert-southwest`, this one). Players: two children; gentle, no fail screen, no way to be stuck. Tags: **[E]** read in code or a doc this session (file named), **[J]** my judgment, **(est.)** an estimate. Pictures: `tools/verify/arches-mockups/{plan,bowl,fins,lead,pools,arrival,phone}.png` (gitignored; page `tools/verify/verify-arches-mockups.html`, drawn with `scripts/record-page.mjs`). They are flat 2D paintings of composition and size, not the game's renderer or final art; no real arch, panel or logo is copied.
 
 **Working name: "The Stone Windows"** (placeholder; the owner picks). The real park's name, its Park Service marks and its arch names stay out of the game: the real name appears only on a postcard line, if at all (`docs/research/2026-12-08-world-landmarks-pack.md:5-7,189`, rule 4). One more reason to keep the arch names off signs: the best-known freestanding arch is a state emblem used on licence plates (recollection, **check**), so ours is an unnamed made-up shape.

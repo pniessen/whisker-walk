@@ -1,3 +1,4 @@
+import { eachRow } from './helpers/eachrow.js';
 import { describe, it, expect, vi, afterEach, beforeAll, afterAll } from 'vitest';
 import * as THREE from 'three';
 
@@ -347,8 +348,7 @@ describe('buildMapLayer', () => {
     expect(flatFootprints(scene).filter(onLedge)).toHaveLength(0);
   });
 
-  for (const areaId of ['park', 'neighborhood', 'seaside', 'docks', 'woods', 'river', 'moor', 'pines', 'farm', 'fair', 'roofs', 'market']) {
-    it(`buildMapLayer on ${areaId} has no rock, the flat paths, and paints exactly as before`, () => {
+  it(`every map: buildMapLayer has no rock, the flat paths, and paints exactly as before`, () => eachRow(['park', 'neighborhood', 'seaside', 'docks', 'woods', 'river', 'moor', 'pines', 'farm', 'fair', 'roofs', 'market'], String, (areaId) => {
       const { scene, areaData } = built(areaId);
       const layer = buildMapLayer(areaData, scene);
       expect(layer.rock).toEqual([]);
@@ -364,18 +364,15 @@ describe('buildMapLayer', () => {
       expect(canvas.ops.some((o) => o.fillStyle === '#3a3028')).toBe(false);
       const islands = layer.water.some((w) => (w.islands ?? []).length > 0);
       expect(canvas.ops.filter((o) => o.op === 'clip')).toHaveLength(islands ? 3 : 1);
-    });
-  }
+    }), 120000);
 
-  for (const areaId of ['park', 'neighborhood', 'seaside', 'docks', 'farm', 'fair']) {
-    it(`buildMapLayer on ${areaId} returns blocks with r >= 1`, () => {
+  it(`every map: buildMapLayer returns blocks with r >= 1`, () => eachRow(['park', 'neighborhood', 'seaside', 'docks', 'farm', 'fair'], String, (areaId) => {
       const { scene, areaData } = built(areaId);
       const layer = buildMapLayer(areaData, scene);
       expect(layer.blocks.length).toBeGreaterThan(0);
       for (const b of layer.blocks) expect(b.r).toBeGreaterThanOrEqual(1);
       expect(layer.ground).toMatch(/^#[0-9a-f]{6}$/);
-    });
-  }
+    }), 120000);
 });
 
 describe('createMinimap', () => {
