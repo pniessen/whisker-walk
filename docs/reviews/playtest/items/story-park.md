@@ -1,0 +1,23 @@
+# story-park: The Blackbirds' Tree (day 1 and what follows it the same day) (park)
+
+## Run 1, 2026-12-11: stuck
+
+Job watched: `story-park`. Player: claude-sonnet-5-5 with only the screen, its words and sound captions. The job was NOT finished.
+
+Player actions: 34. 
+
+### Steps
+
+| Step | What it asks | Result | Actions |
+|---|---|---|---|
+| 1 | Find the trouble: walk up to whoever needs help, so the job starts | done unaided | 9 |
+| 2 | The story's next step | not finished when the session ended | 25 |
+
+### Barriers
+
+#### Barrier 1: step 2, The story's next step
+- The player believed: The bird might tell me what to do with the feather if I say hello.
+- The player saw: I got the downy feather. The blackbird is flapping right in front of me.
+- Last tries: hold w 1, turn right 140, hold w 4, turn right 30, hold w 2.5, hold w+d 1, turn left 35, hold w+space 0.8, press e, press v
+- The judge could not move the game past this step.
+- Picture: ![barrier 1](../pictures/story-park-step2.jpg)
