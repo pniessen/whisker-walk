@@ -94,6 +94,114 @@
    ],
    "pageErrors": [],
    "error": null
+  },
+  {
+   "n": 2,
+   "date": "2026-12-11",
+   "result": "stuck",
+   "stuck": [
+    0,
+    2,
+    3,
+    5
+   ],
+   "why": "",
+   "done": true,
+   "actions": 111,
+   "steps": [
+    {
+     "step": 0,
+     "kind": "find",
+     "result": "blocked",
+     "actions": 25
+    },
+    {
+     "step": 1,
+     "kind": "listen",
+     "result": "unaided",
+     "actions": 6
+    },
+    {
+     "step": 2,
+     "kind": "sneak",
+     "result": "blocked",
+     "actions": 25
+    },
+    {
+     "step": 3,
+     "kind": "carry",
+     "result": "blocked",
+     "actions": 25
+    },
+    {
+     "step": 4,
+     "kind": "carry",
+     "result": "unaided",
+     "actions": 1
+    },
+    {
+     "step": 5,
+     "kind": "reach",
+     "result": "blocked",
+     "actions": 25
+    }
+   ],
+   "barriers": [
+    {
+     "step": 0,
+     "kind": "find",
+     "meant": null,
+     "think": "Marlo has to be somewhere. There's a gold star ahead.",
+     "see": "Camera away.",
+     "screen": "WORDS ON THE SCREEN:\n- 527\n- The Reef\n- ○ Dig up a treasure\n- Stand still to sniff. Follow the paw prints. Dig!\n- ○ Take 2 photos — 0/2\n- ○ Visit 2 special places — 0/2\n- ←↑↓→/WASD swim · hold Space to float up · E do it · V meow · C photo · Esc pause\n- Marlo’s errand of the day: go and see him.\n- 🦘\n- 🌊\n- 👃\n- 🐱\n\nSOUNDS SINCE YOUR LAST TURN:\n- a soft chime (faint, to your left)",
+     "tries": "turn right 35, hold w 1.5, hold w 2, turn left 90, press c, click click to snap, press enter, click Point at an animal. Click., press c, turn left 180",
+     "picture": "reef-camera-step1.jpg",
+     "gate": [],
+     "holding": null,
+     "otherJob": null
+    },
+    {
+     "step": 2,
+     "kind": "sneak",
+     "meant": "Sneak slowly round to the side of the octopus.",
+     "think": "I should go in a wide circle to a real side, away from the wedge.",
+     "see": "Octopus on my right with its light wedge. Fish bubbles around me when I stand.",
+     "screen": "WORDS ON THE SCREEN:\n- 555\n- The Reef\n- Something is flashing by the octopus. It looks like a diver's camera!\n- Sneak slowly round to the side of the octopus.\n- 📸\n- ○\n- ○\n- ○\n- ○\n- Ride the seal\n- ←↑↓→/WASD swim · hold Space to float up · E do it · V meow · C photo · Esc pause\n- 🦘\n- 🌊\n- 👃\n- 🐱\n\nSOUNDS SINCE YOUR LAST TURN:\n- a whisker ping (×6)",
+     "tries": "hold shift+a 4, hold shift+w 3, turn right 100, hold shift+w+a 4, turn right 60, hold shift+w 4, turn left 90, hold shift+w+d 4, turn left 70, hold shift+w 3",
+     "picture": "reef-camera-step3.jpg",
+     "gate": [],
+     "holding": null,
+     "otherJob": null
+    },
+    {
+     "step": 3,
+     "kind": "carry",
+     "meant": "{Act} to pick up the glass. Take it to the octopus.",
+     "think": "Step toward it, away from the seal.",
+     "see": "The seal hangs on the right. The purple bit on the floor is just left of me.",
+     "screen": "WORDS ON THE SCREEN:\n- 560\n- The Reef\n- Something is flashing by the octopus. It looks like a diver's camera!\n- Press E to pick up the glass. Take it to the octopus.\n- 📸\n- 🤫\n- ○\n- ○\n- ○\n- E — pick up the piece of sea glass\n- ←↑↓→/WASD swim · hold Space to float up · E do it · V meow · C photo · Esc pause\n- 🦘\n- 🌊\n- 👃\n- 🐱\n\nSOUNDS SINCE YOUR LAST TURN:\n- (none)",
+     "tries": "turn left 40, hold w 1.5, turn right 180, hold w 2.5, hold space+w 3, hold space+w 4, hold s 0.5, wait 3, wait 3, hold a 0.3",
+     "picture": "reef-camera-step4.jpg",
+     "gate": [],
+     "holding": null,
+     "otherJob": null
+    },
+    {
+     "step": 5,
+     "kind": "reach",
+     "meant": "Hold jump to float up to the divers.",
+     "think": "Aim at them.",
+     "see": "The diver with bubbles is ahead and a bit right.",
+     "screen": "WORDS ON THE SCREEN:\n- 565\n- The Reef\n- Something is flashing by the octopus. It looks like a diver's camera!\n- Hold jump to float up to the divers.\n- 📸\n- 🤫\n- 🔷\n- 📷\n- ○\n- E — put the camera down\n- ←↑↓→/WASD swim · hold Space to float up · E do it · V meow · C photo · Esc pause\n- 🦘\n- 🌊\n- 👃\n- 🐱\n\nSOUNDS SINCE YOUR LAST TURN:\n- a whisker ping (×2)",
+     "tries": "hold space+w 0.7, hold space 4, hold space+w 1, hold space 4, hold space+w 3.5, hold space+w 4, turn right 175, hold space+w 4, hold space+w 4, turn right 20",
+     "picture": "reef-camera-step6.jpg",
+     "gate": [],
+     "holding": "reef-camera",
+     "otherJob": null
+    }
+   ],
+   "pageErrors": [],
+   "error": null
   }
  ]
 }
