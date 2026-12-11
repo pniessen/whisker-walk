@@ -8,25 +8,30 @@ import { dotTexture } from './snowvilleparts.js';
 import { SHARED } from './snowvillealive.js';
 import { carolChime, villageBell, sleighBells, chimeClock } from './snowvillesound.js';
 
+/** @param {number} n */
 const hash = (n) => { const x = Math.sin(n * 127.1 + 311.7) * 43758.5453; return x - Math.floor(x); };
 const TAU = Math.PI * 2;
+/** @param {number} u */
 const sm = (u) => (u <= 0 ? 0 : u >= 1 ? 1 : u * u * (3 - 2 * u));
 export const FEST = Object.freeze({ scale: Object.freeze({ high: 1, low: 0.6, lite: 0.3 }), from: 17, to: 22.5, fade: 6, burstNear: 10, lane: Object.freeze({ z0: 25, step: 2.6, spans: 6, y: 3.0 }), rise: 30 });
 
 /** Is the festival on? The evenings 17:00 to 22:30 of 18-24 December and 31 December - 1 January. Pure (`now` is a Date). */
+/** @param {Date} now */
 export function festivalAt(now) {
   const m = now.getMonth(); const d = now.getDate(); const h = now.getHours() + now.getMinutes() / 60;
   return h >= FEST.from && h < FEST.to && ((m === 11 && ((d >= 18 && d <= 24) || d === 31)) || (m === 0 && d === 1));
 }
-const rgb = (h, s, v) => { const f = (n) => v * (1 - s * Math.max(0, Math.min(1, Math.abs(((h * 6 + n) % 6) - 3) - 1))); return [f(5), f(3), f(1)]; };
+/** @param {number} h @param {number} s @param {number} v */
+const rgb = (h, s, v) => { const f = /** @param {number} n */ (n) => v * (1 - s * Math.max(0, Math.min(1, Math.abs(((h * 6 + n) % 6) - 3) - 1))); return [f(5), f(3), f(1)]; };
 const WARM = [[1, 0.5, 0.12], [1, 0.66, 0.22], [1, 0.38, 0.2], [1, 0.8, 0.4]];
 const STONE = /** @type {{ x: number, z: number }[]} */ ([P.COTTAGES.find((c) => c.id === 'baker'), P.COTTAGES.find((c) => c.id === 'east1'), P.COTTAGES.find((c) => c.id === 'west2'), P.POND]).map((o) => [o.x, o.z]);
 
+/** @param {{ scene: import('three').Object3D, audio?: { isMuted?: () => boolean } | null, rung?: string, motion?: boolean, now?: Date | null, force?: boolean }} o */
 export function createFestival({ scene, audio = /** @type {{ isMuted?: () => boolean } | null} */ (null), rung = 'high', motion = true, now = null, force = false }) {
   const on = force || festivalAt(now ?? new Date());
   const st = { on, k: 0, t0: -1, burst: -1, bursts: 0, lit: /** @type {number[]} */ ([]), nextSound: 6, sounds: 0 };
   if (!on) return { active: false, state: st, points: null, step() {}, dispose() {} };
-  const K = FEST.scale[rung]; const n = (full) => Math.max(1, Math.round(full * K));
+  const K = FEST.scale[/** @type {'high' | 'low' | 'lite'} */ (rung)]; const n = /** @param {number} full */ (full) => Math.max(1, Math.round(full * K));
   const L = FEST.lane; const spans = Math.max(3, Math.round(L.spans * (K < 1 ? 0.7 : 1))); const perSpan = K < 0.5 ? 2 : 4;
   const nLane = spans * perSpan; const nUp = n(32) * 2; const nIce = n(12); const nTree = n(20); const nBurst = n(26); const burstGold = deco([1, 0.85, 0.5], [1, 0.65, 0.85]); const nCocoa = n(10);
   const o = { lane: 0, up: nLane * 2, ice: nLane * 2 + nUp, tree: nLane * 2 + nUp + nIce, burst: nLane * 2 + nUp + nIce + nTree, cocoa: nLane * 2 + nUp + nIce + nTree + nBurst };
@@ -39,10 +44,13 @@ export function createFestival({ scene, audio = /** @type {{ isMuted?: () => boo
   const pts = new THREE.Points(geo, mat); pts.name = 'snowville:fest'; pts.frustumCulled = false; pts.renderOrder = 8;
   Object.assign(pts.userData, { noCast: true, noContactShadow: true, noMerge: true });
   scene.add(pts);
+  /** @param {number} i @param {number} x @param {number} y @param {number} z @param {number[]} c @param {number} a @param {number} s */
   const set = (i, x, y, z, c, a, s) => { pos[i * 3] = x; pos[i * 3 + 1] = y; pos[i * 3 + 2] = z; col[i * 4] = c[0]; col[i * 4 + 1] = c[1]; col[i * 4 + 2] = c[2]; col[i * 4 + 3] = a; scl[i] = a > 0.01 ? s : 0; };
   const F = P.SQUARE_FIR; const S = P.STALL;
+  /** @param {number} k */
   const say = (k) => { try { if (audio && !audio.isMuted?.()) { chimeClock.t = k; carolChime(audio, 20 + st.sounds); villageBell(audio, 3 + st.sounds, 0.25); sleighBells(audio, 30 + st.sounds, 0.4); } } catch { /* optional */ } };
 
+  /** @param {number} dt @param {number} t @param {{ x: number, z: number } | null | undefined} cat */
   function step(dt, t, cat) {
     if (!cat) return;
     if (st.t0 < 0) st.t0 = t;
