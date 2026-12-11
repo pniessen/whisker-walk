@@ -92,6 +92,98 @@
    ],
    "pageErrors": [],
    "error": null
+  },
+  {
+   "n": 2,
+   "date": "2026-12-11",
+   "result": "stuck",
+   "stuck": [
+    2,
+    3
+   ],
+   "why": "",
+   "done": true,
+   "actions": 96,
+   "steps": [
+    {
+     "step": 0,
+     "kind": "find",
+     "result": "unaided",
+     "actions": 6
+    },
+    {
+     "step": 1,
+     "kind": "story",
+     "result": "confused",
+     "actions": 17
+    },
+    {
+     "step": 2,
+     "kind": "story",
+     "result": "blocked",
+     "actions": 25
+    },
+    {
+     "step": 3,
+     "kind": "story",
+     "result": "blocked",
+     "actions": 25
+    },
+    {
+     "step": 4,
+     "kind": "story",
+     "result": "unaided",
+     "actions": 1
+    },
+    {
+     "step": 5,
+     "kind": "story",
+     "result": "confused",
+     "actions": 16
+    },
+    {
+     "step": 6,
+     "kind": "story",
+     "result": "unaided",
+     "actions": 2
+    },
+    {
+     "step": 7,
+     "kind": "story",
+     "result": "unaided",
+     "actions": 0
+    }
+   ],
+   "barriers": [
+    {
+     "step": 2,
+     "kind": "story",
+     "meant": null,
+     "think": "Watch where she goes or looks.",
+     "see": "Waiting for Lumi to show.",
+     "screen": "WORDS ON THE SCREEN:\n- 566\n- The Crystal Cave\n- ○ Take 2 photos — 0/2\n- Press C. Point at an animal. Click.\n- ✓ Visit 2 special places — 2/2\n- ○ Dig up a treasure\n- 🏠\n- Press Esc when you want to go home.\n- ←↑↓→/WASD move · Space jump · E do it · V meow · C photo · Esc pause\n- Find the sky spark stone: across the Blue Pool to the east. Hop or stroll round.\n- 🦘\n- 🌊\n- 👃\n- 🐱\n\nSOUNDS SINCE YOUR LAST TURN:\n- a whisker ping",
+     "tries": "wait 3, wait 4, wait 4, press e, press v, hold w 2, turn right 20, hold w 2, press v, wait 2",
+     "picture": "story-crystal-step3.jpg",
+     "gate": [],
+     "holding": null,
+     "otherJob": null
+    },
+    {
+     "step": 3,
+     "kind": "story",
+     "meant": null,
+     "think": "Great crystals have a light beam, I think.",
+     "see": "A tall bright gold light at the left edge.",
+     "screen": "WORDS ON THE SCREEN:\n- 518\n- The Crystal Cave\n- ○ Visit 2 special places — 1/2\n- Go to a ☆ on the map.\n- ○ Pick up 2 treasures — 0/2\n- ○ Dig up a treasure\n- ←↑↓→/WASD move · Space jump · E do it · V meow · C photo · Esc pause\n- Take the spark stone to the great Gold crystal (10 m).\n- 🦘\n- 🌊\n- 👃\n- 🐱\n\nSOUNDS SINCE YOUR LAST TURN:\n- (none)",
+     "tries": "wait 1, turn left 120, hold w 3, turn left 80, hold w 1.5, press e, turn left 105, hold w 1.2, turn right 150, turn left 50",
+     "picture": "story-crystal-step4.jpg",
+     "gate": [],
+     "holding": null,
+     "otherJob": null
+    }
+   ],
+   "pageErrors": [],
+   "error": null
   }
  ]
 }
