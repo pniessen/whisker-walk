@@ -5,6 +5,7 @@
 // =============================================================================
 import { registerStepFx, registerActor } from '../kindslive.js';
 import { registerEnding } from '../shared.js';
+import { stayWith, shotView } from '../stay.js';
 import { buildPool } from '../fx.js';
 import { createCritterActor } from '../actors.js';
 import { makeOwl, makeFrog, featherMesh } from './pinesprops.js';
@@ -89,26 +90,80 @@ const hush = {
 const make = (/** @type {import('../../types/jobs.js').EndingCtx} */ ctx, /** @type {string} */ who, /** @type {PlaceOpts} */ opts) => ctx.cast?.adopt?.(who) ?? makeDuck(ctx.actorCtx, opts);
 const SIDE_2 = Object.freeze({ x: NEST.x - 1.6, z: NEST.z - 0.6 });
 const SIDE_3 = Object.freeze({ x: NEST.x - 1.8, z: NEST.z + 1.2 });
+const SINK = 0.14, MUM_SIZE = 3.4, YELLOW = 0xf6d54a;
+// where she waddles once it has hatched: small turns beyond the nest from the camera (view: shotView), so her big body never hides the duckling
+const roundOf = (/** @type {XZ} */ view) => [[0.9, 0.5], [0.4, 1.0], [-0.9, 0.4], [-0.4, 0.9]].map(([side, back]) => ({ x: NEST.x - view.z * side - view.x * back, z: NEST.z + view.x * side - view.z * back }));
+
+// the egg hatches: two bits of shell and a small yellow duckling
+function hatch(/** @type {EndingCtx} */ ctx) {
+  const shell = new THREE.Group();
+  shell.userData.noMerge = true;
+  const y = gy(ctx, NEST.x, NEST.z);
+  for (const side of [-1, 1]) {
+    const m = new THREE.Mesh(boxGeo(0.16, 0.07, 0.14), litMaterial(0xf4efe0));
+    m.position.set(NEST.x + side * 0.15, y + 0.05, NEST.z); m.rotation.z = side * 0.6; m.castShadow = false; m.userData.noCast = true; shell.add(m);
+  }
+  ctx.scene.add(shell);
+  const kid = makeDuck(ctx.actorCtx, { at: { x: NEST.x, z: NEST.z }, scale: 1.5 });
+  kid.group.name = 'job-duckling';
+  const bill = /** @type {import('three').Mesh} */ (kid.group.children.at(-2));
+  kid.group.traverse((/** @type {import('three').Object3D} */ o) => { const m = /** @type {import('three').Mesh} */ (o); if (m.isMesh && m !== bill) m.material = litMaterial(YELLOW); });
+  return { kid, dispose() { ctx.scene.remove(shell); kid.dispose?.(); } };
+}
+
+// She walks onto the egg, settles low, rocks and fluffs over it while the others gather; then she makes room, it hatches, and the duckling follows her about. Reduced motion: hatched, sitting by her.
 function nestEnding(/** @type {EndingCtx} */ ctx) {
   const { reduced } = ctx;
-  const mum = make(ctx, 'mum', { at: NEST_MUM, scale: 3.4 });
+  const mum = make(ctx, 'mum', { at: NEST_MUM, scale: MUM_SIZE });
   const two = make(ctx, 'duck2', { at: { x: NEST.x - 3, z: NEST.z - 2.6 }, scale: 2.6 });
   const three = make(ctx, 'duck3', { at: { x: NEST.x - 3.6, z: NEST.z - 0.4 }, scale: 2.6 });
-  mum.faceTo(NEST); mum.sit();
-  if (reduced) for (const [d, p] of /** @type {[import('../../types/jobs.js').PlacedActor, import('../../types/jobs.js').XZ][]} */ ([[two, SIDE_2], [three, SIDE_3]])) { d.group.position.set(p.x, gy(ctx, p.x, p.z), p.z); d.faceTo(NEST); }
-  else { two.walkTo(SIDE_2, 1.6); three.walkTo(SIDE_3, 1.6); }
-  let t = 0, cheered = false;
+  const egg = ctx.cast?.adopt?.('egg') ?? null;
+  const items = ctx.session.carry?.items;
+  const view = shotView(ctx, NEST, { dist: 3.2, height: 1.4 }), ROUND = roundOf(view);
+  let t = 0, cheered = false, young = /** @type {ReturnType<typeof hatch> | null} */ (null), aside = false, turn = 0, next = 0, base = /** @type {number | null} */ (null);
+  if (dist2(mum.group.position, NEST) > 4) mum.group.position.set(NEST_MUM.x, gy(ctx, NEST_MUM.x, NEST_MUM.z), NEST_MUM.z); // (a partner's last step: she never walked here on this screen)
+  const born = () => { items?.take?.(EGG_ID); young = hatch(ctx); mum.call(); ctx.cues?.play('squeak', NEST, { loop: false, volume: 0.6 }); };
+  if (reduced) {
+    for (const [d, p] of /** @type {[import('../../types/jobs.js').PlacedActor, XZ][]} */ ([[mum, ROUND[0]], [two, SIDE_2], [three, SIDE_3]])) { d.group.position.set(p.x, gy(ctx, p.x, p.z), p.z); d.faceTo(NEST); }
+    born(); mum.sit(); aside = true;
+    young?.kid.group.position.set(NEST.x + 0.2, gy(ctx, NEST.x, NEST.z), NEST.z + 0.2);
+  } else { mum.walkTo(NEST, 0.9); two.walkTo(SIDE_2, 1.6); three.walkTo(SIDE_3, 1.6); }
+  const life = (/** @type {number} */ dt) => {
+    t += dt;
+    if (!cheered && (reduced || (dist2(two.group.position, SIDE_2) < 0.2 && dist2(three.group.position, SIDE_3) < 0.2))) {
+      cheered = true; mum.call(); two.call(); three.call(); two.faceTo(NEST); three.faceTo(NEST);
+      ctx.cues?.play('chime', NEST, { loop: false, volume: 0.6 });
+    }
+    mum.update(dt); two.update(dt); three.update(dt); egg?.update(dt);
+    if (reduced) return;
+    const on = !aside && t > 1.2 && dist2(mum.group.position, NEST) < 0.2; // settled over the egg
+    if (on) {
+      base ??= mum.group.position.y;
+      mum.group.position.y = (base ?? 0) - SINK;
+      mum.group.rotation.z = 0.09 * Math.sin(t * 5); // she rocks the egg under her
+      const puff = 1 + 0.08 * Math.max(0, Math.sin(t * 7));
+      mum.group.scale.set(MUM_SIZE * puff, MUM_SIZE, MUM_SIZE * puff); // and fluffs
+      if (t > next) { next = t + 1; mum.call(); ctx.cues?.play('call', NEST, { loop: false, volume: 0.5 }); }
+    }
+    if (!aside && t > 3.4) {
+      aside = true; next = t + 1.6;
+      if (base !== null) mum.group.position.y = base;
+      mum.group.rotation.z = 0; mum.group.scale.setScalar(MUM_SIZE);
+      mum.walkTo(ROUND[0], 0.8);
+    }
+    if (aside && !young && t > 4.4) born();
+    if (!young) return;
+    mum.faceTo(young.kid.group.position);
+    if (t > next + 2) { next = t + 2; turn = (turn + 1) % ROUND.length; mum.walkTo(ROUND[turn], 0.5); mum.call(); young.kid.call(); }
+    const m = mum.group.position, k = young.kid.group.position;
+    if (t > 5.2 && dist2(k, m) > 0.75) young.kid.walkTo({ x: m.x, z: m.z }, 0.7);
+    else young.kid.sit();
+    young.kid.update(dt);
+  };
   return {
-    update(/** @type {number} */ dt) {
-      t += dt;
-      if (!cheered && (reduced || (dist2(two.group.position, SIDE_2) < 0.2 && dist2(three.group.position, SIDE_3) < 0.2))) {
-        cheered = true; mum.call(); two.call(); three.call(); two.faceTo(NEST); three.faceTo(NEST);
-        ctx.cues?.play('chime', NEST, { loop: false, volume: 0.6 });
-      }
-      mum.update(dt); two.update(dt); three.update(dt);
-      return t >= 2.6;
-    },
-    dispose() { mum.dispose?.(); two.dispose?.(); three.dispose?.(); },
+    stay: stayWith(ctx, { at: NEST, view, tick: life, voice: 'call', every: 4, lift: 0.9, dist: 3.2, height: 1.4, seconds: 7 }),
+    update(/** @type {number} */ dt) { life(dt); return t >= 2.6; },
+    dispose() { young?.dispose(); mum.dispose?.(); two.dispose?.(); three.dispose?.(); egg?.dispose?.(); },
   };
 }
 
@@ -144,7 +199,9 @@ function owlEnding(/** @type {EndingCtx} */ ctx) {
   ctx.sparkle?.show('owl-stone', { x: STONES_SPOT.x, y: gy(ctx, STONES_SPOT.x, STONES_SPOT.z) + 0.2, z: STONES_SPOT.z });
   ctx.cues?.play('chime', STONES_SPOT, { loop: false, volume: 0.6 });
   let t = 0, hooted = false;
+  const perch = owl?.group?.position ?? { x: OWL_AT.x, y: 2, z: OWL_AT.z };
   return {
+    stay: stayWith(ctx, { at: perch, actors: [owl], tick: (_, s) => glow.update(s), voice: 'call', every: 5, lift: 0.6, dist: 3.4, height: 0.2 }),
     update(/** @type {number} */ dt) {
       t += dt;
       glow.update(t);
@@ -207,8 +264,11 @@ function choirEnding(/** @type {EndingCtx} */ ctx) {
   const frog = ctx.cast?.adopt?.('frog') ?? makeFrog(ctx.actorCtx, { at: FROG_WAY[FROG_WAY.length - 1] });
   const others = FROG_CHOIR.map((p) => makeFrog(ctx.actorCtx, { at: p, scale: 2.6 }));
   for (const o of others) o.faceTo(STONE_PERCH);
-  let t = 0, next = 0, n = 0;
+  let t = 0, next = 0, n = 0, hushed = true;
+  const back = () => { if (!hushed) return; hushed = false; unhushFrogs(/** @type {import('../../types/jobs.js').JobSession} */ (session)); }; // the Pines' own frogs, once
   return {
+    // the choir goes on: they hop and bloop together every few seconds
+    stay: stayWith(ctx, { at: STONE_PERCH, actors: [frog, ...others], settle: back, cheer: () => { for (const who of [frog, ...others]) who.act('hop'); }, voice: 'bubble', every: 3, lift: 0.7, dist: 3.4, height: 1.4 }),
     update(/** @type {number} */ dt) {
       t += dt;
       if (t >= next && n < 3) { next += 0.45; const who = [frog, ...others][n]; who.act('hop'); ctx.cues?.play(['bubble', 'squeak', 'chime'][n], who.group.position, { loop: false, volume: 0.6 }); n++; }
@@ -216,7 +276,7 @@ function choirEnding(/** @type {EndingCtx} */ ctx) {
       frog.update(dt); for (const o of others) o.update(dt);
       return t >= 2.6;
     },
-    dispose() { unhushFrogs(/** @type {import('../../types/jobs.js').JobSession} */ (session)); frog.dispose(); for (const o of others) o.dispose(); },
+    dispose() { back(); frog.dispose(); for (const o of others) o.dispose(); },
   };
 }
 

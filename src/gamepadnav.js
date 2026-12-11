@@ -34,6 +34,13 @@ export function topLayer(doc) {
   return doc.getElementById('homebase');
 }
 
+// The walk-around map (src/worldwalk/, root class .wwm) is the top layer: its own input already walks her with the left stick.
+/** @param {Document} doc */
+export function walkMapIsTop(doc) {
+  const layer = topLayer(doc);
+  return !!layer && (!!layer.classList?.contains?.('wwm') || !!layer.querySelector?.('.wwm'));
+}
+
 // Visible, enabled things inside `layer` the pad can land on, in DOM order.
 export function candidates(layer) {
   return [...layer.querySelectorAll(FOCUSABLE)].filter((el) => {

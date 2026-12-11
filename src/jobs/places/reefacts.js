@@ -7,9 +7,11 @@
 // =============================================================================
 import { registerActor, registerStepFx } from '../kindslive.js';
 import { registerEnding } from '../shared.js';
+import { stayWith } from '../stay.js';
 import { pillar } from '../../cuesigns.js';
 import { createAdoptActor } from '../actors.js';
 import { buildItemMesh } from '../itemmeshes.js';
+import { buildPool } from '../fx.js';
 import { THREE } from '../tools.js';
 import { bake, prismTris, glowMesh, freeProp } from './docksprops.js';
 import { DEN, MOUTH, CAMERA_AT, HATCH_SCALE, HATCH_LIFT, HATCH_HOME, SELA_HOME, SELA_LIFT, SCHOOL_LIFT, LANTERNS, LANTERN_MID, DIVER_PIN, OFFSHORE, LURE_ROUTE, DIVER_FROM, TRAIL_FROM } from './reefdata.js';
@@ -38,13 +40,17 @@ const hooksOf = (/** @type {JobKit} */ k) => k?.scene?.userData?.reefJob ?? null
 const gy = (/** @type {import('../../types/jobs.js').Grounded} */ k, /** @type {number} */ x, /** @type {number} */ z) => (k?.groundY ? k.groundY(x, z) : 0);
 const findGroup = (/** @type {import('three').Scene} */ scene, /** @type {string} */ name) => { let g = /** @type {import('three').Object3D | null} */ (null); scene?.traverse?.((/** @type {JobNode} */ o) => { if (!g && o.isGroup && o.name === name) g = o; }); return /** @type {import('three').Object3D | null} */ (g); };
 
+// An octahedron's corners and eight faces; gem is its triangles at radius r (the cue marks' pointed lantern column).
+const OCT_V = [[1, 0, 0], [-1, 0, 0], [0, 1, 0], [0, -1, 0], [0, 0, 1], [0, 0, -1]];
+const OCT_F = [[0, 2, 4], [4, 2, 1], [1, 2, 5], [5, 2, 0], [4, 3, 0], [1, 3, 4], [5, 3, 1], [0, 3, 5]];
+const gem = (/** @type {number} */ r) => OCT_F.map((f) => f.map((i) => OCT_V[i].map((x) => x * r)));
+
 // A soft round blob's triangles (an octahedron split once: 32 triangles), radius r: a flash, an ink cloud, a glint.
 function blob(/** @type {number} */ r) {
-  const v = [[1, 0, 0], [-1, 0, 0], [0, 1, 0], [0, -1, 0], [0, 0, 1], [0, 0, -1]];
   const mid = (/** @type {number[]} */ a, /** @type {number[]} */ b2) => { const m = [(a[0] + b2[0]) / 2, (a[1] + b2[1]) / 2, (a[2] + b2[2]) / 2]; const l = Math.hypot(...m); return m.map((x) => x / l); };
   const out = [];
-  for (const f of [[0, 2, 4], [4, 2, 1], [1, 2, 5], [5, 2, 0], [4, 3, 0], [1, 3, 4], [5, 3, 1], [0, 3, 5]]) {
-    const [a, b2, c] = f.map((i) => v[i]);
+  for (const f of OCT_F) {
+    const [a, b2, c] = f.map((i) => OCT_V[i]);
     const ab = mid(a, b2), bc = mid(b2, c), ca = mid(c, a);
     out.push([a, ab, ca], [ab, b2, bc], [ca, bc, c], [ab, bc, ca]);
   }
@@ -446,7 +452,7 @@ const lanterns = {
   enter(/** @type {JobKit} */ k, /** @type {JobStep} */ step, /** @type {StepHandle} */ h) {
     // a big halo on each coral's orb and a tall column over it, in its own colour: dim while dark, a big pulse when it is its turn (seen from far off)
     const marks = LANTERNS.map((p, i) => {
-      const halo = glowMesh(blob(1.3), HALO[i], 0.12), column = glowMesh(k.cue ? /** @type {number[][][]} */ (/** @type {unknown} */ (new THREE.OctahedronGeometry(0.7))) : blob(0.5), HALO[i], 0.1);
+      const halo = glowMesh(blob(1.3), HALO[i], 0.12), column = glowMesh(k.cue ? gem(0.7) : blob(0.5), HALO[i], 0.1);
       column.scale.set(1, k.cue ? 1.4 : 9, 1); halo.material.fog = false; column.material.fog = false;
       const y = gy(k, p.x, p.z);
       halo.position.set(p.x, y + 3.4, p.z); column.position.set(p.x, y + 5, p.z);
@@ -492,7 +498,17 @@ function hatchlingEnding(/** @type {EndingCtx} */ ctx) {
   let t = 0, tucked = false;
   if (ctx.reduced) { kid?.group.position.set(under.x, gy(k, under.x, under.z) + 0.55, under.z); sela?.sit?.(); }
   else { kid?.walkTo(under, 2.4); sela?.act?.('stand'); sela?.lookAt?.(kid?.group?.position ?? HATCH_HOME); }
+  let lap = 0, next = 0;
+  // after the first swim the two circle slowly together, a little way out
+  const swim = (/** @type {number} */ _, /** @type {number} */ s) => {
+    if (ctx.reduced || s < next) return;
+    next = s + 3.5; lap += 1;
+    const x = OFFSHORE.x + Math.cos(lap * 1.5) * 1.4, z = OFFSHORE.z + Math.sin(lap * 1.5) * 1.1;
+    sela?.walkTo?.({ x, z }, 0.9); kid?.walkTo?.({ x: x + 0.45, z: z + 0.25 }, 1.1);
+  };
+  const mid = { x: (SELA_HOME.x + OFFSHORE.x) / 2, z: (SELA_HOME.z + OFFSHORE.z) / 2 };
   return {
+    stay: stayWith(ctx, { at: ctx.reduced ? SELA_HOME : mid, actors: [sela, kid], tick: swim, voice: 'bubble', every: 5, lift: 1.4, dist: 7, height: 3 }),
     update(/** @type {number} */ dt) {
       t += dt;
       sela?.update?.(dt); kid?.update?.(dt);
@@ -500,7 +516,7 @@ function hatchlingEnding(/** @type {EndingCtx} */ ctx) {
       if (!tucked && t > 0.9) { tucked = true; sela?.walkTo?.(OFFSHORE, 1.9); kid?.walkTo?.({ x: OFFSHORE.x + 0.4, z: OFFSHORE.z + 0.2 }, 1.9); } // tucked in: off they swim
       return false;
     },
-    dispose() { kid?.dispose?.(); },
+    dispose() { kid?.dispose?.(); sela?.dispose?.(); },
   };
 }
 
@@ -508,7 +524,7 @@ function hatchlingEnding(/** @type {EndingCtx} */ ctx) {
 // the picture that goes in her album is the Reef's postcard, the one every Reef job sets.)
 function photoEnding(/** @type {EndingCtx} */ ctx) {
   const k = kOf(ctx);
-  ctx.cast?.adopt?.('divers');
+  const divers = ctx.cast?.adopt?.('divers') ?? null;
   const hooks = hooksOf(/** @type {import('../../types/jobs.js').JobKit} */ (/** @type {unknown} */ (k)));
   if (hooks?.diver) hooks.diver.wave = 1; // both divers wave
   const p = { x: DIVER_PIN.x, z: DIVER_PIN.z };
@@ -529,29 +545,38 @@ function photoEnding(/** @type {EndingCtx} */ ctx) {
   ctx.scene.add(camera);
   let t = 0;
   return {
+    // the divers stay with her, waving, bubbles going up
+    stay: stayWith(ctx, { at: { x: p.x, y, z: p.z }, actors: [divers], tick: () => { flash.material.opacity = 0; }, cheer: () => divers?.call?.(), voice: 'bubble', every: 4, lift: 0.6, dist: 4.5, height: 0.8 }),
     update(/** @type {number} */ dt) {
       t += dt;
+      divers?.update?.(dt);
       const f = ctx.reduced ? (t < 1.2 ? 0.8 : 0) : Math.max(0, 1 - Math.abs(((t - 0.35) % 0.9) - 0.0) / 0.3) * (t < 2.2 ? 1 : 0); // two quick flashes
       flash.scale.setScalar(0.5 + 1.1 * f);
       flash.material.opacity = 0.45 * f;
       if (!ctx.reduced) arrive(clamp01(t / 0.6));
       return false;
     },
-    dispose() { if (hooks?.diver) { delete hooks.diver.wave; delete hooks.diver.size; } freeProp(flash); freeProp(camera); },
+    dispose() { if (hooks?.diver) { delete hooks.diver.wave; delete hooks.diver.size; } freeProp(flash); freeProp(camera); divers?.dispose?.(); },
   };
 }
 
 // R3: the lanterns light (the dark holder goes with the cast) and the coral parade, played 2.5 times faster (8 s), starts; the world owns it from here, so it runs on behind the finish box.
 function paradeEnding(/** @type {EndingCtx} */ ctx) {
   const hooks = hooksOf(/** @type {import('../../types/jobs.js').JobKit} */ (/** @type {unknown} */ (ctx)));
-  let t = 0, started = false;
+  let t = 0, started = false, again = 20;
+  const y = gy(/** @type {JobKit} */ (/** @type {unknown} */ (ctx)), LANTERN_MID.x, LANTERN_MID.z);
+  const glow = buildPool({ x: LANTERN_MID.x, y, z: LANTERN_MID.z }, { r: 1.4, reduced: ctx.reduced });
+  ctx.scene.add(glow.mesh);
   return {
+    // the lanterns glow on, and the parade comes round again now and then
+    stay: stayWith(ctx, { at: { x: LANTERN_MID.x, y, z: LANTERN_MID.z }, tick: (_, s) => { glow.update(s); if (s > again) { again = s + 20; hooks?.parade?.(2.5); } }, voice: 'chime', every: 6, lift: 1.6, dist: 7, height: 3 }),
     update(/** @type {number} */ dt) {
       t += dt;
       if (!started) { started = true; hooks?.parade?.(2.5); }
+      glow.update(t);
       return false;
     },
-    dispose() {},
+    dispose() { glow.dispose(); },
   };
 }
 
