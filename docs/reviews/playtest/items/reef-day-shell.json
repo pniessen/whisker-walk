@@ -87,6 +87,36 @@
    ],
    "pageErrors": [],
    "error": null
+  },
+  {
+   "n": 4,
+   "date": "2026-12-11",
+   "wish": "the lost shell",
+   "result": "stuck",
+   "stuck": [
+    0
+   ],
+   "why": "",
+   "done": false,
+   "actions": 60,
+   "steps": [],
+   "barriers": [
+    {
+     "step": 0,
+     "kind": "find",
+     "meant": null,
+     "think": "E was the button. I want to get off and keep looking for the shell.",
+     "see": "I'm riding a seal now. A button says hop off.",
+     "screen": "WORDS ON THE SCREEN:\n- 577\n- The Reef\n- ○ Play with a yarn ball\n- The yarn ball is on the open sand. Bat it 4 times.\n- ○ Dig up a treasure\n- ○ Take 2 photos — 0/2\n- You spotted a spotted shark +5 🐾\n- You rode a seal! It paddled you round the reef. +12 🐾\n- Ride the seal\n- ←↑↓→/WASD swim · hold Space to float up · E do it · V meow · C photo · Esc pause\n- Hold on! Steer gently with the stick.\n- Marlo’s errand of the day: go and see him.\n- 🦘\n- 🌊\n- 👃\n- 🐱\n\nSOUNDS SINCE YOUR LAST TURN:\n- a soft thud",
+     "tries": "hold w 1.3, press e, hold w+d 1, hold s+d 0.6, hold d 0.5, press e, turn right 75, hold w 1.5, press e, press e",
+     "picture": "reef-day-shell-step1-wish.jpg",
+     "gate": [],
+     "holding": null,
+     "otherJob": null
+    }
+   ],
+   "pageErrors": [],
+   "error": null
   }
  ]
 }

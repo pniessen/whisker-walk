@@ -62,3 +62,26 @@ Player actions: 40.
 - Last tries: hold w 1.5, hold w+d 1, hold w 0.5, press e, hold w+a 1.8, click Wear it, hold w+a 1.5, turn left 60, hold w+a 1.2, hold w 1.2
 - The judge could not move the game past this step.
 - Picture: ![barrier 1](../pictures/reef-day-shell-step1.jpg)
+
+## Run 4, 2026-12-11: stuck
+
+Job watched: `reef-day-shell`. Player: claude-sonnet-5-5 with only the screen, its words and sound captions. The job was NOT finished.
+
+The player's wish: “the lost shell”.
+
+Player actions: 60. 
+
+### Steps
+
+| Step | What it asks | Result | Actions |
+|---|---|---|---|
+| 1 | Find the trouble: walk up to whoever needs help, so the job starts | not finished when the session ended | 60 |
+
+### Barriers
+
+#### Barrier 1: step 1, Find the trouble: walk up to whoever needs help, so the job starts
+- The player believed: E was the button. I want to get off and keep looking for the shell.
+- The player saw: I'm riding a seal now. A button says hop off.
+- Last tries: hold w 1.3, press e, hold w+d 1, hold s+d 0.6, hold d 0.5, press e, turn right 75, hold w 1.5, press e, press e
+- The judge could not move the game past this step.
+- Picture: ![barrier 1](../pictures/reef-day-shell-step1-wish.jpg)
