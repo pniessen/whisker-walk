@@ -62,3 +62,26 @@ Player actions: 40.
 - Last tries: press v, turn left 85, hold w 4, hold w 4, hold w 2.5, turn left 30, hold w 2.5, turn left 40, hold w 2.5, turn right 35
 - The judge could not move the game past this step.
 - Picture: ![barrier 1](../pictures/moon-day-guest-step1.jpg)
+
+## Run 4, 2026-12-11: stuck
+
+Job watched: `moon-day-guest`. Player: claude-sonnet-5-5 with only the screen, its words and sound captions. The job was NOT finished.
+
+The player's wish: “the moon guest”.
+
+Player actions: 60. 
+
+### Steps
+
+| Step | What it asks | Result | Actions |
+|---|---|---|---|
+| 1 | Find the trouble: walk up to whoever needs help, so the job starts | not finished when the session ended | 60 |
+
+### Barriers
+
+#### Barrier 1: step 1, Find the trouble: walk up to whoever needs help, so the job starts
+- The player believed: The ramp should carry on to the left, with the wall on my right.
+- The player saw: Step wall in front; paw tracks show I came from the right.
+- Last tries: hold w 1.5, turn right 45, hold w 1.5, turn right 80, hold w 1.5, hold w+d 1.5, press space, hold w+space 0.8, hold d 2.5, turn left 65
+- The judge could not move the game past this step.
+- Picture: ![barrier 1](../pictures/moon-day-guest-step1-wish.jpg)
