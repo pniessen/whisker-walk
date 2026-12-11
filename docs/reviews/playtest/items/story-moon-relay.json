@@ -58,6 +58,35 @@
    ],
    "pageErrors": [],
    "error": null
+  },
+  {
+   "n": 3,
+   "date": "2026-12-11",
+   "result": "stuck",
+   "stuck": [
+    0
+   ],
+   "why": "",
+   "done": false,
+   "actions": 25,
+   "steps": [],
+   "barriers": [
+    {
+     "step": 0,
+     "kind": "find",
+     "meant": null,
+     "think": "A big red button to launch something. I want to see what happens.",
+     "see": "A big red button. E — press the big red button to launch!",
+     "screen": "WORDS ON THE SCREEN:\n- 605\n- The Moon\n- Watch the sky!\n- ←↑↓→/WASD move · Space jump · E do it · V meow · C photo · Esc pause\n- 🦘\n- 🌊\n- 👃\n- 🐱\n\nSOUNDS SINCE YOUR LAST TURN:\n- a chime",
+     "tries": "hold w 3, hold w+a 0.9, hold w 0.7, hold w+a 0.8, hold w 2.5, turn left 120, hold w 1.8, press e, hold w 3, press e",
+     "picture": "story-moon-relay-step1.jpg",
+     "gate": [],
+     "holding": null,
+     "otherJob": null
+    }
+   ],
+   "pageErrors": [],
+   "error": null
   }
  ]
 }
