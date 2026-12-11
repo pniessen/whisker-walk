@@ -39,8 +39,8 @@ afterAll(() => setCuesForced(null));
 const KNOWN_STUCK_STEPS = []; // 'job-id step': the pin does not lead to a spot where the step completes
 const STRIDE = 0.25; // metres a frame
 const FRAMES = 900;
-// What a step's own parts throw while she plays it (an effect that never appears). reef-lanterns: JOB_THREE (game/walk.js) lacks OctahedronGeometry.
-const KNOWN_ERRORS = ['reef-lanterns: THREE.OctahedronGeometry is not a constructor'];
+// What a step's own parts throw while she plays it (an effect that never appears). None today.
+const KNOWN_ERRORS = [];
 
 // One frame of her: toward the pin; once there, doing what the step's kind asks (the verb is the player's, only the WHERE is under test).
 function actAt(r, step, walk, n) {

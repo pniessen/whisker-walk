@@ -38,13 +38,17 @@ const hooksOf = (/** @type {JobKit} */ k) => k?.scene?.userData?.reefJob ?? null
 const gy = (/** @type {import('../../types/jobs.js').Grounded} */ k, /** @type {number} */ x, /** @type {number} */ z) => (k?.groundY ? k.groundY(x, z) : 0);
 const findGroup = (/** @type {import('three').Scene} */ scene, /** @type {string} */ name) => { let g = /** @type {import('three').Object3D | null} */ (null); scene?.traverse?.((/** @type {JobNode} */ o) => { if (!g && o.isGroup && o.name === name) g = o; }); return /** @type {import('three').Object3D | null} */ (g); };
 
+// An octahedron's corners and eight faces; gem is its triangles at radius r (the cue marks' pointed lantern column).
+const OCT_V = [[1, 0, 0], [-1, 0, 0], [0, 1, 0], [0, -1, 0], [0, 0, 1], [0, 0, -1]];
+const OCT_F = [[0, 2, 4], [4, 2, 1], [1, 2, 5], [5, 2, 0], [4, 3, 0], [1, 3, 4], [5, 3, 1], [0, 3, 5]];
+const gem = (/** @type {number} */ r) => OCT_F.map((f) => f.map((i) => OCT_V[i].map((x) => x * r)));
+
 // A soft round blob's triangles (an octahedron split once: 32 triangles), radius r: a flash, an ink cloud, a glint.
 function blob(/** @type {number} */ r) {
-  const v = [[1, 0, 0], [-1, 0, 0], [0, 1, 0], [0, -1, 0], [0, 0, 1], [0, 0, -1]];
   const mid = (/** @type {number[]} */ a, /** @type {number[]} */ b2) => { const m = [(a[0] + b2[0]) / 2, (a[1] + b2[1]) / 2, (a[2] + b2[2]) / 2]; const l = Math.hypot(...m); return m.map((x) => x / l); };
   const out = [];
-  for (const f of [[0, 2, 4], [4, 2, 1], [1, 2, 5], [5, 2, 0], [4, 3, 0], [1, 3, 4], [5, 3, 1], [0, 3, 5]]) {
-    const [a, b2, c] = f.map((i) => v[i]);
+  for (const f of OCT_F) {
+    const [a, b2, c] = f.map((i) => OCT_V[i]);
     const ab = mid(a, b2), bc = mid(b2, c), ca = mid(c, a);
     out.push([a, ab, ca], [ab, b2, bc], [ca, bc, c], [ab, bc, ca]);
   }
@@ -446,7 +450,7 @@ const lanterns = {
   enter(/** @type {JobKit} */ k, /** @type {JobStep} */ step, /** @type {StepHandle} */ h) {
     // a big halo on each coral's orb and a tall column over it, in its own colour: dim while dark, a big pulse when it is its turn (seen from far off)
     const marks = LANTERNS.map((p, i) => {
-      const halo = glowMesh(blob(1.3), HALO[i], 0.12), column = glowMesh(k.cue ? /** @type {number[][][]} */ (/** @type {unknown} */ (new THREE.OctahedronGeometry(0.7))) : blob(0.5), HALO[i], 0.1);
+      const halo = glowMesh(blob(1.3), HALO[i], 0.12), column = glowMesh(k.cue ? gem(0.7) : blob(0.5), HALO[i], 0.1);
       column.scale.set(1, k.cue ? 1.4 : 9, 1); halo.material.fog = false; column.material.fog = false;
       const y = gy(k, p.x, p.z);
       halo.position.set(p.x, y + 3.4, p.z); column.position.set(p.x, y + 5, p.z);
