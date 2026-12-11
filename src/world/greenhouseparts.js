@@ -116,14 +116,14 @@ export function kitchenBed() {
 // one can perk up. Returns { pots, leaves[8] }: `pots` is one merged mesh.
 const POT_LEAF = memo(() => frondGeometry({ len: 0.5, width: 0.16, segs: 3, rise: 0.8, droop: 1.1, fold: 0.3, jag: 0.2, base: 0x2f7a3a, tip: 0x62b04e, belly: 0.5 }));
 // beauty pass 2: a real six-petal bloom, big (0.15 m across a petal tip to the middle) and saturated (it was a 0.06 m lump of 20 triangles)
-const POT_FLOWER = (hex) => discBloom({ r: 0.17, petal: hex });
+const POT_FLOWER = (/** @type {number} */ hex) => discBloom({ r: 0.17, petal: hex });
 export function gardenPots() {
   const col = collector();
   // (beauty pass: no caps nobody sees, the pot open at both ends under its rim and soil, the rim and soil without an underside)
   const pot = shade(tint(new THREE.CylinderGeometry(0.28, 0.2, 0.36, 8, 1, true), 0xb8613c), { foot: 0.72, crown: 1.12 });
   const rim = noBottom(shade(tint(new THREE.CylinderGeometry(0.31, 0.29, 0.07, 8), 0xa4532f), { foot: 0.9, crown: 1.15 }));
   const soil = noBottom(tint(new THREE.CylinderGeometry(0.27, 0.27, 0.02, 8), 0x33241a));
-  const leaves = [];
+  /** @type {THREE.Mesh[]} */ const leaves = [];
   P.ALL_POT_SPOTS.forEach(({ x, z }, i) => {
     col.add(pot, x, 0.18, z, { k: 0.9 + 0.2 * hash01(i, 4, 0x6c5), warm: (hash01(i, 6, 0x6c5) - 0.5) * 0.25 });
     col.add(rim, x, 0.38, z, {});
@@ -186,17 +186,17 @@ export function sproutsMesh() {
 // vertex-coloured and made from a handful of small geometries placed by matrix, as the plants are. A look is a function of the
 // place (hash01); nothing here draws a random number or reads a clock.
 // =============================================================================================================
-const flat = (g) => { g.rotateX(-Math.PI / 2); return g; };
-const slab = (w, h, d, hex) => tint(new THREE.BoxGeometry(w, h, d), hex);
+const flat = (/** @type {THREE.BufferGeometry} */ g) => { g.rotateX(-Math.PI / 2); return g; };
+const slab = (/** @type {number} */ w, /** @type {number} */ h, /** @type {number} */ d, /** @type {number} */ hex) => tint(new THREE.BoxGeometry(w, h, d), hex);
 // beauty round (greenhouse): a ground-laid piece is its top face alone (two triangles; the sides of a 2 cm slab and its underside are never seen)
-const pad = (w, d, hex) => tint(new THREE.PlaneGeometry(w, d).rotateX(-Math.PI / 2), hex);
+const pad = (/** @type {number} */ w, /** @type {number} */ d, /** @type {number} */ hex) => tint(new THREE.PlaneGeometry(w, d).rotateX(-Math.PI / 2), hex);
 // a box that stands on the ground or sits on a bed loses its underside (two triangles each)
-const standing = (w, h, d, hex) => { const g = new THREE.BoxGeometry(w, h, d); const idx = Array.from(/** @type {THREE.BufferAttribute} */ (g.index).array); g.setIndex(idx.slice(0, 18).concat(idx.slice(24))); return tint(g, hex); };
-const seg = (col, x0, z0, x1, z1, w, h, hex, y = 0) => {
+const standing = (/** @type {number} */ w, /** @type {number} */ h, /** @type {number} */ d, /** @type {number} */ hex) => { const g = new THREE.BoxGeometry(w, h, d); const idx = Array.from(/** @type {THREE.BufferAttribute} */ (g.index).array); g.setIndex(idx.slice(0, 18).concat(idx.slice(24))); return tint(g, hex); };
+const seg = (/** @type {ReturnType<typeof collector>} */ col, /** @type {number} */ x0, /** @type {number} */ z0, /** @type {number} */ x1, /** @type {number} */ z1, /** @type {number} */ w, /** @type {number} */ h, /** @type {number} */ hex, y = 0) => {
   const len = Math.hypot(x1 - x0, z1 - z0);
   col.add(y ? slab(len, h, w, hex) : standing(len, h, w, hex), (x0 + x1) / 2, y + h / 2, (z0 + z1) / 2, { yaw: -Math.atan2(z1 - z0, x1 - x0) });
 };
-const bench = (col, b) => {
+const bench = (/** @type {ReturnType<typeof collector>} */ col, /** @type {{ x: number, y: number, z: number, w: number, d: number }} */ b) => {
   col.add(slab(b.w, 0.07, b.d, 0xa07a52), b.x, b.y - 0.035, b.z, {});
   col.add(slab(b.w, 0.3, 0.05, 0x8e6a44), b.x, b.y + 0.18, b.z - b.d / 2 + 0.03, {});
   for (const sx of [-1, 1]) col.add(slab(0.07, b.y - 0.07, b.d - 0.1, 0x4a4a4e), b.x + sx * (b.w / 2 - 0.1), (b.y - 0.07) / 2, b.z, {});
@@ -395,7 +395,7 @@ const WILLOW_STRAND = memo(() => frondGeometry({ len: 2.4, width: 0.16, segs: 3,
 export function trees() {
   const col = collector();
   const trunk = shade(tint(new THREE.CylinderGeometry(0.16, 0.26, 1, 6, 1, true), 0x6a4a2e), { foot: 0.7, crown: 1.12, ribs: 3, ribDepth: 0.2 });
-  const blob = (hex) => shade(tint(new THREE.IcosahedronGeometry(1, 0), hex), { foot: 0.66, crown: 1.16 });
+  const blob = (/** @type {number} */ hex) => shade(tint(new THREE.IcosahedronGeometry(1, 0), hex), { foot: 0.66, crown: 1.16 });
   const greens = [0x3f8a3f, 0x4f9a46, 0x2f7a3a, 0x5aa04a];
   P.TREE_SPOTS.forEach(([x, z, h], i) => {
     const k = hash01(x, z, GH_TREE_SALT);

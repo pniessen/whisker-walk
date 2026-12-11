@@ -13,23 +13,26 @@ import { POOLS, PLATEAU } from './lighthouseplan.js';
 import { sst, hash, walk, span } from './lighthousemath.js';
 
 export const D22 = Object.freeze({ solid: 4, glow: 3, solidLite: 0, glowLite: 0, puffinEvery: 3, pupEvery: 5, surfEvery: 6, mistEvery: 3, surfAt: 15, surfLen: 150, surfX: 84, surfZ: 52 });
+/** @typedef {(add: number, x: number, y: number, z: number, s: number, r: number, g: number, b: number, kd?: number) => void} PutFn */
+/** @typedef {{ storm: number, fog: number }} Wx22 */
 const LIP = Object.freeze({ x: PLATEAU.minX + 0.9, z: -24 });
 const MIST = Object.freeze([[46, -14, 0.9], [60, 8, 1.1], [72, 30, 0.8]]); // [x, z, lift]
 
 /** Whether a walk in room `seed` sees the puffins (1 in 3) / the seal pup (1 in 5) / the kite-surfer (1 in 6) / the dawn mist (1 in 3). Pure. */
-export const puffinWalk = (seed) => walk(seed, 43, 17, D22.puffinEvery);
-export const pupWalk = (seed) => walk(seed, 47, 19, D22.pupEvery);
-export const surfWalk = (seed) => walk(seed, 53, 23, D22.surfEvery);
-export const mistWalk = (seed) => walk(seed, 59, 29, D22.mistEvery);
+export const puffinWalk = (/** @type {number | string | null | undefined} */ seed) => walk(seed, 43, 17, D22.puffinEvery);
+export const pupWalk = (/** @type {number | string | null | undefined} */ seed) => walk(seed, 47, 19, D22.pupEvery);
+export const surfWalk = (/** @type {number | string | null | undefined} */ seed) => walk(seed, 53, 23, D22.surfEvery);
+export const mistWalk = (/** @type {number | string | null | undefined} */ seed) => walk(seed, 59, 29, D22.mistEvery);
 /** The kite-surfer at 0..1 of the crossing: { x, z, e (fade 0..1) }; it tacks to and fro while it goes the length of the sea. Pure. */
-export const surfAt = (u) => ({ x: D22.surfX + 7 * Math.sin(u * 9), z: D22.surfZ - 2 * D22.surfZ * u, e: sst(u / 0.06) * sst((1 - u) / 0.06) });
+export const surfAt = (/** @type {number} */ u) => ({ x: D22.surfX + 7 * Math.sin(u * 9), z: D22.surfZ - 2 * D22.surfZ * u, e: sst(u / 0.06) * sst((1 - u) / 0.06) });
 /** The hours of the puffins (0..1), the pup, the surfer and the dawn mist. Pure. */
-export const puffinHour = (h) => span(h, 7, 18.5, 0.7);
-export const pupHour = (h) => span(h, 9, 17, 0.6);
-export const surfHour = (h) => span(h, 10, 17, 0.6);
-export const mistHour = (h) => span(h, 4.8, 9.2, 1.1);
+export const puffinHour = (/** @type {number} */ h) => span(h, 7, 18.5, 0.7);
+export const pupHour = (/** @type {number} */ h) => span(h, 9, 17, 0.6);
+export const surfHour = (/** @type {number} */ h) => span(h, 10, 17, 0.6);
+export const mistHour = (/** @type {number} */ h) => span(h, 4.8, 9.2, 1.1);
 
 /** One frame of pass 22. `put` is the tide module's; `st` its state. Returns the glow weight. */
+/** @param {{ put: PutFn, st: Record<string, unknown>, t: number, hour: number, motion: boolean, lite: boolean, wx: Wx22 | null, seed: number | string | null | undefined, gy: (x: number, z: number) => number, tideLevel: number | null | undefined, season: string, puffin: unknown, pup: unknown, surf: unknown, mist: unknown, frozen: boolean }} a */
 export function drawDetail22({ put, st, t, hour, motion, lite, wx, seed, gy, tideLevel, season, puffin, pup, surf, mist, frozen }) {
   let gw = 0; if (lite) return gw; const storm = wx ? wx.storm : 0; const fog = wx ? wx.fog : 0; const h24 = ((hour % 24) + 24) % 24; st.surf = 0; st.mist = 0; const calm = 1 - Math.min(1, storm * 1.5);
   // ---- THE PUFFINS on the cliff lip: they nod in turn

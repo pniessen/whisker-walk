@@ -514,6 +514,23 @@ describe('world map: places whose card, price and unlock are unchanged', () => {
     expect(regionOf(worldMapModel(walked(1), CATALOG), 'treehouse')).toMatchObject({ locked: true, price: 0 });
     expect(regionOf(worldMapModel(walked(2), CATALOG), 'treehouse')).toMatchObject({ locked: false, price: 0 });
   });
+  it('a padlock only one step away; places further off are quiet unexplored land', () => {
+    const m = worldMapModel(fresh(), CATALOG);
+    expect(m.regions.filter((r) => r.locked && !r.far).map((r) => r.id).sort()).toEqual(['market', 'park', 'woods']);
+    const html = renderWorldMapHtml(m);
+    expect(html.match(/🔒/g)).toHaveLength(3);
+    expect(tagAt(html, 'data-region="moor"')).toContain(' data-far');
+    expect(tagAt(html, 'data-region="woods"')).not.toContain(' data-far');
+    // the Woods becoming hers brings the next ones a step closer
+    const later = worldMapModel({ ...fresh(), unlocked: { ...fresh().unlocked, areas: ['neighborhood', 'woods'] } }, CATALOG);
+    expect(regionOf(later, 'moor')).toMatchObject({ locked: true, far: false });
+  });
+  it('a place she can open now carries the gold "you can open this" mark; a locked or unaffordable one does not', () => {
+    const html = renderWorldMapHtml(worldMapModel({ ...fresh(), walks: { ...fresh().walks, neighborhood: 2 } }, CATALOG));
+    expect(tagAt(html, 'data-region="woods"')).toContain(' data-open');
+    expect(regionHtml(html, 'woods')).toContain('wm-open-badge');
+    for (const id of ['park', 'moor', 'town']) expect(regionHtml(html, id), id).not.toContain('wm-open'); // 50 paws short, far, hers
+  });
   it('a tap on a place picks it: every circle is the topmost under its own centre', () => {
     const t = tapTargets(worldMapModel(everything(), CATALOG));
     const hit = (x, y) => [...t].reverse().find((q) => dist(q.x, q.y, x, y) <= q.r);

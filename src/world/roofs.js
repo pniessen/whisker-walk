@@ -11,11 +11,11 @@ import {
   ALLEY_LAMP, BIN_2, BIN_3, BIN_BAGS, ALLEY_CRATES, ALLEY_CLUTTER, ALLEY_CHANNEL, YARD, YARD_WALLS, WASHING_POSTS,
   VANE, VANE_TIP, TELESCOPE, GARDEN, SKYLIGHT, TELESCOPE_CRATE, ROOFS_DISCOVERIES, STREETS, PAVEMENT, STREET_LAMPS, BUS,
   ROOFS_PERCHES, ROOFS_WIND, SMOKE_POTS, ROOFS_SLEEPERS, SLEEPER_SILL,
-} from './roofsplan.js';
+} from './roofsplan.js'; import { solidWalls } from './solidwalls.js'; import { roofsSolids } from './roofssolid.js';
 import { STEP_MAX } from '../ground.js';
 import { createRoofsLife, mixHex } from '../roofslife.js';
 import { DRAWN_ID, ROOFS_BIRDS, flockPerches, perchIndex, roofsCritterSpawns } from './roofsflock.js';
-import { handAngles } from './clockhands.js';
+import { handAngles } from './clockhands.js'; import { towerFrame } from './rooftowerframe.js';
 import { roofsBeauty } from './roofsbeauty.js'; import { addNook } from './roofsnook.js'; import { roofPuddleSpots, roofPuddleMesh } from './roofspuddles.js';
 import { makeWashMaterial, swayAttribute, downwindSide } from './roofsair.js'; import { addWindowFlicker } from './roofsglow.js'; import { planStrings, stringLights } from './roofslights.js';
 
@@ -58,7 +58,7 @@ import { makeWashMaterial, swayAttribute, downwindSide } from './roofsair.js'; i
 //     walls, and every ridge lies on slates from stack to stack.
 //
 // NOTHING FADES (R7) but the clock tower's body: no mesh carries
-// userData.window, and the one fadeOccluder besides the lamp posts is the
+// userData.window, and the one fade tag besides the lamp posts' is the
 // tower's body below its first ledge (11.1 to 12.3), a top-level group of its
 // own so the walk's prop merge keeps its mesh. The lamps (the alley's, three
 // in the street below) are builder.lampPost, so dusk lights their globes and
@@ -509,8 +509,8 @@ function buildMaterials() {
     pavement: tiled(0x8a847a, 'flagstone'),
     gold: new THREE.MeshStandardMaterial({ color: 0xc9a043, roughness: 0.35, metalness: 0.7, emissive: 0x3a2a08 }),
     // lit from inside: the clock's faces and the garden's bulbs (no real lights)
-    // (Task C: brighter, 1.25 -> 1.9, so from the alley the faces read as two lit dots)
-    clock: new THREE.MeshStandardMaterial({ color: 0xfff1d0, roughness: 0.6, metalness: 0, emissive: 0xffd890, emissiveIntensity: 1.9 }),
+    // (2026-12-10: a darker emissive, under the bloom threshold: at 0xffd890 the face was a white-hot disc)
+    clock: new THREE.MeshStandardMaterial({ color: 0xcfba90, roughness: 0.8, metalness: 0, emissive: 0x7a5a2e, emissiveIntensity: 1.9 }),
     // (round two, Task E, critique finding 7: warmer and less blown, 0xfff0c0 / 0xffc860 x 2.2
     // tone-mapped to white hexagons)
     bulbs: new THREE.MeshStandardMaterial({ color: 0xffc88a, roughness: 0.5, metalness: 0, emissive: 0xff8a30, emissiveIntensity: 1.5 }),
@@ -598,7 +598,7 @@ export function build(/** @type {THREE.Scene} */ scene, { water, wind } = /** @t
 
     const record = {
       name: 'The Rooftops',
-      colliders: ROOFS_COLLIDERS.map((c) => ({ ...c })),
+      colliders: solidWalls(ROOFS_COLLIDERS.map((c) => ({ ...c })), roofsSolids()),
       bounds: { ...ROOFS_BOUNDS },
       spawn: { x: ROOFS_SPAWN.x, z: ROOFS_SPAWN.z },
       boxes: [],
@@ -2283,12 +2283,12 @@ function drawWarehouse(/** @type {ReturnType<typeof makeKit>} */ K, /** @type {T
 }
 
 // --- the clock tower: the landmark of the skyline. Its body below the first
-// ledge is a top-level group with a fadeOccluder (R7); the rest is the kit.
+// ledge is a top-level group with a fadeBox (R7); the rest is the kit.
 // Beauty pass, Task C (critique finding 6): warm sandstone stages with pale
 // dressings between them (the ledge, the cornices, the quoins, the clocks'
 // panels), a verdigris band round the top drum, bigger and brighter clock faces
 // in dark bezels, louvres in the bell openings, pinnacles on the belfry's corners.
-const TOWER = Object.freeze({ stone: 0xc29a66, dressing: 0xe6dcc4, verdigris: 0x5fa08c, bezel: 0x1b1814, louvre: 0x7a7062, hands: 0x1a1612, ticks: 0x2a2420 });
+const TOWER = Object.freeze({ stone: 0xc29a66, dressing: 0xe6dcc4, verdigris: 0x5fa08c, bezel: 0x1b1814, louvre: 0x7a7062, hands: 0x120e0a, ticks: 0x1c1612 });
 // The clock: the belfry's storey is 1.5 m between two levels she walks, so the
 // face (R 0.64, it was 0.55) and its bezel fill it; their panel stands 0.1 m
 // proud, in front of the cornice.
@@ -2324,8 +2324,7 @@ function drawTower(/** @type {ReturnType<typeof makeKit>} */ K, /** @type {THREE
   body.position.set(cx, 0, cz);
   const bodyMesh = own('roofsTowerBody:stone', M.stone, [box(T1.x0 - cx, T1.x1 - cx, L.WAREHOUSE, LEDGE, T1.z0 - cz, T1.z1 - cz)], { color: TOWER.stone });
   body.add(bodyMesh);
-  const half = Math.hypot(T1.x1 - T1.x0, T1.z1 - T1.z0) / 2;
-  body.userData.fadeOccluder = [{ t: 'cyl', r: half, y0: L.WAREHOUSE, y1: LEDGE }];
+  body.userData.fadeBox = true; // by its box (treefade.js): only when the wall really is between the camera and her
   scene.add(body);
 
   // the first ledge (tower-1's ring) and the stages above, each a block's top
@@ -2354,8 +2353,8 @@ function drawTower(/** @type {ReturnType<typeof makeKit>} */ K, /** @type {THREE
     cap.translate(px, BF.y + PINNACLE.y1 + PINNACLE.cap / 2, pz);
     stone(cap);
   }
-  // quoins on the body's corners, and the bell openings in the lantern stage
-  for (const [x, z] of [[T1.x0, T1.z0], [T1.x1, T1.z0], [T1.x0, T1.z1], [T1.x1, T1.z1]]) stone(box(x - 0.06, x + 0.06, L.WAREHOUSE, LEDGE, z - 0.06, z + 0.06));
+  // corner piers and knee braces under the ledge (rooftowerframe.js), and the bell openings in the lantern stage
+  towerFrame(stone, box, beam, T1, L.WAREHOUSE, LEDGE);
   const lsy = (BF.y + LS.y) / 2;
   for (const [x, z, nx, nz] of [[cx, LS.z0, 0, -1], [cx, LS.z1, 0, 1], [LS.x0, cz, -1, 0], [LS.x1, cz, 1, 0]]) {
     const [hw, hd] = nx ? [0.02, 0.55] : [0.55, 0.02];
@@ -2413,16 +2412,16 @@ function drawTower(/** @type {ReturnType<typeof makeKit>} */ K, /** @type {THREE
     ring.rotateY(Math.atan2(nx, nz));
     ring.translate(x + nx * (P + 0.012), CY, z + nz * (P + 0.012));
     painted(press(ring), TOWER.bezel);
-    const at = (/** @type {number} */ theta, /** @type {number} */ rad, off = P + 0.03) => ({ x: x + nx * off + rx * Math.sin(theta) * rad, y: CY + Math.cos(theta) * rad, z: z + nz * off + rz * Math.sin(theta) * rad });
+    const at = (/** @type {number} */ theta, /** @type {number} */ rad, off = P + 0.015) => ({ x: x + nx * off + rx * Math.sin(theta) * rad, y: CY + Math.cos(theta) * rad, z: z + nz * off + rz * Math.sin(theta) * rad });
     const centre = at(0, 0);
     const hour = ((7 + 10 / 60) / 12) * Math.PI * 2;
     const minute = (10 / 60) * Math.PI * 2;
     // each hand keeps how to redraw itself (clockhands.js moves it with the real time)
-    for (const [len, r, which] of /** @type {[number, number, string][]} */ ([[0.35, 0.035, 'hour'], [0.52, 0.024, 'minute']])) {
+    for (const [len, r, which] of /** @type {[number, number, string][]} */ ([[0.34, 0.05, 'hour'], [0.52, 0.035, 'minute']])) {
       const make = (/** @type {number} */ theta) => press(rod(centre, at(theta, len * k), r, 5));
       hands.push({ ...painted(make(which === 'hour' ? hour : minute), TOWER.hands), which, make });
     }
-    for (let i = 0; i < 12; i++) painted(press(rod(at((i / 12) * Math.PI * 2, 0.5 * k, P + 0.02), at((i / 12) * Math.PI * 2, 0.59 * k, P + 0.02), i % 3 ? 0.014 : 0.026, 4)), TOWER.ticks);
+    for (let i = 0; i < 12; i++) painted(press(rod(at((i / 12) * Math.PI * 2, 0.5 * k, P + 0.01), at((i / 12) * Math.PI * 2, 0.59 * k, P + 0.01), i % 3 ? 0.02 : 0.036, 4)), TOWER.ticks);
   }
   group.add(own('roofsClockFaces', M.clock, faces, { noCast: true, tag: { clockFaces: true } }));
 

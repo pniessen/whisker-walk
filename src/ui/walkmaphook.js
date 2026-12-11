@@ -1,5 +1,5 @@
-// The door to the walkable world map (src/worldwalk/, a lazy chunk). It is OFF unless the player turns on "Walk-around map" in Settings
-// (settings.walkMap, per device; the owner's ask, 2026-12-07). ?map=new / ?map=old on the address set that switch and are remembered,
+// The door to the walkable world map (src/worldwalk/, a lazy chunk). It is ON unless the player turns off "Walk-around map" in Settings
+// (settings.walkMap, per device; the default since 2026-12-10, the owner's decision). ?map=new / ?map=old on the address set that switch and are remembered,
 // and the old 'ww-map' key is read once and then removed. A device with no WebGL has no picture to walk, so it keeps the flat map
 // whatever. The setting is read each time the picker opens, so a change needs no reload. This is all start-up carries: the keeper
 // (src/worldwalk/index.js createDoor) and the map itself arrive with the chunk, on the first look at Change place.
@@ -54,8 +54,10 @@ export function createWalkMapDoor(o) {
   /** @type {Promise<ReturnType<typeof import('../worldwalk/index.js').createDoor>> | null} */ let door = null;
   /** @type {ReturnType<typeof import('../worldwalk/index.js').createDoor> | null} */ let kept = null; // the keeper, once it is here
   let addressSeen = false;
-  const style = () => walkMapStyle(undefined, o.settings);
-  const locks = () => walkMapLocks(undefined, o.settings);
+  let styleSeen = false; let locksSeen = false;
+  // the address speaks once per page for the style and the locks too, so a later Settings change is not written over by it
+  const style = () => { const search = styleSeen ? '' : undefined; styleSeen = true; return walkMapStyle(search, o.settings); };
+  const locks = () => { const search = locksSeen ? '' : undefined; locksSeen = true; return walkMapLocks(search, o.settings); };
   const ask = () => (door ??= import('../worldwalk/index.js').then((m) => (kept = m.createDoor({ ...o, style, locks, listFirst: () => walkMapListFirst() }))).catch((err) => { door = null; throw err; }));
   return {
     on: () => { const search = addressSeen ? '' : undefined; addressSeen = true; return walkMapOn(search, undefined, o.settings); }, // the address speaks once per page, so the switch can be turned back

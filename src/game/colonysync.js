@@ -42,6 +42,8 @@ export { PICK_FETCH_MS, PICK_RETRY_MS, FEED_PUSH_MAX };
 const WARDROBE_MAX = 40;             // colony_sync stores at most 40 items
 const NO_RESULT = () => ({ appliedTrades: [], rewards: [], settled: [] });
 
+/** @typedef {import('../types/colonysync.js').ColonySyncDeps & { pushProfileNow?: () => Promise<unknown>, onChange?: () => void, onTradesApplied?: (trades: import('../types/save.js').ColonyTrade[]) => void }} SyncDeps */
+/** @param {SyncDeps} deps */
 export function createColonySync({ MP, pid, getCloud, getPsecret, pushProfileNow, progression, onChange, onTradesApplied }) {
   // What the last pull found: 'unpaired' | 'paired' | 'offline' | 'not-set-up',
   // or null before the first one (status() then reads the local link).
@@ -49,15 +51,15 @@ export function createColonySync({ MP, pid, getCloud, getPsecret, pushProfileNow
   let invite = /** @type {{ code: string, expiresAt: string | null, joinerPetName: string | null } | null} */ (null);
   let joining = /** @type {{ inviterPetName: string } | null} */ (null);
   let joiningSince = /** @type {number | null} */ (null); // when a sync first reported the current pending join
-  let lastError = null;
-  let warned = null;      // the trouble last logged, so each change logs once
+  let lastError = /** @type {string | null} */ (null);
+  let warned = /** @type {string | null} */ (null);      // the trouble last logged, so each change logs once
   let inflight = /** @type {ReturnType<typeof doPull> | null} */ (null);    // the single in-flight pull
   // The pet name the profile was last pushed for this session, or null when
   // a push is due. colony_authed needs the profile row, but pushing it on
   // every pull would upsert every 3 s under the pairing poll and log a
   // pushProfile failure per pull while offline. So: once per session, again
   // after a rename, and again after the server says 'denied'.
-  let profileFor = null;
+  let profileFor = /** @type {string | null} */ (null);
 
   const hasName = () => validPetName(progression.state.petName);
   const { feedArgs, pushUnsynced, pushTamed, repushWear, pushUndressed } = createColonyPush({ pid, getCloud, getPsecret, progression, warnOnce, paired: () => netMode === 'paired' });
@@ -71,7 +73,7 @@ export function createColonySync({ MP, pid, getCloud, getPsecret, pushProfileNow
     return { mode, invite, joining, lastError };
   }
 
-  function warnOnce(key, detail) {
+  function warnOnce(/** @type {string} */ key, /** @type {unknown} */ detail) {
     if (warned === key) return;
     warned = key;
     console.warn(`Whisker Walk: colony sync — ${key}`, detail);
@@ -84,7 +86,7 @@ export function createColonySync({ MP, pid, getCloud, getPsecret, pushProfileNow
   // so it stays until a successful sync says otherwise). The mode then stays
   // 'unpaired' so the pairing UI keeps showing and keeps polling; lastError
   // still says the sync failed. An expired (or undated) invite is dropped.
-  function trouble(mode, reason, detail) {
+  function trouble(/** @type {string} */ mode, /** @type {string} */ reason, /** @type {unknown} */ detail) {
     const expires = invite && typeof invite.expiresAt === 'string' ? Date.parse(invite.expiresAt) : NaN;
     if (!(Number.isFinite(expires) && expires > Date.now())) invite = null;
     // A join has no expiry: keep it for the invite's window, counted from when
@@ -219,7 +221,7 @@ export function createColonySync({ MP, pid, getCloud, getPsecret, pushProfileNow
   }
 
   async function doPull() {
-    let settled = [];
+    let settled = /** @type {ReturnType<typeof progression.settleColonyTaming>} */ ([]);
     if (MP && hasName()) {
       try {
         settled = await syncWithCloud();
@@ -233,11 +235,11 @@ export function createColonySync({ MP, pid, getCloud, getPsecret, pushProfileNow
     // solo colony just the same, and settling is local (a bar left full by
     // the owner's unpair is tamed here; the next paired pull tells the
     // server, through pushTamed). Settling goes first so rewards count it.
-    let appliedTrades = [];
-    let rewards = [];
+    let appliedTrades = /** @type {ReturnType<typeof progression.applyColonyTrades>} */ ([]);
+    let rewards = /** @type {ReturnType<typeof progression.grantColonyRewards>} */ ([]);
     try {
       settled = [...settled, ...progression.settleColonyTaming(pid)];
-      const wearBefore = new Map(progression.state.colony.cats.filter((c) => c.finder === pid && c.wear).map((c) => [c.name, c.wear]));
+      const wearBefore = new Map(progression.state.colony.cats.filter((/** @type {import('../types/save.js').ColonyCat} */ c) => c.finder === pid && c.wear).map((/** @type {import('../types/save.js').ColonyCat} */ c) => [c.name, c.wear]));
       appliedTrades = progression.applyColonyTrades(pid);
       rewards = progression.grantColonyRewards();
       if (appliedTrades.length > 0) {
@@ -245,7 +247,7 @@ export function createColonySync({ MP, pid, getCloud, getPsecret, pushProfileNow
         // partner doesn't see it wearing what I no longer own. (If this push
         // fails, the next paired pull's wear catch-up sends it.)
         const undressed = progression.state.colony.cats
-          .filter((c) => wearBefore.has(c.name) && c.wear === null).map((c) => c.name);
+          .filter((/** @type {import('../types/save.js').ColonyCat} */ c) => wearBefore.has(c.name) && c.wear === null).map((/** @type {import('../types/save.js').ColonyCat} */ c) => c.name);
         await pushUndressed(undressed);
       }
     } catch (err) {
@@ -254,7 +256,7 @@ export function createColonySync({ MP, pid, getCloud, getPsecret, pushProfileNow
     }
     if (appliedTrades.length > 0) {
       try {
-        onTradesApplied?.(appliedTrades.map((t) => ({ ...t })));
+        onTradesApplied?.(appliedTrades.map((/** @type {import('../types/save.js').ColonyTrade} */ t) => ({ ...t })));
       } catch (err) {
         console.warn('Whisker Walk: colony onTradesApplied failed', err);
         note('cloud', err);
@@ -296,7 +298,7 @@ export function createColonySync({ MP, pid, getCloud, getPsecret, pushProfileNow
 
     // Fire-and-forget, right after a successful local feed. Only when paired;
     // otherwise (and on any failure) the next pull's catch-up sends it.
-    pushFeed(feed) {
+    pushFeed(/** @type {Parameters<ReturnType<typeof createColonyPush>['feedArgs']>[0]} */ feed) {
       try {
         if (status().mode !== 'paired') return;
         const args = feedArgs(feed);
