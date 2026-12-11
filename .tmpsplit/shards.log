@@ -1,0 +1,13 @@
+start 2026-12-11T14:00:39.127Z
+SHARD 3 exit 1
+ Test Files  3 failed | 159 passed (162)
+      Tests  3 failed | 3462 passed | 4 skipped (3469)
+   Duration  888.59s (transform 161.67s, setup 11.18s, import 769.87s, tests 4352.63s, environment 183ms)
+ FAIL  test/pines.contract.test.js > the Pines sun shafts
+Error: Hook timed out in 10000ms.
+ FAIL  test/reeflabshow.test.js > on a walk > the replay: the bench offers it only once the station has power, nothing is paid, nothing is saved twice, and it can be watched again and again
+Error: Test timed out in 120000ms.
+ FAIL  test/reeflabshow.test.js > on a walk > co-walk: a partner's start joins at the right second (the room clock), starts once, never saves what she has not earned, and hostile elapsed values are sa
+Error: Test timed out in 120000ms.
+ FAIL  test/straycats.test.js > the keep-out — places a walk's strays never stand > strays on an area with a keep-out never stand in it
+Error: Test timed out in 60000ms.
