@@ -235,6 +235,23 @@
       "budget": "staged",
       "flag": null,
       "gate": null,
+      "id": "lakefen",
+      "jobs": null,
+      "map": null,
+      "modules": [
+        "src/world/lakefen.js"
+      ],
+      "nameKey": null,
+      "region": null,
+      "storyPlace": false,
+      "storyRecord": null,
+      "walksKey": "lakefen"
+    },
+
+    {
+      "budget": "staged",
+      "flag": null,
+      "gate": null,
       "id": "lighthouse",
       "jobs": "src/jobs/places/lighthouse.js",
       "map": {
