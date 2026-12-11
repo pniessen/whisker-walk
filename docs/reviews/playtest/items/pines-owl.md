@@ -101,3 +101,28 @@ Player actions: 122.
 - Last tries: hold w+a 0.3, press e, turn left 135, hold w 1.5, turn left 50, hold w 2, turn left 80, hold w 2, turn left 175, hold w 2.5
 - The cat was carrying: pines-feather
 - Picture: ![barrier 3](../pictures/pines-owl-step4-wish.jpg)
+
+## Run 5, 2026-12-11: stuck
+
+Job watched: `pines-owl`. Player: claude-sonnet-5-5 with only the screen, its words and sound captions. The job was finished (blocked steps were moved on by the judge).
+
+The player's wish: “the owl's feather”.
+
+Player actions: 93. 
+
+### Steps
+
+| Step | What it asks | Result | Actions |
+|---|---|---|---|
+| 1 | Find the trouble: walk up to whoever needs help, so the job starts | **BLOCKED** | 60 |
+| 2 | Go to the one who is calling or showing something. Meant: “Go closer to the owl in the pines.” | done unaided | 10 |
+| 3 | Creep past without being seen. Meant: “Creep to the feather while the owl looks away.” | done unaided | 10 |
+| 4 | Pick the thing up, or take it where it belongs. Meant: “{Act} to pick up the feather. Take it to the stones.” | done unaided | 11 |
+
+### Barriers
+
+#### Barrier 1: step 1, Find the trouble: walk up to whoever needs help, so the job starts
+- The player believed: The star is further, keep going.
+- The player saw: Crossing the dark water; paw prints; empty star still bottom left on the map.
+- Last tries: press e, press e, wait 3, hold w+a 1.2, hold w+space 0.8, turn right 30, hold w 2.5, turn left 65, hold w 4, hold w 4
+- Picture: ![barrier 1](../pictures/pines-owl-step1-wish.jpg)
