@@ -70,7 +70,7 @@ function hash(a, b) {
 }
 // the k-th number (0..1) of a cat's stream on one channel
 /** @param {number} seed @param {number} ch @param {number} k */
-const rnd = (seed, ch, k) => hash(hash(seed, ch), k) / 4294967296;
+export const rnd = (seed, ch, k) => hash(hash(seed, ch), k) / 4294967296;
 /** @param {number} r @param {number} lo @param {number} hi */
 const lerp = (r, lo, hi) => lo + (hi - lo) * r;
 /** @param {number} x */
