@@ -1,0 +1,34 @@
+{
+ "id": "pines-errand-lend",
+ "runs": [
+  {
+   "n": 1,
+   "date": "2026-12-11",
+   "result": "stuck",
+   "stuck": [
+    0
+   ],
+   "why": "",
+   "done": false,
+   "actions": 40,
+   "steps": [],
+   "barriers": [
+    {
+     "step": 0,
+     "kind": "find",
+     "meant": null,
+     "think": "Say hello nicely.",
+     "see": "Adder, a black-brown cat. E — touch noses.",
+     "screen": "WORDS ON THE SCREEN:\n- 686\n- The Pines and Swamp\n- ○ Play with a yarn ball\n- The yarn ball is by the fallen pine. Bat it 4 times.\n- ○ Dig up a treasure\n- ✓ Visit 2 special places — 2/2\n- 🏠\n- Press Esc when you want to go home.\n- Adder looks at you, then lets you walk on. 🐾\n- You shared a nose touch with Adder +6 🐾\n- ←↑↓→/WASD move · Space jump · E do it · V meow · C photo · Esc pause\n- 🦘\n- 🌊\n- 👃\n- 🐱\n\nPOP-UP MESSAGES THAT CAME AND WENT:\n- You shared a nose touch with Adder  +6 🐾\n\nSOUNDS SINCE YOUR LAST TURN:\n- a trill\n- a chime",
+     "tries": "press space, turn right 100, turn left 18, hold w 3, turn left 40, hold w 1.3, turn left 45, hold w 1.5, hold w 2.2, press e",
+     "picture": "pines-errand-lend-step1.jpg",
+     "gate": [],
+     "holding": null,
+     "otherJob": null
+    }
+   ],
+   "pageErrors": [],
+   "error": null
+  }
+ ]
+}
