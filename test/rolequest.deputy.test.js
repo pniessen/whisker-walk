@@ -2,6 +2,7 @@
 // host, the whole quest end to end through the controller (three deeds, then the ceremony, then the role is hers), her duty (sending a patrol), her
 // shoulder scar (only with a free scar place), the camp's own deputy stepping aside and back, her sharp patrol, the words in both sets, and that
 // nothing of it shows without ?rolequests=1.
+import { eachRow } from './helpers/eachrow.js';
 import { describe, it, expect, vi, afterEach } from 'vitest';
 import * as THREE from 'three';
 import { stubCanvasDocument } from './helpers/canvas.js';
@@ -55,8 +56,28 @@ function escort(at, to, tick, followers, steps = 9000, stop = () => false) {
 }
 const near = (a, b, r) => Math.hypot(a.x - b.x, a.z - b.z) < r;
 
-describe.each(A.CLAN_PLACES)('the deputy deeds in %s', (place) => {
-  it('the border marks: three, apart, on the border; each is marked by walking up to it', () => {
+describe('the deputy deeds', () => {
+  it('the "mark me" signs (the border and the duty) hold still with reduced motion (the switch or the device), and bob without it', () => {
+    const signsAt = (/** @type {typeof D.markDeed} */ deed, /** @type {boolean} */ reducedMotion) => {
+      const { host, tools, scene } = stage();
+      Object.assign(host, { reducedMotion });
+      const d = deed(host, 'woods', tools);
+      const signs = scene.children.filter((c) => c.position.y === 1.1);
+      expect(signs.length).toBeGreaterThanOrEqual(2);
+      return [0.3, 1.1].map((dt) => { d.update(dt, { x: 500, z: 500 }); return signs.map((g) => [g.position.toArray(), g.scale.toArray(), g.rotation.y]); });
+    };
+    for (const deed of [D.markDeed, D.sendDeed]) {
+      const [a, b] = signsAt(deed, false);
+      expect(a).not.toEqual(b);
+      const [c, e] = signsAt(deed, true);
+      expect(c).toEqual(e);
+      vi.stubGlobal('matchMedia', () => ({ matches: true }));
+      const [f, g] = signsAt(deed, false);
+      vi.stubGlobal('matchMedia', undefined); // (not unstubAllGlobals: the file's canvas document stays)
+      expect(f).toEqual(g);
+    }
+  });
+  it('every place: the border marks: three, apart, on the border; each is marked by walking up to it', () => eachRow(A.CLAN_PLACES, String, (place) => {
     const { host, tools, scene } = stage();
     const marks = B.borderMarks(place);
     expect(marks.length).toBe(3);
@@ -69,8 +90,8 @@ describe.each(A.CLAN_PLACES)('the deputy deeds in %s', (place) => {
     expect(r).toBe('done');
     d.dispose();
     expect(scene.children.length).toBe(0);
-  });
-  it('the patrol: two warriors follow her round the three marks and home; the camp\'s real ones are away and come back', () => {
+  }, { after: () => setRoleQuestsForced(null) }), 600000);
+  it('every place: the patrol: two warriors follow her round the three marks and home; the camp\'s real ones are away and come back', () => eachRow(A.CLAN_PLACES, String, (place) => {
     const { host, tools, scene } = stage();
     const marks = B.borderMarks(place), door = A.homeSpot(place);
     const real = [4, 5].map(() => { const g = new THREE.Group(); scene.add(g); return g; });
@@ -88,8 +109,8 @@ describe.each(A.CLAN_PLACES)('the deputy deeds in %s', (place) => {
     d.dispose();
     expect(named(scene, /^rq:little\d$/).length).toBe(0);
     expect(real.every((g) => g.visible)).toBe(true);
-  });
-  it('the stranger: a neighbour cat walks in on the route, and bolts out to the border when she runs at it; no fight', () => {
+  }, { after: () => setRoleQuestsForced(null) }), 600000);
+  it('every place: the stranger: a neighbour cat walks in on the route, and bolts out to the border when she runs at it; no fight', () => eachRow(A.CLAN_PLACES, String, (place) => {
     const { host, tools, scene } = stage();
     const s = B.strangerOf(place);
     expect(s.clan).not.toBe(place);
@@ -110,8 +131,8 @@ describe.each(A.CLAN_PLACES)('the deputy deeds in %s', (place) => {
     expect(near(who().position, start, 2)).toBe(true);
     d.dispose();
     expect(who()).toBeUndefined();
-  });
-  it('the duty: walk to a border post; two warriors go there, look round, and come back to her', () => {
+  }, { after: () => setRoleQuestsForced(null) }), 600000);
+  it('every place: the duty: walk to a border post; two warriors go there, look round, and come back to her', () => eachRow(A.CLAN_PLACES, String, (place) => {
     const { host, tools, scene } = stage();
     const marks = B.dutyMarks(place);
     expect(marks.length).toBe(2);
@@ -126,7 +147,7 @@ describe.each(A.CLAN_PLACES)('the deputy deeds in %s', (place) => {
     expect(r).toBe('done');
     d.dispose();
     expect(scene.children.length).toBe(0);
-  });
+  }, { after: () => setRoleQuestsForced(null) }), 600000);
 });
 
 function walkOf(place = 'woods', look = { coat: 'ginger', marks: 'black', pattern: 'solid', fur: 'short', eyes: 'green', size: 1 }) {

@@ -7,12 +7,12 @@ import * as THREE from 'three';
 import { SHOW } from './fairshowconst.js';
 import { placeInMouth, leaveMouth } from './carrylook.js';
 
-const ease = (from, to, k) => from + (to - from) * Math.min(1, Math.max(0, k));
-const smooth = (k) => { const c = Math.min(1, Math.max(0, k)); return c * c * (3 - 2 * c); };
+const ease = (/** @type {number} */ from, /** @type {number} */ to, /** @type {number} */ k) => from + (to - from) * Math.min(1, Math.max(0, k));
+const smooth = (/** @type {number} */ k) => { const c = Math.min(1, Math.max(0, k)); return c * c * (3 - 2 * c); };
 
 // createPieces({ area, games, built, simCat, A, gy, camera, portrait, reducedMotion, disposable })
 //   → the pose functions of the game pieces, and what the show's events set going.
-export function createPieces({ area, games, built, simCat, A, gy, camera, portrait, reducedMotion, disposable }) {
+export function createPieces(/** @type {import('./types/fairpieces').FairPiecesDeps} */ { area, games, built, simCat, A, gy, camera, portrait, reducedMotion, disposable }) {
   // ---- the game pieces world/fair.js built ---------------------------------------------
   const tinMeshes = area.rides.tinCans ?? [];
   const duckMeshes = area.rides.ducks ?? [];
@@ -35,17 +35,17 @@ export function createPieces({ area, games, built, simCat, A, gy, camera, portra
   })();
   // where each tin lies once it is down: along the shelf, either side of the middle
   const TIN_REST = Object.freeze([-0.62, 0.48, 0.66, -0.4, 0.3, -0.16]);
-  const tins = tinMeshes.map((mesh, i) => ({ mesh, k: 0, to: 0 })); // k: 0 on the stack, 1 lying down
+  const tins = tinMeshes.map((mesh) => ({ mesh, k: 0, to: 0 })); // k: 0 on the stack, 1 lying down
   let tinsMoving = false;
   // the bell's marker: how far up (0..1), and the pounce that sent it
-  const mark = { level: 0, t: -1, shown: 0, hits: 0 };
+  const mark = /** @type {{ level: number, t: number, shown: number, hits: number, from?: number }} */ ({ level: 0, t: -1, shown: 0, hits: 0 });
 
   let faceTried = false;
   let faceShown = 0;
-  let wispOn = null; // the head the wisp hangs on
+  let wispOn = /** @type {THREE.Object3D | null} */ (null); // the head the wisp hangs on
   let pff = -1;      // seconds since the balloon was caught
 
-  function poseTins(dt) {
+  function poseTins(/** @type {number} */ dt) {
     if (!tinsMoving) return;
     tinsMoving = false;
     for (let i = 0; i < tins.length; i++) {
@@ -70,7 +70,7 @@ export function createPieces({ area, games, built, simCat, A, gy, camera, portra
   }
   const AXIS = new THREE.Vector3();
 
-  function poseDucks(t, cat) {
+  function poseDucks(/** @type {number} */ t, /** @type {THREE.Object3D} */ cat) {
     for (let i = 0; i < duckMeshes.length; i++) {
       const d = games.ducks[i];
       const m = duckMeshes[i];
@@ -85,7 +85,7 @@ export function createPieces({ area, games, built, simCat, A, gy, camera, portra
     }
   }
 
-  function poseMarker(dt) {
+  function poseMarker(/** @type {number} */ dt) {
     if (!marker) return;
     if (mark.hits !== games.bell.hits) { mark.hits = games.bell.hits; mark.t = 0; mark.level = games.bell.level; mark.from = mark.shown; }
     if (mark.t < 0) return;
@@ -104,7 +104,7 @@ export function createPieces({ area, games, built, simCat, A, gy, camera, portra
     marker.position.y = markerFrom + (markerTo - markerFrom) * mark.shown;
   }
 
-  function poseBalloon(t, dt) {
+  function poseBalloon(/** @type {number} */ t, /** @type {number} */ dt) {
     const s = games.balloon;
     const m = built.balloon;
     if (s.state === 'caught') {
@@ -123,7 +123,7 @@ export function createPieces({ area, games, built, simCat, A, gy, camera, portra
     m.rotation.z = reducedMotion ? 0 : Math.sin(t * 0.9) * 0.08 + (s.shy ? 0.12 : 0);
   }
 
-  function poseWisp(cat) {
+  function poseWisp(/** @type {THREE.Object3D} */ cat) {
     const want = games.wisp.t > 0;
     const head = cat.userData?.parts?.head ?? null;
     if (want && head && wispOn !== head) {
@@ -136,14 +136,14 @@ export function createPieces({ area, games, built, simCat, A, gy, camera, portra
   }
 
   const TO_CAM = new THREE.Vector3();
-  function poseFace(dt) {
+  function poseFace(/** @type {number} */ dt) {
     const ball = area.rides.crystalBall;
     if (!ball) return;
     const want = games.fortune.showing ? 1 : 0;
     if (want && !faceTried) {
       // her own picture, taken once, the first time she looks in
       faceTried = true;
-      let url = null;
+      let url = /** @type {string | null} */ (null);
       try { url = portrait(); } catch { url = null; }
       if (url && typeof THREE.TextureLoader === 'function' && typeof Image !== 'undefined') {
         const tex = new THREE.TextureLoader().load(url);

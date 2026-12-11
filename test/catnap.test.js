@@ -1,16 +1,18 @@
 import { describe, it, expect, beforeAll, afterAll } from 'vitest';
-import { setStretchEase, setBodyLook } from '../src/cat/animator.js';
+import { setStretchEase, setBodyLook, setIdleLife, BLINK } from '../src/cat/animator.js';
 import { napEase, napRoot } from '../src/cat/napease.js';
-import { bodyLook } from '../src/cat/catlife.js';
+import { bodyLook, installCatLife } from '../src/cat/catlife.js';
 import { stretchEase, stretchShare } from '../src/cat/stretchease.js';
 import { purrFlutter, purrFreq, PURR } from '../src/cat/purrflutter.js';
 import { purrStep } from '../src/rests.js';
+import { knead, kneadLook, kneadLength, KNEAD } from '../src/cat/knead.js';
 import * as THREE from 'three';
 import { buildCat } from '../src/cat/model.js';
 import { animateCat } from '../src/cat/animator.js';
 import { PRESETS } from './helpers/catfingerprint.js';
 import { closeDiffs } from './helpers/closeto.js';
 import { gridCover } from './helpers/grid.js';
+import { rowsIt } from './helpers/table.js';
 import { ready } from './helpers/bvh.js';
 
 // polish-pose Task 1 (2026-11-02): the napping tail lies flush and curls
@@ -68,7 +70,7 @@ const napAt = (cat, t) => {
 };
 
 describe('the napping tail lies flush and curls round (polish-pose Task 1)', () => {
-  it.each(CASES)('%s (simple %s): the root sits in the rump, within 3 cm of its surface', (b, simple) => {
+  rowsIt('every row: the root sits in the rump, within 3 cm of its surface', CASES, (b, simple) => {
     const cat = buildCat(b, undefined, { simple });
     for (const t of TS) {
       napAt(cat, t);
@@ -80,7 +82,7 @@ describe('the napping tail lies flush and curls round (polish-pose Task 1)', () 
     }
   }, 120_000);
 
-  it.each(CASES)('%s (simple %s): the tail lies low, on the ground and never over the back', (b, simple) => {
+  rowsIt('every row: the tail lies low, on the ground and never over the back', CASES, (b, simple) => {
     const cat = buildCat(b, undefined, { simple });
     for (const t of TS) {
       napAt(cat, t);
@@ -94,7 +96,7 @@ describe('the napping tail lies flush and curls round (polish-pose Task 1)', () 
     }
   }, 120_000);
 
-  it.each(CASES)('%s (simple %s): the tip curls round the side toward the head', (b, simple) => {
+  rowsIt('every row: the tip curls round the side toward the head', CASES, (b, simple) => {
     const cat = buildCat(b, undefined, { simple });
     for (const t of TS) {
       napAt(cat, t);
@@ -110,7 +112,7 @@ describe('the napping tail lies flush and curls round (polish-pose Task 1)', () 
   // tail's end lies under the nose seen from above: within 13 cm of it, a
   // plume's (it keeps further off the flank) within 23 cm (it was 57 cm away,
   // at the middle of the flank), on the head's side.
-  it.each(CASES)('%s (simple %s): the tail reaches round to the nose', (b, simple) => {
+  rowsIt('every row: the tail reaches round to the nose', CASES, (b, simple) => {
     const cat = buildCat(b, undefined, { simple });
     for (const t of TS) {
       napAt(cat, t);
@@ -122,7 +124,7 @@ describe('the napping tail lies flush and curls round (polish-pose Task 1)', () 
     }
   }, 120_000);
 
-  it.each(CASES)('%s (simple %s): past the root, the tail stays 1.5 cm clear of the torso', (b, simple) => {
+  rowsIt('every row: past the root, the tail stays 1.5 cm clear of the torso', CASES, (b, simple) => {
     const cat = buildCat(b, undefined, { simple });
     for (const t of TS) {
       napAt(cat, t);
@@ -134,7 +136,7 @@ describe('the napping tail lies flush and curls round (polish-pose Task 1)', () 
     }
   }, 120_000);
 
-  it.each(CASES)('%s (simple %s): nap → follow puts the tail back exactly', (b, simple) => {
+  rowsIt('every row: nap → follow puts the tail back exactly', CASES, (b, simple) => {
     const cat = buildCat(b, undefined, { simple });
     animateCat(cat, 'nap', 1.0, 0, false);
     animateCat(cat, 'follow', 2.1, 0, false);
@@ -186,18 +188,18 @@ describe('the wake-up stretch eases in and out', () => {
   beforeAll(() => setStretchEase(stretchEase));
   afterAll(() => setStretchEase(null));
 
-  it.each(BREEDS)('%s: at progress 0 and 1 she stands as the idle pose does', (b) => {
+  rowsIt('every row: at progress 0 and 1 she stands as the idle pose does', BREEDS, (b) => {
     const stand = noBreath(joints(posed(b, undefined, false, 'follow')));
     expect(maxDiff(noBreath(joints(posed(b, 0))), stand)).toBeLessThan(1e-6);
     expect(maxDiff(noBreath(joints(posed(b, 1))), stand)).toBeLessThan(1e-6);
   });
 
-  it.each(BREEDS)('%s: at the middle she is exactly today\'s full bow, quiver or not', (b) => {
+  rowsIt('every row: at the middle she is exactly today\'s full bow, quiver or not', BREEDS, (b) => {
     expect(maxDiff(joints(posed(b, 0.5)), bows(b))).toBe(0);
     expect(maxDiff(joints(posed(b, 0.5, true)), bows(b))).toBe(0);
   });
 
-  it.each(BREEDS)('%s: height and pitch change one way on the way in and the other on the way out, with no snap', (b) => {
+  rowsIt('every row: height and pitch change one way on the way in and the other on the way out, with no snap', BREEDS, (b) => {
     const at = (T) => { const { body, head } = posed(b, T, true).userData.parts; return [body.position.y, body.rotation.x, head.position.y]; };
     const steps = (from, to) => Array.from({ length: Math.round((to - from) / 0.01) + 1 }, (_, i) => at(from + i * 0.01));
     for (const [from, to] of [[0, 0.33], [0.68, 1]]) {
@@ -265,7 +267,7 @@ describe('the nap is settled into and got up from', () => {
   beforeAll(() => { setStretchEase(napEase); setBodyLook(root); });
   afterAll(() => { setStretchEase(null); setBodyLook(null); });
 
-  it.each(EASE_CASES)('%s: at 0 s she is the standing pose, after 0.9 s today\'s loaf exactly', (b) => {
+  rowsIt('every row: at 0 s she is the standing pose, after 0.9 s today\'s loaf exactly', EASE_CASES, (b) => {
     const stand = buildCat(b); frame(stand, 'follow', 1);
     const { cat, rows } = entry(b, 1.0);
     expect(maxDiff(rows[0].j, joints(stand))).toBeLessThan(1e-6);
@@ -273,7 +275,7 @@ describe('the nap is settled into and got up from', () => {
     expect(cat.userData.napRec.p).toBe(1);
   }, 60_000);
 
-  it.each(EASE_CASES)('%s: on the way in the drop, squash and head go one way, in steps with no pop', (b) => {
+  rowsIt('every row: on the way in the drop, squash and head go one way, in steps with no pop', EASE_CASES, (b) => {
     const { rows } = entry(b, 1.0);
     const first = rows[0].w, last = rows[rows.length - 1].w;
     for (let k = 0; k < 7; k++) {
@@ -290,7 +292,7 @@ describe('the nap is settled into and got up from', () => {
     expect(share(0, at), 'the body is down before the head').toBeGreaterThan(share(5, at) + 0.1);
   }, 60_000);
 
-  it.each(EASE_CASES)('%s: the way out lifts back to the standing pose over 0.5 s, head first', (b) => {
+  rowsIt('every row: the way out lifts back to the standing pose over 0.5 s, head first', EASE_CASES, (b) => {
     const cat = buildCat(b), rows = [];
     frame(cat, 'nap', 1);
     for (let k = 0; k <= 40; k++) { frame(cat, 'follow', 1 + k * DT); rows.push({ t: k * DT, w: watch(cat), j: joints(cat) }); }
@@ -459,5 +461,226 @@ describe('the napping cat shows her purr (cat/purrflutter.js)', () => {
     expect(maxD(calm.rest, plain.rest)).toBe(0);
     const h0 = snap(nap('hagrid', 1.234, 0)), h1 = snap(nap('hagrid', 1.234, 1));
     expect(maxD(h1.rest, h0.rest)).toBe(0);
+  });
+});
+
+// Making biscuits (cat motion, look only; cat/knead.js): the first seconds of a nap, the fore paws press in turn.
+describe('a settled napping cat kneads before she goes still (cat/knead.js)', () => {
+  const pawOf = (cat, i) => { const l = cat.userData.parts.legs[i]; return l.children[l.userData.rest.paw]; };
+  const look = (cat) => {
+    const { legs, body, head } = cat.userData.parts, out = [body.position.x, body.position.y, body.position.z, body.rotation.x, body.rotation.y, body.rotation.z, body.scale.x, body.scale.y, body.scale.z, head.rotation.x];
+    for (const l of legs) for (const c of l.children) out.push(c.position.x, c.position.y, c.position.z, c.rotation.x, c.scale.x, c.scale.y, c.scale.z);
+    return out;
+  };
+  const dist = (a, b) => a.reduce((m, x, i) => Math.max(m, Math.abs(x - b[i])), 0);
+  const mk = (breed, seed) => { const cat = buildCat(breed); cat.userData.idleSeed = seed; return cat; };
+  const plainLook = (breed, t, seed, reduced = false) => { const cat = mk(breed, seed); animateCat(cat, 'nap', t, 0, reduced); return look(cat); };
+  const step = (cat, t, reduced = false) => { animateCat(cat, 'nap', t, 0, reduced); kneadLook(cat, 'nap', t, reduced); };
+  const frames = Array.from({ length: 90 }, (_, i) => i / 20); // 0 .. 4.45 s, a frame gap of 0.05 s
+
+  it('is a pure function of the seconds into the nap and the seed, zero at 0 s and after the last cycle', () => {
+    for (const seed of [1, 7, 11, 99, 4242, 123456]) {
+      const T = kneadLength(seed);
+      expect(T).toBeGreaterThan(2.5); expect(T).toBeLessThan(3.8); // 3 or 4 cycles of about 0.9 s
+      for (const s of [0, T, T + 0.001, T + 5, -1]) for (const v of Object.values(knead(s, seed))) expect(Math.abs(v)).toBeLessThan(1e-6);
+      expect({ ...knead(1.234, seed) }).toEqual({ ...knead(1.234, seed) });
+    }
+    expect(new Set([1, 2, 3, 4, 5, 6, 7, 8].map(kneadLength)).size).toBeGreaterThan(3); // each cat her own
+  });
+
+  it('the left and right fore paws take turns, half a cycle apart', () => {
+    const seed = 11, T = kneadLength(seed);
+    let both = 0, peakL = 0, peakR = 0, presses = 0, last = 0;
+    for (let s = 0.05; s < T; s += 0.01) {
+      const { left, right } = knead(s, seed);
+      peakL = Math.max(peakL, left); peakR = Math.max(peakR, right);
+      both = Math.max(both, Math.min(left, right));
+      if (left > 0.5 && last <= 0.5) presses++;
+      last = left;
+    }
+    expect(peakL).toBeGreaterThan(0.9); expect(peakR).toBeGreaterThan(0.9);
+    expect(both).toBeLessThan(0.55); // one is up while the other presses
+    expect(Math.abs(presses - Math.round(T / KNEAD.cycle))).toBeLessThanOrEqual(1);
+    const m = knead(T * 0.4, seed); expect(Math.abs(m.left - m.right)).toBeGreaterThan(0.05); // never in step
+  });
+
+  it("the nap's first frame and the settled loaf are exactly today's pose; in between the paws really move", () => {
+    const seed = 11, T = kneadLength(seed), cat = mk('tabby', seed);
+    let moved = 0;
+    for (const t of frames) {
+      step(cat, t);
+      const d = dist(look(cat), plainLook('tabby', t, seed));
+      if (t === 0) expect(d).toBe(0);
+      if (t > 0.3 && t < T - 0.3) moved = Math.max(moved, d);
+      if (t > T + 0.1) expect(d).toBeLessThan(1e-6);
+    }
+    expect(moved).toBeGreaterThan(0.01);
+    expect(pawOf(cat, 0).scale.x).toBeCloseTo(cat.userData.parts.legs[0].userData.rest.pawScale.x, 9);
+  });
+
+  it('presses forward and down, one paw at a time, with the toes spread (a slide and a splay, not a leg swing)', () => {
+    const seed = 11, cat = mk('tabby', seed), z = [[], []], y = [[], []], w = [[], []];
+    for (let t = 0; t < kneadLength(seed) + 0.2; t += 0.05) {
+      step(cat, t);
+      [0, 1].forEach((i) => { const p = pawOf(cat, i); z[i].push(p.position.z); y[i].push(p.position.y); w[i].push(p.scale.x); });
+    }
+    [0, 1].forEach((i) => {
+      const slide = Math.max(...z[i]) - z[i][0];
+      expect(slide).toBeGreaterThan(0.01); expect(slide).toBeLessThan(0.04);
+      expect(z[i][0] - Math.min(...z[i])).toBeLessThan(1e-9); // forward only
+      expect(y[i][0] - Math.min(...y[i])).toBeGreaterThan(0.005); // and down
+      expect(Math.max(...w[i]) / w[i][0]).toBeGreaterThan(1.05); // toes spread
+    });
+  });
+
+  it("never changes the cat's place, turn or scale, nor the body's size or place; the head nods down once", () => {
+    const seed = 11, cat = mk('tabby', seed), ctrl = mk('tabby', seed);
+    cat.position.set(1, 0.2, -3); cat.rotation.y = 0.7; cat.scale.setScalar(0.9);
+    let nod = 0, roll = 0;
+    for (const t of frames) {
+      step(cat, t); animateCat(ctrl, 'nap', t, 0, false);
+      expect(cat.position.toArray()).toEqual([1, 0.2, -3]); expect(cat.rotation.y).toBe(0.7); expect(cat.scale.x).toBe(0.9);
+      const b = cat.userData.parts.body, c = ctrl.userData.parts.body;
+      expect(b.position.toArray()).toEqual(c.position.toArray()); expect(b.scale.toArray()).toEqual(c.scale.toArray());
+      expect(b.rotation.x).toBe(c.rotation.x); expect(b.rotation.y).toBe(c.rotation.y);
+      const n = cat.userData.parts.head.rotation.x - ctrl.userData.parts.head.rotation.x;
+      expect(n).toBeGreaterThanOrEqual(-1e-12); nod = Math.max(nod, n); // down, never up
+      roll = Math.max(roll, Math.abs(b.rotation.z - c.rotation.z));
+    }
+    expect(nod).toBeGreaterThan(0.03); expect(nod).toBeLessThanOrEqual(KNEAD.nod + 1e-9);
+    expect(roll).toBeGreaterThan(0.005); expect(roll).toBeLessThanOrEqual(KNEAD.rock + 1e-9); // the shoulders rock a little
+  });
+
+  it('a nap that begins later kneads again from its own first frame', () => {
+    const cat = mk('tabby', 3);
+    for (let t = 100; t < 100.5; t += 0.05) step(cat, t);
+    animateCat(cat, 'follow', 100.6, 1, false); kneadLook(cat, 'follow', 100.6, false);
+    step(cat, 200);
+    expect(dist(look(cat), plainLook('tabby', 200, 3))).toBe(0);
+    expect(pawOf(cat, 0).scale.x).toBeCloseTo(cat.userData.parts.legs[0].userData.rest.pawScale.x, 9);
+  });
+
+  // The game's own order: pose, the nap's settle (napEase), then the tail root and the kneading (catlife.js).
+  describe('with the settle eased in, as the game draws it', () => {
+    let kneading = true;
+    beforeAll(() => {
+      setStretchEase(napEase);
+      setBodyLook((cat, state, t, _speed, reduced) => { napRoot(cat, state); if (kneading) kneadLook(cat, state, t, reduced); });
+    });
+    afterAll(() => { setStretchEase(null); setBodyLook(null); });
+    const frame = (cat, state, t, on = true) => { kneading = on; animateCat(cat, state, t, 0, false); };
+    // How far a fore paw's centre is from its own limb's nearest point (leg-local): the paw sits on the end of the forearm.
+    const gap = (cat, i) => {
+      const P = cat.userData.parts.legs[i].children[0].geometry.attributes.position, at = pawOf(cat, i).position;
+      let d = Infinity;
+      for (let k = 0; k < P.count; k++) d = Math.min(d, v.fromBufferAttribute(P, k).distanceTo(at));
+      return d;
+    };
+
+    it.each(['tabby', 'digit', 'mainecoon'])('%s: lying down from standing, the fore paws stay on the forearms every frame', (breed) => {
+      const seed = 11, cat = mk(breed, seed), ctrl = mk(breed, seed);
+      frame(cat, 'follow', 0); frame(ctrl, 'follow', 0, false);
+      let kneaded = 0;
+      for (let i = 1; i <= 120; i++) { // 6 s: the 0.9 s settle, then the whole spell
+        const t = i / 20;
+        frame(cat, 'nap', t); frame(ctrl, 'nap', t, false);
+        for (const leg of [0, 1]) expect(gap(cat, leg), `leg ${leg} at ${t} s`).toBeLessThanOrEqual(gap(ctrl, leg) + KNEAD.slide);
+        const d = dist(look(cat), look(ctrl));
+        if (ctrl.userData.napRec.p < 1) expect(d, `still settling at ${t} s`).toBe(0); // no kneading until she is down
+        kneaded = Math.max(kneaded, d);
+      }
+      expect(kneaded).toBeGreaterThan(0.01); // and then she does knead
+    });
+
+    it.each(['rainboots', 'socks'])('%s: the fore ones stay laid back along the forearm while she kneads, and after', (feet) => {
+      const seed = 11, T = kneadLength(seed), dressed = () => { const c = buildCat('tabby', { feet }); c.userData.idleSeed = seed; return c; };
+      const cat = dressed(), ctrl = dressed();
+      let pressed = 0;
+      for (let i = 0; i <= 90; i++) {
+        const t = i / 20;
+        frame(cat, 'nap', t); frame(ctrl, 'nap', t, false);
+        for (const leg of [0, 1]) {
+          const p = pawOf(cat, leg), c = pawOf(ctrl, leg), built = cat.userData.parts.legs[leg].userData.rest.pawScale;
+          expect(c.scale.y).toBeLessThan(built.y); // the loaf's own: lying
+          expect([p.scale.y, p.scale.z]).toEqual([c.scale.y, c.scale.z]);
+          const k = (p.scale.x / c.scale.x - 1) / KNEAD.splay; // this paw's press
+          expect(k).toBeGreaterThanOrEqual(-1e-9); expect(k).toBeLessThanOrEqual(1 + 1e-9);
+          expect(p.position.y).toBeCloseTo(c.position.y - KNEAD.dip * k, 9);
+          expect(p.position.z).toBeCloseTo(c.position.z + KNEAD.slide * k, 9);
+          pressed = Math.max(pressed, k);
+          if (t > T + 0.1) expect(k).toBeCloseTo(0, 9);
+        }
+      }
+      expect(pressed).toBeGreaterThan(0.9);
+    });
+
+    it.each(['stretch', 'follow'])('woken mid-knead into the %s, her boots are as that pose lays them', (state) => {
+      const seed = 11, dressed = () => { const c = buildCat('tabby', { feet: 'rainboots' }); c.userData.idleSeed = seed; return c; };
+      const cat = dressed(), ctrl = dressed();
+      for (let i = 0; i <= 24; i++) { frame(cat, 'nap', i / 20); frame(ctrl, 'nap', i / 20, false); }
+      expect(dist(look(cat), look(ctrl))).toBeGreaterThan(0.005); // mid-knead
+      for (let i = 25; i <= 60; i++) {
+        frame(cat, state, i / 20); frame(ctrl, state, i / 20, false);
+        for (const leg of [0, 1]) pawOf(cat, leg).scale.toArray().forEach((x, k) => expect(x, `at ${i / 20} s`).toBeCloseTo(pawOf(ctrl, leg).scale.getComponent(k), 6)); // (the blend rounds to float32)
+      }
+    });
+  });
+
+  // The game's own hook (catlife.js installCatLife), nothing hand-called: animator.js writes the lids after bodyLook.
+  describe("with the cat's life installed, as the game runs it", () => {
+    beforeAll(() => installCatLife());
+    afterAll(() => { setStretchEase(null); setBodyLook(null); setIdleLife(null, (_cat, t) => t); });
+    const draw = (cat, state, i, reduced = false) => animateCat(cat, state, i / 20, 0, reduced); // 20 frames a second
+    // Eyes' and pupils' height over the built one.
+    const lidsOf = (cat) => {
+      const set = cat.userData.parts.head.userData.eyes;
+      return [...set.eyes, ...set.pupils].map((m) => m.scale.y / m.userData.lidScale.y);
+    };
+    // A control that never kneads: its record is forgotten every frame, so every frame is the spell's 0 s.
+    const never = (breed, seed) => {
+      const cat = mk(breed, seed);
+      Object.defineProperty(cat.userData, 'knead', { get: () => ({ s: 0, last: NaN, on: false, lid: 0 }) });
+      return cat;
+    };
+
+    it.each(['tabby', 'digit', 'mainecoon'])('%s: the lids come part way up during the spell and are shut again after it', (breed) => {
+      const seed = 11, T = kneadLength(seed), cat = mk(breed, seed), eyes = [];
+      draw(cat, 'follow', 0);
+      for (let i = 1; i <= 120; i++) { draw(cat, 'nap', i); eyes.push(lidsOf(cat)[0]); }
+      expect(eyes[0]).toBeCloseTo(BLINK.shut, 9);
+      expect(Math.max(...eyes)).toBeGreaterThan(KNEAD.lid - 0.02);
+      expect(Math.max(...eyes)).toBeLessThanOrEqual(KNEAD.lid + 1e-9);
+      expect(eyes.filter((e) => e > 0.2).length / 20).toBeGreaterThan(0.2 * T); // long enough to be seen
+      for (const e of lidsOf(cat).slice(0, 2)) expect(e).toBeCloseTo(BLINK.shut, 9); // 6 s: the spell is over
+    });
+
+    it('reduced motion keeps her eyes shut and her paws in the loaf', () => {
+      const cat = mk('tabby', 11), ctrl = never('tabby', 11);
+      for (let i = 0; i <= 90; i++) {
+        draw(cat, 'nap', i, true); draw(ctrl, 'nap', i, true);
+        expect(dist(look(cat), look(ctrl))).toBe(0);
+        for (const e of lidsOf(cat).slice(0, 2)) expect(e).toBeCloseTo(BLINK.shut, 9);
+      }
+    });
+
+    it('Hagrid naps as before', () => {
+      const cat = mk('hagrid', 11), ctrl = never('hagrid', 11);
+      for (let i = 0; i <= 90; i++) {
+        draw(cat, 'nap', i); draw(ctrl, 'nap', i);
+        expect(dist(look(cat), look(ctrl))).toBe(0);
+      }
+    });
+
+    it.each(['rearUp', 'roll', 'cross', 'flinch', 'pinned'])('woken mid-knead into %s, nothing of the kneading is left', (state) => {
+      const seed = 11, cat = mk('tabby', seed), ctrl = never('tabby', seed);
+      for (let i = 0; i <= 24; i++) { draw(cat, 'nap', i); draw(ctrl, 'nap', i); }
+      expect(dist(look(cat), look(ctrl))).toBeGreaterThan(0.005); // mid-knead
+      expect(lidsOf(cat)[0]).toBeGreaterThan(lidsOf(ctrl)[0] + 0.2);
+      for (let i = 25; i <= 60; i++) {
+        draw(cat, state, i); draw(ctrl, state, i);
+        expect(dist(look(cat), look(ctrl)), `at ${i / 20} s`).toBe(0);
+        expect(lidsOf(cat)).toEqual(lidsOf(ctrl));
+      }
+    });
   });
 });

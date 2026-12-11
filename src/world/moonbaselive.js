@@ -511,7 +511,7 @@ export function createBaseLife(ctx) {
         shaft.scale.set(w, BEACON.tall, w);
         ring.scale.setScalar(reducedMotion || !ringing ? 1 : 1 + 0.12 * Math.sin(t * 3));
       } else { ring.visible = shaft.visible = false; }
-      if (goalMark) { goalMark.update(step, gc && (ringing || beaconOn) ? ring.position : null, catPos, /** @type {{ cuePin?: unknown } | null} */ (session)?.cuePin); ring.visible = shaft.visible = false; }
+      if (goalMark) { goalMark.update(step, gc && (ringing || beaconOn) ? ring.position : null, catPos, /** @type {{ cuePin?: unknown } | null} */ (session)?.cuePin); if (goalMark.up) ring.visible = shaft.visible = false; }
       const bk = clock - bubbleT;
       if (bk >= 0 && bk < RING.bubble) {
         bubble.sprite.visible = true;

@@ -18,11 +18,11 @@ import './moonrelaywords.js';
 
 export const BOB = Object.freeze({ amp: 0.06, speed: 1.6, spin: 0.7, lift: 0.12 });
 export const DRAW_NEAR = 45; // m: the parts and the post farther than this from her are not drawn
-const say = (key, label) => bus.emit('discovery', { type: 'greenhousenote', key, label, points: 0, repeat: false });
-const dist = (a, b) => Math.hypot(a.x - b.x, a.z - b.z);
+const say = (/** @type {string} */ key, /** @type {string} */ label) => bus.emit('discovery', { type: 'greenhousenote', key, label, points: 0, repeat: false });
+const dist = (/** @type {{ x: number, z: number }} */ a, /** @type {{ x: number, z: number }} */ b) => Math.hypot(a.x - b.x, a.z - b.z);
 
 /** createRelayLive({ scene, reducedMotion, tier, colliders, spot, audio, log, send }) -> { group, promptAt, interact, credit, frame, state, dispose }. */
-export function createRelayLive(ctx) {
+export function createRelayLive(/** @type {{ scene: THREE.Object3D, reducedMotion?: boolean, tier?: { shadows?: boolean } | null, colliders?: object[], spot?: object[], audio?: { chime?: () => void } | null, log?: { awardOnce: (...a: string[]) => unknown } | null, send?: (ev: object) => void }} */ ctx) {
   const { scene, reducedMotion = false, audio = null, log = null } = ctx;
   const send = typeof ctx.send === 'function' ? ctx.send : () => {};
   const lite = ctx.tier?.shadows === false;
@@ -47,24 +47,24 @@ export function createRelayLive(ctx) {
   let want = /** @type {ReturnType<typeof decide> | null} */ (null);
   let solid = false;
   let disposed = false;
-  const gy = (x, z) => (ground ? ground.y(x, z) : moonY(x, z));
+  const gy = (/** @type {number} */ x, /** @type {number} */ z) => (ground ? ground.y(x, z) : moonY(x, z));
   const moon = () => progression?.state?.moon ?? null;
   const view = { type: 'mnrelay', label: phrase('moon.ws.relay.photo'), pos: new THREE.Vector3(R.POST.x, 0, R.POST.z), range: 9 };
-  const sight = (id) => { try { progression?.recordSighting?.(id); } catch { /* a stand-in save */ } };
+  const sight = (/** @type {string} */ id) => { try { progression?.recordSighting?.(id); } catch { /* a stand-in save */ } };
 
-  const setSolid = (on) => {
+  const setSolid = (/** @type {boolean} */ on) => {
     const i = colliders.indexOf(postCol);
     if (on && i < 0) colliders.push(postCol); else if (!on && i >= 0) colliders.splice(i, 1);
     solid = on;
   };
 
-  function commit(relay) {
+  function commit(/** @type {number} */ relay) {
     const pr = progression;
     if (!pr?.state) return;
     pr.state.moon = /** @type {import('../types/save.js').MoonState} */ ({ ...(pr.state.moon ?? {}), relay });
     pr.addPoints?.(0); // the save's own "persist now": it adds nothing
   }
-  function celebrate(effect, /** @type {{ remote?: boolean }} */ { remote = false } = {}) {
+  function celebrate(/** @type {string | null | undefined} */ effect, /** @type {{ remote?: boolean }} */ { remote = false } = {}) {
     const m = moon();
     const n = R.partsIn(m);
     if (effect === 'part') say('moon-relay-part', phrase('moon.ws.relay.got', n));
@@ -82,7 +82,7 @@ export function createRelayLive(ctx) {
     if (remote) say('moon-relay-friend', phrase('moon.ws.relay.friend'));
     refresh();
   }
-  function perform(ev) {
+  function perform(/** @type {Parameters<typeof R.apply>[1]} */ ev) {
     const r = R.apply(moon(), ev);
     if (!r.changed) return null;
     commit(r.relay);
@@ -91,7 +91,7 @@ export function createRelayLive(ctx) {
     return r.effect;
   }
 
-  function decide(catPos) {
+  function decide(/** @type {{ x: number, z: number } | null | undefined} */ catPos) {
     const m = moon();
     if (disposed || !catPos || !R.isOpen(m)) return null;
     for (const p of R.PARTS) if (!R.hasPart(m, p.id) && dist(catPos, p) <= p.reach) return { kind: 'part', part: p.id, line: phrase('moon.ws.relay.take') };
@@ -109,7 +109,7 @@ export function createRelayLive(ctx) {
     if (post.lamp) post.lamp.visible = open && R.awake(m);
     if (open !== solid) setSolid(open);
     if (open && !wasOpen) { ctx.spot?.push(view); }
-    if (!open && wasOpen) { const i = ctx.spot?.indexOf(view) ?? -1; if (i >= 0) ctx.spot.splice(i, 1); }
+    if (!open && wasOpen) { const i = ctx.spot?.indexOf(view) ?? -1; if (i >= 0) ctx.spot?.splice(i, 1); }
     wasOpen = open;
   }
 
@@ -117,7 +117,7 @@ export function createRelayLive(ctx) {
     group,
     spotView: view,
     get state() { const m = moon(); return { open: R.isOpen(m), relay: R.bitsOf(m), parts: R.partsIn(m), awake: R.awake(m), answered: R.answered(m), solid }; },
-    promptAt(catPos) {
+    promptAt(/** @type {{ x: number, z: number } | null | undefined} */ catPos) {
       want = decide(catPos);
       return want ? want.line : null;
     },
@@ -128,7 +128,7 @@ export function createRelayLive(ctx) {
       return perform(w.kind === 'part' ? { kind: 'part', part: w.part } : { kind: w.kind }) ? w.kind : null;
     },
     /** A step another cat in the room did ('relay-part', 'relay-wake', 'relay-answer'): the same rules, her own save follows. */
-    credit(ev) {
+    credit(/** @type {Parameters<typeof R.credit>[1]} */ ev) {
       const r = R.credit(moon(), ev);
       if (!r.changed) return null;
       commit(r.relay);
@@ -136,14 +136,16 @@ export function createRelayLive(ctx) {
       return r.effect;
     },
     /** The area life's own frame (the station's slot): the walk's ground, the camera's cat and the save. */
-    frame(dt, t, catPos, cam, session, prog) {
+    /** @param {[dt?: number, t?: number, catPos?: { x: number, z: number } | null, cam?: unknown, session?: { ground?: { y: (x: number, z: number) => number } } | null, prog?: ReturnType<typeof import('../progression.js').createProgression> | null]}} args */
+    frame(...args) {
+      const [dt = 0, , catPos, , session, prog] = args; // (a rest list, so the station's slot can pass its own arguments straight on)
       clock += dt > 0 ? dt : 0;
       progression = prog ?? progression;
       if (session?.ground && !ground) ground = session.ground;
       refresh();
       if (!wasOpen) return;
       if (!heard && !R.answered(moon())) { heard = true; say('moon-relay-beep', phrase('moon.ws.relay.beep')); sight('mnsignal'); }
-      const near = (o, x, z) => { o.userData.near = !catPos || Math.hypot(catPos.x - x, catPos.z - z) <= DRAW_NEAR; };
+      const near = (/** @type {THREE.Object3D} */ o, /** @type {number} */ x, /** @type {number} */ z) => { o.userData.near = !catPos || Math.hypot(catPos.x - x, catPos.z - z) <= DRAW_NEAR; };
       R.PARTS.forEach((p, i) => {
         near(parts[i], p.x, p.z);
         const g = parts[i];
@@ -161,7 +163,7 @@ export function createRelayLive(ctx) {
       disposed = true;
       setSolid(false);
       const i = ctx.spot?.indexOf(view) ?? -1;
-      if (i >= 0) ctx.spot.splice(i, 1);
+      if (i >= 0) ctx.spot?.splice(i, 1);
       scene.remove(group);
       group.traverse((o) => { o.geometry?.dispose?.(); });
       for (const m of Object.values(M)) m.dispose?.();

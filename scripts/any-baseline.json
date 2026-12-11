@@ -1,11 +1,10 @@
 {
-  "total": 592,
+  "total": 589,
   "perFile": {
     "src/audio.js": 1,
     "src/awayfights.js": 3,
     "src/birthday.js": 4,
     "src/bordercross.js": 4,
-    "src/carryables.js": 1,
     "src/cat/animator.js": 4,
     "src/cat/backitems.js": 6,
     "src/cat/cathead.js": 1,
@@ -113,7 +112,6 @@
     "src/render/sky.js": 1,
     "src/render/splash.js": 1,
     "src/render/standins.js": 1,
-    "src/rests.js": 1,
     "src/rivalcats.js": 2,
     "src/samples.js": 1,
     "src/serieslock.js": 1,
@@ -220,7 +218,6 @@
     "src/world/housewingparts.js": 1,
     "src/world/housewonder.js": 2,
     "src/world/interiors.js": 1,
-    "src/world/island.js": 1,
     "src/world/junglebeauty16.js": 1,
     "src/world/junglebeauty17.js": 1,
     "src/world/junglebeauty8.js": 1,

@@ -22,8 +22,8 @@ export interface GreenhouseCtx {
   mist?: THREE.Mesh<THREE.BufferGeometry, THREE.MeshBasicMaterial> | null;
   roomMist?: THREE.Mesh<THREE.BufferGeometry, THREE.MeshBasicMaterial> | null;
   koi?: THREE.Object3D | null;
-  shafts?: THREE.Object3D | null;
-  roomShafts?: THREE.Object3D[];
+  shafts?: THREE.Mesh | null;
+  roomShafts?: THREE.Mesh[];
   butterflies?: { lift?: () => void; update: (dt: number, t: number, at: { x: number; y: number; z: number } | null) => void; land: (at: { x: number; y: number; z: number }) => void; [key: string]: unknown } | null;
   weather?: { isRaining: () => boolean; setSheltered: (on: boolean) => void; [key: string]: unknown } | null;
   log?: { awardOnce: (type: string, key: string, label: string) => number; count?: (key: string) => number; [key: string]: unknown } | null;
