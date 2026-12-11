@@ -43,8 +43,7 @@ import { createMoonIntro } from './moonintro.js';
 import { ST, loadMoonStages, STAGE_ORDER } from './moonstages.js'; // the staged pieces (star hill, launch, rover): fetched after the landing (background loading)
 import { createStubs } from './moonstubs.js';
 import { createPromptArbiter } from './promptarbiter.js';
-import { shutWithoutLate } from './moonshut.js';
-import { note } from '../diagnostics.js';
+import { shutWithoutLate, noteLate } from './moonshut.js';
 
 if (import.meta.env?.VITEST) await loadMoonStages(); // tests that import this file alone get the whole Moon (a build drops this line)
 const lateTop = import.meta.env?.VITEST ? await import('./moonlate.js').catch(() => null) : null; // (and the late file's idle ring and story flow at once)
@@ -203,7 +202,7 @@ export function createMoonLife({ scene, reducedMotion = false, tier, progression
   };
   // moonlate.js did not come (offline, a bad network): noted, and what it would have fetched stays shut for this walk (moonshut.js); no guide, flow or idle ring
   let shut = /** @type {ReturnType<typeof shutWithoutLate> | null} */ (null);
-  const noLate = (/** @type {unknown} */ err) => { note('area', err); if (!disposed) shut = shutWithoutLate({ closed, colliders: L.colliders, notice: (id) => base.notice(id) }); };
+  const noLate = (/** @type {unknown} */ err) => { noteLate(err); if (!disposed) shut = shutWithoutLate({ closed, colliders: L.colliders, notice: (id) => base.notice(id) }); };
   if (lateTop) bindLate(lateTop);
   else if (!closed.size) import('./moonlate.js').then(bindLate, noLate);
   intro = createMoonIntro({ doc, win, progression }); // the arrival card (step 0 only)

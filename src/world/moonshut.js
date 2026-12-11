@@ -4,6 +4,7 @@
 // rings and says the same line near them. It lives in the Moon's own chunk for that reason. No THREE, no clock, no random number.
 // =============================================================================
 import { addPhrases } from '../clanphrases.js';
+import { note } from '../diagnostics.js';
 import { REGIONS, ringFor, nearRegion, WAIT_NEAR } from './moonregions.js';
 
 // the one line for a place whose stage is still arriving (or did not come): both word sets read the same (the base life says it: moonbaselive.js notice)
@@ -12,6 +13,9 @@ addPhrases(STAGE_LINES);
 
 // the Old Relay Station's disc (wing E): equals world/moonstationplan.js GATE (the plan is in the stage, which is not in yet)
 export const STATION_GATE = Object.freeze({ x: 44, z: 36, r: 8.2 });
+
+/** noteLate(err): the late file did not come: noted as a place that did not load (moonlife.js asks here: the Moon's files import no module of the game's but their own and a short list). */
+export const noteLate = (/** @type {unknown} */ err) => note('area', err);
 
 /** shutWithoutLate({ closed, colliders, notice }) -> { waiting(catPos), open() }. closed: the landing's stages not drawn; the station is always shut (only the late file draws it). */
 export function shutWithoutLate(/** @type {{ closed: Set<string>, colliders: unknown[], notice: (id: string) => void }} */ { closed, colliders, notice }) {
