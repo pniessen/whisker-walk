@@ -1,0 +1,34 @@
+{
+ "id": "seaside-quest",
+ "runs": [
+  {
+   "n": 1,
+   "date": "2026-12-11",
+   "result": "stuck",
+   "stuck": [
+    0
+   ],
+   "why": "",
+   "done": false,
+   "actions": 40,
+   "steps": [],
+   "barriers": [
+    {
+     "step": 0,
+     "kind": "find",
+     "meant": null,
+     "think": "Another treasure!",
+     "see": "A shiny sparkle behind the ice cream cart on the left.",
+     "screen": "WORDS ON THE SCREEN:\n- 531\n- Seaside\n- ○ Pick up 2 treasures — 0/2\n- Find something shiny. Press E.\n- ○ Sit in a box\n- ○ Pounce on 2 animals — 0/2\n- ←↑↓→/WASD move · Space jump · E do it · V meow · C photo · Esc pause\n- 🦘\n- 🌊\n- 👃\n- 🐱\n\nSOUNDS SINCE YOUR LAST TURN:\n- (none)",
+     "tries": "press c, click click to snap, press c, hold w 3, turn right 100, hold w 4, hold w 4, turn right 140, hold w 3, turn left 45",
+     "picture": "seaside-quest-step1.jpg",
+     "gate": [],
+     "holding": null,
+     "otherJob": null
+    }
+   ],
+   "pageErrors": [],
+   "error": null
+  }
+ ]
+}
