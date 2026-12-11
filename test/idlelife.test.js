@@ -61,6 +61,7 @@ describe('the channel salts (src/cat/salts.js)', () => {
       watchTip: 320, watchTipDrift: 321, // added with the watching tail tip
       listenPaw: 322,
       lick: 333, // added with the lip-lick
+      stairHop: 360, // added with the stair descent
     });
     expect(Object.isFrozen(SALTS)).toBe(true);
   });
