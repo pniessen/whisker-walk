@@ -46,7 +46,7 @@ jobs:
 
   # Cheap early checks (type-check ratchet, lint, any-ratchet), run once here
   # rather than in `build`. A typing or lint failure stops the run before the
-  # four test shards start. Type-check ratchet: jsconfig.json and
+  # test shards start. Type-check ratchet: jsconfig.json and
   # scripts/typecheck-baseline.json; it fails only if a file gets MORE errors
   # than its baseline.
   static:
@@ -120,9 +120,9 @@ jobs:
           GH_TOKEN: ${{ github.token }}
         run: node scripts/deploy-proof.mjs
 
-  # The whole suite, split over eight machines that run side by side (four
-  # until 2026-12-10, owner: faster merges). Each takes about an eighth of
-  # the whole. `--shard` is vitest's own split, so the eight parts together are
+  # The whole suite, split over eight machines that run side by side (owner,
+  # 2026-12-10: faster merges). Each takes about an eighth of the whole.
+  # `--shard` is vitest's own split, so all the test parts together are
   # exactly `npm test`. If any part fails, nothing is built or deployed.
   # Skipped only when `proof` says so; `!cancelled()` lets it run even when `proof` failed.
   test:

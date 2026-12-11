@@ -5,11 +5,12 @@ import { describe, it, expect } from 'vitest';
 import { readFileSync, existsSync, mkdtempSync, writeFileSync, mkdirSync } from 'node:fs';
 import { tmpdir } from 'node:os';
 import { join, dirname } from 'node:path';
-import { execFileSync } from 'node:child_process';
+import { execFileSync, spawnSync } from 'node:child_process';
 import { generate, apply, addedLines } from '../scripts/newworld.mjs';
 import { promote, parseGate, fixtureTree, FIXTURE_OPTS } from '../scripts/newworld-promote.mjs';
 import { WORLD, PLACE_R } from '../src/worldmap.js';
 import { RESERVED_PLACE_IDS } from '../src/reservedplaces.js';
+import { REGIONS } from '../src/regions.js';
 
 const ROOT = new URL('../', import.meta.url).pathname;
 const read = (/** @type {string} */ p) => readFileSync(join(ROOT, p), 'utf8');
@@ -18,6 +19,16 @@ const FIXTURE = { id: 'testmeadow', name: 'Test Meadow', desc: 'Test Meadow (a f
 const GOLDEN_FILE = 'test/fixtures/newworld-golden.json';
 
 const result = generate(FIXTURE, read, exists);
+
+describe('scripts/newworld.mjs: a reserved id (src/reservedplaces.js)', () => {
+  it('keeps the walk count the save already has: the row says so and no walks gap is written', () => {
+    const reservedToo = (/** @type {string} */ p) => (p === 'src/reservedplaces.js' ? read(p).replace("'hollow',", "'hollow', 'testmeadow',") : read(p));
+    const { edits } = generate(FIXTURE, reservedToo, exists);
+    const row = JSON.parse(edits['features/worlds.json']).worlds.find((/** @type {{ id: string }} */ r) => r.id === FIXTURE.id);
+    expect(row.walksKey).toBe(FIXTURE.id);
+    expect(edits['test/worldmanifest.test.js']).not.toContain(`walks: DEVSWITCH('${FIXTURE.id}')`);
+  });
+});
 
 describe('scripts/newworld.mjs: the golden fixture world', () => {
   const golden = JSON.parse(read(GOLDEN_FILE));
@@ -161,8 +172,29 @@ describe('scripts/newworld.mjs --promote: refusals', () => {
     expect(run({ map: `120,${PLACE_R - 1}` })).toThrow(`keep it ${PLACE_R} inside`);
   });
   it('the generator keeps a reserved id\'s walk count in its row, and asks for no gap there', () => {
-    const made = generate({ id: 'bonebrook', name: 'Bone Brook' }, read, exists);
-    expect(JSON.parse(made.edits['features/worlds.json']).worlds.find((/** @type {{ id: string }} */ r) => r.id === 'bonebrook')).toMatchObject({ walksKey: 'bonebrook' });
-    expect(made.edits['test/worldmanifest.test.js']).not.toContain("walks: DEVSWITCH('bonebrook')");
+    const made = generate({ id: 'savanna', name: 'Savanna' }, read, exists);
+    expect(JSON.parse(made.edits['features/worlds.json']).worlds.find((/** @type {{ id: string }} */ r) => r.id === 'savanna')).toMatchObject({ walksKey: 'savanna' });
+    expect(made.edits['test/worldmanifest.test.js']).not.toContain("walks: DEVSWITCH('savanna')");
+  });
+});
+
+describe('the wild region is the five clan lands only (docs/new-world.md)', () => {
+  const CLANS = ['woods', 'river', 'moor', 'pines', 'gorge'];
+  it('no other world is filed there, in the manifest or in src/regions.js', () => {
+    const rows = JSON.parse(read('features/worlds.json')).worlds.filter((/** @type {{ region: string | null }} */ r) => r.region === 'wild').map((/** @type {{ id: string }} */ r) => r.id);
+    const members = REGIONS.filter((r) => r.id === 'wild').flatMap((r) => r.members);
+    for (const id of [...rows, ...members]) expect(CLANS, `'${id}' is not a clan land: give it another region`).toContain(id);
+  });
+  it('--promote refuses to file a world there, and writes nothing', () => {
+    // a temp copy of every file a promotion of the fixture world reads, so only the refusal stands between it and a write
+    const tree = fixtureTree(read, exists);
+    const files = [...Object.keys(promote(FIXTURE_OPTS, tree.read, tree.exists).edits), 'src/reservedplaces.js', `src/world/${FIXTURE.id}plan.js`];
+    const dir = mkdtempSync(join(tmpdir(), 'newworld-wild-'));
+    apply({ edits: Object.fromEntries(files.map((p) => [p, tree.read(p)])), creates: {} }, dir);
+    const { id, map, gate } = FIXTURE_OPTS;
+    const run = spawnSync(process.execPath, [join(ROOT, 'scripts/newworld.mjs'), '--promote', id, '--region', 'wild', '--map', map, '--gate', gate, '--root', dir], { encoding: 'utf8' });
+    expect(run.stderr).toMatch(/--region 'wild': it is the five clan lands only/);
+    expect(run.status).toBe(1);
+    for (const p of files) expect(readFileSync(join(dir, p), 'utf8'), p).toBe(tree.read(p));
   });
 });

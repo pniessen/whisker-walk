@@ -7,6 +7,7 @@ import { walkMapModel, tripTo } from '../src/worldwalk/model.js';
 import { createWalker } from '../src/worldwalk/walker.js';
 import { PLAZA_R } from '../src/worldwalk/graph.js';
 import { buildTerrain, createWorldScene, Soup } from '../src/worldwalk/scene.js';
+import { drawLandmark } from '../src/worldwalk/places.js';
 import { boardScene } from '../src/worldwalk/boardstyle.js';
 import { createMapLoop } from '../src/worldwalk/loop.js';
 import { createSway } from '../src/worldwalk/sway.js';
@@ -35,7 +36,7 @@ const full = () => ({
 });
 const fresh = () => ({ edition: 'canon', points: 0, area: 'neighborhood', walks: { neighborhood: 0 }, unlocked: { cats: ['tabby'], accessories: [], areas: ['neighborhood'] }, equipped: { cat: 'tabby' } });
 const fake = () => ({ domElement: {}, setPixelRatio() {}, setSize() {}, render() {}, dispose() {} });
-const makeScene = (make = createWorldScene, o = {}) => make({ ...o, createRenderer: () => /** @type {any} */ (fake()) });
+const makeScene = (make = createWorldScene, o = {}) => make({ landmarks: drawLandmark, ...o, createRenderer: () => /** @type {any} */ (fake()) });
 const flush = async () => { for (let i = 0; i < 20; i++) await new Promise((r) => setTimeout(r, 0)); };
 
 /** The real scene, walker and loop, stepped by hand; `renders` counts the pictures drawn. */
@@ -252,9 +253,9 @@ describe('the windows and bulbs', () => {
       return out.sort();
     };
     const lit = new Soup();
-    const main = buildTerrain(m, null, lit);
+    const main = buildTerrain(m, null, lit, drawLandmark);
     expect(lit.tris).toBeGreaterThan(200);
-    const whole = buildTerrain(m);
+    const whole = buildTerrain(m, null, null, drawLandmark);
     expect(main.getAttribute('position').count / 3 + lit.tris).toBe(whole.getAttribute('position').count / 3);
     expect(tris(main, lit.geometry())).toEqual(tris(whole));
   });
@@ -392,6 +393,25 @@ describe('the extras\' downloads', () => {
     const src = readSource('scripts/buildjson.mjs');
     for (const name of ['MAPLIFE', 'MAPREVEAL', 'MAPTABLE']) expect(src).toContain(`lazyProblems(manifest, ${name}_ENTRY_MODULES)`);
   });
+  it('the places\' miniatures are a lazy entry with their own ceiling, not counted in the board map, and the map draws without them', () => {
+    expect(bj.MAPLANDMARK_ENTRY_MODULES).toEqual({ maplandmarks: ['src/worldwalk/places.js'] });
+    expect(bj.MAPLANDMARK_GZIP_CEILING_KB).toBe(14);
+    const manifest = {
+      'index.html': { file: 'main.js', isEntry: true, imports: [] },
+      'src/worldwalk/index.js': { file: 'map.js', isDynamicEntry: true, imports: ['index.html'] },
+      _art: { file: 'art.js', imports: ['src/worldwalk/index.js'] },
+      'src/worldwalk/places.js': { file: 'places.js', isDynamicEntry: true, imports: ['_art'] },
+      'src/worldwalk/boardstyle.js': { file: 'board.js', isDynamicEntry: true, imports: ['_art'] },
+    };
+    expect(bj.mapExtraDownloads(manifest, bj.MAPLANDMARK_ENTRY_MODULES)).toEqual(['places.js', 'art.js']);
+    expect(bj.boardmapDownloads(manifest)).toEqual(['board.js']);
+    expect(readSource('scripts/buildjson.mjs')).toContain('lazyProblems(manifest, MAPLANDMARK_ENTRY_MODULES)');
+    for (const f of ['index.js', 'scene.js']) expect(readSource(`src/worldwalk/${f}`), f).not.toMatch(/from\s*'\.\/(landmarks2?|places)\.js'/);
+    const m = walkMapModel(full(), CATALOG), parts = [];
+    const bare = buildTerrain(m, parts).getAttribute('position').count;
+    expect(parts).toEqual([]);
+    expect(bare).toBeLessThan(buildTerrain(m, null, null, drawLandmark).getAttribute('position').count);
+  });
   it('the map imports none of them statically', () => {
     for (const f of ['index.js', 'features.js', 'loop.js', 'input.js', 'sway.js', 'scene.js']) expect(readSource(`src/worldwalk/${f}`), f).not.toMatch(/from\s*'\.\/(life\/|table\/|reveal)/);
   });
@@ -404,7 +424,7 @@ describe('the triangle allowances', () => {
     expect(MAP_TRI_ALLOWANCE).toEqual({ MOTION: 1500, MEMORY: 3000, INVITE: 600, TABLE: 400 });
     expect(MAP_TRI_CEILING).toBe(40000);
     const parts = [];
-    const main = buildTerrain(walkMapModel(full(), CATALOG), parts).getAttribute('position').count / 3;
+    const main = buildTerrain(walkMapModel(full(), CATALOG), parts, null, drawLandmark).getAttribute('position').count / 3;
     const moving = parts.reduce((n, p) => n + p.geometry.getAttribute('position').count / 3, 0);
     const added = Object.values(MAP_TRI_ALLOWANCE).reduce((a, b) => a + b, 0);
     expect(main + moving + added).toBeLessThanOrEqual(MAP_TRI_CEILING);

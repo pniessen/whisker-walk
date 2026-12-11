@@ -411,7 +411,7 @@ describe('the place\'s words', () => {
     }
     for (const id of IDS) expect(LATER_PHRASE_IDS.includes(id) || PHRASE_IDS.includes(id), `${id} is in the start-up table`).toBe(false);
   });
-  it('a line is one short line a nine-year-old reads in one go, and nothing scolds or scares', () => {
+  it('a line is one short line a young reader reads in one go, and nothing scolds or scares', () => {
     for (const id of IDS) {
       const line = read(id);
       expect(line.length, id).toBeLessThanOrEqual(90);

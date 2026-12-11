@@ -29,8 +29,9 @@ import { villagerPos } from '../critters.js';
 import { REST_PROMPTS } from '../rests.js';
 import { note } from '../diagnostics.js';
 import { lessonOpen } from './straycare.js';
-import { stepNear } from './stepnear.js';
+import { stepNear } from './stepnear.js'; import { starPress } from './starpress.js';
 import { overDeck, yarnInReach, CARRY_REACH } from './interactcarry.js';
+import { hooks } from '../lazyhooks.js';
 
 // How far off the cat spots the Gorge's goat for the journal: past its 6 m
 // notice (critters.js GOAT_NOTICE), so she sees it before it bolts.
@@ -497,7 +498,7 @@ function ladderC(s, catP, g, lesson, k, hushed) {
   // same mouth, once it has slowed down, never from a perch or swimming. A
   // ball that is a co-walker's (shown as the ghost ball) is not this
   // device's to pick up: her toy is inactive here.
-  if (!s.prompt && carry && !carry.mouth.held && !s.perched && !player.swimming && !s.stepNear && yarnInReach(s, catP)) {
+  if (!s.prompt && carry && !carry.mouth.held && !s.perched && !player.swimming && yarnInReach(s, catP) && !(s.stepNear && stepNear(s, catP, k.own, true))) {
     s.prompt = { kind: 'yarn-pick' };
     setPrompt(`E — pick up the ${carryLabel('yarn')}`);
   }
@@ -585,8 +586,10 @@ function ladderC(s, catP, g, lesson, k, hushed) {
   // prompt the player walked over for. Put it down wherever nothing else is,
   // but only from the ground: dropped from a roof or a car, or in water, it
   // could land somewhere the cat cannot reach. Nor on a raised deck (the
-  // pier, the Docks bridges; ruling R42): a drop is placed at ground height,
-  // under the boards, where it cannot be seen. The cat just keeps holding it.
+  // pier, the Docks bridges; ruling R42): the cat just keeps holding it.
+  // (On the rooftops, where the jump button would make a move, E says so and makes it: traversallive.js.)
+  const move = !s.prompt && !s.perched ? hooks.move(s, k.player) : null;
+  if (move) { s.prompt = { kind: 'move' }; setPrompt(move); }
   if (!s.prompt && carry?.mouth.held && !carry.mouth.held.treat && !carry.mouth.held.story && !s.perched && !player.inWater && !overDeck(s)) {
     s.prompt = { kind: 'drop' }; setPrompt(carry.mouth.held.job && !carry.mouth.held.label ? JOB_WORDS.goat.putPrompt() : `E — put the ${carry.mouth.held.label ?? carryLabel(carry.mouth.held.kind)} down`);
   }
@@ -652,12 +655,16 @@ export function createPromptScan(k) {
     const perchWorldY = g.flat ? (s.perched?.y ?? 0)
       : s.perched ? g.y(s.perched.x, s.perched.z) + s.perched.y : g.y(catP.x, catP.z);
     const lesson = lessonOpen(s);
-    const own = lesson ? null : s.areaLife?.promptAt?.(catP);
+    let own = lesson ? null : s.areaLife?.promptAt?.(catP);
+    if (own && s.areaLife?.weak && s.scent?.nearestMound?.(catP, 1.2)?.revealed) own = null; // a replay offer (the Reef's housewarming) never hides the dig at her paws
     s.stepNear = stepNear(s, catP, own); // (an open step's target in reach: it has the button to itself; game/stepnear.js)
     const hushed = s.stepNear || !!s.job?.hush?.(catP); // a place job at hand: no bystander offers (nose touch, feed, scratch, mark, nibble)
+    const lift = s.job?.lift?.(catP) ?? s.trial?.lift?.(catP) ?? s.areaLife?.lift?.(catP); // something to get up to: E does the climb
+    if (lift) { s.prompt = { kind: 'lift', data: lift }; setPrompt(lift.line); }
     ladderA(s, catP, g, perchWorldY, k);
     ladderB(s, catP, g, lesson, k, hushed, own);
-    ladderC(s, catP, g, lesson, k, hushed);
+    ladderC(s, catP, g, lesson, { ...k, own }, hushed);
+    if (!s.prompt) starPress(s, catP, setPrompt); // (E by a star never does nothing: game/starpress.js)
     // Approach-trill: a short "brrrup?" the moment a stray first comes
     // within greeting range, distinct from the "meow" played on the actual
     // E-to-greet (awardStrayGreet). Only fires on the transition INTO
