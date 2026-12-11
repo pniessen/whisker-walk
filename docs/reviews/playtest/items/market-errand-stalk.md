@@ -63,3 +63,26 @@ Player actions: 40.
 - Last tries: hold w 1.2, press v, turn left 90, hold w 3, hold d 0.8, hold w 2.5, press e, turn right 180, hold w+d 3, turn right 80
 - The judge could not move the game past this step.
 - Picture: ![barrier 1](../pictures/market-errand-stalk-step1.jpg)
+
+## Run 4, 2026-12-11: stuck
+
+Job watched: `market-errand-stalk`. Player: claude-sonnet-5-5 with only the screen, its words and sound captions. The job was NOT finished.
+
+The player's wish: “Stalk quietly”.
+
+Player actions: 60. 
+
+### Steps
+
+| Step | What it asks | Result | Actions |
+|---|---|---|---|
+| 1 | Find the trouble: walk up to whoever needs help, so the job starts | not finished when the session ended | 60 |
+
+### Barriers
+
+#### Barrier 1: step 1, Find the trouble: walk up to whoever needs help, so the job starts
+- The player believed: Look toward the open middle for birds or a mouse.
+- The player saw: Fruit stall with two cats. No little critters here.
+- Last tries: turn left 180, hold shift+w 4, press escape, wait 2, hold w+d 2.5, hold shift+a 1.6, press space, wait 2, hold w 3, turn left 90
+- The judge could not move the game past this step.
+- Picture: ![barrier 1](../pictures/market-errand-stalk-step1-wish.jpg)

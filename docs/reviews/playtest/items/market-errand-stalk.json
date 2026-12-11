@@ -94,6 +94,36 @@
    ],
    "pageErrors": [],
    "error": null
+  },
+  {
+   "n": 4,
+   "date": "2026-12-11",
+   "wish": "Stalk quietly",
+   "result": "stuck",
+   "stuck": [
+    0
+   ],
+   "why": "",
+   "done": false,
+   "actions": 60,
+   "steps": [],
+   "barriers": [
+    {
+     "step": 0,
+     "kind": "find",
+     "meant": null,
+     "think": "Look toward the open middle for birds or a mouse.",
+     "see": "Fruit stall with two cats. No little critters here.",
+     "screen": "WORDS ON THE SCREEN:\n- 645\n- The Market Square\n- ✓ Spot 4 animals — 4/4\n- ○ Dig up a treasure\n- Stand still to sniff. Follow the paw prints. Dig!\n- ○ Play with a yarn ball\n- E — touch noses with Beignet\n- ←↑↓→/WASD move · Space jump · E do it · V meow · C photo · Esc pause\n- 🦘\n- 🌊\n- 👃\n- 🐱\n\nSOUNDS SINCE YOUR LAST TURN:\n- a whisker ping",
+     "tries": "turn left 180, hold shift+w 4, press escape, wait 2, hold w+d 2.5, hold shift+a 1.6, press space, wait 2, hold w 3, turn left 90",
+     "picture": "market-errand-stalk-step1-wish.jpg",
+     "gate": [],
+     "holding": null,
+     "otherJob": null
+    }
+   ],
+   "pageErrors": [],
+   "error": null
   }
  ]
 }
