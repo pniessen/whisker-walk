@@ -87,6 +87,36 @@
    ],
    "pageErrors": [],
    "error": null
+  },
+  {
+   "n": 4,
+   "date": "2026-12-11",
+   "wish": "Be brave",
+   "result": "stuck",
+   "stuck": [
+    0
+   ],
+   "why": "",
+   "done": false,
+   "actions": 60,
+   "steps": [],
+   "barriers": [
+    {
+     "step": 0,
+     "kind": "find",
+     "meant": null,
+     "think": "It was a bit to the right. Look right for it.",
+     "see": "Past the path now. The blue figure by the log is not in front any more.",
+     "screen": "WORDS ON THE SCREEN:\n- 645\n- The Woods\n- ○ Play with a yarn ball\n- The yarn ball is by the fallen log. Bat it 4 times.\n- ○ Dig up a treasure\n- ✓ Visit 2 special places — 2/2\n- ←↑↓→/WASD move · Space jump · E do it · V meow · C photo · Esc pause\n- 🦘\n- 🌊\n- 👃\n- 🐱\n\nSOUNDS SINCE YOUR LAST TURN:\n- a whisker ping",
+     "tries": "press e, turn left 110, turn left 100, hold w+d 1.1, press e, hold w+space 1, hold w 4, hold w 4, hold w 4, turn right 80",
+     "picture": "woods-errand-brave-step1-wish.jpg",
+     "gate": [],
+     "holding": null,
+     "otherJob": null
+    }
+   ],
+   "pageErrors": [],
+   "error": null
   }
  ]
 }
