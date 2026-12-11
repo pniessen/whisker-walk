@@ -1,0 +1,34 @@
+{
+ "id": "jungle-finds",
+ "runs": [
+  {
+   "n": 1,
+   "date": "2026-12-11",
+   "result": "stuck",
+   "stuck": [
+    0
+   ],
+   "why": "",
+   "done": false,
+   "actions": 40,
+   "steps": [],
+   "barriers": [
+    {
+     "step": 0,
+     "kind": "find",
+     "meant": null,
+     "think": "Maybe the star is just ahead.",
+     "see": "Prints under my cat, bushes ahead. The star is hidden.",
+     "screen": "WORDS ON THE SCREEN:\n- 550\n- The Jungle Lodge\n- ○ Play with a yarn ball\n- The yarn ball is in the ferns. Bat it 4 times.\n- ○ Take 2 photos — 0/2\n- ○ Visit 2 special places — 0/2\n- ←↑↓→/WASD move · Space jump · E do it · V meow · C photo · Esc pause\n- 🦘\n- 🌊\n- 👃\n- 🐱\n\nSOUNDS SINCE YOUR LAST TURN:\n- (none)",
+     "tries": "turn right 100, turn left 35, hold w 2, hold w 2.5, turn left 20, hold w 2.5, turn left 90, turn left 35, hold w 2.2, hold w 1.8",
+     "picture": "jungle-finds-step1.jpg",
+     "gate": [],
+     "holding": null,
+     "otherJob": null
+    }
+   ],
+   "pageErrors": [],
+   "error": null
+  }
+ ]
+}
