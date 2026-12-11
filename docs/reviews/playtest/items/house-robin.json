@@ -1,0 +1,49 @@
+{
+ "id": "house-robin",
+ "runs": [
+  {
+   "n": 1,
+   "date": "2026-12-11",
+   "result": "passed",
+   "stuck": [],
+   "why": "",
+   "done": true,
+   "actions": 14,
+   "steps": [
+    {
+     "step": 0,
+     "kind": "find",
+     "result": "unaided",
+     "actions": 1
+    },
+    {
+     "step": 1,
+     "kind": "listen",
+     "result": "unaided",
+     "actions": 2
+    },
+    {
+     "step": 2,
+     "kind": "reach",
+     "result": "unaided",
+     "actions": 0
+    },
+    {
+     "step": 3,
+     "kind": "lead",
+     "result": "unaided",
+     "actions": 4
+    },
+    {
+     "step": 4,
+     "kind": "reach",
+     "result": "unaided",
+     "actions": 3
+    }
+   ],
+   "barriers": [],
+   "pageErrors": [],
+   "error": null
+  }
+ ]
+}
