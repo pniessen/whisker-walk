@@ -86,3 +86,29 @@ Player actions: 64.
 - Last tries: press e, hold s+d 0.4, wait 3, turn right 180, hold w 1.8, hold a 0.7, hold w 0.7, hold s+a 0.5, press e, turn right 180
 - The cat was carrying: fair-ball
 - Picture: ![barrier 2](../pictures/fair-fortune-step4.jpg)
+
+## Run 4, 2026-12-11: stuck
+
+Job watched: `fair-fortune`. Player: claude-sonnet-5-5 with only the screen, its words and sound captions. The job was finished (blocked steps were moved on by the judge).
+
+The player's wish: “the rolling crystal ball”.
+
+Player actions: 91. 
+
+### Steps
+
+| Step | What it asks | Result | Actions |
+|---|---|---|---|
+| 1 | Find the trouble: walk up to whoever needs help, so the job starts | **BLOCKED** | 60 |
+| 2 | Go to the one who is calling or showing something. Meant: “Go down the path where the lady is looking.” | done unaided | 4 |
+| 3 | Chase it and pounce. Meant: “Chase the ball and {act} to catch it.” | done unaided | 1 |
+| 4 | Pick the thing up, or take it where it belongs. Meant: “Carry the ball to the light in the tent.” | done after confusion | 25 |
+
+### Barriers
+
+#### Barrier 1: step 1, Find the trouble: walk up to whoever needs help, so the job starts
+- The player believed: Walk to the pin.
+- The player saw: Facing back toward the merry-go-round.
+- Last tries: hold w 4, turn left 65, hold w 3.5, turn left 110, press escape, wait 1, turn left 100, hold w 3, turn right 100, hold w 4
+- The game was holding another job at the time (one job at a time): story-fair
+- Picture: ![barrier 1](../pictures/fair-fortune-step1-wish.jpg)

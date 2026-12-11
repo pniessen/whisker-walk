@@ -192,6 +192,63 @@
    ],
    "pageErrors": [],
    "error": null
+  },
+  {
+   "n": 4,
+   "date": "2026-12-11",
+   "wish": "the rolling crystal ball",
+   "result": "stuck",
+   "stuck": [
+    0
+   ],
+   "why": "",
+   "done": true,
+   "actions": 91,
+   "steps": [
+    {
+     "step": 0,
+     "kind": "find",
+     "result": "blocked",
+     "actions": 60
+    },
+    {
+     "step": 1,
+     "kind": "listen",
+     "result": "unaided",
+     "actions": 4
+    },
+    {
+     "step": 2,
+     "kind": "hunt",
+     "result": "unaided",
+     "actions": 1
+    },
+    {
+     "step": 3,
+     "kind": "carry",
+     "result": "confused",
+     "actions": 25
+    }
+   ],
+   "barriers": [
+    {
+     "step": 0,
+     "kind": "find",
+     "meant": null,
+     "think": "Walk to the pin.",
+     "see": "Facing back toward the merry-go-round.",
+     "screen": "WORDS ON THE SCREEN:\n- 643\n- The Fairground\n- ○ Knock 3 things over — 0/3\n- Walk up to a pot or a bin. Press E.\n- ✓ Visit 2 special places — 2/2\n- ○ Dig up a treasure\n- ←↑↓→/WASD move · Space jump · E do it · V meow · C photo · Esc pause\n- 🦘\n- 🌊\n- 👃\n- 🐱\n\nSOUNDS SINCE YOUR LAST TURN:\n- wind rushing past\n- a trill",
+     "tries": "hold w 4, turn left 65, hold w 3.5, turn left 110, press escape, wait 1, turn left 100, hold w 3, turn right 100, hold w 4",
+     "picture": "fair-fortune-step1-wish.jpg",
+     "gate": [
+      "story-fair"
+     ],
+     "holding": null,
+     "otherJob": null
+    }
+   ],
+   "pageErrors": [],
+   "error": null
   }
  ]
 }
