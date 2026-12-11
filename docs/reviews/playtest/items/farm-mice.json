@@ -31,6 +31,35 @@
    ],
    "pageErrors": [],
    "error": null
+  },
+  {
+   "n": 2,
+   "date": "2026-12-11",
+   "result": "stuck",
+   "stuck": [
+    0
+   ],
+   "why": "",
+   "done": false,
+   "actions": 40,
+   "steps": [],
+   "barriers": [
+    {
+     "step": 0,
+     "kind": "find",
+     "meant": null,
+     "think": "Follow the paw prints; the cow may be by the fences.",
+     "see": "Paw prints lead to a gold twinkle by fences. A cat is up in the barn window.",
+     "screen": "WORDS ON THE SCREEN:\n- 562\n- Appletree Farm\n- ○ Play with a yarn ball\n- The yarn ball is by the hay bales. Bat it 4 times.\n- ○ Take 2 photos — 0/2\n- ○ Say hello to 3 cats — 2/3\n- Nice view: the big red barn +8 🐾\n- You spotted a sneaky garden gnome +12 🐾\n- E — paw it over\n- ←↑↓→/WASD move · Space jump · E do it · V meow · C photo · Esc pause\n- 🦘\n- 🌊\n- 👃\n- 🐱\n\nPOP-UP MESSAGES THAT CAME AND WENT:\n- Nice view: the big red barn  +8 🐾\n- You spotted a sneaky garden gnome  +12 🐾\n\nSOUNDS SINCE YOUR LAST TURN:\n- a whisker ping (×2)\n- a \"found it\" chime\n- wind rushing past\n- a chime (×2)",
+     "tries": "turn right 70, hold s 0.8, press v, wait 3, wait 3, hold w+d 0.8, hold s+d 0.5, hold s+d 1, turn left 100, hold w 3",
+     "picture": "farm-mice-step1.jpg",
+     "gate": [],
+     "holding": null,
+     "otherJob": null
+    }
+   ],
+   "pageErrors": [],
+   "error": null
   }
  ]
 }
