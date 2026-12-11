@@ -1,8 +1,9 @@
 // The flat (2-D) loading-screen renderer (?splash=flat): the drawing is static markup in index.html (#splash-stage) and
-// the motion is CSS keyframes (flat.css); this only sets her coat and starts the chosen ending. The four endings:
-// 1 sit, slow blink, wave a paw; 2 bat the k of the logo; 3 circle twice and nap; 4 chase a butterfly and tumble. A kitten trots in
-// a step behind her and joins each one (flatkitten.css); its coat goes with hers (kitcoat.js). The lettering is drawn paths, not a
-// font, so the k is in the same place on every device and the pounce is aimed once, in flat.css (--hx, --hy).
+// the motion is CSS keyframes (flat.css); this only sets her coat and starts the chosen ending. The five endings:
+// 1 sit, slow blink, wave a paw; 2 bat the k of the logo; 3 circle twice and nap; 4 chase a butterfly and tumble;
+// 5 chase a mouse, which ends up on her head. A kitten trots in a step behind her and joins each one (flatkitten.css); its coat
+// goes with hers (kitcoat.js). The lettering is drawn paths, not a font, so the k is in the same place on every device and the
+// pounce is aimed once, in flat.css (--hx, --hy).
 import './flat.css';
 import './flatkitten.css';
 import { isDark, kittenCoat } from './kitcoat.js';
@@ -56,6 +57,8 @@ export function createFlatRenderer({ setT = (/** @type {() => void} */ f, /** @t
       if (isDark(coat.base)) set('--rim', 'drop-shadow(0 0 1.6px rgba(214, 224, 244, .85)) drop-shadow(0 0 4px rgba(150, 170, 210, .4))'); // a dark coat is lifted off the navy; other coats are left alone
       if (reducedMotion) {
         stage.classList.add('rm'); // she simply sits under the logo
+        if (ending === 3) stage.classList.add('rm-nap'); // or, on a nap's turn, lies already curled in her bed
+        if (ending === 5) stage.classList.add('rm-mouse'); // or, after the chase, sits with the mouse on her head
         timer = setT(() => r.onDone?.(), REDUCED_MS);
       } else {
         stage.getBoundingClientRect?.(); // the cat is off screen at the left; the ending starts her walk
