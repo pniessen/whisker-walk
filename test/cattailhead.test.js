@@ -2,6 +2,8 @@ import { describe, it, expect, afterAll, beforeAll } from 'vitest';
 import * as THREE from 'three';
 import { buildCat } from '../src/cat/model.js';
 import { animateCat, setBodyLook, setIdleLife } from '../src/cat/animator.js';
+import { LOOKUP, overhead } from '../src/cat/lookup.js';
+import { turnHeadInPlace } from '../src/cat/turn.js';
 import { bodyLook } from '../src/cat/catlife.js';
 import { TAIL_LIFE, BLEND } from '../src/cat/taillife.js';
 import { GLANCE, busy, headLife } from '../src/cat/headlife.js';
@@ -619,5 +621,186 @@ describe('the watching tail tip (cat motion, look only)', () => {
     expect(watched, 'she still looks').toBeGreaterThan(0);
     expect(most).toBe(0);
     expect(apart).toBe(0);
+  }, 60_000);
+});
+
+describe('the look up (cat motion, round 6, look only)', () => {
+  beforeAll(() => installIdleLife()); // the ears have one writer, the idle life (the ear seam)
+  afterAll(() => setIdleLife(null, (cat, t) => t));
+
+  // her cat with things in the air in front of her: [height, metres ahead, type]; they stir, as a critter must be seen to
+  function sky(spots, breed = 'tabby', wear = undefined) {
+    const cat = buildCat(breed, wear);
+    cat.userData.idleSeed = 7;
+    const list = spots.map(([y, ahead, type = 'bird']) => ({ type, group: new THREE.Group(), at: [y, ahead] }));
+    cat.userData.walkOf = () => session({ critters: { list } });
+    return { cat, list };
+  }
+  function fly({ cat, list }, seconds, rm = false, each = null, t0 = 1) {
+    return run(cat, 'follow', 0, t0, seconds, rm, (i) => {
+      for (const { group, at } of list) group.position.set(0.1 * Math.sin((t0 + i * DT) * 5), at[0], -at[1]);
+      each?.(i);
+    });
+  }
+  const pitch = (cat) => cat.userData.parts.head.rotation.x; // standing, the pose's own is 0
+  const most = (who, seconds = 20, rm = false) => { let m = 0; fly(who, seconds, rm, () => { m = Math.max(m, pitch(who.cat)); }); return m; };
+
+  it('tips right back for a bird overhead, to 0.75 rad at the most, ears pitched forward to match', () => {
+    const who = sky([[5, 3]]);
+    let high = 0, apart = 0;
+    fly(who, 20, false, () => {
+      const x = pitch(who.cat), r = who.cat.userData.headLife;
+      high = Math.max(high, x);
+      if (r?.high) apart = Math.max(apart, Math.abs((who.cat.userData.earShare?.x ?? 0) + LOOKUP.earShare * x));
+    });
+    expect(high).toBeGreaterThan(0.73);
+    expect(high).toBeLessThanOrEqual(LOOKUP.maxUp + 1e-9);
+    expect(apart).toBeLessThan(1e-9);
+  });
+
+  it('a look up carries no curious tilt, and does not use up its window', () => {
+    const who = sky([[5, 3]]);
+    let ups = 0, tilted = 0;
+    fly(who, 600, false, () => {
+      const r = who.cat.userData.headLife;
+      if (r?.high) ups++;
+      if (r && r.firedAt > -Infinity) tilted++;
+    });
+    expect(ups).toBeGreaterThan(0);
+    expect(tilted).toBe(0);
+  }, 120_000);
+
+  it('with nothing overhead the glance is held to 0.3 as before, and the ears are left alone', () => {
+    for (const spots of [[[1.6, 2, 'mouse']], [[1.8, 4]], [[0, 2]], [[1.8, 4, 'butterfly']]]) {
+      const who = sky(spots);
+      expect(most(who), JSON.stringify(spots)).toBeLessThanOrEqual(GLANCE.maxUp + 1e-9);
+      expect(who.cat.userData.headLife.high, JSON.stringify(spots)).toBe(false);
+      expect(who.cat.userData.earShare, JSON.stringify(spots)).toBeUndefined();
+    }
+    expect(most(sky([[1.6, 2, 'mouse']]))).toBeGreaterThan(0.29); // and she does glance at it
+    expect(most(sky([[5, 3, 'mouse']]))).toBe(0); // high up and not a flier: not looked at, as before
+  }, 60_000);
+
+  it('a nearer thing on the ground still wins', () => {
+    const who = sky([[5, 3], [0, 1, 'mouse']]);
+    expect(most(who)).toBeLessThanOrEqual(GLANCE.maxUp);
+    expect(who.cat.userData.headLife.high).toBe(false);
+  });
+
+  it('holds 3.5 s at the most, and one look is all two birds get for 20 s', () => {
+    const who = sky([[5, 3], [6, 3.5]]);
+    const looks = [];
+    let up = false;
+    fly(who, 90, false, (i) => {
+      const r = who.cat.userData.headLife, now = !!r?.high && !!r.target;
+      if (now !== up) { if (now) looks.push([i * DT]); else looks.at(-1)[1] = i * DT; up = now; }
+    });
+    expect(looks.length).toBeGreaterThan(1);
+    for (const [from, to = 90] of looks) expect(to - from).toBeLessThanOrEqual(LOOKUP.hold + DT);
+    for (let i = 1; i < looks.length; i++) expect(looks[i][0] - looks[i - 1][1]).toBeGreaterThanOrEqual(LOOKUP.cooldown - 2 * DT);
+  }, 60_000);
+
+  it('overhead: 0.25 m over her head and 0.35 rad up, 0.5 m looser before it lets go', () => {
+    const cat = buildCat('tabby');
+    const head = cat.userData.parts.head.position.y;
+    const at = (above, ahead) => ({ position: new THREE.Vector3(0, head + above, -ahead) });
+    expect(overhead(cat, at(0.3, 0.5), 0, false)).toBe(true);
+    expect(overhead(cat, at(0.2, 0.5), 0, false)).toBe(false);
+    expect(overhead(cat, at(0.7, 2), 0, false)).toBe(false); // 0.34 rad
+    expect(overhead(cat, at(0.3, 2), 0, true)).toBe(true);
+    expect(overhead(cat, at(0.2, 2), 0, true)).toBe(false);
+    expect(overhead(cat, at(5, 6.1), 0, false)).toBe(false);
+    expect(overhead(cat, at(10, 3), 0, false)).toBe(false);
+  });
+
+  it('lets it down once the bird is behind her', () => {
+    const who = sky([[5, 3]]);
+    let t = 1;
+    while (!who.cat.userData.headLife?.high && t < 30) t = fly(who, DT, false, null, t);
+    t = fly(who, 1, false, null, t);
+    expect(pitch(who.cat)).toBeGreaterThan(0.7);
+    who.list[0].at[1] = -3;
+    fly(who, 1.5, false, null, t);
+    expect(pitch(who.cat)).toBeLessThan(0.02);
+  });
+
+  it('turns about the middle of the head: where it is on the ground does not move', () => {
+    const who = sky([[5, 3]]), twin = buildCat('tabby');
+    twin.userData.idleSeed = 7;
+    let peak = 0, off = 0;
+    fly(who, 20, false, (i) => {
+      animateCat(twin, 'follow', 1 + i * DT, 0, false);
+      if (pitch(who.cat) < 0.7) return;
+      peak++;
+      const a = headMid(who.cat), b = headMid(twin);
+      off = Math.max(off, Math.hypot(a.x - b.x, a.z - b.z));
+    });
+    expect(peak).toBeGreaterThan(30);
+    expect(off).toBeLessThan(1e-9);
+  }, 60_000);
+
+  it('is gentler with reduced motion, and leaves the ears exactly at rest', () => {
+    const who = sky([[5, 3]]);
+    let high = 0;
+    const t = fly(who, 20, true, () => { high = Math.max(high, pitch(who.cat)); });
+    expect(high).toBeGreaterThan(0.43);
+    expect(high).toBeLessThanOrEqual(LOOKUP.maxUp * GLANCE.soft + 1e-9);
+    who.list.length = 0;
+    fly(who, 4, true, null, t);
+    const b = who.cat.userData.earBase, { earL, earR } = who.cat.userData.parts;
+    expect([earL.rotation.x, earL.rotation.y, earR.rotation.x, earR.rotation.y]).toEqual([b.x, b.y, b.xr, b.yr]);
+  });
+
+  it('is not for Hagrid', () => {
+    const who = sky([[5, 3]], 'hagrid');
+    expect(most(who)).toBe(0);
+    expect(who.cat.userData.earShare).toBeUndefined();
+  });
+
+  it('a tall hat tips all the way back, a low-backed one 25 degrees at the most', () => {
+    for (const [hat, cap] of [['tophat', LOOKUP.maxUp], ['wizard', LOOKUP.maxUp], ['beanie', LOOKUP.hatUp], ['strawhat', LOOKUP.hatUp], ['leafcrown', LOOKUP.hatUp]]) {
+      const high = most(sky([[5, 3]], 'tabby', { head: hat }));
+      expect(high, hat).toBeGreaterThan(cap - 0.02);
+      expect(high, hat).toBeLessThanOrEqual(cap + 1e-9);
+    }
+  }, 60_000);
+
+  it('tipped right back, a tall hat stays out of her body', () => {
+    const ray = new THREE.Raycaster(), v = new THREE.Vector3();
+    const ways = [[0.01, 1, 0.013], [1, 0.02, 0.011], [-0.013, 0.017, 1]].map((d) => new THREE.Vector3(...d).normalize());
+    for (const hat of ['tophat', 'wizard', 'candlehat', 'birthdayhat', 'featherplume']) {
+      const cat = buildCat('tabby', { head: hat });
+      animateCat(cat, 'follow', 0, 0, false);
+      const { head, underside } = cat.userData.parts;
+      turnHeadInPlace(cat, head, LOOKUP.maxUp, 0, 0);
+      cat.updateMatrixWorld(true);
+      underside.material = underside.material.clone();
+      underside.material.side = THREE.DoubleSide;
+      const mesh = head.children.find((o) => o.userData.hat), p = mesh.geometry.attributes.position;
+      let inside = 0;
+      for (let i = 0; i < p.count; i++) {
+        v.fromBufferAttribute(p, i).applyMatrix4(mesh.matrixWorld);
+        // inside by most of three rays: an odd number of walls crossed
+        if (ways.filter((d) => { ray.set(v, d); return ray.intersectObject(underside, false).length % 2 === 1; }).length >= 2) inside++;
+      }
+      expect(inside, hat).toBe(0);
+    }
+  }, 120_000);
+
+  it('a collar and a scarf stay where they sit as the head tips', () => {
+    for (const wear of [{ collar: 'bell' }, { neck: 'bluescarf' }]) {
+      const who = sky([[5, 3]], 'tabby', wear), twin = buildCat('tabby', wear);
+      twin.userData.idleSeed = 7;
+      const piece = (cat) => { const h = cat.userData.parts.head.userData; cat.updateMatrixWorld(true); return new THREE.Box3().setFromObject(h.neckwear?.[0] ?? h.collar).getCenter(new THREE.Vector3()); };
+      let moved = 0, peak = 0;
+      fly(who, 20, false, (i) => {
+        animateCat(twin, 'follow', 1 + i * DT, 0, false);
+        if (pitch(who.cat) < 0.7 || i % 5) return;
+        peak++;
+        moved = Math.max(moved, piece(who.cat).distanceTo(piece(twin)));
+      });
+      expect(peak, JSON.stringify(wear)).toBeGreaterThan(5);
+      expect(moved, JSON.stringify(wear)).toBeLessThan(0.04);
+    }
   }, 60_000);
 });

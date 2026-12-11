@@ -37,7 +37,7 @@ The 16 files at or over 1,500 lines on 2026-11-29 (animator was exactly 1,500). 
 
 | Rank | File | Lines | Value | Risk | Effort | Verdict |
 | ---: | --- | ---: | --- | --- | --- | --- |
-| 1 | `src/render/waterdress.js` | 1661 | med | very low | S | Pure module scope, 7 pin tests, one importer. |
+| 1 | `src/render/waterdress.js` | 1661 | med | very low | S | Pure module scope, 7 pin tests, one importer. **Seam 1 (bank profiles) done: `waterdressbank.js`; 1348 lines now.** |
 | 2 | `src/world/plants.js` | 1896 | med | very low | S | One importer, no pins, flat list of independent exports. |
 | 3 | `src/world/gorge.js` | 1957 | high | low | M | Already half-split (gorgebeauty, gorgeshape); clear sections. 46 tests touch it. |
 | 4 | `src/world/houseparts.js` | 2541 | high | low | M | 3 pin tests, 4 importers; sections are labelled in the file. **Seam 2 (atlas) done: `houseatlas.js`; 2149 lines now.** |

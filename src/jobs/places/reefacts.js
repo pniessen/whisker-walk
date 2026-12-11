@@ -8,12 +8,13 @@
 import { registerActor, registerStepFx } from '../kindslive.js';
 import { registerEnding } from '../shared.js';
 import { stayWith } from '../stay.js';
+import { pillar } from '../../cuesigns.js';
 import { createAdoptActor } from '../actors.js';
 import { buildItemMesh } from '../itemmeshes.js';
 import { buildPool } from '../fx.js';
 import { THREE } from '../tools.js';
 import { bake, prismTris, glowMesh, freeProp } from './docksprops.js';
-import { DEN, MOUTH, HATCH_SCALE, HATCH_LIFT, HATCH_HOME, SELA_HOME, SELA_LIFT, SCHOOL_LIFT, LANTERNS, LANTERN_MID, DIVER_PIN, OFFSHORE, LURE_ROUTE, DIVER_FROM, TRAIL_FROM } from './reefdata.js';
+import { DEN, MOUTH, CAMERA_AT, HATCH_SCALE, HATCH_LIFT, HATCH_HOME, SELA_HOME, SELA_LIFT, SCHOOL_LIFT, LANTERNS, LANTERN_MID, DIVER_PIN, OFFSHORE, LURE_ROUTE, DIVER_FROM, TRAIL_FROM } from './reefdata.js';
 /** @typedef {import('../../types/jobs.js').XZ} XZ */
 /** @typedef {import('../../types/jobs.js').PlaceActorOpts} PlaceOpts */
 /** @typedef {import('../../types/jobs.js').WalkTarget} WalkTarget */
@@ -39,13 +40,17 @@ const hooksOf = (/** @type {JobKit} */ k) => k?.scene?.userData?.reefJob ?? null
 const gy = (/** @type {import('../../types/jobs.js').Grounded} */ k, /** @type {number} */ x, /** @type {number} */ z) => (k?.groundY ? k.groundY(x, z) : 0);
 const findGroup = (/** @type {import('three').Scene} */ scene, /** @type {string} */ name) => { let g = /** @type {import('three').Object3D | null} */ (null); scene?.traverse?.((/** @type {JobNode} */ o) => { if (!g && o.isGroup && o.name === name) g = o; }); return /** @type {import('three').Object3D | null} */ (g); };
 
+// An octahedron's corners and eight faces; gem is its triangles at radius r (the cue marks' pointed lantern column).
+const OCT_V = [[1, 0, 0], [-1, 0, 0], [0, 1, 0], [0, -1, 0], [0, 0, 1], [0, 0, -1]];
+const OCT_F = [[0, 2, 4], [4, 2, 1], [1, 2, 5], [5, 2, 0], [4, 3, 0], [1, 3, 4], [5, 3, 1], [0, 3, 5]];
+const gem = (/** @type {number} */ r) => OCT_F.map((f) => f.map((i) => OCT_V[i].map((x) => x * r)));
+
 // A soft round blob's triangles (an octahedron split once: 32 triangles), radius r: a flash, an ink cloud, a glint.
 function blob(/** @type {number} */ r) {
-  const v = [[1, 0, 0], [-1, 0, 0], [0, 1, 0], [0, -1, 0], [0, 0, 1], [0, 0, -1]];
   const mid = (/** @type {number[]} */ a, /** @type {number[]} */ b2) => { const m = [(a[0] + b2[0]) / 2, (a[1] + b2[1]) / 2, (a[2] + b2[2]) / 2]; const l = Math.hypot(...m); return m.map((x) => x / l); };
   const out = [];
-  for (const f of [[0, 2, 4], [4, 2, 1], [1, 2, 5], [5, 2, 0], [4, 3, 0], [1, 3, 4], [5, 3, 1], [0, 3, 5]]) {
-    const [a, b2, c] = f.map((i) => v[i]);
+  for (const f of OCT_F) {
+    const [a, b2, c] = f.map((i) => OCT_V[i]);
     const ab = mid(a, b2), bc = mid(b2, c), ca = mid(c, a);
     out.push([a, ab, ca], [ab, b2, bc], [ca, bc, c], [ab, bc, ca]);
   }
@@ -158,6 +163,8 @@ export function makeHatchling(/** @type {JobActorCtx} */ actorCtx, /** @type {Pl
 // The octopus itself is a soup the Reef draws (world/reefsealslive.js); this holds it out of its den (hooks.octo[0].hide = 0) and carries what it holds: the camera (a diver's, with a
 // flash that pulses), or the sea-glass it swapped for it. act('shoo') (the watcher saw her) inks and jets back into the den for a couple of seconds. opts: { camera, glass }.
 const INK_SECONDS = 2.6;
+export const CAMERA_BIG = 3; // the dropped camera and the one in the octopus's arms: this many times the diver's camera's own size (bigger than life, so it reads)
+export const DIVER_BIG = 2; // R2's last step: the hovering divers are drawn this many times their size
 export function makeOcto(/** @type {JobActorCtx} */ actorCtx, /** @type {PlaceOpts} */ opts, /** @type {JobKit} */ k) {
   const hooks = hooksOf(k);
   const slot = hooks?.octo?.[DEN.id] ?? null;
@@ -173,7 +180,7 @@ export function makeOcto(/** @type {JobActorCtx} */ actorCtx, /** @type {PlaceOp
   let camera = /** @type {import('three').Object3D | null} */ (null), flash = /** @type {import('three').Mesh<import('three').BufferGeometry, import('three').MeshBasicMaterial> | null} */ (null), glass = /** @type {import('three').Object3D | null} */ (null), glassGlow = /** @type {import('three').Mesh<import('three').BufferGeometry, import('three').MeshBasicMaterial> | null} */ (null);
   if (opts.camera) {
     camera = buildItemMesh('camera');
-    /** @type {NonNullable<typeof camera>} */ (camera).scale.setScalar(1.7);
+    /** @type {NonNullable<typeof camera>} */ (camera).scale.multiplyScalar(CAMERA_BIG);
     held.add(/** @type {NonNullable<typeof camera>} */ (camera));
     flash = glowMesh(blob(0.32), 0xffffff, 0.85);
     flash.position.set(...LOCAL_FLASH);
@@ -192,6 +199,11 @@ export function makeOcto(/** @type {JobActorCtx} */ actorCtx, /** @type {PlaceOp
   arm.scale.set(1.6, 1.6, 16);
   arm.visible = false;
   group.add(arm);
+  const dropped = opts.glass ? droppedCamera(k, !!actorCtx?.reducedMotion) : null; // (holding the glass: the camera lies on the sand)
+  const reachAlways = opts.reachTo ?? null; // it stares at something and keeps its arm out toward it: a thicker, longer arm and two big eyes turned that way
+  if (reachAlways) arm.scale.set(2.4, 2.4, 26);
+  /** @type {import('three').Mesh[]} */ const eyes = [];
+  if (reachAlways) for (let i = 0; i < 4; i++) { const e = glowMesh(blob(i < 2 ? 0.2 : 0.1), i < 2 ? 0xffffff : 0x14141c, 1); e.name = i < 2 ? 'reef-octo-eye' : 'reef-octo-pupil'; e.visible = false; group.add(e); eyes.push(e); }
   const ink = glowMesh(blob(0.7), 0x151c33, 0.0);
   ink.position.set(...LOCAL_INK);
   ink.visible = false;
@@ -199,7 +211,6 @@ export function makeOcto(/** @type {JobActorCtx} */ actorCtx, /** @type {PlaceOp
   k.scene.add(group);
   const reduced = !!actorCtx?.reducedMotion;
   let t = 0, burst = 0, jet = 0, disposed = false, reach = 0, rx = 0, rz = 1;
-  const reachAlways = opts.reachTo ?? null; // it stares at something and keeps its arm out toward it
   const actor = {
     group, voice: 'call',
     lookAt() {}, sit() {}, walkTo() {},
@@ -217,7 +228,8 @@ export function makeOcto(/** @type {JobActorCtx} */ actorCtx, /** @type {PlaceOp
     update(/** @type {number} */ dt) {
       if (disposed) return;
       t += dt;
-      burst = Math.max(0, burst - dt);
+      dropped?.update(dt);
+      burst =Math.max(0, burst - dt);
       if (jet > 0) {
         jet = Math.max(0, jet - dt);
         const u = 1 - jet / INK_SECONDS; // 0 as it jets, 1 as it comes back
@@ -232,7 +244,13 @@ export function makeOcto(/** @type {JobActorCtx} */ actorCtx, /** @type {PlaceOp
       reach = Math.max(0, reach - dt);
       arm.visible = reach > 0;
       held.position.x = reach > 0 ? rx * 1.6 : 0; held.position.z = reach > 0 ? rz * 1.6 : 0;
-      if (reach > 0) { arm.position.set(rx * 1.5, LOCAL_ARM_Y, rz * 1.5); arm.rotation.y = Math.atan2(rx, rz); }
+      const mid = reachAlways ? 2.5 : 1.5; // (where the middle of the arm is)
+      if (reach > 0) { arm.position.set(rx * mid, LOCAL_ARM_Y, rz * mid); arm.rotation.y = Math.atan2(rx, rz); }
+      for (let i = 0; i < eyes.length; i++) { // two eyes over its head, side by side across the way it looks, each pupil on the far side of its eye
+        const side = i % 2 ? 0.27 : -0.27, ahead = i < 2 ? 0.15 : 0.32;
+        eyes[i].visible = reach > 0;
+        eyes[i].position.set(rx * ahead + rz * side, i < 2 ? 0.8 : 0.86, rz * ahead - rx * side);
+      }
       held.position.y = reduced ? 0 : 0.03 * Math.sin(t * 1.6);
       if (flash) {
         // a flash about every 1.7 s (a long glow while it calls); steady and small when still
@@ -248,6 +266,7 @@ export function makeOcto(/** @type {JobActorCtx} */ actorCtx, /** @type {PlaceOp
       if (disposed) return;
       disposed = true;
       if (slot) slot.hide = null; // its own shyness again
+      dropped?.dispose();
       freeProp(group);
     },
   };
@@ -433,7 +452,7 @@ const lanterns = {
   enter(/** @type {JobKit} */ k, /** @type {JobStep} */ step, /** @type {StepHandle} */ h) {
     // a big halo on each coral's orb and a tall column over it, in its own colour: dim while dark, a big pulse when it is its turn (seen from far off)
     const marks = LANTERNS.map((p, i) => {
-      const halo = glowMesh(blob(1.3), HALO[i], 0.12), column = glowMesh(k.cue ? /** @type {number[][][]} */ (/** @type {unknown} */ (new THREE.OctahedronGeometry(0.7))) : blob(0.5), HALO[i], 0.1);
+      const halo = glowMesh(blob(1.3), HALO[i], 0.12), column = glowMesh(k.cue ? gem(0.7) : blob(0.5), HALO[i], 0.1);
       column.scale.set(1, k.cue ? 1.4 : 9, 1); halo.material.fog = false; column.material.fog = false;
       const y = gy(k, p.x, p.z);
       halo.position.set(p.x, y + 3.4, p.z); column.position.set(p.x, y + 5, p.z);
@@ -506,12 +525,24 @@ function hatchlingEnding(/** @type {EndingCtx} */ ctx) {
 function photoEnding(/** @type {EndingCtx} */ ctx) {
   const k = kOf(ctx);
   const divers = ctx.cast?.adopt?.('divers') ?? null;
+  const hooks = hooksOf(/** @type {import('../../types/jobs.js').JobKit} */ (/** @type {unknown} */ (k)));
+  if (hooks?.diver) hooks.diver.wave = 1; // both divers wave
   const p = { x: DIVER_PIN.x, z: DIVER_PIN.z };
   const y = gy(k, p.x, p.z) + DIVER_PIN.level;
   const flash = glowMesh(blob(1), 0xffffff, 0.0);
   flash.renderOrder = 2;
   flash.position.set(p.x, y + 0.2, p.z);
   ctx.scene.add(flash);
+  // the camera leaves her mouth and rises into the diver's hands, bigger than life: she sees it arrive
+  const mouth = ctx.session?.carry?.mouth, cat = ctx.session?.cat?.position;
+  if (mouth?.held?.id === 'reef-camera') { mouth.held = null; mouth.grip = 0; ctx.session.carry?.items?.take?.('reef-camera'); }
+  const camera = /** @type {import('three').Group} */ (buildItemMesh('camera'));
+  camera.name = 'reef-photo-camera';
+  camera.scale.multiplyScalar(CAMERA_BIG);
+  const from = { x: cat?.x ?? p.x, y: (cat?.y ?? y - 1) + 0.6, z: cat?.z ?? p.z };
+  const arrive = (/** @type {number} */ u) => camera.position.set(from.x + (p.x - from.x) * u, from.y + (y - 0.1 - from.y) * u, from.z + (p.z - 0.9 - from.z) * u);
+  arrive(ctx.reduced ? 1 : 0);
+  ctx.scene.add(camera);
   let t = 0;
   return {
     // the divers stay with her, waving, bubbles going up
@@ -520,11 +551,12 @@ function photoEnding(/** @type {EndingCtx} */ ctx) {
       t += dt;
       divers?.update?.(dt);
       const f = ctx.reduced ? (t < 1.2 ? 0.8 : 0) : Math.max(0, 1 - Math.abs(((t - 0.35) % 0.9) - 0.0) / 0.3) * (t < 2.2 ? 1 : 0); // two quick flashes
-      flash.scale.setScalar(0.5 + 1.0 * f);
-      flash.material.opacity = 0.4 * f;
+      flash.scale.setScalar(0.5 + 1.1 * f);
+      flash.material.opacity = 0.45 * f;
+      if (!ctx.reduced) arrive(clamp01(t / 0.6));
       return false;
     },
-    dispose() { freeProp(flash); divers?.dispose?.(); },
+    dispose() { if (hooks?.diver) { delete hooks.diver.wave; delete hooks.diver.size; } freeProp(flash); freeProp(camera); divers?.dispose?.(); },
   };
 }
 
@@ -548,39 +580,92 @@ function paradeEnding(/** @type {EndingCtx} */ ctx) {
   };
 }
 
+// The view turns to a far thing the step is about, so she sees it: a short glance (the job's own: any key skips it; never in a co-walk or on a resumed walk), shown from
+// `eye`, and when it ends the follow camera is left facing that way. -> whether it started.
+export function turnToward(/** @type {JobKit} */ k, /** @type {XZ} */ to, /** @type {number} */ height, /** @type {JobPoint} */ eye = { x: NaN, z: NaN }) {
+  const c = k.session?.cat?.position;
+  if (!c || !k.glance) return false;
+  const dx = to.x - c.x, dz = to.z - c.z, d = Math.hypot(dx, dz) || 1, ux = dx / d, uz = dz / d;
+  const from = Number.isFinite(eye.x) ? eye : { x: c.x - ux * 7, y: 4, z: c.z - uz * 7 }; // (`eye.y` is metres over the seabed there)
+  const view = { x: from.x, y: gy(k, from.x, from.z) + (from.y ?? 4), z: from.z, lookX: to.x, lookY: gy(k, to.x, to.z) + height, lookZ: to.z };
+  const back = { x: c.x - ux * 5, y: c.y + 3, z: c.z - uz * 5, lookX: c.x + ux * 6, lookY: c.y + 0.6, lookZ: c.z + uz * 6 };
+  if (!k.glance([view, view, back])) return false;
+  k.player?.setViewYaw?.(Math.atan2(-dx, -dz));
+  return true;
+}
+
+// R2 step 4: the camera lying on the sand is drawn bigger than life and flashes, with a thin white light over it, so it is seen from the way back. The octopus that holds
+// the glass (that step's own actor) looks after it.
+function droppedCamera(/** @type {JobKit} */ k, /** @type {boolean} */ reduced) {
+  const y = gy(k, CAMERA_AT.x, CAMERA_AT.z);
+  const flash = glowMesh(blob(0.7), 0xffffff, 0.6), light = glowMesh(blob(0.35), 0xffffff, 0.3);
+  flash.name = 'reef-camflash'; flash.material.fog = false; light.material.fog = false;
+  flash.position.set(CAMERA_AT.x, y + 0.7, CAMERA_AT.z); light.scale.set(1, 12, 1); light.position.set(CAMERA_AT.x, y + 4.5, CAMERA_AT.z);
+  k.scene.add(flash, light);
+  let t = 0;
+  return {
+    update(/** @type {number} */ dt) {
+      t += dt;
+      const item = k.session?.carry?.items?.list?.find((/** @type {{ id: string }} */ it) => it.id === 'reef-camera');
+      const held = k.session?.carry?.mouth?.held?.id === 'reef-camera';
+      const mesh = item?.mesh;
+      if (mesh && !held && !mesh.userData.jobBig) { mesh.userData.jobBig = true; mesh.scale.multiplyScalar(CAMERA_BIG); } // (carryfit.js sizes it in her mouth by its width: no bigger there than before)
+      flash.visible = light.visible = !held;
+      const ph = (t % 1.2) / 1.2, on = reduced ? 0.4 : ph < 0.3 ? 1 - ph / 0.3 : 0;
+      flash.scale.setScalar(0.5 + 1.4 * on); flash.material.opacity = 0.15 + 0.75 * on;
+      light.material.opacity = 0.15 + 0.45 * on;
+    },
+    dispose() { freeProp(flash); freeProp(light); },
+  };
+}
+
 // 'reef-glassbeam' (R2 step 3): the lilac sea-glass in its own tall shimmering lilac column with a big halo, so it is the brightest thing in the picture.
-/** @typedef {{ k: import('../../types/jobs.js').JobKit; at: import('../../types/jobs.js').JobPoint; y: number; beam: import('three').Mesh<import('three').BufferGeometry, import('three').MeshBasicMaterial>; halo: import('three').Mesh<import('three').BufferGeometry, import('three').MeshBasicMaterial>; pos: Float32Array; geo: import('three').BufferGeometry; mat: import('three').PointsMaterial; pts: import('three').Points; n: number; t: number; }} GlassbeamState */
+/** @typedef {{ mark: ReturnType<typeof pillar> | null; k: import('../../types/jobs.js').JobKit; at: import('../../types/jobs.js').JobPoint; y: number; beam: import('three').Mesh<import('three').BufferGeometry, import('three').MeshBasicMaterial>; halo: import('three').Mesh<import('three').BufferGeometry, import('three').MeshBasicMaterial>; pos: Float32Array; geo: import('three').BufferGeometry; mat: import('three').PointsMaterial; pts: import('three').Points; n: number; t: number; }} GlassbeamState */
 /** @type {import('../../types/jobs.js').StepFx<GlassbeamState>} */
 const glassbeam = {
   enter(/** @type {JobKit} */ k, /** @type {JobStep} */ step) {
     const at = step.beacon.at, y = gy(k, at.x, at.z);
-    const beam = glowMesh(blob(1.6), 0xa070ff, 0.5); beam.scale.set(1, 16, 1); beam.material.fog = false; beam.position.set(at.x, y + 8, at.z); beam.visible = !k.cue; // (with the cue marks, only the Pillar stands tall)
+    const beam = glowMesh(blob(1.6), 0xa070ff, 0.5); beam.scale.set(1, 16, 1); beam.material.fog = false; beam.position.set(at.x, y + 8, at.z); beam.name = 'reef-glassbeam'; beam.visible = !k.cue; // (with the cue marks, only the Pillar stands tall)
+    const mark = k.cue ? pillar({ x: at.x, y, z: at.z }) : null; // the cue language's Pillar over the glass at once, not after the wait: this step's goal is far off and has nobody calling from it
+    if (mark) k.scene.add(mark.obj);
     const halo = glowMesh(blob(1.4), 0xe6d2ff, 0.5); halo.material.fog = false; halo.position.set(at.x, y + 0.9, at.z);
     k.scene.add(beam, halo);
+    turnToward(k, at, 2, { x: DEN.x + 4, y: 5, z: DEN.z + 10 }); // the octopus in front, its arm out, the glass in its shaft beyond
     const n = 16, pos = new Float32Array(n * 3), geo = new THREE.BufferGeometry();
     geo.setAttribute('position', new THREE.BufferAttribute(pos, 3));
     const mat = new THREE.PointsMaterial({ color: 0xf2e6ff, size: 0.9, transparent: true, opacity: 0.95, depthWrite: false, fog: false });
     const pts = new THREE.Points(geo, mat); pts.frustumCulled = false; pts.userData.noMerge = true; k.scene.add(pts);
-    return { k, at, y, beam, halo, pos, geo, mat, pts, n, t: 0 };
+    return { k, at, y, beam, halo, mark, pos, geo, mat, pts, n, t: 0 };
   },
-  update(f, /** @type {number} */ dt) {
+  update(f, /** @type {number} */ dt, /** @type {import('../../types/jobs.js').JobPoint} */ cat) {
     f.t += f.k.reduced ? 0 : dt;
+    const lying = f.k.session?.carry?.mouth?.held?.id !== 'reef-glass'; // (picked up: no light left over bare sand)
+    f.halo.visible = f.pts.visible = lying; f.beam.visible = lying && !f.k.cue;
+    if (f.mark) {
+      f.mark.update(dt, cat);
+      const other = f.k.scene.children.some((o) => o.name === 'cue:pillar' && o !== f.mark?.obj); // (the help ladder's own, once it comes: one in view, never two)
+      f.mark.obj.visible &&= lying && !other;
+    }
     const sh = f.k.reduced ? 1 : 0.75 + 0.25 * Math.sin(f.t * 5);
     f.beam.material.opacity = 0.45 + 0.35 * sh; f.halo.material.opacity = 0.35 + 0.35 * sh; f.halo.scale.setScalar(0.9 + 0.3 * sh);
     for (let i = 0; i < f.n; i++) { const u = (i / f.n + f.t * 0.2) % 1, a = i * 2.4 + f.t; f.pos[i * 3] = f.at.x + Math.cos(a) * 0.9; f.pos[i * 3 + 1] = f.y + 0.3 + u * 7; f.pos[i * 3 + 2] = f.at.z + Math.sin(a) * 0.9; }
     f.geo.attributes.position.needsUpdate = true;
   },
-  exit(f) { freeProp(f.beam); freeProp(f.halo); f.pts.parent?.remove(f.pts); f.geo.dispose(); f.mat.dispose(); },
+  exit(f) { f.mark?.dispose(); freeProp(f.beam); freeProp(f.halo); f.pts.parent?.remove(f.pts); f.geo.dispose(); f.mat.dispose(); },
 };
 
-// 'reef-column' (R2's last step): a column of bubbles rising from the sand up to the hovering divers, a bright one at the top.
+// 'reef-column' (R2's last step): the two divers big over the spot, a column of bubbles rising from the sand past them.
 /** @typedef {{ k: import('../../types/jobs.js').JobKit; pos: Float32Array; geo: import('three').BufferGeometry; mat: import('three').PointsMaterial; pts: import('three').Points; n: number; t: number; at: import('../../types/jobs.js').JobPoint; }} ColumnState */
 /** @type {import('../../types/jobs.js').StepFx<ColumnState>} */
 const column = {
   enter(/** @type {JobKit} */ k, /** @type {JobStep} */ step) {
-    const n = 18, pos = new Float32Array(n * 3), geo = new THREE.BufferGeometry();
+    // the divers wait over the spot, drawn bigger (they swim there only while she is near them, so a walk that went round could have left them far behind), and the view turns to them
+    const h = hooksOf(k);
+    if (h?.diver) { h.diver.x = DIVER_PIN.x; h.diver.z = DIVER_PIN.z; h.diver.size = DIVER_BIG; }
+    turnToward(k, DIVER_PIN, DIVER_PIN.level, { x: DIVER_PIN.x - 8, y: 3, z: DIVER_PIN.z - 3 }); // from the den's side of them, close enough that they fill a good part of the view
+    const n = 28, pos = new Float32Array(n * 3), geo = new THREE.BufferGeometry();
     geo.setAttribute('position', new THREE.BufferAttribute(pos, 3));
-    const mat = new THREE.PointsMaterial({ color: 0xffffff, size: 1.0, transparent: true, opacity: 0.9, depthWrite: false });
+    const mat = new THREE.PointsMaterial({ color: 0xffffff, size: 0.6, transparent: true, opacity: 0.9, depthWrite: false }); // (small enough not to hide the divers)
     const pts = new THREE.Points(geo, mat);
     pts.name = 'reef-column'; pts.frustumCulled = false; pts.userData.noMerge = true;
     k.scene.add(pts);
@@ -591,7 +676,7 @@ const column = {
     const y0 = gy(f.k, f.at.x, f.at.z);
     for (let i = 0; i < f.n; i++) {
       const u = (i / f.n + f.t * 0.15) % 1;
-      f.pos[i * 3] = f.at.x + 0.5 * Math.sin(f.t + i * 1.3); f.pos[i * 3 + 1] = y0 + 0.3 + u * 3.6; f.pos[i * 3 + 2] = f.at.z + 0.5 * Math.cos(f.t * 0.9 + i);
+      f.pos[i * 3] = f.at.x + 0.5 * Math.sin(f.t + i * 1.3); f.pos[i * 3 + 1] = y0 + 0.3 + u * 5.2; f.pos[i * 3 + 2] = f.at.z + 0.5 * Math.cos(f.t * 0.9 + i);
     }
     f.geo.attributes.position.needsUpdate = true;
   },
