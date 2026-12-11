@@ -26,6 +26,8 @@ The pull-request checks in `.github/workflows/ci.yml` only protect `main` if mer
 - [x] **Require status checks to pass**: `static`, `test (1)` to `test (8)` (four until 2026-12-10), `build` and `CodeQL`
       (the names GitHub shows for the jobs in `ci.yml` and `codeql.yml`). Done 2026-11-29 in the ruleset "Protect main",
       which also blocks force pushes and deletion of `main`. It does not require branches to be up to date.
+      With the merge queue, the queue entry's run counts as "green on the latest commit", and the ruleset's merge method
+      must stay **Merge commit** (CLAUDE.md, "Pull requests and merging").
 - [ ] Require branches to be up to date before merging.
 - [x] Block force pushes and deletion of `main` (the same ruleset).
 - [ ] Do **not** add the deploy workflow's jobs as required: they run after a merge.
