@@ -76,6 +76,82 @@
    ],
    "pageErrors": [],
    "error": null
+  },
+  {
+   "n": 2,
+   "date": "2026-12-11",
+   "result": "stuck",
+   "stuck": [
+    0,
+    3
+   ],
+   "why": "",
+   "done": true,
+   "actions": 81,
+   "steps": [
+    {
+     "step": 0,
+     "kind": "find",
+     "result": "blocked",
+     "actions": 25
+    },
+    {
+     "step": 1,
+     "kind": "listen",
+     "result": "unaided",
+     "actions": 9
+    },
+    {
+     "step": 2,
+     "kind": "reach",
+     "result": "unaided",
+     "actions": 1
+    },
+    {
+     "step": 3,
+     "kind": "follow",
+     "result": "blocked",
+     "actions": 25
+    },
+    {
+     "step": 4,
+     "kind": "carry",
+     "result": "confused",
+     "actions": 17
+    }
+   ],
+   "barriers": [
+    {
+     "step": 0,
+     "kind": "find",
+     "meant": null,
+     "think": "Turn left to face it.",
+     "see": "Seed 5 m to my left.",
+     "screen": "WORDS ON THE SCREEN:\n- 583\n- The Greenhouse\n- ○ Play with a yarn ball\n- The yarn ball is by the pond bench. Bat it 4 times.\n- ✓ Visit 2 special places — 2/2\n- ○ Knock 3 things over — 0/3\n- ←↑↓→/WASD move · Space jump · E do it · V meow · C photo · Esc pause\n- Find the seed packets (3 of 5), about 5 m ahead.\n- 🦘\n- 🌊\n- 👃\n- 🐱\n\nSOUNDS SINCE YOUR LAST TURN:\n- a whisker ping (×2)\n- a chime",
+     "tries": "hold w 1.8, hold w 0.8, press v, wait 3, turn right 90, hold w 4, hold w 1.8, hold w 1, hold w 1, turn left 90",
+     "picture": "greenhouse-hat-step1.jpg",
+     "gate": [
+      "greenhouse-seeds"
+     ],
+     "holding": null,
+     "otherJob": null
+    },
+    {
+     "step": 3,
+     "kind": "follow",
+     "meant": "Follow the bird into the big glass house.",
+     "think": "Go around it on the left.",
+     "see": "The block stops me even when I jump.",
+     "screen": "WORDS ON THE SCREEN:\n- 671\n- The Greenhouse\n- A little bird took the gardener's straw hat for a nest!\n- Follow the bird into the big glass house.\n- 👂\n- 🧗\n- ○\n- ○\n- You spotted a wandering stray cat +5 🐾\n- ←↑↓→/WASD move · Space jump · E do it · V meow · C photo · Esc pause\n- 🦘\n- 🌊\n- 👃\n- 🐱\n\nPOP-UP MESSAGES THAT CAME AND WENT:\n- You spotted a wandering stray cat  +5 🐾\n\nSOUNDS SINCE YOUR LAST TURN:\n- a chime",
+     "tries": "hold a+space 4, hold s+space 3, turn right 145, hold w+space 2.5, hold a 2.5, hold w 3, turn right 20, hold w 3, hold w+space 2, hold a 1.3",
+     "picture": "greenhouse-hat-step4.jpg",
+     "gate": [],
+     "holding": null,
+     "otherJob": null
+    }
+   ],
+   "pageErrors": [],
+   "error": null
   }
  ]
 }
