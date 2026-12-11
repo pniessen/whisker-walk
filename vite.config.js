@@ -130,7 +130,9 @@ function iosPrune(outDir = IOS_OUT_DIR, name = 'ios-prune') {
 // changes) and the UTC build date, shown in Game settings. Computed once at
 // config time, so it is the same for `vite`, `vite build` and `--mode ios`; a
 // shallow CI checkout still has HEAD. Without git (or outside a repo) the
-// build must not fail, so it falls back to 'dev'.
+// build must not fail, so it falls back to 'dev'. It goes into the page, never
+// into the code (no `define`): a chunk holding it would be renamed by every
+// deploy, and so would every chunk that imports that one.
 export function buildStamp(now = new Date()) {
   let sha = 'dev';
   try {
@@ -141,6 +143,16 @@ export function buildStamp(now = new Date()) {
     /* no git: keep whatever we have */
   }
   return `${sha} · ${now.toISOString().slice(0, 10)}`;
+}
+
+// src/buildstamp.js reads this <meta> from the page at run time.
+export function applyBuildStamp(html, stamp) {
+  return html.replace('</head>', `  <meta name="build-stamp" content="${stamp}" />\n  </head>`);
+}
+
+function stampPage() {
+  const stamp = buildStamp();
+  return { name: 'build-stamp', transformIndexHtml: (html) => applyBuildStamp(html, stamp) };
 }
 
 // "The Dad Show" signs (src/world/dadshow.js): on unless features/editions.json turns the `dadShowSigns` line off for the edition built.
@@ -154,7 +166,7 @@ export function dadShowSigns(mode) {
 // GitHub Pages serves the app from /whisker-walk/, so production builds need
 // that base path; dev stays at / so localhost play is unaffected.
 export default defineConfig(({ command, mode }) => ({
-  define: { __BUILD_STAMP__: JSON.stringify(buildStamp()), __PRIVATE_FAMILY__: JSON.stringify(isFamily(mode)), __BOARD__: JSON.stringify(isBoard(mode)), __DAD_SHOW_SIGNS__: JSON.stringify(dadShowSigns(mode)) },
+  define: {__PRIVATE_FAMILY__: JSON.stringify(isFamily(mode)), __BOARD__: JSON.stringify(isBoard(mode)), __DAD_SHOW_SIGNS__: JSON.stringify(dadShowSigns(mode)) },
   base: mode === IOS_MODE || isFamily(mode) || isBoard(mode) ? './' : command === 'build' ? '/whisker-walk/' : '/',
   // The manifest is how scripts/buildjson.mjs and the tests tell start-up from places.
   build: {
@@ -166,7 +178,7 @@ export default defineConfig(({ command, mode }) => ({
   },
   // The app and the family build do not use the offline service worker (the family build is private
   // and never precached).
-  plugins: [cspPolicy(mode), ...(mode === BOARD_MODE ? [boardCloudGuard(mode)] : []), ...(mode === IOS_MODE ? [iosPrune()] : mode === FAMILY_MODE ? [iosPrune(FAMILY_OUT_DIR, 'family-prune')] : mode === BOARD_MODE ? [iosPrune(BOARD_OUT_DIR, 'board-prune')] : mode === BOARD_FAMILY_MODE ? [iosPrune(BOARD_FAMILY_OUT_DIR, 'board-family-prune')] : [precacheList()])],
+  plugins: [stampPage(), cspPolicy(mode),...(mode === BOARD_MODE ? [boardCloudGuard(mode)] : []), ...(mode === IOS_MODE ? [iosPrune()] : mode === FAMILY_MODE ? [iosPrune(FAMILY_OUT_DIR, 'family-prune')] : mode === BOARD_MODE ? [iosPrune(BOARD_OUT_DIR, 'board-prune')] : mode === BOARD_FAMILY_MODE ? [iosPrune(BOARD_FAMILY_OUT_DIR, 'board-family-prune')] : [precacheList()])],
   test: {
     // Without this a bare `npm test` also collects the copies of tests inside
     // .worktrees/ and .claude/worktrees/. The private family submodule's own tests (src/family/private/test) run too where it
