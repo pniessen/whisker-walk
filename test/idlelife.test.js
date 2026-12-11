@@ -59,6 +59,7 @@ describe('the channel salts (src/cat/salts.js)', () => {
       askTilt: 131, askPaw: 137, tailSwish: 211, tailFlick: 212, headGlance: 227, headRollDrift: 228, headTilt: 160, flankRub: 180, flankRubSize: 181,
       watchTip: 320, watchTipDrift: 321, // added with the watching tail tip
       lick: 333, // added with the lip-lick
+      stairHop: 360, // added with the stair descent
     });
     expect(Object.isFrozen(SALTS)).toBe(true);
   });
