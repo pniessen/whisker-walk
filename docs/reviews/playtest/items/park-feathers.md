@@ -50,3 +50,23 @@ Player actions: 46.
 ### Barriers
 
 None.
+
+## Run 3, 2026-12-11: passed
+
+Job watched: `park-feathers`. Player: claude-sonnet-5-5 with only the screen, its words and sound captions. The job was finished (blocked steps were moved on by the judge).
+
+Player actions: 56. 
+
+### Steps
+
+| Step | What it asks | Result | Actions |
+|---|---|---|---|
+| 1 | Find the trouble: walk up to whoever needs help, so the job starts | done after confusion | 13 |
+| 2 | Go to the one who is calling or showing something. Meant: “Go to the girl with the crown.” | done unaided | 5 |
+| 3 | search. Meant: “Find a feather on the lawn and one by the pond.” | done after confusion | 25 |
+| 4 | Get up to it. Meant: “A feather is on the fountain. {Act} to hop up.” | done unaided | 6 |
+| 5 | Get up to it. Meant: “Take the feathers to the girl.” | done unaided | 3 |
+
+### Barriers
+
+None.
