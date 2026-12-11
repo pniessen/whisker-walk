@@ -23,19 +23,19 @@ const SPILL = Object.freeze({ x: 1.6, z: 3, rx: 0.95, rz: 1.15 });
 const WINDOW = Object.freeze({ y: 1.8, inner: 0.52, outer: 0.86, z: 2.015 });
 const LANTERN = Object.freeze({ x: 0.64, y: 1.55, r: 0.5, z: 2.075 });
 
-/** @param {readonly (readonly number[])[]} houses each [x, z] */
+/** @param {readonly (readonly [number, number, ...unknown[]])[]} houses each [x, z] */
 export function porchGlowGeometry(houses) {
-  const pos = [];
-  const col = [];
+  /** @type {number[]} */ const pos = [];
+  /** @type {number[]} */ const col = [];
   const index = [];
   const black = new THREE.Color(0);
-  const vert = (x, y, z, c) => { pos.push(x, y, z); col.push(c.r, c.g, c.b); return pos.length / 3 - 1; };
+  const vert = (/** @type {number} */ x, /** @type {number} */ y, /** @type {number} */ z, /** @type {THREE.Color} */ c) => { pos.push(x, y, z); col.push(c.r, c.g, c.b); return pos.length / 3 - 1; };
   const S = PORCH_LOOK.segments;
   // a bright centre, a half-way ring and a black rim (additive, so black adds nothing); `at(u, v)` places a unit-disc point
-  const disc = (at, bright) => {
+  const disc = (/** @type {(u: number, v: number) => [number, number, number]} */ at, /** @type {THREE.Color} */ bright) => {
     const mid = bright.clone().multiplyScalar(0.5);
     const centre = vert(...at(0, 0), bright);
-    const ring = (k, c) => Array.from({ length: S }, (_, s) => vert(...at(Math.cos((s / S) * Math.PI * 2) * k, Math.sin((s / S) * Math.PI * 2) * k), c));
+    const ring = (/** @type {number} */ k, /** @type {THREE.Color} */ c) => Array.from({ length: S }, (_, s) => vert(...at(Math.cos((s / S) * Math.PI * 2) * k, Math.sin((s / S) * Math.PI * 2) * k), c));
     const half = ring(0.5, mid);
     const rim = ring(1, black);
     for (let s = 0; s < S; s++) {
@@ -48,15 +48,15 @@ export function porchGlowGeometry(houses) {
   for (const [hx, hz] of houses) {
     const warm = new THREE.Color(PORCH_LOOK.warm[Math.floor(rand() * PORCH_LOOK.warm.length)]);
     const k = 0.85 + 0.3 * rand();
-    const tone = (strength) => warm.clone().multiplyScalar(strength * k);
+    const tone = (/** @type {number} */ strength) => warm.clone().multiplyScalar(strength * k);
     // on the ground: wound to face up
-    const floor = (p, lift) => disc((u, v) => [hx + p.x + u * p.rx, lift, hz + p.z - v * p.rz], tone(p === PORCH ? PORCH_LOOK.porch : PORCH_LOOK.spill));
+    const floor = (/** @type {{ x: number, z: number, rx: number, rz: number }} */ p, /** @type {number} */ lift) => disc((/** @type {number} */ u, /** @type {number} */ v) => [hx + p.x + u * p.rx, lift, hz + p.z - v * p.rz], tone(p === PORCH ? PORCH_LOOK.porch : PORCH_LOOK.spill));
     floor(PORCH, PORCH_LOOK.lift);
     // on the wall: wound to face +z
-    disc((u, v) => [hx + LANTERN.x + u * LANTERN.r, LANTERN.y + v * LANTERN.r, hz + LANTERN.z], tone(PORCH_LOOK.lantern));
+    disc((/** @type {number} */ u, /** @type {number} */ v) => [hx + LANTERN.x + u * LANTERN.r, LANTERN.y + v * LANTERN.r, hz + LANTERN.z], tone(PORCH_LOOK.lantern));
     for (const side of [-1, 1]) {
       floor({ ...SPILL, x: side * SPILL.x }, PORCH_LOOK.lift + 0.004);
-      const frame = (half, c) => [[-1, -1], [1, -1], [1, 1], [-1, 1]].map(([u, v]) => vert(hx + side * SPILL.x + u * half, WINDOW.y + v * half, hz + WINDOW.z, c));
+      const frame = (/** @type {number} */ half, /** @type {THREE.Color} */ c) => [[-1, -1], [1, -1], [1, 1], [-1, 1]].map(([u, v]) => vert(hx + side * SPILL.x + u * half, WINDOW.y + v * half, hz + WINDOW.z, c));
       const near = frame(WINDOW.inner, tone(PORCH_LOOK.halo));
       const far = frame(WINDOW.outer, black);
       for (let e = 0; e < 4; e++) {
@@ -74,7 +74,7 @@ export function porchGlowGeometry(houses) {
 }
 
 // Adds the mesh on a dusk walk above the low tier; null otherwise.
-export function addPorchGlow(scene, houses, { dusk = false, tier = /** @type {{ name?: string } | undefined} */ (undefined) } = {}) {
+export function addPorchGlow(/** @type {THREE.Scene | null | undefined} */ scene, /** @type {readonly (readonly [number, number, ...unknown[]])[]} */ houses, { dusk = false, tier = /** @type {{ name?: string } | undefined} */ (undefined) } = {}) {
   if (!scene || !dusk || tier?.name === 'low') return null;
   return withLocalUuids('neighborhood:porchglow', () => {
     const mat = new THREE.MeshBasicMaterial({

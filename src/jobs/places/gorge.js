@@ -43,7 +43,7 @@ function stepsFor(/** @type {typeof import('./gorgedata.js').CAVES[number]} */ c
       handoff: { sight: 'A ginger cat in the corridor just ahead stands up and calls out to her, rings spreading from her', at: at2(GUIDE_AT), sound: 'call', actor: { who: 'guide', act: 'call' } },
       beacon: { sight: 'the ginger cat trots away along the corridor, over the stream, and waits on the far bank looking back at her, rings spreading from her as she calls', at: at2(STOP), sound: 'call', actor: { who: 'guide', act: 'flee', to: at2(STOP) } },
       notice: { x: GUIDE_AT.x, y: 0.7, z: GUIDE_AT.z }, state: 'she is on the bank beside the ginger cat, across the stream', stamp: '👂',
-      kidSays: 'A big ginger cat is calling and running away along the path, and she keeps looking back at me. I follow her!',
+      kidSays: 'Follow the ginger cat along the path.',
       fx: [...FX, 'gorge-away-home', 'gorge-away-young'],
     },
     { // 2. from the bank: a thin mew echoes from one of three caves, and the ginger cat turns to face that one
@@ -51,7 +51,7 @@ function stepsFor(/** @type {typeof import('./gorgedata.js').CAVES[number]} */ c
       handoff: { sight: 'A thin mew echoes down the gorge from the mouth of one cave, where the ginger cat stands facing in, calling', at: at2(c.mouth), sound: 'mew', actor: { who: 'guide', act: 'show', to: at2(c.mouth) } },
       beacon: { sight: 'twinkles at the mouth of the cave the mew comes from, rings spreading from the ginger cat who stands facing it', at: at2(c.mouth), sound: 'mew', actor: { who: 'guide', act: 'call' } },
       notice: { x: c.mouth.x, y: MOUTH_Y[c.id], z: c.mouth.z }, state: 'she is inside the cave beside the young cat', stamp: '🔍',
-      kidSays: 'Somebody is mewing in a cave far off, and the ginger cat is standing at its mouth, looking in, with a little dust stirring. I go into the cave and look for her.',
+      kidSays: 'Go into the cave and look for the little cat.',
       fx: [...FX, 'gorge-away-home', 'gorge-mouth', 'gorge-cave-clear'],
     },
     { // 3. the young cat trots after her, out of the cave and up the legs to the ledge, where a clan cat stands calling down
@@ -60,7 +60,7 @@ function stepsFor(/** @type {typeof import('./gorgedata.js').CAVES[number]} */ c
       handoff: { sight: 'The young cat stands up and mews, then trots to her', at: at2(c.young), sound: 'mew', actor: { who: 'young', act: 'call' } },
       beacon: { sight: 'the cat on the high ledge stands calling down, rings spreading from her; the young cat trots after the cat', at: at2(GUIDE_HOME), sound: 'call', actor: { who: 'home', act: 'call' } },
       notice: { x: GUIDE_HOME.x, y: 8.7, z: GUIDE_HOME.z }, state: 'the young cat is beside the ledge cat', stamp: '🏠',
-      kidSays: 'The little cat follows me! The cat up on the ledge is calling, so I walk slowly and take her up the climb.',
+      kidSays: 'Walk slowly up the climb. The little cat follows.',
       fx: [...FX, 'gorge-away-guide'],
     },
   ];
@@ -98,7 +98,7 @@ function glitterSteps(/** @type {readonly number[]} */ order) {
       handoff: { sight: 'A gold glint on the bank by the stepping stones chimes like a little bell, and glowing pads begin to light along the way east', at: at2(GLINT_BANK), sound: 'chime' },
       beacon: { sight: 'a gold pool of light pulsing at the dark cave mouth high up, glowing pads lighting one after another up the climb to it', at: at2(GLITTER_MOUTH), sound: 'chime', pools: [{ x: GLITTER_MOUTH.x, z: GLITTER_MOUTH.z, r: 1.4 }, { x: GLITTER_DOOR.x, z: GLITTER_DOOR.z, r: 0.9 }], stairs: GLITTER_STAIRS.map((p) => ({ ...p })), path: [{ x: GLINT_BANK.x, y: 0, z: GLINT_BANK.z }, ...GLITTER_STAIRS], spot: [{ ...at2(GLITTER_MOUTH), h: 14 }, { ...at2(GLINT_BANK), h: 4 }] },
       notice: { x: MOUTH_AT.x, y: MOUTH_AT.y, z: MOUTH_AT.z }, state: 'she is inside the cave, in sight of three crystals', stamp: '👂',
-      kidSays: 'Something is chiming far away and little lights go up the climb. I follow them to the cave!',
+      kidSays: 'Follow the little lights up to the cave.',
       fx: [...GLITTER_FX, 'lightpool', 'stairglow', 'wisp', 'spot'],
     },
     { // 2. three crystals chime and glow in an order; she touches them in the same order
@@ -106,7 +106,7 @@ function glitterSteps(/** @type {readonly number[]} */ order) {
       handoff: { sight: 'Three crystals, rose, green and blue, light one after another, each with its own sound', at: at2(CRYSTALS[order[0]]), sound: 'chime' },
       beacon: { sight: 'the three coloured crystals standing apart on the cave floor', at: at2(CRYSTALS[order[0]]) },
       notice: { x: CRYSTALS[2].x, y: MOUTH_AT.y, z: CRYSTALS[2].z }, state: 'she has copied the order of the lights', stamp: '🎵',
-      kidSays: 'The coloured crystals light up one at a time. I touch them in the same order!',
+      kidSays: 'Touch the crystals in the order they lit.',
       fx: [...GLITTER_FX, 'gorge-chimes'],
     },
     { // 3. a glint opens at the back of the chamber
@@ -114,7 +114,7 @@ function glitterSteps(/** @type {readonly number[]} */ order) {
       handoff: { sight: 'All three crystals shine and a gold glint opens at the back of the cave', at: at2(GOLD_STONE), sound: 'chime' },
       beacon: { sight: 'a gold pool of light round the gold-flecked stone at the back of the cave', at: at2(GOLD_STONE), pools: [{ x: GOLD_STONE.x, z: GOLD_STONE.z, r: 1.1 }], spot: [{ ...at2(GOLD_STONE), h: 3 }] },
       notice: { x: GOLD_STONE.x, y: MOUTH_AT.y, z: GOLD_STONE.z }, state: 'she is by the gold-flecked stone', stamp: '✨',
-      kidSays: 'There is something sparkling at the very back. I walk up to it!',
+      kidSays: 'Walk to the sparkle at the very back.',
       fx: [...GLITTER_FX, 'gorge-all-lit', 'lightpool', 'spot'],
     },
   ];
@@ -150,7 +150,7 @@ const TOY = Object.freeze({
       handoff: { sight: 'Something squeaks and splashes in the stream, rings spreading round a tiny grey toy mouse with a pink tail', at: at2(TOY_START), sound: 'squeak', actor: { who: 'toy', act: 'call' } },
       beacon: { sight: 'twinkles and rings round the little toy bobbing in the water', at: at2(TOY_START), sound: 'bubble' },
       notice: { x: TOY_START.x, y: 0.2, z: TOY_START.z }, state: 'she is on the bank beside the bobbing toy', stamp: '👂',
-      kidSays: 'Something squeaked in the stream! A little toy mouse is floating there.',
+      kidSays: 'Go to the squeak in the stream.',
       actors: [], fx: [...TOY_FX, 'gorge-toy-tag'],
     },
     { // 2. it bobs south with the current, snags, drifts on; a rush spins it out to the far bank
@@ -159,7 +159,7 @@ const TOY = Object.freeze({
       handoff: { sight: 'The toy mouse bobs away down the stream with its pink tail trailing', at: at2(TOY_START), sound: 'bubble', actor: { who: 'toy', act: 'call' } },
       beacon: { sight: 'rings spreading round the toy as the water carries it along', at: at2(TOY_END), sound: 'bubble' },
       notice: { x: TOY_START.x, y: 0.2, z: TOY_START.z }, state: 'the toy has come to rest against the stepping stones', stamp: '🌊',
-      kidSays: 'The toy is floating away! I walk along beside it, not too fast, or it spins off.',
+      kidSays: 'Walk beside the floating toy. Do not run.',
       fx: [...TOY_FX, 'callring', 'gorge-toy-tag'],
     },
     { // 3. a paw-deep wade out to it
@@ -167,7 +167,7 @@ const TOY = Object.freeze({
       handoff: { sight: 'The toy mouse rocks against the stepping stones, the water rippling round it', at: at2(TOY_END), sound: 'bubble', actor: { who: 'toy', act: 'call' } },
       beacon: { sight: 'a twinkle on the toy mouse knocking against the stones', at: at2(TOY_END), sound: 'bubble' },
       notice: { x: TOY_END.x, y: 0.2, z: TOY_END.z }, state: 'she is splashing in the stream beside the toy', stamp: '💧',
-      kidSays: 'It is stuck on the stones. I paddle in to get it!',
+      kidSays: 'Paddle into the water to the toy.',
       fx: [...TOY_FX, 'callring', 'gorge-toy-tag'],
     },
     { // 4. the toy in her mouth
@@ -175,7 +175,7 @@ const TOY = Object.freeze({
       handoff: { sight: 'The toy mouse squeaks right at her paws', at: at2(TOY_END), sound: 'squeak' },
       beacon: { sight: 'a twinkle on the toy mouse in the water by her paws', at: at2(TOY_END), sound: 'squeak' },
       notice: { x: TOY_END.x, y: 0.2, z: TOY_END.z }, state: 'the toy mouse is in her mouth', stamp: '🐭',
-      kidSays: 'There it is! I pick it up in my mouth and it squeaks.',
+      kidSays: 'Go to the toy mouse and {act} to pick it up.',
       fx: [...TOY_FX, 'gorge-away-toy'],
     },
   ],

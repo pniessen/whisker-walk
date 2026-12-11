@@ -171,7 +171,7 @@ export function flankRub(cat, state, t, moveSpeed, reducedMotion) {
   r.still = idle ? r.still + dt : 0;
   if (!r.on) {
     if (slotEvent(ud.idleSeed ?? 0, SALTS.flankRub, RUB.every, RUB.p, /** @type {number[]} */ (RUB.win), t) < 0) { r.used = false; r.fo = null; }
-    else if (r.used || r.still < RUB.still || ud.headLife?.w > 0.01 || t - r.last < RUB.gap) r.ft = t; // not yet: the friend is watched from the next try
+    else if (r.used || r.still < RUB.still || ud.headLife?.w > 0.01 || t - ud.sneezed <= 0.25 || t - r.last < RUB.gap) r.ft = t; // not yet (nor over a sneeze or its paw wipe): the friend is watched from the next try
     else find(cat, r, s, t);
     if (!r.on) return;
   }
