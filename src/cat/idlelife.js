@@ -196,7 +196,7 @@ export function idleLife(cat, state, t, moveSpeed, reducedMotion) {
   ud.idleMoved = true;
   const look = ud.headLife?.w > 0.01 ? 0 : glance(parts.head.userData.eyes, seed, t, w); // not while her head looks at something (headlife.js)
   ears(ud, parts, seed, t, w, look);
-  sneeze(cat, parts, seed, t, w, standing);
+  if (!ud.tailChase?.on) sneeze(cat, parts, seed, t, w, standing); // not while she chases her tail
   tail(parts.tailPivots, seed, t, w, standing, 1 - (ud.tailLife?.watch ?? 0)); // the watching tip takes the twitch's place (watchtip.js)
   if (!standing && !(ud.headLife?.w > 0.01)) scratch(cat, seed, t, w); // nor while her head looks at something
   if (standing) for (const leg of parts.legs) leg.rotation.z += IDLE.shift.lean * w * drift(seed, CH.shift, IDLE.shift.every, t);

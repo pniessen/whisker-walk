@@ -9,6 +9,16 @@ import { RenderPass } from 'three/examples/jsm/postprocessing/RenderPass.js';
 import { UnrealBloomPass } from 'three/examples/jsm/postprocessing/UnrealBloomPass.js';
 import { OutputPass } from 'three/examples/jsm/postprocessing/OutputPass.js';
 
+// A turn for the draw alone (cat/tailchase.js's spin, userData.drawYaw): her heading is put back exactly, and the
+// matrices with it, so nothing that reads her between frames ever sees the turn.
+export function withDrawYaw(/** @type {import('three').Object3D | null | undefined} */ cat, /** @type {() => void} */ draw) {
+  const yaw = cat?.userData?.drawYaw;
+  if (!cat || !yaw) return draw();
+  const was = cat.rotation.y;
+  cat.rotation.y = was + yaw;
+  try { draw(); } finally { cat.rotation.y = was; cat.updateMatrixWorld(true); }
+}
+
 // ---------------------------------------------------------------------------
 // v18 Night Eyes ('night-eyes') — dusk walks brighten.
 //
@@ -116,8 +126,10 @@ export function createComposerRig(/** @type {import('three').WebGLRenderer} */ r
     const pos = o && (o.x || o.y || o.z) ? /** @type {{ cat?: import('three').Object3D | null }} */ (session).cat?.position : null;
     if (pos) pos.set(pos.x + o.x, pos.y + o.y, pos.z + o.z);
     try {
-      if (session?.useComposer && composer) composer.render();
-      else renderer.render(/** @type {{ scene: import('three').Scene }} */ (session).scene, camera);
+      withDrawYaw(session?.cat, () => {
+        if (session?.useComposer && composer) composer.render();
+        else renderer.render(/** @type {{ scene: import('three').Scene }} */ (session).scene, camera);
+      });
     } finally {
       if (pos) pos.set(pos.x - o.x, pos.y - o.y, pos.z - o.z);
     }

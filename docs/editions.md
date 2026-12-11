@@ -15,7 +15,7 @@ Status: on | off | flag (off by default, behind a switch; ios/android have no ad
 | android | 0 | 28 | 0 |
 | board | 0 | 28 | 0 |
 | family | 0 | 30 | 0 |
-| swift | 45 | 0 | 4 |
+| swift | 46 | 0 | 4 |
 
 ## All entries
 
@@ -118,6 +118,7 @@ Status: on | off | flag (off by default, behind a switch; ios/android have no ad
 | haptics |  | on | on | on | na | na | on |
 | controls |  | on | on | on | on | on | on |
 | cat-tail-head-life |  | on | on | on | on | on | missing |
+| cat-tail-chase |  | on | on | on | on | on | missing |
 | cat-sit-move |  | on | on | on | on | on | missing |
 | accessibility |  | on | on | on | on | on | on |
 | tv-mode | ?tv ?profile (off; offered once on a TV-like device; ?tv=0 declines; ?profile forces a device profile) | on | on | on | on | on | on |

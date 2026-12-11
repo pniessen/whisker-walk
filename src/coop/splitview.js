@@ -6,6 +6,7 @@
 // and hands three.js the CSS-pixel rectangles (three multiplies by the pixel ratio and
 // rounds), which round-trip back to the same device pixels.
 import { coop } from '../coopseam.js';
+import { withDrawYaw } from '../game/composer.js';
 import { createSplitRule, viewRects } from './splitrule.js';
 
 export const splitWanted = (/** @type {string} */ search) => /[?&]split=1\b/.test(search);
@@ -126,7 +127,7 @@ export function createSplit(/** @type {{ renderer: import('three').WebGLRenderer
         cams[i].updateProjectionMatrix();
         cams[i].updateMatrixWorld(true);
         if (two) /** @type {NonNullable<typeof sys>} */ (sys).beforeView(i, cams[i], /** @type {NonNullable<typeof cats>} */ (cats)[i], /** @type {import('../types/coop.js').CoopSession} */ (/** @type {unknown} */ (session)));
-        renderer.render(session.scene, cams[i]);
+        withDrawYaw(session.cat, () => renderer.render(session.scene, cams[i]));
         if (two) /** @type {NonNullable<typeof sys>} */ (sys).afterView();
       }
     } finally {
