@@ -573,7 +573,7 @@ function fail(/** @type {string} */ name) {
 // fraction of a known maximum rather than as eight unrelated magic numbers.
 //
 // One shared gain across all eight surfaces, NOT a per-surface
-// self-normalisation like water.js's buildRippleTexture. water.js normalises
+// self-normalisation like waterramp.js's buildRippleTexture. That normalises
 // because its one field's peak is an accident of which wave trains happen to
 // be summed. Here the peaks are not accidents: the painters are argued
 // darken-only height fields, so cobble grout really is deeper than a plank
@@ -683,7 +683,7 @@ export function deriveNormalPixels(/** @type {ArrayLike<number>} */ rgba, /** @t
       // broken, it looks INVERTED — mortar courses read as raised ribs and
       // cobbles read as dimples — which is exactly the class of bug that ships.
       // Verified on the real renderer against a raking sun, not derived and
-      // hoped for. (water.js's ripple map uses -gv for the same slot because a
+      // hoped for. (waterramp.js's ripple map uses -gv for the same slot because a
       // DataTexture sets flipY = false; the two are consistent, not in
       // conflict.)
       let nx = -gain * gx;
