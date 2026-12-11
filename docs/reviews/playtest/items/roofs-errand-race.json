@@ -1,0 +1,41 @@
+{
+ "id": "roofs-errand-race",
+ "runs": [
+  {
+   "n": 1,
+   "date": "2026-12-11",
+   "result": "stuck",
+   "stuck": [
+    1
+   ],
+   "why": "",
+   "done": false,
+   "actions": 45,
+   "steps": [
+    {
+     "step": 0,
+     "kind": "find",
+     "result": "unaided",
+     "actions": 5
+    }
+   ],
+   "barriers": [
+    {
+     "step": 1,
+     "kind": "errand",
+     "meant": null,
+     "think": "Go down-left to it.",
+     "see": "Sparkle is just down-left, near my paws' side.",
+     "screen": "WORDS ON THE SCREEN:\n- 525\n- The Rooftops\n- Race: ring 1/5\n- ○ Say hello to 3 cats — 0/3\n- Walk up to a cat. Press E.\n- ○ Pounce on 2 animals — 0/2\n- ○ Visit 2 special places — 0/2\n- ○ Zoomies race\n- ←↑↓→/WASD move · Space jump · E do it · V meow · C photo · Esc pause\n- 🦘\n- 🌊\n- 👃\n- 🐱\n\nSOUNDS SINCE YOUR LAST TURN:\n- a whoosh\n- a soft thud",
+     "tries": "hold up 0.4, hold left 1, hold left+space 1, hold up 2, hold up 3, hold up 2, hold left+space 1.2, hold down+left+space 1.2, hold left+space 1.5, hold down+left+space 1",
+     "picture": "roofs-errand-race-step2.jpg",
+     "gate": [],
+     "holding": null,
+     "otherJob": null
+    }
+   ],
+   "pageErrors": [],
+   "error": null
+  }
+ ]
+}
