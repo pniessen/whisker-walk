@@ -1,0 +1,74 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<title>Fairground board spots</title>
+<!-- The Fairground's two found boards beside the juggler's first pin, drawn by the game's own code: the built place, the real src/skate/boardlive.js (as with ?skate=1) over a
+     stand-in session, a real cat standing at the pin, and the offer boardlive makes her there. Left: close by the pin. Middle: the midway from above. Right: the two boards.
+     ?label= names the pictures. Photographed by tools/verify/skate-board-spots-shot.mjs. -->
+<style>html, body { margin: 0; background: #cfe0ee; font: 15px system-ui, sans-serif; color: #222; overflow: hidden; } canvas { position: fixed; left: 0; top: 0; } span { position: fixed; background: #fffe; padding: 3px 8px; }</style>
+</head>
+<body>
+<script type="module">
+  import * as THREE from 'three';
+  import { buildCat } from '/src/cat/model.js';
+  import { animateCat } from '/src/cat/animator.js';
+  import { installCatLife } from '/src/cat/catlife.js';
+  import { createBoardLive } from '/src/skate/boardlive.js';
+  import { SKATE_SPOTS } from '/src/skate/spots.js';
+  import { build } from '/src/world/fair.js';
+  import { buildItemMesh } from '/src/jobs/itemmeshes.js';
+  import { PIN1 } from '/src/jobs/places/fairdata.js';
+  import { useJobTools } from '/src/jobs/tools.js';
+  import { litMaterial } from '/src/render/materials.js';
+  import { phrase, addPhrases } from '/src/clanphrases.js';
+
+  installCatLife();
+  useJobTools({ THREE, buildCat, litMaterial, phrase, addPhrases });// (what the job pin's mesh is drawn with)
+  const renderer = new THREE.WebGLRenderer({ antialias: true });
+  renderer.setSize(innerWidth, innerHeight);
+  renderer.setScissorTest(true);
+  document.body.appendChild(renderer.domElement);
+  const camera = new THREE.PerspectiveCamera(50, 1, 0.1, 300);
+  const scene = new THREE.Scene();
+  const area = build(scene);
+  scene.add(new THREE.HemisphereLight(0xffffff, 0x887766, 1.6));
+  const sun = new THREE.DirectionalLight(0xffffff, 1.2);
+  sun.position.set(3, 5, 2);
+  scene.add(sun);
+  const pin = buildItemMesh('pin');
+  pin.position.set(PIN1.x, 0.05, PIN1.z);
+  scene.add(pin);
+  const cat = buildCat('tabby');
+  cat.userData.idleSeed = 7;
+  scene.add(cat);
+  cat.position.set(PIN1.x + 0.1, 0, PIN1.z + 0.75);
+  cat.rotation.y = 0;
+  const player = { perchY: 0, pace: 3.5, inputActive: false, dir: { x: 0, z: 0 }, inputDirection() { return this.dir; }, halt() {} };
+  const live = createBoardLive({ cat, fair: {} }, { scene, areaData: area, areaId: 'fair', player });
+  live.install();
+  animateCat(cat, 'requestPet', 1, 0, false);
+
+  const label = new URLSearchParams(location.search).get('label') ?? '';
+  const say = (text, x, y) => { const s = document.createElement('span'); s.textContent = text; s.style.left = x + 'px'; s.style.top = y + 'px'; document.body.appendChild(s); };
+  const w = Math.floor(innerWidth / 3);
+  function view(i, from, to, text) {
+    camera.aspect = w / innerHeight;
+    camera.updateProjectionMatrix();
+    camera.position.set(...from);
+    camera.lookAt(...to);
+    renderer.setViewport(i * w, 0, w, innerHeight);
+    renderer.setScissor(i * w, 0, w, innerHeight);
+    renderer.render(scene, camera);
+    say(text, i * w + 6, 6);
+  }
+  const offer = live.promptAt(cat.position);
+  view(0, [PIN1.x + 2.4, 2.1, PIN1.z + 3.2], [PIN1.x, 0.2, PIN1.z], `${label}: at the juggler's first pin`);
+  say(offer ? `skateboard offer here: "E — Hop on the skateboard"` : 'no skateboard offer here', 6, innerHeight - 34);
+  view(1, [0, 24, 38], [0, 0, 21], `${label}: the midway, pin and boards`);
+  const [a, b] = SKATE_SPOTS.fair;
+  cat.visible = false;
+  view(2, [0, 4.5, Math.max(a.z, b.z) + 7], [0, 0.2, (a.z + b.z) / 2], `boards at (${a.x}, ${a.z}) and (${b.x}, ${b.z})`);
+</script>
+</body>
+</html>
