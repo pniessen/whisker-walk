@@ -59,3 +59,26 @@ Player actions: 53.
 ### Barriers
 
 None.
+
+## Run 4, 2026-12-11: stuck
+
+Job watched: `crystal-errand-hop`. Player: claude-sonnet-5-5 with only the screen, its words and sound captions. The job was NOT finished.
+
+The player's wish: “Hop course”.
+
+Player actions: 60. 
+
+### Steps
+
+| Step | What it asks | Result | Actions |
+|---|---|---|---|
+| 1 | Find the trouble: walk up to whoever needs help, so the job starts | not finished when the session ended | 60 |
+
+### Barriers
+
+#### Barrier 1: step 1, Find the trouble: walk up to whoever needs help, so the job starts
+- The player believed: Go round the crystals to the ring.
+- The player saw: Grey ring right behind the blue crystals.
+- Last tries: turn left 55, hold w 0.7, press escape, wait 1, turn left 115, hold w 4, turn right 32, hold w 3, hold w 1.8, hold w 1.2
+- The judge could not move the game past this step.
+- Picture: ![barrier 1](../pictures/crystal-errand-hop-step1-wish.jpg)
