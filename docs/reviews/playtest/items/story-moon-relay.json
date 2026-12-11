@@ -29,6 +29,35 @@
    ],
    "pageErrors": [],
    "error": null
+  },
+  {
+   "n": 2,
+   "date": "2026-12-11",
+   "result": "stuck",
+   "stuck": [
+    0
+   ],
+   "why": "",
+   "done": false,
+   "actions": 25,
+   "steps": [],
+   "barriers": [
+    {
+     "step": 0,
+     "kind": "find",
+     "meant": null,
+     "think": "The dome could be the station.",
+     "see": "A big glass dome is behind the lander on the left. White dots lead that way.",
+     "screen": "WORDS ON THE SCREEN:\n- 607\n- The Moon\n- ←↑↓→/WASD move · Space jump · E do it · V meow · C photo · Esc pause\n- 🦘\n- 🌊\n- 👃\n- 🐱\n- The base is awake! Look around the Moon.\n\nSOUNDS SINCE YOUR LAST TURN:\n- (none)",
+     "tries": "hold d 0.6, press v, turn right 45, hold w+a 1.3, hold d 0.7, hold w 0.6, press escape, hold s 1.5, turn right 90, turn left 25",
+     "picture": "story-moon-relay-step1.jpg",
+     "gate": [],
+     "holding": null,
+     "otherJob": null
+    }
+   ],
+   "pageErrors": [],
+   "error": null
   }
  ]
 }

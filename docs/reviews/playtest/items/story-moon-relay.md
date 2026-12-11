@@ -20,3 +20,24 @@ Player actions: 25.
 - Last tries: press escape, turn right 100, hold a 0.8, press v, turn left 45, hold w 3, hold w 4, hold w+space 1.5, turn left 90, hold w 3
 - The judge could not move the game past this step.
 - Picture: ![barrier 1](../pictures/story-moon-relay-step1.jpg)
+
+## Run 2, 2026-12-11: stuck
+
+Job watched: `story-moon-relay`. Player: claude-sonnet-5-5 with only the screen, its words and sound captions. The job was NOT finished.
+
+Player actions: 25. 
+
+### Steps
+
+| Step | What it asks | Result | Actions |
+|---|---|---|---|
+| 1 | Find the trouble: walk up to whoever needs help, so the job starts | not finished when the session ended | 25 |
+
+### Barriers
+
+#### Barrier 1: step 1, Find the trouble: walk up to whoever needs help, so the job starts
+- The player believed: The dome could be the station.
+- The player saw: A big glass dome is behind the lander on the left. White dots lead that way.
+- Last tries: hold d 0.6, press v, turn right 45, hold w+a 1.3, hold d 0.7, hold w 0.6, press escape, hold s 1.5, turn right 90, turn left 25
+- The judge could not move the game past this step.
+- Picture: ![barrier 1](../pictures/story-moon-relay-step1.jpg)
