@@ -35,7 +35,7 @@ export function topLayer(doc) {
 }
 
 // The walk-around map (src/worldwalk/, root class .wwm) is the top layer: its own input already walks her with the left stick.
-/** @param {any} doc */
+/** @param {Document} doc */
 export function walkMapIsTop(doc) {
   const layer = topLayer(doc);
   return !!layer && (!!layer.classList?.contains?.('wwm') || !!layer.querySelector?.('.wwm'));
