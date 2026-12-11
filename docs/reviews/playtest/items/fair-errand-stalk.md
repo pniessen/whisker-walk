@@ -88,3 +88,21 @@ Player actions: 60.
 - The game was holding another job at the time (one job at a time): story-fair
 - The judge could not move the game past this step.
 - Picture: ![barrier 1](../pictures/fair-errand-stalk-step1-wish.jpg)
+
+## Run 5, 2026-12-11: stuck (the player stopped after 25 actions)
+
+Job watched: `fair-errand-stalk`. Player: claude-sonnet-5-5 with only the screen, its words and sound captions. The job was NOT finished.
+
+The player's wish: “Stalk quietly”.
+
+Player actions: 25. 
+
+### Steps
+
+| Step | What it asks | Result | Actions |
+|---|---|---|---|
+| 1 | Find the trouble: walk up to whoever needs help, so the job starts | not finished when the session ended | 25 |
+
+### Barriers
+
+None.
