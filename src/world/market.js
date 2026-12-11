@@ -9,7 +9,7 @@ import { buildAppleCrate, buildYarnBasket, buildPullToy } from './marketfruit.js
 import { WOOD, WOOD_DARK, CRATE, WICKER, IRON, yawOf, pl, mat4, makeKit, valance, stallRoof, cartWheel, drawStall } from './marketstalls.js';
 import { ST, loadMarketStages } from './marketstages.js';
 import { LANTERN_MAX, LANTERN_DAY, WINDOW_GLOW, setMarketDusk } from './marketdusk.js';
-import { createReact, addSquareLife } from './marketreact.js'; import { addCobbleWear } from './marketcobbles.js'; import { addDadShow } from './dadshow.js';
+import { createReact, addSquareLife } from './marketreact.js'; import { addCobbleWear, COBBLE_PUDDLES } from './marketcobbles.js'; import { addDadShow } from './dadshow.js';
 import { createFlagTexture, flagU } from './marketdetail.js';
 import {
   BASIN_PROFILE, SPIRE_PROFILE, BASIN_WATER, FOUNTAIN_STONE, fountainWaterMaterial, latheGeometry, dressFountain,
@@ -379,7 +379,7 @@ export function build(/** @type {THREE.Scene} */ scene, /** @type {{ water?: { r
       scenics: MARKET_SCENICS.map((c) => ({ ...c })),
       critterSpawns: [...MARKET_BIRDS, ...MARKET_PIGEONS].map((c) => ({ ...c })), // two birds and five pigeons at their patch
       moments: [],
-      puddles: [],
+      puddles: [], boardWet: [...PUDDLES.map(([x, z, rx, rz]) => ({ x, z, rx, rz })), ...COBBLE_PUDDLES], // drawn puddles only the board minds (skate/boardworld.js): `puddles` would also balk the cat
       groundBounce: MARKET_COBBLE,
       skyDusk: { ...MARKET_SKY_DUSK },
       // V1 (step 3): the fruit stall's apple crate, paw it over and its apples
