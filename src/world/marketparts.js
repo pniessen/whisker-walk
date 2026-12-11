@@ -1,6 +1,7 @@
 import * as THREE from 'three';
 import { mergeGeometries } from 'three/examples/jsm/utils/BufferGeometryUtils.js';
 import { storySignPixel, storyTagPixel, isStorySign, isStoryTag, CHALK_DOODLES } from './marketdetail.js';
+import { boldAwningBase } from './marketawnings.js';
 
 // =============================================================================
 // THE MARKET'S KIT: one 256 x 128 px atlas (awning stripes, produce, sign
@@ -121,11 +122,10 @@ const STRIPES_NEW = Object.freeze([0x7a3fd0, 0x14a39a, 0xf08a14, 0xc01f3a]);
 const STRIPES_BOLD = Object.freeze([0x1d5fd0, 0xd6262b, 0xf2a900, 0x1f9d55, 0xf0488a, 0xf07a1a]);
 export const BOLD_AWNING = 44; // cells 44-49: the awnings; 50-55: their valances (trim bands of a contrasting colour)
 export const BOLD_VALANCE = 50;
-function awningPixel(/** @type {number} */ i, /** @type {number} */ x) {
-  // four px of stripe, four of cream, a faint fold shading across the cell
-  const stripe = Math.floor(x / 4) % 2 === 0;
+function awningPixel(/** @type {number} */ i, /** @type {number} */ x, /** @type {number} */ y = 16) {
+  // four px of stripe, four of cream (the bold six: their own pattern), a faint fold shading across the cell
   const stripeColour = i >= BOLD_AWNING ? STRIPES_BOLD[i - BOLD_AWNING] : i >= 18 ? STRIPES_NEW[i - 18] : STRIPES[i];
-  const base = rgbOf(stripe ? stripeColour : CREAM);
+  const base = i >= BOLD_AWNING ? boldAwningBase(i - BOLD_AWNING, stripeColour, x, y) : rgbOf(Math.floor(x / 4) % 2 === 0 ? stripeColour : CREAM);
   return mixc(base, [0, 0, 0], 0.06 * (1 - Math.abs(((x % 4) - 1.5) / 1.5)));
 }
 
@@ -572,14 +572,14 @@ function boldValancePixel(/** @type {number} */ i, /** @type {number} */ x, /** 
     return c;
   }
   if (y < 9.3) return mixc(trim, [0, 0, 0], 0.4);
-  return mixc(awningPixel(BOLD_AWNING + k, x), [0, 0, 0], 0.12 * (1 - (y - 9) / 23));
+  return mixc(awningPixel(BOLD_AWNING + k, x, 16), [0, 0, 0], 0.12 * (1 - (y - 9) / 23));
 }
 
 function cellPixel(/** @type {number} */ i, /** @type {number} */ x, /** @type {number} */ y) {
   if (isStoryTag(i)) return storyTagPixel(i, x, y); // beauty pass 4: bright price tags (36, 59-61)
   if (isStorySign(i)) return storySignPixel(i, x, y); // beauty pass 4: hand-painted signs (30, 31, 37, 56-58)
   if (i >= 40 && i <= 43) return valancePixel(i, x, y);
-  if (i >= BOLD_AWNING && i < BOLD_AWNING + 6) return awningPixel(i, x);
+  if (i >= BOLD_AWNING && i < BOLD_AWNING + 6) return awningPixel(i, x, y);
   if (i >= BOLD_VALANCE && i < BOLD_VALANCE + 6) return boldValancePixel(i, x, y);
   if (i === 38 || i === 39) return newGoodsPixel(i, x, y);
   if (i >= 18 && i <= 21) return awningPixel(i, x);
