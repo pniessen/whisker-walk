@@ -92,12 +92,13 @@ export function applyBoardSplash(html, { mode = '' } = {}) {
 
 function cspPolicy(mode) {
   let env = {};
+  const stamp = buildStamp();
   return {
-    name: 'csp-policy',
+    name: 'csp-policy', // the page's build-time edits: the build stamp and the Board splash line too
     configResolved(config) {
       env = config.env;
     },
-    transformIndexHtml: { order: 'post', handler: (html) => applyCsp(applyBoardSplash(html, { mode }), { mode, env }) },
+    transformIndexHtml: { order: 'post', handler: (html) => applyCsp(applyBoardSplash(applyBuildStamp(html, stamp), { mode }), { mode, env }) },
   };
 }
 
@@ -150,11 +151,6 @@ export function applyBuildStamp(html, stamp) {
   return html.replace('</head>', `  <meta name="build-stamp" content="${stamp}" />\n  </head>`);
 }
 
-function stampPage() {
-  const stamp = buildStamp();
-  return { name: 'build-stamp', transformIndexHtml: (html) => applyBuildStamp(html, stamp) };
-}
-
 // "The Dad Show" signs (src/world/dadshow.js): on unless features/editions.json turns the `dadShowSigns` line off for the edition built.
 export function dadShowSigns(mode) {
   const { entries } = JSON.parse(readFileSync(new URL('./features/editions.json', import.meta.url), 'utf8'));
@@ -178,7 +174,7 @@ export default defineConfig(({ command, mode }) => ({
   },
   // The app and the family build do not use the offline service worker (the family build is private
   // and never precached).
-  plugins: [stampPage(), cspPolicy(mode),...(mode === BOARD_MODE ? [boardCloudGuard(mode)] : []), ...(mode === IOS_MODE ? [iosPrune()] : mode === FAMILY_MODE ? [iosPrune(FAMILY_OUT_DIR, 'family-prune')] : mode === BOARD_MODE ? [iosPrune(BOARD_OUT_DIR, 'board-prune')] : mode === BOARD_FAMILY_MODE ? [iosPrune(BOARD_FAMILY_OUT_DIR, 'board-family-prune')] : [precacheList()])],
+  plugins: [cspPolicy(mode), ...(mode === BOARD_MODE ? [boardCloudGuard(mode)] : []), ...(mode === IOS_MODE ? [iosPrune()] : mode === FAMILY_MODE ? [iosPrune(FAMILY_OUT_DIR, 'family-prune')] : mode === BOARD_MODE ? [iosPrune(BOARD_OUT_DIR, 'board-prune')] : mode === BOARD_FAMILY_MODE ? [iosPrune(BOARD_FAMILY_OUT_DIR, 'board-family-prune')] : [precacheList()])],
   test: {
     // Without this a bare `npm test` also collects the copies of tests inside
     // .worktrees/ and .claude/worktrees/. The private family submodule's own tests (src/family/private/test) run too where it

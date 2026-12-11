@@ -114,7 +114,8 @@ describe('build stamp', () => {
   it('is never compiled into a chunk', () => {
     for (const mode of ['production', 'ios', 'family', 'board', 'board-family']) {
       const { define, plugins } = config({ command: 'build', mode });
-      expect(plugins.map((p) => p.name)).toContain('build-stamp');
+      const page = plugins.find((p) => p.name === 'csp-policy').transformIndexHtml.handler('<head></head>');
+      expect(page).toContain(`content="${buildStamp()}"`);
       expect(Object.keys(define).join()).not.toMatch(/STAMP/);
       expect(Object.values(define).join()).not.toContain(new Date().toISOString().slice(0, 10));
     }
