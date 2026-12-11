@@ -259,7 +259,7 @@ describe('The Fairground: the area record', () => {
     for (const w of ['clan', 'warrior', 'twoleg', 'kittypet', 'territory', 'starclan', 'apprentice', 'thunderpath', 'prey', 'rogue']) {
       expect(words.includes(w), w).toBe(false);
     }
-    const src = ['fair.js', 'fairparts.js', 'fairrides.js', 'fairkit.js']
+    const src = ['fair.js', 'fairparts.js', 'fairrides.js', 'fairridescoaster.js', 'fairridepaint.js', 'fairkit.js']
       .map((f) => readFileSync(new URL('../src/world/' + f, import.meta.url), 'utf8')).join('\n').toLowerCase();
     for (const w of ['warrior', 'twoleg', 'kittypet', 'starclan', 'thunderpath', 'clan']) expect(src.includes(w), w).toBe(false);
   });
@@ -1952,7 +1952,7 @@ describe('The Fairground: the drawing budget', () => {
       expect(Array.from(q.geometry.attributes.position.array.slice(0, 300))).toEqual(Array.from(p.geometry.attributes.position.array.slice(0, 300)));
     }
     // and none of the fair's own files calls Math.random at all
-    for (const f of ['fair.js', 'fairparts.js', 'fairrides.js', 'fairkit.js']) {
+    for (const f of ['fair.js', 'fairparts.js', 'fairrides.js', 'fairridescoaster.js', 'fairridepaint.js', 'fairkit.js']) {
       const src = readFileSync(new URL('../src/world/' + f, import.meta.url), 'utf8').replace(/\/\/.*$/gm, '');
       expect(src.includes('Math.random'), f).toBe(false);
     }
