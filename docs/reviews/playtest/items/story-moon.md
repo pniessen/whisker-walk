@@ -91,3 +91,49 @@ Player actions: 145.
 - The player saw: Outside.
 - Last tries: hold w 2.5, hold w 1.5, hold w 1.2, hold w 0.7, press e, press enter, turn right 180, hold w 3.5, hold w 2.5, turn left 110
 - Picture: ![barrier 4](../pictures/story-moon-step6.jpg)
+
+## Run 3, 2026-12-11: stuck
+
+Job watched: `story-moon`. Player: claude-sonnet-5-5 with only the screen, its words and sound captions. The job was finished (blocked steps were moved on by the judge).
+
+Player actions: 150. 
+
+### Steps
+
+| Step | What it asks | Result | Actions |
+|---|---|---|---|
+| 1 | Find the trouble: walk up to whoever needs help, so the job starts | done unaided | 4 |
+| 2 | The story's next step | **BLOCKED** | 25 |
+| 3 | The story's next step | **BLOCKED** | 25 |
+| 4 | The story's next step | done unaided | 8 |
+| 5 | The story's next step | **BLOCKED** | 25 |
+| 6 | The story's next step | **BLOCKED** | 25 |
+| 7 | The story's next step | done after confusion | 13 |
+| 8 | The story's next step | done after confusion | 22 |
+| 9 | The story's next step | done unaided | skipped over |
+
+### Barriers
+
+#### Barrier 1: step 2, The story's next step
+- The player believed: Pip may show the way.
+- The player saw: Watching for Pip.
+- Last tries: hold a 1, hold w 4, hold w 4, hold w 4, turn right 30, hold w 3, hold w 2.5, hold w+space 1.2, press v, wait 3
+- Picture: ![barrier 1](../pictures/story-moon-step2.jpg)
+
+#### Barrier 2: step 3, The story's next step
+- The player believed: Forward.
+- The player saw: Heading to the dome.
+- Last tries: hold d+w 0.4, press e, hold w+space 0.8, press e, press space, turn right 180, hold a 1.2, hold w 4, turn right 20, hold w 4
+- Picture: ![barrier 2](../pictures/story-moon-step3.jpg)
+
+#### Barrier 3: step 5, The story's next step
+- The player believed: I turned too far. Up must be to the left.
+- The player saw: I'm bumping into the wall. The yellow start line is behind to the right.
+- Last tries: turn right 35, hold w 1.2, turn right 40, hold w 1.2, hold w+a 1, turn right 45, hold w 1.5, turn right 45, hold w 1.5, turn left 60
+- Picture: ![barrier 3](../pictures/story-moon-step5.jpg)
+
+#### Barrier 4: step 6, The story's next step
+- The player believed: I never really went inside the little house. Maybe that's the way in.
+- The player saw: The dome is to the right, and the little house with the yellow door is beyond it.
+- Last tries: hold d 1.5, hold w 1.5, turn left 60, hold w+space 1.2, hold w+space 1.8, hold a 2.5, turn right 60, hold d 3, turn left 90, turn right 15
+- Picture: ![barrier 4](../pictures/story-moon-step6.jpg)
