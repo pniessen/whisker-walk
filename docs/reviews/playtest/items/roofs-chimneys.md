@@ -110,3 +110,53 @@ Player actions: 102.
 - The player saw: Wall ahead; a roof to the left with a post.
 - Last tries: press e, hold d+w 1.5, hold d+w+space 1.2, hold s 0.8, hold d+space 1.2, press e, hold w 1.5, hold w+space 1.5, hold a+space 1.3, turn left 90
 - Picture: ![barrier 3](../pictures/roofs-chimneys-step3.jpg)
+
+## Run 4, 2026-12-11: stuck
+
+Job watched: `roofs-chimneys`. Player: claude-sonnet-5-5 with only the screen, its words and sound captions. The job was finished (blocked steps were moved on by the judge).
+
+The player's wish: “the chimney game”.
+
+Player actions: 139. 
+
+### Steps
+
+| Step | What it asks | Result | Actions |
+|---|---|---|---|
+| 1 | Find the trouble: walk up to whoever needs help, so the job starts | **BLOCKED** | 60 |
+| 2 | Go to the one who is calling or showing something. Meant: “Go to the pigeon puffing smoke.” | **BLOCKED** | 25 |
+| 3 | repeat. Meant: “Stand by the chimneys in the order they puffed.” | **BLOCKED** | 25 |
+| 4 | Follow it to where it goes. Meant: “Follow the pigeon to the warm chimney.” | **BLOCKED** | 25 |
+
+### Barriers
+
+#### Barrier 1: step 1, Find the trouble: walk up to whoever needs help, so the job starts
+- The player believed: Maybe stars mark games. Look toward the near star.
+- The player saw: On a small roof. A purple star on the map is a bit left of ahead (north).
+- Last tries: press e, hold w 0.8, hold w+space 1.2, turn right 90, hold w+space 1.5, hold d 0.8, hold w+space 1, hold d 0.8, press e, turn left 80
+- Picture: ![barrier 1](../pictures/roofs-chimneys-step1-wish.jpg)
+
+#### Barrier 2: step 2, Go to the one who is calling or showing something
+- The game means the child to think: “Go to the pigeon puffing smoke.”
+- The player believed: Face the gap; maybe E jump across shows up.
+- The player saw: At the right edge, red roof with paws across a gap.
+- Last tries: turn right 11, hold w 1, hold w 3.5, hold w 3, hold w 2.2, hold w+space 1.2, hold w+d 0.8, hold a 0.8, hold d+space 1.5, turn right 90
+- Picture: ![barrier 2](../pictures/roofs-chimneys-step2-wish.jpg)
+
+#### Barrier 3: step 3, repeat
+- The game means the child to think: “Stand by the chimneys in the order they puffed.”
+- The player believed: Go stand by pink.
+- The player saw: Pink pigeon chimney ahead.
+- Last tries: hold w 0.8, wait 3, turn right 180, hold w 4, hold w 4, hold w 3, hold w 3, hold a 0.5, hold w 4, hold w 4
+- Picture: ![barrier 3](../pictures/roofs-chimneys-step3-wish.jpg)
+
+#### Barrier 4: step 4, Follow it to where it goes
+- The game means the child to think: “Follow the pigeon to the warm chimney.”
+- The player believed: Walk and jump off the roof that way.
+- The player saw: Facing the pin.
+- Last tries: hold s+d 1.5, hold s+d 2.5, turn right 90, hold w+space 2.5, hold s 1.5, hold a+space 3, turn right 70, hold w+space 3.5, turn right 70, hold w 3
+- Picture: ![barrier 4](../pictures/roofs-chimneys-step4-wish.jpg)
+
+### Page errors
+
+- WrongDocumentError: The root document of this element is not valid for pointer lock.
