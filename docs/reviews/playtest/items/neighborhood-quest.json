@@ -87,6 +87,36 @@
    ],
    "pageErrors": [],
    "error": null
+  },
+  {
+   "n": 4,
+   "date": "2026-12-11",
+   "wish": "the neighbor",
+   "result": "stuck",
+   "stuck": [
+    0
+   ],
+   "why": "",
+   "done": false,
+   "actions": 60,
+   "steps": [],
+   "barriers": [
+    {
+     "step": 0,
+     "kind": "find",
+     "meant": null,
+     "think": "Someone is going to come, but only if I'm not looking. First wait and see where my cat is.",
+     "see": "After hooking the wool, it said \"They won't come while you're watching.\" The view shows the field; I can't see my cat.",
+     "screen": "WORDS ON THE SCREEN:\n- 540\n- Peopleville\n- ○ Dig up a treasure\n- Stand still to sniff. Follow the paw prints. Dig!\n- ○ Pick up 2 treasures — 0/2\n- ○ Take 2 photos — 0/2\n- 📷\n- Press C to take a photo.\n- E — touch noses with Marmalade\n- ←↑↓→/WASD move · Space jump · E do it · V meow · C photo · Esc pause\n- 🦘\n- 🌊\n- 👃\n- 🐱\n\nSOUNDS SINCE YOUR LAST TURN:\n- a whisker ping (×2)\n- a trill",
+     "tries": "hold d 0.6, press e, turn left 80, turn left 38, hold w 2, turn left 14, hold w 1, hold a 0.5, press e, wait 3",
+     "picture": "neighborhood-quest-step1-wish.jpg",
+     "gate": [],
+     "holding": null,
+     "otherJob": null
+    }
+   ],
+   "pageErrors": [],
+   "error": null
   }
  ]
 }

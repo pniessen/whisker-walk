@@ -62,3 +62,26 @@ Player actions: 40.
 - Last tries: hold w 0.8, press e, turn right 110, hold w 0.7, turn right 80, hold w+space 0.8, turn right 30, hold w 1.2, press e, hold shift+w 4
 - The judge could not move the game past this step.
 - Picture: ![barrier 1](../pictures/neighborhood-quest-step1.jpg)
+
+## Run 4, 2026-12-11: stuck
+
+Job watched: `neighborhood-quest`. Player: claude-sonnet-5-5 with only the screen, its words and sound captions. The job was NOT finished.
+
+The player's wish: “the neighbor”.
+
+Player actions: 60. 
+
+### Steps
+
+| Step | What it asks | Result | Actions |
+|---|---|---|---|
+| 1 | Find the trouble: walk up to whoever needs help, so the job starts | not finished when the session ended | 60 |
+
+### Barriers
+
+#### Barrier 1: step 1, Find the trouble: walk up to whoever needs help, so the job starts
+- The player believed: Someone is going to come, but only if I'm not looking. First wait and see where my cat is.
+- The player saw: After hooking the wool, it said "They won't come while you're watching." The view shows the field; I can't see my cat.
+- Last tries: hold d 0.6, press e, turn left 80, turn left 38, hold w 2, turn left 14, hold w 1, hold a 0.5, press e, wait 3
+- The judge could not move the game past this step.
+- Picture: ![barrier 1](../pictures/neighborhood-quest-step1-wish.jpg)
