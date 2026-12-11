@@ -358,14 +358,16 @@ describe('the Farm job: the finish', () => {
       r.frames(2);
       for (let i = 0; i < KITTEN.steps.length; i++) { r.job.credit({ job: KITTEN.id, step: i }); r.frames(i === KITTEN.steps.length - 2 ? 20 : 3); } // (she has long since stopped calling when the last step is done)
       expect(r.session.areaData.jobFlags.nest, 'the nest stays out while the scene runs').toBe(true);
-      let secs = 0;
-      while (secs < 6 && r.session.areaData.jobFlags.nest) { r.frame(0.1); secs += 0.1; }
+      let secs = 0, kept = r.job.keep(); // (handed on when the scene ends)
+      while (secs < 6 && !kept) { r.frame(0.1); secs += 0.1; kept = r.job.keep(); }
       const lying = scene.children.filter((o) => o.userData?.breed);
       if (!reducedMotion) { expect(secs).toBeGreaterThanOrEqual(1.5); expect(secs).toBeLessThanOrEqual(4.1); }
       r.frames(3);
       expect(r.note.mock.calls.map((c) => c[1]?.message ?? c[1])).toEqual([]);
       expect(lying.length).toBeLessThanOrEqual(2);
       r.job.dispose();
+      kept.dispose();
+      expect(r.session.areaData.jobFlags.nest, 'the hayloft has its own pair back').toBe(false);
       expect(scene.children.length, `reduced ${reducedMotion}`).toBe(0);
     }
   });
@@ -378,7 +380,7 @@ describe('the Farm job: the finish', () => {
     let seen = null;
     for (let i = 0; i < 40 && r.session.areaData.jobFlags.nest; i++) { r.frame(0.1); const f = find(); if (f.mum && f.kit) seen = { mum: f.mum.position.clone(), kit: f.kit.position.clone() }; }
     expect(seen, 'both were on stage').not.toBeNull();
-    expect(Math.hypot(seen.mum.x - D.NEST.x, seen.mum.z - D.NEST.z)).toBeLessThan(0.06);
+    expect(Math.hypot(seen.mum.x - D.NEST.x, seen.mum.z - D.NEST.z)).toBeLessThan(0.45); // (curled round it: leaning in from the nest)
     expect(seen.mum.y).toBeCloseTo(D.NEST.y, 5);
     expect(Math.hypot(seen.kit.x - D.NEST_KITTEN.x, seen.kit.z - D.NEST_KITTEN.z)).toBeLessThan(0.06);
     r.job.dispose();

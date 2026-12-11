@@ -222,7 +222,7 @@ export interface JobSession {
   remotes?: { list?: { group: THREE.Object3D }[] };
   race?: { group?: THREE.Object3D; promptAt?: (...args: unknown[]) => unknown } | null;
   critters?: { list?: { type?: string; group?: THREE.Object3D; hidden?: boolean; spottable?: boolean }[] } | null;
-  areaData?: { boxes?: XZ[]; colliders?: (XZ & { r?: number })[]; jobFlags?: Record<string, WorldFlag> & { restoreFolk?: () => void }; moments?: { id: string }[] };
+  areaData?: { boxes?: XZ[]; colliders?: (XZ & { r?: number })[]; jobFlags?: Record<string, WorldFlag> & { restoreFolk?: () => void, borrowFolk?: () => void }; moments?: { id: string }[] };
   kittenEnc?: unknown;
   clanCats?: { list?: { slot: number; group?: THREE.Object3D }[] };
   dog?: { group?: THREE.Object3D; update?: (dt: number, ...rest: unknown[]) => void };

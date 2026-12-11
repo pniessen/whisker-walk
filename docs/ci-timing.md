@@ -1,6 +1,38 @@
 # CI timing
 
-## Cost table re-measured (2026-12-10)
+## Cost table rebuilt again (2026-12-10, evening)
+
+The table below (#957) was already off by the evening: on the medians of ten later green runs it dealt shards of 466 to
+619 s of test time. Rebuilt from those runs (22:30 to 23:05 UTC) with the new one-command script:
+
+| scored on | table | 1 | 2 | 3 | 4 | 5 | 6 | 7 | 8 | spread (max-min) |
+|---|---|---|---|---|---|---|---|---|---|---|
+| the ten runs it was built from | old | 557 | 507 | 619 | 466 | 526 | 511 | 491 | 516 | 153 |
+| the ten runs it was built from | new | 521 | 535 | 521 | 523 | 515 | 536 | 508 | 534 | 28 |
+| twelve other runs (22:03 to 22:30) | old | 508 | 583 | 518 | 490 | 626 | 483 | 599 | 498 | 143 |
+| twelve other runs (22:03 to 22:30) | new | 530 | 534 | 509 | 546 | 563 | 541 | 533 | 550 | 54 |
+
+The twelve-run rows are the fairer ones. They are seconds of test time, not wall time: each runner also loads and
+transforms its files, and one runner can be slower than the next.
+
+`HEAVY_COST` holds the same 71 files as before (so `test:quick` is unchanged), with new figures; 18 of them are now at or
+under 15 and would belong in `MID_COST` if `test:quick` were allowed to run them. `MID_COST` went from 181 rows to 168.
+
+### Regenerating
+
+```
+node scripts/heavycost.mjs --ci --write
+```
+
+It reads the logs of the ten latest green `ci.yml` runs with `gh` (or the run ids or saved log files you name), takes the
+median time of each file, rewrites both tables in `test/heavy.js` and prints the predicted shard sums, old table against
+new. Without `--write` it only prints. It never moves a file between `HEAVY_COST` and `MID_COST`, so `test:quick` runs
+the same files; it lists the rows that look as if they belong in the other table. A new slow file is added to `MID_COST`;
+move it to `HEAVY_COST` by hand if `test:quick` should skip it.
+
+---
+
+## Cost table re-measured (2026-12-10, afternoon; #957)
 
 CI runs 8 test shards. The table in `test/heavy.js` dates from 2026-11-29 (the four-shard days) and no longer matched the
 suite. It is now built from the per-file times vitest prints in CI's own logs: the median over eight green `ci.yml` runs of
@@ -22,13 +54,6 @@ The new table is scored on the runs it was built from, and one runner can be muc
 shards to differ by more than 6%. A runner runs several files at once, so wall time is a fraction of these sums.
 
 With only the files over 15 s costed, the predicted spread stayed at 16-20%, which is why `MID_COST` exists.
-
-### Regenerating
-
-Take the median per file from several green runs' logs (`gh run view <id> --log`; the lines are
-`✓ test/x.test.js (N tests) 1234ms`), or use one `npx vitest run --reporter=json --outputFile=vt.json`. Express the times as a
-`vitest --reporter=json` report, scaled so `gorge.test.js` is 31 s, and run `node scripts/heavycost.mjs report.json 12`
-(`HEAVY_COST`), then with `3` and drop the rows already above (`MID_COST`).
 
 ---
 
@@ -109,5 +134,5 @@ changed. Check the next three CI runs.
 `static` sits before the shards, so its time (job start, cached `npm ci`, three checks)
 is added in front of the shards and removed from `build`, which runs after them:
 the happy path is roughly unchanged (plus one extra job start-up, about 30 s). The
-gain is failing earlier: a typing or lint error now stops the run before four shard
+gain is failing earlier: a typing or lint error now stops the run before the shard
 machines spin up, instead of after about 4 to 7 minutes of tests.
