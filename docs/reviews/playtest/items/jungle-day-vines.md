@@ -41,3 +41,24 @@ Player actions: 40.
 - Last tries: hold w+d 0.6, press e, hold w+a 0.6, hold w+d 0.8, press e, hold a 0.6, hold w+d 2, hold s+d 0.7, press e, hold w+d 2
 - The judge could not move the game past this step.
 - Picture: ![barrier 1](../pictures/jungle-day-vines-step1.jpg)
+
+## Run 3, 2026-12-11: stuck
+
+Job watched: `jungle-day-vines`. Player: claude-sonnet-5-5 with only the screen, its words and sound captions. The job was NOT finished.
+
+Player actions: 40. 
+
+### Steps
+
+| Step | What it asks | Result | Actions |
+|---|---|---|---|
+| 1 | Find the trouble: walk up to whoever needs help, so the job starts | not finished when the session ended | 40 |
+
+### Barriers
+
+#### Barrier 1: step 1, Find the trouble: walk up to whoever needs help, so the job starts
+- The player believed: Keep going.
+- The player saw: Ring is closer, up-left.
+- Last tries: press v, turn left 90, turn right 130, hold w 3, hold a 3, hold a 1.8, hold a 1.8, hold a 1.8, hold w+a 3, hold w+a 3
+- The judge could not move the game past this step.
+- Picture: ![barrier 1](../pictures/jungle-day-vines-step1.jpg)
