@@ -10,6 +10,7 @@ import {
   dropDegenerate, HAIR_STYLES,
 } from './shapes.js';
 import { splitSides, jesterHat, ruffGeo } from './jester.js';
+import { carryShapes, facePaintShape } from './carry.js';
 
 const lerp = (/** @type {number} */ a, /** @type {number} */ b, /** @type {number} */ k) => a + (b - a) * k;
 
@@ -375,6 +376,9 @@ export function personParts(/** @type {import('../types/people.js').PersonLook} 
     }
   }
 
+  // what the right hand holds (a look's `carry`, src/people/carry.js)
+  for (const c of carryShapes(look, near)) add(c.geo, c.color, 'handR', 'carry');
+
   // ---- the neck and its collar ----
   const nk = neckFrame(d);
   // (a straight taper: one band carries it; both ends are hidden)
@@ -431,6 +435,8 @@ export function personParts(/** @type {import('../types/people.js').PersonLook} 
     for (let i = 0; i < cn.count; i++) cn.setXYZ(i, n.x, n.y, n.z);
     add(cheek, warm(skin), 'head', 'cheek');
   }
+  const paint = near && look.facePaint ? facePaintShape(d, look.facePaint) : null; // (a painted cheek: a look's `facePaint`)
+  if (paint) add(paint.geo, paint.color, 'head', 'facepaint');
   if (near) {
     add(ellipsoid(d.headXr * 0.11, d.headYr * 0.12, d.headZr * 0.13, 6, 5).translate(0, f.noseY, onFace(d, 0, f.noseY, -d.headZr * 0.04)),
       darken(skin, 0.93), 'head', 'nose');

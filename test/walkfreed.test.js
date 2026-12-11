@@ -218,6 +218,22 @@ describe('everything a walk made is freed', () => {
     expectFreed(tracked);
   });
 
+  // (was source pins in contactshadows, dusk and knockables: freeing is not enough to tell, the scene sweep frees geometry anyway)
+  it('ending a walk disposes its contact decals, dusk lawns and knock-overs, the knock-overs before the scene sweep', () => {
+    const { w, getSession } = lifecycle();
+    w.startWalk({ duskMode: false });
+    const s = getSession();
+    const decals = vi.spyOn(s.decals, 'dispose');
+    const lawns = vi.spyOn(s.duskLawn, 'dispose');
+    const knockables = vi.spyOn(s.knockables, 'dispose');
+    const sweep = vi.spyOn(s.scene, 'traverse');
+    w.endWalk();
+    expect(decals).toHaveBeenCalled();
+    expect(lawns).toHaveBeenCalled();
+    expect(knockables).toHaveBeenCalled();
+    expect(knockables.mock.invocationCallOrder[0]).toBeLessThan(sweep.mock.invocationCallOrder.at(-1));
+  });
+
   it('a dusk Park walk in the glow collar with a find: the lamp pools, the dusk lawns and the find are freed', () => {
     const { w, getSession } = lifecycle({ save: wearingGlowCollar });
     const { tracked, built, parts } = walkOnce(w, getSession, { area: 'park', duskMode: true, seed: seedFor('clear') });
