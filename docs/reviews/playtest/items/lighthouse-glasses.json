@@ -60,6 +60,66 @@
    ],
    "pageErrors": [],
    "error": null
+  },
+  {
+   "n": 2,
+   "date": "2026-12-11",
+   "result": "stuck",
+   "stuck": [
+    4
+   ],
+   "why": "",
+   "done": true,
+   "actions": 58,
+   "steps": [
+    {
+     "step": 0,
+     "kind": "find",
+     "result": "unaided",
+     "actions": 9
+    },
+    {
+     "step": 1,
+     "kind": "listen",
+     "result": "unaided",
+     "actions": 6
+    },
+    {
+     "step": 2,
+     "kind": "follow",
+     "result": "unaided",
+     "actions": 11
+    },
+    {
+     "step": 3,
+     "kind": "reach",
+     "result": "unaided",
+     "actions": 3
+    },
+    {
+     "step": 4,
+     "kind": "carry",
+     "result": "blocked",
+     "actions": 25
+    }
+   ],
+   "barriers": [
+    {
+     "step": 4,
+     "kind": "carry",
+     "meant": "{Act} to pick up the glasses. Take them home.",
+     "think": "Walk to the landing.",
+     "see": "Stairs lead to a round landing, then more stairs go up to the right.",
+     "screen": "WORDS ON THE SCREEN:\n- 655\n- Lighthouse Point\n- The keeper lost her glasses, and a crab is carrying them off!\n- Press E to pick up the glasses. Take them home.\n- 🦀\n- 🏃\n- 🪨\n- ○\n- E — put the glasses down\n- ←↑↓→/WASD move · Space jump · E do it · V meow · C photo · Esc pause\n- 🦘\n- 🌊\n- 👃\n- 🐱\n\nSOUNDS SINCE YOUR LAST TURN:\n- (none)",
+     "tries": "turn left 180, hold w 3.8, hold w 0.6, turn right 110, turn right 10, hold w 1.3, turn right 65, hold d 0.3, hold w 4, hold w 1.3",
+     "picture": "lighthouse-glasses-step5.jpg",
+     "gate": [],
+     "holding": "light-glasses",
+     "otherJob": null
+    }
+   ],
+   "pageErrors": [],
+   "error": null
   }
  ]
 }
