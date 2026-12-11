@@ -41,7 +41,8 @@
 
   const S = () => win().__ww.session;
   const GIRL = { x: 1.5, z: 27.9 };
-  async function dismiss() { for (let i = 0; i < 6; i++) { const b = [...doc().querySelectorAll('button')].find((x) => /^\s*(OK|Got it|Let's go)\b/i.test(x.textContent) && x.offsetParent); if (!b) break; b.click(); await sleep(400); } }
+  async function dismiss() { for (let i = 0; i < 6; i++) { const b = [...doc().querySelectorAll('button')].find((x) => /^\s*(OK|Got it|Let's go)\b/i.test(x.textContent) && x.offsetParent); if (!b) break; b.click(); await sleep(400); }
+    if (doc().querySelector('[data-story-card]')) { doc().dispatchEvent(new (win().KeyboardEvent)('keydown', { code: 'Escape', key: 'Escape', bubbles: true })); await sleep(600); } }
   let started = false;
   async function start() {
     if (started) return;
