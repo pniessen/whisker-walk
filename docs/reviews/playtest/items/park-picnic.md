@@ -63,3 +63,25 @@ Player actions: 26.
 ### Barriers
 
 None.
+
+## Run 4, 2026-12-11: passed
+
+Job watched: `park-picnic`. Player: claude-sonnet-5-5 with only the screen, its words and sound captions. The job was finished (blocked steps were moved on by the judge).
+
+The player's wish: “the stolen sandwich”.
+
+Player actions: 46. 
+
+### Steps
+
+| Step | What it asks | Result | Actions |
+|---|---|---|---|
+| 1 | Find the trouble: walk up to whoever needs help, so the job starts | done unaided | 3 |
+| 2 | Go to the one who is calling or showing something. Meant: “Go to the girl by the tree.” | done after confusion | 13 |
+| 3 | Get up to it. Meant: “The squirrel is in the tree. {Act} to climb up.” | done unaided | 9 |
+| 4 | Chase it and pounce. Meant: “Creep close, then {act} to catch the squirrel.” | done unaided | 7 |
+| 5 | Pick the thing up, or take it where it belongs. Meant: “{Act} to pick up the sandwich. Take it to the girl.” | done after confusion | 13 |
+
+### Barriers
+
+None.
