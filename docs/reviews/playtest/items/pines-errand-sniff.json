@@ -117,6 +117,24 @@
    ],
    "pageErrors": [],
    "error": null
+  },
+  {
+   "n": 5,
+   "date": "2026-12-11",
+   "wish": "Sniff it out",
+   "result": "stuck",
+   "stuck": [
+    0
+   ],
+   "why": "the player stopped after 33 actions",
+   "done": false,
+   "actions": 33,
+   "steps": [],
+   "barriers": [],
+   "pageErrors": [
+    "WrongDocumentError: The root document of this element is not valid for pointer lock."
+   ],
+   "error": null
   }
  ]
 }
