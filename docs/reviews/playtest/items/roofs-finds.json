@@ -29,6 +29,35 @@
    ],
    "pageErrors": [],
    "error": null
+  },
+  {
+   "n": 2,
+   "date": "2026-12-11",
+   "result": "stuck",
+   "stuck": [
+    0
+   ],
+   "why": "",
+   "done": false,
+   "actions": 40,
+   "steps": [],
+   "barriers": [
+    {
+     "step": 0,
+     "kind": "find",
+     "meant": null,
+     "think": "Stand right at the bottom step.",
+     "see": "The bottom step is just to my left.",
+     "screen": "WORDS ON THE SCREEN:\n- 514\n- The Rooftops\n- ○ Spot 4 animals — 2/4\n- Walk near a bird, a mouse or a squirrel.\n- ○ Pick up 2 treasures — 0/2\n- ○ Play with a yarn ball\n- ←↑↓→/WASD move · Space jump · E do it · V meow · C photo · Esc pause\n- 🦘\n- 🌊\n- 👃\n- 🐱\n\nSOUNDS SINCE YOUR LAST TURN:\n- (none)",
+     "tries": "hold s 1.2, turn left 130, hold w 1.2, hold w+d 0.5, hold w 4, hold w 2.5, turn right 35, hold w 1, hold w+d 1, hold a 0.6",
+     "picture": "roofs-finds-step1.jpg",
+     "gate": [],
+     "holding": null,
+     "otherJob": null
+    }
+   ],
+   "pageErrors": [],
+   "error": null
   }
  ]
 }

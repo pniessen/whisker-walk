@@ -20,3 +20,24 @@ Player actions: 40.
 - Last tries: turn right 55, press c, click click to snap, click 📷 click to snap · C to lower, press c, turn left 55, hold w 2, turn left 35, hold w 2.5, hold w+d 0.7
 - The judge could not move the game past this step.
 - Picture: ![barrier 1](../pictures/roofs-finds-step1.jpg)
+
+## Run 2, 2026-12-11: stuck
+
+Job watched: `roofs-finds`. Player: claude-sonnet-5-5 with only the screen, its words and sound captions. The job was NOT finished.
+
+Player actions: 40. 
+
+### Steps
+
+| Step | What it asks | Result | Actions |
+|---|---|---|---|
+| 1 | Find the trouble: walk up to whoever needs help, so the job starts | not finished when the session ended | 40 |
+
+### Barriers
+
+#### Barrier 1: step 1, Find the trouble: walk up to whoever needs help, so the job starts
+- The player believed: Stand right at the bottom step.
+- The player saw: The bottom step is just to my left.
+- Last tries: hold s 1.2, turn left 130, hold w 1.2, hold w+d 0.5, hold w 4, hold w 2.5, turn right 35, hold w 1, hold w+d 1, hold a 0.6
+- The judge could not move the game past this step.
+- Picture: ![barrier 1](../pictures/roofs-finds-step1.jpg)
