@@ -60,7 +60,7 @@ export function createSystems(d) {
   // A solo player has a clan name too: minted from their own id (spec 6.6).
   progression.ensureClanName(pid);
   const colonySync = createColonySync({
-    MP, pid, getCloud, getPsecret, progression,
+    MP, pid, getCloud, getPsecret: /** @type {() => string} */ (/** @type {unknown} */ (getPsecret)), progression,
     pushProfileNow: () => pushProfileNow(),
     onChange: () => getHomebase().refresh(),
     // Each applied swap is announced here, once (colonysync reports it once,
