@@ -20,3 +20,24 @@ Player actions: 25.
 - Last tries: hold w 0.5, hold a 0.7, turn left 70, press c, turn right 30, turn right 45, turn right 40, click click to snap, click 📷 click to snap · C to lower, press c
 - The judge could not move the game past this step.
 - Picture: ![barrier 1](../pictures/story-reef-lab-step1.jpg)
+
+## Run 2, 2026-12-11: stuck
+
+Job watched: `story-reef-lab`. Player: claude-sonnet-5-5 with only the screen, its words and sound captions. The job was NOT finished.
+
+Player actions: 25. 
+
+### Steps
+
+| Step | What it asks | Result | Actions |
+|---|---|---|---|
+| 1 | Find the trouble: walk up to whoever needs help, so the job starts | not finished when the session ended | 25 |
+
+### Barriers
+
+#### Barrier 1: step 1, Find the trouble: walk up to whoever needs help, so the job starts
+- The player believed: Wait to hear his errand.
+- The player saw: Meowed.
+- Last tries: hold w 0.6, press v, hold w 0.5, turn left 90, hold w+d 1, turn right 180, hold w 0.6, hold w+a 0.4, press v, wait 3
+- The judge could not move the game past this step.
+- Picture: ![barrier 1](../pictures/story-reef-lab-step1.jpg)
