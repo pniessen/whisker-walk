@@ -135,6 +135,22 @@
    ],
    "pageErrors": [],
    "error": null
+  },
+  {
+   "n": 5,
+   "date": "2026-12-11",
+   "wish": "Sniff it out",
+   "result": "stuck",
+   "stuck": [
+    0
+   ],
+   "why": "the player stopped after 13 actions",
+   "done": false,
+   "actions": 13,
+   "steps": [],
+   "barriers": [],
+   "pageErrors": [],
+   "error": null
   }
  ]
 }
