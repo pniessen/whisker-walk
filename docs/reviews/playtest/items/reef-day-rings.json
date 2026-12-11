@@ -58,6 +58,44 @@
    ],
    "pageErrors": [],
    "error": null
+  },
+  {
+   "n": 3,
+   "date": "2026-12-11",
+   "result": "stuck",
+   "stuck": [
+    1
+   ],
+   "why": "",
+   "done": false,
+   "actions": 62,
+   "steps": [
+    {
+     "step": 0,
+     "kind": "find",
+     "result": "confused",
+     "actions": 22
+    }
+   ],
+   "barriers": [
+    {
+     "step": 1,
+     "kind": "quick",
+     "meant": null,
+     "think": "Stars might be special places, and I need one more.",
+     "see": "I couldn't see a door. The map has several purple stars to the left (west).",
+     "screen": "WORDS ON THE SCREEN:\n- 577\n- The Reef\n- Race: ring 1/5\n- ○ Play with a yarn ball\n- The yarn ball is on the open sand. Bat it 4 times.\n- ○ Visit 2 special places — 1/2\n- ○ Dig up a treasure\n- Ride the seal\n- ←↑↓→/WASD swim · hold Space to float up · E do it · V meow · C photo · Esc pause\n- Marlo’s errand of the day: go and see him.\n- 🦘\n- 🌊\n- 👃\n- 🐱\n\nSOUNDS SINCE YOUR LAST TURN:\n- (none)",
+     "tries": "turn right 75, hold s+a 2, hold w 1.5, hold a 0.9, turn right 20, hold w 3.5, hold w 2.5, hold d 2.5, turn left 50, turn left 110",
+     "picture": "reef-day-rings-step2.jpg",
+     "gate": [
+      "reef-rings"
+     ],
+     "holding": null,
+     "otherJob": null
+    }
+   ],
+   "pageErrors": [],
+   "error": null
   }
  ]
 }

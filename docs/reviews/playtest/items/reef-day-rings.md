@@ -41,3 +41,26 @@ Player actions: 40.
 - Last tries: hold w 4, hold w 3, click Wear it, hold w 3.5, turn left 80, press e, hold w 3, hold w+d 2, hold w 3.5, turn left 80
 - The judge could not move the game past this step.
 - Picture: ![barrier 1](../pictures/reef-day-rings-step1.jpg)
+
+## Run 3, 2026-12-11: stuck
+
+Job watched: `reef-day-rings`. Player: claude-sonnet-5-5 with only the screen, its words and sound captions. The job was NOT finished.
+
+Player actions: 62. 
+
+### Steps
+
+| Step | What it asks | Result | Actions |
+|---|---|---|---|
+| 1 | Find the trouble: walk up to whoever needs help, so the job starts | done after confusion | 22 |
+| 2 | Do it | not finished when the session ended | 40 |
+
+### Barriers
+
+#### Barrier 1: step 2, Do it
+- The player believed: Stars might be special places, and I need one more.
+- The player saw: I couldn't see a door. The map has several purple stars to the left (west).
+- Last tries: turn right 75, hold s+a 2, hold w 1.5, hold a 0.9, turn right 20, hold w 3.5, hold w 2.5, hold d 2.5, turn left 50, turn left 110
+- The game was holding another job at the time (one job at a time): reef-rings
+- The judge could not move the game past this step.
+- Picture: ![barrier 1](../pictures/reef-day-rings-step2.jpg)
