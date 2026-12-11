@@ -140,6 +140,36 @@
    ],
    "pageErrors": [],
    "error": null
+  },
+  {
+   "n": 5,
+   "date": "2026-12-11",
+   "wish": "Mochi wants to explore",
+   "result": "stuck",
+   "stuck": [
+    0
+   ],
+   "why": "",
+   "done": false,
+   "actions": 60,
+   "steps": [],
+   "barriers": [
+    {
+     "step": 0,
+     "kind": "find",
+     "meant": null,
+     "think": "Explore the far side.",
+     "see": "Facing across the park.",
+     "screen": "WORDS ON THE SCREEN:\n- 619\n- City Park\n- ○ Pick up 2 treasures — 0/2\n- Find something shiny. Press E.\n- ○ Say hello to 3 cats — 0/3\n- ○ Take 2 photos — 0/2\n- Park Crew chased you back over their border! 🐾\n- ←↑↓→/WASD move · Space jump · E do it · V meow · C photo · Esc pause\n- 🦘\n- 🌊\n- 👃\n- 🐱\n\nSOUNDS SINCE YOUR LAST TURN:\n- a trill (×6)\n- wind rushing past",
+     "tries": "hold up 4, hold up 4, hold up 4, turn left 40, hold up 1, hold down+left 0.4, hold up 4, hold up 4, turn right 100, hold up 4",
+     "picture": "story-mochi-hayloft-step1-wish.jpg",
+     "gate": [],
+     "holding": null,
+     "otherJob": null
+    }
+   ],
+   "pageErrors": [],
+   "error": null
   }
  ]
 }
