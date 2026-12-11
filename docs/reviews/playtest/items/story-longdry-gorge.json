@@ -61,6 +61,35 @@
    "barriers": [],
    "pageErrors": [],
    "error": null
+  },
+  {
+   "n": 3,
+   "date": "2026-12-11",
+   "result": "stuck",
+   "stuck": [
+    0
+   ],
+   "why": "",
+   "done": false,
+   "actions": 25,
+   "steps": [],
+   "barriers": [
+    {
+     "step": 0,
+     "kind": "find",
+     "meant": null,
+     "think": "Now go left past the end of the little wall.",
+     "see": "Stepping back from the wall end.",
+     "screen": "WORDS ON THE SCREEN:\n- 520\n- The Gorge\n- E — tell about the water\n- ←↑↓→/WASD move · Space jump · E do it · V meow · C photo · Esc pause\n\nSOUNDS SINCE YOUR LAST TURN:\n- (none)",
+     "tries": "wait 2, turn left 180, hold w 3, hold w 4, hold w 3, turn right 90, turn right 90, hold w 2.2, hold s 0.6, hold a 0.7",
+     "picture": "story-longdry-gorge-step1.jpg",
+     "gate": [],
+     "holding": null,
+     "otherJob": null
+    }
+   ],
+   "pageErrors": [],
+   "error": null
   }
  ]
 }
