@@ -1,4 +1,4 @@
-// The balloon on the walk-around world map (src/worldwalk/features.js loads it with ?tour=1): it floats at its spot, one mesh, with
+// The balloon on the walk-around world map (src/worldwalk/life/index.js loads it with ?tour=1): it floats at its spot, one mesh, with
 // its name over it as a button (Tab, the pad, a finger or the mouse) that opens the stop card.
 import { tourSeam } from '../tourflag.js';
 import { SCALE } from './graph.js';

@@ -11,7 +11,7 @@ import { openCard, flight, markMap, FLIGHT_MS, FADE_MS } from '../src/tour/ui.js
 import { HOME_NEAR, DROP_SECS } from '../src/tour/land.js';
 import { install } from '../src/tour/index.js';
 import { createTourBalloon } from '../src/worldwalk/tourballoon.js';
-import { featureLoaders } from '../src/worldwalk/features.js';
+import { createLife } from '../src/worldwalk/life/index.js';
 import { AREA_LOADERS } from '../src/world/areas.js';
 import { bus } from '../src/events.js';
 
@@ -79,11 +79,24 @@ describe('the flag', () => {
     go('?x=1&tour=1');
     expect(tourOn()).toBe(true);
   });
-  it('adds the 3-D map balloon only when on', () => {
-    go('');
-    const without = featureLoaders(false).length;
-    go('?tour=1');
-    expect(featureLoaders(false).length).toBe(without + 1);
+  it('adds the 3-D map balloon, with the map’s extras, only when on', async () => {
+    const make = async (search, drop = false) => {
+      go(search);
+      const view = page().doc.createElement('div'), added = [], redraw = vi.fn();
+      const life = createLife(/** @type {any} */ ({ view, redraw, reduced: () => false, lite: false, scene: { style: null, anchorOf: () => null, add: (o) => added.push(o), parts: new Map(), coast: null } }));
+      if (drop) life.dispose();
+      await import('../src/worldwalk/tourballoon.js');
+      await new Promise((done) => setTimeout(done, 20));
+      return { added, view, redraw, life };
+    };
+    expect((await make('')).view.children).toHaveLength(0);
+    const on = await make('?tour=1');
+    expect(on.added.map((o) => o.name)).toContain('tour-balloon');
+    expect(on.view.querySelector('[data-tour-balloon]')).toBeTruthy();
+    expect(on.redraw).toHaveBeenCalled();
+    on.life.dispose();
+    expect(on.view.querySelector('[data-tour-balloon]')).toBeNull();
+    expect((await make('?tour=1', true)).view.children, 'the map left before the chunk came').toHaveLength(0);
   });
   it('start-up fetches the tour only behind the flag', () => {
     const main = readSource('src/main.js');
