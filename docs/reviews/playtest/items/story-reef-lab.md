@@ -1,0 +1,22 @@
+# story-reef-lab: The Sealab (three fuses and the dome show) (reef)
+
+## Run 1, 2026-12-11: stuck
+
+Job watched: `story-reef-lab`. Player: claude-sonnet-5-5 with only the screen, its words and sound captions. The job was NOT finished.
+
+Player actions: 25. 
+
+### Steps
+
+| Step | What it asks | Result | Actions |
+|---|---|---|---|
+| 1 | Find the trouble: walk up to whoever needs help, so the job starts | not finished when the session ended | 25 |
+
+### Barriers
+
+#### Barrier 1: step 1, Find the trouble: walk up to whoever needs help, so the job starts
+- The player believed: I'll put the camera down and go back to helping.
+- The player saw: Camera frame still up. I can't click the picture itself.
+- Last tries: hold w 0.5, hold a 0.7, turn left 70, press c, turn right 30, turn right 45, turn right 40, click click to snap, click 📷 click to snap · C to lower, press c
+- The judge could not move the game past this step.
+- Picture: ![barrier 1](../pictures/story-reef-lab-step1.jpg)
