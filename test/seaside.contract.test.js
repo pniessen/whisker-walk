@@ -403,6 +403,84 @@ describe('beach dressing', () => {
   });
 });
 
+// Seaside beauty pass SEA-2: the pier looks used (tide-stain and barnacle rings, salt patches, a pail and rope, a lifebuoy, a pennant).
+const beautyMod = await import('../src/world/seasidebeauty.js');
+const planMod = await import('../src/world/seasideplan.js');
+
+describe('pier wear (SEA-2)', () => {
+  const { seasidePierWearParts, seasideBeautyParts } = beautyMod;
+  const { SEASIDE_POSTS, PIER_DECK, seasideSpots } = planMod;
+  /** the vertices of the parts painted this hex colour (vertex colours may be linear or sRGB) */
+  const verts = (parts, hex) => {
+    const rgb = [(hex >> 16) & 255, (hex >> 8) & 255, hex & 255].map((v) => v / 255);
+    const out = [];
+    for (const geo of parts) {
+      const p = geo.attributes.position; const c = geo.attributes.color;
+      const same = [c.getX(0), c.getY(0), c.getZ(0)].every((a, i) => Math.abs(a - rgb[i]) < 0.02 || Math.abs(a - rgb[i] ** 2.2) < 0.02);
+      if (same) for (let i = 0; i < p.count; i++) out.push([p.getX(i), p.getY(i), p.getZ(i)]);
+    }
+    return out;
+  };
+  const parts = seasidePierWearParts();
+  const all = parts.flatMap((g) => Array.from({ length: g.attributes.position.count }, (_, i) => [g.attributes.position.getX(i), g.attributes.position.getY(i), g.attributes.position.getZ(i)]));
+  const triangles = parts.reduce((n, g) => n + g.attributes.position.count / 3, 0);
+
+  it('adds the touches: a few hundred triangles, folded into the sand mesh', () => {
+    expect(parts.length).toBeGreaterThanOrEqual(18);
+    expect(triangles).toBeGreaterThan(100);
+    expect(triangles).toBeLessThan(260); // paid back by the marram tufts' fourth blade, so the Seaside's triangle rows stay put
+  });
+
+  it('tide-stain and barnacle rings circle the two posts nearest the shore, low', () => {
+    for (const hex of [0x3e3226, 0xcfc8b6]) {
+      const v = verts(parts, hex);
+      for (const p of SEASIDE_POSTS.slice(0, 2)) {
+        const mine = v.filter(([x, , z]) => Math.hypot(x - p.x, z - p.z) < 0.15);
+        expect(mine.length, `ring at ${p.x},${p.z}`).toBeGreaterThan(10);
+        expect(Math.max(...mine.map((q) => q[1]))).toBeLessThan(0.4);
+      }
+    }
+  });
+
+  it('salt patches lie flat on the deck; the pail, rope, lifebuoy and pennant are present', () => {
+    const salt = verts(parts, 0xc4ad80);
+    expect(salt.length).toBeGreaterThanOrEqual(16);
+    for (const [x, y, z] of salt) {
+      expect(x > PIER_DECK.minX && x < PIER_DECK.maxX && z > PIER_DECK.minZ && z < PIER_DECK.maxZ).toBe(true);
+      expect(y).toBeGreaterThan(0.25);
+      expect(y).toBeLessThan(0.26);
+    }
+    expect(verts(parts, 0x9aa2a8).length).toBeGreaterThan(10);
+    expect(verts(parts, 0xc8b078).length).toBeGreaterThan(10);
+    expect(verts(parts, 0xd2402e).length).toBeGreaterThan(10);
+    expect(verts(parts, 0xe2433a).length).toBeGreaterThan(10);
+  });
+
+  it('sits on the pier, clear of the pier-end job point, the first post\'s gull and the walk\'s centre line', () => {
+    for (const [x, y, z] of all) {
+      expect(x, 'on the pier, not the beach or boardwalk').toBeGreaterThan(27);
+      expect(Math.hypot(x - 35.5, z + 10), `job point at ${x},${z}`).toBeGreaterThan(0.6);
+      expect(Math.hypot(x - SEASIDE_POSTS[0].x, z - SEASIDE_POSTS[0].z) < 0.3 && y > 1.0, 'the gull on the first post').toBe(false);
+      expect(Math.abs(z + 10), `centre line at ${x},${z}`).toBeGreaterThan(0.35);
+    }
+    for (const s of seasideSpots()) for (const [x, , z] of all) expect(Math.hypot(x - s.x, z - s.z)).toBeGreaterThan(s.r);
+  });
+
+  it('is deterministic from the seed and part of the beauty round', () => {
+    const a = seasidePierWearParts(); const b = seasidePierWearParts();
+    expect(a.length).toBe(b.length);
+    for (let i = 0; i < a.length; i++) expect(Array.from(a[i].attributes.position.array)).toEqual(Array.from(b[i].attributes.position.array));
+    expect(seasideBeautyParts().length).toBeGreaterThan(a.length);
+  });
+
+  it('is geometry only, so reduced motion shows it the same (no clock, no mesh of its own)', () => {
+    const scene = new THREE.Scene();
+    build(scene, { reducedMotion: true });
+    expect(scene.getObjectByName('seasideSandwork')).toBeTruthy();
+    expect(scene.getObjectByName('seasidePierWear')).toBeUndefined();
+  });
+});
+
 // The gull (owner 2026-12-10, "boxy, angular"): one smooth shared shape (src/world/gullshape.js) for every Seaside gull.
 const { gullPieces, gullGeometry } = await import('../src/world/gullshape.js');
 const { dressCritterGulls } = await import('../src/world/seasidelife.js');
