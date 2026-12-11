@@ -16,7 +16,7 @@ export const SCORCH = Object.freeze({
 });
 // each blast streak: [angle (radians, from +x toward +z), length (m), width at its foot (m)]
 export const STREAKS = Object.freeze([
-  [0.25, 3.8, 1.3], [0.95, 3.0, 0.9], [1.65, 4.2, 1.4], [2.3, 3.4, 1.0], [2.85, 4.4, 1.3], [3.55, 2.6, 0.9], [4.15, 3.8, 1.1], [4.65, 2.8, 1.0], [5.95, 3.4, 1.1],
+  [0.25, 3.8, 1.3], [0.95, 3.0, 0.9], [1.65, 4.2, 1.4], [2.3, 3.4, 1.0], [2.85, 4.4, 1.3], [3.55, 2.6, 0.9], [4.15, 3.8, 1.1], [4.65, 2.8, 1.0], [5.95, 2.4, 1.0],
 ].map((s) => Object.freeze(s)));
 
 const blocked = (/** @type {number} */ x, /** @type {number} */ z) => P.MOON_COLLIDERS.some((c) => Math.hypot(x - c.x, z - c.z) < c.r + SCORCH.clearance);
