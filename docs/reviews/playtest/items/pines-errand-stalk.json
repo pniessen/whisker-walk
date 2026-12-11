@@ -1,0 +1,34 @@
+{
+ "id": "pines-errand-stalk",
+ "runs": [
+  {
+   "n": 1,
+   "date": "2026-12-11",
+   "result": "stuck",
+   "stuck": [
+    0
+   ],
+   "why": "",
+   "done": false,
+   "actions": 40,
+   "steps": [],
+   "barriers": [
+    {
+     "step": 0,
+     "kind": "find",
+     "meant": null,
+     "think": "I want to say hello to that white cat. My cat has a wave picture, maybe she can swim.",
+     "see": "Water ahead. Across it sits a white cat near the pines.",
+     "screen": "WORDS ON THE SCREEN:\n- 566\n- The Pines and Swamp\n- ✓ Pick up 2 treasures — 2/2\n- ○ Take 2 photos — 0/2\n- Press C. Point at an animal. Click.\n- ○ Say hello to 3 cats — 0/3\n- ←↑↓→/WASD move · Space jump · E do it · V meow · C photo · Esc pause\n- 🦘\n- 🌊\n- 👃\n- 🐱\n\nSOUNDS SINCE YOUR LAST TURN:\n- a whisker ping (×2)\n- a splash (×16)",
+     "tries": "click click to snap, turn left 22, click 📷 click to snap · C to lower, press enter, press c, turn right 35, hold w 1.8, turn right 35, hold w+space 1.2, hold w 3.5",
+     "picture": "pines-errand-stalk-step1.jpg",
+     "gate": [],
+     "holding": null,
+     "otherJob": null
+    }
+   ],
+   "pageErrors": [],
+   "error": null
+  }
+ ]
+}

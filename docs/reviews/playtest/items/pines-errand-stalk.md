@@ -1,0 +1,22 @@
+# pines-errand-stalk: errand: stalk (pines)
+
+## Run 1, 2026-12-11: stuck
+
+Job watched: `pines-errand-stalk`. Player: claude-sonnet-5-5 with only the screen, its words and sound captions. The job was NOT finished.
+
+Player actions: 40. 
+
+### Steps
+
+| Step | What it asks | Result | Actions |
+|---|---|---|---|
+| 1 | Find the trouble: walk up to whoever needs help, so the job starts | not finished when the session ended | 40 |
+
+### Barriers
+
+#### Barrier 1: step 1, Find the trouble: walk up to whoever needs help, so the job starts
+- The player believed: I want to say hello to that white cat. My cat has a wave picture, maybe she can swim.
+- The player saw: Water ahead. Across it sits a white cat near the pines.
+- Last tries: click click to snap, turn left 22, click 📷 click to snap · C to lower, press enter, press c, turn right 35, hold w 1.8, turn right 35, hold w+space 1.2, hold w 3.5
+- The judge could not move the game past this step.
+- Picture: ![barrier 1](../pictures/pines-errand-stalk-step1.jpg)
