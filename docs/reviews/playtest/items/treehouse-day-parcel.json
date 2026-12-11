@@ -76,6 +76,44 @@
    ],
    "pageErrors": [],
    "error": null
+  },
+  {
+   "n": 3,
+   "date": "2026-12-11",
+   "result": "stuck",
+   "stuck": [
+    1
+   ],
+   "why": "",
+   "done": false,
+   "actions": 44,
+   "steps": [
+    {
+     "step": 0,
+     "kind": "find",
+     "result": "unaided",
+     "actions": 4
+    }
+   ],
+   "barriers": [
+    {
+     "step": 1,
+     "kind": "quick",
+     "meant": null,
+     "think": "Move right, in line with the stairs.",
+     "see": "Backed up.",
+     "screen": "WORDS ON THE SCREEN:\n- 565\n- Treehouse Village\n- ✓ Visit 2 special places — 2/2\n- ○ Play with a yarn ball\n- The yarn ball is on the leafy roots. Bat it 4 times.\n- ○ Take 2 photos — 0/2\n- You found the Little Bookshop! Every shelf is full of stories. +12 🐾\n- ←↑↓→/WASD move · Space jump · E do it · V meow · C photo · Esc pause\n- 🦘\n- 🌊\n- 👃\n- 🐱\n\nSOUNDS SINCE YOUR LAST TURN:\n- a whisker ping (×2)",
+     "tries": "hold d 0.5, hold w 1.5, hold w 2, hold d 0.2, hold w 2, hold w 2, hold w 1.5, turn left 50, hold s 0.8, hold d 0.3",
+     "picture": "treehouse-day-parcel-step2.jpg",
+     "gate": [
+      "treehouse-parcel"
+     ],
+     "holding": null,
+     "otherJob": null
+    }
+   ],
+   "pageErrors": [],
+   "error": null
   }
  ]
 }
