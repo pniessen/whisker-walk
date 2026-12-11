@@ -41,6 +41,8 @@ export function promote({ id, region, map, gate, icon = '🏞️', land = '#b9dc
   if (!reservedIds(read).includes(id)) throw new Error(`'${id}' is not reserved in the save (src/reservedplaces.js): reserving it is a save-format step of its own (docs/save-format.md); do that first`);
   const rule = parseGate(gate);
   if (!/^[a-z]+$/.test(region ?? '')) throw new Error(`--region '${region}': lowercase letters (a region id in src/regions.js)`);
+  // `wild` is shown as "Wild lands" or "<Clan> lands" and holds the five clan lands, which are places already: nothing promoted belongs there
+  if (region === 'wild') throw new Error(`--region 'wild': it is the five clan lands only (woods, river, moor, pines, gorge). Pick another region, or add one in src/regions.js with its own words (docs/new-world.md)`);
   const catalog = read('src/progcatalogue.js');
   if (!new RegExp(`^ {4}${literal(rule.host)}: \\{ name: `, 'm').test(catalog)) throw new Error(`--gate: '${rule.host}' is not a place in CATALOG.areas`);
   const at = /^(\d{1,4}),(\d{1,4})$/.exec(map ?? '');
