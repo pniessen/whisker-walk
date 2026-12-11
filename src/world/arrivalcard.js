@@ -11,7 +11,7 @@ export function createArrivalCard({ doc, win, lines, accent, ink = 'rgba(14,24,3
   if (!doc?.body || typeof doc.createElement !== 'function' || !lines?.length) return { state: live, els, update() {}, close() {}, dispose() {} };
   const host = doc.getElementById?.('hud') ?? doc.body;
   const card = doc.createElement('div');
-  Object.assign(card.style, { position: 'absolute', left: '50%', top: '22%', transform: 'translateX(-50%)', width: 'min(86vw, 26em)', boxSizing: 'border-box', textAlign: 'center', color: '#fff', background: ink, border: `2px solid ${accent}`, fontWeight: '700', pointerEvents: 'none', zIndex: '1', padding: '0.7em 1em', borderRadius: '1em', lineHeight: '1.35' });
+  Object.assign(card.style, { position: 'absolute', left: '50%', top: '22%', transform: 'translateX(-50%)', width: 'min(86vw, 26em)', boxSizing: 'border-box', textAlign: 'center', color: '#fff', background: ink, border: `2px solid ${accent}`, fontWeight: '700', pointerEvents: 'none', zIndex: '2', padding: '0.7em 1em', borderRadius: '1em', lineHeight: '1.35' });
   card.setAttribute?.('role', 'status');
   card.setAttribute?.('data-arrival-card', '1');
   lines.forEach((t, i) => { const p = doc.createElement('div'); p.textContent = t; if (i === 0) p.style.fontSize = '1.15em'; card.appendChild(p); });
