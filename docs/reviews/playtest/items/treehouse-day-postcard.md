@@ -85,3 +85,26 @@ Player actions: 60.
 - Last tries: hold d 4, hold s+d 4, hold d 1.5, hold s 4, hold s+d 2.5, hold a 0.6, hold s 3, hold d 2.5, hold s 4, turn right 180
 - The judge could not move the game past this step.
 - Picture: ![barrier 1](../pictures/treehouse-day-postcard-step1-wish.jpg)
+
+## Run 5, 2026-12-11: stuck
+
+Job watched: `treehouse-day-postcard`. Player: claude-sonnet-5-5 with only the screen, its words and sound captions. The job was NOT finished.
+
+The player's wish: “the postcard”.
+
+Player actions: 60. 
+
+### Steps
+
+| Step | What it asks | Result | Actions |
+|---|---|---|---|
+| 1 | Find the trouble: walk up to whoever needs help, so the job starts | not finished when the session ended | 60 |
+
+### Barriers
+
+#### Barrier 1: step 1, Find the trouble: walk up to whoever needs help, so the job starts
+- The player believed: get close
+- The player saw: Squirrel just ahead
+- Last tries: hold w 1.5, hold w 4, turn left 90, hold d 1.5, hold s 1.5, hold d 2, hold w 3, turn right 70, hold d 1.5, hold a+w 0.8
+- The judge could not move the game past this step.
+- Picture: ![barrier 1](../pictures/treehouse-day-postcard-step1-wish.jpg)
