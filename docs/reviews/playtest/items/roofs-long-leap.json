@@ -1,0 +1,101 @@
+{
+ "id": "roofs-long-leap",
+ "runs": [
+  {
+   "n": 1,
+   "date": "2026-12-11",
+   "result": "stuck",
+   "stuck": [
+    0,
+    1,
+    2,
+    3
+   ],
+   "why": "",
+   "done": true,
+   "actions": 104,
+   "steps": [
+    {
+     "step": 0,
+     "kind": "find",
+     "result": "blocked",
+     "actions": 25
+    },
+    {
+     "step": 1,
+     "kind": "listen",
+     "result": "blocked",
+     "actions": 25
+    },
+    {
+     "step": 2,
+     "kind": "follow",
+     "result": "blocked",
+     "actions": 25
+    },
+    {
+     "step": 3,
+     "kind": "reach",
+     "result": "blocked",
+     "actions": 25
+    }
+   ],
+   "barriers": [
+    {
+     "step": 0,
+     "kind": "find",
+     "meant": null,
+     "think": "I need to get to the bottom step.",
+     "see": "The metal stairs: the low end is to my left and a bit back, going up to the right.",
+     "screen": "WORDS ON THE SCREEN:\n- 524\n- The Rooftops\n- ○ Spot 4 animals — 2/4\n- Walk near a bird, a mouse or a squirrel.\n- ○ Pick up 2 treasures — 1/2\n- ○ Dig up a treasure\n- ←↑↓→/WASD move · Space jump · E do it · V meow · C photo · Esc pause\n- 🦘\n- 🌊\n- 👃\n- 🐱\n\nSOUNDS SINCE YOUR LAST TURN:\n- (none)",
+     "tries": "hold d+space 1, turn right 90, hold w+space 1, press space, turn left 90, hold w+space 1.5, press e, press space, hold w 2.5, hold a 1.5",
+     "picture": "roofs-long-leap-step1.jpg",
+     "gate": [],
+     "holding": null,
+     "otherJob": null
+    },
+    {
+     "step": 1,
+     "kind": "listen",
+     "meant": "Go to the roof edge and look across.",
+     "think": "The first card said Shift is creep. Maybe I have to creep on a narrow plank.",
+     "see": "Whisker pings, and a bright white light high up. The cat still won't go onto the plank.",
+     "screen": "WORDS ON THE SCREEN:\n- 524\n- The Rooftops\n- A pigeon dropped something shiny on a far roof.\n- Go to the roof edge and look across.\n- ○\n- ○\n- ○\n- ←↑↓→/WASD move · Space jump · E do it · V meow · C photo · Esc pause\n- 🦘\n- 🌊\n- 👃\n- 🐱\n\nSOUNDS SINCE YOUR LAST TURN:\n- a whisker ping (×2)",
+     "tries": "wait 4, turn right 15, hold w 2.5, hold d 0.3, hold w 2, hold a 0.2, hold w 1.5, hold w+space 1.2, wait 4, hold shift+w 2.5",
+     "picture": "roofs-long-leap-step2.jpg",
+     "gate": [],
+     "holding": null,
+     "otherJob": null
+    },
+    {
+     "step": 2,
+     "kind": "follow",
+     "meant": "Follow the pigeon over the roofs.",
+     "think": "Go into the light.",
+     "see": "Down from the barrel.",
+     "screen": "WORDS ON THE SCREEN:\n- 591\n- The Rooftops\n- A pigeon dropped something shiny on a far roof.\n- Follow the pigeon over the roofs.\n- ✨\n- ○\n- ○\n- ←↑↓→/WASD move · Space jump · E do it · V meow · C photo · Esc pause\n- 🦘\n- 🌊\n- 👃\n- 🐱\n\nSOUNDS SINCE YOUR LAST TURN:\n- a cat calling (close, to your right)",
+     "tries": "press space, hold w 3, hold w+space 1.5, hold w+a 1.3, turn right 170, hold w 4, hold w+space 3, hold w 4, press e, hold w+a 1.8",
+     "picture": "roofs-long-leap-step3.jpg",
+     "gate": [],
+     "holding": null,
+     "otherJob": null
+    },
+    {
+     "step": 3,
+     "kind": "reach",
+     "meant": "Try the long leap from the glowing spot. {Act}.",
+     "think": "Maybe the star is the glowing spot. Go left to it.",
+     "see": "The shining star and paw prints are on the roof just to the left.",
+     "screen": "WORDS ON THE SCREEN:\n- 591\n- The Rooftops\n- A pigeon dropped something shiny on a far roof.\n- Try the long leap from the glowing spot. Press E.\n- ✨\n- 🏙️\n- ○\n- E — jump across\n- ←↑↓→/WASD move · Space jump · E do it · V meow · C photo · Esc pause\n- 🦘\n- 🌊\n- 👃\n- 🐱\n\nSOUNDS SINCE YOUR LAST TURN:\n- (none)",
+     "tries": "hold s 0.8, hold d 0.6, turn left 160, hold a+space 1.2, hold s 0.8, hold d 1, turn left 40, hold w 1.5, hold w+space 1.2, hold a 1",
+     "picture": "roofs-long-leap-step4.jpg",
+     "gate": [],
+     "holding": null,
+     "otherJob": null
+    }
+   ],
+   "pageErrors": [],
+   "error": null
+  }
+ ]
+}
