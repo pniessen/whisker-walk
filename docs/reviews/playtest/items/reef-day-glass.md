@@ -41,3 +41,24 @@ Player actions: 40.
 - Last tries: turn right 40, hold w 2, hold w+d 2, hold w+d 1, wait 2, hold s+a 1.2, press e, turn left 40, hold w 3, hold w 3
 - The judge could not move the game past this step.
 - Picture: ![barrier 1](../pictures/reef-day-glass-step1.jpg)
+
+## Run 3, 2026-12-11: stuck
+
+Job watched: `reef-day-glass`. Player: claude-sonnet-5-5 with only the screen, its words and sound captions. The job was NOT finished.
+
+Player actions: 40. 
+
+### Steps
+
+| Step | What it asks | Result | Actions |
+|---|---|---|---|
+| 1 | Find the trouble: walk up to whoever needs help, so the job starts | not finished when the session ended | 40 |
+
+### Barriers
+
+#### Barrier 1: step 1, Find the trouble: walk up to whoever needs help, so the job starts
+- The player believed: Marlo wants three pieces. Three dots together might be them.
+- The player saw: The map shows three grey dots close together up north. A diver waved.
+- Last tries: hold d 0.5, press e, hold space 1, turn left 175, hold w 2.5, turn left 45, hold w 1, turn left 70, hold w 0.7, turn left 120
+- The judge could not move the game past this step.
+- Picture: ![barrier 1](../pictures/reef-day-glass-step1.jpg)
