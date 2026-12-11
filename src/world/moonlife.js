@@ -43,9 +43,10 @@ import { createMoonIntro } from './moonintro.js';
 import { ST, loadMoonStages, STAGE_ORDER } from './moonstages.js'; // the staged pieces (star hill, launch, rover): fetched after the landing (background loading)
 import { createStubs } from './moonstubs.js';
 import { createPromptArbiter } from './promptarbiter.js';
+import { shutWithoutLate, noteLate } from './moonshut.js';
 
 if (import.meta.env?.VITEST) await loadMoonStages(); // tests that import this file alone get the whole Moon (a build drops this line)
-const lateTop = import.meta.env?.VITEST ? await import('./moonlate.js') : null; // (and the late file's idle ring and story flow at once)
+const lateTop = import.meta.env?.VITEST ? await import('./moonlate.js').catch(() => null) : null; // (and the late file's idle ring and story flow at once)
 
 export const CAMERA_FOLLOW = 0; // how much of a hop's height the camera rises: none, so the view holds still while she jumps (owner 2026-12-10)
 export const SKIP_HEIGHT = 0.1; // m, the bounce of one stride
@@ -199,15 +200,18 @@ export function createMoonLife({ scene, reducedMotion = false, tier, progression
     }
     m.stationBegin(L);
   };
+  // moonlate.js did not come (offline, a bad network): noted, and what it would have fetched stays shut for this walk (moonshut.js); no guide, flow or idle ring
+  let shut = /** @type {ReturnType<typeof shutWithoutLate> | null} */ (null);
+  const noLate = (/** @type {unknown} */ err) => { noteLate(err); if (!disposed) shut = shutWithoutLate({ closed, colliders: L.colliders, notice: (id) => base.notice(id) }); };
   if (lateTop) bindLate(lateTop);
-  else if (!closed.size) import('./moonlate.js').then(bindLate);
+  else if (!closed.size) import('./moonlate.js').then(bindLate, noLate);
   intro = createMoonIntro({ doc, win, progression }); // the arrival card (step 0 only)
   const parts = new Map(/** @type {[string, THREE.Object3D][]} */ (PART_NEAR.flatMap((r) => r.names).map((n) => [n, scene.getObjectByName(n)]).filter(([, m]) => m)));
 
   // (background loading) a stage arrives: its drawing is added and fades in, its lives wake in the stand-ins' places, its region opens (one stage a frame, so no frame carries two builds)
   // moonlate.js (a lazy file) fetches the other stages, shuts their places, and draws and wakes each as it arrives; an arrival waits in the queue until it is in (a few frames at most)
   let fader = /** @type {ReturnType<typeof import('./moonlate.js').createFader> | null} */ (null);
-  const lateReady = closed.size && import('./moonlate.js').then((m) => { bindLate(m); L.fader = fader = m.createFader({ reducedMotion }); m.closeRings(L); m.startMoonStages(); });
+  const lateReady = closed.size && import('./moonlate.js').then((m) => { bindLate(m); L.fader = fader = m.createFader({ reducedMotion }); m.closeRings(L); m.startMoonStages(); }, noLate);
 
   return {
     sky,
@@ -239,6 +243,7 @@ export function createMoonLife({ scene, reducedMotion = false, tier, progression
         if (late && stages.pending.length && !disposed) late.applyStage(/** @type {string} */ (stages.pending.shift()), L);
         late?.waiting(L, catPos, dt, t);
       }
+      shut?.waiting(catPos);
       const tilt = launch.tilt(); // a rocket climbing: the view tips up with it (none in reduced motion), before the sky is placed on the camera
       if (tilt) camera.rotateX(tilt);
       sky.update(camera, t);
@@ -291,6 +296,7 @@ export function createMoonLife({ scene, reducedMotion = false, tier, progression
       fader?.flush();
       for (const id of [...closed]) late?.openRegion(id, L);
       late?.stationEnd(L);
+      shut?.open();
       robots.dispose();
       flow?.dispose();
       guide?.dispose();

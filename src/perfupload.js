@@ -15,9 +15,14 @@ export const UPLOAD_KEY = 'whisker-walk-perf-upload';
 export const RUNG_ROWS_PER_SESSION = 10;
 const DAY_MS = 86400000;
 
+/** @typedef {{ kind?: string, time?: string, device?: string, build?: string, memoryGB?: number | null | undefined, app?: boolean, place?: string, rung?: number | null | undefined, tier?: string, medianMs?: number | null | undefined, p95Ms?: number | null | undefined, slowShare?: number | null | undefined, frames?: number, thermal?: string, lowPower?: boolean, draws?: number | null | undefined, triangles?: number | null | undefined, firstFrameS?: number | null | undefined, firstWalkS?: number | null | undefined }} PerfLogRow */
+/** @typedef {{ getItem(k: string): string | null, setItem(k: string, v: string): void }} PerfStorage */
+
 const THERMAL = ['nominal', 'fair', 'serious', 'critical'];
+/** @param {unknown} v @param {number} lo @param {number} hi @param {number} [digits] */
 const num = (v, lo, hi, digits = 1) => (typeof v === 'number' && Number.isFinite(v) && v >= lo && v <= hi
   ? Math.round(v * 10 ** digits) / 10 ** digits : null);
+/** @param {unknown} v @param {RegExp} re */
 const txt = (v, re) => (typeof v === 'string' && re.test(v) ? v : '');
 
 /** A random 32-hex-character token. Nothing about the player or device goes in. */
@@ -28,6 +33,7 @@ export function makeToken(rand = globalThis.crypto) {
   return [...bytes].map((b) => b.toString(16).padStart(2, '0')).join('');
 }
 
+/** @param {PerfStorage} storage */
 function readState(storage) {
   try {
     const s = JSON.parse(storage.getItem(UPLOAD_KEY) ?? '{}');
@@ -38,13 +44,15 @@ function readState(storage) {
   } catch { return { token: '', day: '' }; }
 }
 
+/** @param {PerfStorage} storage @param {{ token: string, day: string }} st */
 function writeState(storage, st) {
   try { storage.setItem(UPLOAD_KEY, JSON.stringify({ token: st.token, day: st.day })); } catch { /* nothing kept: a new token next time */ }
 }
 
 /** The one row the table takes (docs/supabase-v13-perf-reports.sql). Every field is rebuilt and clamped; anything else is dropped. */
+/** @param {PerfLogRow | null | undefined} raw @param {string} token */
 export function toPerfRow(raw, token) {
-  const r = raw && typeof raw === 'object' ? raw : {};
+  /** @type {PerfLogRow} */ const r = raw && typeof raw === 'object' ? raw : {};
   return {
     kind: r.kind === 'summary' ? 'summary' : 'rung',
     time: txt(r.time, /^\d{4}-\d{2}-\d{2}T\d{2}:\d{2}Z$/),
@@ -58,7 +66,7 @@ export function toPerfRow(raw, token) {
     median_ms: num(r.medianMs, 0, 1000, 1),
     p95_ms: num(r.p95Ms, 0, 1000, 1),
     slow_share: num(r.slowShare, 0, 1, 3),
-    thermal: THERMAL.includes(r.thermal) ? r.thermal : 'nominal',
+    thermal: THERMAL.includes(r.thermal ?? '') ? r.thermal : 'nominal',
     low_power: r.lowPower === true,
     draws: num(r.draws, 0, 1e6, 0),
     triangles: num(r.triangles, 0, 1e9, 0),
@@ -69,6 +77,7 @@ export function toPerfRow(raw, token) {
   };
 }
 
+/** @param {number[]} xs */
 const median = (xs) => {
   if (!xs.length) return null;
   const s = [...xs].sort((a, b) => a - b);
@@ -77,9 +86,10 @@ const median = (xs) => {
 };
 
 /** The device's log rows from the last day → one summary (the place with most windows), or null if there are none. */
+/** @param {PerfLogRow[]} rows @param {number} nowMs */
 export function dailySummary(rows, nowMs) {
   const since = minuteStamp(nowMs - DAY_MS);
-  const walks = rows.filter((r) => r.kind === 'walk' && r.place && r.time >= since);
+  const walks = rows.filter((r) => r.kind === 'walk' && r.place && (r.time ?? '') >= since);
   if (!walks.length) return null;
   const counts = new Map();
   for (const r of walks) counts.set(r.place, (counts.get(r.place) ?? 0) + 1);
@@ -102,20 +112,24 @@ export function dailySummary(rows, nowMs) {
  * enabled(): the 'crashUpload' switch, read at every offer. send(row) → Promise (rejections swallowed).
  * offer(walkRow) is called with each finished walk row from the sampler.
  */
+/** @param {{ enabled: () => boolean, send: (row: ReturnType<typeof toPerfRow>) => unknown, storage: PerfStorage, now?: () => number, isApp?: boolean, limit?: number, random?: unknown }} opts */
 export function createPerfUploader({ enabled, send, storage, now = () => Date.now(), isApp = false, limit = RUNG_ROWS_PER_SESSION, random = globalThis.crypto }) {
   let rungRows = 0;
   /** @type {number | null} */ let lastRung = null;
+  /** @param {ReturnType<typeof toPerfRow>} row */
   const push = (row) => { Promise.resolve().then(() => send(row)).catch(() => {}); };
   return {
-    offer(walk) {
+    /** @param {unknown} row */
+    offer(row) {
       try {
+        const walk = /** @type {PerfLogRow} */ (row);
         if (!enabled() || typeof send !== 'function' || !walk || walk.kind !== 'walk') return false;
         const st = readState(storage);
         let sent = false;
         // the daily summary, once per calendar day (UTC) per install
         const today = minuteStamp(now()).slice(0, 10);
         if (today && st.day !== today) {
-          const sum = dailySummary(loadRows(storage), now());
+          const sum = dailySummary(/** @type {PerfLogRow[]} */ (loadRows(storage)), now());
           if (sum) {
             st.day = today;
             writeState(storage, st);
@@ -142,7 +156,7 @@ export function createPerfUploader({ enabled, send, storage, now = () => Date.no
 /** The real send: one plain POST (src/logsend.js), insert only. Every product, the family build too; not without keys, not offline. */
 /** @param {{ url?: string, key?: string, nav?: { onLine?: boolean } | null, fetchFn?: typeof fetch }} opts */
 export function livePerfSender({ url, key, nav = globalThis.navigator, fetchFn }) {
-  return async (row) => { await postReport('perf_reports', row, { url, key, nav, fetchFn }); };
+  return async (/** @type {Record<string, unknown>} */ row) => { await postReport('perf_reports', row, { url, key, nav, fetchFn }); };
 }
 
 /** @param {{ settings: any, storage: any, send: any, isApp: any, now?: any }} opts */
