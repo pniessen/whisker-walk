@@ -3,7 +3,7 @@
 // The head stays steady as she walks without anything here: the pose holds it still while the back bobs under it
 // (cat/gait.js; test/catgait.test.js). What this adds is the glance. Standing or sitting idle, HER OWN cat now and
 // then turns her head to something near (another cat, a person, a critter that is moving), holds it a moment and
-// looks back. Never while anything is going on (busy below), never over a job's or a stallholder's own look
+// looks back, now and then with a curious tilt of the head (cat/headtilt.js). Never while anything is going on (busy below), never over a job's or a stallholder's own look
 // (cat/headaim.js). The head turns about the middle of its own box (cat/turn.js turnHeadInPlace), so it stays where it was on the ground. Standing and looking at a cat or a
 // person, her tail goes up in greeting (cat/taillife.js reads userData.greeting). WALKING toward one, it goes up too
 // (approach below writes userData.approach: the friend's distance, else 0).
@@ -14,6 +14,7 @@
 import * as THREE from 'three';
 import { turnHeadInPlace } from './turn.js';
 import { slotEvent, slotIndex, drift, rnd, seedOf } from './idlelife.js';
+import { armTilt, tiltRoll } from './headtilt.js';
 import { SALTS } from './salts.js';
 
 export const GLANCE = Object.freeze({
@@ -62,7 +63,7 @@ const clamp = (/** @type {number} */ v, /** @type {number} */ lo, /** @type {num
  *   job?: { active?: boolean, done?: boolean, over?: boolean } | null, critters?: { list?: (Held & { type?: string, hidden?: boolean, scratch?: unknown })[] },
  *   remotes?: { list?: Held[] }, clanCats?: { list?: Held[] }, strayCats?: { strays?: Held[] }, denCats?: { list?: Held[] }, farm?: { groups?: Seen[] } }} Walk
  * @typedef {import('./watchtip.js').Watching} Watching
- * @typedef {{ t: number, still: number, w: number, yaw: number, up: number, on: boolean, armed: number, target: Seen | null, rise: number, friend: boolean, watching: Watching }} HeadRecord
+ * @typedef {{ t: number, still: number, w: number, yaw: number, up: number, on: boolean, armed: number, target: Seen | null, rise: number, friend: boolean, watching: Watching } & import('./headtilt.js').TiltRecord} HeadRecord
  * @typedef {{ to: Seen | null, last: Seen | null, lostAt: number, count: number, carry: boolean, min: number, stop: number, looked: number, look: number, listed: boolean, d: WeakMap<Seen, number>, at: WeakMap<Seen, number> }} ApproachRecord
  */
 
@@ -144,7 +145,7 @@ function look(cat, r, s, t, dt, idle) {
   r.still = free ? r.still + dt : 0;
   const seed = ud.idleSeed ?? 0;
   const on = r.still > GLANCE.still && slotEvent(seed, SALTS.headGlance, GLANCE.every, GLANCE.p, /** @type {number[]} */ (GLANCE.dur), t) >= 0;
-  if (on && !r.on && !(r.w > 0.01)) { r.armed = 0; r.target = null; around(s, note); }
+  if (on && !r.on && !(r.w > 0.01)) { r.armed = 0; r.target = null; r.tiltAt = -Infinity; around(s, note); }
   else if (on && r.armed >= 0) {
     r.armed += dt;
     if (r.armed >= GLANCE.watch) {
@@ -155,6 +156,7 @@ function look(cat, r, s, t, dt, idle) {
       r.watching.slot = slotIndex(seed, SALTS.headGlance,GLANCE.every, t);
       _cat = null; _best = null;
       aim(cat, r, dt, true);
+      if (r.target) armTilt(r, seed, t);
     }
   }
   if (!on) r.armed = -1;
@@ -218,7 +220,7 @@ export function headLife(cat, state, t, moveSpeed, reducedMotion) {
   ud.greeting = false;
   ud.watching = null; // set below: what she is watching, for the other glance motions (cat/watchtip.js)
   let r = /** @type {HeadRecord | undefined} */ (ud.headLife);
-  if (!r) r = ud.headLife = { t, still: 0, w: 0, yaw: 0, up: 0, on: false, armed: -1, target: null, rise: 0, friend: false, watching: /** @type {Watching} */ ({ kind: 'critter', held: 0, slot: 0 }) };
+  if (!r) r = ud.headLife = { t, still: 0, w: 0, yaw: 0, up: 0, on: false, armed: -1, target: null, rise: 0, friend: false, watching: /** @type {Watching} */ ({ kind: 'critter', held: 0, slot: 0 }), tiltAt: -Infinity, tiltSide: 1, tiltFlip: false, firedSlot: NaN, firedAt: -Infinity };
   let dt = t - r.t;
   const jumped = !(dt >= 0 && dt <= 0.25);
   if (jumped) { r.still = 0; r.w = 0; r.target = null; r.armed = -1; r.on = false; dt = 0; }
@@ -236,7 +238,7 @@ export function headLife(cat, state, t, moveSpeed, reducedMotion) {
   if (want && !r.friend && r.w > 0.5) ud.watching = r.watching;
   if (!want && r.w < 1e-3) { r.w = 0; return; }
   const k = r.w * (reducedMotion ? GLANCE.soft : 1);
-  // a hair of tilt with the look, as a curious cat's head does
-  turnHeadInPlace(cat, parts.head, r.up * k, r.yaw * k, 0.05 * k * drift(ud.idleSeed ?? 0, SALTS.headRollDrift, 4.1, t));
+  // a hair of tilt with every look, and now and then the curious tilt (headtilt.js)
+  turnHeadInPlace(cat, parts.head, r.up * k, r.yaw * k, (0.05 * drift(ud.idleSeed ?? 0, SALTS.headRollDrift, 4.1, t) + tiltRoll(r, t, reducedMotion)) * k);
   ud.greeting = !!want && r.friend && state === 'follow';
 }
