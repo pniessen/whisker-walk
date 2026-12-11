@@ -98,6 +98,7 @@ export type Prompt =
 export interface PlaySession extends SessionArg {
   cueAsk?: (() => void) | null;
   ofWalk?: () => unknown;
+  deviceStill?: boolean;
   areaId: string;
   areaData: AreaData;
   ground?: Ground;

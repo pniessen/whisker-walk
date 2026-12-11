@@ -20,6 +20,7 @@ export interface WalkSession {
   tier?: { name?: string; label?: string };
   ground: { flat?: boolean; y: (x: number, z: number) => number };
   reducedMotion?: boolean;
+  deviceStill?: boolean;
   weather: FrameRig & { condition: string; rainbowVisible: boolean; rainbowPos: { x: number; z: number } };
   cat: THREE.Group;
   pose: unknown;

@@ -11,3 +11,7 @@ export function prefersReducedMotion(/** @type {{ get?(key: string): unknown } |
 
 /** Should a cue mark hold still? The in-game switch as the caller hands it in, OR the device's setting. Read as a mark is made, not per frame. */
 export const stillMotion = (inGame = false) => prefersReducedMotion({ get: () => inGame });
+
+// The device's setting alone, asked once a walk and kept on its session, so a per-frame caller never runs matchMedia again.
+// The caller reads the in-game switch itself, live. No walk, no answer.
+export const deviceStill = (/** @type {{ deviceStill?: boolean } | null | undefined} */ walk) => (walk ? (walk.deviceStill ??= prefersReducedMotion()) : false);
