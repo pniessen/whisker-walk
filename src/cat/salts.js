@@ -32,6 +32,8 @@ export const SALTS = Object.freeze({
   askTilt: 131, askPaw: 137,
   // taillife.js: the swish's drift, and the stalk flick
   tailSwish: 211, tailFlick: 212,
+  // listenpaw.js: which job cues lift her paw, and which paw
+  listenPaw: 320,
   // headlife.js: the glance at something, and the drift of the head's roll in it
   headGlance: 227, headRollDrift: 228,
 });
