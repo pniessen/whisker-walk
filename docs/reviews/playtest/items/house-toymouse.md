@@ -53,3 +53,24 @@ Player actions: 56.
 - Last tries: hold w+shift 3, turn left 20, hold w+shift 3, hold a+shift 1.2, hold w+shift 3, wait 2, hold w+shift 1.5, hold a+shift 1.2, hold w+shift 2, hold d+shift 0.5
 - The cat was carrying: house-toymouse
 - Picture: ![barrier 1](../pictures/house-toymouse-step5.jpg)
+
+## Run 3, 2026-12-11: passed
+
+Job watched: `house-toymouse`. Player: claude-sonnet-5-5 with only the screen, its words and sound captions. The job was finished (blocked steps were moved on by the judge).
+
+Player actions: 34. 
+
+### Steps
+
+| Step | What it asks | Result | Actions |
+|---|---|---|---|
+| 1 | Find the trouble: walk up to whoever needs help, so the job starts | done unaided | 1 |
+| 2 | Go to the one who is calling or showing something. Meant: “Go up the stairs after the kitten.” | done unaided | 3 |
+| 3 | Get up to it. Meant: “Go up to the attic. {Act} to climb.” | done unaided | 12 |
+| 4 | Pick the thing up, or take it where it belongs. Meant: “Go to the toy mouse and {act} to pick it up.” | done unaided | 1 |
+| 5 | Creep past without being seen. Meant: “Creep to Mochi while the dog looks away.” | done after confusion | 13 |
+| 6 | Pick the thing up, or take it where it belongs. Meant: “Carry the mouse to Mochi on the rug.” | done unaided | skipped over |
+
+### Barriers
+
+None.
