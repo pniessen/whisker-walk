@@ -91,3 +91,26 @@ Player actions: 60.
 ### Page errors
 
 - WrongDocumentError: The root document of this element is not valid for pointer lock.
+
+## Run 5, 2026-12-11: stuck
+
+Job watched: `lighthouse-errand-hop`. Player: claude-sonnet-5-5 with only the screen, its words and sound captions. The job was NOT finished.
+
+The player's wish: “Hop course”.
+
+Player actions: 60. 
+
+### Steps
+
+| Step | What it asks | Result | Actions |
+|---|---|---|---|
+| 1 | Find the trouble: walk up to whoever needs help, so the job starts | not finished when the session ended | 60 |
+
+### Barriers
+
+#### Barrier 1: step 1, Find the trouble: walk up to whoever needs help, so the job starts
+- The player believed: walk to hoop
+- The player saw: approach
+- Last tries: hold w 4, turn right 80, hold w 4, turn left 110, hold s 1, turn right 20, hold w 2, turn right 45, turn right 25, hold w 2.5
+- The judge could not move the game past this step.
+- Picture: ![barrier 1](../pictures/lighthouse-errand-hop-step1-wish.jpg)
