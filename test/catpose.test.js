@@ -140,3 +140,25 @@ describe('the cat that asks to be petted', async () => {
     expect(frames('tabby', 'requestPet', 5, true, true)).toEqual(frames('tabby', 'requestPet', 5, true, false));
   });
 });
+
+// The belly-flat sploot (cat motion round 8, src/cat/sploot.js): she lies flat on her belly, hind legs stretched out behind. Every breed in every
+// kit: no part of her ever goes under the ground (her lowest vertex, every 0.1 s of a whole sploot, with the idle's breathing on), and no sploot at
+// all while a pack is worn.
+describe('the sploot stays on the ground (cat/sploot.js)', async () => {
+  const { setBodyLook, setIdleLife } = await import('../src/cat/animator.js');
+  const { bodyLook } = await import('../src/cat/catlife.js');
+  const { installIdleLife } = await import('../src/cat/idlelife.js');
+  const { ownCat, drive, lowestY } = await import('./helpers/sploot.js');
+  const KITS = { bare: {}, cape: { body: 'cape' }, hat: { head: 'tophat' }, backpack: { back: 'backpack' }, all: { head: 'tophat', neck: 'scarf', face: 'glasses', body: 'cape' } };
+  rowsIt('every breed in every kit', PRESETS.flatMap((b) => Object.keys(KITS).map((k) => [b, k])), (b, k) => {
+    setBodyLook(bodyLook); installIdleLife();
+    try {
+      const cat = ownCat(() => buildCat(b, { ...KITS[k] }));
+      let on = 0, low = Infinity;
+      drive(cat, { dt: 1 / 30 }, ({ r, k: n }) => { if (r?.on) { on++; if (n % 3 === 0) low = Math.min(low, lowestY(cat)); } });
+      if (k === 'backpack') expect(on).toBe(0); // a pack's straps would lie under her belly
+      else if (k === 'bare') expect(on / 30).toBeGreaterThan(4); // about 5 s
+      if (on) expect(low).toBeGreaterThanOrEqual(0);
+    } finally { setBodyLook(null); setIdleLife(null, (c, t) => t); }
+  });
+});

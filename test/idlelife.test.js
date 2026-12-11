@@ -1,5 +1,16 @@
 import { describe, it, expect, vi } from 'vitest';
-import { animateCat } from '../src/cat/animator.js';
+import { animateCat, setBodyLook } from '../src/cat/animator.js';
+import { bodyLook } from '../src/cat/catlife.js';
+import { SPLOOT, restOpen } from '../src/cat/sploot.js';
+import { ownCat, calm, drive, windowStart } from './helpers/sploot.js';
+import { swimLook } from '../src/cat/swimpose.js';
+import { headLife } from '../src/cat/headlife.js';
+import { tailLife } from '../src/cat/taillife.js';
+import { askPet } from '../src/cat/askpet.js';
+import { whiskerLife } from '../src/cat/whiskerlife.js';
+import { kneadLook } from '../src/cat/knead.js';
+import { sitMove } from '../src/cat/sitdown.js';
+import { napRoot } from '../src/cat/napease.js';
 import { buildCat } from '../src/cat/model.js';
 import * as THREE from 'three';
 import { createHash } from 'node:crypto';
@@ -57,6 +68,7 @@ describe('the channel salts (src/cat/salts.js)', () => {
       breath: 11, blink: 23, earL: 37, earR: 41, glance: 53, curl: 67, root: 71, twitch: 83, shift: 97, rate: 101, sneeze: 109, scratch: 150, napEar: 340,
       askTilt: 131, askPaw: 137, tailSwish: 211, tailFlick: 212, headGlance: 227, headRollDrift: 228, headTilt: 160,
       watchTip: 320, watchTipDrift: 321, // added with the watching tail tip
+      rest: 190, sploot: 300, splootDrift: 301, // added with the sploot
     });
     expect(Object.isFrozen(SALTS)).toBe(true);
   });
@@ -596,6 +608,191 @@ describe('the ear seam (userData.earShare)', () => {
       animateCat(cat, state, 4.1, speed, true);
       const e = ear(cat);
       expect([e[0], e[1], e[3], e[4]]).toEqual([b.x, b.y, b.xr, b.yr]);
+    }
+  });
+});
+
+// THE SPLOOT (cat motion round 8, src/cat/sploot.js): after she has stood still 10 s on open ground she lowers her body flat onto her belly,
+// hind legs stretched out behind with the soles up, holds 3 to 4 s and rises. Look only. (That nothing goes under the ground, for every breed in
+// every kit, is test/catpose.test.js.) Her seed is 7, her own cat is the one with a walk session (userData.walkOf).
+describe('the sploot (src/cat/sploot.js)', () => {
+  const withLook = (fn) => { setBodyLook(bodyLook); try { return fn(); } finally { setBodyLook(null); } };
+  const exact = (cat) => {
+    cat.updateMatrixWorld(true);
+    const out = [];
+    cat.traverse((o) => { if (o.isMesh) out.push([...o.matrixWorld.elements], o.geometry.attributes.position.array.slice(), o.geometry.attributes.color?.array.slice() ?? []); });
+    return out;
+  };
+  const sameShot = (a, b, label, eps = 1e-6) => {
+    expect(a.length, label).toBe(b.length);
+    let most = 0;
+    for (let k = 0; k < a.length; k++) for (let i = 0; i < a[k].length; i++) most = Math.max(most, Math.abs(a[k][i] - b[k][i]));
+    expect(most, label).toBeLessThanOrEqual(eps);
+  };
+  /** The frames a cat spends on her belly: from the first the layer draws to the last. */
+  const timeline = (cat, opts) => {
+    const out = { first: -1, last: -1, ts: [] };
+    drive(cat, opts, ({ r, t }) => { if (r?.on) { if (out.first < 0) out.first = t; out.last = t; out.ts.push(t); } });
+    return out;
+  };
+
+  it('lies down after about 10 s still, holds 3 to 4 s and is up again in about 5 s in all', () => withLook(() => {
+    const cat = ownCat(() => buildCat('tabby'));
+    const seen = timeline(cat, {});
+    expect(seen.first).toBeGreaterThan(windowStart(7) - 2 + SPLOOT.still - 0.1); // she has stood still 10 s first
+    expect(seen.last - seen.first).toBeGreaterThan(4.6);
+    expect(seen.last - seen.first).toBeLessThan(5.7);
+    let held = 0;
+    drive(ownCat(() => buildCat('tabby')), {}, ({ r }) => { if (r?.on && r.w > 0.999) held++; });
+    expect(held / 30).toBeGreaterThan(3 - 1e-9);
+    expect(held / 30).toBeLessThan(4 + 1e-9);
+  }));
+
+  it('is deterministic per seed, and each seed starts at its own time', () => withLook(() => {
+    const run = (seed) => { const cat = ownCat(() => buildCat('tabby'), seed), ys = []; const seen = timeline(cat, { seed }); drive(ownCat(() => buildCat('tabby'), seed), { seed }, ({ cat: c }) => ys.push(c.userData.parts.body.position.y)); return { seen, ys }; };
+    expect(run(7)).toEqual(run(7));
+    const starts = [1, 2, 3, 4].map((s) => timeline(ownCat(() => buildCat('tabby'), s), { seed: s }).first);
+    expect(new Set(starts.map((t) => t.toFixed(2))).size).toBeGreaterThan(2);
+  }));
+
+  it('ends as the standing pose to 1e-6, and the footprint and the group never change', () => withLook(() => {
+    const cat = ownCat(() => buildCat('digit')), twin = buildCat('digit');
+    twin.userData.idleSeed = 7;
+    const hips = () => cat.userData.parts.legs.map((l) => [l.position.x, l.position.z]);
+    const home = { hips: hips(), pos: cat.position.toArray(), rot: cat.rotation.toArray(), scale: cat.scale.toArray() };
+    let on = 0, off = 0, mid = null;
+    const frames = [];
+    drive(cat, {}, ({ r, t, k }) => { frames.push([t, !!r?.on, k]); if (r?.on) { on++; expect(hips()).toEqual(home.hips); expect(cat.userData.drawnShift).toBeTypeOf('function'); } else if (on) off++; expect([cat.position.toArray(), cat.rotation.toArray(), cat.scale.toArray()]).toEqual([home.pos, home.rot, home.scale]); });
+    expect(on).toBeGreaterThan(100);
+    expect(cat.userData.drawnShift).toBeNull();
+    // the twin, never her own cat, posed on the same frames: equal at the end, and at any frame the soft bumps' shift is taken off
+    drive(twin, {}, () => {});
+    sameShot(exact(cat), exact(twin), 'after the sploot');
+    const a = ownCat(() => buildCat('tabby')), b = buildCat('tabby');
+    b.userData.idleSeed = 7;
+    drive(a, {}, ({ r, t }) => {
+      if (!r?.on || !(r.w > 0.999) || mid) return;
+      mid = t;
+      animateCat(b, 'follow', t, 0, false);
+      const pa = a.userData.parts, pb = b.userData.parts;
+      expect(pa.body.position.y).toBeLessThan(pb.body.position.y - 0.1); // she is down
+      a.userData.drawnShift(-1); // the body and the head as the pose has them (playermove.js)
+      expect(pa.body.position.y).toBeCloseTo(pb.body.position.y, 9); expect(pa.body.scale.y).toBeCloseTo(pb.body.scale.y, 9);
+      expect(pa.head.position.y).toBeCloseTo(pb.head.position.y, 9); expect(pa.head.rotation.x).toBeCloseTo(pb.head.rotation.x, 9);
+      a.userData.drawnShift(1);
+    });
+    expect(mid).not.toBeNull();
+  }));
+
+  it('lies flat: belly down, forelegs forward, hind legs out behind, hind paws soles up, the head low', () => withLook(() => {
+    const cat = ownCat(() => buildCat('tabby')), p = cat.userData.parts, up = new THREE.Vector3(), q = new THREE.Quaternion(), pos = new THREE.Vector3();
+    let checked = 0;
+    drive(cat, {}, ({ r }) => {
+      if (!r?.on || !(r.w > 0.999) || checked++) return;
+      cat.updateMatrixWorld(true);
+      const hind = [2, 3].map((i) => p.legs[i]), front = [0, 1].map((i) => p.legs[i]);
+      for (const leg of hind) {
+        const paw = leg.children[leg.userData.rest.paw];
+        paw.getWorldPosition(pos); expect(pos.z - leg.position.z).toBeGreaterThan(0.25); // behind her hip (she faces -z)
+        paw.getWorldQuaternion(q); up.set(0, 1, 0).applyQuaternion(q); expect(up.y).toBeLessThan(-0.8); // the sole faces up: the paw's own up points down
+        expect(Math.abs(pos.x)).toBeGreaterThan(Math.abs(leg.position.x) + 0.05); // and out to the side
+      }
+      for (const leg of front) { leg.children[leg.userData.rest.paw].getWorldPosition(pos); expect(pos.z - leg.position.z).toBeLessThan(-0.1); }
+      expect(p.body.position.y).toBeLessThan(0.3);
+      expect(p.head.position.y).toBeLessThan(0.55);
+    });
+    expect(checked).toBeGreaterThan(0);
+  }));
+
+  it('allocates nothing per frame: one record, the same arrays and geometry buffers throughout', () => withLook(() => {
+    const cat = ownCat(() => buildCat('tabby'));
+    const geo = cat.userData.parts.legs.map((l) => l.children[0].geometry.attributes.position.array);
+    let rec = null, bufs = null;
+    drive(cat, {}, ({ r }) => {
+      if (!r) return;
+      rec ??= r; bufs ??= [r.b, r.d, r.low, r.tailLow, r.pawBox];
+      expect(r).toBe(rec);
+      expect([r.b, r.d, r.low, r.tailLow, r.pawBox].every((x, i) => x === bufs[i])).toBe(true);
+    });
+    expect(rec).not.toBeNull();
+    cat.userData.parts.legs.forEach((l, i) => expect(l.children[0].geometry.attributes.position.array).toBe(geo[i]));
+  }));
+
+  it('never while she walks, is busy, has a person or cat within 3 m, is on a perch or glances; a cat far off does not stop her', () => withLook(() => {
+    const near = (x, z) => ({ group: { position: new THREE.Vector3(x, 0, z), visible: true, userData: {} } });
+    const cases = {
+      walking: [calm(), { speed: 1.5 }],
+      busy: [calm({ fight: {} }), {}],
+      rest: [calm({ rest: {} }), {}],
+      perched: [calm({ perched: {} }), {}],
+      'a cat at 2 m': [calm({ remotes: { list: [near(2, 0)] } }), {}],
+      'a cat at 2.9 m, behind her': [calm({ clanCats: { list: [near(0, 2.9)] } }), {}],
+      'a person at 2 m': [calm({ critters: { list: [{ type: 'villager', group: near(0, -2).group }] } }), {}],
+    };
+    for (const [name, [session, opts]] of Object.entries(cases)) expect(timeline(ownCat(() => buildCat('tabby'), 7, session), opts).first, name).toBe(-1);
+    expect(timeline(ownCat(() => buildCat('tabby'), 7, calm({ remotes: { list: [near(8, 0)] } })), {}).first, 'a cat at 8 m').toBeGreaterThan(0);
+    // a glance that begins lets her up at once: while the head looks at something she is easing out, never holding
+    const cat = ownCat(() => buildCat('tabby'), 7, calm({ remotes: { list: [near(0, -3.6)] } }));
+    drive(cat, { span: 120 }, ({ r }) => { const h = cat.userData.headLife; if (r?.on && (h?.target || h?.w > 0.01)) expect(r.easing).toBe(1); });
+    // a clock jump and another pose drop it in that frame
+    const j = ownCat(() => buildCat('tabby'));
+    drive(j, {}, ({ r, t }) => { if (r?.on && r.w > 0.999 && !j.userData.jumped) { j.userData.jumped = true; animateCat(j, 'follow', t + 50, 0, false); expect(j.userData.sploot.on).toBe(false); expect(j.userData.drawnShift).toBeNull(); } });
+    expect(j.userData.jumped).toBe(true);
+    const s = ownCat(() => buildCat('tabby'));
+    drive(s, {}, ({ r, t }) => { if (r?.on && r.w > 0.999 && !s.userData.swapped) { s.userData.swapped = true; animateCat(s, 'sniff', t + 1 / 30, 0, false); expect(s.userData.sploot.on).toBe(false); } });
+    expect(s.userData.swapped).toBe(true);
+  }));
+
+  it('is not Hagrid, nor a cat that is not hers, nor a cat in a pack', () => withLook(() => {
+    expect(timeline(ownCat(() => buildCat('hagrid')), {}).first).toBe(-1);
+    const other = buildCat('tabby'); other.userData.idleSeed = 7;
+    expect(timeline(other, {}).first).toBe(-1);
+    expect(timeline(ownCat(() => buildCat('tabby', { back: 'backpack' })), {}).first).toBe(-1);
+  }));
+
+  it('keeps reduced motion, with the lowering 1.6 s instead of 1 s', () => withLook(() => {
+    const lower = (rm) => { const cat = ownCat(() => buildCat('tabby')); let t0 = -1, w1 = -1; drive(cat, { rm, dt: 1 / 60 }, ({ r, t }) => { if (r?.on) { t0 = t0 < 0 ? t : t0; if (w1 < 0 && t - t0 >= 1) w1 = r.w; } }); return { t0, w1, len: cat.userData.sploot.len }; };
+    const plain = lower(false), soft = lower(true);
+    expect(soft.t0).toBeGreaterThan(0);
+    expect(plain.len).toBe(1);
+    expect(soft.len).toBe(1.6);
+    expect(plain.w1).toBeGreaterThan(0.99);
+    expect(soft.w1).toBeLessThan(0.95);
+  }));
+
+  it('is rare: at most once per 3 minutes, and some in 10 minutes', () => withLook(() => {
+    let total = 0;
+    for (const seed of [1, 2, 3, 4, 5, 6]) {
+      const cat = ownCat(() => buildCat('tabby'), seed), starts = [];
+      let was = false;
+      drive(cat, { seed, from: 20, span: 600, dt: 0.2 }, ({ r, t }) => { const on = !!r?.on; if (on && !was) starts.push(t); was = on; });
+      starts.slice(1).forEach((s, i) => expect(s - starts[i], `seed ${seed}`).toBeGreaterThanOrEqual(SPLOOT.apart));
+      total += starts.length;
+    }
+    expect(total).toBeGreaterThan(5);
+  }));
+
+  it('is the third outcome of the shared rest event (salt 190): its windows are pure in (seed, t) and 30 s long', () => {
+    const open = (seed) => LONG.map((t) => restOpen(seed, t));
+    expect(open(7)).toEqual(open(7));
+    expect(open(7)).not.toEqual(open(8));
+    const t0 = windowStart(7);
+    expect(restOpen(7, t0 + 29)).toBe(true);
+    expect(restOpen(7, t0 + 31)).toBe(false);
+  });
+
+  it('leaves the loaf and the fight poses byte-identical with the layer installed', () => {
+    const without = (cat, state, t, moveSpeed, rm) => { napRoot(cat, state); swimLook(cat, state, t, moveSpeed, rm); headLife(cat, state, t, moveSpeed, rm); tailLife(cat, state, t, moveSpeed, rm); askPet(cat, state, t, rm); whiskerLife(cat, state, t, rm); kneadLook(cat, state, t, rm); sitMove(cat, state, t, moveSpeed, rm); };
+    for (const state of ['nap', 'rearUp', 'roll', 'cross', 'flinch', 'pinned']) {
+      const shots = [bodyLook, without].map((look) => {
+        setBodyLook(look);
+        try {
+          const cat = ownCat(() => buildCat('tabby')), out = [];
+          for (let f = 0; f < 90; f++) { animateCat(cat, state, 12 + f / 30, 0, false); out.push(exact(cat)); }
+          return out;
+        } finally { setBodyLook(null); }
+      });
+      shots[0].forEach((s, f) => sameShot(s, shots[1][f], `${state} frame ${f}`, 0));
     }
   });
 });

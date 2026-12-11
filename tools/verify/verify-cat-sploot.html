@@ -1,0 +1,104 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<title>Cat sploot: the real motion</title>
+<!-- The REAL motion (src/cat/sploot.js), not a mock-up: the real buildCat() is posed by the real animateCat() with the cat's life installed
+     (catlife.js), frame by frame at 60 fps, her own cat standing still on open ground until the sploot starts by itself. Each cell is a frame
+     at 0, 0.5, 1, 3 and 4.6 s after it starts. Rows: a tabby (side, then three-quarter), Digit (long-legged, side) and a dressed tabby (hat, scarf,
+     glasses, cape; three-quarter). URL params: rm=1 reduced motion  breeds=tabby,digit,dressed  views=side,three,side,three  times=0,0.5,1,3,4.6
+     window.__ready is true after the first draw; window.__info says what each cat did. -->
+<style>
+  html, body { margin: 0; background: #d9dce0; font: 12px/1.3 system-ui, sans-serif; color: #222; overflow: hidden; }
+  canvas { position: fixed; left: 0; top: 0; }
+</style>
+</head>
+<body>
+<script type="module">
+  import * as THREE from 'three';
+  import { buildCat } from '/src/cat/model.js';
+  import { animateCat } from '/src/cat/animator.js';
+  import { installCatLife } from '/src/cat/catlife.js';
+
+  const params = new URLSearchParams(location.search);
+  const rm = params.get('rm') === '1';
+  const kinds = (params.get('breeds') || 'tabby,tabby,digit,dressed').split(',');
+  const views = (params.get('views') || 'side,three,side,three').split(',');
+  const KEYS = (params.get('times') || '0,0.5,1,3,4.6').split(',').map(Number);
+  const DRESS = { head: 'tophat', neck: 'scarf', face: 'glasses', body: 'cape' };
+
+  const CW = Number(params.get('cw') || 242), CH = Number(params.get('ch') || 193), HEAD = 26, LEFT = 70;
+  const W = LEFT + KEYS.length * CW, H = HEAD + kinds.length * CH;
+  const gl = document.createElement('canvas'), ov = document.createElement('canvas');
+  document.body.append(gl, ov);
+  gl.width = ov.width = W; gl.height = ov.height = H;
+  gl.style.width = ov.style.width = `${W}px`; gl.style.height = ov.style.height = `${H}px`;
+  const renderer = new THREE.WebGLRenderer({ canvas: gl, antialias: true, preserveDrawingBuffer: true });
+  renderer.setPixelRatio(1); renderer.setSize(W, H, false); renderer.setScissorTest(true);
+  renderer.outputColorSpace = THREE.SRGBColorSpace;
+  const scene = new THREE.Scene();
+  scene.background = new THREE.Color(0xd9dce0);
+  scene.add(new THREE.HemisphereLight(0xffffff, 0x8a8f99, 1.1));
+  const sun = new THREE.DirectionalLight(0xffffff, 1.6); sun.position.set(2, 4, -3); scene.add(sun);
+  const fill = new THREE.DirectionalLight(0xffffff, 0.5); fill.position.set(-3, 2, 4); scene.add(fill);
+  const cv = document.createElement('canvas'); cv.width = cv.height = 64;
+  const cx = cv.getContext('2d');
+  cx.fillStyle = '#eceef0'; cx.fillRect(0, 0, 64, 64); cx.fillStyle = '#cfd3d8'; cx.fillRect(0, 0, 32, 32); cx.fillRect(32, 32, 32, 32);
+  const tex = new THREE.CanvasTexture(cv);
+  tex.wrapS = tex.wrapT = THREE.RepeatWrapping; tex.repeat.set(40, 40); tex.colorSpace = THREE.SRGBColorSpace;
+  const ground = new THREE.Mesh(new THREE.PlaneGeometry(20, 20), new THREE.MeshBasicMaterial({ map: tex }));
+  ground.rotation.x = -Math.PI / 2; scene.add(ground);
+  const camera = new THREE.PerspectiveCamera(26, CW / CH, 0.05, 50);
+  // the cat faces -z; she lies about 1.2 m from nose to hind paws, and stands 0.9 m tall
+  const target = new THREE.Vector3(0, 0.34, 0.05);
+  const DIRS = { side: [1, 0.12, 0], three: [-0.7, 0.35, -0.7], top: [0.01, 1, 0.2], back: [0, 0.3, 1] };
+
+  installCatLife();
+  const cats = kinds.map((k) => {
+    const cat = k === 'dressed' ? buildCat('tabby', { ...DRESS }) : buildCat(k);
+    cat.userData.idleSeed = 7;
+    cat.userData.walkOf = () => ({ started: true }); // her own cat, nothing going on
+    cat.visible = false;
+    scene.add(cat);
+    return cat;
+  });
+  const info = kinds.map(() => ({ started: false, drop: 0, tail: 0 }));
+  window.__info = info;
+
+  // the rest event's window (cat/sploot.js restOpen) is found by stepping time: nothing here is forced, she lies down when she decides to
+  const STEP = 1 / 60;
+  let t = 0, ts = -1;
+  const step = () => { for (const c of cats) animateCat(c, 'follow', t, 0, rm); t += STEP; };
+  while (ts < 0 && t < 900) { step(); if (cats.some((c) => c.userData.sploot?.on)) ts = t; }
+  info.forEach((o, i) => { const r = cats[i].userData.sploot; o.started = !!r?.on; o.drop = r?.D ?? 0; o.tail = r?.bend ?? 0; });
+
+  const ctx = ov.getContext('2d');
+  renderer.setViewport(0, 0, W, H); renderer.setScissor(0, 0, W, H); renderer.setClearColor(0xffffff); renderer.clear();
+  KEYS.forEach((T, f) => {
+    while (t - ts < T - 1e-9) step(); // frames run one after the other, as in the game
+    // the cat is drawn as of the last frame stepped
+    kinds.forEach((k, ri) => {
+      const cat = cats[ri];
+      for (const c of cats) c.visible = c === cat;
+      cat.updateMatrixWorld(true);
+      const dir = new THREE.Vector3(...DIRS[views[ri]]).normalize();
+      camera.position.copy(target).addScaledVector(dir, Number(params.get('dist') || 3.1));
+      camera.lookAt(target); camera.updateProjectionMatrix();
+      const x = LEFT + f * CW, yTop = HEAD + ri * CH, y = H - yTop - CH;
+      renderer.setViewport(x, y, CW, CH); renderer.setScissor(x, y, CW, CH);
+      renderer.render(scene, camera);
+      ctx.fillStyle = '#333'; ctx.font = '11px system-ui';
+      ctx.fillText(`${T.toFixed(1)} s`, x + 4, yTop + 13);
+    });
+  });
+  kinds.forEach((k, ri) => {
+    ctx.fillStyle = '#222'; ctx.font = 'bold 12px system-ui';
+    ctx.fillText(k, 6, HEAD + ri * CH + CH / 2 - 6);
+    ctx.font = '12px system-ui'; ctx.fillText(views[ri], 6, HEAD + ri * CH + CH / 2 + 10);
+  });
+  ctx.fillStyle = '#111'; ctx.font = 'bold 14px system-ui';
+  ctx.fillText(`THE REAL MOTION (src/cat/sploot.js)${rm ? ', reduced motion' : ''}: seconds after she starts to lie down; the first frame is her standing`, 6, 18);
+  window.__ready = true;
+</script>
+</body>
+</html>

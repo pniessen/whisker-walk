@@ -61,7 +61,7 @@ export function busy(s) {
 
 // Every thing near enough to look at, to `see` (thing, its eye height over its feet, is it a cat or a person, must it move).
 /** @param {Walk} s @param {(o: Seen, up: number, friend: boolean, moving: boolean, type?: string) => void} see */
-function around(s, see) {
+export function around(s, see) {
   for (const cats of [s.remotes?.list, s.clanCats?.list, s.strayCats?.strays, s.denCats?.list]) {
     if (cats) for (let i = 0; i < cats.length; i++) { const g = cats[i].group; if (g) see(g, 0.45, true, false); }
   }
