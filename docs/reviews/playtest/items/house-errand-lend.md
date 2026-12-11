@@ -21,3 +21,24 @@ Player actions: 67.
 - Last tries: hold w 1.8, hold d+w 1.5, hold s+d 0.8, hold d+w 1.5, hold w+a 0.6, press e, wait 4, hold w+a 0.6, turn right 120, hold w+d 2.5
 - The judge could not move the game past this step.
 - Picture: ![barrier 1](../pictures/house-errand-lend-step2.jpg)
+
+## Run 2, 2026-12-11: stuck
+
+Job watched: `house-errand-lend`. Player: claude-sonnet-5-5 with only the screen, its words and sound captions. The job was NOT finished.
+
+Player actions: 40. 
+
+### Steps
+
+| Step | What it asks | Result | Actions |
+|---|---|---|---|
+| 1 | Find the trouble: walk up to whoever needs help, so the job starts | not finished when the session ended | 40 |
+
+### Barriers
+
+#### Barrier 1: step 1, Find the trouble: walk up to whoever needs help, so the job starts
+- The player believed: I'll leave the sparkle for now and go find the stairs down.
+- The player saw: I fell back down. The cupboard is hard to climb.
+- Last tries: hold a+space 0.6, hold w+d+space 0.8, hold s+space 0.7, hold s+space 0.3, hold d+space 0.6, hold w+space 0.6, hold s+space 0.8, hold d+s+space 0.6, hold w+space 0.6, turn left 90
+- The judge could not move the game past this step.
+- Picture: ![barrier 1](../pictures/house-errand-lend-step1.jpg)
