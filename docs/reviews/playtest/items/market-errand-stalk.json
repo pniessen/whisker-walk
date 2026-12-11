@@ -1,0 +1,34 @@
+{
+ "id": "market-errand-stalk",
+ "runs": [
+  {
+   "n": 1,
+   "date": "2026-12-11",
+   "result": "stuck",
+   "stuck": [
+    0
+   ],
+   "why": "",
+   "done": false,
+   "actions": 40,
+   "steps": [],
+   "barriers": [
+    {
+     "step": 0,
+     "kind": "find",
+     "meant": null,
+     "think": "Nearly there.",
+     "see": "Bin is just up and right of my head.",
+     "screen": "WORDS ON THE SCREEN:\n- 617\n- The Market Square\n- ○ Play with a yarn ball\n- The yarn ball is by the fountain bench. Bat it 4 times.\n- ○ Dig up a treasure\n- ○ Knock 3 things over — 0/3\n- E — grab the fish head\n- ←↑↓→/WASD move · Space jump · E do it · V meow · C photo · Esc pause\n- 🦘\n- 🌊\n- 👃\n- 🐱\n\nSOUNDS SINCE YOUR LAST TURN:\n- (none)",
+     "tries": "hold w+d 1, hold d 0.8, hold w 0.8, turn left 90, hold shift+w+a 0.8, wait 4, hold shift+w 0.4, wait 3, hold shift+a 0.8, hold shift+w+d 0.6",
+     "picture": "market-errand-stalk-step1.jpg",
+     "gate": [],
+     "holding": null,
+     "otherJob": null
+    }
+   ],
+   "pageErrors": [],
+   "error": null
+  }
+ ]
+}
