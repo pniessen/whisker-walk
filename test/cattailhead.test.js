@@ -9,7 +9,9 @@ import { TILT, armTilt, tiltRoll } from '../src/cat/headtilt.js';
 import { headBoxIn } from '../src/cat/headbox.js';
 import { TAIL, SKULL } from '../src/cat/torso.js';
 import { whiskerPose, WHISKER } from '../src/cat/whiskerlife.js';
-import { installIdleLife } from '../src/cat/idlelife.js';
+import { installIdleLife, slotEvent } from '../src/cat/idlelife.js';
+import { CHATTER } from '../src/cat/chatter.js';
+import { SALTS } from '../src/cat/salts.js';
 import { WATCH, watchStep, watchStop, watchTip } from '../src/cat/watchtip.js';
 
 // The tail's mood and the head's life (src/cat/taillife.js, headlife.js): look only, installed by the game at
@@ -619,5 +621,212 @@ describe('the watching tail tip (cat motion, look only)', () => {
     expect(watched, 'she still looks').toBeGreaterThan(0);
     expect(most).toBe(0);
     expect(apart).toBe(0);
+  }, 60_000);
+});
+
+// The chatter (src/cat/chatter.js): after a long look at a bird, a fast small shake of the head and whiskers.
+describe('the chatter at a bird (cat motion, look only)', () => {
+  const SEED = 12345;
+  const open = (seed, t) => slotEvent(seed, SALTS.chatter, CHATTER.every, CHATTER.p, [CHATTER.window, CHATTER.window], t) >= 0;
+  const inSlot = (seed, t) => slotEvent(seed, SALTS.headGlance, GLANCE.every, GLANCE.p, GLANCE.dur, t) >= 0;
+  /** where this cat's first armed window starts */
+  const windowAt = (seed) => { for (let t = 1; ; t += 0.5) if (open(seed, t + 0.5) && !open(seed, t)) return t; };
+
+  // a cat with a critter walking to and fro in front of her. `quiet` never chatters, and `hold` keeps her look on past
+  // its slot as a chatter does, so the two differ only by the shake
+  function chatterer(type = 'bird', { quiet = false, seed = SEED, breed = 'tabby' } = {}) {
+    const critter = { type, group: new THREE.Group() };
+    const s = session({ critters: { list: [critter] } });
+    const cat = make(breed);
+    cat.userData.walkOf = () => s;
+    Object.assign(cat.userData, { idleSeed: seed, idleRate: 1, idleStart: 0 });
+    const move = (t) => critter.group.position.set(1.2 + 0.3 * Math.sin(t * 3), 0.6, -1.2);
+    const mute = (hold) => {
+      const r = cat.userData.headLife;
+      if (quiet && r) Object.assign(r.chat, { at: r.t, e: hold ? 99 : -1, dur: 0, cut: true });
+    };
+    return { cat, s, move, mute };
+  }
+  /** her and the quiet one, frame by frame, from where her window opens until `after` s past her first chatter */
+  function pair(each, { rm = false, after = 3 } = {}) {
+    const a = chatterer(), b = chatterer('bird', { quiet: true });
+    const t0 = windowAt(SEED);
+    let began = null;
+    for (let i = 0; i < 40 / DT; i++) {
+      const t = t0 + i * DT;
+      const hold = (a.cat.userData.headLife?.chat.e ?? -1) >= 0;
+      for (const c of [a, b]) { c.move(t); c.mute(hold); animateCat(c.cat, 'follow', t, 0, rm); }
+      if (began === null && a.cat.userData.headLife.chat.e >= 0) began = t;
+      each?.(a, b, t, began);
+      if (began !== null && t > began + after) break;
+    }
+    return began;
+  }
+  const head = (c) => c.cat.userData.parts.head;
+  const whisker = (c) => c.cat.userData.parts.whiskers[0];
+  const buffer = (c) => whisker(c).geometry.attributes.position.array;
+  const apart = (x, y) => x.reduce((most, v, i) => Math.max(most, Math.abs(v - y[i])), 0);
+  const placed = (o) => [...o.position.toArray(), ...o.rotation.toArray().slice(0, 3), ...o.scale.toArray()];
+
+  it('shakes the head 0.03 to 0.04 rad of pitch, a little yaw, and nothing before it', () => {
+    let before = 0, pitch = 0, yaw = 0, turns = 0, was = 0, most = -9;
+    const began = pair((a, b, t, from) => {
+      const dx = head(a).rotation.x - head(b).rotation.x, dy = head(a).rotation.y - head(b).rotation.y;
+      if (from === null) {
+        before = Math.max(before, apart(placed(head(a)), placed(head(b))), apart(placed(whisker(a)), placed(whisker(b))), apart(buffer(a), buffer(b)), a.cat.userData.chatterW);
+        return;
+      }
+      pitch = Math.max(pitch, Math.abs(dx)); yaw = Math.max(yaw, Math.abs(dy));
+      most = Math.max(most, head(a).rotation.x);
+      if (dx * was < 0) turns++;
+      if (dx !== 0) was = dx;
+    });
+    expect(began, 'she chatters').not.toBeNull();
+    expect(before).toBeLessThan(1e-6);
+    expect(pitch).toBeGreaterThan(0.03);
+    expect(pitch).toBeLessThan(0.04);
+    expect(yaw).toBeGreaterThan(0.01);
+    expect(yaw).toBeLessThan(0.02);
+    expect(turns, 'about 9 a second').toBeGreaterThan(14);
+    expect(most).toBeLessThanOrEqual(GLANCE.maxUp + 1e-9);
+  }, 60_000);
+
+  it('shivers the whiskers 5 to 6 times as much, in step with the head, still behind the head', () => {
+    const at = (wave) => whiskerPose(1, 0.3, false, { angle: 0, scale: 1 }, 1, wave).angle - WHISKER.sweep;
+    expect((at(1) - at(-1)) / 2 / WHISKER.quiver).toBeGreaterThan(5);
+    expect((at(1) - at(-1)) / 2 / WHISKER.quiver).toBeLessThan(6);
+    expect(whiskerPose(0, 0.3, false, { angle: 0, scale: 1 }, 0, 1)).toEqual({ angle: 0, scale: 1 });
+    let fan = 1, moved = 0, wide = -9, prev = null;
+    pair((a, b, t, from) => {
+      if (from === null) return;
+      const w = whisker(a), p = w.geometry.attributes.position;
+      fan = Math.max(fan, w.scale.x);
+      if (prev !== null) moved = Math.max(moved, Math.abs(p.getZ(5) - prev));
+      prev = p.getZ(5);
+      for (let i = 0; i < p.count; i++) {
+        const half = SKULL.R * SKULL.SCALE[0] * Math.sqrt(Math.max(0, 1 - (p.getY(i) / (SKULL.R * SKULL.SCALE[1])) ** 2));
+        wide = Math.max(wide, Math.abs(p.getX(i)) * w.scale.x - half);
+      }
+    });
+    expect(fan).toBeGreaterThan(1.05);
+    expect(fan).toBeLessThanOrEqual(WHISKER.fan + 1e-9);
+    expect(moved).toBeGreaterThan(0.003);
+    expect(wide, 'from behind they hide behind the head').toBeLessThanOrEqual(0.04);
+  }, 60_000);
+
+  it('moves only the head and whiskers: eyes, face, body, legs, tail and heading as before', () => {
+    let most = 0, frames = 0;
+    pair((a, b, t, from) => {
+      if (from === null) return;
+      frames++;
+      const parts = (c) => {
+        const { body, tail, tailPivots, legs, earL, earR } = c.cat.userData.parts;
+        const face = head(c).children.filter((o) => o !== whisker(c));
+        return [c.cat, body, tail, ...tailPivots, ...legs, earL, earR, ...face, ...head(c).userData.eyes.pupils].flatMap(placed);
+      };
+      most = Math.max(most, apart(parts(a), parts(b)));
+    });
+    expect(frames).toBeGreaterThan(10);
+    expect(most).toBeLessThan(1e-9);
+  }, 60_000);
+
+  it('with reduced motion nothing shakes: whiskers forward, one dip of the head, held', () => {
+    const dips = [], reach = [];
+    pair((a, b, t, from) => {
+      if (from === null) return;
+      dips.push(head(a).rotation.x - head(b).rotation.x);
+      reach.push(buffer(a)[5 * 3 + 2]);
+      expect(Math.abs(head(a).rotation.y - head(b).rotation.y)).toBeLessThan(1e-9);
+    }, { rm: true });
+    const turnsOf = (v) => {
+      let turns = 0, way = 0;
+      for (let i = 1; i < v.length; i++) {
+        const d = v[i] - v[i - 1];
+        if (Math.abs(d) < 1e-6) continue;
+        if (way && Math.sign(d) !== way) turns++;
+        way = Math.sign(d);
+      }
+      return turns;
+    };
+    expect(Math.min(...dips)).toBeCloseTo(-CHATTER.dip, 3);
+    expect(Math.max(...dips)).toBeLessThan(1e-4);
+    expect(turnsOf(dips), 'down once, and back up').toBe(1);
+    expect(turnsOf(reach), 'forward once, and back').toBe(1);
+  }, 60_000);
+
+  it('gives way at once and does not come back when something is up', () => {
+    let after = null, left = 0, back = 0, there = 0;
+    pair((a, b, t, from) => {
+      if (from === null) return;
+      if (after === null) { if (t > from + 0.4) { there = a.cat.userData.chatterW; after = t; a.s.fight = {}; } return; }
+      if (t > after + 0.5) { a.s.fight = null; back = Math.max(back, a.cat.userData.chatterW); }
+      else if (t > after + 0.35) left = Math.max(left, a.cat.userData.chatterW);
+    });
+    expect(there).toBeGreaterThan(0.5);
+    expect(left).toBeLessThan(0.01);
+    expect(back).toBe(0);
+  }, 60_000);
+
+  // headLife alone, still, at 20 frames a second
+  function minutes(type, seed, { seconds = 600, friend = false, from = 0 } = {}) {
+    const c = chatterer(type, { seed });
+    if (friend) {
+      const other = new THREE.Group();
+      other.position.set(0.6, 0, -0.8);
+      c.s.remotes.list.push({ group: other });
+    }
+    animateCat(c.cat, 'follow', 0, 0, false);
+    const part = head(c), at = part.position.clone(), starts = [];
+    let was = -1, past = 0, longest = 0;
+    for (let i = 1; i < seconds * 20; i++) {
+      const t = from + i / 20;
+      c.move(t);
+      part.position.copy(at); part.rotation.set(0, 0, 0);
+      headLife(c.cat, 'follow', t, 0, false);
+      const e = c.cat.userData.headLife.chat.e;
+      if (e >= 0 && was < 0) starts.push(t);
+      was = e;
+      past = e >= 0 && !inSlot(seed, t) ? past + 1 / 20 : 0;
+      longest = Math.max(longest, past);
+    }
+    return { starts, longest };
+  }
+
+  it('comes now and then: never twice in 240 s, and most cats have one in 8 minutes', () => {
+    let had = 0, longest = 0, closest = Infinity;
+    for (let seed = 1; seed <= 24; seed++) {
+      const m = minutes('bird', seed);
+      if (m.starts.some((t) => t < 480)) had++;
+      for (let i = 1; i < m.starts.length; i++) closest = Math.min(closest, m.starts[i] - m.starts[i - 1]);
+      expect(m.starts.length).toBeLessThanOrEqual(3);
+      longest = Math.max(longest, m.longest);
+    }
+    expect(had).toBeGreaterThan(18);
+    expect(closest).toBeGreaterThanOrEqual(CHATTER.every);
+    expect(longest, 'the glance runs on past its slot').toBeGreaterThan(0.1);
+    expect(longest).toBeLessThanOrEqual(CHATTER.extend + 0.05);
+  }, 120_000);
+
+  it('never at a mouse, rat, frog, person or friend', () => {
+    const from = windowAt(SEED) - 2;
+    const half = (type, over) => minutes(type, SEED, { from, seconds: 30, ...over }).starts;
+    expect(half('bird').length, 'the same half minute does for a bird').toBe(1);
+    for (const type of ['mouse', 'rat', 'frog', 'villager']) expect(half(type), type).toEqual([]);
+    expect(half('mouse', { friend: true }), 'a friend').toEqual([]);
+  }, 60_000);
+
+  it('is not for a cat without whiskers or for Hagrid', () => {
+    const c = chatterer();
+    c.cat.userData.parts.whiskers = [];
+    const h = chatterer('bird', { breed: 'hagrid' });
+    const t0 = windowAt(SEED);
+    let most = 0;
+    for (let i = 0; i < 30 / DT; i++) {
+      const t = t0 + i * DT;
+      for (const x of [c, h]) { x.move(t); animateCat(x.cat, 'follow', t, 0, false); }
+      most = Math.max(most, c.cat.userData.chatterW);
+    }
+    expect(most).toBe(0);
+    expect(h.cat.userData.chatterW).toBeUndefined();
   }, 60_000);
 });

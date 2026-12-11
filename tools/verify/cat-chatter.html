@@ -1,0 +1,112 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<title>Cat motion: the chatter at a bird</title>
+<!-- Real strips, not mock-ups: two cats posed by the real animateCat() with installCatLife(), watching the same bird.
+     Top row of each view "today" (the chatter held off, the look held just as long), bottom row "new" (the game).
+     URL params: mode=span (six frames across one chatter) | fps30 (six frames in a row at 30 a second)
+                 breed=tabby  scar=1 (a face scar)  rm=1 (reduced motion).  Photographed by cat-chatter-shot.mjs. -->
+<style>
+  html, body { margin: 0; background: #d9dce0; overflow: hidden; }
+  canvas { position: fixed; left: 0; top: 0; }
+</style>
+</head>
+<body>
+<script type="module">
+  import * as THREE from 'three';
+  import { buildCat } from '/src/cat/model.js';
+  import { animateCat } from '/src/cat/animator.js';
+  import { installCatLife } from '/src/cat/catlife.js';
+  import { setCatScars } from '/src/cat/scarmesh.js';
+  import { slotEvent } from '/src/cat/idlelife.js';
+  import { CHATTER } from '/src/cat/chatter.js';
+  import { SALTS } from '/src/cat/salts.js';
+  installCatLife();
+
+  const params = new URLSearchParams(location.search);
+  const mode = params.get('mode') || 'span', breed = params.get('breed') || 'tabby';
+  const scar = params.has('scar'), rm = params.has('rm');
+  const SEED = 12345, DT = 1 / 60;
+  const open = (t) => slotEvent(SEED, SALTS.chatter, CHATTER.every, CHATTER.p, [CHATTER.window, CHATTER.window], t) >= 0;
+  let T0 = 1; while (!(open(T0 + 0.5) && !open(T0))) T0 += 0.5;
+
+  function make(quiet) {
+    const group = new THREE.Group();
+    const s = { started: true, critters: { list: [{ type: 'bird', group }] }, remotes: { list: [] } };
+    const cat = buildCat(breed);
+    if (scar) setCatScars(cat, [{ site: 'face', side: 'r' }]);
+    cat.userData.walkOf = () => s;
+    Object.assign(cat.userData, { idleSeed: SEED, idleRate: 1, idleStart: 0 });
+    const step = (t, hold) => {
+      group.position.set(0.45 + 0.2 * Math.sin(t * 3), 0.85, -1.7);
+      const r = cat.userData.headLife;
+      if (quiet && r) Object.assign(r.chat, { at: r.t, e: hold ? 99 : -1, dur: 0, cut: true });
+      animateCat(cat, 'follow', t, 0, rm);
+    };
+    return { cat, step };
+  }
+  /** run both cats, calling each(frames since the chatter began, today, new) from then on; frame -1 is the one before */
+  function run(each) {
+    const today = make(true), now = make(false);
+    let n = -1;
+    for (let i = 0; i < 40 / DT; i++) {
+      const t = T0 + i * DT, hold = (now.cat.userData.headLife?.chat.e ?? -1) >= 0;
+      today.step(t, hold); now.step(t, false);
+      if (n >= 0 || now.cat.userData.headLife.chat.e >= 0) n++;
+      if (n < 0) continue;
+      if (each(n, today.cat, now.cat) === false) return;
+      if (n > 120) return;
+    }
+    throw new Error('no chatter');
+  }
+  // seconds into the chatter: for "span" at the shake's peaks and troughs, so a still shows the swing
+  const AT = mode === 'fps30' ? [0, 1, 2, 3, 4, 5].map((k) => 0.4 + k / 30) : [0, 0.25, 0.533, 0.7, 0.867, 1.15];
+  const FRAMES = AT.map((s) => Math.round(s / DT));
+
+  const CW = 200, CH = 188, LEFT = 80, HEAD = 48, W = 1280, H = 800;
+  const VIEWS = { side: [1, 0.08, 0], 'three-quarter': [0.65, 0.25, -0.75] };
+  const gl = document.createElement('canvas'), ov = document.createElement('canvas');
+  document.body.append(gl, ov);
+  gl.width = ov.width = W; gl.height = ov.height = H;
+  const renderer = new THREE.WebGLRenderer({ canvas: gl, antialias: true, preserveDrawingBuffer: true });
+  renderer.setSize(W, H, false);
+  renderer.setScissorTest(true);
+  renderer.setViewport(0, 0, W, H); renderer.setScissor(0, 0, W, H);
+  renderer.setClearColor(0xd9dce0); renderer.clear();
+  const scene = new THREE.Scene();
+  scene.add(new THREE.HemisphereLight(0xffffff, 0x8a8f99, 1.1));
+  const sun = new THREE.DirectionalLight(0xffffff, 1.6); sun.position.set(2, 4, -3); scene.add(sun);
+  const camera = new THREE.PerspectiveCamera(24, CW / CH, 0.05, 50);
+  const target = new THREE.Vector3(0, 0.66, -0.45);
+  const ctx = ov.getContext('2d');
+  ctx.fillStyle = '#111'; ctx.font = 'bold 14px system-ui';
+  ctx.fillText(`The chatter at a bird: ${breed}${scar ? ' with a face scar' : ''}${rm ? ', reduced motion' : ''}. `
+    + (mode === 'fps30' ? 'Six frames in a row at 30 a second (the shake itself).' : 'Six frames across one chatter.'), 8, 18);
+
+  run((n, today, now) => {
+    const col = FRAMES.indexOf(n);
+    if (col < 0) return n < FRAMES.at(-1);
+    ctx.fillStyle = '#333'; ctx.font = '12px system-ui';
+    ctx.fillText(`${AT[col].toFixed(3)} s`, LEFT + col * CW + 6, HEAD - 6);
+    let row = 0;
+    for (const [name, dir] of Object.entries(VIEWS)) {
+      for (const [label, cat] of [['today', today], ['new', now]]) {
+        camera.position.copy(target).addScaledVector(new THREE.Vector3(...dir).normalize(), 1.45);
+        camera.lookAt(target);
+        scene.add(cat); cat.updateMatrixWorld(true);
+        const y = H - HEAD - (row + 1) * CH;
+        renderer.setViewport(LEFT + col * CW, y, CW - 2, CH - 2); renderer.setScissor(LEFT + col * CW, y, CW - 2, CH - 2);
+        renderer.setClearColor(label === 'new' ? 0xe4eadf : 0xe6e7ea);
+        renderer.render(scene, camera);
+        scene.remove(cat);
+        if (col === 0) { ctx.fillText(name, 4, HEAD + row * CH + CH / 2 - 8); ctx.fillText(label, 4, HEAD + row * CH + CH / 2 + 10); }
+        row++;
+      }
+    }
+    return n < FRAMES.at(-1);
+  });
+  window.__ready = true;
+</script>
+</body>
+</html>

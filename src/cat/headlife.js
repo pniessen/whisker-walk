@@ -5,7 +5,8 @@
 // then turns her head to something near (another cat, a person, a critter that is moving), holds it a moment and
 // looks back, now and then with a curious tilt of the head (cat/headtilt.js). Never while anything is going on (busy below), never over a job's or a stallholder's own look
 // (cat/headaim.js). The head turns about the middle of its own box (cat/turn.js turnHeadInPlace), so it stays where it was on the ground. Standing and looking at a cat or a
-// person, her tail goes up in greeting (cat/taillife.js reads userData.greeting).
+// person, her tail goes up in greeting (cat/taillife.js reads userData.greeting). After a long look at a bird she may
+// chatter at it (cat/chatter.js).
 //
 // Her own cat is the one the walk marks (game/avatar.js: userData.walkOf answers the walk session). When she glances
 // is the idle life's seeded slots; whom, the nearest thing in front. One record per cat; no per-frame allocation.
@@ -14,6 +15,7 @@ import * as THREE from 'three';
 import { turnHeadInPlace } from './turn.js';
 import { slotEvent, slotIndex, drift } from './idlelife.js';
 import { armTilt, tiltRoll } from './headtilt.js';
+import { CHATTER, chatterRecord, chatterStep, chatterStop } from './chatter.js';
 import { SALTS } from './salts.js';
 
 export const GLANCE = Object.freeze({
@@ -44,7 +46,7 @@ const clamp = (/** @type {number} */ v, /** @type {number} */ lo, /** @type {num
  *   job?: { active?: boolean, done?: boolean, over?: boolean } | null, critters?: { list?: (Held & { type?: string, hidden?: boolean, scratch?: unknown })[] },
  *   remotes?: { list?: Held[] }, clanCats?: { list?: Held[] }, strayCats?: { strays?: Held[] }, denCats?: { list?: Held[] }, farm?: { groups?: Seen[] } }} Walk
  * @typedef {import('./watchtip.js').Watching} Watching
- * @typedef {{ t: number, still: number, w: number, yaw: number, up: number, on: boolean, armed: number, target: Seen | null, rise: number, friend: boolean, watching: Watching } & import('./headtilt.js').TiltRecord} HeadRecord
+ * @typedef {{ t: number, still: number, w: number, yaw: number, up: number, on: boolean, armed: number, target: Seen | null, rise: number, friend: boolean, watching: Watching, chat: import('./chatter.js').Chatter } & import('./headtilt.js').TiltRecord} HeadRecord
  */
 
 // Anything going on that is hers to attend to: no glance then.
@@ -145,25 +147,28 @@ export function headLife(cat, state, t, moveSpeed, reducedMotion) {
   if (!s || ud.breed === 'hagrid' || !parts?.head || !parts.legs?.[0]?.userData.folds) return;
   ud.greeting = false;
   ud.watching = null; // set below: what she is watching, for the other glance motions (cat/watchtip.js)
+  ud.chatterW = 0; // and how much she chatters at it (cat/chatter.js)
   let r = /** @type {HeadRecord | undefined} */ (ud.headLife);
-  if (!r) r = ud.headLife = { t, still: 0, w: 0, yaw: 0, up: 0, on: false, armed: -1, target: null, rise: 0, friend: false, watching: /** @type {Watching} */ ({ kind: 'critter', held: 0, slot: 0 }), tiltAt: -Infinity, tiltSide: 1, tiltFlip: false, firedSlot: NaN, firedAt: -Infinity };
+  if (!r) r = ud.headLife = { t, still: 0, w: 0, yaw: 0, up: 0, on: false, armed: -1, target: null, rise: 0, friend: false, watching: /** @type {Watching} */ ({ kind: 'critter', held: 0, slot: 0 }), chat: chatterRecord(), tiltAt: -Infinity, tiltSide: 1, tiltFlip: false, firedSlot: NaN, firedAt: -Infinity };
   let dt = t - r.t;
   const jumped = !(dt >= 0 && dt <= 0.25);
-  if (jumped) { r.still = 0; r.w = 0; r.target = null; r.armed = -1; r.on = false; dt = 0; }
+  if (jumped) { r.still = 0; r.w = 0; r.target = null; r.armed = -1; r.on = false; chatterStop(r.chat); dt = 0; }
   r.t = t;
 
-  if (!IDLE_STATES.has(state)) { r.w = 0; r.still = 0; r.target = null; r.armed = -1; r.on = false; return; } // the pose's own head from the first frame
+  if (!IDLE_STATES.has(state)) { r.w = 0; r.still = 0; r.target = null; r.armed = -1; r.on = false; chatterStop(r.chat); return; } // the pose's own head from the first frame
   const free = look(cat, r, s, t, dt, moveSpeed <= 0.1);
-  const want = free && r.on && r.target && r.target.visible !== false ? 1 : 0;
+  const want = free && (r.on || r.chat.e >= 0) && r.target && r.target.visible !== false ? 1 : 0; // a chatter holds the look
   const slow = reducedMotion ? 1 / GLANCE.soft : 1;
   const tau = (want ? GLANCE.in : free ? GLANCE.out : GLANCE.quit) * slow;
   r.w += (want - r.w) * (1 - Math.exp(-dt / tau));
   if (want) aim(cat, r, dt, false);
   r.watching.held = r.w > 0.9 ? r.watching.held + dt : 0;
   if (want && !r.friend && r.w > 0.5) ud.watching = r.watching;
-  if (!want && r.w < 1e-3) { r.w = 0; return; }
+  chatterStep(cat, r, ud.idleSeed ?? 0, t, dt, free, reducedMotion);
+  if (!want && r.w < 1e-3) { r.w = 0; chatterStop(r.chat); return; }
   const k = r.w * (reducedMotion ? GLANCE.soft : 1);
   // a hair of tilt with every look, and now and then the curious tilt (headtilt.js)
-  turnHeadInPlace(cat, parts.head, r.up * k, r.yaw * k, (0.05 * drift(ud.idleSeed ?? 0, SALTS.headRollDrift, 4.1, t) + tiltRoll(r, t, reducedMotion)) * k);
+  const room = r.chat.e >= 0 && !reducedMotion ? CHATTER.pitch * ud.chatterW : 0; // the tremor never lifts past the glance's own limit
+  turnHeadInPlace(cat, parts.head, Math.min(r.up * k, GLANCE.maxUp - room) + r.chat.pitch, r.yaw * k + r.chat.yaw, (0.05 * drift(ud.idleSeed ?? 0, SALTS.headRollDrift, 4.1, t) + tiltRoll(r, t, reducedMotion)) * k);
   ud.greeting = !!want && r.friend && state === 'follow';
 }
