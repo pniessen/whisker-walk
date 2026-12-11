@@ -1,0 +1,32 @@
+# moor-skylark: skylark (moor)
+
+## Run 1, 2026-12-11: stuck
+
+Job watched: `moor-skylark`. Player: claude-sonnet-5-5 with only the screen, its words and sound captions. The job was finished (blocked steps were moved on by the judge).
+
+Player actions: 76. 
+
+### Steps
+
+| Step | What it asks | Result | Actions |
+|---|---|---|---|
+| 1 | Find the trouble: walk up to whoever needs help, so the job starts | **BLOCKED** | 25 |
+| 2 | Go to the one who is calling or showing something. Meant: “Go to the singing bird.” | done unaided | 3 |
+| 3 | Follow it to where it goes. Meant: “Follow the bird.” | done after confusion | 16 |
+| 4 | Follow it to where it goes. Meant: “Cross the stones and follow it to the lake.” | **BLOCKED** | 25 |
+| 5 | Get up to it. Meant: “The bird is on the rock. {Act} to hop up.” | done unaided | 3 |
+
+### Barriers
+
+#### Barrier 1: step 1, Find the trouble: walk up to whoever needs help, so the job starts
+- The player believed: Follow the prints to the animals.
+- The player saw: Blue paw prints lead left; animals near the ring.
+- Last tries: turn right 22, hold w 2.5, hold w 2.2, press e, click Show buttons, press 1, press 1, press e, hold w 3.5, turn left 35
+- Picture: ![barrier 1](../pictures/moor-skylark-step1.jpg)
+
+#### Barrier 2: step 4, Follow it to where it goes
+- The game means the child to think: “Cross the stones and follow it to the lake.”
+- The player believed: Get inside it.
+- The player saw: Beam just right.
+- Last tries: hold w 1.3, turn right 120, turn right 8, hold w 3.5, turn right 110, hold w 2.2, turn right 80, turn right 32, hold w 0.9, turn right 18
+- Picture: ![barrier 2](../pictures/moor-skylark-step4.jpg)
