@@ -87,6 +87,38 @@
    ],
    "pageErrors": [],
    "error": null
+  },
+  {
+   "n": 4,
+   "date": "2026-12-11",
+   "wish": "Hop course",
+   "result": "stuck",
+   "stuck": [
+    0
+   ],
+   "why": "",
+   "done": false,
+   "actions": 60,
+   "steps": [],
+   "barriers": [
+    {
+     "step": 0,
+     "kind": "find",
+     "meant": null,
+     "think": "The Hop course may be at home, since I haven't seen it here.",
+     "see": "Gate marker (orange ring) is south-west on the map. Game said take the gate home when ready.",
+     "screen": "WORDS ON THE SCREEN:\n- 602\n- The Greenhouse\n- ○ Play with a yarn ball\n- The yarn ball is by the pond bench. Bat it 4 times.\n- ○ Knock 3 things over — 0/3\n- ○ Say hello to 3 cats — 0/3\n- You spotted 2 critters +10 🐾\n- E — touch noses with Doppler\n- ←↑↓→/WASD move · Space jump · E do it · V meow · C photo · Esc pause\n- 🦘\n- 🌊\n- 👃\n- 🐱\n- Find the seed packets (1 of 5), about 15 m ahead.\n\nSOUNDS SINCE YOUR LAST TURN:\n- a trill",
+     "tries": "click OK, turn right 90, turn right 90, hold w 2.5, hold w 2, turn left 145, hold w 4, hold a 1.5, hold w 4, turn left 120",
+     "picture": "jungle-errand-hop-step1-wish.jpg",
+     "gate": [
+      "greenhouse-seeds"
+     ],
+     "holding": null,
+     "otherJob": null
+    }
+   ],
+   "pageErrors": [],
+   "error": null
   }
  ]
 }

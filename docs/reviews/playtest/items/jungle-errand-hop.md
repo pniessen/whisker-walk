@@ -62,3 +62,27 @@ Player actions: 40.
 - Last tries: hold w+d 1, press e, hold w 3, wait 4, turn left 180, hold w 2.5, wait 3, hold w 2.5, wait 3, hold w+a 0.8
 - The judge could not move the game past this step.
 - Picture: ![barrier 1](../pictures/jungle-errand-hop-step1.jpg)
+
+## Run 4, 2026-12-11: stuck
+
+Job watched: `jungle-errand-hop`. Player: claude-sonnet-5-5 with only the screen, its words and sound captions. The job was NOT finished.
+
+The player's wish: “Hop course”.
+
+Player actions: 60. 
+
+### Steps
+
+| Step | What it asks | Result | Actions |
+|---|---|---|---|
+| 1 | Find the trouble: walk up to whoever needs help, so the job starts | not finished when the session ended | 60 |
+
+### Barriers
+
+#### Barrier 1: step 1, Find the trouble: walk up to whoever needs help, so the job starts
+- The player believed: The Hop course may be at home, since I haven't seen it here.
+- The player saw: Gate marker (orange ring) is south-west on the map. Game said take the gate home when ready.
+- Last tries: click OK, turn right 90, turn right 90, hold w 2.5, hold w 2, turn left 145, hold w 4, hold a 1.5, hold w 4, turn left 120
+- The game was holding another job at the time (one job at a time): greenhouse-seeds
+- The judge could not move the game past this step.
+- Picture: ![barrier 1](../pictures/jungle-errand-hop-step1-wish.jpg)
