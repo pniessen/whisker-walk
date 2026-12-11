@@ -10,3 +10,4 @@ export { raceCourse, createRace } from '../race.js';
 export { startGrowthWatch } from '../catstats/grow.js';
 export { growthCardHtml } from '../catstats/growcard.js';
 export { watchSummaryCard } from '../ui/summaryfit.js';
+import './walkreach.js';

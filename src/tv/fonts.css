@@ -49,6 +49,7 @@ html.tv .wt-petname input, html.tv .wt-join-row input { font-size: calc(20px * v
 html.tv .wt-roster-chip { font-size: calc(24px * var(--tv-s, 1)) !important; }
 html.tv .role-hint { font-size: calc(24px * var(--tv-s, 1)) !important; }
 html.tv .role-pick small { font-size: calc(24px * var(--tv-s, 1)) !important; }
+html.tv .sync-code-input { font-size: calc(24px * var(--tv-s, 1)) !important; }
 html.tv .find-card .find-emoji { font-size: calc(64px * var(--tv-s, 1)) !important; }
 html.tv .screen-actions button.quiet { font-size: calc(24px * var(--tv-s, 1)) !important; }
 html.tv .pause-view-label { font-size: calc(24px * var(--tv-s, 1)) !important; }
@@ -243,10 +244,10 @@ html.tv .flow-ring { font-size: calc(24px * var(--tv-s, 1)) !important; }
 html.tv .wwm-pin { font-size: calc(24px * var(--tv-s, 1)) !important; }
 html.tv .wwm-name { font-size: calc(24px * var(--tv-s, 1)) !important; }
 html.tv .wwm-hint { font-size: calc(24px * var(--tv-s, 1)) !important; }
-html.tv .wwm-row small { font-size: calc(24px * var(--tv-s, 1)) !important; }
 html.tv .wwm-card-line { font-size: calc(24px * var(--tv-s, 1)) !important; }
 html.tv .wwm-new { font-size: calc(24px * var(--tv-s, 1)) !important; }
 html.tv .wwm-marks { font-size: calc(24px * var(--tv-s, 1)) !important; }
+html.tv .wwm-row small { font-size: calc(24px * var(--tv-s, 1)) !important; }
 html.tv .wwm-board .wwm-pin { font-size: calc(24px * var(--tv-s, 1)) !important; }
 html.tv .wwm-board .wwm-name { font-size: calc(24px * var(--tv-s, 1)) !important; }
 html.tv .wwm-board .wwm-stop.quiet .wwm-pin { font-size: calc(24px * var(--tv-s, 1)) !important; }

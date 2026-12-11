@@ -175,6 +175,8 @@ export interface TrialRunner {
   update(dt: number): void;
   /** True while an attempt runs: the walk pauses goals, prompts and the help ladder. */
   readonly busy: boolean;
+  /** Beside a course's start: what E does there (game/interactprompts.js). */
+  lift?(cat: { x: number; y: number; z: number }): { x?: number; y?: number; z?: number; line: string; then?: () => void } | null;
   dispose(): void;
 }
 
