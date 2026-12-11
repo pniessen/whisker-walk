@@ -63,3 +63,26 @@ Player actions: 40.
 - Last tries: press e, turn right 28, hold w 1.5, turn right 17, hold shift+w 3, turn right 30, turn left 22, hold w+d 1.5, hold w 2.5, press c
 - The judge could not move the game past this step.
 - Picture: ![barrier 1](../pictures/gorge-errand-hop-step1.jpg)
+
+## Run 4, 2026-12-11: stuck
+
+Job watched: `gorge-errand-hop`. Player: claude-sonnet-5-5 with only the screen, its words and sound captions. The job was NOT finished.
+
+The player's wish: “Hop course”.
+
+Player actions: 60. 
+
+### Steps
+
+| Step | What it asks | Result | Actions |
+|---|---|---|---|
+| 1 | Find the trouble: walk up to whoever needs help, so the job starts | not finished when the session ended | 60 |
+
+### Barriers
+
+#### Barrier 1: step 1, Find the trouble: walk up to whoever needs help, so the job starts
+- The player believed: Head back to the hoop.
+- The player saw: Looking back north.
+- Last tries: turn left 70, hold w 2, hold w 0.8, hold w+d 0.9, hold w+a 0.6, hold w 0.8, turn left 20, hold w 3.5, turn left 180, hold w 4
+- The judge could not move the game past this step.
+- Picture: ![barrier 1](../pictures/gorge-errand-hop-step1-wish.jpg)
