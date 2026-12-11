@@ -1,0 +1,26 @@
+# woods-border: border (woods)
+
+## Run 1, 2026-12-11: stuck
+
+Job watched: `woods-border`. Player: claude-sonnet-5-5 with only the screen, its words and sound captions. The job was finished (blocked steps were moved on by the judge).
+
+Player actions: 79. 
+
+### Steps
+
+| Step | What it asks | Result | Actions |
+|---|---|---|---|
+| 1 | Find the trouble: walk up to whoever needs help, so the job starts | done after confusion | 25 |
+| 2 | Go to the one who is calling or showing something. Meant: “Go to the cat under the light.” | done unaided | 1 |
+| 3 | Go to the one who is calling or showing something. Meant: “Stand still to sniff. Follow the purple paw prints.” | done after confusion | 13 |
+| 4 | Creep past without being seen. Meant: “Creep behind trunks while it looks away.” | **BLOCKED** | 25 |
+| 5 | search. Meant: “Go to both lit border posts to leave your mark.” | done unaided | 11 |
+
+### Barriers
+
+#### Barrier 1: step 4, Creep past without being seen
+- The game means the child to think: “Creep behind trunks while it looks away.”
+- The player believed: Creep closer, keeping a trunk between us.
+- The player saw: The cat in rings is ahead, past two trunks.
+- Last tries: hold w 4, hold w+a 0.6, hold w 4, hold w 3.5, turn right 30, hold w 3, turn right 20, hold w 2.5, hold shift+w 3, hold shift+w 3.5
+- Picture: ![barrier 1](../pictures/woods-border-step4.jpg)

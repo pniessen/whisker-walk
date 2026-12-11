@@ -1,0 +1,65 @@
+{
+ "id": "woods-border",
+ "runs": [
+  {
+   "n": 1,
+   "date": "2026-12-11",
+   "result": "stuck",
+   "stuck": [
+    3
+   ],
+   "why": "",
+   "done": true,
+   "actions": 79,
+   "steps": [
+    {
+     "step": 0,
+     "kind": "find",
+     "result": "confused",
+     "actions": 25
+    },
+    {
+     "step": 1,
+     "kind": "listen",
+     "result": "unaided",
+     "actions": 1
+    },
+    {
+     "step": 2,
+     "kind": "listen",
+     "result": "confused",
+     "actions": 13
+    },
+    {
+     "step": 3,
+     "kind": "sneak",
+     "result": "blocked",
+     "actions": 25
+    },
+    {
+     "step": 4,
+     "kind": "search",
+     "result": "unaided",
+     "actions": 11
+    }
+   ],
+   "barriers": [
+    {
+     "step": 3,
+     "kind": "sneak",
+     "meant": "Creep behind trunks while it looks away.",
+     "think": "Creep closer, keeping a trunk between us.",
+     "see": "The cat in rings is ahead, past two trunks.",
+     "screen": "WORDS ON THE SCREEN:\n- 527\n- The Woods\n- Something smells strange on the north path, and a cat is bristling.\n- Creep behind trunks while it looks away.\n- 👃\n- 🐾\n- ○\n- ○\n- ←↑↓→/WASD move · Space jump · E do it · V meow · C photo · Esc pause\n- 🦘\n- 🌊\n- 👃\n- 🐱\n\nSOUNDS SINCE YOUR LAST TURN:\n- (none)",
+     "tries": "hold w 4, hold w+a 0.6, hold w 4, hold w 3.5, turn right 30, hold w 3, turn right 20, hold w 2.5, hold shift+w 3, hold shift+w 3.5",
+     "picture": "woods-border-step4.jpg",
+     "gate": [],
+     "holding": null,
+     "otherJob": null
+    }
+   ],
+   "pageErrors": [],
+   "error": null
+  }
+ ]
+}
