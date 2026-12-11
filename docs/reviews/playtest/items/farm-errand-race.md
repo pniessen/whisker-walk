@@ -65,3 +65,30 @@ Player actions: 40.
 - The cat was carrying: farm-rope-1
 - The judge could not move the game past this step.
 - Picture: ![barrier 1](../pictures/farm-errand-race-step1.jpg)
+
+## Run 4, 2026-12-11: stuck
+
+Job watched: `farm-errand-race`. Player: claude-sonnet-5-5 with only the screen, its words and sound captions. The job was NOT finished.
+
+The player's wish: “Zoomies race”.
+
+Player actions: 60. 
+
+### Steps
+
+| Step | What it asks | Result | Actions |
+|---|---|---|---|
+| 1 | Find the trouble: walk up to whoever needs help, so the job starts | not finished when the session ended | 60 |
+
+### Barriers
+
+#### Barrier 1: step 1, Find the trouble: walk up to whoever needs help, so the job starts
+- The player believed: Maybe the cats here are doing something, like a race.
+- The player saw: Several cats and a yarn ball in the circle of light.
+- Last tries: wait 2, turn left 180, hold w 3, turn right 55, hold w 4, hold w 2, hold w+d 2, hold d 0.8, hold w 2.5, hold w+d 1.2
+- The judge could not move the game past this step.
+- Picture: ![barrier 1](../pictures/farm-errand-race-step1-wish.jpg)
+
+### Page errors
+
+- WrongDocumentError: The root document of this element is not valid for pointer lock.

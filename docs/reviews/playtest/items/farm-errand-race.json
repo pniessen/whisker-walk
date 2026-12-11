@@ -96,6 +96,38 @@
    ],
    "pageErrors": [],
    "error": null
+  },
+  {
+   "n": 4,
+   "date": "2026-12-11",
+   "wish": "Zoomies race",
+   "result": "stuck",
+   "stuck": [
+    0
+   ],
+   "why": "",
+   "done": false,
+   "actions": 60,
+   "steps": [],
+   "barriers": [
+    {
+     "step": 0,
+     "kind": "find",
+     "meant": null,
+     "think": "Maybe the cats here are doing something, like a race.",
+     "see": "Several cats and a yarn ball in the circle of light.",
+     "screen": "WORDS ON THE SCREEN:\n- 588\n- Appletree Farm\n- ○ Dig up a treasure\n- Stand still to sniff. Follow the paw prints. Dig!\n- ○ Knock 3 things over — 0/3\n- ○ Take 2 photos — 0/2\n- You spotted 2 critters +10 🐾\n- E — touch noses with Meatball\n- ←↑↓→/WASD move · Space jump · E do it · V meow · C photo · Esc pause\n- 🦘\n- 🌊\n- 👃\n- 🐱\n\nSOUNDS SINCE YOUR LAST TURN:\n- a whisker ping (×2)\n- a chime\n- a trill",
+     "tries": "wait 2, turn left 180, hold w 3, turn right 55, hold w 4, hold w 2, hold w+d 2, hold d 0.8, hold w 2.5, hold w+d 1.2",
+     "picture": "farm-errand-race-step1-wish.jpg",
+     "gate": [],
+     "holding": null,
+     "otherJob": null
+    }
+   ],
+   "pageErrors": [
+    "WrongDocumentError: The root document of this element is not valid for pointer lock."
+   ],
+   "error": null
   }
  ]
 }
