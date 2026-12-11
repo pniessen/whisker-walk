@@ -58,6 +58,35 @@
    ],
    "pageErrors": [],
    "error": null
+  },
+  {
+   "n": 3,
+   "date": "2026-12-11",
+   "result": "stuck",
+   "stuck": [
+    0
+   ],
+   "why": "",
+   "done": false,
+   "actions": 40,
+   "steps": [],
+   "barriers": [
+    {
+     "step": 0,
+     "kind": "find",
+     "meant": null,
+     "think": "The ramp curves around the hill to the right.",
+     "see": "I'm on the ramp, wall on my right. 'The telescope is at the top of the hill.'",
+     "screen": "WORDS ON THE SCREEN:\n- 582\n- The Moon\n- ←↑↓→/WASD move · Space jump · E do it · V meow · C photo · Esc pause\n- 🦘\n- 🌊\n- 👃\n- 🐱\n- The telescope is at the top of the hill. Trace the new star picture.\n\nSOUNDS SINCE YOUR LAST TURN:\n- (none)",
+     "tries": "press v, turn left 85, hold w 4, hold w 4, hold w 2.5, turn left 30, hold w 2.5, turn left 40, hold w 2.5, turn right 35",
+     "picture": "moon-day-guest-step1.jpg",
+     "gate": [],
+     "holding": null,
+     "otherJob": null
+    }
+   ],
+   "pageErrors": [],
+   "error": null
   }
  ]
 }
