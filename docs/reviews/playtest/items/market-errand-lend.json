@@ -121,6 +121,42 @@
    ],
    "pageErrors": [],
    "error": null
+  },
+  {
+   "n": 5,
+   "date": "2026-12-11",
+   "wish": "Lend a paw",
+   "result": "stuck",
+   "stuck": [
+    0
+   ],
+   "why": "",
+   "done": false,
+   "actions": 60,
+   "steps": [],
+   "barriers": [
+    {
+     "step": 0,
+     "kind": "find",
+     "meant": null,
+     "think": "be friendly",
+     "see": "Sprout the white cat",
+     "screen": "WORDS ON THE SCREEN:\n- 702\n- The Market Square\n- ✓ Take 2 photos — 2/2\n- ○ Play with a yarn ball\n- The yarn ball is by the fountain bench. Bat it 4 times.\n- ✓ Dig up a treasure\n- You made a new cat friend +6 🐾\n- You met Sprout the roamer! ♡\n- ←↑↓→/WASD move · Space jump · E do it · V meow · C photo · Esc pause\n- 🦘\n- 🌊\n- 👃\n- 🐱\n\nPOP-UP MESSAGES THAT CAME AND WENT:\n- You made a new cat friend  +6 🐾\n\nSOUNDS SINCE YOUR LAST TURN:\n- a whisker ping (×2)\n- a chime\n- a cat meows",
+     "tries": "hold w 2.5, press c, click picture, click picture, press c, turn right 30, hold w 3, turn right 45, hold w 2.5, press e",
+     "picture": "market-errand-lend-step1-wish.jpg",
+     "gate": [
+      "market-pigeons"
+     ],
+     "holding": null,
+     "otherJob": null
+    }
+   ],
+   "pageErrors": [
+    "WrongDocumentError: The root document of this element is not valid for pointer lock.",
+    "WrongDocumentError: The root document of this element is not valid for pointer lock.",
+    "WrongDocumentError: The root document of this element is not valid for pointer lock."
+   ],
+   "error": null
   }
  ]
 }
