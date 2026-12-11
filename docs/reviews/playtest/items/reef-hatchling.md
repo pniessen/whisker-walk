@@ -61,3 +61,34 @@ Player actions: 71.
 - The player saw: The big gold sparkle is just in front, with something red under it.
 - Last tries: wait 4, wait 4, wait 4, wait 4, hold w+d 0.5, hold w+d 0.4, turn left 60, hold w 2.5, hold w 1, hold w 0.8
 - Picture: ![barrier 1](../pictures/reef-hatchling-step1.jpg)
+
+## Run 3, 2026-12-11: stuck
+
+Job watched: `reef-hatchling`. Player: claude-sonnet-5-5 with only the screen, its words and sound captions. The job was finished (blocked steps were moved on by the judge).
+
+Player actions: 87. 
+
+### Steps
+
+| Step | What it asks | Result | Actions |
+|---|---|---|---|
+| 1 | Find the trouble: walk up to whoever needs help, so the job starts | **BLOCKED** | 25 |
+| 2 | Go to the one who is calling or showing something. Meant: “Swim to the seaweed where the turtle looks.” | done unaided | 3 |
+| 3 | search. Meant: “Swim to each clump of seaweed to look.” | **BLOCKED** | 25 |
+| 4 | Follow it to where it goes. Meant: “Swim slowly after the little turtle.” | done unaided | 6 |
+| 5 | lead. Meant: “Swim to Sela. The little turtle follows.” | done after confusion | 24 |
+
+### Barriers
+
+#### Barrier 1: step 1, Find the trouble: walk up to whoever needs help, so the job starts
+- The player believed: Wait till it ends, then see if Marlo says something.
+- The player saw: Sparkly bubbles, party still going.
+- Last tries: hold d 0.7, hold w 0.5, hold w+d 0.4, press v, click Marlo has an errand, hold w 0.5, hold w+d 0.6, press e, wait 4, wait 4
+- Picture: ![barrier 1](../pictures/reef-hatchling-step1.jpg)
+
+#### Barrier 2: step 3, search
+- The game means the child to think: “Swim to each clump of seaweed to look.”
+- The player believed: Swim into the seaweed.
+- The player saw: Facing where the pin should be.
+- Last tries: hold w 2.2, hold w 2, hold w 1.5, hold w+a 1.2, turn left 30, hold w 1.3, turn left 55, hold w 1.2, turn left 90, hold w 1
+- Picture: ![barrier 2](../pictures/reef-hatchling-step3.jpg)

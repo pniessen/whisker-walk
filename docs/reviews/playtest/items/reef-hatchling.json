@@ -148,6 +148,80 @@
    ],
    "pageErrors": [],
    "error": null
+  },
+  {
+   "n": 3,
+   "date": "2026-12-11",
+   "result": "stuck",
+   "stuck": [
+    0,
+    2
+   ],
+   "why": "",
+   "done": true,
+   "actions": 87,
+   "steps": [
+    {
+     "step": 0,
+     "kind": "find",
+     "result": "blocked",
+     "actions": 25
+    },
+    {
+     "step": 1,
+     "kind": "listen",
+     "result": "unaided",
+     "actions": 3
+    },
+    {
+     "step": 2,
+     "kind": "search",
+     "result": "blocked",
+     "actions": 25
+    },
+    {
+     "step": 3,
+     "kind": "follow",
+     "result": "unaided",
+     "actions": 6
+    },
+    {
+     "step": 4,
+     "kind": "lead",
+     "result": "confused",
+     "actions": 24
+    }
+   ],
+   "barriers": [
+    {
+     "step": 0,
+     "kind": "find",
+     "meant": null,
+     "think": "Wait till it ends, then see if Marlo says something.",
+     "see": "Sparkly bubbles, party still going.",
+     "screen": "WORDS ON THE SCREEN:\n- 544\n- The Reef\n- ○ Play with a yarn ball\n- The yarn ball is on the open sand. Bat it 4 times.\n- ○ Dig up a treasure\n- ○ Take 2 photos — 0/2\n- ←↑↓→/WASD swim · hold Space to float up · E do it · V meow · C photo · Esc pause\n- Marlo’s errand of the day: go and see him.\n- 🦘\n- 🌊\n- 👃\n- 🐱\n\nSOUNDS SINCE YOUR LAST TURN:\n- bubbles (to your left)",
+     "tries": "hold d 0.7, hold w 0.5, hold w+d 0.4, press v, click Marlo has an errand, hold w 0.5, hold w+d 0.6, press e, wait 4, wait 4",
+     "picture": "reef-hatchling-step1.jpg",
+     "gate": [],
+     "holding": null,
+     "otherJob": null
+    },
+    {
+     "step": 2,
+     "kind": "search",
+     "meant": "Swim to each clump of seaweed to look.",
+     "think": "Swim into the seaweed.",
+     "see": "Facing where the pin should be.",
+     "screen": "WORDS ON THE SCREEN:\n- 562\n- The Reef\n- Sela keeps circling the kelp. Her little one is missing.\n- Swim to each clump of seaweed to look.\n- 🐢\n- ○\n- ○\n- ○\n- Ride the seal\n- ←↑↓→/WASD swim · hold Space to float up · E do it · V meow · C photo · Esc pause\n- 🦘\n- 🌊\n- 👃\n- 🐱\n\nSOUNDS SINCE YOUR LAST TURN:\n- a rattling noise (close, to your left)",
+     "tries": "hold w 2.2, hold w 2, hold w 1.5, hold w+a 1.2, turn left 30, hold w 1.3, turn left 55, hold w 1.2, turn left 90, hold w 1",
+     "picture": "reef-hatchling-step3.jpg",
+     "gate": [],
+     "holding": null,
+     "otherJob": null
+    }
+   ],
+   "pageErrors": [],
+   "error": null
   }
  ]
 }
