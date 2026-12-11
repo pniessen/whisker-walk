@@ -103,3 +103,32 @@ Player actions: 42.
 - Last tries: turn right 60, turn right 35, hold shift+w 2, hold shift+w 3, turn left 20, hold shift+w 4, hold w+a 0.6, hold shift+w 3, hold a 0.6, hold w 1
 - The cat was carrying: house-toymouse
 - Picture: ![barrier 1](../pictures/house-toymouse-step5-wish.jpg)
+
+## Run 5, 2026-12-11: stuck
+
+Job watched: `house-toymouse`. Player: claude-sonnet-5-5 with only the screen, its words and sound captions. The job was finished (blocked steps were moved on by the judge).
+
+The player's wish: “Mochi's toy mouse”.
+
+Player actions: 38. 
+
+### Steps
+
+| Step | What it asks | Result | Actions |
+|---|---|---|---|
+| 1 | Find the trouble: walk up to whoever needs help, so the job starts | done unaided | 1 |
+| 2 | Go to the one who is calling or showing something. Meant: “Go up the stairs after the kitten.” | done unaided | 3 |
+| 3 | Get up to it. Meant: “Go up to the attic. {Act} to climb.” | done unaided | 5 |
+| 4 | Pick the thing up, or take it where it belongs. Meant: “Go to the toy mouse and {act} to pick it up.” | done unaided | 3 |
+| 5 | Creep past without being seen. Meant: “Creep to Mochi while the dog looks away.” | **BLOCKED** | 25 |
+| 6 | Pick the thing up, or take it where it belongs. Meant: “Carry the mouse to Mochi on the rug.” | done unaided | skipped over |
+
+### Barriers
+
+#### Barrier 1: step 5, Creep past without being seen
+- The game means the child to think: “Creep to Mochi while the dog looks away.”
+- The player believed: Just a short step into the room, then watch.
+- The player saw: Doorway ahead.
+- Last tries: turn left 30, hold shift+w 3.5, hold shift+w 2.5, turn right 50, turn left 35, hold shift+w 3, hold a 0.5, hold shift+w 4, turn left 20, hold w 0.8
+- The cat was carrying: house-toymouse
+- Picture: ![barrier 1](../pictures/house-toymouse-step5-wish.jpg)

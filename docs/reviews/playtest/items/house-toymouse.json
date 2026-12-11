@@ -249,6 +249,73 @@
    ],
    "pageErrors": [],
    "error": null
+  },
+  {
+   "n": 5,
+   "date": "2026-12-11",
+   "wish": "Mochi's toy mouse",
+   "result": "stuck",
+   "stuck": [
+    4
+   ],
+   "why": "",
+   "done": true,
+   "actions": 38,
+   "steps": [
+    {
+     "step": 0,
+     "kind": "find",
+     "result": "unaided",
+     "actions": 1
+    },
+    {
+     "step": 1,
+     "kind": "listen",
+     "result": "unaided",
+     "actions": 3
+    },
+    {
+     "step": 2,
+     "kind": "reach",
+     "result": "unaided",
+     "actions": 5
+    },
+    {
+     "step": 3,
+     "kind": "carry",
+     "result": "unaided",
+     "actions": 3
+    },
+    {
+     "step": 4,
+     "kind": "sneak",
+     "result": "blocked",
+     "actions": 25
+    },
+    {
+     "step": 5,
+     "kind": "carry",
+     "result": "unaided",
+     "actions": 0
+    }
+   ],
+   "barriers": [
+    {
+     "step": 4,
+     "kind": "sneak",
+     "meant": "Creep to Mochi while the dog looks away.",
+     "think": "Just a short step into the room, then watch.",
+     "see": "Doorway ahead.",
+     "screen": "WORDS ON THE SCREEN:\n- 551\n- The Old House\n- Mochi lost her toy mouse, and she will not nap without it.\n- Creep to Mochi while the dog looks away.\n- 👂\n- 🧗\n- 🐭\n- ○\n- ○\n- E — put the toy mouse down\n- ←↑↓→/WASD move · Space jump · E do it · V meow · C photo · Esc pause\n- 🦘\n- 🌊\n- 👃\n- 🐱\n\nSOUNDS SINCE YOUR LAST TURN:\n- a thump-thump (to your right)\n- a small mew (close, to your right)\n- a creak",
+     "tries": "turn left 30, hold shift+w 3.5, hold shift+w 2.5, turn right 50, turn left 35, hold shift+w 3, hold a 0.5, hold shift+w 4, turn left 20, hold w 0.8",
+     "picture": "house-toymouse-step5-wish.jpg",
+     "gate": [],
+     "holding": "house-toymouse",
+     "otherJob": null
+    }
+   ],
+   "pageErrors": [],
+   "error": null
   }
  ]
 }
