@@ -13,7 +13,6 @@
  "src/borderposts.js": 16,
  "src/camzoom.js": 44,
  "src/carry.js": 15,
- "src/carryables.js": 30,
  "src/cat/scarmesh.js": 1,
  "src/catcam.js": 11,
  "src/catcodes.js": 8,
@@ -98,7 +97,6 @@
  "src/gamepadnavcore.js": 16,
  "src/gardenseeds.js": 4,
  "src/gatecross.js": 11,
- "src/gateways.js": 33,
  "src/giftevents.js": 12,
  "src/gifts.js": 20,
  "src/goals.js": 13,
@@ -523,7 +521,6 @@
  "src/world/treehousewingparts.js": 2,
  "src/world/treehousewingplan.js": 2,
  "src/world/treeshow.js": 3,
- "src/world/tunnelend.js": 32,
  "src/world/water.js": 1,
  "src/worldmap.js": 20
 }
