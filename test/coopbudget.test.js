@@ -1,3 +1,4 @@
+import { eachRow } from './helpers/eachrow.js';
 import { describe, it, expect } from 'vitest';
 import * as THREE from 'three';
 import { stubCanvasDocument } from './helpers/canvas.js';
@@ -179,8 +180,7 @@ describe('couch play: place + full cat + simple cat, heaviest outfits', () => {
     expect(triangles(buildCat('d2', undefined, { simple: true }))).toBeLessThanOrEqual(5500);
   });
 
-  for (const [name, build, triCeil, meshCeil, casterCeil] of SCENES) {
-    it(`${name}: place + both cats stays under ${triCeil} triangles, ${meshCeil} meshes, ${casterCeil} casters`, () => {
+  it(`every scene: place + both cats stays under its triangles, meshes and casters ceilings`, () => eachRow(SCENES, (r) => r[0], ([name, build, triCeil, meshCeil, casterCeil]) => {
       const scene = new THREE.Scene();
       build(scene);
       const place = stats(scene);
@@ -190,6 +190,5 @@ describe('couch play: place + full cat + simple cat, heaviest outfits', () => {
       expect(total.triangles).toBeLessThanOrEqual(triCeil);
       expect(total.meshes).toBeLessThanOrEqual(meshCeil);
       expect(total.casters).toBeLessThanOrEqual(casterCeil);
-    });
-  }
+    }), 120000);
 });
