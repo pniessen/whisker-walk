@@ -85,3 +85,26 @@ Player actions: 60.
 - Last tries: turn right 45, hold w 3, hold w+a 1.8, turn left 35, hold w 1.3, turn left 80, turn left 12, hold w 3, wait 4, turn right 180
 - The judge could not move the game past this step.
 - Picture: ![barrier 1](../pictures/story-crystal-deep-step1-wish.jpg)
+
+## Run 5, 2026-12-11: stuck
+
+Job watched: `story-crystal-deep`. Player: claude-sonnet-5-5 with only the screen, its words and sound captions. The job was NOT finished.
+
+The player's wish: “The Echo Deep”.
+
+Player actions: 60. 
+
+### Steps
+
+| Step | What it asks | Result | Actions |
+|---|---|---|---|
+| 1 | Find the trouble: walk up to whoever needs help, so the job starts | not finished when the session ended | 60 |
+
+### Barriers
+
+#### Barrier 1: step 1, Find the trouble: walk up to whoever needs help, so the job starts
+- The player believed: Lumi should be somewhere in the middle. Face back into the cave.
+- The player saw: I am at a corner of the cave. Lumi is not here.
+- Last tries: hold w 3.5, hold w+d 1.2, hold w 1.8, turn left 100, turn left 12, hold w 1.5, hold a 0.7, hold w 1.4, hold w+d 1, turn right 175
+- The judge could not move the game past this step.
+- Picture: ![barrier 1](../pictures/story-crystal-deep-step1-wish.jpg)

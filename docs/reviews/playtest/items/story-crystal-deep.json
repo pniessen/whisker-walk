@@ -117,6 +117,36 @@
    ],
    "pageErrors": [],
    "error": null
+  },
+  {
+   "n": 5,
+   "date": "2026-12-11",
+   "wish": "The Echo Deep",
+   "result": "stuck",
+   "stuck": [
+    0
+   ],
+   "why": "",
+   "done": false,
+   "actions": 60,
+   "steps": [],
+   "barriers": [
+    {
+     "step": 0,
+     "kind": "find",
+     "meant": null,
+     "think": "Lumi should be somewhere in the middle. Face back into the cave.",
+     "see": "I am at a corner of the cave. Lumi is not here.",
+     "screen": "WORDS ON THE SCREEN:\n- 603\n- The Crystal Cave\n- ✓ Visit 2 special places — 2/2\n- ○ Play with a yarn ball\n- The yarn ball is on the smooth stone. Bat it 4 times.\n- ○ Dig up a treasure\n- ←↑↓→/WASD move · Space jump · E do it · V meow · C photo · Esc pause\n- Lumi’s errand of the day: go and see her.\n- 🦘\n- 🌊\n- 👃\n- 🐱\n\nSOUNDS SINCE YOUR LAST TURN:\n- a whisker ping (×2)",
+     "tries": "hold w 3.5, hold w+d 1.2, hold w 1.8, turn left 100, turn left 12, hold w 1.5, hold a 0.7, hold w 1.4, hold w+d 1, turn right 175",
+     "picture": "story-crystal-deep-step1-wish.jpg",
+     "gate": [],
+     "holding": null,
+     "otherJob": null
+    }
+   ],
+   "pageErrors": [],
+   "error": null
   }
  ]
 }
