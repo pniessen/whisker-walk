@@ -1,0 +1,65 @@
+{
+ "id": "fair-juggler",
+ "runs": [
+  {
+   "n": 1,
+   "date": "2026-12-11",
+   "result": "stuck",
+   "stuck": [
+    2
+   ],
+   "why": "",
+   "done": true,
+   "actions": 63,
+   "steps": [
+    {
+     "step": 0,
+     "kind": "find",
+     "result": "unaided",
+     "actions": 1
+    },
+    {
+     "step": 1,
+     "kind": "listen",
+     "result": "unaided",
+     "actions": 2
+    },
+    {
+     "step": 2,
+     "kind": "search",
+     "result": "blocked",
+     "actions": 25
+    },
+    {
+     "step": 3,
+     "kind": "reach",
+     "result": "confused",
+     "actions": 18
+    },
+    {
+     "step": 4,
+     "kind": "carry",
+     "result": "confused",
+     "actions": 13
+    }
+   ],
+   "barriers": [
+    {
+     "step": 2,
+     "kind": "search",
+     "meant": "Walk to both glittering pins in the grass.",
+     "think": "The juggler lost the pins, so maybe he wants them back.",
+     "see": "I heard a found-it chime. I am holding a pin. The juggler is behind me.",
+     "screen": "WORDS ON THE SCREEN:\n- 517\n- The Fairground\n- The juggler's pins flew everywhere, and the show starts soon.\n- Walk to both glittering pins in the grass.\n- 🤹\n- ○\n- ○\n- ○\n- E — put the juggling pin down\n- ←↑↓→/WASD move · Space jump · E do it · V meow · C photo · Esc pause\n- 🦘\n- 🌊\n- 👃\n- 🐱\n\nSOUNDS SINCE YOUR LAST TURN:\n- a soft chime (close, ahead or behind)\n- a ride bell",
+     "tries": "press e, turn right 150, turn right 15, hold w 1.5, hold d 0.5, turn right 180, turn right 12, hold w 1.5, press e, turn right 180",
+     "picture": "fair-juggler-step3.jpg",
+     "gate": [],
+     "holding": "fair-pin-1",
+     "otherJob": null
+    }
+   ],
+   "pageErrors": [],
+   "error": null
+  }
+ ]
+}
