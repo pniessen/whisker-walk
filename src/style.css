@@ -90,7 +90,7 @@ body.touch-mode .hud-area { font-size: 0.82rem; padding: 2px 8px; }
 }
 /* 48px under the top row, which rides the safe-area inset (a standalone PWA). */
 .hud-goals {
-  position: absolute; top: calc(max(16px, env(safe-area-inset-top)) + 48px); left: max(16px, env(safe-area-inset-left));
+  position: absolute; z-index: 2; top: calc(max(16px, env(safe-area-inset-top)) + 48px); left: max(16px, env(safe-area-inset-left));
   background: rgba(20,26,38,0.7); border-radius: 10px; padding: 8px 12px;
   font-size: 14px; display: flex; flex-direction: column; gap: 3px;
   max-width: 300px; text-shadow: 0 1px 1px rgba(0,0,0,0.6);
@@ -241,7 +241,7 @@ body.touch-mode .hud-hint.chip { margin: 0; width: fit-content; max-width: calc(
    the fight challenge pill is up (two 48px buttons, ~100px tall, same bottom
    96px) the toasts rise to 210px. Touch overrides both further down. */
 .hud-toasts {
-  position: absolute; bottom: 146px; left: 50%; transform: translateX(-50%);
+  position: absolute; bottom: 146px; z-index: 2; left: 50%; transform: translateX(-50%);
   display: flex; flex-direction: column; align-items: center; gap: 6px;
 }
 #hud.fight-asking .hud-toasts { bottom: 210px; }
@@ -839,7 +839,7 @@ html:not(.tv) body.touch-mode .settings-section input[type="range"]::-moz-range-
 }
 .wt-code-input { text-transform: uppercase; width: 5em; letter-spacing: 0.1em; }
 /* Every code box has a visible name above it (not just a placeholder). */
-.code-field { display: flex; flex-direction: column; align-items: flex-start; gap: 4px; }
+.code-field { display: flex; flex-direction: column; align-items: flex-start; gap: 4px; } .code-field > div { max-width: 100%; }
 .code-label { display: block; font-size: 0.95rem; font-weight: 700; color: #e4ebf5; margin: 6px 0 2px; }
 .friend-code-share { margin: 4px 0 8px; }
 /* Placeholders at least 4.5:1 on their field (the browser's grey was ~2.1:1). */
@@ -882,7 +882,7 @@ html:not(.tv) body.touch-mode .settings-section input[type="range"]::-moz-range-
 .catlogin-more-body { display: flex; flex-direction: column; align-items: flex-start; gap: 8px; }
 /* Unlink on its own row, well away from Sync now (it asks first, too). */
 .sync-unlink-row { margin-top: 22px; }
-.sync-code-input { text-transform: uppercase; width: 14em; letter-spacing: 0.04em; }
+.sync-code-input { text-transform: uppercase; width: 19em; max-width: 100%; min-width: 0; box-sizing: border-box; letter-spacing: 0.04em; min-height: 44px; padding: 8px 14px; border: 1px solid rgba(255,255,255,0.25); border-radius: 999px; background: rgba(255,255,255,0.1); color: #fff; font-family: inherit; font-size: 16px; }.sync-code-input::placeholder { letter-spacing: 0; }
 .sync-code-big { display: flex; flex-direction: column; align-items: flex-start; gap: 8px; }
 .sync-code-value { font-size: 1.5rem; font-weight: 700; color: #f2c14e; letter-spacing: 0.03em; }
 .sync-compare { display: grid; grid-template-columns: 1fr 1fr; gap: 16px; margin-bottom: 10px; }
@@ -1012,7 +1012,7 @@ body:has(#overlay:not(.hidden) .cross-card) #hud-prompt { display: none; }
 .summary-card .primary {
   background: #e7a9a0; color: #1c2431; border: 0; border-radius: 999px;
   font: inherit; font-weight: 700; font-size: 1.1rem; padding: 12px 36px;
-  min-height: 48px; min-width: 200px; cursor: pointer; position: sticky; bottom: 12px; box-shadow: 0 0 0 10px #223047; /* stays in view when a long summary scrolls */
+  min-height: 48px; min-width: 200px; cursor: pointer; /* in its own row under the words: ui/summarycard.css */
 }
 .summary-card .primary:hover { filter: brightness(1.08); }
 .record-banner { background: #f2c14e; color: #3a2a10; font-weight: 700;
@@ -1066,7 +1066,7 @@ body:has(#overlay:not(.hidden) .cross-card) #hud-prompt { display: none; }
      margin) keeps the content in. */
   .summary-card {
     padding: 16px 4vw;
-    overflow-y: auto; gap: 10px;
+    gap: 10px;
   }
   .summary-card h1 { font-size: 1.7rem; }
   /* Two by two on a phone; a Market walk's fifth tile (the goals) across the bottom. */
@@ -1200,7 +1200,7 @@ body.touch-mode .chat-tray {
 #splash { position: fixed; inset: 0; z-index: 50; display: flex; align-items: center;
   justify-content: center; background: #1c2431; transition: opacity 0.6s ease; }
 #splash.hide { opacity: 0; pointer-events: none; }
-.splash-inner { text-align: center; }
+.splash-inner { text-align: center; } #splash.flat-pending .splash-inner { visibility: hidden; } /* ?splash=flat: the drawn logo (flat.css) replaces it without a jump */
 .splash-inner svg { width: min(52vw, 220px); height: auto; display: block; margin: 0 auto; }
 .splash-word { margin-top: 10px; color: #f1e0c2; font-family: Avenir, 'Nunito', sans-serif;
   font-weight: 700; font-size: 1.7rem; letter-spacing: 0.02em; }
@@ -1618,7 +1618,7 @@ p.colony-empty, .colony-full { font-size: 0.9rem; color: #c0ccdd; margin: 8px 0;
 .dr-pick.on { outline: 2px solid var(--gold); }
 /* Try on and Unlock stay well apart: a thumb aiming at one never lands on the other */
 .dr-pick.locked { gap: 12px; }
-.dr-pick.locked .act { color: var(--muted); font-weight: 400; }
+.dr-pick.locked .act { color: #a9b6cc; font-weight: 400; }
 .dr-pick.prize-surprise { justify-content: center; font-size: 11px; color: var(--cream);
   background: linear-gradient(135deg, var(--panel), #3a2a4a); border: 1px dashed var(--cream); cursor: default; }
 .dr-pick.prize-surprise .gift { font-size: 30px; line-height: 1.1; }
@@ -1857,18 +1857,25 @@ p.colony-empty, .colony-full { font-size: 0.9rem; color: #c0ccdd; margin: 8px 0;
    renderWorldMapHtml): her board and the street places in one SVG that pans
    and pinch-zooms by its viewBox (ui/mappan.js), the zoom buttons at its top
    right and a place's pop-up card over its bottom edge.
-   The map takes the height left on the screen under the sheet's header, at
-   every size: homebase.js marks the sheet hb-sheet-map, which makes it one
+   The map takes the height left on the screen under one row (Back and the
+   title), at every size: homerender.js marks the sheet hb-sheet-map, one
    screen tall and a column, and the map's frame takes the rest, never less
    than 260 px (then the page scrolls). The pan fits the whole world in that
    box (contain); what is left round it is more map (the paper and the sea run
    on past the world), never the page behind. */
 .homebase-scroll.hb-sheet-map { height: 100%; }
+.homebase-scroll.hb-sheet.hb-sheet-map { padding-top: max(12px, env(safe-area-inset-top)); padding-bottom: max(8px, env(safe-area-inset-bottom)); }
+.hb-sheet-map .hb-sheet-head { align-items: center; justify-content: flex-start; margin-bottom: 8px; }
+.hb-sheet.hb-sheet-map .hb-back { margin-bottom: 0; }
+#homebase .hb-sheet-map .hb-sheet-head h2 { margin: 0; font-size: 1.35rem; color: #f1e0c2; }
 .hb-sheet-map .hb-places, .hb-sheet-map .hb-places > .dr-where { display: flex; flex-direction: column; flex: 1 1 auto; }
 #homebase .hb-sheet-map .hb-places { margin-bottom: 0; }
 .hb-sheet-map .wm-frame { flex: 1 1 auto; min-height: 260px; margin: 0; }
 .wm-frame { position: relative; margin: 0 0 12px; }
-.wm-hint { margin: 0 0 8px; padding: 6px 12px; border-radius: 12px; background: rgba(241, 224, 194, .12); color: inherit; font-size: .9rem; line-height: 1.35; }
+/* the first-time line lies over the map's foot, so it costs the map no height */
+.hb-places .dr-where { position: relative; }
+.hb-places .dr-where:has(.wm-card) .wm-hint { display: none; }
+.wm-hint { position: absolute; z-index: 1; left: 8px; right: 8px; bottom: 8px; pointer-events: none; margin: 0; padding: 6px 12px; border-radius: 12px; background: rgba(28, 36, 49, .92); color: #f1e0c2; font-size: .9rem; line-height: 1.35; }
 .territory-map.world-map { position: absolute; inset: 0; width: 100%; height: 100%; max-width: none; margin: 0; border-radius: 12px;
   background: #d4e3b1; /* the meadow, before the pan first fits the view */
   /* the finger pans and pinches the map, never the page (else the browser
@@ -2063,7 +2070,7 @@ p.colony-empty, .colony-full { font-size: 0.9rem; color: #c0ccdd; margin: 8px 0;
 
 /* the Menu: the stats line, six big kid tiles (My den last), a slim Sound &
    controls row, one quiet For grown-ups door */
-#homebase .hb-menu h2, #homebase .hb-places h2, #homebase .hb-grownups h2 { font-size: 1.5rem; color: #f1e0c2; margin-bottom: 8px; }
+#homebase .hb-menu h2, #homebase .hb-grownups h2 { font-size: 1.5rem; color: #f1e0c2; margin-bottom: 8px; }
 .hb-menu-stats { display: flex; flex-wrap: wrap; gap: 6px 16px; margin: 0 0 16px; font-size: 14px; color: #f1e0c2; opacity: .9; }
 .hb-tiles { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 12px; }
 /* six columns so five tiles fill the grid: 2+2+2, then 3+3 (no hole) */
@@ -2104,9 +2111,9 @@ p.colony-empty, .colony-full { font-size: 0.9rem; color: #c0ccdd; margin: 8px 0;
   .hb-tile { min-height: 96px; }
 }
 
-/* Change place: the clan in one line, the map, more places and the den */
+/* Change place: the map */
 .hb-places { color: #f1e0c2; }
-/* Day / Dusk at the top: one switch drawn as two halves, the chosen one lit;
+/* Day / Dusk, at the top of Settings (as is her clan's line, .hb-pick-*): one switch drawn as two halves, the chosen one lit;
    greyed (with why) while the Glow Collar is off */
 .hb-dusk { display: flex; flex-wrap: wrap; align-items: center; gap: 6px 12px; margin: 0 0 14px; }
 .hb-dusk-switch { position: relative; display: inline-flex; gap: 2px; padding: 3px; border: 1.5px solid #5b6c88; border-radius: 999px; cursor: pointer; }
@@ -2154,14 +2161,14 @@ button.hb-next-line:hover, button.hb-next-line:focus-visible { background: rgba(
 button.hb-pick-line { width: 100%; min-height: 48px; padding: 10px 16px; border: 1.5px solid #5b6c88; border-radius: 16px;
   background: #2c3d58; color: #f1e0c2; font: inherit; font-size: 15px; text-align: left; cursor: pointer; }
 .hb-pick-line .hb-pick-change { margin-left: auto; color: #f2c14e; white-space: nowrap; }
-.dr-where .hb-pick-choose { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 6px 14px; width: 100%;
+.hb-pick-choose { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 6px 14px; width: 100%;
   margin: 0 0 14px; padding: 12px 16px; min-height: 48px; border: 2px solid #f2c14e; border-radius: 16px;
   background: #2c3d58; color: #f1e0c2; font: inherit; font-size: 15px; text-align: left; cursor: pointer; }
-.dr-where .hb-pick-choose b { color: #f2c14e; }
+.hb-pick-choose b { color: #f2c14e; }
 .dr-building .hb-menu-btn { display: none; } /* no door out of the builder */
 .join-moment-card:focus { outline: none; }
 .hb-places .dr-label { color: #f1e0c2; }
-/* Clan Edition: one column, the clan line over the world map at full width
+/* Clan Edition: one column, the world map at full width
    (the map is every place now: no picture cards beside it), .hb-sheet-map above */
 @media (min-width: 900px) {
   .hb-places .dr-where > .dr-places { grid-template-columns: 1fr 1fr; }
@@ -2829,13 +2836,13 @@ html.phone body.touch-mode { --map-size: 88px; }
 html.phone body.touch-mode .hud-map { width: auto; align-items: flex-end; }
 html.phone body.touch-mode .hud-area { font-size: 0.74rem; padding: 1px 7px; }
 html.phone .toast { padding: 4px 12px; position: relative; }
-html.phone .toast::before { content: ""; position: absolute; inset: -8px 0; } /* 44 px to tap, 28 px to see */
+html.phone .toast { border-block: 10px solid transparent; margin-block: -10px; background-clip: padding-box; border-radius: 10px / 20px; } /* 44 px to tap, 26 to see (the clamp would cut a ::before off) */
 html.phone .toast[data-more]:not([data-more=""])::after { content: "+" attr(data-more); margin-left: 8px; padding: 0 6px; border-radius: 999px; background: rgba(255,255,255,0.22); font-size: 0.8em; font-weight: 700; }
 html.phone body.touch-mode .hud-objective { padding: 3px 12px; }
 html.phone #hud:not(.lesson-on) .hud-hint:not(.chip) { font-size: 15px; line-height: 1.2; padding: 4px 10px; gap: 8px; border-radius: 14px; }
 html.phone #hud:not(.lesson-on) .hud-hint:not(.chip) .hud-hint-pic { font-size: 18px; }
 html.phone #hud:not(.lesson-on) .hud-goals { pointer-events: auto; cursor: pointer; outline: none; padding: 4px 10px; }
-html.phone #hud:not(.lesson-on) .hud-goals:not(:focus)::before { content: ""; position: absolute; inset: -8px; } /* a 44 px hit area round the small pill */
+html.phone #hud:not(.lesson-on) .hud-goals:not(:focus)::before { content: ""; position: absolute; inset: -10px -8px -8px; } /* a 44 px hit area round the small pill */
 html.phone #hud:not(.lesson-on) .hud-goals:not(:focus) .goal-how { display: none; }
 html.phone #hud:not(.lesson-on) .hud-goals:not(:focus):has(.goal.next) .goal:not(.next) { display: none; }
 html.phone #hud:not(.lesson-on) .hud-goals:not(:focus) .goal.next::after { content: " \25BE"; opacity: 0.7; }
@@ -2939,18 +2946,9 @@ html.phone .hud-badge-more { font-size: 12px; }
   /* Dress up: the place line would cost the wardrobe a row; home shows the place */
   .dr-view-wardrobe .dr-dock .where { display: none; }
 
-  /* Change place's world map: the header in less room, so the map gets more
-     of the screen. The title is for screen readers only; Day / Dusk and the
-     clan line share one row, the map under them. A place's card stands at
-     the map's left, top to bottom (a small picture), clear of the zoom
-     buttons at its right, so its Go here is always on screen. */
-  .hb-sheet-map #hb-places-title { position: absolute; width: 1px; height: 1px; margin: -1px; padding: 0; overflow: hidden;
-    clip: rect(0 0 0 0); clip-path: inset(50%); border: 0; white-space: nowrap; }
-  .hb-sheet-map .hb-places { display: grid; grid-template-columns: auto minmax(0, 1fr); grid-template-rows: auto minmax(0, 1fr); column-gap: 12px; row-gap: 8px; }
-  .hb-sheet-map .hb-places > .dr-where { display: contents; }
-  .hb-sheet-map .hb-dusk, .hb-sheet-map .hb-pick-line, .hb-sheet-map .hb-pick-choose { margin: 0; }
-  .hb-sheet-map .wm-frame { grid-column: 1 / -1; }
-  .homebase-scroll.hb-sheet-map { padding-bottom: max(8px, env(safe-area-inset-bottom)); }
+  /* Change place's world map: a place's card stands at the map's left, top to
+     bottom (a small picture), clear of the zoom buttons at its right, so its
+     Go here is always on screen. */
   .wm-card { top: 8px; bottom: 8px; left: 8px; right: auto; width: min(320px, 55%); max-height: none; }
   .wm-card-pic { max-height: 64px; }
 
@@ -2970,7 +2968,7 @@ html.phone .hud-badge-more { font-size: 12px; }
   .hb-sheet-dock .where { flex: 0 1 auto; min-width: 0; }
   .hb-sheet-dock #btn-start { min-height: 48px; padding: 8px 22px; }
   /* the Menu: four tiles to a row, so the Sound & controls row and the grown-ups door are close */
-  #homebase .hb-menu h2, #homebase .hb-places h2 { font-size: 1.25rem; margin-bottom: 4px; }
+  #homebase .hb-menu h2 { font-size: 1.25rem; margin-bottom: 4px; }
   .hb-menu-stats { margin-bottom: 10px; }
   .hb-tiles { display: flex; flex-wrap: wrap; gap: 10px; }
   .hb-tile { flex: 1 1 22%; min-height: 76px; padding: 8px 10px; gap: 2px; }

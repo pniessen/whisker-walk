@@ -1,0 +1,221 @@
+<!doctype html>
+<meta charset="utf-8">
+<title>Cat ski area mock-ups (the real Snowville build plus placeholder hill shapes)</title>
+<style>
+  html,body{margin:0;background:#fff;font-family:system-ui,sans-serif}
+  canvas{display:block}
+  #hud,#cap,#plan{position:fixed;left:0;top:0}
+  #cap{top:auto;bottom:8px;left:10px;background:#fffd;padding:3px 8px;border-radius:6px;font-size:12px;color:#233;max-width:92%}
+  #hud div{position:fixed;background:#fffd;border-radius:14px;padding:7px 12px;color:#234;font-size:15px;font-weight:600}
+</style>
+<body>
+<canvas id="plan" width="960" height="720"></canvas>
+<div id="hud"></div>
+<div id="cap"></div>
+<!-- Serve with `npx vite` and shoot with scripts/record-page.mjs --shots plan,hill,lift,trail (960x720) and --shots phone (844x390). Design pictures only: nothing here ships. -->
+<script type="module">
+import * as THREE from 'three';
+import { loadSnowvilleStages } from '/src/world/snowvillestages.js';
+import { build } from '/src/world/snowville.js';
+import { buildCat } from '/src/cat/model.js';
+import { animateCat } from '/src/cat/animator.js';
+import { buildSpot } from '/src/people/figure.js';
+
+// ---- the plan's numbers (the design doc's section 3 is this list) ---------------------------------------------
+const smooth = (t) => (t <= 0 ? 0 : t >= 1 ? 1 : t * t * (3 - 2 * t));
+const hillY = (z) => 11 * smooth((-z - 44) / 48); // base flat to z -44, summit flat from z -92: steepest grade 0.34
+const TRAILS = {
+  bunny: { name: 'Bunny Run', col: '#2f9e55', pts: [[20.4,-27.4],[18.6,-24.4],[16,-21.4],[13.8,-18.4],[11.8,-15.4],[11.4,-12.4],[12.6,-9.8],[13,-8.4]] },
+  meadow: { name: 'Meadow Way', col: '#2f9e55', pts: [[2,-93],[-14,-90],[-29,-82],[-31,-73],[-19,-66],[-30,-57],[-24,-48],[-8,-44]] },
+  fir: { name: 'Fir Twist', col: '#2b6fd4', pts: [[9,-93],[18,-87],[12,-80],[23,-73],[13,-65],[24,-58],[13,-50],[11,-44]] },
+  hop: { name: 'Hop Hill', col: '#d6483c', pts: [[12,-94],[28,-92],[35,-82],[33,-68],[34,-55],[24,-45],[15,-42]] },
+};
+const LIFT = { x: 4, z0: -43, z1: -91, towers: [-53, -65, -77] };
+const LODGE = [-13, -40], BOARD = [-5, -38.5], SNOWCATS = [[-12,-76,0.9],[27,-40,-2.2]];
+const FIRS = [[-37,-50],[-36,-62],[-38,-70],[-37,-88],[-24,-76],[-17,-80],[-11,-56],[-16,-50],[-4,-60],[-5,-72],[-3,-84],[-22,-95],[-31,-94],[19,-75],[18,-61],[28,-65],[27,-79],[22,-95],[31,-97],[39,-92],[39,-75],[39,-60],[38,-46],[-38,-40],[30,-48],[-13,-97],[16,-98]];
+
+const q = (id) => document.getElementById(id);
+const W = innerWidth, H = innerHeight;
+const renderer = new THREE.WebGLRenderer({ antialias: true, preserveDrawingBuffer: true });
+renderer.setSize(W, H); renderer.setPixelRatio(1);
+renderer.outputColorSpace = THREE.SRGBColorSpace;
+document.body.prepend(renderer.domElement);
+
+await loadSnowvilleStages();
+const scene = new THREE.Scene();
+const area = build(scene, {});
+scene.traverse((o) => { if (o.name === 'snowville:ridge') o.visible = false; });
+// the design's "tree gap": with the ski hill on, what stands along the north edge (north of z -27) moves back. Here those triangles are simply left out.
+scene.updateMatrixWorld(true);
+scene.traverse((o) => {
+  if (!o.isMesh || o.userData.ground || o.isInstancedMesh) return;
+  const g = o.geometry.index ? o.geometry.toNonIndexed() : o.geometry.clone(), pos = g.attributes.position, keep = [], v = new THREE.Vector3();
+  for (let i = 0; i + 2 < pos.count; i += 3) { let z = 0; for (let j = 0; j < 3; j++) z += v.fromBufferAttribute(pos, i + j).applyMatrix4(o.matrixWorld).z / 3; if (z > -27) keep.push(i, i + 1, i + 2); }
+  for (const [name, a] of Object.entries(g.attributes)) { const out = new a.array.constructor(keep.length * a.itemSize); keep.forEach((from, to) => out.set(a.array.subarray(from * a.itemSize, (from + 1) * a.itemSize), to * a.itemSize)); g.setAttribute(name, new THREE.BufferAttribute(out, a.itemSize, a.normalized)); }
+  o.geometry = g;
+});
+const L = area.duskLight;
+scene.add(new THREE.HemisphereLight(L.hemiSky, 0xb9c4d8, 1.7));
+const sun = new THREE.DirectionalLight(L.sunColor, 1.5); sun.position.set(-30, 40, 20); scene.add(sun);
+scene.fog.near = 30; scene.fog.far = 170; // proposed for this view: today's haze ends at 120 and would half hide the summit
+
+const hill = new THREE.Group(); scene.add(hill);
+const mats = new Map();
+const mat = (c) => { if (!mats.has(c)) mats.set(c, new THREE.MeshLambertMaterial({ color: c, side: THREE.DoubleSide })); return mats.get(c); };
+const add = (geo, c, x = 0, y = 0, z = 0, parent = hill) => { const m = new THREE.Mesh(geo, mat(c)); m.position.set(x, y, z); parent.add(m); return m; };
+const box = (w, h, d, c, x, y, z, p) => add(new THREE.BoxGeometry(w, h, d), c, x, y, z, p);
+
+// the snow bank itself
+{
+  const g = new THREE.PlaneGeometry(150, 74, 60, 37); g.rotateX(-Math.PI / 2); g.translate(0, 0, -73);
+  const p = g.attributes.position;
+  for (let i = 0; i < p.count; i++) { const x = p.getX(i), z = p.getZ(i); const side = Math.max(0, Math.abs(x) - 40) * 0.12; p.setY(i, hillY(z) + 0.03 + side + 0.1 * Math.sin(x * 0.31) * Math.cos(z * 0.23)); }
+  g.computeVertexNormals(); add(g, 0xe3ebf6);
+}
+// the far peaks, moved back
+for (const [x, z, r, h] of [[-62,-122,26,30],[-24,-132,30,40],[16,-126,24,28],[52,-124,30,36],[80,-100,20,24],[-82,-96,20,22]]) {
+  add(new THREE.ConeGeometry(r, h, 7), 0xa9bcd8, x, h / 2 + 2, z); add(new THREE.ConeGeometry(r * 0.38, h * 0.38, 7), 0xf4f7fc, x, h * 0.81 + 2.3, z);
+}
+const fir = (x, z, s = 1) => { const y = hillY(z); add(new THREE.CylinderGeometry(0.18 * s, 0.22 * s, 1, 6), 0x7a5533, x, y + 0.4, z); for (let i = 0; i < 3; i++) add(new THREE.ConeGeometry((1.5 - i * 0.35) * s, 1.7 * s, 7), i === 2 ? 0xdfe9f2 : 0x2f6a50, x, y + (1.5 + i * 0.95) * s, z); };
+FIRS.forEach(([x, z], i) => fir(x, z, 1 + (i % 3) * 0.2));
+
+// trails: a packed ribbon and little poles in the trail's colour
+const curveOf = (t) => new THREE.CatmullRomCurve3(t.pts.map(([x, z]) => new THREE.Vector3(x, 0, z)));
+function ribbon(t) {
+  const c = curveOf(t), n = 80, pos = [], idx = [];
+  for (let i = 0; i <= n; i++) { const p = c.getPoint(i / n), d = c.getTangent(i / n); for (const s of [-1, 1]) { const x = p.x - d.z * 2 * s, z = p.z + d.x * 2 * s; pos.push(x, hillY(z) + (z < -36 ? 0.22 : 0.16), z); } if (i < n) { const k = i * 2; idx.push(k, k + 2, k + 1, k + 1, k + 2, k + 3); } }
+  const g = new THREE.BufferGeometry(); g.setAttribute('position', new THREE.Float32BufferAttribute(pos, 3)); g.setIndex(idx); g.computeVertexNormals(); add(g, 0xc9d9ef);
+  if (t === TRAILS.bunny) return;
+  for (let i = 3; i < n; i += 6) { const p = c.getPoint(i / n), d = c.getTangent(i / n); for (const s of [-1, 1]) { const x = p.x - d.z * 2.4 * s, z = p.z + d.x * 2.4 * s; add(new THREE.CylinderGeometry(0.06, 0.06, 0.9, 5), 0x6b4a30, x, hillY(z) + 0.65, z); box(0.34, 0.26, 0.06, t.col, x, hillY(z) + 1.15, z); } }
+}
+Object.values(TRAILS).forEach(ribbon);
+
+// two gates of flags on the blue, and the red's bumps and tiny jump
+const gate = (x, z, c) => { for (const s of [-0.9, 0.9]) { add(new THREE.CylinderGeometry(0.05, 0.05, 1.2, 5), 0x6b4a30, x + s, hillY(z) + 0.8, z); box(0.45, 0.32, 0.05, c, x + s - Math.sign(s) * 0.2, hillY(z) + 1.28, z); } };
+gate(16.5, -83.5, 0xffc93c); gate(18.5, -69, 0xffc93c); gate(19, -54, 0xffc93c);
+for (const z of [-79, -75, -71]) { const m = add(new THREE.SphereGeometry(1.2, 10, 6), 0xeef3fb, 34, hillY(z), z); m.scale.set(1.3, 0.35, 0.8); }
+{ const r = box(3, 0.2, 2.2, 0xeef3fb, 33.4, hillY(-60) + 0.45, -60); r.rotation.x = -0.1; box(3, 0.25, 0.25, 0xd6483c, 33.4, hillY(-61) + 0.65, -61.1); }
+
+// the lift: two stations, towers, a cable pair, chairs
+const cableY = (z) => hillY(z) + 4.2;
+const chairAt = (x, z) => { const g = new THREE.Group(); const top = cableY(z), seat = hillY(z) + 1.7; box(0.07, top - seat - 0.4, 0.07, 0x55606e, x, (top + seat + 0.4) / 2, z, g); box(1.1, 0.12, 0.6, 0xd6483c, x, seat, z, g); box(1.1, 0.6, 0.1, 0xd6483c, x, seat + 0.32, z + 0.3, g); box(1.1, 0.07, 0.07, 0x55606e, x, seat + 0.4, z - 0.34, g); hill.add(g); return seat + 0.06; };
+for (const z of [LIFT.z0, ...LIFT.towers, LIFT.z1]) { add(new THREE.CylinderGeometry(0.16, 0.22, 4.3, 8), 0x7d8794, LIFT.x, hillY(z) + 2.15, z); box(3.2, 0.18, 0.3, 0x7d8794, LIFT.x, cableY(z) + 0.05, z); }
+for (const dx of [-1.4, 1.4]) { const pts = []; for (let z = LIFT.z0 + 2; z >= LIFT.z1; z -= 1.5) pts.push(new THREE.Vector3(LIFT.x + dx, cableY(z), z)); add(new THREE.TubeGeometry(new THREE.CatmullRomCurve3(pts), 40, 0.035, 4), 0x39424f); }
+for (const z of [LIFT.z0 + 1, LIFT.z1]) { box(5, 0.4, 3.4, 0x8a5a36, LIFT.x, cableY(z) + 0.4, z); add(new THREE.CylinderGeometry(1.1, 1.1, 0.25, 16), 0xd6483c, LIFT.x, cableY(z) + 0.12, z); for (const sx of [-2.3, 2.3]) box(0.25, 4.4, 0.25, 0x8a5a36, LIFT.x + sx, hillY(z) + 2.2, z); }
+
+// the lodge, its porch and bench; the summit hut
+function hut(x, z, k = 1) {
+  const y = hillY(z), g = new THREE.Group(); g.position.set(x, y, z); g.scale.setScalar(k); hill.add(g);
+  box(6, 2.8, 4, 0xa8703c, 0, 1.4, 0, g);
+  for (const s of [-1, 1]) { const r = box(6.8, 0.3, 2.9, 0xf6f9ff, 0, 3.55, s * 1.15, g); r.rotation.x = s * 0.6; }
+  box(1, 1.9, 0.12, 0x6b4423, 0, 0.95, 2.02, g); for (const wx of [-2, 2]) box(1.2, 0.9, 0.12, 0xffd98a, wx, 1.6, 2.02, g);
+  box(0.6, 1.4, 0.6, 0x8d8d95, 2, 4.3, -0.6, g); box(6, 0.18, 1.6, 0x8a5a36, 0, 0.1, 2.9, g); box(1.6, 0.14, 0.5, 0x6b4423, -2, 0.55, 3.1, g);
+  for (const wx of [-1.4, -2.6]) add(new THREE.CylinderGeometry(0.14, 0.11, 0.22, 10), 0xd6483c, wx, 0.73, 3.1, g);
+}
+hut(...LODGE); hut(-9, -97, 0.6);
+
+// painted boards: the map and the trail signs
+function textPlane(w, h, px, py, draw) { const c = document.createElement('canvas'); c.width = px; c.height = py; draw(c.getContext('2d')); const t = new THREE.CanvasTexture(c); t.colorSpace = THREE.SRGBColorSpace; return new THREE.Mesh(new THREE.PlaneGeometry(w, h), new THREE.MeshBasicMaterial({ map: t, fog: false })); }
+function sign(t, x, z) {
+  const m = textPlane(2.7, 0.8, 270, 80, (c) => { c.fillStyle = '#fff'; c.fillRect(0, 0, 270, 80); c.fillStyle = t.col; c.beginPath(); c.arc(40, 40, 22, 0, 7); c.fill(); c.fillStyle = '#1d2b3a'; c.font = 'bold 32px system-ui'; c.fillText(t.name, 74, 52); });
+  m.position.set(x, hillY(z) + 1.9, z); m.rotation.y = Math.PI; hill.add(m); box(0.14, 1.6, 0.14, 0x6b4a30, x, hillY(z) + 0.8, z + 0.1);
+}
+sign(TRAILS.meadow, -2.5, -92); sign(TRAILS.fir, 8.5, -90.5); sign(TRAILS.hop, 13.5, -92);
+function drawMap(c, W2, H2, big) {
+  const sx = (x) => ((x + 44) / 88) * W2, sz = (z) => ((z + 104) / 104) * H2;
+  c.fillStyle = '#eef4fc'; c.fillRect(0, 0, W2, H2);
+  for (const [t, band] of [[-92, '#dbe6f5'], [-68, '#e4edf8']]) { c.fillStyle = band; c.fillRect(0, sz(-104), W2, sz(t) - sz(-104)); }
+  for (const t of Object.values(TRAILS)) { c.strokeStyle = t.col; c.lineWidth = big ? 7 : 6; c.lineJoin = c.lineCap = 'round'; c.beginPath(); t.pts.forEach(([x, z], i) => (i ? c.lineTo(sx(x), sz(z)) : c.moveTo(sx(x), sz(z)))); c.stroke(); }
+  c.strokeStyle = '#333'; c.lineWidth = 3; c.setLineDash([9, 6]); c.beginPath(); c.moveTo(sx(LIFT.x), sz(LIFT.z0)); c.lineTo(sx(LIFT.x), sz(LIFT.z1)); c.stroke(); c.setLineDash([]);
+  return { sx, sz };
+}
+{ const m = textPlane(3, 2.4, 300, 240, (c) => { drawMap(c, 300, 240, false); c.fillStyle = '#1d2b3a'; c.font = 'bold 24px system-ui'; c.fillText('Trail map', 10, 26); }); m.position.set(BOARD[0], 1.9, BOARD[1]); hill.add(m); box(0.14, 1.4, 0.14, 0x6b4a30, BOARD[0] - 1.2, 0.7, BOARD[1] - 0.1); box(0.14, 1.4, 0.14, 0x6b4a30, BOARD[0] + 1.2, 0.7, BOARD[1] - 0.1); }
+
+// snow cats (the grooming machines)
+for (const [x, z, yaw] of SNOWCATS) {
+  const g = new THREE.Group(); g.position.set(x, hillY(z) + 0.15, z); g.rotation.y = yaw; hill.add(g);
+  for (const s of [-1.1, 1.1]) box(0.6, 0.6, 3.2, 0x333a44, s, 0.3, 0, g);
+  box(2, 0.9, 2.2, 0xe2433a, 0, 1, -0.2, g); box(1.7, 1, 1.2, 0x9fd0ee, 0, 1.9, -0.3, g); box(1.9, 0.14, 1.4, 0xe2433a, 0, 2.47, -0.3, g); box(3, 0.7, 0.2, 0xf2b134, 0, 0.45, 1.9, g); box(0.3, 0.2, 0.3, 0xffc93c, 0, 2.66, -0.3, g);
+}
+
+// cats: the player's, a partner's, and a few skiers for life
+function cat(breed, x, y, z, yaw, { skis = false, pose = 'follow', k = 1.5, head = null } = {}) {
+  const g = buildCat(breed, { collar: null, head, face: null, neck: null, body: null, back: null, feet: null });
+  animateCat(g, pose, 0.4, 0); g.position.set(x, y, z); g.rotation.y = yaw; g.scale.multiplyScalar(k); scene.add(g);
+  if (skis) for (const s of [-0.17, 0.17]) { const sk = box(0.14, 0.06, 1.5, 0xe2433a, 0, 0, 0, scene); sk.position.set(x + Math.cos(yaw) * s * k, y + 0.02, z - Math.sin(yaw) * s * k); sk.rotation.y = yaw; }
+  return g;
+}
+const onHill = (breed, x, z, yaw, o = {}) => cat(breed, x, hillY(z) + 0.26, z, yaw, { skis: true, ...o });
+const UP = 0, DOWN = Math.PI; // a cat's own front is -z (the game turns it by pi to face its travel)
+cat('tabby', LIFT.x - 1.4, chairAt(LIFT.x - 1.4, -52), -52, UP, { pose: 'sit' });
+cat('siamese', LIFT.x - 1.4, chairAt(LIFT.x - 1.4, -44.5), -44.5, UP, { pose: 'sit' });
+for (const z of [-60, -68, -76, -84]) chairAt(LIFT.x - 1.4, z);
+for (const z of [-48, -63, -80]) chairAt(LIFT.x + 1.4, z);
+onHill('persian', -26, -80, 1.9 + Math.PI);
+onHill('siamese', -24, -52, -2.2 + Math.PI);
+onHill('persian', 21.5, -71, DOWN + 0.7);
+const skier = onHill('tabby', 15, -63.5, DOWN - 0.8);
+for (const [x, z, yaw] of [[-15, -35.5, 0.4], [8.5, -39.5, -0.5]]) { const p = buildSpot({ x, z }, { material: new THREE.MeshStandardMaterial({ vertexColors: true }) }).people[0]; p.setDetail('near'); p.figure.position.set(x, hillY(z), z); p.figure.rotation.y = yaw; scene.add(p.figure); }
+
+// ---- the plan view, flat -------------------------------------------------------------------------------------
+function plan() {
+  const c = q('plan').getContext('2d'); c.fillStyle = '#e8eef6'; c.fillRect(0, 0, 960, 720);
+  const k = 5.4, X = (x) => 480 + x * k, Z = (z) => 540 + (z + 8) * k; // 5.4 px a metre; z -104 at the top, the square near the foot
+  const text = (s, x, z, size = 13, col = '#1d2b3a') => { c.fillStyle = col; c.font = `600 ${size}px system-ui`; c.textAlign = 'center'; c.fillText(s, X(x), Z(z)); };
+  c.fillStyle = '#fff'; c.fillRect(X(-40), Z(-36), 80 * k, 56 * k); c.strokeStyle = '#7b8aa0'; c.strokeRect(X(-40), Z(-36), 80 * k, 56 * k);
+  [[-96, '#c3d4ee'], [-82, '#d0def2'], [-68, '#dde7f6'], [-54, '#eaf1fb']].forEach(([z, col]) => { c.fillStyle = col; c.fillRect(X(-40), Z(z), 80 * k, 14 * k); });
+  c.fillStyle = '#f4f8fd'; c.fillRect(X(-40), Z(-44), 80 * k, 8 * k);
+  c.fillStyle = '#2f6a50'; for (const [x, z] of FIRS) { c.beginPath(); c.arc(X(x), Z(z), 5, 0, 7); c.fill(); }
+  for (const t of Object.values(TRAILS)) { c.strokeStyle = t.col; c.lineWidth = 8; c.lineJoin = c.lineCap = 'round'; c.beginPath(); const cv = curveOf(t); for (let i = 0; i <= 60; i++) { const p = cv.getPoint(i / 60); i ? c.lineTo(X(p.x), Z(p.z)) : c.moveTo(X(p.x), Z(p.z)); } c.stroke(); }
+  c.strokeStyle = '#222'; c.lineWidth = 3; c.setLineDash([8, 6]); c.beginPath(); c.moveTo(X(LIFT.x), Z(LIFT.z0)); c.lineTo(X(LIFT.x), Z(LIFT.z1)); c.stroke();
+  c.strokeStyle = '#8a5a36'; c.beginPath(); c.moveTo(X(16), Z(-9)); c.lineTo(X(23), Z(-27)); c.stroke(); c.setLineDash([]);
+  const rect = (x, z, w, d, col) => { c.fillStyle = col; c.fillRect(X(x - w / 2), Z(z - d / 2), w * k, d * k); };
+  rect(LODGE[0], LODGE[1], 6, 4, '#a8703c'); rect(-9, -97, 4, 2.5, '#a8703c'); rect(BOARD[0], BOARD[1], 3, 0.8, '#6b4a30'); rect(LIFT.x, LIFT.z0, 4.5, 3, '#d6483c'); rect(LIFT.x, LIFT.z1, 4.5, 3, '#d6483c'); for (const [x, z] of SNOWCATS) rect(x, z, 2.4, 3.2, '#e2433a');
+  rect(-4, 8, 12, 9, '#d8c3a5'); rect(22, -18, 7, 12, '#d6e2f2');
+  c.setLineDash([6, 5]); c.strokeStyle = '#c0392b'; c.beginPath(); c.moveTo(X(-40), Z(-36)); c.lineTo(X(40), Z(-36)); c.stroke(); c.setLineDash([]);
+  text('today’s walk ends here (z -36)', -24, -31.5, 13, '#a5281c');
+  text('village square', -4, 16); text('sled run', 27, -13); text('rope tow (later)', 26, -22, 12, '#6b4a30'); text('Bunny Run (green)', 6, -11, 13, '#1f7a40'); text('= today’s ski slope', 6, -8, 12);
+  text('Meadow Way (green)', -29, -86.5, 14, '#1f7a40'); text('Fir Twist (blue)', 21, -84, 14, '#1c52a8'); text('Hop Hill (red)', 31, -97.5, 14, '#a5281c'); text('bumps', 38.5, -75, 11); text('tiny jump', 28, -60, 11);
+  text('chairlift', -2, -66, 13); text('lodge + cocoa', -15, -34, 12); text('trail map', -5, -42, 12); text('summit hut', -9, -100, 12); text('snow cat', -12, -72, 11); text('about 12 m up', -31, -97.5, 12, '#456'); text('flat base', -33, -41, 12, '#456');
+  text('80 m wide; the new strip is 60 m deep', 22, 17, 13, '#456'); text('N ↑', -37, 15, 15);
+}
+
+// ---- the shots -----------------------------------------------------------------------------------------------
+const CAPS = {
+  plan: '1. Layout, north up. The white lower part is today’s Snowville; the shaded hill is the new strip.',
+  hill: '2. The hill from the village side: lodge, map board, chairlift, trails. (Real Snowville build; hill shapes are placeholders.)',
+  lift: '3. The chairlift: one cat per chair; a second player takes the next chair.',
+  trail: '4. Fir Twist (blue): the same stick steering as today’s skis, through flag gates.',
+  phone: '5. Phone view at the top: walk to a sign to pick a trail. No menu.',
+};
+const camera = new THREE.PerspectiveCamera(55, W / H, 0.1, 400);
+const VIEWS = {
+  hill: [[-12, 10, -9], [1, 4, -64]],
+  lift: [[-4.5, 4.6, -38], [3.5, 4.6, -56]],
+  trail: [[11.5, hillY(-52) + 4.6, -54.5], [18, hillY(-70) + 0.2, -69]],
+  phone: [[5, hillY(-98) + 4.6, -103.5], [5.5, hillY(-90) + 0.4, -88]],
+};
+let player = null;
+window.__shot = (name) => {
+  q('plan').style.display = name === 'plan' ? 'block' : 'none';
+  renderer.domElement.style.visibility = name === 'plan' ? 'hidden' : 'visible';
+  q('cap').textContent = name === 'phone' ? '' : CAPS[name];
+  q('hud').innerHTML = '';
+  if (name === 'plan') { plan(); return name; }
+  if (name === 'phone') {
+    player ??= onHill('tabby', 5, -97, DOWN);
+    q('hud').innerHTML = '<div style="left:10px;top:8px">Trail badges: \u{1F7E2} ⚪ ⚪ ⚪</div><div style="right:10px;top:8px">Choose a trail</div><div style="left:50%;bottom:66px;transform:translateX(-50%)">Ski the Fir Twist (blue)</div><div style="left:24px;bottom:20px;width:70px;height:70px;border-radius:50%;opacity:.7;padding:0"></div><div style="right:26px;bottom:24px;width:34px;height:34px;border-radius:50%;text-align:center;font-size:24px;line-height:34px">\u{1F43E}</div>';
+  }
+  const [eye, at] = VIEWS[name]; camera.position.set(...eye); camera.lookAt(...at);
+  renderer.render(scene, camera);
+  return name;
+};
+let tris = 0, meshes = 0;
+hill.traverse((o) => { if (o.isMesh) { meshes++; tris += (o.geometry.index ? o.geometry.index.count : o.geometry.attributes.position.count) / 3; } });
+window.__stats = { tris, meshes };
+console.log('mock hill', tris, meshes);
+document.title += ` [${Math.round(tris)} tris]`;
+window.__shot('plan');
+window.__ready = true;
+</script>
+</body>

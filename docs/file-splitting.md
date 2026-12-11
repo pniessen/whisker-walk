@@ -1,16 +1,16 @@
 # File splitting plan
 
-Companion to the file-size ratchet (`scripts/filesize.mjs`, baseline in `scripts/filesize-baseline.json`, test in `test/filesize.test.js`). Written 2026-11-29 from a read of the tree; line numbers are as of that day and will drift. **Nothing in this document has been done.** No file was split in this pass.
+Companion to the file-size ratchet (`scripts/filesize.mjs`, baseline in `scripts/filesize-baseline.json`, test in `test/filesize.test.js`). Written 2026-11-29 from a read of the tree; line numbers are as of that day and will drift. **Status 2026-12-10 (see `docs/reviews/2026-12-10-file-splitting-doc.md`):** since then these were split and are marked **Done** below: `main.js`, `walk.js`, `progression.js`, `interactions.js`, `homebase.js`, `model.js`, `animator.js`, the atlas of `houseparts.js`, and part 1 of `builder.js` (the horizon band and edges). Still untouched, and the seams below still fit them (line numbers drifted by up to about 170): `waterdress.js`, `plants.js`, `gorge.js`, `roofs.js`, `market.js`, `camp.js`, `style.css`, the rest of `builder.js` and `houseparts.js`. Line counts quoted in the per-file sections are from 2026-11-29 unless the section says Done.
 
 ## The ratchet
 
 - Counts newlines in every git-tracked `src/**/*.js` and `src/**/*.css` file (`git ls-files`; a directory walk of `src/` is the fallback when the root is not a git repo, which is how the unit test runs on a temp dir).
-- `scripts/filesize-baseline.json` maps file -> lines for every file over 800 lines (55 files at the time of writing, out of 1103 counted).
+- `scripts/filesize-baseline.json` maps file -> lines for every file over 800 lines (43 files on 2026-12-10, out of 1957 counted; 55 of 1103 when written).
 - Fails (exit 1) if a baselined file grows by even one line, or a file that is not in the baseline passes 800 lines. A new file starts under the 800 cap.
 - When a baselined file shrinks it prints `run with --write to lower the baseline` and exits 0. `npm run filesize -- --write` rewrites the baseline from the tree. A file that drops to 800 or fewer leaves the baseline and is then held to 800.
-- Suggested wiring (not added; the owner adds it): `"filesize": "node scripts/filesize.mjs"` in `package.json`, and a CI step `- run: npm run filesize` next to `npm run anycheck` in `.github/workflows/deploy.yml`.
+- Wired: `"filesize": "node scripts/filesize.mjs"` in `package.json`, and `npm run filesize` is a step in `.github/workflows/ci.yml`.
 
-A consequence worth knowing: you cannot add a line to `builder.js` (4942) any more. Adding to a baselined file means moving at least as much out of it in the same change. That is the intended pressure, and it is why the seams below are written down.
+A consequence worth knowing: you cannot add a line to `builder.js` (3144 on 2026-12-10; 4942 when this was written) any more. Adding to a baselined file means moving at least as much out of it in the same change. That is the intended pressure, and it is why the seams below are written down.
 
 ## Rule of thumb
 
@@ -23,36 +23,36 @@ Do the move as its own commit with no edits to the moved text, so a reviewer can
 Check each of these before moving anything. The per-file sections name the ones that bite.
 
 1. **Shared closure state.** `createWalkLifecycle`/`startWalk` (walk.js), `createInteractions` (interactions.js), `createHomeBase` (homebase.js) and `init()` (main.js) are each one huge closure over many `let` bindings. A function cannot move out of the closure unless its free variables are passed in. The safe pattern: a factory `createX(ctx)` in the new module that takes the few things it reads (a getter for mutable state such as `getSession()`, not the value), and is called from the old closure. Do not move a function that assigns a closure `let` unless the binding moves too.
-2. **Pin tests that read the file as text.** About 314 test files read source text (`docs/pin-tests.md`). Via `test/helpers/readsrc.js` or raw `readFileSync`, they assert that a string or regex is in a named file. Moving code out of that file turns the pin red even though the behaviour is unchanged. Before a move, run `grep -lF 'game/walk.js' test/*.js` (or the file in question), and for each hit decide: repoint the pin to the new file (it is the same code), or, for a "no Math.random in this module" class B pin, extend it to the new file too. Test counts that mention each file, from today's tree: builder 78, walk 75, progression 293, roofs 20, homebase 37, model 87, houseparts 3, interactions 31, gorge 46, plants 0, camp 17, market 17, waterdress 7, animator 48, main.js 40, style.css 27. Counts include tests that import the module and tests that read it as text; walk.js (38 text readers), main.js (24) and style.css (23) are the heavy text-pin files. You are told not to edit other tests in the pass that wrote this doc; a real split will have to.
+2. **Pin tests that read the file as text.** About 312 test files read source text (`docs/pin-tests.md`). Via `test/helpers/readsrc.js` or raw `readFileSync`, they assert that a string or regex is in a named file. Moving code out of that file turns the pin red even though the behaviour is unchanged. Before a move, run `grep -lF 'game/walk.js' test/*.js` (or the file in question), and for each hit decide: repoint the pin to the new file (it is the same code), or, for a "no Math.random in this module" class B pin, extend it to the new file too. Test counts that mention each file (2026-12-10, for the files still big): builder 77, roofs 24, gorge 52, houseparts 3, plants 0, camp 19, market 21, waterdress 6, style.css 38. (On 2026-11-29: builder 78, walk 75, progression 293, roofs 20, homebase 37, model 87, houseparts 3, interactions 31, gorge 46, plants 0, camp 17, market 17, waterdress 7, animator 48, main.js 40, style.css 27; the split files are not recounted.) Counts include tests that import the module and tests that read it as text; walk.js (38 text readers), main.js (24) and style.css (23) are the heavy text-pin files. You are told not to edit other tests in the pass that wrote this doc; a real split will have to.
 3. **Budget tests.** `test/budget.test.js`, `housebudget.test.js`, `lifebudget.test.js`, `coopbudget.test.js` and friends run `build()` for places and count triangles, meshes, materials and draw calls. A pure move of a function does not change those. Moving across a merge boundary (two `mergeGeometries` calls become one, or the other way) does. Keep merged-mesh groupings identical.
-4. **Lazy chunk ceilings.** `scripts/buildjson.mjs` holds a gzip ceiling for start-up (`MAIN_GZIP_CEILING_KB` = 720, 679.4 now), for each area's landing (`AREA_GZIP_CEILING_KB` = 110, roofs 100) and for each lazy stage (65 or 80), with totals per place. `docs/headroom.md` is the table of spare kB (moon A has 0.2 kB spare). Splitting never removes code, and two files compress slightly worse than one, so **a split adds a little to whichever chunk holds both halves**. Typically under 0.5 kB per new module (the module wrapper, imports and repeated strings no longer shared). Where the new module is only imported by a lazy stage, a split can move bytes out of the landing: that is a real win and the main reason to prefer cutting along an existing stage line. After any split of a file in a ceiling-tight chunk, run `npm run build` and read the postbuild lines, then `npm run headroom`.
+4. **Lazy chunk ceilings.** `scripts/buildjson.mjs` holds a gzip ceiling for start-up (`MAIN_GZIP_CEILING_KB` = 720, 679.4 now), for each area's landing (`AREA_GZIP_CEILING_KB` = 110, roofs 100) and for each lazy stage (65 or 80), with totals per place. `docs/headroom.md` is the table of spare kB (moon A had 0.2 kB spare on 2026-11-29; 9.8 on 2026-12-10). Splitting never removes code, and two files compress slightly worse than one, so **a split adds a little to whichever chunk holds both halves**. Typically under 0.5 kB per new module (the module wrapper, imports and repeated strings no longer shared). Where the new module is only imported by a lazy stage, a split can move bytes out of the landing: that is a real win and the main reason to prefer cutting along an existing stage line. After any split of a file in a ceiling-tight chunk, run `npm run build` and read the postbuild lines, then `npm run headroom`.
 5. **Import cycles.** Most files here import small helpers from `builder.js` (`hash01`, `roundedBox`, `mat`) and are imported back by it. If a new module needs a helper from the old file and the old file re-exports the new module, that is a cycle. Put the helper in the new module (or a third) and re-export it from the old one.
-6. **Re-exports.** `builder.js` has 102 importers, `progression.js` 213, `model.js` 90, `animator.js` 58. Keep every old export name working with `export * from './newmodule.js'` (or a named re-export) so the move touches no importer. Tidy up callers later, again only when you are in them.
+6. **Re-exports.** `builder.js` has 81 importers (102 on 2026-11-29; `progression.js` 213, `model.js` 90 and `animator.js` 58 then, now split). Keep every old export name working with `export * from './newmodule.js'` (or a named re-export) so the move touches no importer. Tidy up callers later, again only when you are in them.
 7. **Tree-shaking and chunk boundaries.** `roofs.js` and `gorge.js` are only reached through dynamic `import()` of the area chunk (`src/world/areas.js`). A new module they import statically lands in the same chunk, which is what you want. Do not import a new module from the area file *and* from start-up code, or it will be pulled into start-up.
 8. **The ratchet itself.** The new file must come in at or under 800 lines. Target 300 to 700.
 
 ## Files over 1,500 lines, ranked by value over risk
 
-The 16 files at or over 1,500 lines (animator is exactly 1,500). "Value" is mostly lines freed per seam plus how often the file is touched; "risk" is the fan-in, pins and closure state above. Effort is one engineer-session for S, a day for M, several days for L, and counts the pin repointing.
+The 16 files at or over 1,500 lines on 2026-11-29 (animator was exactly 1,500). **The Lines column is from that day; the Verdict column says what happened since (2026-12-10). Next to take, in order: `roofs.js` street block, `houseparts.js` furniture, `builder.js` bridges and barge** (reasons in the review file). "Value" is mostly lines freed per seam plus how often the file is touched; "risk" is the fan-in, pins and closure state above. Effort is one engineer-session for S, a day for M, several days for L, and counts the pin repointing.
 
 | Rank | File | Lines | Value | Risk | Effort | Verdict |
 | ---: | --- | ---: | --- | --- | --- | --- |
-| 1 | `src/render/waterdress.js` | 1661 | med | very low | S | Pure module scope, 7 pin tests, one importer. |
+| 1 | `src/render/waterdress.js` | 1661 | med | very low | S | Pure module scope, 7 pin tests, one importer. **Seam 1 (bank profiles) done: `waterdressbank.js`; 1348 lines now.** |
 | 2 | `src/world/plants.js` | 1896 | med | very low | S | One importer, no pins, flat list of independent exports. |
 | 3 | `src/world/gorge.js` | 1957 | high | low | M | Already half-split (gorgebeauty, gorgeshape); clear sections. 46 tests touch it. |
-| 4 | `src/world/houseparts.js` | 2541 | high | low | M | 3 pin tests, 4 importers; sections are labelled in the file. |
+| 4 | `src/world/houseparts.js` | 2541 | high | low | M | 3 pin tests, 4 importers; sections are labelled in the file. **Seam 2 (atlas) done: `houseatlas.js`; 2149 lines now.** |
 | 5 | `src/world/roofs.js` | 3236 | high | low-med | M | Zero static importers (lazy area); `drawX(...)` functions are already independent. |
 | 6 | `src/world/market.js` | 1858 | med | low-med | M | `drawX` helpers take a context object already. Landing is at 69.1 of 110 kB. |
 | 7 | `src/world/camp.js` | 1888 | med | low-med | M | Geometry builders at module scope; the layout already moved to camplayout.js. |
-| 8 | `src/world/builder.js` | 4942 | very high | med | L | Biggest file, but 102 importers: keep it as a barrel. Pure helpers move cleanly. |
-| 9 | `src/cat/animator.js` | 1500 | low | med | S | Just at the line. Only worth it when you are in it. |
+| 8 | `src/world/builder.js` | 4942 | very high | med | L | Biggest file, but 102 importers: keep it as a barrel. Pure helpers move cleanly. **Part 1 done (horizon band and edges, `horizon*.js`); 3144 lines now.** |
+| 9 | `src/cat/animator.js` | 1500 | low | med | S | **Done: 965 lines now.** |
 | 10 | `src/style.css` | 3116 | med | med | M | Selector order matters in CSS; 23 test files read it as text. |
-| 11 | `src/cat/model.js` | 2621 | med | high | L | `buildCat` is one 1,200 line function; 87 tests, 90 importers. |
-| 12 | `src/progression.js` | 3366 | high | high | L | Sanitizers split cleanly, but 293 tests and the save format. |
-| 13 | `src/game/interactions.js` | 2122 | med | high | L | One closure of 35 functions over shared state. |
-| 14 | `src/ui/homebase.js` | 2952 | med | high | L | One 2,800 line closure; DOM and `let` state everywhere. |
-| 15 | `src/main.js` | 1815 | low | high | L | `init()` is the whole app wiring. Already shrunk by earlier lifts (walk.js came out of it). |
-| 16 | `src/game/walk.js` | 3391 | very high | very high | L | `startWalk` alone is about 2,165 lines in one function; 75 tests, 38 read it as text. |
+| 11 | `src/cat/model.js` | 2621 | med | high | L | `buildCat` is one 1,200 line function; 87 tests, 90 importers. **Done: 858 lines now.** |
+| 12 | `src/progression.js` | 3366 | high | high | L | Sanitizers split cleanly, but 293 tests and the save format. **Done 2026-12-06: 200 lines now.** |
+| 13 | `src/game/interactions.js` | 2122 | med | high | L | One closure of 35 functions over shared state. **Done: 200 lines now.** |
+| 14 | `src/ui/homebase.js` | 2952 | med | high | L | One 2,800 line closure; DOM and `let` state everywhere. **Done 2026-12-09: 240 lines now.** |
+| 15 | `src/main.js` | 1815 | low | high | L | `init()` is the whole app wiring. Already shrunk by earlier lifts (walk.js came out of it). **Done: 425 lines now.** |
+| 16 | `src/game/walk.js` | 3391 | very high | very high | L | `startWalk` alone is about 2,165 lines in one function; 75 tests, 38 read it as text. **Done: 1053 lines now, `startWalk` 346.** |
 
 Rank is "do first when you are already in the file". The very large, very risky ones (walk.js, homebase.js, main.js) are last on risk but are also the files people are most likely to be in; for those, the cheapest seams below are the pure-function ones, which is the only kind to take without a long-lived branch.
 
@@ -96,7 +96,9 @@ Stays: the constants, `build`, and re-exports of all former exports (the tests i
 
 Risks: `test/gorge.test.js` is in `test:pins` and in the budget tests; `gorge` is a lazy area chunk (`src/world/areas.js` lists `src/world/gorge.js` as the area's file set (line 98): **check whether a new gorge module must be added to that list** so the per-area byte count in the build includes it). Effort: M.
 
-### 4. src/world/houseparts.js (2541)
+### 4. src/world/houseparts.js (2541; 2149 on 2026-12-10)
+
+**Seam 2 (the atlas) is done:** `houseatlas.js` (445 lines). Furniture (seam 1) is now at about 1128 to 1930 (`swUV` 1149, `furnitureGeometry` 1902). Seam 3 still to do.
 
 Header comment labels the pieces. Layout: the atlas painter (46 to 480), the parts kit and wall sections (484 to 1220), panes, floors, stairs, skirts (1218 to 1400), lamps and the cellar lid (1402 to 1520), then about 800 lines of furniture (1520 to 2300), then the secret bookcase and finds' moving parts (2322 on).
 
@@ -150,7 +152,9 @@ Stays: `campDressing`, looks, `denGeometry`, `addCamp`, `addLedgeCamp`.
 
 Risks: the `*_TRIS` constants are budget numbers read by tests (17 mention camp.js, `ledge`/`camp` budget tests): keep the constant next to its geometry and re-export. `bake` and `hash01` helpers are shared by the three; put them in `campbake.js` or the first new module. Effort: M.
 
-### 8. src/world/builder.js (4942)
+### 8. src/world/builder.js (4942; 3144 on 2026-12-10)
+
+**Part 1 done 2026-12-10 (df04bd009):** seam 2 below (edges and `horizonBand`) now lives in `horizonband.js`, `horizonedge.js`, `horizonshapes.js`, `horizonskyline.js` and `horizonmath.js`. It did not need `buildercore.js`. The line numbers below are from 2026-11-29; today `fenceRun` is at 1477, `warehouse` 1992, `dockCrane` 2241, `barge` 2460, `bridgeDeck` 2519, `steppingStones` 2968. Seams 1, 3 and 4 are still to do.
 
 The grab-bag everyone imports (102 importers, 78 test mentions). Sections in order: materials and `chamferedBoxGeometry` (36 to 340), surfaces (340 to 390), sky/ground/path (391 to 665), the street house (666 to 1088), organic tint and blobs (1089 to 1270), macro variation (1271 to 1484), skyline helpers (1485 to 1888), edge dressing and `horizonBand` (1889 to 3250, about 1,360 lines), street props (3253 to 3760: fence, mailbox, car, bench, lampPost, puddle, billboard, sidewalk, bike), walkable structures (3763 to 4120), barge (4124 to 4317), bridges and stepping stones (4318 to 4942).
 
@@ -165,6 +169,8 @@ Stays: materials, surfaces, sky/ground/path, `house`, tints and macro variation 
 Risks: the highest import cycle risk in the repo. Every new module needs `roundedBox`, `mat`, `hash01`, `clamp01` from builder.js, and builder.js re-exports the new module: that is a cycle. Fix once: first move the shared base (`mat`, `roundedBox`, `chamferFor`, `hash01`, `clamp01`, `smoothstep`, `organicTint`) into `buildercore.js` and re-export it, then the four seams become trivial. Builder is in start-up (many places draw with it), so the 720 kB ceiling applies (40.6 spare): new modules add a little. 78 test files mention builder.js; `budget.test.js` counts the output of these builders, and the pure move does not change counts. Effort: L (the core extraction is the work; the four moves are then S each).
 
 ### 9. src/cat/animator.js (1500)
+
+**Done (965 lines on 2026-12-10).** The section below is the original plan.
 
 Exactly 1,500, so on the line. Sections: neck fit (106, 693 to 860), blink and lids (300 to 343), clothes and wings (344 to 464), tail/body carry (464 to 605), chest sink (555 to 692), gaits and stalk (900 to 976), then `pose` and `animateCat`.
 
@@ -187,6 +193,8 @@ Risks: **order is the whole risk in CSS.** The media-query sections override ear
 
 ### 11. src/cat/model.js (2621)
 
+**Done (858 lines on 2026-12-10).** `buildCat` is at line 700; markings and wear live in `catmarks.js`, `catwear.js`, `catwearbits.js`. The section below is the original plan.
+
 `buildCat` runs 1341 to 2539, about 1,200 lines in one function, preceded by module-scope helpers (190 to 1340: back view, markings, prize heads/necks, underside, coat colour, face genetics, nose, muzzle) and followed by fight measurements (2540 on).
 
 Seams:
@@ -201,6 +209,8 @@ Risks: 90 importers, 87 test mentions, `coopbudget.test.js`. `buildCat` output i
 
 ### 12. src/progression.js (3366)
 
+**Done 2026-12-06 (822580031), 200 lines now:** `progsanitize.js` (682), `progcatalogue.js` (514), `progbackups.js` and method groups (`progcats`, `progcolony`, `progfights`, `proggifts`, `progshop`, ...). The section below is the original plan.
+
 Layout: constants and the catalogue (1 to 600: `SAVE_KEY`, `JOURNAL_TYPES`, `RANKS`, `CATALOG`, `STARTER_ACCESSORIES`), sanitizers (600 to 1370), `sanitizeState` (1373 to 1536), migration (1536 to 1570), backups (1572 to 1690), then `createProgression` (1694 to 3366, about 1,670 lines).
 
 Seams:
@@ -213,6 +223,8 @@ Stays: `createProgression` (still 1,670 lines; its methods are the next cut, one
 Risks: 293 test files mention it (213 importers): a re-export barrel is mandatory. The save format is the product's most important contract, and `sanitizeState` has many tests; move it with no edits and run the whole suite, including the save round-trip tests. Do not change key order in `defaultState`: JSON key order can reach the save backup. Effort: L, mostly the test sweep.
 
 ### 13. src/game/interactions.js (2122)
+
+**Done (200 lines on 2026-12-10):** `interactcarry.js`, `interactactions.js`, `interacthandle.js`, `interactmarks.js`, `interactprompts.js`, `interactsenses.js`. The section below is the original plan.
 
 `createInteractions` is one closure (150 to 2110) with 35 inner functions: input actions (`doMeow`, `doPounceOrClimb`, `handleTouchAction`, 197 to 495), senses and scuffles (496 to 765), `updateInteractions` (766 to ~1370), stray greeting and feeding (1373 to 1660), carrying (1658 to 1750), the rest to the `return` at 2110.
 
@@ -227,6 +239,8 @@ Risks: each seam is a factory taking `{ getState, award, toast, ... }`; the free
 
 ### 14. src/ui/homebase.js (2952)
 
+**Done 2026-12-09 (1c48292e7), 240 lines now:** ten parts `src/ui/home*.js`, `homebasestate.js` and `homebaseclick.js`. The section below is the original plan.
+
 `createHomeBase` (167 to 2867) is a closure of about 200 functions grouped by comment banners: birthday and party (220 to 345), the walk-together and name boxes (346 to 500), role (505), sync and online delete (555 to 670), controls and settings (670 to 955), pairing and trade (955 to 1047), news and notices (1047 to 1163), nearby (1163 to 1302), the clan moment (1302 to 1390), visit milestones (1391 to 1530), map and den (1533 to 1720), the menu sheet (1722), change-place sheet (1788 on).
 
 Seams:
@@ -237,6 +251,8 @@ Seams:
 Risks: DOM refs and `let` state are shared across banners; each seam is a `createX({ el, progression, ... })` factory. 8 text-pin tests (`backstack`, `couchsettings`, `foundjournal`, `freshcat.words`...), class C. Back/Esc handling (`setSheet`, `backTo`) is shared, so leave the sheet router. Effort: L.
 
 ### 15. src/main.js (1815)
+
+**Done; 425 lines on 2026-12-10** (`init` and `walkFrame` split under 300 lines, 7e3971571, 2026-12-09). The section below is the original plan plus the 2026-12-05 note.
 
 `init()` (167 to the end) is the whole app wiring. Most big subsystems already live in `src/game/*.js` (walk, avatar, rooms, nearby, photo, crossing, tips, guidewalk, netevents). What remains is mostly settings, audio/haptics setup (259 to 330), controls (321 to 385), the lazy TV/coop/crash-log wiring (407 to 450), `walkFrame` (1367 on), the back-stack handlers (`homeDenBack`, `walkBack`, `padBack`, 1044 to 1082), and the per-frame loop (1272 to 1367).
 
@@ -250,6 +266,8 @@ Seams:
 Risks: `init()` holds the `session` binding that the loop, key handlers and the discovery bus read (`game/walk.js` header explains this). 40 tests mention it, 24 read the text. `main.js` is the entry chunk; the start-up ceiling applies. Prefer to leave it: it is under 2,000, has no importers, and the earlier lifts already took the heavy parts. Effort: L.
 
 ### 16. src/game/walk.js (3391)
+
+**Done; 1053 lines on 2026-12-10**, `createWalkLifecycle` 945 and `startWalk` 346 (`scripts/fnlength-baseline.json`). Seams 1 to 3 exist as `walkcards.js`, `walkend.js` and `walkfight.js`, with many more `walk*.js` modules. The section below is the original plan.
 
 Top-level pure helpers (168 to 360: pause card, hint lines, `takeStartLines`, `bankedLines`), then `createWalkLifecycle` (362 to 3390) whose body is `celebrateNewSkills`, `spawnGhosts`, `beginWalkFromHomebase`, `beginDenWalk`, `startWalkWhenReady`, then **`startWalk` (739 to 2904, about 2,165 lines in one function)**, then `takeCrossing`, `bankWalk`, `freeWalk`, `takeBirthdayPhoto`, `endWalk`, `arrivalLines`, `cannotStart`, `walkOn`. `startWalk`'s comment banners at 4-space indent show its stages: visit prize and guide (751 to 850), gates and zoom (914 to 1031), the far band and ground (1090 to 1167), strays and Snowville cats (1345 to 1430), the birthday gathering (1430 to 1632 and 1841 on), solid posts and rig (1632 to 1841), found outfits and fight record (2121 to 2214), the border patrol fight (2256 to 2448), chat and rest spots (2638 to 2764).
 
@@ -266,5 +284,5 @@ Risks: the file's own header: `main.js` owns `session`, and callbacks that outli
 ## Order of attack, practically
 
 1. The next change that touches a file here takes its easiest seam, per the tables above.
-2. First moves that unlock others are small and pure: `buildercore.js` (builder.js), `roofskit.js` (roofs.js), `walkcards.js` (walk.js), `sanitize.js` (progression.js).
+2. First moves that unlock others are small and pure: `roofskit.js` (roofs.js) is still to do. Done: `walkcards.js` (walk.js), `progsanitize.js` (progression.js); `buildercore.js` turned out not to be needed for the horizon split.
 3. After each split: `node scripts/filesize.mjs --write`, then `npm run build` and `npm run headroom` if the file is in a ceiling-tight chunk (moon A, start-up), `npm run test:pins`, `npm test`, `npm run lint`, `npm run typecheck` (a new file starts with its own error count, which must not exceed the baseline) and `npm run anycheck`.

@@ -285,7 +285,7 @@ export function createNight({ scene = /** @type {THREE.Scene} */ (/** @type {unk
     geo.attributes.position.needsUpdate = geo.attributes.color.needsUpdate = geo.attributes.aS.needsUpdate = geo.attributes.aK.needsUpdate = true;
   }
   return {
-    points: pts, step, state: st, count: N, folk, tales, small, small17, small18, small19, small20, small21, small22, small23, small24, small25, small26, small27, small28, small29, fest,
+    points: pts, step, state: st, count: N, offsets: o, folk, tales, small, small17, small18, small19, small20, small21, small22, small23, small24, small25, small26, small27, small28, small29, fest,
     get glow() { return st.glow; },
     dispose() { tales.dispose(); small.dispose(); small17.dispose(); small18.dispose(); small19.dispose(); small20.dispose(); small21.dispose(); small22.dispose(); small23.dispose(); small24.dispose(); small25.dispose(); small26.dispose(); small27.dispose(); small28.dispose(); small29.dispose(); scene.remove(pts); geo.dispose(); mat.dispose(); SHARED.night = 0; },
   };

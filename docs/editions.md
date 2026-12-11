@@ -3,18 +3,19 @@
 # One feature list for every edition
 
 Editions: web (public site), ios and android (WebView shells of the same code), board (console build), family (private build), swift (separate native app, `../whisker-walk-native`).
+The android shell is planned (PR #376), not on main yet: until it lands there is no Android build, and anything built for it follows web.
 Status: on | off | flag (off by default, behind a switch; ios/android have no address bar) | na | differs (see why) | missing (not built there yet).
 
 ## Gaps
 
 | Edition | missing | flag-only | differs |
 |---|---|---|---|
-| web | 0 | 22 | 0 |
-| ios | 0 | 20 | 0 |
-| android | 0 | 20 | 0 |
-| board | 0 | 20 | 0 |
-| family | 0 | 22 | 0 |
-| swift | 37 | 0 | 4 |
+| web | 0 | 30 | 0 |
+| ios | 0 | 28 | 0 |
+| android | 0 | 28 | 0 |
+| board | 0 | 28 | 0 |
+| family | 0 | 30 | 0 |
+| swift | 46 | 0 | 4 |
 
 ## All entries
 
@@ -37,6 +38,7 @@ Status: on | off | flag (off by default, behind a switch; ios/android have no ad
 | world-hollow | ?hollow (off; ?hollow=1 starts a solo walk there (a dev switch, not in the menu)) | flag | flag | flag | flag | flag | missing |
 | place-snowville | ?snowville (on; ?snowville=0 turns it off) | on | on | on | on | on | on |
 | place-jungle | ?jungle (on; ?jungle=0 turns it off) | on | on | on | on | on | on |
+| jungle-swing |  (on) | on | on | on | on | on | missing |
 | place-docks |  | on | on | on | on | on | on |
 | place-woods |  | on | on | on | on | on | on |
 | place-river |  | on | on | on | on | on | on |
@@ -52,24 +54,33 @@ Status: on | off | flag (off by default, behind a switch; ios/android have no ad
 | board-piecelab | ?piecelab (off) | na | na | na | flag | na | na |
 | board-save-mirror |  | na | na | na | on | na | na |
 | offline-cache |  | on | na | na | na | na | na |
-| cloud-saves |  | on | on | on | na | off | missing |
-| cat-codes |  | on | on | on | na | off | missing |
+| cloud-saves |  | on | on | on | on | off | missing |
+| cat-codes |  | on | on | on | on | off | missing |
+| gift-codes |  | on | on | on | on | on | missing |
 | co-walk |  | on | on | on | on | off | missing |
 | nearby |  | on | on | on | on | off | missing |
 | colony-sync |  | on | on | on | on | off | missing |
 | telemetry |  | on | on | on | on | on | on |
 | world-map |  | on | on | on | on | on | on |
 | world-map-table | ?table (on for the Board; ?table=1 elsewhere) | flag | flag | flag | on | flag | missing |
-| walk-around-map | ?map (off; ?map=new / ?map=old sets it) | on | on | on | on | on | missing |
+| walk-around-map | ?map (on; ?map=old (or the Settings switch) gives the flat map, ?map=new turns it back on) | on | on | on | on | on | missing |
 | teleport-gates | ?gates ?suit (on; ?gates=0 turns it off; ?suit=space|dive previews a gate suit) | on | on | on | on | on | differs (the teleport swirl is browser CSS; swift has its own gateways without it) |
+| loading-screen-flat | ?splash (off; today's splash) | flag | flag | flag | flag | flag | missing |
 | secret-tunnels | ?tunnels (off) | flag | flag | flag | flag | flag | missing |
+| loading-screen-choice | ?splash (off; today's splash) | flag | flag | flag | flag | flag | na |
 | splash-3d | ?splash (off) | flag | flag | flag | flag | flag | na |
 | monthly-events | ?monthly (off; ?monthly=1 turns it on, ?monthly=2027-02 pins a month) | flag | flag | flag | flag | flag | missing |
 | park-nestday | ?nestday (off; builders and playtests only) | flag | flag | flag | flag | flag | na |
 | map-list-first | ?maplist (off; ?maplist=first turns it on for that page) | flag | flag | flag | flag | flag | missing |
 | map-style | ?mapstyle (diorama; the Settings row "Map style" or ?mapstyle=board picks the board style) | on | on | on | on | on | missing |
-| map-locks | ?maplocks (all; ?maplocks=next or ?maplocks=hidden tries the others (remembered per device)) | on | on | on | on | on | missing |
+| map-locks | ?maplocks (all; ?maplocks=next or ?maplocks=hidden tries the others (remembered per device)) | flag | flag | flag | flag | flag | missing |
+| secret-garden |  | on | on | on | on | on | missing |
+| world-lakefen | ?lakefen (off; ?lakefen=1 starts a solo walk there (a dev switch, not in the menu)) | flag | flag | flag | flag | flag | missing |
+| world-aurora | ?aurora (off; ?aurora=1 starts a solo walk there (a dev switch, not in the menu)) | flag | flag | flag | flag | flag | missing |
+| world-venice | ?venice (off; ?venice=1 starts a solo walk there (a dev switch, not in the menu)) | flag | flag | flag | flag | flag | missing |
+| world-bonebrook | ?bonebrook (off; ?bonebrook=1 starts a solo walk there (a dev switch, not in the menu)) | flag | flag | flag | flag | flag | missing |
 | den-upstairs | ?upstairs (off; ?upstairs=1 turns it on) | flag | flag | flag | flag | flag | missing |
+| place-skyreach | ?skyreach (off; ?skyreach=1 turns it on (?skyreach=b arrives on ledge B)) | flag | flag | flag | flag | flag | missing |
 | bonus-moonflower | ?teasel ?moonday (off) | flag | flag | flag | flag | flag | missing |
 | bonus-roundup | ?roundup ?roundupday (off; ?roundup=1 turns it on; ?roundupday=1 makes every Farm walk a new day (builders and playtests only)) | flag | flag | flag | flag | flag | missing |
 | bonus-pocket | ?pocket ?pocketday (off; ?pocket=1 turns it on; ?pocketday=1 makes every Snowville walk a new day (builders and playtests only)) | flag | flag | flag | flag | flag | missing |
@@ -85,7 +96,7 @@ Status: on | off | flag (off by default, behind a switch; ios/android have no ad
 | errands-one-list |  | on | on | on | on | on | differs (the Swift edition keeps its own goals box and pause menu) |
 | daily-race |  | on | on | on | on | on | on |
 | race-week | ?raceweek (off) | flag | flag | flag | flag | flag | missing |
-| birthday-surprise | ?bday (off (a calendar date turns it on too)) | flag | flag | flag | flag | flag | missing |
+| birthday-surprise | ?bday (ended: a gift code switched it on until 2026-11-23; ?bday=1 no longer does anything) | flag | flag | flag | flag | flag | missing |
 | first-week | ?firstweek (off) | flag | flag | flag | flag | flag | missing |
 | guided-walk |  | on | on | on | on | on | on |
 | journal |  | on | on | on | on | on | on |

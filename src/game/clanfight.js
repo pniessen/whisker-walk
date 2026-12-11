@@ -713,6 +713,7 @@ export function createClanFight({
     startFight,
     backOff,
     answer,
+    afterCamera() { ui.place?.(); }, // the dance's icon and ring, over the camera the frame is drawn from
     update(dt, s) {
       if (!s?.cat) return;
       sess = s;

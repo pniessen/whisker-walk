@@ -7,11 +7,21 @@ Decided by the owner on 2026-12-05 (review items A and G, `docs/engineering-revi
 | Number | Where | Changes when |
 |---|---|---|
 | `SAVE_VERSION` (4) | `src/progression.js` | old saves can no longer be read at all (almost never; a higher one in the cloud is refused) |
-| `SAVE_FORMAT` (13) | `src/saveformat.js` | the save **grows**: a new top-level key, a new field inside one, or catalogue content (a cat, outfit, area or item id) an older build would not know |
+| `SAVE_FORMAT` (14) | `src/saveformat.js` | the save **grows**: a new top-level key, a new field inside one, or catalogue content (a cat, outfit, area or item id) an older build would not know |
 
 **Bump `SAVE_FORMAT` by one in the same pull request that grows the save.** Steps:
 1. Raise `SAVE_FORMAT` in `src/saveformat.js`.
-2. Add the next entry to `test/fixtures/save-keys.json` (`"2": [ ...all keys... ]`). Never edit an older entry.
+2. Add the next entry to `test/fixtures/save-keys.json`, under its `formats` object (beside `_about`). Never edit an older entry. Each list is sorted, so a new key goes in its alphabetical place, not at the end:
+   ```json
+   {
+     "_about": "...",
+     "formats": {
+       "1": ["area", "bestWalk", "...every key of format 1..."],
+       "2": ["area", "bestWalk", "...every key of format 1, plus any new one..."]
+     }
+   }
+   ```
+   Then add the format's line to the log below, naming each new top-level key in backticks, or saying "No new top-level key" (`test/saveformat.test.js` compares the two).
 3. `test/saveformat.test.js` fails a new top-level key whose format was not bumped (the fresh save's keys must equal the entry for `SAVE_FORMAT`).
 4. The new key still needs a merge rule (`src/catmerge.js`) and a sentinel (`test/savekeys.test.js`), as before.
 
@@ -20,6 +30,8 @@ A new catalogue id with no new key (a new accessory in `CATALOG`) is also a bump
 ## What the number does
 
 - `format` is saved inside the save (device and cloud). A build writes `max(own SAVE_FORMAT, what the save said)`.
+- A claimed `format` counts only if it is a whole number from 0 to 1000 (`cleanFormat`, `src/saveformat.js`); anything else counts as 0, so `SAVE_FORMAT` must stay within that.
+- `src/saveformat.js` also holds `SAVE_VERSION_LIMIT`, its own copy of `SAVE_VERSION`: a save with a higher `version` counts as newer too. Change the two together (`test/saveformat.test.js` holds them equal).
 - A build that meets a cloud save with a higher `format` (or a higher `version`) **writes nothing to the cloud for the rest of that page load**:
   the catch-up at open, the push after a walk and Sync now all stop, one calm toast says
   "`<name>` is safe on this device. Update the game, then `<name>` can catch up.", the Cloud save sheet shows the same line
@@ -46,6 +58,8 @@ Sanitizer: a whole number from 1 Jan 2024 to five minutes ahead of now, else 0.
 
 Merge: when **both** sides have a `changedAt`, a choice both sides changed goes to the later `changedAt` (a tie to this device). If either side has none
 (an older save) the old rule stays: the cloud's `savedAt` against now. The merged save's `changedAt` is the larger of the two.
+One exception: with **no sync base**, a device whose save never recorded a choice (`changedAt` 0) does not beat a cloud save that did
+(the fresh save written after a lost one holds only defaults).
 
 ## Log of bumps
 
@@ -61,3 +75,4 @@ Merge: when **both** sides have a `changedAt`, a choice both sides changed goes 
 - 11: reserved for the den style packs (open PR #584), not on `main` yet. Its entry in `save-keys.json` here is format 10's byte for byte, which is also what that PR records.
 - 12 (2026-12-10): the `holidays` and `holidayFinds` records keep up to 256 keys (96 before; `HOLIDAYS_MAX` in `src/foundwear/holidaywear.js`, owner approved 2026-12-10), and over the cap the newest are kept (later year first, then the key later in the record; before, the first 96 were kept), also after a merge. No new top-level key (the key list of format 12 equals format 10's and 11's); the bump is for the looser cap. An older build trims to 96 when it re-saves a LOCAL save (known); the format gate stops it writing over a format-12 cloud save. Number 12 because #584 holds 11: merge #584 first. If this one lands first, #584 must renumber to 13, since a format-12 build without the packs does not know their ids.
 - 13 (2026-12-10): three place ids reserved before their worlds are on the map: `hollow`, `bonebrook`, `lakefen` (`src/reservedplaces.js`). New fields: `walks.<id>`; the ids are also accepted in `placeStories` (`STORY_PLACE_IDS`), `unlocked.areas` and `jobs.last`. No new top-level key (the key list of format 13 equals format 12's) and no per-world key: a world's story lives in `placeStories`. Shipped dark: no catalog row, map place or story. So `scripts/newworld.mjs --promote` needs no further bump; story keepsakes, journal pages and other catalogue ids still need their own. `area` (today's place) is kept only for a place in the catalog. An older build drops the new fields and ids when it re-saves a LOCAL save; the format gate stops it writing over a format-13 cloud save. (HQ's call under the owner's in-principle approval of new-world saves, 2026-12-09.) Number 13 because #584 holds 11 and 12 is taken; #584 must now renumber above 13 unless it lands first.
+- 14 (2026-12-10): the rest of the world build ladder's place ids, registered at once so a world's own build never bumps the number (owner, 2026-12-10: "Yes, all at once"): `lake`, `fen`, `venice`, `canal`, `skyreach`, `savanna`, `dunes`, `greatwall`, `terraces`, `paris`, `clockbend`, `canyon`, `hillpath`, `polder`, `fjord`, `sunreed`, `windisle` (`src/reservedplaces.js`, beside 13's three; Aurora Ice Bay is a wing of `snowville` and needs none). New fields: `walks.<id>` (0 in a fresh save). Every reserved id, 13's three too, is also accepted in `unlocked.areas`, `placeStories`, `jobs.last`, `race.area`, `gifts[].area` and a Winter Lights record. `area` (today's place) is still kept only for a place in the catalog. No new top-level key (the key list of format 14 equals format 13's). Shipped dark: no catalog row, map place, menu entry or switch. Story keepsakes, journal pages, finds, things to wear and the Fossil Gallery still need their own step. An older build drops the new fields and ids when it re-saves a LOCAL save (known); the format gate stops it writing over a format-14 cloud save. The den packs (#584) now take 15.

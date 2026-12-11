@@ -2,8 +2,8 @@
 import { describe, it, expect, vi, beforeEach, afterEach } from 'vitest';
 
 const loaded = new Set();
-const mocks = vi.hoisted(() => ({ loadPlace: vi.fn(), useJobTools: vi.fn(), planJobs: vi.fn() }));
-vi.mock('../src/jobs/index.js', async () => ({ loadPlace: mocks.loadPlace, useJobTools: mocks.useJobTools, planJobs: mocks.planJobs, runQuietly: (await import('../src/jobs/quiet.js')).runQuietly }));
+const mocks = vi.hoisted(() => ({ loadPlace: vi.fn(), useJobTools: vi.fn(), planJobs: vi.fn(), jobCueMissing: vi.fn() }));
+vi.mock('../src/jobs/index.js', async () => ({ loadPlace: mocks.loadPlace, useJobTools: mocks.useJobTools, planJobs: mocks.planJobs, jobCueMissing: mocks.jobCueMissing,runQuietly: (await import('../src/jobs/quiet.js')).runQuietly }));
 
 const { createWalkJobs } = await import('../src/game/walkjobs.js');
 const { setJobsForced } = await import('../src/jobs/jobflag.js');
@@ -17,6 +17,7 @@ beforeEach(() => {
   setJobsForced(true);
   mocks.loadPlace.mockReset().mockImplementation(async (id) => { loaded.add(id); return true; });
   mocks.planJobs.mockReset().mockImplementation((id) => (loaded.has(id) ? [{ id: `${id}-job` }] : null)); // (the walk now gets the place's set to notice: a list)
+  mocks.jobCueMissing.mockReset().mockReturnValue(false);
 });
 afterEach(() => { setJobsForced(null); vi.useRealTimers(); });
 
@@ -30,6 +31,16 @@ describe('walkjobs.load, one place chunk per area', () => {
     expect(mocks.loadPlace.mock.calls.map((c) => c[0])).toEqual(['docks', 'woods']);
     expect(mocks.useJobTools).toHaveBeenCalledTimes(1);
     expect(pickIn(wj, 'woods')?.[0].id).toBe('woods-job');
+  });
+
+  it('while the cue marks have not come, the next walk in the same place loads it again', async () => {
+    mocks.jobCueMissing.mockReturnValue(true);
+    const wj = make();
+    await wj.load('docks', false);
+    mocks.jobCueMissing.mockReturnValue(false); // they came this time
+    await wj.load('docks', false);
+    expect(mocks.loadPlace.mock.calls.map((c) => c[0])).toEqual(['docks', 'docks']);
+    expect(wj.load('docks', false)).toBeNull();
   });
 
   it('a failed place import gives no job, and the walk proceeds', async () => {

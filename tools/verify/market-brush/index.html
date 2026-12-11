@@ -1,0 +1,49 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Market: where help leads after the cheese seller's lunch</title>
+<!-- The REAL game in a full-page frame, a walk picked up with the lunch just finished. Two shots: "brush" (the little brush lies where it
+     came from) and "basket" (she offered it at the wrong stall); one shot per run. In each the cat meows twice, so the Pillar and then the paw trail show.
+       node node_modules/vite/bin/vite.js --config tools/verify/story-clarity.vite.config.mjs --port 5287 --strictPort
+       node scripts/record-page.mjs --url http://localhost:5287/tools/verify/market-brush/index.html --shots brush \
+         --size 390x844 --out tools/verify/market-brush/after --chrome ~/soak/chrome-headless-shell/chrome-headless-shell -->
+<style>html,body{margin:0;height:100%;background:#000;overflow:hidden}iframe{border:0;width:100vw;height:100vh;display:block}</style>
+</head>
+<body>
+<iframe id="g" title="the game"></iframe>
+<script type="module">
+  import { createHarness } from '../story-clarity/harness.js';
+  import { FLAG, codeOf } from '../../../src/placestory/market/rules.js';
+
+  const h = createHarness(document.getElementById('g'));
+  const CASES = {
+    brush: { basket: null, at: { x: -0.4, z: 17 }, face: { x: 3, z: 6 } },
+    basket: { basket: 'brush', at: { x: 3, z: 8 }, face: { x: 5.5, z: -12 } },
+  };
+  window.__shot = async (name) => {
+    const c = CASES[name];
+    const flags = FLAG.FITTED | FLAG.BOARD_BUTCHER | FLAG.LUNCH;
+    await h.load({ place: 'market', save: (p) => p.savePlaceStory((s) => {
+      s.placeStories = { market: { step: 4, done: 0, flags, keeps: 0, best: [0, 0, 0, 0], time: [0, 0, 0, 0], slot: [0, codeOf(c.basket), 5, 0, 0, 0, 0, 0] } };
+      return name;
+    }) });
+    await h.explore();
+    await h.arrive();
+    await h.key('KeyE'); // (the card from the earlier steps: it covers a phone screen and holds the help marks back)
+    await h.sleep(600);
+    await h.stand(c.at, c.face, 9000); // (past the camera's first look at the goal)
+    h.hushOthers();
+    await h.meow();
+    await h.sleep(2500);
+    await h.meow();
+    await h.sleep(1500);
+    h.put(c.at, c.face);
+    await h.sleep(900);
+    return name;
+  };
+  window.__ready = true;
+</script>
+</body>
+</html>
