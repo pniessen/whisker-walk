@@ -63,3 +63,26 @@ Player actions: 40.
 - Last tries: hold a 0.8, hold w+a 2, hold w 2.2, press e, turn right 100, hold s 0.4, press v, wait 4, hold w+a 1.8, hold w+d 1.1
 - The judge could not move the game past this step.
 - Picture: ![barrier 1](../pictures/woods-errand-race-step1.jpg)
+
+## Run 4, 2026-12-11: stuck
+
+Job watched: `woods-errand-race`. Player: claude-sonnet-5-5 with only the screen, its words and sound captions. The job was NOT finished.
+
+The player's wish: “Zoomies race”.
+
+Player actions: 60. 
+
+### Steps
+
+| Step | What it asks | Result | Actions |
+|---|---|---|---|
+| 1 | Find the trouble: walk up to whoever needs help, so the job starts | not finished when the session ended | 60 |
+
+### Barriers
+
+#### Barrier 1: step 1, Find the trouble: walk up to whoever needs help, so the job starts
+- The player believed: E means do it, so try here, right in the ring.
+- The player saw: The light vanished as I got to it. I stand on the orange ring.
+- Last tries: hold w 4, turn left 110, hold w 3, turn left 130, hold w 4, turn left 14, hold w 2.2, hold w 1.8, hold w 0.9, press e
+- The judge could not move the game past this step.
+- Picture: ![barrier 1](../pictures/woods-errand-race-step1-wish.jpg)
