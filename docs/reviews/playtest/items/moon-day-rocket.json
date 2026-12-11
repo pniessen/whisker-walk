@@ -58,6 +58,35 @@
    ],
    "pageErrors": [],
    "error": null
+  },
+  {
+   "n": 3,
+   "date": "2026-12-11",
+   "result": "stuck",
+   "stuck": [
+    0
+   ],
+   "why": "",
+   "done": false,
+   "actions": 40,
+   "steps": [],
+   "barriers": [
+    {
+     "step": 0,
+     "kind": "find",
+     "meant": null,
+     "think": "Jump the rock and go on.",
+     "see": "Rocket close ahead, a rock in front.",
+     "screen": "WORDS ON THE SCREEN:\n- 577\n- The Moon\n- ←↑↓→/WASD move · Space jump · E do it · V meow · C photo · Esc pause\n- 🦘\n- 🌊\n- 👃\n- 🐱\n- Post the new postcard in the rocket, about 25 m ahead.\n\nSOUNDS SINCE YOUR LAST TURN:\n- a whoosh\n- a whisker ping (×2)\n- a soft thud",
+     "tries": "turn left 15, hold w 2.5, hold w 1.5, turn left 65, hold w 3, hold w 4, hold w 4, turn left 45, hold w 4, hold w+space 1",
+     "picture": "moon-day-rocket-step1.jpg",
+     "gate": [],
+     "holding": null,
+     "otherJob": null
+    }
+   ],
+   "pageErrors": [],
+   "error": null
   }
  ]
 }
