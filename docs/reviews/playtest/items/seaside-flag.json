@@ -178,6 +178,51 @@
    "barriers": [],
    "pageErrors": [],
    "error": null
+  },
+  {
+   "n": 4,
+   "date": "2026-12-11",
+   "wish": "the sandcastle flag",
+   "result": "passed",
+   "stuck": [],
+   "why": "",
+   "done": true,
+   "actions": 40,
+   "steps": [
+    {
+     "step": 0,
+     "kind": "find",
+     "result": "unaided",
+     "actions": 5
+    },
+    {
+     "step": 1,
+     "kind": "listen",
+     "result": "unaided",
+     "actions": 6
+    },
+    {
+     "step": 2,
+     "kind": "sneak",
+     "result": "unaided",
+     "actions": 9
+    },
+    {
+     "step": 3,
+     "kind": "hunt",
+     "result": "unaided",
+     "actions": 1
+    },
+    {
+     "step": 4,
+     "kind": "carry",
+     "result": "confused",
+     "actions": 18
+    }
+   ],
+   "barriers": [],
+   "pageErrors": [],
+   "error": null
   }
  ]
 }

@@ -76,3 +76,25 @@ Player actions: 40.
 ### Barriers
 
 None.
+
+## Run 4, 2026-12-11: passed
+
+Job watched: `seaside-flag`. Player: claude-sonnet-5-5 with only the screen, its words and sound captions. The job was finished (blocked steps were moved on by the judge).
+
+The player's wish: “the sandcastle flag”.
+
+Player actions: 40. 
+
+### Steps
+
+| Step | What it asks | Result | Actions |
+|---|---|---|---|
+| 1 | Find the trouble: walk up to whoever needs help, so the job starts | done unaided | 5 |
+| 2 | Go to the one who is calling or showing something. Meant: “Go to the gull out on the pier.” | done unaided | 6 |
+| 3 | Creep past without being seen. Meant: “Creep up while the gull looks away.” | done unaided | 9 |
+| 4 | Chase it and pounce. Meant: “Creep close, then {act} to catch the gull.” | done unaided | 1 |
+| 5 | Pick the thing up, or take it where it belongs. Meant: “{Act} to pick up the flag. Follow the boy back.” | done after confusion | 18 |
+
+### Barriers
+
+None.
