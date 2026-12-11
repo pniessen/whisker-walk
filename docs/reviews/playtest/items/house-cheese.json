@@ -60,6 +60,80 @@
    ],
    "pageErrors": [],
    "error": null
+  },
+  {
+   "n": 2,
+   "date": "2026-12-11",
+   "result": "stuck",
+   "stuck": [
+    0,
+    4
+   ],
+   "why": "",
+   "done": true,
+   "actions": 74,
+   "steps": [
+    {
+     "step": 0,
+     "kind": "find",
+     "result": "blocked",
+     "actions": 25
+    },
+    {
+     "step": 1,
+     "kind": "listen",
+     "result": "unaided",
+     "actions": 12
+    },
+    {
+     "step": 2,
+     "kind": "reach",
+     "result": "unaided",
+     "actions": 7
+    },
+    {
+     "step": 3,
+     "kind": "hunt",
+     "result": "unaided",
+     "actions": 1
+    },
+    {
+     "step": 4,
+     "kind": "carry",
+     "result": "blocked",
+     "actions": 25
+    }
+   ],
+   "barriers": [
+    {
+     "step": 0,
+     "kind": "find",
+     "meant": null,
+     "think": "Click on those words.",
+     "see": "Camera frame with \"📷 click to snap\".",
+     "screen": "WORDS ON THE SCREEN:\n- 528\n- ○ Sit in a box\n- Walk into a cardboard box and stop.\n- ○ Knock 3 things over — 0/3\n- ○ Take 2 photos — 0/2\n- You found a view: the fireside +8 🐾\n- ←↑↓→/WASD move · Space jump · E do it · V meow · C photo · Esc pause\n- ·\n- 📷 click to snap · C to lower\n- 🦘\n- 🌊\n- 👃\n- 🐱\n\nSOUNDS SINCE YOUR LAST TURN:\n- (none)",
+     "tries": "turn left 90, turn left 20, hold w 2, hold w+a 1.8, turn right 35, hold w 2.5, press c, hold w 1.5, click click to snap, click 📷 click to snap · C to lower",
+     "picture": "house-cheese-step1.jpg",
+     "gate": [],
+     "holding": null,
+     "otherJob": null
+    },
+    {
+     "step": 4,
+     "kind": "carry",
+     "meant": "Carry the cheese upstairs to Mochi.",
+     "think": "Take it to Mochi.",
+     "see": "Cheese in my mouth, stairs ahead.",
+     "screen": "WORDS ON THE SCREEN:\n- 548\n- The Old House\n- A mouse took the cheese down to the cellar, and Mochi is too scared to go.\n- Carry the cheese upstairs to Mochi.\n- 👀\n- 🕯️\n- 🐾\n- ○\n- E — put the cheese down\n- ←↑↓→/WASD move · Space jump · E do it · V meow · C photo · Esc pause\n- 🦘\n- 🌊\n- 👃\n- 🐱\n\nSOUNDS SINCE YOUR LAST TURN:\n- a whisker ping (×3)\n- a creak\n- a small mew (to your left) (×2)\n- wind rushing past",
+     "tries": "wait 4, turn right 160, turn right 75, hold w 2, turn right 80, hold w 3, hold w+a 1.2, press e, turn right 180, hold w 3.8",
+     "picture": "house-cheese-step5.jpg",
+     "gate": [],
+     "holding": "house-cheese",
+     "otherJob": null
+    }
+   ],
+   "pageErrors": [],
+   "error": null
   }
  ]
 }
