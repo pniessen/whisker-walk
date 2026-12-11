@@ -63,3 +63,26 @@ Player actions: 40.
 - The game was holding another job at the time (one job at a time): lighthouse-kitten
 - The judge could not move the game past this step.
 - Picture: ![barrier 1](../pictures/lighthouse-lamp-step1.jpg)
+
+## Run 4, 2026-12-11: stuck
+
+Job watched: `lighthouse-lamp`. Player: claude-sonnet-5-5 with only the screen, its words and sound captions. The job was NOT finished.
+
+The player's wish: “the dark lamp”.
+
+Player actions: 60. 
+
+### Steps
+
+| Step | What it asks | Result | Actions |
+|---|---|---|---|
+| 1 | Find the trouble: walk up to whoever needs help, so the job starts | not finished when the session ended | 60 |
+
+### Barriers
+
+#### Barrier 1: step 1, Find the trouble: walk up to whoever needs help, so the job starts
+- The player believed: Keep climbing.
+- The player saw: The top deck of the lighthouse is just above.
+- Last tries: turn right 32, hold w 0.9, turn right 38, hold w 0.9, turn right 38, hold w 1, turn right 45, hold w 1.1, turn right 48, hold w 1.2
+- The judge could not move the game past this step.
+- Picture: ![barrier 1](../pictures/lighthouse-lamp-step1-wish.jpg)
