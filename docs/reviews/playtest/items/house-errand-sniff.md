@@ -62,3 +62,26 @@ Player actions: 40.
 - Last tries: hold w+space 0.5, hold a 0.8, hold d+s 2.2, hold w+d 1.2, hold d 3, turn right 90, hold d 2.5, press c, click click to snap, click ·
 - The judge could not move the game past this step.
 - Picture: ![barrier 1](../pictures/house-errand-sniff-step1.jpg)
+
+## Run 4, 2026-12-11: stuck
+
+Job watched: `house-errand-sniff`. Player: claude-sonnet-5-5 with only the screen, its words and sound captions. The job was NOT finished.
+
+The player's wish: “Sniff it out”.
+
+Player actions: 60. 
+
+### Steps
+
+| Step | What it asks | Result | Actions |
+|---|---|---|---|
+| 1 | Find the trouble: walk up to whoever needs help, so the job starts | not finished when the session ended | 60 |
+
+### Barriers
+
+#### Barrier 1: step 1, Find the trouble: walk up to whoever needs help, so the job starts
+- The player believed: I am not sure which way the prints point. Sniff again and watch them start from me.
+- The player saw: Prints around my feet, going down to the right.
+- Last tries: hold w 1.2, press e, hold w+d 1.3, hold d 1.8, press e, wait 1, hold w 2.5, hold w+d 1.8, hold d 2, press e
+- The judge could not move the game past this step.
+- Picture: ![barrier 1](../pictures/house-errand-sniff-step1-wish.jpg)
