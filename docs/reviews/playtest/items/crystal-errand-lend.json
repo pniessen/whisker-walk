@@ -123,6 +123,36 @@
    ],
    "pageErrors": [],
    "error": null
+  },
+  {
+   "n": 5,
+   "date": "2026-12-11",
+   "wish": "Lend a paw",
+   "result": "stuck",
+   "stuck": [
+    0
+   ],
+   "why": "",
+   "done": false,
+   "actions": 60,
+   "steps": [],
+   "barriers": [
+    {
+     "step": 0,
+     "kind": "find",
+     "meant": null,
+     "think": "walk",
+     "see": "turned",
+     "screen": "WORDS ON THE SCREEN:\n- 576\n- The Crystal Cave\n- ✓ Pick up 2 treasures — 2/2\n- ○ Play with a yarn ball\n- The yarn ball is on the smooth stone. Bat it 4 times.\n- ○ Take 2 photos — 0/2\n- ←↑↓→/WASD move · Space jump · E do it · V meow · C photo · Esc pause\n- Lumi’s errand of the day: go and see her.\n- 🦘\n- 🌊\n- 👃\n- 🐱\n\nSOUNDS SINCE YOUR LAST TURN:\n- a whisker ping (×2)\n- wind rushing past",
+     "tries": "turn right 180, hold w 3, hold w 3, hold w 4, turn right 80, hold w 3, turn right 45, hold w 4, turn right 45, hold w 4",
+     "picture": "crystal-errand-lend-step1-wish.jpg",
+     "gate": [],
+     "holding": null,
+     "otherJob": null
+    }
+   ],
+   "pageErrors": [],
+   "error": null
   }
  ]
 }

@@ -79,3 +79,26 @@ Player actions: 60.
 - Last tries: hold w 2.5, hold w 2.5, hold w+space 1.5, hold d 1.2, hold w 2, press e, press escape, wait 3, turn right 120, hold w 3
 - The judge could not move the game past this step.
 - Picture: ![barrier 1](../pictures/crystal-errand-lend-step1-wish.jpg)
+
+## Run 5, 2026-12-11: stuck
+
+Job watched: `crystal-errand-lend`. Player: claude-sonnet-5-5 with only the screen, its words and sound captions. The job was NOT finished.
+
+The player's wish: “Lend a paw”.
+
+Player actions: 60. 
+
+### Steps
+
+| Step | What it asks | Result | Actions |
+|---|---|---|---|
+| 1 | Find the trouble: walk up to whoever needs help, so the job starts | not finished when the session ended | 60 |
+
+### Barriers
+
+#### Barrier 1: step 1, Find the trouble: walk up to whoever needs help, so the job starts
+- The player believed: walk
+- The player saw: turned
+- Last tries: turn right 180, hold w 3, hold w 3, hold w 4, turn right 80, hold w 3, turn right 45, hold w 4, turn right 45, hold w 4
+- The judge could not move the game past this step.
+- Picture: ![barrier 1](../pictures/crystal-errand-lend-step1-wish.jpg)
