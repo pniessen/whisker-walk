@@ -64,3 +64,23 @@ Player actions: 40.
 - Last tries: turn right 100, turn right 8, hold w 2.8, press e, turn right 12, hold w 3, hold w 0.8, press e, wait 3, turn left 60
 - The judge could not move the game past this step.
 - Picture: ![barrier 1](../pictures/farm-chicks-step1.jpg)
+
+## Run 4, 2026-12-11: passed
+
+Job watched: `farm-chicks`. Player: claude-sonnet-5-5 with only the screen, its words and sound captions. The job was finished (blocked steps were moved on by the judge).
+
+The player's wish: “the lost chicks”.
+
+Player actions: 66. 
+
+### Steps
+
+| Step | What it asks | Result | Actions |
+|---|---|---|---|
+| 1 | Find the trouble: walk up to whoever needs help, so the job starts | done unaided | 10 |
+| 2 | Do it | done after confusion | 55 |
+| 3 | Do it | done unaided | skipped over |
+
+### Barriers
+
+None.
