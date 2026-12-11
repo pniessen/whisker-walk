@@ -43,3 +43,25 @@ Player actions: 40.
 - The game was holding another job at the time (one job at a time): market-pigeons
 - The judge could not move the game past this step.
 - Picture: ![barrier 1](../pictures/market-errand-sniff-step1.jpg)
+
+## Run 3, 2026-12-11: stuck
+
+Job watched: `market-errand-sniff`. Player: claude-sonnet-5-5 with only the screen, its words and sound captions. The job was NOT finished.
+
+Player actions: 50. 
+
+### Steps
+
+| Step | What it asks | Result | Actions |
+|---|---|---|---|
+| 1 | Find the trouble: walk up to whoever needs help, so the job starts | done unaided | 10 |
+| 2 | Finish the errand she started | not finished when the session ended | 40 |
+
+### Barriers
+
+#### Barrier 1: step 2, Finish the errand she started
+- The player believed: Stand still to sniff.
+- The player saw: Now I stop.
+- Last tries: hold s+a 1.1, hold w 1.3, press e, wait 1.5, hold shift+w 2.5, wait 3, press v, turn right 150, hold w+d 1.3, wait 3
+- The judge could not move the game past this step.
+- Picture: ![barrier 1](../pictures/market-errand-sniff-step2.jpg)
