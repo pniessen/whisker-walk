@@ -31,6 +31,37 @@
    ],
    "pageErrors": [],
    "error": null
+  },
+  {
+   "n": 2,
+   "date": "2026-12-11",
+   "result": "stuck",
+   "stuck": [
+    0
+   ],
+   "why": "",
+   "done": false,
+   "actions": 40,
+   "steps": [],
+   "barriers": [
+    {
+     "step": 0,
+     "kind": "find",
+     "meant": null,
+     "think": "I need to get past the glass. Look right to find a door.",
+     "see": "Packet 15 m to the right. The glass house wall is on the right.",
+     "screen": "WORDS ON THE SCREEN:\n- 585\n- The Greenhouse\n- ○ Knock 3 things over — 0/3\n- Walk up to a pot or a bin. Press E.\n- ○ Pounce on 2 animals — 0/2\n- ○ Pick up 2 treasures — 0/2\n- 🏠\n- Press Esc when you want to go home.\n- ←↑↓→/WASD move · Space jump · E do it · V meow · C photo · Esc pause\n- Find the seed packets (3 of 5), about 15 m ahead.\n- 🦘\n- 🌊\n- 👃\n- 🐱\n\nSOUNDS SINCE YOUR LAST TURN:\n- (none)",
+     "tries": "hold w 1.1, hold w 0.6, turn right 55, hold w 0.8, turn right 100, hold w 3.2, turn left 100, hold w 2.1, hold w 1.8, turn right 80",
+     "picture": "greenhouse-finds-step1.jpg",
+     "gate": [
+      "greenhouse-seeds"
+     ],
+     "holding": null,
+     "otherJob": null
+    }
+   ],
+   "pageErrors": [],
+   "error": null
   }
  ]
 }
