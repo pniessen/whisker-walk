@@ -87,6 +87,36 @@
    ],
    "pageErrors": [],
    "error": null
+  },
+  {
+   "n": 4,
+   "date": "2026-12-11",
+   "wish": "Hop course",
+   "result": "stuck",
+   "stuck": [
+    0
+   ],
+   "why": "",
+   "done": false,
+   "actions": 60,
+   "steps": [],
+   "barriers": [
+    {
+     "step": 0,
+     "kind": "find",
+     "meant": null,
+     "think": "Swim to the dots.",
+     "see": "Facing north-west.",
+     "screen": "WORDS ON THE SCREEN:\n- 586\n- The Reef\n- ✓ Visit 2 special places — 2/2\n- ○ Pick up 2 treasures — 0/2\n- Find something shiny. Press E.\n- ○ Take 2 photos — 0/2\n- Ride the seal\n- ←↑↓→/WASD swim · hold Space to float up · E do it · V meow · C photo · Esc pause\n- Marlo’s errand of the day: go and see him.\n- 🦘\n- 🌊\n- 👃\n- 🐱\n\nSOUNDS SINCE YOUR LAST TURN:\n- a whisker ping (×3)\n- wind rushing past",
+     "tries": "turn left 50, hold w 2.5, hold space 3, hold space+w 4, hold s+space 3, turn left 15, hold a 1.5, hold w 2.5, turn right 110, hold w 2.5",
+     "picture": "reef-errand-hop-step1-wish.jpg",
+     "gate": [],
+     "holding": null,
+     "otherJob": null
+    }
+   ],
+   "pageErrors": [],
+   "error": null
   }
  ]
 }
