@@ -58,6 +58,35 @@
    ],
    "pageErrors": [],
    "error": null
+  },
+  {
+   "n": 3,
+   "date": "2026-12-11",
+   "result": "stuck",
+   "stuck": [
+    0
+   ],
+   "why": "",
+   "done": false,
+   "actions": 40,
+   "steps": [],
+   "barriers": [
+    {
+     "step": 0,
+     "kind": "find",
+     "meant": null,
+     "think": "Step onto it.",
+     "see": "Star and pink thing just a bit right.",
+     "screen": "WORDS ON THE SCREEN:\n- 525\n- The Woods\n- ○ Take 2 photos — 0/2\n- Press C. Point at an animal. Click.\n- ○ Visit 2 special places — 0/2\n- ○ Pick up 2 treasures — 1/2\n- ←↑↓→/WASD move · Space jump · E do it · V meow · C photo · Esc pause\n- 🦘\n- 🌊\n- 👃\n- 🐱\n\nSOUNDS SINCE YOUR LAST TURN:\n- (none)",
+     "tries": "hold w 1, hold w 4, turn right 18, hold w 1.8, hold w 2, hold w+d 0.6, hold w 2.5, turn right 40, hold w 0.8, hold w+d 0.6",
+     "picture": "woods-errand-lend-step1.jpg",
+     "gate": [],
+     "holding": null,
+     "otherJob": null
+    }
+   ],
+   "pageErrors": [],
+   "error": null
   }
  ]
 }
