@@ -71,7 +71,7 @@ export function makeStrayUpdate(c) {
           const r = s.lead(s, dt, catPos, holdSpot);
           keepOut(s, s.group.position, true);
           onGround(s.group.position, px, pz);
-          animateCat(s.group, r?.pose ?? 'follow', t, r?.speed ?? 0);
+          animateCat(s.group, r?.pose ?? 'follow', t, r?.speed ?? 0, reducedMotion);
           continue;
         }
 
@@ -97,7 +97,7 @@ export function makeStrayUpdate(c) {
             keepOut(s, s.group.position, true);
             onGround(s.group.position, px, pz);
             s.group.rotation.y = Math.atan2(/** @type {THREE.Vector3} */ (s.scurryDir).x, /** @type {THREE.Vector3} */ (s.scurryDir).z) + Math.PI;
-            animateCat(s.group, 'follow', t, SCURRY_SPEED);
+            animateCat(s.group, 'follow', t, SCURRY_SPEED, reducedMotion);
             s.timer -= dt;
             continue;
           }
@@ -122,7 +122,7 @@ export function makeStrayUpdate(c) {
         s.timer -= dt;
 
         if (s.state === 'greet') {
-          animateCat(s.group, 'requestPet', t, 0); // sitting up, head raised toward you
+          animateCat(s.group, 'requestPet', t, 0, reducedMotion); // sitting up, head raised toward you
           if (s.timer <= 0) {
             s.state = 'idle';
             s.pose = 'follow';
@@ -138,7 +138,7 @@ export function makeStrayUpdate(c) {
         // pre-existing rolls); it stays CROSS the whole time, which is what
         // the resting-pose override further down reads.
         if (s.state === 'cross') {
-          animateCat(s.group, 'cross', t, 0);
+          animateCat(s.group, 'cross', t, 0, reducedMotion);
           if (s.timer <= 0) s.state = 'idle';
           continue;
         }
@@ -200,7 +200,7 @@ export function makeStrayUpdate(c) {
         // Note strays are built { simple: true }, which skips whiskers, so
         // ears and tail are the whole vocabulary available here.
         const restPose = s.cross ? 'cross' : s.pose;
-        animateCat(s.group, s.state === 'idle' ? restPose : 'follow', t, speed);
+        animateCat(s.group, s.state === 'idle' ? restPose : 'follow', t, speed, reducedMotion);
       }
       // Gorge part 1 (R7): each stray leans to the slope under it, once its
       // spot and heading are final. Flat ground: not even the loop.

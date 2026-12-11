@@ -69,6 +69,7 @@ export async function spawnGhosts({ getCloud, pid, sessionStore, blockList, roll
       {
         gift: handover,
         ground: mySession.ground,
+        reducedMotion: !!mySession.reducedMotion,
         // Review S2: the wander rolls on a stream of the ghosts' own. Ghosts
         // visit solo walks only, so soloSeed is set; Math.random otherwise.
         wanderRng: mySession.soloSeed !== undefined
