@@ -1,0 +1,63 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<title>Treehouse letters: a cat walked to the Bell Tower</title>
+<!-- The real game in a full-page frame, with the story-clarity harness. tools/verify/treehouse-bell-shot.mjs walks the cat
+     with the game's own W key from the far platform over the rope bridge to the Crown deck and photographs the way. -->
+<style>html,body{margin:0;height:100%;background:#000;overflow:hidden}iframe{border:0;width:100vw;height:100vh;display:block}</style>
+</head>
+<body>
+<iframe id="g" title="the game"></iframe>
+<script type="module">
+  import { createHarness } from './story-clarity/harness.js';
+  const h = createHarness(document.getElementById('g'));
+
+  // The save at the story's bell step: all three letters are delivered.
+  window.__start = async () => {
+    await h.load({ place: 'treehouse', save: (p) => { p.state.treehouse = { step: 4, letters: 7 }; } });
+    await h.explore();
+    await h.until(() => !h.S().glimpseHold, 'the arrival glimpse to end', 30000).catch(() => {});
+    const q = new URLSearchParams(location.search);
+    // the story-clarity driver's step 7: put on the Crown deck 1.4 m from the Bell Tower's door, facing the bell's perch
+    if (q.has('placed')) { h.put({ x: 0.57, z: -14.8, y: 5.6 }, { x: -0.6, z: -14 }); await h.sleep(1500); return; }
+    if (q.has('turns')) h.put({ x: 0.6, z: -13.1, y: 5.6 }, { x: -0.6, z: -14 }); // only the last steps to the bell
+    else h.put({ x: 6.2, z: -5.4, y: 4.2 }, { x: 5.0, z: -7.6 }); // the far platform, at the head of the rope bridge
+    await h.sleep(1500);
+  };
+  const key = (type) => {
+    const w = h.win();
+    w.document.body.dispatchEvent(new w.KeyboardEvent(type, { code: 'KeyW', key: 'w', bubbles: true }));
+  };
+  const at = () => { const p = h.S().cat.position; return { x: +p.x.toFixed(2), y: +p.y.toFixed(2), z: +p.z.toFixed(2) }; };
+  // Walk to (x, z), steering by turning the camera (what a player does); true when the cat got there.
+  window.__walk = async (x, z, near = 0.35) => {
+    const end = Date.now() + 180000;
+    let ok = false;
+    while (Date.now() < end) {
+      const p = h.S().cat.position, dx = x - p.x, dz = z - p.z;
+      if (Math.hypot(dx, dz) < near) { ok = true; break; }
+      h.ww().player.setViewYaw(Math.atan2(-dx, -dz));
+      key('keydown'); // (held: a card or a toast may let go of it)
+      await h.sleep(30);
+    }
+    key('keyup');
+    await h.sleep(300);
+    return ok;
+  };
+  window.__look = async (yaw, ms = 2500) => { h.ww().player.setViewYaw(yaw); await h.sleep(ms); };
+  window.__press = async () => { h.closeCards(); await h.key('KeyE'); };
+  window.__settle = async (ms = 2500) => { await h.sleep(ms); h.closeCards(); };
+  // What the picture shows: where the cat is, the camera's turn, and which parts of the place are faded out of its way.
+  window.__state = async () => {
+    let scene = h.S().cat;
+    while (scene.parent) scene = scene.parent;
+    let view = null;
+    scene.traverse((o) => { if (o.userData?.viewFade) view = o.userData.viewFade; });
+    const faded = view ? view.parts().filter((p) => p.op < 1).map((p) => `${p.id}:${p.op.toFixed(2)}`) : null;
+    return { cat: at(), yaw: +h.ww().player.viewYaw().toFixed(2), faded, prompt: h.prompt(), step: h.progression.state.treehouse?.step };
+  };
+  window.__ready = true;
+</script>
+</body>
+</html>

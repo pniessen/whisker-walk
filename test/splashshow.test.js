@@ -10,6 +10,7 @@ import { kittenCoat, CREAM_KIT, isDark } from '../src/splash/kitcoat.js';
 import { coatFromState, syncSplashCoat, installSplashCoat } from '../src/splash/coatof.js';
 import { bootSplash } from '../src/splash/boot.js';
 import { sanitizeSave } from '../src/progression.js';
+import { createSettings } from '../src/settings.js';
 
 const store = (seed = {}) => {
   const m = new Map(Object.entries(seed));
@@ -53,8 +54,8 @@ const manual = () => {
 };
 
 describe('ww.splash store', () => {
-  it('rotates 1 to 4 and wraps', () => {
-    expect([1, 2, 3, 4].map(followingEnding)).toEqual([2, 3, 4, 1]);
+  it('rotates 1 to 5 and wraps', () => {
+    expect([1, 2, 3, 4, 5].map(followingEnding)).toEqual([2, 3, 4, 5, 1]);
   });
   it('a missing key reads as the logo cat and ending 1', () => {
     expect(readSplash(store())).toMatchObject({ next: 1, coat: LOGO_COAT, known: false });
@@ -83,10 +84,10 @@ describe('ww.splash store', () => {
 
 describe('runShow', () => {
   it('plays the stored ending, writes the next one, and hands over her coat', () => {
-    const p = fakePage(); const s = store({ [SPLASH_KEY]: JSON.stringify({ next: 4, coat: COAT }) }); const r = manual();
+    const p = fakePage(); const s = store({ [SPLASH_KEY]: JSON.stringify({ next: 5, coat: COAT }) }); const r = manual();
     runShow({ ...p, storage: s, renderer: r, hide: vi.fn() });
-    expect(r.started).toEqual({ ending: 4, coat: COAT, reducedMotion: false });
-    expect(readSplash(s)).toMatchObject({ next: 1, style: null }); // 4 wraps to 1; a show never writes the player's loading-screen choice
+    expect(r.started).toEqual({ ending: 5, coat: COAT, reducedMotion: false });
+    expect(readSplash(s)).toMatchObject({ next: 1, style: null }); // 5 wraps to 1; a show never writes the player's loading-screen choice
   });
   it('a missing or corrupt key plays ending 1 with the logo cat', () => {
     for (const s of [store(), store({ [SPLASH_KEY]: '%%%' })]) {
@@ -99,10 +100,10 @@ describe('runShow', () => {
     runShow({ ...fakePage(), storage: s, renderer: r, hide: vi.fn(), record: readSplash(store()) });
     expect(r.started.coat).toEqual(LOGO_COAT);
   });
-  it('four launches in a row play 1, 2, 3, 4 and then 1 again', () => {
+  it('five launches in a row play 1, 2, 3, 4, 5 and then 1 again', () => {
     const s = store(); const seen = [];
-    for (let i = 0; i < 5; i++) { const r = manual(); runShow({ ...fakePage(), storage: s, renderer: r, hide: vi.fn() }); seen.push(r.started.ending); }
-    expect(seen).toEqual([1, 2, 3, 4, 1]);
+    for (let i = 0; i < 6; i++) { const r = manual(); runShow({ ...fakePage(), storage: s, renderer: r, hide: vi.fn() }); seen.push(r.started.ending); }
+    expect(seen).toEqual([1, 2, 3, 4, 5, 1]);
   });
   it('a tap skips: the renderer stops and the splash is handed off at once', () => {
     const p = fakePage({ readyState: 'loading' }); const r = manual(); const hide = vi.fn();
@@ -157,6 +158,36 @@ describe('runShow', () => {
     runShow({ ...p, storage: s, renderer: r, hide: vi.fn() });
     expect(r.started.reducedMotion).toBe(true);
     expect(readSplash(s).next).toBe(3);
+  });
+  // The game's own Settings switch, written by the real settings module so a renamed key or field shows up here.
+  const launch = (s, { reduced = false, name = 'flat' } = {}) => {
+    const r = manual(); r.name = name;
+    runShow({ ...fakePage({ reduced }), storage: s, renderer: r, hide: vi.fn() });
+    return r.started;
+  };
+  const seeded = () => store({ [SPLASH_KEY]: JSON.stringify({ next: 3, coat: COAT }) });
+  it.each(['flat', '3d'])('the game\'s Reduced motion switch sits her too, and takes no ending (%s)', (name) => {
+    const s = seeded();
+    createSettings(s, { quiet: false }).set('reducedMotion', true);
+    expect(launch(s, { name }).reducedMotion).toBe(true);
+    expect(readSplash(s).next).toBe(3);
+  });
+  it.each(['flat', '3d'])('with the switch off the device setting alone still sits her, and otherwise the show plays (%s)', (name) => {
+    const s = seeded();
+    createSettings(s, { quiet: false }).set('reducedMotion', false);
+    expect(launch(s, { name, reduced: true }).reducedMotion).toBe(true);
+    expect(readSplash(s).next).toBe(3);
+    expect(launch(s, { name }).reducedMotion).toBe(false);
+    expect(readSplash(s).next).toBe(4);
+  });
+  it.each([['not json', '{{'], ['a null', 'null'], ['a number', '7'], ['a string', '"reducedMotion"'], ['the word true', JSON.stringify({ reducedMotion: 'true' })], ['a one', JSON.stringify({ reducedMotion: 1 })]])('junk in the settings (%s) neither throws nor turns it on', (_n, raw) => {
+    const s = seeded();
+    s.setItem('whisker-walk-settings', raw);
+    expect(launch(s).reducedMotion).toBe(false);
+  });
+  it('a store that will not be read, or none at all, plays the show', () => {
+    expect(launch({ getItem: () => { throw new Error('blocked'); }, setItem: () => {} }).reducedMotion).toBe(false);
+    expect(launch(null).reducedMotion).toBe(false);
   });
 });
 

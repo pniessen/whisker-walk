@@ -69,11 +69,12 @@ const FACINGS = ['north', 'south', 'east', 'west'];
 // Unit step through the gate, per facing, as [dx, dz].
 const THROUGH = { north: [0, -1], south: [0, 1], east: [1, 0], west: [-1, 0] };
 
-const own = (o, k) => o != null && Object.prototype.hasOwnProperty.call(o, k);
+const own = (/** @type {unknown} */ o, /** @type {string} */ k) => o != null && Object.prototype.hasOwnProperty.call(o, k);
 
 // Any other key a row names is kept as given: a teleport gate's own fields (kind, suit, wake, edition, needWalks:
 // src/teleport.js teleRow, which defaults and checks them), so no map row gained a key.
-export function gatewayEnd({ id, gateway, x, z, faces, to, twin, look, placement = 'edge', lane = /** @type {number[] | null} */ (null), laneLook = 'gravel', arrive = /** @type {{ x: number, z: number, yaw: number } | null} */ (null), wings = /** @type {number[] | null} */ (null), sign = false, ...more }) {
+/** @typedef {{ id: string, gateway: string, x: number, z: number, faces: string, to: any, twin: string, look: string, kind?: string, suit?: string | null, wake?: boolean, edition?: string, needWalks?: number, own?: boolean, placement?: string, lane?: number[] | null, laneLook?: string, arrive?: { x: number, z: number, yaw: number } | null, wings?: number[] | null, sign?: boolean, [more: string]: unknown }} GatewayEndRow */
+export function gatewayEnd(/** @type {GatewayEndRow} */ { id, gateway, x, z, faces, to, twin, look, placement = 'edge', lane = /** @type {number[] | null} */ (null), laneLook = 'gravel', arrive = /** @type {{ x: number, z: number, yaw: number } | null} */ (null), wings = /** @type {number[] | null} */ (null), sign = false, ...more }) {
   if (!FACINGS.includes(faces)) throw new Error(`gateway end ${id}: faces "${faces}" is not one of ${FACINGS.join(', ')}`);
   if (!GATE_LOOKS.includes(look)) throw new Error(`gateway end ${id}: look "${look}" is not one of ${GATE_LOOKS.join(', ')}`);
   if (!PLACEMENTS.includes(placement)) throw new Error(`gateway end ${id}: placement "${placement}" is not one of ${PLACEMENTS.join(', ')}`);
@@ -171,24 +172,25 @@ export const GATEWAY_ENDS = Object.freeze({
   ]),
 });
 
-export function endsFor(areaId, table = /** @type {Readonly<Record<string, readonly ReturnType<typeof gatewayEnd>[]>>} */ (GATEWAY_ENDS)) {
+export function endsFor(/** @type {unknown} */ areaId, table = /** @type {Readonly<Record<string, readonly ReturnType<typeof gatewayEnd>[]>>} */ (GATEWAY_ENDS)) {
   return typeof areaId === 'string' && own(table, areaId) ? table[areaId] : [];
 }
 
-export function endById(id, table = /** @type {Readonly<Record<string, readonly ReturnType<typeof gatewayEnd>[]>>} */ (GATEWAY_ENDS)) {
+export function endById(/** @type {string} */ id, table = /** @type {Readonly<Record<string, readonly ReturnType<typeof gatewayEnd>[]>>} */ (GATEWAY_ENDS)) {
   for (const areaId of Object.keys(table)) {
     for (const e of table[areaId]) if (e.id === id) return { areaId, end: e };
   }
   return null;
 }
 
-export function liveEndsFor(areaId, catalog, table = /** @type {Readonly<Record<string, readonly ReturnType<typeof gatewayEnd>[]>>} */ (GATEWAY_ENDS)) {
-  const areas = catalog && catalog.areas;
+/** @typedef {{ areas?: object | null } | null | undefined} GateCatalog */
+export function liveEndsFor(/** @type {unknown} */ areaId, /** @type {GateCatalog} */ catalog, table = /** @type {Readonly<Record<string, readonly ReturnType<typeof gatewayEnd>[]>>} */ (GATEWAY_ENDS)) {
+  const areas = /** @type {Record<string, { flag?: string }>} */ (catalog && catalog.areas);
   // a place behind its own switch (the Treehouse village, `flag: 'treehouse'`) has no live end until the switch is on
   return endsFor(areaId, table).filter((e) => own(areas, e.to) && !(areas[e.to].flag === 'treehouse' && !treehouseOn()));
 }
 
-export function gatewayNear(areaId, x, z, catalog, { reach = GATE_REACH, table = GATEWAY_ENDS } = /** @type {any} */ ({})) {
+export function gatewayNear(/** @type {string} */ areaId, /** @type {number} */ x, /** @type {number} */ z, /** @type {GateCatalog} */ catalog, { reach = GATE_REACH, table = GATEWAY_ENDS } = /** @type {{ reach?: number, table?: typeof GATEWAY_ENDS }} */ ({})) {
   if (!Number.isFinite(x) || !Number.isFinite(z)) return null;
   let best = /** @type {ReturnType<typeof liveEndsFor>[number] | null} */ (null);
   let bestD = Infinity;
@@ -199,7 +201,7 @@ export function gatewayNear(areaId, x, z, catalog, { reach = GATE_REACH, table =
   return best;
 }
 
-export function arrivalFor(viaId, table = /** @type {Readonly<Record<string, readonly ReturnType<typeof gatewayEnd>[]>>} */ (GATEWAY_ENDS)) {
+export function arrivalFor(/** @type {string} */ viaId, table = /** @type {Readonly<Record<string, readonly ReturnType<typeof gatewayEnd>[]>>} */ (GATEWAY_ENDS)) {
   const via = endById(viaId, table);
   if (!via) return null;
   const hit = endById(via.end.twin, table);
@@ -211,9 +213,9 @@ export function arrivalFor(viaId, table = /** @type {Readonly<Record<string, rea
 
 // { x, z, yaw }: ARRIVE_IN m inside something standing at (x, z) on an edge
 // it faces out of, facing in. A gate end, and a border post (Task 10).
-export function inwardOf({ x, z, faces }) {
-  const [dx, dz] = THROUGH[faces];
-  return { x: x - dx * ARRIVE_IN, z: z - dz * ARRIVE_IN, yaw: INWARD_YAW[faces] };
+export function inwardOf(/** @type {{ x: number, z: number, faces: string }} */ { x, z, faces }) {
+  const [dx, dz] = THROUGH[/** @type {keyof typeof THROUGH} */ (faces)];
+  return { x: x - dx * ARRIVE_IN, z: z - dz * ARRIVE_IN, yaw: INWARD_YAW[/** @type {keyof typeof INWARD_YAW} */ (faces)] };
 }
 
 // m, centre to centre: how far the fence's last post stands beyond a gate's
@@ -230,14 +232,15 @@ export const GATE_FENCE_GAP = 0.25;
 // walk.js hands them, the very ends it then draws (Clan Edition only), so a
 // gate set into a fence and the gap in that fence can never drift apart, and a
 // Legacy walk keeps its fence whole.
-export function cutForGates(runs, ends) {
-  const out = [];
+/** @typedef {{ a: number[], b: number[], style?: 'picket' | 'rail' | 'wire', [more: string]: unknown }} FenceRun */
+export function cutForGates(/** @type {readonly { a: number[], b: number[], style?: string }[]} */ runs, /** @type {{ x: number, z: number, faces: string }[]} */ ends) {
+  const out = /** @type {FenceRun[]} */ ([]);
   const cut = GATE_HALF + GATE_FENCE_GAP;
   for (const run of runs) {
     const [ax, az] = run.a;
     const [bx, bz] = run.b;
     const alongX = az === bz;
-    if (!alongX && ax !== bx) { out.push(run); continue; }
+    if (!alongX && ax !== bx) { out.push(/** @type {FenceRun} */ (run)); continue; }
     const line = alongX ? az : ax;
     const u0 = alongX ? ax : az;
     const u1 = alongX ? bx : bz;
@@ -250,9 +253,9 @@ export function cutForGates(runs, ends) {
       .filter((c) => c > lo && c < hi)
       .map((c) => [c - cut, c + cut])
       .sort((p, q) => p[0] - q[0]);
-    if (!holes.length) { out.push(run); continue; }
+    if (!holes.length) { out.push(/** @type {FenceRun} */ (run)); continue; }
     // The pieces left, in the run's own direction.
-    const pieces = [];
+    const pieces = /** @type {number[][]} */ ([]);
     let from = lo;
     for (const [h0, h1] of holes) {
       if (h0 - from > 0.05) pieces.push([from, h0]);
@@ -261,7 +264,7 @@ export function cutForGates(runs, ends) {
     if (hi - from > 0.05) pieces.push([from, hi]);
     if (u0 > u1) { pieces.reverse(); for (const pc of pieces) pc.reverse(); }
     for (const [p0, p1] of pieces) {
-      out.push({ ...run, a: alongX ? [p0, line] : [line, p0], b: alongX ? [p1, line] : [line, p1] });
+      out.push(/** @type {FenceRun} */ ({ ...run, a: alongX ? [p0, line] : [line, p0], b: alongX ? [p1, line] : [line, p1] }));
     }
   }
   return out;

@@ -320,6 +320,8 @@ describe('the Crystal job: the drift and Lumi (the cave\'s own, driven)', () => 
     const r2 = rig();
     for (let i = 0; i < JOB.steps.length; i++) { r2.frames(2); r2.job.credit({ job: JOB.id, step: i }); }
     r2.frames(60);
+    expect(named('crystal-mother'), 'mother and pup stay').toHaveLength(1);
+    r2.job.dispose();
     expect(flags.bugs.on).toBe(false);
     expect(flags.lumi.on).toBe(false);
     expect(named('crystal-mother')).toHaveLength(0);
@@ -331,6 +333,7 @@ describe('the Crystal job: the drift and Lumi (the cave\'s own, driven)', () => 
     rr.frames(5);
     expect(noteMsgs(rr)).toEqual([]);
     rr.frames(40);
+    rr.job.dispose();
     expect(flags.bugs.on).toBe(false);
   });
 });
