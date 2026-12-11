@@ -43,6 +43,7 @@ function buildShopDom(/** @type {Document} */ doc, /** @type {Element} */ hudRoo
   sheet.setAttribute?.('data-pad-layer', '');
   sheet.setAttribute('role', 'dialog');
   sheet.setAttribute('aria-label', 'Den shop');
+  sheet.setAttribute('aria-modal', 'true');
   mountRoot.appendChild(sheet);
 
   // A desktop player reaches the shop by Esc -> pause card -> this button, with
@@ -94,6 +95,7 @@ export function createDenShopView({
   // pauses or resumes anything, shows a "Walk in" button, and sits as a centred sheet.
   let home = false;
   let onWalkIn = /** @type {(() => void) | null} */ (null);
+  let openerId = ''; // the home button that opened it: focus goes back there once the home screen is redrawn
   let note = '';
   // After a buy: { kind: 'yours', id } (Place it now / Later). Place mode: { kind: 'hand', id }.
   // UI state only, never saved.
@@ -151,7 +153,7 @@ export function createDenShopView({
     open = false;
     sheet.classList.add('hidden');
     doc.body.classList.remove('den-shop-open');
-    if (home) { home = false; onWalkIn = null; sheet.classList.remove('den-home'); onHomeClosed(); return; }
+    if (home) { home = false; onWalkIn = null; sheet.classList.remove('den-home'); onHomeClosed(); if (openerId) doc.getElementById?.(openerId)?.focus?.({ preventScroll: true }); return; }
     if (walkOn) resume();
   }
 
@@ -268,7 +270,7 @@ export function createDenShopView({
     const t = e.target;
     if (!t || !t.closest) return;
     if (t.closest('[data-den-done]')) { hide(); return; }
-    if (t.closest('[data-den-walk-in]')) { const go = onWalkIn; hide(); go?.(); return; }
+    if (t.closest('[data-den-walk-in]')) { const go = onWalkIn; openerId = ''; hide(); go?.(); return; }
     if (t.closest('[data-den-later]')) { stopPlacing(); return; }
     if (t.closest('[data-den-place-now]')) { startPlacing(); return; }
     const tabBtn = t.closest('[data-den-tab]');
@@ -351,7 +353,7 @@ export function createDenShopView({
 
   return {
     padButton,
-    openHome(opts = {}) { onWalkIn = typeof opts.onWalkIn === 'function' ? opts.onWalkIn : null; show(true); },
+    openHome(opts = {}) { if (!open) openerId = doc.activeElement?.id ?? ''; onWalkIn = typeof opts.onWalkIn === 'function' ? opts.onWalkIn : null; show(true); },
     // Shown only on a den walk. Turning it off (the walk ended) closes the
     // sheet without trying to walk on.
     setActive(on) {

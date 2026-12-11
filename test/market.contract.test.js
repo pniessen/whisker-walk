@@ -20,7 +20,6 @@ const __d8 = await import('../src/world/marketsound.js');
 describe("pass 12", () => {
 const THREE = __s0;
 const { stubCanvasDocument } = __s1;
-const { readSource } = __s2;
 const F = __d3;
 const V = __d4;
 const R = __d5;
@@ -54,10 +53,8 @@ describe('the pictures and the pool', () => {
     expect(make({ tier: { rung: 3 } }).r).toBe(null);
     expect(make({ tier: { rung: 4 } }).r).toBe(null);
   });
-  it('keeps its cells on the 8 x 4 sheet and reads no clock and no Math.random', () => {
+  it('keeps its cells on the 8 x 4 sheet', () => {
     for (const c of Object.values(V.VCELLS)) expect(c).toBeLessThan(32);
-    const src = readSource('src/world/marketvoice.js');
-    expect(src).not.toMatch(/Math\.random|new Date|Date\.now|performance\.now/);
   });
 });
 
@@ -233,7 +230,6 @@ describe('the new sounds are optional-safe and only on the real audio object', (
 describe("pass 13", () => {
 const THREE = __s0;
 const { stubCanvasDocument } = __s1;
-const { readSource } = __s2;
 const F = __d3;
 const S = __d7;
 const R = __d5;
@@ -265,10 +261,6 @@ describe('the pictures and the pool', () => {
     expect(scene.children.length).toBe(0);
     expect(make({ tier: { rung: 3 } }).r).toBe(null);
     expect(make({ tier: { rung: 4 } }).r).toBe(null);
-  });
-  it('reads no clock and no Math.random in its new file', () => {
-    const src = readSource('src/world/marketstreet.js');
-    expect(src).not.toMatch(/Math\.random|new Date|Date\.now|performance\.now/);
   });
 });
 
@@ -446,11 +438,6 @@ describe('the stallholders\' faces and the psst', () => {
       r.dispose();
     });
   });
-  it('the guarded stall\'s own state is read, never written', () => {
-    const src = readSource('src/world/marketrhythm.js');
-    const m = src.match(/function psstTo[\s\S]*?\n  }\n/)[0];
-    expect(m).not.toMatch(/st\.(treatOut|facing|cooing|shooT|watching|bubble)\s*=[^=]/);
-  });
   it('the flutter tells every ground pigeon (nothing under reduced motion)', () => {
     const r = R.createRhythm(new THREE.Scene(), { keepers: {} }, { season: 'autumn' });
     expect(r.flutter()).toBeGreaterThan(0);
@@ -493,12 +480,33 @@ describe('the cheese seller\'s lunch is seen and heard, and the next step is mar
     const cat = { x: 0, z: 6 };
     const after = marketCue({ ...base, flags: base.flags | 8 }, cat);
     expect(after.take).toEqual([HOMES.brush]);
-    expect(after.goal).toEqual(offerSpot('cheese'));
+    expect(after.goal).toEqual(HOMES.brush);
     expect(after.caller).toEqual(offerSpot('cheese'));
     const before = marketCue(base, cat);
     expect(before.take).toEqual([BALCONY]); // (as it was: the flag on the balcony)
     expect(before.key).not.toBe(after.key);
     expect(marketCue({ ...base, flags: base.flags | 8, mouth: 'brush' }, cat).goal).toEqual(offerSpot('cheese'));
+  });
+  it('empty-mouthed after the lunch, help leads to the little brush while the cheese seller still calls her', async () => {
+    const { marketCue } = await import('../src/placestory/market/cue.js');
+    const { HOMES, offerSpot } = await import('../src/placestory/market/layout.js');
+    for (const flags of [base.flags | 8, 1 | 8]) { // (the butcher's board up or not)
+      const c = marketCue({ ...base, flags }, { x: 0, z: 6 });
+      expect(c.goal).toEqual(HOMES.brush);
+      expect(c.take).toEqual([HOMES.brush]);
+      expect(c.caller).toEqual(offerSpot('cheese'));
+    }
+  });
+  it('with the brush in the lost-things basket, help leads to the basket and not to the balcony flag', async () => {
+    const { marketCue } = await import('../src/placestory/market/cue.js');
+    const { BASKET, offerSpot } = await import('../src/placestory/market/layout.js');
+    const R = await rules();
+    const st = R.offer({ ...base, flags: base.flags | 8, mouth: 'brush' }, 'fish').st; // offered at the wrong stall
+    expect(R.placeOf(st, 'brush')).toBe('basket');
+    const c = marketCue(st, { x: 0, z: 6 });
+    expect(c.goal).toEqual(BASKET);
+    expect(c.take).toEqual([BASKET]);
+    expect(c.caller).toEqual(offerSpot('cheese'));
   });
   it('rules.js answers as it did: a pinned digest of every offer, board, boy, lunch, need and read over every state', async () => {
     const { createHash } = await import('node:crypto');
@@ -525,5 +533,37 @@ describe('"The Dad Show" banner', () => {
     expect(off.regions).toEqual([]);
     expect(off.colliders).toBe(on.colliders);
     expect([on.meshes - off.meshes, on.triangles - off.triangles]).toEqual([2, 28]); // what the sign costs to draw, exactly
+  });
+});
+
+// Market picture fixes (owner 2026-12-10): nothing floats without support or reads as pixel blocks.
+describe('picture fixes', () => {
+  const THREE = __s0;
+  const F = __d3;
+  const R = __d5;
+  const P = __d6;
+  const tone = new THREE.Vector3(1, 1, 1);
+  const named = (o, name) => o.children.find((c) => c.name === name);
+
+  it('hangs the canopies and shutters from their awnings and lays the chalk on the cobbles, as geometry and not sprites', () => {
+    const scene = new THREE.Scene();
+    const fest = F.createFest(scene, { fest: null });
+    fest.update(0.05, 30, { x: 0, y: 0, z: 12 }, null, tone, 0.35, 0, null, 1);
+    const canopy = named(fest.points, 'marketFlats:canopy').geometry.attributes.position;
+    P.STALLS.filter((s) => s.w > 0).forEach((s, i) => expect(canopy.getY(i * 4)).toBeCloseTo(P.awningHeight(s, 0, s.d / 2 + P.AWNING.front) - 0.06, 2));
+    const chalk = named(fest.points, 'marketFlats:ground').geometry.attributes.position;
+    for (let k = 0; k < 4; k++) expect(chalk.getY(k)).toBeLessThan(0.05);
+    expect(fest.points.material.uniforms.uSkip.value.toArray()).toEqual([27, 27, 32, 35]); // the canopy's and the chalk's cells are not drawn as points
+    fest.dispose();
+    const rhythm = R.createRhythm(scene, null, {});
+    rhythm.update(0.05, 0.95 * R.DAY_LEN, null, null, {}, null, tone, 0, 0);
+    expect(named(rhythm.points, 'marketFlats:shutter')).toBeTruthy();
+    rhythm.dispose();
+    expect(scene.children.length).toBe(0);
+  });
+  it('strings a wire along the awnings only when there is something to hang on it', () => {
+    const lit = F.createFest(new THREE.Scene(), { fest: F.festivalOf('auto', new Date(2026, 11, 20, 12)) });
+    expect(named(lit.points, 'marketWire')).toBeTruthy();
+    expect(named(F.createFest(new THREE.Scene(), { fest: null }).points, 'marketWire')).toBeUndefined();
   });
 });

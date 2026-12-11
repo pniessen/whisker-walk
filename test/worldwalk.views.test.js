@@ -6,6 +6,8 @@ import { CATALOG } from '../src/progression.js';
 import { walkMapModel } from '../src/worldwalk/model.js';
 import { stopHtml, barHtml, listHtml } from '../src/worldwalk/views.js';
 import * as cards from '../src/worldwalk/card.js';
+import { tallPhone, isNamed, nameRank, placeNames, liftOverCat } from '../src/worldwalk/names.js';
+import { Group, Mesh, BoxGeometry } from 'three';
 import { cardHtml, lockedStopHtml, shownLocks, LOCK_NEAR } from '../src/worldwalk/card.js';
 import { createWalkMap } from '../src/worldwalk/index.js';
 import { escapeHtml } from '../src/escapehtml.js';
@@ -119,15 +121,38 @@ describe('what a child could be shown', () => {
 
 describe('the door', () => {
   afterEach(() => vi.unstubAllGlobals());
-  it('is off by default, with or without WebGL', () => {
+  it('is the default map', () => {
     vi.stubGlobal('WebGLRenderingContext', class {});
-    expect(walkMapOn('', memoryStorage())).toBe(false);
-    expect(walkMapOn('?x=1', memoryStorage())).toBe(false);
-    expect(walkMapOn('?map=old', memoryStorage())).toBe(false);
+    expect(walkMapOn('', memoryStorage())).toBe(true);
+    expect(walkMapOn('?x=1', memoryStorage())).toBe(true);
+  });
+  it('?map=old turns it off, and it stays off on later visits', () => {
+    vi.stubGlobal('WebGLRenderingContext', class {});
+    const store = memoryStorage();
+    expect(walkMapOn('?map=old', store)).toBe(false);
+    expect(walkMapOn('', store)).toBe(false);
+    expect(createSettings(store).get('walkMap')).toBe(false);
+  });
+  it('a stored false that nobody chose (the old default, saved with some other setting) does not keep the flat map', () => {
+    vi.stubGlobal('WebGLRenderingContext', class {});
+    const store = memoryStorage();
+    store.setItem('whisker-walk-settings', JSON.stringify({ volume: 0.3, walkMap: false }));
+    expect(walkMapOn('', store)).toBe(true);
+    createSettings(store).set('volume', 0.5);
+    expect(walkMapOn('', store)).toBe(true);
+  });
+  it('the Settings switch off is kept through a reload and later changes', () => {
+    vi.stubGlobal('WebGLRenderingContext', class {});
+    const store = memoryStorage();
+    createSettings(store).set('walkMap', false);
+    createSettings(store).set('volume', 0.5);
+    expect(walkMapOn('', store)).toBe(false);
   });
   it('follows the setting, read each time it is asked', () => {
     vi.stubGlobal('WebGLRenderingContext', class {});
     const store = memoryStorage(); const settings = createSettings(store);
+    expect(walkMapOn('', store, settings)).toBe(true);
+    settings.set('walkMap', false);
     expect(walkMapOn('', store, settings)).toBe(false);
     settings.set('walkMap', true);
     expect(walkMapOn('', store, settings)).toBe(true);
@@ -272,6 +297,7 @@ describe('the locked-place look trial (?maplocks=)', () => {
     map.dispose();
   });
   describe('the hidden trial keeps the focus and allocates nothing', () => {
+    afterEach(() => { vi.restoreAllMocks(); vi.unstubAllGlobals(); }); // (a failed expect leaves no spy or stub behind)
     /** A fake page: the stops' innerHTML is parsed into buttons, focus() sets activeElement, and the root has the focusin listener. */
     const page = () => {
       const listeners = {}, attrs = new Set();
@@ -287,7 +313,7 @@ describe('the locked-place look trial (?maplocks=)', () => {
       return { doc, stops };
     };
     const open = async (lockMode) => {
-      globalThis.CSS ??= { escape: (s) => s }; // (node has none)
+      if (!globalThis.CSS) vi.stubGlobal('CSS', { escape: (/** @type {string} */ s) => s }); // (node has none)
       const p = page();
       let frame = null;
       const scene = { canvas: { addEventListener() {}, remove() {} }, cam: { panned: false, pan: { x: 0, z: 0 }, setReduced() {} }, camera: { updateMatrixWorld() {} }, setModel() {}, resize() {}, putCat() {}, follow() {}, step: () => false, render() {}, anchor: () => null, project: () => null, showGatesOf() {}, dispose() {} };
@@ -342,6 +368,70 @@ describe('the locked-place look trial (?maplocks=)', () => {
     const e = JSON.parse(readFileSync('features/editions.json', 'utf8'));
     const line = e.entries.find((f) => f.id === 'map-locks');
     expect(line.switches).toEqual(['?maplocks']);
+  });
+});
+
+describe('readable on a phone held upright (names.js)', () => {
+  const phone = { w: 374, h: 690 };
+  const overlap = (a, b) => Math.abs(a.x - b.x) * 2 < a.w + b.w && Math.abs(a.y - b.y) * 2 < a.h + b.h;
+  it('names her open places, the where-next one and the one she points at; the rest are icons', () => {
+    expect(tallPhone(phone)).toBe(true);
+    for (const v of [{ w: 1000, h: 700 }, { w: 840, h: 370 }, { w: 0, h: 0 }]) expect(tallPhone(v)).toBe(false);
+    expect(isNamed({ id: 'a', open: true })).toBe(true);
+    expect(isNamed({ id: 'a', next: true })).toBe(true);
+    expect(isNamed({ id: 'a' })).toBe(false);
+    expect(isNamed({ id: 'a' }, true)).toBe(true);
+    expect(nameRank({ id: 'a' }, true)).toBeGreaterThan(nameRank({ id: 'b', selected: true }));
+  });
+  it('nine names crowded into one strip of land are all placed, on the screen, none over another or a flag', () => {
+    const flags = Array.from({ length: 9 }, (_, i) => ({ x: 60 + i * 31, y: 340 + (i % 3) * 30, w: 24, h: 24 }));
+    const items = flags.map((f, i) => ({ id: `p${i}`, rank: 1, w: 130, h: 22, x: f.x, below: f.y + 23, above: f.y - 23 }));
+    const spots = placeNames(items, flags, phone);
+    const boxes = items.map((it) => ({ ...spots.get(it.id), w: it.w, h: it.h }));
+    for (const [i, a] of boxes.entries()) {
+      expect(a.x - a.w / 2).toBeGreaterThanOrEqual(0);
+      expect(a.x + a.w / 2).toBeLessThanOrEqual(phone.w);
+      for (const b of [...flags, ...boxes.slice(i + 1)]) expect(overlap(a, b)).toBe(false);
+    }
+  });
+  it('where she rests, the flag stands over the cat\'s head; walking on, it goes back', () => {
+    const el = () => { const classes = new Set(); return { classes, style: { transform: '' }, classList: { toggle: (c, on) => (on ? classes.add(c) : classes.delete(c)) } }; };
+    const rig = new Group(), cat = new Mesh(new BoxGeometry(1, 4, 1));
+    cat.position.y = 2; rig.add(cat); rig.position.y = 10;
+    const flags = [{ el: el(), s: { id: 'park' }, x: 50, y: 60 }, { el: el(), s: { id: 'docks' }, x: 90, y: 60 }];
+    const scene = /** @type {any} */ ({ style: null, catObject: cat, project: (x, z, h) => ({ x, y: 100 - h }) });
+    const walker = /** @type {any} */ ({ moving: false, pos: { node: 'park' }, x: 50, z: 0, h: 10 });
+    liftOverCat(flags, scene, walker);
+    expect(flags.map((f) => f.el.classes.has('over-cat'))).toEqual([true, false]);
+    expect(flags[0].y).toBeCloseTo(100 - (10 + 4 + 0.8));
+    expect(flags[0].el.style.transform).toContain('-100%');
+    liftOverCat(flags, scene, { ...walker, moving: true });
+    expect(flags[0].el.classes.has('over-cat')).toBe(false);
+  });
+  it('a name with nowhere to go is left out, the more important one kept', () => {
+    const items = [1, 2].map((rank) => ({ id: `r${rank}`, rank, w: 90, h: 20, x: 50, below: 15, above: 15 }));
+    const spots = placeNames(items, [], { w: 100, h: 30 });
+    expect(spots.get('r2')).toBeTruthy();
+    expect(spots.get('r1')).toBeNull();
+  });
+});
+
+describe('a place she can open now', () => {
+  const m = walkMapModel(rich(), CATALOG);
+  const can = m.stops.find((s) => !s.open && s.canOpen && !s.next), shut = m.stops.find((s) => !s.open && !s.canOpen);
+  const button = (id) => {
+    const pin = { textContent: '' }, attrs = {}, classes = new Set();
+    return { pin, attrs, classes, classList: { toggle: (c, on) => (on ? classes.add(c) : classes.delete(c)) }, getAttribute: () => id, querySelector: () => pin, setAttribute: (k, v) => { attrs[k] = v; } };
+  };
+  it('is marked apart from a locked one: its own class, an open padlock and words for a screen reader', () => {
+    expect(can && shut).toBeTruthy();
+    const buttons = [button(can.id), button(shut.id)];
+    cards.dressStops({ querySelectorAll: () => buttons }, m, rich(), CATALOG);
+    expect(buttons.map((b) => b.classes.has('can'))).toEqual([true, false]);
+    expect(buttons.map((b) => b.pin.textContent)).toEqual(['🔓', '🔒']);
+    expect(buttons[0].attrs['aria-label']).toContain(phrase('wwm.canopen'));
+    expect(buttons[1].attrs['aria-label']).not.toContain(phrase('wwm.canopen'));
+    expect(cardHtml(m, rich(), can.id)).toContain('🔓 ');
   });
 });
 

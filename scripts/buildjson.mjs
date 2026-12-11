@@ -168,6 +168,9 @@ export const STAGED_AREAS = Object.freeze([
   { id: 'hollow', label: 'hollow stages ', stageCeiling: 65, totalCeiling: 150, stages: [
     ['hollowb', 'b', ['src/world/hollowstageb.js']], // the orchard, the pumpkin patch, the scarecrow and the burrow (the landing holds the ground, the paths and the tree ring)
   ] },
+  { id: 'lakefen', label: 'lakefen stages', stageCeiling: 65, totalCeiling: 150, stages: [
+    ['lakefenb', 'b', ['src/world/lakefenstageb.js']], // the camp, the canoe and the fen's things (the landing holds the ground, the water, the paths, the jetty and the trees)
+  ] },
   { id: 'aurora', label: 'aurora stages ', stageCeiling: 65, totalCeiling: 150, stages: [
     ['aurorab', 'b', ['src/world/aurorastageb.js']], // the drawn pieces: out of the landing
   ] },
@@ -320,9 +323,9 @@ export function jobsPlaceDownloads(manifest) {
 }
 
 // The walk's extras (src/game/walkextras.js: weather, ghosts, the yard dog, the kitten, the race; walkscene.js:
-// the scene's dressing; walklive.js: the live systems; walkcombat.js: the fights; walkscenery.js: the ground's dressing, goals and critters; walksocial.js: the chat; walkrival.js: the rival cats, intruders and fight camera) are seven lazy chunks fetched beside each place's own.
+// the scene's dressing; walklive.js: the live systems; walkcombat.js: the fights; walkscenery.js: the ground's dressing, goals and critters; walksocial.js: the chat; walkrival.js: the rival cats, intruders and fight camera; walkcore.js: what startWalk builds with, and the teardown) are eight lazy chunks fetched beside each place's own.
 // None may fold into start-up, and each has its own ceiling.
-export const WALK_ENTRY_MODULES = { walk: ['src/game/walkextras.js'], scene: ['src/game/walkscene.js'], live: ['src/game/walklive.js'], combat: ['src/game/walkcombat.js'], scenery: ['src/game/walkscenery.js'], social: ['src/game/walksocial.js'], rival: ['src/game/walkrival.js'] };
+export const WALK_ENTRY_MODULES = { walk: ['src/game/walkextras.js'], scene: ['src/game/walkscene.js'], live: ['src/game/walklive.js'], combat: ['src/game/walkcombat.js'], scenery: ['src/game/walkscenery.js'], social: ['src/game/walksocial.js'], rival: ['src/game/walkrival.js'], core: ['src/game/walkcore.js'] };
 export const WALK_GZIP_CEILING_KB = 30;
 
 // The teleport gates (src/teleport.js, with src/teleui.js and src/world/telegate.js in it) are one lazy chunk, fetched only
@@ -442,7 +445,7 @@ if (process.argv[1] && import.meta.url === new URL(`file://${process.argv[1]}`).
   const walkDl = areaDownloads(manifest, WALK_ENTRY_MODULES);
   const walkAll = Object.fromEntries(Object.keys(WALK_ENTRY_MODULES).map((k) => [k, (walkDl[k] ?? []).reduce((n, f) => n + gzipOf(dir, f), 0) / 1000]));
   problems.push(...areaSizeProblems(walkAll, WALK_GZIP_CEILING_KB));
-  console.log(`  walk chunks   extras ${walkAll.walk.toFixed(1)} kB gzipped, scene ${walkAll.scene.toFixed(1)} kB, live ${walkAll.live.toFixed(1)} kB, combat ${walkAll.combat.toFixed(1)} kB, scenery ${walkAll.scenery.toFixed(1)} kB, social ${walkAll.social.toFixed(1)} kB, rival ${walkAll.rival.toFixed(1)} kB (ceiling ${WALK_GZIP_CEILING_KB} kB each)`);
+  console.log(`  walk chunks   extras ${walkAll.walk.toFixed(1)} kB gzipped, scene ${walkAll.scene.toFixed(1)} kB, live ${walkAll.live.toFixed(1)} kB, combat ${walkAll.combat.toFixed(1)} kB, scenery ${walkAll.scenery.toFixed(1)} kB, social ${walkAll.social.toFixed(1)} kB, rival ${walkAll.rival.toFixed(1)} kB, core ${walkAll.core.toFixed(1)} kB (ceiling ${WALK_GZIP_CEILING_KB} kB each)`);
   const catDownloads = areaDownloads(manifest, CAT_ENTRY_MODULES);
   const catAll = Object.fromEntries(Object.keys(CAT_ENTRY_MODULES).map((k) => [k, (catDownloads[k] ?? []).reduce((n, f) => n + gzipOf(dir, f), 0) / 1000]));
   problems.push(...areaSizeProblems(catAll, CAT_GZIP_CEILING_KB));

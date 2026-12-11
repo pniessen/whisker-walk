@@ -60,8 +60,9 @@ if (process.argv.includes('--trace')) { // what the splash is doing, each 300 ms
   server.close(); process.exit(0);
 }
 if (process.argv.includes('--settings')) { // the Settings row: Menu, then Settings, with the stored choice shown
-  for (const style of ['flat', '3d']) {
-    await withPage('', { next: 1, style, coat: COAT }, { w: 960, h: 900 }, async (cdp) => {
+  const tag = arg('--tag', 'now'); // e.g. --tag before / after
+  for (const [style, size] of [null, 'flat', '3d'].flatMap((s) => [{ w: 390, h: 844 }, { w: 1280, h: 800 }].map((z) => /** @type {const} */ ([s, z])))) {
+    await withPage('', style && { next: 1, style, coat: COAT }, size, async (cdp) => {
       const waitFor = async (expr) => { for (let i = 0; i < 600; i++) { if (await evaluate(cdp, expr)) return true; await sleep(250); } return false; };
       await waitFor(`!!document.querySelector('.hb-menu-btn, #btn-menu, button')`);
       await waitFor(`[...document.querySelectorAll('button')].some((b) => /Menu/.test(b.textContent))`);
@@ -73,7 +74,7 @@ if (process.argv.includes('--settings')) { // the Settings row: Menu, then Setti
       await evaluate(cdp, `document.getElementById('set-splash').scrollIntoView({ block: 'center' })`);
       await sleep(600);
       console.log(style, await evaluate(cdp, `document.getElementById('set-splash')?.value`));
-      await shot(cdp, join(outDir, `settings-row-${style}.png`));
+      await shot(cdp, join(outDir, `settings-row-${tag}-${style ?? 'unchosen'}-${size.w}x${size.h}.png`));
     });
   }
   server.close(); process.exit(0);

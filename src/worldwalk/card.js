@@ -15,6 +15,17 @@ import './card.css';
 
 addPhrases(CARD_LINES);
 
+// The flags' manners (names.js: her cat in view, a phone's names) are a lazy chunk of their own, asked for from here because
+// the map's own chunk is at its ceiling and this one is not. Until it arrives the flags stay plain; then they are laid again.
+let manners = /** @type {typeof import('./names.js') | null} */ (null);
+let last = /** @type {Parameters<typeof import('./names.js').arrange> | null} */ (null);
+import('./names.js').then((m) => { manners = m; if (last) m.arrange(...last); }, () => {});
+/** names.js's arrange, for flags index.js has just positioned. */
+export function arrange(/** @type {Parameters<typeof import('./names.js').arrange>} */ ...args) {
+  last = args;
+  manners?.arrange(...args);
+}
+
 /** @typedef {ReturnType<typeof import('./model.js').walkMapModel>} Model */
 /** @typedef {import('../types/save.js').State} State */
 
@@ -91,8 +102,10 @@ export function dressStops(/** @type {Element} */ stopsEl, /** @type {Model} */ 
     const s = model.stops.find((/** @type {Model['stops'][number]} */ x) => x.id === b.getAttribute('data-wwm-stop'));
     if (!s) continue;
     const news = newsOf(state, s, catalog), pin = b.querySelector('.wwm-pin');
-    if (pin) pin.textContent = flagIcon(s, news);
-    b.setAttribute('aria-label', flagLabel(s, news));
+    const can = !s.open && !!s.canOpen; // she can pay for it now: an open padlock and a glow (names.css), not a locked place
+    b.classList?.toggle('can', can);
+    if (pin) pin.textContent = can && !s.next ? '🔓' : flagIcon(s, news);
+    b.setAttribute('aria-label', can ? `${flagLabel(s, news)}. ${phrase('wwm.canopen')}` : flagLabel(s, news));
   }
 }
 
@@ -124,7 +137,7 @@ export function cardHtml(/** @type {Model} */ model, /** @type {State} */ state,
   return `<div class="wwm-card" role="dialog" aria-labelledby="wwm-card-name" data-wwm-card="${sid}">`
     + `<div class="wwm-pic" style="--wwm-flag:${escapeHtml(s.color)}">${pic ? `<img src="${escapeHtml(pic)}" alt="" data-hide-on-error>` : ''}</div>`
     + '<div class="wwm-card-body">'
-    + `<h3 id="wwm-card-name">${s.open ? '' : '🔒 '}${escapeHtml(card.name)}</h3>`
+    + `<h3 id="wwm-card-name">${s.open ? '' : s.canOpen ? '🔓 ' : '🔒 '}${escapeHtml(card.name)}</h3>`
     + `<p class="wwm-card-line">${escapeHtml(s.selected && s.open ? phrase('wwm.today') : card.line)}</p>`
     + (news === 'new' ? `<p class="wwm-new"><span aria-hidden="true">✨</span> ${escapeHtml(phrase('wwm.new'))}</p>` : '')
     + (state ? storyLineHtml(storyLineOf(id, state), { cls: 'wm-card-storyline' }) : '') // the same story line as home's

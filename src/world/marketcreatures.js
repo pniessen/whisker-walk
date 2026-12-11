@@ -1,6 +1,6 @@
 // =============================================================================
-// THE SQUARE'S SMALL CREATURES (Market beauty pass 5). One pooled Points of picture-sprites (a 128 x 96 atlas
-// drawn in code, no file, no mesh, no triangle, no caster):
+// THE SQUARE'S SMALL CREATURES (Market beauty pass 5). One pooled Points of picture-sprites (smooth pictures
+// painted in code, no file, no mesh, no triangle, no caster):
 //   * a sleepy tabby on the crates by the fountain's bench, who stretches when she passes;
 //   * six sparrows that hop about the café for crumbs and fly up in a puff when she comes near, then drift back;
 //   * a dog tied up at the butcher's, whose tail wags (quick when she is near);
@@ -12,6 +12,7 @@
 // =============================================================================
 import * as THREE from 'three';
 import { hash01 } from './warehouselook.js';
+import { paintCreatures } from './marketcreaturepaint.js';
 import { withLocalUuids } from './localuuids.js';
 import { CAFE, MARKET_CLUTTER, stallById, fromStall } from './marketplan.js';
 
@@ -24,50 +25,23 @@ const ROWS = 3;
 export const CELLS = Object.freeze({ sparrow: 0, sparrowUp: 1, pigeon: 0, pigeonUp: 1, cat: 4, catStretch: 5, dog: 6, dogWag: 7, wing: 8, wingShut: 9, petal: 10 });
 const SIZES = Object.freeze({ sparrow: 0.46, pigeon: 0.7, cat: 0.7, catStretch: 0.9, dog: 0.95, wing: 0.5, petal: 0.11 });
 
-// 16 x 16 pixel pictures, facing right ('.' clear); the letters are PAL's colours
-/** @type {Record<string, number>} */
-const PAL = { b: 0x8a5a38, d: 0x4a3424, c: 0xe2d2b0, o: 0xe0a040, k: 0x161616, t: 0xd98a3e, s: 0xa8581e, w: 0xf2e6d0, p: 0xf2b6b0, n: 0xc0894a, e: 0x5a3418, g: 0x2a2a2a, a: 0xa87238, W: 0xffffff };
-const ART = [
-  // sparrow, sparrow with wings up
-  '................|................|................|................|..........bbb...|.........bbbkoo.|.........bbbbb..|..dd..bbbbbbbc..|..ddbbbbbbbbbc..|...dbddbbbbbcc..|....dddbbbbcc...|.....bbbbbcc.....|......bccc......|.......o.o......|................|................',
-  '..dd............|..dddd..dd......|...dddddddd......|....ddddd.bbb...|..........bbkoo..|..dd.....bbbbb...|..ddbbbbbbbbc...|...dbbbbbbbbc...|....bbbbbbcc....|.....bbbbcc.....|......bccc......|................|................|................|................|................',
-  '', '',
-  // a loaf of tabby asleep; a tabby stretching, rump high
-  '................|................|................|................|................|.tt.tt..........|.tttttt.........|.tkktkt.ttttt...|.tttttttstttst..|wttttsttsttsttt.|wwtttsttsttsttt.|.wwtttttttttttt.|..wwwttttttttt..|................|................|................',
-  '..............tt|..............tt|..............t.|.....ttt......ss..|...tttttt...ssst.|..tkttkt..sstts..|.pttttttttsttts.|.wttttttttttts..|wwwtttttttttt...|.wwwwwwtt.wwtt...|................|................|................|................|................|................',
-  // a dog sitting, tail down; tail up
-  '................|................|.....ee.........|....eennn.......|...eennnnnn.....|...ennnnnnkk.....|...nnnnnnnnnk....|....nnnnnnn.......|...nnnnwwwn......|..nnnnnnwwn......|.nnnnnnnnnn......|.nnnnnnnnnn......|.nnnnnnnnnw......|.annnnnnnnw......|.aaannnnnww......|................',
-  '................|.....ee.........|....eennn.......|...eennnnnn.....|...ennnnnnkk.....|...nnnnnnnnnk....|....nnnnnnn.......|...nnnnwwwn......|n..nnnnnwwn......|n.nnnnnnnnn......|nnnnnnnnnnn......|.nnnnnnnnnn......|.nnnnnnnnnw......|.nnnnnnnnnw......|.nnnnnnnnnww.....|................',
-  // a butterfly's wings open, shut
-  '................|.WWW........WWW.|WWWWW......WWWWW|WWWWWW.gg.WWWWWW|WWWWWW.gg.WWWWWW|.WWWW..gg..WWWW.|..WW...gg...WW..|...WW.gg.WW.....|..WWW.gg.WWW....|.WWWW.gg.WWWW...|..WW..gg..WW....|.......g........|................|................|................|................',
-  '................|................|.......WW.......|......WWWW......|......WWWW......|......WgWW......|......WgWW......|......WgWW......|......WgWW......|......WWWW......|.......WW.......|................|................|................|................|................',
-  // a petal
-  '................|................|................|................|................|....WWWW........|..WWWWWWWW......|.WWWWWWWWWW.....|..WWWWWWWW......|....WWWW........|................|................|................|................|................|................',
-];
+// the pictures are painted smooth (marketcreaturepaint.js): a canvas at 8 px per unit of a 16-unit cell, rows top-down like the shader reads them
 const CELL = 16;
-const SPRITES = ART.map((a) => a.split('|'));
+const SHARP = 8;
 
 function atlasTexture() {
-  const W = CELL * COLS;
-  const H = CELL * ROWS;
-  const data = new Uint8Array(W * H * 4);
-  SPRITES.forEach((rows, c) => {
-    if (rows.length < CELL) return; // the pigeon cells are the sparrow's, tinted
-    for (let y = 0; y < CELL; y++) {
-      for (let x = 0; x < CELL; x++) {
-        const hex = PAL[(rows[y] ?? '').padEnd(CELL, '.')[x]];
-        if (hex === undefined) continue;
-        const j = ((Math.floor(c / COLS) * CELL + y) * W + (c % COLS) * CELL + x) * 4;
-        data[j] = hex >> 16; data[j + 1] = (hex >> 8) & 255; data[j + 2] = hex & 255; data[j + 3] = 255;
-      }
-    }
-  });
-  const t = new THREE.DataTexture(data, W, H, THREE.RGBAFormat);
-  t.magFilter = THREE.NearestFilter;
-  t.minFilter = THREE.NearestFilter;
-  t.generateMipmaps = false;
+  if (typeof document === 'undefined') return null;
+  const canvas = document.createElement('canvas');
+  canvas.width = CELL * COLS * SHARP; canvas.height = CELL * ROWS * SHARP;
+  const g = canvas.getContext('2d');
+  if (!g) return null;
+  g.scale(SHARP, SHARP);
+  paintCreatures(g, CELLS, COLS, CELL);
+  const t = new THREE.CanvasTexture(canvas);
+  t.flipY = false;
+  t.minFilter = THREE.LinearMipmapLinearFilter;
+  t.anisotropy = 4;
   t.colorSpace = THREE.SRGBColorSpace;
-  t.needsUpdate = true;
   return t;
 }
 
@@ -341,7 +315,7 @@ export function createCreatures(scene, { reducedMotion = false, tier = null } = 
       scene.remove(points);
       geo.dispose();
       mat.dispose();
-      tex.dispose();
+      tex?.dispose();
     },
   };
 }

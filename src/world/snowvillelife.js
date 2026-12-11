@@ -91,16 +91,14 @@ function makeLantern(l) {
   const g = new THREE.Group();
   g.name = `snowville:lantern${l.id}`;
   const wood = new THREE.MeshLambertMaterial({ color: COLORS.wood });
-  const post = new THREE.Mesh(new THREE.CylinderGeometry(0.06, 0.08, l.h, 6), wood);
-  post.position.y = l.h / 2;
-  const arm = new THREE.Mesh(new THREE.BoxGeometry(0.55, 0.06, 0.06), wood);
-  arm.position.set(0.25, l.h - 0.1, 0);
+  // the post, the arm and the cap are one piece of wood (one mesh, one draw)
+  const parts = [new THREE.CylinderGeometry(0.06, 0.08, l.h, 6).translate(0, l.h / 2, 0), new THREE.BoxGeometry(0.55, 0.06, 0.06).translate(0.25, l.h - 0.1, 0), new THREE.ConeGeometry(0.26, 0.2, 4).rotateY(Math.PI / 4).translate(0.5, l.h - 0.09, 0)];
+  const frame = new THREE.Mesh(mergeGeometries(parts), wood);
+  for (const p of parts) p.dispose();
   const glassMat = new THREE.MeshBasicMaterial({ color: LANTERN_LOOK.off });
   const glass = new THREE.Mesh(new THREE.BoxGeometry(0.3, 0.42, 0.3), glassMat);
   glass.position.set(0.5, l.h - 0.4, 0);
-  const cap = new THREE.Mesh(new THREE.ConeGeometry(0.26, 0.2, 4).rotateY(Math.PI / 4), wood);
-  cap.position.set(0.5, l.h - 0.09, 0);
-  g.add(mark(post), mark(arm), mark(glass), mark(cap));
+  g.add(mark(frame), mark(glass));
   g.userData.glass = glassMat;
   g.userData.halo = new THREE.Vector3(0.5, l.h - 0.4, 0);
   g.position.set(l.x, snowY(l.x, l.z), l.z);

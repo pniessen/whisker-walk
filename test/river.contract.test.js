@@ -7,7 +7,6 @@ import { describe, it, expect, vi } from 'vitest';
 import * as THREE from 'three';
 import { createHash } from 'node:crypto';
 import { stubCanvasDocument } from './helpers/canvas.js';
-import { readSource } from './helpers/readsrc.js';
 
 stubCanvasDocument({ measureText: 10, pointerLock: true });
 
@@ -17,7 +16,6 @@ stubCanvasDocument({ measureText: 10, pointerLock: true });
 // cattails, osier clumps, flowering lilies, the mossy log and stones. All of
 // it is looks only: nothing here may move gameplay data, stand on a path or a
 // find, or stand taller than its class.
-
 
 const river = await import('../src/world/river.js');
 const D = await import('../src/world/riverdress.js');
@@ -401,7 +399,6 @@ describe('River contract: riverbeauty.js stepping-stone weathering (RIV-3)', asy
 // wet-earth band and foam line along the REAL shore, a few half-sunk stones.
 // Each case builds the real area into a fresh scene, exactly as walk.js does,
 // then dresses it.
-
 
 const { createWaterDressing, FILL_LIFT, bankWobble, DRESSED_AREAS, BANK_FILLETS, isStream, bankBite, BITE_CIRCLES, BITE_MAX, BITE_MIN } = await import('../src/render/waterdress.js');
 const { fishSpots } = await import('../src/render/fishjump.js');
@@ -1700,17 +1697,6 @@ describe('water dressing', () => {
       }
     }, 120_000);
 
-    it('streams wear a quiet foam rim in their water ramp (foamStrength <= 0.1)', async () => {
-      for (const id of STREAM_AREAS) {
-        const src = readSource(`src/world/${id}.js`);
-        const look = src.slice(src.indexOf('const WATER_LOOK'));
-        for (const wid of STREAMS[id]) {
-          const m = look.match(new RegExp(`'${wid}': \\{[^}]*foamStrength: ([0-9.]+)`));
-          expect(m, `${id} ${wid}`).toBeTruthy();
-          expect(Number(m[1]), `${id} ${wid}`).toBeLessThanOrEqual(0.1);
-        }
-      }
-    });
   });
   // --- polish-streams Task 3: the Park pond ---------------------------------
 

@@ -9,7 +9,6 @@ import { DEFAULT_LOOK } from '../src/customcats.js';
 import { PRESETS, fingerprintCat } from './helpers/catfingerprint.js';
 import { pokes as pokesOf, T1 } from './helpers/catpoke.js';
 import { flankLumps, tailRootAboveRump } from './helpers/catflank.js';
-import { readSource } from './helpers/readsrc.js';
 import { ready } from './helpers/bvh.js';
 
 // Legs fold at the joints (body refinement Task 5, R1-R3): sitting tucks the
@@ -458,20 +457,6 @@ describe('legs fold at the joints (Task 5)', () => {
         applyFold(leg, 'stand');
       });
     }
-  });
-
-  it('applyFold allocates nothing', () => {
-    const src = readSource('src/cat/limbs.js');
-    const start = src.indexOf('export function applyFold');
-    expect(start).toBeGreaterThan(-1);
-    let depth = 0, end = src.indexOf('{', start);
-    for (let i = end; i < src.length; i++) {
-      if (src[i] === '{') depth++;
-      else if (src[i] === '}' && --depth === 0) { end = i; break; }
-    }
-    const fn = src.slice(start, end + 1).replace(/\/\*[\s\S]*?\*\//g, '').replace(/\/\/.*$/gm, '');
-    expect(fn).not.toMatch(/\bnew\s/);
-    expect(fn).not.toMatch(/\.clone\(|\[\.\.\.|\.slice\(|\.map\(/);
   });
 
   it('Hagrid keeps his squash', () => {

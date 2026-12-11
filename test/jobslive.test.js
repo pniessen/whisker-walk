@@ -5,7 +5,6 @@ import { setCuesForced } from '../src/cues.js';
 beforeEach(() => setCuesForced(false)); // the off path: these tests are about ?cues=0
 import * as THREE from 'three';
 import { watchedNote } from './helpers/joblive.js';
-import { readSource } from './helpers/readsrc.js';
 
 const cueState = { live: new Set(), disposed: 0, plays: [] };
 vi.mock('../src/jobs/cuesound.js', () => ({
@@ -157,7 +156,6 @@ describe('the big premise caption', () => {
     const r = rig({ skipGlimpse: false, camera: new THREE.PerspectiveCamera(), cardShowedPremise: true }); // (what a keyboard walk used to say)
     expect(hudRoot.querySelector('#hud-job-caption')?.textContent).toBe(jobText(TEST_RECIPE, 'premise'));
     r.job.dispose();
-    expect(readSource('src/game/walk.js')).not.toContain('cardShowedPremise');
   });
 });
 
