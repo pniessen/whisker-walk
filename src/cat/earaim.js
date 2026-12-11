@@ -12,7 +12,7 @@ const wrap = (/** @type {number} */ a) => a - TAU * Math.round(a / TAU);
   const ud = cat?.userData;
   const { earL, earR } = ud?.parts ?? {};
   if (!earL || !earR || ud.breed === 'hagrid') return;
-  if (!target || !(weight > 0)) { const b = ud.earBase; if (b) { earL.rotation.x = b.x; earL.rotation.y = b.y; earR.rotation.x = b.xr; earR.rotation.y = b.yr; } return; }
+  if (!target || !(weight > 0)) { const b = ud.earBase, sx = ud.earShare?.x ?? 0, sy = ud.earShare?.y ?? 0; if (b) { earL.rotation.x = b.x + sx; earL.rotation.y = b.y + sy; earR.rotation.x = b.xr + sx; earR.rotation.y = b.yr + sy; } return; }
   const dx = target.x - cat.position.x, dz = target.z - cat.position.z;
   const yaw = wrap(Math.atan2(-dx, -dz) - cat.rotation.y);
   if (!Number.isFinite(yaw)) return;
