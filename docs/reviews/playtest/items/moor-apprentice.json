@@ -1,0 +1,85 @@
+{
+ "id": "moor-apprentice",
+ "runs": [
+  {
+   "n": 1,
+   "date": "2026-12-11",
+   "result": "stuck",
+   "stuck": [
+    4,
+    5
+   ],
+   "why": "",
+   "done": true,
+   "actions": 85,
+   "steps": [
+    {
+     "step": 0,
+     "kind": "find",
+     "result": "unaided",
+     "actions": 12
+    },
+    {
+     "step": 1,
+     "kind": "listen",
+     "result": "unaided",
+     "actions": 7
+    },
+    {
+     "step": 2,
+     "kind": "listen",
+     "result": "unaided",
+     "actions": 5
+    },
+    {
+     "step": 3,
+     "kind": "reach",
+     "result": "unaided",
+     "actions": 7
+    },
+    {
+     "step": 4,
+     "kind": "wade",
+     "result": "blocked",
+     "actions": 25
+    },
+    {
+     "step": 5,
+     "kind": "lead",
+     "result": "blocked",
+     "actions": 25
+    }
+   ],
+   "barriers": [
+    {
+     "step": 4,
+     "kind": "wade",
+     "meant": "Cross the log and wade to the little cat.",
+     "think": "Look left to find the little cat.",
+     "see": "Mew close on my left but I see only water and reeds ahead.",
+     "screen": "WORDS ON THE SCREEN:\n- 631\n- The Moor\n- A young scout is lost on the heath, and a storm is coming.\n- Cross the log and wade to the little cat.\n- 👂\n- 👂\n- 🧗\n- ○\n- ○\n- ←↑↓→/WASD move · Space jump · E do it · V meow · C photo · Esc pause\n- 🦘\n- 🌊\n- 👃\n- 🐱\n\nSOUNDS SINCE YOUR LAST TURN:\n- a small mew (close, ahead or behind)",
+     "tries": "turn left 65, turn left 60, hold w 1.2, turn right 65, hold w 1.5, turn left 90, turn left 80, turn left 180, hold w 1.2, turn left 90",
+     "picture": "moor-apprentice-step5.jpg",
+     "gate": [],
+     "holding": null,
+     "otherJob": null
+    },
+    {
+     "step": 5,
+     "kind": "lead",
+     "meant": "Walk slowly home over the log.",
+     "think": "Maybe home is with the big cat in the rings, not Lapwing.",
+     "see": "Inside the hedge, nothing happened. A pale ring was behind and right of me.",
+     "screen": "WORDS ON THE SCREEN:\n- 643\n- The Moor\n- A young scout is lost on the heath, and a storm is coming.\n- Walk slowly home over the log.\n- 👂\n- 👂\n- 🧗\n- 💧\n- ○\n- ←↑↓→/WASD move · Space jump · E do it · V meow · C photo · Esc pause\n- 🦘\n- 🌊\n- 👃\n- 🐱\n\nSOUNDS SINCE YOUR LAST TURN:\n- a cat calling (close, to your right)",
+     "tries": "hold shift+w 4, press q, hold shift+a 2, hold shift+w 2, press e, press q, press e, hold shift+w+d 1.5, wait 2, turn right 150",
+     "picture": "moor-apprentice-step6.jpg",
+     "gate": [],
+     "holding": null,
+     "otherJob": null
+    }
+   ],
+   "pageErrors": [],
+   "error": null
+  }
+ ]
+}
