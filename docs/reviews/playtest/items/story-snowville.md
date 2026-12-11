@@ -110,3 +110,31 @@ Player actions: 98.
 - The player saw: Nothing happened. The lamp post is a bit ahead and right. I still hold the candle.
 - Last tries: wait 4, hold w 2.5, turn left 75, hold w 1.5, turn left 100, turn right 20, hold w 1.5, press e, wait 3, turn right 22
 - Picture: ![barrier 3](../pictures/story-snowville-step4.jpg)
+
+## Run 4, 2026-12-11: stuck
+
+Job watched: `story-snowville`. Player: claude-sonnet-5-5 with only the screen, its words and sound captions. The job was NOT finished.
+
+The player's wish: “Lantern Night”.
+
+Player actions: 92. 
+
+### Steps
+
+| Step | What it asks | Result | Actions |
+|---|---|---|---|
+| 1 | Find the trouble: walk up to whoever needs help, so the job starts | done after confusion | 21 |
+| 2 | The story's next step | done unaided | 11 |
+| 3 | The story's next step | done after confusion | 24 |
+| 4 | The story's next step | **BLOCKED** | 25 |
+| 5 | The story's next step | done unaided | 4 |
+| 6 | The story's next step | done unaided | 5 |
+| 7 | The story's next step | not finished when the session ended | 2 |
+
+### Barriers
+
+#### Barrier 1: step 4, The story's next step
+- The player believed: I slid a little past the lantern.
+- The player saw: The ride stopped by a wooden shed. The pin is just behind me.
+- Last tries: hold w 1.3, press e, wait 4, turn left 175, hold w 2.5, turn right 175, hold w 3.5, press e, wait 4, turn left 175
+- Picture: ![barrier 1](../pictures/story-snowville-step4-wish.jpg)

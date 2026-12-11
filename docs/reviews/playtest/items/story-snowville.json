@@ -304,6 +304,73 @@
    ],
    "pageErrors": [],
    "error": null
+  },
+  {
+   "n": 4,
+   "date": "2026-12-11",
+   "wish": "Lantern Night",
+   "result": "stuck",
+   "stuck": [
+    3
+   ],
+   "why": "",
+   "done": false,
+   "actions": 92,
+   "steps": [
+    {
+     "step": 0,
+     "kind": "find",
+     "result": "confused",
+     "actions": 21
+    },
+    {
+     "step": 1,
+     "kind": "story",
+     "result": "unaided",
+     "actions": 11
+    },
+    {
+     "step": 2,
+     "kind": "story",
+     "result": "confused",
+     "actions": 24
+    },
+    {
+     "step": 3,
+     "kind": "story",
+     "result": "blocked",
+     "actions": 25
+    },
+    {
+     "step": 4,
+     "kind": "story",
+     "result": "unaided",
+     "actions": 4
+    },
+    {
+     "step": 5,
+     "kind": "story",
+     "result": "unaided",
+     "actions": 5
+    }
+   ],
+   "barriers": [
+    {
+     "step": 3,
+     "kind": "story",
+     "meant": null,
+     "think": "I slid a little past the lantern.",
+     "see": "The ride stopped by a wooden shed. The pin is just behind me.",
+     "screen": "WORDS ON THE SCREEN:\n- 613\n- Snowville\n- ✓ Visit 2 special places — 2/2\n- ○ Play with a yarn ball\n- The yarn ball is by the cottages. Bat it 4 times.\n- ○ Pick up 2 treasures — 0/2\n- Whoosh! What a ride!\n- Hop on\n- ←↑↓→/WASD move · Space jump · E do it · V meow · C photo · Esc pause\n- 🦘\n- 🌊\n- 👃\n- 🐱\n\nSOUNDS SINCE YOUR LAST TURN:\n- a whisker ping (×2)\n- a soft thud",
+     "tries": "hold w 1.3, press e, wait 4, turn left 175, hold w 2.5, turn right 175, hold w 3.5, press e, wait 4, turn left 175",
+     "picture": "story-snowville-step4-wish.jpg",
+     "gate": [],
+     "holding": null,
+     "otherJob": null
+    }
+   ],
+   "pageErrors": [],
+   "error": null
   }
  ]
 }
