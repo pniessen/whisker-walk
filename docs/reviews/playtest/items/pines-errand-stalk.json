@@ -90,6 +90,36 @@
    "barriers": [],
    "pageErrors": [],
    "error": null
+  },
+  {
+   "n": 4,
+   "date": "2026-12-11",
+   "wish": "Stalk quietly",
+   "result": "stuck",
+   "stuck": [
+    0
+   ],
+   "why": "",
+   "done": false,
+   "actions": 60,
+   "steps": [],
+   "barriers": [
+    {
+     "step": 0,
+     "kind": "find",
+     "meant": null,
+     "think": "A frog is a great thing to stalk quietly.",
+     "see": "A green frog on the grass to the left! \"You spotted a croaking frog.\"",
+     "screen": "WORDS ON THE SCREEN:\n- 648\n- The Pines and Swamp\n- ○ Say hello to 3 cats — 2/3\n- Walk up to a cat. Press E.\n- ○ Pick up 2 treasures — 0/2\n- ○ Play with a yarn ball\n- ←↑↓→/WASD move · Space jump · E do it · V meow · C photo · Esc pause\n- 🦘\n- 🌊\n- 👃\n- 🐱\n\nSOUNDS SINCE YOUR LAST TURN:\n- (none)",
+     "tries": "hold shift+w 4, turn left 25, hold shift+w 3.5, press e, press escape, wait 2, hold w 4, turn right 20, hold w 4, turn left 30",
+     "picture": "pines-errand-stalk-step1-wish.jpg",
+     "gate": [],
+     "holding": null,
+     "otherJob": null
+    }
+   ],
+   "pageErrors": [],
+   "error": null
   }
  ]
 }
