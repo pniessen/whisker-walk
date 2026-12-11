@@ -36,6 +36,37 @@
    ],
    "pageErrors": [],
    "error": null
+  },
+  {
+   "n": 2,
+   "date": "2026-12-11",
+   "result": "stuck",
+   "stuck": [
+    0
+   ],
+   "why": "",
+   "done": false,
+   "actions": 40,
+   "steps": [],
+   "barriers": [
+    {
+     "step": 0,
+     "kind": "find",
+     "meant": null,
+     "think": "The game is showing me a ball. Wait to get my cat back.",
+     "see": "The camera flew away. \"Run into the ball to bat it.\" I don't know if the key was taken.",
+     "screen": "WORDS ON THE SCREEN:\n- 595\n- The Market Square\n- ○ Knock 3 things over — 0/3\n- Walk up to a pot or a bin. Press E.\n- ○ Pick up 2 treasures — 1/2\n- ✓ Say hello to 3 cats — 3/3\n- 🧶\n- Run into the ball to bat it.\n- ←↑↓→/WASD move · Space jump · E do it · V meow · C photo · Esc pause\n- 🦘\n- 🌊\n- 👃\n- 🐱\n\nSOUNDS SINCE YOUR LAST TURN:\n- a whisker ping (×3)",
+     "tries": "hold w 2, hold d 1.8, hold w+d 1.2, hold w+d 0.9, press e, hold d+s 0.5, hold s+d 0.8, hold s 1, press e, wait 3",
+     "picture": "market-errand-sniff-step1.jpg",
+     "gate": [
+      "market-pigeons"
+     ],
+     "holding": null,
+     "otherJob": null
+    }
+   ],
+   "pageErrors": [],
+   "error": null
   }
  ]
 }
