@@ -66,3 +66,23 @@ Player actions: 40.
 - Last tries: hold s 0.6, hold d 0.4, hold space 0.6, press e, turn right 45, hold w 1.5, hold w 2, hold w 2, hold w 0.7, hold w+d 0.5
 - The judge could not move the game past this step.
 - Picture: ![barrier 1](../pictures/reef-day-school-step1.jpg)
+
+## Run 4, 2026-12-11: passed
+
+Job watched: `reef-day-school`. Player: claude-sonnet-5-5 with only the screen, its words and sound captions. The job was finished (blocked steps were moved on by the judge).
+
+The player's wish: “the shy fish school”.
+
+Player actions: 13. 
+
+### Steps
+
+| Step | What it asks | Result | Actions |
+|---|---|---|---|
+| 1 | Find the trouble: walk up to whoever needs help, so the job starts | done unaided | 4 |
+| 2 | Do it | done unaided | 5 |
+| 3 | Do it | done unaided | skipped over |
+
+### Barriers
+
+None.
