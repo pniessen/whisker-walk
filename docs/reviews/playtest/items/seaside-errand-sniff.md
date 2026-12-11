@@ -60,3 +60,21 @@ Player actions: 40.
 - Last tries: turn right 8, hold up 4, hold up 2.2, press e, wait 3, hold up 0.8, wait 3, hold up+space 0.6, wait 3, turn left 65
 - The judge could not move the game past this step.
 - Picture: ![barrier 1](../pictures/seaside-errand-sniff-step1.jpg)
+
+## Run 4, 2026-12-11: stuck (the player stopped after 51 actions)
+
+Job watched: `seaside-errand-sniff`. Player: claude-sonnet-5-5 with only the screen, its words and sound captions. The job was NOT finished.
+
+The player's wish: “Sniff it out”.
+
+Player actions: 51. 
+
+### Steps
+
+| Step | What it asks | Result | Actions |
+|---|---|---|---|
+| 1 | Find the trouble: walk up to whoever needs help, so the job starts | not finished when the session ended | 51 |
+
+### Barriers
+
+None.
