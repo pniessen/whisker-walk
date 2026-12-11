@@ -153,6 +153,11 @@ export function createFlowFightUi(root, opts = {}) {
   const relabelled = /** @type {{ el: HTMLElement, label: string | null }[]} */ ([]);
   const stick = { x: 0, z: 0 };
   const at = new THREE.Vector3();
+  // The part of the screen the fight is drawn in: all of it, or the fighting cat's half of a split screen.
+  let cam = /** @type {THREE.Camera | null} */ (null);
+  let leftEdge = 0;       // % of the screen
+  let wide = 1;           // of the screen
+  let stretch = 1;        // the camera's aspect over the part's: the split draw gives each half its own
   const team = createTeam();
   let boardPair = false;  // "Two players" on a Board, for the rest of the walk
   let mates = /** @type {HTMLElement | null} */ (null);
@@ -307,6 +312,20 @@ export function createFlowFightUi(root, opts = {}) {
     }
   }
 
+  // Which camera draws the fight, and where on the screen (couch split: src/coop/splitview.js, side by side).
+  function view() {
+    const half = coop.fightHalf?.() ?? -1;
+    const divider = coop.splitRes?.dividerX ?? 1;
+    const split = half >= 0 && divider < 1;
+    cam = split && half === 1 ? coop.second?.() ?? null : camera;
+    leftEdge = split && half === 1 ? divider * 100 : 0;
+    wide = !split ? 1 : half === 1 ? 1 - divider : divider;
+    stretch = split && cam ? /** @type {THREE.PerspectiveCamera} */ (cam).aspect / (/** @type {THREE.PerspectiveCamera} */ (camera).aspect * wide) : 1;
+    cam?.updateMatrixWorld?.(); // lookAt leaves the inverse a move behind
+  }
+  // `x` (% of the fight's part) as % of the screen, kept `edge` inside the part.
+  const across = (/** @type {number} */ x, /** @type {number} */ edge) => leftEdge + wide * Math.max(edge, Math.min(100 - edge, x));
+
   // The icon over the other cat, kept on screen whatever the camera does.
   function placeTell(/** @type {FrameSession} */ s, /** @type {{ x: number, z: number } | null} */ foeAt) {
     if (!tell || !model) return;
@@ -318,21 +337,21 @@ export function createFlowFightUi(root, opts = {}) {
       tell.setAttribute('aria-label', clue ? clue.text : '');
       tell.className = `flow-tell${clue ? ' on' : ''}${s.reducedMotion ? ' still' : ''}${clue && model.combo ? ' combo' : ''}`;
     }
-    camera?.updateMatrixWorld?.(); // lookAt leaves the inverse a move behind
+    view();
     placeRing(s, clue ? foeAt : null);
-    if (!clue || !camera || !foeAt) return;
+    if (!clue || !cam || !foeAt) return;
     const y = s.ground && !s.ground.flat ? s.ground.y(foeAt.x, foeAt.z) : 0;
-    at.set(foeAt.x, y + TELL_UP, foeAt.z).project(camera);
+    at.set(foeAt.x, y + TELL_UP, foeAt.z).project(cam);
     if (!Number.isFinite(at.x) || !Number.isFinite(at.y)) return;
-    tell.style.left = `${Math.max(8, Math.min(92, 50 + at.x * 50))}%`;
+    tell.style.left = `${across(50 + at.x * stretch * 50, wide < 1 ? 12 : 8)}%`; // a half is narrow: a wider margin
     tell.style.top = `${Math.max(22, Math.min(78, 50 - at.y * 50))}%`;
   }
 
   // Reduced motion: the held pose gets a still ring of sparkles round the cat.
   function placeRing(/** @type {FrameSession} */ s, /** @type {{ x: number, z: number } | null} */ foeAt) {
-    if (!s.reducedMotion || !foeAt || !camera) { ring?.remove(); ring = null; return; }
+    if (!s.reducedMotion || !foeAt || !cam) { ring?.remove(); ring = null; return; }
     const y = s.ground && !s.ground.flat ? s.ground.y(foeAt.x, foeAt.z) : 0;
-    at.set(foeAt.x, y + BODY_UP, foeAt.z).project(camera);
+    at.set(foeAt.x, y + BODY_UP, foeAt.z).project(cam);
     if (!Number.isFinite(at.x) || !Number.isFinite(at.y)) return;
     if (!ring) {
       ring = document.createElement('div');
@@ -341,7 +360,8 @@ export function createFlowFightUi(root, opts = {}) {
       ring.innerHTML = '<span>✦</span><span>✦</span><span>✦</span><span>✦</span><span>✦</span><span>✦</span><span>✦</span><span>✦</span>';
       root.appendChild(ring);
     }
-    ring.style.left = `${50 + at.x * 50}%`;
+    const x = 50 + at.x * stretch * 50;
+    ring.style.left = `${wide < 1 ? across(x, 16) : x}%`; // never over the divider
     ring.style.top = `${50 - at.y * 50}%`;
   }
 
