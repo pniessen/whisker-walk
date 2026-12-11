@@ -6,6 +6,7 @@ import { SHOPS, ROOM, FRONT_Z, DOOR_ZONE, EXIT_ZONE, IN_AT, OUT_AT, doorAt, atEx
 import { MARKET_BOUNDS, MARKET_COLLIDERS, MARKET_CLUTTER } from '../src/world/marketplan.js';
 import { MARKET_HORIZON } from '../src/world/market.js';
 import { createMarketShops } from '../src/world/marketshops.js';
+import { marketFigure } from '../src/marketkeeper.js';
 import { ST, loadMarketStages } from '../src/world/marketstages.js';
 
 const CAT_R = 0.3;
@@ -121,7 +122,7 @@ describe('the live, walked', () => {
     const scene = new THREE.Scene();
     const area = { bounds: { ...MARKET_BOUNDS }, colliders: MARKET_COLLIDERS.map((c) => ({ ...c })) };
     const bells = [];
-    const shops = createMarketShops(area, { scene, ...ctx }, { bell: (l) => bells.push(l) });
+    const shops = createMarketShops(area, { scene, ...ctx }, { bell: (l) => bells.push(l), figure: marketFigure });
     return { scene, area, shops, bells, cat: new THREE.Vector3(0, 0, 0) };
   };
   const frames = (m, n, move = () => {}) => { for (let i = 0; i < n; i++) { move(m.cat); m.shops.update(1 / 30, i / 30, m.cat, null, {}); } };

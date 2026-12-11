@@ -5,9 +5,9 @@
 export const ST = /** @type {import('../types/stages.js').MarketStages} */ ({});
 
 // ?shops=1 (docs/market-shops.md): the three shops' lazy chunk is fetched with the stages, and only then (read at call time)
-const shopsOn = () => { try { return new URLSearchParams(globalThis.location?.search ?? '').get('shops') === '1'; } catch { return false; } };
+const shopsOn = () => /[?&]shops=1(&|$)/.test(globalThis.location?.search ?? '');
 
-export const MARKET_STAGE_MODULES = Object.freeze(['src/marketlive.js', 'src/world/marketstagelife.js']);
+export const MARKET_STAGE_MODULES = /* @__PURE__ */ Object.freeze(['src/marketlive.js', 'src/world/marketstagelife.js']);
 
 /** @type {Promise<typeof ST> | null} */ let loading = null;
 /** Loads the stages together; the same promise every time (a failed download is tried again on the next ask). */

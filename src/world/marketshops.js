@@ -1,5 +1,6 @@
 // The Market's shops, the live (docs/market-shops.md). ?shops=1 only; the lazy chunk marketstages.js fetches with the square's stages.
-// createMarketShops(area, ctx, { bell }) → { update(dt, t, catPos, camera, session), dispose(), state }, called by marketstagelife.js.
+// addMarketShops(area, ctx, life, figure) (marketstagelife.js) → createMarketShops(area, ctx, { bell, figure }) → { update(dt, t, catPos, camera, session), dispose(), inside }. The keeper's figure
+// (marketkeeper.js marketFigure) is handed in: an import here would split the square's chunks, and the Market's download has no room under its 150 kB.
 //
 // OUTSIDE: the three doorways (drawFront) stand in the north row from the start of the walk. A room is built the first time she comes
 // near its door (BUILD_NEAR), and is drawn only while she is inside it. She walks onto the doormat and is put down inside.
@@ -10,7 +11,6 @@
 // where she pushes them. Nothing is saved, nothing is bought.
 import * as THREE from 'three';
 import { CAT_LOOK_Y } from '../cat/model.js';
-import { marketFigure } from '../marketkeeper.js';
 import { SHOPS, FRONT_Z, IN_AT, OUT_AT, DOOR_COOL, BUILD_NEAR, doorAt, atExit, roomBounds, roomColliders, camScale, stepBall, BALL } from './marketshopsplan.js';
 import { drawFront, drawRoom } from './marketshopsparts.js';
 
@@ -24,12 +24,12 @@ const clamp01 = (/** @type {number} */ v) => Math.min(1, Math.max(0, v));
 
 /** @typedef {{ id: string, name: string, door: { x: number }, room: { x: number, z: number } }} ShopLike */
 
-/** @param {{ scene?: THREE.Scene | null, people?: unknown, lodNear?: (() => number) | undefined, ground?: { y?: (x: number, z: number) => number } | null }} ctx @param {{ bell?: (level: number) => void }} [hooks] */
+/** @param {{ scene?: THREE.Scene | null, people?: unknown, lodNear?: (() => number) | undefined, ground?: { y?: (x: number, z: number) => number } | null }} ctx @param {{ bell?: (level: number) => void, figure?: typeof import('../marketkeeper.js').marketFigure }} [hooks] */
 export function createMarketShops(/** @type {Record<string, unknown>} */ area, ctx, hooks = {}) {
   const scene = ctx.scene ?? null;
   if (!scene) return null;
   const fronts = SHOPS.map((s) => { const f = drawFront(s); scene.add(f); return f; });
-  /** @typedef {{ shop: (typeof SHOPS)[number], group: THREE.Object3D, parts: ReturnType<typeof drawRoom>['parts'], keeper: ReturnType<typeof marketFigure> | null, armRest: number, balls: { x: number, z: number, vx: number, vz: number }[] }} Room */
+  /** @typedef {{ shop: (typeof SHOPS)[number], group: THREE.Object3D, parts: ReturnType<typeof drawRoom>['parts'], keeper: ReturnType<typeof import('../marketkeeper.js').marketFigure> | null, armRest: number, balls: { x: number, z: number, vx: number, vz: number }[] }} Room */
   /** @type {Map<string, Room>} */
   const rooms = new Map();
   const outside = { bounds: area.bounds, colliders: area.colliders };
@@ -41,8 +41,8 @@ export function createMarketShops(/** @type {Record<string, unknown>} */ area, c
     const { group, parts } = drawRoom(shop);
     group.position.set(shop.room.x, 0, shop.room.z);
     /** @type {Room['keeper']} */ let keeper = null;
-    if (typeof ctx.people === 'function') {
-      keeper = marketFigure({ x: shop.keeper.x, y: 0, z: shop.keeper.z, yaw: 0, people: ctx.people, lodNear: ctx.lodNear, trade: shop.trade });
+    if (typeof ctx.people === 'function' && hooks.figure) {
+      keeper = hooks.figure({ x: shop.keeper.x, y: 0, z: shop.keeper.z, yaw: 0, people: ctx.people, lodNear: ctx.lodNear, trade: shop.trade });
       group.add(keeper.group);
     }
     scene?.add(group);
@@ -149,6 +149,17 @@ export function createMarketShops(/** @type {Record<string, unknown>} */ area, c
       m.rotation.z -= (b.vx * dt) / BALL.r;
     });
   }
+}
+
+/** Adds the shops to the square's life (?shops=1): their update runs after the square's, and puts the camera right once she is inside.
+ * @param {Record<string, unknown>} area @param {Parameters<typeof createMarketShops>[1]} ctx @param {ReturnType<typeof import('./marketlife.js').createMarketLife>} life
+ * @param {typeof import('../marketkeeper.js').marketFigure} figure */
+export function addMarketShops(area, ctx, life, figure) {
+  const shops = createMarketShops(area, ctx, { bell: (level) => life.sound?.bell(level), figure });
+  if (!shops) return;
+  const { update, dispose } = life;
+  life.update = (dt, t, catPos, camera, session) => { update(dt, t, catPos, camera, session); shops.update(dt, t, catPos ?? null, camera ?? null, session ?? null); };
+  life.dispose = () => { shops.dispose(); dispose(); };
 }
 
 /** @param {THREE.Object3D} o */

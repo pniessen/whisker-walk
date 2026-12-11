@@ -7,8 +7,6 @@
 // shop's goods, shelves, and the shop's own nook: the bakery's oven and warm ledge, the wool shop's balls on the floor, the dairy's basket.
 import * as THREE from 'three';
 import { litMaterial } from '../render/materials.js';
-import { box } from './upstairsparts.js';
-import { rugRect } from './interiors.js';
 import { ROOM, FRONT_Z, DOOR_ZONE } from './marketshopsplan.js';
 
 const WARM = 0xffb860;
@@ -22,6 +20,16 @@ const ball = (r, color, s = [1, 1, 1]) => { const m = new THREE.Mesh(new THREE.S
 /** @param {THREE.Object3D} g */
 const still = (g) => { g.traverse((o) => { if (/** @type {THREE.Mesh} */ (o).isMesh) { o.castShadow = false; o.userData.noCast = true; } }); return g; };
 const glow = (/** @type {number} */ c, /** @type {number} */ k = 0.9) => ({ emissive: c, emissiveIntensity: k });
+// box and rug are the shops' own (upstairsparts.js's and interiors.js's shapes): importing those would add their chunks' names to the square's landing, and the Market's download has no room.
+/** @param {number} w @param {number} h @param {number} d @param {number} color @param {object} [extra] */
+const box = (w, h, d, color, extra = {}) => new THREE.Mesh(new THREE.BoxGeometry(w, h, d), litMaterial(color, extra));
+/** A flat rug with a border trim and two woven stripes. @param {number} x @param {number} z @param {number} w @param {number} d @param {number} color */
+const rug = (x, z, w, d, color) => {
+  const g = new THREE.Group(), border = 0xe8d0a8;
+  g.add(at(box(w + 0.3, 0.012, d + 0.3, border), 0, 0.012, 0), at(box(w, 0.02, d, color), 0, 0.02, 0));
+  for (const s of [-1, 1]) g.add(at(box(w * 0.92, 0.006, d * 0.08, border), 0, 0.028, s * d * 0.28));
+  return at(g, x, 0, z);
+};
 
 /** A small thing for a shelf or a counter, standing on y 0. @param {string} kind @param {number} [color] */
 export function thing(kind, color = 0xc47a3a) {
@@ -161,7 +169,7 @@ export function drawRoom(shop) {
   for (const [h, d, y, z] of [[0.07, 1.25, 0.6, 0], [0.07, 1.25, -0.6, 0], [1.2, 0.07, 0, -0.55], [1.2, 0.07, 0, 0.55], [1.2, 0.04, 0, 0], [0.04, 1.1, 0, 0]]) win.add(at(box(0.07, h, d, trim), -0.02, y, z));
   g.add(at(win, hx - 0.04, 1.55, -0.1));
   // a rug, the counter and its goods, the keeper's shelves
-  g.add(rugRect(0, 0.9, 2.6, 1.7, shop.rug, 0xe8d0a8));
+  g.add(rug(0, 0.9, 2.6, 1.7, shop.rug));
   const c = shop.counter;
   g.add(at(box(c.w, 0.92, 0.72, trim), c.x, 0.46, -1.55));
   g.add(at(box(c.w + 0.12, 0.06, 0.84, 0xe8d6b0), c.x, 0.95, -1.55));
