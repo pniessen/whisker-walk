@@ -58,6 +58,35 @@
    ],
    "pageErrors": [],
    "error": null
+  },
+  {
+   "n": 3,
+   "date": "2026-12-11",
+   "result": "stuck",
+   "stuck": [
+    0
+   ],
+   "why": "",
+   "done": false,
+   "actions": 40,
+   "steps": [],
+   "barriers": [
+    {
+     "step": 0,
+     "kind": "find",
+     "meant": null,
+     "think": "Explore behind the houses; maybe special places or cats.",
+     "see": "A mailbox with a red flag. A gold star ahead by rocks.",
+     "screen": "WORDS ON THE SCREEN:\n- 527\n- Snowville\n- ○ Say hello to 3 cats — 0/3\n- Walk up to a cat. Press E.\n- ○ Dig up a treasure\n- ○ Visit 2 special places — 0/2\n- 🏠\n- Press Esc when you want to go home.\n- ←↑↓→/WASD move · Space jump · E do it · V meow · C photo · Esc pause\n- 🦘\n- 🌊\n- 👃\n- 🐱\n\nSOUNDS SINCE YOUR LAST TURN:\n- wind rushing past",
+     "tries": "hold w 1.8, hold w 0.8, turn right 150, turn left 15, hold w 3, hold w 1.3, hold d 0.4, hold w+a 1, hold w 2, hold w 2.5",
+     "picture": "snowville-errand-sniff-step1.jpg",
+     "gate": [],
+     "holding": null,
+     "otherJob": null
+    }
+   ],
+   "pageErrors": [],
+   "error": null
   }
  ]
 }
