@@ -30,7 +30,13 @@ export const FRUITS_B = Object.freeze([
 // Two tall trunks hold a plank walkway high over the hill (a lookout at the north-east end, a vine swing hanging under it); she cannot climb it, it is for looking at (and the birds).
 export const WALK_HEIGHT = 6.2;
 export const WALK = f({ a: f({ x: 18.6, z: -18.6 }), b: f({ x: 30.8, z: -30.8 }), r: 0.55, h: 7.4, w: 1.3 });
-export const SWING = f({ x: 23.0, z: -23.0, drop: WALK_HEIGHT - 0.7, w: 0.55 });
+export const SWING = f({ x: 23.0, z: -23.0, drop: WALK_HEIGHT - 0.7, w: 0.55, seat: 0.7 }); // `seat`: the top of the plank over the ground
+// Where the ropes hang from (the walkway's underside) and how long they are to the seat's top.
+export const swingPivotY = () => P.jungleY(WALK.a.x, WALK.a.z) + WALK_HEIGHT + (P.jungleY(WALK.b.x, WALK.b.z) - P.jungleY(WALK.a.x, WALK.a.z)) * (Math.hypot(SWING.x - WALK.a.x, SWING.z - WALK.a.z) / Math.hypot(WALK.b.x - WALK.a.x, WALK.b.z - WALK.a.z));
+export const swingLength = () => swingPivotY() - P.jungleY(SWING.x, SWING.z) - SWING.seat;
+// The big leaf held out from the branch tree's trunk: a perch she jumps up to and sits on. `h` is its top over the ground under it; it is far enough from the low branch (over 2.6 m)
+// that the jump button on either one hops her down, not across.
+export const LEAF = f({ x: 28.8, z: -25.6, h: 1.05, r: 0.8 });
 // The sleepy sloth hangs from a limb of its tree on the west side, above the Sleepy Sloth's find ring (-32.5, -14.8): she stands under it.
 export const SLOTH_TREE = f({ x: -34.4, z: -15.2, r: 0.45, h: 7 });
 export const SLOTH = f({ x: -32.9, z: -14.9, limbY: 3.0 });
@@ -83,8 +89,8 @@ export const wingColliders = () => [
   f({ x: ORCHID.x, z: ORCHID.z, r: ORCHID.r }),
 ];
 // The one hop: the low branch (kind 'tree': a living limb; a hop of 1.0 m, no skill, from the ground beside it).
-// z -26.5, not BRANCH.z: the drawn limb ends at z -26.73, so the perch sits on it (the platform audit)
-export const wingPerches = () => [{ x: BRANCH.x, z: BRANCH.z - 0.5, y: branchY(), kind: 'tree' }];
+// A perch's y is a height over the ground under it (climbing.js adds the ground). The branch's is a hair over 1 m so the jump reaches it from 2.6 m, not 1.2.
+export const wingPerches = () => [{ x: BRANCH.x, z: BRANCH.z, y: r2(BRANCH.h + 0.02), kind: 'tree' }, { x: LEAF.x, z: LEAF.z, y: LEAF.h, kind: 'tree' }];
 
 // The story's table for the base's Mossy (junglestory.js allFruits, and her goal spots for the meow's ring).
 export const wingStory = () => ({

@@ -116,15 +116,17 @@ describe('the wing\'s places', () => {
     const m = GOLD_MICE.jungle.find((g) => g.id === 'gm-jungle-3');
     expect(m).toMatchObject({ x: W.BRANCH.x, z: W.BRANCH.z, y: W.BRANCH.h });
     expect(Q.JUNGLE_GOLD.find((g) => g.id === 'gm-jungle-3').y).toBe(1.0);
-    const perch = area.perches.find((p) => p.x === W.BRANCH.x && p.z === W.BRANCH.z - 0.5);
-    expect(perch.y).toBeCloseTo(P.jungleY(m.x, m.z) + m.y, 1);
+    const perch = area.perches.find((p) => p.x === W.BRANCH.x && p.z === W.BRANCH.z);
+    expect(perch.y).toBeCloseTo(m.y, 1); // a perch's y is a height over the ground under it (climbing.js adds the ground)
     const from = { x: m.x - 1.0, z: m.z + 0.9 }; // standing on the hill beside the branch
     expect(flood.reachesWithin(from.x, from.z, 1)).toBe(true);
-    expect(canReach(perch, from, P.jungleY(from.x, from.z), BASE_CLIMB_BUDGET)).toBe(true);
-    expect(perch.y - P.jungleY(from.x, from.z)).toBeLessThanOrEqual(1.4);
+    const dy = P.jungleY(perch.x, perch.z) - P.jungleY(from.x, from.z); // as the jump button asks: her own height over the ground is 0
+    expect(canReach(perch, from, 0, BASE_CLIMB_BUDGET, dy)).toBe(true);
+    expect(perch.y + dy).toBeLessThanOrEqual(1.4);
     expect(perch.kind).toBe('tree');
     expect(near(F2, perch)).toBeLessThan(F2.reach); // the pod is within her reach from the branch
-    expect(F2.minY).toBeLessThan(perch.y); expect(F2.minY).toBeGreaterThan(P.jungleY(from.x, from.z) + 0.5); // and only from up there
+    const up = P.jungleY(perch.x, perch.z) + perch.y; // where she is when she sits there
+    expect(F2.minY).toBeLessThan(up); expect(F2.minY).toBeGreaterThan(P.jungleY(from.x, from.z) + 0.5); // and only from up there
   });
   it('the canopy walk, the sloth and the orchid stand over the find rings J3 left bare', () => {
     const canopy = Q.JUNGLE_FIND_ZONES.canopy[0]; const sloth = Q.JUNGLE_FIND_ZONES.sloth[0]; const orchid = Q.JUNGLE_FIND_ZONES.orchid[0];

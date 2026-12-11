@@ -119,8 +119,8 @@ describe('the Jungle job: where things are', () => {
     expect(D.CHICK_END.z).toBeGreaterThan(P.LOG_BRIDGE.z + P.LOG_BRIDGE.len / 2 - 0.1); // the bridge's south end
     expect(Math.abs(D.CHICK_END.x - P.LOG_BRIDGE.x)).toBeLessThan(2);
     expect(D.BRANCH_Y).toBe(W.branchY());
-    expect(D.PERCH).toMatchObject({ x: W.BRANCH.x, z: W.BRANCH.z - 0.5, y: W.branchY() });
-    expect(area0.perches.some((p) => p.x === D.PERCH.x && p.z === D.PERCH.z && p.y === D.PERCH.y)).toBe(true);
+    expect(D.PERCH).toMatchObject({ x: W.BRANCH.x, z: W.BRANCH.z, y: W.branchY() });
+    expect(area0.perches.some((p) => p.x === D.PERCH.x && p.z === D.PERCH.z && Math.abs(P.jungleY(p.x, p.z) + p.y - D.PERCH.y) < 0.05)).toBe(true); // a perch's y is over the ground, the job's is the world height she sits at
     expect(near(D.NEST_AT, D.PERCH)).toBeLessThan(1.2);
     expect(near(D.NEST_AT, W.BRANCH_TREE)).toBeLessThan(3.2); // on the limb, near the trunk of the canopy walk's tree
     expect(near(D.MUM_HIGH, W.BRANCH_TREE)).toBeLessThan(4);
