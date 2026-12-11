@@ -29,6 +29,35 @@
    ],
    "pageErrors": [],
    "error": null
+  },
+  {
+   "n": 2,
+   "date": "2026-12-11",
+   "result": "stuck",
+   "stuck": [
+    0
+   ],
+   "why": "",
+   "done": false,
+   "actions": 40,
+   "steps": [],
+   "barriers": [
+    {
+     "step": 0,
+     "kind": "find",
+     "meant": null,
+     "think": "Found her! Pick her up and take her to the lady.",
+     "see": "The kitten is next to me. \"E — scoop up the kitten\".",
+     "screen": "WORDS ON THE SCREEN:\n- 608\n- The Old Docks\n- ✓ Spot 4 animals — 4/4\n- ○ Play with a yarn ball\n- The yarn ball is by a quay bench. Bat it 4 times.\n- ○ Sit in a box\n- You found the kitten! She purrs and scampers home. +25 🐾\n- ←↑↓→/WASD move · Space jump · E do it · V meow · C photo · Esc pause\n- 🦘\n- 🌊\n- 👃\n- 🐱\n\nPOP-UP MESSAGES THAT CAME AND WENT:\n- You found the kitten! She purrs and scampers home.  +25 🐾\n\nSOUNDS SINCE YOUR LAST TURN:\n- a chime\n- a whisker ping",
+     "tries": "turn left 65, hold w 0.6, turn left 60, hold w 0.5, press e, press e, turn left 35, turn left 20, hold w 1.2, press e",
+     "picture": "docks-errand-brave-step1.jpg",
+     "gate": [],
+     "holding": null,
+     "otherJob": null
+    }
+   ],
+   "pageErrors": [],
+   "error": null
   }
  ]
 }
