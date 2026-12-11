@@ -1,0 +1,41 @@
+{
+ "id": "market-errand-sniff",
+ "runs": [
+  {
+   "n": 1,
+   "date": "2026-12-11",
+   "result": "stuck",
+   "stuck": [
+    1
+   ],
+   "why": "",
+   "done": false,
+   "actions": 57,
+   "steps": [
+    {
+     "step": 0,
+     "kind": "find",
+     "result": "confused",
+     "actions": 17
+    }
+   ],
+   "barriers": [
+    {
+     "step": 1,
+     "kind": "errand",
+     "meant": null,
+     "think": "East is on my left.",
+     "see": "Map: the ☆ is just to the side of my red dot, to the east.",
+     "screen": "WORDS ON THE SCREEN:\n- 720\n- The Market Square\n- ○ Visit 2 special places — 1/2\n- Go to a ☆ on the map.\n- ✓ Say hello to 3 cats — 3/3\n- ✓ Dig up a treasure\n- ←↑↓→/WASD move · Space jump · E do it · V meow · C photo · Esc pause\n- 🦘\n- 🌊\n- 👃\n- 🐱\n\nSOUNDS SINCE YOUR LAST TURN:\n- (none)",
+     "tries": "turn right 110, hold w 1.5, hold w 1.3, turn left 45, hold w 1.5, hold s+a 0.6, press e, hold w+d 1.5, hold w 1.5, turn left 100",
+     "picture": "market-errand-sniff-step2.jpg",
+     "gate": [],
+     "holding": null,
+     "otherJob": null
+    }
+   ],
+   "pageErrors": [],
+   "error": null
+  }
+ ]
+}
