@@ -29,3 +29,26 @@ Player actions: 78.
 - The player saw: Still nothing in the rings. I'm stuck.
 - Last tries: hold a 0.5, press v, wait 4, press e, hold s 1.8, hold w 1.7, wait 3, hold d 3.5, hold a 2.8, press escape
 - Picture: ![barrier 2](../pictures/river-kingfisher-step4.jpg)
+
+## Run 2, 2026-12-11: stuck
+
+Job watched: `river-kingfisher`. Player: claude-sonnet-5-5 with only the screen, its words and sound captions. The job was finished (blocked steps were moved on by the judge).
+
+Player actions: 55. 
+
+### Steps
+
+| Step | What it asks | Result | Actions |
+|---|---|---|---|
+| 1 | Find the trouble: walk up to whoever needs help, so the job starts | **BLOCKED** | 25 |
+| 2 | Go to the one who is calling or showing something. Meant: “Go to the blue bird in the tree.” | done after confusion | 13 |
+| 3 | Follow it to where it goes. Meant: “Follow the blue bird. Walk, do not run.” | done unaided | 12 |
+| 4 | wade. Meant: “Paddle in where the rings are.” | done unaided | 1 |
+
+### Barriers
+
+#### Barrier 1: step 1, Find the trouble: walk up to whoever needs help, so the job starts
+- The player believed: Get close, then jump on it gently.
+- The player saw: Getting nearer to the stray cat.
+- Last tries: hold w 2.5, hold d 0.9, press e, turn right 35, hold w 3, turn right 35, hold w 2, turn right 110, hold w+d 0.4, hold w 0.9
+- Picture: ![barrier 1](../pictures/river-kingfisher-step1.jpg)
