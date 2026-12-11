@@ -42,3 +42,24 @@ Player actions: 69.
 - Last tries: hold w+space 1, turn left 18, hold w 3.5, turn left 5, hold w 3.2, hold w 1.6, turn right 5, hold w+space 1.8, hold w+space 0.8, turn right 180
 - The judge could not move the game past this step.
 - Picture: ![barrier 1](../pictures/woods-errand-race-step2.jpg)
+
+## Run 3, 2026-12-11: stuck
+
+Job watched: `woods-errand-race`. Player: claude-sonnet-5-5 with only the screen, its words and sound captions. The job was NOT finished.
+
+Player actions: 40. 
+
+### Steps
+
+| Step | What it asks | Result | Actions |
+|---|---|---|---|
+| 1 | Find the trouble: walk up to whoever needs help, so the job starts | not finished when the session ended | 40 |
+
+### Barriers
+
+#### Barrier 1: step 1, Find the trouble: walk up to whoever needs help, so the job starts
+- The player believed: Go to the pink thing.
+- The player saw: Rocks with a twinkle on top and a pink ball twinkling beside.
+- Last tries: hold a 0.8, hold w+a 2, hold w 2.2, press e, turn right 100, hold s 0.4, press v, wait 4, hold w+a 1.8, hold w+d 1.1
+- The judge could not move the game past this step.
+- Picture: ![barrier 1](../pictures/woods-errand-race-step1.jpg)

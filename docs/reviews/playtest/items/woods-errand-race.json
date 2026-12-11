@@ -65,6 +65,35 @@
    ],
    "pageErrors": [],
    "error": null
+  },
+  {
+   "n": 3,
+   "date": "2026-12-11",
+   "result": "stuck",
+   "stuck": [
+    0
+   ],
+   "why": "",
+   "done": false,
+   "actions": 40,
+   "steps": [],
+   "barriers": [
+    {
+     "step": 0,
+     "kind": "find",
+     "meant": null,
+     "think": "Go to the pink thing.",
+     "see": "Rocks with a twinkle on top and a pink ball twinkling beside.",
+     "screen": "WORDS ON THE SCREEN:\n- 541\n- The Woods\n- ○ Play with a yarn ball\n- The yarn ball is by the fallen log. Bat it 4 times.\n- ○ Say hello to 3 cats — 1/3\n- ○ Spot 4 animals — 3/4\n- ←↑↓→/WASD move · Space jump · E do it · V meow · C photo · Esc pause\n- 🦘\n- 🌊\n- 👃\n- 🐱\n\nSOUNDS SINCE YOUR LAST TURN:\n- a whisker ping (×3)",
+     "tries": "hold a 0.8, hold w+a 2, hold w 2.2, press e, turn right 100, hold s 0.4, press v, wait 4, hold w+a 1.8, hold w+d 1.1",
+     "picture": "woods-errand-race-step1.jpg",
+     "gate": [],
+     "holding": null,
+     "otherJob": null
+    }
+   ],
+   "pageErrors": [],
+   "error": null
   }
  ]
 }
