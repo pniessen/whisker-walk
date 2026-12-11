@@ -68,24 +68,24 @@ export { VISITOR, PAIR, isChildSpot, visitorCount };
 // its way.
 // step(dt, cat): cat { x, z, y, speed }.
 // meow(pos) → how many said hello.
-export function createFairVisitors(area, { count = VISITOR.MAX, seed = 'fair-visitors', swept = () => false } = /** @type {any} */ ({})) {
+export function createFairVisitors(/** @type {import('./types/fairvisitors').FairVisitorArea} */ area, { count = VISITOR.MAX, seed = 'fair-visitors', swept = () => false } = /** @type {any} */ ({})) {
   const rng = mulberry32(seedFromCode(String(seed)));
   const A = area.anchors;
   const colliders = area.colliders ?? [];
   const bounds = area.bounds;
   const waters = area.waters ?? [];
   const loop = closedLine(A.visitorLoop);
-  const wet = (x, z, m) => waters.some((w) => w.kind === 'circle' && Math.hypot(x - w.x, z - w.z) < w.r + m);
+  const wet = (/** @type {number} */ x, /** @type {number} */ z, /** @type {number} */ m) => waters.some((w) => w.kind === 'circle' && Math.hypot(x - w.x, z - w.z) < w.r + m);
   // Whether someone of radius r may stand at (x, z).
-  const freeFor = (x, z, r) => inRect(bounds, x, z, 0.5) && clearance(colliders, x, z) >= r + VISITOR.MARGIN && !wet(x, z, r + 0.2) && !swept(x, z);
+  const freeFor = (/** @type {number} */ x, /** @type {number} */ z, /** @type {number} */ r) => inRect(bounds, x, z, 0.5) && clearance(colliders, x, z) >= r + VISITOR.MARGIN && !wet(x, z, r + 0.2) && !swept(x, z);
   // Whether a visitor may stand at (x, z).
-  const free = (x, z) => freeFor(x, z, VISITOR.R);
-  const events = [];
+  const free = (/** @type {number} */ x, /** @type {number} */ z) => freeFor(x, z, VISITOR.R);
+  /** @type {import('./types/fairvisitors').FairVisitorEvent[]} */ const events = [];
   const P = { x: 0, z: 0, hx: 0, hz: 1 };
   const Q = { x: 0, z: 0, hx: 0, hz: 1 };
 
   // What each watch spot looks at: the nearest of the things worth watching.
-  const sights = [A.merryGoRound, A.wheel, A.teacups, A.helterSkelter, A.coasterPlatform, A.duckPool, A.bandstand].filter(Boolean);
+  const sights = [A.merryGoRound, A.wheel, A.teacups, A.helterSkelter, A.coasterPlatform, A.duckPool, A.bandstand].filter((g) => !!g);
   // Each watch spot's way off the loop: the nearest place on the loop from
   // which a straight walk to the spot is clear all the way.
   const spots = (A.visitorWatch ?? []).map((spot, id) => {
@@ -124,7 +124,7 @@ export function createFairVisitors(area, { count = VISITOR.MAX, seed = 'fair-vis
       mode: 'stroll',
       s,                 // metres along the loop
       u: 0,              // 0..1 along the way to its watch spot
-      spot: null,
+      spot: /** @type {(typeof spots)[number] | null} */ (null),
       until: 0,          // seconds left watching
       next: VISITOR.STROLL_MIN + rng() * (VISITOR.STROLL_MAX - VISITOR.STROLL_MIN), // metres until it next goes to watch
       side: 0,           // metres it stands to one side of its way (signed)
@@ -142,7 +142,7 @@ export function createFairVisitors(area, { count = VISITOR.MAX, seed = 'fair-vis
 
   // A free spot at least KEEP from the cat, as near (x, z) as can be: the
   // step aside. Straight away from her first, then round either way.
-  function aside(v, cat) {
+  function aside(/** @type {(typeof list)[number]} */ v, /** @type {import('./types/fairvisitors').FairVisitorCat} */ cat) {
     let ax = v.x - cat.x;
     let az = v.z - cat.z;
     let d = Math.hypot(ax, az);
@@ -174,7 +174,7 @@ export function createFairVisitors(area, { count = VISITOR.MAX, seed = 'fair-vis
   // (no step aside: her soft bump keeps her off it). When the hold ends with
   // her still within KEEP of it, it steps away from her calmly (stepRound
   // below; its child steps away by its own rules). Returns whether it held.
-  function holdStill(v, dt, cat, catNear) {
+  function holdStill(/** @type {(typeof list)[number]} */ v, /** @type {number} */ dt, /** @type {import('./types/fairvisitors').FairVisitorCat} */ cat, /** @type {boolean} */ catNear) {
     if (v.holdT <= 0) return false;
     v.moving = false;
     v.waiting = false;
@@ -184,12 +184,12 @@ export function createFairVisitors(area, { count = VISITOR.MAX, seed = 'fair-vis
     if (v.holdT <= 0 && catNear && Math.hypot(v.x - cat.x, v.z - cat.z) < VISITOR.KEEP) { v.away = true; v.roundWay = 0; }
     if (saying) {
       v.yaw = turn(v.yaw, Math.atan2(cat.x - v.x, cat.z - v.z), 4 * dt);
-      if (v.pair) v.childYaw = turn(v.childYaw, Math.atan2(cat.x - v.childX, cat.z - v.childZ), 4 * dt);
+      if (v.pair) v.childYaw = turn(v.childYaw, Math.atan2(cat.x - /** @type {number} */ (v.childX), cat.z - /** @type {number} */ (v.childZ)), 4 * dt);
     }
     return true;
   }
 
-  function stepOne(v, dt, cat, catNear) {
+  function stepOne(/** @type {(typeof list)[number]} */ v, /** @type {number} */ dt, /** @type {import('./types/fairvisitors').FairVisitorCat} */ cat, /** @type {boolean} */ catNear) {
     if (v.led || holdStill(v, dt, cat, catNear)) return; // (led: a story is walking it, src/placestory/fair/crowd.js)
     if (v.away && !catNear) { anchor(v, null); v.away = false; }
     const ax0 = v.x;
@@ -271,7 +271,7 @@ export function createFairVisitors(area, { count = VISITOR.MAX, seed = 'fair-vis
     // which way it faces: the cat while it says hello, the ride while it watches, else the way it goes
     let face = Math.atan2(Q.hx, Q.hz);
     if (v.hello > 0) face = Math.atan2(cat.x - v.x, cat.z - v.z);
-    else if (v.mode === 'watch') face = Math.atan2(v.spot.look.x - v.x, v.spot.look.z - v.z);
+    else if (v.mode === 'watch') { const look = /** @type {NonNullable<typeof v.spot>} */ (v.spot).look; face = Math.atan2(look.x - v.x, look.z - v.z); }
     v.yaw = turn(v.yaw, face, 4 * dt);
     if (v.pair) stepChild(v, dt, catNear ? cat : null, ax0, az0, face, cat);
   }
@@ -286,7 +286,7 @@ export function createFairVisitors(area, { count = VISITOR.MAX, seed = 'fair-vis
     free,
     takeEvents() { return events.splice(0, events.length); },
 
-    step(dt, cat) {
+    step(/** @type {number} */ dt, /** @type {import('./types/fairvisitors').FairVisitorCat} */ cat) {
       if (!(dt > 0)) return;
       const step = Math.min(dt, 0.1);
       const high = (cat.y ?? 0) >= VISITOR.CAT_HIGH;
@@ -294,7 +294,7 @@ export function createFairVisitors(area, { count = VISITOR.MAX, seed = 'fair-vis
     },
 
     // A meow: everyone near enough says hello, a wave or a kneel (a bow, if older).
-    meow(pos) {
+    meow(/** @type {import('./types/fairvisitors').XZ} */ pos) {
       let said = 0;
       for (const v of list) {
         if (Math.hypot(v.x - pos.x, v.z - pos.z) > VISITOR.HELLO_R) continue;

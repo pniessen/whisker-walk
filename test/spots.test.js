@@ -1,3 +1,4 @@
+import { eachRow } from './helpers/eachrow.js';
 import { describe, it, expect } from 'vitest';
 import { clearSpot } from '../src/world/spots.js';
 import { waterClearance } from '../src/world/builder.js';
@@ -90,8 +91,7 @@ describe('cleared area POIs are reachable', () => {
   // which proves each one reachable dry over the decks.
   const areas = { neighborhood, park, seaside, docks, woods, river, moor, pines, gorge };
 
-  for (const [name, mod] of Object.entries(areas)) {
-    it(`${name}: every cleared POI sits >= 1.2 outside every collider edge`, () => {
+  it(`every area: every cleared POI sits >= 1.2 outside every collider edge`, () => eachRow(Object.entries(areas), (e) => e[0], ([name, mod]) => {
       const area = mod.build(stubScene());
       for (const poi of area.pois) {
         const cleared = clearSpot(poi, area.colliders, area.bounds);
@@ -100,9 +100,8 @@ describe('cleared area POIs are reachable', () => {
         expect(minGap(cleared, area.colliders), `${name} poi (${poi.x},${poi.z})`)
           .toBeGreaterThanOrEqual(1.2);
       }
-    });
-
-    it(`${name}: every cleared POI sits >= 1.2 outside every water edge too`, () => {
+    }), 120000);
+    it(`every area: every cleared POI sits >= 1.2 outside every water edge too`, () => eachRow(Object.entries(areas), (e) => e[0], ([name, mod]) => {
       const area = mod.build(stubScene());
       // Infinity for an area with no water (the neighborhood) and for a spot
       // standing on a dry deck (the seaside pier), both of which pass.
@@ -111,8 +110,7 @@ describe('cleared area POIs are reachable', () => {
         expect(waterClearance(area.waters, cleared.x, cleared.z), `${name} poi (${poi.x},${poi.z})`)
           .toBeGreaterThanOrEqual(1.2);
       }
-    });
-  }
+    }), 120000);
 });
 
 // The guard on the guard. The check above is only worth anything while the

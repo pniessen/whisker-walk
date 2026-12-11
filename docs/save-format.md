@@ -25,7 +25,7 @@ A new catalogue id with no new key (a new accessory in `CATALOG`) is also a bump
   "`<name>` is safe on this device. Update the game, then `<name>` can catch up.", the Cloud save sheet shows the same line
   (status `newer`) and "Load from cloud" refuses that save in the same words. The look happens only on answers that carry the cloud's
   save (a stale push is refused by the server before anything is stored), so nothing is overwritten while it looks.
-- Unknown top-level keys are carried through the sanitiser and the merge untouched, never read: names of letters and digits (no `__proto__`),
+- Unknown top-level keys are carried through the sanitiser and the merge untouched, never read: names that start with a letter, then letters and digits, 32 characters at most (no `__proto__`; the retired `clanJoining` is never carried),
   at most 16 keys, 4 kB each, 16 kB in all. On a clash the later side's value stands.
 - Unknown **ids** inside known lists (`unlocked.accessories`, ...) are still dropped by the sanitiser: every part of the game indexes
   the catalogue with those ids, so keeping strangers would loosen a safety rule. The format gate is what protects them.
@@ -46,6 +46,8 @@ Sanitizer: a whole number from 1 Jan 2024 to five minutes ahead of now, else 0.
 
 Merge: when **both** sides have a `changedAt`, a choice both sides changed goes to the later `changedAt` (a tie to this device). If either side has none
 (an older save) the old rule stays: the cloud's `savedAt` against now. The merged save's `changedAt` is the larger of the two.
+One exception: with **no sync base**, a device whose save never recorded a choice (`changedAt` 0) does not beat a cloud save that did
+(the fresh save written after a lost one holds only defaults).
 
 ## Log of bumps
 
