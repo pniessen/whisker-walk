@@ -1,0 +1,161 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Snowville creatures: contact sheet</title>
+<!-- Every Snowville animal and animal-like thing, in the REAL build and life, with a cat beside it for size. Not in the game's page.
+     Shots (scripts/record-page.mjs, --size 1500x1500): sheet-a .. sheet-f (one row a creature: front, side, above), camp and lane (the PLAY camera).
+     Run the same page on a build without the fauna layer for the 'before'. -->
+<style>html,body{margin:0;background:#cfdcec;overflow:hidden}canvas{position:fixed;left:0;top:0;display:block}</style>
+</head>
+<body>
+<script type="module">
+  import * as THREE from 'three';
+  import { buildEnvMap } from '/src/render/materials.js';
+  import { setTextureTier } from '/src/render/textures.js';
+  import { createSun, createFill, SUN_BIAS, assignShadowCasters } from '/src/render/rig.js';
+  import { buildCat } from '/src/cat/model.js';
+  import { animateCat } from '/src/cat/animator.js';
+  import { facingYaw } from '/src/traversal.js';
+  import { applyDusk, duskEnv, tintDuskLawn } from '/src/render/dusk.js';
+  import { mergeStaticProps } from '/src/render/mergeprops.js';
+  import { build } from '/src/world/snowville.js';
+  import { loadSnowvilleStages } from '/src/world/snowvillestages.js';
+  import { createProgression } from '/src/progression.js';
+  import { createDiscoveryLog } from '/src/discoveries.js';
+  import * as P from '/src/world/snowvilleplan.js';
+  import { FOX as KIT, HARE, otterPose, robinPose } from '/src/world/snowvillecritters.js';
+  import { windowSpot, stepSpot } from '/src/world/snowvillesmall20.js';
+  import { jayAt, SMALL29 } from '/src/world/snowvillesmall29.js';
+  import { SMALL28 } from '/src/world/snowvillesmall28.js';
+
+  const tier = { name: 'high', shadows: true, envIntensity: 0.45, msaaSamples: 4 };
+  const W = 1500, H = 1500, CW = 500, CH = 300, DT = 1 / 30;
+  const renderer = new THREE.WebGLRenderer({ antialias: true, preserveDrawingBuffer: true });
+  renderer.setSize(CW, CH); renderer.setPixelRatio(1);
+  renderer.shadowMap.enabled = true; renderer.shadowMap.type = THREE.PCFShadowMap;
+  renderer.toneMapping = THREE.ACESFilmicToneMapping; renderer.toneMappingExposure = 1.1;
+  const sheet = document.createElement('canvas'); sheet.width = W; sheet.height = H; document.body.append(sheet);
+  const g2 = sheet.getContext('2d');
+  setTextureTier(tier);
+  const scene = new THREE.Scene();
+  scene.environment = buildEnvMap(renderer);
+  const sun = createSun(); scene.add(sun);
+  const fill = createFill(0x8d8c93); scene.add(fill);
+  await loadSnowvilleStages();
+  const area = build(scene, { water: { quality: tier, reducedMotion: false } });
+  const look = applyDusk({ scene, sun, fill, areaData: area });
+  tintDuskLawn({ ground: scene.children.filter((c) => c.isMesh && (c.userData.ground || c.userData.duskTint)), grass: null, look });
+  scene.environmentIntensity = duskEnv(tier.envIntensity, look);
+  sun.position.set(10, 40, 20);
+  const ground = area.ground;
+  const cat = buildCat('tabby', {}); scene.add(cat);       // the player's cat
+  const ruler = buildCat('persian', {}); scene.add(ruler); // a still cat beside each creature, for size
+  const camera = new THREE.PerspectiveCamera(40, CW / CH, 0.1, 300);
+  sun.shadow.bias = SUN_BIAS; sun.castShadow = true;
+  const sc = sun.shadow.camera; sc.left = sc.bottom = -30; sc.right = sc.top = 30; sc.far = 120; sc.updateProjectionMatrix();
+  assignShadowCasters(scene);
+  mergeStaticProps(scene);
+  const store = new Map();
+  const progression = createProgression({ getItem: (k) => store.get(k) ?? null, setItem: (k, v) => store.set(k, String(v)), removeItem: (k) => store.delete(k) });
+  const log = createDiscoveryLog(progression); log.startWalk();
+  const player = { floatY: 0, perchY: 0, inputActive: false, inputDirection: () => ({ x: 0, z: 0 }), halt() {} };
+  const session = { cat, ground, perched: null, perchHold: null, idleTime: 0, fair: { update() {}, late() {}, jump: () => false, pawKind: () => null, groundSpot: () => null, riding: null } };
+  const life = area.life({ now: new Date(2026, 11, 5, 13, 0), fill, roomSeed: 7, sendEvent: () => {}, scene, sun, ground, reducedMotion: false, tier, progression, log, audio: null, doc: document, win: window, clock: () => 250, visits: 3, player });
+
+  let t = 0;
+  const NT = () => life.light.night;
+  const step = () => { t += DT; life.update(DT, t, cat.position, camera, session); animateCat(cat, 'idle', t, 0, false); animateCat(ruler, 'idle', t, 0, false); const w = life.light.weather; if (w) w.state.h0 = 13 - t / 3600; };
+  const wait = (secs) => { for (let i = 0; i < secs * 30; i++) step(); };
+  const until = (cond, secs) => { for (let i = 0; i < secs * 30 && !cond(); i++) step(); };
+  const gy = (x, z) => ground.y(x, z);
+  const put = (c, x, z, hx = 0, hz = -1) => { c.position.set(x, gy(x, z), z); c.rotation.set(0, facingYaw(hx, hz), 0); };
+  if (life.light.weather) life.light.weather.state.next = 1e9;
+  life.light.wonder.state.next = 1e9;
+
+  // a creature: where it is (x, z, y above the ground), the world heading its front faces, how far the camera stands, and how far the player's cat waits.
+  const S = (x, z, h, yaw, d, away = 7) => ({ x, z, h, yaw, d, away });
+  const visits = (sx, sz, tx, tz, n) => { for (let i = 0; i < n; i++) { put(cat, sx + (tx - sx) * 0.3, sz + (tz - sz) * 0.3); wait(0.4); put(cat, sx + 14, sz + 14); wait(1); } };
+  const SUBJECTS = {
+    'fox kit (asleep, brazier)': () => S(KIT.x, KIT.z, 0.2, KIT.yaw + Math.PI / 2, 2.2),
+    'camp animal, asleep': () => S(7.5, 33, 0.5, 0, 3.6),
+    'camp animal, awake': () => { const o = S(7.5, 33, 0.6, 0, 3.6, 2.6); return o; },
+    'snow bunny (hearth)': () => S(-6, 0, 1.1, 0, 4.2),
+    'snow cat': () => { visits(-13, -11.5, -6, -5, 4); return S(-13, -11.5, 0.9, Math.atan2(7, 6.5), 4.2); },
+    'mouse': () => { put(cat, -4, 21); const n = NT().small; until(() => n.state.vis[n.offsets.mouse + 1 + 5] === 1, 40); return S(-10.2, 17.2, 0.35, 0, 1.8); },
+    'squirrel': () => S(-10.6, 21.4, 0.45, 0, 2.2),
+    'cardinal': () => { const p = NT().small17.state.pos; put(cat, p.x + 6, p.z + 4); wait(1); return S(p.x, p.z, 0.4, 0, 1.8); },
+    'crow': () => { const p = NT().small19.state.pos; put(cat, p.x + 6, p.z + 4); wait(0.5); return S(p.x, p.z, 0.35, 0, 2); },
+    'window cat': () => { const w = windowSpot(0); return S(w.x, w.z, w.y - gy(w.x, w.z) + 0.25, Math.atan2(w.nx, w.nz), 2.2); },
+    'step cat, curled': () => { const s = stepSpot(); return S(s.x, s.z, 0.25, Math.atan2(s.nx, s.nz), 2.2); },
+    'step cat, sitting': () => { const s = stepSpot(); return S(s.x, s.z, 0.35, Math.atan2(s.nx, s.nz), 2.2, 2.4); },
+    'mousing fox': () => { put(cat, -8, 30); until(() => { const w = t % 44; return w > 12 && w < 14.5; }, 50); const p = NT().small27.state.pos; return S(p.x, p.z, 0.5, Math.PI / 2, 3); },
+    'woodpecker': () => { put(cat, -16, 28); until(() => { const w = t % 40; return w > 9 && w < 15; }, 50); return S(SMALL28.bx - SMALL28.dx, SMALL28.bz + 0.12, SMALL28.bs + 0.65, 0, 2); },
+    'blue jay': () => { put(cat, -20, 20); until(() => { const w = t % 34; return w > 4 && w < 8; }, 40); return S(SMALL29.x0 + jayAt(t).x, SMALL29.z, 0.2, Math.PI / 2, 1.8); },
+    'reindeer': () => { const n = NT().small; n.state.rare = true; n.state.deers = 0; put(cat, 24, -4); until(() => n.state.deerAt >= 0 && t - n.state.deerAt > 9, 120); const f = (t - n.state.deerAt) / 22; return S(34 - f, 8 - 20 * f, 1.3, Math.atan2(-1, -20), 5.5, 9); },
+    'lane hare': () => { const h = life.light.living.state.hares[0]; h.wait = 0; h.s = 14; h.ph = 0; const L = Math.hypot(32, 0.8); const u = h.s / L; const x = h.dir > 0 ? -15 + 32 * u : 17 - 32 * u; const z = h.dir > 0 ? 20.4 + 0.8 * u : 21.2 - 0.8 * u; put(cat, x + 6, z + 5); wait(0.1); h.s = 14; h.ph = 0; step(); return { ...S(x, z, 0.5, Math.atan2(32 * h.dir, 0.8 * h.dir), 3.4), fix: () => { h.wait = 0; h.s = 14; h.ph = 0; } }; },
+    'treeline fox': () => { until(() => { const f = (t / 70) % 1; return f > 0.1 && f < 0.4; }, 80); const F = life.light.living.state.foxFirs; const k = Math.floor(t / 70); const f = F[(k + 1) % F.length]; put(cat, f.x + 6, f.z + 7); wait(0.2); return S(f.x + 1, f.z + 1.5, 0.7, 0.5, 4.2); },
+    'owl': () => { const f = life.light.living.state.owlFirs[0]; const yaw = Math.atan2(-2 - f.x, 12 - f.z); const rr = (1.55 - 1.1 * 0.62) * f.s * 1.3; const x = f.x + Math.sin(yaw) * rr; const z = f.z + Math.cos(yaw) * rr; put(cat, x + 6, z + 5); wait(0.2); return S(x, z, 4.5 * f.s * 0.66 + 0.6, yaw, 3); },
+    'ducks': () => { put(cat, -14, -6); wait(0.2); const u = t + 3; const x = P.POND.x + 4.6 * Math.cos(u * 0.16); const z = P.POND.z + 3.5 * Math.sin(u * 0.21 + 0.8); const x2 = P.POND.x + 4.6 * Math.cos((u + 0.2) * 0.16); const z2 = P.POND.z + 3.5 * Math.sin((u + 0.2) * 0.21 + 0.8); return S(x, z, 0.4, Math.atan2(x2 - x, z2 - z), 3); },
+    'feeder birds': () => { const c = P.COTTAGES.find((k) => k.id === 'west2'); put(cat, c.x + 9, c.z + 3); wait(1); const o = Math.sin(c.yaw), p = Math.cos(c.yaw); const x = c.x + o * (c.d / 2 + 0.42) + p * (c.w / 2 - 0.9), z = c.z + p * (c.d / 2 + 0.42) - o * (c.w / 2 - 0.9); return S(x, z, c.h + 0.45, c.yaw, 2.6); },
+    'otter (pond)': () => { put(cat, -16, -4); wait(0.2); const p = otterPose(0, t + 3); return S(p.x, p.z, 0.2, p.yaw, 2.4); },
+    'burrow hare': () => { until(() => { const u = (t / 16 + 0.04) % 1; return u > 0.12 && u < 0.2; }, 20); return S(HARE.x, HARE.z, 0.3, HARE.yaw, 2); },
+    'robin': () => { until(() => [0, 1.5, 3, 4].every((d) => !robinPose(t + d).flying), 60); const r = scene.getObjectByName('snowville:robin'); put(cat, r.position.x + 5, r.position.z + 5); wait(0.1);return S(r.position.x, r.position.z, r.position.y - gy(r.position.x, r.position.z) + 0.1, r.rotation.y, 1.2); },
+    'Tilly the snow hare': () => { const m = scene.getObjectByName('snowville:tilly'); put(cat, m.position.x + 5, m.position.z + 5); wait(0.2); return S(m.position.x, m.position.z, 0.8, m.rotation.y, 3.6); },
+  };
+  SUBJECTS["ice lanterns (hearth)"] = () => { put(cat, 4, 8); wait(0.3); return S(0.8, -1, 0.3, 0, 3.4); };
+  const SHEETS = {
+    "sheet-f": ["ice lanterns (hearth)"],
+    'sheet-a': ['fox kit (asleep, brazier)', 'camp animal, asleep', 'camp animal, awake', 'mousing fox', 'treeline fox'],
+    'sheet-b': ['snow bunny (hearth)', 'snow cat', 'lane hare', 'burrow hare', 'Tilly the snow hare'],
+    'sheet-c': ['window cat', 'step cat, curled', 'step cat, sitting', 'squirrel', 'mouse'],
+    'sheet-d': ['cardinal', 'crow', 'woodpecker', 'blue jay', 'feeder birds'],
+    'sheet-e': ['reindeer', 'otter (pond)', 'ducks', 'owl', 'robin'],
+  };
+
+  function row(name, i) {
+    const o = SUBJECTS[name]();
+    const ax = Math.cos(o.yaw), az = -Math.sin(o.yaw); // the creature's own left/right
+    const rx = o.x - ax * Math.max(0.9, o.d * 0.3), rz = o.z - az * Math.max(0.9, o.d * 0.3);
+    put(ruler, rx, rz, Math.sin(o.yaw), Math.cos(o.yaw));
+    { put(cat, o.x + Math.sin(o.yaw + 0.5) * o.away, o.z + Math.cos(o.yaw + 0.5) * o.away, -Math.sin(o.yaw), -Math.cos(o.yaw)); wait(o.away < 4 ? 2.5 : 3); }
+    o.fix?.();
+    const y = gy(o.x, o.z) + o.h;
+    [0, Math.PI / 2, null].forEach((a, v) => {
+      const aim = () => {
+      if (a === null) camera.position.set(o.x + Math.sin(o.yaw) * 0.05, y + o.d * 1.25, o.z + Math.cos(o.yaw) * 0.05);
+      else camera.position.set(o.x + Math.sin(o.yaw + a) * o.d, y + o.d * 0.18, o.z + Math.cos(o.yaw + a) * o.d);
+      camera.up.set(0, 1, 0); camera.lookAt(o.x, y, o.z);
+      };
+      aim();
+      cat.visible = v === 0 ? cat.position.distanceTo(camera.position) > 1.5 : false;
+      step(); // (one frame with this camera: the sprites face it)
+      aim();
+      renderer.render(scene, camera);
+      cat.visible = true;
+      g2.drawImage(renderer.domElement, v * CW, i * CH);
+      g2.fillStyle = '#fffb'; g2.fillRect(v * CW + 4, i * CH + 4, 250, 18); g2.fillStyle = '#123'; g2.font = '13px sans-serif'; g2.fillText(`${name}: ${['front', 'side', 'above'][v]}`, v * CW + 8, i * CH + 17);
+      g2.strokeStyle = '#456'; g2.strokeRect(v * CW, i * CH, CW, CH);
+    });
+  }
+  const playShot = (x, z, hx, hz, name) => {
+    sheet.width = 1200; sheet.height = 700; renderer.setSize(1200, 700); camera.aspect = 1200 / 700; camera.fov = 70; camera.updateProjectionMatrix();
+    ruler.visible = false; put(cat, x, z, hx, hz); sheet.height = 700;
+    const cam = () => { camera.position.set(x - hx * 4.4, gy(x, z) + 2.9, z - hz * 4.4); camera.lookAt(x, gy(x, z) + 0.6, z); };
+    cam(); wait(5); cam(); step(); cam(); renderer.render(scene, camera); g2.drawImage(renderer.domElement, 0, 0);
+    g2.fillStyle = '#123'; g2.font = '14px sans-serif'; g2.fillText(name, 8, 690);
+    return name;
+  };
+  window.__shot = (name) => {
+    if (name === 'camp') return playShot(6.5, 28.5, 0.1, 0.99, name);
+    if (name === 'lane') return playShot(-3, 9, -0.7, -0.71, name);
+    g2.fillStyle = '#cfdcec'; g2.fillRect(0, 0, W, H); ruler.visible = true;
+    SHEETS[name].forEach(row);
+    return name;
+  };
+  step();
+  window.__ready = true;
+</script>
+</body>
+</html>

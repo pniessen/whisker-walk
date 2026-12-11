@@ -1,7 +1,7 @@
 // The goal places' Pillar itself (cuegoal.js fetches this with the flag on). At most one is in view: among the goal places the first to ask keeps it (a higher
 // `rank` takes it over), and all of them step aside while another Pillar stands in the scene (a job's, a story's, an errand's) or while a job or story step is
 // open (`busy`). The look is the shared builder's (cuemarks.js); nothing here sizes or colours it.
-import { pillar } from './cuemarks.js';
+import { pillar } from './cuesigns.js';
 
 /** @typedef {import('./cuegoal.js').GoalScene} GoalScene @typedef {import('./cuegoal.js').GoalMark} GoalMark */
 const OWN = 'goal';

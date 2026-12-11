@@ -51,6 +51,9 @@ describe('the drawn cat and butterfly are hidden while parked', () => {
   it('the cat: hidden under the 3-D show (no ending set), seen when an ending or the still pose is set', () => {
     expect(hidden).toContain('#splash-stage:not([data-e]):not(.rm) #walker');
   });
+  it('the kitten: parked with her', () => {
+    expect(hidden).toContain('#splash-stage:not([data-e]):not(.rm) #kwalker');
+  });
   it('the butterfly: only ending 4 shows it', () => {
     expect(hidden).toContain('#splash-stage:not([data-e="4"]) #bf');
   });

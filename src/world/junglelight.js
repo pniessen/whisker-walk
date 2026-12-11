@@ -18,14 +18,19 @@ import { bus } from '../events.js';
 export const MIST_LOOK = Object.freeze({ opacity: 0.16, drift: 0.35 });
 export const RAIN_LOOK = Object.freeze({ opacity: 0.55, color: 0xd6e8f2, sway: 0.15 });
 export const RAINBOW_COLOURS = Object.freeze([0xf0605a, 0xf5a04a, 0xf5dc5a, 0x7ccf6a, 0x5ab4e8, 0x6a74d8, 0xa066d0]);
+/** @param {number} n @param {number} s */
 const hash = (n, s) => { let h = (Math.imul(n | 0, 0x9e3779b1) ^ Math.imul(s | 0, 0x85ebca6b)) | 0; h ^= h >>> 15; h = Math.imul(h, 0x2c1b3c6d); h ^= h >>> 13; return (h >>> 0) / 4294967296; };
+/** @param {string} key @param {string} label */
 const say = (key, label) => bus.emit('discovery', { type: 'greenhousenote', key, label, points: 0, repeat: false });
+/** @param {{ name?: string, shadows?: boolean, rung?: number } | null | undefined} tier */
 export const isLowTier = (tier) => !!tier && (tier.name === 'low' || tier.shadows === false || (tier.rung ?? 0) >= 3);
 
 // The drop `i` at time t over a cat at (cx, cz): wrapped into a box round her so there is always rain near her, however far she walks. Fills `out` with the streak's top and bottom. Pure.
+/** @param {number} i @param {number} t @param {number} cx @param {number} cz @param {{ x: number, y: number, z: number, y2: number }} [out] */
 export function dropAt(i, t, cx, cz, out = { x: 0, y: 0, z: 0, y2: 0 }) {
   const B = P.DROPS.box;
   const hx = hash(i, 11) * 2 * B; const hz = hash(i, 12) * 2 * B;
+  /** @param {number} v @param {number} c */
   const wrap = (v, c) => ((((v - c) % (2 * B)) + 2 * B) % (2 * B)) - B + c;
   const fall = (0.85 + 0.3 * hash(i, 13)) * P.DROPS.fall;
   const y = P.DROPS.top - ((hash(i, 14) * P.DROPS.top + t * fall) % P.DROPS.top);
@@ -37,6 +42,7 @@ export function dropAt(i, t, cx, cz, out = { x: 0, y: 0, z: 0, y2: 0 }) {
 }
 
 // The mist patch `i` drifting: a slow loop about its home. Pure.
+/** @param {{ x: number, y: number, z: number, phase: number }} spot @param {number} t @param {{ x: number, y: number, z: number }} [out] */
 export function mistAt(spot, t, out = { x: 0, y: 0, z: 0 }) {
   out.x = spot.x + 2.2 * Math.sin(t * 0.07 * MIST_LOOK.drift * 6 + spot.phase);
   out.z = spot.z + 1.6 * Math.cos(t * 0.05 * MIST_LOOK.drift * 6 + spot.phase * 1.7);
@@ -46,8 +52,11 @@ export function mistAt(spot, t, out = { x: 0, y: 0, z: 0 }) {
 
 // The rainbow: seven thin half-rings, one mesh with vertex colours, standing over the north edge. Faces +z (the way she looks from the court).
 export function rainbowGeometry() {
+  /** @type {number[]} */
   const pos = [];
+  /** @type {number[]} */
   const col = [];
+  /** @type {number[]} */
   const index = [];
   const seg = 28;
   const c = new THREE.Color();
@@ -69,6 +78,7 @@ export function rainbowGeometry() {
 }
 
 // createJungleLight({ scene, tier, reducedMotion, schedule }) -> { rain, mist, rainbow, light, update(dt, t, catPos), dispose() }
+/** @param {{ scene: THREE.Scene, tier?: { name?: string, shadows?: boolean, rung?: number } | null | undefined, reducedMotion?: boolean, schedule?: typeof P.rainSchedule }} opts */
 export function createJungleLight({ scene, tier = null, reducedMotion = false, schedule = P.rainSchedule }) {
   const low = isLowTier(tier);
   const nDrops = reducedMotion ? 0 : low ? P.DROPS.low : P.DROPS.count;
@@ -103,7 +113,7 @@ export function createJungleLight({ scene, tier = null, reducedMotion = false, s
   Object.assign(rainbow.userData, { noCast: true, noContactShadow: true, noMerge: true });
   scene.add(rainbow);
 
-  const light = scene.getObjectByName('jungle:light') ?? null;
+  const light = /** @type {THREE.Light | null} */ (scene.getObjectByName('jungle:light') ?? null);
   const tmp = { x: 0, y: 0, z: 0, y2: 0 };
   const mt = { x: 0, y: 0, z: 0 };
   const told = { rain: false, rainbow: false }; // each soft line is said once a walk
@@ -111,6 +121,7 @@ export function createJungleLight({ scene, tier = null, reducedMotion = false, s
   const state = { strength: 0, rainbow: 0, phase: 'clear', cover: 0 };
   const show = { rain: 0, bow: 0, glow: 0 }; // the Rain Supper's own rain, rainbow and lantern lift (milestone J5, world/junglewinglive.js): added to the schedule, never replacing it
 
+  /** @param {number} t */
   function placeMist(t) {
     const tt = reducedMotion ? 0 : t;
     spots.forEach((s, i) => { mistAt(s, tt, mt); mPos[i * 3] = mt.x; mPos[i * 3 + 1] = mt.y; mPos[i * 3 + 2] = mt.z; });
@@ -126,6 +137,7 @@ export function createJungleLight({ scene, tier = null, reducedMotion = false, s
     state,
     // the Rain Supper's pictures, each 0 to 1 (a show that is over sets them back to 0)
     setShow(rain = 0, bow = 0, glow = 0) { show.rain = rain; show.bow = bow; show.glow = glow; },
+    /** @param {number} dt @param {number} t @param {{ x: number, z: number } | null | undefined} catPos */
     update(dt, t, catPos) {
       const cx = catPos?.x ?? P.JUNGLE_SPAWN.x;
       const cz = catPos?.z ?? P.JUNGLE_SPAWN.z;
