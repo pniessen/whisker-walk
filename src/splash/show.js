@@ -8,9 +8,10 @@
 // a tap, or after `maxMs`, whichever is first. Pure of the page: win, doc, storage and the timers are passed in.
 import { readSplash, writeSplash, followingEnding } from './store.js';
 
-/** @typedef {{ name: 'flat' | '3d', onDone: (() => void) | null, start(host: HTMLElement, opts: { ending: number, coat: import('./store.js').SplashCoat, reducedMotion: boolean }): void, skip(): void }} SplashRenderer */
+/** @typedef {{ name: 'flat' | '3d', onDone: (() => void) | null, start(host: HTMLElement, opts: { ending: number, coat: import('./store.js').SplashCoat, reducedMotion: boolean }): void, skip(): void, dispose?(): void }} SplashRenderer */
 
 export const MAX_MS = 12000;
+export const DISPOSE_MS = 700;
 
 /**
  * @param {{ win: Window, doc: Document, storage: Pick<Storage, 'getItem' | 'setItem'> | null, renderer: SplashRenderer, hide: () => void, maxMs?: number, record?: import('./store.js').SplashRecord }} o
@@ -34,6 +35,8 @@ export function runShow({ win, doc, storage, renderer, hide, maxMs = MAX_MS, rec
     host.removeEventListener('pointerdown', tap);
     win.removeEventListener('keydown', tap);
     hide();
+    // after the 650 ms fade: free what the renderer holds (the 3-D one closes its WebGL context, so the walk never inherits it)
+    if (typeof renderer.dispose === 'function') win.setTimeout(() => { try { renderer.dispose?.(); } catch { /* gone anyway */ } }, DISPOSE_MS);
   };
   const tryFinish = () => { if (showOver && loaded) finish(); };
   const onLoad = () => { loaded = true; tryFinish(); };
@@ -45,7 +48,8 @@ export function runShow({ win, doc, storage, renderer, hide, maxMs = MAX_MS, rec
   win.addEventListener('keydown', tap);
   cap = win.setTimeout(finish, maxMs);
   // One ending per launch, in turn; a skipped show still counts. A reduced-motion launch plays none, so it takes none.
-  if (!reducedMotion) writeSplash(storage, { next: followingEnding(rec.next), style: renderer.name });
+  // (`style` is the player's Settings choice: a show never writes it, so a forced ?splash= or a fallback leaves the choice alone.)
+  if (!reducedMotion) writeSplash(storage, { next: followingEnding(rec.next) });
   try {
     renderer.start(host, { ending: rec.next, coat: rec.coat, reducedMotion });
   } catch {

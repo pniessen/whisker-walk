@@ -146,9 +146,15 @@ function buildPeopleVillager(g, def, kit, area) {
   g.userData.people = people;
 }
 
+// The walk's rounded animals (src/crittermodels.js) ride in its lazy chunk, which hands them over here and so replaces
+// the plain shapes below for those kinds (a Node test that never loads the chunk still gets the plain ones).
+/** @type {Record<string, (g: THREE.Group) => void>} */ let models = {};
+export function useCritterModels(/** @type {typeof models} */ m) { models = m; }
+
 export function buildCritter(type, def = {}, kit = null, area = null) {
   const g = new THREE.Group();
-  if (type === 'bird' || type === 'seagull') {
+  if (models[type]) models[type](g);
+  else if (type === 'bird' || type === 'seagull') {
     const s = type === 'seagull' ? 1.6 : 1;
     const body = new THREE.Mesh(new THREE.SphereGeometry(0.09 * s, 6, 6), mat(type === 'seagull' ? 0xf0f0f0 : 0x8a5a3a));
     body.position.y = 0.09 * s;
@@ -657,7 +663,9 @@ export function createCritters(scene, spawns, opts = {}) {
       }
       lastT = t;
       for (let i = 0; i < list.length; i++) { // no copy a frame: only a finished dash is removed, itself (i-- below)
-        if (stepCritter(cx, list[i], dt, t, playerPos, catPos, quiet, herHead, cat)) i--;
+        const c = list[i], { x, z } = c.group.position;
+        if (stepCritter(cx, c, dt, t, playerPos, catPos, quiet, herHead, cat)) i--;
+        else c.group.userData.walk?.(c.group.position.x - x, c.group.position.z - z, dt, t); // it faces where it goes
       }
     },
   };

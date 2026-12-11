@@ -90,11 +90,12 @@ const CAM_ELEVATION = Math.atan2(CAM_DIR.y - CAM_TARGET.y, Math.hypot(CAM_DIR.x 
 // cat spinning about its own Y axis stays fully in frame from every angle.
 // bounds = { minY, maxY, radius } (radius: the widest reach from the Y axis,
 // so any spin angle fits). The bottom `bottomFrac` of the frame is kept for
-// the hero name text; the cat sits centred in the rest, with `margin` slack.
-// The bounding cylinder is round, so only the camera's elevation matters: its
-// rim is projected exactly (perspective included) and the distance and aim
+// the hero name text and the top `topFrac` for the holiday greeting; the cat sits centred in the rest, with `margin` slack
+// (`low`: she stands at the foot of it, her paws just over her name, and any spare height is above her).
+// The bounds are round (a ring per height in bounds.rings, else a cylinder), so only the camera's elevation matters:
+// the rims are projected exactly (perspective included) and the distance and aim
 // are refined until it fills the free window.
-export function fitFraming(bounds, { fovDeg = CAM_FOV, aspect = 1, elevation = CAM_ELEVATION, bottomFrac = 0, margin = 1.04 } = /** @type {any} */ ({})) {
+export function fitFraming(bounds, { fovDeg = CAM_FOV, aspect = 1, elevation = CAM_ELEVATION, bottomFrac = 0, topFrac = 0, low = false, margin = 1.04 } = /** @type {any} */ ({})) {
   const minY = Number.isFinite(bounds.minY) ? bounds.minY : 0;
   const maxY = Number.isFinite(bounds.maxY) ? Math.max(bounds.maxY, minY) : minY;
   const r = Math.max(0, Number.isFinite(bounds.radius) ? bounds.radius : 0);
@@ -103,15 +104,16 @@ export function fitFraming(bounds, { fovDeg = CAM_FOV, aspect = 1, elevation = C
   const bf = Math.min(Math.max(Number.isFinite(bottomFrac) ? bottomFrac : 0, 0), 0.6);
   const m = Math.max(margin, 1);
   // the free window in normalised device coords, shrunk by the margin
-  const top = 1 / m;
+  const top = 1 / m - 2 * Math.min(Math.max(topFrac, 0), 0.2);
   const bottom = -1 + 2 * bf + (1 - 1 / m);
   const side = 1 / m;
   const sinE = Math.sin(elevation);
   const cosE = Math.cos(elevation);
   const pts = [];
+  const rings = bounds.rings?.length ? bounds.rings : [[minY, r], [maxY, r]];
   for (let i = 0; i < 16; i++) {
     const a = (i / 16) * Math.PI * 2;
-    for (const y of [minY, maxY]) pts.push([r * Math.cos(a), y, r * Math.sin(a)]);
+    for (const [y, rr] of rings) pts.push([rr * Math.cos(a), y, rr * Math.sin(a)]);
   }
   // camera at (0, ty + d sinE, d cosE) looking at (0, ty, 0): the rim's
   // extent on screen
@@ -135,7 +137,7 @@ export function fitFraming(bounds, { fovDeg = CAM_FOV, aspect = 1, elevation = C
     for (let k = 0; k < 8; k++) {
       const e = extent(d, ty);
       if (e.behind) break;
-      ty += ((e.yTop + e.yBot) / 2 - (top + bottom) / 2) * d * t;
+      ty += (low ? e.yBot - bottom : (e.yTop + e.yBot) / 2 - (top + bottom) / 2) * d * t;
     }
     return ty;
   };
@@ -155,21 +157,39 @@ export function fitFraming(bounds, { fovDeg = CAM_FOV, aspect = 1, elevation = C
   return { distance: hi, targetY: aim(hi) };
 }
 
-// Spin-proof bounds: the box at angle 0, widened to the farthest reach from
-// the Y axis so every angle of the spin fits.
-/** @typedef {{ minY: number, maxY: number, radius: number }} StageBounds */
+// Spin-proof bounds, from the drawn points themselves: for each of a few height slices, the farthest any of them reaches
+// from the Y axis. The camera fits those rings, so a long low tail does not also make room up beside the ears. (The box's
+// corners reached much farther than the cat does, which left her small in a big panel.)
+/** @typedef {{ minY: number, maxY: number, radius: number, rings?: [number, number][] }} StageBounds */
+const SLICES = 10;
 /** @param {THREE.Object3D} obj @returns {StageBounds | null} */
-function measure(obj) {
+export function measure(obj) {
   const saved = obj.rotation.y;
   obj.rotation.y = 0;
   obj.updateMatrixWorld(true);
-  const box = new THREE.Box3().setFromObject(obj);
+  const pts = /** @type {number[]} */ ([]); // y, reach, y, reach, ...
+  const v = new THREE.Vector3();
+  obj.traverse((o) => {
+    const pos = /** @type {THREE.Mesh} */ (o).geometry?.attributes?.position;
+    for (let i = 0; pos && i < pos.count; i++) {
+      v.fromBufferAttribute(pos, i).applyMatrix4(o.matrixWorld);
+      pts.push(v.y, Math.hypot(v.x, v.z));
+    }
+  });
   obj.rotation.y = saved;
   obj.updateMatrixWorld(true);
-  if (box.isEmpty()) return null;
-  const rx = Math.max(Math.abs(box.min.x), Math.abs(box.max.x));
-  const rz = Math.max(Math.abs(box.min.z), Math.abs(box.max.z));
-  return { minY: box.min.y, maxY: box.max.y, radius: Math.hypot(rx, rz) };
+  if (!pts.length) return null;
+  let minY = Infinity; let maxY = -Infinity; let radius = 0;
+  for (let i = 0; i < pts.length; i += 2) { minY = Math.min(minY, pts[i]); maxY = Math.max(maxY, pts[i]); radius = Math.max(radius, pts[i + 1]); }
+  const slices = /** @type {{ lo: number, hi: number, r: number }[]} */ ([]);
+  for (let i = 0; i < pts.length; i += 2) {
+    const k = Math.min(SLICES - 1, Math.floor(((pts[i] - minY) / Math.max(maxY - minY, 1e-6)) * SLICES));
+    const s = (slices[k] ??= { lo: pts[i], hi: pts[i], r: 0 });
+    s.lo = Math.min(s.lo, pts[i]); s.hi = Math.max(s.hi, pts[i]); s.r = Math.max(s.r, pts[i + 1]);
+  }
+  const rings = /** @type {[number, number][]} */ ([]);
+  slices.forEach((s) => rings.push([s.lo, s.r], [s.hi, s.r])); // (forEach skips an empty slice)
+  return { minY, maxY, radius, rings };
 }
 
 // A custom look is framed for the biggest size the slider allows (measured
@@ -183,7 +203,8 @@ function lookBounds(obj) {
   obj.scale.copy(saved);
   obj.updateMatrixWorld(true);
   if (!b) return null;
-  return { minY: b.minY * SIZE.MAX, maxY: b.maxY * SIZE.MAX, radius: b.radius * SIZE.MAX };
+  const rings = /** @type {[number, number][]} */ ((b.rings ?? []).map(([y, r]) => [y * SIZE.MAX, r * SIZE.MAX]));
+  return { minY: b.minY * SIZE.MAX, maxY: b.maxY * SIZE.MAX, radius: b.radius * SIZE.MAX, rings };
 }
 
 /** Take the cat out of the scene and free its geometry, materials and textures. */
@@ -249,7 +270,7 @@ function aimCamera(camera, el, bounds) {
   } else {
     const text = el.querySelector ? el.querySelector('.dr-hero-text') : null;
     const textH = text && text.offsetHeight ? text.offsetHeight + 14 : 0;
-    const { distance, targetY } = fitFraming(bounds, { aspect: w / h, bottomFrac: textH / h });
+    const { distance, targetY } = fitFraming(bounds, { aspect: w / h, bottomFrac: textH / h, topFrac: (h < 240 ? 8 : 34) / h, low: true }); // (a short panel gives the cat the room)
     const target = new THREE.Vector3(0, targetY, 0);
     camera.position.copy(target).addScaledVector(dir, distance);
     camera.lookAt(target);
@@ -299,7 +320,7 @@ export function createCatStage({
   let lastFrame = 0;
   let disposed = false;
   let img = /** @type {HTMLImageElement | null} */ (null);
-  let bounds = /** @type {{ minY: number, maxY: number, radius: number } | null} */ (null); // the current cat's spin-proof bounds (measure)
+  let bounds = /** @type {StageBounds | null} */ (null); // the current cat's spin-proof bounds (measure)
   let lastBreed = /** @type {string | null} */ (null);
   let lastSig = /** @type {string | null} */ (null); // the look and scars last shown
   let lastAcc = /** @type {Record<string, unknown> | null} */ (null); // the accessories last shown (null before the first show)

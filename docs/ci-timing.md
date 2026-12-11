@@ -134,5 +134,5 @@ changed. Check the next three CI runs.
 `static` sits before the shards, so its time (job start, cached `npm ci`, three checks)
 is added in front of the shards and removed from `build`, which runs after them:
 the happy path is roughly unchanged (plus one extra job start-up, about 30 s). The
-gain is failing earlier: a typing or lint error now stops the run before four shard
+gain is failing earlier: a typing or lint error now stops the run before the shard
 machines spin up, instead of after about 4 to 7 minutes of tests.
