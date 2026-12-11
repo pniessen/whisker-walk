@@ -1,0 +1,34 @@
+{
+ "id": "jungle-day-vines",
+ "runs": [
+  {
+   "n": 1,
+   "date": "2026-12-11",
+   "result": "stuck",
+   "stuck": [
+    0
+   ],
+   "why": "",
+   "done": false,
+   "actions": 40,
+   "steps": [],
+   "barriers": [
+    {
+     "step": 0,
+     "kind": "find",
+     "meant": null,
+     "think": "That light beam might be a special place or someone who needs me.",
+     "see": "Lodge wall to the right, jungle and a shining light beam far ahead.",
+     "screen": "WORDS ON THE SCREEN:\n- 522\n- The Jungle Lodge\n- ○ Play with a yarn ball\n- The yarn ball is in the ferns. Bat it 4 times.\n- ○ Dig up a treasure\n- ○ Visit 2 special places — 0/2\n- ←↑↓→/WASD move · Space jump · E do it · V meow · C photo · Esc pause\n- 🦘\n- 🌊\n- 👃\n- 🐱\n\nSOUNDS SINCE YOUR LAST TURN:\n- wind rushing past\n- a whisker ping (×2)",
+     "tries": "hold d 0.7, hold a 0.9, hold d+space 0.7, hold a 0.4, press e, press e, hold a 0.8, turn left 80, hold a 2.5, hold w 3.5",
+     "picture": "jungle-day-vines-step1.jpg",
+     "gate": [],
+     "holding": null,
+     "otherJob": null
+    }
+   ],
+   "pageErrors": [],
+   "error": null
+  }
+ ]
+}
