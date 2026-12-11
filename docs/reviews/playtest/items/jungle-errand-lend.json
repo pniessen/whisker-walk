@@ -117,6 +117,38 @@
    ],
    "pageErrors": [],
    "error": null
+  },
+  {
+   "n": 5,
+   "date": "2026-12-11",
+   "wish": "Lend a paw",
+   "result": "stuck",
+   "stuck": [
+    0
+   ],
+   "why": "",
+   "done": false,
+   "actions": 60,
+   "steps": [],
+   "barriers": [
+    {
+     "step": 0,
+     "kind": "find",
+     "meant": null,
+     "think": "enter",
+     "see": "moving",
+     "screen": "WORDS ON THE SCREEN:\n- 640\n- The Greenhouse\n- ✓ Visit 2 special places — 2/2\n- ✓ Spot 4 animals — 4/4\n- ○ Play with a yarn ball\n- The yarn ball is by the pond bench. Bat it 4 times.\n- You spotted a wandering stray cat +5 🐾\n- ←↑↓→/WASD move · Space jump · E do it · V meow · C photo · Esc pause\n- 🦘\n- 🌊\n- 👃\n- 🐱\n- Find the seed packets (3 of 5), about 10 m to your right.\n- 10 m\n\nPOP-UP MESSAGES THAT CAME AND WENT:\n- You spotted a wandering stray cat  +5 🐾\n\nSOUNDS SINCE YOUR LAST TURN:\n- a whisker ping\n- wind rushing past\n- a chime",
+     "tries": "hold w 3, hold w+space 3, turn left 90, hold w 4, turn right 150, hold w 3, hold w 3, press e, turn left 90, hold w 2",
+     "picture": "jungle-errand-lend-step1-wish.jpg",
+     "gate": [
+      "greenhouse-seeds"
+     ],
+     "holding": null,
+     "otherJob": null
+    }
+   ],
+   "pageErrors": [],
+   "error": null
   }
  ]
 }
