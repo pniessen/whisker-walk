@@ -54,6 +54,44 @@
    ],
    "pageErrors": [],
    "error": null
+  },
+  {
+   "n": 2,
+   "date": "2026-12-11",
+   "result": "passed",
+   "stuck": [],
+   "why": "",
+   "done": true,
+   "actions": 40,
+   "steps": [
+    {
+     "step": 0,
+     "kind": "find",
+     "result": "confused",
+     "actions": 19
+    },
+    {
+     "step": 1,
+     "kind": "listen",
+     "result": "confused",
+     "actions": 13
+    },
+    {
+     "step": 2,
+     "kind": "sneak",
+     "result": "unaided",
+     "actions": 0
+    },
+    {
+     "step": 3,
+     "kind": "carry",
+     "result": "unaided",
+     "actions": 4
+    }
+   ],
+   "barriers": [],
+   "pageErrors": [],
+   "error": null
   }
  ]
 }
