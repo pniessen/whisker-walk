@@ -42,3 +42,25 @@ Player actions: 79.
 - Last tries: hold s 0.5, press e, hold w 4, hold w+d 2, hold w 4, hold w 4, turn right 180, hold w 4, press e, hold w+space 1.2
 - The judge could not move the game past this step.
 - Picture: ![barrier 1](../pictures/seaside-errand-hop-step2.jpg)
+
+## Run 3, 2026-12-11: stuck
+
+Job watched: `seaside-errand-hop`. Player: claude-sonnet-5-5 with only the screen, its words and sound captions. The job was NOT finished.
+
+Player actions: 70. 
+
+### Steps
+
+| Step | What it asks | Result | Actions |
+|---|---|---|---|
+| 1 | Find the trouble: walk up to whoever needs help, so the job starts | done after confusion | 30 |
+| 2 | Finish the errand she started | not finished when the session ended | 40 |
+
+### Barriers
+
+#### Barrier 1: step 2, Finish the errand she started
+- The player believed: Aim straight at it.
+- The player saw: The cardboard box is ahead, a bit right.
+- Last tries: hold shift+w+a 1.5, hold shift+w+a 3, hold shift+a 1.4, press v, turn left 70, hold shift+w+d 0.8, hold shift+w 2.5, turn right 22, hold w 1.2, turn right 17
+- The judge could not move the game past this step.
+- Picture: ![barrier 1](../pictures/seaside-errand-hop-step2.jpg)
