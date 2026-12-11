@@ -58,6 +58,35 @@
    ],
    "pageErrors": [],
    "error": null
+  },
+  {
+   "n": 3,
+   "date": "2026-12-11",
+   "result": "stuck",
+   "stuck": [
+    0
+   ],
+   "why": "",
+   "done": false,
+   "actions": 40,
+   "steps": [],
+   "barriers": [
+    {
+     "step": 0,
+     "kind": "find",
+     "meant": null,
+     "think": "It's up high, so I should jump onto the rock.",
+     "see": "Twinkle floating above a grey rock.",
+     "screen": "WORDS ON THE SCREEN:\n- 596\n- Snowville\n- ○ Dig up a treasure\n- Stand still to sniff. Follow the paw prints. Dig!\n- ○ Pick up 2 treasures — 1/2\n- ○ Take 2 photos — 0/2\n- You found a GOLDEN MOUSE! 🥇 +50 🐾\n- ←↑↓→/WASD move · Space jump · E do it · V meow · C photo · Esc pause\n- 🦘\n- 🌊\n- 👃\n- 🐱\n\nPOP-UP MESSAGES THAT CAME AND WENT:\n- You found a GOLDEN MOUSE! 🥇  +50 🐾\n\nSOUNDS SINCE YOUR LAST TURN:\n- a whisker ping\n- a whoosh\n- a chime\n- a happy fanfare\n- a soft thud",
+     "tries": "wait 4, hold w 3, hold w 3, press e, hold w 3, press e, hold w 2.5, turn left 15, hold w 1.2, hold w+space 1",
+     "picture": "snowville-day-cones-step1.jpg",
+     "gate": [],
+     "holding": null,
+     "otherJob": null
+    }
+   ],
+   "pageErrors": [],
+   "error": null
   }
  ]
 }
