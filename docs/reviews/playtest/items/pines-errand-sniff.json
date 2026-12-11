@@ -1,0 +1,34 @@
+{
+ "id": "pines-errand-sniff",
+ "runs": [
+  {
+   "n": 1,
+   "date": "2026-12-11",
+   "result": "stuck",
+   "stuck": [
+    0
+   ],
+   "why": "",
+   "done": false,
+   "actions": 40,
+   "steps": [],
+   "barriers": [
+    {
+     "step": 0,
+     "kind": "find",
+     "meant": null,
+     "think": "Get a bit closer, gently.",
+     "see": "Gnocchi, a white cat with black patches, right beside me on the left.",
+     "screen": "WORDS ON THE SCREEN:\n- 622\n- The Pines and Swamp\n- ○ Play with a yarn ball\n- The yarn ball is by the fallen pine. Bat it 4 times.\n- ○ Say hello to 3 cats — 0/3\n- ○ Dig up a treasure\n- E — touch noses with Gnocchi\n- ←↑↓→/WASD move · Space jump · E do it · V meow · C photo · Esc pause\n- 🦘\n- 🌊\n- 👃\n- 🐱\n\nSOUNDS SINCE YOUR LAST TURN:\n- a trill",
+     "tries": "turn right 80, hold w 1.8, hold w 4, hold w 3.5, hold w 3, hold shift+w+d 1, hold shift+w 3, turn left 22, hold shift+w 4, hold shift+w+a 1",
+     "picture": "pines-errand-sniff-step1.jpg",
+     "gate": [],
+     "holding": null,
+     "otherJob": null
+    }
+   ],
+   "pageErrors": [],
+   "error": null
+  }
+ ]
+}
