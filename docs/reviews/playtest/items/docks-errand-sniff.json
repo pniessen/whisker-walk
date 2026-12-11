@@ -94,6 +94,39 @@
    ],
    "pageErrors": [],
    "error": null
+  },
+  {
+   "n": 4,
+   "date": "2026-12-11",
+   "wish": "Sniff it out",
+   "result": "passed",
+   "stuck": [],
+   "why": "",
+   "done": true,
+   "actions": 65,
+   "steps": [
+    {
+     "step": 0,
+     "kind": "find",
+     "result": "confused",
+     "actions": 36
+    },
+    {
+     "step": 1,
+     "kind": "errand",
+     "result": "confused",
+     "actions": 25
+    },
+    {
+     "step": 2,
+     "kind": "errand",
+     "result": "unaided",
+     "actions": 0
+    }
+   ],
+   "barriers": [],
+   "pageErrors": [],
+   "error": null
   }
  ]
 }

@@ -64,3 +64,23 @@ Player actions: 40.
 - Last tries: turn right 145, turn right 160, hold w 3, turn left 90, hold w 2, turn right 35, hold shift+w 2, hold shift+w+d 1, hold shift+a 0.5, press space
 - The judge could not move the game past this step.
 - Picture: ![barrier 1](../pictures/docks-errand-sniff-step1.jpg)
+
+## Run 4, 2026-12-11: passed
+
+Job watched: `docks-errand-sniff`. Player: claude-sonnet-5-5 with only the screen, its words and sound captions. The job was finished (blocked steps were moved on by the judge).
+
+The player's wish: “Sniff it out”.
+
+Player actions: 65. 
+
+### Steps
+
+| Step | What it asks | Result | Actions |
+|---|---|---|---|
+| 1 | Find the trouble: walk up to whoever needs help, so the job starts | done after confusion | 36 |
+| 2 | Finish the errand she started | done after confusion | 25 |
+| 3 | Finish the errand she started | done unaided | skipped over |
+
+### Barriers
+
+None.
