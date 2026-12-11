@@ -43,3 +43,25 @@ Player actions: 25.
 - The cat was carrying: story-market-button
 - The judge could not move the game past this step.
 - Picture: ![barrier 1](../pictures/story-market-step1.jpg)
+
+## Run 3, 2026-12-11: stuck
+
+Job watched: `story-market`. Player: claude-sonnet-5-5 with only the screen, its words and sound captions. The job was NOT finished.
+
+Player actions: 43. 
+
+### Steps
+
+| Step | What it asks | Result | Actions |
+|---|---|---|---|
+| 1 | Find the trouble: walk up to whoever needs help, so the job starts | done after confusion | 18 |
+| 2 | The story's next step | not finished when the session ended | 25 |
+
+### Barriers
+
+#### Barrier 1: step 2, The story's next step
+- The player believed: Now go forward past it to the back.
+- The player saw: Left of the stall.
+- Last tries: turn left 100, hold w 3, hold s+a 1, hold w 2.2, hold w+a 1.2, hold w 1.5, press e, hold w 1, hold a 0.8, hold shift+w 2.5
+- The judge could not move the game past this step.
+- Picture: ![barrier 1](../pictures/story-market-step2.jpg)
