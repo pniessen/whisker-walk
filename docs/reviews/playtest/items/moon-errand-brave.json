@@ -29,6 +29,35 @@
    ],
    "pageErrors": [],
    "error": null
+  },
+  {
+   "n": 2,
+   "date": "2026-12-11",
+   "result": "stuck",
+   "stuck": [
+    0
+   ],
+   "why": "",
+   "done": false,
+   "actions": 40,
+   "steps": [],
+   "barriers": [
+    {
+     "step": 0,
+     "kind": "find",
+     "meant": null,
+     "think": "Walk up close; maybe E appears.",
+     "see": "Pink ball with star a bit ahead and right.",
+     "screen": "WORDS ON THE SCREEN:\n- 550\n- The Moon\n- 🏠\n- Press Esc when you want to go home.\n- E — pick up a glowing pebble\n- ←↑↓→/WASD move · Space jump · E do it · V meow · C photo · Esc pause\n- 🦘\n- 🌊\n- 👃\n- 🐱\n- The base is awake! Look around the Moon.\n\nSOUNDS SINCE YOUR LAST TURN:\n- (none)",
+     "tries": "hold w 0.4, turn right 180, hold w+space 1.2, turn right 180, hold w 3.5, turn left 80, turn left 15, hold w 2, turn right 180, hold w 1",
+     "picture": "moon-errand-brave-step1.jpg",
+     "gate": [],
+     "holding": null,
+     "otherJob": null
+    }
+   ],
+   "pageErrors": [],
+   "error": null
   }
  ]
 }
