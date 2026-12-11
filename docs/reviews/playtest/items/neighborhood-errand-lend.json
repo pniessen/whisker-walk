@@ -1,0 +1,34 @@
+{
+ "id": "neighborhood-errand-lend",
+ "runs": [
+  {
+   "n": 1,
+   "date": "2026-12-11",
+   "result": "stuck",
+   "stuck": [
+    0
+   ],
+   "why": "",
+   "done": false,
+   "actions": 40,
+   "steps": [],
+   "barriers": [
+    {
+     "step": 0,
+     "kind": "find",
+     "meant": null,
+     "think": "Leave the dog. Check the other star.",
+     "see": "A dog barked and chased me. The other star is to the right.",
+     "screen": "WORDS ON THE SCREEN:\n- 531\n- Peopleville\n- ○ Sit in a box\n- Walk into a cardboard box and stop.\n- ○ Play with a yarn ball\n- ○ Dig up a treasure\n- Woof! The dog chased you off its lawn! 🐕\n- You spotted the neighbor’s dog +5 🐾\n- ←↑↓→/WASD move · Space jump · E do it · V meow · C photo · Esc pause\n- 🦘\n- 🌊\n- 👃\n- 🐱\n\nSOUNDS SINCE YOUR LAST TURN:\n- (none)",
+     "tries": "turn right 30, hold w 1.5, hold w+d 1, press e, wait 2, turn right 110, press e, hold w 2.5, hold w+a 1.3, turn right 60",
+     "picture": "neighborhood-errand-lend-step1.jpg",
+     "gate": [],
+     "holding": null,
+     "otherJob": null
+    }
+   ],
+   "pageErrors": [],
+   "error": null
+  }
+ ]
+}
