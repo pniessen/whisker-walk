@@ -60,6 +60,37 @@
    ],
    "pageErrors": [],
    "error": null
+  },
+  {
+   "n": 3,
+   "date": "2026-12-11",
+   "result": "stuck",
+   "stuck": [
+    0
+   ],
+   "why": "",
+   "done": false,
+   "actions": 40,
+   "steps": [],
+   "barriers": [
+    {
+     "step": 0,
+     "kind": "find",
+     "meant": null,
+     "think": "Meow and a cat friend comes.",
+     "see": "\"Press V to call a cat over.\" The song finished.",
+     "screen": "WORDS ON THE SCREEN:\n- 744\n- The Market Square\n- ✓ Spot 4 animals — 4/4\n- ✓ Pick up 2 treasures — 2/2\n- ✓ Dig up a treasure\n- ←↑↓→/WASD move · Space jump · E do it · V meow · C photo · Esc pause\n- 🦘\n- 🌊\n- 👃\n- 🐱\n\nSOUNDS SINCE YOUR LAST TURN:\n- a cat meows (×2)",
+     "tries": "turn left 160, hold w+d 1.5, hold w 1.2, turn right 170, hold w+d 1.6, wait 4, wait 4, wait 4, wait 4, press v",
+     "picture": "market-glove-step1.jpg",
+     "gate": [
+      "market-pigeons"
+     ],
+     "holding": null,
+     "otherJob": null
+    }
+   ],
+   "pageErrors": [],
+   "error": null
   }
  ]
 }
