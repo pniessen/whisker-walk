@@ -31,6 +31,37 @@
    ],
    "pageErrors": [],
    "error": null
+  },
+  {
+   "n": 2,
+   "date": "2026-12-11",
+   "result": "stuck",
+   "stuck": [
+    0
+   ],
+   "why": "",
+   "done": false,
+   "actions": 25,
+   "steps": [],
+   "barriers": [
+    {
+     "step": 0,
+     "kind": "find",
+     "meant": null,
+     "think": "Walk the chick home.",
+     "see": "The hen coop is ahead, little house inside the fence. Chick and dog following.",
+     "screen": "WORDS ON THE SCREEN:\n- 555\n- Appletree Farm\n- Walk the chicks home: 0 of 4 🐤\n- ○ Play with a yarn ball\n- The yarn ball is by the hay bales. Bat it 4 times.\n- ○ Visit 2 special places — 1/2\n- ○ Dig up a treasure\n- ←↑↓→/WASD move · Space jump · E do it · V meow · C photo · Esc pause\n- 🦘\n- 🌊\n- 👃\n- 🐱\n\nSOUNDS SINCE YOUR LAST TURN:\n- wind rushing past\n- a peep\n- a trill",
+     "tries": "hold w 2.5, turn right 80, turn left 35, hold w 1.5, turn left 130, turn right 12, hold w 1.7, turn left 180, turn right 70, hold w 3.5",
+     "picture": "story-roundup-step1.jpg",
+     "gate": [
+      "farm-chicks"
+     ],
+     "holding": null,
+     "otherJob": null
+    }
+   ],
+   "pageErrors": [],
+   "error": null
   }
  ]
 }
