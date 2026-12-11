@@ -87,6 +87,36 @@
    ],
    "pageErrors": [],
    "error": null
+  },
+  {
+   "n": 4,
+   "date": "2026-12-11",
+   "wish": "Be brave",
+   "result": "stuck",
+   "stuck": [
+    0
+   ],
+   "why": "",
+   "done": false,
+   "actions": 60,
+   "steps": [],
+   "barriers": [
+    {
+     "step": 0,
+     "kind": "find",
+     "meant": null,
+     "think": "Keep going to the top.",
+     "see": "Higher on the row.",
+     "screen": "WORDS ON THE SCREEN:\n- 510\n- The Moon\n- ←↑↓→/WASD move · Space jump · E do it · V meow · C photo · Esc pause\n- 🦘\n- 🌊\n- 👃\n- 🐱\n- Jump farther than your best on the hop lane, about 35 m to your left.\n- 35 m\n\nSOUNDS SINCE YOUR LAST TURN:\n- a cat meows\n- a soft thud",
+     "tries": "turn right 15, hold w+space 0.4, hold a 1.2, hold w 2.4, turn right 180, hold w+a 1.1, hold a 0.5, hold a+space 0.4, hold w+space 0.5, hold w+space 0.5",
+     "picture": "moon-errand-brave-step1-wish.jpg",
+     "gate": [],
+     "holding": null,
+     "otherJob": null
+    }
+   ],
+   "pageErrors": [],
+   "error": null
   }
  ]
 }
