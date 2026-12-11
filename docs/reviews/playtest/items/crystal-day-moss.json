@@ -89,6 +89,36 @@
    ],
    "pageErrors": [],
    "error": null
+  },
+  {
+   "n": 4,
+   "date": "2026-12-11",
+   "wish": "the glow moss",
+   "result": "stuck",
+   "stuck": [
+    0
+   ],
+   "why": "",
+   "done": false,
+   "actions": 60,
+   "steps": [],
+   "barriers": [
+    {
+     "step": 0,
+     "kind": "find",
+     "meant": null,
+     "think": "Walk back to the ring.",
+     "see": "Facing south.",
+     "screen": "WORDS ON THE SCREEN:\n- 569\n- The Crystal Cave\n- ○ Dig up a treasure\n- Stand still to sniff. Follow the paw prints. Dig!\n- ○ Play with a yarn ball\n- ✓ Visit 2 special places — 2/2\n- ←↑↓→/WASD move · Space jump · E do it · V meow · C photo · Esc pause\n- Lumi’s errand of the day: go and see her.\n- 🦘\n- 🌊\n- 👃\n- 🐱\n\nPOP-UP MESSAGES THAT CAME AND WENT:\n- Nice view: the Blue Pool  +8 🐾\n\nSOUNDS SINCE YOUR LAST TURN:\n- a whisker ping (×3)\n- a chime\n- wind rushing past\n- a \"found it\" chime",
+     "tries": "wait 2, turn right 50, hold w 2, hold w 1.2, press e, turn right 110, hold w 4, turn right 110, turn left 115, hold w 3",
+     "picture": "crystal-day-moss-step1-wish.jpg",
+     "gate": [],
+     "holding": null,
+     "otherJob": null
+    }
+   ],
+   "pageErrors": [],
+   "error": null
   }
  ]
 }
