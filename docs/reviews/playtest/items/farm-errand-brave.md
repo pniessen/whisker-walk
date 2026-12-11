@@ -88,3 +88,23 @@ Player actions: 60.
 - Last tries: turn right 30, hold w 3, hold w+space 2, hold d 1.5, hold w 3, turn left 40, hold w 4, hold w 4, turn left 130, hold w 4
 - The judge could not move the game past this step.
 - Picture: ![barrier 1](../pictures/farm-errand-brave-step1-wish.jpg)
+
+## Run 5, 2026-12-11: passed
+
+Job watched: `farm-errand-brave`. Player: claude-sonnet-5-5 with only the screen, its words and sound captions. The job was finished (blocked steps were moved on by the judge).
+
+The player's wish: “Be brave”.
+
+Player actions: 26. 
+
+### Steps
+
+| Step | What it asks | Result | Actions |
+|---|---|---|---|
+| 1 | Find the trouble: walk up to whoever needs help, so the job starts | done after confusion | 23 |
+| 2 | Finish the errand she started | done unaided | 3 |
+| 3 | Finish the errand she started | done unaided | skipped over |
+
+### Barriers
+
+None.
