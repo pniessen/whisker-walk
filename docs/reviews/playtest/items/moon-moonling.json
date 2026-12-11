@@ -108,6 +108,88 @@
    ],
    "pageErrors": [],
    "error": null
+  },
+  {
+   "n": 3,
+   "date": "2026-12-11",
+   "result": "stuck",
+   "stuck": [
+    0,
+    2,
+    3
+   ],
+   "why": "",
+   "done": true,
+   "actions": 91,
+   "steps": [
+    {
+     "step": 0,
+     "kind": "find",
+     "result": "blocked",
+     "actions": 25
+    },
+    {
+     "step": 1,
+     "kind": "listen",
+     "result": "unaided",
+     "actions": 12
+    },
+    {
+     "step": 2,
+     "kind": "reach",
+     "result": "blocked",
+     "actions": 25
+    },
+    {
+     "step": 3,
+     "kind": "lead",
+     "result": "blocked",
+     "actions": 25
+    }
+   ],
+   "barriers": [
+    {
+     "step": 0,
+     "kind": "find",
+     "meant": null,
+     "think": "This is probably the station. Look around inside for the beeping thing.",
+     "see": "I'm inside the glass dome with flowers in pots.",
+     "screen": "WORDS ON THE SCREEN:\n- 575\n- The Moon\n- ←↑↓→/WASD move · Space jump · E do it · V meow · C photo · Esc pause\n- 🦘\n- 🌊\n- 👃\n- 🐱\n- Jump farther than your best on the hop lane, about 45 m to your right.\n- 45 m\n\nSOUNDS SINCE YOUR LAST TURN:\n- (none)",
+     "tries": "turn left 90, hold w 4, hold w 4, hold w+a 1, turn left 25, hold w 3, hold d 0.6, hold w 2, turn right 90, turn left 100",
+     "picture": "moon-moonling-step1.jpg",
+     "gate": [],
+     "holding": null,
+     "otherJob": null
+    },
+    {
+     "step": 2,
+     "kind": "reach",
+     "meant": "Go up the rock pillars. {Act} to hop up.",
+     "think": "Go up to them and look for the E button.",
+     "see": "Two dark pillars and the light beam straight ahead.",
+     "screen": "WORDS ON THE SCREEN:\n- 597\n- The Moon\n- A little moonling bounced away, and its mum is calling from the crater.\n- Go up the rock pillars. Press E to hop up.\n- 👂\n- ○\n- ○\n- E — climb up\n- ←↑↓→/WASD move · Space jump · E do it · V meow · C photo · Esc pause\n- 🦘\n- 🌊\n- 👃\n- 🐱\n\nSOUNDS SINCE YOUR LAST TURN:\n- a squeak (ahead or behind)\n- wind rushing past\n- a squeak (close, ahead or behind) (×2)",
+     "tries": "turn right 13, hold w 2.5, turn left 12, hold w 1.3, turn left 35, hold w 4, turn right 28, hold w 4, turn left 22, hold w 4",
+     "picture": "moon-moonling-step3.jpg",
+     "gate": [],
+     "holding": null,
+     "otherJob": null
+    },
+    {
+     "step": 3,
+     "kind": "lead",
+     "meant": "Walk slowly to the crater. The little one follows.",
+     "think": "Creep up to her feet.",
+     "see": "Facing mum.",
+     "screen": "WORDS ON THE SCREEN:\n- 597\n- The Moon\n- A little moonling bounced away, and its mum is calling from the crater.\n- Walk slowly to the crater. The little one follows.\n- 👂\n- 🧗\n- ○\n- ←↑↓→/WASD move · Space jump · E do it · V meow · C photo · Esc pause\n- 🦘\n- 🌊\n- 👃\n- 🐱\n\nSOUNDS SINCE YOUR LAST TURN:\n- a cat calling (close, to your left) (×2)",
+     "tries": "hold shift+w 4, turn right 180, hold shift+w 4, hold shift+w 4, turn right 22, hold shift+w 3.5, turn left 65, hold shift+w 2.5, turn left 70, hold shift+w 3",
+     "picture": "moon-moonling-step4.jpg",
+     "gate": [],
+     "holding": null,
+     "otherJob": null
+    }
+   ],
+   "pageErrors": [],
+   "error": null
   }
  ]
 }
