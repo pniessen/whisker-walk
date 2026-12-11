@@ -114,9 +114,9 @@ const withTimeout = (p, ms) => Promise.race([p, timeoutAfter(ms)]);
  *   atHome()        true on the home screen (never in a walk)
  *   toast(text)     the one line said after a catch-up that changed the save
  *   onApplied()     the caller re-draws what shows the save
- *   setStatus(s)    'catching' | 'saved' | 'caught' | 'offline' | 'signedout' | 'newer'
+ *   setStatus(s)    'catching' | 'saved' | 'caught' | 'offline' | 'signedout' | 'newer' | 'unstored'
  * -> { open(), push(), pull() }, each -> a word: 'none' | 'saved' | 'caught' | 'offline' |
- *    'signedout' | 'newer' | 'deferred' | 'busy' | 'too-big' | 'held' | { legacy: true, push?: true }
+ *    'signedout' | 'newer' | 'deferred' | 'unstored' | 'busy' | 'too-big' | 'held' | { legacy: true, push?: true }
  */
 export function createCatSync(/** @type {import('../types/gamenet.js').CatSyncDeps} */ { tools, storage, getCloud, readLink, progression, compose, atHome = () => true, toast = /** @type {(line: string) => void} */ (() => {}), onApplied = () => {}, setStatus = /** @type {(word: string) => void} */ (() => {}), now = Date.now, timeoutMs = CATCHUP_TIMEOUT_MS }) {
   useSaveTools(tools);
@@ -139,7 +139,7 @@ export function createCatSync(/** @type {import('../types/gamenet.js').CatSyncDe
     try { const n = progression.state.petName; return typeof n === 'string' && n ? n : null; } catch { return null; }
   };
   const done = (/** @type {string} */ word) => {
-    if (word === 'saved' || word === 'caught' || word === 'offline' || word === 'signedout' || word === 'newer') setStatus(word);
+    if (word === 'saved' || word === 'caught' || word === 'offline' || word === 'signedout' || word === 'newer' || word === 'unstored') setStatus(word);
     return word;
   };
   const signedOut = () => {
@@ -155,7 +155,7 @@ export function createCatSync(/** @type {import('../types/gamenet.js').CatSyncDe
   const isNewer = (/** @type {import('../types/gamenet.js').CloudRead} */ payload) => { try { return tools.saveIsNewer(isObj(payload) ? payload.save : null) === true; } catch { return false; } };
 
   // Merge a cloud payload into this device's save and apply it at home.
-  // -> { ok, changed } ; ok false means nothing was applied (not at home, or the write failed).
+  // -> { ok, changed } ; ok false means nothing was applied (not at home, or the write failed: `refused`).
   function mergeIn(/** @type {import('../types/gamenet.js').CloudRead} */ cloudPayload, /** @type {import('../types/gamenet.js').SyncBase} */ base) {
     const cloudSave = isObj(cloudPayload) && isObj(cloudPayload.save) ? cloudPayload.save : {};
     const merged = mergeSaves({
@@ -163,11 +163,15 @@ export function createCatSync(/** @type {import('../types/gamenet.js').CatSyncDe
     });
     if (merged.changed.local) {
       if (!atHome()) return { ok: false, changed: merged.changed };
-      if (!progression.applyMerged(merged.save)) return { ok: false, changed: merged.changed };
+      if (!progression.applyMerged(merged.save)) return { ok: false, refused: true, changed: merged.changed };
       try { onApplied(); } catch (err) { note('cloud', err); }
     }
     return { ok: true, changed: merged.changed, cloudSave: sanitizeSave(cloudSave) };
   }
+
+  // The word for a merge that was not applied. 'deferred' is only for a walk (merged at home, later).
+  // At home the device refused it: its save guard ('held'), or it could not store the save ('unstored').
+  const notApplied = (/** @type {boolean | undefined} */ refused) => (!refused ? 'deferred' : done(progression.syncHeld === true ? 'held' : 'unstored'));
 
   // The one line said after a catch-up that changed the save (once per catch-up).
   const tell = () => { try { toast(phrase('catlogin.caughtup', nameNow())); } catch (err) { note('cloud', err); } };
@@ -215,7 +219,11 @@ export function createCatSync(/** @type {import('../types/gamenet.js').CatSyncDe
             break;
           }
           const m = mergeIn(res.payload, landed === 'unknown' ? { ...b, base: null } : b);
-          if (!m.ok) return applied ? finish('saved') : 'deferred'; // in a walk: merged at home, later
+          if (!m.ok) {
+            if (applied && !m.refused) return finish('saved'); // in a walk: the rest is merged at home, later
+            if (applied) tell(); // an earlier round's merge did land
+            return notApplied(m.refused);
+          }
           if (m.changed.local) applied = true;
           // From here the cloud's save is the common ground: what the merge added
           // is this device's own change until the push lands.
@@ -244,7 +252,7 @@ export function createCatSync(/** @type {import('../types/gamenet.js').CatSyncDe
     const sig = sigOf(payload);
     if (!force && sig === b.sig && !b.pending) { keepBase(b); done('saved'); return { legacy: true, push: false }; }
     const m = mergeIn(payload, b);
-    if (!m.ok) return 'deferred';
+    if (!m.ok) return notApplied(m.refused);
     keepBase({ rev: null, pending: m.changed.cloud, sig, base: trimBase(m.cloudSave), at: now(), pulledAt: now(), code: link.code, sent: [] });
     if (m.changed.local) tell();
     done(m.changed.local ? 'caught' : 'saved');
