@@ -164,6 +164,7 @@ export function createSnowvilleLight({ scene, tier = /** @type {{ shadows?: bool
   const villagers = createSnowvillePeople({ scene, reducedMotion, rung: tier?.rung ?? 0 }); // the town's people as jointed figures (they appear once there is a camera)
   const night = createNight({ people: villagers, scene, audio, rung: (tier?.rung ?? 0) >= 3 ? 'lite' : low ? 'low' : 'high', motion: !reducedMotion, weather, rich: !!festival.active, holidayDecor, now }); // beauty pass 12: night life and the town's warmth (family silhouettes, curling smoke, lamps and lanterns, the lamplighter, the skating moment, moonlight, an owl and far bells)
   const living = createLiving({ scene, tier, reducedMotion, audio, low, sun }); // beauty pass 5: creatures, the arrival, the shared breath, hour and wind
+  const fauna = ST.c?.fauna?.({ scene, night, marks, living }); // the animals as small 3D shapes when she is near (their flat sprites are hidden then)
   const smallL = haloLayer(smalls, HALO.bulb, 'snowville:halos');
   const bigL = haloLayer(bigs, HALO.big, 'snowville:glows');
   paintHalos(smallL, 0, 0.9); paintHalos(bigL, 0, 0.5);
@@ -236,7 +237,7 @@ export function createSnowvilleLight({ scene, tier = /** @type {{ shadows?: bool
       weather.update(dt, t, catPos, _camera);
       const at = catPos ?? { x: cx, y: P.snowY(cx, cz), z: cz };
       if (_camera?.getWorldDirection) { _camera.getWorldDirection(_fw); rx.step(dt, t, at, session, _fw); marks.step(dt, t, at, session, _fw, _camera.position); } else { rx.step(dt, t, at, session); marks.step(dt, t, at, session); }
-      night.step(dt, t, at, _camera?.getWorldDirection ? _fw : null);
+      night.step(dt, t, at, _camera?.getWorldDirection ? _fw : null); fauna?.step(at);
       villagers.step(dt, t, at, at.y ?? P.snowY(cx, cz), _camera);
       festival.step(dt, t, catPos ?? { x: cx, y: P.snowY(cx, cz), z: cz });
       vista.update(dt, t, catPos, _camera, session); // (after the weather: it sets the fog and the fill each frame, the vista's grade goes on top)
@@ -264,7 +265,7 @@ export function createSnowvilleLight({ scene, tier = /** @type {{ shadows?: bool
       vista.dispose();
       rx.dispose();
       marks.dispose();
-      night.dispose();
+      night.dispose(); fauna?.dispose();
       villagers.dispose();
       festival.dispose();
       scene.remove(flakes, glints, smallL.pts, bigL.pts, steam);
