@@ -85,3 +85,21 @@ Player actions: 60.
 - Last tries: turn right 35, hold d 0.9, hold s 1, hold w 0.4, hold w+space 1.2, hold w+space 1.2, turn left 9, hold w+space 1.2, hold a 0.8, hold s+d 1
 - The judge could not move the game past this step.
 - Picture: ![barrier 1](../pictures/moon-errand-hop-step1-wish.jpg)
+
+## Run 5, 2026-12-11: error (only 9 actions)
+
+Job watched: `moon-errand-hop`. Player: claude-sonnet-5-5 with only the screen, its words and sound captions. The job was NOT finished.
+
+The player's wish: “Hop course”.
+
+Player actions: 9. 
+
+### Steps
+
+| Step | What it asks | Result | Actions |
+|---|---|---|---|
+| 1 | Find the trouble: walk up to whoever needs help, so the job starts | not finished when the session ended | 9 |
+
+### Barriers
+
+None.
