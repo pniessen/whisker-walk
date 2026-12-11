@@ -58,6 +58,35 @@
    ],
    "pageErrors": [],
    "error": null
+  },
+  {
+   "n": 3,
+   "date": "2026-12-11",
+   "result": "stuck",
+   "stuck": [
+    0
+   ],
+   "why": "",
+   "done": false,
+   "actions": 40,
+   "steps": [],
+   "barriers": [
+    {
+     "step": 0,
+     "kind": "find",
+     "meant": null,
+     "think": "Walk into the star.",
+     "see": "I'm on the star's roof. The gold star and pink ball are just ahead left.",
+     "screen": "WORDS ON THE SCREEN:\n- 557\n- The Rooftops\n- ○ Pounce on 2 animals — 0/2\n- Hold Shift to creep close. Then press Space.\n- ✓ Spot 4 animals — 4/4\n- ○ Take 2 photos — 0/2\n- You spotted a songbird +5 🐾\n- E — pick up a wooden clothes peg\n- ←↑↓→/WASD move · Space jump · E do it · V meow · C photo · Esc pause\n- 🦘\n- 🌊\n- 👃\n- 🐱\n\nPOP-UP MESSAGES THAT CAME AND WENT:\n- You spotted a songbird  +5 🐾\n\nSOUNDS SINCE YOUR LAST TURN:\n- a chime\n- a whisker ping",
+     "tries": "press v, hold d 1, turn left 28, hold w 1.5, hold w 2.5, hold w 2.5, hold w 1.5, hold w+a+space 1, press e, hold w+a 0.8",
+     "picture": "roofs-errand-lend-step1.jpg",
+     "gate": [],
+     "holding": null,
+     "otherJob": null
+    }
+   ],
+   "pageErrors": [],
+   "error": null
   }
  ]
 }
