@@ -1,5 +1,6 @@
 import { DEFAULT_ZOOM_STEP, MAX_ZOOM_STEP } from './camzoom.js';
 import { note } from './diagnostics.js';
+import { markStillMotion } from './reducedmotion.js';
 import { isPlainObject } from './plainobject.js';
 import { pageStartsQuiet } from './devquiet.js';
 import { HOLIDAY_IDS } from './holidays.js';
@@ -140,6 +141,7 @@ function load(storage) {
 // `quiet`: a development window starts muted until the player's own first choice (devquiet.js); never saved.
 export function createSettings(storage, { quiet = pageStartsQuiet() } = {}) {
   let state = load(storage);
+  if (state.reducedMotion) markStillMotion(true);
 
   function save() {
     try {
@@ -169,6 +171,7 @@ export function createSettings(storage, { quiet = pageStartsQuiet() } = {}) {
       else if (key === 'legacyMoveWalks') state = { ...state, legacyMoveWalks: Number.isInteger(val) && val >= 0 && val < 1e9 ? val : state.legacyMoveWalks };
       else if (key === 'cameraZoom') state = { ...state, cameraZoom: zoomStep(val, state.cameraZoom) };
       else state = { ...state, [key]: !!val };
+      if (key === 'reducedMotion') markStillMotion(state.reducedMotion);
       save();
     },
     all() {

@@ -1,0 +1,22 @@
+/* The game's own "Reduced motion" switch, for the page (CSS) animations on home and in cards. settings.js puts .still-motion
+   on <html>. The rules here mirror the prefers-reduced-motion rules (most are in style.css; those stay for the device setting).
+   test/stillmotion.test.js lists the animations and holds both stops. */
+html.still-motion .hud-hint-keys.turns kbd,
+html.still-motion .skill-unlock-inner,
+html.still-motion .hb-pill.dr-visit.milestone.pop,
+html.still-motion .dp-spot.open,
+html.still-motion .cb-row.cb-attention,
+html.still-motion .hud-badge.pop { animation: none; }
+html.still-motion .fight-moves.idle .fight-move { animation: none; opacity: .85; }
+/* The welcome bubble still fades away by itself; it only stops sliding. */
+html.still-motion .visit-welcome { animation-name: visit-welcome-fade; }
+@keyframes visit-welcome-fade { 0%, 85% { opacity: 1; } 100% { opacity: 0; } }
+
+/* The visit celebration: no confetti, no pop, no wiggle. Style C's speech bubble pops by a rule of its own. */
+html.still-motion .visit-confetti { display: none; }
+html.still-motion .visit-cel-card,
+html.still-motion .visit-cel-gift,
+html.still-motion .visit-cel.style-c .visit-cel-bubble { animation: none; }
+html.still-motion .visit-cel { transition: none; }
+/* The same bubble for the device setting, which style.css's rule does not reach. */
+@media (prefers-reduced-motion: reduce) { .visit-cel.style-c .visit-cel-bubble { animation: none; } }
