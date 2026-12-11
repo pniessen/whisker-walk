@@ -54,3 +54,27 @@ Player actions: 51.
 - The player saw: The camera is squished against my cat again. The marker is south.
 - Last tries: hold shift+a 0.8, hold shift+w 4, hold shift+w 4, hold shift+w 4, hold shift+w 4, hold shift+w 4, hold shift+w 4, hold shift+w 4, turn right 170, hold shift+w 2
 - Picture: ![barrier 1](../pictures/gorge-echo-step4.jpg)
+
+## Run 3, 2026-12-11: stuck
+
+Job watched: `gorge-echo`. Player: claude-sonnet-5-5 with only the screen, its words and sound captions. The job was finished (blocked steps were moved on by the judge).
+
+Player actions: 51. 
+
+### Steps
+
+| Step | What it asks | Result | Actions |
+|---|---|---|---|
+| 1 | Find the trouble: walk up to whoever needs help, so the job starts | done unaided | 1 |
+| 2 | Go to the one who is calling or showing something. Meant: “Follow the ginger cat along the path.” | done unaided | 8 |
+| 3 | search. Meant: “Go into the cave and look for the little cat.” | done after confusion | 13 |
+| 4 | lead. Meant: “Walk slowly up the climb. The little cat follows.” | **BLOCKED** | 25 |
+
+### Barriers
+
+#### Barrier 1: step 4, lead
+- The game means the child to think: “Walk slowly up the climb. The little cat follows.”
+- The player believed: Walk to the end of the ledge where it's low.
+- The player saw: The ledge goes along beside me, its end is just ahead. Pin is close, up and a bit right.
+- Last tries: turn right 90, hold w 2.5, turn right 95, hold w 3, hold shift+w 4, turn left 25, hold shift+w 4, turn right 50, hold shift+w 3, hold shift+w 4
+- Picture: ![barrier 1](../pictures/gorge-echo-step4.jpg)
