@@ -53,8 +53,8 @@ const manual = () => {
 };
 
 describe('ww.splash store', () => {
-  it('rotates 1 to 4 and wraps', () => {
-    expect([1, 2, 3, 4].map(followingEnding)).toEqual([2, 3, 4, 1]);
+  it('rotates 1 to 5 and wraps', () => {
+    expect([1, 2, 3, 4, 5].map(followingEnding)).toEqual([2, 3, 4, 5, 1]);
   });
   it('a missing key reads as the logo cat and ending 1', () => {
     expect(readSplash(store())).toMatchObject({ next: 1, coat: LOGO_COAT, known: false });
@@ -83,10 +83,10 @@ describe('ww.splash store', () => {
 
 describe('runShow', () => {
   it('plays the stored ending, writes the next one, and hands over her coat', () => {
-    const p = fakePage(); const s = store({ [SPLASH_KEY]: JSON.stringify({ next: 4, coat: COAT }) }); const r = manual();
+    const p = fakePage(); const s = store({ [SPLASH_KEY]: JSON.stringify({ next: 5, coat: COAT }) }); const r = manual();
     runShow({ ...p, storage: s, renderer: r, hide: vi.fn() });
-    expect(r.started).toEqual({ ending: 4, coat: COAT, reducedMotion: false });
-    expect(readSplash(s)).toMatchObject({ next: 1, style: null }); // 4 wraps to 1; a show never writes the player's loading-screen choice
+    expect(r.started).toEqual({ ending: 5, coat: COAT, reducedMotion: false });
+    expect(readSplash(s)).toMatchObject({ next: 1, style: null }); // 5 wraps to 1; a show never writes the player's loading-screen choice
   });
   it('a missing or corrupt key plays ending 1 with the logo cat', () => {
     for (const s of [store(), store({ [SPLASH_KEY]: '%%%' })]) {
@@ -99,10 +99,10 @@ describe('runShow', () => {
     runShow({ ...fakePage(), storage: s, renderer: r, hide: vi.fn(), record: readSplash(store()) });
     expect(r.started.coat).toEqual(LOGO_COAT);
   });
-  it('four launches in a row play 1, 2, 3, 4 and then 1 again', () => {
+  it('five launches in a row play 1, 2, 3, 4, 5 and then 1 again', () => {
     const s = store(); const seen = [];
-    for (let i = 0; i < 5; i++) { const r = manual(); runShow({ ...fakePage(), storage: s, renderer: r, hide: vi.fn() }); seen.push(r.started.ending); }
-    expect(seen).toEqual([1, 2, 3, 4, 1]);
+    for (let i = 0; i < 6; i++) { const r = manual(); runShow({ ...fakePage(), storage: s, renderer: r, hide: vi.fn() }); seen.push(r.started.ending); }
+    expect(seen).toEqual([1, 2, 3, 4, 5, 1]);
   });
   it('a tap skips: the renderer stops and the splash is handed off at once', () => {
     const p = fakePage({ readyState: 'loading' }); const r = manual(); const hide = vi.fn();

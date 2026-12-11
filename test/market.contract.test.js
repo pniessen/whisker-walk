@@ -567,3 +567,47 @@ describe('picture fixes', () => {
     expect(named(F.createFest(new THREE.Scene(), { fest: null }).points, 'marketWire')).toBeUndefined();
   });
 });
+
+describe('MKT-3: awning pattern variety', () => {
+  const THREE = __s0;
+  const cells = async () => {
+    const { createMarketAtlas, atlasCell, ATLAS_W, ATLAS_H, BOLD_AWNING, BOLD_VALANCE } = await import('../src/world/marketparts.js');
+    const a = createMarketAtlas();
+    const { width: W, height: H, data } = a.texture.image;
+    const px = (c, x, y) => { const { u0, v0 } = atlasCell(c); const i = ((Math.round(v0 * H) + y) * W + Math.round(u0 * W) + x) * 4; return [data[i], data[i + 1], data[i + 2]]; };
+    return { W, H, ATLAS_W, ATLAS_H, BOLD_AWNING, BOLD_VALANCE, px };
+  };
+  const hslOf = (p) => new THREE.Color(p[0] / 255, p[1] / 255, p[2] / 255).getHSL({});
+
+  it('keeps the atlas at its 8 x 8 cells of 32 px', async () => {
+    const { W, H, ATLAS_W, ATLAS_H } = await cells();
+    expect([W, H, ATLAS_W, ATLAS_H]).toEqual([256, 256, 256, 256]);
+  });
+  it('gives each of the six bold awnings a pattern of its own, not only its own colour', async () => {
+    const { px, BOLD_AWNING } = await cells();
+    // compared as shapes (which pixels are cream), so a recoloured copy would count as the same
+    const shape = (c) => Array.from({ length: 32 }, (_, y) => Array.from({ length: 32 }, (_, x) => { const p = px(c, x, y); return p[0] > 225 && p[1] > 215 && p[2] > 190 ? '.' : '#'; }).join('')).join('/');
+    expect(new Set(Array.from({ length: 6 }, (_, k) => shape(BOLD_AWNING + k))).size).toBe(6);
+  });
+  it('keeps every pattern to two or more colours, all within the stall\'s colour family', async () => {
+    const { px, BOLD_AWNING } = await cells();
+    const family = [0.6, 0.0, 0.12, 0.4, 0.93, 0.07]; // blue, red, gold, green, pink, orange
+    for (let k = 0; k < 6; k++) {
+      const all = []; for (let y = 0; y < 32; y++) for (let x = 0; x < 32; x++) all.push(px(BOLD_AWNING + k, x, y));
+      expect(new Set(all.map((p) => p.join(','))).size, `awning ${k}`).toBeGreaterThanOrEqual(2);
+      const tinted = all.filter((p) => hslOf(p).s > 0.45 && hslOf(p).l < 0.8);
+      expect(tinted.length, `awning ${k} shows its colour`).toBeGreaterThan(100);
+      for (const p of tinted) { const d = Math.abs(hslOf(p).h - family[k]); expect(Math.min(d, 1 - d), `awning ${k} hue`).toBeLessThan(0.06); }
+    }
+  });
+  it('keeps each valance matching its awning', async () => {
+    const { px, BOLD_AWNING, BOLD_VALANCE } = await cells();
+    for (let k = 0; k < 6; k++) {
+      for (let x = 0; x < 32; x++) {
+        const a = px(BOLD_AWNING + k, x, 16);
+        const v = px(BOLD_VALANCE + k, x, 20);
+        for (let c = 0; c < 3; c++) expect(Math.abs(v[c] - a[c] * (1 - 0.12 * (1 - 11 / 23))), `valance ${k} x ${x}`).toBeLessThan(4);
+      }
+    }
+  });
+});
