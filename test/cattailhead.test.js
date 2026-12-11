@@ -11,10 +11,14 @@ import { TILT, armTilt, tiltRoll } from '../src/cat/headtilt.js';
 import { headBoxIn } from '../src/cat/headbox.js';
 import { TAIL, SKULL } from '../src/cat/torso.js';
 import { whiskerPose, WHISKER } from '../src/cat/whiskerlife.js';
-import { RUB } from '../src/cat/flankrub.js';
-import { slotEvent } from '../src/cat/idlelife.js';
+import { listenPaw, listenEnvelope, LISTEN } from '../src/cat/listenpaw.js';
+import { installIdleLife, rnd, slotEvent } from '../src/cat/idlelife.js';
 import { SALTS } from '../src/cat/salts.js';
-import { installIdleLife } from '../src/cat/idlelife.js';
+import { CATALOG } from '../src/progcatalogue.js';
+import { HAT_IDS } from '../src/cat/hats.js';
+import { PRESETS, fingerprintCat } from './helpers/catfingerprint.js';
+import { readSource } from './helpers/readsrc.js';
+import { RUB } from '../src/cat/flankrub.js';
 import { WATCH, watchStep, watchStop, watchTip } from '../src/cat/watchtip.js';
 
 // The tail's mood and the head's life (src/cat/taillife.js, headlife.js): look only, installed by the game at
@@ -389,6 +393,208 @@ describe('the whiskers pay attention (cat motion, look only)', () => {
     run(simple, 'sniff', 0, 0, 0.3); expect(simple.userData.whiskerW).toBeUndefined();
     const arr = p.array, copy = w.userData.rest;
     run(cat, 'sniff', 0, 1, 0.3); expect(w.userData.rest).toBe(copy); expect(p.array).toBe(arr);
+  });
+});
+
+// The listening paw (src/cat/listenpaw.js): a job's cue holds her attention and one forepaw eases up. Look only.
+describe('the listening paw (cat motion round 5, look only)', () => {
+  const CUE = 1.5; // s, a job's perk (PERK_FOR and its like)
+  const seedFor = (lifts) => { for (let s = 1; ; s++) if ((rnd(s, SALTS.listenPaw, 2) < LISTEN.p) === lifts) return s; };
+  const FEET = Object.keys(CATALOG.accessories).filter((id) => CATALOG.accessories[id].slot === 'feet');
+  const own = (breed = 'tabby', acc = undefined, seed = seedFor(true)) => {
+    const cat = buildCat(breed, acc);
+    cat.userData.idleSeed = seed;
+    const s = session();
+    cat.userData.walkOf = () => s;
+    return cat;
+  };
+  const hear = (cat, w, yaw = 0.5) => { cat.userData.noticeAim = { w, yaw, up: 0 }; };
+  const leg = (l) => [...l.position.toArray(), l.rotation.x, l.rotation.y, l.rotation.z,
+    ...l.children.flatMap((c) => [...c.position.toArray(), c.rotation.x])];
+  const group = (cat) => [...cat.position.toArray(), cat.rotation.x, cat.rotation.y, cat.rotation.z, ...cat.scale.toArray(), JSON.stringify(cat.userData.drawnShift ?? null)];
+  const most = (a, b) => Math.max(...a.map((v, i) => Math.abs(v - b[i])));
+  /** `seconds` of frames with a cue on for the first `cue`; the twin gets the pose without the layer */
+  function listen(cat, twin, { state = 'follow', speed = 0, cue = CUE, seconds = 4, rm = false, yaw = 0.5, each = (i, t) => {} } = {}) {
+    for (let i = 0; i * DT < seconds; i++) {
+      const t = 10 + i * DT;
+      hear(cat, i * DT < cue ? 1 : 0, yaw);
+      animateCat(cat, state, t, speed, rm);
+      animateCat(twin, state, t, speed, rm);
+      listenPaw(cat, state, t, speed, rm);
+      each(i, t);
+    }
+  }
+  const legsOf = (cat) => cat.userData.parts.legs;
+  const same = (cat, twin) => legsOf(cat).forEach((l, k) => expect(leg(l)).toEqual(leg(legsOf(twin)[k])));
+  /** the left leg's height above the twin's, frame by frame */
+  function lifted(opts = {}) {
+    const cat = own(), twin = own(), out = [];
+    listen(cat, twin, { ...opts, each: () => out.push(legsOf(cat)[0].position.y - legsOf(twin)[0].position.y) });
+    return out;
+  }
+
+  it('is a pure function of the seed, the time and its own record', () => {
+    expect(lifted()).toEqual(lifted());
+    const r = { at: 1, up: 0.5, off: Infinity };
+    expect(listenEnvelope(r, 1)).toBe(0);
+    expect(listenEnvelope(r, 1.5)).toBe(1);
+    expect(listenEnvelope({ ...r, off: 2 }, 2 + LISTEN.down)).toBe(0);
+    const quiet = own('tabby', undefined, seedFor(false)), twin = own();
+    listen(quiet, twin, { each: () => same(quiet, twin) });
+  });
+
+  it('eases up 4 cm on the paw nearest the sound, wrist bent, and comes back to today’s legs', () => {
+    for (const [yaw, k] of [[0.5, 0], [-0.5, 1]]) {
+      const cat = own(), twin = own(), rows = [];
+      listen(cat, twin, {
+        yaw, each: (i, t) => {
+          const L = legsOf(cat), T = legsOf(twin);
+          for (const n of [1 - k, 2, 3]) expect(leg(L[n])).toEqual(leg(T[n]));
+          rows.push({ t: t - 10, y: L[k].position.y - T[k].position.y, wrist: L[k].userData.paw.rotation.x, off: most(leg(L[k]), leg(T[k])) });
+        },
+      });
+      expect(Math.max(...rows.map((r) => r.y))).toBeCloseTo(LISTEN.full.lift, 6);
+      expect(Math.min(...rows.map((r) => r.wrist)), 'the wrist bends').toBeCloseTo(-LISTEN.full.wrist, 6);
+      for (const r of rows) if (r.t < LISTEN.wait || r.t > CUE + LISTEN.down + DT) expect(r.off, `t ${r.t}`).toBeLessThan(1e-6);
+      for (let i = 1; i < rows.length; i++) expect(Math.abs(rows[i].y - rows[i - 1].y), 'no jump').toBeLessThan(0.0045);
+    }
+  });
+
+  it('holds it 3 s at the most, once a cue, with a slight drift', () => {
+    const cat = own(), twin = own(), swing = [], up = [];
+    listen(cat, twin, {
+      cue: 20, seconds: 10,
+      each: (i) => {
+        up.push(legsOf(cat)[0].position.y - legsOf(twin)[0].position.y > 1e-6);
+        if (i * DT > 1 && i * DT < 3) swing.push(legsOf(cat)[0].rotation.x - legsOf(twin)[0].rotation.x);
+      },
+    });
+    const long = up.filter(Boolean).length * DT;
+    expect(long).toBeGreaterThan(3);
+    expect(long).toBeLessThanOrEqual(LISTEN.full.up + LISTEN.full.hold + LISTEN.down + DT);
+    expect(up.at(-1)).toBe(false);
+    const wander = Math.max(...swing) - Math.min(...swing);
+    expect(wander).toBeGreaterThan(0.01);
+    expect(wander).toBeLessThanOrEqual(2 * LISTEN.full.drift + 1e-9);
+  });
+
+  it('is smaller and shorter with reduced motion', () => {
+    const long = (a) => a.filter((y) => y > 1e-6).length;
+    const full = lifted({ cue: 20, seconds: 8 }), calm = lifted({ cue: 20, seconds: 8, rm: true });
+    expect(Math.max(...calm)).toBeCloseTo(LISTEN.calm.lift, 6);
+    expect(Math.max(...calm)).toBeLessThan(Math.max(...full) / 2);
+    expect(long(calm)).toBeLessThan(long(full) * 0.75);
+  });
+
+  it('never lifts without a job’s cue, nor while she walks or does anything else', () => {
+    const still = (opts) => {
+      const cat = own(), twin = own();
+      listen(cat, twin, { seconds: 1.5, ...opts, each: () => same(cat, twin) });
+    };
+    still({ cue: 0 });
+    still({ speed: 1.4 });
+    for (const state of ['stalk', 'sniff', 'groom', 'nap', 'scared', 'pounce', 'swim']) still({ state });
+  });
+
+  it('leaves the fight poses byte-identical', () => {
+    for (const state of ['cross', 'swipe', 'rearUp', 'flinch', 'pinned', 'pinning', 'roll']) {
+      const cat = own(), twin = own();
+      listen(cat, twin, { state, seconds: 1.5, each: (i) => { if (i % 10 === 0) expect(fingerprintCat(cat)).toEqual(fingerprintCat(twin)); } });
+    }
+  }, 60_000);
+
+  it('stays down while she rubs a friend, and a paw already up eases down when a rub begins', () => {
+    // frames from t0 with the cue on; the rub is marked on only for the paw's own call (the real rub runs inside animateCat)
+    const rubbed = (cat, twin, t0, seconds, each = () => {}) => {
+      for (let i = 0; i * DT < seconds; i++) {
+        const t = t0 + i * DT;
+        hear(cat, 1);
+        animateCat(cat, 'follow', t, 0, false);
+        animateCat(twin, 'follow', t, 0, false);
+        const rub = cat.userData.flankRub;
+        rub.on = true;
+        listenPaw(cat, 'follow', t, 0, false);
+        rub.on = false;
+        each();
+      }
+    };
+    const cat = own(), twin = own();
+    rubbed(cat, twin, 10, 1.5, () => same(cat, twin));
+    const up = own(), plain = own();
+    listen(up, plain, { seconds: 1, cue: 5 });
+    expect(up.userData.listen.bent).toBeTruthy();
+    rubbed(up, plain, 11, LISTEN.down + 0.1);
+    legsOf(up).forEach((l, k) => expect(most(leg(l), leg(legsOf(plain)[k]))).toBeLessThan(1e-6));
+  });
+
+  it('puts the paw down the frame she moves off', () => {
+    const cat = own(), twin = own();
+    listen(cat, twin, { seconds: 1.2, cue: 5 });
+    expect(cat.userData.listen.bent).toBeTruthy();
+    animateCat(cat, 'follow', 20, 1.4, false);
+    animateCat(twin, 'follow', 20, 1.4, false);
+    listenPaw(cat, 'follow', 20, 1.4, false);
+    legsOf(cat).forEach((l, k) => expect(most(leg(l), leg(legsOf(twin)[k]))).toBeLessThan(1e-6));
+  });
+
+  it('sitting, takes over from the ask-to-be-petted reach: the two never add up, and never both paws', () => {
+    const cat = own(), twin = own();
+    let met = 0;
+    listen(cat, twin, {
+      state: 'requestPet', cue: 99, seconds: 40,
+      each: (i) => {
+        if (i % 180 === 0) cat.userData.listen = undefined; // a fresh lift every 3 s, to meet askpet's own reach
+        const r = cat.userData.listen;
+        if (!r || listenEnvelope(r, 10 + i * DT) < 1) return;
+        const [a, b] = legsOf(cat);
+        expect(Math.abs(a.position.y - b.position.y)).toBeCloseTo(LISTEN.full.lift, 6);
+        if (Math.abs(legsOf(twin)[0].position.y - legsOf(twin)[1].position.y) > 0.005) met++;
+      },
+    });
+    expect(met, 'the two met').toBeGreaterThan(0);
+  }, 60_000);
+
+  it('never moves the cat herself', () => {
+    const cat = own();
+    cat.position.set(3, 0.2, -4); cat.rotation.y = 1.1;
+    const was = group(cat);
+    listen(cat, own(), { each: () => expect(group(cat)).toEqual(was) });
+  });
+
+  it('writes nothing for Hagrid, nor for a cat that is not the walk’s own', () => {
+    for (const make1 of [() => own('hagrid'), () => { const c = own(); delete c.userData.walkOf; return c; }]) {
+      const cat = make1(), twin = make1();
+      listen(cat, twin, { each: () => legsOf(cat).forEach((l, k) => expect([l.position.toArray(), l.rotation.x]).toEqual([legsOf(twin)[k].position.toArray(), legsOf(twin)[k].rotation.x])) });
+      expect(cat.userData.listen).toBeUndefined();
+    }
+  });
+
+  it('keeps the lifted paw off the ground and clear of every hat, on every breed', () => {
+    const box = new THREE.Box3(), hat = new THREE.Box3();
+    const lowestOf = (l) => { l.updateWorldMatrix(true, true); return box.setFromObject(l, true).min.y; };
+    for (const breed of PRESETS) {
+      for (const feet of [null, ...FEET]) for (const state of ['follow', 'requestPet']) {
+        const acc = feet ? { feet } : undefined, cat = own(breed, acc), twin = own(breed, acc);
+        listen(cat, twin, {
+          state, seconds: 1.2, cue: 5,
+          each: (i) => { if (i % 12 === 0) expect(lowestOf(legsOf(cat)[0]), `${breed} ${state} ${feet}`).toBeGreaterThan(Math.min(0, lowestOf(legsOf(twin)[0])) - 0.002); },
+        });
+      }
+      for (const head of HAT_IDS) {
+        const cat = own(breed, { head });
+        listen(cat, own(breed), { state: 'requestPet', seconds: 1, cue: 5 });
+        cat.updateMatrixWorld(true);
+        hat.setFromObject(cat.userData.parts.head, true); // the head and the hat on it
+        expect(box.setFromObject(legsOf(cat)[0].userData.paw, true).intersectsBox(hat), `${breed} ${head}`).toBe(false);
+      }
+    }
+  }, 300_000);
+
+  it('is called by the walk right after the ears, every frame, from the lazy cat-life chunk', () => {
+    expect(readSource('src/game/avatar.js')).toMatch(/aimEars\(cat, cat\.userData\.noticeAim\?\.at, nw\);\s*\}\s*cat\.userData\.listenDo\?\.\(cat, drawn, t, speed, reducedMotion\);/);
+    const cat = own();
+    animateCat(cat, 'follow', 1, 0, false);
+    expect(cat.userData.listenDo).toBe(listenPaw);
   });
 });
 
