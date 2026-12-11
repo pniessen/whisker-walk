@@ -222,36 +222,34 @@ const biscuit = {
 // i 0: it scuttles in from the east to its hole; 1: it leads (the follow mover moves it); 2: it climbs the ledge and holds the glasses up; 3: it drops them (they arc to the sand), then slips
 // into the pool. Waiting (0 and 2) it turns to face her with the pair. A glint ('glasses-glint', cuejob.js) rides on the glasses: in its claws, and in her mouth.
 const DROP_SECONDS = 0.8;
-/** @typedef {{ k: import('../../types/jobs.js').JobKit; h: import('../../types/jobs.js').StepHandle; c: import('../../types/jobs.js').PlacedActor | null; step: import('../../types/jobs.js').JobStep; every: number; turn: number; wave: number; t: number; placed: boolean; taken: boolean; base: number; from: { x: number; y: number; z: number; } | null; sunk: boolean; }} CrabState */
+/** @typedef {{ k: import('../../types/jobs.js').JobKit; h: import('../../types/jobs.js').StepHandle; c: import('../../types/jobs.js').PlacedActor | null; step: import('../../types/jobs.js').JobStep; every: number; turn: number; wave: number; t: number; placed: boolean; taken: boolean; mouth: boolean; base: number; from: { x: number; y: number; z: number; } | null; sunk: boolean; }} CrabState */
 // With the cue marks the glint is one star that follows each frame; ?cues=0 has the old twinkles, restarted now and then.
 function glint(/** @type {CrabState} */ f, /** @type {number} */ x, /** @type {number} */ y, /** @type {number} */ z) {
   if (!f.k.cue && f.every > 0) return;
   f.every = 0.4;
   f.k.sparkle.show('glasses-glint', { x, y, z });
 }
-// The pair lying out (the sand under the ledge, or wherever she set it down): big, tipped back and turned to her.
-function lieOut(/** @type {CrabState} */ f, /** @type {import('three').Object3D} */ mesh) {
-  const cat = f.k.session.cat.position;
-  mesh.scale.setScalar(mesh.userData.own * SAND_SCALE);
-  mesh.rotation.set(SAND_TILT, Math.atan2(cat.x - mesh.position.x, cat.z - mesh.position.z), 0, 'YXZ');
-}
-// The job item, step 3: in her mouth (a glint on it), or lying out, first arcing from the claws to the sand.
+// The job item, step 3: in her mouth (a glint on it), or lying out (the sand under the ledge, first arcing there from the claws, or wherever she set it down): big, tipped back and turned to
+// her. Only the drawing inside the item is tipped and lifted: where the item lies is the game's own.
 function showItem(/** @type {CrabState} */ f, /** @type {import('three').Object3D} */ item, /** @type {boolean} */ holding) {
-  const { k } = f, mesh = boldGlasses(item), p = mesh.position;
+  const { k } = f, mesh = boldGlasses(item), p = mesh.position, pair = mesh.children[0];
   mesh.userData.own ??= mesh.scale.x;
-  mesh.children[0].rotation.x = holding ? HELD_TILT : 0;
+  pair.rotation.x = holding ? HELD_TILT : SAND_TILT;
+  pair.position.y = holding ? 0 : SAND_UP / (mesh.userData.own * SAND_SCALE);
   if (holding) { // her own mouth sizes and turns them (carryfit.js): give their own size back first
-    if (!f.taken) { f.taken = true; f.from = null; mesh.scale.setScalar(mesh.userData.own); }
+    if (!f.mouth) { f.mouth = f.taken = true; f.from = null; mesh.scale.setScalar(mesh.userData.own); } // once she has had them they lie where she puts them down: never pulled back to the sand
     glint(f, p.x, p.y - 0.2, p.z);
     return;
   }
-  if (f.taken) { f.taken = false; k.sparkle.hide('glasses-glint'); }
+  if (f.mouth) { f.mouth = false; k.sparkle.hide('glasses-glint'); }
   const from = f.from;
   if (from) {
     const u = k.reduced ? 1 : clamp01(f.t / DROP_SECONDS);
-    p.set(from.x + (DROP.x - from.x) * u, from.y + (f.base + SAND_UP - from.y) * u + (k.reduced ? 0 : 0.5 * Math.sin(u * Math.PI)), from.z + (DROP.z - from.z) * u);
-  } else p.y = (k.groundY ? k.groundY(p.x, p.z) : 0) + SAND_UP;
-  lieOut(f, mesh);
+    p.set(from.x + (DROP.x - from.x) * u, from.y + (f.base - from.y) * u + (k.reduced ? 0 : 0.5 * Math.sin(u * Math.PI)), from.z + (DROP.z - from.z) * u);
+  }
+  const cat = k.session.cat.position;
+  mesh.scale.setScalar(mesh.userData.own * SAND_SCALE);
+  mesh.rotation.set(0, Math.atan2(cat.x - p.x, cat.z - p.z), 0);
 }
 // The keeper waves from her door while the glasses are on their way home.
 function wave(/** @type {CrabState} */ f, /** @type {number} */ dt) {
@@ -266,7 +264,7 @@ function wave(/** @type {CrabState} */ f, /** @type {number} */ dt) {
 const crab = {
   enter(/** @type {JobKit} */ k, /** @type {JobStep} */ step, /** @type {StepHandle} */ h) {
     const c = castOf(k, 'crab');
-    const f = { k, h, c, step, every: 0, turn: 0, wave: 0, t: 0, placed: false, taken: false, base: 0, from: /** @type {{ x: number, y: number, z: number } | null} */ (null), sunk: false };
+    const f = { k, h, c, step, every: 0, turn: 0, wave: 0, t: 0, placed: false, taken: false, mouth: false, base: 0, from: /** @type {{ x: number, y: number, z: number } | null} */ (null), sunk: false };
     if (!c) return f;
     if (h.i === 0) c.walkTo(CRAB_PATH[0], CRAB_SPEED);
     if (h.i === 2) { c.walkTo(LEDGE_TOP, 1.3); /** @type {{ holdUp?: (on: boolean) => void }} */ (/** @type {unknown} */ (c)).holdUp?.(true); }
@@ -293,8 +291,11 @@ const crab = {
     const it = f.placed ? itemOf(k, h.itemId) : null;
     if (it?.mesh) showItem(f, it.mesh, heldNow(k, h.itemId));
     if (c && f.placed && !f.sunk && f.t > 0.5) { c.walkTo(POOL_RIM, 2.6); if (dist2(c.group.position, POOL_RIM) < 0.3) { f.sunk = true; c.sink(); } }
+    f.taken ||= f.placed && !!heldNow(k, h.itemId);
+    if (f.taken) k.sparkle.hide(`step${h.i}`); // (put down again: kindslive.js marks the spot)
+    else if (f.placed && f.every <= 0) { f.every = 0.5; k.sparkle.show(`step${h.i}`, atGround(k, DROP, 0.1)); }
   },
-  exit(f) { f.k.sparkle.hide?.('glasses-glint'); },
+  exit(f) { f.k.sparkle.hide?.(`step${f.h.i}`); f.k.sparkle.hide?.('glasses-glint'); },
 };
 
 // ---- the finish scene -----------------------------------------------------------------------------------------------------

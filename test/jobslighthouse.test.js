@@ -492,7 +492,7 @@ describe('the Lighthouse job: the clarity pass moved nothing', () => {
       ['listen', [18.3, 29.5, 3.2], null, null, [18.3, 29.5, 0.6], '🦀'],
       ['follow', [7.9, 14.4, 1.6], [15.8, 31.6], null, [7.9, 14.4, 0.5], '🏃'],
       ['reach', [6, 12, 1.4, 0.72], [8.9, 15.2], null, [6.4, 12.3, 1], '🪨'],
-      ['carry', [-27.2, -7.1, 1.8], null, [8.4, 13.6], [-28, -7, 6.6], '👓'],
+      ['carry', [-27.2, -7.1, 3], null, [8.4, 13.6], [-28, -7, 6.6], '👓'],
     ]);
     expect(CARRY.item).toBe('light-glasses');
     expect(LINES[JOB.premise]).toBe('The keeper lost her glasses, and a crab is carrying them off!');
@@ -550,7 +550,7 @@ describe('the Lighthouse job: the glasses can be seen', () => {
       r.frames(40);
       expect(width(mesh)).toBeGreaterThan(0.65); // (they were 0.25 m)
       expect(near(mesh.position, D.DROP)).toBeLessThan(0.01);
-      expect(mesh.position.y).toBeGreaterThan(0.1);
+      expect(mesh.children[0].getWorldPosition(new THREE.Vector3()).y, 'the rings stand clear of the sand').toBeGreaterThan(0.15);
       const was = [mesh.position.y, mesh.rotation.y];
       r.frames(10);
       expect([mesh.position.y, mesh.rotation.y], `reduced ${reducedMotion}`).toEqual(was);
