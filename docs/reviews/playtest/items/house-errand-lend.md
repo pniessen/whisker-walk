@@ -63,3 +63,23 @@ Player actions: 40.
 - Last tries: press v, hold w 3.5, hold w+a 1.5, hold s+a 0.6, turn right 90, hold w 2.5, hold a 0.8, hold w 2.5, hold w+a 0.9, hold s+d 0.8
 - The judge could not move the game past this step.
 - Picture: ![barrier 1](../pictures/house-errand-lend-step1.jpg)
+
+## Run 4, 2026-12-11: passed
+
+Job watched: `house-errand-lend`. Player: claude-sonnet-5-5 with only the screen, its words and sound captions. The job was finished (blocked steps were moved on by the judge).
+
+The player's wish: “Lend a paw”.
+
+Player actions: 63. 
+
+### Steps
+
+| Step | What it asks | Result | Actions |
+|---|---|---|---|
+| 1 | Find the trouble: walk up to whoever needs help, so the job starts | done after confusion | 57 |
+| 2 | Finish the errand she started | done unaided | 4 |
+| 3 | Finish the errand she started | done unaided | skipped over |
+
+### Barriers
+
+None.
