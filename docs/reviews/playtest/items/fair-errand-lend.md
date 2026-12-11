@@ -65,3 +65,30 @@ Player actions: 45.
 - Last tries: hold w 1.3, turn right 130, hold w 1.5, turn right 30, hold w 1.7, hold w 1.1, press v, wait 3, press escape, hold w 3
 - The judge could not move the game past this step.
 - Picture: ![barrier 1](../pictures/fair-errand-lend-step2.jpg)
+
+## Run 4, 2026-12-11: stuck
+
+Job watched: `fair-errand-lend`. Player: claude-sonnet-5-5 with only the screen, its words and sound captions. The job was NOT finished.
+
+The player's wish: “Lend a paw”.
+
+Player actions: 60. 
+
+### Steps
+
+| Step | What it asks | Result | Actions |
+|---|---|---|---|
+| 1 | Find the trouble: walk up to whoever needs help, so the job starts | not finished when the session ended | 60 |
+
+### Barriers
+
+#### Barrier 1: step 1, Find the trouble: walk up to whoever needs help, so the job starts
+- The player believed: Maybe there are more jobs hidden there, like Lend a paw.
+- The player saw: Errands box top left.
+- Last tries: turn right 180, hold w 1.5, turn right 40, hold w 1.3, hold w+d 1, press escape, press escape, turn left 75, hold w 3, click Today's errands
+- The judge could not move the game past this step.
+- Picture: ![barrier 1](../pictures/fair-errand-lend-step1-wish.jpg)
+
+### Page errors
+
+- WrongDocumentError: The root document of this element is not valid for pointer lock.

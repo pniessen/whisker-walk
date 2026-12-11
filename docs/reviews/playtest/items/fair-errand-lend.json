@@ -98,6 +98,38 @@
    ],
    "pageErrors": [],
    "error": null
+  },
+  {
+   "n": 4,
+   "date": "2026-12-11",
+   "wish": "Lend a paw",
+   "result": "stuck",
+   "stuck": [
+    0
+   ],
+   "why": "",
+   "done": false,
+   "actions": 60,
+   "steps": [],
+   "barriers": [
+    {
+     "step": 0,
+     "kind": "find",
+     "meant": null,
+     "think": "Maybe there are more jobs hidden there, like Lend a paw.",
+     "see": "Errands box top left.",
+     "screen": "WORDS ON THE SCREEN:\n- 620\n- The Fairground\n- ✓ Visit 2 special places — 2/2\n- ○ Play with a yarn ball\n- The yarn ball is by the prize stall. Bat it 4 times.\n- ○ Sit in a box\n- Nice view: the caterpillar coaster +8 🐾\n- ←↑↓→/WASD move · Space jump · E do it · V meow · C photo · Esc pause\n- 🦘\n- 🌊\n- 👃\n- 🐱\n\nSOUNDS SINCE YOUR LAST TURN:\n- (none)",
+     "tries": "turn right 180, hold w 1.5, turn right 40, hold w 1.3, hold w+d 1, press escape, press escape, turn left 75, hold w 3, click Today's errands",
+     "picture": "fair-errand-lend-step1-wish.jpg",
+     "gate": [],
+     "holding": null,
+     "otherJob": null
+    }
+   ],
+   "pageErrors": [
+    "WrongDocumentError: The root document of this element is not valid for pointer lock."
+   ],
+   "error": null
   }
  ]
 }
