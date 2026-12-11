@@ -29,6 +29,35 @@
    ],
    "pageErrors": [],
    "error": null
+  },
+  {
+   "n": 2,
+   "date": "2026-12-11",
+   "result": "stuck",
+   "stuck": [
+    0
+   ],
+   "why": "",
+   "done": false,
+   "actions": 40,
+   "steps": [],
+   "barriers": [
+    {
+     "step": 0,
+     "kind": "find",
+     "meant": null,
+     "think": "Say hello to the cat. Maybe Dumpling tells me something.",
+     "see": "\"E — touch noses with Dumpling\".",
+     "screen": "WORDS ON THE SCREEN:\n- 627\n- The Pines and Swamp\n- ○ Play with a yarn ball\n- The yarn ball is by the fallen pine. Bat it 4 times.\n- ✓ Visit 2 special places — 2/2\n- ○ Take 2 photos — 0/2\n- 🏠\n- Press Esc when you want to go home.\n- You made a new cat friend +6 🐾\n- You met Dumpling the roamer! ♡\n- E — feed Dumpling 🐟\n- ←↑↓→/WASD move · Space jump · E do it · V meow · C photo · Esc pause\n- 🦘\n- 🌊\n- 👃\n- 🐱\n\nPOP-UP MESSAGES THAT CAME AND WENT:\n- You made a new cat friend  +6 🐾\n\nSOUNDS SINCE YOUR LAST TURN:\n- a chime\n- a cat meows",
+     "tries": "hold w 2, hold w 1.5, hold w 1.5, hold w 2.5, turn right 110, turn left 40, hold w 2.5, hold w 3.5, hold d 0.8, press e",
+     "picture": "pines-errand-sniff-step1.jpg",
+     "gate": [],
+     "holding": null,
+     "otherJob": null
+    }
+   ],
+   "pageErrors": [],
+   "error": null
   }
  ]
 }
