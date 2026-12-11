@@ -62,3 +62,26 @@ Player actions: 40.
 - Last tries: press e, hold w 2.5, turn right 45, hold w+space 1.2, hold w+space 1.2, turn right 35, hold w 1.2, hold w+space 2.5, turn left 70, hold w 1.5
 - The judge could not move the game past this step.
 - Picture: ![barrier 1](../pictures/roofs-finds-step1.jpg)
+
+## Run 4, 2026-12-11: stuck
+
+Job watched: `roofs-finds`. Player: claude-sonnet-5-5 with only the screen, its words and sound captions. The job was NOT finished.
+
+The player's wish: “things to find”.
+
+Player actions: 60. 
+
+### Steps
+
+| Step | What it asks | Result | Actions |
+|---|---|---|---|
+| 1 | Find the trouble: walk up to whoever needs help, so the job starts | not finished when the session ended | 60 |
+
+### Barriers
+
+#### Barrier 1: step 1, Find the trouble: walk up to whoever needs help, so the job starts
+- The player believed: Put the cap down so I can pick up other shiny things.
+- The player saw: A warm glint by the bins and a small red thing far right.
+- Last tries: hold w 2, hold d+space 1, hold d 0.8, hold w+d+space 1.5, press e, turn left 70, press e, hold s 0.8, hold d 1.3, press e
+- The judge could not move the game past this step.
+- Picture: ![barrier 1](../pictures/roofs-finds-step1-wish.jpg)

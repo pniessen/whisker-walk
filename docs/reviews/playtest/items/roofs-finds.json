@@ -87,6 +87,36 @@
    ],
    "pageErrors": [],
    "error": null
+  },
+  {
+   "n": 4,
+   "date": "2026-12-11",
+   "wish": "things to find",
+   "result": "stuck",
+   "stuck": [
+    0
+   ],
+   "why": "",
+   "done": false,
+   "actions": 60,
+   "steps": [],
+   "barriers": [
+    {
+     "step": 0,
+     "kind": "find",
+     "meant": null,
+     "think": "Put the cap down so I can pick up other shiny things.",
+     "see": "A warm glint by the bins and a small red thing far right.",
+     "screen": "WORDS ON THE SCREEN:\n- 532\n- The Rooftops\n- ○ Pick up 2 treasures — 0/2\n- Find something shiny. Press E.\n- ○ Say hello to 3 cats — 0/3\n- ○ Dig up a treasure\n- E — pick up the sailor's cap\n- ←↑↓→/WASD move · Space jump · E do it · V meow · C photo · Esc pause\n- 🦘\n- 🌊\n- 👃\n- 🐱\n\nSOUNDS SINCE YOUR LAST TURN:\n- (none)",
+     "tries": "hold w 2, hold d+space 1, hold d 0.8, hold w+d+space 1.5, press e, turn left 70, press e, hold s 0.8, hold d 1.3, press e",
+     "picture": "roofs-finds-step1-wish.jpg",
+     "gate": [],
+     "holding": null,
+     "otherJob": null
+    }
+   ],
+   "pageErrors": [],
+   "error": null
   }
  ]
 }
