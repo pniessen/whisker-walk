@@ -1066,7 +1066,7 @@ describe('the words', () => {
       expect(Object.keys(offWords.PHRASES ?? {}).filter((id) => id.startsWith('farm.'))).toEqual([]);
       expect(renderJournalHtml({ jobcow: 2, findowl: 1 }, 0, 15)).toContain(PAGE_WORDS.jobcow.name());
     });
-    // written for a nine-year-old: short sentences, no long words
+    // written for a young reader: short sentences, no long words
     for (const text of on) {
       for (const sentence of text.split(/[.!?…]+/)) expect(sentence.trim().split(/\s+/).length, sentence).toBeLessThanOrEqual(17);
       for (const word of text.split(/[^A-Za-z’']+/)) expect(word.length, word).toBeLessThanOrEqual(11);

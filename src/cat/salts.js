@@ -6,7 +6,6 @@
 // Numbers claimed by designs that are not built (docs/superpowers/specs/*-cat-motion-*, checked 2026-12-10; "open PR" = the
 // design was not merged then). Move a number from this list into the table when its motion is built.
 //   157        round 2, tail chase
-//   160        round 1, curious head tilt
 //   161        round 1, meerkat peek
 //   162        round 1, sunny roll
 //   170        round 4, tail wrapped round the paws
@@ -35,6 +34,8 @@ export const SALTS = Object.freeze({
   tailSwish: 211, tailFlick: 212,
   // headlife.js: the glance at something, and the drift of the head's roll in it
   headGlance: 227, headRollDrift: 228,
+  // headtilt.js: the curious tilt's slot
+  headTilt: 160,
   // watchtip.js: which glances swing the tail's tip, and the drift of the swing's size
   watchTip: 320, watchTipDrift: 321,
   // trotskip.js: the coin per set-off, and each cat's hop height
