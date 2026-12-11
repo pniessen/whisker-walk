@@ -162,6 +162,84 @@
    "barriers": [],
    "pageErrors": [],
    "error": null
+  },
+  {
+   "n": 4,
+   "date": "2026-12-11",
+   "wish": "the feather crown",
+   "result": "stuck",
+   "stuck": [
+    0,
+    2
+   ],
+   "why": "",
+   "done": true,
+   "actions": 107,
+   "steps": [
+    {
+     "step": 0,
+     "kind": "find",
+     "result": "blocked",
+     "actions": 60
+    },
+    {
+     "step": 1,
+     "kind": "listen",
+     "result": "unaided",
+     "actions": 6
+    },
+    {
+     "step": 2,
+     "kind": "search",
+     "result": "blocked",
+     "actions": 25
+    },
+    {
+     "step": 3,
+     "kind": "reach",
+     "result": "unaided",
+     "actions": 9
+    },
+    {
+     "step": 4,
+     "kind": "reach",
+     "result": "unaided",
+     "actions": 6
+    }
+   ],
+   "barriers": [
+    {
+     "step": 0,
+     "kind": "find",
+     "meant": null,
+     "think": "Aim at it.",
+     "see": "Black cat a bit to the right of ahead.",
+     "screen": "WORDS ON THE SCREEN:\n- 629\n- City Park\n- ○ Pounce on 2 animals — 0/2\n- Hold Shift to creep close. Then press Space.\n- ✓ Take 2 photos — 2/2\n- ○ Get a head scratch\n- ←↑↓→/WASD move · Space jump · E do it · V meow · C photo · Esc pause\n- 🦘\n- 🌊\n- 👃\n- 🐱\n\nSOUNDS SINCE YOUR LAST TURN:\n- a cat calling (faint, to your right)",
+     "tries": "hold up 0.8, turn right 50, hold up 0.7, turn right 70, hold up 0.5, turn right 85, turn right 45, hold shift+up 2, hold shift+up 4, turn right 18",
+     "picture": "park-feathers-step1-wish.jpg",
+     "gate": [],
+     "holding": null,
+     "otherJob": null
+    },
+    {
+     "step": 2,
+     "kind": "search",
+     "meant": "Find a feather on the lawn and one by the pond.",
+     "think": "Sniff showed a light before.",
+     "see": "Turned around.",
+     "screen": "WORDS ON THE SCREEN:\n- 706\n- City Park\n- A little girl is making a feather crown and needs three more feathers.\n- Find a feather on the lawn and one by the pond.\n- 🪶\n- ○\n- ○\n- ○\n- ←↑↓→/WASD move · Space jump · E do it · V meow · C photo · Esc pause\n- 🦘\n- 🌊\n- 👃\n- 🐱\n\nSOUNDS SINCE YOUR LAST TURN:\n- a whisker ping\n- a trill (×6)",
+     "tries": "hold up 1.4, turn left 90, press e, turn left 40, hold up 1.6, turn left 25, hold up 1.5, hold up 1.8, turn right 180, press e",
+     "picture": "park-feathers-step3-wish.jpg",
+     "gate": [],
+     "holding": null,
+     "otherJob": null
+    }
+   ],
+   "pageErrors": [
+    "WrongDocumentError: The root document of this element is not valid for pointer lock.",
+    "WrongDocumentError: The root document of this element is not valid for pointer lock."
+   ],
+   "error": null
   }
  ]
 }

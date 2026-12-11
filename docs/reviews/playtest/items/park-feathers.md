@@ -70,3 +70,41 @@ Player actions: 56.
 ### Barriers
 
 None.
+
+## Run 4, 2026-12-11: stuck
+
+Job watched: `park-feathers`. Player: claude-sonnet-5-5 with only the screen, its words and sound captions. The job was finished (blocked steps were moved on by the judge).
+
+The player's wish: “the feather crown”.
+
+Player actions: 107. 
+
+### Steps
+
+| Step | What it asks | Result | Actions |
+|---|---|---|---|
+| 1 | Find the trouble: walk up to whoever needs help, so the job starts | **BLOCKED** | 60 |
+| 2 | Go to the one who is calling or showing something. Meant: “Go to the girl with the crown.” | done unaided | 6 |
+| 3 | search. Meant: “Find a feather on the lawn and one by the pond.” | **BLOCKED** | 25 |
+| 4 | Get up to it. Meant: “A feather is on the fountain. {Act} to hop up.” | done unaided | 9 |
+| 5 | Get up to it. Meant: “Take the feathers to the girl.” | done unaided | 6 |
+
+### Barriers
+
+#### Barrier 1: step 1, Find the trouble: walk up to whoever needs help, so the job starts
+- The player believed: Aim at it.
+- The player saw: Black cat a bit to the right of ahead.
+- Last tries: hold up 0.8, turn right 50, hold up 0.7, turn right 70, hold up 0.5, turn right 85, turn right 45, hold shift+up 2, hold shift+up 4, turn right 18
+- Picture: ![barrier 1](../pictures/park-feathers-step1-wish.jpg)
+
+#### Barrier 2: step 3, search
+- The game means the child to think: “Find a feather on the lawn and one by the pond.”
+- The player believed: Sniff showed a light before.
+- The player saw: Turned around.
+- Last tries: hold up 1.4, turn left 90, press e, turn left 40, hold up 1.6, turn left 25, hold up 1.5, hold up 1.8, turn right 180, press e
+- Picture: ![barrier 2](../pictures/park-feathers-step3-wish.jpg)
+
+### Page errors
+
+- WrongDocumentError: The root document of this element is not valid for pointer lock.
+- WrongDocumentError: The root document of this element is not valid for pointer lock.
