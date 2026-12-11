@@ -388,6 +388,103 @@
     "WrongDocumentError: The root document of this element is not valid for pointer lock."
    ],
    "error": null
+  },
+  {
+   "n": 5,
+   "date": "2026-12-11",
+   "wish": "the long leap",
+   "result": "stuck",
+   "stuck": [
+    0,
+    1,
+    2,
+    3
+   ],
+   "why": "",
+   "done": true,
+   "actions": 135,
+   "steps": [
+    {
+     "step": 0,
+     "kind": "find",
+     "result": "blocked",
+     "actions": 60
+    },
+    {
+     "step": 1,
+     "kind": "listen",
+     "result": "blocked",
+     "actions": 25
+    },
+    {
+     "step": 2,
+     "kind": "follow",
+     "result": "blocked",
+     "actions": 25
+    },
+    {
+     "step": 3,
+     "kind": "reach",
+     "result": "blocked",
+     "actions": 25
+    }
+   ],
+   "barriers": [
+    {
+     "step": 0,
+     "kind": "find",
+     "meant": null,
+     "think": "Look back for the ring",
+     "see": "Ring on map is just south of me",
+     "screen": "WORDS ON THE SCREEN:\n- 510\n- The Rooftops\n- ○ Say hello to 3 cats — 0/3\n- Walk up to a cat. Press E.\n- ○ Take 2 photos — 0/2\n- ○ Pounce on 2 animals — 0/2\n- ←↑↓→/WASD move · Space jump · E do it · V meow · C photo · Esc pause\n- 🦘\n- 🌊\n- 👃\n- 🐱\n\nSOUNDS SINCE YOUR LAST TURN:\n- (none)",
+     "tries": "hold w+space 1.5, turn right 35, hold w+space 1.5, hold d 3, hold w 2, press space, hold w 1, hold d 1, press e, turn left 160",
+     "picture": "roofs-long-leap-step1-wish.jpg",
+     "gate": [],
+     "holding": null,
+     "otherJob": null
+    },
+    {
+     "step": 1,
+     "kind": "listen",
+     "meant": "Go to the roof edge and look across.",
+     "think": "go back to where prompt showed",
+     "see": "between bins",
+     "screen": "WORDS ON THE SCREEN:\n- 510\n- The Rooftops\n- A pigeon dropped something shiny on a far roof.\n- Go to the roof edge and look across.\n- ○\n- ○\n- ○\n- E — climb up\n- ←↑↓→/WASD move · Space jump · E do it · V meow · C photo · Esc pause\n- 🦘\n- 🌊\n- 👃\n- 🐱\n\nSOUNDS SINCE YOUR LAST TURN:\n- (none)",
+     "tries": "press e, hold w 0.5, press e, press space, hold s 0.6, hold w 0.4, press e, hold a 0.3, hold w 0.5, hold s 0.4",
+     "picture": "roofs-long-leap-step2-wish.jpg",
+     "gate": [],
+     "holding": null,
+     "otherJob": null
+    },
+    {
+     "step": 2,
+     "kind": "follow",
+     "meant": "Follow the pigeon over the roofs.",
+     "think": "walk",
+     "see": "turning",
+     "screen": "WORDS ON THE SCREEN:\n- 565\n- The Rooftops\n- A pigeon dropped something shiny on a far roof.\n- Follow the pigeon over the roofs.\n- ✨\n- ○\n- ○\n- ←↑↓→/WASD move · Space jump · E do it · V meow · C photo · Esc pause\n- 🦘\n- 🌊\n- 👃\n- 🐱\n\nSOUNDS SINCE YOUR LAST TURN:\n- a whisker ping (×3)\n- wind rushing past",
+     "tries": "hold w 3, turn right 45, hold w 4, turn right 130, hold w 3, turn left 45, hold w 3, hold w 3, turn right 30, hold w 3",
+     "picture": "roofs-long-leap-step3-wish.jpg",
+     "gate": [],
+     "holding": null,
+     "otherJob": null
+    },
+    {
+     "step": 3,
+     "kind": "reach",
+     "meant": "Try the long leap from the glowing spot. {Act}.",
+     "think": "Continue south",
+     "see": "Cat on clothesline roof; ring south",
+     "screen": "WORDS ON THE SCREEN:\n- 565\n- The Rooftops\n- A pigeon dropped something shiny on a far roof.\n- Try the long leap from the glowing spot. Press E.\n- ✨\n- 🏙️\n- ○\n- ←↑↓→/WASD move · Space jump · E do it · V meow · C photo · Esc pause\n- 🦘\n- 🌊\n- 👃\n- 🐱\n\nSOUNDS SINCE YOUR LAST TURN:\n- (none)",
+     "tries": "hold w 3, hold d 0.4, press e, hold a 0.7, hold w+space 1.2, press e, hold w 1, press e, hold s 2, hold s 2",
+     "picture": "roofs-long-leap-step4-wish.jpg",
+     "gate": [],
+     "holding": null,
+     "otherJob": null
+    }
+   ],
+   "pageErrors": [],
+   "error": null
   }
  ]
 }

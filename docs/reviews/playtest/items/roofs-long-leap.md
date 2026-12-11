@@ -182,3 +182,49 @@ Player actions: 139.
 
 - WrongDocumentError: The root document of this element is not valid for pointer lock.
 - WrongDocumentError: The root document of this element is not valid for pointer lock.
+
+## Run 5, 2026-12-11: stuck
+
+Job watched: `roofs-long-leap`. Player: claude-sonnet-5-5 with only the screen, its words and sound captions. The job was finished (blocked steps were moved on by the judge).
+
+The player's wish: “the long leap”.
+
+Player actions: 135. 
+
+### Steps
+
+| Step | What it asks | Result | Actions |
+|---|---|---|---|
+| 1 | Find the trouble: walk up to whoever needs help, so the job starts | **BLOCKED** | 60 |
+| 2 | Go to the one who is calling or showing something. Meant: “Go to the roof edge and look across.” | **BLOCKED** | 25 |
+| 3 | Follow it to where it goes. Meant: “Follow the pigeon over the roofs.” | **BLOCKED** | 25 |
+| 4 | Get up to it. Meant: “Try the long leap from the glowing spot. {Act}.” | **BLOCKED** | 25 |
+
+### Barriers
+
+#### Barrier 1: step 1, Find the trouble: walk up to whoever needs help, so the job starts
+- The player believed: Look back for the ring
+- The player saw: Ring on map is just south of me
+- Last tries: hold w+space 1.5, turn right 35, hold w+space 1.5, hold d 3, hold w 2, press space, hold w 1, hold d 1, press e, turn left 160
+- Picture: ![barrier 1](../pictures/roofs-long-leap-step1-wish.jpg)
+
+#### Barrier 2: step 2, Go to the one who is calling or showing something
+- The game means the child to think: “Go to the roof edge and look across.”
+- The player believed: go back to where prompt showed
+- The player saw: between bins
+- Last tries: press e, hold w 0.5, press e, press space, hold s 0.6, hold w 0.4, press e, hold a 0.3, hold w 0.5, hold s 0.4
+- Picture: ![barrier 2](../pictures/roofs-long-leap-step2-wish.jpg)
+
+#### Barrier 3: step 3, Follow it to where it goes
+- The game means the child to think: “Follow the pigeon over the roofs.”
+- The player believed: walk
+- The player saw: turning
+- Last tries: hold w 3, turn right 45, hold w 4, turn right 130, hold w 3, turn left 45, hold w 3, hold w 3, turn right 30, hold w 3
+- Picture: ![barrier 3](../pictures/roofs-long-leap-step3-wish.jpg)
+
+#### Barrier 4: step 4, Get up to it
+- The game means the child to think: “Try the long leap from the glowing spot. {Act}.”
+- The player believed: Continue south
+- The player saw: Cat on clothesline roof; ring south
+- Last tries: hold w 3, hold d 0.4, press e, hold a 0.7, hold w+space 1.2, press e, hold w 1, press e, hold s 2, hold s 2
+- Picture: ![barrier 4](../pictures/roofs-long-leap-step4-wish.jpg)
