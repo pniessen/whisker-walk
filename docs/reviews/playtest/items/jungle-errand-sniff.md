@@ -62,3 +62,26 @@ Player actions: 40.
 - Last tries: press e, turn left 90, turn right 160, hold w 2.5, hold w+d 1.3, hold d 1, hold a+s 0.8, hold w+a 0.9, press space, hold a+s 0.6
 - The judge could not move the game past this step.
 - Picture: ![barrier 1](../pictures/jungle-errand-sniff-step1.jpg)
+
+## Run 4, 2026-12-11: stuck
+
+Job watched: `jungle-errand-sniff`. Player: claude-sonnet-5-5 with only the screen, its words and sound captions. The job was NOT finished.
+
+The player's wish: “Sniff it out”.
+
+Player actions: 60. 
+
+### Steps
+
+| Step | What it asks | Result | Actions |
+|---|---|---|---|
+| 1 | Find the trouble: walk up to whoever needs help, so the job starts | not finished when the session ended | 60 |
+
+### Barriers
+
+#### Barrier 1: step 1, Find the trouble: walk up to whoever needs help, so the job starts
+- The player believed: E also means sniff. Try sniffing here to wake up the trail.
+- The player saw: My cat is lying down resting. No clear paw prints from here.
+- Last tries: wait 3, turn right 60, wait 3, hold d 2, wait 4, turn right 180, wait 3, turn left 45, wait 3, press e
+- The judge could not move the game past this step.
+- Picture: ![barrier 1](../pictures/jungle-errand-sniff-step1-wish.jpg)
