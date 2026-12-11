@@ -180,6 +180,67 @@
    ],
    "pageErrors": [],
    "error": null
+  },
+  {
+   "n": 4,
+   "date": "2026-12-11",
+   "wish": "the floating toy mouse",
+   "result": "stuck",
+   "stuck": [
+    1
+   ],
+   "why": "",
+   "done": true,
+   "actions": 48,
+   "steps": [
+    {
+     "step": 0,
+     "kind": "find",
+     "result": "unaided",
+     "actions": 11
+    },
+    {
+     "step": 1,
+     "kind": "listen",
+     "result": "blocked",
+     "actions": 25
+    },
+    {
+     "step": 2,
+     "kind": "follow",
+     "result": "unaided",
+     "actions": 7
+    },
+    {
+     "step": 3,
+     "kind": "wade",
+     "result": "unaided",
+     "actions": 1
+    },
+    {
+     "step": 4,
+     "kind": "carry",
+     "result": "unaided",
+     "actions": 3
+    }
+   ],
+   "barriers": [
+    {
+     "step": 1,
+     "kind": "listen",
+     "meant": "Go to the squeak in the stream.",
+     "think": "Creep up like a hunting cat.",
+     "see": "Backed off from the mouse.",
+     "screen": "WORDS ON THE SCREEN:\n- 525\n- The Gorge\n- A kitten's toy mouse fell in the stream. Keep pace with it and rescue it!\n- Go to the squeak in the stream.\n- ○\n- ○\n- ○\n- ○\n- ←↑↓→/WASD move · Space jump · E do it · V meow · C photo · Esc pause\n- 🦘\n- 🌊\n- 👃\n- 🐱\n\nSOUNDS SINCE YOUR LAST TURN:\n- bubbles (close, ahead or behind) (×2)\n- a splash (×6)\n- a squeak (ahead or behind)",
+     "tries": "press v, hold d 0.6, hold a+space 0.5, hold w 2.5, turn right 180, hold w 2.2, hold w 0.4, press e, hold s 1, hold shift+w 2",
+     "picture": "gorge-toy-step2-wish.jpg",
+     "gate": [],
+     "holding": null,
+     "otherJob": null
+    }
+   ],
+   "pageErrors": [],
+   "error": null
   }
  ]
 }
