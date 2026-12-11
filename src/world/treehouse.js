@@ -15,6 +15,7 @@ import * as K from './treehouseparts.js';
 import { createTreehouseLight } from './treehouselight.js';
 import { createNutmeg, createTreehousePrompts } from './treehouselife.js';
 import './treehousewords.js';
+import './treehousecatbody.js'; // the rounded cat's shapes come with the landing, which has room: the story stage (its tree cats and villagers) was at its size ceiling
 import { createTreehouseFade } from './treehousefade.js';
 import { ST } from './treehousestages.js'; // the two later stages' slots (filled by their chunks, loaded with this one: areas.js)
 
