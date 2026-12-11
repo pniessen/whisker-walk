@@ -20,3 +20,24 @@ Player actions: 40.
 - Last tries: press e, wait 4, wait 4, turn left 90, turn right 150, hold w 3, hold d 2.5, hold w 3, hold w 2, hold w+d 1.2
 - The judge could not move the game past this step.
 - Picture: ![barrier 1](../pictures/jungle-errand-hop-step1.jpg)
+
+## Run 2, 2026-12-11: stuck
+
+Job watched: `jungle-errand-hop`. Player: claude-sonnet-5-5 with only the screen, its words and sound captions. The job was NOT finished.
+
+Player actions: 40. 
+
+### Steps
+
+| Step | What it asks | Result | Actions |
+|---|---|---|---|
+| 1 | Find the trouble: walk up to whoever needs help, so the job starts | not finished when the session ended | 40 |
+
+### Barriers
+
+#### Barrier 1: step 1, Find the trouble: walk up to whoever needs help, so the job starts
+- The player believed: Someone may have left those. Look around.
+- The player saw: A path and big leaf umbrellas. A fishing rod and a blue cup by me.
+- Last tries: hold w 1.5, turn left 165, hold w 1.5, hold w 1.8, turn left 100, hold w 1.8, press v, turn right 50, hold w 3, turn left 90
+- The judge could not move the game past this step.
+- Picture: ![barrier 1](../pictures/jungle-errand-hop-step1.jpg)
