@@ -25,7 +25,15 @@ export interface PersonDef {
   scarf?: number;
   /** Mittens' colour (none: bare hands). */
   mittens?: number;
+  /** Held in the right hand (src/people/carry.js). */
+  carry?: Held | null;
+  /** A cheek mark's colour. */
+  facePaint?: number | null;
+  /** A pair's child, dressed by hand: what it holds, and its own overrides. */
+  carryKid?: Held | null;
+  kid?: Partial<PersonDef>;
 }
+export interface Held { kind: string; color: number }
 export type BodyDims = ReturnType<typeof bodyDims>;
 /** What bodyDims reads of a look. */
 export interface BodyOf { height: number; kind: string; sex: string; girth: number }
@@ -40,6 +48,8 @@ export interface PersonLook extends BodyOf {
   glasses: boolean;
   scarf?: number;
   mittens?: number;
+  carry: Held | null;
+  facePaint: number | null;
   seed: number;
   dims: BodyDims;
 }
