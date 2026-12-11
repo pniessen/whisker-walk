@@ -93,6 +93,36 @@
    ],
    "pageErrors": [],
    "error": null
+  },
+  {
+   "n": 4,
+   "date": "2026-12-11",
+   "wish": "things to find",
+   "result": "stuck",
+   "stuck": [
+    0
+   ],
+   "why": "",
+   "done": false,
+   "actions": 60,
+   "steps": [],
+   "barriers": [
+    {
+     "step": 0,
+     "kind": "find",
+     "meant": null,
+     "think": "The game says Esc goes home or pauses. Try once more.",
+     "see": "No pause screen came up.",
+     "screen": "WORDS ON THE SCREEN:\n- 613\n- The Greenhouse\n- ○ Pounce on 2 animals — 0/2\n- Hold Shift to creep close. Then press Space.\n- ○ Sit in a box\n- ○ Knock 3 things over — 0/3\n- 🏠\n- Press Esc when you want to go home.\n- ←↑↓→/WASD move · Space jump · E do it · V meow · C photo · Esc pause\n- Pick up the watering can by the potting bench, about 5 m ahead.\n- 🦘\n- 🌊\n- 👃\n- 🐱\n\nSOUNDS SINCE YOUR LAST TURN:\n- a whisker ping (×2)",
+     "tries": "turn right 80, hold w 1.3, turn left 90, hold w 0.6, turn right 90, hold w 0.6, press e, press escape, wait 3, press escape",
+     "picture": "greenhouse-finds-step1-wish.jpg",
+     "gate": [],
+     "holding": null,
+     "otherJob": null
+    }
+   ],
+   "pageErrors": [],
+   "error": null
   }
  ]
 }
