@@ -64,3 +64,27 @@ Player actions: 45.
 - Last tries: turn right 60, hold w 0.6, hold w+d 0.4, turn left 65, hold d+space 1.5, turn right 110, hold w 0.3, turn left 90, turn right 90, hold w+space 0.6
 - The judge could not move the game past this step.
 - Picture: ![barrier 1](../pictures/roofs-errand-race-step2.jpg)
+
+## Run 4, 2026-12-11: stuck
+
+Job watched: `roofs-errand-race`. Player: claude-sonnet-5-5 with only the screen, its words and sound captions. The job was NOT finished.
+
+The player's wish: “Zoomies race”.
+
+Player actions: 88. 
+
+### Steps
+
+| Step | What it asks | Result | Actions |
+|---|---|---|---|
+| 1 | Find the trouble: walk up to whoever needs help, so the job starts | done unaided | 8 |
+| 2 | Finish the errand she started | not finished when the session ended | 80 |
+
+### Barriers
+
+#### Barrier 1: step 2, Finish the errand she started
+- The player believed: Go through.
+- The player saw: Gap and white cat ahead.
+- Last tries: hold up+space 0.7, turn left 35, hold up+space 1.5, press space, hold down 0.8, turn left 25, hold up 1.5, turn right 45, turn left 15, hold up 2.5
+- The judge could not move the game past this step.
+- Picture: ![barrier 1](../pictures/roofs-errand-race-step2-wish.jpg)
