@@ -15,6 +15,7 @@ import { createJobBox } from './jobbox.js';
 import { jobPeopleKit, jobTwoKit, jobCueKit } from './places/registry.js';
 import { ENDINGS, registerEnding, HUSH } from './shared.js';
 import { createCueSounds } from './cuesound.js';
+import { createGreeter } from './greet.js';
 import { createSparkle } from './sparkle.js';
 import { STEP_NEAR } from '../game/stepnear.js';
 import { createLadderLive, ladderAim } from './ladderlive.js';
@@ -183,7 +184,7 @@ function buildJob(/** @type {JobCtx} */ ctx, /** @type {(() => void)[]} */ undo)
   const clock = createLadder();
   const ladder = createLadderLive({ session, sparkle, cues, scent: session.scent, seed, clock: () => now, player });
   const box = createJobBox(/** @type {HTMLElement} */ (ctx.hudRoot), { reduced, onTap: () => api.ask() });
-  undo.push(() => box.dispose()); const jump = createJumpAnswer({ session, scene, player: /** @type {Parameters<typeof createJumpAnswer>[0]['player']} */ (player), state: () => ctx.progression?.state, reduced, now: () => now }); // ("jump!": a press below a high target)
+  undo.push(() => box.dispose()); const jump = createJumpAnswer({ session, scene, player: /** @type {Parameters<typeof createJumpAnswer>[0]['player']} */ (player), state: () => ctx.progression?.state, reduced, now: () => now }); const greet = createGreeter({ session, cues, now: () => now, point: () => api.ask(true) }); // ("jump!": a press below a high target); a character met out of order answers (greet.js)
   const say = createStepSay(recipe, ctx.hudRoot);
   const showBox = () => box.set({ heading: premiseText, say: say.line(run.index), stamps: run.stamps(), current: run.index });
   showBox(); const wait = firstStepWait(recipe.steps[0], recipe.steps[1], session.cat?.position); // from where she stands as the card comes
@@ -356,7 +357,7 @@ function buildJob(/** @type {JobCtx} */ ctx, /** @type {(() => void)[]} */ undo)
       aim = ladderAim(step, f.cat.carrying, session.jobLies);
       best = dist2d(to,/** @type {XZ} */ (aim));
     }
-    if (r.stepDone !== undefined) { stepDone(r.stepDone, !!r.jobDone); return; }
+    if (r.stepDone !== undefined) { stepDone(r.stepDone, !!r.jobDone); return; } else greet(dt, handle, ladderAim(step, f.cat.carrying, session.jobLies), stepSecs);
     // the help ladder: progress = a step event (handled above) or getting 3 m closer; the auto-trot's gain never counts
     const nowAim = ladderAim(step, f.cat.carrying, session.jobLies);
     let progressed = false;
