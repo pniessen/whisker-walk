@@ -58,6 +58,35 @@
    ],
    "pageErrors": [],
    "error": null
+  },
+  {
+   "n": 3,
+   "date": "2026-12-11",
+   "result": "stuck",
+   "stuck": [
+    0
+   ],
+   "why": "",
+   "done": false,
+   "actions": 25,
+   "steps": [],
+   "barriers": [
+    {
+     "step": 0,
+     "kind": "find",
+     "meant": null,
+     "think": "See if anything happens.",
+     "see": "Waiting on the chair.",
+     "screen": "WORDS ON THE SCREEN:\n- 520\n- The Old House\n- ○ Sit in a box\n- Walk into a cardboard box and stop.\n- ○ Find 2 things in the new rooms — 0/2\n- ○ Take 2 photos — 0/2\n- ←↑↓→/WASD move · Space jump · E do it · V meow · C photo · Esc pause\n- 🦘\n- 🌊\n- 👃\n- 🐱\n\nSOUNDS SINCE YOUR LAST TURN:\n- a whisker ping (×5)",
+     "tries": "turn left 40, hold w 2, hold w 2.2, hold d 0.6, hold a+space 0.5, hold s+space 0.3, wait 2, hold s+space 0.6, hold a+space 0.3, wait 3",
+     "picture": "story-house-step1.jpg",
+     "gate": [],
+     "holding": null,
+     "otherJob": null
+    }
+   ],
+   "pageErrors": [],
+   "error": null
   }
  ]
 }
