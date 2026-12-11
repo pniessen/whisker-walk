@@ -88,3 +88,30 @@ Player actions: 84.
 - Last tries: hold w 0.8, hold w 0.8, turn right 90, hold w 3, turn right 90, hold w 2.3, press e, turn left 90, hold w 1.6, turn right 80
 - The game was holding another job at the time (one job at a time): greenhouse-seeds
 - Picture: ![barrier 1](../pictures/greenhouse-hat-step1.jpg)
+
+## Run 4, 2026-12-11: stuck
+
+Job watched: `greenhouse-hat`. Player: claude-sonnet-5-5 with only the screen, its words and sound captions. The job was finished (blocked steps were moved on by the judge).
+
+The player's wish: “the gardener's hat”.
+
+Player actions: 112. 
+
+### Steps
+
+| Step | What it asks | Result | Actions |
+|---|---|---|---|
+| 1 | Find the trouble: walk up to whoever needs help, so the job starts | **BLOCKED** | 60 |
+| 2 | Go to the one who is calling or showing something. Meant: “Go to the shed where the gardener points.” | done after confusion | 13 |
+| 3 | Get up to it. Meant: “The bird is on the roof. {Act} to climb up.” | done unaided | skipped over |
+| 4 | Follow it to where it goes. Meant: “Follow the bird into the big glass house.” | done after confusion | 19 |
+| 5 | Pick the thing up, or take it where it belongs. Meant: “{Act} to pick up the hat. Take it to the gardener.” | done after confusion | 19 |
+
+### Barriers
+
+#### Barrier 1: step 1, Find the trouble: walk up to whoever needs help, so the job starts
+- The player believed: A bit further.
+- The player saw: Plant 5 m ahead.
+- Last tries: hold w 0.9, hold s 0.8, hold w 0.5, press e, hold w 3.2, turn right 100, hold w 2.4, turn left 90, hold w 1.1, hold w 1
+- The game was holding another job at the time (one job at a time): greenhouse-water
+- Picture: ![barrier 1](../pictures/greenhouse-hat-step1-wish.jpg)

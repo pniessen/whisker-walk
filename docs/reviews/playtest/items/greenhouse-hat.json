@@ -214,6 +214,69 @@
    ],
    "pageErrors": [],
    "error": null
+  },
+  {
+   "n": 4,
+   "date": "2026-12-11",
+   "wish": "the gardener's hat",
+   "result": "stuck",
+   "stuck": [
+    0
+   ],
+   "why": "",
+   "done": true,
+   "actions": 112,
+   "steps": [
+    {
+     "step": 0,
+     "kind": "find",
+     "result": "blocked",
+     "actions": 60
+    },
+    {
+     "step": 1,
+     "kind": "listen",
+     "result": "confused",
+     "actions": 13
+    },
+    {
+     "step": 2,
+     "kind": "reach",
+     "result": "unaided",
+     "actions": 0
+    },
+    {
+     "step": 3,
+     "kind": "follow",
+     "result": "confused",
+     "actions": 19
+    },
+    {
+     "step": 4,
+     "kind": "carry",
+     "result": "confused",
+     "actions": 19
+    }
+   ],
+   "barriers": [
+    {
+     "step": 0,
+     "kind": "find",
+     "meant": null,
+     "think": "A bit further.",
+     "see": "Plant 5 m ahead.",
+     "screen": "WORDS ON THE SCREEN:\n- 666\n- The Greenhouse\n- ○ Dig up a treasure\n- Stand still to sniff. Follow the paw prints. Dig!\n- ✓ Spot 4 animals — 4/4\n- ✓ Visit 2 special places — 2/2\n- ←↑↓→/WASD move · Space jump · E do it · V meow · C photo · Esc pause\n- Water the thirsty plants (0 of 4), about 5 m to your right.\n- 🦘\n- 🌊\n- 👃\n- 🐱\n\nSOUNDS SINCE YOUR LAST TURN:\n- a trill",
+     "tries": "hold w 0.9, hold s 0.8, hold w 0.5, press e, hold w 3.2, turn right 100, hold w 2.4, turn left 90, hold w 1.1, hold w 1",
+     "picture": "greenhouse-hat-step1-wish.jpg",
+     "gate": [
+      "greenhouse-water"
+     ],
+     "holding": null,
+     "otherJob": null
+    }
+   ],
+   "pageErrors": [],
+   "error": null
   }
  ]
 }
