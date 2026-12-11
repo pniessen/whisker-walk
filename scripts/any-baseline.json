@@ -1,12 +1,12 @@
 {
-  "total": 577,
+  "total": 575,
   "perFile": {
     "src/audio.js": 1,
     "src/awayfights.js": 3,
     "src/birthday.js": 4,
     "src/bordercross.js": 4,
     "src/cat/animator.js": 4,
-    "src/cat/backitems.js": 6,
+    "src/cat/backitems.js": 4,
     "src/cat/cathead.js": 1,
     "src/cat/cattail.js": 1,
     "src/cat/catwear.js": 2,
