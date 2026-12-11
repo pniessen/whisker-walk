@@ -94,6 +94,43 @@
    ],
    "pageErrors": [],
    "error": null
+  },
+  {
+   "n": 4,
+   "date": "2026-12-11",
+   "wish": "A Button for a Key",
+   "result": "stuck",
+   "stuck": [
+    1
+   ],
+   "why": "",
+   "done": false,
+   "actions": 44,
+   "steps": [
+    {
+     "step": 0,
+     "kind": "find",
+     "result": "confused",
+     "actions": 19
+    }
+   ],
+   "barriers": [
+    {
+     "step": 1,
+     "kind": "story",
+     "meant": null,
+     "think": "I don't want to snatch cheese; the man called me a rascal. Another stall may tell me if I'm holding something.",
+     "see": "E — grab the cheddar. That sounds like taking cheese without asking. There is an apple stall to the left.",
+     "screen": "WORDS ON THE SCREEN:\n- 578\n- The Market Square\n- ✓ Spot 4 animals — 4/4\n- ○ Play with a yarn ball\n- The yarn ball is by the fountain bench. Bat it 4 times.\n- ○ Dig up a treasure\n- E — grab the cheddar\n- ←↑↓→/WASD move · Space jump · E do it · V meow · C photo · Esc pause\n- 🦘\n- 🌊\n- 👃\n- 🐱\n\nSOUNDS SINCE YOUR LAST TURN:\n- a whisker ping (×2)",
+     "tries": "hold w 1.5, hold a+w 0.8, press e, press e, turn right 110, turn right 15, hold w 2, turn right 22, hold w 0.8, turn left 42",
+     "picture": "story-market-step2-wish.jpg",
+     "gate": [],
+     "holding": null,
+     "otherJob": null
+    }
+   ],
+   "pageErrors": [],
+   "error": null
   }
  ]
 }

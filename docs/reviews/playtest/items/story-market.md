@@ -65,3 +65,27 @@ Player actions: 43.
 - Last tries: turn left 100, hold w 3, hold s+a 1, hold w 2.2, hold w+a 1.2, hold w 1.5, press e, hold w 1, hold a 0.8, hold shift+w 2.5
 - The judge could not move the game past this step.
 - Picture: ![barrier 1](../pictures/story-market-step2.jpg)
+
+## Run 4, 2026-12-11: stuck
+
+Job watched: `story-market`. Player: claude-sonnet-5-5 with only the screen, its words and sound captions. The job was NOT finished.
+
+The player's wish: “A Button for a Key”.
+
+Player actions: 44. 
+
+### Steps
+
+| Step | What it asks | Result | Actions |
+|---|---|---|---|
+| 1 | Find the trouble: walk up to whoever needs help, so the job starts | done after confusion | 19 |
+| 2 | The story's next step | not finished when the session ended | 25 |
+
+### Barriers
+
+#### Barrier 1: step 2, The story's next step
+- The player believed: I don't want to snatch cheese; the man called me a rascal. Another stall may tell me if I'm holding something.
+- The player saw: E — grab the cheddar. That sounds like taking cheese without asking. There is an apple stall to the left.
+- Last tries: hold w 1.5, hold a+w 0.8, press e, press e, turn right 110, turn right 15, hold w 2, turn right 22, hold w 0.8, turn left 42
+- The judge could not move the game past this step.
+- Picture: ![barrier 1](../pictures/story-market-step2-wish.jpg)
