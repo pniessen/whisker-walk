@@ -58,6 +58,37 @@
    ],
    "pageErrors": [],
    "error": null
+  },
+  {
+   "n": 3,
+   "date": "2026-12-11",
+   "result": "stuck",
+   "stuck": [
+    0
+   ],
+   "why": "",
+   "done": false,
+   "actions": 40,
+   "steps": [],
+   "barriers": [
+    {
+     "step": 0,
+     "kind": "find",
+     "meant": null,
+     "think": "Face the bottom of the stairs.",
+     "see": "Long stairs going up from left to right. Bottom is on the left.",
+     "screen": "WORDS ON THE SCREEN:\n- 593\n- Lighthouse Point\n- ○ Play with a yarn ball\n- The yarn ball is by the upturned boat. Bat it 4 times.\n- ✓ Say hello to 3 cats — 3/3\n- ✓ Sit in a box\n- ←↑↓→/WASD move · Space jump · E do it · V meow · C photo · Esc pause\n- 🦘\n- 🌊\n- 👃\n- 🐱\n\nSOUNDS SINCE YOUR LAST TURN:\n- a cat calling (to your right)\n- a whisker ping",
+     "tries": "press e, turn left 100, turn left 90, hold w 1.5, hold w+space 1, turn left 150, hold w 2.5, hold w 1.8, turn right 150, turn left 35",
+     "picture": "lighthouse-errand-sniff-step1.jpg",
+     "gate": [
+      "lighthouse-kitten"
+     ],
+     "holding": null,
+     "otherJob": null
+    }
+   ],
+   "pageErrors": [],
+   "error": null
   }
  ]
 }
