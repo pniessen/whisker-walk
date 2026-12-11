@@ -58,3 +58,22 @@ Player actions: 35.
 ### Barriers
 
 None.
+
+## Run 4, 2026-12-11: passed
+
+Job watched: `reef-finds`. Player: claude-sonnet-5-5 with only the screen, its words and sound captions. The job was finished (blocked steps were moved on by the judge).
+
+The player's wish: “things to find”.
+
+Player actions: 33. 
+
+### Steps
+
+| Step | What it asks | Result | Actions |
+|---|---|---|---|
+| 1 | Find the trouble: walk up to whoever needs help, so the job starts | done after confusion | 29 |
+| 2 | Do it | done unaided | skipped over |
+
+### Barriers
+
+None.
