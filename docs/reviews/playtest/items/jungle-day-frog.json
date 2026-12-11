@@ -1,0 +1,34 @@
+{
+ "id": "jungle-day-frog",
+ "runs": [
+  {
+   "n": 1,
+   "date": "2026-12-11",
+   "result": "stuck",
+   "stuck": [
+    0
+   ],
+   "why": "",
+   "done": false,
+   "actions": 40,
+   "steps": [],
+   "barriers": [
+    {
+     "step": 0,
+     "kind": "find",
+     "meant": null,
+     "think": "Go that way toward the ring and the animal.",
+     "see": "A big leaf blocks the left. A white animal ahead on the right.",
+     "screen": "WORDS ON THE SCREEN:\n- 540\n- The Jungle Lodge\n- ✓ Play with a yarn ball\n- ○ Take 2 photos — 0/2\n- Press C. Point at an animal. Click.\n- ○ Dig up a treasure\n- ←↑↓→/WASD move · Space jump · E do it · V meow · C photo · Esc pause\n- 🦘\n- 🌊\n- 👃\n- 🐱\n\nSOUNDS SINCE YOUR LAST TURN:\n- (none)",
+     "tries": "hold w+a 0.6, hold w+d 0.6, hold a 0.6, turn left 70, hold w 0.8, hold w+d 0.7, hold w 1, hold a 0.5, turn right 160, hold w+d 1.5",
+     "picture": "jungle-day-frog-step1.jpg",
+     "gate": [],
+     "holding": null,
+     "otherJob": null
+    }
+   ],
+   "pageErrors": [],
+   "error": null
+  }
+ ]
+}
