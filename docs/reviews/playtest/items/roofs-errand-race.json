@@ -138,6 +138,36 @@
    ],
    "pageErrors": [],
    "error": null
+  },
+  {
+   "n": 5,
+   "date": "2026-12-11",
+   "wish": "Zoomies race",
+   "result": "stuck",
+   "stuck": [
+    0
+   ],
+   "why": "",
+   "done": false,
+   "actions": 60,
+   "steps": [],
+   "barriers": [
+    {
+     "step": 0,
+     "kind": "find",
+     "meant": null,
+     "think": "maybe it's a doorway/window; try going into it",
+     "see": "teal panel on left in the nook",
+     "screen": "WORDS ON THE SCREEN:\n- 590\n- The Rooftops\n- ○ Pick up 2 treasures — 0/2\n- Find something shiny. Press E.\n- ○ Take 2 photos — 0/2\n- ○ Dig up a treasure\n- ←↑↓→/WASD move · Space jump · E do it · V meow · C photo · Esc pause\n- 🦘\n- 🌊\n- 👃\n- 🐱\n\nSOUNDS SINCE YOUR LAST TURN:\n- wind rushing past",
+     "tries": "hold a 2, press e, hold s 4, hold s 4, hold s+space 1.5, press escape, hold d 4, turn left 90, hold w 4, hold a 3",
+     "picture": "roofs-errand-race-step1-wish.jpg",
+     "gate": [],
+     "holding": null,
+     "otherJob": null
+    }
+   ],
+   "pageErrors": [],
+   "error": null
   }
  ]
 }
