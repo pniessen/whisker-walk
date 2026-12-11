@@ -1,0 +1,22 @@
+# story-crystal-songs: The three cave songs (crystal)
+
+## Run 1, 2026-12-11: stuck
+
+Job watched: `story-crystal-songs`. Player: claude-sonnet-5-5 with only the screen, its words and sound captions. The job was NOT finished.
+
+Player actions: 25. 
+
+### Steps
+
+| Step | What it asks | Result | Actions |
+|---|---|---|---|
+| 1 | Find the trouble: walk up to whoever needs help, so the job starts | not finished when the session ended | 25 |
+
+### Barriers
+
+#### Barrier 1: step 1, Find the trouble: walk up to whoever needs help, so the job starts
+- The player believed: Walk to the nearest star.
+- The player saw: Facing toward the stars.
+- Last tries: hold a 0.5, hold a 0.4, hold d 0.3, wait 2, press v, turn left 60, hold w 0.3, hold d 0.6, turn left 90, hold w 3
+- The judge could not move the game past this step.
+- Picture: ![barrier 1](../pictures/story-crystal-songs-step1.jpg)
