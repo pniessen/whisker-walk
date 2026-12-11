@@ -133,11 +133,9 @@
   },
   {
    "file": "src/journal.js",
-   "why": "Static CRITTER_INFO catalog name/art/hint (audit finding 6: wrap in escapeHtml to drop this entry).",
+   "why": "Static CRITTER_INFO catalog art: an emoji, or the one constant inline SVG (TWOLEG_ART).",
    "items": {
-    "renderJournalHtml::c.art || c.emoji": 2,
-    "renderJournalHtml::c.name": 1,
-    "renderJournalHtml::c.hint": 1
+    "renderJournalHtml::c.art || c.emoji": 2
    }
   },
   {
@@ -431,14 +429,6 @@
    }
   },
   {
-   "file": "src/ui/hud.js",
-   "why": "Goal text comes from the static GOAL_POOL catalog (walkresume restores ids only). Audit finding 6: wrap in escapeHtml to drop this entry.",
-   "items": {
-    "setGoals::sink=(el.classList.contains('one') && next ? [next] : goals).map((g) => `<div class=\"goal ${g.done ? 'done' : ''}${g === next ? ' next' : ''}\">${g.done ? '✓' : '○'} ${g.text}` + (g.target > 1 ? ` — ${Math.min(g.progress, g.target)}/${g.target}` : '') + `</div>` + (g === next ? goalHowHtml(g) : '') ).join('')": 1,
-    "setGoals::g.text": 1
-   }
-  },
-  {
    "file": "src/ui/party.js",
    "why": "Balloon geometry/colour/delay numbers computed from a seeded generator.",
    "items": {
@@ -512,13 +502,6 @@
    "items": {
     "usageHtml::r.n": 1,
     "usageHtml::r.n === 0 ? 'never' : r.last > 0 ? `visit ${r.last}` : '–'": 1
-   }
-  },
-  {
-   "file": "src/usage.js",
-   "why": "Usage ids from the static catalog (audit finding 6: wrap in escapeHtml to drop this entry).",
-   "items": {
-    "usageHtml::r.name": 1
    }
   },
   {

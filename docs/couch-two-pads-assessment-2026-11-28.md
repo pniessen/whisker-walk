@@ -1,6 +1,6 @@
 # Couch play with two controllers: honest assessment (2026-11-28)
 
-Scope: the owner has two separate game controllers and wants the two kids (girl 11, boy 9) to play together on one screen. Read-only on `src/` and `test/`. Branch `couch-assess` (from main 8f715dcd), report only, not merged, not pushed.
+Scope: the owner has two separate game controllers and wants two children to play together on one screen. Read-only on `src/` and `test/`. Branch `couch-assess` (from main 8f715dcd), report only, not merged, not pushed.
 
 How things were checked, so you can weigh each claim:
 - **RAN (tests)**: 12 test files, 203 tests, all green (`coophub, coopplay, coopm2, coopm4, coopm4fights, coopframing, coopwords, gamepad-menu, gamepad-hooks, fightpad, coopseam, coopm5jungle`). These use fake pads on a real `createPlayer` plus real `createGamepad`, so they pin the two-pad logic.
@@ -64,7 +64,7 @@ How things were checked, so you can weigh each claim:
 ## Fun: judged from the design
 
 - Good: shared camera with no split screen; no failure state, no punishment, leash and follow-when-idle keep the pair together and spare the younger child from waiting; grooming, tag (pounce back), both cats carrying, "You both found" merged toasts, two-rider Fairground rides, per-cat colour+shape marks (blue circle, orange diamond), and the end tally.
-- Thin: **nothing requires two players.** Goals, finds and paws are shared but any one cat can do them; the only two-player-only things are groom and tag (each pays once per walk via `awardOnce`) and sharing a ride. It is two cats walking in the same place. For an 11 and a 9 year old that may be exactly what "play together" means, but the game has no shared challenge, no "bring it to me" and no co-op finds.
+- Thin: **nothing requires two players.** Goals, finds and paws are shared but any one cat can do them; the only two-player-only things are groom and tag (each pays once per walk via `awardOnce`) and sharing a ride. It is two cats walking in the same place. For two children that may be exactly what "play together" means, but the game has no shared challenge, no "bring it to me" and no co-op finds.
 - Risk: no free camera for either kid; shared camera and automatic framing reduce arguing but also control.
 
 ## Top 5 improvements (small and buildable)

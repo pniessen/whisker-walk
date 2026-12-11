@@ -31,6 +31,7 @@ import { note } from '../diagnostics.js';
 import { lessonOpen } from './straycare.js';
 import { stepNear } from './stepnear.js'; import { starPress } from './starpress.js';
 import { overDeck, yarnInReach, CARRY_REACH } from './interactcarry.js';
+import { hooks } from '../lazyhooks.js';
 
 /** @typedef {import('../types/gameplay.js').PlaySession} PlaySession */
 /** @typedef {import('../types/gameplay.js').PromptDeps} PromptDeps */
@@ -588,8 +589,10 @@ function ladderC(/** @type {PlaySession} */ s, /** @type {THREE.Vector3} */ catP
   // prompt the player walked over for. Put it down wherever nothing else is,
   // but only from the ground: dropped from a roof or a car, or in water, it
   // could land somewhere the cat cannot reach. Nor on a raised deck (the
-  // pier, the Docks bridges; ruling R42): a drop is placed at ground height,
-  // under the boards, where it cannot be seen. The cat just keeps holding it.
+  // pier, the Docks bridges; ruling R42): the cat just keeps holding it.
+  // (On the rooftops, where the jump button would make a move, E says so and makes it: traversallive.js.)
+  const move = !s.prompt && !s.perched ? hooks.move(s, k.player) : null;
+  if (move) { s.prompt = { kind: 'move' }; setPrompt(move); }
   if (!s.prompt && carry?.mouth.held && !carry.mouth.held.treat && !carry.mouth.held.story && !s.perched && !player.inWater && !overDeck(s)) {
     s.prompt = { kind: 'drop' }; setPrompt(carry.mouth.held.job && !carry.mouth.held.label ? JOB_WORDS.goat.putPrompt() : `E — put the ${carry.mouth.held.label ?? carryLabel(carry.mouth.held.kind)} down`);
   }
@@ -659,6 +662,8 @@ export function createPromptScan(/** @type {PromptDeps} */ k) {
     if (own && s.areaLife?.weak && s.scent?.nearestMound?.(catP, 1.2)?.revealed) own = null; // a replay offer (the Reef's housewarming) never hides the dig at her paws
     s.stepNear = stepNear(/** @type {Parameters<typeof stepNear>[0]} */ (/** @type {unknown} */ (s)), catP, own); // (an open step's target in reach: it has the button to itself; game/stepnear.js)
     const hushed = s.stepNear || !!s.job?.hush?.(catP); // a place job at hand: no bystander offers (nose touch, feed, scratch, mark, nibble)
+    const lift = s.job?.lift?.(catP) ?? s.trial?.lift?.(catP) ?? s.areaLife?.lift?.(catP); // something to get up to: E does the climb
+    if (lift) { s.prompt = { kind: 'lift', data: lift }; setPrompt(lift.line); }
     ladderA(s, catP, g, perchWorldY, k);
     ladderB(s, catP, g, lesson, k, hushed, own);
     ladderC(s, catP, g, lesson, { ...k, own }, hushed);
