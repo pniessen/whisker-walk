@@ -239,6 +239,51 @@
    ],
    "pageErrors": [],
    "error": null
+  },
+  {
+   "n": 5,
+   "date": "2026-12-11",
+   "wish": "the strange smell on the path",
+   "result": "passed",
+   "stuck": [],
+   "why": "",
+   "done": true,
+   "actions": 56,
+   "steps": [
+    {
+     "step": 0,
+     "kind": "find",
+     "result": "unaided",
+     "actions": 5
+    },
+    {
+     "step": 1,
+     "kind": "listen",
+     "result": "unaided",
+     "actions": 1
+    },
+    {
+     "step": 2,
+     "kind": "listen",
+     "result": "confused",
+     "actions": 19
+    },
+    {
+     "step": 3,
+     "kind": "sneak",
+     "result": "confused",
+     "actions": 14
+    },
+    {
+     "step": 4,
+     "kind": "search",
+     "result": "confused",
+     "actions": 15
+    }
+   ],
+   "barriers": [],
+   "pageErrors": [],
+   "error": null
   }
  ]
 }

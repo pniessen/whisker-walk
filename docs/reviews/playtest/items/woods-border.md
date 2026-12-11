@@ -102,3 +102,25 @@ Player actions: 56.
 - The player saw: Grass and hedge. The yellow pin is north on the map.
 - Last tries: wait 3, turn right 12, hold w 1.8, turn right 20, hold w 1.5, wait 2.5, turn left 120, turn left 60, hold w 3, turn left 100
 - Picture: ![barrier 1](../pictures/woods-border-step3-wish.jpg)
+
+## Run 5, 2026-12-11: passed
+
+Job watched: `woods-border`. Player: claude-sonnet-5-5 with only the screen, its words and sound captions. The job was finished (blocked steps were moved on by the judge).
+
+The player's wish: “the strange smell on the path”.
+
+Player actions: 56. 
+
+### Steps
+
+| Step | What it asks | Result | Actions |
+|---|---|---|---|
+| 1 | Find the trouble: walk up to whoever needs help, so the job starts | done unaided | 5 |
+| 2 | Go to the one who is calling or showing something. Meant: “Go to the cat under the light.” | done unaided | 1 |
+| 3 | Go to the one who is calling or showing something. Meant: “Stand still to sniff. Follow the purple paw prints.” | done after confusion | 19 |
+| 4 | Creep past without being seen. Meant: “Creep behind trunks while it looks away.” | done after confusion | 14 |
+| 5 | search. Meant: “Go to both lit border posts to leave your mark.” | done after confusion | 15 |
+
+### Barriers
+
+None.
