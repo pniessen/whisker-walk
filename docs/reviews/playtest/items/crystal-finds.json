@@ -29,6 +29,35 @@
    ],
    "pageErrors": [],
    "error": null
+  },
+  {
+   "n": 2,
+   "date": "2026-12-11",
+   "result": "stuck",
+   "stuck": [
+    0
+   ],
+   "why": "",
+   "done": false,
+   "actions": 40,
+   "steps": [],
+   "barriers": [
+    {
+     "step": 0,
+     "kind": "find",
+     "meant": null,
+     "think": "Aim right at the ring.",
+     "see": "Ring 2 is just to the right in front.",
+     "screen": "WORDS ON THE SCREEN:\n- 510\n- The Crystal Cave\n- Race: ring 2/5\n- ○ Dig up a treasure\n- Stand still to sniff. Follow the paw prints. Dig!\n- ○ Visit 2 special places — 0/2\n- ○ Pick up 2 treasures — 0/2\n- ←↑↓→/WASD move · Space jump · E do it · V meow · C photo · Esc pause\n- Lumi’s errand of the day: go and see her.\n- 🦘\n- 🌊\n- 👃\n- 🐱\n\nSOUNDS SINCE YOUR LAST TURN:\n- a whisker ping",
+     "tries": "hold s+d 0.8, press e, turn left 150, hold w 2, turn left 35, hold w+space 2.5, turn right 35, hold w 2, hold w 1.8, turn right 20",
+     "picture": "crystal-finds-step1.jpg",
+     "gate": [],
+     "holding": null,
+     "otherJob": null
+    }
+   ],
+   "pageErrors": [],
+   "error": null
   }
  ]
 }
