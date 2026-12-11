@@ -1,0 +1,34 @@
+{
+ "id": "snowville-day-cones",
+ "runs": [
+  {
+   "n": 1,
+   "date": "2026-12-11",
+   "result": "stuck",
+   "stuck": [
+    0
+   ],
+   "why": "",
+   "done": false,
+   "actions": 40,
+   "steps": [],
+   "barriers": [
+    {
+     "step": 0,
+     "kind": "find",
+     "meant": null,
+     "think": "Meow to bring a cat.",
+     "see": "I'm among the stalls. No cat in front of me. It said earlier V calls a cat over.",
+     "screen": "WORDS ON THE SCREEN:\n- 533\n- Snowville\n- ○ Say hello to 3 cats — 1/3\n- Walk up to a cat. Press E.\n- ○ Visit 2 special places — 0/2\n- ○ Play with a yarn ball\n- 🏠\n- Press Esc when you want to go home.\n- ←↑↓→/WASD move · Space jump · E do it · V meow · C photo · Esc pause\n- 🦘\n- 🌊\n- 👃\n- 🐱\n\nSOUNDS SINCE YOUR LAST TURN:\n- a cat meows\n- a chime\n- a dog barks",
+     "tries": "wait 4, turn right 110, hold w 1.5, hold w 2, hold w+d 1, press e, turn right 165, hold w+a 0.8, hold w 3, press v",
+     "picture": "snowville-day-cones-step1.jpg",
+     "gate": [],
+     "holding": null,
+     "otherJob": null
+    }
+   ],
+   "pageErrors": [],
+   "error": null
+  }
+ ]
+}
