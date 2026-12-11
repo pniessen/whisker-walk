@@ -15,7 +15,7 @@ import * as espree from 'espree';
 
 const TAG = /<[A-Za-z/!]/;
 // Escaper function names. `e` is accepted only in files that bind it (`const e = escapeHtml`
-// or `= a.escapeHtml`); `esc` is escapeHtml imported under that name (confirmcard, letterpickerview); `escapeHtml` also covers denshop.js's local copy.
+// or `= a.escapeHtml`); `esc` is escapeHtml imported under that name (confirmcard, letterpickerview).
 // glyphify (src/tv/glyphs.js) escapes every non-token run; padHtml routes to it (audit finding 7).
 const ESCAPERS = new Set(['escapeHtml', 'esc', 'glyphify', 'padHtml']);
 // Pass-through helpers: their result is catalog text / markup built only from their arguments, so the call

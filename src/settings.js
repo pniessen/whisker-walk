@@ -153,7 +153,10 @@ export function createSettings(storage, { quiet = pageStartsQuiet() } = {}) {
     }
   }
 
+  /** @type {((key: string) => void)[]} */ const watchers = []; // told after every set (src/boot/devicelogs.js: the reports switch)
+
   return {
+    watch(/** @type {(key: string) => void} */ fn) { watchers.push(fn); },
     get(key) {
       return key === 'muted' && quiet ? true : state[key];
     },
@@ -174,6 +177,7 @@ export function createSettings(storage, { quiet = pageStartsQuiet() } = {}) {
       else if (key === 'walkMap') state = { ...state, walkMap: !!val, walkMapChosen: true };
       else state = { ...state, [key]: !!val };
       save();
+      for (const fn of watchers) { try { fn(key); } catch (err) { note('save', err); } }
     },
     all() {
       return quiet ? { ...state, muted: true } : { ...state };

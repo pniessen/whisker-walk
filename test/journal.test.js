@@ -160,3 +160,19 @@ describe('the villager card art', () => {
     expect(warm).not.toContain('🧑');
   });
 });
+
+describe('catalog text is escaped', () => {
+  it('a page name or hint with markup in it comes out as text', () => {
+    CRITTER_INFO.push({ id: 'oddpage', emoji: '🐱', name: '<b>&"', hint: '<i>&"' });
+    try {
+      const spotted = renderJournalHtml({ oddpage: 1 }, 0, 0);
+      expect(spotted).toContain('<span class="journal-name">&lt;b&gt;&amp;&quot;</span>');
+      expect(spotted).not.toContain('<b>');
+      const unspotted = renderJournalHtml({}, 0, 0);
+      expect(unspotted).toContain('<span class="journal-hint">&lt;i&gt;&amp;&quot;</span>');
+      expect(unspotted).not.toContain('<i>');
+    } finally {
+      CRITTER_INFO.pop();
+    }
+  });
+});
