@@ -9,12 +9,12 @@ Status: on | off | flag (off by default, behind a switch; ios/android have no ad
 
 | Edition | missing | flag-only | differs |
 |---|---|---|---|
-| web | 0 | 27 | 0 |
-| ios | 0 | 24 | 0 |
-| android | 0 | 24 | 0 |
-| board | 0 | 24 | 0 |
-| family | 0 | 27 | 0 |
-| swift | 40 | 0 | 4 |
+| web | 0 | 28 | 0 |
+| ios | 0 | 25 | 0 |
+| android | 0 | 25 | 0 |
+| board | 0 | 25 | 0 |
+| family | 0 | 28 | 0 |
+| swift | 41 | 0 | 4 |
 
 ## All entries
 
@@ -71,6 +71,7 @@ Status: on | off | flag (off by default, behind a switch; ios/android have no ad
 | map-list-first | ?maplist (off; ?maplist=first turns it on for that page) | flag | flag | flag | flag | flag | missing |
 | map-style | ?mapstyle (diorama; the Settings row "Map style" or ?mapstyle=board picks the board style) | on | on | on | on | on | missing |
 | map-locks | ?maplocks (all; ?maplocks=next or ?maplocks=hidden tries the others (remembered per device)) | on | on | on | on | on | missing |
+| world-aurora | ?aurora (off; ?aurora=1 starts a solo walk there (a dev switch, not in the menu)) | flag | flag | flag | flag | flag | missing |
 | world-venice | ?venice (off; ?venice=1 starts a solo walk there (a dev switch, not in the menu)) | flag | flag | flag | flag | flag | missing |
 | den-upstairs | ?upstairs (off; ?upstairs=1 turns it on) | flag | flag | flag | flag | flag | missing |
 | place-skyreach | ?skyreach (off; ?skyreach=1 turns it on (?skyreach=b arrives on ledge B)) | flag | flag | flag | flag | flag | missing |
