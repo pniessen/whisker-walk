@@ -226,6 +226,57 @@
    ],
    "pageErrors": [],
    "error": null
+  },
+  {
+   "n": 4,
+   "date": "2026-12-11",
+   "wish": "the lost young cat",
+   "result": "passed",
+   "stuck": [],
+   "why": "",
+   "done": true,
+   "actions": 96,
+   "steps": [
+    {
+     "step": 0,
+     "kind": "find",
+     "result": "confused",
+     "actions": 16
+    },
+    {
+     "step": 1,
+     "kind": "listen",
+     "result": "unaided",
+     "actions": 6
+    },
+    {
+     "step": 2,
+     "kind": "listen",
+     "result": "unaided",
+     "actions": 6
+    },
+    {
+     "step": 3,
+     "kind": "reach",
+     "result": "confused",
+     "actions": 21
+    },
+    {
+     "step": 4,
+     "kind": "wade",
+     "result": "confused",
+     "actions": 24
+    },
+    {
+     "step": 5,
+     "kind": "lead",
+     "result": "confused",
+     "actions": 22
+    }
+   ],
+   "barriers": [],
+   "pageErrors": [],
+   "error": null
   }
  ]
 }

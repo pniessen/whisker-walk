@@ -91,3 +91,26 @@ Player actions: 82.
 - The player saw: A white cat is right behind me. Pipit blocks me. Home marker is behind me now.
 - Last tries: hold shift+w 4, hold shift+w 3, wait 4, press q, turn left 110, turn left 90, hold w 3.5, turn right 22, hold w 3, turn right 180
 - Picture: ![barrier 2](../pictures/moor-apprentice-step6.jpg)
+
+## Run 4, 2026-12-11: passed
+
+Job watched: `moor-apprentice`. Player: claude-sonnet-5-5 with only the screen, its words and sound captions. The job was finished (blocked steps were moved on by the judge).
+
+The player's wish: “the lost young cat”.
+
+Player actions: 96. 
+
+### Steps
+
+| Step | What it asks | Result | Actions |
+|---|---|---|---|
+| 1 | Find the trouble: walk up to whoever needs help, so the job starts | done after confusion | 16 |
+| 2 | Go to the one who is calling or showing something. Meant: “Follow the big cat up the heath.” | done unaided | 6 |
+| 3 | Go to the one who is calling or showing something. Meant: “Keep following her past the river.” | done unaided | 6 |
+| 4 | Get up to it. Meant: “Go up the tall rock. {Act} to climb.” | done after confusion | 21 |
+| 5 | wade. Meant: “Cross the log and wade to the little cat.” | done after confusion | 24 |
+| 6 | lead. Meant: “Walk slowly home over the log.” | done after confusion | 22 |
+
+### Barriers
+
+None.
