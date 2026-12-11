@@ -5,7 +5,6 @@
   "src/world/greenhouseliving.js::dots": 1337,
   "src/world/marketerrandlive.js::createErrands": 347,
   "src/world/marketlife.js::createMarketLife": 319,
-  "src/world/moonbaselive.js::createBaseLife": 443,
   "src/world/reefridelive.js::createRideLive": 345,
   "src/world/snowvillemobilelive.js::createMobileLive": 304
 }
