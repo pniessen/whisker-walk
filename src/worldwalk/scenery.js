@@ -176,9 +176,9 @@ export function shadow(soup, x, z, r, tall = 1) {
   patch(soup, cx, cz, r * 1.2, 7, 0.1, dim(g, 0.6), dim(g, 0.86));
 }
 
-/** Pours the scenery into the soup. @param {Soup} soup @param {Thing[]} things */
-export function drawScenery(soup, things) {
-  const k = landmarkKit(soup, { id: '', x: 0, z: 0, h: 0 }, rgb, (_n, _p, draw) => draw(soup)); // (the landmarks' own trees and cottages)
+/** Pours the scenery into the soup (`glow`: its cottages' windows apart). @param {Soup} soup @param {Thing[]} things @param {Soup | null} [glow] */
+export function drawScenery(soup, things, glow = null) {
+  const k = landmarkKit(soup, { id: '', x: 0, z: 0, h: 0 }, rgb, (_n, _p, draw) => draw(soup), glow); // (the landmarks' own trees and cottages)
   for (const t of things) {
     const y = groundH(t.x, t.z) - 0.08, s = t.s, x = t.x, z = t.z;
     if (TALL.has(t.kind) || t.kind === 'rock') shadow(soup, x, z, t.r * s, TALL.has(t.kind) ? 1 : 0.4);

@@ -14,6 +14,11 @@
 // Strings of lights and little trees light with the place's other bulbs (holidaydecor.js setLit); lanterns, candles, stars and
 // flames are always lit.
 import { BLING } from './holidayblingspots.js';
+/** @typedef {import('./holidaydecor.js').Kit} Kit */
+/** @typedef {ReturnType<Kit['at']>} Frame */
+/** @typedef {import('./holidaydecor.js').DecorSet} DecorSet */
+/** @typedef {{ menorah: (kit: Kit, x: number, y: number, z: number, yaw: number, s: number, night: number) => void, dreidel: (kit: Kit, x: number, y: number, z: number, yaw: number, s: number, hex: number) => void, gelt: (kit: Kit, x: number, y: number, z: number, n: number, s?: number) => void, string: (kit: Kit, points: number[][], n: number | null, sag: number, rng: () => number, colors: number[], sparse: boolean) => void, world: (x: number, z: number, yaw: number, lx: number, ly: number, lz: number) => [number, number, number], onSkirts: typeof import('./holidaytreefit.js').onSkirts, WARM: number[], BLUEWHITE: number[], STAKE: number }} Tools */
+/** @typedef {{ kit: Kit, set: DecorSet, rng: () => number, sparse: boolean, colours: number[], tools: Tools, index: number, x: number, y: number, z: number, yaw: number, s: number, areaId: string, F: Frame, world: (lx: number, ly: number, lz: number) => [number, number, number] }} Piece */
 
 // the window each kind belongs to: x Christmas, h Hanukkah, j the toys (the whole window, hidden by a chosen Christmas), w any
 export const BLING_KINDS = Object.freeze({
@@ -41,9 +46,9 @@ const BLUE = 0x2f64b8, SKY = 0x7ab4ee, PINK = 0xe87aa0, PURPLE = 0x9a6ad0, WOOD 
 const WARMLIGHT = 0xffd878, ICELIGHT = 0xcfe4ff, FLAME = 0xffc247;
 
 // the wrapping, ribbon and pennant colours of the day: both holidays' when Automatic shows both, a chosen one's own alone
-const wraps = (set) => (set.christmas && !set.hanukkah ? [RED, GREEN, GOLD, WHITE] : set.hanukkah && !set.christmas ? [BLUE, SILVER, SKY, WHITE] : set.christmas ? [RED, BLUE, GREEN, SILVER] : [PURPLE, SKY, RED, GREEN]);
+const wraps = (/** @type {DecorSet} */ set) => (set.christmas && !set.hanukkah ? [RED, GREEN, GOLD, WHITE] : set.hanukkah && !set.christmas ? [BLUE, SILVER, SKY, WHITE] : set.christmas ? [RED, BLUE, GREEN, SILVER] : [PURPLE, SKY, RED, GREEN]);
 
-const parcel = (F, w, h, x, y, z, body, ribbon, bow = true) => {
+const parcel = (/** @type {Frame} */ F, /** @type {number} */ w, /** @type {number} */ h, /** @type {number} */ x, /** @type {number} */ y, /** @type {number} */ z, /** @type {number} */ body, /** @type {number} */ ribbon, bow = true) => {
   F.box(w, h, w, x, y + h / 2, z, body);
   F.box(w * 0.18, h + 0.012, w + 0.012, x, y + h / 2, z, ribbon);
   F.box(w + 0.012, h + 0.012, w * 0.18, x, y + h / 2, z, ribbon);
@@ -52,10 +57,10 @@ const parcel = (F, w, h, x, y, z, body, ribbon, bow = true) => {
   F.ball(w * 0.13, x + w * 0.12, y + h + w * 0.07, z, ribbon, { d: 0 });
 };
 
-const posts = (F, half, h, hex) => { for (const s of [-1, 1]) F.box(0.07, h, 0.07, s * half, h / 2, 0, hex); };
+const posts = (/** @type {Frame} */ F, /** @type {number} */ half, /** @type {number} */ h, /** @type {number} */ hex) => { for (const s of [-1, 1]) F.box(0.07, h, 0.07, s * half, h / 2, 0, hex); };
 
 // a row of little pennants on a cord between two posts
-function pennants(F, colours) {
+function pennants(/** @type {Frame} */ F, /** @type {number[]} */ colours) {
   posts(F, 1.0, 1.25, WOOD);
   F.box(2.0, 0.025, 0.025, 0, 1.2, 0, DARKWOOD);
   for (let i = 0; i < 7; i++) F.cone(0.12, 0.28, 3, -0.78 + i * 0.26, 1.05, 0, colours[i % colours.length], { down: true });
@@ -63,14 +68,14 @@ function pennants(F, colours) {
 
 // the pieces: (c) => draws one thing in its own frame, facing local +z, standing on y 0
 const PIECES = {
-  presents(c) {
+  presents(/** @type {Piece} */ c) {
     const col = wraps(c.set), i = c.index;
     parcel(c.F, 0.52, 0.42, -0.14, 0, 0, col[i % 4], i % 2 ? WHITE : GOLD, false); // the small one stands on it
     parcel(c.F, 0.34, 0.3, 0.36, 0, 0.14, col[(i + 1) % 4], i % 2 ? GOLD : WHITE);
     parcel(c.F, 0.24, 0.22, -0.16, 0.42, 0.02, col[(i + 2) % 4], WHITE);
   },
   // a snow figure of a cat: two balls, two ears, a scarf, and a tail curled round its foot
-  snowcat(c) {
+  snowcat(/** @type {Piece} */ c) {
     const F = c.F, scarf = wraps(c.set)[c.index % 4];
     F.ball(0.34, 0, 0.3, 0, SNOW, { d: 3 }); // d 3: 128 triangles, smooth-shaded: a snowball, not a gem
     F.ball(0.24, 0, 0.75, 0.02, SNOW, { d: 2 });
@@ -85,7 +90,7 @@ const PIECES = {
     F.ring(0.4, 0.08, 3, 6, 0, 0.075, 0, SNOW, { flat: true, arc: 2.6, from: -1.4 });
   },
   // a small potted fir with coloured baubles; its few lights come on in the place's thirds, as a background tree's do
-  minitree(c) {
+  minitree(/** @type {Piece} */ c) {
     const F = c.F, balls = [RED, GOLD, SKY, PINK, WHITE];
     F.cyl(0.17, 0.12, 0.24, 6, 0, 0.12, 0, 0xb05a38);
     const skirts = [[0.46, 0.5, 0.46], [0.36, 0.46, 0.74], [0.25, 0.42, 1.0]];
@@ -100,7 +105,7 @@ const PIECES = {
     }
     F.bead(0.1, 0, 1.28, 0, GOLD, `Tm${c.index}`);
   },
-  wreathpost(c) {
+  wreathpost(/** @type {Piece} */ c) {
     const F = c.F;
     F.box(0.09, 1.05, 0.09, 0, 0.525, 0, WOOD);
     F.box(0.4, 0.07, 0.4, 0, 0.035, 0, DARKWOOD);
@@ -110,7 +115,7 @@ const PIECES = {
     F.box(0.19, 0.08, 0.05, 0.1, 0.82, 0.16, RED, { tilt: -0.55 });
     F.box(0.08, 0.08, 0.07, 0, 0.85, 0.17, RED);
   },
-  canes(c) {
+  canes(/** @type {Piece} */ c) {
     const F = c.F;
     for (const [x, tall] of [[-0.24, 1.0], [0.24, 0.78]]) {
       for (let i = 0; i < 5; i++) F.box(0.1, tall / 5, 0.1, x, (i + 0.5) * (tall / 5), 0, i % 2 ? WHITE : RED);
@@ -118,7 +123,7 @@ const PIECES = {
       F.box(0.1, 0.16, 0.1, x + 0.18 * Math.sign(-x), tall - 0.04, 0, RED);
     }
   },
-  stockings(c) {
+  stockings(/** @type {Piece} */ c) {
     const F = c.F;
     posts(F, 0.8, 1.2, WOOD);
     F.box(1.6, 0.03, 0.03, 0, 1.15, 0, DARKWOOD);
@@ -129,7 +134,7 @@ const PIECES = {
       F.box(0.21, 0.1, 0.11, x, 1.09, 0, WHITE);
     });
   },
-  sled(c) {
+  sled(/** @type {Piece} */ c) {
     const F = c.F;
     F.box(1.05, 0.07, 0.5, 0, 0.19, 0, WOOD);
     for (const s of [-1, 1]) {
@@ -141,8 +146,8 @@ const PIECES = {
     parcel(F, 0.28, 0.26, 0.22, 0.22, 0.04, RED, WHITE);
   },
   // five-pointed, on a stake, always lit
-  star(c) {
-    const F = c.F, hex = c.index % 2 ? ICELIGHT : GOLD, y = 1.2;
+  star(/** @type {Piece} */ c) {
+    const F = c.F, hex = c.index % 2 ? ICELIGHT : c.tools.STAKE ?? GOLD, y = 1.2;
     F.box(0.06, y, 0.06, 0, y / 2, 0, WOOD);
     for (let i = 0; i < 5; i++) {
       const a = (i / 5) * Math.PI * 2;
@@ -150,7 +155,7 @@ const PIECES = {
     }
     F.ball(0.12, 0, y + 0.05, 0, hex, { glow: true, d: 0 });
   },
-  lanterns(c) {
+  lanterns(/** @type {Piece} */ c) {
     const F = c.F;
     F.box(0.08, 1.35, 0.08, 0, 0.675, 0, DARKWOOD);
     F.box(0.72, 0.05, 0.05, 0, 1.32, 0, DARKWOOD);
@@ -161,7 +166,7 @@ const PIECES = {
       F.box(0.2, 0.04, 0.2, x, 0.98, 0, DARK);
     });
   },
-  candles(c) {
+  candles(/** @type {Piece} */ c) {
     const F = c.F, hex = wraps(c.set)[(c.index + 1) % 4];
     F.box(0.64, 0.14, 0.26, 0, 0.07, 0, WOOD);
     [[-0.21, 0.34, WHITE], [0, 0.46, hex], [0.21, 0.26, WHITE]].forEach(([x, h, col]) => {
@@ -169,10 +174,10 @@ const PIECES = {
       F.cone(0.045, 0.12, 4, x, 0.14 + h + 0.07, 0, FLAME, { glow: true });
     });
   },
-  bunting(c) {
+  bunting(/** @type {Piece} */ c) {
     pennants(c.F, c.set.christmas && c.set.hanukkah ? [RED, WHITE, BLUE, GOLD, GREEN, SILVER] : c.set.christmas ? [RED, WHITE, GREEN, GOLD] : c.set.hanukkah ? [BLUE, WHITE, SKY, SILVER] : [PURPLE, WHITE, SKY, GOLD]);
   },
-  banner(c) {
+  banner(/** @type {Piece} */ c) {
     const F = c.F;
     pennants(F, [BLUE, WHITE]);
     // a golden dreidel hanging from the middle of the cord
@@ -181,7 +186,7 @@ const PIECES = {
     F.box(0.025, 0.12, 0.025, 0, 0.86, 0.02, SILVER);
   },
   // a crook with one big ornament: a paw print on a ball of yarn (a fish in the water places)
-  bauble(c) {
+  bauble(/** @type {Piece} */ c) {
     const F = c.F, hex = wraps(c.set)[(c.index + 2) % 4];
     F.box(0.07, 1.35, 0.07, -0.25, 0.675, 0, DARKWOOD);
     F.box(0.34, 0.06, 0.06, -0.1, 1.33, 0, DARKWOOD);
@@ -196,7 +201,7 @@ const PIECES = {
     F.ball(0.085, 0.05, 0.77, 0.25, WHITE, { d: 0 });
     for (const [x, y] of [[-0.065, 0.89], [0.05, 0.94], [0.165, 0.89]]) F.ball(0.045, x, y, 0.245, WHITE, { d: 0 });
   },
-  donuts(c) {
+  donuts(/** @type {Piece} */ c) {
     const F = c.F;
     F.box(0.1, 0.4, 0.1, 0, 0.2, 0, DARKWOOD);
     F.box(0.66, 0.06, 0.5, 0, 0.43, 0, BLUE);
@@ -206,31 +211,31 @@ const PIECES = {
       F.ball(0.045, x, y + 0.105, z + 0.02, RED, { d: 0 });
     });
   },
-  menorah(c) {
+  menorah(/** @type {Piece} */ c) {
     c.F.box(1.0, 0.34, 0.4, 0, 0.17, 0, WOOD);
     c.F.box(1.08, 0.05, 0.46, 0, 0.36, 0, WHITE);
     c.tools.menorah(c.kit, c.x, c.y + 0.385 * c.s, c.z, c.yaw, 1.05 * c.s, c.set.night);
   },
-  dreidel(c) {
+  dreidel(/** @type {Piece} */ c) {
     const T = c.tools;
     T.dreidel(c.kit, ...c.world(-0.12, -0.02, 0), c.yaw + 0.5, 3.4 * c.s, BLUE);
     T.dreidel(c.kit, ...c.world(0.44, -0.01, 0.2), c.yaw - 0.4, 2.4 * c.s, GOLD);
   },
-  gelt(c) {
+  gelt(/** @type {Piece} */ c) {
     c.F.cone(0.22, 0.36, 7, -0.2, 0.18, -0.05, BLUE);
     c.F.cyl(0.075, 0.075, 0.05, 7, -0.2, 0.32, -0.05, GOLD);
     c.tools.gelt(c.kit, ...c.world(0.12, 0, 0.08), 4, 2.3 * c.s);
     c.tools.gelt(c.kit, ...c.world(0.34, 0, -0.04), 2, 2.3 * c.s);
   },
   // a string of Winter Lights on two posts of its own
-  lights(c) {
+  lights(/** @type {Piece} */ c) {
     posts(c.F, 1.15, 1.45, DARKWOOD);
     const set = c.set;
     const colours = set.mixed ? (c.index % 2 ? c.tools.BLUEWHITE : c.tools.WARM) : c.colours;
     c.tools.string(c.kit, [c.world(-1.15, 1.45, 0), c.world(1.15, 1.45, 0)], 7, 0.24, c.rng, colours, c.sparse);
   },
   // a green swag with red berries and a bow, over a door (the spot is its middle)
-  doorgarland(c) {
+  doorgarland(/** @type {Piece} */ c) {
     const F = c.F;
     for (let i = -3; i <= 3; i++) {
       const y = -0.025 * i * i;
@@ -241,14 +246,14 @@ const PIECES = {
     F.box(0.17, 0.08, 0.05, 0.08, 0.05, 0.14, RED, { tilt: 0.5 });
   },
   // one candle on a window sill (the spot is the sill)
-  windowcandle(c) {
+  windowcandle(/** @type {Piece} */ c) {
     const F = c.F;
     F.box(0.2, 0.05, 0.12, 0, 0.025, 0, GOLD);
     F.cyl(0.04, 0.04, 0.26, 5, 0, 0.18, 0, c.index % 2 ? WHITE : RED);
     F.cone(0.045, 0.13, 4, 0, 0.38, 0, FLAME, { glow: true });
   },
   // a ball or a lit star hanging from an awning or an eave (the spot is where the thread starts)
-  hanger(c) {
+  hanger(/** @type {Piece} */ c) {
     const F = c.F, hex = wraps(c.set)[c.index % 4];
     F.box(0.015, 0.2, 0.015, 0, -0.1, 0, SILVER);
     if (c.index % 2) { F.ball(0.13, 0, -0.31, 0, hex); return; }
@@ -258,7 +263,7 @@ const PIECES = {
 };
 
 // shade a solid part by hand (a fixed sun from above and the front), for the places whose solid parts ride the unlit glow mesh
-function shade(geo) {
+function shade(/** @type {import('three').BufferGeometry} */ geo) {
   const n = geo.attributes.normal.array, c = geo.attributes.color.array;
   for (let i = 0; i < c.length; i += 3) {
     const k = 0.42 + 0.4 * Math.max(0, n[i] * 0.4 + n[i + 1] * 0.8 + n[i + 2] * 0.45) + 0.08 * Math.abs(n[i]);
@@ -269,7 +274,7 @@ function shade(geo) {
 
 // Draw a place's pieces into `kit` (a kit of their own). `tools` is the decor's own drawing (menorah, dreidel, gelt, string, world,
 // the bulb colours). Returns the record of what was put down: [{ kind, x, y, z }].
-export function addBling(kit, set, { rng, sparse, colours }, tools) {
+export function addBling(/** @type {Kit} */ kit, /** @type {DecorSet} */ set, /** @type {{ rng: () => number, sparse: boolean, colours: number[] }} */ { rng, sparse, colours }, /** @type {Tools} */ tools) {
   const list = /** @type {Record<string, [string, number, number, number, number, number?][]>} */ (/** @type {unknown} */ (BLING))[kit.areaId] ?? [];
   const out = /** @type {{ kind: string, x: number, y: number, z: number }[]} */ ([]);
   list.forEach(([kind, x, y, z, yaw, spot = 1], index) => {
@@ -278,9 +283,9 @@ export function addBling(kit, set, { rng, sparse, colours }, tools) {
     const c = {
       kit, set, rng, sparse, colours, tools, index, x, y, z, yaw, s, areaId: kit.areaId,
       F: kit.at(x, y, z, yaw, s),
-      world: (lx, ly, lz) => tools.world(x, z, yaw, lx * s, y + ly * s, lz * s),
+      world: (/** @type {number} */ lx, /** @type {number} */ ly, /** @type {number} */ lz) => tools.world(x, z, yaw, lx * s, y + ly * s, lz * s),
     };
-    /** @type {Record<string, (c: object) => void>} */ (PIECES)[kind](c);
+    /** @type {Record<string, (c: Piece) => void>} */ (PIECES)[kind](c);
     out.push({ kind, x, y, z });
   });
   if (GLOW_ONLY.includes(kit.areaId)) for (const g of kit.solid.splice(0)) kit.glow.push(shade(g));

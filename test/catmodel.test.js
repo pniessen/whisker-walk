@@ -1,7 +1,7 @@
 import { describe, it, expect } from 'vitest';
 import fs from 'node:fs';
 import * as THREE from 'three';
-import { buildCat, coatColor, CAT_LOOK_Y } from '../src/cat/model.js';
+import { buildCat, coatColor, CAT_LOOK_Y, catStyle } from '../src/cat/model.js';
 import { samples, lum as lumC, meshCount, surfaceHit, PRESETS, triangles, colourDistance } from './helpers/catfingerprint.js';
 import { animateCat } from '../src/cat/animator.js';
 import { LEG_BLEND, CLAW_HEX } from '../src/cat/limbs.js';
@@ -10,9 +10,13 @@ import { isPieceOf } from '../src/foundwear/display.js';
 import { foundRecord } from '../src/foundwear/index.js';
 import { VISIT_PRIZES } from '../src/visits.js';
 import { ruffGeometry, RUFF, jawFluffColour } from '../src/cat/ruff.js';
+import { gridCover } from './helpers/grid.js';
 import { DEFAULT_LOOK, lookToStyle } from '../src/customcats.js';
-import { SKULL, TORSO } from '../src/cat/torso.js';
+import { SKULL, TORSO, TAIL, tailR, tailRadius, PLUME } from '../src/cat/torso.js';
 import { WHISKERS } from '../src/cat/face.js';
+import { rowsIt } from './helpers/table.js';
+import { GLASSES, buildGlasses } from '../src/cat/glasses.js';
+import { HEN_SKULL, henBeakGeometry } from '../src/cat/hen.js';
 
 // Wave 6 (docs/VISUAL-PASS.md) reshaped the cat. These are the properties that
 // wave established and that a later edit could silently undo — none of them are
@@ -43,36 +47,33 @@ const boxOf = (cat) => {
 };
 
 describe('cat model: the parts contract the animator depends on', () => {
-  for (const breed of ALL) {
-    it(`${breed} exposes every part animateCat reaches for`, () => {
-      const cat = buildCat(breed);
-      const p = cat.userData.parts;
-      // Destructured verbatim by animateCat's first line.
-      expect(p.body).toBeTruthy();
-      expect(p.head).toBeTruthy();
-      expect(p.tail).toBeTruthy();
-      expect(p.earL).toBeTruthy();
-      expect(p.earR).toBeTruthy();
-      expect(p.legs).toHaveLength(4);       // indexed 0..3 by the 4-beat gait
-      expect(p.tailPivots).toHaveLength(5); // iterated whole, and [0] indexed by 'perch'
-      expect(Array.isArray(p.whiskers)).toBe(true);
-      // Read as `cat.userData.base ?? CAT_BASE`, then destructured.
-      expect(cat.userData.base.bodyScale).toHaveLength(3);
-      expect(cat.userData.base.headPos).toHaveLength(3);
-      expect(typeof cat.userData.base.bodyY).toBe('number');
-      expect(typeof cat.userData.base.tailRotX).toBe('number');
-    });
-
-    it(`${breed} survives every pose, in both motion modes, dressed and bare`, () => {
-      for (const acc of [{}, { collar: 'bell', head: 'tophat', face: 'glasses', neck: 'scarf', body: 'sweater', back: 'backpack', feet: 'sneakers' }]) {
-        const cat = buildCat(breed, acc);
-        for (const state of STATES) {
-          expect(() => animateCat(cat, state, 1.3, 0, false)).not.toThrow();
-          expect(() => animateCat(cat, state, 2.7, 2.0, true)).not.toThrow();
-        }
+  rowsIt('every breed exposes every part animateCat reaches for', ALL, (breed) => {
+    const cat = buildCat(breed);
+    const p = cat.userData.parts;
+    // Destructured verbatim by animateCat's first line.
+    expect(p.body).toBeTruthy();
+    expect(p.head).toBeTruthy();
+    expect(p.tail).toBeTruthy();
+    expect(p.earL).toBeTruthy();
+    expect(p.earR).toBeTruthy();
+    expect(p.legs).toHaveLength(4);       // indexed 0..3 by the 4-beat gait
+    expect(p.tailPivots).toHaveLength(5); // iterated whole, and [0] indexed by 'perch'
+    expect(Array.isArray(p.whiskers)).toBe(true);
+    // Read as `cat.userData.base ?? CAT_BASE`, then destructured.
+    expect(cat.userData.base.bodyScale).toHaveLength(3);
+    expect(cat.userData.base.headPos).toHaveLength(3);
+    expect(typeof cat.userData.base.bodyY).toBe('number');
+    expect(typeof cat.userData.base.tailRotX).toBe('number');
+  });
+  rowsIt('every breed survives every pose, in both motion modes, dressed and bare', ALL, (breed) => {
+    for (const acc of [{}, { collar: 'bell', head: 'tophat', face: 'glasses', neck: 'scarf', body: 'sweater', back: 'backpack', feet: 'sneakers' }]) {
+      const cat = buildCat(breed, acc);
+      for (const state of STATES) {
+        expect(() => animateCat(cat, state, 1.3, 0, false)).not.toThrow();
+        expect(() => animateCat(cat, state, 2.7, 2.0, true)).not.toThrow();
       }
-    });
-  }
+    }
+  });
 
   it('pivot positions are never written by the animator', () => {
     // The tail's resting curl is a bend the animator applies each frame
@@ -291,15 +292,13 @@ describe('cat model: the cat stands on the ground', () => {
   // Wave 2's contact decal drawn on the ground directly under the cat, a paw
   // that goes THROUGH the ground is the one place that grounding pass can be
   // caught lying.
-  for (const breed of ALL) {
-    it(`${breed} rests its feet at ground level, not through it`, () => {
-      const cat = buildCat(breed);
-      animateCat(cat, 'follow', 1.3, 0, false);
-      const min = boxOf(cat).min.y;
-      expect(min).toBeGreaterThanOrEqual(-0.001);
-      expect(min).toBeLessThan(0.02); // and is actually touching, not hovering
-    });
-  }
+  rowsIt('every breed rests its feet at ground level, not through it', ALL, (breed) => {
+    const cat = buildCat(breed);
+    animateCat(cat, 'follow', 1.3, 0, false);
+    const min = boxOf(cat).min.y;
+    expect(min).toBeGreaterThanOrEqual(-0.001);
+    expect(min).toBeLessThan(0.02); // and is actually touching, not hovering
+  });
 
   for (const feet of FEET) {
     it(`'${feet}' keeps the cat on the ground on the largest breed`, () => {
@@ -327,29 +326,25 @@ describe('cat model: budget and determinism', () => {
   const CEILING = { tabby: 29, siamese: 28, persian: 28, black: 28, calico: 29, mainecoon: 28, zeetoo: 29, robbie: 29, d2: 29, digit: 32, hagrid: 19 };
   const CEILING_SIMPLE = Object.fromEntries(Object.entries(CEILING).map(([b, n]) => [b, b === 'hagrid' ? 19 : n - 4]));
 
-  for (const breed of ALL) {
-    it(`${breed} draws no more meshes than its ceiling (${CEILING[breed]})`, () => {
-      let meshes = 0;
-      buildCat(breed).traverse((o) => { if (o.isMesh) meshes++; });
-      expect(meshes).toBeLessThanOrEqual(CEILING[breed]);
-    });
-    it(`${breed} built { simple: true } draws no more meshes than ${CEILING_SIMPLE[breed]}`, () => {
-      let meshes = 0;
-      buildCat(breed, undefined, { simple: true }).traverse((o) => { if (o.isMesh) meshes++; });
-      expect(meshes).toBeLessThanOrEqual(CEILING_SIMPLE[breed]);
-    });
-  }
+  rowsIt('every breed draws no more meshes than its ceiling (its ceiling)', ALL, (breed) => {
+    let meshes = 0;
+    buildCat(breed).traverse((o) => { if (o.isMesh) meshes++; });
+    expect(meshes).toBeLessThanOrEqual(CEILING[breed]);
+  });
+  rowsIt('every breed built { simple: true } draws no more meshes than its simple ceiling', ALL, (breed) => {
+    let meshes = 0;
+    buildCat(breed, undefined, { simple: true }).traverse((o) => { if (o.isMesh) meshes++; });
+    expect(meshes).toBeLessThanOrEqual(CEILING_SIMPLE[breed]);
+  });
 
   // A scarred cat (fight moves and scars, Task 4): one mesh more, never two.
   const SCARRED = [{ site: 'face', stage: 'full', side: 'l' }, { site: 'shoulder', stage: 'half', side: 'r' }];
-  for (const breed of BREEDS) {
-    it(`${breed} scarred draws no more than its ceiling + 1, full and simple, inside the triangle caps`, () => {
-      expect(meshCount(buildCat(breed, undefined, { scars: SCARRED }))).toBeLessThanOrEqual(CEILING[breed] + 1);
-      expect(meshCount(buildCat(breed, undefined, { scars: SCARRED, simple: true }))).toBeLessThanOrEqual(CEILING_SIMPLE[breed] + 1);
-      expect(triangles(buildCat(breed, undefined, { scars: SCARRED }))).toBeLessThanOrEqual(10350); // 2026-11-15, realism 3/A3: 9,000 -> 10,350, the owner's +15% for the detailed cat (rounder head, eyes and pads, the snout and mouth: about +860); the crowd cap stays
-      expect(triangles(buildCat(breed, undefined, { scars: SCARRED, simple: true }))).toBeLessThanOrEqual(5500);
-    });
-  }
+  rowsIt('every breed scarred draws no more than its ceiling + 1, full and simple, inside the triangle caps', BREEDS, (breed) => {
+    expect(meshCount(buildCat(breed, undefined, { scars: SCARRED }))).toBeLessThanOrEqual(CEILING[breed] + 1);
+    expect(meshCount(buildCat(breed, undefined, { scars: SCARRED, simple: true }))).toBeLessThanOrEqual(CEILING_SIMPLE[breed] + 1);
+    expect(triangles(buildCat(breed, undefined, { scars: SCARRED }))).toBeLessThanOrEqual(10350); // 2026-11-15, realism 3/A3: 9,000 -> 10,350, the owner's +15% for the detailed cat (rounder head, eyes and pads, the snout and mouth: about +860); the crowd cap stays
+    expect(triangles(buildCat(breed, undefined, { scars: SCARRED, simple: true }))).toBeLessThanOrEqual(5500);
+  });
 
   it('a stray built { simple: true } is cheaper than a full cat', () => {
     const count = (c) => { let n = 0; c.traverse((o) => { if (o.isMesh) n++; }); return n; };
@@ -379,12 +374,11 @@ describe('cat model: budget and determinism', () => {
 describe('visit prizes', () => {
   const meshCount = (c) => { let n = 0; c.traverse((o) => { if (o.isMesh) n++; }); return n; };
   const bareSet = { collar: null, head: null, face: null, neck: null, body: null, back: null, feet: null };
-  it.each(VISIT_PRIZES)('prize %s adds geometry to the cat', (id) => {
+  rowsIt('every visit prize adds geometry to the cat', VISIT_PRIZES, (id) => {
     const slot = CATALOG.accessories[id].slot;
     expect(meshCount(buildCat('tabby', { ...bareSet, [slot]: id }))).toBeGreaterThan(meshCount(buildCat('tabby', bareSet)));
   });
-  it.each(VISIT_PRIZES.filter((id) => ['collar', 'head', 'face', 'neck'].includes(CATALOG.accessories[id].slot)))(
-    'prize %s fits Hagrid', (id) => {
+  rowsIt('every ring-shaped visit prize fits Hagrid', VISIT_PRIZES.filter((id) => ['collar', 'head', 'face', 'neck'].includes(CATALOG.accessories[id].slot)), (id) => {
       const slot = CATALOG.accessories[id].slot;
       expect(meshCount(buildCat('hagrid', { ...bareSet, [slot]: id }))).toBeGreaterThan(meshCount(buildCat('hagrid', bareSet)));
     });
@@ -609,7 +603,7 @@ describe('cat model: the chest, merged with the belly and ruff, kept under the h
 describe('cat model: shells take the new torso shape (Task 7)', () => {
   const shellOf = (cat, hex) => cat.userData.parts.body.children.find((m) => m !== cat.userData.parts.underside && (m.material.color.getHex() === hex || m.material.vertexColors));
   const SHELLS = [['hoodie', 0x6a4c93], ['raincoat', 0xf2c94e], ['sweater', null], ['fishermansjumper', null]];
-  it.each(PRESETS.flatMap((b) => SHELLS.map((s) => [b, ...s])))('%s %s hugs the new torso: 5 mm-4 cm outside the fur (belly side: not inside)', (breed, id, hex) => {
+  rowsIt('every row: 5 mm-4 cm outside the fur (belly side: not inside)', gridCover(PRESETS.flatMap((b) => SHELLS.map((s) => [b, ...s])), { seed: 'catmodel-shells' }), (breed, id, hex) => {
     const cat = buildCat(breed, { body: id }); animateCat(cat, 'follow', 0, 0, false); cat.updateMatrixWorld(true);
     const { body } = cat.userData.parts, shell = shellOf(cat, hex), c = body.getWorldPosition(new THREE.Vector3());
     const torsoOnly = body.clone(false); torsoOnly.matrixWorld.copy(body.matrixWorld);
@@ -728,11 +722,11 @@ describe('cat model: back items, neck items and collars on the new body (Task 8)
   // Tabby, and the fluffy cats (NECK_FLUFFY).
   const FOUND_NECK_IDS = ['daisychain', 'gardenglovescarf', 'shellnecklace', 'neckerchief', 'ticketgarland'];
   const CHEST_BREEDS = ['tabby', 'persian', 'mainecoon', 'd2'];
-  it.each(CHEST_BREEDS.flatMap((b) => ['bandana', 'necktie', 'bowtie', 'scarf', 'streamerscarf', 'bell', 'heart', 'prizerosette', ...FOUND_NECK_IDS, 'anchorcharm'].map((id) => [b, id])))('%s: %s lies on the chest, not inside it', (breed, id) => {
+  rowsIt('every neck item: it lies on the chest, not inside it', gridCover(CHEST_BREEDS.flatMap((b) => ['bandana', 'necktie', 'bowtie', 'scarf', 'streamerscarf', 'bell', 'heart', 'prizerosette', ...FOUND_NECK_IDS, 'anchorcharm'].map((id) => [b, id])), { seed: 'catmodel-chest' }), (breed, id) => {
     const slot = CATALOG.accessories[id].slot, cat = posed({ [slot]: id }, breed);
     onChest(cat, itemMeshes(cat, COLOURS[id], id));
   });
-  it.each(CHEST_BREEDS)('%s: the sparkle collar: its charm and front beads lie on the chest', (breed) => {
+  rowsIt('every row: the sparkle collar: its charm and front beads lie on the chest', CHEST_BREEDS, (breed) => {
     const cat = posed({ [CATALOG.accessories.sparklecollar.slot]: 'sparklecollar' }, breed);
     onChest(cat, itemMeshes(cat, [0xf5c518]));     // beads behind the neck are skipped by onChest
   });
@@ -774,7 +768,7 @@ describe('cat model: back items, neck items and collars on the new body (Task 8)
       expect(b.min.z).toBeGreaterThan(nose.min.z);    // behind the nose tip (front is -z)
     }
   };
-  it.each(CHEST_BREEDS.flatMap((b) => ['bandana', 'necktie', 'bowtie', 'scarf', 'streamerscarf', 'bell', 'heart', 'sparklecollar', 'prizerosette', ...FOUND_NECK_IDS, 'anchorcharm'].map((id) => [b, id])))('%s: %s stays under the chin, below the mouth and behind the nose', (breed, id) => {
+  rowsIt('every neck item: it stays under the chin, below the mouth and behind the nose', gridCover(CHEST_BREEDS.flatMap((b) => ['bandana', 'necktie', 'bowtie', 'scarf', 'streamerscarf', 'bell', 'heart', 'sparklecollar', 'prizerosette', ...FOUND_NECK_IDS, 'anchorcharm'].map((id) => [b, id])), { seed: 'catmodel-chin' }), (breed, id) => {
     const bare = posed({}, breed), cat = posed({ [CATALOG.accessories[id].slot]: id }, breed);
     underChin(bare, addedToHead(cat, bare));
   });
@@ -782,7 +776,7 @@ describe('cat model: back items, neck items and collars on the new body (Task 8)
   // never across the face: on the posed cat every vertex of it is behind the
   // nose tip, and whatever of it comes forward of the head's centre (the
   // hoodie's drawstrings on the chest) is below the mouth.
-  it.each(['tabby', 'digit', 'persian', 'mainecoon'].flatMap((b) => ['hoodie', 'raincoat'].flatMap((id) => [null, 'tophat'].map((hat) => [b, id, hat]))))('%s: the %s hood (hat %s) stays below the mouth and behind the nose', (breed, id, hat) => {
+  rowsIt('every row: the hood stays below the mouth and behind the nose', ['tabby', 'digit', 'persian', 'mainecoon'].flatMap((b) => ['hoodie', 'raincoat'].flatMap((id) => [null, 'tophat'].map((hat) => [b, id, hat]))), (breed, id, hat) => {
     const nose = noseBox(posed({}, breed)), cat = posed({ body: id, head: hat }, breed);
     const head = cat.userData.parts.head.getWorldPosition(new THREE.Vector3());
     const hoods = []; cat.traverse((o) => { if (o.isMesh && o.userData.hood) hoods.push(o); });
@@ -840,7 +834,7 @@ describe('cat model: back items, neck items and collars on the new body (Task 8)
     vertsOf(meshes, (v) => { behind = Math.min(behind, tip - (v.x * f.x + v.z * f.z)); });
     return { nose, front, out, ring, k, behind };
   };
-  it.each(['tabby', 'digit', 'persian', 'mainecoon'].flatMap((b) => NECK_IDS.map((id) => [b, id])))('%s: the %s stays round the neck in every pose: behind the nose, below the mouth, nothing poking forward', (breed, id) => {
+  rowsIt('every neck item: it stays round the neck in every pose: behind the nose, below the mouth, nothing poking forward', gridCover(['tabby', 'digit', 'persian', 'mainecoon'].flatMap((b) => NECK_IDS.map((id) => [b, id])), { seed: 'catmodel-neck' }), (breed, id) => {
     for (const [state, t, speed] of NECK_STATES) {
       const at = `${state} t ${t} speed ${speed}`, r = neckReading(breed, id, state, t, speed);
       if (state === 'nap') expect(r.behind, `${at}: behind the nose`).toBeGreaterThan(0);
@@ -890,7 +884,7 @@ describe('cat model: back items, neck items and collars on the new body (Task 8)
   const itemHexes = (id) => (id === 'sparklecollar' ? [0xf5c518] : COLOURS[id]);
   const dressed = (breed, id, o = {}) => { const c = buildCat(breed, { [CATALOG.accessories[id].slot]: id }, o); animateCat(c, 'follow', 0, 0, false); c.updateMatrixWorld(true); return c; };
   const FLUFFY_NECK = [['persian'], ['mainecoon'], ['d2'], ['custom fluffy', { look: { ...DEFAULT_LOOK, fur: 'fluffy' } }]];
-  it.each(FLUFFY_NECK.flatMap(([b, o]) => NECK_ITEMS.map((id) => [b, id, o])))('%s: %s rests on the bib, not floating in front of it', (label, id, o) => {
+  rowsIt('every neck item: it rests on the bib, not floating in front of it', gridCover(FLUFFY_NECK.flatMap(([b, o]) => NECK_ITEMS.map((id) => [b, id, o])), { seed: 'catmodel-bib' }), (label, id, o) => {
     const ref = dressed('tabby', id), tabby = fitOf(ref, itemMeshes(ref, itemHexes(id)));
     const cat = o ? dressed('tabby', id, o) : dressed(label, id), fit = fitOf(cat, itemMeshes(cat, itemHexes(id)));
     expect(fit).toHaveLength(tabby.length);
@@ -906,7 +900,7 @@ describe('cat model: back items, neck items and collars on the new body (Task 8)
     const cat = buildCat('digit'); animateCat(cat, 'follow', 0, 0, false); cat.updateMatrixWorld(true);
     onChest(cat, itemMeshes(cat, [0xc8ccd4]));     // TAG_SILVER in model.js
   });
-  it.each(Object.keys(ACCESSORY_DELTA))('%s adds no more meshes than before the reshape', (id) => {
+  rowsIt('every row: adds no more meshes than before the reshape', Object.keys(ACCESSORY_DELTA), (id) => {
     const slot = CATALOG.accessories[id].slot;
     expect(meshCount(buildCat('tabby', { [slot]: id })) - meshCount(buildCat('tabby'))).toBeLessThanOrEqual(ACCESSORY_DELTA[id]);
   });
@@ -941,7 +935,7 @@ describe('cat model: the ruff is a small bib (body refinement, Task 6)', () => {
   const torusBox = new THREE.Box3().setFromBufferAttribute(new THREE.TorusGeometry(0.19, 0.075, 6, 12).rotateX(Math.PI / 2 - 0.35)
     .translate(0, 0.70 - 0.12, -0.40 + 0.10).attributes.position);
 
-  it.each(CASES)('%s: a small bib, not a life preserver', (_, args, s, simple) => {
+  rowsIt('every row: a small bib, not a life preserver', CASES, (_, args, s, simple) => {
     const vs = ruffVerts(build(args, simple));
     expect(vs.length).toBeGreaterThan(0);
     const box = new THREE.Box3().setFromPoints(vs);
@@ -974,7 +968,7 @@ describe('cat model: the ruff is a small bib (body refinement, Task 6)', () => {
   // The jaw fluff blends the base coat into the bib (R9: lerp(base, belly,
   // JAW_MIX)), kept within JAW_CAP of the belly in linear RGB.
   const dist = (a, b) => Math.hypot(a.r - b.r, a.g - b.g, a.b - b.b);
-  it.each(CASES)('%s: the bib is the belly colour, the jaw fluff the coat blended into it, capped', (label, args, s, simple) => {
+  rowsIt('every row: the bib is the belly colour, the jaw fluff the coat blended into it, capped', CASES, (label, args, s, simple) => {
     const g = ruffGeometry(s, simple), { bib, jaw, fringe } = g.userData.parts;
     const col = g.attributes.color;
     const colour = (i) => new THREE.Color(col.getX(i), col.getY(i), col.getZ(i));
@@ -1011,7 +1005,7 @@ describe('cat model: the ruff is a small bib (body refinement, Task 6)', () => {
   // A head dropping to sniff or nap passes over the bib: no ruff vertex that is
   // outside the skull stands above the mouth line in front of the skull centre
   // (the chin always overlaps the bib, as it overlapped the torus).
-  it.each(CASES.flatMap(([label, ...rest]) => ['sniff', 'nap'].map((st) => [label, st, ...rest])))('%s: a dropping head passes over it (%s)', (label, st, args, s, simple) => {
+  rowsIt('every row: a dropping head passes over it', CASES.flatMap(([label, ...rest]) => ['sniff', 'nap'].map((st) => [label, st, ...rest])), (label, st, args, s, simple) => {
     for (const t of [0, 0.6, 1.3, 2.2, 3.7]) {
       const cat = build(args, simple); animateCat(cat, st, t, 0, false); cat.updateMatrixWorld(true);
       const { head, underside } = cat.userData.parts, skull = head.children[0];
@@ -1038,7 +1032,7 @@ describe('cat model: the ruff is a small bib (body refinement, Task 6)', () => {
   // Measured: full 12, simple 10 (of 75). The floor leaves slack for
   // re-tessellation; 5 points must still show.
   const VISIBLE = { bib: 4, jaw: 4, fringe: 8 };
-  it.each(CASES)('%s: it shows outside the chest and the skull', (label, args, s, simple) => {
+  rowsIt('every row: it shows outside the chest and the skull', CASES, (label, args, s, simple) => {
     const cat = build(args, simple); animateCat(cat, 'follow', 0, 0, false); cat.updateMatrixWorld(true);
     const { underside, head } = cat.userData.parts, skull = head.children[0];
     const p = underside.geometry.attributes.position, [ra] = underside.userData.ranges.ruff, [ca, cz] = underside.userData.ranges.chest;
@@ -1092,7 +1086,7 @@ describe('cat model: the ruff is a small bib (body refinement, Task 6)', () => {
     }
     return n;
   };
-  it.each(CASES)('%s: five soft points along the bib\'s edge, their bases buried', (label, args, s, simple) => {
+  rowsIt('every row: five soft points along the bib\'s edge, their bases buried', CASES, (label, args, s, simple) => {
     const g = ruffGeometry(s, simple), p = g.attributes.position;
     const { BIB, AT, FRINGE } = RUFF;
     const bc = BIB.OFF.map((o, i) => AT[i] + o), br = BIB.SCALE.map((k) => k * BIB.R);
@@ -1261,7 +1255,7 @@ describe('cat model: the cat reads from behind (polish 1a, Task 5)', () => {
   };
 
   // polish-tails (2026-11-03): the Persian was the third breed here; it now
-  // has a plume, fullest at 40% of the tail (test/tailplume.test.js), so the
+  // has a plume, fullest at 40% of the tail (test/catmodel.test.js), so the
   // even taper is held on D2 instead (fluffy, but her tail is kept as signed
   // off) and the Persian's plume gets its own shape check below.
   it('the tail tapers evenly from root to a rounded tip: no bulb, no spike', () => {
@@ -1458,3 +1452,334 @@ describe('cat model: the cat reads from behind (polish 1a, Task 5)', () => {
     }
   });
 });
+
+// ---- Folded from test/tailplume.test.js (test diet step 5, docs/test-diet.md), whole. ----
+{
+// polish-tails (2026-11-03), Task 1: long-furred cats get a plume tail. The
+// Persian's and Maine Coon's tails were thin smooth tapers (rat tails); a
+// plume is thicker all along, widest around 40% of its length, and tapers to
+// a soft rounded tip. Other fluffy cats get half of it; short coats and D2
+// (signed off from photos) keep today's tail exactly.
+
+// Every link mesh is built in its pivot's frame, running along +z from the
+// pivot, so a vertex's radius about the link's own axis is hypot(x, y). The
+// tail's scale (TAIL.SCALE, then the cat's scale) is uniform, so ratios
+// between cats are the same in the cat frame divided by cat.scale.
+const linkGeo = (cat, i) => cat.userData.parts.tailPivots[i].children[0].geometry;
+const maxRadius = (geo, keep = () => true) => {
+  const p = geo.attributes.position;
+  let r = 0;
+  // 2026-11-15 (cat realism B7): the link's own tube and balls; the fur locks
+  // that follow them in the geometry (tufts.js) are not the tail's radius.
+  const count = geo.userData.tufts?.start ?? p.count;
+  for (let k = 0; k < count; k++) if (keep(p.getZ(k))) r = Math.max(r, Math.hypot(p.getX(k), p.getY(k)));
+  return r;
+};
+// the tip link's radius at its far end (the end ring and the tip ball's equator)
+const endRadius = (geo) => maxRadius(geo, (z) => Math.abs(z - TAIL.LINK) < 1e-6);
+const tailVerts = (cat) => cat.userData.parts.tailPivots.map((p) => Array.from(p.children[0].geometry.attributes.position.array));
+
+const BUILDS = [{ simple: false }, { simple: true }];
+
+describe('plume tails (polish-tails Task 1)', () => {
+  it('tailRadius: no plume is today\'s tailR; a full plume follows the PLUME knots', () => {
+    for (let k = 0; k <= 20; k++) {
+      const u = k / 20;
+      expect(tailRadius(u)).toBe(tailR(u));
+      expect(tailRadius(u, 0)).toBe(tailR(u));
+    }
+    PLUME.forEach((r, k) => expect(tailRadius(k / (PLUME.length - 1), 1)).toBeCloseTo(r, 12));
+    // widest around 40% of the length, and a soft tip narrower than the middle
+    const widest = PLUME.indexOf(Math.max(...PLUME)) / (PLUME.length - 1);
+    expect(widest).toBeGreaterThanOrEqual(0.3);
+    expect(widest).toBeLessThanOrEqual(0.5);
+    expect(PLUME[PLUME.length - 1]).toBeLessThan(0.5 * Math.max(...PLUME));
+  });
+
+  it('the Persian and Maine Coon tails are plumes: full in the middle, tapering to the tip', () => {
+    for (const opts of BUILDS) {
+      const tabby2 = maxRadius(linkGeo(buildCat('tabby', undefined, opts), 2));
+      for (const breed of ['persian', 'mainecoon']) {
+        const cat = buildCat(breed, undefined, opts);
+        const r2 = maxRadius(linkGeo(cat, 2));
+        expect(r2, `${breed} simple ${opts.simple}: link 2 vs tabby`).toBeGreaterThanOrEqual(1.6 * tabby2);
+        expect(endRadius(linkGeo(cat, 4)), `${breed} simple ${opts.simple}: tip end vs link 2`).toBeLessThanOrEqual(0.6 * r2);
+      }
+    }
+  }, 120_000);
+
+  it('the builder\'s long fur is plumed like the Persian; fluffy fur gets a plume in between', () => {
+    const r2 = (cat) => maxRadius(linkGeo(cat, 2));
+    const long = r2(buildCat('tabby', undefined, { style: lookToStyle({ ...DEFAULT_LOOK, fur: 'long' }) }));
+    const fluffy = r2(buildCat('tabby', undefined, { style: lookToStyle({ ...DEFAULT_LOOK, fur: 'fluffy' }) }));
+    const short = r2(buildCat('tabby', undefined, { style: lookToStyle({ ...DEFAULT_LOOK, fur: 'short' }) }));
+    expect(long).toBeCloseTo(r2(buildCat('persian')), 6);
+    expect(fluffy).toBeGreaterThan(short * 1.2);
+    expect(fluffy).toBeLessThan(long * 0.9);
+  }, 120_000);
+
+  // For tabby, digit and siamese this pins the default (no plume) only; the
+  // real guard on their old tail is catgolden.json, unchanged for them.
+  it('short-haired cats and D2 keep today\'s tail, vertex for vertex', () => {
+    expect(catStyle('d2').tailPlume).toBe(0);
+    for (const opts of BUILDS) for (const breed of ['tabby', 'd2', 'digit', 'siamese']) {
+      const plain = buildCat(breed, undefined, { ...opts, style: { ...catStyle(breed), tailPlume: 0 } });
+      expect(tailVerts(buildCat(breed, undefined, opts)), `${breed} simple ${opts.simple}`).toEqual(tailVerts(plain));
+    }
+  }, 120_000);
+
+  it('Hagrid ignores tailPlume (a hen has no plume)', () => {
+    const verts = (cat) => {
+      const out = [];
+      cat.userData.parts.tail.traverse((o) => { if (o.isMesh) out.push(Array.from(o.geometry.attributes.position.array)); });
+      return out;
+    };
+    expect(verts(buildCat('hagrid', undefined, { style: { tailPlume: 1 } }))).toEqual(verts(buildCat('hagrid')));
+  });
+});
+}
+
+// ---- Folded from test/glasses.test.js (test diet step 5, docs/test-diet.md), whole. ----
+{
+// polish-catlooks (2026-11-02), Task 3: glasses that read. Thick frames, a
+// faint tinted lens, a small white glint, fitted per head: forward on a cat,
+// out of the skull over each of Hagrid's side-set eyes, a bridge that arcs
+// over his beak's root.
+
+const BARE = { collar: null, head: null, face: null, neck: null, body: null, back: null, feet: null };
+const PARTS = ['frames', 'lenses', 'glints'];
+
+const headOf = (breed, face) => buildCat(breed, { ...BARE, face }).userData.parts.head;
+const partsOf = (head) => Object.fromEntries(PARTS.map((k) => [k, head.children.find((o) => o.userData.glassesPart === k)]));
+
+// A mesh's vertices in head space (glasses parts hang straight off the head).
+function verts(mesh, range) {
+  mesh.updateMatrix();
+  const p = mesh.geometry.attributes.position, out = [];
+  const [s, n] = range ?? [0, p.count];
+  for (let i = s; i < s + n; i++) out.push(new THREE.Vector3().fromBufferAttribute(p, i).applyMatrix4(mesh.matrix));
+  return out;
+}
+// Welded (deduplicated) points, so a torus's seam rows do not bias a mean.
+function weld(pts) {
+  const m = new Map();
+  for (const v of pts) m.set(v.toArray().map((x) => x.toFixed(5)).join(','), v);
+  return [...m.values()];
+}
+const mean = (pts) => pts.reduce((a, v) => a.add(v), new THREE.Vector3()).multiplyScalar(1 / pts.length);
+// The plane normal of a ring of points: the covariance's least eigenvector
+// (power iteration on trace·I − C).
+function ringAxis(pts) {
+  const c = mean(pts), C = [[0, 0, 0], [0, 0, 0], [0, 0, 0]];
+  for (const v of pts) {
+    const d = v.clone().sub(c).toArray();
+    for (let i = 0; i < 3; i++) for (let j = 0; j < 3; j++) C[i][j] += d[i] * d[j];
+  }
+  const tr = C[0][0] + C[1][1] + C[2][2];
+  let a = new THREE.Vector3(0.3, 0.2, 0.9).normalize();
+  for (let k = 0; k < 200; k++) {
+    const x = a.toArray();
+    const y = [0, 1, 2].map((i) => tr * x[i] - (C[i][0] * x[0] + C[i][1] * x[1] + C[i][2] * x[2]));
+    a = new THREE.Vector3(...y).normalize();
+  }
+  return a;
+}
+// How far a point sits inside an origin-centred ellipsoid (0 when outside).
+function depthIn(v, [ax, ay, az], c = [0, 0, 0]) {
+  const d = v.clone().sub(new THREE.Vector3(...c));
+  const f = Math.hypot(d.x / ax, d.y / ay, d.z / az);
+  return f >= 1 ? 0 : d.length() * (1 / f - 1);
+}
+const henNormal = (side) => {
+  const [ax, ay, az] = HEN_SKULL;
+  return new THREE.Vector3(side * 0.09 / (ax * ax), 0.03 / (ay * ay), -0.1 / (az * az)).normalize();
+};
+// Inside a closed mesh: odd crossings along two directions.
+function insideMesh(mesh, p) {
+  const rc = new THREE.Raycaster();
+  return [new THREE.Vector3(0, 1, 0), new THREE.Vector3(0.3, 0.2, -1).normalize()].every((dir) => {
+    rc.set(p, dir);
+    return rc.intersectObject(mesh, false).length % 2 === 1;
+  });
+}
+
+describe('glasses that read (polish-catlooks Task 3)', () => {
+  it('glasses are three meshes on a cat and on Hagrid', () => {
+    for (const breed of ['tabby', 'hagrid']) {
+      const bare = meshCount(buildCat(breed, BARE));
+      for (const face of ['glasses', 'sunglasses']) {
+        expect([breed, face, meshCount(buildCat(breed, { ...BARE, face })) - bare]).toEqual([breed, face, 3]);
+        const parts = partsOf(headOf(breed, face));
+        for (const k of PARTS) expect([breed, face, k, !!parts[k]?.isMesh]).toEqual([breed, face, k, true]);
+      }
+    }
+    // the builder on its own: exactly three meshes for either kind
+    for (const kind of ['glasses', 'sunglasses']) for (const spec of [GLASSES.cat, GLASSES.hen]) {
+      expect(buildGlasses(kind, spec).length).toBe(3);
+    }
+  });
+
+  it('the frames are thick enough to read', () => {
+    for (const [breed, spec, minTube] of [['tabby', GLASSES.cat, 0.009], ['hagrid', GLASSES.hen, 0.007]]) {
+      const { frames } = partsOf(headOf(breed, 'glasses'));
+      const ud = frames.geometry.userData;
+      expect(ud.tube).toBeGreaterThanOrEqual(minTube);
+      expect(ud.ringR).toBe(spec.ringR);
+      // measured: each rim's ring radius off its own vertices
+      for (const range of ud.ranges.rims) {
+        const pts = weld(verts(frames, range)), c = mean(pts), a = ringAxis(pts);
+        const radial = pts.map((v) => { const d = v.clone().sub(c); return d.sub(a.clone().multiplyScalar(d.dot(a))).length(); });
+        const lo = Math.min(...radial), hi = Math.max(...radial);
+        expect((lo + hi) / 2).toBeCloseTo(spec.ringR, 3);
+        expect((hi - lo) / 2).toBeGreaterThanOrEqual(minTube * 0.95); // the tube really is that thick
+      }
+    }
+    // the brief said 0.034; measured, the cat's eye (0.036 wide, 0.041 tall)
+    // showed past a 0.034 rim at the three-quarter view, so 0.038
+    expect(GLASSES.cat.ringR).toBe(0.038);
+    expect(GLASSES.hen.ringR).toBeCloseTo(0.022 + 0.012, 10);
+  });
+
+  it('the monocle rim is as thick as the glasses on a cat', () => {
+    const head = headOf('tabby', 'monocle');
+    const rim = head.children.find((o) => o.isMesh && o.geometry.type === 'TorusGeometry');
+    expect(rim.geometry.parameters.tube).toBeGreaterThanOrEqual(GLASSES.cat.tube);
+  });
+
+  it('Hagrid\'s rims sit over his eyes, facing out of the skull', () => {
+    const { frames, lenses, glints } = partsOf(headOf('hagrid', 'glasses'));
+    const { ranges } = frames.geometry.userData;
+    const lift = GLASSES.hen.lift;
+    const got = ranges.rims.map((range) => {
+      const pts = weld(verts(frames, range));
+      return { c: mean(pts), a: ringAxis(pts) };
+    });
+    for (const side of [-1, 1]) {
+      const n = henNormal(side);
+      const want = new THREE.Vector3(side * 0.09, 0.03, -0.1).addScaledVector(n, lift);
+      const rim = got.find((r) => Math.sign(r.c.x) === side);
+      expect(rim.c.distanceTo(want)).toBeLessThanOrEqual(0.006);
+      expect(Math.acos(Math.min(1, Math.abs(rim.a.dot(n))))).toBeLessThanOrEqual(0.15);
+    }
+    // nothing of the glasses (rims, bridge, lenses, glints) inside the skull
+    for (const m of [frames, lenses, glints]) {
+      const deepest = Math.max(...verts(m).map((v) => depthIn(v, HEN_SKULL)));
+      expect(deepest).toBeLessThanOrEqual(0.001);
+    }
+    // the bridge arcs over the beak's root: none of it inside the beak, and
+    // its lowest point (with its tube) clear of the beak's top there
+    const beak = new THREE.Mesh(henBeakGeometry(), new THREE.MeshBasicMaterial({ side: THREE.DoubleSide }));
+    const bridge = verts(frames, ranges.bridge);
+    expect(bridge.filter((v) => insideMesh(beak, v)).map((v) => v.toArray())).toEqual([]);
+    const beakPts = verts(beak);
+    const closest = Math.min(...bridge.map((v) => Math.min(...beakPts.map((b) => b.distanceTo(v)))));
+    expect(closest).toBeGreaterThan(0.004);
+  });
+
+  it('a cat\'s frames clear the skull and the muzzle', () => {
+    const { frames, lenses, glints } = partsOf(headOf('tabby', 'glasses'));
+    const skull = SKULL.SCALE.map((s) => SKULL.R * s);
+    for (const m of [frames, lenses, glints]) {
+      const vs = verts(m);
+      expect(Math.max(...vs.map((v) => depthIn(v, skull)))).toBeLessThanOrEqual(0.001);
+      expect(Math.max(...vs.map((v) => depthIn(v, [0.09 * 1.25, 0.09 * 0.75, 0.09 * 0.9], [0, -0.06, -0.16])))).toBeLessThanOrEqual(0.001);
+    }
+  });
+
+  it('the lens is a faint tint that never hides the eye', () => {
+    for (const breed of ['tabby', 'hagrid']) {
+      const head = headOf(breed, 'glasses');
+      const { lenses, glints } = partsOf(head);
+      const m = lenses.material;
+      expect(m.transparent).toBe(true);
+      expect(m.opacity).toBeGreaterThanOrEqual(0.25);
+      expect(m.opacity).toBeLessThanOrEqual(0.35);
+      expect(m.depthWrite).toBe(false);
+      expect(m.color.getHex()).toBe(0xbfd8e8);
+      // the glint: small, white, and in front of the lens
+      expect(glints.material.color.getHex()).toBe(0xffffff);
+      expect(glints.geometry.attributes.position.count).toBeLessThanOrEqual(2 * 7 * 5);
+    }
+    // cat: along each rim's facing (forward, turned out by its yaw), the lens
+    // is beyond the eye's front, pupil and shine included
+    {
+      const head = headOf('tabby', 'glasses');
+      const { lenses } = partsOf(head);
+      const yaw = GLASSES.cat.yaw;
+      for (const side of [-1, 1]) {
+        const c = new THREE.Vector3(side * 0.083, 0.03, -0.17), n = new THREE.Vector3(side * Math.sin(yaw), 0, -Math.cos(yaw));
+        // 2026-11-15, realism 3 (owner's picks: soft eyes, shell ears): the eye, pupil and shine by their tags (they were found by the ball eye's fixed positions)
+        const eyeParts = head.children.filter((o) => o.isMesh && (o.userData.eye || o.userData.pupil || o.userData.shine) && Math.sign(o.position.x) === side);
+        expect(eyeParts.length).toBe(3);
+        const eyeFront = Math.max(...eyeParts.flatMap((o) => verts(o).map((v) => v.clone().sub(c).dot(n))));
+        const lensBack = Math.min(...verts(lenses).filter((v) => Math.sign(v.x) === side).map((v) => v.clone().sub(c).dot(n)));
+        expect(lensBack).toBeGreaterThan(eyeFront);
+      }
+    }
+    // Hagrid: along each eye's skull normal, the lens is beyond the eye's front
+    {
+      const head = headOf('hagrid', 'glasses');
+      const { lenses } = partsOf(head);
+      for (const side of [-1, 1]) {
+        const c = new THREE.Vector3(side * 0.09, 0.03, -0.1), n = henNormal(side);
+        const eye = head.children.find((o) => o.isMesh && !o.userData.glassesPart && o.position.distanceTo(c) < 1e-9);
+        const eyeFront = Math.max(...verts(eye).map((v) => v.clone().sub(c).dot(n)));
+        const lens = verts(lenses).filter((v) => Math.sign(v.x) === side);
+        const lensBack = Math.min(...lens.map((v) => v.clone().sub(c).dot(n)));
+        expect(lensBack).toBeGreaterThan(eyeFront);
+      }
+    }
+  });
+
+  it('no part casts a shadow', () => {
+    for (const breed of ['tabby', 'hagrid']) for (const face of ['glasses', 'sunglasses']) {
+      for (const m of Object.values(partsOf(headOf(breed, face)))) {
+        expect([breed, face, m.userData.glassesPart, m.castShadow, m.userData.noCast]).toEqual([breed, face, m.userData.glassesPart, false, true]);
+      }
+    }
+  });
+});
+
+// Found outfits step 2, Task 4: the Heart-shaped Glasses (src/cat/foundface.js).
+describe('the heart glasses', () => {
+  const lensesOn = (cat) => {
+    const head = cat.userData.parts.head;
+    const mesh = head.children.find((o) => o.isMesh && o.userData.foundWear === 'heartglasses' && o.userData.heartPart === 'lenses');
+    return { head, mesh };
+  };
+  const centreOf = (mesh, side) => {
+    const pts = verts(mesh).filter((v) => Math.sign(v.x) === side);
+    const b = new THREE.Box3().setFromPoints(pts);
+    return b.getCenter(new THREE.Vector3());
+  };
+
+  it('sit at eye level on every preset, both lenses in front of the eyes', () => {
+    for (const breed of PRESETS) {
+      const cat = buildCat(breed, { ...BARE, face: 'heartglasses' });
+      const { head, mesh } = lensesOn(cat);
+      expect(mesh, breed).toBeTruthy();
+      const found = head.children.filter((o) => o.isMesh && o.userData.foundWear === 'heartglasses');
+      expect(found.length, breed).toBe(2);
+      for (const side of [-1, 1]) {
+        const eyes = head.children.filter((o) => o.isMesh && o.userData.eye && Math.sign(o.position.x) === side);
+        expect(eyes.length, breed).toBe(1);
+        const eye = eyes[0].position, lens = centreOf(mesh, side);
+        expect(Math.abs(lens.y - eye.y), `${breed} ${side} y`).toBeLessThanOrEqual(0.02);
+        expect(lens.z, `${breed} ${side} z`).toBeLessThan(eye.z);
+      }
+    }
+  });
+
+  it('on Hagrid they sit in front of his eyes too', () => {
+    const { head, mesh } = lensesOn(buildCat('hagrid', { ...BARE, face: 'heartglasses' }));
+    expect(mesh).toBeTruthy();
+    expect(head.children.filter((o) => o.isMesh && o.userData.foundWear === 'heartglasses').length).toBe(2);
+    for (const side of [-1, 1]) {
+      const c = new THREE.Vector3(side * 0.09, 0.03, -0.1), n = henNormal(side);
+      const lens = centreOf(mesh, side);
+      expect(Math.abs(lens.y - c.y)).toBeLessThanOrEqual(0.02);
+      expect(lens.clone().sub(c).dot(n)).toBeGreaterThan(0);
+    }
+  });
+});
+}

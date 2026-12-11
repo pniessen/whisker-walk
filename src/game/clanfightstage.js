@@ -35,30 +35,31 @@ const SLASH_TOWARD = 0.25; // m from the scratched cat toward the scratcher
 const SLASH_UP = 0.55;     // of the scratched cat's standing top
 const SLASH_Y = 0.35;      // m, when its top is unknown
 
-export const smooth = (u) => u * u * (3 - 2 * u);
-export const clamp01 = (u) => Math.max(0, Math.min(1, u));
-export const yawToward = (x, z, tx, tz) => Math.atan2(tx - x, tz - z) + Math.PI;
+export const smooth = (/** @type {number} */ u) => u * u * (3 - 2 * u);
+export const clamp01 = (/** @type {number} */ u) => Math.max(0, Math.min(1, u));
+export const yawToward = (/** @type {number} */ x, /** @type {number} */ z, /** @type {number} */ tx, /** @type {number} */ tz) => Math.atan2(tx - x, tz - z) + Math.PI;
 
 /**
  * The staging for one controller. `c` reads its live state (getters; `act` is
  * also written here, as the beat begins) and carries the fixed parts.
  * @param {Object} c
  */
-export function createStager(c) {
+export function createStager(/** @type {import('../types/gamefights.js').StagerCtx} */ c) {
   const { intruders, fx, audio, actions, scars, reducedMotion, ground, T, onMyLevel, onLevelOf } = c;
+  const flow = /** @type {{ flow?: typeof import('../ui/flowfightui.js').FLOW }} */ (c).flow; // ?flow=1 only
   const answerTime = reducedMotion ? ANSWER_TIME_REDUCED : ANSWER_TIME;
   const tumbleTime = reducedMotion ? TIMING.tumbleReduced : TIMING.tumble;
   // A round's blow lands, once a round in either staging: the thump, and a
   // 'fight:hit' for the sharper tap of a hit (src/haptics.js, wired in
   // main.js). `mine` is whether my cat landed it; taking one buzzes too.
   // Local only: nothing here goes on the wire.
-  function blowLands(mine) {
+  function blowLands(/** @type {unknown} */ mine) {
     audio.landThump();
     bus.emit('fight:hit', { mine: !!mine });
   }
 
   // Where both cats stand and how they look this frame.
-  function stagePoses(s) {
+  function stagePoses(/** @type {import('../types/clanfight.js').FightSession} */ s) {
     if (actions) { stageActions(s); return; }
     const cat = s.cat.position;
     let nx = c.spot.x - c.foeAt.x;
@@ -77,7 +78,7 @@ export function createStager(c) {
       myPose = 'cross';
       itPose = 'cross';
     } else if (ph === 'clue') {
-      itPose = CLUES[c.fight.move].pose;
+      itPose = CLUES[/** @type {keyof typeof CLUES} */ (c.fight.move)].pose;
       if (c.fight.move === 'charge') {
         const k = smooth(clamp01(/** @type {NonNullable<typeof c.act>} */ (c.act).t / BACKUP_TIME)) * BACKUP_EASE;
         it = { x: c.foeAt.x - nx * k, z: c.foeAt.z - nz * k };
@@ -178,6 +179,7 @@ export function createStager(c) {
   // The intruder's staging, handed to intruders.stage every frame: one object.
   const itStage = { pose: 'cross', x: 0, z: 0, y: 0, face: /** @type {{ x: number, z: number } | null} */ (null), pitch: 0, roll: 0 };
 
+  /** @param {ReturnType<typeof makeFrame>} f @param {string} pose */
   function still(f, pose, along = 0) {
     f.along = along; f.side = 0; f.lift = 0; f.pitch = 0; f.roll = 0;
     f.pose = pose; f.slash = false; f.dust = false;
@@ -191,6 +193,7 @@ export function createStager(c) {
   // pitch or a roll. Nor is a spot off that cat's anchor's level (Gorge part 1,
   // R11); `y` stays a lift above the ground (avatar.js and intruders.place()
   // add the ground under the spot).
+  /** @param {ReturnType<typeof makeFrame>} f @param {import('../types/gamefights.js').FightDims} d @param {import('../types/render.js').XZ} at @param {number} fx @param {number} fz @param {import('../types/gamefights.js').FightPlaced} out */
   function placeOn(f, d, at, fx, fz, out) {
     placeFrame(f, d, placed);
     out.x = at.x + fx * placed.dAlong - fz * placed.dSide;
@@ -206,7 +209,7 @@ export function createStager(c) {
     return out;
   }
 
-  function stageActions(s) {
+  function stageActions(/** @type {import('../types/clanfight.js').FightSession} */ s) {
     const cat = s.cat.position;
     let nx = c.spot.x - c.foeAt.x;
     let nz = c.spot.z - c.foeAt.z;
@@ -219,20 +222,22 @@ export function createStager(c) {
     let u = 0;
     cues.slash = 0;
     cues.dust = 0;
-    if (ph === 'squareOff' || ph === 'beat') {
+    const carried = !!(/** @type {{ act?: { carry?: boolean } | null }} */ (c).act?.carry); // ?flow=1: the reply's end runs into the beat
+    if (ph === 'squareOff' || (ph === 'beat' && !carried)) {
       // R9: the beat by round number (the square-off is beat 0, the arch).
       if (ph === 'beat' && c.act?.kind !== 'beat') {
         c.act = { kind: 'beat', t: 0, beat: beatFor(c.fight.round) };
         if (c.act.beat === 0) audio.hiss();
       }
-      const len = ph === 'squareOff' ? TIMING.squareOff : BEAT_TIME;
+      const len = ph === 'squareOff' ? TIMING.squareOff : flow?.beatTime ?? BEAT_TIME;
       mine = its = beatFrame(c.act?.beat ?? 0, clamp01((c.act?.t ?? 0) / len), fb);
     } else if (ph === 'clue') {
       // Today's clue: it shows its move, I wait. The only clue poses (R21).
       still(fm, NEUTRAL_POSE);
       const t = c.act?.kind === 'clue' ? c.act.t : 0;
-      still(fi, CLUES[c.fight.move].pose, c.fight.move === 'charge' ? -smooth(clamp01(t / BACKUP_TIME)) * BACKUP_EASE : 0);
-    } else if (ph === 'tumble' && c.act?.kind === 'round') {
+      still(fi, CLUES[/** @type {keyof typeof CLUES} */ (c.fight.move)].pose, c.fight.move === 'charge' ? -smooth(clamp01(t / BACKUP_TIME)) * BACKUP_EASE : 0);
+      flow?.tell(fi, /** @type {{ fight: { move: string } }} */ (c).fight.move, t, reducedMotion, BACKUP_EASE); // ?flow=1: the clue made bolder in its body
+    } else if ((ph === 'tumble' || carried) && c.act?.kind === 'round') {
       r = /** @type {import('../types/clanfight.js').RoundBeat} */ (c.act);
       if (r.t < preludeTime) {
         // Today's answer poses (and its move landing), home again at the end.
@@ -293,7 +298,7 @@ export function createStager(c) {
       const mx = (me.x + it.x) / 2, mz = (me.z + it.z) / 2;
       fx.burst({ x: mx, y: T ? T.y(mx, mz) + 0.2 : 0.2, z: mz }, DUST, reducedMotion ? 8 : 14);
     }
-    if (!r.thumped && u >= (reducedMotion ? 0 : THUMP_AT[kind] ?? 0)) {
+    if (!r.thumped && u >= (reducedMotion ? 0 : THUMP_AT[/** @type {keyof typeof THUMP_AT} */ (kind)] ?? 0)) {
       r.thumped = true;
       blowLands(r.won);
     }

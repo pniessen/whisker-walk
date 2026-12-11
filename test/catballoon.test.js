@@ -1,9 +1,11 @@
+import { eachRow } from './helpers/eachrow.js';
 import { describe, it, expect } from 'vitest';
 import * as THREE from 'three';
 import { buildCat } from '../src/cat/model.js';
 import { animateCat } from '../src/cat/animator.js';
 import { PRESETS, STATES } from './helpers/catfingerprint.js';
 import { ready, firstHitRaycaster } from './helpers/bvh.js';
+import { grid, cover } from './helpers/grid.js';
 
 // polish-pose Task 3 (2026-11-02, ruling P3): balloons float upright in every
 // pose. Sitting, the single balloon and the bunch rode the tipped torso and
@@ -20,7 +22,8 @@ const BREEDS = PRESETS.filter((b) => b !== 'hagrid');
 const KITS = ['balloon', 'balloonbunch', 'tailballoon', 'kitetailribbon', 'candyflosspuff']; // tailballoon: the Fairground's prize, tied on at the root of the tail
 const PIECES = { balloon: 3, balloonbunch: 6, tailballoon: 4, kitetailribbon: 2, candyflosspuff: 2 };   // the ribbon: string + one mesh of four bows; the puff: stick + cloud
 const STRINGS = { balloon: 1, balloonbunch: 3, tailballoon: 1, kitetailribbon: 1, candyflosspuff: 1 };
-const CASES = BREEDS.flatMap((b) => [false, true].flatMap((simple) => KITS.map((k) => [b, simple, k])));
+const ALL_CASES = BREEDS.flatMap((b) => [false, true].flatMap((simple) => KITS.map((k) => [b, simple, k])));
+const CASES = grid(ALL_CASES, { keep: [ALL_CASES[0], ALL_CASES[ALL_CASES.length - 1], ...cover(ALL_CASES)], sample: 3, seed: 'catballoon' }); // PRs: the edges, every breed, both builds, every state once, plus a seeded sample; WW_TEST_GRID=full runs all
 const BARE = { collar: null, head: null, face: null, neck: null, feet: null, body: null };
 const kitCat = (b, simple, back) => buildCat(b, { ...BARE, back }, { simple });
 const pieces = (cat) => cat.children.filter((c) => c.userData.float);
@@ -68,7 +71,7 @@ function inside(cat, part, P, box = boxOf(cat, part)) {
 }
 
 describe('balloons float upright in every pose (polish-pose Task 3)', () => {
-  it.each(CASES)('%s (simple %s) %s: tagged to float, not to ride', (b, simple, back) => {
+  it('every breed, build and balloon: tagged to float, not to ride', () => eachRow(CASES, (c) => c.join(' '), ([b, simple, back]) => {
     const cat = kitCat(b, simple, back);
     const bare = buildCat(b, { ...BARE, back: null }, { simple });
     const ps = pieces(cat);
@@ -78,18 +81,18 @@ describe('balloons float upright in every pose (polish-pose Task 3)', () => {
       expect(p.userData.float.tie).toHaveLength(3);
     }
     expect(ps.filter((p) => p.userData.span)).toHaveLength(STRINGS[back]);
-  });
+  }), 300000);
 
-  it.each(CASES)('%s (simple %s) %s: standing still, every piece is exactly as built', (b, simple, back) => {
+  it('every breed, build and balloon: standing still, every piece is exactly as built', () => eachRow(CASES, (c) => c.join(' '), ([b, simple, back]) => {
     const built = transforms(kitCat(b, simple, back));
     const cat = kitCat(b, simple, back);
     for (const t of TIMES) {
       animateCat(cat, 'follow', t, 0, false);
       expect(transforms(cat), `follow t ${t}`).toEqual(built);
     }
-  });
+  }), 300000);
 
-  it.each(CASES)('%s (simple %s) %s: in every pose the balloons stand upright over the carried tie, the strings rising from it', (b, simple, back) => {
+  it('every breed, build and balloon: in every pose the balloons stand upright over the carried tie, the strings rising from it', () => eachRow(CASES, (c) => c.join(' '), ([b, simple, back]) => {
     const builtCat = kitCat(b, simple, back);
     const builtPieces = pieces(builtCat);
     const cat = kitCat(b, simple, back);
@@ -129,13 +132,13 @@ describe('balloons float upright in every pose (polish-pose Task 3)', () => {
         expect(pieces(cat).filter(isKnot).length).toBe({ balloon: 1, balloonbunch: 0, tailballoon: 1, kitetailribbon: 0, candyflosspuff: 0 }[back]);
       }
     }
-  }, 30_000);
+  }), 300000);
 
   // Walking (follow and stalk at speed 1.5): the walk bobs and rolls the
   // body, and the tie rides it, so every balloon and knot still stands as
   // built and every string runs from the carried tie upward (reviewer's
   // measure: the foot within 7.1 mm of the tie, up.y at least 0.71).
-  it.each(CASES)('%s (simple %s) %s: walking, the balloons stay upright and the strings tied', (b, simple, back) => {
+  it('every breed, build and balloon: walking, the balloons stay upright and the strings tied', () => eachRow(CASES, (c) => c.join(' '), ([b, simple, back]) => {
     const builtPieces = pieces(kitCat(b, simple, back));
     const cat = kitCat(b, simple, back);
     for (const state of ['follow', 'stalk']) {
@@ -155,9 +158,9 @@ describe('balloons float upright in every pose (polish-pose Task 3)', () => {
         });
       }
     }
-  });
+  }), 300000);
 
-  it.each(CASES)('%s (simple %s) %s: leaving a sit or a nap puts every piece back as a fresh follow has it', (b, simple, back) => {
+  it('every breed, build and balloon: leaving a sit or a nap puts every piece back as a fresh follow has it', () => eachRow(CASES, (c) => c.join(' '), ([b, simple, back]) => {
     for (const state of ['requestPet', 'perch', 'nap']) {
       const cat = kitCat(b, simple, back);
       animateCat(cat, state, 1.3, 0, false);
@@ -166,7 +169,7 @@ describe('balloons float upright in every pose (polish-pose Task 3)', () => {
       animateCat(fresh, 'follow', 2.2, 0, false);
       expect(transforms(cat), `${state} → follow`).toEqual(transforms(fresh));
     }
-  });
+  }), 300000);
 
   it('Hagrid shows no balloon', () => {
     for (const back of KITS) {

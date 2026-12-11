@@ -1,6 +1,9 @@
 // Sniff out (job sets B3.4; spec 4.4): the scent mark, the trail that shows near her (further for a keen nose), the hidden thing, walking off, the pay;
 // and in every place, that a trail can be laid to somewhere she can walk to.
-import { describe, it, expect, beforeAll } from 'vitest';
+import { eachRow } from './helpers/eachrow.js';
+import { describe, it, expect, beforeEach } from 'vitest';
+import { setCuesForced } from '../src/cues.js';
+beforeEach(() => setCuesForced(false)); // the off path: these tests are about ?cues=0
 import * as THREE from 'three';
 import { stubCanvasDocument } from './helpers/canvas.js';
 
@@ -90,16 +93,12 @@ describe('the trail', () => {
   });
 });
 
-describe.each(JOB_PLACES.filter((p) => errandsFor(p).includes('sniff')))('the trails of %s', (place) => {
-  /** @type {any} */ let area;
-  /** @type {any} */ let walk;
-  beforeAll(async () => {
+describe('the trails of every sniff place', () => {
+  const PLACES = JOB_PLACES.filter((p) => errandsFor(p).includes('sniff'));
+  it('lead somewhere she can walk to, round the walls and the water', () => eachRow(PLACES, String, async (place) => {
     const pack = await AREA_LOADERS[place]();
-    area = pack.world.build(new THREE.Scene(), { wind: null, gateEnds: [] });
-    walk = flood(area);
-  }, 120_000);
-
-  it('lead somewhere she can walk to, round the walls and the water', () => {
+    const area = pack.world.build(new THREE.Scene(), { wind: null, gateEnds: [] });
+    const walk = flood(area);
     const spot = ERRAND_SPOTS[place].sniff;
     const targets = sniffTargets(spot, area);
     expect(targets.length).toBeGreaterThan(0);
@@ -111,5 +110,5 @@ describe.each(JOB_PLACES.filter((p) => errandsFor(p).includes('sniff')))('the tr
       const open = prints.filter((p) => isWadeableAt(area, p.x, p.z)).length;
       expect(open / prints.length, `${at}: prints in walls`).toBeGreaterThan(0.9);
     }
-  }, 60_000);
+  }), 600_000);
 });
