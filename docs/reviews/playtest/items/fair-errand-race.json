@@ -121,6 +121,43 @@
     "WrongDocumentError: The root document of this element is not valid for pointer lock."
    ],
    "error": null
+  },
+  {
+   "n": 5,
+   "date": "2026-12-11",
+   "wish": "Zoomies race",
+   "result": "stuck",
+   "stuck": [
+    1
+   ],
+   "why": "",
+   "done": false,
+   "actions": 125,
+   "steps": [
+    {
+     "step": 0,
+     "kind": "find",
+     "result": "confused",
+     "actions": 45
+    }
+   ],
+   "barriers": [
+    {
+     "step": 1,
+     "kind": "errand",
+     "meant": null,
+     "think": "check distance to marker",
+     "see": "moving",
+     "screen": "WORDS ON THE SCREEN:\n- 731\n- The Fairground\n- ✓ Say hello to 3 cats — 3/3\n- ○ Play with a yarn ball\n- The yarn ball is by the prize stall. Bat it 4 times.\n- ○ Pick up 2 treasures — 0/2\n- ←↑↓→/WASD move · Space jump · E do it · V meow · C photo · Esc pause\n- 🦘\n- 🌊\n- 👃\n- 🐱\n\nSOUNDS SINCE YOUR LAST TURN:\n- wind rushing past\n- a hen clucks",
+     "tries": "hold w 2, hold s 4, hold s 4, turn left 90, hold w 3, press e, hold w 3, hold s 4, turn right 90, hold w 4",
+     "picture": "fair-errand-race-step2-wish.jpg",
+     "gate": [],
+     "holding": null,
+     "otherJob": null
+    }
+   ],
+   "pageErrors": [],
+   "error": null
   }
  ]
 }
