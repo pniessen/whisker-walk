@@ -1,0 +1,15 @@
+<!doctype html>
+<meta charset="utf-8">
+<title>Red rock desert picture sheet (throwaway)</title>
+<style>
+  html, body { margin: 0; background: #1d1412; }
+  #g { display: grid; grid-template-columns: 960px 960px; gap: 8px; }
+  img { width: 960px; height: 540px; display: block; }
+</style>
+<div id="g"><img src="plan.png" alt=""><img src="wash.png" alt=""><img src="fins.png" alt=""><img src="frame.png" alt=""></div>
+<script type="module">
+  // The four mock-ups on one sheet (shoot index.html first): record-page.mjs --size 1928x1088 --shots sheet.
+  window.__shot = (name) => name;
+  await Promise.all([...document.images].map((i) => i.decode()));
+  window.__ready = true;
+</script>
