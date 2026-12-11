@@ -53,30 +53,34 @@ export const clampThrottle = (throttle, limits) => (limits?.maxThrottle ? Math.m
 
 // Lanes after the machine's state is known (gpu rev 2, "Ops changes"):
 //   no Wayland session -> lane C only; a locked or blank screen (displayAsleep) -> lane C only, with a RED note; a missing render node -> its jobs go to the other hardware lane;
-//   no Safari -> lane W folds into R.   Returns { lanes: [{...lane, share}], notes: [text] }
+//   no Safari -> lane W folds into R.   Returns { lanes: [{...lane, share}], notes: [text], lost: [{lane, why}] }
+//   `lost` names the hardware lanes a fault took away (not the Safari fold): the report still asks for those.
 export function adaptLanes(box, { wayland = true, renderD128 = true, renderD129 = true, safari = false, displayAsleep = false } = {}) {
   let lanes = box.lanes.map((l) => ({ ...l }));
   const notes = [];
+  const lost = [];
+  const drop = (gone, why) => lost.push(...gone.map((l) => ({ lane: l.lane, why })));
   const give = (from, to) => { const t = lanes.find((l) => l.lane === to); if (t) t.share += from.share; };
   if (box.kind === 'dell') {
     const hw = (l) => l.gpu === 'intel' || l.gpu === 'amd';
     if (displayAsleep) {
       // a locked or blanked session stops a headed Chrome's frames: no hardware lane can play tonight (we never unlock it)
       const c = lanes.find((l) => l.lane === 'C');
+      drop(lanes.filter(hw), 'the display was asleep');
       lanes = c ? [{ ...c, share: 100 }] : [];
       notes.push('RED: the display is asleep (locked or blank screen): headed Chrome cannot draw, so the night ran the software lane (C) only. Unlock the desktop by hand and turn off the lock and screen blanking for soak nights. If the cause is no monitor, plug in a monitor or an HDMI dummy plug: a headed Chrome never starts without an output.');
     } else if (!wayland || (!renderD128 && !renderD129)) {
       const c = lanes.find((l) => l.lane === 'C');
+      drop(lanes.filter(hw), !wayland ? 'no Wayland session' : 'no render node was readable');
       lanes = c ? [{ ...c, share: 100 }] : [];
       notes.push(!wayland ? 'No Wayland session: the night ran the software lane (C) only.' : 'Neither render node is readable: the night ran the software lane (C) only.');
     } else {
-      if (!renderD128) { const gone = lanes.filter((l) => l.gpu === 'intel'); gone.forEach((l) => give(l, 'A')); lanes = lanes.filter((l) => !gone.includes(l)); notes.push('renderD128 (Intel) is missing: lane I jobs moved to lane A.'); }
-      if (!renderD129) { const gone = lanes.filter((l) => l.gpu === 'amd'); const target = lanes.find((l) => l.gpu === 'intel'); gone.forEach((l) => { if (target) target.share += l.share; }); lanes = lanes.filter((l) => !gone.includes(l)); notes.push('renderD129 (AMD) is missing: lanes A and V moved to lane I.'); }
-      void hw;
+      if (!renderD128) { const gone = lanes.filter((l) => l.gpu === 'intel'); gone.forEach((l) => give(l, 'A')); drop(gone, 'renderD128 was missing'); lanes = lanes.filter((l) => !gone.includes(l)); notes.push('renderD128 (Intel) is missing: lane I jobs moved to lane A.'); }
+      if (!renderD129) { const gone = lanes.filter((l) => l.gpu === 'amd'); const target = lanes.find((l) => l.gpu === 'intel'); gone.forEach((l) => { if (target) target.share += l.share; }); drop(gone, 'renderD129 was missing'); lanes = lanes.filter((l) => !gone.includes(l)); notes.push('renderD129 (AMD) is missing: lanes A and V moved to lane I.'); }
     }
   } else if (box.kind === 'mac' && !safari) {
     const w = lanes.find((l) => l.browser === 'safari');
     if (w) { give(w, 'R'); lanes = lanes.filter((l) => l !== w); notes.push('Safari is not available: all minutes went to Chrome (lane R).'); }
   }
-  return { lanes, notes };
+  return { lanes, notes, lost };
 }

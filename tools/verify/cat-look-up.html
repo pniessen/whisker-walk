@@ -1,0 +1,114 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<title>Cat looks up strips</title>
+<!-- The look up (cat motion, round 6, motion 2; src/cat/lookup.js, headlife.js): the real buildCat() rig posed by the
+     real animateCat() with the whole cat life on, a butterfly rising over her head. Six moments of one look, left to
+     right. BEFORE rows give the same thing in the same place a type that does not fly, which is exactly what main draws.
+     window.__shot(name) draws one 1280x800 sheet: side, front, wear, wear2. -->
+<style>
+  html, body { margin: 0; background: #d9dce0; font: 12px/1.3 system-ui, sans-serif; color: #222; overflow: hidden; }
+  canvas { position: fixed; left: 0; top: 0; }
+</style>
+</head>
+<body>
+<script type="module">
+  import * as THREE from 'three';
+  import { buildCat } from '/src/cat/model.js';
+  import { animateCat, setBodyLook } from '/src/cat/animator.js';
+  import { installIdleLife } from '/src/cat/idlelife.js';
+  import { bodyLook } from '/src/cat/catlife.js';
+
+  installIdleLife();
+  setBodyLook(bodyLook);
+  const DT = 1 / 60, W = 1280, H = 800, HEAD = 30, CW = 200, LEFT = 80;
+  const VIEWS = { side: { dir: [1, 0.08, 0], far: 4.8 }, front: { dir: [-0.18, 0.2, -1], far: 4.8 } };
+  const SHEETS = {
+    side: { title: 'A butterfly rises over her head, seen from the side. BEFORE (main) over AFTER.', rows: [['side', false, {}, 'BEFORE'], ['side', true, {}, 'AFTER']] },
+    front: { title: 'The same, seen from the front. BEFORE (main) over AFTER.', rows: [['front', false, {}, 'BEFORE'], ['front', true, {}, 'AFTER']] },
+    wear: { title: 'Dressed, from the side: a top hat (full 43 degrees), and a beanie (low back rim: held to 25 degrees).', rows: [['side', true, { head: 'tophat' }, 'top hat'], ['side', true, { head: 'beanie' }, 'beanie']] },
+    wear2: { title: 'Neck pieces: a bell collar from the side, a scarf from the front. The neck skin refits as the head tips.', rows: [['side', true, { collar: 'bell' }, 'bell collar'], ['front', true, { neck: 'bluescarf' }, 'blue scarf']] },
+  };
+  const gl = document.createElement('canvas'), ov = document.createElement('canvas');
+  document.body.append(gl, ov);
+  gl.width = ov.width = W; gl.height = ov.height = H;
+  const renderer = new THREE.WebGLRenderer({ canvas: gl, antialias: true, preserveDrawingBuffer: true });
+  renderer.setPixelRatio(1); renderer.setSize(W, H, false); renderer.setScissorTest(true);
+  renderer.setClearColor(0xd9dce0);
+  const scene = new THREE.Scene();
+  scene.background = new THREE.Color(0xd9dce0);
+  scene.add(new THREE.HemisphereLight(0xffffff, 0x8a8f99, 1.1));
+  const sun = new THREE.DirectionalLight(0xffffff, 1.6); sun.position.set(2, 4, -3); scene.add(sun);
+  const ground = new THREE.Mesh(new THREE.PlaneGeometry(20, 20), new THREE.MeshBasicMaterial({ color: 0xc4c9cf }));
+  ground.rotation.x = -Math.PI / 2; ground.position.y = -0.002; scene.add(ground);
+
+  const butterfly = new THREE.Group();
+  const wing = new THREE.MeshBasicMaterial({ color: 0xd0408c, side: THREE.DoubleSide });
+  for (const side of [-1, 1]) {
+    const m = new THREE.Mesh(new THREE.CircleGeometry(0.06, 10), wing);
+    m.position.x = side * 0.05; m.rotation.set(-1.1, side * 0.5, 0);
+    butterfly.add(m);
+  }
+
+  // One cat through `seconds`, the butterfly rising from 0.55 m to 1.6 m just before `at`; calls each(i, cat).
+  function play(wear, after, at, seconds, each) {
+    const cat = buildCat('tabby', wear);
+    Object.assign(cat.userData, { idleSeed: 7, idleRate: 1, idleStart: 0 });
+    const s = { started: true, critters: { list: [{ type: after ? 'butterfly' : 'mouse', group: butterfly }] }, remotes: { list: [] } };
+    cat.userData.walkOf = () => s;
+    scene.add(cat, butterfly);
+    for (let i = 0; i < seconds / DT; i++) {
+      const t = i * DT, u = Math.min(1, Math.max(0, (t - at + 0.55) / 0.7));
+      butterfly.position.set(0.1 * Math.sin(t * 5), 0.55 + 0.85 * u * u * (3 - 2 * u) + 0.03 * Math.sin(t * 9), -0.6);
+      butterfly.rotation.y = 0.4 * Math.sin(t * 3);
+      animateCat(cat, 'follow', 1 + t, 0, false);
+      each(i, cat);
+    }
+    scene.remove(cat, butterfly);
+  }
+
+  // The six moments of one look: level, tipping, further, at the top, let down a little, nearly level.
+  function moments() {
+    // the frame the glance chooses at (the first it gives the butterfly weight), then the frame the look up ends
+    let at = -1, end = -1;
+    play({}, true, 0, 60, (i, cat) => {
+      const r = cat.userData.headLife;
+      if (at < 0 && r?.high && r.w > 0) at = i;
+      else if (at >= 0 && end < 0 && !r.target) end = i;
+    });
+    return { at: at * DT, frames: [at - 30, at + 8, at + 18, at + 60, end + 12, end + 36] };
+  }
+
+  const M = moments();
+  window.__shot = (name) => {
+    const sheet = SHEETS[name], ctx = ov.getContext('2d'), CH = (H - HEAD) / sheet.rows.length;
+    renderer.setScissor(0, 0, W, H); renderer.setViewport(0, 0, W, H); renderer.clear();
+    ctx.clearRect(0, 0, W, H);
+    ctx.fillStyle = '#111'; ctx.font = 'bold 14px system-ui'; ctx.fillText(sheet.title, 6, 20);
+    const camera = new THREE.PerspectiveCamera(24, CW / CH, 0.05, 50);
+    const target = new THREE.Vector3(0, 0.78, -0.3);
+    sheet.rows.forEach(([viewName, after, wear, label], ri) => {
+      const view = VIEWS[viewName], top = HEAD + ri * CH;
+      play(wear, after, M.at, (M.frames[5] + 2) * DT, (i, cat) => {
+        const k = M.frames.indexOf(i);
+        if (k < 0) return;
+        cat.updateMatrixWorld(true);
+        camera.position.copy(target).addScaledVector(new THREE.Vector3(...view.dir).normalize(), view.far);
+        camera.lookAt(target);
+        const x = LEFT + k * CW, y = H - top - CH;
+        renderer.setViewport(x, y, CW, CH); renderer.setScissor(x, y, CW, CH);
+        renderer.render(scene, camera);
+        const r = cat.userData.headLife, deg = Math.round(r.up * r.w * 180 / Math.PI);
+        ctx.fillStyle = '#333'; ctx.font = '11px system-ui';
+        ctx.fillText(`${(i * DT - M.at).toFixed(2)} s  head up ${deg} deg`, x + 4, top + 13);
+      });
+      ctx.fillStyle = '#222'; ctx.font = 'bold 12px system-ui'; ctx.fillText(label, 4, top + CH / 2);
+      ctx.fillStyle = '#888'; ctx.fillRect(0, top + CH - 1, W, 1);
+    });
+    return name;
+  };
+  window.__ready = true;
+</script>
+</body>
+</html>

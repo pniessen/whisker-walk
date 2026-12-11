@@ -6,11 +6,9 @@
 // Numbers claimed by designs that are not built (docs/superpowers/specs/*-cat-motion-*, checked 2026-12-10; "open PR" = the
 // design was not merged then). Move a number from this list into the table when its motion is built.
 //   157        round 2, tail chase
-//   160        round 1, curious head tilt
 //   161        round 1, meerkat peek
 //   162        round 1, sunny roll
 //   170        round 4, tail wrapped round the paws
-//   180, 181   round 7, flank rub
 //   190, 191   round 7, back wriggle
 //   190-192    round 8 (knead, paw-bat, sploot): moved: free numbers start at 300 (the knead is built, and takes no salt)
 //   190-192    kitten design (open PR): clashes with round 7's 190 and 191, so it must move too
@@ -20,20 +18,31 @@
 //   250, 251   round 9, tail tap
 //   260, 261   round 9, double-take
 //   270, 280   snow paws design (open PR), cold paw and shiver (a drift channel would be the next number up)
-//   271, 272   round 10 design (open PR), air sniff and lip-lick: 271 clashes with a drift channel for the cold paw
+//   271        round 10 design (open PR), air sniff: 271 clashes with a drift channel for the cold paw
 //   300, 301   round 8 as revised (open PR), sploot
 //   310, 311   round 8 as revised (open PR), paw-bat
-//   310        stair-descent design (open PR), the hop's coin: clashes with the paw-bat
-// No number named: round 3's sleep swivel and round 2's swim bob. They, and any new design, take one from 322 up.
+//   310        stair-descent design: clashed with the paw-bat, so it was built on 360 (stairHop)
+// Taken since: 340 (napEar, round 3's sleep swivel, built). No number named: round 2's swim bob. It, and any new design, take
+// one from 323 up (other queued jobs claim 342 and 355 among others: read the open briefs first).
 export const SALTS = Object.freeze({
   // idlelife.js
-  breath: 11, blink: 23, earL: 37, earR: 41, glance: 53, curl: 67, root: 71, twitch: 83, shift: 97, rate: 101, sneeze: 109, scratch: 150,
+  breath: 11, blink: 23, earL: 37, earR: 41, glance: 53, curl: 67, root: 71, twitch: 83, shift: 97, rate: 101, sneeze: 109, scratch: 150, napEar: 340,
+  // stairclimb.js: the coin for the hop off the last step of a descent (and her strength, on another index)
+  stairHop: 360,
   // askpet.js
   askTilt: 131, askPaw: 137,
   // taillife.js: the swish's drift, and the stalk flick
   tailSwish: 211, tailFlick: 212,
+  // listenpaw.js: which job cues lift her paw, and which paw
+  listenPaw: 322,
   // headlife.js: the glance at something, and the drift of the head's roll in it
   headGlance: 227, headRollDrift: 228,
+  // flankrub.js: the window the rub may start in, and the drift of how far she leans
+  flankRub: 180, flankRubSize: 181,
+  // headtilt.js: the curious tilt's slot
+  headTilt: 160,
   // watchtip.js: which glances swing the tail's tip, and the drift of the swing's size
   watchTip: 320, watchTipDrift: 321,
+  // liplick.js: the coin for a meal's lick
+  lick: 333,
 });
