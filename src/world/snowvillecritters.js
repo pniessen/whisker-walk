@@ -14,6 +14,7 @@ import { paint, dotTexture } from './snowvilleparts.js';
 import { isLowTier, gustAt } from './snowvillegust.js';
 import { smokeLean, SHARED } from './snowvillealive.js';
 import './snowvillecritterwords.js';
+import { foxCurlGeometry, snowHareGeometry } from './snowvillefaunaparts.js';
 
 /** @typedef {{ x: number, y: number, z: number, yaw: number, lean: number, flying: boolean, u: number }} Pose */
 export const TAU = Math.PI * 2;
@@ -75,40 +76,28 @@ export function puffAt(/** @type {number} */ c, /** @type {number} */ j, /** @ty
 
 // ---- drawing: each creature is one vertex-coloured mesh -------------------------------------------------------------------------------------
 const B = (/** @type {number} */ r, /** @type {number} */ x, /** @type {number} */ y, /** @type {number} */ z, /** @type {number} */ sx, /** @type {number} */ sy, /** @type {number} */ sz, /** @type {number} */ hex, seg = 7) => paint(new THREE.SphereGeometry(r, seg, seg - 2).scale(sx, sy, sz).translate(x, y, z), hex);
-const COL = Object.freeze({ otter: 0x7a5a42, cream: 0xe0cba8, dark: 0x2c2a38, hare: 0xeef2f7, grey: 0xb9c2cf, pink: 0xf0b8c8, robin: 0x7d6a58, breast: 0xe2603a, beak: 0xe8b04a, fox: 0xd9803c, tip: 0xf6efe4 });
+const COL = Object.freeze({ otter: 0x7a5a42, cream: 0xe0cba8, dark: 0x2c2a38, robin: 0x7d6a58, breast: 0xe2603a, beak: 0xe8b04a });
 
 export function otterGeometry() {
   const parts = [
-    B(0.17, 0, 0.16, 0, 0.8, 0.7, 2.1, COL.otter, 8), B(0.1, 0, 0.1, 0.08, 0.9, 0.5, 1.6, COL.cream), B(0.12, 0, 0.23, 0.38, 1, 0.9, 1, COL.otter, 8), B(0.06, 0, 0.2, 0.5, 1, 0.7, 1, COL.cream),
-    B(0.02, 0, 0.22, 0.56, 1, 0.8, 1, COL.dark, 5), B(0.018, -0.06, 0.27, 0.46, 1, 1, 1, COL.dark, 5), B(0.018, 0.06, 0.27, 0.46, 1, 1, 1, COL.dark, 5),
-    B(0.03, -0.09, 0.33, 0.33, 1, 1, 0.6, COL.otter, 5), B(0.03, 0.09, 0.33, 0.33, 1, 1, 0.6, COL.otter, 5),
-    paint(new THREE.ConeGeometry(0.06, 0.5, 6).rotateX(-Math.PI / 2).translate(0, 0.12, -0.5), COL.otter),
+    B(0.17, 0, 0.17, -0.04, 0.8, 0.72, 1.9, COL.otter, 6), B(0.1, 0, 0.12, 0.06, 0.95, 0.6, 1.7, COL.cream, 5), B(0.12, 0, 0.27, 0.34, 1, 0.88, 1, COL.otter, 7), B(0.065, 0, 0.23, 0.45, 1.15, 0.7, 0.9, COL.cream, 5),
+    B(0.024, 0, 0.265, 0.52, 1, 0.8, 1, COL.dark, 4), B(0.022, -0.06, 0.31, 0.435, 1, 1, 1, COL.dark, 4), B(0.022, 0.06, 0.31, 0.435, 1, 1, 1, COL.dark, 4),
+    ...[-1, 1].flatMap((s) => [B(0.034, s * 0.09, 0.37, 0.31, 1, 1, 0.6, COL.otter, 4), B(0.05, s * 0.12, 0.04, 0.2, 0.9, 0.7, 1.4, COL.otter, 4), B(0.05, s * 0.13, 0.04, -0.24, 0.9, 0.7, 1.4, COL.otter, 4),
+      paint(new THREE.BoxGeometry(0.14, 0.006, 0.006).rotateZ(s * 0.18).translate(s * 0.1, 0.235, 0.47), COL.cream)]),
+    paint(new THREE.ConeGeometry(0.11, 0.4, 5).rotateX(-Math.PI / 2).translate(0, 0.12, -0.49), COL.otter),
   ];
   return mergeGeometries(parts);
 }
-export function hareGeometry() {
-  const parts = [B(0.14, 0, 0.14, 0, 0.9, 0.95, 1.2, COL.hare, 8), B(0.1, 0, 0.3, 0.12, 1, 0.95, 1.05, COL.hare, 8), B(0.04, 0, 0.12, -0.18, 1, 1, 1, COL.hare, 5),
-    B(0.02, -0.05, 0.33, 0.21, 1, 1, 1, COL.dark, 5), B(0.02, 0.05, 0.33, 0.21, 1, 1, 1, COL.dark, 5), B(0.018, 0, 0.29, 0.23, 1, 0.8, 1, COL.pink, 5)];
-  for (const s of [-1, 1]) {
-    parts.push(paint(new THREE.SphereGeometry(0.04, 6, 4).scale(0.7, 3.4, 0.45).rotateX(-0.2).translate(s * 0.05, 0.5, 0.1), COL.hare));
-    parts.push(paint(new THREE.SphereGeometry(0.026, 5, 4).scale(0.6, 3, 0.3).rotateX(-0.2).translate(s * 0.05, 0.5, 0.125), COL.pink));
-  }
-  return mergeGeometries(parts);
-}
+export function hareGeometry() { return snowHareGeometry().scale(0.68, 0.68, 0.68); }
 export function robinGeometry() {
   return mergeGeometries([
-    B(0.07, 0, 0.09, 0, 1, 1, 1.2, COL.robin, 8), B(0.056, 0, 0.085, 0.045, 1, 1, 1, COL.breast, 7), B(0.045, 0, 0.17, 0.06, 1, 1, 1, COL.robin, 7), B(0.036, 0, 0.16, 0.085, 0.9, 1, 0.9, COL.breast, 6),
-    paint(new THREE.ConeGeometry(0.014, 0.05, 5).rotateX(Math.PI / 2).translate(0, 0.17, 0.12), COL.beak), B(0.01, -0.03, 0.19, 0.095, 1, 1, 1, COL.dark, 4), B(0.01, 0.03, 0.19, 0.095, 1, 1, 1, COL.dark, 4),
+    B(0.07, 0, 0.09, 0, 1, 1, 1.2, COL.robin, 6), B(0.056, 0, 0.085, 0.045, 1, 1, 1, COL.breast, 6), B(0.045, 0, 0.17, 0.06, 1, 1, 1, COL.robin, 6), B(0.036, 0, 0.16, 0.085, 0.9, 1, 0.9, COL.breast, 5),
+    paint(new THREE.ConeGeometry(0.014, 0.05, 4).rotateX(Math.PI / 2).translate(0, 0.17, 0.12), COL.beak), B(0.01, -0.03, 0.19, 0.095, 1, 1, 1, COL.dark, 4), B(0.01, 0.03, 0.19, 0.095, 1, 1, 1, COL.dark, 4),
     paint(new THREE.BoxGeometry(0.05, 0.015, 0.12).rotateX(0.3).translate(0, 0.1, -0.12), COL.robin),
   ]);
 }
-export function foxGeometry() {
-  return mergeGeometries([
-    B(0.2, 0, 0.14, 0, 1.2, 0.7, 1, COL.fox, 8), B(0.1, 0.19, 0.12, 0.1, 1, 0.9, 1, COL.fox, 7), B(0.04, 0.24, 0.12, 0.19, 1, 0.8, 1, COL.dark, 5),
-    B(0.026, 0.14, 0.22, 0.06, 0.8, 1.3, 0.8, COL.fox, 5), B(0.026, 0.25, 0.22, 0.1, 0.8, 1.3, 0.8, COL.fox, 5),
-    B(0.1, -0.1, 0.1, 0.17, 1.6, 0.8, 0.9, COL.fox, 7), B(0.07, 0.04, 0.1, 0.24, 1.3, 0.8, 0.9, COL.tip, 6), // the tail curls round her; its tip is white
-  ]);
-}
+// The little fox asleep by the brazier: the fauna's curled fox, kit-sized, with its front along +x (the job turns it by that).
+export function foxGeometry() { return foxCurlGeometry().scale(0.62, 0.62, 0.62).rotateY(Math.PI / 2); }
 
 const mark = (/** @type {import('three').Object3D} */ o) => { o.castShadow = false; o.receiveShadow = false; Object.assign(o.userData, { noMerge: true, noCast: true, noContactShadow: true }); return o; };
 
