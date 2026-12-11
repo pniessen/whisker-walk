@@ -40,7 +40,7 @@ jobs:
       - run: npm run cycles
       - run: npm run fnlength
 
-  # The whole suite over several machines, as in deploy.yml. All the test parts together are exactly `npm test`.
+  # The whole suite over several machines, as in deploy.yml. All the test shards together are exactly `npm test`.
   # No `needs: static` (HQ 2026-12-09, owner yes): the suite and the build start at once instead of after the
   # ~1.5-minute static job; a pull request still needs every required check green to merge.
   test:
