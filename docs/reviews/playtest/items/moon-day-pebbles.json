@@ -1,0 +1,34 @@
+{
+ "id": "moon-day-pebbles",
+ "runs": [
+  {
+   "n": 1,
+   "date": "2026-12-11",
+   "result": "stuck",
+   "stuck": [
+    0
+   ],
+   "why": "",
+   "done": false,
+   "actions": 40,
+   "steps": [],
+   "barriers": [
+    {
+     "step": 0,
+     "kind": "find",
+     "meant": null,
+     "think": "Go to it.",
+     "see": "Star 5 m ahead-right behind a lantern post.",
+     "screen": "WORDS ON THE SCREEN:\n- 552\n- The Moon\n- Paws full! (carry limit reached)\n- ←↑↓→/WASD move · Space jump · E do it · V meow · C photo · Esc pause\n- 🦘\n- 🌊\n- 👃\n- 🐱\n- Pip needs glowing pebbles (2 of 3). Look about 5 m ahead.\n\nSOUNDS SINCE YOUR LAST TURN:\n- (none)",
+     "tries": "hold w 2, hold w+a 1.2, press v, hold d 0.6, hold a+w 1, turn left 80, hold w 2.5, turn right 30, hold w 2.3, hold w+d 1.1",
+     "picture": "moon-day-pebbles-step1.jpg",
+     "gate": [],
+     "holding": null,
+     "otherJob": null
+    }
+   ],
+   "pageErrors": [],
+   "error": null
+  }
+ ]
+}
