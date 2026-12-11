@@ -241,7 +241,7 @@ body.touch-mode .hud-hint.chip { margin: 0; width: fit-content; max-width: calc(
    the fight challenge pill is up (two 48px buttons, ~100px tall, same bottom
    96px) the toasts rise to 210px. Touch overrides both further down. */
 .hud-toasts {
-  position: absolute; z-index: 2; bottom: 146px; left: 50%; transform: translateX(-50%);
+  position: absolute; bottom: 146px; z-index: 2; left: 50%; transform: translateX(-50%);
   display: flex; flex-direction: column; align-items: center; gap: 6px;
 }
 #hud.fight-asking .hud-toasts { bottom: 210px; }
