@@ -29,6 +29,35 @@
    ],
    "pageErrors": [],
    "error": null
+  },
+  {
+   "n": 2,
+   "date": "2026-12-11",
+   "result": "stuck",
+   "stuck": [
+    0
+   ],
+   "why": "",
+   "done": false,
+   "actions": 40,
+   "steps": [],
+   "barriers": [
+    {
+     "step": 0,
+     "kind": "find",
+     "meant": null,
+     "think": "Explore for animals; one more animal to spot.",
+     "see": "Pine woods ahead, river on the left, a faint circle far off.",
+     "screen": "WORDS ON THE SCREEN:\n- 605\n- The River and Marshes\n- ○ Spot 4 animals — 3/4\n- Walk near a bird, a mouse or a squirrel.\n- ○ Take 2 photos — 0/2\n- ○ Pounce on 2 animals — 0/2\n- ←↑↓→/WASD move · Space jump · E do it · V meow · C photo · Esc pause\n- 🦘\n- 🌊\n- 👃\n- 🐱\n\nSOUNDS SINCE YOUR LAST TURN:\n- wind rushing past",
+     "tries": "hold a 0.4, press e, turn right 100, hold w+a 2, hold w 1.5, turn left 95, turn left 75, hold w 4, hold w+a 4, hold w 3.5",
+     "picture": "river-errand-stalk-step1.jpg",
+     "gate": [],
+     "holding": null,
+     "otherJob": null
+    }
+   ],
+   "pageErrors": [],
+   "error": null
   }
  ]
 }
