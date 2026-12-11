@@ -610,3 +610,172 @@ describe('a hello holds still (ruling R41)', () => {
     }
   }
 });
+
+// =============================================================================
+// A day at the fair (people pass, lane E3): what the visitors hold and wear, and the watch pose.
+// Look only: the visitors' number, spots and rules are src/fairvisitors.js's, pinned here unchanged.
+// =============================================================================
+const { fairDefs } = await import('../src/fairdress.js');
+const { carryTop, reachTop } = await import('../src/people/carry.js');
+const { armIndex, bob, watching, ease } = await import('../src/fairwatch.js');
+const { createFairVisitors, visitorCount } = await import('../src/fairvisitors.js');
+const { personFor, pairFor } = await import('../src/people/index.js');
+
+describe('a day at the fair: what the visitors hold and wear', () => {
+  const ring = (people) => people.filter((p) => !p.juggler);
+  const heldOf = (p) => (p.person.look.carry ? `${p.person.look.carry.kind}:${p.person.look.carry.color}` : null);
+
+  it('leaves the number of visitors and every spot as fairvisitors.js has them', () => {
+    const w = fair({ strays: 22 });
+    expect(visitorCount(22)).toBe(8);
+    expect(w.show.visitors.list).toHaveLength(8);
+    // the spots fairvisitors.js dresses the people from (x: 100 + 7.3 i, z: 200 + 3.1 i)
+    expect(w.show.visitors.list.map((v) => [v.look.x, v.look.z])).toEqual(Array.from({ length: 8 }, (_, i) => [100 + i * 7.3, 200 + i * 3.1]));
+    for (const strays of [8, 14, 22]) {
+      const made = builtFair();
+      const alone = createFairVisitors(made.area, { count: visitorCount(strays), seed: 'people-visitors' });
+      const dressed = createFairShow(made.scene, made.area, { people: createPeopleKit, strays, seed: 'people' });
+      expect(dressed.visitors.list.map((v) => [v.look.x, v.look.z])).toEqual(alone.list.map((v) => [v.look.x, v.look.z]));
+      // each visitor keeps the body its spot gives (the dress is clothes and hands only)
+      for (const f of dressed.people.filter((p) => !p.juggler && !p.child)) {
+        const plain = pairFor({ x: f.v.look.x, z: f.v.look.z })?.adult ?? personFor({ x: f.v.look.x, z: f.v.look.z });
+        expect([f.person.look.kind, f.person.look.sex, f.person.look.height, f.person.look.skin]).toEqual([plain.kind, plain.sex, plain.height, plain.skin]);
+      }
+    }
+  });
+
+  it('gives no two neighbours the same thing in the same colour, nor the same jumper or hat colour (the visitors in a ring, a child with its grown-up)', () => {
+    for (const strays of [8, 14, 22]) {
+      const list = ring(fair({ strays, seed: `ring-${strays}` }).show.people);
+      for (let i = 0; i < list.length; i++) {
+        const a = list[i];
+        const b = list[(i + 1) % list.length];
+        if (a === b) continue;
+        if (heldOf(a) && heldOf(b)) expect(heldOf(a), `${strays} ${i}`).not.toBe(heldOf(b));
+        if (a.person.look.carry && b.person.look.carry) expect(a.person.look.carry.kind).not.toBe(b.person.look.carry.kind);
+      }
+      for (const k of list.filter((p) => p.child)) {
+        const g = list[list.indexOf(k) - 1];
+        if (g.person.look.carry && k.person.look.carry) expect(g.person.look.carry.kind).not.toBe(k.person.look.carry.kind);
+      }
+    }
+    // and the clothes, over many spots
+    const defs = fairDefs(Array.from({ length: 40 }, (_, i) => ({ x: 300 + i * 1.37, z: 60 - i * 0.91 })));
+    const worn = (d) => [d.top?.color, d.hat?.color, d.kid?.top?.color].filter((c) => c !== undefined);
+    for (let i = 0; i < defs.length - 1; i++) {
+      for (const c of worn(defs[i])) expect(worn(defs[i + 1])).not.toContain(c);
+      const a = defs[i].carry;
+      const b = defs[i + 1].carry;
+      if (a && b) expect(a.kind).not.toBe(b.kind);
+    }
+  });
+
+  it('uses at least three different things to hold, and some hands stay empty', () => {
+    const kinds = new Set();
+    let empty = 0;
+    for (const strays of [8, 14, 22]) {
+      for (const p of fair({ strays, seed: `kinds-${strays}` }).show.people.filter((q) => !q.juggler)) {
+        if (p.person.look.carry) kinds.add(p.person.look.carry.kind); else empty++;
+      }
+    }
+    expect(kinds.size).toBeGreaterThanOrEqual(3);
+    expect(empty).toBeGreaterThan(0);
+    const all = new Set(fairDefs(Array.from({ length: 60 }, (_, i) => ({ x: 300 + i * 1.7, z: 70 - i * 1.1 }))).map((d) => d.carry?.kind));
+    for (const k of ['balloon', 'floss', 'popcorn', 'plush', undefined]) expect(all.has(k)).toBe(true);
+  });
+
+  it('adds no mesh: what is held is built into the person\'s own one mesh, a few triangles each', () => {
+    const w = fair({ strays: 22, seed: 'budget' });
+    let meshes = 0;
+    for (const g of w.show.groups) g.traverse((m) => { if (m.isMesh) meshes++; });
+    expect(meshes).toBe(w.show.groups.length); // one mesh a person, held things and all
+    // the same people with empty hands and their own clothes, for the numbers before and after
+    const kit = createPeopleKit({ camera: null });
+    let bare = 0;
+    for (const v of w.show.visitors.list) for (const person of kit.buildSpot({ x: v.look.x, z: v.look.z }).people) bare += person.stats.farTris;
+    const after = w.show.people.filter((p) => !p.juggler).reduce((n, p) => n + p.person.stats.farTris, 0);
+    expect(after).toBeGreaterThan(bare);
+    expect(after - bare).toBeLessThan(400); // 4 on the high tier (5,786 to 5,790: the far jumpers pay for the held things), under the show's 8,000
+    kit.dispose();
+  });
+
+  it('never holds a thing above the reach of the person (the straight arm up), a child\'s balloon on a shorter string', () => {
+    for (const p of ring(fair({ strays: 22, seed: 'reach' }).show.people)) {
+      if (p.person.look.carry) expect(carryTop(p.person.look)).toBeLessThanOrEqual(reachTop(p.person.look));
+    }
+    const kit = createPeopleKit({ camera: null });
+    for (let i = 0; i < 30; i++) {
+      for (const kind of ['balloon', 'floss', 'popcorn', 'plush']) {
+        const sp = kit.buildSpot({ x: 5 + i, z: 9, kind: 'child', height: 1.16 + i * 0.0087, carry: { kind, color: 0xe2433a }, carryKid: { kind, color: 0xe2433a } });
+        for (const person of sp.people) expect(carryTop(person.look), `${kind} ${person.look.height}`).toBeLessThanOrEqual(reachTop(person.look));
+      }
+    }
+    kit.dispose();
+  });
+
+  it('paints a cheek on some children only (never a grown-up)', () => {
+    const w = fair({ strays: 22, seed: 'paint' });
+    for (const k of w.show.people.filter((p) => !p.child && !p.juggler)) expect(k.person.look.facePaint).toBeNull();
+    const kids = fairDefs(Array.from({ length: 60 }, (_, i) => ({ x: 300 + i * 1.9, z: 70 - i * 1.3 }))).filter((d) => d.kid);
+    expect(kids.some((d) => d.kid.facePaint)).toBe(true);
+    expect(kids.some((d) => !d.kid.facePaint)).toBe(true);
+  });
+
+  it('hangs a balloon still under reduced motion (no bob), and bobs as a pure function of time otherwise', () => {
+    const ix = { R: [0, 3, 6], L: [9, 12, 15] };
+    const still = new Float32Array(60);
+    bob(still, ix, 0.3, 4.2, true);
+    expect([...still].every((v) => v === 0)).toBe(true);
+    const a = new Float32Array(60);
+    const b = new Float32Array(60);
+    bob(a, ix, 0.3, 4.2, false);
+    bob(b, ix, 0.3, 4.2, false);
+    expect(a[8]).not.toBe(0); // the hand tips
+    expect([...a]).toEqual([...b]);
+    // the shade's sway is off when still
+    const c = new Float32Array(60);
+    const d = new Float32Array(60);
+    watching(c, ix, 1, 'shade', 'R', 1.0, true);
+    watching(d, ix, 1, 'shade', 'R', 2.1, true);
+    expect([...c]).toEqual([...d]);
+    expect(ease(0, true, 1)).toBe(1);
+  });
+
+  it('poses nothing for a visitor out of the pose range', () => {
+    const w = fair({ strays: 22, seed: 'far' });
+    w.cat.position.set(40, 0, -40);
+    for (let i = 0; i < 60; i++) {
+      w.t += DT;
+      const v = w.show.visitors.list[0]; // 80 m off, looking further away: nobody is in view
+      w.camera.position.set(v.x, 2, v.z + 80);
+      w.camera.lookAt(v.x, 2, v.z + 300);
+      w.camera.updateMatrixWorld(true);
+      w.cat.updateMatrixWorld(true);
+      w.show.update(DT, w.t, { cat: w.cat, player: w.player, session: w.session });
+    }
+    for (const f of ring(w.show.people)) {
+      expect(f.person.inView).toBe(false);
+      expect(f.ix).toBeNull(); // never reached the arm pose
+      expect(f.watchW).toBe(0);
+    }
+  });
+
+  it('shades their eyes or points when they stop to watch a ride, and puts the arm down when they walk on', () => {
+    const w = fair({ strays: 22, seed: 'watch', camera: false });
+    w.cat.position.set(40, 0, -40);
+    const peaked = new Set();
+    let best = 0;
+    let lowered = false;
+    for (let i = 0; i < 30 * 240 && !lowered; i++) {
+      w.frame();
+      for (const f of ring(w.show.people).filter((p) => !p.child)) {
+        best = Math.max(best, f.watchW);
+        if (f.watchW > 0.95) peaked.add(f.v.id);
+        if (peaked.has(f.v.id) && f.v.mode === 'stroll' && f.watchW < 0.05) lowered = true;
+      }
+    }
+    expect(best).toBeGreaterThan(0.95);
+    expect(peaked.size).toBeGreaterThan(0);
+    expect(lowered).toBe(true);
+  }, 120_000);
+});

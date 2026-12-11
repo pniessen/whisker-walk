@@ -68,19 +68,10 @@ import { lessonFor } from './guidewalk.js';
 import { setTextureTier } from '../render/textures.js';
 import { setCrowdStride } from '../cat/stride.js';
 import { createSun, SUN_BIAS, assignShadowCasters, trimShadowCasters } from '../render/rig.js';
-import { createShadowFit, createNoShadows } from '../render/shadowfit.js';
 import { note, crumb } from '../diagnostics.js';
-import { createWalkTeardown } from './walkend.js';
-import { finishStart } from './walkstart.js';
-import { setupEncounters } from './walkencounters.js';
-import { buildSession } from './walksession.js';
 import { setupAreaLive } from './walkareas.js';
-import { setupProps, setupGiftsAndDen } from './walkprops.js';
-import { setupCast } from './walkcast.js';
 import { buildPlace } from './walkbuild.js';
-import { setupSelf } from './walkself.js';
-import { setupLook } from './walklook.js';
-import { spawnGhosts as spawnGhostsFor } from './walkghosts.js';
+import { buildSession } from './walksession.js'; // in start-up on purpose: its water surfaces are drawn by places that are at their size ceilings
 import { mulberry32 } from '../rng.js';
 import { GOLD_PHASE_SALT, ownStream, NO_GOLD_MICE } from './walkconsts.js';
 import { unlockedSkills, skillShown } from '../skills.js'; import { bus } from '../events.js';
@@ -227,6 +218,8 @@ export function createWalkLifecycle({
   // Set by startWalk from the place's pack (game/walkextras.js); every use is inside a walk.
   let createWaterDressing, createContactShadows, createClouds, createStripTiles, createPawPrints, createPlayerMarks, buildMapLayer, createMinimap, createGreetCue, createTraversalLive, NO_TRAVERSAL, traversalEventEffects, traversalTally, createHomeCats, addGatewayDressing, NO_GATES, createSplash, createPartyBalloons, createPushThroughs, createKnockables, createTippables, createToy, buildYarnBall, createFx, createScent, createCueCollectibles, startGrowthWatch, growthCardHtml;
   let rollWeather, createWeather, rainPuddleSpots, rollGhosts, createGhosts, createYardDog, kittenPlan, createKittenEncounter, raceCourse, createRace, createClanFight, setupPatrolFights, createFightUi, dressGround, setupGoalsAndLife, setupCritters, wireChat, setupRival, setupIntruders; // (the last six are startWalk's own blocks: game/walkscenery.js, walksocial.js, walkrival.js)
+  let /** @type {typeof import('./walkself.js').setupSelf} */ setupSelf, /** @type {typeof import('./walklook.js').setupLook} */ setupLook, /** @type {typeof import('./walkcast.js').setupCast} */ setupCast, /** @type {typeof import('./walkprops.js').setupGiftsAndDen} */ setupGiftsAndDen, /** @type {typeof import('./walkprops.js').setupProps} */ setupProps, /** @type {typeof import('./walkencounters.js').setupEncounters} */ setupEncounters, /** @type {typeof import('./walkstart.js').finishStart} */ finishStart, /** @type {typeof import('./walkend.js').createWalkTeardown} */ createWalkTeardown, /** @type {typeof import('./walkghosts.js').spawnGhosts} */ spawnGhostsFor, /** @type {typeof import('../render/shadowfit.js').createShadowFit} */ createShadowFit, /** @type {typeof import('../render/shadowfit.js').createNoShadows} */ createNoShadows; // (more of startWalk's blocks and the teardown: game/walkcore.js)
+  let /** @type {ReturnType<typeof import('./walkend.js').createWalkTeardown>['freeWalk']} */ freeWalk, /** @type {ReturnType<typeof import('./walkend.js').createWalkTeardown>['takeBirthdayPhoto']} */ takeBirthdayPhoto; // (game/walkend.js): made by the first walk's start, so every use comes after it
   // spawnGhosts (game/walkghosts.js) reads the cloud, the player id, the session store, the block list and the pack's ghost factories as they stand when it runs.
   const spawnGhosts = (mySession) => spawnGhostsFor({ getCloud, pid, sessionStore, blockList, rollGhosts, createGhosts }, mySession);
 
@@ -420,7 +413,7 @@ export function createWalkLifecycle({
     const { createFarmAnimals, createFairLive, createFairShow, createMarketLive, createPeopleKit, lodNearFor } = pack.life;
     // Weather, ghosts, the yard dog, the kitten and the race come beside the place (game/walkextras.js).
     ({ rollWeather, createWeather, rainPuddleSpots, rollGhosts, createGhosts, createYardDog, kittenPlan, createKittenEncounter, raceCourse, createRace, startGrowthWatch, growthCardHtml } = pack.life.walk);
-    ({ createWaterDressing, createContactShadows, createClouds, createStripTiles, createPawPrints, createPlayerMarks, buildMapLayer, createMinimap, createGreetCue, createTraversalLive, NO_TRAVERSAL, traversalEventEffects, traversalTally, createHomeCats, addGatewayDressing, NO_GATES, createSplash, createPartyBalloons, createPushThroughs, createKnockables, createTippables, createToy, buildYarnBall, createFx, createScent, createCueCollectibles, createClanFight, setupPatrolFights, createFightUi, dressGround, setupGoalsAndLife, setupCritters, wireChat, setupRival, setupIntruders } = pack.life.walk);
+    ({ createWaterDressing, createContactShadows, createClouds, createStripTiles, createPawPrints, createPlayerMarks, buildMapLayer, createMinimap, createGreetCue, createTraversalLive, NO_TRAVERSAL, traversalEventEffects, traversalTally, createHomeCats, addGatewayDressing, NO_GATES, createSplash, createPartyBalloons, createPushThroughs, createKnockables, createTippables, createToy, buildYarnBall, createFx, createScent, createCueCollectibles, createClanFight, setupPatrolFights, createFightUi, dressGround, setupGoalsAndLife, setupCritters, wireChat, setupRival, setupIntruders } = pack.life.walk); ({ setupSelf, setupLook, setupCast, setupGiftsAndDen, setupProps, setupEncounters, finishStart, createWalkTeardown, spawnGhostsFor, createShadowFit, createNoShadows } = pack.life.walk); if (!freeWalk) ({ freeWalk, takeBirthdayPhoto } = createWalkTeardown({ renderer, camera, composerRig, player, hud, touchUI, audio, music, album, denShop, sessionStore, clearPendingRoom }));
     // A visit prize held for the tap (styles A and C) goes on FIRST, before
     // anything below reads state.equipped (the avatar, the collar/crown
     // perks). Style C never dims and A lets go after its reveal, so Start,
@@ -857,12 +850,6 @@ export function createWalkLifecycle({
     const winterLines = /** @type {string[]} */ ([...(session.winterLights?.lines() ?? []), ...progression.takeSeedFind()]); // (a found seed packet rides on the summary's lines)
     return { winterLines, earned, isRecord, streak, goalsDone, discoveries, friendsGreeted, walkedWith, mochiArrived, broughtHome, guideLines, firstLesson, crossLines, stampName };
   }
-
-  // freeWalk and takeBirthdayPhoto live in game/walkend.js; they take what the lifecycle was handed.
-  const { freeWalk, takeBirthdayPhoto } = createWalkTeardown({
-    renderer, camera, composerRig, player, hud, touchUI, audio, music, album, denShop, sessionStore,
-    clearPendingRoom,
-  });
 
   function endWalk({ crossTo = null, ledBy = null, together = null } = {}) {
     const session = sessionStore.get();
