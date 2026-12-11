@@ -20,3 +20,24 @@ Player actions: 40.
 - Last tries: turn right 35, hold w 4, turn right 90, hold w 4, turn left 55, hold w 1, turn left 75, turn left 22, hold w 1.5, hold s+a 0.4
 - The judge could not move the game past this step.
 - Picture: ![barrier 1](../pictures/snowville-errand-race-step1.jpg)
+
+## Run 2, 2026-12-11: stuck
+
+Job watched: `snowville-errand-race`. Player: claude-sonnet-5-5 with only the screen, its words and sound captions. The job was NOT finished.
+
+Player actions: 40. 
+
+### Steps
+
+| Step | What it asks | Result | Actions |
+|---|---|---|---|
+| 1 | Find the trouble: walk up to whoever needs help, so the job starts | not finished when the session ended | 40 |
+
+### Barriers
+
+#### Barrier 1: step 1, Find the trouble: walk up to whoever needs help, so the job starts
+- The player believed: Biscuit is a friend I can greet.
+- The player saw: A white cat named Biscuit. "E — touch noses with Biscuit".
+- Last tries: press e, turn left 160, turn right 20, hold w 2.5, turn right 30, hold w 1.5, hold d 1.2, turn left 10, hold w 1.2, press e
+- The judge could not move the game past this step.
+- Picture: ![barrier 1](../pictures/snowville-errand-race-step1.jpg)

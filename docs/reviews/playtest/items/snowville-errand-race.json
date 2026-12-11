@@ -29,6 +29,35 @@
    ],
    "pageErrors": [],
    "error": null
+  },
+  {
+   "n": 2,
+   "date": "2026-12-11",
+   "result": "stuck",
+   "stuck": [
+    0
+   ],
+   "why": "",
+   "done": false,
+   "actions": 40,
+   "steps": [],
+   "barriers": [
+    {
+     "step": 0,
+     "kind": "find",
+     "meant": null,
+     "think": "Biscuit is a friend I can greet.",
+     "see": "A white cat named Biscuit. \"E — touch noses with Biscuit\".",
+     "screen": "WORDS ON THE SCREEN:\n- 602\n- Snowville\n- ○ Play with a yarn ball\n- The yarn ball is by the cottages. Bat it 4 times.\n- ✓ Pick up 2 treasures — 2/2\n- ✓ Dig up a treasure\n- You made a new cat friend +6 🐾\n- You met Biscuit the house cat! ♡\n- ←↑↓→/WASD move · Space jump · E do it · V meow · C photo · Esc pause\n- 🦘\n- 🌊\n- 👃\n- 🐱\n\nPOP-UP MESSAGES THAT CAME AND WENT:\n- You made a new cat friend  +6 🐾\n\nSOUNDS SINCE YOUR LAST TURN:\n- a chime\n- a cat meows",
+     "tries": "press e, turn left 160, turn right 20, hold w 2.5, turn right 30, hold w 1.5, hold d 1.2, turn left 10, hold w 1.2, press e",
+     "picture": "snowville-errand-race-step1.jpg",
+     "gate": [],
+     "holding": null,
+     "otherJob": null
+    }
+   ],
+   "pageErrors": [],
+   "error": null
   }
  ]
 }
