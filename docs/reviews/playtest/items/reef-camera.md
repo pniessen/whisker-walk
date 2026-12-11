@@ -87,3 +87,44 @@ Player actions: 111.
 - Last tries: hold space+w 0.7, hold space 4, hold space+w 1, hold space 4, hold space+w 3.5, hold space+w 4, turn right 175, hold space+w 4, hold space+w 4, turn right 20
 - The cat was carrying: reef-camera
 - Picture: ![barrier 4](../pictures/reef-camera-step6.jpg)
+
+## Run 3, 2026-12-11: stuck
+
+Job watched: `reef-camera`. Player: claude-sonnet-5-5 with only the screen, its words and sound captions. The job was finished (blocked steps were moved on by the judge).
+
+Player actions: 105. 
+
+### Steps
+
+| Step | What it asks | Result | Actions |
+|---|---|---|---|
+| 1 | Find the trouble: walk up to whoever needs help, so the job starts | **BLOCKED** | 25 |
+| 2 | Go to the one who is calling or showing something. Meant: “Swim to the flashing light by the rocks.” | done unaided | 6 |
+| 3 | Creep past without being seen. Meant: “Sneak slowly round to the side of the octopus.” | **BLOCKED** | 25 |
+| 4 | Pick the thing up, or take it where it belongs. Meant: “{Act} to pick up the glass. Take it to the octopus.” | done after confusion | 18 |
+| 5 | Pick the thing up, or take it where it belongs. Meant: “Go to the camera and {act} to pick it up.” | done unaided | 2 |
+| 6 | Get up to it. Meant: “Hold jump to float up to the divers.” | **BLOCKED** | 25 |
+
+### Barriers
+
+#### Barrier 1: step 1, Find the trouble: walk up to whoever needs help, so the job starts
+- The player believed: Aim at it.
+- The player saw: Ring 2 just ahead and a little left.
+- Last tries: press e, hold w+space 3.5, turn left 20, hold w 2, turn right 15, hold w+space 1.5, hold w 2.2, turn left 12, hold w+space 2, turn left 10
+- The game was holding another job at the time (one job at a time): reef-snail
+- Picture: ![barrier 1](../pictures/reef-camera-step1.jpg)
+
+#### Barrier 2: step 3, Creep past without being seen
+- The game means the child to think: “Sneak slowly round to the side of the octopus.”
+- The player believed: Swim in a little.
+- The player saw: Facing the rocks.
+- Last tries: turn left 40, hold shift+w 3, hold shift+w 4, hold shift+w 4, hold w 0.8, hold d 1.5, turn left 55, hold shift+w 4, turn right 65, hold w 1
+- Picture: ![barrier 2](../pictures/reef-camera-step3.jpg)
+
+#### Barrier 3: step 6, Get up to it
+- The game means the child to think: “Hold jump to float up to the divers.”
+- The player believed: Aim at it, float high first, then swim in.
+- The player saw: Diver high up, ahead and left.
+- Last tries: hold w+space 1, hold space 4, hold space 4, turn right 175, turn right 20, hold w+space 1.8, turn right 45, hold w+space 1, turn left 175, turn left 18
+- The cat was carrying: reef-camera
+- Picture: ![barrier 3](../pictures/reef-camera-step6.jpg)
