@@ -62,3 +62,26 @@ Player actions: 40.
 - Last tries: turn left 15, hold w 2.5, hold w 1.5, turn left 65, hold w 3, hold w 4, hold w 4, turn left 45, hold w 4, hold w+space 1
 - The judge could not move the game past this step.
 - Picture: ![barrier 1](../pictures/moon-day-rocket-step1.jpg)
+
+## Run 4, 2026-12-11: stuck
+
+Job watched: `moon-day-rocket`. Player: claude-sonnet-5-5 with only the screen, its words and sound captions. The job was NOT finished.
+
+The player's wish: “the little rocket”.
+
+Player actions: 60. 
+
+### Steps
+
+| Step | What it asks | Result | Actions |
+|---|---|---|---|
+| 1 | Find the trouble: walk up to whoever needs help, so the job starts | not finished when the session ended | 60 |
+
+### Barriers
+
+#### Barrier 1: step 1, Find the trouble: walk up to whoever needs help, so the job starts
+- The player believed: Walk to the rocket with my postcard.
+- The player saw: Big rocket straight ahead, 85 m.
+- Last tries: press e, turn right 100, turn right 55, hold d 1, hold w 2.5, hold a 1.2, hold w 2.8, hold w 2, turn left 55, hold w 4
+- The judge could not move the game past this step.
+- Picture: ![barrier 1](../pictures/moon-day-rocket-step1-wish.jpg)
