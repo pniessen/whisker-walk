@@ -29,6 +29,35 @@
    ],
    "pageErrors": [],
    "error": null
+  },
+  {
+   "n": 2,
+   "date": "2026-12-11",
+   "result": "stuck",
+   "stuck": [
+    0
+   ],
+   "why": "",
+   "done": false,
+   "actions": 40,
+   "steps": [],
+   "barriers": [
+    {
+     "step": 0,
+     "kind": "find",
+     "meant": null,
+     "think": "Face the flag side, outside the garden, toward north.",
+     "see": "Lighthouse is somewhere up-left behind the cottage.",
+     "screen": "WORDS ON THE SCREEN:\n- 553\n- Lighthouse Point\n- ○ Sit in a box\n- Walk into a cardboard box and stop.\n- ○ Take 2 photos — 0/2\n- ○ Dig up a treasure\n- 🏠\n- Press Esc when you want to go home.\n- ←↑↓→/WASD move · Space jump · E do it · V meow · C photo · Esc pause\n- 🦘\n- 🌊\n- 👃\n- 🐱\n\nSOUNDS SINCE YOUR LAST TURN:\n- (none)",
+     "tries": "turn right 120, hold w 1.5, turn right 130, press c, turn right 55, click click to snap, click 📷 click to snap · C to lower, press enter, press c, turn left 40",
+     "picture": "lighthouse-lamp-step1.jpg",
+     "gate": [],
+     "holding": null,
+     "otherJob": null
+    }
+   ],
+   "pageErrors": [],
+   "error": null
   }
  ]
 }

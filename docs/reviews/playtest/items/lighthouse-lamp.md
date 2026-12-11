@@ -20,3 +20,24 @@ Player actions: 40.
 - Last tries: turn right 40, hold w 0.8, hold d 1.2, hold s+a 0.6, press e, turn left 90, press c, turn right 15, hold w 2.2, click click to snap
 - The judge could not move the game past this step.
 - Picture: ![barrier 1](../pictures/lighthouse-lamp-step1.jpg)
+
+## Run 2, 2026-12-11: stuck
+
+Job watched: `lighthouse-lamp`. Player: claude-sonnet-5-5 with only the screen, its words and sound captions. The job was NOT finished.
+
+Player actions: 40. 
+
+### Steps
+
+| Step | What it asks | Result | Actions |
+|---|---|---|---|
+| 1 | Find the trouble: walk up to whoever needs help, so the job starts | not finished when the session ended | 40 |
+
+### Barriers
+
+#### Barrier 1: step 1, Find the trouble: walk up to whoever needs help, so the job starts
+- The player believed: Face the flag side, outside the garden, toward north.
+- The player saw: Lighthouse is somewhere up-left behind the cottage.
+- Last tries: turn right 120, hold w 1.5, turn right 130, press c, turn right 55, click click to snap, click 📷 click to snap · C to lower, press enter, press c, turn left 40
+- The judge could not move the game past this step.
+- Picture: ![barrier 1](../pictures/lighthouse-lamp-step1.jpg)
