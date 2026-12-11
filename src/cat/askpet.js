@@ -7,12 +7,12 @@
 // (headlife.js). The slow blink is the idle life's own (idlelife.js slowBlink); this adds none. Allocates nothing.
 import { turnHeadInPlace, primeHeadMid } from './turn.js';
 import { slotEvent, eventValues, seedOf } from './idlelife.js';
+import { SALTS } from './salts.js';
 
 export const ASK = Object.freeze({
   tilt: Object.freeze({ every: 6.2, p: 0.75, dur: Object.freeze([2.4, 3.8]), roll: 0.16, yaw: 0.12, up: 0.07 }), // rad at the most
   paw: Object.freeze({ every: 7.7, p: 0.7, dur: Object.freeze([1.8, 2.6]), lift: 0.04, swing: 0.22 }), // m off the ground, rad forward
 });
-const CH = { tilt: 131, paw: 137 };
 /** @param {number} u */
 const bell = (u) => Math.sin(Math.PI * u) ** 2; // 0 -> 1 -> 0 over an event
 
@@ -25,12 +25,12 @@ export function askPet(cat, state, t, reducedMotion) {
   const seed = (ud.idleSeed ??= seedOf(cat));
   const tilt = ASK.tilt, paw = ASK.paw;
   const give = 1 - Math.min(1, ud.headLife?.w ?? 0); // she is looking at something: her head is not hers to tilt
-  let u = slotEvent(seed, CH.tilt, tilt.every, tilt.p, /** @type {number[]} */ (tilt.dur), t);
+  let u = slotEvent(seed, SALTS.askTilt, tilt.every, tilt.p, /** @type {number[]} */ (tilt.dur), t);
   if (u >= 0 && give > 0) {
     const e = bell(u) * give, side = eventValues()[0] < 0.5 ? -1 : 1;
     turnHeadInPlace(cat, parts.head, -tilt.up * e, side * tilt.yaw * e, side * tilt.roll * e);
   }
-  u = slotEvent(seed, CH.paw, paw.every, paw.p, /** @type {number[]} */ (paw.dur), t);
+  u = slotEvent(seed, SALTS.askPaw, paw.every, paw.p, /** @type {number[]} */ (paw.dur), t);
   if (u >= 0) {
     const e = bell(u), leg = parts.legs[eventValues()[1] < 0.5 ? 0 : 1];
     leg.position.y += paw.lift * e;

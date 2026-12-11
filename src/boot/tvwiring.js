@@ -14,7 +14,7 @@ export function createTvWiring(d) {
   // A pad used full-screen on a big display, at home: offer TV mode, once per page load.
   // A pad without TV mode: its first use loads the small hint translator (keys -> buttons), then says so again.
   let padHintsLoading = false;
-  const padHintsOn = (/** @type {number} */ i) => {
+  const padHintsOn = (/** @type {import('../types/padglue.js').PadInfo} */ i) => {
     if (padHintsLoading) return;
     padHintsLoading = true;
     import('../tv/index.js').then((m) => { m.startLite(tvContext()); tvHooks.padUse?.(i); }).catch((err) => { padHintsLoading = false; note('tv', err); });
