@@ -294,6 +294,7 @@ const keyDrop = {
       it.mesh.position.y = f.base + KEY_DROP.float + KEY_DROP.from * (1 - u * u) + (k.reduced || !f.landed ? 0 : 0.08 * Math.sin(f.t * 3));
       if (!k.reduced) it.mesh.rotation.y += dt * 1.8;
     }
+    if (holding) f.base = undefined; // put down again it floats over the ground it is on
     if (it?.mesh && holding) { // in her mouth: its own size (carryfit draws it across her face), and the glint on it
       if (!f.carried) it.mesh.scale.setScalar(f.own);
       it.mesh.getWorldPosition(_keyAt);
