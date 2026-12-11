@@ -36,6 +36,42 @@
    ],
    "pageErrors": [],
    "error": null
+  },
+  {
+   "n": 2,
+   "date": "2026-12-11",
+   "result": "stuck",
+   "stuck": [
+    1
+   ],
+   "why": "",
+   "done": false,
+   "actions": 34,
+   "steps": [
+    {
+     "step": 0,
+     "kind": "find",
+     "result": "unaided",
+     "actions": 9
+    }
+   ],
+   "barriers": [
+    {
+     "step": 1,
+     "kind": "story",
+     "meant": null,
+     "think": "The star is at the pond.",
+     "see": "A pond ahead on the right. The map's star is just by the pond, to my right.",
+     "screen": "WORDS ON THE SCREEN:\n- 711\n- City Park\n- ○ Visit 2 special places — 1/2\n- Go to a ☆ on the map.\n- ✓ Get a head scratch\n- ○ Play with a yarn ball\n- ←↑↓→/WASD move · Space jump · E do it · V meow · C photo · Esc pause\n- 🦘\n- 🌊\n- 👃\n- 🐱\n\nSOUNDS SINCE YOUR LAST TURN:\n- a trill (×5)",
+     "tries": "press v, wait 3, press escape, turn left 45, hold w 3, hold w 3, press e, turn right 100, hold w 3, turn right 45",
+     "picture": "story-park-step2.jpg",
+     "gate": [],
+     "holding": null,
+     "otherJob": null
+    }
+   ],
+   "pageErrors": [],
+   "error": null
   }
  ]
 }

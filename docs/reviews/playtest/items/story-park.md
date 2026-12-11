@@ -21,3 +21,25 @@ Player actions: 34.
 - Last tries: hold w 1, turn right 140, hold w 4, turn right 30, hold w 2.5, hold w+d 1, turn left 35, hold w+space 0.8, press e, press v
 - The judge could not move the game past this step.
 - Picture: ![barrier 1](../pictures/story-park-step2.jpg)
+
+## Run 2, 2026-12-11: stuck
+
+Job watched: `story-park`. Player: claude-sonnet-5-5 with only the screen, its words and sound captions. The job was NOT finished.
+
+Player actions: 34. 
+
+### Steps
+
+| Step | What it asks | Result | Actions |
+|---|---|---|---|
+| 1 | Find the trouble: walk up to whoever needs help, so the job starts | done unaided | 9 |
+| 2 | The story's next step | not finished when the session ended | 25 |
+
+### Barriers
+
+#### Barrier 1: step 2, The story's next step
+- The player believed: The star is at the pond.
+- The player saw: A pond ahead on the right. The map's star is just by the pond, to my right.
+- Last tries: press v, wait 3, press escape, turn left 45, hold w 3, hold w 3, press e, turn right 100, hold w 3, turn right 45
+- The judge could not move the game past this step.
+- Picture: ![barrier 1](../pictures/story-park-step2.jpg)
