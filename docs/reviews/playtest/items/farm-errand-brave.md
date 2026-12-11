@@ -65,3 +65,26 @@ Player actions: 40.
 - The game was holding another job at the time (one job at a time): farm-mice
 - The judge could not move the game past this step.
 - Picture: ![barrier 1](../pictures/farm-errand-brave-step1.jpg)
+
+## Run 4, 2026-12-11: stuck
+
+Job watched: `farm-errand-brave`. Player: claude-sonnet-5-5 with only the screen, its words and sound captions. The job was NOT finished.
+
+The player's wish: “Be brave”.
+
+Player actions: 60. 
+
+### Steps
+
+| Step | What it asks | Result | Actions |
+|---|---|---|---|
+| 1 | Find the trouble: walk up to whoever needs help, so the job starts | not finished when the session ended | 60 |
+
+### Barriers
+
+#### Barrier 1: step 1, Find the trouble: walk up to whoever needs help, so the job starts
+- The player believed: Walk along the edge, looking for a sign.
+- The player saw: Facing west.
+- Last tries: turn right 30, hold w 3, hold w+space 2, hold d 1.5, hold w 3, turn left 40, hold w 4, hold w 4, turn left 130, hold w 4
+- The judge could not move the game past this step.
+- Picture: ![barrier 1](../pictures/farm-errand-brave-step1-wish.jpg)
