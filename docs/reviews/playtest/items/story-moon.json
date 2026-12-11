@@ -126,6 +126,132 @@
    ],
    "pageErrors": [],
    "error": null
+  },
+  {
+   "n": 2,
+   "date": "2026-12-11",
+   "result": "stuck",
+   "stuck": [
+    1,
+    2,
+    4,
+    5
+   ],
+   "why": "",
+   "done": true,
+   "actions": 145,
+   "steps": [
+    {
+     "step": 0,
+     "kind": "find",
+     "result": "unaided",
+     "actions": 4
+    },
+    {
+     "step": 1,
+     "kind": "story",
+     "result": "blocked",
+     "actions": 25
+    },
+    {
+     "step": 2,
+     "kind": "story",
+     "result": "blocked",
+     "actions": 25
+    },
+    {
+     "step": 3,
+     "kind": "story",
+     "result": "unaided",
+     "actions": 6
+    },
+    {
+     "step": 4,
+     "kind": "story",
+     "result": "blocked",
+     "actions": 25
+    },
+    {
+     "step": 5,
+     "kind": "story",
+     "result": "blocked",
+     "actions": 25
+    },
+    {
+     "step": 6,
+     "kind": "story",
+     "result": "confused",
+     "actions": 15
+    },
+    {
+     "step": 7,
+     "kind": "story",
+     "result": "confused",
+     "actions": 16
+    },
+    {
+     "step": 8,
+     "kind": "story",
+     "result": "unaided",
+     "actions": 0
+    }
+   ],
+   "barriers": [
+    {
+     "step": 1,
+     "kind": "story",
+     "meant": null,
+     "think": "Maybe I can jump over the wall. Face it.",
+     "see": "Dome wall to the right. A pebble to pick up, not important.",
+     "screen": "WORDS ON THE SCREEN:\n- 572\n- The Moon\n- E — pick up a glowing pebble\n- ←↑↓→/WASD move · Space jump · E do it · V meow · C photo · Esc pause\n- Take the power cell to the Core in the dome, about 15 m ahead.\n- 🦘\n- 🌊\n- 👃\n- 🐱\n\nSOUNDS SINCE YOUR LAST TURN:\n- (none)",
+     "tries": "turn right 25, hold w 4, hold w 3.5, hold w 1.5, hold d 2, hold w+d 2.5, turn left 80, press v, hold a 1.8, turn right 50",
+     "picture": "story-moon-step2.jpg",
+     "gate": [],
+     "holding": null,
+     "otherJob": null
+    },
+    {
+     "step": 2,
+     "kind": "story",
+     "meant": null,
+     "think": "The door must be on another side. Follow the wall round to the right.",
+     "see": "Jumping bumped the wall. Paw prints go right.",
+     "screen": "WORDS ON THE SCREEN:\n- 510\n- The Moon\n- ←↑↓→/WASD move · Space jump · E do it · V meow · C photo · Esc pause\n- 🦘\n- 🌊\n- 👃\n- 🐱\n- Take the power cell to the Core in the dome, about 10 m to your left.\n- 10 m\n\nSOUNDS SINCE YOUR LAST TURN:\n- (none)",
+     "tries": "press space, press e, turn left 130, hold w 4, hold w 4, hold w 3, hold w 4, hold w 1.8, hold w+space 1.2, turn right 60",
+     "picture": "story-moon-step3.jpg",
+     "gate": [],
+     "holding": null,
+     "otherJob": null
+    },
+    {
+     "step": 4,
+     "kind": "story",
+     "meant": null,
+     "think": "I can see the top. Face it.",
+     "see": "The top floor with white pillars is just right, a low ledge up.",
+     "screen": "WORDS ON THE SCREEN:\n- 510\n- The Moon\n- ←↑↓→/WASD move · Space jump · E do it · V meow · C photo · Esc pause\n- 🦘\n- 🌊\n- 👃\n- 🐱\n- The telescope is at the top of the hill. Join the stars: Mouse, then Cat.\n\nSOUNDS SINCE YOUR LAST TURN:\n- (none)",
+     "tries": "hold w 1.8, turn right 50, hold w 1.8, turn right 65, hold w 1.8, turn left 70, hold w 1.5, turn right 60, hold w 1.5, turn right 65",
+     "picture": "story-moon-step5.jpg",
+     "gate": [],
+     "holding": null,
+     "otherJob": null
+    },
+    {
+     "step": 5,
+     "kind": "story",
+     "meant": null,
+     "think": "Rocket was to the left.",
+     "see": "Outside.",
+     "screen": "WORDS ON THE SCREEN:\n- 527\n- The Moon\n- ←↑↓→/WASD move · Space jump · E do it · V meow · C photo · Esc pause\n- 🦘\n- 🌊\n- 👃\n- 🐱\n- Take the postcard to the rocket and post it, about 85 m ahead.\n\nSOUNDS SINCE YOUR LAST TURN:\n- (none)",
+     "tries": "hold w 2.5, hold w 1.5, hold w 1.2, hold w 0.7, press e, press enter, turn right 180, hold w 3.5, hold w 2.5, turn left 110",
+     "picture": "story-moon-step6.jpg",
+     "gate": [],
+     "holding": null,
+     "otherJob": null
+    }
+   ],
+   "pageErrors": [],
+   "error": null
   }
  ]
 }
