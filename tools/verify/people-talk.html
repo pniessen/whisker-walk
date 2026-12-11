@@ -1,0 +1,181 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<title>People talk: mock-up strips</title>
+<!-- Mock-ups for docs/superpowers/specs/2026-12-10-people-talk-design.md. Nothing here is built into src/: two REAL people from the
+     people kit (buildSpot, pose 'stand', applyPose, stepGaze) are given the talk pose's joints by hand, at its key frames (the same
+     numbers as the design's frame tables; the real code would put them in pose.js `talking`).
+       strip=speaker   one speaker beat (1.6 s), the listener still
+       strip=listener  the listener's two nods and a glance at the cat (2.4 s), the speaker mid-beat
+       strip=swap      A speaks, the roles swap, the cat walks up, both turn to her (the real stepGaze), last frame: reduced motion
+     URL params: strip=speaker|listener|swap   view=three|side.  window.__ready is true after the first draw. Run through the dev
+     server (it imports /src/...). -->
+<style>
+  html, body { margin: 0; background: #d9dce0; font: 12px/1.3 system-ui, sans-serif; color: #222; overflow: hidden; }
+  canvas { position: fixed; left: 0; top: 0; }
+</style>
+</head>
+<body>
+<script type="module">
+  import * as THREE from 'three';
+  import { buildCat } from '/src/cat/model.js';
+  import { animateCat } from '/src/cat/animator.js';
+  import { createPeopleKit, pose, applyPose, createGaze, stepGaze } from '/src/people/index.js';
+
+  const params = new URLSearchParams(location.search);
+  const strip = params.get('strip') || 'speaker';
+  const view = params.get('view') || 'three';
+  const sm = (x) => { x = Math.min(1, Math.max(0, x)); return x * x * (3 - 2 * x); };
+  const seg = (t, a, b) => sm((t - a) / (b - a));
+
+  // ---- the talk pose's numbers (rad; joints as in src/people/parts.js, + x on an arm is forward, + z on the right arm is out) ----
+  const BEAT = 1.6; // one speaker beat (s)
+  const NOD = 1.1; // one listener nod (s)
+  // the speaker's gesture amount g in 0..1 over a beat: up 0.3 s, held with a small drift, down 0.5 s
+  const beatAt = (u) => seg(u, 0, 0.3) - seg(u, 1.1, BEAT);
+  // the listener's nod: down 0.2 s, up 0.3 s, once per NOD
+  const nodAt = (u) => seg(u, 0, 0.2) - seg(u, 0.2, 0.5);
+
+  /** @param {any} p the person  @param {number} w how much of the speaker pose (0..1)  @param {number} u seconds into the beat  @param {number} sw the head tilt's side */
+  function speaker(p, w, u, sw) {
+    const B = p.bones, g = beatAt(u) * w;
+    const drift = Math.sin(u * 5.5) * 0.04 * g;
+    // right arm up in front of the chest, the forearm rising, the palm open (hand pitch), the wrist rolling a little
+    B.upperArmR.rotation.x += 0.3 * g;
+    B.upperArmR.rotation.z += 0.3 * g;
+    B.forearmR.rotation.x += 1.45 * g + drift;
+    B.handR.rotation.y += -0.6 * g;
+    B.handR.rotation.z += 0.12 * g * Math.sin(u * 6);
+    // the other hand rests, a little lifted
+    B.forearmL.rotation.x += 0.25 * w;
+    // head: a tilt toward the listener's side, a lift of the chin on the stroke; the chest leans in
+    B.head.rotation.z += sw * 0.1 * w * (0.4 + 0.6 * g);
+    B.head.rotation.x += -0.06 * g;
+    B.chest.rotation.x += 0.04 * w + 0.03 * g;
+  }
+  /** @param {any} p  @param {number} w  @param {number} u seconds  @param {number} cat 0..1 a glance at the cat (the head yaw, the eyes) */
+  function listener(p, w, u, cat) {
+    const B = p.bones;
+    const n1 = nodAt(u % NOD) * (u < NOD * 2 ? 1 : 0); // two nods, then still
+    B.neck.rotation.x += 0.3 * n1 * w;
+    B.head.rotation.x += 0.16 * n1 * w;
+    B.chest.rotation.x += 0.03 * n1 * w;
+    B.chest.rotation.x += 0.03 * w;
+    B.forearmL.rotation.x += 0.2 * w; B.forearmR.rotation.x += 0.2 * w; // hands loosely folded in front
+    B.upperArmL.rotation.x += 0.12 * w; B.upperArmR.rotation.x += 0.12 * w;
+    B.head.rotation.y += 0.4 * cat * w; // the glance at the cat (toward the camera side)
+    B.eyeL.rotation.y += 0.2 * cat * w; B.eyeR.rotation.y += 0.2 * cat * w;
+  }
+
+  // ---- the page: renderer, light, ground, two people, a cat ----
+  const MOTIONS = {
+    speaker: { title: 'Speaker beat (1.6 s): hand rises 0.3 s, holds, drifts, falls; head tilts toward the listener. Listener still.', keys: [0, 0.3, 0.6, 0.95, 1.25, 1.6] },
+    listener: { title: 'Listener (2.4 s): two nods (0.5 s each), then a glance at the cat (1.6 to 2.2 s); the speaker mid-beat.', keys: [0, 0.2, 0.5, 1.3, 1.5, 2.0] },
+    swap: { title: 'Swap, then the cat comes: A speaks; at 3.2 s A lowers and B rises; the cat arrives at 5.6 s; both turn to her (real stepGaze); last: reduced motion.', keys: [1.1, 3.4, 4.4, 6.4, 8.0, 8.0] },
+  };
+  const M = MOTIONS[strip];
+  const frames = M.keys.length;
+  const CW = 340, CH = 330, HEAD = 26, LEFT = 8;
+  const W = LEFT + frames * CW, H = HEAD + CH;
+  const gl = document.createElement('canvas'), ov = document.createElement('canvas');
+  document.body.append(gl, ov);
+  gl.width = ov.width = W; gl.height = ov.height = H;
+  gl.style.width = ov.style.width = `${W}px`; gl.style.height = ov.style.height = `${H}px`;
+  const renderer = new THREE.WebGLRenderer({ canvas: gl, antialias: true, preserveDrawingBuffer: true });
+  renderer.setPixelRatio(1); renderer.setSize(W, H, false); renderer.setScissorTest(true);
+  renderer.outputColorSpace = THREE.SRGBColorSpace;
+  const scene = new THREE.Scene();
+  scene.background = new THREE.Color(0xe4ecf2);
+  scene.add(new THREE.HemisphereLight(0xffffff, 0x8a8f99, 1.5));
+  const sun = new THREE.DirectionalLight(0xffffff, 2.0); sun.position.set(2, 4, 3); scene.add(sun);
+  const ground = new THREE.Mesh(new THREE.PlaneGeometry(30, 30), new THREE.MeshStandardMaterial({ color: 0xb9c9a0, roughness: 1 }));
+  ground.rotation.x = -Math.PI / 2; scene.add(ground);
+  // the 1.2 m between them, marked on the ground
+  const mark = new THREE.Mesh(new THREE.PlaneGeometry(1.2, 0.02), new THREE.MeshBasicMaterial({ color: 0x6a7a58 }));
+  mark.rotation.x = -Math.PI / 2; mark.position.y = 0.003; scene.add(mark);
+
+  const camera = new THREE.PerspectiveCamera(30, CW / CH, 0.05, 60);
+  const kit = createPeopleKit({ camera, reducedMotion: false });
+  const mk = (def) => { const s = kit.buildSpot(def); const p = s.people[0]; p.setDetail('near'); scene.add(p.figure); return p; };
+  const A = mk({ x: 1, z: 1, kind: 'adult', sex: 'f', height: 1.66, hairStyle: 'ponytail', hairColor: 'dark', top: { kind: 'jumper', color: 0xc8604a }, bottom: { kind: 'trousers', color: 0x3e4a66 }, hat: null });
+  const Bp = mk({ x: 3, z: 1, kind: 'adult', sex: 'm', height: 1.78, hairStyle: 'short', hairColor: 'brown', top: { kind: 'jumper', color: 0x3e5a7a }, bottom: { kind: 'trousers', color: 0x4a4a52 }, hat: null });
+  const GAP = 1.2;
+  A.figure.position.set(-GAP / 2, 0, 0); A.figure.rotation.y = -Math.PI / 2; // the figure faces -z: -90 deg about y turns it to +x
+  Bp.figure.position.set(GAP / 2, 0, 0); Bp.figure.rotation.y = Math.PI / 2;
+  const cat = buildCat('tabby'); scene.add(cat);
+  animateCat(cat, 'follow', 0.5, 0, false);
+  const CAT_AT = new THREE.Vector3(1.25, 0, 0.8);
+  const catHead = new THREE.Vector3(CAT_AT.x, 0.38, CAT_AT.z);
+  cat.rotation.y = -2.4; // looks toward them
+
+  // the whole run up to T, from the same start every time (gaze states are rebuilt, so a frame never depends on the last)
+  function runTo(T, reduced) {
+    const gA = createGaze(A.look), gB = createGaze(Bp.look);
+    const dt = 1 / 30;
+    const tCat = 5.6; // the swap strip's cat arrives
+    const CAT_NEAR = strip === 'swap' && T >= tCat;
+    for (let t = 0; t <= T + 1e-6; t += dt) {
+      for (const p of [A, Bp]) { pose(p, { mode: 'stand', t, reducedMotion: true }); applyPose(p, 1, 0); }
+      let wA = 0, wB = 0, uA = 0, uB = 0, catGlance = 0;
+      if (strip === 'speaker') { wA = 1; uA = t; }
+      else if (strip === 'listener') { wA = 1; uA = 0.55 + (t % BEAT); wB = 1; uB = t; catGlance = seg(t, 1.6, 1.9) - seg(t, 2.2, 2.4); }
+      else { // swap: A speaks until 3.2 s, then B
+        const toB = seg(t, 3.0, 3.8);
+        const away = t >= tCat ? seg(t, tCat, tCat + 0.8) : 0; // the pair breaks: the talk fades as the cat comes near
+        const wTalk = 1 - away;
+        wA = (1 - toB) * wTalk; uA = t % BEAT; // A speaks, then drops to listening
+        wB = toB * wTalk; uB = (t - 3.0) % BEAT;
+        // each is the listener while the other speaks: nods from their own clock
+        listener(A, toB * wTalk, t - 3.0, 0);
+        listener(Bp, (1 - toB) * wTalk, t, 0);
+      }
+      if (strip !== 'swap') { speaker(A, wA, uA, 1); listener(Bp, strip === 'listener' ? 1 : 0.0001, strip === 'listener' ? uB : 0, catGlance); }
+      else { speaker(A, wA, uA, 1); speaker(Bp, wB, uB, -1); }
+      if (strip === 'listener') { /* B is the listener; A the speaker */ }
+      const target = CAT_NEAR || (strip === 'swap' && t >= tCat) ? catHead : null;
+      for (const [p, g] of [[A, gA], [Bp, gB]]) {
+        p.figure.updateMatrixWorld(true);
+        stepGaze(p, g, dt, t, { target, reducedMotion: reduced, near: target ? true : null });
+      }
+    }
+    for (const p of [A, Bp]) { p.figure.updateMatrixWorld(true); p.skeleton.update(); }
+  }
+
+  function draw() {
+    const ctx = ov.getContext('2d');
+    ctx.clearRect(0, 0, W, H);
+    renderer.setViewport(0, 0, W, H); renderer.setScissor(0, 0, W, H);
+    renderer.setClearColor(0xffffff); renderer.clear();
+    for (let f = 0; f < frames; f++) {
+      const T = M.keys[f];
+      const reduced = strip === 'swap' && f === frames - 1;
+      cat.visible = strip === 'swap' ? T >= 5.6 || strip === 'listener' : strip === 'listener';
+      if (strip === 'listener') cat.visible = true;
+      cat.position.copy(CAT_AT);
+      if (reduced) {
+        // reduced motion: no gesture, no nod; a slow head turn only. Rebuild with talk weights zero and the gaze reduced.
+        for (const p of [A, Bp]) { pose(p, { mode: 'stand', t: 0, reducedMotion: true }); applyPose(p, 1, 0); }
+        const gA = createGaze(A.look), gB = createGaze(Bp.look);
+        for (let t = 0; t < 6; t += 1 / 30) for (const [p, g] of [[A, gA], [Bp, gB]]) { pose(p, { mode: 'stand', t, reducedMotion: true }); applyPose(p, 1, 0); stepGaze(p, g, 1 / 30, t, { target: catHead, reducedMotion: true, near: true }); }
+        for (const p of [A, Bp]) { p.figure.updateMatrixWorld(true); p.skeleton.update(); }
+      } else runTo(T, false);
+      const x = LEFT + f * CW, y = 0;
+      const dir = view === 'side' ? new THREE.Vector3(0, 0.12, 1) : new THREE.Vector3(-0.5, 0.2, 1);
+      const tgt = new THREE.Vector3(0.4, 0.9, 0.3);
+      camera.position.copy(tgt).addScaledVector(dir.normalize(), 6.2);
+      camera.lookAt(tgt); camera.updateProjectionMatrix();
+      renderer.setViewport(x, y, CW, CH); renderer.setScissor(x, y, CW, CH);
+      renderer.render(scene, camera);
+      ctx.fillStyle = '#333'; ctx.font = '11px system-ui';
+      ctx.fillText(`${f + 1}  ${reduced ? 'reduced motion' : T.toFixed(2) + ' s'}`, x + 4, H - CH + 13);
+    }
+    ctx.fillStyle = '#111'; ctx.font = 'bold 13px system-ui';
+    ctx.fillText('MOCK-UP: ' + M.title, 6, 18);
+  }
+  window.__shot = (name) => { draw(); return name; };
+  draw();
+  window.__ready = true;
+</script>
+</body>
+</html>

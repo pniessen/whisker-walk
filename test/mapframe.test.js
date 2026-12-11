@@ -6,6 +6,7 @@ import { worldMapModel, tapTargets, focusOf } from '../src/worldmap.js';
 import { WORLD_VIEW } from '../src/ui/territorymap.js';
 import { frameMap, viewBoxAttr } from '../src/ui/mapframe.js';
 import { attachMapPan } from '../src/ui/mappan.js';
+import { nudge, wordScale }from '../src/ui/mapnames.js';
 
 const save = { edition: 'canon', points: 0, walks: { neighborhood: 0, park: 0, seaside: 0, den: 0, docks: 0, woods: 0 },
   unlocked: { cats: ['tabby'], accessories: [], areas: ['neighborhood'] }, equipped: { cat: 'tabby' }, area: 'neighborhood' };
@@ -37,6 +38,29 @@ describe('a map opened before the kit has landed', () => {
     const late = fakeFrame();
     attachMapPan(late.frame, { world: WORLD_VIEW, targets, focus });
     expect(early.svg.attrs.viewBox).toBe(late.svg.attrs.viewBox);
+  });
+
+  it('on an upright phone shows no empty sky, with today’s place in view', () => {
+    const { frame } = fakeFrame(362, 600);
+    const v = frameMap(frame, WORLD_VIEW, targets, focus, null);
+    expect(v.y).toBeCloseTo(-45, 6); // the sky's lower edge
+    expect(v.y + v.h).toBeCloseTo(WORLD_VIEW.y + WORLD_VIEW.h, 6);
+    expect(focus[0]).toBeGreaterThan(v.x);
+    expect(focus[0]).toBeLessThan(v.x + v.w);
+  });
+
+  it('keeps a name inside the screen: nudged in from a side edge, hidden when its place is off-screen', () => {
+    const view = { x: 100, w: 600 };
+    expect(nudge({ x: 300, width: 200 }, view)).toBe(0);
+    expect(nudge({ x: 40, width: 200 }, view)).toBe(66);
+    expect(nudge({ x: 560, width: 200 }, view)).toBe(-66);
+    expect(nudge({ x: -150, width: 200 }, view)).toBeNull();
+  });
+
+  it('keeps a phone’s words at the floor’s size on screen when it is zoomed in, never bigger than drawn', () => {
+    expect(wordScale(362, 362 / 0.62, 0.48)).toBeCloseTo(0.48 / 0.62, 9);
+    expect(wordScale(362, 362 / 0.48, 0.48)).toBe(1);
+    expect(wordScale(900, 900 / 2, 0.48)).toBe(1);
   });
 
   it('keeps a view she already has, and does nothing for a map with no size', () => {
