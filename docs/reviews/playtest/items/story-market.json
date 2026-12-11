@@ -1,0 +1,34 @@
+{
+ "id": "story-market",
+ "runs": [
+  {
+   "n": 1,
+   "date": "2026-12-11",
+   "result": "stuck",
+   "stuck": [
+    0
+   ],
+   "why": "",
+   "done": false,
+   "actions": 25,
+   "steps": [],
+   "barriers": [
+    {
+     "step": 0,
+     "kind": "find",
+     "meant": null,
+     "think": "The paw prints might be showing me the way to who wants the button.",
+     "see": "Blue paw prints on the ground leading off to the left, a mouse toy-like thing lower left. I keep hearing a whisker ping.",
+     "screen": "WORDS ON THE SCREEN:\n- 568\n- The Market Square\n- ○ Visit 2 special places — 1/2\n- Go to a ☆ on the map.\n- ○ Knock 3 things over — 0/3\n- ○ Dig up a treasure\n- ←↑↓→/WASD move · Space jump · E do it · V meow · C photo · Esc pause\n- 🦘\n- 🌊\n- 👃\n- 🐱\n\nSOUNDS SINCE YOUR LAST TURN:\n- a whisker ping (×2)",
+     "tries": "hold w 1.5, hold w+d 0.8, press v, wait 2, turn left 110, hold a 2.5, hold w+a 1.5, hold d 0.7, hold w 1.2, turn left 60",
+     "picture": "story-market-step1.jpg",
+     "gate": [],
+     "holding": "story-market-button",
+     "otherJob": null
+    }
+   ],
+   "pageErrors": [],
+   "error": null
+  }
+ ]
+}

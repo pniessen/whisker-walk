@@ -1,0 +1,23 @@
+# story-market: A Button for a Key (market)
+
+## Run 1, 2026-12-11: stuck
+
+Job watched: `story-market`. Player: claude-sonnet-5-5 with only the screen, its words and sound captions. The job was NOT finished.
+
+Player actions: 25. 
+
+### Steps
+
+| Step | What it asks | Result | Actions |
+|---|---|---|---|
+| 1 | Find the trouble: walk up to whoever needs help, so the job starts | not finished when the session ended | 25 |
+
+### Barriers
+
+#### Barrier 1: step 1, Find the trouble: walk up to whoever needs help, so the job starts
+- The player believed: The paw prints might be showing me the way to who wants the button.
+- The player saw: Blue paw prints on the ground leading off to the left, a mouse toy-like thing lower left. I keep hearing a whisker ping.
+- Last tries: hold w 1.5, hold w+d 0.8, press v, wait 2, turn left 110, hold a 2.5, hold w+a 1.5, hold d 0.7, hold w 1.2, turn left 60
+- The cat was carrying: story-market-button
+- The judge could not move the game past this step.
+- Picture: ![barrier 1](../pictures/story-market-step1.jpg)
