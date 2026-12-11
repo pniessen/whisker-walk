@@ -231,6 +231,61 @@
    ],
    "pageErrors": [],
    "error": null
+  },
+  {
+   "n": 5,
+   "date": "2026-12-11",
+   "wish": "the echo in the caves",
+   "result": "stuck",
+   "stuck": [
+    3
+   ],
+   "why": "",
+   "done": true,
+   "actions": 48,
+   "steps": [
+    {
+     "step": 0,
+     "kind": "find",
+     "result": "unaided",
+     "actions": 1
+    },
+    {
+     "step": 1,
+     "kind": "listen",
+     "result": "unaided",
+     "actions": 6
+    },
+    {
+     "step": 2,
+     "kind": "search",
+     "result": "unaided",
+     "actions": 12
+    },
+    {
+     "step": 3,
+     "kind": "lead",
+     "result": "blocked",
+     "actions": 25
+    }
+   ],
+   "barriers": [
+    {
+     "step": 3,
+     "kind": "lead",
+     "meant": "Walk slowly up the climb. The little cat follows.",
+     "think": "The next climb goes back south from here. Turn right and look.",
+     "see": "Lookout Ledge. Bricks of the next row at the bottom right. Mark behind me.",
+     "screen": "WORDS ON THE SCREEN:\n- 531\n- The Gorge\n- A young scout is lost in the caves, and her mew echoes.\n- Walk slowly up the climb. The little cat follows.\n- 👂\n- 🔍\n- ○\n- You found a view: the gorge from the Lookout Ledge +8 🐾\n- ←↑↓→/WASD move · Space jump · E do it · V meow · C photo · Esc pause\n- 🦘\n- 🌊\n- 👃\n- 🐱\n\nSOUNDS SINCE YOUR LAST TURN:\n- a cat calling (faint, to your right)",
+     "tries": "hold shift+w 4, hold shift+w 4, hold shift+w 4, hold shift+w 4, hold shift+w 4, hold shift+w 4, turn right 160, turn left 160, hold shift+w 4, turn right 135",
+     "picture": "gorge-echo-step4-wish.jpg",
+     "gate": [],
+     "holding": null,
+     "otherJob": null
+    }
+   ],
+   "pageErrors": [],
+   "error": null
   }
  ]
 }
