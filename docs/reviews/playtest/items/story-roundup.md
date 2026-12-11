@@ -66,3 +66,26 @@ Player actions: 25.
 - The game was holding another job at the time (one job at a time): farm-chicks
 - The judge could not move the game past this step.
 - Picture: ![barrier 1](../pictures/story-roundup-step1.jpg)
+
+## Run 4, 2026-12-11: stuck
+
+Job watched: `story-roundup`. Player: claude-sonnet-5-5 with only the screen, its words and sound captions. The job was NOT finished.
+
+The player's wish: “Gaffer’s Round-up”.
+
+Player actions: 60. 
+
+### Steps
+
+| Step | What it asks | Result | Actions |
+|---|---|---|---|
+| 1 | Find the trouble: walk up to whoever needs help, so the job starts | not finished when the session ended | 60 |
+
+### Barriers
+
+#### Barrier 1: step 1, Find the trouble: walk up to whoever needs help, so the job starts
+- The player believed: A person might know about the hens or need help.
+- The player saw: Someone with a pointed hat in the field at the left.
+- Last tries: hold w 1.9, turn left 14, hold w 0.9, press e, turn right 75, hold w+space 0.8, hold w 3.5, turn right 90, hold w 3.5, turn left 60
+- The judge could not move the game past this step.
+- Picture: ![barrier 1](../pictures/story-roundup-step1-wish.jpg)

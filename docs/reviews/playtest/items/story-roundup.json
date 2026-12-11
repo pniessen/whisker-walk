@@ -93,6 +93,36 @@
    ],
    "pageErrors": [],
    "error": null
+  },
+  {
+   "n": 4,
+   "date": "2026-12-11",
+   "wish": "Gaffer’s Round-up",
+   "result": "stuck",
+   "stuck": [
+    0
+   ],
+   "why": "",
+   "done": false,
+   "actions": 60,
+   "steps": [],
+   "barriers": [
+    {
+     "step": 0,
+     "kind": "find",
+     "meant": null,
+     "think": "A person might know about the hens or need help.",
+     "see": "Someone with a pointed hat in the field at the left.",
+     "screen": "WORDS ON THE SCREEN:\n- 570\n- Appletree Farm\n- ○ Knock 3 things over — 0/3\n- Walk up to a pot or a bin. Press E.\n- ○ Dig up a treasure\n- ○ Sit in a box\n- You spotted a wandering stray cat +5 🐾\n- ←↑↓→/WASD move · Space jump · E do it · V meow · C photo · Esc pause\n- 🦘\n- 🌊\n- 👃\n- 🐱\n\nSOUNDS SINCE YOUR LAST TURN:\n- a whisker ping",
+     "tries": "hold w 1.9, turn left 14, hold w 0.9, press e, turn right 75, hold w+space 0.8, hold w 3.5, turn right 90, hold w 3.5, turn left 60",
+     "picture": "story-roundup-step1-wish.jpg",
+     "gate": [],
+     "holding": null,
+     "otherJob": null
+    }
+   ],
+   "pageErrors": [],
+   "error": null
   }
  ]
 }
