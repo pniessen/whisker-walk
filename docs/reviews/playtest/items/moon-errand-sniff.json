@@ -58,6 +58,35 @@
    ],
    "pageErrors": [],
    "error": null
+  },
+  {
+   "n": 3,
+   "date": "2026-12-11",
+   "result": "stuck",
+   "stuck": [
+    0
+   ],
+   "why": "",
+   "done": false,
+   "actions": 40,
+   "steps": [],
+   "barriers": [
+    {
+     "step": 0,
+     "kind": "find",
+     "meant": null,
+     "think": "Try again from behind the line. Walk back off the end first.",
+     "see": "Board still — m. Pip is on the lane in front.",
+     "screen": "WORDS ON THE SCREEN:\n- 586\n- The Moon\n- ←↑↓→/WASD move · Space jump · E do it · V meow · C photo · Esc pause\n- 🦘\n- 🌊\n- 👃\n- 🐱\n- Jump farther than your best on the hop lane, about 5 m behind you.\n\nSOUNDS SINCE YOUR LAST TURN:\n- wind rushing past",
+     "tries": "hold w 0.6, hold w+space 1.5, turn right 180, hold w+d 0.4, hold w 1.2, hold w 0.8, turn right 180, hold w+space 2, turn right 180, hold w 2.8",
+     "picture": "moon-errand-sniff-step1.jpg",
+     "gate": [],
+     "holding": null,
+     "otherJob": null
+    }
+   ],
+   "pageErrors": [],
+   "error": null
   }
  ]
 }
