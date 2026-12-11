@@ -11,6 +11,7 @@ import { turnHeadInPlace } from '../cat/turn.js';
 const clamp01 = (/** @type {number} */ x) => Math.min(1, Math.max(0, x));
 const ease = (/** @type {number} */ x) => x * x * (3 - 2 * x);
 const over = (/** @type {number} */ t, /** @type {number} */ a, /** @type {number} */ b) => ease(clamp01((t - a) / (b - a)));
+const during = (/** @type {number} */ t, /** @type {readonly number[]} */ [a, b]) => over(t, a, b);
 const mix = (/** @type {number} */ a, /** @type {number} */ b, /** @type {number} */ k) => a + (b - a) * k;
 
 /** The moments, seconds from the start of the show. */
@@ -115,7 +116,7 @@ function measurePerch(cat) {
     p.back = cat.worldToLocal(back);
     // between the ears: the highest of a few places over the skull's middle
     const c = head.getWorldPosition(new THREE.Vector3());
-    let best = null;
+    /** @type {THREE.Vector3 | null} */ let best = null;
     for (const dx of [-0.04, 0, 0.04]) for (const dz of [-0.04, 0, 0.04]) {
       const h = topOf(head, c.x + dx, c.z + dz);
       if (h && Math.hypot(dx, dz) < 0.05 && (!best || h.y > best.y)) best = h;
@@ -159,7 +160,7 @@ export function chasePose(cat, st, t) {
   }
   const u = clamp01((t - CHASE.trot[0]) / (CHASE.trot[1] - CHASE.trot[0]));
   const run = ease(u);
-  const turned = over(t, ...CHASE.turn), skid = Math.sin(Math.PI * clamp01((t - CHASE.skid[0]) / (CHASE.skid[1] + 0.15 - CHASE.skid[0])));
+  const turned = during(t, CHASE.turn), skid = Math.sin(Math.PI * clamp01((t - CHASE.skid[0]) / (CHASE.skid[1] + 0.15 - CHASE.skid[0])));
   cat.position.z = mix(from, stop, run) - 0.07 * skid;
   cat.rotation.y = CHASE.yaw * turned;
   cat.position.y = 0.06 * Math.sin(Math.PI * turned); // a little hop round
@@ -174,7 +175,7 @@ export function chasePose(cat, st, t) {
   cat.rotation.x += 0.14 * skid; // sat back on her heels as she skids
 
   // her head: after the mouse, then this way and that, up at what is on it, then round to us
-  const look = over(t, ...CHASE.search), up = over(t, ...CHASE.up) * (1 - over(t, ...CHASE.front)), front = over(t, ...CHASE.front);
+  const look = during(t, CHASE.search), up = during(t, CHASE.up) * (1 - during(t, CHASE.front)), front = during(t, CHASE.front);
   const yaw = 0.55 * Math.sin(2 * Math.PI * look) * (1 - up) + 0.38 * front + 0.35 * over(t, 1.2, 1.4) * (1 - over(t, 1.6, 1.8));
   const pitch = 0.34 * up - 0.12 * Math.sin(Math.PI * look);
   if (yaw || pitch) turnHeadInPlace(cat, head, pitch, yaw, 0);
