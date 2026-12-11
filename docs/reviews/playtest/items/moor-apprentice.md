@@ -32,3 +32,29 @@ Player actions: 85.
 - The player saw: Inside the hedge, nothing happened. A pale ring was behind and right of me.
 - Last tries: hold shift+w 4, press q, hold shift+a 2, hold shift+w 2, press e, press q, press e, hold shift+w+d 1.5, wait 2, turn right 150
 - Picture: ![barrier 2](../pictures/moor-apprentice-step6.jpg)
+
+## Run 2, 2026-12-11: stuck
+
+Job watched: `moor-apprentice`. Player: claude-sonnet-5-5 with only the screen, its words and sound captions. The job was finished (blocked steps were moved on by the judge).
+
+Player actions: 66. 
+
+### Steps
+
+| Step | What it asks | Result | Actions |
+|---|---|---|---|
+| 1 | Find the trouble: walk up to whoever needs help, so the job starts | done unaided | 4 |
+| 2 | Go to the one who is calling or showing something. Meant: “Follow the big cat up the heath.” | done unaided | 6 |
+| 3 | Go to the one who is calling or showing something. Meant: “Keep following her past the river.” | done unaided | 4 |
+| 4 | Get up to it. Meant: “Go up the tall rock. {Act} to climb.” | done unaided | 7 |
+| 5 | wade. Meant: “Cross the log and wade to the little cat.” | done after confusion | 16 |
+| 6 | lead. Meant: “Walk slowly home over the log.” | **BLOCKED** | 25 |
+
+### Barriers
+
+#### Barrier 1: step 6, lead
+- The game means the child to think: “Walk slowly home over the log.”
+- The player believed: Go back to the marker.
+- The player saw: The marker was behind me, to the left.
+- Last tries: hold shift+w 3, turn left 130, turn left 35, hold shift+w 4, hold shift+w 3.5, turn right 180, hold shift+w 4, hold shift+w 3, press q, turn left 130
+- Picture: ![barrier 1](../pictures/moor-apprentice-step6.jpg)

@@ -80,6 +80,72 @@
    ],
    "pageErrors": [],
    "error": null
+  },
+  {
+   "n": 2,
+   "date": "2026-12-11",
+   "result": "stuck",
+   "stuck": [
+    5
+   ],
+   "why": "",
+   "done": true,
+   "actions": 66,
+   "steps": [
+    {
+     "step": 0,
+     "kind": "find",
+     "result": "unaided",
+     "actions": 4
+    },
+    {
+     "step": 1,
+     "kind": "listen",
+     "result": "unaided",
+     "actions": 6
+    },
+    {
+     "step": 2,
+     "kind": "listen",
+     "result": "unaided",
+     "actions": 4
+    },
+    {
+     "step": 3,
+     "kind": "reach",
+     "result": "unaided",
+     "actions": 7
+    },
+    {
+     "step": 4,
+     "kind": "wade",
+     "result": "confused",
+     "actions": 16
+    },
+    {
+     "step": 5,
+     "kind": "lead",
+     "result": "blocked",
+     "actions": 25
+    }
+   ],
+   "barriers": [
+    {
+     "step": 5,
+     "kind": "lead",
+     "meant": "Walk slowly home over the log.",
+     "think": "Go back to the marker.",
+     "see": "The marker was behind me, to the left.",
+     "screen": "WORDS ON THE SCREEN:\n- 623\n- The Moor\n- A young scout is lost on the heath, and a storm is coming.\n- Walk slowly home over the log.\n- 👂\n- 👂\n- 🧗\n- 💧\n- ○\n- Tor chased you back over their border! 🐾\n- ←↑↓→/WASD move · Space jump · E do it · V meow · C photo · Esc pause\n- 🦘\n- 🌊\n- 👃\n- 🐱\n\nSOUNDS SINCE YOUR LAST TURN:\n- a cat calling (close, ahead or behind)",
+     "tries": "hold shift+w 3, turn left 130, turn left 35, hold shift+w 4, hold shift+w 3.5, turn right 180, hold shift+w 4, hold shift+w 3, press q, turn left 130",
+     "picture": "moor-apprentice-step6.jpg",
+     "gate": [],
+     "holding": null,
+     "otherJob": null
+    }
+   ],
+   "pageErrors": [],
+   "error": null
   }
  ]
 }
