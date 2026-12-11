@@ -13,6 +13,7 @@ const { build } = await import('../src/world/hollow.js');
 const { AREA_LOADERS, AREA_ENTRY_MODULES } = await import('../src/world/areas.js');
 const { devWorldShortcut } = await import('../src/devworlds.js');
 const { createGoals, GOAL_POOL, goalFits } = await import('../src/goals.js');
+const { isWalkableAt } = await import('../src/player.js');
 
 const inside = (x, z, m = 0) => x >= P.HOLLOW_BOUNDS.minX + m && x <= P.HOLLOW_BOUNDS.maxX - m && z >= P.HOLLOW_BOUNDS.minZ + m && z <= P.HOLLOW_BOUNDS.maxZ - m;
 
@@ -53,10 +54,28 @@ describe('Harvest Hollow: the plan', () => {
   });
   it('leaves the arrival, the green and the burrow door clear of every collider, and counts them', () => {
     const cs = P.hollowColliders();
-    expect(cs).toHaveLength(33 + 12 + 3);
+    expect(cs).toHaveLength(33 + 12 + 3 + 23 + 7); // ring, orchard, oak + mound + scarecrow, pumpkins, leaf piles
     for (const [x, z, r] of [[P.HOLLOW_SPAWN.x, P.HOLLOW_SPAWN.z, 1], [0, 0, P.GREEN.r - 0.5], [P.BURROW.x, P.BURROW.z + P.BURROW.r + 0.5, 0.6]]) {
       for (const c of cs) expect(Math.hypot(c.x - x, c.z - z) - c.r, `collider ${c.x},${c.z} at ${x},${z}`).toBeGreaterThan(r);
     }
+  });
+  it('makes every pumpkin and leaf pile solid where it is drawn (owner 2026-12-10: the cat walked through a pumpkin)', () => {
+    const cs = P.hollowColliders();
+    for (const p of [...P.pumpkins(), ...P.LEAF_PILES]) expect(cs.some((c) => c.x === p.x && c.z === p.z && c.r >= p.r), `${p.x},${p.z}`).toBe(true);
+  });
+  it('never sticks her: every open spot (a quarter-metre grid) is joined to the arrival, so the pumpkins close no pocket', () => {
+    const area = { bounds: P.HOLLOW_BOUNDS, colliders: P.hollowColliders(), waters: [] };
+    const n = 240, at = (i) => P.HOLLOW_BOUNDS.minX + i * 0.25; // the hollow is square, 60 m
+    const open = (i, j) => i >= 0 && j >= 0 && i <= n && j <= n && isWalkableAt(area, at(i), at(j));
+    const start = [Math.round((P.HOLLOW_SPAWN.x - at(0)) * 4), Math.round((P.HOLLOW_SPAWN.z - at(0)) * 4)];
+    const seen = new Set([String(start)]), stack = [start];
+    while (stack.length) {
+      const [i, j] = stack.pop() ?? start;
+      for (const [p, q] of [[i + 1, j], [i - 1, j], [i, j + 1], [i, j - 1], [i + 1, j + 1], [i - 1, j - 1], [i + 1, j - 1], [i - 1, j + 1]]) if (!seen.has(`${p},${q}`) && open(p, q)) { seen.add(`${p},${q}`); stack.push([p, q]); }
+    }
+    const stranded = [];
+    for (let i = 0; i <= n; i++) for (let j = 0; j <= n; j++) if (open(i, j) && !seen.has(`${i},${j}`)) stranded.push([at(i), at(j)]);
+    expect(stranded).toEqual([]);
   });
   it('is the same every time (seeded streams: the same trees, the same pumpkins)', () => {
     expect(JSON.stringify(P.ringTrees())).toBe(JSON.stringify(P.ringTrees()));
