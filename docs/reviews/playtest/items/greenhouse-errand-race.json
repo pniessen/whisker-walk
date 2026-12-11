@@ -127,6 +127,22 @@
     "WrongDocumentError: The root document of this element is not valid for pointer lock."
    ],
    "error": null
+  },
+  {
+   "n": 5,
+   "date": "2026-12-11",
+   "wish": "Zoomies race",
+   "result": "stuck",
+   "stuck": [
+    0
+   ],
+   "why": "the player stopped after 41 actions",
+   "done": false,
+   "actions": 41,
+   "steps": [],
+   "barriers": [],
+   "pageErrors": [],
+   "error": null
   }
  ]
 }

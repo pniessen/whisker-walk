@@ -93,3 +93,21 @@ Player actions: 60.
 ### Page errors
 
 - WrongDocumentError: The root document of this element is not valid for pointer lock.
+
+## Run 5, 2026-12-11: stuck (the player stopped after 41 actions)
+
+Job watched: `greenhouse-errand-race`. Player: claude-sonnet-5-5 with only the screen, its words and sound captions. The job was NOT finished.
+
+The player's wish: “Zoomies race”.
+
+Player actions: 41. 
+
+### Steps
+
+| Step | What it asks | Result | Actions |
+|---|---|---|---|
+| 1 | Find the trouble: walk up to whoever needs help, so the job starts | not finished when the session ended | 41 |
+
+### Barriers
+
+None.
