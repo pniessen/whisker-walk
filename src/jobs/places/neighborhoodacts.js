@@ -482,6 +482,7 @@ const gateEnding = (/** @type {import('../../types/jobs.js').EndingCtx} */ ctx) 
   const inner = gateTake(ctx), leaf = makeLeaf(ctx);
   let t = 0;
   return {
+    stay: inner.stay, // the boy stays by the open gate
     update(/** @type {number} */ dt) { t += dt; if (!ctx.reduced) leaf.set(Math.min(1, Math.max(0, (t - 0.8) / LEAF_SWING))); return inner.update?.(dt); },
     dispose() { inner.dispose?.(); freeProp(leaf.root); },
   };
