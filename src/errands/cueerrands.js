@@ -104,12 +104,8 @@ export function createCueErrands(
     return held <= bestD + SWITCH_BY ? startKind : best;
   }
 
-  // "Take me" only where taking starts something not yet done on this walk (a running errand's own things stay marked); none while a job holds the screen.
-  function markTakes(/** @type {boolean} */ held) {
-    for (let n = 0; n < list.length; n++) {
-      const { kind, e, paid } = list[n];
-      takes.set(kind, held || (e.state === 'idle' && log.count(paid) > 0) ? null : e.cue().take);
-    }
+  function markTakes() {
+    for (let n = 0; n < list.length; n++) takes.set(list[n].kind, list[n].e.cue().take);
   }
 
   function runningKind() {
@@ -125,12 +121,11 @@ export function createCueErrands(
       now = t;
       celebrate();
       for (const b of parties) if (!b.update(dt)) { b.dispose(); parties.delete(b); }
-      const job = !!(session.job?.active || session.job?.busyOwn || session.glimpseHold); // a job or its glimpse
-      markTakes(job);
+      markTakes();
       takes.update(dt, session.cat.position);
       const running = runningKind();
       // a job, its glimpse, or another system's step (a map pin) has the screen: no second Pillar
-      const busy = job || !!session.cuePin;
+      const busy = !!(session.job?.active || session.job?.busyOwn || session.glimpseHold || session.cuePin);
       startKind = busy || running ? '' : nearestStart();
       const kind = busy ? '' : running ?? startKind;
       const cue = kind ? kinds[kind]?.cue() : null;
