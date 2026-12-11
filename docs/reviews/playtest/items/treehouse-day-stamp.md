@@ -85,3 +85,26 @@ Player actions: 60.
 - Last tries: hold w 1.8, turn right 90, turn left 45, hold w 1.5, hold w+space 0.8, turn right 75, hold w+d 0.5, hold w 1.5, turn right 60, turn right 25
 - The judge could not move the game past this step.
 - Picture: ![barrier 1](../pictures/treehouse-day-stamp-step1-wish.jpg)
+
+## Run 5, 2026-12-11: stuck
+
+Job watched: `treehouse-day-stamp`. Player: claude-sonnet-5-5 with only the screen, its words and sound captions. The job was NOT finished.
+
+The player's wish: “the missing stamp”.
+
+Player actions: 60. 
+
+### Steps
+
+| Step | What it asks | Result | Actions |
+|---|---|---|---|
+| 1 | Find the trouble: walk up to whoever needs help, so the job starts | not finished when the session ended | 60 |
+
+### Barriers
+
+#### Barrier 1: step 1, Find the trouble: walk up to whoever needs help, so the job starts
+- The player believed: move forward and watch marker
+- The player saw: Village ahead with striped posts
+- Last tries: hold w+d 4, hold w 3, hold d 3, hold d 4, hold w+d 4, hold w 4, hold d 4, turn right 45, turn right 135, hold w 3
+- The judge could not move the game past this step.
+- Picture: ![barrier 1](../pictures/treehouse-day-stamp-step1-wish.jpg)
