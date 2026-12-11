@@ -194,6 +194,67 @@
    ],
    "pageErrors": [],
    "error": null
+  },
+  {
+   "n": 4,
+   "date": "2026-12-11",
+   "wish": "the singing skylark",
+   "result": "stuck",
+   "stuck": [
+    0
+   ],
+   "why": "",
+   "done": true,
+   "actions": 114,
+   "steps": [
+    {
+     "step": 0,
+     "kind": "find",
+     "result": "blocked",
+     "actions": 60
+    },
+    {
+     "step": 1,
+     "kind": "listen",
+     "result": "unaided",
+     "actions": 6
+    },
+    {
+     "step": 2,
+     "kind": "follow",
+     "result": "confused",
+     "actions": 15
+    },
+    {
+     "step": 3,
+     "kind": "follow",
+     "result": "confused",
+     "actions": 25
+    },
+    {
+     "step": 4,
+     "kind": "reach",
+     "result": "unaided",
+     "actions": 4
+    }
+   ],
+   "barriers": [
+    {
+     "step": 0,
+     "kind": "find",
+     "meant": null,
+     "think": "Walk to it.",
+     "see": "Ring ahead.",
+     "screen": "WORDS ON THE SCREEN:\n- 553\n- The Moor\n- ○ Take 2 photos — 0/2\n- Press C. Point at an animal. Click.\n- ○ Pounce on 2 animals — 0/2\n- ○ Pick up 2 treasures — 0/2\n- ←↑↓→/WASD move · Space jump · E do it · V meow · C photo · Esc pause\n- 🦘\n- 🌊\n- 👃\n- 🐱\n\nSOUNDS SINCE YOUR LAST TURN:\n- a soft chime (faint, to your right)\n- wind rushing past",
+     "tries": "turn right 45, hold d 2.5, hold w 4, wait 3, turn left 20, hold w 3, turn right 30, hold w 4, hold d 0.8, hold w 4",
+     "picture": "moor-skylark-step1-wish.jpg",
+     "gate": [],
+     "holding": null,
+     "otherJob": null
+    }
+   ],
+   "pageErrors": [],
+   "error": null
   }
  ]
 }

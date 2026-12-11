@@ -78,3 +78,29 @@ Player actions: 76.
 - The player saw: A red and white ring peeks out on the left, behind my errands list.
 - Last tries: hold a 1.2, hold a 0.7, press e, press e, turn left 25, hold w 1.5, turn left 60, turn right 110, hold w 2, turn left 45
 - Picture: ![barrier 1](../pictures/moor-skylark-step1.jpg)
+
+## Run 4, 2026-12-11: stuck
+
+Job watched: `moor-skylark`. Player: claude-sonnet-5-5 with only the screen, its words and sound captions. The job was finished (blocked steps were moved on by the judge).
+
+The player's wish: “the singing skylark”.
+
+Player actions: 114. 
+
+### Steps
+
+| Step | What it asks | Result | Actions |
+|---|---|---|---|
+| 1 | Find the trouble: walk up to whoever needs help, so the job starts | **BLOCKED** | 60 |
+| 2 | Go to the one who is calling or showing something. Meant: “Go to the singing bird.” | done unaided | 6 |
+| 3 | Follow it to where it goes. Meant: “Follow the bird.” | done after confusion | 15 |
+| 4 | Follow it to where it goes. Meant: “Cross the stones and follow it to the lake.” | done after confusion | 25 |
+| 5 | Get up to it. Meant: “The bird is on the rock. {Act} to hop up.” | done unaided | 4 |
+
+### Barriers
+
+#### Barrier 1: step 1, Find the trouble: walk up to whoever needs help, so the job starts
+- The player believed: Walk to it.
+- The player saw: Ring ahead.
+- Last tries: turn right 45, hold d 2.5, hold w 4, wait 3, turn left 20, hold w 3, turn right 30, hold w 4, hold d 0.8, hold w 4
+- Picture: ![barrier 1](../pictures/moor-skylark-step1-wish.jpg)
