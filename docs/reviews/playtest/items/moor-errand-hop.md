@@ -21,3 +21,24 @@ Player actions: 52.
 - Last tries: hold w 3, turn left 45, hold w+space 3, hold a 2.5, hold w+space 0.8, hold w+space 1, hold d 4, hold d 1.8, hold w 2.5, turn left 60
 - The judge could not move the game past this step.
 - Picture: ![barrier 1](../pictures/moor-errand-hop-step2.jpg)
+
+## Run 2, 2026-12-11: stuck
+
+Job watched: `moor-errand-hop`. Player: claude-sonnet-5-5 with only the screen, its words and sound captions. The job was NOT finished.
+
+Player actions: 40. 
+
+### Steps
+
+| Step | What it asks | Result | Actions |
+|---|---|---|---|
+| 1 | Find the trouble: walk up to whoever needs help, so the job starts | not finished when the session ended | 40 |
+
+### Barriers
+
+#### Barrier 1: step 1, Find the trouble: walk up to whoever needs help, so the job starts
+- The player believed: Sniff again to see which way now. The reddish patch might be a dig spot.
+- The player saw: Faint prints and a reddish patch of ground just behind me.
+- Last tries: hold w 1.5, wait 4, turn right 90, hold w 1.8, wait 3, turn right 150, wait 4, turn left 160, hold w 1.2, wait 4
+- The judge could not move the game past this step.
+- Picture: ![barrier 1](../pictures/moor-errand-hop-step1.jpg)
