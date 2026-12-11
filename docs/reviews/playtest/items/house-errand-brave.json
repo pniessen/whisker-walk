@@ -58,6 +58,35 @@
    ],
    "pageErrors": [],
    "error": null
+  },
+  {
+   "n": 3,
+   "date": "2026-12-11",
+   "result": "stuck",
+   "stuck": [
+    0
+   ],
+   "why": "",
+   "done": false,
+   "actions": 40,
+   "steps": [],
+   "barriers": [
+    {
+     "step": 0,
+     "kind": "find",
+     "meant": null,
+     "think": "A nap in the sun sounds nice.",
+     "see": "E — curl up for a nap.",
+     "screen": "WORDS ON THE SCREEN:\n- 537\n- The Old House\n- ○ Find 2 things in the new rooms — 1/2\n- Visit the rooms past the parlour. Lie in a sunny patch.\n- ○ Play with a yarn ball\n- ○ Take 2 photos — 0/2\n- Warm sun on your fur. Pure bliss! ☀️ +8 🐾\n- Zzz… 💤\n- ←↑↓→/WASD move · Space jump · E do it · V meow · C photo · Esc pause\n- 🦘\n- 🌊\n- 👃\n- 🐱\n\nSOUNDS SINCE YOUR LAST TURN:\n- a whisker ping (×2)\n- purring (×3)\n- a peep",
+     "tries": "hold w 1.5, hold w 3, hold d+w 1.5, hold w 1.5, wait 4, hold a+w 2, wait 4, hold a+w 0.4, wait 4, press e",
+     "picture": "house-errand-brave-step1.jpg",
+     "gate": [],
+     "holding": null,
+     "otherJob": null
+    }
+   ],
+   "pageErrors": [],
+   "error": null
   }
  ]
 }
