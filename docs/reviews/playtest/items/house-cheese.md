@@ -87,3 +87,25 @@ Player actions: 79.
 - The player saw: I'm on the cellar stairs.
 - Last tries: hold a 0.8, hold d 0.8, turn left 150, hold w 3.5, hold w+a 2, hold d 3.2, hold s 1.3, turn right 90, hold d+s 1.2, hold d 2
 - Picture: ![barrier 2](../pictures/house-cheese-step5.jpg)
+
+## Run 4, 2026-12-11: passed
+
+Job watched: `house-cheese`. Player: claude-sonnet-5-5 with only the screen, its words and sound captions. The job was finished (blocked steps were moved on by the judge).
+
+The player's wish: “Mochi's cheese”.
+
+Player actions: 50. 
+
+### Steps
+
+| Step | What it asks | Result | Actions |
+|---|---|---|---|
+| 1 | Find the trouble: walk up to whoever needs help, so the job starts | done unaided | 9 |
+| 2 | Go to the one who is calling or showing something. Meant: “Go after the mouse to the stairs down.” | done unaided | 12 |
+| 3 | Get up to it. Meant: “Go down to the warm light in the cellar.” | done unaided | 4 |
+| 4 | Chase it and pounce. Meant: “Creep up slowly, then {act} to catch the mouse.” | done unaided | 1 |
+| 5 | Pick the thing up, or take it where it belongs. Meant: “Carry the cheese upstairs to Mochi.” | done after confusion | 23 |
+
+### Barriers
+
+None.
