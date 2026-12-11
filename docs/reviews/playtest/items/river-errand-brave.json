@@ -1,0 +1,41 @@
+{
+ "id": "river-errand-brave",
+ "runs": [
+  {
+   "n": 1,
+   "date": "2026-12-11",
+   "result": "stuck",
+   "stuck": [
+    1
+   ],
+   "why": "",
+   "done": false,
+   "actions": 64,
+   "steps": [
+    {
+     "step": 0,
+     "kind": "find",
+     "result": "confused",
+     "actions": 24
+    }
+   ],
+   "barriers": [
+    {
+     "step": 1,
+     "kind": "errand",
+     "meant": null,
+     "think": "I can't find the ball right now. The tall light beam had animals near it, maybe someone needs help.",
+     "see": "A little pool. No ball.",
+     "screen": "WORDS ON THE SCREEN:\n- 666\n- The River and Marshes\n- ✓ Dig up a treasure\n- ○ Play with a yarn ball\n- The yarn ball is by the fallen log. Bat it 4 times.\n- ✓ Visit 2 special places — 2/2\n- 🏠\n- Press Esc when you want to go home.\n- ←↑↓→/WASD move · Space jump · E do it · V meow · C photo · Esc pause\n- 🦘\n- 🌊\n- 👃\n- 🐱\n\nSOUNDS SINCE YOUR LAST TURN:\n- (none)",
+     "tries": "turn left 70, turn right 150, turn left 80, hold w+space 1.8, hold w+space 1.2, hold w 1.2, turn right 130, turn right 45, hold d 2.5, turn right 100",
+     "picture": "river-errand-brave-step2.jpg",
+     "gate": [],
+     "holding": null,
+     "otherJob": null
+    }
+   ],
+   "pageErrors": [],
+   "error": null
+  }
+ ]
+}
