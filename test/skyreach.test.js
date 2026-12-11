@@ -182,16 +182,16 @@ describe('the switch: off unless ?skyreach=1, and no table offers the place', ()
     expect(asked('')).toEqual(['neighborhood', 'den']);
     expect(asked('?skyreach=1')).toEqual(['neighborhood', 'den', 'skyreach']);
   });
-  it('is in no catalogue, walks table, map, region, gate or place list: the only way in is the loader the address shortcut calls', async () => {
+  it('is in no catalogue, map, region, gate or place list: the only way in is the loader the address shortcut calls', async () => {
     expect(Object.keys(CATALOG.areas)).not.toContain('skyreach');
     const { defaultState } = await import('../src/progsanitize.js');
-    expect(Object.keys(defaultState().walks)).not.toContain('skyreach');
+    expect(defaultState().walks.skyreach).toBe(0); // its id is reserved in the save (src/reservedplaces.js, save format 14)
     expect(typeof AREA_LOADERS.skyreach).toBe('function');
     for (const file of ['src/worldmap.js', 'src/territories.js', 'src/regions.js', 'src/progcatalogue.js', 'src/progsanitize.js', 'src/placestory/save.js', 'src/placestory/list.js', 'src/jobs/jobflag.js', 'src/ui/territorymap.js', 'src/gateways.js', 'src/edition.js']) {
       expect(readSource(file), file).not.toMatch(/skyreach/i);
     }
   });
-  it('touches no save: no save-format or saved-key file mentions it', () => {
+  it('adds no save key of its own: no save-format or saved-key file mentions it', () => {
     for (const file of ['src/saveformat.js', 'test/fixtures/save-keys.json']) expect(readSource(file), file).not.toMatch(/skyreach/i);
   });
 });
