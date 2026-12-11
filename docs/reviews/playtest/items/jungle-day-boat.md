@@ -20,3 +20,24 @@ Player actions: 40.
 - Last tries: turn right 12, click click to snap, click 📷 click to snap · C to lower, click Today's errands, press enter, press c, click Share the supper again, press e, wait 4, wait 4
 - The judge could not move the game past this step.
 - Picture: ![barrier 1](../pictures/jungle-day-boat-step1.jpg)
+
+## Run 2, 2026-12-11: stuck
+
+Job watched: `jungle-day-boat`. Player: claude-sonnet-5-5 with only the screen, its words and sound captions. The job was NOT finished.
+
+Player actions: 40. 
+
+### Steps
+
+| Step | What it asks | Result | Actions |
+|---|---|---|---|
+| 1 | Find the trouble: walk up to whoever needs help, so the job starts | not finished when the session ended | 40 |
+
+### Barriers
+
+#### Barrier 1: step 1, Find the trouble: walk up to whoever needs help, so the job starts
+- The player believed: Walk over; if the railing blocks me, jump.
+- The player saw: Facing the cats.
+- Last tries: wait 4, hold w 1.4, press c, click click to snap, click 📷 click to snap · C to lower, press enter, press c, turn left 60, turn right 25, hold w 2
+- The judge could not move the game past this step.
+- Picture: ![barrier 1](../pictures/jungle-day-boat-step1.jpg)
