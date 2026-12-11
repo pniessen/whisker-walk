@@ -137,3 +137,51 @@ Player actions: 150.
 - The player saw: The dome is to the right, and the little house with the yellow door is beyond it.
 - Last tries: hold d 1.5, hold w 1.5, turn left 60, hold w+space 1.2, hold w+space 1.8, hold a 2.5, turn right 60, hold d 3, turn left 90, turn right 15
 - Picture: ![barrier 4](../pictures/story-moon-step6.jpg)
+
+## Run 4, 2026-12-11: stuck
+
+Job watched: `story-moon`. Player: claude-sonnet-5-5 with only the screen, its words and sound captions. The job was finished (blocked steps were moved on by the judge).
+
+The player's wish: “Pip on the Moon”.
+
+Player actions: 147. 
+
+### Steps
+
+| Step | What it asks | Result | Actions |
+|---|---|---|---|
+| 1 | Find the trouble: walk up to whoever needs help, so the job starts | done unaided | 4 |
+| 2 | The story's next step | **BLOCKED** | 25 |
+| 3 | The story's next step | **BLOCKED** | 25 |
+| 4 | The story's next step | done unaided | 6 |
+| 5 | The story's next step | **BLOCKED** | 25 |
+| 6 | The story's next step | **BLOCKED** | 25 |
+| 7 | The story's next step | done after confusion | 16 |
+| 8 | The story's next step | done after confusion | 18 |
+| 9 | The story's next step | done unaided | skipped over |
+
+### Barriers
+
+#### Barrier 1: step 2, The story's next step
+- The player believed: Keep walking to the Core.
+- The player saw: Getting near the dome.
+- Last tries: turn right 75, turn right 20, press space, press e, turn right 180, turn right 18, hold w 4, hold w 4, hold w 4, hold w 2.5
+- Picture: ![barrier 1](../pictures/story-moon-step2-wish.jpg)
+
+#### Barrier 2: step 3, The story's next step
+- The player believed: I need a way in to the Core.
+- The player saw: Dome 20 m ahead, ringed by a low wall. A little white house with a yellow door on the left.
+- Last tries: press e, turn right 180, press space, hold w 3, turn right 22, hold w 4, hold w 4, turn right 13, hold w 3, hold w 2.5
+- Picture: ![barrier 2](../pictures/story-moon-step3-wish.jpg)
+
+#### Barrier 3: step 5, The story's next step
+- The player believed: Climb.
+- The player saw: Ramp ahead.
+- Last tries: hold s 0.8, turn right 22, hold w 1.1, hold w 1.2, hold d 0.8, hold w 1.2, turn left 55, hold w 1.5, turn right 22, hold w 1.5
+- Picture: ![barrier 3](../pictures/story-moon-step5-wish.jpg)
+
+#### Barrier 4: step 6, The story's next step
+- The player believed: Go in.
+- The player saw: Door ahead.
+- Last tries: turn left 90, turn left 17, hold w 2.5, hold s 2.5, turn left 13, hold w 3, hold s 1.8, hold a 1.2, turn right 5, hold w 2
+- Picture: ![barrier 4](../pictures/story-moon-step6-wish.jpg)

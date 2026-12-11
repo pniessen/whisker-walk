@@ -378,6 +378,133 @@
    ],
    "pageErrors": [],
    "error": null
+  },
+  {
+   "n": 4,
+   "date": "2026-12-11",
+   "wish": "Pip on the Moon",
+   "result": "stuck",
+   "stuck": [
+    1,
+    2,
+    4,
+    5
+   ],
+   "why": "",
+   "done": true,
+   "actions": 147,
+   "steps": [
+    {
+     "step": 0,
+     "kind": "find",
+     "result": "unaided",
+     "actions": 4
+    },
+    {
+     "step": 1,
+     "kind": "story",
+     "result": "blocked",
+     "actions": 25
+    },
+    {
+     "step": 2,
+     "kind": "story",
+     "result": "blocked",
+     "actions": 25
+    },
+    {
+     "step": 3,
+     "kind": "story",
+     "result": "unaided",
+     "actions": 6
+    },
+    {
+     "step": 4,
+     "kind": "story",
+     "result": "blocked",
+     "actions": 25
+    },
+    {
+     "step": 5,
+     "kind": "story",
+     "result": "blocked",
+     "actions": 25
+    },
+    {
+     "step": 6,
+     "kind": "story",
+     "result": "confused",
+     "actions": 16
+    },
+    {
+     "step": 7,
+     "kind": "story",
+     "result": "confused",
+     "actions": 18
+    },
+    {
+     "step": 8,
+     "kind": "story",
+     "result": "unaided",
+     "actions": 0
+    }
+   ],
+   "barriers": [
+    {
+     "step": 1,
+     "kind": "story",
+     "meant": null,
+     "think": "Keep walking to the Core.",
+     "see": "Getting near the dome.",
+     "screen": "WORDS ON THE SCREEN:\n- 510\n- The Moon\n- You spotted 2 critters +10 🐾\n- ←↑↓→/WASD move · Space jump · E do it · V meow · C photo · Esc pause\n- Take the power cell to the Core in the dome, about 15 m ahead.\n- 🦘\n- 🌊\n- 👃\n- 🐱\n\nPOP-UP MESSAGES THAT CAME AND WENT:\n- You spotted a survey drone  +5 🐾\n\nSOUNDS SINCE YOUR LAST TURN:\n- wind rushing past\n- a chime (×2)",
+     "tries": "turn right 75, turn right 20, press space, press e, turn right 180, turn right 18, hold w 4, hold w 4, hold w 4, hold w 2.5",
+     "picture": "story-moon-step2-wish.jpg",
+     "gate": [],
+     "holding": null,
+     "otherJob": null
+    },
+    {
+     "step": 2,
+     "kind": "story",
+     "meant": null,
+     "think": "I need a way in to the Core.",
+     "see": "Dome 20 m ahead, ringed by a low wall. A little white house with a yellow door on the left.",
+     "screen": "WORDS ON THE SCREEN:\n- 527\n- The Moon\n- ←↑↓→/WASD move · Space jump · E do it · V meow · C photo · Esc pause\n- 🦘\n- 🌊\n- 👃\n- 🐱\n- Take the power cell to the Core in the dome, about 10 m ahead.\n\nSOUNDS SINCE YOUR LAST TURN:\n- wind rushing past",
+     "tries": "press e, turn right 180, press space, hold w 3, turn right 22, hold w 4, hold w 4, turn right 13, hold w 3, hold w 2.5",
+     "picture": "story-moon-step3-wish.jpg",
+     "gate": [],
+     "holding": null,
+     "otherJob": null
+    },
+    {
+     "step": 4,
+     "kind": "story",
+     "meant": null,
+     "think": "Climb.",
+     "see": "Ramp ahead.",
+     "screen": "WORDS ON THE SCREEN:\n- 527\n- The Moon\n- ←↑↓→/WASD move · Space jump · E do it · V meow · C photo · Esc pause\n- 🦘\n- 🌊\n- 👃\n- 🐱\n- Climb Star Hill, about 5 m behind you. Join the stars: Mouse, then Cat.\n\nSOUNDS SINCE YOUR LAST TURN:\n- (none)",
+     "tries": "hold s 0.8, turn right 22, hold w 1.1, hold w 1.2, hold d 0.8, hold w 1.2, turn left 55, hold w 1.5, turn right 22, hold w 1.5",
+     "picture": "story-moon-step5-wish.jpg",
+     "gate": [],
+     "holding": null,
+     "otherJob": null
+    },
+    {
+     "step": 5,
+     "kind": "story",
+     "meant": null,
+     "think": "Go in.",
+     "see": "Door ahead.",
+     "screen": "WORDS ON THE SCREEN:\n- 510\n- The Moon\n- 👃\n- You smell something! Follow the paw prints.\n- ←↑↓→/WASD move · Space jump · E do it · V meow · C photo · Esc pause\n- 🦘\n- 🌊\n- 👃\n- 🐱\n- Write a postcard at the Message Desk in the dome, about 15 m to your right.\n\nSOUNDS SINCE YOUR LAST TURN:\n- wind rushing past",
+     "tries": "turn left 90, turn left 17, hold w 2.5, hold s 2.5, turn left 13, hold w 3, hold s 1.8, hold a 1.2, turn right 5, hold w 2",
+     "picture": "story-moon-step6-wish.jpg",
+     "gate": [],
+     "holding": null,
+     "otherJob": null
+    }
+   ],
+   "pageErrors": [],
+   "error": null
   }
  ]
 }
