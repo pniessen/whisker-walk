@@ -303,7 +303,7 @@ export function createJobLive(/** @type {JobCtx} */ ctx) {
           marker.visible = near(p);
           marker.position.set(p.x, ground.y(p.x, p.z), p.z);
           marker.scale.setScalar(reducedMotion ? 1 : 1 + 0.06 * Math.sin(clock * 3));
-          if (post) { marker.visible = false; postAt = marker.position; }
+          if (post) { if (post.up) marker.visible = false; postAt = marker.position; }
         }
       } else if (kind === 'glove' && gloveMesh) {
         if (glove === 'carried' && (base?.state?.carrying ?? null) !== null) glove = 'home'; // a cell in her mouth takes the place: the glove goes back where it lay

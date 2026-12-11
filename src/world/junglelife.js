@@ -226,8 +226,7 @@ export function createMossy(ctx) {
   const bubble = makeBubble();
   const ring = sparkles(RING.points, 0.2, 0xfff0d0, 0.9, tex);
   ring.name = 'jungle:meowRing';
-  const goalMark = goalPillar(scene); // ?cues=1: the one Pillar stands for the ring and its column; the trail of motes stays
-  if (goalMark) ring.geometry.setDrawRange(20, RING.points - 20);
+  const goalMark = goalPillar(scene, { onUp: () => ring.geometry.setDrawRange(20, RING.points - 20) }); // ?cues=1: the one Pillar stands for the ring and its column; the trail of motes stays
   let intro = /** @type {ReturnType<typeof import('./jungleclarity.js').createIntroMarks> | null} */ (null); // ?cues=1: Mossy's Pillar and the first mango's Twinkle
   if (cuesOn()) import('./jungleclarity.js').then((m) => { if (!disposed) intro = m.createIntroMarks(scene, { reduced: reducedMotion }); }, () => {});
   const objects = [group, ...scenery, ...fruits, ...glints, halo, bubble.sprite, ring];

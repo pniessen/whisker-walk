@@ -248,8 +248,7 @@ export function createMarlo(ctx) {
   const bubble = makeBubble();
   const ring = pointsOf(RING.points, 0.2, 0xcff8ff, 0.9);
   ring.name = 'reef:meowRing';
-  const goalMark = goalPillar(scene); // ?cues=1: the one Pillar stands for the ring and its column; the trail of motes stays
-  if (goalMark) ring.geometry.setDrawRange(20, RING.points - 20);
+  const goalMark = goalPillar(scene, { onUp: () => ring.geometry.setDrawRange(20, RING.points - 20) }); // ?cues=1: the one Pillar stands for the ring and its column; the trail of motes stays
   const pockets = pointsOf(S.POCKETS.length * 8, 0.26, 0xfff0d0, 0.85);
   pockets.name = 'reef:pockets';
   pockets.visible = true;
