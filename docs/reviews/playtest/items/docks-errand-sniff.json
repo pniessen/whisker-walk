@@ -29,6 +29,42 @@
    ],
    "pageErrors": [],
    "error": null
+  },
+  {
+   "n": 2,
+   "date": "2026-12-11",
+   "result": "stuck",
+   "stuck": [
+    1
+   ],
+   "why": "",
+   "done": false,
+   "actions": 53,
+   "steps": [
+    {
+     "step": 0,
+     "kind": "find",
+     "result": "confused",
+     "actions": 13
+    }
+   ],
+   "barriers": [
+    {
+     "step": 1,
+     "kind": "errand",
+     "meant": null,
+     "think": "Maybe stand right on the prints behind the crates.",
+     "see": "Prints show just beside the crates, toward the wall.",
+     "screen": "WORDS ON THE SCREEN:\n- 661\n- The Old Docks\n- ✓ Visit 2 special places — 2/2\n- ○ Dig up a treasure\n- Stand still to sniff. Follow the paw prints. Dig!\n- ✓ Sit in a box\n- 🏠\n- Press Esc when you want to go home.\n- ←↑↓→/WASD move · Space jump · E do it · V meow · C photo · Esc pause\n- 🦘\n- 🌊\n- 👃\n- 🐱\n\nSOUNDS SINCE YOUR LAST TURN:\n- a whisker ping (×2)",
+     "tries": "hold d 0.6, wait 3, hold s 1.2, hold d 2.5, wait 3.5, hold a+w 1.5, wait 3, hold a 0.9, wait 3, hold w+a 1",
+     "picture": "docks-errand-sniff-step2.jpg",
+     "gate": [],
+     "holding": null,
+     "otherJob": null
+    }
+   ],
+   "pageErrors": [],
+   "error": null
   }
  ]
 }
