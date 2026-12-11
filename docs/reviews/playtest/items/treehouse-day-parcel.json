@@ -1,0 +1,43 @@
+{
+ "id": "treehouse-day-parcel",
+ "runs": [
+  {
+   "n": 1,
+   "date": "2026-12-11",
+   "result": "stuck",
+   "stuck": [
+    1
+   ],
+   "why": "",
+   "done": false,
+   "actions": 46,
+   "steps": [
+    {
+     "step": 0,
+     "kind": "find",
+     "result": "unaided",
+     "actions": 6
+    }
+   ],
+   "barriers": [
+    {
+     "step": 1,
+     "kind": "quick",
+     "meant": null,
+     "think": "Follow the bridge to the next hut.",
+     "see": "A long bridge going up to another hut. I'm wearing the cap and carrying the parcel.",
+     "screen": "WORDS ON THE SCREEN:\n- 553\n- Treehouse Village\n- ○ Play with a yarn ball\n- The yarn ball is on the leafy roots. Bat it 4 times.\n- ✓ Visit 2 special places — 2/2\n- ○ Dig up a treasure\n- 🏠\n- Press Esc when you want to go home.\n- You found a view: the branch walk +8 🐾\n- Errand done: Visit 2 special places +15 🐾\n- ←↑↓→/WASD move · Space jump · E do it · V meow · C photo · Esc pause\n- 🦘\n- 🌊\n- 👃\n- 🐱\n\nPOP-UP MESSAGES THAT CAME AND WENT:\n- You found a view: the branch walk  +8 🐾\n- Errand done: Visit 2 special places  +15 🐾\n\nSOUNDS SINCE YOUR LAST TURN:\n- a whisker ping (×2)\n- a chime (×2)\n- wind rushing past",
+     "tries": "hold w 0.9, turn right 55, hold a 0.35, hold w 1.5, hold w 0.8, turn right 90, hold d 0.5, hold w 1.5, click Wear it, hold w 2.5",
+     "picture": "treehouse-day-parcel-step2.jpg",
+     "gate": [
+      "treehouse-parcel"
+     ],
+     "holding": null,
+     "otherJob": null
+    }
+   ],
+   "pageErrors": [],
+   "error": null
+  }
+ ]
+}
