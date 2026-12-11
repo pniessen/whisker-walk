@@ -615,7 +615,7 @@ export function createBaseLife(ctx) {
       beaconOn = !!gc && (gc.g.kind !== 'done' || r.step < M.STEP.replied) && !beat && !hold; // 'done' before the story is told is the dome's board (both cells in, the wake-up beat still to come)
       if (gc && (ringing || beaconOn)) drawGoalLight(ring, shaft, gc, pip, r, catPos, { rk, ringing, beaconOn, t, reducedMotion });
       else { ring.visible = shaft.visible = false; }
-      if (goalMark) { goalMark.update(step, gc && (ringing || beaconOn) ? ring.position : null, catPos, /** @type {{ cuePin?: unknown } | null} */ (session)?.cuePin); ring.visible = shaft.visible = false; }
+      if (goalMark) { goalMark.update(step, gc && (ringing || beaconOn) ? ring.position : null, catPos, /** @type {{ cuePin?: unknown } | null} */ (session)?.cuePin); if (goalMark.up) ring.visible = shaft.visible = false; }
       drawBubble(bubble, bubbleInfo, clock - bubbleT, pip, ground, t, reducedMotion, ringGoal);
 
       // the finds: her paws, how long she has stood still

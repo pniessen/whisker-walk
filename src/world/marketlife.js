@@ -345,7 +345,7 @@ export function createMarketLife(/** @type {MarketBuilt} */ area, ctx = /** @typ
   }
 
   return {
-    get musician() { return musician; },
+    get musician() { return musician; }, lift: (/** @type {Pos3} */ cat) => bikeLift(cat, ctx.ground, inBasket, () => sound?.bell(1)), // (the bicycle's own E line, below)
     jobOffers: () => errands?.open?.() ?? [], // the missions still to do (the welcome card, game/walkjobs.js)
     jobQuiet(/** @type {boolean} */ on) { if (jobFlags) jobFlags.quiet = jobFlags.keeperAway = !!on; },
     ...(ctx.jobActive ? { restoreErrand() { errands ??= makeErrands(); } } : {}), // only on a job walk: the missions are back
@@ -489,4 +489,14 @@ export function createMarketLife(/** @type {MarketBuilt} */ area, ctx = /** @typ
       sound = null;
     },
   };
+}
+
+// THE BICYCLE BY ONE BUTTON (the owner, 2026-12-10): the bell rings when she is in the basket, so beside it E hops her in
+// (game/interactactions.js doLift); in it, E rings the bell again.
+const BIKE_M = 3; // m across
+export function bikeLift(/** @type {{ x: number, y: number, z: number }} */ cat, /** @type {{ y?: (x: number, z: number) => number } | null | undefined} */ ground, /** @type {boolean} */ inIt, /** @type {() => void} */ ring) {
+  if (inIt) return { line: 'E — ring the bell', then: ring };
+  const base = ground?.y?.(BASKET.x, BASKET.z) ?? 0;
+  if (Math.hypot(cat.x - BASKET.x, cat.z - BASKET.z) > BIKE_M || cat.y > base + 2.5) return null;
+  return { x: BASKET.x, y: base + BASKET.y, z: BASKET.z, line: 'E — hop in and ring the bell' };
 }
