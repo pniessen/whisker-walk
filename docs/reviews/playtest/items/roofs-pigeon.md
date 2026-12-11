@@ -77,3 +77,35 @@ Player actions: 82.
 - The player saw: At the front left corner now.
 - Last tries: hold a 0.8, hold a+space 2, turn right 180, hold w 3, hold w+d+space 2, hold s 3.5, press e, hold s 1.5, hold a 1, hold w 1
 - Picture: ![barrier 3](../pictures/roofs-pigeon-step5.jpg)
+
+## Run 3, 2026-12-11: stuck
+
+Job watched: `roofs-pigeon`. Player: claude-sonnet-5-5 with only the screen, its words and sound captions. The job was finished (blocked steps were moved on by the judge).
+
+Player actions: 71. 
+
+### Steps
+
+| Step | What it asks | Result | Actions |
+|---|---|---|---|
+| 1 | Find the trouble: walk up to whoever needs help, so the job starts | done unaided | 4 |
+| 2 | Go to the one who is calling or showing something. Meant: “Follow the pigeon up. {Act} to climb.” | done unaided | 12 |
+| 3 | Follow it to where it goes. Meant: “Follow the pigeon to the clock tower.” | **BLOCKED** | 25 |
+| 4 | Get up to it. Meant: “The chick is up in the belfry. {Act} to climb up.” | done unaided | 1 |
+| 5 | lead. Meant: “Walk to the pigeon loft. The chick follows.” | **BLOCKED** | 25 |
+
+### Barriers
+
+#### Barrier 1: step 3, Follow it to where it goes
+- The game means the child to think: “Follow the pigeon to the clock tower.”
+- The player believed: Watch where I go.
+- The player saw: Climbing.
+- Last tries: hold w 1.2, hold w+d+space 1, hold s 0.6, hold d 1, hold w 1.5, turn right 80, turn left 45, hold s 0.6, press e, wait 1
+- Picture: ![barrier 1](../pictures/roofs-pigeon-step3.jpg)
+
+#### Barrier 2: step 5, lead
+- The game means the child to think: “Walk to the pigeon loft. The chick follows.”
+- The player believed: See where I land.
+- The player saw: Hopping.
+- Last tries: hold s 0.5, turn right 90, hold w 2.5, hold d 2, hold s 1.5, hold w 1.5, press e, wait 1.5, press e, wait 1.5
+- Picture: ![barrier 2](../pictures/roofs-pigeon-step5.jpg)
