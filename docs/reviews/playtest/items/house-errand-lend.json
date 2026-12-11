@@ -1,0 +1,41 @@
+{
+ "id": "house-errand-lend",
+ "runs": [
+  {
+   "n": 1,
+   "date": "2026-12-11",
+   "result": "stuck",
+   "stuck": [
+    1
+   ],
+   "why": "",
+   "done": false,
+   "actions": 67,
+   "steps": [
+    {
+     "step": 0,
+     "kind": "find",
+     "result": "confused",
+     "actions": 27
+    }
+   ],
+   "barriers": [
+    {
+     "step": 1,
+     "kind": "errand",
+     "meant": null,
+     "think": "Another room to explore.",
+     "see": "A lit doorway on the right side of the glass room.",
+     "screen": "WORDS ON THE SCREEN:\n- 599\n- The Old House\n- ○ Find 2 things in the new rooms — 1/2\n- Visit the rooms past the parlour. Lie in a sunny patch.\n- ○ Sit in a box\n- ○ Play with a yarn ball\n- 📷\n- Press C to take a photo.\n- ←↑↓→/WASD move · Space jump · E do it · V meow · C photo · Esc pause\n- 🦘\n- 🌊\n- 👃\n- 🐱\n\nSOUNDS SINCE YOUR LAST TURN:\n- a whisker ping (×3)\n- wind rushing past",
+     "tries": "hold w 1.8, hold d+w 1.5, hold s+d 0.8, hold d+w 1.5, hold w+a 0.6, press e, wait 4, hold w+a 0.6, turn right 120, hold w+d 2.5",
+     "picture": "house-errand-lend-step2.jpg",
+     "gate": [],
+     "holding": null,
+     "otherJob": null
+    }
+   ],
+   "pageErrors": [],
+   "error": null
+  }
+ ]
+}
