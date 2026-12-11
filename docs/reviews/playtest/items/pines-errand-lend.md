@@ -62,3 +62,23 @@ Player actions: 40.
 - Last tries: hold w 4, hold w 4, hold w 1.8, turn left 45, hold w 1.2, hold w 0.8, press e, hold w 1.5, turn right 75, hold w 4
 - The judge could not move the game past this step.
 - Picture: ![barrier 1](../pictures/pines-errand-lend-step1.jpg)
+
+## Run 4, 2026-12-11: passed
+
+Job watched: `pines-errand-lend`. Player: claude-sonnet-5-5 with only the screen, its words and sound captions. The job was finished (blocked steps were moved on by the judge).
+
+The player's wish: “Lend a paw”.
+
+Player actions: 25. 
+
+### Steps
+
+| Step | What it asks | Result | Actions |
+|---|---|---|---|
+| 1 | Find the trouble: walk up to whoever needs help, so the job starts | done after confusion | 20 |
+| 2 | Finish the errand she started | done unaided | 1 |
+| 3 | Finish the errand she started | done unaided | skipped over |
+
+### Barriers
+
+None.
