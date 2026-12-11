@@ -27,7 +27,7 @@ export function drawSmall26Cells(g) {
 }
 
 export const small26Count = count(createSmall26);
-export function createSmall26({ put, rung = 'high', motion = true, dry = false }) {
+export function createSmall26({ put, rung = 'high', motion = true, dry = false, people = /** @type {import('./snowvillepeople.js').VillagerSink | null} */ (null) }) {
   const K = SMALL26; const nP = rung === 'lite' ? K.litePatches : K.patches; const N = 2 + nP; const st = { count: N, shown: { all: 0 }, pos: { x: 0, y: 0, z: 0 }, p: 0 };
   if (dry) return { count: N, offsets: { all: 0 }, state: st };
   const { P_, rcol, cnt } = slotKit(st, put);
@@ -38,7 +38,9 @@ export function createSmall26({ put, rung = 'high', motion = true, dry = false }
     const bob = rolling ? Math.abs(Math.sin(t * 5)) * 0.03 : 0; const cell = rolling && Math.floor(t / K.beat) % 2 ? PUSHB : PUSHA;
     st.p = p; st.pos.x = b.x; st.pos.y = b.y + r; st.pos.z = b.z;
     P_(0, BALL, b.x, b.y + r, b.z, rcol(SNOWB, tone), 0.95 * a, b.w / 0.875);
-    P_(1, cell, b.x - sx * (r + 0.55), b.y + K.size * 0.5 + bob, b.z + 0.1, rcol(COAT, tone), a, K.size);
+    P_(1, cell, b.x - sx * (r + 0.55), b.y + K.size * 0.5 + bob, b.z + 0.1, rcol(COAT, tone), people?.on ? 0 : a, K.size);
+    const hz = (K.bz - K.az) / Math.hypot(K.bx - K.ax, K.bz - K.az);
+    people?.show('roller', { x: b.x - sx * (r + 0.42), y: b.y, z: b.z - hz * (r + 0.42), hx: sx, hz, vis: a, act: motion && u < K.roll ? 'push' : 'idle' });
     for (let j = 0; j < nP; j++) { const f = (j + 0.5) / (nP + 1); const q = ballAt(f); P_(2 + j, PATCH, q.x, q.y + 0.12, q.z, rcol(SOIL, tone), 0.85 * a * sm((p - f) / 0.06) * (p > f ? 1 : 0), (0.7 + q.w) * 1.5); }
     cnt('all', 0, N);
   }

@@ -20,6 +20,7 @@ import { bus } from '../events.js';
 import * as M from './snowvillemission.js';
 import * as S from './snowvillestory.js';
 import { snowY } from './snowvilleplan.js';
+import { clearView, inTheWay } from './snowvillenear.js';
 import { dotTexture } from './snowvilleparts.js';
 import { createPromptArbiter } from './promptarbiter.js';
 import { ST } from './snowvillestages.js';
@@ -420,7 +421,7 @@ export function createTilly(ctx) {
       wobble = clock;
       return effect;
     },
-    update(/** @type {number} */ dt, /** @type {number} */ t, catPos = /** @type {Pos3 | null} */ (null), camera = null, session = /** @type {TillySession} */ (null)) {
+    update(/** @type {number} */ dt, /** @type {number} */ t, catPos = /** @type {Pos3 | null} */ (null), camera = /** @type {{ position?: { x: number, z: number } } | null} */ (null), session = /** @type {TillySession} */ (null)) {
       if (disposed) return;
       const step = dt > 0 ? dt : 0;
       clock += step;
@@ -441,7 +442,7 @@ export function createTilly(ctx) {
       const hop = tilly.moving && !reducedMotion ? 0.14 * Math.abs(Math.sin(clock * 7)) : 0;
       group.position.set(tilly.x, snowY(tilly.x, tilly.z) + hop, tilly.z);
       group.rotation.y = tilly.yaw + wob;
-      group.visible = !catPos || near < 60;
+      group.visible = !catPos || near < 60; if (camera?.position && catPos) clearView(group.userData.body.material, inTheWay(camera.position, catPos, tilly), dt); // (never a white wall in front of her: see-through while she is between the camera and the cat)
 
       for (let i = 0; i < candles.length; i++) placeCandle(i, t, catPos, session);
       placeLanterns(step);

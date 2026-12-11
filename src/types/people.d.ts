@@ -21,6 +21,10 @@ export interface PersonDef {
   shoes?: number;
   hat?: Garment | null;
   glasses?: boolean;
+  /** A winter scarf's colour (none: no scarf). */
+  scarf?: number;
+  /** Mittens' colour (none: bare hands). */
+  mittens?: number;
   /** Held in the right hand (src/people/carry.js). */
   carry?: Held | null;
   /** A cheek mark's colour. */
@@ -42,6 +46,8 @@ export interface PersonLook extends BodyOf {
   shoes: number;
   hat: Garment | null;
   glasses: boolean;
+  scarf?: number;
+  mittens?: number;
   carry: Held | null;
   facePaint: number | null;
   seed: number;
