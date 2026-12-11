@@ -67,7 +67,7 @@ export const yawToward = (x, z, tx, tz) => Math.atan2(tx - x, tz - z) + Math.PI;
 
 // The walk home (split out to keep createClanMoves short): ctx as there, plus
 // endLeg. Returns { updateHomeward }.
-function createHomeward({ G, okStep, bounds, reducedMotion, endLeg }) {
+function createHomeward({ G, okStep, bounds, reducedMotion = false, endLeg }) {
   // Back along the trail, newest point first, then to its home spot. Trail
   // points are places it stood (1 m apart), so on flat ground retracing them
   // needs no check (on raised ground each step is checked like the last leg).
