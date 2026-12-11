@@ -58,6 +58,35 @@
    ],
    "pageErrors": [],
    "error": null
+  },
+  {
+   "n": 3,
+   "date": "2026-12-11",
+   "result": "stuck",
+   "stuck": [
+    0
+   ],
+   "why": "",
+   "done": false,
+   "actions": 40,
+   "steps": [],
+   "barriers": [
+    {
+     "step": 0,
+     "kind": "find",
+     "meant": null,
+     "think": "Follow the prints and see what the star is.",
+     "see": "Blue paw prints go ahead to a gold star behind a tree.",
+     "screen": "WORDS ON THE SCREEN:\n- 570\n- The Jungle Lodge\n- ○ Visit 2 special places — 0/2\n- Go to a ☆ on the map.\n- ○ Take 2 photos — 0/2\n- ○ Dig up a treasure\n- ←↑↓→/WASD move · Space jump · E do it · V meow · C photo · Esc pause\n- 🦘\n- 🌊\n- 👃\n- 🐱\n\nSOUNDS SINCE YOUR LAST TURN:\n- (none)",
+     "tries": "turn right 170, hold w 1.8, hold w 0.7, turn left 100, turn left 45, hold w 3, hold w 3, hold w 3, hold w+d 1.5, hold w 1.8",
+     "picture": "jungle-errand-lend-step1.jpg",
+     "gate": [],
+     "holding": null,
+     "otherJob": null
+    }
+   ],
+   "pageErrors": [],
+   "error": null
   }
  ]
 }

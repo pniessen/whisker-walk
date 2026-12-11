@@ -41,3 +41,24 @@ Player actions: 40.
 - Last tries: hold s+a 1.2, wait 2, hold a 0.6, press e, hold w 2, click Say hello to the spotted cat, press e, hold w+d 1.8, press e, wait 4
 - The judge could not move the game past this step.
 - Picture: ![barrier 1](../pictures/jungle-errand-lend-step1.jpg)
+
+## Run 3, 2026-12-11: stuck
+
+Job watched: `jungle-errand-lend`. Player: claude-sonnet-5-5 with only the screen, its words and sound captions. The job was NOT finished.
+
+Player actions: 40. 
+
+### Steps
+
+| Step | What it asks | Result | Actions |
+|---|---|---|---|
+| 1 | Find the trouble: walk up to whoever needs help, so the job starts | not finished when the session ended | 40 |
+
+### Barriers
+
+#### Barrier 1: step 1, Find the trouble: walk up to whoever needs help, so the job starts
+- The player believed: Follow the prints and see what the star is.
+- The player saw: Blue paw prints go ahead to a gold star behind a tree.
+- Last tries: turn right 170, hold w 1.8, hold w 0.7, turn left 100, turn left 45, hold w 3, hold w 3, hold w 3, hold w+d 1.5, hold w 1.8
+- The judge could not move the game past this step.
+- Picture: ![barrier 1](../pictures/jungle-errand-lend-step1.jpg)
