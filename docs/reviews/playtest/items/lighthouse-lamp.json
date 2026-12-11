@@ -119,6 +119,36 @@
    ],
    "pageErrors": [],
    "error": null
+  },
+  {
+   "n": 5,
+   "date": "2026-12-11",
+   "wish": "the dark lamp",
+   "result": "stuck",
+   "stuck": [
+    0
+   ],
+   "why": "",
+   "done": false,
+   "actions": 60,
+   "steps": [],
+   "barriers": [
+    {
+     "step": 0,
+     "kind": "find",
+     "meant": null,
+     "think": "Curve right.",
+     "see": "Climbing.",
+     "screen": "WORDS ON THE SCREEN:\n- 528\n- Lighthouse Point\n- ○ Play with a yarn ball\n- The yarn ball is by the upturned boat. Bat it 4 times.\n- ○ Take 2 photos — 0/2\n- ○ Pounce on 2 animals — 0/2\n- ←↑↓→/WASD move · Space jump · E do it · V meow · C photo · Esc pause\n- 🦘\n- 🌊\n- 👃\n- 🐱\n\nSOUNDS SINCE YOUR LAST TURN:\n- (none)",
+     "tries": "hold w 0.8, turn right 28, hold w 0.8, turn right 28, hold w 0.9, turn right 30, hold w 0.8, turn right 30, hold w 0.9, turn right 32",
+     "picture": "lighthouse-lamp-step1-wish.jpg",
+     "gate": [],
+     "holding": null,
+     "otherJob": null
+    }
+   ],
+   "pageErrors": [],
+   "error": null
   }
  ]
 }
