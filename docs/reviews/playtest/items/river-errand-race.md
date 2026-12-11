@@ -63,3 +63,23 @@ Player actions: 71.
 - Last tries: hold w 3.5, turn left 50, hold w 4, hold w 3.5, turn left 17, hold w 3, turn left 8, hold w 4, turn right 16, hold w 4
 - The judge could not move the game past this step.
 - Picture: ![barrier 1](../pictures/river-errand-race-step2.jpg)
+
+## Run 4, 2026-12-11: passed
+
+Job watched: `river-errand-race`. Player: claude-sonnet-5-5 with only the screen, its words and sound captions. The job was finished (blocked steps were moved on by the judge).
+
+The player's wish: “Zoomies race”.
+
+Player actions: 55. 
+
+### Steps
+
+| Step | What it asks | Result | Actions |
+|---|---|---|---|
+| 1 | Find the trouble: walk up to whoever needs help, so the job starts | done after confusion | 15 |
+| 2 | Finish the errand she started | done after confusion | 38 |
+| 3 | Finish the errand she started | done unaided | skipped over |
+
+### Barriers
+
+None.
