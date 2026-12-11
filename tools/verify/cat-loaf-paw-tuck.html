@@ -1,0 +1,85 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<title>The loaf's paw-tuck: before and after</title>
+<!-- The real nap with the cat's whole life installed (cat/catlife.js), stepped at 1/30 s; the "today" rows are the same cat with
+     the tuck's record forgotten every frame, so it never starts. Rendered by scripts/record-page.mjs:
+       node node_modules/vite/bin/vite.js --port 5436 --strictPort
+       node scripts/record-page.mjs --url http://localhost:5436/tools/verify/cat-loaf-paw-tuck.html \
+         --out tools/verify/cat-loaf-paw-tuck-pics --size 1280x800 --shots tabby,persian,rainboots
+     (pictures gitignored). -->
+<style>
+  html, body { margin: 0; background: #d9dce0; overflow: hidden; }
+  canvas { position: fixed; left: 0; top: 0; }
+</style>
+</head>
+<body>
+<script type="module">
+  import * as THREE from 'three';
+  import { buildCat } from '/src/cat/model.js';
+  import { animateCat } from '/src/cat/animator.js';
+  import { installCatLife } from '/src/cat/catlife.js';
+  import { tuckWait } from '/src/cat/loaftuck.js';
+
+  installCatLife();
+  const SEED = 7, DT = 1 / 30;
+  const wait = tuckWait(SEED, 1); // after the loaf has settled, which is 0.9 s into the nap
+  const settled = 0.3 + 0.9;
+  const AT = [0, wait - 0.1, wait + 0.5, wait + 0.8, wait + 1.1, wait + 2.2].map((x, i) => (i ? settled + x : settled + 0.1));
+  const CATS = { tabby: ['tabby'], persian: ['persian'], rainboots: ['tabby', { feet: 'rainboots' }] };
+  const VIEWS = { 'right side': [0, 0.1, 1], front: [1, 0.2, 0.15], 'behind and below': [-0.75, -0.45, 0.5] };
+  const W = 1280, H = 800, LEFT = 80, HEAD = 26, CW = (W - LEFT) / 6, CH = (H - HEAD) / 6;
+
+  const gl = document.createElement('canvas'), ov = document.createElement('canvas');
+  document.body.append(gl, ov);
+  gl.width = ov.width = W; gl.height = ov.height = H;
+  const renderer = new THREE.WebGLRenderer({ canvas: gl, antialias: true, preserveDrawingBuffer: true });
+  renderer.setPixelRatio(1); renderer.setSize(W, H, false); renderer.setScissorTest(true);
+  const scene = new THREE.Scene();
+  scene.add(new THREE.HemisphereLight(0xffffff, 0x8a8f99, 1.2));
+  const sun = new THREE.DirectionalLight(0xffffff, 1.6); sun.position.set(2, 4, 3); scene.add(sun);
+  const ground = new THREE.Mesh(new THREE.PlaneGeometry(20, 20), new THREE.MeshBasicMaterial({ color: 0xc3c8ce }));
+  ground.rotation.x = -Math.PI / 2; scene.add(ground); // one-sided: from below it is not there
+  const camera = new THREE.PerspectiveCamera(22, CW / CH, 0.05, 50);
+  const target = new THREE.Vector3(0.18, 0.13, 0);
+  let cat = null;
+
+  window.__shot = (name) => {
+    const ctx = ov.getContext('2d');
+    ctx.clearRect(0, 0, W, H);
+    renderer.setViewport(0, 0, W, H); renderer.setScissor(0, 0, W, H); renderer.setClearColor(0xffffff); renderer.clear();
+    ctx.fillStyle = '#111'; ctx.font = 'bold 13px system-ui';
+    ctx.fillText(`${name}: the loaf's paw-tuck (wait ${wait.toFixed(1)} s). Each pair: top today, bottom new.`, 6, 17);
+    Object.entries(VIEWS).forEach(([view, dir], v) => [false, true].forEach((on, o) => {
+      const row = v * 2 + o, yTop = HEAD + row * CH;
+      if (cat) scene.remove(cat);
+      cat = buildCat(...[CATS[name][0], CATS[name][1]]);
+      cat.userData.idleSeed = SEED;
+      if (!on) Object.defineProperty(cat.userData, 'loafTuck', { get: () => ({ nth: 0, napping: false, s: NaN, last: NaN, u: 0, h: 0 }), set: () => {} });
+      cat.rotation.y = -Math.PI / 2; scene.add(cat); // her head toward +x
+      let f = 0;
+      for (let k = 0; f < AT.length; k++) {
+        const T = k * DT;
+        animateCat(cat, T < 0.3 ? 'follow' : 'nap', T, 0, false);
+        if (T + 1e-6 < AT[f]) continue;
+        scene.updateMatrixWorld(true);
+        camera.position.copy(target).addScaledVector(new THREE.Vector3(...dir).normalize(), 2.5);
+        camera.lookAt(target);
+        const x = LEFT + f * CW, y = H - yTop - CH;
+        renderer.setViewport(x, y, CW - 2, CH - 2); renderer.setScissor(x, y, CW - 2, CH - 2);
+        renderer.setClearColor(0xe4e7ea); renderer.clear();
+        renderer.render(scene, camera);
+        ctx.fillStyle = '#333'; ctx.font = '10px system-ui';
+        ctx.fillText(`${f + 1}  ${(AT[f] - settled).toFixed(1)} s lain`, x + 3, yTop + 11);
+        f++;
+      }
+      ctx.fillStyle = '#222'; ctx.font = 'bold 12px system-ui'; ctx.fillText(on ? 'new' : 'today', 6, yTop + CH / 2);
+      ctx.font = '10px system-ui'; ctx.fillText(view, 6, yTop + CH / 2 + 14);
+    }));
+    return name;
+  };
+  window.__ready = true;
+</script>
+</body>
+</html>

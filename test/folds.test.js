@@ -135,6 +135,7 @@ const INVERTED_MAX = {
   sit: { front: [0, 0], hind: [0, 0] },
   tuck: { front: [0, 0], hind: [0, 0] },
   loaf: { front: [0, 0], hind: [0, 0] }, // 2026-11-16 (cat realism B11): the nap's loaf fold
+  loafTuck: { front: [0, 0], hind: [4, 6] }, // the loaf's paws drawn in (cat/loaftuck.js), front legs only: a hind leg stands
   // 2026-11-16 (clothes over the haunch): sitIn and loafIn (a dressed cat's slim hind folds) are gone with the folds.
   crouch: { front: [0, 0], hind: [0, 0] },
   ball: { front: [0, 0], hind: [0, 0] },
