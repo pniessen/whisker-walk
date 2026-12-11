@@ -655,7 +655,8 @@ export function createPromptScan(k) {
     const perchWorldY = g.flat ? (s.perched?.y ?? 0)
       : s.perched ? g.y(s.perched.x, s.perched.z) + s.perched.y : g.y(catP.x, catP.z);
     const lesson = lessonOpen(s);
-    const own = lesson ? null : s.areaLife?.promptAt?.(catP);
+    let own = lesson ? null : s.areaLife?.promptAt?.(catP);
+    if (own && s.areaLife?.weak && s.scent?.nearestMound?.(catP, 1.2)?.revealed) own = null; // a replay offer (the Reef's housewarming) never hides the dig at her paws
     s.stepNear = stepNear(s, catP, own); // (an open step's target in reach: it has the button to itself; game/stepnear.js)
     const hushed = s.stepNear || !!s.job?.hush?.(catP); // a place job at hand: no bystander offers (nose touch, feed, scratch, mark, nibble)
     const lift = s.job?.lift?.(catP) ?? s.trial?.lift?.(catP) ?? s.areaLife?.lift?.(catP); // something to get up to: E does the climb

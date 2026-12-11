@@ -59,7 +59,7 @@ function ball(/** @type {number} */ r, sides = 7, rows = 4) {
 export const SPOT = Object.freeze({ height: 6, scale: 0.28, boost: 3 });
 /** @type {(k: JobKit, p: JobPoint, h?: number) => ReturnType<typeof buildShaft>} */
 const slim = (k, p, h) => {
-  const s = buildShaft({ x: p.x, y: p.y ?? gy(k, p.x, p.z), z: p.z }, { reduced: k.reduced, scale: SPOT.scale, boost: SPOT.boost, height: h ?? SPOT.height });
+  const s = buildShaft({ x: p.x, y: p.y ?? gy(k, p.x, p.z), z: p.z }, { reduced: k.reduced, scale: SPOT.scale, boost: SPOT.boost, height: h ?? SPOT.height, cued: k.cue });
   k.scene.add(s.group);
   return s;
 };
