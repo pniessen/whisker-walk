@@ -87,6 +87,36 @@
    ],
    "pageErrors": [],
    "error": null
+  },
+  {
+   "n": 4,
+   "date": "2026-12-11",
+   "wish": "The Old House",
+   "result": "stuck",
+   "stuck": [
+    0
+   ],
+   "why": "",
+   "done": false,
+   "actions": 60,
+   "steps": [],
+   "barriers": [
+    {
+     "step": 0,
+     "kind": "find",
+     "meant": null,
+     "think": "Go around the end of the wall to the other side.",
+     "see": "The clock bonged! There's a wall between me and the other room with stairs.",
+     "screen": "WORDS ON THE SCREEN:\n- 567\n- The Old House\n- ○ Take 2 photos — 0/2\n- Press C. Point at an animal. Click.\n- ✓ Visit 2 special places — 2/2\n- ○ Sit in a box\n- ←↑↓→/WASD move · Space jump · E do it · V meow · C photo · Esc pause\n- 🦘\n- 🌊\n- 👃\n- 🐱\n\nSOUNDS SINCE YOUR LAST TURN:\n- a whisker ping (×2)\n- a creak (×2)\n- a peep",
+     "tries": "hold a+space 1, hold space+a 0.6, hold d 3, hold w+d 0.9, hold d 0.3, press e, press e, press v, hold a 2, hold s 1.5",
+     "picture": "story-house-step1-wish.jpg",
+     "gate": [],
+     "holding": null,
+     "otherJob": null
+    }
+   ],
+   "pageErrors": [],
+   "error": null
   }
  ]
 }

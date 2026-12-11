@@ -62,3 +62,26 @@ Player actions: 25.
 - Last tries: turn left 40, hold w 2, hold w 2.2, hold d 0.6, hold a+space 0.5, hold s+space 0.3, wait 2, hold s+space 0.6, hold a+space 0.3, wait 3
 - The judge could not move the game past this step.
 - Picture: ![barrier 1](../pictures/story-house-step1.jpg)
+
+## Run 4, 2026-12-11: stuck
+
+Job watched: `story-house`. Player: claude-sonnet-5-5 with only the screen, its words and sound captions. The job was NOT finished.
+
+The player's wish: “The Old House”.
+
+Player actions: 60. 
+
+### Steps
+
+| Step | What it asks | Result | Actions |
+|---|---|---|---|
+| 1 | Find the trouble: walk up to whoever needs help, so the job starts | not finished when the session ended | 60 |
+
+### Barriers
+
+#### Barrier 1: step 1, Find the trouble: walk up to whoever needs help, so the job starts
+- The player believed: Go around the end of the wall to the other side.
+- The player saw: The clock bonged! There's a wall between me and the other room with stairs.
+- Last tries: hold a+space 1, hold space+a 0.6, hold d 3, hold w+d 0.9, hold d 0.3, press e, press e, press v, hold a 2, hold s 1.5
+- The judge could not move the game past this step.
+- Picture: ![barrier 1](../pictures/story-house-step1-wish.jpg)
