@@ -116,7 +116,7 @@ function rig({ moon = null, equipped = null, reducedMotion = false, skills = nul
 const stop = (r) => { r.pl.inputActive = false; r.stick.x = 0; r.stick.z = 0; };
 
 describe('a run and a pounce is a bound', () => {
-  it('carries her about 5 m from a walk in the pounce window, on the hop\'s own arc: held player, her height in session.hopLift, the camera rising 60 percent of it, the landing on the window\'s last frame', () => {
+  it('carries her about 5 m from a walk in the pounce window, on the hop\'s own arc: held player, her height in session.hopLift, the camera holding still, the landing on the window\'s last frame', () => {
     const r = rig({ at: { x: 30, z: 20 } });
     r.place(30, 24);
     const { from, how } = r.runAndPress(1, 0);
@@ -132,11 +132,10 @@ describe('a run and a pounce is a bound', () => {
     expect(dist).toBeGreaterThan(4.2);
     expect(dist).toBeLessThan(6.2);
     const peak = Math.max(...flight.map((f) => f.lift));
-    expect(peak).toBeGreaterThan(1.3);
-    expect(peak).toBeLessThanOrEqual(1.4 + 1e-6);
-    // the camera rose with her (the camera starts at 3.0; each frame's own add is 60 percent of the lift the life saw)
-    const cyMax = Math.max(...flight.map((f) => f.cy));
-    expect(cyMax).toBeGreaterThan(3 + 0.6 * 1.2);
+    expect(peak).toBeGreaterThan(0.8);
+    expect(peak).toBeLessThanOrEqual(0.84 + 1e-6);
+    // the camera did not swing with her (it starts at 3.0)
+    for (const f of flight) expect(f.cy).toBeCloseTo(3, 6);
     expect(r.session.hopLift).toBe(0); // landed
     expect(r.bound.flying).toBe(false);
     expect(r.session.traversal.busy).toBe(false);
