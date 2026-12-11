@@ -85,3 +85,27 @@ Player actions: 60.
 - Last tries: hold w 3.5, turn right 25, hold w 3, hold w 4, turn left 70, turn right 140, turn left 165, hold w 4, press escape, wait 2
 - The judge could not move the game past this step.
 - Picture: ![barrier 1](../pictures/snowville-errand-hop-step1-wish.jpg)
+
+## Run 5, 2026-12-11: stuck
+
+Job watched: `snowville-errand-hop`. Player: claude-sonnet-5-5 with only the screen, its words and sound captions. The job was NOT finished.
+
+The player's wish: “Hop course”.
+
+Player actions: 112. 
+
+### Steps
+
+| Step | What it asks | Result | Actions |
+|---|---|---|---|
+| 1 | Find the trouble: walk up to whoever needs help, so the job starts | done after confusion | 32 |
+| 2 | Finish the errand she started | not finished when the session ended | 80 |
+
+### Barriers
+
+#### Barrier 1: step 2, Finish the errand she started
+- The player believed: walk
+- The player saw: turned
+- Last tries: turn left 90, turn right 150, turn left 130, hold w 4, turn left 135, hold w 4, hold w+space 1.5, hold w+space 4, turn right 40, hold w 2.5
+- The judge could not move the game past this step.
+- Picture: ![barrier 1](../pictures/snowville-errand-hop-step2-wish.jpg)
