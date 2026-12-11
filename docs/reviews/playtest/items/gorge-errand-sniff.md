@@ -63,3 +63,26 @@ Player actions: 68.
 - Last tries: turn right 180, hold w 4, hold w 4, turn left 8, hold w 3, turn left 150, turn right 22, hold w 3, turn left 40, hold w 4
 - The judge could not move the game past this step.
 - Picture: ![barrier 1](../pictures/gorge-errand-sniff-step2.jpg)
+
+## Run 4, 2026-12-11: stuck
+
+Job watched: `gorge-errand-sniff`. Player: claude-sonnet-5-5 with only the screen, its words and sound captions. The job was NOT finished.
+
+The player's wish: “Sniff it out”.
+
+Player actions: 60. 
+
+### Steps
+
+| Step | What it asks | Result | Actions |
+|---|---|---|---|
+| 1 | Find the trouble: walk up to whoever needs help, so the job starts | not finished when the session ended | 60 |
+
+### Barriers
+
+#### Barrier 1: step 1, Find the trouble: walk up to whoever needs help, so the job starts
+- The player believed: The nose might tell me about sniffing.
+- The player saw: Little round pictures under the errands, one is a nose.
+- Last tries: wait 2, wait 4, turn left 22, hold w 1, hold w+a 0.5, hold w 0.3, press e, wait 3, press escape, click 👃
+- The judge could not move the game past this step.
+- Picture: ![barrier 1](../pictures/gorge-errand-sniff-step1-wish.jpg)
