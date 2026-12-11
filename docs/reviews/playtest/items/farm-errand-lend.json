@@ -38,6 +38,35 @@
    ],
    "pageErrors": [],
    "error": null
+  },
+  {
+   "n": 2,
+   "date": "2026-12-11",
+   "result": "stuck",
+   "stuck": [
+    0
+   ],
+   "why": "",
+   "done": false,
+   "actions": 40,
+   "steps": [],
+   "barriers": [
+    {
+     "step": 0,
+     "kind": "find",
+     "meant": null,
+     "think": "The game said V calls a cat over.",
+     "see": "Sheepdog with me, pumpkins, house. No cat close.",
+     "screen": "WORDS ON THE SCREEN:\n- 622\n- Appletree Farm\n- ○ Say hello to 3 cats — 2/3\n- Walk up to a cat. Press E.\n- ○ Dig up a treasure\n- ○ Pick up 2 treasures — 0/2\n- E — put the glove down\n- ←↑↓→/WASD move · Space jump · E do it · V meow · C photo · Esc pause\n- 🦘\n- 🌊\n- 👃\n- 🐱\n\nSOUNDS SINCE YOUR LAST TURN:\n- a cat meows",
+     "tries": "turn left 70, hold w 0.9, turn right 30, hold w 4, turn left 22, hold w 3, hold w+a 0.7, hold w 0.7, turn right 170, press v",
+     "picture": "farm-errand-lend-step1.jpg",
+     "gate": [],
+     "holding": "farm-glove-1",
+     "otherJob": null
+    }
+   ],
+   "pageErrors": [],
+   "error": null
   }
  ]
 }
