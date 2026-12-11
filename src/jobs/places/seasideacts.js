@@ -7,7 +7,7 @@
 // at his mound and plants the flag. No text anywhere. Reduced motion: no flap or bob, the gull is simply gone after the pounce.
 // =============================================================================
 import { registerActor, registerStepFx, atGround } from '../kindslive.js';
-import { registerEnding } from '../shared.js';
+import { registerEnding, makeStandIn } from '../shared.js';
 import { stayWith } from '../stay.js';
 import { createPersonActor } from '../actors.js';
 import { buildItemMesh } from '../itemmeshes.js';
@@ -187,17 +187,6 @@ function makeGull(/** @type {JobActorCtx} */ actorCtx, /** @type {PlaceOpts} */ 
     },
   };
   return actor;
-}
-
-// The sneak's watcher is a step actor, and step actors are freed when the step ends; the gull lives in the cast. So the watcher gets a stand-in that hands everything to the cast's gull and frees nothing.
-function makeWard(/** @type {JobActorCtx} */ actorCtx, /** @type {PlaceOpts} */ opts, /** @type {JobKit} */ k) {
-  const base = k?.cast?.actors?.get(/** @type {string} */ (opts.of));
-  if (!base) return null;
-  return {
-    group: base.group, voice: 'gull',
-    lookAt: (/** @type {JobPoint} */ q) => base.lookAt?.(q), faceTo: (/** @type {JobPoint} */ q) => base.faceTo?.(q), walkTo: (/** @type {WalkTarget} */ q, /** @type {number | undefined} */ s) => base.walkTo?.(q, s), sit: () => base.sit?.(), call: () => base.call?.(), act: (/** @type {string} */ a) => base.act?.(a),
-    update() {}, dispose() {},
-  };
 }
 
 // ---- step effects -------------------------------------------------------------------------------------------------
@@ -523,7 +512,7 @@ export function registerSeasideActs() {
   if (registered) return;
   registered = true;
   registerActor('seaside-gull', makeGull);
-  registerActor('seaside-ward', makeWard);
+  registerActor('seaside-ward', makeStandIn); // the sneak's watcher: the cast's gull, handed to a step
   registerStepFx('seaside-crates', crates);
   registerStepFx('seaside-chase', chase);
   registerStepFx('seaside-drop', drop);
