@@ -40,17 +40,20 @@ export const ALBUM = Object.freeze([
 ].map((p) => Object.freeze(p)));
 
 // hash01 as world/builder.js has it (a copy: this file must stay free of THREE)
+/** @param {number} x @param {number} z @param {number} salt @returns {number} */
 function hash01(x, z, salt) {
   const h = Math.sin(x * 12.9898 + z * 78.233 + salt * 37.719) * 43758.5453;
   return h - Math.floor(h);
 }
 // the two numbers a seed or a visit count reduces to (a solo cat's day is her walk count; a room's is its seed)
+/** @param {number | null | undefined} roomSeed @param {number} visits @returns {number[]} */
 function keyOf(roomSeed, visits) {
   const solo = roomSeed === undefined || roomSeed === null;
   const a = solo ? Number(visits) || 0 : Number(roomSeed) % 9973;
   const b = solo ? 3 : (Number(roomSeed) >>> 4) % 7919;
   return [Number.isFinite(a) ? a : 0, Number.isFinite(b) ? b : 3];
 }
+/** @type {(a: number, b: number, salt: number, n: number) => number} */
 const pickOf = (a, b, salt, n) => {
   const i = Math.floor(hash01(a, b, salt) * n);
   return Number.isFinite(i) ? Math.min(n - 1, Math.max(0, i)) : 0;
@@ -58,6 +61,7 @@ const pickOf = (a, b, salt, n) => {
 
 // planMoonJob(roomSeed, visits, { bound }) -> { kind, guest, glove }. Pure: the same seed (or, solo, the same count) always answers the same. `guest` is the
 // index of the day's guest picture (0..11), `glove` the index of the glove's spot (0..5); both are always answered (only the kind's own is used).
+/** @param {number | null | undefined} roomSeed @param {number} [visits] @param {{ bound?: boolean }} [opts] */
 export function planMoonJob(roomSeed, visits = 0, { bound = MOON_BOUND_ON } = /** @type {any} */ ({})) {
   const [a, b] = keyOf(roomSeed, visits);
   let kind = JOB_KINDS[pickOf(a, b, JOB_SALT, JOB_KINDS.length)];
@@ -68,6 +72,7 @@ export function planMoonJob(roomSeed, visits = 0, { bound = MOON_BOUND_ON } = /*
 // ---- the guest star pictures: twelve simple chains of 4 or 5 stars --------------------------------------------------------------------------
 // Each is drawn on the sky where no one of the five stands (bearing 205 to 215, elevation 36 to 44: the Crown is 160 / 52 and the Paw 262 / 36, more than 40 degrees
 // away), offsets in degrees as moonstars.js's pictures. Pinned in the order listed. `id` names a line of words (moon.guest.<id>).
+/** @type {(id: string, pts: number[][]) => Readonly<{ id: string, bearing: number, elev: number, pts: readonly (readonly number[])[] }>} */
 const g = (id, pts) => Object.freeze({ id, bearing: 210, elev: 40, pts: Object.freeze(pts.map((p) => Object.freeze(p))) });
 export const GUEST_POOL = Object.freeze([
   g('star', [[0, 6], [-4, -5], [5, 1], [-5, 1], [4, -5]]),
@@ -94,14 +99,18 @@ export const ROUND_R = 4.5; // m: near enough to a post that Dot "passes" it
 
 // ---- the album ----------------------------------------------------------------------------------------------------------------------------
 // How many of the twelve are earned, from the journal page's count.
+/** @type {(journalCount: number) => number} */
 export const albumCount = (journalCount) => (Number.isFinite(journalCount) && journalCount > 0 ? Math.min(ALBUM_SIZE, Math.floor(journalCount)) : 0);
 // The postcard a job paid now earns: the one at index `count` (the count before it was recorded), the last when the album is full.
+/** @type {(count: number) => (typeof ALBUM)[number]} */
 export const postcardFor = (count) => ALBUM[Math.min(ALBUM_SIZE - 1, Math.max(0, Math.floor(Number(count) || 0)))];
 // The merge of two devices' album counts (the save's journal merge is the same per-key maximum).
+/** @type {(a: number, b: number) => number} */
 export const mergeAlbum = (a, b) => Math.max(albumCount(a), albumCount(b));
 
 // ---- the progress rules, each a pure step -------------------------------------------------------------------------------------------------
 // Pebbles collected this walk: the ids among `all` that were present at the start and are gone now.
+/** @param {Iterable<string | number>} startIds @param {Iterable<string | number>} nowIds @returns {number} */
 export function pebblesTaken(startIds, nowIds) {
   const now = new Set(nowIds);
   let n = 0;
@@ -109,12 +118,15 @@ export function pebblesTaken(startIds, nowIds) {
   return n;
 }
 // Dot's rounds: the next post she must pass is `next` (0..5); at her place (x, z) she passes it when within ROUND_R. Answers the new `next`.
+/** @param {number} next @param {number} x @param {number} z @param {readonly {x: number, z: number}[]} [posts] @param {number} [r] @returns {number} */
 export function roundsStep(next, x, z, posts = ROUND_POSTS, r = ROUND_R) {
   if (!(next >= 0 && next < posts.length)) return next;
   return Math.hypot(x - posts[next].x, z - posts[next].z) <= r ? next + 1 : next;
 }
 // The bound: does a hop of `cm` beat her best `best` by the margin.
+/** @type {(cm: number, best: number) => boolean} */
 export const beatsBest = (cm, best) => Number.isFinite(cm) && cm >= Math.max(0, Number(best) || 0) + BOUND_MARGIN_CM;
 
 // The room's credit: a partner's finished errand, valid only for today's own kind.
+/** @type {(ev: { kind?: string, job?: string } | null | undefined, plan: { kind?: string } | null | undefined) => boolean} */
 export const validJobCredit = (ev, plan) => !!ev && typeof ev === 'object' && ev.kind === 'job' && typeof ev.job === 'string' && ev.job === plan?.kind;

@@ -19,6 +19,7 @@ import { CATALOG } from '../progression.js';
 import { buildDressingModel } from '../ui/dressingroom.js';
 import { thumbUrl } from './thumbs.js';
 import { themeCue } from '../music.js';
+import { note } from '../diagnostics.js';
 import './worldwalk.css';
 
 /** @typedef {import('../types/save.js').State} State */
@@ -42,7 +43,7 @@ function placeStops(/** @type {ReturnType<typeof createWorldScene>} */ scene, /*
 
 /**
  * @param {{ state: any, catalog: any, getIsTouch?: () => boolean, reduced?: () => boolean, makeCat?: () => any, picture?: (id: string) => string, cards?: () => Promise<typeof import('./card.js')>,
- *   createScene?: typeof createWorldScene, listFirst?: boolean, raf?: (cb: (t: number) => void) => number, caf?: (id: number) => void, doc?: Document,
+ *   createScene?: typeof createWorldScene, landmarks?: import('./scene.js').Landmarks | null, listFirst?: boolean, raf?: (cb: (t: number) => void) => number, caf?: (id: number) => void, doc?: Document,
  *   now?: () => Date, locks?: () => string, features?: Parameters<typeof createFeatureHost>[0] }} deps
  */
 export function createWalkMap(deps) {
@@ -153,7 +154,7 @@ export function createWalkMap(deps) {
   function makeScene() {
     if (scene || sceneFailed) return;
     try {
-      scene = (deps.createScene ?? createWorldScene)({ reduced });
+      scene = (deps.createScene ?? createWorldScene)({ reduced, landmarks: deps.landmarks });
       view.prepend(scene.canvas);
       scene.canvas.className = 'wwm-canvas';
       if (scene.style?.className) root.classList.add(scene.style.className);
@@ -295,21 +296,31 @@ export function createDoor({ root, getState, getIsTouch, reduced, live, style, l
   /** @type {ReturnType<typeof createWalkMap> | null} */
   let map = null;
   let loading = false;
+  let madeBoard = false; // the style the kept map was made in
   const host = () => root.querySelector('[data-wwm-host]');
   return {
     mount() {
       const h = host();
       if (!h) return;
-      themeCue('quiet'); if (map) { map.update(/** @type {State} */ (getState())); map.attach(h); return; }
+      const want = style?.() === 'board';
+      themeCue('quiet');
+      if (map && madeBoard !== want) { map.dispose(); map = null; } // the Settings choice changed while the map was kept: make it again
+      if (map) { map.update(/** @type {State} */ (getState())); map.attach(h); return; }
       if (loading) return;
-      const make = (/** @type {typeof createWorldScene | undefined} */ createScene) => {
+      const make = (/** @type {import('./scene.js').Landmarks | null} */ landmarks, /** @type {typeof createWorldScene | undefined} */ createScene) => {
         loading = false; const at = host();
         if (map || !at) return;
-        map = createWalkMap({ state: getState(), catalog: CATALOG, getIsTouch, reduced, makeCat: () => heroCat(/** @type {State} */ (getState()), CATALOG), picture: thumbUrl, createScene, locks, listFirst: !!listFirst?.() });
+        madeBoard = !!createScene;
+        map = createWalkMap({ state: getState(), catalog: CATALOG, getIsTouch, reduced, makeCat: () => heroCat(/** @type {State} */ (getState()), CATALOG), picture: thumbUrl, createScene, landmarks, locks, listFirst: !!listFirst?.() });
         map.attach(at);
       };
-      // the board-game style is its own lazy chunk, fetched only when it is chosen (a failed fetch: today's look)
-      if (style?.() === 'board') { loading = true; import('./boardstyle.js').then((m) => make(m.boardScene(sound)), () => make(undefined)); } else make(undefined);
+      // The places' miniatures are their own lazy chunk, waited for so the first picture has them (a failed fetch: bare plazas).
+      // The board-game style is another, fetched only when it is chosen (a failed fetch: today's look, and logged).
+      loading = true;
+      Promise.all([
+        import('./places.js').then((m) => m.drawLandmark, (err) => { console.warn('Whisker Walk: the map miniatures could not load', err); return null; }),
+        want ? import('./boardstyle.js').then((m) => m.boardScene(sound), (err) => { note('ui', err); return undefined; }) : undefined,
+      ]).then(([landmarks, createScene]) => make(landmarks, createScene));
     },
     /** The page is being drawn over: keep the map for the new frame, or (the sheet was left) let it go. */
     drop(/** @type {boolean} */ keep) { if (!map) return; if (!keep) themeCue('menu'); if (keep) map.detach(); else { map.dispose(); map = null; } },

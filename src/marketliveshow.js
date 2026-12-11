@@ -44,7 +44,7 @@ const _qArm = new THREE.Quaternion();
 const _qW = new THREE.Quaternion();
 const _slab = { in: 0, out: Infinity };
 /** @typedef {{ x: number, z: number }} Spot */
-/** @typedef {{ id: string, look: { facing: number, phase: string, k: number, watching: boolean, bubble: boolean }, cooing: unknown, shooT: number, phase: string, watching: boolean, bubble: boolean, facing: number }} StallState */
+/** @typedef {{ id: Parameters<typeof stallPhase>[0], look: { facing: number, phase: string, k: number, watching: boolean, bubble: boolean }, cooing: unknown, shooT: number, phase: string, watching: boolean, bubble: boolean, facing: number }} StallState */
 /** @typedef {{ k: { arm: THREE.Object3D }, rest: number, phi: number }} ServeRow */
 /** @typedef {{ st: StallState, k: { group: THREE.Object3D, arm: THREE.Object3D }, yaw: number, chasing: boolean, held: number, shownYaw: number, bubble: THREE.Object3D, base: number, phi: number, rest: number, armR: number, backT: number, cooRec: Spot | null | undefined, plan: { face: Spot, at: Spot, w: number, d: number }, broomLen: number, offset: number, serveS: number }} MarketRow */
 // narrows _slab to where g + s*u stays within [lo, hi] (one axis of a box)
