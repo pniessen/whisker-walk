@@ -44,3 +44,21 @@ Player actions: 40.
 - The cat was carrying: farm-glove-1
 - The judge could not move the game past this step.
 - Picture: ![barrier 1](../pictures/farm-errand-lend-step1.jpg)
+
+## Run 3, 2026-12-11: passed
+
+Job watched: `farm-errand-lend`. Player: claude-sonnet-5-5 with only the screen, its words and sound captions. The job was finished (blocked steps were moved on by the judge).
+
+Player actions: 18. 
+
+### Steps
+
+| Step | What it asks | Result | Actions |
+|---|---|---|---|
+| 1 | Find the trouble: walk up to whoever needs help, so the job starts | done unaided | 7 |
+| 2 | Finish the errand she started | done unaided | 7 |
+| 3 | Finish the errand she started | done unaided | skipped over |
+
+### Barriers
+
+None.
