@@ -29,7 +29,7 @@ import { villagerPos } from '../critters.js';
 import { REST_PROMPTS } from '../rests.js';
 import { note } from '../diagnostics.js';
 import { lessonOpen } from './straycare.js';
-import { stepNear } from './stepnear.js';
+import { stepNear } from './stepnear.js'; import { starPress } from './starpress.js';
 import { overDeck, yarnInReach, CARRY_REACH } from './interactcarry.js';
 
 // How far off the cat spots the Gorge's goat for the journal: past its 6 m
@@ -497,7 +497,7 @@ function ladderC(s, catP, g, lesson, k, hushed) {
   // same mouth, once it has slowed down, never from a perch or swimming. A
   // ball that is a co-walker's (shown as the ghost ball) is not this
   // device's to pick up: her toy is inactive here.
-  if (!s.prompt && carry && !carry.mouth.held && !s.perched && !player.swimming && !s.stepNear && yarnInReach(s, catP)) {
+  if (!s.prompt && carry && !carry.mouth.held && !s.perched && !player.swimming && yarnInReach(s, catP) && !(s.stepNear && stepNear(s, catP, k.own, true))) {
     s.prompt = { kind: 'yarn-pick' };
     setPrompt(`E — pick up the ${carryLabel('yarn')}`);
   }
@@ -652,12 +652,14 @@ export function createPromptScan(k) {
     const perchWorldY = g.flat ? (s.perched?.y ?? 0)
       : s.perched ? g.y(s.perched.x, s.perched.z) + s.perched.y : g.y(catP.x, catP.z);
     const lesson = lessonOpen(s);
-    const own = lesson ? null : s.areaLife?.promptAt?.(catP);
+    let own = lesson ? null : s.areaLife?.promptAt?.(catP);
+    if (own && s.areaLife?.weak && s.scent?.nearestMound?.(catP, 1.2)?.revealed) own = null; // a replay offer (the Reef's housewarming) never hides the dig at her paws
     s.stepNear = stepNear(s, catP, own); // (an open step's target in reach: it has the button to itself; game/stepnear.js)
     const hushed = s.stepNear || !!s.job?.hush?.(catP); // a place job at hand: no bystander offers (nose touch, feed, scratch, mark, nibble)
     ladderA(s, catP, g, perchWorldY, k);
     ladderB(s, catP, g, lesson, k, hushed, own);
-    ladderC(s, catP, g, lesson, k, hushed);
+    ladderC(s, catP, g, lesson, { ...k, own }, hushed);
+    if (!s.prompt) starPress(s, catP, setPrompt); // (E by a star never does nothing: game/starpress.js)
     // Approach-trill: a short "brrrup?" the moment a stray first comes
     // within greeting range, distinct from the "meow" played on the actual
     // E-to-greet (awardStrayGreet). Only fires on the transition INTO

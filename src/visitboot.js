@@ -7,11 +7,15 @@ import { note } from './diagnostics.js';
 // that fades by itself (the welcome line, style B) would play unseen behind
 // it, so the greeting waits for the splash; the home base itself does not.
 
+// Longer than the loading screen's own 12 s cap (MAX_MS, src/splash/show.js, and index.html's fallback), so the
+// greeting is not spent behind a show that is still playing; it only matters if 'splash-hidden' is missed.
+export const SPLASH_FALLBACK_MS = 15000;
+
 // Resolves once index.html's splash has started to fade (it sets
 // window.__splashDone and fires 'splash-hidden'). Resolves at once when there
 // is no splash (tests, harness pages) or it is already gone. A fallback timer
 // makes sure a missed event can never hold the greeting forever.
-export function whenSplashGone({ win = globalThis.window, doc = globalThis.document, fallbackMs = 5000 } = /** @type {any} */ ({})) {
+export function whenSplashGone({ win = globalThis.window, doc = globalThis.document, fallbackMs = SPLASH_FALLBACK_MS } = /** @type {any} */ ({})) {
   return new Promise((/** @type {(v?: any) => void} */ resolve) => {
     if (!win || !doc || win.__splashDone || !doc.getElementById?.('splash')) { resolve(); return; }
     let done = false;

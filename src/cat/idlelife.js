@@ -41,6 +41,7 @@ import * as THREE from 'three';
 import { BLINK, setIdleLife } from './animator.js';
 import { turnHeadInPlace } from './turn.js';
 import { SCRATCH, sitScratch } from './sitscratch.js';
+import { SALTS as CH } from './salts.js'; // the channels' salts
 
 export const IDLE = Object.freeze({
   still: 0.1,           // m/s: at or under this the cat is still (the lids' own idle test)
@@ -58,8 +59,6 @@ export const IDLE = Object.freeze({
 const SITS = new Set(['perch', 'requestPet']);
 // slotEvent's [shortest, longest] for the events of one fixed length, made once (not on every frame)
 const SCRATCH_DUR = [SCRATCH.dur, SCRATCH.dur], SNEEZE_WIN = [IDLE.sneeze.win, IDLE.sneeze.win];
-// the channels' salts (any distinct numbers)
-const CH = { breath: 11, blink: 23, earL: 37, earR: 41, glance: 53, curl: 67, root: 71, twitch: 83, shift: 97, rate: 101, sneeze: 109, scratch: 150 };
 
 // a 32-bit integer hash of the integers (a, b)
 /** @param {number} a @param {number} b */
@@ -71,7 +70,7 @@ function hash(a, b) {
 }
 // the k-th number (0..1) of a cat's stream on one channel
 /** @param {number} seed @param {number} ch @param {number} k */
-const rnd = (seed, ch, k) => hash(hash(seed, ch), k) / 4294967296;
+export const rnd = (seed, ch, k) => hash(hash(seed, ch), k) / 4294967296;
 /** @param {number} r @param {number} lo @param {number} hi */
 const lerp = (r, lo, hi) => lo + (hi - lo) * r;
 /** @param {number} x */
@@ -93,6 +92,9 @@ export function slotEvent(seed, ch, every, p, dur, t) {
   return u;
 }
 export const eventValues = () => EV;
+// Which slot t is in on this channel (what slotEvent counts by).
+/** @param {number} seed @param {number} ch @param {number} every @param {number} t */
+export const slotIndex = (seed, ch, every, t) => Math.floor(t / every + rnd(seed, ch, 0x7ffff));
 // A slow drift in -1..1: smooth steps between a random value per knot.
 /** @param {number} seed @param {number} ch @param {number} every @param {number} t */
 export function drift(seed, ch, every, t) {
@@ -153,6 +155,20 @@ function putBack(ud, parts) {
   ud.idleMoved = false;
 }
 
+// THE EAR SEAM: the ears have one writer. A head motion never writes the ears'
+// x and y: it sets ud.earShare = { x, y } (one persistent record, zero when
+// idle) and this puts the ears at earBase + share in every state, reduced
+// motion and walking too; a zero share puts them back at earBase exactly.
+/** @param {Ud} ud @param {Ud} parts */
+function shareEars(ud, parts) {
+  const s = ud.earShare, on = !!(s && (s.x || s.y));
+  if (!on && !ud.earShared) return;
+  const x = on ? s.x : 0, y = on ? s.y : 0, b = ud.earBase;
+  parts.earL.rotation.x = b.x + x; parts.earL.rotation.y = b.y + y;
+  parts.earR.rotation.x = b.xr + x; parts.earR.rotation.y = b.yr + y;
+  ud.earShared = on;
+}
+
 /**
  * @param {import('three').Object3D} cat
  * @param {string} state
@@ -165,6 +181,7 @@ export function idleLife(cat, state, t, moveSpeed, reducedMotion) {
   if (!parts?.earL || !parts.head || ud.breed === 'hagrid' || !parts.legs?.[0]?.userData.folds) return;
   rests(ud, parts);
   if (ud.idleMoved) putBack(ud, parts);
+  shareEars(ud, parts);
   const standing = state === 'follow';
   if (!(standing || SITS.has(state)) || !(moveSpeed <= IDLE.still)) return;
   const w = smooth(1 - Math.max(0, moveSpeed) / IDLE.still); // eases in as the last step stops
@@ -176,7 +193,7 @@ export function idleLife(cat, state, t, moveSpeed, reducedMotion) {
   const look = ud.headLife?.w > 0.01 ? 0 : glance(parts.head.userData.eyes, seed, t, w); // not while her head looks at something (headlife.js)
   ears(ud, parts, seed, t, w, look);
   if (!(ud.headLife?.w > 0.01)) sneeze(cat, parts, seed, t, w); // nor while her head looks at something
-  tail(parts.tailPivots, seed, t, w, standing);
+  tail(parts.tailPivots, seed, t, w, standing, 1 - (ud.tailLife?.watch ?? 0)); // the watching tip takes the twitch's place (watchtip.js)
   if (!standing && !(ud.headLife?.w > 0.01)) scratch(cat, seed, t, w); // nor while her head looks at something
   if (standing) for (const leg of parts.legs) leg.rotation.z += IDLE.shift.lean * w * drift(seed, CH.shift, IDLE.shift.every, t);
 }
@@ -288,7 +305,7 @@ function glance(set, seed, t, w) {
 // toward its side as well.
 /** @param {Ud} ud @param {Ud} parts @param {number} seed @param {number} t @param {number} w @param {number} look */
 function ears(ud, parts, seed, t, w, look) {
-  const E = IDLE.ear, b = ud.earBase;
+  const E = IDLE.ear, b = ud.earBase, sx = ud.earShare?.x ?? 0, sy = ud.earShare?.y ?? 0;
   for (let i = 0; i < 2; i++) {
     const ear = i ? parts.earR : parts.earL, side = i ? 1 : -1;
     let yaw = IDLE.glance.ear * look, out = 0;
@@ -298,8 +315,8 @@ function ears(ud, parts, seed, t, w, look) {
       if (EV[0] < E.flick) out = u < 1 / 3 ? E.flickAmp * Math.sin(Math.PI * 6 * u) ** 2 : 0;
       else yaw += -side * lerp(EV[1], E.swivel[0], E.swivel[1]) * plateau(u, 0.2);
     }
-    ear.rotation.y = (i ? b.yr : b.y) + yaw * w;
-    ear.rotation.x = (i ? b.xr : b.x) - 0.5 * out * w;
+    ear.rotation.y = (i ? b.yr : b.y) + sy + yaw * w;
+    ear.rotation.x = (i ? b.xr : b.x) + sx - 0.5 * out * w;
     ear.rotation.z += side * out * w;
   }
 }
@@ -307,8 +324,8 @@ function ears(ud, parts, seed, t, w, look) {
 // The tail: the curl's lift drifts (the root a little, the outer links more),
 // and now and then the last two links twitch side to side. Sitting, the tail
 // lies round the cat: only the twitch, sideways along the ground.
-/** @param {THREE.Object3D[]} pivots @param {number} seed @param {number} t @param {number} w @param {boolean} standing */
-function tail(pivots, seed, t, w, standing) {
+/** @param {THREE.Object3D[]} pivots @param {number} seed @param {number} t @param {number} w @param {boolean} standing @param {number} flick the twitch's share */
+function tail(pivots, seed, t, w, standing, flick) {
   if (!pivots?.length) return;
   const T = IDLE.tail, n = pivots.length;
   if (standing) {
@@ -319,7 +336,7 @@ function tail(pivots, seed, t, w, standing) {
   const u = slotEvent(seed, CH.twitch, T.twitchEvery, T.p, T.dur, t);
   if (u < 0) return;
   const beats = 2 + Math.floor(EV[0] * 2);
-  const s = T.twitch * w * Math.sin(u * Math.PI * 2 * beats) * Math.sin(Math.PI * u) * (EV[1] < 0.5 ? -1 : 1);
+  const s = flick * T.twitch * w * Math.sin(u * Math.PI * 2 * beats) * Math.sin(Math.PI * u) * (EV[1] < 0.5 ? -1 : 1);
   pivots[n - 1].rotation.y += s;
   if (n > 1) pivots[n - 2].rotation.y += 0.5 * s;
 }

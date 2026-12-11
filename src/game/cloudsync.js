@@ -14,7 +14,7 @@ import { saveIsNewer, updateLine } from '../saveformat.js';
 import { note, track } from '../diagnostics.js';
 import { toastLifeMs } from '../ui/toastlife.js';
 import { snapshotKeyState, applyKeyState, forgetSyncBase } from '../catkey.js';
-import { composePayload, applyCloudLoad } from './cloudpayload.js';
+import { composePayload, applyCloudLoad, nameThisCat, movedThisCat } from './cloudpayload.js';
 import { phrase } from '../clanphrases.js';
 import { mergeColony } from '../colony.js';
 import { mergeUsage } from '../usage.js';
@@ -71,6 +71,8 @@ const CLOUD_SECRET_KEY = 'whisker-walk-cloudsecret';
 const TOO_BIG_MESSAGE = "This save is too big for the cloud. It's still safe on this device.";
 const BUSY_MESSAGE = 'The cloud is busy right now — try again later.';
 const NEWER_SAVE_MESSAGE = 'This save is from a newer Whisker Walk. Update the game on this device, then try again.';
+const UNSTORED_MESSAGE = 'This device is too full to store the save from the cloud. Free up some space, then press Sync now again.';
+const MOVED_MESSAGE = 'The cat on this device changed while it was syncing. Press Sync now again.';
 const HELD_MESSAGE = 'This device is not sending its save to the cloud right now. Open the game again, then try again.';
 
 // The cloud link (code and row secret) on this device. Lifted out of createCloudSync to keep it short.
@@ -115,6 +117,19 @@ function heldMessage(progression) {
   try { state = progression.state; } catch { /* no save to look at: nothing held */ }
   if (saveIsNewer(state)) return NEWER_SAVE_MESSAGE;
   return progression.syncHeld === true ? HELD_MESSAGE : null;
+}
+
+// What an answer says when its sync was dropped: the save, the link or the hold changed while it waited
+// (catsync.js has the same rule for its own calls).
+/** @param {{ state: unknown, syncHeld?: boolean }} progression */
+const movedAnswer = (progression) => ({ ok: false, message: heldMessage(progression) ?? MOVED_MESSAGE });
+
+// Sync now's answer for the catch-up's word (catsync.js).
+/** @param {unknown} r @param {{ state: unknown, syncHeld?: boolean }} progression @param {() => string | null} savedName */
+function syncNowAnswer(r, progression, savedName) {
+  if (r === 'dropped' || r === 'held') return movedAnswer(progression);
+  const ok = r === 'saved' || r === 'caught' || r === 'deferred'; // (the toast already said what came in)
+  return { ok, message: ok ? 'Synced ✓' : r === 'signedout' ? phrase('catlogin.signedout', savedName()) : r === 'newer' ? NEWER_SAVE_MESSAGE : r === 'unstored' ? UNSTORED_MESSAGE : r === 'too-big' ? TOO_BIG_MESSAGE : r === 'busy' ? BUSY_MESSAGE : 'Could not reach the cloud — check your connection and try again.' };
 }
 
 // Has this device been deliberately put online? (2026-11-16) True once a
@@ -233,7 +248,7 @@ export function createCloudSync({ MP, supabaseUrl, supabaseAnonKey, storage, pro
 
   // The catch-up (src/game/catsync.js): a lazy chunk, fetched only by a device
   // that has a cloud link, and only when a catch-up is asked for.
-  let catState = null; // 'catching' | 'saved' | 'caught' | 'offline' | 'signedout' | null
+  let catState = null; // 'catching' | 'saved' | 'caught' | 'offline' | 'signedout' | 'newer' | 'unstored' | null
   let catLoad = /** @type {Promise<ReturnType<Awaited<ReturnType<typeof loadCatSync>>['createCatSync']>> | null} */ (null);
   function runCat(kind) {
     catLoad ??= loadCatSync().then((m) => m.createCatSync({
@@ -251,8 +266,9 @@ export function createCloudSync({ MP, supabaseUrl, supabaseAnonKey, storage, pro
     if (!cloud) return { ok: false, message: 'Cloud sync is not available.' };
     const held = heldMessage(progression); if (held) return { ok: false, message: held }; // the save guard
     try {
-      const payload = composeCloudPayload();
+      const payload = composeCloudPayload(), state = progression.state;
       const result = await cloud.saveToCloud(link.code, link.secret, payload, payload.save.lifetimePoints ?? 0);
+      if (progression.state !== state || readCloudLink()?.code !== link.code || progression.syncHeld === true) return movedAnswer(progression);
       if (result === 'created' || result === 'updated') {
         deniedNotified = false;
         if (catLoad) catLoad.then((cs) => cs.pushed(payload)).catch(() => {}); // the catch-up's base moves with it
@@ -262,9 +278,10 @@ export function createCloudSync({ MP, supabaseUrl, supabaseAnonKey, storage, pro
         // Another device saved first: fetch it, merge, and send once more.
         if (!retried) { track('warn', 'save-retry'); // (counted for the reports: docs/telemetry.md)
           const pulled = await runCat('pull').catch(() => null);
+          if (pulled === 'dropped' || pulled === 'held') return movedAnswer(progression);
           if (pulled && pulled.legacy && pulled.push) return runSync(true);
           if (pulled && pulled.legacy && pulled.push === false) return { ok: true, message: 'Synced ✓' };
-          if (pulled === 'newer') return { ok: false, message: NEWER_SAVE_MESSAGE };
+          if (pulled === 'newer' || pulled === 'unstored') return { ok: false, message: pulled === 'newer' ? NEWER_SAVE_MESSAGE : UNSTORED_MESSAGE };
         }
         cloudToast('The cloud has newer progress. Open Cloud save.');
         return { ok: false, message: 'Cloud has newer progress than this device — use Load from cloud to pull it down.' };
@@ -369,20 +386,19 @@ export function createCloudSync({ MP, supabaseUrl, supabaseAnonKey, storage, pro
       if (!readCloudLink()) return runSync();
       const r = await runCat('push').catch(() => null);
       if (r === null || r.legacy) return runSync();
-      if (r === 'held') return { ok: false, message: heldMessage(progression) ?? HELD_MESSAGE };
-      const ok = r === 'saved' || r === 'caught' || r === 'deferred'; // (the toast already said what came in)
-      return { ok, message: ok ? 'Synced ✓' : r === 'signedout' ? phrase('catlogin.signedout', savedName()) : r === 'newer' ? NEWER_SAVE_MESSAGE : r === 'too-big' ? TOO_BIG_MESSAGE : r === 'busy' ? BUSY_MESSAGE : 'Could not reach the cloud — check your connection and try again.' };
+      return syncNowAnswer(r, progression, savedName);
     },
-    // "Change my cat code" (v11 step 2): a new code and a new secret, moved by one call; then the
-    // link and the cat key change together (all four values, or none). -> { ok, code, notKept? } or
-    // { ok: false, error } in kid words. The device secret follows only when it was the row secret (a row
-    // made before 2026-12-09: rotate_cat_code moves the profile to the new one); else it keeps its own.
+    // "Change my cat code" (v11 step 2): a new code and secret in one call, then link and cat key change together
+    // (all four, or none). -> { ok, code, notKept? } or { ok: false, error }. The device secret follows only when
+    // it was the row secret (a row made before 2026-12-09) AND the server moved this cat's profile with it.
     async changeCode() {
       const link = readCloudLink();
       const cloud = saveCloud();
       if (!link || !cloud) return { ok: false, error: phrase('catlogin.err.changed') };
       let before;
       try { before = snapshotKeyState(storage); } catch { return { ok: false, error: phrase('catlogin.err.changed') }; }
+      const named = await nameThisCat(cloud, link.code, pid, () => sync.syncNow()); // (cloudpayload.js says why)
+      if (named !== 'ok') return { ok: false, error: phrase(named === 'offline' ? 'catlogin.err.offline' : 'catlogin.err.changed') };
       const code = (await import('../catcodes.js')).generateCatCode();
       const secret = newUuid() + newUuid();
       const answer = await cloud.rotateCatCode(link.code, link.secret, code, secret);
@@ -391,7 +407,7 @@ export function createCloudSync({ MP, supabaseUrl, supabaseAnonKey, storage, pro
         return { ok: false, error };
       }
       const next = { ...before, code, linkSecret: secret };
-      if (before.secret === link.secret) next.secret = secret;
+      if (before.secret === link.secret && await movedThisCat(cloud, code, pid)) next.secret = secret;
       const kept = applyKeyState(storage, next);
       psecretCache = null; // read again from storage
       deniedNotified = false;

@@ -2,6 +2,9 @@
 // One line per world; scripts/newworld.mjs adds it. Read at call time, never at import. Tiny on purpose: it is in the start-up download.
 const SWITCHES = {
   hollow: (/** @type {URLSearchParams} */ q) => q.get('hollow') === '1',
+  lakefen: (/** @type {URLSearchParams} */ q) => q.get('lakefen') === '1',
+  aurora: (/** @type {URLSearchParams} */ q) => q.get('aurora') === '1',
+  venice: (/** @type {URLSearchParams} */ q) => q.get('venice') === '1',
 };
 /** The id of the dev-switch world the address names, or null. */
 export function devWorldShortcut() {

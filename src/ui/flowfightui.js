@@ -162,6 +162,7 @@ export function createFlowFightUi(root, opts = {}) {
   let foe = /** @type {{ x: number, z: number } | null} */ (null);
   let mine = /** @type {unknown} */ (null); // my cat's drawn group
   let still = false;      // reduced motion
+  let sess = /** @type {FrameSession | null} */ (null); // the last frame's, for place()
 
   const paired = () => boardPair || !!coop.mate; // a second player who can answer now
 
@@ -317,6 +318,7 @@ export function createFlowFightUi(root, opts = {}) {
       tell.setAttribute('aria-label', clue ? clue.text : '');
       tell.className = `flow-tell${clue ? ' on' : ''}${s.reducedMotion ? ' still' : ''}${clue && model.combo ? ' combo' : ''}`;
     }
+    camera?.updateMatrixWorld?.(); // lookAt leaves the inverse a move behind
     placeRing(s, clue ? foeAt : null);
     if (!clue || !camera || !foeAt) return;
     const y = s.ground && !s.ground.flat ? s.ground.y(foeAt.x, foeAt.z) : 0;
@@ -400,9 +402,11 @@ export function createFlowFightUi(root, opts = {}) {
       }
       if (model.phase === 'clue') age += dt;
       if (easy) { hintRight(still); return; }
-      placeTell(s, foeAt);
+      sess = s;
       sidestep();
     },
+    // After the fight camera, each frame (walkframe.js, through clanfight.js).
+    place() { if (model && sess && !easy) placeTell(sess, foe); },
     key(/** @type {string} */ k) {
       if (!model || easy) return panel.key(k);
       if (typeof k === 'string') press(k);
