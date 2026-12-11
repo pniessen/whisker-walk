@@ -85,3 +85,26 @@ Player actions: 60.
 - Last tries: turn right 35, hold w 2, turn right 18, hold w 1, hold s+d 0.5, press e, turn left 45, hold w 1.2, turn left 28, hold w 0.7
 - The judge could not move the game past this step.
 - Picture: ![barrier 1](../pictures/crystal-day-glints-step1-wish.jpg)
+
+## Run 5, 2026-12-11: stuck
+
+Job watched: `crystal-day-glints`. Player: claude-sonnet-5-5 with only the screen, its words and sound captions. The job was NOT finished.
+
+The player's wish: “the missing glints”.
+
+Player actions: 60. 
+
+### Steps
+
+| Step | What it asks | Result | Actions |
+|---|---|---|---|
+| 1 | Find the trouble: walk up to whoever needs help, so the job starts | not finished when the session ended | 60 |
+
+### Barriers
+
+#### Barrier 1: step 1, Find the trouble: walk up to whoever needs help, so the job starts
+- The player believed: Go to the orange ring
+- The player saw: Map ring to the south-east
+- Last tries: hold a 2, hold w+a 1.5, hold a 3, hold s+d 1.5, hold a 2.5, press e, click 🌊, press v, hold d 4, hold s 4
+- The judge could not move the game past this step.
+- Picture: ![barrier 1](../pictures/crystal-day-glints-step1-wish.jpg)
