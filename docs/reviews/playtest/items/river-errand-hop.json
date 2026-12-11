@@ -1,0 +1,34 @@
+{
+ "id": "river-errand-hop",
+ "runs": [
+  {
+   "n": 1,
+   "date": "2026-12-11",
+   "result": "stuck",
+   "stuck": [
+    0
+   ],
+   "why": "",
+   "done": false,
+   "actions": 40,
+   "steps": [],
+   "barriers": [
+    {
+     "step": 0,
+     "kind": "find",
+     "meant": null,
+     "think": "Mint may tell me who needs help.",
+     "see": "A dark cat named Mint, ranger of River Crew, by the bush fence.",
+     "screen": "WORDS ON THE SCREEN:\n- 543\n- The River and Marshes\n- ○ Play with a yarn ball\n- The yarn ball is by the fallen log. Bat it 4 times.\n- ○ Take 2 photos — 0/2\n- ✓ Spot 4 animals — 4/4\n- ←↑↓→/WASD move · Space jump · E do it · V meow · C photo · Esc pause\n- 🦘\n- 🌊\n- 👃\n- 🐱\n\nSOUNDS SINCE YOUR LAST TURN:\n- (none)",
+     "tries": "turn right 40, hold w 0.8, turn right 27, hold w 1.4, press v, turn left 85, wait 3, hold w 4, hold w 3.5, turn right 18",
+     "picture": "river-errand-hop-step1.jpg",
+     "gate": [],
+     "holding": null,
+     "otherJob": null
+    }
+   ],
+   "pageErrors": [],
+   "error": null
+  }
+ ]
+}
