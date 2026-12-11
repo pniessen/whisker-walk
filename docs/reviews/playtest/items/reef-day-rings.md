@@ -64,3 +64,23 @@ Player actions: 62.
 - The game was holding another job at the time (one job at a time): reef-rings
 - The judge could not move the game past this step.
 - Picture: ![barrier 1](../pictures/reef-day-rings-step2.jpg)
+
+## Run 4, 2026-12-11: passed
+
+Job watched: `reef-day-rings`. Player: claude-sonnet-5-5 with only the screen, its words and sound captions. The job was finished (blocked steps were moved on by the judge).
+
+The player's wish: “the bubble rings”.
+
+Player actions: 70. 
+
+### Steps
+
+| Step | What it asks | Result | Actions |
+|---|---|---|---|
+| 1 | Find the trouble: walk up to whoever needs help, so the job starts | done after confusion | 56 |
+| 2 | Do it | done after confusion | 14 |
+| 3 | Do it | done unaided | skipped over |
+
+### Barriers
+
+None.
