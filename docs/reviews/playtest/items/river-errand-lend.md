@@ -62,3 +62,23 @@ Player actions: 40.
 - Last tries: hold w 4, turn right 125, hold w 4, turn right 85, hold w 2.5, hold w 1.2, turn right 140, hold w 4, turn right 105, hold w 3.5
 - The judge could not move the game past this step.
 - Picture: ![barrier 1](../pictures/river-errand-lend-step1.jpg)
+
+## Run 4, 2026-12-11: passed
+
+Job watched: `river-errand-lend`. Player: claude-sonnet-5-5 with only the screen, its words and sound captions. The job was finished (blocked steps were moved on by the judge).
+
+The player's wish: “Lend a paw”.
+
+Player actions: 32. 
+
+### Steps
+
+| Step | What it asks | Result | Actions |
+|---|---|---|---|
+| 1 | Find the trouble: walk up to whoever needs help, so the job starts | done after confusion | 27 |
+| 2 | Finish the errand she started | done unaided | 1 |
+| 3 | Finish the errand she started | done unaided | skipped over |
+
+### Barriers
+
+None.
