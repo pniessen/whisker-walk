@@ -64,3 +64,26 @@ Player actions: 70.
 - Last tries: hold shift+w+a 1.5, hold shift+w+a 3, hold shift+a 1.4, press v, turn left 70, hold shift+w+d 0.8, hold shift+w 2.5, turn right 22, hold w 1.2, turn right 17
 - The judge could not move the game past this step.
 - Picture: ![barrier 1](../pictures/seaside-errand-hop-step2.jpg)
+
+## Run 4, 2026-12-11: stuck
+
+Job watched: `seaside-errand-hop`. Player: claude-sonnet-5-5 with only the screen, its words and sound captions. The job was NOT finished.
+
+The player's wish: “Hop course”.
+
+Player actions: 60. 
+
+### Steps
+
+| Step | What it asks | Result | Actions |
+|---|---|---|---|
+| 1 | Find the trouble: walk up to whoever needs help, so the job starts | not finished when the session ended | 60 |
+
+### Barriers
+
+#### Barrier 1: step 1, Find the trouble: walk up to whoever needs help, so the job starts
+- The player believed: See what the light is marking.
+- The player saw: Light beam straight ahead, near.
+- Last tries: hold w 4, turn left 130, turn right 8, hold w+space 1.3, turn left 180, hold w 1.5, turn left 180, hold w+shift 0.3, hold w 3, hold w 3.3
+- The judge could not move the game past this step.
+- Picture: ![barrier 1](../pictures/seaside-errand-hop-step1-wish.jpg)
