@@ -1,0 +1,55 @@
+{
+ "id": "pines-egg",
+ "runs": [
+  {
+   "n": 1,
+   "date": "2026-12-11",
+   "result": "passed",
+   "stuck": [],
+   "why": "",
+   "done": true,
+   "actions": 32,
+   "steps": [
+    {
+     "step": 0,
+     "kind": "find",
+     "result": "unaided",
+     "actions": 1
+    },
+    {
+     "step": 1,
+     "kind": "listen",
+     "result": "unaided",
+     "actions": 5
+    },
+    {
+     "step": 2,
+     "kind": "listen",
+     "result": "unaided",
+     "actions": 4
+    },
+    {
+     "step": 3,
+     "kind": "wade",
+     "result": "unaided",
+     "actions": 9
+    },
+    {
+     "step": 4,
+     "kind": "carry",
+     "result": "unaided",
+     "actions": 0
+    },
+    {
+     "step": 5,
+     "kind": "carry",
+     "result": "unaided",
+     "actions": 9
+    }
+   ],
+   "barriers": [],
+   "pageErrors": [],
+   "error": null
+  }
+ ]
+}
