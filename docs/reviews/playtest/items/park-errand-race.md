@@ -39,3 +39,24 @@ Player actions: 45.
 ### Barriers
 
 None.
+
+## Run 3, 2026-12-11: stuck
+
+Job watched: `park-errand-race`. Player: claude-sonnet-5-5 with only the screen, its words and sound captions. The job was NOT finished.
+
+Player actions: 40. 
+
+### Steps
+
+| Step | What it asks | Result | Actions |
+|---|---|---|---|
+| 1 | Find the trouble: walk up to whoever needs help, so the job starts | not finished when the session ended | 40 |
+
+### Barriers
+
+#### Barrier 1: step 1, Find the trouble: walk up to whoever needs help, so the job starts
+- The player believed: Meow and a cat will come.
+- The player saw: Press V to call a cat over. Cats ahead.
+- Last tries: turn right 20, hold w 3, turn left 15, hold shift+w 2.5, hold shift+w 4, turn right 25, hold shift+w 3, turn right 28, hold shift+w 2, press v
+- The judge could not move the game past this step.
+- Picture: ![barrier 1](../pictures/park-errand-race-step1.jpg)
