@@ -58,6 +58,37 @@
    ],
    "pageErrors": [],
    "error": null
+  },
+  {
+   "n": 3,
+   "date": "2026-12-11",
+   "result": "stuck",
+   "stuck": [
+    0
+   ],
+   "why": "",
+   "done": false,
+   "actions": 40,
+   "steps": [],
+   "barriers": [
+    {
+     "step": 0,
+     "kind": "find",
+     "meant": null,
+     "think": "Explore toward the glowing place, maybe the Sealab.",
+     "see": "Sand, rocks and coral ahead, a glowing place far off.",
+     "screen": "WORDS ON THE SCREEN:\n- 527\n- The Reef\n- ○ Take 2 photos — 0/2\n- Press C. Point at an animal. Click.\n- ○ Dig up a treasure\n- ○ Play with a yarn ball\n- ←↑↓→/WASD swim · hold Space to float up · E do it · V meow · C photo · Esc pause\n- Marlo’s errand of the day: go and see him.\n- 🦘\n- 🌊\n- 👃\n- 🐱\n\nSOUNDS SINCE YOUR LAST TURN:\n- wind rushing past",
+     "tries": "press e, turn left 180, hold w 3.5, turn right 80, hold d 0.8, press v, wait 2, turn right 90, hold w 3, hold w 4",
+     "picture": "reef-errand-race-step1.jpg",
+     "gate": [
+      "reef-snail"
+     ],
+     "holding": null,
+     "otherJob": null
+    }
+   ],
+   "pageErrors": [],
+   "error": null
   }
  ]
 }
