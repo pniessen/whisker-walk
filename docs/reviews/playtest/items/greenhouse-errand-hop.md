@@ -65,3 +65,26 @@ Player actions: 40.
 - The game was holding another job at the time (one job at a time): greenhouse-seeds
 - The judge could not move the game past this step.
 - Picture: ![barrier 1](../pictures/greenhouse-errand-hop-step1.jpg)
+
+## Run 4, 2026-12-11: stuck
+
+Job watched: `greenhouse-errand-hop`. Player: claude-sonnet-5-5 with only the screen, its words and sound captions. The job was NOT finished.
+
+The player's wish: “Hop course”.
+
+Player actions: 60. 
+
+### Steps
+
+| Step | What it asks | Result | Actions |
+|---|---|---|---|
+| 1 | Find the trouble: walk up to whoever needs help, so the job starts | not finished when the session ended | 60 |
+
+### Barriers
+
+#### Barrier 1: step 1, Find the trouble: walk up to whoever needs help, so the job starts
+- The player believed: Keep going.
+- The player saw: Walking.
+- Last tries: hold w 4, hold w 1.6, turn left 180, hold w 0.8, press e, click Yes, let's go!, wait 3, click OK, hold w 4, hold w 3
+- The judge could not move the game past this step.
+- Picture: ![barrier 1](../pictures/greenhouse-errand-hop-step1-wish.jpg)
