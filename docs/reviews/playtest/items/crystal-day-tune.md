@@ -85,3 +85,27 @@ Player actions: 60.
 - Last tries: hold w 3, turn left 80, hold w 2, turn left 60, hold w 2, press escape, hold w 4, turn left 55, hold w 4, turn right 90
 - The judge could not move the game past this step.
 - Picture: ![barrier 1](../pictures/crystal-day-tune-step1-wish.jpg)
+
+## Run 5, 2026-12-11: stuck
+
+Job watched: `crystal-day-tune`. Player: claude-sonnet-5-5 with only the screen, its words and sound captions. The job was NOT finished.
+
+The player's wish: “the humming wall”.
+
+Player actions: 114. 
+
+### Steps
+
+| Step | What it asks | Result | Actions |
+|---|---|---|---|
+| 1 | Find the trouble: walk up to whoever needs help, so the job starts | done after confusion | 34 |
+| 2 | Do it | not finished when the session ended | 80 |
+
+### Barriers
+
+#### Barrier 1: step 2, Do it
+- The player believed: go north toward the stars
+- The player saw: Stars on map to the north-west
+- Last tries: hold w 3, hold w 4, hold w+d 3, hold w 3, hold w+space 1.5, hold w 3, hold a+w 3, hold d+s 1, hold a 4, hold w 4
+- The judge could not move the game past this step.
+- Picture: ![barrier 1](../pictures/crystal-day-tune-step2-wish.jpg)
