@@ -144,7 +144,7 @@ describe('lazy chunks and job files (source pins)', () => {
 describe('hand-kept tables stay in step (source pins)', () => {
   pinsTable('each table matches its source', [
     ['every pillion ride id is one a ride file really sets', () => {
-      const src = ['crystalriverlive', 'crystalcartlive', 'snowvillesledlive', 'snowvilleskislive', 'snowvillemobilelive', 'moonsledlive'].map((f) => readSource(world(f))).join('\n');
+      const src = ['crystalriverlive', 'crystalcartlive', 'snowvillesledlive', 'snowvilleskislive', 'snowvillemobilelive', 'moonsledlive', 'venicegondola'].map((f) => readSource(world(f))).join('\n');
       for (const id of PILLION_RIDES) expect(src, id).toContain(`'${id}'`);
     }],
     ["the House jobs' old-dog spot is where the House draws the dog", () => {
