@@ -58,6 +58,35 @@
    ],
    "pageErrors": [],
    "error": null
+  },
+  {
+   "n": 3,
+   "date": "2026-12-11",
+   "result": "stuck",
+   "stuck": [
+    0
+   ],
+   "why": "",
+   "done": false,
+   "actions": 40,
+   "steps": [],
+   "barriers": [
+    {
+     "step": 0,
+     "kind": "find",
+     "meant": null,
+     "think": "Keep running.",
+     "see": "Ramp ahead.",
+     "screen": "WORDS ON THE SCREEN:\n- 523\n- The Gorge\n- Race: ring 4/5\n- ○ Take 2 photos — 0/2\n- Press C. Point at an animal. Click.\n- ○ Pounce on 2 animals — 0/2\n- ○ Pick up 2 treasures — 0/2\n- ←↑↓→/WASD move · Space jump · E do it · V meow · C photo · Esc pause\n- 🦘\n- 🌊\n- 👃\n- 🐱\n\nSOUNDS SINCE YOUR LAST TURN:\n- wind rushing past",
+     "tries": "hold w 2, hold w 3.2, hold w 3.8, hold d 0.9, hold s 0.7, turn right 178, hold a+w 0.5, hold w 4, hold d+w 0.4, hold w 4",
+     "picture": "gorge-errand-brave-step1.jpg",
+     "gate": [],
+     "holding": null,
+     "otherJob": null
+    }
+   ],
+   "pageErrors": [],
+   "error": null
   }
  ]
 }

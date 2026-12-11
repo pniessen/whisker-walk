@@ -41,3 +41,24 @@ Player actions: 40.
 - Last tries: press q, turn left 90, hold w 2.2, hold d 0.6, turn right 90, hold w 2.5, hold w+d 0.6, hold w 2, hold w+d 1.2, hold d 0.8
 - The judge could not move the game past this step.
 - Picture: ![barrier 1](../pictures/gorge-errand-brave-step1.jpg)
+
+## Run 3, 2026-12-11: stuck
+
+Job watched: `gorge-errand-brave`. Player: claude-sonnet-5-5 with only the screen, its words and sound captions. The job was NOT finished.
+
+Player actions: 40. 
+
+### Steps
+
+| Step | What it asks | Result | Actions |
+|---|---|---|---|
+| 1 | Find the trouble: walk up to whoever needs help, so the job starts | not finished when the session ended | 40 |
+
+### Barriers
+
+#### Barrier 1: step 1, Find the trouble: walk up to whoever needs help, so the job starts
+- The player believed: Keep running.
+- The player saw: Ramp ahead.
+- Last tries: hold w 2, hold w 3.2, hold w 3.8, hold d 0.9, hold s 0.7, turn right 178, hold a+w 0.5, hold w 4, hold d+w 0.4, hold w 4
+- The judge could not move the game past this step.
+- Picture: ![barrier 1](../pictures/gorge-errand-brave-step1.jpg)
