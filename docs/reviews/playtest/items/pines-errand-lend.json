@@ -58,6 +58,35 @@
    ],
    "pageErrors": [],
    "error": null
+  },
+  {
+   "n": 3,
+   "date": "2026-12-11",
+   "result": "stuck",
+   "stuck": [
+    0
+   ],
+   "why": "",
+   "done": false,
+   "actions": 40,
+   "steps": [],
+   "barriers": [
+    {
+     "step": 0,
+     "kind": "find",
+     "meant": null,
+     "think": "Explore for someone in trouble.",
+     "see": "Forest.",
+     "screen": "WORDS ON THE SCREEN:\n- 561\n- The Pines and Swamp\n- ○ Take 2 photos — 0/2\n- Press C. Point at an animal. Click.\n- ○ Pounce on 2 animals — 0/2\n- ○ Play with a yarn ball\n- 🏠\n- Press Esc when you want to go home.\n- ←↑↓→/WASD move · Space jump · E do it · V meow · C photo · Esc pause\n- 🦘\n- 🌊\n- 👃\n- 🐱\n\nSOUNDS SINCE YOUR LAST TURN:\n- wind rushing past",
+     "tries": "hold w 4, hold w 4, hold w 1.8, turn left 45, hold w 1.2, hold w 0.8, press e, hold w 1.5, turn right 75, hold w 4",
+     "picture": "pines-errand-lend-step1.jpg",
+     "gate": [],
+     "holding": null,
+     "otherJob": null
+    }
+   ],
+   "pageErrors": [],
+   "error": null
   }
  ]
 }
