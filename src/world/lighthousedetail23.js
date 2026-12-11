@@ -15,20 +15,30 @@ const STRAND = Object.freeze({ x: 32.6, z0: 11, step: 1.7 });
 const LAWN = Object.freeze({ x: -14, z: 4 });
 
 /** Whether a walk in room `seed` sees the cat's prints (1 in 3) / the swallows (1 in 4) / the heat lightning (1 in 4). Pure. */
+/** @param {number | string | null | undefined} seed */
 export const printWalk = (seed) => walk(seed, 61, 31, D23.printEvery);
+/** @param {number | string | null | undefined} seed */
 export const swallowWalk = (seed) => walk(seed, 67, 37, D23.swallowEvery);
+/** @param {number | string | null | undefined} seed */
 export const heatWalk = (seed) => walk(seed, 71, 41, D23.heatEvery);
 /** The hours of the prints and swallows by day (0..1) and of the heat lightning's night (0..1). Pure. */
+/** @param {number} h */
 export const printHour = (h) => span(h, 6.5, 19, 0.8);
+/** @param {number} h */
 export const swallowHour = (h) => span(h, 7, 18.5, 0.7);
+/** @param {number} h */
 export const heatHour = (h) => { const x = ((h % 24) + 24) % 24; return x >= 19 ? sst((x - 19) / 0.7) : x < 3 ? sst((3 - x) / 0.7) : 0; };
+/** @param {number} u */
 const pulse = (u) => (u <= 0 || u >= 1 ? 0 : u < 0.15 ? u / 0.15 : (1 - u) / 0.85) ** 2;
 /** The flash inside the far cloud at walk second t, 0..1: two or three quick pulses, then quiet for the rest of the round. Pure. */
+/** @param {number} t */
 export const flashAt = (t) => { const r = (((t % D23.round) + D23.round) % D23.round); return Math.min(1, pulse((r - 1.5) / 0.5) + 0.6 * pulse((r - 2.1) / 0.4) + 0.85 * pulse((r - 5) / 0.6) + 0.5 * pulse((r - 5.7) / 0.35)); };
 /** Where a print lies, k from 0: { x, z } (the paws alternate either side of a line down the strand). Pure. */
+/** @param {number} k */
 export const printAt = (k) => ({ x: STRAND.x + 0.4 * Math.sin(k * 0.9) + (k % 2 ? 0.22 : -0.22), z: STRAND.z0 + k * STRAND.step });
 
 /** One frame of pass 23. `put` is the tide module's; `st` its state. Returns the glow weight. */
+/** @param {{ put: (slot: number, x: number, y: number, z: number, s: number, r: number, g: number, b: number, kind?: number) => void, st: Record<string, unknown>, t: number, hour: number, motion: boolean, lite: boolean, wx?: { storm: number, fog: number } | null, seed: number | string | null | undefined, gy: (x: number, z: number) => number, tideLevel?: number | null, season?: string, prints?: string | boolean, swallows?: string | boolean, heat?: string | boolean, frozen?: boolean }} o */
 export function drawDetail23({ put, st, t, hour, motion, lite, wx, seed, gy, tideLevel, season, prints, swallows, heat, frozen }) {
   let gw = 0; if (lite) return gw; const storm = wx ? wx.storm : 0; const fog = wx ? wx.fog : 0; const h24 = ((hour % 24) + 24) % 24; st.heat = 0;
   // ---- THE PRINTS across the wet strand at low tide

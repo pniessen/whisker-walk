@@ -60,9 +60,11 @@ export const PICK_ROLES = Object.freeze([RANK_KEYS.medicine, RANK_KEYS.queen, RA
 // Three lines each; the warrior has none (a warrior hears today's lines).
 export const SAY_COUNT = 3;
 export const SAY_ROLES = Object.freeze(Object.values(RANK_KEYS).filter((r) => r !== RANK_KEYS.warrior));
+/** @type {(role: string, n: number) => string} */
 export const sayId = (role, n) => `role.say.${role}.${n}`;
 // A small goal flavour per role; the warrior has none.
 export const GOAL_ROLES = SAY_ROLES;
+/** @type {(role: string) => string} */
 export const goalId = (role) => `role.goal.${role}`;
 // What a role's small goal counts: an EXISTING discovery type (goals.js) and how many, so the
 // goal needs no new mechanic. Shown as one extra row in the goals box; the three walk goals,
@@ -79,10 +81,14 @@ export const ROLE_GOAL = Object.freeze({
 // The earned steps in order (the card's "next step" and the once-only celebrations).
 export const STEPS = Object.freeze([RANK_KEYS.kit, RANK_KEYS.apprentice, RANK_KEYS.warrior]);
 
+/** @param {unknown} x @returns {x is Record<string, unknown>} */
 const isObj = (x) => x !== null && typeof x === 'object' && !Array.isArray(x);
+/** @type {(o: unknown, k: string) => unknown} */
 const own = (o, k) => (isObj(o) && Object.hasOwn(o, k) ? o[k] : undefined);
+/** @param {unknown} v @returns {v is keyof typeof ROLE_RULES.picks} */
 const isPick = (v) => typeof v === 'string' && Object.hasOwn(ROLE_RULES.picks, v);
 const WALK_CAP = 1e9;
+/** @type {(v: unknown, max: number) => number} */
 const nat = (v, max) => (typeof v === 'number' && Number.isInteger(v) && v >= 0 ? Math.min(v, max) : 0);
 const PREFIX_COUNT = SET_SHAPE.PREFIXES.length;
 
@@ -127,17 +133,20 @@ export function catWalks(total, role) {
 }
 
 // The step this cat's walks reach: 0 kit, 1 apprentice, 2 warrior. Total over junk (a kit).
+/** @param {unknown} walks @returns {number} */
 export function walkStep(walks) {
   const n = typeof walks === 'number' && Number.isFinite(walks) ? walks : 0;
   return n >= ROLE_RULES.warriorAt ? 2 : n >= ROLE_RULES.apprenticeAt ? 1 : 0;
 }
 
 // The rank id of a step (a stored rank: 1 apprentice, 2 warrior). Anything else is a kit.
+/** @param {unknown} step @returns {string} */
 export function earnedRank(step) {
   return step === 2 ? RANK_KEYS.warrior : step === 1 ? RANK_KEYS.apprentice : RANK_KEYS.kit;
 }
 
 // The step after this cat's walks: { role, toGo } or null once she is a warrior.
+/** @param {unknown} walks @returns {{ role: string, toGo: number } | null} */
 export function nextStep(walks) {
   const n = typeof walks === 'number' && Number.isFinite(walks) ? Math.max(0, Math.floor(walks)) : 0;
   if (n < ROLE_RULES.apprenticeAt) return { role: RANK_KEYS.apprentice, toGo: ROLE_RULES.apprenticeAt - n };
@@ -147,12 +156,14 @@ export function nextStep(walks) {
 
 // The card not yet shown for this cat: her step when it is above `seen`
 // (1 apprentice, 2 warrior), or 0. A veteran sees one card for the step she is on.
+/** @param {unknown} role @param {unknown} step @returns {number} */
 export function stepDue(role, step) {
-  const at = STEPS.indexOf(earnedRank(step));
+  const at = /** @type {readonly string[]} */ (STEPS).indexOf(earnedRank(step));
   return at > sanitizeCatRole(role).seen ? at : 0;
 }
 
 // Walks still to go for a pick, 0 when the walks are enough (the card says "N more walks").
+/** @param {unknown} role @param {unknown} walks @returns {number} */
 export function walksToGo(role, walks) {
   const rule = isPick(role) ? ROLE_RULES.picks[role] : null;
   if (!rule) return 0;
@@ -163,6 +174,7 @@ export function walksToGo(role, walks) {
 // The special roles she may be offered now: this set shows the role as itself
 // (the everyday set folds the deputy and the queen into the ranger), she has
 // the walks, and the group facts hold. `facts` = { walks, homeGroup, adopted }.
+/** @param {unknown} facts @returns {string[]} */
 export function pickableRoles(facts) {
   const f = isObj(facts) ? facts : {};
   return PICK_ROLES.filter((id) => {
@@ -185,18 +197,20 @@ export function effectiveRole(on, step) {
 }
 
 // The body scale multiplier for a role (1 for everything but kit and apprentice).
+/** @param {unknown} role @returns {number} */
 export function roleScale(role) {
-  return typeof role === 'string' && Object.hasOwn(ROLE_RULES.scale, role) ? ROLE_RULES.scale[role] : 1;
+  return typeof role === 'string' && Object.hasOwn(ROLE_RULES.scale, role) ? /** @type {Record<string, number>} */ (ROLE_RULES.scale)[role] : 1;
 }
 
 // The name she sees on her cat: the stem's name with the role's ending, ONLY
 // for a stem from the closed pool, and never in a set whose cats keep their own
 // names. Her typed name is never touched (no stem -> `name` unchanged).
+/** @param {string} name @param {string} role @param {unknown} stem @returns {string} */
 export function shownName(name, role, stem) {
-  if (!Number.isInteger(stem) || stem < 0 || wordRule('storedNames')) return name;
+  if (typeof stem !== 'number' || !Number.isInteger(stem) || stem < 0 || wordRule('storedNames')) return name;
   const { PREFIXES, RANK_SUFFIX, WARRIOR_SUFFIXES } = words();
   if (stem >= PREFIXES.length) return name;
-  const end = Object.hasOwn(RANK_SUFFIX, role) ? RANK_SUFFIX[role] : WARRIOR_SUFFIXES[stem % WARRIOR_SUFFIXES.length];
+  const end = Object.hasOwn(RANK_SUFFIX, role) ? /** @type {Record<string, string>} */ (RANK_SUFFIX)[role] : WARRIOR_SUFFIXES[stem % WARRIOR_SUFFIXES.length];
   const made = PREFIXES[stem] + end;
   // never a published character's name, whichever ending the role puts on it
   return words().DENIED_NAMES.has(made) ? name : made;

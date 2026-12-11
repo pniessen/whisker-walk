@@ -50,6 +50,7 @@ export const FRAME_MS = 2;
 // Cuts `rect` ({ minX, maxX, minZ, maxZ }) into tiles of about `size`, in row
 // order (z outer, x inner). A tile's `index` is its place in that order and is
 // part of its seed, so the cut must never change for a shipped strip.
+/** @param {import('../types/render.js').Bounds} rect @param {number} [size] @returns {readonly import('../types/strips.js').Tile[]} */
 export function cutTiles(rect, size = TILE_SIZE) {
   const cols = Math.max(1, Math.round((rect.maxX - rect.minX) / size));
   const rows = Math.max(1, Math.round((rect.maxZ - rect.minZ) / size));
@@ -69,9 +70,11 @@ export function cutTiles(rect, size = TILE_SIZE) {
 }
 
 // The seed string of one stream of one tile.
+/** @type {(areaId: string, stripId: string, index: number, stream: string) => string} */
 export const tileSeed = (areaId, stripId, index, stream) => `${areaId}|${stripId}|${index}|${stream}`;
 
 // Distance from (x, z) to a tile (0 inside it).
+/** @param {import('../types/render.js').Bounds} t @param {number} x @param {number} z @returns {number} */
 export function tileDistance(t, x, z) {
   const dx = x < t.minX ? t.minX - x : x > t.maxX ? x - t.maxX : 0;
   const dz = z < t.minZ ? t.minZ - z : z > t.maxZ ? z - t.maxZ : 0;
@@ -99,10 +102,16 @@ export const BUILT = 3;
  * into or going out of range) it allocates nothing: slots, the queue and the
  * scratch are all made here, once.
  */
+/** @typedef {import('../types/strips.js').Tile} Tile */
+/** @typedef {import('../types/strips.js').Layer} Layer */
+/** @typedef {{ cost(): number, step(): boolean, cancel(): void }} Job */
+/** @typedef {{ tile: Tile, layer: Layer, state: number, job: Job | null, dist: number, waited: number }} Slot */
+/** @param {{ tiles: readonly Tile[], layers?: readonly Layer[], begin: (tile: Tile, layer: Layer) => Job, drop: (tile: Tile, layer: Layer) => void, now?: (() => number) | null, frameTriangles?: number, frameMs?: number, checkEvery?: number }} opts */
 export function createStreamer({
   tiles, layers = LAYERS, begin, drop, now = /** @type {(() => number) | null} */ (null),
   frameTriangles = FRAME_TRIANGLES, frameMs = FRAME_MS, checkEvery = CHECK_EVERY,
 }) {
+  /** @type {Slot[]} */
   const slots = [];
   for (const layer of layers) {
     for (const tile of tiles) slots.push({ tile, layer, state: ABSENT, job: null, dist: Infinity, waited: 0 });
@@ -113,11 +122,13 @@ export function createStreamer({
   let sinceCheck = checkEvery; // look on the very first update
   const stats = { built: 0, dropped: 0, cancelled: 0, maxFrameTriangles: 0, maxSteps: 0, maxWait: 0, frames: 0 };
 
+  /** @param {Slot} slot */
   function enqueue(slot) {
     slot.state = QUEUED;
     slot.waited = 0;
     queue[queued++] = slot;
   }
+  /** @param {Slot} slot */
   function dequeue(slot) {
     let i = 0;
     while (i < queued && queue[i] !== slot) i++;
@@ -136,6 +147,7 @@ export function createStreamer({
 
   // Split screen: a second focus (cat two). A tile is as near as its nearer focus; it lapses half a second after the last setSecond.
   let x2 = 0; let z2 = 0; let ttl2 = 0;
+  /** @param {number} x @param {number} z */
   function look(x, z) {
     for (let i = 0; i < slots.length; i++) {
       const s = slots[i];
@@ -184,7 +196,9 @@ export function createStreamer({
     slots,
     stats,
     get pending() { return queued; },
+    /** @param {number} x @param {number} z */
     setSecond(x, z) { x2 = x; z2 = z; ttl2 = 0.5; }, // seconds
+    /** @param {number} x @param {number} z @param {number} dt */
     update(x, z, dt) {
       stats.frames++;
       sinceCheck += dt;
@@ -195,6 +209,7 @@ export function createStreamer({
     },
     // Everything in range at (x, z), built at once: for a picture or a count,
     // never for a walk.
+    /** @param {number} x @param {number} z */
     settle(x, z) {
       look(x, z);
       while (queued > 0) {

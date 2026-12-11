@@ -2,7 +2,8 @@
 // spots of its own, never moving the Christmas and Hanukkah finds; every three kept give the first of the four Winter Lights pieces she
 // does not own. The lit places (Light the Lights) give the same four: a piece is hers once, whichever way it came, and nothing is said
 // twice. The save gains one key, `holidayFinds.snowstar<year>` (a whole number up to 12); `winter<year>`, the lit places' map, is as it was.
-import { describe, it, expect, beforeAll, afterEach } from 'vitest';
+import { eachRow } from './helpers/eachrow.js';
+import { describe, it, expect, afterEach } from 'vitest';
 import * as THREE from 'three';
 import { stubCanvasDocument } from './helpers/canvas.js';
 import { memoryStorage } from './helpers/storage.js';
@@ -103,15 +104,14 @@ describe('where the snow-stars stand', () => {
     expect([...PLACES].sort()).toEqual(Object.keys(HOLIDAY_FIND_SPOTS).sort());
     for (const list of Object.values(HOLIDAY_STAR_SPOTS)) expect(list.length).toBe(3);
   });
-  describe.each(PLACES)('%s', (place) => {
-    let area, tools;
-    beforeAll(async () => {
+  const made = {};
+  const load = (place) => (made[place] ??= (async () => {
       await import('./helpers/jobtools.js');
       if (place === 'house') await (await import('../src/world/housestages.js')).loadHouseStages();
       const pack = await (await import('../src/world/areas.js')).AREA_LOADERS[place]();
       const scene = new THREE.Scene();
-      area = pack.world.build(scene, { wind: null, gateEnds: [] });
-      tools = {
+      const area = pack.world.build(scene, { wind: null, gateEnds: [] });
+      const tools = {
         scene,
         decor: await import('../src/world/holidaydecor.js'),
         walk: (await import('../src/player.js')).isWalkableAt,
@@ -121,10 +121,12 @@ describe('where the snow-stars stand', () => {
         mice: (await import('../src/goldmice.js')).GOLD_MICE,
         ground: (await import('../src/ground.js')).groundOf(area),
       };
-    }, 120_000);
+      return { area, tools };
+    })());
     const dist = (x, z, p) => Math.hypot(x - p.x, z - p.z);
 
-    it('on the ground, reached on foot with no skill, 15 m from the spawn, clear of colliders, collectibles, mice, outfit and holiday finds', () => {
+    it('every place: on the ground, reached on foot with no skill, 15 m from the spawn, clear of colliders, collectibles, mice, outfit and holiday finds', () => eachRow(PLACES, String, async (place) => {
+      const { area, tools } = await load(place);
       const { walk, flood, rules, outfits, mice } = tools;
       const reach = flood(area, area.spawn, (x, z) => walk(area, x, z));
       for (const [x, z] of HOLIDAY_STAR_SPOTS[place]) {
@@ -138,9 +140,10 @@ describe('where the snow-stars stand', () => {
         for (const s of outfits[place] ?? []) expect(dist(x, z, s), `${tag} outfit find ${s.id}`).toBeGreaterThanOrEqual(2);
         for (const [hx, hz] of HOLIDAY_FIND_SPOTS[place]) expect(Math.hypot(x - hx, z - hz), `${tag} holiday find ${hx},${hz}`).toBeGreaterThanOrEqual(3);
       }
-    });
+    }, { after: () => setHolidayOverride(null) }), 600_000);
 
-    it('nothing of the holiday decor is within 1.8 m at the star\'s height, on any day or Settings choice', () => {
+    it('every place: nothing of the holiday decor is within 1.8 m at the star\'s height, on any day or Settings choice', () => eachRow(PLACES, String, async (place) => {
+      const { area, tools } = await load(place);
       const v = new THREE.Vector3();
       for (const pick of ['auto', 'christmas', 'hanukkah']) {
         for (const now of [day(12, 6), day(12, 20), day(1, 3, 2027)]) {
@@ -162,9 +165,10 @@ describe('where the snow-stars stand', () => {
           expect([...new Set(near)]).toEqual([]);
         }
       }
-    });
+    }, { after: () => setHolidayOverride(null) }), 600_000);
 
-    it('stands in the open: nothing of the place itself (a bench, a crop, a prop) is within 1 m of it at its height', () => {
+    it('every place: stands in the open: nothing of the place itself (a bench, a crop, a prop) is within 1 m of it at its height', () => eachRow(PLACES, String, async (place) => {
+      const { area, tools } = await load(place);
       const { scene, ground } = tools;
       scene.updateMatrixWorld(true);
       const tri = new THREE.Triangle(), box = new THREE.Box3(), one = new THREE.Matrix4(), world = new THREE.Matrix4();
@@ -189,9 +193,10 @@ describe('where the snow-stars stand', () => {
         }
       });
       expect([...hits]).toEqual([]);
-    });
+    }, { after: () => setHolidayOverride(null) }), 600_000);
 
-    it('walking to a snow-star starts no job and no errand, and no job or story thing lies on it', async () => {
+    it('every place: walking to a snow-star starts no job and no errand, and no job or story thing lies on it', () => eachRow(PLACES, String, async (place) => {
+      const { area, tools } = await load(place);
       const { loadPlace, RECIPES_BY_PLACE } = await import('../src/jobs/places/registry.js');
       const { NOTICE_R, troubleAnchor } = await import('../src/jobs/notice.js');
       const { ERRAND_SPOTS } = await import('../src/errands/spots.js');
@@ -227,8 +232,7 @@ describe('where the snow-stars stand', () => {
         for (const j of hand) expect(dist(x, z, j), `${tag} ${j.name}`).toBeGreaterThan(j.reach + 1);
         for (const p of story) expect(dist(x, z, p), `${tag} story ${p.x},${p.z}`).toBeGreaterThanOrEqual(2);
       }
-    });
-  });
+    }, { after: () => setHolidayOverride(null) }), 600_000);
 });
 
 describe('the counter and the four pieces', () => {

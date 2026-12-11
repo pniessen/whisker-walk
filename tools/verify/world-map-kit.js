@@ -11,6 +11,7 @@
 import { CATALOG } from '/src/progression.js';
 import { buildCat } from '/src/cat/model.js';
 import { createWalkMap } from '/src/worldwalk/index.js';
+import { drawLandmark } from '/src/worldwalk/places.js';
 import { createWorldScene } from '/src/worldwalk/scene.js';
 import { boardScene } from '/src/worldwalk/boardstyle.js';
 
@@ -30,6 +31,7 @@ export function startKit(host = document.getElementById('host')) {
   let next = null, t = 0, scene = null, renders = 0;
   const hour = Number(q.get('hour') ?? 12);
   const map = createWalkMap({
+    landmarks: drawLandmark,
     state, catalog: CATALOG, reduced: () => q.get('reduced') === '1', getIsTouch: () => false,
     makeCat: () => buildCat('tabby', {}), picture: (id) => `/places/thumb/${id}.webp`, // (as the door does: thumbs.js)
     now: () => new Date(2026, 11, 8, Math.floor(hour), Math.round((hour % 1) * 60)),
