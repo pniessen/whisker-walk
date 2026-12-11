@@ -6,6 +6,7 @@
 import * as THREE from 'three';
 import { GAME } from './fairgames.js';
 import { SHOW } from './fairshowconst.js';
+import { armIndex, watching, watchKind, bob, ease as easeWatch } from './fairwatch.js';
 
 // his hands: the juggle pose's upper arm and forearm pitch (src/people/pose.js
 // juggling), the hand's middle along it (in hand lengths), how far out from
@@ -138,6 +139,12 @@ export function createFolk({ built, kit, games, A, gy, bumps, reducedMotion, cam
       spec.t = t;
       spec.walked = f.walked;
       kit.pose(f.person, spec);
+      // at a ride: a grown-up shades their eyes or points, and a balloon bobs (src/fairwatch.js)
+      const look = f.person.look;
+      f.ix ??= armIndex(f.person);
+      f.watchW = easeWatch(f.watchW, !f.child && mode === 'stand' && v.mode === 'watch' && !(v.hello > 0), dt);
+      watching(f.person.target.rot, f.ix, f.watchW, watchKind(look.seed), look.carry ? 'L' : 'R', t, reducedMotion);
+      if (look.carry?.kind === 'balloon') bob(f.person.target.rot, f.ix, look.seed, t, reducedMotion);
       kit.applyPose(f.person, dt);
       gazeOpts.target = looks ? her : null;
       gazeOpts.near = f.child && looks ? /** @type {NonNullable<typeof adult>} */ (adult).gaze.near : null;

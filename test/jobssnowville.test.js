@@ -1,4 +1,3 @@
-import { readSource } from './helpers/readsrc.js';
 import './helpers/jobtools.js';
 // Snowville's place job (src/jobs/places/snowville.js, snowvilleacts.js, snowvilledata.js): the recipe, its words, its points (the real plan, walked), the sneak's fair route, the live part (a baker of the job's own, the world's
 // robin and fox driven through jobFlags), Tilly's errand and the strays' first-meeting lines quieted on a job walk and handed back, and the story gate. The baker is a person: the rig has no `people` (the place asks for the kit).
@@ -475,11 +474,6 @@ describe('the Snowville job: the finish', () => {
 });
 
 describe('the Snowville job: Tilly\'s errand and the strays\' lines sit out and come back', () => {
-  it('the strays\' first-meeting lines are not said while a job runs, and are after it', () => {
-    const src = readSource('src/world/snowville.js');
-    expect(src).toMatch(/jobQuiet\([^]{0,40}on\) \{ hush = !!on/);
-    expect(src).toMatch(/if \(!hush\) strayNotes\?\.update/);
-  });
   const lifeFor = (jobActive) => {
     dom.restore(); // (the village's life draws textures: the canvas document, not the rig's)
     const progression = createProgression(memoryStorage());

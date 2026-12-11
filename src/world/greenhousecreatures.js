@@ -26,6 +26,7 @@ const CAT_BED = { x: B.x + 0.3, y: 0.1, z: B.z + B.d / 2 + 0.12 };
 // the day by the clock (0..24 h): how warm the light is (afternoon gold), and how strong the morning mist and the noon shafts are
 export function dayLook(hour = 12) {
   const h = Number.isFinite(hour) ? ((hour % 24) + 24) % 24 : 12;
+  /** @param {number} a @param {number} b @param {number} c @param {number} d */
   const bump = (a, b, c, d) => (h <= a || h >= d ? 0 : h < b ? (h - a) / (b - a) : h <= c ? 1 : (d - h) / (d - c));
   return { morning: bump(5, 6.5, 9.5, 11.5), noon: bump(10, 11.5, 14, 16), warm: bump(15, 17.5, 19, 21) * 0.6 };
 }
@@ -66,14 +67,18 @@ export function createCreatures({ scene, audio = null, reducedMotion = false, li
 
   // slots
   const SNAIL = 0, LADY = 2, HUM = 3, MOTH = 7, BEE = 11, CAT = 13, FIRE = 24, POLLEN = 24 + FF;
+  /** @param {number} i */
   const hide = (i) => { size[i] = 0; col[i * 4 + 3] = 0; };
+  /** @param {number} i @param {number} x @param {number} y @param {number} z @param {number} s @param {number} r @param {number} g @param {number} b @param {number} [a] */
   const put = (i, x, y, z, s, r, g, b, a = 1) => { pos[i * 3] = x; pos[i * 3 + 1] = y; pos[i * 3 + 2] = z; size[i] = s; col[i * 4] = r * r; col[i * 4 + 1] = g * g; col[i * 4 + 2] = b * b; col[i * 4 + 3] = a; };
   for (let i = 0; i < N; i++) hide(i);
   let clock = 0, yawnAt = -1, disposed = false, arrivedAt = -1, chimed = false, fleeing = 0, away = 0;
   const hum = { x: BLOOM.x, y: BLOOM.y, z: BLOOM.z };
   const chime = () => { try { if (audio && audio.isMuted?.() === false && voiceFree(audio, 1.2)) audio.chime?.(); } catch { /* sound is optional */ } };
+  /** @param {number} k */
   const sm = (k) => { const t = Math.min(1, Math.max(0, k)); return t * t * (3 - 2 * t); };
 
+  /** @param {number} s */
   function still(s) { // the static creatures (the snail, the ladybird, the cat), moving a little unless reduced
     const t = reducedMotion ? 0 : s;
     // the snail: along the bench's front edge and back, a shell and a pale body with two eye-stalks' worth of tip
@@ -99,6 +104,7 @@ export function createCreatures({ scene, audio = null, reducedMotion = false, li
     else hide(CAT + 5);
   }
 
+  /** @param {number} dt @param {{ x: number, z: number } | null | undefined} catPos */
   function hummer(dt, catPos) {
     const d = catPos ? Math.hypot(catPos.x - BLOOM.x, catPos.z - BLOOM.z) : 99;
     if (!reducedMotion && d < FLEE_R) { fleeing = 1; away = 3.5; }
@@ -106,7 +112,7 @@ export function createCreatures({ scene, audio = null, reducedMotion = false, li
     else if (fleeing && d > FLEE_R * 2.2) { away -= dt; if (away <= 0) fleeing = 0; }
     let gx = BLOOM.x, gy = BLOOM.y, gz = BLOOM.z, k = 1 - Math.exp(-dt * 6);
     if (fleeing) { // a dart up and away from her, over the panes' height, out of the view
-      const dx = BLOOM.x - catPos.x, dz = BLOOM.z - catPos.z, l = Math.hypot(dx, dz) || 1;
+      const cp = /** @type {{ x: number, z: number }} */ (catPos), dx = BLOOM.x - cp.x, dz = BLOOM.z - cp.z, l = Math.hypot(dx, dz) || 1;
       gx = BLOOM.x + (dx / l) * 9; gy = BLOOM.y + 2.4; gz = BLOOM.z + (dz / l) * 9; k = 1 - Math.exp(-dt * 3.2);
     } else if (hum.x !== BLOOM.x) k = 1 - Math.exp(-dt * 2.2);
     hum.x += (gx - hum.x) * k; hum.y += (gy - hum.y) * k; hum.z += (gz - hum.z) * k;
@@ -121,6 +127,7 @@ export function createCreatures({ scene, audio = null, reducedMotion = false, li
     put(HUM + 3, hum.x + jx - 0.03, hum.y + jy + 0.1 * flap, hum.z - 0.07, 0.15 * flap, 0.95, 0.97, 1, 0.55);
   }
 
+  /** @param {number} dk */
   function night(dk) { // moths at the lamps, the lanterns' glow, fireflies (the walk's dusk only)
     const t = reducedMotion ? 0 : clock;
     for (let i = 0; i < 4; i++) { // moths: round a lamp, loose loops
@@ -135,6 +142,7 @@ export function createCreatures({ scene, audio = null, reducedMotion = false, li
     }
   }
 
+  /** @param {{ x: number, z: number } | null | undefined} catPos */
   function arrival(catPos) {
     if (arrivedAt < 0) return;
     const s = reducedMotion ? (clock - arrivedAt < 6 ? 2.2 : 9) : clock - arrivedAt, X = catPos?.x ?? 0;
@@ -153,10 +161,11 @@ export function createCreatures({ scene, audio = null, reducedMotion = false, li
 
   return {
     points,
-    pool: { count: NX, put: (k, ...a) => put(NB + k, ...a), hide: (k) => hide(NB + k) },
+    pool: { count: NX, put: /** @param {number} k @param {[number, number, number, number, number, number, number, number?]} a */ (k, ...a) => put(NB + k, ...a), hide: /** @param {number} k */ (k) => hide(NB + k) },
     get hummingbird() { return { ...hum }; },
     get arrived() { return arrivedAt >= 0; },
     yawn() { if (!reducedMotion && !disposed && (yawnAt < 0 || clock - yawnAt > 3)) yawnAt = clock; },
+    /** @param {number} dt @param {number} t @param {boolean} [under] */
     update(dt, t, catPos = /** @type {{ x: number, z: number } | null} */ (null), under = false) {
       if (disposed) return;
       void t;

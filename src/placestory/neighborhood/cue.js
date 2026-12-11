@@ -66,7 +66,7 @@ const SOCK_STEP = { key: '', goal: NEST, take: NONE };
 const CLUE_STEP = { key: '', goal: /** @type {Pt} */ (TRAIL_END), take: NONE, caller: WOMAN, line: /** @type {Line} */ (null) };
 const HOOK_STEP = { key: '', goal: /** @type {Pt | null} */ (null), take: NONE, line: /** @type {Line} */ (null) };
 const AWAY = { key: 'away', goal: WAIT_AT, line: /** @type {Line} */ (null), beat: false };
-const STUB_STEP = { key: 'stub', goal: /** @type {Pt | null} */ (null), take: NONE, caller: /** @type {Pt | null} */ (null) };
+const STUB_STEP = { key: 'stub', goal: /** @type {Pt | null} */ (null), take: NONE };
 
 // The squirrel's case, on a later walk.
 /** @returns {Cue | null} */
@@ -117,7 +117,7 @@ function trapCue(st, lying, cat, say) {
   const stubs = stubsOf(lying);
   const waiting = (f & STUB_BITS) !== STUB_BITS;
   if (!stubs.length || (waiting && allFar(stubs, cat))) { AWAY.line = say.watching; return AWAY; }
-  STUB_STEP.goal = STUB_STEP.caller = nearest(stubs, cat); STUB_STEP.take = stubs; // (the new trail calls her back)
+  STUB_STEP.goal = nearest(stubs, cat); STUB_STEP.take = stubs; // (no caller: nobody is at the wool. The goal's Pillar and paw trail lead her back)
   return STUB_STEP;
 }
 
