@@ -60,3 +60,24 @@ Player actions: 25.
 - Last tries: hold up 3, hold up 3, turn right 50, hold up 3, hold up 3, turn right 30, hold up 3, hold up 4, turn right 60, turn right 180
 - The judge could not move the game past this step.
 - Picture: ![barrier 1](../pictures/story-longdry-prologue-step1.jpg)
+
+## Run 4, 2026-12-11: passed
+
+Job watched: `story-longdry-prologue`. Player: claude-sonnet-5-5 with only the screen, its words and sound captions. The job was finished (blocked steps were moved on by the judge).
+
+The player's wish: “The Long Dry”.
+
+Player actions: 28. 
+
+### Steps
+
+| Step | What it asks | Result | Actions |
+|---|---|---|---|
+| 1 | Find the trouble: walk up to whoever needs help, so the job starts | done after confusion | 24 |
+| 2 | The story's next step | done unaided | skipped over |
+| 3 | The story's next step | done unaided | skipped over |
+| 4 | The story's next step | done unaided | skipped over |
+
+### Barriers
+
+None.
