@@ -57,7 +57,7 @@ export const ROLE_UI = Object.freeze({
   'role.ui.chosen': 'Chosen',
   'role.ui.switch': 'Switch to this',
   'role.ui.walks': (n) => walks(n),
-  'role.ui.needHome': 'Choose a home group in Change place first',
+  'role.ui.needHome': 'Choose a home group in Settings first',
   'role.ui.needPair': (menu) => `Link up with a friend in ${menu} first`,
   'role.ui.needDeputy': (word) => `Open once you are ${/^[aeiou]/i.test(word) ? 'an' : 'a'} ${word}`,
   'role.ui.needStory': 'Open once The Long Dry is finished',
