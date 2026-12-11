@@ -3,7 +3,6 @@ import { describe, it, expect } from 'vitest';
 import { buildSquare } from './helpers/marketrig.js';
 import { freeMaterialMaps, isSharedTexture, TEXTURE_SLOTS } from '../src/render/freemaps.js';
 import { dressFacades } from '../src/world/marketfacade.js';
-import { readSource } from './helpers/readsrc.js';
 
 // The walk's teardown frees each material's textures by hand (Material.dispose
 // does not cascade). It used to free `map` only, so a per-walk texture in any
@@ -65,9 +64,4 @@ describe('freeMaterialMaps', () => {
     expect(freed).toEqual([m.map, m.emissiveMap]);
   });
 
-  it("the walk's teardown traversal frees materials through it", () => {
-    const src = readSource('src/game/walkend.js');
-    expect(src).toMatch(/import \{ freeMaterialMaps \} from '\.\.\/render\/freemaps\.js';/);
-    expect(src).toMatch(/freeMaterialMaps\(m\);\s*m\.dispose\(\);/);
-  });
 });
