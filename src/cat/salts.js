@@ -12,7 +12,7 @@
 //   170        round 4, tail wrapped round the paws
 //   180, 181   round 7, flank rub
 //   190, 191   round 7, back wriggle
-//   190-192    round 8 (knead, paw-bat, sploot): moved: free numbers start at 300
+//   190-192    round 8 (knead, paw-bat, sploot): moved: free numbers start at 300 (the knead is built, and takes no salt)
 //   190-192    kitten design (open PR): clashes with round 7's 190 and 191, so it must move too
 //   195        elder-cat design (open PR)
 //   200, 201   round 7, tail-up approach
