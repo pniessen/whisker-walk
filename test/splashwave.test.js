@@ -104,6 +104,22 @@ describe('splash3d: the wave is a cat\'s wave', () => {
     expect(mid.head.x).not.toBeCloseTo(sit().head.x, 3);
     for (const f of frames) expect(f.other.distanceTo(sit().other), `at ${f.s} s`).toBeLessThan(0.008);
   });
+  it('the weight shift never adds up from frame to frame, in body, chest or head', () => {
+    const { body, head, underside } = cat.userData.parts;
+    const at = () => [body.position.x, underside.position.x, head.position.x, head.rotation.y, head.rotation.z];
+    splash.drawAt(WALK); const sat = at();
+    for (let i = 0; i <= ENDING_LEN.wave * FPS; i++) {
+      splash.drawAt(WALK + i / FPS);
+      at().forEach((v, k) => expect(Math.abs(v - sat[k])).toBeLessThan(k < 3 ? 0.04 : 0.3));
+    }
+    at().forEach((v, k) => expect(v).toBeCloseTo(sat[k], 6));
+  });
+  it('the leg\'s shading comes back exactly too', () => {
+    const nor = cat.userData.parts.legs[1].children[0].geometry.attributes.normal;
+    splash.drawAt(WALK); const sat = Float32Array.from(nor.array);
+    splash.drawAt(WALK + 1.5); splash.drawAt(WALK + 2.95);
+    expect(Math.max(...sat.map((v, i) => Math.abs(v - nor.array[i])))).toBeLessThan(1e-4);
+  });
   it('she starts from the sit and is back in it at the end', () => {
     const last = /** @type {(typeof frames)[number]} */ (frames.at(-1));
     expect(last.paw.distanceTo(sit().paw)).toBeLessThan(1e-4);

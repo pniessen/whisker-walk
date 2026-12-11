@@ -24,9 +24,11 @@ const _x = new THREE.Vector3(1, 0, 0), _at = new THREE.Vector3(), _off = new THR
 const ramp = (/** @type {number} */ s, /** @type {readonly number[]} */ [a, b]) => { const u = Math.min(1, Math.max(0, (s - a) / (b - a))); return u * u * (3 - 2 * u); };
 const mix = (/** @type {number} */ a, /** @type {number} */ b, /** @type {number} */ k) => a + (b - a) * k;
 
-/** Takes last frame's weight shift off the hips again (the sit pose writes no leg's x). @param {THREE.Object3D} cat */
+/** Takes last frame's weight shift off again (the sit pose does not write every part's x). @param {THREE.Object3D} cat */
 export function unshift(cat) {
-  for (const leg of cat.userData.parts.legs) { leg.position.x -= leg.userData.splashShift ?? 0; leg.userData.splashShift = 0; }
+  const { body, head, underside, legs } = cat.userData.parts, dx = cat.userData.splashShift ?? 0;
+  for (const part of [body, underside, head, legs[0], legs[1]]) if (part) part.position.x -= dx;
+  cat.userData.splashShift = 0;
 }
 
 /** The near leg bent by w (0 standing, 1 raised), the paw dipped by d (0..1). @param {THREE.Object3D} leg @param {number} w @param {number} d */
@@ -68,9 +70,9 @@ export function wavePose(cat, near, s) {
   const lean = ramp(s, WAVE.shift) * (1 - ramp(s, WAVE.back));
   if (lean > 0) {
     const dx = -side * SHIFT * lean;
-    for (const part of [body, underside, head]) if (part) part.position.x += dx;
+    cat.userData.splashShift = dx;
+    for (const part of [body, underside, head, legs[0], legs[1]]) if (part) part.position.x += dx;
     for (const leg of legs.slice(0, 2)) {
-      leg.position.x += dx; leg.userData.splashShift = dx;
       if (leg !== near) leg.rotation.z = Math.asin(-dx / -leg.userData.rest.pos[leg.userData.rest.paw].y); // its paw stays where it was
     }
     turnHeadInPlace(cat, head, 0.04 * lean, -side * 0.22 * lean, -side * 0.14 * lean);
