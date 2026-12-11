@@ -85,3 +85,23 @@ Player actions: 60.
 - Last tries: turn left 70, hold d+s+space 1, hold d 1, hold d 1.7, hold d+space 1.5, turn right 90, hold w+space 0.6, hold a 0.7, turn left 75, turn right 100
 - The judge could not move the game past this step.
 - Picture: ![barrier 1](../pictures/roofs-errand-lend-step1-wish.jpg)
+
+## Run 5, 2026-12-11: passed
+
+Job watched: `roofs-errand-lend`. Player: claude-sonnet-5-5 with only the screen, its words and sound captions. The job was finished (blocked steps were moved on by the judge).
+
+The player's wish: “Lend a paw”.
+
+Player actions: 45. 
+
+### Steps
+
+| Step | What it asks | Result | Actions |
+|---|---|---|---|
+| 1 | Find the trouble: walk up to whoever needs help, so the job starts | done after confusion | 44 |
+| 2 | Finish the errand she started | done unaided | 1 |
+| 3 | Finish the errand she started | done unaided | skipped over |
+
+### Barriers
+
+None.
