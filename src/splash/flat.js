@@ -32,35 +32,46 @@ export function aimAtTwo(stage, doc) {
   doc.fonts?.ready?.then(aim, () => {});
 }
 
+/** The edition line under the word: blank until the game names it (homerender.js fills .splash-edition), then copied. Returns the watcher, to disconnect. @param {Document} doc @returns {MutationObserver | null} */
+export function copyEdition(doc) {
+  const from = doc.querySelector?.('#splash .splash-edition');
+  const to = doc.getElementById?.('splash-edition-flat');
+  if (!from || !to) return null;
+  const copy = () => { to.textContent = (from.textContent ?? '').trim(); };
+  copy();
+  if (typeof MutationObserver !== 'function') return null;
+  const o = new MutationObserver(copy);
+  o.observe(from, { childList: true, characterData: true, subtree: true });
+  return o;
+}
+
+/** Shows the drawn logo (the stage) in place of the old one: the flat show and the 3-D one both stand on it. @param {HTMLElement} host @returns {HTMLElement | SVGElement | null} */
+export function showStage(host) {
+  const stage = host.ownerDocument.getElementById('splash-stage');
+  if (!stage) return null;
+  host.classList.add('flat');
+  host.classList.remove?.('flat-pending');
+  stage.style.removeProperty('display');
+  return stage;
+}
+
 /** @returns {import('./show.js').SplashRenderer} */
 export function createFlatRenderer({ setT = (/** @type {() => void} */ f, /** @type {number} */ ms) => setTimeout(f, ms), clearT = (/** @type {ReturnType<typeof setTimeout> | null} */ t) => clearTimeout(t ?? undefined) } = {}) {
   /** @type {ReturnType<typeof setTimeout> | null} */ let timer = null;
   /** @type {MutationObserver | null} */ let edition = null;
-  /** The edition line under the word: blank until the game names it (homerender.js fills .splash-edition), then copied. @param {Document} doc */
-  const copyEdition = (doc) => {
-    const from = doc.querySelector?.('#splash .splash-edition');
-    const to = doc.getElementById?.('splash-edition-flat');
-    if (!from || !to) return;
-    const copy = () => { to.textContent = (from.textContent ?? '').trim(); };
-    copy();
-    if (typeof MutationObserver === 'function') { edition = new MutationObserver(copy); edition.observe(from, { childList: true, characterData: true, subtree: true }); }
-  };
   const r = {
     name: /** @type {const} */ ('flat'),
     /** @type {(() => void) | null} */ onDone: null,
     start(/** @type {HTMLElement} */ host, /** @type {{ ending: number, coat: import('./store.js').SplashCoat, reducedMotion: boolean }} */ { ending, coat, reducedMotion }) {
-      const stage = host.ownerDocument.getElementById('splash-stage');
+      const stage = showStage(host);
       if (!stage) { r.onDone?.(); return; }
-      host.classList.add('flat');
-      host.classList.remove?.('flat-pending');
-      stage.style.removeProperty('display');
       const set = (/** @type {string} */ k, /** @type {string} */ v) => stage.style.setProperty(k, v);
       set('--base', coat.base); set('--belly', coat.belly); set('--stripe', coat.stripe); set('--eye', coat.eye);
       set('--pat', coat.pattern === 'stripes' ? '1' : '0');
       stage.setAttribute('data-pat', coat.pattern); // which coat layers show (flat.css): points, patches, socks, calico
       set('--patch2', coat.patch2 ?? coat.stripe);
       const doc = host.ownerDocument;
-      copyEdition(doc);
+      edition = copyEdition(doc);
       aimAtTwo(stage, doc);
       if (isDark(coat.base)) set('--rim', 'drop-shadow(0 0 1.6px rgba(214, 224, 244, .85)) drop-shadow(0 0 4px rgba(150, 170, 210, .4))'); // a dark coat is lifted off the navy; other coats are left alone
       if (reducedMotion) {
