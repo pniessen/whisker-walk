@@ -8,6 +8,7 @@
 // =============================================================================
 import { registerActor, registerStepFx } from '../kindslive.js';
 import { registerEnding } from '../shared.js';
+import { stayWith } from '../stay.js';
 import { createPersonActor } from '../actors.js';
 import { buildItemMesh } from '../itemmeshes.js';
 import { THREE, litMaterial } from '../tools.js';
@@ -234,6 +235,7 @@ function crumbEnding(/** @type {EndingCtx} */ ctx) {
       baker?.update?.(dt); robin?.update?.(dt);
       return t >= (reduced ? 1.4 : 3.4);
     },
+    stay: stayWith(ctx, { at: CRUMB_END, actors: [baker, robin], lift: 1.7, dist: 3.4, height: 1.5 }),
     dispose() { sparkle?.hide?.('snow-end'); baker?.dispose?.(); robin?.dispose?.(); },
   };
 }

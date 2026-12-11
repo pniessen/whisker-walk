@@ -18,6 +18,7 @@ import { createCueSounds } from './cuesound.js';
 import { createSparkle } from './sparkle.js';
 import { createLadderLive, ladderAim } from './ladderlive.js';
 import { createGlimpseLive } from './glimpselive.js';
+import { sceneShot, disposeEnding, createAfterJob } from './finale.js';
 import { enterKind, updateKind, exitKind, resetKind, canInteract, makeCast, SEARCH } from './kindslive.js';
 import { phrase, THREE, buildCat, animateCat, aimHead, buildCritter, litMaterial, recordJobDone } from './tools.js';
 /** @typedef {import('../types/jobs.js').XZ} XZ */
@@ -244,7 +245,7 @@ function buildJob(/** @type {JobCtx} */ ctx, /** @type {(() => void)[]} */ undo)
   }
 
   // ---- finishing ----------------------------------------------------------------------
-  let ending = /** @type {{ update?: (dt: number) => unknown, dispose?: () => void } | null} */ (null), endingLeft = 0, payResult = /** @type {ReturnType<typeof payJob> | null} */ (null), paid = false;
+  let ending = /** @type {import('./finale.js').Ending | null} */ (null), after = createAfterJob(ctx.camera, ctx.note), endingLeft = 0, payResult = /** @type {ReturnType<typeof payJob> | null} */ (null), paid = false;
   function beginEnding() {
     active = false;
     finishing = true;
@@ -257,6 +258,7 @@ function buildJob(/** @type {JobCtx} */ ctx, /** @type {(() => void)[]} */ undo)
     cast.all.splice(0, cast.all.length, ...cast.all.filter((a) => adopted.has(a)));
     for (const [who, a] of [...cast.actors]) if (!adopted.has(a)) cast.actors.delete(who);
     endingLeft = reduced ? 1.5 : ENDING_SECONDS;
+    if (ending?.stay) { glimpseLive?.dispose(); glimpseLive = sceneShot(ending, ctx, session, () => { glimpseLive = null; }); } // (the old hold is let go first)
     // Paid now, at the last step: the ending scene and the finish box follow, and leaving during them is leaving a finished job.
     try {
       payResult = payJob({ log: ctx.log, progression: ctx.progression, recipe, place: recipe.place });
@@ -265,8 +267,7 @@ function buildJob(/** @type {JobCtx} */ ctx, /** @type {(() => void)[]} */ undo)
     } catch (err) { ctx.note?.('job', err); }
   }
   function endEnding() {
-    ending?.dispose?.();
-    cast.dispose();
+    after.end(ending, cast); // taken down, or (with a stay) carried on until the walk ends
     ending = null;
     const wait = (/** @type {number} */ ms) => new Promise((resolve) => { sessionEnd = { left: ms / 1000, resolve }; });
     if (!paid) { box.set(null); endingLeft = -1; return; } // the pay failed: nothing to show
@@ -306,9 +307,10 @@ function buildJob(/** @type {JobCtx} */ ctx, /** @type {(() => void)[]} */ undo)
     if (finishing) {
       if (endingLeft >= 0) {
         const over = ending?.update?.(dt) === true;
+        ending?.stay?.fx(dt, session.cat.position);
         endingLeft -= dt;
         if (over || endingLeft <= 0) endEnding();
-      }
+      } else after.update(dt, session.cat.position);
       return;
     }
     for (const a of cast.all) a.update?.(dt); // the cast lives through the glimpse and every step
@@ -387,6 +389,7 @@ function buildJob(/** @type {JobCtx} */ ctx, /** @type {(() => void)[]} */ undo)
       if (disposed) return;
       try { tickJob(dt, t, catPos, camera); } catch (err) { crash(err); }
     },
+    keep() { const k = after.take(crowd); if (k) crowd = null; return k; }, // the helped ones, handed on before the finished job is disposed (jobs/notice.js)
     // A partner finished step ev.step of job ev.job. A later step than ours catches us up through the gap; an earlier one, another job's, or
     // garbage is ignored. Only one cat holds the job item: a carry step credited here takes the item off this device's world and mouth.
     credit(/** @type {{ job?: string, step: number, two?: boolean } | null | undefined} */ ev) {
@@ -413,10 +416,8 @@ function buildJob(/** @type {JobCtx} */ ctx, /** @type {(() => void)[]} */ undo)
       safe(() => leaveStep('left'));
       safe(() => two?.dispose()); safe(() => cue?.dispose());
       safe(() => { glimpseLive?.dispose(); }); glimpseLive = null;
-      safe(() => { ending?.dispose?.(); }); ending = null;
-      safe(() => cast.dispose());
-      safe(() => crowd?.dispose?.());
-      crowd = null;
+      safe(() => { disposeEnding(ending); }); ending = null; safe(() => after.drop()); safe(() => cast.dispose());
+      safe(() => crowd?.dispose?.()); crowd = null;
       safe(() => { if (sessionEnd) { const r = sessionEnd.resolve; sessionEnd = null; r(); } });
       safe(() => cues.dispose());
       safe(() => sparkle.dispose());

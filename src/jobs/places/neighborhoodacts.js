@@ -5,6 +5,7 @@
 // =============================================================================
 import { registerActor, registerStepFx, atGround } from '../kindslive.js';
 import { registerEnding } from '../shared.js';
+import { stayWith } from '../stay.js';
 import { createCritterActor } from '../actors.js';
 import { buildItemMesh } from '../itemmeshes.js';
 import { THREE, buildCritter, litMaterial } from '../tools.js';
@@ -259,6 +260,7 @@ function seedEnding(/** @type {EndingCtx} */ ctx) {
       if (!reduced && t > 0.5 * (sang + 1) && sang < 3) { sang += 1; cues?.play?.('squeak', at, { loop: false, volume: 0.8 }); }
       return t >= 2.4;
     },
+    stay: stayWith(ctx, { at: FEEDER, actors: [feeder], voice: 'squeak', every: 4, lift: 1.6, dist: 3.6, height: 1.8 }),
     dispose() { feeder.dispose(); },
   };
 }
@@ -419,6 +421,7 @@ function bendEnding(/** @type {{ who: string, item: string, kneel?: boolean }} *
         who?.update?.(dt);
         return t >= (reduced ? 1.4 : 2.4);
       },
+      stay: stayWith(ctx, { at: who?.group?.position ?? chimeAt, actors: [who], lift: 1.6, dist: 3.2, height: 1.5 }),
       dispose() { who?.dispose?.(); },
     };
   };

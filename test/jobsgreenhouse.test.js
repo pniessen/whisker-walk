@@ -265,9 +265,11 @@ describe('the Greenhouse job: the gardener', () => {
     expect(r.items.take).toHaveBeenCalledWith('green-hat');
     r.frames(40);
     expect(r.note.mock.calls.map((c) => c[1]?.message ?? c[1])).toEqual([]);
+    expect(flags.gardener.on, 'she stays, in her hat').toBe(true);
+    r.job.dispose();
+    expect(taken()).toHaveLength(0);
     expect(flags.gardener.on).toBe(false);
     expect(flags.gardener.hat).toBe(false); // (her own day draws her hat)
-    expect(taken()).toHaveLength(0);
   });
   it('finishing asks the walk to bring back the seed and watering jobs (jobFlags.restore), once the hat is back', () => {
     let restored = 0;

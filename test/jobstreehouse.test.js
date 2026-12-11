@@ -445,8 +445,9 @@ describe('the Treehouse job: the kid', () => {
     for (let i = 0; i < JOB.steps.length; i++) { r.job.credit({ job: JOB.id, step: i }); r.frames(3); }
     expect(flags.kids, 'while the scene runs').toBe(true);
     r.frames(60);
-    expect(flags.kids, 'the scene is over').toBe(false);
+    expect(flags.kids, 'the job\'s kid flies on').toBe(true);
     r.job.dispose();
+    expect(flags.kids, 'the walk is over').toBe(false);
   });
 });
 
@@ -585,14 +586,16 @@ describe('the Treehouse job: the finish', () => {
       r.frames(2);
       for (let i = 0; i < JOB.steps.length; i++) { r.job.credit({ job: JOB.id, step: i }); r.frames(i === 2 ? 40 : 3); }
       expect(flags.kids, 'the job\'s kid is on stage while the scene runs').toBe(true);
-      let secs = 0;
-      while (secs < 8 && flags.kids) { r.frame(0.1); secs += 0.1; }
-      expect(flags.kids).toBe(false);
+      let secs = 0, kept = r.job.keep(); // (handed on when the scene ends)
+      while (secs < 8 && !kept) { r.frame(0.1); secs += 0.1; kept = r.job.keep(); }
+      expect(flags.kids, 'its kid stays').toBe(true);
       expect(secs).toBeGreaterThanOrEqual(reducedMotion ? 1.0 : 2.0); expect(secs).toBeLessThanOrEqual(4);
       r.frames(3);
       expect(r.note.mock.calls.map((c) => c[1]?.message ?? c[1])).toEqual([]);
       expect(r.items.take).toHaveBeenCalledWith('treehouse-kite');
       r.job.dispose();
+      kept.dispose();
+      expect(flags.kids).toBe(false);
       expect(sc.children.length, `reduced ${reducedMotion}`).toBe(0);
     }
   });

@@ -8,6 +8,7 @@
 // =============================================================================
 import { registerActor, registerStepFx, atGround } from '../kindslive.js';
 import { registerEnding } from '../shared.js';
+import { stayWith } from '../stay.js';
 import { createPersonActor } from '../actors.js';
 import { buildItemMesh } from '../itemmeshes.js';
 import { buildRings } from '../fx.js';
@@ -327,7 +328,10 @@ function plantEnding(/** @type {EndingCtx} */ ctx) {
   const put = (/** @type {number} */ u) => /** @type {NonNullable<typeof flag>} */ (flag).position.set(hand.x + (top.x - hand.x) * u, hand.y + (top.y - hand.y) * u + (reduced ? 0 : 0.18 * Math.sin(u * Math.PI)), hand.z + (top.z - hand.z) * u);
   put(reduced ? 1 : 0);
   let t = 0, waved = false, rang = false;
+  const hold = () => session.areaData?.jobFlags?.borrowFolk?.(); // the world's own boy stays away while this one is here
   return {
+    // he kneels on by his castle and its flag, and cheers now and then
+    stay: stayWith(ctx, { at: CASTLE, actors: [kid], hold, lift: 1.3, dist: 3.2, height: 1.4 }),
     update(/** @type {number} */ dt) {
       t += dt;
       if (!reduced) {
@@ -507,6 +511,8 @@ function cheerEnding(/** @type {string[]} */ whos, /** @type {import('../../type
     for (const a of crew) /** @type {NonNullable<typeof a>} */ (a).call?.();
     let t = 0, glinted = false, chimed = false;
     return {
+      // they stay out, cheering
+      stay: stayWith(ctx, { at: where, actors: crew, hold: () => session.areaData?.jobFlags?.borrowFolk?.(), voice: 'chime', every: 5, lift: 1.5, dist: 4.5, height: 2 }),
       update(/** @type {number} */ dt) {
         t += dt;
         for (const a of crew) /** @type {NonNullable<typeof a>} */ (a).update?.(dt);
@@ -517,6 +523,8 @@ function cheerEnding(/** @type {string[]} */ whos, /** @type {import('../../type
       dispose() {
         sparkle?.hide?.('seaside-cheer');
         if (itemId) session.carry?.items?.take?.(itemId);
+        for (const a of crew) /** @type {NonNullable<typeof a>} */ (a).dispose?.();
+        session.areaData?.jobFlags?.restoreFolk?.();
       },
     };
   };

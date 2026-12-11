@@ -10,6 +10,7 @@ import { birdVariant } from '../props.js';
 import { buildRings } from '../fx.js';
 import { boxTris, fanTris, glowMesh, freeProp } from './docksprops.js';
 import { registerEnding } from '../shared.js';
+import { stayWith } from '../stay.js';
 import { buildItemMesh, geometry } from '../itemmeshes.js';
 import { THREE, litMaterial } from '../tools.js';
 import { SPOTS, PADDLE_TO, wetAt, WATER_Y, BANK_GAZE, duckAt, FISHER_PERCH, DIVE, WARM_ROCK, FLY_STONES } from './riverdata.js';
@@ -303,8 +304,17 @@ function paddleEnding(/** @type {EndingCtx} */ ctx) {
   const duckling = ctx.cast?.adopt?.('duckling') ?? makeDuckling(actorCtx, { at: ctx.session.cat.position }, /** @type {import('../../types/jobs.js').JobKit} */ (/** @type {unknown} */ (k)));
   duckling.show?.();
   if (reduced) { mum.placeAt(PADDLE_TO.mother); duckling.placeAt(PADDLE_TO.duckling); mum.faceTo(BANK_GAZE); duckling.faceTo(BANK_GAZE); } else { mum.walkTo(PADDLE_TO.mother, 1.4); duckling.walkTo(PADDLE_TO.duckling, 2.6); }
-  let t = 0, quacked = false;
+  let t = 0, quacked = false, leg = 0, wait = 3;
+  // the two paddle round together for the rest of the walk
+  const paddle = (/** @type {number} */ dt) => {
+    wait -= dt;
+    if (reduced || wait > 0) return;
+    wait = 3.5; leg += 1;
+    const a = leg * 1.7, x = Math.cos(a) * 0.7, z = Math.sin(a) * 0.5;
+    mum.walkTo({ x: PADDLE_TO.mother.x + x, z: PADDLE_TO.mother.z + z }, 0.6); duckling.walkTo({ x: PADDLE_TO.duckling.x + x, z: PADDLE_TO.duckling.z + z }, 0.8);
+  };
   return {
+    stay: stayWith(ctx, { at: PADDLE_TO.mother, actors: [mum, duckling], tick: paddle, voice: 'call', every: 5, lift: 0.8, dist: 3.4, height: 1.4 }),
     update(/** @type {number} */ dt) {
       t += dt;
       mum.update(dt);
@@ -514,6 +524,8 @@ function fisherEnding(/** @type {EndingCtx} */ ctx) {
   if (ctx.reduced) bird.placeAt(FISHER_PERCH); else { bird.placeAt(DIVE, 0.1); bird.walkTo(FISHER_PERCH, 2); }
   let t = 0, sung = false;
   return {
+    // it keeps its fish and its perch, and sings
+    stay: stayWith(ctx, { at: FISHER_PERCH, actors: [bird], voice: 'chime', every: 5, lift: 0.6, dist: 3, height: 0.8 }),
     update(/** @type {number} */ dt) {
       t += dt;
       bird.update(dt);
@@ -535,11 +547,14 @@ function spiralEnding(/** @type {EndingCtx} */ ctx) {
   cloud.walkTo({ x: WARM_ROCK.x, z: WARM_ROCK.z, lift: ctx.reduced ? 2 : 4 });
   cloud.call();
   let t = 0;
+  const shine = (/** @type {number} */ s) => { if (!ctx.reduced) glint.material.opacity = 0.45 + 0.4 * Math.sin(s * 5); };
   return {
+    // the cloud goes on dancing over the warm rock
+    stay: stayWith(ctx, { at: WARM_ROCK, actors: [cloud], tick: (_, s) => shine(s), voice: 'chime', every: 5, lift: 1.4, dist: 4, height: 1.6 }),
     update(/** @type {number} */ dt) {
       t += dt;
       cloud.update(dt);
-      if (!ctx.reduced) glint.material.opacity = 0.45 + 0.4 * Math.sin(t * 5);
+      shine(t);
       return t >= 2.8;
     },
     dispose() { cloud.dispose(); freeProp(glint); },

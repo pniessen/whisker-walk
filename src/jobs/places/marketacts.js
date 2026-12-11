@@ -6,6 +6,7 @@
 // =============================================================================
 import { registerActor, registerStepFx } from '../kindslive.js';
 import { registerEnding } from '../shared.js';
+import { stayWith } from '../stay.js';
 import { createCatActor, createPersonActor } from '../actors.js';
 import { buildItemMesh } from '../itemmeshes.js';
 import { THREE } from '../tools.js';
@@ -163,7 +164,10 @@ function nibbleEnding(/** @type {EndingCtx} */ ctx) {
   seller?.faceTo?.(counter);
   seller?.call?.();
   let t = 0, glinted = false, chimed = false;
+  const open = () => { if (flags) /** @type {Record<string, unknown>} */ (flags).keeperAway = false; }; // the keeper is back behind the counter at once
   return {
+    // the seller stays out front, pleased, with the cheese back on the counter
+    stay: stayWith(ctx, { at: seller?.group?.position ?? counter, actors: [seller], settle: () => { open(); sparkle?.hide?.('market-nibble'); }, voice: 'chime', every: 5, lift: 1.8, dist: 3.6, height: 1.6 }),
     update(/** @type {number} */ dt) {
       t += dt;
       seller?.update?.(dt);
@@ -172,7 +176,7 @@ function nibbleEnding(/** @type {EndingCtx} */ ctx) {
       if (!chimed && t > 0.9) { chimed = true; cues?.play('chime', counter, { loop: false, volume: 0.6 }); }
       return t >= (reduced ? 1.4 : 2.4);
     },
-    dispose() { sparkle?.hide?.('market-nibble'); cheese.dispose(); if (flags) /** @type {Record<string, unknown>} */ (flags).keeperAway = false; },
+    dispose() { sparkle?.hide?.('market-nibble'); cheese.dispose(); open(); seller?.dispose?.(); },
   };
 }
 

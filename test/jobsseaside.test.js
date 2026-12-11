@@ -430,13 +430,14 @@ describe('the Seaside job: the finish', () => {
       const r = rig({ reducedMotion }, data);
       r.frames(2);
       for (let i = 0; i < JOB.steps.length; i++) { r.job.credit({ job: JOB.id, step: i }); r.frames(3); }
-      let secs = 0;
-      while (back === 0 && secs < 6) { r.frame(0.1); secs += 0.1; } // the scene's end is where the beach's own boy and gull come back
+      let secs = 0, kept = r.job.keep(); // (handed on when the scene ends)
+      while (!kept && secs < 6) { r.frame(0.1); secs += 0.1; kept = r.job.keep(); }
       expect(secs, `reduced ${reducedMotion}`).toBeGreaterThanOrEqual(reducedMotion ? 0.5 : 1.5);
       expect(secs, `reduced ${reducedMotion}`).toBeLessThanOrEqual(reducedMotion ? 1.6 : 2.6);
       r.frames(3);
       expect(r.note.mock.calls.map((c) => c[1]?.message ?? c[1])).toEqual([]);
       r.job.dispose();
+      kept.dispose(); // (the walk ends: the beach's own boy and gull come back)
       expect(scene.children.length, `reduced ${reducedMotion}`).toBe(0);
       expect(back, `reduced ${reducedMotion}`).toBeGreaterThanOrEqual(1);
     }
