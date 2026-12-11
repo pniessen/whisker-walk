@@ -42,3 +42,24 @@ Player actions: 40.
 - Last tries: hold w 1.5, wait 4, turn right 90, hold w 1.8, wait 3, turn right 150, wait 4, turn left 160, hold w 1.2, wait 4
 - The judge could not move the game past this step.
 - Picture: ![barrier 1](../pictures/moor-errand-hop-step1.jpg)
+
+## Run 3, 2026-12-11: stuck
+
+Job watched: `moor-errand-hop`. Player: claude-sonnet-5-5 with only the screen, its words and sound captions. The job was NOT finished.
+
+Player actions: 40. 
+
+### Steps
+
+| Step | What it asks | Result | Actions |
+|---|---|---|---|
+| 1 | Find the trouble: walk up to whoever needs help, so the job starts | not finished when the session ended | 40 |
+
+### Barriers
+
+#### Barrier 1: step 1, Find the trouble: walk up to whoever needs help, so the job starts
+- The player believed: I need to find someone in trouble. Look around.
+- The player saw: A crossroads with paths. Rock piles far away.
+- Last tries: hold w 3, turn left 120, turn left 35, hold w 1.8, hold a 0.8, turn right 20, hold w 4, hold w 4, hold w 4, turn right 90
+- The judge could not move the game past this step.
+- Picture: ![barrier 1](../pictures/moor-errand-hop-step1.jpg)
