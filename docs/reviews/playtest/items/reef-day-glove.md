@@ -85,3 +85,26 @@ Player actions: 60.
 - Last tries: press escape, press escape, wait 2, hold a 1.5, turn left 60, hold w 1.5, turn right 35, hold w 1, press e, hold w+space 3
 - The judge could not move the game past this step.
 - Picture: ![barrier 1](../pictures/reef-day-glove-step1-wish.jpg)
+
+## Run 5, 2026-12-11: stuck
+
+Job watched: `reef-day-glove`. Player: claude-sonnet-5-5 with only the screen, its words and sound captions. The job was NOT finished.
+
+The player's wish: “the lost glove”.
+
+Player actions: 60. 
+
+### Steps
+
+| Step | What it asks | Result | Actions |
+|---|---|---|---|
+| 1 | Find the trouble: walk up to whoever needs help, so the job starts | not finished when the session ended | 60 |
+
+### Barriers
+
+#### Barrier 1: step 1, Find the trouble: walk up to whoever needs help, so the job starts
+- The player believed: approach ring
+- The player saw: green ring on post near building's right end
+- Last tries: hold a 1, hold d+w 1.5, hold a+w 2, hold w 2.5, hold w 4, press e, turn right 60, turn left 30, hold w 4, turn right 25
+- The judge could not move the game past this step.
+- Picture: ![barrier 1](../pictures/reef-day-glove-step1-wish.jpg)
