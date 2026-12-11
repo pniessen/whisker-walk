@@ -332,7 +332,7 @@ export function createWalkLifecycle({
   let decorMod = /** @type {typeof import('../world/holidayfinds.js') | null} */ (null), decorDressed = /** @type {ReturnType<typeof import('../world/holidayfinds.js').dress>} */ (null); // decorDressed: this walk's dressed place, for setLit
   let decorLoad = /** @type {Promise<void> | null} */ (null);
   function loadHolidayDecor() {
-    if (decorMod || (!monthlyEvent() && (!/^(auto|christmas|hanukkah)$/.test(settings.get('holidayDecor')) || !activeHolidays().length))) return null;
+    if (decorMod || (!monthlyEvent() && ((settings.get('holidayDecor') ?? 'off') === 'off' || !activeHolidays().length))) return null;
     decorLoad ??= import('../world/holidayfinds.js').then((m) => { m.bind(DECOR_THREE); decorMod = m; }, () => { decorLoad = null; });
     return decorLoad;
   }
