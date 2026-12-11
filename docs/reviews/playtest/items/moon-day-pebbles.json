@@ -87,6 +87,36 @@
    ],
    "pageErrors": [],
    "error": null
+  },
+  {
+   "n": 4,
+   "date": "2026-12-11",
+   "wish": "the moon pebbles",
+   "result": "stuck",
+   "stuck": [
+    0
+   ],
+   "why": "",
+   "done": false,
+   "actions": 60,
+   "steps": [],
+   "barriers": [
+    {
+     "step": 0,
+     "kind": "find",
+     "meant": null,
+     "think": "The gold ring shows where Pip is. So the robot with me isn't him. Go right.",
+     "see": "Gold ring on the little map is to the right, and the \"Pip needs glowing pebbles\" bubble is up-right.",
+     "screen": "WORDS ON THE SCREEN:\n- 597\n- The Moon\n- ←↑↓→/WASD move · Space jump · E do it · V meow · C photo · Esc pause\n- 🦘\n- 🌊\n- 👃\n- 🐱\n- Pip needs glowing pebbles (2 of 3). Look about 5 m behind you.\n\nSOUNDS SINCE YOUR LAST TURN:\n- (none)",
+     "tries": "hold w 3, turn left 30, hold w 2.5, hold a 0.8, press escape, wait 1.5, turn right 80, hold w 4, press v, turn right 80",
+     "picture": "moon-day-pebbles-step1-wish.jpg",
+     "gate": [],
+     "holding": null,
+     "otherJob": null
+    }
+   ],
+   "pageErrors": [],
+   "error": null
   }
  ]
 }

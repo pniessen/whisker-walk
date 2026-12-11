@@ -62,3 +62,26 @@ Player actions: 40.
 - Last tries: turn left 150, hold w 1.5, press v, turn left 180, hold w 1.8, hold w 0.8, turn right 110, press e, press space, hold s 1.5
 - The judge could not move the game past this step.
 - Picture: ![barrier 1](../pictures/moon-day-pebbles-step1.jpg)
+
+## Run 4, 2026-12-11: stuck
+
+Job watched: `moon-day-pebbles`. Player: claude-sonnet-5-5 with only the screen, its words and sound captions. The job was NOT finished.
+
+The player's wish: “the moon pebbles”.
+
+Player actions: 60. 
+
+### Steps
+
+| Step | What it asks | Result | Actions |
+|---|---|---|---|
+| 1 | Find the trouble: walk up to whoever needs help, so the job starts | not finished when the session ended | 60 |
+
+### Barriers
+
+#### Barrier 1: step 1, Find the trouble: walk up to whoever needs help, so the job starts
+- The player believed: The gold ring shows where Pip is. So the robot with me isn't him. Go right.
+- The player saw: Gold ring on the little map is to the right, and the "Pip needs glowing pebbles" bubble is up-right.
+- Last tries: hold w 3, turn left 30, hold w 2.5, hold a 0.8, press escape, wait 1.5, turn right 80, hold w 4, press v, turn right 80
+- The judge could not move the game past this step.
+- Picture: ![barrier 1](../pictures/moon-day-pebbles-step1-wish.jpg)
