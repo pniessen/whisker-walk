@@ -8,6 +8,7 @@ import { cleanChromeTmp, dropEndPngs, enforceCap, heartbeatStale, nightKey, rota
 import { evalPlant, EXPERIMENTAL_PLANTS, RETRY_PLANTS, selfTestPlan, selfTestVerdict } from '../scripts/soak/selftest.mjs';
 import { jobArgs, parseNightArgs, parseUpdateFailed, resolveBuilds } from '../scripts/soak-night.mjs';
 import { ALL_PLACES } from '../scripts/soak/save.mjs';
+import { parseSoakArgs } from '../scripts/soak/args.mjs';
 
 const boxes = loadBoxes();
 const dell = { name: 'P3630', ...boxes.P3630 };
@@ -195,6 +196,11 @@ describe('soak queue v2: job generation', () => {
     expect(jobArgs(withFaults, { out: 'o' }, 3, { usage: `${usage} [--faults F] [--stub-port N]` })).not.toContain('--stub-port');
     const safari = night(mac, macLanes, 'k1').find((x) => x.browser === 'safari');
     expect(jobArgs(safari, { out: 'o' }, 3, { usage: `${usage} [--browser x]` })).toContain('--browser');
+  });
+  it('a planned list of places reaches soak.mjs, and soak.mjs takes it', () => {
+    const j = night(dell, dellLanes, 'k1').find((x) => x.places.length > 1);
+    const a = jobArgs(j, { out: 'o', root: '/r' }, 3).map(String);
+    expect(parseSoakArgs(a, 'linux')).toMatchObject({ place: j.place, places: j.places });
   });
   it('refuses unknown places and takes a few options', () => {
     expect(() => parseNightArgs(['--places', 'nowhere'])).toThrow(/unknown place/);

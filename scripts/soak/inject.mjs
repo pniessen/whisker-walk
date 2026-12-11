@@ -18,7 +18,7 @@ export function botModules() {
 
 export function injectedSource(opts) {
   const prof = profileSettings(opts);
-  const cfg = { seed: opts.seed, place: opts.place, couch: !!opts.couch, hiddenTab: !!opts.hiddenTab, touch: !!opts.touch, touchCdp: prof.touch, plant: opts.plant ?? null, travel: true, sampler: true, cycleSec: opts.cycle || 0, stay: process.env.SOAK_STAY === '1', tour: process.env.SOAK_TOUR ? process.env.SOAK_TOUR.split(',') : null, faults: (Array.isArray(opts.faults) && opts.faults.length > 0) || opts.plant === 'lose' || opts.plant === 'stuck', stubPort: opts.stubPort || 0 };
+  const cfg = { seed: opts.seed, place: opts.place, couch: !!opts.couch, hiddenTab: !!opts.hiddenTab, touch: !!opts.touch, touchCdp: prof.touch, plant: opts.plant ?? null, travel: true, sampler: true, cycleSec: opts.cycle || 0, stay: process.env.SOAK_STAY === '1', tour: opts.places?.length ? opts.places : process.env.SOAK_TOUR ? process.env.SOAK_TOUR.split(',') : null, faults: (Array.isArray(opts.faults) && opts.faults.length > 0) || opts.plant === 'lose' || opts.plant === 'stuck', stubPort: opts.stubPort || 0 };
   const save = JSON.stringify(buildSeedSave({ place: opts.place, cat: opts.cat }));
   const settings = JSON.stringify(seedSettings({ tv: opts.tv, couch: opts.couch, quality: opts.quality, audio: opts.audio }));
   const seed = `try { if (!localStorage.getItem('__soak_seeded')) { localStorage.setItem(${JSON.stringify(SAVE_KEY)}, ${JSON.stringify(save)}); localStorage.setItem(${JSON.stringify(SETTINGS_KEY)}, ${JSON.stringify(settings)}); localStorage.setItem('__soak_seeded', '1'); } } catch (e) {}`;
@@ -28,7 +28,7 @@ export function injectedSource(opts) {
 }
 
 // The options that shape the page's bot, as the ?cfg= value (base64url JSON; small and URL-safe).
-const CFG_KEYS = ['seed', 'place', 'cat', 'tv', 'couch', 'quality', 'audio', 'touch', 'hiddenTab', 'plant', 'cycle', 'profile', 'size', 'faults', 'stubPort'];
+const CFG_KEYS = ['seed', 'place', 'places','cat', 'tv', 'couch', 'quality', 'audio', 'touch', 'hiddenTab', 'plant', 'cycle', 'profile', 'size', 'faults', 'stubPort'];
 export function encodeCfg(opts) {
   const o = {};
   for (const k of CFG_KEYS) if (opts[k] !== undefined && opts[k] !== null) o[k] = opts[k];

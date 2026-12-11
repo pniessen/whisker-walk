@@ -5,14 +5,14 @@ import { GPU_LANES } from './classify.mjs';
 import { PROFILES, PROFILE_NAMES } from './profiles.mjs';
 import { parseFaults } from './faultplan.mjs';
 
-export const USAGE = 'usage: soak.mjs --seed N --place reef|moon|<id> --cat <preset|custom> [--tv 0|1] [--throttle K] [--minutes M] [--couch 0|1] [--out dir] [--chrome path] [--headed] [--hidden-tab 0|1] [--touch 0|1] [--self-test] [--eval-timeout S] [--boot-eval-timeout S] [--area-load-wait S] [--size WxH] [--quality low|auto] [--gpu software|intel|amd|mac] [--angle vulkan] [--profile desk|ipad7|phone|tv] [--rung 0-7] [--audio on|off] [--split 0|1] [--cycle SECONDS] [--plant throw|frame-throw|hang|crash|egress|fallback|wronggpu|leak|lose|stuck] [--browser chrome|safari] [--build web|ios] [--inject server|cdp] [--serve-only] [--lan] [--port N] [--faults all|none|F1,F3,...] [--fault-rate PER_MIN] [--fault-scale X] [--mem-cap 3G] [--rss-limit MB] [--stub-port N]';
+export const USAGE = 'usage: soak.mjs --seed N --place reef|moon|<id> [--places a,b,c] --cat <preset|custom> [--tv 0|1] [--throttle K] [--minutes M] [--couch 0|1] [--out dir] [--chrome path] [--headed] [--hidden-tab 0|1] [--touch 0|1] [--self-test] [--eval-timeout S] [--boot-eval-timeout S] [--area-load-wait S] [--size WxH] [--quality low|auto] [--gpu software|intel|amd|mac] [--angle vulkan] [--profile desk|ipad7|phone|tv] [--rung 0-7] [--audio on|off] [--split 0|1] [--cycle SECONDS] [--plant throw|frame-throw|hang|crash|egress|fallback|wronggpu|leak|lose|stuck] [--browser chrome|safari] [--build web|ios] [--inject server|cdp] [--serve-only] [--lan] [--port N] [--faults all|none|F1,F3,...] [--fault-rate PER_MIN] [--fault-scale X] [--mem-cap 3G] [--rss-limit MB] [--stub-port N]';
 
 export const PLANTS = Object.freeze(['throw', 'frame-throw', 'hang', 'crash', 'egress', 'fallback', 'wronggpu', 'leak', 'lose', 'stuck']);
 // mac on darwin, software on linux, unless --gpu says otherwise
 export const defaultGpu = (platform = process.platform) => (platform === 'darwin' ? 'mac' : 'software');
 
 export const DEFAULTS = Object.freeze({
-  seed: 1, place: 'reef', cat: 'tabby', tv: 0, throttle: 1, minutes: 5, couch: 0, out: 'soak-out', chrome: null, headed: false, selfTest: false, evalTimeout: 20, bootEvalTimeout: 120, areaLoadWait: null, size: '1280x720', quality: 'auto', hiddenTab: 0, touch: 0, dist: 'dist',
+  seed: 1, place: 'reef', places: Object.freeze([]), cat: 'tabby', tv: 0, throttle: 1, minutes: 5, couch: 0, out: 'soak-out', chrome: null, headed: false, selfTest: false, evalTimeout: 20, bootEvalTimeout: 120, areaLoadWait: null, size: '1280x720', quality: 'auto', hiddenTab: 0, touch: 0, dist: 'dist',
   gpu: null, angle: null, profile: 'desk', rung: null, audio: 'on', split: 0, plant: null, cycle: 0,
   browser: 'chrome', build: 'web', inject: 'server', serveOnly: false, lan: false, port: 0,
   faults: [], faultRate: 1, faultScale: 1, memCap: null, rssLimit: null, stubPort: 0,
@@ -30,6 +30,7 @@ export function parseSoakArgs(argv, platform = process.platform) {
   let tvSet = false;
   let throttleSet = false;
   let distSet = false;
+  let placeSet = false;
   let faultsText = 'none';
   const val = (i, name) => {
     if (argv[i] === undefined) throw new Error(`${name} needs a value\n${USAGE}`);
@@ -38,7 +39,12 @@ export function parseSoakArgs(argv, platform = process.platform) {
   for (let i = 0; i < argv.length; i++) {
     const a = argv[i];
     if (a === '--seed') o.seed = int(val(++i, a), a, 0, 4294967295);
-    else if (a === '--place') o.place = val(++i, a);
+    else if (a === '--place') { o.place = val(++i, a); placeSet = true; }
+    else if (a === '--places') { // a fixed rotation the bot plays, in this order
+      o.places = val(++i, a).split(',').filter(Boolean);
+      if (!o.places.length) throw new Error(`--places needs at least one place, not "${argv[i]}"`);
+      for (const p of o.places) if (!isKnownPlace(p)) throw new Error(`unknown place "${p}"`);
+    }
     else if (a === '--cat') o.cat = val(++i, a);
     else if (a === '--tv') { o.tv = flag(val(++i, a), a); tvSet = true; }
     else if (a === '--couch') o.couch = flag(val(++i, a), a);
@@ -89,6 +95,7 @@ export function parseSoakArgs(argv, platform = process.platform) {
     if (o.inject === 'cdp') throw new Error('--browser safari has no DevTools: the bot comes from the server (--inject server)');
     if (o.plant === 'crash' || o.plant === 'stuck' || o.plant === 'fallback' || o.plant === 'wronggpu') throw new Error(`--plant ${o.plant} needs Chrome (DevTools or GL flags)`);
   }
+  if (!placeSet && o.places.length) o.place = o.places[0]; // the run starts where the rotation does
   o.faults = parseFaults(faultsText, { hasStub: o.stubPort > 0 });
   if (o.faults.length && o.browser === 'safari') throw new Error('--faults needs Chrome (DevTools); Safari faults are not built yet');
   if (o.memCap && platform !== 'linux') throw new Error('--mem-cap needs Linux (systemd-run); on this machine use --rss-limit');
@@ -112,6 +119,7 @@ export function parseSoakArgs(argv, platform = process.platform) {
 export function replayCommand(o) {
   const parts = ['node', 'scripts/soak.mjs', '--seed', o.seed, '--place', o.place, '--cat', o.cat, '--tv', o.tv, '--throttle', o.throttle,
     '--minutes', o.minutes, '--couch', o.couch, '--hidden-tab', o.hiddenTab, '--touch', o.touch];
+  if (o.places?.length) parts.push('--places', o.places.join(','));
   parts.push('--gpu', o.gpu);
   if (o.angle) parts.push('--angle', o.angle);
   parts.push('--profile', o.profile);

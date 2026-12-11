@@ -274,10 +274,10 @@
       if (plan.travelling === 2) {
         // the world map: a tap on a place opens its card, and the card's Go here button (class wm-card-go) is what changes place
         const go = $('.wm-card-go[data-dr-place]');
-        if (go) { note('travel', go.getAttribute('data-dr-place') || '?'); go.click(); state.places += 1; plan.travelling = 3; return true; }
+        if (go) { note('travel', go.getAttribute('data-dr-place') || '?'); go.click(); state.places += 1; plan.travelling = 3; plan.tourTries = 0; return true; }
         const bad = (el) => el.classList.contains('locked') || el.classList.contains('cant');
         let opts = [...document.querySelectorAll('[data-dr-place],[data-dr-map-place]')].filter((el) => !bad(el) && !el.classList.contains('wm-card-go'));
-        // cfg.tour (soak.mjs SOAK_TOUR=a,b,c): a fixed rotation of places instead of a random one
+        // cfg.tour (soak.mjs --places a,b,c, or SOAK_TOUR=a,b,c): a fixed rotation of places instead of a random one
         if (cfg.tour && cfg.tour.length) {
           const want = cfg.tour[(state.tourAt = (state.tourAt || 0) + (plan.tourTries ? 0 : 1)) % cfg.tour.length];
           const hit = opts.filter((el) => (el.getAttribute('data-dr-place') || el.getAttribute('data-dr-map-place')) === want);

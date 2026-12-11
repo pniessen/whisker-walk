@@ -47,3 +47,37 @@ describe('soak page bot helpers', () => {
     }
   });
 });
+
+// The bot against a stand-in world map: a tap on a place opens its card, the card's Go here button travels.
+function travels(cfg, places, times) {
+  const el = (attrs, click) => ({ offsetWidth: 1, offsetHeight: 1, classList: { contains: () => false }, getAttribute: (n) => attrs[n] ?? null, hasAttribute: (n) => n in attrs, click });
+  let card = null;
+  const went = [];
+  const base = el({}, () => {});
+  const sheet = el({}, () => { card = null; });
+  const map = places.map((p) => el({ 'data-dr-map-place': p }, () => { card = el({ 'data-dr-place': p }, () => { went.push(p); card = null; }); }));
+  const find = { '#homebase': base, '#btn-start': base, '[data-dr-sheet="places"]': sheet };
+  let tick = null;
+  const sandbox = {
+    window: { __SOAK_CFG: cfg, addEventListener() {}, requestAnimationFrame: () => 0 },
+    document: { querySelector: (s) => (s.startsWith('.wm-card-go') ? card : find[s] ?? null), querySelectorAll: () => map, body: { innerText: '' } },
+    navigator: {}, performance: { now: () => 0 }, Document: class {}, setInterval: (fn) => { tick = fn; },
+  };
+  vm.createContext(sandbox);
+  vm.runInContext(source, sandbox);
+  for (let n = 0; n < times; n++) {
+    sandbox.window.__soak.plan.travelling = 1; // what "Head home" sets
+    for (let i = 0; i < 20; i++) tick();
+  }
+  return went;
+}
+
+describe('soak page bot travel', () => {
+  const places = ['reef', 'moon', 'park', 'house'];
+  it('plays the planned places in order, round and round (it starts in the first one)', () => {
+    expect(travels({ seed: 1, tour: ['reef', 'moon', 'house'] }, places, 6)).toEqual(['moon', 'house', 'reef', 'moon', 'house', 'reef']);
+  });
+  it('without a list it keeps travelling, however many trips', () => {
+    expect(travels({ seed: 1 }, places, 12)).toHaveLength(12);
+  });
+});
