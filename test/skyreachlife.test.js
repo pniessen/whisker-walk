@@ -25,7 +25,9 @@ const off = bus.on('discovery', (/** @type {any} */ e) => said.push(e));
 afterEach(() => { said = []; });
 void off;
 
-const keys = () => said.map((s) => s.key);
+/** The id of each line spoken: a line is told apart by its text, with the numbers it was built from stripped. */
+const idOf = (/** @type {string} */ label) => Object.keys(SKYREACH_LINES).find((id) => { const v = /** @type {any} */ (SKYREACH_LINES)[id]; return typeof v === 'function' ? [0, 1, 2, 3].some((n) => v(n) === label) : v === label; }) ?? label;
+const keys = () => said.map((s) => idOf(s.label));
 
 function makeWalk({ reducedMotion = false, tier = /** @type {{ shadows: boolean } | null} */ (null) } = {}) {
   const scene = new THREE.Scene();
@@ -181,7 +183,7 @@ describe('reduced motion and the lite rung', () => {
     w.frame();
     const bow = /** @type {any} */ (w.scene.getObjectByName('skyreach:rainbow'));
     expect(bow.material.opacity).toBe(0.85);
-    expect(w.scene.getObjectByName('skyreach:wisp')?.position.y).toBeCloseTo(WISP.floatY, 5);
+    expect(w.scene.getObjectByName('skyreach:wisp')?.position.y).toBeCloseTo(WISP.restRungY, 5);
     expect(w.bursts.n).toBe(0);
   });
 
