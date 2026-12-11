@@ -58,6 +58,35 @@
    ],
    "pageErrors": [],
    "error": null
+  },
+  {
+   "n": 3,
+   "date": "2026-12-11",
+   "result": "stuck",
+   "stuck": [
+    0
+   ],
+   "why": "",
+   "done": false,
+   "actions": 40,
+   "steps": [],
+   "barriers": [
+    {
+     "step": 0,
+     "kind": "find",
+     "meant": null,
+     "think": "Walk north to the far part, toward the stars on the map.",
+     "see": "Village street.",
+     "screen": "WORDS ON THE SCREEN:\n- 554\n- Snowville\n- ○ Take 2 photos — 0/2\n- Press C. Point at an animal. Click.\n- ○ Say hello to 3 cats — 0/3\n- ○ Visit 2 special places — 1/2\n- ←↑↓→/WASD move · Space jump · E do it · V meow · C photo · Esc pause\n- 🦘\n- 🌊\n- 👃\n- 🐱\n\nSOUNDS SINCE YOUR LAST TURN:\n- wind rushing past",
+     "tries": "hold w 2, hold w+d 0.7, press v, hold w+d 1.8, hold w 2, turn right 180, hold w+d 2.2, hold w+d 0.8, turn left 40, hold w 3.5",
+     "picture": "snowville-errand-hop-step1.jpg",
+     "gate": [],
+     "holding": null,
+     "otherJob": null
+    }
+   ],
+   "pageErrors": [],
+   "error": null
   }
  ]
 }
