@@ -20,6 +20,23 @@
     {
       "budget": "staged",
       "flag": null,
+      "gate": null,
+      "id": "bonebrook",
+      "jobs": null,
+      "map": null,
+      "modules": [
+        "src/world/bonebrook.js"
+      ],
+      "nameKey": null,
+      "region": null,
+      "storyPlace": false,
+      "storyRecord": null,
+      "walksKey": "bonebrook"
+    },
+
+    {
+      "budget": "staged",
+      "flag": null,
       "gate": "tele",
       "id": "crystal",
       "jobs": "src/jobs/places/crystal.js",
@@ -229,6 +246,23 @@
       "storyPlace": false,
       "storyRecord": null,
       "walksKey": "jungle"
+    },
+
+    {
+      "budget": "staged",
+      "flag": null,
+      "gate": null,
+      "id": "lakefen",
+      "jobs": null,
+      "map": null,
+      "modules": [
+        "src/world/lakefen.js"
+      ],
+      "nameKey": null,
+      "region": null,
+      "storyPlace": false,
+      "storyRecord": null,
+      "walksKey": "lakefen"
     },
 
     {

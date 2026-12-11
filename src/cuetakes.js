@@ -1,9 +1,9 @@
 // The cue language's Twinkles for finds and collectibles (docs/superpowers/specs/2026-12-08-cue-language-design.md). Lazy chunks only; on by default, ?cues=0 turns it off.
 // This file decides WHERE and WHEN a Twinkle is up; its look is cuemarks.js's alone. Nothing here pays, saves or sends anything.
 import { cuesOn, takeKit } from './cues.js';
-import { twinkle } from './cuemarks.js';
+import { STAR_RANGE, twinkle } from './cuemarks.js';
 
-export const TAKE_RANGE = 20; // metres: "seen from about 20 m"
+export const TAKE_RANGE = STAR_RANGE; // metres: only what is close by; of those, the two nearest show (cuemarks.js)
 
 /** @typedef {{ x: number, y?: number, z: number }} Pt */
 /** @typedef {{ x: number, y: number, z: number }} At */
@@ -27,7 +27,7 @@ export function createTakeMarks(/** @type {SceneLike} */ scene, { reduced = fals
     update(/** @type {number} */ dt, /** @type {{ x: number, z: number } | null | undefined} */ cat) {
       for (const m of marks.values()) {
         m.obj.visible = !!cat && Math.hypot(cat.x - m.obj.position.x, cat.z - m.obj.position.z) <= range;
-        if (m.obj.visible) m.update(dt);
+        if (m.obj.visible) m.update(dt, cat);
       }
     },
     dispose() { for (const id of [...marks.keys()]) set(id, null); },

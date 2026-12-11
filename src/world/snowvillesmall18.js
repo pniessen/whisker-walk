@@ -44,7 +44,7 @@ export function squirrelChitter(audio, k = 0, gain = 1) { // four tiny dry ticks
 export const small18Count = count(createSmall18);
 export function createSmall18({ put, audio = null, rung = 'high', motion = true, rich = false, dry = false }) {
   const lite = rung === 'lite'; const nP = lite ? SMALL18.clump.puffsLite : SMALL18.clump.puffs;
-  const o = {}; let N = 0; const take = (k, c) => { o[k] = N; N += c; }; take('sq', 1); take('clump', 2 + nP);
+  const o = /** @type {Record<string, number>} */ ({}); let N = 0; const take = (k, c) => { o[k] = N; N += c; }; take('sq', 1); take('clump', 2 + nP);
   const st = { count: N, scare: 0, away: 0, last: -1, chits: 0, fled: 0, dropAt: -1, next: SMALL18.clump.first, drops: 0, shown: { sq: 0, clump: 0 }, pos: { sx: 0, sy: 0, sz: 0, cx: 0, cy: 0, cz: 0 } };
   void rich; if (dry) return { count: N, offsets: o, state: st };
   const { P_, rcol, cnt } = slotKit(st, put);

@@ -4,7 +4,8 @@ import { buildCat } from '../src/cat/model.js';
 import { animateCat, setBodyLook, setIdleLife } from '../src/cat/animator.js';
 import { bodyLook } from '../src/cat/catlife.js';
 import { TAIL_LIFE, BLEND } from '../src/cat/taillife.js';
-import { GLANCE, busy } from '../src/cat/headlife.js';
+import { GLANCE, busy, headLife } from '../src/cat/headlife.js';
+import { TILT, armTilt, tiltRoll } from '../src/cat/headtilt.js';
 import { headBoxIn } from '../src/cat/headbox.js';
 import { TAIL, SKULL } from '../src/cat/torso.js';
 import { whiskerPose, WHISKER } from '../src/cat/whiskerlife.js';
@@ -383,6 +384,115 @@ describe('the whiskers pay attention (cat motion, look only)', () => {
     run(simple, 'sniff', 0, 0, 0.3); expect(simple.userData.whiskerW).toBeUndefined();
     const arr = p.array, copy = w.userData.rest;
     run(cat, 'sniff', 0, 1, 0.3); expect(w.userData.rest).toBe(copy); expect(p.array).toBe(arr);
+  });
+});
+
+// The curious head tilt (src/cat/headtilt.js): the head's roll, now and then, with a glance.
+describe('the curious head tilt (cat motion, look only)', () => {
+  const record = (over = {}) => ({ tiltAt: -Infinity, tiltSide: 1, tiltFlip: false, firedSlot: NaN, firedAt: -Infinity, ...over });
+  const samples = (r, rm = false) => Array.from({ length: 4001 }, (_, i) => tiltRoll(r, 10 + (i - 500) / 1000, rm));
+
+  it('is level outside its time, peaks at 0.26 rad and never more, and swings over when it flips', () => {
+    expect(TILT.roll).toBe(0.26);
+    for (const flip of [false, true]) {
+      const r = record({ tiltAt: 10, tiltFlip: flip }), end = flip ? 2.5 : 1.5;
+      for (const a of [-1, 0, end + 0.001, 100]) expect(Math.abs(tiltRoll(r, 10 + a, false)), `flip ${flip} at ${a}`).toBeLessThan(1e-9);
+      const s = samples(r);
+      expect(Math.max(...s.map(Math.abs))).toBeLessThanOrEqual(TILT.roll);
+      expect(tiltRoll(r, 10.9, false)).toBe(TILT.roll);
+      expect(Math.min(...s)).toBeCloseTo(flip ? -TILT.roll : 0, 12);
+      for (let i = 1; i < s.length; i++) expect(Math.abs(s[i] - s[i - 1])).toBeLessThan(0.003); // no jump (per ms)
+    }
+    expect(tiltRoll(record(), 5, false)).toBe(0);
+  });
+
+  it('with reduced motion is one held tilt, no swing to the other side', () => {
+    const s = samples(record({ tiltAt: 10, tiltFlip: true }), true);
+    expect(Math.min(...s)).toBe(0);
+    expect(Math.max(...s)).toBe(TILT.roll); // the glance's weight then takes GLANCE.soft of it
+  });
+
+  it('is armed once a slot, 4 in 10 swing over, either side', () => {
+    let fired = 0, flips = 0, left = 0;
+    for (let seed = 0; seed < 300; seed++) {
+      const r = record(), times = [];
+      for (let t = 0; t < 900; t += 3) { // a glance every 3 s: several in each 12 s window
+        const was = r.tiltAt;
+        armTilt(r, seed, t);
+        if (r.tiltAt !== was) { times.push(t); fired++; flips += r.tiltFlip; left += r.tiltSide < 0; }
+      }
+      expect(times.length).toBeLessThanOrEqual(7);
+      for (let i = 1; i < times.length; i++) expect(times[i] - times[i - 1]).toBeGreaterThanOrEqual(TILT.gap);
+    }
+    expect(fired / 300).toBeGreaterThan(3);
+    expect(flips / fired).toBeGreaterThan(0.35);
+    expect(flips / fired).toBeLessThan(0.45);
+    expect(left / fired).toBeGreaterThan(0.4);
+    expect(left / fired).toBeLessThan(0.6);
+  });
+
+  // her head over ten still minutes, glancing as the game has it
+  const watch = (rm) => {
+    const { cat } = watcher();
+    cat.userData.idleSeed = 12345;
+    animateCat(cat, 'follow', 0, 0, false);
+    const head = cat.userData.parts.head, at = head.position.clone();
+    const tilts = [], looks = [];
+    let most = 0, on = false;
+    for (let i = 1; i < 600 * 20; i++) {
+      const t = i / 20;
+      head.position.copy(at); head.rotation.set(0, 0, 0);
+      headLife(cat, 'follow', t, 0, rm);
+      const r = cat.userData.headLife;
+      if (r.on && !on) looks.push(t);
+      on = r.on;
+      if (r.tiltAt > -Infinity && tilts.at(-1) !== r.tiltAt) tilts.push(r.tiltAt);
+      most = Math.max(most, Math.abs(head.rotation.z));
+    }
+    return { tilts, looks, most };
+  };
+
+  it('tilts her head with a glance now and then: once for a window that holds two glances', () => {
+    const { tilts, looks, most } = watch(false);
+    expect(tilts.length).toBeGreaterThanOrEqual(2);
+    for (let i = 1; i < tilts.length; i++) expect(tilts[i] - tilts[i - 1]).toBeGreaterThanOrEqual(TILT.gap);
+    expect(tilts.some((at) => looks.some((l) => l > at && l < at + TILT.window - 1)), 'a second glance in the same window').toBe(true);
+    expect(most).toBeGreaterThan(0.2);
+    expect(most).toBeLessThanOrEqual(TILT.roll + 0.05);
+    const soft = watch(true).most;
+    expect(soft).toBeGreaterThan(0.1);
+    expect(soft).toBeLessThanOrEqual((TILT.roll + 0.05) * GLANCE.soft);
+  }, 60_000);
+
+  it('with the glance and the petting sit together the head never rolls past 0.35 rad', () => {
+    for (const state of ['requestPet', 'perch', 'follow']) {
+      const { cat } = watcher();
+      cat.userData.idleSeed = 7;
+      let most = 0;
+      for (let i = 0; i < 60 * 30; i++) {
+        const t = 1 + i / 30, r = cat.userData.headLife;
+        if (r) Object.assign(r, { tiltAt: t - 0.6, tiltSide: i % 1200 < 600 ? 1 : -1 }); // a tilt held all along
+        animateCat(cat, state, t, 0, false);
+        most = Math.max(most, Math.abs(cat.userData.parts.head.rotation.z));
+      }
+      expect(most, state).toBeGreaterThan(0.2);
+      expect(most, state).toBeLessThanOrEqual(0.35);
+    }
+  }, 60_000);
+
+  it('keeps one record, and leaves a simple cat and a cat with no head alone', () => {
+    const { cat } = watcher();
+    run(cat, 'follow', 0, 1, 2);
+    const r = cat.userData.headLife, keys = Object.keys(r).join();
+    run(cat, 'follow', 0, 3, 20);
+    expect(cat.userData.headLife).toBe(r);
+    expect(Object.keys(r).join()).toBe(keys);
+    const simple = buildCat('tabby', undefined, { simple: true });
+    run(simple, 'follow', 0, 1, 2);
+    expect(simple.userData.headLife).toBeUndefined();
+    const none = { userData: { walkOf: () => session(), parts: {} } };
+    headLife(none, 'follow', 1, 0, false);
+    expect(none.userData.headLife).toBeUndefined();
   });
 });
 
