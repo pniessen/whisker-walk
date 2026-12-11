@@ -33,7 +33,7 @@ const withPeople = (id, world) => Promise.all([world, import('../people/index.js
 
 // The weather, the friends' ghosts, the yard dog, the kitten and the race (game/walkextras.js, and the other
 // walk*.js parts listed below) are chunks beside the place's, never in start-up. Every pack carries it as life.walk.
-const walkExtras = () => Promise.all([import('../game/walkextras.js'), import('../game/walkscene.js'), import('../game/walklive.js'), import('../game/walkcombat.js'), import('../game/walkscenery.js'), import('../game/walksocial.js'), import('../game/walkrival.js')]).then((parts) => Object.assign({}, ...parts));
+const walkExtras = () => Promise.all([import('../game/walkextras.js'), import('../game/walkscene.js'), import('../game/walklive.js'), import('../game/walkcombat.js'), import('../game/walkscenery.js'), import('../game/walksocial.js'), import('../game/walkrival.js'), import('../game/walkcore.js')]).then((parts) => Object.assign({}, ...parts));
 const own = (id, world) => walkExtras().then((walk) => ({ id, world, life: { walk } }));
 
 const loaders = {

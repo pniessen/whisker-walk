@@ -58,8 +58,6 @@ const KNOWN_HITS = new Map([
   ["src/clanphrases.js :: patrol", "the family's line; the everyday set replaces it through phrase()/line() (offwords.test.js), only the raw default stays"],
   ["src/clanphrases.js :: intruders", "the family's line; the everyday set replaces it through phrase()/line() (offwords.test.js), only the raw default stays"],
   ["src/clanphrases.js :: gathering", "the family's line; the everyday set replaces it through phrase()/line() (offwords.test.js), only the raw default stays (the birthday line)"],
-  ["src/game/session.js :: patrol", "a code comment inside a string (a doc line), never drawn"],
-  ["src/game/session.js :: camp", "a code comment inside a string (a doc line), never drawn"],
   ["src/skills.js :: dusk", "OWNER DECIDES: 'Dusk' is the dusk-lighting skill, also the name word of DuskClan; shown in the everyday set as written"],
   ["src/tutorialwords.js :: camp", "the family's 'camp' line, the same one allwords.test.js lists (the everyday set overrides it through line())"],
   ["src/ui/homemenu.js :: dusk", "OWNER DECIDES: the Day/Dusk switch label in Change place, shown in the everyday set as written"],

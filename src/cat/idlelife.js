@@ -153,6 +153,20 @@ function putBack(ud, parts) {
   ud.idleMoved = false;
 }
 
+// THE EAR SEAM: the ears have one writer. A head motion never writes the ears'
+// x and y: it sets ud.earShare = { x, y } (one persistent record, zero when
+// idle) and this puts the ears at earBase + share in every state, reduced
+// motion and walking too; a zero share puts them back at earBase exactly.
+/** @param {Ud} ud @param {Ud} parts */
+function shareEars(ud, parts) {
+  const s = ud.earShare, on = !!(s && (s.x || s.y));
+  if (!on && !ud.earShared) return;
+  const x = on ? s.x : 0, y = on ? s.y : 0, b = ud.earBase;
+  parts.earL.rotation.x = b.x + x; parts.earL.rotation.y = b.y + y;
+  parts.earR.rotation.x = b.xr + x; parts.earR.rotation.y = b.yr + y;
+  ud.earShared = on;
+}
+
 /**
  * @param {import('three').Object3D} cat
  * @param {string} state
@@ -165,6 +179,7 @@ export function idleLife(cat, state, t, moveSpeed, reducedMotion) {
   if (!parts?.earL || !parts.head || ud.breed === 'hagrid' || !parts.legs?.[0]?.userData.folds) return;
   rests(ud, parts);
   if (ud.idleMoved) putBack(ud, parts);
+  shareEars(ud, parts);
   const standing = state === 'follow';
   if (!(standing || SITS.has(state)) || !(moveSpeed <= IDLE.still)) return;
   const w = smooth(1 - Math.max(0, moveSpeed) / IDLE.still); // eases in as the last step stops
@@ -288,7 +303,7 @@ function glance(set, seed, t, w) {
 // toward its side as well.
 /** @param {Ud} ud @param {Ud} parts @param {number} seed @param {number} t @param {number} w @param {number} look */
 function ears(ud, parts, seed, t, w, look) {
-  const E = IDLE.ear, b = ud.earBase;
+  const E = IDLE.ear, b = ud.earBase, sx = ud.earShare?.x ?? 0, sy = ud.earShare?.y ?? 0;
   for (let i = 0; i < 2; i++) {
     const ear = i ? parts.earR : parts.earL, side = i ? 1 : -1;
     let yaw = IDLE.glance.ear * look, out = 0;
@@ -298,8 +313,8 @@ function ears(ud, parts, seed, t, w, look) {
       if (EV[0] < E.flick) out = u < 1 / 3 ? E.flickAmp * Math.sin(Math.PI * 6 * u) ** 2 : 0;
       else yaw += -side * lerp(EV[1], E.swivel[0], E.swivel[1]) * plateau(u, 0.2);
     }
-    ear.rotation.y = (i ? b.yr : b.y) + yaw * w;
-    ear.rotation.x = (i ? b.xr : b.x) - 0.5 * out * w;
+    ear.rotation.y = (i ? b.yr : b.y) + sy + yaw * w;
+    ear.rotation.x = (i ? b.xr : b.x) + sx - 0.5 * out * w;
     ear.rotation.z += side * out * w;
   }
 }
