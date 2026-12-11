@@ -87,6 +87,36 @@
    ],
    "pageErrors": [],
    "error": null
+  },
+  {
+   "n": 4,
+   "date": "2026-12-11",
+   "wish": "Hop course",
+   "result": "stuck",
+   "stuck": [
+    0
+   ],
+   "why": "",
+   "done": false,
+   "actions": 60,
+   "steps": [],
+   "barriers": [
+    {
+     "step": 0,
+     "kind": "find",
+     "meant": null,
+     "think": "Those blocks may be more of the course. Face west, a bit south to miss the house.",
+     "see": "Hoop 1 here. On the map a row of dark blocks far to the left (west).",
+     "screen": "WORDS ON THE SCREEN:\n- 577\n- Peopleville\n- ○ Knock 3 things over — 0/3\n- Walk up to a pot or a bin. Press E.\n- ○ Say hello to 3 cats — 0/3\n- ○ Sit in a box\n- 📷\n- Press C to take a photo.\n- E — pick up a red marble\n- ←↑↓→/WASD move · Space jump · E do it · V meow · C photo · Esc pause\n- 🦘\n- 🌊\n- 👃\n- 🐱\n\nSOUNDS SINCE YOUR LAST TURN:\n- (none)",
+     "tries": "hold w 1.5, hold w+space 1.3, turn left 180, turn left 8, hold w 3.5, turn right 5, hold w+space 1.6, turn left 90, turn left 90, turn right 150",
+     "picture": "neighborhood-errand-hop-step1-wish.jpg",
+     "gate": [],
+     "holding": null,
+     "otherJob": null
+    }
+   ],
+   "pageErrors": [],
+   "error": null
   }
  ]
 }
