@@ -231,6 +231,61 @@
    ],
    "pageErrors": [],
    "error": null
+  },
+  {
+   "n": 5,
+   "date": "2026-12-11",
+   "wish": "the glittering cave",
+   "result": "stuck",
+   "stuck": [
+    1
+   ],
+   "why": "",
+   "done": true,
+   "actions": 45,
+   "steps": [
+    {
+     "step": 0,
+     "kind": "find",
+     "result": "unaided",
+     "actions": 9
+    },
+    {
+     "step": 1,
+     "kind": "listen",
+     "result": "blocked",
+     "actions": 25
+    },
+    {
+     "step": 2,
+     "kind": "repeat",
+     "result": "unaided",
+     "actions": 6
+    },
+    {
+     "step": 3,
+     "kind": "reach",
+     "result": "unaided",
+     "actions": 1
+    }
+   ],
+   "barriers": [
+    {
+     "step": 1,
+     "kind": "listen",
+     "meant": "Follow the little lights up to the cave.",
+     "think": "Follow the lights: go onto the floor, then along that path.",
+     "see": "Lights go off to the upper right along a second stone path. An arch is on the left.",
+     "screen": "WORDS ON THE SCREEN:\n- 513\n- The Gorge\n- Something glitters at the back of the Glitter Cave. Copy its chimes to reach it!\n- Follow the little lights up to the cave.\n- ○\n- ○\n- ○\n- ←↑↓→/WASD move · Space jump · E do it · V meow · C photo · Esc pause\n- 🦘\n- 🌊\n- 👃\n- 🐱\n\nSOUNDS SINCE YOUR LAST TURN:\n- a soft chime (faint, to your left)",
+     "tries": "hold w 4, hold w+a 1.2, turn left 180, hold w 3, hold w 4, hold w 3, turn right 60, turn right 45, hold d 1, hold w 0.8",
+     "picture": "gorge-glitter-step2-wish.jpg",
+     "gate": [],
+     "holding": null,
+     "otherJob": null
+    }
+   ],
+   "pageErrors": [],
+   "error": null
   }
  ]
 }
