@@ -11,7 +11,7 @@ Everything under "What exists today" was read from the code and the SQL files in
 
 ## 1. The problem, in the kids' terms
 
-There are two kids and many screens. The girl (11) and the boy (9) play on a Mac, on iPads, on phones, and sometimes on a grandparent's or a friend's device. Each one thinks of one thing: "my cat".
+There are two children and many screens. They play on a Mac, on iPads, on phones, and sometimes on a grandparent's or a friend's device. Each one thinks of one thing: "my cat".
 
 What they want to say:
 

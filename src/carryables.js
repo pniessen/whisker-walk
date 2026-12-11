@@ -1,3 +1,4 @@
+import { hooks } from './lazyhooks.js';
 import * as THREE from 'three';
 import { litMaterial } from './render/materials.js';
 import { FLAT_GROUND } from './ground.js';
@@ -17,7 +18,7 @@ export { MOUTH, placeInMouth };
 // (the goldmice.js pattern).
 // =============================================================================
 
-function mesh(geo, mat, x = 0, y = 0, z = 0) {
+function mesh(/** @type {THREE.BufferGeometry} */ geo, /** @type {THREE.Material} */ mat, x = 0, y = 0, z = 0) {
   const m = new THREE.Mesh(geo, mat);
   m.position.set(x, y, z);
   return m;
@@ -25,8 +26,9 @@ function mesh(geo, mat, x = 0, y = 0, z = 0) {
 
 // buildCarryMesh(kind) → a small Object3D (< 0.25 m), origin at its middle.
 // Unknown kinds become a small grey sphere. Never throws.
-export function buildCarryMesh(kind) {
+export function buildCarryMesh(/** @type {unknown} */ kind) {
   const g = new THREE.Group();
+  /** @type {(c: THREE.ColorRepresentation, extra?: Parameters<typeof litMaterial>[1]) => ReturnType<typeof litMaterial>} */
   const lit = (c, extra) => litMaterial(c, extra);
   switch (kind) {
     case 'sock': {
@@ -126,8 +128,8 @@ export function buildCarryMesh(kind) {
 }
 
 // Every distinct geometry / material under an object, so each is freed once.
-function collect(root, geos, mats) {
-  root.traverse((o) => {
+function collect(/** @type {THREE.Object3D} */ root, /** @type {Set<THREE.BufferGeometry>} */ geos, /** @type {Set<THREE.Material>} */ mats) {
+  root.traverse((/** @type {THREE.Object3D & { geometry?: THREE.BufferGeometry, material?: THREE.Material | THREE.Material[] }} */ o) => {
     if (o.geometry) geos.add(o.geometry);
     if (o.material) {
       for (const m of Array.isArray(o.material) ? o.material : [o.material]) mats.add(m);
@@ -138,30 +140,32 @@ function collect(root, geos, mats) {
 // createCarryables(scene, list) — list is [{ id, kind, x, z }] (propsFor's
 // carryables). Items start on the ground at their home.
 // Gorge part 1: items rest on `ground` (FLAT_GROUND: y 0), at home and put down.
-export function createCarryables(scene, list, { ground = FLAT_GROUND } = /** @type {any} */ ({})) {
-  const items = [];
-  const byId = new Map();
+/** @typedef {{ id: string, kind: string, label?: string, mesh: THREE.Object3D, onGround: boolean, holder: THREE.Object3D | null, homeX: number, homeZ: number, lift: number, job?: boolean }} CarryItem */
+/** @typedef {{ id: string, kind: string, x: number, z: number, label?: string, mesh?: THREE.Object3D }} CarrySpec */
+export function createCarryables(/** @type {THREE.Object3D} */ scene, /** @type {CarrySpec[] | null | undefined} */ list, { ground = FLAT_GROUND } = /** @type {{ ground?: typeof FLAT_GROUND }} */ ({})) {
+  const items = /** @type {CarryItem[]} */ ([]);
+  const byId = /** @type {Map<string, CarryItem>} */ (new Map());
   let disposed = false;
 
-  function make(c) {
+  function make(/** @type {CarrySpec} */ c) {
     const obj = c.mesh ?? buildCarryMesh(c.kind);
     // Rest the mesh on the ground: lift by however far it extends below its origin.
     const box = new THREE.Box3().setFromObject(obj);
     const lift = Number.isFinite(box.min.y) ? -box.min.y : 0;
-    const item = { id: c.id, kind: c.kind, label: c.label, mesh: obj, onGround: true, holder: null, homeX: c.x, homeZ: c.z, lift };
+    const item = /** @type {CarryItem} */ ({ id: c.id, kind: c.kind, label: c.label, mesh: obj, onGround: true, holder: null, homeX: c.x, homeZ: c.z, lift });
     obj.position.set(c.x, ground.y(c.x, c.z) + lift, c.z);
-    scene.add(obj);
+    scene.add(obj); // (at home it lies where the world put it)
     items.push(item);
     byId.set(c.id, item);
     return item;
   }
   for (const c of list ?? []) make(c);
 
-  function place(item, x, z) {
+  function place(/** @type {CarryItem} */ item, /** @type {number} */ x, /** @type {number} */ z, from = /** @type {number} */ (-Infinity)) {
     item.onGround = true;
     item.holder = null;
     leaveMouth(item.mesh);
-    item.mesh.position.set(x, ground.y(x, z) + item.lift, z);
+    item.mesh.position.set(x, hooks.rest(scene, x, z, Math.max(from, ground.y(x, z)), items.map((i) => i.mesh)) + item.lift, z);
     item.mesh.quaternion.identity();
     item.mesh.visible = true;
   }
@@ -174,7 +178,7 @@ export function createCarryables(scene, list, { ground = FLAT_GROUND } = /** @ty
     // marks it as this device's alone: it is never sent to a co-walker and
     // never becomes a mark (carry.js walkEndMarks). `label` (a plain
     // string) names a place job's item in the prompts; `mesh` is a prebuilt Object3D used instead of buildCarryMesh.
-    addHidden(c) {
+    addHidden(/** @type {CarrySpec} */ c) {
       if (disposed || byId.has(c.id)) return byId.get(c.id) ?? null;
       const item = make(c);
       item.job = true;
@@ -183,15 +187,15 @@ export function createCarryables(scene, list, { ground = FLAT_GROUND } = /** @ty
       return item;
     },
     // Shown where it is put, and no longer something to pick up.
-    showAt(id, x, z) {
+    showAt(/** @type {string} */ id, /** @type {number} */ x, /** @type {number} */ z) {
       const it = byId.get(id);
       if (!it) return;
       place(it, x, z);
       it.onGround = false;
     },
     // The nearest item lying on the ground within maxDist (horizontal), or null; `jobOnly`: a job's or a story's own things alone.
-    nearest(pos, maxDist, jobOnly = false) {
-      let best = null;
+    nearest(/** @type {{ x: number, z: number }} */ pos, /** @type {number} */ maxDist, jobOnly = false) {
+      let best = /** @type {CarryItem | null} */ (null);
       let bestD = maxDist;
       for (const it of items) {
         if (!it.onGround || (jobOnly && !it.job)) continue;
@@ -203,19 +207,19 @@ export function createCarryables(scene, list, { ground = FLAT_GROUND } = /** @ty
       }
       return best;
     },
-    hold(id, holder) {
+    hold(/** @type {string} */ id, /** @type {THREE.Object3D | null | undefined} */ holder) {
       const it = byId.get(id);
       if (!it) return;
       it.onGround = false;
       it.holder = holder ?? null;
       it.mesh.visible = !!holder;
     },
-    placeAt(id, x, z) {
+    placeAt(/** @type {string} */ id, /** @type {number} */ x, /** @type {number} */ z, /** @type {number | undefined} */ y = undefined) {
       const it = byId.get(id);
-      if (it) place(it, x, z);
+      if (it) place(it, x, z, y);
     },
     // Off the ground and held by nobody visible (a keepsake already in the den).
-    take(id) {
+    take(/** @type {string} */ id) {
       const it = byId.get(id);
       if (!it) return;
       it.onGround = false;
@@ -238,8 +242,8 @@ export function createCarryables(scene, list, { ground = FLAT_GROUND } = /** @ty
     dispose() {
       if (disposed) return;
       disposed = true;
-      const geos = new Set();
-      const mats = new Set();
+      const geos = /** @type {Set<THREE.BufferGeometry>} */ (new Set());
+      const mats = /** @type {Set<THREE.Material>} */ (new Set());
       for (const it of items) {
         scene.remove(it.mesh);
         collect(it.mesh, geos, mats);
