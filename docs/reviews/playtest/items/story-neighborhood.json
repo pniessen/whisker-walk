@@ -87,6 +87,85 @@
    ],
    "pageErrors": [],
    "error": null
+  },
+  {
+   "n": 4,
+   "date": "2026-12-11",
+   "wish": "The Odd Sock Mystery",
+   "result": "stuck",
+   "stuck": [
+    8
+   ],
+   "why": "",
+   "done": false,
+   "actions": 89,
+   "steps": [
+    {
+     "step": 0,
+     "kind": "find",
+     "result": "confused",
+     "actions": 16
+    },
+    {
+     "step": 1,
+     "kind": "story",
+     "result": "unaided",
+     "actions": 6
+    },
+    {
+     "step": 2,
+     "kind": "story",
+     "result": "confused",
+     "actions": 18
+    },
+    {
+     "step": 3,
+     "kind": "story",
+     "result": "unaided",
+     "actions": 0
+    },
+    {
+     "step": 4,
+     "kind": "story",
+     "result": "unaided",
+     "actions": 5
+    },
+    {
+     "step": 5,
+     "kind": "story",
+     "result": "unaided",
+     "actions": 8
+    },
+    {
+     "step": 6,
+     "kind": "story",
+     "result": "unaided",
+     "actions": 4
+    },
+    {
+     "step": 7,
+     "kind": "story",
+     "result": "unaided",
+     "actions": 7
+    }
+   ],
+   "barriers": [
+    {
+     "step": 8,
+     "kind": "story",
+     "meant": null,
+     "think": "If I face north, the pointer will be straight ahead.",
+     "see": "The pointer is north on the round map, but the road behind the lady is south.",
+     "screen": "WORDS ON THE SCREEN:\n- 570\n- Peopleville\n- ○ Take 2 photos — 0/2\n- Press C. Point at an animal. Click.\n- ○ Sit in a box\n- ○ Say hello to 3 cats — 0/3\n- ←↑↓→/WASD move · Space jump · E do it · V meow · C photo · Esc pause\n- 🦘\n- 🌊\n- 👃\n- 🐱\n\nSOUNDS SINCE YOUR LAST TURN:\n- a whisker ping",
+     "tries": "hold w+a 1.2, hold w 2, turn right 160, hold w 1.5, hold w+d 1, hold w 1.5, hold d 1, hold s 0.6, hold s+d 0.5, turn left 140",
+     "picture": "story-neighborhood-step9-wish.jpg",
+     "gate": [],
+     "holding": "story-neighborhood-stub-mouse",
+     "otherJob": null
+    }
+   ],
+   "pageErrors": [],
+   "error": null
   }
  ]
 }

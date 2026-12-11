@@ -62,3 +62,35 @@ Player actions: 25.
 - Last tries: hold w 0.8, press e, turn right 60, press v, wait 3, hold w 2, hold w 2.5, hold w 1.8, hold w+space 1, hold w+space 0.6
 - The judge could not move the game past this step.
 - Picture: ![barrier 1](../pictures/story-neighborhood-step1.jpg)
+
+## Run 4, 2026-12-11: stuck
+
+Job watched: `story-neighborhood`. Player: claude-sonnet-5-5 with only the screen, its words and sound captions. The job was NOT finished.
+
+The player's wish: “The Odd Sock Mystery”.
+
+Player actions: 89. 
+
+### Steps
+
+| Step | What it asks | Result | Actions |
+|---|---|---|---|
+| 1 | Find the trouble: walk up to whoever needs help, so the job starts | done after confusion | 16 |
+| 2 | The story's next step | done unaided | 6 |
+| 3 | The story's next step | done after confusion | 18 |
+| 4 | The story's next step | done unaided | skipped over |
+| 5 | The story's next step | done unaided | 5 |
+| 6 | The story's next step | done unaided | 8 |
+| 7 | The story's next step | done unaided | 4 |
+| 8 | The story's next step | done unaided | 7 |
+| 9 | The story's next step | not finished when the session ended | 25 |
+
+### Barriers
+
+#### Barrier 1: step 9, The story's next step
+- The player believed: If I face north, the pointer will be straight ahead.
+- The player saw: The pointer is north on the round map, but the road behind the lady is south.
+- Last tries: hold w+a 1.2, hold w 2, turn right 160, hold w 1.5, hold w+d 1, hold w 1.5, hold d 1, hold s 0.6, hold s+d 0.5, turn left 140
+- The cat was carrying: story-neighborhood-stub-mouse
+- The judge could not move the game past this step.
+- Picture: ![barrier 1](../pictures/story-neighborhood-step9-wish.jpg)
