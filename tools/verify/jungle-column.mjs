@@ -48,25 +48,6 @@ const MEOW = `(async () => {
   for (const type of ['keydown', 'keyup']) { document.body.dispatchEvent(new KeyboardEvent(type, { code: 'KeyV', key: 'v', bubbles: true })); await new Promise((r) => setTimeout(r, 120)); }
 })()`;
 const COLUMNS = `window.__ww.session.scene.children.filter((c) => c.name === 'cue:pillar' && c.visible).map((c) => ({ x: +c.position.x.toFixed(1), z: +c.position.z.toFixed(1) }))`;
-// The columns are faint in a bright morning, so each one the game draws gets an outline and a number on the picture (this script's overlay only).
-const OUTLINE = `(async () => {
-  const cols = window.__ww.session.scene.children.filter((c) => c.name === 'cue:pillar' && c.visible);
-  let cam = null;
-  for (const c of cols) c.children[0].onBeforeRender = (_r, _s, camera) => { cam = camera; }; // the camera, read off a column as it is drawn
-  await new Promise((r) => setTimeout(r, 1500));
-  document.querySelectorAll('.col-mark').forEach((e) => e.remove());
-  if (!cam) return;
-  cols.forEach((c, i) => {
-    const at = (y) => { const p = c.position.clone(); p.y += y; p.project(cam); return { x: (p.x + 1) / 2 * innerWidth, y: (1 - p.y) / 2 * innerHeight }; };
-    const foot = at(0), up = Math.max(0, at(24).y), d = document.createElement('div');
-    d.className = 'col-mark';
-    d.textContent = 'column ' + (i + 1);
-    d.style.cssText = 'position:fixed;z-index:99999;box-sizing:border-box;width:44px;border:3px dashed #d0007a;color:#fff;font:bold 11px sans-serif;text-shadow:0 0 3px #000;display:flex;align-items:flex-end;justify-content:center;pointer-events:none';
-    d.style.left = (foot.x - 22) + 'px'; d.style.top = up + 'px'; d.style.height = (foot.y - up) + 'px';
-    document.body.appendChild(d);
-  });
-})()`;
-const CLOSE_CARD = `for (const t of [document, window]) t.dispatchEvent(new KeyboardEvent('keydown', { key: 'Escape', code: 'Escape', bubbles: true }))`;
 const stand = (at, to) => `(() => {
   const S = window.__ww.session, cat = S.cat;
   S.perched = null; window.__ww.player.perchY = 0;
@@ -107,10 +88,7 @@ async function run(w, h) {
       await evaluate(cdp, stand(at, mid));
       await sleep(4000);
       await evaluate(cdp, stand(at, mid));
-      await sleep(1000);
-      if (await evaluate(cdp, `document.body.innerText.includes('Press E or Esc to close')`)) await evaluate(cdp, CLOSE_CARD);
-      await sleep(1000);
-      await evaluate(cdp, OUTLINE);
+      await sleep(2000);
       const file = join(OUT, `${TAG}-${w}x${h}-${side}.png`);
       const shot = await cdp.send('Page.captureScreenshot', { format: 'png' });
       writeFileSync(file, Buffer.from(shot.data, 'base64'));
