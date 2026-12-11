@@ -311,6 +311,7 @@ describe('the Jungle job: the parrots (the world\'s own macaws, driven)', () => 
     const r2 = rig();
     for (let i = 0; i < JOB.steps.length; i++) { r2.frames(2); r2.job.credit({ job: JOB.id, step: i }); }
     r2.frames(40);
+    r2.job.dispose(); // (they stay by the nest until the walk ends)
     expect(flags.macaws.every((m) => !m.on)).toBe(true);
     expect(noteMsgs(r2)).toEqual([]);
   });
@@ -351,6 +352,7 @@ describe('the Jungle job: the chick', () => {
     expect(r.items.take).toHaveBeenCalledWith('jungle-chick');
     r.frames(60);
     expect(noteMsgs(r)).toEqual([]);
+    r.job.dispose(); // (the first walk's family stayed in this scene: it goes before the second)
     const rr = rig({ reducedMotion: true });
     rr.at(D.CHICK_START.x + 3, 0, D.CHICK_START.z);
     rr.job.credit({ job: JOB.id, step: 0 });

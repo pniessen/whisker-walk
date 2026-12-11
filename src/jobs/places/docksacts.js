@@ -5,6 +5,8 @@
 // =============================================================================
 import { registerActor, registerStepFx, atGround } from '../kindslive.js';
 import { registerEnding } from '../shared.js';
+import { stayWith } from '../stay.js';
+import { reunion } from '../cuddle.js';
 import { createCatActor, createCritterActor, createAdoptActor } from '../actors.js';
 import { buildItemMesh } from '../itemmeshes.js';
 import { THREE, buildCat, animateCat, aimHead } from '../tools.js';
@@ -426,6 +428,8 @@ function eatsEnding(/** @type {EndingCtx} */ ctx) {
   let t = 0, purred = false;
   if (reduced) fish.visible = false;
   return {
+    // Salty settles by the cab, full, looking at her and purring
+    stay: stayWith(ctx, { at: home, actors: [salty], tick: () => { const c = session.cat.position; salty.pose('requestPet'); salty.lookAt({ x: c.x, y: c.y + 0.3, z: c.z }); }, purr: true, lift: 0.6, dist: 2.4, height: 1 }),
     update(/** @type {number} */ dt) {
       t += dt;
       if (!reduced) {
@@ -478,6 +482,8 @@ function bargeEnding(/** @type {EndingCtx} */ ctx) {
   };
   apply(reduced ? 1 : 0, reduced ? 1 : 0, reduced ? 1 : 0);
   return {
+    // the lantern burns on, flickering, over the open door and her new box
+    stay: stayWith(ctx, { at: { x: BOX_AT.x, z: BOX_AT.z }, tick: (_, s) => apply(1, reduced ? 1 : 0.9 + 0.1 * Math.sin(s * 6), 1), every: 8, lift: 0.7, dist: 4, height: 1.8 }),
     update(/** @type {number} */ dt) {
       t += dt;
       if (!reduced) {
@@ -505,24 +511,11 @@ function nuzzleEnding(/** @type {EndingCtx} */ ctx) {
   mother.face(cat);
   const to = { x: spot.x + 0.6, z: spot.z + 0.3 };
   const kit = poser(ctx, { breed: 'tabby', scale: 0.6, at: reduced ? to : { x: cat.x, z: cat.z }, yaw: 0, pose: 'follow' });
-  const from = { x: kit.group.position.x, z: kit.group.position.z };
-  kit.face(spot);
-  mother.lookAt({ x: to.x, y: 0.2, z: to.z });
-  kit.lookAt({ x: spot.x, y: 0.5, z: spot.z });
+  const stay = reunion(ctx, mother, kit, { at: to }); // she licks it, nuzzles it and curls round it, and there they stay (cuddle.js)
   let t = 0;
-  if (reduced) mother.pose('groom');
   return {
-    update(/** @type {number} */ dt) {
-      t += dt;
-      if (!reduced) {
-        const u = clamp01(t / 0.9);
-        kit.group.position.set(from.x + (to.x - from.x) * u, ctx.groundY(to.x, to.z), from.z + (to.z - from.z) * u);
-        kit.face(spot);
-        if (t > 0.9) mother.pose('groom');
-      }
-      mother.update(dt); kit.update(dt);
-      return t >= 2.4;
-    },
+    stay,
+    update(/** @type {number} */ dt) { t += dt; mother.update(dt); kit.update(dt); stay.tick(dt); return t >= 2.4; },
     dispose() { mother.dispose(); kit.dispose(); },
   };
 }
