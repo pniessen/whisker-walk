@@ -1,0 +1,41 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Phone walk-start card harness</title>
+<!-- The phone's walk-start story card, before (?before=1: two lines, 90vw card) and after (one sentence, full width), in a fresh walk of ?place= (reef, farm, neighborhood).
+     The REAL style.css, phonehud.css and story card over a stand-in walk; dev only. For tools/verify/phone-card-sentence-shot.mjs: sets window.__ready; window.__measure(). -->
+<style>
+  html:root, html:root body { margin: 0; height: 100%; overflow: hidden; background: linear-gradient(#9fd0ee 0 45%, #8cba7a 45% 100%); font: 16px/1.4 Avenir, Nunito, 'Trebuchet MS', sans-serif; color: #fff; }
+  :root { --map-size: 72px; }
+  #hud { position: absolute; inset: 0; pointer-events: none; }
+  .fake { position: absolute; border-radius: 50%; background: rgba(255,255,255,.35); border: 2px solid #fff; }
+  #joy { left: 24px; bottom: 24px; width: 110px; height: 110px; }
+  #b1 { right: 24px; bottom: 88px; width: 56px; height: 56px; } #b2 { right: 90px; bottom: 88px; width: 56px; height: 56px; }
+  #map { left: 8px; top: 8px; width: 72px; height: 72px; }
+</style>
+</head>
+<body>
+<div id="hud">
+  <div class="fake" id="map"></div><div class="fake" id="joy"></div><div class="fake" id="b1"></div><div class="fake" id="b2"></div>
+  <div id="hud-toasts" class="hud-toasts"></div>
+</div>
+<script type="module">
+  import '/src/style.css';
+  const q = new URLSearchParams(location.search);
+  const { createStoryCard } = await import(q.has('before') ? '/src/ui/storycard-before.tmp.js' : '/src/ui/storycard.js');
+  document.body.classList.add('touch-mode');
+  document.documentElement.classList.add('phone');
+  await import('/src/ui/phonehud.css');
+  const place = q.get('place') ?? 'reef';
+  const card = createStoryCard({ doc: document, win: window, nav: null, place, progression: { state: { walks: {} } }, visits: 0, touch: true, jobCard: true });
+  card.open('auto');
+  window.__measure = () => {
+    const r = document.querySelector('[data-story-card]').getBoundingClientRect();
+    return { w: r.width, h: r.height, share: (r.width * r.height) / (innerWidth * innerHeight), text: document.querySelector('[data-story-card]').textContent };
+  };
+  window.__ready = true;
+</script>
+</body>
+</html>
