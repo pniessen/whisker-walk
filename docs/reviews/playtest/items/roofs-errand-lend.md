@@ -62,3 +62,26 @@ Player actions: 40.
 - Last tries: press v, hold d 1, turn left 28, hold w 1.5, hold w 2.5, hold w 2.5, hold w 1.5, hold w+a+space 1, press e, hold w+a 0.8
 - The judge could not move the game past this step.
 - Picture: ![barrier 1](../pictures/roofs-errand-lend-step1.jpg)
+
+## Run 4, 2026-12-11: stuck
+
+Job watched: `roofs-errand-lend`. Player: claude-sonnet-5-5 with only the screen, its words and sound captions. The job was NOT finished.
+
+The player's wish: “Lend a paw”.
+
+Player actions: 60. 
+
+### Steps
+
+| Step | What it asks | Result | Actions |
+|---|---|---|---|
+| 1 | Find the trouble: walk up to whoever needs help, so the job starts | not finished when the session ended | 60 |
+
+### Barriers
+
+#### Barrier 1: step 1, Find the trouble: walk up to whoever needs help, so the job starts
+- The player believed: Going straight works better than sideways, so face right and walk.
+- The player saw: Plank start is still to my right.
+- Last tries: turn left 70, hold d+s+space 1, hold d 1, hold d 1.7, hold d+space 1.5, turn right 90, hold w+space 0.6, hold a 0.7, turn left 75, turn right 100
+- The judge could not move the game past this step.
+- Picture: ![barrier 1](../pictures/roofs-errand-lend-step1-wish.jpg)
