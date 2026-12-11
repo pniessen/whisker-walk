@@ -1,0 +1,34 @@
+{
+ "id": "crystal-day-tune",
+ "runs": [
+  {
+   "n": 1,
+   "date": "2026-12-11",
+   "result": "stuck",
+   "stuck": [
+    0
+   ],
+   "why": "",
+   "done": false,
+   "actions": 40,
+   "steps": [],
+   "barriers": [
+    {
+     "step": 0,
+     "kind": "find",
+     "meant": null,
+     "think": "The yellow ring might be where I should go to see Lumi.",
+     "see": "Gate and hoop ahead. A yellow ring on the little map is ahead too.",
+     "screen": "WORDS ON THE SCREEN:\n- 567\n- The Crystal Cave\n- ✓ Pick up 2 treasures — 2/2\n- ✓ Dig up a treasure\n- ○ Take 2 photos — 0/2\n- Press C. Point at an animal. Click.\n- E — pick up the yarn ball\n- ←↑↓→/WASD move · Space jump · E do it · V meow · C photo · Esc pause\n- Lumi’s errand of the day: go and see her.\n- 🦘\n- 🌊\n- 👃\n- 🐱\n\nSOUNDS SINCE YOUR LAST TURN:\n- wind rushing past",
+     "tries": "click 📷 click to snap · C to lower, press enter, click 🔊, press c, press v, hold w 0.5, press e, press e, wait 3, hold w 2",
+     "picture": "crystal-day-tune-step1.jpg",
+     "gate": [],
+     "holding": null,
+     "otherJob": null
+    }
+   ],
+   "pageErrors": [],
+   "error": null
+  }
+ ]
+}
