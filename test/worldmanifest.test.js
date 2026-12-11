@@ -68,7 +68,7 @@ const KNOWN_GAPS = {
     icon: DEVSWITCH('aurora'), jobplaces: DEVSWITCH('aurora'), jobloader: DEVSWITCH('aurora'), picture: DEVSWITCH('aurora'), thumb: DEVSWITCH('aurora'),
   },
   venice: { // (scripts/newworld.mjs writes this entry)
-    catalog: DEVSWITCH('venice'), walks: DEVSWITCH('venice'), region: DEVSWITCH('venice'), map: DEVSWITCH('venice'), layout: DEVSWITCH('venice'), land: DEVSWITCH('venice'),
+    catalog: DEVSWITCH('venice'), region: DEVSWITCH('venice'), map: DEVSWITCH('venice'), layout: DEVSWITCH('venice'), land: DEVSWITCH('venice'),
     icon: DEVSWITCH('venice'), jobplaces: DEVSWITCH('venice'), jobloader: DEVSWITCH('venice'), picture: DEVSWITCH('venice'), thumb: DEVSWITCH('venice'),
   },
   skyreach: {
