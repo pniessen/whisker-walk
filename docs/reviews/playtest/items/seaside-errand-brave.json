@@ -87,6 +87,36 @@
    ],
    "pageErrors": [],
    "error": null
+  },
+  {
+   "n": 4,
+   "date": "2026-12-11",
+   "wish": "Be brave",
+   "result": "stuck",
+   "stuck": [
+    0
+   ],
+   "why": "",
+   "done": false,
+   "actions": 60,
+   "steps": [],
+   "barriers": [
+    {
+     "step": 0,
+     "kind": "find",
+     "meant": null,
+     "think": "Keep going.",
+     "see": "Closer to the lights.",
+     "screen": "WORDS ON THE SCREEN:\n- 756\n- The Reef\n- ○ Take 2 photos — 0/2\n- Press C. Point at an animal. Click.\n- ○ Dig up a treasure\n- ○ Play with a yarn ball\n- ←↑↓→/WASD swim · hold Space to float up · E do it · V meow · C photo · Esc pause\n- 🦘\n- 🌊\n- 👃\n- 🐱\n- Marlo’s errand of the day: go and see him.\n\nSOUNDS SINCE YOUR LAST TURN:\n- wind rushing past",
+     "tries": "press e, click Ride the seal, hold w+space 3, press e, wait 3, press e, hold w 4, hold w 4, hold w 4, hold w 3",
+     "picture": "seaside-errand-brave-step1-wish.jpg",
+     "gate": [],
+     "holding": null,
+     "otherJob": null
+    }
+   ],
+   "pageErrors": [],
+   "error": null
   }
  ]
 }
