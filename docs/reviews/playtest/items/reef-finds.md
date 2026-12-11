@@ -41,3 +41,20 @@ Player actions: 40.
 - Last tries: press c, click click to snap, click 📷 click to snap · C to lower, click ·, press c, hold a 1.2, turn left 90, hold w 3, hold w 4, hold w 3
 - The judge could not move the game past this step.
 - Picture: ![barrier 1](../pictures/reef-finds-step1.jpg)
+
+## Run 3, 2026-12-11: passed
+
+Job watched: `reef-finds`. Player: claude-sonnet-5-5 with only the screen, its words and sound captions. The job was finished (blocked steps were moved on by the judge).
+
+Player actions: 35. 
+
+### Steps
+
+| Step | What it asks | Result | Actions |
+|---|---|---|---|
+| 1 | Find the trouble: walk up to whoever needs help, so the job starts | done after confusion | 31 |
+| 2 | Do it | done unaided | skipped over |
+
+### Barriers
+
+None.
