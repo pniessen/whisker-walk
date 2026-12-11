@@ -1,0 +1,34 @@
+{
+ "id": "reef-day-shell",
+ "runs": [
+  {
+   "n": 1,
+   "date": "2026-12-11",
+   "result": "stuck",
+   "stuck": [
+    0
+   ],
+   "why": "",
+   "done": false,
+   "actions": 40,
+   "steps": [],
+   "barriers": [
+    {
+     "step": 0,
+     "kind": "find",
+     "meant": null,
+     "think": "Maybe I click on the little dot in the middle of the picture.",
+     "see": "The camera frame is still up. It says click to snap.",
+     "screen": "WORDS ON THE SCREEN:\n- 537\n- ○ Pick up 2 treasures — 0/2\n- Find something shiny. Press E.\n- ○ Play with a yarn ball\n- ○ Take 2 photos — 0/2\n- A tiny seahorse peeks out of the kelp. Hello! +12 🐾\n- ←↑↓→/WASD swim · hold Space to float up · E do it · V meow · C photo · Esc pause\n- ·\n- 📷 click to snap · C to lower\n- Marlo’s errand of the day: go and see him.\n- 🦘\n- 🌊\n- 👃\n- 🐱\n\nSOUNDS SINCE YOUR LAST TURN:\n- (none)",
+     "tries": "hold s 0.5, turn left 45, hold w 2.5, turn left 20, hold w 1.8, hold w 0.8, hold a 0.3, press c, click click to snap, click ·",
+     "picture": "reef-day-shell-step1.jpg",
+     "gate": [],
+     "holding": null,
+     "otherJob": null
+    }
+   ],
+   "pageErrors": [],
+   "error": null
+  }
+ ]
+}
