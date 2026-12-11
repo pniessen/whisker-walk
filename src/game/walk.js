@@ -636,7 +636,7 @@ export function createWalkLifecycle({
 
     const [areaLife, goals, holdGoals, jobPick] = setupGoalsAndLife(
       areaData, areaId, audio, createPeopleKit, critters, decals, eveningLook, fill, ground, isDen, jobs, lesson, lodNearFor, log, player, progression,
-      qualityAdapter, reducedMotion, resume, roomAtStart, roomSeed, scene, sessionStore, settings, state, sun, tier, toy, walkRng, weather, yarnSpot, walkOn,
+      qualityAdapter, reducedMotion, resume, roomAtStart, roomSeed, scene, sessionStore, settings, state, sun, tier, toy, walkRng, weather, yarnSpot, walkOn, denShop,
     );
     crumb(`walk:${areaId}`);
     const [session] = buildSession(
