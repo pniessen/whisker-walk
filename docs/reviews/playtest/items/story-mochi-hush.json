@@ -36,6 +36,42 @@
    ],
    "pageErrors": [],
    "error": null
+  },
+  {
+   "n": 2,
+   "date": "2026-12-11",
+   "result": "stuck",
+   "stuck": [
+    1
+   ],
+   "why": "",
+   "done": false,
+   "actions": 30,
+   "steps": [
+    {
+     "step": 0,
+     "kind": "find",
+     "result": "unaided",
+     "actions": 5
+    }
+   ],
+   "barriers": [
+    {
+     "step": 1,
+     "kind": "story",
+     "meant": null,
+     "think": "Maybe something is at the birdbath.",
+     "see": "Pin is right by me on the map. Birdbath and flowers ahead.",
+     "screen": "WORDS ON THE SCREEN:\n- 560\n- City Park\n- ○ Sit in a box\n- Walk into a cardboard box and stop.\n- ✓ Spot 4 animals — 4/4\n- ○ Play with a yarn ball\n- ←↑↓→/WASD move · Space jump · E do it · V meow · C photo · Esc pause\n- 🦘\n- 🌊\n- 👃\n- 🐱\n\nSOUNDS SINCE YOUR LAST TURN:\n- a trill (×6)\n- wind rushing past",
+     "tries": "press c, click click to snap, press c, hold s 0.4, press e, turn left 90, hold w 1.8, hold w+d 2, hold w+d 1.2, hold w 2",
+     "picture": "story-mochi-hush-step2.jpg",
+     "gate": [],
+     "holding": null,
+     "otherJob": null
+    }
+   ],
+   "pageErrors": [],
+   "error": null
   }
  ]
 }
