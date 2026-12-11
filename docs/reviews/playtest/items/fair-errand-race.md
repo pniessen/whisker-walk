@@ -41,3 +41,25 @@ Player actions: 40.
 - Last tries: turn right 20, hold w 0.7, hold s+d 0.8, click Wear it, press v, turn right 180, hold w 3, turn right 60, hold w 1.2, hold w 1.2
 - The judge could not move the game past this step.
 - Picture: ![barrier 1](../pictures/fair-errand-race-step1.jpg)
+
+## Run 3, 2026-12-11: stuck
+
+Job watched: `fair-errand-race`. Player: claude-sonnet-5-5 with only the screen, its words and sound captions. The job was NOT finished.
+
+Player actions: 40. 
+
+### Steps
+
+| Step | What it asks | Result | Actions |
+|---|---|---|---|
+| 1 | Find the trouble: walk up to whoever needs help, so the job starts | not finished when the session ended | 40 |
+
+### Barriers
+
+#### Barrier 1: step 1, Find the trouble: walk up to whoever needs help, so the job starts
+- The player believed: The button said E start the show. I should be beside him and press E, not meow.
+- The player saw: Marmalade now behind me to the right.
+- Last tries: hold w 1, turn right 50, hold w 3, turn right 60, hold w 3, turn right 50, hold w 1.8, hold w 0.8, press v, hold s+d 0.7
+- The game was holding another job at the time (one job at a time): story-fair
+- The judge could not move the game past this step.
+- Picture: ![barrier 1](../pictures/fair-errand-race-step1.jpg)
