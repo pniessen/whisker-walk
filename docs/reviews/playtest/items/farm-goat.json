@@ -1,0 +1,34 @@
+{
+ "id": "farm-goat",
+ "runs": [
+  {
+   "n": 1,
+   "date": "2026-12-11",
+   "result": "stuck",
+   "stuck": [
+    0
+   ],
+   "why": "",
+   "done": false,
+   "actions": 40,
+   "steps": [],
+   "barriers": [
+    {
+     "step": 0,
+     "kind": "find",
+     "meant": null,
+     "think": "I think bumping moves it. Bump again.",
+     "see": "The ball rolled a bit. It is just behind me.",
+     "screen": "WORDS ON THE SCREEN:\n- 554\n- Appletree Farm\n- ○ Play with a yarn ball\n- The yarn ball is by the hay bales. Bat it 4 times.\n- ○ Spot 4 animals — 3/4\n- ○ Knock 3 things over — 0/3\n- ←↑↓→/WASD move · Space jump · E do it · V meow · C photo · Esc pause\n- 🦘\n- 🌊\n- 👃\n- 🐱\n\nSOUNDS SINCE YOUR LAST TURN:\n- a whisker ping (×2)",
+     "tries": "hold d+space 0.8, hold a+space 0.8, hold w 0.8, hold d+space 1.2, hold s+d+space 0.8, hold a+space 0.8, hold w 0.25, hold s+a 0.7, hold d 1, hold s 0.8",
+     "picture": "farm-goat-step1.jpg",
+     "gate": [],
+     "holding": null,
+     "otherJob": null
+    }
+   ],
+   "pageErrors": [],
+   "error": null
+  }
+ ]
+}
