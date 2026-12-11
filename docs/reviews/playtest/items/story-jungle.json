@@ -304,6 +304,113 @@
    ],
    "pageErrors": [],
    "error": null
+  },
+  {
+   "n": 4,
+   "date": "2026-12-11",
+   "wish": "The Rain Supper",
+   "result": "stuck",
+   "stuck": [
+    1,
+    2,
+    3
+   ],
+   "why": "",
+   "done": true,
+   "actions": 98,
+   "steps": [
+    {
+     "step": 0,
+     "kind": "find",
+     "result": "unaided",
+     "actions": 10
+    },
+    {
+     "step": 1,
+     "kind": "story",
+     "result": "blocked",
+     "actions": 25
+    },
+    {
+     "step": 2,
+     "kind": "story",
+     "result": "blocked",
+     "actions": 25
+    },
+    {
+     "step": 3,
+     "kind": "story",
+     "result": "blocked",
+     "actions": 25
+    },
+    {
+     "step": 4,
+     "kind": "story",
+     "result": "unaided",
+     "actions": 9
+    },
+    {
+     "step": 5,
+     "kind": "story",
+     "result": "unaided",
+     "actions": 1
+    },
+    {
+     "step": 6,
+     "kind": "story",
+     "result": "unaided",
+     "actions": 2
+    },
+    {
+     "step": 7,
+     "kind": "story",
+     "result": "unaided",
+     "actions": 0
+    }
+   ],
+   "barriers": [
+    {
+     "step": 1,
+     "kind": "story",
+     "meant": null,
+     "think": "Walk to it.",
+     "see": "Fruit ahead.",
+     "screen": "WORDS ON THE SCREEN:\n- 510\n- The Jungle Lodge\n- ○ Dig up a treasure\n- Stand still to sniff. Follow the paw prints. Dig!\n- ○ Play with a yarn ball\n- ○ Pick up 2 treasures — 0/2\n- ←↑↓→/WASD move · Space jump · E do it · V meow · C photo · Esc pause\n- 🦘\n- 🌊\n- 👃\n- 🐱\n\nSOUNDS SINCE YOUR LAST TURN:\n- (none)",
+     "tries": "press v, turn left 90, turn left 90, turn right 180, hold w 3, turn right 90, hold w 3.5, turn right 45, turn right 30, hold w 1",
+     "picture": "story-jungle-step2-wish.jpg",
+     "gate": [],
+     "holding": null,
+     "otherJob": null
+    },
+    {
+     "step": 2,
+     "kind": "story",
+     "meant": null,
+     "think": "Go right around the trunk to the yellow thing.",
+     "see": "Banana plant ahead right, a little yellow thing beside it.",
+     "screen": "WORDS ON THE SCREEN:\n- 572\n- The Jungle Lodge\n- ○ Pick up 2 treasures — 0/2\n- Find something shiny. Press E.\n- ○ Visit 2 special places — 0/2\n- ○ Play with a yarn ball\n- 🏠\n- Press Esc when you want to go home.\n- ←↑↓→/WASD move · Space jump · E do it · V meow · C photo · Esc pause\n- 🦘\n- 🌊\n- 👃\n- 🐱\n\nSOUNDS SINCE YOUR LAST TURN:\n- a whisker ping (×2)",
+     "tries": "hold w 1.5, turn left 90, hold w 3, press v, hold w 2, turn right 90, hold w 3, turn right 110, hold w 1.5, hold d 0.6",
+     "picture": "story-jungle-step3-wish.jpg",
+     "gate": [],
+     "holding": null,
+     "otherJob": null
+    },
+    {
+     "step": 3,
+     "kind": "story",
+     "meant": null,
+     "think": "Hop up onto the ledge, then I'm next to the pod.",
+     "see": "Ledge to the left rising to the trunk, little red pod at its top end.",
+     "screen": "WORDS ON THE SCREEN:\n- 522\n- The Jungle Lodge\n- ○ Visit 2 special places — 0/2\n- Go to a ☆ on the map.\n- ○ Take 2 photos — 0/2\n- ○ Play with a yarn ball\n- ←↑↓→/WASD move · Space jump · E do it · V meow · C photo · Esc pause\n- 🦘\n- 🌊\n- 👃\n- 🐱\n\nSOUNDS SINCE YOUR LAST TURN:\n- a whisker ping (×4)\n- a whoosh\n- a soft thud",
+     "tries": "turn left 50, hold w 2, turn right 45, hold w 2.5, turn left 30, hold w 1.2, hold w+space 0.6, hold s 0.6, hold d 0.6, hold a+space 0.6",
+     "picture": "story-jungle-step4-wish.jpg",
+     "gate": [],
+     "holding": null,
+     "otherJob": null
+    }
+   ],
+   "pageErrors": [],
+   "error": null
   }
  ]
 }

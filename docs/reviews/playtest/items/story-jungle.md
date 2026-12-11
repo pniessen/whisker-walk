@@ -110,3 +110,44 @@ Player actions: 90.
 - The player saw: Now I see it clearly: the pod on the long low branch right ahead of my cat.
 - Last tries: hold d+space 0.7, hold a+s 0.6, hold w 0.4, turn left 100, turn left 22, hold w 1, turn left 75, hold w+a+space 0.8, turn right 110, hold w+space 0.8
 - Picture: ![barrier 2](../pictures/story-jungle-step4.jpg)
+
+## Run 4, 2026-12-11: stuck
+
+Job watched: `story-jungle`. Player: claude-sonnet-5-5 with only the screen, its words and sound captions. The job was finished (blocked steps were moved on by the judge).
+
+The player's wish: “The Rain Supper”.
+
+Player actions: 98. 
+
+### Steps
+
+| Step | What it asks | Result | Actions |
+|---|---|---|---|
+| 1 | Find the trouble: walk up to whoever needs help, so the job starts | done unaided | 10 |
+| 2 | The story's next step | **BLOCKED** | 25 |
+| 3 | The story's next step | **BLOCKED** | 25 |
+| 4 | The story's next step | **BLOCKED** | 25 |
+| 5 | The story's next step | done unaided | 9 |
+| 6 | The story's next step | done unaided | 1 |
+| 7 | The story's next step | done unaided | 2 |
+| 8 | The story's next step | done unaided | skipped over |
+
+### Barriers
+
+#### Barrier 1: step 2, The story's next step
+- The player believed: Walk to it.
+- The player saw: Fruit ahead.
+- Last tries: press v, turn left 90, turn left 90, turn right 180, hold w 3, turn right 90, hold w 3.5, turn right 45, turn right 30, hold w 1
+- Picture: ![barrier 1](../pictures/story-jungle-step2-wish.jpg)
+
+#### Barrier 2: step 3, The story's next step
+- The player believed: Go right around the trunk to the yellow thing.
+- The player saw: Banana plant ahead right, a little yellow thing beside it.
+- Last tries: hold w 1.5, turn left 90, hold w 3, press v, hold w 2, turn right 90, hold w 3, turn right 110, hold w 1.5, hold d 0.6
+- Picture: ![barrier 2](../pictures/story-jungle-step3-wish.jpg)
+
+#### Barrier 3: step 4, The story's next step
+- The player believed: Hop up onto the ledge, then I'm next to the pod.
+- The player saw: Ledge to the left rising to the trunk, little red pod at its top end.
+- Last tries: turn left 50, hold w 2, turn right 45, hold w 2.5, turn left 30, hold w 1.2, hold w+space 0.6, hold s 0.6, hold d 0.6, hold a+space 0.6
+- Picture: ![barrier 3](../pictures/story-jungle-step4-wish.jpg)
