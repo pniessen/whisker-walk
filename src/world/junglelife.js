@@ -412,7 +412,7 @@ export function createMossy(ctx) {
       wobble = clock;
       return effect;
     },
-    /** @param {number} dt @param {number} t @param {{ x: number, y: number, z: number } | null} [catPos] @param {THREE.Camera | null} [camera] @param {{ cuePin?: unknown, job?: { active?: boolean } | null } | null} [session] */
+    /** @param {number} dt @param {number} t @param {{ x: number, y: number, z: number } | null} [catPos] @param {THREE.Camera | null} [camera] @param {{ cuePin?: unknown } | null} [session] */
     update(dt, t, catPos = null, camera = null, session = null) {
       if (disposed) return;
       const step = dt > 0 ? dt : 0;
@@ -446,7 +446,7 @@ export function createMossy(ctx) {
 
       placeRing(t, catPos, session);
       const mango = FR[0], toFetch = !!mango && wanted() === 0 && carrying === null;
-      intro?.update(step, catPos, r.step < M.STEP.met ? { x: mossy.x, y: S.TABLE.y, z: mossy.z } : null, toFetch ? { x: mango.x, y: P.jungleY(mango.x, mango.z) + mango.y, z: mango.z } : null, session?.cuePin || session?.job?.active);
+      intro?.update(step, catPos, r.step < M.STEP.met ? { x: mossy.x, y: S.TABLE.y, z: mossy.z } : null, toFetch ? { x: mango.x, y: P.jungleY(mango.x, mango.z) + mango.y, z: mango.z } : null);
       if (clock - goalAt > 0.5) { goalCur = null; goalAt = clock; }
     },
     dispose() {
