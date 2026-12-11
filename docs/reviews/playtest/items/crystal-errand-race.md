@@ -65,3 +65,27 @@ Player actions: 41.
 - Last tries: hold w 2, wait 2, turn right 90, wait 2, hold d 1, press e, hold s+d 0.5, press v, press e, hold s+a 0.5
 - The judge could not move the game past this step.
 - Picture: ![barrier 1](../pictures/crystal-errand-race-step2.jpg)
+
+## Run 4, 2026-12-11: stuck
+
+Job watched: `crystal-errand-race`. Player: claude-sonnet-5-5 with only the screen, its words and sound captions. The job was NOT finished.
+
+The player's wish: “Zoomies race”.
+
+Player actions: 81. 
+
+### Steps
+
+| Step | What it asks | Result | Actions |
+|---|---|---|---|
+| 1 | Find the trouble: walk up to whoever needs help, so the job starts | done unaided | 1 |
+| 2 | Finish the errand she started | not finished when the session ended | 80 |
+
+### Barriers
+
+#### Barrier 1: step 2, Finish the errand she started
+- The player believed: Slide left of that rock, then go.
+- The player saw: Stopped again, a big rock just right of me.
+- Last tries: hold d 1.8, hold w 1.8, turn left 100, hold a 0.6, hold w 1, turn right 65, hold w 1.2, turn right 14, hold w+space 1.5, hold a 0.5
+- The judge could not move the game past this step.
+- Picture: ![barrier 1](../pictures/crystal-errand-race-step2-wish.jpg)
