@@ -10,23 +10,24 @@
 import * as P from './jungleplan.js';
 import { VISTAS } from './junglebeauty7.js';
 
-const hash = (n) => { let h = (n * 374761393 + 668265263) | 0; h = (h ^ (h >>> 13)) * 1274126177; return ((h ^ (h >>> 16)) >>> 0) / 4294967296; };
-const sm = (u) => { const x = u < 0 ? 0 : u > 1 ? 1 : u; return x * x * (3 - 2 * x); };
+const hash = (/** @type {number} */ n) => { let h = (n * 374761393 + 668265263) | 0; h = (h ^ (h >>> 13)) * 1274126177; return ((h ^ (h >>> 16)) >>> 0) / 4294967296; };
+const sm = (/** @type {number} */ u) => { const x = u < 0 ? 0 : u > 1 ? 1 : u; return x * x * (3 - 2 * x); };
 const TAU = Math.PI * 2;
 const FUNGUS = Object.freeze({ high: 24, low: 16, lite: 9 }); // along four paths
 const PER = Object.freeze({ high: { fl: 5, mo: 4, mi: 3, ow: 3, ba: 3, ge: 5 }, low: { fl: 3, mo: 3, mi: 2, ow: 2, ba: 2, ge: 3 }, lite: { fl: 2, mo: 2, mi: 0, ow: 1, ba: 0, ge: 2 } });
 const PATHS = Object.freeze([[[0, 31], [1.2, 28.5], [-1, 26], [-3.4, 23.4], [-5.6, 21]], [[0.6, -2.4], [-1.5, 2.5], [-0.8, 7], [-3.6, 11], [-5.2, 15.2]], [[-12.4, 17.8], [-17, 14], [-21, 9.5], [-25, 6]], [[-18, -2.4], [-10, -3.6], [-1, -3], [7, -2.6]]]);
 const CLOUDS = Object.freeze([null, [-3.5, 22, 1.6], [-1, -1.5, 1.4]]); // 0 = the cloud that keeps her company
 
-/** The points this pass adds (descriptors, dark by day): the fungus path, fireflies and their trails, moths, mist, owls, bats, shy eyes, windows, the sleeper. */
+/** @typedef {{ kind?: string, k: string, size: number, rgb: number[], x: number, y: number, z: number, i: number, q: number, j: number, tr: number, e: number, l: { x: number, y: number, z: number } }} NightPt one night point's descriptor */
+/** The points this pass adds (descriptors, dark by day): the fungus path, fireflies and their trails, moths, mist, owls, bats, shy eyes, windows, the sleeper. @param {keyof typeof PER} rung @param {{ lanterns: { x: number, y: number, z: number }[], shrubs: { x: number, z: number }[] }} plan */
 export function nightPlan(rung, plan) {
-  const n = PER[rung]; const out = []; const add = (k, o) => out.push({ kind: 'ng', k, size: 0.6, rgb: [1, 1, 1], ...o });
+  const n = PER[rung]; const out = /** @type {NightPt[]} */ ([]); const add = (/** @type {string} */ k, /** @type {Partial<NightPt>} */ o) => out.push(/** @type {NightPt} */ ({ kind: 'ng', k, size: 0.6, rgb: [1, 1, 1], ...o }));
   const f = FUNGUS[rung]; const per = Math.ceil(f / PATHS.length); let c = 0;
   PATHS.forEach((path, pi) => { for (let j = 0; j < per && c < f; j++, c++) { const u = (j + 0.5) / per * (path.length - 1); const a = path[Math.floor(u)]; const b = path[Math.min(path.length - 1, Math.floor(u) + 1)]; const w = u - Math.floor(u); add('fu', { x: a[0] + (b[0] - a[0]) * w + 0.5 * Math.sin(j * 2.3 + pi), z: a[1] + (b[1] - a[1]) * w + 0.5 * Math.cos(j * 1.9), i: c, size: 0.8, rgb: c % 2 ? [0.2, 1, 0.8] : [0.6, 0.4, 1] }); } });
   for (let q = 0; q < (rung === 'lite' ? 2 : 3); q++) for (let j = 0; j < n.fl; j++) for (const tr of [0, 1]) add('fl', { q, j, tr, size: tr ? 0.32 : 0.5, rgb: [0.85, 1, 0.4] });
   for (let i = 0; i < n.mo; i++) add('mo', { l: plan.lanterns[(i * 2) % plan.lanterns.length], i, size: 0.5, rgb: [1, 0.95, 0.8] });
   for (let i = 0; i < n.mi; i++) add('mi', { i, size: 8, rgb: [0.3, 0.5, 1] });
-  const trees = P.scatterTrees().filter((k) => !k.rim && k.top > 5); const taken = [];
+  const trees = P.scatterTrees().filter((k) => !k.rim && k.top > 5); const taken = /** @type {ReturnType<typeof P.scatterTrees>} */ ([]);
   for (let i = 0; i < n.ow; i++) {
     const A = [[-2, 24], [-14, 12], [-22, 6]][i]; const k = trees.filter((q) => !taken.includes(q)).sort((a, b) => Math.hypot(a.x - A[0], a.z - A[1]) - Math.hypot(b.x - A[0], b.z - A[1]))[0]; if (!k) continue; taken.push(k);
     const o = { x: k.x, z: k.z, y: P.jungleY(k.x, k.z) + k.top * 0.7, i }; add('ow', { ...o, size: 1.5, rgb: [0.4, 0.55, 1] }); add('oe', { ...o, e: -1, size: 0.55, rgb: [1, 0.75, 0.25] }); add('oe', { ...o, e: 1, size: 0.55, rgb: [1, 0.75, 0.25] });
@@ -44,11 +45,11 @@ export function nightPlan(rung, plan) {
   return out;
 }
 
-/** One night point at time t, the night n (0..1), the cat c, the owl's hoot { t, i }: fills o { x, y, z, g, size }. Pure; g is 0 by day. */
+/** One night point at time t, the night n (0..1), the cat c, the owl's hoot { t, i }: fills o { x, y, z, g, size }. Pure; g is 0 by day. @param {NightPt} p @param {number} t @param {number} n @param {{ x: number, z: number }} c @param {{ t: number, i: number }} hoot @param {{ x: number, y: number, z: number, g: number, size: number }} o */
 export function nightPoint(p, t, n, c, hoot, o) {
   o.g = 0; o.size = p.size; o.x = 0; o.y = -50; o.z = 0;
   if (n <= 0.01) return o;
-  const gy = (x, z) => P.jungleY(x, z); const k = p.k;
+  const gy = (/** @type {number} */ x, /** @type {number} */ z) => P.jungleY(x, z); const k = p.k;
   if (k === 'fu') { o.x = p.x; o.z = p.z; o.y = gy(p.x, p.z) + 0.12; o.g = 0.7 * n * (0.3 + 0.7 * (0.5 + 0.5 * Math.sin(t * 1.7 - p.i * 0.8))); } // a wave runs down the path
   else if (k === 'fl') {
     const q = CLOUDS[p.q]; const tt = t - p.tr * 0.35; const j = p.j;
@@ -70,10 +71,10 @@ export function nightPoint(p, t, n, c, hoot, o) {
   return o;
 }
 
-/** The moonlit grade, eased by n (0..1): the sun a silver blue and dim, a cool silver sky-fill that rims her back, a deep blue haze and a darker sky. Mutates the lights the place already has. */
+/** The moonlit grade, eased by n (0..1): the sun a silver blue and dim, a cool silver sky-fill that rims her back, a deep blue haze and a darker sky. Mutates the lights the place already has. @param {number} n @param {{ sun?: import('three').DirectionalLight | null, fill?: { color: import('three').Color, groundColor?: import('three').Color, intensity: number } | null, scene: import('three').Scene, fog?: import('three').Fog | null }} rig */
 export function gradeNight(n, { sun, fill, scene, fog }) {
   if (n <= 0.001) return;
-  const mix = (c, r, g, b, w) => { if (!c) return; c.r += (r - c.r) * w; c.g += (g - c.g) * w; c.b += (b - c.b) * w; };
+  const mix = (/** @type {{ r: number, g: number, b: number } | null | undefined} */ c, /** @type {number} */ r, /** @type {number} */ g, /** @type {number} */ b, /** @type {number} */ w) => { if (!c) return; c.r += (r - c.r) * w; c.g += (g - c.g) * w; c.b += (b - c.b) * w; };
   if (sun) { mix(sun.color, 0.62, 0.76, 1, 0.9 * n); sun.intensity *= 1 - 0.7 * n; }
   if (fill) { mix(fill.color, 0.45, 0.6, 1, 0.9 * n); mix(fill.groundColor, 0.08, 0.12, 0.24, 0.8 * n); fill.intensity *= 1 - 0.38 * n; }
   if (typeof scene.environmentIntensity === 'number') scene.environmentIntensity *= 1 - 0.7 * n;

@@ -42,7 +42,7 @@ export function setupProps(areaData, areaId, bdayLife, bdayOn, bdayPerClan, bday
   // built before the ability is ever queried, and hasSkill reads the feat
   // tally off the save, so a player who crosses 40 tip-overs mid-walk gets
   // Big Swat on the very next swat instead of after a reload.
-  const tippables = createTippables(scene, areaData.tippables ?? [], {
+  const tippables = createTippables(scene, /** @type {Parameters<typeof createTippables>[1]} */ (areaData.tippables ?? []), {
     getState: () => progression.state,
     ground,
   });

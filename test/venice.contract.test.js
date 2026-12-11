@@ -172,9 +172,9 @@ describe('Venice: the seams', () => {
       expect(search('?venice=0')).toBeNull();
     } finally { delete (/** @type {any} */ (globalThis)).location; }
   });
-  it('has no save key, no catalog row, no story record (the manifest row says so)', () => {
+  it('has no catalog row and no story record; the save counts its walks (the manifest row says so)', () => {
     const row = JSON.parse(readSource('features/worlds.json')).worlds.find((/** @type {{ id: string }} */ r) => r.id === 'venice');
-    expect(row).toMatchObject({ budget: 'staged', gate: null, flag: null, storyPlace: false, storyRecord: null, walksKey: null, map: null });
+    expect(row).toMatchObject({ budget: 'staged', gate: null, flag: null, storyPlace: false, storyRecord: null, walksKey: 'venice', map: null });
   });
 });
 
