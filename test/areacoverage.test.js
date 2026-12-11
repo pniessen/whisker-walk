@@ -1,5 +1,6 @@
 // A new place must be wired everywhere at once: a walks counter in a fresh save, a loader,
 // an entry module (the build's chunk table), a region, and a couch-play row.
+import { eachRow } from './helpers/eachrow.js';
 import { describe, it, expect } from 'vitest';
 import { existsSync } from 'node:fs';
 import { CATALOG, sanitizeSave } from '../src/progression.js';
@@ -13,8 +14,7 @@ const NO_REGION = new Set(['den']);
 const fresh = sanitizeSave({});
 
 describe('every place is wired everywhere', () => {
-  for (const id of IDS) {
-    it(`${id}`, () => {
+  it('every place has its walks key, loader, entry module, region and couch-play row', () => eachRow(IDS, String, (id) => {
       expect(Object.hasOwn(fresh.walks, id), `${id}: no walks key in a fresh save`).toBe(true);
       expect(typeof AREA_LOADERS[id], `${id}: no AREA_LOADERS entry`).toBe('function');
       const mods = AREA_ENTRY_MODULES[id];
@@ -22,6 +22,5 @@ describe('every place is wired everywhere', () => {
       for (const m of mods) expect(existsSync(new URL('../' + m, import.meta.url)), `${id}: entry module ${m} missing`).toBe(true);
       if (!NO_REGION.has(id)) expect(REGIONS.some((r) => r.members.includes(id)), `${id}: in no region`).toBe(true);
       expect(Object.hasOwn(COOP_READY, id), `${id}: no coop/table.js key`).toBe(true);
-    });
-  }
+    }), 120000);
 });
