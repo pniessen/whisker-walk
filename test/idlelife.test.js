@@ -2,6 +2,8 @@ import { describe, it, expect, vi } from 'vitest';
 import { animateCat } from '../src/cat/animator.js';
 import { buildCat } from '../src/cat/model.js';
 import * as THREE from 'three';
+import { createHash } from 'node:crypto';
+import { readFileSync } from 'node:fs';
 import { SCRATCH } from '../src/cat/sitscratch.js';
 import { IDLE, slotEvent, drift, idleClock, installIdleLife } from '../src/cat/idlelife.js';
 
@@ -375,5 +377,39 @@ describe('the sit-and-scratch (sitscratch.js)', () => {
     sit(hag, mid); sit(hagOff, mid, 'requestPet', true);
     expect(hag.userData.parts.legs[2].rotation.x).toBe(hagOff.userData.parts.legs[2].rotation.x);
     expect(hag.userData.parts.head.rotation.z).toBe(hagOff.userData.parts.head.rotation.z);
+  });
+});
+
+// THE EAR SEAM: the ears have one writer. A head motion publishes an ear share
+// (userData.earShare = { x, y }) and idle life applies earBase + share in every
+// state; with no share, every ear value is what it was before the seam.
+describe('the ear seam (userData.earShare)', () => {
+  const STATES = [['standing', 'follow', 0, false], ['sit', 'requestPet', 0, false], ['nap', 'nap', 0, false], ['walk', 'follow', 1.5, false], ['reduced', 'follow', 0, true]];
+  const hashes = () => Object.fromEntries(STATES.map(([name, state, speed, rm]) => {
+    const cat = twin('tabby'), out = [];
+    for (let f = 0; f < 600; f++) { animateCat(cat, state, f / 30, speed, rm); out.push(...ear(cat)); }
+    return [name, createHash('sha1').update(JSON.stringify(out)).digest('hex')];
+  }));
+  it('with no share, every ear value in every state is exactly what it was (600 frames each)', () => {
+    const want = JSON.parse(readFileSync(new URL('./fixtures/ear-seam-hash.json', import.meta.url), 'utf8'));
+    expect(hashes()).toEqual(want);
+  });
+  it('a share holds the ears at earBase + share, never piling up, and zero puts them back', () => {
+    for (const [name, state, speed, rm] of STATES) {
+      const cat = twin('tabby');
+      animateCat(cat, state, 0, speed, true);
+      const b = { ...cat.userData.earBase };
+      cat.userData.earShare = { x: -0.12, y: 0 };
+      for (let f = 0; f < 120; f++) {
+        animateCat(cat, state, f / 30, speed, rm);
+        const e = ear(cat);
+        if (name === 'walk' || name === 'reduced') { expect(e[0]).toBeCloseTo(b.x - 0.12, 12); expect(e[3]).toBeCloseTo(b.xr - 0.12, 12); expect(e[1]).toBe(b.y); }
+        else expect(Math.abs(e[0] - (b.x - 0.12))).toBeLessThanOrEqual(0.5 * IDLE.ear.flickAmp + 1e-9); // the idle flick rides on top, nothing piles up
+      }
+      cat.userData.earShare.x = 0;
+      animateCat(cat, state, 4.1, speed, true);
+      const e = ear(cat);
+      expect([e[0], e[1], e[3], e[4]]).toEqual([b.x, b.y, b.xr, b.yr]);
+    }
   });
 });
