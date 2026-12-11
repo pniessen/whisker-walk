@@ -62,3 +62,27 @@ Player actions: 40.
 - Last tries: hold w 2, turn left 70, wait 4, turn right 160, hold w+d 0.8, hold w 1.8, press e, wait 4, turn right 130, hold w+d 1.5
 - The judge could not move the game past this step.
 - Picture: ![barrier 1](../pictures/market-bell-step1.jpg)
+
+## Run 4, 2026-12-11: stuck
+
+Job watched: `market-bell`. Player: claude-sonnet-5-5 with only the screen, its words and sound captions. The job was NOT finished.
+
+The player's wish: “the bicycle bell”.
+
+Player actions: 89. 
+
+### Steps
+
+| Step | What it asks | Result | Actions |
+|---|---|---|---|
+| 1 | Find the trouble: walk up to whoever needs help, so the job starts | done unaided | 9 |
+| 2 | Do it | not finished when the session ended | 80 |
+
+### Barriers
+
+#### Barrier 1: step 2, Do it
+- The player believed: Go round it on the left.
+- The player saw: Stuck at the plant stall.
+- Last tries: turn left 45, turn left 10, hold w 1.2, hold d 0.8, hold w 1.5, turn left 75, turn left 50, turn left 19, hold w 3.5, hold a 1
+- The judge could not move the game past this step.
+- Picture: ![barrier 1](../pictures/market-bell-step2-wish.jpg)
