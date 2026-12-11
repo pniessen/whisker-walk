@@ -20,3 +20,24 @@ Player actions: 40.
 - Last tries: hold w 1.8, turn right 90, hold w 1.2, turn right 45, hold w 4, hold shift+w 2.5, turn left 100, turn right 140, turn left 28, hold shift+w 2
 - The judge could not move the game past this step.
 - Picture: ![barrier 1](../pictures/woods-errand-sniff-step1.jpg)
+
+## Run 2, 2026-12-11: stuck
+
+Job watched: `woods-errand-sniff`. Player: claude-sonnet-5-5 with only the screen, its words and sound captions. The job was NOT finished.
+
+Player actions: 40. 
+
+### Steps
+
+| Step | What it asks | Result | Actions |
+|---|---|---|---|
+| 1 | Find the trouble: walk up to whoever needs help, so the job starts | not finished when the session ended | 40 |
+
+### Barriers
+
+#### Barrier 1: step 1, Find the trouble: walk up to whoever needs help, so the job starts
+- The player believed: Follow the prints to the sparkle.
+- The player saw: A gold sparkle ahead-left with a pink thing, a garden gnome, paw prints going to the sparkle.
+- Last tries: hold w 4, hold w 1, hold w 1.2, hold w+d 1, hold w+space 1.5, turn left 12, hold w 4, hold w 4, hold w 2.5, hold w+a 0.5
+- The judge could not move the game past this step.
+- Picture: ![barrier 1](../pictures/woods-errand-sniff-step1.jpg)
