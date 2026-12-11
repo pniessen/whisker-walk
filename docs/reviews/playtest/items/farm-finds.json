@@ -60,6 +60,35 @@
    ],
    "pageErrors": [],
    "error": null
+  },
+  {
+   "n": 3,
+   "date": "2026-12-11",
+   "result": "stuck",
+   "stuck": [
+    0
+   ],
+   "why": "",
+   "done": false,
+   "actions": 40,
+   "steps": [],
+   "barriers": [
+    {
+     "step": 0,
+     "kind": "find",
+     "meant": null,
+     "think": "Go onto it.",
+     "see": "The sparkle is just to my right, with something red under it.",
+     "screen": "WORDS ON THE SCREEN:\n- 576\n- Appletree Farm\n- ○ Knock 3 things over — 1/3\n- Walk up to a pot or a bin. Press E.\n- ○ Visit 2 special places — 0/2\n- ○ Dig up a treasure\n- ✨\n- Something is twinkling! Go and see.\n- ←↑↓→/WASD move · Space jump · E do it · V meow · C photo · Esc pause\n- 🦘\n- 🌊\n- 👃\n- 🐱\n\nSOUNDS SINCE YOUR LAST TURN:\n- (none)",
+     "tries": "hold w 1.2, press e, press e, turn right 30, hold w 1, press e, turn right 90, turn right 22, hold w 1.2, hold d 0.6",
+     "picture": "farm-finds-step1.jpg",
+     "gate": [],
+     "holding": null,
+     "otherJob": null
+    }
+   ],
+   "pageErrors": [],
+   "error": null
   }
  ]
 }
