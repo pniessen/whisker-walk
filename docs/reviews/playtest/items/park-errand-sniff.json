@@ -1,0 +1,34 @@
+{
+ "id": "park-errand-sniff",
+ "runs": [
+  {
+   "n": 1,
+   "date": "2026-12-11",
+   "result": "stuck",
+   "stuck": [
+    0
+   ],
+   "why": "",
+   "done": false,
+   "actions": 40,
+   "steps": [],
+   "barriers": [
+    {
+     "step": 0,
+     "kind": "find",
+     "meant": null,
+     "think": "The sparkle isn't where the pin is. Maybe the pin is to my left.",
+     "see": "7 m. The map pin is just above my cat, toward the N.",
+     "screen": "WORDS ON THE SCREEN:\n- 750\n- City Park\n- Find the lost glasses 👓 7 m\n- ○ Play with a yarn ball\n- The yarn ball is by the fountain bench. Bat it 4 times.\n- ✓ Get a head scratch\n- ○ Say hello to 3 cats — 1/3\n- ←↑↓→/WASD move · Space jump · E do it · V meow · C photo · Esc pause\n- 🦘\n- 🌊\n- 👃\n- 🐱\n\nSOUNDS SINCE YOUR LAST TURN:\n- (none)",
+     "tries": "hold w 4, hold w 4, hold w 3, turn right 135, hold w 3, hold w 2.5, hold w 1.5, hold w+d 0.4, hold w 0.9, turn left 90",
+     "picture": "park-errand-sniff-step1.jpg",
+     "gate": [],
+     "holding": null,
+     "otherJob": null
+    }
+   ],
+   "pageErrors": [],
+   "error": null
+  }
+ ]
+}
