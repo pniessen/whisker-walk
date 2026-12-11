@@ -43,3 +43,25 @@ Player actions: 40.
 - The game was holding another job at the time (one job at a time): story-fair
 - The judge could not move the game past this step.
 - Picture: ![barrier 1](../pictures/fair-errand-lend-step1.jpg)
+
+## Run 3, 2026-12-11: stuck
+
+Job watched: `fair-errand-lend`. Player: claude-sonnet-5-5 with only the screen, its words and sound captions. The job was NOT finished.
+
+Player actions: 45. 
+
+### Steps
+
+| Step | What it asks | Result | Actions |
+|---|---|---|---|
+| 1 | Find the trouble: walk up to whoever needs help, so the job starts | done unaided | 5 |
+| 2 | Finish the errand she started | not finished when the session ended | 40 |
+
+### Barriers
+
+#### Barrier 1: step 2, Finish the errand she started
+- The player believed: The game said follow the paw prints. Maybe they lead to the parcel's owner.
+- The player saw: Light blue paw prints go on ahead past me, toward the black cat.
+- Last tries: hold w 1.3, turn right 130, hold w 1.5, turn right 30, hold w 1.7, hold w 1.1, press v, wait 3, press escape, hold w 3
+- The judge could not move the game past this step.
+- Picture: ![barrier 1](../pictures/fair-errand-lend-step2.jpg)
