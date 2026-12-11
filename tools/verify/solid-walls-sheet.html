@@ -1,0 +1,35 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<title>Solid walls: before and after</title>
+<!-- Lays solid-walls.html's pictures side by side. Save them under tools/verify/solid-walls-{before,after}/<place>/ first,
+     then __shot('lighthouse' | 'docks' | 'walls'). -->
+<style>body { margin: 0; background: #222; color: #fff; font: 16px system-ui, sans-serif; } .row { display: flex; gap: 6px; margin-bottom: 6px; } .row img { width: 477px; height: 268px; } h3 { margin: 4px 6px; font-size: 15px; }</style>
+</head>
+<body>
+<script type="module">
+  const SHEETS = {
+    lighthouse: ['lighthouse/lamp-lens', 'lighthouse/lamp-room', 'lighthouse/porch', 'lighthouse/cottage-corner'],
+    docks: ['docks/shed-outside', 'docks/shed-doorway', 'docks/shed-corner', 'docks/warehouse-corner'],
+    walls: ['roofs/alley-wall', 'roofs/alley-wall-head-on', 'roofs/garden-wall', 'farm/barn-corner'],
+  };
+  window.__shot = async (name) => {
+    document.body.textContent = '';
+    for (const shot of SHEETS[name]) {
+      const h = document.createElement('h3'); h.textContent = `${shot}: before (left), after (right)`;
+      const row = document.createElement('div'); row.className = 'row';
+      for (const when of ['before', 'after']) {
+        const img = document.createElement('img');
+        img.src = `solid-walls-${when}/${shot}.png`;
+        row.append(img);
+        await img.decode();
+      }
+      document.body.append(h, row);
+    }
+    return name;
+  };
+  window.__ready = true;
+</script>
+</body>
+</html>
