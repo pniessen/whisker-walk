@@ -12,7 +12,9 @@ import { neutralise, inlineWalkParts } from './helpers/readsrc.js';
 
 stubCanvasDocument();
 
-const { build } = await import('../src/world/farm.js');
+const { build, FARMHOUSE_SMOKE_AT } = await import('../src/world/farm.js');
+const { FARM_SMOKE, farmPuffAt } = await import('../src/world/farmsmoke.js');
+const { WIND_DIR } = await import('../src/render/grass.js');
 const { createTreeFade, findFadeOccluders } = await import('../src/treefade.js');
 const L = await import('../src/farmlife.js');
 const { createFarmAnimals, NO_FARM, SIZE, FARM_ANIMAL_TYPES, COW_LOOK, GOAT_LOOK, DOG_LOOK } = await import('../src/farmanimals.js');
@@ -1123,5 +1125,85 @@ describe('"The Dad Show" painted board', () => {
     expect(off.regions).toEqual([]);
     expect(off.colliders).toBe(on.colliders);
     expect([on.meshes - off.meshes, on.triangles - off.triangles]).toEqual([2, 14]); // what the sign costs to draw, exactly
+  });
+});
+
+describe('FRM-4: smoke curls from the farmhouse chimney (world/farmsmoke.js)', () => {
+  const make = (opts = {}) => {
+    const scene = new THREE.Scene();
+    const area = build(scene, {});
+    const before = new Set();
+    scene.traverse((o) => { if (o.isMesh) before.add(o); });
+    const life = area.life({ scene, ...opts });
+    const added = [];
+    scene.traverse((o) => { if (o.isMesh && !before.has(o)) added.push(o); });
+    return { scene, area, life, added };
+  };
+  const triangles = (m) => ((m.geometry.index ? m.geometry.index.count : m.geometry.attributes.position.count) / 3) * m.count;
+  const matrices = (m) => [...m.instanceMatrix.array];
+
+  it('adds one mesh of at most 200 triangles, casts no shadow, adds no collider, and goes with the life', () => {
+    const { scene, area, life, added } = make();
+    expect(added.map((m) => m.name)).toEqual(['farmSmoke']);
+    expect(added[0].isInstancedMesh).toBe(true);
+    expect(added[0].castShadow).toBe(false);
+    expect(triangles(added[0])).toBeLessThanOrEqual(200);
+    expect(area.colliders).toEqual(build(new THREE.Scene(), {}).colliders);
+    life.dispose();
+    expect(scene.getObjectByName('farmSmoke')).toBeUndefined();
+  });
+
+  it('sits over the chimney: born on the cap in the world, rising and drifting downwind', () => {
+    const { scene, added } = make();
+    scene.updateMatrixWorld(true);
+    const cap = scene.getObjectByName('farmhouse').localToWorld(new THREE.Vector3(1.2, 4.95, -0.8));
+    const pot = FARMHOUSE_SMOKE_AT;
+    expect(Math.hypot(pot.x - cap.x, pot.z - cap.z)).toBeLessThan(0.02);
+    expect(pot.y).toBeGreaterThan(cap.y);
+    const m = matrices(added[0]);
+    for (let k = 0; k < added[0].count; k++) {
+      const [x, y, z] = m.slice(k * 16 + 12, k * 16 + 15);
+      expect(y).toBeGreaterThanOrEqual(pot.y - 1e-4);
+      expect(y).toBeLessThan(pot.y + FARM_SMOKE.rise * FARM_SMOKE.life + 1e-4);
+      expect(Math.hypot(x - pot.x, z - pot.z)).toBeLessThan(FARM_SMOKE.drift * FARM_SMOKE.life + 0.2);
+    }
+    const old = farmPuffAt(pot, 0, FARM_SMOKE.puffs, FARM_SMOKE.life * 0.8);
+    expect((old.x - pot.x) * WIND_DIR[0] + (old.z - pot.z) * WIND_DIR[1]).toBeGreaterThan(1);
+  });
+
+  it('moves from frame to frame, writing into the same buffers', () => {
+    const { life, added: [m] } = make();
+    const e = m.instanceMatrix.array, fade = m.geometry.attributes.aFade.array;
+    const was = matrices(m);
+    life.update(DT, 3);
+    expect(matrices(m)).not.toEqual(was);
+    expect(m.instanceMatrix.array).toBe(e);
+    expect(m.geometry.attributes.aFade.array).toBe(fade);
+    const out = {};
+    expect(farmPuffAt(FARMHOUSE_SMOKE_AT, 1, 7, 2, out)).toBe(out); // one record, filled again
+  });
+
+  it('is held still under reduced motion', () => {
+    const { life, added: [m] } = make({ reducedMotion: true });
+    const was = matrices(m);
+    life.update(DT, 3);
+    expect(matrices(m)).toEqual(was);
+  });
+
+  it('draws fewer puffs on the low tier and none on the lite one', () => {
+    expect(make({ tier: { name: 'high' } }).added[0].count).toBe(FARM_SMOKE.puffs);
+    const low = make({ tier: { name: 'low' } }).added[0].count;
+    expect(low).toBe(FARM_SMOKE.lowPuffs);
+    expect(low).toBeLessThan(FARM_SMOKE.puffs);
+    const lite = make({ tier: { name: 'lite', shadows: false } });
+    expect(lite.added).toEqual([]);
+    expect(() => { lite.life.update(DT, 1); lite.life.dispose(); }).not.toThrow();
+  });
+
+  it('is thin by day, and thicker and warmer at dusk', () => {
+    const day = make().added[0].material, dusk = make({ dusk: true }).added[0].material;
+    expect(day.opacity).toBeLessThan(dusk.opacity);
+    const warmth = (mat) => mat.color.r - mat.color.b + (mat.emissive.r - mat.emissive.b);
+    expect(warmth(dusk)).toBeGreaterThan(warmth(day));
   });
 });
