@@ -407,6 +407,95 @@
    ],
    "pageErrors": [],
    "error": null
+  },
+  {
+   "n": 5,
+   "date": "2026-12-11",
+   "wish": "the diver's camera",
+   "result": "stuck",
+   "stuck": [
+    0,
+    1,
+    3
+   ],
+   "why": "",
+   "done": false,
+   "actions": 150,
+   "steps": [
+    {
+     "step": 0,
+     "kind": "find",
+     "result": "blocked",
+     "actions": 60
+    },
+    {
+     "step": 1,
+     "kind": "listen",
+     "result": "blocked",
+     "actions": 25
+    },
+    {
+     "step": 2,
+     "kind": "sneak",
+     "result": "confused",
+     "actions": 17
+    },
+    {
+     "step": 3,
+     "kind": "carry",
+     "result": "blocked",
+     "actions": 25
+    },
+    {
+     "step": 4,
+     "kind": "carry",
+     "result": "confused",
+     "actions": 20
+    }
+   ],
+   "barriers": [
+    {
+     "step": 0,
+     "kind": "find",
+     "meant": null,
+     "think": "That wall with lights could be the control room panel!",
+     "see": "A stool blocks me. On the right is a dark wall with many little lights and knobs.",
+     "screen": "WORDS ON THE SCREEN:\n- 585\n- The Reef\n- ○ Pick up 2 treasures — 0/2\n- Find something shiny. Press E.\n- ○ Play with a yarn ball\n- ○ Visit 2 special places — 0/2\n- Watch the housewarming again\n- ←↑↓→/WASD move · Space jump · E do it · V meow · C photo · Esc pause\n- Carry the fuse to the panel in the control room.\n- 🦘\n- 🌊\n- 👃\n- 🐱\n\nSOUNDS SINCE YOUR LAST TURN:\n- a soft chime (faint, to your right)",
+     "tries": "hold w+d 1.2, hold w 2, turn left 20, hold w 1, turn left 75, hold a 1.2, hold w+a 1.2, turn left 60, hold w 1.5, hold d 1",
+     "picture": "reef-camera-step1-wish.jpg",
+     "gate": [],
+     "holding": null,
+     "otherJob": null
+    },
+    {
+     "step": 1,
+     "kind": "listen",
+     "meant": "Swim to the flashing light by the rocks.",
+     "think": "I should walk right over the camera.",
+     "see": "The little camera lies just to the right of my cat, inside the light beam.",
+     "screen": "WORDS ON THE SCREEN:\n- 608\n- The Reef\n- Something is flashing by the octopus. It looks like a diver's camera!\n- Swim to the flashing light by the rocks.\n- ○\n- ○\n- ○\n- ○\n- ○\n- Watch the housewarming again\n- ←↑↓→/WASD swim · hold Space to float up · E do it · V meow · C photo · Esc pause\n- 🦘\n- 🌊\n- 👃\n- 🐱\n\nSOUNDS SINCE YOUR LAST TURN:\n- a whisker ping (×3)\n- a soft chime (close, ahead or behind)",
+     "tries": "hold a+s 0.8, turn right 90, press e, wait 4, hold w+a 0.4, hold d+s 0.3, press e, wait 4, hold a 0.5, hold d 0.4",
+     "picture": "reef-camera-step2-wish.jpg",
+     "gate": [],
+     "holding": null,
+     "otherJob": null
+    },
+    {
+     "step": 3,
+     "kind": "carry",
+     "meant": "{Act} to pick up the glass. Take it to the octopus.",
+     "think": "I keep getting my direction wrong. Turn right around and swim the other way.",
+     "see": "The pin is to my left (west) on the map, and I just swam east.",
+     "screen": "WORDS ON THE SCREEN:\n- 625\n- The Reef\n- Something is flashing by the octopus. It looks like a diver's camera!\n- Press E to pick up the glass. Take it to the octopus.\n- 📸\n- 🤫\n- ○\n- ○\n- ○\n- Ride the seal\n- ←↑↓→/WASD swim · hold Space to float up · E do it · V meow · C photo · Esc pause\n- 🦘\n- 🌊\n- 👃\n- 🐱\n\nSOUNDS SINCE YOUR LAST TURN:\n- (none)",
+     "tries": "hold w 4, turn left 50, hold w 1.5, turn left 175, hold w 2, press e, hold w 1.5, turn right 180, hold w 3, turn right 180",
+     "picture": "reef-camera-step4-wish.jpg",
+     "gate": [],
+     "holding": "reef-glass",
+     "otherJob": null
+    }
+   ],
+   "pageErrors": [],
+   "error": null
   }
  ]
 }

@@ -178,3 +178,45 @@ Player actions: 144.
 - Last tries: turn right 150, hold w+space 2, hold space 4, hold d+space 1.5, hold a+space 0.9, hold space 4, hold space 4, hold w+space 0.5, hold w+a+space 0.4, hold space 3
 - The cat was carrying: reef-camera
 - Picture: ![barrier 4](../pictures/reef-camera-step6-wish.jpg)
+
+## Run 5, 2026-12-11: stuck
+
+Job watched: `reef-camera`. Player: claude-sonnet-5-5 with only the screen, its words and sound captions. The job was NOT finished.
+
+The player's wish: “the diver's camera”.
+
+Player actions: 150. 
+
+### Steps
+
+| Step | What it asks | Result | Actions |
+|---|---|---|---|
+| 1 | Find the trouble: walk up to whoever needs help, so the job starts | **BLOCKED** | 60 |
+| 2 | Go to the one who is calling or showing something. Meant: “Swim to the flashing light by the rocks.” | **BLOCKED** | 25 |
+| 3 | Creep past without being seen. Meant: “Sneak slowly round to the side of the octopus.” | done after confusion | 17 |
+| 4 | Pick the thing up, or take it where it belongs. Meant: “{Act} to pick up the glass. Take it to the octopus.” | **BLOCKED** | 25 |
+| 5 | Pick the thing up, or take it where it belongs. Meant: “Go to the camera and {act} to pick it up.” | done after confusion | 20 |
+| 6 | Get up to it | not finished when the session ended | 3 |
+
+### Barriers
+
+#### Barrier 1: step 1, Find the trouble: walk up to whoever needs help, so the job starts
+- The player believed: That wall with lights could be the control room panel!
+- The player saw: A stool blocks me. On the right is a dark wall with many little lights and knobs.
+- Last tries: hold w+d 1.2, hold w 2, turn left 20, hold w 1, turn left 75, hold a 1.2, hold w+a 1.2, turn left 60, hold w 1.5, hold d 1
+- Picture: ![barrier 1](../pictures/reef-camera-step1-wish.jpg)
+
+#### Barrier 2: step 2, Go to the one who is calling or showing something
+- The game means the child to think: “Swim to the flashing light by the rocks.”
+- The player believed: I should walk right over the camera.
+- The player saw: The little camera lies just to the right of my cat, inside the light beam.
+- Last tries: hold a+s 0.8, turn right 90, press e, wait 4, hold w+a 0.4, hold d+s 0.3, press e, wait 4, hold a 0.5, hold d 0.4
+- Picture: ![barrier 2](../pictures/reef-camera-step2-wish.jpg)
+
+#### Barrier 3: step 4, Pick the thing up, or take it where it belongs
+- The game means the child to think: “{Act} to pick up the glass. Take it to the octopus.”
+- The player believed: I keep getting my direction wrong. Turn right around and swim the other way.
+- The player saw: The pin is to my left (west) on the map, and I just swam east.
+- Last tries: hold w 4, turn left 50, hold w 1.5, turn left 175, hold w 2, press e, hold w 1.5, turn right 180, hold w 3, turn right 180
+- The cat was carrying: reef-glass
+- Picture: ![barrier 3](../pictures/reef-camera-step4-wish.jpg)
