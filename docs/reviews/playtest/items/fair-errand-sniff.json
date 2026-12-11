@@ -60,6 +60,35 @@
    ],
    "pageErrors": [],
    "error": null
+  },
+  {
+   "n": 3,
+   "date": "2026-12-11",
+   "result": "stuck",
+   "stuck": [
+    0
+   ],
+   "why": "",
+   "done": false,
+   "actions": 40,
+   "steps": [],
+   "barriers": [
+    {
+     "step": 0,
+     "kind": "find",
+     "meant": null,
+     "think": "Keep going.",
+     "see": "Ginger cat ahead.",
+     "screen": "WORDS ON THE SCREEN:\n- 614\n- The Fairground\n- ○ Take 2 photos — 0/2\n- Press C. Point at an animal. Click.\n- ○ Sit in a box\n- ○ Say hello to 3 cats — 2/3\n- ←↑↓→/WASD move · Space jump · E do it · V meow · C photo · Esc pause\n- 🦘\n- 🌊\n- 👃\n- 🐱\n\nSOUNDS SINCE YOUR LAST TURN:\n- (none)",
+     "tries": "hold w 1.8, turn left 45, hold w 1, turn left 80, turn left 32, hold w 1.7, hold w 1.3, hold w 4, hold w+d 0.6, hold w 1.3",
+     "picture": "fair-errand-sniff-step1.jpg",
+     "gate": [],
+     "holding": null,
+     "otherJob": null
+    }
+   ],
+   "pageErrors": [],
+   "error": null
   }
  ]
 }
