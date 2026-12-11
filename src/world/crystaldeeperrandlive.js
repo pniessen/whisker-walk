@@ -198,7 +198,7 @@ export function createDeepErrand(ctx) {
       return t.kind;
     },
     // a partner finished the errand of the day (wd-errand): this cat is paid too, once
-    /** @param {unknown} ev */
+    /** @param {Parameters<typeof E.isJobEvent>[0]} ev */
     credit(ev) { return E.isJobEvent(ev) && complete(true) ? 'errand' : null; },
     /** @param {{ g?: { kind: string } } | null} prev */
     goalFor(prev, errand = /** @type {{ eligible?: boolean, done?: boolean } | null} */ (null)) {

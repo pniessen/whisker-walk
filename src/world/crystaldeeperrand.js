@@ -34,7 +34,7 @@ function hash01(/** @type {number} */ x, /** @type {number} */ z, /** @type {num
   const h = Math.sin(x * 12.9898 + z * 78.233 + salt * 37.719) * 43758.5453;
   return h - Math.floor(h);
 }
-const keyOf = (/** @type {number | null | undefined} */ roomSeed, /** @type {number} */ visits) => {
+const keyOf = (/** @type {unknown} */ roomSeed, /** @type {number} */ visits) => {
   const solo = roomSeed === undefined || roomSeed === null;
   const a = solo ? Number(visits) || 0 : Number(roomSeed) % 9973;
   const b = solo ? 5 : (Number(roomSeed) >>> 4) % 7919;
@@ -51,7 +51,7 @@ export const PRISM_COUNT = 3;
 
 // planDeepErrand(roomSeed, visits) -> { kind, spot, tune, faces }. Pure. `spot` (0..5) is the place of the moss pad and Tink"s hiding nook; `tune` is three bars (no bar twice in a row); `faces` the day"s prism faces
 // (never the way the stands begin, so there is always something to turn).
-export function planDeepErrand(/** @type {number | null | undefined} */ roomSeed, visits = 0) {
+export function planDeepErrand(/** @type {unknown} */ roomSeed, visits = 0) {
   const [a, b] = keyOf(roomSeed, visits);
   const tune = /** @type {number[]} */ ([]);
   for (let n = 0; n < TUNE_LEN; n++) {
