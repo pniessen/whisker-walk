@@ -27,7 +27,7 @@ export function createReefDiversLive(kit, { scene, Vec3, reducedMotion = false, 
   const sharkSpot = spot('rfwhaleshark', phrase('reef.life.whaleshark'), V.SHARK.range);
 
   const diverSoup = new Soup(24000); const sharkSoup = new Soup(24000); const shipSoup = new Soup(24000);
-  const pose = { swing: reducedMotion ? 0 : 1 }; const sp = {};
+  /** @type {{ swing: number, wave: number, x: number, y: number, z: number }} */ const pose = { swing: reducedMotion ? 0 : 1, wave: 0, x: 0, y: 0, z: 0 }; const sp = {}; // (diverPose fills it)
   const waves = divers.map(() => 0); let lastWaves = /** @type {number[] | null} */ (null);
   let clock = 0; let frame = 0; let told = false;
   let cat = /** @type {{ x: number, z: number } | null} */ (null);
@@ -35,9 +35,13 @@ export function createReefDiversLive(kit, { scene, Vec3, reducedMotion = false, 
   const drawDivers = () => {
     diverSoup.begin();
     // a place job (reefstorylife.js) may hold the two drifting divers hovering over one spot ({ x, z, level }: metres over the seabed), the second a little aside and higher
-    const pin = scene.userData.reefJob?.diver;
-    divers.forEach((d, i) => { V.diverPose(pin && d.kind === 'drift' ? { ...d, kind: 'hover', x: pin.x + d.id * 1.6, z: pin.z + d.id * 0.7, y: reefY(pin.x + d.id * 1.6, pin.z + d.id * 0.7) + pin.level + d.id * 0.4, face: Math.PI } : d, reducedMotion ? 0 : clock, cat, pose); waves[i] = pose.wave; drawDiver(diverSoup, pose); diverSpots[i].pos.set(pose.x, pose.y, pose.z); });
+    const pin = scene.userData.reefJob?.diver; // (pin.size: drawn that much bigger; pin.wave: both raise a hand)
+    divers.forEach((d, i) => { const from = diverSoup.k; const held = !!pin && d.kind === 'drift'; V.diverPose(pin && d.kind === 'drift' ? { ...d, kind: 'hover', x: pin.x + d.id * 1.6, z: pin.z + d.id * 0.7, y: reefY(pin.x + d.id * 1.6, pin.z + d.id * 0.7) + pin.level + d.id * 0.4, face: Math.PI } : d, reducedMotion ? 0 : clock, cat, pose); if (held && pin.wave) pose.wave = pin.wave; waves[i] = pose.wave; drawDiver(diverSoup, pose); if (held && pin.size) grow(diverSoup, from, pose, pin.size); diverSpots[i].pos.set(pose.x, pose.y, pose.z); });
   };
+  // the vertices written since `from`, `k` times as far from the diver's middle (the same triangles, a bigger diver)
+  const grow = (/** @type {{ p: Float32Array, k: number }} */ soup, /** @type {number} */ from, /** @type {{ x: number, y: number, z: number }} */ at, /** @type {number} */ k) => { const p = soup.p; for (let v = from * 3; v < soup.k * 3; v += 3) { p[v] = at.x + (p[v] - at.x) * k; p[v + 1] = at.y + (p[v + 1] - at.y) * k; p[v + 2] = at.z + (p[v + 2] - at.z) * k; } };
+  const pinKey = () => { const q = scene.userData.reefJob?.diver; return q ? `${q.x},${q.z},${q.size},${q.wave}` : ''; };
+  let lastPin = '';
   const drawSharkNow = () => {
     sharkSoup.begin();
     V.sharkPose(reducedMotion ? V.SHARK_STILL : clock, sp);
@@ -64,7 +68,8 @@ export function createReefDiversLive(kit, { scene, Vec3, reducedMotion = false, 
       void t;
       if (reducedMotion) { // one picture; only a diver's raised hand follows her
         drawDivers();
-        if (waves.some((w, i) => Math.abs(w - /** @type {number[]} */ (lastWaves)[i]) > 0.03)) { lastWaves = waves.slice(); commit(0); }
+        const key = pinKey(); // (a job moving or growing them is drawn too)
+        if (key !== lastPin || waves.some((w, i) => Math.abs(w - /** @type {number[]} */ (lastWaves)[i]) > 0.03)) { lastPin = key; lastWaves = waves.slice(); commit(0); }
         return;
       }
       if (rung !== 'high' && (frame++ & 1)) return; // (the low rungs draw every other frame)
