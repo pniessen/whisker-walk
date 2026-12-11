@@ -634,6 +634,42 @@ describe('the lids', () => {
     animateCat(cat, 'follow', 2, 1.5, false);
     expect(eyeOpen(cat)).toBe(1);
   });
+  it('the lid seam: a hook writing userData.lidLift moves the eyes and pupils once, where a direct scale write is overwritten', () => {
+    const cat = buildCat('tabby');
+    const { eyes, pupils } = cat.userData.parts.head.userData.eyes;
+    animateCat(cat, 'follow', 2, 1.5, false);
+    eyes[0].scale.y *= 0.2; // the old way: lost the same frame
+    animateCat(cat, 'follow', 2, 1.5, false);
+    expect(eyeOpen(cat)).toBe(1);
+    cat.userData.lidLift = -0.5;
+    animateCat(cat, 'follow', 2, 1.5, false);
+    expect(eyeOpen(cat)).toBeCloseTo(0.5, 9);
+    expect(pupils[0].scale.y / pupils[0].userData.lidScale.y).toBeCloseTo(0.5, 9);
+    expect(cat.userData.lidLift).toBe(0);
+    animateCat(cat, 'follow', 2, 1.5, false);
+    expect(eyeOpen(cat)).toBe(1);
+    cat.userData.lidLift = -5; // never below the shut floor
+    animateCat(cat, 'follow', 2, 1.5, false);
+    expect(eyeOpen(cat)).toBeCloseTo(0.06, 9);
+  });
+  it('the lid seam: lifts half way from a blink, never opens a sleeper, and 0 or unset changes nothing', () => {
+    const cat = buildCat('tabby');
+    cat.userData.lidLift = 0.5;
+    animateCat(cat, 'follow', 0.08, 1.5, false); // mid-blink: open 0
+    expect(eyeOpen(cat)).toBeCloseTo(0.5, 9);
+    cat.userData.lidLift = 1;
+    animateCat(cat, 'nap', 1, 0, false);
+    expect(eyeOpen(cat)).toBeCloseTo(0.06, 9);
+    const a = buildCat('tabby'), b = buildCat('tabby');
+    b.userData.lidLift = 0;
+    for (const st of ['nap', 'follow', 'perch', 'requestPet', 'cross', 'scared', 'stalk', 'pounce']) {
+      for (let t = 0; t < 60; t += 0.25) {
+        animateCat(a, st, t, 1.5, false); animateCat(b, st, t, 1.5, false);
+        const sa = a.userData.parts.head.userData.eyes, sb = b.userData.parts.head.userData.eyes;
+        ['eyes', 'pupils', 'shines'].forEach((k) => sa[k].forEach((m, i) => expect(m.scale.toArray()).toEqual(sb[k][i].scale.toArray())));
+      }
+    }
+  });
 });
 
 // Cat motion: the startled cat flinches, crouches and trembles (cat/scaredease.js). Look only.
