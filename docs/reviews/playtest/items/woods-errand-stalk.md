@@ -1,0 +1,23 @@
+# woods-errand-stalk: errand: stalk (woods)
+
+## Run 1, 2026-12-11: stuck
+
+Job watched: `woods-errand-stalk`. Player: claude-sonnet-5-5 with only the screen, its words and sound captions. The job was NOT finished.
+
+Player actions: 65. 
+
+### Steps
+
+| Step | What it asks | Result | Actions |
+|---|---|---|---|
+| 1 | Find the trouble: walk up to whoever needs help, so the job starts | done after confusion | 25 |
+| 2 | Finish the errand she started | not finished when the session ended | 40 |
+
+### Barriers
+
+#### Barrier 1: step 2, Finish the errand she started
+- The player believed: Third hello.
+- The player saw: A cat ahead-left past the tree.
+- Last tries: turn left 15, hold w 3.5, turn right 38, hold w 1.1, hold s 0.6, press e, turn left 60, turn left 6, hold w 2, turn left 14
+- The judge could not move the game past this step.
+- Picture: ![barrier 1](../pictures/woods-errand-stalk-step2.jpg)
