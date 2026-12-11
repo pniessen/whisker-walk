@@ -65,6 +65,35 @@
    ],
    "pageErrors": [],
    "error": null
+  },
+  {
+   "n": 3,
+   "date": "2026-12-11",
+   "result": "stuck",
+   "stuck": [
+    0
+   ],
+   "why": "",
+   "done": false,
+   "actions": 40,
+   "steps": [],
+   "barriers": [
+    {
+     "step": 0,
+     "kind": "find",
+     "meant": null,
+     "think": "Go down into the light.",
+     "see": "At the roof edge. The light spot is just ahead to the right, on the ground.",
+     "screen": "WORDS ON THE SCREEN:\n- 539\n- The Rooftops\n- ✓ Play with a yarn ball\n- ○ Spot 4 animals — 3/4\n- Walk near a bird, a mouse or a squirrel.\n- ○ Dig up a treasure\n- ←↑↓→/WASD move · Space jump · E do it · V meow · C photo · Esc pause\n- 🦘\n- 🌊\n- 👃\n- 🐱\n\nSOUNDS SINCE YOUR LAST TURN:\n- (none)",
+     "tries": "hold a 1.1, press e, hold d 0.5, press e, hold w 1.5, hold s 0.8, hold w+d 0.6, hold w 2.5, hold w+d 1.8, hold w+d 1.3",
+     "picture": "roofs-errand-hop-step1.jpg",
+     "gate": [],
+     "holding": null,
+     "otherJob": null
+    }
+   ],
+   "pageErrors": [],
+   "error": null
   }
  ]
 }
