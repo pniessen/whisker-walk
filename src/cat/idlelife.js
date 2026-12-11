@@ -190,7 +190,7 @@ export function idleLife(cat, state, t, moveSpeed, reducedMotion) {
   const look = ud.headLife?.w > 0.01 ? 0 : glance(parts.head.userData.eyes, seed, t, w); // not while her head looks at something (headlife.js)
   ears(ud, parts, seed, t, w, look);
   if (!(ud.headLife?.w > 0.01)) sneeze(cat, parts, seed, t, w); // nor while her head looks at something
-  tail(parts.tailPivots, seed, t, w, standing);
+  tail(parts.tailPivots, seed, t, w * (1 - (ud.tailTap?.w ?? 0)), standing); // eased out while the tail taps the ground (tailtap.js)
   if (!standing && !(ud.headLife?.w > 0.01)) scratch(cat, seed, t, w); // nor while her head looks at something
   if (standing) for (const leg of parts.legs) leg.rotation.z += IDLE.shift.lean * w * drift(seed, CH.shift, IDLE.shift.every, t);
 }

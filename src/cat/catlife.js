@@ -9,6 +9,7 @@ import { purrFlutter } from './purrflutter.js';
 import { installIdleLife } from './idlelife.js';
 import { headLife } from './headlife.js';
 import { tailLife } from './taillife.js';
+import { tailTap } from './tailtap.js';
 import { askPet } from './askpet.js';
 import { whiskerLife } from './whiskerlife.js';
 import { swimLook } from './swimpose.js';
@@ -21,6 +22,7 @@ export function bodyLook(cat, state, t, moveSpeed, reducedMotion) {
   swimLook(cat, state, t, moveSpeed, reducedMotion); // before the tail's mood, which blends what it is given
   headLife(cat, state, t, moveSpeed, reducedMotion); // first: whom she looks at says whether the tail greets
   tailLife(cat, state, t, moveSpeed, reducedMotion);
+  tailTap(cat, state, t, moveSpeed, reducedMotion); // a cat that has waited a while taps the ground with her tail tip (cat/tailtap.js)
   askPet(cat, state, t, reducedMotion); // the sitting cat that asks to be petted tilts her head and lifts a paw (cat/askpet.js)
   whiskerLife(cat, state, t, reducedMotion); // the whiskers fan forward to sniff and stalk, lie back when scared (cat/whiskerlife.js)
   kneadLook(cat, state, t, reducedMotion); // a cat just lain down for a nap makes biscuits first (cat/knead.js)
