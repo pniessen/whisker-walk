@@ -38,6 +38,7 @@ export const VIBRATE_PATTERNS = Object.freeze({
 
 // When two arrive in the same moment (a treasure that completes a goal pays
 // both in one call), the stronger one plays.
+/** @type {Readonly<Record<string, number>>} */
 const PRIORITY = Object.freeze({ tap: 1, double: 2, hit: 3, success: 4 });
 
 export const MIN_GAP_MS = 80;     // at most one haptic this often, unless a stronger one follows
@@ -53,7 +54,7 @@ export function pickOutput({ bridge = null, deviceHaptics = false, vibrate = nul
 
 // Whether anything can buzz here at all: the Vibration switch is only shown
 // when it is true, so nobody is offered a switch that does nothing.
-export function hapticsAvailable(opts) {
+export function hapticsAvailable(/** @type {{ bridge?: { postMessage?: unknown } | null, deviceHaptics?: boolean, vibrate?: unknown } | undefined} */ opts) {
   return pickOutput(opts) !== 'none';
 }
 
@@ -65,8 +66,8 @@ const BY_DISCOVERY = Object.freeze({
   goal: 'success', jackpot: 'success', duogoal: 'success', legend: 'success',
   errand: 'success',
 });
-export function hapticForDiscovery(type) {
-  return typeof type === 'string' && Object.hasOwn(BY_DISCOVERY, type) ? BY_DISCOVERY[type] : null;
+export function hapticForDiscovery(/** @type {unknown} */ type) {
+  return typeof type === 'string' && Object.hasOwn(BY_DISCOVERY, type) ? BY_DISCOVERY[/** @type {keyof typeof BY_DISCOVERY} */ (type)] : null;
 }
 
 export function createHaptics({
@@ -74,22 +75,25 @@ export function createHaptics({
   deviceHaptics = false,
   vibrate = null,
   now = () => Date.now(),
-  setInterval: startTimer = (fn, ms) => globalThis.setInterval(fn, ms),
-  clearInterval: stopTimer = (id) => globalThis.clearInterval(id),
+  setInterval: startTimer = (/** @type {() => void} */ fn, /** @type {number} */ ms) => globalThis.setInterval(fn, ms),
+  clearInterval: stopTimer = (/** @type {ReturnType<typeof setInterval>} */ id) => globalThis.clearInterval(id),
   // Runs once the current burst of events has been handed in, so the
   // strongest of a same-moment pair is the one played.
-  defer = (fn) => queueMicrotask(fn),
+  defer = (/** @type {() => void} */ fn) => queueMicrotask(fn),
   enabled = true,
 } = /** @type {any} */ ({})) {
   const output = pickOutput({ bridge, deviceHaptics, vibrate });
   let on = enabled !== false;
+  /** @type {string | null} */
   let pending = null;
   let lastAt = -Infinity;
+  /** @type {string | null} */
   let lastKind = null;
+  /** @type {ReturnType<typeof setInterval> | null} */
   let purrTimer = null;
   let purrUntil = 0;
 
-  function send(word) {
+  function send(/** @type {keyof typeof BRIDGE_MESSAGES} */ word) {
     try {
       if (output === 'bridge') bridge.postMessage(BRIDGE_MESSAGES[word]);
       else if (output === 'vibrate') vibrate(VIBRATE_PATTERNS[word]);
@@ -106,11 +110,11 @@ export function createHaptics({
     if (lastKind && t - lastAt < MIN_GAP_MS && PRIORITY[kind] <= PRIORITY[lastKind]) return;
     lastAt = t;
     lastKind = kind;
-    send(kind);
+    send(/** @type {keyof typeof BRIDGE_MESSAGES} */ (kind));
   }
 
-  function play(kind) {
-    if (!on || output === 'none' || !Object.hasOwn(PRIORITY, kind)) return false;
+  function play(/** @type {string | null} */ kind) {
+    if (!on || output === 'none' || kind === null || !Object.hasOwn(PRIORITY, kind)) return false;
     if (pending) {
       if (PRIORITY[kind] > PRIORITY[pending]) pending = kind;
       return true;
@@ -137,7 +141,7 @@ export function createHaptics({
   // nap asks again for each piece of its purr, which only moves the end on.
   // It always ends by itself when the time is up, even if nothing ever says
   // stop; stopPurr ends it at once.
-  function purr(seconds) {
+  function purr(/** @type {unknown} */ seconds) {
     if (!on || output === 'none' || !(typeof seconds === 'number' && seconds > 0)) return;
     const until = now() + Math.min(seconds, PURR_MAX_S) * 1000;
     purrUntil = Math.max(purrUntil, until);
@@ -152,7 +156,7 @@ export function createHaptics({
     play,
     purr,
     stopPurr,
-    setEnabled(next) {
+    setEnabled(/** @type {unknown} */ next) {
       on = next !== false;
       if (!on) {
         pending = null;
