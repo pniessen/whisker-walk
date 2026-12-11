@@ -88,7 +88,8 @@ export const STREET_ICON = { park: '⛲', fair: '🎡', farm: '🚜', docks: '�
 // smaller words, wrapped narrower, so they stay nearer its land.
 function labelParts(r) {
   // every place has the same words: name 36, line 24, wrapped alike, centred on the place
-  const name = wrap(`${r.locked ? '🔒 ' : ''}${r.name}`, 12);
+  // (a far place is quiet: no padlock, and ui/worldmap.css hides its line)
+  const name = wrap(`${r.locked && !r.far ? '🔒 ' : ''}${r.name}`, 12);
   const sub = wrap(r.mapLine ?? r.line, 20);
   const tall = 34 + name.length * 36 + (sub.length ? 32 + (sub.length - 1) * 26 : 0);
   return { name, sub, tall, y: r.y - tall / 2 + 26 };
@@ -163,6 +164,20 @@ export const ISLAND_WHERE = 'in the Pines and Swamp';
 export const ISLAND_WORDS_AT = Object.freeze([322, 318]);
 
 const stateClasses = (r) => `${r.status}${r.locked ? ' locked' : ''}${r.selected ? ' sel' : ''}`;
+// (attributes, not classes: the look of a far place and of one she can open now, ui/worldmap.css)
+const cueAttrs = (/** @type {{ far?: boolean, canOpen?: boolean }} */ r) => (r.far ? ' data-far' : r.canOpen ? ' data-open' : '');
+
+// "You can open this": a gold glow inside the place's edge, and an open padlock on a gold badge left of its icon.
+// (drawn with the land, under the sky and the clouds)
+function openGlowHtml(/** @type {{ canOpen?: boolean }} */ r, /** @type {string} */ d) {
+  if (!r.canOpen) return '';
+  return `<path class="wm-open-glow" d="${escapeHtml(d)}"/><path class="wm-open-edge" d="${escapeHtml(d)}"/>`;
+}
+function openBadgeHtml(/** @type {{ canOpen?: boolean, camp?: unknown, x: number, y: number, name: string, line: string }} */ r) {
+  if (!r.canOpen) return '';
+  const x = n(r.x - (r.camp ? 82 : 52)), y = n(labelParts(r).y - 14);
+  return `<g class="wm-open-badge" aria-hidden="true"><circle cx="${x}" cy="${y}" r="23"/><text x="${x}" y="${n(y + 9)}" text-anchor="middle">🔓</text></g>`;
+}
 
 // The world map's drawn box: the 1840 x 920 world, with the sky above it (the Moon's place, 240 units of it) so the Moon's
 // rock, the clouds and the stars are never clipped.
@@ -294,9 +309,10 @@ export function renderWorldMapHtml(model) {
   const landClass = (r) => `tm-land ${(r.kind === 'street' || r.kind === 'town' || r.kind === 'gate' ? 'street ' : '') + (onLand(r) ? 'wm-cell ' : 'wm-afar ')}${stateClasses(r)}`;
   const fillOf = (r) => (r.kind === 'town' ? TOWN_LAND[r.id] : r.kind === 'street' ? STREET_LAND[r.id] : r.kind === 'gate' ? GATE_LAND[r.id] : LAND[r.id]) ?? '#c8b98f';
   const shapeOf = (r) => (onLand(r) ? patches[r.id] ?? '' : r.id === 'reef' ? wavyPath(r.x, r.y, r.r * 1.3) : blobPath(r.id, r.x, r.y, r.r * 1.05));
-  const land = m.regions.filter(onLand).map((r) => `<path class="${landClass(r)}" fill="${fillOf(r)}" d="${shapeOf(r)}"/>`).join('');
+  const land = m.regions.filter(onLand).map((r) => `<path class="${landClass(r)}" fill="${fillOf(r)}" d="${shapeOf(r)}"${cueAttrs(r)}/>`).join('');
   const borders = `<path class="wm-border" d="${m.regions.filter(onLand).map((r) => patches[r.id] ?? '').join('')}"/>`;
-  const afar = m.regions.filter((r) => !onLand(r)).map((r) => `<path class="${landClass(r)}" fill="${fillOf(r)}" d="${shapeOf(r)}"/>${r.id === 'reef' ? bubblesHtml(r) : ''}`).join('');
+  const glows = m.regions.filter(onLand).map((/** @type {{ canOpen?: boolean }} */ r) => openGlowHtml(r, shapeOf(r))).join('');
+  const afar = m.regions.filter((r) => !onLand(r)).map((r) => `<path class="${landClass(r)}" fill="${fillOf(r)}" d="${shapeOf(r)}"${cueAttrs(r)}/>${r.id === 'reef' ? bubblesHtml(r) : ''}`).join('');
   const beam = m.regions.some((r) => r.id === 'moon') ? `<path class="wm-beam" d="M${pt(MOON_BEAM[0])} C${pt(MOON_BEAM[1])} ${pt(MOON_BEAM[2])} ${pt(MOON_BEAM[3])}"/>` : '';
   const water = `<path class="tm-river-bank" d="${smoothPath(m.river, false)}"/><path class="tm-river" d="${smoothPath(m.river, false)}"/>`
     + `<path class="tm-lake" d="${smoothPath(m.lake, true)}"/>`
@@ -308,24 +324,24 @@ export function renderWorldMapHtml(model) {
   const roads = m.gateways.map(({ road: [p0, p1, p2, p3] }) => `<path class="wm-road" d="M${pt(p0)} C${pt(p1)} ${pt(p2)} ${pt(p3)}"/>`
     + `<circle class="wm-gate" cx="${n(p3[0])}" cy="${n(p3[1])}" r="8"/>`).join('');
 
-  const button = (r, id, x, y, label) => `<g class="tm-region ${stateClasses(r)}" data-region="${escapeHtml(id)}" data-dr-map-place="${escapeHtml(r.areaId)}"`
+  const button = (r, id, x, y, label) => `<g class="tm-region ${stateClasses(r)}"${cueAttrs(r)} data-region="${escapeHtml(id)}" data-dr-map-place="${escapeHtml(r.areaId)}"`
     + ` data-x="${n(x)}" data-y="${n(y)}" role="button" tabindex="0" aria-label="${escapeHtml(label)}">`;
   const places = m.regions.map((r) => button(r, r.id, r.x, r.y, `${r.name}: ${r.line}`)
-    + `<path class="tm-hit"${onLand(r) ? ' clip-path="url(#wm-land)"' : ''} d="${shapeOf(r)}"/>${labelHtml(r)}${campHtml(r)}${mochiHtml(r)}${storyHtml(r)}</g>`).join('');
+    + `<path class="tm-hit"${onLand(r) ? ' clip-path="url(#wm-land)"' : ''} d="${shapeOf(r)}"/><g class="wm-words">${openBadgeHtml(r)}${labelHtml(r)}${campHtml(r)}${mochiHtml(r)}${storyHtml(r)}</g></g>`).join('');
 
   const isl = m.island;
   const island = button(isl, 'island', m.star.x, m.star.y, `${isl.name}, ${ISLAND_WHERE}: ${isl.line}`)
     + `<path class="tm-island" d="${smoothPath(isl.outline, true)}"/>`
     + `<polygon class="tm-star" points="${starPoints(m.star.x, m.star.y, 13, 5.5)}"/>`
-    + `<text class="tm-label tm-small" x="${ISLAND_WORDS_AT[0]}" y="${ISLAND_WORDS_AT[1]}" text-anchor="middle">${escapeHtml(isl.name)}</text>`
-    + `<text class="tm-label tm-small" x="${ISLAND_WORDS_AT[0]}" y="${ISLAND_WORDS_AT[1] + 36}" text-anchor="middle">${escapeHtml(ISLAND_WHERE)}</text>`
+    + `<g class="wm-words"><text class="tm-label tm-small wm-isle" x="${ISLAND_WORDS_AT[0]}" y="${ISLAND_WORDS_AT[1]}" text-anchor="middle">${escapeHtml(isl.name)}</text>`
+    + `<text class="tm-label tm-small" x="${ISLAND_WORDS_AT[0]}" y="${ISLAND_WORDS_AT[1] + 36}" text-anchor="middle">${escapeHtml(ISLAND_WHERE)}</text></g>`
     + `<circle class="tm-hit" cx="${m.star.x}" cy="${m.star.y}" r="${ISLAND_HIT_R}"/></g>`;
 
   const v = WORLD_VIEW;
   return `<svg viewBox="${v.x} ${v.y} ${v.w} ${v.h}" class="territory-map world-map" role="group" aria-label="Map of the world" xmlns="http://www.w3.org/2000/svg">`
     + `<defs><clipPath id="wm-land"><path d="${mainland}"/></clipPath></defs>`
     + `<rect class="tm-paper" x="${-BEYOND}" y="${-BEYOND}" width="${w + 2 * BEYOND}" height="${h + 2 * BEYOND}"/>${sea}`
-    + `<g class="wm-continent" clip-path="url(#wm-land)"><path class="wm-ground" d="${mainland}"/><g class="tm-lands">${land}</g>${borders}</g>`
+    + `<g class="wm-continent" clip-path="url(#wm-land)"><path class="wm-ground" d="${mainland}"/><g class="tm-lands">${land}</g>${borders}${glows}</g>`
     + `${skyHtml()}${afar}${beam}<g class="tm-water">${water}</g><g class="tm-paths">${paths}${bridge}</g>`
     + `<g class="wm-roads">${roads}</g>${places}${island}`
     + '</svg>';
