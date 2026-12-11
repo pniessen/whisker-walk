@@ -85,3 +85,26 @@ Player actions: 60.
 - Last tries: hold d 0.8, turn right 90, hold w 4, hold w 3, turn right 45, hold w 1.5, hold w+d 1, press e, turn right 108, hold w 3
 - The judge could not move the game past this step.
 - Picture: ![barrier 1](../pictures/neighborhood-errand-race-step1-wish.jpg)
+
+## Run 5, 2026-12-11: stuck
+
+Job watched: `neighborhood-errand-race`. Player: claude-sonnet-5-5 with only the screen, its words and sound captions. The job was NOT finished.
+
+The player's wish: “Zoomies race”.
+
+Player actions: 60. 
+
+### Steps
+
+| Step | What it asks | Result | Actions |
+|---|---|---|---|
+| 1 | Find the trouble: walk up to whoever needs help, so the job starts | not finished when the session ended | 60 |
+
+### Barriers
+
+#### Barrier 1: step 1, Find the trouble: walk up to whoever needs help, so the job starts
+- The player believed: Go west a long way
+- The player saw: Marker due west
+- Last tries: turn right 50, hold w 3, turn right 110, hold w 3, turn left 60, turn left 40, hold w 2, turn left 30, hold w 2, turn left 70
+- The judge could not move the game past this step.
+- Picture: ![barrier 1](../pictures/neighborhood-errand-race-step1-wish.jpg)
