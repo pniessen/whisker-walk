@@ -41,3 +41,24 @@ Player actions: 40.
 - Last tries: wait 3, turn left 120, turn left 70, turn left 35, hold w 1, wait 3, turn right 150, hold w 0.5, hold w 1.2, wait 3
 - The judge could not move the game past this step.
 - Picture: ![barrier 1](../pictures/market-stray-step1.jpg)
+
+## Run 3, 2026-12-11: stuck
+
+Job watched: `market-stray`. Player: claude-sonnet-5-5 with only the screen, its words and sound captions. The job was NOT finished.
+
+Player actions: 40. 
+
+### Steps
+
+| Step | What it asks | Result | Actions |
+|---|---|---|---|
+| 1 | Find the trouble: walk up to whoever needs help, so the job starts | not finished when the session ended | 40 |
+
+### Barriers
+
+#### Barrier 1: step 1, Find the trouble: walk up to whoever needs help, so the job starts
+- The player believed: Follow the prints to the treasure.
+- The player saw: The fiddler tipped their hat! Prints lead right, toward the pink ball.
+- Last tries: press e, hold w+d 0.6, wait 2, hold d 0.9, wait 2, hold w+d 1.1, wait 2, wait 4, wait 4, hold w+d 1
+- The judge could not move the game past this step.
+- Picture: ![barrier 1](../pictures/market-stray-step1.jpg)

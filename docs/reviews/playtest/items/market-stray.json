@@ -58,6 +58,35 @@
    ],
    "pageErrors": [],
    "error": null
+  },
+  {
+   "n": 3,
+   "date": "2026-12-11",
+   "result": "stuck",
+   "stuck": [
+    0
+   ],
+   "why": "",
+   "done": false,
+   "actions": 40,
+   "steps": [],
+   "barriers": [
+    {
+     "step": 0,
+     "kind": "find",
+     "meant": null,
+     "think": "Follow the prints to the treasure.",
+     "see": "The fiddler tipped their hat! Prints lead right, toward the pink ball.",
+     "screen": "WORDS ON THE SCREEN:\n- 692\n- The Market Square\n- ✓ Spot 4 animals — 4/4\n- ○ Dig up a treasure\n- Stand still to sniff. Follow the paw prints. Dig!\n- ✓ Say hello to 3 cats — 3/3\n- 🏠\n- Press Esc when you want to go home.\n- What a song! The fiddler tips their hat. 🎻 +25 🐾\n- Music! One of the townspeople plays a fiddle just for you. 🎻 +12 🐾\n- ←↑↓→/WASD move · Space jump · E do it · V meow · C photo · Esc pause\n- 🦘\n- 🌊\n- 👃\n- 🐱\n\nPOP-UP MESSAGES THAT CAME AND WENT:\n- What a song! The fiddler tips their hat. 🎻  +25 🐾\n- Music! One of the townspeople plays a fiddle just for you. 🎻  +12 🐾\n\nSOUNDS SINCE YOUR LAST TURN:\n- a chime (×2)",
+     "tries": "press e, hold w+d 0.6, wait 2, hold d 0.9, wait 2, hold w+d 1.1, wait 2, wait 4, wait 4, hold w+d 1",
+     "picture": "market-stray-step1.jpg",
+     "gate": [],
+     "holding": null,
+     "otherJob": null
+    }
+   ],
+   "pageErrors": [],
+   "error": null
   }
  ]
 }
