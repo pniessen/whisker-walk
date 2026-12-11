@@ -10,6 +10,7 @@ import { FLAT_GROUND } from '../ground.js';
 import { pick as pickUp, drop as putDown, tickRain, carryLabel } from '../carry.js';
 import { JOB_WORDS } from '../farmwords.js';
 import { leaveMouth } from '../carrylook.js';
+import { hooks } from '../lazyhooks.js';
 
 // v21 3b: how close a thing on the ground must be to pick it up in the mouth.
 export const CARRY_REACH = 1.2;
@@ -99,8 +100,7 @@ export function createInteractCarry({ hud, player, audio = /** @type {{ findChim
       x = Math.min(b.maxX, Math.max(b.minX, x));
       z = Math.min(b.maxZ, Math.max(b.minZ, z));
     }
-    // (a job's own thing never goes inside something solid, where it could be neither seen nor reached: it lands at her paws instead)
-    if (item?.job && s.areaData?.colliders?.some((/** @type {{ x: number, z: number, r: number }} */ c) => c.r > 0 && Math.hypot(c.x - x, c.z - z) < c.r)) ({ x, z } = s.cat.position);
+    ({ x, z } = hooks.spot(s, item, x, z));
     const released = putDown(s.carry.mouth, x, z, item ? { x: item.homeX, z: item.homeZ } : null);
     if (released) {
       s.carry.items.placeAt(released.id, x, z);

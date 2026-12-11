@@ -95,16 +95,21 @@ describe('small screens: the section at the end of style.css', () => {
     expect(css).toMatch(/\.wm-zoom \{ position: absolute; top: 8px; right: 8px;/);
   });
 
-  it("a phone on its side: Change place's header in one row, the card at the map's left, top to bottom", () => {
+  // Every size: Back and the title share one row, nothing else stands between
+  // them and the map, and the sheet ends 8 px under it.
+  it("Change place's header is one row (Back and the title) on every screen", () => {
+    expect(css).toMatch(/\.hb-sheet-map \.hb-sheet-head \{ align-items: center; justify-content: flex-start; margin-bottom: 8px; \}/);
+    expect(css).toMatch(/\.hb-sheet\.hb-sheet-map \.hb-back \{ margin-bottom: 0; \}/);
+    expect(css).toMatch(/\.homebase-scroll\.hb-sheet\.hb-sheet-map \{[^}]*padding-bottom: max\(8px, env\(safe-area-inset-bottom\)\); \}/);
+    // the first-time line lies over the map, so it takes no height
+    expect(css).toMatch(/\.wm-hint \{ position: absolute;[^}]*pointer-events: none;/);
+    // the title is seen (never clipped or hidden away)
+    expect(css).not.toMatch(/#hb-places-title \{/);
+  });
+
+  it("a phone on its side: Change place's card at the map's left, top to bottom", () => {
     for (const screen of [...SIDEWAYS, { w: 852, h: 393 }, { w: 812, h: 375 }]) {
       const rules = at(screen);
-      // the title is for screen readers only (clipped, never display:none)
-      expect(rules).toMatch(/\.hb-sheet-map #hb-places-title \{[^}]*position: absolute;[^}]*clip-path: inset\(50%\)/);
-      expect(rules).not.toMatch(/#hb-places-title \{[^}]*display: none/);
-      // Day / Dusk and the clan line in one row, the map under them
-      expect(rules).toMatch(/\.hb-sheet-map \.hb-places \{ display: grid; grid-template-columns: auto minmax\(0, 1fr\); grid-template-rows: auto minmax\(0, 1fr\);/);
-      expect(rules).toMatch(/\.hb-sheet-map \.hb-places > \.dr-where \{ display: contents; \}/);
-      expect(rules).toMatch(/\.hb-sheet-map \.wm-frame \{ grid-column: 1 \/ -1; \}/);
       // the card stands at the map's left, clear of the zoom buttons at its right
       expect(rules).toMatch(/\.wm-card \{ top: 8px; bottom: 8px; left: 8px; right: auto; width: min\(320px, 55%\); max-height: none; \}/);
       expect(rules).toMatch(/\.wm-card-pic \{ max-height: 64px; \}/);

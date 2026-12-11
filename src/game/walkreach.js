@@ -29,6 +29,12 @@ export function restingY(/** @type {import('three').Object3D | null | undefined}
   return hit ? Math.max(base, hit.point.y) : base;
 }
 
+// A job's own thing never goes inside something solid, where it could be neither seen nor reached: it lands at her paws instead.
+export function dropSpot(/** @type {import('../types/gameplay.js').PlaySession} */ session, /** @type {{ job?: unknown } | null | undefined} */ item, /** @type {number} */ x, /** @type {number} */ z) {
+  const solid = item?.job && session.areaData?.colliders?.some((/** @type {{ x: number, z: number, r: number }} */ c) => c.r > 0 && Math.hypot(c.x - x, c.z - z) < c.r);
+  return solid ? { x: session.cat.position.x, z: session.cat.position.z } : { x, z };
+}
+
 // The 'lift' prompt (jobs/lift.js and the like): E climbs or hops to a spot, however the way up goes. `then` is what happens there.
 // Every lift aims at its perch's own spot, so a rule that asks "is she on that perch" (the telescope, the bicycle's basket) says yes.
 export function liftCat(/** @type {import('../types/gameplay.js').PlaySession} */ session, /** @type {{ x?: number, y?: number, z?: number, then?: () => void }} */ t,
@@ -75,6 +81,7 @@ export function hopIfAny(/** @type {import('../types/gameplay.js').PlaySession} 
 }
 
 hooks.rest = restingY;
+hooks.spot = dropSpot;
 hooks.move = moveLine;
 hooks.lift = liftCat;
 hooks.hop = hopIfAny;

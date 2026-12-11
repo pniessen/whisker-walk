@@ -26,7 +26,7 @@ const dist2 = (/** @type {XZ} */ a, /** @type {XZ} */ b) => Math.hypot(a.x - b.x
 const gy = (/** @type {import('../../types/jobs.js').Grounded} */ k, /** @type {number} */ x, /** @type {number} */ z) => (k.groundY ? k.groundY(x, z) : 0);
 const clamp01 = (/** @type {number} */ v) => Math.min(1, Math.max(0, v));
 const SQUIRREL_SCALE = 2; // it must read from across the lawn
-/** @type {[number, number, number]} */ const MOUTH = [0, 0.1, -0.15]; // the sandwich, in the squirrel group's own frame: at the snout
+/** @type {[number, number, number]} */ const MOUTH = [0, 0.115, -0.125]; // the sandwich, in the squirrel group's own frame: at the paws when it sits, under the snout when it runs
 const heldNow = (/** @type {JobKit} */ k, /** @type {string | undefined} */ id) => k.session?.carry?.mouth?.held?.id === id;
 const itemOf = (/** @type {JobKit} */ k, /** @type {string | undefined} */ id) => k.session?.carry?.items?.list?.find?.((it) => it.id === id) ?? null;
 const unlit = (/** @type {import('three').Object3D} */ root) => root.traverse((/** @type {JobNode} */ o) => { if (o.isMesh) { o.castShadow = false; o.userData.noCast = true; } });

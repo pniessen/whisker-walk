@@ -3,6 +3,8 @@
 export const hooks = {
   /** The height a thing put down at (x, z) rests at (carryables.js). @type {(scene: import('three').Object3D | null | undefined, x: number, z: number, base: number, skip: import('three').Object3D[]) => number} */
   rest: (_scene, _x, _z, base) => base,
+  /** Where a thing put down toward (x, z) lands (game/interactcarry.js). @type {typeof import('./game/walkreach.js').dropSpot} */
+  spot: (_session, _item, x, z) => ({ x, z }),
   /** E on a 'lift' prompt (game/interactactions.js). @type {typeof import('./game/walkreach.js').liftCat} */
   lift: (_session, t) => t.then?.(),
   /** What E says where the jump button would make a move, or null (game/interactprompts.js). @type {typeof import('./game/walkreach.js').moveLine} */
