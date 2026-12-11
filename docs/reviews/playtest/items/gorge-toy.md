@@ -99,3 +99,25 @@ Player actions: 48.
 - The player saw: Backed off from the mouse.
 - Last tries: press v, hold d 0.6, hold a+space 0.5, hold w 2.5, turn right 180, hold w 2.2, hold w 0.4, press e, hold s 1, hold shift+w 2
 - Picture: ![barrier 1](../pictures/gorge-toy-step2-wish.jpg)
+
+## Run 5, 2026-12-11: passed
+
+Job watched: `gorge-toy`. Player: claude-sonnet-5-5 with only the screen, its words and sound captions. The job was finished (blocked steps were moved on by the judge).
+
+The player's wish: “the floating toy mouse”.
+
+Player actions: 30. 
+
+### Steps
+
+| Step | What it asks | Result | Actions |
+|---|---|---|---|
+| 1 | Find the trouble: walk up to whoever needs help, so the job starts | done after confusion | 13 |
+| 2 | Go to the one who is calling or showing something. Meant: “Go to the squeak in the stream.” | done unaided | 1 |
+| 3 | Follow it to where it goes. Meant: “Walk beside the floating toy. Do not run.” | done unaided | 9 |
+| 4 | wade. Meant: “Paddle into the water to the toy.” | done unaided | 3 |
+| 5 | Pick the thing up, or take it where it belongs. Meant: “Go to the toy mouse and {act} to pick it up.” | done unaided | 1 |
+
+### Barriers
+
+None.
