@@ -1,0 +1,22 @@
+# story-reef-wreck: The wreck treasure hunt (reef)
+
+## Run 1, 2026-12-11: stuck
+
+Job watched: `story-reef-wreck`. Player: claude-sonnet-5-5 with only the screen, its words and sound captions. The job was NOT finished.
+
+Player actions: 25. 
+
+### Steps
+
+| Step | What it asks | Result | Actions |
+|---|---|---|---|
+| 1 | Find the trouble: walk up to whoever needs help, so the job starts | not finished when the session ended | 25 |
+
+### Barriers
+
+#### Barrier 1: step 1, Find the trouble: walk up to whoever needs help, so the job starts
+- The player believed: Go get the shiny thing.
+- The player saw: Sparkle ahead-left, closer. The party button is gone now.
+- Last tries: hold w 0.6, hold w+d 0.4, wait 3, turn right 100, hold a+s 0.4, press v, hold a 0.8, hold a+s 1.2, hold w+a 1, hold w+a 1.5
+- The judge could not move the game past this step.
+- Picture: ![barrier 1](../pictures/story-reef-wreck-step1.jpg)
