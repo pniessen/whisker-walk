@@ -1,0 +1,43 @@
+{
+ "id": "farm-errand-lend",
+ "runs": [
+  {
+   "n": 1,
+   "date": "2026-12-11",
+   "result": "stuck",
+   "stuck": [
+    1
+   ],
+   "why": "",
+   "done": false,
+   "actions": 47,
+   "steps": [
+    {
+     "step": 0,
+     "kind": "find",
+     "result": "unaided",
+     "actions": 7
+    }
+   ],
+   "barriers": [
+    {
+     "step": 1,
+     "kind": "errand",
+     "meant": null,
+     "think": "The coop is the little house in the fence behind me.",
+     "see": "A chick follows me! It says walk it back to the hen coop, 12 m.",
+     "screen": "WORDS ON THE SCREEN:\n- 641\n- Appletree Farm\n- Walk the chicks home: 0 of 4 🐤 12 m\n- ○ Sit in a box\n- Walk into a cardboard box and stop.\n- ○ Visit 2 special places — 0/2\n- ✓ Spot 4 animals — 4/4\n- ○ Lend a paw\n- Peep! A chick is following you. Walk it back to the hen coop. 🐤\n- ←↑↓→/WASD move · Space jump · E do it · V meow · C photo · Esc pause\n- 🦘\n- 🌊\n- 👃\n- 🐱\n\nSOUNDS SINCE YOUR LAST TURN:\n- (none)",
+     "tries": "hold w 2.5, turn right 160, hold w 2, press v, turn right 150, hold w 2.5, turn right 70, hold w 2.5, hold w+d 0.9, turn right 170",
+     "picture": "farm-errand-lend-step2.jpg",
+     "gate": [
+      "farm-chicks"
+     ],
+     "holding": null,
+     "otherJob": null
+    }
+   ],
+   "pageErrors": [],
+   "error": null
+  }
+ ]
+}

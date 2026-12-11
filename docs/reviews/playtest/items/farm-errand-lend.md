@@ -1,0 +1,24 @@
+# farm-errand-lend: errand: lend (farm)
+
+## Run 1, 2026-12-11: stuck
+
+Job watched: `farm-errand-lend`. Player: claude-sonnet-5-5 with only the screen, its words and sound captions. The job was NOT finished.
+
+Player actions: 47. 
+
+### Steps
+
+| Step | What it asks | Result | Actions |
+|---|---|---|---|
+| 1 | Find the trouble: walk up to whoever needs help, so the job starts | done unaided | 7 |
+| 2 | Finish the errand she started | not finished when the session ended | 40 |
+
+### Barriers
+
+#### Barrier 1: step 2, Finish the errand she started
+- The player believed: The coop is the little house in the fence behind me.
+- The player saw: A chick follows me! It says walk it back to the hen coop, 12 m.
+- Last tries: hold w 2.5, turn right 160, hold w 2, press v, turn right 150, hold w 2.5, turn right 70, hold w 2.5, hold w+d 0.9, turn right 170
+- The game was holding another job at the time (one job at a time): farm-chicks
+- The judge could not move the game past this step.
+- Picture: ![barrier 1](../pictures/farm-errand-lend-step2.jpg)
