@@ -165,7 +165,7 @@ html.tv .hb-dusk-why { font-size: calc(24px * var(--tv-s, 1)) !important; }
 html.tv .hb-have-cat { font-size: calc(24px * var(--tv-s, 1)) !important; }
 html.tv .hb-pick-line { font-size: calc(24px * var(--tv-s, 1)) !important; }
 html.tv button.hb-pick-line { font-size: calc(24px * var(--tv-s, 1)) !important; }
-html.tv .dr-where .hb-pick-choose { font-size: calc(24px * var(--tv-s, 1)) !important; }
+html.tv .hb-pick-choose { font-size: calc(24px * var(--tv-s, 1)) !important; }
 html.tv .join-moment-note { font-size: calc(24px * var(--tv-s, 1)) !important; }
 html.tv .join-moment .dr-home { font-size: calc(24px * var(--tv-s, 1)) !important; }
 html.tv .ds-note { font-size: calc(24px * var(--tv-s, 1)) !important; }

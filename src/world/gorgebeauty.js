@@ -24,23 +24,23 @@ const STONE = [0xcdbb9c, 0xb8a384, 0xa89a82, 0xd6c4a4];
 
 // vertex colours are linear, as THREE.Color holds them (a hex is sRGB)
 const _c = new THREE.Color();
-const rgb = (hex, k = 1) => { _c.set(hex); return [_c.r * k, _c.g * k, _c.b * k]; };
+const rgb = (/** @type {number} */ hex, k = 1) => { _c.set(hex); return [_c.r * k, _c.g * k, _c.b * k]; };
 
 // ctx: { ground(x, z) -> y or null where the spot may carry decor, near(x, z) -> m to the nearest path or
 //        water edge for the keep rules, free(x, z) -> bool, walls: [[x1, z1, x2, z2, nx, nz]], stream: {minX, maxX} }
-export function gorgeBeautyParts(ctx) {
-  const pos = [], col = [];
-  const tri = (a, b, c, ca, cb = ca, cc = ca) => {
+export function gorgeBeautyParts(/** @type {{ ground: (x: number, z: number) => number | null, nearPath: (x: number, z: number) => number, nearWater: (x: number, z: number) => number, nearDeck: (x: number, z: number) => number, free: (x: number, z: number) => boolean, walls: number[][], stream: { minX: number, maxX: number } }} */ ctx) {
+  const pos = /** @type {number[]} */ ([]), col = /** @type {number[]} */ ([]);
+  const tri = (/** @type {number[]} */ a, /** @type {number[]} */ b, /** @type {number[]} */ c, /** @type {number[]} */ ca, cb = ca, cc = ca) => {
     for (const [p, k] of [[a, ca], [b, cb], [c, cc]]) { pos.push(p[0], p[1], p[2]); col.push(k[0], k[1], k[2]); }
   };
   // a blade seen from both sides, base wide, tip leaning
-  const blade = (x, y, z, a, w, h, lean, base, tip) => {
+  const blade = (/** @type {number} */ x, /** @type {number} */ y, /** @type {number} */ z, /** @type {number} */ a, /** @type {number} */ w, /** @type {number} */ h, /** @type {number} */ lean, /** @type {number[]} */ base, /** @type {number[]} */ tip) => {
     const px = -Math.sin(a) * w, pz = Math.cos(a) * w;
     const tx = x + Math.cos(a) * lean, tz = z + Math.sin(a) * lean;
     tri([x - px, y, z - pz], [x + px, y, z + pz], [tx, y + h, tz], base, base, tip);
     tri([x + px, y, z + pz], [x - px, y, z - pz], [tx, y + h, tz], base, base, tip);
   };
-  const free = (x, z) => ctx.free(x, z);
+  const free = (/** @type {number} */ x, /** @type {number} */ z) => ctx.free(x, z);
 
   // ---- reeds along the water ----------------------------------------------------
   {
@@ -155,7 +155,7 @@ export function gorgeBeautyParts(ctx) {
         const apex = [ox + r * 0.1, y + h, oz];
         for (let j = 0; j < 5; j++) {
           const t0 = a0 + (j / 5) * 6.283, t1 = a0 + ((j + 1) / 5) * 6.283;
-          const rr = (q) => r * (0.85 + 0.3 * (((i * 3 + k + q) * 0.37) % 1));
+          const rr = (/** @type {number} */ q) => r * (0.85 + 0.3 * (((i * 3 + k + q) * 0.37) % 1));
           tri([ox + Math.cos(t0) * rr(j), y, oz + Math.sin(t0) * rr(j)], [ox + Math.cos(t1) * rr(j + 1), y, oz + Math.sin(t1) * rr(j + 1)], apex, basec, sideA, tipc);
         }
       }

@@ -62,7 +62,7 @@ Status: on | off | flag (off by default, behind a switch; ios/android have no ad
 | telemetry |  | on | on | on | on | on | on |
 | world-map |  | on | on | on | on | on | on |
 | world-map-table | ?table (on for the Board; ?table=1 elsewhere) | flag | flag | flag | on | flag | missing |
-| walk-around-map | ?map (off; ?map=new / ?map=old sets it) | on | on | on | on | on | missing |
+| walk-around-map | ?map (on; ?map=old (or the Settings switch) gives the flat map, ?map=new turns it back on) | on | on | on | on | on | missing |
 | teleport-gates | ?gates ?suit (on; ?gates=0 turns it off; ?suit=space|dive previews a gate suit) | on | on | on | on | on | differs (the teleport swirl is browser CSS; swift has its own gateways without it) |
 | loading-screen-flat | ?splash (off; today's splash) | flag | flag | flag | flag | flag | missing |
 | secret-tunnels | ?tunnels (off) | flag | flag | flag | flag | flag | missing |

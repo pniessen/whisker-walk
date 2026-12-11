@@ -10,15 +10,17 @@ import * as P from './snowvilleplan.js';
 import * as W from './snowvillewingplan.js';
 import { COL, paint, firParts } from './snowvilleparts.js';
 
-const at = (geo, x, z, dy = 0, ry = 0) => {
+/** @typedef {ReturnType<typeof import('./snowvilleparts.js').createKit>} Kit */
+/** @typedef {ReturnType<typeof import('./snowvilleparts.js').snowvilleMaterials>} Mats */
+const at = (/** @type {THREE.BufferGeometry} */ geo, /** @type {number} */ x, /** @type {number} */ z, dy = 0, ry = 0) => {
   if (ry) geo.rotateY(ry);
   geo.translate(x, P.snowY(x, z) + dy, z);
   return geo;
 };
-const box = (w, h, d) => new THREE.BoxGeometry(w, h, d);
-const cyl = (rt, rb, h, seg = 7) => new THREE.CylinderGeometry(rt, rb, h, seg, 1);
-const ball = (r, ws = 7, hs = 5) => new THREE.SphereGeometry(r, ws, hs);
-const rock = (r) => new THREE.DodecahedronGeometry(r, 0);
+const box = (/** @type {number} */ w, /** @type {number} */ h, /** @type {number} */ d) => new THREE.BoxGeometry(w, h, d);
+const cyl = (/** @type {number} */ rt, /** @type {number} */ rb, /** @type {number} */ h, seg = 7) => new THREE.CylinderGeometry(rt, rb, h, seg, 1);
+const ball = (/** @type {number} */ r, ws = 7, hs = 5) => new THREE.SphereGeometry(r, ws, hs);
+const rock = (/** @type {number} */ r) => new THREE.DodecahedronGeometry(r, 0);
 
 const ICE = Object.freeze({ mid: 0xd4ebfb, edge: 0xf2f9ff, mark: 0xf8fcff, bank: 0xb9c6d6 });
 const _c = new THREE.Color();
@@ -41,7 +43,7 @@ export function iceGeometry() {
   return g.translate(I.x, I.y, I.z);
 }
 
-export function drawPond(kit, M) {
+export function drawPond(/** @type {Kit} */ kit, /** @type {Mats} */ M) {
   const I = W.ICE;
   kit.put('paint', M.paint, iceGeometry(), { noCast: true });
   // the skate marks: thin pale rings on the ice, at the otters' own radii (two broken: only the bold ones read from far)
@@ -70,7 +72,7 @@ export function drawPond(kit, M) {
   kit.put('paint', M.paint, paint(at(ball(0.32, 6, 4).scale(1, 0.35, 1), S.x - 0.2, S.z + 0.15, S.h + 0.02), COL.snowBright), { noCast: true });
 }
 
-export function drawHill(kit, M) {
+export function drawHill(/** @type {Kit} */ kit, /** @type {Mats} */ M) {
   // the summit rock (the third candle stands on it) with a cap of snow
   const U = W.SUMMIT;
   kit.put('paint', M.paint, paint(at(rock(U.r).scale(1, U.h / U.r * 0.9, 1).translate(0, U.h * 0.45, 0), U.x, U.z), COL.rock));
@@ -102,7 +104,7 @@ export function drawHill(kit, M) {
 }
 
 // The village hearth: a ring of stones, three crossed logs and a flame (emissive), a log seat either side (she warms herself here at story step 5).
-export function drawHearth(kit, M) {
+export function drawHearth(/** @type {Kit} */ kit, /** @type {Mats} */ M) {
   const { x, z } = W.HEARTH;
   for (let i = 0; i < 9; i++) {
     const a = (i / 9) * Math.PI * 2;
@@ -119,14 +121,14 @@ export function drawHearth(kit, M) {
 }
 
 // The Great Fir: the tallest tree in the valley, with a gold star (its bulbs are the show's life, not the kit's).
-export function drawGreatFir(kit, M) {
+export function drawGreatFir(/** @type {Kit} */ kit, /** @type {Mats} */ M) {
   const G = W.GREAT_FIR;
   for (const [geo, hex] of firParts(G.s, G.tiers)) kit.put('tree', M.paint, at(hex === null ? geo : paint(geo, hex), G.x, G.z, -0.1));
   kit.put('glow', M.glow, paint(at(new THREE.OctahedronGeometry(0.4, 0), G.x, G.z, G.h + 0.1), 0xffd45a), { noCast: true });
 }
 
 // The hare's burrow: a low mound with a round hole in its side, a twig tuft and two tracks of paw prints.
-export function drawBurrow(kit, M) {
+export function drawBurrow(/** @type {Kit} */ kit, /** @type {Mats} */ M) {
   const B = W.BURROW;
   kit.put('paint', M.paint, paint(at(ball(0.75, 8, 5).scale(1.2, 0.5, 1), B.x, B.z, -0.05, 0.6), COL.snow));
   kit.put('paint', M.paint, paint(at(cyl(0.2, 0.2, 0.05, 8).rotateX(Math.PI / 2 - 0.4).translate(0.25, 0.2, 0.55), B.x, B.z, 0, 0.6), 0x4a3a30), { noCast: true });
@@ -134,7 +136,7 @@ export function drawBurrow(kit, M) {
   for (let i = 0; i < 6; i++) kit.put('paint', M.paint, paint(at(ball(0.05, 4, 3).scale(1, 0.3, 1.4), B.x + 0.9 + i * 0.5, B.z + 0.9 + 0.2 * (i % 2), 0.02), COL.shade), { noCast: true });
 }
 
-export function drawWing(kit, M) {
+export function drawWing(/** @type {Kit} */ kit, /** @type {Mats} */ M) {
   drawPond(kit, M);
   drawHill(kit, M);
   drawHearth(kit, M);

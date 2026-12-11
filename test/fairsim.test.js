@@ -660,6 +660,58 @@ describe('the caterpillar coaster', () => {
     expect(sim.swept(33, 14)).toBe(false); // the grass inside the loop, beyond the boat
   });
 
+  // swept() skips whole runs of the two paths by their boxes; this holds it to a plain distance to every point.
+  it('says swept exactly as far out as a plain distance to every shape does, just inside and just outside', () => {
+    const r = (name) => RIDE[name] + SIM_CAT_RADIUS;
+    const within = (pts, x, z, need) => pts.some((p) => Math.hypot(x - p.x, z - p.z) < need);
+    const box = (c, hx, hz, x, z) => Math.abs(x - c.cx) < hx && Math.abs(z - c.cz) < hz;
+    const disc = (c, x, z) => Math.hypot(x - c.cx, z - c.cz) < c.baseR + SIM_CAT_RADIUS;
+    const wheelX = sim.wheel.sweepX + SIM_CAT_RADIUS, wheelZ = sim.wheel.sweepZ + SIM_CAT_RADIUS;
+    const shapes = {
+      mgr: (x, z) => disc(sim.mgr, x, z),
+      cups: (x, z) => disc(sim.cups, x, z),
+      track: (x, z) => within(C.track.points, x, z, r('TRACK_SWEEP')),
+      chute: (x, z) => within(sim.slide.low, x, z, r('SLIDE_SWEEP')),
+      boat: (x, z) => box(sim.boat, r('BOAT_SWEEP_X'), r('BOAT_SWEEP_Z'), x, z),
+      wheel: (x, z) => box(sim.wheel, wheelX, wheelZ, x, z),
+    };
+    const wrong = [];
+    const alone = Object.fromEntries(Object.keys(shapes).map((k) => [k, 0])); // swept by that shape and no other
+    let free = 0;
+    const check = (x, z) => {
+      const by = Object.keys(shapes).filter((k) => shapes[k](x, z));
+      if (by.length === 1) alone[by[0]]++;
+      if (!by.length) free++;
+      if (sim.swept(x, z) !== by.length > 0) wrong.push({ x, z, by });
+    };
+    const EPS = 1e-6;
+    // `ways` points just inside and just outside `need` of (cx, cz); a multiple of 4 includes straight along x and z
+    const ring = (cx, cz, need, ways) => {
+      for (let k = 0; k < ways; k++) {
+        const a = (k / ways) * Math.PI * 2;
+        for (const d of [need - EPS, need + EPS]) check(cx + Math.cos(a) * d, cz + Math.sin(a) * d);
+      }
+    };
+    for (const p of C.track.points) ring(p.x, p.z, r('TRACK_SWEEP'), 16);
+    for (const p of sim.slide.low) ring(p.x, p.z, r('SLIDE_SWEEP'), 16);
+    for (const c of [sim.mgr, sim.cups]) ring(c.cx, c.cz, c.baseR + SIM_CAT_RADIUS, 64);
+    // along the sides of the two boxes
+    for (const [c, hx, hz] of [[sim.boat, r('BOAT_SWEEP_X'), r('BOAT_SWEEP_Z')], [sim.wheel, wheelX, wheelZ]]) {
+      for (let f = -0.99; f < 1; f += 0.09) {
+        for (const e of [-EPS, EPS]) {
+          for (const s of [-1, 1]) {
+            check(c.cx + s * (hx + e), c.cz + f * hz);
+            check(c.cx + f * hx, c.cz + s * (hz + e));
+          }
+        }
+      }
+    }
+    expect(wrong.slice(0, 5)).toEqual([]);
+    // not an empty check: every shape decides some of these points by itself, and many are free
+    for (const [k, n] of Object.entries(alone)) expect(n, k).toBeGreaterThan(10);
+    expect(free).toBeGreaterThan(100);
+  });
+
   it('follows the train with a camera that eases round bends, never jumps, never rolls and only looks down a little', () => {
     sim.resetChase();
     const seat = cars[1];

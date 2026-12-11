@@ -12,7 +12,7 @@
 
 import * as THREE from 'three';
 import { turnHeadInPlace } from './turn.js';
-import { slotEvent, drift } from './idlelife.js';
+import { slotEvent, slotIndex, drift } from './idlelife.js';
 import { SALTS } from './salts.js';
 
 export const GLANCE = Object.freeze({
@@ -28,6 +28,7 @@ export const GLANCE = Object.freeze({
 });
 
 const IDLE_STATES = new Set(['follow', 'perch', 'requestPet']);
+const BIRDS = new Set(['bird', 'seagull', 'butterfly', 'firefly', 'squirrel']); // what a cat chatters at (round 6)
 const TAU = 2 * Math.PI;
 const wrap = (/** @type {number} */ a) => a - TAU * Math.round(a / TAU);
 const clamp = (/** @type {number} */ v, /** @type {number} */ lo, /** @type {number} */ hi) => (v < lo ? lo : v > hi ? hi : v);
@@ -41,7 +42,8 @@ const clamp = (/** @type {number} */ v, /** @type {number} */ lo, /** @type {num
  *   crossing?: unknown, clanFight?: { uiShowing?: unknown }, findCard?: unknown, trial?: { busy?: boolean } | null, cameraMode?: boolean, storyCard?: { isOpen?(): boolean } | null,
  *   job?: { active?: boolean, done?: boolean, over?: boolean } | null, critters?: { list?: (Held & { type?: string, hidden?: boolean, scratch?: unknown })[] },
  *   remotes?: { list?: Held[] }, clanCats?: { list?: Held[] }, strayCats?: { strays?: Held[] }, denCats?: { list?: Held[] }, farm?: { groups?: Seen[] } }} Walk
- * @typedef {{ t: number, still: number, w: number, yaw: number, up: number, on: boolean, armed: number, target: Seen | null, rise: number, friend: boolean }} HeadRecord
+ * @typedef {import('./watchtip.js').Watching} Watching
+ * @typedef {{ t: number, still: number, w: number, yaw: number, up: number, on: boolean, armed: number, target: Seen | null, rise: number, friend: boolean, watching: Watching }} HeadRecord
  */
 
 // Anything going on that is hers to attend to: no glance then.
@@ -57,7 +59,7 @@ export function busy(s) {
 }
 
 // Every thing near enough to look at, to `see` (thing, its eye height over its feet, is it a cat or a person, must it move).
-/** @param {Walk} s @param {(o: Seen, up: number, friend: boolean, moving: boolean) => void} see */
+/** @param {Walk} s @param {(o: Seen, up: number, friend: boolean, moving: boolean, type?: string) => void} see */
 function around(s, see) {
   for (const cats of [s.remotes?.list, s.clanCats?.list, s.strayCats?.strays, s.denCats?.list]) {
     if (cats) for (let i = 0; i < cats.length; i++) { const g = cats[i].group; if (g) see(g, 0.45, true, false); }
@@ -67,18 +69,18 @@ function around(s, see) {
     const c = critters[i];
     if (!c.group || c.hidden) continue;
     if (c.type === 'villager') see(c.group, 1.2, true, false);
-    else see(c.group, 0.15, false, true);
+    else see(c.group, 0.15, false, true, c.type);
   }
   const farm = s.farm?.groups;
   if (farm) for (let i = 0; i < farm.length; i++) see(farm[i], 0.5, false, true);
 }
 
 // The scan's scratch (one cat looks at a time; no closure is made per scan).
-let _cat = /** @type {THREE.Object3D | null} */ (null), _best = /** @type {Seen | null} */ (null), _score = 0, _up = 0, _friend = false;
+let _cat = /** @type {THREE.Object3D | null} */ (null), _best = /** @type {Seen | null} */ (null), _score = 0, _up = 0, _friend = false, _bird = false;
 /** @param {Seen} o */
 const note = (o) => { const u = o.userData; u.seenX = o.position.x; u.seenZ = o.position.z; };
-/** @param {Seen} o @param {number} up @param {boolean} friend @param {boolean} moving */
-function weigh(o, up, friend, moving) {
+/** @param {Seen} o @param {number} up @param {boolean} friend @param {boolean} moving @param {string} [type] */
+function weigh(o, up, friend, moving, type) {
   const cat = /** @type {THREE.Object3D} */ (_cat);
   if (o === cat || o.visible === false) return;
   const dx = o.position.x - cat.position.x, dz = o.position.z - cat.position.z;
@@ -87,7 +89,7 @@ function weigh(o, up, friend, moving) {
   if (Math.abs(wrap(Math.atan2(-dx, -dz) - cat.rotation.y)) > GLANCE.behind) return;
   if (moving && !(Math.hypot(o.position.x - (o.userData.seenX ?? o.position.x), o.position.z - (o.userData.seenZ ?? o.position.z)) > GLANCE.moved)) return;
   const score = moving ? d * 0.7 : d; // something stirring catches the eye first
-  if (score < _score) { _score = score; _best = o; _up = up; _friend = friend; }
+  if (score < _score) { _score = score; _best = o; _up = up; _friend = friend; _bird = BIRDS.has(type ?? ''); }
 }
 
 // Aim r at its target: the turn and lift from her head to it (held to the glance's limits), eased so a target moving
@@ -123,6 +125,8 @@ function look(cat, r, s, t, dt, idle) {
       _cat = cat; _best = null; _score = Infinity;
       around(s, weigh);
       r.target = _best; r.rise = _up; r.friend = _friend; r.armed = -1;
+      r.watching.kind = _bird ? 'bird' : 'critter';
+      r.watching.slot = slotIndex(seed, SALTS.headGlance,GLANCE.every, t);
       _cat = null; _best = null;
       aim(cat, r, dt, true);
     }
@@ -138,8 +142,9 @@ export function headLife(cat, state, t, moveSpeed, reducedMotion) {
   const s = ud.walkOf?.(); // only her own cat is marked
   if (!s || ud.breed === 'hagrid' || !parts?.head || !parts.legs?.[0]?.userData.folds) return;
   ud.greeting = false;
+  ud.watching = null; // set below: what she is watching, for the other glance motions (cat/watchtip.js)
   let r = /** @type {HeadRecord | undefined} */ (ud.headLife);
-  if (!r) r = ud.headLife = { t, still: 0, w: 0, yaw: 0, up: 0, on: false, armed: -1, target: null, rise: 0, friend: false };
+  if (!r) r = ud.headLife = { t, still: 0, w: 0, yaw: 0, up: 0, on: false, armed: -1, target: null, rise: 0, friend: false, watching: /** @type {Watching} */ ({ kind: 'critter', held: 0, slot: 0 }) };
   let dt = t - r.t;
   const jumped = !(dt >= 0 && dt <= 0.25);
   if (jumped) { r.still = 0; r.w = 0; r.target = null; r.armed = -1; r.on = false; dt = 0; }
@@ -152,6 +157,8 @@ export function headLife(cat, state, t, moveSpeed, reducedMotion) {
   const tau = (want ? GLANCE.in : free ? GLANCE.out : GLANCE.quit) * slow;
   r.w += (want - r.w) * (1 - Math.exp(-dt / tau));
   if (want) aim(cat, r, dt, false);
+  r.watching.held = r.w > 0.9 ? r.watching.held + dt : 0;
+  if (want && !r.friend && r.w > 0.5) ud.watching = r.watching;
   if (!want && r.w < 1e-3) { r.w = 0; return; }
   const k = r.w * (reducedMotion ? GLANCE.soft : 1);
   // a hair of tilt with the look, as a curious cat's head does

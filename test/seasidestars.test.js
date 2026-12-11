@@ -28,6 +28,7 @@ async function seaside({ flagJob }) {
     log: anything({ count: () => 0 }), hud: anything({ toast: (t) => toasts.push(t) }), audio: anything(), catVoice: () => {}, snapPhoto() {}, petNameFor: () => '', completeBoop() {},
   });
   if (!flagJob) { s.job?.dispose?.(); s.job = null; }
+  for (const st of s.strayCats.strays) st.group.position.set(1e4, 0, 1e4); // strays spawn at random, and a cat beside a star takes E first (starpress.js)
   const stand = (x, z, frames = 3) => {
     for (let i = 0; i < frames; i++) {
       s.cat.position.set(x, 0, z);
