@@ -82,3 +82,28 @@ Player actions: 91.
 - The player saw: Facing mum.
 - Last tries: hold shift+w 4, turn right 180, hold shift+w 4, hold shift+w 4, turn right 22, hold shift+w 3.5, turn left 65, hold shift+w 2.5, turn left 70, hold shift+w 3
 - Picture: ![barrier 3](../pictures/moon-moonling-step4.jpg)
+
+## Run 4, 2026-12-11: stuck
+
+Job watched: `moon-moonling`. Player: claude-sonnet-5-5 with only the screen, its words and sound captions. The job was finished (blocked steps were moved on by the judge).
+
+The player's wish: “the bouncing moonling”.
+
+Player actions: 111. 
+
+### Steps
+
+| Step | What it asks | Result | Actions |
+|---|---|---|---|
+| 1 | Find the trouble: walk up to whoever needs help, so the job starts | **BLOCKED** | 60 |
+| 2 | Go to the one who is calling or showing something. Meant: “Go to the crater where Pip shines his light.” | done after confusion | 18 |
+| 3 | Get up to it. Meant: “Go up the rock pillars. {Act} to hop up.” | done unaided | 7 |
+| 4 | lead. Meant: “Walk slowly to the crater. The little one follows.” | done after confusion | 25 |
+
+### Barriers
+
+#### Barrier 1: step 1, Find the trouble: walk up to whoever needs help, so the job starts
+- The player believed: Look right for a moonling.
+- The player saw: Near the rocket.
+- Last tries: turn right 45, hold w 3, turn left 110, hold w 3, turn left 100, hold w 4, hold w 4, hold w 4, hold w 3.5, turn right 90
+- Picture: ![barrier 1](../pictures/moon-moonling-step1-wish.jpg)

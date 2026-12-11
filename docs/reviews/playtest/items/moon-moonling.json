@@ -190,6 +190,61 @@
    ],
    "pageErrors": [],
    "error": null
+  },
+  {
+   "n": 4,
+   "date": "2026-12-11",
+   "wish": "the bouncing moonling",
+   "result": "stuck",
+   "stuck": [
+    0
+   ],
+   "why": "",
+   "done": true,
+   "actions": 111,
+   "steps": [
+    {
+     "step": 0,
+     "kind": "find",
+     "result": "blocked",
+     "actions": 60
+    },
+    {
+     "step": 1,
+     "kind": "listen",
+     "result": "confused",
+     "actions": 18
+    },
+    {
+     "step": 2,
+     "kind": "reach",
+     "result": "unaided",
+     "actions": 7
+    },
+    {
+     "step": 3,
+     "kind": "lead",
+     "result": "confused",
+     "actions": 25
+    }
+   ],
+   "barriers": [
+    {
+     "step": 0,
+     "kind": "find",
+     "meant": null,
+     "think": "Look right for a moonling.",
+     "see": "Near the rocket.",
+     "screen": "WORDS ON THE SCREEN:\n- 540\n- The Moon\n- 🐾\n- Press Space to jump up.\n- ←↑↓→/WASD move · Space jump · E do it · V meow · C photo · Esc pause\n- 🦘\n- 🌊\n- 👃\n- 🐱\n- Jump farther than your best on the hop lane, about 35 m to your right.\n- 35 m\n\nSOUNDS SINCE YOUR LAST TURN:\n- (none)",
+     "tries": "turn right 45, hold w 3, turn left 110, hold w 3, turn left 100, hold w 4, hold w 4, hold w 4, hold w 3.5, turn right 90",
+     "picture": "moon-moonling-step1-wish.jpg",
+     "gate": [],
+     "holding": null,
+     "otherJob": null
+    }
+   ],
+   "pageErrors": [],
+   "error": null
   }
  ]
 }
