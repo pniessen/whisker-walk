@@ -123,9 +123,9 @@ describe('Bonebrook Valley: the seams', () => {
       expect(search('?hollow=1')).toBe('hollow');
     } finally { delete (/** @type {any} */ (globalThis)).location; }
   });
-  it('has no save key, no catalog row, no story record (the manifest row says so)', async () => {
+  it('adds no save key (main already reserves its walk count), no catalog row, no story record (the manifest row says so)', async () => {
     const { readFileSync } = await import('node:fs');
     const row = JSON.parse(readFileSync(new URL('../features/worlds.json', import.meta.url), 'utf8')).worlds.find((/** @type {{ id: string }} */ r) => r.id === 'bonebrook');
-    expect(row).toMatchObject({ budget: 'staged', gate: null, flag: null, storyPlace: false, storyRecord: null, walksKey: null, map: null });
+    expect(row).toMatchObject({ budget: 'staged', gate: null, flag: null, storyPlace: false, storyRecord: null, walksKey: 'bonebrook', map: null });
   });
 });
