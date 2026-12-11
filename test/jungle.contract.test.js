@@ -2204,7 +2204,7 @@ describe('clarity: the Rain Supper is seen from the way in', () => {
     expect(off.scene.getObjectByName('cue:pillar')).toBeUndefined(); expect(off.scene.getObjectByName('cue:twinkle')).toBeUndefined();
   });
   it('one gold column at a time: Mossy\'s waits while an errand\'s Pillar, a map pin or a job is up, and comes back after', async () => {
-    const [S, { pillar }, { m, scene }] = await Promise.all([storyP, import('../src/cuemarks.js'), make(true)]);
+    const [S, { pillar }, { m, scene }] = await Promise.all([storyP, import('../src/cuesigns.js'), make(true)]);
     const cat = { x: -6, y: 0.55, z: 25 };
     const columns = () => scene.children.filter((c) => c.name === 'cue:pillar' && c.visible);
     const tick = (more) => m.update(0.05, 1, cat, null, { cat: { rotation: { y: 0 } }, ...more });
