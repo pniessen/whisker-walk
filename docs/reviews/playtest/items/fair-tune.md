@@ -70,3 +70,36 @@ Player actions: 72.
 - The player saw: A grey cat behind the Hook a Duck sign, and another cat further back by the picnic blanket.
 - Last tries: hold left 0.8, hold right 1.2, hold left 1, press e, press e, hold left 0.5, turn left 75, hold up+right 1.2, hold up+right 1.1, hold up+right 1
 - Picture: ![barrier 1](../pictures/fair-tune-step1.jpg)
+
+## Run 4, 2026-12-11: stuck
+
+Job watched: `fair-tune`. Player: claude-sonnet-5-5 with only the screen, its words and sound captions. The job was finished (blocked steps were moved on by the judge).
+
+The player's wish: “the music box's tune”.
+
+Player actions: 78. 
+
+### Steps
+
+| Step | What it asks | Result | Actions |
+|---|---|---|---|
+| 1 | Find the trouble: walk up to whoever needs help, so the job starts | done unaided | 4 |
+| 2 | Go to the one who is calling or showing something. Meant: “Go behind the merry-go-round and listen.” | done after confusion | 23 |
+| 3 | repeat. Meant: “Walk to the lamps in the order they lit.” | **BLOCKED** | 25 |
+| 4 | Creep past without being seen. Meant: “Creep up to the little box very slowly.” | **BLOCKED** | 25 |
+
+### Barriers
+
+#### Barrier 1: step 3, repeat
+- The game means the child to think: “Walk to the lamps in the order they lit.”
+- The player believed: Step right into the middle of the ring this time.
+- The player saw: Right beside the purple ring.
+- Last tries: hold w+d 0.4, wait 4, turn left 140, hold w 2, hold a+s 0.6, press e, wait 3, turn left 80, hold w 2, hold w+d 0.5
+- Picture: ![barrier 1](../pictures/fair-tune-step3-wish.jpg)
+
+#### Barrier 2: step 4, Creep past without being seen
+- The game means the child to think: “Creep up to the little box very slowly.”
+- The player believed: Go back the way the pin points.
+- The player saw: The pin has slid down-left, behind me. So the stand is not it.
+- Last tries: hold shift+w 4, turn right 140, hold shift+w+a 3, hold shift+w 3, turn right 90, hold shift+w+d 2.5, hold shift+w 2.2, hold shift+w+d 1, press e, turn right 175
+- Picture: ![barrier 2](../pictures/fair-tune-step4-wish.jpg)

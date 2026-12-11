@@ -162,6 +162,75 @@
    ],
    "pageErrors": [],
    "error": null
+  },
+  {
+   "n": 4,
+   "date": "2026-12-11",
+   "wish": "the music box's tune",
+   "result": "stuck",
+   "stuck": [
+    2,
+    3
+   ],
+   "why": "",
+   "done": true,
+   "actions": 78,
+   "steps": [
+    {
+     "step": 0,
+     "kind": "find",
+     "result": "unaided",
+     "actions": 4
+    },
+    {
+     "step": 1,
+     "kind": "listen",
+     "result": "confused",
+     "actions": 23
+    },
+    {
+     "step": 2,
+     "kind": "repeat",
+     "result": "blocked",
+     "actions": 25
+    },
+    {
+     "step": 3,
+     "kind": "sneak",
+     "result": "blocked",
+     "actions": 25
+    }
+   ],
+   "barriers": [
+    {
+     "step": 2,
+     "kind": "repeat",
+     "meant": "Walk to the lamps in the order they lit.",
+     "think": "Step right into the middle of the ring this time.",
+     "see": "Right beside the purple ring.",
+     "screen": "WORDS ON THE SCREEN:\n- 535\n- The Fairground\n- The merry-go-round's music box lost its tune. Can you play it back?\n- Walk to the lamps in the order they lit.\n- 🎵\n- ○\n- ○\n- ←↑↓→/WASD move · Space jump · E do it · V meow · C photo · Esc pause\n- 🦘\n- 🌊\n- 👃\n- 🐱\n\nSOUNDS SINCE YOUR LAST TURN:\n- a soft chime (close, to your left) (×2)\n- a soft chime (to your left)",
+     "tries": "hold w+d 0.4, wait 4, turn left 140, hold w 2, hold a+s 0.6, press e, wait 3, turn left 80, hold w 2, hold w+d 0.5",
+     "picture": "fair-tune-step3-wish.jpg",
+     "gate": [],
+     "holding": null,
+     "otherJob": null
+    },
+    {
+     "step": 3,
+     "kind": "sneak",
+     "meant": "Creep up to the little box very slowly.",
+     "think": "Go back the way the pin points.",
+     "see": "The pin has slid down-left, behind me. So the stand is not it.",
+     "screen": "WORDS ON THE SCREEN:\n- 548\n- The Fairground\n- The merry-go-round's music box lost its tune. Can you play it back?\n- Creep up to the little box very slowly.\n- 🎵\n- 🎹\n- ○\n- ←↑↓→/WASD move · Space jump · E do it · V meow · C photo · Esc pause\n- 🦘\n- 🌊\n- 👃\n- 🐱\n\nSOUNDS SINCE YOUR LAST TURN:\n- a ride bell",
+     "tries": "hold shift+w 4, turn right 140, hold shift+w+a 3, hold shift+w 3, turn right 90, hold shift+w+d 2.5, hold shift+w 2.2, hold shift+w+d 1, press e, turn right 175",
+     "picture": "fair-tune-step4-wish.jpg",
+     "gate": [],
+     "holding": null,
+     "otherJob": null
+    }
+   ],
+   "pageErrors": [],
+   "error": null
   }
  ]
 }
