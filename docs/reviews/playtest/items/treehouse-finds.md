@@ -37,3 +37,20 @@ Player actions: 20.
 ### Barriers
 
 None.
+
+## Run 3, 2026-12-11: passed
+
+Job watched: `treehouse-finds`. Player: claude-sonnet-5-5 with only the screen, its words and sound captions. The job was finished (blocked steps were moved on by the judge).
+
+Player actions: 34. 
+
+### Steps
+
+| Step | What it asks | Result | Actions |
+|---|---|---|---|
+| 1 | Find the trouble: walk up to whoever needs help, so the job starts | done after confusion | 30 |
+| 2 | Do it | done unaided | skipped over |
+
+### Barriers
+
+None.
