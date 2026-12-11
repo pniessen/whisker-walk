@@ -153,5 +153,5 @@ export interface NookState {
 
 /** One slot's fixture on the voice: what the nooks move each frame. */
 export interface NookFx { x: number; y: number; z: number; size: number; rgb: number[]; g: number; fl: number; fw: number; ph: number; on: number; hard: number }
-/** One planned slot (nooksPlan): which piece, where, and how it is drawn; `f` is its fixture once the nooks are made. */
+/** One planned slot (housenooksplan.js nooksPlan): which piece, where, and how it is drawn; `f` is its fixture once the nooks are made. */
 export interface NookSlot { kind: string; k: number; bx: number; by: number; bz: number; size: number; rgb: number[]; g: number; fl: number; fw: number; hard: number; f: NookFx }

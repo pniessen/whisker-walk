@@ -2084,15 +2084,16 @@ describe('the stillness checks of the passes', () => {
 // own, no tune (playTune belongs to the clock), no banned word, and no start-up file names the lazy life.
 describe('source pins', () => {
   const bare = (f) => readSource(f).replace(/\/\/.*$/gm, '');
-  it('housenooks reads no clock or random number, makes no texture, plays no tune', () => {
-    expect(bare('src/world/housenooks.js')).not.toMatch(/Date\.now|new Date|Math\.random|performance\.now|DataTexture|new THREE|CanvasTexture|playTune/);
+  const NOOK_FILES = ['src/world/housenooks.js', 'src/world/housenooksplan.js'];
+  it.each(NOOK_FILES)('%s reads no clock or random number, makes no texture, plays no tune', (f) => {
+    expect(bare(f)).not.toMatch(/Date\.now|new Date|Math\.random|performance\.now|DataTexture|new THREE|CanvasTexture|playTune/);
   });
   it('housewonder reads no clock or random number and makes no DataTexture', () => {
     expect(readSource('src/world/housewonder.js')).not.toContain('DataTexture');
     expect(readSource('src/world/housewonder.js')).not.toMatch(/Math\.random|new Date\(|Date\.now|performance\.now/);
   });
   it.each(['moonflow', 'great oak', 'bark', 'hiss'])('housenooks and the story shader never say "%s"', (w) => {
-    expect(bare('src/world/housenooks.js').toLowerCase().includes(w)).toBe(false);
+    for (const f of NOOK_FILES) expect(bare(f).toLowerCase().includes(w), f).toBe(false);
     expect(STORY_FUNCS.toLowerCase().includes(w)).toBe(false);
   });
   it.each([
