@@ -166,6 +166,97 @@
    ],
    "pageErrors": [],
    "error": null
+  },
+  {
+   "n": 5,
+   "date": "2026-12-11",
+   "wish": "The Odd Sock Mystery",
+   "result": "stuck",
+   "stuck": [
+    10
+   ],
+   "why": "",
+   "done": false,
+   "actions": 89,
+   "steps": [
+    {
+     "step": 0,
+     "kind": "find",
+     "result": "unaided",
+     "actions": 11
+    },
+    {
+     "step": 1,
+     "kind": "story",
+     "result": "unaided",
+     "actions": 3
+    },
+    {
+     "step": 2,
+     "kind": "story",
+     "result": "confused",
+     "actions": 14
+    },
+    {
+     "step": 3,
+     "kind": "story",
+     "result": "unaided",
+     "actions": 0
+    },
+    {
+     "step": 4,
+     "kind": "story",
+     "result": "unaided",
+     "actions": 9
+    },
+    {
+     "step": 5,
+     "kind": "story",
+     "result": "unaided",
+     "actions": 10
+    },
+    {
+     "step": 6,
+     "kind": "story",
+     "result": "unaided",
+     "actions": 8
+    },
+    {
+     "step": 7,
+     "kind": "story",
+     "result": "unaided",
+     "actions": 0
+    },
+    {
+     "step": 8,
+     "kind": "story",
+     "result": "unaided",
+     "actions": 8
+    },
+    {
+     "step": 9,
+     "kind": "story",
+     "result": "unaided",
+     "actions": 1
+    }
+   ],
+   "barriers": [
+    {
+     "step": 10,
+     "kind": "story",
+     "meant": null,
+     "think": "Go to the wool.",
+     "see": "Lawn ahead.",
+     "screen": "WORDS ON THE SCREEN:\n- 658\n- Peopleville\n- ✓ Visit 2 special places — 2/2\n- ○ Knock 3 things over — 0/3\n- Walk up to a pot or a bin. Press E.\n- ○ Play with a yarn ball\n- ←↑↓→/WASD move · Space jump · E do it · V meow · C photo · Esc pause\n- 🦘\n- 🌊\n- 👃\n- 🐱\n\nSOUNDS SINCE YOUR LAST TURN:\n- wind rushing past",
+     "tries": "wait 4, wait 4, turn right 160, wait 4, hold up 2.2, hold up+right 0.6, press escape, press escape, turn left 110, hold up 3",
+     "picture": "story-neighborhood-step11-wish.jpg",
+     "gate": [],
+     "holding": null,
+     "otherJob": null
+    }
+   ],
+   "pageErrors": [],
+   "error": null
   }
  ]
 }

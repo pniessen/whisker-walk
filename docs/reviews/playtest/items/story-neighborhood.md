@@ -94,3 +94,36 @@ Player actions: 89.
 - The cat was carrying: story-neighborhood-stub-mouse
 - The judge could not move the game past this step.
 - Picture: ![barrier 1](../pictures/story-neighborhood-step9-wish.jpg)
+
+## Run 5, 2026-12-11: stuck
+
+Job watched: `story-neighborhood`. Player: claude-sonnet-5-5 with only the screen, its words and sound captions. The job was NOT finished.
+
+The player's wish: “The Odd Sock Mystery”.
+
+Player actions: 89. 
+
+### Steps
+
+| Step | What it asks | Result | Actions |
+|---|---|---|---|
+| 1 | Find the trouble: walk up to whoever needs help, so the job starts | done unaided | 11 |
+| 2 | The story's next step | done unaided | 3 |
+| 3 | The story's next step | done after confusion | 14 |
+| 4 | The story's next step | done unaided | skipped over |
+| 5 | The story's next step | done unaided | 9 |
+| 6 | The story's next step | done unaided | 10 |
+| 7 | The story's next step | done unaided | 8 |
+| 8 | The story's next step | done unaided | skipped over |
+| 9 | The story's next step | done unaided | 8 |
+| 10 | The story's next step | done unaided | 1 |
+| 11 | The story's next step | not finished when the session ended | 25 |
+
+### Barriers
+
+#### Barrier 1: step 11, The story's next step
+- The player believed: Go to the wool.
+- The player saw: Lawn ahead.
+- Last tries: wait 4, wait 4, turn right 160, wait 4, hold up 2.2, hold up+right 0.6, press escape, press escape, turn left 110, hold up 3
+- The judge could not move the game past this step.
+- Picture: ![barrier 1](../pictures/story-neighborhood-step11-wish.jpg)
