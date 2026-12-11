@@ -1,0 +1,34 @@
+{
+ "id": "moon-errand-hop",
+ "runs": [
+  {
+   "n": 1,
+   "date": "2026-12-11",
+   "result": "stuck",
+   "stuck": [
+    0
+   ],
+   "why": "",
+   "done": false,
+   "actions": 40,
+   "steps": [],
+   "barriers": [
+    {
+     "step": 0,
+     "kind": "find",
+     "meant": null,
+     "think": "Walk up to it.",
+     "see": "Another pebble sparkle just ahead.",
+     "screen": "WORDS ON THE SCREEN:\n- 605\n- The Moon\n- Paws full! (carry limit reached)\n- ←↑↓→/WASD move · Space jump · E do it · V meow · C photo · Esc pause\n- 🦘\n- 🌊\n- 👃\n- 🐱\n- The base is awake! Look around the Moon.\n\nSOUNDS SINCE YOUR LAST TURN:\n- (none)",
+     "tries": "hold w 0.1, turn left 20, hold w 3.5, turn left 30, hold w 1.5, press e, turn right 100, hold w 2.5, hold w 2.5, hold w 0.7",
+     "picture": "moon-errand-hop-step1.jpg",
+     "gate": [],
+     "holding": null,
+     "otherJob": null
+    }
+   ],
+   "pageErrors": [],
+   "error": null
+  }
+ ]
+}
