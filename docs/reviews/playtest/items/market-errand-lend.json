@@ -1,0 +1,34 @@
+{
+ "id": "market-errand-lend",
+ "runs": [
+  {
+   "n": 1,
+   "date": "2026-12-11",
+   "result": "stuck",
+   "stuck": [
+    0
+   ],
+   "why": "",
+   "done": false,
+   "actions": 40,
+   "steps": [],
+   "barriers": [
+    {
+     "step": 0,
+     "kind": "find",
+     "meant": null,
+     "think": "Stand still to sniff.",
+     "see": "Looking for prints.",
+     "screen": "WORDS ON THE SCREEN:\n- 632\n- The Market Square\n- ○ Dig up a treasure\n- Stand still to sniff. Follow the paw prints. Dig!\n- ✓ Spot 4 animals — 4/4\n- ○ Take 2 photos — 0/2\n- E — pick up a red ribbon\n- ←↑↓→/WASD move · Space jump · E do it · V meow · C photo · Esc pause\n- 🦘\n- 🌊\n- 👃\n- 🐱\n\nSOUNDS SINCE YOUR LAST TURN:\n- a whisker ping (×2)",
+     "tries": "hold w 1.2, turn right 55, hold w+a 1, turn right 100, hold w 1.8, hold s+d 0.8, turn right 110, hold w+a 0.7, hold d 1, wait 3",
+     "picture": "market-errand-lend-step1.jpg",
+     "gate": [],
+     "holding": null,
+     "otherJob": null
+    }
+   ],
+   "pageErrors": [],
+   "error": null
+  }
+ ]
+}
