@@ -21,6 +21,10 @@ export interface PersonDef {
   shoes?: number;
   hat?: Garment | null;
   glasses?: boolean;
+  /** A winter scarf's colour (none: no scarf). */
+  scarf?: number;
+  /** Mittens' colour (none: bare hands). */
+  mittens?: number;
 }
 export type BodyDims = ReturnType<typeof bodyDims>;
 /** What bodyDims reads of a look. */
@@ -34,6 +38,8 @@ export interface PersonLook extends BodyOf {
   shoes: number;
   hat: Garment | null;
   glasses: boolean;
+  scarf?: number;
+  mittens?: number;
   seed: number;
   dims: BodyDims;
 }

@@ -15,6 +15,7 @@ import * as THREE from 'three';
 import * as P from './snowvilleplan.js';
 import { dotTexture } from './snowvilleparts.js';
 import { SHARED } from './snowvillealive.js';
+import { fadeNear } from './snowvillenear.js';
 import { villageBell, sleighBells } from './snowvillesound.js';
 
 /** @param {number} n @param {number} s */
@@ -78,6 +79,7 @@ export function createWeather({ scene, sun = /** @type {THREE.DirectionalLight |
     };
     const o = new THREE.Points(g, m); o.name = name; o.frustumCulled = false; o.renderOrder = order; o.visible = false;
     Object.assign(o.userData, { noCast: true, noContactShadow: true, noMerge: true });
+    if (!additive) fadeNear(m); // (the soft white layer: flakes, breath and steam never swell up against the lens)
     scene.add(o);
     return { o, g, m, pos, col, scl,
     /** @param {number} i @param {number} x @param {number} y @param {number} z @param {number} r @param {number} gg @param {number} b @param {number} a @param {number} s */
@@ -145,7 +147,7 @@ export function createWeather({ scene, sun = /** @type {THREE.DirectionalLight |
     }
     for (let i = 0; i < NH; i++) {
       const x = wrap(hash(i, 11) * 14 - 7 + 0.6 * Math.sin(tt * 0.3 + i), cx, 7); const z = wrap(hash(i, 12) * 14 - 7 + 0.6 * Math.cos(tt * 0.27 + i * 2), cz, 7); const y = P.snowY(x, z) + 7 - ((hash(i, 13) * 7 + 0.4 * tt) % 7);
-      A.set(A1 + i, x, y, z, 0.97, 0.98, 1, w.hu * 0.6 * c01((dist(x, y, z) - 2) / 2.5), 1.6 + 1.0 * hash(i, 14));
+      A.set(A1 + i, x, y, z, 0.97, 0.98, 1, w.hu * 0.6 * c01((dist(x, y, z) - 2) / 2.5), 0.4 + 0.3 * hash(i, 14));
     }
     for (let j = 0; j < 2; j++) { // her breath: a puff every 2.6 s, two staggered
       const k = (tt / 2.6 + j * 0.5) % 1;
@@ -166,7 +168,7 @@ export function createWeather({ scene, sun = /** @type {THREE.DirectionalLight |
     for (let i = 0; i < NSF; i++) { // pass 13: the snowfall, big soft flakes that drift down slowly; more of them as it builds (a darker, bluer tint: white would vanish on the snow)
       const sw = 0.5 * Math.sin(tt * (0.35 + 0.3 * hash(i, 61)) + i * 3.1); const x = wrap(hash(i, 62) * 18 - 9 + sw + SHARED.wx * 0.5 * tt * 0.3, cx, 9); const z = wrap(hash(i, 63) * 18 - 9 + 0.5 * Math.cos(tt * 0.3 + i) + SHARED.wz * 0.5 * tt * 0.3, cz, 9);
       const top = 7.5; const y = P.snowY(x, z) + top - ((hash(i, 64) * top + (0.7 + 0.5 * hash(i, 65)) * tt) % top); const on = c01((w.sn * 1.15 - i / NSF) * 6);
-      A.set(NA + i, x, y, z, 0.74, 0.84, 1, 0.75 * on * c01((dist(x, y, z) - 1.5) / 2.2) * (1 - 0.3 * c01(y - P.snowY(x, z) - 6)), 0.9 + 0.8 * hash(i, 66));
+      A.set(NA + i, x, y, z, 0.74, 0.84, 1, 0.75 * on * c01((dist(x, y, z) - 1.5) / 2.2) * (1 - 0.3 * c01(y - P.snowY(x, z) - 6)), 0.26 + 0.24 * hash(i, 66));
     }
     }
     // ---- B (added light): stars, moon, ice sparkle, crust glitter, icicle glints, puddles

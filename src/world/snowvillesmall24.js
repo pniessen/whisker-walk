@@ -25,7 +25,7 @@ export function drawSmall24Cells(g) {
 }
 
 export const small24Count = count(createSmall24);
-export function createSmall24({ put, rung = 'high', motion = true, dry = false }) {
+export function createSmall24({ put, rung = 'high', motion = true, dry = false, people = /** @type {import('./snowvillepeople.js').VillagerSink | null} */ (null) }) {
   const st = { count: 2, shown: { all: 0 }, pos: { x: 0, y: 0, z: 0 }, phase: 0 };
   if (dry) return { count: 2, offsets: { all: 0 }, state: st };
   const { P_, rcol, cnt } = slotKit(st, put); const K = SMALL24; const A = angelSpot(); const y = A.y + K.size * 0.5; st.pos = { x: A.x, y, z: A.z };
@@ -36,7 +36,10 @@ export function createSmall24({ put, rung = 'high', motion = true, dry = false }
     const grow = u < 0 ? 1 : lying ? sm((u - K.fall) / (K.sweep - K.fall)) : u < K.fade ? 1 : 1 - sm((u - K.fade) / (K.gone - K.fade));
     P_(0, ANGEL, A.x, y, A.z, rcol(PRINT, tone), (u >= 0 && u < K.fall ? 0 : 0.88) * grow, K.size);
     const lieCell = rung !== 'lite' && Math.floor(u / K.beat) % 2 ? LIEB : LIEA; const kidA = lying ? 1 : standing ? 1 - Math.max(0, u - K.stand - 3) / (K.leave - K.stand - 3) : 0;
-    P_(1, lying ? lieCell : KID, A.x + (lying ? 0 : -0.3 + K.away * walk), lying ? y : A.y + K.size * 0.5, A.z + (lying ? 0 : 0.5), rcol(COAT, tone), lying ? (u < 0.5 ? u * 2 : 1) : kidA, K.size);
+    P_(1, lying ? lieCell : KID, A.x + (lying ? 0 : -0.3 + K.away * walk), lying ? y : A.y + K.size * 0.5, A.z + (lying ? 0 : 0.5), rcol(COAT, tone), people?.on ? 0 : lying ? (u < 0.5 ? u * 2 : 1) : kidA, K.size);
+    // the jointed child: on her back in the print sweeping, then up, and away to the side (reduced motion: the print alone, and no child)
+    const arms = lying && u >= K.fall ? 0.5 - 0.5 * Math.cos(((u - K.fall) / K.beat) * Math.PI) : 0;
+    people?.show('angel', lying ? { x: A.x, y: A.y, z: A.z - 0.55, hx: 0, hz: 1, act: 'lie', k: arms } : { x: A.x - 0.3 + K.away * walk, y: A.y, z: A.z + 0.5, hx: walk ? Math.sign(K.away) : 0, hz: walk ? 0 : 1, vis: u >= 0 && kidA > 0 ? 1 : 0 });
     cnt('all', 0, 2);
   }
   return { step, state: st, count: 2, offsets: { all: 0 }, dispose() { st.vis.fill(0); } };

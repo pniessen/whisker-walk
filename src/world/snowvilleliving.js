@@ -9,6 +9,7 @@
 // =============================================================================
 
 import * as THREE from 'three';
+import { fadeNear } from './snowvillenear.js';
 import * as P from './snowvilleplan.js';
 import { dotTexture } from './snowvilleparts.js';
 import { SHARED } from './snowvillealive.js';
@@ -68,7 +69,7 @@ export function createLiving({ scene, tier = null, reducedMotion = false, audio 
   const mat = new THREE.PointsMaterial({ map: dotTexture(), alphaTest: 0.01, size: 1, sizeAttenuation: true, vertexColors: true, transparent: true, opacity: 1, depthWrite: false, fog: true });
   mat.onBeforeCompile = (/** @type {{ vertexShader: string, fragmentShader: string }} */ sh) => { grow(sh); sh.fragmentShader = sh.fragmentShader.replace('#include <map_particle_fragment>', '#include <map_particle_fragment>\nfloat ta = diffuseColor.a / max(vColor.a, 0.001); diffuseColor.a = smoothstep(0.06, 0.26, ta) * vColor.a;'); }; // (a firmer dot: the soft one is a haze at a distance)
   const pts = new THREE.Points(geo, mat);
-  pts.name = 'snowville:living'; pts.frustumCulled = false; pts.renderOrder = 2;
+  pts.name = 'snowville:living'; pts.frustumCulled = false; pts.renderOrder = 2; fadeNear(mat);
   Object.assign(pts.userData, { noCast: true, noContactShadow: true, noMerge: true });
   scene.add(pts);
   // the dusk band: soft glows low on the sky, painted first (under the ridge, the roofs and the firs, as the aurora is)

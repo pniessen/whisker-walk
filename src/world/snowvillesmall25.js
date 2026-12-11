@@ -32,7 +32,7 @@ export function drawSmall25Cells(g) {
 }
 
 export const small25Count = count(createSmall25);
-export function createSmall25({ put, rung = 'high', motion = true, dry = false }) {
+export function createSmall25({ put, rung = 'high', motion = true, dry = false, people = /** @type {import('./snowvillepeople.js').VillagerSink | null} */ (null) }) {
   const N = rung === 'lite' ? 2 : 3; const st = { count: N, shown: { all: 0 }, pos: { x: 0, y: 0, z: 0 }, face: 1, go: 0, up: 0 };
   if (dry) return { count: N, offsets: { all: 0 }, state: st };
   const { P_, rcol, cnt } = slotKit(st, put); const K = SMALL25; const A = stopSpot(0); const B = stopSpot(1);
@@ -42,8 +42,9 @@ export function createSmall25({ put, rung = 'high', motion = true, dry = false }
     const goingBack = motion && t % K.every >= K.walkB; if (r.go) st.face = goingBack ? Math.sign(A.x - B.x) || 1 : Math.sign(B.x - A.x) || 1;
     const bob = r.go ? Math.abs(Math.sin(t * 5)) * 0.03 : 0; const cell = r.go && Math.floor(t / K.beat) % 2 ? LIGHTB : LIGHTA;
     st.go = r.go; st.up = r.up; st.pos.x = x; st.pos.y = y; st.pos.z = z;
-    P_(0, cell * st.face, x, y + bob, z, rcol(BLACK, tone), 1, K.size);
-    const tx = x + st.face * K.tipX * K.size; const ty = y + bob + (K.tipY + K.lift * r.up) * K.size; const fl = motion ? 0.8 + 0.2 * Math.sin(t * 7) : 0.8;
+    P_(0, cell * st.face, x, y + bob, z, rcol(BLACK, tone), people?.on ? 0 : 1, K.size);
+    const tx = x + st.face * (people?.on ? 0.34 + 0.1 * r.up : K.tipX * K.size); const ty = y + bob + (K.tipY + K.lift * r.up) * K.size; const fl = motion ? 0.8 + 0.2 * Math.sin(t * 7) : 0.8;
+    people?.show('lamper', { x, y: y - K.size * 0.5, z, hx: st.face, hz: r.go ? 0 : 0.6, act: r.up > 0.35 ? 'light' : 'carry', tip: [tx, ty, z + 0.08] });
     P_(1, DOT, tx, ty, z + 0.08, EMBER, (0.75 + 0.1 * dusk + 0.15 * r.up) * fl, 0.2 + 0.1 * r.up);
     if (N > 2) P_(2, DOT, tx, ty, z + 0.1, HALO, (0.1 + 0.2 * dusk + 0.35 * r.up) * fl, 0.36 + 0.26 * r.up);
     cnt('all', 0, N);

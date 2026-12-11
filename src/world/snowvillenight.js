@@ -128,7 +128,7 @@ function atlas() {
 }
 const toWorld = (/** @type {(typeof P.COTTAGES)[number]} */ c, /** @type {number} */ lx, /** @type {number} */ ly, /** @type {number} */ lz) => { const s = Math.sin(c.yaw); const co = Math.cos(c.yaw); return [c.x + lx * co + lz * s, P.snowY(c.x, c.z) - 0.08 + ly, c.z - lx * s + lz * co, co, -s]; };
 
-export function createNight({ scene = /** @type {THREE.Scene} */ (/** @type {unknown} */ (null)), audio = null, rung = /** @type {'high' | 'low' | 'lite'} */ ('high'), motion = true, weather = /** @type {{ state?: { hour?: number, kind?: string | null }, night?: number, w?: { bl?: number } } | null} */ (null), rich = false, holidayDecor = 'auto', now = null }) {
+export function createNight({ scene = /** @type {THREE.Scene} */ (/** @type {unknown} */ (null)), audio = null, rung = /** @type {'high' | 'low' | 'lite'} */ ('high'), motion = true, weather = /** @type {{ state?: { hour?: number, kind?: string | null }, night?: number, w?: { bl?: number } } | null} */ (null), rich = false, holidayDecor = 'auto', now = null, people = /** @type {import('./snowvillepeople.js').VillagerSink | null} */ (null) }) {
   const K = NIGHT.scale[rung]; const cots = P.COTTAGES; const nc = cots.length; const gate = rich ? 1 : NIGHT.gentle;
   const nWin = nc * (K < 0.5 ? 1 : 2); const nPuff = NIGHT.puffs[rung]; const nLamp = P.LAMPS.length; const nLum = K < 0.5 ? 6 : NIGHT.lane + NIGHT.pond; const nMoon = NIGHT.moon[rung];
   const o = /** @type {{ [k: string]: number }} */ ({}); let N = 0; const take = (/** @type {string} */ k, /** @type {number} */ n) => { o[k] = N; N += n; };
@@ -155,15 +155,16 @@ export function createNight({ scene = /** @type {THREE.Scene} */ (/** @type {unk
   const small19 = /** @type {Extract<ReturnType<typeof createSmall19>, { dispose: () => void }>} */ (createSmall19({ put: putAt(o.small19), audio, rung, motion })); // pass 19: a crow and a kite
   const small20 = /** @type {Extract<ReturnType<typeof createSmall20>, { dispose: () => void }>} */ (createSmall20({ put: putAt(o.small20), audio, rung, motion })); // pass 20: cats at the windows and on a step
   const small23 = /** @type {Extract<ReturnType<typeof createSmall23>, { dispose: () => void }>} */ (createSmall23({ put: putAt(o.small23), rung, motion })); // pass 23: an ice-fisher's float and a line of mittens
-  const small26 = /** @type {Extract<ReturnType<typeof createSmall26>, { dispose: () => void }>} */ (createSmall26({ put: putAt(o.small26), rung, motion })); // pass 26: a child rolling a snowball and the bare trail it leaves
+  const small26 = /** @type {Extract<ReturnType<typeof createSmall26>, { dispose: () => void }>} */ (createSmall26({ put: putAt(o.small26), rung, motion, people })); // pass 26: a child rolling a snowball and the bare trail it leaves
   const small27 = /** @type {Extract<ReturnType<typeof createSmall27>, { dispose: () => void }>} */ (createSmall27({ put: putAt(o.small27), rung, motion })); // pass 27: a fox mousing in the snow
   const small28 = /** @type {Extract<ReturnType<typeof createSmall28>, { dispose: () => void }>} */ (createSmall28({ put: putAt(o.small28), rung, motion })); // pass 28: a woodpecker drumming on a birch
   const small29 = /** @type {Extract<ReturnType<typeof createSmall29>, { dispose: () => void }>} */ (createSmall29({ put: putAt(o.small29), rung, motion })); // pass 29: a blue jay hopping across the snow
-  const small25 = /** @type {Extract<ReturnType<typeof createSmall25>, { dispose: () => void }>} */ (createSmall25({ put: putAt(o.small25), rung, motion })); // pass 25: a lamplighter tending the lane lamps
-  const small24 = /** @type {Extract<ReturnType<typeof createSmall24>, { dispose: () => void }>} */ (createSmall24({ put: putAt(o.small24), rung, motion })); // pass 24: a child making a snow angel
+  const small25 = /** @type {Extract<ReturnType<typeof createSmall25>, { dispose: () => void }>} */ (createSmall25({ put: putAt(o.small25), rung, motion, people })); // pass 25: a lamplighter tending the lane lamps
+  const small24 = /** @type {Extract<ReturnType<typeof createSmall24>, { dispose: () => void }>} */ (createSmall24({ put: putAt(o.small24), rung, motion, people })); // pass 24: a child making a snow angel
   const small22 = /** @type {Extract<ReturnType<typeof createSmall22>, { dispose: () => void }>} */ (createSmall22({ put: putAt(o.small22), rung, motion })); // pass 22: a mailbox with a flag and a cat weathervane
   const small21 = /** @type {Extract<ReturnType<typeof createSmall21>, { dispose: () => void }>} */ (createSmall21({ put: putAt(o.small21), rung, motion })); // pass 21: a bird feeder on the village fir
-  const folk = createFolk({ put: putAt(o.folk), audio, rung, motion, fest, now, rich });
+  const folk = createFolk({ put: putAt(o.folk), audio, rung, motion, fest, now, rich, people });
+  const flat = () => (people?.on ? 0 : 1); // (with the jointed villagers about, the sprite figures and the dots on them stay out)
 
   // ---- fixed places -------------------------------------------------------------------------------------------------------------------------------------
   const wins = /** @type {{ x: number, y: number, z: number, rx: number, rz: number, ph: number, per: number, on: boolean, id: number }[]} */ ([]); // each window: world x, y, z, the sideways step (right vector), a phase, a period, whether this slot is in the gentle set
@@ -180,10 +181,10 @@ export function createNight({ scene = /** @type {THREE.Scene} */ (/** @type {unk
   const st = { has: false, t0: -1, tour0: -1, hour: 12, eve: 0, night: 0, dusk: 0, skate: 0, glow: 0, nextOwl: /** @type {number} */ (NIGHT.owl.first), nextFar: /** @type {number} */ (NIGHT.far.first), owls: 0, fars: 0, lighter: { x: 0, z: 0, a: 0, pose: 2, lamp: -1, hx: 1, hz: 0, lit: new Array(nLamp).fill(0) }, silhouettes: 0, winA: new Float32Array(nWin), rich };
   const sk = { x: 0, z: 0, hx: 1, hz: 0 }; const q = { x: 0, z: 0, hx: 0, hz: 0 }; const sc = [0, 0, 0]; const cA = [0, 0, 0]; const skp = [{ x: 0, z: 0 }, { x: 0, z: 0 }];
   // a person sprite H metres tall standing at (x, y, z): the sprite's size and centre, and where the head and the neck fall
-  const body = (/** @type {number} */ k, /** @type {number} */ x, /** @type {number} */ y, /** @type {number} */ z, /** @type {number} */ H, /** @type {number[]} */ rgb, /** @type {number} */ a, /** @type {number} */ extra) => { const S = H / 0.86; set(k, PERSON, x, y + 0.45 * S + extra, z, rgb, a, S); return S; };
+  const body = (/** @type {number} */ k, /** @type {number} */ x, /** @type {number} */ y, /** @type {number} */ z, /** @type {number} */ H, /** @type {number[]} */ rgb, /** @type {number} */ a, /** @type {number} */ extra) => { const S = H / 0.86; set(k, PERSON, x, y + 0.45 * S + extra, z, rgb, a * flat(), S); return S; };
 
   function step(/** @type {number} */ dt, /** @type {number} */ t, /** @type {{ x?: number, z?: number } | null | undefined} */ cat, fwd = null) {
-    if (bareGateOn()) { tales.hush(); return; } // (the bottom rung draws no Points: nothing to do)
+    if (bareGateOn()) { tales.hush(); people?.hide(); return; } // (the bottom rung draws no Points: nothing to do)
     if (!st.has) { st.has = true; st.t0 = t; }
     const T = motion ? t : 0;
     const h = weather?.state?.hour ?? 12; st.hour = h;
@@ -242,10 +243,13 @@ export function createNight({ scene = /** @type {THREE.Scene} */ (/** @type {unk
       const k = o.lighter; const a = L.a; const bob = motion ? 0.03 * Math.sin(T * 7) : 0; const x = L.x; const z = L.z; const y = P.snowY(x, z); const rxv = L.hz; const rzv = -L.hx;
       const lit = L.pose === 1 && L.lamp >= 0 ? 1 : 0; const px = lit ? P.LAMPS[L.lamp].x : x + rxv * 0.34; const pz = lit ? P.LAMPS[L.lamp].z : z + rzv * 0.34;
       const S = body(k, x, y, z, 1.62, COAT, a, bob);
-      set(k + 1, DOT, x, y + 0.45 * S + 0.37 * S + bob, z, HAT, a, 0.4); set(k + 2, DOT, x, y + 0.45 * S + 0.14 * S + bob, z, CREAM, a, 0.3);
-      set(k + 3, BAR, lit ? (x + px) / 2 : px, y + (lit ? 1.4 : 0.78), lit ? (z + pz) / 2 : pz, POLE, a, lit ? 2.8 : 1.5);
-      set(k + 4, DOT, px, y + (lit ? 2.78 : 1.55), pz, FLAME, a * (lit ? 0.95 : 0.55) * (1 + tw * 0.15 * Math.sin(T * 9)), lit ? 0.4 : 0.22);
-      set(k + 5, DOT, x - rxv * 0.3, y + 0.62, z - rzv * 0.3, FLAME, a * 0.95, 0.2); set(k + 6, DOT, x - rxv * 0.3, y + 0.62, z - rzv * 0.3, GLOWC, a * 0.4, 1.1);
+      set(k + 1, DOT, x, y + 0.45 * S + 0.37 * S + bob, z, HAT, a * flat(), 0.4); set(k + 2, DOT, x, y + 0.45 * S + 0.14 * S + bob, z, CREAM, a * flat(), 0.3);
+      set(k + 3, BAR, lit ? (x + px) / 2 : px, y + (lit ? 1.4 : 0.78), lit ? (z + pz) / 2 : pz, POLE, a * flat(), lit ? 2.8 : 1.5);
+      // the jointed one holds a real pole in his right hand, its flame at the tip (the hand lantern changes sides)
+      const hold = people?.on ? -1 : 1; const fx = lit ? px : x + rxv * 0.34 * hold; const fz = lit ? pz : z + rzv * 0.34 * hold; const fy = y + (lit ? 2.78 : people?.on ? 1.9 : 1.55);
+      people?.show('lighter', { x, y: y - 0.02, z, hx: lit ? px - x : L.hx, hz: lit ? pz - z : L.hz, vis: a, act: lit ? 'light' : 'carry', tip: [fx, fy, fz] });
+      set(k + 4, DOT, fx, fy, fz, FLAME, a * (lit ? 0.95 : 0.55) * (1 + tw * 0.15 * Math.sin(T * 9)), lit ? 0.4 : 0.22);
+      const hl = people?.on ? 0.36 : -0.3; set(k + 5, DOT, x + rxv * hl, y + 0.62, z + rzv * hl, FLAME, a * 0.95, 0.2); set(k + 6, DOT, x + rxv * hl, y + 0.62, z + rzv * hl, GLOWC, a * 0.4, 1.1);
       const sp = rich && a > 0.1 && motion ? Math.max(0, Math.sin(T * 5.3)) : 0;
       set(k + 7, STAR, x - L.hx * 0.7, y + 0.5 + 0.4 * ((T * 0.9) % 1), z - L.hz * 0.7, FLAME, a * sp * 0.8, 0.3);
     }
@@ -255,7 +259,8 @@ export function createNight({ scene = /** @type {THREE.Scene} */ (/** @type {unk
     for (let who = 0; who < 2; who++) {
       const k = o.skate + who * 9; const tt = motion ? t : who * 3 + 1; skaterAt(who, tt, sk); skp[who].x = sk.x; skp[who].z = sk.z; const y = P.snowY(sk.x, sk.z) + 0.05;
       const bob = motion ? 0.02 * Math.sin(T * 3 + who) : 0; const S = body(k, sk.x, y, sk.z, who ? 0.95 : 1.15, COATS[who], skOn, bob); // (the second is the smaller)
-      set(k + 1, DOT, sk.x, y + 0.45 * S + 0.3 * S + bob, sk.z, SKIN, skOn, 0.2 * S); set(k + 2, DOT, sk.x, y + 0.45 * S + 0.14 * S + bob, sk.z, SCARVES[who], skOn, 0.17 * S);
+      set(k + 1, DOT, sk.x, y + 0.45 * S + 0.3 * S + bob, sk.z, SKIN, skOn * flat(), 0.2 * S); set(k + 2, DOT, sk.x, y + 0.45 * S + 0.14 * S + bob, sk.z, SCARVES[who], skOn * flat(), 0.17 * S);
+      people?.show(who ? 'skater1' : 'skater0', { x: sk.x, y: y - 0.03, z: sk.z, hx: sk.hx, hz: sk.hz, vis: skOn, act: motion ? 'skate' : 'idle', k: who * 2 });
       set(k + 3, DOT, sk.x + sk.hx * 0.3, y + 0.62 * S * 0.8, sk.z + sk.hz * 0.3, FLAME, rich ? skOn * 0.95 : 0, 0.2); // (a lantern in her hand on a festival evening)
       for (let j = 0; j < 5; j++) { skaterAt(who, tt - 0.18 * (j + 1), q); set(k + 4 + j, STAR, q.x, P.snowY(q.x, q.z) + 0.06, q.z, ICEW, motion ? skOn * 0.6 * (1 - j / 5) : 0, 0.34 - 0.04 * j); }
     }

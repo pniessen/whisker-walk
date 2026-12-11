@@ -101,8 +101,8 @@ const SQUARE = Object.freeze({ x: -2, z: 9.5, r: 9 }); // the square the globe f
 const lerp3 = (/** @type {number[]} */ out, /** @type {number[]} */ a, /** @type {number[]} */ b, /** @type {number} */ k) => { out[0] = a[0] + (b[0] - a[0]) * k; out[1] = a[1] + (b[1] - a[1]) * k; out[2] = a[2] + (b[2] - a[2]) * k; return out; };
 
 /** The folk of one walk. `put(i, cell, x, y, z, rgb, a, size)` writes one slot of the night Points (i counted from this plan's own start); `n` is folkCount's value for the same rung and dress. */
-/** @param {{ put: (i: number, cell: number, x: number, y: number, z: number, rgb: number[], a: number, size: number) => void, audio?: unknown, rung?: string, motion?: boolean, fest?: { christmas?: boolean, hanukkah?: boolean, winter?: boolean, night: number } | null, now?: Date | null, rich?: boolean }} opts */
-export function createFolk({ put, audio = null, rung = 'high', motion = true, fest = /** @type {{ christmas?: boolean, hanukkah?: boolean, winter?: boolean, night: number } | null} */ (null), now = null, rich = false }) {
+/** @param {{ put: (i: number, cell: number, x: number, y: number, z: number, rgb: number[], a: number, size: number) => void, audio?: unknown, rung?: string, motion?: boolean, fest?: { christmas?: boolean, hanukkah?: boolean, winter?: boolean, night: number } | null, now?: Date | null, rich?: boolean, people?: import('./snowvillepeople.js').VillagerSink | null }} opts */
+export function createFolk({ put, audio = null, rung = 'high', motion = true, fest = /** @type {{ christmas?: boolean, hanukkah?: boolean, winter?: boolean, night: number } | null} */ (null), now = null, rich = false, people = /** @type {import('./snowvillepeople.js').VillagerSink | null} */ (null) }) {
   const K = FOLK.scale[/** @type {keyof typeof FOLK.scale} */ (rung)]; const n = (/** @type {number} */ v) => Math.max(1, Math.round(v * K)); const date = now ?? new Date();
   const cots = K < 0.5 ? P.COTTAGES.slice(0, 3) : K < 1 ? P.COTTAGES.slice(0, 5) : P.COTTAGES.slice(); const nTree = fest?.christmas ? n(TREE) : 0; const nBoard = fest ? n(BOARD) : 0; const nMen = fest?.hanukkah ? MENORAH : 0;
   const o = /** @type {Record<string, number>} */ ({}); let N = 0; const take = (/** @type {string} */ k, /** @type {number} */ c) => { o[k] = N; N += c; };
@@ -117,7 +117,8 @@ export function createFolk({ put, audio = null, rung = 'high', motion = true, fe
     if (ok) { st.nextSound = t + FOLK.soundGap; st.sounds++; }
     return ok;
   };
-  const person = (/** @type {number} */ k, /** @type {number} */ x, /** @type {number} */ y, /** @type {number} */ z, /** @type {number} */ H, /** @type {number[]} */ rgb, /** @type {number} */ a, extra = 0) => { const S = H / 0.86; put(k, PERSON, x, y + 0.45 * S + extra, z, rgb, a, S); return S; };
+  const person = (/** @type {number} */ k, /** @type {number} */ x, /** @type {number} */ y, /** @type {number} */ z, /** @type {number} */ H, /** @type {number[]} */ rgb, /** @type {number} */ a, extra = 0) => { const S = H / 0.86; put(k, PERSON, x, y + 0.45 * S + extra, z, rgb, a * flat(), S); return S; };
+  const flat = () => (people?.on ? 0 : 1); // (with the jointed villagers about, the sprite figure and the dots on it stay out)
 
   /** @param {{ t: number, cat: { x: number, z: number }, h: number, eve: number, night: number, fwd?: { x: number, z: number } | null, busy?: boolean }} a */
   function step({ t, cat, h, eve, night, fwd, busy = false }) {
@@ -144,23 +145,27 @@ export function createFolk({ put, audio = null, rung = 'high', motion = true, fe
       const k = o.kid + who * KID; const ph = motion ? kidAt(who, t) : { u: 0.02 + 0.03 * who, sliding: false, cycle: 0 }; trackAt(ph.u, tr); const y = P.snowY(tr.x, tr.z) + 0.04;
       const hasSled = ph.sliding || !motion; const lean = ph.sliding ? 0.12 : 0;
       const S = person(k, tr.x, y, tr.z, who ? 0.78 : 0.9, COATS[who], kA, hasSled ? 0.12 : 0);
-      put(k + 1, DOT, tr.x - tr.hx * 0.1, y + 0.1, tr.z - tr.hz * 0.1, SLED, kA * 0.95, 0.5 + lean); // the sled under her (or dragged behind on the walk up)
+      put(k + 1, DOT, tr.x - tr.hx * 0.1, y + 0.1, tr.z - tr.hz * 0.1, SLED, kA * 0.95 * flat(), 0.5 + lean); // the sled under her (or dragged behind on the walk up)
+      const up = motion && !ph.sliding ? -1 : 1; people?.show(who ? 'kid1' : 'kid0', { x: tr.x, y: y + (ph.sliding ? 0.1 : -0.04), z: tr.z, hx: tr.hx * up, hz: tr.hz * up, vis: kA, act: ph.sliding ? 'sit' : 'idle' });
       for (let j = 0; j < 3; j++) { const q = ph.sliding ? ((T * 3 + j / 3) % 1) : 1; put(k + 2 + j, STAR, tr.x - tr.hx * (0.5 + 0.7 * q) + (j - 1) * 0.15, y + 0.1 + 0.3 * q * (1 - q), tr.z - tr.hz * (0.5 + 0.7 * q), POWDER, ph.sliding && motion ? kA * 0.7 * (1 - q) : 0, 0.34); }
       if (motion && ph.sliding && ph.u > 0.02 && ph.u < 0.3 && st.lastRun[who] !== ph.cycle && kA > 0.5 && sound(t, cat, tr.x, tr.z, 'squeal', ph.cycle * 2 + who)) { st.squeals++; st.lastRun[who] = ph.cycle; }
       void S;
     }
     // ---- the snow-shoveller, working along the path's edge (a push, a flick of snow to the side), and the wave when she passes
-    { const sA = shovelAt(h); st.shown.shov = sA; const k = o.shov; const z = motion ? 18 + 4 * Math.sin(T * 0.045) : 18; const x = 3.9; const y = P.snowY(x, z);
+    { const sA = shovelAt(h); st.shown.shov = sA; const k = o.shov; const z = motion ? 18 + 4 * Math.sin(T * 0.045) : 18; const x = 5.5; const y = P.snowY(x, z); // (5.5: clear of the snowman at 4, 18, whom the shoveller used to work inside)
+     
       const push = motion ? (T / 3.2) % 1 : 0.3; const S = person(k, x, y, z, 1.5, COAT_S, sA, motion ? 0.025 * Math.sin(T * 2) : 0);
-      put(k + 1, DOT, x - rx * 0.28 + 0.0, y + 0.18 + 0.1 * Math.sin(push * Math.PI), z - rz * 0.28 - 0.1 - 0.25 * push, WOOD, sA * 0.95, 0.24);
+      put(k + 1, DOT, x - rx * 0.28 + 0.0, y + 0.18 + 0.1 * Math.sin(push * Math.PI), z - rz * 0.28 - 0.1 - 0.25 * push, WOOD, sA * 0.95 * flat(), 0.24);
+      people?.show('shoveller', { x, y: y - 0.02, z, hx: -0.25, hz: 1, vis: sA, act: motion ? 'shovel' : 'idle', k: push });
       for (let j = 0; j < 3; j++) { const q = motion ? Math.min(1, Math.max(0, (push - 0.5) / 0.5)) : 0; const arc = q * (0.6 + 0.2 * j); put(k + 2 + j, STAR, x - rx * (0.3 + 0.5 * arc), y + 0.25 + 0.5 * Math.sin(q * Math.PI) * (0.6 + 0.2 * j), z - 0.1 - 0.5 * arc * 0.3, POWDER, motion ? sA * 0.8 * Math.sin(q * Math.PI) : 0, 0.26); }
-      put(k + 6, DOT, x, y + 0.45 * S + 0.3 * S, z, SKIN, sA, 0.2 * S); wave(k + 5, x, y, z, S, sA, cat, T, rx, rz); }
+      put(k + 6, DOT, x, y + 0.45 * S + 0.3 * S, z, SKIN, sA * flat(), 0.2 * S); wave(k + 5, x, y, z, S, sA, cat, T, rx, rz); }
     // ---- the postman on his round
     { const pA = postAt(h); st.shown.post = pA; const k = o.post; if (motion) postmanAt(t, pm); else { pm.x = ROUTE[0][0]; pm.z = ROUTE[0][1]; pm.walking = false; pm.stop = 0; pm.hx = 0; pm.hz = 1; } const y = P.snowY(pm.x, pm.z);
       const bob = motion && pm.walking ? 0.03 * Math.abs(Math.sin(T * 6)) : 0; const S = person(k, pm.x, y, pm.z, 1.62, COAT_P, pA, bob);
-      put(k + 1, DOT, pm.x - rx * 0.26, y + 0.45 * S + 0.02 + bob, pm.z - rz * 0.26, SACK, pA * 0.95, 0.4); put(k + 2, DOT, pm.x, y + 0.45 * S + 0.36 * S + bob, pm.z, HATC, pA, 0.3);
-      put(k + 3, DOT, pm.x + rx * 0.24, y + 0.45 * S - 0.1 + bob, pm.z + rz * 0.24, [0.95, 0.94, 0.86], pm.stop >= 0 ? pA * 0.95 : 0, 0.14); // the letter in his hand while he stands at a door
-      put(k + 5, DOT, pm.x, y + 0.45 * S + 0.28 * S + bob, pm.z, SKIN, pA, 0.2 * S); wave(k + 4, pm.x, y, pm.z, S, pA, cat, T, rx, rz); }
+      put(k + 1, DOT, pm.x - rx * 0.26, y + 0.45 * S + 0.02 + bob, pm.z - rz * 0.26, SACK, pA * 0.95 * flat(), 0.4); put(k + 2, DOT, pm.x, y + 0.45 * S + 0.36 * S + bob, pm.z, HATC, pA * flat(), 0.3);
+      people?.show('postman', { x: pm.x, y: y - 0.02, z: pm.z, hx: pm.hx, hz: pm.hz, vis: pA });
+      put(k + 3, DOT, pm.x + rx * 0.24, y + 0.45 * S - 0.1 + bob, pm.z + rz * 0.24, [0.95, 0.94, 0.86], pm.stop >= 0 ? pA * 0.95 * flat() : 0, 0.14); // the letter in his hand while he stands at a door
+      put(k + 5, DOT, pm.x, y + 0.45 * S + 0.28 * S + bob, pm.z, SKIN, pA * flat(), 0.2 * S); wave(k + 4, pm.x, y, pm.z, S, pA, cat, T, rx, rz); }
     // ---- the holiday: wreaths on the doors, the town tree, the board's string, the menorah (only when the game's own calendar and the Settings choice say so)
     if (fest) {
       const lamp = 0.3 + 0.7 * night * (rich ? 1.15 : 1); const ten = fest.hanukkah && !fest.christmas ? BLUEW : fest.winter && !fest.christmas && !fest.hanukkah ? GOLDW : GREENW;
@@ -210,7 +215,7 @@ export function createFolk({ put, audio = null, rung = 'high', motion = true, fe
   /** @param {number} k @param {number} x @param {number} y @param {number} z @param {number} S @param {number} vis @param {{ x: number, z: number }} cat @param {number} T @param {number} rx @param {number} rz */
   function wave(k, x, y, z, S, vis, cat, T, rx, rz) {
     const d = Math.hypot(cat.x - x, cat.z - z); const w = sm((FOLK.waveNear - d) / 2.5) * vis; if (w > 0.5 && !st.waved[k]) { st.waved[k] = true; st.waves++; } else if (w < 0.1 && st.waved[k]) st.waved[k] = false;
-    const sw = motion ? Math.sin(T * 7) : 0; put(k, DOT, x + rx * (0.3 * S + 0.12 * sw * w), y + 0.45 * S + (0.1 + 0.5 * w) * S * 0.6, z + rz * (0.3 * S + 0.12 * sw * w), SKIN, w, 0.12);
+    const sw = motion ? Math.sin(T * 7) : 0; put(k, DOT, x + rx * (0.3 * S + 0.12 * sw * w), y + 0.45 * S + (0.1 + 0.5 * w) * S * 0.6, z + rz * (0.3 * S + 0.12 * sw * w), SKIN, w * flat(), 0.12);
   }
   return { step, state: st, count: N, offsets: o };
 }
