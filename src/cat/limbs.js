@@ -267,6 +267,14 @@ export const FOLDS = Object.freeze({
     front: fold([[0.14, 0.07], [0.06, 0.07], [0.04, -0.06]], [0.07, 0.05, 0.036], [0.0415, -0.11], 0, 0.7),
     hind: fold([[0.15, -0.02], [0.095, -0.15], [0.045, -0.19]], [0.115, 0.085, 0.036], [0.0415, -0.22], 0, 0.9),
   }),
+  // The loaf's tuck (cat motion, look only; cat/loaftuck.js, the only user): the
+  // fore paws drawn in under the chest, 13 cm back and 1.2 cm up from the
+  // loaf's. The top is the loaf's, the elbow goes back and the forearm folds
+  // in under it, so nothing slides through the chest or the ground.
+  loafTuck: Object.freeze({
+    crouch: true, drop: 0.12, seamReach: 0.025, lie: 'front',
+    front: fold([[0.14, 0.07], [0.067, 0.105], [0.052, 0.065]], [0.07, 0.05, 0.036], [0.0535, 0.02], 0, 0.7),
+  }),
   // Bent low, paws still under the shoulders and hips, ready to go.
   // polish-catlooks Task 6 (2026-11-02): the crouch reads as one low body.
   // The folded upper legs stood out of the flank as separate angular lumps,

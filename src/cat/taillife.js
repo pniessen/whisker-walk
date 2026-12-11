@@ -29,6 +29,7 @@ import { stretchTail } from './taillay.js';
 import { slotEvent, eventValues, drift, idleClock } from './idlelife.js';
 import { watchStep, watchStop, watchTip, watchLay } from './watchtip.js';
 import { SALTS } from './salts.js';
+import { RUB } from './flankrub.js';
 
 export const TAIL_LIFE = Object.freeze({
   // each link's lift above level (rad), root to tip
@@ -130,6 +131,11 @@ function mood(cat, r, state, t, reducedMotion) {
     const L = T.land, s = k * Math.exp(-since / L.decay) * Math.sin(since * L.freq) * Math.min(1, (L.last - since) / 0.2);
     for (let i = 0; i < N; i++) v[PY + i] += L.amp * s * L.share[i];
     v[PX] += L.dip * s;
+  }
+  const rub = cat.userData.flankRub; // the flank rub's curl round a friend (cat/flankrub.js; its share already holds reduced motion)
+  if (rub?.tail > 0 && (state === 'follow' || state === 'perch')) {
+    v[ROOT] -= RUB.tail.lift * rub.tail;
+    for (let i = 0; i < N; i++) v[PY + i] -= rub.side * RUB.tail.curl[i] * rub.tail;
   }
 }
 

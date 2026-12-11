@@ -49,6 +49,7 @@ html.tv .wt-petname input, html.tv .wt-join-row input { font-size: calc(20px * v
 html.tv .wt-roster-chip { font-size: calc(24px * var(--tv-s, 1)) !important; }
 html.tv .role-hint { font-size: calc(24px * var(--tv-s, 1)) !important; }
 html.tv .role-pick small { font-size: calc(24px * var(--tv-s, 1)) !important; }
+html.tv .sync-code-input { font-size: calc(24px * var(--tv-s, 1)) !important; }
 html.tv .find-card .find-emoji { font-size: calc(64px * var(--tv-s, 1)) !important; }
 html.tv .screen-actions button.quiet { font-size: calc(24px * var(--tv-s, 1)) !important; }
 html.tv .pause-view-label { font-size: calc(24px * var(--tv-s, 1)) !important; }
@@ -261,3 +262,5 @@ html.tv .dr-story-text b { font-size: calc(24px * var(--tv-s, 1)) !important; }
 html.tv .dr-story-text span { font-size: calc(24px * var(--tv-s, 1)) !important; }
 html.tv .wm-card-storyline .dr-story-text b { font-size: calc(24px * var(--tv-s, 1)) !important; }
 html.tv .wm-card-storyline .dr-story-text span { font-size: calc(24px * var(--tv-s, 1)) !important; }
+html.tv .summary-more { font-size: calc(24px * var(--tv-s, 1)) !important; }
+html.tv .summary-body .best-line { font-size: calc(24px * var(--tv-s, 1)) !important; }

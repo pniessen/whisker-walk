@@ -25,6 +25,7 @@ import { createTrialUi } from './ui.js';
 import { clockScale } from './clock.js';
 import './words.js';
 import { track } from '../diagnostics.js';
+import { stillMotion } from '../reducedmotion.js';
 
 /** @typedef {import('../types/trials.js').TrialRunnerOpts} TrialRunnerOpts */
 /** @typedef {import('../types/trials.js').TrialRunner} TrialRunner */
@@ -62,7 +63,7 @@ export function createTrialRunner(opts) {
   if (list.length === 0 && wanting.length === 0) return { update() {}, busy: false, dispose() {} };
   let course = list.find((c) => c.skill === opts.offerDue) ?? list[0] ?? wanting[0]; // the course in hand: the one on offer, then the one she said Yes to
   const ui = createTrialUi(opts.input, { touch: !!opts.input.win?.matchMedia?.('(pointer: coarse)')?.matches });
-  const markers = list.map((c) => ({ course: c, marker: createMarker(scene, c.start, /** @type {Record<string, string>} */ (ICONS)[c.skill] ?? '') }));
+  const markers = list.map((c) => ({ course: c, marker: createMarker(scene, c.start, /** @type {Record<string, string>} */ (ICONS)[c.skill] ?? '', stillMotion(reducedMotion)) }));
   let attempt = createAttempt(course);
   const tumble = createTumble(cat, ground, { reducedMotion, player });
   const passedSkills = new Set(); // this walk's passes (the save may be replaced under us)
