@@ -88,3 +88,32 @@ Player actions: 60.
 - The game was holding another job at the time (one job at a time): market-pigeons
 - The judge could not move the game past this step.
 - Picture: ![barrier 1](../pictures/market-errand-hop-step1-wish.jpg)
+
+## Run 5, 2026-12-11: stuck
+
+Job watched: `market-errand-hop`. Player: claude-sonnet-5-5 with only the screen, its words and sound captions. The job was NOT finished.
+
+The player's wish: “Hop course”.
+
+Player actions: 94. 
+
+### Steps
+
+| Step | What it asks | Result | Actions |
+|---|---|---|---|
+| 1 | Find the trouble: walk up to whoever needs help, so the job starts | done after confusion | 14 |
+| 2 | Finish the errand she started | not finished when the session ended | 80 |
+
+### Barriers
+
+#### Barrier 1: step 2, Finish the errand she started
+- The player believed: A/D turn the cat; turn to face the hoop
+- The player saw: hoop left behind the cat
+- Last tries: hold w 3, turn right 180, hold w 2, hold w 3, press space, turn left 60, turn left 60, hold a 1.5, hold d 1.2, hold a 0.7
+- The game was holding another job at the time (one job at a time): market-pigeons
+- The judge could not move the game past this step.
+- Picture: ![barrier 1](../pictures/market-errand-hop-step2-wish.jpg)
+
+### Page errors
+
+- WrongDocumentError: The root document of this element is not valid for pointer lock.

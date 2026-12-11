@@ -121,6 +121,47 @@
    ],
    "pageErrors": [],
    "error": null
+  },
+  {
+   "n": 5,
+   "date": "2026-12-11",
+   "wish": "Hop course",
+   "result": "stuck",
+   "stuck": [
+    1
+   ],
+   "why": "",
+   "done": false,
+   "actions": 94,
+   "steps": [
+    {
+     "step": 0,
+     "kind": "find",
+     "result": "confused",
+     "actions": 14
+    }
+   ],
+   "barriers": [
+    {
+     "step": 1,
+     "kind": "errand",
+     "meant": null,
+     "think": "A/D turn the cat; turn to face the hoop",
+     "see": "hoop left behind the cat",
+     "screen": "WORDS ON THE SCREEN:\n- 653\n- The Market Square\n- ○ Play with a yarn ball\n- The yarn ball is by the fountain bench. Bat it 4 times.\n- ○ Say hello to 3 cats — 2/3\n- ○ Take 2 photos — 0/2\n- ←↑↓→/WASD move · Space jump · E do it · V meow · C photo · Esc pause\n- 🦘\n- 🌊\n- 👃\n- 🐱\n\nSOUNDS SINCE YOUR LAST TURN:\n- a whisker ping (×2)",
+     "tries": "hold w 3, turn right 180, hold w 2, hold w 3, press space, turn left 60, turn left 60, hold a 1.5, hold d 1.2, hold a 0.7",
+     "picture": "market-errand-hop-step2-wish.jpg",
+     "gate": [
+      "market-pigeons"
+     ],
+     "holding": null,
+     "otherJob": null
+    }
+   ],
+   "pageErrors": [
+    "WrongDocumentError: The root document of this element is not valid for pointer lock."
+   ],
+   "error": null
   }
  ]
 }
