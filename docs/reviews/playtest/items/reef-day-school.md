@@ -45,3 +45,24 @@ Player actions: 77.
 - The game was holding another job at the time (one job at a time): reef-school
 - The judge could not move the game past this step.
 - Picture: ![barrier 1](../pictures/reef-day-school-step2.jpg)
+
+## Run 3, 2026-12-11: stuck
+
+Job watched: `reef-day-school`. Player: claude-sonnet-5-5 with only the screen, its words and sound captions. The job was NOT finished.
+
+Player actions: 40. 
+
+### Steps
+
+| Step | What it asks | Result | Actions |
+|---|---|---|---|
+| 1 | Find the trouble: walk up to whoever needs help, so the job starts | not finished when the session ended | 40 |
+
+### Barriers
+
+#### Barrier 1: step 1, Find the trouble: walk up to whoever needs help, so the job starts
+- The player believed: Touch it.
+- The player saw: The pink thing is just right and ahead.
+- Last tries: hold s 0.6, hold d 0.4, hold space 0.6, press e, turn right 45, hold w 1.5, hold w 2, hold w 2, hold w 0.7, hold w+d 0.5
+- The judge could not move the game past this step.
+- Picture: ![barrier 1](../pictures/reef-day-school-step1.jpg)
