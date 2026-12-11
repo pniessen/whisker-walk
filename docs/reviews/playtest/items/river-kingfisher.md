@@ -1,0 +1,31 @@
+# river-kingfisher: kingfisher (river)
+
+## Run 1, 2026-12-11: stuck
+
+Job watched: `river-kingfisher`. Player: claude-sonnet-5-5 with only the screen, its words and sound captions. The job was finished (blocked steps were moved on by the judge).
+
+Player actions: 78. 
+
+### Steps
+
+| Step | What it asks | Result | Actions |
+|---|---|---|---|
+| 1 | Find the trouble: walk up to whoever needs help, so the job starts | **BLOCKED** | 25 |
+| 2 | Go to the one who is calling or showing something. Meant: “Go to the blue bird in the tree.” | done after confusion | 13 |
+| 3 | Follow it to where it goes. Meant: “Follow the blue bird. Walk, do not run.” | done unaided | 11 |
+| 4 | wade. Meant: “Paddle in where the rings are.” | **BLOCKED** | 25 |
+
+### Barriers
+
+#### Barrier 1: step 1, Find the trouble: walk up to whoever needs help, so the job starts
+- The player believed: Walk into it.
+- The player saw: Ball is below and left of my cat.
+- Last tries: press q, wait 2, hold d 0.7, hold s 0.5, hold s+d 0.6, press e, press e, wait 2, hold d 1.3, hold s+a 0.8
+- Picture: ![barrier 1](../pictures/river-kingfisher-step1.jpg)
+
+#### Barrier 2: step 4, wade
+- The game means the child to think: “Paddle in where the rings are.”
+- The player believed: I don't know what 'paddle in' wants. Maybe the pause screen says something.
+- The player saw: Still nothing in the rings. I'm stuck.
+- Last tries: hold a 0.5, press v, wait 4, press e, hold s 1.8, hold w 1.7, wait 3, hold d 3.5, hold a 2.8, press escape
+- Picture: ![barrier 2](../pictures/river-kingfisher-step4.jpg)
