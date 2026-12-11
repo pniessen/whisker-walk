@@ -117,6 +117,36 @@
    ],
    "pageErrors": [],
    "error": null
+  },
+  {
+   "n": 5,
+   "date": "2026-12-11",
+   "wish": "the lost umbrella",
+   "result": "stuck",
+   "stuck": [
+    0
+   ],
+   "why": "",
+   "done": false,
+   "actions": 60,
+   "steps": [],
+   "barriers": [
+    {
+     "step": 0,
+     "kind": "find",
+     "meant": null,
+     "think": "face north",
+     "see": "I was facing south; ring NE",
+     "screen": "WORDS ON THE SCREEN:\n- 515\n- The Jungle Lodge\n- ○ Play with a yarn ball\n- The yarn ball is in the ferns. Bat it 4 times.\n- ○ Pick up 2 treasures — 0/2\n- ○ Take 2 photos — 0/2\n- ←↑↓→/WASD move · Space jump · E do it · V meow · C photo · Esc pause\n- 🦘\n- 🌊\n- 👃\n- 🐱\n\nSOUNDS SINCE YOUR LAST TURN:\n- (none)",
+     "tries": "hold w 4, turn right 60, hold w 1.5, press e, hold s 1, hold s+d 1.5, hold d 3, hold d+w 4, hold d+w 4, turn right 180",
+     "picture": "jungle-day-umbrella-step1-wish.jpg",
+     "gate": [],
+     "holding": null,
+     "otherJob": null
+    }
+   ],
+   "pageErrors": [],
+   "error": null
   }
  ]
 }

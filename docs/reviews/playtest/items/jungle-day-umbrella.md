@@ -85,3 +85,26 @@ Player actions: 60.
 - Last tries: turn right 15, hold w 1.3, press e, click Not now, press escape, turn left 60, hold w 4, hold w 2.2, turn left 80, hold w+d 2
 - The judge could not move the game past this step.
 - Picture: ![barrier 1](../pictures/jungle-day-umbrella-step1-wish.jpg)
+
+## Run 5, 2026-12-11: stuck
+
+Job watched: `jungle-day-umbrella`. Player: claude-sonnet-5-5 with only the screen, its words and sound captions. The job was NOT finished.
+
+The player's wish: “the lost umbrella”.
+
+Player actions: 60. 
+
+### Steps
+
+| Step | What it asks | Result | Actions |
+|---|---|---|---|
+| 1 | Find the trouble: walk up to whoever needs help, so the job starts | not finished when the session ended | 60 |
+
+### Barriers
+
+#### Barrier 1: step 1, Find the trouble: walk up to whoever needs help, so the job starts
+- The player believed: face north
+- The player saw: I was facing south; ring NE
+- Last tries: hold w 4, turn right 60, hold w 1.5, press e, hold s 1, hold s+d 1.5, hold d 3, hold d+w 4, hold d+w 4, turn right 180
+- The judge could not move the game past this step.
+- Picture: ![barrier 1](../pictures/jungle-day-umbrella-step1-wish.jpg)
