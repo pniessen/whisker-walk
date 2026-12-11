@@ -164,6 +164,12 @@ describe('phone messages stay under a quarter of the screen', () => {
     expect(css).toMatch(/html\.phone:has\(#hud-toasts > \.toast\) :is\(#hud-hint, \[data-guide-line\][^{]*\{ visibility: hidden !important; \}/);
     expect(css).toMatch(/html\.phone:has\(#hud-hint:not\(\.hidden\)\) :is\(\[data-guide-line\][^{]*\{ visibility: hidden !important; \}/);
   });
+  it('while the new-skill card is up (fading too), the hint, the direction line and every guide\'s speech chip wait, hidden and not cancelled', () => {
+    const waits = /html\.phone:has\(\.skill-unlock\) :is\(([^{]*)\) \{ visibility: hidden !important; \}/.exec(css)?.[1] ?? '';
+    const chips = ['reef', 'moon', 'crystal'].map((p) => `[data-${p}-guide] > div[aria-hidden="true"]:nth-child(3)`);
+    for (const sel of ['#hud-hint', '[data-guide-line]', ...chips]) expect(waits, sel).toContain(sel);
+    expect(waits).not.toContain('data-story-card'); // the story card's own turn is ui/storycard.js's, not this rule's
+  });
   it('leaves the desktop alone: every rule of the sheet is under html.phone, and the desktop toast and hint rules are as they were', () => {
     for (const p of css.split('}').map((r) => r.split('{')[0].trim()).filter((s) => s && !s.startsWith('@'))) expect(p.startsWith('html.phone'), p).toBe(true);
     expect(STYLE).toMatch(/\.toast \{\s*background: rgba\(20,26,38,0\.75\); padding: 8px 18px;[^}]*font-size: 1\.05rem;/);
