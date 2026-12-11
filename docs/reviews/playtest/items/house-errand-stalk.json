@@ -1,0 +1,41 @@
+{
+ "id": "house-errand-stalk",
+ "runs": [
+  {
+   "n": 1,
+   "date": "2026-12-11",
+   "result": "stuck",
+   "stuck": [
+    1
+   ],
+   "why": "",
+   "done": false,
+   "actions": 53,
+   "steps": [
+    {
+     "step": 0,
+     "kind": "find",
+     "result": "confused",
+     "actions": 13
+    }
+   ],
+   "barriers": [
+    {
+     "step": 1,
+     "kind": "errand",
+     "meant": null,
+     "think": "Cats climb: chair first, then up.",
+     "see": "Something yellow sits on top of the tall bookcase, under the gold star. The chair is to my right.",
+     "screen": "WORDS ON THE SCREEN:\n- 579\n- The Old House\n- ✓ Visit 2 special places — 2/2\n- ○ Knock 3 things over — 0/3\n- Walk up to a pot or a bin. Press E.\n- ○ Find 2 things in the new rooms — 1/2\n- ←↑↓→/WASD move · Space jump · E do it · V meow · C photo · Esc pause\n- 🦘\n- 🌊\n- 👃\n- 🐱\n\nSOUNDS SINCE YOUR LAST TURN:\n- a whisker ping (×3)\n- a whoosh\n- a soft thud\n- a creak",
+     "tries": "hold w 3, hold d 2.5, hold w 1.5, hold w 0.8, hold a 0.4, hold d 0.5, press space, wait 2, hold s+a 0.4, hold d+space 0.8",
+     "picture": "house-errand-stalk-step2.jpg",
+     "gate": [],
+     "holding": null,
+     "otherJob": null
+    }
+   ],
+   "pageErrors": [],
+   "error": null
+  }
+ ]
+}
