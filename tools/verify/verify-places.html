@@ -45,6 +45,7 @@
   import { GUIDE, perchIndex } from '/src/world/roofsflock.js';
   import { applyDusk, duskEnv, createLampPools } from '/src/render/dusk.js';
   import { createFarmAnimals } from '/src/farmanimals.js';
+  import { createFarmSmoke } from '/src/world/farmsmoke.js';
   import { buildCat } from '/src/cat/model.js';
   import { animateCat } from '/src/cat/animator.js';
 
@@ -97,6 +98,10 @@
   if (farmCat) { farmCat.position.set(0, 0, 46); scene.add(farmCat); }
   window.__farm = farmAnimals;
   window.__farmCat = farmCat;
+  // The Farm's chimney smoke (src/world/farmsmoke.js), still, as the walk's life
+  // makes it; ?dusk its evening look, ?nosmoke the picture without it.
+  const query = new URLSearchParams(location.search);
+  if (id === 'farm' && !query.has('nosmoke')) createFarmSmoke(scene, farm.FARMHOUSE_SMOKE_AT, { reducedMotion: true, dusk: query.has('dusk') });
   let farmT = 0;
   window.__farmStep = (seconds = 0, spec = {}) => {
     const cow = spec.on ? farmAnimals.sim.cows.find((c) => c.id === spec.on) : null;
