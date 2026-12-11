@@ -20,11 +20,11 @@ import './crystalforgejobwords.js';
 
 const SILVER = 0xd5dbe6;
 const GEMS = Object.freeze([0xff6fa8, 0x62b8ff, 0xffc65a]); // rose, sky, gold: the circlet's three crystals
-const say = (key, label) => bus.emit('discovery', { type: 'greenhousenote', key, label, points: 0, repeat: false });
-const dist = (a, b) => Math.hypot(a.x - b.x, a.z - b.z);
-const smooth = (k) => { const t = Math.min(1, Math.max(0, k)); return t * t * (3 - 2 * t); };
-const mark = (o) => { o.castShadow = false; o.receiveShadow = false; Object.assign(o.userData, { noMerge: true, noCast: true, noContactShadow: true }); return o; };
-const paint = (geo, hex) => {
+const say = (/** @type {string} */ key, /** @type {string} */ label) => bus.emit('discovery', { type: 'greenhousenote', key, label, points: 0, repeat: false });
+const dist = (/** @type {{ x: number, z: number }} */ a, /** @type {{ x: number, z: number }} */ b) => Math.hypot(a.x - b.x, a.z - b.z);
+const smooth = (/** @type {number} */ k) => { const t = Math.min(1, Math.max(0, k)); return t * t * (3 - 2 * t); };
+const mark = (/** @type {THREE.Object3D} */ o) => { o.castShadow = false; o.receiveShadow = false; Object.assign(o.userData, { noMerge: true, noCast: true, noContactShadow: true }); return o; };
+const paint = (/** @type {THREE.BufferGeometry} */ geo, /** @type {number} */ hex) => {
   const g = geo.index ? geo.toNonIndexed() : geo;
   const c = new THREE.Color(hex);
   const n = g.attributes.position.count;
@@ -34,7 +34,7 @@ const paint = (geo, hex) => {
   g.deleteAttribute('uv'); g.deleteAttribute('normal');
   return g;
 };
-const itemGeometry = (key, hue) => {
+const itemGeometry = (/** @type {string} */ key, /** @type {number} */ hue) => {
   if (key === 'cap') return mergeGeometries([paint(new THREE.CylinderGeometry(0.03, 0.04, 0.12, 6).translate(0, 0.06, 0), 0xe8dcc4), paint(new THREE.SphereGeometry(0.11, 8, 5).scale(1, 0.6, 1).translate(0, 0.14, 0), hue)]);
   if (key === 'water') return mergeGeometries([paint(new THREE.CylinderGeometry(0.08, 0.06, 0.12, 8, 1, true).translate(0, 0.06, 0), 0xe8f0ff), paint(new THREE.CylinderGeometry(0.07, 0.07, 0.01, 8).translate(0, 0.1, 0), hue)]);
   return paint(new THREE.OctahedronGeometry(0.13, 0).scale(0.6, 1.3, 0.6).translate(0, 0.17, 0), hue);
@@ -58,9 +58,10 @@ function softTexture() {
   return t;
 }
 
+/** @typedef {{ scene: THREE.Object3D, progression?: ReturnType<typeof import('../progression.js').createProgression> | null, audio?: { chime?: () => void } | null, reducedMotion?: boolean, log?: { awardOnce: (id: string, key: string, text: string) => void } | null, send?: (ev: unknown) => void, isRiding?: () => boolean, errand?: { state?: { eligible?: boolean, done?: boolean } } | null }} ForgeCtx */
 // createForgeJobLive(ctx) -> { promptAt, interact, credit, goalFor, update, state, dispose }
 // ctx: { scene, progression, audio, reducedMotion, log, send, isRiding (() => boolean), errand }
-export function createForgeJobLive(ctx) {
+export function createForgeJobLive(/** @type {ForgeCtx} */ ctx) {
   const { scene, reducedMotion = false, progression = null, audio = null, log = null } = ctx;
   const rec = () => progression?.state?.crystal;
   let clock = 0;
@@ -85,13 +86,13 @@ export function createForgeJobLive(ctx) {
   circlet.name = 'crystal:forge:circlet';
   for (const o of objects) scene.add(o);
 
-  function commit(forge) {
+  function commit(/** @type {number} */ forge) {
     const pr = progression;
     if (!pr?.state) return;
     pr.state.crystal = { ...(pr.state.crystal ?? {}), forge };
     pr.addPoints?.(0); // the save's own "persist now": it adds nothing
   }
-  function perform(step, remote = false) {
+  function perform(/** @type {{ kind: string, item?: number | null }} */ step, remote = false) {
     const r = remote ? J.credit(rec(), step) : J.apply(rec(), step);
     if (!r.changed) return null;
     commit(r.crystal.forge);
@@ -111,7 +112,7 @@ export function createForgeJobLive(ctx) {
   const PICK = [() => phrase('crystal.wc.forge.pick.cap'), () => phrase('crystal.wc.forge.pick.water'), () => phrase('crystal.wc.forge.pick.shard')];
   const GUIDE = [() => phrase('crystal.wc.guide.cap'), () => phrase('crystal.wc.guide.water'), () => phrase('crystal.wc.guide.shard')];
 
-  function decide(catPos) {
+  function decide(/** @type {{ x: number, z: number } | null | undefined} */ catPos) {
     if (disposed || !catPos || !J.isOpen(rec())) return null;
     const r = rec();
     if (J.made(r)) return null;
@@ -120,7 +121,7 @@ export function createForgeJobLive(ctx) {
     for (const s of D.ITEMS) if (J.canPick(r, s.id, carrying) && dist(catPos, s) < s.reach) return { kind: 'pick', item: s.id, line: PICK[s.id]() };
     return null;
   }
-  function finishBring(item) {
+  function finishBring(/** @type {number | null | undefined} */ item) {
     const effect = perform({ kind: 'bring', item });
     if (!effect) return;
     say('crystal-forge-in', phrase('crystal.wc.forge.in'));
@@ -133,14 +134,14 @@ export function createForgeJobLive(ctx) {
     const r = rec();
     const g = J.nextGoal(r, carrying);
     if (g.kind === 'rest') return null;
-    const at = (p, line, chip) => ({ g: { kind: 'forge', icon: 'spark', line, chip }, x: p.x, z: p.z, y: crystalY(p.x, p.z) + 0.5 });
+    const at = (/** @type {{ x: number, z: number }} */ p, /** @type {string} */ line, /** @type {string} */ chip) => ({ g: { kind: 'forge', icon: 'spark', line, chip }, x: p.x, z: p.z, y: crystalY(p.x, p.z) + 0.5 });
     if (g.kind === 'make') return at(D.ANVIL_AT, phrase('crystal.wc.guide.make'), phrase('crystal.wc.guide.chip.give'));
     if (g.kind === 'give') return at(D.ANVIL_AT, phrase('crystal.wc.guide.give'), phrase('crystal.wc.guide.chip.give'));
     const s = D.ITEMS[/** @type {number} */ (g.item)];
     return at(s, GUIDE[s.id](), phrase('crystal.wc.guide.chip.find'));
   }
 
-  function place(t, catPos, session) {
+  function place(/** @type {number} */ t, /** @type {{ x: number, z: number } | null} */ catPos, /** @type {unknown} */ session) {
     const r = rec();
     const open = J.isOpen(r);
     const hp = halos.geometry.attributes.position;
@@ -182,13 +183,13 @@ export function createForgeJobLive(ctx) {
     get glow() { return glow; },
     goalNow,
     // Lumi's own goal wins; the forge's shows when hers is "rest" and no errand is waiting
-    goalFor(lumiGoal) {
+    goalFor(/** @type {{ g?: { kind: string } } | null | undefined} */ lumiGoal) {
       if (lumiGoal?.g && lumiGoal.g.kind !== 'rest') return lumiGoal;
       const e = ctx.errand?.state;
       if (e?.eligible && !e.done) return lumiGoal;
       return goalNow() ?? lumiGoal;
     },
-    promptAt(catPos) {
+    promptAt(/** @type {{ x: number, z: number } | null | undefined} */ catPos) {
       target = decide(catPos);
       return target ? target.line : null;
     },
@@ -210,7 +211,7 @@ export function createForgeJobLive(ctx) {
       return t.kind;
     },
     // a step done by anyone in the room (a `wc-forge` event); anything else is nothing
-    credit(ev) {
+    credit(/** @type {unknown} */ ev) {
       const step = J.toStep(ev);
       if (!step || disposed) return null;
       const effect = perform(step, true);
@@ -219,7 +220,7 @@ export function createForgeJobLive(ctx) {
       if (effect === 'circlet') celebrate();
       return effect;
     },
-    update(dt, t, catPos = null, camera = null, session = null) {
+    update(/** @type {number} */ dt, /** @type {number} */ t, catPos = /** @type {{ x: number, z: number } | null} */ (null), camera = null, session = null) {
       if (disposed) return;
       clock += dt > 0 ? dt : 0;
       if (carrying !== null && ctx.isRiding?.()) { carrying = null; say('crystal-forge-setdown', phrase('crystal.wc.forge.setdown')); } // boarding sets it down: it is back at its own spot
