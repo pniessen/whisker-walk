@@ -8,7 +8,7 @@ import { makeDom, makeRig } from './helpers/joblive.js';
 import { createPeopleKit } from '../src/people/index.js';
 import { setCuesForced } from '../src/cues.js';
 import { WAITS } from '../src/cueladder.js';
-import { burst, BURST_SECONDS } from '../src/cuemarks.js';
+import { burst, BURST_SECONDS } from '../src/cuesigns.js';
 stubCanvasDocument();
 const { JOB_PLACES } = await import('../src/jobs/jobflag.js');
 const { loadPlace, loadCueKit, jobCueKit, RECIPES_BY_PLACE } = await import('../src/jobs/places/registry.js');

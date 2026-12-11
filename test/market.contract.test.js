@@ -480,12 +480,33 @@ describe('the cheese seller\'s lunch is seen and heard, and the next step is mar
     const cat = { x: 0, z: 6 };
     const after = marketCue({ ...base, flags: base.flags | 8 }, cat);
     expect(after.take).toEqual([HOMES.brush]);
-    expect(after.goal).toEqual(offerSpot('cheese'));
+    expect(after.goal).toEqual(HOMES.brush);
     expect(after.caller).toEqual(offerSpot('cheese'));
     const before = marketCue(base, cat);
     expect(before.take).toEqual([BALCONY]); // (as it was: the flag on the balcony)
     expect(before.key).not.toBe(after.key);
     expect(marketCue({ ...base, flags: base.flags | 8, mouth: 'brush' }, cat).goal).toEqual(offerSpot('cheese'));
+  });
+  it('empty-mouthed after the lunch, help leads to the little brush while the cheese seller still calls her', async () => {
+    const { marketCue } = await import('../src/placestory/market/cue.js');
+    const { HOMES, offerSpot } = await import('../src/placestory/market/layout.js');
+    for (const flags of [base.flags | 8, 1 | 8]) { // (the butcher's board up or not)
+      const c = marketCue({ ...base, flags }, { x: 0, z: 6 });
+      expect(c.goal).toEqual(HOMES.brush);
+      expect(c.take).toEqual([HOMES.brush]);
+      expect(c.caller).toEqual(offerSpot('cheese'));
+    }
+  });
+  it('with the brush in the lost-things basket, help leads to the basket and not to the balcony flag', async () => {
+    const { marketCue } = await import('../src/placestory/market/cue.js');
+    const { BASKET, offerSpot } = await import('../src/placestory/market/layout.js');
+    const R = await rules();
+    const st = R.offer({ ...base, flags: base.flags | 8, mouth: 'brush' }, 'fish').st; // offered at the wrong stall
+    expect(R.placeOf(st, 'brush')).toBe('basket');
+    const c = marketCue(st, { x: 0, z: 6 });
+    expect(c.goal).toEqual(BASKET);
+    expect(c.take).toEqual([BASKET]);
+    expect(c.caller).toEqual(offerSpot('cheese'));
   });
   it('rules.js answers as it did: a pinned digest of every offer, board, boy, lunch, need and read over every state', async () => {
     const { createHash } = await import('node:crypto');

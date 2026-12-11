@@ -14,6 +14,7 @@ import { hasSkill } from '../skills.js';
 import { pounceArc } from '../player.js';
 import { bus } from '../events.js';
 import { nowSec } from './util.js';
+import { hooks } from '../lazyhooks.js';
 /** @typedef {import('../types/gameplay.js').PlaySession} PlaySession */
 /** @typedef {import('../types/gameplay.js').SessionArg} SessionArg */
 
@@ -239,6 +240,12 @@ export function createInteractActions({ progression, hud, audio, log, player, ca
     }
   }
 
+  // E on a 'lift' prompt (game/walkreach.js).
+  const doLift = (/** @type {{ x?: number, y?: number, z?: number, then?: () => void }} */ t) => hooks.lift(/** @type {PlaySession} */ (getSession()), t, player, startClimbJump, catVoice);
+
+  // E with no prompt beside something to get up on (game/walkreach.js). -> whether she hopped.
+  const doHopIfAny = () => hooks.hop(/** @type {PlaySession} */ (getSession()), player, progression.state, doPounceOrClimb);
+
   function doCameraToggle() {
     const session = /** @type {PlaySession} */ (getSession());
     if (!session.cameraMode && session.fair?.trick?.('spin')) return; // and the camera button the spin
@@ -246,5 +253,5 @@ export function createInteractActions({ progression, hud, audio, log, player, ca
     hud.setCamera(session.cameraMode);
   }
 
-  return { doMeow, doPounceOrClimb, doCameraToggle };
+  return { doMeow, doPounceOrClimb, doCameraToggle, doLift, doHopIfAny };
 }

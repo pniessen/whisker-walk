@@ -54,6 +54,8 @@ export const IDLE = Object.freeze({
   shift: Object.freeze({ every: 9.1, lean: 0.03 }),
   // a window of `win` s starts anywhere in each slot of `every` s, and the sneeze is the window's first `dur` s:
   // two are never nearer than every - (win - dur) = 25 s apart
+  // the nap's ear swivel (round 3): an event of `dur` s once in `every` s; each ear's twitch lasts `twitch` s, the second starting `lag` s after the first
+  napEar: Object.freeze({ every: 150, p: 0.8, dur: [0.7, 0.8], twitch: 0.4, lag: 0.35, total: 0.75, yaw: [0.35, 0.5], tip: 0.1, droop: 0.3, reduced: Object.freeze({ turn: 0.5, dur: 0.6 }) }),
   sneeze: Object.freeze({ every: 50, win: 26, p: 0.5, dur: 1, wind: 0.25, snap: 0.12, settle: 0.65, dip: 0.2, shake: 0.09, ears: 0.5 }),
 });
 const SITS = new Set(['perch', 'requestPet']);
@@ -70,7 +72,7 @@ function hash(a, b) {
 }
 // the k-th number (0..1) of a cat's stream on one channel
 /** @param {number} seed @param {number} ch @param {number} k */
-const rnd = (seed, ch, k) => hash(hash(seed, ch), k) / 4294967296;
+export const rnd = (seed, ch, k) => hash(hash(seed, ch), k) / 4294967296;
 /** @param {number} r @param {number} lo @param {number} hi */
 const lerp = (r, lo, hi) => lo + (hi - lo) * r;
 /** @param {number} x */
@@ -92,6 +94,9 @@ export function slotEvent(seed, ch, every, p, dur, t) {
   return u;
 }
 export const eventValues = () => EV;
+// Which slot t is in on this channel (what slotEvent counts by).
+/** @param {number} seed @param {number} ch @param {number} every @param {number} t */
+export const slotIndex = (seed, ch, every, t) => Math.floor(t / every + rnd(seed, ch, 0x7ffff));
 // A slow drift in -1..1: smooth steps between a random value per knot.
 /** @param {number} seed @param {number} ch @param {number} every @param {number} t */
 export function drift(seed, ch, every, t) {
@@ -179,6 +184,7 @@ export function idleLife(cat, state, t, moveSpeed, reducedMotion) {
   rests(ud, parts);
   if (ud.idleMoved) putBack(ud, parts);
   shareEars(ud, parts);
+  if (state === 'nap') { napEars(ud, parts, ud.idleSeed ??= seedOf(cat), t, reducedMotion); return; }
   const standing = state === 'follow';
   if (!(standing || SITS.has(state)) || !(moveSpeed <= IDLE.still)) return;
   const w = smooth(1 - Math.max(0, moveSpeed) / IDLE.still); // eases in as the last step stops
@@ -190,9 +196,30 @@ export function idleLife(cat, state, t, moveSpeed, reducedMotion) {
   const look = ud.headLife?.w > 0.01 ? 0 : glance(parts.head.userData.eyes, seed, t, w); // not while her head looks at something (headlife.js)
   ears(ud, parts, seed, t, w, look);
   if (!(ud.headLife?.w > 0.01)) sneeze(cat, parts, seed, t, w); // nor while her head looks at something
-  tail(parts.tailPivots, seed, t, w, standing);
+  tail(parts.tailPivots, seed, t, w, standing, 1 - (ud.tailLife?.watch ?? 0)); // the watching tip takes the twitch's place (watchtip.js)
   if (!standing && !(ud.headLife?.w > 0.01)) scratch(cat, seed, t, w); // nor while her head looks at something
   if (standing) for (const leg of parts.legs) leg.rotation.z += IDLE.shift.lean * w * drift(seed, CH.shift, IDLE.shift.every, t);
+}
+
+// THE NAP'S EAR SWIVEL: now and then a sleeping cat's one ear turns out and tips back (0.4 s), then the other follows
+// (it starts 0.05 s before the first ends), then both are back. Only the ears: the closed eyes, breathing and body are the pose's.
+/** @param {Ud} ud @param {Ud} parts @param {number} seed @param {number} t @param {boolean} reduced */
+function napEars(ud, parts, seed, t, reduced) {
+  const N = IDLE.napEar, R = reduced ? N.reduced : { turn: 1, dur: N.total };
+  const u = slotEvent(seed, CH.napEar, N.every, N.p, N.dur, t);
+  if (u < 0) return;
+  const q = u * N.total * N.total / R.dur; // seconds on the full-length clock (reduced motion plays it in R.dur)
+  const first = EV[0] < 0.5 ? 0 : 1, amount = lerp(EV[1], N.yaw[0], N.yaw[1]) * R.turn;
+  const b = ud.earBase, sx = ud.earShare?.x ?? 0, sy = ud.earShare?.y ?? 0;
+  for (let i = 0; i < 2; i++) {
+    const x = (q - (i === first ? 0 : N.lag)) / N.twitch;
+    if (!(x > 0 && x < 1)) continue;
+    const k = Math.sin(Math.PI * x), ear = i ? parts.earR : parts.earL, side = i ? 1 : -1;
+    ear.rotation.y = (i ? b.yr : b.y) + sy - side * amount * k;
+    ear.rotation.x = (i ? b.xr : b.x) + sx - N.tip * R.turn * k;
+    ear.rotation.z *= 1 - N.droop * R.turn * k;
+    ud.idleMoved = true;
+  }
 }
 
 /** @param {THREE.Object3D} cat @param {number} seed @param {number} t @param {number} w */
@@ -321,8 +348,8 @@ function ears(ud, parts, seed, t, w, look) {
 // The tail: the curl's lift drifts (the root a little, the outer links more),
 // and now and then the last two links twitch side to side. Sitting, the tail
 // lies round the cat: only the twitch, sideways along the ground.
-/** @param {THREE.Object3D[]} pivots @param {number} seed @param {number} t @param {number} w @param {boolean} standing */
-function tail(pivots, seed, t, w, standing) {
+/** @param {THREE.Object3D[]} pivots @param {number} seed @param {number} t @param {number} w @param {boolean} standing @param {number} flick the twitch's share */
+function tail(pivots, seed, t, w, standing, flick) {
   if (!pivots?.length) return;
   const T = IDLE.tail, n = pivots.length;
   if (standing) {
@@ -333,7 +360,7 @@ function tail(pivots, seed, t, w, standing) {
   const u = slotEvent(seed, CH.twitch, T.twitchEvery, T.p, T.dur, t);
   if (u < 0) return;
   const beats = 2 + Math.floor(EV[0] * 2);
-  const s = T.twitch * w * Math.sin(u * Math.PI * 2 * beats) * Math.sin(Math.PI * u) * (EV[1] < 0.5 ? -1 : 1);
+  const s = flick * T.twitch * w * Math.sin(u * Math.PI * 2 * beats) * Math.sin(Math.PI * u) * (EV[1] < 0.5 ? -1 : 1);
   pivots[n - 1].rotation.y += s;
   if (n > 1) pivots[n - 2].rotation.y += 0.5 * s;
 }

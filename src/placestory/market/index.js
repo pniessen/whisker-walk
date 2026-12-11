@@ -5,6 +5,7 @@
 import { createMarketScene } from './scene.js';
 import { createKeyView } from './view.js';
 import { marketCue } from './cue.js';
+import { stillMotion } from '../../reducedmotion.js';
 import { FLAG, LABELS, KEY_IDS, ITEMS, STALL_IDS, isKey, readState, slotsOf, placeOf, take, putBack, offer, atBoy, finishLunch, neededStalls } from './rules.js';
 import { BOY, BASKET, HOMES, BALCONY, BOY_R, BASKET_R, KEY_R, FLAG_R, OFFER_R, SEEN_R, AWAY_R, MIDDLE_R, munchAt, offerSpot, keySpot } from './layout.js';
 
@@ -36,7 +37,7 @@ export function start(host) {
   const spots = Object.fromEntries(STALL_IDS.map((id) => [id, offerSpot(id)]));
   let stuck = 0, sigh = /** @type {{ stall: string, t: number } | null} */ (null), seen = false;
   let nod = /** @type {{ stall: string, t: number } | null} */ (null);
-  let eat = /** @type {{ t: number, bite: number } | null} */ (null);
+  let eat = /** @type {{ t: number, bite: number, still: boolean } | null} */ (null);
 
   function save() {
     host.setFlags(st.flags);
@@ -166,7 +167,7 @@ export function start(host) {
       const next = finishLunch(st);
       if (next) apply(next);
       session.fx?.burst({ x: spots.cheese.x, y: 1.1, z: spots.cheese.z }, 0xf6d98a, 24);
-      eat = { t: 0, bite: -1 };
+      eat = { t: 0, bite: -1, still: stillMotion(host.reducedMotion) };
     }
   }
 
@@ -174,14 +175,14 @@ export function start(host) {
     const keeper = session.market?.keepers?.[stall];
     if (keeper?.arm) keeper.arm.rotation.z += 1.3 * k; // (after the stalls' own frame, which sets it afresh each time)
   }
-  // the cheese seller eats what was left: three bites, an arm to his mouth and a small tick each (the crumbs are on his counter already)
+  // the cheese seller eats what was left: three bites, an arm to his mouth and a small tick each (the crumbs are on his counter already). Reduce motion: the arm is held, the ticks stay
   function munch(/** @type {number} */ dt) {
     if (!eat) return;
     eat.t += dt;
     const m = munchAt(eat.t);
     if (!m) { eat = null; return; }
     if (m.bite !== eat.bite) { eat.bite = m.bite; walk.audio?.tick?.(0.8); }
-    arm('cheese', m.k);
+    if (!eat.still) arm('cheese', m.k);
   }
   function gestures(/** @type {number} */ dt, /** @type {At} */ p) {
     munch(dt);
