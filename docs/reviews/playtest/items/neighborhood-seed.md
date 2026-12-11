@@ -25,3 +25,23 @@ Player actions: 50.
 - Last tries: turn left 60, hold w 1.8, hold w 0.8, hold w 0.6, hold w 0.9, turn right 180, hold w 1.6, press e, turn left 165, hold w 3
 - The cat was carrying: hood-seedbag
 - Picture: ![barrier 1](../pictures/neighborhood-seed-step5.jpg)
+
+## Run 2, 2026-12-11: passed
+
+Job watched: `neighborhood-seed`. Player: claude-sonnet-5-5 with only the screen, its words and sound captions. The job was finished (blocked steps were moved on by the judge).
+
+Player actions: 40. 
+
+### Steps
+
+| Step | What it asks | Result | Actions |
+|---|---|---|---|
+| 1 | Find the trouble: walk up to whoever needs help, so the job starts | done unaided | 1 |
+| 2 | Go to the one who is calling or showing something. Meant: “Go to the squirrel with the seed bag.” | done unaided | 2 |
+| 3 | Follow it to where it goes. Meant: “Follow the squirrel. Walk, do not run.” | done after confusion | 14 |
+| 4 | Get up to it. Meant: “It is on the billboard. {Act} to climb up.” | done unaided | 2 |
+| 5 | Pick the thing up, or take it where it belongs. Meant: “{Act} to pick up the bag. Take it to the birds.” | done after confusion | 17 |
+
+### Barriers
+
+None.
