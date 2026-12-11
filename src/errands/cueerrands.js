@@ -4,7 +4,8 @@
 // only the world errands are given to this file. One step at a time: the running errand, else the nearest start not yet done on this walk; none while a
 // job (or any other step with a map pin) is open, so there is never a second Pillar. Nothing is saved or sent. A lazy file (the errands chunk).
 import { openStep } from '../cueladder.js';
-import { burst, pawTrail, pillar } from '../cuemarks.js';
+import { pawTrail } from '../cuemarks.js';
+import { burst, pillar } from '../cuesigns.js';
 import { createTakeMarks } from '../cuetakes.js';
 import { errandKey } from './pay.js';
 
@@ -65,7 +66,7 @@ export function createCueErrands(
 
   const dropTrail = () => { trail?.dispose(); trail = null; };
   const dropPillar = () => { col?.dispose(); col = null; };
-  function close() { step?.close(); step = null; key = ''; dropPillar(); dropTrail(); }
+  function close() { step?.close(); step = null; key = ''; lookIn = 0; dropPillar(); dropTrail(); } // lookIn: the next look asks the page afresh (a card may close while no step is open)
 
   function open(/** @type {string} */ kind) {
     step = openStep({
