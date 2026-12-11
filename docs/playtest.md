@@ -16,10 +16,24 @@ and logs to `playtest-out/<place>/` (not committed). The report leaves "In plain
 `items.mjs` lists them all (`node scripts/playtest/inventory.mjs` writes `docs/reviews/playtest/inventory.md`), each with how its save is planted and what the judge watches; `observe.mjs` turns a story record, an award, an errand's state or a quest into the judge's steps.
 
 ```
-node scripts/playtest/run.mjs --item seaside-ball            # one item
-nohup node scripts/playtest/batch.mjs run --jobs 7 &         # every item once, stuck ones twice more; commits and pushes each
+node scripts/playtest/run.mjs --item seaside-ball            # one item, with a wish (--no-wish: without)
+nohup node scripts/playtest/batch.mjs run --jobs 4 &         # see "Two numbers" below; commits and pushes each
 node scripts/playtest/batch.mjs wait                         # (or: stop)
+node scripts/playtest/summary.mjs                            # the two numbers, per kind and per item
 ```
+
+### Two numbers: found, and done
+
+A player with nothing to do goes and does something else, so a run that never reached the item says nothing about whether it can be
+done. Every item is therefore measured twice over:
+
+- **Found** (discoverability): a run with **no wish**. Did it come across the item and get it going, only from what the game shows?
+- **Done** (doability): if that run did not pass, a run **with a wish** (`wish.mjs`): "Today you want to do: Zoomies race", the
+  game's own name for the thing and nothing about where it is or how. Once, and twice more only where stuck again. With a wish the
+  player's "errands are only extras" line is taken out. An item that passed with no wish is not run again.
+
+A long errand (a world errand, an errand of the day, a hand-built job) has two steps for the judge, start and finish, and gets 60
+actions for the first and 80 for the second (`judge.mjs` `budgetFor`); a job or story step still gets 25.
 
 Results are `docs/reviews/playtest/items/<id>.json` and `.md`; a run already there is not run again (move the folder away for a fresh round). The first full round: `docs/reviews/playtest/SUMMARY.md`.
 
@@ -28,7 +42,8 @@ Results are `docs/reviews/playtest/items/<id>.json` and `.md`; a run already the
 | Part | Files | What it does |
 |---|---|---|
 | Driver | `game.mjs`, `clock.js`, `cli.mjs` | One long-lived headless Chrome on the built game. The game's clock stands still between commands and runs about 1.5 s after each, as a player pauses. Gives a 960x600 picture, the words on screen, pop-ups that came and went, and a caption per sound with the side it came from |
-| Judge | `judge.mjs`, `session.mjs`, `src/playtestseam.js` | Reads the job's step, the cat's spot and the keys. 25 actions with no step progress is a **barrier**: it saves the picture and what the player believed and tried, then moves the job past that step (marked blocked) and puts the cat where that step ends |
+| Wish | `wish.mjs` | The game's own name for each item, from its job, errand and story-card words |
+| Judge | `judge.mjs`, `session.mjs`, `src/playtestseam.js` | Reads the job's step, the cat's spot and the keys. 25 actions with no step progress (more for a long errand) is a **barrier**: it saves the picture and what the player believed and tried, then moves the job past that step (marked blocked) and puts the cat where that step ends |
 | Player | `mcp.mjs`, `player.md`, `run.mjs` | `claude -p` in an empty temporary folder with every built-in tool off and no settings files: it has only `look`, `hold`, `press`, `turn`, `click`, `wait`. Each action asks what it sees, thinks and will try |
 | Report | `report.mjs` | Each step (done unaided / after confusion / blocked), each barrier, tokens |
 
@@ -36,7 +51,7 @@ By hand: `node scripts/playtest/cli.mjs serve docks` in one terminal, then `... 
 
 ## Rules for the player
 
-Its instructions (`player.md`) say only that it is a child who knows what is on screen. **Never put a hint, a step, a known bug or anything
+Its instructions (`player.md`) say only that it is a child who knows what is on screen. A wish (`wish.mjs`) is the one thing added, and only a name the game shows. **Never put a hint, a step, a known bug or anything
 from the code into them, or into a tool's description.** A hint makes every report worthless.
 
 ## The seam

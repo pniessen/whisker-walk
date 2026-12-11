@@ -2,6 +2,7 @@
 // The play-test runner: for each place, a player (`claude -p` in an empty temporary folder, with no tool but the game's own)
 // plays the built game, and the judge writes a report. docs/playtest.md.
 //   npm run build && node scripts/playtest/run.mjs [lighthouse docks seaside] [--model sonnet] [--max-usd 6]
+//   node scripts/playtest/run.mjs --item <id> [--no-wish]   (with a wish, the player is told the game's own name for the item)
 import { spawn } from 'node:child_process';
 import { copyFileSync, existsSync, mkdirSync, mkdtempSync, readFileSync, rmSync, writeFileSync } from 'node:fs';
 import { tmpdir } from 'node:os';
@@ -12,14 +13,16 @@ import { TOOLS } from './session.mjs';
 import { report } from './report.mjs';
 import { itemById } from './items.mjs';
 import { recordRun } from './results.mjs';
+import { playerPrompt, wishFor } from './wish.mjs';
 
 const HERE = new URL('.', import.meta.url).pathname;
 const ROOT = resolve(HERE, '../..');
 
 export function parseArgs(argv) {
-  const o = { places: /** @type {string[]} */ ([]), model: 'sonnet', maxUsd: 6, item: /** @type {string | undefined} */ (undefined) };
+  const o = { places: /** @type {string[]} */ ([]), model: 'sonnet', maxUsd: 6, item: /** @type {string | undefined} */ (undefined), wish: true };
   for (let i = 0; i < argv.length; i++) {
     if (argv[i] === '--model') o.model = argv[++i];
+    else if (argv[i] === '--no-wish') o.wish = false;
     else if (argv[i] === '--item') {
       o.item = argv[++i];
       if (!itemById(o.item)) throw new Error(`no such item "${o.item}" (docs/reviews/playtest/inventory.md lists them)`);
@@ -63,13 +66,13 @@ export function readStream(text) {
   return { tools, usage, ended };
 }
 
-async function playOne(place, { model, maxUsd }, outDir, item = undefined) {
+async function playOne(place, { model, maxUsd }, outDir, item = undefined, wish = /** @type {string | null} */ (null)) {
   rmSync(outDir, { recursive: true, force: true });
   mkdirSync(outDir, { recursive: true });
   const empty = mkdtempSync(join(tmpdir(), 'pt-player-'));
   const mcpConfig = join(outDir, 'mcp.json');
   writeFileSync(mcpConfig, JSON.stringify({ mcpServers: { game: { command: process.execPath, args: [join(HERE, 'mcp.mjs')], env: { PT_PLACE: place, PT_OUT: outDir, ...(item ? { PT_ITEM: item } : {}) } } } }));
-  const system = readFileSync(join(HERE, 'player.md'), 'utf8');
+  const system = playerPrompt(readFileSync(join(HERE, 'player.md'), 'utf8'), wish);
   const child = spawn('claude', playerArgs({ model, mcpConfig, system, maxUsd }), { cwd: empty, stdio: ['ignore', 'pipe', 'pipe'], env: playerEnv(process.env) });
   let out = '', err = '';
   child.stdout.on('data', (d) => { out += d; writeFileSync(join(outDir, 'player.ndjson'), out); });
@@ -91,9 +94,10 @@ async function main() {
   if (o.item) {
     const item = /** @type {NonNullable<ReturnType<typeof itemById>>} */ (itemById(o.item));
     const outDir = join(ROOT, 'playtest-out', item.id);
-    const played = await playOne(item.place, o, outDir, item.id);
-    const run = recordRun({ docs, outDir, date, item, ...played });
-    console.log(`${item.id}: ${run.result}${run.stuck.length ? ` at ${run.stuck.map((s) => s + 1).join(', ')}` : ''}, ${run.actions} actions`);
+    const wish = o.wish ? wishFor(item) : null;
+    const played = await playOne(item.place, o, outDir, item.id, wish);
+    const run = recordRun({ docs, outDir, date, item, wish, ...played });
+    console.log(`${item.id}${wish ? ` (wish: ${wish})` : ''}: ${run.result}${run.stuck.length ? ` at ${run.stuck.map((s) => s + 1).join(', ')}` : ''}, ${run.actions} actions`);
     return;
   }
   for (const place of o.places) {

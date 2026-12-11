@@ -17,7 +17,7 @@ const WHAT = {
 export const RESULT_WORDS = Object.freeze({ unaided: 'done unaided', confused: 'done after confusion', blocked: '**BLOCKED**' });
 export const stepWords = (kind) => WHAT[kind] ?? kind;
 
-export function report({ date, judge, usage }) {
+export function report({ date, judge, usage, wish = /** @type {string | null} */ (null) }) {
   const meantAt = (/** @type {number} */ step) => (judge.meant?.[step - 1] ? `. Meant: “${judge.meant[step - 1]}”` : '');
   const rows = judge.steps.map((s) => `| ${s.step + 1} | ${stepWords(s.kind)}${meantAt(s.step)} | ${RESULT_WORDS[s.result]} | ${s.actions || 'skipped over'} |`);
   if (judge.stoppedAt) rows.push(`| ${judge.stoppedAt.step + 1} | ${stepWords(judge.stoppedAt.kind)} | not finished when the session ended | ${judge.stoppedAt.actions} |`);
@@ -40,6 +40,7 @@ export function report({ date, judge, usage }) {
   });
   return [`# Play-test: ${judge.place}, ${date}`,
     `Job watched: \`${judge.target}\`. Player: ${usage?.model ?? 'unknown'} with only the screen, its words and sound captions. ${judge.done ? 'The job was finished (blocked steps were moved on by the judge).' : 'The job was NOT finished.'}`,
+    ...(wish ? [`The player's wish: “${wish}”.`] : []),
     `Player actions: ${judge.playerActions}. Tokens: ${usage ? `${usage.input} input, ${usage.cacheRead} cache read, ${usage.cacheWrite} cache write, ${usage.output} output (about $${usage.cost.toFixed(2)} at list price)` : 'unknown'}.${judge.otherJobs.length ? ` Other jobs it wandered into: ${judge.otherJobs.join(', ')}.` : ''}`,
     '## Steps', '| Step | What it asks | Result | Actions |\n|---|---|---|---|', rows.join('\n'),
     '## Barriers', barriers.join('\n\n') || 'None.',

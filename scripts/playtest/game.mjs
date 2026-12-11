@@ -156,7 +156,8 @@ export async function openGame({ place, item = undefined, extra = undefined, dis
       },
       /** -> false when no button with those words can be clicked. */
       async click(/** @type {string} */ label) {
-        const at = await button(label);
+        // "picture": a click on the view itself, as the camera's "click to snap" asks (the harness once had no way to do it)
+        const at = String(label).trim().toLowerCase() === 'picture' ? { x: SIZE.w / 2, y: SIZE.h / 2 } : await button(label);
         if (!at) return false;
         await mouse(at);
         await advance(1200, 10);

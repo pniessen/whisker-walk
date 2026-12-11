@@ -1,6 +1,6 @@
 #!/usr/bin/env node
-// Runs every inventory item once, then each stuck one twice more, a few at a time, and commits and pushes each report as soon
-// as it is in. Safe to stop and start again: what is already in docs/reviews/playtest/items/ is not run again.
+// Runs every inventory item once with no wish (can it be found?), then each one that did not pass with a wish for it (can it be
+// done?), once and, where stuck again, twice more; a few at a time, committing and pushing each report as soon as it is in. Safe to stop and start again: what is already in docs/reviews/playtest/items/ is not run again.
 //   node scripts/playtest/batch.mjs run [--jobs 3] [--only id,id] [--passes 3] [--no-git]
 //   node scripts/playtest/batch.mjs wait [--seconds 570]    (blocks while a batch runs; prints its newest lines)
 //   node scripts/playtest/batch.mjs stop                    (no new items are started; running ones finish)
@@ -8,7 +8,7 @@ import { spawn, execFileSync } from 'node:child_process';
 import { appendFileSync, existsSync, mkdirSync, readFileSync, rmSync, writeFileSync } from 'node:fs';
 import { join, resolve } from 'node:path';
 import { runOrder } from './items.mjs';
-import { readResults, LIMIT } from './results.mjs';
+import { readResults, splitRuns, LIMIT } from './results.mjs';
 
 const ROOT = resolve(new URL('../..', import.meta.url).pathname);
 const DOCS = join(ROOT, 'docs/reviews/playtest');
@@ -16,7 +16,7 @@ const OUT = join(ROOT, 'playtest-out');
 const LOG = join(OUT, 'batch.log');
 const PID = join(OUT, 'batch.pid');
 const STOP = join(OUT, 'batch.stop');
-const RUN_MS = 25 * 60_000; // one item's run is killed after this
+const RUN_MS = 40 * 60_000; // one item's run is killed after this
 const PAUSE_MS = 20 * 60_000; // after the plan says "limit"
 const MAX_ERRORS = 2;
 
@@ -33,6 +33,16 @@ export function nextPass(runs, passes) {
   return good[0].result === 'stuck' && good.length < passes ? good.length + 1 : 0;
 }
 
+/** The next run an item needs: -> { wish, pass } or null. One run with no wish; if that did not pass, up to `passes` with one. */
+export function nextRun(runs, passes) {
+  const { wished, unwished } = splitRuns(runs);
+  const first = nextPass(unwished, 1);
+  if (first) return { wish: false, pass: first };
+  const good = unwished.find((r) => r.result !== 'error');
+  const pass = good?.result === 'stuck' ? nextPass(wished, passes) : 0;
+  return pass ? { wish: true, pass } : null;
+}
+
 const git = (...a) => execFileSync('git', a, { cwd: ROOT, stdio: 'pipe' }).toString();
 let gitQueue = Promise.resolve();
 function publish(id, message) {
@@ -46,9 +56,9 @@ function publish(id, message) {
   return gitQueue;
 }
 
-function play(id) {
+function play(id, wish) {
   return new Promise((done) => {
-    const child = spawn(process.execPath, [join(ROOT, 'scripts/playtest/run.mjs'), '--item', id], { cwd: ROOT, stdio: ['ignore', 'pipe', 'pipe'], detached: true });
+    const child = spawn(process.execPath, [join(ROOT, 'scripts/playtest/run.mjs'), '--item', id, ...(wish ? [] : ['--no-wish'])], { cwd: ROOT, stdio: ['ignore', 'pipe', 'pipe'], detached: true });
     let out = '';
     child.stdout.on('data', (d) => { out += d; });
     child.stderr.on('data', (d) => { out += d; });
@@ -70,16 +80,18 @@ async function runBatch() {
   const failed = new Map(); // id -> runs that left no record
   let pausedUntil = 0;
   let broken = 0;
-  for (let pass = 1; pass <= passes; pass++) {
+  for (let pass = 1; pass <= passes + 1; pass++) { // (one more: a new item's run with no wish comes before its wished ones)
     // eslint-disable-next-line no-loop-func
-    const queue = items.filter((i) => { const n = nextPass(readResults(DOCS, i.id).runs, passes); return n > 0 && n <= pass; });
+    const queue = items.filter((i) => { const next = nextRun(readResults(DOCS, i.id).runs, passes); return !!next && next.pass <= pass; });
     log(`pass ${pass}: ${queue.length} to run`);
     const worker = async () => {
       while (queue.length && !existsSync(STOP) && broken < 8) {
         if (Date.now() < pausedUntil) { await sleep(30_000); continue; }
         const item = queue.shift();
-        const before = readResults(DOCS, item.id).runs.length;
-        const { code, out } = await play(item.id);
+        const had = readResults(DOCS, item.id).runs;
+        const before = had.length;
+        const wish = nextRun(had, passes)?.wish ?? true;
+        const { code, out } = await play(item.id, wish);
         const run = readResults(DOCS, item.id).runs[before];
         const why = run ? run.why : out;
         if ((!run || run.result === 'error') && LIMIT.test(why)) {

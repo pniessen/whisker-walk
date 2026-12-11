@@ -1,12 +1,23 @@
 // The play-test judge (pure): which step the job is on, how long since it moved, and when that is a BARRIER. The player never
 // sees any of it. Step 0 is "find the job" (walk up to its trouble); steps 1..n are the recipe's own.
 export const STUCK_AFTER = 25; // actions without step progress
+export const QUICK_STUCK_AFTER = 40; // a find, a quest or a tally has no steps to move between: she gets longer to get there and do it
+// A long errand (a race, a hop course, a trail, a hand-built job) is two steps here, "start it" and "finish it", and each is many actions.
+export const LONG_START_AFTER = 60;
+export const LONG_FINISH_AFTER = 80;
+
+/** Actions without progress before a step is a barrier, for one watch: a number, or by the step she is on. */
+export function budgetFor(/** @type {{ type: string, claim?: string }} */ watch) {
+  if (watch.type === 'errand' || (watch.type === 'award' && watch.claim)) return (/** @type {number} */ step) => (step === 0 ? LONG_START_AFTER : LONG_FINISH_AFTER);
+  return watch.type === 'job' || watch.type === 'save' ? STUCK_AFTER : QUICK_STUCK_AFTER;
+}
 export const CONFUSED_AFTER = 12; // more actions than this on one step reads as "done after confusion"
 
 /** @typedef {{ job: string | null, index: number, steps: string[] | null, done: boolean }} State */
 /** @typedef {{ step: number, kind: string, result: 'unaided' | 'confused' | 'blocked', actions: number }} Row */
 
-export function createJudge({ target, stuckAfter = STUCK_AFTER, confusedAfter = CONFUSED_AFTER }) {
+export function createJudge({ target, stuckAfter = /** @type {number | ((step: number) => number)} */ (STUCK_AFTER), confusedAfter = CONFUSED_AFTER }) {
+  const patience = (/** @type {number} */ step) => (typeof stuckAfter === 'function' ? stuckAfter(step) : stuckAfter);
   let reached = 0; // the step she is on now
   let since = 0; // actions since the last progress
   let total = 0;
@@ -43,7 +54,7 @@ export function createJudge({ target, stuckAfter = STUCK_AFTER, confusedAfter = 
       since += 1;
       const p = progressOf(state);
       if (p > reached) pass(p, false);
-      else if (since >= stuckAfter) return { barrier: reached };
+      else if (since >= patience(reached)) return { barrier: reached };
       return {};
     },
     /** The judge moved her past the step she was stuck on; `state` is read after. -> false when the game did not move (she stays on it). */

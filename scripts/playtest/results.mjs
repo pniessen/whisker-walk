@@ -22,7 +22,38 @@ export const readResults = (/** @type {string} */ docs, /** @type {string} */ id
   return existsSync(file) ? JSON.parse(readFileSync(file, 'utf8')) : { id, runs: [] };
 };
 
-export function recordRun({ docs, outDir, date, item, judge, usage, ended = null }) {
+/** The runs that had the player's wish, and those that did not (every run of the first round). Failed runs say nothing. */
+export const splitRuns = (/** @type {{ result: string, wish?: string | null }[]} */ runs) => ({ wished: runs.filter((r) => r.wish), unwished: runs.filter((r) => !r.wish) });
+
+/** The step of one item stopped it in two runs or more ('repeatedly'), or it was stuck ('once'), or its first good run passed. */
+function verdictOf(/** @type {{ result: string, stuck: number[] }[]} */ runs) {
+  const good = runs.filter((r) => r.result !== 'error');
+  if (!good.length) return 'not run';
+  if (good[0].result === 'passed') return 'passed';
+  const seen = new Map();
+  for (const r of good) for (const s of new Set(r.stuck)) seen.set(s, (seen.get(s) ?? 0) + 1);
+  return [...seen.values()].some((n) => n > 1) ? 'stuck repeatedly' : 'stuck once';
+}
+
+/**
+ * The two numbers of one item. DISCOVERY, from the runs with no wish: `found` (it got the item going, or finished it) and
+ * `foundAndDone`. DOING, from any run: `done` (finished without a barrier once, wanting it or not). `unwished` and `wished` are
+ * each a verdict; an item that passed with no wish is not played again, so its wished verdict is "passed" too.
+ */
+export function measures(/** @type {{ result: string, stuck: number[], wish?: string | null, steps?: { step: number, result: string }[] }[]} */ runs) {
+  const { wished, unwished } = splitRuns(runs);
+  const passed = (/** @type {{ result: string }} */ r) => r.result === 'passed';
+  const before = verdictOf(unwished);
+  return {
+    found: unwished.some((r) => passed(r) || !!r.steps?.some((s) => s.step === 0 && s.result !== 'blocked')),
+    foundAndDone: unwished.some(passed),
+    done: runs.some(passed),
+    unwished: before,
+    wished: before === 'passed' ? 'passed' : verdictOf(wished),
+  };
+}
+
+export function recordRun({ docs, outDir, date, item, judge, usage, ended = null, wish = /** @type {string | null} */ (null) }) {
   mkdirSync(join(docs, 'items'), { recursive: true });
   mkdirSync(join(docs, 'pictures'), { recursive: true });
   const all = readResults(docs, item.id);
@@ -32,7 +63,7 @@ export function recordRun({ docs, outDir, date, item, judge, usage, ended = null
     const last = b.tried.at(-1) ?? {};
     let picture = null;
     // one picture an item for each stuck step: the first time it is met
-    const name = `${item.id}-step${b.step + 1}.jpg`;
+    const name = `${item.id}-step${b.step + 1}${wish ? '-wish' : ''}.jpg`;
     if (verdict.result !== 'error') {
       if (!existsSync(join(docs, 'pictures', name))) copyFileSync(join(outDir, b.picture), join(docs, 'pictures', name));
       picture = name;
@@ -40,10 +71,10 @@ export function recordRun({ docs, outDir, date, item, judge, usage, ended = null
     b.picture = picture ? `![barrier ${i + 1}](../pictures/${picture})` : '(none)';
     return { step: b.step, kind: b.kind, meant: judge.meant?.[b.step - 1] ?? null, think: last.think ?? null, see: last.see ?? null, screen: String(b.screen).slice(0, 700), tries: b.tried.map((t) => `${t.tool} ${Object.values(t.input ?? {}).join(' ')}`.trim()).join(', '), picture, gate: b.gate ?? [], holding: b.holding ?? null, otherJob: b.otherJob ?? null };
   });
-  const run = { n, date, ...verdict, done: judge.done, actions: judge.playerActions, steps: judge.steps, barriers, pageErrors: judge.pageErrors ?? [], error: judge.error ?? null };
+  const run = { n, date, wish, ...verdict, done: judge.done, actions: judge.playerActions, steps: judge.steps, barriers, pageErrors: judge.pageErrors ?? [], error: judge.error ?? null };
   all.runs.push(run);
   writeFileSync(join(docs, 'items', `${item.id}.json`), `${JSON.stringify(all, null, 1)}\n`);
-  const md = report({ date, judge, usage: usage ? { ...usage } : null })
+  const md = report({ date, judge, usage: usage ? { ...usage } : null, wish })
     .replace(/^# .*/, `## Run ${n}, ${date}: ${verdict.result}${verdict.why ? ` (${verdict.why})` : ''}`)
     .replace(/Tokens: [^\n]*?\)\./, '').replace(/Tokens: unknown\./, '')
     .replace(/^## (Steps|Barriers|Page errors)/gm, '### $1').replace(/^### Barrier (\d)/gm, '#### Barrier $1')

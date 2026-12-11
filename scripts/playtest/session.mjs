@@ -3,12 +3,11 @@
 import { appendFileSync, mkdirSync, writeFileSync } from 'node:fs';
 import { join } from 'node:path';
 import { describeLook } from './game.mjs';
-import { createJudge } from './judge.mjs';
+import { budgetFor, createJudge } from './judge.mjs';
 import { PLACES } from './places.mjs';
 import { observe, progressOf } from './observe.mjs';
 
 export const MAX_ACTIONS = 150;
-export const QUICK_STUCK_AFTER = 40; // an errand or a find has no steps to move between: she gets longer to get there and do it
 const picture = (/** @type {Buffer} */ b) => ({ type: 'image', data: b.toString('base64'), mimeType: 'image/jpeg' });
 const AFTER_DONE = 3; // she may see the ending
 const OVER = 'That is the end of today\'s play. Do not press anything else. Say goodbye in one sentence.';
@@ -25,7 +24,7 @@ export const TOOLS = Object.freeze([
   tool('hold', 'Hold keys down for a while, then let go. Keys: w, s, a, d, up, down, left, right, space, shift. Several at once are joined with +.', { keys: { type: 'string' }, seconds: { type: 'number', description: '0.2 to 4' } }, ['keys', 'seconds']),
   tool('press', 'Press a key once: e, space, v, c, escape, enter, 1, 2, 3 or q.', { key: { type: 'string' } }, ['key']),
   tool('turn', 'Move the mouse sideways to look around.', { direction: { type: 'string', enum: ['left', 'right'] }, degrees: { type: 'number', description: '5 to 180' } }, ['direction', 'degrees']),
-  tool('click', 'Click a button on the screen, named by the words on it.', { button: { type: 'string' } }, ['button']),
+  tool('click', 'Click a button on the screen, named by the words on it, or say "picture" to click on the picture itself.', { button: { type: 'string' } }, ['button']),
   tool('wait', 'Do nothing and watch for a few seconds.', { seconds: { type: 'number', description: '1 to 4' } }, ['seconds']),
 ]);
 
@@ -34,9 +33,8 @@ export function createSession({ place, item = undefined, outDir, open, maxAction
   const what = item ?? { id: place, place, watch: { type: 'job', job: PLACES[/** @type {keyof typeof PLACES} */ (place)].job } };
   const { watch } = what;
   const target = watch.type === 'job' ? watch.job : what.id;
-  const quick = watch.type !== 'job' && watch.type !== 'save';
   const chapter = watch.type === 'save' && watch.unit === 'step' && watch.path.length === 2 && watch.path[1] === 'step'; // (a stuck step can be told for her)
-  const judge = createJudge({ target, ...(quick ? { stuckAfter: QUICK_STUCK_AFTER } : {}) });
+  const judge = createJudge({ target, stuckAfter: budgetFor(watch) });
   let over = false;
   let from = 0; // the units the planted save already holds
   let error = null;
