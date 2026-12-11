@@ -62,3 +62,23 @@ Player actions: 40.
 - Last tries: hold up 1.2, wait 3, hold up 1.2, hold down+left 0.6, wait 3, hold up+right 0.4, wait 3, press e, turn right 150, hold up+left 0.7
 - The judge could not move the game past this step.
 - Picture: ![barrier 1](../pictures/snowville-errand-race-step1.jpg)
+
+## Run 4, 2026-12-11: passed
+
+Job watched: `snowville-errand-race`. Player: claude-sonnet-5-5 with only the screen, its words and sound captions. The job was finished (blocked steps were moved on by the judge).
+
+The player's wish: “Zoomies race”.
+
+Player actions: 54. 
+
+### Steps
+
+| Step | What it asks | Result | Actions |
+|---|---|---|---|
+| 1 | Find the trouble: walk up to whoever needs help, so the job starts | done unaided | 9 |
+| 2 | Finish the errand she started | done after confusion | 41 |
+| 3 | Finish the errand she started | done unaided | skipped over |
+
+### Barriers
+
+None.
