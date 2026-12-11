@@ -17,7 +17,7 @@ const { cameraOffset } = await import('../src/catcam.js');
 const { ZOOM_STEPS, DEFAULT_ZOOM_STEP } = await import('../src/camzoom.js');
 const { createRoofsLife, EVENING_RAMP } = await import('../src/roofslife.js');
 const { STEP_MAX } = await import('../src/ground.js');
-const { findFadeOccluders } = await import('../src/treefade.js');
+const { findFadeOccluders, createTreeFade } = await import('../src/treefade.js');
 const { castsFromBox, isTransparentMat, SUN_POSITION } = await import('../src/render/rig.js');
 const { mergeStaticProps } = await import('../src/render/mergeprops.js');
 const { ROOFS_BIRDS, perchIndex, roofsCritterSpawns } = await import('../src/world/roofsflock.js');
@@ -125,9 +125,9 @@ const centreOf = (b) => {
 // added, never merged: +1 mesh -> 117 / 68 / 37,335 (merged 59 -> 60 / 30).
 // beauty-roofs (roofsbeauty.js, folded into the alley kit paint bucket: no mesh or caster added):
 // moss, litter, splashes, weeds and pot plants on the flat roofs, +1,827 -> 117 / 68 / 39,162.
-const MEASURED_BUILT = { meshes: 123, casters: 70, triangles: 41089 }; // + the string lights (ROF-4, src/world/roofslights.js): 1 mesh casting nothing, never merged, 616 triangles (122 / 40,473 before); the puddles (ROF-3, src/world/roofspuddles.js): 1 mesh casting nothing, 882 triangles (121 / 39,591 before)
+const MEASURED_BUILT = { meshes: 123, casters: 70, triangles: 41185 }; // + the tower's knee braces (rooftowerframe.js, 2026-12-10): 8 beams of 12 in the stone bucket, the quoins become the 4 corner piers, +96 (41,089 before); + the string lights (ROF-4, src/world/roofslights.js): 1 mesh casting nothing, never merged, 616 triangles (122 / 40,473 before); the puddles (ROF-3, src/world/roofspuddles.js): 1 mesh casting nothing, 882 triangles (121 / 39,591 before)
 // // + the chimney nook and its line (src/world/roofsnook.js): 4 meshes, 2 casters, drawn in the roofs' own paint material so they merge (the 117 meshes, 68 casters and 39162 triangles before), 429 triangles
-const MEASURED_MERGED = { meshes: 63, casters: 31, triangles: 41089 }; // 60, 30 and 39162 before the chimney nook
+const MEASURED_MERGED = { meshes: 63, casters: 31, triangles: 41185 }; // 60, 30 and 39162 before the chimney nook
 const MEASURED_DRAWS = 0;
 const TOWN_TRIANGLES = 4960; // the far town's one mesh (Task A: 3,992 before; 4,964 until round two, Task E: its back rows lower, so their fronts have room for three lit windows fewer; 4,958 until Task G: its back row's tallest 2 m higher again, one window more)
 
@@ -407,8 +407,10 @@ describe('the Rooftops drawn', () => {
     expect(lamps).toHaveLength(4); // the alley's, and three in the street below
     expect(rest).toHaveLength(1);
     const body = rest[0];
-    expect(body.shapes).toHaveLength(1);
-    expect(body.shapes[0]).toMatchObject({ t: 'cyl', y0: LEVELS.WAREHOUSE, y1: 12.3 });
+    // by its box (2026-12-10: a round shape faded it for a cat only standing near its wall)
+    expect(body.box.minY).toBeCloseTo(LEVELS.WAREHOUSE, 5);
+    expect(body.box.maxY).toBeCloseTo(12.3, 5);
+    expect([body.box.minX, body.box.maxX, body.box.minZ, body.box.maxZ]).toEqual([22, 30, -21, -13]);
     expect(Math.hypot(body.x - VANE.x, body.z - VANE.z)).toBeLessThan(0.01);
     const parts = [];
     body.obj.traverse((o) => { if (o.isMesh) parts.push(o); });
@@ -420,6 +422,25 @@ describe('the Rooftops drawn', () => {
     }
     // it is its own top-level group, so the walk's prop merge keeps its mesh
     expect(body.obj.parent).toBe(scene);
+  });
+
+  it('the tower body fades when it hides her, not when she only stands by its wall', () => {
+    const solid = (/** @type {number[]} */ cam, /** @type {number[]} */ look) => {
+      const fade = createTreeFade(findFadeOccluders(scene).filter((f) => f.box), { reducedMotion: true });
+      const camera = new THREE.PerspectiveCamera();
+      camera.position.fromArray(cam);
+      fade.update(1, camera, { x: look[0], y: look[1], z: look[2] });
+      const faded = fade.faded().size;
+      fade.dispose();
+      return faded === 0;
+    };
+    // she is 1.2 m off the west face at the climb, the camera behind her or to one side
+    expect(solid([16, 13.2, -17], [20.8, 11.5, -17])).toBe(true);
+    expect(solid([16, 13.2, -14.5], [20.8, 11.5, -16.2])).toBe(true);
+    // hard against the wall, the camera behind her
+    expect(solid([17, 12.6, -17], [21.6, 11.5, -17])).toBe(true);
+    // the camera across the tower from her, low enough that the wall is in the way
+    expect(solid([36, 12.4, -17], [20.8, 11.5, -17])).toBe(false);
   });
 
   // Step 5 fix wave (I1): the tower view fades the vane, so it is a mesh of
