@@ -9,6 +9,7 @@ import * as __s4 from '../src/world/snowvilleparts.js';
 import * as __s5 from '../src/world/snowvilleplan.js';
 import * as __s6 from '../src/world/snowvillealive.js';
 import * as __s7 from './helpers/canvas.js';
+import { setCuesForced } from '../src/cues.js';
 
 __s7.stubCanvasDocument();
 const __d8 = await import('../src/world/snowvillewonder.js');
@@ -593,6 +594,23 @@ describe('snowville beauty pass 9: the winter lantern festival', () => {
     const { f } = mk({ audio: {} }); run(f, 1, 70, cat(2, 20)); expect(shown(f)).toBeGreaterThan(30);
     const pos = f.points.geometry.attributes.position.array; for (let i = 0; i < f.count; i++) expect(pos[i * 3 + 1]).toBeGreaterThanOrEqual(P.snowY(pos[i * 3], pos[i * 3 + 2]) - 0.001); f.dispose();
     const m = mk({ audio: { ...fakeAudio(), isMuted: () => true } }); run(m.f, 1, 70, cat(-4, 12)); m.f.dispose();
+  });
+  describe('the tree burst picks its gold once, when built', () => {
+    afterEach(() => { setCuesForced(null); vi.unstubAllGlobals(); });
+    it('100 frames of the burst never read the page address', () => {
+      setCuesForced(null);
+      const { f } = mk(); run(f, 10, 17, cat(0, 44)); let reads = 0; const Real = URLSearchParams;
+      vi.stubGlobal('URLSearchParams', class extends Real { constructor(q) { super(q); reads++; } });
+      for (let i = 0; i < 100; i++) f.step(1 / 30, 17 + i / 30, cat(-4, 12));
+      expect(f.state.bursts).toBe(1); expect(reads).toBe(0); f.dispose();
+    });
+    it.each([[false, [1, 0.85, 0.5]], [true, [1, 0.65, 0.85]]])('every other spark keeps its colour with the switch %s', (on, want) => {
+      setCuesForced(on); const { f } = mk(); run(f, 10, 17, cat(0, 44)); run(f, 17, 18, cat(-4, 12));
+      // the burst's 26 sparks sit just before the 10 puffs of cocoa steam, at the end of the pool (the high rung)
+      const col = f.points.geometry.attributes.color.array; const first = f.count - 10 - 26;
+      for (let i = 1; i < 26; i += 2) expect(Array.from(col.slice((first + i) * 4, (first + i) * 4 + 3))).toEqual(want.map(Math.fround));
+      f.dispose();
+    });
   });
 });
 });
