@@ -1,0 +1,65 @@
+{
+ "id": "woods-elders",
+ "runs": [
+  {
+   "n": 1,
+   "date": "2026-12-11",
+   "result": "stuck",
+   "stuck": [
+    4
+   ],
+   "why": "",
+   "done": true,
+   "actions": 55,
+   "steps": [
+    {
+     "step": 0,
+     "kind": "find",
+     "result": "confused",
+     "actions": 21
+    },
+    {
+     "step": 1,
+     "kind": "listen",
+     "result": "unaided",
+     "actions": 1
+    },
+    {
+     "step": 2,
+     "kind": "hunt",
+     "result": "unaided",
+     "actions": 2
+    },
+    {
+     "step": 3,
+     "kind": "carry",
+     "result": "unaided",
+     "actions": 2
+    },
+    {
+     "step": 4,
+     "kind": "carry",
+     "result": "blocked",
+     "actions": 25
+    }
+   ],
+   "barriers": [
+    {
+     "step": 4,
+     "kind": "carry",
+     "meant": "Carry the mouse over the log to the old cats.",
+     "think": "I do not know if Bark noticed. Maybe he needs a moment.",
+     "see": "I put the mouse down by Bark, but the card still says carry it to the old cats.",
+     "screen": "WORDS ON THE SCREEN:\n- 545\n- The Woods\n- The old cats are hungry, and the brambles are full of mice.\n- Carry the mouse over the log to the old cats.\n- 🐭\n- 🐾\n- 🐭\n- ○\n- E — pick up the mouse\n- ←↑↓→/WASD move · Space jump · E do it · V meow · C photo · Esc pause\n- 🦘\n- 🌊\n- 👃\n- 🐱\n\nSOUNDS SINCE YOUR LAST TURN:\n- (none)",
+     "tries": "hold w 3, hold w+d 0.5, hold w 1, turn right 180, hold w 1.2, hold w+d 0.6, hold w 0.8, hold w 0.5, press e, wait 3",
+     "picture": "woods-elders-step5.jpg",
+     "gate": [],
+     "holding": null,
+     "otherJob": null
+    }
+   ],
+   "pageErrors": [],
+   "error": null
+  }
+ ]
+}
