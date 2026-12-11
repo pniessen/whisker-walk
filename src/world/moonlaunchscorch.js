@@ -11,7 +11,7 @@ import { SMOKE, BURN_SECS, COUNT } from './moonlaunch.js';
 
 const TAU = Math.PI * 2;
 export const SCORCH = Object.freeze({
-  ringY: 0.022, streakY: 0.027, segments: 40, width: 2.0, clearance: 0.45,
+  ringY: 0.022, streakY: 0.027, segments: 32, width: 2.0, clearance: 0.45,
   inner: 0x171514, mid: 0x35312f, outer: 0x6a6865, tip: 0x3a3634, // the outer edge is near the regolith's own grey, so the ring fades out rather than ending
 });
 // each blast streak: [angle (radians, from +x toward +z), length (m), width at its foot (m)]

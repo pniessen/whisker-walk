@@ -65,21 +65,21 @@ export function drawLaunchStanding(kit, M) {
   kit.put('glow', M.glow, paint(at(new THREE.SphereGeometry(0.22, 8, 6), g.x, g.z, g.h + 0.6), 0xff6a4a), { noCast: true });
   void GANTRY;
 
-  // two fuel spheres on short legs, joined by a pipe
+  // two fuel spheres on short legs, joined by a pipe (open ends where a cap would be buried in a sphere or flat on the ground)
   for (const t of TANKS) {
     kit.put('paint', M.paint, sootTank(paint(at(new THREE.SphereGeometry(t.r, 12, 9), t.x, t.z, t.r + 0.5), L.white), t));
     kit.put('paint', M.paint, paint(at(cyl(t.r + 0.03, t.r + 0.03, 0.2, 12), t.x, t.z, t.r + 0.5), L.yellow));
     kit.put('paint', M.paint, paint(at(cyl(t.r + 0.02, t.r + 0.02, 0.07, 12), t.x, t.z, t.r + 1.0), 0x8a93a3)); // (buildings beauty) a seam, a red band and a gauge glow, and the dust apron at its feet
-    kit.put('paint', M.paint, paint(at(cyl(t.r * 0.86, t.r * 0.86, 0.16, 12), t.x, t.z, t.r + 1.2), L.red));
+    kit.put('paint', M.paint, paint(at(cyl(t.r * 0.86, t.r * 0.86, 0.16, 12, true), t.x, t.z, t.r + 1.2), L.red));
     kit.put('glow', M.glow, paint(at(new THREE.OctahedronGeometry(0.1, 0), t.x + t.r * 0.97, t.z, t.r + 0.5), 0x8affc0), { noCast: true });
     kit.put('floor', M.paint, paint(at(new THREE.CircleGeometry(t.r + 0.9, 14).rotateX(-Math.PI / 2), t.x, t.z, 0.04), 0x8a8780), { noCast: true });
     for (let i = 0; i < 3; i++) {
       const a = (i / 3) * Math.PI * 2 + 0.5;
-      kit.put('paint', M.paint, paint(at(cyl(0.1, 0.1, t.r * 0.9, 5), t.x + Math.cos(a) * t.r * 0.8, t.z + Math.sin(a) * t.r * 0.8, (t.r * 0.9) / 2 + 0.05), L.steel));
+      kit.put('paint', M.paint, paint(at(cyl(0.1, 0.1, t.r * 0.9, 5, true), t.x + Math.cos(a) * t.r * 0.8, t.z + Math.sin(a) * t.r * 0.8, (t.r * 0.9) / 2 + 0.05), L.steel));
     }
   }
   { const a = TANKS[0]; const b = TANKS[1]; const mx = (a.x + b.x) / 2; const mz = (a.z + b.z) / 2; const len = Math.hypot(b.x - a.x, b.z - a.z); const yaw = -Math.atan2(b.z - a.z, b.x - a.x);
-    kit.put('paint', M.paint, paint(at(cyl(0.14, 0.14, len, 6).rotateZ(Math.PI / 2), mx, mz, 0.9, yaw), L.steel)); }
+    kit.put('paint', M.paint, paint(at(cyl(0.14, 0.14, len, 6, true).rotateZ(Math.PI / 2), mx, mz, 0.9, yaw), L.steel)); }
   // a pipe from the tanks to the rocket's foot, low along the ground
   { const a = TANKS[0]; const dx = P.ROCKET.x - a.x; const dz = P.ROCKET.z - a.z; const len = Math.hypot(dx, dz) - 3.2; const yaw = -Math.atan2(dz, dx);
     kit.put('paint', M.paint, paint(at(cyl(0.12, 0.12, len, 6).rotateZ(Math.PI / 2), a.x + (dx / Math.hypot(dx, dz)) * (len / 2 + 1.9), a.z + (dz / Math.hypot(dx, dz)) * (len / 2 + 1.9), 0.18, yaw), L.steel)); }
