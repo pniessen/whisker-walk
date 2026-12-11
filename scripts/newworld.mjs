@@ -1,10 +1,11 @@
 // The world generator (docs/new-world.md): `node scripts/newworld.mjs --id hollow --name "Harvest Hollow" [--desc "..."] [--root DIR] [--dry | --write-golden]`.
-// It writes the steps that are the same for every new world, behind a dev switch (?<id>=1; no catalog row, no map place, no gate, no walks key, no save change):
+// It writes the steps that are the same for every new world, behind a dev switch (?<id>=1; no catalog row, no map place, no gate, no save change; a reserved id, src/reservedplaces.js, already has its walk count):
 //   edits:   src/world/areas.js (loader and entry modules), src/devworlds.js (the switch), scripts/buildjson.mjs (a STAGED_AREAS row), features/worlds.json (the row),
 //            features/editions.json (the line), test/worldmanifest.test.js (KNOWN_GAPS: the tables a dev-switch world has no line in), src/coop/table.js (a solo place),
 //            src/world/holidayspots.js (one string of Winter Lights), and the id in the three tests that list every area by hand (gorgelife, holidaylightsdecor, worldwalk.thumbs)
 //   creates: src/world/<id>.js (a bare walkable place), <id>plan.js (the numbers), <id>stages.js and <id>stageb.js (the lazy stage), test/<id>.contract.test.js (the contract stub)
 // It was extracted from the Hollow's own seams commit (bce8eb4f; src/devworlds.js, its one line in walk.js and DEVSWITCH in test/worldmanifest.test.js were its one-off platform pieces), and test/newworld.test.js runs it on a fixture world. It refuses an id that is already a world or a ?switch (features/editions.json).
+// The second command, `--promote <id> --region <r> --map <x,y> --gate <rule>` (scripts/newworld-promote.mjs), puts a dev-switch world on the map as a real place.
 // Anything it cannot place (a missing anchor) stops it with a message: nothing is written until every edit has a place. It never touches the save, a secret or Supabase.
 import { readFileSync, writeFileSync, existsSync, mkdirSync } from 'node:fs';
 import { dirname, resolve } from 'node:path';
@@ -12,7 +13,7 @@ import { fileURLToPath } from 'node:url';
 import { manifestText } from './manifest-from-today.mjs';
 
 /** Inserts `text` before the first `\n};` or `\n]);` (`close`) after `open`, in `src`; stops with a message if the anchors are not there. */
-function insertInside(src, open, close, text, file) {
+export function insertInside(src, open, close, text, file) {
   const at = src.indexOf(open);
   if (at < 0) throw new Error(`${file}: cannot find \`${open}\``);
   const end = src.indexOf(close, at);
@@ -20,6 +21,13 @@ function insertInside(src, open, close, text, file) {
   return src.slice(0, end) + text + src.slice(end);
 }
 const cap = (id) => id[0].toUpperCase() + id.slice(1);
+
+/** The place ids the save already keeps (src/reservedplaces.js), read from its text so --root works. */
+export function reservedIds(read) {
+  const m = /RESERVED_PLACE_IDS = Object\.freeze\(\[([^\]]*)\]\)/.exec(read('src/reservedplaces.js'));
+  if (!m) throw new Error('src/reservedplaces.js: cannot find RESERVED_PLACE_IDS');
+  return [...m[1].matchAll(/'([a-z]+)'/g)].map((x) => x[1]);
+}
 
 /** The files a world needs, as { edits: { path: newText }, creates: { path: text } }. `read(path)` gives a repo file's text; `exists(path)` says whether it is there. */
 export function generate({ id, name, desc = `${name} (a new world, behind a dev switch)` }, read, exists) {
@@ -40,15 +48,16 @@ export function generate({ id, name, desc = `${name} (a new world, behind a dev 
   };
   for (const p of Object.keys(creates)) if (exists(p)) throw new Error(`${p} is already there`);
 
+  const reserved = reservedIds(read).includes(id); // a reserved id is in the save already: its walk count is kept
   const edits = {};
   let s = read('src/world/areas.js');
-  s = insertInside(s, 'const loaders = {', '\n};', `\n  // ${name} (?${id}=1 only: no catalog row, no gate, no walks key; src/world/${id}stages.js).\n  ${id}: () => Promise.all([import('./${id}.js'), import('./${id}stages.js').then((s) => s.load${cap(id)}Stages())]).then(([w]) => own('${id}', w)),`, 'src/world/areas.js');
+  s = insertInside(s, 'const loaders = {', '\n};', `\n  // ${name} (?${id}=1 only: no catalog row, no gate${reserved ? '' : ', no walks key'}; src/world/${id}stages.js).\n  ${id}: () => Promise.all([import('./${id}.js'), import('./${id}stages.js').then((s) => s.load${cap(id)}Stages())]).then(([w]) => own('${id}', w)),`, 'src/world/areas.js');
   s = insertInside(s, 'const entryModules = {', '\n};', `\n  ${id}: Object.freeze(['src/world/${id}.js']), // stage A; the one stage is in STAGED_AREAS (scripts/buildjson.mjs), loaded with it by the loader above`, 'src/world/areas.js');
   edits['src/world/areas.js'] = s;
   edits['src/devworlds.js'] = insertInside(read('src/devworlds.js'), 'const SWITCHES = {', '\n};', `\n  ${id}: (/** @type {URLSearchParams} */ q) => q.get('${id}') === '1',`, 'src/devworlds.js');
   edits['scripts/buildjson.mjs'] = insertInside(read('scripts/buildjson.mjs'), 'export const STAGED_AREAS = Object.freeze([', '\n]);',
     `\n  { id: '${id}', label: '${`${id} stages`.padEnd(14)}', stageCeiling: 65, totalCeiling: 150, stages: [\n    ['${id}b', 'b', ['src/world/${id}stageb.js']], // the drawn pieces: out of the landing\n  ] },`, 'scripts/buildjson.mjs');
-  const worlds = [...rows, { budget: 'staged', flag: null, gate: null, id, jobs: null, map: null, modules: [`src/world/${id}.js`], nameKey: null, region: null, storyPlace: false, storyRecord: null, walksKey: null }]
+  const worlds = [...rows, { budget: 'staged', flag: null, gate: null, id, jobs: null, map: null, modules: [`src/world/${id}.js`], nameKey: null, region: null, storyPlace: false, storyRecord: null, walksKey: reserved ? id : null }]
     .sort((a, b) => (a.id < b.id ? -1 : 1));
   edits['features/worlds.json'] = manifestText(worlds);
   const ed = read('features/editions.json');
@@ -68,7 +77,7 @@ export function generate({ id, name, desc = `${name} (a new world, behind a dev 
   const decor = listed('test/holidaylightsdecor.test.js', /( {4}Object\.assign\(bounds, \{\n)/, (m) => `${m}      ${id}: ${U}_BOUNDS,\n`);
   edits['test/holidaylightsdecor.test.js'] = insertInside(decor, 'const { ROOFS_BOUNDS }', '\nconst { AREA_LOADERS }', `\nconst { ${U}_BOUNDS } = await import('../src/world/${id}plan.js');`, 'test/holidaylightsdecor.test.js');
   edits['test/gorgelife.test.js'] = listed('test/gorgelife.test.js', /(expect\(withLife\((?:false|true)\)\)\.toEqual\(\[)([^\]]*)(\]\))/g, (_m, a, l, c) => `${a}${sortedAdd(l)}${c}`);
-  const gaps = ['catalog', 'walks', 'region', 'map', 'layout', 'land', 'icon', 'jobplaces', 'jobloader', 'picture', 'thumb'].map((k) => `${k}: DEVSWITCH('${id}')`);
+  const gaps = ['catalog', 'walks', 'region', 'map', 'layout', 'land', 'icon', 'jobplaces', 'jobloader', 'picture', 'thumb'].filter((k) => !(reserved && k === 'walks')).map((k) => `${k}: DEVSWITCH('${id}')`);
   const t = read('test/worldmanifest.test.js');
   const gapAt = t.indexOf('const KNOWN_GAPS = {\n');
   if (gapAt < 0) throw new Error('test/worldmanifest.test.js: cannot find KNOWN_GAPS');
@@ -214,21 +223,41 @@ export function apply({ edits, creates }, root) {
 if (process.argv[1] && resolve(process.argv[1]) === fileURLToPath(import.meta.url)) {
   const arg = (k) => { const i = process.argv.indexOf(`--${k}`); return i > 0 ? process.argv[i + 1] : undefined; };
   const root = resolve(arg('root') ?? fileURLToPath(new URL('..', import.meta.url)));
-  const id = arg('id');
-  const name = arg('name');
-  if (!id || !name) { console.error('usage: node scripts/newworld.mjs --id hollow --name "Harvest Hollow" [--desc "..."] [--root DIR] [--dry]'); process.exit(2); }
-  try {
-    const out = generate({ id, name, desc: arg('desc') }, (p) => readFileSync(resolve(root, p), 'utf8'), (p) => existsSync(resolve(root, p)));
-    if (process.argv.includes('--write-golden')) { // the fixture world's golden file, from the repo as it is (id and name are the fixture's, so pass --id testmeadow --name "Test Meadow" --desc "Test Meadow (a fixture world)")
-      writeFileSync(resolve(root, 'test/fixtures/newworld-golden.json'), goldenText(out, (p) => readFileSync(resolve(root, p), 'utf8'), id));
-      console.log('test/fixtures/newworld-golden.json rewritten: read the diff.');
-    } else if (process.argv.includes('--dry')) console.log([...Object.keys(out.edits).map((p) => `edit   ${p}`), ...Object.keys(out.creates).map((p) => `create ${p}`)].join('\n'));
-    else {
+  const read = (p) => readFileSync(resolve(root, p), 'utf8');
+  const exists = (p) => existsSync(resolve(root, p));
+  const list = (out) => console.log([...Object.keys(out.edits).map((p) => `edit   ${p}`), ...Object.keys(out.creates).map((p) => `create ${p}`)].join('\n'));
+  if (process.argv.includes('--promote')) {
+    // (.then, not await: that file imports this one)
+    import('./newworld-promote.mjs').then(({ promote, nextSteps, GATE_RULES, FIXTURE_OPTS, fixtureTree }) => {
+      if (process.argv.includes('--write-golden')) { // the fixture world, promoted in memory (test/newworld.test.js)
+        const tree = fixtureTree(read, exists);
+        writeFileSync(resolve(root, 'test/fixtures/newworld-promote-golden.json'), goldenText(promote(FIXTURE_OPTS, tree.read, tree.exists), tree.read, FIXTURE_OPTS.id));
+        return console.log('test/fixtures/newworld-promote-golden.json rewritten: read the diff.');
+      }
+      const opts = { id: arg('promote'), region: arg('region'), map: arg('map'), gate: arg('gate'), icon: arg('icon'), land: arg('land') };
+      if (!opts.id || !opts.region || !opts.map || !opts.gate) { console.error(`usage: node scripts/newworld.mjs --promote <id> --region <r> --map <x,y> --gate <rule> [--icon E] [--land #rrggbb] [--root DIR] [--dry]\n  --gate: ${GATE_RULES}`); process.exit(2); }
+      const out = promote(opts, read, exists);
+      if (process.argv.includes('--dry')) return list(out);
       apply(out, root);
-      console.log(`${name} (${id}) written: ${Object.keys(out.edits).length} edited, ${Object.keys(out.creates).length} created.\nNext: fill ${id}plan.js and the stage, then the gates in CLAUDE.md. A walks key or a story record is a save change: ask the owner first.`);
+      console.log(`${opts.id} is on the map: ${Object.keys(out.edits).length} files edited, no save change.\nStill by hand:\n${nextSteps(opts.id, opts.gate).map((l) => `  - ${l}`).join('\n')}`);
+    }).catch((e) => { console.error(`newworld: ${e.message}`); process.exit(1); });
+  } else {
+    const id = arg('id');
+    const name = arg('name');
+    if (!id || !name) { console.error('usage: node scripts/newworld.mjs --id hollow --name "Harvest Hollow" [--desc "..."] [--root DIR] [--dry]'); process.exit(2); }
+    try {
+      const out = generate({ id, name, desc: arg('desc') }, read, exists);
+      if (process.argv.includes('--write-golden')) { // the fixture world's golden file, from the repo as it is (id and name are the fixture's, so pass --id testmeadow --name "Test Meadow" --desc "Test Meadow (a fixture world)")
+        writeFileSync(resolve(root, 'test/fixtures/newworld-golden.json'), goldenText(out, read, id));
+        console.log('test/fixtures/newworld-golden.json rewritten: read the diff.');
+      } else if (process.argv.includes('--dry')) list(out);
+      else {
+        apply(out, root);
+        console.log(`${name} (${id}) written: ${Object.keys(out.edits).length} edited, ${Object.keys(out.creates).length} created.\nNext: fill ${id}plan.js and the stage, then the gates in CLAUDE.md. To put it on the map: --promote (docs/new-world.md). A walks key or story record for an unreserved id is a save change: ask the owner first.`);
+      }
+    } catch (e) {
+      console.error(`newworld: ${e.message}`);
+      process.exit(1);
     }
-  } catch (e) {
-    console.error(`newworld: ${e.message}`);
-    process.exit(1);
   }
 }

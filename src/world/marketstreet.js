@@ -16,9 +16,10 @@
 // =============================================================================
 import { hash01 } from './warehouselook.js';
 import { PIGEONS_AT } from './marketrhythm.js';
+import { oval, limb, soft, head } from './marketpaint.js';
 
 export const SSALT = 733;
-const ss = (a, b, x) => { const k = Math.min(1, Math.max(0, (x - a) / (b - a))); return k * k * (3 - 2 * k); };
+const ss = (/** @type {number} */ a, /** @type {number} */ b, /** @type {number} */ x) => { const k = Math.min(1, Math.max(0, (x - a) / (b - a))); return k * k * (3 - 2 * k); };
 const TAU = Math.PI * 2;
 
 // cells 32 to 38 (row 5 of the sheet, which gains a row in pass 13)
@@ -36,12 +37,12 @@ export const HOUR = Object.freeze({ every: 75, off: 40, life: 7, spin: 1.7, rise
 
 // the pictures, painted into the sheet by marketfest.js: helpers { g, at, R, E }. The chalk is drawn flat on the cobbles (squashed to
 // about half as tall, the way pass 12's rings are), pale chalk with a dark rim so it reads on pale stones.
-export function paintStreet({ g, at, R, E }) {
-  const chalk = (stage) => () => {
-    g.save(); g.translate(16, 24); g.scale(1, 0.46);
-    const line = (c, w) => { g.strokeStyle = c; g.lineWidth = w; g.lineCap = 'round'; g.lineJoin = 'round'; };
-    const two = (draw) => { line('rgba(40,30,50,0.8)', 4.4); draw(); line(stage >= 4 ? '#fffaf0' : '#fff0a0', 2.3); draw(); };
-    const disc = (c, x, y, r) => { g.fillStyle = c; g.beginPath(); g.arc(x, y, r, 0, TAU); g.fill(); };
+export function paintStreet(/** @type {{ g: CanvasRenderingContext2D, at: (i: number, f: () => void) => void, R: (c: string, x: number, y: number, w: number, h: number) => void, E: (c: string, x: number, y: number, rx: number, ry: number) => void }} */ { g, at, R, E }) {
+  const chalk = (/** @type {number} */ stage) => () => {
+    g.save(); g.translate(16, 16); // painted square: marketflats.js lays it on the cobbles
+    const line = (/** @type {string} */ c, /** @type {number} */ w) => { g.strokeStyle = c; g.lineWidth = w; g.lineCap = 'round'; g.lineJoin = 'round'; };
+    const two = (/** @type {() => void} */ draw) => { line('rgba(40,30,50,0.8)', 4.4); draw(); line(stage >= 4 ? '#fffaf0' : '#fff0a0', 2.3); draw(); };
+    const disc = (/** @type {string} */ c, /** @type {number} */ x, /** @type {number} */ y, /** @type {number} */ r) => { g.fillStyle = c; g.beginPath(); g.arc(x, y, r, 0, TAU); g.fill(); };
     const col = stage >= 4;
     two(() => { g.beginPath(); g.rect(-15, -12, 30, 24); g.stroke(); }); // the frame
     // stage 1: a sun with rays (left)
@@ -63,7 +64,7 @@ export function paintStreet({ g, at, R, E }) {
   };
   at(SCELLS.chalk1, chalk(1)); at(SCELLS.chalk2, chalk(2)); at(SCELLS.chalk3, chalk(3)); at(SCELLS.chalk4, chalk(4));
   // a pigeon with its wings up, and with them down, seen from the side, feet at the bottom
-  const fly = (up) => () => {
+  const fly = (/** @type {boolean} */ up) => () => {
     E('#7d838c', 15, 18, 8, 5); E('#aab0b8', 14, 17, 6, 3); E('#6d7a98', 22, 14, 3.4, 3); R('#e8c080', 25, 14.4, 3, 1.2); E('#241c14', 23, 13.2, 0.8, 0.8);
     g.fillStyle = '#5f656d';
     if (up) { g.beginPath(); g.moveTo(8, 16); g.lineTo(2, 3); g.lineTo(17, 12); g.fill(); g.beginPath(); g.moveTo(13, 14); g.lineTo(11, 1); g.lineTo(22, 12); g.fill(); } else { g.beginPath(); g.moveTo(8, 17); g.lineTo(1, 26); g.lineTo(17, 21); g.fill(); g.beginPath(); g.moveTo(13, 18); g.lineTo(9, 29); g.lineTo(22, 21); g.fill(); }
@@ -72,16 +73,18 @@ export function paintStreet({ g, at, R, E }) {
   at(SCELLS.flyA, fly(true)); at(SCELLS.flyB, fly(false));
   // the artist kneeling, seen from the side, a stick of chalk in the hand, feet at the bottom
   at(SCELLS.artist, () => {
-    R('#4a4a5c', 8, 22, 14, 5); R('#2a2420', 5, 26, 6, 3); R('#2a2420', 17, 27, 6, 2); // the kneeling legs and shoes
-    R('#6a8a4a', 9, 12, 11, 12); R('#8aaa6a', 9, 12, 11, 3); // the green smock
-    E('#e8b890', 16, 7, 4.6, 5); E('#3a2418', 16, 4.2, 5.2, 3.4); R('#c8503a', 10, 3, 12, 2.2); // the face, hair and a red scarf for a beret
-    g.strokeStyle = '#6a8a4a'; g.lineWidth = 3; g.lineCap = 'round'; g.beginPath(); g.moveTo(20, 14); g.lineTo(27, 22); g.stroke();
-    R('#e8b890', 26, 22, 3, 3); R('#fff6f0', 28, 24, 3.4, 1.8);
+    oval(g, 'rgba(30,22,18,0.28)', 15, 30, 12, 1.8);
+    limb(g, '#4a4a5c', 4.4, [13, 23, 19, 27.5, 9, 28]); oval(g, '#2a2420', 7.5, 28.4, 3, 1.7); // the kneeling leg
+    soft(g, '#6a8a4a', 8.5, 12, 12, 13, 4.5); soft(g, '#8aaa6a', 9.5, 12.5, 8, 4, 2); // the green smock
+    head(g, 16, 7.4, '#3a2418'); soft(g, '#c8503a', 10.4, 1.4, 11.2, 3.2, 1.6); // a red beret
+    limb(g, '#6a8a4a', 3.2, [18, 15, 22, 20, 27, 23]); oval(g, '#ecbc94', 27.4, 23.4, 1.7, 1.7); limb(g, '#fff6f0', 1.8, [28, 24.5, 30, 26.5]);
   });
 }
 
+/** @typedef {{ x: number, z: number }} Cat */ /** @typedef {{ voice?: (name: string, d: number) => void, [k: string]: unknown }} Sound */
+/** @typedef {{ put: (j: number, x: number, y: number, z: number, s: number, c: number, a: number, f?: number) => void, alpha: Float32Array, tintOf: (j: number, c: number[]) => void, I: Record<string, number>, gy: number, reduced?: boolean, night?: boolean, force?: string | null, onToll?: () => void }} StreetHost */
 // createStreet(h) -> { update, state }; h = { put, alpha, tintOf, I (first slot of each group), gy, reduced, night, force, onToll }
-export function createStreet(h) {
+export function createStreet(/** @type {StreetHost} */ h) {
   const { put, alpha, tintOf, I, gy } = h;
   const reduced = !!h.reduced;
   const night = !!h.night;
@@ -92,9 +95,9 @@ export function createStreet(h) {
   for (let q = 0; q < SN.chalk; q++) tintOf(I.chalk + q, WHITE);
   tintOf(I.artist, WHITE);
   for (let q = 0; q < SN.flock; q++) { const v = 0.82 + 0.25 * hash01(q, 3, SSALT); tintOf(I.flock + q, [v, v, v + 0.05]); }
-  const cellOf = (stage) => SCELLS.chalk1 + Math.min(3, Math.max(0, stage - 1));
+  const cellOf = (/** @type {number} */ stage) => SCELLS.chalk1 + Math.min(3, Math.max(0, stage - 1));
 
-  function toll(t, cat, sound) {
+  function toll(/** @type {number} */ t, /** @type {Cat | null | undefined} */ cat, /** @type {Sound | null | undefined} */ sound) {
     state.tolls++;
     const d = cat ? Math.hypot(cat.x - PIGEONS_AT.x, cat.z - PIGEONS_AT.z) : 0;
     sound?.voice?.('toll', d);
@@ -105,7 +108,7 @@ export function createStreet(h) {
   return {
     state,
     // update(dt, t, cat, sound, flipOf): t the walk's seconds, flipOf the camera's mirror for a heading
-    update(dt, t, cat, sound, flipOf) {
+    update(/** @type {number} */ dt, /** @type {number} */ t, /** @type {Cat | null | undefined} */ cat, /** @type {Sound | null | undefined} */ sound, /** @type {((x: number, z: number) => number) | undefined} */ flipOf) {
       // the bell, by the walk's own seconds (the first update only reads the hour, so a walk never begins with a toll)
       const hour = Math.floor((t + HOUR.off) / HOUR.every);
       if (state.hour === null) state.hour = hour;

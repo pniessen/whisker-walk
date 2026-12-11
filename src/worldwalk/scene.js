@@ -1,5 +1,5 @@
 // The walkable world map's picture: a low-poly continent of hills with water around it (terrain.js), scenery between the places
-// (scenery.js), a plaza and a landmark for each place (landmarks.js), the roads between them and a gate on the road to a place she
+// (scenery.js), a plaza and a landmark for each place (landmarks.js: a lazy chunk, handed in as `landmarks`), the roads between them and a gate on the road to a place she
 // cannot enter yet. One merged mesh for all of it, a few small meshes for the parts that may move one day, and the cat on top.
 // (three.js is start-up's: a class used here that start-up does not use would be pulled into start-up, so the few helpers
 // the game does not already carry -- a ray marched to the land, an octahedron -- are written here, small, rather than imported.)
@@ -9,7 +9,6 @@ import {
 } from 'three';
 import { PLAZA_R } from './graph.js';
 import { burrowMarks } from './tunnels.js';
-import { drawLandmark } from './landmarks.js';
 import { Soup } from './soup.js';
 import { groundH, slopeAt, drawLand, placeTints, SEA_Y, COAST } from './terrain.js';
 import { placeScenery, drawScenery, drawRiver } from './scenery.js';
@@ -35,6 +34,8 @@ const LOCK_RAIL = rgb(0xd9534f), LOCK_POST = rgb(0x7a4a2a), LOCK_GOLD = rgb(0xf2
 
 const normalAt = (/** @type {number} */ x, /** @type {number} */ z) => slopeAt(x, z).n;
 
+/** @typedef {typeof import('./landmarks.js').drawLandmark} Landmarks */
+
 /** A soft round patch, darker in the middle (a landmark's contact shadow on its plaza). */
 function pool(/** @type {Soup} */ soup, /** @type {number} */ x, /** @type {number} */ y, /** @type {number} */ z, /** @type {number} */ r, /** @type {number[]} */ mid, /** @type {number[]} */ rim, segs = 14) {
   const up = [0, 1, 0];
@@ -49,10 +50,12 @@ function pool(/** @type {Soup} */ soup, /** @type {number} */ x, /** @type {numb
  * The land, the river, the plazas, the roads, the scenery and the landmarks for this model (the gates are their own, below), as
  * one geometry. `parts`: when given, the landmarks' moving parts (the Ferris wheel, the boats, the flags ...) are left out of
  * it and listed there instead, each in its own frame round its pivot, so they can be turned without a rebuild. `glow`: when
- * given, the house windows and lamp bulbs are poured into it instead (their own mesh, so they can be lit at night).
+ * given, the house windows and lamp bulbs are poured into it instead (their own mesh, so they can be lit at night). `landmarks`
+ * draws each place's miniature; without it (its chunk could not load) the plazas are bare.
  * @param {{ id: string, pivot: number[], geometry: BufferGeometry }[] | null} parts @param {Soup | null} glow
+ * @param {Landmarks | null} [landmarks]
  */
-export function buildTerrain(/** @type {import('./model.js').WalkModel} */ model, parts = null, glow = null) {
+export function buildTerrain(/** @type {import('./model.js').WalkModel} */ model, parts = null, glow = null, landmarks = null) {
   const soup = new Soup();
   drawLand(soup, placeTints(Object.fromEntries(model.stops.filter((s) => !s.afar).map((s) => [s.regionId ?? s.id, s.color]))));
   drawRiver(soup, model.links);
@@ -71,7 +74,7 @@ export function buildTerrain(/** @type {import('./model.js').WalkModel} */ model
     pool(soup, s.x + 0.5, s.h + 0.19, s.z - 2.2, 3.6, shade(land, 0.72), shade(land, 1.0)); // the landmark's own shadow on its plaza
     const from = soup.p.length, lit = glow?.p.length ?? 0, y0 = s.h + 0.2;
     const big = (/** @type {number[]} */ p, i0 = 0) => { for (let i = i0; i < p.length; i += 3) { p[i] = s.x + (p[i] - s.x) * LM_SCALE; p[i + 1] = y0 + (p[i + 1] - y0) * LM_SCALE; p[i + 2] = s.z + (p[i + 2] - s.z) * LM_SCALE; } }; // bigger, so it reads at phone size
-    drawLandmark(soup, s, rgb, (name, pivot, draw) => {
+    landmarks?.(soup, s, rgb,(name, pivot, draw) => {
       if (!parts) { draw(soup); return; } // (all in the one mesh: scaled with the rest below)
       const ps = new Soup();
       draw(ps);
@@ -128,8 +131,8 @@ export function groundHeight(stops, /** @type {number} */ x, /** @type {number} 
 }
 
 /** @typedef {import('./board.js').MapStyle} MapStyle a map style's hooks (board.js; ?mapstyle=board), or none: today's look */
-/** @param {{ reduced?: boolean, createRenderer?: () => WebGLRenderer, style?: MapStyle | null }} [o] */
-export function createWorldScene({ reduced = false, createRenderer = () => new WebGLRenderer({ antialias: true }), style = null } = {}) {
+/** @param {{ reduced?: boolean, createRenderer?: () => WebGLRenderer, style?: MapStyle | null, landmarks?: Landmarks | null }} [o] */
+export function createWorldScene({ reduced = false, createRenderer = () => new WebGLRenderer({ antialias: true }), style = null, landmarks = null } = {}) {
   const renderer = createRenderer();
   renderer.setPixelRatio(Math.min(globalThis.devicePixelRatio || 1, 2));
   const canvas = renderer.domElement;
@@ -196,8 +199,9 @@ export function createWorldScene({ reduced = false, createRenderer = () => new W
   const tmp = new Vector3();
   const far = new Vector3();
 
+  const posed = cam.pose(); // filled anew each time
   function aim() {
-    const p = cam.pose();
+    const p = cam.pose(posed);
     camera.position.set(p.pos.x, p.pos.y, p.pos.z);
     camera.lookAt(p.look.x, p.look.y, p.look.z);
     camera.updateMatrixWorld(true);
@@ -245,7 +249,7 @@ export function createWorldScene({ reduced = false, createRenderer = () => new W
       /** @type {{ id: string, pivot: number[], geometry: BufferGeometry }[]} */
       const list = [];
       const lights = new Soup();
-      land.geometry = style ? style.terrain(model) : buildTerrain(model, list, lights);
+      land.geometry = style ? style.terrain(model) : buildTerrain(model, list, lights, landmarks);
       glow.geometry.dispose();
       glow.geometry = lights.tris ? lights.geometry() : new BufferGeometry();
       glow.visible = lights.tris > 0;

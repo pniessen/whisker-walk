@@ -480,3 +480,40 @@ describe('pier wear (SEA-2)', () => {
     expect(scene.getObjectByName('seasidePierWear')).toBeUndefined();
   });
 });
+
+// The gull (owner 2026-12-10, "boxy, angular"): one smooth shared shape (src/world/gullshape.js) for every Seaside gull.
+const { gullPieces, gullGeometry } = await import('../src/world/gullshape.js');
+const { dressCritterGulls } = await import('../src/world/seasidelife.js');
+
+describe('the Seaside gull', () => {
+  const volume = (pos, index) => {
+    let v = 0; const [a, b, c] = [new THREE.Vector3(), new THREE.Vector3(), new THREE.Vector3()];
+    for (let t = 0; t < index.length; t += 3) { v += a.fromArray(pos, index[t] * 3).dot(b.fromArray(pos, index[t + 1] * 3).cross(c.fromArray(pos, index[t + 2] * 3))) / 6; }
+    return v;
+  };
+  it('is smooth, indexed pieces wound outward, with unit normals, open and folded, near and far', () => {
+    for (const far of [false, true]) {
+      for (const p of gullPieces({ far })) {
+        expect(volume(p.pos, p.index), `${p.name} ${far}`).toBeGreaterThan(0);
+        if (p.shut) expect(volume(p.shut.pos, p.index), `${p.name} folded`).toBeGreaterThan(0);
+        for (const n of [p.nor, p.shut?.nor ?? p.nor]) for (let i = 0; i < n.length; i += 3) expect(Math.hypot(n[i], n[i + 1], n[i + 2])).toBeCloseTo(1, 4);
+      }
+    }
+  });
+  it('turns to face -z for the cast without turning inside out', () => {
+    const [body] = gullPieces();
+    const a = gullGeometry(THREE, [body]), b = gullGeometry(THREE, [body], { turn: true });
+    a.computeBoundingBox(); b.computeBoundingBox();
+    expect(b.boundingBox.min.z).toBeCloseTo(-a.boundingBox.max.z, 6);
+    expect(volume(b.attributes.position.array, b.index.array)).toBeGreaterThan(0);
+  });
+  it('dresses the walk\'s own gulls: one mesh in place of the plain ball and cone, the shadow kept, other critters untouched', () => {
+    const critter = (type) => { const group = new THREE.Group(); const m = new THREE.Mesh(new THREE.BoxGeometry(), new THREE.MeshStandardMaterial()); m.castShadow = true; group.add(m, new THREE.Mesh(new THREE.ConeGeometry(), new THREE.MeshStandardMaterial())); return { type, group }; };
+    const gull = critter('seagull'), crab = critter('crab');
+    const undress = dressCritterGulls({ list: [gull, crab] });
+    expect(gull.group.children.map((o) => o.name)).toEqual(['seasideCritterGull']);
+    expect(gull.group.children[0].castShadow).toBe(true);
+    expect(crab.group.children).toHaveLength(2);
+    undress();
+  });
+});

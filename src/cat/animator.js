@@ -216,7 +216,7 @@ const bump = (/** @type {number} */ x) => Math.sin(Math.PI * Math.min(1, Math.ma
   if (!set) return; // Hagrid
   const off = cat.userData.blinkSeed ?? 0; t = idleClock(cat, t); // 0..1, set by whoever places many cats (strays, clan cats)
   let open = 1;
-  if (state === 'nap') open = 0;
+  if (state === 'nap') open = cat.userData.knead?.lid ?? 0; // shut, but part way up while she kneads (cat/knead.js)
   else {
     const q = (t + off * BLINK.every) % BLINK.every;
     if (q < BLINK.quick) open = 1 - bump(q / BLINK.quick);
@@ -227,7 +227,7 @@ const bump = (/** @type {number} */ x) => Math.sin(Math.PI * Math.min(1, Math.ma
       if (r < BLINK.slow) open = Math.min(open, 1 - (1 - BLINK.slowLow) * Math.min(1, 1.6 * bump(r / BLINK.slow)));
     }
   }
-  const lid = Math.max(BLINK.shut, open);
+  const k = cat.userData.lidLift; if (k) { cat.userData.lidLift = 0; if (state !== 'nap') open = k > 0 ? open + (1 - open) * Math.min(1, k) : open * (1 + Math.max(-1, k)); } const lid = Math.max(BLINK.shut, open); // lidLift: a motion's one seam, +0..1 lifts toward open, -0..-1 lowers toward shut; read once, cleared, never in the nap
   const dilate = /** @type {Record<string, number | undefined>} */ (BLINK.pupil)[state] ?? 1;
   for (const e of set.eyes) { const b = lidBase(e); e.scale.set(b.x, b.y * lid, b.z); }
   for (const p of set.pupils) {

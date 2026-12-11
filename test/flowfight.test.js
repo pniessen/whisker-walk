@@ -1,6 +1,7 @@
 // The play-fight dance (?flow=1; docs/research/2026-12-07-fluid-fights.md, direction A, first slice): the stand-in for
 // the fight panel, run against the real fight controller and rules.
 import { describe, test, expect, afterEach } from 'vitest';
+import { PerspectiveCamera, Vector3 } from 'three';
 import { createClanFight } from '../src/game/clanfight.js';
 import {
   flowOn, flowTell, createFlowFightUi, createFightUiFor, renderFlowHtml, TELL_SHOWN, FLOW, hasCombo,
@@ -76,7 +77,7 @@ function rig({ reducedMotion = false, ownedMoves = [], flow = true, special = un
   });
   const s = { cat: { position: { x: 1.6, y: 0, z: 0 }, rotation: { y: 0 } }, reducedMotion };
   let time = 0;
-  const step = (dt = 0.05) => { time += dt; fight.update(dt, s); };
+  const step = (dt = 0.05, moveCamera) => { time += dt; fight.update(dt, s); moveCamera?.(); fight.afterCamera?.(); }; // walkframe's order
   const until = (pred, max = 20) => { for (let t = 0; t < max && !pred(); t += 0.05) step(); expect(pred()).toBeTruthy(); };
   const start = () => { step(); fight.startFight(); };
   const toClue = () => until(() => s.fight?.phase === 'clue');
@@ -431,6 +432,23 @@ describe('bolder tells', () => {
       r.toClue();
       r.wait(0.6);
       expect(r.kids('flow-ring')).toHaveLength(reducedMotion ? 1 : 0);
+    }
+  });
+
+  test('the icon and ring are placed with the camera as the fight camera leaves it', () => {
+    const camera = new PerspectiveCamera(45, 1.6, 0.05, 100);
+    const view = (x, y, z) => { camera.position.set(x, y, z); camera.lookAt(0, 0.4, 0); };
+    const r = rig({ reducedMotion: true, camera });
+    r.start();
+    r.toClue();
+    // As in the walk: the follow camera (drawn from last frame) before the fight's update, the fight camera after it.
+    for (let i = 0; i < 12; i++) { view(4, 1.5, 0); camera.updateMatrixWorld(); r.step(0.05, () => view(0.5, 1.2, 3.5)); }
+    camera.updateMatrixWorld();
+    for (const [cls, up] of [['flow-tell', 1.12], ['flow-ring', 0.3]]) {
+      const p = new Vector3(0, up, 0).project(camera);
+      const [el] = r.kids(cls);
+      expect(parseFloat(el.style.left)).toBeCloseTo(50 + p.x * 50, 4);
+      expect(parseFloat(el.style.top)).toBeCloseTo(50 - p.y * 50, 4);
     }
   });
 
