@@ -81,7 +81,7 @@ const JOBS = [
 const jobInfo = (job, p, riding = false) => ({ goal: gp({ kind: 'job', icon: '?' }, p), ...rec(8, 3), job, riding });
 
 describe('the goal line: WHAT and WHERE at every stage, in both word sets', () => {
-  it('says each stage the way a 9 year old reads it (Clan set)', () => {
+  it('says each stage the way a young reader reads it (Clan set)', () => {
     for (const [name, info, re] of STAGES) expect(goalWords(info), name).toMatch(re);
     for (const [name, job, re, p, riding] of JOBS) expect(goalWords(jobInfo(job, p, riding)), name).toMatch(re);
   });

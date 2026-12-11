@@ -383,7 +383,7 @@ TV mode swaps the prompt text for glyph tokens (`padText()`), no new controls an
 5. **Instancing conventions** (contact shadows, caster trim, merging by scene child). Mitigation: measured in M1; merged cells as the alternative.
 6. **Journal hints and start-up.** Mitigation: section 7.7.
 7. **Two gate hosts** (Pines and the Rooftops) means two more host edits near their budgets. Mitigation: the gate plan's 6 meshes / 480 triangles allowance each; the archway look (5 meshes, 360 triangles) on the Rooftops.
-8. **Length of the story** for a nine-year-old. Mitigation: chapters, the meow hint, no timers, step 8 completes in one sitting after step 7, saved by step.
+8. **Length of the story** for a young reader. Mitigation: chapters, the meow hint, no timers, step 8 completes in one sitting after step 7, saved by step.
 9. **Mood.** An empty grey place can read lonely. Mitigation: Pip, Dot, warm lamps, glowing crystals, the big blue Earth, quiet but not silent sound.
 10. **Edition drift.** Mitigation: the parity tests run over every new id.
 11. **Photosensitivity.** Mitigation: the launch's eased glow and the 3-per-second rule; no flashing anywhere.
@@ -392,7 +392,7 @@ TV mode swaps the prompt text for glyph tokens (`padText()`), no new controls an
 
 1. **How does the everyday edition reach the Moon?** The Clan gate is the Pines Meeting Ring, which the everyday edition does not have. **Recommended: a second gate on the Rooftops** (the archway look), ending at the same Moon ring; the Moon's catalog `requires` becomes "Pines or Rooftops, 2 walks" by edition; the gate plan's M3 gains one row and one test. (Alternative: the Rooftops gate for both editions, simpler but less natural for Clan players.)
 2. **Is the story "Hello, Earth!"?** **Recommended: yes**; Dot is the rover, Pip the helper.
-3. **Is a longer first-time story (about 20 minutes, in chapters) right for a nine-year-old and an eleven-year-old?** **Recommended: yes**, because chapter 1 (power) is complete and fun on its own and there are no timers.
+3. **Is a longer first-time story (about 20 minutes, in chapters) right for a young reader?** **Recommended: yes**, because chapter 1 (power) is complete and fun on its own and there are no timers.
 4. **Ship the safe low-gravity hop first and decide the real bound after a hand test?** **Recommended: yes**; Tier 2 is a late, droppable milestone.
 5. **Rover: free steering or the on-rails tour?** **Recommended: free steering, with the tour as the automatic fallback** if M3's hand test or the perf readout says no.
 6. **Three golden mice, or more because the place is large?** **Recommended: three** (pattern, simpler tests); the Star Garden and the wings add finds and pages instead.

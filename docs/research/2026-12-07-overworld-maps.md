@@ -205,7 +205,7 @@ Each entry covers only what is known. Headings: **Progress** (what is done, new,
 - **[read]** A cozy open island of regions that open through quests; fast travel uses mailboxes you switch on by visiting
   them (about 19), with no cooldown; some regions are reached by hidden or climbing routes before the easy route opens.
   [GodIsAGeek](https://godisageek.com/2023/07/hello-kitty-island-adventure-how-to-unlock-fast-travel/), [GGRecon](https://ggrecon.com/guides/hello-kitty-island-adventure-fast-travel), [Nintendo Everything](https://nintendoeverything.com/hello-kitty-island-adventure-review-for-nintendo-switch/)
-- **Lesson:** a found "shortcut post" per place, and a secret early way in for the curious, suit 9 to 11 year olds.
+- **Lesson:** a found "shortcut post" per place, and a secret early way in for the curious, suit young readers.
 
 ### Toca Boca World and Sago Mini World — kids' apps
 - **Toca [read]:** a globe you swipe to spin, districts on it, tap a building to go in; a sun and moon toggle day and
@@ -306,7 +306,7 @@ style, and turning the camera to find something is play, not chore (Captain Toad
 ### 8. Postcards from each place — diorama, M
 Every place card becomes a postcard: the first visit stamps it; taking a picture in a place lets the child choose that
 picture as the card's front (kept on the device, never uploaded); the album shows which postcards are still blank.
-**Why:** collecting and choosing "my picture" is what 9 to 11 year olds do with cameras (Alba's album; the owner's
+**Why:** collecting and choosing "my picture" is what young readers do with cameras (Alba's album; the owner's
 "snapshot cards"). **Note:** pictures must stay small (a 256 px JPEG each); the card is HTML, so any text on it goes
 through `escapeHtml`.
 

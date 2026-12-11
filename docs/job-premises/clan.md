@@ -68,7 +68,7 @@ How to read this:
 - **Reuses:** the watcher machinery (`src/jobs/watcher.js`), where the owl turns its head with a chin-lift tell; a new `pines-owl` actor in `pinesacts.js` built from the `bird` critter, drawn larger and pale (no owl model exists in `critters.js`); `grab` carry with item `'pin'` re-skinned as a feather, or a new `feather` in `itemmeshes.js`; the dark under-canopy light (`pinesshafts.js`) for mood. Camp disc `(-38, 41)` is 60+ m away.
 - **Stats:** Courage + Stealth (dark woods, a big owl).
 - **World shows:** 1) a hoot from the right and a round pale shape on a branch; 2) the owl's head swings slowly, a chin lift just before it turns; 3) a pale feather glints on the dark needles under the tree. Finish: she lays it on the stone and it glows briefly; the owl hoots softly.
-- **Blind-test risk:** the owl's rhythm must be legible from one picture; the owl must never look scary enough to upset an 8-year-old (round eyes, slow, a sleepy blink). If the owl model does not exist, a pale large bird must be built before this job, which is the biggest cost of the eight.
+- **Blind-test risk:** the owl's rhythm must be legible from one picture; the owl must never look scary enough to upset a young reader (round eyes, slow, a sleepy blink). If the owl model does not exist, a pale large bird must be built before this job, which is the biggest cost of the eight.
 - **Differs:** the egg is a daytime, social, water job with ducks and a bridge; this is a solitary dim-wood sneak with no water. Long Dry: the nursery job is carrying kits across logs near the camp; this one is a feather with no kits, no logs, no flood, 55 m from the camp.
 
 ### pines-frog

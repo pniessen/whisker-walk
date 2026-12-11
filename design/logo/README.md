@@ -19,7 +19,7 @@ are the real small sizes).
   vanishes there). Expressions change per option: open and curious, a wink with her tongue out, a wave.
 - **The letters.** Drawn, not typed: each letter is a hand-placed centre line stroked thick with round ends
   (`src/parts.mjs`, `GLYPHS`), then an outline and a drop shadow. Rounded, heavy, a single-storey "a" and an "l" with a
-  tail so a 9-year-old reads them easily; slight per-letter bounce (tilt and lift). No font is loaded, so the shape is
+  tail so a young reader reads them easily; slight per-letter bounce (tilt and lift). No font is loaded, so the shape is
   the same on every machine, and nothing here is anyone else's typeface. Contrast on white comes from the navy outline
   (cream letters on white would be about 1.3:1 alone; with the outline every letter edge is navy on white or navy on
   cream).
@@ -61,7 +61,7 @@ trail of prints.
 The name on a rainbow arch, and the **a** of Walk is the cat's own face (with the a's stem beside her).
 - **Does well:** the icon is simply her face, full size: the clearest app icon and favicon of the five at 16 and 32 px.
   One clever, memorable idea; coral letters are warm and bright. The splash can bat the face-a itself, so it wobbles.
-- **Risk:** a 9-year-old may read "W-cat-lk" before "Walk" for a second; the face in the word is small in the header.
+- **Risk:** a young reader may read "W-cat-lk" before "Walk" for a second; the face in the word is small in the header.
   The arch makes the full lockup wide and short (fine for a header, less for a square splash).
 
 ### 5. Sticker Pop

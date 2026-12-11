@@ -165,7 +165,7 @@ describe('fishing from the punt', () => {
     expect(slow.x - L.DRIFT.from).toBeLessThan(fast.x - L.DRIFT.from);
   });
 
-  // the play-through (2026-12-04): a nine-year-old needs longer to see it come, and longer to push
+  // the play-through (2026-12-04): a young reader needs longer to see it come, and longer to push
   it.each(['north', 'south'])('is forgiving from the %s steps: long in sight, and a push window of well over a second and a half', (from) => {
     for (const kind of ['blanket', 'supper']) {
       const w = windows(kind, from);

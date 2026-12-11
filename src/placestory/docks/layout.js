@@ -37,7 +37,7 @@ export const MOORINGS = Object.freeze({
 export const PUNT = Object.freeze({ speed: 1.4, seatY: 0.32, reach: 2.3 });
 export const DECK = pt(18.9, 0); // the barge's new little deck, where something washes up
 
-// The things in the canal: they bob out past the east barge's bow and drift east, slowly enough for a nine-year-old to watch one
+// The things in the canal: they bob out past the east barge's bow and drift east, slowly enough for a young reader to watch one
 // come (the east barge stops them starting any further up). `lane`: how far past mid-canal they ride, toward
 // the far side from the punt.
 export const DRIFT = Object.freeze({ from: 18.8, to: 36, every: 28, catchR: 1.05, wider: 0.07, slow: 0.7 });

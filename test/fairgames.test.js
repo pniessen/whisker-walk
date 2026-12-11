@@ -1492,7 +1492,7 @@ describe('the words', () => {
       expect(renderJournalHtml({ gamebell: 2, fairjuggler: 1 }, 0, 36)).toContain(FAIR_PAGE_WORDS.gamebell.name());
       for (const id of FAIR_PRIZE_IDS) expect(bannedIn(CATALOG.accessories[id].name)).toBe(null);
     });
-    // written for a nine-year-old: short sentences, no long words
+    // written for a young reader: short sentences, no long words
     for (const text of on) {
       for (const sentence of text.split(/[.!?…]+/)) expect(sentence.trim().split(/\s+/).length, sentence).toBeLessThanOrEqual(17);
       for (const word of text.split(/[^A-Za-z’']+/)) expect(word.length, word).toBeLessThanOrEqual(11);
