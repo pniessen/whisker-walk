@@ -1,0 +1,34 @@
+{
+ "id": "docks-errand-race",
+ "runs": [
+  {
+   "n": 1,
+   "date": "2026-12-11",
+   "result": "stuck",
+   "stuck": [
+    0
+   ],
+   "why": "",
+   "done": false,
+   "actions": 40,
+   "steps": [],
+   "barriers": [
+    {
+     "step": 0,
+     "kind": "find",
+     "meant": null,
+     "think": "The purple person should be along the water to the left.",
+     "see": "Over the bridge now. Big red building ahead.",
+     "screen": "WORDS ON THE SCREEN:\n- 571\n- The Old Docks\n- ○ Get a head scratch\n- Find a person. Press E.\n- ○ Play with a yarn ball\n- ○ Visit 2 special places — 0/2\n- You spotted a wandering stray cat +5 🐾\n- ←↑↓→/WASD move · Space jump · E do it · V meow · C photo · Esc pause\n- 🦘\n- 🌊\n- 👃\n- 🐱\n\nSOUNDS SINCE YOUR LAST TURN:\n- (none)",
+     "tries": "hold w 3, hold w+d 0.8, turn right 55, turn right 90, hold w 3, turn left 90, hold d 0.8, hold w 3.2, hold w 1.2, turn left 90",
+     "picture": "docks-errand-race-step1.jpg",
+     "gate": [],
+     "holding": null,
+     "otherJob": null
+    }
+   ],
+   "pageErrors": [],
+   "error": null
+  }
+ ]
+}

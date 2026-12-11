@@ -1,0 +1,22 @@
+# docks-errand-race: errand: race (docks)
+
+## Run 1, 2026-12-11: stuck
+
+Job watched: `docks-errand-race`. Player: claude-sonnet-5-5 with only the screen, its words and sound captions. The job was NOT finished.
+
+Player actions: 40. 
+
+### Steps
+
+| Step | What it asks | Result | Actions |
+|---|---|---|---|
+| 1 | Find the trouble: walk up to whoever needs help, so the job starts | not finished when the session ended | 40 |
+
+### Barriers
+
+#### Barrier 1: step 1, Find the trouble: walk up to whoever needs help, so the job starts
+- The player believed: The purple person should be along the water to the left.
+- The player saw: Over the bridge now. Big red building ahead.
+- Last tries: hold w 3, hold w+d 0.8, turn right 55, turn right 90, hold w 3, turn left 90, hold d 0.8, hold w 3.2, hold w 1.2, turn left 90
+- The judge could not move the game past this step.
+- Picture: ![barrier 1](../pictures/docks-errand-race-step1.jpg)
