@@ -18,6 +18,7 @@
 // =============================================================================
 
 import { MOON_BOUNDS, TRACK } from './moonplan.js';
+/** @typedef {import('../types/moonrover').RoverCollider} RoverCollider @typedef {import('../types/moonrover').RoverBounds} RoverBounds @typedef {import('../types/moonrover').RoverEnv} RoverEnv @typedef {import('../types/moonrover').RoverStick} RoverStick @typedef {ReturnType<typeof createRover>} RoverState */
 
 // The switch: free steering (true) or the on-rails Rover Tour (false). One constant, as the plan's risk list says.
 export const ROVER_FREE = true;
@@ -34,17 +35,17 @@ export const ROVER = Object.freeze({
 });
 
 const TAU = Math.PI * 2;
-const wrap = (a) => ((((a + Math.PI) % TAU) + TAU) % TAU) - Math.PI;
-const clamp = (v, lo, hi) => (v < lo ? lo : v > hi ? hi : v);
-const smooth01 = (t) => { const k = clamp(t, 0, 1); return k * k * (3 - 2 * k); };
+const wrap = (/** @type {number} */ a) => ((((a + Math.PI) % TAU) + TAU) % TAU) - Math.PI;
+const clamp = (/** @type {number} */ v, /** @type {number} */ lo, /** @type {number} */ hi) => (v < lo ? lo : v > hi ? hi : v);
+const smooth01 = (/** @type {number} */ t) => { const k = clamp(t, 0, 1); return k * k * (3 - 2 * k); };
 const SCRATCH = { x: 0, z: 0 };
 
-export function createRover(x, z, yaw = 0) {
+export function createRover(/** @type {number} */ x, /** @type {number} */ z, yaw = 0) {
   return { x, z, yaw, speed: 0, grade: 0, touch: false };
 }
 
 // Is a point of the rover's radius (or `pad` more than a cat's) clear of every collider and inside the bounds?
-export function isFree(x, z, colliders, bounds = MOON_BOUNDS, radius = /** @type {number} */ (ROVER.radius), inset = /** @type {number} */ (ROVER.inset)) {
+export function isFree(/** @type {number} */ x, /** @type {number} */ z, /** @type {readonly RoverCollider[]} */ colliders, /** @type {RoverBounds} */ bounds = MOON_BOUNDS, radius = /** @type {number} */ (ROVER.radius), inset = /** @type {number} */ (ROVER.inset)) {
   if (x < bounds.minX + inset - 1e-6 || x > bounds.maxX - inset + 1e-6 || z < bounds.minZ + inset - 1e-6 || z > bounds.maxZ - inset + 1e-6) return false;
   for (let i = 0; i < colliders.length; i++) {
     const c = colliders[i];
@@ -59,7 +60,7 @@ export function isFree(x, z, colliders, bounds = MOON_BOUNDS, radius = /** @type
 // Push (x, z) out of the colliders and into the bounds, three passes (a corner between two settles). Returns the contact normal of the
 // last collider that moved it in SCRATCH-free form: { moved, nx, nz } where (nx, nz) is the (unit) direction it was pushed.
 const push = { moved: false, nx: 0, nz: 0 };
-function pushOut(p, colliders, bounds, radius, inset) {
+function pushOut(/** @type {{ x: number, z: number }} */ p, /** @type {readonly RoverCollider[]} */ colliders, /** @type {RoverBounds} */ bounds, /** @type {number} */ radius, /** @type {number} */ inset) {
   push.moved = false;
   push.nx = 0;
   push.nz = 0;
@@ -94,7 +95,7 @@ function pushOut(p, colliders, bounds, radius, inset) {
 }
 
 // One small step. `env` = { colliders, bounds?, ground? } (ground: the walk's ground, for the slope; none is flat).
-function sub(s, input, h, env) {
+function sub(/** @type {RoverState} */ s, /** @type {RoverStick} */ input, /** @type {number} */ h, /** @type {RoverEnv} */ env) {
   const colliders = env.colliders ?? [];
   const bounds = env.bounds ?? MOON_BOUNDS;
   // inside something already (a collider that appeared round a parked rover, a bad start): put it out first, so it can never be held there
@@ -153,7 +154,7 @@ function sub(s, input, h, env) {
 }
 
 // stepRover(state, input, dt, env): moves the state in place; deterministic for a given stream. Returns the state.
-export function stepRover(s, input, dt, env = {}) {
+export function stepRover(/** @type {RoverState} */ s, /** @type {RoverStick | null | undefined} */ input, /** @type {number} */ dt, /** @type {RoverEnv} */ env = {}) {
   if (!(dt > 0)) return s;
   const n = Math.max(1, Math.ceil(dt / ROVER.sub - 1e-9));
   const h = dt / n;
@@ -167,7 +168,7 @@ export function stepRover(s, input, dt, env = {}) {
 // pushed out of what it touches. ONE reused object (the Fairground's rule).
 const spot = { x: 0, z: 0, ok: false };
 const CAT_PAD = 0.5;
-export function dismountSpot(s, env = {}, toward = /** @type {{ x: number, z: number } | null} */ (null)) {
+export function dismountSpot(/** @type {{ x: number, z: number, yaw: number }} */ s, /** @type {RoverEnv} */ env = {}, toward = /** @type {{ x: number, z: number } | null} */ (null)) {
   const colliders = env.colliders ?? [];
   const bounds = env.bounds ?? MOON_BOUNDS;
   const base = toward && Math.hypot(toward.x, toward.z) > 0.2 ? Math.atan2(toward.x, toward.z) : s.yaw + Math.PI / 2; // her stick's way, else the rover's right
@@ -196,7 +197,7 @@ export function tourLoop() {
   if (loop) return loop;
   const pts = /** @type {{ x: number, z: number }[]} */ ([]);
   const n = TRACK.length;
-  const lerp = (a, b, t) => ({ x: a.x + (b.x - a.x) * t, z: a.z + (b.z - a.z) * t });
+  const lerp = (/** @type {{ x: number, z: number }} */ a, /** @type {{ x: number, z: number }} */ b, /** @type {number} */ t) => ({ x: a.x + (b.x - a.x) * t, z: a.z + (b.z - a.z) * t });
   for (let i = 0; i < n; i++) {
     const a = TRACK[(i + n - 1) % n];
     const b = TRACK[i];
@@ -226,7 +227,7 @@ export function tourLoop() {
 export const tourLength = () => tourLoop().length;
 
 // tourPoint(s) -> { x, z, yaw } at distance s along the loop (s wraps). Pure.
-export function tourPoint(s, out = { x: 0, z: 0, yaw: 0 }) {
+export function tourPoint(/** @type {number} */ s, out = { x: 0, z: 0, yaw: 0 }) {
   const L = tourLoop();
   const d = ((s % L.length) + L.length) % L.length;
   let lo = 0;
@@ -243,7 +244,7 @@ export function tourPoint(s, out = { x: 0, z: 0, yaw: 0 }) {
 }
 
 // The loop's distance nearest to (x, z): where the Tour picks up from when she hops in somewhere off the track (the nearest point).
-export function tourNearest(x, z) {
+export function tourNearest(/** @type {number} */ x, /** @type {number} */ z) {
   const L = tourLoop();
   let best = 0;
   let bd = Infinity;

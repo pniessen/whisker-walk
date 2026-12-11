@@ -199,7 +199,7 @@ function attached(opts = {}) {
 describe('attachMapPan', () => {
   it('sets the viewBox at once, and keeps a view it is handed', () => {
     const { svg, pan, onView } = attached();
-    const start = startView(WORLD_VIEW, PHONE, [1080, 470], k);
+    const start = startView(WORLD_VIEW, PHONE, [1080, 470], k, targets); // (an upright phone frames her places)
     expect(svg.attrs.viewBox).toBe(viewBoxAttr(start));
     expect(pan.view).toEqual(start);
     expect(onView).not.toHaveBeenCalled();
@@ -450,6 +450,7 @@ describe('attachMapPan', () => {
       expect(ipad.pan.view.w / ipad.pan.view.h).toBeCloseTo(922 / 560, 9);
       // a phone at its floor (44 px targets), turned: still at the floor
       const phone = attached({ box: { width: 347, height: 539 } });
+      phone.frame.fire('click', ev({ target: zoomBtn('out') })); // (it opens framed on her places, a little in from the floor)
       phone.svg.size = { width: 772, height: 260 };
       observers.at(-1).fn([]);
       expect(772 / phone.pan.view.w).toBeCloseTo(k, 9);

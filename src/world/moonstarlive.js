@@ -81,13 +81,13 @@ const SCOPE_LINES = Object.freeze({
   'moon.guest.key': () => phrase('moon.guest.key'),
   'moon.guest.cup': () => phrase('moon.guest.cup'),
 });
-const say = (key, label) => bus.emit('discovery', { type: 'greenhousenote', key, label, points: 0, repeat: false });
-const dist = (a, b) => Math.hypot(a.x - b.x, a.z - b.z);
-const smooth = (k) => { const t = Math.min(1, Math.max(0, k)); return t * t * (3 - 2 * t); };
+const say = (/** @type {string} */ key, /** @type {string} */ label) => bus.emit('discovery', { type: 'greenhousenote', key, label, points: 0, repeat: false });
+const dist = (/** @type {{ x: number, z: number }} */ a, /** @type {{ x: number, z: number }} */ b) => Math.hypot(a.x - b.x, a.z - b.z);
+const smooth = (/** @type {number} */ k) => { const t = Math.min(1, Math.max(0, k)); return t * t * (3 - 2 * t); };
 
 // createStarLive(ctx) -> { update, promptAt, interact, frame, state, scope, dispose }
 // ctx: { scene, reducedMotion, ground, tier, audio, progression, doc, win }
-export function createStarLive(ctx) {
+export function createStarLive(/** @type {{ scene: import('three').Scene, reducedMotion?: boolean, ground?: { y: (x: number, z: number) => number }, tier?: { shadows?: boolean }, audio?: Parameters<typeof createMoonSound>[0], progression?: { state?: { moon?: Record<string, unknown> } & Record<string, unknown>, addPoints?: (n: number) => void, recordSighting?: (id: string) => void } | null, doc?: Document | null, win?: Window | null }} */ ctx) {
   const { scene, reducedMotion = false, progression = null } = ctx;
   const ground = ctx.ground ?? { y: P.moonY };
   const doc = ctx.doc ?? (typeof document === 'undefined' ? null : document);
@@ -96,13 +96,13 @@ export function createStarLive(ctx) {
   const sound = createMoonSound(ctx.audio ?? null);
   const zones = createZones();
   const O = P.OBSERVATORY;
-  const byName = (n) => scene.getObjectByName(n) ?? null;
+  const byName = (/** @type {string} */ n) => scene.getObjectByName(n) ?? null;
   const wing = byName('moon:wing');
   const wingFigs = byName('moon:wingfigs'); // the table's pictures ('tc0'..'tc4') and the ceiling's Great Cat ('ceilcat') in one additive mesh
   const dish = byName('moon:dish');
   const floorY = ground.y(O.x, O.z);
   const rec = () => progression?.state?.moon ?? {};
-  const bitsNow = () => cleanBits(rec().scope);
+  const bitsNow = () => cleanBits(/** @type {number} */ (rec().scope));
 
   let disposed = false;
   let clock = 0;
@@ -112,7 +112,7 @@ export function createStarLive(ctx) {
   let toldIntro = false;
   let sceneWas = true;
   let hold = /** @type {{ x: number, y: number, z: number, yaw: number } | null} */ (null); // { pos, yaw } where the cat is held while the scope is open
-  let lastSession = /** @type {{ cat?: import('three').Object3D } | null} */ (null);
+  let lastSession = /** @type {{ cat?: import('three').Object3D, idleTime?: number, pounceTime?: number } | null} */ (null);
   let sky = /** @type {{ b: number, e: number, m: number }[] | null} */ (null); // the seeded stars as bearings (made when the scope opens, dropped when it closes)
   let solver = /** @type {ReturnType<typeof createSolver> | null} */ (null);
   let hintT = /** @type {ReturnType<typeof createHint> | null} */ (null);
@@ -121,7 +121,7 @@ export function createStarLive(ctx) {
   let dishTo = 0;
   let dishStart = -1;
   let wasAimed = false;
-  const later = [];
+  const later = /** @type {{ at: number, fn: () => void }[]} */ ([]);
 
   // ---- the sky's figures (hung on the camera like the stars) -------------------------------------------------------------------
   const skyGeo = skyFigureGeometry();
@@ -150,7 +150,7 @@ export function createStarLive(ctx) {
   paintLevels();
 
   // ---- the Old Dish: turned to Earth once Earth is found --------------------------------------------------------------------
-  function setDish(a) {
+  function setDish(/** @type {number} */ a) {
     dishA = a;
     if (!dish) return;
     const c = P.OLD_DISH;
@@ -161,13 +161,13 @@ export function createStarLive(ctx) {
   if (M.earthFound(rec())) { dishTo = DISH_TURN.to; setDish(DISH_TURN.to); wasAimed = true; }
 
   // ---- the saving ------------------------------------------------------------------------------------------------------------
-  function commit(next) {
+  function commit(/** @type {Record<string, unknown>} */ next) {
     const pr = progression;
     if (!pr?.state) return;
     pr.state.moon = { ...(pr.state.moon ?? {}), ...next };
     pr.addPoints?.(0); // the save's own "persist now": adds nothing
   }
-  function perform(ev) {
+  function perform(/** @type {{ kind: string, id?: number }} */ ev) {
     const r = M.apply(progression?.state?.moon, ev);
     if (!r.changed) return null;
     commit({ step: r.moon.step, cells: r.moon.cells, scope: M.scopeBits(r.moon) });
@@ -188,8 +188,8 @@ export function createStarLive(ctx) {
     solver = createSolver(bitsNow(), pictures);
     hintT = createHint(solver);
     scope = createScope({
-      doc, win, solver, hint: hintT, sky, reducedMotion, lite, pictures,
-      line: (key) => SCOPE_LINES[key]?.() ?? '',
+      doc, win: /** @type {Window} */ (win), solver, hint: hintT, sky, reducedMotion, lite, pictures,
+      line: (/** @type {string} */ key) => SCOPE_LINES[/** @type {keyof typeof SCOPE_LINES} */ (key)]?.() ?? '',
       pads: () => { try { return Array.from(globalThis.navigator?.getGamepads?.() ?? []).filter((p) => p && p.connected); } catch { return []; } },
       onResult,
       onAsk: () => sound.chirp?.(),
@@ -214,7 +214,8 @@ export function createStarLive(ctx) {
     hintT = null;
     paintLevels();
   }
-  function onResult(res) {
+  function onResult(/** @type {object} */ res0) {
+    const res = /** @type {{ c: number, i: number, kind: string }} */ (res0);
     if (res.c >= CONSTELLATIONS.length) { // the guest picture (milestone 9): a pin chimes, the last one is the errand done; nothing about it is saved here
       if (res.kind === 'pin') sound.pin(res.i);
       else if (res.kind === 'hmm') sound.hmm();
@@ -234,7 +235,7 @@ export function createStarLive(ctx) {
     }
   }
   // the hook the rover's walk hook hands us each frame: the cat is held while the scope is open
-  function frame(dt, t, { cat, player, session }) {
+  function frame(/** @type {number} */ dt, /** @type {number} */ t, /** @type {{ cat: import('three').Object3D, player?: { halt?: () => void }, session?: { cat?: import('three').Object3D, idleTime?: number, pounceTime?: number } | null }} */ { cat, player, session }) {
     lastSession = session ?? lastSession;
     if (!scope?.isOpen || !hold) return;
     cat.position.set(hold.x, hold.y, hold.z);
@@ -243,9 +244,9 @@ export function createStarLive(ctx) {
     if (session) { session.idleTime = 0; session.pounceTime = 0; }
   }
 
-  const offMeow = bus.on('tip:did', (e) => { if (e && e.id === 'call' && scope?.isOpen) hintT?.ask(); });
+  const offMeow = bus.on('tip:did', (/** @type {{ id?: string } | null} */ e) => { if (e && e.id === 'call' && scope?.isOpen) hintT?.ask(); });
 
-  function decide(catPos) {
+  function decide(/** @type {{ x: number, y: number, z: number } | null} */ catPos) {
     if (disposed || !catPos || scope?.isOpen) return null;
     if (dist(catPos, O) < O.reach && Math.abs(catPos.y - floorY) < O.level) return { kind: 'scope', line: phrase(!M.storyTraced(rec()) ? 'moon.scope.prompt' : bitsNow() === ALL_BITS ? 'moon.scope.prompt.cat' : 'moon.scope.prompt.more') }; // after Earth is found it is only for more pictures
     if (dist(catPos, P.STAR_TABLE) < P.STAR_TABLE.reach && Math.abs(catPos.y - ground.y(P.STAR_TABLE.x, P.STAR_TABLE.z)) < 1.2) return { kind: 'table', line: phrase('moon.table.prompt') };
@@ -258,9 +259,9 @@ export function createStarLive(ctx) {
     get figs() { return figs; },
     frame,
     // (milestone 9) Pip's errand asks for the day's guest star picture in the telescope (pic: a moonjob.js GUEST_POOL entry), or no longer (null); onDone says it was traced
-    setGuest(pic, onDone = /** @type {(() => void) | null} */ (null)) { guest = pic ? { pic, done: false, onDone } : null; },
+    setGuest(/** @type {(typeof CONSTELLATIONS)[number] | null} */ pic, onDone = /** @type {(() => void) | null} */ (null)) { guest = pic ? { pic, done: false, onDone } : null; },
     get guest() { return guest; },
-    promptAt(catPos) {
+    promptAt(/** @type {{ x: number, y: number, z: number } | null} */ catPos) {
       target = decide(catPos);
       return target ? target.line : null;
     },
@@ -275,7 +276,7 @@ export function createStarLive(ctx) {
       }
       return t.kind;
     },
-    update(dt, t, catPos = /** @type {{ x: number, z: number } | null} */ (null), camera = /** @type {import('three').Camera | null} */ (null), session = /** @type {typeof lastSession} */ (null)) {
+    update(/** @type {number} */ dt, /** @type {number} */ t, catPos = /** @type {{ x: number, z: number } | null} */ (null), camera = /** @type {import('three').Camera | null} */ (null), session = /** @type {typeof lastSession} */ (null)) {
       if (disposed) return;
       const step = dt > 0 ? dt : 0;
       clock += step;
@@ -283,7 +284,7 @@ export function createStarLive(ctx) {
       for (let i = later.length - 1; i >= 0; i--) if (clock >= later[i].at) later.splice(i, 1)[0].fn();
       if (camera) figs.position.copy(camera.position);
       // the zone: the wing's detail is drawn within range
-      if (catPos && wing) wing.visible = zones.update(catPos.x, catPos.z).B;
+      if (catPos && wing) wing.visible = /** @type {Record<string, boolean>} */ (zones.update(catPos.x, catPos.z)).B;
       // Earth found on another device (a merge) or before the base woke: the step lifts here
       const r = rec();
       if (M.storyTraced(r) && r.step === M.STEP.awake) {
