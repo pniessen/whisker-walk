@@ -506,8 +506,17 @@ describe('the happy trot-skip toward a friend', () => {
     return !!ud.trotSkip.on && ud.trotSkip.at === t + wait;
   }
   const calm = (cat, from, to) => { for (let t = from; t < to; t += 0.2) trotSkip(cat, 'follow', t, 0, false); };
+  // one cat for the many-seed rows (building a thousand cats times out on a busy machine): a fresh record, another seed
+  let one = null;
+  const hitFor = (seed, o) => {
+    one ??= mine('tabby');
+    delete one.userData.trotSkip;
+    delete one.userData.startStop; // or the last set-off is still on record
+    one.userData.idleSeed = seed;
+    return setOffOnce(one, 100, o);
+  };
 
-  const yes = () => { for (let s = 1; ; s++) if (setOffOnce(mine('tabby', s), 100)) return s; }; // a coin that says yes at 100 s
+  const yes = () => { for (let s = 1; ; s++) if (hitFor(s)) return s; }; // a coin that says yes at 100 s
 
   it('skips only toward a friend just looked at, within 0.8 rad of their bearing', () => {
     expect(setOffOnce(mine('tabby', yes()), 100)).toBe(true);
@@ -517,7 +526,7 @@ describe('the happy trot-skip toward a friend', () => {
     for (const [off, want] of [[0, true], [0.75, true], [-0.75, true], [0.85, false], [-0.85, false], [Math.PI, false]]) {
       let hits = 0;
       for (let seed = 1; seed <= 40; seed++) {
-        hits += setOffOnce(mine('tabby', seed), 100, { friend: friendAt(-2 * Math.sin(off), -2 * Math.cos(off)) }) ? 1 : 0;
+        hits += hitFor(seed, { friend: friendAt(-2 * Math.sin(off), -2 * Math.cos(off)) }) ? 1 : 0;
       }
       expect(hits > 0, `${off} rad`).toBe(want);
     }
@@ -542,7 +551,7 @@ describe('the happy trot-skip toward a friend', () => {
 
   it('a seeded coin: about six set-offs in ten skip', () => {
     let hits = 0;
-    for (let seed = 1; seed <= 1000; seed++) hits += setOffOnce(mine('tabby', seed), 100) ? 1 : 0;
+    for (let seed = 1; seed <= 1000; seed++) hits += hitFor(seed) ? 1 : 0;
     expect(hits).toBeGreaterThan(550);
     expect(hits).toBeLessThan(650);
   });
