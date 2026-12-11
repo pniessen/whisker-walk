@@ -60,6 +60,66 @@
    ],
    "pageErrors": [],
    "error": null
+  },
+  {
+   "n": 2,
+   "date": "2026-12-11",
+   "result": "stuck",
+   "stuck": [
+    1
+   ],
+   "why": "",
+   "done": true,
+   "actions": 57,
+   "steps": [
+    {
+     "step": 0,
+     "kind": "find",
+     "result": "unaided",
+     "actions": 5
+    },
+    {
+     "step": 1,
+     "kind": "listen",
+     "result": "blocked",
+     "actions": 25
+    },
+    {
+     "step": 2,
+     "kind": "sneak",
+     "result": "unaided",
+     "actions": 3
+    },
+    {
+     "step": 3,
+     "kind": "carry",
+     "result": "unaided",
+     "actions": 1
+    },
+    {
+     "step": 4,
+     "kind": "carry",
+     "result": "confused",
+     "actions": 19
+    }
+   ],
+   "barriers": [
+    {
+     "step": 1,
+     "kind": "listen",
+     "meant": "Go to the light by the fish market.",
+     "think": "The ring might mark the light. Go under it.",
+     "see": "A big pale ring floats in the sky ahead, above a wooden tower.",
+     "screen": "WORDS ON THE SCREEN:\n- 505\n- The Old Docks\n- Old Salty is hungry, and the fish market is full of sardines.\n- Go to the light by the fish market.\n- ○\n- ○\n- ○\n- ○\n- ←↑↓→/WASD move · Space jump · E do it · V meow · C photo · Esc pause\n- 🦘\n- 🌊\n- 👃\n- 🐱\n\nSOUNDS SINCE YOUR LAST TURN:\n- a gull crying (close, to your left)\n- wind rushing past\n- a gull crying (ahead or behind)",
+     "tries": "hold w+d 1.2, turn left 80, hold w 0.8, press e, click Not now, hold d 1, hold w 1.2, turn left 130, hold w 2.5, hold w 3",
+     "picture": "docks-sardine-step2.jpg",
+     "gate": [],
+     "holding": null,
+     "otherJob": null
+    }
+   ],
+   "pageErrors": [],
+   "error": null
   }
  ]
 }
