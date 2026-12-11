@@ -177,7 +177,7 @@ export function createMoonLife({ scene, reducedMotion = false, tier, progression
   let held = /** @type {{ hopLift: number, collectibleMeshes?: Map<string, THREE.Object3D>, goldMice?: { list: { group?: THREE.Object3D }[] } } | null} */ (null);
   const st = (/** @type {string} */ k) => ({ promptAt: (/** @type {unknown} */ p) => ST.station?.[k]?.promptAt?.(p) ?? null, interact: () => ST.station?.[k]?.interact?.() ?? null }); // a station slot: null until its stage fills it
   const arbiter = createPromptArbiter([{ promptAt: (/** @type {unknown} */ p) => (rover.riding ? rover.promptAt(p) : null), interact: () => rover.interact() }, st('riding'), base, job, star, launch, st('relay'), rover, st('sled')]);
-  const L = { audio, log, send: sendEvent, scene, stages, colliders, perches, tier, reducedMotion, closed, rings: new Map(), said: new Set(), slots, spottable, spot: absent.hill ? spottable : robots.spottable, base, deep, mk: { star: mkStar, robots: mkRobots, launch: mkLaunch, jump: mkJump, bound: mkBound, rover: mkRover, job: mkJob } };
+  const L = /** @type {import('../types/moonlife.js').MoonLateL} */ (/** @type {Omit<import('../types/moonlife.js').MoonLateL, 'fader'>} */ ({ audio, log, send: sendEvent, scene, stages, colliders: /** @type {unknown[]} */ (colliders), perches, tier, reducedMotion, closed, rings: new Map(), said: new Set(), slots, spottable, spot: absent.hill ? spottable : robots.spottable, base, deep, mk: { star: mkStar, robots: mkRobots, launch: mkLaunch, jump: mkJump, bound: mkBound, rover: mkRover, job: mkJob } }));
   let late = /** @type {typeof import('./moonlate.js') | null} */ (null); // moonlate.js (a lazy file) fetches the other stages, shuts their places, and draws and wakes each as it arrives; an arrival waits in the queue until it is in (a few frames at most)
   // (idle ring) the schedule's own step lives in moonlate.js (a lazy file: the ring waits 30 s anyway); it is bound here when that file is in
   // (guide cues, story flow) so do the written guide (the goal line, the edge arrow and the words beside Pip's picture: moonguidelive.js; its own DOM, one goal (base.goal())
@@ -236,7 +236,7 @@ export function createMoonLife({ scene, reducedMotion = false, tier, progression
       held = session;
       if (stages) {
         fader?.update(dt);
-        if (late && stages.pending.length && !disposed) late.applyStage(stages.pending.shift(), L);
+        if (late && stages.pending.length && !disposed) late.applyStage(/** @type {string} */ (stages.pending.shift()), L);
         late?.waiting(L, catPos, dt, t);
       }
       const tilt = launch.tilt(); // a rocket climbing: the view tips up with it (none in reduced motion), before the sky is placed on the camera

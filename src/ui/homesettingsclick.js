@@ -4,6 +4,8 @@ import { sanitizeInviteCode } from './colonypanel.js';
 import { loadSheetKit } from './sheetseam.js';
 import { note } from '../diagnostics.js';
 import { BIRTHDAY_EVENT } from '../giftevents.js';
+import { chooseSplash } from '../splash/store.js';
+import { safeStorage } from '../safestorage.js';
 
 export function createSettingsClicks(ctx) {
   const { progression, rooms, sync, onlineDelete, cloud, settings, onSettingsChange, onTvChange, colonySync, onAudioWake, getIsTouch, reload, family, onWordsChange, S, root, party, partyOn, playBirthdaySong, settingsAdv, cl, kitNow, roleUi, catApi, loadCatlogin, onlineDeleteBlocked, confirmCard, render, back } = ctx;
@@ -204,6 +206,7 @@ export function createSettingsClicks(ctx) {
     if (e.target.id === 'set-fights') { settings.set('fightButtons', e.target.value === 'Buttons'); onSettingsChange?.(); return; } // read at the next walk's start
     if (e.target.id === 'set-couch') { settings.set('couchMode', e.target.value === 'On'); onSettingsChange?.(); return; }
     if (e.target.id === 'set-holiday' && settings) { settings.set('holidayDecor', e.target.value); onSettingsChange?.(); render(); return; }
+    if (e.target.id === 'set-splash') { chooseSplash(safeStorage(), e.target.value); render(); return; } // the next launch's loading screen (the unscoped ww.splash record, never the save)
     if (e.target.id === 'set-map-mode') {
       progression.setMapMode(e.target.value);
       render();
