@@ -58,6 +58,35 @@
    ],
    "pageErrors": [],
    "error": null
+  },
+  {
+   "n": 3,
+   "date": "2026-12-11",
+   "result": "stuck",
+   "stuck": [
+    0
+   ],
+   "why": "",
+   "done": false,
+   "actions": 40,
+   "steps": [],
+   "barriers": [
+    {
+     "step": 0,
+     "kind": "find",
+     "meant": null,
+     "think": "The tiny one is probably the glow-cap.",
+     "see": "Golden mouse found! A tiny glowing mushroom to the right; \"5 m to your right\".",
+     "screen": "WORDS ON THE SCREEN:\n- 632\n- The Crystal Cave\n- ○ Take 2 photos — 0/2\n- Press C. Point at an animal. Click.\n- ○ Dig up a treasure\n- ○ Visit 2 special places — 0/2\n- 🏠\n- Press Esc when you want to go home.\n- You found a GOLDEN MOUSE! 🥇 +50 🐾\n- ←↑↓→/WASD move · Space jump · E do it · V meow · C photo · Esc pause\n- Find a glow-cap in the mushroom grotto: about 5 m ahead.\n- 🦘\n- 🌊\n- 👃\n- 🐱\n\nSOUNDS SINCE YOUR LAST TURN:\n- (none)",
+     "tries": "turn left 25, turn left 20, click click to snap, click 📷 click to snap · C to lower, press enter, press c, turn right 110, hold w 2.5, hold w 0.8, turn right 75",
+     "picture": "crystal-finds-step1.jpg",
+     "gate": [],
+     "holding": null,
+     "otherJob": null
+    }
+   ],
+   "pageErrors": [],
+   "error": null
   }
  ]
 }
