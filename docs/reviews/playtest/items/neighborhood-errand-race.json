@@ -1,0 +1,34 @@
+{
+ "id": "neighborhood-errand-race",
+ "runs": [
+  {
+   "n": 1,
+   "date": "2026-12-11",
+   "result": "stuck",
+   "stuck": [
+    0
+   ],
+   "why": "",
+   "done": false,
+   "actions": 40,
+   "steps": [],
+   "barriers": [
+    {
+     "step": 0,
+     "kind": "find",
+     "meant": null,
+     "think": "Tell her; maybe she says something new.",
+     "see": "Both clues sniffed. The lady is to my left.",
+     "screen": "WORDS ON THE SCREEN:\n- 559\n- Peopleville\n- ○ Knock 3 things over — 0/3\n- Walk up to a pot or a bin. Press E.\n- ✓ Spot 4 animals — 4/4\n- ○ Get a head scratch\n- ←↑↓→/WASD move · Space jump · E do it · V meow · C photo · Esc pause\n- 🦘\n- 🌊\n- 👃\n- 🐱\n\nSOUNDS SINCE YOUR LAST TURN:\n- a whisker ping (×2)",
+     "tries": "hold w 2.5, turn right 180, hold w 2, press space, press e, hold a 0.6, press space, hold s 0.4, press e, hold a 1",
+     "picture": "neighborhood-errand-race-step1.jpg",
+     "gate": [],
+     "holding": null,
+     "otherJob": null
+    }
+   ],
+   "pageErrors": [],
+   "error": null
+  }
+ ]
+}
