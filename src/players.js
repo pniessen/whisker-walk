@@ -24,17 +24,17 @@ const SUFFIXED_RE = /^(.*)\.(p[2-9])$/;
 export const NEW_PLAYER_BACKUP = '.before-new-player';
 
 /** '' for the first player (the old names, unchanged), '.p2' for the second, and so on. */
-export const suffixOf = (id) => (typeof id === 'string' && ID_RE.test(id) && id !== FIRST_ID ? `.${id}` : '');
+export const suffixOf = (/** @type {unknown} */ id) => (typeof id === 'string' && ID_RE.test(id) && id !== FIRST_ID ? `.${id}` : '');
 
 /** Keys that belong to a player: the cat's own (savekeys.js) and the rollback slot. */
-export const isPlayerKey = (key) => typeof key === 'string' && (classify(key) === 'reset' || key === FRESH_BACKUP_KEY);
+export const isPlayerKey = (/** @type {unknown} */ key) => typeof key === 'string' && (classify(key) === 'reset' || key === FRESH_BACKUP_KEY);
 
 const DEFAULT_INDEX = () => ({ active: FIRST_ID, players: [{ id: FIRST_ID }] });
 
 /** The index from its stored text. Anything odd (absent, corrupt, wrong shape) gives the first player alone. */
-export function parseIndex(raw) {
+export function parseIndex(/** @type {string | null | undefined} */ raw) {
   let v = /** @type {{ players?: unknown, active?: unknown } | null} */ (null);
-  try { v = JSON.parse(raw); } catch { return DEFAULT_INDEX(); }
+  try { v = JSON.parse(/** @type {string} */ (raw)); } catch { return DEFAULT_INDEX(); }
   if (!v || typeof v !== 'object' || !Array.isArray(v.players)) return DEFAULT_INDEX();
   const seen = new Set([FIRST_ID]);
   const players = [{ id: FIRST_ID }];
@@ -48,13 +48,13 @@ export function parseIndex(raw) {
   return { active, players };
 }
 
-export function readIndex(raw) {
+export function readIndex(/** @type {Pick<Storage, 'getItem'> | null | undefined} */ raw) {
   try { return parseIndex(raw?.getItem(PLAYERS_KEY)); } catch { return DEFAULT_INDEX(); }
 }
 
-const indexText = (idx) => JSON.stringify({ v: 1, active: idx.active, players: idx.players.map((p) => ({ id: p.id })) });
+const indexText = (/** @type {{ active: string, players: { id: string }[] }} */ idx) => JSON.stringify({ v: 1, active: idx.active, players: idx.players.map((p) => ({ id: p.id })) });
 
-function writeIndex(raw, idx) {
+function writeIndex(/** @type {Pick<Storage, 'getItem' | 'setItem'>} */ raw, /** @type {{ active: string, players: { id: string }[] }} */ idx) {
   try {
     const text = indexText(idx);
     raw.setItem(PLAYERS_KEY, text);
@@ -63,14 +63,14 @@ function writeIndex(raw, idx) {
 }
 
 /** The suffix of the player who is playing now ('' for the first). */
-export function activeSuffix(raw) { return suffixOf(readIndex(raw).active); }
+export function activeSuffix(/** @type {Pick<Storage, 'getItem'> | null | undefined} */ raw) { return suffixOf(readIndex(raw).active); }
 
 /** Make `id` the player (they must be on the list). Only writes the index. -> true when it took. */
-export function setActive(raw, id) {
+export function setActive(/** @type {Pick<Storage, 'getItem' | 'setItem'>} */ raw, /** @type {string | undefined} */ id) {
   const idx = readIndex(raw);
   if (!idx.players.some((p) => p.id === id)) return false;
   if (idx.active === id) return true;
-  return writeIndex(raw, { ...idx, active: id });
+  return writeIndex(raw, { ...idx, active: /** @type {string} */ (id) });
 }
 
 /**
@@ -78,7 +78,7 @@ export function setActive(raw, id) {
  * next id to the list and make it the player. Nothing of the current player is changed or removed. The
  * caller reloads the page. -> { ok, id } or { ok: false, error: 'full' | 'nocopy' | 'nowrite' }.
  */
-export function addPlayer(raw, { saveKey } = /** @type {any} */ ({})) {
+export function addPlayer(/** @type {Pick<Storage, 'getItem' | 'setItem'>} */ raw, { saveKey } = /** @type {any} */ ({})) {
   const idx = readIndex(raw);
   if (idx.players.length >= MAX_PLAYERS) return { ok: false, error: 'full' };
   const id = ['p2', 'p3', 'p4', 'p5', 'p6', 'p7', 'p8', 'p9'].find((c) => !idx.players.some((p) => p.id === c));
@@ -101,10 +101,10 @@ export function addPlayer(raw, { saveKey } = /** @type {any} */ ({})) {
  * suffixed names; every other key (the device's) goes straight through. Listing shows this player's keys
  * under their plain names and hides every other player's.
  */
-export function scopedStorage(raw, suffix) {
-  const map = (k) => (suffix && isPlayerKey(k) ? k + suffix : k);
+export function scopedStorage(/** @type {Storage} */ raw, /** @type {string} */ suffix) {
+  const map = (/** @type {string} */ k) => (suffix && isPlayerKey(k) ? k + suffix : k);
   // what a raw key is to this player: its plain name, or null when it is somebody else's
-  const plain = (k) => {
+  const plain = (/** @type {unknown} */ k) => {
     if (typeof k !== 'string') return null;
     const m = SUFFIXED_RE.exec(k);
     if (m && isPlayerKey(m[1])) return `.${m[2]}` === suffix ? m[1] : null;
@@ -116,10 +116,10 @@ export function scopedStorage(raw, suffix) {
     return out;
   };
   return {
-    getItem: (k) => raw.getItem(map(k)),
-    setItem: (k, v) => raw.setItem(map(k), v),
-    removeItem: (k) => raw.removeItem(map(k)),
-    key: (i) => names()[i] ?? null,
+    getItem: (/** @type {string} */ k) => raw.getItem(map(k)),
+    setItem: (/** @type {string} */ k, /** @type {string} */ v) => raw.setItem(map(k), v),
+    removeItem: (/** @type {string} */ k) => raw.removeItem(map(k)),
+    key: (/** @type {number} */ i) => names()[i] ?? null,
     get length() { return names().length; },
   };
 }
@@ -129,8 +129,8 @@ export function scopedStorage(raw, suffix) {
  * view. The first player: nothing changes at all. -> { active, count, ok } (ok false: the scope could not
  * be put in place, so the page stays on the first player's names and the player UI stays hidden).
  */
-export function installPlayerStorage(win) {
-  let raw = null;
+export function installPlayerStorage(/** @type {Window} */ win) {
+  let raw = /** @type {Storage | null} */ (null);
   try { raw = win.localStorage; } catch { return { active: FIRST_ID, count: 1, ok: false, supported: false }; }
   if (!raw) return { active: FIRST_ID, count: 1, ok: false, supported: false };
   const idx = readIndex(raw);
@@ -148,12 +148,12 @@ export function installPlayerStorage(win) {
 }
 
 /** The raw, unscoped storage (the index lives there), even when a later player is playing. */
-export function rawStorageOf(win, installed) {
+export function rawStorageOf(/** @type {Window} */ win, /** @type {{ raw?: Storage } | null | undefined} */ installed) {
   return installed?.raw ?? win.localStorage;
 }
 
 /** A player's save as { name, points } for the list. `nameOf(catId)` and the save's own custom cats give the name. */
-export function summarizeSave(rawSave, nameOf = /** @type {any} */ (() => null)) {
+export function summarizeSave(/** @type {string} */ rawSave, nameOf = /** @type {any} */ (() => null)) {
   let s = /** @type {{ equipped?: { custom?: string, cat?: string }, customCats?: { id?: string, name?: string }[], points?: number } | null} */ (null);
   try { s = JSON.parse(rawSave); } catch { return { name: null, points: 0 }; }
   if (!s || typeof s !== 'object') return { name: null, points: 0 };
@@ -166,10 +166,10 @@ export function summarizeSave(rawSave, nameOf = /** @type {any} */ (() => null))
 }
 
 /** The list for the Switch player screen: [{ id, label, points, active }], from the raw storage. */
-export function listPlayers(raw, { saveKey, nameOf } = /** @type {any} */ ({})) {
+export function listPlayers(/** @type {Pick<Storage, 'getItem'>} */ raw, { saveKey, nameOf } = /** @type {any} */ ({})) {
   const idx = readIndex(raw);
-  return idx.players.map((p, i) => {
-    let text = null;
+  return idx.players.map((/** @type {{ id: string }} */ p, /** @type {number} */ i) => {
+    let text = /** @type {string | null} */ (null);
     try { text = raw.getItem(saveKey + suffixOf(p.id)); } catch { /* shown as new */ }
     const sum = text ? summarizeSave(text, nameOf) : { name: null, points: 0 };
     return { id: p.id, label: sum.name || `Player ${i + 1}`, points: sum.points, active: p.id === idx.active, equipped: sum.equipped ?? null };
