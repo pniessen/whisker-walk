@@ -85,3 +85,30 @@ Player actions: 60.
 - Last tries: hold w 1.8, turn right 60, turn right 35, hold w 1.6, hold w 1.5, press e, click Go through, wait 3, press e, turn left 22
 - The judge could not move the game past this step.
 - Picture: ![barrier 1](../pictures/jungle-errand-brave-step1-wish.jpg)
+
+## Run 5, 2026-12-11: stuck
+
+Job watched: `jungle-errand-brave`. Player: claude-sonnet-5-5 with only the screen, its words and sound captions. The job was NOT finished.
+
+The player's wish: “Be brave”.
+
+Player actions: 60. 
+
+### Steps
+
+| Step | What it asks | Result | Actions |
+|---|---|---|---|
+| 1 | Find the trouble: walk up to whoever needs help, so the job starts | not finished when the session ended | 60 |
+
+### Barriers
+
+#### Barrier 1: step 1, Find the trouble: walk up to whoever needs help, so the job starts
+- The player believed: snap
+- The player saw: camera raised
+- Last tries: hold w 4, hold w 3, hold a+s 3, hold d 4, hold d+s 1.2, press c, press c, hold w 3, press c, click picture
+- The judge could not move the game past this step.
+- Picture: ![barrier 1](../pictures/jungle-errand-brave-step1-wish.jpg)
+
+### Page errors
+
+- WrongDocumentError: The root document of this element is not valid for pointer lock.
