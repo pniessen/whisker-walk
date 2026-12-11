@@ -1,0 +1,36 @@
+{
+ "id": "greenhouse-water",
+ "runs": [
+  {
+   "n": 1,
+   "date": "2026-12-11",
+   "result": "stuck",
+   "stuck": [
+    0
+   ],
+   "why": "",
+   "done": false,
+   "actions": 40,
+   "steps": [],
+   "barriers": [
+    {
+     "step": 0,
+     "kind": "find",
+     "meant": null,
+     "think": "Walk on.",
+     "see": "Last packet 10 m ahead, down the glass hall.",
+     "screen": "WORDS ON THE SCREEN:\n- 637\n- The Greenhouse\n- ○ Dig up a treasure\n- Stand still to sniff. Follow the paw prints. Dig!\n- ✓ Visit 2 special places — 2/2\n- ○ Say hello to 3 cats — 2/3\n- 🏠\n- Press Esc when you want to go home.\n- ←↑↓→/WASD move · Space jump · E do it · V meow · C photo · Esc pause\n- Find the seed packets (4 of 5), about 5 m to your right.\n- 🦘\n- 🌊\n- 👃\n- 🐱\n\nSOUNDS SINCE YOUR LAST TURN:\n- (none)",
+     "tries": "hold w 1.4, press e, turn left 90, hold w 0.9, hold w 0.8, press e, press e, turn right 90, hold w 2.5, hold w 1.4",
+     "picture": "greenhouse-water-step1.jpg",
+     "gate": [
+      "greenhouse-seeds"
+     ],
+     "holding": null,
+     "otherJob": null
+    }
+   ],
+   "pageErrors": [],
+   "error": null
+  }
+ ]
+}
