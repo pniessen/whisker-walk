@@ -41,3 +41,25 @@ Player actions: 40.
 - Last tries: hold w 2, hold s+d 0.8, hold s+d 0.5, hold s+d 0.7, turn left 35, hold w 0.8, turn left 40, hold w 1.5, hold w 2.5, hold w 2
 - The judge could not move the game past this step.
 - Picture: ![barrier 1](../pictures/river-errand-race-step1.jpg)
+
+## Run 3, 2026-12-11: stuck
+
+Job watched: `river-errand-race`. Player: claude-sonnet-5-5 with only the screen, its words and sound captions. The job was NOT finished.
+
+Player actions: 71. 
+
+### Steps
+
+| Step | What it asks | Result | Actions |
+|---|---|---|---|
+| 1 | Find the trouble: walk up to whoever needs help, so the job starts | done after confusion | 31 |
+| 2 | Finish the errand she started | not finished when the session ended | 40 |
+
+### Barriers
+
+#### Barrier 1: step 2, Finish the errand she started
+- The player believed: Run to 5.
+- The player saw: Open ground ahead.
+- Last tries: hold w 3.5, turn left 50, hold w 4, hold w 3.5, turn left 17, hold w 3, turn left 8, hold w 4, turn right 16, hold w 4
+- The judge could not move the game past this step.
+- Picture: ![barrier 1](../pictures/river-errand-race-step2.jpg)
