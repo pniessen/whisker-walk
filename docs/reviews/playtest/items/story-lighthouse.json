@@ -93,6 +93,36 @@
    ],
    "pageErrors": [],
    "error": null
+  },
+  {
+   "n": 4,
+   "date": "2026-12-11",
+   "wish": "Gull Rock",
+   "result": "stuck",
+   "stuck": [
+    0
+   ],
+   "why": "",
+   "done": false,
+   "actions": 60,
+   "steps": [],
+   "barriers": [
+    {
+     "step": 0,
+     "kind": "find",
+     "meant": null,
+     "think": "Follow the curve.",
+     "see": "Higher.",
+     "screen": "WORDS ON THE SCREEN:\n- 609\n- Lighthouse Point\n- ○ Say hello to 3 cats — 1/3\n- Walk up to a cat. Press E.\n- ○ Visit 2 special places — 1/2\n- ○ Dig up a treasure\n- ←↑↓→/WASD move · Space jump · E do it · V meow · C photo · Esc pause\n- 🦘\n- 🌊\n- 👃\n- 🐱\n\nSOUNDS SINCE YOUR LAST TURN:\n- (none)",
+     "tries": "turn right 20, hold w 1.2, hold w 1.2, turn right 40, hold w 1.2, turn right 25, hold w 1.3, turn right 35, hold w 1.4, turn right 40",
+     "picture": "story-lighthouse-step1-wish.jpg",
+     "gate": [],
+     "holding": null,
+     "otherJob": null
+    }
+   ],
+   "pageErrors": [],
+   "error": null
   }
  ]
 }
