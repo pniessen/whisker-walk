@@ -1,0 +1,34 @@
+{
+ "id": "gorge-errand-race",
+ "runs": [
+  {
+   "n": 1,
+   "date": "2026-12-11",
+   "result": "stuck",
+   "stuck": [
+    0
+   ],
+   "why": "",
+   "done": false,
+   "actions": 40,
+   "steps": [],
+   "barriers": [
+    {
+     "step": 0,
+     "kind": "find",
+     "meant": null,
+     "think": "Get it too.",
+     "see": "One more sparkle on the right.",
+     "screen": "WORDS ON THE SCREEN:\n- 556\n- The Gorge\n- ○ Visit 2 special places — 1/2\n- Go to a ☆ on the map.\n- ○ Take 2 photos — 0/2\n- ○ Spot 4 animals — 2/4\n- 🏠\n- Press Esc when you want to go home.\n- You found a smooth white pebble +10 🐾\n- ←↑↓→/WASD move · Space jump · E do it · V meow · C photo · Esc pause\n- 🦘\n- 🌊\n- 👃\n- 🐱\n\nSOUNDS SINCE YOUR LAST TURN:\n- a whisker ping (×2)",
+     "tries": "hold w 3, hold w 2.5, turn right 45, hold w 2, turn left 45, hold w 2, turn left 75, hold w 2, press e, turn right 40",
+     "picture": "gorge-errand-race-step1.jpg",
+     "gate": [],
+     "holding": null,
+     "otherJob": null
+    }
+   ],
+   "pageErrors": [],
+   "error": null
+  }
+ ]
+}
