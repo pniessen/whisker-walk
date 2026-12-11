@@ -1,7 +1,7 @@
 {
  "src/cat/animator.js": 965,
  "src/cat/backitems.js": 870,
- "src/cat/hats.js": 1317,
+ "src/cat/hats.js": 977,
  "src/cat/model.js": 858,
  "src/colony.js": 852,
  "src/farmmodels.js": 1090,
@@ -30,7 +30,6 @@
  "src/world/houseparts.js": 2149,
  "src/world/houseplan.js": 945,
  "src/world/lighthousebeauty.js": 912,
- "src/world/lighthouseparts.js": 1059,
  "src/world/market.js": 1851,
  "src/world/marketparts.js": 1058,
  "src/world/pines.js": 1125,
