@@ -21,3 +21,24 @@ Player actions: 55.
 - Last tries: turn right 80, hold w 0.5, turn right 35, hold w 0.8, hold d 0.6, hold a+s 0.4, press e, turn left 90, hold w 3, turn right 70
 - The judge could not move the game past this step.
 - Picture: ![barrier 1](../pictures/moor-errand-sniff-step2.jpg)
+
+## Run 2, 2026-12-11: stuck
+
+Job watched: `moor-errand-sniff`. Player: claude-sonnet-5-5 with only the screen, its words and sound captions. The job was NOT finished.
+
+Player actions: 40. 
+
+### Steps
+
+| Step | What it asks | Result | Actions |
+|---|---|---|---|
+| 1 | Find the trouble: walk up to whoever needs help, so the job starts | not finished when the session ended | 40 |
+
+### Barriers
+
+#### Barrier 1: step 1, Find the trouble: walk up to whoever needs help, so the job starts
+- The player believed: This is the trail. I don't want to go home yet.
+- The player saw: Blue prints go up to the left.
+- Last tries: hold w 2, press e, turn left 90, wait 4, turn left 90, hold w 4, hold w 4, press e, wait 2, turn left 25
+- The judge could not move the game past this step.
+- Picture: ![barrier 1](../pictures/moor-errand-sniff-step1.jpg)
