@@ -27,7 +27,7 @@ html.tv #hud-job-caption { top: calc(var(--tv-s, 1) * 76px); font-size: calc(32p
 
 const FALLBACK_REACH = 6; // metres ahead of the camera for the starting look target
 
-export function createGlimpseLive(/** @type {{ camera: import('three').Camera, hudRoot?: HTMLElement, premise?: string, caption?: boolean, stops?: Parameters<typeof createGlimpse>[0], reduced?: boolean, session?: { glimpseHold?: boolean } | null, onDone?: (() => void) | null }} */ { camera, hudRoot, premise, caption: wantCaption = true, stops, reduced = false, session = null, onDone = null, total = 3.0, still = 2.0, grace = 0.25 } = /** @type {{ camera: import('three').Camera }} */ ({})) {
+export function createGlimpseLive(/** @type {{ camera: import('three').Camera, hudRoot?: HTMLElement, premise?: string, caption?: boolean, stops?: Parameters<typeof createGlimpse>[0], reduced?: boolean, session?: { glimpseHold?: boolean } | null, onDone?: (() => void) | null, total?: number, still?: number, grace?: number }} */ { camera, hudRoot, premise, caption: wantCaption = true, stops, reduced = false, session = null, onDone = null, total = 3.0, still = 2.0, grace = 0.25 } = /** @type {{ camera: import('three').Camera }} */ ({})) {
   const doc = hudRoot?.ownerDocument ?? globalThis.document;
   let finished = false;
   let alive = true;

@@ -320,7 +320,7 @@ function homeEnding(/** @type {EndingCtx} */ ctx) {
       quiet?.update?.(dt);
       return t >= (reduced ? 1.4 : 2.8);
     },
-    stay: stayWith(ctx, { at: MUM_AT, actors: [mum, baby, quiet], cheer: () => { mum?.call?.(); baby?.call?.(); }, every: 4, lift: 2, dist: 5, height: 2 }),
+    stay: stayWith(ctx, { at: MUM_AT, actors: [mum, baby], settle: () => quiet?.dispose?.(), cheer: () => { mum?.call?.(); baby?.call?.(); }, every: 4, lift: 2, dist: 5, height: 2 }),
     dispose() { sparkle?.hide?.('moon-end'); mum?.dispose?.(); baby?.dispose?.(); quiet?.dispose?.(); },
   };
 }

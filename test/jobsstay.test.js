@@ -10,6 +10,7 @@ import { createPeopleKit } from '../src/people/index.js';
 stubCanvasDocument();
 const { startJob } = await import('../src/jobs/live.js');
 const { createJobSet } = await import('../src/jobs/notice.js');
+const { shotView } = await import('../src/jobs/stay.js');
 const { RECIPES_BY_PLACE } = await import('../src/jobs/index.js');
 const { loadPlace } = await import('../src/jobs/places/registry.js');
 await loadPlace('fair'); // (jobtools loads every other place)
@@ -111,6 +112,23 @@ describe('the Woods kitten and its mother', () => {
       }
       r.job.dispose();
     }
+  });
+});
+
+describe('the shot is not taken from behind a wall', () => {
+  it('with rock where the camera would stand, it stands on another side; job things are no wall', () => {
+    const at = { x: 0, y: 0, z: 0 }, session = { cat: { position: { x: 0, y: 0, z: 1 } } };
+    const scene = new THREE.Scene(), ctx = { scene, session, camera: new THREE.PerspectiveCamera() };
+    scene.add(new THREE.Group());
+    const usual = shotView(ctx, at);
+    const rock = new THREE.Mesh(new THREE.BoxGeometry(1.2, 4, 1.2), new THREE.MeshBasicMaterial());
+    rock.position.set(usual.x * 1.6, 0, usual.z * 1.6);
+    scene.add(rock);
+    scene.updateMatrixWorld();
+    const moved = shotView(ctx, at);
+    expect(Math.hypot(moved.x - usual.x, moved.z - usual.z)).toBeGreaterThan(0.5);
+    rock.userData.noMerge = true;
+    expect(shotView(ctx, at)).toEqual(usual);
   });
 });
 

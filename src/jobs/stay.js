@@ -11,10 +11,10 @@ import { createCueSounds } from './cuesound.js';
 
 export const SCENE_SECONDS = 5, STILL_SECONDS = 3;
 const HEART_PINK = 0xff5f93, HEARTS = 5, RISE = 0.7, LIFE = 2.2, NEAR = 4;
-const SWING = 0.87; // the shot stands this far (rad) round from the line to her cat, so her own cat is never in front of them
+const SWING = 1.9; // the shot stands this far (rad) round from the line to her cat, so her own cat is never in front of them
 
 function heartGeometry(/** @type {number} */ r) {
-  const pts = [];
+  const pts = /** @type {[number, number][]} */ ([]);
   for (let i = 0; i < 20; i++) { const a = (i / 20) * Math.PI * 2, s = Math.sin(a); pts.push([r * s * s * s, (r * (13 * Math.cos(a) - 5 * Math.cos(2 * a) - 2 * Math.cos(3 * a) - Math.cos(4 * a))) / 16]); }
   const pos = new Float32Array(pts.length * 9);
   pts.forEach((p, i) => { const q = pts[(i + 1) % pts.length]; pos.set([0, 0, 0, p[0], p[1], 0, q[0], q[1], 0], i * 9); });
@@ -72,6 +72,30 @@ export function viewFrom(/** @type {{ x: number, z: number }} */ at, /** @type {
   return { x: (x * c - z * s) / d, z: (x * s + z * c) / d };
 }
 
+// The world's meshes: the characters, hearts and other job things (userData.noMerge) are not walls.
+function walls(/** @type {import('three').Object3D} */ o, /** @type {import('three').Object3D[]} */ out) {
+  if (o.visible === false || o.userData?.noMerge) return out;
+  if (/** @type {import('three').Mesh} */ (o).isMesh) out.push(o);
+  for (const c of o.children) walls(c, out);
+  return out;
+}
+const SWINGS = [SWING, -SWING, 1.2, -1.2, 2.5, -2.5];
+// The side the shot stands on: the first whose line to them is open (in the Gorge a rock face can be where the camera would go). Looked for once, at the job's end.
+export function shotView(/** @type {EndingCtx} */ ctx, /** @type {{ x: number, y?: number, z: number }} */ at, { dist = 2.8, height = 1.3 } = {}) {
+  const cat = ctx.session?.cat?.position, first = viewFrom(at, cat);
+  if (!THREE.Raycaster || !ctx.scene?.children?.length || !(/** @type {{ camera?: unknown }} */ (/** @type {unknown} */ (ctx)).camera)) return first;
+  try {
+    const y = at.y ?? (ctx.groundY ? ctx.groundY(at.x, at.z) : 0), meshes = walls(ctx.scene, []);
+    for (const swing of SWINGS) {
+      const v = viewFrom(at, cat, swing);
+      const from = new THREE.Vector3(at.x + v.x * 0.7, y + 0.35, at.z + v.z * 0.7), to = new THREE.Vector3(at.x + v.x * dist, y + height, at.z + v.z * dist);
+      const far = from.distanceTo(to);
+      if (!new THREE.Raycaster(from, to.sub(from).normalize(), 0, far + 0.3).intersectObjects(meshes, false).length) return v;
+    }
+  } catch { /* a mesh that cannot be ray-cast: take the usual side */ }
+  return first;
+}
+
 // at: where they are (y: the ground there unless given). actors: updated every frame after the job (the ending's own update ticks them during the shot).
 // tick: the ending's own per-frame life, after the job. cheer(n): every `every` seconds (default: the actors call in turn). hold(): re-assert a world hold the job's end let go.
 // settle(): once, at the job's end: give back what must not wait for the walk's end.
@@ -79,7 +103,7 @@ export function stayWith(/** @type {EndingCtx} */ ctx, /** @type {StayOpts} */ o
   const reduced = !!ctx.reduced, at = o.at;
   const ground = (/** @type {number} */ x, /** @type {number} */ z) => (ctx.groundY ? ctx.groundY(x, z) : 0);
   const focus = { x: at.x, y: at.y ?? ground(at.x, at.z), z: at.z };
-  const view = o.view ?? viewFrom(focus, ctx.session?.cat?.position);
+  const view = o.view ?? shotView(ctx, at, o);
   const dist = o.dist ?? 2.8, ex = focus.x + view.x * dist, ez = focus.z + view.z * dist;
   const shot = { x: ex, y: Math.max(focus.y + (o.height ?? 1.3), at.y === undefined ? ground(ex, ez) + 0.7 : -Infinity), z: ez, lookX: focus.x, lookY: focus.y + 0.25, lookZ: focus.z };
   const heartsAt = o.hearts ?? (() => ({ x: focus.x, y: focus.y + (o.lift ?? 0.7), z: focus.z }));

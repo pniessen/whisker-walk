@@ -137,7 +137,7 @@ function homeEnding(/** @type {EndingCtx} */ ctx) {
   const w = mother.group.position, a = young.group.position;
   const side = { x: w.x - 0.9, z: w.z + 0.2 }; // where she stops, by the clan cat's shoulder
   mother.act('stand'); mother.faceTo(a); mother.lookAt({ x: a.x, y: a.y + 0.4, z: a.z });
-  if (reduced) { young.group.position.set(side.x, gy(ctx, side.x, side.z), side.z); young.faceTo(cat); young.sit(); mother.faceTo(cat); mother.sit(); } else young.walkTo(side, 2.2);
+  if (reduced) { young.group.position.set(side.x, gy(ctx, side.x, side.z), side.z); young.faceTo(cat); young.sit(); mother.faceTo(cat); mother.sit(); } else { if (dist2(a, side) > 5) young.group.position.set(side.x, gy(ctx, side.x, side.z), side.z); young.walkTo(side, 2.2); } // (a partner's last step: she may be far off)
   let t = 0, met = false, cuddling = /** @type {((dt: number) => void) | null} */ (null);
   // she trots up, they touch noses, then the clan cat washes her, nuzzles her and curls round her, and there they stay (cuddle.js)
   const settle = () => { unhush(race); race = null; };
@@ -145,7 +145,7 @@ function homeEnding(/** @type {EndingCtx} */ ctx) {
   const tick = (/** @type {number} */ dt) => {
     if (!met && (reduced || dist2(a, side) < 0.15)) {
       met = true; young.sit();
-      cuddling = cuddle(mother.group, young.group, { at: { x: side.x, y: a.y, z: side.z }, view: stay.view, reduced, stayPut: true, purr: () => stay.purr() });
+      cuddling = cuddle(mother.group, young.group, { at: { x: side.x, y: a.y, z: side.z }, view: stay.view, reduced, purr: () => stay.purr() });
       ctx.cues?.play('mew', side, { loop: false, volume: 0.6 });
     }
     cuddling?.(dt);

@@ -25,8 +25,11 @@ export function cuddle(mother, kit, { at, view, reduced = false, stayPut = false
   let dir = { x: -view.z * sign, z: view.x * sign };
   if (stayPut) { const d = Math.hypot(from.m.x - at.x, from.m.z - at.z); if (d > 0.05) dir = { x: (from.m.x - at.x) / d, z: (from.m.z - at.z) / d }; }
   const beside = (/** @type {number} */ r) => ({ x: at.x + dir.x * r * size, y: at.y, z: at.z + dir.z * r * size });
-  const sit = beside(0.4), curl = beside(0.28);
-  const yaw = facing(sit, at), kitYaw = facing(at, sit);
+  const big = Math.max(0, (kit.scale.y || 1) / size - 0.65) * 0.65; // a young cat nearly her size needs more room than a kitten
+  const sit = beside(0.45 + big), curl = beside(0.36 + big * 0.8);
+  // the little one sits a little to the camera's side of her, so her chest never hides it (not in a nest or a meeting place it already has)
+  const out = stayPut ? 0 : 0.2 * size, kitAt = { x: at.x + view.x * out, y: at.y, z: at.z + view.z * out };
+  const yaw = facing(sit, kitAt), kitYaw = facing(kitAt, sit);
   const far = Math.hypot(from.m.x - sit.x, from.m.z - sit.z) > 6;
   let t = reduced ? NUZZLE_END + COME : 0, purred = 0;
   const put = (/** @type {import('three').Object3D} */ g, /** @type {{ x: number, y: number, z: number, yaw: number }} */ a, /** @type {{ x: number, y: number, z: number }} */ b, /** @type {number} */ toYaw, /** @type {number} */ u) => {
@@ -37,7 +40,7 @@ export function cuddle(mother, kit, { at, view, reduced = false, stayPut = false
     const h = g.userData.parts?.head;
     if (!h) return;
     h.rotation.x -= dip; h.rotation.z += roll; h.position.y -= dip * 0.16; h.position.z -= dip * 0.1;
-    aimHead(g, { x: at.x, y: at.y, z: at.z }, dt, pose === 'nap' ? 'follow' : pose, 0); // (refits the neck to the moved head)
+    aimHead(g, kitAt, dt, pose === 'nap' ? 'follow' : pose, 0); // (refits the neck to the moved head)
   };
   return (/** @type {number} */ dt) => {
     if (!reduced) t += dt;
@@ -49,7 +52,7 @@ export function cuddle(mother, kit, { at, view, reduced = false, stayPut = false
     const pose = u < 1 ? 'follow' : curled ? 'nap' : 'requestPet';
     const spot = curled ? curl : sit;
     if (u < 1) put(mother, from.m, sit, yaw, u); else { mother.position.set(spot.x, spot.y, spot.z); mother.rotation.y = yaw; }
-    put(kit, from.k, at, kitYaw, u);
+    put(kit, from.k, kitAt, kitYaw, u);
     const clock = reduced ? 0 : t;
     animateCat(mother, pose, clock, u < 1 ? 1.2 : 0, reduced);
     const wriggle = reduced || u < 1 ? 0 : nuzzle || washing ? 1 : curled && after % 4 > 3 ? 0.5 : t < LICK_END ? 0.25 : 0;

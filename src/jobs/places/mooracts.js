@@ -71,14 +71,14 @@ function homeEnding(/** @type {EndingCtx} */ ctx) {
   const w = warrior.group.position, a = young.group.position;
   const side = { x: w.x - 0.9, z: w.z + 0.2 }; // where she stops, by the warrior's shoulder
   warrior.act('stand'); warrior.faceTo(a); warrior.lookAt({ x: a.x, y: 0.4, z: a.z });
-  if (reduced) { young.group.position.set(side.x, gy(ctx, side.x, side.z), side.z); young.faceTo(cat); young.sit(); warrior.faceTo(cat); warrior.sit(); } else young.walkTo(side, 2.2);
+  if (reduced) { young.group.position.set(side.x, gy(ctx, side.x, side.z), side.z); young.faceTo(cat); young.sit(); warrior.faceTo(cat); warrior.sit(); } else { if (dist2(a, side) > 5) young.group.position.set(side.x, gy(ctx, side.x, side.z), side.z); young.walkTo(side, 2.2); } // (a partner's last step: she may be far off)
   let t = 0, met = false, cuddling = /** @type {((dt: number) => void) | null} */ (null);
   // she trots up, they touch noses, then the warrior washes her, nuzzles her and curls round her, and there they stay (cuddle.js)
   const stay = stayWith(ctx, { at: side, actors: [warrior, young], cheer: () => {}, every: 4, lift: 0.6, seconds: 6, tick: (dt) => tick(dt) });
   const tick = (/** @type {number} */ dt) => {
     if (!met && (reduced || dist2(a, side) < 0.15)) {
       met = true; young.sit();
-      cuddling = cuddle(warrior.group, young.group, { at: { x: side.x, y: a.y, z: side.z }, view: stay.view, reduced, stayPut: true, purr: () => stay.purr() });
+      cuddling = cuddle(warrior.group, young.group, { at: { x: side.x, y: a.y, z: side.z }, view: stay.view, reduced, purr: () => stay.purr() });
       ctx.cues?.play('mew', side, { loop: false, volume: 0.6 });
     }
     cuddling?.(dt);

@@ -224,7 +224,7 @@ export function createJobSet(/** @type {SetCtx} */ ctx, /** @type {readonly Reci
       clearTroubles();
       try { cur?.dispose(); } catch (err) { ctx.note?.('job', err); }
       cur = null;
-      for (const s of stayers.splice(0)) { try { s.dispose(); } catch (err) { ctx.note?.('job', err); } }
+      for (const s of stayers.splice(0).reverse()) { try { s.dispose(); } catch (err) { ctx.note?.('job', err); } }
       publish();
     },
   };

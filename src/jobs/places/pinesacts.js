@@ -5,7 +5,7 @@
 // =============================================================================
 import { registerStepFx, registerActor } from '../kindslive.js';
 import { registerEnding } from '../shared.js';
-import { stayWith } from '../stay.js';
+import { stayWith, shotView } from '../stay.js';
 import { buildPool } from '../fx.js';
 import { createCritterActor } from '../actors.js';
 import { makeOwl, makeFrog, featherMesh } from './pinesprops.js';
@@ -91,8 +91,8 @@ const make = (/** @type {import('../../types/jobs.js').EndingCtx} */ ctx, /** @t
 const SIDE_2 = Object.freeze({ x: NEST.x - 1.6, z: NEST.z - 0.6 });
 const SIDE_3 = Object.freeze({ x: NEST.x - 1.8, z: NEST.z + 1.2 });
 const SINK = 0.14, MUM_SIZE = 3.4, YELLOW = 0xf6d54a;
-// where she waddles once it has hatched: small turns beside the nest
-const ROUND = Object.freeze([[0.9, 0.7], [-0.2, 1.1], [-0.8, 0.2], [0.3, -0.5]].map(([x, z]) => Object.freeze({ x: NEST.x + x, z: NEST.z + z })));
+// where she waddles once it has hatched: small turns beyond the nest from the camera (view: shotView), so her big body never hides the duckling
+const roundOf = (/** @type {XZ} */ view) => [[0.9, 0.5], [0.4, 1.0], [-0.9, 0.4], [-0.4, 0.9]].map(([side, back]) => ({ x: NEST.x - view.z * side - view.x * back, z: NEST.z + view.x * side - view.z * back }));
 
 // the egg hatches: two bits of shell and a small yellow duckling
 function hatch(/** @type {EndingCtx} */ ctx) {
@@ -107,7 +107,7 @@ function hatch(/** @type {EndingCtx} */ ctx) {
   const kid = makeDuck(ctx.actorCtx, { at: { x: NEST.x, z: NEST.z }, scale: 1.5 });
   kid.group.name = 'job-duckling';
   const bill = /** @type {import('three').Mesh} */ (kid.group.children.at(-2));
-  kid.group.traverse((o) => { const m = /** @type {import('three').Mesh} */ (o); if (m.isMesh && m !== bill) m.material = litMaterial(YELLOW); });
+  kid.group.traverse((/** @type {import('three').Object3D} */ o) => { const m = /** @type {import('three').Mesh} */ (o); if (m.isMesh && m !== bill) m.material = litMaterial(YELLOW); });
   return { kid, dispose() { ctx.scene.remove(shell); kid.dispose?.(); } };
 }
 
@@ -119,6 +119,7 @@ function nestEnding(/** @type {EndingCtx} */ ctx) {
   const three = make(ctx, 'duck3', { at: { x: NEST.x - 3.6, z: NEST.z - 0.4 }, scale: 2.6 });
   const egg = ctx.cast?.adopt?.('egg') ?? null;
   const items = ctx.session.carry?.items;
+  const view = shotView(ctx, NEST, { dist: 3.2, height: 1.4 }), ROUND = roundOf(view);
   let t = 0, cheered = false, young = /** @type {ReturnType<typeof hatch> | null} */ (null), aside = false, turn = 0, next = 0, base = /** @type {number | null} */ (null);
   if (dist2(mum.group.position, NEST) > 4) mum.group.position.set(NEST_MUM.x, gy(ctx, NEST_MUM.x, NEST_MUM.z), NEST_MUM.z); // (a partner's last step: she never walked here on this screen)
   const born = () => { items?.take?.(EGG_ID); young = hatch(ctx); mum.call(); ctx.cues?.play('squeak', NEST, { loop: false, volume: 0.6 }); };
@@ -138,7 +139,7 @@ function nestEnding(/** @type {EndingCtx} */ ctx) {
     const on = !aside && t > 1.2 && dist2(mum.group.position, NEST) < 0.2; // settled over the egg
     if (on) {
       base ??= mum.group.position.y;
-      mum.group.position.y = base - SINK;
+      mum.group.position.y = (base ?? 0) - SINK;
       mum.group.rotation.z = 0.09 * Math.sin(t * 5); // she rocks the egg under her
       const puff = 1 + 0.08 * Math.max(0, Math.sin(t * 7));
       mum.group.scale.set(MUM_SIZE * puff, MUM_SIZE, MUM_SIZE * puff); // and fluffs
@@ -160,7 +161,7 @@ function nestEnding(/** @type {EndingCtx} */ ctx) {
     young.kid.update(dt);
   };
   return {
-    stay: stayWith(ctx, { at: NEST, tick: life, voice: 'call', every: 4, lift: 0.9, dist: 3.2, height: 1.4, seconds: 7 }),
+    stay: stayWith(ctx, { at: NEST, view, tick: life, voice: 'call', every: 4, lift: 0.9, dist: 3.2, height: 1.4, seconds: 7 }),
     update(/** @type {number} */ dt) { life(dt); return t >= 2.6; },
     dispose() { young?.dispose(); mum.dispose?.(); two.dispose?.(); three.dispose?.(); egg?.dispose?.(); },
   };

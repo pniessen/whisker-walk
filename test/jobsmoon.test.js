@@ -523,9 +523,9 @@ describe('the Moon: Pip\'s postcard, the written guide, the arrow and the goal r
     for (let i = 0; i < 40; i++) { r.frame(0.1); frame(w, 1); }
     expect(r.job.done).toBe(true);
     expect(r.note.mock.calls).toEqual([]);
-    r.job.dispose(); // (the walk ends: the two who stayed go with it)
-    expect(w.life.base.goal().g.kind).toBe('cave'); // (the Moon is itself again, but for the postcard)
+    expect(w.life.base.goal().g.kind).toBe('cave'); // (the scene is over: the Moon is itself again, but for the postcard)
     expect(props(w.sc)).toEqual([]);
+    r.job.dispose(); // (the walk ends: the two who stayed go with it)
     w.life.dispose();
   });
   it('the story gate: the Moon deals no job until step 8 (the reply), and the gate row is the mission\'s own number', () => {

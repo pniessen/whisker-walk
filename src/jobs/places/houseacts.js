@@ -158,6 +158,7 @@ function makeWard(/** @type {JobActorCtx} */ actorCtx, /** @type {PlaceOpts} */ 
 // ---- the finish scene -----------------------------------------------------------------------------------------------------
 // The toy mouse lies at her paws (it is the one she carried, put down at the delivery); Mochi sits by it, hops once and settles; a soft chime; the old dog sleeps on. The world's dog comes back
 // with the scene's end.
+const over = (/** @type {{ group: { position: { x: number, y: number, z: number } } } | null} */ who, /** @type {import('../../types/jobs.js').JobPoint} */ at) => { const p = who?.group.position ?? at; return { x: p.x, y: (p.y ?? 0) + 0.5, z: p.z }; }; // the hearts go where Mochi is: the other House job may call her away
 function napEnding(/** @type {EndingCtx} */ ctx) {
   const { reduced, session, cues, cast, sparkle } = ctx;
   const flags = session.areaData?.jobFlags;
@@ -175,7 +176,7 @@ function napEnding(/** @type {EndingCtx} */ ctx) {
   let t = 0, glinted = false, chimed = false;
   return {
     // Mochi stays curled where she waited, purring
-    stay: stayWith(ctx, { at: here, actors: [mochi], settle: done, purr: true, lift: 0.5, dist: 2.2, height: 0.9 }),
+    stay: stayWith(ctx, { at: here, actors: [mochi], settle: done, hearts: () => over(mochi, here), purr: true, lift: 0.5, dist: 2.2, height: 0.9 }),
     update(/** @type {number} */ dt) {
       t += dt;
       mochi?.update?.(dt);
@@ -374,7 +375,7 @@ function munchEnding(/** @type {EndingCtx} */ ctx) {
   let t = 0, glinted = false, chimed = false;
   return {
     // Mochi stays by her cheese, purring
-    stay: stayWith(ctx, { at: here, actors: [mochi], settle: () => sparkle?.hide?.('house-munch'), purr: true, lift: 0.5, dist: 2.2, height: 0.9 }),
+    stay: stayWith(ctx, { at: here, actors: [mochi], settle: () => sparkle?.hide?.('house-munch'), hearts: () => over(mochi, here), purr: true, lift: 0.5, dist: 2.2, height: 0.9 }),
     update(/** @type {number} */ dt) {
       t += dt;
       mochi?.update?.(dt);

@@ -326,7 +326,7 @@ function longLeapEnding(/** @type {LeapEndCtx} */ ctx) {
     else guide.walkTo(nest, 4);
   };
   return {
-    stay: stayWith(ctx, { at: THIMBLE, actors: [guide, gem], tick: home, voice: 'call', every: 5, lift: 0.9, dist: 3, height: 1.2 }),
+    stay: stayWith(/** @type {EndingCtx} */ (/** @type {unknown} */ (ctx)), { at: THIMBLE, actors: [guide, gem], tick: home, voice: 'call', every: 5, lift: 0.9, dist: 3, height: 1.2 }),
     update(/** @type {number} */ dt) {
       t += dt;
       guide.update(dt); gem.update(dt);
