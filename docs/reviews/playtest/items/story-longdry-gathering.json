@@ -29,6 +29,35 @@
    ],
    "pageErrors": [],
    "error": null
+  },
+  {
+   "n": 2,
+   "date": "2026-12-11",
+   "result": "stuck",
+   "stuck": [
+    0
+   ],
+   "why": "",
+   "done": false,
+   "actions": 25,
+   "steps": [],
+   "barriers": [
+    {
+     "step": 0,
+     "kind": "find",
+     "meant": null,
+     "think": "Let the words finish.",
+     "see": "Waiting to read.",
+     "screen": "WORDS ON THE SCREEN:\n- 516\n- The Pines and Swamp\n- A loud slap, and rings on the water. Something big dived.\n- E — lay down a clue\n- ←↑↓→/WASD move · Space jump · E do it · V meow · C photo · Esc pause\n\nSOUNDS SINCE YOUR LAST TURN:\n- a whisker ping (×3)",
+     "tries": "turn right 10, hold up 4, hold up 4, press e, press e, press v, press v, wait 3, press e, wait 4",
+     "picture": "story-longdry-gathering-step1.jpg",
+     "gate": [],
+     "holding": null,
+     "otherJob": null
+    }
+   ],
+   "pageErrors": [],
+   "error": null
   }
  ]
 }
