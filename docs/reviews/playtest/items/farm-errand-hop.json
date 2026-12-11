@@ -98,6 +98,38 @@
    ],
    "pageErrors": [],
    "error": null
+  },
+  {
+   "n": 4,
+   "date": "2026-12-11",
+   "wish": "Hop course",
+   "result": "stuck",
+   "stuck": [
+    0
+   ],
+   "why": "",
+   "done": false,
+   "actions": 60,
+   "steps": [],
+   "barriers": [
+    {
+     "step": 0,
+     "kind": "find",
+     "meant": null,
+     "think": "Next hoop should be that one. Face it.",
+     "see": "I'm through hoop 1. Pale ring by the tractor, to the right.",
+     "screen": "WORDS ON THE SCREEN:\n- 587\n- Appletree Farm\n- Walk the chicks home: 0 of 4 🐤\n- ○ Play with a yarn ball\n- The yarn ball is by the hay bales. Bat it 4 times.\n- ○ Sit in a box\n- ○ Pounce on 2 animals — 0/2\n- E — dig it up\n- ←↑↓→/WASD move · Space jump · E do it · V meow · C photo · Esc pause\n- 🦘\n- 🌊\n- 👃\n- 🐱\n\nSOUNDS SINCE YOUR LAST TURN:\n- a whisker ping (×2)",
+     "tries": "press e, turn left 110, turn left 17, hold w+space 1.8, turn left 55, turn left 6, hold w 1, hold w 0.4, hold w+space 0.9, turn right 26",
+     "picture": "farm-errand-hop-step1-wish.jpg",
+     "gate": [
+      "farm-chicks"
+     ],
+     "holding": null,
+     "otherJob": null
+    }
+   ],
+   "pageErrors": [],
+   "error": null
   }
  ]
 }

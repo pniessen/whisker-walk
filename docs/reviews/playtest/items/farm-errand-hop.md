@@ -65,3 +65,27 @@ Player actions: 49.
 - Last tries: hold w+space 0.8, turn left 45, hold w+space 1, hold s+d+space 2, turn right 20, hold w 1.8, hold w 2.2, hold w+d+space 2, hold s 3, turn left 70
 - The judge could not move the game past this step.
 - Picture: ![barrier 1](../pictures/farm-errand-hop-step2.jpg)
+
+## Run 4, 2026-12-11: stuck
+
+Job watched: `farm-errand-hop`. Player: claude-sonnet-5-5 with only the screen, its words and sound captions. The job was NOT finished.
+
+The player's wish: “Hop course”.
+
+Player actions: 60. 
+
+### Steps
+
+| Step | What it asks | Result | Actions |
+|---|---|---|---|
+| 1 | Find the trouble: walk up to whoever needs help, so the job starts | not finished when the session ended | 60 |
+
+### Barriers
+
+#### Barrier 1: step 1, Find the trouble: walk up to whoever needs help, so the job starts
+- The player believed: Next hoop should be that one. Face it.
+- The player saw: I'm through hoop 1. Pale ring by the tractor, to the right.
+- Last tries: press e, turn left 110, turn left 17, hold w+space 1.8, turn left 55, turn left 6, hold w 1, hold w 0.4, hold w+space 0.9, turn right 26
+- The game was holding another job at the time (one job at a time): farm-chicks
+- The judge could not move the game past this step.
+- Picture: ![barrier 1](../pictures/farm-errand-hop-step1-wish.jpg)
