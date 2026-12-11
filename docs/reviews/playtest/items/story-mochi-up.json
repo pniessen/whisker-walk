@@ -1,0 +1,41 @@
+{
+ "id": "story-mochi-up",
+ "runs": [
+  {
+   "n": 1,
+   "date": "2026-12-11",
+   "result": "stuck",
+   "stuck": [
+    1
+   ],
+   "why": "",
+   "done": false,
+   "actions": 31,
+   "steps": [
+    {
+     "step": 0,
+     "kind": "find",
+     "result": "unaided",
+     "actions": 6
+    }
+   ],
+   "barriers": [
+    {
+     "step": 1,
+     "kind": "story",
+     "meant": null,
+     "think": "I lost the blue prints. Look around behind me.",
+     "see": "Flowers ahead, a black cat and a chicken across the road. Little pale squares by the flowers. Pings keep sounding.",
+     "screen": "WORDS ON THE SCREEN:\n- 530\n- Peopleville\n- ○ Take 2 photos — 0/2\n- Press C. Point at an animal. Click.\n- ○ Play with a yarn ball\n- ○ Pounce on 2 animals — 0/2\n- ←↑↓→/WASD move · Space jump · E do it · V meow · C photo · Esc pause\n- 🦘\n- 🌊\n- 👃\n- 🐱\n\nSOUNDS SINCE YOUR LAST TURN:\n- a whisker ping (×2)",
+     "tries": "hold w+a 0.9, hold w 0.6, hold w 1, hold a 0.4, hold w 0.8, press e, press e, press space, hold w 0.8, turn right 150",
+     "picture": "story-mochi-up-step2.jpg",
+     "gate": [],
+     "holding": null,
+     "otherJob": null
+    }
+   ],
+   "pageErrors": [],
+   "error": null
+  }
+ ]
+}
