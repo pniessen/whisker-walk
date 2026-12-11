@@ -62,3 +62,26 @@ Player actions: 40.
 - Last tries: hold w 2, turn right 17, hold w 1, press e, hold d 0.4, press e, hold w 1.3, hold a+s 0.6, press e, turn right 15
 - The judge could not move the game past this step.
 - Picture: ![barrier 1](../pictures/crystal-day-glints-step1.jpg)
+
+## Run 4, 2026-12-11: stuck
+
+Job watched: `crystal-day-glints`. Player: claude-sonnet-5-5 with only the screen, its words and sound captions. The job was NOT finished.
+
+The player's wish: “the missing glints”.
+
+Player actions: 60. 
+
+### Steps
+
+| Step | What it asks | Result | Actions |
+|---|---|---|---|
+| 1 | Find the trouble: walk up to whoever needs help, so the job starts | not finished when the session ended | 60 |
+
+### Barriers
+
+#### Barrier 1: step 1, Find the trouble: walk up to whoever needs help, so the job starts
+- The player believed: Walk just to it.
+- The player saw: Sparkle ahead.
+- Last tries: turn right 35, hold w 2, turn right 18, hold w 1, hold s+d 0.5, press e, turn left 45, hold w 1.2, turn left 28, hold w 0.7
+- The judge could not move the game past this step.
+- Picture: ![barrier 1](../pictures/crystal-day-glints-step1-wish.jpg)
