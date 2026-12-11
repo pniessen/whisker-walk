@@ -91,3 +91,29 @@ Player actions: 39.
 - The game was holding another job at the time (one job at a time): story-fair
 - The judge could not move the game past this step.
 - Picture: ![barrier 1](../pictures/story-fair-step3-wish.jpg)
+
+## Run 5, 2026-12-11: stuck
+
+Job watched: `story-fair`. Player: claude-sonnet-5-5 with only the screen, its words and sound captions. The job was NOT finished.
+
+The player's wish: “The Ginger Show-off”.
+
+Player actions: 54. 
+
+### Steps
+
+| Step | What it asks | Result | Actions |
+|---|---|---|---|
+| 1 | Find the trouble: walk up to whoever needs help, so the job starts | done unaided | 9 |
+| 2 | The story's next step | done after confusion | 20 |
+| 3 | The story's next step | not finished when the session ended | 25 |
+
+### Barriers
+
+#### Barrier 1: step 3, The story's next step
+- The player believed: Something blocks me. Go left onto the path.
+- The player saw: My view didn't change; I'm stuck behind the purple person.
+- Last tries: turn right 45, hold w 2.8, hold w+d 1.3, hold w+a 0.5, hold w 1.2, hold w 0.6, hold w+d 1.5, turn left 140, hold s 1.6, hold a+s 1.5
+- The game was holding another job at the time (one job at a time): story-fair
+- The judge could not move the game past this step.
+- Picture: ![barrier 1](../pictures/story-fair-step3-wish.jpg)
