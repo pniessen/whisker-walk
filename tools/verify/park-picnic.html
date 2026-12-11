@@ -1,0 +1,84 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Park picnic job: the noticing and the walk-up</title>
+<!-- The REAL game in a full-page frame, the Park with its job set (as cue-jobs.html). Shots, in this order: far (not yet noticed), glimpse (just noticed), notice (the glimpse over,
+     she stands 5 m off), walk (nearly there), there (in front of the girl). Driven by park-picnic-shot.mjs. -->
+<style>html,body{margin:0;height:100%;background:#000;overflow:hidden}iframe{border:0;width:100vw;height:100vh;display:block}</style>
+</head>
+<body>
+<iframe id="g" title="the game"></iframe>
+<script>
+  const f = document.getElementById('g');
+  f.src = '/?jobs=1';
+  f.addEventListener('load', () => { const st = f.contentDocument.createElement('style'); st.textContent = '#hud-toasts{display:none !important}'; f.contentDocument.head.appendChild(st); });
+  const sleep = (ms) => new Promise((r) => setTimeout(r, ms));
+  const win = () => f.contentWindow;
+  const doc = () => f.contentDocument;
+  const card = () => doc()?.querySelector('#overlay:not(.hidden) .pause-card');
+  const button = (re) => [...(doc()?.querySelectorAll('button') ?? [])].find((b) => re.test(b.textContent));
+  async function until(fn, what, ms = 120000) {
+    const end = Date.now() + ms;
+    for (;;) {
+      let v = null;
+      try { v = fn(); } catch { /* the frame is still loading */ }
+      if (v) return v;
+      if (Date.now() > end) throw new Error('timed out waiting for ' + what);
+      await sleep(100);
+    }
+  }
+  window.__ready = false;
+  (async () => {
+    await until(() => win().__ww?.progression && button(/Explore/), 'the home screen');
+    const p = win().__ww.progression;
+    if (!p.state.unlocked.areas.includes('park')) p.state.unlocked.areas.push('park');
+    p.setArea('park');
+    await sleep(500);
+    window.__ready = true;
+  })().catch((e) => { document.title = 'FAILED ' + e.message; throw e; });
+
+  const S = () => win().__ww.session;
+  const GIRL = { x: 1.5, z: 27.9 };
+  async function dismiss() { for (let i = 0; i < 6; i++) { const b = [...doc().querySelectorAll('button')].find((x) => /^\s*(OK|Got it|Let's go)\b/i.test(x.textContent) && x.offsetParent); if (!b) break; b.click(); await sleep(400); } }
+  let started = false;
+  async function start() {
+    if (started) return;
+    button(/Explore/).click();
+    await until(() => card() || S()?.job, 'the walk to start');
+    if (card()) {
+      (doc().getElementById('btn-resume') ?? button(/explore/i)).click();
+      await sleep(1200);
+      if (card()) win().__ww.player.setTouchEngaged(true);
+      await until(() => !card(), 'the walk to engage');
+    }
+    await dismiss();
+    await until(() => S()?.job, 'the job set');
+    started = true;
+  }
+  function stand(x, z) {
+    const cat = S().cat;
+    const dx = GIRL.x - x, dz = GIRL.z - z, d = Math.hypot(dx, dz) || 1;
+    cat.position.set(x, S().ground.y(x, z), z);
+    cat.rotation.y = Math.atan2(dx / d, dz / d) + Math.PI;
+    win().__ww.player.setViewYaw(Math.atan2(-dx, -dz));
+  }
+  const SPOT = { far: [1.5, 36.5], glimpse: [1.5, 32.9], notice: [1.5, 32.9], walk: [1.7, 31.6], there: [1.7, 30.2] };
+  window.__shot = async (name) => {
+    await start();
+    stand(...SPOT[name]);
+    if (name === 'glimpse') { await until(() => S().job.active, 'the notice'); await sleep(2200); }
+    else {
+      if (name === 'notice') { await until(() => !S().glimpseHold, 'the glimpse to end'); stand(...SPOT[name]); }
+      await sleep(2500);
+      await dismiss();
+      stand(...SPOT[name]);
+      await sleep(1200);
+    }
+    console.warn(JSON.stringify({ shot: name, active: S().job.active, step: S().job.run?.index ?? null }));
+    return name;
+  };
+</script>
+</body>
+</html>

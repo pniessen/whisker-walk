@@ -38,11 +38,12 @@ registerParkActs();
 const at2 = (/** @type {XZ} */ p) => ({ x: p.x, z: p.z });
 const yawFacing = (/** @type {XZ} */ from, /** @type {XZ} */ to) => Math.atan2(to.x - from.x, to.z - from.z) + Math.PI; // the cat, critter and person models face -z
 const child = () => ({ type: 'person', who: 'child', kind: 'child', at: CHILD, yaw: yawFacing(CHILD, LIMB) });
-const squirrel = (extra = {}) => ({ type: 'park-squirrel', who: 'squirrel', at: { x: LIMB.x, y: LIMB.y, z: LIMB.z }, yaw: yawFacing(LIMB, CHILD), sandwich: true, ...extra });
+const squirrel = (extra = {}) => ({ type: 'park-squirrel', who: 'squirrel', at: { x: LIMB.x, y: LIMB.y, z: LIMB.z }, yaw: yawFacing(LIMB, CHILD), sandwich: true, bite: 1.1, ...extra }); // (bite: the sandwich is big enough to see from the grass)
 
 const PICNIC = Object.freeze({
   id: 'park-picnic', place: 'park', noticeStill: 0.6, icon: 'sandwich', premise: 'park.job.picnic.premise', finish: 'park.job.picnic.finish', ending: 'park-crust',
   cast: [child()], // the child by the bench, from the glimpse to the ending
+  trouble: child(), also: squirrel(), noCritter: true, // the girl and the squirrel with her sandwich ARE the trouble: both in view before she notices them
   // the lawn and the oak with the bench beneath it, then the child by the bench, where it ends
   glimpse: [
     { x: -9, y: 5.5, z: 40, lookX: 4.5, lookY: 1.4, lookZ: 27.3 },
@@ -50,7 +51,7 @@ const PICNIC = Object.freeze({
   ],
   steps: [
     { // 1. the child by the bench points up at the oak and calls; the squirrel chatters out on the low limb with the sandwich in its mouth
-      kind: 'listen', where: { x: 1.8, z: 30.6, r: 2.6 },
+      kind: 'listen', where: { x: 1.7, z: 29.2, r: 1.7 }, // right in front of the child: she walks up to them (noticed from 6 m, so it is not done as the job starts)
       handoff: { sight: 'A child by the bench points up into the oak and calls, and a squirrel chatters out on the low limb with a sandwich in its mouth', at: at2(CHILD), sound: 'squeak', actor: { who: 'child', act: 'show', to: { x: LIMB.x, y: LIMB.y, z: LIMB.z } } },
       beacon: { sight: 'twinkles on the squirrel and its sandwich on the oak limb, rings spreading from the child as she calls up to it', at: { x: LIMB.x, y: LIMB.y + 0.3, z: LIMB.z }, sound: 'squeak', actor: { who: 'child', act: 'call' } },
       notice: { x: CHILD.x, y: 1, z: CHILD.z }, state: 'she is at the bench, below the oak', stamp: '👂',

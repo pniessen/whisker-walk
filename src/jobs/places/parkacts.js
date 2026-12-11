@@ -39,13 +39,13 @@ function freeTree(/** @type {import('three').Object3D} */ root) {
 const LAST = { sq: /** @type {{ x: number, z: number } | null} */ (null) };
 
 // ---- the squirrel -----------------------------------------------------------------------------------------------
-// opts: at (where it sits; y for the limb), yaw, sandwich (in its mouth), from ({ x, z }: it starts the step there and runs to its place, the jump down from the limb).
+// opts: at (where it sits; y for the limb), yaw, sandwich (in its mouth), bite (how big it is drawn), from ({ x, z }: it starts the step there and runs to its place, the jump down from the limb).
 function makeSquirrel(/** @type {JobActorCtx} */ actorCtx, /** @type {PlaceOpts} */ opts, /** @type {JobKit} */ k) {
   const base = createCritterActor(actorCtx, { type: 'squirrel', at: opts.at, yaw: opts.yaw ?? 0 });
   base.group.scale.setScalar(opts.scale ?? SQUIRREL_SCALE);
   if (opts.sandwich) {
     const bite = /** @type {import('three').Object3D} */ (buildItemMesh('sandwich'));
-    bite.scale.setScalar(0.5);
+    bite.scale.setScalar(opts.bite ?? 0.5);
     bite.position.set(...MOUTH);
     unlit(bite);
     base.group.add(bite);
