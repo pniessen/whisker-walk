@@ -212,6 +212,73 @@
    ],
    "pageErrors": [],
    "error": null
+  },
+  {
+   "n": 4,
+   "date": "2026-12-11",
+   "wish": "the gingerbread cat",
+   "result": "stuck",
+   "stuck": [
+    1
+   ],
+   "why": "",
+   "done": true,
+   "actions": 61,
+   "steps": [
+    {
+     "step": 0,
+     "kind": "find",
+     "result": "unaided",
+     "actions": 4
+    },
+    {
+     "step": 1,
+     "kind": "listen",
+     "result": "blocked",
+     "actions": 25
+    },
+    {
+     "step": 2,
+     "kind": "follow",
+     "result": "confused",
+     "actions": 14
+    },
+    {
+     "step": 3,
+     "kind": "sneak",
+     "result": "unaided",
+     "actions": 11
+    },
+    {
+     "step": 4,
+     "kind": "carry",
+     "result": "unaided",
+     "actions": 1
+    },
+    {
+     "step": 5,
+     "kind": "carry",
+     "result": "unaided",
+     "actions": 5
+    }
+   ],
+   "barriers": [
+    {
+     "step": 1,
+     "kind": "listen",
+     "meant": "Go to the robin on the lamp post.",
+     "think": "Go round the post to its other side.",
+     "see": "The robin's lamp post is just up and left. The map pin is also up-left.",
+     "screen": "WORDS ON THE SCREEN:\n- 505\n- Snowville\n- The baker's gingerbread went missing, and there are crumbs in the snow.\n- Go to the robin on the lamp post.\n- ○\n- ○\n- ○\n- ○\n- ○\n- ←↑↓→/WASD move · Space jump · E do it · V meow · C photo · Esc pause\n- 🦘\n- 🌊\n- 👃\n- 🐱\n\nSOUNDS SINCE YOUR LAST TURN:\n- a cat calling (close, to your left)",
+     "tries": "press e, press v, hold a 0.4, turn right 180, hold a 0.3, press space, hold s 0.8, turn right 80, turn left 30, hold w+a 1",
+     "picture": "snowville-ginger-step2-wish.jpg",
+     "gate": [],
+     "holding": null,
+     "otherJob": null
+    }
+   ],
+   "pageErrors": [],
+   "error": null
   }
  ]
 }
