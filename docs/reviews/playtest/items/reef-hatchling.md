@@ -92,3 +92,30 @@ Player actions: 87.
 - The player saw: Facing where the pin should be.
 - Last tries: hold w 2.2, hold w 2, hold w 1.5, hold w+a 1.2, turn left 30, hold w 1.3, turn left 55, hold w 1.2, turn left 90, hold w 1
 - Picture: ![barrier 2](../pictures/reef-hatchling-step3.jpg)
+
+## Run 4, 2026-12-11: stuck
+
+Job watched: `reef-hatchling`. Player: claude-sonnet-5-5 with only the screen, its words and sound captions. The job was finished (blocked steps were moved on by the judge).
+
+The player's wish: “Sela's little one”.
+
+Player actions: 56. 
+
+### Steps
+
+| Step | What it asks | Result | Actions |
+|---|---|---|---|
+| 1 | Find the trouble: walk up to whoever needs help, so the job starts | done after confusion | 18 |
+| 2 | Go to the one who is calling or showing something. Meant: “Swim to the seaweed where the turtle looks.” | done unaided | 1 |
+| 3 | search. Meant: “Swim to each clump of seaweed to look.” | **BLOCKED** | 25 |
+| 4 | Follow it to where it goes. Meant: “Swim slowly after the little turtle.” | done unaided | 4 |
+| 5 | lead. Meant: “Swim to Sela. The little turtle follows.” | done unaided | 5 |
+
+### Barriers
+
+#### Barrier 1: step 3, search
+- The game means the child to think: “Swim to each clump of seaweed to look.”
+- The player believed: So the pin is to my right.
+- The player saw: Pin point is down and a bit left of my dot; my arrow points right.
+- Last tries: hold w 1.5, turn left 160, hold w 1.6, hold w 1.5, turn right 125, hold w 2.4, hold w 1.8, turn right 180, hold a 1.2, turn right 110
+- Picture: ![barrier 1](../pictures/reef-hatchling-step3-wish.jpg)

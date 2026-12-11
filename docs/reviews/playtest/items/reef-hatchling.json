@@ -222,6 +222,67 @@
    ],
    "pageErrors": [],
    "error": null
+  },
+  {
+   "n": 4,
+   "date": "2026-12-11",
+   "wish": "Sela's little one",
+   "result": "stuck",
+   "stuck": [
+    2
+   ],
+   "why": "",
+   "done": true,
+   "actions": 56,
+   "steps": [
+    {
+     "step": 0,
+     "kind": "find",
+     "result": "confused",
+     "actions": 18
+    },
+    {
+     "step": 1,
+     "kind": "listen",
+     "result": "unaided",
+     "actions": 1
+    },
+    {
+     "step": 2,
+     "kind": "search",
+     "result": "blocked",
+     "actions": 25
+    },
+    {
+     "step": 3,
+     "kind": "follow",
+     "result": "unaided",
+     "actions": 4
+    },
+    {
+     "step": 4,
+     "kind": "lead",
+     "result": "unaided",
+     "actions": 5
+    }
+   ],
+   "barriers": [
+    {
+     "step": 2,
+     "kind": "search",
+     "meant": "Swim to each clump of seaweed to look.",
+     "think": "So the pin is to my right.",
+     "see": "Pin point is down and a bit left of my dot; my arrow points right.",
+     "screen": "WORDS ON THE SCREEN:\n- 525\n- The Reef\n- Sela keeps circling the kelp. Her little one is missing.\n- Swim to each clump of seaweed to look.\n- 🐢\n- ○\n- ○\n- ○\n- Ride the seal\n- ←↑↓→/WASD swim · hold Space to float up · E do it · V meow · C photo · Esc pause\n- 🦘\n- 🌊\n- 👃\n- 🐱\n\nSOUNDS SINCE YOUR LAST TURN:\n- a rattling noise (close, to your left)",
+     "tries": "hold w 1.5, turn left 160, hold w 1.6, hold w 1.5, turn right 125, hold w 2.4, hold w 1.8, turn right 180, hold a 1.2, turn right 110",
+     "picture": "reef-hatchling-step3-wish.jpg",
+     "gate": [],
+     "holding": null,
+     "otherJob": null
+    }
+   ],
+   "pageErrors": [],
+   "error": null
   }
  ]
 }
