@@ -11,12 +11,12 @@ import { SMOKE, BURN_SECS, COUNT } from './moonlaunch.js';
 
 const TAU = Math.PI * 2;
 export const SCORCH = Object.freeze({
-  ringY: 0.022, streakY: 0.027, segments: 40, width: 1.7, clearance: 0.45,
-  inner: 0x2e2b2a, mid: 0x55524f, outer: 0x75736f, // the outer edge is near the regolith's own grey, so the ring fades out rather than ending
+  ringY: 0.022, streakY: 0.027, segments: 40, width: 2.0, clearance: 0.45,
+  inner: 0x171514, mid: 0x35312f, outer: 0x6a6865, tip: 0x3a3634, // the outer edge is near the regolith's own grey, so the ring fades out rather than ending
 });
 // each blast streak: [angle (radians, from +x toward +z), length (m), width at its foot (m)]
 export const STREAKS = Object.freeze([
-  [0.25, 2.6, 0.9], [0.95, 1.9, 0.6], [1.65, 3.0, 1.0], [2.3, 2.2, 0.7], [2.85, 3.2, 0.9], [3.55, 2.0, 0.6], [4.15, 2.7, 0.8], [4.65, 1.8, 0.7], [5.95, 2.4, 0.8],
+  [0.25, 3.8, 1.3], [0.95, 3.0, 0.9], [1.65, 4.2, 1.4], [2.3, 3.4, 1.0], [2.85, 4.4, 1.3], [3.55, 2.6, 0.9], [4.15, 3.8, 1.1], [4.65, 2.8, 1.0], [5.95, 3.4, 1.1],
 ].map((s) => Object.freeze(s)));
 
 const blocked = (/** @type {number} */ x, /** @type {number} */ z) => P.MOON_COLLIDERS.some((c) => Math.hypot(x - c.x, z - c.z) < c.r + SCORCH.clearance);
@@ -72,12 +72,12 @@ export function scorchRingGeometry() {
   return flatTris(tris, SCORCH.ringY);
 }
 
-/** The streaks: one long thin triangle each, dark at its foot in the ring, fading to dust at its tip. */
+/** The streaks: one long thin triangle each, black at its foot in the ring, sooty to its tip. */
 export function scorchStreakGeometry() {
   return flatTris(STREAKS.map(([a, len, w]) => {
     const r = scorchStart(a) + 0.2;
     const half = w / 2 / r;
-    return /** @type {Corner[]} */ ([[a - half, r, SCORCH.inner], [a + half, r, SCORCH.inner], [a, r + len, SCORCH.outer]]);
+    return /** @type {Corner[]} */ ([[a - half, r, SCORCH.inner], [a + half, r, SCORCH.inner], [a, r + len, SCORCH.tip]]);
   }), SCORCH.streakY);
 }
 
