@@ -14,6 +14,8 @@ import * as THREE from 'three';
 import { turnHeadInPlace } from './turn.js';
 import { slotEvent, drift } from './idlelife.js';
 import { SALTS } from './salts.js';
+import { aimEars } from './earaim.js';
+import { DOUBLE, PHASE, phase, surprise, newStartle, doubles } from './doubletake.js';
 
 export const GLANCE = Object.freeze({
   every: 5.5, p: 0.65, dur: Object.freeze([1.7, 2.8]),
@@ -24,6 +26,7 @@ export const GLANCE = Object.freeze({
   behind: 1.9, // rad off her nose: further round than this she does not look
   maxYaw: 0.75, maxUp: 0.3, maxDown: 0.2,
   in: 0.16, out: 0.2, quit: 0.07, // the ease's time constants: turning, turning back, and when something comes up
+  double: DOUBLE, // the startled double-take (cat/doubletake.js): look, glance away, snap back
   soft: 0.6, // reduced motion: the turn's share, and the eases that much slower
 });
 
@@ -41,7 +44,7 @@ const clamp = (/** @type {number} */ v, /** @type {number} */ lo, /** @type {num
  *   crossing?: unknown, clanFight?: { uiShowing?: unknown }, findCard?: unknown, trial?: { busy?: boolean } | null, cameraMode?: boolean, storyCard?: { isOpen?(): boolean } | null,
  *   job?: { active?: boolean, done?: boolean, over?: boolean } | null, critters?: { list?: (Held & { type?: string, hidden?: boolean, scratch?: unknown })[] },
  *   remotes?: { list?: Held[] }, clanCats?: { list?: Held[] }, strayCats?: { strays?: Held[] }, denCats?: { list?: Held[] }, farm?: { groups?: Seen[] } }} Walk
- * @typedef {{ t: number, still: number, w: number, yaw: number, up: number, on: boolean, armed: number, target: Seen | null, rise: number, friend: boolean }} HeadRecord
+ * @typedef {{ t: number, still: number, w: number, yaw: number, up: number, on: boolean, armed: number, target: Seen | null, rise: number, friend: boolean, startle: import('./doubletake.js').Startle, prick: boolean }} HeadRecord
  */
 
 // Anything going on that is hers to attend to: no glance then.
@@ -92,17 +95,19 @@ function weigh(o, up, friend, moving) {
 
 // Aim r at its target: the turn and lift from her head to it (held to the glance's limits), eased so a target moving
 // past never flicks the head. @param first: take it outright (the look has no weight yet).
-/** @param {THREE.Object3D} cat @param {HeadRecord} r @param {number} dt @param {boolean} first */
-function aim(cat, r, dt, first) {
+// In the double-take the head goes to `mul` of the bearing and `upAdd` more pitch, eased with time constant `tau` (0: the glance's own rate).
+/** @param {THREE.Object3D} cat @param {HeadRecord} r @param {number} dt @param {boolean} first @param {number} [mul] @param {number} [upAdd] @param {number} [tau] */
+function aim(cat, r, dt, first, mul = 1, upAdd = 0, tau = 0) {
   const o = r.target;
   if (!o) return;
   const head = cat.userData.parts.head;
   const dx = o.position.x - cat.position.x, dz = o.position.z - cat.position.z;
-  const yaw = clamp(wrap(Math.atan2(-dx, -dz) - cat.rotation.y), -GLANCE.maxYaw, GLANCE.maxYaw);
+  const yaw = mul * clamp(wrap(Math.atan2(-dx, -dz) - cat.rotation.y), -GLANCE.maxYaw, GLANCE.maxYaw);
   const dy = o.position.y + r.rise - (cat.position.y + head.position.y * cat.scale.y);
-  const up = clamp(Math.atan2(dy, Math.hypot(dx, dz)), -GLANCE.maxDown, GLANCE.maxUp);
+  const up = clamp(Math.atan2(dy, Math.hypot(dx, dz)), -GLANCE.maxDown, GLANCE.maxUp) + upAdd;
   if (!Number.isFinite(yaw) || !Number.isFinite(up)) return;
   if (first) { r.yaw = yaw; r.up = up; return; }
+  if (tau > 0) { const e = 1 - Math.exp(-dt / tau); r.yaw += (yaw - r.yaw) * e; r.up += (up - r.up) * e; return; }
   const most = 4 * dt;
   r.yaw += clamp(yaw - r.yaw, -most, most);
   r.up += clamp(up - r.up, -most, most);
@@ -132,6 +137,28 @@ function look(cat, r, s, t, dt, idle) {
   return free;
 }
 
+// The ears go back to rest (the pose's own) after the double-take pricked them.
+/** @param {THREE.Object3D} cat @param {HeadRecord} r */
+function earsRest(cat, r) { if (r.prick) { r.prick = false; aimEars(cat, null, 0); } }
+
+// The double-take: begin on a surprise she is free to see (once the cooldown is over and the seeded draw says so), then run it by
+// the clock: the target's bearing, a swing away, the snap back. Not at all in reduced motion (today's glance stays). True while it holds.
+/** @param {THREE.Object3D} cat @param {HeadRecord} r @param {Walk} s @param {number} t @param {number} dt @param {boolean} free @param {boolean} reduced */
+function startled(cat, r, s, t, dt, free, reduced) {
+  const st = r.startle;
+  if (reduced) { st.at = -1; return false; }
+  const c = surprise(st, cat, s, t, GLANCE.range, GLANCE.behind);
+  if (c && free && st.at < 0 && t >= st.until && doubles(cat.userData.idleSeed ?? 0, st.n++)) { st.at = t; st.until = t + DOUBLE.cooldown; }
+  if (st.at < 0) return false;
+  const u = t - st.at;
+  const g = st.who?.group;
+  if (!free || u >= DOUBLE.hold || !g || g.visible === false) { st.at = -1; return false; }
+  r.target = /** @type {Seen} */ (g); r.rise = 0.15; r.friend = false; r.prick = true;
+  const P = phase(u);
+  aim(cat, r, dt, false, P.mul, P.up, P.tau);
+  return true;
+}
+
 /** The head's life, after pose() and its fits, before the neck is fitted. Her own cat only. @param {THREE.Object3D} cat @param {string} state @param {number} t @param {number} moveSpeed @param {boolean} reducedMotion */
 export function headLife(cat, state, t, moveSpeed, reducedMotion) {
   const ud = cat.userData, parts = ud.parts;
@@ -139,22 +166,28 @@ export function headLife(cat, state, t, moveSpeed, reducedMotion) {
   if (!s || ud.breed === 'hagrid' || !parts?.head || !parts.legs?.[0]?.userData.folds) return;
   ud.greeting = false;
   let r = /** @type {HeadRecord | undefined} */ (ud.headLife);
-  if (!r) r = ud.headLife = { t, still: 0, w: 0, yaw: 0, up: 0, on: false, armed: -1, target: null, rise: 0, friend: false };
+  if (!r) r = ud.headLife = { t, still: 0, w: 0, yaw: 0, up: 0, on: false, armed: -1, target: null, rise: 0, friend: false, startle: newStartle(), prick: false };
   let dt = t - r.t;
   const jumped = !(dt >= 0 && dt <= 0.25);
-  if (jumped) { r.still = 0; r.w = 0; r.target = null; r.armed = -1; r.on = false; dt = 0; }
+  if (jumped) { r.still = 0; r.w = 0; r.target = null; r.armed = -1; r.on = false; r.startle.at = -1; earsRest(cat, r); dt = 0; }
   r.t = t;
 
-  if (!IDLE_STATES.has(state)) { r.w = 0; r.still = 0; r.target = null; r.armed = -1; r.on = false; return; } // the pose's own head from the first frame
+  if (!IDLE_STATES.has(state)) { r.w = 0; r.still = 0; r.target = null; r.armed = -1; r.on = false; r.startle.at = -1; earsRest(cat, r); if (!reducedMotion) surprise(r.startle, cat, s, t, GLANCE.range, GLANCE.behind); return; } // the pose's own head from the first frame
   const free = look(cat, r, s, t, dt, moveSpeed <= 0.1);
-  const want = free && r.on && r.target && r.target.visible !== false ? 1 : 0;
+  const dbl = startled(cat, r, s, t, dt, free, reducedMotion);
+  const want = free && (dbl || r.on) && r.target && r.target.visible !== false ? 1 : 0;
   const slow = reducedMotion ? 1 / GLANCE.soft : 1;
-  const tau = (want ? GLANCE.in : free ? GLANCE.out : GLANCE.quit) * slow;
+  const tau = (dbl ? DOUBLE.tau[0] : want ? GLANCE.in : free ? GLANCE.out : GLANCE.quit) * slow;
   r.w += (want - r.w) * (1 - Math.exp(-dt / tau));
-  if (want) aim(cat, r, dt, false);
-  if (!want && r.w < 1e-3) { r.w = 0; return; }
+  if (want && !dbl) aim(cat, r, dt, false);
+  if (!want && r.w < 1e-3) { r.w = 0; earsRest(cat, r); return; }
   const k = r.w * (reducedMotion ? GLANCE.soft : 1);
   // a hair of tilt with the look, as a curious cat's head does
   turnHeadInPlace(cat, parts.head, r.up * k, r.yaw * k, 0.05 * k * drift(ud.idleSeed ?? 0, SALTS.headRollDrift, 4.1, t));
+  if (r.prick && r.target) { // ears up and toward it, never flat: the double-take's own extra prick over a glance's
+    aimEars(cat, r.target.position, r.w);
+    const { earL, earR } = parts;
+    if (earL && earR) { earL.rotation.x -= DOUBLE.prick * r.w; earR.rotation.x -= DOUBLE.prick * r.w; }
+  }
   ud.greeting = !!want && r.friend && state === 'follow';
 }
