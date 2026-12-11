@@ -1,0 +1,34 @@
+{
+ "id": "story-docks",
+ "runs": [
+  {
+   "n": 1,
+   "date": "2026-12-11",
+   "result": "stuck",
+   "stuck": [
+    0
+   ],
+   "why": "",
+   "done": false,
+   "actions": 25,
+   "steps": [],
+   "barriers": [
+    {
+     "step": 0,
+     "kind": "find",
+     "meant": null,
+     "think": "Walk north to the pin.",
+     "see": "A bench, a house with an anchor, a sign 'Fresh Catch', pin ahead on map.",
+     "screen": "WORDS ON THE SCREEN:\n- 535\n- The Old Docks\n- ○ Sit in a box\n- Walk into a cardboard box and stop.\n- ○ Knock 3 things over — 0/3\n- ○ Play with a yarn ball\n- ←↑↓→/WASD move · Space jump · E do it · V meow · C photo · Esc pause\n- 🦘\n- 🌊\n- 👃\n- 🐱\n\nSOUNDS SINCE YOUR LAST TURN:\n- (none)",
+     "tries": "press e, hold w 3, hold w 1.2, turn right 80, hold w 1.5, turn left 60, hold w 1.1, press e, turn right 90, hold w 1.6",
+     "picture": "story-docks-step1.jpg",
+     "gate": [],
+     "holding": null,
+     "otherJob": null
+    }
+   ],
+   "pageErrors": [],
+   "error": null
+  }
+ ]
+}

@@ -1,0 +1,22 @@
+# story-docks: Where Does the Supper Go? (docks)
+
+## Run 1, 2026-12-11: stuck
+
+Job watched: `story-docks`. Player: claude-sonnet-5-5 with only the screen, its words and sound captions. The job was NOT finished.
+
+Player actions: 25. 
+
+### Steps
+
+| Step | What it asks | Result | Actions |
+|---|---|---|---|
+| 1 | Find the trouble: walk up to whoever needs help, so the job starts | not finished when the session ended | 25 |
+
+### Barriers
+
+#### Barrier 1: step 1, Find the trouble: walk up to whoever needs help, so the job starts
+- The player believed: Walk north to the pin.
+- The player saw: A bench, a house with an anchor, a sign 'Fresh Catch', pin ahead on map.
+- Last tries: press e, hold w 3, hold w 1.2, turn right 80, hold w 1.5, turn left 60, hold w 1.1, press e, turn right 90, hold w 1.6
+- The judge could not move the game past this step.
+- Picture: ![barrier 1](../pictures/story-docks-step1.jpg)
