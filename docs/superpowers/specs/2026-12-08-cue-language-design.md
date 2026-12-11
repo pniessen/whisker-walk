@@ -16,6 +16,15 @@ A child should learn each mark once, anywhere in the game, and trust it everywhe
 of each mark. *When* help fires (waiting, escalating, one voice at a time) is already set out in the strategy review
 (`docs/game-strategy-review-2026-12.md`, section 2.5); this page does not change it.
 
+## Limits (the owner, 2026-12-10: "a bit overwhelming")
+
+The marks help; they never fill the screen. These replace the sizes and distances below where they differ (code: `src/cuemarks.js`).
+
+- **Twinkle:** about the size of the thing under it (0.5 m), the same at any distance, with a gentle swell. At most **two** on screen, the
+  nearest to the cat and within 8 m; the current job's or story's own thing comes before a lying collectible.
+- **Call rings:** at most **one** set, the current step's caller first, faint and small, within 15 m, and none while a story card or popup is up.
+- **Far targets** keep only the map pin, and the Pillar when the help ladder asks.
+
 ## The rule (the owner, 2026-12-08)
 
 **Every story, job and errand gets the same level of cueing, with the same marks, in every area.** No system has its own
