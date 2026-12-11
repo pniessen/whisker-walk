@@ -673,9 +673,9 @@ const _tieM = new THREE.Matrix4();
 // For a caller that moves the head or torso after animateCat (the tests' yawed
 // torso; the den's loaf nap, dencats.js sleepyLoaf): the chest, then the neck
 // and its pieces, then the cape's clasp and front bands, refit to where they are now.
-/** @param {THREE.Object3D} cat @param {string | undefined} state */ export function refitNeck(cat, state) {
+/** @param {THREE.Object3D} cat @param {string | undefined} state */ export function refitNeck(cat, state, chest = true) {
   const { body, underside } = cat.userData.parts;
-  if (underside) keepChestUnderHead(body, underside);
+  if (underside && chest) keepChestUnderHead(body, underside); // chest false: it stays as the caller has it (a breath)
   fitNeckSkin(cat, state);
   fitNeck(cat, state);
   tieCape(cat, state);

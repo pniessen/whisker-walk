@@ -10,10 +10,11 @@
 //   * a weight shift: the legs lean a hair, as if the cat moved its weight;
 //   * a scratch (rare, sitting only; sitscratch.js): a hind paw up behind the ear, 4 to 6 strokes, 1.4 s in all;
 //   * a sneeze (rare, 25 s apart at least): eyes squeezed, a quick head dip and shake with
-//     the ears flat, a settle and a slow blink, about a second in all.
+//     the ears flat, a settle and a slow blink, about a second in all;
+//   * an air sniff (rare, her own cat only; airsniff.js): the chin up, the nose twitching, a slow look each way, 3.4 s.
 // Never the body's place, turn or scale, nor the head's place or scale (the player's bumping
-// and the people's touch read those: playermove.js, people/reach.js). Only the sneeze turns
-// the head, about its own box's middle (turn.js).
+// and the people's touch read those: playermove.js, people/reach.js). The sneeze, the scratch and
+// the air sniff turn the head, about its own box's middle (turn.js).
 //
 // Installed once at start-up (main.js: installIdleLife, its own small chunk):
 // until then, and in tests that pin a pose, animateCat is exactly as before.
@@ -41,6 +42,7 @@ import * as THREE from 'three';
 import { BLINK, setIdleLife } from './animator.js';
 import { turnHeadInPlace } from './turn.js';
 import { SCRATCH, sitScratch } from './sitscratch.js';
+import { airSniff, restNose } from './airsniff.js';
 import { SALTS as CH } from './salts.js'; // the channels' salts
 
 export const IDLE = Object.freeze({
@@ -55,10 +57,14 @@ export const IDLE = Object.freeze({
   // a window of `win` s starts anywhere in each slot of `every` s, and the sneeze is the window's first `dur` s:
   // two are never nearer than every - (win - dur) = 25 s apart
   sneeze: Object.freeze({ every: 50, win: 26, p: 0.5, dur: 1, wind: 0.25, snap: 0.12, settle: 0.65, dip: 0.2, shake: 0.09, ears: 0.5 }),
+  // the air sniff: it starts within the first `win` s of each slot of `every` s, so two are every - win = 126 s apart at least. up / upSit: the chin's lift standing / sitting (rad);
+  // yaw: the look each way; nose: how far the nose swells in a twitch
+  airSniff: Object.freeze({ every: 150, win: 24, dur: 3.4, p: 0.7, up: 0.45, upSit: 0.3, yaw: 0.12, nose: 0.35 }),
 });
 const SITS = new Set(['perch', 'requestPet']);
 // slotEvent's [shortest, longest] for the events of one fixed length, made once (not on every frame)
 const SCRATCH_DUR = [SCRATCH.dur, SCRATCH.dur], SNEEZE_WIN = [IDLE.sneeze.win, IDLE.sneeze.win];
+const SNIFF_SPAN = IDLE.airSniff.every - IDLE.airSniff.win, SNIFF_WIN = [SNIFF_SPAN, SNIFF_SPAN]; // so a start moves in the first win s of its slot, and two are SNIFF_SPAN apart at least
 
 // a 32-bit integer hash of the integers (a, b)
 /** @param {number} a @param {number} b */
@@ -149,6 +155,7 @@ function putBack(ud, parts) {
   parts.earR.rotation.x = b.xr; parts.earR.rotation.y = b.yr;
   const eyes = parts.head.userData.eyes;
   if (eyes) for (const p of eyes.pupils) p.position.copy(p.userData.lookRest);
+  restNose(ud);
   ud.idleMoved = false;
 }
 
@@ -190,9 +197,25 @@ export function idleLife(cat, state, t, moveSpeed, reducedMotion) {
   const look = ud.headLife?.w > 0.01 ? 0 : glance(parts.head.userData.eyes, seed, t, w); // not while her head looks at something (headlife.js)
   ears(ud, parts, seed, t, w, look);
   if (!(ud.headLife?.w > 0.01)) sneeze(cat, parts, seed, t, w); // nor while her head looks at something
+  sniffAir(cat, parts, seed, t, w, !standing); // it eases itself out when something comes up (airsniff.js)
   tail(parts.tailPivots, seed, t, w, standing);
   if (!standing && !(ud.headLife?.w > 0.01)) scratch(cat, seed, t, w); // nor while her head looks at something
   if (standing) for (const leg of parts.legs) leg.rotation.z += IDLE.shift.lean * w * drift(seed, CH.shift, IDLE.shift.every, t);
+}
+
+// The air sniff's slot. A sitting cat gives it up whole if a scratch falls anywhere in it (both turn the head): the
+// scratch is longer than the gaps between the moments asked.
+/** @param {THREE.Object3D} cat @param {Ud} parts @param {number} seed @param {number} t @param {number} w @param {boolean} sit */
+function sniffAir(cat, parts, seed, t, w, sit) {
+  if (!cat.userData.walkOf) return; // her own cat only
+  const A = IDLE.airSniff;
+  let u = slotEvent(seed, CH.airSniff, A.every, A.p, SNIFF_WIN, t);
+  const side = EV[0] < 0.5 ? -1 : 1, q = u * SNIFF_SPAN; // seconds into it (the span's first dur seconds hold it)
+  if (q >= A.dur) u = -1;
+  if (u >= 0 && sit) for (let at = 0; at <= 3; at++) {
+    if (slotEvent(seed, CH.scratch, SCRATCH.every, SCRATCH.p, SCRATCH_DUR, t - q + at * A.dur / 3) >= 0) u = -1;
+  }
+  airSniff(cat, parts, u < 0 ? -1 : q, side, t, w, sit, A);
 }
 
 /** @param {THREE.Object3D} cat @param {number} seed @param {number} t @param {number} w */

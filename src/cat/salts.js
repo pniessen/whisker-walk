@@ -20,11 +20,11 @@
 //   250, 251   round 9, tail tap
 //   260, 261   round 9, double-take
 //   270, 280   snow paws design (open PR), cold paw and shiver (a drift channel would be the next number up)
-//   271, 272   round 10 design (open PR), air sniff and lip-lick: 271 clashes with a drift channel for the cold paw
+//   272        round 10 design, lip-lick (its air sniff is built, on 320: 271 clashed with a drift channel for the cold paw)
 //   300, 301   round 8 as revised (open PR), sploot
 //   310, 311   round 8 as revised (open PR), paw-bat
 //   310        stair-descent design (open PR), the hop's coin: clashes with the paw-bat
-// No number named: round 3's sleep swivel and round 2's swim bob. They, and any new design, take one from 320 up.
+// No number named: round 3's sleep swivel and round 2's swim bob. They, and any new design, take one from 321 up.
 export const SALTS = Object.freeze({
   // idlelife.js
   breath: 11, blink: 23, earL: 37, earR: 41, glance: 53, curl: 67, root: 71, twitch: 83, shift: 97, rate: 101, sneeze: 109, scratch: 150,
@@ -34,4 +34,6 @@ export const SALTS = Object.freeze({
   tailSwish: 211, tailFlick: 212,
   // headlife.js: the glance at something, and the drift of the head's roll in it
   headGlance: 227, headRollDrift: 228,
+  // airsniff.js (slotted in idlelife.js)
+  airSniff: 320,
 });
