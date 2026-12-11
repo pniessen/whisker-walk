@@ -1,0 +1,34 @@
+{
+ "id": "fair-errand-sniff",
+ "runs": [
+  {
+   "n": 1,
+   "date": "2026-12-11",
+   "result": "stuck",
+   "stuck": [
+    0
+   ],
+   "why": "",
+   "done": false,
+   "actions": 40,
+   "steps": [],
+   "barriers": [
+    {
+     "step": 0,
+     "kind": "find",
+     "meant": null,
+     "think": "Walk to the pin.",
+     "see": "Now facing the pin.",
+     "screen": "WORDS ON THE SCREEN:\n- 610\n- The Fairground\n- ○ Play with a yarn ball\n- The yarn ball is by the prize stall. Bat it 4 times.\n- ○ Dig up a treasure\n- ✓ Spot 4 animals — 4/4\n- ←↑↓→/WASD move · Space jump · E do it · V meow · C photo · Esc pause\n- 🦘\n- 🌊\n- 👃\n- 🐱\n\nSOUNDS SINCE YOUR LAST TURN:\n- wind rushing past",
+     "tries": "press e, turn right 105, hold w 2.5, turn right 125, hold w 3.5, press e, turn right 165, hold w 2, turn left 135, hold w 2",
+     "picture": "fair-errand-sniff-step1.jpg",
+     "gate": [],
+     "holding": null,
+     "otherJob": null
+    }
+   ],
+   "pageErrors": [],
+   "error": null
+  }
+ ]
+}
