@@ -178,6 +178,67 @@
    ],
    "pageErrors": [],
    "error": null
+  },
+  {
+   "n": 4,
+   "date": "2026-12-11",
+   "wish": "the strange smell on the path",
+   "result": "stuck",
+   "stuck": [
+    2
+   ],
+   "why": "",
+   "done": true,
+   "actions": 56,
+   "steps": [
+    {
+     "step": 0,
+     "kind": "find",
+     "result": "unaided",
+     "actions": 7
+    },
+    {
+     "step": 1,
+     "kind": "listen",
+     "result": "unaided",
+     "actions": 1
+    },
+    {
+     "step": 2,
+     "kind": "listen",
+     "result": "blocked",
+     "actions": 25
+    },
+    {
+     "step": 3,
+     "kind": "sneak",
+     "result": "unaided",
+     "actions": 5
+    },
+    {
+     "step": 4,
+     "kind": "search",
+     "result": "confused",
+     "actions": 17
+    }
+   ],
+   "barriers": [
+    {
+     "step": 2,
+     "kind": "listen",
+     "meant": "Stand still to sniff. Follow the purple paw prints.",
+     "think": "I am facing east. The pin is north, to my left.",
+     "see": "Grass and hedge. The yellow pin is north on the map.",
+     "screen": "WORDS ON THE SCREEN:\n- 500\n- The Woods\n- Something smells strange on the north path, and a cat is bristling.\n- Stand still to sniff. Follow the purple paw prints.\n- 👃\n- ○\n- ○\n- ○\n- ←↑↓→/WASD move · Space jump · E do it · V meow · C photo · Esc pause\n- 🦘\n- 🌊\n- 👃\n- 🐱\n\nSOUNDS SINCE YOUR LAST TURN:\n- (none)",
+     "tries": "wait 3, turn right 12, hold w 1.8, turn right 20, hold w 1.5, wait 2.5, turn left 120, turn left 60, hold w 3, turn left 100",
+     "picture": "woods-border-step3-wish.jpg",
+     "gate": [],
+     "holding": null,
+     "otherJob": null
+    }
+   ],
+   "pageErrors": [],
+   "error": null
   }
  ]
 }
