@@ -1,0 +1,23 @@
+# lighthouse-errand-hop: errand: hop (lighthouse)
+
+## Run 1, 2026-12-11: stuck
+
+Job watched: `lighthouse-errand-hop`. Player: claude-sonnet-5-5 with only the screen, its words and sound captions. The job was NOT finished.
+
+Player actions: 40. 
+
+### Steps
+
+| Step | What it asks | Result | Actions |
+|---|---|---|---|
+| 1 | Find the trouble: walk up to whoever needs help, so the job starts | not finished when the session ended | 40 |
+
+### Barriers
+
+#### Barrier 1: step 1, Find the trouble: walk up to whoever needs help, so the job starts
+- The player believed: Keep climbing to the top.
+- The player saw: I'm climbing the stairs, kitten behind me. A cat calls to my right.
+- Last tries: press v, press e, turn right 180, hold w 2.5, turn left 22, hold w 2, turn right 115, hold d 0.25, hold w 3, hold w 4
+- The game was holding another job at the time (one job at a time): lighthouse-kitten
+- The judge could not move the game past this step.
+- Picture: ![barrier 1](../pictures/lighthouse-errand-hop-step1.jpg)
