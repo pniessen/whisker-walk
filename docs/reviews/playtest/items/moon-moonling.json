@@ -1,0 +1,59 @@
+{
+ "id": "moon-moonling",
+ "runs": [
+  {
+   "n": 1,
+   "date": "2026-12-11",
+   "result": "stuck",
+   "stuck": [
+    0
+   ],
+   "why": "",
+   "done": true,
+   "actions": 54,
+   "steps": [
+    {
+     "step": 0,
+     "kind": "find",
+     "result": "blocked",
+     "actions": 25
+    },
+    {
+     "step": 1,
+     "kind": "listen",
+     "result": "unaided",
+     "actions": 8
+    },
+    {
+     "step": 2,
+     "kind": "reach",
+     "result": "unaided",
+     "actions": 6
+    },
+    {
+     "step": 3,
+     "kind": "lead",
+     "result": "unaided",
+     "actions": 11
+    }
+   ],
+   "barriers": [
+    {
+     "step": 0,
+     "kind": "find",
+     "meant": null,
+     "think": "That white lane is the hop lane. I should jump far there.",
+     "see": "A white lane with posts on the right, a \"— m\" sign, and a red ring ahead.",
+     "screen": "WORDS ON THE SCREEN:\n- 565\n- The Moon\n- Meow to call Pip. A gold ring shows the way.\n- ←↑↓→/WASD move · Space jump · E do it · V meow · C photo · Esc pause\n- 🦘\n- 🌊\n- 👃\n- 🐱\n- Jump farther than your best on the hop lane, about 15 m ahead.\n- Pip wants a big jump\n\nSOUNDS SINCE YOUR LAST TURN:\n- a chime",
+     "tries": "hold d+w 3, hold w 4, turn left 110, hold w+d 2, press space, turn right 90, hold w 4, turn left 90, hold w 2.5, turn right 60",
+     "picture": "moon-moonling-step1.jpg",
+     "gate": [],
+     "holding": null,
+     "otherJob": null
+    }
+   ],
+   "pageErrors": [],
+   "error": null
+  }
+ ]
+}
