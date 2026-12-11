@@ -239,6 +239,51 @@
    ],
    "pageErrors": [],
    "error": null
+  },
+  {
+   "n": 5,
+   "date": "2026-12-11",
+   "wish": "the juggler's pins",
+   "result": "passed",
+   "stuck": [],
+   "why": "",
+   "done": true,
+   "actions": 48,
+   "steps": [
+    {
+     "step": 0,
+     "kind": "find",
+     "result": "unaided",
+     "actions": 1
+    },
+    {
+     "step": 1,
+     "kind": "listen",
+     "result": "unaided",
+     "actions": 0
+    },
+    {
+     "step": 2,
+     "kind": "search",
+     "result": "confused",
+     "actions": 19
+    },
+    {
+     "step": 3,
+     "kind": "reach",
+     "result": "confused",
+     "actions": 15
+    },
+    {
+     "step": 4,
+     "kind": "carry",
+     "result": "unaided",
+     "actions": 12
+    }
+   ],
+   "barriers": [],
+   "pageErrors": [],
+   "error": null
   }
  ]
 }

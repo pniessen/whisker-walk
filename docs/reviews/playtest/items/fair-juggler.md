@@ -104,3 +104,25 @@ Player actions: 64.
 - The player saw: I'm inside the door. The lowest step is just ahead on the right.
 - Last tries: hold d 1.3, turn left 50, turn right 17, hold w 1.3, turn right 22, hold w 1, hold d 2, turn left 65, hold w 0.8, hold w+d 0.6
 - Picture: ![barrier 2](../pictures/fair-juggler-step4-wish.jpg)
+
+## Run 5, 2026-12-11: passed
+
+Job watched: `fair-juggler`. Player: claude-sonnet-5-5 with only the screen, its words and sound captions. The job was finished (blocked steps were moved on by the judge).
+
+The player's wish: “the juggler's pins”.
+
+Player actions: 48. 
+
+### Steps
+
+| Step | What it asks | Result | Actions |
+|---|---|---|---|
+| 1 | Find the trouble: walk up to whoever needs help, so the job starts | done unaided | 1 |
+| 2 | Go to the one who is calling or showing something. Meant: “Go to the shiny thing in the grass.” | done unaided | skipped over |
+| 3 | search. Meant: “Walk to both glittering pins in the grass.” | done after confusion | 19 |
+| 4 | Get up to it. Meant: “Climb the tower to the last pin. {Act} to climb.” | done after confusion | 15 |
+| 5 | Pick the thing up, or take it where it belongs. Meant: “{Act} to pick up the pin. Take it to the juggler.” | done unaided | 12 |
+
+### Barriers
+
+None.
