@@ -81,3 +81,21 @@ Player actions: 48.
 ### Barriers
 
 None.
+
+## Run 5, 2026-12-11: stuck (the player stopped after 19 actions)
+
+Job watched: `lighthouse-errand-sniff`. Player: claude-sonnet-5-5 with only the screen, its words and sound captions. The job was NOT finished.
+
+The player's wish: “Sniff it out”.
+
+Player actions: 19. 
+
+### Steps
+
+| Step | What it asks | Result | Actions |
+|---|---|---|---|
+| 1 | Find the trouble: walk up to whoever needs help, so the job starts | not finished when the session ended | 19 |
+
+### Barriers
+
+None.
