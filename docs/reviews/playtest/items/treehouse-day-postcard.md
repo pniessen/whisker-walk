@@ -62,3 +62,26 @@ Player actions: 40.
 - Last tries: hold d 1, press e, hold w+d 2, turn right 150, hold w 1.3, hold s+d 0.6, hold a 1.2, hold a 1, hold w+a 1, hold w 1.5
 - The judge could not move the game past this step.
 - Picture: ![barrier 1](../pictures/treehouse-day-postcard-step1.jpg)
+
+## Run 4, 2026-12-11: stuck
+
+Job watched: `treehouse-day-postcard`. Player: claude-sonnet-5-5 with only the screen, its words and sound captions. The job was NOT finished.
+
+The player's wish: “the postcard”.
+
+Player actions: 60. 
+
+### Steps
+
+| Step | What it asks | Result | Actions |
+|---|---|---|---|
+| 1 | Find the trouble: walk up to whoever needs help, so the job starts | not finished when the session ended | 60 |
+
+### Barriers
+
+#### Barrier 1: step 1, Find the trouble: walk up to whoever needs help, so the job starts
+- The player believed: I should turn around so I can see what's behind.
+- The player saw: Cat can't walk toward me.
+- Last tries: hold d 4, hold s+d 4, hold d 1.5, hold s 4, hold s+d 2.5, hold a 0.6, hold s 3, hold d 2.5, hold s 4, turn right 180
+- The judge could not move the game past this step.
+- Picture: ![barrier 1](../pictures/treehouse-day-postcard-step1-wish.jpg)
