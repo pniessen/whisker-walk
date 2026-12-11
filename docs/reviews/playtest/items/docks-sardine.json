@@ -1,0 +1,65 @@
+{
+ "id": "docks-sardine",
+ "runs": [
+  {
+   "n": 1,
+   "date": "2026-12-11",
+   "result": "stuck",
+   "stuck": [
+    0
+   ],
+   "why": "",
+   "done": true,
+   "actions": 81,
+   "steps": [
+    {
+     "step": 0,
+     "kind": "find",
+     "result": "blocked",
+     "actions": 25
+    },
+    {
+     "step": 1,
+     "kind": "listen",
+     "result": "confused",
+     "actions": 24
+    },
+    {
+     "step": 2,
+     "kind": "sneak",
+     "result": "unaided",
+     "actions": 9
+    },
+    {
+     "step": 3,
+     "kind": "carry",
+     "result": "unaided",
+     "actions": 1
+    },
+    {
+     "step": 4,
+     "kind": "carry",
+     "result": "confused",
+     "actions": 18
+    }
+   ],
+   "barriers": [
+    {
+     "step": 0,
+     "kind": "find",
+     "meant": null,
+     "think": "I like it, so wear it.",
+     "see": "You found an Anchor Charm! Wear it / Later.",
+     "screen": "WORDS ON THE SCREEN:\n- 530\n- The Old Docks\n- ○ Get a head scratch\n- Find a person. Press E.\n- ○ Take 2 photos — 0/2\n- ○ Visit 2 special places — 0/2\n- 👕\n- It's yours to keep! Change clothes in Dress up.\n- E — paw it over\n- ←↑↓→/WASD move · Space jump · E do it · V meow · C photo · Esc pause\n- 🦘\n- 🌊\n- 👃\n- 🐱\n\nSOUNDS SINCE YOUR LAST TURN:\n- (none)",
+     "tries": "hold w 2, turn left 75, press e, press c, click click to snap, click 📷 click to snap · C to lower, press c, turn left 20, hold w 1.3, click Wear it",
+     "picture": "docks-sardine-step1.jpg",
+     "gate": [],
+     "holding": null,
+     "otherJob": null
+    }
+   ],
+   "pageErrors": [],
+   "error": null
+  }
+ ]
+}
