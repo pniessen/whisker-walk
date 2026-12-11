@@ -1,0 +1,27 @@
+# snowville-ginger: ginger (snowville)
+
+## Run 1, 2026-12-11: stuck
+
+Job watched: `snowville-ginger`. Player: claude-sonnet-5-5 with only the screen, its words and sound captions. The job was finished (blocked steps were moved on by the judge).
+
+Player actions: 76. 
+
+### Steps
+
+| Step | What it asks | Result | Actions |
+|---|---|---|---|
+| 1 | Find the trouble: walk up to whoever needs help, so the job starts | done after confusion | 14 |
+| 2 | Go to the one who is calling or showing something. Meant: “Go to the robin on the lamp post.” | **BLOCKED** | 25 |
+| 3 | Follow it to where it goes. Meant: “Follow the robin to the gate court.” | done after confusion | 16 |
+| 4 | Creep past without being seen. Meant: “Creep to the gingerbread while the fox looks away.” | done unaided | 12 |
+| 5 | Pick the thing up, or take it where it belongs. Meant: “Go to the gingerbread and {act} to pick it up.” | done unaided | 1 |
+| 6 | Pick the thing up, or take it where it belongs. Meant: “Carry the gingerbread back to the baker.” | done unaided | 4 |
+
+### Barriers
+
+#### Barrier 1: step 2, Go to the one who is calling or showing something
+- The game means the child to think: “Go to the robin on the lamp post.”
+- The player believed: That must be the right robin.
+- The player saw: A small robin sits on a lamp post at the back right, near a cottage!
+- Last tries: hold w+a 1, hold a 1.1, turn right 120, hold w 1.3, hold w+d 1.6, hold w+d 1.5, turn right 180, hold w 2.5, turn right 100, hold w+d 2
+- Picture: ![barrier 1](../pictures/snowville-ginger-step2.jpg)
