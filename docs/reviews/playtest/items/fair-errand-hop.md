@@ -1,0 +1,23 @@
+# fair-errand-hop: errand: hop (fair)
+
+## Run 1, 2026-12-11: stuck
+
+Job watched: `fair-errand-hop`. Player: claude-sonnet-5-5 with only the screen, its words and sound captions. The job was NOT finished.
+
+Player actions: 40. 
+
+### Steps
+
+| Step | What it asks | Result | Actions |
+|---|---|---|---|
+| 1 | Find the trouble: walk up to whoever needs help, so the job starts | not finished when the session ended | 40 |
+
+### Barriers
+
+#### Barrier 1: step 1, Find the trouble: walk up to whoever needs help, so the job starts
+- The player believed: Go touch it.
+- The player saw: Star ahead.
+- Last tries: turn left 90, hold w 4, turn left 60, turn left 60, hold w 3, turn left 25, hold w 1.2, press e, turn right 35, hold w 1.2
+- The game was holding another job at the time (one job at a time): story-fair
+- The judge could not move the game past this step.
+- Picture: ![barrier 1](../pictures/fair-errand-hop-step1.jpg)
