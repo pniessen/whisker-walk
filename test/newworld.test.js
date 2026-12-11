@@ -171,8 +171,8 @@ describe('scripts/newworld.mjs --promote: refusals', () => {
     expect(run({ map: `120,${PLACE_R - 1}` })).toThrow(`keep it ${PLACE_R} inside`);
   });
   it('the generator keeps a reserved id\'s walk count in its row, and asks for no gap there', () => {
-    const made = generate({ id: 'lakefen', name: 'Lake Fen' }, read, exists);
-    expect(JSON.parse(made.edits['features/worlds.json']).worlds.find((/** @type {{ id: string }} */ r) => r.id === 'lakefen')).toMatchObject({ walksKey: 'lakefen' });
-    expect(made.edits['test/worldmanifest.test.js']).not.toContain("walks: DEVSWITCH('lakefen')");
+    const made = generate({ id: 'savanna', name: 'Savanna' }, read, exists);
+    expect(JSON.parse(made.edits['features/worlds.json']).worlds.find((/** @type {{ id: string }} */ r) => r.id === 'savanna')).toMatchObject({ walksKey: 'savanna' });
+    expect(made.edits['test/worldmanifest.test.js']).not.toContain("walks: DEVSWITCH('savanna')");
   });
 });
