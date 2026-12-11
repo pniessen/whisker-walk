@@ -60,6 +60,35 @@
    ],
    "pageErrors": [],
    "error": null
+  },
+  {
+   "n": 3,
+   "date": "2026-12-11",
+   "result": "stuck",
+   "stuck": [
+    0
+   ],
+   "why": "",
+   "done": false,
+   "actions": 40,
+   "steps": [],
+   "barriers": [
+    {
+     "step": 0,
+     "kind": "find",
+     "meant": null,
+     "think": "Paw prints lead on; boxes to sit in too.",
+     "see": "Stacks of boxes left and right of a hedge, paw prints ahead, a sparkle on the left.",
+     "screen": "WORDS ON THE SCREEN:\n- 626\n- The Fairground\n- ○ Dig up a treasure\n- Stand still to sniff. Follow the paw prints. Dig!\n- ○ Play with a yarn ball\n- ○ Sit in a box\n- 🏠\n- Press Esc when you want to go home.\n- ←↑↓→/WASD move · Space jump · E do it · V meow · C photo · Esc pause\n- 🦘\n- 🌊\n- 👃\n- 🐱\n\nSOUNDS SINCE YOUR LAST TURN:\n- wind rushing past\n- a hen clucks",
+     "tries": "hold w 3, hold w+a 1, hold a 0.8, hold d+s 0.8, press space, hold w 4, turn right 40, hold w 4, hold w 3.5, hold w 1.8",
+     "picture": "fair-errand-hop-step1.jpg",
+     "gate": [],
+     "holding": null,
+     "otherJob": null
+    }
+   ],
+   "pageErrors": [],
+   "error": null
   }
  ]
 }
