@@ -15,7 +15,7 @@ Status: on | off | flag (off by default, behind a switch; ios/android have no ad
 | android | 0 | 28 | 0 |
 | board | 0 | 28 | 0 |
 | family | 0 | 30 | 0 |
-| swift | 45 | 0 | 4 |
+| swift | 46 | 0 | 4 |
 
 ## All entries
 
@@ -38,6 +38,7 @@ Status: on | off | flag (off by default, behind a switch; ios/android have no ad
 | world-hollow | ?hollow (off; ?hollow=1 starts a solo walk there (a dev switch, not in the menu)) | flag | flag | flag | flag | flag | missing |
 | place-snowville | ?snowville (on; ?snowville=0 turns it off) | on | on | on | on | on | on |
 | place-jungle | ?jungle (on; ?jungle=0 turns it off) | on | on | on | on | on | on |
+| jungle-swing |  (on) | on | on | on | on | on | missing |
 | place-docks |  | on | on | on | on | on | on |
 | place-woods |  | on | on | on | on | on | on |
 | place-river |  | on | on | on | on | on | on |
