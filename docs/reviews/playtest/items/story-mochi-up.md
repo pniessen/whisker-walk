@@ -21,3 +21,25 @@ Player actions: 31.
 - Last tries: hold w+a 0.9, hold w 0.6, hold w 1, hold a 0.4, hold w 0.8, press e, press e, press space, hold w 0.8, turn right 150
 - The judge could not move the game past this step.
 - Picture: ![barrier 1](../pictures/story-mochi-up-step2.jpg)
+
+## Run 2, 2026-12-11: stuck
+
+Job watched: `story-mochi-up`. Player: claude-sonnet-5-5 with only the screen, its words and sound captions. The job was NOT finished.
+
+Player actions: 29. 
+
+### Steps
+
+| Step | What it asks | Result | Actions |
+|---|---|---|---|
+| 1 | Find the trouble: walk up to whoever needs help, so the job starts | done unaided | 4 |
+| 2 | The story's next step | not finished when the session ended | 25 |
+
+### Barriers
+
+#### Barrier 1: step 2, The story's next step
+- The player believed: Third hello.
+- The player saw: The cat is ahead, a bit right.
+- Last tries: turn right 150, turn right 35, hold w 2, hold w+d 0.8, press e, hold w 3, turn right 35, hold w 1.5, hold w 2.5, hold w+d 0.6
+- The judge could not move the game past this step.
+- Picture: ![barrier 1](../pictures/story-mochi-up-step2.jpg)
