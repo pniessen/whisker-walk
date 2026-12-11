@@ -2,7 +2,7 @@
 // Standing, greeting a cat within BUNT.range, once in a glance at its middle her head slides forward and presses
 // (a small push at 4 Hz), eyes half shut, tipped and rolled a little to the friend's side, then draws back. The tail
 // keeps its greeting (cat/taillife.js reads userData.greeting, untouched). Cats only: villagers count as friends for
-// the glance (cat/headlife.js) but get no bunt.
+// the glance (cat/headlife.js) but get no bunt. None starts while the curious tilt plays (cat/headtilt.js): the rolls would add.
 //
 // Only the head and the lids (animator.js lids' seam, userData.lidLift) are written, over the pose, so nothing piles up
 // from frame to frame. The cat's place, heading and collision never change: while the head is out, userData.drawnShift
@@ -12,6 +12,7 @@ import * as THREE from 'three';
 import { turnHeadInPlace } from './turn.js';
 import { slotEvent, slotIndex, rnd } from './idlelife.js';
 import { GLANCE } from './headlife.js';
+import { TILT } from './headtilt.js';
 import { SALTS } from './salts.js';
 
 export const BUNT = Object.freeze({
@@ -82,7 +83,7 @@ export function headBunt(cat, state, t, reducedMotion) {
 /** @param {THREE.Object3D} cat @param {BuntRecord} r @param {import('./headlife.js').HeadRecord} h @param {number} t */
 function arm(cat, r, h, t) {
   const ud = cat.userData;
-  if (!ud.greeting || r.held < BUNT.hold) return;
+  if (!ud.greeting || r.held < BUNT.hold || t - h.tiltAt < TILT.other + TILT.easeSoft) return;
   const seed = ud.idleSeed ?? 0;
   const u = slotEvent(seed, SALTS.headGlance, GLANCE.every, GLANCE.p, /** @type {number[]} */ (GLANCE.dur), t);
   if (!(u >= BUNT.from && u <= BUNT.to)) return;
