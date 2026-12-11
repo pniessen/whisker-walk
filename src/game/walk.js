@@ -29,7 +29,7 @@ import { activeHolidays } from '../holidays.js'; import { monthlyEvent } from '.
 import { BufferGeometry, BufferAttribute, BoxGeometry, ConeGeometry, CylinderGeometry, OctahedronGeometry, TorusGeometry, Mesh, MeshStandardMaterial, MeshBasicMaterial, Group } from 'three';
 // the classes the holiday decor chunk draws with (it imports no three.js itself: see world/holidaydecor.js)
 const DECOR_THREE = [BufferGeometry, BufferAttribute, BoxGeometry, ConeGeometry, CylinderGeometry, OctahedronGeometry, TorusGeometry, Mesh, MeshStandardMaterial, MeshBasicMaterial, Group];
-import { moonShortcut } from '../moonflag.js';
+import { moonShortcut } from '../moonflag.js'; import { skyreachShortcut, skyreachArrive } from '../skyreachflag.js';
 import { reefShortcut } from '../reefflag.js';
 import { pauseSoundOf } from './pausebits.js';
 import { pauseCardFor, startStoryCard, bankedLines, guideSummaryLines } from './walkcards.js';
@@ -38,7 +38,7 @@ import { crystalShortcut, crystalDeepOn } from '../crystalflag.js';
 import { startTrials } from './trialhook.js';
 import { startPlaceStory, withPlaceStory } from '../placestory/hook.js';
 import { snowvilleShortcut } from '../snowvilleflag.js';
-import { jungleShortcut } from '../jungleflag.js';
+import { jungleShortcut } from '../jungleflag.js'; import { devWorldShortcut } from '../devworlds.js';
 import { placePace } from '../placephysics.js';
 import { birthdayDue, BDAY_AREA, birthdayCatName, noteCandlesBlown, bdayCountsWalk } from '../birthday.js';
 import { clearSpot } from '../world/spots.js';
@@ -63,24 +63,15 @@ import { pickOnCrossing, viaPlan, walkOnMove, GATE_MOMENT_MS, gateMomentHtml, ne
 import { placeName, effectiveArea } from '../edition.js';
 import { homeWelcome } from '../clanhomes.js';
 import { phrase } from '../clanphrases.js';
-import { newWalkSeed, newClearSeed, resumeWelcome } from './walkresume.js';
+import { newWalkSeed, newClearSeed, resumeWelcome, walkEarned } from './walkresume.js';
 import { lessonFor } from './guidewalk.js';
 import { setTextureTier } from '../render/textures.js';
 import { setCrowdStride } from '../cat/stride.js';
 import { createSun, SUN_BIAS, assignShadowCasters, trimShadowCasters } from '../render/rig.js';
-import { createShadowFit, createNoShadows } from '../render/shadowfit.js';
 import { note, crumb } from '../diagnostics.js';
-import { createWalkTeardown } from './walkend.js';
-import { finishStart } from './walkstart.js';
-import { setupEncounters } from './walkencounters.js';
-import { buildSession } from './walksession.js';
 import { setupAreaLive } from './walkareas.js';
-import { setupProps, setupGiftsAndDen } from './walkprops.js';
-import { setupCast } from './walkcast.js';
 import { buildPlace } from './walkbuild.js';
-import { setupSelf } from './walkself.js';
-import { setupLook } from './walklook.js';
-import { spawnGhosts as spawnGhostsFor } from './walkghosts.js';
+import { buildSession } from './walksession.js'; // in start-up on purpose: its water surfaces are drawn by places that are at their size ceilings
 import { mulberry32 } from '../rng.js';
 import { GOLD_PHASE_SALT, ownStream, NO_GOLD_MICE } from './walkconsts.js';
 import { unlockedSkills, skillShown } from '../skills.js'; import { bus } from '../events.js';
@@ -225,8 +216,10 @@ export function createWalkLifecycle({
   });
 
   // Set by startWalk from the place's pack (game/walkextras.js); every use is inside a walk.
-  let createWaterDressing, createContactShadows, createClouds, createStripTiles, createPawPrints, createPlayerMarks, buildMapLayer, createMinimap, createGreetCue, createTraversalLive, NO_TRAVERSAL, traversalEventEffects, traversalTally, createHomeCats, addGatewayDressing, NO_GATES, createSplash, createPartyBalloons, createPushThroughs, createKnockables, createTippables, createToy, buildYarnBall, createFx, createScent, startGrowthWatch, growthCardHtml;
+  let createWaterDressing, createContactShadows, createClouds, createStripTiles, createPawPrints, createPlayerMarks, buildMapLayer, createMinimap, createGreetCue, createTraversalLive, NO_TRAVERSAL, traversalEventEffects, traversalTally, createHomeCats, addGatewayDressing, NO_GATES, createSplash, createPartyBalloons, createPushThroughs, createKnockables, createTippables, createToy, buildYarnBall, createFx, createScent, createCueCollectibles, startGrowthWatch, growthCardHtml;
   let rollWeather, createWeather, rainPuddleSpots, rollGhosts, createGhosts, createYardDog, kittenPlan, createKittenEncounter, raceCourse, createRace, createClanFight, setupPatrolFights, createFightUi, dressGround, setupGoalsAndLife, setupCritters, wireChat, setupRival, setupIntruders; // (the last six are startWalk's own blocks: game/walkscenery.js, walksocial.js, walkrival.js)
+  let /** @type {typeof import('./walkself.js').setupSelf} */ setupSelf, /** @type {typeof import('./walklook.js').setupLook} */ setupLook, /** @type {typeof import('./walkcast.js').setupCast} */ setupCast, /** @type {typeof import('./walkprops.js').setupGiftsAndDen} */ setupGiftsAndDen, /** @type {typeof import('./walkprops.js').setupProps} */ setupProps, /** @type {typeof import('./walkencounters.js').setupEncounters} */ setupEncounters, /** @type {typeof import('./walkstart.js').finishStart} */ finishStart, /** @type {typeof import('./walkend.js').createWalkTeardown} */ createWalkTeardown, /** @type {typeof import('./walkghosts.js').spawnGhosts} */ spawnGhostsFor, /** @type {typeof import('../render/shadowfit.js').createShadowFit} */ createShadowFit, /** @type {typeof import('../render/shadowfit.js').createNoShadows} */ createNoShadows; // (more of startWalk's blocks and the teardown: game/walkcore.js)
+  let /** @type {ReturnType<typeof import('./walkend.js').createWalkTeardown>['freeWalk']} */ freeWalk, /** @type {ReturnType<typeof import('./walkend.js').createWalkTeardown>['takeBirthdayPhoto']} */ takeBirthdayPhoto; // (game/walkend.js): made by the first walk's start, so every use comes after it
   // spawnGhosts (game/walkghosts.js) reads the cloud, the player id, the session store, the block list and the pack's ghost factories as they stand when it runs.
   const spawnGhosts = (mySession) => spawnGhostsFor({ getCloud, pid, sessionStore, blockList, rollGhosts, createGhosts }, mySession);
 
@@ -262,9 +255,9 @@ export function createWalkLifecycle({
     // ?lighthouse=1: a solo Lighthouse Point walk, either edition, never in a room (Lighthouse milestone 1).
     if (lighthouseOn() && !getPendingRoom()) return startWalkWhenReady({ duskMode, areaOverride: 'lighthouse' });
     if (greenhouseShortcut() && !getPendingRoom()) return startWalkWhenReady({ duskMode, areaOverride: 'greenhouse' });
-    if (moonShortcut() && !getPendingRoom()) return startWalkWhenReady({ duskMode, areaOverride: 'moon' }); // ?moon=1: a solo walk on the Moon
+    if (moonShortcut() && !getPendingRoom()) return startWalkWhenReady({ duskMode, areaOverride: 'moon' }); if (skyreachShortcut() && !getPendingRoom()) return startWalkWhenReady({ duskMode, areaOverride: 'skyreach', arrive: skyreachArrive() }); // ?moon=1: a solo walk on the Moon; ?skyreach=1 (=b for ledge B): the glide prototype's two islands (off otherwise)
     if (crystalShortcut() && !getPendingRoom()) return startWalkWhenReady({ duskMode, areaOverride: 'crystal' }); // ?crystal=1: a solo walk in the Crystal Cave
-    if (snowvilleShortcut() && !getPendingRoom()) return startWalkWhenReady({ duskMode, areaOverride: 'snowville' }); // ?snowville=1: a solo walk in Snowville
+    const devWorld = getPendingRoom() ? null : devWorldShortcut(); if (devWorld) return startWalkWhenReady({ duskMode, areaOverride: devWorld }); if (snowvilleShortcut() && !getPendingRoom()) return startWalkWhenReady({ duskMode, areaOverride: 'snowville' }); // ?snowville=1: a solo walk in Snowville; ?hollow=1 and the other dev-switch worlds (src/devworlds.js)
     if (jungleShortcut() && !getPendingRoom()) return startWalkWhenReady({ duskMode, areaOverride: 'jungle' }); // ?jungle=1: a solo walk in the Jungle lodge
     if (reefShortcut() && !getPendingRoom()) return startWalkWhenReady({ duskMode, areaOverride: 'reef' }); // ?reef=1: a solo walk under the sea
     // Her birthday (src/birthday.js): while the Gathering waits, a solo
@@ -332,7 +325,7 @@ export function createWalkLifecycle({
   let decorMod = /** @type {typeof import('../world/holidayfinds.js') | null} */ (null), decorDressed = /** @type {ReturnType<typeof import('../world/holidayfinds.js').dress>} */ (null); // decorDressed: this walk's dressed place, for setLit
   let decorLoad = /** @type {Promise<void> | null} */ (null);
   function loadHolidayDecor() {
-    if (decorMod || (!monthlyEvent() && (!/^(auto|christmas|hanukkah)$/.test(settings.get('holidayDecor')) || !activeHolidays().length))) return null;
+    if (decorMod || (!monthlyEvent() && ((settings.get('holidayDecor') ?? 'off') === 'off' || !activeHolidays().length))) return null;
     decorLoad ??= import('../world/holidayfinds.js').then((m) => { m.bind(DECOR_THREE); decorMod = m; }, () => { decorLoad = null; });
     return decorLoad;
   }
@@ -420,7 +413,7 @@ export function createWalkLifecycle({
     const { createFarmAnimals, createFairLive, createFairShow, createMarketLive, createPeopleKit, lodNearFor } = pack.life;
     // Weather, ghosts, the yard dog, the kitten and the race come beside the place (game/walkextras.js).
     ({ rollWeather, createWeather, rainPuddleSpots, rollGhosts, createGhosts, createYardDog, kittenPlan, createKittenEncounter, raceCourse, createRace, startGrowthWatch, growthCardHtml } = pack.life.walk);
-    ({ createWaterDressing, createContactShadows, createClouds, createStripTiles, createPawPrints, createPlayerMarks, buildMapLayer, createMinimap, createGreetCue, createTraversalLive, NO_TRAVERSAL, traversalEventEffects, traversalTally, createHomeCats, addGatewayDressing, NO_GATES, createSplash, createPartyBalloons, createPushThroughs, createKnockables, createTippables, createToy, buildYarnBall, createFx, createScent, createClanFight, setupPatrolFights, createFightUi, dressGround, setupGoalsAndLife, setupCritters, wireChat, setupRival, setupIntruders } = pack.life.walk);
+    ({ createWaterDressing, createContactShadows, createClouds, createStripTiles, createPawPrints, createPlayerMarks, buildMapLayer, createMinimap, createGreetCue, createTraversalLive, NO_TRAVERSAL, traversalEventEffects, traversalTally, createHomeCats, addGatewayDressing, NO_GATES, createSplash, createPartyBalloons, createPushThroughs, createKnockables, createTippables, createToy, buildYarnBall, createFx, createScent, createCueCollectibles, createClanFight, setupPatrolFights, createFightUi, dressGround, setupGoalsAndLife, setupCritters, wireChat, setupRival, setupIntruders } = pack.life.walk); ({ setupSelf, setupLook, setupCast, setupGiftsAndDen, setupProps, setupEncounters, finishStart, createWalkTeardown, spawnGhostsFor, createShadowFit, createNoShadows } = pack.life.walk); if (!freeWalk) ({ freeWalk, takeBirthdayPhoto } = createWalkTeardown({ renderer, camera, composerRig, player, hud, touchUI, audio, music, album, denShop, sessionStore, clearPendingRoom }));
     // A visit prize held for the tap (styles A and C) goes on FIRST, before
     // anything below reads state.equipped (the avatar, the collar/crown
     // perks). Style C never dims and A lets go after its reveal, so Start,
@@ -510,7 +503,7 @@ export function createWalkLifecycle({
     // (den.build(scene, { placed })) and a stack of walk-system guards below
     // — no weather/secrets/quest/strays/goals/race/goldMice/sky-life indoors,
     // but ghosts still visit and the kitten's home-stage still shows up.
-    const isDen = areaId === 'den' || areaId === 'garden' || areaId === 'upstairs' || areaId === 'playroom'; // the Secret Garden and the den's Upstairs are built like the den: a small place with no weather systems of the outdoor kind, no strays, goals or map
+    const isDen = areaId === 'den' || areaId === 'garden' || areaId === 'upstairs' || areaId === 'playroom' || areaId === 'skyreach'; // the Secret Garden and the den's Upstairs are built like the den: a small place with no weather systems of the outdoor kind, no strays, goals or map
     // Indoors (indoor.js: the den and the Old House): no weather, secrets,
     // strays, legend or sky birds. Daily goals and the corner map are the den's
     // own guards: the den has neither, the house has both (Old House D11, D12).
@@ -643,7 +636,7 @@ export function createWalkLifecycle({
 
     const [areaLife, goals, holdGoals, jobPick] = setupGoalsAndLife(
       areaData, areaId, audio, createPeopleKit, critters, decals, eveningLook, fill, ground, isDen, jobs, lesson, lodNearFor, log, player, progression,
-      qualityAdapter, reducedMotion, resume, roomAtStart, roomSeed, scene, sessionStore, settings, state, sun, tier, toy, walkRng, weather, yarnSpot, walkOn,
+      qualityAdapter, reducedMotion, resume, roomAtStart, roomSeed, scene, sessionStore, settings, state, sun, tier, toy, walkRng, weather, yarnSpot, walkOn, denShop,
     );
     crumb(`walk:${areaId}`);
     const [session] = buildSession(
@@ -654,7 +647,7 @@ export function createWalkLifecycle({
       traversalLive, walkStamp, waterDress, weather, wind, yarnSpot,
     );
     sessionStore.set(session);
-    session.jobsMod = jobs.mod; session.job = !jobPick ? null : jobs.start(jobPick, { session, hud, camera, scene, player, audio, log, progression, ground, reducedMotion, people: createPeopleKit, pace: placePace(pace, areaId), hudRoot: document.getElementById('hud'), cardShowedPremise: !getIsTouch(), split: !!globalThis.location?.search?.includes('split=1') || !!globalThis.document?.documentElement?.classList?.contains('coop-split'), roomSeed, note }, resume, areaLife); // the walk's place job (src/jobs/live.js), torn down in freeWalk
+    session.jobsMod = jobs.mod; session.job = !jobPick ? null : jobs.start(jobPick, { session, hud, camera, scene, player, audio, log, progression, ground, reducedMotion, people: createPeopleKit, pace: placePace(pace, areaId), hudRoot: document.getElementById('hud'), split: !!globalThis.location?.search?.includes('split=1') || !!globalThis.document?.documentElement?.classList?.contains('coop-split'), roomSeed, note }, resume, areaLife); // the walk's place job (src/jobs/live.js), torn down in freeWalk
     // The birthday Gathering, now that the walk's fx and HUD are here. A
     // birthday visit to a Pines she has not opened is not counted as a Pines
     // walk (endWalk), so her progress stays as it was.
@@ -702,7 +695,7 @@ export function createWalkLifecycle({
       })
       : NO_FIND;
     // The holiday errand's finds (world/holidayfinds.js, only when its chunk came): off the same seed as the outfit find, its own stream.
-    session.holidayFinds = null;
+    session.holidayFinds = null; session.cueTakes = createCueCollectibles?.(session, scene, { reducedMotion }) ?? null; // (?cues=1: Twinkles on what lies about)
     // The story card (ui/storycard.js, a lazy chunk; game/walkcards.js): only in a place with a story; it shows by itself on the every arrival there and from the pause card's Story button.
     startStoryCard(session, areaId, sessionStore, note, () => ({ place: areaId, progression, visits: state.walks[areaId] ?? 0, lesson: session.lesson, deepOn: crystalDeepOn(), touch: getIsTouch(), jobCard: true, job: jobs.cardJob(areaId, state, roomSeed, session) }));
     // The skill trial (src/trials/, a lazy chunk; game/trialhook.js): session.trial on a solo walk in a course place once a trial skill's bar is full, or held (replay).
@@ -711,7 +704,7 @@ export function createWalkLifecycle({
     if (decorMod) {
       try { session.holidayFinds = decorMod.holidayFinds(scene, { areaId, pick: settings.get('holidayDecor'), seed: roomSeed ?? soloSeed, isDen, lessonKind: lessonPlan?.kind ?? null, ground, reducedMotion, onNear: () => audio.findChime?.(), owned: progression.state.unlocked.accessories, monthly: progression.state.monthly }); } catch (err) { note('area', err); }
     }
-
+    session.fightButtons = settings.get('fightButtons'); // read by the fights built just below
     const [clanHome, myBorderIds, occluders, ownedMovesNow, picks] = setupIntruders(
       active, areaData, areaId, audio, camera, cat, clanWalkable, createClanFight, createFightUi, createStripTiles, decals, ground, hud, isDen, log,
       myScarKey, onScarsChanged, pace, pid, player, progression, reducedMotion, renderer, scene, session, walkStamp, wind,
@@ -721,7 +714,7 @@ export function createWalkLifecycle({
     setupRival(
       active, areaData, areaId, audio, borderFoe, borderScars, cat, clanCats, clanHome, clanWalkable, ground, hud, isDen, log, myBorderIds, myScarKey,
       occluders, onScarsChanged, ownedMovesNow, pace, picks, pid, player, playerMarks, progression, reducedMotion, resume, roomSeed, scene, session,
-      setupPatrolFights, soloSeed, state, tier, walkStamp,
+      setupPatrolFights, soloSeed, state, tier, walkStamp, camera,
     );
     // A walk picked up again (never the den) says so instead.
     const welcome = resume
@@ -827,7 +820,7 @@ export function createWalkLifecycle({
     pushProfileNow(); // refresh the public profile (rank/equip may have changed) while a petName exists
 
     // compute summary numbers while the session is still live
-    const earned = progression.state.points - session.startPoints;
+    const earned = walkEarned(progression.state, session); // paws earned, never minus what she spent (a den shop buy)
     // Den walks carry no goals (session.goals is null there) — the summary
     // below hides the goals stat entirely rather than show "0/3".
     const goalsDone = session.goals ? session.goals.goals.filter((g) => g.done).length : 0;
@@ -857,12 +850,6 @@ export function createWalkLifecycle({
     const winterLines = /** @type {string[]} */ ([...(session.winterLights?.lines() ?? []), ...progression.takeSeedFind()]); // (a found seed packet rides on the summary's lines)
     return { winterLines, earned, isRecord, streak, goalsDone, discoveries, friendsGreeted, walkedWith, mochiArrived, broughtHome, guideLines, firstLesson, crossLines, stampName };
   }
-
-  // freeWalk and takeBirthdayPhoto live in game/walkend.js; they take what the lifecycle was handed.
-  const { freeWalk, takeBirthdayPhoto } = createWalkTeardown({
-    renderer, camera, composerRig, player, hud, touchUI, audio, music, album, denShop, sessionStore,
-    clearPendingRoom,
-  });
 
   function endWalk({ crossTo = null, ledBy = null, together = null } = {}) {
     const session = sessionStore.get();

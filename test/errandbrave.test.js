@@ -1,9 +1,12 @@
 // Brave it (job sets B3.6; spec 4.5): the paw mark, the far mark, the dog's bark, the dark, the water and back; SHE IS NEVER HURT AND NOTHING FAILS,
 // backing off just waits; and in every place that has it, the far mark is somewhere a cat who cannot swim walks to, clear of the yard dog's lawn.
-import { describe, it, expect, beforeAll } from 'vitest';
+import { describe, it, expect, beforeAll, beforeEach } from 'vitest';
+import { setCuesForced } from '../src/cues.js';
+beforeEach(() => setCuesForced(false)); // the off path: these tests are about ?cues=0
 import * as THREE from 'three';
 import { stubCanvasDocument } from './helpers/canvas.js';
 import { readSource } from './helpers/readsrc.js';
+import { describeRows } from './helpers/table.js';
 
 stubCanvasDocument({ measureText: 10 });
 
@@ -133,7 +136,8 @@ describe('where there is something to be brave about', () => {
   });
 });
 
-describe.each(Object.keys(LOOKS))('the brave way of %s', (place) => {
+describeRows('the brave way of every place that has one', Object.keys(LOOKS), ({ it, beforeAll }, place) => {
+  beforeAll(() => setCuesForced(false));
   /** @type {any} */ let area;
   /** @type {any} */ let walk;
   beforeAll(async () => {

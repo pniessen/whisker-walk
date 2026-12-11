@@ -1,6 +1,7 @@
 import { describe, it, expect } from 'vitest';
 import * as THREE from 'three';
-import { animateCat, refitNeck, STALK_CARRIAGE } from '../src/cat/animator.js';
+import { animateCat, refitNeck, setStretchEase, STALK_CARRIAGE } from '../src/cat/animator.js';
+import { scaredEase } from '../src/cat/scaredease.js';
 import { buildCat } from '../src/cat/model.js';
 import { SIT_TAIL, NAP_TAIL } from '../src/cat/torso.js';
 import { DEFAULT_LOOK } from '../src/customcats.js';
@@ -632,5 +633,124 @@ describe('the lids', () => {
     expect(eyeOpen(cat)).toBeCloseTo(0.06, 9);
     animateCat(cat, 'follow', 2, 1.5, false);
     expect(eyeOpen(cat)).toBe(1);
+  });
+  it('the lid seam: a hook writing userData.lidLift moves the eyes and pupils once, where a direct scale write is overwritten', () => {
+    const cat = buildCat('tabby');
+    const { eyes, pupils } = cat.userData.parts.head.userData.eyes;
+    animateCat(cat, 'follow', 2, 1.5, false);
+    eyes[0].scale.y *= 0.2; // the old way: lost the same frame
+    animateCat(cat, 'follow', 2, 1.5, false);
+    expect(eyeOpen(cat)).toBe(1);
+    cat.userData.lidLift = -0.5;
+    animateCat(cat, 'follow', 2, 1.5, false);
+    expect(eyeOpen(cat)).toBeCloseTo(0.5, 9);
+    expect(pupils[0].scale.y / pupils[0].userData.lidScale.y).toBeCloseTo(0.5, 9);
+    expect(cat.userData.lidLift).toBe(0);
+    animateCat(cat, 'follow', 2, 1.5, false);
+    expect(eyeOpen(cat)).toBe(1);
+    cat.userData.lidLift = -5; // never below the shut floor
+    animateCat(cat, 'follow', 2, 1.5, false);
+    expect(eyeOpen(cat)).toBeCloseTo(0.06, 9);
+  });
+  it('the lid seam: lifts half way from a blink, never opens a sleeper, and 0 or unset changes nothing', () => {
+    const cat = buildCat('tabby');
+    cat.userData.lidLift = 0.5;
+    animateCat(cat, 'follow', 0.08, 1.5, false); // mid-blink: open 0
+    expect(eyeOpen(cat)).toBeCloseTo(0.5, 9);
+    cat.userData.lidLift = 1;
+    animateCat(cat, 'nap', 1, 0, false);
+    expect(eyeOpen(cat)).toBeCloseTo(0.06, 9);
+    const a = buildCat('tabby'), b = buildCat('tabby');
+    b.userData.lidLift = 0;
+    for (const st of ['nap', 'follow', 'perch', 'requestPet', 'cross', 'scared', 'stalk', 'pounce']) {
+      for (let t = 0; t < 60; t += 0.25) {
+        animateCat(a, st, t, 1.5, false); animateCat(b, st, t, 1.5, false);
+        const sa = a.userData.parts.head.userData.eyes, sb = b.userData.parts.head.userData.eyes;
+        ['eyes', 'pupils', 'shines'].forEach((k) => sa[k].forEach((m, i) => expect(m.scale.toArray()).toEqual(sb[k][i].scale.toArray())));
+      }
+    }
+  });
+});
+
+// Cat motion: the startled cat flinches, crouches and trembles (cat/scaredease.js). Look only.
+describe("the 'scared' pose's flinch, tremble and ease out", () => {
+  const snap = (cat) => {
+    const p = cat.userData.parts;
+    return JSON.stringify([p.body.position.toArray(), p.body.rotation.toArray().slice(0, 3), p.head.position.toArray(), p.head.rotation.toArray().slice(0, 3), p.tail.rotation.toArray().slice(0, 3), p.earL.rotation.z, p.earR.rotation.z, p.tailPivots.map((q) => [q.rotation.x, q.rotation.y]), p.legs.map((l) => l.rotation.x)]);
+  };
+  const scaredAt = (age, left, { t = 1.3, breed = 'tabby', reducedMotion = false, side = undefined } = {}) => {
+    const cat = buildCat(breed);
+    cat.userData.scaredT = age; cat.userData.scaredLeft = left; cat.userData.scaredSide = side;
+    animateCat(cat, 'scared', t, 0, reducedMotion);
+    return cat;
+  };
+  const withEase = (fn) => { setStretchEase(scaredEase); try { return fn(); } finally { setStretchEase(null); } };
+  const today = (breed = 'tabby', reducedMotion = false) => { const cat = buildCat(breed); animateCat(cat, 'scared', 1.3, 0, reducedMotion); return cat; };
+
+  it("is exactly today's pose when the ease is not told an age, or not installed", () => {
+    withEase(() => expect(snap(scaredAt(undefined, undefined))).toBe(snap(today())));
+    expect(snap(scaredAt(0.7, 0.8))).toBe(snap(today()));
+  });
+
+  it("starts at rest, and by 0.15 s is at today's crouch", () => {
+    withEase(() => {
+      const first = scaredAt(0, 1.5, { t: 0 }).userData.parts, rest = buildCat('tabby');
+      animateCat(rest, 'follow', 0, 0, false);
+      const r = rest.userData.parts;
+      expect(first.body.position.y).toBeCloseTo(r.body.position.y, 9);
+      expect(first.tail.rotation.x).toBeCloseTo(r.tail.rotation.x, 9);
+      expect(first.earL.rotation.z).toBeCloseTo(r.earL.rotation.z, 9);
+      expect(first.earR.rotation.z).toBeCloseTo(r.earR.rotation.z, 9);
+      first.tailPivots.forEach((p, i) => expect(p.rotation.y).toBeCloseTo(r.tailPivots[i].rotation.y, 9));
+      const held = scaredAt(0.15, 1.35).userData.parts, was = today().userData.parts;
+      expect(held.body.position.y).toBeCloseTo(was.body.position.y, 9);
+      expect(held.tail.rotation.x).toBeCloseTo(was.tail.rotation.x, 9);
+      expect(held.earL.rotation.z).toBeCloseTo(0.6, 9);
+      expect(held.earR.rotation.z).toBeCloseTo(-0.6, 9);
+      held.tailPivots.forEach((p, i) => expect(p.rotation.y).toBeCloseTo(was.tailPivots[i].rotation.y, 9));
+      held.legs.forEach((l, i) => expect(l.rotation.x).toBeCloseTo(was.legs[i].rotation.x, 9));
+    });
+  });
+
+  it('keeps the tremble small and lets it die away at the end of the freeze', () => {
+    withEase(() => {
+      const was = today().userData.parts;
+      let maxLeg = 0, maxBody = 0;
+      for (let age = 0.15; age <= 1.2; age += 1 / 120) {
+        const p = scaredAt(age, 1.5 - age).userData.parts;
+        p.legs.forEach((l, i) => { maxLeg = Math.max(maxLeg, Math.abs(l.rotation.x - was.legs[i].rotation.x)); });
+        maxBody = Math.max(maxBody, Math.abs(p.body.position.y - was.body.position.y));
+      }
+      expect(maxLeg).toBeLessThan(0.03);
+      expect(maxLeg).toBeGreaterThan(0.005); // it does shiver
+      expect(maxBody).toBeLessThan(0.01);
+      const end = scaredAt(1.5, 0).userData.parts, rest = buildCat('tabby');
+      animateCat(rest, 'follow', 1.3, 0, false);
+      end.legs.forEach((l, i) => expect(l.rotation.x).toBeCloseTo(rest.userData.parts.legs[i].rotation.x, 9));
+      expect(end.body.position.y).toBeCloseTo(rest.userData.parts.body.position.y, 9);
+    });
+  });
+
+  it("is deterministic, and keeps the body's x and z and the head's place within a hair of today's", () => {
+    withEase(() => {
+      expect(snap(scaredAt(0.5, 1))).toBe(snap(scaredAt(0.5, 1)));
+      const was = today().userData.parts;
+      for (const [age, left] of [[0.04, 1.46], [0.075, 1.425], [0.4, 1.1], [1, 0.5]]) {
+        const p = scaredAt(age, left).userData.parts;
+        expect(p.body.position.x).toBe(was.body.position.x);
+        expect(p.body.position.z).toBe(was.body.position.z);
+        expect(p.head.position.distanceTo(was.head.position)).toBeLessThan(0.02);
+      }
+      const toward = scaredAt(0.6, 0.9, { side: 1 }).userData.parts.head.rotation.y; // given the sound's side: a few degrees toward it
+      expect(Math.abs(toward)).toBeGreaterThan(0.02);
+      expect(Math.abs(toward)).toBeLessThan(0.2);
+    });
+  });
+
+  it("keeps today's still crouch under reduced motion, and for Hagrid", () => {
+    withEase(() => {
+      expect(snap(scaredAt(0.5, 1, { reducedMotion: true }))).toBe(snap(today('tabby', true)));
+      expect(snap(scaredAt(0.05, 1.45, { breed: 'hagrid' }))).toBe(snap(today('hagrid')));
+    });
   });
 });

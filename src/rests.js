@@ -3,6 +3,9 @@ import { litMaterial } from './render/materials.js';
 import { REST_KINDS } from './propsets.js';
 import { FLAT_GROUND } from './ground.js';
 
+/** @typedef {keyof typeof DEFAULT_LOOK} RestKind 'drink', 'eat' or 'nap' */
+/** @typedef {{ id?: string, kind: RestKind, x: number, z: number, group: THREE.Group | null, y: number | null }} RestEntry */
+
 // =============================================================================
 // Rests — somewhere to drink, eat and nap (v21 Stream 3b, Task 15). A water
 // bowl or a birdbath for a drink, a food dish or a fish crate for a nibble, a
@@ -52,9 +55,14 @@ export const REST_TOASTS = Object.freeze({
   nap: 'Zzz… 💤',
 });
 
+// The purr's look (cat/purrflutter.js): its 0..1 amount, eased toward 1 while a nap runs (0.4 s) and toward 0 after (0.8 s).
+export const purrStep = (/** @type {number} */ a, /** @type {boolean} */ on, /** @type {number} */ dt) => on ? Math.min(1, a + dt / 0.4) : Math.max(0, a - dt / 0.8);
+
+/** @param {unknown} k @returns {k is RestKind} */
 const isRestKind = (k) => typeof k === 'string' && REST_KINDS.includes(k);
 
 // startRest(kind) → { kind, t: 0 }, or null for anything that is not a rest kind.
+/** @param {unknown} kind */
 export function startRest(kind) {
   return isRestKind(kind) ? { kind, t: 0 } : null;
 }
@@ -64,6 +72,7 @@ export function startRest(kind) {
 // is due. `stirred` is anything that moves the cat — a nap or a sip ends the
 // moment it is true, so nothing can keep a cat lying there. A NaN or negative
 // dt winds nothing. Never throws.
+/** @param {{ kind: unknown, t: number } | null | undefined} rest @param {number} dt */
 export function tickRest(rest, dt, /** @type {{ stirred?: boolean }} */ { stirred = false } = {}) {
   if (!rest || !isRestKind(rest.kind)) return { rest: null, purr: false };
   if (stirred) return { rest: null, purr: false };
@@ -127,6 +136,7 @@ const DECAL_ALPHA = 0.32;  // the contact decal's darkness at its centre, clear 
 const DECAL_LIFT = 0.004;  // metres above the floor, so it never fights it for depth
 const DECAL_SPREAD = 1.25; // decal radius over the thing's half-width
 
+/** @param {THREE.BufferGeometry} geo @param {THREE.Material} mat */
 function mesh(geo, mat, x = 0, y = 0, z = 0) {
   const m = new THREE.Mesh(geo, mat);
   m.position.set(x, y, z);
@@ -135,9 +145,10 @@ function mesh(geo, mat, x = 0, y = 0, z = 0) {
 
 // buildRestMesh(look) → a small Group with its base near y 0 (the exact lift
 // is measured, not assumed). An unknown look is a plain water bowl.
+/** @param {string} look @returns {THREE.Group} */
 export function buildRestMesh(look) {
   const g = new THREE.Group();
-  const lit = (c) => litMaterial(c);
+  const lit = (/** @type {number} */ c) => litMaterial(c);
   switch (look) {
     case 'birdbath': {
       // A low stone birdbath a cat can reach: a squat pedestal and a wide basin.
@@ -209,6 +220,7 @@ export function buildRestMesh(look) {
 // A small dark disc lying flat, darkest at its centre and clear at its rim
 // (knockables.js's decal). userData.contactDecal keeps walk.js's shadow pass
 // off it. A doormat lies flat already and gets none.
+/** @param {number} radius */
 function buildDecal(radius) {
   const geo = new THREE.CircleGeometry(radius, 16);
   const rgba = new Float32Array(geo.attributes.position.count * 4); // black, clear
@@ -224,8 +236,9 @@ function buildDecal(radius) {
 }
 
 // Every distinct geometry / material under an object, so each is freed once.
+/** @param {THREE.Object3D} root @param {Set<THREE.BufferGeometry>} geos @param {Set<THREE.Material>} mats */
 function collect(root, geos, mats) {
-  root.traverse((o) => {
+  root.traverse((/** @type {THREE.Object3D & { geometry?: THREE.BufferGeometry, material?: THREE.Material | THREE.Material[] }} */ o) => {
     if (o.geometry) geos.add(o.geometry);
     if (o.material) {
       for (const m of Array.isArray(o.material) ? o.material : [o.material]) mats.add(m);
@@ -233,8 +246,9 @@ function collect(root, geos, mats) {
   });
 }
 
+/** @param {{ id?: unknown, kind: RestKind }} r @returns {{ look: string, floor?: number }} */
 const lookOf = (r) => (typeof r.id === 'string' && Object.hasOwn(REST_LOOKS, r.id)
-  ? REST_LOOKS[r.id] : { look: DEFAULT_LOOK[r.kind] });
+  ? REST_LOOKS[/** @type {keyof typeof REST_LOOKS} */ (r.id)] : { look: DEFAULT_LOOK[r.kind] });
 
 // createRests(scene, rests) — rests is propsFor(areaId).rests:
 // [{ id, kind: 'drink'|'eat'|'nap', x, z, mesh }]. Entries are
@@ -244,13 +258,14 @@ const lookOf = (r) => (typeof r.id === 'string' && Object.hasOwn(REST_LOOKS, r.i
 // that is not an array, and any entry without a rest kind or a finite
 // position, is skipped: never a throw.
 // Gorge part 1: a rest's floor is metres above `ground` there (R4).
-export function createRests(scene, rests, { ground = FLAT_GROUND } = /** @type {any} */ ({})) {
-  const list = [];
-  const colliders = [];
-  const added = []; // everything this put in the scene, to take back out
+/** @param {THREE.Object3D} scene @param {unknown} rests @param {{ ground?: import('./types/render.js').Ground }} [opts] */
+export function createRests(scene, rests, { ground = FLAT_GROUND } = {}) {
+  const list = /** @type {RestEntry[]} */ ([]);
+  const colliders = /** @type {{ x: number, z: number, r: number }[]} */ ([]);
+  const added = /** @type {THREE.Object3D[]} */ ([]); // everything this put in the scene, to take back out
   let disposed = false;
 
-  const addAll = (more) => { for (const r of Array.isArray(more) ? more : []) {
+  const addAll = (/** @type {unknown} */ more) => { for (const r of Array.isArray(more) ? more : []) {
     if (!r || typeof r !== 'object' || !isRestKind(r.kind)) continue;
     if (!Number.isFinite(r.x) || !Number.isFinite(r.z)) continue;
     let group = /** @type {THREE.Group | null} */ (null);
@@ -265,7 +280,7 @@ export function createRests(scene, rests, { ground = FLAT_GROUND } = /** @type {
       group.position.set(r.x, floor + lift, r.z);
       scene.add(group);
       added.push(group);
-      if (Object.hasOwn(SOLID_R, look)) colliders.push({ x: r.x, z: r.z, r: SOLID_R[look] });
+      if (Object.hasOwn(SOLID_R, look)) colliders.push({ x: r.x, z: r.z, r: SOLID_R[/** @type {keyof typeof SOLID_R} */ (look)] });
       if (look !== 'doormat') {
         const size = box.getSize(new THREE.Vector3());
         const decal = buildDecal((Math.max(size.x, size.z) / 2) * DECAL_SPREAD);
@@ -283,11 +298,13 @@ export function createRests(scene, rests, { ground = FLAT_GROUND } = /** @type {
     colliders,
     // More rests, by the same rules (bigger areas: a strip's own rest spots,
     // areaData.rests, join the area's before the walk's first frame).
+    /** @param {unknown} more */
     add(more) { if (!disposed) addAll(more); },
     // The nearest rest strictly inside maxDist of pos (horizontally), or null.
+    /** @param {{ x: number, y: number, z: number } | null | undefined} pos @param {number} maxDist @returns {RestEntry | null} */
     nearest(pos, maxDist) {
       if (!pos || !Number.isFinite(pos.x) || !Number.isFinite(pos.z)) return null;
-      let best = null;
+      let best = /** @type {RestEntry | null} */ (null);
       let bestD = maxDist;
       for (const e of list) {
         const d = Math.hypot(e.x - pos.x, e.z - pos.z);
@@ -303,8 +320,8 @@ export function createRests(scene, rests, { ground = FLAT_GROUND } = /** @type {
     dispose() {
       if (disposed) return;
       disposed = true;
-      const geos = new Set();
-      const mats = new Set();
+      const geos = /** @type {Set<THREE.BufferGeometry>} */ (new Set());
+      const mats = /** @type {Set<THREE.Material>} */ (new Set());
       for (const obj of added) {
         scene.remove(obj);
         collect(obj, geos, mats);

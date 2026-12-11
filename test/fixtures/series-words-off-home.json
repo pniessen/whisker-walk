@@ -3,14 +3,13 @@
  "ownGroupTitleOfThisSave": "Buttercup Crew",
  "clanEdition": {
   "beforeAPick": {
-   "pageTitle": "Whisker Walk 2",
+   "pageTitle": "Whisker Walk",
    "splash": [
     "Crew Edition",
-    "Whisker Walk 2"
+    "Whisker Walk"
    ],
    "home": [
-    "🐾",
-    "Whisker Walk 2 ·",
+    "[alt] Whisker Walk",
     "Crew Edition",
     "[aria-label] 0 paw points",
     "🐾",
@@ -22,6 +21,10 @@
    "settings": [
     "← Back to my cat",
     "Settings ⚙️",
+    "[aria-label] Explore at dusk",
+    "☀️ Day",
+    "🌙 Dusk",
+    "wear the Glow Collar",
     "Mute all sound",
     "Volume",
     "100%",
@@ -32,11 +35,18 @@
     "Turns with me",
     "Show tips",
     "Zoom buttons on screen",
+    "Fights",
+    "Dance",
+    "Buttons",
     "Holiday decorations",
     "Automatic",
     "Christmas",
     "Hanukkah",
     "Off",
+    "Loading screen",
+    "Choose…",
+    "Drawn",
+    "3D",
     "Left-handed touch controls",
     "Reduced motion",
     "Hide chat bubbles",

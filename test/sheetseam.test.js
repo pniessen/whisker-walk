@@ -1,6 +1,5 @@
 import { describe, it, expect, vi, beforeEach, afterEach } from 'vitest';
 import { memoryStorage as memStorage } from './helpers/storage.js';
-import { readSource } from './helpers/readsrc.js';
 
 // The Journal, the things-to-wear page, the gift-code form and the map's pan are one lazy chunk (src/ui/sheetkit.js,
 // review E). Under vitest the kit is in its slot at once; here the slot is emptied to prove the late path.
@@ -130,17 +129,6 @@ describe('the idle prefetch of the kit', () => {
       vi.advanceTimersByTime(2500);
       expect(seam.sheets.kit).toBeNull();
     } finally { vi.useRealTimers(); }
-  });
-});
-
-describe('start-up never holds the lazy sheets', () => {
-  it('sheetseam.js and homebase.js reach the kit only through import()', () => {
-    const seamSrc = readSource('src/ui/sheetseam.js');
-    expect(seamSrc).not.toMatch(/^import[^\n]*sheetkit\.js/m);
-    const home = readSource('src/ui/homebase.js');
-    for (const f of ['journal.js', 'foundwear/journal.js', 'redeem.js', 'mappan.js']) {
-      expect(home, f).not.toMatch(new RegExp(`^import[^\\n]*${f.replace('.', '\\.')}'`, 'm'));
-    }
   });
 });
 

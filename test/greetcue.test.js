@@ -2,6 +2,8 @@ import { describe, it, expect } from 'vitest';
 import { Object3D, Vector3 } from 'three';
 import { createGreetCue, CUE_TURN_AFTER_S } from '../src/game/greetcue.js';
 import { createGoals } from '../src/goals.js';
+import { mapMarkers } from '../src/ui/minimapmath.js';
+import { createWalkTeardown } from '../src/game/walkend.js';
 import { readSource } from './helpers/readsrc.js';
 
 function world(goalIds = ['greet-cats']) {
@@ -72,10 +74,37 @@ describe('who sees one goal at a time', () => {
   });
 });
 
-describe('the one-goal walks are wired into the live game', () => {
-  it('walkstart makes the cue (which sets the HUD), the frame ticks it', () => {
-    expect(readSource('src/game/walkstart.js')).toMatch(/createGreetCue\(session, \{ camera, player, state \}\)/);
-    expect(readSource('src/game/walkscene.js')).toMatch(/createGreetCue/);
-    expect(readSource('src/boot/walkframe.js')).toMatch(/session\.greetCue\?\.update\(dt\)/);
+describe('the corner map and the walk end', () => {
+  it('the cue dot is the map guide marker until the goal is done; the guided walk keeps its own', () => {
+    const frame = readSource('src/boot/walkframe.js');
+    const line = /mapFrame\.guide = ([^;]+);/.exec(frame)[1];
+    const guideOf = new Function('session', `return ${line};`);
+    const w = world();
+    const cue = createGreetCue(w.s, w);
+    const guide = () => guideOf({ greetCue: cue });
+    const kinds = () => mapMarkers({ race: null, quest: null, scenics: [], visitedScenics: new Set(), remotes: [], guide: guide() }).map((m) => [m.kind, m.x, m.z]);
+    cue.update(0.1);
+    expect(kinds()).toEqual([['guide', 0, -20]]);
+    w.near.greeted = true;
+    cue.update(0.1);
+    expect(kinds()).toEqual([['guide', 40, 40]]);
+    w.goals.goals[0].done = true;
+    cue.update(0.1);
+    expect(kinds()).toEqual([]);
+    const stray = { group: { position: { x: 1, z: 2 } } };
+    expect(guideOf({ greetCue: { dot: { x: 9, z: 9 } }, lesson: { open: true, tutorial: { step: 4 }, stray } })).toBe(stray.group.position);
+    expect(guideOf({ greetCue: null })).toBe(null); // a later walk
+  });
+  it('walk end disposes the cue and clears it', () => {
+    const w = world();
+    const cue = createGreetCue(w.s, w);
+    cue.update(0.1);
+    const stub = () => new Proxy(function () {}, { get: (_t, k) => (k === 'then' || k === Symbol.iterator ? undefined : stub()), apply: () => stub() });
+    const session = new Proxy({ greetCue: cue, scene: new Object3D(), net: null, netOffs: [], cat: w.s.cat, clanBuddy: null }, { get: (t, k) => (k in t ? t[k] : stub()) });
+    const { freeWalk } = createWalkTeardown({ renderer: null, camera: stub(), composerRig: stub(), player: stub(), hud: stub(), touchUI: stub(), audio: stub(), music: stub(), album: null, denShop: null, sessionStore: stub(), clearPendingRoom: () => {} });
+    freeWalk(session);
+    expect(w.near.group.children).toEqual([]);
+    expect(cue.dot).toBe(null);
+    expect(session.greetCue).toBe(null);
   });
 });

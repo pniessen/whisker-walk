@@ -17,6 +17,7 @@ import { clanHomeFor, castFor } from '../clancast.js';
 import { createIntruders, NO_INTRUDERS, INTRUDER_DECAL_RADIUS, NOTICE_RANGE, isHostile } from '../intruders.js';
 import { createFightRecord } from './fightrecord.js';
 import { PERSONALITIES } from '../cat/brain.js';
+import { ownRole } from '../customcats.js';
 import { createTreeFade, findFadeOccluders } from '../treefade.js';
 import { createRustle } from '../render/rustle.js';
 import { assignShadowCastersFor } from '../render/rig.js';
@@ -27,7 +28,9 @@ import { setCatScars } from '../cat/scarmesh.js';
 export { createStripTiles } from '../render/striptiles.js';
 
 // The rival clan's border and patrol, the mark contest, the border patrol fight and the fight camera (the 3a rival slice, unchanged).
-export function setupRival(active, areaData, areaId, audio, borderFoe, borderScars, cat, clanCats, clanHome, clanWalkable, ground, hud, isDen, log, myBorderIds, myScarKey, occluders, onScarsChanged, ownedMovesNow, pace, picks, pid, player, playerMarks, progression, reducedMotion, resume, roomSeed, scene, session, setupPatrolFights, soloSeed, state, tier, walkStamp,) {
+/** @typedef {import('../types/gamewalkparts.js').WalkArgs} W */
+/** @param {W['active']} active @param {W['areaData']} areaData @param {W['areaId']} areaId @param {W['audio']} audio @param {W['borderFoe']} borderFoe @param {W['borderScars']} borderScars @param {W['cat']} cat @param {W['clanCats']} clanCats @param {W['clanHome']} clanHome @param {W['clanWalkable']} clanWalkable @param {W['ground']} ground @param {W['hud']} hud @param {W['isDen']} isDen @param {W['log']} log @param {W['myBorderIds']} myBorderIds @param {W['myScarKey']} myScarKey @param {W['occluders']} occluders @param {W['onScarsChanged']} onScarsChanged @param {W['ownedMovesNow']} ownedMovesNow @param {W['pace']} pace @param {W['picks']} picks @param {W['pid']} pid @param {W['player']} player @param {W['playerMarks']} playerMarks @param {W['progression']} progression @param {W['reducedMotion']} reducedMotion @param {W['resume']} resume @param {W['roomSeed']} roomSeed @param {W['scene']} scene @param {W['session']} session @param {W['setupPatrolFights']} setupPatrolFights @param {W['soloSeed']} soloSeed @param {W['state']} state @param {W['tier']} tier @param {W['walkStamp']} walkStamp */
+export function setupRival(active, areaData, areaId, audio, borderFoe, borderScars, cat, clanCats, clanHome, clanWalkable, ground, hud, isDen, log, myBorderIds, myScarKey, occluders, onScarsChanged, ownedMovesNow, pace, picks, pid, player, playerMarks, progression, reducedMotion, resume, roomSeed, scene, session, setupPatrolFights, soloSeed, state, tier, walkStamp, /** @type {W['camera']} */ camera,) {
   // The rival's border and its patrol (v21 Stream 3a). Built per walk, like
   // goldMice above; the den has no rival, so everything is a no-op there.
   // Only the LOCAL cat is ever chased: session.cat is passed to update, a
@@ -64,14 +67,14 @@ export function setupRival(active, areaData, areaId, audio, borderFoe, borderSca
       if (myBorderIds.has(borderMarkId(areaId, m.ring))) marks.setContested(i);
     });
     // Walkable = player.js's own predicate (bounds, colliders, water).
-    const isWalkable = (x, z) => isWalkableAt(areaData, x, z);
+    const isWalkable = (/** @type {number} */ x, /** @type {number} */ z) => isWalkableAt(areaData, x, z);
     const patrol = createRivalPatrol(scene, areaId, {
       picks,
       reducedMotion,
       isWalkable,
       ground,
       canChase: () => chaseAllowed(player, session) && !awayBusy(),
-      onChase: (who) => {
+      onChase: (/** @type {string} */ who) => {
         player.halt();
         session.chasing = true; // avatar.js plays the run gait; interactions.js ignores climb/pounce
         hud.toast(phrase('border.chasedBack', who));
@@ -86,7 +89,7 @@ export function setupRival(active, areaData, areaId, audio, borderFoe, borderSca
       // `t` (the render clock) is for the marks' pulse only; the patrol
       // reads the shared wall clock itself.
       update(dt, t, catPos, avatar) {
-        marks.update(t);
+        marks.update(/** @type {number} */ (t));
         patrol.update(dt, catPos, avatar);
       },
       dispose() { marks.dispose(); patrol.dispose(); },
@@ -116,7 +119,7 @@ export function setupRival(active, areaData, areaId, audio, borderFoe, borderSca
       areaId, progression, playerMarks,
       patrolPos: session.rival.patrolPos,
       isChasing: () => session.chasing === true,
-      toast: (text) => hud.toast(text),
+      toast: (/** @type {string} */ text) => hud.toast(text),
     });
     const rivalUpdate = session.rival.update;
     session.rival.update = (dt, t, catPos, avatar) => {
@@ -130,7 +133,7 @@ export function setupRival(active, areaData, areaId, audio, borderFoe, borderSca
   // rival slice above (which holds no progression): its record is its own,
   // and a win scars the patrol warrior, a loss my cat, as at home.
   if (session.rival.foe && session.clanFight === NO_CLAN_FIGHT) {
-    const fights = setupPatrolFights(session, { progression, hud, audio, log, player, onScarsChanged, areaId, areaData, picks, state, roomSeed, soloSeed, resume, walkStamp, pid, cat, active, ground, pace, reducedMotion, clanWalkable, clanCats, NO_CLAN_CATS, myScarKey, ownedMovesNow, catDims });
+    const fights = setupPatrolFights(session, { progression, hud, audio, log, player, onScarsChanged, areaId, areaData, picks, state, roomSeed, soloSeed, resume, walkStamp, pid, cat, active, ground, pace, reducedMotion, clanWalkable, clanCats, NO_CLAN_CATS, myScarKey, ownedMovesNow, catDims, camera });
     borderIntercept = fights.intercept;
     awayBusy = fights.busy;
   }
@@ -141,6 +144,7 @@ export function setupRival(active, areaData, areaId, audio, borderFoe, borderSca
 }
 
 // This walk's intruders, the home-camp clan fight, the tree fade, the strip tiles and the rustle: what hangs on the session after the shadow sweep.
+/** @param {W['active']} active @param {W['areaData']} areaData @param {W['areaId']} areaId @param {W['audio']} audio @param {W['camera']} camera @param {W['cat']} cat @param {W['clanWalkable']} clanWalkable @param {W['createClanFight']} createClanFight @param {W['createFightUi']} createFightUi @param {W['createStripTiles']} createStripTiles @param {W['decals']} decals @param {W['ground']} ground @param {W['hud']} hud @param {W['isDen']} isDen @param {W['log']} log @param {W['myScarKey']} myScarKey @param {W['onScarsChanged']} onScarsChanged @param {W['pace']} pace @param {W['pid']} pid @param {W['player']} player @param {W['progression']} progression @param {W['reducedMotion']} reducedMotion @param {W['renderer']} renderer @param {W['scene']} scene @param {W['session']} session @param {W['walkStamp']} walkStamp @param {W['wind']} wind @returns {[W['clanHome'], W['myBorderIds'], W['occluders'], W['ownedMovesNow'], W['picks']]} */
 export function setupIntruders(active, areaData, areaId, audio, camera, cat, clanWalkable, createClanFight, createFightUi, createStripTiles, decals, ground, hud, isDen, log, myScarKey, onScarsChanged, pace, pid, player, progression, reducedMotion, renderer, scene, session, walkStamp, wind,) {
   // v21 3b Task 12 — the rival border marks I scented over on earlier walks,
   // by saved id (`<area>-border-<ring>`), read here, BEFORE the rival slice
@@ -158,12 +162,12 @@ export function setupIntruders(active, areaData, areaId, audio, camera, cat, cla
   session.intruders = castFor(areaId).length && !isDen ? createIntruders(scene, areaId, {
     reducedMotion,
     showNames: true,
-    hostile: (clan) => isHostile({ clan }, { clanHome, picks }),
+    hostile: (/** @type {string} */ clan) => isHostile({ clan }, { clanHome, picks }),
     onNotice: () => audio.hiss(),
-    onBuild: (g) => { assignShadowCastersFor(g); },
+    onBuild: (/** @type {import('three').Object3D} */ g) => { assignShadowCastersFor(g); },
     noticeRange: () => (cat.userData.sharpPatrol ? NOTICE_RANGE * 1.5 : NOTICE_RANGE),
     ground,
-    scarsFor: (id) => progression.intruderScars(id),
+    scarsFor: (/** @type {string} */ id) => progression.intruderScars(id),
   }) : NO_INTRUDERS;
   if (session.intruders.anchor) decals.follow(session.intruders.anchor, INTRUDER_DECAL_RADIUS);
   // Fight moves and scars: the fight's record (game/fightrecord.js) is the
@@ -171,11 +175,12 @@ export function setupIntruders(active, areaData, areaId, audio, camera, cat, cla
   // and a reader of the moves she owns, both built here, outside its slice.
   const fightRecord = createFightRecord({
     progression, hud, scarKey: myScarKey,
-    setMyScars: (scars) => setCatScars(cat, scars),
-    setIntruderScars: (visit, scars) => session.intruders.setScars(visit, scars),
+    setMyScars: (/** @type {import('../types/save.js').Scar[]} */ scars) => setCatScars(cat, scars),
+    setIntruderScars: (/** @type {unknown} */ visit, /** @type {import('../types/save.js').Scar[]} */ scars) => session.intruders.setScars(visit, scars),
     onScarsChanged,
   });
   const ownedMovesNow = () => progression.ownedMoves();
+  const rankNow = () => ownRole(progression.state)?.role; // read at each fight: the dance's combo is for a cat past kit
   // The clan fight (Part 2, Task 4): only at home, over these intruders. It
   // is given no progression; it stands only on the clan cats' own ground
   // (ruling R3). The sheet's buttons and keys call back into it.
@@ -184,12 +189,13 @@ export function setupIntruders(active, areaData, areaId, audio, camera, cat, cla
     ui: createFightUi(document.getElementById('hud'), {
       onFight: () => session.clanFight.startFight(),
       onBackOff: () => session.clanFight.backOff(),
-      onMove: (m) => session.clanFight.answer(m),
+      onMove: (/** @type {string} */ m) => session.clanFight.answer(m),
+      player, camera, buttons: session.fightButtons, // the dance reads the stick and floats its icon
     }),
     audio, fx: session.fx, hud, log, areaId, walkStamp, playerId: pid,
-    playerSpecial: PERSONALITIES[cat.userData.breed]?.special, playerStars: cat.userData.stars,
-    reducedMotion, isGround: clanWalkable, player, runSpeed: pace, clanHome, picks,
-    sendEvent: (ev) => session.net?.sendEvent(ev),
+    playerSpecial: PERSONALITIES[/** @type {keyof typeof PERSONALITIES} */ (cat.userData.breed)]?.special, playerStars: cat.userData.stars,
+    reducedMotion, isGround: clanWalkable, player, runSpeed: pace, clanHome, picks, playerRank: rankNow,
+    sendEvent: (/** @type {object} */ ev) => session.net?.sendEvent(ev),
     terrain: ground,
     // Everyone fights in actions (Hagrid as a hen); Hagrid is never scarred (R6).
     actions: true, scars: active.breed !== 'hagrid', ownedMoves: ownedMovesNow, ...fightRecord,
@@ -215,8 +221,8 @@ export function setupIntruders(active, areaData, areaId, audio, camera, cat, cla
   session.stripTiles = createStripTiles(scene, {
     strips: isDen ? [] : areaData.strips ?? [],
     wind, decals, occluders, reducedMotion,
-    treeFade: () => session.treeFade,
-    tier: () => session.tier,
+    treeFade: () => /** @type {ReturnType<typeof createTreeFade>} */ (session.treeFade),
+    tier: () => /** @type {W['tier']} */ (session.tier),
     now: () => performance.now(),
     compile: typeof renderer?.compile === 'function' ? () => renderer.compile(scene, camera) : null,
   });

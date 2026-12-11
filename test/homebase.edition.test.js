@@ -115,13 +115,13 @@ describe('the title names the edition', () => {
 
   it('the title is a heading with no switch label for a screen reader to announce', () => {
     setup();
-    expect(doc.root.innerHTML).toMatch(/<h1 class="dr-title">.*Whisker Walk 2 · <span class="dr-edition">/);
+    expect(doc.root.innerHTML).toMatch(/<h1 class="dr-title"><img class="dr-logo" src="[^"]*logo-header\.svg[^"]*" alt="Whisker Walk"[^>]*> <span class="dr-edition">/);
     expect(doc.root.innerHTML).not.toContain('Switch game edition');
   });
 
   it("the page title is the one edition's", () => {
     setup();
-    expect(doc.title).toBe(`Whisker Walk 2: ${CLAN_SUFFIX} Edition`);
+    expect(doc.title).toBe(`Whisker Walk: ${CLAN_SUFFIX} Edition`);
   });
 
   it('a Legacy save (retired edition) loads with the one page title', () => {
@@ -130,7 +130,7 @@ describe('the title names the edition', () => {
     const progression = createProgression(storage);
     const settings = { get: () => null, set() {}, all: () => ({ volume: 1, musicVolume: 1, quality: 'auto' }) };
     createHomeBase({ progression, album: { photos: [] }, onStartWalk: () => {}, rooms, sync: null, cloud: null, settings, onSettingsChange: () => {}, onVisitDen: () => {}, colonySync: null, myId: 'me', toast: () => {} }).show();
-    expect(doc.title).toBe(`Whisker Walk 2: ${CLAN_SUFFIX} Edition`);
+    expect(doc.title).toBe(`Whisker Walk: ${CLAN_SUFFIX} Edition`);
   });
 
   it('showEditionTitle names the edition under the splash and in its label', () => {
@@ -142,15 +142,15 @@ describe('the title names the edition', () => {
       querySelector: (sel) => (sel === '#splash .splash-edition' ? word : null),
     };
     showEditionTitle(page);
-    expect(page.title).toBe(`Whisker Walk 2: ${CLAN_SUFFIX} Edition`);
+    expect(page.title).toBe(`Whisker Walk: ${CLAN_SUFFIX} Edition`);
     expect(word.textContent).toBe(`${CLAN_SUFFIX} Edition`);
-    expect(splash.attrs['aria-label']).toBe(`Whisker Walk 2: ${CLAN_SUFFIX} Edition`);
+    expect(splash.attrs['aria-label']).toBe(`Whisker Walk: ${CLAN_SUFFIX} Edition`);
   });
 
   it('index.html ships a neutral title and splash, since the splash shows before the save is read', () => {
     const html = readFileSync(new URL('../index.html', import.meta.url), 'utf8');
-    expect(html).toContain('<title>Whisker Walk 2</title>');
-    expect(html).toContain('aria-label="Whisker Walk 2"');
+    expect(html).toContain('<title>Whisker Walk</title>');
+    expect(html).toContain('aria-label="Whisker Walk"');
     expect(html).not.toContain(`${CLAN_SUFFIX} Edition`);
   });
 });

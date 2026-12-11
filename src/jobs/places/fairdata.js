@@ -4,7 +4,7 @@
 
 export const SPAWN = Object.freeze({ x: 0, z: 47.8 });
 export const JUGGLER = Object.freeze({ x: 0, z: 38.5 }); // on the midway, between the candyfloss and the popcorn, 9 m up from the spawn, in the middle of the picture, facing the gate
-export const LISTEN = Object.freeze({ x: 0, z: 41.2, r: 2.6 }); // walking up to within a few metres of him
+export const LISTEN = Object.freeze({ x: 0, z: 40.3, r: 1.8 }); // walking up to within two metres of him: 7.5 m from the spawn, so the step needs a real walk up the midway (test/jobsfair.test.js)
 export const PIN1 = Object.freeze({ x: -2.3, z: 30.5 }); // on the path's west edge between Tin Can Alley (-5.7, 34) and Prizes (-5.7, 26), 8 m straight down the midway from the juggler
 export const PIN2 = Object.freeze({ x: -19, z: -2.5 }); // by the teacups (-26, 2), a few metres outside their fence
 export const SEARCH_AT = Object.freeze({ x: PIN2.x, z: PIN2.z, r: 6 });

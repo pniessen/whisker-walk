@@ -1,6 +1,8 @@
 // Stalk (job sets B3.5; spec 4.3): the grass, the prey, creeping close, rushing (it scurries and comes back: nothing fails), the pounce, walking off, the
 // pay; and in every place that has it, the place's own prey with room to creep up on it.
-import { describe, it, expect, beforeAll } from 'vitest';
+import { describe, it, expect, beforeAll, beforeEach } from 'vitest';
+import { setCuesForced } from '../src/cues.js';
+beforeEach(() => setCuesForced(false)); // the off path: these tests are about ?cues=0
 import * as THREE from 'three';
 import { stubCanvasDocument } from './helpers/canvas.js';
 
@@ -17,6 +19,10 @@ const { AREA_LOADERS } = await import('../src/world/areas.js');
 const { JOB_PLACES } = await import('../src/jobs/jobflag.js');
 const { flood } = await import('./helpers/errandflood.js');
 const { memStorage } = await import('./helpers/walkharness.js');
+const { buildCat } = await import('../src/cat/model.js');
+const { animateCat } = await import('../src/cat/animator.js');
+const { ROLE_RULES } = await import('../src/catrole.js');
+const { RANK_KEYS } = await import('../src/wordids.js');
 
 const AREA = { bounds: { minX: -40, maxX: 40, minZ: -40, maxZ: 40 }, colliders: [], waters: [] };
 const SPOT = { x: 0, z: 0, look: 'grass', to: { x: 8, z: 0 }, prey: 'mouse' };
@@ -136,6 +142,54 @@ describe('where there is prey', () => {
     const has = JOB_PLACES.filter((p) => errandsFor(p).includes('stalk'));
     expect(has.sort()).toEqual(Object.keys(PREY).sort());
     for (const p of has) expect(ERRAND_SPOTS[p].stalk.prey, p).toBe(PREY[p]);
+  });
+});
+
+// The drawn prey against the cat (review finding 1: a rat 2.1 m long, a rabbit taller than she is).
+describe('the size of the prey, with the cue language on', () => {
+  // length = the longer way along the ground (a crab is wider than it is long), in the prey's own frame
+  const size = (/** @type {THREE.Object3D} */ o) => {
+    const turn = o.rotation.y;
+    o.rotation.y = 0;
+    o.updateMatrixWorld(true);
+    const s = new THREE.Box3().setFromObject(o, true).getSize(new THREE.Vector3());
+    o.rotation.y = turn;
+    return { long: Math.max(s.x, s.z), tall: s.y };
+  };
+  // the player's cat (a tabby, standing), the smallest ready-made cat (the birthday kitten), and her own cat as a clan kit (0.6, catrole.js)
+  const cats = () => {
+    const stand = (/** @type {string} */ breed, scale = 1) => {
+      const c = buildCat(breed);
+      c.scale.multiplyScalar(scale);
+      animateCat(c, 'follow', 0, 0, false);
+      return size(c);
+    };
+    return { tabby: stand('tabby'), kitten: stand('ribbonkit'), kit: stand('tabby', ROLE_RULES.scale[RANK_KEYS.kit]) };
+  };
+
+  it.each(Object.keys(PREY))('%s: no longer and no taller than the cat, sitting and as it rises', (place) => {
+    setCuesForced(true);
+    const spot = ERRAND_SPOTS[place].stalk;
+    const cat = new THREE.Object3D();
+    cat.position.set(spot.x, 0, spot.z);
+    const e = S.createStalkErrand({ scene: new THREE.Scene(), spot, ground: FLAT_GROUND, area: AREA, cat, log: createDiscoveryLog(createProgression(memStorage())), player: () => ({ stalking: true }) });
+    const { tabby, kitten, kit } = cats();
+    const sitting = size(e.prey());
+    for (const [name, c] of Object.entries({ tabby, kitten, kit })) {
+      expect(sitting.long, `${place}: longer than the ${name}`).toBeLessThan(c.long);
+      expect(sitting.tall, `${place}: taller than the ${name}`).toBeLessThan(c.tall);
+    }
+    expect(sitting.long, 'still big enough to see from the start').toBeGreaterThan(0.5);
+    let top = 0;
+    for (let i = 0; i < 10; i++) { e.update(0.1); top = Math.max(top, size(e.prey()).tall); }
+    expect(top).toBeGreaterThan(sitting.tall * 1.4); // it still rises where she can see it
+    expect(top).toBeLessThan(kitten.tall);
+    e.dispose();
+  });
+
+  it('the mice (the Neighborhood and the Farm among them) are drawn as big as before', () => {
+    expect(S.PREY_SCALE).toBe(3.5);
+    expect(S.PREY_SCALES).not.toHaveProperty('mouse');
   });
 });
 

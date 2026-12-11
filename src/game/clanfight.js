@@ -359,7 +359,7 @@ function createSheet(ui) {
         wins: fight.wins,
         losses: fight.losses,
         line,
-        specials: owned.map((m) => ({ id: m.id, name: m.name, hint: m.hint, used: used.includes(m.id) })),
+        specials: owned.map((m) => ({ id: m.id, name: m.name, hint: m.hint, used: !!fight.combo || used.includes(m.id) })), ...(fight.combo ? { combo: true } : {}),
       });
     },
   };
@@ -378,25 +378,25 @@ function setFightFields(s, fight, pose) {
 
 // A new fight with its own rng. Specials whatever `actions` is (R6); the
 // actions' lengths and the longer beats only with them.
-/** @param {{ seed: string, playerSpecial: Parameters<typeof edgeFor>[0], playerStars: Parameters<typeof sensesLook>[0], reducedMotion: boolean, owned: ReturnType<typeof ownedSpecials>, actions: boolean }} opts */
-function newFight({ seed, playerSpecial, playerStars, reducedMotion, owned, actions }) {
+/** @param {{ seed: string, playerSpecial: Parameters<typeof edgeFor>[0], playerStars: Parameters<typeof sensesLook>[0], reducedMotion: boolean, owned: ReturnType<typeof ownedSpecials>, actions: boolean, flow?: { timing(rm: boolean, rank?: unknown): object }, rank?: unknown }} opts */
+function newFight({ seed, playerSpecial, playerStars, reducedMotion, owned, actions, flow, rank }) {
   return createFight(/** @type {Parameters<typeof createFight>[0]} */ ({
     rng: mulberry32(seedFromCode(seed)),
     edge: edgeFor(playerSpecial), look: sensesLook(playerStars, LONGER_LOOK),
     reducedMotion,
     specials: owned.map((m) => ({ id: m.id, answers: m.answers })),
-    ...(actions ? { actionTime: (/** @type {FightRound} */ e) => actionTime(e, reducedMotion), beatTime: BEAT_TIME } : {}),
+    ...(actions ? { actionTime: (/** @type {FightRound} */ e) => actionTime(e, reducedMotion), beatTime: BEAT_TIME } : {}), ...flow?.timing(reducedMotion, rank), // ?flow=1: short results, and the combo for her rank
   }));
 }
 
 // The beat a round's result plays; with `actions`, the action it plays as too.
-/** @param {FightRound} e @param {boolean} actions @param {boolean} reducedMotion @param {number} preludeTime */
-function roundBeat(e, actions, reducedMotion, preludeTime) {
+/** @param {FightRound} e @param {boolean} actions @param {boolean} reducedMotion @param {number} preludeTime @param {{ actionTime: Function }} [flow] */
+function roundBeat(e, actions, reducedMotion, preludeTime, flow) {
   const act = /** @type {import('../types/clanfight.js').FightBeat} */ ({ kind: 'round', t: 0, move: e.move, answer: e.answer, won: e.won, bursts: 0, landed: false });
   if (actions) {
     act.ev = e;
     act.a = actionFor(e);
-    act.len = actionTime(e, reducedMotion) - preludeTime;
+    act.len = (flow?.actionTime ?? actionTime)(e, reducedMotion) - preludeTime;
     act.prevU = -1;
     act.slashed = false;
     act.thumped = false;
@@ -502,7 +502,7 @@ function createFinish(c) {
 /** @param {any} opts */
 export function createClanFight({
   intruders, ui, audio, fx, hud, log,
-  areaId, walkStamp, playerId, playerSpecial, playerStars = null, reducedMotion = false,
+  areaId, walkStamp, playerId, playerSpecial, playerStars = null, playerRank = () => null, reducedMotion = false,
   now = () => Date.now() / 1000,
   isGround = () => true,
   player = null,
@@ -600,7 +600,7 @@ export function createClanFight({
     owned = ownedSpecials(ownedMoves());
     // Specials whatever `actions` is (R6); the actions' lengths and the
     // longer beats only with them.
-    fight = newFight({ seed: `${walkStamp}|${visit}|${attempt}`, playerSpecial, playerStars, reducedMotion, owned, actions });
+    fight = newFight({ seed: `${walkStamp}|${visit}|${attempt}`, playerSpecial, playerStars, reducedMotion, owned, actions, flow: ui.flow, rank: playerRank() });
     dims = actions ? { me: cleanDims(measureCat(s.cat)), it: cleanDims(intruders.measure?.(visit)) } : /** @type {typeof dims} */ (/** @type {unknown} */ (null));
     lastRound = null;
     lastWonRound = null;
@@ -652,13 +652,16 @@ export function createClanFight({
     for (const e of events) {
       if (mode !== 'fight') return;
       if (e.type === 'clue') {
-        line = null;
+        line = e.combo ? phrase('flow.combo') : act?.missed ? line : null;
         act = { kind: 'clue', t: 0, move: e.move };
+      } else if (e.type === 'comboMiss') { // ?flow=1: the second reply missed, and nothing is lost
+        line = phrase('flow.comboAway'); act = { kind: 'beat', t: 0, beat: 1, missed: true };
       } else if (e.type === 'secondLook') {
         line = FIGHT_LINES.secondLook;
       } else if (e.type === 'round') {
         line = e.won ? FIGHT_LINES.won : FIGHT_LINES.lost;
-        act = roundBeat(e, actions, reducedMotion, preludeTime);
+        act = roundBeat(e, actions, reducedMotion, preludeTime, ui.flow);
+        ui.flow?.carry(act, fight, reducedMotion);
         lastRound = e;
         if (e.won) lastWonRound = e;
         if (e.answer) audio.pounceWhoosh();
@@ -672,7 +675,7 @@ export function createClanFight({
 
   // The staging (clanfightstage.js) reads this fight's state through here.
   const stager = createStager({
-    intruders, fx, audio, actions, scars, reducedMotion, ground, T, onMyLevel, onLevelOf,
+    intruders, fx, audio, actions, scars, reducedMotion, ground, T, onMyLevel, onLevelOf, flow: ui.flow,
     get spot() { return spot; },
     get foeAt() { return foeAt; },
     get fight() { return fight; },
@@ -710,6 +713,7 @@ export function createClanFight({
     startFight,
     backOff,
     answer,
+    afterCamera() { ui.place?.(); }, // the dance's icon and ring, over the camera the frame is drawn from
     update(dt, s) {
       if (!s?.cat) return;
       sess = s;
@@ -725,7 +729,7 @@ export function createClanFight({
         if (mode === 'walkover') { walker.advance(dt, s); return; }
         if (act) act.t += dt;
         handle(fight.step(dt));
-        if (mode === 'fight') stagePoses(s);
+        if (mode === 'fight') { stagePoses(s); ui.frame?.(dt, s, foeAt); }
         return;
       }
       const cur = intruders.current();

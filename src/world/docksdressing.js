@@ -2,7 +2,7 @@ import * as THREE from 'three';
 import { mergeGeometries } from 'three/examples/jsm/utils/BufferGeometryUtils.js';
 import { withLocalUuids } from './localuuids.js';
 import { docksBeautyParts } from './docksbeauty.js';
-
+import { harbourItems, harbourLow, harbourParts, harbourShader, holdStill } from './docksharbour.js';
 export { withLocalUuids };
 
 // =============================================================================
@@ -50,7 +50,7 @@ export { withLocalUuids };
 export const DRESSING_SEED = 'docks-dressing';
 
 // builder.js's private hash01, copied: a pure function of its arguments.
-export function hash01(x, z, salt) {
+export function hash01(/** @type {number} */ x, /** @type {number} */ z, /** @type {number} */ salt) {
   const h = Math.sin(x * 12.9898 + z * 78.233 + salt * 37.719) * 43758.5453;
   return h - Math.floor(h);
 }
@@ -136,7 +136,7 @@ export const CLUSTERS = Object.freeze([
   { x: 24, z: 37.5, rot: -0.8, kind: 'net', s: 1.0, yard: true },
 ].map((c) => Object.freeze(c)));
 
-const radiusOf = (c) => RADIUS[c.kind] * (c.s ?? 1);
+const radiusOf = (/** @type {import('../types/docksdressing.js').Cluster} */ c) => RADIUS[/** @type {keyof typeof RADIUS} */ (c.kind)] * (c.s ?? 1);
 
 // ---- gulls and boats -----------------------------------------------------------
 // The boats are static (ruling R1). The gulls move, but only in the vertex
@@ -162,10 +162,10 @@ export const BOATS = Object.freeze([
 // The hull's shape, shared by the geometry and the bow gull's spot: t runs
 // 0 (stern) to 1 (bow). The sheer rises toward the bow.
 const HULL_TOP = 0.3, HULL_KEEL = -0.18, BOAT_Y = 0.05, FOREDECK_T = 0.8;
-const hullTop = (t) => HULL_TOP + 0.12 * t * t;
+const hullTop = (/** @type {number} */ t) => HULL_TOP + 0.12 * t * t;
 
 // Where a gull stands on a boat's foredeck, in the world.
-function onBow(b) {
+function onBow(/** @type {import('../types/docksdressing.js').Boat} */ b) {
   const along = b.len * (0.86 - 0.5);
   return { x: b.x + along * Math.cos(b.rot), z: b.z - along * Math.sin(b.rot), y: BOAT_Y + hullTop(FOREDECK_T) + 0.01 };
 }
@@ -221,6 +221,7 @@ export function itemsOf() {
     ...FLOAT_GULLS.map((g) => ({ x: g.x, z: g.z, y: g.y, r: 0.25, what: 'gull' })),
     ...BOATS.map((b) => ({ x: b.x, z: b.z, r: Math.hypot(b.len / 2, BEAM / 2), what: 'boat' })),
     ...GLINT_PUDDLES.map((p) => ({ x: p.x, z: p.z, r: p.r, what: 'glint' })),
+    ...harbourItems(),
   ];
 }
 
@@ -231,7 +232,7 @@ export function itemsOf() {
 // hash01, so a heap of one colour still reads as many pieces. The `uv` goes:
 // no dressing material has a map, and every part dropping it keeps the
 // attribute sets mergeGeometries needs in step.
-export function paint(geo, hex, jitter = 0) {
+export function paint(/** @type {THREE.BufferGeometry} */ geo, /** @type {number} */ hex, jitter = 0) {
   let g = geo;
   if (g.index) {
     g = geo.toNonIndexed();
@@ -255,7 +256,7 @@ export function paint(geo, hex, jitter = 0) {
 
 // One geometry out of many painted parts (all non-indexed, all with the same
 // attributes). The parts are disposed.
-export function mergeParts(parts) {
+export function mergeParts(/** @type {import('../types/docksdressing.js').Parts} */ parts) {
   const g = mergeGeometries(parts, false);
   for (const p of parts) p.dispose();
   g.computeBoundingBox();
@@ -269,8 +270,8 @@ export function dressingMaterial({ roughness, metalness = 0, emissive } = /** @t
   return m;
 }
 
-const lerpHex = (a, b, t) => new THREE.Color(a).lerp(new THREE.Color(b), t).getHex();
-const place = (geo, x, y, z, yaw = 0) => {
+const lerpHex = (/** @type {number} */ a, /** @type {number} */ b, /** @type {number} */ t) => new THREE.Color(a).lerp(new THREE.Color(b), t).getHex();
+const place = (/** @type {THREE.BufferGeometry} */ geo, /** @type {number} */ x, /** @type {number} */ y, /** @type {number} */ z, yaw = 0) => {
   geo.applyMatrix4(new THREE.Matrix4().makeRotationY(yaw).setPosition(x, y, z));
   return geo;
 };
@@ -280,7 +281,7 @@ const place = (geo, x, y, z, yaw = 0) => {
 // ground at y 0, s = 1) and stays inside RADIUS[kind]. `h(k)` is the cluster's
 // own hash stream.
 
-function crate(parts, w, x, y, z, yaw, tone) {
+function crate(/** @type {import('../types/docksdressing.js').Parts} */ parts, /** @type {number} */ w, /** @type {number} */ x, /** @type {number} */ y, /** @type {number} */ z, /** @type {number} */ yaw, /** @type {number} */ tone) {
   const timber = lerpHex(0xb08a5a, 0x9a7448, tone);
   const dark = lerpHex(timber, 0x3a2a1a, 0.45);
   parts.push(place(paint(new THREE.BoxGeometry(w, w, w), timber, 0.05), x, y + w / 2, z, yaw));
@@ -293,7 +294,7 @@ function crate(parts, w, x, y, z, yaw, tone) {
 // A stack two or three crates high, the bottom pair often on a pallet, and
 // a lone crate in front. Every corner stays inside RADIUS.crates (the test
 // measures it): the widest reach is the pallet's corner and the front crate's.
-function crates(parts, h) {
+function crates(/** @type {import('../types/docksdressing.js').Parts} */ parts, /** @type {(k: number) => number} */ h) {
   const pallet = h(13) > 0.45;
   const y0 = pallet ? 0.14 : 0;
   if (pallet) {
@@ -303,7 +304,7 @@ function crates(parts, h) {
       parts.push(place(paint(new THREE.BoxGeometry(0.1, 0.1, 0.95), lerpHex(wood, 0x3a2a1a, 0.3)), rx, 0.05, -0.15));
     }
   }
-  const jit = (k) => (h(k) - 0.5) * 0.16;
+  const jit = (/** @type {number} */ k) => (h(k) - 0.5) * 0.16;
   const a = 0.66 + h(2) * 0.08;
   crate(parts, a, -0.38, y0, -0.15, jit(3), h(4));
   const b = 0.6 + h(5) * 0.08;
@@ -320,7 +321,7 @@ function crates(parts, h) {
 
 const BARREL_PAINT = [0xb0503e, 0x3e6a8a, 0x4e7a52];
 
-function barrel(parts, x, y, z, hex) {
+function barrel(/** @type {import('../types/docksdressing.js').Parts} */ parts, /** @type {number} */ x, /** @type {number} */ y, /** @type {number} */ z, /** @type {number} */ hex) {
   const body = paint(new THREE.CylinderGeometry(0.29, 0.29, 0.86, 9, 1), hex, 0.04);
   const bands = [0.25, -0.25].map((by) => paint(new THREE.CylinderGeometry(0.305, 0.305, 0.06, 9, 1, true), 0x3a3430)
     .translate(0, by, 0));
@@ -332,8 +333,8 @@ function barrel(parts, x, y, z, hex) {
 // bands), a fourth beside them, and with four or five a drum standing on top
 // of the triangle. Exported so the test can check no two drums overlap.
 const DRUM_R = 0.305;
-export function barrelsOf(c) {
-  const h = (k) => hash01(c.x, c.z, k);
+export function barrelsOf(/** @type {import('../types/docksdressing.js').Cluster} */ c) {
+  const h = (/** @type {number} */ k) => hash01(c.x, c.z, k);
   const n = 3 + Math.floor(h(1) * 3);
   const first = Math.floor(h(2) * 3);
   const ground = [[-0.33, -0.19], [0.33, -0.19], [0, 0.38]];
@@ -343,11 +344,11 @@ export function barrelsOf(c) {
   return drums;
 }
 
-function barrels(parts, h, c) {
+function barrels(/** @type {import('../types/docksdressing.js').Parts} */ parts, /** @type {(k: number) => number} */ h, /** @type {import('../types/docksdressing.js').Cluster} */ c) {
   for (const d of barrelsOf(c)) barrel(parts, d.x, d.y, d.z, d.hex);
 }
 
-function net(parts, h, c) {
+function net(/** @type {import('../types/docksdressing.js').Parts} */ parts, /** @type {(k: number) => number} */ h, /** @type {import('../types/docksdressing.js').Cluster} */ c) {
   // a heap: the top half of an ellipsoid, a = 1.2 across, b = 0.6 high,
   // c = 0.95 deep, its height made lumpy (by position, so the seams of the
   // sphere stay closed), with a second, taller lump slumped against it.
@@ -356,7 +357,7 @@ function net(parts, h, c) {
   // (up to ×1.18) and the floats it stays under 0.6 m (rule 2).
   const low = !!c.yard;
   const A = 1.2, B = low ? 0.42 : 0.6, C = 0.95;
-  const lumpy = (g, sx, sy, sz, x, z) => {
+  const lumpy = (/** @type {THREE.BufferGeometry} */ g, /** @type {number} */ sx, /** @type {number} */ sy, /** @type {number} */ sz, /** @type {number} */ x, /** @type {number} */ z) => {
     g.scale(sx, sy, sz);
     const p = g.attributes.position;
     for (let i = 0; i < p.count; i++) {
@@ -378,8 +379,8 @@ function net(parts, h, c) {
   }
 }
 
-function rope(parts, h) {
-  const coil = (R, t, x, y, z) => parts.push(place(
+function rope(/** @type {import('../types/docksdressing.js').Parts} */ parts, /** @type {(k: number) => number} */ h) {
+  const coil = (/** @type {number} */ R, /** @type {number} */ t, /** @type {number} */ x, /** @type {number} */ y, /** @type {number} */ z) => parts.push(place(
     paint(new THREE.TorusGeometry(R, t, 5, 12).rotateX(Math.PI / 2).scale(1, 0.55, 1), 0xc8b088, 0.08),
     x, y + t * 0.55, z, h(9) * Math.PI));
   coil(0.3, 0.085, -0.2, 0, 0);
@@ -387,7 +388,7 @@ function rope(parts, h) {
   coil(0.2, 0.07, 0.38, 0, 0.25);
 }
 
-function pot(parts, x, y, z, yaw, tone) {
+function pot(/** @type {import('../types/docksdressing.js').Parts} */ parts, /** @type {number} */ x, /** @type {number} */ y, /** @type {number} */ z, /** @type {number} */ yaw, /** @type {number} */ tone) {
   const wood = lerpHex(0xa88058, 0x8a6a4a, tone);
   const mesh = 0x46503f;
   parts.push(place(paint(new THREE.BoxGeometry(0.62, 0.05, 0.42), wood), x, y + 0.025, z, yaw));
@@ -407,7 +408,7 @@ function pot(parts, x, y, z, yaw, tone) {
 
 // Two pots side by side, often a third stacked on them — but never in a
 // yard, where a stack would stand 0.9 m (rule 2); one pot tops out at 0.44.
-function pots(parts, h, c) {
+function pots(/** @type {import('../types/docksdressing.js').Parts} */ parts, /** @type {(k: number) => number} */ h, /** @type {import('../types/docksdressing.js').Cluster} */ c) {
   pot(parts, -0.3, 0, 0.1, (h(1) - 0.5) * 0.4, h(2));
   pot(parts, 0.38, 0, -0.15, (h(3) - 0.5) * 0.4, h(4));
   if (!c.yard && h(5) > 0.35) pot(parts, -0.28, 0.4, 0.08, (h(6) - 0.5) * 0.6, h(7));
@@ -423,7 +424,7 @@ function pots(parts, h, c) {
 const FISHBOX_PAINT = [0x3a6ab0, 0xc04a3a, 0xe0a040, 0x4e8a6a];
 const TRAY_W = 0.62, TRAY_D = 0.42, TRAY_H = 0.16;
 
-function fishTray(parts, x, y, z, yaw, hex, top, h, salt) {
+function fishTray(/** @type {import('../types/docksdressing.js').Parts} */ parts, /** @type {number} */ x, /** @type {number} */ y, /** @type {number} */ z, /** @type {number} */ yaw, /** @type {number} */ hex, /** @type {boolean} */ top, /** @type {(k: number) => number} */ h, /** @type {number} */ salt) {
   parts.push(place(paint(new THREE.BoxGeometry(TRAY_W, TRAY_H, TRAY_D), hex, 0.05), x, y + TRAY_H / 2, z, yaw));
   // a darker rim band, so stacked trays read as separate trays
   parts.push(place(paint(new THREE.BoxGeometry(TRAY_W + 0.02, 0.03, TRAY_D + 0.02), lerpHex(hex, 0x1a1a22, 0.35)),
@@ -439,10 +440,10 @@ function fishTray(parts, x, y, z, yaw, hex, top, h, salt) {
   }
 }
 
-function fishbox(parts, h) {
-  const colour = (k) => FISHBOX_PAINT[Math.floor(h(k) * FISHBOX_PAINT.length) % FISHBOX_PAINT.length];
-  const jit = (k) => (h(k) - 0.5) * 0.2;
-  const stack = (x, z, n, salt) => {
+function fishbox(/** @type {import('../types/docksdressing.js').Parts} */ parts, /** @type {(k: number) => number} */ h) {
+  const colour = (/** @type {number} */ k) => FISHBOX_PAINT[Math.floor(h(k) * FISHBOX_PAINT.length) % FISHBOX_PAINT.length];
+  const jit = (/** @type {number} */ k) => (h(k) - 0.5) * 0.2;
+  const stack = (/** @type {number} */ x, /** @type {number} */ z, /** @type {number} */ n, /** @type {number} */ salt) => {
     for (let i = 0; i < n; i++) fishTray(parts, x, i * TRAY_H, z, jit(salt + i), colour(salt + 5 + i), i === n - 1, h, salt + 10);
   };
   stack(-0.3, -0.15, 2 + (h(1) > 0.5 ? 1 : 0), 20);
@@ -455,7 +456,7 @@ const KINDS = { crates, barrels, net, rope, pots, fishbox };
 // ---- the blobs --------------------------------------------------------------
 // A soft dark disc under each cluster: alpha 0.4 at the centre to 0 at the rim.
 
-function blob(x, z, r) {
+function blob(/** @type {number} */ x, /** @type {number} */ z, /** @type {number} */ r) {
   const g = new THREE.CircleGeometry(r, 12).rotateX(-Math.PI / 2);
   const flat = g.toNonIndexed();
   g.dispose();
@@ -484,7 +485,7 @@ function blob(x, z, r) {
 // the rest of it is kind 0 (still). The phase is the spot's own hash, so no
 // two gulls move in step.
 const NECK = new THREE.Vector3(0, 0.25, 0.12);
-function gullParts(g, afloat = false) {
+function gullParts(/** @type {import('../types/docksdressing.js').GullSpot} */ g, afloat = false) {
   const p = [];
   const head = [];
   if (!afloat) {
@@ -511,7 +512,7 @@ function gullParts(g, afloat = false) {
 }
 
 // Gives every vertex of geo the same aGull value (see gullParts).
-function setGull(geo, v) {
+function setGull(/** @type {THREE.BufferGeometry} */ geo, /** @type {number[]} */ v) {
   const n = geo.attributes.position.count;
   const a = new Float32Array(n * 4);
   for (let i = 0; i < n; i++) a.set(v, i * 4);
@@ -528,9 +529,9 @@ function setGull(geo, v) {
 // visual only, never a Math.random draw. The normal turns with the vertex.
 // Static props have aGull.w 0 and skip all of it.
 export const GULL_SHADER_KEY = 'docks-gulls-v1';
-export function gullMotion(material) {
+export function gullMotion(/** @type {THREE.Material} */ material) {
   const uniforms = { uGullTime: { value: 0 } };
-  material.onBeforeCompile = (shader) => {
+  material.onBeforeCompile = (/** @type {import('three').WebGLProgramParametersWithUniforms} */ shader) => {
     Object.assign(shader.uniforms, uniforms);
     shader.vertexShader = shader.vertexShader
       .replace('#include <common>', `#include <common>
@@ -568,6 +569,7 @@ if (aGull.w > 0.5) {
   transformed = aGull.xyz + gTurn * (transformed - aGull.xyz);
   transformed.y += gullLift(aGull);
 }`);
+    harbourShader(shader); // the drips and feathers (docksharbour.js)
   };
   material.customProgramCacheKey = () => GULL_SHADER_KEY;
   return uniforms;
@@ -575,7 +577,7 @@ if (aGull.w > 0.5) {
 
 // Triangles out of [x, y, z] points, each turned to face `out` (so a hull
 // built by hand needs no winding bookkeeping), painted `hex`.
-function facing(tris, hex, jitter = 0) {
+function facing(/** @type {import('../types/docksdressing.js').Face[]} */ tris, /** @type {number} */ hex, jitter = 0) {
   const pos = [];
   const a = new THREE.Vector3(), b = new THREE.Vector3(), c = new THREE.Vector3(), n = new THREE.Vector3();
   for (const [p0, p1, p2, out] of tris) {
@@ -591,21 +593,21 @@ function facing(tris, hex, jitter = 0) {
 }
 
 // A quad (corners in order round its edge) as two triangles facing `out`.
-const quad = (list, p, q, r, s, out) => { list.push([p, q, r, out], [p, r, s, out]); };
+const quad = (/** @type {import('../types/docksdressing.js').Face[]} */ list, /** @type {import('../types/docksdressing.js').Pt} */ p, /** @type {import('../types/docksdressing.js').Pt} */ q, /** @type {import('../types/docksdressing.js').Pt} */ r, /** @type {import('../types/docksdressing.js').Pt} */ s, /** @type {import('../types/docksdressing.js').Pt} */ out) => { list.push([p, q, r, out], [p, r, s, out]); };
 
 // A rowing / fishing boat: a lofted hull (seven stations, pointed bow,
 // square transom) in its colour with a trim band along the gunwale, timber
 // inside, a floor, two thwarts and a little foredeck a gull can stand on.
-function boatParts(b) {
+function boatParts(/** @type {import('../types/docksdressing.js').Boat} */ b) {
   const L = b.len, B2 = BEAM / 2;
   const T = [0, 0.2, 0.4, 0.6, 0.8, 0.92, 1];
-  const hw = (t) => B2 * (t < 0.35 ? 0.78 + 0.22 * Math.sin((t / 0.35) * Math.PI / 2) : Math.cos(((t - 0.35) / 0.65) * Math.PI / 2));
+  const hw = (/** @type {number} */ t) => B2 * (t < 0.35 ? 0.78 + 0.22 * Math.sin((t / 0.35) * Math.PI / 2) : Math.cos(((t - 0.35) / 0.65) * Math.PI / 2));
   const st = T.map((t) => {
     const u = -L / 2 + t * L, w = hw(t), top = hullTop(t), keel = HULL_KEEL + 0.1 * t;
     return { u, w, top, mid: top - 0.1, keel, bw: w * 0.55 };
   });
-  const outer = [], trim = [], inner = [], floor = [], fore = [];
-  const P = (u, y, z) => [u, y, z];
+  const outer = /** @type {import('../types/docksdressing.js').Face[]} */ ([]), trim = /** @type {import('../types/docksdressing.js').Face[]} */ ([]), inner = /** @type {import('../types/docksdressing.js').Face[]} */ ([]), floor = /** @type {import('../types/docksdressing.js').Face[]} */ ([]), fore = /** @type {import('../types/docksdressing.js').Face[]} */ ([]);
+  const P = (/** @type {number} */ u, /** @type {number} */ y, /** @type {number} */ z) => [u, y, z];
   for (let i = 0; i < st.length - 1; i++) {
     const a = st[i], c = st[i + 1];
     for (const sd of [1, -1]) {
@@ -615,7 +617,7 @@ function boatParts(b) {
     }
     quad(outer, P(a.u, a.keel, a.bw), P(c.u, c.keel, c.bw), P(c.u, c.keel, -c.bw), P(a.u, a.keel, -a.bw), [0, -1, 0]);
     const fy = 0.02;
-    const fw = (s) => (s.w * 0.55 + s.bw * 0.45) * 0.9;
+    const fw = (/** @type {{ w: number, bw: number }} */ s) => (s.w * 0.55 + s.bw * 0.45) * 0.9;
     if (T[i] < FOREDECK_T) quad(floor, P(a.u, fy, fw(a)), P(c.u, fy, fw(c)), P(c.u, fy, -fw(c)), P(a.u, fy, -fw(a)), [0, 1, 0]);
     if (T[i] >= FOREDECK_T) {
       const y = hullTop(FOREDECK_T);
@@ -661,7 +663,7 @@ function boatParts(b) {
 // 'crane' a luffing jib crane and 'gantry' a container gantry. All of it is
 // one merged mesh (rule 3), opaque and fogged.
 const N = Math.PI, E = -Math.PI / 2, W = Math.PI / 2, S = 0;
-const WH = (kind, x, z, rot, w, d, h, color) => ({ kind, x, z, rot, w, d, h, color });
+const WH = (/** @type {string} */ kind, /** @type {number} */ x, /** @type {number} */ z, /** @type {number} */ rot, /** @type {number} */ w, /** @type {number} */ d, /** @type {number} */ h, /** @type {number} */ color) => ({ kind, x, z, rot, w, d, h, color });
 export const SKYLINE = Object.freeze([
   // north, behind the warehouse row
   WH('gable', -44, 50, N, 9, 8, 7.5, 0x8a6a5a),
@@ -697,11 +699,11 @@ export const SKYLINE = Object.freeze([
 
 // The canal's culvert: the piece whose front sits on the water's end.
 const CULVERT_HALF = 3.6, CULVERT_TOP = 2.6, CULVERT_SPRING = 1.1;
-const isCanalEnd = (p) => p.z === 0 && Math.abs(p.x) > 45 && Math.abs(p.x) < 50;
+const isCanalEnd = (/** @type {import('../types/docksdressing.js').SkyPiece} */ p) => p.z === 0 && Math.abs(p.x) > 45 && Math.abs(p.x) < 50;
 
 // A box `t` thick from p0 to p1 (both [x, y, z]), painted.
-function beam(p0, p1, t, hex, tz = t) {
-  const a = new THREE.Vector3(...p0), b = new THREE.Vector3(...p1);
+function beam(/** @type {import('../types/docksdressing.js').Pt} */ p0, /** @type {import('../types/docksdressing.js').Pt} */ p1, /** @type {number} */ t, /** @type {number} */ hex, tz = t) {
+  const a = new THREE.Vector3(.../** @type {import('../types/docksdressing.js').V3} */ (p0)), b = new THREE.Vector3(.../** @type {import('../types/docksdressing.js').V3} */ (p1));
   const dir = b.clone().sub(a);
   const len = dir.length();
   const g = paint(new THREE.BoxGeometry(t, len, tz), hex, 0.03);
@@ -709,7 +711,7 @@ function beam(p0, p1, t, hex, tz = t) {
   g.applyMatrix4(new THREE.Matrix4().compose(a.add(b).multiplyScalar(0.5), q, new THREE.Vector3(1, 1, 1)));
   return g;
 }
-const box = (w, h, d, x, y, z, hex, jitter = 0.03) => paint(new THREE.BoxGeometry(w, h, d), hex, jitter).translate(x, y + h / 2, z);
+const box = (/** @type {number} */ w, /** @type {number} */ h, /** @type {number} */ d, /** @type {number} */ x, /** @type {number} */ y, /** @type {number} */ z, /** @type {number} */ hex, jitter = 0.03) => paint(new THREE.BoxGeometry(w, h, d), hex, jitter).translate(x, y + h / 2, z);
 
 // Windows as darker quads on a wall: rows every 2.4 m from 1.3 m up, bays
 // every 2.3 m, a few left out by hash. `face(u, y, o)` maps a point on the wall
@@ -717,7 +719,7 @@ const box = (w, h, d, x, y, z, hex, jitter = 0.03) => paint(new THREE.BoxGeometr
 // out. polish-quayside: each pane now sits in a lighter frame (`frames`), with
 // a glazing bar across it and a sill under it standing 0.1 m proud, the
 // language docks2 gave the quay warehouses (warehouselook.js), read at 45 m.
-function windows(tris, span, eave, face, out, salt, /** @type {(...a: any[]) => boolean} */ skip = () => false, maxRows = 3, frames = /** @type {unknown[] | null} */ (null), lit = /** @type {unknown[] | null} */ (null)) {
+function windows(/** @type {import('../types/docksdressing.js').Face[]} */ tris, /** @type {number} */ span, /** @type {number} */ eave, /** @type {(u: number, y: number, o: number) => number[]} */ /** @type {(u: number, y: number, o?: number) => number[]} */ face, /** @type {import('../types/docksdressing.js').Pt} */ out, /** @type {number} */ salt, /** @type {(...a: any[]) => boolean} */ skip = () => false, maxRows = 3, frames = /** @type {import('../types/docksdressing.js').Face[] | null} */ (null), lit = /** @type {import('../types/docksdressing.js').Face[] | null} */ (null)) {
   const bays = Math.floor((span - 1.0) / 2.3);
   if (bays < 1) return;
   const u0 = -((bays - 1) * 2.3) / 2;
@@ -753,7 +755,7 @@ const DOOR_PAINT = [0x53433a, 0x2f4a5a, 0x5a3a2e, 0x3e4a36];
 const COURSE = 0.6;
 // The walls as a box in horizontal courses, each course's tone nudged by hash
 // (about ±5%), so a brick or block wall reads in bands at 45 m. Ground at y 0.
-function coursed(w, h, d, hex, salt) {
+function coursed(/** @type {number} */ w, /** @type {number} */ h, /** @type {number} */ d, /** @type {number} */ hex, /** @type {number} */ salt) {
   const rows = Math.max(1, Math.round(h / COURSE));
   const g = paint(new THREE.BoxGeometry(w, h, d, 1, rows, 1), hex);
   const pos = g.attributes.position, col = g.attributes.color;
@@ -767,7 +769,7 @@ function coursed(w, h, d, hex, salt) {
 
 // A warehouse in its own frame: a body inset 0.25 m inside the footprint, its
 // roof (eaves out to the footprint's edge), and its doors and windows.
-function warehouseParts(p, lit = /** @type {unknown[] | null} */ (null)) {
+function warehouseParts(/** @type {import('../types/docksdressing.js').SkyPiece} */ p, lit = /** @type {import('../types/docksdressing.js').Face[] | null} */ (null)) {
   const { w, d, h, kind } = p;
   const bw = w - 0.5, bd = d - 0.5;
   const rise = kind === 'gable' ? Math.min(0.28 * w, 3) : kind === 'shed' ? Math.min(0.3 * d, 2.5) : 1.8;
@@ -781,7 +783,7 @@ function warehouseParts(p, lit = /** @type {unknown[] | null} */ (null)) {
   // floor and under the eaves, framed windows with sills, a planked loading
   // door under a lintel, and a gutter with a downpipe.
   const parts = [coursed(bw, e, bd, body, salt)];
-  const roof = [], ends = [], glass = [], holes = [], culvert = [], frames = [], doors = [], seams = [];
+  const roof = /** @type {import('../types/docksdressing.js').Face[]} */ ([]), ends = /** @type {import('../types/docksdressing.js').Face[]} */ ([]), glass = /** @type {import('../types/docksdressing.js').Face[]} */ ([]), holes = /** @type {import('../types/docksdressing.js').Face[]} */ ([]), culvert = /** @type {import('../types/docksdressing.js').Face[]} */ ([]), frames = /** @type {import('../types/docksdressing.js').Face[]} */ ([]), doors = /** @type {import('../types/docksdressing.js').Face[]} */ ([]), seams = /** @type {import('../types/docksdressing.js').Face[]} */ ([]);
   const frameHex = lerpHex(body, 0xeae2d2, 0.6);
   const bandHex = lerpHex(body, 0xd8cdb8, 0.3);
   const gutterHex = 0x3a3e46;
@@ -795,7 +797,7 @@ function warehouseParts(p, lit = /** @type {unknown[] | null} */ (null)) {
   // string courses between the floors (clear of the windows and the door)
   for (let y = 3.0; y < e - 0.9; y += 2.4) parts.push(box(bw + 0.08, 0.14, bd + 0.08, 0, y, 0, bandHex, 0.02));
   parts.push(box(bw + 0.1, 0.22, bd + 0.1, 0, e - 0.42, 0, bandHex, 0.02));
-  const P = (x, y, z) => [x, y, z];
+  const P = (/** @type {number} */ x, /** @type {number} */ y, /** @type {number} */ z) => [x, y, z];
   if (kind === 'gable') {
     for (const sx of [-1, 1]) {
       quad(roof, P(sx * w / 2, e - 0.15, -d / 2), P(sx * w / 2, e - 0.15, d / 2), P(0, h, d / 2), P(0, h, -d / 2), [sx * rise, w / 2, 0]);
@@ -819,7 +821,7 @@ function warehouseParts(p, lit = /** @type {unknown[] | null} */ (null)) {
   }
   // the front: a loading door, or over the canal the culvert's dark arch
   const fz = bd / 2 + 0.03;
-  const front = (u, y, o = 0) => P(u, y, fz + o);
+  const front = (/** @type {number} */ u, /** @type {number} */ y, o = 0) => P(u, y, fz + o);
   let skipFront;
   if (isCanalEnd(p)) {
     const arch = [];
@@ -829,7 +831,7 @@ function warehouseParts(p, lit = /** @type {unknown[] | null} */ (null)) {
     }
     quad(culvert, front(-CULVERT_HALF, 0), front(CULVERT_HALF, 0), front(CULVERT_HALF, CULVERT_SPRING), front(-CULVERT_HALF, CULVERT_SPRING), [0, 0, 1]);
     for (let i = 0; i < 10; i++) culvert.push([front(0, CULVERT_SPRING), arch[i], arch[i + 1], [0, 0, 1]]);
-    skipFront = (u, y) => y < CULVERT_TOP + 0.3 && Math.abs(u) < CULVERT_HALF + 0.7;
+    skipFront = (/** @type {number} */ u, /** @type {number} */ y) => y < CULVERT_TOP + 0.3 && Math.abs(u) < CULVERT_HALF + 0.7;
   } else {
     const dh = Math.min(2.7, e - 1.4);
     // the door leaves in a painted plank finish, their seams and a centre
@@ -841,12 +843,12 @@ function warehouseParts(p, lit = /** @type {unknown[] | null} */ (null)) {
     quad(frames, front(-1.55, dh, 0.12), front(1.55, dh, 0.12), front(1.55, dh + 0.26, 0.12), front(-1.55, dh + 0.26, 0.12), [0, 0, 1]);
     quad(frames, front(-1.55, dh + 0.26), front(1.55, dh + 0.26), front(1.55, dh + 0.26, 0.12), front(-1.55, dh + 0.26, 0.12), [0, 1, 0]);
     quad(frames, front(-1.55, dh), front(1.55, dh), front(1.55, dh, 0.12), front(-1.55, dh, 0.12), [0, -1, 0]);
-    skipFront = (u, y) => y < dh + 0.5 && Math.abs(u) < 2.1;
+    skipFront = (/** @type {number} */ u, /** @type {number} */ y) => y < dh + 0.5 && Math.abs(u) < 2.1;
   }
   windows(holes, bw, e, front, [0, 0, 1], salt, skipFront, 3, frames, lit);
   // one row down each side, for the corner views
   for (const sx of [-1, 1]) {
-    windows(holes, bd, e, (u, y, o = 0) => P(sx * (bw / 2 + 0.03 + o), y, u), [sx, 0, 0], salt + sx * 3, () => false, 1, frames, lit);
+    windows(holes, bd, e, (/** @type {number} */ u, /** @type {number} */ y, o = 0) => P(sx * (bw / 2 + 0.03 + o), y, u), [sx, 0, 0], salt + sx * 3, () => false, 1, frames, lit);
   }
   // the gutter along the front eave (a gable's eaves run down its sides) and
   // a downpipe at one front corner
@@ -869,13 +871,13 @@ function warehouseParts(p, lit = /** @type {unknown[] | null} */ (null)) {
   return parts;
 }
 
-const desat = (hex, t) => lerpHex(hex, 0x8a8a8a, t);
+const desat = (/** @type {number} */ hex, /** @type {number} */ t) => lerpHex(hex, 0x8a8a8a, t);
 
 // A luffing jib crane in its own frame: a portal on four legs at the back of
 // the footprint, a mast with rib bands (the lattice, read at distance), a cab
 // with an A-frame, a counterweight behind and the jib angled up to the
 // footprint's front end, with a stay and the hoist rope hanging from its tip.
-function craneParts(p) {
+function craneParts(/** @type {import('../types/docksdressing.js').SkyPiece} */ p) {
   const { w, h } = p;
   const paintHex = desat(p.color, 0.2);
   const cream = desat(0xd8d0c0, 0.15);
@@ -903,7 +905,7 @@ function craneParts(p) {
 // A container gantry in its own frame: two A-frames standing on a four-legged
 // portal, the boom running the footprint's whole length, its machinery house
 // at the back end and stays from the apexes out to both boom ends.
-function gantryParts(p) {
+function gantryParts(/** @type {import('../types/docksdressing.js').SkyPiece} */ p) {
   const { w, d, h } = p;
   const paintHex = desat(p.color, 0.2);
   const cream = desat(0xd8d0c0, 0.15);
@@ -931,8 +933,8 @@ const SKYLINE_KINDS = { gable: warehouseParts, shed: warehouseParts, sawtooth: w
 
 // A skyline piece's parts, placed in the world. Exported so the test can hold
 // them to the piece's footprint and height.
-export function skylinePartsOf(p) {
-  const parts = SKYLINE_KINDS[p.kind](p);
+export function skylinePartsOf(/** @type {import('../types/docksdressing.js').SkyPiece} */ p) {
+  const parts = SKYLINE_KINDS[/** @type {keyof typeof SKYLINE_KINDS} */ (p.kind)](p);
   const m = new THREE.Matrix4().makeRotationY(p.rot).setPosition(p.x, 0, p.z);
   for (const g of parts) g.applyMatrix4(m);
   return parts;
@@ -946,8 +948,8 @@ export const SKYLINE_LIGHT = 0xffd27a; // builder.js HOUSE_LIGHT, the town's win
 export function skylineLitPanes() {
   const out = [];
   for (const p of SKYLINE) {
-    if (SKYLINE_KINDS[p.kind] !== warehouseParts) continue;
-    const lit = [];
+    if (SKYLINE_KINDS[/** @type {keyof typeof SKYLINE_KINDS} */ (p.kind)] !== warehouseParts) continue;
+    const lit = /** @type {import('../types/docksdressing.js').Face[]} */ ([]);
     warehouseParts(p, lit).forEach((g) => g.dispose());
     if (!lit.length) continue;
     const g = facing(lit, SKYLINE_LIGHT);
@@ -990,12 +992,10 @@ function skylineMesh() {
   return mesh;
 }
 
-// ---- the build ---------------------------------------------------------------
-
 // ---- the stone and the glints ------------------------------------------------
 
 // Smooth value noise in [0, 1] on a `cell`-metre lattice, from hash01 alone.
-function valueNoise(x, z, cell, salt) {
+function valueNoise(/** @type {number} */ x, /** @type {number} */ z, /** @type {number} */ cell, /** @type {number} */ salt) {
   const gx = x / cell, gz = z / cell;
   const ix = Math.floor(gx), iz = Math.floor(gz);
   const fx = gx - ix, fz = gz - iz;
@@ -1023,7 +1023,7 @@ const SLATE = [0.94, 0.96, 1.02];
 // material is the ground's own (litMaterial makes a new one per call), so
 // setting it here touches nothing else and creates nothing.
 export const WARM_STONE_FINISH = Object.freeze({ roughness: 0.9, envMapIntensity: 0.55 });
-export function warmStone(ground) {
+export function warmStone(/** @type {THREE.Mesh | undefined} */ ground) {
   const col = ground?.geometry?.attributes?.color;
   if (!col || ground.userData.warmStone) return;
   ground.userData.warmStone = true;
@@ -1051,7 +1051,7 @@ const PATCH_HEX = 0x3e4a58;
 const STREAK_HEX = [0x9cb0c4, 0xaabdd0, 0x90a6bc];
 
 // Flat triangles facing up, straight into position/color lists.
-function flatTri(out, a, b, c, y, hex) {
+function flatTri(/** @type {import('../types/docksdressing.js').Buf} */ out, /** @type {number[]} */ a, /** @type {number[]} */ b, /** @type {number[]} */ c, /** @type {number} */ y, /** @type {number} */ hex) {
   const col = new THREE.Color(hex);
   for (const [x, z] of [a, b, c]) {
     out.pos.push(x, y, z);
@@ -1062,8 +1062,8 @@ function flatTri(out, a, b, c, y, hex) {
 // 2–4 thin tapered slivers of sky across a puddle of radius r, all near one
 // heading (a reflection streaks one way), every point within 0.75 r of the
 // centre.
-function streaks(out, p, salt) {
-  const h = (k) => hash01(p.x, p.z, salt + k);
+function streaks(/** @type {import('../types/docksdressing.js').Buf} */ out, /** @type {import('../types/docksdressing.js').Puddle} */ p, /** @type {number} */ salt) {
+  const h = (/** @type {number} */ k) => hash01(p.x, p.z, salt + k);
   const n = 2 + Math.floor(h(0) * 3);
   const heading = h(1) * Math.PI;
   for (let i = 0; i < n; i++) {
@@ -1084,7 +1084,7 @@ function streaks(out, p, salt) {
 }
 
 // An irregular 10-gon of wet stone, rim at 0.75–1.0 r.
-function wetPatch(out, p) {
+function wetPatch(/** @type {import('../types/docksdressing.js').Buf} */ out, /** @type {import('../types/docksdressing.js').Puddle} */ p) {
   const rim = [];
   for (let i = 0; i < 10; i++) {
     const a = (i / 10) * Math.PI * 2;
@@ -1098,8 +1098,8 @@ function wetPatch(out, p) {
 // patches with their own. Not ground, not 'path' (weather.js's rain swap never
 // takes it), never in the shadow pass, and only a faint emissive so it still
 // reads on a grey rainy screen without glowing at dusk.
-function glintMesh(puddles) {
-  const out = { pos: [], col: [] };
+function glintMesh(/** @type {import('../types/docksdressing.js').Puddle[]} */ puddles) {
+  const out = /** @type {{ pos: number[], col: number[] }} */ ({ pos: [], col: [] });
   for (const p of puddles) streaks(out, p, 101);
   for (const p of GLINT_PUDDLES) {
     wetPatch(out, p);
@@ -1128,18 +1128,18 @@ function glintMesh(puddles) {
 
 // A cluster's parts, placed in the world. Exported so the test can measure
 // them against the cluster's footprint radius.
-export function partsOf(c) {
+export function partsOf(/** @type {import('../types/docksdressing.js').Cluster} */ c) {
   const s = c.s ?? 1;
-  const h = (k) => hash01(c.x, c.z, k);
-  const local = [];
-  KINDS[c.kind](local, h, c);
+  const h = (/** @type {number} */ k) => hash01(c.x, c.z, k);
+  const local = /** @type {import('../types/docksdressing.js').Parts} */ ([]);
+  KINDS[/** @type {keyof typeof KINDS} */ (c.kind)](local, h, c);
   const yaw = c.rot + (h(20) - 0.5) * 0.6;
   const m = new THREE.Matrix4().makeRotationY(yaw).scale(new THREE.Vector3(s, s, s)).setPosition(c.x, 0, c.z);
   for (const g of local) g.applyMatrix4(m);
   return local;
 }
 
-const tag = (mesh, receive = true) => {
+const tag = (/** @type {THREE.Mesh} */ mesh, receive = true) => {
   mesh.userData.dressing = true;
   mesh.userData.noCast = true;
   mesh.castShadow = false;
@@ -1147,23 +1147,23 @@ const tag = (mesh, receive = true) => {
   return mesh;
 };
 
-// `area` is the record build() is about to return; nothing here writes to it
-// (rule 2), and later dressing reads it.
+// `area` is the record build() is about to return; nothing here writes to it (rule 2), later dressing reads it.
 // `reducedMotion` (walk.js's setting, via docks.js's water options) leaves the
-// gulls perfectly still: no shader patch, no per-frame hook.
-export function dressDocks(scene, area, /** @type {{ reducedMotion?: boolean }} */ { reducedMotion = false } = {}) {
+// gulls, drips and feathers still: no shader patch, no per-frame hook.
+export function dressDocks(/** @type {THREE.Scene} */ scene, /** @type {{ puddles?: import('../types/docksdressing.js').Puddle[] } | null | undefined} */ area, /** @type {{ reducedMotion?: boolean, quality?: Parameters<typeof harbourLow>[0] }} */ { reducedMotion = false, quality } = {}) {
   const meshes = withLocalUuids(DRESSING_SEED, () => {
     const parts = [];
     for (const c of CLUSTERS) parts.push(...partsOf(c));
     for (const g of GULL_SPOTS) parts.push(...gullParts(g));
     for (const b of BOATS) parts.push(...boatParts(b));
     for (const g of FLOAT_GULLS) parts.push(...gullParts(g, true));
-    // everything that is not a gull holds still (aGull.w 0)
-    for (const geo of parts) if (!geo.attributes.aGull) setGull(geo, [0, 0, 0, 0]);
+    parts.push(...harbourParts(harbourLow(quality))); // rope, boards, stencils, drips, feathers
+    // everything that is not a gull holds still (aGull.w 0, aLife.w 0 unless it drips or drifts)
+    for (const geo of parts) { if (!geo.attributes.aGull) setGull(geo, [0, 0, 0, 0]); holdStill(geo); }
     const props = tag(new THREE.Mesh(mergeParts(parts), dressingMaterial({ roughness: 0.85 })));
     props.name = 'docksDressing';
     if (!reducedMotion) {
-      const u = gullMotion(props.material);
+      const u = gullMotion(/** @type {THREE.Material} */ (props.material));
       props.userData.gulls = u;
       // Wrapped well before float precision matters; the jump once an hour
       // is a single frame's twitch.
@@ -1179,7 +1179,7 @@ export function dressDocks(scene, area, /** @type {{ reducedMotion?: boolean }} 
     return [props, shade, glintMesh(area?.puddles ?? []), skylineMesh()];
   });
   // Rescales the ground's colours in place: no object, so outside the stream.
-  warmStone(scene.children?.find((c) => c.userData?.ground));
+  warmStone(/** @type {THREE.Mesh | undefined} */ (scene.children?.find((/** @type {THREE.Object3D} */ c) => c.userData?.ground)));
   for (const m of meshes) scene.add(m);
   return meshes;
 }

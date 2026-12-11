@@ -1,9 +1,9 @@
 // The trial's hoops and its start marker: the race's ring look (src/race.js geometry, not forked), a thick candy hoop for the
 // next one and thin faint ones for the rest. Everything it adds to the scene it removes in dispose().
-import * as THREE from 'three';
+import * as THREE from 'three'; import { deco } from '../cues.js'; import { goalPillar } from '../cuegoal.js';
 import { mergeGeometries } from 'three/examples/jsm/utils/BufferGeometryUtils.js';
 import { litMaterial } from '../render/materials.js';
-import { RING_LOOK as LOOK, candyHoopGeometry, thinHoopGeometry } from '../hoopgeo.js';
+import { RING_LOOK as LOOK, RING_RADIUS, candyHoopGeometry, thinHoopGeometry } from '../hoopgeo.js';
 
 /** @typedef {import('../types/trials.js').Hoop} Hoop */
 /** @typedef {import('../types/trials.js').TrialVec3} TrialVec3 */
@@ -12,7 +12,7 @@ import { RING_LOOK as LOOK, candyHoopGeometry, thinHoopGeometry } from '../hoopg
 /**
  * @param {import('three').Object3D} scene
  * @param {Hoop[]} hoops
- * @returns {{ group: import('three').Group, setNext(i: number): void, dispose(): void }}
+ * @returns {{ group: import('three').Group, setNext(i: number): void, aim(dt: number, cat: { x: number, z: number }): void, dispose(): void }}
  */
 export function createHoops(scene, hoops) {
   const group = new THREE.Group();
@@ -25,8 +25,12 @@ export function createHoops(scene, hoops) {
     return mesh;
   });
   scene.add(group);
+  const goalMark = goalPillar(scene, { rank: 1 }); // ?cues=1: the next hoop wears the Pillar
+  const goals = hoops.map((h) => ({ x: h.x, y: h.y - RING_RADIUS, z: h.z })); // the Pillar's foot under each hoop, made once
+  let next = 0;
   /** @param {number} i */
   function setNext(i) {
+    next = i;
     meshes.forEach((m, k) => {
       const look = LOOK[k < i ? 'passed' : k === i ? 'current' : 'upcoming'];
       m.geometry = k === i ? thick : thin;
@@ -40,7 +44,10 @@ export function createHoops(scene, hoops) {
   return {
     group,
     setNext,
+    /** @param {number} dt @param {{ x: number, z: number }} cat each frame of a run */
+    aim(dt, cat) { goalMark?.update(dt, goals[next] ?? null, cat); },
     dispose() {
+      goalMark?.dispose();
       scene.remove(group);
       thick.dispose(); thin.dispose();
       for (const m of meshes) /** @type {import('three').Material} */ (m.material).dispose();
@@ -79,7 +86,7 @@ export function createMarker(scene, at, icon = '') {
   // the disc and its post are one mesh (one geometry merged), the flag its own so it can wave
   const discGeo = new THREE.CylinderGeometry(0.9, 0.9, 0.06, 24); discGeo.translate(0, 0.05, 0);
   const postGeo = new THREE.CylinderGeometry(0.04, 0.04, 1.2, 6); postGeo.translate(0, 0.65, 0);
-  const base = new THREE.Mesh(/** @type {import('three').BufferGeometry} */ (mergeGeometries([discGeo, postGeo])), litMaterial(0xffd98a, { transparent: true, emissive: 0x6a4a10 }));
+  const base = new THREE.Mesh(/** @type {import('three').BufferGeometry} */ (mergeGeometries([discGeo, postGeo])), litMaterial(deco(0xffd98a, 0xe8f0ff), { transparent: true, emissive: deco(0x6a4a10, 0x303848) }));
   discGeo.dispose(); postGeo.dispose();
   const flagGeo = new THREE.BoxGeometry(0.5, 0.3, 0.04); flagGeo.translate(0.27, 1.05, 0); // offset in the group's own frame (the group sits on the ground)
   const flag = new THREE.Mesh(flagGeo, litMaterial(0xff5a5f, { transparent: true }));

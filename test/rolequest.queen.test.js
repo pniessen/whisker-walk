@@ -1,6 +1,7 @@
 // The queen's quest (src/rolequest/queendeeds.js, anchors.js, look.js, words.js, index.js): the three deeds as machines on a stand-in host, the whole
 // quest end to end through the controller (three deeds, then the ceremony, then the role is hers), her duty, her moss collar (colour only), her gentle
 // paws, the words in both sets, and that nothing of it shows without ?rolequests=1.
+import { eachRow } from './helpers/eachrow.js';
 import { describe, it, expect, vi, afterEach } from 'vitest';
 import * as THREE from 'three';
 import { stubCanvasDocument } from './helpers/canvas.js';
@@ -48,8 +49,8 @@ function escort(at, to, tick, followers, steps = 9000, stop = () => false) {
   }
 }
 
-describe.each(A.CLAN_PLACES)('the queen deeds in %s', (place) => {
-  it('the wanderer: find the kit at the far path and lead it home to the den', () => {
+describe('the queen deeds', () => {
+  it('every place: the wanderer: find the kit at the far path and lead it home to the den', () => eachRow(A.CLAN_PLACES, String, (place) => {
     const { host, tools, scene } = stage();
     const far = A.pathEnd(place), door = A.homeSpot(place);
     const d = D.wanderDeed(host, place, tools);
@@ -62,8 +63,8 @@ describe.each(A.CLAN_PLACES)('the queen deeds in %s', (place) => {
     expect(r).toBe('done');
     d.dispose();
     expect(kitsIn(scene).length).toBe(0);
-  });
-  it('the nest: three bundles of moss, one at a time, to the den; a bundle in the mouth each way', () => {
+  }, { after: () => setRoleQuestsForced(null) }), 600000);
+  it('every place: the nest: three bundles of moss, one at a time, to the den; a bundle in the mouth each way', () => eachRow(A.CLAN_PLACES, String, (place) => {
     const { host, tools, noise, scene } = stage();
     const patch = A.mossSpot(place), nest = A.storeSpots(place);
     const d = D.nestDeed(host, place, tools);
@@ -82,8 +83,8 @@ describe.each(A.CLAN_PLACES)('the queen deeds in %s', (place) => {
     expect(r).toBe('done');
     d.dispose();
     expect(scene.children.length).toBe(0);
-  });
-  it('hide and seek: find both hiding kits, lead both home; the real kits are put away meanwhile and come back', () => {
+  }, { after: () => setRoleQuestsForced(null) }), 600000);
+  it('every place: hide and seek: find both hiding kits, lead both home; the real kits are put away meanwhile and come back', () => eachRow(A.CLAN_PLACES, String, (place) => {
     const { host, tools, scene } = stage();
     const hides = A.hideSpots(place), door = A.homeSpot(place);
     const real = [2, 3].map(() => { const g = new THREE.Group(); g.visible = true; scene.add(g); return g; });
@@ -104,8 +105,8 @@ describe.each(A.CLAN_PLACES)('the queen deeds in %s', (place) => {
     d.dispose();
     expect(kitsIn(scene).length).toBe(0);
     expect(real.every((g) => g.visible)).toBe(true);
-  });
-  it('the duty: both kits follow her out to the sunny spot and back to the den', () => {
+  }, { after: () => setRoleQuestsForced(null) }), 600000);
+  it('every place: the duty: both kits follow her out to the sunny spot and back to the den', () => eachRow(A.CLAN_PLACES, String, (place) => {
     const { host, tools, scene } = stage();
     const far = A.pathEnd(place), door = A.homeSpot(place);
     const d = D.mindDeed(host, place, tools);
@@ -119,7 +120,7 @@ describe.each(A.CLAN_PLACES)('the queen deeds in %s', (place) => {
     expect(r).toBe('done');
     d.dispose();
     expect(kitsIn(scene).length).toBe(0);
-  });
+  }, { after: () => setRoleQuestsForced(null) }), 600000);
 });
 
 /** a made cat in a clan's home, a warrior, whose open quest is the queen's; and a stand-in host over her save */

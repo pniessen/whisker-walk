@@ -1,0 +1,24 @@
+/* The world map's picture card (card.js): the place's picture on top, then its name, line, marks and button. */
+.wwm-card { position: absolute; left: 8px; right: 8px; bottom: 56px; display: flex; flex-direction: column; width: min(320px, calc(100% - 16px)); max-height: calc(100% - 64px); margin: 0 auto;
+  overflow-y: auto; border-radius: 16px; background: rgba(28, 36, 49, .96); border: 1.5px solid #5b6c88; box-shadow: 0 6px 22px rgba(0, 0, 0, .5); z-index: 3; }
+.wwm-pic { position: relative; flex: 0 0 auto; width: 100%; aspect-ratio: 16 / 9; max-height: 24vh; overflow: hidden; background: var(--wwm-flag); border-bottom: 5px solid var(--wwm-flag); }
+.wwm-pic img { position: absolute; inset: 0; width: 100%; height: 100%; object-fit: cover; }
+.wwm-card-body { min-width: 0; display: flex; flex-direction: column; gap: 4px; padding: 8px 12px 10px; }
+.wwm-card h3 { margin: 0; font-size: 1.1rem; color: #f1e0c2; }
+.wwm-card-line { margin: 0; font-size: .9rem; opacity: .9; }
+.wwm-new { margin: 0; font-size: .9rem; font-weight: 700; color: #ffe27a; }
+.wwm-marks { display: flex; flex-wrap: wrap; gap: 4px 12px; margin: 0; padding: 0; list-style: none; font-size: .85rem; }
+.wwm-marks .done { color: #f2c230; font-weight: 700; }
+.wwm .wwm-go { align-self: flex-start; flex: 0 0 auto; min-height: 44px; margin-top: 2px; padding: 6px 22px; border-radius: 999px; border: 0; background: #f2c230; color: #2a2118; font: inherit; font-weight: 800; cursor: pointer; }
+.wwm-go:focus-visible { outline: 3px solid #fff; outline-offset: 2px; }
+/* the list-first trial's way straight back (views.js listHtml); here so the map's own chunk stays under its ceiling */
+.wwm .wwm-lastplace { margin: 0 8px 8px; min-height: 56px; padding: 8px 16px; border-radius: 14px; border: 0; background: #f2c230; color: #2a2118; font: inherit; font-weight: 800; cursor: pointer; }
+.wwm-lastplace:focus-visible { outline: 3px solid #fff; outline-offset: 2px; }
+/* a wide screen: the card stands to the side, clear of the cat in the middle */
+@media (min-width: 760px) { .wwm-card { left: auto; margin: 0; } }
+/* a short screen (a phone on its side): the picture beside the words */
+@media (max-height: 520px) {
+  .wwm-card { flex-direction: row; width: min(480px, calc(100% - 16px)); }
+  .wwm-pic { width: 38%; max-height: none; aspect-ratio: auto; align-self: stretch; min-height: 120px; border-bottom: 0; border-right: 5px solid var(--wwm-flag); }
+  .wwm-card-body { flex: 1 1 0; padding-right: 52px; }
+}
