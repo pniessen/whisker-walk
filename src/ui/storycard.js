@@ -191,7 +191,7 @@ export function createStoryCard({ doc = globalThis.document, win = globalThis.wi
   els.card = card;
 
   let phone = false;
-  let short = false; // a phone's walk-start card: two lines, no title, no OK button, a tap anywhere on it closes it
+  let short = false; // a phone's walk-start card: one sentence, no title, no OK button, a tap anywhere on it closes it
   // The card stands under what is at the top of the screen, never on it: the goals, a job's box, the skill badges and the corner map where they are above it,
   // and on a phone whatever message is up too (the tip bubble, a toast). It only ever moves down while open; if that leaves too little room for a long card
   // on a phone, the card takes touches so it can be scrolled.
@@ -219,7 +219,7 @@ export function createStoryCard({ doc = globalThis.document, win = globalThis.wi
     const el = doc.documentElement;
     phone = win?.innerWidth < PHONE_W || (touch && win?.innerHeight < PHONE_H); // upright or on its side: messages must not take a quarter of the screen
     let f = phone ? 12 : 16; const up = cuesOn(); // (cues on: the card stands high, so the goal stays in view; small on a desktop only, a phone keeps 14 px)
-    Object.assign(card.style, phone ? { top: up ? '2%' : win.innerHeight < PHONE_H ? '10%' : '14%', maxHeight: '25vh', overflowY: 'auto', padding: '0.4em 0.7em', lineHeight: '1.2', borderRadius: '0.8em' } : { top: up ? '2%' : '22%', maxHeight: up ? '24vh' : '', overflowY: up ? 'auto' : '', padding: '0.6em 0.9em', lineHeight: '1.3', borderRadius: '1em' });
+    Object.assign(card.style, phone ? { width: win.innerWidth > win.innerHeight ? 'min(78vw, 520px)' : 'calc(100vw - 16px)', top: up ? '2%' : win.innerHeight < PHONE_H ? '10%' : '14%', maxHeight: '25vh', overflowY: 'auto', padding: '0.4em 0.7em', lineHeight: '1.2', borderRadius: '0.8em' } : { width: 'min(90vw, 26em)', top: up ? '2%' : '22%', maxHeight: up ? '24vh' : '', overflowY: up ? 'auto' : '', padding: '0.6em 0.9em', lineHeight: '1.3', borderRadius: '1em' });
     if (el?.classList?.contains?.('tv')) { let px = NaN; try { px = parseFloat(win?.getComputedStyle?.(el)?.fontSize); } catch { /* none */ } f = 28 * (Number.isFinite(px) && px > 0 ? Math.min(3, Math.max(1, px / 24)) : 1); }
     card.style.fontSize = `${f + 2 - (up && !phone ? 2 : 0)}px`;
   };
@@ -237,7 +237,7 @@ export function createStoryCard({ doc = globalThis.document, win = globalThis.wi
     title.textContent = text.title;
     title.style.display = ok.style.display = short ? 'none' : '';
     body.textContent = '';
-    (short ? text.lines.slice(0, 2) : text.lines).forEach((l, i) => { const p = doc.createElement('div'); p.textContent = l; if (i === 0) p.style.fontSize = '1.1em'; p.style.marginTop = i ? '0.25em' : '0'; body.appendChild(p); });
+    (short ? [(text.lines[0] ?? '').replace(/^(.*?[.!?])\s.*$/s, '$1')] : text.lines).forEach((l, i) => { const p = doc.createElement('div'); p.textContent = l; if (i === 0) p.style.fontSize = '1.1em'; p.style.marginTop = i ? '0.25em' : '0'; body.appendChild(p); });
     hint.textContent = touch ? '' : padOf() ? BUTTONS.footerPad : BUTTONS.footerKeys;
   }
   function hideOthers() { for (const e of [...(doc.querySelectorAll?.('[data-arrival-card]') ?? [])]) e.style.display = 'none'; }
