@@ -151,3 +151,42 @@ Player actions: 105.
 - The player saw: Pin just above my dot. A sled, rocks, flags, a bench with something.
 - Last tries: hold w 1.2, turn left 40, hold w 1.2, turn left 28, hold w 1.5, turn left 175, hold w 2.2, turn left 33, hold w 1.2, hold w 1
 - Picture: ![barrier 3](../pictures/story-snowville-step4-wish.jpg)
+
+## Run 5, 2026-12-11: stuck
+
+Job watched: `story-snowville`. Player: claude-sonnet-5-5 with only the screen, its words and sound captions. The job was NOT finished.
+
+The player's wish: “Lantern Night”.
+
+Player actions: 98. 
+
+### Steps
+
+| Step | What it asks | Result | Actions |
+|---|---|---|---|
+| 1 | Find the trouble: walk up to whoever needs help, so the job starts | done after confusion | 14 |
+| 2 | The story's next step | **BLOCKED** | 25 |
+| 3 | The story's next step | **BLOCKED** | 25 |
+| 4 | The story's next step | **BLOCKED** | 25 |
+| 5 | The story's next step | done unaided | 8 |
+| 6 | The story's next step | not finished when the session ended | 1 |
+
+### Barriers
+
+#### Barrier 1: step 2, The story's next step
+- The player believed: I need to be closer to the lantern, until a yellow button shows.
+- The player saw: E only sniffed. The pin is just up and left of my dot.
+- Last tries: hold w 1.4, turn left 60, hold w 1.4, turn left 50, hold w 1.4, turn left 60, hold w 0.8, hold w 1, press e, hold w+a 0.4
+- Picture: ![barrier 1](../pictures/story-snowville-step2-wish.jpg)
+
+#### Barrier 2: step 3, The story's next step
+- The player believed: I am facing the wrong way. I need a big turn right.
+- The player saw: My little arrow points left on the map, but the pin is up-right of me.
+- Last tries: turn right 16, hold w 1.8, hold w 0.7, press e, turn right 35, hold w 1.2, turn right 40, hold w 1, turn right 45, turn right 130
+- Picture: ![barrier 2](../pictures/story-snowville-step3-wish.jpg)
+
+#### Barrier 3: step 4, The story's next step
+- The player believed: I must turn around to face the pin.
+- The player saw: The pin got farther, off to the right of the map. My arrow points left. I walked away from it.
+- Last tries: hold w 1.2, press e, hold w 2, turn right 180, hold w 2.5, turn right 25, hold w 1.5, turn right 30, hold w 1.2, turn right 165
+- Picture: ![barrier 3](../pictures/story-snowville-step4-wish.jpg)
