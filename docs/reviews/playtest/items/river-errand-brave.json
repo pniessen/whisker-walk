@@ -97,6 +97,22 @@
    "barriers": [],
    "pageErrors": [],
    "error": null
+  },
+  {
+   "n": 4,
+   "date": "2026-12-11",
+   "wish": "Be brave",
+   "result": "stuck",
+   "stuck": [
+    0
+   ],
+   "why": "the player stopped after 59 actions",
+   "done": false,
+   "actions": 59,
+   "steps": [],
+   "barriers": [],
+   "pageErrors": [],
+   "error": null
   }
  ]
 }
