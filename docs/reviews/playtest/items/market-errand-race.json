@@ -87,6 +87,36 @@
    ],
    "pageErrors": [],
    "error": null
+  },
+  {
+   "n": 4,
+   "date": "2026-12-11",
+   "wish": "Zoomies race",
+   "result": "stuck",
+   "stuck": [
+    0
+   ],
+   "why": "",
+   "done": false,
+   "actions": 60,
+   "steps": [],
+   "barriers": [
+    {
+     "step": 0,
+     "kind": "find",
+     "meant": null,
+     "think": "Walk there.",
+     "see": "Facing the round mark and the pin.",
+     "screen": "WORDS ON THE SCREEN:\n- 703\n- Peopleville\n- ○ Say hello to 3 cats — 0/3\n- Walk up to a cat. Press E.\n- ○ Get a head scratch\n- ○ Pounce on 2 animals — 0/2\n- ←↑↓→/WASD move · Space jump · E do it · V meow · C photo · Esc pause\n- 🦘\n- 🌊\n- 👃\n- 🐱\n\nSOUNDS SINCE YOUR LAST TURN:\n- a whisker ping\n- wind rushing past",
+     "tries": "press e, hold w 3, hold w 2, hold w 4, hold w 4, hold w+space 2, hold d 1.5, hold w 3.5, turn left 55, hold w 2.5",
+     "picture": "market-errand-race-step1-wish.jpg",
+     "gate": [],
+     "holding": null,
+     "otherJob": null
+    }
+   ],
+   "pageErrors": [],
+   "error": null
   }
  ]
 }
