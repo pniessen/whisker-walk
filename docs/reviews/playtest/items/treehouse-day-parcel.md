@@ -68,3 +68,28 @@ Player actions: 44.
 - The game was holding another job at the time (one job at a time): treehouse-parcel
 - The judge could not move the game past this step.
 - Picture: ![barrier 1](../pictures/treehouse-day-parcel-step2.jpg)
+
+## Run 4, 2026-12-11: stuck
+
+Job watched: `treehouse-day-parcel`. Player: claude-sonnet-5-5 with only the screen, its words and sound captions. The job was NOT finished.
+
+The player's wish: “the parcel to deliver”.
+
+Player actions: 84. 
+
+### Steps
+
+| Step | What it asks | Result | Actions |
+|---|---|---|---|
+| 1 | Find the trouble: walk up to whoever needs help, so the job starts | done unaided | 4 |
+| 2 | Do it | not finished when the session ended | 80 |
+
+### Barriers
+
+#### Barrier 1: step 2, Do it
+- The player believed: Step right.
+- The player saw: Back a bit.
+- Last tries: hold w+space 1.5, hold s 1, hold d 0.4, turn left 22, hold a 0.2, hold w 1, turn right 25, hold w 1, hold s 0.3, hold d 0.3
+- The game was holding another job at the time (one job at a time): treehouse-parcel
+- The judge could not move the game past this step.
+- Picture: ![barrier 1](../pictures/treehouse-day-parcel-step2-wish.jpg)
