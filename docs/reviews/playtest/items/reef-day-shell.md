@@ -85,3 +85,26 @@ Player actions: 60.
 - Last tries: hold w 1.3, press e, hold w+d 1, hold s+d 0.6, hold d 0.5, press e, turn right 75, hold w 1.5, press e, press e
 - The judge could not move the game past this step.
 - Picture: ![barrier 1](../pictures/reef-day-shell-step1-wish.jpg)
+
+## Run 5, 2026-12-11: stuck
+
+Job watched: `reef-day-shell`. Player: claude-sonnet-5-5 with only the screen, its words and sound captions. The job was NOT finished.
+
+The player's wish: “the lost shell”.
+
+Player actions: 60. 
+
+### Steps
+
+| Step | What it asks | Result | Actions |
+|---|---|---|---|
+| 1 | Find the trouble: walk up to whoever needs help, so the job starts | not finished when the session ended | 60 |
+
+### Barriers
+
+#### Barrier 1: step 1, Find the trouble: walk up to whoever needs help, so the job starts
+- The player believed: examine it
+- The player saw: X paper at lower right
+- Last tries: hold a 2, hold w 3, hold w+a 3, turn left 90, hold w+a 3, turn left 150, hold w 3, hold d+w 1.5, hold d 1.2, hold d+s 1
+- The judge could not move the game past this step.
+- Picture: ![barrier 1](../pictures/reef-day-shell-step1-wish.jpg)
