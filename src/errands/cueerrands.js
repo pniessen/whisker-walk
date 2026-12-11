@@ -66,7 +66,7 @@ export function createCueErrands(
 
   const dropTrail = () => { trail?.dispose(); trail = null; };
   const dropPillar = () => { col?.dispose(); col = null; };
-  function close() { step?.close(); step = null; key = ''; dropPillar(); dropTrail(); }
+  function close() { step?.close(); step = null; key = ''; lookIn = 0; dropPillar(); dropTrail(); } // lookIn: the next look asks the page afresh (a card may close while no step is open)
 
   function open(/** @type {string} */ kind) {
     step = openStep({
