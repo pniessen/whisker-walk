@@ -1,0 +1,21 @@
+11:51:07 TypeError: Cannot read properties of null (reading 'job')
+11:51:38 {"t":-1,"job":"house-cheese","active":true,"step":0,"hold":true,"area":"house","cat":[0,0,9.5],"card":"\n    \n    Ready?\n    A mouse took the cheese down to the cel"}
+11:51:38 {"t":-1,"job":"house-cheese","active":true,"step":0,"hold":true,"area":"house","cat":[0,0,9.5],"card":"\n    \n    Ready?\n    A mouse took the cheese down to the cel"}
+11:51:55 {"t":0,"job":"house-cheese","active":true,"step":0,"hold":true,"area":"house","cat":[0,0,9.5]}
+11:52:15 {"t":1,"job":"house-cheese","active":true,"step":0,"hold":true,"area":"house","cat":[0,0,9.5]}
+11:52:35 {"t":2,"job":"house-cheese","active":true,"step":0,"hold":true,"area":"house","cat":[0,0,9.5]}
+390 {"name":"kitchen","step":1,"cat":[6.5,0,0.1]}
+11:52:55 {"t":7,"job":"house-cheese","active":true,"step":1,"hold":false,"area":"house","cat":[6.5,0,0.1]}
+11:53:41 {"t":7,"job":"house-cheese","active":true,"step":1,"hold":false,"area":"house","cat":[6.5,0,0.1]}
+11:53:41 {"t":7,"job":"house-cheese","active":true,"step":1,"hold":false,"area":"house","cat":[6.5,0,0.1]}
+11:53:55 {"t":11,"job":"house-cheese","active":true,"step":1,"hold":false,"area":"house","cat":[13.4,0,-4.9]}
+390 {"name":"before","step":1,"cat":[13.53,0,-4.92]}
+11:54:15 {"t":12,"job":"house-cheese","active":true,"step":1,"hold":false,"area":"house","cat":[13.5,0,-4.9]}
+11:54:46 {"t":13,"job":"house-cheese","active":true,"step":1,"hold":false,"area":"house","cat":[13.5,0,-4.9]}
+390 {"name":"stair2","step":1,"cat":[17.66,-1.1,-5]}
+11:55:29 {"t":15,"job":"house-cheese","active":true,"step":1,"hold":false,"area":"house","cat":[17.7,-1.1,-5]}
+11:55:29 {"t":15,"job":"house-cheese","active":true,"step":1,"hold":false,"area":"house","cat":[17.7,-1.1,-5]}
+390 {"name":"foot","step":2,"cat":[21.11,-1.8,-5]}
+11:55:35 {"t":17,"job":"house-cheese","active":true,"step":2,"hold":false,"area":"house","cat":[21.1,-1.8,-5]}
+390 {"name":"after","step":2,"cat":[21.11,-1.8,-5]}
+11:55:55 {"t":18,"job":"house-cheese","active":true,"step":2,"hold":false,"area":"house","cat":[21.1,-1.8,-5]}

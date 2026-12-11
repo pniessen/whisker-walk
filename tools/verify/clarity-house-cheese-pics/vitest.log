@@ -1,0 +1,450 @@
+
+ RUN  v4.1.12 /home/pniessen/CLAUDE-CODE/projects/cat-game/.worktrees/clarity-house-cheese
+
+stderr | test/crashhunt.reef.test.js > crash hunt: the Reef > every preset breed, capped dt as main.js applies it (0 to 0.05 s)
+THREE.WebGLRenderer: Cannot read properties of undefined (reading 'precision')
+Whisker Walk: her cat portrait unavailable TypeError: Cannot read properties of undefined (reading 'precision')
+    at getMaxPrecision (file:///home/pniessen/CLAUDE-CODE/projects/cat-game/.worktrees/clarity-house-cheese/node_modules/three/build/three.module.js:2387:71)
+    at new WebGLCapabilities (file:///home/pniessen/CLAUDE-CODE/projects/cat-game/.worktrees/clarity-house-cheese/node_modules/three/build/three.module.js:2414:23)
+    at initGLContext (file:///home/pniessen/CLAUDE-CODE/projects/cat-game/.worktrees/clarity-house-cheese/node_modules/three/build/three.module.js:16274:19)
+    at new WebGLRenderer (file:///home/pniessen/CLAUDE-CODE/projects/cat-game/.worktrees/clarity-house-cheese/node_modules/three/build/three.module.js:16254:4)
+    at herCatPortrait (/home/pniessen/CLAUDE-CODE/projects/cat-game/.worktrees/clarity-house-cheese/src/thumbnails.js:290:16)
+    at finishStart (/home/pniessen/CLAUDE-CODE/projects/cat-game/.worktrees/clarity-house-cheese/src/game/walkstart.js:146:22)
+    at Object.startWalk (/home/pniessen/CLAUDE-CODE/projects/cat-game/.worktrees/clarity-house-cheese/src/game/walk.js:745:5)
+    at makeWalk (/home/pniessen/CLAUDE-CODE/projects/cat-game/.worktrees/clarity-house-cheese/test/helpers/crashhunt.js:83:7)
+    at run (/home/pniessen/CLAUDE-CODE/projects/cat-game/.worktrees/clarity-house-cheese/test/crashhunt.reef.test.js:35:16)
+    at /home/pniessen/CLAUDE-CODE/projects/cat-game/.worktrees/clarity-house-cheese/test/crashhunt.reef.test.js:62:34
+
+(node:836121) ExperimentalWarning: localStorage is not available because --localstorage-file was not provided.
+(Use `node --trace-warnings ...` to show where the warning was created)
+
+crashhunt reef coverage: {"frames":8360,"floating":6587,"riding":200,"swimming":0,"carrying":3357,"interacts":0,"perched":200,"racks":7040,"hatch":7480,"lanterns":7920,"marlo":8360}
+ ❯ test/crashhunt.reef.test.js (6 tests | 1 failed) 205439ms
+     × every preset breed, capped dt as main.js applies it (0 to 0.05 s) 72338ms
+ ❯ test/reefridelive.test.js (19 tests | 1 failed) 303788ms
+     × a walk that ends while she rides sets her on free ground, the gauge running, the walk's own fair back, the parked mounts gone from the list 34149ms
+(node:841029) ExperimentalWarning: localStorage is not available because --localstorage-file was not provided.
+(Use `node --trace-warnings ...` to show where the warning was created)
+ ❯ test/farmjobs.test.js (52 tests | 2 failed) 199892ms
+     × left alone for an hour in every state, a job is exactly where it was 39455ms
+     × all four jobs, start to finish, by prompt and E: each pays once, fills its page and clears its line 99676ms
+(node:848145) ExperimentalWarning: localStorage is not available because --localstorage-file was not provided.
+(Use `node --trace-warnings ...` to show where the warning was created)
+ ❯ test/straycats.test.js (122 tests | 1 failed) 165190ms
+     × strays on an area with a keep-out never stand in it 84156ms
+(node:850444) ExperimentalWarning: localStorage is not available because --localstorage-file was not provided.
+(Use `node --trace-warnings ...` to show where the warning was created)
+(node:852863) ExperimentalWarning: localStorage is not available because --localstorage-file was not provided.
+(Use `node --trace-warnings ...` to show where the warning was created)
+ ❯ test/gorge.test.js (78 tests | 1 failed) 180674ms
+     × a fed cave cat keeps its cave, and the cave is not given to another 52950ms
+ ❯ test/reefsealride.test.js (12 tests | 1 failed) 114794ms
+     × the ride ends by itself after about 40 s with a soft "Wheee!", the cat is set down and the seal is free 33551ms
+
+pines (today): 1548 fight views; follow camera blocked in 136 of 516; trees hidden 0 in 0 views; 0 not under; lifted tops brushed 0 in 0 views
+
+gorge (today): 522 fight views; follow camera blocked in 13 of 174; trees hidden 0 in 0 views; 0 not under; lifted tops brushed 0 in 0 views
+
+pines (actions): 1548 fight views; follow camera blocked in 158 of 516; trees hidden 1 in 24 views; 0 not under; lifted tops brushed 3186 in 300 views
+
+gorge (actions): 522 fight views; follow camera blocked in 14 of 174; trees hidden 3 in 96 views; 0 not under; lifted tops brushed 0 in 0 views
+ ❯ test/roofs.test.js (90 tests | 1 failed) 130131ms
+     × the garage doors are muted paints, each its own shade, ribbed across, with a drainpipe on every second garage 38030ms
+(node:860022) ExperimentalWarning: localStorage is not available because --localstorage-file was not provided.
+(Use `node --trace-warnings ...` to show where the warning was created)
+(node:861798) ExperimentalWarning: localStorage is not available because --localstorage-file was not provided.
+(Use `node --trace-warnings ...` to show where the warning was created)
+
+woods (today): 1749 fight views; follow camera blocked in 217 of 583; trees hidden 10 in 519 views; 0 not under; lifted tops brushed 0 in 0 views
+(node:863255) ExperimentalWarning: localStorage is not available because --localstorage-file was not provided.
+(Use `node --trace-warnings ...` to show where the warning was created)
+
+woods (actions): 1749 fight views; follow camera blocked in 229 of 583; trees hidden 11 in 699 views; 0 not under; lifted tops brushed 0 in 0 views
+(node:867918) ExperimentalWarning: localStorage is not available because --localstorage-file was not provided.
+(Use `node --trace-warnings ...` to show where the warning was created)
+(node:866407) ExperimentalWarning: localStorage is not available because --localstorage-file was not provided.
+(Use `node --trace-warnings ...` to show where the warning was created)
+(node:866562) ExperimentalWarning: localStorage is not available because --localstorage-file was not provided.
+(Use `node --trace-warnings ...` to show where the warning was created)
+ ❯ test/lighthousekitten.test.js (18 tests | 1 failed) 79408ms
+     × waits where she hid, never runs off and never fails, however long (no state has a clock) 31897ms
+(node:870152) ExperimentalWarning: localStorage is not available because --localstorage-file was not provided.
+(Use `node --trace-warnings ...` to show where the warning was created)
+ ❯ test/catsitdown.test.js (14 tests | 1 failed) 66729ms
+     × moves over 0.35 to 0.6 s each way, and no part jumps between frames 33955ms
+
+moor (today): 2553 fight views; follow camera blocked in 56 of 851; trees hidden 5 in 183 views; 0 not under; lifted tops brushed 0 in 0 views
+
+moor (actions): 2553 fight views; follow camera blocked in 57 of 851; trees hidden 5 in 198 views; 0 not under; lifted tops brushed 0 in 0 views
+(node:877473) ExperimentalWarning: localStorage is not available because --localstorage-file was not provided.
+(Use `node --trace-warnings ...` to show where the warning was created)
+
+river (today): 1656 fight views; follow camera blocked in 111 of 552; trees hidden 6 in 129 views; 3 not under; lifted tops brushed 0 in 0 views
+
+river (actions): 1656 fight views; follow camera blocked in 120 of 552; trees hidden 9 in 498 views; 0 not under; lifted tops brushed 0 in 0 views
+(node:882382) ExperimentalWarning: localStorage is not available because --localstorage-file was not provided.
+(Use `node --trace-warnings ...` to show where the warning was created)
+
+woods spot walk-over -> rounds swings (phone's anchors): 6 of 72: DESK yaw0 -60: 177 deg; DESK yaw0 -45: 177 deg; DESK yaw0 -30: 177 deg; LAND yaw0 -60: 178 deg; LAND yaw0 -45: 178 deg; LAND yaw0 -30: 178 deg
+
+live spot, portrait, follow yaw0: walk-over {"x":-16.16888373930395,"y":1.4,"z":2.6655197594167497} d 8.5; rounds {"x":-16.16888373930395,"y":1.4,"z":2.6655197594167497} d 8.5
+ ❯ test/den.contract.test.js (66 tests | 1 failed) 38544ms
+     × every piece, at every spot: placing it live equals building with it 32895ms
+(node:894948) ExperimentalWarning: localStorage is not available because --localstorage-file was not provided.
+(Use `node --trace-warnings ...` to show where the warning was created)
+(node:895618) ExperimentalWarning: localStorage is not available because --localstorage-file was not provided.
+(Use `node --trace-warnings ...` to show where the warning was created)
+sock story: 4349 triangles, 32 meshes
+(node:897648) ExperimentalWarning: localStorage is not available because --localstorage-file was not provided.
+(Use `node --trace-warnings ...` to show where the warning was created)
+(node:897725) ExperimentalWarning: localStorage is not available because --localstorage-file was not provided.
+(Use `node --trace-warnings ...` to show where the warning was created)
+(node:901052) ExperimentalWarning: localStorage is not available because --localstorage-file was not provided.
+(Use `node --trace-warnings ...` to show where the warning was created)
+market story: 4358 triangles, 23 meshes
+(node:908758) ExperimentalWarning: localStorage is not available because --localstorage-file was not provided.
+(Use `node --trace-warnings ...` to show where the warning was created)
+ ❯ test/traversalwiring.test.js (16 tests | 1 failed) 30506ms
+   × only the Rooftops, the Old House and Lighthouse Point place moves 30366ms
+ ❯ test/greenhouserooms.test.js (29 tests | 1 failed) 58726ms
+     × a room walk uses a room set for some seeds and a stage-A set for the rest, always five packets and four pots 32674ms
+ ❯ test/moonrover.test.js (25 tests | 1 failed) 42371ms
+     × dismountSpot is free of every collider (by a cat's margin) and inside the bounds, and outside the rover's own circle, from 3,000 places the rover can be 33024ms
+(node:920388) ExperimentalWarning: localStorage is not available because --localstorage-file was not provided.
+(Use `node --trace-warnings ...` to show where the warning was created)
+(node:920806) ExperimentalWarning: localStorage is not available because --localstorage-file was not provided.
+(Use `node --trace-warnings ...` to show where the warning was created)
+(node:925705) ExperimentalWarning: localStorage is not available because --localstorage-file was not provided.
+(Use `node --trace-warnings ...` to show where the warning was created)
+(node:926443) ExperimentalWarning: localStorage is not available because --localstorage-file was not provided.
+(Use `node --trace-warnings ...` to show where the warning was created)
+(node:929432) ExperimentalWarning: localStorage is not available because --localstorage-file was not provided.
+(Use `node --trace-warnings ...` to show where the warning was created)
+(node:930513) ExperimentalWarning: localStorage is not available because --localstorage-file was not provided.
+(Use `node --trace-warnings ...` to show where the warning was created)
+ ❯ test/coopseats.test.js (9 tests | 1 failed) 52731ms
+     × hop off, the timer and leaving the walk all give the seal back 43539ms
+ ❯ test/catcodes.test.js (28 tests | 1 failed) 90359ms
+     × have no word that is the start of another 50111ms
+(node:933425) ExperimentalWarning: localStorage is not available because --localstorage-file was not provided.
+(Use `node --trace-warnings ...` to show where the warning was created)
+(node:933215) ExperimentalWarning: localStorage is not available because --localstorage-file was not provided.
+(Use `node --trace-warnings ...` to show where the warning was created)
+[series words] exports of clanwords.js the snapshot does not exercise:
+  PHRASES: 11 of 21 values appear in a recorded string
+  DENIED_NAMES: 2 of 159 values appear in a recorded string
+  HOMAGE_CHOICES: 6 of 20 values appear in a recorded string
+  EMBLEMS: 0 of 5 values appear in a recorded string
+[series words] lines in src/ that match the search and are recorded nowhere:
+  src/board/piecelab.js :: position:absolute;left:${}px;top:${}px;width:160px;height:160px;border:3px solid #6cf;border-radius:50%
+  src/coop/cards.js :: .coop-join{position:fixed;left:50%;top:max(13vh,72px);transform:translateX(-50%);z-index:30;max-width:min(90vw,34em);padding:.5em 1em;border-radius:999px;background:rgba(20,26,38,.82);color:#fff;font:600 17px/1.3 Avenir,system-ui,sans-serif;text-align:center;pointer-events:none} .coop-join[hidden],.coop-lost[hidden],.coop-tally[hidden]{display:none} .coop-tally{position:fixed;left:50%;bottom:max(8vh,48px);transform:translateX(-50%);z-index:30;max-width:min(90vw,34em);padding:.5em 1em;border-radius:999px;background:rgba(20,26,38,.88);color:#fff;font:600 18px/1.3 Avenir,system-ui,sans-serif;text-align:center;pointer-events:none} .coop-hints{position:fixed;left:5vw;right:5vw;bottom:max(1.4vh,10px);z-index:29;display:flex;gap:1.2em;justify-content:space-between;pointer-events:none;font:600 15px/1.3 Avenir,system-ui,sans-serif;color:#fff} .coop-hints[hidden]{display:none} .coop-hints span{box-sizing:border-box;flex:0 1 auto;min-width:0;max-width:calc(50% - .6em);padding:.25em .8em;border-radius:.8em;background:rgba(20,26,38,.78);border-bottom:3px solid #3b82f6} .coop-hints span+span{text-align:right} body:has(>.coop-hints:not([hidden])) #hud-controls{display:none} .coop-hints span+span{border-bottom-color:#f59e0b} .coop-hints .pad-glyph{width:1.2em;height:1.2em;vertical-align:-.25em} html.tv .coop-hints{font-size:20px;bottom:max(5vh,24px)} .coop-ready{margin:.7em 0 0;font:600 17px/1.35 Avenir,system-ui,sans-serif;text-align:center} .coop-ready .pad-glyph{width:1.3em;height:1.3em;vertical-align:-.3em} html.tv .coop-ready{font-size:24px} .coop-join .pad-glyph{width:1.3em;height:1.3em;vertical-align:-.3em} .coop-lost{position:fixed;inset:0;z-index:60;display:flex;align-items:center;justify-content:center;background:rgba(10,14,22,.55);font:500 18px/1.4 Avenir,system-ui,sans-serif;color:#fff} .coop-lost .coop-card{max-width:min(80vw,30em);padding:1.2em 1.6em;border-radius:18px;background:#1c2431;text-align:center;box-shadow:0 8px 30px rgba(0,0,0,.4)} .coop-lost h2{margin:0 0 .3em;font-size:1.25em} .coop-lost p{margin:0 0 1em;opacity:.9} .coop-lost .coop-actions{display:flex;gap:.8em;justify-content:center;flex-wrap:wrap} .coop-lost button{min-height:48px;min-width:48px;padding:.5em 1.2em;border:2px solid #fff;border-radius:12px;background:#2b3a55;color:#fff;font:inherit;cursor:pointer} .coop-lost button:focus-visible,.pad-focus .coop-lost button:focus{outline:4px solid #ffd35c;outline-offset:2px} html.tv .coop-join,html.tv .coop-tally{font-size:24px} html.tv .coop-lost{font-size:24px} html.tv .coop-lost .coop-card{max-width:min(80vw,34em)}
+  src/coop/hud.js :: .coop-slot,.coop-chip,.coop-pop,.coop-ring,.coop-edge{position:fixed;z-index:31;pointer-events:none;font-family:Avenir,system-ui,sans-serif;color:#fff} .coop-slot[hidden],.coop-chip[hidden],.coop-pop[hidden],.coop-ring[hidden],.coop-edge[hidden]{display:none} .coop-slot{bottom:calc(max(5vh,24px) + 74px);max-width:30vw;padding:.4em .9em;border-radius:12px;background:rgba(20,26,38,.86);font-weight:700;font-size:20px;line-height:1.3;border-bottom:5px solid var(--c)} .coop-slot.left{left:5vw} .coop-slot.right{right:5vw;text-align:right} .coop-slot .pad-glyph{width:1.3em;height:1.3em;vertical-align:-.3em} .coop-chip{top:max(5vh,24px);left:50%;transform:translateX(-50%);display:flex;gap:.5em;align-items:center;padding:.3em .8em;border-radius:999px;background:rgba(20,26,38,.86);font-weight:700;font-size:20px;border-left:8px solid var(--c)} .coop-pop{font-weight:800;font-size:24px;text-shadow:0 2px 4px rgba(0,0,0,.6);left:0;top:0;will-change:transform} .coop-ring{width:56px;height:56px;margin:-28px 0 0 -28px;left:0;top:0;border-radius:50%;-webkit-mask:radial-gradient(circle,transparent 15px,#000 16px);mask:radial-gradient(circle,transparent 15px,#000 16px)} .coop-edge{left:0;top:0;width:${}px;height:${}px;margin:-${}px 0 0 -${}px;display:flex;align-items:center;justify-content:center;background:var(--c);border:3px solid #fff;box-sizing:border-box;font-size:24px;line-height:1} .coop-edge.s0{border-radius:50%} .coop-edge.s1{clip-path:polygon(50% 0,100% 50%,50% 100%,0 50%);border:0} .coop-edge span{display:block;color:#fff;text-shadow:0 0 3px rgba(0,0,0,.7)} html.coop-on .hud-prompt{left:5vw !important;right:auto !important;transform:none !important;max-width:30vw !important} html.tv .coop-slot,html.tv .coop-chip{font-size:24px} html.tv .coop-pop{font-size:28px}
+  src/coop/splithud.js :: :root.coop-split-slide .hud-objective,:root.coop-split-slide .hud-goals,:root.coop-split-slide .hud-badges,:root.coop-split-slide .hud-map{opacity:calc(1 - var(--sp-t,0))} :root.coop-split-full .hud-objective,:root.coop-split-full .hud-goals,:root.coop-split-full .hud-badges,:root.coop-split-full .hud-map{display:none !important} :root{--sp-s:1} :root.tv{--sp-s:var(--tv-s,1)} .sp-hud{position:fixed;z-index:9;top:var(--tv-safe-y,5vh);bottom:var(--tv-safe-y,5vh);width:calc(50vw - var(--tv-safe-x,5vw) - 16px);opacity:var(--sp-t,1);pointer-events:none;display:flex;flex-direction:column;font-family:Avenir,system-ui,sans-serif;color:#fff;font-size:calc(24px * var(--sp-s));--map-size:calc(150px * var(--sp-s))} .sp-hud.sp0{left:var(--tv-safe-x,5vw)} .sp-hud.sp1{right:var(--tv-safe-x,5vw);text-align:right} .sp-head{display:flex;gap:calc(14px * var(--sp-s));align-items:flex-start} .sp-hud.sp1 .sp-head{flex-direction:row-reverse} .sp-hud.sp0 .sp-head{padding-right:calc(100px * var(--sp-s))} /* the goal pills stop short of the screen's middle */ .sp-hud.sp1 .sp-head{padding-left:calc(100px * var(--sp-s))} .sp-map{position:relative;flex:none;width:var(--map-size);display:flex;flex-direction:column;align-items:center;gap:5px} .sp-map .hud-area{font-size:calc(20px * var(--sp-s));padding:calc(3px * var(--sp-s)) calc(12px * var(--sp-s))} .sp-info{flex:1;min-width:0;display:flex;flex-direction:column;gap:calc(8px * var(--sp-s))} .sp-hud.sp0 .sp-info{align-items:flex-start} .sp-hud.sp1 .sp-info{align-items:flex-end} .sp-hud .hud-objective{position:static;margin:0;width:fit-content;max-width:100%;font-size:calc(26px * var(--sp-s)) !important;line-height:1.3;padding:calc(6px * var(--sp-s)) calc(18px * var(--sp-s));border-radius:calc(28px * var(--sp-s));text-align:center} .sp-hud .hud-objective.hidden,.sp-hud .sp-goals.hidden,.sp-hud .sp-badges.hidden{display:none} .sp-goals{background:rgba(20,26,38,.55);border-radius:12px;padding:calc(6px * var(--sp-s)) calc(12px * var(--sp-s));font-size:calc(24px * var(--sp-s));text-align:left;max-width:100%;text-shadow:0 1px 1px rgba(0,0,0,.6)} .sp-goals .goal:not(.next){display:none} .sp-goals .goal-how{font-size:calc(22px * var(--sp-s)) !important} .sp-badges{display:flex;flex-wrap:wrap;gap:3px;max-width:100%} .sp-hud.sp1 .sp-badges{justify-content:flex-end} .sp-badges .hud-badge{width:calc(44px * var(--sp-s));height:calc(44px * var(--sp-s));font-size:calc(26px * var(--sp-s))} .sp-low{position:absolute;left:0;right:0;bottom:calc(74px * var(--sp-s));display:flex;flex-direction:column;gap:calc(6px * var(--sp-s))} .sp-hud.sp0 .sp-low{align-items:flex-start} .sp-hud.sp1 .sp-low{align-items:flex-end} .sp-toasts{display:flex;flex-direction:column;gap:calc(6px * var(--sp-s));align-items:inherit;max-width:100%} .sp-toasts .toast{font-size:calc(26px * var(--sp-s)) !important;max-width:100%;border-radius:calc(22px * var(--sp-s))} :root.coop-split .coop-hints{gap:calc(32px * var(--sp-s))} :root.coop-split .coop-hints span{box-sizing:border-box;max-width:calc(50% - 16px * var(--sp-s));border-radius:calc(20px * var(--sp-s))} :root.coop-split .coop-hints span+span{text-align:right} :root.coop-split .hud-hint{top:calc(130px * var(--sp-s)) !important;bottom:auto !important;max-width:30vw !important} .sp-hud .coop-slot,.sp-hud .coop-chip{position:static;transform:none;max-width:100%;font-size:calc(24px * var(--sp-s))}
+  src/coop/splitview.js :: position:fixed;left:50%;bottom:6px;transform:translateX(-50%);z-index:9;font:11px monospace;color:#fff;background:rgba(0,0,0,.55);padding:2px 8px;border-radius:4px;pointer-events:none
+  src/jobs/glimpselive.js :: #hud-job-caption { position: absolute; left: 50%; top: calc(max(16px, env(safe-area-inset-top)) + 64px); transform: translateX(-50%); width: max-content; max-width: min(520px, calc(100vw - 48px)); text-align: center; pointer-events: none; background: rgba(20,26,38,0.6); border-radius: 12px; padding: 8px 14px; font-size: 18px; font-weight: 700; text-shadow: 0 1px 1px rgba(0,0,0,0.6); overflow-wrap: anywhere; opacity: 0; transition: opacity 0.5s ease; } #hud-job-caption.on { opacity: 1; } #hud-job-caption.reduced { transition: none; } html.tv #hud-job-caption { top: calc(var(--tv-s, 1) * 76px); font-size: calc(32px * var(--tv-s, 1)); max-width: calc(900px * var(--tv-s, 1)); padding: calc(10px * var(--tv-s, 1)) calc(22px * var(--tv-s, 1)); border-radius: calc(16px * var(--tv-s, 1)); }
+  src/jobs/jobbox.js :: .hud-job { position: absolute; top: calc(max(16px, env(safe-area-inset-top)) + 48px); left: max(16px, env(safe-area-inset-left)); background: rgba(20,26,38,0.55); border-radius: 10px; padding: 8px 12px; font-size: 14px; max-width: 300px; text-shadow: 0 1px 1px rgba(0,0,0,0.6); } .hud-job.hidden { display: none; } .hud-job.tap { pointer-events: auto; cursor: pointer; touch-action: manipulation; } #hud.job-on #hud-goals { display: none; } #hud.job-glimpse .hud-job { visibility: hidden; } /* the caption says the same words, and on a phone it would sit over the box */ .hud-job .job-head { font-weight: 700; margin-bottom: 4px; overflow-wrap: anywhere; } .hud-job .job-say { margin-bottom: 5px; font-size: 13px; line-height: 1.25; color: #ffe9b8; display: -webkit-box; -webkit-box-orient: vertical; -webkit-line-clamp: 2; overflow: hidden; } html.phone .hud-job .job-say, body.touch-mode .hud-job .job-say { margin-bottom: 3px; font-size: 12px; } html.tv .hud-job .job-say, html.tv body.touch-mode .hud-job .job-say { font-size: calc(24px * var(--tv-s, 1)); margin-bottom: calc(8px * var(--tv-s, 1)); } .hud-job ol { list-style: none; margin: 0; padding: 0; display: flex; gap: 6px; flex-wrap: wrap; } .hud-job li { min-width: 28px; height: 28px; line-height: 28px; text-align: center; font-size: 20px; border-radius: 8px; background: rgba(255,255,255,0.1); } .hud-job li.now { background: rgba(255,246,226,0.35); animation: job-now 1.4s ease-in-out infinite; } .hud-job li.pop { animation: job-pop 0.45s ease-out; } .hud-job .job-finish { font-size: 20px; } .hud-job.reduced li.now, .hud-job.reduced li.pop { animation: none; } @keyframes job-now { 0%, 100% { opacity: 0.7; } 50% { opacity: 1; } } @keyframes job-pop { 0% { transform: scale(0.3); } 70% { transform: scale(1.3); } 100% { transform: scale(1); } } @media (max-width: 480px) { .hud-job { font-size: 14px; line-height: 1.2; padding: 6px 9px; max-width: calc(100vw - max(16px, env(safe-area-inset-left)) - max(16px, env(safe-area-inset-right)) - var(--map-size) - 12px); } } @media (max-width: 800px) and (max-height: 500px) { .hud-job { max-width: 220px; } } /* A phone (and a narrow or tablet touch screen): small type, the whole line (it wraps), then the stamps; the box steps aside while a hint bubble is up. */ html.phone .hud-job, body.touch-mode .hud-job { max-width: 220px; padding: 4px 10px; } html.phone .hud-job .job-head, body.touch-mode .hud-job .job-head { margin-bottom: 2px; font-size: 13px; } html.phone .hud-job li, body.touch-mode .hud-job li { min-width: 24px; height: 24px; line-height: 24px; font-size: 16px; } @media (max-width: 900px) { body.touch-mode #hud.hinting:not(.hint-chip) .hud-job { display: none; } } /* TV mode and the Board: the same size as the goals box it stands in for (tv.css: 28 px, 560 px wide, 76 px down), all scaled by --tv-s. html.tv body.touch-mode outranks the phone rules above (the Board plays by touch). */ html.tv .hud-job, html.tv body.touch-mode .hud-job { top: calc(var(--tv-s, 1) * 76px); font-size: calc(28px * var(--tv-s, 1)); line-height: 1.25; max-width: calc(560px * var(--tv-s, 1)); padding: calc(10px * var(--tv-s, 1)) calc(16px * var(--tv-s, 1)); border-radius: calc(14px * var(--tv-s, 1)); } html.tv .hud-job .job-head, html.tv body.touch-mode .hud-job .job-head { font-size: calc(28px * var(--tv-s, 1)); margin-bottom: calc(8px * var(--tv-s, 1)); } html.tv .hud-job ol { gap: calc(8px * var(--tv-s, 1)); } html.tv .hud-job li, html.tv body.touch-mode .hud-job li { min-width: calc(48px * var(--tv-s, 1)); height: calc(48px * var(--tv-s, 1)); line-height: calc(48px * var(--tv-s, 1)); font-size: calc(32px * var(--tv-s, 1)); border-radius: calc(10px * var(--tv-s, 1)); } html.tv .hud-job .job-finish { font-size: calc(28px * var(--tv-s, 1)); }
+  src/jobs/jobwords.js :: The stranger is gone, and the border is safe again.
+  src/jobs/places/gorge.js :: A thin mew echoes down the gorge from the mouth of one cave, where the ginger cat stands facing in, calling
+  src/jobs/places/gorge.js :: twinkles at the mouth of the cave the mew comes from, rings spreading from the ginger cat who stands facing it
+  src/jobs/places/woods.js :: Go to both lit border posts to leave your mark.
+  src/jobs/places/woods.js :: The cat stops sniffing and looks straight at her, and a pale violet puff of strange scent hangs over the ground at her paws
+  src/jobs/places/woods.js :: The stranger leaps up and bolts away past the border post and over the border, and is gone; a column of light stands over each of the two posts
+  src/jobs/places/woods.js :: both border posts have her own scratches at their feet
+  src/jobs/places/woods.js :: twinkles at the foot of each border post, and a column of light over each; the cat from the path trots over to the border behind her
+  src/offclanwords.js :: patrol lead
+  src/placestory/cards.js :: Sit on a chalk mark by the bandstand and he gives you a leg-up.
+  src/placestory/cuestory.js :: cue marks off:
+  src/placestory/fair/legup.js :: E — sit on the chalk mark
+  src/placestory/journalpage.js :: background:#ffd94a;border:2px solid #ffd94a
+  src/placestory/journalpage.js :: background:rgba(255,255,255,.1);border:2px dashed #fff
+  src/placestory/journalpage.js :: background:rgba(255,255,255,.28);border:2px solid #fff
+  src/placestory/longdry/gatheringwords.js :: A stick with tooth marks. Somebody has been chewing wood.
+  src/placestory/longdry/nextwords.js :: 🪵 A stick with tooth marks.
+  src/placestory/longdry/promotion.js :: position:fixed;right:max(12px,env(safe-area-inset-right));top:calc(max(12px,env(safe-area-inset-top)) + 8px);z-index:901;min-height:44px;min-width:88px;padding:8px 18px;font:700 18px sans-serif;color:#fff;background:rgba(20,26,38,0.72);border:2px solid rgba(255,255,255,0.7);border-radius:12px;cursor:pointer
+  src/placestory/longdry/woodswords.js :: A stick covered in tooth marks! Who has been chewing it?
+  src/placestory/market/view.js :: background:#fbf3df;border:3px solid #8a6a40;border-radius:16px;box-shadow:0 6px 24px rgba(0,0,0,0.35);pointer-events:auto;z-index:3;cursor:pointer
+  src/placestory/mochi/hayloft.js :: margin-top:.5rem;min-height:44px;padding:.3rem 1.1rem;border-radius:10px;border:0;background:#f2a33a;color:#2a1a0a;font:700 1rem system-ui,sans-serif
+  src/placestory/mochi/hayloft.js :: position:fixed;left:50%;bottom:18%;transform:translateX(-50%);max-width:min(86vw,26rem);padding:.8rem 1rem;border-radius:14px;background:rgba(253,246,229,.95);color:#3a2a1a;font:600 1.05rem/1.35 system-ui,sans-serif;text-align:center;box-shadow:0 4px 18px rgba(0,0,0,.28);z-index:40;pointer-events:auto
+  src/placestory/roofs/view.js :: aspect-ratio:1;border-radius:50%;overflow:hidden;border:7px solid #b98d34;box-shadow:0 0 0 3px #4a3614,0 8px 30px rgba(0,0,0,0.5);pointer-events:none;z-index:3
+  src/rolelines.js :: All is quiet on the border. Anything to add?
+  src/rolelines.js :: Check the borders
+  src/rolelines.js :: The walk round the border went well. What next?
+  src/rolequest/words.js :: ${}: ${} keeps the peace. Walk to our border, and touch noses with the ${} of our neighbours.
+  src/rolequest/words.js :: ${}: A stranger is on our land! No fight. Run at it, and see it back over the border.
+  src/rolequest/words.js :: ${}: Our border needs a firm paw. Walk to the three posts on the edge of our land, and leave your scent at each.
+  src/rolequest/words.js :: ${}: Tell us where you need us today, ${}. Walk to one of the border posts.
+  src/rolequest/words.js :: Peace on the border. Your neighbours will remember it.
+  src/rolequest/words.js :: The cats of every land gather round the tall rock.
+  src/teleui.js :: .tele-swirl{position:absolute;inset:0;display:grid;place-items:center;overflow:hidden;color:#4b3a14;text-align:center; background:radial-gradient(circle at 50% 50%,#fffbe8 0,var(--tele-a,#ffe7a6) 38%,#cfe8ff 100%);clip-path:circle(0% at 50% 50%);animation:tele-grow 1.2s cubic-bezier(.5,0,.8,1) forwards} .tele-turn{position:absolute;inset:-60%;opacity:.75;background:conic-gradient(from 0deg,#fff1b8,#a9dcff,#f4c6ff,#ffe39a,#fff1b8);animation:tele-spin 1.2s linear forwards} .tele-line{position:relative;padding:0 16px;font:700 clamp(1.4rem,5vw,2.4rem)/1.25 Avenir,'Trebuchet MS',sans-serif;text-shadow:0 1px 8px #fff8} .tele-swirl.opening{position:fixed;z-index:12;pointer-events:none;clip-path:circle(75% at 50% 50%);animation:tele-open .6s ease-out forwards} .tele-swirl.opening .tele-line{display:none} .tele-swirl.calm,.tele-swirl.calm.opening{clip-path:none;opacity:0;animation:tele-fade .4s ease forwards} .tele-swirl.calm .tele-turn{animation:none} .tele-swirl.calm.opening{opacity:1;animation:tele-fadeout .4s ease forwards} .tele-card h2{max-width:22ch;justify-self:center;text-align:center} .tele-emblem{width:72px;height:72px;border-radius:50%;background:radial-gradient(circle,#fffbe8 0,var(--tele-a,#ffe7a6) 58%,transparent 72%);box-shadow:0 0 22px var(--tele-a,#ffe7a6)} .tele-emblem-archway{width:56px;height:84px;border-radius:28px 28px 6px 6px} .tele-emblem-hollow,.tele-emblem-cleft,.tele-emblem-grotto,.tele-emblem-hatch{width:58px;height:80px;border-radius:50%} html.tv .tele-emblem{width:calc(120px * var(--tv-s,1));height:calc(120px * var(--tv-s,1))} html.tv .tele-emblem-archway{width:calc(96px * var(--tv-s,1));height:calc(140px * var(--tv-s,1))} html.tv .tele-emblem-hollow,html.tv .tele-emblem-cleft,html.tv .tele-emblem-grotto,html.tv .tele-emblem-hatch{width:calc(96px * var(--tv-s,1));height:calc(132px * var(--tv-s,1))} .tele-card .btn{min-height:48px;min-width:160px} html.tv .tele-line{font-size:calc(2.6rem * var(--tv-s,1))} html.tv .tele-card .btn{min-height:calc(84px * var(--tv-s,1))} html.tv .tele-card .tele-emblem{grid-column:1/-1;justify-self:center} html.tv .tele-card #btn-cross-yes{color:#10151f;font-weight:800} @keyframes tele-grow{from{clip-path:circle(0% at 50% 50%)}to{clip-path:circle(75% at 50% 50%)}} @keyframes tele-spin{from{transform:rotate(0) scale(.6)}to{transform:rotate(420deg) scale(1)}} @keyframes tele-open{from{opacity:1;clip-path:circle(75% at 50% 50%)}to{opacity:0;clip-path:circle(0% at 50% 50%)}} @keyframes tele-fade{from{opacity:0}to{opacity:1}} @keyframes tele-fadeout{from{opacity:1}to{opacity:0}} @media (prefers-reduced-motion:reduce){.tele-swirl{clip-path:none;opacity:0;animation:tele-fade .4s ease forwards}.tele-turn{animation:none}.tele-swirl.opening{opacity:1;animation:tele-fadeout .4s ease forwards}}
+  src/tunnelui.js :: .tn-crawl{position:absolute;inset:0;overflow:hidden;background:#1d1611;clip-path:circle(0% at 50% 50%);animation:tn-close 1s cubic-bezier(.5,0,.8,1) forwards} .tn-root{position:absolute;top:-30%;width:14px;height:160%;border-radius:7px;background:#4a3524;opacity:.7;animation:tn-go 1s linear forwards} .tn-root:nth-child(1){left:12%;transform:rotate(8deg)}.tn-root:nth-child(2){left:36%;width:10px;animation-delay:.15s;transform:rotate(-6deg)} .tn-root:nth-child(3){left:61%;animation-delay:.05s;transform:rotate(5deg)}.tn-root:nth-child(4){left:84%;width:10px;animation-delay:.25s;transform:rotate(-9deg)} .tn-crawl .tele-line{position:relative;color:#f1e4c9;padding:0 16px;text-align:center;font:700 clamp(1.4rem,5vw,2.4rem)/1.25 Avenir,'Trebuchet MS',sans-serif;display:grid;place-items:center;height:100%} .tn-crawl.opening{position:fixed;z-index:12;pointer-events:none;clip-path:circle(75% at 50% 50%);animation:tn-open .6s ease-out forwards} .tn-crawl.opening .tn-root,.tn-crawl.opening .tele-line{display:none} .tn-crawl.calm,.tn-crawl.calm.opening{clip-path:none;opacity:0;animation:tele-fade .4s ease forwards} .tn-crawl.calm .tn-root{animation:none} .tn-crawl.calm.opening{opacity:1;animation:tele-fadeout .4s ease forwards} .tn-emblem{width:84px;height:62px;border-radius:50% 50% 8px 8px;background:radial-gradient(ellipse at 50% 70%,#120d09 0,#241a12 55%,#6b4f33 58%,#6b4f33 100%)} html.tv .tn-emblem{width:calc(140px * var(--tv-s,1));height:calc(104px * var(--tv-s,1));grid-column:1/-1;justify-self:center} @keyframes tn-close{from{clip-path:circle(0% at 50% 50%)}to{clip-path:circle(75% at 50% 50%)}} @keyframes tn-go{from{transform:translateY(-30%)}to{transform:translateY(30%)}} @keyframes tn-open{from{opacity:1;clip-path:circle(75% at 50% 50%)}to{opacity:0;clip-path:circle(0% at 50% 50%)}} @media (prefers-reduced-motion:reduce){.tn-crawl{clip-path:none;opacity:0;animation:tele-fade .4s ease forwards}.tn-root{animation:none}.tn-crawl.opening{opacity:1;animation:tele-fadeout .4s ease forwards}}
+  src/ui/holidayflair.js :: .dr-top.hf-on { position: relative; } .hf-strip { position: absolute; left: 0; right: 0; bottom: -9px; height: 8px; pointer-events: none; opacity: .9; background-size: 56px 100%; background-repeat: repeat-x; animation: hf-fade 6s ease-in-out infinite; } html.phone .hf-strip { height: 6px; bottom: -7px; } html.tv .hf-strip { height: calc(8px * var(--tv-s, 1)); bottom: calc(-9px * var(--tv-s, 1)); } .hf-strip[data-hf="christmas"] { background-image: radial-gradient(circle at 12.5% 50%, #d8303c 0 2.6px, transparent 3.4px), radial-gradient(circle at 37.5% 50%, #f2c14e 0 2.6px, transparent 3.4px), radial-gradient(circle at 62.5% 50%, #3fae5e 0 2.6px, transparent 3.4px), radial-gradient(circle at 87.5% 50%, #f2c14e 0 2.6px, transparent 3.4px); } .hf-strip[data-hf="hanukkah"] { background-image: radial-gradient(circle at 12.5% 50%, #4a7fd8 0 2.6px, transparent 3.4px), radial-gradient(circle at 37.5% 50%, #dfe6ee 0 2.6px, transparent 3.4px), radial-gradient(circle at 62.5% 50%, #2f5fb0 0 2.6px, transparent 3.4px), radial-gradient(circle at 87.5% 50%, #dfe6ee 0 2.6px, transparent 3.4px); } .hf-strip[data-hf="winter"] { background-image: radial-gradient(circle at 12.5% 50%, #f2c14e 0 2.6px, transparent 3.4px), radial-gradient(circle at 37.5% 50%, #9ad0f0 0 2.6px, transparent 3.4px), radial-gradient(circle at 62.5% 50%, #f2ead2 0 2.6px, transparent 3.4px), radial-gradient(circle at 87.5% 50%, #9ad0f0 0 2.6px, transparent 3.4px); } .hf-badge { display: inline-flex; align-items: center; height: 32px; padding: 0 6px; background: var(--hud); border-radius: 999px; } .hf-badge svg { height: 26px; width: auto; display: block; } html.phone .hf-badge { height: 28px; padding: 0 4px; } html.phone .hf-badge svg { height: 20px; } html.tv .hf-badge { height: calc(32px * var(--tv-s, 1)); } html.tv .hf-badge svg { height: calc(24px * var(--tv-s, 1)); } .hf-greet { position: absolute; top: 10px; left: 12px; max-width: calc(100% - 112px); z-index: 1; margin: 0; padding: 3px 10px; border-radius: 999px; background: var(--hud); color: #fff; font-size: 13px; font-weight: 600; line-height: 1.3; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; pointer-events: none; } html.phone .hf-greet { max-width: calc(100% - 24px); } html.tv .hf-greet { font-size: calc(24px * var(--tv-s, 1)); max-width: 15em; white-space: normal; line-height: 1.25; } html.tv .dr-stage:has(.hf-greet) .dr-choose { top: calc(24px + 60px * var(--tv-s, 1)); } .dr-stage.party-on .hf-greet { display: none; } @media (min-height: 501px) { html:not(.tv):has(.hf-greet) .visit-cel.style-c .visit-cel-bubble { top: 38px; } } @media (max-height: 500px) { /* a phone on its side has no room under it (the present would lie on the bubble): the greeting waits instead */ html:not(.tv):has(.visit-cel.style-c:not(.away)) .hf-greet { visibility: hidden; } } html:not(.tv):has(.hf-greet) .visit-welcome { margin-top: 30px; } html.tv:has(.hf-greet) .visit-cel.style-c .visit-cel-bubble { top: calc(24px + 60px * var(--tv-s, 1)); } /* the Board's greeting is two lines: the bubble hangs below it */ .dr-title.hf-snow { position: relative; } .dr-title.hf-snow::after { content: ""; position: absolute; left: 6px; top: -3px; width: 3px; height: 3px; border-radius: 50%; background: #fff; box-shadow: 22px 3px #fffc, 58px -1px #fff, 96px 4px #fffc, 140px 0 #fff, 7px 22px #fff8, 66px 24px #fffc, 118px 21px #fff8; opacity: .85; animation: hf-drift 6s ease-in-out infinite; pointer-events: none; } .hf-menu > h2, #homebase .hf-menu > h2 { padding: 4px 12px; border-radius: 10px; color: #fff; } .hf-menu[data-hf="christmas"] > h2 { background: linear-gradient(90deg, #1f5a38, #8a2230); } .hf-menu[data-hf="hanukkah"] > h2 { background: linear-gradient(90deg, #1e3a78, #6f86b0); } .hf-menu-line { margin: 0 0 4px; font-size: 14px; color: #f1e0c2; } html.tv .hf-menu-line { font-size: calc(24px * var(--tv-s, 1)); } @keyframes hf-fade { 0%, 100% { opacity: .95; } 50% { opacity: .7; } } @keyframes hf-drift { 0%, 100% { transform: translateY(0); } 50% { transform: translateY(2px); } } html.hf-still .hf-strip, html.hf-still .hf-snow::after { animation: none; } @media (prefers-reduced-motion: reduce) { .hf-strip, .hf-snow::after { animation: none; } }
+  src/world/crystalfindwords.js :: You found the Rose Crystal! It glows like a sunrise over the camp.
+  src/world/reefhuntwords.js :: The last mark! An X glints on the sand, far to the east.
+  src/world/reeflife.js :: min-height:1em;opacity:0;transition:opacity .4s;background:rgba(20,80,100,.55);padding:2px 10px;border-radius:10px
+  src/world/reefwingwords2.js :: X marks where a chest lies buried.
+  src/world/snowville.js :: cue marks off:
+  src/world/snowvillecritterwords.js :: a skating otter, quick as a river patrol
+  src/world/snowvillefindwords.js :: You found the Shy Hare’s burrow! A long ear peeks out, quiet as a patrol.
+  src/world/snowvillestrayswords.js :: a grey cat watching the sleds, calm as a night patrol
+  src/world/treehousecritterwords.js :: a rail songbird, sweet as a dawn patrol call
+  src/world/treehousefindwords.js :: You found the Lookout! The leaves roll away like a green sea, and the whole territory is in view.
+(node:937432) ExperimentalWarning: localStorage is not available because --localstorage-file was not provided.
+(Use `node --trace-warnings ...` to show where the warning was created)
+alltext: 2012 files, 9041 readable strings, 15 hits
+(node:940501) ExperimentalWarning: localStorage is not available because --localstorage-file was not provided.
+(Use `node --trace-warnings ...` to show where the warning was created)
+(node:940654) ExperimentalWarning: localStorage is not available because --localstorage-file was not provided.
+(Use `node --trace-warnings ...` to show where the warning was created)
+(node:941713) ExperimentalWarning: localStorage is not available because --localstorage-file was not provided.
+(Use `node --trace-warnings ...` to show where the warning was created)
+(node:941803) ExperimentalWarning: localStorage is not available because --localstorage-file was not provided.
+(Use `node --trace-warnings ...` to show where the warning was created)
+(node:943313) ExperimentalWarning: localStorage is not available because --localstorage-file was not provided.
+(Use `node --trace-warnings ...` to show where the warning was created)
+(node:944286) ExperimentalWarning: localStorage is not available because --localstorage-file was not provided.
+(Use `node --trace-warnings ...` to show where the warning was created)
+
+crashhunt moon coverage: {"frames":7800,"riding":644,"boardings":84,"maxSpeed":6.999999999999999,"perched":763,"seatSwitch":0}
+(node:946527) ExperimentalWarning: localStorage is not available because --localstorage-file was not provided.
+(Use `node --trace-warnings ...` to show where the warning was created)
+(node:948855) ExperimentalWarning: localStorage is not available because --localstorage-file was not provided.
+(Use `node --trace-warnings ...` to show where the warning was created)
+(node:949212) ExperimentalWarning: localStorage is not available because --localstorage-file was not provided.
+(Use `node --trace-warnings ...` to show where the warning was created)
+(node:950007) ExperimentalWarning: localStorage is not available because --localstorage-file was not provided.
+(Use `node --trace-warnings ...` to show where the warning was created)
+stderr | test/worldwalk.thumbs.test.js > the map card pictures > every place has a recorded hash, and the places changed since their picture was baked are named
+map pictures older than their place: park, seaside, docks, river, moor, farm, fair, roofs, market, house, lighthouse, greenhouse, moon, reef, crystal, treehouse, jungle, snowville  (run: node scripts/bake-places.mjs --stale)
+
+ ❯ test/worldwalk.thumbs.test.js (7 tests | 1 failed) 42884ms
+     × every place has a recorded hash, and the places changed since their picture was baked are named 34186ms
+
+⎯⎯⎯⎯⎯⎯ Failed Tests 17 ⎯⎯⎯⎯⎯⎯⎯
+
+ FAIL  test/catcodes.test.js > the 1,024 cat code words > have no word that is the start of another
+Error: Test timed out in 30000ms.
+If this is a long-running test, pass a timeout value as the last argument or configure it globally with "testTimeout".
+ ❯ test/catcodes.test.js:41:3
+     39|     }
+     40|   });
+     41|   it('have no word that is the start of another', () => {
+       |   ^
+     42|     for (const a of CAT_WORDS) for (const b of CAT_WORDS) if (a !== b)…
+     43|   });
+
+⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯[1/17]⎯
+
+ FAIL  test/catsitdown.test.js > sitting down and getting up > moves over 0.35 to 0.6 s each way, and no part jumps between frames
+Error: Test timed out in 30000ms.
+If this is a long-running test, pass a timeout value as the last argument or configure it globally with "testTimeout".
+ ❯ test/catsitdown.test.js:129:3
+    127|   });
+    128|
+    129|   it('moves over 0.35 to 0.6 s each way, and no part jumps between fra…
+       |   ^
+    130|     for (const s of [SIT_MOVE.down, SIT_MOVE.up]) { expect(s).toBeGrea…
+    131|     for (const breed of BREEDS) {
+
+⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯[2/17]⎯
+
+ FAIL  test/coopseats.test.js > a swimming seal > hop off, the timer and leaving the walk all give the seal back
+Error: Test timed out in 30000ms.
+If this is a long-running test, pass a timeout value as the last argument or configure it globally with "testTimeout".
+ ❯ test/coopseats.test.js:172:3
+    170|   });
+    171|
+    172|   it('hop off, the timer and leaving the walk all give the seal back',…
+       |   ^
+    173|     const m = await rig();
+    174|     m.twoBoards(0);
+
+⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯[3/17]⎯
+
+ FAIL  test/crashhunt.reef.test.js > crash hunt: the Reef > every preset breed, capped dt as main.js applies it (0 to 0.05 s)
+Error: Test timed out in 55000ms.
+If this is a long-running test, pass a timeout value as the last argument or configure it globally with "testTimeout".
+ ❯ test/crashhunt.reef.test.js:61:3
+     59|
+     60| describe('crash hunt: the Reef', () => {
+     61|   it('every preset breed, capped dt as main.js applies it (0 to 0.05 s…
+       |   ^
+     62|     BREEDS.forEach((breed, i) => run({ who: { breed }, seed: 1100 + i,…
+     63|   }, 55000);
+
+⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯[4/17]⎯
+
+ FAIL  test/den.contract.test.js > den.build furniture.place — the live re-place > every piece, at every spot: placing it live equals building with it
+Error: Test timed out in 30000ms.
+If this is a long-running test, pass a timeout value as the last argument or configure it globally with "testTimeout".
+ ❯ test/den.contract.test.js:419:3
+    417|   });
+    418|
+    419|   it('every piece, at every spot: placing it live equals building with…
+       |   ^
+    420|     for (const itemId of ITEM_IDS) {
+    421|       for (const spot of DEN_SPOTS) {
+
+⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯[5/17]⎯
+
+ FAIL  test/farmjobs.test.js > the table of jobs: no clock, no way to fail, only ever forwards > left alone for an hour in every state, a job is exactly where it was
+Error: Test timed out in 30000ms.
+If this is a long-running test, pass a timeout value as the last argument or configure it globally with "testTimeout".
+ ❯ test/farmjobs.test.js:130:3
+    128|   });
+    129|
+    130|   it('left alone for an hour in every state, a job is exactly where it…
+       |   ^
+    131|     // each job taken as far as each of its states, then the cat sits …
+    132|     const setups = {
+
+⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯[6/17]⎯
+
+ FAIL  test/farmjobs.test.js > in the walk: the real animals, the real prompt and E, a real save > all four jobs, start to finish, by prompt and E: each pays once, fills its page and clears its line
+Error: Test timed out in 90000ms.
+If this is a long-running test, pass a timeout value as the last argument or configure it globally with "testTimeout".
+ ❯ test/farmjobs.test.js:1194:3
+    1192|   }
+    1193|
+    1194|   it('all four jobs, start to finish, by prompt and E: each pays once,…
+       |   ^
+    1195|     const g = game();
+    1196|     const A2 = g.area.anchors;
+
+⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯[7/17]⎯
+
+ FAIL  test/gorge.test.js > the Gorge: the Snug Cave's cat > a fed cave cat keeps its cave, and the cave is not given to another
+Error: Test timed out in 30000ms.
+If this is a long-running test, pass a timeout value as the last argument or configure it globally with "testTimeout".
+ ❯ test/gorge.test.js:1364:3
+    1362|   });
+    1363|
+    1364|   it('a fed cave cat keeps its cave, and the cave is not given to anot…
+       |   ^
+    1365|     // Ruling C-F10: she feeds the Snug Cave's cat, so it joins the co…
+    1366|     // saved where she fed it. Next walk it stands at home under the r…
+
+⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯[8/17]⎯
+
+ FAIL  test/greenhouserooms.test.js > the new seed and pot sets > a room walk uses a room set for some seeds and a stage-A set for the rest, always five packets and four pots
+Error: Test timed out in 30000ms.
+If this is a long-running test, pass a timeout value as the last argument or configure it globally with "testTimeout".
+ ❯ test/greenhouserooms.test.js:246:3
+    244|     expect(P.ALL_POT_SPOTS).toHaveLength(14);
+    245|   });
+    246|   it('a room walk uses a room set for some seeds and a stage-A set for…
+       |   ^
+    247|     const seen = new Set();
+    248|     for (let s = 1; s < 300; s++) {
+
+⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯[9/17]⎯
+
+ FAIL  test/lighthousekitten.test.js > the waiting kitten > waits where she hid, never runs off and never fails, however long (no state has a clock)
+Error: Test timed out in 30000ms.
+If this is a long-running test, pass a timeout value as the last argument or configure it globally with "testTimeout".
+ ❯ test/lighthousekitten.test.js:103:3
+    101|
+    102| describe('the waiting kitten', () => {
+    103|   it('waits where she hid, never runs off and never fails, however lon…
+       |   ^
+    104|     r = lightRig({ visits: visitsFor(1) });
+    105|     const k = r.life.cats.meshes.kitten;
+
+⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯[10/17]⎯
+
+ FAIL  test/moonrover.test.js > the way off: one press, always onto free ground > dismountSpot is free of every collider (by a cat's margin) and inside the bounds, and outside the rover's own circle, from 3,000 places the rover can be
+Error: Test timed out in 30000ms.
+If this is a long-running test, pass a timeout value as the last argument or configure it globally with "testTimeout".
+ ❯ test/moonrover.test.js:189:3
+    187|
+    188| describe('the way off: one press, always onto free ground', () => {
+    189|   it('dismountSpot is free of every collider (by a cat\'s margin) and …
+       |   ^
+    190|     const e = env();
+    191|     const rng = mulberry32(99);
+
+⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯[11/17]⎯
+
+ FAIL  test/reefridelive.test.js > on a walk > a walk that ends while she rides sets her on free ground, the gauge running, the walk's own fair back, the parked mounts gone from the list
+Error: Test timed out in 30000ms.
+If this is a long-running test, pass a timeout value as the last argument or configure it globally with "testTimeout".
+ ❯ test/reefridelive.test.js:262:3
+    260|   }, 120000); // heavy sim; the CI shards run it near the 30 s default…
+    261|
+    262|   it('a walk that ends while she rides sets her on free ground, the ga…
+       |   ^
+    263|     for (const at of ['scooter', 'saucer']) {
+    264|       const m = make({ at });
+
+⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯[12/17]⎯
+
+ FAIL  test/reefsealride.test.js > on a walk > the ride ends by itself after about 40 s with a soft "Wheee!", the cat is set down and the seal is free
+Error: Test timed out in 30000ms.
+If this is a long-running test, pass a timeout value as the last argument or configure it globally with "testTimeout".
+ ❯ test/reefsealride.test.js:125:3
+    123|   }, 120_000); // ~6-10 s alone; the full suite and a busy CI shard ar…
+    124|
+    125|   it('the ride ends by itself after about 40 s with a soft "Wheee!", t…
+       |   ^
+    126|     const m = make();
+    127|     m.board(0);
+
+⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯[13/17]⎯
+
+ FAIL  test/roofs.test.js > the Rooftops drawn > the garage doors are muted paints, each its own shade, ribbed across, with a drainpipe on every second garage
+Error: Test timed out in 30000ms.
+If this is a long-running test, pass a timeout value as the last argument or configure it globally with "testTimeout".
+ ❯ test/roofs.test.js:1909:3
+    1907|   });
+    1908|
+    1909|   it('the garage doors are muted paints, each its own shade, ribbed ac…
+       |   ^
+    1910|     const G = BLOCKS.find((q) => q.id === 'garages');
+    1911|     const doors = Math.floor((G.x1 - G.x0) / 3);
+
+⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯[14/17]⎯
+
+ FAIL  test/straycats.test.js > the keep-out — places a walk's strays never stand > strays on an area with a keep-out never stand in it
+Error: Test timed out in 60000ms.
+If this is a long-running test, pass a timeout value as the last argument or configure it globally with "testTimeout".
+ ❯ test/straycats.test.js:1309:3
+    1307|   const FOOT = v(10.6, 4.8);
+    1308|
+    1309|   it('strays on an area with a keep-out never stand in it', () => {
+       |   ^
+    1310|     let bad = null;
+    1311|     for (let seed = 1; seed <= 200; seed++) {
+
+⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯[15/17]⎯
+
+ FAIL  test/traversalwiring.test.js > only the Rooftops, the Old House and Lighthouse Point place moves
+Error: Test timed out in 30000ms.
+If this is a long-running test, pass a timeout value as the last argument or configure it globally with "testTimeout".
+ ❯ test/traversalwiring.test.js:41:1
+     39| });
+     40|
+     41| it('only the Rooftops, the Old House and Lighthouse Point place moves'…
+       | ^
+     42|   await (await import('../src/world/housestages.js')).loadHouseStages(…
+     43|   // Every place a walk can go (a fresh save's walks, the den included…
+
+⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯[16/17]⎯
+
+ FAIL  test/worldwalk.thumbs.test.js > the map card pictures > every place has a recorded hash, and the places changed since their picture was baked are named
+Error: Test timed out in 30000ms.
+If this is a long-running test, pass a timeout value as the last argument or configure it globally with "testTimeout".
+ ❯ test/worldwalk.thumbs.test.js:20:3
+     18|     expect(total).toBeLessThan(400 * 1024);
+     19|   });
+     20|   it('every place has a recorded hash, and the places changed since th…
+       |   ^
+     21|     const ids = Object.keys(AREA_LOADERS).filter((k) => !NO_CARD.has(k…
+     22|     expect(ids.filter((id) => !readSources()[id]), 'places with no rec…
+
+⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯[17/17]⎯
+
+
+ Test Files  16 failed | 1267 passed (1283)
+      Tests  17 failed | 26601 passed (26618)
+   Start at  12:02:36
+   Duration  6425.75s (transform 195.12s, setup 45.74s, import 2407.22s, tests 16081.40s, environment 468ms)
+

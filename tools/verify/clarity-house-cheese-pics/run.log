@@ -1,0 +1,30 @@
+11:41:38 TypeError: Cannot read properties of null (reading 'job')
+11:42:12 {"t":-1,"job":"house-cheese","active":true,"step":0,"hold":true,"area":"house","cat":[0,0,9.5],"card":"\n    \n    Ready?\n    A mouse took the cheese down to the cel"}
+11:42:12 {"t":-1,"job":"house-cheese","active":true,"step":0,"hold":true,"area":"house","cat":[0,0,9.5],"card":"\n    \n    Ready?\n    A mouse took the cheese down to the cel"}
+11:42:30 {"t":0,"job":"house-cheese","active":true,"step":0,"hold":true,"area":"house","cat":[0,0,9.5]}
+11:42:50 {"t":1,"job":"house-cheese","active":true,"step":0,"hold":true,"area":"house","cat":[0,0,9.5]}
+11:43:10 {"t":1,"job":"house-cheese","active":true,"step":0,"hold":true,"area":"house","cat":[0,0,9.5]}
+11:43:30 {"t":1,"job":"house-cheese","active":true,"step":0,"hold":true,"area":"house","cat":[0,0,9.5]}
+11:43:50 {"t":4,"job":"house-cheese","active":true,"step":0,"hold":false,"area":"house","cat":[6.5,0,0.1]}
+960 {"name":"kitchen","step":1,"cat":[6.5,0,0.1]}
+11:44:10 {"t":7,"job":"house-cheese","active":true,"step":1,"hold":false,"area":"house","cat":[6.5,0,0.1]}
+11:45:05 {"t":7,"job":"house-cheese","active":true,"step":1,"hold":false,"area":"house","cat":[6.5,0,0.1]}
+11:45:05 {"t":7,"job":"house-cheese","active":true,"step":1,"hold":false,"area":"house","cat":[6.5,0,0.1]}
+11:45:11 {"t":9,"job":"house-cheese","active":true,"step":1,"hold":false,"area":"house","cat":[7.4,0,-5.2]}
+960 {"name":"before","step":1,"cat":[13.52,0,-4.92]}
+11:45:30 {"t":12,"job":"house-cheese","active":true,"step":1,"hold":false,"area":"house","cat":[13.5,0,-4.9]}
+11:46:25 {"t":12,"job":"house-cheese","active":true,"step":1,"hold":false,"area":"house","cat":[13.5,0,-4.9]}
+11:46:25 {"t":12,"job":"house-cheese","active":true,"step":1,"hold":false,"area":"house","cat":[13.5,0,-4.9]}
+11:46:30 {"t":14,"job":"house-cheese","active":true,"step":1,"hold":false,"area":"house","cat":[17.6,-1.1,-5]}
+960 {"name":"stair2","step":1,"cat":[17.76,-1.13,-5.01]}
+11:46:50 {"t":15,"job":"house-cheese","active":true,"step":1,"hold":false,"area":"house","cat":[17.8,-1.1,-5]}
+11:47:19 {"t":15,"job":"house-cheese","active":true,"step":2,"hold":false,"area":"house","cat":[19.6,-1.7,-5]}
+11:47:30 {"t":15,"job":"house-cheese","active":true,"step":2,"hold":false,"area":"house","cat":[20.6,-1.8,-5]}
+960 {"name":"foot","step":2,"cat":[20.96,-1.8,-5]}
+11:47:50 {"t":16,"job":"house-cheese","active":true,"step":2,"hold":false,"area":"house","cat":[21.1,-1.8,-5]}
+11:48:10 {"t":17,"job":"house-cheese","active":true,"step":2,"hold":false,"area":"house","cat":[21.1,-1.8,-5]}
+960 {"name":"after","step":2,"cat":[21.1,-1.8,-5]}
+11:48:30 {"t":17,"job":"house-cheese","active":true,"step":2,"hold":false,"area":"house","cat":[21.1,-1.8,-5]}
+11:48:50 {"t":17,"job":"house-cheese","active":true,"step":2,"hold":false,"area":"house","cat":[21.1,-1.8,-5]}
+11:49:10 {"t":17,"job":"house-cheese","active":true,"step":2,"hold":false,"area":"house","cat":[21.1,-1.8,-5]}
+11:49:30 {"t":17,"job":"house-cheese","active":true,"step":2,"hold":false,"area":"house","cat":[21.1,-1.8,-5]}

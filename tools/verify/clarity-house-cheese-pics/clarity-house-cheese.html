@@ -1,0 +1,67 @@
+<!doctype html>
+<html lang="en">
+<head><meta charset="utf-8"><title>house-cheese: the cat WALKS from the kitchen down the cellar stair</title>
+<style>html,body{margin:0;height:100%;background:#000;overflow:hidden}iframe{border:0;width:100vw;height:100vh;display:block}</style></head>
+<body><iframe id="g" title="the game"></iframe>
+<script>
+  // The REAL game with ?jobdev=house-cheese. The cat is put once at the kitchen's listen spot; from there it only walks: W held (a real keydown),
+  // the view turned toward the next point as a mouse would. tools/verify/clarity-house-cheese-shot.mjs takes the pictures.
+  const f = document.getElementById('g');
+  f.src = '/?jobs=1&jobdev=house-cheese';
+  const sleep = (ms) => new Promise((r) => setTimeout(r, ms));
+  const win = () => f.contentWindow, doc = () => f.contentDocument, ww = () => win().__ww, S = () => ww().session, job = () => S().job;
+  const card = () => doc()?.querySelector('#overlay:not(.hidden) .pause-card');
+  const button = (re) => [...(doc()?.querySelectorAll('button') ?? [])].find((b) => re.test(b.textContent));
+  async function until(fn, what, ms = 420000) { const end = Date.now() + ms; for (;;) { let v = null; try { v = fn(); } catch { /* loading */ } if (v) return v; if (Date.now() > end) throw new Error('timed out: ' + what); await sleep(50); } }
+  const key = (type) => doc().dispatchEvent(new (win().KeyboardEvent)(type, { code: 'KeyW', key: 'w', bubbles: true }));
+  const aim = (to) => { const c = S().cat.position; ww().player.setViewYaw(Math.atan2(-(to.x - c.x), -(to.z - c.z))); };
+  async function walk(to, near = 0.35) {
+    key('keydown');
+    const end = Date.now() + 420000;
+    while (Math.hypot(to.x - S().cat.position.x, to.z - S().cat.position.z) > near) {
+      if (Date.now() > end) { key('keyup'); throw new Error('stuck at ' + JSON.stringify(S().cat.position)); }
+      aim(to); await sleep(20);
+    }
+    key('keyup'); await sleep(900);
+  }
+  const note = (name) => { const c = S().cat.position; return { name, step: job().run?.index, cat: [c.x, c.y, c.z].map((v) => +v.toFixed(2)) }; };
+  // A machine with no GPU draws well under 1 frame a second: the draw calls are switched off while she walks, so the game's own frames run quickly, and on again for each picture.
+  let drawing = true;
+  function patchDraws() {
+    const proto = win().WebGL2RenderingContext.prototype;
+    for (const n of ['drawArrays', 'drawElements', 'drawArraysInstanced', 'drawElementsInstanced', 'drawRangeElements']) {
+      const was = proto[n]; proto[n] = function (...a) { if (drawing) was.apply(this, a); };
+    }
+  }
+  const frames = async (n) => { for (let i = 0; i < n; i++) { const t = S().walkTime; await until(() => S().walkTime !== t, 'frame'); } };
+  const closeCards = () => { try { [...(doc()?.querySelectorAll('button') ?? [])].find((b) => b.textContent.trim() === 'OK' && b.getClientRects().length > 0)?.click(); } catch { /* loading */ } };
+  setInterval(closeCards, 500);
+  let started = false;
+  async function start() {
+    await until(() => ww()?.progression && button(/Explore/), 'home');
+    const p = ww().progression;
+    if (!p.state.unlocked.areas.includes('house')) p.state.unlocked.areas.push('house');
+    p.state.tutorial = { ...(p.state.tutorial ?? {}), first: 'done' };
+    p.setArea('house'); await sleep(500);
+    button(/Explore/).click();
+    await until(() => card() || S()?.cat, 'walk'); await sleep(800);
+    if (card()) { (doc().getElementById('btn-resume') ?? button(/explore/i)).click(); await sleep(1200); if (card()) ww().player.setTouchEngaged(true); await until(() => !card(), 'engage'); }
+    patchDraws(); drawing = false;
+    { let n = 0; const tick = () => { n++; win().requestAnimationFrame(tick); }; win().requestAnimationFrame(tick); for (let k = 0; k < 30; k++) { n = 0; await sleep(10000); if (n > 30) break; } } // (the shaders compile for a minute or more first)
+    await until(() => job()?.active && !S().glimpseHold, 'job').catch((e) => { const t = S().walkTime; throw new Error(e.message + ' ' + JSON.stringify({ job: !!job(), active: job()?.active, hold: !!S().glimpseHold, t, card: !!card() })); }); await sleep(1500);
+    const st = doc().createElement('style'); st.textContent = '#hud-toasts{display:none !important}'; doc().head.appendChild(st);
+    S().cat.position.set(6.5, 0, 0.1); aim({ x: 14, z: -5 }); await sleep(600);
+  }
+  const SHOTS = {
+    async kitchen() { await until(() => job().run.index >= 1, 'step 1'); await sleep(2500); },
+    async before() { await walk({ x: 7.2, z: -2 }); await walk({ x: 7.4, z: -5.6 }); await walk({ x: 11.5, z: -5.4 }); await walk({ x: 13.2, z: -5 }, 0.25); aim({ x: 21.4, z: -5 }); await sleep(900); }, // step 2 before: at the stair's top
+    async stair1() { await walk({ x: 15.5, z: -5 }); },
+    async stair2() { await walk({ x: 17.5, z: -5 }); },
+    async stair3() { await walk({ x: 19.3, z: -5 }); },
+    async foot() { await walk({ x: 20.8, z: -5 }); },
+    async after() { await sleep(2500); }, // step 2 after: counted, the hunt is marked
+  };
+  window.__shot = async (name) => { if (!started) { started = true; await start(); } drawing = false; await SHOTS[name](); drawing = true; await frames(3); return note(name); };
+  window.__state = () => { try { return JSON.stringify({ t: Math.round(S()?.walkTime ?? -1), job: job()?.recipe?.id, active: job()?.active, step: job()?.run?.index, hold: !!S().glimpseHold, area: ww().progression.state.area ?? S().areaData?.id, cat: S().cat && [S().cat.position.x, S().cat.position.y, S().cat.position.z].map((v) => +v.toFixed(1)), card: doc().querySelector('#overlay:not(.hidden)')?.textContent.slice(0, 60) }); } catch (e) { return String(e); } };
+  window.__ready = true;
+</script></body></html>

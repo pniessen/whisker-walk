@@ -1,0 +1,25 @@
+
+ RUN  v4.1.12 /home/pniessen/CLAUDE-CODE/projects/cat-game/.worktrees/clarity-house-cheese
+
+stderr | test/crashhunt.reef.test.js > crash hunt: the Reef > every preset breed, capped dt as main.js applies it (0 to 0.05 s)
+THREE.WebGLRenderer: Cannot read properties of undefined (reading 'precision')
+Whisker Walk: her cat portrait unavailable TypeError: Cannot read properties of undefined (reading 'precision')
+    at getMaxPrecision (file:///home/pniessen/CLAUDE-CODE/projects/cat-game/.worktrees/clarity-house-cheese/node_modules/three/build/three.module.js:2387:71)
+    at new WebGLCapabilities (file:///home/pniessen/CLAUDE-CODE/projects/cat-game/.worktrees/clarity-house-cheese/node_modules/three/build/three.module.js:2414:23)
+    at initGLContext (file:///home/pniessen/CLAUDE-CODE/projects/cat-game/.worktrees/clarity-house-cheese/node_modules/three/build/three.module.js:16274:19)
+    at new WebGLRenderer (file:///home/pniessen/CLAUDE-CODE/projects/cat-game/.worktrees/clarity-house-cheese/node_modules/three/build/three.module.js:16254:4)
+    at herCatPortrait (/home/pniessen/CLAUDE-CODE/projects/cat-game/.worktrees/clarity-house-cheese/src/thumbnails.js:290:16)
+    at finishStart (/home/pniessen/CLAUDE-CODE/projects/cat-game/.worktrees/clarity-house-cheese/src/game/walkstart.js:146:22)
+    at Object.startWalk (/home/pniessen/CLAUDE-CODE/projects/cat-game/.worktrees/clarity-house-cheese/src/game/walk.js:745:5)
+    at makeWalk (/home/pniessen/CLAUDE-CODE/projects/cat-game/.worktrees/clarity-house-cheese/test/helpers/crashhunt.js:83:7)
+    at run (/home/pniessen/CLAUDE-CODE/projects/cat-game/.worktrees/clarity-house-cheese/test/crashhunt.reef.test.js:35:16)
+    at /home/pniessen/CLAUDE-CODE/projects/cat-game/.worktrees/clarity-house-cheese/test/crashhunt.reef.test.js:62:34
+
+
+crashhunt reef coverage: {"frames":8360,"floating":6587,"riding":200,"swimming":0,"carrying":3357,"interacts":0,"perched":200,"racks":7040,"hatch":7480,"lanterns":7920,"marlo":8360}
+ ❯ test/crashhunt.reef.test.js (6 tests | 1 failed) 190372ms
+     × every preset breed, capped dt as main.js applies it (0 to 0.05 s) 64486ms
+ ❯ test/farmjobs.test.js (52 tests | 1 failed) 219499ms
+     × all four jobs, start to finish, by prompt and E: each pays once, fills its page and clears its line 108953ms
+ ❯ test/straycats.test.js (122 tests | 1 failed) 159066ms
+     × strays on an area with a keep-out never stand in it 88830ms
