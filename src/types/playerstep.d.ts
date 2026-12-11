@@ -38,7 +38,7 @@ export interface PlayerStepState {
 
 /** The player members stepPlayer and attachListeners touch. */
 export interface PlayerStepApi {
-  locked: boolean; perchY: number; speedFactor: number; water: string; swimming: boolean; wading: boolean; inWater: boolean; shaking: boolean;
+  locked: boolean; carried: boolean; perchY: number; speedFactor: number; water: string; swimming: boolean; wading: boolean; inWater: boolean; shaking: boolean;
   readonly inputActive: boolean; readonly kickHeld: boolean; readonly stalking: boolean; readonly engaged: boolean;
 }
 
