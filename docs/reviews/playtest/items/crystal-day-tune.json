@@ -58,6 +58,35 @@
    ],
    "pageErrors": [],
    "error": null
+  },
+  {
+   "n": 3,
+   "date": "2026-12-11",
+   "result": "stuck",
+   "stuck": [
+    0
+   ],
+   "why": "",
+   "done": false,
+   "actions": 40,
+   "steps": [],
+   "barriers": [
+    {
+     "step": 0,
+     "kind": "find",
+     "meant": null,
+     "think": "One of these might be the smooth stone, or they do something. Take a look.",
+     "see": "Coloured flat stones on the right, a rail track ahead.",
+     "screen": "WORDS ON THE SCREEN:\n- 640\n- The Crystal Cave\n- ✓ Visit 2 special places — 2/2\n- ✓ Pick up 2 treasures — 2/2\n- ○ Play with a yarn ball\n- The yarn ball is on the smooth stone. Bat it 4 times.\n- ←↑↓→/WASD move · Space jump · E do it · V meow · C photo · Esc pause\n- Lumi’s errand of the day: go and see her.\n- 🦘\n- 🌊\n- 👃\n- 🐱\n\nSOUNDS SINCE YOUR LAST TURN:\n- (none)",
+     "tries": "hold w+d 1.8, hold w+d 1.5, hold d+s 0.7, press e, turn right 30, hold w 3.5, hold w+d 1, turn left 130, hold w 3.5, turn right 45",
+     "picture": "crystal-day-tune-step1.jpg",
+     "gate": [],
+     "holding": null,
+     "otherJob": null
+    }
+   ],
+   "pageErrors": [],
+   "error": null
   }
  ]
 }

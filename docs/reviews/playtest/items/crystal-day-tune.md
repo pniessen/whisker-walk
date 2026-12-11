@@ -41,3 +41,24 @@ Player actions: 40.
 - Last tries: turn left 40, hold w 2.5, hold w+d 1, hold w 0.6, click Pick up the glow-cap, press e, wait 4, turn left 50, hold w 2.5, turn left 130
 - The judge could not move the game past this step.
 - Picture: ![barrier 1](../pictures/crystal-day-tune-step1.jpg)
+
+## Run 3, 2026-12-11: stuck
+
+Job watched: `crystal-day-tune`. Player: claude-sonnet-5-5 with only the screen, its words and sound captions. The job was NOT finished.
+
+Player actions: 40. 
+
+### Steps
+
+| Step | What it asks | Result | Actions |
+|---|---|---|---|
+| 1 | Find the trouble: walk up to whoever needs help, so the job starts | not finished when the session ended | 40 |
+
+### Barriers
+
+#### Barrier 1: step 1, Find the trouble: walk up to whoever needs help, so the job starts
+- The player believed: One of these might be the smooth stone, or they do something. Take a look.
+- The player saw: Coloured flat stones on the right, a rail track ahead.
+- Last tries: hold w+d 1.8, hold w+d 1.5, hold d+s 0.7, press e, turn right 30, hold w 3.5, hold w+d 1, turn left 130, hold w 3.5, turn right 45
+- The judge could not move the game past this step.
+- Picture: ![barrier 1](../pictures/crystal-day-tune-step1.jpg)
