@@ -38,14 +38,14 @@ export function buildBeaver() {
   return body;
 }
 
-/** A waddle when it moves; the tail pats the ground now and then. @param {THREE.Object3D} holder @param {number} clock @param {number} speed */
-export function animateBeaver(holder, clock, speed) {
+/** A waddle when it moves; the tail pats the ground now and then. `still` (reduced motion): neither, the walker alone moves it. @param {THREE.Object3D} holder @param {number} clock @param {number} speed */
+export function animateBeaver(holder, clock, speed, still = false) {
   const body = holder.children[0];
   if (!body) return;
-  body.rotation.z = speed > 0 ? Math.sin(clock * 11) * 0.12 : 0;
-  body.position.y = speed > 0 ? Math.abs(Math.sin(clock * 11)) * 0.035 : Math.sin(clock * 2) * 0.006;
+  body.rotation.z = !still && speed > 0 ? Math.sin(clock * 11) * 0.12 : 0;
+  body.position.y = still ? 0 : speed > 0 ? Math.abs(Math.sin(clock * 11)) * 0.035 : Math.sin(clock * 2) * 0.006;
   const tail = body.getObjectByName('tail');
-  if (tail) tail.rotation.x = speed > 0 ? 0 : -Math.max(0, Math.sin(clock * 1.7) - 0.8) * 2;
+  if (tail) tail.rotation.x = still || speed > 0 ? 0 : -Math.max(0, Math.sin(clock * 1.7) - 0.8) * 2;
 }
 
 /** A dome of sticks and mud, `r` at its foot. @param {number} r */

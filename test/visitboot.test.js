@@ -1,5 +1,6 @@
 import { describe, it, expect, vi } from 'vitest';
-import { whenSplashGone, startVisitGreeting } from '../src/visitboot.js';
+import { whenSplashGone, startVisitGreeting, SPLASH_FALLBACK_MS } from '../src/visitboot.js';
+import { runShow, MAX_MS } from '../src/splash/show.js';
 
 function fakeWin() {
   const listeners = {};
@@ -41,6 +42,22 @@ describe('whenSplashGone', () => {
     fallback();
     await flush();
     expect(done).toBe(true);
+  });
+  it('outwaits a loading screen that lasts to its own cap, even one that starts late', async () => {
+    vi.useFakeTimers();
+    try {
+      const win = { ...fakeWin(), setTimeout: (f, ms) => setTimeout(f, ms), clearTimeout: (id) => clearTimeout(id), matchMedia: () => ({ matches: false }) };
+      const host = { addEventListener() {}, removeEventListener() {} };
+      let done = false;
+      whenSplashGone({ win, doc: docWith(true) }).then(() => { done = true; });
+      await vi.advanceTimersByTimeAsync(2000); // the show's code arrives after the game has started waiting
+      runShow({ win, doc: { getElementById: () => host, readyState: 'complete' }, storage: null, renderer: { name: 'flat', onDone: null, start() {}, skip() {} }, hide: () => win.fire('splash-hidden') });
+      await vi.advanceTimersByTimeAsync(MAX_MS - 1);
+      expect(done).toBe(false); // still up
+      await vi.advanceTimersByTimeAsync(1);
+      expect(done).toBe(true); // the cap took it away
+      expect(SPLASH_FALLBACK_MS).toBeGreaterThan(MAX_MS);
+    } finally { vi.useRealTimers(); }
   });
 });
 

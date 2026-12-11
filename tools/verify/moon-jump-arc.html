@@ -1,0 +1,129 @@
+<!doctype html>
+<meta charset="utf-8">
+<title>Moon jump arc: before and after</title>
+<style>body{margin:0;background:#05060c;font:16px system-ui,sans-serif;color:#fff}canvas{display:block}div.l{position:fixed;left:12px;text-shadow:0 1px 3px #000}</style>
+<body>
+<script type="module">
+// The Moon's jump before and after (2026-12-10). Shots: hop (a running bound, side view), climb (an E hop onto a 3 m ledge, side view),
+// camera (the walk's chase view at the top of the hop). "Before" is the old numbers written out; "after" is the game's own placeArc.
+import * as THREE from 'three';
+import { buildCat } from '/src/cat/model.js';
+import { placeArc } from '/src/placephysics.js';
+import { BASE_POUNCE_ARC, hopOffset, DEFAULT_PITCH } from '/src/player.js';
+import { climbArc, climbArcOffset } from '/src/climbarc.js';
+import { cameraOffset } from '/src/catcam.js';
+import { zoomView, DEFAULT_ZOOM_STEP } from '/src/camzoom.js';
+import { CAT_LOOK_Y } from '/src/cat/model.js';
+import { CAMERA_FOLLOW } from '/src/world/moonlife.js';
+
+const W = 960, H = 640;
+const renderer = new THREE.WebGLRenderer({ antialias: true, preserveDrawingBuffer: true });
+renderer.setSize(W, H);
+renderer.setScissorTest(true);
+document.body.appendChild(renderer.domElement);
+const OLD = { arc: { height: 1.4, time: 1.08 }, follow: 0.6, name: 'BEFORE' };
+const NEW = { arc: placeArc(BASE_POUNCE_ARC, 'moon'), follow: CAMERA_FOLLOW, name: 'AFTER' };
+
+function stage() {
+  const scene = new THREE.Scene();
+  scene.background = new THREE.Color(0x0a0c18);
+  scene.add(new THREE.HemisphereLight(0xffffff, 0x555566, 1.6));
+  const sun = new THREE.DirectionalLight(0xffffff, 1.4);
+  sun.position.set(3, 6, 5);
+  scene.add(sun);
+  const ground = new THREE.Mesh(new THREE.BoxGeometry(60, 0.4, 60), new THREE.MeshLambertMaterial({ color: 0x77767c }));
+  ground.position.y = -0.2;
+  scene.add(ground);
+  return scene;
+}
+const cat = (scene, x, y) => {
+  const c = buildCat('tabby');
+  c.position.set(x, y, 0);
+  c.rotation.y = Math.PI * 1.5; // facing +x
+  scene.add(c);
+};
+const line = (scene, y, color, x0, x1, z = -0.6) => scene.add(new THREE.Line(new THREE.BufferGeometry().setFromPoints([new THREE.Vector3(x0, y, z), new THREE.Vector3(x1, y, z)]), new THREE.LineBasicMaterial({ color })));
+const label = (text, top) => {
+  const d = document.createElement('div');
+  d.className = 'l'; d.style.top = `${top}px`; d.textContent = text;
+  document.body.appendChild(d);
+};
+function side(scene, row, cx, width) {
+  const h = (width * (H / 2)) / W;
+  const camera = new THREE.OrthographicCamera(-width / 2, width / 2, h / 2, -h / 2, 0.1, 100);
+  camera.position.set(cx, h / 2 - 0.5, 20);
+  renderer.setViewport(0, (1 - row) * H / 2, W, H / 2);
+  renderer.setScissor(0, (1 - row) * H / 2, W, H / 2 - 2);
+  renderer.render(scene, camera);
+}
+
+const SHOTS = {
+  hop() {
+    [OLD, NEW].forEach((v, row) => {
+      const scene = stage();
+      for (let m = 0.5; m <= 3; m += 0.5) line(scene, m, m % 1 ? 0x2a3050 : 0x4a5688, -2, 8);
+      line(scene, v.arc.height, 0xffe27a, -2, 8);
+      const far = 4.7 * v.arc.time;
+      for (let i = 0; i <= 6; i++) cat(scene, (far * i) / 6, hopOffset((v.arc.time * i) / 6, v.arc));
+      side(scene, row, far / 2, 10);
+      label(`${v.name}: peak ${v.arc.height.toFixed(2)} m, ${v.arc.time.toFixed(2)} s, lands ${far.toFixed(1)} m on (lines every 0.5 m)`, row * H / 2 + 10);
+    });
+  },
+  climb() {
+    [OLD, NEW].forEach((v, row) => {
+      const scene = stage();
+      for (let m = 1; m <= 6; m++) line(scene, m, 0x4a5688, -4, 8);
+      const from = { x: 0, y: 0, z: 0 }, to = { x: 2, y: 3, z: 0 };
+      const block = new THREE.Mesh(new THREE.BoxGeometry(1.6, 3, 0.8), new THREE.MeshLambertMaterial({ color: 0x55545c }));
+      block.position.set(2.6, 1.5, -0.1);
+      scene.add(block);
+      const arc = climbArc(from, to, v.arc);
+      let top = 0;
+      for (let i = 0; i <= 100; i++) top = Math.max(top, to.y + climbArcOffset(arc, (arc.dur * i) / 100).y);
+      for (let i = 0; i <= 6; i++) {
+        const o = i === 6 ? { x: 0, y: 0 } : climbArcOffset(arc, (arc.dur * i) / 6);
+        cat(scene, to.x + o.x, to.y + o.y);
+      }
+      line(scene, top, 0xffe27a, -4, 8);
+      side(scene, row, 1, 24);
+      label(`${v.name}: E hop up a 3 m ledge, highest ${top.toFixed(2)} m, ${arc.dur.toFixed(2)} s`, row * H / 2 + 10);
+    });
+  },
+  camera() {
+    [OLD, NEW].forEach((v, row) => {
+      const scene = stage();
+      for (let x = -20; x <= 20; x += 2) for (let z = -20; z <= 4; z += 2) {
+        const rock = new THREE.Mesh(new THREE.DodecahedronGeometry(0.12), new THREE.MeshLambertMaterial({ color: 0x5c5b62 }));
+        rock.position.set(x + ((x * z) % 3) * 0.3, 0.05, z);
+        scene.add(rock);
+      }
+      // left half: standing; right half: the top of the hop
+      [0, v.arc.height].forEach((y, half) => {
+        const s = scene.clone();
+        const c = buildCat('tabby');
+        c.position.set(0, y, 0);
+        s.add(c);
+        const view = {}, off = new THREE.Vector3();
+        zoomView(DEFAULT_ZOOM_STEP, view);
+        cameraOffset(0, DEFAULT_PITCH, view.dist, view.height, off);
+        const camera = new THREE.PerspectiveCamera(70, (W / 2) / (H / 2), 0.1, 200);
+        camera.position.copy(off);
+        camera.position.y += y;
+        camera.lookAt(0, y + CAT_LOOK_Y, 0);
+        camera.position.y -= y * (1 - v.follow); // the Moon's life, after the walk's camera
+        renderer.setViewport(half * W / 2, (1 - row) * H / 2, W / 2, H / 2);
+        renderer.setScissor(half * W / 2, (1 - row) * H / 2, W / 2 - 2, H / 2 - 2);
+        renderer.render(s, camera);
+      });
+      label(`${v.name}: standing (left), top of the hop (right); the camera rises ${(v.arc.height * v.follow).toFixed(2)} m`, row * H / 2 + 10);
+    });
+  },
+};
+
+window.__shot = (name) => {
+  for (const d of document.querySelectorAll('div.l')) d.remove();
+  SHOTS[name]();
+  return name;
+};
+window.__ready = true;
+</script>

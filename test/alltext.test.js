@@ -60,7 +60,7 @@ const KNOWN_HITS = new Map([
   ["src/clanphrases.js :: gathering", "the family's line; the everyday set replaces it through phrase()/line() (offwords.test.js), only the raw default stays (the birthday line)"],
   ["src/skills.js :: dusk", "OWNER DECIDES: 'Dusk' is the dusk-lighting skill, also the name word of DuskClan; shown in the everyday set as written"],
   ["src/tutorialwords.js :: camp", "the family's 'camp' line, the same one allwords.test.js lists (the everyday set overrides it through line())"],
-  ["src/ui/homemenu.js :: dusk", "OWNER DECIDES: the Day/Dusk switch label in Change place, shown in the everyday set as written"],
+  ["src/ui/homesettingsview.js :: dusk", "OWNER DECIDES: the Day/Dusk switch label in Settings, shown in the everyday set as written"],
   ["src/world/crystalfindwords.js :: camp", "OWNER DECIDES: find line says 'the camp'; a *findwords.js table with no everyday version (allwords.test.js does not see it in its tables)"],
   ["src/world/junglecritterwords.js :: gathering", "OWNER DECIDES: 'a gathering call', ordinary English but on the banned list"],
   ["src/world/reeffindwords.js :: elders", "OWNER DECIDES: 'the elders under Silverpelt' (a Warriors star name), shown in the everyday set as written"],

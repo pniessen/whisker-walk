@@ -1,11 +1,11 @@
 // The loading screen's own tiny store (docs/superpowers/specs/2026-12-09-loading-screen-design.md): the splash runs
 // before the save is read, so it keeps one localStorage key of its own, `ww.splash` = { next, style, coat }. `next` is
-// the ending (1 to 4) the coming launch plays; `style` is the renderer that played last ('flat' | '3d'); `coat` is the
+// the ending (1 to 5) the coming launch plays; `style` is the renderer that played last ('flat' | '3d'); `coat` is the
 // player's own cat as five colours (no names, never cloud-synced, never part of the save). Anything missing or
 // corrupt reads as the logo's cream cat and ending 1. Pure and tiny: this file is in the start-up chunk.
 
 export const SPLASH_KEY = 'ww.splash';
-export const ENDINGS = 4;
+export const ENDINGS = 5;
 /** The logo's own cat: what a brand-new device (no cat yet) shows. */
 export const LOGO_COAT = Object.freeze({ base: '#f1e0c2', belly: '#f1e0c2', stripe: '#d8bd8f', pattern: 'solid', eye: '#1c2431' });
 
@@ -16,10 +16,10 @@ export const PATTERNS = Object.freeze(['solid', 'stripes', 'points', 'patches', 
 
 const HEX = /^#[0-9a-f]{6}$/i;
 
-/** The ending after `n`, wrapping 4 to 1. @param {number} n */
+/** The ending after `n`, wrapping 5 to 1. @param {number} n */
 export const followingEnding = (n) => (n % ENDINGS) + 1;
 
-/** @param {unknown} n @returns {number} 1 to 4, else 1 */
+/** @param {unknown} n @returns {number} 1 to 5, else 1 */
 export function cleanEnding(n) {
   return typeof n === 'number' && Number.isInteger(n) && n >= 1 && n <= ENDINGS ? n : 1;
 }
@@ -34,8 +34,8 @@ export function wantedStyle(query, record) {
   return record.style;
 }
 
-/** What the Settings row shows: the chosen one, else Drawn (the default). @param {SplashRecord} record @returns {'flat' | '3d'} */
-export const shownStyle = (record) => record.style ?? 'flat';
+/** What the Settings row shows as picked: the chosen one, else '' (its "Choose…" line), so that picking either one is a change the browser reports. @param {SplashRecord} record @returns {'flat' | '3d' | ''} */
+export const shownStyle = (record) => record.style ?? '';
 
 /** The Settings row: keeps the player's choice (anything but 'flat' or '3d' is ignored). @param {Pick<Storage, 'getItem' | 'setItem'> | null | undefined} storage @param {unknown} style @returns {boolean} whether it was kept */
 export function chooseSplash(storage, style) {

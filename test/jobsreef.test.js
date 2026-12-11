@@ -2,7 +2,7 @@ import './helpers/jobtools.js';
 // Place jobs, the Reef (task 21): R1 Sela's lost hatchling, R2 The divers' camera, R3 The dark lanterns.
 // Every recipe is good; every point is reachable on foot from the spawn (the float only for R2's divers); the octopus sneak has a fair route; the words, the endings and the budgets
 // hold; the Reef's own code honours the job (no errand on a job walk, adopted Sela, the hooks); and with ?jobs=0 / no job the Reef is exactly today's.
-import { describe, it, expect, beforeEach, afterEach } from 'vitest';
+import { describe, it, expect, beforeEach, afterEach, vi } from 'vitest';
 import { setCuesForced } from '../src/cues.js';
 beforeEach(() => setCuesForced(false)); // the off path: these tests are about ?cues=0
 import * as THREE from 'three';
@@ -37,6 +37,8 @@ const { LINES } = await import('../src/jobs/jobwords.js');
 const { jobText } = await import('../src/jobs/jobtext.js');
 const { phrase } = await import('../src/clanphrases.js');
 const { recordJobDone } = await import('../src/jobs/jobsave.js');
+const { buildItemMesh } = await import('../src/jobs/itemmeshes.js');
+const { loadCueKit } = await import('../src/jobs/places/registry.js');
 
 const byId = Object.fromEntries(RECIPES.map((r) => [r.id, r]));
 const SEEDS = [1, 2, 3, 4, 5, 6];
@@ -770,6 +772,100 @@ describe('R2: the octopus, the camera and the divers', () => {
     expect(errors(rig)).toEqual([]);
     rig.dispose();
   });
+  // ---- clarity pass: the glass, the camera and the divers can be seen, and the next step is marked ------------------------------------------
+  const atStep = (n, extra = {}) => { const rig = reefRig(cam, extra); rig.r.items.list = rig.r.items.added; rig.frames(3); for (let i = 0; i < n; i++) { rig.credit(i); rig.frames(3); } return rig; };
+  const named = (rig, name) => rig.scene.getObjectByName(name);
+  const diverSpan = (rig) => { // how wide the first diver is drawn: the first half of the divers' soup
+    const g = named(rig, 'reef:divers').geometry, a = g.attributes.position.array, n = g.drawRange.count / rig.life.spottable.filter((s) => s.type === 'rfdivers').length;
+    const box = new THREE.Box3(); const v = new THREE.Vector3();
+    for (let i = 0; i < n; i++) box.expandByPoint(v.set(a[i * 3], a[i * 3 + 1], a[i * 3 + 2]));
+    return { size: box.getSize(new THREE.Vector3()).length(), centre: box.getCenter(new THREE.Vector3()) };
+  };
+
+  it('words, step order, positions, radii, ids and stamps are the ones it had', () => {
+    const p = (o) => (o ? [o.x, o.z, o.r].filter((n) => n !== undefined).map((n) => Math.round(n * 100) / 100).join(',') : '');
+    expect([cam.id, cam.premise, cam.finish, cam.ending, cam.icon]).toEqual(['reef-camera', 'reef.job.camera.premise', 'reef.job.camera.finish', 'reef-photo', 'camera']);
+    expect(cam.steps.map((s) => [s.kind, s.item ?? s.holding ?? '', p(s.where), p(s.itemAt), p(s.handoff.at), p(s.beacon.at), p(s.notice), s.stamp])).toEqual([
+      ['listen', '', '15,-1.5,3.5', '', '11.06,-6.29', '11.06,-6.29', '11.06,-6.29', '📸'],
+      ['sneak', '', '10.5,-8.9,1.3', '', '11.06,-6.29', '11.06,-6.29', '11.06,-6.29', '🤫'],
+      ['carry', 'reef-glass', '11.06,-6.29,1.9', '11,-28', '11,-28', '11,-28', '11,-28', '🔷'],
+      ['carry', 'reef-camera', '11.68,-5.51,1.4', '11.68,-5.51', '11.68,-5.51', '11.68,-5.51', '11.68,-5.51', '📷'],
+      ['reach', 'reef-camera', '22,-1,2.2', '11.68,-5.51', '22,-1', '22,-1', '22,-1', '🤿'],
+    ]);
+  });
+  it('step 3: the lilac glass stands in its own tall shaft, cue marks on or off, until it is in her mouth; the octopus\'s eyes and arm reach toward it', async () => {
+    await loadCueKit();
+    for (const cues of [false, true]) {
+      setCuesForced(cues);
+      const rig = atStep(2);
+      const beam = named(rig, cues ? 'cue:pillar' : 'reef-glassbeam'); // with the cue marks the one tall column is the Pillar, up at once
+      expect(beam.visible, `cues ${cues}`).toBe(true);
+      expect(rig.scene.children.filter((o) => (o.name === 'cue:pillar' || o.name === 'reef-glassbeam') && o.visible)).toHaveLength(1);
+      expect(new THREE.Box3().setFromObject(beam).getSize(new THREE.Vector3()).y).toBeGreaterThan(20);
+      expect(Math.hypot(beam.position.x - R.GLASS.x, beam.position.z - R.GLASS.z)).toBeLessThan(0.01);
+      const g = octoProps(rig), eye = g.children.find((c) => c.name === 'reef-octo-eye'), pupil = g.children.find((c) => c.name === 'reef-octo-pupil');
+      expect(eye.visible).toBe(true);
+      const toward = (o) => { const w = o.getWorldPosition(new THREE.Vector3()); return Math.hypot(w.x - R.GLASS.x, w.z - R.GLASS.z); };
+      rig.scene.updateMatrixWorld(true);
+      expect(toward(pupil), 'the pupil is on the glass side of its eye').toBeLessThan(toward(eye));
+      rig.r.session.carry.mouth.held = { id: 'reef-glass', job: true }; rig.frames(2);
+      expect(beam.visible).toBe(false);
+      expect(errors(rig)).toEqual([]);
+      rig.dispose();
+    }
+  });
+  it('step 4: the camera on the sand is bigger than life and flashes; in her mouth the flash is gone', () => {
+    for (const reducedMotion of [false, true]) {
+      const rig = atStep(3, { reducedMotion });
+      const mesh = rig.r.items.added.find((a) => a.id === 'reef-camera').mesh;
+      expect(mesh.visible).toBe(true);
+      expect(mesh.scale.x).toBeCloseTo(buildItemMesh('camera').scale.x * A.CAMERA_BIG);
+      const flash = named(rig, 'reef-camflash'), seen = new Set();
+      for (let i = 0; i < 24; i++) { rig.frames(1); seen.add(flash.material.opacity.toFixed(2)); }
+      expect(seen.size === 1, 'still under reduced motion, pulsing otherwise').toBe(reducedMotion);
+      rig.r.session.carry.mouth.held = { id: 'reef-camera', job: true }; rig.frames(2);
+      expect(flash.visible).toBe(false);
+      rig.dispose();
+    }
+  });
+  it('step 5: the divers are over the spot even if she never walked near them, drawn twice the size, with the column of bubbles; still under reduced motion', () => {
+    const small = atStep(0);
+    const was = diverSpan(small).size;
+    small.dispose();
+    for (const reducedMotion of [false, true]) {
+      const rig = atStep(4, { reducedMotion }); // (the cat is still at the spawn: left to themselves the divers would not have set off)
+      expect([rig.hooks.diver.x, rig.hooks.diver.z, rig.hooks.diver.size]).toEqual([R.DIVER_PIN.x, R.DIVER_PIN.z, A.DIVER_BIG]);
+      const now = diverSpan(rig);
+      expect(now.size / was).toBeGreaterThan(1.6);
+      expect(Math.hypot(now.centre.x - R.DIVER_PIN.x, now.centre.z - R.DIVER_PIN.z)).toBeLessThan(2.5);
+      expect(named(rig, 'reef-column').visible).toBe(true);
+      if (reducedMotion) { rig.frames(10); expect(diverSpan(rig).centre.distanceTo(now.centre)).toBeLessThan(1e-6); }
+      rig.dispose();
+    }
+  });
+  it('at the hand-over the camera leaves her mouth and arrives at the divers, who wave', () => {
+    const rig = atStep(4);
+    const w = cam.steps[4].where;
+    rig.r.session.carry.mouth.held = { id: 'reef-camera', job: true };
+    rig.put(w.x, w.z, 2.0); rig.frames(1);
+    expect(rig.job.done).toBe(true);
+    expect(rig.hooks.diver.wave).toBe(1);
+    rig.frames(10);
+    expect(rig.r.session.carry.mouth.held).toBeNull();
+    const prop = named(rig, 'reef-photo-camera');
+    expect(Math.hypot(prop.position.x - R.DIVER_PIN.x, prop.position.z - R.DIVER_PIN.z)).toBeLessThan(1.2);
+    expect(prop.position.y).toBeGreaterThan(R.FLOAT_MAX);
+    rig.dispose();
+  });
+  it('the glance turns her view to the far thing, and leaves the view alone when there is no glance (a co-walk, a resumed walk)', () => {
+    for (const glanced of [true, false]) {
+      const k = { session: { cat: { position: { x: 0, y: 0, z: 0 } } }, glance: vi.fn(() => glanced), player: { setViewYaw: vi.fn() }, groundY: () => 0 };
+      expect(A.turnToward(k, R.GLASS, 2)).toBe(glanced);
+      const stops = k.glance.mock.calls[0][0];
+      expect([stops[0].lookX, stops[0].lookZ]).toEqual([R.GLASS.x, R.GLASS.z]);
+      expect(k.player.setViewYaw.mock.calls).toEqual(glanced ? [[Math.atan2(-R.GLASS.x, -R.GLASS.z)]] : []);
+    }
+  });
   it('the diver\'s hover is reachable: a floating cat at the hand-off height is within a metre or two of a diver', () => {
     const rig = reefRig(cam);
     for (let i = 0; i < 500; i++) { const d = spots(rig, 'rfdivers')[0].pos; rig.put(d.x - 4, d.z + 4); rig.frame(0.1); }
@@ -877,6 +973,20 @@ describe('R3: the lanterns, the school and the parade', () => {
     expect(house(rig2).paradeOn()).toBe(false);
     expect(errors(rig2)).toEqual([]);
     rig2.dispose();
+  });
+  it('with the cue marks on (the default) step 4 puts a halo and a column on each coral and lights them, drawn with the walk\'s own three.js set', () => {
+    setCuesForced(true);
+    const rig = reefRig(lan);
+    for (let i = 0; i < 3; i++) rig.credit(i);
+    // each coral's two marks by their vertex counts (other marks stand there too): the halo's 32 triangles and the column's 8
+    const marks = () => R.LANTERNS.map((p) => rig.scene.children.filter((o) => o.isMesh && o.position.x === p.x && o.position.z === p.z).map((o) => o.geometry.attributes.position.count).filter((n) => n === 96 || n === 24).sort((a, b) => a - b));
+    const lit = new Set();
+    for (let f = 0; f < 60; f++) { rig.frames(1); rig.hooks.lanterns.forEach((v, i) => { if (v === 1) lit.add(i); }); }
+    expect(errors(rig)).toEqual([]);
+    expect(marks()).toEqual([[24, 96], [24, 96], [24, 96]]);
+    expect(lit.size).toBe(3);
+    rig.dispose();
+    expect(marks()).toEqual([[], [], []]);
   });
   it('the parade at a normal speed is untouched: 20 s, no job (the story\'s own replay)', () => {
     const rig = reefRig(null, { jobActive: false });

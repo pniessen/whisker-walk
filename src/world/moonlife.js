@@ -1,8 +1,8 @@
 // =============================================================================
 // THE MOON: ITS LIFE ON A WALK (milestone 1). What the Moon does each frame, all of it drawing and none of it a rule:
 //   * the sky dress (world/moonsky.js: stars, Earth, the drifting cloud disc) hung on the camera, and a black sky;
-//   * the camera's EASE: a Moon hop is 1.4 m high (3.6 m with Spring Paws), so the camera follows only 60 percent of
-//     it (CAMERA_FOLLOW); the rest of the rise shows as the cat leaving the middle of the picture;
+//   * the STEADY camera: a Moon hop is 0.84 m high (2.16 m with Spring Paws) and the camera follows none of it
+//     (CAMERA_FOLLOW); the whole rise shows as the cat leaving the middle of the picture;
 //   * the SKIP: a small 0.1 m bounce each stride while she walks, through session.hopLift (game/avatar.js adds it to
 //     the drawn height, as the Market's shoo hop does), none in reduced motion;
 //   * the LANDING DUST: ten slow puffs that hang about 1.2 s, on the very frame the pounce window ends (the frame
@@ -16,7 +16,7 @@
 //     Moon Badge (world/moonlaunchlive.js); a launch tilts the camera up with the rocket (applied before the sky is placed);
 //   * (milestone 7a) the COURSE LAMPS on the three ring-free courses and the HOP BOARD (world/moonjumplive.js);
 //   * (milestone 7b) the BOUND and the RING GATES (world/moonboundlive.js, behind world/moonswitch.js): a pounce at a run carries her along an arc of its own; while it does, her height
-//     is the bound's (session.hopLift) and the camera follows 60 percent of it as it does a plain hop's;
+//     is the bound's (session.hopLift) and the camera treats it as it does a plain hop's;
 //   * (milestone 8) the LAVA TUBE and the DEEP CELL (world/moondeeplive.js): the cave's zone, the outside left undrawn once she is deep inside, the Star Garden's bloom and Earth's finale;
 //   * (milestone 9) PIP'S POSTCARD OF THE DAY: one small errand a walk once the story is told, and the album of twelve (world/moonjoblive.js);
 //   * (milestone 3) DOT the rover: hop in at the depot, steer, hop out (world/moonroverlive.js); she hangs her hooks on the walk's session.fair.
@@ -43,11 +43,12 @@ import { createMoonIntro } from './moonintro.js';
 import { ST, loadMoonStages, STAGE_ORDER } from './moonstages.js'; // the staged pieces (star hill, launch, rover): fetched after the landing (background loading)
 import { createStubs } from './moonstubs.js';
 import { createPromptArbiter } from './promptarbiter.js';
+import { shutWithoutLate, noteLate } from './moonshut.js';
 
 if (import.meta.env?.VITEST) await loadMoonStages(); // tests that import this file alone get the whole Moon (a build drops this line)
-const lateTop = import.meta.env?.VITEST ? await import('./moonlate.js') : null; // (and the late file's idle ring and story flow at once)
+const lateTop = import.meta.env?.VITEST ? await import('./moonlate.js').catch(() => null) : null; // (and the late file's idle ring and story flow at once)
 
-export const CAMERA_FOLLOW = 0.6; // the camera rises this much of a hop's height
+export const CAMERA_FOLLOW = 0; // how much of a hop's height the camera rises: none, so the view holds still while she jumps (owner 2026-12-10)
 export const SKIP_HEIGHT = 0.1; // m, the bounce of one stride
 export const SKIP_STRIDE = 1.1; // m walked per stride
 export const DRAW_NEAR = 50; // m: the walk's pebbles and golden mice farther than this from her are not drawn (milestone 4's draw budget)
@@ -199,15 +200,18 @@ export function createMoonLife({ scene, reducedMotion = false, tier, progression
     }
     m.stationBegin(L);
   };
+  // moonlate.js did not come (offline, a bad network): noted, and what it would have fetched stays shut for this walk (moonshut.js); no guide, flow or idle ring
+  let shut = /** @type {ReturnType<typeof shutWithoutLate> | null} */ (null);
+  const noLate = (/** @type {unknown} */ err) => { noteLate(err); if (!disposed) shut = shutWithoutLate({ closed, colliders: L.colliders, notice: (id) => base.notice(id) }); };
   if (lateTop) bindLate(lateTop);
-  else if (!closed.size) import('./moonlate.js').then(bindLate);
+  else if (!closed.size) import('./moonlate.js').then(bindLate, noLate);
   intro = createMoonIntro({ doc, win, progression }); // the arrival card (step 0 only)
   const parts = new Map(/** @type {[string, THREE.Object3D][]} */ (PART_NEAR.flatMap((r) => r.names).map((n) => [n, scene.getObjectByName(n)]).filter(([, m]) => m)));
 
   // (background loading) a stage arrives: its drawing is added and fades in, its lives wake in the stand-ins' places, its region opens (one stage a frame, so no frame carries two builds)
   // moonlate.js (a lazy file) fetches the other stages, shuts their places, and draws and wakes each as it arrives; an arrival waits in the queue until it is in (a few frames at most)
   let fader = /** @type {ReturnType<typeof import('./moonlate.js').createFader> | null} */ (null);
-  const lateReady = closed.size && import('./moonlate.js').then((m) => { bindLate(m); L.fader = fader = m.createFader({ reducedMotion }); m.closeRings(L); m.startMoonStages(); });
+  const lateReady = closed.size && import('./moonlate.js').then((m) => { bindLate(m); L.fader = fader = m.createFader({ reducedMotion }); m.closeRings(L); m.startMoonStages(); }, noLate);
 
   return {
     sky,
@@ -239,6 +243,7 @@ export function createMoonLife({ scene, reducedMotion = false, tier, progression
         if (late && stages.pending.length && !disposed) late.applyStage(/** @type {string} */ (stages.pending.shift()), L);
         late?.waiting(L, catPos, dt, t);
       }
+      shut?.waiting(catPos);
       const tilt = launch.tilt(); // a rocket climbing: the view tips up with it (none in reduced motion), before the sky is placed on the camera
       if (tilt) camera.rotateX(tilt);
       sky.update(camera, t);
@@ -246,7 +251,7 @@ export function createMoonLife({ scene, reducedMotion = false, tier, progression
       const left = session.pounceTime ?? 0;
       // the camera ease: the hop's height she is at, less what the camera follows
       const lift = hopNow(arc, left);
-      if (bound.active) camera.position.y += bound.lift * CAMERA_FOLLOW; // (milestone 7b) a bound: the player is held and does not lift the camera, so it rises 60 percent of her height itself
+      if (bound.active) camera.position.y += bound.lift * CAMERA_FOLLOW; // (milestone 7b) a bound: the player is held and does not lift the camera, so it rises CAMERA_FOLLOW of her height itself
       else if (lift > 0) camera.position.y -= lift * (1 - CAMERA_FOLLOW);
       // the landing dust, on the frame the window ends (game/avatar.js takes dt off pounceTime later in this same frame)
       if (left > 0) wasUp = true;
@@ -291,6 +296,7 @@ export function createMoonLife({ scene, reducedMotion = false, tier, progression
       fader?.flush();
       for (const id of [...closed]) late?.openRegion(id, L);
       late?.stationEnd(L);
+      shut?.open();
       robots.dispose();
       flow?.dispose();
       guide?.dispose();

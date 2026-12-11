@@ -27,8 +27,8 @@ import './worldwalk.css';
 const stopOfNode = (/** @type {string | null} */ node) => (node ? node.replace(/#gate$/, '') : null);
 
 /** Each place's name over the picture, where the scene shows it (its plaza, or the style's anchor); crowded ones sorted out. */
-function placeStops(/** @type {ReturnType<typeof createWorldScene>} */ scene, /** @type {ReturnType<typeof walkMapModel>['stops']} */ stops, /** @type {HTMLElement} */ stopsEl) {
-  const crowd = []; // (a style that sorts out crowded names: style.declutter, the board's)
+function placeStops(/** @type {ReturnType<typeof createWorldScene>} */ scene, /** @type {ReturnType<typeof walkMapModel>['stops']} */ stops, /** @type {HTMLElement} */ stopsEl, /** @type {(flags: import('./names.js').Flag[]) => void} */ arrange) {
+  const flags = [];
   for (const b of /** @type {NodeListOf<HTMLElement>} */ (stopsEl.querySelectorAll('[data-wwm-stop]'))) {
     const s = stops.find((x) => x.id === b.getAttribute('data-wwm-stop'));
     if (!s) continue;
@@ -36,9 +36,10 @@ function placeStops(/** @type {ReturnType<typeof createWorldScene>} */ scene, /*
     if (!p) { b.style.visibility = 'hidden'; continue; }
     b.style.visibility = 'visible';
     b.style.transform = `translate(${Math.round(p.x)}px, ${Math.round(p.y)}px) translate(-50%, -50%)`;
-    if (scene.style?.declutter) crowd.push({ el: b, s, x: p.x, y: p.y });
+    flags.push({ el: b, s, x: p.x, y: p.y });
   }
-  if (crowd.length) scene.style?.declutter?.(crowd);
+  arrange(flags);
+  scene.style?.declutter?.(flags); // (a style that sorts out crowded names: the board's)
 }
 
 /**
@@ -74,7 +75,7 @@ export function createWalkMap(deps) {
 
   const walker = createWalker({ model, reduced, onArrive: (node) => { loop.invalidate(); const id = wanted ? null : stopOfNode(node); wanted = null; if (id) showCard(id); } }); // (a place she was sent to has its card up already)
   /** ?maplocks=hidden: a shut place comes into view as she nears it (asked every frame, like every extra). */
-  const nearLocks = { tick: () => lockMode === 'hidden' && !!cards?.locksMoved(stopsEl, model, walker) && (drawStops(), true) };
+  const nearLocks = { tick: () => lockMode === 'hidden' && !!cards?.locksMoved(stopsEl, model, walker, doc) &&(drawStops(), true) };
   const features = createFeatureHost({ own: [createSway({ scene: () => scene, reduced: () => reduced }), nearLocks], ...deps.features });
 
   const root = doc.createElement('div');
@@ -100,7 +101,7 @@ export function createWalkMap(deps) {
     if (cards || fetching) return;
     fetching = true;
     (deps.cards ?? (() => import('./card.js')))().then(
-      (m) => { cards = m; dressStops(); paintCard(); loop.invalidate(); },
+      (m) => { cards = m; m.keepFocus(stopsEl, doc, dressStops); paintCard(); loop.invalidate(); },
       (err) => { console.warn('Whisker Walk: the map cards could not load', err); if (cardId) setList(true); },
     ).finally(() => { fetching = false; });
   }
@@ -112,6 +113,7 @@ export function createWalkMap(deps) {
     root.classList.toggle('has-card', !!cardId);
     root.classList.toggle('has-list', listOpen);
     drawBar();
+    loop.invalidate(); // (the place with a card is named on the whole map)
   }
   function showCard(/** @type {string} */ id) {
     if (!model.stops.some((s) => s.id === id)) return;
@@ -150,7 +152,7 @@ export function createWalkMap(deps) {
   }
 
   // ---- the picture --------------------------------------------------------------------------------------------------
-  function positionStops() { if (scene) { placeStops(scene, model.stops, stopsEl); features.placed(scene.project); } }
+  function positionStops() { if (scene) { const at = scene; placeStops(at, model.stops, stopsEl, (flags) => cards?.arrange(flags, at, walker, stopsEl)); features.placed(at.project); } }
   function makeScene() {
     if (scene || sceneFailed) return;
     try {

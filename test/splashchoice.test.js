@@ -15,11 +15,12 @@ const store = (seed = {}) => {
 const rec = (style) => store({ [SPLASH_KEY]: JSON.stringify({ next: 2, style }) });
 
 describe('the stored choice', () => {
-  it('nothing chosen reads as null (today\'s splash) and the Settings row shows Drawn', () => {
+  it('nothing chosen reads as null (today\'s splash) and the Settings row has neither picked', () => {
     const r = readSplash(store());
     expect(r.style).toBeNull();
     expect(wantedStyle(null, r)).toBeNull();
-    expect(shownStyle(r)).toBe('flat');
+    expect(shownStyle(r)).toBe('');
+    expect(shownStyle(readSplash(rec('3d')))).toBe('3d');
   });
   it('a chosen style is kept; junk reads as not chosen', () => {
     expect(readSplash(rec('3d')).style).toBe('3d');

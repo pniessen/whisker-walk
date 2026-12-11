@@ -11,7 +11,12 @@ import * as THREE from 'three';
 import { buildCat } from '../cat/model.js';
 import { lookToStyle, COATS, MARKS, EYES } from '../customcats.js';
 import { installIdleLife } from '../cat/idlelife.js';
+import { createButterfly, placeButterfly } from './splashbutterfly.js';
+import { BED, createBed, placeBed } from './splashbed.js';
+import { createMouse, placeMouse } from './splashmouse.js';
 import { poseCat, DURATION, REDUCED_LEN, ENDINGS } from './splash3dposes.js';
+import { buildKitten, poseKitten } from './splash3dkitten.js';
+import { kittenCoat } from './kitcoat.js';
 
 /** @typedef {import('./splash3dposes.js').Ending} Ending */
 /** @typedef {{ base: number | string, belly?: number | string, stripe?: number | string, pattern?: string, eye?: number | string }} SplashCoat */
@@ -56,6 +61,15 @@ export function coatToStyle(coat) {
 }
 export { COATS, MARKS, EYES };
 
+const hexStr = (/** @type {number} */ n) => '#' + (n & 0xffffff).toString(16).padStart(6, '0');
+const hexNum = (/** @type {string} */ h) => parseInt(h.slice(1), 16);
+/** The kitten's look: her coat, lightened (the cream tabby when hers is dark), always a tabby. @param {unknown} coat */
+export function kittenStyle(coat) {
+  const s = /** @type {{ base: number, belly: number, accent: number, eyeColor: number }} */ (coatToStyle(coat));
+  const k = kittenCoat({ base: hexStr(s.base), belly: hexStr(s.belly), stripe: hexStr(s.accent), eye: hexStr(s.eyeColor) });
+  return Object.freeze({ base: hexNum(k.base), belly: hexNum(k.belly), accent: hexNum(k.stripe), scale: 1, eyeColor: hexNum(k.eye), stripes: true, headStripes: 'M' });
+}
+
 const FOV = 28;
 const CAT_LEN = 0.95; // m: how big she is in this scene (measured: the rig, sitting, is nearly a metre); she is CAT_SHARE of the logo's width on screen, but the view is never narrower than MIN_VIS_W m
 const CAT_SHARE = 0.3;
@@ -98,7 +112,7 @@ export function createSplash3d() {
     drawAt(t) { run?.draw(t); },
     get duration() { return run ? run.duration : 0; },
     /** What a test can look at: the scene, and whether it was torn down. */
-    get debug() { return run ? { scene: run.scene, renderer: run.renderer, cat: run.cat, canvas: run.canvas } : null; },
+    get debug() { return run ? { scene: run.scene, renderer: run.renderer, cat: run.cat, canvas: run.canvas, camera: run.camera } : null; },
   };
   /** @param {'done' | 'skipped' | 'unavailable'} why */
   function finish(why) {
@@ -143,12 +157,14 @@ function setup(host, opts, done) {
   const shadow = new THREE.Mesh(new THREE.CircleGeometry(0.34, 24), new THREE.MeshBasicMaterial({ color: 0x20301c, transparent: true, opacity: 0.22 }));
   shadow.rotation.x = -Math.PI / 2; shadow.rotation.z = Math.PI / 2; shadow.scale.set(1.35, 1, 0.75); scene.add(shadow);
 
-  // the butterfly (ending 4): two flapping wings
-  const wingGeo = new THREE.CircleGeometry(0.09, 10).rotateY(Math.PI / 2);
-  const fly = new THREE.Group(); fly.visible = false;
-  const wingMat = new THREE.MeshBasicMaterial({ color: 0xf2a33a, side: THREE.DoubleSide });
-  const wings = [-1, 1].map((side) => { const m = new THREE.Mesh(wingGeo, wingMat); m.userData.side = side; fly.add(m); return m; });
-  scene.add(fly);
+  const kitten = buildKitten(kittenStyle(opts.coat));
+  scene.add(kitten);
+  const kshadow = new THREE.Mesh(new THREE.CircleGeometry(0.17, 20), new THREE.MeshBasicMaterial({ color: 0x20301c, transparent: true, opacity: 0.22 }));
+  kshadow.rotation.x = -Math.PI / 2; kshadow.rotation.z = Math.PI / 2; kshadow.scale.set(1.35, 1, 0.75); scene.add(kshadow);
+
+  const fly = createButterfly(); fly.visible = false; scene.add(fly); // ending 4
+  const bed = createBed(); scene.add(bed); // ending 3
+  const mouse = createMouse(); scene.add(mouse); // ending 5
 
   // the nap's z: a small filled Z that floats up and fades (two of them, one after the other)
   const zShape = new THREE.Shape([[-1, 1], [1, 1], [-0.5, -0.6], [1, -0.6], [1, -1], [-1, -1], [0.5, 0.6], [-1, 0.6]].map(([x, y]) => new THREE.Vector2(x * 0.5, y * 0.5)));
@@ -185,7 +201,7 @@ function setup(host, opts, done) {
     const o = camera.position, d = new THREE.Vector3(0, 1 - 2 * frac, 0.5).unproject(camera).sub(o).normalize();
     return o.y + d.y * (-o.x / d.x);
   };
-  const stage = { letterY: opts.letterY === undefined ? undefined : Math.max(0, worldY(opts.letterY)), startZ: worldZ(-0.14), stopZ: worldZ(ending === 'fly' ? 0.4 : 0.58), letterZ: worldZ(opts.letterX ?? 0.4), flyZ: (/** @type {number} */ f) => worldZ(f) };
+  const stage = { letterY: opts.letterY === undefined ? undefined : Math.max(0, worldY(opts.letterY)), startZ: worldZ(-0.14), stopZ: worldZ(ending === 'fly' ? 0.4 : ending === 'nap' ? 0.62 : ending === 'mouse' ? 0.5 : 0.58), letterZ: worldZ(opts.letterX ?? 0.4), flyZ: (/** @type {number} */ f) => worldZ(f) };
 
   const duration = reduced ? REDUCED_LEN : DURATION(ending);
   let raf = 0, t0 = -1, stopped = false, lastWobble = -2;
@@ -193,17 +209,24 @@ function setup(host, opts, done) {
   function draw(t) {
     const tt = Math.min(Math.max(0, t), duration);
     let props;
-    if (reduced) { poseCat(cat, 'wave', 1.1, { ...stage, startZ: stage.stopZ }); props = { wobble: -1, fly: { on: false, x: 0, y: 0, z: 0, flap: 0 }, zz: -1 }; } // sits (the paw is not up yet)
+    // reduced motion: the nap and the chase show their last moment (curled in the bed; the mouse on her head), the rest only sit
+    const still = ending === 'nap' || ending === 'mouse';
+    if (reduced && still) props = { ...poseCat(cat, ending, DURATION(ending), stage), zz: -1 };
+    else if (reduced) { poseCat(cat, 'wave', 1.1, { ...stage, startZ: stage.stopZ }); props = { wobble: -1, fly: null, zz: -1, stop: stage.stopZ }; } // sits (the paw is not up yet)
     else props = poseCat(cat, ending, tt, stage);
-    shadow.position.set(cat.position.x, SHADOW_Y, cat.position.z); shadow.visible = cat.position.y < 0.3 && Math.abs(cat.rotation.z) < 0.3;
-    fly.visible = props.fly.on;
-    if (props.fly.on) { fly.position.set(props.fly.x, props.fly.y, props.fly.z); wings.forEach((m) => { m.scale.z = props.fly.flap; m.position.z = m.userData.side * 0.09 * props.fly.flap; }); }
+    poseKitten(kitten, reduced && !still ? 'wave' : ending, reduced ? (still ? DURATION(ending) : 0) : tt, stage, props.stop, reduced && !still);
+    kshadow.position.set(kitten.position.x, SHADOW_Y, kitten.position.z); kshadow.visible = kitten.position.y < 0.2 && Math.abs(kitten.rotation.z) < 0.3;
+    placeBed(bed, props.bed ?? null);
+    shadow.position.set(cat.position.x, SHADOW_Y, cat.position.z); shadow.visible = cat.position.y < 0.3 && Math.abs(cat.rotation.z) < 0.3 && !(props.bed && Math.abs(cat.position.z - props.bed.z) < BED.r);
+    shadow.rotation.z = Math.PI / 2 + (ending === 'mouse' ? cat.rotation.y : 0); // it lies along her as she turns
+    placeButterfly(fly, props.fly);
+    placeMouse(mouse, props.mouse);
     cat.updateMatrixWorld(true);
     const head = cat.userData.parts.head.getWorldPosition(new THREE.Vector3());
     zs.forEach((m, i) => {
       const u = (props.zz - i * 0.5) / 1.0; // each z floats up over a second, the second a beat after the first
       m.visible = props.zz >= 0 && u >= 0 && u <= 1;
-      if (m.visible) { m.position.set(head.x + 0.05, head.y + 0.12 + 0.28 * u, head.z); m.scale.setScalar(0.8 + 0.5 * u); /** @type {THREE.MeshBasicMaterial} */ (m.material).opacity = Math.sin(Math.PI * u); }
+      if (m.visible) { m.position.set(head.x + 0.22, head.y + 0.2 + 0.28 * u, head.z); m.scale.setScalar(0.8 + 0.5 * u); /** @type {THREE.MeshBasicMaterial} */ (m.material).opacity = Math.sin(Math.PI * u); }
     });
     // the paw meets the letter: onLetter(0) once, then the seconds since the hit on each frame, until the show ends
     if (props.wobble >= 0 && props.wobble !== lastWobble) { opts.onLetter?.(lastWobble < 0 && props.wobble < 0.1 ? 0 : props.wobble); }
@@ -224,7 +247,7 @@ function setup(host, opts, done) {
   raf = clock.raf(tick);
 
   return {
-    scene, renderer, cat, canvas, duration, draw,
+    scene, renderer, cat, canvas, camera, duration, draw,
     stop() { stopped = true; if (raf) clock.caf(raf); },
     destroy() {
       stopped = true; if (raf) clock.caf(raf);

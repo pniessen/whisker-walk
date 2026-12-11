@@ -237,6 +237,7 @@ export function createCritterActor(/** @type {JobActorCtx} */ ctx, /** @type {{ 
       const hop = !reduced && hopT > 0 ? 0.12 * Math.sin((1 - hopT / 0.35) * Math.PI) : 0;
       const call = !reduced && callT > 0 ? 0.02 * Math.abs(Math.sin(t * 14)) : 0;
       group.userData.lift = bob + hop + call;
+      group.userData.pose?.(m.speedNow > 0, t); // a squirrel sits when it stops
       group.children.forEach((/** @type {import('three').Object3D} */ c) => { c.userData.baseY ??= c.position.y; c.position.y = c.userData.baseY + group.userData.lift; });
       group.position.y = gy;
     },
