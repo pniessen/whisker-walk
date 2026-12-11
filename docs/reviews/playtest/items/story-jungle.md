@@ -110,3 +110,44 @@ Player actions: 90.
 - The player saw: Now I see it clearly: the pod on the long low branch right ahead of my cat.
 - Last tries: hold d+space 0.7, hold a+s 0.6, hold w 0.4, turn left 100, turn left 22, hold w 1, turn left 75, hold w+a+space 0.8, turn right 110, hold w+space 0.8
 - Picture: ![barrier 2](../pictures/story-jungle-step4.jpg)
+
+## Run 4, 2026-12-11: stuck
+
+Job watched: `story-jungle`. Player: claude-sonnet-5-5 with only the screen, its words and sound captions. The job was finished (blocked steps were moved on by the judge).
+
+The player's wish: “The Rain Supper”.
+
+Player actions: 96. 
+
+### Steps
+
+| Step | What it asks | Result | Actions |
+|---|---|---|---|
+| 1 | Find the trouble: walk up to whoever needs help, so the job starts | done unaided | 10 |
+| 2 | The story's next step | **BLOCKED** | 25 |
+| 3 | The story's next step | **BLOCKED** | 25 |
+| 4 | The story's next step | **BLOCKED** | 25 |
+| 5 | The story's next step | done unaided | 7 |
+| 6 | The story's next step | done unaided | 1 |
+| 7 | The story's next step | done unaided | 2 |
+| 8 | The story's next step | done unaided | skipped over |
+
+### Barriers
+
+#### Barrier 1: step 2, The story's next step
+- The player believed: Maybe after a meow the lights fly toward the mango.
+- The player saw: Little lights float from my cat ahead.
+- Last tries: turn left 90, hold w 4, hold w 3, turn left 90, press v, hold d 0.6, hold w 4, click Later, turn left 60, press v
+- Picture: ![barrier 1](../pictures/story-jungle-step2-wish.jpg)
+
+#### Barrier 2: step 3, The story's next step
+- The player believed: Take bananas up to the veranda table.
+- The player saw: Veranda ahead, up-left of a hammock.
+- Last tries: hold w 2.5, turn right 75, hold w 1.2, press e, turn right 130, hold w+d 0.5, hold w 3.5, hold w 2.8, turn right 90, hold a 0.8
+- Picture: ![barrier 2](../pictures/story-jungle-step3-wish.jpg)
+
+#### Barrier 3: step 4, The story's next step
+- The player believed: Face the veranda.
+- The player saw: Beside the veranda.
+- Last tries: hold w+a 0.5, hold w+space 0.5, press e, turn right 180, hold w 3, hold w 4, hold w 3.5, hold a 0.6, hold w 1.6, turn right 110
+- Picture: ![barrier 3](../pictures/story-jungle-step4-wish.jpg)
