@@ -150,3 +150,46 @@ Player actions: 90.
 - Last tries: hold d 0.9, hold w 1, hold w 1.5, hold w+space 1, turn left 90, hold s+d 1, hold d 1.5, hold w 0.5, hold d 1.5, hold s 0.3
 - The cat was carrying: treehouse-kite
 - Picture: ![barrier 3](../pictures/treehouse-kite-step6-wish.jpg)
+
+## Run 5, 2026-12-11: stuck
+
+Job watched: `treehouse-kite`. Player: claude-sonnet-5-5 with only the screen, its words and sound captions. The job was finished (blocked steps were moved on by the judge).
+
+The player's wish: “the stuck kite”.
+
+Player actions: 107. 
+
+### Steps
+
+| Step | What it asks | Result | Actions |
+|---|---|---|---|
+| 1 | Find the trouble: walk up to whoever needs help, so the job starts | done after confusion | 15 |
+| 2 | Go to the one who is calling or showing something. Meant: “Go with the girl to the bottom of the stairs.” | **BLOCKED** | 25 |
+| 3 | Get up to it. Meant: “The kite is on the top deck. {Act} to climb.” | **BLOCKED** | 25 |
+| 4 | Creep past without being seen. Meant: “Creep to the kite while the owl looks away.” | done after confusion | 16 |
+| 5 | Pick the thing up, or take it where it belongs. Meant: “Go to the kite and {act} to pick it up.” | done unaided | 1 |
+| 6 | Pick the thing up, or take it where it belongs. Meant: “Follow the girl down with the kite.” | **BLOCKED** | 25 |
+
+### Barriers
+
+#### Barrier 1: step 2, Go to the one who is calling or showing something
+- The game means the child to think: “Go with the girl to the bottom of the stairs.”
+- The player believed: Go back along the deck to the first stairs and go down there.
+- The player saw: The deck is fenced on the left. The way I climbed up earlier was at the other end of the deck.
+- Last tries: hold w 1.5, hold d 1.5, hold w+a 1.5, hold a 1.5, hold w+d 1.5, hold w 2, turn right 150, hold w 1.5, hold a+space 1, hold s 2
+- Picture: ![barrier 1](../pictures/treehouse-kite-step2-wish.jpg)
+
+#### Barrier 2: step 3, Get up to it
+- The game means the child to think: “The kite is on the top deck. {Act} to climb.”
+- The player believed: Now forward to the tree.
+- The player saw: Moved left.
+- Last tries: hold w 2, press space, hold s+a 1.5, hold w 3, hold w+d 1.5, press e, hold d 2, hold w+a 2, hold a 1, hold w 2.5
+- Picture: ![barrier 2](../pictures/treehouse-kite-step3-wish.jpg)
+
+#### Barrier 3: step 6, Pick the thing up, or take it where it belongs
+- The game means the child to think: “Follow the girl down with the kite.”
+- The player believed: Walk down to the beam with the kite.
+- The player saw: The girl stands at the bottom of the stairs by the beam of light. I'm at the top of the stairs.
+- Last tries: turn right 90, hold w+d 2.5, hold w+a 3, hold w+d 3, hold w+d 3, hold d 1, hold w+d 3, hold w+d 3, hold w+a 2.5, hold w+d 3
+- The cat was carrying: treehouse-kite
+- Picture: ![barrier 3](../pictures/treehouse-kite-step6-wish.jpg)

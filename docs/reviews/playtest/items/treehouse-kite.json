@@ -349,6 +349,101 @@
    ],
    "pageErrors": [],
    "error": null
+  },
+  {
+   "n": 5,
+   "date": "2026-12-11",
+   "wish": "the stuck kite",
+   "result": "stuck",
+   "stuck": [
+    1,
+    2,
+    5
+   ],
+   "why": "",
+   "done": true,
+   "actions": 107,
+   "steps": [
+    {
+     "step": 0,
+     "kind": "find",
+     "result": "confused",
+     "actions": 15
+    },
+    {
+     "step": 1,
+     "kind": "listen",
+     "result": "blocked",
+     "actions": 25
+    },
+    {
+     "step": 2,
+     "kind": "reach",
+     "result": "blocked",
+     "actions": 25
+    },
+    {
+     "step": 3,
+     "kind": "sneak",
+     "result": "confused",
+     "actions": 16
+    },
+    {
+     "step": 4,
+     "kind": "carry",
+     "result": "unaided",
+     "actions": 1
+    },
+    {
+     "step": 5,
+     "kind": "carry",
+     "result": "blocked",
+     "actions": 25
+    }
+   ],
+   "barriers": [
+    {
+     "step": 1,
+     "kind": "listen",
+     "meant": "Go with the girl to the bottom of the stairs.",
+     "think": "Go back along the deck to the first stairs and go down there.",
+     "see": "The deck is fenced on the left. The way I climbed up earlier was at the other end of the deck.",
+     "screen": "WORDS ON THE SCREEN:\n- 553\n- Treehouse Village\n- The children's kite is stuck high in the treetops.\n- Go with the girl to the bottom of the stairs.\n- ○\n- ○\n- ○\n- ○\n- ○\n- ←↑↓→/WASD move · Space jump · E do it · V meow · C photo · Esc pause\n- 🦘\n- 🌊\n- 👃\n- 🐱\n\nSOUNDS SINCE YOUR LAST TURN:\n- a soft chime (ahead or behind) (×2)\n- wind rushing past",
+     "tries": "hold w 1.5, hold d 1.5, hold w+a 1.5, hold a 1.5, hold w+d 1.5, hold w 2, turn right 150, hold w 1.5, hold a+space 1, hold s 2",
+     "picture": "treehouse-kite-step2-wish.jpg",
+     "gate": [],
+     "holding": null,
+     "otherJob": null
+    },
+    {
+     "step": 2,
+     "kind": "reach",
+     "meant": "The kite is on the top deck. {Act} to climb.",
+     "think": "Now forward to the tree.",
+     "see": "Moved left.",
+     "screen": "WORDS ON THE SCREEN:\n- 553\n- Treehouse Village\n- The children's kite is stuck high in the treetops.\n- The kite is on the top deck. Press E to climb.\n- 🪁\n- ○\n- ○\n- ○\n- ○\n- ←↑↓→/WASD move · Space jump · E do it · V meow · C photo · Esc pause\n- 🦘\n- 🌊\n- 👃\n- 🐱\n\nSOUNDS SINCE YOUR LAST TURN:\n- a soft chime (to your left) (×2)\n- a whisker ping (×2)\n- wind rushing past",
+     "tries": "hold w 2, press space, hold s+a 1.5, hold w 3, hold w+d 1.5, press e, hold d 2, hold w+a 2, hold a 1, hold w 2.5",
+     "picture": "treehouse-kite-step3-wish.jpg",
+     "gate": [],
+     "holding": null,
+     "otherJob": null
+    },
+    {
+     "step": 5,
+     "kind": "carry",
+     "meant": "Follow the girl down with the kite.",
+     "think": "Walk down to the beam with the kite.",
+     "see": "The girl stands at the bottom of the stairs by the beam of light. I'm at the top of the stairs.",
+     "screen": "WORDS ON THE SCREEN:\n- 628\n- Treehouse Village\n- The children's kite is stuck high in the treetops.\n- Follow the girl down with the kite.\n- 🪁\n- 🧗\n- 🤫\n- 🪁\n- ○\n- E — put the kite down\n- ←↑↓→/WASD move · Space jump · E do it · V meow · C photo · Esc pause\n- 🦘\n- 🌊\n- 👃\n- 🐱\n\nSOUNDS SINCE YOUR LAST TURN:\n- a whisker ping\n- a cat calling (to your left) (×2)\n- wind rushing past",
+     "tries": "turn right 90, hold w+d 2.5, hold w+a 3, hold w+d 3, hold w+d 3, hold d 1, hold w+d 3, hold w+d 3, hold w+a 2.5, hold w+d 3",
+     "picture": "treehouse-kite-step6-wish.jpg",
+     "gate": [],
+     "holding": "treehouse-kite",
+     "otherJob": null
+    }
+   ],
+   "pageErrors": [],
+   "error": null
   }
  ]
 }
