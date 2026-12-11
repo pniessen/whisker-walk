@@ -20,3 +20,24 @@ Player actions: 40.
 - Last tries: hold s 1, turn left 60, hold w 1.5, turn right 52, hold w 2.5, turn left 90, hold w 2, turn right 50, hold w 2.5, turn right 35
 - The judge could not move the game past this step.
 - Picture: ![barrier 1](../pictures/treehouse-day-stamp-step1.jpg)
+
+## Run 2, 2026-12-11: stuck
+
+Job watched: `treehouse-day-stamp`. Player: claude-sonnet-5-5 with only the screen, its words and sound captions. The job was NOT finished.
+
+Player actions: 40. 
+
+### Steps
+
+| Step | What it asks | Result | Actions |
+|---|---|---|---|
+| 1 | Find the trouble: walk up to whoever needs help, so the job starts | not finished when the session ended | 40 |
+
+### Barriers
+
+#### Barrier 1: step 1, Find the trouble: walk up to whoever needs help, so the job starts
+- The player believed: Run to the ring.
+- The player saw: Turned toward the ring side.
+- Last tries: hold w 3, hold w+a 0.8, hold w+d 0.9, press e, turn left 90, turn left 90, turn left 80, hold w 3, turn left 130, hold w 2.5
+- The judge could not move the game past this step.
+- Picture: ![barrier 1](../pictures/treehouse-day-stamp-step1.jpg)
