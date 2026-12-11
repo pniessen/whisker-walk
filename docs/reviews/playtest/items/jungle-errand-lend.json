@@ -29,6 +29,35 @@
    ],
    "pageErrors": [],
    "error": null
+  },
+  {
+   "n": 2,
+   "date": "2026-12-11",
+   "result": "stuck",
+   "stuck": [
+    0
+   ],
+   "why": "",
+   "done": false,
+   "actions": 40,
+   "steps": [],
+   "barriers": [
+    {
+     "step": 0,
+     "kind": "find",
+     "meant": null,
+     "think": "Watch what happens.",
+     "see": "Supper begins, frogs singing.",
+     "screen": "WORDS ON THE SCREEN:\n- 557\n- The Jungle Lodge\n- ○ Dig up a treasure\n- Stand still to sniff. Follow the paw prints. Dig!\n- ○ Play with a yarn ball\n- ✓ Pick up 2 treasures — 2/2\n- ←↑↓→/WASD move · Space jump · E do it · V meow · C photo · Esc pause\n- 🦘\n- 🌊\n- 👃\n- 🐱\n\nSOUNDS SINCE YOUR LAST TURN:\n- a whisker ping (×3)",
+     "tries": "hold s+a 1.2, wait 2, hold a 0.6, press e, hold w 2, click Say hello to the spotted cat, press e, hold w+d 1.8, press e, wait 4",
+     "picture": "jungle-errand-lend-step1.jpg",
+     "gate": [],
+     "holding": null,
+     "otherJob": null
+    }
+   ],
+   "pageErrors": [],
+   "error": null
   }
  ]
 }
