@@ -14,6 +14,8 @@ import { installIdleLife } from '../cat/idlelife.js';
 import { createButterfly, placeButterfly } from './splashbutterfly.js';
 import { BED, createBed, placeBed } from './splashbed.js';
 import { poseCat, DURATION, REDUCED_LEN, ENDINGS } from './splash3dposes.js';
+import { buildKitten, poseKitten } from './splash3dkitten.js';
+import { kittenCoat } from './kitcoat.js';
 
 /** @typedef {import('./splash3dposes.js').Ending} Ending */
 /** @typedef {{ base: number | string, belly?: number | string, stripe?: number | string, pattern?: string, eye?: number | string }} SplashCoat */
@@ -57,6 +59,15 @@ export function coatToStyle(coat) {
   return Object.freeze(s);
 }
 export { COATS, MARKS, EYES };
+
+const hexStr = (/** @type {number} */ n) => '#' + (n & 0xffffff).toString(16).padStart(6, '0');
+const hexNum = (/** @type {string} */ h) => parseInt(h.slice(1), 16);
+/** The kitten's look: her coat, lightened (the cream tabby when hers is dark), always a tabby. @param {unknown} coat */
+export function kittenStyle(coat) {
+  const s = /** @type {{ base: number, belly: number, accent: number, eyeColor: number }} */ (coatToStyle(coat));
+  const k = kittenCoat({ base: hexStr(s.base), belly: hexStr(s.belly), stripe: hexStr(s.accent), eye: hexStr(s.eyeColor) });
+  return Object.freeze({ base: hexNum(k.base), belly: hexNum(k.belly), accent: hexNum(k.stripe), scale: 1, eyeColor: hexNum(k.eye), stripes: true, headStripes: 'M' });
+}
 
 const FOV = 28;
 const CAT_LEN = 0.95; // m: how big she is in this scene (measured: the rig, sitting, is nearly a metre); she is CAT_SHARE of the logo's width on screen, but the view is never narrower than MIN_VIS_W m
@@ -145,6 +156,11 @@ function setup(host, opts, done) {
   const shadow = new THREE.Mesh(new THREE.CircleGeometry(0.34, 24), new THREE.MeshBasicMaterial({ color: 0x20301c, transparent: true, opacity: 0.22 }));
   shadow.rotation.x = -Math.PI / 2; shadow.rotation.z = Math.PI / 2; shadow.scale.set(1.35, 1, 0.75); scene.add(shadow);
 
+  const kitten = buildKitten(kittenStyle(opts.coat));
+  scene.add(kitten);
+  const kshadow = new THREE.Mesh(new THREE.CircleGeometry(0.17, 20), new THREE.MeshBasicMaterial({ color: 0x20301c, transparent: true, opacity: 0.22 }));
+  kshadow.rotation.x = -Math.PI / 2; kshadow.rotation.z = Math.PI / 2; kshadow.scale.set(1.35, 1, 0.75); scene.add(kshadow);
+
   const fly = createButterfly(); fly.visible = false; scene.add(fly); // ending 4
   const bed = createBed(); scene.add(bed); // ending 3
 
@@ -192,8 +208,10 @@ function setup(host, opts, done) {
     const tt = Math.min(Math.max(0, t), duration);
     let props;
     if (reduced && ending === 'nap') props = { ...poseCat(cat, 'nap', DURATION('nap'), stage), zz: -1 }; // already curled in the bed
-    else if (reduced) { poseCat(cat, 'wave', 1.1, { ...stage, startZ: stage.stopZ }); props = { wobble: -1, fly: null, zz: -1 }; } // sits (the paw is not up yet)
+    else if (reduced) { poseCat(cat, 'wave', 1.1, { ...stage, startZ: stage.stopZ }); props = { wobble: -1, fly: null, zz: -1, stop: stage.stopZ }; } // sits (the paw is not up yet)
     else props = poseCat(cat, ending, tt, stage);
+    poseKitten(kitten, reduced && ending !== 'nap' ? 'wave' : ending, reduced ? 0 : tt, stage, props.stop, reduced);
+    kshadow.position.set(kitten.position.x, SHADOW_Y, kitten.position.z); kshadow.visible = kitten.position.y < 0.2 && Math.abs(kitten.rotation.z) < 0.3;
     placeBed(bed, props.bed ?? null);
     shadow.position.set(cat.position.x, SHADOW_Y, cat.position.z); shadow.visible = cat.position.y < 0.3 && Math.abs(cat.rotation.z) < 0.3 && !(props.bed && Math.abs(cat.position.z - props.bed.z) < BED.r);
     placeButterfly(fly, props.fly);

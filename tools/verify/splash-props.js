@@ -81,13 +81,13 @@ if (v === 'model') { // the 3-D butterfly alone and large
   const stage = showStage(splash);
   stage.style.width = `${Math.min(W, 1.11 * H, 760)}px`; // flat.css sizes it from the window; here the host is the window
   stage.style.flex = 'none';
-  // the flat logo as a picture behind the 3-D canvas: the stage without its drawn cat, butterfly and bed
+  // the flat logo as a picture behind the 3-D canvas: the stage without its drawn cats, butterfly and bed
   const clone = stage.cloneNode(true);
-  clone.querySelectorAll('#walker, #bf, #puff, .bed').forEach((n) => n.remove());
+  clone.querySelectorAll('#walker, #kwalker, #bf, #puff, .bed').forEach((n) => n.remove());
   clone.removeAttribute('style'); clone.setAttribute('width', String(W)); clone.setAttribute('height', String(H));
   const sr = stage.getBoundingClientRect(), hr = splash.getBoundingClientRect();
   const img = new Image();
-  img.src = 'data:image/svg+xml;charset=utf-8,' + encodeURIComponent(new XMLSerializer().serializeToString(clone).replace(/width="\d+" height="\d+"/, `width="${sr.width}" height="${sr.height}"`));
+  img.src = 'data:image/svg+xml;charset=utf-8,' + encodeURIComponent(new XMLSerializer().serializeToString(clone).replace(/<!--[\s\S]*?-->/g, '') /* "--kbase" in a comment is not XML */.replace(/width="\d+" height="\d+"/, `width="${sr.width}" height="${sr.height}"`));
   await img.decode();
   const s = createSplash3d();
   s.start(splash, { ending: e, reducedMotion: rm, coat: { base: '#e8923c', belly: '#f8e8cf', stripe: '#b35a18', pattern: 'stripes', eye: '#4e9440' }, clock: { now: () => 0, raf: () => 1, caf() {} }, ...measureLogo(splash, document) });
