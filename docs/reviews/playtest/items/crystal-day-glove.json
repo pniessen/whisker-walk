@@ -120,6 +120,36 @@
    ],
    "pageErrors": [],
    "error": null
+  },
+  {
+   "n": 5,
+   "date": "2026-12-11",
+   "wish": "the lost glove",
+   "result": "stuck",
+   "stuck": [
+    0
+   ],
+   "why": "",
+   "done": false,
+   "actions": 60,
+   "steps": [],
+   "barriers": [
+    {
+     "step": 0,
+     "kind": "find",
+     "meant": null,
+     "think": "pick up the shiny",
+     "see": "Gold sparkle up-left",
+     "screen": "WORDS ON THE SCREEN:\n- 678\n- The Crystal Cave\n- ✓ Dig up a treasure\n- ○ Play with a yarn ball\n- The yarn ball is on the smooth stone. Bat it 4 times.\n- ○ Pick up 2 treasures — 0/2\n- ←↑↓→/WASD move · Space jump · E do it · V meow · C photo · Esc pause\n- 🦘\n- 🌊\n- 👃\n- 🐱\n- Lumi’s errand of the day: go and see her.\n\nSOUNDS SINCE YOUR LAST TURN:\n- (none)",
+     "tries": "click Go through, press e, wait 3, hold w+a 2, hold w 2, press e, hold d 2, hold s+d 2, hold a 2, hold a+w 1.5",
+     "picture": "crystal-day-glove-step1-wish.jpg",
+     "gate": [],
+     "holding": null,
+     "otherJob": null
+    }
+   ],
+   "pageErrors": [],
+   "error": null
   }
  ]
 }
