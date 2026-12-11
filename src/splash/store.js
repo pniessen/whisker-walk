@@ -24,6 +24,26 @@ export function cleanEnding(n) {
   return typeof n === 'number' && Number.isInteger(n) && n >= 1 && n <= ENDINGS ? n : 1;
 }
 
+/**
+ * Which loading screen to play: `?splash=flat|3d` forces one for this page load; else the Settings choice kept in the record's `style`
+ * ('flat' = Drawn, '3d' = 3D); else null, which is today's splash (the new one is not on for anyone who has not chosen it).
+ * @param {string | null | undefined} query the page's `?splash=` value @param {SplashRecord} record @returns {'flat' | '3d' | null}
+ */
+export function wantedStyle(query, record) {
+  if (query === 'flat' || query === '3d') return query;
+  return record.style;
+}
+
+/** What the Settings row shows: the chosen one, else Drawn (the default). @param {SplashRecord} record @returns {'flat' | '3d'} */
+export const shownStyle = (record) => record.style ?? 'flat';
+
+/** The Settings row: keeps the player's choice (anything but 'flat' or '3d' is ignored). @param {Pick<Storage, 'getItem' | 'setItem'> | null | undefined} storage @param {unknown} style @returns {boolean} whether it was kept */
+export function chooseSplash(storage, style) {
+  if (style !== 'flat' && style !== '3d') return false;
+  writeSplash(storage, { style });
+  return readSplash(storage).style === style;
+}
+
 /** All five colours valid, else the logo's cat (never half a coat). @param {unknown} raw @returns {SplashCoat} */
 export function cleanCoat(raw) {
   const c = /** @type {Record<string, unknown> | null} */ (raw && typeof raw === 'object' ? raw : null);
