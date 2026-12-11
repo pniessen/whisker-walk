@@ -126,7 +126,7 @@ const CAMERA = Object.freeze({
       beacon: { sight: 'twinkles on the camera on the sand, the octopus admiring the glass beside it', at: at2(CAMERA_AT), actor: { who: 'octo', act: 'call' } },
       notice: { x: CAMERA_AT.x, y: 0.3, z: CAMERA_AT.z }, state: 'the camera is in her mouth', stamp: '📷',
       kidSays: 'The octopus swapped! The camera is on the sand, so I pick it up in my mouth.',
-      actors: [octo({ glass: true })], fx: ['callring', 'reef-camflash'],
+      actors: [octo({ glass: true })], fx: ['callring'],
     },
     { // 5. the divers, hovering higher than the sand, wave her up; float up (hold the kick) to them with the camera
       kind: 'reach', holding: 'reef-camera', itemKind: 'camera', itemAt: at2(CAMERA_AT), where: { x: DIVER_WHERE.x, z: DIVER_WHERE.z, y: DIVER_WHERE.y, r: DIVER_WHERE.r }, retry: at2({ x: DIVER_WHERE.x - 6, z: DIVER_WHERE.z - 2 }),

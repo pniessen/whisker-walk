@@ -798,8 +798,9 @@ describe('R2: the octopus, the camera and the divers', () => {
     for (const cues of [false, true]) {
       setCuesForced(cues);
       const rig = atStep(2);
-      const beam = named(rig, 'reef-glassbeam');
+      const beam = named(rig, cues ? 'cue:pillar' : 'reef-glassbeam'); // with the cue marks the one tall column is the Pillar, up at once
       expect(beam.visible, `cues ${cues}`).toBe(true);
+      expect(rig.scene.children.filter((o) => (o.name === 'cue:pillar' || o.name === 'reef-glassbeam') && o.visible)).toHaveLength(1);
       expect(new THREE.Box3().setFromObject(beam).getSize(new THREE.Vector3()).y).toBeGreaterThan(20);
       expect(Math.hypot(beam.position.x - R.GLASS.x, beam.position.z - R.GLASS.z)).toBeLessThan(0.01);
       const g = octoProps(rig), eye = g.children.find((c) => c.name === 'reef-octo-eye'), pupil = g.children.find((c) => c.name === 'reef-octo-pupil');

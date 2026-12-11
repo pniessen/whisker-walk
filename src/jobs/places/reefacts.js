@@ -12,7 +12,7 @@ import { createAdoptActor } from '../actors.js';
 import { buildItemMesh } from '../itemmeshes.js';
 import { THREE } from '../tools.js';
 import { bake, prismTris, glowMesh, freeProp } from './docksprops.js';
-import { DEN, MOUTH, HATCH_SCALE, HATCH_LIFT, HATCH_HOME, SELA_HOME, SELA_LIFT, SCHOOL_LIFT, LANTERNS, LANTERN_MID, DIVER_PIN, OFFSHORE, LURE_ROUTE, DIVER_FROM, TRAIL_FROM } from './reefdata.js';
+import { DEN, MOUTH, CAMERA_AT, HATCH_SCALE, HATCH_LIFT, HATCH_HOME, SELA_HOME, SELA_LIFT, SCHOOL_LIFT, LANTERNS, LANTERN_MID, DIVER_PIN, OFFSHORE, LURE_ROUTE, DIVER_FROM, TRAIL_FROM } from './reefdata.js';
 /** @typedef {import('../../types/jobs.js').XZ} XZ */
 /** @typedef {import('../../types/jobs.js').PlaceActorOpts} PlaceOpts */
 /** @typedef {import('../../types/jobs.js').WalkTarget} WalkTarget */
@@ -193,6 +193,7 @@ export function makeOcto(/** @type {JobActorCtx} */ actorCtx, /** @type {PlaceOp
   arm.scale.set(1.6, 1.6, 16);
   arm.visible = false;
   group.add(arm);
+  const dropped = opts.glass ? droppedCamera(k, !!actorCtx?.reducedMotion) : null; // (holding the glass: the camera lies on the sand)
   const reachAlways = opts.reachTo ?? null; // it stares at something and keeps its arm out toward it: a thicker, longer arm and two big eyes turned that way
   if (reachAlways) arm.scale.set(2.4, 2.4, 26);
   /** @type {import('three').Mesh[]} */ const eyes = [];
@@ -221,7 +222,8 @@ export function makeOcto(/** @type {JobActorCtx} */ actorCtx, /** @type {PlaceOp
     update(/** @type {number} */ dt) {
       if (disposed) return;
       t += dt;
-      burst = Math.max(0, burst - dt);
+      dropped?.update(dt);
+      burst =Math.max(0, burst - dt);
       if (jet > 0) {
         jet = Math.max(0, jet - dt);
         const u = 1 - jet / INK_SECONDS; // 0 as it jets, 1 as it comes back
@@ -258,6 +260,7 @@ export function makeOcto(/** @type {JobActorCtx} */ actorCtx, /** @type {PlaceOp
       if (disposed) return;
       disposed = true;
       if (slot) slot.hide = null; // its own shyness again
+      dropped?.dispose();
       freeProp(group);
     },
   };
@@ -566,31 +569,30 @@ export function turnToward(/** @type {JobKit} */ k, /** @type {XZ} */ to, /** @t
   return true;
 }
 
-// 'reef-camflash' (R2 step 4): the camera lying on the sand is drawn bigger than life and flashes, with a thin white light over it, so it is seen from the way back.
-/** @typedef {{ k: JobKit; flash: import('three').Mesh<import('three').BufferGeometry, import('three').MeshBasicMaterial>; light: import('three').Mesh<import('three').BufferGeometry, import('three').MeshBasicMaterial>; t: number; }} CamflashState */
-/** @type {import('../../types/jobs.js').StepFx<CamflashState>} */
-const camflash = {
-  enter(/** @type {JobKit} */ k, /** @type {JobStep} */ step) {
-    const at = step.beacon.at, y = gy(k, at.x, at.z);
-    const flash = glowMesh(blob(0.7), 0xffffff, 0.6), light = glowMesh(blob(0.35), 0xffffff, 0.3);
-    flash.name = 'reef-camflash'; flash.material.fog = false; light.material.fog = false;
-    flash.position.set(at.x, y + 0.7, at.z); light.scale.set(1, 12, 1); light.position.set(at.x, y + 4.5, at.z);
-    k.scene.add(flash, light);
-    return { k, flash, light, t: 0 };
-  },
-  update(f, /** @type {number} */ dt) {
-    f.t += dt;
-    const item = f.k.session.carry?.items?.list?.find((/** @type {{ id: string }} */ it) => it.id === 'reef-camera');
-    const held = f.k.session.carry?.mouth?.held?.id === 'reef-camera';
-    const mesh = item?.mesh;
-    if (mesh && !held && !mesh.userData.jobBig) { mesh.userData.jobBig = true; mesh.scale.multiplyScalar(CAMERA_BIG); } // (carryfit.js sizes it in her mouth by its width: no bigger there than before)
-    f.flash.visible = f.light.visible = !held;
-    const ph = (f.t % 1.2) / 1.2, on = f.k.reduced ? 0.4 : ph < 0.3 ? 1 - ph / 0.3 : 0;
-    f.flash.scale.setScalar(0.5 + 1.4 * on); f.flash.material.opacity = 0.15 + 0.75 * on;
-    f.light.material.opacity = 0.15 + 0.45 * on;
-  },
-  exit(f) { freeProp(f.flash); freeProp(f.light); },
-};
+// R2 step 4: the camera lying on the sand is drawn bigger than life and flashes, with a thin white light over it, so it is seen from the way back. The octopus that holds
+// the glass (that step's own actor) looks after it.
+function droppedCamera(/** @type {JobKit} */ k, /** @type {boolean} */ reduced) {
+  const y = gy(k, CAMERA_AT.x, CAMERA_AT.z);
+  const flash = glowMesh(blob(0.7), 0xffffff, 0.6), light = glowMesh(blob(0.35), 0xffffff, 0.3);
+  flash.name = 'reef-camflash'; flash.material.fog = false; light.material.fog = false;
+  flash.position.set(CAMERA_AT.x, y + 0.7, CAMERA_AT.z); light.scale.set(1, 12, 1); light.position.set(CAMERA_AT.x, y + 4.5, CAMERA_AT.z);
+  k.scene.add(flash, light);
+  let t = 0;
+  return {
+    update(/** @type {number} */ dt) {
+      t += dt;
+      const item = k.session?.carry?.items?.list?.find((/** @type {{ id: string }} */ it) => it.id === 'reef-camera');
+      const held = k.session?.carry?.mouth?.held?.id === 'reef-camera';
+      const mesh = item?.mesh;
+      if (mesh && !held && !mesh.userData.jobBig) { mesh.userData.jobBig = true; mesh.scale.multiplyScalar(CAMERA_BIG); } // (carryfit.js sizes it in her mouth by its width: no bigger there than before)
+      flash.visible = light.visible = !held;
+      const ph = (t % 1.2) / 1.2, on = reduced ? 0.4 : ph < 0.3 ? 1 - ph / 0.3 : 0;
+      flash.scale.setScalar(0.5 + 1.4 * on); flash.material.opacity = 0.15 + 0.75 * on;
+      light.material.opacity = 0.15 + 0.45 * on;
+    },
+    dispose() { freeProp(flash); freeProp(light); },
+  };
+}
 
 // 'reef-glassbeam' (R2 step 3): the lilac sea-glass in its own tall shimmering lilac column with a big halo, so it is the brightest thing in the picture.
 /** @typedef {{ mark: ReturnType<typeof pillar> | null; k: import('../../types/jobs.js').JobKit; at: import('../../types/jobs.js').JobPoint; y: number; beam: import('three').Mesh<import('three').BufferGeometry, import('three').MeshBasicMaterial>; halo: import('three').Mesh<import('three').BufferGeometry, import('three').MeshBasicMaterial>; pos: Float32Array; geo: import('three').BufferGeometry; mat: import('three').PointsMaterial; pts: import('three').Points; n: number; t: number; }} GlassbeamState */
@@ -669,7 +671,6 @@ export function registerReefActs() {
   registerStepFx('reef-trail', trail);
   registerStepFx('reef-column', column);
   registerStepFx('reef-glassbeam', glassbeam);
-  registerStepFx('reef-camflash', camflash);
   registerEnding('reef-hatchling-home', hatchlingEnding);
   registerEnding('reef-photo', photoEnding);
   registerEnding('reef-parade', paradeEnding);
