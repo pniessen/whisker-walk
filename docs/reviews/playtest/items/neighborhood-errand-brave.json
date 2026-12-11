@@ -124,6 +124,36 @@
    ],
    "pageErrors": [],
    "error": null
+  },
+  {
+   "n": 5,
+   "date": "2026-12-11",
+   "wish": "Be brave",
+   "result": "stuck",
+   "stuck": [
+    0
+   ],
+   "why": "",
+   "done": false,
+   "actions": 60,
+   "steps": [],
+   "barriers": [
+    {
+     "step": 0,
+     "kind": "find",
+     "meant": null,
+     "think": "get near the sparkle, see prompt",
+     "see": "sparkle with red pin right next to cat",
+     "screen": "WORDS ON THE SCREEN:\n- 604\n- Peopleville\n- ○ Play with a yarn ball\n- The yarn ball is by the playground bench. Bat it 4 times.\n- ○ Pounce on 2 animals — 0/2\n- ○ Pick up 2 treasures — 1/2\n- E — sniff the thread on the peg\n- ←↑↓→/WASD move · Space jump · E do it · V meow · C photo · Esc pause\n- 🦘\n- 🌊\n- 👃\n- 🐱\n\nSOUNDS SINCE YOUR LAST TURN:\n- a whisker ping (×2)",
+     "tries": "hold w 4, hold w 3, turn left 100, hold w 3, turn left 90, turn right 25, hold w 3, press e, hold d 1, hold s 0.4",
+     "picture": "neighborhood-errand-brave-step1-wish.jpg",
+     "gate": [],
+     "holding": null,
+     "otherJob": null
+    }
+   ],
+   "pageErrors": [],
+   "error": null
   }
  ]
 }

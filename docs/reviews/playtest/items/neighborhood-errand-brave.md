@@ -86,3 +86,26 @@ Player actions: 112.
 - Last tries: hold w 2, turn left 110, turn right 12, hold w 1.8, turn left 6, hold w 0.9, hold w 0.3, press e, turn left 65, hold w 0.7
 - The judge could not move the game past this step.
 - Picture: ![barrier 1](../pictures/neighborhood-errand-brave-step2-wish.jpg)
+
+## Run 5, 2026-12-11: stuck
+
+Job watched: `neighborhood-errand-brave`. Player: claude-sonnet-5-5 with only the screen, its words and sound captions. The job was NOT finished.
+
+The player's wish: “Be brave”.
+
+Player actions: 60. 
+
+### Steps
+
+| Step | What it asks | Result | Actions |
+|---|---|---|---|
+| 1 | Find the trouble: walk up to whoever needs help, so the job starts | not finished when the session ended | 60 |
+
+### Barriers
+
+#### Barrier 1: step 1, Find the trouble: walk up to whoever needs help, so the job starts
+- The player believed: get near the sparkle, see prompt
+- The player saw: sparkle with red pin right next to cat
+- Last tries: hold w 4, hold w 3, turn left 100, hold w 3, turn left 90, turn right 25, hold w 3, press e, hold d 1, hold s 0.4
+- The judge could not move the game past this step.
+- Picture: ![barrier 1](../pictures/neighborhood-errand-brave-step1-wish.jpg)
