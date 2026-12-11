@@ -101,6 +101,36 @@
    ],
    "pageErrors": [],
    "error": null
+  },
+  {
+   "n": 4,
+   "date": "2026-12-11",
+   "wish": "Stalk quietly",
+   "result": "stuck",
+   "stuck": [
+    0
+   ],
+   "why": "",
+   "done": false,
+   "actions": 60,
+   "steps": [],
+   "barriers": [
+    {
+     "step": 0,
+     "kind": "find",
+     "meant": null,
+     "think": "Face it exactly.",
+     "see": "Mouse just ahead to the right, still calm.",
+     "screen": "WORDS ON THE SCREEN:\n- 631\n- City Park\n- ○ Take 2 photos — 0/2\n- Press C. Point at an animal. Click.\n- ○ Sit in a box\n- ○ Knock 3 things over — 0/3\n- ←↑↓→/WASD move · Space jump · E do it · V meow · C photo · Esc pause\n- 🦘\n- 🌊\n- 👃\n- 🐱\n\nSOUNDS SINCE YOUR LAST TURN:\n- (none)",
+     "tries": "hold shift+w 0.5, hold shift+d 0.3, press space, turn right 180, hold shift+w 1.2, hold a 1.2, turn right 60, turn right 17, hold shift+w 1.5, turn right 18",
+     "picture": "park-errand-stalk-step1-wish.jpg",
+     "gate": [],
+     "holding": null,
+     "otherJob": null
+    }
+   ],
+   "pageErrors": [],
+   "error": null
   }
  ]
 }
