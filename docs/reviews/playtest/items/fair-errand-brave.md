@@ -87,3 +87,30 @@ Player actions: 60.
 - Last tries: turn right 90, turn right 75, hold w 1.5, turn left 50, turn left 75, turn left 60, press escape, turn right 60, hold w 4, turn right 65
 - The judge could not move the game past this step.
 - Picture: ![barrier 1](../pictures/fair-errand-brave-step1-wish.jpg)
+
+## Run 5, 2026-12-11: stuck
+
+Job watched: `fair-errand-brave`. Player: claude-sonnet-5-5 with only the screen, its words and sound captions. The job was NOT finished.
+
+The player's wish: “Be brave”.
+
+Player actions: 60. 
+
+### Steps
+
+| Step | What it asks | Result | Actions |
+|---|---|---|---|
+| 1 | Find the trouble: walk up to whoever needs help, so the job starts | not finished when the session ended | 60 |
+
+### Barriers
+
+#### Barrier 1: step 1, Find the trouble: walk up to whoever needs help, so the job starts
+- The player believed: approach slide
+- The player saw: slide tower and a small animal near path
+- Last tries: hold d 0.6, hold w 0.6, turn right 40, hold w 4, hold d 1, turn right 50, hold w 4, turn right 30, hold w 4, turn right 30
+- The judge could not move the game past this step.
+- Picture: ![barrier 1](../pictures/fair-errand-brave-step1-wish.jpg)
+
+### Page errors
+
+- WrongDocumentError: The root document of this element is not valid for pointer lock.

@@ -121,6 +121,38 @@
    ],
    "pageErrors": [],
    "error": null
+  },
+  {
+   "n": 5,
+   "date": "2026-12-11",
+   "wish": "Be brave",
+   "result": "stuck",
+   "stuck": [
+    0
+   ],
+   "why": "",
+   "done": false,
+   "actions": 60,
+   "steps": [],
+   "barriers": [
+    {
+     "step": 0,
+     "kind": "find",
+     "meant": null,
+     "think": "approach slide",
+     "see": "slide tower and a small animal near path",
+     "screen": "WORDS ON THE SCREEN:\n- 614\n- The Fairground\n- ✓ Play with a yarn ball\n- ✓ Spot 4 animals — 4/4\n- ○ Take 2 photos — 1/2\n- Press C. Point at an animal. Click.\n- ←↑↓→/WASD move · Space jump · E do it · V meow · C photo · Esc pause\n- 🦘\n- 🌊\n- 👃\n- 🐱\n\nSOUNDS SINCE YOUR LAST TURN:\n- a hen clucks",
+     "tries": "hold d 0.6, hold w 0.6, turn right 40, hold w 4, hold d 1, turn right 50, hold w 4, turn right 30, hold w 4, turn right 30",
+     "picture": "fair-errand-brave-step1-wish.jpg",
+     "gate": [],
+     "holding": null,
+     "otherJob": null
+    }
+   ],
+   "pageErrors": [
+    "WrongDocumentError: The root document of this element is not valid for pointer lock."
+   ],
+   "error": null
   }
  ]
 }
