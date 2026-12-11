@@ -1,0 +1,421 @@
+<!doctype html>
+<meta charset="utf-8">
+<title>Fairground pictures</title>
+<style>
+  body { margin: 0; background: #1c2431; font: 12px Avenir, sans-serif; color: #f1e0c2; overflow: hidden; }
+  #hud { position: absolute; left: 0; top: 0; padding: 6px 10px; }
+</style>
+<div id="hud">loading…</div>
+<script type="module">
+  // The Fairground as a walk shows it, for looking at (a beauty pass's before
+  // and after pictures). Not part of the game's build.
+  //
+  //   verify-fair.html?mood=day|sunset|dusk[&bare]
+  //
+  // Builds the place with walk.js's order (sun, build, fill, contact shadows,
+  // prop merge, the rides and the show, shadow fit, caster sweep, grass,
+  // clouds, ambient), renders through the game's own bloom rig (high tier),
+  // and holds the rides' clock at a fixed time so a picture is the same every
+  // time. The camera is the game's: 70 degrees, 4.5 m behind and 2.2 m up
+  // from the cat ('normal'), or a cat's eye at 0.32 m ('low').
+  //
+  //   __shot(name)  frames SHOTS[name] (scripts/record-page.mjs --shots)
+  //   __tour(name)  'midway': 20 s up the midway from the gate, sunset into dusk
+  //   __frame()     one 1/30 s step of the tour, { done }
+  //   __info()      renderer.info.render { calls, triangles } of the last frame
+  import * as THREE from 'three';
+  import { buildEnvMap } from '/src/render/materials.js';
+  import { setTextureTier, setTextureAnisotropy } from '/src/render/textures.js';
+  import { createWind } from '/src/render/wind.js';
+  import { createSun, createFill, SUN_BIAS, assignShadowCasters } from '/src/render/rig.js';
+  import { createShadowFit } from '/src/render/shadowfit.js';
+  import { createGrass } from '/src/render/grass.js';
+  import { createClouds } from '/src/render/clouds.js';
+  import { createAmbient } from '/src/render/ambient.js';
+  import { createContactShadows } from '/src/render/contactshadows.js';
+  import { mergeStaticProps } from '/src/render/mergeprops.js';
+  import { LADDER } from '/src/render/quality.js';
+  import { skyBackground } from '/src/render/sky.js';
+  import { applyDusk, duskEnv, createLampPools, tintDuskLawn } from '/src/render/dusk.js';
+  import { createWeather } from '/src/weather.js';
+  import { createComposerRig } from '/src/game/composer.js';
+  import * as fair from '/src/world/fair.js';
+  import { createFairLive } from '/src/fairlive.js';
+  import { showAt } from '/src/fairfest.js';
+  import { createFairShow } from '/src/fairshow.js';
+  import * as kit from '/src/world/fairkit.js';
+  import { bunchPhase } from '/src/world/fairballoonsway.js';
+  const { FAIR_CLOCK } = kit;
+  import { bus } from '/src/events.js';
+  import { buildCat, CAT_LOOK_Y } from '/src/cat/model.js';
+  import { animateCat } from '/src/cat/animator.js';
+
+  const params = new URLSearchParams(location.search);
+  const MOOD = params.get('mood') || 'day';
+  const WX = params.get('wx') || ''; // beauty pass 6: rain | clearing | sunny | golden | night | wind | finale (pair with ?T=, ?mood=, ?ff=seconds of walk to run first)
+  const BEFORE = params.has('before'); // pass 3 switched off: no reaction, no kicked bits, steam or fireworks, no beat or breath
+  const W = window.innerWidth, H = window.innerHeight;
+  const renderer = new THREE.WebGLRenderer({ antialias: true, preserveDrawingBuffer: true });
+  renderer.setSize(W, H);
+  renderer.setPixelRatio(1);
+  renderer.shadowMap.enabled = true;
+  renderer.shadowMap.type = THREE.PCFShadowMap;
+  renderer.toneMapping = THREE.ACESFilmicToneMapping;
+  renderer.toneMappingExposure = 1.1;
+  setTextureAnisotropy(Math.min(4, renderer.capabilities.getMaxAnisotropy()));
+  document.body.appendChild(renderer.domElement);
+
+  const tier = LADDER[0];
+  setTextureTier(tier);
+  const scene = new THREE.Scene();
+  scene.environment = buildEnvMap(renderer);
+  scene.environmentIntensity = tier.envIntensity;
+  const sun = createSun();
+  scene.add(sun);
+  // beauty pass 4: ?season=spring|summer|autumn|winter paints the fair for that season (none: the date's own); older builds have no seasons
+  if (params.has('season')) kit.setFairSeason?.(params.get('season'));
+  const wind = createWind({ reducedMotion: true });
+  const area = fair.build(scene, { water: { quality: tier, reducedMotion: true }, wind });
+  const fill = createFill(area.groundBounce);
+  scene.add(fill);
+  createContactShadows(scene);
+  mergeStaticProps(scene);
+
+  // the clock: the rides stand where they are at T (seconds of the day)
+  let T0 = Number(params.get('T') ?? 43210.0);
+  if (params.has('show')) { const tz = -new Date().getTimezoneOffset() * 60; let n = Math.floor(Date.now() / 3600000) + 5; while (!showAt(n * 3600 - tz + 2, tz)) n++; T0 = n * 3600 - tz + Number(params.get('show') || 2.5); } // the display: a local hour that has one, `show` seconds in
+  let T = T0;
+  const camera = new THREE.PerspectiveCamera(70, W / H, 0.1, 300);
+  const cat = buildCat(params.get('breed') || 'tabby', {});
+  cat.position.set(fair.SPAWN.x, 0, fair.SPAWN.z);
+  scene.add(cat);
+  const player = { speed: 0, perchY: 0, halt() {}, setViewYaw() {} };
+  const session = { perched: null, idleTime: 0 };
+  let rideCam = null; // the camera fairlive steers, on a riding shot
+  let weatherRef = { condition: 'clear', rainbowVisible: false, isRaining: () => false };
+  // beauty pass 9: ?nofest switches the pass off (the "before"); ?date=2026-12-18T20:00 is the date the fair dresses for; ?holiday= is the game's own override; ?show=1 puts T at the start of a local hour that has the display
+  let FEST = params.has('nofest') ? false : { pick: params.get('pick') || 'auto' };
+  if (FEST && params.has('date')) { const d = new Date(params.get('date')); FEST = { ...FEST, date: () => d }; }
+  const live = createFairLive(scene, area, { fest: FEST, camera: { position: new THREE.Vector3(), lookAt() {} }, now: () => T, weather: { get condition() { return weatherRef.condition; }, get rainbowVisible() { return weatherRef.rainbowVisible; }, isRaining: () => weatherRef.isRaining?.() ?? false } });
+  const show = createFairShow(scene, area, { swept: live.sim.swept, strays: tier.strays, camera, seed: 'fair-pictures' });
+  live.attach(show);
+
+  // The light: the walk's weather (day, sunset) or its dusk look.
+  const rng = (() => { let s = 7; return () => ((s = (s * 16807) % 2147483647) / 2147483647); })();
+  let look = null;
+  let weather = null;
+  // walk.js's duskGround: the lawn, the paths and the horizon, darkened at dusk
+  const groundOf = () => scene.children.filter((c) => c.isMesh && (c.userData.ground || c.userData.duskTint || c.name === 'path' || c.name === 'horizonBand' || c.name === 'steppingStones'));
+  if (MOOD === 'dusk') {
+    look = applyDusk({ scene, sun, fill, areaData: area });
+    scene.environmentIntensity = duskEnv(scene.environmentIntensity, look);
+    fair.setFairGlow(area, 1);
+  } else {
+    weather = createWeather(scene, sun, WX === 'rain' || WX === 'clearing' ? 'rain' : MOOD === 'sunset' ? 'sunset' : 'clear', rng, WX !== 'rain' && WX !== 'clearing', undefined, { tier, fill, wet: groundOf().filter((c) => c.name === 'path' || c.userData.ground) });
+    weatherRef = weather;
+    fair.setFairGlow(area, MOOD === 'sunset' ? fair.SUNSET_GLOW : 0);
+  }
+  const shadows = createShadowFit(sun, camera, { radius: tier.shadowFitRadius, mapSize: tier.shadowMapSize });
+  sun.shadow.bias = SUN_BIAS;
+  assignShadowCasters(scene);
+  const grass = createGrass(scene, { areaId: 'fair', areaData: area, tier, camera });
+  if (MOOD === 'dusk') { tintDuskLawn({ ground: groundOf(), grass: grass.mesh?.material ?? null, look }); createLampPools(scene); }
+  const clouds = createClouds(scene, {
+    areaId: 'fair', tier, camera, dusk: MOOD === 'dusk', sunset: MOOD === 'sunset',
+    centre: { x: 0, z: 3 },
+  });
+  const ambient = createAmbient(scene, { areaId: 'fair', areaData: area, tier, camera, dusk: MOOD === 'dusk' });
+
+  const rig = createComposerRig(renderer, camera);
+  rig.ensure(tier.msaaSamples);
+  rig.attachScene(scene);
+  const frameSession = { useComposer: true, scene };
+  // walk.js's day grade (composer.js applyDayGrade): the weather's exposure
+  const BASE_EXPOSURE = renderer.toneMappingExposure;
+  renderer.toneMappingExposure = BASE_EXPOSURE * (weather?.exposureScale ?? 1);
+
+  let t = 0;
+  function step(dt) {
+    t += dt; T += dt;
+    live.update(dt, t, { cat, player, session });
+    animateCat(cat, session.perched ? (session.perched.pose ?? 'perch') : 'follow', t, player.speed, false);
+    ambient.update(t, 1);
+    weather?.update?.(dt, camera.position, camera);
+    if (BEFORE) {
+      FAIR_CLOCK.catOn.value = 0; FAIR_CLOCK.beat.value = 0; FAIR_CLOCK.breath.value = 0;
+      scene.traverse((o) => { if (o.isPoints && o.name.startsWith('fair:')) o.visible = false; });
+    }
+  }
+  function render() {
+    shadows.update();
+    grass.update(t, 1);
+    clouds.update(t);
+    rig.renderFrame(frameSession);
+  }
+  // what one plain frame costs (the shadow pass and the main pass, as
+  // verify-places.html's __info measures it; the bloom's own passes are not counted)
+  window.__info = () => {
+    shadows.update();
+    renderer.render(scene, camera);
+    const { calls, triangles } = renderer.info.render;
+    render();
+    return { calls, triangles };
+  };
+
+  // Put the cat at (x, z) facing `face` (a point she looks towards), and the
+  // camera where the game's would be: 'normal' 4.5 m behind her and 2.2 m up,
+  // 'low' at her own eye height just behind her, looking at `at`.
+  function frameCat(x, z, face, view = 'normal', at = null) {
+    session.perched = null;
+    const yaw = Math.atan2(-(face[0] - x), -(face[1] - z)); // her model faces -z
+    cat.position.set(x, 0, z);
+    cat.rotation.y = yaw;
+    const bx = Math.sin(yaw), bz = Math.cos(yaw); // behind her
+    if (view === 'low') {
+      cat.visible = false;
+      camera.position.set(x + bx * 0.4, 0.32, z + bz * 0.4);
+      camera.lookAt(at[0], at[1], at[2]);
+    } else {
+      cat.visible = true;
+      camera.position.set(x + bx * 4.5, 2.2, z + bz * 4.5);
+      camera.lookAt(x, CAT_LOOK_Y, z);
+    }
+  }
+  const A = { mgr: fair.MGR_AT, wheel: fair.FERRIS_AT, cups: fair.TEACUPS_AT, slide: fair.HELTER_AT };
+  // name -> () => frame it. Every shot runs the clock on 2 s first (the
+  // bunting, the cat's legs) from the same T0, so a shot is the same every run.
+  const SHOTS = {
+    card: () => { cat.visible = false; camera.fov = 55; camera.updateProjectionMatrix(); const c = fair.FAIR_REGISTRATION.view.split(',').map(Number); camera.position.set(c[0], c[1], c[2]); camera.lookAt(c[3], c[4], c[5]); },
+    entrance: () => frameCat(0, 47.8, [0, 30]),
+    'entrance-low': () => frameCat(1.2, 49, [0, 0], 'low', [0, 3.2, 40]),
+    'mgr-normal': () => frameCat(1.5, 9.6, [0, 0]),
+    'mgr-low': () => frameCat(2.2, 7.4, [0, 0], 'low', [0, 1.6, 0]),
+    'wheel-normal': () => frameCat(0.8, -19.5, [0, -30]),
+    'wheel-low': () => frameCat(0, -21.8, [0, -30], 'low', [0, 6.5, -30]),
+    'teacups-normal': () => frameCat(-18.5, 0.4, [-26, 2]),
+    'teacups-low': () => frameCat(-20.6, 2.4, [-26, 2], 'low', [-26, 0.9, 2]),
+    'slide-normal': () => frameCat(-27.4, -26.4, [-33, -33]),
+    'slide-low': () => frameCat(-29.2, -28.6, [-33, -33], 'low', [-33, 4.2, -33]),
+    'coaster-normal': () => frameCat(17.5, 1.5, [24, -2]),
+    'coaster-low': () => frameCat(30.5, 14, [36, 2], 'low', [33, 2.2, -6]),
+    midway: () => frameCat(0, 33, [0, 0]),
+    stalls: () => frameCat(-0.8, 30.5, [-5.7, 26]),
+    'stalls-east': () => frameCat(1.2, 21.5, [5.7, 16.5]),
+    edge: () => frameCat(-34, -12, [-50, -40]),
+    backdrop: () => frameCat(30, 30, [60, 50]),
+    overview: () => { cat.visible = false; camera.position.set(0, 26, 66); camera.lookAt(0, 0, 4); },
+    // the grounds' beauty round: the fair's lawn and sawdust, close and wide
+    'g-pole': () => frameCat(1.4, 36, [3, 30]),
+    'g-stallback': () => frameCat(-9, 30, [-6, 26]),
+    'g-field': () => frameCat(-20, -18, [-14, -26]),
+    'g-picnic': () => frameCat(-27, 24, [-32, 18]),
+    'g-wheel': () => frameCat(6, -22, [10, -26]),
+    'g-east': () => frameCat(14, 26, [18, 20]),
+    'ride-horse': () => { /* set up in __shot below */ },
+    // beauty pass 4: stories in the details, seasons, surprises (pair each with ?T= and ?mood=: see tools/verify/fair-beauty4.html)
+    'p4-booths': () => frameCat(-0.8, 31, [-5.7, 26]),
+    'p4-hoopla': () => frameCat(1.4, 30.5, [5.7, 34.5]),
+    'p4-midway': () => frameCat(0, 36, [0, 20]),
+    'p4-balloon': () => frameCat(1, 24, [0, -30]),
+    'p4-cannon': () => frameCat(1, -11, [0, -30]),
+    'p4-flock': () => frameCat(0, 21, [0, 0]),
+    'p4-lucky': () => frameCat(0.2, 28.5, [-1, 18]),
+    'p4-tubs': () => frameCat(-14, 33, [-16.4, 30]),
+    // beauty pass 5: living creatures and a world that agrees with itself (pair with ?T= and ?mood=: see tools/verify/fair-beauty5.html)
+    'p5-gate': () => frameCat(0, 43.5, [0, 30]), // arrival: walked in from the lane (RUNS)
+    'p5-birds': () => frameCat(0.3, 37.2, [3.4, 41.5]),
+    'p5-stray': () => frameCat(1.6, 12.5, [6.2, 5.2]),
+    'stray-play': () => frameCat(1.6, 12.5, [6.2, 5.2]), // the stray at the carousel at normal play distance
+    'stray-close': () => frameCat(3.9, 8.9, [6.2, 5.2]), // close, like the owner's screenshot
+    'p5-moths': () => frameCat(0.4, 36, [3.3, 34.5]),
+    'p5-bales': () => frameCat(-19.2, 36.2, [-20.4, 39.3]),
+    'p5-wheel': () => frameCat(0.5, -9, [0, -30]),
+    'p5-balloon': () => frameCat(1, 24, [0, -30]),
+    // beauty pass 6: weather and atmosphere as events (pair with ?wx= and ?T=: see tools/verify/fair-beauty6.html)
+    'p6-midway': () => frameCat(0, 36, [0, 20]),
+    'p6-wheel': () => frameCat(1, 14, [0, -30]),
+    'p6-bales': () => frameCat(-19.2, 36.2, [-20.4, 39.3]),
+    'p6-sky': () => frameCat(0.5, 24, [0, -30]),
+    'p6-plaza': () => frameCat(1.4, 17, [0, 0]),
+    // beauty pass 7: photogenic vistas at the play camera (?hold=seconds stands her still that long first: the golden moment is 3+ s)
+    'p7-at': () => { const q = (params.get('at') || '0,40,0,0').split(',').map(Number); frameCat(q[0], q[1], [q[2], q[3]]); },
+    'p7-gate': () => frameCat(0, 43, [0, -30]),
+    'p7-carousel': () => frameCat(1.5, 10.5, [0, 0]),
+    'p7-boat': () => frameCat(33, 46, [29, 38.5]),
+    'p7-booths': () => frameCat(-0.8, 31, [-5.7, 26]),
+    'p7-hay': () => frameCat(-18.2, 35.6, [-21.9, 40.1]),
+    // beauty pass 9: festive evenings, the season's goods, pass 8's cues, the display (pair with ?mood=dusk, ?date= or ?holiday=, ?react=)
+    'p9-calli': () => frameCat(2.6, 6.5, [0, 0]),
+    'p9-booth': () => frameCat(-3.4, 38.5, [-5.7, 40]),
+    'p9-lemon': () => frameCat(1.6, 25.2, [5.7, 26.5]),
+    'p9-lemon2': () => frameCat(2.6, 29.0, [5.7, 26.5]),
+    'p9-midway': () => frameCat(0, 38, [0, 20]),
+    'p9-bales': () => frameCat(-19.2, 36.2, [-20.4, 39.3]),
+    'p9-sky': () => { frameCat(0, 20, [0, -34]); camera.position.y += 1.5; camera.lookAt(0, 15, -30); },
+    'p9-spring': () => frameCat(-1.5, 36, [-5.7, 34]),
+    'p9-pumpkin': () => frameCat(-17.5, 38, [-20.4, 39.3]),
+    'p9-lemon3': () => frameCat(3.0, 22.0, [4.85, 26.8]),
+    'run-midway': () => frameCat(1.5, 30, [0, 20]),
+    'run-plaza': () => frameCat(-9, 12, [-3, 4]),
+    // the balloon bunches bob and sway (pair with ?hold=0|1|2 for t = 0, 1, 2 s and ?nosway for the "before")
+    'bal-gate': () => { cat.visible = false; camera.position.set(0, 3.4, fair.GATE_AT.z + 8.5); camera.lookAt(0, 4, fair.GATE_AT.z); },
+    'bal-gate-close': () => lookAtBunch(2, [-1.2, 0.2, 3.4]),
+    'bal-cart': () => lookAtBunch(23, [2.2, 0.3, 4.2]),
+    'bal-station': () => lookAtBunch(31, [-4.2, 0.4, 2.4]),
+  };
+  // the camera `off` metres from the middle of the balloons of the bunch with this salt
+  function lookAtBunch(salt, off) {
+    const m = scene.getObjectByName('fairBalloons'); const p = m.geometry.attributes.position; const a = m.geometry.attributes.fairBunch;
+    const ph = new Float32Array([bunchPhase(salt)])[0];
+    const c = new THREE.Vector3(); let n = 0;
+    for (let i = 0; i < p.count; i++) if (Math.abs(a.getY(i) - ph) < 1e-5) { c.x += p.getX(i); c.y += p.getY(i); c.z += p.getZ(i); n++; }
+    c.divideScalar(n); c.y -= 0.35;
+    cat.visible = false; camera.position.set(c.x + off[0], c.y + off[1], c.z + off[2]); camera.lookAt(c);
+  }
+  // "before": no vertex is on a bunch, so the shaders leave every balloon and string where it was baked
+  const noSway = () => { for (const nm of ['fairBalloons', 'fairBunting']) { const a = scene.getObjectByName(nm).geometry.attributes.fairBunch; for (let i = 0; i < a.count; i++) a.setX(i, 0); a.needsUpdate = true; } };
+  // beauty pass 3, mid-reaction: she runs (4.2 m/s) from a to b, the clock running, the camera behind her (the game's)
+  const RUNS = { 'run-midway': [[-1.2, 37], [0.4, 20]], 'run-plaza': [[-11, 15], [-4.5, 5]], 'p5-gate': [[0.2, 47.4], [0, 43.5], 3.0] };
+  function runShot(name) {
+    const [a, b, sp = 4.2] = RUNS[name];
+    const len = Math.hypot(b[0] - a[0], b[1] - a[1]);
+    const FR = Math.round((len / sp) * 30);
+    session.perched = null;
+    for (let i = 0; i <= FR; i++) {
+      const u = i / FR;
+      frameCat(a[0] + (b[0] - a[0]) * u, a[1] + (b[1] - a[1]) * u, b);
+      player.speed = sp;
+      step(1 / 30);
+    }
+    frameCat(b[0], b[1], [b[0] + (b[0] - a[0]), b[1] + (b[1] - a[1])]);
+    player.speed = 0;
+  }
+  window.__shot = (name) => {
+    const s = SHOTS[name];
+    if (!s) throw new Error(`no shot "${name}"; there are ${Object.keys(SHOTS).join(', ')}`);
+    camera.fov = 70; camera.updateProjectionMatrix();
+    if (params.has('nosway')) noSway();
+    T = T0; t = 0;
+    if (WX === 'clearing') for (let i = 0; i < 400 && !weather.rainbowVisible; i++) step(0.5);
+    if (WX === 'clearing') for (let i = 0; i < 20; i++) step(0.5); // ten seconds into the rainbow
+    const ff = Number(params.get('ff') || 0);
+    if (ff) for (let i = 0; i < ff * 4; i++) step(0.25);
+    if (RUNS[name]) {
+      for (let i = 0; i < 30; i++) step(1 / 30);
+      runShot(name);
+    } else if (name === 'ride-horse') {
+      // her on a horse, and the ride's own camera (fairlive's cameraFor) brought in over 3 s
+      const seat = live.sim.seats.find((q) => q.id === 'mgr-horse-2');
+      cat.visible = true;
+      session.perched = seat;
+      for (let i = 0; i < 90; i++) step(1 / 30);
+      // the ride's camera: from outside, level with the horses (fairlive WHEEL_CAM-like framing)
+      const r = Math.hypot(cat.position.x, cat.position.z) || 1;
+      const ox = cat.position.x / r, oz = cat.position.z / r;
+      camera.position.set(cat.position.x + ox * 3.4, cat.position.y + 1.1, cat.position.z + oz * 3.4);
+      camera.lookAt(cat.position.x, cat.position.y + CAT_LOOK_Y, cat.position.z);
+    } else {
+      s();
+      for (let i = 0; i < 60; i++) { step(1 / 30); }
+      // beauty pass 8: ?react=seconds: she calls and lands, then the fair is let answer for that long (none: as before the pass)
+      if (params.has('react')) {
+        bus.emit('tip:did', { id: 'call' }); bus.emit('pounce:land', {});
+        for (let i = 0; i < Number(params.get('react') || 0.5) * 30; i++) { s(); step(1 / 30); }
+      }
+      const hold = Number(params.get('hold') || 0);
+      if (hold) for (let i = 0; i < hold * 30; i++) { s(); step(1 / 30); }
+      s();
+    }
+    render();
+    if (params.has('stats')) console.error('stats', name, JSON.stringify(window.__stats()));
+    if (params.has('festlog')) { const f = scene.getObjectByName('fair:fest'); const a = f?.geometry.attributes; const rows = []; if (a) for (let i = 0; i < a.position.count; i++) if (a.position.array[i * 3 + 1] > -900) rows.push([i, ...[0, 1, 2].map((k) => +a.position.array[i * 3 + k].toFixed(2)), a.aKind.array[i], +a.aAlpha.array[i].toFixed(2), +a.aSize.array[i].toFixed(2)]); console.error('fest', name, f?.visible, JSON.stringify(rows)); }
+    const hud = document.getElementById('hud');
+    if (hud) hud.textContent = `${MOOD} · ${name}`;
+    return name;
+  };
+
+  // The film: 20 s from the gate up the midway, sunset into dusk. The sky,
+  // fog, sun and fill go from the sunset look to the dusk look; the bulbs come
+  // up from 6 s; the lamps' pools and the dusk swaps land at the half-way mark.
+  let tour = null;
+  const lerpHex = (a, b, k) => new THREE.Color(a).lerp(new THREE.Color(b), k);
+  window.__tour = (name) => {
+    if (name !== 'midway') throw new Error(`no tour "${name}"; there is midway`);
+    // read both looks once: sunset is what the page was built with (mood=sunset)
+    const from = {
+      top: 0xf0a060, horizon: 0xf8c890, fogNear: scene.fog.near, fogFar: scene.fog.far,
+      sun: sun.color.clone(), sunI: sun.intensity, fill: fill.color.clone(), fillG: fill.groundColor.clone(), fillI: fill.intensity,
+      env: scene.environmentIntensity,
+    };
+    const probe = { scene: new THREE.Scene(), sun: sun.clone(), fill: fill.clone() };
+    const L = applyDusk({ scene: probe.scene, sun: probe.sun, fill: probe.fill, areaData: area });
+    const to = {
+      top: area.skyDusk.top, horizon: area.skyDusk.horizon, fogNear: L.fogNear, fogFar: L.fogFar,
+      sun: probe.sun.color.clone(), sunI: probe.sun.intensity, fill: probe.fill.color.clone(), fillG: probe.fill.groundColor.clone(), fillI: probe.fill.intensity,
+      env: duskEnv(tier.envIntensity, L),
+    };
+    tour = { from, to, L, f: 0, swapped: false, sky: null };
+    T = T0; t = 0;
+    return name;
+  };
+  window.__frame = () => {
+    const dt = 1 / 30;
+    const DUR = 20;
+    const u = Math.min(1, tour.f / (DUR * 30));
+    const k = u * u * (3 - 2 * u);
+    const { from, to } = tour;
+    if (tour.f % 6 === 0) {
+      const old = scene.background;
+      scene.background = skyBackground(lerpHex(from.top, to.top, k).getHex(), lerpHex(from.horizon, to.horizon, k).getHex());
+      if (old && old !== tour.sky && old.dispose) old.dispose();
+    }
+    scene.fog.color.copy(lerpHex(from.horizon, to.horizon, k));
+    scene.fog.near = from.fogNear + (to.fogNear - from.fogNear) * k;
+    scene.fog.far = from.fogFar + (to.fogFar - from.fogFar) * k;
+    sun.color.copy(from.sun).lerp(to.sun, k);
+    sun.intensity = from.sunI + (to.sunI - from.sunI) * k;
+    fill.color.copy(from.fill).lerp(to.fill, k);
+    fill.groundColor.copy(from.fillG).lerp(to.fillG, k);
+    fill.intensity = from.fillI + (to.fillI - from.fillI) * k;
+    scene.environmentIntensity = from.env + (to.env - from.env) * k;
+    renderer.toneMappingExposure = BASE_EXPOSURE * ((weather?.exposureScale ?? 1) * (1 - k) + k);
+    fair.setFairGlow(area, Math.min(1, Math.max(0, (u - 0.3) / 0.5)));
+    if (!tour.swapped && u >= 0.6) {
+      // the dusk lawn and the lamps' pools land at the half-way mark
+      tour.swapped = true;
+      tintDuskLawn({ ground: groundOf(), grass: grass.mesh?.material ?? null, look: tour.L });
+      createLampPools(scene);
+    }
+    // her walk: from the gate to the plaza's rim, easing in and out
+    const z = 47.6 - (47.6 - 12.5) * (0.5 - 0.5 * Math.cos(Math.PI * u));
+    const x = 0.6 * Math.sin(u * 5.2);
+    const yaw = Math.atan2(-(0.6 * 5.2 * Math.cos(u * 5.2) / 35), 1);
+    session.perched = null;
+    cat.visible = true;
+    cat.position.set(x, 0, z);
+    cat.rotation.y = yaw;
+    player.speed = 1.8;
+    step(dt);
+    const bx = Math.sin(yaw), bz = Math.cos(yaw);
+    camera.position.set(x + bx * 4.5, 2.2, z + bz * 4.5);
+    camera.lookAt(x, CAT_LOOK_Y, z);
+    render();
+    tour.f++;
+    return { done: tour.f > DUR * 30 };
+  };
+
+  // what the whole frame costs and holds: triangles drawn, meshes, shadow casters, points
+  window.__stats = () => {
+    let meshes = 0, casters = 0, points = 0;
+    scene.traverse((o) => { if (o.isMesh) { meshes++; if (o.castShadow) casters++; } else if (o.isPoints) points++; });
+    const bits = scene.getObjectByName('fair:bits');
+    const live = bits ? Array.from(bits.geometry.attributes.position.array).filter((v, i) => i % 3 === 1 && v > -900).length : 0;
+    const lv = (n) => { const o = scene.getObjectByName(n); return o ? Array.from(o.geometry.attributes.position.array).filter((v, i) => i % 3 === 1 && v > -900).length : 0; };
+    const rb = scene.children.find((o) => o.isGroup && o.children[0]?.geometry?.type === 'TorusGeometry'); return { rb: rb ? [rb.position.x, rb.position.y, rb.position.z, rb.visible] : null, rain: weather?.condition, rv: weather?.rainbowVisible, ...window.__info(), meshes, casters, points, bitsLive: live, glowLive: lv('fair:glow'), skyLive: lv('fair:sky'), paperLive: lv('fair:paper'), fireLive: lv('fair:fire') };
+  };
+  window.__scene = scene;
+  window.__area = area;
+  if (params.has('bare')) document.getElementById('hud').remove();
+  window.__shot('card');
+  window.__ready = true;
+</script>

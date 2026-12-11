@@ -72,9 +72,9 @@ export function createControls(d) {
     // No mouse to click for pointer lock, so a pad resumes the way touch does.
     onResume: () => player.setTouchEngaged(true),
     toast: (m) => hud.toast(m),
-    onPadUse: (/** @type {number} */ i) => { if (tvHooks.padUse) tvHooks.padUse(i); else padHintsOn(i); tvOffer(); },
-    onPadConnect: (/** @type {number} */ i) => tvHooks.padConnect?.(i),
-    onPadDisconnect: (/** @type {number} */ i) => tvHooks.padDisconnect?.(i),
+    onPadUse: (/** @type {import('../types/padglue.js').PadInfo} */ i) => { if (tvHooks.padUse) tvHooks.padUse(i); else padHintsOn(i); tvOffer(); },
+    onPadConnect: (/** @type {import('../types/padglue.js').PadInfo} */ i) => tvHooks.padConnect?.(i),
+    onPadDisconnect: (/** @type {import('../types/padglue.js').PadInfo} */ i) => tvHooks.padDisconnect?.(i),
     onMenuButton: (/** @type {number} */ i) => getDenShop().padButton(i) || (tvHooks.button?.(i) ?? false),
     onLook: (/** @type {number} */ rad) => getHomebase().spinHero(rad),
   });

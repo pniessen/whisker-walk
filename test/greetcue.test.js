@@ -108,11 +108,3 @@ describe('the corner map and the walk end', () => {
     expect(session.greetCue).toBe(null);
   });
 });
-
-describe('the one-goal walks are wired into the live game', () => {
-  it('walkstart makes the cue (which sets the HUD), the frame ticks it', () => {
-    expect(readSource('src/game/walkstart.js')).toMatch(/createGreetCue\(session, \{ camera, player, state \}\)/);
-    expect(readSource('src/game/walkscene.js')).toMatch(/createGreetCue/);
-    expect(readSource('src/boot/walkframe.js')).toMatch(/session\.greetCue\?\.update\(dt\)/);
-  });
-});

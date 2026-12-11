@@ -28,6 +28,10 @@ const { GREENHOUSE_BOUNDS } = await import('../src/world/greenhouseplan.js');
 const { FAIR_BOUNDS } = await import('../src/world/fair.js');
 const { ROOFS_BOUNDS } = await import('../src/world/roofsplan.js');
 const { HOLLOW_BOUNDS } = await import('../src/world/hollowplan.js');
+const { LAKEFEN_BOUNDS } = await import('../src/world/lakefenplan.js');
+const { AURORA_BOUNDS } = await import('../src/world/auroraplan.js');
+const { VENICE_BOUNDS } = await import('../src/world/veniceplan.js');
+const { BONEBROOK_BOUNDS } = await import('../src/world/bonebrookplan.js');
 const { AREA_LOADERS } = await import('../src/world/areas.js');
 const WIDE_CORE = { minX: -50, maxX: 50, minZ: -50, maxZ: 50 };
 
@@ -161,7 +165,11 @@ describe('Winter Lights strings in every area', () => {
       greenhouse: GREENHOUSE_BOUNDS, fair: FAIR_BOUNDS, roofs: ROOFS_BOUNDS, den: { minX: -8, maxX: 8, minZ: -8, maxZ: 8 }, garden: { minX: -10, maxX: 10, minZ: -10, maxZ: 10 }, upstairs: { minX: -8, maxX: 8, minZ: -4, maxZ: 4 }, playroom: { minX: -6, maxX: 6, minZ: -6, maxZ: 6 }, woods: WIDE_CORE, river: WIDE_CORE };
     const sq = (h, d = h) => ({ minX: -h, maxX: h, minZ: -d, maxZ: d });
     Object.assign(bounds, {
+      aurora: AURORA_BOUNDS,
+      venice: VENICE_BOUNDS,
+      bonebrook: BONEBROOK_BOUNDS,
       skyreach: { minX: -17.5, maxX: 46.5, minZ: -14.5, maxZ: 14.5 },
+      lakefen: LAKEFEN_BOUNDS,
       hollow: HOLLOW_BOUNDS, moor: sq(50), pines: sq(50), gorge: sq(50), moon: sq(54, 50), reef: sq(48, 42),
       crystal: sq(36, 32), treehouse: sq(32), jungle: sq(44, 38),
     });
