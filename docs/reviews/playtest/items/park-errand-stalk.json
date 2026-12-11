@@ -131,6 +131,22 @@
    ],
    "pageErrors": [],
    "error": null
+  },
+  {
+   "n": 5,
+   "date": "2026-12-11",
+   "wish": "Stalk quietly",
+   "result": "stuck",
+   "stuck": [
+    0
+   ],
+   "why": "the player stopped after 34 actions",
+   "done": false,
+   "actions": 34,
+   "steps": [],
+   "barriers": [],
+   "pageErrors": [],
+   "error": null
   }
  ]
 }
