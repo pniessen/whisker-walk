@@ -164,6 +164,67 @@
    "barriers": [],
    "pageErrors": [],
    "error": null
+  },
+  {
+   "n": 4,
+   "date": "2026-12-11",
+   "wish": "the fallen parrot chick",
+   "result": "stuck",
+   "stuck": [
+    2
+   ],
+   "why": "",
+   "done": true,
+   "actions": 49,
+   "steps": [
+    {
+     "step": 0,
+     "kind": "find",
+     "result": "unaided",
+     "actions": 7
+    },
+    {
+     "step": 1,
+     "kind": "listen",
+     "result": "unaided",
+     "actions": 6
+    },
+    {
+     "step": 2,
+     "kind": "follow",
+     "result": "blocked",
+     "actions": 25
+    },
+    {
+     "step": 3,
+     "kind": "carry",
+     "result": "unaided",
+     "actions": 1
+    },
+    {
+     "step": 4,
+     "kind": "carry",
+     "result": "unaided",
+     "actions": 6
+    }
+   ],
+   "barriers": [
+    {
+     "step": 2,
+     "kind": "follow",
+     "meant": "Follow the chick to the log bridge.",
+     "think": "The chick must be between the last two looks, a bit right.",
+     "see": "Now the squeak is to my right.",
+     "screen": "WORDS ON THE SCREEN:\n- 505\n- The Jungle Lodge\n- A baby parrot fell from its nest, and the parrots are calling.\n- Follow the chick to the log bridge.\n- 👂\n- ○\n- ○\n- ○\n- ←↑↓→/WASD move · Space jump · E do it · V meow · C photo · Esc pause\n- 🦘\n- 🌊\n- 👃\n- 🐱\n\nSOUNDS SINCE YOUR LAST TURN:\n- (none)",
+     "tries": "turn right 70, press v, turn left 45, turn left 25, hold w 1.5, turn right 160, hold w 1.8, turn left 90, turn left 90, turn right 45",
+     "picture": "jungle-chick-step3-wish.jpg",
+     "gate": [],
+     "holding": null,
+     "otherJob": null
+    }
+   ],
+   "pageErrors": [],
+   "error": null
   }
  ]
 }

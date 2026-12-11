@@ -69,3 +69,30 @@ Player actions: 44.
 ### Barriers
 
 None.
+
+## Run 4, 2026-12-11: stuck
+
+Job watched: `jungle-chick`. Player: claude-sonnet-5-5 with only the screen, its words and sound captions. The job was finished (blocked steps were moved on by the judge).
+
+The player's wish: “the fallen parrot chick”.
+
+Player actions: 49. 
+
+### Steps
+
+| Step | What it asks | Result | Actions |
+|---|---|---|---|
+| 1 | Find the trouble: walk up to whoever needs help, so the job starts | done unaided | 7 |
+| 2 | Go to the one who is calling or showing something. Meant: “Follow the parrot to the fruit grove.” | done unaided | 6 |
+| 3 | Follow it to where it goes. Meant: “Follow the chick to the log bridge.” | **BLOCKED** | 25 |
+| 4 | Pick the thing up, or take it where it belongs. Meant: “Go to the chick and {act} to pick it up.” | done unaided | 1 |
+| 5 | Pick the thing up, or take it where it belongs. Meant: “Take the chick to the nest. {Act} to hop up.” | done unaided | 6 |
+
+### Barriers
+
+#### Barrier 1: step 3, Follow it to where it goes
+- The game means the child to think: “Follow the chick to the log bridge.”
+- The player believed: The chick must be between the last two looks, a bit right.
+- The player saw: Now the squeak is to my right.
+- Last tries: turn right 70, press v, turn left 45, turn left 25, hold w 1.5, turn right 160, hold w 1.8, turn left 90, turn left 90, turn right 45
+- Picture: ![barrier 1](../pictures/jungle-chick-step3-wish.jpg)
