@@ -1,0 +1,34 @@
+{
+ "id": "story-moon-relay",
+ "runs": [
+  {
+   "n": 1,
+   "date": "2026-12-11",
+   "result": "stuck",
+   "stuck": [
+    0
+   ],
+   "why": "",
+   "done": false,
+   "actions": 25,
+   "steps": [],
+   "barriers": [
+    {
+     "step": 0,
+     "kind": "find",
+     "meant": null,
+     "think": "Explore this way.",
+     "see": "New view to the left.",
+     "screen": "WORDS ON THE SCREEN:\n- 597\n- The Moon\n- ←↑↓→/WASD move · Space jump · E do it · V meow · C photo · Esc pause\n- 🦘\n- 🌊\n- 👃\n- 🐱\n- The base is awake! Look around the Moon.\n\nSOUNDS SINCE YOUR LAST TURN:\n- wind rushing past",
+     "tries": "press escape, turn right 100, hold a 0.8, press v, turn left 45, hold w 3, hold w 4, hold w+space 1.5, turn left 90, hold w 3",
+     "picture": "story-moon-relay-step1.jpg",
+     "gate": [],
+     "holding": null,
+     "otherJob": null
+    }
+   ],
+   "pageErrors": [],
+   "error": null
+  }
+ ]
+}
