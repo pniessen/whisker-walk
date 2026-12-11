@@ -90,6 +90,36 @@
    ],
    "pageErrors": [],
    "error": null
+  },
+  {
+   "n": 4,
+   "date": "2026-12-11",
+   "wish": "Stalk quietly",
+   "result": "stuck",
+   "stuck": [
+    0
+   ],
+   "why": "",
+   "done": false,
+   "actions": 60,
+   "steps": [],
+   "barriers": [
+    {
+     "step": 0,
+     "kind": "find",
+     "meant": null,
+     "think": "The card said Space can pounce.",
+     "see": "Close behind Anchovy.",
+     "screen": "WORDS ON THE SCREEN:\n- 636\n- Seaside\n- ✓ Spot 4 animals — 4/4\n- ○ Take 2 photos — 0/2\n- Press C. Point at an animal. Click.\n- ○ Sit in a box\n- ←↑↓→/WASD move · Space jump · E do it · V meow · C photo · Esc pause\n- 🦘\n- 🌊\n- 👃\n- 🐱\n\nSOUNDS SINCE YOUR LAST TURN:\n- a whoosh\n- a soft thud",
+     "tries": "press space, hold shift+a 2, click 626, turn left 90, hold w 3.5, hold w 3, turn right 35, hold shift+w 1.5, hold shift+w 1.5, press space",
+     "picture": "seaside-errand-stalk-step1-wish.jpg",
+     "gate": [],
+     "holding": null,
+     "otherJob": null
+    }
+   ],
+   "pageErrors": [],
+   "error": null
   }
  ]
 }

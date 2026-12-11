@@ -59,3 +59,26 @@ Player actions: 40.
 - Last tries: hold w 4, hold w 3, turn right 27, hold w 3, turn left 145, hold w 4, hold w 2.5, turn left 118, turn left 40, turn left 16
 - The judge could not move the game past this step.
 - Picture: ![barrier 1](../pictures/seaside-errand-stalk-step1.jpg)
+
+## Run 4, 2026-12-11: stuck
+
+Job watched: `seaside-errand-stalk`. Player: claude-sonnet-5-5 with only the screen, its words and sound captions. The job was NOT finished.
+
+The player's wish: “Stalk quietly”.
+
+Player actions: 60. 
+
+### Steps
+
+| Step | What it asks | Result | Actions |
+|---|---|---|---|
+| 1 | Find the trouble: walk up to whoever needs help, so the job starts | not finished when the session ended | 60 |
+
+### Barriers
+
+#### Barrier 1: step 1, Find the trouble: walk up to whoever needs help, so the job starts
+- The player believed: The card said Space can pounce.
+- The player saw: Close behind Anchovy.
+- Last tries: press space, hold shift+a 2, click 626, turn left 90, hold w 3.5, hold w 3, turn right 35, hold shift+w 1.5, hold shift+w 1.5, press space
+- The judge could not move the game past this step.
+- Picture: ![barrier 1](../pictures/seaside-errand-stalk-step1-wish.jpg)
