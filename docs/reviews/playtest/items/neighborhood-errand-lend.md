@@ -41,3 +41,24 @@ Player actions: 40.
 - Last tries: turn right 65, hold w+space 1, turn right 150, hold w 3, turn left 70, hold w 0.9, hold a 0.8, turn left 110, hold w 1.5, turn right 65
 - The judge could not move the game past this step.
 - Picture: ![barrier 1](../pictures/neighborhood-errand-lend-step1.jpg)
+
+## Run 3, 2026-12-11: stuck
+
+Job watched: `neighborhood-errand-lend`. Player: claude-sonnet-5-5 with only the screen, its words and sound captions. The job was NOT finished.
+
+Player actions: 40. 
+
+### Steps
+
+| Step | What it asks | Result | Actions |
+|---|---|---|---|
+| 1 | Find the trouble: walk up to whoever needs help, so the job starts | not finished when the session ended | 40 |
+
+### Barriers
+
+#### Barrier 1: step 1, Find the trouble: walk up to whoever needs help, so the job starts
+- The player believed: Sneak with Shift (creep) to the mud so the dog doesn't chase me.
+- The player saw: The dog went back to its red house. A muddy patch on the grass in front.
+- Last tries: hold w+a 0.5, hold d 0.4, press e, hold a 1, press e, turn left 165, hold w 2.5, hold w+a 1.8, wait 3, hold shift+w 1.5
+- The judge could not move the game past this step.
+- Picture: ![barrier 1](../pictures/neighborhood-errand-lend-step1.jpg)

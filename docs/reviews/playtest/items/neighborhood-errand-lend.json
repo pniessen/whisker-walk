@@ -58,6 +58,35 @@
    ],
    "pageErrors": [],
    "error": null
+  },
+  {
+   "n": 3,
+   "date": "2026-12-11",
+   "result": "stuck",
+   "stuck": [
+    0
+   ],
+   "why": "",
+   "done": false,
+   "actions": 40,
+   "steps": [],
+   "barriers": [
+    {
+     "step": 0,
+     "kind": "find",
+     "meant": null,
+     "think": "Sneak with Shift (creep) to the mud so the dog doesn't chase me.",
+     "see": "The dog went back to its red house. A muddy patch on the grass in front.",
+     "screen": "WORDS ON THE SCREEN:\n- 568\n- Peopleville\n- ○ Visit 2 special places — 1/2\n- Go to a ☆ on the map.\n- ○ Knock 3 things over — 0/3\n- ✓ Spot 4 animals — 4/4\n- ←↑↓→/WASD move · Space jump · E do it · V meow · C photo · Esc pause\n- 🦘\n- 🌊\n- 👃\n- 🐱\n\nSOUNDS SINCE YOUR LAST TURN:\n- (none)",
+     "tries": "hold w+a 0.5, hold d 0.4, press e, hold a 1, press e, turn left 165, hold w 2.5, hold w+a 1.8, wait 3, hold shift+w 1.5",
+     "picture": "neighborhood-errand-lend-step1.jpg",
+     "gate": [],
+     "holding": null,
+     "otherJob": null
+    }
+   ],
+   "pageErrors": [],
+   "error": null
   }
  ]
 }
