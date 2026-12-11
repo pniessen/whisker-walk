@@ -683,21 +683,18 @@
  ".skill-unlock": [
   "position: fixed;top: 18%;left: 50%;transform: translateX(-50%);z-index: 12;pointer-events: none;opacity: 1;transition: opacity 0.7s",
   "@media (min-width: 600px) and (min-height: 700px) and (orientation: portrait) | top: max(18%, 232px)",
-  "@media (max-width: 480px) | top: 26%;left: 4px;right: 4px;transform: none;display: flex;justify-content: center"
+  "@media (max-width: 480px) | left: 4px;right: 4px;transform: none;display: flex;justify-content: center"
  ],
  ".skill-unlock-inner": [
   "background: rgba(20, 26, 38, 0.92);border: 2px solid #f2c14e;border-radius: 14px;padding: 14px 26px;text-align: center;max-width: min(88vw, 420px);box-shadow: 0 0 28px rgba(242, 193, 78, 0.45);animation: skill-unlock-pop 0.45s ease-out",
   "@media (prefers-reduced-motion: reduce) | animation: none",
-  "@media (max-width: 480px) | padding: 2px 5px;border-width: 1px;border-radius: 10px;box-shadow: none;font-size: 14px;line-height: 1.15;max-width: 100%"
- ],
- ".skill-unlock-kicker, .skill-unlock-feat": [
-  "@media (max-width: 480px) | display: none"
+  "@media (max-width: 480px) | border-width: 1px;line-height: 1.15;max-width: 100%;font-size: 14px"
  ],
  ".skill-unlock-name .paw": [
   "@media (max-width: 480px) | font-size: 14px;line-height: 1;vertical-align: top"
  ],
  ".skill-unlock-name, .skill-unlock-effect": [
-  "@media (max-width: 480px) | display: inline;margin: 0;font-size: 14px"
+  "@media (max-width: 480px) | display: inline;font-size: 14px"
  ],
  ".summary-card": [
   "display: grid;place-items: center;align-content: center;gap: 14px;position: relative;height: 100%;background: rgba(20, 26, 38, 0.55);text-align: center",
@@ -946,6 +943,18 @@
  ],
  "body:not(.zoom-buttons) .chat-wheel": [
   "@media (pointer: coarse) | right: max(88px, calc(72px + env(safe-area-inset-right)))"
+ ],
+ "html:not(.phone) .skill-unlock": [
+  "@media (max-width: 480px) | top: 26%"
+ ],
+ "html:not(.phone) .skill-unlock-inner": [
+  "@media (max-width: 480px) | padding: 2px 5px;border-radius: 10px;box-shadow: none"
+ ],
+ "html:not(.phone) .skill-unlock-kicker, html:not(.phone) .skill-unlock-feat": [
+  "@media (max-width: 480px) | display: none"
+ ],
+ "html:not(.phone) .skill-unlock-name, html:not(.phone) .skill-unlock-effect": [
+  "@media (max-width: 480px) | margin: 0"
  ],
  "html:not(.tv) body.touch-mode .settings-section input[type=\"range\"]": [
   "height: 44px"
