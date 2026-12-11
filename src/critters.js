@@ -146,6 +146,9 @@ function buildPeopleVillager(g, def, kit, area) {
   g.userData.people = people;
 }
 
+let duckMaker = /** @type {((g: THREE.Group, def: object) => unknown) | null} */ (null);
+export const useDuckMaker = (/** @type {NonNullable<typeof duckMaker>} */ make) => { duckMaker = make; };
+
 // The walk's rounded animals (src/crittermodels.js) ride in its lazy chunk, which hands them over here and so replaces
 // the plain shapes below for those kinds (a Node test that never loads the chunk still gets the plain ones).
 /** @type {Record<string, (g: THREE.Group) => void>} */ let models = {};
@@ -261,12 +264,7 @@ export function buildCritter(type, def = {}, kit = null, area = null) {
       g.add(glow);
     }
   } else if (type === 'duck') {
-    const body = new THREE.Mesh(new THREE.SphereGeometry(0.16, 6, 6), mat(0x6a9a4a));
-    body.position.y = 0.1;
-    g.add(body);
-    const head = new THREE.Mesh(new THREE.SphereGeometry(0.09, 6, 6), mat(0x3a7a3a));
-    head.position.set(0, 0.28, -0.1);
-    g.add(head);
+    g.userData.decalRadius = 0.2592; duckMaker?.(g, def); // the duck model (duckmodel.js) comes with the walk; its ground shadow stays the size it always was
   } else if (type === 'crab') {
     const body = box(0.2, 0.08, 0.14, 0xe06848);
     body.position.y = 0.06;

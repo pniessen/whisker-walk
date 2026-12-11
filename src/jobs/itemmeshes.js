@@ -4,7 +4,7 @@
 // string the carry prompts say ("E — pick up the sardine"). kinds = recipe.js's ITEM_KINDS. Each mesh is low-poly (300 triangles at most; the
 // kitten is a whole small cat), lit like the world (the walk's litMaterial; flat normals) and casts no shadow. Only the three.js members walk.js hands the chunk are used.
 // =============================================================================
-import { THREE, buildCat, litMaterial, phrase } from './tools.js';
+import { THREE, buildCat, buildCritter, litMaterial, phrase } from './tools.js';
 /** @typedef {import('../types/jobs.js').JobNode} JobNode */
 
 // One literal phrase() call per id (the phrase-table guard reads them); the lines live in jobwords.js.
@@ -102,6 +102,28 @@ export function prismGeo(/** @type {number} */ sides, /** @type {number} */ r, /
   return geometry(pos, index);
 }
 
+// An egg standing on end, `r` at its widest and 2 * `half` tall: h runs -1 (the blunt bottom) to 1 (the narrow top). Smooth-shaded.
+const eggRadius = (/** @type {number} */ r, /** @type {number} */ h) => r * Math.sqrt(Math.max(0, 1 - h * h)) * (1 - 0.14 * h);
+function eggGeo(/** @type {number} */ r, /** @type {number} */ half, sides = 14, rings = 10) {
+  const pos = [], index = [];
+  for (let j = 0; j <= rings; j++) {
+    const h = -Math.cos((j / rings) * Math.PI);
+    for (let i = 0; i < sides; i++) { const a = (i / sides) * Math.PI * 2; pos.push(Math.cos(a) * eggRadius(r, h), h * half, Math.sin(a) * eggRadius(r, h)); }
+  }
+  for (let j = 0; j < rings; j++) {
+    for (let i = 0; i < sides; i++) {
+      const a = j * sides + i, b = j * sides + ((i + 1) % sides), c = a + sides, d = b + sides;
+      if (j) index.push(a, d, b);
+      if (j < rings - 1) index.push(a, c, d);
+    }
+  }
+  const g = new THREE.BufferGeometry();
+  g.setAttribute('position', new THREE.BufferAttribute(new Float32Array(pos), 3));
+  g.setIndex(index);
+  g.computeVertexNormals();
+  return g;
+}
+
 function part(/** @type {Group} */ group, /** @type {import('three').BufferGeometry} */ geo, /** @type {number} */ color, /** @type {{ at?: [number, number, number], rot?: [number, number, number], opacity?: number }} */ { at = [0, 0, 0], rot = [0, 0, 0], opacity = 1 } = {}) {
   const mat = litMaterial(color, opacity < 1 ? { transparent: true, opacity } : {});
   const m = new THREE.Mesh(geo, mat);
@@ -154,7 +176,14 @@ const BUILDERS = {
     fluffyBird(g, { body: 0xfff1a6, wing: 0xf2d98a, beak: 0xf08a24, bill: 'point' });
   },
   duckling(/** @type {Group} */ g) {
-    fluffyBird(g, { body: 0xffd83a, wing: 0xf2c52e, beak: 0xff8c1a, bill: 'flat', billSize: [0.045, 0.01, 0.04] });
+    const duck = /** @type {Group} */ (buildCritter('duck', { duck: 'duckling' })); // the game's duck as a chick of itself (src/duckmodel.js)
+    duck.scale.setScalar(0.55);
+    duck.translateY(-0.1); // its middle at the origin (an offset inside the item's own group, not a height over the ground)
+    for (const m of /** @type {import('three').Mesh[]} */ (duck.children)) { m.castShadow = false; m.userData.noCast = true; }
+    const turn = new THREE.Group(); // the items' creatures face +x
+    turn.rotation.y = -Math.PI / 2;
+    turn.add(duck);
+    g.add(turn);
   },
   parrotchick(/** @type {Group} */ g) {
     fluffyBird(g, { body: 0x3bbf4a, wing: 0x2a9a3a, beak: 0xe0443a, bill: 'point', crest: 0xe0443a, size: 3.6 }); // bigger than a chick (about 0.45 m): the jungle's baby parrot is a hopping character a child must spot across the grove
@@ -202,14 +231,17 @@ const BUILDERS = {
     part(g, prismGeo(12, 0.04, 0.04), 0xf0d27a, { at: [0, 0.025, 0] }); // crown, sitting on the brim
     part(g, prismGeo(12, 0.042, 0.014), 0xd23c3c, { at: [0, 0.012, 0] }); // red band
   },
+  // One smooth, small, pale egg, wider at the bottom, with faint speckles. In her mouth it stays small (userData.carrySpan, carryfit.js).
   egg(/** @type {Group} */ g) {
-    g.scale.setScalar(2.6); // (a child must spot it bobbing on the water)
-    part(g, prismGeo(10, 0.04, 0.05), 0xf3e3c3, { at: [0, -0.02, 0] }); // wide low part, y -0.045..0.005
-    part(g, prismGeo(10, 0.03, 0.05), 0xf3e3c3, { at: [0, 0.025, 0] }); // narrow high part, y 0..0.05
-    for (const [y, a] of [[-0.03, 0.4], [-0.015, 2.2], [0.0, 4.0], [0.02, 1.0], [0.035, 3.3], [-0.005, 5.3]]) {
-      const r = (y <= 0 ? 0.04 : 0.03) * 0.9; // the shell's radius at that height, just inside it so the speckle sits on it
-      part(g, boxGeo(0.008, 0.008, 0.008), 0x8a5a3a, { at: [Math.cos(a) * r, y, Math.sin(a) * r] });
+    g.userData.carrySpan = 0.2;
+    part(g, eggGeo(0.056, 0.075), 0xeee0bd);
+    const spots = /** @type {number[]} */ ([]);
+    for (let i = 0; i < 16; i++) { // each speckle a tiny flat triangle lying on the shell
+      const h = -0.8 + (i % 8) * 0.22 + (i % 3) * 0.02, a = i * 2.4, s = 0.006;
+      const at = (/** @type {number} */ side, /** @type {number} */ up) => { const k = h + up / 0.075, r = eggRadius(0.056, k) + 0.0007, b = a + side / r; return [Math.cos(b) * r, k * 0.075, Math.sin(b) * r]; };
+      spots.push(...at(0, s * 0.8), ...at(s * 0.8, -s * 0.5), ...at(-s * 0.8, -s * 0.5));
     }
+    part(g, geometry(spots, spots.filter((_, i) => i % 3 === 0).map((_, i) => i)), 0xb79b72);
   },
   gingerbread(/** @type {Group} */ g) {
     g.scale.setScalar(2.1); // (a child must spot it on the snow)

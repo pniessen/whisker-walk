@@ -1,0 +1,100 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<title>The duck and the egg, from every side</title>
+<!-- The game's duck (src/duckmodel.js) and egg (jobs/itemmeshes.js) from the front, side and behind in the game's lighting, beside what they were, with a cat for scale.
+       npx vite --port 5471 --strictPort
+       node scripts/record-page.mjs --url http://localhost:5471/tools/verify/duck-sheet.html --out tools/verify/duck-pics --size 1280x720 --shots before-ducks,after-ducks,quack,egg,carry-before,carry-after -->
+<style>html,body{margin:0;height:100%;background:#bfd8ff;overflow:hidden;font:700 20px system-ui}#gl{position:fixed;inset:0;width:100vw;height:100vh}#t{position:fixed;left:16px;top:10px;color:#123}</style>
+</head>
+<body>
+<div id="t"></div>
+<script type="module">
+  import * as THREE from 'three';
+  import { buildCat } from '/src/cat/model.js';
+  import { animateCat } from '/src/cat/animator.js';
+  import { aimHead } from '/src/cat/headaim.js';
+  import { createSun, createFill, DEFAULT_GROUND_BOUNCE } from '/src/render/rig.js';
+  import { buildEnvMap, litMaterial } from '/src/render/materials.js';
+  import { phrase, addPhrases } from '/src/clanphrases.js';
+  import { buildCritter } from '/src/critters.js';
+  import '/src/duckmodel.js';
+  import '/src/carryfit.js';
+  import { placeInMouth } from '/src/carrylook.js';
+  import { useJobTools } from '/src/jobs/tools.js';
+
+  useJobTools({ THREE, phrase, addPhrases, buildCat, animateCat, aimHead, buildCritter, litMaterial, recordJobDone: () => ({ first: false }) });
+  const { buildItemMesh } = await import('/src/jobs/itemmeshes.js');
+
+  const canvas = document.createElement('canvas'); canvas.id = 'gl'; document.body.appendChild(canvas);
+  const renderer = new THREE.WebGLRenderer({ canvas, antialias: true, preserveDrawingBuffer: true });
+  renderer.setPixelRatio(1);
+  renderer.outputColorSpace = THREE.SRGBColorSpace;
+  renderer.toneMapping = THREE.ACESFilmicToneMapping;
+  renderer.toneMappingExposure = 1.1;
+  renderer.setSize(innerWidth, innerHeight, false);
+
+  function stage() {
+    const scene = new THREE.Scene();
+    scene.background = new THREE.Color(0xbfd8ff);
+    scene.environment = buildEnvMap(renderer);
+    scene.environmentIntensity = 0.4;
+    scene.add(createSun(), createFill(DEFAULT_GROUND_BOUNCE));
+    const ground = new THREE.Mesh(new THREE.PlaneGeometry(40, 40), litMaterial(0x6a9a4a));
+    ground.rotation.x = -Math.PI / 2; scene.add(ground);
+    return scene;
+  }
+  const box = (w, h, d, c, x, y, z) => { const m = new THREE.Mesh(new THREE.BoxGeometry(w, h, d), litMaterial(c)); m.position.set(x, y, z); return m; };
+  // what the pines duck was: two balls (the critter) with a box bill and a box on the chest
+  function oldDuck() {
+    const g = new THREE.Group();
+    for (const [r, c, y, z] of [[0.16, 0x6a9a4a, 0.1, 0], [0.09, 0x3a7a3a, 0.28, -0.1]]) { const m = new THREE.Mesh(new THREE.SphereGeometry(r, 6, 6), litMaterial(c)); m.position.set(0, y, z); g.add(m); }
+    g.add(box(0.07, 0.035, 0.1, 0xf08a1c, 0, 0.27, -0.2), box(0.14, 0.1, 0.1, 0xf2ecd8, 0, 0.1, -0.12));
+    return g;
+  }
+  // what the egg was: two prisms and brown cubes
+  function oldEgg() {
+    const g = new THREE.Group();
+    for (const [r, y] of [[0.04, -0.02], [0.03, 0.025]]) { const m = new THREE.Mesh(new THREE.CylinderGeometry(r, r, 0.05, 10), litMaterial(0xf3e3c3, { flatShading: true })); m.position.y = y; g.add(m); }
+    for (const [y, a] of [[-0.03, 0.4], [-0.015, 2.2], [0.0, 4.0], [0.02, 1.0], [0.035, 3.3], [-0.005, 5.3]]) { const r = (y <= 0 ? 0.04 : 0.03) * 0.9; g.add(box(0.008, 0.008, 0.008, 0x8a5a3a, Math.cos(a) * r, y, Math.sin(a) * r)); }
+    g.scale.setScalar(2.6);
+    return g;
+  }
+  const duck = (kind, parts) => buildCritter('duck', { duck: kind, parts });
+  // yaw: the models face -z; the camera looks along -z
+  const VIEWS = [['front', Math.PI], ['side', -Math.PI / 2], ['behind', 0], ['three-quarter', Math.PI * 0.75]];
+  const cam = new THREE.PerspectiveCamera(24, innerWidth / innerHeight, 0.05, 80);
+  const place = (scene, o, x, z, yaw, s = 1) => { o.position.set(x, o.position.y, z); o.rotation.y = yaw; if (s !== 1) o.scale.multiplyScalar(s); scene.add(o); };
+  const draw = (scene, from, at, title) => { cam.position.set(...from); cam.lookAt(...at); document.getElementById('t').textContent = title; renderer.render(scene, cam); };
+
+  function grid(rows, title) {
+    const scene = stage();
+    rows.forEach((make, r) => VIEWS.forEach(([, yaw], i) => place(scene, make(), (i - 1.5) * 0.75, -r * 0.75 + 0.5, yaw)));
+    draw(scene, [0, 2.1, 4.6], [0, 0.1, -0.2], title + '   (front, side, behind, three-quarter)');
+  }
+  function mouth(egg) {
+    const scene = stage();
+    const out = [];
+    [[-1.3, Math.PI], [0, -Math.PI / 2], [1.3, 0]].forEach(([x, yaw]) => {
+      const cat = buildCat('tabby'); cat.position.set(x, 0, 0); cat.rotation.y = yaw; scene.add(cat);
+      animateCat(cat, 'follow', 1.3, 0);
+      const m = egg(); scene.add(m); out.push([m, cat]);
+    });
+    scene.updateMatrixWorld(true);
+    for (const [m, cat] of out) placeInMouth(m, cat);
+    return scene;
+  }
+  const SHOTS = {
+    'before-ducks': () => grid([oldDuck], 'Before'),
+    'after-ducks': () => grid([() => duck('drake'), () => duck('hen'), () => duck('duckling')], 'After: drake, hen, duckling'),
+    quack: () => { const scene = stage(); [Math.PI, -Math.PI / 2, Math.PI * 0.75].forEach((yaw, i) => { const d = duck(i ? 'drake' : 'hen', true); d.userData.duck(0.13, 1, 0.5, false); place(scene, d, (i - 1) * 0.75, 0, yaw); }); draw(scene, [0, 1, 3], [0, 0.2, 0], 'Quack: bill open, head up, strokes by the bill (waddling)'); },
+    egg: () => { const scene = stage(); const a = oldEgg(); a.position.y = 0.12; place(scene, a, -0.4, 0, 0); const b = buildItemMesh('egg'); b.position.y = 0.075; place(scene, b, 0, 0, 0); const cat = buildCat('tabby'); animateCat(cat, 'follow', 1.3, 0); place(scene, cat, 0.55, 0, -Math.PI / 2); draw(scene, [0, 0.8, 2.6], [0.05, 0.18, 0], 'Egg on the ground: before (left), after (middle), a cat for scale'); },
+    'carry-before': () => draw(mouth(oldEgg), [0, 2.1, 7], [0, 0.35, 0], 'Egg in the mouth, before: front, side, behind'),
+    'carry-after': () => draw(mouth(() => buildItemMesh("egg")), [0, 2.1, 7], [0, 0.35, 0], 'Egg in the mouth, after: front, side, behind'),
+  };
+  window.__shot = async (name) => { SHOTS[name](); return name; };
+  window.__ready = true;
+</script>
+</body>
+</html>

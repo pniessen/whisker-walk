@@ -8,6 +8,7 @@ import {
 import { createPeopleKit, personFor, spotKind } from '../src/people/index.js';
 import { critterLabel } from '../src/game/labels.js';
 import { mulberry32 } from '../src/rng.js';
+import { useDuckMaker } from '../src/critters.js';
 import { gorgeGround, SHOULDER, CLIFFTOP } from '../src/world/gorgeshape.js';
 import { FLAT_GROUND } from '../src/ground.js';
 import { propsFor } from '../src/propsets.js';
@@ -521,6 +522,9 @@ describe('createCritters — prey that evades (v21 3b Task 13)', () => {
       { type: 'duck', x: -6, z: -6 }, { type: 'crab', x: 3, z: 5 },
       { type: 'mouse', x: 0, z: 2 },
     ];
+    // the fingerprint was recorded with a duck of two balls: three.js draws each new object's id from Math.random (seeded here), so a duck
+    // made of anything else moves every later phase. This test is about movement, so it builds that same two-ball duck.
+    useDuckMaker((g) => { for (const r of [0.16, 0.09]) g.add(new THREE.Mesh(new THREE.SphereGeometry(r, 6, 6), new THREE.MeshStandardMaterial())); });
     const real = Math.random;
     Math.random = mulberry32(99);
     let c;
@@ -528,6 +532,7 @@ describe('createCritters — prey that evades (v21 3b Task 13)', () => {
       c = createCritters(scene, spawns, { rng: mulberry32(5), hides: [{ x: 0, z: 4 }], onHide() {} });
     } finally {
       Math.random = real;
+      useDuckMaker(null);
     }
     const path = (i) => V(-8 + i * 0.05, Math.sin(i / 30) * 2);
     const out = [];
@@ -576,6 +581,7 @@ describe('createCritters — prey that evades (v21 3b Task 13)', () => {
       run(c, 1, V(0, 0));
     } finally {
       Math.random = real;
+      useDuckMaker(null);
     }
     expect(byType(c, 'mouse').hidden).toBe(true);
     expect(byType(c, 'rat').hidden).toBe(true);
@@ -994,6 +1000,7 @@ describe('createCritters — the mountain goat (Gorge G9)', () => {
       for (const day of days) expect(goatToday(day)).toBe(goatToday(day));
     } finally {
       Math.random = real;
+      useDuckMaker(null);
     }
     expect(rolls).toBe(0);
     expect(on.length / 365).toBeGreaterThanOrEqual(0.3);
