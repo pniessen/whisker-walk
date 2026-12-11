@@ -245,6 +245,61 @@
    ],
    "pageErrors": [],
    "error": null
+  },
+  {
+   "n": 5,
+   "date": "2026-12-11",
+   "wish": "the bouncing moonling",
+   "result": "stuck",
+   "stuck": [
+    2
+   ],
+   "why": "",
+   "done": true,
+   "actions": 74,
+   "steps": [
+    {
+     "step": 0,
+     "kind": "find",
+     "result": "confused",
+     "actions": 34
+    },
+    {
+     "step": 1,
+     "kind": "listen",
+     "result": "unaided",
+     "actions": 0
+    },
+    {
+     "step": 2,
+     "kind": "reach",
+     "result": "blocked",
+     "actions": 25
+    },
+    {
+     "step": 3,
+     "kind": "lead",
+     "result": "confused",
+     "actions": 14
+    }
+   ],
+   "barriers": [
+    {
+     "step": 2,
+     "kind": "reach",
+     "meant": "Go up the rock pillars. {Act} to hop up.",
+     "think": "Hop up with E from the ground, then jump toward the taller ones.",
+     "see": "On the ground beside the pillars; they get taller going away from me.",
+     "screen": "WORDS ON THE SCREEN:\n- 527\n- The Moon\n- A little moonling bounced away, and its mum is calling from the crater.\n- Go up the rock pillars. Press E to hop up.\n- 👂\n- ○\n- ○\n- ←↑↓→/WASD move · Space jump · E do it · V meow · C photo · Esc pause\n- 🦘\n- 🌊\n- 👃\n- 🐱\n\nSOUNDS SINCE YOUR LAST TURN:\n- a cat meows\n- a soft thud",
+     "tries": "press e, hold w+space 0.5, hold w+space 0.5, hold w+space 0.5, hold w+space 0.5, press e, turn left 12, hold w+space 0.6, turn left 180, press e",
+     "picture": "moon-moonling-step3-wish.jpg",
+     "gate": [],
+     "holding": null,
+     "otherJob": null
+    }
+   ],
+   "pageErrors": [],
+   "error": null
   }
  ]
 }

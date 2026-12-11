@@ -107,3 +107,29 @@ Player actions: 111.
 - The player saw: Near the rocket.
 - Last tries: turn right 45, hold w 3, turn left 110, hold w 3, turn left 100, hold w 4, hold w 4, hold w 4, hold w 3.5, turn right 90
 - Picture: ![barrier 1](../pictures/moon-moonling-step1-wish.jpg)
+
+## Run 5, 2026-12-11: stuck
+
+Job watched: `moon-moonling`. Player: claude-sonnet-5-5 with only the screen, its words and sound captions. The job was finished (blocked steps were moved on by the judge).
+
+The player's wish: “the bouncing moonling”.
+
+Player actions: 74. 
+
+### Steps
+
+| Step | What it asks | Result | Actions |
+|---|---|---|---|
+| 1 | Find the trouble: walk up to whoever needs help, so the job starts | done after confusion | 34 |
+| 2 | Go to the one who is calling or showing something. Meant: “Go to the crater where Pip shines his light.” | done unaided | skipped over |
+| 3 | Get up to it. Meant: “Go up the rock pillars. {Act} to hop up.” | **BLOCKED** | 25 |
+| 4 | lead. Meant: “Walk slowly to the crater. The little one follows.” | done after confusion | 14 |
+
+### Barriers
+
+#### Barrier 1: step 3, Get up to it
+- The game means the child to think: “Go up the rock pillars. {Act} to hop up.”
+- The player believed: Hop up with E from the ground, then jump toward the taller ones.
+- The player saw: On the ground beside the pillars; they get taller going away from me.
+- Last tries: press e, hold w+space 0.5, hold w+space 0.5, hold w+space 0.5, hold w+space 0.5, press e, turn left 12, hold w+space 0.6, turn left 180, press e
+- Picture: ![barrier 1](../pictures/moon-moonling-step3-wish.jpg)
