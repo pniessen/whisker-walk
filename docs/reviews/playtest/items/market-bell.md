@@ -20,3 +20,24 @@ Player actions: 40.
 - Last tries: hold w 1.5, hold w+a 0.6, hold w+d 0.6, click Wear it, hold a 0.8, hold s+a 0.6, hold s 0.7, hold a 0.5, press v, turn left 45
 - The judge could not move the game past this step.
 - Picture: ![barrier 1](../pictures/market-bell-step1.jpg)
+
+## Run 2, 2026-12-11: stuck
+
+Job watched: `market-bell`. Player: claude-sonnet-5-5 with only the screen, its words and sound captions. The job was NOT finished.
+
+Player actions: 40. 
+
+### Steps
+
+| Step | What it asks | Result | Actions |
+|---|---|---|---|
+| 1 | Find the trouble: walk up to whoever needs help, so the job starts | not finished when the session ended | 40 |
+
+### Barriers
+
+#### Barrier 1: step 1, Find the trouble: walk up to whoever needs help, so the job starts
+- The player believed: Creep a tiny bit to it.
+- The player saw: The fish box is just ahead and a bit left. No "Oi" right now.
+- Last tries: hold s+d 0.9, press e, hold w 0.4, wait 4, hold w 0.2, hold s 0.6, wait 2, hold shift+w 1.8, wait 4, hold shift+w+a 0.8
+- The judge could not move the game past this step.
+- Picture: ![barrier 1](../pictures/market-bell-step1.jpg)

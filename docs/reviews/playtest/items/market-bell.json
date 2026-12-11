@@ -29,6 +29,35 @@
    ],
    "pageErrors": [],
    "error": null
+  },
+  {
+   "n": 2,
+   "date": "2026-12-11",
+   "result": "stuck",
+   "stuck": [
+    0
+   ],
+   "why": "",
+   "done": false,
+   "actions": 40,
+   "steps": [],
+   "barriers": [
+    {
+     "step": 0,
+     "kind": "find",
+     "meant": null,
+     "think": "Creep a tiny bit to it.",
+     "see": "The fish box is just ahead and a bit left. No \"Oi\" right now.",
+     "screen": "WORDS ON THE SCREEN:\n- 633\n- The Market Square\n- ○ Take 2 photos — 0/2\n- Press C. Point at an animal. Click.\n- ○ Pounce on 2 animals — 0/2\n- ✓ Say hello to 3 cats — 3/3\n- E — grab the fish head\n- ←↑↓→/WASD move · Space jump · E do it · V meow · C photo · Esc pause\n- 🦘\n- 🌊\n- 👃\n- 🐱\n\nSOUNDS SINCE YOUR LAST TURN:\n- (none)",
+     "tries": "hold s+d 0.9, press e, hold w 0.4, wait 4, hold w 0.2, hold s 0.6, wait 2, hold shift+w 1.8, wait 4, hold shift+w+a 0.8",
+     "picture": "market-bell-step1.jpg",
+     "gate": [],
+     "holding": null,
+     "otherJob": null
+    }
+   ],
+   "pageErrors": [],
+   "error": null
   }
  ]
 }
