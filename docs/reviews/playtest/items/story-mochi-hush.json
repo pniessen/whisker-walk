@@ -145,6 +145,43 @@
    ],
    "pageErrors": [],
    "error": null
+  },
+  {
+   "n": 5,
+   "date": "2026-12-11",
+   "wish": "Mochi wants to explore",
+   "result": "stuck",
+   "stuck": [
+    1
+   ],
+   "why": "",
+   "done": false,
+   "actions": 27,
+   "steps": [
+    {
+     "step": 0,
+     "kind": "find",
+     "result": "unaided",
+     "actions": 2
+    }
+   ],
+   "barriers": [
+    {
+     "step": 1,
+     "kind": "story",
+     "meant": null,
+     "think": "Maybe the menu is slow.",
+     "see": "Nothing changed after Esc.",
+     "screen": "WORDS ON THE SCREEN:\n- 565\n- City Park\n- ○ Knock 3 things over — 0/3\n- Walk up to a pot or a bin. Press E.\n- ○ Sit in a box\n- ○ Take 2 photos — 0/2\n- ←↑↓→/WASD move · Space jump · E do it · V meow · C photo · Esc pause\n- 🦘\n- 🌊\n- 👃\n- 🐱\n\nSOUNDS SINCE YOUR LAST TURN:\n- (none)",
+     "tries": "turn left 180, hold w+d 1.5, hold d 1, hold d 0.7, hold w 4, hold w 4, hold w 2.5, hold w 3, press escape, wait 2",
+     "picture": "story-mochi-hush-step2-wish.jpg",
+     "gate": [],
+     "holding": null,
+     "otherJob": null
+    }
+   ],
+   "pageErrors": [],
+   "error": null
   }
  ]
 }

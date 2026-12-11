@@ -89,3 +89,27 @@ Player actions: 28.
 - Last tries: wait 3, turn left 150, hold up 1.2, hold right 0.8, turn right 35, hold up 1, turn right 30, hold up 0.8, hold up 1.8, turn right 150
 - The judge could not move the game past this step.
 - Picture: ![barrier 1](../pictures/story-mochi-hush-step2-wish.jpg)
+
+## Run 5, 2026-12-11: stuck
+
+Job watched: `story-mochi-hush`. Player: claude-sonnet-5-5 with only the screen, its words and sound captions. The job was NOT finished.
+
+The player's wish: “Mochi wants to explore”.
+
+Player actions: 27. 
+
+### Steps
+
+| Step | What it asks | Result | Actions |
+|---|---|---|---|
+| 1 | Find the trouble: walk up to whoever needs help, so the job starts | done unaided | 2 |
+| 2 | The story's next step | not finished when the session ended | 25 |
+
+### Barriers
+
+#### Barrier 1: step 2, The story's next step
+- The player believed: Maybe the menu is slow.
+- The player saw: Nothing changed after Esc.
+- Last tries: turn left 180, hold w+d 1.5, hold d 1, hold d 0.7, hold w 4, hold w 4, hold w 2.5, hold w 3, press escape, wait 2
+- The judge could not move the game past this step.
+- Picture: ![barrier 1](../pictures/story-mochi-hush-step2-wish.jpg)
