@@ -29,6 +29,35 @@
    ],
    "pageErrors": [],
    "error": null
+  },
+  {
+   "n": 2,
+   "date": "2026-12-11",
+   "result": "stuck",
+   "stuck": [
+    0
+   ],
+   "why": "",
+   "done": false,
+   "actions": 25,
+   "steps": [],
+   "barriers": [
+    {
+     "step": 0,
+     "kind": "find",
+     "meant": null,
+     "think": "Walk up close.",
+     "see": "Miso ahead.",
+     "screen": "WORDS ON THE SCREEN:\n- 543\n- Seaside\n- ○ Play with a yarn ball\n- The yarn ball is by the big boulder. Bat it 4 times.\n- ○ Say hello to 3 cats — 1/3\n- ○ Pick up 2 treasures — 0/2\n- ←↑↓→/WASD move · Space jump · E do it · V meow · C photo · Esc pause\n- 🦘\n- 🌊\n- 👃\n- 🐱\n\nSOUNDS SINCE YOUR LAST TURN:\n- a whisker ping (×2)",
+     "tries": "press e, press e, turn left 60, turn left 15, hold w 1.3, hold w 2.2, press e, press e, turn right 50, hold w 0.8",
+     "picture": "story-raft-step1.jpg",
+     "gate": [],
+     "holding": null,
+     "otherJob": null
+    }
+   ],
+   "pageErrors": [],
+   "error": null
   }
  ]
 }
