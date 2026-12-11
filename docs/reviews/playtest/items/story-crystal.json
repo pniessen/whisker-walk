@@ -276,6 +276,85 @@
    ],
    "pageErrors": [],
    "error": null
+  },
+  {
+   "n": 4,
+   "date": "2026-12-11",
+   "wish": "Lumi’s Glow",
+   "result": "stuck",
+   "stuck": [
+    2
+   ],
+   "why": "",
+   "done": true,
+   "actions": 83,
+   "steps": [
+    {
+     "step": 0,
+     "kind": "find",
+     "result": "unaided",
+     "actions": 12
+    },
+    {
+     "step": 1,
+     "kind": "story",
+     "result": "confused",
+     "actions": 18
+    },
+    {
+     "step": 2,
+     "kind": "story",
+     "result": "blocked",
+     "actions": 25
+    },
+    {
+     "step": 3,
+     "kind": "story",
+     "result": "confused",
+     "actions": 19
+    },
+    {
+     "step": 4,
+     "kind": "story",
+     "result": "unaided",
+     "actions": 0
+    },
+    {
+     "step": 5,
+     "kind": "story",
+     "result": "unaided",
+     "actions": 6
+    },
+    {
+     "step": 6,
+     "kind": "story",
+     "result": "unaided",
+     "actions": 2
+    },
+    {
+     "step": 7,
+     "kind": "story",
+     "result": "unaided",
+     "actions": 0
+    }
+   ],
+   "barriers": [
+    {
+     "step": 2,
+     "kind": "story",
+     "meant": null,
+     "think": "Got it, press E.",
+     "see": "Pick up the spark stone button.",
+     "screen": "WORDS ON THE SCREEN:\n- 585\n- The Crystal Cave\n- ✓ Visit 2 special places — 2/2\n- ○ Take 2 photos — 0/2\n- Press C. Point at an animal. Click.\n- ○ Pick up 2 treasures — 0/2\n- 🏠\n- Press Esc when you want to go home.\n- Take the spark stone to the great Blue crystal!\n- ←↑↓→/WASD move · Space jump · E do it · V meow · C photo · Esc pause\n- Take the spark stone to the great Blue crystal (15 m).\n- 15 m\n- Take it to the great crystal\n- 🦘\n- 🌊\n- 👃\n- 🐱\n\nSOUNDS SINCE YOUR LAST TURN:\n- a whisker ping (×2)\n- a chime (×2)",
+     "tries": "hold w 2, press v, turn right 180, turn left 50, hold w 1.8, turn right 25, hold w 1.5, hold w+d 0.7, hold s 0.5, press e",
+     "picture": "story-crystal-step3-wish.jpg",
+     "gate": [],
+     "holding": null,
+     "otherJob": null
+    }
+   ],
+   "pageErrors": [],
+   "error": null
   }
  ]
 }

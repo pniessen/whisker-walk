@@ -98,3 +98,32 @@ Player actions: 100.
 - The player saw: Now it says 10 m, so I went the wrong way a bit. The star on the map is just below my dot.
 - Last tries: turn left 90, hold w 1.5, press e, turn right 130, hold w 1.5, turn right 150, hold w 1.3, turn right 170, hold w 1, turn right 180
 - Picture: ![barrier 2](../pictures/story-crystal-step4.jpg)
+
+## Run 4, 2026-12-11: stuck
+
+Job watched: `story-crystal`. Player: claude-sonnet-5-5 with only the screen, its words and sound captions. The job was finished (blocked steps were moved on by the judge).
+
+The player's wish: “Lumi’s Glow”.
+
+Player actions: 83. 
+
+### Steps
+
+| Step | What it asks | Result | Actions |
+|---|---|---|---|
+| 1 | Find the trouble: walk up to whoever needs help, so the job starts | done unaided | 12 |
+| 2 | The story's next step | done after confusion | 18 |
+| 3 | The story's next step | **BLOCKED** | 25 |
+| 4 | The story's next step | done after confusion | 19 |
+| 5 | The story's next step | done unaided | skipped over |
+| 6 | The story's next step | done unaided | 6 |
+| 7 | The story's next step | done unaided | 2 |
+| 8 | The story's next step | done unaided | skipped over |
+
+### Barriers
+
+#### Barrier 1: step 3, The story's next step
+- The player believed: Got it, press E.
+- The player saw: Pick up the spark stone button.
+- Last tries: hold w 2, press v, turn right 180, turn left 50, hold w 1.8, turn right 25, hold w 1.5, hold w+d 0.7, hold s 0.5, press e
+- Picture: ![barrier 1](../pictures/story-crystal-step3-wish.jpg)
