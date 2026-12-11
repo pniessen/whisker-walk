@@ -18,7 +18,7 @@
  "src/world/beachdress.js": 1051,
  "src/world/builder.js": 2951,
  "src/world/camp.js": 1364,
- "src/world/caveroom.js": 1489,
+ "src/world/caveroom.js": 995,
  "src/world/fair.js": 1055,
  "src/world/fairparts.js": 961,
  "src/world/fairrides.js": 996,
@@ -36,7 +36,7 @@
  "src/world/pines.js": 1125,
  "src/world/plants.js": 1867,
  "src/world/rocks.js": 1017,
- "src/world/roofs.js": 3235,
+ "src/world/roofs.js": 2325,
  "src/world/seaside.js": 883,
  "src/world/woods.js": 951,
  "src/world/woodssouth.js": 813

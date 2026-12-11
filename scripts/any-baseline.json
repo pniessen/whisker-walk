@@ -1,5 +1,5 @@
 {
-  "total": 587,
+  "total": 581,
   "perFile": {
     "src/audio.js": 1,
     "src/awayfights.js": 3,
@@ -156,7 +156,7 @@
     "src/world/borderpost.js": 1,
     "src/world/builder.js": 8,
     "src/world/camp.js": 1,
-    "src/world/caveroom.js": 5,
+    "src/world/caveroom.js": 2,
     "src/world/clanground.js": 1,
     "src/world/crystaldeeptink.js": 1,
     "src/world/crystaldeeptinklive.js": 1,
@@ -283,7 +283,7 @@
     "src/world/riverdress.js": 1,
     "src/world/riversouth.js": 3,
     "src/world/riverwest.js": 2,
-    "src/world/roofs.js": 12,
+    "src/world/roofs.js": 9,
     "src/world/roofsbirds.js": 1,
     "src/world/roofsflock.js": 4,
     "src/world/roofsparts.js": 1,
