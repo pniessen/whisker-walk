@@ -117,6 +117,36 @@
    ],
    "pageErrors": [],
    "error": null
+  },
+  {
+   "n": 5,
+   "date": "2026-12-11",
+   "wish": "the moon guest",
+   "result": "stuck",
+   "stuck": [
+    0
+   ],
+   "why": "",
+   "done": false,
+   "actions": 60,
+   "steps": [],
+   "barriers": [
+    {
+     "step": 0,
+     "kind": "find",
+     "meant": null,
+     "think": "go to station",
+     "see": "Dome station ahead",
+     "screen": "WORDS ON THE SCREEN:\n- 570\n- The Moon\n- You spotted a mini-rover convoy +5 🐾\n- ←↑↓→/WASD move · Space jump · E do it · V meow · C photo · Esc pause\n- 🦘\n- 🌊\n- 👃\n- 🐱\n- Climb Star Hill, about 35 m behind you. Trace the new star picture.\n- 35 m\n\nPOP-UP MESSAGES THAT CAME AND WENT:\n- You spotted a mini-rover convoy  +5 🐾\n\nSOUNDS SINCE YOUR LAST TURN:\n- wind rushing past\n- a chime",
+     "tries": "hold d 1, hold w 3, turn right 160, hold w 4, turn right 40, hold w 3, press e, turn right 30, hold w 4, hold w 4",
+     "picture": "moon-day-guest-step1-wish.jpg",
+     "gate": [],
+     "holding": null,
+     "otherJob": null
+    }
+   ],
+   "pageErrors": [],
+   "error": null
   }
  ]
 }
