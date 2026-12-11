@@ -108,6 +108,60 @@
    ],
    "pageErrors": [],
    "error": null
+  },
+  {
+   "n": 3,
+   "date": "2026-12-11",
+   "result": "stuck",
+   "stuck": [
+    0
+   ],
+   "why": "",
+   "done": true,
+   "actions": 56,
+   "steps": [
+    {
+     "step": 0,
+     "kind": "find",
+     "result": "blocked",
+     "actions": 25
+    },
+    {
+     "step": 1,
+     "kind": "listen",
+     "result": "unaided",
+     "actions": 7
+    },
+    {
+     "step": 2,
+     "kind": "hunt",
+     "result": "confused",
+     "actions": 15
+    },
+    {
+     "step": 3,
+     "kind": "reach",
+     "result": "unaided",
+     "actions": 5
+    }
+   ],
+   "barriers": [
+    {
+     "step": 0,
+     "kind": "find",
+     "meant": null,
+     "think": "Walk to the brown cat to say hello.",
+     "see": "Sun came out. Brown cat ahead on the right.",
+     "screen": "WORDS ON THE SCREEN:\n- 580\n- Seaside\n- ✓ Get a head scratch\n- ○ Dig up a treasure\n- Stand still to sniff. Follow the paw prints. Dig!\n- ○ Say hello to 3 cats — 1/3\n- ←↑↓→/WASD move · Space jump · E do it · V meow · C photo · Esc pause\n- 🦘\n- 🌊\n- 👃\n- 🐱\n\nSOUNDS SINCE YOUR LAST TURN:\n- a cat calling (ahead or behind)",
+     "tries": "turn right 90, hold w 1.8, hold w+d 1.2, hold w 1.3, press v, wait 3, press e, press e, turn left 70, hold w+d 1.1",
+     "picture": "seaside-ball-step1.jpg",
+     "gate": [],
+     "holding": null,
+     "otherJob": null
+    }
+   ],
+   "pageErrors": [],
+   "error": null
   }
  ]
 }
