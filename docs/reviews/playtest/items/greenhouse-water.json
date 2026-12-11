@@ -62,6 +62,37 @@
    ],
    "pageErrors": [],
    "error": null
+  },
+  {
+   "n": 3,
+   "date": "2026-12-11",
+   "result": "stuck",
+   "stuck": [
+    0
+   ],
+   "why": "",
+   "done": false,
+   "actions": 40,
+   "steps": [],
+   "barriers": [
+    {
+     "step": 0,
+     "kind": "find",
+     "meant": null,
+     "think": "Turn right.",
+     "see": "Last packet 10 m to my right.",
+     "screen": "WORDS ON THE SCREEN:\n- 638\n- The Greenhouse\n- ✓ Spot 4 animals — 4/4\n- ○ Dig up a treasure\n- Stand still to sniff. Follow the paw prints. Dig!\n- ○ Play with a yarn ball\n- ←↑↓→/WASD move · Space jump · E do it · V meow · C photo · Esc pause\n- Find the seed packets (4 of 5), about 10 m ahead.\n- 🦘\n- 🌊\n- 👃\n- 🐱\n\nSOUNDS SINCE YOUR LAST TURN:\n- a whisker ping",
+     "tries": "turn left 90, hold w 1.6, turn right 90, hold w 0.9, hold w 1, turn left 85, hold w 0.9, turn left 85, hold w 2.8, turn right 90",
+     "picture": "greenhouse-water-step1.jpg",
+     "gate": [
+      "greenhouse-seeds"
+     ],
+     "holding": null,
+     "otherJob": null
+    }
+   ],
+   "pageErrors": [],
+   "error": null
   }
  ]
 }
