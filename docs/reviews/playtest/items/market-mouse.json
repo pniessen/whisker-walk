@@ -31,6 +31,37 @@
    ],
    "pageErrors": [],
    "error": null
+  },
+  {
+   "n": 2,
+   "date": "2026-12-11",
+   "result": "stuck",
+   "stuck": [
+    0
+   ],
+   "why": "",
+   "done": false,
+   "actions": 40,
+   "steps": [],
+   "barriers": [
+    {
+     "step": 0,
+     "kind": "find",
+     "meant": null,
+     "think": "Maybe the fish seller says something.",
+     "see": "Waiting by the fish stall.",
+     "screen": "WORDS ON THE SCREEN:\n- 630\n- The Market Square\n- ○ Take 2 photos — 0/2\n- Press C. Point at an animal. Click.\n- ○ Pounce on 2 animals — 0/2\n- ✓ Spot 4 animals — 4/4\n- E — put the glove down\n- ←↑↓→/WASD move · Space jump · E do it · V meow · C photo · Esc pause\n- 🦘\n- 🌊\n- 👃\n- 🐱\n\nSOUNDS SINCE YOUR LAST TURN:\n- a whisker ping",
+     "tries": "press e, press v, turn right 65, hold w 2, hold w 2, hold w 1.2, turn right 140, hold w 1.3, press e, wait 3",
+     "picture": "market-mouse-step1.jpg",
+     "gate": [
+      "market-glove"
+     ],
+     "holding": "market-glove-1",
+     "otherJob": null
+    }
+   ],
+   "pageErrors": [],
+   "error": null
   }
  ]
 }
