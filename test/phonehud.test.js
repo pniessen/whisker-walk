@@ -142,6 +142,19 @@ describe('phone messages stay under a quarter of the screen', () => {
     expect(rule('html.phone .hud-job.tap::before')).toMatch(/height: 44px/);
     expect(css).toMatch(/html\.phone:has\(\[data-story-card\][^{]*\) \.hud-job, html\.phone:has\(#hud-toasts > \.toast\) \.hud-job \{ visibility: hidden !important; \}/);
   });
+  it('goals, badges, caption and job box wait (hidden, not removed) while a card or a pill is up; the line, hint and toasts also wait during a pill', () => {
+    expect(css).toContain('html.phone:has([data-story-card]:not([style*="display: none"]), .skill-unlock) :is(#hud-goals, #hud-badges, #hud-area, .hud-job) { visibility: hidden !important; }');
+    expect(css).toContain('html.phone:has(.skill-unlock) :is([data-guide-line], #hud-hint, #hud-toasts) { visibility: hidden !important; }');
+    const src = readSource('../src/ui/hud.js') + readSource('../src/ui/skillbadges.js');
+    for (const id of ['hud-goals', 'hud-badges', 'hud-area']) expect(src, id).toContain(id);
+  });
+  it('sideways the job box is one line and at most 62vw wide (and, as one line, still at most a quarter tall)', () => {
+    const m = /@media \(max-height: 500px\) \{ html\.phone \.hud-job:not\(\.hidden\) \{ max-width: min\((\d+)vw, (\d+)px\) !important; \} html\.phone \.hud-job \.job-head \{ -webkit-line-clamp: (\d) !important; \} \}/.exec(css);
+    expect(m).not.toBeNull();
+    expect(Number(m?.[1])).toBeLessThanOrEqual(62);
+    expect(Number(m?.[3])).toBe(1);
+    expect(1 * 14 * 1.2 + 2 * 3).toBeLessThanOrEqual(360 * 0.25);
+  });
   it('the new skill pill is 14 px or more', () => {
     expect(num(rule('html.phone .skill-unlock-effect'), 'font-size')).toBeGreaterThanOrEqual(14);
     expect(num(rule('html.phone .skill-unlock-name'), 'font-size')).toBeGreaterThanOrEqual(14);
@@ -150,6 +163,12 @@ describe('phone messages stay under a quarter of the screen', () => {
     expect(css).toContain('html.phone:has([data-story-card]:not([style*="display: none"])) :is([data-guide-line], #hud-hint, #hud-toasts');
     expect(css).toMatch(/html\.phone:has\(#hud-toasts > \.toast\) :is\(#hud-hint, \[data-guide-line\][^{]*\{ visibility: hidden !important; \}/);
     expect(css).toMatch(/html\.phone:has\(#hud-hint:not\(\.hidden\)\) :is\(\[data-guide-line\][^{]*\{ visibility: hidden !important; \}/);
+  });
+  it('while the new-skill card is up (fading too), the hint, the direction line and every guide\'s speech chip wait, hidden and not cancelled', () => {
+    const waits = /html\.phone:has\(\.skill-unlock\) :is\(([^{]*)\) \{ visibility: hidden !important; \}/.exec(css)?.[1] ?? '';
+    const chips = ['reef', 'moon', 'crystal'].map((p) => `[data-${p}-guide] > div[aria-hidden="true"]:nth-child(3)`);
+    for (const sel of ['#hud-hint', '[data-guide-line]', ...chips]) expect(waits, sel).toContain(sel);
+    expect(waits).not.toContain('data-story-card'); // the story card's own turn is ui/storycard.js's, not this rule's
   });
   it('leaves the desktop alone: every rule of the sheet is under html.phone, and the desktop toast and hint rules are as they were', () => {
     for (const p of css.split('}').map((r) => r.split('{')[0].trim()).filter((s) => s && !s.startsWith('@'))) expect(p.startsWith('html.phone'), p).toBe(true);
