@@ -90,3 +90,26 @@ Player actions: 60.
 ### Page errors
 
 - WrongDocumentError: The root document of this element is not valid for pointer lock.
+
+## Run 5, 2026-12-11: stuck
+
+Job watched: `moor-errand-hop`. Player: claude-sonnet-5-5 with only the screen, its words and sound captions. The job was NOT finished.
+
+The player's wish: “Hop course”.
+
+Player actions: 60. 
+
+### Steps
+
+| Step | What it asks | Result | Actions |
+|---|---|---|---|
+| 1 | Find the trouble: walk up to whoever needs help, so the job starts | not finished when the session ended | 60 |
+
+### Barriers
+
+#### Barrier 1: step 1, Find the trouble: walk up to whoever needs help, so the job starts
+- The player believed: Go back south toward start region and beyond
+- The player saw: Stars on minimap are to the south-east
+- Last tries: press space, hold w 1, turn right 180, hold w 4, turn right 90, hold w 3, hold w+a+space 1, press e, press escape, turn right 150
+- The judge could not move the game past this step.
+- Picture: ![barrier 1](../pictures/moor-errand-hop-step1-wish.jpg)
