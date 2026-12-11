@@ -87,6 +87,36 @@
    ],
    "pageErrors": [],
    "error": null
+  },
+  {
+   "n": 4,
+   "date": "2026-12-11",
+   "wish": "Lend a paw",
+   "result": "stuck",
+   "stuck": [
+    0
+   ],
+   "why": "",
+   "done": false,
+   "actions": 60,
+   "steps": [],
+   "barriers": [
+    {
+     "step": 0,
+     "kind": "find",
+     "meant": null,
+     "think": "The way in must be a gap a bit behind me.",
+     "see": "Jumping didn't get me over the rail.",
+     "screen": "WORDS ON THE SCREEN:\n- 596\n- The Reef\n- ○ Dig up a treasure\n- Stand still to sniff. Follow the paw prints. Dig!\n- ○ Pick up 2 treasures — 0/2\n- ○ Take 2 photos — 0/2\n- Ride the seal\n- ←↑↓→/WASD move · Space jump · E do it · V meow · C photo · Esc pause\n- Carry the fuse to the panel in the control room.\n- 🦘\n- 🌊\n- 👃\n- 🐱\n\nSOUNDS SINCE YOUR LAST TURN:\n- (none)",
+     "tries": "turn right 90, hold w+d 1.5, hold d 1.2, hold s 0.7, hold d 1.2, turn right 90, turn right 60, hold d 1.3, hold d+space 1, hold s 0.8",
+     "picture": "reef-errand-lend-step1-wish.jpg",
+     "gate": [],
+     "holding": null,
+     "otherJob": null
+    }
+   ],
+   "pageErrors": [],
+   "error": null
   }
  ]
 }
