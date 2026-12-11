@@ -62,3 +62,26 @@ Player actions: 25.
 - Last tries: turn right 180, hold w 1.5, turn right 90, hold w 1, hold a 0.8, turn right 40, hold w 2, hold w 2, turn right 25, hold w 1.8
 - The judge could not move the game past this step.
 - Picture: ![barrier 1](../pictures/story-reef-lab-step1.jpg)
+
+## Run 4, 2026-12-11: stuck
+
+Job watched: `story-reef-lab`. Player: claude-sonnet-5-5 with only the screen, its words and sound captions. The job was NOT finished.
+
+The player's wish: “The Sealab”.
+
+Player actions: 25. 
+
+### Steps
+
+| Step | What it asks | Result | Actions |
+|---|---|---|---|
+| 1 | Find the trouble: walk up to whoever needs help, so the job starts | not finished when the session ended | 25 |
+
+### Barriers
+
+#### Barrier 1: step 1, Find the trouble: walk up to whoever needs help, so the job starts
+- The player believed: Walk back through the station looking for sparkly fuses.
+- The player saw: Station windows.
+- Last tries: press e, turn left 60, turn left 150, hold w 1.5, hold w 2, hold w 2, turn right 110, turn right 120, turn left 40, hold w 2.5
+- The judge could not move the game past this step.
+- Picture: ![barrier 1](../pictures/story-reef-lab-step1-wish.jpg)
