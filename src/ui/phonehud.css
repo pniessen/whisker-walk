@@ -1,8 +1,8 @@
 /* THE SIMPLER PHONE SCREEN (docs/phone-hud-proposal.md, owner-approved 2026-12-06). A lazy sheet, loaded by createHud() on a phone only.
    Every selector starts html.phone, so the iPad, the laptop and the TV/Board never see it. Left-handed mode: .hud-top keeps its own side. */
 
-/* 1. Top-left: the goals pill moves up under the points. */
-html.phone body.touch-mode .hud-goals { top: calc(max(16px, env(safe-area-inset-top)) + 42px) !important; }
+/* 1. Top-left: the goals pill moves up under the points, its 44 px finger area (10 px upward) clear of the pause button. */
+html.phone body.touch-mode .hud-goals { top: calc(max(16px, env(safe-area-inset-top)) + 54px) !important; }
 
 /* 2. One voice at a time: while the story card is open, the direction line, the speech chip, the hint and the toasts wait. */
 html.phone:has([data-story-card]:not([style*="display: none"])) :is([data-guide-line], #hud-hint, #hud-toasts, [data-reef-guide] > div[aria-hidden="true"]:nth-child(3), [data-moon-guide] > div[aria-hidden="true"]:nth-child(3)) { visibility: hidden !important; }
@@ -36,7 +36,7 @@ html.phone .hud-job:not(.hidden) { max-width: calc(100vw - 32px - var(--map-size
 html.phone .hud-job .job-head { font-size: 14px !important; margin: 0 !important; line-height: 1.2; overflow: hidden; display: -webkit-box; -webkit-box-orient: vertical; -webkit-line-clamp: 2; }
 html.phone .hud-job ol { margin: 0 !important; flex: none; flex-wrap: nowrap; }
 html.phone .hud-job li { min-width: 20px !important; height: 20px !important; line-height: 20px !important; font-size: 14px !important; }
-html.phone .hud-job.tap::before { content: ''; position: absolute; left: 0; right: 0; top: 50%; height: 44px; transform: translateY(-50%); }
+html.phone .hud-job.tap::before { content: ''; position: absolute; left: 0; right: 0; top: -4px; height: 44px; } /* 4 px up only: the pause button ends there */
 
 /* 6b. One message at a time: the job box waits (hidden, not cancelled) while a story card or a toast shows, and is back when they go. */
 html.phone:has([data-story-card]:not([style*="display: none"])) .hud-job, html.phone:has(#hud-toasts > .toast) .hud-job { visibility: hidden !important; }
