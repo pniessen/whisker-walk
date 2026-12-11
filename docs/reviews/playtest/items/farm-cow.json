@@ -1,0 +1,37 @@
+{
+ "id": "farm-cow",
+ "runs": [
+  {
+   "n": 1,
+   "date": "2026-12-11",
+   "result": "passed",
+   "stuck": [],
+   "why": "",
+   "done": true,
+   "actions": 61,
+   "steps": [
+    {
+     "step": 0,
+     "kind": "find",
+     "result": "confused",
+     "actions": 39
+    },
+    {
+     "step": 1,
+     "kind": "quick",
+     "result": "confused",
+     "actions": 18
+    },
+    {
+     "step": 2,
+     "kind": "quick",
+     "result": "unaided",
+     "actions": 0
+    }
+   ],
+   "barriers": [],
+   "pageErrors": [],
+   "error": null
+  }
+ ]
+}
