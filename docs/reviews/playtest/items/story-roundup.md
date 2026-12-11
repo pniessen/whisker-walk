@@ -1,0 +1,24 @@
+# story-roundup: Bonus: Gaffer's Round-up (first day) (farm)
+
+## Run 1, 2026-12-11: stuck
+
+Job watched: `story-roundup`. Player: claude-sonnet-5-5 with only the screen, its words and sound captions. The job was NOT finished.
+
+Player actions: 25. 
+
+### Steps
+
+| Step | What it asks | Result | Actions |
+|---|---|---|---|
+| 1 | Find the trouble: walk up to whoever needs help, so the job starts | not finished when the session ended | 25 |
+
+### Barriers
+
+#### Barrier 1: step 1, Find the trouble: walk up to whoever needs help, so the job starts
+- The player believed: The coop is the little hen house behind me. Turn around and go back.
+- The player saw: A chick is following me! Walk it back to the hen coop, 14 m. The sheepdog wants to come too.
+- Last tries: hold w 1.8, hold s 2.5, press e, turn left 70, hold w 2, turn left 130, hold w+a 2, hold w 2.5, hold w+d 1, turn right 180
+- The game was holding another job at the time (one job at a time): farm-chicks
+- The cat was carrying: farm-rope-1
+- The judge could not move the game past this step.
+- Picture: ![barrier 1](../pictures/story-roundup-step1.jpg)

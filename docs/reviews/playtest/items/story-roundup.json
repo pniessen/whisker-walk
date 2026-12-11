@@ -1,0 +1,36 @@
+{
+ "id": "story-roundup",
+ "runs": [
+  {
+   "n": 1,
+   "date": "2026-12-11",
+   "result": "stuck",
+   "stuck": [
+    0
+   ],
+   "why": "",
+   "done": false,
+   "actions": 25,
+   "steps": [],
+   "barriers": [
+    {
+     "step": 0,
+     "kind": "find",
+     "meant": null,
+     "think": "The coop is the little hen house behind me. Turn around and go back.",
+     "see": "A chick is following me! Walk it back to the hen coop, 14 m. The sheepdog wants to come too.",
+     "screen": "WORDS ON THE SCREEN:\n- 544\n- Appletree Farm\n- Walk the chicks home: 0 of 4 🐤 14 m\n- ○ Take 2 photos — 0/2\n- Press C. Point at an animal. Click.\n- ○ Visit 2 special places — 1/2\n- ○ Pick up 2 treasures — 0/2\n- The sheepdog wants to walk with you 🐶\n- You spotted the farm’s sheepdog +5 🐾\n- E — put the bit of rope down\n- ←↑↓→/WASD move · Space jump · E do it · V meow · C photo · Esc pause\n- 🦘\n- 🌊\n- 👃\n- 🐱\n\nPOP-UP MESSAGES THAT CAME AND WENT:\n- You spotted the farm’s sheepdog  +5 🐾\n\nSOUNDS SINCE YOUR LAST TURN:\n- (none)",
+     "tries": "hold w 1.8, hold s 2.5, press e, turn left 70, hold w 2, turn left 130, hold w+a 2, hold w 2.5, hold w+d 1, turn right 180",
+     "picture": "story-roundup-step1.jpg",
+     "gate": [
+      "farm-chicks"
+     ],
+     "holding": "farm-rope-1",
+     "otherJob": null
+    }
+   ],
+   "pageErrors": [],
+   "error": null
+  }
+ ]
+}
