@@ -53,7 +53,7 @@ export function crowKah(audio, k = 0, gain = 1) { // one dry low "kah": a short 
 export const small19Count = count(createSmall19);
 export function createSmall19({ put, audio = null, rung = 'high', motion = true, dry = false }) {
   const lite = rung === 'lite'; const K = SMALL19.kite; const nT = lite ? K.tailLite : K.tail; const nL = lite ? K.lineLite : K.line;
-  const o = {}; let N = 0; const take = (k, c) => { o[k] = N; N += c; }; take('crow', 2); take('kite', 1 + nT + nL);
+  const o = /** @type {Record<string, number>} */ ({}); let N = 0; const take = (k, c) => { o[k] = N; N += c; }; take('crow', 2); take('kite', 1 + nT + nL);
   const st = { count: N, scare: 0, away: 0, last: -1, kahs: 0, fled: 0, fx: 1, fz: 0, shown: { crow: 0, kite: 0 }, pos: { x: 0, y: 0, z: 0, kx: 0, ky: 0, kz: 0, ax: 0, ay: 0, az: 0 } };
   if (dry) return { count: N, offsets: o, state: st };
   const { P_, rcol, cnt } = slotKit(st, put);
