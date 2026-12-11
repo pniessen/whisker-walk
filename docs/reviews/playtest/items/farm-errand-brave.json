@@ -1,0 +1,36 @@
+{
+ "id": "farm-errand-brave",
+ "runs": [
+  {
+   "n": 1,
+   "date": "2026-12-11",
+   "result": "stuck",
+   "stuck": [
+    0
+   ],
+   "why": "",
+   "done": false,
+   "actions": 40,
+   "steps": [],
+   "barriers": [
+    {
+     "step": 0,
+     "kind": "find",
+     "meant": null,
+     "think": "Someone needs help!",
+     "see": "E — help the hen find her chicks.",
+     "screen": "WORDS ON THE SCREEN:\n- 630\n- Appletree Farm\n- Walk the chicks home: 0 of 4 🐤\n- ○ Play with a yarn ball\n- The yarn ball is by the hay bales. Bat it 4 times.\n- ○ Knock 3 things over — 0/3\n- ✓ Say hello to 3 cats — 3/3\n- Cluck! The hen has lost her four chicks. Can you find them? 🐤\n- ←↑↓→/WASD move · Space jump · E do it · V meow · C photo · Esc pause\n- 🦘\n- 🌊\n- 👃\n- 🐱\n\nSOUNDS SINCE YOUR LAST TURN:\n- a hen clucks\n- a trill\n- a whisker ping",
+     "tries": "hold w+a 1.8, hold w+a 0.9, hold s+d 0.6, press e, turn right 170, hold w+space 1.2, press space, press space, hold w 3.5, press e",
+     "picture": "farm-errand-brave-step1.jpg",
+     "gate": [
+      "farm-chicks"
+     ],
+     "holding": null,
+     "otherJob": null
+    }
+   ],
+   "pageErrors": [],
+   "error": null
+  }
+ ]
+}
