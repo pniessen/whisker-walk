@@ -225,6 +225,81 @@
    ],
    "pageErrors": [],
    "error": null
+  },
+  {
+   "n": 5,
+   "date": "2026-12-11",
+   "wish": "the fallen parrot chick",
+   "result": "stuck",
+   "stuck": [
+    1,
+    2
+   ],
+   "why": "",
+   "done": true,
+   "actions": 77,
+   "steps": [
+    {
+     "step": 0,
+     "kind": "find",
+     "result": "unaided",
+     "actions": 10
+    },
+    {
+     "step": 1,
+     "kind": "listen",
+     "result": "blocked",
+     "actions": 25
+    },
+    {
+     "step": 2,
+     "kind": "follow",
+     "result": "blocked",
+     "actions": 25
+    },
+    {
+     "step": 3,
+     "kind": "carry",
+     "result": "unaided",
+     "actions": 1
+    },
+    {
+     "step": 4,
+     "kind": "carry",
+     "result": "confused",
+     "actions": 16
+    }
+   ],
+   "barriers": [
+    {
+     "step": 1,
+     "kind": "listen",
+     "meant": "Follow the parrot to the fruit grove.",
+     "think": "Turn left more.",
+     "see": "Pin at west-north-west, ring close to it.",
+     "screen": "WORDS ON THE SCREEN:\n- 560\n- The Jungle Lodge\n- A baby parrot fell from its nest, and the parrots are calling.\n- Follow the parrot to the fruit grove.\n- ○\n- ○\n- ○\n- ○\n- ←↑↓→/WASD move · Space jump · E do it · V meow · C photo · Esc pause\n- 🦘\n- 🌊\n- 👃\n- 🐱\n\nSOUNDS SINCE YOUR LAST TURN:\n- (none)",
+     "tries": "hold w 3, turn right 130, hold w 3, turn right 90, hold w 4, turn left 20, hold w 4, turn left 40, hold w 4, turn left 50",
+     "picture": "jungle-chick-step2-wish.jpg",
+     "gate": [],
+     "holding": null,
+     "otherJob": null
+    },
+    {
+     "step": 2,
+     "kind": "follow",
+     "meant": "Follow the chick to the log bridge.",
+     "think": "Get very close to it.",
+     "see": "The chick sits in ripples on the left, close.",
+     "screen": "WORDS ON THE SCREEN:\n- 565\n- The Jungle Lodge\n- A baby parrot fell from its nest, and the parrots are calling.\n- Follow the chick to the log bridge.\n- 👂\n- ○\n- ○\n- ○\n- ←↑↓→/WASD move · Space jump · E do it · V meow · C photo · Esc pause\n- 🦘\n- 🌊\n- 👃\n- 🐱\n\nSOUNDS SINCE YOUR LAST TURN:\n- a squeak (ahead or behind) (×2)\n- a whisker ping",
+     "tries": "hold w 3, turn right 110, hold w 1, hold w 2, turn left 50, hold w 2, turn left 50, hold w 2, hold w 2.5, hold w+a 1.2",
+     "picture": "jungle-chick-step3-wish.jpg",
+     "gate": [],
+     "holding": null,
+     "otherJob": null
+    }
+   ],
+   "pageErrors": [],
+   "error": null
   }
  ]
 }
