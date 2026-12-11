@@ -1,0 +1,23 @@
+# park-errand-race: errand: race (park)
+
+## Run 1, 2026-12-11: stuck
+
+Job watched: `park-errand-race`. Player: claude-sonnet-5-5 with only the screen, its words and sound captions. The job was NOT finished.
+
+Player actions: 56. 
+
+### Steps
+
+| Step | What it asks | Result | Actions |
+|---|---|---|---|
+| 1 | Find the trouble: walk up to whoever needs help, so the job starts | done after confusion | 16 |
+| 2 | Finish the errand she started | not finished when the session ended | 40 |
+
+### Barriers
+
+#### Barrier 1: step 2, Finish the errand she started
+- The player believed: Creep with Shift.
+- The player saw: Cat ahead.
+- Last tries: wait 3, hold s 0.3, wait 3, hold w 0.2, wait 3, turn right 28, hold w 2.3, hold w 3, turn right 20, hold shift+w 2
+- The judge could not move the game past this step.
+- Picture: ![barrier 1](../pictures/park-errand-race-step2.jpg)
