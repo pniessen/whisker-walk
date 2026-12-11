@@ -87,6 +87,36 @@
    ],
    "pageErrors": [],
    "error": null
+  },
+  {
+   "n": 4,
+   "date": "2026-12-11",
+   "wish": "Zoomies race",
+   "result": "stuck",
+   "stuck": [
+    0
+   ],
+   "why": "",
+   "done": false,
+   "actions": 60,
+   "steps": [],
+   "barriers": [
+    {
+     "step": 0,
+     "kind": "find",
+     "meant": null,
+     "think": "Check the ring and marker in this town first, before leaving.",
+     "see": "A sign to the Old Docks. The yellow ring and a big yellow marker are north of me.",
+     "screen": "WORDS ON THE SCREEN:\n- 563\n- Peopleville\n- ○ Knock 3 things over — 0/3\n- Walk up to a pot or a bin. Press E.\n- ○ Take 2 photos — 0/2\n- ○ Spot 4 animals — 1/4\n- E — Head to the Old Docks?\n- ←↑↓→/WASD move · Space jump · E do it · V meow · C photo · Esc pause\n- 🦘\n- 🌊\n- 👃\n- 🐱\n\nSOUNDS SINCE YOUR LAST TURN:\n- (none)",
+     "tries": "hold s 2.2, turn right 90, hold w 1.8, hold w+d 1.2, hold w 1.3, turn left 90, hold w 1.2, hold w+d 1.3, hold w+d+space 0.9, hold a 0.5",
+     "picture": "house-errand-race-step1-wish.jpg",
+     "gate": [],
+     "holding": null,
+     "otherJob": null
+    }
+   ],
+   "pageErrors": [],
+   "error": null
   }
  ]
 }
