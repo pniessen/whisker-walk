@@ -31,29 +31,18 @@ import * as P from './moonplan.js';
 import { ROVER, ROVER_FREE, createRover, stepRover, dismountSpot, tourPoint, tourNearest } from './moonrover.js';
 import { buildDot, DOT_SEATS } from './moonroverparts.js';
 import { createMoonSound } from './moonsound.js';
-import { wayDown } from './moonperch.js';
-import { placeBudget, placeArc, gentleHop } from '../placephysics.js';
 import { climbArc } from '../climbarc.js';
-import { pounceArc } from '../player.js';
+import { DUST, RING, dist, seatWorldAt, createDotRing, updateDotRing, createDust, creditRover, createHopDown, applyDriveCamera, SEAT_FRAME, removeParts, easeTilt, setLamp } from './moonroverfx.js';
 import { createRideLeap, createCameraHandback } from '../game/rideleap.js';
 
 export const FAR_DRAWN = 70; // m (milestone 5): parked Dot is not drawn farther than this from her
-export const SEAT_FRAME = Object.freeze({ camOut: 0.45, camUp: 0.55, camEase: 2.6, lead: 1.4 });
-export const DUST = Object.freeze({ max: 60, low: 30, every: 0.07, ttl: 1.1, size: 0.42, color: 0x55535a });
 export const BOUNCE = Object.freeze({ height: 0.45, secs: 0.5 });
 export const HONK = Object.freeze({ lamp: 0.7 });
-export const RING = Object.freeze({ near: 14, inner: 1.9, outer: 2.4 });
-const TAU = Math.PI * 2;
+export { DUST, RING, SEAT_FRAME };
 /** @typedef {{ perched?: unknown, perchHold?: unknown, idleTime?: number, ground?: { y: (x: number, z: number) => number }, cat?: THREE.Object3D, fx?: { burst: (p: THREE.Vector3, c: number, n: number) => void }, reducedMotion?: boolean, climbT?: number, fair?: object | null, leaping?: boolean }} RSession */
 /** @typedef {{ perchY?: number, inputActive?: boolean, inputDirection: () => { x: number, z: number }, forward?: () => unknown, startClimb?: (arc: ReturnType<typeof climbArc>) => void }} RPlayer */
 /** @typedef {{ scene: THREE.Scene, reducedMotion?: boolean, ground?: { y: (x: number, z: number) => number, flat?: boolean, tilt?: (x: number, z: number, yaw: number, out: { pitch: number, roll: number }) => void }, colliders?: { x: number, z: number, r: number, dot?: boolean }[], progression?: { state?: unknown, recordSighting?: (k: string) => void } | null, free?: boolean, audio?: Parameters<typeof createMoonSound>[0], tier?: { shadows?: boolean, name?: string, rung?: number } | null, perches?: typeof P.MOON_PERCHES, onDismount?: () => void, onFrame?: (dt: number, t: number, o: object) => void }} RCtx */
-const wrap = (/** @type {number} */ a) => ((((a + Math.PI) % TAU) + TAU) % TAU) - Math.PI;
-const smooth = (/** @type {number} */ k) => { const t = Math.min(1, Math.max(0, k)); return t * t * (3 - 2 * t); };
-const dist = (/** @type {{ x: number, z: number }} */ a, /** @type {{ x: number, z: number }} */ b) => Math.hypot(a.x - b.x, a.z - b.z);
 const say = (/** @type {string} */ key, /** @type {string} */ label) => bus.emit('discovery', { type: 'greenhousenote', key, label, points: 0, repeat: false });
-/** @param {unknown} v @returns {v is number} */
-function fin(v) { return typeof v === 'number' && Number.isFinite(v); }
-const LOOK_Y = 0.54; // the cat's look height (cat/model.js CAT_LOOK_Y, near enough: the walk's camera has already looked once)
 
 // createRoverLive(ctx) -> { update, promptAt, interact, credit, hooks..., state, dispose }
 // ctx: { scene, ground, colliders, reducedMotion, tier, audio, progression, onDismount }
@@ -88,38 +77,10 @@ export function createRoverLive(/** @type {RCtx} */ ctx) {
   let bounceAt = -10;
   let clock = 0;
 
-  // the hint ring round Dot while she waits: bright when it is near enough to hop in
-  const ringGeo = new THREE.RingGeometry(RING.inner, RING.outer, 40).rotateX(-Math.PI / 2);
-  const ring = new THREE.Mesh(ringGeo, new THREE.MeshBasicMaterial({ color: 0x7ff0dd, transparent: true, opacity: 0, depthWrite: false, side: THREE.DoubleSide, blending: THREE.AdditiveBlending, fog: true, forceSinglePass: true }));
-  ring.name = 'moon:dotring';
-  ring.visible = false;
-  ring.renderOrder = 2;
-  ring.frustumCulled = false;
-  for (const m of [ring]) { m.castShadow = false; m.receiveShadow = false; m.userData.noMerge = true; m.userData.noCast = true; }
-  scene.add(ring);
-
-  // the dust: a pool of small grey blobs (one InstancedMesh, one draw), none on the lite rung or in reduced motion
-  let puffs = /** @type {THREE.InstancedMesh | null} */ (null);
-  const pool = /** @type {{ age: number, x: number, y: number, z: number, vx: number, vy: number, vz: number }[]} */ ([]);
-  if (dustMax > 0) {
-    puffs = new THREE.InstancedMesh(new THREE.IcosahedronGeometry(0.5, 0), new THREE.MeshBasicMaterial({ color: DUST.color }), dustMax);
-    puffs.name = 'moon:dotdust';
-    puffs.castShadow = false;
-    puffs.receiveShadow = false;
-    puffs.frustumCulled = false;
-    puffs.userData.noMerge = true;
-    puffs.userData.noCast = true;
-    puffs.userData.noContactShadow = true;
-    for (let i = 0; i < dustMax; i++) pool.push({ age: DUST.ttl, x: 0, y: 0, z: 0, vx: 0, vy: 0, vz: 0 });
-    scene.add(puffs);
-  }
-  const M4 = new THREE.Matrix4();
-  const Q = new THREE.Quaternion();
+  const ring = createDotRing(scene);
+  const dust = createDust(scene, dustMax, gy);
+  const { puffs, pool } = dust;
   const V = new THREE.Vector3();
-  const S = new THREE.Vector3();
-  let puffClock = 0;
-  let puffNext = 0;
-  let puffSide = 1;
 
   // ---- who is where ------------------------------------------------------------------------------------------------------
   let riding = /** @type {{ seat: number } | null} */ (null); // { seat } while she is on Dot
@@ -153,15 +114,7 @@ export function createRoverLive(/** @type {RCtx} */ ctx) {
   setParked(true);
 
   // the seat's place in the world (Dot's frame turned by her heading)
-  function seatWorld(/** @type {number} */ seat, /** @type {{ x: number, z: number }} */ out) {
-    const s = DOT_SEATS[seat];
-    const c = Math.cos(sim.yaw);
-    const n = Math.sin(sim.yaw);
-    out.x = sim.x + s.x * c + s.z * n;
-    out.z = sim.z - s.x * n + s.z * c;
-    return out;
-  }
-
+  const seatWorld = (/** @type {number} */ seat, /** @type {{ x: number, z: number }} */ out) => seatWorldAt(sim, seat, out);
   function placeDot() {
     const y = gy(sim.x, sim.z);
     const bounce = reducedMotion ? 0 : Math.max(0, BOUNCE.height * Math.sin(Math.PI * Math.min(1, (clock - bounceAt) / BOUNCE.secs))) * (clock - bounceAt < BOUNCE.secs ? 1 : 0);
@@ -242,58 +195,19 @@ export function createRoverLive(/** @type {RCtx} */ ctx) {
       }
     }
     // the ground's lean: Dot tilts to the slope, eased
-    if (ground.tilt) { ground.tilt(sim.x, sim.z, sim.yaw + Math.PI, tiltWant); } else { tiltWant.pitch = 0; tiltWant.roll = 0; }
-    const k = 1 - Math.exp(-8 * dt);
-    tilt.pitch += (tiltWant.pitch - tilt.pitch) * k;
-    tilt.roll += (tiltWant.roll - tilt.roll) * k;
+    easeTilt(ground, sim, tilt, tiltWant, dt);
     seatCat(cat, player, session);
     // the camera: carried by however far she has just been moved, then a little further out
     if (camera) {
       off.copy(cat.position).sub(before);
       camera.position.add(off);
       camW += (1 - camW) * Math.min(1, dt * SEAT_FRAME.camEase);
-      applyCamera(cat.position);
+      applyDriveCamera(camera, cat.position, camW, sim, gy, V);
       handback.keep(camera, cat.position, camW);
     }
   }
 
-  function applyCamera(/** @type {THREE.Vector3} */ c) {
-    if (!camera || !c) return;
-    V.copy(camera.position).sub(c);
-    const out = 1 + SEAT_FRAME.camOut * camW;
-    camera.position.set(c.x + V.x * out, c.y + V.y * out + SEAT_FRAME.camUp * camW, c.z + V.z * out);
-    const floor = gy(camera.position.x, camera.position.z) + 0.7;
-    if (camera.position.y < floor) camera.position.y = floor;
-    const lead = SEAT_FRAME.lead * camW * Math.min(1, sim.speed / ROVER.maxSpeed); // a little ahead of Dot at speed
-    camera.lookAt(c.x + Math.sin(sim.yaw) * lead, c.y + LOOK_Y, c.z + Math.cos(sim.yaw) * lead);
-  }
-
-  // (the Skip Ridge fix, moonperch.js) the dust a press would take her to from the perch she is on, or null when the ordinary climb takes it
-  const downSpot = (/** @type {THREE.Object3D} */ cat, /** @type {RPlayer} */ player, /** @type {RSession} */ session) => session?.perched && /** @type {{ x: number, z: number } | null} */ (wayDown({
-    perches: ctx.perches ?? P.MOON_PERCHES, perched: session.perched, cat: cat.position, perchY: player.perchY, budget: placeBudget(progression?.state, 'moon'),
-    state: progression?.state, ground: session.ground ?? ground, colliders, bounds: P.MOON_BOUNDS, fwd: player.forward?.(),
-  }));
-  // drawn as a jump down, as every hop off a perch is (game/interactactions.js startClimbJump): the move itself is already made, under the Moon's gravity
-  /** @param {THREE.Vector3} from @param {THREE.Object3D} cat @param {{ startClimb?: (arc: ReturnType<typeof climbArc>) => void }} player @param {{ cat?: THREE.Object3D, climbT?: number }} session */
-  function drawHop(from, cat, player, session) {
-    const breed = session.cat?.userData?.breed;
-    const base = placeArc(pounceArc(progression?.state, { reducedMotion: false }), 'moon', breed);
-    const g = gentleHop('moon', breed);
-    const arc = climbArc(from, cat.position, g ? { ...base, apexMul: g.height, durMul: g.hang } : base);
-    player.startClimb?.(arc);
-    session.climbT = arc.dur;
-  }
-  function hopDown(/** @type {THREE.Object3D} */ cat, /** @type {RPlayer} */ player, /** @type {RSession} */ session) {
-    const spot = /** @type {{ x: number, z: number } | null} */ (downSpot(cat, player, session));
-    if (!spot) return false;
-    const from = cat.position.clone();
-    session.perched = session.perchHold = null;
-    player.perchY = 0;
-    cat.position.set(spot.x, gy(spot.x, spot.z), spot.z);
-    session.fx?.burst(cat.position, 0xcbb8a0, 8);
-    if (!session.reducedMotion) drawHop(from, cat, player, session);
-    return true;
-  }
+  const { downSpot, hopDown } = createHopDown(ctx, progression, ground, colliders, gy);
 
   const hooks = {
     update(/** @type {number} */ dt, /** @type {number} */ t, /** @type {{ cat: THREE.Object3D, player: RPlayer, session: RSession }} */ { cat, player, session }) {
@@ -361,70 +275,8 @@ export function createRoverLive(/** @type {RCtx} */ ctx) {
     return null;
   }
 
-  // ---- the puffs ---------------------------------------------------------------------------------------------------------
-  function dust(/** @type {number} */ dt) {
-    if (!puffs) return;
-    puffClock += dt;
-    if (riding && sim.speed > 1.5 && puffClock >= puffNext) {
-      puffNext = puffClock + DUST.every;
-      puffSide = -puffSide;
-      const slot = pool.reduce((best, p, i) => (p.age > pool[best].age ? i : best), 0);
-      const p = pool[slot];
-      const c = Math.cos(sim.yaw);
-      const n = Math.sin(sim.yaw);
-      const lx = 0.92 * puffSide;
-      const lz = -1.0;
-      p.age = 0;
-      p.x = sim.x + lx * c + lz * n;
-      p.z = sim.z - lx * n + lz * c;
-      p.y = gy(p.x, p.z) + 0.15;
-      p.vx = -Math.sin(sim.yaw) * sim.speed * 0.12 + puffSide * c * 0.25;
-      p.vz = -Math.cos(sim.yaw) * sim.speed * 0.12 - puffSide * n * 0.25;
-      p.vy = 0.35;
-    }
-    for (let i = 0; i < pool.length; i++) {
-      const p = pool[i];
-      p.age += dt;
-      const u = p.age / DUST.ttl;
-      if (u >= 1) { S.set(0, 0, 0); } else {
-        p.x += p.vx * dt; p.z += p.vz * dt; p.y += p.vy * dt; p.vy *= 0.96; p.vx *= 0.97; p.vz *= 0.97;
-        const sz = DUST.size * (0.35 + 0.65 * Math.sin(Math.min(1, u * 1.6) * Math.PI * 0.5)) * (1 - smooth((u - 0.55) / 0.45));
-        S.set(sz, sz * 0.7, sz);
-      }
-      V.set(p.x, p.y, p.z);
-      M4.compose(V, Q, S);
-      puffs.setMatrixAt(i, M4);
-    }
-    puffs.instanceMatrix.needsUpdate = true;
-  }
-
   // ---- other cats (credit) -----------------------------------------------------------------------------------------------
-  function credit(/** @type {{ kind?: unknown, seat?: unknown, x?: number, z?: number, yaw?: number, speed?: number } | null | undefined} */ ev) {
-    if (!ev || typeof ev !== 'object' || typeof ev.kind !== 'string') return null;
-    const seat = ev.seat === 0 || ev.seat === 1 ? ev.seat : -1;
-    if (ev.kind === 'rover-in' && seat >= 0) {
-      if (occupant[seat] === 'me') return null; // she is in it: the other cat takes the other seat on its own device
-      occupant[seat] = 'friend';
-      setParked(false);
-      return 'in';
-    }
-    if (ev.kind === 'rover-out' && seat >= 0) {
-      if (occupant[seat] !== 'friend') return null;
-      occupant[seat] = null;
-      if (!occupant.includes('me') && !occupant.includes('friend')) { sim.speed = 0; setParked(true); }
-      return 'out';
-    }
-    if (ev.kind === 'rover-pose' && occupant[0] === 'friend') {
-      const B = P.MOON_BOUNDS;
-      if (!fin(ev.x) || !fin(ev.z) || !fin(ev.yaw)) return null;
-      if (ev.x < B.minX - 2 || ev.x > B.maxX + 2 || ev.z < B.minZ - 2 || ev.z > B.maxZ + 2) return null;
-      if (Math.hypot(ev.x - sim.x, ev.z - sim.z) > 40) return null; // a jump that long is not a drive: ignored
-      sim.x = ev.x; sim.z = ev.z; sim.yaw = wrap(ev.yaw);
-      sim.speed = fin(ev.speed) ? Math.max(0, Math.min(ROVER.maxSpeed * 1.2, ev.speed)) : 0;
-      return 'pose';
-    }
-    return null;
-  }
+  const credit = (/** @type {Parameters<typeof creditRover>[0]} */ ev) => creditRover(ev, { occupant, sim, setParked });
 
   placeDot();
 
@@ -465,21 +317,12 @@ export function createRoverLive(/** @type {RCtx} */ ctx) {
       wheelSpin += (sim.speed / 0.36) * step;
       for (const a of dot.axles) a.rotation.x = wheelSpin;
       const flash = clock - lampFlash < HONK.lamp ? 1 : 0;
-      const on = riding || flash || (hookSession && occupant.includes('friend')) ? 1 : 0;
-      dot.lamp.material.color.setScalar(0.5 + 0.5 * on + 0.35 * flash);
+      setLamp(dot, flash, riding || flash || (hookSession && occupant.includes('friend')) ? 1 : 0);
       placeDot();
       // the hint ring: round her while she waits, bright and slow when a press would hop her in
-      if (!riding && !occupant.includes('friend') && catPos) {
-        const d = dist(catPos, sim);
-        const near = Math.max(0, 1 - Math.max(0, d - P.DOT_REACH) / (RING.near - P.DOT_REACH));
-        const inReach = d < P.DOT_REACH ? 1 : 0;
-        ring.visible = near > 0.01;
-        ring.position.set(sim.x, gy(sim.x, sim.z) + 0.1, sim.z);
-        const pulse = reducedMotion ? 1 : 0.82 + 0.18 * Math.sin(t * (inReach ? 5 : 2.5));
-        ring.material.opacity = (0.25 + 0.5 * inReach) * near * pulse;
-        ring.scale.setScalar(reducedMotion ? 1 : 1 + (inReach ? 0.1 : 0.04) * Math.sin(t * 3));
-      } else ring.visible = false;
-      dust(step);
+      if (!riding && !occupant.includes('friend') && catPos) updateDotRing(ring, sim, catPos, t, gy(sim.x, sim.z), reducedMotion);
+      else ring.visible = false;
+      dust.step(step, riding !== null, sim);
       // (milestone 5) the draw budget: Dot parked far from her is a dot on the horizon (six draws with her shadow): not drawn beyond FAR_DRAWN m, and the
       // dust mesh (an always-drawn InstancedMesh) only while a puff is alive. A friend driving, or her riding, always draws her.
       body.visible = !catPos || riding !== null || occupant.includes('friend') || dist(catPos, sim) <= FAR_DRAWN;
@@ -496,10 +339,7 @@ export function createRoverLive(/** @type {RCtx} */ ctx) {
       }
       if (hookSession?.cat?.rotation && riding) { hookSession.cat.rotation.x = 0; hookSession.cat.rotation.z = 0; }
       installed = false;
-      for (const o of [body, ring, ...(puffs ? [puffs] : [])]) {
-        scene.remove(o);
-        o.traverse?.((m) => { m.geometry?.dispose?.(); if (m.material) (Array.isArray(m.material) ? m.material : [m.material]).forEach((mm) => mm.dispose?.()); });
-      }
+      removeParts(scene, [body, ring, ...(puffs ? [puffs] : [])]);
       puffs?.dispose?.();
     },
   };
