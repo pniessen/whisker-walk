@@ -1,0 +1,22 @@
+# crystal-errand-sniff: errand: sniff (crystal)
+
+## Run 1, 2026-12-11: stuck
+
+Job watched: `crystal-errand-sniff`. Player: claude-sonnet-5-5 with only the screen, its words and sound captions. The job was NOT finished.
+
+Player actions: 40. 
+
+### Steps
+
+| Step | What it asks | Result | Actions |
+|---|---|---|---|
+| 1 | Find the trouble: walk up to whoever needs help, so the job starts | not finished when the session ended | 40 |
+
+### Barriers
+
+#### Barrier 1: step 1, Find the trouble: walk up to whoever needs help, so the job starts
+- The player believed: I still need to find Lumi. Maybe the yellow ring is her.
+- The player saw: Errand done: visit 2 special places! The yellow ring on the map is down to the right of me on the map.
+- Last tries: turn left 160, hold w 2, turn right 20, hold w 2.5, turn right 85, hold w 4, turn right 30, hold w 1.8, hold w 1, turn left 90
+- The judge could not move the game past this step.
+- Picture: ![barrier 1](../pictures/crystal-errand-sniff-step1.jpg)

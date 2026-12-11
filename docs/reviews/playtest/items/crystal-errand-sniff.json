@@ -1,0 +1,34 @@
+{
+ "id": "crystal-errand-sniff",
+ "runs": [
+  {
+   "n": 1,
+   "date": "2026-12-11",
+   "result": "stuck",
+   "stuck": [
+    0
+   ],
+   "why": "",
+   "done": false,
+   "actions": 40,
+   "steps": [],
+   "barriers": [
+    {
+     "step": 0,
+     "kind": "find",
+     "meant": null,
+     "think": "I still need to find Lumi. Maybe the yellow ring is her.",
+     "see": "Errand done: visit 2 special places! The yellow ring on the map is down to the right of me on the map.",
+     "screen": "WORDS ON THE SCREEN:\n- 558\n- The Crystal Cave\n- ○ Take 2 photos — 0/2\n- Press C. Point at an animal. Click.\n- ○ Dig up a treasure\n- ✓ Visit 2 special places — 2/2\n- Errand done: Visit 2 special places +15 🐾\n- ←↑↓→/WASD move · Space jump · E do it · V meow · C photo · Esc pause\n- Lumi’s errand of the day: go and see her.\n- 🦘\n- 🌊\n- 👃\n- 🐱\n\nSOUNDS SINCE YOUR LAST TURN:\n- a whisker ping (×2)",
+     "tries": "turn left 160, hold w 2, turn right 20, hold w 2.5, turn right 85, hold w 4, turn right 30, hold w 1.8, hold w 1, turn left 90",
+     "picture": "crystal-errand-sniff-step1.jpg",
+     "gate": [],
+     "holding": null,
+     "otherJob": null
+    }
+   ],
+   "pageErrors": [],
+   "error": null
+  }
+ ]
+}
