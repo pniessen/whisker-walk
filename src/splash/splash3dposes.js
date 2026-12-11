@@ -158,7 +158,7 @@ export function poseCat(cat, ending, t, st) {
     else if (s < 0.9) { // the crouch, then the bum wiggle
       set(cat, 'stalk', t, 0, 0); cat.position.z = stop;
       bumWiggle(cat, 0.3 * Math.sin((s - 0.2) * 26) * clamp01((s - 0.35) / 0.12));
-    } else if (s < 1.6) { // the leap: the "2" is higher than she is tall, so she springs up at it, and the paw meets it at the top (BAT_HIT)
+    } else if (s < 1.6) { // the leap: the k is higher than she is tall, so she springs up at it, and the paw meets it at the top (BAT_HIT)
       const u = (s - 0.9) / 0.7, arc = Math.sin(Math.PI * u);
       cat.position.z = u < 0.5 ? stop + (apex - stop) * ease(u * 2) : apex + (hit - apex) * ease((u - 0.5) * 2);
       if (Math.abs(u - 0.5) < 0.14) batPaw(cat, t); else set(cat, 'pounce', t, 0, Math.min(1, u * 1.4));

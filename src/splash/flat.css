@@ -28,8 +28,8 @@
   /* ---- the walk (same for every ending): 1.5 s, then the ending to 4.0 s ---- */
   #walker { translate: -190px var(--ground); }
   #splash-stage[data-e] #walker { animation: walkin 1.5s cubic-bezier(.2,.5,.4,1) forwards; }
-  /* a wide screen shows past the drawing (the stage overflows): the parked cat and butterfly stay hidden until their own show starts; the 3-D show never starts them */
-  #splash-stage:not([data-e]):not(.rm) #walker, #splash-stage:not([data-e="4"]) #bf { visibility: hidden; }
+  /* a wide screen shows past the drawing (the stage overflows): the parked cats and butterfly stay hidden until their own show starts; the 3-D show never starts them */
+  #splash-stage:not([data-e]):not(.rm) #walker, #splash-stage:not([data-e]):not(.rm) #kwalker, #splash-stage:not([data-e="4"]) #bf { visibility: hidden; }
   @keyframes walkin { from { translate: -190px var(--ground); } to { translate: var(--stop) var(--ground); } }
   #splash-stage[data-e] #bob { animation: bob .1875s ease-in-out 8; }
   @keyframes bob { 50% { translate: 0 -4px; } }

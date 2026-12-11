@@ -85,6 +85,3 @@
 #splash-stage.rm #kwalker { translate: calc(400px - 150px) var(--ground); }
 #splash-stage.rm .k-torso { transform: var(--sit-torso); } #splash-stage.rm .k-head { transform: var(--sit-head); }
 #splash-stage.rm .k-lb { transform: var(--sit-lb); } #splash-stage.rm .k-lf { transform: var(--sit-lf); } #splash-stage.rm .k-tail { transform: var(--sit-tail); }
-/* the 3-D show draws its own cats: the drawn ones wait off screen, out of sight, until an ending is chosen (data-e) */
-#splash-stage:not([data-e]):not(.rm) #walker, #splash-stage:not([data-e]):not(.rm) #kwalker { display: none; }
-#splash-stage:not([data-e="4"]) #bf { display: none; } /* its wing hung past the right edge of a wide screen */
