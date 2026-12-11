@@ -20,3 +20,24 @@ Player actions: 40.
 - Last tries: press e, turn left 30, turn right 50, hold w 1, turn right 35, press v, turn right 160, hold w 3.5, turn right 35, hold w 1
 - The judge could not move the game past this step.
 - Picture: ![barrier 1](../pictures/jungle-errand-sniff-step1.jpg)
+
+## Run 2, 2026-12-11: stuck
+
+Job watched: `jungle-errand-sniff`. Player: claude-sonnet-5-5 with only the screen, its words and sound captions. The job was NOT finished.
+
+Player actions: 40. 
+
+### Steps
+
+| Step | What it asks | Result | Actions |
+|---|---|---|---|
+| 1 | Find the trouble: walk up to whoever needs help, so the job starts | not finished when the session ended | 40 |
+
+### Barriers
+
+#### Barrier 1: step 1, Find the trouble: walk up to whoever needs help, so the job starts
+- The player believed: Little animals were on the left. Look there.
+- The player saw: A glassy hoop, a rope bridge up high on the left, a stream path.
+- Last tries: turn right 180, hold w 1.8, hold d 0.8, hold d+s 0.7, turn left 80, turn left 20, hold w 3.5, hold w 3, hold w+d 1.3, turn left 80
+- The judge could not move the game past this step.
+- Picture: ![barrier 1](../pictures/jungle-errand-sniff-step1.jpg)
