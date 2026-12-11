@@ -311,6 +311,7 @@ function init() {
 
   const sessionStore = createSessionStore(); let session = /** @type {import('./types/session.js').WalkSession | null} */ (null); sessionStore.onChange((next) => { session = /** @type {typeof session} */ (next); }); // the store is the one writer; `session` mirrors it for the direct reads below
   if (/[?&]soak=1\b/.test(location.search)) import('./soakseam.js').then((m) => m.install({ renderer, getSession: sessionStore.get, diagnostics, getRung: () => qualityAdapter.status?.rung }));
+  if (/[?&]playtest=1\b/.test(location.search) && '__ptClock' in window) import('./playtestseam.js').then((m) => m.install({ audio, player, getSession: sessionStore.get })); // the play-test harness only (scripts/playtest/, docs/playtest.md)
   // Development server only (import.meta.env.DEV is false in every build, so
   // this line is not in one): a handle for checking a walk by script from the
   // browser's console. Nothing in the game reads it.
