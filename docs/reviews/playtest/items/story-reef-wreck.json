@@ -87,6 +87,24 @@
    ],
    "pageErrors": [],
    "error": null
+  },
+  {
+   "n": 4,
+   "date": "2026-12-11",
+   "wish": "old sunken ship",
+   "result": "stuck",
+   "stuck": [
+    0
+   ],
+   "why": "the player stopped after 44 actions",
+   "done": false,
+   "actions": 44,
+   "steps": [],
+   "barriers": [],
+   "pageErrors": [
+    "WrongDocumentError: The root document of this element is not valid for pointer lock."
+   ],
+   "error": null
   }
  ]
 }

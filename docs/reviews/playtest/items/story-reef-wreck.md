@@ -62,3 +62,25 @@ Player actions: 25.
 - Last tries: press v, hold w 0.5, hold w 0.8, turn left 60, press e, wait 4, hold w 0.6, hold w+d 0.6, press v, wait 3
 - The judge could not move the game past this step.
 - Picture: ![barrier 1](../pictures/story-reef-wreck-step1.jpg)
+
+## Run 4, 2026-12-11: stuck (the player stopped after 44 actions)
+
+Job watched: `story-reef-wreck`. Player: claude-sonnet-5-5 with only the screen, its words and sound captions. The job was NOT finished.
+
+The player's wish: “old sunken ship”.
+
+Player actions: 44. 
+
+### Steps
+
+| Step | What it asks | Result | Actions |
+|---|---|---|---|
+| 1 | Find the trouble: walk up to whoever needs help, so the job starts | not finished when the session ended | 44 |
+
+### Barriers
+
+None.
+
+### Page errors
+
+- WrongDocumentError: The root document of this element is not valid for pointer lock.
