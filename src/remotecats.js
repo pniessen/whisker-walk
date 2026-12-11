@@ -14,6 +14,9 @@ import { createWaterState, stepWaterState, shakeProgress } from './waterstate.js
 import { waterPose, applyWaterLook } from './cat/waterlook.js';
 import { FLAT_GROUND, groundTilt, easeTilt } from './ground.js';
 
+/** @typedef {import('./types/net.js').PresenceProfile} PresenceProfile */
+/** @typedef {Omit<import('./types/net.js').StateMsg, 'v'> & { v?: 1 }} StateMsg */
+/** @typedef {{ playerId: string, petName: string, role: string | null, breed: string, accessories: object, look: ReturnType<typeof wireLook>, group: THREE.Group, tag: THREE.Object3D | null, fromPos: THREE.Vector3, toPos: THREE.Vector3, fromYaw: number, toYaw: number, h: number, fromH: number, toH: number, seatId: string | null, seatAt: number, seatFrom: { x: number, z: number, h: number, yaw: number }, pose: string, speed: number, lookAt: { x: number, y: number, z: number } | null, stateAt: number, lastSeenAt: number, water: ReturnType<typeof createWaterState> & { placed: boolean }, tilt: { pitch: number, roll: number } | null, local?: boolean }} RemoteEntry */
 const INTERP_WINDOW = 0.15; // seconds — matches the 8Hz state broadcast cadence
 const DESPAWN_AFTER = 5; // seconds of silence before a remote pet is removed
 // The highest a co-walker is ever drawn above the ground under her (the top of
@@ -33,7 +36,10 @@ const SEAT_ID = /^[a-z]+(-[a-z]+)*(-\d{1,2})?$/; // a ride seat's id: 'mgr-horse
 // function of the time, the same on both), so she moves with the horse or the
 // car smoothly every frame instead of jumping between 8 Hz samples. The
 // helter-skelter's chute is not sent: each device runs its own slide.
-export function liftForState(perchY, seat, floatY = 0) {
+/** @param {number} perchY @param {unknown} riding @param {number} [floatY] */
+export function liftForState(perchY, riding, floatY = 0) {
+  const seat = /** @type {{ id?: unknown, rideId?: unknown } | null | undefined} */ (riding);
+  /** @type {{ h?: number, seat?: string }} */
   const out = {};
   // the Reef's float height rides the same `h` (a partner under the sea is drawn up in the water, never saved)
   const up = (Number.isFinite(perchY) ? perchY : 0) + (Number.isFinite(floatY) && floatY > 0 ? floatY : 0);
@@ -41,11 +47,14 @@ export function liftForState(perchY, seat, floatY = 0) {
   if (seat && typeof seat.id === 'string' && seat.rideId !== 'slide') out.seat = seat.id;
   return out;
 }
+/** @param {StateMsg} state */
 const liftOf = (state) => (Number.isFinite(state.h) ? Math.min(Math.max(state.h, 0), MAX_LIFT) : 0);
+/** @param {StateMsg} state */
 const seatOf = (state) => (typeof state.seat === 'string' && state.seat.length <= 24 && SEAT_ID.test(state.seat) ? state.seat : null);
 
 // wrap an angle delta into (-PI, PI] so yaw interpolation always takes the
 // short way around, e.g. from 3.1 to -3.1 goes forward ~0.08 rad, not ~6.2.
+/** @param {number} delta */
 function wrapAngleDelta(delta) {
   return (((delta + Math.PI) % (Math.PI * 2)) + Math.PI * 2) % (Math.PI * 2) - Math.PI;
 }
@@ -56,6 +65,7 @@ const defaultNow = () => performance.now() / 1000;
 // geometry/material (and any material.map, which covers the name-tag's
 // CanvasTexture) reachable from a detached group so despawning/replacing a
 // remote pet doesn't leak GPU resources across joins/leaves.
+/** @param {THREE.Object3D} group */
 function disposeGroup(group) {
   group.traverse((obj) => {
     if (obj.geometry) obj.geometry.dispose();
@@ -68,6 +78,7 @@ function disposeGroup(group) {
   });
 }
 
+/** @param {object | null | undefined} accessories */
 function accessoriesKey(accessories) {
   try {
     return JSON.stringify(accessories ?? null);
@@ -78,10 +89,12 @@ function accessoriesKey(accessories) {
 
 // A partner's role arrives as a RANK_KEYS id or not at all (an older build sends none); anything
 // else is no role. The id is never shown: rankWord() says it in the words this device uses.
+/** @param {unknown} raw @returns {string | null} */
 function safeRole(raw) {
   return typeof raw === 'string' && Object.hasOwn(RANK_KEYS, raw) ? raw : null;
 }
 
+/** @param {RemoteEntry} entry @param {{ role: string | null, breed: string, petName: string, accessories: object }} profile */
 function profileUnchanged(entry, profile) {
   return (
     entry.role === profile.role &&
@@ -107,19 +120,20 @@ function profileUnchanged(entry, profile) {
 // the start of the walk.
 // `ground` (Gorge part 1, R13): a co-walker stands at THIS device's ground
 // under its streamed [x, z], lifted by the `h` she sends (liftForState above).
-export function createRemoteCats(scene, { reducedMotion = false, ground = FLAT_GROUND, suitLook = null } = /** @type {any} */ ({})) {
+export function createRemoteCats(/** @type {THREE.Scene} */ scene, { reducedMotion = false, ground = FLAT_GROUND, suitLook = null } = /** @type {any} */ ({})) {
   const rm = !!reducedMotion;
+  /** @type {Map<string, RemoteEntry>} */
   const remotes = new Map(); // playerId -> entry
   const tiltTarget = { pitch: 0, roll: 0 }; // leanOf's scratch
   // `list` is read several times a frame (main.js, avatar.js), so it hands
   // back one cached snapshot, rebuilt only when a cat joins or leaves
   // (Polish 3). A snapshot, not a live array: a holder of an older one (the
   // crossing's "who walks on with me") never sees it change underneath it.
-  /** @type {Array<ReturnType<typeof remotes.get>> | null} */ let listCache = null;
+  /** @type {RemoteEntry[] | null} */ let listCache = null;
   // F6 (R16): the cats that have had a first state, the ones drawn (the
   // corner map's dots and the flaps they push read this). Cached like `list`,
   // rebuilt when a cat joins, leaves or is first placed.
-  /** @type {Array<ReturnType<typeof remotes.get>> | null} */ let placedCache = null;
+  /** @type {RemoteEntry[] | null} */ let placedCache = null;
 
   // Remote profiles arrive over the network from other players' clients,
   // which may not have enforced the same validation the local client does
@@ -128,6 +142,7 @@ export function createRemoteCats(scene, { reducedMotion = false, ground = FLAT_G
   // net.js's safeRemoteName enforces (validPetName and more), falling back to safe
   // defaults rather than handing an unknown breed key to buildCat (which
   // would throw) or an unvalidated string into the name tag.
+  /** @param {PresenceProfile} profile */
   function sanitizeProfile(profile) {
     const breed = Object.prototype.hasOwnProperty.call(PERSONALITIES, profile.breed)
       ? profile.breed
@@ -138,6 +153,7 @@ export function createRemoteCats(scene, { reducedMotion = false, ground = FLAT_G
     return { ...profile, breed, petName, accessories, look: wireLook(accessories), role: safeRole(profile.role) };
   }
 
+  /** @param {PresenceProfile} rawProfile @param {number} [now] */
   function upsert(rawProfile, now = defaultNow()) {
     const profile = sanitizeProfile(rawProfile);
     const existing = remotes.get(profile.playerId);
@@ -161,6 +177,7 @@ export function createRemoteCats(scene, { reducedMotion = false, ground = FLAT_G
     group.visible = false;
     scene.add(group);
 
+    /** @type {RemoteEntry} */
     const entry = {
       playerId: profile.playerId,
       petName: profile.petName,
@@ -201,7 +218,7 @@ export function createRemoteCats(scene, { reducedMotion = false, ground = FLAT_G
       // dropped, as cat/redress.js keeps them on her own cat: a line she had
       // just said stays over her head for the rest of its time.
       for (const child of [...existing.group.children]) {
-        if (child.isSprite && child !== existing.tag) group.add(child); // add() takes it off the old group
+        if (/** @type {{ isSprite?: boolean }} */ (child).isSprite && child !== existing.tag) group.add(child); // add() takes it off the old group
       }
       remove(profile.playerId);
       group.position.copy(existing.group.position);
@@ -229,6 +246,7 @@ export function createRemoteCats(scene, { reducedMotion = false, ground = FLAT_G
     return entry;
   }
 
+  /** @param {StateMsg} state @param {number} [now] */
   function applyState(state, now = defaultNow()) {
     const entry = remotes.get(state.id);
     if (!entry) return; // state before roster upsert — drop it, roster wins the race in practice
@@ -270,6 +288,7 @@ export function createRemoteCats(scene, { reducedMotion = false, ground = FLAT_G
   // whatever the departed cat was carrying so carryables never follows a
   // disposed group. A new public path that removes a remote must be added to
   // that wrapper too. dispose() is walk teardown, after carryables is gone.
+  /** @param {string} playerId */
   function remove(playerId) {
     const entry = remotes.get(playerId);
     if (!entry) return;
@@ -282,7 +301,7 @@ export function createRemoteCats(scene, { reducedMotion = false, ground = FLAT_G
 
   // update(dt, now, waters, rides): `rides` is the walk's Fairground rides
   // (src/fairlive.js seatById; NO_FAIR elsewhere), for a co-walker on a seat.
-  /** @param {{ seatById?: (id: string) => { x: number, y: number, z: number, yaw: number } | null } | null} [rides] */
+  /** @param {number} dt @param {number} now @param {unknown} [waters] @param {{ seatById?: (id: string) => { x: number, y: number, z: number, yaw: number } | null } | null} [rides] */
   function update(dt, now, waters = null, rides = null) {
     // The cached snapshot, so a remove() mid-loop is safe and nothing is allocated.
     for (const entry of api.list) {
@@ -331,6 +350,7 @@ export function createRemoteCats(scene, { reducedMotion = false, ground = FLAT_G
 
   // A co-walker's lean into the slope under it (R7), eased at TILT_RATE like
   // her own cat's; made at the slope's tilt the first time, then reused.
+  /** @param {RemoteEntry} entry @param {number} x @param {number} z @param {number} dt */
   function leanOf(entry, x, z, dt) {
     groundTilt(ground, x, z, entry.group.rotation.y, tiltTarget);
     if (!entry.tilt) {
@@ -340,7 +360,9 @@ export function createRemoteCats(scene, { reducedMotion = false, ground = FLAT_G
     return easeTilt(entry.tilt, tiltTarget, dt);
   }
 
+  /** @param {THREE.Vector3} pos @param {number} maxDist */
   function nearest(pos, maxDist) {
+    /** @type {RemoteEntry | null} */
     let best = null;
     let bestD = maxDist;
     for (const entry of remotes.values()) {

@@ -27,11 +27,21 @@ const DOG_HIP = 0.37;
 const DOG_HEAD_Y = 0.6;
 const HEN_BOB = (0.75 * HEN_STEP) / 2; // her head holds still for three quarters of a step
 
+/** @param {number} from @param {number} to @param {number} k */
 export const ease = (from, to, k) => from + (to - from) * Math.min(1, k);
+/** @param {number} a */
 export const wrap = (a) => Math.atan2(Math.sin(a), Math.cos(a));
 
 // createFarmPoses(reducedMotion, simCat) -> { poseCow, poseGoat, poseDog, poseHen, poseChick, poseDuckling }
 // simCat is the cat as the sim sees her, read each frame (cow, goat and dog look at her).
+/** @typedef {{ x: number, z: number }} SimCat */
+/** @typedef {{ moving: boolean, walked: number, scale: number, x: number, y: number, z: number, yaw: number, mode?: string, wag?: number | boolean, lookAt?: { x: number, z: number } | null, headDown?: number | boolean, hop?: { t: number } | null, head: number, ridden?: boolean, follow?: boolean, carry?: string | null, buttT?: number }} FarmAnimal */
+/** @typedef {import('three').Object3D} Part */
+/** @typedef {{ body: Part, head: Part, jaw: Part, skull: Part, torso: Part, tail: Part, trunk: Part, beak: Part, lids: Part, ears: Part, wings: Part, legs: Part[], shins: Part[] }} FarmParts */
+/** @typedef {Omit<FarmParts, 'ears'> & { ears: Part[] }} DogParts */
+/** @typedef {Omit<FarmParts, 'legs'> & { legs: Part }} HenParts */
+/** @template {object} [P=FarmParts] @typedef {{ a: FarmAnimal, parts: P, k: Record<string, number>, seed: number, phase: number }} FarmView */
+/** @param {boolean} reducedMotion @param {SimCat} simCat */
 export function createFarmPoses(reducedMotion, simCat) {
   const still = reducedMotion;
   // ---- how each kind is posed -------------------------------------------------------
@@ -42,12 +52,14 @@ export function createFarmPoses(reducedMotion, simCat) {
   // every idle movement: breath, blink, sway, flicks, chewing, the head-bob.
   // A lid is drawn only while it is coming down: open, it is folded away under
   // the brow (a lid squashed flat over an open eye read as a frowning brow).
+  /** @param {import('three').Object3D} lids @param {number} shut */
   const lidsTo = (lids, shut) => {
     const k = Math.min(1, Math.max(0, shut));
     lids.visible = k > 0.08;
     lids.scale.y = LID_OPEN + (1 - LID_OPEN) * k;
   };
 
+  /** @param {FarmView} v @param {number} t @param {number} dt */
   function poseCow(v, t, dt) {
     const { a, parts, k, seed } = v;
     const calf = a.scale < 1;
@@ -133,6 +145,7 @@ export function createFarmPoses(reducedMotion, simCat) {
     }
   }
 
+  /** @param {FarmView} v @param {number} t @param {number} dt */
   function poseGoat(v, t, dt) {
     const { a, parts, k, seed } = v;
     const idle = still ? 0 : 1 - k.stride;
@@ -178,6 +191,7 @@ export function createFarmPoses(reducedMotion, simCat) {
     }
   }
 
+  /** @param {FarmView<DogParts>} v @param {number} t @param {number} dt */
   function poseDog(v, t, dt) {
     const { a, parts, k, seed } = v;
     const lying = a.mode === 'lie' ? 1 : 0;
@@ -229,6 +243,7 @@ export function createFarmPoses(reducedMotion, simCat) {
     }
   }
 
+  /** @param {FarmView<HenParts>} v @param {number} t @param {number} dt */
   function poseHen(v, t, dt) {
     const { a, parts, k, seed } = v;
     parts.body.position.y = a.y;
@@ -267,6 +282,7 @@ export function createFarmPoses(reducedMotion, simCat) {
     }
   }
 
+  /** @param {FarmView} v @param {number} t */
   function poseChick(v, t) {
     const { a, parts, seed } = v;
     const m = parts.body;
@@ -281,6 +297,7 @@ export function createFarmPoses(reducedMotion, simCat) {
     m.scale.x = 1 + 0.14 * Math.abs(Math.sin(t * 34)) * bump(nowAndThen(t, 3.3, 0.6, seed * 7 + 17));
   }
 
+  /** @param {FarmView} v @param {number} t */
   function poseDuckling(v, t) {
     const { a, parts, seed } = v;
     const m = parts.body;
