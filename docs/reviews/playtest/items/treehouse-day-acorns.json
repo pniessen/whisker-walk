@@ -105,6 +105,36 @@
     "WrongDocumentError: The root document of this element is not valid for pointer lock."
    ],
    "error": null
+  },
+  {
+   "n": 5,
+   "date": "2026-12-11",
+   "wish": "the scattered acorns",
+   "result": "stuck",
+   "stuck": [
+    0
+   ],
+   "why": "",
+   "done": false,
+   "actions": 60,
+   "steps": [],
+   "barriers": [
+    {
+     "step": 0,
+     "kind": "find",
+     "meant": null,
+     "think": "aim to cats",
+     "see": "-",
+     "screen": "WORDS ON THE SCREEN:\n- 505\n- Treehouse Village\n- ○ Play with a yarn ball\n- The yarn ball is on the leafy roots. Bat it 4 times.\n- ○ Take 2 photos — 0/2\n- ○ Visit 2 special places — 0/2\n- ←↑↓→/WASD move · Space jump · E do it · V meow · C photo · Esc pause\n- 🦘\n- 🌊\n- 👃\n- 🐱\n\nSOUNDS SINCE YOUR LAST TURN:\n- a whisker ping",
+     "tries": "hold w+d 2, hold w 2, hold w+d 3, turn left 20, hold w 3, hold d 1, hold w 1.5, hold w 4, hold d 2, turn right 25",
+     "picture": "treehouse-day-acorns-step1-wish.jpg",
+     "gate": [],
+     "holding": null,
+     "otherJob": null
+    }
+   ],
+   "pageErrors": [],
+   "error": null
   }
  ]
 }
