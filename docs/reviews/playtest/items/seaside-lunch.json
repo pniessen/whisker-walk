@@ -1,0 +1,49 @@
+{
+ "id": "seaside-lunch",
+ "runs": [
+  {
+   "n": 1,
+   "date": "2026-12-11",
+   "result": "passed",
+   "stuck": [],
+   "why": "",
+   "done": true,
+   "actions": 29,
+   "steps": [
+    {
+     "step": 0,
+     "kind": "find",
+     "result": "unaided",
+     "actions": 10
+    },
+    {
+     "step": 1,
+     "kind": "listen",
+     "result": "unaided",
+     "actions": 1
+    },
+    {
+     "step": 2,
+     "kind": "wade",
+     "result": "unaided",
+     "actions": 7
+    },
+    {
+     "step": 3,
+     "kind": "carry",
+     "result": "unaided",
+     "actions": 1
+    },
+    {
+     "step": 4,
+     "kind": "carry",
+     "result": "unaided",
+     "actions": 6
+    }
+   ],
+   "barriers": [],
+   "pageErrors": [],
+   "error": null
+  }
+ ]
+}
