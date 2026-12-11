@@ -5,6 +5,7 @@ import { readFileSync } from 'node:fs';
 import vm from 'node:vm';
 import { SPLASH_KEY, LOGO_COAT, followingEnding, readSplash, writeSplash } from '../src/splash/store.js';
 import { runShow } from '../src/splash/show.js';
+import { CLICK_WAIT_MS, HOLD_MS } from '../src/splash/swallow.js';
 import { createFlatRenderer } from '../src/splash/flat.js';
 import { kittenCoat, CREAM_KIT, isDark } from '../src/splash/kitcoat.js';
 import { coatFromState, syncSplashCoat, installSplashCoat } from '../src/splash/coatof.js';
@@ -393,5 +394,77 @@ describe('the edition line and the pounce on the 2 (flat)', () => {
     const cls = new Set(); const doc = { getElementById: () => ({ classList: { add: (c) => cls.add(c) } }) };
     bootSplash({ win: { location: { search: '?splash=flat' }, setTimeout: () => 1 }, doc, load: () => new Promise(() => {}) });
     expect(cls.has('flat-pending')).toBe(true);
+  });
+});
+
+describe('a skip only skips (nothing underneath is pressed)', () => {
+  const skipPage = () => {
+    const p = fakePage(); p.host.style = {};
+    const hide = vi.fn();
+    runShow({ ...p, storage: store(), renderer: manual(), hide });
+    return { ...p, hide };
+  };
+  const event = (extra = {}) => ({ preventDefault: vi.fn(), stopImmediatePropagation: vi.fn(), ...extra });
+  const send = (p, type, e = event()) => { for (const f of [...(p.on[type] ?? [])]) f(e); return e; };
+  const run = (p, ms) => p.timers.filter((t) => t.ms === ms && t.live).forEach((t) => { t.live = false; t.f(); });
+  const tapped = () => { const p = skipPage(); p.hostOn.pointerdown[0](event()); return p; };
+  const swallowed = (e) => e.preventDefault.mock.calls.length > 0 && e.stopImmediatePropagation.mock.calls.length > 0;
+
+  it('the splash keeps taking the pointer until the click of that touch has gone by', () => {
+    const p = tapped();
+    expect(p.hide).toHaveBeenCalledTimes(1);
+    expect(p.host.style.pointerEvents).toBe('auto'); // beats #splash.hide's none
+    send(p, 'pointerup');
+    expect(p.host.style.pointerEvents).toBe('auto'); // the click is still to come
+    expect(swallowed(send(p, 'click'))).toBe(true); // a held finger outlasts the splash's display: none
+    expect(p.host.style.pointerEvents).toBe('');
+    expect(swallowed(send(p, 'click'))).toBe(false); // the next tap is the player's
+  });
+  it('a lift with no click (a drag) lets go on a timer', () => {
+    const p = tapped();
+    send(p, 'pointerup');
+    run(p, CLICK_WAIT_MS);
+    expect(p.host.style.pointerEvents).toBe('');
+    expect(swallowed(send(p, 'click'))).toBe(false);
+  });
+  it('a cancelled touch lets go at once', () => {
+    const p = tapped();
+    send(p, 'pointercancel');
+    expect(p.host.style.pointerEvents).toBe('');
+    expect(swallowed(send(p, 'click'))).toBe(false);
+  });
+  it('a lift that is never reported lets go on the long fallback', () => {
+    const p = tapped();
+    run(p, HOLD_MS);
+    expect(p.host.style.pointerEvents).toBe('');
+    expect(swallowed(send(p, 'click'))).toBe(false);
+  });
+  it('a fresh touch is never swallowed', () => {
+    const p = tapped();
+    send(p, 'pointerdown');
+    expect(swallowed(send(p, 'click'))).toBe(false);
+  });
+  it('the skipping key does nothing else: its default, its repeats and its lift are stopped', () => {
+    const p = skipPage();
+    const down = send(p, 'keydown', event({ key: ' ' }));
+    expect(p.hide).toHaveBeenCalledTimes(1);
+    expect(swallowed(down)).toBe(true);
+    expect(swallowed(send(p, 'keydown', event({ key: ' ', repeat: true })))).toBe(true);
+    expect(swallowed(send(p, 'keyup', event({ key: ' ' })))).toBe(true); // Space presses a button as it comes up
+    expect(swallowed(send(p, 'keydown', event({ key: ' ' })))).toBe(false);
+    expect(swallowed(send(p, 'keyup', event({ key: ' ' })))).toBe(false);
+  });
+  it('a browser shortcut skips but is left to the browser', () => {
+    const p = skipPage();
+    const e = send(p, 'keydown', event({ key: 'r', metaKey: true }));
+    expect(p.hide).toHaveBeenCalledTimes(1);
+    expect(e.preventDefault).not.toHaveBeenCalled();
+  });
+  it('a show that ends by itself holds nothing', () => {
+    const p = fakePage(); p.host.style = {}; const r = manual();
+    runShow({ ...p, storage: store(), renderer: r, hide: vi.fn() });
+    r.onDone();
+    expect(p.host.style.pointerEvents).toBeUndefined();
+    expect(p.on.click ?? []).toHaveLength(0);
   });
 });
