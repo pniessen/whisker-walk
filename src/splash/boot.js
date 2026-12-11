@@ -1,26 +1,53 @@
-// Loaded first by index.html as its own tiny script. Without ?splash=flat it does nothing at all (today's splash and
-// its boot script are untouched); with it, it fetches the flat renderer and runs the show (src/splash/show.js).
+// Fetched by gate.js (start-up's only piece) when index.html's inline script found a show asked for. It plays the new loading screen only when asked: `?splash=flat` or
+// `?splash=3d` for one page load, or the player's choice in Settings (Drawn or 3D, kept in `ww.splash`'s style field). With neither,
+// it is not fetched, and would do nothing at all (today's splash and its boot script are untouched). The renderer is fetched lazily and run by the shared
+// core (src/splash/show.js). 3-D falls back to the drawn cat for this launch when its code is not ready within ENGINE_MS or fails
+// to load (no WebGL is caught later, inside render3d.js). The choice itself is never changed by a fallback.
 // The iPhone/iPad app's own cover fades when the page says its splash has painted (index.html); the show starts a
 // moment after, so the cat does not walk in under the fading cover.
-import { runShow } from './show.js';
-import { readSplash } from './store.js';
+import { readSplash, wantedStyle } from './store.js';
 import { safeStorage } from '../safestorage.js';
 
 const COVER_FADE_MS = 450;
+export const ENGINE_MS = 1500;
 
-/** @param {{ win?: Window & { __splashHide?: () => void }, doc?: Document, load?: () => Promise<{ createFlatRenderer: () => import('./show.js').SplashRenderer }> }} [o] */
-export function bootSplash({ win = window, doc = document, load = () => import('./flat.js') } = {}) {
-  let want = /** @type {string | null} */ (null);
-  try { want = new URLSearchParams(win.location.search).get('splash'); } catch { want = null; }
-  if (want !== 'flat') return;
+/** @typedef {() => import('./show.js').SplashRenderer} MakeRenderer */
+/**
+ * @param {{ win?: Window & { __splashHide?: () => void }, doc?: Document, storage?: Pick<Storage, 'getItem' | 'setItem'>, load?: () => Promise<{ createFlatRenderer: MakeRenderer }>, load3d?: () => Promise<{ createSplash3dRenderer: MakeRenderer }>, engineMs?: number }} [o]
+ * @returns {Promise<void> | undefined} settles once the show has started (tests wait on it)
+ */
+export function bootSplash({ win = window, doc = document, storage, load = () => import('./flat.js'), load3d = () => import('./render3d.js'), engineMs = ENGINE_MS } = {}) {
+  let query = /** @type {string | null} */ (null);
+  try { query = new URLSearchParams(win.location.search).get('splash'); } catch { query = null; }
+  const store = storage ?? safeStorage(win);
+  const record = readSplash(store); // now: the game, a moment later, rewrites the coat, and a first launch must show the logo cat
+  const want = wantedStyle(query, record);
+  if (!want) return undefined;
   const hide = () => { if (typeof win.__splashHide === 'function') win.__splashHide(); };
-  const storage = safeStorage(win);
-  const record = readSplash(storage); // now: the game, a moment later, rewrites the coat, and a first launch must show the logo cat
-  doc.getElementById?.('splash')?.classList?.add('flat-pending'); // the old logo is hidden at once: the drawn one takes its place without a jump
   const inApp = !!win.webkit?.messageHandlers?.launch;
-  win.setTimeout(() => {
-    load().then((m) => runShow({ win, doc, storage, record, renderer: m.createFlatRenderer(), hide })).catch(hide);
-  }, inApp ? COVER_FADE_MS : 0);
+  // The old logo is hidden so the drawn one takes its place without a jump. In the app it stays up while the native cover fades
+  // (LaunchCover.swift: 0.25 s, on "painted"), so the cover never fades onto an empty page; the swap comes with the show.
+  const hideOldLogo = () => doc.getElementById?.('splash')?.classList?.add('flat-pending');
+  if (!inApp) hideOldLogo();
+  /** @param {import('./show.js').SplashRenderer} renderer */
+  const go = async (renderer) => { (await import('./show.js')).runShow({ win, doc, storage: store, record, renderer, hide }); }; // the core is fetched only for a show
+  const drawn = async () => { await go((await load()).createFlatRenderer()); };
+  const threeD = async () => {
+    /** @type {import('./show.js').SplashRenderer | null} */
+    let renderer = null;
+    try {
+      const slow = new Promise((_, no) => win.setTimeout(() => no(new Error('3-D not ready in time')), engineMs));
+      const m = /** @type {{ createSplash3dRenderer: MakeRenderer }} */ (await Promise.race([load3d(), slow]));
+      renderer = m.createSplash3dRenderer();
+    } catch { renderer = null; } // too slow, or the code would not load: the drawn cat plays this launch
+    if (renderer) await go(renderer); else await drawn();
+  };
+  return new Promise((resolve) => {
+    win.setTimeout(() => {
+      hideOldLogo();
+      (want === '3d' ? threeD() : drawn()).catch(hide).then(() => resolve(), () => resolve());
+    }, inApp ? COVER_FADE_MS : 0);
+  });
 }
 
 if (typeof window !== 'undefined' && typeof document !== 'undefined') bootSplash();

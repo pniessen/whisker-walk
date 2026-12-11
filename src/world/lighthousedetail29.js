@@ -11,26 +11,27 @@ import { KIND } from './lighthousesprites.js';
 import { sst, walk, span } from './lighthousemath.js';
 import { D28, webWalk, webHour } from './lighthousedetail28.js';
 
+/** @typedef {{ put: (add: number, x: number, y: number, z: number, s: number, r: number, g: number, b: number, kd?: number) => void, t: number, hour: number, motion: boolean, lite: boolean, wx: { storm: number } | null | undefined, seed: number|string|null|undefined, gy: (x: number, z: number) => number, tideLevel: number | undefined, feed: unknown, shells: unknown, web: unknown, frozen: boolean }} Draw29 */
 export const D29 = Object.freeze({ solid: 9, glow: 8, solidLite: 0, glowLite: 0, feedEvery: 4, shellEvery: 4, round: 46, crumbs: 5, gulls: 3, shells: 6, keeper: Object.freeze({ x: 34, z: 38.4 }), perch: Object.freeze([[31.6, 37.6], [31.2, 39], [32.2, 40.4]]), shellX: 33.9, shellZ: 16 });
 /** Whether a walk in room `seed` sees the feeding / the shells. Pure. */
-export const feedWalk = (seed) => walk(seed, 149, 107, D29.feedEvery);
-export const shellWalk = (seed) => walk(seed, 151, 109, D29.shellEvery);
+export const feedWalk = (/** @type {number|string|null|undefined} */ seed) => walk(seed, 149, 107, D29.feedEvery);
+export const shellWalk = (/** @type {number|string|null|undefined} */ seed) => walk(seed, 151, 109, D29.shellEvery);
 /** The hours of the feeding (early morning) and of the shells (day), 0..1. Pure. */
-export const feedHour = (h) => span(h, 6.4, 8.6, 0.5);
-export const shellHour = (h) => span(h, 9, 18, 1);
+export const feedHour = (/** @type {number} */ h) => span(h, 6.4, 8.6, 0.5);
+export const shellHour = (/** @type {number} */ h) => span(h, 9, 18, 1);
 /** The feeding at walk second t: { e 0..1 seen, a (the gulls' arrival, 0..1), l (their leaving, 0..1) }; the round is D29.round seconds. Pure. */
-export const feedAt = (t) => { const r = (((t % D29.round) + D29.round) % D29.round); return { r, e: sst(r / 1.2) * sst((40 - r) / 3), a: sst((r - 0.5) / 3.5), l: sst((r - 29) / 5) }; };
+export const feedAt = (/** @type {number} */ t) => { const r = (((t % D29.round) + D29.round) % D29.round); return { r, e: sst(r / 1.2) * sst((40 - r) / 3), a: sst((r - 0.5) / 3.5), l: sst((r - 29) / 5) }; };
 /** Crumb k at second r of the round: { u (0..1 in the air, above 1 on the sand), on } (thrown at 3.5 + 3.4 k s, eaten 3 s on). Pure. */
-export const crumbAt = (r, k) => { const u = (r - 3.5 - 3.4 * k) / 0.9; return { u, on: u > 0 && u < 3.4 }; };
+export const crumbAt = (/** @type {number} */ r, /** @type {number} */ k) => { const u = (r - 3.5 - 3.4 * k) / 0.9; return { u, on: u > 0 && u < 3.4 }; };
 /** Whether gull j is pecking a crumb at second r of the round. Pure. */
-export const eating = (r, j) => { for (let k = j; k < D29.crumbs; k += D29.gulls) { const c = crumbAt(r, k); if (c.on && c.u > 1.6) return true; } return false; };
+export const eating = (/** @type {number} */ r, /** @type {number} */ j) => { for (let k = j; k < D29.crumbs; k += D29.gulls) { const c = crumbAt(r, k); if (c.on && c.u > 1.6) return true; } return false; };
 /** Shell k's wash-up at walk second t, 0..1 (6 and a bit seconds between shells; it stays). Pure. */
-export const shellAt = (t, k) => sst((t - 4 - 7 * k) / 2.5);
+export const shellAt = (/** @type {number} */ t, /** @type {number} */ k) => sst((t - 4 - 7 * k) / 2.5);
 const SH = Object.freeze([[0.95, 0.85, 0.72], [0.95, 0.65, 0.62], [0.78, 0.64, 0.85], [0.98, 0.75, 0.5], [0.96, 0.95, 0.92], [0.8, 0.65, 0.45]]);
 
 /** One frame of pass 29. `put` is the tide module's. Returns the glow weight. */
-export function drawDetail29({ put, t, hour, motion, lite, wx, seed, gy, tideLevel, feed, shells, web, frozen }) {
-  let gw = 0; if (lite) return gw; const storm = wx ? wx.storm : 0; const h24 = ((hour % 24) + 24) % 24; const calm = 1 - Math.min(1, storm * 2); const q = (on, w) => on === 'now' || (!frozen && w(seed));
+export function drawDetail29(/** @type {Draw29} */ { put, t, hour, motion, lite, wx, seed, gy, tideLevel, feed, shells, web, frozen }) {
+  let gw = 0; if (lite) return gw; const storm = wx ? wx.storm : 0; const h24 = ((hour % 24) + 24) % 24; const calm = 1 - Math.min(1, storm * 2); const q = (/** @type {unknown} */ on, /** @type {(seed: number|string|null|undefined) => boolean} */ w) => on === 'now' || (!frozen && w(seed));
   // ---- THE KEEPER feeding the gulls on the strand
   const fk = feedHour(h24) * calm;
   if (q(feed, feedWalk) && fk > 0.1) {

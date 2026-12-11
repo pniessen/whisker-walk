@@ -1,6 +1,4 @@
 import { describe, it, expect } from 'vitest';
-import { readFileSync } from 'node:fs';
-import { readSource } from './helpers/readsrc.js';
 import {
   createFrameGuard, mayAutoReload, claimAutoReload, stuckNoticeHtml,
   TRIP_STREAK, TRIP_IN_WINDOW, WINDOW_MS, RELOAD_KEY, RELOAD_GAP_MS, WALK_ENDED_LINE, RELOAD_BUTTON_ID,
@@ -120,19 +118,5 @@ describe('what the child sees', () => {
     expect(stuckNoticeHtml('gl', { touch: true })).toContain('The game’s pictures stopped working. Tap the button to start the game again.');
     expect(stuckNoticeHtml('error')).toContain('Something went wrong, sorry! Click the button to start the game again.');
     expect(stuckNoticeHtml('gl', { touch: false })).toContain('The game’s pictures stopped working. Click the button to start the game again.');
-  });
-});
-
-// main.js's handling of a lost graphics context, pinned by its text. The
-// frame guard's wiring is tested by running the frame (test/frameorder.test.js).
-describe('main.js (source pins)', () => {
-  const src = readSource('src/main.js');
-  const loop = readSource('src/boot/frameloop.js'); // the loop and the context-loss handling moved here from init() (review F)
-
-  it('handles the main canvas losing its context with a guarded reload', () => {
-    expect(loop).toContain("canvas.addEventListener('webglcontextlost', (e) => {");
-    expect(loop).toContain("canvas.addEventListener('webglcontextrestored',");
-    expect(loop).toContain("if (!claimAutoReload(tabStorage, Date.now())) { stopLoop('gl'); return; }");
-    expect(src).toContain('listenForErrors(window);');
   });
 });

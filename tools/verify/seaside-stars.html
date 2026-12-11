@@ -1,0 +1,83 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<title>The Seaside's stars, from the cat's own camera</title>
+<!-- The REAL game in a full-page frame; the cat is placed by the parcel and by the long grass, E is pressed, and the picture is taken.
+       npx vite --port 5297 --strictPort
+       node scripts/record-page.mjs --url "http://localhost:5297/tools/verify/seaside-stars.html?job=1" --size 1280x800 --out tools/verify/seaside-stars-pics --shots parcel
+     Shots: parcel, grass. job=1 pins the flag job. Pictures are gitignored. -->
+<style>html,body{margin:0;height:100%;background:#000;overflow:hidden}iframe{border:0;width:100vw;height:100vh;display:block}</style>
+</head>
+<body>
+<iframe id="g" title="the game"></iframe>
+<script>
+  const here = new URLSearchParams(location.search);
+  const f = document.getElementById('g');
+  f.src = '/?jobs=1' + (here.get('job') === '1' ? '&jobdev=seaside-flag' : '');
+  const sleep = (ms) => new Promise((r) => setTimeout(r, ms));
+  const win = () => f.contentWindow;
+  const doc = () => f.contentDocument;
+  const card = () => doc()?.querySelector('#overlay:not(.hidden) .pause-card');
+  const button = (re) => [...(doc()?.querySelectorAll('button') ?? [])].find((b) => re.test(b.textContent));
+  async function until(fn, what, ms = 150000) {
+    const end = Date.now() + ms;
+    for (;;) {
+      let v = null;
+      try { v = fn(); } catch { /* the frame is still loading */ }
+      if (v) return v;
+      if (Date.now() > end) throw new Error('timed out waiting for ' + what);
+      await sleep(100);
+    }
+  }
+  const S = () => win().__ww.session;
+  window.__ready = false;
+  (async () => {
+    await until(() => win().__ww?.progression && button(/Explore/), 'the home screen');
+    const p = win().__ww.progression;
+    if (!p.state.unlocked.areas.includes('seaside')) p.state.unlocked.areas.push('seaside');
+    p.state.tutorial = { ...(p.state.tutorial ?? {}), first: 'done' };
+    p.setArea('seaside');
+    await sleep(500);
+    window.__ready = true;
+  })().catch((e) => { document.title = 'FAILED ' + e.message; throw e; });
+
+  const key = (code) => { for (const t of [doc(), win()]) t.dispatchEvent(new (win().KeyboardEvent)('keydown', { key: code, code, bubbles: true })); };
+  async function dismiss() {
+    if (doc().body.textContent.includes('Press E or Esc to close')) { key('Escape'); await sleep(500); }
+    for (let i = 0; i < 8; i++) { const b = [...doc().querySelectorAll('button')].find((x) => /^\s*(OK|Got it|Let's go)\b/i.test(x.textContent) && x.offsetParent); if (!b) break; b.click(); await sleep(400); }
+  }
+  async function start() {
+    button(/Explore/).click();
+    await until(() => card() || S()?.cat, 'the walk to start');
+    await sleep(1500);
+    if (card()) {
+      (doc().getElementById('btn-resume') ?? button(/explore/i)).click();
+      await sleep(1200);
+      if (card()) win().__ww.player.setTouchEngaged(true);
+      await until(() => !card(), 'the walk to engage');
+    }
+    await sleep(8000);
+    await dismiss();
+  }
+  function stand(at, toward) {
+    const cat = S().cat;
+    cat.position.set(at.x, S().ground.y(at.x, at.z), at.z);
+    const dx = toward.x - at.x, dz = toward.z - at.z;
+    cat.rotation.y = Math.atan2(dx, dz) + Math.PI;
+    win().__ww.player.setViewYaw(Math.atan2(-dx, -dz));
+  }
+  window.__shot = async (name) => {
+    await start();
+    const spot = name === 'parcel' ? { x: 16, z: 19 } : { x: -18, z: 2 };
+    const at = { x: spot.x, z: spot.z + 2.2 };
+    for (let i = 0; i < 2; i++) { stand(at, spot); await sleep(3000); await dismiss(); }
+    stand(at, spot);
+    await sleep(800);
+    key('KeyE');
+    await sleep(1800);
+    return name;
+  };
+</script>
+</body>
+</html>

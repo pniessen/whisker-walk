@@ -58,4 +58,17 @@ Exactly (b) above. A diet PR does not edit these files at all.
    check. Both run every row and name each one that failed, so a loop or `it.each` that only changes a number, place or
    breed from row to row belongs in one of them.
 
+6. Source pins (owner's decision 2026-12-10, "Yes, trim them"). A pin reads source as text (`readSource`) and never runs
+   it, so the coverage check cannot protect it. Every pin in a diet PR gets one of three decisions, recorded in a table in
+   the PR (test name, decision, reason):
+   - KEEP when it guards a real past bug (`git log -S` / `git blame` on the pinned text shows the fix), or security, CSP,
+     escaping, save-format, sanitizer, privacy or cloud behaviour. Kept pins are folded into one pins table test per area
+     or topic (`test/<area>.pins.test.js`, rows through `pinsTable()` in `test/helpers/pins.js`, one failure message naming
+     every broken row).
+   - DROP when another test already exercises that behaviour by running the code: the reason names that test.
+   - CONVERT when it is neither but checks something a player would notice: replace it with a small behaviour test if that
+     is cheap, else KEEP.
+   Never drop a pin under `test/htmlsink*`, the CSP tests, savekeys or the protected list. Files the remaining pins read
+   keep the one-line JSDoc rule (`docs/pin-tests.md`).
+
 New beauty passes add rows to their area's contract file, not a new test file.
