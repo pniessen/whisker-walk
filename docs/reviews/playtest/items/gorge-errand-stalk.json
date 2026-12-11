@@ -65,6 +65,35 @@
    ],
    "pageErrors": [],
    "error": null
+  },
+  {
+   "n": 3,
+   "date": "2026-12-11",
+   "result": "stuck",
+   "stuck": [
+    0
+   ],
+   "why": "",
+   "done": false,
+   "actions": 40,
+   "steps": [],
+   "barriers": [
+    {
+     "step": 0,
+     "kind": "find",
+     "meant": null,
+     "think": "Walk right up to it.",
+     "see": "Green ball just ahead.",
+     "screen": "WORDS ON THE SCREEN:\n- 516\n- The Gorge\n- ○ Say hello to 3 cats — 1/3\n- Walk up to a cat. Press E.\n- ○ Dig up a treasure\n- ○ Play with a yarn ball\n- ←↑↓→/WASD move · Space jump · E do it · V meow · C photo · Esc pause\n- 🦘\n- 🌊\n- 👃\n- 🐱\n\nSOUNDS SINCE YOUR LAST TURN:\n- (none)",
+     "tries": "hold w+a 0.6, hold w 1.2, hold s 0.7, turn right 180, hold w 2.2, turn left 20, hold w 1.8, hold a 1.5, hold w+d 1, hold w 0.8",
+     "picture": "gorge-errand-stalk-step1.jpg",
+     "gate": [],
+     "holding": null,
+     "otherJob": null
+    }
+   ],
+   "pageErrors": [],
+   "error": null
   }
  ]
 }
