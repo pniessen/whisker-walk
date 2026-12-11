@@ -65,7 +65,7 @@ export function busy(s) {
 
 // Every thing near enough to look at, to `see` (thing, its eye height over its feet, is it a cat or a person, must it move).
 /** @param {Walk} s @param {(o: Seen, up: number, friend: boolean, moving: boolean, type?: string) => void} see */
-function around(s, see) {
+export function around(s, see) {
   for (const cats of [s.remotes?.list, s.clanCats?.list, s.strayCats?.strays, s.denCats?.list]) {
     if (cats) for (let i = 0; i < cats.length; i++) { const g = cats[i].group; if (g) see(g, 0.45, true, false); }
   }
@@ -123,7 +123,7 @@ function aim(cat, r, dt, first) {
 /** @param {THREE.Object3D} cat @param {HeadRecord} r @param {Walk} s @param {number} t @param {number} dt @param {boolean} idle */
 function look(cat, r, s, t, dt, idle) {
   const ud = cat.userData;
-  const free = idle && !busy(s) && !(ud.headAim?.w > 0) && !(ud.noticeAim?.w > 0);
+  const free = idle && !busy(s) && !(ud.headAim?.w > 0) && !(ud.noticeAim?.w > 0) && !ud.flankRub?.on; // nor while she rubs a friend (cat/flankrub.js)
   r.still = free ? r.still + dt : 0;
   const seed = ud.idleSeed ?? 0;
   const on = r.still > GLANCE.still && slotEvent(seed, SALTS.headGlance, GLANCE.every, GLANCE.p, /** @type {number[]} */ (GLANCE.dur), t) >= 0;

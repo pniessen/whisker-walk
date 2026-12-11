@@ -24,7 +24,7 @@ const { FLAT_GROUND } = await import('../src/ground.js');
 const { memStorage } = await import('./helpers/walkharness.js');
 const { loadPlaceStory } = await import('../src/placestory/hook.js');
 const { createInteractions } = await import('../src/game/interactions.js');
-const { sockCue } = await import('../src/placestory/neighborhood/cue.js');
+const { sockCue, SOFT_BIT } = await import('../src/placestory/neighborhood/cue.js');
 const { FLAG } = await import('../src/placestory/neighborhood/rules.js');
 const NL = await import('../src/placestory/neighborhood/layout.js');
 
@@ -268,11 +268,15 @@ describe('place stories, following only the pin and the E offers', () => {
   }, 60000);
 
   // The Neighbourhood nest: the mouse hands the big towel and the wet flannel straight back, and only the pompom warms it.
-  const KNOWN_LOOPS = ['towel']; // the soft thing the pin leads to, again and again, after the mouse refused it
+  const KNOWN_LOOPS = []; // the soft thing the pin leads to, again and again, after the mouse refused it
   it('after the mouse refuses a soft thing, the pin leads to another', () => {
     const st = { trail: 0, flags: FLAG.THREAD | FLAG.DRAG | FLAG.HOOK_DOG | FLAG.HOOK_SQUIRREL | FLAG.HOOK_MOUSE | FLAG.NAMED | FLAG.NEST, mouth: '', open: false };
-    const cue = sockCue({ st, lying: ['pompom', 'flannel', 'towel'], fetched: false, following: false, canOpen: false }, NL.NEST, { watching() {}, everybody() {} });
-    const loops = ['flannel', 'towel'].filter((id) => dist(cue.goal, NL.SOFT[id]) < 0.5);
+    // (from the nest the towel is nearest; then she has been refused the towel, then the flannel too)
+    const loops = [['towel'], ['towel', 'flannel']].flatMap((no) => {
+      const refused = no.reduce((bits, id) => bits | SOFT_BIT[id], 0);
+      const cue = sockCue({ st, lying: ['pompom', 'flannel', 'towel'], fetched: false, following: false, canOpen: false, refused }, NL.NEST, { watching() {}, everybody() {} });
+      return no.filter((id) => dist(cue.goal, NL.SOFT[id]) < 0.5);
+    });
     onlyKnown(loops, KNOWN_LOOPS);
   });
 });

@@ -14,6 +14,7 @@ const { DECK_TOP } = await import('../src/skate/boardmesh.js');
 const { SKATE_SPOTS } = await import('../src/skate/spots.js');
 const { SKATE_LINES } = await import('../src/skate/words.js');
 const { liftForState } = await import('../src/remotecats.js');
+const { createClanFight } = await import('../src/game/clanfight.js');
 
 const SPOTS = SKATE_SPOTS.neighborhood;
 let live = null;
@@ -80,6 +81,64 @@ describe('co-walk', () => {
     expect(live.promptAt({ x: board.x, y: 0, z: board.z })).toBe(SKATE_LINES['skate.on']);
   });
 
+  it.each([
+    ['disconnects', (r) => r.session.remotes.remove('p2')],
+    ['is hidden', (r) => { r.session.remotes.list[0].group.visible = false; }],
+    ['drops off mid-ollie', (r, x, z) => r.session.remotes.applyState({ id: 'p2', pos: [x, z], yaw: Math.PI, pose: 'follow', speed: 0 }, r.t.now)],
+  ])('a partner who %s off the hard ground leaves the board at the last spot it could roll', (_, drop) => {
+    const r = solo();
+    const board = live.boards[0];
+    const spot = { x: board.x, z: board.z };
+    const { rideable } = live.world;
+    r.session.remotes.upsert({ playerId: 'p2', breed: 'siamese', petName: 'Bo' });
+    const guest = () => r.session.remotes.list[0].group;
+    const send = (x, z, h) => r.session.remotes.applyState({ id: 'p2', pos: [x, z], yaw: Math.PI, pose: 'follow', speed: 0, h, seat: 'skate' }, r.t.now);
+    const off = [1, -1, 2, -2, 3, -3, 4, -4].map((d) => spot.x + d).find((x) => !rideable(x, spot.z + 2));
+    expect(off).toBeDefined();
+    let last = null;
+    for (let i = 0; i < 120; i++) { // along the pavement, then in the air out over the edge
+      const x = i < 40 ? spot.x : off;
+      if (i % 8 === 0) send(x, spot.z + Math.min(2, i / 20), i < 40 ? DECK_TOP : DECK_TOP + 0.4);
+      r.tick();
+      const p = guest().position;
+      if (rideable(p.x, p.z)) last = { x: p.x, z: p.z };
+    }
+    expect(rideable(guest().position.x, guest().position.z)).toBe(false);
+    expect(flat(last, spot)).toBeGreaterThan(0.5);
+    drop(r, off, spot.z + 2);
+    for (let i = 0; i < 20; i++) r.tick();
+    expect(board.by).toBe(null);
+    expect(flat(board, last)).toBeLessThan(1e-6);
+    expect(flat(board.mesh.group.position, board)).toBeLessThan(1e-6);
+    // and it is a board that still rolls
+    r.session.cat.position.set(board.x, 0, board.z);
+    live.promptAt(r.session.cat.position);
+    live.interact();
+    for (let i = 0; i < 60; i++) r.tick();
+    const { heading } = live.state;
+    Object.assign(r.player, { inputActive: true, dir: { x: Math.sin(heading), z: Math.cos(heading) } });
+    for (let i = 0; i < 30; i++) r.tick();
+    expect(live.riding).toBe(true);
+    expect(flat(live.state, board)).toBeGreaterThan(0.3);
+  });
+
+  it('a partner who was never on hard ground puts the board back where it was taken from', () => {
+    const r = solo();
+    const board = live.boards[0];
+    const was = { x: board.x, z: board.z, heading: board.heading };
+    const x = [0.5, -0.5, 1, -1, 1.5, -1.5, 2, -2].map((d) => was.x + d).find((v) => !live.world.rideable(v, was.z));
+    expect(x).toBeDefined();
+    r.session.remotes.upsert({ playerId: 'p2', breed: 'siamese', petName: 'Bo' });
+    r.session.remotes.applyState({ id: 'p2', pos: [x, was.z], yaw: 0, pose: 'follow', speed: 0, h: DECK_TOP, seat: 'skate' }, r.t.now);
+    r.session.remotes.list[0].group.position.set(x, 0, was.z); // already there when first drawn
+    r.tick();
+    expect(board.by).toBe('p2');
+    r.session.remotes.remove('p2');
+    r.tick();
+    expect({ x: board.x, z: board.z, heading: board.heading }).toEqual(was);
+    expect(flat(board.mesh.group.position, was)).toBeLessThan(1e-6);
+  });
+
   it('a partner met mid-ride, with no board near, gets one of her own and it goes when she leaves', () => {
     const r = solo();
     r.session.remotes.upsert({ playerId: 'p2', breed: 'siamese', petName: 'Bo' });
@@ -96,9 +155,9 @@ describe('co-walk', () => {
 });
 
 /** Cat one and cat two on one screen in the Neighborhood, the skateboard's life beside it. */
-async function couch() {
+async function couch(opts) {
   setSkate(true);
-  const r = rig();
+  const r = rig(opts);
   const s = r.session;
   const area = build(s.scene);
   s.areaData = { ...s.areaData, ...area };
@@ -253,5 +312,75 @@ describe('over the Fairground\'s rides', () => {
     live.dispose();
     live = null;
     expect(session.fair).toBe(fair);
+  });
+});
+
+// A rival walking up to a cat, over the REAL clan fight (fake intruder and pill).
+describe('couch play: no fight on a skateboard', () => {
+  async function rivalCouch() {
+    const cur = { visit: 7, clan: 'moor', member: { name: 'Mossjaw', id: 'moor-2' }, pos: { x: 500, z: 500 }, state: 'walking' };
+    const ui = {
+      showChallenge: () => {}, showFight: () => {}, hide: () => {},
+      key: (k) => { if (k === 'e') cf.startFight(); else cf.backOff(); return true; },
+    };
+    const cf = createClanFight({
+      intruders: {
+        current: () => ({ ...cur, pos: { ...cur.pos } }), hold: () => { cur.state = 'held'; }, release: () => { cur.state = 'walking'; },
+        flee: () => { cur.state = 'fleeing'; }, stage() {}, isFled: () => false,
+      },
+      ui, audio: { hiss() {}, pounceWhoosh() {}, landThump() {} }, fx: { burst() {}, slash() {} }, hud: { toast() {} }, log: { awardOnce: () => 0 },
+      areaId: 'neighborhood', walkStamp: 'w1', playerId: 'me', playerSpecial: null, reducedMotion: false, now: () => 1000, isGround: () => true,
+      player: { inWater: false, halt() {} }, runSpeed: 3, clanHome: true, picks: ['neighborhood'], ownedMoves: () => [], onWon() {}, onLost() {},
+    });
+    const c = await couch({ clanFight: cf });
+    const drawn = () => c.s.remotes.list.find((e) => e.playerId === SECOND_ID).group;
+    const two = () => c.r.h.mover.body.position;
+    /** The rival walks up 2 m from `at`. */
+    const walkUp = (at) => { cur.pos = { x: at.x + 2, z: at.z }; };
+    const boardLeft = () => {
+      const rider = live.second();
+      expect(rider.riding()).toBe(false);
+      expect(drawn().userData.rideDo).toBeUndefined();
+      expect(drawn().rotation.z).toBe(0);
+      expect(c.r.h.mover.player.perchY).toBe(0);
+      expect(live.boards[1].by).toBe(null);
+      expect(rider.sources[0].promptAt({ x: live.boards[1].x, y: 0, z: live.boards[1].z })).toBe(SKATE_LINES['skate.on']);
+    };
+    return { ...c, cf, walkUp, drawn, boardLeft, two };
+  }
+
+  it('cat two\'s fight: no rival challenges it while it rides; off the board, the fight starts and the board is left', async () => {
+    const c = await rivalCouch();
+    c.hopTwoOn();
+    c.walkUp(c.two());
+    c.tick(10);
+    expect(c.cf.uiShowing).toBe(null);
+    expect(live.second().riding()).toBe(true);
+    c.tap(PAD_BUTTONS.X); // the button still means "Hop off"
+    c.tick(60);
+    c.walkUp(c.two());
+    c.tick(5);
+    expect(c.cf.uiShowing).toBe('challenge');
+    expect(c.r.h.fights.fighter).toBe(1);
+    c.tap(PAD_BUTTONS.X);
+    c.tick(30);
+    expect(c.cf.uiShowing).toBe('fight');
+    expect(c.r.h.fights.stage.fight).toBeTruthy();
+    c.boardLeft();
+  });
+
+  it('cat one\'s fight: cat two gets off its board and the board is left rideable', async () => {
+    const c = await rivalCouch();
+    c.hopTwoOn();
+    c.walkUp(c.r.cat.position);
+    c.tick(5);
+    expect(c.cf.uiShowing).toBe('challenge');
+    expect(c.r.h.fights.fighter).toBe(0);
+    expect(live.second().riding()).toBe(true); // an unanswered challenge leaves it riding
+    c.cf.startFight();
+    c.tick(30);
+    expect(c.cf.uiShowing).toBe('fight');
+    expect(c.s.fight).toBeTruthy();
+    c.boardLeft();
   });
 });
