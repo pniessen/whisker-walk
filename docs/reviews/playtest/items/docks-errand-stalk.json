@@ -90,6 +90,36 @@
    ],
    "pageErrors": [],
    "error": null
+  },
+  {
+   "n": 4,
+   "date": "2026-12-11",
+   "wish": "Stalk quietly",
+   "result": "stuck",
+   "stuck": [
+    0
+   ],
+   "why": "",
+   "done": false,
+   "actions": 60,
+   "steps": [],
+   "barriers": [
+    {
+     "step": 0,
+     "kind": "find",
+     "meant": null,
+     "think": "Creep to it, stop a little short, then pounce.",
+     "see": "An animal that looks like a rat sits in the light ahead.",
+     "screen": "WORDS ON THE SCREEN:\n- 595\n- The Old Docks\n- ○ Visit 2 special places — 1/2\n- Go to a ☆ on the map.\n- ○ Dig up a treasure\n- ○ Sit in a box\n- ←↑↓→/WASD move · Space jump · E do it · V meow · C photo · Esc pause\n- 🦘\n- 🌊\n- 👃\n- 🐱\n\nSOUNDS SINCE YOUR LAST TURN:\n- a whisker ping (×3)",
+     "tries": "hold shift+s 0.5, press space, hold s+space 0.4, press space, turn right 180, turn right 90, turn left 95, turn left 120, turn right 125, hold shift+w 3",
+     "picture": "docks-errand-stalk-step1-wish.jpg",
+     "gate": [],
+     "holding": null,
+     "otherJob": null
+    }
+   ],
+   "pageErrors": [],
+   "error": null
   }
  ]
 }
