@@ -120,6 +120,66 @@
    ],
    "pageErrors": [],
    "error": null
+  },
+  {
+   "n": 3,
+   "date": "2026-12-11",
+   "result": "stuck",
+   "stuck": [
+    4
+   ],
+   "why": "",
+   "done": true,
+   "actions": 71,
+   "steps": [
+    {
+     "step": 0,
+     "kind": "find",
+     "result": "unaided",
+     "actions": 10
+    },
+    {
+     "step": 1,
+     "kind": "listen",
+     "result": "confused",
+     "actions": 19
+    },
+    {
+     "step": 2,
+     "kind": "sneak",
+     "result": "unaided",
+     "actions": 12
+    },
+    {
+     "step": 3,
+     "kind": "carry",
+     "result": "unaided",
+     "actions": 1
+    },
+    {
+     "step": 4,
+     "kind": "carry",
+     "result": "blocked",
+     "actions": 25
+    }
+   ],
+   "barriers": [
+    {
+     "step": 4,
+     "kind": "carry",
+     "meant": "Take it up the crane. {Act} to climb.",
+     "think": "Try touching the left post from here.",
+     "see": "Crane in front of me with two posts. Rats!",
+     "screen": "WORDS ON THE SCREEN:\n- 540\n- The Old Docks\n- Old Salty is hungry, and the fish market is full of sardines.\n- Take it up the crane. Press E to climb.\n- 🐟\n- 🤫\n- 🐟\n- ○\n- You spotted a rat gang raiding a spilled fish crate! +12 🐾\n- You spotted a dockside rat +5 🐾\n- E — put the sardine down\n- ←↑↓→/WASD move · Space jump · E do it · V meow · C photo · Esc pause\n- 🦘\n- 🌊\n- 👃\n- 🐱\n\nPOP-UP MESSAGES THAT CAME AND WENT:\n- You spotted a dockside rat  +5 🐾\n\nSOUNDS SINCE YOUR LAST TURN:\n- a whisker ping (×4)\n- a chime",
+     "tries": "press e, turn right 180, press space, hold w+a 0.7, hold d 1.6, hold s+a 0.8, turn left 45, hold w 1, turn right 180, hold w 1.5",
+     "picture": "docks-sardine-step5.jpg",
+     "gate": [],
+     "holding": "docks-sardine",
+     "otherJob": null
+    }
+   ],
+   "pageErrors": [],
+   "error": null
   }
  ]
 }
