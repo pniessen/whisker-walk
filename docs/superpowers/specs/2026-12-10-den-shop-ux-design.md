@@ -30,7 +30,7 @@ Tap targets today are already 44 px or more (tabs, Buy, Done, chips 48 px, spots
 
 ## 2. Three options for the phone
 
-Rules every option keeps (the brief's and the owner's): tap targets **at least 44 px** (the mock-ups use 48 to 56); a message **never over a quarter of the screen height** (211 px of 844; every message below is one bar of 44 to 60 px); **one decision per screen**; text a child of 9 reads (15 px or more, short words, no code names); anything from a save goes through `escapeHtml` (`src/escapehtml.js`); **no new save key** (see section 6).
+Rules every option keeps (the brief's and the owner's): tap targets **at least 44 px** (the mock-ups use 48 to 56); a message **never over a quarter of the screen height** (211 px of 844; every message below is one bar of 44 to 60 px); **one decision per screen**; text a young reader reads (15 px or more, short words, no code names); anything from a save goes through `escapeHtml` (`src/escapehtml.js`); **no new save key** (see section 6).
 
 ### Option A: the same shop, tidied
 
