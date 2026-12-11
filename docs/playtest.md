@@ -11,6 +11,18 @@ It needs `claude` signed in (`claude -p`, Sonnet by default; `--model`, `--max-u
 and under 10 minutes) and a headless Chrome (`scripts/chromepath.mjs`). Reports go to `docs/reviews/playtest/<date>-<place>.md` (barrier pictures in `pictures/` beside it); the other pictures
 and logs to `playtest-out/<place>/` (not committed). The report leaves "In plain words" and "Suggested fix" for the person reading the run.
 
+## Every story, job and errand
+
+`items.mjs` lists them all (`node scripts/playtest/inventory.mjs` writes `docs/reviews/playtest/inventory.md`), each with how its save is planted and what the judge watches; `observe.mjs` turns a story record, an award, an errand's state or a quest into the judge's steps.
+
+```
+node scripts/playtest/run.mjs --item seaside-ball            # one item
+nohup node scripts/playtest/batch.mjs run --jobs 7 &         # every item once, stuck ones twice more; commits and pushes each
+node scripts/playtest/batch.mjs wait                         # (or: stop)
+```
+
+Results are `docs/reviews/playtest/items/<id>.json` and `.md`; a run already there is not run again (move the folder away for a fresh round). The first full round: `docs/reviews/playtest/SUMMARY.md`.
+
 ## The parts
 
 | Part | Files | What it does |
@@ -39,7 +51,7 @@ Add its job to `places.mjs`. Check the step kinds read well in `report.mjs`.
 ## Limits
 
 - One run is one sample. Run again before believing that a barrier is gone.
-- The player sees still pictures, so it misses movement. Ambient place sounds made directly with Web Audio have no caption.
+- The player sees three pictures a moment apart, so it can still miss slow or brief movement. It cannot click the picture itself (photo mode). Ambient place sounds made directly with Web Audio have no caption.
 - It reads better and more patiently than a young child: a pass is weak evidence, a barrier is strong enough to look at.
 
 ## Which account pays
