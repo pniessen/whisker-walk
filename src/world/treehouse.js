@@ -15,6 +15,7 @@ import * as K from './treehouseparts.js';
 import { createTreehouseLight } from './treehouselight.js';
 import { createNutmeg, createTreehousePrompts } from './treehouselife.js';
 import './treehousewords.js';
+import { createTreehouseFade } from './treehousefade.js';
 import { ST } from './treehousestages.js'; // the two later stages' slots (filled by their chunks, loaded with this one: areas.js)
 
 export { TREEHOUSE_NAME, TREEHOUSE_BOUNDS, TREEHOUSE_SPAWN } from './treehouseplan.js';
@@ -36,7 +37,9 @@ export function build(scene) {
     if (!ST.lift?.draw) { K.drawFerns(kit, M); K.drawRim(kit, M); K.drawCanopy(kit, M); } // (the lift stage draws the realistic trees, shrubs and canopy in their place)
     ST.branches?.draw?.(kit, M); // the baskets, the Bookshop's sign, the bell rope and the supper table (milestone T5, in the merged buckets)
     ST.lift?.draw?.(kit, M); // the beauty round: ground tones, clutter, pennants, vines, autumn leaves and the shafts of light (milestone T8, in the lift stage)
-    for (const m of kit.meshes()) scene.add(m);
+    const fade = createTreehouseFade(); // the leaf clumps, huts and oak step out of the camera's way (viewfade.js)
+    for (const m of kit.meshes(fade.mark)) scene.add(m);
+    fade.attach();
     scene.add(K.drawLight()); // the village's one real light, at intensity 0
     return {
       name: P.TREEHOUSE_NAME,

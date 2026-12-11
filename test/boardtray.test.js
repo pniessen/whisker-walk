@@ -79,6 +79,23 @@ describe('Board edge tray', () => {
     expect(prevented).toBe(2);
   });
 
+  it('in a fight the far-side copies show the same move as the real buttons, and drop it after', () => {
+    const wrap = walkControls();
+    const seen = [];
+    class Obs { constructor(fn) { this.fn = fn; } observe(_t, o) { seen.push({ fn: this.fn, o }); } disconnect() {} }
+    const t = createEdgeTray({ wrap, doc: { ...doc, defaultView: { MutationObserver: Obs } } });
+    const real = wrap.querySelector('[data-action="meow"]');
+    const copy = t.el.kids[0].kids[1];
+    expect(seen[0].o.attributeFilter).toContain('data-flow');
+    real.setAttribute('data-flow', 'Swipe');
+    seen[0].fn();
+    expect(copy.getAttribute('data-flow')).toBe('Swipe');
+    real.removeAttribute('data-flow');
+    seen[0].fn();
+    expect(copy.getAttribute('data-flow')).toBeNull();
+    expect(readSource('src/ui/flowfight.css')).toMatch(/#hud\.flow-fighting \.board-tray-zoom, #hud\.flow-pair \.board-tray \{ display: none; \}/);
+  });
+
   it('on the walk without the buttons there is no tray', () => {
     expect(createEdgeTray({ wrap: el('div'), doc })).toBeNull();
   });

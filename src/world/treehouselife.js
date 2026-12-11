@@ -12,7 +12,7 @@
 // the room is credited the same way (credit), and a step of hers is sent as a `th-` event.
 // =============================================================================
 
-import * as THREE from 'three';
+import * as THREE from 'three'; import { goalPillar } from '../cuegoal.js';
 import { mergeGeometries } from 'three/examples/jsm/utils/BufferGeometryUtils.js';
 import { phrase } from '../clanphrases.js';
 import { bus } from '../events.js';
@@ -26,12 +26,18 @@ import { carryAt, leaveMouth } from '../carrylook.js';
 export const RING = Object.freeze({ secs: 6, bubble: 4, points: 30 }); // how long the meow's ring and the picture stay
 export const WINDOW_LOOK = Object.freeze({ off: 0x6e5a40, on: 0xffd78a, halo: 3.2, haloHigh: 0.6, rise: 1.2, light: 1.1 });
 const COLORS = Object.freeze({ fur: 0xb8582c, furLight: 0xd98a4a, belly: 0xf6e4c4, eye: 0x2c2a38, nose: 0x3a2a2a, paper: 0xfbf1d6, seal: 0xc8483a, glint: 0xfff2c0, wood: 0x7a5a3c });
-const smooth = (k) => { const t = Math.min(1, Math.max(0, k)); return t * t * (3 - 2 * t); };
-const dist = (a, b) => Math.hypot(a.x - b.x, a.z - b.z);
-const say = (key, label) => bus.emit('discovery', { type: 'greenhousenote', key, label, points: 0, repeat: false });
-const mark = (o) => { o.castShadow = false; o.receiveShadow = false; Object.assign(o.userData, { noMerge: true, noCast: true, noContactShadow: true }); return o; };
+/** @typedef {{ x: number, y?: number, z: number }} TPt */
+/** @typedef {{ x: number, z: number }} TXZ */
+/** @typedef {{ kind: string, letter?: number }} TStep */
+/** @typedef {{ promptAt?: Function, interact?: Function }} TSlot */
+/** @typedef {THREE.Object3D & { geometry?: THREE.BufferGeometry, material?: THREE.Material }} TMeshy */
+/** @typedef {{ scene: THREE.Scene, progression?: { state?: { treehouse?: unknown }, addPoints?: (n: number) => void, recordSighting?: (id: string) => void } | null, audio?: { chime?: () => void } | null, reducedMotion?: boolean, send?: (ev: unknown) => void, light?: { setGlow: (x: number, y: number, z: number, k: number) => void, light?: THREE.Light } | null, tier?: string | null }} NutmegCtx */
+const smooth = (/** @type {number} */ k) => { const t = Math.min(1, Math.max(0, k)); return t * t * (3 - 2 * t); };
+const dist = (/** @type {TXZ} */ a, /** @type {TXZ} */ b) => Math.hypot(a.x - b.x, a.z - b.z);
+const say = (/** @type {string} */ key, /** @type {string} */ label) => bus.emit('discovery', { type: 'greenhousenote', key, label, points: 0, repeat: false });
+const mark = (/** @type {THREE.Object3D} */ o) => { o.castShadow = false; o.receiveShadow = false; Object.assign(o.userData, { noMerge: true, noCast: true, noContactShadow: true }); return o; };
 
-const paint = (geo, hex) => {
+const paint = (/** @type {THREE.BufferGeometry} */ geo, /** @type {THREE.ColorRepresentation} */ hex) => {
   const g = geo.index ? geo.toNonIndexed() : geo;
   if (g !== geo) geo.dispose();
   const c = new THREE.Color(hex);
@@ -42,7 +48,7 @@ const paint = (geo, hex) => {
   g.deleteAttribute('uv');
   return g;
 };
-const ball = (r, x, y, z, sx, sy, sz, hex, seg = 8) => paint(new THREE.SphereGeometry(r, seg, seg - 2).scale(sx, sy, sz).translate(x, y, z), hex);
+const ball = (/** @type {number} */ r, /** @type {number} */ x, /** @type {number} */ y, /** @type {number} */ z, /** @type {number} */ sx, /** @type {number} */ sy, /** @type {number} */ sz, /** @type {THREE.ColorRepresentation} */ hex, seg = 8) => paint(new THREE.SphereGeometry(r, seg, seg - 2).scale(sx, sy, sz).translate(x, y, z), hex);
 
 let _dot = /** @type {THREE.DataTexture | null} */ (null);
 function dotTexture() {
@@ -112,7 +118,7 @@ function makeBubble() {
   return {
     sprite,
     get icon() { return shown; },
-    show(name) {
+    show(/** @type {keyof typeof S.BUBBLE_ICON} */ name) {
       shown = name;
       if (!ok) return;
       const c = /** @type {CanvasRenderingContext2D} */ (cv.getContext('2d'));
@@ -129,7 +135,7 @@ function makeBubble() {
   };
 }
 
-function sparkles(n, size, color, opacity, map) {
+function sparkles(/** @type {number} */ n, /** @type {number} */ size, /** @type {THREE.ColorRepresentation} */ color, /** @type {number} */ opacity, /** @type {THREE.Texture | null} */ map) {
   const geo = new THREE.BufferGeometry();
   geo.setAttribute('position', new THREE.BufferAttribute(new Float32Array(n * 3), 3));
   const mat = new THREE.PointsMaterial({ map, alphaTest: 0.02, size, sizeAttenuation: true, color, transparent: true, opacity, depthWrite: false, blending: THREE.AdditiveBlending, fog: true });
@@ -138,7 +144,7 @@ function sparkles(n, size, color, opacity, map) {
   p.visible = false;
   return p;
 }
-const glow = (color, opacity, scale, map) => {
+const glow = (/** @type {THREE.ColorRepresentation} */ color, /** @type {number} */ opacity, /** @type {number} */ scale, /** @type {THREE.Texture | null} */ map) => {
   const sp = mark(new THREE.Sprite(new THREE.SpriteMaterial({ map, color, transparent: true, opacity, depthWrite: false, blending: THREE.AdditiveBlending, fog: true })));
   sp.scale.setScalar(scale);
   return sp;
@@ -146,7 +152,7 @@ const glow = (color, opacity, scale, map) => {
 
 // createNutmeg(ctx) -> { promptAt, interact, credit, update, goalNow, goal, state, dispose, group }
 // ctx: { scene, progression, audio, reducedMotion, send, light (treehouselight's), tier }
-export function createNutmeg(ctx) {
+export function createNutmeg(/** @type {NutmegCtx} */ ctx) {
   const { scene, reducedMotion = false } = ctx;
   const progression = ctx.progression ?? null;
   const audio = ctx.audio ?? null;
@@ -179,10 +185,12 @@ export function createNutmeg(ctx) {
   const bubble = makeBubble();
   const ring = sparkles(RING.points, 0.2, 0xfff0d0, 0.9, tex);
   ring.name = 'treehouse:meowRing';
+  const goalMark = goalPillar(scene); // ?cues=1: the one Pillar stands for the ring and its column; the trail of motes stays
+  if (goalMark) ring.geometry.setDrawRange(20, RING.points - 20);
   const objects = [group, ...letters, ...glints, ...halos, bubble.sprite, ring];
   for (const o of objects) scene.add(o);
 
-  const letterMode = (i) => (M.delivered(progression?.state?.treehouse, i) ? 'posted' : carrying === i ? 'carried' : 'home');
+  const letterMode = (/** @type {number} */ i) => (M.delivered(progression?.state?.treehouse, i) ? 'posted' : carrying === i ? 'carried' : 'home');
   const wanted = () => M.wantedLetter(progression?.state?.treehouse);
 
   // The goal now: where the meow's ring rises and which picture Nutmeg shows. { g: { kind, letter?, icon }, x, z, y }
@@ -198,13 +206,13 @@ export function createNutmeg(ctx) {
   }
   const goal = () => (goalCur ?? (goalCur = goalPoint()));
 
-  function commit(next) {
+  function commit(/** @type {{ step: number, letters: unknown }} */ next) {
     const pr = progression;
     if (!pr?.state) return;
     pr.state.treehouse = { ...(pr.state.treehouse ?? {}), step: next.step, letters: next.letters };
     pr.addPoints?.(0); // the save's own "persist now": it adds nothing
   }
-  function perform(ev, /** @type {{ remote?: boolean }} */ { remote = false } = {}) {
+  function perform(/** @type {TStep} */ ev, /** @type {{ remote?: boolean }} */ { remote = false } = {}) {
     const r = remote ? M.credit(progression?.state?.treehouse, ev) : M.apply(progression?.state?.treehouse, ev);
     if (!r.changed) return null;
     const before = rec().step;
@@ -213,7 +221,7 @@ export function createNutmeg(ctx) {
     if (before < M.STEP.third && r.treehouse.step >= M.STEP.third) progression?.recordSighting?.('th7'); // the journal's letters page: all three are delivered
     return r.effect;
   }
-  function showBubble(kind) { bubble.show(kind); bubbleT = clock; }
+  function showBubble(/** @type {keyof typeof S.BUBBLE_ICON} */ kind) { bubble.show(kind); bubbleT = clock; }
   function callNutmeg() {
     const gp = goal();
     ringT = clock;
@@ -225,10 +233,10 @@ export function createNutmeg(ctx) {
       if (gp.g.kind === 'letter') say('treehouse-letter-find' + (gp.g.letter || ''), gp.g.letter === 0 ? phrase('treehouse.letter.find') : gp.g.letter === 1 ? phrase('treehouse.basket.find') : phrase('treehouse.bag.find'));
     }
   }
-  const offMeow = bus.on('tip:did', (e) => { if (e && e.id === 'call') meowed = true; });
+  const offMeow = bus.on('tip:did', (/** @type {{ id?: string } | null} */ e) => { if (e && e.id === 'call') meowed = true; });
 
   // ---- the action button -------------------------------------------------------------------------------------------------------
-  function decide(catPos) {
+  function decide(/** @type {TPt | null} */ catPos) {
     if (disposed || !catPos) return null;
     const r = rec();
     if (r.step < M.STEP.met && dist(catPos, nutmeg) < S.NUTMEG.reach) return { kind: 'meet', line: phrase('treehouse.nutmeg.prompt') };
@@ -243,7 +251,7 @@ export function createNutmeg(ctx) {
     return null;
   }
 
-  function placeLetter(i, t, catPos, session) {
+  function placeLetter(/** @type {number} */ i, /** @type {number} */ t, /** @type {TPt | null} */ catPos, /** @type {unknown} */ session) {
     const l = LETTERS[i];
     const mode = letterMode(i);
     const g = letters[i];
@@ -259,7 +267,7 @@ export function createNutmeg(ctx) {
     }
   }
   const _on = new THREE.Color();
-  function placeWindows(dt) {
+  function placeWindows(/** @type {number} */ dt) {
     let top = 0;
     let at = /** @type {(typeof HOUSES)[number] | null} */ (null);
     for (let i = 0; i < halos.length; i++) {
@@ -278,10 +286,11 @@ export function createNutmeg(ctx) {
     }
   }
 
-  function placeRing(t, catPos) {
+  function placeRing(/** @type {number} */ t, /** @type {TPt | null} */ catPos, /** @type {{ cuePin?: unknown } | null | undefined} */ session) {
     const rk = clock - ringT;
-    if (rk < 0 || rk >= RING.secs) { ring.visible = false; return; }
+    if (rk < 0 || rk >= RING.secs) { ring.visible = false; goalMark?.update(0, null); return; }
     const gp = goal();
+    goalMark?.update(0, gp, catPos, session?.cuePin);
     const fade = smooth(rk / 0.4) * (1 - smooth((rk - (RING.secs - 1.2)) / 1.2));
     ring.material.opacity = 0.9 * fade;
     ring.visible = true;
@@ -317,13 +326,13 @@ export function createNutmeg(ctx) {
     goalNow: goalPoint,
     goal,
     // a step of the story that is not a button here (the branches stage's: 'ring' at the bell): the same effects and the same wire as her own; the supper's own steps go with the supper
-    step(ev, remote = false) {
+    step(/** @type {TStep} */ ev, remote = false) {
       if (disposed) return null;
       const effect = perform(ev, { remote });
       if (effect && !remote && ev.kind === 'ring') ctx.send?.(M.wire(ev));
       return effect;
     },
-    promptAt(catPos) {
+    promptAt(/** @type {TPt | null} */ catPos) {
       target = decide(catPos);
       return target ? target.line : null;
     },
@@ -359,7 +368,7 @@ export function createNutmeg(ctx) {
       return t.kind;
     },
     // a step done by anyone in the room (a `th-` event): the same effects as her own; the letter she was holding is gone from her mouth if it was the one just posted
-    credit(ev) {
+    credit(/** @type {TStep} */ ev) {
       const step = M.toStep(ev);
       if (!step || disposed) return null;
       const effect = perform(step, { remote: true });
@@ -368,7 +377,7 @@ export function createNutmeg(ctx) {
       wobble = clock;
       return effect;
     },
-    update(dt, t, catPos = /** @type {{ x: number, y: number, z: number } | null} */ (null), camera = null, session = null) {
+    update(/** @type {number} */ dt, /** @type {number} */ t, catPos = /** @type {{ x: number, y: number, z: number } | null} */ (null), camera = null, session = null) {
       if (disposed) return;
       const step = dt > 0 ? dt : 0;
       clock += step;
@@ -399,18 +408,19 @@ export function createNutmeg(ctx) {
         bubble.sprite.material.opacity = smooth(bk / 0.25) * (1 - smooth((bk - (RING.bubble - 0.6)) / 0.6));
       } else bubble.sprite.visible = false;
 
-      placeRing(t, catPos);
+      placeRing(t, catPos, session);
       if (clock - goalAt > 0.5) { goalCur = null; goalAt = clock; }
     },
     dispose() {
       if (disposed) return;
       disposed = true;
       offMeow?.();
+      goalMark?.dispose();
       carrying = null; // a letter in her mouth when the walk ends is not kept: the next walk finds it in the box
       bubble.dispose();
       for (const o of objects) {
         scene.remove(o);
-        o.traverse?.((m) => {
+        o.traverse?.((/** @type {TMeshy} */ m) => {
           m.geometry?.dispose?.();
           if (m.material && m.material !== bubble.sprite.material) m.material.dispose?.();
         });
@@ -421,7 +431,7 @@ export function createNutmeg(ctx) {
 
 // The action button's one arbiter for the place: Nutmeg first, then Nutmeg's post round of the day, then the branches stage's wing (the bell and the firefly supper), then the lift's slot (answers null until the stage fills it, so
 // later milestones add to the list and never fight over it).
-export function createTreehousePrompts(nutmeg, wing = null, errand = /** @type {{ promptAt: Function, interact: Function } | null} */ (null)) {
-  const slot = (get) => ({ promptAt: (p) => get()?.promptAt?.(p) ?? null, interact: () => get()?.interact?.() ?? null });
+export function createTreehousePrompts(/** @type {TSlot} */ nutmeg, wing = null, errand = /** @type {{ promptAt: Function, interact: Function } | null} */ (null)) {
+  const slot = (/** @type {() => TSlot | null | undefined} */ get) => ({ promptAt: (/** @type {unknown} */ p) => get()?.promptAt?.(p) ?? null, interact: () => get()?.interact?.() ?? null });
   return createPromptArbiter([nutmeg, slot(() => errand), slot(() => wing), slot(() => ST.lift)]);
 }

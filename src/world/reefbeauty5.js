@@ -25,10 +25,10 @@ import { hash01 } from './reefcritters.js';
 import { TAU, smooth, chainShader } from './reefkit.js';
 
 const SALT = 0x72656635;
-const H = (i, k) => hash01(i + k * 1597, SALT);
+/** @param {number} i @param {number} k */ const H = (i, k) => hash01(i + k * 1597, SALT);
 
 // after dark by the real clock: 8 pm to 5 am (the same hours as the Market's night)
-export const clockNight = (d) => { const h = d.getHours(); return h >= 20 || h < 5; };
+/** @param {Date} d */ export const clockNight = (d) => { const h = d.getHours(); return h >= 20 || h < 5; };
 export const nightOn = ({ night = null, force = null, now = null } = /** @type {any} */ ({})) => (force === 'night' ? true : force === 'day' ? false : typeof night === 'boolean' ? night : clockNight(now instanceof Date ? now : new Date()));
 
 export const SITE = Object.freeze({ x: 4, z: 23, yaw: 2.2 }); // the sleeping turtle (clear of every decor piece and path, off the first walk's line)
@@ -44,7 +44,7 @@ export const BUBBLES = Object.freeze({ n: 8, life: 2.6 });
 export const NIGHT_LOOK = Object.freeze({ bg: 0.32, fog: 0.36, hemi: 0.07, sun: 0.04, fill: 0.3, env: 0.2, ease: 0.28 }); // (what each is multiplied by at full night)
 export const SEASON_LIGHT = Object.freeze([0xffd2e6, 0xfff0b0, 0xffbe84, 0xb4d2ff]); // the sun's lean in each season
 // pass 6: dusk keeps the sun. The sun, fill and sky lights follow `ni` squared-ish (the curve below), so half way to night the sun is still ~3/4 of its day strength, and the dusk leans amber; full night and full day are exactly as before.
-export const dusk = (ni) => ni * ni * (3 - 2 * ni);
+/** @param {number} ni */ export const dusk = (ni) => ni * ni * (3 - 2 * ni);
 export const DUSK_SUN = 0xffb678; export const DUSK_LEAN = 0.45; export const HEAR = Object.freeze({ secs: 2.4, lift: 0.09, reach: 0.04 });
 export const SEASON_LEAN = 0.5; export const GROUND_LEAN = 0.4; // (how far the sun, and the sand itself, lean into the season's colour)
 
@@ -53,15 +53,15 @@ const A_PL = 0; const PN = PLANKTON.sites.length * PLANKTON.n; const A_WK = A_PL
 
 // ---- the turtle ---------------------------------------------------------------------------------------------------------------------------------
 // Local axes: +x forward, +y up, +z to its left. Groups: 0 shell, 1 head, 2 front flippers, 3 back flippers, 4 tail. Lowest-poly it can be: 66 triangles.
-const flipperGeo = (rx, rz, dx, dz) => { // a leaf (root, two sides, tip) seen from both faces: four triangles
+/** @param {number} rx @param {number} rz @param {number} dx @param {number} dz */ const flipperGeo = (rx, rz, dx, dz) => { // a leaf (root, two sides, tip) seen from both faces: four triangles
   const R = [rx, 0.06, rz]; const T = [rx + dx, 0.0, rz + dz]; const L = [rx + dx * 0.45 - dz * 0.28, 0.035, rz + dz * 0.45 + dx * 0.28]; const Q = [rx + dx * 0.45 + dz * 0.28, 0.035, rz + dz * 0.45 - dx * 0.28];
   const g = new THREE.BufferGeometry();
   g.setAttribute('position', new THREE.Float32BufferAttribute([...R, ...L, ...T, ...R, ...T, ...Q, ...R, ...T, ...L, ...R, ...Q, ...T], 3));
   return g;
 };
 export function turtleGeometry() {
-  const parts = []; const groups = [];
-  const add = (geo, hex, grp) => { const g = paint(geo, hex); parts.push(g); groups.push([grp, g.attributes.position.count]); };
+  /** @type {THREE.BufferGeometry[]} */ const parts = []; const groups = /** @type {[number, number][]} */ ([]);
+  /** @param {THREE.BufferGeometry} geo @param {number} hex @param {number} grp */ const add = (geo, hex, grp) => { const g = paint(geo, hex); parts.push(g); groups.push([grp, g.attributes.position.count]); };
   add(new THREE.SphereGeometry(0.5, 8, 3, 0, Math.PI * 2, 0, Math.PI / 2).scale(1.0, 0.7, 0.82).translate(0, 0.02, 0), 0x4c6a34, 0);
   add(new THREE.OctahedronGeometry(0.17, 0).scale(1.5, 0.95, 1).translate(0.64, 0.17, 0), 0x8a9a5c, 1);
   add(flipperGeo(0.28, 0.3, 0.1, 0.45), 0x7e9456, 2); add(flipperGeo(0.28, -0.3, 0.1, -0.45), 0x7e9456, 2);
@@ -81,34 +81,35 @@ export function turtleGeometry() {
 export const turtleTriangles = () => { const t = turtleGeometry(); const n = t.count / 3; t.geo.dispose(); return n; };
 
 // ---- the life -----------------------------------------------------------------------------------------------------------------------------------
+/** @param {{ scene: THREE.Scene, reducedMotion?: boolean, rung?: string, night?: boolean | null, force?: string | null, now?: Date | null, weights?: number[] | null, sun?: THREE.Light | null, fill?: THREE.Light | null, turtle?: boolean }} opts */
 export function createReefBeauty5({ scene, reducedMotion = false, rung = 'high', night = /** @type {boolean | null} */ (null), force = /** @type {string | null} */ (null), now = /** @type {Date | null} */ (null), weights = /** @type {number[] | null} */ (null), sun = null, fill = null, turtle = true }) {
   const lite = rung === 'lite';
   const pts = makeGlow(A_N, 0.3, 150); pts.name = 'reef:night'; pts.material.map = glowDisc(); pts.visible = false; scene.add(pts);
   const ap = pts.geometry.attributes.position; const ac = pts.geometry.attributes.color; const as = pts.geometry.attributes.aS;
-  const a = (i, x, y, z, r, g, b, s) => { ap.setXYZ(i, x, y, z); ac.setXYZ(i, r, g, b); as.setX(i, s); };
+  /** @param {number} i @param {number} x @param {number} y @param {number} z @param {number} r @param {number} g @param {number} b @param {number} s */ const a = (i, x, y, z, r, g, b, s) => { ap.setXYZ(i, x, y, z); ac.setXYZ(i, r, g, b); as.setX(i, s); };
   for (let i = 0; i < A_N; i++) ac.setXYZ(i, 0, 0, 0);
   const fixed = typeof night === 'boolean' || force === 'night' || force === 'day' || now instanceof Date;
   let isNight = nightOn({ night, force, now }); let ni = isNight ? 1 : 0; let recheck = 0;
   const w = weights ?? [0, 1, 0, 0];
 
   // the lights, the water and the ceiling: every base colour is kept and every frame is written from it (and put back in dispose)
-  const fog = scene.fog?.isFog ? scene.fog : null;
-  const hemis = []; scene.traverse((o) => { if (o.isHemisphereLight || o.isAmbientLight) hemis.push([o, o.intensity, o.color.clone()]); });
+  const fog = /** @type {THREE.Fog | null} */ (scene.fog)?.isFog ? scene.fog : null;
+  /** @type {[THREE.Light, number, THREE.Color][]} */ const hemis = []; scene.traverse((ob) => { const o = /** @type {THREE.Light & { isHemisphereLight?: boolean, isAmbientLight?: boolean }} */ (ob); if (o.isHemisphereLight || o.isAmbientLight) hemis.push([o, o.intensity, o.color.clone()]); });
   const envI = scene.environmentIntensity ?? 1;
-  const keep = (l) => (l?.color ? { l, c: l.color.clone(), i: l.intensity } : null);
+  /** @param {THREE.Light | null} l */ const keep = (l) => (l?.color ? { l, c: l.color.clone(), i: l.intensity } : null);
   const sunK = keep(sun); const fillK = keep(fill);
   const bgI = scene.backgroundIntensity ?? 1;
-  const shafts = []; scene.traverse((m) => { if (m.name === 'reef:shaft' && m.material) shafts.push([m, m.material.color.clone(), m.material.opacity]); });
-  const ground = scene.getObjectByName('reef:ground'); const groundBase = ground?.material?.color?.clone() ?? null;
+  /** @type {[THREE.Mesh<THREE.BufferGeometry, THREE.MeshBasicMaterial>, THREE.Color, number][]} */ const shafts = []; scene.traverse((ob) => { const m = /** @type {THREE.Mesh<THREE.BufferGeometry, THREE.MeshBasicMaterial>} */ (ob); if (m.name === 'reef:shaft' && m.material) shafts.push([m, m.material.color.clone(), m.material.opacity]); });
+  const ground = /** @type {THREE.Mesh<THREE.BufferGeometry, THREE.MeshStandardMaterial>} */ (scene.getObjectByName('reef:ground')); const groundBase = ground?.material?.color?.clone() ?? null;
   if (reducedMotion) for (const [m, , o0] of shafts) m.material.opacity = o0 * (1 - 0.3 * ni); // (a still grade, set once: reduced motion never changes it afterwards)
-  const ceil = scene.getObjectByName('reef:shimmer'); const ceilBase = ceil?.material?.color?.clone() ?? null;
+  const ceil = /** @type {THREE.Mesh<THREE.BufferGeometry, THREE.MeshBasicMaterial> | undefined} */ (scene.getObjectByName('reef:shimmer')); const ceilBase = ceil?.material?.color?.clone() ?? null;
   const lean = new THREE.Color(0, 0, 0); const tint = new THREE.Color(0, 0, 0); const k = new THREE.Color();
   for (let i = 0; i < 4; i++) if (w[i] > 0) { k.setHex(SEASON_LIGHT[i]); lean.r += k.r * w[i]; lean.g += k.g * w[i]; lean.b += k.b * w[i]; k.setHex(TINT[i]); tint.r += k.r * w[i]; tint.g += k.g * w[i]; tint.b += k.b * w[i]; }
   const duskSun = new THREE.Color(DUSK_SUN); const moonlight = new THREE.Color(0x9ab8ff); const silver = new THREE.Color(0xbcd4ff); const navy = new THREE.Color(0x0c2a4a);
   const uni = { uNight: { value: ni }, uAur: { value: w[3] }, uT: { value: 0 }, uMoon: { value: new THREE.Vector2(0, 0) } };
   let unhook = /** @type {(() => void) | null} */ (null);
   if (ceil?.material) { // the ceiling's fragment: curtains of aurora (winter) and the moon with slow rays (night), over the ripple lines it already draws
-    unhook = chainShader(ceil.material, uni, () => 'reef-shimmer-night', (sh) => {
+    unhook = chainShader(ceil.material, uni, () => 'reef-shimmer-night', /** @param {THREE.WebGLProgramParametersWithUniforms} sh */ (sh) => {
       sh.fragmentShader = sh.fragmentShader.replace('#include <common>', '#include <common>\nuniform float uNight; uniform float uAur; uniform float uT; uniform vec2 uMoon;')
         .replace('#include <map_fragment>', `#include <map_fragment>
   { vec2 q = vMapUv;
@@ -128,7 +129,7 @@ export function createReefBeauty5({ scene, reducedMotion = false, rung = 'high',
   }
 
   // the turtle (appended to reef:decor; its vertex range is rewritten in place)
-  const decor = turtle ? scene.getObjectByName('reef:decor') : null;
+  const decor = turtle ? /** @type {THREE.Mesh | undefined} */ (scene.getObjectByName('reef:decor')) : null;
   let ownGeo = /** @type {THREE.BufferGeometry | null} */ (null); let origGeo = /** @type {THREE.BufferGeometry | null} */ (null); let t0 = 0; let tt = /** @type {ReturnType<typeof turtleGeometry> | null} */ (null); let rest = /** @type {Float32Array | null} */ (null); let restN = /** @type {Float32Array | null} */ (null);
   if (decor?.geometry) {
     tt = turtleGeometry(); origGeo = decor.geometry; ownGeo = mergeGeometries([/** @type {THREE.BufferGeometry} */ (origGeo), tt.geo]);
@@ -142,7 +143,7 @@ export function createReefBeauty5({ scene, reducedMotion = false, rung = 'high',
   const sy = P.reefY(SITE.x, SITE.z);
   const tur = /** @type {any} */ ({ state: 'sleep', t: 0, x: SITE.x, z: SITE.z, h: SITE.yaw, near: 0, scale: 1, lift: 0, speed: 0, dx: 0, dz: 0, wakes: 0, glides: 0 });
   let flush = false; let heard = 0;
-  const writeTurtle = (clock) => {
+  /** @param {number} clock */ const writeTurtle = (clock) => {
     if (!rest) return;
     const og = /** @type {THREE.BufferGeometry} */ (ownGeo), T = /** @type {NonNullable<typeof tt>} */ (tt), RN = /** @type {Float32Array} */ (restN); const pa = /** @type {THREE.BufferAttribute} */ (og.attributes.position); const na = /** @type {THREE.BufferAttribute} */ (og.attributes.normal); const n = T.count;
     const asleep = tur.state === 'sleep' || tur.state === 'settle';
@@ -178,8 +179,8 @@ export function createReefBeauty5({ scene, reducedMotion = false, rung = 'high',
   const vx = new Float32Array(PN); const vy = new Float32Array(PN); const vz = new Float32Array(PN); const glow = new Float32Array(PN);
   const wkAge = new Float32Array(WAKE.n).fill(99); const wkX = new Float32Array(WAKE.n); const wkZ = new Float32Array(WAKE.n); const wkY = new Float32Array(WAKE.n); let wkNext = 0; let wkClock = 0; let wkEmits = 0;
   const buAge = new Float32Array(BUBBLES.n).fill(99); const buX = new Float32Array(BUBBLES.n); const buY = new Float32Array(BUBBLES.n); const buZ = new Float32Array(BUBBLES.n); let buNext = 0; let buLive = 0; let zzClock = 1.5;
-  let clock = 0; const pose = {}; let last = { x: 0, y: 0, z: 0, ok: false }; let forceWake = 0;
-  const burst = (n, x, y, z) => { for (let b = 0; b < n; b++) { const s = buNext; buNext = (buNext + 1) % BUBBLES.n; buAge[s] = -b * 0.35; buX[s] = x + (H(s + tur.wakes, 4) - 0.5) * 0.12; buY[s] = y; buZ[s] = z + (H(s + tur.wakes, 5) - 0.5) * 0.12; } };
+  let clock = 0; const pose = /** @type {{ x: number, y: number, z: number, flash: number }} */ ({}); let last = { x: 0, y: 0, z: 0, ok: false }; let forceWake = 0;
+  /** @param {number} n @param {number} x @param {number} y @param {number} z */ const burst = (n, x, y, z) => { for (let b = 0; b < n; b++) { const s = buNext; buNext = (buNext + 1) % BUBBLES.n; buAge[s] = -b * 0.35; buX[s] = x + (H(s + tur.wakes, 4) - 0.5) * 0.12; buY[s] = y; buZ[s] = z + (H(s + tur.wakes, 5) - 0.5) * 0.12; } };
 
   const api = {
     points: pts, counts: { additive: A_N, turtleTris: rest ? Math.round(/** @type {NonNullable<typeof tt>} */ (tt).count / 3) : 0 },
@@ -187,9 +188,9 @@ export function createReefBeauty5({ scene, reducedMotion = false, rung = 'high',
     get night() { return isNight; },
     get level() { return ni; },
     get state() { return { turtle: tur.state, wakes: tur.wakes, glides: tur.glides, night: isNight, ni, x: tur.x, z: tur.z }; },
-    force(kind) { if (kind === 'wake') forceWake = 1; },
+    /** @param {string} kind */ force(kind) { if (kind === 'wake') forceWake = 1; },
     hear() { if (!reducedMotion && rest && tur.state === 'sleep') heard = HEAR.secs; }, // pass 6: she meows near; the sleeper lifts its head a moment (it does not wake)
-    update(dt, cat, camera = null) {
+    /** @param {number} dt @param {{ x: number, y: number, z: number } | null} cat @param {unknown} [camera] */ update(dt, cat, camera = null) {
       dt = Math.max(0, Math.min(dt, 0.5)) || 0;
       clock += dt; const tm = reducedMotion ? 0 : clock;
       if (!fixed) { recheck += dt; if (recheck > 30) { recheck = 0; isNight = nightOn({}); } }

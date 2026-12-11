@@ -14,6 +14,9 @@ import { PERSONALITIES } from './cat/brain.js';
 import { CODE_ALPHABET } from './codealphabet.js';
 import { note } from './diagnostics.js';
 import { IS_FAMILY } from './familyflag.js';
+import { goodNewPetName, codeHasRudeWord } from './namesafety.js';
+
+export { validPetName, goodNewPetName, codeHasRudeWord } from './namesafety.js';
 
 /** @typedef {import('./types/net.js').PresenceProfile} PresenceProfile */
 /** @typedef {import('./types/net.js').Transport} Transport */
@@ -52,21 +55,6 @@ export const RATE_LIMITS = {
   chat: { burst: 6, perSec: 2 },
 };
 
-// Minimal, lowercase-substring-matched blocklist. Intentionally short —
-// this is a basic profanity gate, not a moderation system.
-const NAME_BLOCKLIST = [
-  'fuck',
-  'shit',
-  'bitch',
-  'asshole',
-  'nigger',
-  'faggot',
-  'cunt',
-  'whore',
-  'slut',
-  'nazi',
-];
-
 // A typed room's code: 6 characters, each one of CODE_ALPHABET's 31 (no look-alikes). The code is only
 // a way to ASK for the room (the server hands the private channel's name to a caller who knows it).
 export const ROOM_CODE_LENGTH = 6;
@@ -80,11 +68,13 @@ function cryptoBytes(n) {
 }
 
 // A fresh code from crypto.getRandomValues. A byte at or above 248 (the largest multiple of 31 that fits
-// in a byte) is thrown away, so every character is equally likely. `randomBytes(n)` is injectable for tests.
+// in a byte) is thrown away, so every character is equally likely; a code that spells a rude word (SEX,
+// A55) is drawn again (namesafety.js). `randomBytes(n)` is injectable for tests.
 export function generateRoomCode(randomBytes = cryptoBytes) {
   const limit = 256 - (256 % ROOM_CODE_ALPHABET.length);
   let code = '';
-  while (code.length < ROOM_CODE_LENGTH) {
+  while (code.length < ROOM_CODE_LENGTH || codeHasRudeWord(code)) {
+    if (code.length === ROOM_CODE_LENGTH) code = '';
     for (const b of randomBytes(ROOM_CODE_LENGTH * 2)) {
       if (b < limit && code.length < ROOM_CODE_LENGTH) code += ROOM_CODE_ALPHABET[b % ROOM_CODE_ALPHABET.length];
     }
@@ -96,52 +86,6 @@ export function generateRoomCode(randomBytes = cryptoBytes) {
 // ("abc def" and "abc-def" are ABCDEF). Not checked here: isTypedRoomCode says whether it is a code.
 export function normalizeRoomCode(text) {
   return typeof text === 'string' ? text.toUpperCase().replace(/[^A-Z0-9]/g, '') : '';
-}
-
-export function validPetName(name) {
-  if (typeof name !== 'string') return false;
-  if (!/^[A-Za-z][A-Za-z -]{1,15}$/.test(name)) return false;
-  const lower = name.toLowerCase();
-  return !NAME_BLOCKLIST.some((bad) => lower.includes(bad));
-}
-
-// More words a NEW name may not contain, and that a remote name is not shown
-// with. Kept out of validPetName on purpose: a cat already named with one of
-// them keeps working online (Host, Join, nearby, pairing all check
-// validPetName), so no child is locked out by this list; only her friends see
-// "Mystery Cat". Substring-matched like NAME_BLOCKLIST, so every word here was
-// checked against ordinary names: left out are words hiding inside real ones
-// (Thorny, Booboo, Swanky, Grape, Torpedo, Essex, Peacock, Dickens).
-// test/namesafety.test.js runs every built-in name through it.
-const NEW_NAME_BLOCKLIST = [
-  'piss',
-  'penis',
-  'vagina',
-  'porn',
-  'dildo',
-  'jizz',
-  'bollock',
-  'twat',
-  'retard',
-  'hitler',
-  'kkk',
-  // a way to reach someone, spelled out in letters (a URL or a handle cannot
-  // get past validPetName's letters-only rule, but these words can)
-  'http',
-  'www',
-  'snapchat',
-  'discord',
-  'instagram',
-  'whatsapp',
-  'tiktok',
-];
-
-// A name a child may pick for her own cat now: validPetName and none of the
-// words above.
-export function goodNewPetName(name) {
-  if (!validPetName(name)) return false;
-  const lower = name.toLowerCase();
-  return !NEW_NAME_BLOCKLIST.some((bad) => lower.includes(bad));
 }
 
 // The name shown for a cat whose name came from somewhere else.

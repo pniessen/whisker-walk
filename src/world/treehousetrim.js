@@ -18,22 +18,26 @@ import { paint, placed, blob, beam, post } from './treehouseparts.js';
 import { ZONES } from './treehousebeauty.js';
 import { PROPS, planProps } from './treehouseprops.js';
 
+/** @typedef {{ put: (key: string, mat: unknown, geo: import('three').BufferGeometry, opts?: { noCast?: boolean }) => unknown }} TrimKit */
+/** @typedef {Record<string, import('three').Material>} TrimMats */
 export const TRIM = { on: true }; // the picture page switches this off for its 'before' shots
 const L = P.TREE_LOOK;
 const TAU = Math.PI * 2;
-const ZONE_OF = Object.freeze({ bakery: 'bakery', books: 'books', far: 'books', crown: 'crown' });
-const EDGE_OPENS = Object.freeze({ bakery: { e: [8.2] }, books: { n: [7.7], w: [1.1] }, far: { w: [-7.6] } });
+const ZONE_OF = Object.freeze(/** @type {Record<string, keyof typeof ZONES>} */ ({ bakery: 'bakery', books: 'books', far: 'books', crown: 'crown' }));
+const EDGE_OPENS = Object.freeze(/** @type {Record<string, Record<string, number[]>>} */ ({ bakery: { e: [8.2] }, books: { n: [7.7], w: [1.1] }, far: { w: [-7.6] } }));
 const SUPPER = Object.freeze({ x: 2.9, z: -15.6 }); // the supper table (treehousewingplan.js TABLE)
 const BAG = Object.freeze({ x: 7.4, z: 2.9 });
 const CUSHION = Object.freeze({ x: -11.5, z: 10.5 }); // the Bakery's cat cushion (treehousecatparts.js; not imported, to keep that stage chunk out of this one)
 const RAIL_SEAT = Object.freeze((() => { const k = /** @type {NonNullable<ReturnType<typeof P.deckOf>>} */ (P.deckOf('far')); return { x: k.x + 0.6, z: k.z - k.d / 2 }; })());
 
+/** @param {number} px @param {number} pz @param {number} ax @param {number} az @param {number} bx @param {number} bz */
 const segDist = (px, pz, ax, az, bx, bz) => {
   const dx = bx - ax; const dz = bz - az; const l2 = dx * dx + dz * dz || 1;
   const t = Math.max(0, Math.min(1, ((px - ax) * dx + (pz - az) * dz) / l2));
   return Math.hypot(px - (ax + dx * t), pz - (az + dz * t));
 };
 // Is (x, z) clear of every stair, bridge, the cat places, the supper and the bag by `m` metres?
+/** @param {number} x @param {number} z @param {number} m */
 function clear(x, z, m) {
   if (P.STAIRS.some((k) => segDist(x, z, k.x0, k.z0, k.x1, k.z1) < k.w / 2 + m)) return false;
   for (const line of P.BRIDGE_LINES) for (let i = 0; i + 1 < line.length; i++) if (segDist(x, z, line[i].x, line[i].z, line[i + 1].x, line[i + 1].z) < 0.6 + m) return false;
@@ -50,6 +54,7 @@ export function planTrim() {
 
   // flower boxes, hung outside a rail (north edge: z0; west/east edges: x0/x1), off the openings, the stairs and the cats
   const boxes = [];
+  /** @type {[string, string, number][]} */
   const cand = [['bakery', 'n', -1.4], ['bakery', 'n', 1.4], ['books', 'n', 1.2], ['far', 'n', -1.1], ['crown', 'w', 1.6], ['crown', 'e', 1.6], ['crown', 'w', -1.2], ['crown', 'e', -1.2]];
   for (const [id, edge, off] of cand) {
     const k = /** @type {NonNullable<ReturnType<typeof P.deckOf>>} */ (P.deckOf(id));
@@ -58,7 +63,7 @@ export function planTrim() {
     const z = north ? k.z - k.d / 2 - 0.16 : k.z + off;
     const along = north ? x : z;
     const o = (EDGE_OPENS[id] ?? {})[edge] ?? [];
-    if (o.some((c) => Math.abs(along - c) < 1.3)) continue;
+    if (o.some((/** @type {number} */ c) => Math.abs(along - c) < 1.3)) continue;
     if (!clear(north ? x : x + (edge === 'w' ? 0.4 : -0.4), north ? z + 0.4 : z, 0.3)) continue;
     if (id === 'crown' && north) continue;
     boxes.push({ id, x, z, y: k.y + P.RAIL_H - 0.04, yaw: north ? 0 : Math.PI / 2, out: north ? [0, -1] : [edge === 'w' ? -1 : 1, 0], hues: ZONES[ZONE_OF[id]].hues });
@@ -119,9 +124,12 @@ export function planTrim() {
   return { hoods, boxes, seams, wear, mends, mats, cushions, blankets, plates, chimes, moss, limbTufts };
 }
 
+/** @param {number} w @param {number} d @param {number} x @param {number} y @param {number} z @param {number} yaw @param {number} hex */
 const flat = (w, d, x, y, z, yaw, hex) => paint(placed(new THREE.PlaneGeometry(w, d).rotateX(-Math.PI / 2), x, y, z, { yaw }), hex);
+/** @param {TrimKit} kit @param {TrimMats} M @param {import('three').BufferGeometry} g */
 const lo = (kit, M, g) => kit.put('leaves', M.leaves, g, { noCast: true });
 
+/** @param {TrimKit} kit @param {TrimMats} M */
 export function drawTrim(kit, M) {
   if (!TRIM.on) return;
   const plan = planTrim();
@@ -135,7 +143,7 @@ export function drawTrim(kit, M) {
   for (const s of plan.seams) lo(kit, M, flat(1.12, 0.03, s.x, s.y - 0.0135, s.z, s.yaw, 0x6a4a2c));
   for (const m of plan.mats) {
     lo(kit, M, flat(1.3, 0.8, m.x, m.y + 0.016, m.z, 0, m.hues[0]));
-    m.hues.forEach((hex, i) => lo(kit, M, flat(1.3, 0.14, m.x, m.y + 0.018, m.z - 0.22 + i * 0.22, 0, i === 0 ? 0xf2ece0 : hex)));
+    m.hues.forEach((/** @type {number} */ hex, /** @type {number} */ i) => lo(kit, M, flat(1.3, 0.14, m.x, m.y + 0.018, m.z - 0.22 + i * 0.22, 0, i === 0 ? 0xf2ece0 : hex)));
   }
   for (const c of plan.cushions) {
     lo(kit, M, paint(placed(new THREE.IcosahedronGeometry(1, 0), c.x, c.y + 0.1, c.z, { sx: 0.34, sy: 0.14, sz: 0.34, yaw: c.yaw }), c.hex, 1));
@@ -167,8 +175,10 @@ export function drawTrim(kit, M) {
 }
 
 // A box without its underside (the two triangles nobody sees): 10 triangles.
+/** @param {number} w @param {number} h @param {number} d */
 const box10 = (w, h, d) => { const g = new THREE.BoxGeometry(w, h, d); g.setIndex(Array.from(/** @type {THREE.BufferAttribute} */ (g.index).array).slice(0, 18).concat(Array.from(/** @type {THREE.BufferAttribute} */ (g.index).array).slice(24))); return g; };
 // The story props (beauty pass 11, treehouseprops.js): the little table with its half-built model, the post box's letters and the pinned drawings. 132 triangles in all.
+/** @param {TrimKit} kit @param {TrimMats} M */
 function drawProps(kit, M) {
   const pl = planProps(); const T = pl.table; const k = T.w / 0.62; // (pass 12: everything is drawn 1.45 times as big as pass 11's, the same shapes and faces)
   lo(kit, M, paint(placed(new THREE.BoxGeometry(T.w, 0.05, T.d), T.x, T.y + T.top, T.z), 0xb8844c, 1)); // the table's top (12)
@@ -187,6 +197,7 @@ function drawProps(kit, M) {
 }
 
 // The blooms in the flower boxes and the strands trailing from them: into the tufts mesh's accumulator `a` (its tri(), and blade() as treehousegrass.js has it).
+/** @param {{ tri: (a: number[], b: number[], c: number[], ca: import('three').Color, cb: import('three').Color, cc: import('three').Color) => void }} a @param {unknown} blade */
 export function drawTrimTufts(a, blade) {
   if (!TRIM.on) return;
   const plan = planTrim();

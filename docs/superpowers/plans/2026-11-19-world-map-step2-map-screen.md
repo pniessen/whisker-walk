@@ -23,7 +23,7 @@
 - Small phones: the map pans and pinch-zooms; every tap target is at least 44 px at every zoom; every place has a screen-reader label; places are reachable by keyboard.
 - Older iPads: the map is one SVG, drawn once per render; panning and zooming only change its `viewBox`.
 - Legacy Edition: `renderPlacesSheetHtml` output for a Legacy save does not change by one byte.
-- Text for a 9-year-old. The new words (`Go here`, `Open for N 🐾`, `You have N 🐾`, `Map of the world`, `Zoom in`, `Zoom out`, `Close`) are the same in both word sets; place names and the camp word come from the word tables (`placeName`, `phrase`).
+- Text for a young reader. The new words (`Go here`, `Open for N 🐾`, `You have N 🐾`, `Map of the world`, `Zoom in`, `Zoom out`, `Close`) are the same in both word sets; place names and the camp word come from the word tables (`placeName`, `phrase`).
 - Never touch the main checkout. Single test files only until Task 7. Word-snapshot fixtures change only in Task 3, re-recorded on purpose and read line by line.
 - Every commit message ends with `Co-Authored-By: Claude Opus 5.5 <noreply@anthropic.com>`.
 

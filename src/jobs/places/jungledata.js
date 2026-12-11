@@ -4,8 +4,8 @@
 // test/jobsjungle.test.js, which holds every number here equal to the world's own and walks every point on foot. THE NEST sits on the low branch (one hop of 1 m, no skill): the canopy walk's
 // own planks (6.2 m) are only for looking at (junglewingplan.js: "she cannot climb it"), so the nest is the walk's tree's lowest limb.
 // =============================================================================
-const P = (x, z) => Object.freeze({ x, z });
-const P3 = (x, y, z) => Object.freeze({ x, y, z });
+const P = (/** @type {number} */ x, /** @type {number} */ z) => Object.freeze({ x, z });
+const P3 = (/** @type {number} */ x, /** @type {number} */ y, /** @type {number} */ z) => Object.freeze({ x, y, z });
 
 export const SPAWN = P(0, 32); // the stone ring, facing north
 export const BRANCH_Y = 2.32; // the low branch's top (junglewingplan.js branchY(): the hill's 1.32 and the branch's 1.0)

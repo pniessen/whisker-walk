@@ -36,16 +36,22 @@ import { riverClumps, riverClumpParts, dropHidden, buried, facesDown } from './r
 // worked out on first call and kept.
 // =============================================================================
 
+/** @typedef {import('./dressing.js').Tris} TrisT */
+/** @typedef {[number, number, number]} V3 */
+/** @typedef {{ water: number, bank?: readonly number[], deck: number, path: number, clear: number, meadow: boolean }} LowRule */
+/** @typedef {'lake' | 'lake-far' | 'river-west' | 'river-bend' | 'river-east'} ShoreId */
+/** @typedef {[ShoreId, string[]?]} WaterSel */
+/** @typedef {import('three').BufferGeometry} Geo */
 const BOUNDS = { minX: -50, maxX: 50, minZ: -50, maxZ: 50 };
-const inBounds = (x, z) => x >= BOUNDS.minX && x <= BOUNDS.maxX && z >= BOUNDS.minZ && z <= BOUNDS.maxZ;
+const inBounds = (/** @type {number} */ x, /** @type {number} */ z) => x >= BOUNDS.minX && x <= BOUNDS.maxX && z >= BOUNDS.minZ && z <= BOUNDS.maxZ;
 // How far (x, z) is from the nearest water's edge, decks ignored (negative
 // inside the water).
-const waterDist = (x, z) => {
+const waterDist = (/** @type {number} */ x, /** @type {number} */ z) => {
   let m = Infinity;
   for (const w of RIVER_WATERS) m = Math.min(m, waterGap(w, x, z));
   return m;
 };
-const byId = (id) => /** @type {any} */ (RIVER_WATERS.find((w) => w.id === id));
+const byId = (/** @type {string} */ id) => /** @type {any} */ (RIVER_WATERS.find((w) => w.id === id));
 
 const trunks = once(() => { const t = riverTrees(); return [...t.willows, ...t.alders, ...t.pines]; });
 const openWaters = once(() => RIVER_WATERS.map((w) => ({ ...w, decks: [] })));
@@ -59,7 +65,7 @@ export const LOW_RULES = Object.freeze({
   shrub: Object.freeze({ water: 1.0, deck: 4, path: 2.8, clear: 3, meadow: false }),
 });
 
-export function fitsLow(x, z, rule) {
+export function fitsLow(/** @type {number} */ x, /** @type {number} */ z, /** @type {LowRule} */ rule) {
   if (!inBounds(x, z)) return false;
   const wd = waterDist(x, z);
   if (wd < rule.water) return false;
@@ -72,14 +78,14 @@ export function fitsLow(x, z, rule) {
   if (Math.hypot(x - disc.cx, z - disc.cz) < disc.r + 1) return false;
   if (segDist(x, z, ...RIVER_FALLEN_LOG) < 1.5) return false;
   if (!rule.meadow && Math.hypot(x - RIVER_MEADOW.x, z - RIVER_MEADOW.z) < RIVER_MEADOW.r) return false;
-  return trunks().every((t) => Math.hypot(x - t.x, z - t.z) >= 0.8 * t.scale);
+  return trunks().every((/** @type {{ x: number, z: number, scale: number }} */ t) => Math.hypot(x - t.x, z - t.z) >= 0.8 * t.scale);
 }
 
 // Points along each visible shore edge of a rect water, inside the bounds:
 // { x, z, nx, nz } with (nx, nz) pointing out of the water. `ids` picks the
 // waters, `only` (optional) overrides which of their shores.
-function shoreSamples(step, waters) {
-  const out = [];
+function shoreSamples(/** @type {number} */ step, /** @type {WaterSel[]} */ waters) {
+  const out = /** @type {{ id: string, edge: string, run: { x: number, z: number, nx: number, nz: number }[] }[]} */ ([]);
   for (const [id, only] of waters) {
     const w = byId(id);
     for (const edge of only ?? WATER_LOOK[id].shores) {
@@ -88,7 +94,7 @@ function shoreSamples(step, waters) {
       const hi = alongX ? Math.min(w.maxX, BOUNDS.maxX) : Math.min(w.maxZ, BOUNDS.maxZ);
       const fixed = w[edge];
       const sign = edge.startsWith('max') ? 1 : -1;
-      const run = [];
+      const run = /** @type {{ x: number, z: number, nx: number, nz: number }[]} */ ([]);
       const n = Math.max(1, Math.round((hi - lo) / step));
       for (let i = 0; i <= n; i++) {
         const v = lo + ((hi - lo) * i) / n;
@@ -101,14 +107,14 @@ function shoreSamples(step, waters) {
   }
   return out;
 }
-const RIVERS = [['river-west'], ['river-bend'], ['river-east']];
-const BANK_WATERS = [...RIVERS, ['lake', ['minX', 'maxZ']]];
+const RIVERS = /** @type {WaterSel[]} */ ([['river-west'], ['river-bend'], ['river-east']]);
+const BANK_WATERS = /** @type {WaterSel[]} */ ([...RIVERS, ['lake', ['minX', 'maxZ']]]);
 const ROUND_WATERS = ['pool-1', 'pool-2', 'pool-3', 'pond'];
 
 // Points on a ring `off` metres out from a round water's edge, every `step` m
 // (the pond's west half only: its east half is the Woods').
-function ringSamples(step, off) {
-  const out = [];
+function ringSamples(/** @type {number} */ step, /** @type {number} */ off) {
+  const out = /** @type {{ x: number, z: number, nx: number, nz: number }[]} */ ([]);
   for (const id of ROUND_WATERS) {
     const c = byId(id);
     const from = id === 'pond' ? Math.PI / 2 : 0;
@@ -130,7 +136,7 @@ function ringSamples(step, off) {
 // area's weight, and are taken in hash order (so the cap thins evenly rather
 // than filling the north first).
 export const MAX_TUSSOCKS = 400;
-function tussockWeight(x, z) {
+function tussockWeight(/** @type {number} */ x, /** @type {number} */ z) {
   const reed = rectDist(RIVER_REEDBED, x, z);
   if (reed < 5) return 0.95;
   for (const id of ['pool-1', 'pool-2', 'pool-3']) {
@@ -143,7 +149,7 @@ function tussockWeight(x, z) {
 }
 export const riverTussocks = once(() => {
   const STEP = 3.2;
-  const cands = [];
+  const cands = /** @type {{ x: number, z: number, order: number }[]} */ ([]);
   for (let gz = BOUNDS.minZ + STEP / 2; gz < BOUNDS.maxZ; gz += STEP) {
     for (let gx = BOUNDS.minX + STEP / 2; gx < BOUNDS.maxX; gx += STEP) {
       const x = gx + (hash01(gx, gz, 101) * 2 - 1) * 1.2;
@@ -152,7 +158,7 @@ export const riverTussocks = once(() => {
     }
   }
   cands.sort((a, b) => a.order - b.order);
-  const out = [];
+  const out = /** @type {{ x: number, z: number, h: number, s: number }[]} */ ([]);
   for (const c of cands) {
     const n = 2 + Math.floor(hash01(c.x, c.z, 157) * 3);
     for (let k = 0; k < n && out.length < MAX_TUSSOCKS; k++) {
@@ -176,21 +182,21 @@ export const riverTussocks = once(() => {
 // 3.5 m apart, on the rivers, the lakeshore, round the pools and the pond.
 export const MAX_CATTAILS = 80;
 export const riverCattails = once(() => {
-  const centres = [];
+  const centres = /** @type {{ x: number, z: number, tx: number, tz: number, order: number }[]} */ ([]);
   for (const { run } of shoreSamples(1.5, BANK_WATERS)) {
-    for (const p of run) centres.push({ x: p.x + p.nx * 0.55, z: p.z + p.nz * 0.55, tx: -p.nz, tz: p.nx });
+    for (const p of run) centres.push(/** @type {(typeof centres)[number]} */ ({ x: p.x + p.nx * 0.55, z: p.z + p.nz * 0.55, tx: -p.nz, tz: p.nx }));
   }
-  for (const p of ringSamples(1.5, 0.55)) centres.push({ x: p.x, z: p.z, tx: -p.nz, tz: p.nx });
+  for (const p of ringSamples(1.5, 0.55)) centres.push(/** @type {(typeof centres)[number]} */ ({ x: p.x, z: p.z, tx: -p.nz, tz: p.nx }));
   for (const c of centres) c.order = hash01(c.x, c.z, 227);
   centres.sort((a, b) => a.order - b.order);
-  const out = [];
-  const kept = [];
+  const out = /** @type {{ x: number, z: number, h: number }[]} */ ([]);
+  const kept = /** @type {(typeof centres)} */ ([]);
   for (const c of centres) {
     if (out.length >= MAX_CATTAILS - 2) break;
     if (kept.some((k) => Math.hypot(k.x - c.x, k.z - c.z) < 3.5)) continue;
     if (!fitsLow(c.x, c.z, LOW_RULES.cattail)) continue;
     const n = Math.min(3 + Math.floor(hash01(c.x, c.z, 241) * 3), MAX_CATTAILS - out.length);
-    const stems = [];
+    const stems = /** @type {{ x: number, z: number, h: number }[]} */ ([]);
     for (let k = 0; k < n; k++) {
       // spread along the bank, a little in and out
       const along = (k - (n - 1) / 2) * 0.22 + (hash01(c.x + k, c.z, 255) - 0.5) * 0.12;
@@ -211,17 +217,17 @@ export const riverCattails = once(() => {
 // A few low willow bushes a couple of metres back from the banks, 6 m apart.
 export const MAX_SHRUBS = 12;
 export const riverShrubs = once(() => {
-  const cands = [];
+  const cands = /** @type {{ x: number, z: number, order: number }[]} */ ([]);
   for (const { run } of shoreSamples(3, BANK_WATERS)) {
     for (const p of run) {
       const off = 1.8 + 0.8 * hash01(p.x, p.z, 297);
-      cands.push({ x: p.x + p.nx * off, z: p.z + p.nz * off });
+      cands.push(/** @type {(typeof cands)[number]} */ ({ x: p.x + p.nx * off, z: p.z + p.nz * off }));
     }
   }
-  for (const p of ringSamples(3, 2)) cands.push({ x: p.x, z: p.z });
+  for (const p of ringSamples(3, 2)) cands.push(/** @type {(typeof cands)[number]} */ ({ x: p.x, z: p.z }));
   for (const c of cands) c.order = hash01(c.x, c.z, 311);
   cands.sort((a, b) => a.order - b.order);
-  const out = [];
+  const out = /** @type {{ x: number, z: number, r: number }[]} */ ([]);
   for (const c of cands) {
     if (out.length >= MAX_SHRUBS) break;
     const x = r2(c.x), z = r2(c.z);
@@ -237,7 +243,7 @@ export const riverShrubs = once(() => {
 // behind it), 0.4-1.0 m in from the edge, in patches, 3 m clear of each deck.
 export const MAX_EXTRA_PADS = 45;
 export const riverExtraPads = once(() => {
-  const cands = [];
+  const cands = /** @type {{ x: number, z: number, order: number }[]} */ ([]);
   for (const { run } of shoreSamples(0.9, RIVERS)) {
     for (const p of run) {
       if (waterDist(p.x + p.nx * 0.3, p.z + p.nz * 0.3) <= 0) continue; // no bank behind
@@ -250,7 +256,7 @@ export const riverExtraPads = once(() => {
     }
   }
   cands.sort((a, b) => a.order - b.order);
-  const out = [];
+  const out = /** @type {{ x: number, z: number, r: number }[]} */ ([]);
   for (const { x, z } of cands) {
     if (out.length >= MAX_EXTRA_PADS) break;
     if (!inBounds(x, z) || !inWater(openWaters(), x, z)) continue;
@@ -291,7 +297,7 @@ const WET = [0.68, 0.82, 0.62];
 const DRY = [1.1, 1.06, 0.84];
 const LUSH = [0.66, 0.86, 0.6];
 const PEATY = [0.78, 0.8, 0.64];
-export function riverGroundTint(x, z) {
+export function riverGroundTint(/** @type {number} */ x, /** @type {number} */ z) {
   const near = smoothstep(0, 0.7, 1 - waterDist(x, z) / 6);
   const hollow = smoothstep(0.25, 0.6, smoothField(x, z, 81, 14)) * 0.85;
   const wet = Math.max(near, hollow);
@@ -311,7 +317,7 @@ export function riverGroundTint(x, z) {
 // the root to straw at the tip.
 const T_ROOT = lin(0x6f7f3e);
 const T_TIP = lin(0xb8b070);
-function addTussocks(tris) {
+function addTussocks(/** @type {TrisT} */ tris) {
   for (const t of riverTussocks()) {
     const tone = 0.82 + 0.22 * hash01(t.x, t.z, 479);
     const root = scale3(T_ROOT, tone);
@@ -338,12 +344,12 @@ function addTussocks(tris) {
 // near the top, the whole leaning a little (a shear, so it never grows).
 const C_STEM = lin(0x6a7d3a);
 const C_HEAD = lin(0x5a3a22);
-function addCattails(tris) {
+function addCattails(/** @type {TrisT} */ tris) {
   for (const c of riverCattails()) {
     const lx = (hash01(c.x, c.z, 549) - 0.5) * 0.16;
     const lz = (hash01(c.z, c.x, 563) - 0.5) * 0.16;
-    const at = (x, y, z) => [c.x + x + (lx * y) / c.h, y, c.z + z + (lz * y) / c.h];
-    const quad = (a, b, d, e, n, col) => {
+    const at = (/** @type {number} */ x, /** @type {number} */ y, /** @type {number} */ z) => /** @type {V3} */ ([c.x + x + (lx * y) / c.h, y, c.z + z + (lz * y) / c.h]);
+    const quad = (/** @type {V3} */ a, /** @type {V3} */ b, /** @type {V3} */ d, /** @type {V3} */ e, /** @type {number[]} */ n, /** @type {number[]} */ col) => {
       for (const q of [a, b, e, a, e, d]) tris.v(...at(...q), n, col);
     };
     const w = 0.0125;
@@ -365,7 +371,7 @@ function addCattails(tris) {
 // grey-green willow, darker underneath.
 const WILLOW = lin(0x7f9a6a);
 function shrubParts() {
-  const parts = [];
+  const parts = /** @type {Geo[]} */ ([]);
   for (const s of riverShrubs()) {
     const tone = 0.9 + 0.15 * hash01(s.x, s.z, 577);
     for (let k = 0; k < 3; k++) {
@@ -380,7 +386,7 @@ function shrubParts() {
       g.scale(1, sy, 1);
       g.rotateY(hash01(s.z, s.x + k, 605) * Math.PI);
       g.translate(cx, cy, cz);
-      const part = colorParts(g, (x, y, z) => {
+      const part = colorParts(g, (/** @type {number} */ x, /** @type {number} */ y, /** @type {number} */ z) => {
         const k2 = tone * (0.8 + 0.32 * clamp01(y / 0.85)) * (0.94 + 0.12 * hash01(x * 7, z * 7, 619));
         return scale3(WILLOW, k2);
       });
@@ -402,8 +408,8 @@ function shrubParts() {
 const PAD = lin(0x4f8a3a);
 const HEART = lin(0xf0cc48);
 function padParts() {
-  const parts = [];
-  riverExtraPads().forEach((p, i) => {
+  const parts = /** @type {Geo[]} */ ([]);
+  riverExtraPads().forEach((/** @type {{ x: number, z: number, r: number }} */ p, /** @type {number} */ i) => {
     const notch = hash01(p.x, p.z, 633 + i) * Math.PI * 2;
     const g = new THREE.CircleGeometry(p.r, 8, notch, Math.PI * 2 - 0.5);
     g.rotateX(-Math.PI / 2);
@@ -417,7 +423,7 @@ function padParts() {
     cup.translate(f.x, 0.07 + 0.035, f.z);
     const petal = lin(f.color);
     // the petals blush deeper toward the heart
-    const cupPart = colorParts(cup, (x, y) => scale3(petal, 0.82 + 0.18 * clamp01((y - 0.07) / 0.07)));
+    const cupPart = colorParts(cup, (/** @type {number} */ x, /** @type {number} */ y) => scale3(petal, 0.82 + 0.18 * clamp01((y - 0.07) / 0.07)));
     // The cup is an open shell seen from inside (from above), so its normals
     // must face in and up: turned over, the cone's own point out and down,
     // and bothSidesLit would light the petals from underneath.
@@ -459,7 +465,7 @@ function logMossParts() {
       g.rotateX(-Math.PI / 2);
       g.translate(L.x, yc, zc);
       const tone = hash01(k, side, 731);
-      parts.push(colorParts(g, (x, y) => {
+      parts.push(colorParts(g, (/** @type {number} */ x, /** @type {number} */ y) => {
         const t = clamp01(0.3 * tone + 0.7 * clamp01((y - (L.top - 0.15)) / 0.15));
         return lerp3(MOSS_DARK, MOSS_LIGHT, t);
       }));
@@ -476,7 +482,7 @@ function logMossParts() {
     g.rotateZ(-side * (Math.PI / 2 - 0.45));
     g.rotateY((hash01(k, 7, 759) - 0.5) * 0.8 * side);
     g.translate(sx, sy, z);
-    parts.push(colorParts(g, (x, y) => scale3(BARK, 0.9 + 0.5 * clamp01((y - sy) / 0.15))));
+    parts.push(colorParts(g, (/** @type {number} */ x, /** @type {number} */ y) => scale3(BARK, 0.9 + 0.5 * clamp01((y - sy) / 0.15))));
   }
   return parts;
 }
@@ -502,7 +508,7 @@ function stoneMossParts() {
     g.scale(1.3, 0.12, 0.9);
     g.rotateY(-a + Math.PI / 2);
     g.translate(sx + Math.cos(a) * d, top + 0.002, sz + Math.sin(a) * d);
-    const cap = colorParts(g, (x, y, z) => scale3(STONE_MOSS, 0.85 + 0.3 * hash01(x * 9, z * 9, 815)));
+    const cap = colorParts(g, (/** @type {number} */ x, /** @type {number} */ y, /** @type {number} */ z) => scale3(STONE_MOSS, 0.85 + 0.3 * hash01(x * 9, z * 9, 815)));
     parts.push(dropHidden(cap, facesDown));
   }
   return parts;
@@ -519,18 +525,18 @@ function stoneMossParts() {
 const PEAT_DARK = lin(0x655a3a);
 const PEAT_LIGHT = lin(0x7a7448);
 const PEAT_EDGE = lin(0x8a8a56);
-const peat = (x, y, z) => {
+const peat = (/** @type {number} */ x, /** @type {number} */ y, /** @type {number} */ z) => {
   const c = lerp3(PEAT_DARK, PEAT_LIGHT, hash01(Math.round(x * 1.5), Math.round(z * 1.5), 829));
   return lerp3(c, PEAT_EDGE, smoothstep(0.5, 1.3, waterDist(x, z)));
 };
 function paintParts() {
-  const parts = [];
+  const parts = /** @type {Geo[]} */ ([]);
   let salt = 843;
   const runs = shoreSamples(0.5, BANK_WATERS).map((s) => s.run);
   for (const id of ROUND_WATERS) {
     const w = byId(id);
     const n = Math.round((Math.PI * 2 * w.r) / 0.5);
-    const ring = [];
+    const ring = /** @type {{ x: number, z: number, nx: number, nz: number }[]} */ ([]);
     for (let i = 0; i <= n; i++) {
       const a = (i / n) * Math.PI * 2;
       ring.push({ x: w.x + Math.cos(a) * w.r, z: w.z + Math.sin(a) * w.r, nx: Math.cos(a), nz: Math.sin(a) });
@@ -538,7 +544,7 @@ function paintParts() {
     runs.push(ring);
   }
   for (const run of runs) {
-    let pts = [];
+    let pts = /** @type {[number, number][]} */ ([]);
     const flush = () => {
       if (pts.length >= 2) parts.push(colorParts(ribbon(pts, 0.6, { salt: salt++, wobble: 0.35, step: 0.8 }), peat));
       pts = [];
@@ -560,16 +566,16 @@ export const riverBankClumps = once(() => riverClumps(RIVER_WATERS, riverTussock
 // Builds the two meshes and adds them to the scene. The caller wraps this in
 // withLocalUuids('river-dressing', ...): every Three object made here draws
 // Math.random for its uuid.
-export function addRiverDressing(scene, quality) {
+export function addRiverDressing(/** @type {import('three').Object3D} */ scene, /** @type {string | { name?: string } | null | undefined} */ quality) {
   const low = (typeof quality === 'string' ? quality : quality?.name) === 'low';
   // the low tier draws every other bank clump
-  const clumps = low ? riverBankClumps().filter((_, i) => i % 2 === 0) : riverBankClumps();
+  const clumps = low ? riverBankClumps().filter((/** @type {unknown} */ _, /** @type {number} */ i) => i % 2 === 0) : riverBankClumps();
   const tris = new Tris();
   addTussocks(tris);
   addCattails(tris);
   // the beauty round (riverbeauty.js): foam and ripples, in this same mesh
   riverBeautyParts(tris);
-  const clumpPads = riverClumpParts(tris, clumps, (id) => WATER_LOOK[id].y);
+  const clumpPads = riverClumpParts(tris, clumps, (/** @type {keyof typeof WATER_LOOK} */ id) => WATER_LOOK[id].y);
   const dressing = dressMesh([
     tris.geometry(), ...shrubParts(), ...padParts(), ...logMossParts(), ...stoneMossParts(), ...clumpPads,
   ], { name: 'dressing', side: THREE.DoubleSide });

@@ -26,12 +26,24 @@
 // perch or a light, and it never touches the walk's save.
 // =============================================================================
 
-import * as THREE from 'three';
+import * as THREE from 'three'; import { deco } from '../cues.js';
 import { hash01 } from './builder.js';
 import * as P from './lighthouseplan.js';
 import { wonderFor, drawWonder, WONDER_TRIS, STRIKES, THUNDER_LAG } from './lighthousewonders.js';
 import { getSeason } from './lighthouseseason.js';
 import { createCritters, CRIT_TRIS, CRIT_TRIS_LOW, doorGlow, DOOR } from './lighthousecritters.js';
+
+/** @typedef {{ cx: number, cz: number, r: number, y: number, w: number, phase: number, flap: number, fphase: number, bob: number, scare: number }} Gull */
+/** @typedef {{ x: number, y: number, z: number }} Pt3 */
+/** @typedef {{ lanterns: number[][], yaw: number, start: number, count: number, cx: number, cz: number }} Boat */
+/** @typedef {{ dy: number, roll: number, pitch: number, rot: (x: number, y: number, z: number) => number[] }} Rock */
+/** @typedef {(typeof SEAS)[number]} Sea */
+/** @typedef {{ sea: Sea, row: number, k: number, v: number, z0: number, z1: number, wob: number, amp: number }} FoamRow */
+/** @typedef {{ v: number, x: number, z: number, r: number, rate: number, ph: number }} Glint */
+/** @typedef {{ v: number, bi: number, p: number[], size: number, ph: number }} Lantern */
+/** @typedef {{ v: number, age: number, x: number, z: number, y: number }} Ring */
+/** @typedef {{ v: number, east: boolean, x: number, z0: number, speed: number, w: number, ph: number }} Mist */
+/** @typedef {{ v: number, born: number, x: number, z: number, y: number, yaw: number, a: number }} Print */
 
 const TAU = Math.PI * 2;
 const h01 = hash01;
@@ -73,15 +85,16 @@ const SHIP_Z = -44;
 const SCARE_R = 24; // m: gulls this near (over the ground) are put up by her running
 const RUN_SPEED = 2.6; // m/s
 const QUAY_R = 17; // m from a moored boat her nearness stirs it
-const clamp01 = (v) => Math.min(1, Math.max(0, v));
+const clamp01 = /** @param {number} v */ (v) => Math.min(1, Math.max(0, v));
 const SEAS = Object.freeze([
   { id: 'east', shoreX: P.SEA_EAST.minX + 2.4, dir: 1, z0: -48, z1: 48 },
   { id: 'west', shoreX: P.SEA_WEST.maxX - 1.6, dir: -1, z0: -48, z1: 48 },
 ]);
 
 // ---- gulls --------------------------------------------------------------------------------------------
+/** @param {number} count */
 function makeGulls(count) {
-  const gulls = [];
+  /** @type {Gull[]} */ const gulls = [];
   for (let i = 0; i < count; i++) {
     const o = ORBITS[i % ORBITS.length];
     const k = Math.floor(i / ORBITS.length);
@@ -96,6 +109,7 @@ function makeGulls(count) {
 }
 
 // four triangles a gull: a diamond body (two triangles) and a wing each side (one triangle); 12 vertices
+/** @param {Float32Array} pos @param {number} o @param {Gull} g @param {number} t @param {boolean} still */
 function writeGull(pos, o, g, t, still) {
   const a = g.phase + g.w * (still ? 0 : t);
   const sc = still ? 0 : g.scare;
@@ -109,7 +123,7 @@ function writeGull(pos, o, g, t, still) {
   const beat = still ? 0.15 : sc > 0.15 ? Math.sin(t * g.flap * 1.7 + g.fphase) : (Math.sin(t * g.flap + g.fphase) > -0.2 && Math.sin(t * 0.37 + g.fphase * 2) > -0.3 ? Math.sin(t * g.flap + g.fphase) : 0.25);
   const tipY = beat * 0.5;
   const bank = still ? 0 : 0.18 * Math.sign(g.w);
-  const P3 = (lf, lu, ls) => [x + f[0] * lf * 2 + s[0] * ls, y + lu * 2 + (ls > 0 ? bank : -bank) * Math.abs(ls) * 0.5, z + f[1] * lf * 2 + s[1] * ls];
+  const P3 = /** @param {number} lf @param {number} lu @param {number} ls */ (lf, lu, ls) => [x + f[0] * lf * 2 + s[0] * ls, y + lu * 2 + (ls > 0 ? bank : -bank) * Math.abs(ls) * 0.5, z + f[1] * lf * 2 + s[1] * ls];
   const v = [
     P3(0.5, 0, 0), P3(0, 0, -0.13), P3(0, 0, 0.13),
     P3(0, 0, -0.13), P3(-0.5, 0, 0), P3(0, 0, 0.13),
@@ -118,11 +132,12 @@ function writeGull(pos, o, g, t, still) {
   ];
   for (let q = 0; q < 12; q++) { pos[o + q * 3] = v[q][0]; pos[o + q * 3 + 1] = v[q][1]; pos[o + q * 3 + 2] = v[q][2]; }
 }
+/** @param {number} n */
 function gullColours(n) {
   const col = new Float32Array(n * 36);
   const body = new THREE.Color(0xfff3e0); const wing = new THREE.Color(0xf7efe2); const tip = new THREE.Color(0x6d727c);
   for (let i = 0; i < n; i++) {
-    const set = (v, c, k = 1) => { col[i * 36 + v * 3] = c.r * k; col[i * 36 + v * 3 + 1] = c.g * k; col[i * 36 + v * 3 + 2] = c.b * k; };
+    const set = /** @param {number} v @param {THREE.Color} c @param {number} [k] */ (v, c, k = 1) => { col[i * 36 + v * 3] = c.r * k; col[i * 36 + v * 3 + 1] = c.g * k; col[i * 36 + v * 3 + 2] = c.b * k; };
     for (let v = 0; v < 6; v++) set(v, body);
     set(6, wing); set(7, wing); set(8, tip); set(9, wing); set(10, tip); set(11, wing);
   }
@@ -132,9 +147,9 @@ function gullColours(n) {
 // ---- the additive sea fx ------------------------------------------------------------------------------
 // Writers add quads/triangles to a fixed-size vertex list; each returns its first vertex index so update can rewrite it.
 class Verts {
-  constructor(max) { this.pos = new Float32Array(max * 3); this.col = new Float32Array(max * 3); this.n = 0; }
-  tri(a, b, c) { const o = this.n * 3; for (const p of [a, b, c]) { this.pos.set(p, this.n * 3); this.n++; } void o; return this.n - 3; }
-  setCol(v, r, g, b) { this.col[v * 3] = r; this.col[v * 3 + 1] = g; this.col[v * 3 + 2] = b; }
+  constructor(/** @type {number} */ max) { this.pos = new Float32Array(max * 3); this.col = new Float32Array(max * 3); this.n = 0; }
+  tri(/** @type {ArrayLike<number>} */ a, /** @type {ArrayLike<number>} */ b, /** @type {ArrayLike<number>} */ c) { const o = this.n * 3; for (const p of [a, b, c]) { this.pos.set(p, this.n * 3); this.n++; } void o; return this.n - 3; }
+  setCol(/** @type {number} */ v, /** @type {number} */ r, /** @type {number} */ g, /** @type {number} */ b) { this.col[v * 3] = r; this.col[v * 3 + 1] = g; this.col[v * 3 + 2] = b; }
 }
 const GOLD = new THREE.Color(0xffc870);
 const FOAM = new THREE.Color(0xdfeaf0);
@@ -148,8 +163,8 @@ const SAIL2 = new THREE.Color(0xff8a60);
 const mistNow = new THREE.Color();
 const SHIPW = new THREE.Color(0xfff2c8);
 const SHIPR = new THREE.Color(0xff5a40);
-const NEAR_ROCKS = (x, z) => {
-  const r = (R, k) => Math.hypot(x - R.x, z - R.z) < R.r * k;
+const NEAR_ROCKS = /** @param {number} x @param {number} z */ (x, z) => {
+  const r = /** @param {{ x: number, z: number, r: number }} R @param {number} k */ (R, k) => Math.hypot(x - R.x, z - R.z) < R.r * k;
   return r(P.GULL_ROCK, 2.2) || r(P.PINNACLE, 2.2);
 };
 
@@ -157,12 +172,12 @@ export function createLighthouseAlive({ scene, reducedMotion = false, tier = nul
   const W = wx ?? { storm: 0, fog: 0, sunset: 0, stars: 0 }; // the weather's state (lighthouseweather.js), read each frame
   const low = tier?.name === 'low';
   const TN = tone && tone.length === 3 ? tone : [1, 1, 1]; // the hour's colour (lighthouseday.js): the glints, sheen and lanterns follow the same clock as the sky
-  const glintCol = new THREE.Color(GOLD.r * TN[0], GOLD.g * TN[1], GOLD.b * TN[2]);
+  const sunGlint = new THREE.Color(deco(0xffc870, 0xeef5ff)); const glintCol = new THREE.Color(sunGlint.r * TN[0], sunGlint.g * TN[1], sunGlint.b * TN[2]);
   const still = !!reducedMotion;
   const critters = createCritters({ low, still, crabsOff });
   const nGulls = low ? GULLS_LOW : GULLS_HIGH;
   const gulls = makeGulls(nGulls);
-  const objs = [];
+  const objs = /** @type {THREE.Mesh[]} */ ([]);
 
   // gulls
   const gGeo = new THREE.BufferGeometry();
@@ -175,7 +190,7 @@ export function createLighthouseAlive({ scene, reducedMotion = false, tier = nul
   gMesh.castShadow = false;
   gMesh.userData.noMerge = true; gMesh.userData.noCast = true;
   objs.push(gMesh);
-  const placeGulls = (t) => { gulls.forEach((g, i) => writeGull(gPos, i * 36, g, t, still)); gGeo.attributes.position.needsUpdate = true; };
+  const placeGulls = /** @param {number} t */ (t) => { gulls.forEach((g, i) => writeGull(gPos, i * 36, g, t, still)); gGeo.attributes.position.needsUpdate = true; };
 
   // the fx mesh
   const foamRows = low ? FOAM_LOW : FOAM_HIGH;
@@ -185,7 +200,7 @@ export function createLighthouseAlive({ scene, reducedMotion = false, tier = nul
   const nWonder = low || still ? 0 : WONDER_TRIS;
   const maxV = nWonder * 3 + SEAS.length * (foamRows * FOAM_SEG * 6 + glintN * 6 + 12) + 4 * HALO_FAN * 3 + 12 * 3 + 24 * 3 + nRings * RING_SEG * 6 + nMist * 18 + 12 + 6;
   const V = new Verts(maxV);
-  const foam = []; // { sea, row, seg, v, z0, z1 }
+  const foam = /** @type {FoamRow[]} */ ([]); // { sea, row, seg, v, z0, z1 }
   for (const sea of SEAS) {
     for (let row = 0; row < foamRows; row++) {
       for (let k = 0; k < FOAM_SEG; k++) {
@@ -196,7 +211,7 @@ export function createLighthouseAlive({ scene, reducedMotion = false, tier = nul
       }
     }
   }
-  const glints = [];
+  const glints = /** @type {Glint[]} */ ([]);
   for (const sea of SEAS) {
     for (let i = 0; i < glintN; i++) {
       const x = sea.shoreX + sea.dir * (3 + 32 * h01(i, 1, 921 + (sea.dir > 0 ? 0 : 7)) ** 1.3);
@@ -219,15 +234,15 @@ export function createLighthouseAlive({ scene, reducedMotion = false, tier = nul
   });
   // lantern halos (camera-facing quads), one for each of the boats' lanterns
   const boatsMesh = scene?.getObjectByName?.('lighthouse:boats') ?? null;
-  const lanterns = [];
-  if (boatsMesh) boatsMesh.userData.boats.forEach((b, bi) => b.lanterns.forEach((l, li) => { const v = V.n; for (let q = 0; q < HALO_FAN; q++) V.tri([0, 0, 0], [0, 0, 0], [0, 0, 0]); lanterns.push({ v, bi, p: l, size: li ? 0.7 : 1.1, ph: TAU * h01(bi, li, 931) }); }));
+  const lanterns = /** @type {Lantern[]} */ ([]);
+  if (boatsMesh) boatsMesh.userData.boats.forEach(/** @param {Boat} b @param {number} bi */ (b, bi) => b.lanterns.forEach(/** @param {number[]} l @param {number} li */ (l, li) => { const v = V.n; for (let q = 0; q < HALO_FAN; q++) V.tri([0, 0, 0], [0, 0, 0], [0, 0, 0]); lanterns.push({ v, bi, p: l, size: li ? 0.7 : 1.1, ph: TAU * h01(bi, li, 931) }); }));
   // the beam's glow on the clouds: a camera-facing fan of 8 triangles at the beam's far end
   const SKYFAN = 8;
   const skyV = V.n;
   for (let i = 0; i < SKYFAN; i++) V.tri([0, 0, 0], [0, 0, 0], [0, 0, 0]);
   // pass three: her rings in the shallows (RING_SEG quads each), the drifting mist (a 6-triangle fan each) and the far ship's two lights (4 triangles)
-  const rings = [];
-  const mists = [];
+  const rings = /** @type {Ring[]} */ ([]);
+  const mists = /** @type {Mist[]} */ ([]);
   for (let i = 0; i < nMist; i++) {
     const v = V.n; for (let q = 0; q < 6; q++) V.tri([0, 0, 0], [0, 0, 0], [0, 0, 0]);
     const east = i % 2 === 0;
@@ -273,27 +288,28 @@ export function createLighthouseAlive({ scene, reducedMotion = false, tier = nul
   wMesh.castShadow = false; wMesh.receiveShadow = false;
   wMesh.userData.noMerge = true; wMesh.userData.noCast = true;
   objs.push(wMesh);
-  const prints = []; for (let i = 0; i < nPrints; i++) prints.push({ v: 0, born: -99, x: 0, z: 0, y: 0, yaw: 0, a: 0 });
+  const prints = /** @type {Print[]} */ ([]); for (let i = 0; i < nPrints; i++) prints.push({ v: 0, born: -99, x: 0, z: 0, y: 0, yaw: 0, a: 0 });
   const bandV = 0;
   const wetDyn = SEAS.length * 6;
   wGeo.setDrawRange(0, wetDyn);
   for (const o of objs) scene?.add(o);
 
   const pos = V.pos; const col = V.col;
-  const put = (v, i, p) => { pos[(v + i) * 3] = p[0]; pos[(v + i) * 3 + 1] = p[1]; pos[(v + i) * 3 + 2] = p[2]; };
-  const quad = (v, a, b, c, d) => { put(v, 0, a); put(v, 1, b); put(v, 2, c); put(v, 3, c); put(v, 4, b); put(v, 5, d); };
-  const tint = (v, n, c, k) => { for (let i = 0; i < n; i++) { col[(v + i) * 3] = c.r * k; col[(v + i) * 3 + 1] = c.g * k; col[(v + i) * 3 + 2] = c.b * k; } };
+  const put = /** @param {number} v @param {number} i @param {ArrayLike<number>} p */ (v, i, p) => { pos[(v + i) * 3] = p[0]; pos[(v + i) * 3 + 1] = p[1]; pos[(v + i) * 3 + 2] = p[2]; };
+  const quad = /** @param {number} v @param {number[]} a @param {number[]} b @param {number[]} c @param {number[]} d */ (v, a, b, c, d) => { put(v, 0, a); put(v, 1, b); put(v, 2, c); put(v, 3, c); put(v, 4, b); put(v, 5, d); };
+  const tint = /** @param {number} v @param {number} n @param {THREE.Color} c @param {number} k */ (v, n, c, k) => { for (let i = 0; i < n; i++) { col[(v + i) * 3] = c.r * k; col[(v + i) * 3 + 1] = c.g * k; col[(v + i) * 3 + 2] = c.b * k; } };
 
   const right = new THREE.Vector3(); const up = new THREE.Vector3();
   const base = boatsMesh ? boatsMesh.userData.base : null;
   const baseN = boatsMesh ? boatsMesh.userData.baseN : null;
   let stir = 0; // 0..1: how near she is to the moored boats
   // sinusoidal rocking of each boat about its own centre
+  /** @param {number} t @returns {Rock[]} */
   function rockBoats(t) {
     if (!boatsMesh) return [];
     const bp = boatsMesh.geometry.attributes.position.array; const bn = boatsMesh.geometry.attributes.normal.array;
-    const out = [];
-    boatsMesh.userData.boats.forEach((b, bi) => {
+    /** @type {Rock[]} */ const out = [];
+    boatsMesh.userData.boats.forEach(/** @param {Boat} b @param {number} bi */ (b, bi) => {
       const ph = bi * 2.1;
       const k = (1 + 2.2 * stir) * (1 + 4.5 * W.storm); // she nears the quay: the boats ride livelier; in a storm they pitch hard
       const dy = still ? 0 : k * (0.05 * Math.sin(t * 1.05 + ph) + 0.02 * Math.sin(t * 1.9 + ph * 3));
@@ -302,7 +318,7 @@ export function createLighthouseAlive({ scene, reducedMotion = false, tier = nul
       // roll about the boat's long axis (its local x, turned by yaw), pitch about its local z
       const ca = Math.cos(b.yaw); const sa = Math.sin(b.yaw);
       const cr = Math.cos(roll); const sr = Math.sin(roll); const cp = Math.cos(pitch); const sp2 = Math.sin(pitch);
-      const rot = (x, y, z) => {
+      const rot = /** @param {number} x @param {number} y @param {number} z */ (x, y, z) => {
         // into the boat's frame (rotateY(yaw): world x = lx*c + lz*s, world z = -lx*s + lz*c)
         let lx = x * ca - z * sa; let lz = x * sa + z * ca; let ly = y;
         const y1 = ly * cr - lz * sr; const z1 = ly * sr + lz * cr; ly = y1; lz = z1; // roll about local x
@@ -329,8 +345,9 @@ export function createLighthouseAlive({ scene, reducedMotion = false, tier = nul
   const st = { wet: 0, travel: 0, sinceRing: 0, sinceStamp: 0, side: 1, surfBeat: -1, gullCalled: -99, since: 0, arrivedGull: false, arrivedSurf: false };
   let tide = 0;
   const flatRight = new THREE.Vector3();
-  const inWaterAt = (p) => Math.abs(p.y) < 0.8 && (P.POOLS.some((q) => Math.hypot(p.x - q.x, p.z - q.z) < q.r + 0.1) || p.x > P.SEA_EAST.minX - 0.4 || p.x < P.SEA_WEST.maxX + 0.4);
-  const oldest = (list, key) => list.reduce((b, q) => (q[key] < b[key] ? q : b), list[0]);
+  const inWaterAt = /** @param {Pt3} p */ (p) => Math.abs(p.y) < 0.8 && (P.POOLS.some((q) => Math.hypot(p.x - q.x, p.z - q.z) < q.r + 0.1) || p.x > P.SEA_EAST.minX - 0.4 || p.x < P.SEA_WEST.maxX + 0.4);
+  const oldest = /** @param {{ [k: string]: number }[]} list @param {string} key */ (list, key) => list.reduce((b, q) => (q[key] < b[key] ? q : b), list[0]);
+  /** @param {number} dt @param {number} t @param {Pt3 | null} catPos */
   function react(dt, t, catPos) {
     if (catPos && still) { cat.x = catPos.x; cat.z = catPos.z; cat.set = true; } // (the door's glow and the little lives still know where she is)
     if (!catPos || still || !(dt > 0)) { if (!catPos) cat.set = false; return; }
@@ -384,6 +401,7 @@ export function createLighthouseAlive({ scene, reducedMotion = false, tier = nul
     }
   }
 
+  /** @param {number} t @param {number} dt @param {THREE.Camera | null} camera @param {number} beamA @param {number} glowK @param {Pt3 | null} catPos */
   function update(t, dt, camera, beamA, glowK, catPos) {
     react(dt, t, catPos);
     tide = (still ? 0 : 0.5 * Math.sin((t * TAU) / TIDE_PERIOD)) + (tideRef ? 1.5 * tideRef.v : 0); // (pass 11: the real tide lifts or lowers it)
@@ -406,7 +424,7 @@ export function createLighthouseAlive({ scene, reducedMotion = false, tier = nul
     const cpA = sound?.caps; const gkA = cpA ? cpA.gk() : 1; const sE = cpA ? cpA.k('surprise') : 1; let shipLit = 0; // pass 10: shared caps (glow budget; the surprise is the last of the event rule)
     if (cpA) cpA.glow('lanterns', 0.1 + 0.15 * night + 0.2 * W.fog);
     // glints: each a flat diamond that flares and fades (gold and brighter at sunset, pale blue-green on a starry night)
-    glintCol.setRGB(GOLD.r * TN[0], GOLD.g * TN[1], GOLD.b * TN[2]).lerp(GLINT_STAR, W.stars * 0.85);
+    glintCol.setRGB(sunGlint.r * TN[0], sunGlint.g * TN[1], sunGlint.b * TN[2]).lerp(GLINT_STAR, W.stars * 0.85);
     for (const g of glints) {
       const k = still ? 0.35 : Math.max(0, Math.sin(t * g.rate + g.ph)) ** 3;
       const r = g.r * (0.55 + 0.6 * k);
@@ -431,7 +449,7 @@ export function createLighthouseAlive({ scene, reducedMotion = false, tier = nul
       const sz = l.size * (0.85 + 0.2 * flick);
       for (let q = 0; q < HALO_FAN; q++) {
         const v = l.v + q * 3; const a0 = (q / HALO_FAN) * TAU; const a1 = ((q + 1) / HALO_FAN) * TAU;
-        const rim = (a) => [cx + (right.x * Math.cos(a) + up.x * Math.sin(a)) * sz, cy + (right.y * Math.cos(a) + up.y * Math.sin(a)) * sz, cz + (right.z * Math.cos(a) + up.z * Math.sin(a)) * sz];
+        const rim = /** @param {number} a */ (a) => [cx + (right.x * Math.cos(a) + up.x * Math.sin(a)) * sz, cy + (right.y * Math.cos(a) + up.y * Math.sin(a)) * sz, cz + (right.z * Math.cos(a) + up.z * Math.sin(a)) * sz];
         put(v, 0, [cx, cy, cz]); put(v, 1, rim(a0)); put(v, 2, rim(a1));
         tint(v, 1, WARM, 0.55 * flick * (1 + 0.6 * night + 1.3 * W.fog + 0.4 * W.storm) * gkA); tint(v + 1, 2, WARM, 0); // (the lanterns burn brighter as the night comes on)
       }
@@ -444,7 +462,7 @@ export function createLighthouseAlive({ scene, reducedMotion = false, tier = nul
       const a0 = (i / SKYFAN) * TAU; const a1 = ((i + 1) / SKYFAN) * TAU;
       const cx = P.TOWER.x + 70 * Math.cos(beamA); const cz = P.TOWER.z + 70 * Math.sin(beamA); const cyy = 26;
       const R = 24;
-      const rim = (a) => [cx + (right.x * Math.cos(a) + up.x * Math.sin(a) * 0.7) * R, cyy + (right.y * Math.cos(a) + up.y * Math.sin(a) * 0.7) * R, cz + (right.z * Math.cos(a) + up.z * Math.sin(a) * 0.7) * R];
+      const rim = /** @param {number} a */ (a) => [cx + (right.x * Math.cos(a) + up.x * Math.sin(a) * 0.7) * R, cyy + (right.y * Math.cos(a) + up.y * Math.sin(a) * 0.7) * R, cz + (right.z * Math.cos(a) + up.z * Math.sin(a) * 0.7) * R];
       put(v, 0, [cx, cyy, cz]); put(v, 1, rim(a0)); put(v, 2, rim(a1));
       tint(v, 1, GOLD, 0.34 * glowK); tint(v + 1, 2, GOLD, 0);
     }
@@ -459,7 +477,7 @@ export function createLighthouseAlive({ scene, reducedMotion = false, tier = nul
       const br = (1 - k) ** 1.3 * 0.75;
       for (let q = 0; q < RING_SEG; q++) {
         const a0 = (q / RING_SEG) * TAU; const a1 = ((q + 1) / RING_SEG) * TAU;
-        const pt = (a, rr) => [r.x + Math.cos(a) * rr, 0.1, r.z + Math.sin(a) * rr];
+        const pt = /** @param {number} a @param {number} rr */ (a, rr) => [r.x + Math.cos(a) * rr, 0.1, r.z + Math.sin(a) * rr];
         const v = r.v + q * 6;
         quad(v, pt(a0, r0), pt(a0, r1), pt(a1, r0), pt(a1, r1));
         tint(v, 6, FOAM, br);
@@ -490,7 +508,7 @@ export function createLighthouseAlive({ scene, reducedMotion = false, tier = nul
         mistNow.copy(MISTC).lerp(MIST_STORM, W.storm).lerp(MIST_FOG, W.fog * 0.8);
         for (let q = 0; q < 6; q++) {
           const a0 = (q / 6) * TAU; const a1 = ((q + 1) / 6) * TAU;
-          const rim = (a) => [cx + flatRight.x * Math.cos(a) * mw, cyy + Math.sin(a) * 2.6, zz + flatRight.z * Math.cos(a) * mw];
+          const rim = /** @param {number} a */ (a) => [cx + flatRight.x * Math.cos(a) * mw, cyy + Math.sin(a) * 2.6, zz + flatRight.z * Math.cos(a) * mw];
           put(m.v + q * 3, 0, [cx, cyy, zz]); put(m.v + q * 3, 1, rim(a0)); put(m.v + q * 3, 2, rim(a1));
           tint(m.v + q * 3, 1, mistNow, MIST * fade); tint(m.v + q * 3 + 1, 2, MISTC, 0);
         }
@@ -500,7 +518,7 @@ export function createLighthouseAlive({ scene, reducedMotion = false, tier = nul
       const on = !still && ph < SHIP_SPAN;
       const k = ph / SHIP_SPAN;
       const sx = 104 - 54 * k; const fade = (on ? Math.sin(Math.PI * k) ** 0.5 : 0) * sE; shipLit = on ? fade / sE : 0;
-      const dia = (v, cx0, cy0, cz0, r) => { put(v, 0, [cx0 - r * flatRight.x, cy0, cz0 - r * flatRight.z]); put(v, 1, [cx0, cy0 + r, cz0]); put(v, 2, [cx0 + r * flatRight.x, cy0, cz0 + r * flatRight.z]); };
+      const dia = /** @param {number} v @param {number} cx0 @param {number} cy0 @param {number} cz0 @param {number} r */ (v, cx0, cy0, cz0, r) => { put(v, 0, [cx0 - r * flatRight.x, cy0, cz0 - r * flatRight.z]); put(v, 1, [cx0, cy0 + r, cz0]); put(v, 2, [cx0 + r * flatRight.x, cy0, cz0 + r * flatRight.z]); };
       const sk = clamp01((W.sunset - 0.35) / 0.4); // at sunset the far sails are lit gold instead of the ship's lights
       if (sk > 0) {
         const k2 = ((t / 260) + 0.35) % 1; const x2 = 104 - 54 * k2; const f2 = Math.sin(Math.PI * k2) ** 0.5 * sk; const fr = flatRight;
@@ -519,10 +537,11 @@ export function createLighthouseAlive({ scene, reducedMotion = false, tier = nul
     const playing = lt >= 0 && lt < /** @type {NonNullable<typeof moment>} */ (moment).dur;
     if (playing) {
       let wi = 0;
-      const wv = { cam: [camera.position.x, camera.position.y, camera.position.z], right: [right.x, right.y, right.z], up: [up.x, up.y, up.z], fwd: [0, 0, -1] };
-      const fw = new THREE.Vector3(0, 0, -1).applyQuaternion(camera.quaternion); wv.fwd = [fw.x, fw.y, fw.z];
+      const cam = /** @type {THREE.Camera} */ (camera);
+      const wv = { cam: [cam.position.x, cam.position.y, cam.position.z], right: [right.x, right.y, right.z], up: [up.x, up.y, up.z], fwd: [0, 0, -1] };
+      const fw = new THREE.Vector3(0, 0, -1).applyQuaternion(cam.quaternion); wv.fwd = [fw.x, fw.y, fw.z];
       for (let i = wonderV; i < wonderV + nWonder * 3; i++) { col[i * 3] = 0; col[i * 3 + 1] = 0; col[i * 3 + 2] = 0; }
-      drawWonder(/** @type {NonNullable<typeof moment>} */ (moment).kind, lt / /** @type {NonNullable<typeof moment>} */ (moment).dur, lt, wv, (a, b, c, ca, cb, cc) => {
+      drawWonder(/** @type {NonNullable<typeof moment>} */ (moment).kind, lt / /** @type {NonNullable<typeof moment>} */ (moment).dur, lt, wv, /** @param {number[]} a @param {number[]} b @param {number[]} c @param {number[]} ca @param {number[]} cb @param {number[]} cc */ (a, b, c, ca, cb, cc) => {
         if (wi >= nWonder) return false;
         const v = wonderV + wi * 3; wi++;
         put(v, 0, a); put(v, 1, b); put(v, 2, c);
@@ -540,15 +559,15 @@ export function createLighthouseAlive({ scene, reducedMotion = false, tier = nul
     fGeo.attributes.color.needsUpdate = true;
     // the wet mesh: prints, and each beach's wet line that the tide moves
     const wp = wPos; const wc = wCol;
-    const wput = (i, x, y, z, a) => { wp[i * 3] = x; wp[i * 3 + 1] = y; wp[i * 3 + 2] = z; wc[i * 4] = 0.12; wc[i * 4 + 1] = 0.08; wc[i * 4 + 2] = 0.05; wc[i * 4 + 3] = a; };
+    const wput = /** @param {number} i @param {number} x @param {number} y @param {number} z @param {number} a */ (i, x, y, z, a) => { wp[i * 3] = x; wp[i * 3 + 1] = y; wp[i * 3 + 2] = z; wc[i * 4] = 0.12; wc[i * 4 + 1] = 0.08; wc[i * 4 + 2] = 0.05; wc[i * 4 + 3] = a; };
     let wn = wetDyn;
     for (const pr of prints) {
       const age = t - pr.born; const a = !still && age >= 0 && age < PRINT_LIFE ? Math.min(0.75, pr.a * 1.5) * (1 - age / PRINT_LIFE) ** 0.8 : 0;
       if (!(a > 0)) continue;
       pr.v = wn; wn += 12;
       const c = Math.cos(pr.yaw); const sn = Math.sin(pr.yaw);
-      const at = (u, w) => [pr.x + (w * c + u * sn), pr.y, pr.z + (-w * sn + u * c)]; // u forward, w right
-      const tri = (i, A, B, C) => { for (const [j, pt] of [A, B, C].entries()) wput(pr.v + i * 3 + j, pt[0], pt[1], pt[2], a); };
+      const at = /** @param {number} u @param {number} w */ (u, w) => [pr.x + (w * c + u * sn), pr.y, pr.z + (-w * sn + u * c)]; // u forward, w right
+      const tri = /** @param {number} i @param {number[]} A @param {number[]} B @param {number[]} C */ (i, A, B, C) => { for (const [j, pt] of [A, B, C].entries()) wput(pr.v + i * 3 + j, pt[0], pt[1], pt[2], a); };
       tri(0, at(-0.24, 0), at(0.05, -0.17), at(0.05, 0.17)); // the pad
       tri(1, at(0.34, -0.17), at(0.1, -0.27), at(0.1, -0.07)); // three toes
       tri(2, at(0.42, 0), at(0.17, -0.1), at(0.17, 0.1));
@@ -560,9 +579,9 @@ export function createLighthouseAlive({ scene, reducedMotion = false, tier = nul
       const lim = wetN;
       flatRight.set(1, 0, 0); if (camera) flatRight.applyQuaternion(camera.quaternion);
       flatRight.y = 0; if (flatRight.lengthSq() < 1e-6) flatRight.set(1, 0, 0); flatRight.normalize();
-      critters.update(t, dt, cat, [flatRight.x, flatRight.z], (A, B, C, ca, cb, cc) => {
+      critters.update(t, dt, cat, [flatRight.x, flatRight.z], /** @param {number[]} A @param {number[]} B @param {number[]} C @param {number[]} ca @param {number[]} cb @param {number[]} cc */ (A, B, C, ca, cb, cc) => {
         if (wn + 3 > lim) return false;
-        for (const [j, pt, col4] of [[0, A, ca], [1, B, cb], [2, C, cc]]) { const i = wn + j; wp[i * 3] = pt[0]; wp[i * 3 + 1] = pt[1]; wp[i * 3 + 2] = pt[2]; wc[i * 4] = col4[0]; wc[i * 4 + 1] = col4[1]; wc[i * 4 + 2] = col4[2]; wc[i * 4 + 3] = col4[3]; }
+        for (const [j, pt, col4] of /** @type {[number, number[], number[]][]} */ ([[0, A, ca], [1, B, cb], [2, C, cc]])) { const i = wn + j; wp[i * 3] = pt[0]; wp[i * 3 + 1] = pt[1]; wp[i * 3 + 2] = pt[2]; wc[i * 4] = col4[0]; wc[i * 4 + 1] = col4[1]; wc[i * 4 + 2] = col4[2]; wc[i * 4 + 3] = col4[3]; }
         wn += 3;
         return true;
       });
@@ -585,9 +604,9 @@ export function createLighthouseAlive({ scene, reducedMotion = false, tier = nul
 
   update(0, 0, null, 0, 0, null);
   return {
-    update(dt, t, camera, beamA, glowK, catPos = null) { update(still ? 0 : t, dt, camera, beamA, glowK, catPos); },
+    update(/** @type {number} */ dt, /** @type {number} */ t, /** @type {THREE.Camera | null} */ camera, /** @type {number} */ beamA, /** @type {number} */ glowK, catPos = /** @type {Pt3 | null} */ (null)) { update(still ? 0 : t, dt, camera, beamA, glowK, catPos); },
     dispose() {
-      for (const o of objs) { scene?.remove(o); o.geometry.dispose(); o.material.dispose(); }
+      for (const o of objs) { scene?.remove(o); o.geometry.dispose(); /** @type {THREE.Material} */ (o.material).dispose(); }
       if (boatsMesh && base) { boatsMesh.geometry.attributes.position.array.set(base); boatsMesh.geometry.attributes.normal.array.set(baseN); boatsMesh.geometry.attributes.position.needsUpdate = true; boatsMesh.geometry.attributes.normal.needsUpdate = true; }
     },
     get gulls() { return gulls; },

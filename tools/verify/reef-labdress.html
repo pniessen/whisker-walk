@@ -1,0 +1,54 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Reef lab dressing (REF-4) picture page</title>
+<!-- The Reef's Sealab, aquarium hall (real build). URL params: size=WxH (default 960x540); low=1 (the low tier's build); tile=1 (still: no step). Shots (window.__shot with scripts/record-page.mjs):
+     tanks (the tank wall), bench (the bench and its pinned notes), jar (a close-up of the bubbling jars), jar2 (the same a moment later, the beads moved: the life's own step is run).
+     The BEFORE pictures are the same page served from a checkout of the code before this pass (git worktree of the base commit): the dressing is simply not there. NOT in the game's page. -->
+<style>html,body{margin:0;background:#0b2a3a;overflow:hidden}canvas{position:fixed;left:0;top:0;display:block}body>*:not(canvas){display:none!important}</style>
+</head>
+<body>
+<script type="module">
+  import * as THREE from 'three';
+  import { loadReefStages } from '/src/world/reefstages.js';
+  const params = new URLSearchParams(location.search);
+  const [W, H] = (params.get('size') || '960x540').split('x').map(Number);
+  const renderer = new THREE.WebGLRenderer({ antialias: true, preserveDrawingBuffer: true });
+  renderer.setSize(W, H); renderer.setPixelRatio(1);
+  document.body.prepend(renderer.domElement);
+  await loadReefStages();
+  const { build } = await import('/src/world/reef.js');
+  const { createProgression } = await import('/src/progression.js');
+  const L = await import('/src/world/reeflabplan.js');
+  const scene = new THREE.Scene();
+  scene.background = new THREE.Color(0x1f6a80);
+  scene.fog = new THREE.Fog(0x3a88a8, 14, 60); // the lab's inside fog
+  scene.add(new THREE.HemisphereLight(0xcdeeff, 0x2a5a60, 1.6));
+  const area = build(scene, { water: { quality: params.get('low') === '1' ? { name: 'low', shadows: false, rung: 3 } : { name: 'high', shadows: true } } });
+  const memory = { _m: {}, getItem(k) { return this._m[k] ?? null; }, setItem(k, v) { this._m[k] = String(v); }, removeItem(k) { delete this._m[k]; } };
+  const camera = new THREE.PerspectiveCamera(60, W / H, 0.05, 200);
+  const cat = new THREE.Group();
+  const player = { perchY: 0, floatY: 0, halt() {}, setFloat() {}, clearFloat() {}, setCameraZoom() {}, floatRow: { floatMax: 2.2, rise: 1.2, sink: 0.6 }, cameraZoomStep: 1, inputDirection() { return { x: 0, z: 0 }; } };
+  const life = area.life({ scene, progression: createProgression(memory), player, reducedMotion: false, visits: 1, doc: null });
+  const session = { cat };
+  let t = 0;
+  const step = (n) => { for (let i = 0; i < n; i++) { t += 1 / 30; life.update(1 / 30, t, cat.position, camera, session); } };
+  // go inside by the hatch's own trip, then stand in the aquarium hall (the life shows the room she is in)
+  const o = L.HATCH.outside; cat.position.set(o.x + 1, 0, o.z);
+  life.update(1 / 30, 0, cat.position, camera, session); life.promptAt(cat.position); life.interact(); step(90);
+  cat.position.set(13.5, L.LAB_FLOOR_Y, -36.6); step(30);
+  const look = (c, tg, fov = 60) => { camera.fov = fov; camera.updateProjectionMatrix(); camera.position.set(c[0], L.LAB_FLOOR_Y + c[1], c[2]); camera.lookAt(tg[0], L.LAB_FLOOR_Y + tg[1], tg[2]); renderer.render(scene, camera); };
+  const shots = {
+    tanks: () => look([13.5, 1.5, -35.6], [13.5, 0.8, -38.8], 64),
+    bench: () => look([13.4, 1.7, -38.2], [11.6, 0.7, -35.2], 62),
+    jar: () => look([16.75, 1.75, -37.0], [18.04, 1.4, -37.0], 38),
+    jar2: () => { step(45); look([16.75, 1.75, -37.0], [18.04, 1.4, -37.0], 38); },
+  };
+  window.__shot = (name) => { shots[name]?.(); return name; };
+  window.__scene = scene; window.__life = life; window.__step = step;
+  window.__ready = true;
+</script>
+</body>
+</html>

@@ -1,6 +1,6 @@
 // =============================================================================
-// THE SQUARE'S SMALL CREATURES (Market beauty pass 5). One pooled Points of picture-sprites (a 128 x 96 atlas
-// drawn in code, no file, no mesh, no triangle, no caster):
+// THE SQUARE'S SMALL CREATURES (Market beauty pass 5). One pooled Points of picture-sprites (smooth pictures
+// painted in code, no file, no mesh, no triangle, no caster):
 //   * a sleepy tabby on the crates by the fountain's bench, who stretches when she passes;
 //   * six sparrows that hop about the café for crumbs and fly up in a puff when she comes near, then drift back;
 //   * a dog tied up at the butcher's, whose tail wags (quick when she is near);
@@ -12,6 +12,7 @@
 // =============================================================================
 import * as THREE from 'three';
 import { hash01 } from './warehouselook.js';
+import { paintCreatures } from './marketcreaturepaint.js';
 import { withLocalUuids } from './localuuids.js';
 import { CAFE, MARKET_CLUTTER, stallById, fromStall } from './marketplan.js';
 
@@ -24,49 +25,23 @@ const ROWS = 3;
 export const CELLS = Object.freeze({ sparrow: 0, sparrowUp: 1, pigeon: 0, pigeonUp: 1, cat: 4, catStretch: 5, dog: 6, dogWag: 7, wing: 8, wingShut: 9, petal: 10 });
 const SIZES = Object.freeze({ sparrow: 0.46, pigeon: 0.7, cat: 0.7, catStretch: 0.9, dog: 0.95, wing: 0.5, petal: 0.11 });
 
-// 16 x 16 pixel pictures, facing right ('.' clear); the letters are PAL's colours
-const PAL = { b: 0x8a5a38, d: 0x4a3424, c: 0xe2d2b0, o: 0xe0a040, k: 0x161616, t: 0xd98a3e, s: 0xa8581e, w: 0xf2e6d0, p: 0xf2b6b0, n: 0xc0894a, e: 0x5a3418, g: 0x2a2a2a, a: 0xa87238, W: 0xffffff };
-const ART = [
-  // sparrow, sparrow with wings up
-  '................|................|................|................|..........bbb...|.........bbbkoo.|.........bbbbb..|..dd..bbbbbbbc..|..ddbbbbbbbbbc..|...dbddbbbbbcc..|....dddbbbbcc...|.....bbbbbcc.....|......bccc......|.......o.o......|................|................',
-  '..dd............|..dddd..dd......|...dddddddd......|....ddddd.bbb...|..........bbkoo..|..dd.....bbbbb...|..ddbbbbbbbbc...|...dbbbbbbbbc...|....bbbbbbcc....|.....bbbbcc.....|......bccc......|................|................|................|................|................',
-  '', '',
-  // a loaf of tabby asleep; a tabby stretching, rump high
-  '................|................|................|................|................|.tt.tt..........|.tttttt.........|.tkktkt.ttttt...|.tttttttstttst..|wttttsttsttsttt.|wwtttsttsttsttt.|.wwtttttttttttt.|..wwwttttttttt..|................|................|................',
-  '..............tt|..............tt|..............t.|.....ttt......ss..|...tttttt...ssst.|..tkttkt..sstts..|.pttttttttsttts.|.wttttttttttts..|wwwtttttttttt...|.wwwwwwtt.wwtt...|................|................|................|................|................|................',
-  // a dog sitting, tail down; tail up
-  '................|................|.....ee.........|....eennn.......|...eennnnnn.....|...ennnnnnkk.....|...nnnnnnnnnk....|....nnnnnnn.......|...nnnnwwwn......|..nnnnnnwwn......|.nnnnnnnnnn......|.nnnnnnnnnn......|.nnnnnnnnnw......|.annnnnnnnw......|.aaannnnnww......|................',
-  '................|.....ee.........|....eennn.......|...eennnnnn.....|...ennnnnnkk.....|...nnnnnnnnnk....|....nnnnnnn.......|...nnnnwwwn......|n..nnnnnwwn......|n.nnnnnnnnn......|nnnnnnnnnnn......|.nnnnnnnnnn......|.nnnnnnnnnw......|.nnnnnnnnnw......|.nnnnnnnnnww.....|................',
-  // a butterfly's wings open, shut
-  '................|.WWW........WWW.|WWWWW......WWWWW|WWWWWW.gg.WWWWWW|WWWWWW.gg.WWWWWW|.WWWW..gg..WWWW.|..WW...gg...WW..|...WW.gg.WW.....|..WWW.gg.WWW....|.WWWW.gg.WWWW...|..WW..gg..WW....|.......g........|................|................|................|................',
-  '................|................|.......WW.......|......WWWW......|......WWWW......|......WgWW......|......WgWW......|......WgWW......|......WgWW......|......WWWW......|.......WW.......|................|................|................|................|................',
-  // a petal
-  '................|................|................|................|................|....WWWW........|..WWWWWWWW......|.WWWWWWWWWW.....|..WWWWWWWW......|....WWWW........|................|................|................|................|................|................',
-];
+// the pictures are painted smooth (marketcreaturepaint.js): a canvas at 8 px per unit of a 16-unit cell, rows top-down like the shader reads them
 const CELL = 16;
-const SPRITES = ART.map((a) => a.split('|'));
+const SHARP = 8;
 
 function atlasTexture() {
-  const W = CELL * COLS;
-  const H = CELL * ROWS;
-  const data = new Uint8Array(W * H * 4);
-  SPRITES.forEach((rows, c) => {
-    if (rows.length < CELL) return; // the pigeon cells are the sparrow's, tinted
-    for (let y = 0; y < CELL; y++) {
-      for (let x = 0; x < CELL; x++) {
-        const hex = PAL[(rows[y] ?? '').padEnd(CELL, '.')[x]];
-        if (hex === undefined) continue;
-        const j = ((Math.floor(c / COLS) * CELL + y) * W + (c % COLS) * CELL + x) * 4;
-        data[j] = hex >> 16; data[j + 1] = (hex >> 8) & 255; data[j + 2] = hex & 255; data[j + 3] = 255;
-      }
-    }
-  });
-  const t = new THREE.DataTexture(data, W, H, THREE.RGBAFormat);
-  t.magFilter = THREE.NearestFilter;
-  t.minFilter = THREE.NearestFilter;
-  t.generateMipmaps = false;
+  if (typeof document === 'undefined') return null;
+  const canvas = document.createElement('canvas');
+  canvas.width = CELL * COLS * SHARP; canvas.height = CELL * ROWS * SHARP;
+  const g = canvas.getContext('2d');
+  if (!g) return null;
+  g.scale(SHARP, SHARP);
+  paintCreatures(g, CELLS, COLS, CELL);
+  const t = new THREE.CanvasTexture(canvas);
+  t.flipY = false;
+  t.minFilter = THREE.LinearMipmapLinearFilter;
+  t.anisotropy = 4;
   t.colorSpace = THREE.SRGBColorSpace;
-  t.needsUpdate = true;
   return t;
 }
 
@@ -101,8 +76,11 @@ void main() {
   #include <colorspace_fragment>
 }`;
 
+/** @param {{ shadows?: boolean, name?: string, rung?: number } | null | undefined} tier */
 const rungLite = (tier) => !!tier && (tier.shadows === false || tier.name === 'low' || (tier.rung ?? 0) >= 3);
+/** @param {number} v */
 const clamp01 = (v) => Math.min(1, Math.max(0, v));
+/** @param {{ x: number, z: number } | null | undefined} p @param {number} x @param {number} z @param {number} r */
 const near2 = (p, x, z, r) => !!p && (p.x - x) ** 2 + (p.z - z) ** 2 < r * r;
 
 // where the things are (the plan's own spots: the crates by the bench, the café, the butcher's side, the flowers)
@@ -128,6 +106,7 @@ const PETAL_COLOURS = [0xf8c8d8, 0xffffff, 0xf3a8c2, 0xfde6ee, 0xf8e08a];
 const BF_COLOURS = [0xf3a8c2, 0xf8d84a, 0xb8a0e8, 0xffffff];
 
 // createCreatures(scene, { reducedMotion, tier }) -> { points, update(dt, t, catPos, o), arrive(t), dispose() } | null
+/** @param {THREE.Scene} scene */
 export function createCreatures(scene, { reducedMotion = false, tier = null } = /** @type {any} */ ({})) {
   if (!scene) return null;
   const lite = rungLite(tier);
@@ -157,12 +136,15 @@ export function createCreatures(scene, { reducedMotion = false, tier = null } = 
   Object.assign(points.userData, { noCast: true, noContactShadow: true, noMerge: true });
   scene.add(points);
 
+  /** @param {number} i @param {number} x @param {number} y @param {number} z @param {number} c @param {number} s @param {number} [f] */
   const set = (i, x, y, z, c, s, f = 0) => {
     pos[i * 3] = x; pos[i * 3 + 1] = y; pos[i * 3 + 2] = z;
     cell[i] = c; size[i] = s; flip[i] = f;
   };
+  /** @param {number} i */
   const hide = (i) => { pos[i * 3 + 1] = HIDDEN; };
   const colour = new THREE.Color();
+  /** @param {number} i @param {number} hex */
   const tintOf = (i, hex) => { colour.setHex(hex); tint[i * 3] = colour.r; tint[i * 3 + 1] = colour.g; tint[i * 3 + 2] = colour.b; };
 
   // static looks (the lite rung and reduced motion draw only these)
@@ -173,6 +155,7 @@ export function createCreatures(scene, { reducedMotion = false, tier = null } = 
   for (let i = 0; i < N_PIGEON; i++) { hide(I.pg + i); size[I.pg + i] = SIZES.pigeon; cell[I.pg + i] = CELLS.pigeon; tintOf(I.pg + i, 0xb8c0d0); }
   for (let i = 0; i < N_PETAL; i++) { hide(I.pt + i); size[I.pt + i] = SIZES.petal; cell[I.pt + i] = CELLS.petal; tintOf(I.pt + i, PETAL_COLOURS[i % PETAL_COLOURS.length]); }
 
+  /** @param {number} i */
   function homeOf(i) {
     return { x: CRUMBS.x + (hash01(i, 1, SALT) - 0.5) * 2.4, z: CRUMBS.z + (hash01(i, 2, SALT) - 0.5) * 1.6 };
   }
@@ -187,6 +170,7 @@ export function createCreatures(scene, { reducedMotion = false, tier = null } = 
   let arrived = false;
   let wagBurst = -1;
 
+  /** @param {number} t @param {{ x: number, y?: number, z: number } | null} catPos @param {number} dt */
   function sparrows(t, catPos, dt) {
     for (let i = 0; i < N_SPARROW; i++) {
       const k = I.sp + i;
@@ -203,7 +187,7 @@ export function createCreatures(scene, { reducedMotion = false, tier = null } = 
         }
         continue;
       }
-      if (near2(catPos, pos[k * 3], pos[k * 3 + 2], 2.3)) {
+      if (catPos && near2(catPos, pos[k * 3], pos[k * 3 + 2], 2.3)) {
         const dx = pos[k * 3] - catPos.x, dz = pos[k * 3 + 2] - catPos.z;
         const l = Math.hypot(dx, dz) || 1;
         f.t = 0; f.dx = dx / l; f.dz = dz / l; f.x0 = pos[k * 3]; f.z0 = pos[k * 3 + 2];
@@ -213,6 +197,7 @@ export function createCreatures(scene, { reducedMotion = false, tier = null } = 
       const per = 1.2 + hash01(i, 3, SALT);
       const n = Math.floor((t + hash01(i, 4, SALT) * 7) / per);
       const ph = ((t + hash01(i, 4, SALT) * 7) / per - n) * per;
+      /** @param {number} m */
       const to = (m) => ({ x: home.x + (hash01(m, i * 7 + 5, SALT) - 0.5) * 0.9, z: home.z + (hash01(m, i * 7 + 6, SALT) - 0.5) * 0.9 });
       const a = to(n - 1), b = to(n);
       const p = clamp01((ph - (per - 0.28)) / 0.28);
@@ -222,6 +207,7 @@ export function createCreatures(scene, { reducedMotion = false, tier = null } = 
     }
   }
 
+  /** @param {number} t @param {number} part */
   function butterflies(t, part) {
     const gone = part > 0.82;
     for (let i = 0; i < N_BUTTERFLY; i++) {
@@ -252,6 +238,7 @@ export function createCreatures(scene, { reducedMotion = false, tier = null } = 
       from[j + 2] = 21.9 + (hash01(i, 14, SALT) - 0.5) * 0.5;
     }
   }
+  /** @param {number} dt */
   function arriving(dt) {
     if (arrival < 0) return;
     arrival += dt;
@@ -284,6 +271,7 @@ export function createCreatures(scene, { reducedMotion = false, tier = null } = 
     count: N,
     uniforms: mat.uniforms,
     // the pixel height of the view (the sprites are sized in metres at the camera's projection)
+    /** @param {number} h */
     setViewHeight(h) { if (Number.isFinite(h) && h > 0) mat.uniforms.uPx.value = h * 0.5; },
     // she has just come into the square: pigeons flutter up and a puff of petals rises at the gate
     arrive(t = 0) {
@@ -293,6 +281,7 @@ export function createCreatures(scene, { reducedMotion = false, tier = null } = 
     },
     get arrived() { return arrived; },
     // part: 0 morning .. 1 evening; tone: the day's tone (vec3) for the sprites' colour
+    /** @param {number} dt @param {number} t */
     update(dt, t, catPos = /** @type {{ x: number, y?: number, z: number } | null} */ (null), { part = 0.3, tone = null, dusk = false } = /** @type {any} */ ({})) {
       if (tone) mat.uniforms.uTone.value.set(tone.x, tone.y, tone.z);
       if (!lowFx) {
@@ -326,7 +315,7 @@ export function createCreatures(scene, { reducedMotion = false, tier = null } = 
       scene.remove(points);
       geo.dispose();
       mat.dispose();
-      tex.dispose();
+      tex?.dispose();
     },
   };
 }

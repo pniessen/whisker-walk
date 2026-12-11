@@ -6,13 +6,14 @@
          headers, so it is a <meta>; frame-ancestors, report-uri and sandbox are ignored there. The hash is of
          the one inline script below (vite.config.js re-computes it at build and adds the Supabase origins to
          connect-src; test/csp.test.js fails if the hash here is stale). -->
-    <meta http-equiv="Content-Security-Policy" content="default-src 'self'; script-src 'self' 'sha256-iJbgo03JOxPxtLq4QGlc51JGBJ7fp/KFNl14t4xBkQY='; style-src 'self' 'unsafe-inline'; img-src 'self' data: blob:; media-src 'self' data: blob:; font-src 'self' data:; connect-src 'self'; worker-src 'self'; manifest-src 'self'; object-src 'none'; base-uri 'self'; form-action 'self'" />
+    <meta http-equiv="Content-Security-Policy" content="default-src 'self'; script-src 'self' 'sha256-BHY2L1McqZF2JQHIxVKQ9C5cjPgB49M/QD53djFN8bg='; style-src 'self' 'unsafe-inline'; img-src 'self' data: blob:; media-src 'self' data: blob:; font-src 'self' data:; connect-src 'self'; worker-src 'self'; manifest-src 'self'; object-src 'none'; base-uri 'self'; form-action 'self'" />
     <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover" />
-    <title>Whisker Walk 2</title>
+    <title>Whisker Walk</title>
     <link rel="manifest" href="./manifest.webmanifest" />
     <meta name="theme-color" content="#1c2431" />
     <link rel="apple-touch-icon" href="./icon.svg" />
-    <link rel="icon" href="./icon.svg" type="image/svg+xml" />
+    <link rel="icon" href="./favicon-32.png" sizes="32x32" type="image/png" />
+    <link rel="icon" href="./favicon.svg" type="image/svg+xml" />
     <link rel="stylesheet" href="/src/style.css" />
     <link rel="stylesheet" href="/src/ui/homefit.css" />
   </head>
@@ -23,7 +24,7 @@
       <div id="homebase" class="hidden"></div>
       <div id="overlay" class="hidden"></div>
       <div id="cloud-toasts" class="hud-toasts" role="status" aria-live="polite"></div>
-      <div id="splash" role="img" aria-label="Whisker Walk 2">
+      <div id="splash" role="img" aria-label="Whisker Walk">
         <div class="splash-inner">
           <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 512 512" aria-hidden="true">
             <defs><clipPath id="splashClip"><rect width="512" height="512" rx="96"/></clipPath></defs>
@@ -55,11 +56,293 @@
               <circle cx="402" cy="296" r="22" fill="#f1e0c2"/>
             </g>
           </svg>
-          <div class="splash-word">Whisker Walk 2</div>
+          <div class="splash-word">Whisker Walk</div>
           <!-- filled from the save once it is read (homebase.js showEditionTitle):
                the splash shows before then, so it does not guess the edition -->
           <div class="splash-edition"></div>
         </div>
+      <!-- the flat loading screen (?splash=flat, src/splash/): the cat walks in under the logo; hidden unless that switch is on -->
+      <svg id="splash-stage" xmlns="http://www.w3.org/2000/svg" viewBox="150 0 500 450" aria-hidden="true" style="display:none">
+        <defs>
+          <clipPath id="tileClip"><rect width="512" height="512" rx="96"/></clipPath>
+          <clipPath id="torsoClip"><ellipse rx="80" ry="40"/></clipPath>
+          <clipPath id="headClip"><circle r="40"/></clipPath>
+        </defs>
+      
+        <!-- the logo: the Peekaboo lockup (design/logo/src/stage.mjs): "Whisker" over "Walk", the logo's own tabby peeking over the e and r; the k is batted in ending 2 -->
+<g id="logo" transform="translate(400 113.51) scale(0.56)">
+<g id="logocat"><g transform="translate(187 -128) scale(0.62) rotate(-6)"><g fill="#1c2431" stroke="#1c2431" stroke-width="20" stroke-linejoin="round"><path d="M-86,-30 C-96,-70 -90,-108 -76,-122 C-68,-130 -58,-127 -50,-118 C-40,-106 -28,-90 -16,-76 Z"/><path d="M86,-30 C96,-70 90,-108 76,-122 C68,-130 58,-127 50,-118 C40,-106 28,-90 16,-76 Z" transform="rotate(8 52 -52)"/><path d="M0,-82 C60,-82 96,-50 98,-4 L116,8 L100,20 L112,36 L92,44 C76,72 42,86 0,86 C-42,86 -76,72 -92,44 L-112,36 L-100,20 L-116,8 L-98,-4 C-96,-50 -60,-82 0,-82 Z"/></g>
+<g fill="#f1e0c2"><path d="M-86,-30 C-96,-70 -90,-108 -76,-122 C-68,-130 -58,-127 -50,-118 C-40,-106 -28,-90 -16,-76 Z"/><path d="M86,-30 C96,-70 90,-108 76,-122 C68,-130 58,-127 50,-118 C40,-106 28,-90 16,-76 Z" transform="rotate(8 52 -52)"/><path d="M0,-82 C60,-82 96,-50 98,-4 L116,8 L100,20 L112,36 L92,44 C76,72 42,86 0,86 C-42,86 -76,72 -92,44 L-112,36 L-100,20 L-116,8 L-98,-4 C-96,-50 -60,-82 0,-82 Z"/></g>
+<path d="M-74,-46 C-80,-76 -76,-100 -68,-108 C-58,-102 -46,-90 -34,-76 Z" fill="#e7a9a0"/><path d="M74,-46 C80,-76 76,-100 68,-108 C58,-102 46,-90 34,-76 Z" fill="#e7a9a0" transform="rotate(8 52 -52)"/>
+<g stroke="#fbf3e4" stroke-width="3.5" stroke-linecap="round" fill="none"><path d="M-64,-60 L-58,-82 M-56,-64 L-48,-80"/><path d="M64,-60 L58,-82 M56,-64 L48,-80" transform="rotate(8 52 -52)"/></g>
+<g fill="#fbf3e4"><ellipse cx="-17" cy="36" rx="24" ry="19"/><ellipse cx="17" cy="36" rx="24" ry="19"/><ellipse cx="0" cy="58" rx="22" ry="15"/></g>
+<g stroke="#c9975a" stroke-width="7" stroke-linecap="round" stroke-linejoin="round" fill="none"><path d="M-28,-44 L-17,-70 L0,-52 L17,-70 L28,-44"/><path d="M-50,-62 q5,10 3,20 M50,-62 q-5,10 -3,20"/><path d="M-99,6 C-88,6 -78,9 -70,14 M99,6 C88,6 78,9 70,14"/><path d="M-101,24 C-90,24 -82,26 -75,30 M101,24 C90,24 82,26 75,30"/></g>
+<g fill="#f2a19b" opacity=".6"><ellipse cx="-64" cy="38" rx="13" ry="8"/><ellipse cx="64" cy="38" rx="13" ry="8"/></g>
+<ellipse cx="-38" cy="4" rx="19" ry="23" fill="#1c2431"/><ellipse cx="-38" cy="5" rx="14.5" ry="18.5" fill="#7db54a"/><ellipse cx="-38" cy="5" rx="7" ry="15" fill="#1c2431"/><circle cx="-32" cy="-5" r="6.5" fill="#fff"/><circle cx="-44" cy="14" r="2.8" fill="#fff"/>
+<ellipse cx="38" cy="4" rx="19" ry="23" fill="#1c2431"/><ellipse cx="38" cy="5" rx="14.5" ry="18.5" fill="#7db54a"/><ellipse cx="38" cy="5" rx="7" ry="15" fill="#1c2431"/><circle cx="44" cy="-5" r="6.5" fill="#fff"/><circle cx="32" cy="14" r="2.8" fill="#fff"/>
+<path d="M-11,25 C-11,20 11,20 11,25 C11,30 5,35 0,37 C-5,35 -11,30 -11,25 Z" fill="#ec8a83"/>
+<path d="M0,37 V44 M0,44 C-4,52 -15,54 -20,46 M0,44 C4,52 15,54 20,46" stroke="#6b4636" stroke-width="4.5" stroke-linecap="round" fill="none"/>
+<g stroke="#f1e0c2" stroke-width="3.5" stroke-linecap="round" opacity=".9"><path d="M-46,34 L-132,22 M-46,43 L-130,50 M46,34 L132,22 M46,43 L130,50"/></g></g></g>
+<g fill="none" stroke-linecap="round" stroke-linejoin="round"><g transform="translate(-235 9) rotate(-2.4 42 -40)"><path stroke="#f2806a" stroke-width="34" d="M0,-100 L20,-2 L42,-70 L64,-2 L84,-100"/></g><g transform="translate(-121 6) rotate(1.8 23 -40)"><path stroke="#f2806a" stroke-width="34" d="M0,-106 V0 M0,-38 C0,-58 10,-68 24,-68 C38,-68 46,-58 46,-38 V0"/></g><g transform="translate(-45 10.2) rotate(-1.2 0 -40)"><path stroke="#f2806a" stroke-width="34" d="M0,-68 V0"/><path stroke="#f2806a" stroke-width="34" d="M0,-100 h0.01"/></g><g transform="translate(-15 5.4) rotate(2.4 20 -40)"><path stroke="#f2806a" stroke-width="34" d="M39,-56 C34,-64 27,-68 20,-68 C8,-68 1,-60 1,-50 C1,-39 11,-37 21,-34 C32,-31 40,-27 40,-17 C40,-6 32,0 20,0 C11,0 4,-3 0,-10"/></g><g transform="translate(55 9.6) rotate(-1.8 20 -40)"><path stroke="#f2806a" stroke-width="34" d="M0,-106 V0 M37,-68 L3,-30 M13,-40 L40,0"/></g><g transform="translate(125 6.6) rotate(1.2 23 -40)"><path stroke="#f2806a" stroke-width="34" d="M2,-32 H46 C46,-54 36,-68 24,-68 C10,-68 1,-53 1,-34 C1,-13 11,0 26,0 C35,0 41,-4 46,-10"/></g><g transform="translate(201 10.8) rotate(-2.4 17 -40)"><path stroke="#f2806a" stroke-width="34" d="M0,-68 V0 M0,-34 C2,-56 15,-69 35,-65"/></g></g>
+<g fill="none" stroke-linecap="round" stroke-linejoin="round"><g transform="translate(-235 0) rotate(-2.4 42 -40)"><path stroke="#1c2431" stroke-width="34" d="M0,-100 L20,-2 L42,-70 L64,-2 L84,-100"/></g><g transform="translate(-121 -3) rotate(1.8 23 -40)"><path stroke="#1c2431" stroke-width="34" d="M0,-106 V0 M0,-38 C0,-58 10,-68 24,-68 C38,-68 46,-58 46,-38 V0"/></g><g transform="translate(-45 1.2) rotate(-1.2 0 -40)"><path stroke="#1c2431" stroke-width="34" d="M0,-68 V0"/><path stroke="#1c2431" stroke-width="34" d="M0,-100 h0.01"/></g><g transform="translate(-15 -3.6) rotate(2.4 20 -40)"><path stroke="#1c2431" stroke-width="34" d="M39,-56 C34,-64 27,-68 20,-68 C8,-68 1,-60 1,-50 C1,-39 11,-37 21,-34 C32,-31 40,-27 40,-17 C40,-6 32,0 20,0 C11,0 4,-3 0,-10"/></g><g transform="translate(55 0.6) rotate(-1.8 20 -40)"><path stroke="#1c2431" stroke-width="34" d="M0,-106 V0 M37,-68 L3,-30 M13,-40 L40,0"/></g><g transform="translate(125 -2.4) rotate(1.2 23 -40)"><path stroke="#1c2431" stroke-width="34" d="M2,-32 H46 C46,-54 36,-68 24,-68 C10,-68 1,-53 1,-34 C1,-13 11,0 26,0 C35,0 41,-4 46,-10"/></g><g transform="translate(201 1.8) rotate(-2.4 17 -40)"><path stroke="#1c2431" stroke-width="34" d="M0,-68 V0 M0,-34 C2,-56 15,-69 35,-65"/></g></g>
+<g fill="none" stroke-linecap="round" stroke-linejoin="round"><g transform="translate(-235 0) rotate(-2.4 42 -40)"><path stroke="#f1e0c2" stroke-width="20" d="M0,-100 L20,-2 L42,-70 L64,-2 L84,-100"/></g><g transform="translate(-121 -3) rotate(1.8 23 -40)"><path stroke="#f1e0c2" stroke-width="20" d="M0,-106 V0 M0,-38 C0,-58 10,-68 24,-68 C38,-68 46,-58 46,-38 V0"/></g><g transform="translate(-45 1.2) rotate(-1.2 0 -40)"><path stroke="#f1e0c2" stroke-width="20" d="M0,-68 V0"/><path stroke="#f1e0c2" stroke-width="20" d="M0,-100 h0.01"/></g><g transform="translate(-15 -3.6) rotate(2.4 20 -40)"><path stroke="#f1e0c2" stroke-width="20" d="M39,-56 C34,-64 27,-68 20,-68 C8,-68 1,-60 1,-50 C1,-39 11,-37 21,-34 C32,-31 40,-27 40,-17 C40,-6 32,0 20,0 C11,0 4,-3 0,-10"/></g><g transform="translate(55 0.6) rotate(-1.8 20 -40)"><path stroke="#f1e0c2" stroke-width="20" d="M0,-106 V0 M37,-68 L3,-30 M13,-40 L40,0"/></g><g transform="translate(125 -2.4) rotate(1.2 23 -40)"><path stroke="#f1e0c2" stroke-width="20" d="M2,-32 H46 C46,-54 36,-68 24,-68 C10,-68 1,-53 1,-34 C1,-13 11,0 26,0 C35,0 41,-4 46,-10"/></g><g transform="translate(201 1.8) rotate(-2.4 17 -40)"><path stroke="#f1e0c2" stroke-width="20" d="M0,-68 V0 M0,-34 C2,-56 15,-69 35,-65"/></g></g>
+<g id="logopaws"><g transform="translate(144 -88) scale(0.62)"><path d="M-25,4 C-27,-24 -15,-36 0,-36 C15,-36 27,-24 25,4 Z" fill="#1c2431" stroke="#1c2431" stroke-width="20" stroke-linejoin="round"/><path d="M-25,4 C-27,-24 -15,-36 0,-36 C15,-36 27,-24 25,4 Z" fill="#f1e0c2"/><path d="M-8,-12 v10 M8,-12 v10" stroke="#c9975a" stroke-width="5" stroke-linecap="round"/></g><g transform="translate(226 -86) scale(0.62) rotate(8)"><path d="M-25,4 C-27,-24 -15,-36 0,-36 C15,-36 27,-24 25,4 Z" fill="#1c2431" stroke="#1c2431" stroke-width="20" stroke-linejoin="round"/><path d="M-25,4 C-27,-24 -15,-36 0,-36 C15,-36 27,-24 25,4 Z" fill="#f1e0c2"/><path d="M-8,-12 v10 M8,-12 v10" stroke="#c9975a" stroke-width="5" stroke-linecap="round"/></g></g>
+<g fill="none" stroke-linecap="round" stroke-linejoin="round"><g transform="translate(-136 148) rotate(1.8 42 -40)"><path stroke="#f2806a" stroke-width="34" d="M0,-100 L20,-2 L42,-70 L64,-2 L84,-100"/></g><g transform="translate(-22 151) rotate(-1.2 23 -40)"><path stroke="#f2806a" stroke-width="34" d="M46,-68 V0 M46,-34 C46,-54 36,-68 23,-68 C10,-68 0,-54 0,-34 C0,-14 10,0 23,0 C36,0 46,-14 46,-34"/></g><g transform="translate(54 149.2) rotate(2.4 6 -40)"><path stroke="#f2806a" stroke-width="34" d="M0,-106 V-18 C0,-6 4,0 12,0"/></g></g>
+<g fill="none" stroke-linecap="round" stroke-linejoin="round"><g transform="translate(-136 139) rotate(1.8 42 -40)"><path stroke="#1c2431" stroke-width="34" d="M0,-100 L20,-2 L42,-70 L64,-2 L84,-100"/></g><g transform="translate(-22 142) rotate(-1.2 23 -40)"><path stroke="#1c2431" stroke-width="34" d="M46,-68 V0 M46,-34 C46,-54 36,-68 23,-68 C10,-68 0,-54 0,-34 C0,-14 10,0 23,0 C36,0 46,-14 46,-34"/></g><g transform="translate(54 140.2) rotate(2.4 6 -40)"><path stroke="#1c2431" stroke-width="34" d="M0,-106 V-18 C0,-6 4,0 12,0"/></g></g>
+<g fill="none" stroke-linecap="round" stroke-linejoin="round"><g transform="translate(-136 139) rotate(1.8 42 -40)"><path stroke="#f1e0c2" stroke-width="20" d="M0,-100 L20,-2 L42,-70 L64,-2 L84,-100"/></g><g transform="translate(-22 142) rotate(-1.2 23 -40)"><path stroke="#f1e0c2" stroke-width="20" d="M46,-68 V0 M46,-34 C46,-54 36,-68 23,-68 C10,-68 0,-54 0,-34 C0,-14 10,0 23,0 C36,0 46,-14 46,-34"/></g><g transform="translate(54 140.2) rotate(2.4 6 -40)"><path stroke="#f1e0c2" stroke-width="20" d="M0,-106 V-18 C0,-6 4,0 12,0"/></g></g>
+<g id="letterK" style="transform-box: fill-box; transform-origin: 50% 90%"><g fill="none" stroke-linecap="round" stroke-linejoin="round"><g transform="translate(96 152.2) rotate(-1.8 20 -40)"><path stroke="#f2806a" stroke-width="34" d="M0,-106 V0 M37,-68 L3,-30 M13,-40 L40,0"/></g></g>
+<g fill="none" stroke-linecap="round" stroke-linejoin="round"><g transform="translate(96 143.2) rotate(-1.8 20 -40)"><path stroke="#1c2431" stroke-width="34" d="M0,-106 V0 M37,-68 L3,-30 M13,-40 L40,0"/></g></g>
+<g fill="none" stroke-linecap="round" stroke-linejoin="round"><g transform="translate(96 143.2) rotate(-1.8 20 -40)"><path stroke="#f1e0c2" stroke-width="20" d="M0,-106 V0 M37,-68 L3,-30 M13,-40 L40,0"/></g></g></g>
+</g>
+        <!-- the edition line: copied from .splash-edition once the save names it (src/splash/flat.js); blank before -->
+        <text id="splash-edition-flat" x="400" y="438" text-anchor="middle" font-family="Avenir, 'Nunito', sans-serif" font-weight="700" font-size="17" letter-spacing="2" fill="#1c2431"></text>
+      
+        <!-- the ground: the logo's green, far past the edges so any screen shape is filled -->
+        <rect id="splash-ground" x="-4000" y="402" width="9000" height="3000" fill="#9fbf9c"/>
+        <path d="M-4000,402 H5000" stroke="#7fa87c" stroke-width="5" opacity=".7"/>
+      
+        <!-- ending 4: the butterfly -->
+        <defs>
+          <radialGradient id="bfg1" gradientUnits="userSpaceOnUse" cx="0" cy="-3" r="42"><stop offset="0" stop-color="#ffe58f"/><stop offset=".55" stop-color="#ffb038"/><stop offset="1" stop-color="#e9622c"/></radialGradient>
+          <radialGradient id="bfg2" gradientUnits="userSpaceOnUse" cx="0" cy="2" r="31"><stop offset="0" stop-color="#ffe0a0"/><stop offset=".55" stop-color="#ff9a5c"/><stop offset="1" stop-color="#d2517a"/></radialGradient>
+          <g id="bffore"><path d="M1,-4 Q10,-28 29,-30 Q38,-31 37,-23 Q39,-18 33,-16 Q37,-10 29,-9 Q31,-3 24,-4 Q13,-2 1,0 Z" fill="url(#bfg1)" stroke="#4a2038" stroke-width="2.6" stroke-linejoin="round"/>
+            <path d="M3,-4 L28,-26 M3,-3 L30,-18 M3,-2 L27,-9" stroke="#b4603a" stroke-width=".8" stroke-linecap="round" fill="none"/>
+            <path d="M32,-27 h.1 M35,-22 h.1 M31,-18 h.1" stroke="#fff0d0" stroke-width="3.2" stroke-linecap="round"/><path d="M27,-12 h.1 M21,-22 h.1" stroke="#fff0d0" stroke-width="2" stroke-linecap="round"/></g>
+          <g id="bfhind"><path d="M1,0 Q14,-4 25,2 Q31,7 26,12 Q30,18 22,18 Q22,25 15,23 Q11,28 7,22 Q2,15 1,4 Z" fill="url(#bfg2)" stroke="#4a2038" stroke-width="2.6" stroke-linejoin="round"/>
+            <path d="M3,2 L22,5 M3,4 L10,21" stroke="#b4603a" stroke-width=".8" stroke-linecap="round" fill="none"/>
+            <circle cx="16" cy="14" r="4.4" fill="#4a2038"/><circle cx="16" cy="14" r="2.8" fill="#58b6c4"/><circle cx="17" cy="13" r="1" fill="#fff0d0"/>
+            <path d="M24,7 h.1 M11,22.5 h.1" stroke="#fff0d0" stroke-width="2" stroke-linecap="round"/></g>
+        </defs>
+        <g id="bf"><g class="bf-bank">
+          <!-- the far wings are drawn narrower than the near ones, so she is seen a little from one side -->
+          <g transform="scale(-.94 1.12)"><g class="wing wing-h"><use href="#bfhind"/></g><g class="wing"><use href="#bffore"/></g></g>
+          <g transform="scale(1.18 1.18)"><g class="wing wing-h"><use href="#bfhind"/></g><g class="wing"><use href="#bffore"/></g></g>
+          <path d="M-1,-7 Q-5,-22 -13,-23 Q-18,-22 -15,-18 Q-12,-17 -12,-20 M1,-7 Q5,-22 13,-23 Q18,-22 15,-18 Q12,-17 12,-20" stroke="#e9cf9f" stroke-width="1.4" stroke-linecap="round" fill="none"/>
+          <g fill="#5a3348"><ellipse cy="11" rx="2.6" ry="12"/><ellipse cy="-1" rx="3.4" ry="6"/><circle cy="-8" r="3.4"/></g>
+        </g></g>
+      
+        <!-- ending 3: her bed, the far side of the rim and the cushion -->
+        <g class="bed"><ellipse cx="430" cy="397" rx="140" ry="27" fill="#b24f3b"/><ellipse cx="430" cy="394" rx="124" ry="19" fill="#d9684a"/><ellipse cx="430" cy="397" rx="112" ry="14" fill="#f7c58f"/></g>
+
+        <!-- the kitten: the cat's drawing at half size, a bigger head, short legs and a stub of a tail; her coat is --kbase etc. (src/splash/flat.js) -->
+        <g id="kwalker"><g id="kflipper" class="part"><g id="kjumper"><g id="kbob"><g id="kitten"><g transform="scale(.5) translate(0 10)">
+          <ellipse cx="0" cy="-2" rx="84" ry="7" fill="#0f1520" opacity=".35" transform="translate(0 2)"/>
+      
+          <g transform="translate(-76 -86)"><g class="part k-tail"><g id="ktailstripes">
+            <path d="M0,0 C-22,-2 -36,-14 -33,-34" fill="none" stroke="var(--base)" stroke-width="17" stroke-linecap="round"/>
+            <path d="M-16,-6 l-2,10 M-28,-14 l-8,3" stroke="var(--stripe)" stroke-width="5" stroke-linecap="round" opacity="var(--pat)" fill="none"/>
+            <path class="lay lay-pts" pathLength="100" d="M0,0 C-22,-2 -36,-14 -33,-34" fill="none" stroke="var(--stripe)" stroke-width="17" stroke-linecap="round" stroke-dasharray="48 52" stroke-dashoffset="48"/>
+          </g></g></g>
+      
+          <!-- far legs (a little darker) -->
+          <g id="krear">
+          <g transform="translate(-50 -66)"><g class="part k-lb k-lbf"><g class="part kstep-b" style="filter: brightness(.82)">
+            <path d="M0,0 V46" stroke="var(--base)" stroke-width="20" stroke-linecap="round" fill="none"/>
+            <path d="M0,30 V46" stroke="var(--belly)" stroke-width="20" stroke-linecap="round" fill="none"/>
+            <ellipse cx="4" cy="48" rx="14" ry="8" fill="var(--belly)"/>
+            <g class="lay lay-pts"><path d="M0,26 V46" stroke="var(--stripe)" stroke-width="20" stroke-linecap="round" fill="none"/><ellipse cx="4" cy="48" rx="14" ry="8" fill="var(--stripe)"/></g>
+            <g class="lay lay-sox"><path d="M0,28 V46" stroke="#f8f4e8" stroke-width="20" stroke-linecap="round" fill="none"/><ellipse cx="4" cy="48" rx="14" ry="8" fill="#f8f4e8"/></g>
+          </g></g></g>
+          </g>
+          <g transform="translate(52 -66)"><g class="part k-lf k-lff"><g class="part kstep-a" transform="translate(-13 0)" style="filter: brightness(.82)">
+            <path d="M0,0 V46" stroke="var(--base)" stroke-width="20" stroke-linecap="round" fill="none"/>
+            <path d="M0,30 V46" stroke="var(--belly)" stroke-width="20" stroke-linecap="round" fill="none"/>
+            <ellipse cx="4" cy="48" rx="14" ry="8" fill="var(--belly)"/>
+            <g class="lay lay-pts"><path d="M0,26 V46" stroke="var(--stripe)" stroke-width="20" stroke-linecap="round" fill="none"/><ellipse cx="4" cy="48" rx="14" ry="8" fill="var(--stripe)"/></g>
+            <g class="lay lay-sox"><path d="M0,28 V46" stroke="#f8f4e8" stroke-width="20" stroke-linecap="round" fill="none"/><ellipse cx="4" cy="48" rx="14" ry="8" fill="#f8f4e8"/></g>
+          </g></g></g>
+      
+          <!-- body -->
+          <g transform="translate(0 -80)"><g class="part k-torso">
+            <ellipse rx="80" ry="40" fill="var(--base)"/>
+            <circle cx="-46" cy="8" r="30" fill="var(--base)"/>
+            <g clip-path="url(#torsoClip)">
+              <ellipse cx="58" cy="10" rx="30" ry="34" fill="var(--belly)"/>
+              <ellipse cx="0" cy="40" rx="62" ry="14" fill="var(--belly)"/>
+              <g stroke="var(--stripe)" stroke-width="8" stroke-linecap="round" fill="none" opacity="var(--pat)">
+                <path d="M-52,-42 q8,16 2,30"/><path d="M-26,-42 q8,16 2,30"/><path d="M0,-42 q8,16 2,30"/><path d="M26,-42 q8,16 2,30"/>
+              </g>
+              <g class="lay lay-pch">
+                <path class="pa pa1" d="M-72,-6 C-70,-30 -40,-34 -22,-26 C-8,-18 -14,2 -34,6 C-54,12 -74,8 -72,-6 Z"/>
+                <path class="pa pa2" d="M2,-44 C20,-48 44,-40 40,-26 C36,-14 14,-20 4,-24 C-4,-28 -6,-42 2,-44 Z"/>
+                <path class="pa pa1" d="M48,-34 C62,-32 70,-20 60,-12 C52,-6 40,-14 40,-24 C40,-30 44,-34 48,-34 Z"/>
+              </g>
+            </g>
+          </g></g>
+      
+          <!-- near legs -->
+          <g transform="translate(-50 -66)"><g class="part k-lb k-lbn"><g class="part kstep-a">
+            <path d="M0,0 V46" stroke="var(--base)" stroke-width="20" stroke-linecap="round" fill="none"/>
+            <path d="M0,30 V46" stroke="var(--belly)" stroke-width="20" stroke-linecap="round" fill="none"/>
+            <ellipse cx="4" cy="48" rx="14" ry="8" fill="var(--belly)"/>
+            <g class="lay lay-pts"><path d="M0,26 V46" stroke="var(--stripe)" stroke-width="20" stroke-linecap="round" fill="none"/><ellipse cx="4" cy="48" rx="14" ry="8" fill="var(--stripe)"/></g>
+            <g class="lay lay-sox"><path d="M0,28 V46" stroke="#f8f4e8" stroke-width="20" stroke-linecap="round" fill="none"/><ellipse cx="4" cy="48" rx="14" ry="8" fill="#f8f4e8"/></g>
+          </g></g></g>
+      
+          <!-- head: the logo's face, a little smaller -->
+          <g transform="translate(92 -114)"><g class="part k-head"><g transform="scale(1.3)">
+            <polygon points="-30,-25 -11,-51 -6,-20" fill="var(--base)"/>
+            <polygon points="30,-25 11,-51 6,-20" fill="var(--base)"/>
+            <g class="lay lay-pts"><polygon points="-30,-25 -11,-51 -6,-20" fill="var(--stripe)"/><polygon points="30,-25 11,-51 6,-20" fill="var(--stripe)"/></g>
+            <g class="lay lay-pch"><polygon class="pa pa1" points="-30,-25 -11,-51 -6,-20"/><polygon class="pa pa2" points="30,-25 11,-51 6,-20"/></g>
+            <polygon points="-24,-27 -13,-41 -10,-22" fill="var(--ear)"/>
+            <polygon points="24,-27 13,-41 10,-22" fill="var(--ear)"/>
+            <circle r="40" fill="var(--base)"/>
+            <ellipse cx="0" cy="17" rx="19" ry="14" fill="var(--belly)"/>
+            <g clip-path="url(#headClip)">
+              <g class="lay lay-pts"><ellipse cx="0" cy="12" rx="27" ry="27" fill="var(--stripe)"/></g>
+              <g class="lay lay-pch"><ellipse class="pa pa1" cx="-23" cy="-9" rx="21" ry="23"/><ellipse class="pa pa2" cx="24" cy="-24" rx="12" ry="9"/></g>
+              <g class="lay lay-sox"><ellipse cx="0" cy="31" rx="13" ry="8" fill="#f8f4e8"/></g>
+            </g>
+            <path d="M-14,-27 q3,8 1.4,14 M0,-30 v15 M14,-27 q-3,8 -1.4,14" fill="none" stroke="var(--stripe)" stroke-width="3.2" stroke-linecap="round"/>
+            <g class="part k-blink">
+              <ellipse cx="-12" cy="1" rx="6" ry="7.5" fill="var(--eye)"/><ellipse cx="12" cy="1" rx="6" ry="7.5" fill="var(--eye)"/>
+              <ellipse cx="-12" cy="1" rx="2.6" ry="6" fill="#1c2431"/><ellipse cx="12" cy="1" rx="2.6" ry="6" fill="#1c2431"/>
+              <circle cx="-10" cy="-2" r="2.2" fill="#fff"/><circle cx="14" cy="-2" r="2.2" fill="#fff"/>
+            </g>
+            <path d="M-4,12 h8 l-4,5 z" fill="var(--nose)"/>
+            <path d="M0,17 v4 M0,21 q-6,6 -13,2 M0,21 q6,6 13,2" fill="none" stroke="#c99a72" stroke-width="2.2" stroke-linecap="round"/>
+            <path d="M-26,14 h-22 M-26,20 h-20 M26,14 h22 M26,20 h20" stroke="var(--belly)" stroke-width="2" stroke-linecap="round" opacity=".85"/>
+            <path d="M-21,32 Q0,42 21,32" fill="none" stroke="#f0a58c" stroke-width="6" stroke-linecap="round"/>
+            <polygon points="-4,37 4,37 0,45" fill="#f2c14e"/>
+          </g></g></g>
+      
+          <!-- the near front paw is drawn over the face, so it can wave and bat in front of it -->
+          <g transform="translate(52 -66)"><g class="part k-lf k-lfn"><g class="part kstep-b">
+            <path d="M0,0 V46" stroke="color-mix(in srgb, var(--base) 88%, #000)" stroke-width="23" stroke-linecap="round" fill="none"/>
+            <path d="M0,0 V46" stroke="var(--base)" stroke-width="20" stroke-linecap="round" fill="none"/>
+            <path d="M0,30 V46" stroke="var(--belly)" stroke-width="20" stroke-linecap="round" fill="none"/>
+            <ellipse cx="4" cy="48" rx="14" ry="8" fill="var(--belly)"/>
+            <g class="lay lay-pts"><path d="M0,26 V46" stroke="var(--stripe)" stroke-width="20" stroke-linecap="round" fill="none"/><ellipse cx="4" cy="48" rx="14" ry="8" fill="var(--stripe)"/></g>
+            <g class="lay lay-sox"><path d="M0,28 V46" stroke="#f8f4e8" stroke-width="20" stroke-linecap="round" fill="none"/><ellipse cx="4" cy="48" rx="14" ry="8" fill="#f8f4e8"/></g>
+          </g></g></g>
+        </g></g></g></g></g></g>
+        <!-- the cat: faces right. #walker places her; #flipper (ending 3) and #jumper (2, 4) move the whole body. -->
+        <g id="walker"><g id="flipper" class="part"><g id="jumper"><g id="bob"><g id="cat">
+          <ellipse cx="0" cy="-2" rx="84" ry="7" fill="#0f1520" opacity=".35" transform="translate(0 2)"/>
+      
+          <g transform="translate(-76 -86)"><g class="part p-tail"><g id="tailstripes">
+            <path d="M0,0 C-34,-2 -58,-26 -50,-66" fill="none" stroke="var(--base)" stroke-width="17" stroke-linecap="round"/>
+            <path d="M-24,-10 l-3,14 M-38,-24 l-14,6 M-48,-44 l-15,0" stroke="var(--stripe)" stroke-width="5" stroke-linecap="round" opacity="var(--pat)" fill="none"/>
+            <path class="lay lay-pts" pathLength="100" d="M0,0 C-34,-2 -58,-26 -50,-66" fill="none" stroke="var(--stripe)" stroke-width="17" stroke-linecap="round" stroke-dasharray="48 52" stroke-dashoffset="48"/>
+          </g></g></g>
+      
+          <!-- far legs (a little darker) -->
+          <g id="rear">
+          <g transform="translate(-50 -66)"><g class="part p-lb p-lbf"><g class="part step-b" style="filter: brightness(.82)">
+            <path d="M0,0 V56" stroke="var(--base)" stroke-width="20" stroke-linecap="round" fill="none"/>
+            <path d="M0,38 V56" stroke="var(--belly)" stroke-width="20" stroke-linecap="round" fill="none"/>
+            <ellipse cx="4" cy="58" rx="14" ry="8" fill="var(--belly)"/>
+            <g class="lay lay-pts"><path d="M0,34 V56" stroke="var(--stripe)" stroke-width="20" stroke-linecap="round" fill="none"/><ellipse cx="4" cy="58" rx="14" ry="8" fill="var(--stripe)"/></g>
+            <g class="lay lay-sox"><path d="M0,36 V56" stroke="#f8f4e8" stroke-width="20" stroke-linecap="round" fill="none"/><ellipse cx="4" cy="58" rx="14" ry="8" fill="#f8f4e8"/></g>
+          </g></g></g>
+          </g>
+          <g transform="translate(52 -66)"><g class="part p-lf p-lff"><g class="part step-a" transform="translate(-13 0)" style="filter: brightness(.82)">
+            <path d="M0,0 V56" stroke="var(--base)" stroke-width="20" stroke-linecap="round" fill="none"/>
+            <path d="M0,38 V56" stroke="var(--belly)" stroke-width="20" stroke-linecap="round" fill="none"/>
+            <ellipse cx="4" cy="58" rx="14" ry="8" fill="var(--belly)"/>
+            <g class="lay lay-pts"><path d="M0,34 V56" stroke="var(--stripe)" stroke-width="20" stroke-linecap="round" fill="none"/><ellipse cx="4" cy="58" rx="14" ry="8" fill="var(--stripe)"/></g>
+            <g class="lay lay-sox"><path d="M0,36 V56" stroke="#f8f4e8" stroke-width="20" stroke-linecap="round" fill="none"/><ellipse cx="4" cy="58" rx="14" ry="8" fill="#f8f4e8"/></g>
+          </g></g></g>
+      
+          <!-- body -->
+          <g transform="translate(0 -80)"><g class="part p-torso">
+            <ellipse rx="80" ry="40" fill="var(--base)"/>
+            <circle cx="-46" cy="8" r="30" fill="var(--base)"/>
+            <g clip-path="url(#torsoClip)">
+              <ellipse cx="58" cy="10" rx="30" ry="34" fill="var(--belly)"/>
+              <ellipse cx="0" cy="40" rx="62" ry="14" fill="var(--belly)"/>
+              <g stroke="var(--stripe)" stroke-width="8" stroke-linecap="round" fill="none" opacity="var(--pat)">
+                <path d="M-52,-42 q8,16 2,30"/><path d="M-26,-42 q8,16 2,30"/><path d="M0,-42 q8,16 2,30"/><path d="M26,-42 q8,16 2,30"/>
+              </g>
+              <g class="lay lay-pch">
+                <path class="pa pa1" d="M-72,-6 C-70,-30 -40,-34 -22,-26 C-8,-18 -14,2 -34,6 C-54,12 -74,8 -72,-6 Z"/>
+                <path class="pa pa2" d="M2,-44 C20,-48 44,-40 40,-26 C36,-14 14,-20 4,-24 C-4,-28 -6,-42 2,-44 Z"/>
+                <path class="pa pa1" d="M48,-34 C62,-32 70,-20 60,-12 C52,-6 40,-14 40,-24 C40,-30 44,-34 48,-34 Z"/>
+              </g>
+            </g>
+          </g></g>
+      
+          <!-- near legs -->
+          <g transform="translate(-50 -66)"><g class="part p-lb p-lbn"><g class="part step-a">
+            <path d="M0,0 V56" stroke="var(--base)" stroke-width="20" stroke-linecap="round" fill="none"/>
+            <path d="M0,38 V56" stroke="var(--belly)" stroke-width="20" stroke-linecap="round" fill="none"/>
+            <ellipse cx="4" cy="58" rx="14" ry="8" fill="var(--belly)"/>
+            <g class="lay lay-pts"><path d="M0,34 V56" stroke="var(--stripe)" stroke-width="20" stroke-linecap="round" fill="none"/><ellipse cx="4" cy="58" rx="14" ry="8" fill="var(--stripe)"/></g>
+            <g class="lay lay-sox"><path d="M0,36 V56" stroke="#f8f4e8" stroke-width="20" stroke-linecap="round" fill="none"/><ellipse cx="4" cy="58" rx="14" ry="8" fill="#f8f4e8"/></g>
+          </g></g></g>
+      
+          <!-- head: the logo's face, a little smaller -->
+          <g transform="translate(94 -116)"><g class="part p-head">
+            <polygon points="-30,-25 -11,-51 -6,-20" fill="var(--base)"/>
+            <polygon points="30,-25 11,-51 6,-20" fill="var(--base)"/>
+            <g class="lay lay-pts"><polygon points="-30,-25 -11,-51 -6,-20" fill="var(--stripe)"/><polygon points="30,-25 11,-51 6,-20" fill="var(--stripe)"/></g>
+            <g class="lay lay-pch"><polygon class="pa pa1" points="-30,-25 -11,-51 -6,-20"/><polygon class="pa pa2" points="30,-25 11,-51 6,-20"/></g>
+            <polygon points="-24,-27 -13,-41 -10,-22" fill="var(--ear)"/>
+            <polygon points="24,-27 13,-41 10,-22" fill="var(--ear)"/>
+            <circle r="40" fill="var(--base)"/>
+            <ellipse cx="0" cy="17" rx="19" ry="14" fill="var(--belly)"/>
+            <g clip-path="url(#headClip)">
+              <g class="lay lay-pts"><ellipse cx="0" cy="12" rx="27" ry="27" fill="var(--stripe)"/></g>
+              <g class="lay lay-pch"><ellipse class="pa pa1" cx="-23" cy="-9" rx="21" ry="23"/><ellipse class="pa pa2" cx="24" cy="-24" rx="12" ry="9"/></g>
+              <g class="lay lay-sox"><ellipse cx="0" cy="31" rx="13" ry="8" fill="#f8f4e8"/></g>
+            </g>
+            <path d="M-14,-27 q3,8 1.4,14 M0,-30 v15 M14,-27 q-3,8 -1.4,14" fill="none" stroke="var(--stripe)" stroke-width="3.2" stroke-linecap="round"/>
+            <g class="part p-blink">
+              <ellipse cx="-12" cy="1" rx="6" ry="7.5" fill="var(--eye)"/><ellipse cx="12" cy="1" rx="6" ry="7.5" fill="var(--eye)"/>
+              <ellipse cx="-12" cy="1" rx="2.6" ry="6" fill="#1c2431"/><ellipse cx="12" cy="1" rx="2.6" ry="6" fill="#1c2431"/>
+              <circle cx="-10" cy="-2" r="2.2" fill="#fff"/><circle cx="14" cy="-2" r="2.2" fill="#fff"/>
+            </g>
+            <path d="M-4,12 h8 l-4,5 z" fill="var(--nose)"/>
+            <path d="M0,17 v4 M0,21 q-6,6 -13,2 M0,21 q6,6 13,2" fill="none" stroke="#c99a72" stroke-width="2.2" stroke-linecap="round"/>
+            <path d="M-26,14 h-22 M-26,20 h-20 M26,14 h22 M26,20 h20" stroke="var(--belly)" stroke-width="2" stroke-linecap="round" opacity=".85"/>
+            <path d="M-21,32 Q0,42 21,32" fill="none" stroke="#f0a58c" stroke-width="6" stroke-linecap="round"/>
+            <polygon points="-4,37 4,37 0,45" fill="#f2c14e"/>
+          </g></g>
+      
+          <!-- the near front paw is drawn over the face, so it can wave and bat in front of it -->
+          <g transform="translate(52 -66)"><g class="part p-lf p-lfn"><g class="part step-b">
+            <path d="M0,0 V28" stroke="color-mix(in srgb, var(--base) 88%, #000)" stroke-width="23" stroke-linecap="round" fill="none"/>
+            <g class="part p-fore"><path d="M0,28 V56" stroke="color-mix(in srgb, var(--base) 88%, #000)" stroke-width="23" stroke-linecap="round" fill="none"/></g>
+            <path d="M0,0 V28" stroke="var(--base)" stroke-width="20" stroke-linecap="round" fill="none"/>
+            <g class="part p-fore"><path d="M0,28 V56" stroke="var(--base)" stroke-width="20" stroke-linecap="round" fill="none"/>
+            <path d="M0,38 V56" stroke="var(--belly)" stroke-width="20" stroke-linecap="round" fill="none"/>
+            <ellipse cx="4" cy="58" rx="14" ry="8" fill="var(--belly)"/>
+            <g class="lay lay-pts"><path d="M0,34 V56" stroke="var(--stripe)" stroke-width="20" stroke-linecap="round" fill="none"/><ellipse cx="4" cy="58" rx="14" ry="8" fill="var(--stripe)"/></g>
+            <g class="lay lay-sox"><path d="M0,36 V56" stroke="#f8f4e8" stroke-width="20" stroke-linecap="round" fill="none"/><ellipse cx="4" cy="58" rx="14" ry="8" fill="#f8f4e8"/></g></g>
+          </g></g></g>
+      
+          <!-- ending 3: the tail that curls over her nose (drawn in the stand-up frame, shown once she is curled) -->
+          <path id="tailcurl" pathLength="100" d="M-86,-34 C-104,-4 -70,-2 -10,-3 S98,-1 110,-22 Q116,-40 80,-42" fill="none" stroke="var(--base)" stroke-width="16" stroke-linecap="round" stroke-linejoin="round" style="filter: brightness(.9)"/>
+          <path id="tailcurlpts" class="lay lay-pts" pathLength="100" d="M-86,-34 C-104,-4 -70,-2 -10,-3 S98,-1 110,-22 Q116,-40 80,-42" fill="none" stroke="var(--stripe)" stroke-width="16" stroke-linecap="round" stroke-linejoin="round" stroke-dasharray="26 74" stroke-dashoffset="26" style="filter: brightness(.9)"/>
+          <path id="tailcurl2" d="M-66,4 l2,-13 M-30,3 l1,-12 M10,3 l0,-12 M50,3 l-1,-12" stroke="var(--stripe)" stroke-width="5" stroke-linecap="round" fill="none"/>
+      
+          <!-- ending 3: a tiny z -->
+          <g font-family="Avenir, 'Nunito', sans-serif" font-weight="700" fill="#f2c14e">
+            <text class="zz z1" x="96" y="-92" font-size="28">z</text>
+            <text class="zz z2" x="118" y="-112" font-size="20">z</text>
+          </g>
+        </g></g></g></g>
+        <!-- ending 2: the paw-print puff where she lands (in the walker's frame, so it stays on the ground) -->
+        <g id="puff" fill="#f1e0c2"><ellipse cx="0" cy="-6" rx="7" ry="5.5"/><circle cx="-8" cy="-14" r="3"/><circle cx="-2.6" cy="-18" r="3"/><circle cx="2.6" cy="-18" r="3"/><circle cx="8" cy="-14" r="3"/></g>
+        </g>
+        <!-- ending 3: the near side of the rim, drawn over her so she lies in the bed -->
+        <g class="bed"><path d="M290,396 C290,380 310,378 320,387 C352,401 508,401 540,387 C550,378 570,380 570,396 C570,417 508,428 430,428 C352,428 290,417 290,396 Z" fill="#d9684a"/>
+          <path d="M320,389 C352,402 508,402 540,389" fill="none" stroke="#ffd29a" stroke-width="3.5" stroke-linecap="round"/>
+          <path d="M322,418 q-4,-9 1,-16 M386,426 q-3,-12 0,-23 M474,426 q3,-12 0,-23 M538,418 q4,-9 -1,-16" fill="none" stroke="#b24f3b" stroke-width="3" stroke-linecap="round"/></g>
+        <!-- ending 5: the mouse, drawn over her; its feet are at 0 0 and it faces right -->
+        <g id="mouse"><g class="mouse-run"><g class="mouse-face"><g transform="scale(.86)">
+          <path d="M-22,-11 C-34,-8 -44,-12 -38,-22 Q-36,-25 -40,-27" fill="none" stroke="#e0a0a8" stroke-width="3.2" stroke-linecap="round"/>
+          <ellipse cx="-12" cy="-3" rx="7" ry="3.4" fill="#e0a0a8"/><ellipse cx="11" cy="-3" rx="6" ry="3.2" fill="#e0a0a8"/>
+          <ellipse cx="-3" cy="-15" rx="22" ry="14" fill="#9a929c" stroke="#6e6772" stroke-width="1.4"/>
+          <circle cx="8" cy="-31" r="8.5" fill="#9a929c" stroke="#6e6772" stroke-width="1.4"/><circle cx="8" cy="-31" r="5" fill="#e0a0a8"/>
+          <circle cx="15" cy="-19" r="12" fill="#a8a0aa"/>
+          <circle cx="23" cy="-30" r="7.5" fill="#9a929c" stroke="#6e6772" stroke-width="1.4"/><circle cx="23" cy="-30" r="4.4" fill="#e0a0a8"/>
+          <circle cx="19" cy="-22" r="2.7" fill="#1c1410"/><circle cx="20" cy="-23" r=".9" fill="#fff"/>
+          <circle cx="27" cy="-17" r="3" fill="#e07a8a"/>
+          <path d="M24,-14 l8,3 M23,-12 l6,5" stroke="#e8e4ea" stroke-width=".9" stroke-linecap="round"/></g>
+        </g></g></g>
+      </svg>
       </div>
     </div>
     <script>
@@ -88,10 +371,17 @@
           var bridge = window.webkit && window.webkit.messageHandlers && window.webkit.messageHandlers.launch;
           if (bridge) requestAnimationFrame(function () { requestAnimationFrame(function () { try { bridge.postMessage('painted'); } catch (e) { /* the app's own timer takes the cover away */ } }); });
         } catch (e) { /* no bridge */ }
+        // The new loading screen (?splash=flat or ?splash=3d, or the Settings choice kept in ww.splash's style): the player's cat
+        // walks in (src/splash/boot.js) and calls __splashHide when the show ends or is tapped; only the long fallback stays
+        // here, in case that script never runs. Neither asked for: today's splash, below, as always.
+        var want = /[?&]splash=(flat|3d)(&|$)/.exec(location.search);
+        if (!want) { try { var rec = JSON.parse(localStorage.getItem('ww.splash') || 'null'); if (rec && (rec.style === 'flat' || rec.style === '3d')) want = [0, rec.style]; } catch (e) { /* no store: today's splash */ } }
+        if (want) { window.__splashHide = hide; setTimeout(hide, 12000); return; }
         window.addEventListener('load', function () { setTimeout(hide, 750); });
         setTimeout(hide, 4000); // fallback
       })();
     </script>
+    <script type="module" src="/src/splash/gate.js"></script>
     <script type="module" src="/src/main.js"></script>
   </body>
 </html>

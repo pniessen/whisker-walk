@@ -8,7 +8,7 @@ import { PAW } from '../src/ui/pawicon.js';
 import { clanName } from '../src/clanhomes.js';
 import { spotsIn } from '../src/foundwear/spots/index.js';
 import { monthlyPieceShown } from '../src/monthly.js';
-import { shelfShows } from '../src/foundwear/holidaywear.js'; // a seasonal outfit shows only while its shelf is open (or once owned): the same rule the screen uses
+import { shelfShows, pieceLive } from '../src/foundwear/holidaywear.js'; // a seasonal outfit shows only while its shelf is open (or once owned): the same rule the screen uses
 import { areaShown as areaInEdition } from '../src/edition.js'; // (what a child is shown: the Greenhouse hides behind the gates switch)
 import {
   HOME_SHEETS, SHEET_LABEL, resolveSheet, PLACE_PICTURE,
@@ -131,7 +131,7 @@ describe('slot picker', () => {
     // (a gift outfit not given is not shown at all)
     const want = Object.entries(CATALOG.accessories).filter(([id, a]) => a.slot === 'head'
       && !(a.code && !owned.includes(id))
-      && shelfShows(a, owned.includes(id))
+      && shelfShows(a, owned.includes(id)) && (owned.includes(id) || pieceLive(a)) // a held holiday piece (format 9) shows nowhere until its holiday is on
       && !(a.monthly && !owned.includes(id) && !monthlyPieceShown(a.monthly)) // a monthly piece shows once its month has begun (the events are off here)
       && (!a.find || owned.includes(id)
         || (areaInEdition(CATALOG.areas?.[a.find], state.edition) && spotsIn(a.find).length > 0))).length;

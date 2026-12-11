@@ -10,6 +10,7 @@ import { registerJobText } from '../jobtext.js';
 import { phrase } from '../tools.js';
 import { registerFarmActs } from './farmacts.js';
 import { MUM_START, MUM_LOFT, FIELD_EDGE, GAZE, STAIR_FOOT, ROUTES, SPAWN, SPOTS, CLIMB, HAYLOFT, LOFT_Y } from './farmdata.js';
+/** @typedef {import('../../types/jobs.js').XZ} XZ */
 
 registerJobText({
   'farm.job.kitten.premise': () => phrase('farm.job.kitten.premise'),
@@ -17,14 +18,14 @@ registerJobText({
 });
 registerFarmActs();
 
-const at2 = (p) => ({ x: p.x, z: p.z });
-const yawFacing = (from, to) => Math.atan2(to.x - from.x, to.z - from.z) + Math.PI; // the cat models face -z
+const at2 = (/** @type {XZ} */ p) => ({ x: p.x, z: p.z });
+const yawFacing = (/** @type {XZ} */ from, /** @type {XZ} */ to) => Math.atan2(to.x - from.x, to.z - from.z) + Math.PI; // the cat models face -z
 const mum = () => ({ type: 'farm-mum', who: 'mum', at: at2(MUM_START), yaw: yawFacing(MUM_START, SPAWN), routes: ROUTES, gaze: at2(GAZE) });
-const kitten = (spot) => ({ type: 'farm-kitten', who: 'kitten', at: at2(spot), yaw: yawFacing(spot, FIELD_EDGE) });
+const kitten = (/** @type {import('../../types/jobs.js').XZ} */ spot) => ({ type: 'farm-kitten', who: 'kitten', at: at2(spot), yaw: yawFacing(spot, FIELD_EDGE) });
 const loftAt = { x: MUM_LOFT.x, y: MUM_LOFT.y, z: MUM_LOFT.z };
 
 // the steps for the spot the kitten is in
-function stepsFor(spot) {
+function stepsFor(/** @type {import('../../types/jobs.js').XZ} */ spot) {
   return [
     { // 1. the barn cat waits on the lane in view of the gate and calls; as the child comes she trots off round the barn toward the wheat, waiting for her, and stops at the field's edge calling into it
       kind: 'listen', where: { x: FIELD_EDGE.x, z: FIELD_EDGE.z, r: FIELD_EDGE.r },
@@ -70,6 +71,7 @@ const KITTEN_JOB = Object.freeze({
   ],
   steps: stepsFor(SPOTS[0]),
   // the kitten is in one of the three tufts, by the job seed (one spot a walk, the same on every device in a room)
+  /** @param {number} seed */
   resolve(seed) { return { ...KITTEN_JOB, resolve: undefined, steps: stepsFor(SPOTS[(seed >>> 0) % SPOTS.length]) }; },
 });
 

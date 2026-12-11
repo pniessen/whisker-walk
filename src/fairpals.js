@@ -8,13 +8,13 @@
 //   * SOUND BEDS that cross-fade with where she stands (the hawkers' murmur, a sizzle by the food stalls, birds, a cow and hens in the fields beyond), a slow blend, never a switch.
 // Reduced motion: the stray and the ladybirds stand still, nothing else is drawn. Lite: fewer. Hash of counters only; no Math.random.
 // =============================================================================
-import * as THREE from 'three';
+import * as THREE from 'three'; import { deco } from './cues.js';
 import { FAIR_CLOCK } from './world/fairkit.js';
 import { catGeometry } from './world/treehousecatmesh.js';
 import { litMaterial } from './render/materials.js';
 
 // the one wind (it blows towards +x and a little +z, over the fair), and the one beat (the music box's note, 3 to a calliope bar: test/fairlights checks it is TUNE.NOTE)
-// Where things stand, copied from world/fair.js and fairrides.js (the stage must not import the place: it would pull the place into the start-up chunk); test/fair5.test.js checks they agree.
+// Where things stand, copied from world/fair.js and fairrides.js (the stage must not import the place: it would pull the place into the start-up chunk); test/fair.contract.test.js checks they agree.
 const E = Math.PI / 2;
 export const SPOTS = Object.freeze({
   gateZ: 45, gateHalf: 3.3, mgr: Object.freeze({ x: 0, z: 0 }), wheelR: 6.3,
@@ -65,6 +65,7 @@ export function createFairPals({ scene, reducedMotion = false, scale = 1, makePo
   const lady = makePoints(nLady, 0.2, false, 'fair:ladybirds');
   const moth = makePoints(Math.max(1, nMoths), 0.3, true, 'fair:moths');
   const spark = makePoints(Math.max(1, nSpark), 2.0, true, 'fair:wheelsparkle');
+  const mothRgb = deco([0.9, 0.82, 0.55], [0.76, 0.84, 0.95]), wheelRgb = deco([[1.2, 0.7, 0.4], [1.2, 0.95, 0.8]], [[1.2, 1.2, 1.2], [1.2, 0.6, 0.9], [0.6, 0.9, 1.3]]);
   const gy = (x, z) => (ground?.flat === false ? ground.y(x, z) : 0);
   const strayMat = litMaterial(0xffffff, { vertexColors: true, roughness: 0.9 });
   const strayGeo = { still: catGeometry(PALS.stray.look, 'sit'), flick: catGeometry(PALS.stray.look, 'sit', true) };
@@ -211,7 +212,7 @@ export function createFairPals({ scene, reducedMotion = false, scale = 1, makePo
         const a = T * w + i * 2; const r = 0.28 + 0.14 * Math.sin(T * 1.7 + i);
         moth.pos[o] = bl[0] + Math.cos(a) * r; moth.pos[o + 1] = mo > 0.02 ? bl[2] + 0.2 + 0.18 * Math.sin(a * 1.7 + i) : -999; moth.pos[o + 2] = bl[1] + Math.sin(a * 1.3) * r;
         const f = mo * (0.5 + 0.5 * hash(Math.floor(T * 16), i + 40));
-        moth.col[o] = 0.9 * f; moth.col[o + 1] = 0.82 * f; moth.col[o + 2] = 0.55 * f;
+        moth.col[o] = mothRgb[0] * f; moth.col[o + 1] = mothRgb[1] * f; moth.col[o + 2] = mothRgb[2] * f;
       }
       moth.geo.attributes.position.needsUpdate = moth.geo.attributes.color.needsUpdate = true;
       // the big wheel's welcome: a ring of sparkles round its rim as she first comes near
@@ -227,7 +228,7 @@ export function createFairPals({ scene, reducedMotion = false, scale = 1, makePo
         spark.pos[o] = hx + Math.cos(a) * FERRIS.R; spark.pos[o + 1] = on ? hy + Math.sin(a) * FERRIS.R : -999; spark.pos[o + 2] = hz + 1.0;
         const env = smooth(0, 0.4, wt) * (1 - smooth(2.0, PALS.welcomeLen, wt));
         const f = env * (0.35 + 0.65 * Math.max(0, Math.sin(wt * 9 + i * 2.4))) * (1 + 0.8 * Math.max(0, Math.cos(a - wt * 3.5)));
-        spark.col[o] = 1.2 * f; spark.col[o + 1] = (i % 2 ? 0.95 : 0.7) * f; spark.col[o + 2] = (i % 2 ? 0.8 : 0.4) * f;
+        const c = wheelRgb[i % wheelRgb.length]; spark.col[o] = c[0] * f; spark.col[o + 1] = c[1] * f; spark.col[o + 2] = c[2] * f;
       }
       spark.geo.attributes.position.needsUpdate = spark.geo.attributes.color.needsUpdate = true;
       // arrival: she walks in under the gate's arch

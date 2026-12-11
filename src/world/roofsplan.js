@@ -111,8 +111,8 @@ export const ROOFS_SPAWN = Object.freeze({ x: 4, z: 41 }); // in the back alley,
 
 const flat = (id, x0, x1, z0, z1, y, extra = {}) => Object.freeze({ id, kind: 'flat', x0, x1, z0, z1, y, ...extra });
 const disc = (id, x, z, r, y) => Object.freeze({ id, kind: 'disc', x, z, r, y });
-const flight = (x0, x1, z0, z1, y0, y1) => Object.freeze({ x0, x1, z0, z1, y0, y1 }); // y0 at z0, y1 at z1
-const landing = (x0, x1, z0, z1, y) => Object.freeze({ x0, x1, z0, z1, y });
+const flight = (/** @type {number} */ x0, /** @type {number} */ x1, /** @type {number} */ z0, /** @type {number} */ z1, /** @type {number} */ y0, /** @type {number} */ y1) => Object.freeze({ x0, x1, z0, z1, y0, y1 }); // y0 at z0, y1 at z1
+const landing = (/** @type {number} */ x0, /** @type {number} */ x1, /** @type {number} */ z0, /** @type {number} */ z1, /** @type {number} */ y) => Object.freeze({ x0, x1, z0, z1, y });
 
 // The ground at 0 under everything that is not a street. Not blocks: the
 // ground spec's base is the street (see the header).
@@ -126,9 +126,9 @@ export const GROUNDS = Object.freeze([
 
 // The back extensions: house k's, 3.5 m wide with a 1.5 m side return between
 // each and the next.
-const EXT_X0 = (k) => -30 + 5 * (k - 1);
-const EXT_X1 = (k) => -26.5 + 5 * (k - 1);
-const EXT_CX = (k) => (EXT_X0(k) + EXT_X1(k)) / 2;
+const EXT_X0 = (/** @type {number} */ k) => -30 + 5 * (k - 1);
+const EXT_X1 = (/** @type {number} */ k) => -26.5 + 5 * (k - 1);
+const EXT_CX = (/** @type {number} */ k) => (EXT_X0(k) + EXT_X1(k)) / 2;
 const EXT_Z = Object.freeze({ z0: 12, z1: 20 });
 const OUT_Z1 = 16;
 const OUT_WIDEN = 0.35; // m, toward the washing line's other end (header: shifts)
@@ -201,7 +201,7 @@ export const BLOCKS = Object.freeze([
   disc('towerTop', VANE.x, VANE.z, 1.0, L.TOP),
 ]);
 
-const rectOf = ({ x0, x1, z0, z1, y }) => Object.freeze({ x0, x1, z0, z1, y });
+const rectOf = (/** @type {{ x0: number, x1: number, z0: number, z1: number, y: number }} */ { x0, x1, z0, z1, y }) => Object.freeze({ x0, x1, z0, z1, y });
 export const PITCHED = Object.freeze(BLOCKS.filter((b) => b.kind === 'pitched').map(rectOf));
 export const STREETS = Object.freeze(BLOCKS.filter((b) => b.kind === 'street').map(rectOf));
 
@@ -209,9 +209,9 @@ export const STREETS = Object.freeze(BLOCKS.filter((b) => b.kind === 'street').m
 // The ground
 
 // A flat rectangle, as a strip along x (traversalyard.js's rect).
-const rectStrip = ({ x0, x1, z0, z1, y }) => ({ x0, z0: (z0 + z1) / 2, x1, z1: (z0 + z1) / 2, width: z1 - z0, y0: y });
+const rectStrip = (/** @type {{ x0: number, x1: number, z0: number, z1: number, y: number }} */ { x0, x1, z0, z1, y }) => ({ x0, z0: (z0 + z1) / 2, x1, z1: (z0 + z1) / 2, width: z1 - z0, y0: y });
 // A flight, as a strip along z rising from y0 at z0 to y1 at z1.
-const flightStrip = ({ x0, x1, z0, z1, y0, y1 }) => ({ x0: (x0 + x1) / 2, z0, x1: (x0 + x1) / 2, z1, width: x1 - x0, y0, y1 });
+const flightStrip = (/** @type {{ x0: number, x1: number, z0: number, z1: number, y0: number, y1: number }} */ { x0, x1, z0, z1, y0, y1 }) => ({ x0: (x0 + x1) / 2, z0, x1: (x0 + x1) / 2, z1, width: x1 - x0, y0, y1 });
 
 // The back yards' walls (header): two pieces on each party line, either side
 // of a gateway.
@@ -296,8 +296,8 @@ export const DRAWN_MARKS = Object.freeze(['lip', 'stub', 'gutter', 'skylight']);
 // The bin bags under the garages' back edge, which the drop from it lands on.
 export const BIN_BAGS = Object.freeze({ x: -10, z: 35.4, r: 0.75 });
 
-const P = (x, z, y) => ({ x, z, y });
-const S = (x, z) => ({ x, z });
+const P = (/** @type {number} */ x, /** @type {number} */ z, /** @type {number} */ y) => ({ x, z, y });
+const S = (/** @type {number} */ x, /** @type {number} */ z) => ({ x, z });
 
 const crossings = [];
 const gaps = [];
@@ -306,7 +306,7 @@ const drops = [];
 
 // A climb from `low` up to `high`, and the drop that mirrors it; each with
 // the real thing that shows its spot (its `prop`, above), if there is one.
-function upDown(id, low, high, climbMark, dropMark, upProp = /** @type {string | null} */ (null), downProp = upProp) {
+function upDown(/** @type {string} */ id, /** @type {{ x: number, z: number }} */ low, /** @type {{ x: number, z: number }} */ high, /** @type {string} */ climbMark, /** @type {string | null} */ dropMark, upProp = /** @type {string | null} */ (null), downProp = upProp) {
   climbs.push({ id: `${id}-up`, from: low, to: high, mark: climbMark, ...(upProp && { prop: upProp }) });
   if (dropMark) drops.push({ id: `${id}-down`, from: high, to: low, mark: dropMark, ...(downProp && { prop: downProp }) });
 }
@@ -319,7 +319,7 @@ drops.push({ id: 'shed-alley', from: S(16.6, 31.5), to: S(18.3, 31.5), mark: 'wa
 drops.push({ id: 'garages-bags', from: S(BIN_BAGS.x, 33.6), to: S(BIN_BAGS.x, BIN_BAGS.z), mark: 'bags', prop: 'binBags' });
 
 // Planks over the back yards, left by the roofers: garages (and shed) to an extension.
-const plank = (id, x, y0, zFrom) => crossings.push({
+const plank = (/** @type {string} */ id, /** @type {number} */ x, /** @type {number} */ y0, /** @type {number} */ zFrom) => crossings.push({
   id, kind: 'plank',
   points: [P(x, zFrom, y0), P(x, zFrom - 0.7, y0), P(x, EXT_Z.z1 + 0.1, L.EXTENSION), P(x, EXT_Z.z1 - 0.6, L.EXTENSION)],
 });
@@ -351,7 +351,7 @@ upDown('flatHouse', S(2.0, 12.8), S(2.0, 11.2), 'sill', 'skylight', 'flatHouse',
 upDown('roofTerrace', S(17.0, 12.8), S(17.0, 11.2), 'sill', 'gutter', 'roofTerrace', null);
 
 // Washing lines between back windows, sagging 0.3 m.
-const line = (id, xa, xb) => {
+const line = (/** @type {string} */ id, /** @type {number} */ xa, /** @type {number} */ xb) => {
   const o = L.OUTRIGGER;
   crossings.push({ id, kind: 'line', points: [P(xa, 14, o), P(xa + 0.5, 14, o), P((xa + xb) / 2, 14, o - 0.3), P(xb - 0.5, 14, o), P(xb, 14, o)] });
 };
@@ -414,7 +414,7 @@ export const ROOFS_TRAVERSAL = deepFreeze({ crossings, gaps, climbs, drops });
 // Named places: a spot on each, as [x, z, y] (spread into the flood's
 // regionAt(x, z, y)), with id, x, z and y on it as well.
 
-const place = (id, x, z, y) => Object.freeze(Object.assign([x, z, y], { id, x, z, y }));
+const place = (/** @type {string} */ id, /** @type {number} */ x, /** @type {number} */ z, /** @type {number} */ y) => Object.freeze(Object.assign([x, z, y], { id, x, z, y }));
 export const ROOFS_PLACES = Object.freeze(Object.fromEntries([
   place('shed', 14.5, 31.5, L.SHED),
   place('garages', -10, 31, L.GARAGE),
@@ -441,7 +441,7 @@ export const ROOFS_PLACES = Object.freeze(Object.fromEntries([
 // (The tower's stages are ground, so their roofs are the ground's.)
 
 let skylineGround = /** @type {ReturnType<typeof createGround> | null} */ (null);
-export function skylineY(x, z) {
+export function skylineY(/** @type {number} */ x, /** @type {number} */ z) {
   if (!skylineGround) skylineGround = createGround(ROOFS_GROUND);
   if (Math.hypot(x - VANE.x, z - VANE.z) <= VANE_R) return VANE_TIP;
   const g = skylineGround.y(x, z);
@@ -553,9 +553,9 @@ export const SMOKE_POTS = Object.freeze([`pot:${ROOFS_DISCOVERIES.chimney.x}:-1`
 // a side return no washing line runs in front of (the owner's tweak: from
 // the yards and the roofs she walks, the washing never hides one;
 // test/roofs.test.js measures it): at the terrace's two ends.
-const SIDE_RETURN_X = (k) => (EXT_X1(k) + EXT_X0(k + 1)) / 2; // the side return beside house k's extension
+const SIDE_RETURN_X = (/** @type {number} */ k) => (EXT_X1(k) + EXT_X0(k + 1)) / 2; // the side return beside house k's extension
 export const SLEEPER_SILL = Object.freeze({ y: 4.3, depth: 0.32, out: 0.17 });
-const sleeper = (id, k, yaw, fur, pale, mirror) => Object.freeze({
+const sleeper = (/** @type {string} */ id, /** @type {number} */ k, /** @type {number} */ yaw, /** @type {number} */ fur, /** @type {number} */ pale, /** @type {boolean} */ mirror) => Object.freeze({
   id, x: SIDE_RETURN_X(k), y: SLEEPER_SILL.y, z: TERRACE.z1 + SLEEPER_SILL.out, yaw, mirror, coat: Object.freeze({ fur, pale }),
 });
 export const ROOFS_SLEEPERS = Object.freeze([
@@ -675,7 +675,7 @@ export const ROOFS_SHOT_T = Object.freeze({ card: 0, edge: 276.4 });
 // view as ROOFS_SHOTS' and the walk second the life is run to first
 // (verify-places.html's __shot takes these names too). Kept apart from
 // ROOFS_SHOTS, whose eight views are the place's own pictures.
-const lifeShot = (view, t) => Object.freeze({ view, t });
+const lifeShot = (/** @type {string} */ view, /** @type {number} */ t) => Object.freeze({ view, t });
 export const ROOFS_LIFE_SHOTS = Object.freeze({
   // the alley at sunset, the guide pigeon waiting in front of her spawn
   guide: lifeShot('3.9,0.95,39.4,7.2,0.55,33.6', 0),
@@ -696,7 +696,7 @@ export const ROOFS_LIFE_SHOTS = Object.freeze({
 // __shot takes these names too: it puts a stand-in cat at the discovery's
 // anchor (perched on the crate for the telescope) and runs the life to t. The
 // vane's view is where the cat's follow camera starts; the life eases it round.
-const momentShot = (view, t = 240) => Object.freeze({ view, t });
+const momentShot = (/** @type {string} */ view, t = 240) => Object.freeze({ view, t });
 export const ROOFS_MOMENT_SHOTS = Object.freeze({
   // the roof terrace at dusk: the bench, the pots and the string lights
   garden: momentShot('20.6,8.4,13.2,16.4,6.9,9.2'),
@@ -722,7 +722,7 @@ export const ROOFS_MOMENT_SHOTS = Object.freeze({
 // prop stands on one level, clear of the colliders, in the region walked from
 // the spawn with no Long Leap.
 const QUARTER = Math.PI / 2;
-const crate = (i) => ALLEY_CRATES[i];
+const crate = (/** @type {number} */ i) => ALLEY_CRATES[i];
 export const ROOFS_REGISTRATION = Object.freeze({
   id: 'roofs',
   // src/progression.js CATALOG.areas: held back (R1) until Rooftops step 4
@@ -792,7 +792,7 @@ export const ROOFS_REGISTRATION = Object.freeze({
   pawprints: Object.freeze({ ground: null, path: 'gravel', strip: null }),
   // The measured counts test/budget.test.js and test/roofs.test.js pin:
   // [meshes, casters, triangles] built, [meshes, casters] merged
-  budget: Object.freeze({ built: Object.freeze([121, 70, 39591]), merged: Object.freeze([61, 31]) }),
+  budget: Object.freeze({ built: Object.freeze([123, 70, 41185]), merged: Object.freeze([63, 31]) }),
   // verify-places.html VIEWS.roofs and the card picture (public/places/roofs.jpg)
   view: ROOFS_SHOTS.card,
   // src/marks.js MARK_AREAS and emptyMarks(): add 'roofs'

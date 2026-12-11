@@ -1,8 +1,11 @@
 // Hop course (job sets B3.3; spec 4.2): the chalk mark, the five hoops in order, heights, walking off, the pay; and in every place, that each hoop sits
 // on one of its own climbs or leaps and every hop is one an ordinary cat can make (at most 1.4 m up).
-import { describe, it, expect, beforeAll } from 'vitest';
+import { describe, it, expect, beforeAll, beforeEach } from 'vitest';
+import { setCuesForced } from '../src/cues.js';
+beforeEach(() => setCuesForced(false)); // the off path: these tests are about ?cues=0
 import * as THREE from 'three';
 import { stubCanvasDocument } from './helpers/canvas.js';
+import { describeRows } from './helpers/table.js';
 
 stubCanvasDocument({ measureText: 10 });
 
@@ -194,11 +197,12 @@ describe('the Rooftops\' course, move by move', () => {
   });
 });
 
-describe.each(JOB_PLACES)('the hoops of %s', (place) => {
+describeRows('the hoops of every place', JOB_PLACES, ({ it, beforeAll }, place) => {
   /** @type {any} */ let area;
   /** @type {any} */ let ground;
   /** @type {any} */ let walk;
   /** @type {any[]} */ let perches;
+  beforeAll(() => setCuesForced(false));
   beforeAll(async () => {
     const pack = await AREA_LOADERS[place]();
     area = pack.world.build(new THREE.Scene(), { wind: null, gateEnds: [] });

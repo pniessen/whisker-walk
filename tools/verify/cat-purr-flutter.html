@@ -1,0 +1,117 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<title>Cat purr flutter strips</title>
+<!-- The purr you can see (cat/purrflutter.js): the napping cat's chest and flank close up, `frames` steps of 1/60 s (0.2 s).
+     Rows: plain nap, purring, purring with the flutter exaggerated 10x (so the pattern can be seen). Copy of cat-stretch.html.
+     URL params: frames=12  breeds=tabby  views=side,three
+     window.__ready is true after the first draw; window.__shot(name) redraws. The number on each frame is the measured
+     underside scale term (x1e-3) against the plain nap at the same instant. -->
+<style>
+  html, body { margin: 0; background: #d9dce0; font: 12px/1.3 system-ui, sans-serif; color: #222; overflow: hidden; }
+  canvas { position: fixed; left: 0; top: 0; }
+</style>
+</head>
+<body>
+<script type="module">
+  import * as THREE from 'three';
+  import { buildCat } from '/src/cat/model.js';
+  import { animateCat, setStretchEase } from '/src/cat/animator.js';
+  import { purrFlutter, PURR } from '/src/cat/purrflutter.js';
+
+  const params = new URLSearchParams(location.search);
+  const frames = Math.max(2, Number(params.get('frames') ?? 12) | 0);
+  const views = (params.get('views') || 'side,three').split(',').filter(Boolean);
+  const breeds = (params.get('breeds') || 'tabby').split(',').filter(Boolean);
+  let gain = 1; // the flutter's multiple (the exaggerated row sets 10)
+  setStretchEase((cat, _s, bt, r) => {
+    const u = cat.userData.parts.underside, k = u.scale.clone();
+    purrFlutter(cat, bt, r);
+    const d = u.scale.clone().sub(k).multiplyScalar(gain);
+    u.scale.copy(k).add(d);
+  });
+
+  const CW = 200, CH = 150, HEAD = 26, LEFT = 90;
+  const MODES = [['plain nap', 0, 1], ['purring', 1, 1], ['purring x10', 1, 10]];
+  const rows = [];
+  for (const b of breeds) for (const v of views) for (const m of MODES) rows.push({ breed: b, view: v, name: m[0], purr: m[1], gain: m[2] });
+  const W = LEFT + frames * CW, H = HEAD + rows.length * CH;
+
+  const gl = document.createElement('canvas');
+  const ov = document.createElement('canvas');
+  document.body.append(gl, ov);
+  gl.width = ov.width = W; gl.height = ov.height = H;
+  gl.style.width = ov.style.width = `${W}px`; gl.style.height = ov.style.height = `${H}px`;
+  const renderer = new THREE.WebGLRenderer({ canvas: gl, antialias: true, preserveDrawingBuffer: true });
+  renderer.setPixelRatio(1);
+  renderer.setSize(W, H, false);
+  renderer.setScissorTest(true);
+  renderer.outputColorSpace = THREE.SRGBColorSpace;
+  const scene = new THREE.Scene();
+  scene.background = new THREE.Color(0xd9dce0);
+  scene.add(new THREE.HemisphereLight(0xffffff, 0x8a8f99, 1.1));
+  const sun = new THREE.DirectionalLight(0xffffff, 1.6); sun.position.set(2, 4, -3); scene.add(sun);
+  const fill = new THREE.DirectionalLight(0xffffff, 0.5); fill.position.set(-3, 2, 4); scene.add(fill);
+
+  const cv = document.createElement('canvas'); cv.width = cv.height = 64;
+  const cx = cv.getContext('2d');
+  cx.fillStyle = '#eceef0'; cx.fillRect(0, 0, 64, 64);
+  cx.fillStyle = '#cfd3d8'; cx.fillRect(0, 0, 32, 32); cx.fillRect(32, 32, 32, 32);
+  const tex = new THREE.CanvasTexture(cv);
+  tex.wrapS = tex.wrapT = THREE.RepeatWrapping; tex.repeat.set(40, 40); tex.colorSpace = THREE.SRGBColorSpace;
+  const ground = new THREE.Mesh(new THREE.PlaneGeometry(20, 20), new THREE.MeshBasicMaterial({ map: tex }));
+  ground.rotation.x = -Math.PI / 2;
+  scene.add(ground);
+
+  const cats = new Map();
+  const catFor = (row) => {
+    if (!cats.has(row.breed)) { const c = buildCat(row.breed); c.visible = false; scene.add(c); cats.set(row.breed, c); }
+    return cats.get(row.breed);
+  };
+  const camera = new THREE.PerspectiveCamera(26, CW / CH, 0.05, 50);
+  const target = new THREE.Vector3(0, 0.13, 0.02);
+  const DIRS = { side: [1, 0.12, 0], three: [0.65, 0.3, -0.75] };
+
+  function draw() {
+    const ctx = ov.getContext('2d');
+    ctx.clearRect(0, 0, W, H);
+    renderer.setViewport(0, 0, W, H); renderer.setScissor(0, 0, W, H);
+    renderer.setClearColor(0xffffff); renderer.clear();
+    rows.forEach((row, ri) => {
+      const cat = catFor(row);
+      for (const c of cats.values()) c.visible = c === cat;
+      for (let f = 0; f < frames; f++) {
+        const t = 1 + f / 60; // 1/60 s steps
+        gain = row.gain; cat.userData.purr = 0;
+        animateCat(cat, 'nap', t, 0, false);
+        const plainX = cat.userData.parts.underside.scale.x;
+        cat.userData.purr = row.purr;
+        animateCat(cat, 'nap', t, 0, false);
+        const term = cat.userData.parts.underside.scale.x / plainX - 1;
+        cat.updateMatrixWorld(true);
+        const dir = new THREE.Vector3(...DIRS[row.view]).normalize();
+        camera.position.copy(target).addScaledVector(dir, 1.8);
+        camera.lookAt(target);
+        camera.updateProjectionMatrix();
+        const x = LEFT + f * CW, yTop = HEAD + ri * CH;
+        const y = H - yTop - CH;
+        renderer.setViewport(x, y, CW, CH); renderer.setScissor(x, y, CW, CH);
+        renderer.render(scene, camera);
+        ctx.fillStyle = '#333'; ctx.font = '11px system-ui';
+        ctx.fillText(`${f + 1}  ${(f / 60).toFixed(3)} s  ${(term * 1000).toFixed(2)}e-3`, x + 4, yTop + 13);
+      }
+      ctx.fillStyle = '#222'; ctx.font = 'bold 12px system-ui';
+      ctx.fillText(row.name, 6, HEAD + ri * CH + CH / 2 - 6);
+      ctx.font = '12px system-ui';
+      ctx.fillText(`${row.breed} ${row.view}`, 6, HEAD + ri * CH + CH / 2 + 10);
+    });
+    ctx.fillStyle = '#111'; ctx.font = 'bold 14px system-ui';
+    ctx.fillText(`the napping cat's chest and flank, ${frames} frames at 1/60 s; number = underside scale term (x1e-3; full amplitude ${PURR.amp * 1000}e-3)`, 6, 18);
+  }
+  window.__shot = (name) => { draw(); return name; };
+  draw();
+  window.__ready = true;
+</script>
+</body>
+</html>

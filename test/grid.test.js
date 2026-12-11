@@ -1,5 +1,5 @@
 import { describe, it, expect, afterEach } from 'vitest';
-import { grid } from './helpers/grid.js';
+import { grid, cover } from './helpers/grid.js';
 
 const items = Array.from({ length: 100 }, (_, i) => i);
 const saved = process.env.WW_TEST_GRID;
@@ -28,5 +28,13 @@ describe('grid()', () => {
     expect(grid(items, { sample: 0 }).length).toBeGreaterThan(0);
     expect(grid([1, 2], { sample: 12 })).toEqual([1, 2]);
     expect(grid([])).toEqual([]);
+  });
+  it('cover() keeps a few tuples that show every value of every position', () => {
+    const t = [];
+    for (const a of ['x', 'y', 'z']) for (const b of [1, 2]) for (const c of [false, true]) t.push([a, b, c]);
+    const k = cover(t);
+    expect(k.length).toBeLessThan(t.length / 2);
+    for (let pos = 0; pos < 3; pos++) expect(new Set(k.map((r) => r[pos]))).toEqual(new Set(t.map((r) => r[pos])));
+    expect(cover([])).toEqual([]);
   });
 });

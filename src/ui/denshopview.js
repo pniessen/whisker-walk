@@ -28,6 +28,47 @@ import { createWishActions } from './denwishact.js';
 import { renderCartHtml } from './dencart.js';
 import { createCartActions } from './dencartact.js';
 
+/** The button on the HUD, the sheet and the hint line under the pause card, mounted and ready. */
+function buildShopDom(/** @type {Document} */ doc, /** @type {Element} */ hudRoot, /** @type {Element} */ mountRoot) {
+  const button = doc.createElement('button');
+  button.type = 'button';
+  button.id = 'btn-den-shop';
+  button.className = 'hud-den-shop hidden';
+  button.textContent = '🛋️ Den shop';
+  hudRoot.appendChild(button);
+
+  const sheet = doc.createElement('div');
+  sheet.id = 'den-shop';
+  sheet.className = 'den-shop hidden';
+  sheet.setAttribute?.('data-pad-layer', '');
+  sheet.setAttribute('role', 'dialog');
+  sheet.setAttribute('aria-label', 'Den shop');
+  sheet.setAttribute('aria-modal', 'true');
+  mountRoot.appendChild(sheet);
+
+  // A desktop player reaches the shop by Esc -> pause card -> this button, with
+  // nothing to say so. This line floats under the pause card on a den walk
+  // (style.css shows it only with a mouse, only while the card is up).
+  const hint = doc.createElement('div');
+  hint.setAttribute('id', 'den-shop-hint');
+  hint.className = 'den-shop-hint';
+  const sayHint = () => {
+    const p = tvState.input === 'pad' && padHtml(tvState.padLine?.('pad.den.hint') ?? '');
+    if (p) hint.innerHTML = p; else hint.textContent = 'Press Esc, then 🛋️ Den shop to decorate';
+  };
+  sayHint();
+  onTv(sayHint); // TV mode: the pad's words while the pad is the input
+  mountRoot.appendChild(hint);
+  return { button, sheet, hint };
+}
+
+const spotName = (id) => SPOT_LABEL[id] ?? id;
+const itemName = (id) => DEN_ITEMS[id]?.name ?? id;
+const q = (v) => String(v).replace(/["\\]/g, '');
+const TAB_KEY = 'whisker-walk-den-tab';
+const readTab = () => { try { const v = globalThis.localStorage?.getItem(TAB_KEY); return v === 'shop' || v === 'things' || v === 'wishes' || v === 'cart' ? v : null; } catch { return null; } };
+const writeTab = (v) => { try { globalThis.localStorage?.setItem(TAB_KEY, v); } catch { /* a nicety */ } };
+
 /**
  * createDenShopView({ hud, progression, sync, player, getSession, pause, resume,
  *                     hudRoot, mountRoot, doc })
@@ -46,34 +87,7 @@ export function createDenShopView({
   onHomeClosed = () => {},
   doc = document,
 } = /** @type {any} */ ({})) {
-  const button = doc.createElement('button');
-  button.type = 'button';
-  button.id = 'btn-den-shop';
-  button.className = 'hud-den-shop hidden';
-  button.textContent = '🛋️ Den shop';
-  hudRoot.appendChild(button);
-
-  const sheet = doc.createElement('div');
-  sheet.id = 'den-shop';
-  sheet.className = 'den-shop hidden';
-  sheet.setAttribute?.('data-pad-layer', '');
-  sheet.setAttribute('role', 'dialog');
-  sheet.setAttribute('aria-label', 'Den shop');
-  mountRoot.appendChild(sheet);
-
-  // A desktop player reaches the shop by Esc -> pause card -> this button, with
-  // nothing to say so. This line floats under the pause card on a den walk
-  // (style.css shows it only with a mouse, only while the card is up).
-  const hint = doc.createElement('div');
-  hint.setAttribute('id', 'den-shop-hint');
-  hint.className = 'den-shop-hint';
-  const sayHint = () => {
-    const p = tvState.input === 'pad' && padHtml(tvState.padLine?.('pad.den.hint') ?? '');
-    if (p) hint.innerHTML = p; else hint.textContent = 'Press Esc, then 🛋️ Den shop to decorate';
-  };
-  sayHint();
-  onTv(sayHint); // TV mode: the pad's words while the pad is the input
-  mountRoot.appendChild(hint);
+  const { button, sheet, hint } = buildShopDom(doc, hudRoot, mountRoot);
 
   let active = false;
   let open = false;
@@ -81,6 +95,7 @@ export function createDenShopView({
   // pauses or resumes anything, shows a "Walk in" button, and sits as a centred sheet.
   let home = false;
   let onWalkIn = /** @type {(() => void) | null} */ (null);
+  let openerId = ''; // the home button that opened it: focus goes back there once the home screen is redrawn
   let note = '';
   // After a buy: { kind: 'yours', id } (Place it now / Later). Place mode: { kind: 'hand', id }.
   // UI state only, never saved.
@@ -102,13 +117,7 @@ export function createDenShopView({
   });
 
   // The last tab she used is kept on this device only (never in the save).
-  const TAB_KEY = 'whisker-walk-den-tab';
-  const readTab = () => { try { const v = globalThis.localStorage?.getItem(TAB_KEY); return v === 'shop' || v === 'things' || v === 'wishes' || v === 'cart' ? v : null; } catch { return null; } };
-  const writeTab = (v) => { try { globalThis.localStorage?.setItem(TAB_KEY, v); } catch { /* a nicety */ } };
-  let tab = /** @type {string | null} */ (null);
-  const spotName = (id) => SPOT_LABEL[id] ?? id;
-  const itemName = (id) => DEN_ITEMS[id]?.name ?? id;
-  const q = (v) => String(v).replace(/["\\]/g, '');
+  let tab = /** @type {string | null} */ (null), shown = ''; // shown: the tab on screen (the sheet picks one when nothing is remembered)
 
   // While the pad is the input the panel says what its buttons do: pictures when the glyph
   // module is there, plain words otherwise. Nothing from the save goes in.
@@ -116,10 +125,10 @@ export function createDenShopView({
 
   function render() {
     const body = sheet.querySelector('.ds-body');
-    const scroll = body ? body.scrollTop : 0, here = shopFor(home ? null : getSession()?.areaId, progression.state.den.owned); // the den's, or the Playroom's
+    const scroll = body ? body.scrollTop : 0, was = shown, here = shopFor(home ? null : getSession()?.areaId, progression.state.den.owned); // the den's, or the Playroom's
     sheet.innerHTML = renderDenShopHtml(progression.state, here.items, here.spots, { otherSpots: here.others, note, stage, tab: tab ?? undefined, home, padKeysHtml: padKeysHtml(), wishesHtml: renderWishesHtml(progression.state), cartHtml: renderCartHtml(progression.state) });
-    const next = sheet.querySelector('.ds-body');
-    if (next) next.scrollTop = scroll;
+    const next = sheet.querySelector('.ds-body'); shown = /aria-labelledby="ds-tab-(\w+)"/.exec(sheet.innerHTML)?.[1] ?? '';
+    if (next) next.scrollTop = shown === was ? scroll : 0; // another tab starts at its top
   }
 
   function show(asHome = false) {
@@ -144,7 +153,7 @@ export function createDenShopView({
     open = false;
     sheet.classList.add('hidden');
     doc.body.classList.remove('den-shop-open');
-    if (home) { home = false; onWalkIn = null; sheet.classList.remove('den-home'); onHomeClosed(); return; }
+    if (home) { home = false; onWalkIn = null; sheet.classList.remove('den-home'); onHomeClosed(); if (openerId) doc.getElementById?.(openerId)?.focus?.({ preventScroll: true }); return; }
     if (walkOn) resume();
   }
 
@@ -261,7 +270,7 @@ export function createDenShopView({
     const t = e.target;
     if (!t || !t.closest) return;
     if (t.closest('[data-den-done]')) { hide(); return; }
-    if (t.closest('[data-den-walk-in]')) { const go = onWalkIn; hide(); go?.(); return; }
+    if (t.closest('[data-den-walk-in]')) { const go = onWalkIn; openerId = ''; hide(); go?.(); return; }
     if (t.closest('[data-den-later]')) { stopPlacing(); return; }
     if (t.closest('[data-den-place-now]')) { startPlacing(); return; }
     const tabBtn = t.closest('[data-den-tab]');
@@ -270,7 +279,7 @@ export function createDenShopView({
     const chip = t.closest('[data-den-hand-item]'); if (chip) { takeInHand(chip.dataset.denHandItem); return; }
     const spot = t.closest('[data-den-plan-spot]');
     if (spot) { planTap(spot.dataset.denPlanSpot); return; }
-    if (wishes.click(t) || cart.click(t)) return; // the Wishes tab's Give and Hold buttons, the Cart tab's Buy buttons
+    if (wishes.click(/** @type {Parameters<typeof wishes.click>[0]} */ (t)) || cart.click(/** @type {Parameters<typeof cart.click>[0]} */ (t))) return; // the Wishes tab's Give and Hold buttons, the Cart tab's Buy buttons
     const buyBtn = t.closest('[data-den-buy]');
     if (buyBtn) askBuy(buyBtn.dataset.denBuy);
   });
@@ -312,7 +321,7 @@ export function createDenShopView({
     const onTab = t?.closest?.('[data-den-tab]');
     if (onTab && (e.code === 'ArrowLeft' || e.code === 'ArrowRight')) {
       e.preventDefault?.();
-      setTab(wishes.nextTab(tab, e.code === 'ArrowLeft' ? -1 : 1));
+      setTab(wishes.nextTab(shown, e.code === 'ArrowLeft' ? -1 : 1));
       return;
     }
     // Delete or Backspace on a standing piece (nothing in hand) puts it away.
@@ -328,7 +337,7 @@ export function createDenShopView({
   // closes. True when the panel took the press, so the zoom and resume it would have meant stay quiet.
   function padButton(i) {
     if (!open || confirm.isOpen()) return false;
-    if (i === PAD_BUTTONS.L1 || i === PAD_BUTTONS.R1) { setTab(wishes.nextTab(tab, i === PAD_BUTTONS.L1 ? -1 : 1)); return true; }
+    if (i === PAD_BUTTONS.L1 || i === PAD_BUTTONS.R1) { setTab(wishes.nextTab(shown, i === PAD_BUTTONS.L1 ? -1 : 1)); return true; }
     if (i === PAD_BUTTONS.X) {
       const el = doc.activeElement;
       const onSpot = el?.closest?.('[data-den-plan-spot]');
@@ -344,7 +353,7 @@ export function createDenShopView({
 
   return {
     padButton,
-    openHome(opts = {}) { onWalkIn = typeof opts.onWalkIn === 'function' ? opts.onWalkIn : null; show(true); },
+    openHome(opts = {}) { if (!open) openerId = doc.activeElement?.id ?? ''; onWalkIn = typeof opts.onWalkIn === 'function' ? opts.onWalkIn : null; show(true); },
     // Shown only on a den walk. Turning it off (the walk ended) closes the
     // sheet without trying to walk on.
     setActive(on) {

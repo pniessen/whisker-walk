@@ -1,4 +1,7 @@
 import * as THREE from 'three';
+/** @typedef {{ x: number, z: number }} Pt */
+/** @typedef {{ x: number, z: number, r: number }} Circ */
+/** @typedef {{ minX: number, maxX: number, minZ: number, maxZ: number }} Rect */
 import * as b from './builder.js';
 import { addTrails } from './pathribbon.js';
 import { litMaterial, surfaceProps } from '../render/materials.js';
@@ -17,7 +20,7 @@ import {
 import { marshMist, dragonflies, riverDragonflyHomes, createMarshLife } from './marshlife.js';
 import { phrase } from '../clanphrases.js';
 import { growOn } from '../grow.js';
-import { dropHiddenBottoms } from './riverbeauty.js';
+import { dropHiddenBottoms, weatherStones } from './riverbeauty.js';
 import * as west from './riverwest.js';
 import * as south from './riversouth.js';
 import { coreStreams, streamTree, streamSmall } from './streamcore.js';
@@ -277,13 +280,14 @@ const OPEN_WATERS = RIVER_WATERS.map((w) => ({ ...w, decks: [] }));
 
 
 // Distance from (x, z) to an axis-aligned rectangle (0 inside it).
+/** @param {Rect} d @param {number} x @param {number} z */
 const rectDist = (d, x, z) => Math.hypot(
   Math.max(d.minX - x, 0, x - d.maxX), Math.max(d.minZ - z, 0, z - d.maxZ));
 
 // How far (x, z) is from the nearest water's edge, decks ignored.
-const waterDist = (x, z) => Math.min(...RIVER_WATERS.map((w) => b.waterGap(w, x, z)));
+const waterDist = (/** @type {number} */ x, /** @type {number} */ z) => Math.min(...RIVER_WATERS.map((w) => b.waterGap(w, x, z)));
 
-const inBounds = (x, z) => x >= BOUNDS.minX && x <= BOUNDS.maxX && z >= BOUNDS.minZ && z <= BOUNDS.maxZ;
+const inBounds = (/** @type {number} */ x, /** @type {number} */ z) => x >= BOUNDS.minX && x <= BOUNDS.maxX && z >= BOUNDS.minZ && z <= BOUNDS.maxZ;
 
 // The fallen log's two ends: it lies along its local z, turned to `yaw`. Its
 // perch is not in RIVER_KEEP_CLEAR, so the scenery keeps clear of its whole
@@ -297,13 +301,14 @@ const LOG_SEG = fallenLogEnds();
 export const RIVER_FALLEN_LOG = LOG_SEG;
 
 // Rounded so the spots are clean data (they end up in colliders and perches).
-const r2 = (v) => Math.round(v * 100) / 100;
+const r2 = (/** @type {number} */ v) => Math.round(v * 100) / 100;
 
 // Whether a tree fits at (x, z). Its clearance from a path's centreline is
 // the path's half-width, then the canopy's own reach, then half a metre, so
 // the chase camera following the cat down a path never ends up inside a
 // canopy (the Woods' shipped rule). The crossings stay open to see from the
 // paths and the banks, and a tree keeps 4 m from the trees already planted.
+/** @param {number} x @param {number} z @param {number} reach @param {Pt[]} kept */
 function treeFits(x, z, reach, kept) {
   if (!inBounds(x, z)) return false;
   if (waterDist(x, z) < 3) return false;
@@ -319,20 +324,22 @@ function treeFits(x, z, reach, kept) {
 // (river-west's north bank only west of the pine stand), every 60 degrees on a
 // ring 4 m out from each pool, and on the pond's River side.
 function willowCandidates() {
-  const out = [];
+  const out = /** @type {number[][]} */ ([]);
+  /** @param {number} from @param {number} to @param {number} step @param {(v: number) => number[]} at */
   const along = (from, to, step, at) => { for (let v = from; v <= to; v += step) out.push(at(v)); };
+  /** @param {Circ} c @param {number} from @param {number} to @param {number} step */
   const ring = (c, from, to, step) => {
     for (let a = from; a <= to; a += step) {
       const t = (a * Math.PI) / 180;
       out.push([c.x + Math.cos(t) * (c.r + 4), c.z + Math.sin(t) * (c.r + 4)]);
     }
   };
-  along(-48, -8, 8, (x) => [x, RIVER_WEST.minZ - 4]);
-  along(-48, 12, 8, (x) => [x, RIVER_WEST.maxZ + 4]);
-  along(-30, -12, 8, (z) => [RIVER_BEND.minX - 4, z]);
-  along(-30, -12, 8, (z) => [RIVER_BEND.maxX + 4, z]);
-  along(22, 36, 8, (x) => [x, RIVER_EAST.minZ - 4]);
-  along(22, 36, 8, (x) => [x, RIVER_EAST.maxZ + 4]);
+  along(-48, -8, 8, (/** @type {number} */ x) => [x, RIVER_WEST.minZ - 4]);
+  along(-48, 12, 8, (/** @type {number} */ x) => [x, RIVER_WEST.maxZ + 4]);
+  along(-30, -12, 8, (/** @type {number} */ z) => [RIVER_BEND.minX - 4, z]);
+  along(-30, -12, 8, (/** @type {number} */ z) => [RIVER_BEND.maxX + 4, z]);
+  along(22, 36, 8, (/** @type {number} */ x) => [x, RIVER_EAST.minZ - 4]);
+  along(22, 36, 8, (/** @type {number} */ x) => [x, RIVER_EAST.maxZ + 4]);
   for (const pool of [POOL_1, POOL_2, POOL_3]) ring(pool, 0, 300, 60);
   ring(POND, 90, 270, 45);
   return out;
@@ -364,6 +371,7 @@ const PINES = { seed: 'river-pines', cap: 12, scale: [1.1, 0.5], jitter: 1.5, re
 
 // Every candidate draws its numbers whether or not its tree is kept, so
 // moving one clearance never reshuffles the rest.
+/** @param {typeof WILLOWS} rule @param {number[][]} candidates @param {Pt[]} kept */
 function plant(rule, candidates, kept) {
   const rng = mulberry32(seedFromCode(rule.seed));
   const spots = [];
@@ -385,7 +393,7 @@ function plant(rule, candidates, kept) {
 // pond, alders in the drier south-east, pines on the north edge. Planted in
 // that order, each kept 4 m from every tree before it.
 export function riverTrees() {
-  const kept = [];
+  const kept = /** @type {Pt[]} */ ([]);
   const willows = plant(WILLOWS, willowCandidates(), kept);
   const alders = plant(ALDERS, alderCandidates(), kept);
   const pines = plant(PINES, pineCandidates(), kept);
@@ -405,6 +413,7 @@ export const REED_SPACING = 1.0;
 const REED_GRID = 1.15;
 const REED_JITTER = 0.6;
 const REED_KEEP = 0.9;
+/** @param {number} x @param {number} z @param {{ x: number, z: number, scale: number }[]} trunks */
 function reedFits(x, z, trunks) {
   if (!inBounds(x, z)) return false;
   if (b.inWater(OPEN_WATERS, x, z)) return false;
@@ -420,7 +429,8 @@ export function riverReeds() {
   const rng = mulberry32(seedFromCode('river-reeds'));
   const { willows, alders, pines } = riverTrees();
   const trunks = [...willows, ...alders, ...pines];
-  const spots = [];
+  const spots = /** @type {Pt[]} */ ([]);
+  /** @param {number} x @param {number} z */
   const add = (x, z) => {
     x = r2(x); z = r2(z);
     if (spots.length >= MAX_REEDS) return;
@@ -452,6 +462,7 @@ export function riverReeds() {
   for (let x = 26; x <= 50; x += 2) add(x, LAKE.maxZ + 0.5);
   for (let z = -50; z <= -34; z += 2) add(LAKE.minX - 0.5, z);
   // round each pool and the pond's west half, half a metre out
+  /** @param {Circ} c @param {number} from @param {number} sweep */
   const ring = (c, from, sweep) => {
     const r = c.r + 0.5;
     const n = Math.round((sweep * r) / 1.5);
@@ -470,7 +481,8 @@ export function riverReeds() {
 // a little, about three in five kept.
 export function riverLilyPads() {
   const rng = mulberry32(seedFromCode('river-lilies'));
-  const pads = [];
+  const pads = /** @type {{ x: number, z: number, r: number }[]} */ ([]);
+  /** @param {Circ} c @param {number} from @param {number} sweep */
   const ring = (c, from, sweep) => {
     const ringR = 0.6 * c.r;
     const n = Math.round((sweep * ringR) / 1.2);
@@ -508,6 +520,7 @@ function critterSpawns() {
 // disposes every material at the end of a walk, so a module-level cache would
 // hand the next walk a disposed one.
 const MOSSY = 0x7f8a6c;
+/** @param {number} x @param {number} z @param {THREE.Material} material */
 function mossyBoulder(x, z, material) {
   const m = new THREE.Mesh(new THREE.DodecahedronGeometry(0.5, 0), material);
   m.position.set(x, 0.3, z);
@@ -523,15 +536,15 @@ function mossyBoulder(x, z, material) {
 // with the strips' put after them.
 // Worked out on first use, never at import (riverwest.js imports this file's
 // neighbours, so its bindings may not be ready when this module is read).
-let grown = /** @type {ReturnType<typeof grownRiver> | null} */ (null);
-function grownRiver() {
-  if (!grown) {
+let grown = /** @type {ReturnType<typeof makeGrown> | null} */ (null);
+function grownRiver() { return grown ?? (grown = makeGrown()); }
+function makeGrown() {
     const riverWest = Object.freeze({ ...RIVER_WEST, minX: west.WEST_RIVER_MINX });
     const waters = Object.freeze([
       ...RIVER_WATERS.map((w) => (w === RIVER_WEST ? riverWest : w)), west.STILL_POOL, south.SAND_POOL,
     ]);
     const bounds = Object.freeze({ ...BOUNDS, minX: west.WEST.minX, maxZ: south.SOUTH.maxZ });
-    grown = Object.freeze({
+    return Object.freeze({
       bounds,
       riverWest,
       waters,
@@ -547,24 +560,22 @@ function grownRiver() {
         edge: Object.freeze({ ...RIVER_HORIZON.edge, avoid: waters }),
       }),
     });
-  }
-  return grown;
 }
 
 // What the marsh dressing's scatter stands on, for cutting it per tile
 // (render/tilesplit.js): each thing's centre and how far its parts reach.
 export function riverDressItems() {
   return [
-    ...riverTussocks().map((t) => ({ x: t.x, z: t.z, r: r2(0.35 * t.s) })),
-    ...riverCattails().map((c) => ({ x: c.x, z: c.z, r: 0.1 })),
-    ...riverShrubs().map((sh) => ({ x: sh.x, z: sh.z, r: sh.r })),
-    ...riverExtraPads().map((p) => ({ x: p.x, z: p.z, r: p.r })),
-    ...riverBankClumps().flatMap((c) => [{ p: c.reeds[3], r: 0.8 }, { p: c.lilies[1], r: 1.1 }]).map(({ p, r }) => ({ x: p.x, z: p.z, r })), // (a far stand-in each)
-    ...riverFlowers().map((f) => ({ x: f.x, z: f.z, r: 0.1 })),
+    ...riverTussocks().map((/** @type {Pt & { s: number }} */ t) => ({ x: t.x, z: t.z, r: r2(0.35 * t.s) })),
+    ...riverCattails().map((/** @type {Pt} */ c) => ({ x: c.x, z: c.z, r: 0.1 })),
+    ...riverShrubs().map((/** @type {Circ} */ sh) => ({ x: sh.x, z: sh.z, r: sh.r })),
+    ...riverExtraPads().map((/** @type {Circ} */ p) => ({ x: p.x, z: p.z, r: p.r })),
+    ...riverBankClumps().flatMap((/** @type {{ reeds: Pt[], lilies: Pt[] }} */ c) => [{ p: c.reeds[3], r: 0.8 }, { p: c.lilies[1], r: 1.1 }])  .map((/** @type {{ p: Pt, r: number }} */ { p, r }) => ({ x: p.x, z: p.z, r })), // (a far stand-in each)
+    ...riverFlowers().map((/** @type {Pt} */ f) => ({ x: f.x, z: f.z, r: 0.1 })),
   ];
 }
 
-export function build(scene, { water = {}, wind } = /** @type {any} */ ({})) {
+export function build(/** @type {THREE.Scene} */ scene, { water = {}, wind } = /** @type {any} */ ({})) {
   const G = growOn() ? grownRiver() : null;
   const waters = G ? G.waters : RIVER_WATERS;
   const bounds = G ? G.bounds : BOUNDS;
@@ -582,9 +593,9 @@ export function build(scene, { water = {}, wind } = /** @type {any} */ ({})) {
   // island or its bridge (`keepLow`).
   scene.add(b.horizonBand(G ? G.horizon : RIVER_HORIZON));
 
-  const colliders = [];
-  const addC = (x, z, r) => colliders.push({ x, z, r });
-  const perches = [];
+  const colliders = /** @type {{ x: number, z: number, r: number }[]} */ ([]);
+  const addC = (/** @type {number} */ x, /** @type {number} */ z, /** @type {number} */ r) => colliders.push({ x, z, r });
+  const perches = /** @type {Record<string, unknown>[]} */ ([]);
 
   // --- the water --------------------------------------------------------------
   // Each mesh is built from its footprint record and added to the scene root
@@ -606,7 +617,7 @@ export function build(scene, { water = {}, wind } = /** @type {any} */ ({})) {
   bridge.name = 'logBridge';
   scene.add(bridge);
   const stones = b.steppingStones(STONES_X, -15, STONES_X, -8, STONES.n, STONES);
-  dropHiddenBottoms(stones);
+  dropHiddenBottoms(stones); weatherStones(stones);
   stones.name = 'steppingStones';
   scene.add(stones);
 
@@ -630,7 +641,7 @@ export function build(scene, { water = {}, wind } = /** @type {any} */ ({})) {
   // the cat (world/streamcore.js); built, placed and collided all the same.
   const { willows, alders, pines } = riverTrees();
   const scatterTrees = [];
-  const plantTree = (g) => { scene.add(g); return g; };
+  const plantTree = (/** @type {THREE.Object3D} */ g) => { scene.add(g); return g; };
   for (const { x, z, scale } of willows) {
     scatterTrees.push(plantTree(b.willow(x, z, scale, { wind })));
     addC(x, z, r2(0.5 * scale));
@@ -778,7 +789,7 @@ export function build(scene, { water = {}, wind } = /** @type {any} */ ({})) {
     skyDusk: { top: 0x283652, horizon: 0x6a6478 },
     perches,
     // The mist and the dragonflies, run by walk.js once a walk.
-    life: (ctx) => {
+    life: (/** @type {{ dusk?: boolean, weather?: { condition?: string, isRaining?: () => boolean } | null, reducedMotion?: boolean }} */ ctx) => {
       const marsh = createMarshLife({ ...ctx, ...life, quality: water.quality ?? 'high' });
       return Object.assign(marsh, { jobQuiet(/** @type {boolean} */ on) { const at = moments.indexOf(parade); if (on && at >= 0) moments.splice(at, 1); else if (!on && at < 0) moments.unshift(parade); } });
     },

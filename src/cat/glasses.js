@@ -18,7 +18,7 @@ import { SKULL } from './torso.js';
 // glints (both merged). None casts a shadow: they are small and the shadow
 // pass is the one we pay for per caster.
 
-export const GLASSES_FRAME = 0xd4a24c;    // warm gold frame
+/** @import { GlassesSpec } from '../types/catwear.js' */ /** @typedef {ReturnType<typeof rimFrame>} RimFrame */ export const GLASSES_FRAME = 0xd4a24c;    // warm gold frame
 export const SUNGLASSES_DARK = 0x26262e;  // dark frame and lens
 const GLASS_TINT = 0xbfd8e8;              // a faint blue-grey: reads as glass, hides nothing
 const GLASS_OPACITY = 0.3;
@@ -72,7 +72,7 @@ const _UP = new THREE.Vector3(0, 1, 0);
 
 // Where a rim sits and how it faces, for side ±1: its centre, the facing
 // direction n, and the in-plane up and outward (away from the midline).
-function rimFrame(spec, side) {
+/** @param {GlassesSpec} spec @param {number} side */ function rimFrame(spec, side) {
   const [x, y, z] = spec.eyes[0];
   const eye = new THREE.Vector3(side * x, y, z);
   let n;
@@ -94,14 +94,14 @@ function rimFrame(spec, side) {
 
 // Push a point out of the skull ellipsoid until it clears it by `clear`
 // (scaling about the skull's centre, the head origin).
-function clearOfSkull(p, skull, clear) {
+/** @param {THREE.Vector3} p @param {readonly number[]} skull @param {number} clear */ function clearOfSkull(p, skull, clear) {
   const f = Math.hypot(p.x / skull[0], p.y / skull[1], p.z / skull[2]);
   const want = 1 + clear / Math.min(...skull);
   if (f < want) p.multiplyScalar(want / f);
   return p;
 }
 
-function framesGeometry(spec, frames) {
+/** @param {GlassesSpec} spec @param {RimFrame[]} frames */ function framesGeometry(spec, frames) {
   const parts = [], counts = [];
   for (const f of frames) {
     const rim = new THREE.TorusGeometry(spec.ringR, spec.tube, RIM_SIDES, RIM_SEGMENTS);
@@ -130,7 +130,7 @@ function framesGeometry(spec, frames) {
   return geo;
 }
 
-function lensGeometry(kind, spec, frames) {
+/** @param {string | null | undefined} kind @param {GlassesSpec} spec @param {RimFrame[]} frames */ function lensGeometry(kind, spec, frames) {
   const parts = frames.map((f) => {
     let g;
     if (kind === 'sunglasses') {
@@ -149,7 +149,7 @@ function lensGeometry(kind, spec, frames) {
 
 // A glint: a small flattened white spot on each lens's upper-outer quarter,
 // just in front of it, its long side along the rim (a reflected window).
-function glintGeometry(kind, spec, frames) {
+/** @param {string | null | undefined} kind @param {GlassesSpec} spec @param {RimFrame[]} frames */ function glintGeometry(kind, spec, frames) {
   const front = kind === 'sunglasses' ? (spec.ringR - spec.tube * 0.3) * 0.25 + 0.0015 : 0.002;
   const parts = frames.map((f) => {
     const radial = f.outward.clone().add(f.up).normalize();
@@ -168,7 +168,7 @@ function glintGeometry(kind, spec, frames) {
 
 // buildGlasses('glasses' | 'sunglasses', GLASSES.cat | GLASSES.hen) →
 // [frames, lenses, glints], each in head space (position 0) for head.add.
-export function buildGlasses(kind, spec) {
+/** @param {string | null | undefined} kind @param {GlassesSpec} spec */ export function buildGlasses(kind, spec) {
   const dark = kind === 'sunglasses';
   const frames = [1, -1].map((side) => rimFrame(spec, side));
   const frameMesh = new THREE.Mesh(framesGeometry(spec, frames), litMaterial(dark ? SUNGLASSES_DARK : GLASSES_FRAME));

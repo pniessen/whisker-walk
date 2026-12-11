@@ -2,6 +2,7 @@
 
 import { createSecrets, rollSecrets } from '../secrets.js';
 import { createCritters, questMarkerY } from '../critters.js';
+import '../crittermodels.js'; // (the rounded animals: lazy, with this chunk)
 import { ownStream, CRITTER_MOTION_SALT } from './walkconsts.js';
 import { propsFor } from '../propsets.js';
 import { hideToastFor } from './labels.js';
@@ -12,6 +13,8 @@ import { QUEST_TRAIL_COLOR } from '../questscent.js';
 import { buildCat } from '../cat/model.js';
 
 // The secrets, the critters, the collectible gems and the quest giver with its quest object and beacon.
+/** @typedef {import('../types/gamewalkparts.js').WalkArgs} W */
+/** @param {W['areaData']} areaData @param {W['areaId']} areaId @param {W['camera']} camera @param {W['createPeopleKit']} createPeopleKit @param {W['duskActive']} duskActive @param {W['equipped']} equipped @param {W['ground']} ground @param {W['hud']} hud @param {W['indoor']} indoor @param {W['isDen']} isDen @param {W['lodNearFor']} lodNearFor @param {W['qualityAdapter']} qualityAdapter @param {W['reducedMotion']} reducedMotion @param {W['resume']} resume @param {W['roomSeed']} roomSeed @param {W['scene']} scene @param {W['soloSeed']} soloSeed @param {W['walkPois']} walkPois @param {W['walkRng']} walkRng @param {W['weather']} weather @returns {[W['critters'], W['collectibleMeshes'], W['quest'], W['questGiver'], W['questObject'], W['secrets']]} */
 export function setupCritters(areaData, areaId, camera, createPeopleKit, duskActive, equipped, ground, hud, indoor, isDen, lodNearFor, qualityAdapter, reducedMotion, resume, roomSeed, scene, soloSeed, walkPois, walkRng, weather,) {
   // Secrets (unicorn/UFO) are outdoor-only sight gags — skip them indoors
   // rather than have one spawn inside the den's 16x16 room.
@@ -34,12 +37,12 @@ export function setupCritters(areaData, areaId, camera, createPeopleKit, duskAct
     rng: walkRng,
     // Review S2: each critter's idle phase, from the critters' own stream
     // (never walkRng: see CRITTER_MOTION_SALT at the top of this file).
-    motionRng: ownStream(roomSeed ?? soloSeed, CRITTER_MOTION_SALT),
+    motionRng: ownStream(/** @type {number} */ (roomSeed ?? soloSeed), CRITTER_MOTION_SALT),
     // v21 3b Task 13: a mouse, rat or squirrel that notices the cat bolts
     // for this cover and stays hidden for the walk (the den has none). Local
     // to this device like every critter position; nothing rides the wire.
     hides: areaData.hides ?? propsFor(areaId).hides,
-    onHide: (c) => hud.toast(hideToastFor(c.type)),
+    onHide: (/** @type {{ type: string }} */ c) => hud.toast(hideToastFor(c.type)),
     ground,
     // G7: the dusk fireflies' spots stand where a cat can (standSpot).
     area: areaData,

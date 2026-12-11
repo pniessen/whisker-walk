@@ -15,8 +15,6 @@ const ALLOWLIST = {
 };
 // Found by the lint and not fixed; each is a to-do, not a decision. Remove a line when fixed.
 const KNOWN = {
-  '.settings-section input[type="range"]': 'height 22 (slider; the thumb is 22 px, the row around it is taller; needs a thumb redesign to grow)',
-  '.hud-badge': 'height 24-28 (skill badge row, 3 px apart: a 44 px hit area would overlap its neighbours; fold into the +n pill)',
 };
 // Seen by eye, not by the lint: .dr-outfit-pic (30 px) sits inside the 48 px .dr-outfit-wear button and
 // .dr-dusk-badge (32 px) is status with pointer-events: none, so neither is a target of its own.
@@ -68,7 +66,7 @@ const SKIP_PROFILE = /html\.(tablet|laptop|desktop)\b/;
 
 // Strip the profile prefixes so html.phone .x and .x group together (later rule wins).
 export function subjectOf(sel) {
-  return sel.replace(/\s+/g, ' ').replace(/html\.phone\s*/g, '').replace(/body\.touch-mode(\.[\w-]+)*\s*/g, '').replace(/^\s+/, '').trim();
+  return sel.replace(/\s+/g, ' ').replace(/html(\.phone)?:not\(\.tv\)\s*/g, '').replace(/html\.phone\s*/g, '').replace(/body\.touch-mode(\.[\w-]+)*\s*/g, '').replace(/^\s+/, '').trim();
 }
 
 function isButtonLike(sel, d, wrapped) {
@@ -83,7 +81,9 @@ export function findSmall(cssTexts) {
     const d = decls(r.body);
     for (const one of r.sel.split(',')) {
       const m = /^(.*?)::?(before|after)\s*$/.exec(one.trim());
-      if (m && d.position === 'absolute' && /inset|top|left/.test(r.body) && /-\d+px/.test(r.body)) hit.add(subjectOf(m[1]).replace(/:not\([^)]*\)/g, ''));
+      // a hit area: an oversize inset, or a box that is itself 44 px both ways (the skill badges' centred square)
+      const box = px(d.width) >= MIN && px(d.height) >= MIN;
+      if (m && d.position === 'absolute' && ((/inset|top|left/.test(r.body) && /-\d*\.?\d+px/.test(r.body)) || box)) hit.add(subjectOf(m[1]).replace(/:not\([^)]*\)/g, ''));
     }
   }
   // a subject is interactive if any rule for it says so (a later media rule may only set sizes)
@@ -118,7 +118,7 @@ export function findSmall(cssTexts) {
 }
 
 describe('touch targets are at least 44 px in touch mode', () => {
-  const small = findSmall([read('../src/style.css'), read('../src/tv/tv.css'), read('../src/ui/phonehud.css')]);
+  const small = findSmall([read('../src/style.css'), read('../src/tv/tv.css'), read('../src/ui/phonehud.css'), read('../src/ui/skillbadges.css')]);
 
   it('the lint parses the real CSS (guard against it silently seeing nothing)', () => {
     expect(parseRules(read('../src/style.css')).length).toBeGreaterThan(1000);

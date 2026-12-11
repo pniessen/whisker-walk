@@ -24,18 +24,19 @@ import { dotTexture } from './snowvilleparts.js';
 import { createPromptArbiter } from './promptarbiter.js';
 import { ST } from './snowvillestages.js';
 import { carryAt, leaveMouth } from '../carrylook.js';
+import { cuesOn } from '../cues.js';
 
 export const RING = Object.freeze({ secs: 6, bubble: 4, points: 30 }); // how long the meow's ring and the picture stay
 export const STAND_LOOK = Object.freeze({ near: 9, up: -0.4, paws: 0.14 }); // her picture shows as her cat comes this near; the tilt of her body looking up the fir, and leaning to the fire
 export const LANTERN_LOOK = Object.freeze({ off: 0x8fa3ba, on: 0xffd78a, halo: 5, haloHigh: 0.55, rise: 1.4 });
 const COLORS = Object.freeze({ fur: 0xf3f6fb, ear: 0xf0b8c8, eye: 0x2c2a38, cheek: 0xff9fb4, scarf: 0xc0453f, wood: 0x6a5242, wax: 0xfff1d2, glint: 0xfff2c0 });
 const ICON_KEY = Object.freeze({ lantern: 'lantern', spark: 'spark', heart: 'heart', fire: 'fire', star: 'star' });
-const smooth = (k) => { const t = Math.min(1, Math.max(0, k)); return t * t * (3 - 2 * t); };
-const dist = (a, b) => Math.hypot(a.x - b.x, a.z - b.z);
-const say = (key, label) => bus.emit('discovery', { type: 'greenhousenote', key, label, points: 0, repeat: false });
-const mark = (o) => { o.castShadow = false; o.receiveShadow = false; Object.assign(o.userData, { noMerge: true, noCast: true, noContactShadow: true }); return o; };
+const smooth = (/** @type {number} */ k) => { const t = Math.min(1, Math.max(0, k)); return t * t * (3 - 2 * t); };
+const dist = (/** @type {{ x: number, z: number }} */ a, /** @type {{ x: number, z: number }} */ b) => Math.hypot(a.x - b.x, a.z - b.z);
+const say = (/** @type {string} */ key, /** @type {string} */ label) => bus.emit('discovery', { type: 'greenhousenote', key, label, points: 0, repeat: false });
+const mark = (/** @type {THREE.Object3D} */ o) => { o.castShadow = false; o.receiveShadow = false; Object.assign(o.userData, { noMerge: true, noCast: true, noContactShadow: true }); return o; };
 
-const paint = (geo, hex) => {
+const paint = (/** @type {THREE.BufferGeometry} */ geo, /** @type {number} */ hex) => {
   const g = geo.index ? geo.toNonIndexed() : geo;
   if (g !== geo) geo.dispose();
   const c = new THREE.Color(hex);
@@ -46,7 +47,7 @@ const paint = (geo, hex) => {
   g.deleteAttribute('uv');
   return g;
 };
-const ball = (r, x, y, z, sx, sy, sz, hex, seg = 8) => paint(new THREE.SphereGeometry(r, seg, seg - 2).scale(sx, sy, sz).translate(x, y, z), hex);
+const ball = (/** @type {number} */ r, /** @type {number} */ x, /** @type {number} */ y, /** @type {number} */ z, /** @type {number} */ sx, /** @type {number} */ sy, /** @type {number} */ sz, /** @type {number} */ hex, seg = 8) => paint(new THREE.SphereGeometry(r, seg, seg - 2).scale(sx, sy, sz).translate(x, y, z), hex);
 
 // ---- Tilly: a soft little snow hare facing +z. One vertex-coloured mesh: body, haunches, head, two long ears, tail, eyes, pink cheeks, nose, scarf. -------------------
 export function tillyGeometry() {
@@ -85,20 +86,19 @@ function makeCandle() {
   g.add(mark(wax), mark(flame));
   return g;
 }
+/** @param {ReturnType<typeof S.allLanterns>[number]} l */
 function makeLantern(l) {
   const g = new THREE.Group();
   g.name = `snowville:lantern${l.id}`;
   const wood = new THREE.MeshLambertMaterial({ color: COLORS.wood });
-  const post = new THREE.Mesh(new THREE.CylinderGeometry(0.06, 0.08, l.h, 6), wood);
-  post.position.y = l.h / 2;
-  const arm = new THREE.Mesh(new THREE.BoxGeometry(0.55, 0.06, 0.06), wood);
-  arm.position.set(0.25, l.h - 0.1, 0);
+  // the post, the arm and the cap are one piece of wood (one mesh, one draw)
+  const parts = [new THREE.CylinderGeometry(0.06, 0.08, l.h, 6).translate(0, l.h / 2, 0), new THREE.BoxGeometry(0.55, 0.06, 0.06).translate(0.25, l.h - 0.1, 0), new THREE.ConeGeometry(0.26, 0.2, 4).rotateY(Math.PI / 4).translate(0.5, l.h - 0.09, 0)];
+  const frame = new THREE.Mesh(mergeGeometries(parts), wood);
+  for (const p of parts) p.dispose();
   const glassMat = new THREE.MeshBasicMaterial({ color: LANTERN_LOOK.off });
   const glass = new THREE.Mesh(new THREE.BoxGeometry(0.3, 0.42, 0.3), glassMat);
   glass.position.set(0.5, l.h - 0.4, 0);
-  const cap = new THREE.Mesh(new THREE.ConeGeometry(0.26, 0.2, 4).rotateY(Math.PI / 4), wood);
-  cap.position.set(0.5, l.h - 0.09, 0);
-  g.add(mark(post), mark(arm), mark(glass), mark(cap));
+  g.add(mark(frame), mark(glass));
   g.userData.glass = glassMat;
   g.userData.halo = new THREE.Vector3(0.5, l.h - 0.4, 0);
   g.position.set(l.x, snowY(l.x, l.z), l.z);
@@ -121,7 +121,7 @@ function makeBubble() {
   return {
     sprite,
     get icon() { return shown; },
-    show(name) {
+    show(/** @type {string} */ name) {
       shown = name;
       if (!ok) return;
       const c = /** @type {CanvasRenderingContext2D} */ (cv.getContext('2d'));
@@ -131,13 +131,14 @@ function makeBubble() {
       c.beginPath(); c.moveTo(44, 100); c.lineTo(64, 126); c.lineTo(80, 98); c.fill();
       c.font = '64px "Apple Color Emoji","Segoe UI Emoji","Noto Color Emoji",sans-serif';
       c.textAlign = 'center'; c.textBaseline = 'middle'; c.fillStyle = '#000';
-      c.fillText(S.BUBBLE_ICON[ICON_KEY[name] ?? 'heart'], 64, 64);
+      c.fillText(S.BUBBLE_ICON[ICON_KEY[/** @type {keyof typeof ICON_KEY} */ (name)] ?? 'heart'], 64, 64);
       /** @type {NonNullable<typeof tex>} */ (tex).needsUpdate = true;
     },
     dispose() { tex?.dispose(); mat.dispose(); },
   };
 }
 
+/** @param {number} n @param {number} size @param {number} color @param {number} opacity @param {THREE.Texture | null} map */
 function sparkles(n, size, color, opacity, map) {
   const geo = new THREE.BufferGeometry();
   geo.setAttribute('position', new THREE.BufferAttribute(new Float32Array(n * 3), 3));
@@ -147,7 +148,7 @@ function sparkles(n, size, color, opacity, map) {
   p.visible = false;
   return p;
 }
-const glow = (color, opacity, scale, map) => {
+const glow = (/** @type {number} */ color, /** @type {number} */ opacity, /** @type {number} */ scale, /** @type {THREE.Texture | null} */ map) => {
   const sp = mark(new THREE.Sprite(new THREE.SpriteMaterial({ map, color, transparent: true, opacity, depthWrite: false, blending: THREE.AdditiveBlending, fog: true })));
   sp.scale.setScalar(scale);
   return sp;
@@ -155,11 +156,16 @@ const glow = (color, opacity, scale, map) => {
 
 // createTilly(ctx) -> { promptAt, interact, credit, update, goalNow, goal, state, dispose, group }
 // ctx: { scene, progression, audio, reducedMotion, send, colliders }
+/** @typedef {{ x: number, y: number, z: number }} Pos3 */
+/** @typedef {Parameters<typeof M.apply>[1]} TillyEv */
+/** @typedef {{ cat?: { userData?: { parts?: { head?: THREE.Object3D } } } } | null} TillySession */
+/** @param {{ scene: THREE.Object3D, progression?: ReturnType<typeof import('../progression.js').createProgression> | null, audio?: { chime?: () => void } | null, reducedMotion?: boolean, colliders?: ReturnType<typeof S.storyColliders>, send?: (m: unknown) => void }} ctx */
 export function createTilly(ctx) {
   const { scene, reducedMotion = false } = ctx;
   const progression = ctx.progression ?? null;
   const audio = ctx.audio ?? null;
   const colliders = ctx.colliders ?? S.storyColliders();
+  const cued = cuesOn(); // ?cues=1: the shared marks (snowvillecue.js) stand in for the candle's glint and the meow's ring
   const CAND = S.allCandles(); // all three once stage B is in (milestone V5)
   const LANT = S.allLanterns();
   const rec = () => M.normalize(progression?.state?.snowville);
@@ -190,7 +196,7 @@ export function createTilly(ctx) {
   const objects = [group, ...candles, ...glints, ...lanterns, ...halos, bubble.sprite, ring];
   for (const o of objects) scene.add(o);
 
-  const candleMode = (i) => (M.candleLit(progression?.state?.snowville, i) ? 'given' : carrying === i ? 'carried' : 'home');
+  const candleMode = (/** @type {number} */ i) => (M.candleLit(progression?.state?.snowville, i) ? 'given' : carrying === i ? 'carried' : 'home');
   const wanted = () => M.wantedCandle(progression?.state?.snowville);
 
   // The goal now: where the meow's ring rises and which picture Tilly shows. { g: { kind, candle?, icon }, x, z, y }
@@ -206,13 +212,14 @@ export function createTilly(ctx) {
   }
   const goal = () => (goalCur ?? (goalCur = goalPoint()));
 
+  /** @param {{ step: number, candles: number }} next */
   function commit(next) {
     const pr = progression;
     if (!pr?.state) return;
     pr.state.snowville = { ...(pr.state.snowville ?? {}), step: next.step, candles: next.candles };
     pr.addPoints?.(0); // the save's own "persist now": it adds nothing
   }
-  function perform(ev, /** @type {{ remote?: boolean }} */ { remote = false } = {}) {
+  function perform(/** @type {TillyEv} */ ev, /** @type {{ remote?: boolean }} */ { remote = false } = {}) {
     const r = remote ? M.credit(progression?.state?.snowville, ev) : M.apply(progression?.state?.snowville, ev);
     if (!r.changed) return null;
     const before = rec().step;
@@ -221,7 +228,7 @@ export function createTilly(ctx) {
     if (before < M.STEP.third && r.snowville.step >= M.STEP.third) progression?.recordSighting?.('sv7'); // the journal's candles page: all three are lit
     return r.effect;
   }
-  function showBubble(kind) { bubble.show(kind); bubbleT = clock; }
+  function showBubble(/** @type {string} */ kind) { bubble.show(kind); bubbleT = clock; }
   function callTilly() {
     const gp = goal();
     ringT = clock;
@@ -233,14 +240,15 @@ export function createTilly(ctx) {
       if (gp.g.kind === 'candle') say('snowville-candle-find' + (gp.g.candle || ''), gp.g.candle === 0 ? phrase('snowville.candle.find') : gp.g.candle === 1 ? phrase('snowville.pond.find') : phrase('snowville.hill.find'));
     }
   }
-  const offMeow = bus.on('tip:did', (e) => { if (e && e.id === 'call') meowed = true; });
+  const offMeow = bus.on('tip:did', (/** @type {{ id?: string } | null | undefined} */ e) => { if (e && e.id === 'call') meowed = true; });
 
   // The goal's words, said once each per candle: a few seconds after the goal turns to a candle, after it is picked up, and as she nears its lantern.
   const hintAt = new Map();
+  /** @param {Pos3} catPos @param {{ step: number }} r */
   function hints(catPos, r) {
     const w = wanted();
     if (w < 0 || r.step < M.STEP.met) return;
-    const once = (key, line, wait) => {
+    const once = (/** @type {string} */ key, /** @type {() => string} */ line, /** @type {number} */ wait) => {
       if (told.has(key)) return;
       if (!hintAt.has(key)) hintAt.set(key, clock);
       if (clock - hintAt.get(key) < wait) return;
@@ -254,6 +262,7 @@ export function createTilly(ctx) {
   }
 
   // ---- the action button -------------------------------------------------------------------------------------------------------
+  /** @param {Pos3 | null} catPos */
   function decide(catPos) {
     if (disposed || !catPos) return null;
     const r = rec();
@@ -269,6 +278,7 @@ export function createTilly(ctx) {
     return null;
   }
 
+  /** @param {number} i @param {number} t @param {Pos3 | null} catPos @param {TillySession} session */
   function placeCandle(i, t, catPos, session) {
     const c = CAND[i];
     const mode = candleMode(i);
@@ -278,13 +288,13 @@ export function createTilly(ctx) {
     if (mode === 'carried' && catPos) carryAt(g, session, catPos); else { leaveMouth(g); g.position.set(x, y, z); }
     g.visible = mode !== 'given'; // a lit candle is inside its lantern
     const gl = glints[i];
-    gl.visible = mode === 'home' && wanted() === i;
+    gl.visible = !cued && mode === 'home' && wanted() === i;
     if (gl.visible) {
       gl.position.set(x, y + 0.55, z);
       gl.material.opacity = reducedMotion ? 0.75 : 0.45 + 0.4 * Math.sin(t * 3.1 + i * 2);
     }
   }
-  function placeLanterns(dt) {
+  function placeLanterns(/** @type {number} */ dt) {
     for (let i = 0; i < lanterns.length; i++) {
       const want = M.candleLit(progression?.state?.snowville, i) ? 1 : 0;
       lit[i] = reducedMotion ? want : lit[i] + Math.sign(want - lit[i]) * Math.min(Math.abs(want - lit[i]), dt / LANTERN_LOOK.rise);
@@ -298,9 +308,10 @@ export function createTilly(ctx) {
   }
   const _on = new THREE.Color();
 
+  /** @param {number} t @param {Pos3 | null} catPos */
   function placeRing(t, catPos) {
     const rk = clock - ringT;
-    if (rk < 0 || rk >= RING.secs) { ring.visible = false; return; }
+    if (cued || rk < 0 || rk >= RING.secs) { ring.visible = false; return; }
     const gp = goal();
     const fade = smooth(rk / 0.4) * (1 - smooth((rk - (RING.secs - 1.2)) / 1.2));
     ring.material.opacity = 0.9 * fade;
@@ -330,6 +341,8 @@ export function createTilly(ctx) {
   return {
     get state() { return { clock, carrying, tilly: { ...tilly }, record: rec(), candleModes: CAND.map((c) => candleMode(c.id)), bubble: bubble.icon, lit: [...lit] }; },
     get tilly() { return tilly; },
+    get carrying() { return carrying; },
+    show: showBubble, // her picture over her head (the cue marks use it)
     get group() { return group; },
     get candles() { return candles; },
     get lanterns() { return lanterns; },
@@ -338,13 +351,13 @@ export function createTilly(ctx) {
     goalNow: goalPoint,
     goal,
     // a step of the story that is not a button here (stage B's: 'warm' by the hearth): the same effects and the same wire as her own; the show's own steps go with the show
-    step(ev, remote = false) {
+    step(/** @type {TillyEv} */ ev, remote = false) {
       if (disposed) return null;
       const effect = perform(ev, { remote });
       if (effect && !remote && ev.kind === 'warm') ctx.send?.(M.wire(ev));
       return effect;
     },
-    promptAt(catPos) {
+    promptAt(/** @type {Pos3 | null} */ catPos) {
       target = decide(catPos);
       return target ? target.line : null;
     },
@@ -380,7 +393,7 @@ export function createTilly(ctx) {
       return t.kind;
     },
     // a step done by anyone in the room (an `sv-` event): the same effects as her own; the candle she was holding is gone from her mouth if it was the one just lit
-    credit(ev) {
+    credit(/** @type {TillyEv} */ ev) {
       const step = M.toStep(ev);
       if (!step || disposed) return null;
       const effect = perform(step, { remote: true });
@@ -389,7 +402,7 @@ export function createTilly(ctx) {
       wobble = clock;
       return effect;
     },
-    update(dt, t, catPos = /** @type {{ x: number, y: number, z: number } | null} */ (null), camera = null, session = null) {
+    update(/** @type {number} */ dt, /** @type {number} */ t, catPos = /** @type {Pos3 | null} */ (null), camera = null, session = /** @type {TillySession} */ (null)) {
       if (disposed) return;
       const step = dt > 0 ? dt : 0;
       clock += step;
@@ -451,7 +464,7 @@ export function createTilly(ctx) {
 
 // The action button's one arbiter for the place: Tilly first, then Tilly's errand of the day (stage B), then stage B's wing (Lantern Night), then the sled run's slot, the ski slope's and the snowmobile's (each answers null until the stage fills it, so later milestones add to the
 // list and never fight over it).
-export function createSnowvillePrompts(tilly, wing = null, errand = /** @type {{ promptAt: Function, interact: Function } | null} */ (null), sled = /** @type {{ slots: { riding?: { promptAt?: Function, interact?: Function } | null, sled?: { promptAt?: Function, interact?: Function } | null } } | null} */ (null), skis = /** @type {{ slots: { riding?: { promptAt?: Function, interact?: Function } | null, skis?: { promptAt?: Function, interact?: Function } | null } } | null} */ (null), mobile = /** @type {{ slots: { riding?: { promptAt?: Function, interact?: Function } | null, mobile?: { promptAt?: Function, interact?: Function } | null } } | null} */ (null)) {
-  const slot = (get) => ({ promptAt: (p) => get()?.promptAt?.(p) ?? null, interact: () => get()?.interact?.() ?? null });
+export function createSnowvillePrompts(/** @type {{ promptAt: Function, interact: Function }} */ tilly, wing = null, errand = /** @type {{ promptAt: Function, interact: Function } | null} */ (null), sled = /** @type {{ slots: { riding?: { promptAt?: Function, interact?: Function } | null, sled?: { promptAt?: Function, interact?: Function } | null } } | null} */ (null), skis = /** @type {{ slots: { riding?: { promptAt?: Function, interact?: Function } | null, skis?: { promptAt?: Function, interact?: Function } | null } } | null} */ (null), mobile = /** @type {{ slots: { riding?: { promptAt?: Function, interact?: Function } | null, mobile?: { promptAt?: Function, interact?: Function } | null } } | null} */ (null)) {
+  const slot = (/** @type {() => { promptAt?: Function, interact?: Function } | null | undefined} */ get) => ({ promptAt: (/** @type {unknown} */ p) => get()?.promptAt?.(p) ?? null, interact: () => get()?.interact?.() ?? null });
   return createPromptArbiter([slot(() => sled?.slots.riding), slot(() => skis?.slots.riding), slot(() => mobile?.slots.riding), tilly, slot(() => errand), slot(() => wing), slot(() => sled?.slots.sled), slot(() => skis?.slots.skis), slot(() => mobile?.slots.mobile), slot(() => ST.c)]);
 }

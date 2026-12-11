@@ -19,12 +19,17 @@ import { memoryStorage } from './helpers/storage.js';
 import { phrase } from '../src/clanphrases.js';
 import { renderSlotPickerHtml, buildDressingModel } from '../src/ui/dressingroom.js';
 import { holidayPrizeLine } from '../src/foundwear/holidaywear.js';
+import { grid } from './helpers/grid.js';
 
 const BARE = { collar: null, head: null, face: null, neck: null, body: null, back: null, feet: null };
 const SHAPES = [...PRESETS.map((b) => [b, {}]),
   ['tabby', { look: { ...DEFAULT_LOOK, fur: 'short', size: 1 } }],
   ['tabby', { look: { ...DEFAULT_LOOK, fur: 'fluffy', size: 1.15 } }],
   ['tabby', { look: { ...DEFAULT_LOOK, fur: 'long', size: 0.85 } }]];
+// PRs: per outfit, the edge shapes (tabby, Digit, Hagrid, the long-fur cat, the last fur variant) plus a seeded sample, so
+// each outfit meets a different mix; WW_TEST_GRID=full (nightly) runs every shape.
+const shapesFor = (id) => grid(SHAPES, { keep: SHAPES.filter(([b, o], i) => ['tabby', 'digit', 'hagrid', 'mainecoon'].includes(b) && !o.look || i === SHAPES.length - 1), sample: 3, seed: 'shapes-' + id });
+const presetsFor = (id) => grid(PRESETS, { keep: ['tabby', 'digit', 'hagrid', 'mainecoon'], sample: 3, seed: 'presets-' + id });
 const IDS = HOLIDAY_WEAR.map((r) => [r.id, r.slot]);
 const pieces = (cat, id) => { const out = []; cat.traverse((o) => { if (isPieceOf(o, id)) out.push(o); }); return out; };
 const cap = (id, slot, simple) => (slot === 'back' && isPack(id) ? (simple ? 600 : 1200)
@@ -84,7 +89,7 @@ describe('holiday outfits: names', () => {
 
 describe('holiday outfits: the gate every outfit passes', () => {
   it.each(IDS)('%s (%s): on every shape it builds, shows, and costs at most 4 meshes and its triangles', (id, slot) => {
-    for (const [breed, opts] of SHAPES) for (const simple of [false, true]) {
+    for (const [breed, opts] of shapesFor(id)) for (const simple of [false, true]) {
       const bare = buildCat(breed, BARE, { ...opts, simple }), worn = buildCat(breed, { ...BARE, [slot]: id }, { ...opts, simple });
       expect(pieces(worn, id).length, `${breed} ${simple}`).toBeGreaterThan(0);
       expect(meshCount(worn) - meshCount(bare), `${breed} ${simple}`).toBeLessThanOrEqual(4);
@@ -92,7 +97,7 @@ describe('holiday outfits: the gate every outfit passes', () => {
     }
   });
   it.each(IDS)('%s (%s): standing, sitting and napping, nothing of it goes into the ground', (id, slot) => {
-    for (const breed of PRESETS) for (const st of ['follow', 'perch', 'requestPet', 'nap']) {
+    for (const breed of presetsFor(id)) for (const st of ['follow', 'perch', 'requestPet', 'nap']) {
       const cat = buildCat(breed, { ...BARE, [slot]: id }); animateCat(cat, st, 1.3, 0, false); cat.updateMatrixWorld(true);
       for (const m of pieces(cat, id)) expect(new THREE.Box3().setFromObject(m, true).min.y, `${breed} ${st}`).toBeGreaterThanOrEqual(-0.01);
     }

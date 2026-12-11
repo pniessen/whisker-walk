@@ -17,9 +17,12 @@ export const COL = Object.freeze({
 });
 const FLOWERS = Object.freeze([0xf0508a, 0xffb02e, 0xf4f0e0, 0xc66cf0]);
 
+/** @typedef {ReturnType<typeof createKit>} Kit */
+/** @typedef {ReturnType<typeof jungleMaterials>} Mats */
+/** @typedef {{ x: number, z: number, s: number, kind?: string, shape?: string, tall?: number }} TreeKind */
 const _c = new THREE.Color();
 const _d = new THREE.Color();
-const clamp01 = (v) => (v < 0 ? 0 : v > 1 ? 1 : v);
+const clamp01 = (/** @type {number} */ v) => (v < 0 ? 0 : v > 1 ? 1 : v);
 
 // A soft round dot (a 32 x 32 data texture, no canvas) so the mist is round and not square.
 /** @type {THREE.DataTexture | null} */ let _dot = null;
@@ -38,7 +41,7 @@ export function dotTexture() {
 }
 
 // ---- the ground ------------------------------------------------------------------------------------------------------------
-function lines(min, max, edge, outer) {
+function lines(/** @type {number} */ min, /** @type {number} */ max, /** @type {number} */ edge, /** @type {number} */ outer) {
   const out = [];
   for (let i = 0; i < outer; i++) out.push(-edge + ((edge + min) * i) / outer);
   for (let v = min; v < max - 1e-6; v += 1.6) out.push(v);
@@ -46,7 +49,7 @@ function lines(min, max, edge, outer) {
   return out;
 }
 
-function groundColour(x, z, out) {
+function groundColour(/** @type {number} */ x, /** @type {number} */ z, /** @type {number[]} */ out) {
   const L = P.JUNGLE_LOOK;
   _c.setHex(L.grass);
   _d.setHex(L.grassShade);
@@ -67,7 +70,7 @@ function groundColour(x, z, out) {
 // J8 ground variety: leaf-litter browns, wet dark loam, sun-dapple yellow-greens and a faint accent wash per zone, all from smooth sines (no random number, so the heights and layout stay put),
 // plus the worn dirt path from the ring to the lodge steps and on to the bridge. Painted last so the river's banks keep their mud.
 const ZONE_WASH = Object.freeze({ ring: 0xd8d27a, lodge: 0xc89a6a, grove: 0xe0b45a, river: 0x6a9ea0, canopy: 0x3a7a62 });
-function groundVariety(x, z, c, d) {
+function groundVariety(/** @type {number} */ x, /** @type {number} */ z, /** @type {import('three').Color} */ c, /** @type {import('three').Color} */ d) {
   const rd = P.riverDist(x, z);
   const bank = clamp01((rd - 2.4) / 3); // 0 in the water's bed, 1 on dry ground
   const litter = clamp01(Math.sin(x * 0.21 + Math.sin(z * 0.17) * 2.4) * Math.sin(z * 0.19 - x * 0.07) * 3.4 - 0.2);
@@ -78,10 +81,10 @@ function groundVariety(x, z, c, d) {
   c.lerp(d.setHex(0xa6c85a), dapple * 0.6 * bank); // sun-dapple, yellow-green
   for (const k of P.ZONES) {
     const f = clamp01(1 - Math.hypot(x - k.x, z - k.z) / (k.r * 1.5));
-    c.lerp(d.setHex(ZONE_WASH[k.id]), f * f * 0.45);
+    c.lerp(d.setHex(ZONE_WASH[/** @type {keyof typeof ZONE_WASH} */ (k.id)]), f * f * 0.45);
   }
   // the path: ring -> lodge steps -> bridge (a smooth distance to two segments)
-  const seg = (ax, az, bx, bz) => {
+  const seg = (/** @type {number} */ ax, /** @type {number} */ az, /** @type {number} */ bx, /** @type {number} */ bz) => {
     const vx = bx - ax; const vz = bz - az;
     const t = clamp01(((x - ax) * vx + (z - az) * vz) / (vx * vx + vz * vz));
     return Math.hypot(x - (ax + vx * t), z - (az + vz * t));
@@ -131,16 +134,16 @@ export function drawGround() {
 }
 
 // ---- the kit: pieces gathered by material, one merged mesh per bucket ------------------------------------------------------------
-export function createKit(prefix) {
+export function createKit(/** @type {string} */ prefix) {
   const buckets = new Map();
   return {
-    put(key, mat, geo, /** @type {{ noCast?: boolean }} */ { noCast = false } = {}) {
+    put(/** @type {string} */ key, /** @type {import('three').Material} */ mat, /** @type {import('three').BufferGeometry} */ geo, /** @type {{ noCast?: boolean }} */ { noCast = false } = {}) {
       const id = key + (noCast ? ':soft' : '');
       let b = buckets.get(id);
       if (!b) buckets.set(id, (b = { key, mat, noCast, geos: [] }));
       b.geos.push(geo);
     },
-    meshes() {
+    meshes(/** @type {((mesh: THREE.Mesh, pieces: THREE.BufferGeometry[]) => void) | undefined} */ mark = undefined) {
       return [...buckets.values()].map((b) => {
         const m = new THREE.Mesh(b.geos.length === 1 ? b.geos[0] : mergeGeometries(b.geos), b.mat);
         m.name = `${prefix}:${b.key}${b.noCast ? 'Soft' : ''}`;
@@ -148,6 +151,7 @@ export function createKit(prefix) {
         m.receiveShadow = true;
         Object.assign(m.userData, { noContactShadow: true, noMerge: true });
         if (b.noCast) m.userData.noCast = true;
+        mark?.(m, b.geos);
         return m;
       });
     },
@@ -162,7 +166,7 @@ export function jungleMaterials() {
 }
 
 // Paint a geometry one colour (non-indexed, with position, normal, uv and colour so any two merge); `jitter` gives each its own tone.
-export function paint(geo, hex, jitter = 0) {
+export function paint(/** @type {import('three').BufferGeometry} */ geo, /** @type {number} */ hex, jitter = 0) {
   const g = geo.index ? geo.toNonIndexed() : geo;
   if (g !== geo) geo.dispose();
   if (!g.attributes.normal) g.computeVertexNormals();
@@ -177,25 +181,25 @@ export function paint(geo, hex, jitter = 0) {
 }
 
 // Place a built piece: turn it `ry` about the vertical at the origin, then stand it at (x, z), dy over the ground there.
-const stand = (geo, x, z, dy = 0, ry = 0) => {
+const stand = (/** @type {import('three').BufferGeometry} */ geo, /** @type {number} */ x, /** @type {number} */ z, dy = 0, ry = 0) => {
   if (ry) geo.rotateY(ry);
   geo.translate(x, P.jungleY(x, z) + dy, z);
   return geo;
 };
-const box = (w, h, d) => new THREE.BoxGeometry(w, h, d);
-const cyl = (rt, rb, h, seg = 6) => new THREE.CylinderGeometry(rt, rb, h, seg, 1);
+const box = (/** @type {number} */ w, /** @type {number} */ h, /** @type {number} */ d) => new THREE.BoxGeometry(w, h, d);
+const cyl = (/** @type {number} */ rt, /** @type {number} */ rb, /** @type {number} */ h, seg = 6) => new THREE.CylinderGeometry(rt, rb, h, seg, 1);
 // A flat pad, n sides, face up at the origin: a ground slab needs no walls and no underside (a closed cylinder costs 4n triangles, a pad n).
-export const pad = (n) => new THREE.CircleGeometry(1, n).rotateX(-Math.PI / 2);
-const ball = (r, ws = 7, hs = 5) => new THREE.SphereGeometry(r, ws, hs);
+export const pad = (/** @type {number} */ n) => new THREE.CircleGeometry(1, n).rotateX(-Math.PI / 2);
+const ball = (/** @type {number} */ r, ws = 7, hs = 5) => new THREE.SphereGeometry(r, ws, hs);
 
 // A gabled prism with its ridge along x: width w (ridge length), depth d (eave to eave), eaves at y 0, ridge at y rise. Faces are wound outward by a reference point inside.
-function gable(w, d, rise) {
-  const v = (x, y, z) => [x, y, z];
+function gable(/** @type {number} */ w, /** @type {number} */ d, /** @type {number} */ rise) {
+  const v = (/** @type {number} */ x, /** @type {number} */ y, /** @type {number} */ z) => [x, y, z];
   const A = v(-w / 2, 0, -d / 2); const B = v(w / 2, 0, -d / 2); const Cc = v(w / 2, 0, d / 2); const D = v(-w / 2, 0, d / 2);
   const R0 = v(-w / 2, rise, 0); const R1 = v(w / 2, rise, 0);
   const ref = [0, rise / 3, 0];
-  const pos = [];
-  const tri = (a, b, c) => {
+  const pos = /** @type {number[]} */ ([]);
+  const tri = (/** @type {number[]} */ a, /** @type {number[]} */ b, /** @type {number[]} */ c) => {
     const ux = b[0] - a[0], uy = b[1] - a[1], uz = b[2] - a[2];
     const wx = c[0] - a[0], wy = c[1] - a[1], wz = c[2] - a[2];
     const nx = uy * wz - uz * wy, ny = uz * wx - ux * wz, nz = ux * wy - uy * wx;
@@ -259,7 +263,7 @@ export function drawWater() {
 }
 
 // ---- the spawn: the stone ring (the gate row marks it `own`) ---------------------------------------------------------------------
-export function drawSpawn(kit, M) {
+export function drawSpawn(/** @type {Kit} */ kit, /** @type {Mats} */ M) {
   const R = P.RING;
   P.RING_STONES.forEach((s, i) => {
     const lean = Math.atan2(R.x - s.x, R.z - s.z); // each leans a little toward the middle
@@ -307,14 +311,14 @@ export function lodgeWallGeos() {
   for (let i = 0; i < 5; i++) out.push([box(0.1, h, 0.06).translate(W.x0 + 1 + i * 2.25, (W.base + W.top) / 2, W.z1 + 0.04), COL.woodDark, 0]); // standing posts on the front wall
   return out;
 }
-const mixHex = (a, b, t) => _c.setHex(a).lerp(_d.setHex(b), t).getHex();
+const mixHex = (/** @type {number} */ a, /** @type {number} */ b, /** @type {number} */ t) => _c.setHex(a).lerp(_d.setHex(b), t).getHex();
 export function lodgeRoofGeos() {
   const R = P.LODGE_ROOF;
   const wd = R.x1 - R.x0;
   const dp = R.z1 - R.z0;
   const cx = (R.x0 + R.x1) / 2;
   const cz = (R.z0 + R.z1) / 2;
-  const out = [];
+  const out = /** @type {[import('three').BufferGeometry, number, number, boolean][]} */ ([]);
   // the soffit: a flat underside closing the roof over the walls and the veranda (so nothing looks up into the sky), and the solid core with its two gable ends
   out.push([box(wd, 0.06, dp).translate(cx, R.base + 0.03, cz), COL.woodDark, 0, true]);
   out.push([gable(wd, dp, R.rise).translate(cx, R.base, cz), COL.thatchDark, 0, false]);
@@ -335,13 +339,13 @@ export function lodgeRoofGeos() {
 }
 
 // ---- the lodge ---------------------------------------------------------------------------------------------------------------------
-export function drawLodge(kit, M) {
+export function drawLodge(/** @type {Kit} */ kit, /** @type {Mats} */ M) {
   const L = P.LODGE;
   const cx = (L.x0 + L.x1) / 2;
   const w = L.x1 - L.x0;
   const top = L.deck; // the deck's top over the ground's zero (the packed terrace is raised by the same)
-  const put = (key, geo, hex, jit = 0, noCast = false) => kit.put(key, key === 'glow' ? M.glow : M.paint, paint(geo, hex, jit), { noCast });
-  const at = (geo, x, y, z) => geo.translate(x, y, z);
+  const put = (/** @type {string} */ key, /** @type {import('three').BufferGeometry} */ geo, /** @type {number} */ hex, jit = 0, noCast = false) => kit.put(key, key === 'glow' ? M.glow : M.paint, paint(geo, hex, jit), { noCast });
+  const at = (/** @type {import('three').BufferGeometry} */ geo, /** @type {number} */ x, /** @type {number} */ y, /** @type {number} */ z) => geo.translate(x, y, z);
   // the deck's boards
   put('paint', at(box(w + 0.4, 0.14, L.z1 - L.z0 + 0.4), cx, top, (L.z0 + L.z1) / 2), COL.wood, 0, true);
   for (let i = 0; i < 7; i++) put('paint', at(box(w + 0.42, 0.02, 0.05), cx, top + 0.075, L.wallZ + 0.7 + i * 0.64), COL.woodDark, 0, true);
@@ -377,7 +381,7 @@ export function drawLodge(kit, M) {
 }
 
 // ---- the river's crossings: a fallen log bridge and a line of stepping stones --------------------------------------------------------
-export function drawCrossings(kit, M) {
+export function drawCrossings(/** @type {Kit} */ kit, /** @type {Mats} */ M) {
   const B = P.LOG_BRIDGE;
   const y = P.jungleY(B.x, B.z) + 0.22;
   kit.put('paint', M.paint, paint(cyl(0.55, 0.62, B.len, 8).rotateX(Math.PI / 2).translate(B.x, y, B.z), COL.trunk));
@@ -389,7 +393,7 @@ export function drawCrossings(kit, M) {
 }
 
 // ---- giant leaves, trees, ferns and mossy stones -------------------------------------------------------------------------------------
-export function drawLeaves(kit, M) {
+export function drawLeaves(/** @type {Kit} */ kit, /** @type {Mats} */ M) {
   P.LEAVES.forEach((l, i) => {
     kit.put('paint', M.paint, paint(stand(noBase(cyl(0.07, 0.1, l.h, 5)), l.x, l.z, l.h / 2), COL.leafDeep));
     const cone = new THREE.ConeGeometry(l.r, 0.7, 10, 1, true).scale(1, 1, 0.8).translate(0, l.h + 0.15, 0);
@@ -399,7 +403,7 @@ export function drawLeaves(kit, M) {
 
 // A tree: a tapered trunk and three rounded lumps of leaves (broad) or a bare trunk with a crown of six drooping fronds (palm). `s` scales it (1 = 7 m).
 const TREE_COL = Object.freeze({ ...COL, dead: 0x8f8574, fungus: 0xe0b878, nut: 0x6a4a2a });
-export function treeParts(k) {
+export function treeParts(/** @type {TreeKind} */ k) {
   if (k.shape) return shapedTreeParts(k, TREE_COL); // round two: the tree's own shape and height (jungletrees.js); the green wall keeps the plain look below
   const parts = [];
   const s = k.s;
@@ -419,10 +423,14 @@ export function treeParts(k) {
   lumps.forEach(([lx, ly, lz, r], i) => parts.push([new THREE.IcosahedronGeometry(r * s, 0).scale(1, 0.75, 1).translate(lx * s, ly, lz * s), i === 0 ? COL.leafLight : i === 1 ? COL.leaf : COL.leafDeep]));
   return parts;
 }
-function putTree(kit, M, k, back) {
-  treeParts(k).forEach(([geo, hex], i) => kit.put(back ? 'treeBack' : 'tree', M.paint, stand(paint(geo, hex, i), k.x, k.z, -0.1, k.x * 5), { noCast: back }));
+function putTree(/** @type {Kit} */ kit, /** @type {Mats} */ M, /** @type {TreeKind} */ k, /** @type {boolean} */ back) {
+  treeParts(k).forEach(([geo, hex], i) => {
+    const piece = stand(paint(geo, hex, i), k.x, k.z, -0.1, k.x * 5);
+    piece.userData.fadeTree = `${k.x},${k.z}`; // (junglefade.js: which tree a trunk or a clump of leaves is)
+    kit.put(back ? 'treeBack' : 'tree', M.paint, piece, { noCast: back });
+  });
 }
-export function drawTrees(kit, M) {
+export function drawTrees(/** @type {Kit} */ kit, /** @type {Mats} */ M) {
   const trees = P.scatterTrees();
   for (const k of trees) putTree(kit, M, k, k.rim);
   trees.filter((k) => !k.rim && k.s > 1.2 && (k.shape === 'broad' || k.shape === 'emergent')).forEach((k, i) => { // a hanging vine under the bigger crowns
@@ -431,7 +439,7 @@ export function drawTrees(kit, M) {
     kit.put('paint', M.paint, paint(stand(ball(0.12, 4, 3).scale(1.6, 0.6, 1), k.x + 0.7 * k.s, k.z + 0.5 * k.s, (k.top ?? 4.6 * k.s) - 2.6 * k.s * 0.3 - len), COL.leafLight, i), { noCast: true });
   });
 }
-export function drawFerns(kit, M) {
+export function drawFerns(/** @type {Kit} */ kit, /** @type {Mats} */ M) {
   P.scatterFerns().forEach((k, i) => {
     for (let b = 0; b < 4; b++) {
       const a = k.yaw + (b / 4) * Math.PI * 2;
@@ -442,8 +450,8 @@ export function drawFerns(kit, M) {
   });
 }
 // pass 12: a stone's faces under the ground are never seen: keep the ones whose middle is at or above the ground (a non-indexed solid)
-const aboveGround = (g) => { const a = g.attributes.position.array; const o = []; for (let i = 0; i < a.length; i += 9) if ((a[i + 1] + a[i + 4] + a[i + 7]) / 3 >= -1e-4) for (let k = 0; k < 9; k++) o.push(a[i + k]); const r = new THREE.BufferGeometry(); r.setAttribute('position', new THREE.Float32BufferAttribute(o, 3)); g.dispose(); return r; };
-export function drawStones(kit, M) {
+const aboveGround = (/** @type {import('three').BufferGeometry} */ g) => { const a = g.attributes.position.array; const o = []; for (let i = 0; i < a.length; i += 9) if ((a[i + 1] + a[i + 4] + a[i + 7]) / 3 >= -1e-4) for (let k = 0; k < 9; k++) o.push(a[i + k]); const r = new THREE.BufferGeometry(); r.setAttribute('position', new THREE.Float32BufferAttribute(o, 3)); g.dispose(); return r; };
+export function drawStones(/** @type {Kit} */ kit, /** @type {Mats} */ M) {
   P.scatterStones().forEach((k, i) => {
     kit.put('paint', M.paint, paint(stand(aboveGround(new THREE.DodecahedronGeometry(k.s, 0).scale(1, 0.75, 1).translate(0, k.s * 0.3, 0)), k.x, k.z, 0, k.yaw), COL.stone, Math.sin(i * 2.7)));
     kit.put('paint', M.paint, paint(stand(ball(k.s * 0.8, 7, 4).scale(1, 0.4, 1).translate(0, k.s * 0.78, 0), k.x, k.z, 0, k.yaw), COL.moss), { noCast: true });

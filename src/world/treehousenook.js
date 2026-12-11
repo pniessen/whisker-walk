@@ -1,3 +1,4 @@
+// BEAUTY PASS 36 (2026-12-10): two small quiet lives in the same art Points: at dusk (not in winter) a BAT flits a looping line high over the clearing, wings up and down (rare); and by day (not in winter) a ROBIN hops about on the clearing's east grass, pecks, and flits away east if she comes close (two slots, four atlas cells; no mesh, caster, triangle, draw call, sound or tune). Reduced motion: none; lite: kept. Nothing here reads a clock.
 // BEAUTY PASS 35 (2026-11-29): ONE small new life in the same art Points: at dusk and by night (not in winter) a warty TOAD sits in the clearing's south-west, its pale throat puffing in and out, and hops west away from her if she comes close (one slot, two atlas cells; no mesh, caster, triangle, draw call, sound or tune). Reduced motion: none; lite: kept. Nothing here reads a clock.
 // BEAUTY PASS 34 (2026-11-29): ONE small new life in the same art Points: on summer and autumn days a GRASSHOPPER sits in the clearing's south-east grass and hops east in short leaps, and hops away faster when she comes close (one slot, two atlas cells; no mesh, caster, triangle, draw call, sound or tune). Reduced motion: none; lite: kept. Nothing here reads a clock.
 // BEAUTY PASS 33 (2026-11-29): ONE small new life in the same art Points: by day (not in winter) a dung BEETLE pushes a big round ball across the clearing's south and halts while she is close (one slot, two atlas cells, one more line on the shared crawl walker; no mesh, caster, triangle, draw call, sound or tune). Reduced motion: none; lite: kept. Nothing here reads a clock.
@@ -66,9 +67,9 @@
 import * as P from './treehouseplan.js';
 import { planProps } from './treehouseprops.js';
 
-const fr = (v) => v - Math.floor(v);
-const sm = (u) => { const t = u < 0 ? 0 : u > 1 ? 1 : u; return t * t * (3 - 2 * t); };
-const hx = (i, k) => fr(Math.sin(i * 127.1 + k * 311.7) * 43758.5453);
+const fr = (/** @type {number} */ v) => v - Math.floor(v);
+const sm = (/** @type {number} */ u) => { const t = u < 0 ? 0 : u > 1 ? 1 : u; return t * t * (3 - 2 * t); };
+const hx = (/** @type {number} */ i, /** @type {number} */ k) => fr(Math.sin(i * 127.1 + k * 311.7) * 43758.5453);
 export const STAR = Object.freeze({ every: 170, last: 9, fall: 4 }); // a night's shooting star: at most one per window of 170 s, 7 s long
 export const LADY = Object.freeze({ every: 150, last: 70 });
 export const MOUSE = Object.freeze({ every: 60, last: 14 });
@@ -79,15 +80,15 @@ export const CHIME = Object.freeze({ x: CROWN.hut.x + 1.0, y: CROWN.y + 2.3, z: 
 export const WOOD = Object.freeze({ x: -0.7, y: P.LEVELS[2] + 0.6, z: P.OAK.z + P.OAK.r + 0.1 }); // pass 5's woodpecker (treehouseliving.js): the chips fly from here
 export const SPIDER = Object.freeze({ every: 120, last: 26, line: 0, p: 0.3 });
 export const GLIDE = Object.freeze({ every: 210, last: 9, dur: 2.4, from: Object.freeze({ x: 0.3, y: P.LEVELS[3] + 2.4, z: P.OAK.z + P.OAK.r + 0.3 }) });
-export const ART = Object.freeze({ slots: 62, cells: 58, glide: 0, butt: 1, hum: 3, cat: 4, hive: 5, bee: 6, jay: 9, letter: 10, hog: 11, jar: 12, jarLit: 14, squirrel: 16, mound: 17, snail: 18, dragon: 19, frog: 20, jarmoth: 21, pinw: 22, chick: 23, dee: 24, tea: 27, leaf: 28, mug: 32, web: 33, keeper: 34, shadow: 35, bush: 36, nest: 37, bird: 38, pair: 40, owlet: 41, balloon: 42, cardinal: 43, flake: 44, ring: 50, rabbit: 56, turtle: 57, ants: 58, beetle: 59, hopper: 60, toad: 61 }); // slots of the art Points: the squirrel, two butterflies, the hummingbird, the caterpillar
+export const ART = Object.freeze({ slots: 64, cells: 62, glide: 0, butt: 1, hum: 3, cat: 4, hive: 5, bee: 6, jay: 9, letter: 10, hog: 11, jar: 12, jarLit: 14, squirrel: 16, mound: 17, snail: 18, dragon: 19, frog: 20, jarmoth: 21, pinw: 22, chick: 23, dee: 24, tea: 27, leaf: 28, mug: 32, web: 33, keeper: 34, shadow: 35, bush: 36, nest: 37, bird: 38, pair: 40, owlet: 41, balloon: 42, cardinal: 43, flake: 44, ring: 50, rabbit: 56, turtle: 57, ants: 58, beetle: 59, hopper: 60, bat: 61, robin: 62, toad: 63 }); // slots of the art Points: the squirrel, two butterflies, the hummingbird, the caterpillar
 export const SHROOM = Object.freeze({ x: -2.6, z: P.ANCHORS.postBox.z - 1.6 }); // by the walk's start, a few steps from the post box, where she is at night
 export const ACORN = Object.freeze({ every: 80, last: 9 });
 export const BLUEBIRD = Object.freeze({ every: 70, last: 20, line: 1 });
 const MOUSE_AT = Object.freeze({ x: P.OAK.x + 1.6, z: P.OAK.z + P.OAK.r * 0.98 }); // a hole between the oak's roots, on its south side
 
 /** the slots the plan wants. Layout in each Points follows `layout`. */
-export function planNook({ n }) {
-  const L = { art: ART.slots, dew: n(6), nStar: 4 + n(6), nWish: n(8), nGust: n(4), nTailM: n(5) }; let s = 0; let m = 0; let g = 0; const at = (c) => { const v = s; s += c; return v; }; const atM = (c) => { const v = m; m += c; return v; }; const atG = (c) => { const v = g; g += c; return v; };
+export function planNook(/** @type {{ n: (k: number) => number }} */ { n }) {
+  const L = /** @type {import('../types/worldparts.js').NookLayout} */ ({ art: ART.slots, dew: n(6), nStar: 4 + n(6), nWish: n(8), nGust: n(4), nTailM: n(5) }); let s = 0; let m = 0; let g = 0; const at = (/** @type {number} */ c) => { const v = s; s += c; return v; }; const atM = (/** @type {number} */ c) => { const v = m; m += c; return v; }; const atG = (/** @type {number} */ c) => { const v = g; g += c; return v; };
   L.iNap = at(5); L.iZ = at(3); L.iTail = at(1); L.iLady = at(3); L.iMouse = at(5); L.iMoth = at(2); L.iCord = at(2); L.iDew = at(L.dew); L.iStar = at(L.nStar); L.iWish = at(L.nWish);
   L.iTubeS = at(6); L.iClap = at(1); L.iRing = at(4); L.iGust = at(L.nGust); L.iChip = at(3); L.iSpiderS = at(8); L.iFeather = at(1); L.iSpore = at(3); L.iStem = at(16); L.iGlideS = at(7); L.iPuff = at(3); L.iBirdS = at(2); L.iMote = at(2); L.iSteam = at(2); L.iMugS = at(2); L.iPolS = at(8); L.iWebS = at(3); L.iKeepS = at(2);
   L.iGlint = atM(1); L.iHead = atM(1); L.iTubeM = atM(3); L.iSpiderM = atM(2); L.iShroom = atM(4); L.iGlideM = atM(2); L.iAcorn = atM(1); L.iBird = atM(2); L.iTailM = atM(L.nTailM); L.iWishM = atM(3);
@@ -97,23 +98,23 @@ export function planNook({ n }) {
 }
 
 /** createNook(h) -> { draw(t, f, gates, cat), out }. h: { S, M, G, put, base: { s, m, g }, L, still, railAt, voice }; f: { dusk, rh }; cat: { x, y, z, ok } */
-export function createNook(h) {
-  const { S, M, G, put, base, L, still, railAt, voice, bridgeAt, A: AR = null, sd = 1 } = h; const live = { x: 0, y: 0, z: 0 };
-  const pS = (i, x, y, z, r, g, b, a = 1) => put(S, base.s + i, x, y, z, r, g, b, Math.max(0, Math.min(1, a)));
-  const pM = (i, x, y, z, r, g, b, a = 1) => put(M, base.m + i, x, y, z, r, g, b, Math.max(0, Math.min(1, a)));
-  const pG = (i, x, y, z, r, g, b, a = 1) => put(G, base.g + i, x, y, z, r, g, b, Math.max(0, Math.min(1, a)));
-  const pA = (i, x, y, z, r, g, b, a, cell, sc = 1) => { put(AR, i, x, y, z, r, g, b, Math.max(0, Math.min(1, a))); AR.cell[i] = cell; AR.scale[i] = sc; };
-  const hideA = (i) => pA(i, 0, -200, 0, 0, 0, 0, 0, 0);
-  const hideS = (i0, c) => { for (let i = 0; i < c; i++) pS(i0 + i, 0, -200, 0, 0, 0, 0, 0); };
-  const out = { toad: 0, hopper: 0, beetle: 0, ants: 0, turtle: 0, nap: 0, mouse: 0, lady: 0, star: 0, dew: 0, chime: 0, moth: 0, wood: 0, butt: 0, hum: 0, worm: 0, bees: 0, jay: 0, hog: 0, jars: 0, dig: 0, snail: 0, dragon: 0, frog: 0, jarmoth: 0, pinw: 0, chick: 0, dees: 0, tea: 0, leaves: 0, mug: 0, web: 0, keeper: 0, hawk: 0, berries: 0, nest: 0, pollen: 0, pair: 0, owlet: 0, balloon: 0, cardinal: 0, flurry: 0, fairy: 0, rabbit: 0, acorn: 0, bird: 0, gust: 0, spider: 0, feather: 0, shroom: 0, glide: 0 };
-  const dist = (cat, x, z) => (cat.ok ? Math.hypot(cat.x - x, cat.z - z) : 99);
+export function createNook(/** @type {import('../types/worldparts.js').NookHandle} */ h) {
+  const { S, M, G, put, base, L, still, railAt, voice, bridgeAt, A: AR0 = null, sd = 1 } = h; const AR = /** @type {import('../types/worldparts.js').NookArt} */ (AR0); const live = { x: 0, y: 0, z: 0 };
+  const pS = (/** @type {number} */ i, /** @type {number} */ x, /** @type {number} */ y, /** @type {number} */ z, /** @type {number} */ r, /** @type {number} */ g, /** @type {number} */ b, a = 1) => put(S, base.s + i, x, y, z, r, g, b, Math.max(0, Math.min(1, a)));
+  const pM = (/** @type {number} */ i, /** @type {number} */ x, /** @type {number} */ y, /** @type {number} */ z, /** @type {number} */ r, /** @type {number} */ g, /** @type {number} */ b, a = 1) => put(M, base.m + i, x, y, z, r, g, b, Math.max(0, Math.min(1, a)));
+  const pG = (/** @type {number} */ i, /** @type {number} */ x, /** @type {number} */ y, /** @type {number} */ z, /** @type {number} */ r, /** @type {number} */ g, /** @type {number} */ b, a = 1) => put(G, base.g + i, x, y, z, r, g, b, Math.max(0, Math.min(1, a)));
+  const pA = (/** @type {number} */ i, /** @type {number} */ x, /** @type {number} */ y, /** @type {number} */ z, /** @type {number} */ r, /** @type {number} */ g, /** @type {number} */ b, /** @type {number} */ a, /** @type {number} */ cell, sc = 1) => { put(AR, i, x, y, z, r, g, b, Math.max(0, Math.min(1, a))); AR.cell[i] = cell; AR.scale[i] = sc; };
+  const hideA = (/** @type {number} */ i) => pA(i, 0, -200, 0, 0, 0, 0, 0, 0);
+  const hideS = (/** @type {number} */ i0, /** @type {number} */ c) => { for (let i = 0; i < c; i++) pS(i0 + i, 0, -200, 0, 0, 0, 0, 0); };
+  const out = { bat: 0, robin: 0, toad: 0, hopper: 0, beetle: 0, ants: 0, turtle: 0, nap: 0, mouse: 0, lady: 0, star: 0, dew: 0, chime: 0, moth: 0, wood: 0, butt: 0, hum: 0, worm: 0, bees: 0, jay: 0, hog: 0, jars: 0, dig: 0, snail: 0, dragon: 0, frog: 0, jarmoth: 0, pinw: 0, chick: 0, dees: 0, tea: 0, leaves: 0, mug: 0, web: 0, keeper: 0, hawk: 0, berries: 0, nest: 0, pollen: 0, pair: 0, owlet: 0, balloon: 0, cardinal: 0, flurry: 0, fairy: 0, rabbit: 0, acorn: 0, bird: 0, gust: 0, spider: 0, feather: 0, shroom: 0, glide: 0 };
+  const dist = (/** @type {import('../types/worldparts.js').NookCat} */ cat, /** @type {number} */ x, /** @type {number} */ z) => (cat.ok ? Math.hypot(cat.x - x, cat.z - z) : 99);
   // pass 22: the shared bones of the rare windows (a window every W.every s, at a seeded start, kept with chance p), the day weight, the fade envelope, the ground height and the glow hide
-  const win = { k: 0, a: 0 }; const gY = (x, z) => (h.ground?.y ? h.ground.y(x, z) : 0); const hideG = (i) => pG(i, 0, -200, 0, 0, 0, 0, 0); const hideM = (i) => pM(i, 0, -200, 0, 0, 0, 0, 0);
-  const inWin = (t, W, o, w, seed, p) => { const k = Math.floor(t / W.every); win.k = k; win.a = t - k * W.every - (o + w * hx(k, seed + 1)); return hx(k, seed) < p && win.a >= 0 && win.a <= W.last; };
-  const dayOf = (f, dw, gw, o) => sm((f.rh.noon + dw * f.rh.dawn + gw * f.rh.gold - o) / 0.35) * (1 - f.rh.night);
-  const env = (a, last, i, o) => sm(a / i) * (1 - sm((a - (last - o)) / o));
+  const win = { k: 0, a: 0 }; const gY = (/** @type {number} */ x, /** @type {number} */ z) => (h.ground?.y ? h.ground.y(x, z) : 0); const hideG = (/** @type {number} */ i) => pG(i, 0, -200, 0, 0, 0, 0, 0); const hideM = (/** @type {number} */ i) => pM(i, 0, -200, 0, 0, 0, 0, 0);
+  const inWin = (/** @type {number} */ t, /** @type {import('../types/worldparts.js').NookWindow} */ W, /** @type {number} */ o, /** @type {number} */ w, /** @type {number} */ seed, /** @type {number} */ p) => { const k = Math.floor(t / W.every); win.k = k; win.a = t - k * W.every - (o + w * hx(k, seed + 1)); return hx(k, seed) < p && win.a >= 0 && win.a <= W.last; };
+  const dayOf = (/** @type {import('../types/worldparts.js').NookFrame} */ f, /** @type {number} */ dw, /** @type {number} */ gw, /** @type {number} */ o) => sm((f.rh.noon + dw * f.rh.dawn + gw * f.rh.gold - o) / 0.35) * (1 - f.rh.night);
+  const env = (/** @type {number} */ a, /** @type {number} */ last, /** @type {number} */ i, /** @type {number} */ o) => sm(a / i) * (1 - sm((a - (last - o)) / o));
   // ---- the napping cat ----
-  function nap(t, f, cat) {
+  function nap(/** @type {number} */ t, /** @type {import('../types/worldparts.js').NookFrame} */ f, /** @type {import('../types/worldparts.js').NookCat} */ cat) {
     const N = NAP; const present = still ? 1 : sm((f.rh.noon + 0.6 * f.rh.gold + 0.5 * f.rh.dawn - 0.15) / 0.3) * (1 - f.rh.night); out.nap = present;
     if (present < 0.02) { hideS(L.iNap, 5); hideS(L.iZ, 3); hideS(L.iTail, 1); hideG(L.iNapG); return; }
     const near = still ? 0 : 1 - sm((dist(cat, N.x, N.z) - 1.2) / 1.2); const br = still ? 0 : Math.sin(t * 1.7) * 0.012;
@@ -126,7 +127,7 @@ export function createNook(h) {
   }
   // ---- the chime on the Crown hut (pass 16: bigger, rings sooner and when she passes, a second note, a ring of sparkles, a warm glow, and a gust of leaves) ----
   let chimeAt = -99; let nextChime = 8; let second = false; let gustK = 0; const GUST = 3.2;
-  function chime(t, f, cat, gate) {
+  function chime(/** @type {number} */ t, /** @type {import('../types/worldparts.js').NookFrame} */ f, /** @type {import('../types/worldparts.js').NookCat} */ cat, /** @type {import('../types/worldparts.js').NookGate} */ gate) {
     const C = CHIME; let swing = 0; const d = dist(cat, C.x, C.z);
     if (!still) {
       const due = t >= nextChime && d < 12; const passing = d < 3.5 && t - chimeAt > 16;
@@ -146,7 +147,7 @@ export function createNook(h) {
       pS(L.iGust + i, C.x - 4.5 + 9 * q, C.y - 1.3 + 0.6 * Math.sin(q * 6 + i * 2) + 0.3 * i * q, C.z + 1.2 + 0.4 * i - 0.2 * i * q, i % 2 ? 0.86 : 0.45, i % 2 ? 0.62 : 0.78, i % 2 ? 0.16 : 0.2, Math.sin(q * Math.PI) * 0.95); } // leaves sweep across the deck on the gust
   }
   // ---- the ladybird ----
-  function lady(t, f, cat, gate) {
+  function lady(/** @type {number} */ t, /** @type {import('../types/worldparts.js').NookFrame} */ f, /** @type {import('../types/worldparts.js').NookCat} */ cat, /** @type {import('../types/worldparts.js').NookGate} */ gate) {
     const i0 = L.iLady; const off = () => { hideS(i0, 3); out.lady = 0; };
     let p; let v;
     if (still) { p = 0.62; v = 1; } else {
@@ -158,7 +159,7 @@ export function createNook(h) {
     pS(i0, live.x, live.y + 0.07 + wob, live.z, 0.9, 0.12, 0.1, v); pS(i0 + 1, live.x, live.y + 0.1 + wob, live.z, 0.1, 0.07, 0.07, v * 0.9); pS(i0 + 2, live.x + 0.06, live.y + 0.07, live.z, 0.1, 0.07, 0.07, v); // the red shell, its dark spot and head
   }
   // ---- the mouse in the oak's roots ----
-  function mouse(t, f, cat) {
+  function mouse(/** @type {number} */ t, /** @type {import('../types/worldparts.js').NookFrame} */ f, /** @type {import('../types/worldparts.js').NookCat} */ cat) {
     const i0 = L.iMouse; const off = () => { hideS(i0, 5); out.mouse = 0; };
     if (still) return off();
     const k = Math.floor(t / MOUSE.every); const a = t - k * MOUSE.every - (6 + 20 * hx(k, 981)); const twilight = Math.max(f.rh.dawn, f.rh.gold);
@@ -170,21 +171,21 @@ export function createNook(h) {
     pS(i0 + 4, x + 0.02, y + 0.2, z + 0.1, 0.95, 0.5, 0.55, peek); // the pink nose
   }
   // ---- the moth ----
-  function moth(t, f) {
-    const i0 = L.iMoth; const W = h.windows?.[2]; if (still || !W) return hideS(i0, 2);
+  function moth(/** @type {number} */ t, /** @type {import('../types/worldparts.js').NookFrame} */ f) {
+    const i0 = L.iMoth; const W = /** @type {{ x: number, y: number, z: number } | undefined} */ (h.windows?.[2]); if (still || !W) return hideS(i0, 2);
     const v = sm((f.rh.night + f.rh.gold * 0.4 - 0.3) / 0.3); out.moth = v; if (v < 0.02) return hideS(i0, 2);
     const a = t * 2.3; const r = 0.5 + 0.12 * Math.sin(t * 0.7); const fl = 0.5 + 0.5 * Math.sin(t * 22);
     pS(i0, W.x + r * Math.cos(a), W.y + 0.3 * Math.sin(a * 1.3), W.z + 0.3 + 0.12 * Math.sin(a), 0.5, 0.42, 0.34, v * (0.6 + 0.35 * fl)); pS(i0 + 1, W.x + r * Math.cos(a) + 0.05, W.y + 0.3 * Math.sin(a * 1.3) + 0.03, W.z + 0.3 + 0.12 * Math.sin(a), 0.55, 0.46, 0.36, v * (0.95 - 0.5 * fl)); // two flickering wings
   }
   // ---- dew glints on the first bridge ----
-  function dew(t, f) {
+  function dew(/** @type {number} */ t, /** @type {import('../types/worldparts.js').NookFrame} */ f) {
     const w = still ? 0.9 : f.rh.dawn * (1 - f.rh.night); out.dew = w;
     for (let i = 0; i < L.dew; i++) { const p = 0.1 + 0.8 * (i + 0.5) / L.dew; railAt(0, p, 0, live); const tw = still ? 0.8 : 0.5 + 0.5 * Math.sin(t * (1.1 + 0.4 * (i % 3)) + i * 2.3);
       pS(L.iDew + i, live.x + 0.25 * (i % 2 ? 1 : -1), live.y + 0.03, live.z, 0.9, 0.97, 1, w * tw * 0.9); }
   }
   // ---- the shooting star (pass 16: a bigger head with two glows, a longer tail, a slower fall, a flash and a wider burst, a three-note shimmer) ----
   let starRang = -1; let starNote = 0; let anchor = /** @type {{ x: number, y: number, z: number } | null} */ (null);
-  function star(t, f, cat, gate) {
+  function star(/** @type {number} */ t, /** @type {import('../types/worldparts.js').NookFrame} */ f, /** @type {import('../types/worldparts.js').NookCat} */ cat, /** @type {import('../types/worldparts.js').NookGate} */ gate) {
     const off = () => { hideS(L.iStar, L.nStar); hideS(L.iWish, L.nWish); hideM(L.iHead); for (let i = 0; i < L.nTailM; i++) hideM(L.iTailM + i); for (let i = 0; i < 3; i++) hideM(L.iWishM + i); hideG(L.iStarG); hideG(L.iStarG2); out.star = 0; };
     if (still) return off();
     const k = Math.floor(t / STAR.every); const a = t - k * STAR.every - (12 + 90 * hx(k, 991)); const clear = f.rh.night > 0.8 && gate.visitor > 0;
@@ -203,7 +204,7 @@ export function createNook(h) {
     while (starNote < 3 && w >= at[starNote] - 0.2 && voice) { voice.chime(notes[starNote], 2.2 - 0.3 * starNote); starNote++; }
   }
   // ---- wood chips from pass 5's woodpecker (pass 17: one bird only; its own knocking is pass 5's) ----
-  function wood(t, f) {
+  function wood(/** @type {number} */ t, /** @type {import('../types/worldparts.js').NookFrame} */ f) {
     const off = () => { hideS(L.iChip, 3); out.wood = 0; };
     if (still) return off();
     const c = fr(t / 9); const day = sm((f.rh.noon + 0.6 * f.rh.dawn + 0.6 * f.rh.gold - 0.3) / 0.4) * (1 - f.rh.night);
@@ -213,7 +214,7 @@ export function createNook(h) {
   }
   // ---- an acorn drops ----
   let acornK = -1; let acornAt = /** @type {{ x: number, y: number, z: number } | null} */ (null); let tokked = -1;
-  function acorn(t, f, cat, gate) {
+  function acorn(/** @type {number} */ t, /** @type {import('../types/worldparts.js').NookFrame} */ f, /** @type {import('../types/worldparts.js').NookCat} */ cat, /** @type {import('../types/worldparts.js').NookGate} */ gate) {
     const i0 = L.iAcorn; const off = () => { hideM(i0); hideS(L.iPuff, 3); out.acorn = 0; acornAt = null; };
     if (still) return off();
     const k = Math.floor(t / ACORN.every); const a = t - k * ACORN.every - (14 + 40 * hx(k, 1011));
@@ -226,7 +227,7 @@ export function createNook(h) {
   }
   // ---- a blue bird hops along the second bridge's rail ----
   let birdFled = -1; let fleeAt = 0; let chirpAt = -99; let drop = /** @type {{ t0: number, x: number, y: number, z: number } | null} */ (null);
-  function bluebird(t, f, cat, gate) {
+  function bluebird(/** @type {number} */ t, /** @type {import('../types/worldparts.js').NookFrame} */ f, /** @type {import('../types/worldparts.js').NookCat} */ cat, /** @type {import('../types/worldparts.js').NookGate} */ gate) {
     const i0 = L.iBird; const off = () => { hideM(i0); hideM(i0 + 1); hideS(L.iBirdS, 2); out.bird = 0; };
     if (still) return off();
     const k = Math.floor(t / BLUEBIRD.every); const a = t - k * BLUEBIRD.every - (5 + 25 * hx(k, 1021)); const day = sm((f.rh.noon + 0.7 * f.rh.dawn + 0.5 * f.rh.gold - 0.3) / 0.4) * (1 - f.rh.night);
@@ -242,7 +243,7 @@ export function createNook(h) {
   }
   // ---- a spider lowers on a silk thread from the first bridge's rail ----
   let spLen = 0; let spT = 0;
-  function spider(t, f, cat, gate) {
+  function spider(/** @type {number} */ t, /** @type {import('../types/worldparts.js').NookFrame} */ f, /** @type {import('../types/worldparts.js').NookCat} */ cat, /** @type {import('../types/worldparts.js').NookGate} */ gate) {
     const off = () => { hideS(L.iSpiderS, 8); hideM(L.iSpiderM); hideM(L.iSpiderM + 1); out.spider = 0; spLen = 0; };
     if (still) return off();
     const k = Math.floor(t / SPIDER.every); const a = t - k * SPIDER.every - (8 + 40 * hx(k, 1041));
@@ -257,7 +258,7 @@ export function createNook(h) {
     pS(L.iSpiderS + 7, live.x, y - 0.01, live.z + 0.03, 0.95, 0.7, 0.3, v * 0.9); // a small gold mark on its back
   }
   // ---- a pale feather drifts down where the blue bird flew off ----
-  function feather(t) {
+  function feather(/** @type {number} */ t) {
     const off = () => { hideS(L.iFeather, 1); out.feather = 0; };
     if (still || !drop) return off();
     const q = (t - drop.t0 - 0.4) / 5; if (q < 0 || q > 1) return off();
@@ -267,7 +268,7 @@ export function createNook(h) {
   // ---- glow mushrooms at the oak's roots, by night ----
   let pinged = -99;
   const CAPS = [[0, 0.0, 0.3, 0.15, 0.85, 0.72], [0.32, 0.12, 0.22, 0.55, 0.35, 0.95], [-0.28, 0.18, 0.26, 0.2, 0.75, 0.9], [0.1, 0.34, 0.18, 0.7, 0.4, 0.9]]; // x, z, height, then the cap's colour: teal and violet
-  function shrooms(t, f, cat) {
+  function shrooms(/** @type {number} */ t, /** @type {import('../types/worldparts.js').NookFrame} */ f, /** @type {import('../types/worldparts.js').NookCat} */ cat) {
     const off = () => { for (let i = 0; i < 4; i++) hideM(L.iShroom + i); hideS(L.iSpore, 3); hideS(L.iStem, 16); hideG(L.iShroomG); out.shroom = 0; };
     const v = still ? 0 : sm((f.rh.night - 0.35) / 0.4); out.shroom = v; if (v < 0.02) return off();
     const gy = gY(SHROOM.x, SHROOM.z); const near = cat.ok && cat.y - gy < 1.5 ? 1 - sm((dist(cat, SHROOM.x, SHROOM.z) - 1.5) / 2.5) : 0;
@@ -281,7 +282,7 @@ export function createNook(h) {
   }
   // ---- rare: a flying squirrel glides from the oak to the first bridge's rail ----
   let glideRang = -1; const gp = { x: 0, y: 0, z: 0 };
-  function glide(t, f, cat, gate) {
+  function glide(/** @type {number} */ t, /** @type {import('../types/worldparts.js').NookFrame} */ f, /** @type {import('../types/worldparts.js').NookCat} */ cat, /** @type {import('../types/worldparts.js').NookGate} */ gate) {
     const off = () => { hideS(L.iGlideS, 7); if (AR) hideA(ART.glide); hideM(L.iGlideM); hideM(L.iGlideM + 1); out.glide = 0; };
     if (still) return off();
     const k = Math.floor(t / GLIDE.every); const a = t - k * GLIDE.every - (15 + 120 * hx(k, 1051)); const tw = sm((f.rh.gold + f.rh.dawn + 0.8 * f.rh.night - 0.3) / 0.3);
@@ -299,7 +300,7 @@ export function createNook(h) {
   }
   // ---- two butterflies drift over the walk's start by day, in spring, summer and (fewer) autumn; they rise if she comes close ----
   const WARM = [1, 1, 0.45, 0]; const BUTT_AT = Object.freeze({ x: SHROOM.x + 2.6, z: SHROOM.z + 0.2 });
-  function butterflies(t, f, cat, gate) {
+  function butterflies(/** @type {number} */ t, /** @type {import('../types/worldparts.js').NookFrame} */ f, /** @type {import('../types/worldparts.js').NookCat} */ cat, /** @type {import('../types/worldparts.js').NookGate} */ gate) {
     const off = () => { if (AR) { hideA(ART.butt); hideA(ART.butt + 1); } out.butt = 0; };
     if (still || !AR) return off();
     const day = dayOf(f, 0.8, 0.7, 0.35) * WARM[sd] * (gate.visitor > 0 ? 1 : 0); out.butt = day; if (day < 0.05) return off();
@@ -313,7 +314,7 @@ export function createNook(h) {
   }
   // ---- a caterpillar inches along the first bridge's rail by day (an arch, then flat) ----
   const WORM = Object.freeze({ every: 160, last: 30, line: 0 });
-  function caterpillar(t, f, cat, gate) {
+  function caterpillar(/** @type {number} */ t, /** @type {import('../types/worldparts.js').NookFrame} */ f, /** @type {import('../types/worldparts.js').NookCat} */ cat, /** @type {import('../types/worldparts.js').NookGate} */ gate) {
     const off = () => { if (AR) hideA(ART.cat); out.worm = 0; };
     if (still || !AR) return off();
     const day = dayOf(f, 0.8, 0.7, 0.35) * (sd === 3 ? 0 : 1);
@@ -323,7 +324,7 @@ export function createNook(h) {
   }
   // ---- rare: a hummingbird hovers at the second bridge's rail for a few seconds by day, and darts away if she is close ----
   const HUM = Object.freeze({ every: 130, last: 13, line: 1, p: 0.62 }); let humFled = -1; let humAt = 0;
-  function hummer(t, f, cat, gate) {
+  function hummer(/** @type {number} */ t, /** @type {import('../types/worldparts.js').NookFrame} */ f, /** @type {import('../types/worldparts.js').NookCat} */ cat, /** @type {import('../types/worldparts.js').NookGate} */ gate) {
     const off = () => { if (AR) hideA(ART.hum); out.hum = 0; };
     if (still || !AR) return off();
     const day = dayOf(f, 0.8, 0.5, 0.3) * (sd === 3 ? 0 : 1);
@@ -336,7 +337,7 @@ export function createNook(h) {
   }
   // ---- a straw hive hangs from the oak, and three bees circle it by day in the warm seasons ----
   const HIVE = Object.freeze({ x: P.OAK.x + 1.7, y: P.LEVELS[2] + 1.9, z: P.OAK.z + Math.sqrt(P.OAK.r * P.OAK.r - 1.7 * 1.7) + 0.3 }); const BEES = [1, 1, 0.6, 0];
-  function hive(t, f, cat, gate) {
+  function hive(/** @type {number} */ t, /** @type {import('../types/worldparts.js').NookFrame} */ f, /** @type {import('../types/worldparts.js').NookCat} */ cat, /** @type {import('../types/worldparts.js').NookGate} */ gate) {
     const off = () => { if (AR) { hideA(ART.hive); for (let i = 0; i < 3; i++) hideA(ART.bee + i); } out.bees = 0; };
     if (still || !AR || gate.visitor <= 0) return off();
     const sh = 1 - 0.45 * f.rh.night; pA(ART.hive, HIVE.x, HIVE.y + 0.04 * Math.sin(t * 0.5), HIVE.z, sh, sh, sh, 1, 6);
@@ -350,7 +351,7 @@ export function createNook(h) {
   }
   // ---- rare, by day: a jay brings a letter to the post box (it peeps once, drops the letter into the slot and flies away) ----
   const JAY = Object.freeze({ every: 170, last: 17 }); const POSTY = planProps().post.y; let jayPeeped = -1;
-  function jay(t, f, cat, gate) {
+  function jay(/** @type {number} */ t, /** @type {import('../types/worldparts.js').NookFrame} */ f, /** @type {import('../types/worldparts.js').NookCat} */ cat, /** @type {import('../types/worldparts.js').NookGate} */ gate) {
     const off = () => { if (AR) { hideA(ART.jay); hideA(ART.letter); } out.jay = 0; };
     if (still || !AR) return off();
     const day = dayOf(f, 0.8, 0.7, 0.35);
@@ -367,7 +368,7 @@ export function createNook(h) {
   }
   // ---- rare, at dawn, dusk and night: a hedgehog trundles across the walk's start and rolls into a ball when she is near ----
   const HOG = Object.freeze({ every: 200, last: 34 }); let hogK = -1; let hogP = 0; let hogT = 0;
-  function hedgehog(t, f, cat, gate) {
+  function hedgehog(/** @type {number} */ t, /** @type {import('../types/worldparts.js').NookFrame} */ f, /** @type {import('../types/worldparts.js').NookCat} */ cat, /** @type {import('../types/worldparts.js').NookGate} */ gate) {
     const off = () => { if (AR) hideA(ART.hog); out.hog = 0; };
     if (still || !AR) return off();
     const tw = sm((f.rh.gold + f.rh.dawn + 0.9 * f.rh.night - 0.3) / 0.3) * (sd === 3 ? 0 : 1);
@@ -380,7 +381,7 @@ export function createNook(h) {
   }
   // ---- two firefly jars hang from the first bridge's rail: dim by day, a lit copy fades in over each from gold hour to night ----
   const JARS = Object.freeze([0.3, 0.7]);
-  function jars(t, f, cat, gate) {
+  function jars(/** @type {number} */ t, /** @type {import('../types/worldparts.js').NookFrame} */ f, /** @type {import('../types/worldparts.js').NookCat} */ cat, /** @type {import('../types/worldparts.js').NookGate} */ gate) {
     const off = () => { if (AR) for (let i = 0; i < 2; i++) { hideA(ART.jar + i); hideA(ART.jarLit + i); hideG(L.iJarG + 2 * i); hideG(L.iJarG + 2 * i + 1); } out.jars = 0; };
     if (still || !AR || gate.visitor <= 0) return off();
     const lit = sm((0.8 * f.rh.gold + f.rh.night + 0.4 * f.rh.dawn - 0.25) / 0.3); out.jars = lit; const sh = 1 - 0.4 * f.rh.night;
@@ -394,7 +395,7 @@ export function createNook(h) {
   }
   // ---- rare, by day: a squirrel buries an acorn by the mushrooms; a small mound is left ----
   const BURY = Object.freeze({ every: 150, last: 24 }); let buryK = -1; let buryScare = -1; let buryChirp = -1;
-  function bury(t, f, cat, gate) {
+  function bury(/** @type {number} */ t, /** @type {import('../types/worldparts.js').NookFrame} */ f, /** @type {import('../types/worldparts.js').NookCat} */ cat, /** @type {import('../types/worldparts.js').NookGate} */ gate) {
     const off = () => { if (AR) { hideA(ART.squirrel); hideA(ART.mound); } out.dig = 0; };
     if (still || !AR) return off();
     const day = dayOf(f, 0.8, 0.7, 0.35) * (sd === 3 ? 0 : 1);
@@ -404,7 +405,7 @@ export function createNook(h) {
     if (buryScare < 0 && a < 12 && cat.ok && cat.y - gy < 2 && dist(cat, ax, az) < 1.6) buryScare = a; // a close cat sends it off early
     const scared = buryScare >= 0; const dug = a >= 9 && !(scared && buryScare < 9);
     let x = ax; let y = gy + 0.5; let cell = 14; let vis = 1;
-    const run = (u) => { x = ax - 4.5 * u * u; y = gy + 0.5 + 0.1 * Math.abs(Math.sin(u * 20)); cell = 15; };
+    const run = (/** @type {number} */ u) => { x = ax - 4.5 * u * u; y = gy + 0.5 + 0.1 * Math.abs(Math.sin(u * 20)); cell = 15; };
     if (scared) { const r = a - buryScare; run(Math.min(1, r / 1.6)); vis = 1 - sm((r - 0.9) / 0.7); }
     else if (a < 2.2) { const u = a / 2.2; x = ax + 2.8 * (1 - u); y = gy + 0.5 + 0.12 * Math.abs(Math.sin(u * 14)); cell = 15; }
     else if (a < 4.6) { y = gy + 0.62; if (buryChirp !== k) { buryChirp = k; if (voice) voice.squirrel?.(k + 60); } }
@@ -416,7 +417,7 @@ export function createNook(h) {
   }
   // ---- at dawn and gold hour (not in winter): a snail inches along the second bridge's rail ----
   const SNAIL = Object.freeze({ every: 240, last: 40, line: 1 });
-  function snail(t, f, cat, gate) {
+  function snail(/** @type {number} */ t, /** @type {import('../types/worldparts.js').NookFrame} */ f, /** @type {import('../types/worldparts.js').NookCat} */ cat, /** @type {import('../types/worldparts.js').NookGate} */ gate) {
     const off = () => { if (AR) hideA(ART.snail); out.snail = 0; };
     if (still || !AR) return off();
     const tw = sm((f.rh.dawn + f.rh.gold - 0.25) / 0.3) * (sd === 3 ? 0 : 1);
@@ -427,8 +428,8 @@ export function createNook(h) {
   }
   // ---- by day in the warm seasons: a dragonfly darts between hover spots over the first bridge's rail ----
   const FLY = Object.freeze({ every: 170, last: 34, step: 1.7 }); const fa = { x: 0, y: 0, z: 0 }; const fb = { x: 0, y: 0, z: 0 };
-  const flySpot = (s, o) => { railAt(0, 0.22 + 0.56 * hx(s, 1122), 0.5 * (hx(s, 1123) - 0.5), o); o.y += 0.3 + 0.6 * hx(s, 1124); };
-  function dragon(t, f, cat, gate) {
+  const flySpot = (/** @type {number} */ s, /** @type {{ x: number, y: number, z: number }} */ o) => { railAt(0, 0.22 + 0.56 * hx(s, 1122), 0.5 * (hx(s, 1123) - 0.5), o); o.y += 0.3 + 0.6 * hx(s, 1124); };
+  function dragon(/** @type {number} */ t, /** @type {import('../types/worldparts.js').NookFrame} */ f, /** @type {import('../types/worldparts.js').NookCat} */ cat, /** @type {import('../types/worldparts.js').NookGate} */ gate) {
     const off = () => { if (AR) hideA(ART.dragon); out.dragon = 0; };
     if (still || !AR) return off();
     const day = dayOf(f, 0.6, 0.6, 0.35) * (sd === 3 ? 0 : 1);
@@ -442,7 +443,7 @@ export function createNook(h) {
   }
   // ---- at gold hour and dawn (not in winter): a tree frog sits on the first bridge's rail, its throat swelling; it hops off if she comes close ----
   const FROG = Object.freeze({ every: 210, last: 38 }); let frogK = -1; let frogScare = -1;
-  function frog(t, f, cat, gate) {
+  function frog(/** @type {number} */ t, /** @type {import('../types/worldparts.js').NookFrame} */ f, /** @type {import('../types/worldparts.js').NookCat} */ cat, /** @type {import('../types/worldparts.js').NookGate} */ gate) {
     const off = () => { if (AR) hideA(ART.frog); out.frog = 0; };
     if (still || !AR) return off();
     const tw = sm((f.rh.gold + 0.6 * f.rh.dawn - 0.2) / 0.3) * (sd === 3 ? 0 : 1);
@@ -456,7 +457,7 @@ export function createNook(h) {
   }
   // ---- pass 22: while the jars are lit, a pale moth circles the first one now and then ----
   const JMOTH = Object.freeze({ every: 120, last: 40 });
-  function jarMoth(t, f, cat, gate) {
+  function jarMoth(/** @type {number} */ t, /** @type {import('../types/worldparts.js').NookFrame} */ f, /** @type {import('../types/worldparts.js').NookCat} */ cat, /** @type {import('../types/worldparts.js').NookGate} */ gate) {
     const off = () => { if (AR) hideA(ART.jarmoth); out.jarmoth = 0; };
     if (still || !AR || out.jars < 0.5 || gate.visitor <= 0 || !inWin(t, JMOTH, 6, 60, 1140, 0.7)) return off();
     const a = win.a; const v = env(a, JMOTH.last, 2, 3) * out.jars; out.jarmoth = v; if (v < 0.02) return off();
@@ -465,7 +466,7 @@ export function createNook(h) {
   }
   // ---- pass 23: a child's pinwheel on a stake by the post box turns in the wind (two cells a half-step apart; faster on a gust or when she comes close) ----
   const PIN = Object.freeze({ x: P.ANCHORS.postBox.x - 1.5, z: P.ANCHORS.postBox.z + 0.4 }); let pinA = 0; let pinT = -1;
-  function pinwheel(t, f, cat, gate) {
+  function pinwheel(/** @type {number} */ t, /** @type {import('../types/worldparts.js').NookFrame} */ f, /** @type {import('../types/worldparts.js').NookCat} */ cat, /** @type {import('../types/worldparts.js').NookGate} */ gate) {
     const off = () => { if (AR) hideA(ART.pinw); out.pinw = 0; pinT = -1; };
     if (still || !AR || gate.visitor <= 0) return off();
     const day = dayOf(f, 0.8, 0.8, 0.25); out.pinw = day; if (day < 0.05) return off();
@@ -475,7 +476,7 @@ export function createNook(h) {
   }
   // ---- pass 23: a woodpecker chick looks out of a hole in the oak after each tap of the parent's, beak wide, and ducks back (peeps once, if the walk has a bird voice) ----
   let chickK = -1; let peepAt = -99;
-  function chick(t, f, cat, gate) {
+  function chick(/** @type {number} */ t, /** @type {import('../types/worldparts.js').NookFrame} */ f, /** @type {import('../types/worldparts.js').NookCat} */ cat, /** @type {import('../types/worldparts.js').NookGate} */ gate) {
     const off = () => { if (AR) hideA(ART.chick); out.chick = 0; };
     if (still || !AR || gate.visitor <= 0) return off();
     const day = dayOf(f, 0.6, 0.6, 0.3); const c = fr(t / 9); if (day < 0.2 || c < 0.2 || c > 0.64) return off();
@@ -486,7 +487,7 @@ export function createNook(h) {
   }
   // ---- pass 24: a flock of chickadees flits in to the second bridge's rail, hops, and goes (all at once if she comes close; one call from the walk's bird voice) ----
   const DEES = Object.freeze({ every: 140, last: 26, line: 1 }); const DEE_P = [0.62, 0.74, 0.86]; let deeK = -1; let deeScare = -1; let deeCall = -99; const dp = { x: 0, y: 0, z: 0 };
-  function chickadees(t, f, cat, gate) {
+  function chickadees(/** @type {number} */ t, /** @type {import('../types/worldparts.js').NookFrame} */ f, /** @type {import('../types/worldparts.js').NookCat} */ cat, /** @type {import('../types/worldparts.js').NookGate} */ gate) {
     const off = () => { if (AR) for (let i = 0; i < 3; i++) hideA(ART.dee + i); out.dees = 0; };
     if (still || !AR) return off();
     const day = dayOf(f, 0.7, 0.7, 0.3);
@@ -506,7 +507,7 @@ export function createNook(h) {
   }
   // ---- pass 24: rare, at dawn and dusk (not in winter): two mice take acorn-cap tea at a stump among the oak's roots; two wisps of steam rise, and they scurry out of sight if she comes near ----
   const TEAM = Object.freeze({ every: 190, last: 30 }); const TEA_AT = Object.freeze({ x: P.OAK.x - 2.0, z: P.OAK.z + Math.sqrt(P.OAK.r * P.OAK.r - 4) + 0.5 });
-  function teaParty(t, f, cat, gate) {
+  function teaParty(/** @type {number} */ t, /** @type {import('../types/worldparts.js').NookFrame} */ f, /** @type {import('../types/worldparts.js').NookCat} */ cat, /** @type {import('../types/worldparts.js').NookGate} */ gate) {
     const off = () => { if (AR) hideA(ART.tea); hideS(L.iSteam, 2); out.tea = 0; };
     if (still || !AR) return off();
     const tw = sm((f.rh.dawn + f.rh.gold - 0.25) / 0.3) * (sd === 3 ? 0 : 1);
@@ -517,7 +518,7 @@ export function createNook(h) {
   }
   // ---- pass 24: in autumn, four leaves drift down over the walk's start (rocking from face to edge; each lands, fades, and starts again elsewhere) ----
   const LEAVES = [[0.92, 0.45, 0.15], [0.86, 0.24, 0.12], [0.95, 0.74, 0.22], [0.8, 0.5, 0.16]];
-  function leaves(t, f, cat, gate) {
+  function leaves(/** @type {number} */ t, /** @type {import('../types/worldparts.js').NookFrame} */ f, /** @type {import('../types/worldparts.js').NookCat} */ cat, /** @type {import('../types/worldparts.js').NookGate} */ gate) {
     const off = () => { if (AR) for (let i = 0; i < 4; i++) hideA(ART.leaf + i); out.leaves = 0; };
     if (still || !AR || sd !== 2 || gate.visitor <= 0) return off();
     const w = 1 - f.rh.night; out.leaves = w; if (w < 0.1) return off();
@@ -531,7 +532,7 @@ export function createNook(h) {
   }
   // ---- pass 25: in winter, now and then, a mug of cocoa on the Crown hut's ledge (two marshmallows, two wisps of steam), dimmer at night ----
   const MUGW = Object.freeze({ every: 130, last: 42 }); const MUG_AT = Object.freeze({ x: CROWN.hut.x - 0.9, y: CROWN.y + 1.55, z: CROWN.hut.z + CROWN.hut.r + 0.06 });
-  function cocoa(t, f, cat, gate) {
+  function cocoa(/** @type {number} */ t, /** @type {import('../types/worldparts.js').NookFrame} */ f, /** @type {import('../types/worldparts.js').NookCat} */ cat, /** @type {import('../types/worldparts.js').NookGate} */ gate) {
     const off = () => { if (AR) hideA(ART.mug); hideS(L.iMugS, 2); out.mug = 0; };
     if (still || !AR || sd !== 3 || gate.visitor <= 0 || !inWin(t, MUGW, 6, 60, 1210, 0.6)) return off();
     const v = env(win.a, MUGW.last, 3, 4); out.mug = v; if (v < 0.02) return off();
@@ -540,7 +541,7 @@ export function createNook(h) {
   }
   // ---- pass 25: at dawn a dewy spiderweb hangs by the post box's post; its beads glitter in turn, and the dew dries off as the day comes ----
   const WEBP = [[-0.2, 0.1], [0.12, -0.2], [-0.05, -0.3]];
-  function web(t, f, gate) {
+  function web(/** @type {number} */ t, /** @type {import('../types/worldparts.js').NookFrame} */ f, /** @type {import('../types/worldparts.js').NookGate} */ gate) {
     const off = () => { if (AR) hideA(ART.web); hideS(L.iWebS, 3); out.web = 0; };
     if (still || !AR || gate.visitor <= 0) return off();
     const w = sm((f.rh.dawn - 0.2) / 0.3) * (1 - f.rh.night); out.web = w; if (w < 0.05) return off();
@@ -549,7 +550,7 @@ export function createNook(h) {
   }
   // ---- pass 25: rare, on dark nights, a firefly keeper walks across the first bridge with a lantern and two fireflies; they pass without a word ----
   const KEEP = Object.freeze({ every: 170, last: 38 });
-  function keeper(t, f, gate) {
+  function keeper(/** @type {number} */ t, /** @type {import('../types/worldparts.js').NookFrame} */ f, /** @type {import('../types/worldparts.js').NookGate} */ gate) {
     const off = () => { if (AR) hideA(ART.keeper); hideS(L.iKeepS, 2); hideG(L.iKeepG); hideG(L.iKeepG + 1); hideG(L.iKeepG + 2); out.keeper = 0; };
     if (still || !AR || gate.visitor <= 0) return off();
     const dark = sm((f.rh.night - 0.4) / 0.3); if (dark < 0.05 || !inWin(t, KEEP, 8, 90, 1230, 0.55)) return off();
@@ -562,7 +563,7 @@ export function createNook(h) {
   }
   // ---- pass 26: a hawk's shadow glides over the clearing by day; summer and autumn berries ripen on a bush by the start; in spring a bluebird pair builds a nest in the oak's fork and a cloud of pollen drifts ----
   const HAWKW = Object.freeze({ every: 190, last: 10 }); const BUSH = Object.freeze({ x: 6.4, z: 21.2 }); const NESTW = Object.freeze({ every: 150, last: 70 }); const POLW = Object.freeze({ every: 110, last: 34 });
-  function hawk(t, f, gate) {
+  function hawk(/** @type {number} */ t, /** @type {import('../types/worldparts.js').NookFrame} */ f, /** @type {import('../types/worldparts.js').NookGate} */ gate) {
     const off = () => { if (AR) hideA(ART.shadow); out.hawk = 0; };
     if (still || !AR || gate.visitor <= 0) return off();
     const day = dayOf(f, 0.2, 0.4, 0.3); if (day < 0.1 || !inWin(t, HAWKW, 10, 120, 1250, 0.45)) return off();
@@ -570,11 +571,11 @@ export function createNook(h) {
     const dir = k % 2 ? -1 : 1; const x = dir * (-14 + 28 * u); const z = 22 + 3 * hx(k, 1251) + 1.5 * Math.sin(u * 4);
     pA(ART.shadow, x, gY(x, z) + 0.3, z, 0.1, 0.1, 0.14, v, 32, 2.3 + 0.1 * Math.sin(t * 2.2));
   }
-  function berries(t, f, gate) {
+  function berries(/** @type {number} */ t, /** @type {import('../types/worldparts.js').NookFrame} */ f, /** @type {import('../types/worldparts.js').NookGate} */ gate) {
     if (still || !AR || gate.visitor <= 0 || (sd !== 1 && sd !== 2)) { if (AR) hideA(ART.bush); out.berries = 0; return; }
     const sh = 1 - 0.4 * f.rh.night; out.berries = 1; pA(ART.bush, BUSH.x, gY(BUSH.x, BUSH.z) + 0.52, BUSH.z, sh, sh, sh, 1, sd === 1 ? 33 : 34, 1.3);
   }
-  function nestPair(t, f, cat, gate) {
+  function nestPair(/** @type {number} */ t, /** @type {import('../types/worldparts.js').NookFrame} */ f, /** @type {import('../types/worldparts.js').NookCat} */ cat, /** @type {import('../types/worldparts.js').NookGate} */ gate) {
     const off = () => { if (AR) { hideA(ART.nest); hideA(ART.bird); hideA(ART.bird + 1); } out.nest = 0; };
     if (still || !AR || gate.visitor <= 0 || sd !== 0) return off();
     const day = dayOf(f, 0.6, 0.5, 0.3); if (day < 0.1 || !inWin(t, NESTW, 8, 70, 1260, 0.7)) return off();
@@ -588,7 +589,7 @@ export function createNook(h) {
       pA(ART.bird + i, bx, by, bz, sh, sh, sh, bv, 36, 0.85);
     }
   }
-  function pollen(t, f, gate) {
+  function pollen(/** @type {number} */ t, /** @type {import('../types/worldparts.js').NookFrame} */ f, /** @type {import('../types/worldparts.js').NookGate} */ gate) {
     const off = () => { hideS(L.iPolS, 8); hideG(L.iPolG); out.pollen = 0; };
     if (still || sd !== 0 || gate.visitor <= 0) return off();
     const day = dayOf(f, 0.5, 0.4, 0.2); if (day < 0.1 || !inWin(t, POLW, 6, 50, 1270, 0.6)) return off();
@@ -598,7 +599,7 @@ export function createNook(h) {
   }
   // ---- pass 27: by day in the warm seasons a TANDEM PAIR of dragonflies (one joined heart) loops over the clearing; on rare dusk and night walks in spring and summer an OWLET on the oak flaps, hops down to the ground, stands a while and flaps back up ----
   const PAIRW = Object.freeze({ every: 230, last: 26 }); const OWLW = Object.freeze({ every: 260, last: 40 }); let owlK = -1; let owlScare = -1;
-  function tandem(t, f, gate) {
+  function tandem(/** @type {number} */ t, /** @type {import('../types/worldparts.js').NookFrame} */ f, /** @type {import('../types/worldparts.js').NookGate} */ gate) {
     const off = () => { if (AR) hideA(ART.pair); out.pair = 0; };
     if (still || !AR || gate.visitor <= 0 || sd === 3 || sd === 0) return off();
     const day = dayOf(f, 0.3, 0.5, 0.35); if (day < 0.1 || !inWin(t, PAIRW, 9, 100, 1280, 0.55)) return off();
@@ -606,7 +607,7 @@ export function createNook(h) {
     const u = a * 0.42; const x = -3.5 + 3.2 * Math.sin(u) + 0.6 * Math.sin(u * 2.3); const z = 19.5 + 2.0 * Math.sin(u * 2) + 0.5 * Math.cos(u * 1.7); const y = gY(x, z) + 1.7 + 0.25 * Math.sin(u * 3) + 0.03 * Math.sin(t * 29); const sh = 1 - 0.2 * f.rh.night;
     pA(ART.pair, x, y, z, sh, sh, sh, v, 37, 1.25);
   }
-  function owlet(t, f, cat, gate) {
+  function owlet(/** @type {number} */ t, /** @type {import('../types/worldparts.js').NookFrame} */ f, /** @type {import('../types/worldparts.js').NookCat} */ cat, /** @type {import('../types/worldparts.js').NookGate} */ gate) {
     const off = () => { if (AR) hideA(ART.owlet); out.owlet = 0; };
     if (still || !AR || gate.visitor <= 0 || sd === 2 || sd === 3) return off();
     const dusk = sm((f.rh.gold + f.rh.night - 0.45) / 0.3); if (dusk < 0.1 || !inWin(t, OWLW, 12, 110, 1290, 0.45)) return off();
@@ -623,7 +624,7 @@ export function createNook(h) {
   }
   // ---- pass 28: by day a far hot-air balloon drifts across the sky, its burner flickering; on winter days a cardinal lands on the first bridge's rail, tilts its head, sings once and flies off (at once if she comes close) ----
   const BALW = Object.freeze({ every: 320, last: 80 }); const CARW = Object.freeze({ every: 150, last: 22, line: 0, p: 0.62 }); let carK = -1; let carScare = -1; let carCall = -99; const cp = { x: 0, y: 0, z: 0 };
-  function balloon(t, f, gate) {
+  function balloon(/** @type {number} */ t, /** @type {import('../types/worldparts.js').NookFrame} */ f, /** @type {import('../types/worldparts.js').NookGate} */ gate) {
     const off = () => { if (AR) hideA(ART.balloon); out.balloon = 0; };
     if (still || !AR || gate.visitor <= 0) return off();
     const day = dayOf(f, 0.3, 0.5, 0.4); if (day < 0.1 || !inWin(t, BALW, 20, 120, 1300, 0.5)) return off();
@@ -631,7 +632,7 @@ export function createNook(h) {
     const q = a / BALW.last; const x = -60 + 120 * q; const z = -42 - 5 * Math.sin(q * 3); const y = P.LEVELS[4] + 16 + 1.2 * Math.sin(a * 0.35); const fl = 0.93 + 0.07 * Math.sin(a * 11) * Math.sin(a * 4.3); const sh = (1 - 0.15 * f.rh.night) * fl;
     pA(ART.balloon, x, y, z, sh, sh, sh, v * 0.95, 40, 14);
   }
-  function cardinal(t, f, cat, gate) {
+  function cardinal(/** @type {number} */ t, /** @type {import('../types/worldparts.js').NookFrame} */ f, /** @type {import('../types/worldparts.js').NookCat} */ cat, /** @type {import('../types/worldparts.js').NookGate} */ gate) {
     const off = () => { if (AR) hideA(ART.cardinal); out.cardinal = 0; };
     if (still || !AR || gate.visitor <= 0 || sd !== 3) { carK = -1; return off(); }
     const day = dayOf(f, 0.7, 0.7, 0.3); if (day < 0.1 || !inWin(t, CARW, 10, 90, 1310, 0.6)) { carK = -1; return off(); }
@@ -645,7 +646,7 @@ export function createNook(h) {
   }
   // ---- pass 29: in winter by day a rare flurry of six flakes swirls down over the clearing; on rare nights a ring of glowing toadstools by the start pulses round when she steps inside ----
   const FLUW = Object.freeze({ every: 240, last: 28 }); const RINGW = Object.freeze({ every: 200, last: 70 }); const RING = Object.freeze({ x: SHROOM.x + 4.5, z: SHROOM.z + 2.5, r: 1.15 });
-  function flurry(t, f, gate) {
+  function flurry(/** @type {number} */ t, /** @type {import('../types/worldparts.js').NookFrame} */ f, /** @type {import('../types/worldparts.js').NookGate} */ gate) {
     const off = () => { if (AR) for (let j = 0; j < 6; j++) hideA(ART.flake + j); out.flurry = 0; };
     if (still || !AR || gate.visitor <= 0 || sd !== 3) return off();
     const day = dayOf(f, 0.7, 0.7, 0.3); if (day < 0.1 || !inWin(t, FLUW, 14, 100, 1330, 0.55)) return off();
@@ -655,7 +656,7 @@ export function createNook(h) {
       pA(ART.flake + j, x, gY(x, z) + 0.25 + 5.5 * (1 - q), z, 1, 1, 1, v * sm(q / 0.08) * (1 - sm((q - 0.88) / 0.12)), 43, 0.5 + 0.25 * hx(k * 7 + j, 1333));
     }
   }
-  function fairy(t, f, cat, gate) {
+  function fairy(/** @type {number} */ t, /** @type {import('../types/worldparts.js').NookFrame} */ f, /** @type {import('../types/worldparts.js').NookCat} */ cat, /** @type {import('../types/worldparts.js').NookGate} */ gate) {
     const off = () => { if (AR) for (let j = 0; j < 6; j++) hideA(ART.ring + j); out.fairy = 0; };
     if (still || !AR || gate.visitor <= 0) return off();
     const nt = sm((f.rh.night - 0.3) / 0.4); if (nt < 0.05 || !inWin(t, RINGW, 8, 90, 1340, 0.6)) return off();
@@ -668,7 +669,7 @@ export function createNook(h) {
   }
   // ---- pass 30: at dawn and dusk (not in winter) a wild rabbit hops into the clearing, sits up, nibbles, and bounds away (at once if she comes close) ----
   const RABW = Object.freeze({ every: 200, last: 34 }); const RAB = Object.freeze({ x: -5.2, z: 21.5, fromX: -13 }); let rabK = -1; let rabScare = -1;
-  function rabbit(t, f, cat, gate) {
+  function rabbit(/** @type {number} */ t, /** @type {import('../types/worldparts.js').NookFrame} */ f, /** @type {import('../types/worldparts.js').NookCat} */ cat, /** @type {import('../types/worldparts.js').NookGate} */ gate) {
     const off = () => { if (AR) hideA(ART.rabbit); out.rabbit = 0; };
     if (still || !AR || gate.visitor <= 0 || sd === 3) return off();
     const dd = sm((f.rh.dawn + f.rh.gold - 0.4) / 0.3) * (1 - f.rh.night); if (dd < 0.1 || !inWin(t, RABW, 10, 100, 1350, 0.5)) return off();
@@ -681,8 +682,8 @@ export function createNook(h) {
     pA(ART.rabbit, x, gY(x, z) + 0.46 + 0.42 * bound, z, sh, sh, sh, v, mv ? (bound > 0.12 ? 47 : 45) : nib ? 46 : 45, 1.3);
   }
   // ---- passes 31 and 32 (one shared walker): by day (not in winter) a little box turtle plods across the clearing's south-west, and a file of three ants carries leaf-pieces across its south-east; each stops (the turtle tucks in) while she is close ----
-  const crawl = (id, W, seed, R, spd, nr, dy, bob, sc, cell) => { const S = { k: -1, p: 0, t: 0 };
-    return (t, f, cat, gate) => {
+  const crawl = (/** @type {keyof typeof ART & keyof typeof out} */ id, /** @type {import('../types/worldparts.js').NookWindow} */ W, /** @type {number} */ seed, /** @type {{ x0: number, x1: number, z: number }} */ R, /** @type {number} */ spd, /** @type {number} */ nr, /** @type {number} */ dy, /** @type {number} */ bob, /** @type {number} */ sc, /** @type {(a: number, halt: boolean) => number} */ cell) => { const S = { k: -1, p: 0, t: 0 };
+    return (/** @type {number} */ t, /** @type {import('../types/worldparts.js').NookFrame} */ f, /** @type {import('../types/worldparts.js').NookCat} */ cat, /** @type {import('../types/worldparts.js').NookGate} */ gate) => {
       const off = () => { if (AR) hideA(ART[id]); out[id] = 0; };
       if (still || !AR || gate.visitor <= 0 || sd === 3) return off();
       const dd = dayOf(f, 0.5, 0.5, 0.35); if (dd < 0.1 || !inWin(t, W, 6, 60, seed, 0.5)) return off();
@@ -691,12 +692,12 @@ export function createNook(h) {
       const x = R.x0 + (R.x1 - R.x0) * S.p; const halt = dist(cat, x, R.z) < nr; if (!halt) S.p = Math.min(1, S.p + dt / spd);
       pA(ART[id], x, gY(x, R.z) + dy + (halt ? 0 : bob * Math.sin(a * 3.2)), R.z, 1, 1, 1, v, cell(a, halt), sc);
     }; };
-  const turtle = crawl('turtle', Object.freeze({ every: 170, last: 46 }), 1360, Object.freeze({ x0: -9.5, x1: -2.5, z: 26.6 }), 40, 2.4, 0.3, 0.012, 1.25, (a, h) => 48 + h); // 7 m in about 40 s
-  const ants = crawl('ants', Object.freeze({ every: 140, last: 56 }), 1380, Object.freeze({ x0: 0.6, x1: 7.4, z: 27.4 }), 45, 1.8, 0.3, 0, 1.6, (a, h) => 50 + (h ? 0 : Math.floor(a * 3) & 1)); // 6.8 m in about 45 s
-  const beetle = crawl('beetle', Object.freeze({ every: 150, last: 50 }), 1400, Object.freeze({ x0: -7, x1: -1, z: 29 }), 40, 1.8, 0.3, 0, 1.5, (a, h) => 52 + (h ? 0 : Math.floor(a * 3) & 1)); // 6 m in about 40 s
+  const turtle = crawl('turtle', Object.freeze({ every: 170, last: 46 }), 1360, Object.freeze({ x0: -9.5, x1: -2.5, z: 26.6 }), 40, 2.4, 0.3, 0.012, 1.25, (/** @type {number} */ a, /** @type {boolean} */ h) => 48 + /** @type {number} */ (/** @type {unknown} */ (h))); // 7 m in about 40 s
+  const ants = crawl('ants', Object.freeze({ every: 140, last: 56 }), 1380, Object.freeze({ x0: 0.6, x1: 7.4, z: 27.4 }), 45, 1.8, 0.3, 0, 1.6, (/** @type {number} */ a, /** @type {boolean} */ h) => 50 + (h ? 0 : Math.floor(a * 3) & 1)); // 6.8 m in about 45 s
+  const beetle = crawl('beetle', Object.freeze({ every: 150, last: 50 }), 1400, Object.freeze({ x0: -7, x1: -1, z: 29 }), 40, 1.8, 0.3, 0, 1.5, (/** @type {number} */ a, /** @type {boolean} */ h) => 52 + (h ? 0 : Math.floor(a * 3) & 1)); // 6 m in about 40 s
   // ---- pass 34: on summer and autumn days a grasshopper sits, then leaps, hopping east through the grass; a close cat makes it hop away fast ----
   const HOPW = Object.freeze({ every: 130, last: 44 }); const HOP = Object.freeze({ x0: 1, x1: 8, z: 31 }); const hs = { k: -1, p: 0, t: 0, c: 0 };
-  function hopper(t, f, cat, gate) {
+  function hopper(/** @type {number} */ t, /** @type {import('../types/worldparts.js').NookFrame} */ f, /** @type {import('../types/worldparts.js').NookCat} */ cat, /** @type {import('../types/worldparts.js').NookGate} */ gate) {
     const off = () => { if (AR) hideA(ART.hopper); out.hopper = 0; };
     if (still || !AR || gate.visitor <= 0 || sd === 3 || sd === 0) return off();
     const dd = dayOf(f, 0.5, 0.5, 0.35); if (dd < 0.1 || !inWin(t, HOPW, 6, 60, 1420, 0.5)) return off();
@@ -709,7 +710,7 @@ export function createNook(h) {
   }
   // ---- pass 35: at dusk and by night (not in winter) a toad sits and puffs its throat; a close cat makes it hop west, away from her ----
   const TOADW = Object.freeze({ every: 150, last: 50 }); const TOAD = Object.freeze({ x: -4, z: 32.5, min: -9, max: -1.5 }); const ts = { k: -1, x: 0, t: 0, c: 0 };
-  function toad(t, f, cat, gate) {
+  function toad(/** @type {number} */ t, /** @type {import('../types/worldparts.js').NookFrame} */ f, /** @type {import('../types/worldparts.js').NookCat} */ cat, /** @type {import('../types/worldparts.js').NookGate} */ gate) {
     const off = () => { if (AR) hideA(ART.toad); out.toad = 0; };
     if (still || !AR || gate.visitor <= 0 || sd === 3) return off();
     const dd = sm((f.rh.gold + f.rh.night - 0.45) / 0.3); if (dd < 0.1 || !inWin(t, TOADW, 8, 80, 1440, 0.5)) return off();
@@ -719,11 +720,31 @@ export function createNook(h) {
     const hop = fear ? Math.abs(Math.sin(ts.c * 8)) : 0; const puff = !fear && Math.sin(a * 2.6) > 0.3;
     pA(ART.toad, ts.x, gY(ts.x, TOAD.z) + 0.2 + 0.3 * hop, TOAD.z, 1, 1, 1, v, puff ? 57 : 56, 1.0);
   }
+  // ---- pass 36: at dusk (not in winter) a bat flits a looping line high over the clearing; by day (not in winter) a robin hops and pecks on the east grass and flits away if she comes close ----
+  const BATW = Object.freeze({ every: 190, last: 20 }); const ROBW = Object.freeze({ every: 120, last: 40 }); const ROB = Object.freeze({ x: 8, z: 18.5, span: 2.4 }); const rs = { k: -1, t: 0, c: 0, fly: -1 };
+  function bat(/** @type {number} */ t, /** @type {import('../types/worldparts.js').NookFrame} */ f, /** @type {import('../types/worldparts.js').NookGate} */ gate) {
+    const off = () => { if (AR) hideA(ART.bat); out.bat = 0; };
+    if (still || !AR || gate.visitor <= 0 || sd === 3) return off();
+    const dd = sm((f.rh.gold + 0.8 * f.rh.night - 0.4) / 0.3); if (dd < 0.1 || !inWin(t, BATW, 8, 90, 1460, 0.5)) return off();
+    const a = win.a; const v = env(a, BATW.last, 2, 3) * dd; out.bat = v; if (v < 0.02) return off();
+    const u = a / BATW.last; const x = -10 + 20 * u + 1.5 * Math.sin(a * 2.1); const y = 6.5 + 1.2 * Math.sin(a * 1.7) + 0.5 * Math.sin(a * 5);
+    pA(ART.bat, x, y, 22 + 2.5 * Math.sin(a * 1.1), 1, 1, 1, v, Math.sin(a * 16) > 0 ? 58 : 59, 1.0);
+  }
+  function robin(/** @type {number} */ t, /** @type {import('../types/worldparts.js').NookFrame} */ f, /** @type {import('../types/worldparts.js').NookCat} */ cat, /** @type {import('../types/worldparts.js').NookGate} */ gate) {
+    const off = () => { if (AR) hideA(ART.robin); out.robin = 0; };
+    if (still || !AR || gate.visitor <= 0 || sd === 3) return off();
+    const dd = dayOf(f, 0.6, 0.6, 0.35); if (dd < 0.1 || !inWin(t, ROBW, 6, 60, 1480, 0.5)) return off();
+    const a = win.a; if (win.k !== rs.k) { rs.k = win.k; rs.t = t; rs.c = 0; rs.fly = -1; } const dt = Math.min(0.5, Math.max(0, t - rs.t)); rs.t = t; rs.c += dt;
+    const hx0 = ROB.x + ROB.span * Math.sin(rs.c * 0.35); if (rs.fly < 0 && dist(cat, hx0, ROB.z) < 2.2) rs.fly = a;
+    const go = rs.fly >= 0 ? Math.min(1, (a - rs.fly) / 1.6) : 0; const v = env(a, ROBW.last, 2, 3) * dd * (1 - sm((go - 0.6) / 0.4)); out.robin = v; if (v < 0.02) return off();
+    const peck = go === 0 && Math.sin(rs.c * 3.1) > 0.35; const x = hx0 + 7 * go * go;
+    pA(ART.robin, x, gY(x, ROB.z) + 0.2 + 2.4 * go * go + (go === 0 ? 0.04 * Math.abs(Math.sin(rs.c * 6)) : 0), ROB.z - 1.5 * go, 1, 1, 1, v, peck ? 61 : 60, 1.0);
+  }
   // ---- the bridge eases under her: a rope's slow creak ----
   let ropeAt = 5; let ropes = 0; const q = { p: 0, d: 0, y: 0 };
-  function rope(t, cat, gate) {
+  function rope(/** @type {number} */ t, /** @type {import('../types/worldparts.js').NookCat} */ cat, /** @type {import('../types/worldparts.js').NookGate} */ gate) {
     if (still || !voice || !bridgeAt || !cat.ok || gate.visitor <= 0 || t < ropeAt) return;
     for (let li = 0; li < 2; li++) { bridgeAt(li, cat.x, cat.z, q); if (q.d < 0.7 && Math.abs(cat.y - q.y) < 1.2 && q.p > 0.2 && q.p < 0.85) { ropes++; ropeAt = t + 14 + 10 * hx(ropes, 1031); voice.rope?.(ropes); return; } }
   }
-  return { out, draw(t, f, gates, cat) { nap(t, f, cat); chime(t, f, cat, gates); lady(t, f, cat, gates); mouse(t, f, cat); moth(t, f); dew(t, f); star(t, f, cat, gates); wood(t, f); acorn(t, f, cat, gates); bluebird(t, f, cat, gates); spider(t, f, cat, gates); feather(t); shrooms(t, f, cat); glide(t, f, cat, gates); butterflies(t, f, cat, gates); caterpillar(t, f, cat, gates); hummer(t, f, cat, gates); hive(t, f, cat, gates); jay(t, f, cat, gates); hedgehog(t, f, cat, gates); jars(t, f, cat, gates); bury(t, f, cat, gates); snail(t, f, cat, gates); dragon(t, f, cat, gates); frog(t, f, cat, gates); jarMoth(t, f, cat, gates); pinwheel(t, f, cat, gates); chick(t, f, cat, gates); chickadees(t, f, cat, gates); teaParty(t, f, cat, gates); leaves(t, f, cat, gates); cocoa(t, f, cat, gates); web(t, f, gates); keeper(t, f, gates); hawk(t, f, gates); tandem(t, f, gates); owlet(t, f, cat, gates); balloon(t, f, gates); cardinal(t, f, cat, gates); flurry(t, f, gates); fairy(t, f, cat, gates); rabbit(t, f, cat, gates); turtle(t, f, cat, gates); ants(t, f, cat, gates); beetle(t, f, cat, gates); hopper(t, f, cat, gates); toad(t, f, cat, gates); berries(t, f, gates); nestPair(t, f, cat, gates); pollen(t, f, gates); rope(t, cat, gates); } };
+  return { out, draw(/** @type {number} */ t, /** @type {{ rh: {} | null, dusk?: number }} */ f0, /** @type {import('../types/worldparts.js').NookGate} */ gates, /** @type {import('../types/worldparts.js').NookCat} */ cat) { const f = /** @type {import('../types/worldparts.js').NookFrame} */ (/** @type {unknown} */ (f0)); nap(t, f, cat); chime(t, f, cat, gates); lady(t, f, cat, gates); mouse(t, f, cat); moth(t, f); dew(t, f); star(t, f, cat, gates); wood(t, f); acorn(t, f, cat, gates); bluebird(t, f, cat, gates); spider(t, f, cat, gates); feather(t); shrooms(t, f, cat); glide(t, f, cat, gates); butterflies(t, f, cat, gates); caterpillar(t, f, cat, gates); hummer(t, f, cat, gates); hive(t, f, cat, gates); jay(t, f, cat, gates); hedgehog(t, f, cat, gates); jars(t, f, cat, gates); bury(t, f, cat, gates); snail(t, f, cat, gates); dragon(t, f, cat, gates); frog(t, f, cat, gates); jarMoth(t, f, cat, gates); pinwheel(t, f, cat, gates); chick(t, f, cat, gates); chickadees(t, f, cat, gates); teaParty(t, f, cat, gates); leaves(t, f, cat, gates); cocoa(t, f, cat, gates); web(t, f, gates); keeper(t, f, gates); hawk(t, f, gates); tandem(t, f, gates); owlet(t, f, cat, gates); balloon(t, f, gates); cardinal(t, f, cat, gates); flurry(t, f, gates); fairy(t, f, cat, gates); rabbit(t, f, cat, gates); turtle(t, f, cat, gates); ants(t, f, cat, gates); beetle(t, f, cat, gates); hopper(t, f, cat, gates); toad(t, f, cat, gates); bat(t, f, gates); robin(t, f, cat, gates); berries(t, f, gates); nestPair(t, f, cat, gates); pollen(t, f, gates); rope(t, cat, gates); } };
 }

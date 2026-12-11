@@ -4,12 +4,11 @@
 // Two halves. The static checks always run (CI included): they pin what the
 // files must say, as test/v8hardening.test.js does. The database checks run
 // the real SQL in PGlite (Postgres compiled to WebAssembly, in this process:
-// nothing here can reach Supabase). PGlite isn't a dependency of the game, so
-// they run only where it can be found: set WW_PGLITE to its dist/index.js, e.g.
-//   WW_PGLITE=~/.npm/_npx/<hash>/node_modules/@electric-sql/pglite/dist/index.js npx vitest run v9delete.test.js
-// Without it the database half is skipped, never failed.
+// nothing here can reach Supabase). PGlite is a dev dependency: without it
+// this file fails, it never skips.
 import { describe, it, expect, beforeAll, beforeEach } from 'vitest';
 import { readFileSync } from 'node:fs';
+import { PGlite } from '@electric-sql/pglite';
 
 const read = (f) => readFileSync(new URL(`../docs/${f}`, import.meta.url), 'utf8');
 const v9 = read('supabase-v9-delete.sql');
@@ -84,14 +83,6 @@ describe('supabase-v9-delete.sql (static)', () => {
 });
 
 // ── The database half ────────────────────────────────────────────────────
-let PGlite = null;
-try {
-  const mod = await import(process.env.WW_PGLITE || '@electric-sql/pglite');
-  PGlite = mod.PGlite;
-} catch {
-  PGlite = null;
-}
-
 const uid = (n) => `${String(n).padStart(8, '0')}-0000-4000-8000-000000000000`;
 const SECRET = (n) => `secret-${n}-`.padEnd(40, 'x');
 const CODE = 'PLUM-OTTER-CROW-42';
@@ -103,7 +94,7 @@ async function freshDb({ files = ['supabase-setup.sql', 'supabase-colony.sql', '
   return db;
 }
 
-describe.skipIf(!PGlite)('supabase-v9-delete.sql (in PGlite)', () => {
+describe('supabase-v9-delete.sql (in PGlite)', () => {
   let db;
   const one = async (sql, params = []) => Object.values((await db.query(sql, params)).rows[0] ?? {})[0];
   const count = (table, where = 'true', params = []) => one(`select count(*)::int as n from ${table} where ${where}`, params);

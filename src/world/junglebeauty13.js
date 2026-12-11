@@ -13,7 +13,7 @@
 // Reduced motion: every visitor stands or lies still, no crossing, no dance, no drifting; the rainbow only fades in and out; the frog chorus is sound only. The lower rungs draw fewer points; the bare rung hides
 // the Points in one place (render/baregate.js). No random draw at run time; the clock arrives as `t`; no word.
 // =============================================================================
-import * as THREE from 'three';
+import * as THREE from 'three'; import { cuesOn, deco } from '../cues.js';
 import * as P from './jungleplan.js';
 import { dayAt, DAY } from './junglereact.js';
 import { rungOf } from './junglesparkle.js';
@@ -32,18 +32,23 @@ import { createSlots16, drawCells16, count16 } from './junglebeauty16.js'; // pa
 import { V14, sst as sstep, hash, festivalOf, festPlan, eveningOf, twinkle, chorusAt, fungusPulse, CHIME_AT, onBridge } from './junglebeauty14.js';
 
 const TAU = Math.PI * 2;
+/** @param {number} v @param {number} tgt @param {number} dt @param {number} rate */
 const ease = (v, tgt, dt, rate) => v + (tgt - v) * (1 - Math.exp(-Math.max(0, dt) * rate));
 
 /** The date's season in the canopy: 'spring' (Mar-May), 'summer' (Jun-Aug), 'autumn' (Sep-Nov), 'winter' (Dec-Feb). Pure. */
+/** @param {unknown} date */
 export function quarterOf(date) { const m = (date instanceof Date ? date : new Date()).getMonth(); return m >= 2 && m <= 4 ? 'spring' : m >= 5 && m <= 7 ? 'summer' : m >= 8 && m <= 10 ? 'autumn' : 'winter'; }
 export const QUARTERS = Object.freeze(['spring', 'summer', 'autumn', 'winter']);
 
 /** A day window: 0 outside [a, b] of the jungle's day phase p, eased in and out over `r` of the phase. Pure. */
+/** @param {number} p @param {number} a @param {number} b @param {number} [r] */
 export const windowAt = (p, a, b, r = 0.04) => sstep((p - a) / r) * sstep((b - p) / r);
 /** The visitors' windows (phase p of dayAt): toucan morning, monkeys midday, capybaras afternoon, fireflies dusk. */
-export const HOURS = Object.freeze({ toucan: Object.freeze([0.04, 0.36]), monkeys: Object.freeze([0.34, 0.56]), capybara: Object.freeze([0.52, 0.78]), dance: Object.freeze([0.75, 0.94]) });
+export const HOURS = Object.freeze({ toucan: Object.freeze(/** @type {[number, number]} */ ([0.04, 0.36])), monkeys: Object.freeze(/** @type {[number, number]} */ ([0.34, 0.56])), capybara: Object.freeze(/** @type {[number, number]} */ ([0.52, 0.78])), dance: Object.freeze(/** @type {[number, number]} */ ([0.75, 0.94])) });
+/** @param {number} p */
 export const visitorsAt = (p) => ({ toucan: windowAt(p, ...HOURS.toucan), monkeys: windowAt(p, ...HOURS.monkeys), capybara: windowAt(p, ...HOURS.capybara), dance: windowAt(p, ...HOURS.dance) });
 /** How strongly the sun is at a rainbow's angle (low enough, not night): 0..1. Pure. */
+/** @param {ReturnType<typeof dayAt>} day */
 export function bowAngle(day) { return sstep((0.62 - day.noon) / 0.4) * (1 - sstep((day.night - 0.15) / 0.3)); }
 
 export const V13 = Object.freeze({
@@ -54,10 +59,13 @@ export const V13 = Object.freeze({
 });
 const CELL = Object.freeze({ toucan: 0, monkey: 1, z: 2, capy: 3, butterfly: 4, hummer: 5, feeder: 6, parrot: 7, blossom: 8, glow: 9, soft: 10, ring: 11, arcL: 12, arcM: 13, arcR: 14, spark: 15, star: 16, leaf: 17, lantern: 18, arm: 19, carry: 37 }); // pass 14: a fifth row of the atlas (the star, a leaf, a paper lantern, a monkey's raised arm)
 const BAND = Object.freeze([0xf0605a, 0xf5a04a, 0xf5dc5a, 0x7ccf6a, 0x5ab4e8, 0x6a74d8, 0xa066d0]);
+/** @param {number} hex @param {Float32Array} out @param {number} o */
 const rgb = (hex, out, o) => { out[o] = ((hex >> 16) & 255) / 255; out[o + 1] = ((hex >> 8) & 255) / 255; out[o + 2] = (hex & 255) / 255; };
 
 // ---- where things are (pure, from the plan) ---------------------------------------------------------------------------------------------------------------------------
+/** @param {number} x */
 const riverZ = (x) => { const r = P.RIVER_PATH; let j = 0; while (j < r.length - 2 && x > r[j + 1][0]) j++; const u = Math.max(0, Math.min(1, (x - r[j][0]) / (r[j + 1][0] - r[j][0]))); return r[j][1] + (r[j + 1][1] - r[j][1]) * u; };
+/** @param {number} x @param {number} z */
 const treesNear = (x, z) => P.scatterTrees().filter((k) => !k.rim && k.kind !== 'palm' && k.top >= 5.5).sort((a, b) => Math.hypot(a.x - x, a.z - z) - Math.hypot(b.x - x, b.z - z));
 /** The scenery of the visitors, from the plan alone. Pure. */
 export function sitesOf() {
@@ -80,10 +88,15 @@ export function sitesOf() {
 // ---- the sprite atlas (4 x 4 cells of 64, drawn once) -------------------------------------------------------------------------------------------------------------
 function atlas() {
   const S = 64; const c = document.createElement('canvas'); c.width = S * 4; c.height = S * ROWS; const x = /** @type {CanvasRenderingContext2D} */ (c.getContext('2d'));
+  /** @param {number} k @param {() => void} fn */
   const at = (k, fn) => { x.save(); x.translate((k % 4) * S, Math.floor(k / 4) * S); fn(); x.restore(); };
+  /** @param {number} cx @param {number} cy @param {number} rx @param {number} ry @param {string} col @param {number} [rot] */
   const ell = (cx, cy, rx, ry, col, rot = 0) => { x.fillStyle = col; x.beginPath(); x.ellipse(cx, cy, rx, ry, rot, 0, TAU); x.fill(); };
+  /** @param {number[][]} pts @param {string} col */
   const poly = (pts, col) => { x.fillStyle = col; x.beginPath(); x.moveTo(pts[0][0], pts[0][1]); for (let i = 1; i < pts.length; i++) x.lineTo(pts[i][0], pts[i][1]); x.closePath(); x.fill(); };
+  /** @param {number[]} a @param {number[]} b @param {string} col @param {number} w */
   const line = (a, b, col, w) => { x.strokeStyle = col; x.lineWidth = w; x.lineCap = 'round'; x.beginPath(); x.moveTo(a[0], a[1]); x.lineTo(b[0], b[1]); x.stroke(); };
+  /** @param {number} cx @param {number} cy @param {number} r @param {string} col @param {number} a */
   const blob = (cx, cy, r, col, a) => { const g = x.createRadialGradient(cx, cy, 0, cx, cy, r); g.addColorStop(0, `rgba(${col},${a})`); g.addColorStop(1, `rgba(${col},0)`); x.fillStyle = g; x.beginPath(); x.arc(cx, cy, r, 0, TAU); x.fill(); };
   at(CELL.toucan, () => { line([14, 44], [4, 54], '#2a2a34', 5); ell(24, 36, 14, 9, '#26262e', -0.25); ell(36, 34, 7, 7, '#f6f0dc'); ell(40, 24, 7, 7, '#26262e'); poly([[44, 19], [60, 24], [58, 33], [45, 31]], '#f0902a'); poly([[44, 19], [60, 24], [59, 26], [45, 23]], '#f5d84a'); ell(42, 23, 2.2, 2.2, '#fff'); ell(42.5, 23, 1.2, 1.2, '#101018'); line([26, 44], [26, 52], '#d8c878', 2); line([32, 44], [32, 52], '#d8c878', 2); });
   at(CELL.monkey, () => { x.strokeStyle = '#6a4024'; x.lineWidth = 3.5; x.lineCap = 'round'; x.beginPath(); x.moveTo(12, 34); x.bezierCurveTo(2, 28, 4, 12, 14, 14); x.stroke(); ell(28, 34, 15, 8, '#7a4a2a'); ell(34, 33, 8, 5, '#8c5c36'); for (const lx of [16, 22, 34, 40]) line([lx, 38], [lx + (lx < 28 ? -1 : 1), 52], '#5a361e', 4); ell(46, 26, 7, 7, '#7a4a2a'); ell(48, 28, 4.5, 4, '#e8c49a'); ell(49, 25, 1.4, 1.4, '#101010'); ell(41, 21, 3, 3, '#7a4a2a'); });
@@ -94,16 +107,17 @@ function atlas() {
   at(CELL.feeder, () => { line([32, 6], [32, 18], '#6a5a3a', 2); ell(32, 34, 11, 16, 'rgba(255,255,255,0.35)'); ell(32, 38, 9, 11, '#d83a40'); ell(32, 22, 5, 3, '#8a8a90'); ell(32, 54, 10, 3, '#f0c020'); ell(32, 54, 2.5, 1.5, '#8a2a20'); });
   at(CELL.parrot, () => { ell(30, 36, 9, 14, '#d82a2a', 0.2); ell(36, 22, 7, 7, '#d82a2a'); poly([[40, 20], [48, 24], [40, 27]], '#f0d870'); ell(38, 21, 1.8, 1.8, '#fff'); ell(38.4, 21, 1, 1, '#101010'); ell(24, 38, 5, 11, '#2a58c8', 0.3); poly([[24, 48], [16, 62], [30, 52]], '#2a58c8'); poly([[28, 48], [28, 62], [34, 50]], '#f0c020'); });
   at(CELL.blossom, () => { for (let i = 0; i < 5; i++) { const a = (i / 5) * TAU; ell(32 + Math.cos(a) * 11, 32 + Math.sin(a) * 11, 9, 6, '#fff', a); } ell(32, 32, 5, 5, '#f8e060'); });
-  at(CELL.glow, () => { blob(32, 32, 30, '255,245,150', 0.8); ell(32, 32, 9, 9, 'rgba(255,250,200,0.95)'); ell(32, 32, 4.5, 4.5, 'rgba(255,255,255,1)'); });
+  at(CELL.glow, () => { blob(32, 32, 30, deco('255,245,150', '220,240,255'), 0.8); ell(32, 32, 9, 9, deco('rgba(255,250,200,0.95)', 'rgba(240,248,255,0.95)')); ell(32, 32, 4.5, 4.5, 'rgba(255,255,255,1)'); });
   at(CELL.soft, () => { blob(32, 32, 31, '255,255,255', 1); });
   at(CELL.ring, () => { x.strokeStyle = 'rgba(255,255,255,0.9)'; x.lineWidth = 3; x.beginPath(); x.arc(32, 34, 10, Math.PI * 1.15, Math.PI * 1.85); x.stroke(); x.beginPath(); x.arc(32, 34, 18, Math.PI * 1.2, Math.PI * 1.8); x.stroke(); ell(32, 44, 3, 3, '#fff'); });
+  /** @param {number} k @param {number} phi */
   const arc = (k, phi) => at(k, () => { // the rainbow: a 60 degree piece of a ring of radius 40 px, the piece's middle at the cell's middle; seven bands
     const R = 40; const cx = 32 - R * Math.cos(phi); const cy = 32 + R * Math.sin(phi); const half = Math.PI / 6;
     for (let b = 0; b < 7; b++) { const hex = BAND[b]; x.strokeStyle = `rgba(${(hex >> 16) & 255},${(hex >> 8) & 255},${hex & 255},0.85)`; x.lineWidth = 3.2; x.lineCap = 'butt'; x.beginPath(); x.arc(cx, cy, R - b * 2.6, -(phi + half), -(phi - half)); x.stroke(); }
   });
   arc(CELL.arcL, Math.PI * 5 / 6); arc(CELL.arcM, Math.PI / 2); arc(CELL.arcR, Math.PI / 6);
-  at(CELL.spark, () => { blob(32, 32, 14, '255,255,255', 0.9); line([32, 6], [32, 58], 'rgba(255,255,255,0.8)', 2.2); line([6, 32], [58, 32], 'rgba(255,255,255,0.8)', 2.2); });
-  at(CELL.star, () => { blob(32, 32, 31, '255,226,110', 0.55); const sp = []; for (let i = 0; i < 10; i++) { const a = -Math.PI / 2 + i * Math.PI / 5; const r = i % 2 ? 11 : 27; sp.push([32 + Math.cos(a) * r, 33 + Math.sin(a) * r]); } poly(sp, '#fff1a0'); x.strokeStyle = '#e8a41e'; x.lineWidth = 2.2; x.lineJoin = 'round'; x.beginPath(); x.moveTo(sp[0][0], sp[0][1]); for (let i = 1; i < 10; i++) x.lineTo(sp[i][0], sp[i][1]); x.closePath(); x.stroke(); ell(32, 33, 6, 6, '#fffdf0'); });
+  at(CELL.spark, () => { blob(32, 32, 14, '255,255,255', 0.9); if (cuesOn()) return; line([32, 6], [32, 58], 'rgba(255,255,255,0.8)', 2.2); line([6, 32], [58, 32], 'rgba(255,255,255,0.8)', 2.2); });
+  at(CELL.star, () => { if (cuesOn()) { blob(32, 32, 31, '255,255,255', 0.55); ell(32, 32, 17, 17, '#ffd0e6'); ell(32, 32, 7, 7, '#ffffff'); return; } blob(32, 32, 31, '255,226,110', 0.55); const sp = []; for (let i = 0; i < 10; i++) { const a = -Math.PI / 2 + i * Math.PI / 5; const r = i % 2 ? 11 : 27; sp.push([32 + Math.cos(a) * r, 33 + Math.sin(a) * r]); } poly(sp, '#fff1a0'); x.strokeStyle = '#e8a41e'; x.lineWidth = 2.2; x.lineJoin = 'round'; x.beginPath(); x.moveTo(sp[0][0], sp[0][1]); for (let i = 1; i < 10; i++) x.lineTo(sp[i][0], sp[i][1]); x.closePath(); x.stroke(); ell(32, 33, 6, 6, '#fffdf0'); });
   at(CELL.leaf, () => { ell(32, 32, 12, 25, '#ffffff', 0.5); line([18, 52], [46, 12], 'rgba(40,40,10,0.45)', 2); line([32, 32], [42, 36], 'rgba(40,40,10,0.3)', 1.5); line([32, 32], [22, 26], 'rgba(40,40,10,0.3)', 1.5); });
   at(CELL.lantern, () => { blob(32, 36, 30, '255,255,255', 0.28); line([32, 2], [32, 12], '#4a3220', 2); poly([[22, 12], [42, 12], [38, 17], [26, 17]], '#5a3a22'); ell(32, 34, 13, 15, '#f2f2f2'); ell(32, 34, 7, 10, 'rgba(255,255,255,0.45)'); line([20, 34], [44, 34], 'rgba(90,40,20,0.3)', 1.4); poly([[24, 48], [40, 48], [37, 53], [27, 53]], '#5a3a22'); line([32, 53], [32, 61], '#c89a40', 2.2); });
   at(CELL.arm, () => { x.strokeStyle = '#6a4024'; x.lineWidth = 8; x.lineCap = 'round'; x.beginPath(); x.moveTo(26, 60); x.quadraticCurveTo(34, 40, 32, 22); x.stroke(); ell(32, 17, 7, 7, '#8c5c36'); for (const dx of [-4, 0, 4]) line([32 + dx, 14], [32 + dx * 1.5, 6], '#8c5c36', 2.6); });
@@ -113,6 +127,7 @@ function atlas() {
 
 // ---- the pooled sprites ------------------------------------------------------------------------------------------------------------------------------------------------
 /** `season` is one of QUARTERS (or null: from `date`). update(dt, t, catPos, rain, camera, hush). */
+/** @param {{ scene: THREE.Object3D, tier?: unknown, reducedMotion?: boolean, date?: Date | null, quarter?: string | null, frogs?: { x: number, y: number, z: number, shown?: number }[], sing?: ((k: number) => unknown) | null, voice?: Record<string, (...args: number[]) => unknown> | null, now?: Date | null, holidayDecor?: string, seed?: number }} opts */
 export function createJungleVisitors({ scene, tier = null, reducedMotion = false, date = /** @type {Date | null} */ (null), quarter = /** @type {string | null} */ (null), frogs = /** @type {{ x: number, y: number, z: number, shown?: number }[]} */ ([]), sing = /** @type {((k: number) => unknown) | null} */ (null), voice = /** @type {Record<string, (...args: number[]) => unknown> | null} */ (null), now = /** @type {Date | null} */ (null), holidayDecor = 'auto', seed = 0 }) {
   const rung = rungOf(tier); const mo = reducedMotion ? 0 : 1;
   const Q = QUARTERS.includes(/** @type {string} */ (quarter)) ? quarter : quarterOf(date ?? now ?? new Date());
@@ -131,8 +146,11 @@ export function createJungleVisitors({ scene, tier = null, reducedMotion = false
   const N = iFung + FUNG.length;
   const pos = new Float32Array(N * 3); const col = new Float32Array(N * 3).fill(1); const aS = new Float32Array(N); const aA = new Float32Array(N); const aC = new Float32Array(N);
   for (let i = 0; i < N; i++) pos[i * 3 + 1] = -50;
+  /** @param {number} i */
   const hide = (i) => { pos[i * 3 + 1] = -50; aA[i] = 0; };
+  /** @param {number} i @param {number} x @param {number} y @param {number} z @param {number} size @param {number} a @param {number} cell @param {number} [flip] */
   const put = (i, x, y, z, size, a, cell, flip = 1) => { pos[i * 3] = x; pos[i * 3 + 1] = y; pos[i * 3 + 2] = z; aS[i] = size; aA[i] = a; aC[i] = flip < 0 ? -(cell + 1) : cell + 1; };
+  /** @param {number} i @param {number} hex @param {number} [k] */
   const tint = (i, hex, k = 1) => { rgb(hex, col, i * 3); col[i * 3] *= k; col[i * 3 + 1] *= k; col[i * 3 + 2] *= k; };
   // colours that never change
   for (let i = 0; i < nS; i++) { if (Q === 'spring') tint(i, [0xf0a8d8, 0xffffff, 0xc89af0, 0xf8d0e8][i % 4]); else if (Q === 'summer') tint(i, [0xffd848, 0xff9a5a, 0xff7aa8, 0xffffff][i % 4]); else if (Q === 'autumn') tint(i, i < nS - 4 ? [0xffa030, 0xffc848, 0xe87820][i % 3] : 0xffd070); else tint(i, 0xdce8f0); }
@@ -175,11 +193,13 @@ export function createJungleVisitors({ scene, tier = null, reducedMotion = false
   const small22 = createSlots22(small18.starSlot, rung, { put, still: !mo });
   const small23 = createSlots23(iS23, rung, { put, hide, still: !mo });
   const mk = new Float32Array(Math.max(1, nMk) * 4); // where the troop's monkeys are this frame (x, y, z, shown)
-  const offs = [bus.on('tip:did', (e) => { if (e && e.id === 'call') st.meowed = true; }), bus.on('pounce:land', () => { st.landed = true; })];
+  const offs = [bus.on('tip:did', (/** @type {{ id?: string } | null} */ e) => { if (e && e.id === 'call') st.meowed = true; }), bus.on('pounce:land', () => { st.landed = true; })];
   const noteT = new Float32Array(Math.max(1, nNote)).fill(-9);
+  /** @param {number} vx @param {number} vz */
   const side = (vx, vz) => (vx * st.rx + vz * st.rz < 0 ? -1 : 1);
-  const _c = { x: 0, z: 0 };
+  const _c = { x: 0, y: 0, z: 0, s: 0 };
 
+  /** @param {number} dt @param {number} t @param {{ x: number, z: number } | null} catPos @param {number} [rain] @param {{ position: { x: number, y: number, z: number } } | null} [camera] @param {boolean} [hush] */
   function update(dt, t, catPos, rain = 0, camera = /** @type {{ position: { x: number, y: number, z: number } } | null} */ (null), hush = false) {
     const cx = catPos ? catPos.x : 0; const cz = catPos ? catPos.z : 0;
     if (catPos && camera) { const dx = cx - camera.position.x; const dz = cz - camera.position.z; const L = Math.hypot(dx, dz); if (L > 0.01) { st.rx = -dz / L; st.rz = dx / L; } }
@@ -209,6 +229,7 @@ export function createJungleVisitors({ scene, tier = null, reducedMotion = false
     geo.attributes.position.needsUpdate = true; geo.attributes.aA.needsUpdate = true; geo.attributes.aSize.needsUpdate = true; geo.attributes.aCell.needsUpdate = true;
   }
 
+  /** @param {number} t @param {ReturnType<typeof dayAt>} day @param {number} dry @param {number} lightDay @param {number} cx0 @param {number} cz0 */
   function seasonUpdate(t, day, dry, lightDay, cx0, cz0) {
     const cr = S.crowns; const nn = nS;
     if (Q === 'spring' || Q === 'summer') {
@@ -243,6 +264,7 @@ export function createJungleVisitors({ scene, tier = null, reducedMotion = false
     }
   }
 
+  /** @param {number} dt @param {number} t @param {number} cx @param {number} cz @param {number} env */
   function toucanUpdate(dt, t, cx, cz, env) {
     const T = S.toucan; const d = Math.hypot(cx - T.x, cz - T.z);
     if (mo) { if (d < V13.shy.toucan) { st.toucanFlee = ease(st.toucanFlee, 1, dt, 2.2); st.toucanBack = t + 7; } else if (t >= st.toucanBack) st.toucanFlee = ease(st.toucanFlee, 0, dt, 0.6); }
@@ -254,6 +276,7 @@ export function createJungleVisitors({ scene, tier = null, reducedMotion = false
     put(iToucan, T.x + ax * away * 7, T.y + 0.45 + bob + away * 3.5, T.z + az * away * 7, 1.5 * (1 - 0.3 * away), a, CELL.toucan, f > 0.2 ? side(ax, az) : s);
   }
 
+  /** @param {number} dt @param {number} t @param {number} cx @param {number} cz @param {number} env */
   function troopUpdate(dt, t, cx, cz, env) {
     const B = V13.bridge; const g0 = P.jungleY(B.x, B.z); const top = g0 + 0.78; const lead = B.long + 2.6; const L = 2 * lead; // the walk of the troop: bank to bank
     const space = 1.25; const cross = L + space * nMk + 1;
@@ -262,6 +285,7 @@ export function createJungleVisitors({ scene, tier = null, reducedMotion = false
     if (!mo) st.troopS = L * 0.5 + 0.8; // still: sitting along the log
     // she is near the troop: it waits (she is never in the way, they are only pictures; but a shy troop stays on the bank)
     let near = false;
+    /** @param {number} i @param {{ x: number, y: number, z: number, s: number }} out */
     const posOf = (i, out) => { const s = st.troopS - i * space; const z = B.z + st.troopDir * (-lead + s); const onLog = Math.abs(z - B.z) < B.long - 0.3; out.z = z; out.x = B.x + (onLog ? 0.1 * Math.sin(i * 2) : 0.4 * Math.sin(i * 1.7)); out.y = onLog ? top : Math.max(P.jungleY(out.x, z), top - 0.78 * (1 - sstep((B.long + 0.3 - Math.abs(z - B.z)) / 0.9))); out.s = s; return out; };
     if (running || !mo) for (let i = 0; i < nMk; i++) { posOf(i, _c); if (_c.s > 0 && _c.s < L && Math.hypot(_c.x - cx, _c.z - cz) < V13.shy.troop) near = true; }
     if (running && mo && !near) st.troopS += dt * 1.15;
@@ -275,6 +299,7 @@ export function createJungleVisitors({ scene, tier = null, reducedMotion = false
     if (nMk < 2 || st.troopS < 0 || env < 0.02) hide(iBaby);
   }
 
+  /** @param {number} dt @param {number} t @param {number} cx @param {number} cz @param {number} env */
   function capyUpdate(dt, t, cx, cz, env) {
     const C = S.capy; const ox = C[0].x; const oz = C[0].z; const d = Math.hypot(cx - ox, cz - oz);
     if (mo) { if (d < V13.shy.capy) { st.capySub = ease(st.capySub, 1, dt, 0.7); st.capyBack = t + 8; } else if (t >= st.capyBack) st.capySub = ease(st.capySub, 0, dt, 0.35); }
@@ -286,6 +311,7 @@ export function createJungleVisitors({ scene, tier = null, reducedMotion = false
     }
   }
 
+  /** @param {number} dt @param {number} t @param {number} cx @param {number} cz @param {number} env */
   function danceUpdate(dt, t, cx, cz, env) {
     const C = S.pool; const near = Math.hypot(cx - C.x, cz - C.z) < V13.shy.dance;
     if (mo) st.fireOpen = ease(st.fireOpen, near ? 1 : 0, dt, near ? 1.6 : 0.5);
@@ -298,6 +324,7 @@ export function createJungleVisitors({ scene, tier = null, reducedMotion = false
     }
   }
 
+  /** @param {number} dt @param {number} t @param {number} cx @param {number} cz @param {ReturnType<typeof dayAt>} day @param {number} rain @param {{ position: { x: number, y: number, z: number } } | null} camera */
   function bowUpdate(dt, t, cx, cz, day, rain, camera) {
     const B = V13.bridge; const g0 = P.jungleY(B.x, B.z);
     const on = Math.abs(cx - B.x) < B.half && Math.abs(cz - B.z) < B.long ? 1 : 0;
@@ -317,6 +344,7 @@ export function createJungleVisitors({ scene, tier = null, reducedMotion = false
   }
 
   // ---- pass 14 (a): the festive evening: the string along the eave and ridge, the star (or a door glow) and the garlands
+  /** @param {number} t @param {ReturnType<typeof dayAt>} day @param {number} rain */
   function festUpdate(t, day, rain) {
     if (!FP.length) return;
     const ev = eveningOf(day); const still = !mo; const dim = 1 - 0.3 * Math.min(1, rain);
@@ -324,13 +352,15 @@ export function createJungleVisitors({ scene, tier = null, reducedMotion = false
       const f = FP[j]; const i = iFest + j; const big = f.cell === 'star' || f.cell === 'glow';
       const sw = mo && !big ? 0.05 * Math.sin(t * 0.9 + f.ph) : 0; const tw = twinkle(j, t, still, ev);
       const a = f.cell === 'glow' ? (0.34 + 0.4 * ev) * (still ? 1 : 0.88 + 0.12 * Math.sin(t * 1.3)) : f.cell === 'star' ? 0.7 + 0.3 * ev : f.cell === 'leaf' ? 0.95 : Math.min(1, tw + 0.1);
-      put(i, f.x + sw, f.y, f.z, f.size * (f.cell === 'lantern' ? 0.92 + 0.12 * ev : 1), a * dim, CELL[f.cell]);
+      put(i, f.x + sw, f.y, f.z, f.size * (f.cell === 'lantern' ? 0.92 + 0.12 * ev : 1), a * dim, CELL[/** @type {keyof typeof CELL} */ (f.cell)]);
     }
   }
 
   // ---- pass 14 (c): her voice and moves are answered
+  /** @param {number} dt @param {number} t @param {number} cx @param {number} cz @param {number} rain */
   function answerUpdate(dt, t, cx, cz, rain) {
-    const say = (fn, k, v) => { try { voice?.[fn]?.(k, v); } catch { /* the walk's audio only, and optional */ } };
+    /** @param {string} fn @param {number} k @param {number} [v] */
+    const say = (fn, k, v) => { try { voice?.[fn]?.(k, /** @type {number} */ (v)); } catch { /* the walk's audio only, and optional */ } };
     if (st.meowed) { st.meowed = false; if (t >= st.nextMeow) { st.nextMeow = t + V14.gap; st.ansT0 = t; st.ansI = 0; st.meows++; st.waveT = t; st.chimeT = t; say('chime', 60 + st.meows * 3, 0.55); } }
     if (st.landed) { st.landed = false; if (t >= st.nextLand && onBridge(cx, cz)) { st.nextLand = t + V14.gap; st.landT = t; st.landX = cx; st.landZ = cz; st.landY = P.jungleY(P.LOG_BRIDGE.x, P.LOG_BRIDGE.z) + 0.78; st.lands++; say('knock', 20 + st.lands); } }
     const A = V14.answer; const script = /** @type {[number, string, number][]} */ ([[A.parrot1, 'call', 0], [A.frog, 'croak', 0], [A.parrot2, 'call', 1], [A.frog + A.step * 2, 'croak', 1], [A.frog + A.step * 3, 'croak', 2]]);
@@ -377,6 +407,7 @@ export function createJungleVisitors({ scene, tier = null, reducedMotion = false
   }
 
   // ---- pass 14 (d): the night chorus on a rare night (crickets and frogs on the beat, the fungus breathing with them)
+  /** @param {number} dt @param {number} t @param {ReturnType<typeof dayAt>} day @param {number} rain @param {boolean} hush */
   function chorusUpdate(dt, t, day, rain, hush) {
     const nk = Math.floor(t / DAY + 0.12 + 0.58); const want = chorusAt(day, nk, seed) * (rain > 0.04 ? 0 : 1);
     st.nightK = nk; st.chorusK = ease(st.chorusK, want, dt, 0.6);

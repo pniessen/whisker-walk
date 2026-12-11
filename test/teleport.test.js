@@ -62,7 +62,7 @@ describe('the gate table', () => {
       expect(e.placement, e.id).toBe('inside');
       expect(e.edition, e.id).toBe('all'); // both editions
       expect(e.wake, e.id).toBe(false);
-      if (e.id.includes('moon') || e.id.includes('reef') || e.id.includes('crystal') || e.id.includes('snowville') || e.id.includes('jungle')) continue; // (the Jungle pair: test/junglegate.test.js; the Moon pair: describe 'the Moon gate'; the Reef pair: test/reefgate.test.js; the Crystal pair: test/crystalgate.test.js)
+      if (e.id.includes('moon') || e.id.includes('reef') || e.id.includes('crystal') || e.id.includes('snowville') || e.id.includes('jungle')) continue; // (the Jungle pair: test/junglegate.test.js; the Moon pair: describe 'the Moon gate'; the Reef pair: test/reefgate.test.js; the Crystal pair: the Crystal Cave contract)
       expect(e.suit, e.id).toBeNull();
       expect(e.needWalks, e.id).toBe(e.id === 'park-greenhouse' ? T.GREENHOUSE_NEED_WALKS : 0);
       expect(e.own, e.id).toBe(e.id === 'greenhouse-park'); // the Greenhouse draws its own return arch, as the Moon its ring

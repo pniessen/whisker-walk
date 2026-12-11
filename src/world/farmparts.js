@@ -25,7 +25,7 @@ import { mergeGeometries } from 'three/examples/jsm/utils/BufferGeometryUtils.js
 //    every number a cat can stand on, and passes the positions in.
 // =============================================================================
 
-export function hash01(x, z, salt) {
+export function hash01(/** @type {number} */ x, /** @type {number} */ z, /** @type {number} */ salt) {
   const h = Math.sin(x * 12.9898 + z * 78.233 + salt * 37.719) * 43758.5453;
   return h - Math.floor(h);
 }
@@ -61,13 +61,13 @@ export const FARM_COLORS = Object.freeze({
 // onto `P`. Positions are in the caller's frame; `y` is the BOTTOM of the part
 // unless `o.c` (centred) is set. `o` = { yaw, pitch, roll, c, shade }.
 
-function matrixOf(x, y, z, o) {
+function matrixOf(/** @type {number} */ x, /** @type {number} */ y, /** @type {number} */ z, /** @type {{ yaw?: number, pitch?: number, roll?: number, sy?: number, c?: boolean, shade?: number, sides?: number, detail?: number }} */ o) {
   const e = new THREE.Euler(o.pitch ?? 0, o.yaw ?? 0, o.roll ?? 0, 'YXZ');
   return new THREE.Matrix4().compose(
     new THREE.Vector3(x, y, z), new THREE.Quaternion().setFromEuler(e), new THREE.Vector3(1, o.sy ?? 1, 1));
 }
 
-function finish(P, geo, hex, m, shade = 1) {
+function finish(/** @type {THREE.BufferGeometry[]} */ P, /** @type {THREE.BufferGeometry} */ geo, /** @type {number} */ hex, /** @type {THREE.Matrix4|null} */ m, shade = 1) {
   let g = geo;
   if (g.index) {
     g = geo.toNonIndexed();
@@ -88,25 +88,25 @@ function finish(P, geo, hex, m, shade = 1) {
   return g;
 }
 
-export function box(P, w, h, d, x, y, z, hex, o = {}) {
+export function box(/** @type {THREE.BufferGeometry[]} */ P, /** @type {number} */ w, /** @type {number} */ h, /** @type {number} */ d, /** @type {number} */ x, /** @type {number} */ y, /** @type {number} */ z, /** @type {number} */ hex, o = /** @type {import('../types/worldparts.js').PartOpts} */ ({})) {
   const g = new THREE.BoxGeometry(w, h, d);
   if (!o.c) g.translate(0, h / 2, 0);
   return finish(P, g, hex, matrixOf(x, y, z, o), o.shade);
 }
 
-export function cyl(P, rTop, rBottom, h, x, y, z, hex, o = {}) {
+export function cyl(/** @type {THREE.BufferGeometry[]} */ P, /** @type {number} */ rTop, /** @type {number} */ rBottom, /** @type {number} */ h, /** @type {number} */ x, /** @type {number} */ y, /** @type {number} */ z, /** @type {number} */ hex, o = /** @type {import('../types/worldparts.js').PartOpts} */ ({})) {
   const g = new THREE.CylinderGeometry(rTop, rBottom, h, o.sides ?? 8);
   if (!o.c) g.translate(0, h / 2, 0);
   return finish(P, g, hex, matrixOf(x, y, z, o), o.shade);
 }
 
-export function ball(P, r, x, y, z, hex, o = {}) {
+export function ball(/** @type {THREE.BufferGeometry[]} */ P, /** @type {number} */ r, /** @type {number} */ x, /** @type {number} */ y, /** @type {number} */ z, /** @type {number} */ hex, o = /** @type {import('../types/worldparts.js').PartOpts} */ ({})) {
   const g = new THREE.IcosahedronGeometry(r, o.detail ?? 0);
   return finish(P, g, hex, matrixOf(x, y, z, o), o.shade);
 }
 
 // A flat convex polygon through 3D points, drawn on both faces.
-export function sheet(P, pts, hex, o = {}) {
+export function sheet(/** @type {THREE.BufferGeometry[]} */ P, /** @type {number[][]} */ pts, /** @type {number} */ hex, o = /** @type {import('../types/worldparts.js').PartOpts} */ ({})) {
   const a = new THREE.Vector3(...pts[0]);
   const n = new THREE.Vector3().subVectors(new THREE.Vector3(...pts[1]), a)
     .cross(new THREE.Vector3().subVectors(new THREE.Vector3(...pts[2]), a)).normalize();
@@ -125,11 +125,11 @@ export function sheet(P, pts, hex, o = {}) {
 // A gable roof over a w (across the ridge) by d (along it) footprint: two
 // slabs meeting at a ridge `rise` above y, overhanging by `over` all round.
 // The ridge runs along z, or along x with `alongX`.
-export function gableRoof(P, w, d, rise, x, y, z, hex, /** @type {{ over?: number, t?: number, alongX?: boolean }} */ { over = 0.4, t = 0.14, alongX = false } = {}) {
+export function gableRoof(/** @type {THREE.BufferGeometry[]} */ P, /** @type {number} */ w, /** @type {number} */ d, /** @type {number} */ rise, /** @type {number} */ x, /** @type {number} */ y, /** @type {number} */ z, /** @type {number} */ hex, /** @type {{ over?: number, t?: number, alongX?: boolean }} */ { over = 0.4, t = 0.14, alongX = false } = {}) {
   const run = w / 2;
   const ang = Math.atan2(rise, run);
   const len = Math.hypot(run, rise) + over;
-  const sub = [];
+  const sub = /** @type {THREE.BufferGeometry[]} */ ([]);
   for (const s of [-1, 1]) {
     // the slab's centre: halfway down the slope, pushed out by half the overhang
     const along = (len / 2) - 0; // from the ridge
@@ -144,14 +144,14 @@ export function gableRoof(P, w, d, rise, x, y, z, hex, /** @type {{ over?: numbe
 }
 
 // Sub-parts built in their own frame, then set down at (x, y, z) turned `yaw`.
-export function placed(P, x, y, z, yaw, fn) {
-  const sub = [];
+export function placed(/** @type {THREE.BufferGeometry[]} */ P, /** @type {number} */ x, /** @type {number} */ y, /** @type {number} */ z, /** @type {number} */ yaw, /** @type {(S: THREE.BufferGeometry[]) => void} */ fn) {
+  const sub = /** @type {THREE.BufferGeometry[]} */ ([]);
   fn(sub);
   const m = matrixOf(x, y, z, { yaw });
   for (const g of sub) { g.applyMatrix4(m); P.push(g); }
 }
 
-export function meshOf(P, name, { roughness = 0.9, noCast = false, side = THREE.FrontSide } = /** @type {any} */ ({})) {
+export function meshOf(/** @type {THREE.BufferGeometry[]} */ P, /** @type {string} */ name, { roughness = 0.9, noCast = false, side = THREE.FrontSide } = /** @type {any} */ ({})) {
   const geo = P.length === 1 ? P[0] : mergeGeometries(P, false);
   if (P.length > 1) for (const g of P) g.dispose();
   geo.computeBoundingBox();
@@ -173,7 +173,7 @@ export function meshOf(P, name, { roughness = 0.9, noCast = false, side = THREE.
 // and takes the box's footprint from the meshes that reach the ground. With
 // the roof apart, the box is the walls, not the eaves, so a cat sitting on the
 // hay bales against the barn does not make the whole barn go see-through.
-function building(name, body, roof, panes, x, z, yaw) {
+function building(/** @type {string} */ name, /** @type {THREE.BufferGeometry[]} */ body, /** @type {THREE.BufferGeometry[]} */ roof, /** @type {THREE.BufferGeometry[]} */ panes, /** @type {number} */ x, /** @type {number} */ z, /** @type {number} */ yaw) {
   const g = new THREE.Group();
   g.name = name;
   g.add(meshOf(body, name + 'Body'));
@@ -200,13 +200,13 @@ export const BARN = Object.freeze({
   beamY: 5.0, // the tie beam under the ridge
 });
 
-export function barn(x, z, yaw = 0) {
+export function barn(/** @type {number} */ x, /** @type {number} */ z, yaw = 0) {
   const { w, d, wall, rise, hayDoor } = BARN;
   const loft = BARN.loft;
   const hw = w / 2;
   const hd = d / 2;
-  const P = [];
-  const R = [];
+  const P = /** @type {THREE.BufferGeometry[]} */ ([]);
+  const R = /** @type {THREE.BufferGeometry[]} */ ([]);
   const fz = hd - 0.1; // the front wall's centre plane
   // walls
   box(P, w, wall, 0.2, 0, 0, -fz, C.barnRed, { shade: 0.9 });
@@ -215,7 +215,7 @@ export function barn(x, z, yaw = 0) {
   for (const s of [-1, 1]) box(P, sideW, wall, 0.2, s * (hayDoor.half + sideW / 2), 0, fz, C.barnRed);
   box(P, hayDoor.half * 2, loft, 0.2, 0, 0, fz, C.barnRed);
   // gables. The roof line over x is wall + rise * (1 - |x| / hw).
-  const roofY = (px) => wall + rise * (1 - Math.abs(px) / hw);
+  const roofY = (/** @type {number} */ px) => wall + rise * (1 - Math.abs(px) / hw);
   const h = hayDoor.half;
   // (flush with the walls' outer faces, so no ledge shows where they meet)
   for (const s of [-1, 1]) {
@@ -248,7 +248,7 @@ export function barn(x, z, yaw = 0) {
   // the hoist beam over the hay door
   box(R, 0.16, 0.16, 1.5, 0, 5.75, hd + 0.5, C.timberDark);
   box(R, 0.05, 0.5, 0.05, 0, 5.25, hd + 1.1, C.timberDark);
-  const W = [];
+  const W = /** @type {THREE.BufferGeometry[]} */ ([]);
   for (const s of [-1, 1]) for (const wz of [-2.2, 2.0]) {
     box(W, 0.06, 0.75, 0.95, s * (hw + 0.02), 1.5, wz, C.glass);
     box(P, 0.08, 0.95, 1.15, s * (hw + 0.0), 1.4, wz, C.trim);
@@ -260,10 +260,10 @@ export function barn(x, z, yaw = 0) {
 // of its own, OUTSIDE the barn's Group, so it stays solid when the barn fades
 // for the camera: a cat up in the loft is seen sitting on boards among the
 // hay, with the walls gone faint round her.
-export function barnLoft(x, z, yaw = 0) {
+export function barnLoft(/** @type {number} */ x, /** @type {number} */ z, yaw = 0) {
   const { w, d, wall, rise, loft, beamY } = BARN;
   const hw = w / 2;
-  const P = [];
+  const P = /** @type {THREE.BufferGeometry[]} */ ([]);
   box(P, w - 0.4, 0.12, d - 0.4, 0, loft - 0.12, 0, C.plank, { shade: 0.85 });
   for (const [bx, by, bz, yw] of [[-3.9, 0, 2.6, 0.1], [-4.1, 0, 1.2, -0.15], [-4.0, 0.62, 1.9, 0.3], [3.9, 0, 2.4, -0.1],
     [4.2, 0, 0.9, 0.2], [4.0, 0, -0.6, 0.05], [4.1, 0.62, 0.2, -0.2], [-4.2, 0, -3.0, 0.4], [3.6, 0, -3.2, -0.3]]) {
@@ -283,11 +283,11 @@ export function barnLoft(x, z, yaw = 0) {
 // ---- hay bales ------------------------------------------------------------------
 // `bales`: [{ x, z, y, yaw, round }] in world coordinates; y is the bottom.
 export const BALE = Object.freeze({ w: 1.3, h: 0.9, d: 1.0, roundR: 0.75, roundL: 1.3 });
-export function hayBales(bales) {
-  const P = [];
+export function hayBales(/** @type {import('../types/worldparts.js').FarmBale[]} */ bales) {
+  const P = /** @type {THREE.BufferGeometry[]} */ ([]);
   for (const b of bales) {
     const shade = 0.92 + 0.12 * hash01(b.x, b.z, 5 + (b.y ?? 0));
-    placed(P, b.x, b.y ?? 0, b.z, b.yaw ?? 0, (S) => {
+    placed(P, b.x, b.y ?? 0, b.z, b.yaw ?? 0, (/** @type {THREE.BufferGeometry[]} */ S) => {
       if (b.round) {
         cyl(S, BALE.roundR, BALE.roundR, BALE.roundL, 0, BALE.roundR, 0, C.straw, { c: true, roll: Math.PI / 2, sides: 12, shade });
         for (const s of [-1, 1]) cyl(S, BALE.roundR * 0.55, BALE.roundR * 0.55, 0.02, s * (BALE.roundL / 2 + 0.01), BALE.roundR, 0, C.strawDark, { c: true, roll: Math.PI / 2, sides: 12 });
@@ -305,12 +305,12 @@ export function hayBales(bales) {
 
 // Open-fronted, a low back and a mono-pitch tin roof.
 export const TRACTOR_SHED = Object.freeze({ w: 7, d: 7, front: 3.4, back: 2.8 });
-export function tractorShed(x, z, yaw = 0) {
+export function tractorShed(/** @type {number} */ x, /** @type {number} */ z, yaw = 0) {
   const { w, d, front, back } = TRACTOR_SHED;
   const hw = w / 2;
   const hd = d / 2;
-  const P = [];
-  const R = [];
+  const P = /** @type {THREE.BufferGeometry[]} */ ([]);
+  const R = /** @type {THREE.BufferGeometry[]} */ ([]);
   box(P, w, back, 0.16, 0, 0, -hd + 0.08, C.timber, { shade: 0.9 });
   for (const s of [-1, 1]) {
     sheet(P, [[s * (hw - 0.08), 0, -hd], [s * (hw - 0.08), 0, hd], [s * (hw - 0.08), front, hd], [s * (hw - 0.08), back, -hd]], C.timber);
@@ -323,7 +323,7 @@ export function tractorShed(x, z, yaw = 0) {
   // a workbench and an oil drum along the back wall
   box(P, 2.2, 0.8, 0.6, -1.8, 0, -hd + 0.5, C.timberDark);
   cyl(P, 0.3, 0.3, 0.85, 2.6, 0, -hd + 0.55, 0x3d6a8a);
-  const W = [];
+  const W = /** @type {THREE.BufferGeometry[]} */ ([]);
   box(W, 1.0, 0.6, 0.06, 0.6, 1.5, -hd - 0.02, C.glass);
   return building('tractorShed', P, R, W, x, z, yaw);
 }
@@ -331,12 +331,12 @@ export function tractorShed(x, z, yaw = 0) {
 // A plank granary with a round steel bin behind it. `hole` is the mouse hole
 // at the foot of the front wall, as a local x.
 export const GRAIN_STORE = Object.freeze({ w: 6, d: 7, wall: 3.0, rise: 1.5, hole: 2.3, binR: 1.4, binH: 5.2 });
-export function grainStore(x, z, yaw = 0) {
+export function grainStore(/** @type {number} */ x, /** @type {number} */ z, yaw = 0) {
   const { w, d, wall, rise, hole, binR, binH } = GRAIN_STORE;
   const hw = w / 2;
   const hd = d / 2;
-  const P = [];
-  const R = [];
+  const P = /** @type {THREE.BufferGeometry[]} */ ([]);
+  const R = /** @type {THREE.BufferGeometry[]} */ ([]);
   box(P, w, wall, d, 0, 0, 0, C.granary);
   for (const s of [-1, 1]) sheet(P, [[-hw, wall, s * hd], [hw, wall, s * hd], [0, wall + rise, s * hd]], C.granary, { shade: 0.95 });
   gableRoof(R, w, d, rise, 0, wall, 0, C.roofRed, { over: 0.4 });
@@ -355,19 +355,19 @@ export function grainStore(x, z, yaw = 0) {
   cyl(P, binR, binR, binH, 0, 0, bz, C.steel, { sides: 14 });
   cyl(P, 0.15, binR + 0.1, 1.0, 0, binH, bz, C.tin, { sides: 14 });
   for (const ry of [1.3, 2.6, 3.9]) cyl(P, binR + 0.03, binR + 0.03, 0.06, 0, ry, bz, C.tin, { sides: 14 });
-  const W = [];
+  const W = /** @type {THREE.BufferGeometry[]} */ ([]);
   box(W, 0.7, 0.5, 0.06, 0, wall + 0.45, hd + 0.02, C.glass);
   return building('grainStore', P, R, W, x, z, yaw);
 }
 
 // Whitewashed, a door front and back, milk churns by the front door.
 export const MILKING_SHED = Object.freeze({ w: 6, d: 7, wall: 2.7, rise: 1.3 });
-export function milkingShed(x, z, yaw = 0) {
+export function milkingShed(/** @type {number} */ x, /** @type {number} */ z, yaw = 0) {
   const { w, d, wall, rise } = MILKING_SHED;
   const hw = w / 2;
   const hd = d / 2;
-  const P = [];
-  const R = [];
+  const P = /** @type {THREE.BufferGeometry[]} */ ([]);
+  const R = /** @type {THREE.BufferGeometry[]} */ ([]);
   box(P, w, wall, d, 0, 0, 0, C.whitewash);
   box(P, w + 0.04, 0.5, d + 0.04, 0, 0, 0, C.stone);
   for (const s of [-1, 1]) sheet(P, [[s * hw, wall, -hd], [s * hw, wall, hd], [s * hw, wall + rise, 0]], C.whitewash, { shade: 0.95 });
@@ -383,7 +383,7 @@ export function milkingShed(x, z, yaw = 0) {
     cyl(P, 0.13, 0.2, 0.18, cx, 0.6, hd + cz, C.steel, { sides: 10 });
     cyl(P, 0.16, 0.16, 0.04, cx, 0.78, hd + cz, C.tin, { sides: 10 });
   }
-  const W = [];
+  const W = /** @type {THREE.BufferGeometry[]} */ ([]);
   for (const wx of [-1.9, 1.9]) box(W, 0.8, 0.6, 0.06, wx, 1.4, hd + 0.02, C.glass);
   for (const wz of [-1.6, 1.6]) for (const s of [-1, 1]) box(W, 0.06, 0.6, 0.8, s * (hw + 0.02), 1.4, wz, C.glass);
   return building('milkingShed', P, R, W, x, z, yaw);
@@ -392,12 +392,12 @@ export function milkingShed(x, z, yaw = 0) {
 // ---- the hen coop and the kennel --------------------------------------------------------
 // The coop: a little house on legs with a ramp down from its door on +z.
 export const COOP = Object.freeze({ w: 2.4, d: 2.0, legs: 0.5, wall: 1.1, rise: 0.6 });
-export function henCoop(x, z, yaw = 0) {
+export function henCoop(/** @type {number} */ x, /** @type {number} */ z, yaw = 0) {
   const { w, d, legs, wall, rise } = COOP;
   const hw = w / 2;
   const hd = d / 2;
-  const P = [];
-  const R = [];
+  const P = /** @type {THREE.BufferGeometry[]} */ ([]);
+  const R = /** @type {THREE.BufferGeometry[]} */ ([]);
   for (const sx of [-1, 1]) for (const sz of [-1, 1]) box(P, 0.12, legs, 0.12, sx * (hw - 0.1), 0, sz * (hd - 0.1), C.timberDark);
   box(P, w, wall, d, 0, legs, 0, 0xdfe6d2);
   for (const s of [-1, 1]) sheet(P, [[s * hw, legs + wall, -hd], [s * hw, legs + wall, hd], [s * hw, legs + wall + rise, 0]], 0xdfe6d2, { shade: 0.95 });
@@ -409,18 +409,18 @@ export function henCoop(x, z, yaw = 0) {
   // a nest box on the side
   box(P, 0.5, 0.5, 1.2, hw + 0.25, legs + 0.15, 0, 0xcfd8c2);
   box(P, 0.6, 0.06, 1.3, hw + 0.27, legs + 0.65, 0, C.roofRed, { roll: -0.25 });
-  const W = [];
+  const W = /** @type {THREE.BufferGeometry[]} */ ([]);
   box(W, 0.4, 0.3, 0.05, -0.75, legs + 0.6, hd + 0.02, C.glass);
   return building('henCoop', P, R, W, x, z, yaw);
 }
 
 // The sheepdog's kennel, its door on +z. One mesh: it is too small to hide a cat.
 export const KENNEL = Object.freeze({ w: 1.0, d: 1.3, wall: 0.7, rise: 0.4 });
-export function kennel(x, z, yaw = 0) {
+export function kennel(/** @type {number} */ x, /** @type {number} */ z, yaw = 0) {
   const { w, d, wall, rise } = KENNEL;
   const hw = w / 2;
   const hd = d / 2;
-  const P = [];
+  const P = /** @type {THREE.BufferGeometry[]} */ ([]);
   box(P, w, wall, d, 0, 0, 0, 0x9a6a44);
   for (const s of [-1, 1]) sheet(P, [[-hw, wall, s * hd], [hw, wall, s * hd], [0, wall + rise, s * hd]], 0x9a6a44, { shade: 0.95 });
   gableRoof(P, w, d, rise, 0, wall, 0, 0x4c6a8a, { over: 0.15, t: 0.08 });
@@ -438,9 +438,9 @@ export function kennel(x, z, yaw = 0) {
 // ---- the tractor ------------------------------------------------------------------------
 // Local frame: nose on +z. TRACTOR gives the two tops a cat stands on.
 export const TRACTOR = Object.freeze({ bonnetY: 1.15, bonnetZ: 0.9, roofY: 2.3, roofZ: -0.8 });
-export function tractor(x, z, yaw = 0) {
-  const P = [];
-  const wheel = (wx, wy, wz, r, t) => {
+export function tractor(/** @type {number} */ x, /** @type {number} */ z, yaw = 0) {
+  const P = /** @type {THREE.BufferGeometry[]} */ ([]);
+  const wheel = (/** @type {number} */ wx, /** @type {number} */ wy, /** @type {number} */ wz, /** @type {number} */ r, /** @type {number} */ t) => {
     cyl(P, r, r, t, wx, wy, wz, C.tyre, { c: true, roll: Math.PI / 2, sides: 14 });
     cyl(P, r * 0.5, r * 0.5, t + 0.04, wx, wy, wz, C.hub, { c: true, roll: Math.PI / 2, sides: 10 });
   };
@@ -480,8 +480,8 @@ export const FENCE = Object.freeze({
   wire: Object.freeze({ post: 0.95, top: 0.9, rails: Object.freeze([0.5, 0.88]), step: 1.6, color: 0x8a8f86 }),
   picket: Object.freeze({ post: 1.0, top: 0.9, rails: Object.freeze([0.5, 0.85]), step: 2.0, color: 0xf0e9da }),
 });
-export function fences(runs, gates = []) {
-  const P = [];
+export function fences(/** @type {{ style?: keyof typeof FENCE, a: number[], b: number[] }[]} */ runs, /** @type {{ x: number, z: number, yaw: number, len: number, color?: number }[]} */ gates = []) {
+  const P = /** @type {THREE.BufferGeometry[]} */ ([]);
   for (const r of runs) {
     const S = FENCE[r.style ?? 'rail'];
     const [x1, z1] = r.a;
@@ -510,7 +510,7 @@ export function fences(runs, gates = []) {
   }
   // A gate leaf standing open: hinged at (x, z), `len` long, swung to `yaw`.
   for (const g of gates) {
-    placed(P, g.x, 0, g.z, g.yaw, (S) => {
+    placed(P, g.x, 0, g.z, g.yaw, (/** @type {THREE.BufferGeometry[]} */ S) => {
       const c = g.color ?? FENCE.rail.color;
       for (const gy of [0.3, 0.62, 0.95]) box(S, 0.05, 0.1, g.len, 0, gy, g.len / 2, c, { c: true });
       for (const gz of [0.05, g.len - 0.05]) box(S, 0.08, 0.85, 0.08, 0, 0.2, gz, c);
@@ -524,10 +524,10 @@ export function fences(runs, gates = []) {
 // ---- the gate arch and its sign -----------------------------------------------------------
 // Two tall posts either side of the lane and a board between them. The words
 // are painted on a canvas, as builder.billboard's are.
-export function gateArch(x, z, halfSpan, title = 'Appletree Farm') {
+export function gateArch(/** @type {number} */ x, /** @type {number} */ z, /** @type {number} */ halfSpan, title = 'Appletree Farm') {
   const g = new THREE.Group();
   g.name = 'farmGate';
-  const P = [];
+  const P = /** @type {THREE.BufferGeometry[]} */ ([]);
   for (const s of [-1, 1]) {
     box(P, 0.24, 3.3, 0.24, s * halfSpan, 0, 0, C.timberDark);
     box(P, 0.34, 0.1, 0.34, s * halfSpan, 3.3, 0, C.timber);
@@ -570,8 +570,8 @@ export function gateArch(x, z, halfSpan, title = 'Appletree Farm') {
 // ---- the scarecrow --------------------------------------------------------------------------
 // SCARECROW.hatY is the crown of his straw hat (step 3: the cat tries it on).
 export const SCARECROW = Object.freeze({ hatY: 2.25, armY: 1.5 });
-export function scarecrow(x, z, yaw = 0) {
-  const P = [];
+export function scarecrow(/** @type {number} */ x, /** @type {number} */ z, yaw = 0) {
+  const P = /** @type {THREE.BufferGeometry[]} */ ([]);
   box(P, 0.1, 2.0, 0.1, 0, 0, 0, C.timberDark);
   box(P, 1.9, 0.09, 0.09, 0, SCARECROW.armY, 0, C.timberDark);
   // a red checked shirt, patched trousers, straw at the cuffs
@@ -594,8 +594,8 @@ export function scarecrow(x, z, yaw = 0) {
 }
 // His straw hat, a mesh of its own: it comes off when the cat tries it on
 // (src/farmanimals.js hides it for as long as she wears it).
-export function scarecrowHat(x, z, yaw = 0) {
-  const P = [];
+export function scarecrowHat(/** @type {number} */ x, /** @type {number} */ z, yaw = 0) {
+  const P = /** @type {THREE.BufferGeometry[]} */ ([]);
   cyl(P, 0.5, 0.5, 0.04, 0, 2.06, 0, C.strawDark, { sides: 12 });
   cyl(P, 0.2, 0.27, 0.18, 0, 2.08, 0, C.straw, { sides: 12 });
   const g = meshOf(P, 'scarecrowHat', { noCast: true });
@@ -608,8 +608,8 @@ export function scarecrowHat(x, z, yaw = 0) {
 // `s` = { jetty, trough, stand, shelter, well, beds }, all in world coordinates.
 export const JETTY_Y = 0.12;
 export const STAND = Object.freeze({ top: 1.5, size: 1.6 });
-export function structures(s) {
-  const P = [];
+export function structures(/** @type {import('../types/worldparts.js').FarmStructures} */ s) {
+  const P = /** @type {THREE.BufferGeometry[]} */ ([]);
   // the jetty: boards on short posts, drawn from the deck record
   {
     const j = s.jetty;
@@ -627,7 +627,7 @@ export function structures(s) {
   // the water trough: a stone box with water in it
   {
     const t = s.trough;
-    placed(P, t.x, 0, t.z, t.yaw ?? 0, (S) => {
+    placed(P, t.x, 0, t.z, t.yaw ?? 0, (/** @type {THREE.BufferGeometry[]} */ S) => {
       box(S, 1.9, 0.5, 0.7, 0, 0, 0, C.stone);
       box(S, 1.7, 0.03, 0.5, 0, 0.5, 0, 0x5f9fb8);
     });
@@ -635,7 +635,7 @@ export function structures(s) {
   // the goats' jumping stand: a deck on four legs with a ramp up one side
   {
     const t = s.stand;
-    placed(P, t.x, 0, t.z, t.yaw ?? 0, (S) => {
+    placed(P, t.x, 0, t.z, t.yaw ?? 0, (/** @type {THREE.BufferGeometry[]} */ S) => {
       const hs = STAND.size / 2;
       box(S, STAND.size, 0.1, STAND.size, 0, STAND.top - 0.1, 0, C.plank);
       for (const sx of [-1, 1]) for (const sz of [-1, 1]) box(S, 0.12, STAND.top - 0.1, 0.12, sx * (hs - 0.1), 0, sz * (hs - 0.1), C.timberDark);
@@ -651,7 +651,7 @@ export function structures(s) {
   // the goats' shelter: a low three-sided hut, open on +z
   {
     const t = s.shelter;
-    placed(P, t.x, 0, t.z, t.yaw ?? 0, (S) => {
+    placed(P, t.x, 0, t.z, t.yaw ?? 0, (/** @type {THREE.BufferGeometry[]} */ S) => {
       box(S, 2.6, 1.3, 0.1, 0, 0, -0.9, C.timber, { shade: 0.9 });
       for (const sx of [-1, 1]) box(S, 0.1, 1.5, 1.8, sx * 1.25, 0, 0, C.timber);
       box(S, 2.9, 0.08, 2.3, 0, 1.52, 0.05, C.roofRed, { c: true, pitch: -0.12 });
@@ -681,9 +681,9 @@ export function structures(s) {
 
 // ---- low dressing (one mesh, no shadow) ----------------------------------------------------------
 // Vegetable rows inside each bed, and a few apples in the grass.
-export function crops(beds, extra = []) {
+export function crops(/** @type {readonly { minX: number, maxX: number, minZ: number, maxZ: number }[]} */ beds, /** @type {THREE.BufferGeometry[]} */ extra = []) {
   const P = [...extra];
-  beds.forEach((b, bi) => {
+  beds.forEach((b, /** @type {number} */ bi) => {
     const rows = Math.max(1, Math.floor((b.maxZ - b.minZ - 0.4) / 0.9));
     for (let r = 0; r < rows; r++) {
       const z = b.minZ + 0.6 + r * ((b.maxZ - b.minZ - 1.2) / Math.max(1, rows - 1));
@@ -719,7 +719,7 @@ export function crops(beds, extra = []) {
 // tuft is two crossed fans of three thin blades, green at the foot and gold at
 // the ear. WHEAT.h is its tallest: a cat (0.4 m) shows over it.
 export const WHEAT = Object.freeze({ step: 0.62, hMin: 0.4, hMax: 0.52 });
-export function wheatSpots(field, skip = /** @type {(x: number, z: number) => boolean} */ (() => false)) {
+export function wheatSpots(/** @type {{ minX: number, maxX: number, minZ: number, maxZ: number }} */ field, skip = /** @type {(x: number, z: number) => boolean} */ (() => false)) {
   const spots = [];
   for (let z = field.minZ + WHEAT.step / 2; z < field.maxZ; z += WHEAT.step) {
     for (let x = field.minX + WHEAT.step / 2; x < field.maxX; x += WHEAT.step) {
@@ -730,7 +730,7 @@ export function wheatSpots(field, skip = /** @type {(x: number, z: number) => bo
   }
   return spots;
 }
-export function wheat(spots) {
+export function wheat(/** @type {{ x: number, z: number }[]} */ spots) {
   const pos = [];
   const nrm = [];
   const col = [];
@@ -791,8 +791,8 @@ export function wheat(spots) {
 // One small mesh per apple tree, in the tree Group's own unscaled frame (so it
 // sways with it): red apples on the crown's lower half, and two or three
 // windfalls in the grass under it. `canopy` is the tree's userData.canopy.
-export function apples(x, z, scale, canopy) {
-  const P = [];
+export function apples(/** @type {number} */ x, /** @type {number} */ z, /** @type {number} */ scale, /** @type {{ r: number, y: number }} */ canopy) {
+  const P = /** @type {THREE.BufferGeometry[]} */ ([]);
   const n = 9;
   for (let i = 0; i < n; i++) {
     const a = (i / n) * Math.PI * 2 + hash01(x + i, z, 31) * 0.6;

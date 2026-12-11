@@ -37,7 +37,7 @@ describe('the words', () => {
     const w = ceremonyWords();
     return [w.gather('woods'), w.deeds('woods'), w.seasoned('woods'), w.promoted('woods', 'Pickles'), w.promoted('woods', null), w.named('woods', 'Pickles'), w.named('woods', null), w.cheer(), w.stick(), w.step(), w.listen(), w.wait(), w.award()];
   };
-  it('are short enough for a 9-year-old and in the set in use', () => {
+  it('are short enough for a young reader and in the set in use', () => {
     const check = () => { for (const line of all()) expect(line.length, line).toBeLessThanOrEqual(90); };
     check();
     expect(all().join(' ')).toMatch(/StormClan/);

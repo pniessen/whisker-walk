@@ -11,6 +11,10 @@ import { readFileSync } from 'node:fs';
 import { stubCanvasDocument } from './helpers/canvas.js';
 import { memoryStorage } from './helpers/storage.js';
 import { inlineWalkParts } from './helpers/readsrc.js';
+import { setDadShow } from '../src/world/dadshow.js';
+
+// This file pins each place itself. "The Dad Show" signs (src/world/dadshow.js) are off here; their exact cost is pinned in the places' contracts.
+setDadShow(false);
 
 stubCanvasDocument();
 
@@ -987,21 +991,27 @@ describe('the visitors', () => {
   // faster than the grown-ups step aside (`slow`) still never gets that near.
   // (A cat who runs at it faster can: then only the bump stops her, Task 14.)
   const CHILD_REACH = BUMP.CHILD + CAT_RADIUS;
+  // These run every step of every simulated minute, for every visitor: each
+  // expect() is made only once its condition has already failed (the same
+  // condition, matcher and message), as a passing expect() was most of the time.
+  const atLeast = (value, min, say) => { if (!(value >= min)) expect(value, say?.()).toBeGreaterThanOrEqual(min); };
+  const atMost = (value, max, say) => { if (!(value <= max)) expect(value, say?.()).toBeLessThanOrEqual(max); };
+  const is = (value, want, say) => { if (value !== want) expect(value, say?.()).toBe(want); };
   const childRules = (p, cat, t, area = AREA, slow = true) => {
     const c = childAt(p);
-    const at = `${p.id}'s child at ${t.toFixed(1)} s`;
-    expect(Number.isFinite(c.x) && Number.isFinite(c.z) && Number.isFinite(p.childYaw), at).toBe(true);
-    expect(clearance(area.colliders, c.x, c.z), `${at} in something solid`).toBeGreaterThanOrEqual(PAIR.CHILD_R);
-    expect(SIM.swept(c.x, c.z), `${at} on a ride`).toBe(false);
-    expect(inPool(c.x, c.z, PAIR.CHILD_R), `${at} in the pool`).toBe(false);
-    expect(c.x > AREA.bounds.minX && c.x < AREA.bounds.maxX && c.z > AREA.bounds.minZ && c.z < AREA.bounds.maxZ, at).toBe(true);
-    if (cat && slow) expect(dist(c, cat), at).toBeGreaterThanOrEqual(CHILD_REACH);
+    const at = () => `${p.id}'s child at ${t.toFixed(1)} s`;
+    is(Number.isFinite(c.x) && Number.isFinite(c.z) && Number.isFinite(p.childYaw), true, at);
+    atLeast(clearance(area.colliders, c.x, c.z), PAIR.CHILD_R, () => `${at()} in something solid`);
+    is(SIM.swept(c.x, c.z), false, () => `${at()} on a ride`);
+    is(inPool(c.x, c.z, PAIR.CHILD_R), false, () => `${at()} in the pool`);
+    is(c.x > AREA.bounds.minX && c.x < AREA.bounds.maxX && c.z > AREA.bounds.minZ && c.z < AREA.bounds.maxZ, true, at);
+    if (cat && slow) atLeast(dist(c, cat), CHILD_REACH, at);
     // and it is with its grown-up: never wandered off, never through it (it
     // never steps nearer it than APART, see `moves`; its grown-up, walking
     // round a cat, may come up against it)
-    expect(dist(c, p), at).toBeLessThanOrEqual(PAIR.TRAIL + 1e-9);
+    atMost(dist(c, p), PAIR.TRAIL + 1e-9, at);
     // (and even then their two soft bumps, 0.22 + 0.18, never overlap: measured 0.41 m)
-    expect(dist(c, p), at).toBeGreaterThanOrEqual(0.22 + PAIR.CHILD_R);
+    atLeast(dist(c, p), 0.22 + PAIR.CHILD_R, at);
   };
   // How far each child moved this step, against its grown-up: a child never
   // moves further in a step than its grown-up did and the grown-ups' own
@@ -1048,7 +1058,7 @@ describe('the visitors', () => {
           const d = dist(p, cat);
           if (d < VISITOR.KEEP - 1e-6) {
             inside++;
-            expect(d, `${p.id} stepped nearer her within KEEP at ${t.toFixed(1)} s`).toBeGreaterThanOrEqual(dist(last[k], cat) - 1e-9);
+            atLeast(d, dist(last[k], cat) - 1e-9, () => `${p.id} stepped nearer her within KEEP at ${t.toFixed(1)} s`);
           }
           last[k].x = p.x;
           last[k].z = p.z;
@@ -1135,17 +1145,18 @@ describe('the visitors', () => {
         if (p.childAt === 'beside') {
           const mx = p.x + Math.cos(p.yaw) * p.childSide * PAIR.BESIDE / 2;
           const mz = p.z - Math.sin(p.yaw) * p.childSide * PAIR.BESIDE / 2;
-          expect(clearance(AREA.colliders, mx, mz)).toBeGreaterThanOrEqual(PAIR.CLEAR / 2 - 1e-9);
-          expect(clearance(AREA.colliders, mx, mz)).toBeGreaterThan(PAIR.R);
-          expect(inPool(mx, mz, PAIR.R)).toBe(false);
+          const room = clearance(AREA.colliders, mx, mz);
+          atLeast(room, PAIR.CLEAR / 2 - 1e-9);
+          if (!(room > PAIR.R)) expect(room).toBeGreaterThan(PAIR.R);
+          is(inPool(mx, mz, PAIR.R), false);
         }
       }
       for (const p of v.list) {
-        expect(Number.isFinite(p.x) && Number.isFinite(p.z) && Number.isFinite(p.yaw)).toBe(true);
-        expect(clearance(AREA.colliders, p.x, p.z), `${p.id} in something solid`).toBeGreaterThanOrEqual(VISITOR.R);
-        expect(SIM.swept(p.x, p.z), `${p.id} on a ride`).toBe(false);
-        expect(inPool(p.x, p.z, VISITOR.R), `${p.id} in the pool`).toBe(false);
-        expect(p.x > AREA.bounds.minX && p.x < AREA.bounds.maxX && p.z > AREA.bounds.minZ && p.z < AREA.bounds.maxZ).toBe(true);
+        is(Number.isFinite(p.x) && Number.isFinite(p.z) && Number.isFinite(p.yaw), true);
+        atLeast(clearance(AREA.colliders, p.x, p.z), VISITOR.R, () => `${p.id} in something solid`);
+        is(SIM.swept(p.x, p.z), false, () => `${p.id} on a ride`);
+        is(inPool(p.x, p.z, VISITOR.R), false, () => `${p.id} in the pool`);
+        is(p.x > AREA.bounds.minX && p.x < AREA.bounds.maxX && p.z > AREA.bounds.minZ && p.z < AREA.bounds.maxZ, true);
         if (p.mode === 'watch') watched.add(p.spot.id);
         if (p.mode === 'stroll' && p.moving) strolled++;
       }
@@ -1195,9 +1206,9 @@ describe('the visitors', () => {
       }
       for (const p of v.list) {
         nearest = Math.min(nearest, dist(p, cat));
-        expect(clearance(AREA.colliders, p.x, p.z), `${p.id} in something solid`).toBeGreaterThanOrEqual(VISITOR.R);
-        expect(SIM.swept(p.x, p.z), `${p.id} on a ride`).toBe(false);
-        expect(inPool(p.x, p.z, VISITOR.R)).toBe(false);
+        atLeast(clearance(AREA.colliders, p.x, p.z), VISITOR.R, () => `${p.id} in something solid`);
+        is(SIM.swept(p.x, p.z), false, () => `${p.id} on a ride`);
+        is(inPool(p.x, p.z, VISITOR.R), false);
         if (p.waiting) stopped++;
       }
     }
@@ -1229,7 +1240,7 @@ describe('the visitors', () => {
       v.step(DT, cat);
       kp.check(cat, i * DT);
       for (const p of pairs(v)) childRules(p, cat, i * DT, AREA, false); // (she runs: see the hunts below)
-      expect(v.free(target.x, target.z)).toBe(true);
+      is(v.free(target.x, target.z), true);
       // with her within arm's length and coming on, it never takes a step towards her
       if (gap < VISITOR.NEAR && gap >= VISITOR.KEEP && dist(target, cat) < gap - 1e-6) approached++;
     }
@@ -1317,7 +1328,7 @@ describe('the visitors', () => {
       mv.check(1 / 15);
       for (const p of pairs(v)) {
         childRules(p, null, i / 15, area);
-        expect(clearance(area.colliders, p.x, p.z)).toBeGreaterThanOrEqual(VISITOR.R);
+        atLeast(clearance(area.colliders, p.x, p.z), VISITOR.R);
         const now = dist(p, mid) < 1.2;
         if (now) {
           seen.add(p.childAt);
@@ -1755,7 +1766,7 @@ describe('in the walk: the real pieces, the real prompt and E, a real save', () 
     expect(walkSrc).toMatch(/for \(const g of fairShow\.groups\) decals\.follow\(g\)/);
     const inter = code('game/interactprompts.js'); // the prompt ladder, lifted out of interactions.js
     expect(inter).toMatch(/s\.prompt = \{ kind: 'fair', data: action \}/);
-    expect(code('game/interactions.js')).toMatch(/s\.prompt\.kind === 'fair'[\s\S]{0,300}s\.fair\.act\(s\.prompt\.data\)/); // the E press stays in interactions.js
+    expect(code('game/interacthandle.js')).toMatch(/s\.prompt\.kind === 'fair'[\s\S]{0,300}s\.fair\.act\(s\.prompt\.data\)/); // the E press lives in interacthandle.js
     expect(code('game/interactactions.js')).toMatch(/session\.fair\?\.meow\?\.\(session\.cat\.position\)/); // the meow, lifted out of interactions.js
     expect(typeof createInteractions).toBe('function');
     // the show's dice are its own: never the walk's
@@ -1874,5 +1885,7 @@ describe('what it costs to draw', () => {
   });
 });
 
-const MEASURED_PEOPLE = { high: 5706, mid: 3934, low: 2130 };
+// (2026-12-08: +80 on each tier, the juggler's costume: the jester hat's three balled points and the ruff.)
+// (2026-12-09: +208 high, +140 mid, +68 low, the visitors at the fair: what they hold, src/fairdress.js; one more mesh on none.)
+const MEASURED_PEOPLE = { high: 5790, mid: 4052, low: 2246 };
 const SHOW_CAP = 8000;

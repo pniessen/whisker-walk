@@ -52,5 +52,5 @@ export function createIdle() {
   };
 }
 
-/** Is a meow the one that gets the card line (a third within the window)? */
-export const thirdAsk = (/** @type {number[]} */ asks) => asks.length >= THIRD_ASK;
+/** Is a meow the one that gets the card line (the third within the window; a fourth or fifth is not)? */
+export const thirdAsk = (/** @type {number[]} */ asks) => asks.length === THIRD_ASK;

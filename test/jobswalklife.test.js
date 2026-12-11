@@ -2,6 +2,8 @@
 // through a gate carries them, a walk ended in the middle of a job leaves nothing behind, a walk put down in a job picks it up, the pause card tells it, and a room with an older
 // build has no job. The walk machinery without jobs is test/walkon, walkready, walkfreed and their kind.
 import { describe, it, expect, beforeAll, beforeEach, afterAll, vi } from 'vitest';
+import { setCuesForced } from '../src/cues.js';
+beforeEach(() => setCuesForced(false)); // the off path: these tests are about ?cues=0
 import { walkHarness, areas, anything } from './helpers/walkharness.js';
 import { jobPage as page } from './helpers/jobpage.js';
 import { jobsOn, setJobsForced } from '../src/jobs/jobflag.js';

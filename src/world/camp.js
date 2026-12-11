@@ -29,8 +29,8 @@ import { wordRule } from '../wordset.js';
 
 export { campLayout, campDiscs, CAMP_TURN, LEDGE_CAMPS } from './camplayout.js';
 
-const frozen = (o) => Object.freeze(o);
-const withLocalUuids = (areaId, fn) => localUuids(`camp-uuids-${areaId}`, fn);
+const frozen = /** @type {<T>(o: T) => Readonly<T>} */ ((o) => Object.freeze(o));
+const withLocalUuids = /** @type {<T>(areaId: string, fn: () => T) => T} */ ((areaId, fn) => localUuids(`camp-uuids-${areaId}`, fn));
 
 
 // ---------------------------------------------------------------------------
@@ -100,14 +100,14 @@ const LEDGE_KILL = frozen({ gorge: frozen({ x: 9.4, z: 42.7 }) });
 // The ring's canes (CANE): pure, from hash01 of the camp's centre alone.
 // `clear(p)` is campDressing's seat and collider rule for a point; `placed`
 // is every clump before the colliders dropped any (the height cap's).
-function ringCanes(cx, cz, ringR, gapA, span, clumps, placed, clear) {
+function ringCanes(/** @type {number} */ cx, /** @type {number} */ cz, /** @type {number} */ ringR, /** @type {number} */ gapA, /** @type {number} */ span, /** @type {import('../types/camp.js').Clump[]} */ clumps, /** @type {import('../types/camp.js').Clump[]} */ placed, /** @type {(p: import('../types/camp.js').Pt) => boolean} */ clear) {
   const arc = span * ringR;
   const lerp = /** @type {(r: number[], t: number) => number} */ (([lo, hi], t) => lo + (hi - lo) * t);
   const runs = [];
   for (let layer = 0; layer < 2; layer++) {
     let s0 = -layer * CANE.stagger;
     for (let idx = 0; s0 < arc; idx++) {
-      const h = (k) => hash01(cx, layer * 1000 + idx * 10 + k, cz, 40);
+      const h = (/** @type {number} */ k) => hash01(cx, layer * 1000 + idx * 10 + k, cz, 40);
       const len = lerp(CANE.len, h(0));
       const m = Math.max(2, Math.round(len / CANE.step));
       const waves = lerp(CANE.waves, h(1));
@@ -137,7 +137,7 @@ function ringCanes(cx, cz, ringR, gapA, span, clumps, placed, clear) {
         const top = placed.reduce((t, c) => (Math.hypot(p.x - c.x, p.z - c.z) <= CANE.near ? Math.max(t, c.h) : t), 0);
         if (top > 0) p.y = Math.min(p.y, top + CANE.over);
       }
-      const rise = (q, p) => CANE.slope * Math.hypot(p.x - q.x, p.z - q.z);
+      const rise = (/** @type {import('../types/camp.js').Pt} */ q, /** @type {import('../types/camp.js').Pt} */ p) => CANE.slope * Math.hypot(p.x - q.x, p.z - q.z);
       for (let j = 1; j <= m; j++) {
         const q = pts[j - 1].p;
         pts[j].p.y = Math.min(pts[j].p.y, q.y + rise(q, pts[j].p));
@@ -184,20 +184,20 @@ function ringCanes(cx, cz, ringR, gapA, span, clumps, placed, clear) {
  * camp has no ring and no clearing. Null where campLayout is null. A fresh
  * object every call.
  */
-export function campDressing(areaId, colliders = []) {
+export function campDressing(/** @type {string} */ areaId, /** @type {import('../types/camp.js').Disc[]} */ colliders = []) {
   const L = campLayout(areaId);
   if (!L) return null;
   const seats = [L.seats.leader, L.seats.deputy, ...L.seats.elders, ...L.seats.kits];
   const nests = [...L.seats.elders, ...L.seats.kits].map((s) => ({ x: s.x, z: s.z, r: NEST_R }));
   if (L.den.cave) {
-    return { ring: null, clearing: null, nests, kill: { ...LEDGE_KILL[areaId] } };
+    return { ring: null, clearing: null, nests, kill: { ...LEDGE_KILL[/** @type {keyof typeof LEDGE_KILL} */ (areaId)] } };
   }
-  const { cx, cz, r } = DISCS[areaId];
-  const near = (p, q) => Math.hypot(p.x - q.x, p.z - q.z);
+  const { cx, cz, r } = DISCS[/** @type {keyof typeof DISCS} */ (areaId)];
+  const near = (/** @type {import('../types/camp.js').Pt} */ p, /** @type {import('../types/camp.js').Pt} */ q) => Math.hypot(p.x - q.x, p.z - q.z);
   const cols = Array.isArray(colliders) ? colliders : [];
 
   const ringR = r - RING_IN;
-  const gapA = CAMP_TURN[areaId] + Math.PI;
+  const gapA = CAMP_TURN[/** @type {keyof typeof CAMP_TURN} */ (areaId)] + Math.PI;
   const span = Math.PI * 2 - RING_GAP_HALF * 2;
   const n = Math.round((span * ringR) / RING_STEP);
   const rng = mulberry32(seedFromCode(`camp-${areaId}`));
@@ -271,10 +271,10 @@ const DEN_SQUASH = 0.8;
 //          its rock); absent, the rock takes nest.moss
 // A ledge camp (the Gorge) has no ring, den or floor: its record carries the
 // woods values for those so campLook always returns a whole record.
-const deepFreeze = (o) => {
+const deepFreeze = /** @type {<T extends object>(o: T) => T} */ ((o) => {
   for (const v of Object.values(o)) if (v && typeof v === 'object') deepFreeze(v);
   return Object.freeze(o);
-};
+});
 const WOODS_LOOK = {
   // StormClan: oak and fern bramble, blackberries
   ring: {
@@ -337,8 +337,8 @@ export const CAMP_LOOKS = deepFreeze({
 });
 
 /** campLook(areaId) -> CAMP_LOOKS[areaId], or the woods look for any other id. */
-export function campLook(areaId) {
-  return (typeof areaId === 'string' && Object.hasOwn(CAMP_LOOKS, areaId)) ? CAMP_LOOKS[areaId] : CAMP_LOOKS.woods;
+export function campLook(/** @type {string} */ areaId) {
+  return (typeof areaId === 'string' && Object.hasOwn(CAMP_LOOKS, areaId)) ? CAMP_LOOKS[/** @type {keyof typeof CAMP_LOOKS} */ (areaId)] : CAMP_LOOKS.woods;
 }
 
 // The flat camps' shapes (polish-camps). Every number below is drawn from a
@@ -420,7 +420,7 @@ const KILL_LOOK = { mouse: 0x7a5a3e, vole: 0x5e4a36, bird: 0x8a8478, wing: 0xa59
 // A position hash in [0, 1): the same corner always moves the same way, so the
 // two copies of a vertex on a seam stay together. A millimetre grid and integer
 // maths, so it is the same on every device.
-function hash01(x, y, z, salt = 0) {
+function hash01(/** @type {number} */ x, /** @type {number} */ y, /** @type {number} */ z, salt = 0) {
   let h = Math.imul(Math.round(x * 1000) | 0, 0x27d4eb2d)
     ^ Math.imul(Math.round(y * 1000) | 0, 0x165667b1)
     ^ Math.imul(Math.round(z * 1000) | 0, 0x1b873593)
@@ -433,7 +433,7 @@ function hash01(x, y, z, salt = 0) {
 const _q = new THREE.Quaternion();
 const _e = new THREE.Euler();
 // A placing matrix: scale, then tip about x, then turn about y, then move.
-function place(x, y, z, sx, sy, sz, yaw = 0, tip = 0) {
+function place(/** @type {number} */ x, /** @type {number} */ y, /** @type {number} */ z, /** @type {number} */ sx, /** @type {number} */ sy, /** @type {number} */ sz, yaw = 0, tip = 0) {
   _q.setFromEuler(_e.set(tip, yaw, 0, 'YXZ'));
   return new THREE.Matrix4().compose(new THREE.Vector3(x, y, z), _q, new THREE.Vector3(sx, sy, sz));
 }
@@ -442,7 +442,7 @@ const _c = new THREE.Color();
 // One part, baked for merging: non-indexed (so every face is flat-shaded, the
 // low-poly look), moved by `m`, with position and normal only, plus a colour
 // per vertex from colorAt(x, y, z) in world space when given.
-function bake(geo, m, colorAt = /** @type {((x: number, y: number, z: number, c: THREE.Color) => unknown) | null} */ (null)) {
+function bake(/** @type {THREE.BufferGeometry} */ geo, /** @type {THREE.Matrix4} */ m, colorAt = /** @type {((x: number, y: number, z: number, c: THREE.Color) => unknown) | null} */ (null)) {
   const g = geo.index ? geo.toNonIndexed() : geo;
   if (g !== geo) geo.dispose();
   g.applyMatrix4(m);
@@ -462,7 +462,7 @@ function bake(geo, m, colorAt = /** @type {((x: number, y: number, z: number, c:
   return g;
 }
 
-function merged(parts) {
+function merged(/** @type {THREE.BufferGeometry[]} */ parts) {
   const g = mergeGeometries(parts, false);
   for (const p of parts) p.dispose();
   g.computeBoundingBox();
@@ -475,9 +475,9 @@ const ICO_Y = 1.618033988749895 / Math.hypot(1, 1.618033988749895);
 // The turn that puts a unit icosahedron's (φ, 0, 1) corner, one of its four
 // widest at y 0, on its x axis.
 const ICO_TIP = Math.atan2(1, 1.618033988749895);
-const solid = (hex) => (_x, _y, _z, c) => c.setHex(hex);
+const solid = (/** @type {number} */ hex) => (/** @type {number} */ _x, /** @type {number} */ _y, /** @type {number} */ _z, /** @type {THREE.Color} */ c) => c.setHex(hex);
 const vcMaterial = (extra = {}) => litMaterial(0xffffff, { vertexColors: true, ...surfaceProps('foliage'), ...extra });
-const angleOff = (a, b) => Math.abs(Math.atan2(Math.sin(a - b), Math.cos(a - b)));
+const angleOff = (/** @type {number} */ a, /** @type {number} */ b) => Math.abs(Math.atan2(Math.sin(a - b), Math.cos(a - b)));
 
 // The den: a woven bramble mound (the old dome, each corner pushed in or out
 // by up to 6 %, never outwards round the door), streaked with new growth,
@@ -485,7 +485,7 @@ const angleOff = (a, b) => Math.abs(Math.atan2(Math.sin(a - b), Math.cos(a - b))
 // and a short one lower down, and a stick arch round the doorway. One
 // vertex-coloured geometry. Every vertex stays within 1.25 m of the den's
 // centre and under 1 m (camp.test.js).
-function denGeometry(den, out, look) {
+function denGeometry(/** @type {import('../types/camp.js').Disc} */ den, /** @type {number} */ out, /** @type {ReturnType<typeof campLook>} */ look) {
   const { x, z, r } = den;
   const parts = [];
 
@@ -509,7 +509,7 @@ function denGeometry(den, out, look) {
 
   // Strands: quarter arcs from the ground up to the crown, none in front of
   // the door.
-  const strandAt = (vx, vy, vz, c) => c.setHex(look.den.strand).multiplyScalar(0.85 + 0.3 * hash01(vx, vy, vz, 4));
+  const strandAt = (/** @type {number} */ vx, /** @type {number} */ vy, /** @type {number} */ vz, /** @type {THREE.Color} */ c) => c.setHex(look.den.strand).multiplyScalar(0.85 + 0.3 * hash01(vx, vy, vz, 4));
   const free = Math.PI * 2 - DEN_LOOK.doorClear * 2;
   for (let k = 0; k < DEN_LOOK.strands; k++) {
     const a = out + DEN_LOOK.doorClear + (free * k) / (DEN_LOOK.strands - 1) + (hash01(x, k, z, 5) - 0.5) * 0.2;
@@ -519,7 +519,7 @@ function denGeometry(den, out, look) {
   }
   // A woven band round the shoulders (above the door), and a short low one
   // round the back.
-  const ringAt = (y) => Math.sqrt(r * r - (y / DEN_SQUASH) ** 2);
+  const ringAt = (/** @type {number} */ y) => Math.sqrt(r * r - (y / DEN_SQUASH) ** 2);
   const band = new THREE.TorusGeometry(ringAt(0.68), 0.04, 4, 24);
   parts.push(bake(band, place(x, 0.68, z, 1, 1, 1, 0, Math.PI / 2), strandAt));
   const low = new THREE.TorusGeometry(ringAt(0.32), 0.038, 4, 18, Math.PI * 2 - 1.6);
@@ -529,7 +529,7 @@ function denGeometry(den, out, look) {
   // leaning back with the dome like the door.
   const yaw = Math.PI / 2 - out;
   const foot = -DOOR.y / Math.cos(DOOR.tilt);
-  const frameAt = (vx, vy, vz, c) => c.setHex(look.den.frame).multiplyScalar(0.8 + 0.4 * hash01(vx, vy, vz, 8));
+  const frameAt = (/** @type {number} */ vx, /** @type {number} */ vy, /** @type {number} */ vz, /** @type {THREE.Color} */ c) => c.setHex(look.den.frame).multiplyScalar(0.8 + 0.4 * hash01(vx, vy, vz, 8));
   for (const [Rf, tube, top] of [[0.36, 0.04, 0.38], [0.42, 0.035, 0.44]]) {
     const arch = new THREE.TorusGeometry(Rf, tube, 4, 12, Math.PI);
     arch.scale(1, (top - foot) / Rf, 1);
@@ -545,7 +545,7 @@ function denGeometry(den, out, look) {
 // The dark doorway: an arch shape (straight sides, a round top) on the den's
 // centre-facing side, leaning back with the dome so it sits just outside it.
 // Baked in world space.
-function doorGeometry(den, out) {
+function doorGeometry(/** @type {import('../types/camp.js').Disc} */ den, /** @type {number} */ out) {
   const w = DOOR.w;
   const foot = -DOOR.y / Math.cos(DOOR.tilt);
   const shape = new THREE.Shape();
@@ -704,18 +704,18 @@ const HIGH_STONE_COLUMNS = HIGH_STONE.sides + 3;
 /** Triangles in the High Stone's stone (first in its geometry) and in all. */
 export const HIGH_STONE_BOULDER_TRIS = (HIGH_STONE.rings.length - 1) * 2 * HIGH_STONE_COLUMNS + HIGH_STONE_COLUMNS;
 export const HIGH_STONE_TRIS = HIGH_STONE_BOULDER_TRIS + HIGH_STONE.stones.length * 20 * (HIGHROCK.stoneDetail + 1) ** 2;
-const smooth = (a, b, x) => {
+const smooth = (/** @type {number} */ a, /** @type {number} */ b, /** @type {number} */ x) => {
   const t = Math.min(1, Math.max(0, (x - a) / (b - a)));
   return t * t * (3 - 2 * t);
 };
-const mix = (p, q, t) => [p[0] + (q[0] - p[0]) * t, p[1] + (q[1] - p[1]) * t, p[2] + (q[2] - p[2]) * t];
+const mix = (/** @type {number[]} */ p, /** @type {number[]} */ q, /** @type {number} */ t) => [p[0] + (q[0] - p[0]) * t, p[1] + (q[1] - p[1]) * t, p[2] + (q[2] - p[2]) * t];
 // A soft value noise in [0, 1): hash01 at the corners of a unit lattice,
 // blended with a smoothstep, so patches have soft, wandering edges.
-function vnoise(x, y, z, salt) {
+function vnoise(/** @type {number} */ x, /** @type {number} */ y, /** @type {number} */ z, /** @type {number} */ salt) {
   const xi = Math.floor(x); const yi = Math.floor(y); const zi = Math.floor(z);
   const u = smooth(0, 1, x - xi); const w = smooth(0, 1, y - yi); const t = smooth(0, 1, z - zi);
-  const h = (a, b, c) => hash01(xi + a, yi + b, zi + c, salt);
-  const l = (a, b, k) => a + (b - a) * k;
+  const h = (/** @type {number} */ a, /** @type {number} */ b, /** @type {number} */ c) => hash01(xi + a, yi + b, zi + c, salt);
+  const l = (/** @type {number} */ a, /** @type {number} */ b, /** @type {number} */ k) => a + (b - a) * k;
   return l(
     l(l(h(0, 0, 0), h(1, 0, 0), u), l(h(0, 1, 0), h(1, 1, 0), u), w),
     l(l(h(0, 0, 1), h(1, 0, 1), u), l(h(0, 1, 1), h(1, 1, 1), u), w),
@@ -727,14 +727,14 @@ function vnoise(x, y, z, salt) {
 // 0.1 mm) whose faces meet its own at under `crease`, so the facets of a
 // round lump blend and a ledge's edge stays sharp. A face's own normal is
 // always in its corners' sums, and every face's corners lie on its side.
-function softNormals(pos, crease) {
+function softNormals(/** @type {ArrayLike<number>} */ pos, /** @type {number} */ crease) {
   const nf = pos.length / 9;
   const fn = new Float32Array(nf * 3);
   const ang = new Float32Array(nf * 3);
   const a = new THREE.Vector3(); const b = new THREE.Vector3(); const c = new THREE.Vector3();
   const e1 = new THREE.Vector3(); const e2 = new THREE.Vector3();
   const at = new Map();
-  const key = (i) => `${Math.round(pos[i] * 1e4)},${Math.round(pos[i + 1] * 1e4)},${Math.round(pos[i + 2] * 1e4)}`;
+  const key = (/** @type {number} */ i) => `${Math.round(pos[i] * 1e4)},${Math.round(pos[i + 1] * 1e4)},${Math.round(pos[i + 2] * 1e4)}`;
   for (let f = 0; f < nf; f++) {
     const i = f * 9;
     a.fromArray(pos, i); b.fromArray(pos, i + 3); c.fromArray(pos, i + 6);
@@ -772,7 +772,7 @@ function softNormals(pos, crease) {
 // The drawn normals: the soft ones leaned back `keep` of the way toward each
 // face's own, so a stone still shows its facets, softly, in the low-poly
 // look of the rest of the camp (the colours keep the soft normals).
-function faceted(soft, pos, keep) {
+function faceted(/** @type {ArrayLike<number>} */ soft, /** @type {ArrayLike<number>} */ pos, /** @type {number} */ keep) {
   const out = new Float32Array(soft.length);
   const a = new THREE.Vector3(); const b = new THREE.Vector3(); const c = new THREE.Vector3();
   const n = new THREE.Vector3(); const v = new THREE.Vector3();
@@ -792,7 +792,7 @@ function faceted(soft, pos, keep) {
 // highStoneGeometry): the rock's spot, `away` and the steps' side, and the
 // triangle list (with each face's tint and each corner's crack) that
 // rockStones adds to and rockFinish turns into the geometry.
-function rockFrame(rockSpot, away, opts) {
+function rockFrame(/** @type {{ x: number, z: number, h: number }} */ rockSpot, /** @type {number} */ away, /** @type {import('../types/camp.js').RockOpts} */ opts) {
   const ox = rockSpot.x;
   const oz = rockSpot.z;
   const bx = Math.cos(away);
@@ -800,17 +800,17 @@ function rockFrame(rockSpot, away, opts) {
   // the step side: away from the pile (side +1 is +90 degrees from `away`)
   const k = opts.kill;
   const side = k && (-bz * k.x + bx * k.z) > 0 ? -1 : 1;
-  const f = {
+  const f = /** @type {import('../types/camp.js').RockFrame} */ ({
     ox, oz, top: rockSpot.h, away, bx, bz, side,
     // local (u out along away, v round the ring) to x, z
-    toXZ: (u, v) => [u * bx - v * bz, u * bz + v * bx],
+    toXZ: (/** @type {number} */ u, /** @type {number} */ v) => [u * bx - v * bz, u * bz + v * bx],
     pos: /** @type {number[]} */ ([]),
     tints: /** @type {number[]} */ ([]),
     tint: 1,
     // crk: a crack's darkening at each corner (1: none)
     crk: /** @type {number[]} */ ([]),
-  };
-  f.tri = (p, q, r, c = [1, 1, 1]) => { f.pos.push(...p, ...q, ...r); f.tints.push(f.tint); f.crk.push(...c); };
+  });
+  f.tri = (/** @type {number[]} */ p, /** @type {number[]} */ q, /** @type {number[]} */ r, c = [1, 1, 1]) => { f.pos.push(...p, ...q, ...r); f.tints.push(f.tint); f.crk.push(...c); };
   return f;
 }
 
@@ -820,7 +820,7 @@ function rockFrame(rockSpot, away, opts) {
  * climb the other side); opts.rock, opts.moss: the clan's look.rock and
  * look.nest.moss (hex or THREE.Color; the woods' when absent).
  */
-function highrockGeometry(rockSpot, away, opts = {}) {
+function highrockGeometry(/** @type {{ x: number, z: number, h: number }} */ rockSpot, /** @type {number} */ away, opts = /** @type {import('../types/camp.js').RockOpts} */ ({})) {
   const f = rockFrame(rockSpot, away, opts);
   const { ox, oz, top, side, toXZ, tri } = f;
 
@@ -856,7 +856,7 @@ function highrockGeometry(rockSpot, away, opts = {}) {
     const step = hash01(ox, ri, oz, 44) < 0.35 ? 1 : 0;
     return ri < rings.length - 1 ? [crackA, crackB].filter((c) => c >= 0).map((c) => (c + step) % sides) : [];
   });
-  const cf = (ri, j) => (crackAt[ri].includes(j) ? HIGHROCK.crack : 1);
+  const cf = (/** @type {number} */ ri, /** @type {number} */ j) => (crackAt[ri].includes(j) ? HIGHROCK.crack : 1);
   for (let ri = 0; ri + 1 < rings.length; ri++) {
     const lo = rings[ri];
     const hi = rings[ri + 1];
@@ -881,7 +881,7 @@ function highrockGeometry(rockSpot, away, opts = {}) {
  * round the origin (HIGH_STONE above); the same arguments as highrockGeometry,
  * and like it no Math.random of its own (hash01 only).
  */
-function highStoneGeometry(rockSpot, away, opts = {}) {
+function highStoneGeometry(/** @type {{ x: number, z: number, h: number }} */ rockSpot, /** @type {number} */ away, opts = /** @type {import('../types/camp.js').RockOpts} */ ({})) {
   const f = rockFrame(rockSpot, away, opts);
   const { ox, oz, top, side, toXZ, tri } = f;
   const H = HIGH_STONE;
@@ -893,7 +893,7 @@ function highStoneGeometry(rockSpot, away, opts = {}) {
   const leanA = (hash01(ox, 2, oz, 48) - 0.5) * 1.2;
   const lx = Math.cos(leanA) * H.lean;
   const lz = Math.sin(leanA) * H.lean;
-  const facet = (j) => 1 + (hash01(ox + j, 0, oz, 47) * 2 - 1) * H.push;
+  const facet = (/** @type {number} */ j) => 1 + (hash01(ox + j, 0, oz, 47) * 2 - 1) * H.push;
   const lipPush = (facet(sides - 1) + facet(0)) / 2;
   const last = H.rings.length - 1;
   const rim = last - 1;
@@ -940,11 +940,11 @@ function highStoneGeometry(rockSpot, away, opts = {}) {
   const count = 2 + (hash01(ox, 5, oz, 49) < 0.4 ? 1 : 0);
   // the first patch on the camp's side, where the normal camera sees it
   const a0 = Math.PI + (hash01(ox, 6, oz, 49) - 0.5) * 1.4;
-  const patches = [];
+  const patches = /** @type {number[][]} */ ([]);
   for (let i = 0; i < count; i++) {
     patches.push([a0 + (i / count) * Math.PI * 2 + (hash01(ox, 7 + i, oz, 49) - 0.5) * 0.8, (count === 3 ? 0.5 : 0.65) + 0.2 * hash01(ox, 10 + i, oz, 49)]);
   }
-  f.moss = (x, y, z, ny) => {
+  f.moss = (/** @type {number} */ x, /** @type {number} */ y, /** @type {number} */ z, /** @type {number} */ ny) => {
     const dx = x - lx;
     const dz = z - lz;
     const th = Math.atan2(dz, dx) - away;
@@ -963,7 +963,7 @@ function highStoneGeometry(rockSpot, away, opts = {}) {
 
 // HIGHROCK's stones (rows of HIGHROCK.stones), hash-jittered icosahedra, into
 // the frame's triangles: the Highrock's three, the High Stone's two steps.
-function rockStones(f, stones) {
+function rockStones(/** @type {import('../types/camp.js').RockFrame} */ f, /** @type {number[][]} */ stones) {
   const { ox, oz, away, side, tri } = f;
   for (const [turn, d, y, rOut, rAlong, rY, stoneTint, salt] of stones) {
     f.tint = stoneTint;
@@ -998,7 +998,7 @@ function rockStones(f, stones) {
 // (reach, back, the leader's clearance), soft-shaded and coloured per corner.
 // Whatever faces down is darkened (the Highrock's joints, a stone's
 // underside), but not on the first `plain` triangles (the High Stone's own).
-function rockFinish(frame, opts, plain) {
+function rockFinish(/** @type {import('../types/camp.js').RockFrame} */ frame, /** @type {import('../types/camp.js').RockOpts} */ opts, /** @type {number} */ plain) {
   const { ox, oz, top, bx, bz, pos, tints, crk } = frame;
   // the limits: reach, back, the leader's clearance
   for (let i = 0; i < pos.length; i += 3) {
@@ -1024,7 +1024,7 @@ function rockFinish(frame, opts, plain) {
   // every term is a function of the corner's place and its soft normal, so
   // the corners a smooth patch shares match and the colour runs across it
   const rockC = new THREE.Color(opts.rock ?? WOODS_LOOK.rock);
-  const over = (c) => [c.r / Math.max(rockC.r, 1e-4), c.g / Math.max(rockC.g, 1e-4), c.b / Math.max(rockC.b, 1e-4)];
+  const over = (/** @type {THREE.Color} */ c) => [c.r / Math.max(rockC.r, 1e-4), c.g / Math.max(rockC.g, 1e-4), c.b / Math.max(rockC.b, 1e-4)];
   const clan = over(new THREE.Color(opts.moss ?? WOODS_LOOK.nest.moss));
   const olive = over(new THREE.Color(HIGHROCK.olive));
   const lichen = over(new THREE.Color(HIGHROCK.lichen));
@@ -1089,7 +1089,7 @@ function rockFinish(frame, opts, plain) {
 
 // A geometry made under withLocalUuids, handed over to a fresh one (one uuid
 // on Math.random) that keeps its attributes.
-function adopt(local) {
+function adopt(/** @type {THREE.BufferGeometry} */ local) {
   const g = new THREE.BufferGeometry();
   for (const [name, attr] of Object.entries(local.attributes)) g.setAttribute(name, attr);
   if (local.index) g.setIndex(local.index);
@@ -1103,7 +1103,7 @@ function adopt(local) {
 // out of it). A triangle's speck is picked by a hash of its centroid, walking
 // the specks' shares cumulatively, so the same camp is the same on every
 // build. `geo` is a baked, non-indexed part with a colour attribute.
-function speckle(geo, specks, salt) {
+function speckle(/** @type {THREE.BufferGeometry} */ geo, /** @type {number[][]} */ specks, /** @type {number} */ salt) {
   if (!specks.length) return geo;
   const pos = geo.attributes.position;
   const col = geo.attributes.color;
@@ -1145,7 +1145,7 @@ function speckle(geo, specks, salt) {
 // Ruling R4: the wall has no collider. A collider would change the walkable
 // ground, the clan cats' routes and the flat trace for the Woods, River, Moor
 // and Pines (test/flattrace.test.js); cats walk through brambles.
-const lumpy = (geo, c) => {
+const lumpy = (/** @type {THREE.BufferGeometry} */ geo, /** @type {import('../types/camp.js').Clump} */ c) => {
   const pos = geo.attributes.position;
   for (let i = 0; i < pos.count; i++) {
     const x = pos.getX(i);
@@ -1164,11 +1164,11 @@ const lumpy = (geo, c) => {
 // long, tilted `tilt` rad toward the cane's tip, in the strand colour × `lift`
 // (clamped), every vertex kept between the ground and 1 m.
 const THORN = { base: 0.6, len0: 0.05, len1: 0.5, tilt: 0.5, lift: 1.25 };
-const thornCount = (n) => Math.floor((n - 1) / 2);
+const thornCount = (/** @type {number} */ n) => Math.floor((n - 1) / 2);
 
 /** caneTris(cane) -> the triangles caneGeometry draws for a cane: 6 a tube
  *  segment and 3 a thorn. */
-export function caneTris(cane) {
+export function caneTris(/** @type {import('../types/camp.js').CanePoint[]} */ cane) {
   const n = cane.length;
   return 6 * (n - 1) + 3 * thornCount(n);
 }
@@ -1176,7 +1176,7 @@ export function caneTris(cane) {
 // A tapered 3-sided tube along a cane's points, flat-shaded, coloured by
 // colorAt in world space, 6 triangles a segment; then its thorns (THORN), in
 // thornAt's colour. caneTris(cane) triangles in all.
-function caneGeometry(cane, colorAt, thornAt) {
+function caneGeometry(/** @type {import('../types/camp.js').CanePoint[]} */ cane, /** @type {(x: number, y: number, z: number, c: THREE.Color) => unknown} */ colorAt, /** @type {(x: number, y: number, z: number, c: THREE.Color) => unknown} */ thornAt) {
   const n = cane.length;
   const pos = new Float32Array(n * 3 * 3);
   const t = new THREE.Vector3();
@@ -1225,7 +1225,7 @@ function caneGeometry(cane, colorAt, thornAt) {
   const foot = new THREE.Vector3();
   const corners = [new THREE.Vector3(), new THREE.Vector3(), new THREE.Vector3()];
   const apex = new THREE.Vector3();
-  const keep = (v) => { v.y = Math.min(1.0, Math.max(0, v.y)); return v; };
+  const keep = (/** @type {THREE.Vector3} */ v) => { v.y = Math.min(1.0, Math.max(0, v.y)); return v; };
   let o = 0;
   for (let j = 1; j <= n - 2; j += 2) {
     const c = cane[j];
@@ -1287,7 +1287,7 @@ const ENV = { r: 0.9, h: 0.88 };
 const TAU = Math.PI * 2;
 
 // a point on the clump's envelope (scaled by k) and its outward normal
-function envelopeAt(c, R, phi, e, k, p, n) {
+function envelopeAt(/** @type {import('../types/camp.js').Clump} */ c, /** @type {number} */ R, /** @type {number} */ phi, /** @type {number} */ e, /** @type {number} */ k, /** @type {THREE.Vector3} */ p, /** @type {THREE.Vector3} */ n) {
   const a = ENV.r * R * k;
   const b = ENV.h * c.h * k;
   const ce = Math.cos(e);
@@ -1297,7 +1297,7 @@ function envelopeAt(c, R, phi, e, k, p, n) {
 }
 
 // keep a clump part inside its clump: xz within 0.98 R of the spot, 0 <= y <= h
-function clampToClump(geo, c, R) {
+function clampToClump(/** @type {THREE.BufferGeometry} */ geo, /** @type {import('../types/camp.js').Clump} */ c, /** @type {number} */ R) {
   const pos = geo.attributes.position;
   const rMax = 0.98 * R;
   for (let i = 0; i < pos.count; i++) {
@@ -1317,7 +1317,7 @@ function clampToClump(geo, c, R) {
 // polish-camps5: a crown lump shaded round, not faceted: every vertex normal
 // is the direction from the lump's centre. No triangle changes;
 // speckle and merging leave normals alone.
-function softenAbout(geo) {
+function softenAbout(/** @type {THREE.BufferGeometry} */ geo) {
   const pos = geo.attributes.position;
   const nor = geo.attributes.normal;
   // the centre is the mean of the lump's final corners (lumpy and the clamp
@@ -1347,7 +1347,7 @@ function softenAbout(geo) {
 // points away from `from(tri)`, clamped into the clump, one flat colour each
 const _e1 = new THREE.Vector3();
 const _e2 = new THREE.Vector3();
-function facing(tris, colors, c, R, from) {
+function facing(/** @type {import('../types/camp.js').Tri[]} */ tris, /** @type {THREE.Color[]} */ colors, /** @type {import('../types/camp.js').Clump} */ c, /** @type {number} */ R, /** @type {(tri: import('../types/camp.js').Tri) => THREE.Vector3} */ from) {
   const pos = new Float32Array(tris.length * 9);
   const col = new Float32Array(tris.length * 9);
   const rMax = 0.98 * R;
@@ -1381,7 +1381,7 @@ function facing(tris, colors, c, R, from) {
 // polish-campring: tip every vertex normal up by `up` (normal + up·ŷ,
 // renormalised), so thin cards are shaded like the lit top of the mound they
 // lie on, not black when their face turns from the sun. No geometry changes.
-function liftNormals(geo, up) {
+function liftNormals(/** @type {THREE.BufferGeometry} */ geo, /** @type {number} */ up) {
   const nor = geo.attributes.normal;
   for (let i = 0; i < nor.count; i++) {
     const x = nor.getX(i);
@@ -1393,15 +1393,15 @@ function liftNormals(geo, up) {
   return geo;
 }
 
-const centroid = (tri) => new THREE.Vector3().add(tri[0]).add(tri[1]).add(tri[2]).multiplyScalar(1 / 3);
+const centroid = (/** @type {import('../types/camp.js').Tri} */ tri) => new THREE.Vector3().add(tri[0]).add(tri[1]).add(tri[2]).multiplyScalar(1 / 3);
 
-function ringMesh(ring, cx, cz, look) {
+function ringMesh(/** @type {import('../types/camp.js').Ring} */ ring, /** @type {number} */ cx, /** @type {number} */ cz, /** @type {ReturnType<typeof campLook>} */ look) {
   const parts = [];
   const tint = new THREE.Color(RING_LOOK.leafTint);
   const deep = new THREE.Color(RING_LOOK.leafDeep);
   const warm = new THREE.Color(RING_LOOK.warm);
-  const fruitHex = (look.ring.fruit ?? []).map(([hex, w]) => [new THREE.Color(hex), w]);
-  const fruitSum = fruitHex.reduce((n, [, w]) => n + w, 0);
+  const fruitHex = (look.ring.fruit ?? []).map((/** @type {number[]} */ [hex, w]) => /** @type {[THREE.Color, number]} */ ([new THREE.Color(hex), w]));
+  const fruitSum = fruitHex.reduce((/** @type {number} */ n, [, w]) => n + w, 0);
   const p = new THREE.Vector3();
   const n = new THREE.Vector3();
   for (const c of ring.clumps) {
@@ -1411,7 +1411,7 @@ function ringMesh(ring, cx, cz, look) {
     const greens = look.ring.greens;
     const green = new THREE.Color(greens[Math.floor(hash01(c.x, c.rot, c.z, 10) * greens.length)]);
     // dark at the foot, lit and a little warmer at the top (polish-campring)
-    const shade = (lo, hi, top) => (vx, vy, vz, col) => {
+    const shade = (/** @type {number} */ lo, /** @type {number} */ hi, /** @type {number} */ top) => (/** @type {number} */ vx, /** @type {number} */ vy, /** @type {number} */ vz, /** @type {THREE.Color} */ col) => {
       const t = Math.max(0, Math.min(1, vy / top));
       col.copy(green).lerp(warm, RING_LOOK.warmMix * t * t)
         .multiplyScalar(lo + (hi - lo) * t * (0.8 + 0.4 * hash01(vx, vy, vz, 11)));
@@ -1460,11 +1460,11 @@ function ringMesh(ring, cx, cz, look) {
       leafCols.push(green.clone().lerp(l % 2 ? deep : tint, l % 2 ? RING_LOOK.deepMix : RING_LOOK.leafMix)
         .multiplyScalar(RING_LOOK.leafLo + (RING_LOOK.leafHi - RING_LOOK.leafLo) * hash01(c.x, c.z, l, 34)));
     }
-    parts.push(liftNormals(facing(leaves, leafCols, c, R, (tri) => centroid(tri).sub(new THREE.Vector3(c.x, 0, c.z))), RING_LOOK.leafUp));
+    parts.push(liftNormals(facing(leaves, leafCols, c, R, (/** @type {import('../types/camp.js').Tri} */ tri) => centroid(tri).sub(new THREE.Vector3(c.x, 0, c.z))), RING_LOOK.leafUp));
     // three berries (or buds) on the envelope, a little inside it
     const fruiting = fruitHex.length > 0 && hash01(c.x, c.z, 0, 50) < look.ring.fruitShare;
-    const berries = [];
-    const berryCols = [];
+    const berries = /** @type {import('../types/camp.js').Tri[]} */ ([]);
+    const berryCols = /** @type {THREE.Color[]} */ ([]);
     for (let b = 0; b < BERRY.n; b++) {
       const phi = TAU * hash01(c.x, c.z, b, 53);
       const e = BERRY.eLo + (BERRY.eHi - BERRY.eLo) * hash01(c.x, c.z, b, 54);
@@ -1497,7 +1497,7 @@ function ringMesh(ring, cx, cz, look) {
       }
       const mid = p.clone();
       const tris = [0, 1, 2].map((i) => {
-        const tri = /** @type {any} */ ([base[i].clone(), base[(i + 1) % 3].clone(), apex.clone()]);
+        const tri = /** @type {import('../types/camp.js').Tri} */ (/** @type {unknown} */ ([base[i].clone(), base[(i + 1) % 3].clone(), apex.clone()]));
         tri.mid = mid;
         return tri;
       });
@@ -1516,12 +1516,12 @@ function ringMesh(ring, cx, cz, look) {
         berryCols.push(fruiting ? colr.clone().multiplyScalar(i === lit ? 1.08 : 0.94) : colr);
       });
     }
-    parts.push(facing(berries, berryCols, c, R, (tri) => centroid(tri).sub(tri.mid)));
+    parts.push(facing(berries, berryCols, c, R, (/** @type {import('../types/camp.js').Tri} */ tri) => centroid(tri).sub(/** @type {THREE.Vector3} */ (tri.mid))));
   }
-  const caneAt = (vx, vy, vz, col) => col.setHex(look.ring.strand).multiplyScalar(0.85 + 0.3 * hash01(vx, vy, vz, 18));
+  const caneAt = (/** @type {number} */ vx, /** @type {number} */ vy, /** @type {number} */ vz, /** @type {THREE.Color} */ col) => col.setHex(look.ring.strand).multiplyScalar(0.85 + 0.3 * hash01(vx, vy, vz, 18));
   const thornCol = new THREE.Color(look.ring.strand).multiplyScalar(THORN.lift);
   thornCol.setRGB(Math.min(1, thornCol.r), Math.min(1, thornCol.g), Math.min(1, thornCol.b));
-  const thornAt = (vx, vy, vz, col) => col.copy(thornCol);
+  const thornAt = (/** @type {number} */ vx, /** @type {number} */ vy, /** @type {number} */ vz, /** @type {THREE.Color} */ col) => col.copy(thornCol);
   for (const cane of ring.canes) parts.push(caneGeometry(cane, caneAt, thornAt));
   const mesh = new THREE.Mesh(merged(parts), vcMaterial());
   mesh.name = 'campRing';
@@ -1551,13 +1551,13 @@ function ringMesh(ring, cx, cz, look) {
 // parameters.radius, so grass is kept off inside r - 0.4 (the solid floor,
 // give or take the wobble's 10 %) and tufts grow into the rest of the faded
 // band.
-function clearingMesh(clearing, look) {
+function clearingMesh(/** @type {import('../types/camp.js').Disc} */ clearing, /** @type {ReturnType<typeof campLook>} */ look) {
   const { x, z, r } = clearing;
   const n = CLEARING.segments;
   const rIn = r - CLEARING.fade;
   const geo = new THREE.CircleGeometry(rIn, n);
   const ph = [0, 1, 2].map((k) => hash01(x, k, z, 12) * Math.PI * 2);
-  const wobble = (t) => {
+  const wobble = (/** @type {number} */ t) => {
     const w = (Math.sin(2 * t + ph[0]) + 0.6 * Math.sin(3 * t + ph[1]) + 0.4 * Math.sin(5 * t + ph[2])) / 2; // -1..1
     return 1 - CLEARING.wobble * (0.5 - 0.5 * w);
   };
@@ -1604,7 +1604,7 @@ function clearingMesh(clearing, look) {
   geo.addGroup(0, n * 3, 0);
   geo.addGroup(n * 3, n * 6, 1);
   const { color, surface } = look.floor;
-  const floor = (extra) => litMaterial(color, {
+  const floor = (/** @type {Record<string, unknown>} */ extra) => litMaterial(color, {
     surface,
     repeat: repeatFor(surface, r * 2, r * 2),
     polygonOffset: true,
@@ -1629,19 +1629,19 @@ function clearingMesh(clearing, look) {
 
 // The nests: a moss cup under each elder and kit (NEST), bracken fronds
 // round its rim. One vertex-coloured mesh, out of the shadow pass.
-function nestsMesh(nests, look, groundY = /** @type {any} */ (() => 0), flat = 1, tone = /** @type {typeof NEST_TONE | null} */ (NEST_TONE)) {
+function nestsMesh(/** @type {import('../types/camp.js').Disc[]} */ nests, /** @type {ReturnType<typeof campLook>} */ look, groundY = /** @type {(x: number, z: number) => number} */ (() => 0), flat = 1, tone = /** @type {typeof NEST_TONE | null} */ (NEST_TONE)) {
   const parts = [];
   // `flat` < 1 presses a nest down towards the ground under it (the ledge's:
   // low enough, under 0.1 m, that the contact-shadow scan gives the bedding no
   // decal).
-  const press = (m, gy) => (flat === 1 ? m : m.premultiply(new THREE.Matrix4().makeTranslation(0, -gy, 0))
+  const press = (/** @type {THREE.Matrix4} */ m, /** @type {number} */ gy) => (flat === 1 ? m : m.premultiply(new THREE.Matrix4().makeTranslation(0, -gy, 0))
     .premultiply(new THREE.Matrix4().makeScale(1, flat, 1)).premultiply(new THREE.Matrix4().makeTranslation(0, gy, 0)));
   const K = NEST.sides;
   for (const n of nests) {
     const gy = groundY(n.x, n.z);
     const turn = hash01(n.x, 0, n.z, 13) * Math.PI * 2;
     const tris = [];
-    const ringPt = (ring, i) => {
+    const ringPt = (/** @type {number} */ ring, /** @type {number} */ i) => {
       const t = turn + (i / K) * Math.PI * 2;
       const r = NEST.rings[ring][0];
       return [Math.cos(t) * r, NEST.rings[ring][1], Math.sin(t) * r];
@@ -1661,7 +1661,7 @@ function nestsMesh(nests, look, groundY = /** @type {any} */ (() => 0), flat = 1
       const t = turn + ((i + 0.5 + 0.3 * (hash01(n.x, i, n.z, 18) - 0.5)) / K) * Math.PI * 2;
       const lean = 0.9 + 0.2 * hash01(n.x, i, n.z, 19);
       const c = Math.cos(t); const s = Math.sin(t);
-      const at = (r, y, side) => [c * r - s * side, y, s * r + c * side];
+      const at = (/** @type {number} */ r, /** @type {number} */ y, /** @type {number} */ side) => [c * r - s * side, y, s * r + c * side];
       const b0 = at(F.from[0], F.from[1], -F.halfBase);
       const b1 = at(F.from[0], F.from[1], F.halfBase);
       const r1 = F.from[0] + (F.tip[0] - F.from[0]) * lean;
@@ -1732,10 +1732,10 @@ function nestsMesh(nests, look, groundY = /** @type {any} */ (() => 0), flat = 1
 // The fresh-kill pile: two mice and a bird side by side and a vole on top,
 // small lumps with a head (and a tail for the mice), all within ~0.3 m of the
 // spot and under 0.2 m tall. One vertex-coloured mesh, out of the shadow pass.
-function killMesh(kill, groundY = /** @type {any} */ (() => 0)) {
-  const parts = [];
+function killMesh(/** @type {import('../types/camp.js').Pt} */ kill, groundY = /** @type {(x: number, z: number) => number} */ (() => 0)) {
+  const parts = /** @type {THREE.BufferGeometry[]} */ ([]);
   const turn = hash01(kill.x, 0, kill.z, 16) * Math.PI * 2;
-  const lump = (ox, y, oz, sx, sy, sz, yaw, hex) => {
+  const lump = (/** @type {number} */ ox, /** @type {number} */ y, /** @type {number} */ oz, /** @type {number} */ sx, /** @type {number} */ sy, /** @type {number} */ sz, /** @type {number} */ yaw, /** @type {number} */ hex) => {
     const cs = Math.cos(turn);
     const sn = Math.sin(turn);
     const x = kill.x + ox * cs - oz * sn;
@@ -1770,7 +1770,7 @@ const leaderSeat = () => (wordRule('stoneSeat') ? highStoneGeometry : highrockGe
 
 // The leader's rock material (either seat): the clan's rock colour, shaded per face by the
 // geometry's grey multipliers.
-const rockMaterial = (look) => litMaterial(look.rock, { ...surfaceProps('cobble'), vertexColors: true });
+const rockMaterial = (/** @type {ReturnType<typeof campLook>} */ look) => litMaterial(look.rock, { ...surfaceProps('cobble'), vertexColors: true });
 
 // A ledge camp: three top-level meshes, the leader's rock (leaderSeat: the Highrock or the High Stone), the
 // bedding (moss nests) and the fresh-kill pile, and one
@@ -1782,9 +1782,9 @@ const rockMaterial = (look) => litMaterial(look.rock, { ...surfaceProps('cobble'
 // the origin, so seating it as the rock is seated would lift it by the ground at
 // (0, 0), the floor: instead each disc is baked in at its seat, at the ground
 // under that seat (ruling P3); each pile lump is seated at the ground under it. Both are low and out of the shadow pass.
-function addLedgeCamp(scene, area, L) {
+function addLedgeCamp(/** @type {THREE.Object3D} */ scene, /** @type {import('../types/camp.js').CampArea} */ area, /** @type {NonNullable<ReturnType<typeof campLayout>>} */ L) {
   const ground = area.ground ?? null;
-  const groundY = (x, z) => (ground && !ground.flat ? ground.y(x, z) : 0);
+  const groundY = (/** @type {number} */ x, /** @type {number} */ z) => (ground && !ground.flat ? ground.y(x, z) : 0);
 
   const look = campLook('gorge');
   // The rock, the nests and the pile are drawn under withLocalUuids, so the
@@ -1796,7 +1796,7 @@ function addLedgeCamp(scene, area, L) {
   const made = withLocalUuids('gorge', () => ({
     // the leader looks west, so the rock's back is +x (away 0), inland
     rock: leaderSeat()(L.rock, 0, {
-      kill: { x: D.kill.x - L.rock.x, z: D.kill.z - L.rock.z }, rock: look.rock, moss: look.rockMoss ?? look.nest.moss,
+      kill: { x: D.kill.x - L.rock.x, z: D.kill.z - L.rock.z }, rock: look.rock, moss: /** @type {{ rockMoss?: number }} */ (look).rockMoss ?? look.nest.moss,
     }),
     nests: nestsMesh(D.nests, look, groundY, 0.5, null), // the ledge's bedding keeps its old tone
     kill: killMesh(D.kill, groundY),
@@ -1846,7 +1846,7 @@ function addLedgeCamp(scene, area, L) {
  * the walk's end). A ledge camp (L.den.cave) draws its rock and bedding
  * instead, with the nests and the pile, seated on area.ground when given (addLedgeCamp above).
  */
-export function addCamp(scene, area, areaId) {
+export function addCamp(/** @type {THREE.Object3D} */ scene, /** @type {import('../types/camp.js').CampArea} */ area, /** @type {string} */ areaId) {
   const L = campLayout(areaId);
   if (!L) return;
   if (L.den.cave) {
@@ -1854,18 +1854,18 @@ export function addCamp(scene, area, areaId) {
     return;
   }
   const D = /** @type {NonNullable<ReturnType<typeof campDressing>>} */ (campDressing(areaId, area.colliders));
-  const out = CAMP_TURN[areaId] + Math.PI; // from the den towards the centre
+  const out = CAMP_TURN[/** @type {keyof typeof CAMP_TURN} */ (areaId)] + Math.PI; // from the den towards the centre
   const look = campLook(areaId);
   const made = withLocalUuids(areaId, () => ({
     den: denGeometry(L.den, out, look),
     door: doorGeometry(L.den, out),
     rock: leaderSeat()(L.rock, Math.atan2(L.rock.z - L.cz, L.rock.x - L.cx), {
-      kill: { x: D.kill.x - L.rock.x, z: D.kill.z - L.rock.z }, rock: look.rock, moss: look.rockMoss ?? look.nest.moss,
+      kill: { x: D.kill.x - L.rock.x, z: D.kill.z - L.rock.z }, rock: look.rock, moss: /** @type {{ rockMoss?: number }} */ (look).rockMoss ?? look.nest.moss,
     }).translate(L.rock.x, 0, L.rock.z),
     nests: nestsMesh(D.nests, look),
     kill: killMesh(D.kill),
-    ring: ringMesh(D.ring, L.cx, L.cz, look),
-    clearing: clearingMesh(D.clearing, look),
+    ring: ringMesh(/** @type {NonNullable<typeof D.ring>} */ (D.ring), L.cx, L.cz, look),
+    clearing: clearingMesh(/** @type {NonNullable<typeof D.clearing>} */ (D.clearing), look),
   }));
 
   // The objects a flat camp has always made on Math.random (withLocalUuids).

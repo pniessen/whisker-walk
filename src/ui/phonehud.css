@@ -7,25 +7,39 @@ html.phone body.touch-mode .hud-goals { top: calc(max(16px, env(safe-area-inset-
 /* 2. One voice at a time: while the story card is open, the direction line, the speech chip, the hint and the toasts wait. */
 html.phone:has([data-story-card]:not([style*="display: none"])) :is([data-guide-line], #hud-hint, #hud-toasts, [data-reef-guide] > div[aria-hidden="true"]:nth-child(3), [data-moon-guide] > div[aria-hidden="true"]:nth-child(3)) { visibility: hidden !important; }
 
-/* 3. The guide's direction line is one small line. (It steps aside once the chip stands by the thing: world/guideroom.js placeLine.) */
-html.phone [data-guide-line] { font-size: 12px !important; padding: 2px 10px !important; border-width: 1.5px !important; border-radius: 12px !important; line-height: 1.25 !important; max-width: calc(100vw - 32px) !important; }
+/* 3. The guide's direction line: 14 px, cut at two lines, and (like every message below) never over a quarter of the screen. (It steps aside once the chip stands by the thing: world/guideroom.js placeLine.) */
+html.phone [data-guide-line] { font-size: 14px !important; padding: 2px 10px !important; border-width: 1.5px !important; border-radius: 12px !important; line-height: 1.2 !important; max-width: calc(100vw - 32px) !important; max-height: 25vh !important; overflow: hidden !important; display: -webkit-box !important; -webkit-box-orient: vertical; -webkit-line-clamp: 2; }
 
-/* 4. The hint card is a smaller pill, one or two lines. */
-html.phone #hud:not(.lesson-on) .hud-hint:not(.chip) { font-size: 13px !important; padding: 3px 10px !important; border-width: 1.5px !important; border-radius: 12px !important; }
+/* 4. The hint card is a smaller pill: 14 px, no picture, its text at two lines and its second line (the guided bubble's) at one. */
+html.phone #hud:not(.lesson-on) .hud-hint:not(.chip) { font-size: 14px !important; line-height: 1.25 !important; padding: 3px 10px !important; border-width: 1.5px !important; border-radius: 12px !important; max-height: 25vh !important; overflow: hidden !important; }
 html.phone #hud:not(.lesson-on) .hud-hint:not(.chip) .hud-hint-pic { display: none; }
+html.phone .hud-hint .hud-hint-text, html.phone .hud-hint .hud-hint-more { font-size: 14px; line-height: 1.25; overflow: hidden; display: -webkit-box; -webkit-box-orient: vertical; -webkit-line-clamp: 2; }
+html.phone .hud-hint .hud-hint-more { -webkit-line-clamp: 1; }
+
+/* 4b. Toasts: 14 px and two lines (one on its side); a first tap holds one (hud.js tapToast) and opens the rest of it, up to a quarter of the screen. */
+html.phone .toast { font-size: 14px; line-height: 1.25; max-height: 25vh; }
+html.phone .toast[data-full] { -webkit-line-clamp: unset; overflow-y: auto; }
+
+/* 4c. One message at a time: the story card first (rule 2), then a toast, then the hint, then the direction line and its chip. A later one waits (hidden, not cancelled) and shows when the one above it has gone. */
+html.phone:has(#hud-toasts > .toast) :is(#hud-hint, [data-guide-line], [data-reef-guide] > div[aria-hidden="true"]:nth-child(3), [data-moon-guide] > div[aria-hidden="true"]:nth-child(3)) { visibility: hidden !important; }
+html.phone:has(#hud-hint:not(.hidden)) :is([data-guide-line], [data-reef-guide] > div[aria-hidden="true"]:nth-child(3), [data-moon-guide] > div[aria-hidden="true"]:nth-child(3)) { visibility: hidden !important; }
 
 /* 5. A new skill: one pill (name and what it does), not a card. The kicker and the feat stay in the page for a screen reader. */
 html.phone .skill-unlock { top: 22% !important; }
 html.phone .skill-unlock-inner { padding: 5px 12px !important; border-radius: 14px !important; box-shadow: none !important; animation: none !important; }
 html.phone .skill-unlock-kicker, html.phone .skill-unlock-feat { position: absolute !important; width: 1px; height: 1px; overflow: hidden; clip-path: inset(50%); white-space: nowrap; margin: 0 !important; }
-html.phone .skill-unlock-name { font-size: 0.95rem !important; margin: 0 !important; }
-html.phone .skill-unlock-effect { font-size: 0.78rem !important; margin: 0 !important; }
+html.phone .skill-unlock-name { font-size: 15px !important; margin: 0 !important; }
+html.phone .skill-unlock-effect { font-size: 14px !important; margin: 0 !important; }
 
-/* 6. A job: the words in two lines, the stamps beside them. The whole box stays the 44 px "ask for help" target (its own ::before). */
-html.phone .hud-job:not(.hidden) { max-width: calc(100vw - 32px - var(--map-size) - 12px) !important; padding: 3px 8px !important; display: flex !important; align-items: center; gap: 8px; }
-html.phone .hud-job .job-head { font-size: 12px !important; margin: 0 !important; line-height: 1.2; }
-html.phone .hud-job ol { margin: 0 !important; flex: none; }
-html.phone .hud-job li { min-width: 20px !important; height: 20px !important; line-height: 20px !important; font-size: 13px !important; }
+/* 6. A job: 14 px words cut at two lines, the stamps on one row beside them, never over a quarter of the screen. The whole box is a 44 px "ask for help" target (the ::before below). */
+html.phone .hud-job:not(.hidden) { max-width: calc(100vw - 32px - var(--map-size) - 12px) !important; padding: 3px 8px !important; display: flex !important; align-items: center; gap: 8px; max-height: 25vh; }
+html.phone .hud-job .job-head { font-size: 14px !important; margin: 0 !important; line-height: 1.2; overflow: hidden; display: -webkit-box; -webkit-box-orient: vertical; -webkit-line-clamp: 2; }
+html.phone .hud-job ol { margin: 0 !important; flex: none; flex-wrap: nowrap; }
+html.phone .hud-job li { min-width: 20px !important; height: 20px !important; line-height: 20px !important; font-size: 14px !important; }
+html.phone .hud-job.tap::before { content: ''; position: absolute; left: 0; right: 0; top: 50%; height: 44px; transform: translateY(-50%); }
+
+/* 6b. One message at a time: the job box waits (hidden, not cancelled) while a story card or a toast shows, and is back when they go. */
+html.phone:has([data-story-card]:not([style*="display: none"])) .hud-job, html.phone:has(#hud-toasts > .toast) .hud-job { visibility: hidden !important; }
 
 /* 7. A short phone (under 700 px tall) gets a 72 px map. */
 @media (max-height: 700px) { html.phone body.touch-mode { --map-size: 72px; } }

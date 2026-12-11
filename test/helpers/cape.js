@@ -4,6 +4,7 @@ import { buildCat } from '../../src/cat/model.js';
 import { SKULL } from '../../src/cat/torso.js';
 import { animateCat } from '../../src/cat/animator.js';
 import { PRESETS, STATES } from './catfingerprint.js';
+import { grid, cover } from './grid.js';
 import { useBVH, ready, firstHitRaycaster } from './bvh.js';
 
 // Shared by test/catcape.test.js and its sweep files (catcape.<sweep>.<cape>.test.js).
@@ -26,9 +27,14 @@ import { useBVH, ready, firstHitRaycaster } from './bvh.js';
 export const DESCRIBE = 'a cape is a cloak on the torso (polish-pose Task 2)';
 export const BREEDS = PRESETS.filter((b) => b !== 'hagrid');
 export const CAPES = ['cape', 'confetticape', 'doormatcape', 'beachtowelcape'];
-export const CASES = BREEDS.flatMap((b) => CAPES.flatMap((id) => [false, true].map((simple) => [b, id, simple])));
-// One cape's cases, in the order CASES lists them.
-export const casesOf = (cape) => CASES.filter(([, id]) => id === cape);
+const ALL_CASES = BREEDS.flatMap((b) => CAPES.flatMap((id) => [false, true].map((simple) => [b, id, simple])));
+// One cape's cases, in the order the full grid lists them. Pull requests run the first and last, the cases that make every
+// breed and both builds show up somewhere across the four capes, and a seeded sample; WW_TEST_GRID=full (nightly) runs all.
+export const casesOf = (cape) => {
+  const mine = ALL_CASES.filter(([, id]) => id === cape);
+  return grid(mine, { keep: [mine[0], mine[mine.length - 1], ...cover(ALL_CASES).filter(([, id]) => id === cape)], sample: 3, seed: 'cape-' + cape });
+};
+export const CASES = CAPES.flatMap(casesOf);
 export const BARE = { collar: null, head: null, face: null, neck: null, feet: null, back: null };
 export const kitCat = (b, id, simple) => useBVH(buildCat(b, { ...BARE, body: id }, { simple }));
 export const capeOf = (cat) => cat.userData.parts.body.children.find((c) => c.userData.cape);

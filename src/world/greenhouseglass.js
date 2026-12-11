@@ -17,6 +17,7 @@
 import * as THREE from 'three';
 import { mergeGeometries } from 'three/examples/jsm/utils/BufferGeometryUtils.js';
 import { hash01 } from './warehouselook.js';
+/** @typedef {{ x0: number, x1: number, z0: number, z1: number, doorW: number, doorH: number, plinth: number, ridge: number, wallH: number, arcSegments?: number }} House */ /** @typedef {{ side: string, x: number, z: number }} Door */
 
 export const COL = Object.freeze({
   frame: 0xe4eee2, plinth: 0x6f8a78, floor: 0xd9c9a4, post: 0xcfdccb,
@@ -31,18 +32,18 @@ const RIB_X = [-14, -12, -10, -8, -6, -4, -1.5, 1.5, 4, 6, 8, 10, 12, 14]; // 14
 
 // The rib stations of any house: the Palm House's own list, or (a stage-B room) an even spacing of about 2 m either side of the
 // long-wall door's 3 m bay. The door's x is the south or north door's, or the house's middle.
-export function ribsOf(h, doors = []) {
+export function ribsOf(/** @type {House} */ h, /** @type {readonly Door[]} */ doors = []) {
   if (h.x0 === -14 && h.x1 === 14) return RIB_X;
   const d = doors.find((k) => k.side === 'south' || k.side === 'north');
   const dx = d ? d.x : (h.x0 + h.x1) / 2;
   const half = h.doorW / 2;
-  const side = (a, b) => {
+  const side = (/** @type {number} */ a, /** @type {number} */ b) => {
     const n = Math.max(1, Math.round((b - a) / 2));
     return Array.from({ length: n + 1 }, (_, i) => a + ((b - a) * i) / n);
   };
   return [...side(h.x0, dx - half), ...side(dx + half, h.x1)];
 }
-const doorX = (doors, side, h) => doors.find((d) => d.side === side)?.x ?? (h.x0 + h.x1) / 2;
+const doorX = (/** @type {readonly Door[]} */ doors, /** @type {string} */ side, /** @type {House} */ h) => doors.find((d) => d.side === side)?.x ?? (h.x0 + h.x1) / 2;
 
 const _col = new THREE.Color();
 const _a = new THREE.Color();
@@ -54,7 +55,7 @@ const _up = new THREE.Vector3(0, 1, 0);
 const _p = new THREE.Vector3();
 const _q = new THREE.Vector3();
 const _mid = new THREE.Vector3();
-function beam(ax, ay, az, bx, by, bz, w, h, hex, caps = true) {
+function beam(/** @type {number} */ ax, /** @type {number} */ ay, /** @type {number} */ az, /** @type {number} */ bx, /** @type {number} */ by, /** @type {number} */ bz, /** @type {number} */ w, /** @type {number} */ h, /** @type {number} */ hex, caps = true) {
   _p.set(ax, ay, az);
   _q.set(bx, by, bz);
   const len = _p.distanceTo(_q);
@@ -69,7 +70,7 @@ function beam(ax, ay, az, bx, by, bz, w, h, hex, caps = true) {
   g.applyMatrix4(_m);
   return paint(g, hex);
 }
-function paint(g, hex) {
+function paint(/** @type {THREE.BufferGeometry} */ g, /** @type {number} */ hex) {
   _col.set(hex);
   const n = g.attributes.position.count;
   const a = new Float32Array(n * 3);
@@ -81,7 +82,7 @@ function paint(g, hex) {
 
 // ---------------------------------------------------------------------------------------------
 // The house's cross-section: a polyline in (z, y) from the north foot over the arch to the south foot.
-export function profileOf(h) {
+export function profileOf(/** @type {House} */ h) {
   const zc = (h.z0 + h.z1) / 2;
   const hw = (h.z1 - h.z0) / 2;
   const rise = h.ridge - h.wallH;
@@ -94,7 +95,7 @@ export function profileOf(h) {
   arc[0].z = h.z0; arc[segs].z = h.z1;
   return [{ z: h.z0, y: h.plinth, roof: false }, ...arc, { z: h.z1, y: h.plinth, roof: false }];
 }
-const topAt = (arc, z) => {
+const topAt = (/** @type {{ z: number, y: number }[]} */ arc, /** @type {number} */ z) => {
   for (let i = 0; i + 1 < arc.length; i++) {
     const a = arc[i], b = arc[i + 1];
     if (z >= a.z - 1e-9 && z <= b.z + 1e-9) return a.y + ((b.y - a.y) * (z - a.z)) / Math.max(1e-9, b.z - a.z);
@@ -104,13 +105,13 @@ const topAt = (arc, z) => {
 
 // ---------------------------------------------------------------------------------------------
 // The glass: quads, wound to face OUTWARD (the material is front-sided, so the inside sees nothing).
-function glassGeometry(h, doors) {
+function glassGeometry(/** @type {House} */ h, /** @type {readonly Door[]} */ doors) {
   const prof = profileOf(h);
   const zc = (h.z0 + h.z1) / 2;
-  const pos = [];
-  const col = [];
-  const idx = [];
-  const colorAt = (y) => {
+  const pos = /** @type {number[]} */ ([]);
+  const col = /** @type {number[]} */ ([]);
+  const idx = /** @type {number[]} */ ([]);
+  const colorAt = (/** @type {number} */ y) => {
     _a.set(COL.paneLow); _b.set(COL.paneHigh);
     _col.copy(_a).lerp(_b, Math.min(1, Math.max(0, (y - h.plinth) / (h.ridge - h.plinth))));
     const roofT = Math.min(1, Math.max(0, (y - h.wallH) / (h.ridge - h.wallH)));
@@ -118,7 +119,7 @@ function glassGeometry(h, doors) {
     return [_col.r, _col.g, _col.b, GLASS_ALPHA.wall + (GLASS_ALPHA.roof - GLASS_ALPHA.wall) * roofT + wet];
   };
   // A quad of four points a b c d (in order round it); its winding is made to face `out`.
-  const quad = (A, B, C, D, out) => {
+  const quad = (/** @type {number[]} */ A, /** @type {number[]} */ B, /** @type {number[]} */ C, /** @type {number[]} */ D, /** @type {number[]} */ out) => {
     const base = pos.length / 3;
     // beauty round 4: each pane its own faint tone (a little greener, bluer or paler); the alpha is never touched
     const tone = 0.98 + 0.05 * hash01(Math.round(A[0] * 10), Math.round((A[1] + A[2]) * 10), 0x91a5);
@@ -157,7 +158,7 @@ function glassGeometry(h, doors) {
   // the arched ends: a strip between the plinth and the arch's top, split at the arc's nodes and the door's edges
   const arc = prof.slice(1, -1);
   const zs = [...new Set([...arc.map((p) => p.z), zc - half, zc + half])].sort((p, q) => p - q);
-  for (const [x, sgn, side] of [[h.x0, -1, 'west'], [h.x1, 1, 'east']]) {
+  for (const [x, sgn, side] of /** @type {[number, number, string][]} */ ([[h.x0, -1, 'west'], [h.x1, 1, 'east']])) {
     const door = doors.some((d) => d.side === side);
     for (let i = 0; i + 1 < zs.length; i++) {
       const za = zs[i], zb = zs[i + 1];
@@ -176,7 +177,7 @@ function glassGeometry(h, doors) {
   return g;
 }
 
-function frameGeometry(h, doors) {
+function frameGeometry(/** @type {House} */ h, /** @type {readonly Door[]} */ doors) {
   const prof = profileOf(h);
   const zc = (h.z0 + h.z1) / 2;
   const half = h.doorW / 2;
@@ -214,13 +215,13 @@ function frameGeometry(h, doors) {
     }
   }
   // the plinth: a low dark wall round the foot, each door left open
-  const wall = (x0, z0, x1, z1) => parts.push(beam(x0, h.plinth / 2, z0, x1, h.plinth / 2, z1, 0.36, h.plinth, COL.plinth));
+  const wall = (/** @type {number} */ x0, /** @type {number} */ z0, /** @type {number} */ x1, /** @type {number} */ z1) => parts.push(beam(x0, h.plinth / 2, z0, x1, h.plinth / 2, z1, 0.36, h.plinth, COL.plinth));
   // (a side with no door is one whole wall; the Palm House has all four doors)
   const nx = doorX(doors, 'north', h), sx = doorX(doors, 'south', h);
-  const has = (side) => doors.some((d) => d.side === side);
+  const has = (/** @type {string} */ side) => doors.some((d) => d.side === side);
   if (has('north')) { wall(h.x0, h.z0, nx - half, h.z0); wall(nx + half, h.z0, h.x1, h.z0); } else wall(h.x0, h.z0, h.x1, h.z0);
   if (has('south')) { wall(h.x0, h.z1, sx - half, h.z1); wall(sx + half, h.z1, h.x1, h.z1); } else wall(h.x0, h.z1, h.x1, h.z1);
-  for (const [side, x] of [['west', h.x0], ['east', h.x1]]) {
+  for (const [side, x] of /** @type {[string, number][]} */ ([['west', h.x0], ['east', h.x1]])) {
     if (has(side)) { wall(x, h.z0, x, zc - half); wall(x, zc + half, x, h.z1); } else wall(x, h.z0, x, h.z1);
   }
   const g = mergeGeometries(parts, false);
@@ -251,10 +252,10 @@ export const RAIN_ON = { value: 0 };
 export const FROST = { value: 0 };
 export const NIGHT = { value: 0 }; // beauty pass 9: a dusk walk's night (greenhousenight.js): the shafts turn to silver moonbeams
 export const DAPPLE_FX = { sun: { value: 0 }, wet: { value: 0 } };
-export function condensation(material, quality = 'high') {
+export function condensation(/** @type {THREE.Material} */ material, quality = 'high') {
   if (quality === 'low') return material;
   const runnels = quality === 'high';
-  material.onBeforeCompile = (shader) => {
+  material.onBeforeCompile = (/** @type {{ uniforms: Record<string, { value: unknown }>, vertexShader: string, fragmentShader: string }} */ shader) => {
     shader.uniforms.uCondTime = COND_TIME;
     shader.uniforms.uCat = CAT_NEAR;
     shader.uniforms.uRain = RAIN_ON;
@@ -333,7 +334,7 @@ ${runnels ? `    vec2 col = vec2(floor(q.x / 0.7), 0.0);
 }
 
 // The whole house: frame + glass in one top-level group (the building the camera fades).
-export function glassHouse(h, doors, /** @type {{ name?: string, quality?: string }} */ { name = 'glassHouse', quality = 'high' } = {}) {
+export function glassHouse(/** @type {House} */ h, /** @type {readonly Door[]} */ doors, /** @type {{ name?: string, quality?: string }} */ { name = 'glassHouse', quality = 'high' } = {}) {
   const group = new THREE.Group();
   group.name = name;
   const frame = new THREE.Mesh(frameGeometry(h, doors), new THREE.MeshStandardMaterial({ vertexColors: true, roughness: 0.6, metalness: 0.15 }));
@@ -360,12 +361,12 @@ export function glassHouse(h, doors, /** @type {{ name?: string, quality?: strin
 // The floor and the dapple. The dapple's canvas is drawn here, inside build, never at import.
 // The paved floor: a grid of flagstones (about `cell` m), each with its own hashed tone, a slightly lighter middle (a worn
 // bevel) and a soft darkening along the walls where the glass meets the plinth. Five vertices a cell, four triangles, one mesh.
-export function pavedGeometry(w, d, hex, /** @type {{ cell?: number, seed?: number, edge?: number, ao?: number }} */ { cell = 1.4, seed = 1, edge = 0.9, ao = 0.3 } = {}) {
+export function pavedGeometry(/** @type {number} */ w, /** @type {number} */ d, /** @type {number} */ hex, /** @type {{ cell?: number, seed?: number, edge?: number, ao?: number }} */ { cell = 1.4, seed = 1, edge = 0.9, ao = 0.3 } = {}) {
   const nx = Math.max(1, Math.round(w / cell)), nz = Math.max(1, Math.round(d / cell));
   const cw = w / nx, cd = d / nz;
   const base = new THREE.Color(hex);
-  const pos = [], col = [], idx = [];
-  const shade = (x, z, k) => {
+  const pos = /** @type {number[]} */ ([]), col = /** @type {number[]} */ ([]), idx = /** @type {number[]} */ ([]);
+  const shade = (/** @type {number} */ x, /** @type {number} */ z, /** @type {number} */ k) => {
     const e = Math.min(x + w / 2, w / 2 - x, z + d / 2, d / 2 - z); // m from the nearest wall
     const f = k * (1 - ao * Math.max(0, 1 - e / edge) ** 2);
     col.push(base.r * f, base.g * f, base.b * f);
@@ -390,7 +391,7 @@ export function pavedGeometry(w, d, hex, /** @type {{ cell?: number, seed?: numb
   return g;
 }
 
-export function floorQuad(h, hex = COL.floor, name = 'glassFloor') {
+export function floorQuad(/** @type {House} */ h, hex = COL.floor, name = 'glassFloor') {
   const g = pavedGeometry(h.x1 - h.x0 - 0.4, h.z1 - h.z0 - 0.4, hex, { seed: Math.round(h.x0 * 7 + h.z0 * 13) & 0xffff });
   const m = new THREE.Mesh(g, new THREE.MeshStandardMaterial({ vertexColors: true, roughness: 0.85, metalness: 0 }));
   m.position.set((h.x0 + h.x1) / 2, 0.03, (h.z0 + h.z1) / 2);
@@ -400,8 +401,8 @@ export function floorQuad(h, hex = COL.floor, name = 'glassFloor') {
 }
 
 // beauty pass 12: the three rooms' floors as ONE mesh (the same paved floors, each at its own place; two meshes fewer)
-export function mergedFloors(list, name = 'roomFloors') {
-  const pos = [], col = [], idx = [];
+export function mergedFloors(/** @type {{ h: House, hex?: number }[]} */ list, name = 'roomFloors') {
+  const pos = /** @type {number[]} */ ([]), col = /** @type {number[]} */ ([]), idx = /** @type {number[]} */ ([]);
   for (const { h, hex = COL.floor } of list) {
     const g = pavedGeometry(h.x1 - h.x0 - 0.4, h.z1 - h.z0 - 0.4, hex, { seed: Math.round(h.x0 * 7 + h.z0 * 13) & 0xffff });
     const p = g.attributes.position.array, c = g.attributes.color.array, base = pos.length / 3, cx = (h.x0 + h.x1) / 2, cz = (h.z0 + h.z1) / 2;
@@ -421,7 +422,7 @@ export function mergedFloors(list, name = 'roomFloors') {
   return m;
 }
 
-export function dappleQuad(h, /** @type {{ size?: number, name?: string }} */ { size = 64, name = 'glassDapple' } = {}) {
+export function dappleQuad(/** @type {House} */ h, /** @type {{ size?: number, name?: string }} */ { size = 64, name = 'glassDapple' } = {}) {
   const canvas = document.createElement('canvas');
   canvas.width = size; canvas.height = size;
   const ctx = /** @type {CanvasRenderingContext2D} */ (canvas.getContext('2d'));
@@ -490,7 +491,7 @@ export const SHAFT_SPOTS = Object.freeze([[-8, -12.5], [-2, -5.5], [5.5, -13], [
 export const SHAFT_GAIN = 0.26; // the additive light's strength at a shaft's top, centre (M0's 0.22 blew out; pass 1's 0.18 was faint at play distance)
 export const MOTES = 12; // pollen and dust motes drifting in each shaft (beauty pass 2): a camera-facing quad each, two triangles
 export const SHAFT_FADE = Object.freeze({ near: 2.5, far: 8 }); // m from the camera: none, then all
-export function sunShafts(h, spots = SHAFT_SPOTS, name = 'sunShafts') {
+export function sunShafts(/** @type {House} */ h, spots = SHAFT_SPOTS, name = 'sunShafts') {
   const pos = [];
   const col = [];
   const idx = [];
@@ -586,7 +587,7 @@ if (vA.x > 0.5) {
 }
 // the sway: a few degrees over 20 s, a function of the walk's clock (frozen under reduced motion)
 export const SHAFT_SWAY = Object.freeze({ deg: 2.5, period: 20 });
-export function shaftAngle(t, reducedMotion = false) {
+export function shaftAngle(/** @type {number} */ t, reducedMotion = false) {
   if (reducedMotion) return 0;
   return (SHAFT_SWAY.deg * Math.PI / 180) * Math.sin((t / SHAFT_SWAY.period) * Math.PI * 2);
 }
@@ -602,12 +603,12 @@ export const MIST_SHEETS = Object.freeze([
 // Both are extra quads with attribute aA = (kind, ...), the sheets stay kind 0; nothing is a new mesh or draw.
 export const DRIP_RINGS = Object.freeze([[-1.7, -6.4, 1.1], [2.0, -7.7, 1.0], [0.9, -3.9, 0.9], [-4.2, -13.2, 1.0], [30.3, 19.65, 1.2]].map((p) => Object.freeze(p))); // x, z, size (m)
 export const LAMP_HALOS = Object.freeze([[-5.5, 2.7, 26.5], [5.5, 2.7, 26.5]].map((p) => Object.freeze(p))); // x, y, z
-export function mistSheets(sheets = MIST_SHEETS, name = 'glassMist', { rings = [], halos = [] } = /** @type {any} */ ({})) {
-  const pos = [];
-  const uv = [];
-  const idx = [];
-  const aA = [];
-  const aC = [];
+export function mistSheets(sheets = MIST_SHEETS, name = 'glassMist', { rings = /** @type {number[][]} */ ([]), halos = /** @type {number[][]} */ ([]) } = /** @type {any} */ ({})) {
+  const pos = /** @type {number[]} */ ([]);
+  const uv = /** @type {number[]} */ ([]);
+  const idx = /** @type {number[]} */ ([]);
+  const aA = /** @type {number[]} */ ([]);
+  const aC = /** @type {number[]} */ ([]);
   sheets.forEach((s, k) => {
     const base = k * 4;
     for (const [u, v] of [[0, 0], [1, 0], [1, 1], [0, 1]]) {
@@ -617,7 +618,7 @@ export function mistSheets(sheets = MIST_SHEETS, name = 'glassMist', { rings = [
     }
     idx.push(base, base + 2, base + 1, base, base + 3, base + 2);
   });
-  rings.forEach(([x, z, size], k) => {
+  rings.forEach((/** @type {number[]} */ [x, z, size], /** @type {number} */ k) => {
     const base = pos.length / 3;
     for (const [u, v] of [[0, 0], [1, 0], [1, 1], [0, 1]]) {
       pos.push(x + (u - 0.5) * size, 0.07, z + (v - 0.5) * size);
@@ -627,7 +628,7 @@ export function mistSheets(sheets = MIST_SHEETS, name = 'glassMist', { rings = [
     }
     idx.push(base, base + 2, base + 1, base, base + 3, base + 2);
   });
-  halos.forEach(([x, y, z], k) => {
+  halos.forEach((/** @type {number[]} */ [x, y, z], /** @type {number} */ k) => {
     const base = pos.length / 3;
     for (const [u, v] of [[0, 0], [1, 0], [1, 1], [0, 1]]) {
       pos.push(x, y, z);

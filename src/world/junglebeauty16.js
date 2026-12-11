@@ -16,9 +16,9 @@ import * as P from './jungleplan.js';
 import { hash, sst } from './junglebeauty14.js';
 import { draughtAt, note, soundKit } from './junglebeauty15.js';
 
-const TAU = Math.PI * 2;
-const clamp01 = (v) => (v < 0 ? 0 : v > 1 ? 1 : v);
-const RI = (rung) => (rung === 'high' ? 0 : rung === 'low' ? 1 : 2);
+/** @typedef {import('./junglebeauty15.js').Day} Day @typedef {import('./junglebeauty15.js').AudioHost} AudioHost @typedef {Parameters<typeof import('./junglebeauty15.js').drawRoomCells>[0]} CellHelpers @typedef {Omit<Parameters<typeof import('./junglebeauty15.js').createRoomSlots>[2], 'sloth'>} SlotHelpers */ const TAU = Math.PI * 2;
+const clamp01 = (/** @type {number} */ v) => (v < 0 ? 0 : v > 1 ? 1 : v);
+const RI = (/** @type {string} */ rung) => (rung === 'high' ? 0 : rung === 'low' ? 1 : 2);
 const L = P.LODGE;
 
 export const CELL16 = Object.freeze({ web: 28, snail: 29, dragonfly: 30 });
@@ -28,7 +28,7 @@ export const V16 = Object.freeze({
   snailSpan: 90, dartEvery: 2.4, macawRare: 0.2, cross: 24, ear: 16,
 });
 /** How many slots pass 16 takes on a rung (the web and the snail are one each). Pure. */
-export const count16 = (rung) => { const r = RI(rung); return 1 + V16.glint[r] + 1 + V16.dragon[r] + V16.macaw[r]; };
+export const count16 = (/** @type {string} */ rung) => { const r = RI(rung); return 1 + V16.glint[r] + 1 + V16.dragon[r] + V16.macaw[r]; };
 
 // ---- where things are --------------------------------------------------------------------------------------------------------------------------------------------
 export const SPOT = Object.freeze({
@@ -39,37 +39,37 @@ export const SPOT = Object.freeze({
 
 // ---- the pure motions --------------------------------------------------------------------------------------------------------------------------------------------
 /** The web's sway (x, metres) in the draught of pass 15; 0 when still. Pure. */
-export const webSway = (t, still) => (still ? 0 : 0.022 * Math.sin(t * 0.9) + 0.045 * draughtAt(t));
+export const webSway = (/** @type {number} */ t, /** @type {boolean} */ still) => (still ? 0 : 0.022 * Math.sin(t * 0.9) + 0.045 * draughtAt(t));
 /** How much dew shines on the web 0..1: at dawn, and a little in a shower. Pure. */
-export const dewAt = (day, rain = 0) => clamp01(day.dawn * 1.1 + 0.5 * clamp01(rain * 1.4));
+export const dewAt = (/** @type {Day} */ day, rain = 0) => clamp01(day.dawn * 1.1 + 0.5 * clamp01(rain * 1.4));
 /** One dew glint's alpha: twinkles in turn; a steady half-light when `still`. Pure. */
-export const glintAt = (t, j, dew, still) => dew * (still ? 0.6 : 0.25 + 0.75 * Math.max(0, Math.sin(t * 1.6 + j * 2.4)) ** 2);
+export const glintAt = (/** @type {number} */ t, /** @type {number} */ j, /** @type {number} */ dew, /** @type {boolean} */ still) => dew * (still ? 0.6 : 0.25 + 0.75 * Math.max(0, Math.sin(t * 1.6 + j * 2.4)) ** 2);
 /** The snail's way: { x, z, a } where a is how visible (fades in and out at the ends of its crawl). Pure. */
-export function snailAt(t, still, seed = 0) {
+export function snailAt(/** @type {number} */ t, /** @type {boolean} */ still, seed = 0) {
   const u = still ? 0.5 : (((t / V16.snailSpan) + hash((seed | 0) * 3 + 11)) % 1 + 1) % 1; const S = SPOT.snail;
   return { x: S.x0 + (S.x1 - S.x0) * u, z: S.z0 + (S.z1 - S.z0) * u + 0.1 * Math.sin(u * 14), a: sst(u / 0.08) * sst((1 - u) / 0.08) };
 }
 /** The dragonfly's segment at t: it hovers for the first of each beat, then darts to the next place. { x, z, y, dir (-1|1), key (changes as a dart begins) }. Pure. */
-export function dragonAt(t, j = 0, still = false) {
+export function dragonAt(/** @type {number} */ t, j = 0, still = false) {
   const D = V16.dartEvery; const tt = still ? 0 : t; const seg = Math.floor(tt / D) + j * 7; const f = still ? 0 : (tt / D) % 1;
-  const spot = (n) => ({ x: SPOT.river.x + 4.6 * (hash(n * 3 + 1) - 0.5) * 2, z: SPOT.river.z + 2.2 * (hash(n * 3 + 2) - 0.5) * 2, y: 0.9 + 0.7 * hash(n * 3 + 3) });
+  const spot = (/** @type {number} */ n) => ({ x: SPOT.river.x + 4.6 * (hash(n * 3 + 1) - 0.5) * 2, z: SPOT.river.z + 2.2 * (hash(n * 3 + 2) - 0.5) * 2, y: 0.9 + 0.7 * hash(n * 3 + 3) });
   const a = spot(seg); const b = spot(seg + 1); const e = sst((f - 0.55) / 0.3);
   return { x: a.x + (b.x - a.x) * e + (still ? 0 : 0.05 * Math.sin(tt * 3.1 + j)), z: a.z + (b.z - a.z) * e, y: a.y + (b.y - a.y) * e + (still ? 0 : 0.06 * Math.sin(tt * 2.3 + j * 2)), dir: b.x >= a.x ? 1 : -1, key: seg * 2 + (f > 0.55 ? 1 : 0) };
 }
 /** How visible a dragonfly is at this hour (by day, not in rain). Pure. */
-export const dragonSeen = (day, rain = 0) => (0.25 + 0.75 * Math.max(day.noon, 0.5 * day.dawn, 0.4 * day.dusk)) * (1 - day.night) ** 2 * (1 - clamp01(rain * 1.4));
-export const macawDay = (k, seed = 0) => hash(k * 11 + (seed | 0) * 7 + 2) < V16.macawRare;
+export const dragonSeen = (/** @type {Day} */ day, rain = 0) => (0.25 + 0.75 * Math.max(day.noon, 0.5 * day.dawn, 0.4 * day.dusk)) * (1 - day.night) ** 2 * (1 - clamp01(rain * 1.4));
+export const macawDay = (/** @type {number} */ k, seed = 0) => hash(k * 11 + (seed | 0) * 7 + 2) < V16.macawRare;
 /** The crossing's window in the day's phase p: 0..1 (an afternoon moment). Pure. */
-export const macawWindow = (p) => sst((p - 0.585) / 0.01) * (1 - sst((p - 0.625) / 0.01));
-export const macawProgress = (p) => clamp01((p - 0.585) / 0.04);
+export const macawWindow = (/** @type {number} */ p) => sst((p - 0.585) / 0.01) * (1 - sst((p - 0.625) / 0.01));
+export const macawProgress = (/** @type {number} */ p) => clamp01((p - 0.585) / 0.04);
 
 // ---- the sprite cells (drawn once on the atlas by junglebeauty13.js) -------------------------------------------------------------------------------------------
 /** Draws the three new cells. `h` = { at, ell, poly, line, blob, x } (13's helpers). */
-export function drawCells16(h) {
+export function drawCells16(/** @type {CellHelpers} */ h) {
   const { at, ell, poly, line, x } = h;
   at(CELL16.web, () => { const c = 'rgba(232,238,244,0.82)'; for (let i = 0; i < 8; i++) { const a = (i / 8) * TAU; line([32, 32], [32 + Math.cos(a) * 28, 32 + Math.sin(a) * 28], c, 1.1); } x.strokeStyle = c; x.lineWidth = 1; for (const r of [7, 13, 19, 25]) { x.beginPath(); x.arc(32, 32, r, 0, TAU); x.stroke(); } ell(32, 40, 2.8, 3.6, '#2a2018'); ell(32, 36, 1.8, 1.8, '#3a2c20'); for (const s of [-1, 1]) { line([32, 39], [32 + s * 8, 34], '#2a2018', 1); line([32, 41], [32 + s * 9, 45], '#2a2018', 1); } });
   at(CELL16.snail, () => { ell(34, 48, 20, 5, '#d8c8a0'); ell(52, 44, 5, 4.5, '#d8c8a0'); line([53, 41], [57, 34], '#c8b890', 1.4); line([50, 41], [51, 33], '#c8b890', 1.4); ell(26, 34, 14, 14, '#c0883e'); ell(26, 34, 10, 10, '#d8a050'); x.strokeStyle = '#8a5a26'; x.lineWidth = 1.8; x.beginPath(); x.arc(26, 34, 3.5, 0, TAU * 0.8); x.stroke(); x.beginPath(); x.arc(26, 34, 8, 0.6, TAU * 0.95); x.stroke(); ell(21, 28, 4, 2.4, 'rgba(255,255,255,0.45)', -0.5); });
-  at(CELL16.dragonfly, () => { const wing = (cx, cy, rot) => { ell(cx, cy, 14, 4, 'rgba(235,250,255,0.42)', rot); x.strokeStyle = 'rgba(120,170,200,0.7)'; x.lineWidth = 1.1; x.beginPath(); x.ellipse(cx, cy, 14, 4, rot, 0, TAU); x.stroke(); }; wing(22, 24, -0.25); wing(40, 24, 0.25); wing(22, 42, 0.25); wing(40, 42, -0.25); line([8, 33], [50, 33], '#1c78d0', 4); ell(53, 33, 4.6, 4.2, '#0e4a90'); ell(55.5, 31.5, 1.8, 1.8, '#f0f8ff'); poly([[8, 33], [2, 31.5], [2, 34.5]], '#1c78d0'); });
+  at(CELL16.dragonfly, () => { const wing = (/** @type {number} */ cx, /** @type {number} */ cy, /** @type {number} */ rot) => { ell(cx, cy, 14, 4, 'rgba(235,250,255,0.42)', rot); x.strokeStyle = 'rgba(120,170,200,0.7)'; x.lineWidth = 1.1; x.beginPath(); x.ellipse(cx, cy, 14, 4, rot, 0, TAU); x.stroke(); }; wing(22, 24, -0.25); wing(40, 24, 0.25); wing(22, 42, 0.25); wing(40, 42, -0.25); line([8, 33], [50, 33], '#1c78d0', 4); ell(53, 33, 4.6, 4.2, '#0e4a90'); ell(55.5, 31.5, 1.8, 1.8, '#f0f8ff'); poly([[8, 33], [2, 31.5], [2, 34.5]], '#1c78d0'); });
 }
 
 // ---- the slots (written into pass 13's pooled Points) ------------------------------------------------------------------------------------------------------------
@@ -77,19 +77,19 @@ export function drawCells16(h) {
  * Pass 16's slots, from `i0` on (count16(rung) of them). `h` = { put, hide, tint, cell (13's CELL), still, seed, st (13's state: cat-facing floats) }.
  * update(t, day, rain, cx, cz) writes every slot for this frame.
  */
-export function createSlots16(i0, rung, h) {
+export function createSlots16(/** @type {number} */ i0, /** @type {string} */ rung, /** @type {SlotHelpers} */ h) {
   const r = RI(rung); const { put, hide, tint, cell, st } = h; const mo = h.still ? 0 : 1;
-  let i = i0; const take = (n) => { const a = i; i += n; return a; };
+  let i = i0; const take = (/** @type {number} */ n) => { const a = i; i += n; return a; };
   const iWeb = take(1); const iGl = take(V16.glint[r]); const iSn = take(1); const iDr = take(V16.dragon[r]); const nMac = V16.macaw[r]; const iMac = take(nMac);
   tint(iWeb, 0xffffff); for (let j = 0; j < V16.glint[r]; j++) tint(iGl + j, 0xfff6dc); tint(iSn, 0xf0e8d8);
   for (let j = 0; j < V16.dragon[r]; j++) tint(iDr + j, j ? 0xb8ffb0 : 0xa8e8ff);
   for (let j = 0; j < nMac; j++) tint(iMac + j, j ? 0xffe0a0 : 0xffffff);
   const hang = { k: -1, x: 0, z: 0, rx: 1, rz: 0, fx: 0, fz: -1 };
-  const g = (x, z) => P.jungleY(x, z);
+  const g = (/** @type {number} */ x, /** @type {number} */ z) => P.jungleY(x, z);
   const W = SPOT.web;
   return {
     count: i - i0,
-    update(t, day, rain, cx, cz) {
+    update(/** @type {number} */ t, /** @type {Day} */ day, /** @type {number} */ rain, /** @type {number} */ cx, /** @type {number} */ cz) {
       const base = 0.6 + 0.4 * (1 - day.night); const sw = webSway(t, !mo);
       put(iWeb, W.x + sw, W.y, W.z, 1.65, base * (1 - 0.3 * day.night), CELL16.web);
       const dew = dewAt(day, rain);
@@ -116,19 +116,19 @@ export function createSlots16(i0, rung, h) {
 
 // ---- the sound (the walk's own audio object only; silent when muted; optional-safe) -------------------------------------------------------------------------
 const SOUNDS16 = Object.freeze({
-  macaw(audio, k, lv) { const ac = audio?.getContext?.(); if (!ac) return false; const f = 980 + 160 * hash(k * 3 + 1); note(audio, ac, 'triangle', f, f * 1.7, 0, 0.16, 0.0075 * lv, 0.02); note(audio, ac, 'triangle', f * 1.12, f * 1.9, 0.24, 0.18, 0.006 * lv, 0.02); return true; },
-  dragon(audio, k, lv) { const ac = audio?.getContext?.(); if (!ac) return false; for (let n = 0; n < 4; n++) note(audio, ac, 'triangle', 2300 + 200 * hash(k * 5 + n), 2900, n * 0.035, 0.04, 0.0022 * lv, 0.005); return true; },
+  macaw(/** @type {AudioHost} */ audio, /** @type {number} */ k, /** @type {number} */ lv) { const ac = audio?.getContext?.(); if (!ac) return false; const f = 980 + 160 * hash(k * 3 + 1); note(audio, ac, 'triangle', f, f * 1.7, 0, 0.16, 0.0075 * lv, 0.02); note(audio, ac, 'triangle', f * 1.12, f * 1.9, 0.24, 0.18, 0.006 * lv, 0.02); return true; },
+  dragon(/** @type {AudioHost} */ audio, /** @type {number} */ k, /** @type {number} */ lv) { const ac = audio?.getContext?.(); if (!ac) return false; for (let n = 0; n < 4; n++) note(audio, ac, 'triangle', 2300 + 200 * hash(k * 5 + n), 2900, n * 0.035, 0.04, 0.0022 * lv, 0.005); return true; },
 });
 export { SOUNDS16 };
 /**
  * The small sounds of pass 16: the macaws' call as they cross and a dragonfly's wing-buzz as it darts when she is near. Each is one soft accent, kept under the one ceiling: the more of the beds
  * (`beds.levels`, pass 15) are sounding, the quieter. update(dt, t, catPos, rain, day); dispose() at the walk's end.
  */
-export function createSmallSounds(audio, { voice = null, beds = null, seed = 0 } = /** @type {any} */ ({})) {
+export function createSmallSounds(/** @type {AudioHost} */ audio, { voice = null, beds = null, seed = 0 } = /** @type {any} */ ({})) {
   let disposed = false; let lastMac = -1; let lastDart = -1; let calls = 0; let darts = 0;
   const { play, live, room } = soundKit(audio, voice, beds, () => disposed);
   return {
-    update(dt, t, catPos, rain, day) {
+    update(/** @type {number} */ dt, /** @type {number} */ t, /** @type {{ x: number, z: number } | null | undefined} */ catPos, /** @type {number} */ rain, /** @type {Day | null | undefined} */ day) {
       if (disposed || !catPos || !day) return;
       const k = Math.floor(t / 420 + 0.12);
       const callNow = macawDay(k, seed) && day.p >= 0.585 + 0.012 && day.p < 0.585 + 0.03 && rain < 0.5;

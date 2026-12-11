@@ -56,22 +56,14 @@
 // hop) are made here, once.
 // =============================================================================
 import {
-  BASE_ABILITIES, ALONG_DEAD, SNAP_EASE, TURN_RATE, CAM_FOLLOW_RATE, CAM_TURN_MAX, LOOK_TIME,
-  crossingPoint, crossingToMount, balanceStep, spotFor, planHop, hopAt, countsAsCrossing,
-  stickToWorld, facingYaw, behindYaw, easeYawToward, wrapPi,
+  BASE_ABILITIES, ALONG_DEAD, LOOK_TIME, countsAsCrossing, planHop, facingYaw, wrapPi,
 } from './traversal.js';
+import { createTraversalState, tryMount, walk, hopStep, lateTouches, spotHere, letGo, clear, clearHop } from './traversalrun.js';
+
+// The climb's pose and how she looks live in traversalrun.js; these names stay importable from here.
+export { loadStairClimb, WOBBLE, TAIL_OUT, WIGGLE, LEAP_PITCH, LAND_BOUNCE, EARS_UP, HEAD_UP } from './traversalrun.js';
 
 const EPS = 1e-9;
-
-// How she looks (late()). First guesses, to tune from the recording.
-export const WOBBLE = Object.freeze({ every: 3.2, len: 0.7, amp: 0.07, rate: 9, steady: 0.4 }); // s, s, rad, rad/s, x amp with Tightrope Tail
-export const TAIL_OUT = Object.freeze({ rootX: -0.25, sway: 0.2, rate: 8.8 }); // rad, rad, rad/s
-export const WIGGLE = Object.freeze({ from: 0.55, yaw: 0.07, rate: 22 }); // share of the crouch, rad, rad/s
-export const LEAP_PITCH = 0.22; // rad, nose up at take-off, down at touchdown
-export const LAND_BOUNCE = 0.05; // m
-export const EARS_UP = 0.05; // rad, earL.rotation.z (earR the negative) while she looks across
-export const HEAD_UP = 0.15; // rad, head.rotation.x = -HEAD_UP while she looks across
-const RAIL_PITCH_MAX = 0.35; // rad
 const LAND_DUST = 0xcbb8a0;
 const LAND_EVENT = Object.freeze({ water: false }); // one shared frozen payload for every 'pounce:land' listener
 
@@ -141,331 +133,96 @@ export function createTraversalLive(trav, { ground, reducedMotion = false, abili
     lookEvents.set(h, Object.freeze({ type: 'look', id: h.id }));
   }
 
-  const stick = { x: 0, z: 0 };
-  const world = { x: 0, z: 0 };
-  const pt = { x: 0, y: 0, z: 0, tx: 0, tz: 0, grade: 0 };
-  const found = { crossing: /** @type {{ id: string, kind: string, length: number, follow?: boolean, ends: { x: number, y: number, z: number, inX: number, inZ: number }[] } | null} */ (null), end: 0, u: 0 };
-  const st = { u: 0, v: 0 };
-
-  let crossing = /** @type {typeof found.crossing} */ (null);
-  let mountEnd = 0;
-  let outSign = 0; // -1 at end 0, +1 at end 1: the tangent times this points off the end she got on by
-  let steady = false;
-  let onTime = 0; // seconds on this crossing, for the wobble and the tail's sway
-  let controlYaw = /** @type {number | null} */ (null);
-  let latX = 0; // her offset from the rail, glided away at SNAP_EASE
-  let latZ = 0;
-  // Metres she still stands short of the rail, off the end she got on by (u
-  // is clamped there). Her first steps along walk it off, at the balance
-  // speed like every other step on a crossing.
-  let over = 0;
-  let faceX = 0;
-  let faceZ = 0;
-  // The held stick after a step-off: its yaw, the end it left, and the player
-  // it was handed to (so dispose() can take it back).
-  let heldYaw = /** @type {number | null} */ (null);
-  let heldCrossing = /** @type {typeof found.crossing} */ (null);
-  let heldEnd = 0;
-  let heldPlayer = /** @type {{ setInputYaw: (yaw: number | null) => void } | null} */ (null);
-
-  // The hop: its plan, the time into it, where hopAt puts her, the way she
-  // faces for it, and whether the spring and the touchdown have been told.
-  const spot = { hop: /** @type {{ id: string, kind: string, dist: number, x0: number, z0: number, x1: number, z1: number } | null} */ (null), look: false };
-  const plan = { hop: /** @type {typeof spot.hop} */ (null), sx: 0, sz: 0, crouch: 0, land: 0, hang: 0, air: 0, total: 0 };
-  const at = { x: 0, y: 0, z: 0, phase: /** @type {string | null} */ (null), s: 0, onGround: true, tau: 0 };
-  let hop = /** @type {typeof spot.hop} */ (null);
-  let elapsed = 0;
-  let hopYaw = 0;
-  // Her yaw at the press and the short turn from it to hopYaw: the crouch
-  // eases through it on hopAt's smoothstep, so late()'s wiggle never carries.
-  let crouchFrom = 0;
-  let crouchTurn = 0;
-  let sprung = false;
-  let landed = false;
-  // The look: the hop she is looking along, and for how long so far. A stick
-  // already pushed at the press does not end it (she was walking up to the
-  // gap); only a push after the stick has once been let go (or dropped under
-  // ALONG_DEAD) does. lookArmed is that "once let go".
-  let looking = /** @type {typeof spot.hop} */ (null);
-  let lookTime = 0;
-  let lookArmed = false;
-  let lookYaw = 0;
-
-  function clearHop() {
-    hop = null;
-    plan.hop = null;
-    elapsed = 0;
-    at.phase = null;
-    at.s = 0;
-  }
-
-  function clear() {
-    crossing = null;
-    controlYaw = null;
-    st.u = 0;
-    st.v = 0;
-    latX = 0;
-    latZ = 0;
-    over = 0;
-  }
-
-  // The spot the jump button would use where she stands, into `spot`; false
-  // when there is none, or when the press is the game's own (on a perch or a
-  // ride, in a fight or a chase).
-  function spotHere(cat, player, session) {
-    if (session.perched || player.perchY !== 0 || session.fight || session.chasing) return false;
-    const p = cat.position;
-    const ry = cat.rotation.y;
-    return spotFor(trav, p.x, p.z, ground.y(p.x, p.z), -Math.sin(ry), -Math.cos(ry), abilities(), spot);
-  }
-
-  function letGo() {
-    if (heldPlayer) heldPlayer.setInputYaw(null);
-    heldYaw = null;
-    heldCrossing = null;
-    heldPlayer = null;
-  }
-
-  // Her x, z for the rail point in `pt`.
-  function placeX() { return pt.x + over * outSign * pt.tx + latX; }
-  function placeZ() { return pt.z + over * outSign * pt.tz + latZ; }
-
-  function tryMount(cat, player, session) {
-    if (session.perched || player.perchY !== 0 || session.fight || session.chasing || !player.inputActive) return false;
-    const p = cat.position;
-    const yaw = heldYaw ?? player.viewYaw();
-    player.stickInput(stick);
-    stickToWorld(stick.x, stick.z, yaw, world);
-    const held = heldYaw !== null;
-    if (!crossingToMount(trav, p.x, p.z, ground.y(p.x, p.z), world.x, world.z, found, held ? heldCrossing : null, held ? heldEnd : -1, !!abilities().steady)) return false;
-    letGo();
-    looking = null;
-    crossing = found.crossing;
-    mountEnd = found.end;
-    outSign = mountEnd === 0 ? -1 : 1;
-    st.u = found.u;
-    st.v = 0;
-    controlYaw = yaw;
-    steady = !!abilities().steady;
-    onTime = 0;
-    crossingPoint(crossing, st.u, pt);
-    const dx = p.x - pt.x;
-    const dz = p.z - pt.z;
-    over = Math.max(0, (dx * pt.tx + dz * pt.tz) * outSign);
-    latX = dx - over * outSign * pt.tx;
-    latZ = dz - over * outSign * pt.tz;
-    const e = /** @type {NonNullable<typeof crossing>} */ (crossing).ends[mountEnd];
-    faceX = e.inX;
-    faceZ = e.inZ;
-    player.halt();
-    onEvent(mountEvents.get(crossing));
-    return true;
-  }
-
-  function walk(dt, cat, player, session) {
-    const c = /** @type {NonNullable<typeof crossing>} */ (crossing);
-    onTime += dt > 0 ? dt : 0;
-    // 1. Hold the yaw. The stick is turned by the yaw it was first pushed
-    //    under, not the live one, so a held stick keeps its world direction
-    //    while the camera swings round behind her.
-    const active = player.inputActive;
-    if (!active) controlYaw = null;
-    else if (controlYaw === null || c.follow) controlYaw = player.viewYaw(); // a stair turns with the camera: up is up
-    if (active) {
-      player.stickInput(stick);
-      stickToWorld(stick.x, stick.z, controlYaw, world);
-    } else {
-      world.x = 0;
-      world.z = 0;
-    }
-    // 2. Step along: only the push along the rail counts.
-    crossingPoint(c, st.u, pt);
-    const along = world.x * pt.tx + world.z * pt.tz;
-    const before = st.u;
-    const end = balanceStep(st, c, along, dt, steady);
-    if (over > 0) {
-      const inward = (st.u - before) * -outSign;
-      if (inward > 0) {
-        const take = Math.min(over, inward);
-        over -= take;
-        st.u += take * outSign;
-      }
-    }
-    // 3. Off at an end: on that end, on the ground, still facing the way she
-    //    was, the held stick still held. The tally counts only a crossing
-    //    made end to end.
-    if (end !== null) {
-      crossingPoint(c, st.u, pt);
-      cat.position.set(placeX(), pt.y, placeZ());
-      player.perchY = 0;
-      heldYaw = controlYaw;
-      heldCrossing = c;
-      heldEnd = end;
-      heldPlayer = player;
-      player.setInputYaw(heldYaw);
-      clear();
-      if (end !== mountEnd) onEvent(crossEvents.get(c));
-      return;
-    }
-    // 4. Place her: on the rail, gliding in from wherever she got on.
-    const k = Math.exp(-SNAP_EASE * dt);
-    latX *= k;
-    latZ *= k;
-    crossingPoint(c, st.u, pt);
-    const x = placeX();
-    const z = placeZ();
-    player.perchY = Math.max(0, pt.y - ground.y(x, z));
-    cat.position.set(x, pt.y, z);
-    // 5. Face the way she walks.
-    if (Math.abs(st.v) > 0.05) {
-      const s = st.v > 0 ? 1 : -1;
-      faceX = s * pt.tx;
-      faceZ = s * pt.tz;
-    }
-    cat.rotation.y = easeYawToward(cat.rotation.y, facingYaw(faceX, faceZ), dt, TURN_RATE, TURN_RATE);
-    // 6. The camera eases round behind her, gently; never by itself under
-    //    reduced motion.
-    if (!reducedMotion && Math.abs(st.v) > 0.1) {
-      // On a stair the camera looks up it whichever way she walks, so "up" on the stick never flips.
-      const s = c.kind === 'stair' && c.ends[1].y < c.ends[0].y ? -1 : 1;
-      player.setViewYaw(c.kind === 'stair'
-        ? easeYawToward(player.viewYaw(), behindYaw(s * pt.tx, s * pt.tz), dt, CAM_FOLLOW_RATE, CAM_TURN_MAX)
-        : easeYawToward(player.viewYaw(), behindYaw(faceX, faceZ), dt, CAM_FOLLOW_RATE, CAM_TURN_MAX));
-    }
-    // 7. Hold the player, so player.update keeps her still this frame.
-    player.halt();
-    player.speedFactor = 0;
-    session.idleTime = 0;
-  }
-
-  // One frame of a hop. Like a crossing, it runs before player.update and
-  // holds the player, so player.update leaves her where she is put.
-  function hopStep(dt, cat, player, session) {
-    const h = hop;
-    const d = dt > 0 ? dt : 0;
-    elapsed += d;
-    hopAt(plan, elapsed, at);
-    // 1. Place her: on the ground in the crouch and from touchdown on, else
-    //    on the arc, perchY the height above the ground under her.
-    if (at.onGround) {
-      player.perchY = 0;
-    } else {
-      player.perchY = Math.max(0, at.y - ground.y(at.x, at.z));
-    }
-    cat.position.set(at.x, at.y, at.z);
-    // 2. Face the landing: turning to it in the crouch, exactly on it after.
-    if (at.phase === 'crouch') {
-      const tau = at.tau;
-      const m = tau * tau * (3 - 2 * tau); // hopAt's smoothstep for x and z
-      cat.rotation.y = crouchFrom + crouchTurn * m;
-    } else {
-      cat.rotation.y = hopYaw;
-    }
-    // 3. Tell the spring and the touchdown, once each and in order, even if
-    //    one long frame went past a whole phase.
-    if (!sprung && at.phase !== 'crouch') {
-      sprung = true;
-      onEvent(springEvents.get(h));
-    }
-    if (!landed && (at.phase === 'land' || at.phase === 'done')) {
-      landed = true;
-      onEvent(landEvents.get(h));
-    }
-    // 4. Hold the player.
-    player.halt();
-    player.speedFactor = 0;
-    session.idleTime = 0;
-    // 5. Done: exactly on the landing (hopAt's 'done' is the landing spot).
-    if (at.phase === 'done') clearHop();
-  }
+  const rt = createTraversalState(trav, ground, reducedMotion, abilities, onEvent, { mountEvents, crossEvents, springEvents, landEvents });
+  const { stick, st, at, spot, plan } = rt;
 
   return {
-    get busy() { return crossing !== null || hop !== null; },
-    get crossing() { return crossing; },
-    get hop() { return hop; },
-    get looking() { return looking; },
+    get busy() { return rt.crossing !== null || rt.hop !== null; },
+    get crossing() { return rt.crossing; },
+    get hop() { return rt.hop; },
+    get looking() { return rt.looking; },
     get phase() {
-      if (crossing) return 'crossing';
-      if (hop) return at.phase;
-      return looking ? 'look' : null;
+      if (rt.crossing) return 'crossing';
+      if (rt.hop) return at.phase;
+      return rt.looking ? 'look' : null;
     },
     get progress() {
-      if (crossing) return st.u / crossing.length;
-      return hop ? at.s : 0;
+      if (rt.crossing) return st.u / rt.crossing.length;
+      return rt.hop ? at.s : 0;
     },
     get pose() {
-      if (crossing) return crossing.kind === 'stair' ? null : 'stalk';
-      if (hop) return at.phase === 'crouch' ? 'stalk' : at.phase === 'air' ? 'pounce' : 'land';
-      return looking ? 'follow' : null;
+      if (rt.crossing) return rt.crossing.kind === 'stair' ? null : 'stalk';
+      if (rt.hop) return at.phase === 'crouch' ? 'stalk' : at.phase === 'air' ? 'pounce' : 'land';
+      return rt.looking ? 'follow' : null;
     },
     get speed() {
-      if (crossing) return Math.abs(st.v);
-      return hop || looking ? 0 : null;
+      if (rt.crossing) return Math.abs(st.v);
+      return rt.hop || rt.looking ? 0 : null;
     },
     update(dt, t, { cat, player, session }) {
-      if (!crossing && heldYaw !== null) {
+      if (!rt.crossing && rt.heldYaw !== null) {
         player.stickInput(stick);
-        if (!player.inputActive || Math.hypot(stick.x, stick.z) < ALONG_DEAD) letGo();
+        if (!player.inputActive || Math.hypot(stick.x, stick.z) < ALONG_DEAD) letGo(rt);
       }
-      if (hop) {
-        hopStep(dt, cat, player, session);
+      if (rt.hop) {
+        hopStep(rt, dt, cat, player, session);
         return;
       }
       // A fresh push ends a look at once; so does the timer.
-      if (looking) {
-        lookTime += dt > 0 ? dt : 0;
+      if (rt.looking) {
+        rt.lookTime += dt > 0 ? dt : 0;
         let pushed = false;
         if (player.inputActive) {
           player.stickInput(stick);
           pushed = Math.hypot(stick.x, stick.z) >= ALONG_DEAD;
         }
-        if (!pushed) lookArmed = true;
-        if ((pushed && lookArmed) || lookTime >= LOOK_TIME - EPS) {
+        if (!pushed) rt.lookArmed = true;
+        if ((pushed && rt.lookArmed) || rt.lookTime >= LOOK_TIME - EPS) {
           // Over: fall through, and this frame's player.update walks her
           // (speedFactor is what game/avatar.js last wrote, not ours).
-          looking = null;
+          rt.looking = null;
         } else {
           // Still looking: held exactly as in a hop, facing the far side.
           // Not busy, so jump() still answers a press.
-          cat.rotation.y = lookYaw;
+          cat.rotation.y = rt.lookYaw;
           player.halt();
           player.speedFactor = 0;
           session.idleTime = 0;
           return;
         }
       }
-      if (!crossing && !tryMount(cat, player, session)) return;
-      walk(dt, cat, player, session);
+      if (!rt.crossing && !tryMount(rt, cat, player, session)) return;
+      walk(rt, dt, cat, player, session);
     },
     // The jump button. True when it was this runtime's press (a hop, a look,
     // or anything while busy, so the button does nothing else then); false
     // when it is not its business and the game's own pounce should have it.
     jump({ cat, player, session }) {
-      if (crossing || hop) return true;
-      if (!spotHere(cat, player, session)) return false;
+      if (rt.crossing || rt.hop) return true;
+      if (!spotHere(rt, cat, player, session)) return false;
       const p = cat.position;
       const ry = cat.rotation.y;
       const h = /** @type {NonNullable<typeof spot.hop>} */ (spot.hop);
       const yaw = h.dist > 0 ? facingYaw(h.x1 - h.x0, h.z1 - h.z0) : ry;
       player.halt();
       if (spot.look) {
-        looking = h;
-        lookTime = 0;
-        lookArmed = false;
-        lookYaw = yaw;
+        rt.looking = h;
+        rt.lookTime = 0;
+        rt.lookArmed = false;
+        rt.lookYaw = yaw;
         cat.rotation.y = yaw;
         onEvent(lookEvents.get(h));
         return true;
       }
-      looking = null;
-      hop = h;
-      hopYaw = yaw;
-      crouchFrom = ry;
-      crouchTurn = wrapPi(yaw - ry);
-      planHop(h, p.x, p.z, reducedMotion, plan, crouchTurn);
-      elapsed = 0;
-      sprung = false;
-      landed = false;
+      rt.looking = null;
+      rt.hop = h;
+      rt.hopYaw = yaw;
+      rt.crouchFrom = ry;
+      rt.crouchTurn = wrapPi(yaw - ry);
+      planHop(h, p.x, p.z, reducedMotion, plan, rt.crouchTurn);
+      rt.elapsed = 0;
+      rt.sprung = false;
+      rt.landed = false;
       at.phase = 'crouch';
       at.s = 0;
       return true;
@@ -477,82 +234,28 @@ export function createTraversalLive(trav, { ground, reducedMotion = false, abili
     // spot scratch, which jump() fills afresh). For the paw's climb badge
     // (game/tips.js), so it never claims a climb the moves take instead.
     pressKind({ cat, player, session }) {
-      if (crossing || hop) return 'busy';
-      if (!spotHere(cat, player, session)) return null;
+      if (rt.crossing || rt.hop) return 'busy';
+      if (!spotHere(rt, cat, player, session)) return null;
       return spot.look ? 'look' : /** @type {NonNullable<typeof spot.hop>} */ (spot.hop).kind;
     },
     // How she looks doing it: cosmetic touches on the pose game/avatar.js has
-    // just set. Writes nothing when she is not on a move.
+    // just set (lateTouches, traversalrun.js). Writes nothing when she is not on a move.
     late(dt, t, ctx) {
-      const cat = ctx?.cat;
-      if (!cat || (!crossing && !hop && !looking)) return;
-      const parts = cat.userData?.parts;
-      const own = parts && cat.userData.breed !== 'hagrid' ? parts : null;
-      if (crossing) {
-        const stair = crossing.kind === 'stair'; // a walk: her own gait, tail and balance; only the pitch to the rail
-        // The tail held out, swaying.
-        if (!stair && own?.tail) own.tail.rotation.x = TAIL_OUT.rootX;
-        const pivots = own?.tailPivots;
-        if (!stair && pivots) {
-          for (let i = 0; i < pivots.length; i++) {
-            pivots[i].rotation.y = reducedMotion ? 0 : TAIL_OUT.sway * Math.sin(TAIL_OUT.rate * onTime + i * 0.6);
-          }
-        }
-        // Pitched to the rail: the grade along her nose (local -z).
-        crossingPoint(crossing, st.u, pt);
-        const ry = cat.rotation.y;
-        const along = -Math.sin(ry) * pt.tx - Math.cos(ry) * pt.tz;
-        const pitch = Math.atan(pt.grade * along);
-        cat.rotation.order = 'YXZ';
-        cat.rotation.x = pitch > RAIL_PITCH_MAX ? RAIL_PITCH_MAX : pitch < -RAIL_PITCH_MAX ? -RAIL_PITCH_MAX : pitch;
-        // Now and then, a careful wobble.
-        if (!reducedMotion && !stair) {
-          const p = onTime % WOBBLE.every;
-          if (p < WOBBLE.len) {
-            const k = steady ? WOBBLE.steady : 1;
-            cat.rotation.z += WOBBLE.amp * k * Math.sin((Math.PI * p) / WOBBLE.len) * Math.sin(WOBBLE.rate * onTime);
-          }
-        }
-        return;
-      }
-      if (hop) {
-        if (at.phase === 'crouch') {
-          // The rump wiggle, late in the crouch (elapsed is the time into
-          // it), under an envelope that starts and ends it at nothing.
-          const tau = elapsed / plan.crouch;
-          if (!reducedMotion && tau >= WIGGLE.from) {
-            const env = Math.sin((Math.PI * (tau - WIGGLE.from)) / (1 - WIGGLE.from));
-            cat.rotation.y += WIGGLE.yaw * env * Math.sin(WIGGLE.rate * elapsed);
-          }
-        } else if (at.phase === 'air') {
-          if (hop.kind === 'leap') {
-            cat.rotation.order = 'YXZ';
-            cat.rotation.x = reducedMotion ? 0 : LEAP_PITCH * (1 - 2 * at.s);
-          }
-        } else if (at.phase === 'land') {
-          if (!reducedMotion) cat.position.y += LAND_BOUNCE * Math.sin(Math.PI * at.tau);
-        }
-        return;
-      }
-      // Looking across: ears pricked, head up. A pose, so under reduced
-      // motion too.
-      if (own?.earL) own.earL.rotation.z = EARS_UP;
-      if (own?.earR) own.earR.rotation.z = -EARS_UP;
-      if (own?.head) own.head.rotation.x = -HEAD_UP;
+      lateTouches(rt, dt, t, ctx);
     },
     // Free ground to put her on if the walk stops here: the nearer end of a
     // crossing, the landing of a hop.
     groundSpot() {
-      if (hop) return { x: hop.x1, z: hop.z1 };
-      if (!crossing) return null;
-      const e = crossing.ends[st.u < crossing.length / 2 ? 0 : 1];
+      if (rt.hop) return { x: rt.hop.x1, z: rt.hop.z1 };
+      if (!rt.crossing) return null;
+      const e = rt.crossing.ends[st.u < rt.crossing.length / 2 ? 0 : 1];
       return { x: e.x, z: e.z };
     },
     dispose() {
-      clear();
-      clearHop();
-      looking = null;
-      letGo();
+      clear(rt);
+      clearHop(rt);
+      rt.looking = null;
+      letGo(rt);
     },
   };
 }

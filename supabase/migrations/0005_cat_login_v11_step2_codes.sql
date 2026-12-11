@@ -1,4 +1,4 @@
--- Lines 310-410 of docs/supabase-v11-cat-login.sql (STEP 2: four-word codes, rotate_cat_code). Split from the source; SQL unchanged. Needs 0004 first. Owner runs it only after every device has the My cat sheet build.
+-- Lines 359-459 of docs/supabase-v11-cat-login.sql (STEP 2: four-word codes, rotate_cat_code). Split from the source; SQL unchanged. Needs 0004 first. Owner runs it only after every device has the My cat sheet build.
 -- ══ STEP 2 — four-word codes and changing a code ══════════════════════
 -- What: upsert_save is replaced by step 1's text with ONE line changed (a new code may be the old shape,
 --   WORD-WORD-WORD-00, or four words of 3 to 6 letters), rotate_cat_code is added, and one limit row.

@@ -1,3 +1,4 @@
+import { eachRow } from './helpers/eachrow.js';
 import { test, expect } from 'vitest';
 import { DISCS, rivalFor, isTrespassing, borderMarks, patrolPath } from '../src/rivalclans.js';
 import { CLAN_SUFFIX, DENIED_NAMES, RIVAL_PREFIXES, PREFIXES } from '../src/clanwords.js';
@@ -79,19 +80,17 @@ test('each disc is modest: roughly 5 to 9 metres', () => {
 });
 
 // Review Focus 2 — the den, and the fifth area Stream 6 adds.
-test.each(['den', 'future-area', '', null, undefined, 42, {}, '__proto__', 'constructor', 'toString', 'hasOwnProperty'])(
-  'an unknown area has no rival rather than throwing: %p', (bad) => {
+test('every unknown area: an unknown area has no rival rather than throwing', () => eachRow(['den', 'future-area', '', null, undefined, 42, {}, '__proto__', 'constructor', 'toString', 'hasOwnProperty'], (v) => String(JSON.stringify(v)), (bad) => {
     expect(rivalFor(bad)).toBeNull();
     expect(borderMarks(bad)).toEqual([]);
     expect(patrolPath(bad)).toEqual([]);
     expect(isTrespassing(bad, 0, 0)).toBe(false);
-  });
+  }), 120000);
 
-test.each([NaN, Infinity, -Infinity, '0', null, undefined])(
-  'a non-finite position is not trespassing: %p', (bad) => {
+test('every bad position: a non-finite position is not trespassing', () => eachRow([NaN, Infinity, -Infinity, '0', null, undefined], String, (bad) => {
     expect(isTrespassing('park', bad, 0)).toBe(false);
     expect(isTrespassing('park', 0, bad)).toBe(false);
-  });
+  }), 120000);
 
 test('the mark count is bounded, so the decal budget is bounded', () => {
   for (const a of AREAS) expect(borderMarks(a).length).toBeLessThanOrEqual(16);

@@ -11,6 +11,7 @@
 // =============================================================================
 
 import * as THREE from 'three';
+import { cuesOn } from '../cues.js';
 import { mergeGeometries } from 'three/examples/jsm/utils/BufferGeometryUtils.js';
 import { phrase } from '../clanphrases.js';
 import { jobGate } from '../jobgate.js';
@@ -26,8 +27,8 @@ import { carryAt, leaveMouth } from '../carrylook.js';
 
 export const PROP_NEAR = 45; // m: a prop farther than this from her is not drawn
 export const PICK_REACH = 1.8; // m: pick the glove or the stone up
-const say = (key, label) => bus.emit('discovery', { type: 'greenhousenote', key, label, points: 0, repeat: false });
-const dist = (a, b) => Math.hypot(a.x - b.x, a.z - b.z);
+const say = (/** @type {string} */ key, /** @type {string} */ label) => bus.emit('discovery', { type: 'greenhousenote', key, label, points: 0, repeat: false });
+const dist = (/** @type {{ x: number, z: number }} */ a, /** @type {{ x: number, z: number }} */ b) => Math.hypot(a.x - b.x, a.z - b.z);
 
 // every line is a literal phrase call so the phrase table's scan reads it
 const SAY = Object.freeze({
@@ -49,6 +50,7 @@ const SAY = Object.freeze({
 });
 
 // ---- the props (one mesh each) ---------------------------------------------------------------------------------------------------
+/** @template {THREE.Object3D} T @param {T} mesh @param {string} name @returns {T} */
 function finish(mesh, name) {
   mesh.name = name;
   mesh.castShadow = false;
@@ -57,12 +59,12 @@ function finish(mesh, name) {
   mesh.userData.noCast = true;
   return mesh;
 }
-const solid = (parts, name) => finish(new THREE.Mesh(mergeGeometries(parts), new THREE.MeshLambertMaterial({ vertexColors: true })), name);
-const glowMat = (hex, opacity) => new THREE.MeshBasicMaterial({ color: hex, transparent: true, blending: THREE.AdditiveBlending, depthWrite: false, fog: true, opacity });
+const solid = (/** @type {THREE.BufferGeometry[]} */ parts, /** @type {string} */ name) => finish(new THREE.Mesh(mergeGeometries(parts), new THREE.MeshLambertMaterial({ vertexColors: true })), name);
+const glowMat = (/** @type {number} */ hex, /** @type {number} */ opacity) => new THREE.MeshBasicMaterial({ color: hex, transparent: true, blending: THREE.AdditiveBlending, depthWrite: false, fog: true, opacity });
 const paint = K.paint;
 // The dropped glove: a palm, four fingers, a thumb and a cuff (about 0.7 m), warm orange with a pale cuff
 function makeGlove() {
-  const box = (w, h, d, x, y, z, hex) => paint(new THREE.BoxGeometry(w, h, d).translate(x, y, z), hex);
+  const box = (/** @type {number} */ w, /** @type {number} */ h, /** @type {number} */ d, /** @type {number} */ x, /** @type {number} */ y, /** @type {number} */ z, /** @type {number} */ hex) => paint(new THREE.BoxGeometry(w, h, d).translate(x, y, z), hex);
   const o = 0xf08a3a;
   const m = solid([
     box(0.2, 0.06, 0.22, 0, 0, 0, o), box(0.04, 0.05, 0.16, -0.075, 0, -0.18, o), box(0.04, 0.05, 0.18, -0.025, 0, -0.19, o),
@@ -104,7 +106,7 @@ function makeRing() {
   return solid(parts, 'crystal:errandring');
 }
 // The dim cluster (lit = false: grey-lilac, no glow) and the same five crystals awake (lit = true), both in world coordinates at one spot
-function makeCluster(spot, lit) {
+function makeCluster(/** @type {{ x: number, z: number }} */ spot, /** @type {boolean} */ lit) {
   const parts = [];
   for (let n = 0; n < 5; n++) {
     const a = n * 2.4;
@@ -124,7 +126,7 @@ function makeGlow() {
 
 // createCaveErrandLive(ctx) -> { update, promptAt, interact, state, plan, dispose }
 // ctx: { scene, reducedMotion, progression, log, audio, roomSeed, visits, lumi (world/crystallife.js's createLumi result, read for her place) }
-export function createCaveErrandLive(ctx) {
+export function createCaveErrandLive(/** @type {{ scene: THREE.Object3D, reducedMotion?: boolean, progression?: { state?: { crystal?: { step?: number, album?: number } }, addPoints?: (n: number) => unknown, recordSighting?: (id: string) => unknown } | null, log?: Pick<import('../types/save.js').DiscoveryLog, 'count' | 'awardOnce'> | null, audio?: { chime?: () => unknown } | null, roomSeed?: number | null, visits?: number, lumi?: { lumi?: { x: number, z: number } | null } | null, jobSet?: unknown }} */ ctx) {
   const { scene, reducedMotion = false, progression = null, log = null, audio = null } = ctx;
   const lumiAt = () => ctx.lumi?.lumi ?? null;
   const eligible = M.normalize(progression?.state?.crystal).step >= M.STEP.done; // the story was told before this walk began
@@ -140,8 +142,8 @@ export function createCaveErrandLive(ctx) {
   let session0 = /** @type {{ collectibleMeshes?: Map<string, unknown>, cat?: THREE.Object3D } | null} */ (null);
   let sparkP = 0;
   let item = 'home'; // glove or stone: 'home' | 'carried' | 'given' (never saved)
-  const props = [];
-  const own = (m) => { props.push(m); scene.add(m); return m; };
+  const props = /** @type {THREE.Mesh<THREE.BufferGeometry, THREE.Material>[]} */ ([]);
+  const own = (/** @type {THREE.Mesh<THREE.BufferGeometry, THREE.Material>} */ m) => { props.push(m); scene.add(m); return m; };
   let gloveMesh = /** @type {THREE.Object3D | null} */ (null); let stoneMesh = /** @type {THREE.Object3D | null} */ (null); let bugMesh = /** @type {THREE.Object3D | null} */ (null); let sparkMesh = /** @type {THREE.Object3D | null} */ (null); let ringMesh = /** @type {THREE.Object3D | null} */ (null); let glow = /** @type {THREE.Object3D | null} */ (null); let dimMesh = /** @type {THREE.Object3D | null} */ (null); let litMesh = /** @type {THREE.Object3D | null} */ (null);
 
   const active = () => eligible && !done && !disposed;
@@ -183,8 +185,8 @@ export function createCaveErrandLive(ctx) {
   }
 
   // ---- the action button ----------------------------------------------------------------------------------------------------------
-  const nearLumi = (p) => { const m = lumiAt(); return !!m && dist(p, m) < E.LUMI_REACH; };
-  function decide(catPos) {
+  const nearLumi = (/** @type {{ x: number, z: number }} */ p) => { const m = lumiAt(); return !!m && dist(p, m) < E.LUMI_REACH; };
+  function decide(/** @type {{ x: number, y?: number, z: number } | null | undefined} */ catPos) {
     if (!active() || !catPos) return null;
     if (kind === 'glints' && nearLumi(catPos)) return { kind: 'glints', line: SAY['crystal.errand.give.prompt']() };
     if (kind === 'relight' && dist(catPos, spot) < E.CLUSTER_REACH) return { kind: 'relight', line: SAY['crystal.errand.relight.prompt']() };
@@ -198,14 +200,14 @@ export function createCaveErrandLive(ctx) {
     }
     return null;
   }
-  const lineOf = () => SAY[`crystal.errand.${kind}`]();
+  const lineOf = () => SAY[/** @type {keyof typeof SAY} */ (`crystal.errand.${kind}`)]();
   const glintsTaken = () => (startIds ? E.taken(startIds, presentNow(), E.GLINT_IDS) : 0);
 
   return {
     plan,
     get state() { return { clock, kind, eligible, done, item, sparkP, glints: glintsTaken() }; },
     get props() { return props.slice(); },
-    promptAt(catPos) {
+    promptAt(/** @type {{ x: number, y?: number, z: number } | null | undefined} */ catPos) {
       target = gate.free() ? decide(catPos) : null;
       return target ? target.line : null;
     },
@@ -229,7 +231,7 @@ export function createCaveErrandLive(ctx) {
       }
       return t.kind;
     },
-    update(dt, t, catPos = /** @type {{ x: number, y?: number, z: number } | null} */ (null), camera = null, session = /** @type {{ collectibleMeshes?: Map<string, unknown>, cat?: THREE.Object3D } | null} */ (null)) {
+    update(/** @type {number} */ dt, /** @type {number} */ t, catPos =/** @type {{ x: number, y?: number, z: number } | null} */ (null), camera = null, session = /** @type {{ collectibleMeshes?: Map<string, unknown>, cat?: THREE.Object3D } | null} */ (null)) {
       if (disposed) return;
       const step = dt > 0 ? dt : 0;
       clock += step;
@@ -239,12 +241,12 @@ export function createCaveErrandLive(ctx) {
       if (item === 'carried' && !gate.free()) item = 'home'; // given up, and another job began: it is back at its place
       if (!told && !ctx.jobSet && clock > 2.5) { told = true; say('crystal-errand-today', lineOf()); }
       if (!startIds && session0?.collectibleMeshes) startIds = presentNow();
-      const near = (p) => !catPos || dist(catPos, p) <= PROP_NEAR;
+      const near = (/** @type {{ x: number, z: number }} */ p) => !catPos || dist(catPos, p) <= PROP_NEAR;
       const bob = reducedMotion ? 0 : 0.05 * Math.sin(clock * 1.6);
       if (kind === 'change' && glow) {
         if (startIds?.has(/** @type {NonNullable<typeof changed>} */ (changed).id) && !presentNow().has(/** @type {NonNullable<typeof changed>} */ (changed).id)) { complete(); return; }
         glow.position.set(/** @type {NonNullable<typeof changed>} */ (changed).x, crystalY(/** @type {NonNullable<typeof changed>} */ (changed).x, /** @type {NonNullable<typeof changed>} */ (changed).z) + 0.4 + bob, /** @type {NonNullable<typeof changed>} */ (changed).z);
-        glow.visible = presentNow().has(/** @type {NonNullable<typeof changed>} */ (changed).id) && near(changed);
+        glow.visible = !cuesOn() && presentNow().has(/** @type {NonNullable<typeof changed>} */ (changed).id) && near(/** @type {NonNullable<typeof changed>} */ (changed)); // (?cues=1: the collectible wears the Twinkle itself)
       } else if (kind === 'follow' && sparkMesh) {
         const was = sparkP;
         sparkP = E.sparkStep(sparkP, catPos && gate.free() ? dist(catPos, E.sparkAt(sparkP)) : 99, step);

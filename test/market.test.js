@@ -1,5 +1,9 @@
 import { describe, it, expect, vi } from 'vitest';
 import * as THREE from 'three';
+import { setDadShow } from '../src/world/dadshow.js';
+
+// This file pins each place itself. "The Dad Show" signs (src/world/dadshow.js) are off here; their exact cost is pinned in the places' contracts.
+setDadShow(false);
 
 // The same headless canvas stub every world test uses (test/roofs.test.js):
 // the ground's and the lamp posts' tiles paint on a canvas.
@@ -39,7 +43,9 @@ const { mergeStaticProps } = await import('../src/render/mergeprops.js');
 const { findFadeOccluders } = await import('../src/treefade.js');
 const { keepOutPoint } = await import('../src/keepout.js');
 const { isWalkableAt, CAT_RADIUS } = await import('../src/player.js');
-const MARKET_HIDES_COUNT = (await import('../src/world/marketplan.js')).MARKET_HIDES.length;
+const cobbles = await import('../src/world/marketcobbles.js');
+const { inWatchZone } = await import('../src/marketrules.js');
+const MARKET_HIDES_COUNT =(await import('../src/world/marketplan.js')).MARKET_HIDES.length;
 
 // =============================================================================
 // The Market Square drawn (step 1, Task 3): the square, day and dusk, inside
@@ -683,6 +689,91 @@ describe('the Market Square drawn', () => {
     expect(map.name.startsWith('surface:')).toBe(false);
     expect(ground.material.normalMap ?? null).toBeNull();
     expect(ground.material.vertexColors).toBe(true);
+  });
+
+  // MKT-1 (beauty pass): worn cobbles, chalk marks and puddle sheen, all in the ground's own shader (marketcobbles.js)
+  describe('the cobbles\' character (MKT-1)', () => {
+    const wear = Promise.resolve(cobbles);
+    const fakeShader = () => ({
+      uniforms: {},
+      vertexShader: '#include <common>\n#include <begin_vertex>',
+      fragmentShader: '#include <common>\n#include <color_fragment>\n#include <roughnessmap_fragment>\n#include <emissivemap_fragment>',
+    });
+    const compiled = (material) => { const s = fakeShader(); material.onBeforeCompile(s, null); return s; };
+
+    it('adds no mesh, draw, triangle or collider: the ground is still one mesh and the pinned counts hold', () => {
+      expect(meshes.filter((m) => m.name === 'marketCobbles')).toHaveLength(1);
+      expect(budgetStats(scene)).toEqual(MEASURED_BUILT); // 0 triangles added (the pass's number is 0)
+      expect(area.colliders).toEqual(MARKET_COLLIDERS.map((c) => ({ ...c })));
+      const ground = scene.getObjectByName('marketCobbles');
+      expect(ground.material.userData.cobbles.on.value).toBe(1);
+    });
+
+    it('every chalk mark and puddle is on free cobbles: 0.9 m clear of every solid, outside each treat stall\'s watch zone and hide', async () => {
+      const { COBBLE_CHALK, COBBLE_PUDDLES } = await wear;
+      expect(COBBLE_CHALK.length).toBeGreaterThanOrEqual(3);
+      expect(COBBLE_PUDDLES.length).toBeGreaterThanOrEqual(2);
+      expect(COBBLE_PUDDLES.length).toBeLessThanOrEqual(3);
+      const marks = [
+        ...COBBLE_CHALK.map((c) => ({ x: c.x, z: c.z, r: c.r, what: c.kind })),
+        ...COBBLE_PUDDLES.map((p) => ({ x: p.x, z: p.z, r: Math.max(p.rx, p.rz), what: 'puddle' })),
+      ];
+      for (const m of marks) {
+        expect(clearOf(m.x, m.z, MARKET_COLLIDERS) - m.r, `${m.what} ${m.x},${m.z}`).toBeGreaterThanOrEqual(0.9);
+        expect(isWalkableAt(area, m.x, m.z), `${m.what} walkable`).toBe(true);
+        for (const id of TREAT_STALLS) {
+          const s = stallById(id);
+          expect(Math.hypot(m.x - s.hide.x, m.z - s.hide.z) - m.r, `${m.what} by ${id}'s hide`).toBeGreaterThan(0);
+          for (let k = 0; k < 16; k++) {
+            const a = (k / 16) * Math.PI * 2;
+            expect(inWatchZone(s, m.x + Math.cos(a) * m.r, m.z + Math.sin(a) * m.r, false), `${m.what} ${m.x},${m.z} in ${id}'s zone`).toBe(false);
+          }
+          expect(inWatchZone(s, m.x, m.z, false)).toBe(false);
+        }
+        expect(m.x - m.r).toBeGreaterThan(MARKET_BOUNDS.minX);
+        expect(m.x + m.r).toBeLessThan(MARKET_BOUNDS.maxX);
+        expect(m.z - m.r).toBeGreaterThan(MARKET_BOUNDS.minZ);
+        expect(m.z + m.r).toBeLessThan(MARKET_BOUNDS.maxZ);
+      }
+      // near the fountain (two) and by the fish stall (one)
+      const fish = stallById('fish');
+      expect(COBBLE_PUDDLES.filter((p) => Math.hypot(p.x, p.z) < 9)).toHaveLength(2);
+      expect(COBBLE_PUDDLES.some((p) => Math.hypot(p.x - fish.at.x, p.z - fish.at.z) < 6)).toBe(true);
+    });
+
+    it('the sheen is on the high tier, absent on the low tier (a flat darker patch only), and still under reduced motion', async () => {
+      const { addCobbleWear } = await wear;
+      const react = { uMkR: { value: 0 } };
+      const make = (opts) => { const m = new THREE.MeshStandardMaterial(); addCobbleWear(m, react, opts); return m; };
+      const hi = await compiled(make({ quality: 'high' }));
+      const low = await compiled(make({ quality: { name: 'low' } }));
+      const still = await compiled(make({ quality: 'high', reducedMotion: true }));
+      for (const s of [hi, low, still]) expect(s.fragmentShader).toContain('cbPud = max(cbPud'); // a puddle darkens on every tier
+      expect(hi.fragmentShader).toContain('roughnessFactor = mix(roughnessFactor');
+      expect(hi.fragmentShader).toContain('totalEmissiveRadiance');
+      expect(hi.fragmentShader).toContain('sin(uCbR');
+      expect(low.fragmentShader).not.toContain('roughnessFactor = mix(roughnessFactor');
+      expect(low.fragmentShader).not.toContain('totalEmissiveRadiance');
+      expect(still.fragmentShader).toContain('totalEmissiveRadiance'); // the tint stays, the shimmer's clock does not
+      expect(still.fragmentShader).not.toContain('sin(uCbR');
+      // the three tiers compile separately
+      const keys = [make({ quality: 'high' }), make({ quality: 'low' }), make({ reducedMotion: true })].map((m) => m.customProgramCacheKey());
+      expect(new Set(keys).size).toBe(3);
+    });
+
+    it('draws no random number and gives the same shader on every build; the page switch turns it off', async () => {
+      const ground = scene.getObjectByName('marketCobbles');
+      const other = new THREE.Scene();
+      build(other);
+      const a = await compiled(ground.material);
+      const b2 = await compiled(other.getObjectByName('marketCobbles').material);
+      expect(b2.fragmentShader).toBe(a.fragmentShader);
+      expect(a.fragmentShader).toContain('cbHop(');
+      expect(a.fragmentShader).toContain('cbPaw(');
+      expect(a.fragmentShader).toContain('cbArrow(');
+      expect(a.uniforms.uCbOn).toBe(ground.material.userData.cobbles.on);
+      expect(a.uniforms.uCbR.value).toBe(0);
+    });
   });
 
   it('nothing in the square fades but its four lamp posts', () => {

@@ -30,7 +30,7 @@
 // An id is 3 to 16 lowercase letters (the colony server's check), the
 // record's in src/foundwear/, and never changes once shipped. An unknown id,
 // or anything that is not a string, adds nothing.
-import { buildHat } from './hats.js';
+/** @import { Object3D } from 'three' */ /** @import { HenHeadAt } from '../types/catfound.js' */ import { buildHat } from './hats.js';
 import { SKULL } from './torso.js';
 import { HEN_SKULL } from './hen.js';
 import { hasEntry } from './wearkind.js';
@@ -48,8 +48,8 @@ import { hasEntry } from './wearkind.js';
 const CAT_R = SKULL.SCALE.map((s) => SKULL.R * s);
 const RATIO = HEN_SKULL.map((r, i) => r / CAT_R[i]);
 const LIFT_FROM = 0.168, LIFT_TO = 0.2, CAP_R = 0.105;
-const smooth = (a, b, v) => { const t = Math.min(1, Math.max(0, (v - a) / (b - a))); return t * t * (3 - 2 * t); };
-function henHat(id, lift = 0, dome = false) {
+const smooth = (/** @type {number} */ a, /** @type {number} */ b, /** @type {number} */ v) => { const t = Math.min(1, Math.max(0, (v - a) / (b - a))); return t * t * (3 - 2 * t); };
+/** @param {string} id @returns {(head: Object3D, at?: HenHeadAt) => void} */ function henHat(id, lift = 0, dome = false) {
   return (head) => {
     const hat = buildHat(id, { simple: true, centred: true });
     const p = hat.geometry.attributes.position;
@@ -96,6 +96,6 @@ export const FOUND_HEN_HEADS = Object.freeze({
 });
 
 // Hagrid's found hat, if `id` is one; nothing otherwise.
-export function addFoundHenHead(head, id, { k, y, rx, rz, ringY = y }) {
-  if (hasEntry(FOUND_HEN_HEADS, id)) FOUND_HEN_HEADS[id](head, { k, y, rx, rz, ringY });
+export function addFoundHenHead(/** @type {Object3D} */ head, /** @type {unknown} */ id, /** @type {HenHeadAt} */ { k, y, rx, rz, ringY = y }) {
+  if (hasEntry(FOUND_HEN_HEADS, id)) FOUND_HEN_HEADS[/** @type {keyof typeof FOUND_HEN_HEADS} */ (id)](head, { k, y, rx, rz, ringY });
 }

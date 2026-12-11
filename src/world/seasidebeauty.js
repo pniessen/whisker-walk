@@ -1,7 +1,7 @@
 import * as THREE from 'three';
 import { colorParts } from './dressing.js';
 import { mulberry32, seedFromCode } from '../rng.js';
-import { seasideSpots, PIER_DECK, BOARDWALK, REEF_GATE_END } from './seasideplan.js';
+import { seasideSpots, PIER_DECK, SEASIDE_POSTS, BOARDWALK, REEF_GATE_END } from './seasideplan.js';
 
 // Seaside beauty round (docs/beauty-backlog.md, SEA-2 and SEA-4 plus the
 // furniture): vertex-coloured, non-casting parts (merged into the seasideSandwork mesh) that
@@ -14,6 +14,8 @@ import { seasideSpots, PIER_DECK, BOARDWALK, REEF_GATE_END } from './seasideplan
 //     reached, with a few drift sticks;
 //   * the dry beach: starfish, shells, pebbles and small marram tufts;
 //   * the pier: mooring bollards, rope coils and a fish crate;
+//   * SEA-2, pierWear: tide-stain and barnacle rings on the posts, salt-bleached
+//     board patches, a tin pail and rope coil by the first post, a lifebuoy, a pennant;
 // The decor of seasidedecor.js (castles, towels, stands, posts) is untouched,
 // and everything is kept clear of its spots, the deck and the boardwalk.
 
@@ -32,22 +34,31 @@ const TONES = {
   star: 0xe07a4a, starLo: 0xc8553a, shellA: 0xf0e4d0, shellB: 0xe6b8a0, shellC: 0xd8c8ac,
   marram: 0x8a9a4c, marramLo: 0x6e7e38, rope: 0xc8b078, ropeLo: 0xa8925a, crate: 0xa88458, crateLo: 0x7a5e3a,
   fish: 0x9fb4c0, tar: 0x2e2a26,
+  stain: 0x3e3226, barnacle: 0xcfc8b6, salt: 0xc4ad80, tin: 0x9aa2a8, tinLo: 0x6c7480, buoy: 0xd2402e, buoyWhite: 0xf4efe4, flag: 0xe2433a,
 };
 
+/** @param {number} x @param {number} z @param {number} [m] */
 const nearKeep = (x, z, m = 0) => KEEP.some(([kx, kz, r]) => Math.hypot(x - kx, z - kz) < r + m);
+/** @param {number} x @param {number} z @param {number} [m] */
 const nearSpot = (x, z, m = 0) => seasideSpots().some((s) => Math.hypot(x - s.x, z - s.z) < s.r + m);
+/** @param {number} x @param {number} z @param {number} [m] */
 const onPier = (x, z, m = 0) => x > PIER_DECK.minX - 1 - m && z > PIER_DECK.minZ - 0.8 - m && z < PIER_DECK.maxZ + 0.8 + m;
+/** @param {number} x @param {number} z */
 const nearGate = (x, z) => Math.hypot(x - REEF_GATE_END.x, z - REEF_GATE_END.z) < 2.2;
+/** @param {number} x */
 const onBoardwalk = (x) => x > BOARDWALK.minX - 0.8;
+/** @param {number} x @param {number} z @param {number} [m] */
 export const sandFree = (x, z, m = 0) => !nearKeep(x, z, m) && !nearSpot(x, z, m) && !onPier(x, z, m) && !nearGate(x, z)
   && !SEASIDE_BENCHES.some(([bx, bz]) => Math.hypot(x - bx, z - bz) < 1.4)
   && !SEASIDE_LAMPS.some(([lx, lz]) => Math.hypot(x - lx, z - lz) < 1);
 
 function kit() {
+  /** @type {THREE.BufferGeometry[]} */
   const parts = [];
   const m4 = new THREE.Matrix4(), q = new THREE.Quaternion(), e = new THREE.Euler(), s = new THREE.Vector3(1, 1, 1), p = new THREE.Vector3();
   return {
     parts,
+    /** @param {THREE.BufferGeometry} geo @param {number} color @param {number} x @param {number} y @param {number} z */
     add(geo, color, x, y, z, /** @type {{ yaw?: number, sx?: number, sy?: number, sz?: number, rx?: number, rz?: number }} */ { yaw = 0, sx = 1, sy = 1, sz = 1, rx = 0, rz = 0 } = {}) {
       e.set(rx, yaw, rz, 'YXZ');
       q.setFromEuler(e);
@@ -58,11 +69,18 @@ function kit() {
     },
   };
 }
-const frame = (ox, oz, yaw) => (lx, lz) => [ox + lx * Math.cos(yaw) + lz * Math.sin(yaw), oz - lx * Math.sin(yaw) + lz * Math.cos(yaw)];
+/** @param {number} ox @param {number} oz @param {number} yaw */
+const frame = (ox, oz, yaw) => /** @param {number} lx @param {number} lz */ (lx, lz) => [ox + lx * Math.cos(yaw) + lz * Math.sin(yaw), oz - lx * Math.sin(yaw) + lz * Math.cos(yaw)];
 
+/** @typedef {ReturnType<typeof kit>} Kit */
+/** @typedef {{ yaw?: number, sx?: number, sy?: number, sz?: number, rx?: number, rz?: number }} PartOpts */
+/** @typedef {() => number} Rnd */
+
+/** @param {Kit} k */
 function benches(k) {
   for (const [bx, bz, yaw] of SEASIDE_BENCHES) {
     const at = frame(bx, bz, yaw);
+    /** @param {THREE.BufferGeometry} geo @param {number} color @param {number} lx @param {number} y @param {number} lz @param {PartOpts} [o] */
     const put = (geo, color, lx, y, lz, o = {}) => { const [x, z] = at(lx, lz); k.add(geo, color, x, y, z, { yaw, ...o }); };
     for (const sx of [-1, 1]) {
       put(new THREE.BoxGeometry(0.07, 0.05, 0.46), TONES.wood, sx * 0.76, 0.74, 0.0);       // armrest
@@ -74,6 +92,7 @@ function benches(k) {
   }
 }
 
+/** @param {Kit} k */
 function lamps(k) {
   for (const [x, z] of SEASIDE_LAMPS) {
     k.add(new THREE.CylinderGeometry(0.17, 0.2, 0.34, 6), TONES.stone, x, 0.17, z);
@@ -85,6 +104,7 @@ function lamps(k) {
 }
 
 // a starfish: five flat arms
+/** @param {Kit} k @param {number} x @param {number} z @param {number} r @param {number} yaw @param {number} hue */
 function starfish(k, x, z, r, yaw, hue) {
   for (let i = 0; i < 5; i++) {
     const a = yaw + (i * Math.PI * 2) / 5;
@@ -92,25 +112,29 @@ function starfish(k, x, z, r, yaw, hue) {
   }
   k.add(new THREE.CylinderGeometry(r * 0.3, r * 0.3, 0.02, 5), hue, x, 0.012, z);
 }
+/** @param {Kit} k @param {Rnd} rnd @param {number} x @param {number} z @param {number} [y0] */
 function shell(k, rnd, x, z, y0 = 0) {
   const c = [TONES.shellA, TONES.shellB, TONES.shellC][Math.floor(rnd() * 3)];
   const r = 0.035 + rnd() * 0.03;
   k.add(new THREE.ConeGeometry(r, r * 1.5, 5), c, x, y0 + r * 0.45, z, { yaw: rnd() * 6.28, rz: 1.35, sx: 1 });
 }
+/** @param {Kit} k @param {Rnd} rnd @param {number} x @param {number} z @param {number} [y0] */
 function pebble(k, rnd, x, z, y0 = 0) {
   const r = 0.03 + rnd() * 0.05;
   k.add(new THREE.OctahedronGeometry(r, 0), rnd() < 0.5 ? TONES.pebble : TONES.pebbleLo, x, y0 + r * 0.4, z, { sy: 0.6, yaw: rnd() * 6.28 });
 }
+/** @param {Kit} k @param {Rnd} rnd @param {number} x @param {number} z */
 function tuft(k, rnd, x, z) {
   const n = 4;
   for (let i = 0; i < n; i++) {
     const a = (i / n) * 6.28 + rnd();
     const h = 0.28 + rnd() * 0.22;
-    k.add(new THREE.ConeGeometry(0.018, h, 3, 1, true), i % 2 ? TONES.marram : TONES.marramLo, x + Math.sin(a) * 0.05, h / 2, z + Math.cos(a) * 0.05, { rx: Math.sin(a) * 0.35, rz: Math.cos(a) * 0.35 });
+    if (i < 3) k.add(new THREE.ConeGeometry(0.018, h, 3, 1, true), i % 2 ? TONES.marram : TONES.marramLo, x + Math.sin(a) * 0.05, h / 2, z + Math.cos(a) * 0.05, { rx: Math.sin(a) * 0.35, rz: Math.cos(a) * 0.35 }); // the fourth blade only draws its numbers: SEA-2 paid its triangles back here
   }
 }
 
 // where the last wave reached: the sand x line follows wetness() in seasidewet.js
+/** @param {Kit} k @param {Rnd} rnd */
 function strandline(k, rnd) {
   for (let i = 0; i < 40; i++) {
     const z = -36 + rnd() * 72;
@@ -133,6 +157,7 @@ function strandline(k, rnd) {
   k.add(new THREE.CylinderGeometry(0.04, 0.05, 0.55, 5), 0x7c6648, 23.9, 0.06, 17.9, { rz: Math.PI / 2, yaw: 0.9 });
 }
 
+/** @param {Kit} k @param {Rnd} rnd */
 function beach(k, rnd) {
   let n = 0;
   for (let t = 0; t < 600 && n < 72; t++) {
@@ -162,6 +187,7 @@ function beach(k, rnd) {
 }
 
 // the pier, deck at y 0.25: bollards, rope coils and a fish crate
+/** @param {Kit} k @param {Rnd} rnd */
 function pier(k, rnd) {
   const y = 0.25;
   for (const [x, z] of [[27, -8.75], [27, -11.25], [41, -8.75], [41, -11.25]]) {
@@ -178,16 +204,54 @@ function pier(k, rnd) {
   for (let i = 0; i < 3; i++) k.add(new THREE.CylinderGeometry(0.03, 0.03, 0.3, 5), TONES.fish, cx - 0.12 + i * 0.12, y + 0.31, cz + (rnd() - 0.5) * 0.1, { rz: Math.PI / 2, yaw: 0.2 + (rnd() - 0.5) * 0.4, sy: 1 });
 }
 
+// SEA-2 on the pier and its posts (seaside.js PIER, seasideplan.js SEASIDE_POSTS). Everything stays clear of the job's
+// gull (on the first post's top, y 1.2) and its pier-end spot (35.5, -10), off the pier's centre line, and is flat or thin.
+/** @param {Kit} k */
+function pierWear(k) {
+  const y = 0.25;
+  // a tide-stain band and a barnacle ring low on each post (open-ended, no caps)
+  for (const p of SEASIDE_POSTS.slice(0, 2)) {   // the two nearest the shore, where the tide reaches most
+    k.add(new THREE.CylinderGeometry(0.104, 0.112, 0.22, 6, 1, true), TONES.stain, p.x, 0.02, p.z);
+    k.add(new THREE.CylinderGeometry(0.108, 0.108, 0.035, 6, 1, true), TONES.barnacle, p.x, 0.15, p.z);
+  }
+  // salt-bleached patches on the boards (single flat quads just over the deck)
+  for (const [x, z, w, d, yaw] of [[28.4, -9.1, 1.1, 0.5, 0.15], [33.2, -10.9, 0.9, 0.4, -0.1], [39.6, -9.2, 1.3, 0.55, 0.08], [43.8, -10.85, 0.8, 0.4, 0.1]]) {
+    k.add(new THREE.PlaneGeometry(w, d), TONES.salt, x, y + 0.004, z, { rx: -Math.PI / 2, yaw });
+  }
+  // a tin pail and a coil of rope on the deck by the first post, on the edge side away from the walk
+  k.add(new THREE.CylinderGeometry(0.11, 0.085, 0.2, 6, 1, true), TONES.tin, 29.2, y + 0.1, -11.1);
+  k.add(new THREE.CircleGeometry(0.075, 6), TONES.tinLo, 29.2, y + 0.19, -11.1, { rx: -Math.PI / 2 });   // the pail's dark inside
+  k.add(new THREE.TorusGeometry(0.17, 0.03, 3, 5), TONES.rope, 30.5, y + 0.03, -11.15, { rx: Math.PI / 2 });
+  // a lifebuoy hung on the outer face of the second post (34, -8.2)
+  const bx = SEASIDE_POSTS[1].x, bz = SEASIDE_POSTS[1].z + 0.15;
+  k.add(new THREE.TorusGeometry(0.19, 0.055, 3, 6), TONES.buoy, bx, 0.78, bz);
+  for (let i = 0; i < 4; i++) {   // four white bands, flat quads just proud of the ring's face
+    const a = (i * Math.PI) / 2 + Math.PI / 4;
+    k.add(new THREE.PlaneGeometry(0.07, 0.1), TONES.buoyWhite, bx + Math.cos(a) * 0.19, 0.78 + Math.sin(a) * 0.19, bz + 0.042, { rz: a + Math.PI / 2 });
+  }
+  // a pennant on a staff at the pier's far corner, bent the way the wind goes (static, so reduced motion looks the same)
+  const fx = PIER_DECK.maxX - 0.3, fz = PIER_DECK.minZ + 0.3;
+  k.add(new THREE.CylinderGeometry(0.02, 0.025, 1.6, 4, 1, true), TONES.woodDark, fx, y + 0.8, fz);
+  for (const side of [0, Math.PI]) k.add(new THREE.PlaneGeometry(0.55, 0.28), TONES.flag, fx - 0.27, y + 1.45, fz, { yaw: 0.2 + side, rz: -0.05 * (side ? -1 : 1) });
+}
+
+// SEA-2's pier touches alone, as parts (for the contract test's rows)
+export function seasidePierWearParts() {
+  const k = kit();
+  pierWear(k);
+  return k.parts;
+}
+
 // The geometry of the beauty round, for seasidedecor.js to merge into its sand mesh
 // (seasideSandwork, noCast, dusk-dimmed like the sand), so the area gains no
 // mesh and no draw. Its own seeded stream; the picture page switches it off
 // through beautyControl to take the "before" pictures.
-export const beautyControl = { on: true };
+export const beautyControl = { on: true, pierWear: true };
 export function seasideBeautyParts() {
   if (!beautyControl.on) return [];
   const k = kit();
   const rnd = mulberry32(seedFromCode('seaside-beauty'));
-  benches(k); lamps(k); strandline(k, rnd); beach(k, rnd); pier(k, rnd);
+  benches(k); lamps(k); strandline(k, rnd); beach(k, rnd); pier(k, rnd); if (beautyControl.pierWear) pierWear(k);
   for (const g of k.parts) {
     const n = g.attributes.position.count;
     g.setAttribute('uv', new THREE.BufferAttribute(new Float32Array(n * 2), 2));

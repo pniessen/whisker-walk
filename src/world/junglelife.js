@@ -12,7 +12,7 @@
 // (credit), and a step of hers is sent as a `jl-` event.
 // =============================================================================
 
-import * as THREE from 'three';
+import * as THREE from 'three'; import { goalPillar } from '../cuegoal.js';
 import { mergeGeometries } from 'three/examples/jsm/utils/BufferGeometryUtils.js';
 import { phrase } from '../clanphrases.js';
 import { bus } from '../events.js';
@@ -22,6 +22,7 @@ import * as P from './jungleplan.js';
 import { createPromptArbiter } from './promptarbiter.js';
 import { ST } from './junglestages.js';
 import { carryAt, leaveMouth } from '../carrylook.js';
+import { cuesOn } from '../cues.js';
 
 export const RING = Object.freeze({ secs: 6, bubble: 4, points: 30 }); // how long the meow's ring and the picture stay
 export const TABLE_LOOK = Object.freeze({ halo: 2.4, haloHigh: 0.55, rise: 1.2 });
@@ -29,11 +30,16 @@ const COLORS = Object.freeze({
   shell: 0x6a7a3c, shellDark: 0x4e5c2c, plate: 0x8a9650, moss: 0x5f9a48, skin: 0x9aa56a, belly: 0xe2d49a, eye: 0x24241c,
   mango: 0xf0a020, mangoRed: 0xd8502c, stem: 0x4c7a30, glint: 0xfff2c0, wood: 0x8a5e3a, woodLight: 0xb88a58, trunk: 0x6e5238, leaf: 0x3f8f3c, leafLight: 0x5fae48, cloth: 0xe8d8a8, plateCol: 0xf2ead2,
 });
+/** @param {number} k */
 const smooth = (k) => { const t = Math.min(1, Math.max(0, k)); return t * t * (3 - 2 * t); };
+/** @param {{ x: number, z: number }} a @param {{ x: number, z: number }} b */
 const dist = (a, b) => Math.hypot(a.x - b.x, a.z - b.z);
+/** @param {string} key @param {string} label */
 const say = (key, label) => bus.emit('discovery', { type: 'greenhousenote', key, label, points: 0, repeat: false });
+/** @template {THREE.Object3D} T @param {T} o @returns {T} */
 const mark = (o) => { o.castShadow = false; o.receiveShadow = false; Object.assign(o.userData, { noMerge: true, noCast: true, noContactShadow: true }); return o; };
 
+/** @param {THREE.BufferGeometry} geo @param {THREE.ColorRepresentation} hex */
 const paint = (geo, hex) => {
   const g = geo.index ? geo.toNonIndexed() : geo;
   if (g !== geo) geo.dispose();
@@ -45,7 +51,9 @@ const paint = (geo, hex) => {
   g.deleteAttribute('uv');
   return g;
 };
+/** @param {number} r @param {number} x @param {number} y @param {number} z @param {number} sx @param {number} sy @param {number} sz @param {THREE.ColorRepresentation} hex @param {number} [seg] */
 const ball = (r, x, y, z, sx, sy, sz, hex, seg = 8) => paint(new THREE.SphereGeometry(r, seg, seg - 2).scale(sx, sy, sz).translate(x, y, z), hex);
+/** @param {THREE.BufferGeometry[]} parts */
 const merged = (parts) => { const geo = mergeGeometries(parts, false); parts.forEach((p) => p.dispose()); return geo; };
 
 let _dot = /** @type {THREE.DataTexture | null} */ (null);
@@ -99,6 +107,7 @@ function makeMango() {
   return g;
 }
 // The banana bunch and the cacao pod are stage b's (junglewingparts.js fruitModel); a stage that is not in leaves a mango in their place (never reached: their steps are stage b's).
+/** @param {string} kind */
 const makeFruit = (kind) => (kind === 'mango' ? makeMango() : ST.b?.fruitModel?.(kind) ?? makeMango());
 
 // ---- the mango tree in the grove: a thick trunk, a broad green crown of five lumps, three mangoes hanging. One mesh.
@@ -130,10 +139,12 @@ function makeBubble() {
   sprite.name = 'jungle:mossy:bubble';
   sprite.scale.set(0.75, 0.75, 1);
   sprite.visible = false;
+  /** @type {string | null} */
   let shown = null;
   return {
     sprite,
     get icon() { return shown; },
+    /** @param {keyof typeof S.BUBBLE_ICON} name */
     show(name) {
       shown = name;
       if (!ok) return;
@@ -151,6 +162,7 @@ function makeBubble() {
   };
 }
 
+/** @param {number} n @param {number} size @param {THREE.ColorRepresentation} color @param {number} opacity @param {THREE.Texture | null} map */
 function sparkles(n, size, color, opacity, map) {
   const geo = new THREE.BufferGeometry();
   geo.setAttribute('position', new THREE.BufferAttribute(new Float32Array(n * 3), 3));
@@ -160,17 +172,21 @@ function sparkles(n, size, color, opacity, map) {
   p.visible = false;
   return p;
 }
+/** @param {THREE.ColorRepresentation} color @param {number} opacity @param {number} scale @param {THREE.Texture | null} map */
 const glow = (color, opacity, scale, map) => {
   const sp = mark(new THREE.Sprite(new THREE.SpriteMaterial({ map, color, transparent: true, opacity, depthWrite: false, blending: THREE.AdditiveBlending, fog: true })));
   sp.scale.setScalar(scale);
   return sp;
 };
 
+/** @param {number} i */
 const findLine = (i) => (i === 1 ? phrase('jungle.banana.find') : i === 2 ? phrase('jungle.cacao.find') : phrase('jungle.fruit.find'));
+/** @param {number} i */
 const gotLine = (i) => (i === 1 ? phrase('jungle.banana.got') : i === 2 ? phrase('jungle.cacao.got') : phrase('jungle.fruit.got'));
 
 // createMossy(ctx) -> { promptAt, interact, credit, step, update, goalNow, goal, state, dispose, group }
 // ctx: { scene, progression, audio, reducedMotion, send }
+/** @param {{ scene: THREE.Scene, reducedMotion?: boolean, progression?: { state?: { jungle?: unknown }, addPoints?: (n: number) => void, recordSighting?: Function } | null, send?: Function, audio?: { chime?: Function } | null }} ctx */
 export function createMossy(ctx) {
   const { scene, reducedMotion = false } = ctx;
   const progression = ctx.progression ?? null;
@@ -210,9 +226,14 @@ export function createMossy(ctx) {
   const bubble = makeBubble();
   const ring = sparkles(RING.points, 0.2, 0xfff0d0, 0.9, tex);
   ring.name = 'jungle:meowRing';
+  const goalMark = goalPillar(scene); // ?cues=1: the one Pillar stands for the ring and its column; the trail of motes stays
+  if (goalMark) ring.geometry.setDrawRange(20, RING.points - 20);
+  let intro = /** @type {ReturnType<typeof import('./jungleclarity.js').createIntroMarks> | null} */ (null); // ?cues=1: Mossy's Pillar and the first mango's Twinkle
+  if (cuesOn()) import('./jungleclarity.js').then((m) => { if (!disposed) intro = m.createIntroMarks(scene, { reduced: reducedMotion }); }, () => {});
   const objects = [group, ...scenery, ...fruits, ...glints, halo, bubble.sprite, ring];
   for (const o of objects) scene.add(o);
 
+  /** @param {number} i */
   const fruitMode = (i) => (M.delivered(progression?.state?.jungle, i) ? 'posted' : carrying === i ? 'carried' : 'home');
   const wanted = () => M.wantedFruit(progression?.state?.jungle);
 
@@ -226,12 +247,14 @@ export function createMossy(ctx) {
   }
   const goal = () => (goalCur ?? (goalCur = goalPoint()));
 
+  /** @param {{ step: number, fruit: unknown }} next */
   function commit(next) {
     const pr = progression;
     if (!pr?.state) return;
     pr.state.jungle = { ...(pr.state.jungle ?? {}), step: next.step, fruit: next.fruit };
     pr.addPoints?.(0); // the save's own "persist now": it adds nothing
   }
+  /** @param {{ kind?: string, fruit?: unknown }} ev */
   function perform(ev, /** @type {{ remote?: boolean }} */ { remote = false } = {}) {
     const r = remote ? M.credit(progression?.state?.jungle, ev) : M.apply(progression?.state?.jungle, ev);
     if (!r.changed) return null;
@@ -241,6 +264,7 @@ export function createMossy(ctx) {
     if (before < M.STEP.third && r.jungle.step >= M.STEP.third) progression?.recordSighting?.('jl7'); // the journal's fruit page: all three are delivered
     return r.effect;
   }
+  /** @param {keyof typeof S.BUBBLE_ICON} kind */
   function showBubble(kind) { bubble.show(kind); bubbleT = clock; }
   function callMossy() {
     const gp = goal();
@@ -250,12 +274,13 @@ export function createMossy(ctx) {
     const hintKey = 'hint-' + gp.g.kind + (gp.g.fruit ?? '');
     if (!told.has(hintKey)) {
       told.add(hintKey);
-      if (gp.g.kind === 'fruit') say('jungle-fruit-find' + (gp.g.fruit || ''), findLine(gp.g.fruit));
+      if (gp.g.kind === 'fruit') say('jungle-fruit-find' + (gp.g.fruit || ''), findLine(/** @type {number} */ (gp.g.fruit)));
     }
   }
-  const offMeow = bus.on('tip:did', (e) => { if (e && e.id === 'call') meowed = true; });
+  const offMeow = bus.on('tip:did', (/** @type {{ id?: string } | null} */ e) => { if (e && e.id === 'call') meowed = true; });
 
   // ---- the action button -------------------------------------------------------------------------------------------------------
+  /** @param {{ x: number, y: number, z: number } | null} catPos */
   function decide(catPos) {
     if (disposed || !catPos) return null;
     const r = rec();
@@ -268,6 +293,7 @@ export function createMossy(ctx) {
     return null;
   }
 
+  /** @param {number} i @param {number} t @param {{ x: number, y: number, z: number } | null} catPos @param {unknown} session */
   function placeFruit(i, t, catPos, session) {
     const f = FR[i];
     const mode = fruitMode(i);
@@ -283,6 +309,7 @@ export function createMossy(ctx) {
       gl.material.opacity = reducedMotion ? 0.75 : 0.45 + 0.4 * Math.sin(t * 3.1 + i * 2);
     }
   }
+  /** @param {number} dt */
   function placeTable(dt) {
     const want = M.delivered(progression?.state?.jungle, 0) ? 1 : 0;
     lit = reducedMotion ? want : lit + Math.sign(want - lit) * Math.min(Math.abs(want - lit), dt / TABLE_LOOK.rise);
@@ -290,10 +317,12 @@ export function createMossy(ctx) {
     halo.material.opacity = TABLE_LOOK.haloHigh * smooth(lit);
   }
 
-  function placeRing(t, catPos) {
+  /** @param {number} t @param {{ x: number, y: number, z: number } | null} catPos @param {{ cuePin?: unknown } | null | undefined} session */
+  function placeRing(t, catPos, session) {
     const rk = clock - ringT;
-    if (rk < 0 || rk >= RING.secs) { ring.visible = false; return; }
+    if (rk < 0 || rk >= RING.secs) { ring.visible = false; goalMark?.update(0, null); return; }
     const gp = goal();
+    goalMark?.update(0, gp, catPos, session?.cuePin);
     const fade = smooth(rk / 0.4) * (1 - smooth((rk - (RING.secs - 1.2)) / 1.2));
     ring.material.opacity = 0.9 * fade;
     ring.visible = true;
@@ -320,7 +349,7 @@ export function createMossy(ctx) {
   }
 
   return {
-    get state() { return { clock, carrying, mossy: { ...mossy }, record: rec(), fruitModes: FR.map((f) => fruitMode(f.id)), bubble: bubble.icon, lit }; },
+    get state() { return { clock, carrying, mossy: { ...mossy }, record: rec(), fruitModes: FR.map((f) => fruitMode(f.id)), bubble: bubble.icon, lit, marks: intro?.ids ?? [] }; },
     get mossy() { return mossy; },
     get group() { return group; },
     get fruits() { return fruits; },
@@ -329,12 +358,14 @@ export function createMossy(ctx) {
     goalNow: goalPoint,
     goal,
     // a step of the story that is not a button here (stage b's: 'set' at the table, and the supper's own steps): the same effects and the same wire as her own
+    /** @param {{ kind?: string, fruit?: unknown }} ev @param {boolean} [remote] */
     step(ev, remote = false) {
       if (disposed) return null;
       const effect = perform(ev, { remote });
       if (effect && !remote && ev.kind === 'set') ctx.send?.(M.wire(ev));
       return effect;
     },
+    /** @param {{ x: number, y: number, z: number } | null} catPos */
     promptAt(catPos) {
       target = decide(catPos);
       return target ? target.line : null;
@@ -371,6 +402,7 @@ export function createMossy(ctx) {
       return t.kind;
     },
     // a step done by anyone in the room (a `jl-` event): the same effects as her own; the fruit she was holding is gone from her mouth if it was the one just set down
+    /** @param {unknown} ev */
     credit(ev) {
       const step = M.toStep(ev);
       if (!step || disposed) return null;
@@ -380,6 +412,7 @@ export function createMossy(ctx) {
       wobble = clock;
       return effect;
     },
+    /** @param {number} dt @param {number} t @param {{ x: number, y: number, z: number } | null} [catPos] @param {THREE.Camera | null} [camera] @param {{ cuePin?: unknown } | null} [session] */
     update(dt, t, catPos = null, camera = null, session = null) {
       if (disposed) return;
       const step = dt > 0 ? dt : 0;
@@ -411,20 +444,24 @@ export function createMossy(ctx) {
         bubble.sprite.material.opacity = smooth(bk / 0.25) * (1 - smooth((bk - (RING.bubble - 0.6)) / 0.6));
       } else bubble.sprite.visible = false;
 
-      placeRing(t, catPos);
+      placeRing(t, catPos, session);
+      const mango = FR[0], toFetch = !!mango && wanted() === 0 && carrying === null;
+      intro?.update(step, catPos, r.step < M.STEP.met ? { x: mossy.x, y: S.TABLE.y, z: mossy.z } : null, toFetch ? { x: mango.x, y: P.jungleY(mango.x, mango.z) + mango.y, z: mango.z } : null);
       if (clock - goalAt > 0.5) { goalCur = null; goalAt = clock; }
     },
     dispose() {
       if (disposed) return;
       disposed = true;
       offMeow?.();
+      goalMark?.dispose();
+      intro?.dispose();
       carrying = null; // a fruit in her mouth when the walk ends is not kept: the next walk finds it under the tree
       bubble.dispose();
       for (const o of objects) {
         scene.remove(o);
-        o.traverse?.((m) => {
+        o.traverse?.((/** @type {THREE.Mesh} */ m) => {
           m.geometry?.dispose?.();
-          if (m.material && m.material !== bubble.sprite.material) m.material.dispose?.();
+          if (m.material && m.material !== bubble.sprite.material) /** @type {THREE.Material} */ (m.material).dispose?.();
         });
       }
     },
@@ -433,7 +470,9 @@ export function createMossy(ctx) {
 
 // The action button's one arbiter for the place: Mossy first, then the stages' own offers (stage slots that answer null until a stage fills them, so later milestones add to the
 // list and never fight over it).
-export function createJunglePrompts(mossy, wing = null, errand = /** @type {{ promptAt: Function, interact: Function } | null} */ (null), strays = null) {
-  const slot = (get) => ({ promptAt: (p) => get()?.promptAt?.(p) ?? null, interact: () => get()?.interact?.() ?? null });
+/** @param {{ promptAt: Function, interact: Function } | null} mossy @param {{ promptAt?: Function, interact?: Function } | null} [wing] @param {{ promptAt: Function, interact: Function } | null} [errand] @param {{ promptAt?: Function, interact?: Function } | null} [strays] */
+export function createJunglePrompts(mossy, wing = null, errand = null, strays = null) {
+  /** @param {() => { promptAt?: Function, interact?: Function } | null | undefined} get */
+  const slot = (get) => ({ promptAt: (/** @type {unknown} */ p) => get()?.promptAt?.(p) ?? null, interact: () => get()?.interact?.() ?? null });
   return createPromptArbiter([mossy, slot(() => errand), slot(() => wing), slot(() => strays), slot(() => ST.c)]);
 }

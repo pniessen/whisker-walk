@@ -6,6 +6,8 @@
 import { createSockScene, homeOf } from './scene.js';
 import { createMouse, stepMouse, HEAR_R } from './mouse.js';
 import { createAnswers, createLooseSocks } from './answers.js';
+import { sockCue } from './cue.js';
+import { cuesOn } from '../../cues.js';
 import { FLAG, CLUES, HOOKS, SOCKS_HOME, SOCK_FLAGS, HOOK_OF, STUB_OF, LABELS, codeOf, readState, stepOf, show } from './rules.js';
 import {
   WOMAN, LINE_Y, PEG, DRAG_FROM, TRAIL_END, WRONG_TRAILS, SUSPECTS, PATCHES, AWAY_R, AWAY_S, PORCH, NEST, CRACK, HOLLOW, SOFT, SHELLS, LAWN, R,
@@ -34,6 +36,17 @@ const SOFT_IDS = Object.keys(SOFT);
 const dist = (/** @type {{ x: number, z: number }} */ a, /** @type {{ x: number, z: number }} */ b) => Math.hypot(a.x - b.x, a.z - b.z);
 const label = (/** @type {string} */ id) => LABELS[/** @type {keyof typeof LABELS} */ (id)];
 const family = (/** @type {string} */ id) => (id.startsWith('stub-') ? 'stub' : SOFT_IDS.includes(id) ? 'soft' : id);
+
+// (?cues=1) the wait is over: heard from where she waits, and a round burst where the wool changed
+function waitOver(/** @type {StoryHost} */ host, /** @type {{ chime?: () => void } | undefined} */ audio, /** @type {number} */ bits) {
+  audio?.chime?.();
+  for (const who of SUSPECTS) {
+    if (!(bits & STUB_OF[who])) continue;
+    const at = { x: PATCHES[who].x, y: host.ground.y(PATCHES[who].x, PATCHES[who].z) + 0.6, z: PATCHES[who].z };
+    host.session.fx?.burst?.(at, 0xffffff, 14);
+    host.session.fx?.burst?.(at, 0xff9fc8, 8);
+  }
+}
 
 /** @param {StoryHost} host */
 export function start(host) {
@@ -212,7 +225,9 @@ export function start(host) {
       away[who] = dist(p, PATCHES[who]) > AWAY_R ? away[who] + dt : 0;
       if (away[who] >= AWAY_S) bits |= STUB_OF[who];
     }
-    if (bits) set(bits);
+    if (!bits) return;
+    set(bits);
+    if (cuesOn()) waitOver(host, walk.audio, bits);
   }
   function follows(/** @type {At} */ p) {
     if (has(FLAG.DRAG) && !has(FLAG.TRAIL) && dist(p, TRAIL_END) <= R.end) set(FLAG.TRAIL);
@@ -284,6 +299,10 @@ export function start(host) {
   save(); // (what a merge of two devices left askew is put right once)
   refresh();
 
+  // sockCue's input and lines, reused each frame
+  const cueNow = { st, lying: scene.lying, fetched: false, following: false, canOpen: false };
+  const cueSay = { watching: () => host.say(SAY.watching), everybody: () => host.say(SAY.everybody) };
+
   return {
     settled: hideLoose,
     softPaws: () => !done(), // she may creep onto the dog's lawn, stop there and hook her wool
@@ -304,9 +323,13 @@ export function start(host) {
       scene.shiver(shiver);
       scene.seeThrough(!session.perched && Math.abs(p.x - PORCH.x) < PORCH.w / 2 + 0.2 && Math.abs(p.z - PORCH.z) < PORCH.d / 2 + 0.5, dt);
       scene.update(dt, p);
-      scene.glint(targets(), p);
+      scene.glint(cuesOn() ? [] : targets(), p); // (?cues=1: the shared marks instead)
     },
     prompt: (/** @type {At} */ p) => act(p)?.text ?? null,
+    cue() {
+      cueNow.st = st; cueNow.lying = scene.lying; cueNow.fetched = fetched; cueNow.following = mouse.mode === 'follow'; cueNow.canOpen = canOpenCase();
+      return sockCue(cueNow, session.cat.position, cueSay);
+    },
     interact() { act(session.cat.position)?.run(); },
     meow(/** @type {At} */ p) {
       if (!done() || mouse.mode === 'squeeze' || dist(p, NEST) > HEAR_R) return;

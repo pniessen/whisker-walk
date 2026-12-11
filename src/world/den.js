@@ -50,6 +50,7 @@ import { SURE_CLAWS_ID } from '../climbing.js';
 import { cosyShell } from './dencosy.js';
 import { CART_DEN_BUILDERS } from './dencart.js';
 import { IVY_FIXTURE, buildFlap, createFlapLife } from './denflap.js';
+import { withDenDust } from './dendust.js';
 import { buildUpDoor, withUpDoor } from './denupdoor.js'; // the painted door opens upstairs (?upstairs=1 only)
 
 const mat = (color, extra) => litMaterial(color, extra);
@@ -735,7 +736,7 @@ export function build(scene, { placed = {}, wind } = /** @type {any} */ ({})) {
 
   return {
     furniture,
-    life: (ctx) => withUpDoor(createFlapLife(flap, ctx), upDoor, ctx),
+    life: (ctx) => withDenDust(withUpDoor(createFlapLife(flap, ctx), upDoor, ctx), ctx),
     name: 'Your Den',
     colliders,
     bounds: { minX: -BOUND, maxX: BOUND, minZ: -BOUND, maxZ: BOUND },

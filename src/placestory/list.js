@@ -58,11 +58,32 @@ export const PLACE_STORIES = {
     wear: [{ id: 'blackbirdfeather', name: 'Blackbird Feather', slot: 'collar', bit: 0 }],
     journal: { emoji: '🐦', title: 'The Blackbirds’ Tree', line: (rec) => (rec.done ? 'The chicks flew. You kept the nest safe all season.' : rec.step ? 'Two blackbirds are nesting in the oak.' : null) },
   },
+  // The Moonflower (a bonus story): only with ?teasel=1 (hook.js storyRow; src/teaselflag.js). Four days, one stage a calendar day.
+  greenhouse: {
+    module: 'src/placestory/greenhouse/index.js',
+    load: () => import('./greenhouse/index.js'),
+    wear: [{ id: 'bloompin', name: 'Moonflower Pin', slot: 'collar', bit: 0 }],
+    journal: { emoji: '🦔', title: 'The Moonflower', line: (rec) => (rec.done ? '● ● ● ● The flower opened, and Teasel is your friend. Keepsake: a Moonflower Pin 🌸 (to wear)' : rec.step ? `${Array.from({ length: 4 }, (_, i) => (i < rec.step ? '●' : '○')).join(' ')} A hedgehog is waiting for a flower that has never opened.` : null) },
+  },
   // The Driftwood Raft: only with ?raft=1 (hook.js storyRow; src/raftflag.js).
   seaside: {
     module: 'src/placestory/seaside/index.js',
     load: () => import('./seaside/index.js'),
     journal: { emoji: '🪵', title: 'The Driftwood Raft', line: (rec) => (rec.step >= 2 ? 'The planks are on your raft.' : rec.step ? 'You dug an old raft out of the sand.' : null) },
+  },
+  // Gaffer's Round-up (the Farm's bonus episode): only with ?roundup=1 (hook.js storyRow; src/roundupflag.js). The Farm's own record.
+  farm: {
+    module: 'src/placestory/farm/index.js',
+    load: () => import('./farm/index.js'),
+    wear: [{ id: 'shepherdsbell', name: 'Shepherd’s Bell', slot: 'collar', bit: 0 }],
+    journal: { emoji: '🐕', title: 'Gaffer’s Round-up', book: { where: 'The Farm', days: 4, keep: 'Shepherd’s Bell', keepEmoji: '🔔', colour: '#b9823a' }, line: (rec) => (rec.done ? 'All five hens are home. Gaffer gave you his bell.' : rec.step ? `The hens keep getting out. Days of the round-up done: ${rec.step}.` : null) },
+  },
+  // Pocket and the Snow (Snowville's bonus episode): only with ?pocket=1 (hook.js storyRow; src/pocketflag.js). Snowville's own record, `snowville`.
+  snowville: {
+    module: 'src/placestory/snowville/index.js',
+    load: () => import('./snowville/index.js'),
+    wear: [{ id: 'haresscarf', name: 'Hare’s Scarf', slot: 'neck', bit: 0 }],
+    journal: { emoji: '🐇', title: 'Pocket and the Snow', book: { where: 'Snowville', days: 5, keep: 'Hare’s Scarf', keepEmoji: '🧣', colour: '#5b86b0' }, line: (rec) => (rec.done ? 'Pocket and the little fox found you. She gave you her scarf.' : rec.step ? `A shy hare keeps hiding. Days of the game done: ${rec.step}.` : null) },
   },
   market: {
     module: 'src/placestory/market/index.js',

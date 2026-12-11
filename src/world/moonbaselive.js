@@ -20,7 +20,7 @@
 // Draws no random number and reads no clock: every number is a constant here or a walk second.
 // =============================================================================
 
-import * as THREE from 'three';
+import * as THREE from 'three'; import { goalPillar } from '../cuegoal.js';
 import { phrase } from '../clanphrases.js';
 import { bus } from '../events.js';
 import * as P from './moonplan.js';
@@ -48,15 +48,15 @@ const CELL_IDS = Object.freeze([0, 1, 2]);
 const ICON = Object.freeze({ pip: '🤖', cell: '🔋', core: '🔌', scope: '🔭', desk: '✉️', rocket: '🚀', button: '🔴', reply: '🌍', cave: '💎', done: '💡' });
 const TAU = Math.PI * 2;
 
-const dist = (a, b) => Math.hypot(a.x - b.x, a.z - b.z);
-const smooth = (k) => { const t = Math.min(1, Math.max(0, k)); return t * t * (3 - 2 * t); };
-const say = (key, label) => bus.emit('discovery', { type: 'greenhousenote', key, label, points: 0, repeat: false });
+const dist = (/** @type {{ x: number, z: number }} */ a, /** @type {{ x: number, z: number }} */ b) => Math.hypot(a.x - b.x, a.z - b.z);
+const smooth = (/** @type {number} */ k) => { const t = Math.min(1, Math.max(0, k)); return t * t * (3 - 2 * t); };
+const say = (/** @type {string} */ key, /** @type {string} */ label) => bus.emit('discovery', { type: 'greenhousenote', key, label, points: 0, repeat: false });
 // ('greenhousenote' is the whole-sentence, no-points toast type the start-up HUD already knows; the Moon's own type would cost start-up bytes.)
 
-function glowDisc(r, hex, k, seg = 20) {
+function glowDisc(/** @type {number} */ r, /** @type {number} */ hex, /** @type {number} */ k, seg = 20) {
   const c = new THREE.Color(hex);
-  const pos = [];
-  const col = [];
+  const pos = /** @type {number[]} */ ([]);
+  const col = /** @type {number[]} */ ([]);
   for (let i = 0; i < seg; i++) {
     const a0 = (i / seg) * TAU; const a1 = ((i + 1) / seg) * TAU;
     for (const [px, py, f] of [[0, 0, k], [Math.cos(a0) * r, Math.sin(a0) * r, 0], [Math.cos(a1) * r, Math.sin(a1) * r, 0]]) { pos.push(px, py, 0); col.push(c.r * f, c.g * f, c.b * f); }
@@ -67,11 +67,11 @@ function glowDisc(r, hex, k, seg = 20) {
   return g;
 }
 // A flat ring of light on the dust: bright at the inner edge, fading to nothing at the outer (the dome's glow on the ground outside its wall).
-function glowRing(r0, r1, hex, k, seg = 40) {
+function glowRing(/** @type {number} */ r0, /** @type {number} */ r1, /** @type {number} */ hex, /** @type {number} */ k, seg = 40) {
   const c = new THREE.Color(hex);
-  const pos = [];
-  const col = [];
-  const at = (a, r, f) => { pos.push(Math.cos(a) * r, 0, Math.sin(a) * r); col.push(c.r * f, c.g * f, c.b * f); };
+  const pos = /** @type {number[]} */ ([]);
+  const col = /** @type {number[]} */ ([]);
+  const at = (/** @type {number} */ a, /** @type {number} */ r, /** @type {number} */ f) => { pos.push(Math.cos(a) * r, 0, Math.sin(a) * r); col.push(c.r * f, c.g * f, c.b * f); };
   for (let i = 0; i < seg; i++) {
     const a0 = (i / seg) * TAU; const a1 = ((i + 1) / seg) * TAU;
     at(a0, r0, k); at(a0, r1, 0); at(a1, r1, 0);
@@ -85,7 +85,7 @@ function glowRing(r0, r1, hex, k, seg = 40) {
 const additive = (opacity = 1) => new THREE.MeshBasicMaterial({ vertexColors: true, transparent: true, blending: THREE.AdditiveBlending, depthWrite: false, fog: true, opacity, side: THREE.DoubleSide, forceSinglePass: true });
 
 // One power cell: a glowing capsule with two white caps (one mesh, vertex-coloured) and a soft halo that faces the camera (a second).
-function makeCell(id) {
+function makeCell(/** @type {number} */ id) {
   const g = new THREE.Group();
   g.name = `moon:cell${id}`;
   const parts = [
@@ -106,10 +106,11 @@ function makeCell(id) {
 
 // createBaseLife(ctx) -> { update, promptAt, interact, credit, state, pip, dispose }
 // ctx: { scene, ground, colliders, perches, progression, log, audio, reducedMotion }
+/** @param {{ scene: THREE.Scene, ground?: { y: (x: number, z: number) => number }, colliders?: readonly unknown[], progression?: { state?: { moon?: unknown } | null, addPoints?: (n: number) => unknown } | null, log?: unknown, audio?: (NonNullable<Parameters<typeof createMoonSound>[0]> & { fanfare?: () => unknown, stopAmbient?: () => unknown }) | null, reducedMotion?: boolean, cardCarried?: () => boolean, jobGoal?: () => { x: number, z: number, y: number, icon?: string, line?: string } | null, jf?: { quiet?: boolean } | null, held?: Set<string>, beaconHold?: () => boolean }} ctx */
 export function createBaseLife(ctx) {
   const { scene, reducedMotion = false } = ctx;
   const ground = ctx.ground ?? { y: P.moonY };
-  const colliders = ctx.colliders ?? P.MOON_COLLIDERS;
+  const colliders = /** @type {never[]} */ (/** @type {unknown} */ (ctx.colliders ?? P.MOON_COLLIDERS));
   const progression = ctx.progression ?? null;
   const log = ctx.log ?? null;
   const audio = ctx.audio ?? null;
@@ -137,17 +138,17 @@ export function createBaseLife(ctx) {
   let ringing = false;
   let beaconOn = false;
   let finds = 0; // (idle ring) real discoveries (finds, pebbles, mice, journal pages); the toasts' own type is not one
-  const offFinds = bus.on('discovery', (e) => { if (e && e.type !== 'greenhousenote') finds++; });
+  const offFinds = bus.on('discovery', (/** @type {{ type?: string } | null | undefined} */ e) => { if (e && e.type !== 'greenhousenote') finds++; });
   let calls = 0; // (idle ring) her meows and board presses this walk: any of them is progress
   const told = new Set();
   const rest = { x: 1e9, z: 1e9, since: 0 }; // where her paws came to rest, and since when (the finds' stillness)
   const dust = createDustTally(); // Quiet Dust: metres walked on the Quiet Plain
-  const timers = [];
+  const timers = /** @type {{ at: number, fn: () => unknown }[]} */ ([]);
   const rec = () => M.normalize(progression?.state?.moon);
-  const later = (secs, fn) => timers.push({ at: clock + secs, fn });
+  const later = (/** @type {number} */ secs, /** @type {() => unknown} */ fn) => timers.push({ at: clock + secs, fn });
 
   // ---- the meshes ------------------------------------------------------------------------------------------------------
-  const byName = (n) => scene.getObjectByName(n) ?? null;
+  const byName = (/** @type {string} */ n) => scene.getObjectByName(n) ?? null;
   const lamp = byName('moon:lamp');
   const coreglow = byName('moon:coreglow');
   const glass = byName('moon:glass');
@@ -158,10 +159,10 @@ export function createBaseLife(ctx) {
   let beacon = byName('moon:beacon'); // the Far Beacon's lamp: it blinks while the Rover cell waits and rests once the cell is taken
   const board = createBoardFace(boardMesh);
   const cells = CELL_IDS.map(makeCell);
-  const cellPlace = (id) => (id === 0 ? { x: P.RIDGE_CELL.x, z: P.RIDGE_CELL.z, y: ground.y(P.RIDGE_CELL.x, P.RIDGE_CELL.z) + P.RIDGE_CELL.y + 0.42 }
+  const cellPlace = (/** @type {number} */ id) => (id === 0 ? { x: P.RIDGE_CELL.x, z: P.RIDGE_CELL.z, y: ground.y(P.RIDGE_CELL.x, P.RIDGE_CELL.z) + P.RIDGE_CELL.y + 0.42 }
     : id === M.DEEP ? { x: P.DEEP_CELL.x, z: P.DEEP_CELL.z, y: ground.y(P.DEEP_CELL.x, P.DEEP_CELL.z) + P.DEEP_CELL.y + 0.42 } // on its pedestal in the cave (milestone 8)
     : { x: P.ROVER_CELL.x, z: P.ROVER_CELL.z, y: ground.y(P.ROVER_CELL.x, P.ROVER_CELL.z) + 0.84 });
-  const socketPlace = (id) => { const k = id === M.DEEP ? P.DEEP_SOCKET : P.SOCKETS[id]; return { x: k.x, z: k.z, y: k.y + 0.32 }; };
+  const socketPlace = (/** @type {number} */ id) => { const k = id === M.DEEP ? P.DEEP_SOCKET : P.SOCKETS[id]; return { x: k.x, z: k.z, y: k.y + 0.32 }; };
   const ring = new THREE.Mesh(new THREE.RingGeometry(0.85, 1.12, 32).rotateX(-Math.PI / 2), new THREE.MeshBasicMaterial({ color: 0xffd45a, transparent: true, opacity: 0, depthWrite: false, side: THREE.DoubleSide, blending: THREE.AdditiveBlending, fog: true, forceSinglePass: true }));
   ring.name = 'moon:goalring';
   const shaftGeo = new THREE.CylinderGeometry(0.42, 0.42, 9, 12, 1, true).translate(0, 4.5, 0);
@@ -178,6 +179,7 @@ export function createBaseLife(ctx) {
   glow.renderOrder = 2;
   for (const m of [glow]) { m.castShadow = false; m.receiveShadow = false; m.userData.noMerge = true; m.userData.noCast = true; m.frustumCulled = false; }
   scene.add(...cells, ring, shaft, bubble.sprite, glow);
+  const goalMark = goalPillar(scene); // ?cues=1: the one Pillar stands for the ring and the column
 
   const pip = createPip({ scene, ground, colliders, reducedMotion, awake: rec().step >= M.STEP.pip });
   const cellMode = /** @type {(string | null)[]} */ ([null, null, null]); // 'home' | 'carried' | 'plugged'
@@ -193,7 +195,7 @@ export function createBaseLife(ctx) {
   for (const id of CELL_IDS) placeCell(id, 0, null, null, null);
 
   // one cell where its mode says: home on its pillar or plinth, in front of her mouth, or in its socket
-  function placeCell(id, t, catPos, session, camera) {
+  function placeCell(/** @type {number} */ id, /** @type {number} */ t, /** @type {{ x: number, y: number, z: number } | null} */ catPos, /** @type {Parameters<typeof carryAt>[1] | null} */ session, /** @type {THREE.Camera | null} */ camera) {
     const c = cells[id];
     const mode = cellMode[id];
     const bob = reducedMotion ? 0 : 0.06 * Math.sin(t * 1.7 + id);
@@ -214,14 +216,14 @@ export function createBaseLife(ctx) {
 
   // ---- saving ----------------------------------------------------------------------------------------------------------
   // The one write: the record onto the save (addPoints(0) is the save's own "persist now": it adds nothing).
-  function commit(next) {
+  function commit(/** @type {{ step: number, cells: number }} */ next) {
     const pr = progression;
     if (!pr?.state) return;
     pr.state.moon = { ...(pr.state.moon ?? {}), step: next.step, cells: next.cells };
     pr.addPoints?.(0);
     board.setMarks(M.boardMarks(next));
   }
-  function perform(ev, /** @type {{ remote?: boolean }} */ { remote = false } = {}) {
+  function perform(/** @type {{ kind: string, cell?: number }} */ ev, /** @type {{ remote?: boolean }} */ { remote = false } = {}) {
     const r = remote ? M.credit(progression?.state?.moon, ev) : M.apply(progression?.state?.moon, ev);
     if (!r.changed) return null;
     commit(r.moon);
@@ -240,7 +242,7 @@ export function createBaseLife(ctx) {
   }
 
   // ---- the moments -----------------------------------------------------------------------------------------------------
-  function wakePip(remote) {
+  function wakePip(/** @type {boolean} */ remote) {
     pip.wake();
     sound.beep();
     pip.beep();
@@ -258,7 +260,7 @@ export function createBaseLife(ctx) {
     later(0.3, () => say('moon-core-on', phrase('moon.core.on')));
     later(BEAT.earth, () => say('moon-earth', phrase('moon.earth')));
   }
-  function plugged(effect, id) {
+  function plugged(/** @type {string} */ effect, /** @type {number | undefined} */ id) {
     sound.click();
     if (effect === 'both') startBeat();
     else if (effect === 'deep') { /* the Deep Cell: its own beat is world/moondeeplive.js's, which sees the cell go in */ }
@@ -268,6 +270,7 @@ export function createBaseLife(ctx) {
 
   // (milestone 9) once the story is told, Pip's errand of the day is what the ring and the board point at (carrying the Deep Cell is still to the Core first)
   const jobGoal = () => (carrying === null && rec().step >= M.STEP.replied ? ctx.jobGoal?.() ?? null : null);
+  /** @returns {{ g: { kind: string, cell?: number, icon?: string }, x: number, z: number, y: number }} */
   function goalPoint() {
     if (ctx.jf?.quiet) return { g: { kind: 'done' }, x: P.BOARD.x, z: P.BOARD.z, y: 0 }; // PLACE JOBS (src/jobs/places/moonacts.js): a job walk points at nothing but the job
     const jg = jobGoal();
@@ -279,7 +282,7 @@ export function createBaseLife(ctx) {
     }
     const g = M.nextGoal(progression?.state?.moon, carrying, cardIn());
     if (g.kind === 'pip') return { g, x: pip.position.x, z: pip.position.z, y: ground.y(pip.position.x, pip.position.z) };
-    if (g.kind === 'cell') { const p = cellPlace(g.cell); return { g, x: p.x, z: p.z, y: p.y - 0.42 }; }
+    if (g.kind === 'cell') { const p = cellPlace(/** @type {number} */ (g.cell)); return { g, x: p.x, z: p.z, y: p.y - 0.42 }; }
     if (g.kind === 'core') return { g, x: P.CORE.x, z: P.CORE.z, y: ground.y(P.CORE.x, P.CORE.z) };
     if (g.kind === 'scope') {
       // (guide cues) once she is on the ramp or the top, the telescope in the middle is the goal
@@ -303,7 +306,7 @@ export function createBaseLife(ctx) {
     ringGoal = gp;
     ringT = clock;
     bubbleT = clock;
-    bubble.show(gp.g.icon ?? ICON[gp.g.kind] ?? ICON.done);
+    bubble.show(gp.g.icon ?? /** @type {Record<string, string>} */ (ICON)[gp.g.kind] ?? ICON.done);
     pip.beep();
     sound.chirp();
     if (rec().step >= M.STEP.pip) pip.lookAt(gp.x, gp.z);
@@ -311,19 +314,19 @@ export function createBaseLife(ctx) {
     if (!auto) calls++;
   }
   // (idle ring) the same ring and picture, lit by the idle schedule (world/moonidle.js) instead of her meow; false when one is already showing or the beat plays
-  function autoCall(hint) {
+  function autoCall(/** @type {boolean} */ hint) {
     if (disposed || beat || clock - ringT < RING.secs) return false;
     callPip(true);
     if (hint) say('moon-idle-hint', phrase('moon.meow.hint'));
     return true;
   }
-  const offMeow = bus.on('tip:did', (e) => { if (e && e.id === 'call') { meowed = true; calls++; } });
+  const offMeow = bus.on('tip:did', (/** @type {{ id?: string } | null | undefined} */ e) => { if (e && e.id === 'call') { meowed = true; calls++; } });
 
   // ---- the action button -----------------------------------------------------------------------------------------------
-  function decide(catPos) {
+  function decide(/** @type {{ x: number, y: number, z: number } | null | undefined} */ catPos) {
     if (disposed || !catPos) return null;
     const r = rec();
-    const level = (y) => Math.abs(catPos.y - y) < REACH.level;
+    const level = (/** @type {number} */ y) => Math.abs(catPos.y - y) < REACH.level;
     if (r.step < M.STEP.pip && pip.state === 'asleep' && dist(catPos, pip.position) < REACH.pip && level(ground.y(pip.position.x, pip.position.z))) return { kind: 'wake', line: phrase('moon.pip.prompt') };
     if (carrying !== null && dist(catPos, P.CORE) < REACH.core) return { kind: 'plug', cell: carrying, line: phrase('moon.core.prompt') };
     if (carrying === null && r.step >= M.STEP.pip) {
@@ -349,7 +352,7 @@ export function createBaseLife(ctx) {
     goalNow: goalPoint,
     /** (background loading) the rover stage arrived: find the Far Beacon's lamp it brought */
     /** (background loading) the friendly line for a place whose stage is still arriving (or did not come) */
-    notice(id) { say(`moon-stage-wait-${id}`, phrase('moon.stage.wait')); },
+    notice(/** @type {string} */ id) { say(`moon-stage-wait-${id}`, phrase('moon.stage.wait')); },
     refresh() { beacon = byName('moon:beacon'); },
     /** (guide cues) the goal now as the beacon, the arrow and the words all read it: the same object until it is looked at again (4 times a second, and when she does something). Never built per frame. */
     goal() { return goalCur ?? (goalCur = goalPoint()); },
@@ -357,7 +360,7 @@ export function createBaseLife(ctx) {
     get beacon() { return beaconOn; },
     get bubble() { return bubbleInfo; },
     autoCall,
-    promptAt(catPos) {
+    promptAt(/** @type {{ x: number, y: number, z: number } | null | undefined} */ catPos) {
       target = decide(catPos);
       return target ? target.line : null;
     },
@@ -384,14 +387,14 @@ export function createBaseLife(ctx) {
         callPip();
         const g = M.nextGoal(progression?.state?.moon, carrying, cardIn()).kind;
         const jg = jobGoal();
-        if (jg) say('moon-board', jg.line);
+        if (jg) say('moon-board', /** @type {string} */ (jg.line));
         else say('moon-board', phrase(g === 'pip' ? 'moon.goal.pip' : g === 'cell' ? 'moon.goal.cells' : g === 'core' ? 'moon.goal.core' : g === 'scope' ? 'moon.goal.scope' : g === 'cave' ? 'moon.goal.cave'
           : g === 'desk' ? 'moon.goal.card' : g === 'rocket' ? 'moon.goal.rocket' : g === 'button' ? 'moon.goal.button' : g === 'reply' ? 'moon.goal.reply' : 'moon.goal.done'));
       }
       return t.kind;
     },
     // a step done by anyone in the room (the wire event is the room milestone's): the same effects as her own, no carrying involved
-    credit(ev) {
+    credit(/** @type {{ kind: string, cell?: number }} */ ev) {
       const effect = perform(ev, { remote: true });
       if (!effect) return null;
       if (effect === 'wake') wakePip(true);
@@ -402,7 +405,7 @@ export function createBaseLife(ctx) {
       }
       return effect;
     },
-    update(dt, t, catPos = /** @type {{ x: number, y: number, z: number } | null} */ (null), camera = null, session = /** @type {{ goals?: unknown, perched?: unknown } | null} */ (null)) {
+    update(/** @type {number} */ dt, /** @type {number} */ t, catPos = /** @type {{ x: number, y: number, z: number } | null} */ (null), camera = null, session = /** @type {{ goals?: unknown, perched?: unknown } | null} */ (null)) {
       if (disposed) return;
       const step = dt > 0 ? dt : 0;
       clock += step;
@@ -508,6 +511,7 @@ export function createBaseLife(ctx) {
         shaft.scale.set(w, BEACON.tall, w);
         ring.scale.setScalar(reducedMotion || !ringing ? 1 : 1 + 0.12 * Math.sin(t * 3));
       } else { ring.visible = shaft.visible = false; }
+      if (goalMark) { goalMark.update(step, gc && (ringing || beaconOn) ? ring.position : null, catPos, /** @type {{ cuePin?: unknown } | null} */ (session)?.cuePin); ring.visible = shaft.visible = false; }
       const bk = clock - bubbleT;
       if (bk >= 0 && bk < RING.bubble) {
         bubble.sprite.visible = true;
@@ -530,6 +534,7 @@ export function createBaseLife(ctx) {
     dispose() {
       if (disposed) return;
       disposed = true;
+      goalMark?.dispose();
       offMeow?.();
       offFinds();
       sound.dispose();

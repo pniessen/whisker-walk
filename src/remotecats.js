@@ -319,7 +319,7 @@ export function createRemoteCats(scene, { reducedMotion = false, ground = FLAT_G
       // up on a perch or a seat she is dry, whatever is under her
       const up = entry.h > 0.05 || !!seat;
       stepWaterState(entry.water, up ? null : waters, x, z, dt);
-      const amount = Math.sin(Math.PI * shakeProgress(entry.water));
+      const sp = shakeProgress(entry.water), amount = Math.sin(Math.PI * sp); entry.group.userData.shakeP = sp > 0 ? sp : undefined; // the shake's wave (cat/shakewave.js)
       // her jump on this device's clock (game/jumpclock.js): its poses, a landing beat, and a remote cat's hop
       const u = partnerJump(entry.group, entry.pose, dt, entry.toH - entry.fromH, !entry.local, rm), jump = entry.group.userData.jumpClock;
       const drawn = waterPose(jump.drawn, entry.water, { hagrid: entry.breed === 'hagrid', reducedMotion: rm });

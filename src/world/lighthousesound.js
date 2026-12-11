@@ -47,10 +47,16 @@ export const BEDS = Object.freeze({ surf: 0.016, wind: 0.011, creak: 0.007, shor
 export const HEARTH = Object.freeze({ gain: 0.004, f: 2300, q: 1.4, near: 11, at: Object.freeze({ x: -33, z: -7 }), ceil: 0.034 });
 export const PURR = Object.freeze({ gain: 0.035, f: 48, dur: 1.6, tremolo: 22 });
 
+/** @typedef {{ getContext: () => AudioContext, getMaster: () => AudioNode, isMuted?: () => boolean, playBuffer?: unknown, setVolume?: unknown }} LhAudio */
+/** @typedef {{ x: number, y?: number, z: number }} LhCat */
+/** @typedef {(c: AudioContext, master: AudioNode, now: number) => unknown} LhBuild */
+/** @typedef {{ type?: OscillatorType, f: number, to?: number, at?: number, dur: number, gain: number, attack?: number, now: number, tremolo?: number }} LhVoice */
+/** @param {LhAudio} audio */
 export function createLighthouseSound(audio) {
   let dead = false;
   const caps = createCaps(); // beauty pass 10: the shared glow budget, event rule and four-accent cap (lighthousecaps.js)
   // a transient accent (gull, seal, chime, swell) takes one of four slots on the audio clock, or is skipped; a stub clock or a muted walk passes straight through
+  /** @param {number} dur @param {() => boolean | undefined} fn */
   const accent = (dur, fn) => { try { const now = audio?.isMuted?.() === false ? audio.getContext?.()?.currentTime : undefined; if (Number.isFinite(now) && !caps.slot(now, dur)) return false; } catch { /* optional */ } return fn(); };
   const live = new Set();
 
@@ -61,6 +67,7 @@ export function createLighthouseSound(audio) {
 
   // The one place a sound is made: `build(c, master, now)` makes the nodes (and returns them to be stopped), or
   // nothing when it is muted, the context is not running, or anything throws (the rest of the walk is then silent).
+  /** @param {LhBuild} build */
   function play(build) {
     if (dead || !audio || audio.isMuted?.() !== false) return false;
     try {
@@ -75,6 +82,7 @@ export function createLighthouseSound(audio) {
   }
 
   // one oscillator through its own gain, a rise and a fall, into the master
+  /** @param {AudioContext} c @param {AudioNode} master @param {LhVoice} v */
   function voice(c, master, { type = 'sine', f, to = f, at = 0, dur, gain, attack = 0.03, now, tremolo = 0 }) {
     const osc = c.createOscillator();
     const g = c.createGain();
@@ -89,7 +97,7 @@ export function createLighthouseSound(audio) {
     osc.start(t0);
     osc.stop(t0 + dur + 0.05);
     live.add(osc);
-    const extra = [];
+    const extra = /** @type {AudioNode[]} */ ([]);
     if (tremolo) { // the purr: a slow wobble in the volume
       const lfo = c.createOscillator();
       const depth = c.createGain();
@@ -131,6 +139,7 @@ export function createLighthouseSound(audio) {
   const gull = () => !hushGulls && accent(1.1, () => play((c, master, now) => { for (const p of GULL.parts) voice(c, master, { type: 'sawtooth', ...p, gain: GULL.gain, attack: 0.02, now }); }));
   // a swell of surf as a foam row lands (lighthousealive.js times it): deterministic noise (a small LCG, never Math.random) through a
   // low-pass that opens as the wave comes in and closes as it drains; k (0..1) is how near she is to the water
+  /** @param {number} [k] */
   const surf = (k = 1) => accent(SURF.dur, () => play((c, master, now) => {
     if (typeof c.createBuffer !== 'function' || typeof c.createBufferSource !== 'function' || typeof c.createBiquadFilter !== 'function') return; // (a context without noise nodes: this swell is skipped, the walk's other sounds are not silenced)
     const n = Math.floor(c.sampleRate * 1.5);
@@ -163,9 +172,10 @@ export function createLighthouseSound(audio) {
   const ambient = typeof audio?.playBuffer === 'function' && typeof audio?.setVolume === 'function';
   let bed = /** @type {{ c: AudioContext, voices: { fl: BiquadFilterNode, g: GainNode }[] } | null} */ (null); let bedAcc = 0; let nextCliffGull = 6; let bedClock = 0; let nextBuoy = 40; const COTTAGE_AT = { x: -33, z: -7 };
   let hearthK = 0; // pass 15: how brightly the cottage's fire burns (the tide module says, 0..1)
+  /** @param {number} v */
   const clamp01 = (v) => Math.min(1, Math.max(0, v));
   // [filter type, Hz, Q, gain, zone(cat) -> 0..1]: surf by the nearest shore, wind by height and the tower, creak by the quays and the post
-  const ZONES = /** @type {any[][]} */ ([
+  const ZONES = /** @type {[BiquadFilterType, number, number, number, (c: LhCat) => number][]} */ ([
     ['lowpass', 380, 0.7, BEDS.surf, (c) => clamp01(1 - Math.max(0, Math.min(BEDS.shore.east - c.x, c.x - BEDS.shore.west)) / 40)],
     ['bandpass', 760, 0.6, BEDS.wind, (c) => clamp01(0.25 + 0.5 * clamp01(((c.y ?? 0) - 4) / 9) + 0.4 * clamp01(1 - Math.hypot(c.x - BEDS.tower.x, c.z - BEDS.tower.z) / 22))],
     ['bandpass', 250, 9, BEDS.creak, (c) => clamp01(1 - Math.min(...BEDS.quays.map(([x, z]) => Math.hypot(c.x - x, c.z - z))) / 14)],
@@ -186,6 +196,7 @@ export function createLighthouseSound(audio) {
     return { c, voices };
   }
   // dt s; cat { x, y, z }: the gains ease toward her zone's values (setTargetAtTime: a smooth blend, never a jump)
+  /** @param {number} dt @param {LhCat} cat */
   function beds(dt, cat) {
     if (dead || !ambient || !cat) return;
     bedAcc += dt > 0 ? dt : 0;
@@ -207,9 +218,11 @@ export function createLighthouseSound(audio) {
   const whale = () => accent(3.4, () => play((c, master, now) => { voice(c, master, { f: 92, to: 138, at: 0, dur: 3.0, gain: 0.012, attack: 1.0, now }); voice(c, master, { type: 'triangle', f: 184, to: 150, at: 0.4, dur: 2.6, gain: 0.004, attack: 1.0, now }); }));
   // beauty pass 16: a sea turtle's one tiny breath (two soft rising blips, one slot of the four accents; never a tune)
   const puff = () => accent(0.4, () => play((c, master, now) => { [[520, 760, 0], [610, 900, 0.14]].forEach(([f, to, at]) => voice(c, master, { f, to, at, dur: 0.12, gain: 0.008, attack: 0.01, now })); }));
+  /** @param {number} k */
   const hearth = (k) => { hearthK = clamp01(+k || 0); };
   const chime = () => accent(1.9, () => play((c, master, now) => { [[784, 0], [1175, 0.16]].forEach(([f, at]) => voice(c, master, { f, at, dur: 1.7, gain: 0.022, attack: 0.02, now })); }));
   const weather = (storm = 0, fog = 0) => { stormK = storm; fogK = fog; };
+  /** @param {unknown} on */
   const quiet = (on) => { hushGulls = !!on; };
   return { caps, accent, weather, quiet, chime, sweep, buoy, wish, whale, puff, hearth, horn, ferry, click, fog, tick, bell, echo, gull, surf, mew, purr, beds, ambient, dispose() { dead = true; hush(); bed = null; } };
 }

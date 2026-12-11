@@ -23,7 +23,7 @@ test('legacyCarry is true only for a stored legacy or a state carrying it', () =
 });
 test('editionTitle and gameTitle name the one edition', () => {
   expect(editionTitle()).toBe(`${CLAN_SUFFIX} Edition`);
-  expect(gameTitle()).toBe(`Whisker Walk 2: ${CLAN_SUFFIX} Edition`);
+  expect(gameTitle()).toBe(`Whisker Walk: ${CLAN_SUFFIX} Edition`);
 });
 test('areaShown: every place is shown (the switches for gates, the Treehouse and the Jungle are tested where they live)', () => {
   expect(areaShown({ edition: 'canon' })).toBe(true);

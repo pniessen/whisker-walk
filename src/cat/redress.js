@@ -32,12 +32,12 @@ import { buildCat } from './model.js';
 import { disposeHenRig } from './henfight.js';
 
 // Caches on cat.userData made from the old build's meshes.
-const BUILD_CACHES = ['henRig', 'waterFit', 'suitTick', 'suitLive'];
+/** @import { FreeableNode } from '../types/catwear.js' */ const BUILD_CACHES = ['henRig', 'waterFit', 'suitTick', 'suitLive'];
 
-const isKept = (o) => !!(o.isSprite || o.isLight);
+const isKept = (/** @type {FreeableNode} */ o) => !!(o.isSprite || o.isLight);
 
-function freeTree(root) {
-  root.traverse((o) => {
+function freeTree(/** @type {import('three').Object3D} */ root) {
+  root.traverse((/** @type {FreeableNode} */ o) => {
     if (o.geometry) o.geometry.dispose();
     if (o.material) {
       for (const m of Array.isArray(o.material) ? o.material : [o.material]) {
@@ -48,7 +48,7 @@ function freeTree(root) {
   });
 }
 
-export function redressCat(cat, breed, accessories, opts = {}) {
+/** @param {import('three').Object3D} cat @param {Parameters<typeof buildCat>[0]} breed @param {Parameters<typeof buildCat>[1]} accessories @param {Parameters<typeof buildCat>[2]} [opts] */ export function redressCat(cat, breed, accessories, opts = {}) {
   const fresh = buildCat(breed, accessories, opts);
 
   // the old build's caches first: the rig's spare body is freed against the

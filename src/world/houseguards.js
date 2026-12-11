@@ -48,11 +48,21 @@ export function createLedgeGuards(colliders, floor, scale = 1) {
   let on = null; // the set in the live list, or null
   let name = null; // 'floor', a top's id, or null
 
+  // Take the standing set out. It was pushed at the list's end and holds the only guard circles in it, so it is almost
+  // always still the tail: cut that off without reading every collider. Else (something was added after it) one by one.
+  function drop(/** @type {{ x: number, z: number, r: number }[]} */ set) {
+    const at = colliders.length - set.length;
+    let i = 0;
+    while (i < set.length && colliders[at + i] === set[i]) i++;
+    if (i === set.length) colliders.length = at;
+    else for (let j = colliders.length - 1; j >= 0; j--) if (colliders[j].guard) colliders.splice(j, 1);
+  }
+
   function swap(next, id, p) {
     if (next && (next !== on ? inside(next, p) : inside(next, p, DEEP))) next = null; // in its reach: it waits
     name = next ? id : null;
     if (next === on) return;
-    if (on) for (let i = colliders.length - 1; i >= 0; i--) if (colliders[i].guard) colliders.splice(i, 1);
+    if (on) drop(on);
     if (next) for (let i = 0; i < next.length; i++) colliders.push(next[i]);
     on = next;
   }

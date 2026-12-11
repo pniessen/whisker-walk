@@ -13,17 +13,27 @@ import { bake, boxTris, prismTris, freeProp } from './docksprops.js';
 import {
   CHICK_START, CHICK_END, CHICK_SCALE, HOP_LEN, NEST_AT, PERCH, PARROT_PERCH, SIBLING_AT, GUIDE_ROUTE, NEST_ROUTE, SWOOP_AT, CIRCLE_SECS, LEAD_FAR, LEAD_NEAR, GUIDE_SPEED, SWOOP_SPEED, MUM_HIGH, MUM_NEAR, MUM_COMES,
 } from './jungledata.js';
+/** @typedef {import('../../types/jobs.js').PlacedActor} PlacedActor */
+/** @typedef {import('../../types/jobs.js').XZ} XZ */
+/** @typedef {import('../../types/jobs.js').PlaceActorOpts} PlaceOpts */
+/** @typedef {import('../../types/jobs.js').WalkTarget} WalkTarget */
+/** @typedef {import('../../types/jobs.js').JobKit} JobKit */
+/** @typedef {import('../../types/jobs.js').JobActorCtx} JobActorCtx */
+/** @typedef {import('../../types/jobs.js').JobPoint} JobPoint */
+/** @typedef {import('../../types/jobs.js').JobStep} JobStep */
+/** @typedef {import('../../types/jobs.js').StepHandle} StepHandle */
+/** @typedef {import('../../types/jobs.js').EndingCtx} EndingCtx */
 
-const wrap = (a) => { a = (a + Math.PI) % (2 * Math.PI); if (a < 0) a += 2 * Math.PI; return a - Math.PI; };
-const dist2 = (a, b) => Math.hypot(a.x - b.x, a.z - b.z);
-const castOf = (k, who) => k.cast?.actors?.get(who) ?? null;
-const flagsOf = (k) => k?.session?.areaData?.jobFlags?.macaws ?? null;
+const wrap = (/** @type {number} */ a) => { a = (a + Math.PI) % (2 * Math.PI); if (a < 0) a += 2 * Math.PI; return a - Math.PI; };
+const dist2 = (/** @type {XZ} */ a, /** @type {XZ} */ b) => Math.hypot(a.x - b.x, a.z - b.z);
+const castOf = (/** @type {JobKit} */ k, /** @type {string} */ who) => k.cast?.actors?.get(who) ?? null;
+const flagsOf = (/** @type {JobKit} */ k) => k?.session?.areaData?.jobFlags?.macaws ?? null;
 const STAND_IN_SCALE = 3;
 const DRIVEN_SCALE = 2.4; // a macaw is 0.3 m long: bigger, so the child spots the parrot that is calling
 
 // ---- the parrots ---------------------------------------------------------------------------------------------------------------
 // opts: { at {x, y, z}, slot (which of the world's macaws), yaw }. API: flyTo(p, speed) (p.y too), orbit(cx, cy, cz, r, rate) / unorbit(), call(), placeAt(p), lookAt(p).
-function makeMacaw(actorCtx, opts, k) {
+function makeMacaw(/** @type {JobActorCtx} */ actorCtx, /** @type {PlaceOpts} */ opts, /** @type {JobKit} */ k) {
   const flag = flagsOf(k)?.[opts.slot ?? 0] ?? null;
   const own = !flag?.have; // a rung with no such macaw, or a bare scene: a bird of the job's own stands in
   const group = own ? buildCritter('bird', { x: 0, z: 0 }) : new THREE.Group();
@@ -46,17 +56,17 @@ function makeMacaw(actorCtx, opts, k) {
     get moving() { return moving; },
     get orbiting() { return !!orb; },
     get flying() { return !!dest; },
-    lookAt(q) { if (q && !dest && !orb) heading = Math.atan2(q.x - p.x, q.z - p.z); },
-    faceTo(q) { actor.lookAt(q); },
-    flyTo(q, s = GUIDE_SPEED) { orb = null; dest = { x: q.x, y: q.y ?? p.y, z: q.z }; speed = s; },
-    walkTo(q, s = GUIDE_SPEED) { actor.flyTo(q, s); },
-    orbit(cx, cy, cz, r, rate = 1.5) { orb = { cx, cy, cz, r, rate, a: Math.atan2(p.z - cz, p.x - cx) }; dest = null; },
+    lookAt(/** @type {JobPoint} */ q) { if (q && !dest && !orb) heading = Math.atan2(q.x - p.x, q.z - p.z); },
+    faceTo(/** @type {JobPoint} */ q) { actor.lookAt(q); },
+    flyTo(/** @type {JobPoint} */ q, s = GUIDE_SPEED) { orb = null; dest = { x: q.x, y: q.y ?? p.y, z: q.z }; speed = s; },
+    walkTo(/** @type {WalkTarget} */ q, s = GUIDE_SPEED) { actor.flyTo(q, s); },
+    orbit(/** @type {number} */ cx, /** @type {number} */ cy, /** @type {number} */ cz, /** @type {number} */ r, rate = 1.5) { orb = { cx, cy, cz, r, rate, a: Math.atan2(p.z - cz, p.x - cx) }; dest = null; },
     unorbit() { orb = null; },
     sit() { dest = null; orb = null; },
     call() { callT = 0.8; },
-    act(a) { if (a === 'call' || a === 'hop') actor.call(); },
-    placeAt(q) { p.set(q.x, q.y ?? p.y, q.z); dest = null; orb = null; write(); },
-    update(dt) {
+    act(/** @type {string} */ a) { if (a === 'call' || a === 'hop') actor.call(); },
+    placeAt(/** @type {JobPoint} */ q) { p.set(q.x, q.y ?? p.y, q.z); dest = null; orb = null; write(); },
+    update(/** @type {number} */ dt) {
       if (disposed) return;
       t += dt;
       callT = Math.max(0, callT - dt);
@@ -88,7 +98,7 @@ function makeMacaw(actorCtx, opts, k) {
 
 // ---- the chick -----------------------------------------------------------------------------------------------------------------
 // opts: { at }. walkTo(p, speed) hops toward p (an arc for every HOP_LEN of ground); sit() rests; call() is a peep (a quick hop on the spot); lookAt(p).
-function makeChick(actorCtx, opts) {
+function makeChick(/** @type {JobActorCtx} */ actorCtx, /** @type {PlaceOpts} */ opts) {
   const body = /** @type {import('three').Group} */ (buildItemMesh('parrotchick'));
   const group = new THREE.Group();
   group.name = opts.name ?? 'jungle-chick';
@@ -98,7 +108,7 @@ function makeChick(actorCtx, opts) {
   group.add(body);
   group.scale.setScalar(CHICK_SCALE);
   const at = opts.at ?? CHICK_START;
-  const gy = (x, z) => (actorCtx?.groundY ? actorCtx.groundY(x, z) : 0);
+  const gy = (/** @type {number} */ x, /** @type {number} */ z) => (actorCtx?.groundY ? actorCtx.groundY(x, z) : 0);
   const LIFT = 0.126 * CHICK_SCALE; // the model's belly is 0.126 m under its middle at the item's size
   group.position.set(at.x, gy(at.x, at.z) + LIFT, at.z);
   actorCtx?.scene?.add(group);
@@ -108,15 +118,15 @@ function makeChick(actorCtx, opts) {
   const actor = {
     group, voice: 'squeak', type: 'chick',
     get moving() { return moving; },
-    lookAt(q) { if (q) yawGoal = Math.atan2(q.x - p.x, q.z - p.z) + Math.PI; },
-    faceTo(q) { actor.lookAt(q); },
-    walkTo(q, s = 1.9) { dest = { x: q.x, z: q.z }; speed = s; },
+    lookAt(/** @type {JobPoint} */ q) { if (q) yawGoal = Math.atan2(q.x - p.x, q.z - p.z) + Math.PI; },
+    faceTo(/** @type {JobPoint} */ q) { actor.lookAt(q); },
+    walkTo(/** @type {WalkTarget} */ q, s = 1.9) { dest = { x: q.x, z: q.z }; speed = s; },
     sit() { dest = null; },
     call() { callT = 0.45; },
-    act(a) { if (a === 'call' || a === 'hop' || a === 'shoo') actor.call(); },
-    placeAt(q) { p.set(q.x, gy(q.x, q.z) + LIFT, q.z); dest = null; moving = false; fixedY = null; },
-    setHeight(y) { fixedY = y; }, // a perch (the nest): the chick stands at this height instead of on the ground
-    update(dt) {
+    act(/** @type {string} */ a) { if (a === 'call' || a === 'hop' || a === 'shoo') actor.call(); },
+    placeAt(/** @type {JobPoint} */ q) { p.set(q.x, gy(q.x, q.z) + LIFT, q.z); dest = null; moving = false; fixedY = null; },
+    setHeight(/** @type {number} */ y) { fixedY = y; }, // a perch (the nest): the chick stands at this height instead of on the ground
+    update(/** @type {number} */ dt) {
       if (disposed) return;
       t += dt;
       callT = Math.max(0, callT - dt);
@@ -137,8 +147,8 @@ function makeChick(actorCtx, opts) {
 
 // ---- the nest ------------------------------------------------------------------------------------------------------------------
 // One merged mesh (a bowl of twigs round a soft green lining), about 1 m across, on the low branch. A static prop of the job: no collider, no shadow.
-function makeNest(actorCtx, opts) {
-  const parts = [{ tris: prismTris(12, 0.3, 0.1, 0.48), color: 0x7a5a36, at: [0, 0.05, 0] }, { tris: prismTris(12, 0.36, 0.02), color: 0x6fae4a, at: [0, 0.1, 0] }];
+function makeNest(/** @type {JobActorCtx} */ actorCtx, /** @type {PlaceOpts} */ opts) {
+  const parts = /** @type {import('../../types/jobs.js').MeshPart[]} */ ([{ tris: prismTris(12, 0.3, 0.1, 0.48), color: 0x7a5a36, at: [0, 0.05, 0] }, { tris: prismTris(12, 0.36, 0.02), color: 0x6fae4a, at: [0, 0.1, 0] }]);
   for (let i = 0; i < 14; i++) {
     const a = (i / 14) * Math.PI * 2;
     parts.push({ tris: boxTris(0.5, 0.05, 0.06), color: i % 2 ? 0x8a6a40 : 0x6a4c2c, at: [Math.cos(a) * 0.46, 0.13 + 0.03 * (i % 3), Math.sin(a) * 0.46], rot: [0, -a + Math.PI / 2 * 0, 0.25 * (i % 2 ? 1 : -1)] });
@@ -161,32 +171,33 @@ function makeNest(actorCtx, opts) {
 // 1: the guide circles above the hopping chick.   2: the chick is in her mouth's reach (the item lies where it stopped, the actor is hidden); the guide circles over it.
 // 3: the guide leads over the log bridge and up the hill to the nest, waiting; the parent comes down to the nest when she is near. A resumed walk starts at any step: everyone is put where that step needs them.
 const CALL_EVERY = 3.1;
-const above = (p, y) => ({ x: p.x, y, z: p.z });
-function enterMoves(k, step, h) {
+const above = (/** @type {JobPoint} */ p, /** @type {number} */ y) => ({ x: p.x, y, z: p.z });
+function enterMoves(/** @type {JobKit} */ k, /** @type {JobStep} */ step, /** @type {StepHandle} */ h) {
   const g = castOf(k, 'guide'), m = castOf(k, 'mum'), c = castOf(k, 'chick'), sib = castOf(k, 'sibling');
   const f = { k, h, g, m, c, sib, phase: 'idle', leg: 0, wait: false, circleT: 0, call: 0, mumCall: 1.2, chickCall: 0.8 };
   const i = h.i;
-  const settle = (a, q) => { if (a && dist2(a.group.position, q) > 4) a.placeAt(q); };
+  const settle = (/** @type {import('../../types/jobs.js').PlacedActor | null} */ a, /** @type {JobPoint} */ q) => { if (a && dist2(a.group.position, q) > 4) a.placeAt(q); };
   if (sib) { sib.setHeight(SIBLING_AT.y); sib.group.visible = h.i >= 3; sib.lookAt(k.session.cat.position); } // the nest's own chick is in the twigs, seen and heard only once the last step starts
   if (m) m.orbit(MUM_HIGH.x, MUM_HIGH.y, MUM_HIGH.z, MUM_HIGH.r, 1.1);
   if (i === 0) { f.phase = 'swoop'; if (c) c.group.visible = true; }
   if (i === 1) { if (c) c.group.visible = true; settle(g, above(CHICK_START, 3.2)); f.phase = 'over'; }
   if (i === 2) { if (c) c.group.visible = false; settle(g, above(CHICK_END, 3.2)); f.phase = 'over'; g?.orbit(CHICK_END.x, 3.2, CHICK_END.z, 1.3, 1.5); }
-  if (i === 3) { if (c) c.group.visible = false; settle(g, above(CHICK_END, 3.2)); f.phase = 'lead'; f.leg = 0; f.route = NEST_ROUTE; f.sibCall = 0.5; }
+  if (i === 3) { if (c) c.group.visible = false; settle(g, above(CHICK_END, 3.2)); f.phase = 'lead'; f.leg = 0; /** @type {{ route?: unknown }} */ (/** @type {unknown} */ (f)).route = NEST_ROUTE; /** @type {{ sibCall?: number }} */ (/** @type {unknown} */ (f)).sibCall = 0.5; }
   return f;
 }
-function lead(f, dt, cat, route, end) {
+/** @typedef {ReturnType<typeof enterMoves> & { route?: readonly import('../../types/jobs.js').JobPoint[]; sibCall?: number; mumDown?: boolean }} MovesState */
+function lead(/** @type {MovesState} */ f, /** @type {number} */ dt, /** @type {JobPoint} */ cat, /** @type {readonly import('../../types/jobs.js').JobPoint[]} */ route, /** @type {{ x?: number, y?: number, z?: number, r?: number, perch?: import('../../types/jobs.js').JobPoint }} */ end) {
   const g = f.g;
   if (!g || !cat) return;
   const d = dist2(g.group.position, cat);
   if (f.wait) { if (d < LEAD_NEAR) f.wait = false; else return; }
   else if (d > LEAD_FAR) { f.wait = true; g.orbit(g.group.position.x, g.group.position.y, g.group.position.z, 1.2, 1.8); return; }
-  if (f.leg >= route.length) { if (end?.perch) g.flyTo(end.perch, GUIDE_SPEED); else if (end) g.orbit(end.x, end.y, end.z, end.r, 1.5); f.phase = 'there'; return; } // (the last end is a perch beside the nest: it lands there)
+  if (f.leg >= route.length) { if (end?.perch) g.flyTo(end.perch, GUIDE_SPEED); else if (end) g.orbit(/** @type {number} */ (end.x), /** @type {number} */ (end.y), /** @type {number} */ (end.z), /** @type {number} */ (end.r), 1.5); f.phase = 'there'; return; } // (the last end is a perch beside the nest: it lands there)
   const to = route[f.leg];
   if (!g.flying) g.flyTo(to, GUIDE_SPEED);
   if (dist2(g.group.position, to) < 0.7) f.leg++;
 }
-function updateMoves(f, dt) {
+function updateMoves(/** @type {MovesState} */ f, /** @type {number} */ dt) {
   const { k, h, g, m, c } = f;
   const cat = k.session.cat.position;
   f.call -= dt; f.mumCall -= dt; f.chickCall -= dt;
@@ -218,7 +229,7 @@ function updateMoves(f, dt) {
 
 // ---- the finish scene ----------------------------------------------------------------------------------------------------------
 // The chick she brought sits in the nest, peeping; both parrots circle it, calling (three calls and a chime: "a jungle song"), twinkles over the nest. Reduced motion: a still pose, no circling.
-function nestEnding(ctx) {
+function nestEnding(/** @type {EndingCtx} */ ctx) {
   const { reduced, session, cues, cast, sparkle } = ctx;
   const g = cast?.adopt?.('guide') ?? null, m = cast?.adopt?.('mum') ?? null, c = cast?.adopt?.('chick') ?? null, sib = cast?.adopt?.('sibling') ?? null;
   cast?.adopt?.('nest');
@@ -232,7 +243,7 @@ function nestEnding(ctx) {
   sparkle?.show?.('jungle-end', here);
   if (reduced) { g?.placeAt({ x: NEST_AT.x - 1, y: NEST_AT.y + 1.3, z: NEST_AT.z }); m?.placeAt({ x: NEST_AT.x + 1, y: NEST_AT.y + 1.3, z: NEST_AT.z }); g?.unorbit(); m?.unorbit(); }
   return {
-    update(dt) {
+    update(/** @type {number} */ dt) {
       t += dt;
       if (calls < 3 && t > 0.3 + calls * 0.7) { calls++; (calls % 2 ? g : m)?.call(); c?.call(); sib?.call(); cues?.play('call', here, { loop: false, volume: 0.7 }); }
       if (!chimed && t > 0.5) { chimed = true; cues?.play('chime', here, { loop: false, volume: 0.6 }); }

@@ -9,7 +9,7 @@ import { createMarketParts, marketMaterials, addFlutter, atlasCell, frontCell, b
 import { buildAppleCrate, buildYarnBasket, buildPullToy } from './marketfruit.js';
 import { ST, loadMarketStages } from './marketstages.js';
 import { LANTERN_MAX, LANTERN_DAY, WINDOW_GLOW, setMarketDusk } from './marketdusk.js';
-import { createReact, addSquareLife } from './marketreact.js';
+import { createReact, addSquareLife } from './marketreact.js'; import { addCobbleWear } from './marketcobbles.js'; import { addDadShow } from './dadshow.js';
 import { STORY_SIGN_CELLS, STORY_TAG_CELLS, createFlagTexture, flagU } from './marketdetail.js';
 import {
   BASIN_PROFILE, SPIRE_PROFILE, BASIN_WATER, FOUNTAIN_STONE, fountainWaterMaterial, latheGeometry, dressFountain,
@@ -228,20 +228,20 @@ const MARKET_PIGEONS = Object.freeze([[0, 0], [0.55, 0.3], [-0.5, 0.35], [0.3, -
 // ---------------------------------------------------------------------------
 // Small helpers
 // ---------------------------------------------------------------------------
-const yawOf = (s) => Math.atan2(s.face.x, s.face.z);
-const pl = (lx, lz) => [-lx, lz]; // plan-local -> group-local (the header)
+const yawOf = (/** @type {(typeof STALLS)[number]} */ s) => Math.atan2(s.face.x, s.face.z);
+const pl = (/** @type {number} */ lx, /** @type {number} */ lz) => [-lx, lz]; // plan-local -> group-local (the header)
 const _e = new THREE.Euler();
 const _q = new THREE.Quaternion();
 const _p = new THREE.Vector3();
 const _s = new THREE.Vector3();
-function mat4(x, y, z, /** @type {{ yaw?: number, pitch?: number, roll?: number, sx?: number, sy?: number, sz?: number }} */ { yaw = 0, pitch = 0, roll = 0, sx = 1, sy = 1, sz = 1 } = {}) {
+function mat4(/** @type {number} */ x, /** @type {number} */ y, /** @type {number | undefined} */ z, /** @type {{ yaw?: number, pitch?: number, roll?: number, sx?: number, sy?: number, sz?: number }} */ { yaw = 0, pitch = 0, roll = 0, sx = 1, sy = 1, sz = 1 } = {}) {
   _e.set(pitch, yaw, roll, 'YXZ');
   return new THREE.Matrix4().compose(_p.set(x, y, z), _q.setFromEuler(_e), _s.set(sx, sy, sz));
 }
-const stallMatrix = (s) => mat4(s.at.x, 0, s.at.z, { yaw: yawOf(s) });
+const stallMatrix = (/** @type {(typeof STALLS)[number]} */ s) => mat4(s.at.x, 0, s.at.z, { yaw: yawOf(s) });
 
 // UVs squeezed into one atlas cell, inset half a texel so no neighbour bleeds in.
-function intoCell(g, cell) {
+function intoCell(/** @type {THREE.BufferGeometry} */ g, /** @type {number} */ cell) {
   const { u0, v0, u1, v1 } = atlasCell(cell);
   const pu = 0.5 / ATLAS_W;
   const pv = 0.5 / ATLAS_H;
@@ -257,7 +257,7 @@ const KEEP = ['position', 'normal', 'uv', 'aFlap'];
 // A clone of `geo`, moved into place, with exactly the attributes a bucket
 // merges (position, normal, uv, and color for a vertex-coloured material).
 // `own`: keep the geometry's own vertex colours (a flower's petals and middle).
-function prep(geo, matrix, { color = null, cell = null, own = false } = /** @type {any} */ ({})) {
+function prep(/** @type {THREE.BufferGeometry} */ geo, /** @type {THREE.Matrix4 | null} */ matrix, { color = null, cell = null, own = false } = /** @type {any} */ ({})) {
   const g = geo.clone();
   for (const k of Object.keys(g.attributes)) if (!KEEP.includes(k) && !(own && k === 'color')) g.deleteAttribute(k);
   const n = g.attributes.position.count;
@@ -277,10 +277,10 @@ function prep(geo, matrix, { color = null, cell = null, own = false } = /** @typ
 }
 
 // The kit: pieces by bucket (a material and whether it casts), one merged mesh each.
-function makeKit(prefix) {
+function makeKit(/** @type {string} */ prefix) {
   const buckets = new Map();
   return {
-    put(key, mat, geo, matrix, { color = null, cell = null, noCast = false, tag = null, own = false } = /** @type {any} */ ({})) {
+    put(/** @type {string} */ key, /** @type {THREE.MeshStandardMaterial} */ mat, /** @type {THREE.BufferGeometry} */ geo, /** @type {THREE.Matrix4 | null} */ matrix, { color = null, cell = null, noCast = false, tag = null, own = false } = /** @type {any} */ ({})) {
       let k = buckets.get(key);
       if (!k) buckets.set(key, (k = { mat, noCast, tag, geos: [] }));
       k.geos.push(prep(geo, matrix, { color: mat.vertexColors && !own ? (color ?? 0xffffff) : null, cell, own }));
@@ -305,7 +305,7 @@ function makeKit(prefix) {
 
 // A roof prism along x (0..w): eaves at y 0 over z `over` (front) and
 // -depth-over (back), the ridge at `rise` over z -depth/2. Flat faces.
-function roofPrism(w, depth, rise, over) {
+function roofPrism(/** @type {number} */ w, /** @type {number} */ depth, /** @type {number} */ rise, /** @type {number} */ over) {
   const zf = over;
   const zb = -depth - over;
   const zr = -depth / 2;
@@ -323,7 +323,7 @@ function roofPrism(w, depth, rise, over) {
 // stripes read from a cat's height too. A strip across x (-sx/2..sx/2) at z,
 // its top following the sheet's sagging edge (yTop(x)), `h` deep, its stripes
 // (UVs across one cell) running down it; scalloped along the bottom.
-function valance(sx, z, yTop, h, n = 8) {
+function valance(/** @type {number} */ sx, /** @type {number} */ z, /** @type {(x: number) => number} */ yTop, /** @type {number} */ h, n = 8) {
   const pos = [];
   const uv = [];
   for (let i = 0; i <= n; i++) {
@@ -348,7 +348,7 @@ function valance(sx, z, yTop, h, n = 8) {
 // scallop to each stripe (n of them, 4 segments each); its top follows the sheet's edge, three
 // rows of vertices (top, the trim band's top, the hem) so the atlas cell's stripes run down it
 // and its accent band follows the scallops. UVs 0..1 (the cell squeezes them: valancePixel).
-function scallopValance(sx, z, yTop, h, n = 8, SEG = 4) {
+function scallopValance(/** @type {number} */ sx, /** @type {number} */ z, /** @type {(x: number) => number} */ yTop, /** @type {number} */ h, n = 8, SEG = 4) {
   const cols = n * SEG;
   const depth = 0.09;
   const bandH = 0.1;
@@ -391,13 +391,13 @@ export { LANTERN_MAX, LANTERN_DAY, WINDOW_GLOW, setMarketDusk };
 // ---------------------------------------------------------------------------
 // The build
 // ---------------------------------------------------------------------------
-export function build(scene, { water = {}, wind } = /** @type {any} */ ({})) { // eslint-disable-line no-unused-vars
+export function build(/** @type {THREE.Scene} */ scene, /** @type {{ water?: { reducedMotion?: boolean }, wind?: unknown }} */ { water = {}, wind } = {}) { // eslint-disable-line no-unused-vars
   return withLocalUuids('market-models', () => {
     own('market-sky', () => b.applySky(scene, MARKET_SKY.top, MARKET_SKY.horizon));
-    const PARTS = createMarketParts();
+    const PARTS = /** @type {import('../types/worldprops.js').MarketParts} */ (/** @type {unknown} */ (createMarketParts()));
     const react = createReact(PUDDLES); // beauty pass 3: the square's reactions (marketreact.js), the life's to drive
     const reactGeo = { fx: FOUNTAIN.x, fz: FOUNTAIN.z, c0: 2.5 * FOUNTAIN_SCALE, c1: 2.5 * FOUNTAIN_SCALE + 0.3 };
-    const M = marketMaterials(react);
+    const M = /** @type {import('../types/worldprops.js').MarketMats} */ (/** @type {unknown} */ (marketMaterials(react)));
     const paint = new THREE.MeshStandardMaterial({ vertexColors: true, roughness: 0.85, metalness: 0 });
     addSquareLife(paint, 'paint', react, reactGeo);
     const flags = new THREE.MeshStandardMaterial({ vertexColors: true, roughness: 0.95, metalness: 0, side: THREE.DoubleSide });
@@ -408,10 +408,10 @@ export function build(scene, { water = {}, wind } = /** @type {any} */ ({})) { /
     const disc = new THREE.CircleGeometry(0.5, 10).rotateX(-Math.PI / 2);
     const quad = new THREE.PlaneGeometry(1, 1);
 
-    own('market-ground', () => drawGround(scene, react, reactGeo));
+    own('market-ground', () => drawGround(scene, react, reactGeo, water));
     drawFountain(scene, M, water, react, reactGeo);
-    const lanterns = []; // world spots of every lantern bulb
-    const poles = []; // the bunting's pole tops, one per stall
+    const lanterns = /** @type {import('../types/worldprops.js').LanternSpot[]} */ ([]); // world spots of every lantern bulb
+    const poles = /** @type {import('../types/worldprops.js').XYZ3[]} */ ([]); // the bunting's pole tops, one per stall
     const basketKit = makeKit('marketBaskets');
     const packKit = makeKit('marketPacking');
     for (const s of STALLS) {
@@ -477,7 +477,7 @@ export function build(scene, { water = {}, wind } = /** @type {any} */ ({})) { /
     tyre.dispose();
 
     // the treats on display, each its own top-level child
-    const treatMeshes = {};
+    const treatMeshes = /** @type {Record<string, THREE.Object3D>} */ ({});
     for (const id of [...TREAT_STALLS, 'cafe']) {
       const s = stallById(id);
       const tr = /** @type {{ kind: string, x: number, y: number, z: number }} */ (s.treat), t = buildTreatMesh(tr.kind);
@@ -510,13 +510,13 @@ export function build(scene, { water = {}, wind } = /** @type {any} */ ({})) { /
     // the shop fronts, and a share of their windows lit at dusk (the lit kit above)
     const sack = new THREE.SphereGeometry(0.5, 6, 4);
     const footBarrel = new THREE.CylinderGeometry(0.5, 0.5, 1, 8).translate(0, 0.5, 0); // eight sides: the foot's barrels are small and far
-    const chimneys = [];
+    const chimneys = /** @type {import('../types/worldprops.js').XYZ3[]} */ ([]);
     for (const side of SIDES) scene.add(drawShopFront(side, { paint, winLit, litKit, barrel: footBarrel, sack, chimneys }));
     footBarrel.dispose();
     const windows = litKit.meshes()[0];
     windows.name = 'marketWindowsLit';
     windows.userData.shopWindows = true;
-    scene.add(windows);
+    scene.add(windows); addDadShow(scene, 'banner', [stallById('fruit').at.x, 0, stallById('fruit').at.z - 0.85, 0]); // a banner over the fruit stall
     sack.dispose();
     const band = own('market-band', () => b.horizonBand(MARKET_HORIZON));
     band.userData.noCast = true;
@@ -532,7 +532,7 @@ export function build(scene, { water = {}, wind } = /** @type {any} */ ({})) { /
 
     const record = {
       name: 'The Market Square',
-      colliders: MARKET_COLLIDERS.map((c) => ({ ...c })),
+      colliders: MARKET_COLLIDERS.map((/** @type {(typeof MARKET_COLLIDERS)[number]} */ c) => ({ ...c })),
       bounds: { ...MARKET_BOUNDS },
       spawn: { x: MARKET_SPAWN.x, z: MARKET_SPAWN.z },
       boxes: [],
@@ -576,7 +576,7 @@ export function build(scene, { water = {}, wind } = /** @type {any} */ ({})) { /
       // beauty pass 3: the shared uniforms of the square's reactions (marketreact.js), the life's to drive
       react,
     };
-    record.jobFlags = { quiet: false, keeperAway: false }; record.life = (ctx) => ST.life.createMarketLife(record, ctx); // place jobs: world/marketlife.js
+    /** @type {Record<string, unknown>} */ (record).jobFlags = { quiet: false, keeperAway: false }; /** @type {Record<string, unknown>} */ (record).life = (/** @type {object} */ ctx) => ST.life.createMarketLife(record, ctx); // place jobs: world/marketlife.js
     return record;
   });
 }
@@ -584,9 +584,9 @@ export function build(scene, { water = {}, wind } = /** @type {any} */ ({})) { /
 // The shared builders (the sky, the ground's and the lamps' tiles, the far
 // town) each on a stream of their own: what they draw (a texture made on the
 // first build, memoised for the next) never moves the square's own uuids.
-const own = (key, fn) => withLocalUuids(key, fn);
+const own = /** @type {<T>(key: string, fn: () => T) => T} */ ((key, fn) => withLocalUuids(key, fn));
 
-function groupOf(name, kit) {
+function groupOf(/** @type {string} */ name, /** @type {import('../types/worldprops.js').Kit} */ kit) {
   const g = new THREE.Group();
   g.name = name;
   g.userData.noMerge = true;
@@ -595,7 +595,7 @@ function groupOf(name, kit) {
 }
 
 // --- the cobbles and the flagstones round the fountain
-function drawGround(scene, react, reactGeo) {
+function drawGround(/** @type {THREE.Scene} */ scene, /** @type {ReturnType<typeof createReact>} */ react, /** @type {import('../types/worldprops.js').ReactGeo} */ reactGeo, /** @type {{ reducedMotion?: boolean }} */ water) {
   const ground = b.ground(GROUND_SIZE, MARKET_COBBLE, { surface: 'cobble' });
   // the square's own setts (COBBLE_TILE), keeping builder.ground's macro patches (vertex colours)
   const n = Math.round(GROUND_SIZE / COBBLE_TILE);
@@ -611,7 +611,7 @@ function drawGround(scene, react, reactGeo) {
     col.setXYZ(i, col.getX(i) * k, col.getY(i) * k, col.getZ(i) * k);
   }
   col.needsUpdate = true;
-  addSquareLife(ground.material, 'ground', react, reactGeo);
+  addSquareLife(ground.material, 'ground', react, reactGeo); addCobbleWear(ground.material, react, water); // MKT-1 (marketcobbles.js)
   ground.name = 'marketCobbles';
   scene.add(ground);
   const ring = new THREE.RingGeometry(FLAG_RING.r0, FLAG_RING.r1, 48, 1);
@@ -630,7 +630,7 @@ function drawGround(scene, react, reactGeo) {
 }
 
 // --- the fountain: the Park's, scaled, with a third bowl and the bunting's mast
-function drawFountain(scene, M, water, react, reactGeo) {
+function drawFountain(/** @type {THREE.Scene} */ scene, /** @type {import('../types/worldprops.js').MarketMats} */ M, /** @type {{ reducedMotion?: boolean }} */ water, /** @type {ReturnType<typeof createReact>} */ react, /** @type {import('../types/worldprops.js').ReactGeo} */ reactGeo) {
   const stoneMat = surfaceMaterialNoMap('cobble', FOUNTAIN_STONE.color, { roughness: FOUNTAIN_STONE.roughness });
   const stone = () => stoneMat; // one material for the basin, the spire and the top bowl
   const f = new THREE.Group();
@@ -668,13 +668,13 @@ function drawFountain(scene, M, water, react, reactGeo) {
 
 // The awning sheet's height at a group-local point (its sag and slope, as
 // marketparts.js makes it, scaled by AWNING.rise about AWNING.y).
-function awningGeom(s) {
+function awningGeom(/** @type {{ w: number; d: number; }} */ s) {
   const sx = s.w + AWNING.over;
   const z0 = -s.d / 2 - AWNING.back;
   const z1 = s.d / 2 + AWNING.front;
   const sz = z1 - z0;
   const cz = (z0 + z1) / 2;
-  const yAt = (x, z) => awningHeight(s, -x, z); // group-local x is the plan's -lx (pl)
+  const yAt = (/** @type {number} */ x, /** @type {number} */ z) => awningHeight(s, -x, z); // group-local x is the plan's -lx (pl)
   return { sx, sz, cz, z1, yAt };
 }
 
@@ -682,7 +682,7 @@ function awningGeom(s) {
 // back edge (the sheet's highest line) if that were higher. The lanterns and
 // the valance hang below the front edge. marketlive.js floats the busy bubble
 // over it (keepers[id].roof), so no awning or sign ever hides the tell.
-function stallRoof(s) {
+function stallRoof(/** @type {(typeof STALLS)[number]} */ s) {
   const awn = awningGeom(s);
   const sign = awn.yAt(0, awn.z1 - SIGN.inset) + SIGN.lift + SIGN.size / 2;
   return Math.max(sign, AWNING.y + AWNING.rise * 0.12 * 0.5);
@@ -692,8 +692,8 @@ function stallRoof(s) {
 // to `side` (+1 +z, -1 -z): a dark rim, a pale disc set in it, four spokes and
 // a hub. `wood` and `box` are the kit's painters, `wheel` the build's unit
 // cylinder (base at 0).
-function cartWheel(wood, box, wheel, x, z, side, r) {
-  const face = (dz, rr, t, color) => wood(wheel, mat4(x, r, z + side * dz, { pitch: Math.PI / 2, sx: 2 * rr, sy: t, sz: 2 * rr }).multiply(mat4(0, -0.5, 0)), color);
+function cartWheel(/** @type {(geo: THREE.BufferGeometry, m: THREE.Matrix4, color?: number) => void} */ wood, /** @type {(x: number, y: number, z: number, sx: number, sy: number, sz: number, color: number, o?: import('../types/worldprops.js').MatrixOpts) => void} */ box, /** @type {THREE.BufferGeometry} */ wheel, /** @type {number} */ x, /** @type {number} */ z, /** @type {number} */ side, /** @type {number} */ r) {
+  const face = (/** @type {number} */ dz, /** @type {number} */ rr, /** @type {number} */ t, /** @type {number} */ color) => wood(wheel, mat4(x, r, z + side * dz, { pitch: Math.PI / 2, sx: 2 * rr, sy: t, sz: 2 * rr }).multiply(mat4(0, -0.5, 0)), color);
   face(0, r, 0.06, WOOD_DARK); // the rim
   face(0.012, r * 0.8, 0.06, 0xc9a26e); // the wheel's pale face, inside the rim
   for (let k = 0; k < 4; k++) {
@@ -703,18 +703,18 @@ function cartWheel(wood, box, wheel, x, z, side, r) {
 }
 
 // --- one stall, in its own group at its plan spot
-function drawStall(s, { PARTS, M, paint, barrel, wheel, disc, quad, lanterns, poles, basketKit, packKit }) {
-  const look = STALL_LOOK[s.id];
+function drawStall(/** @type {(typeof STALLS)[number]} */ s, /** @type {Pick<import('../types/worldprops.js').MarketBag, 'PARTS' | 'M' | 'paint' | 'barrel' | 'wheel' | 'disc' | 'quad' | 'lanterns' | 'poles' | 'basketKit' | 'packKit'>} */ { PARTS, M, paint, barrel, wheel, disc, quad, lanterns, poles, basketKit, packKit }) {
+  const look = /** @type {Record<string, (typeof STALL_LOOK)[keyof typeof STALL_LOOK] & { front?: number }>} */ (STALL_LOOK)[s.id];
   const g = new THREE.Group();
   g.name = `marketStall:${s.id}`;
   g.userData.stall = s.id;
   g.position.set(s.at.x, 0, s.at.z);
   g.rotation.y = yawOf(s);
   const K = makeKit(`marketStall:${s.id}`);
-  const wood = (geo, m, color = WOOD) => K.put('paint', paint, geo, m, { color });
-  const atlas = (geo, m, cell) => K.put('atlas', M.stall, geo, m, { cell, noCast: true });
-  const metal = (geo, m) => K.put('metal', M.metal, geo, m, { noCast: true });
-  const box = (x, y, z, w, h, d, color, extra = {}) => wood(PARTS.crate, mat4(x, y, z, { sx: w, sy: h, sz: d, ...extra }), color);
+  const wood = (/** @type {THREE.BufferGeometry} */ geo, /** @type {THREE.Matrix4} */ m, color = WOOD) => K.put('paint', paint, geo, m, { color });
+  const atlas = (/** @type {THREE.BufferGeometry} */ geo, /** @type {THREE.Matrix4} */ m, /** @type {number} */ cell) => K.put('atlas', M.stall, geo, m, { cell, noCast: true });
+  const metal = (/** @type {THREE.BufferGeometry} */ geo, /** @type {THREE.Matrix4} */ m) => K.put('metal', M.metal, geo, m, { noCast: true });
+  const box = (/** @type {number} */ x, /** @type {number} */ y, /** @type {number} */ z, /** @type {number} */ w, /** @type {number} */ h, /** @type {number} */ d, /** @type {number | undefined} */ color, extra = {}) => wood(PARTS.crate, mat4(x, y, z, { sx: w, sy: h, sz: d, ...extra }), color);
   const W = s.w;
   const D = s.d;
   const cart = s.id === 'milk';
@@ -724,18 +724,18 @@ function drawStall(s, { PARTS, M, paint, barrel, wheel, disc, quad, lanterns, po
   // small shapes for the beauty pass (the four new stalls): paint-coloured, in the stall's own kit
   const sz0 = -D / 2 + 0.15; // the back shelf's z
   // (a bulb is the kit's twenty-sided ball, 20 triangles, not the sphere's 80: the budget's)
-  const bulb = (x, y, z, sx, sy, sz, color, extra = {}) => wood(PARTS.dome, mat4(x, y, z, { sx, sy, sz, ...extra }), color);
+  const bulb = (/** @type {number} */ x, /** @type {number} */ y, /** @type {number} */ z, /** @type {number} */ sx, /** @type {number} */ sy, /** @type {number} */ sz, /** @type {number | undefined} */ color, extra = {}) => wood(PARTS.dome, mat4(x, y, z, { sx, sy, sz, ...extra }), color);
   // (a drum is a six-sided post unless `round`: 24 triangles, not the barrel's 48; the budget's)
-  const drum = (x, y, z, sx, sy, sz, color, extra = {}, round = false) => wood(round ? barrel : PARTS.post, mat4(x, y, z, { sx, sy, sz, ...extra }), color);
-  const dome = (x, y, z, sx, sy, sz, color) => wood(PARTS.dome, mat4(x, y, z, { sx, sy, sz }), color);
+  const drum = (/** @type {number} */ x, /** @type {number} */ y, /** @type {number} */ z, /** @type {number} */ sx, /** @type {number} */ sy, /** @type {number} */ sz, /** @type {number | undefined} */ color, extra = {}, round = false) => wood(round ? barrel : PARTS.post, mat4(x, y, z, { sx, sy, sz, ...extra }), color);
+  const dome = (/** @type {number} */ x, /** @type {number} */ y, /** @type {number} */ z, /** @type {number} */ sx, /** @type {number} */ sy, /** @type {number} */ sz, /** @type {number | undefined} */ color) => wood(PARTS.dome, mat4(x, y, z, { sx, sy, sz }), color);
   // a price slate (coins, no words) leaning back on the counter's front edge at x
-  const slate = (x, y, z) => {
+  const slate = (/** @type {number} */ x, /** @type {number} */ y, /** @type {number} */ z) => {
     const base = mat4(x, y, z, { pitch: -0.3 });
     wood(PARTS.crate, base.clone().multiply(mat4(0, 0, 0, { sx: 0.31, sy: 0.25, sz: 0.03 })), WOOD);
-    atlas(quad, base.clone().multiply(mat4(0, 0.125, 0.018, { sx: 0.28, sy: 0.22 })), STORY_TAG_CELLS[s.id] ?? 36); // beauty pass 4: a bright tag in each stall's own colour
+    atlas(quad, base.clone().multiply(mat4(0, 0.125, 0.018, { sx: 0.28, sy: 0.22 })), /** @type {Record<string, number>} */ (STORY_TAG_CELLS)[s.id] ?? 36); // beauty pass 4: a bright tag in each stall's own colour
   };
   // a counter lantern: a dark foot and a bulb that glows at dusk (the lantern mesh is shared)
-  const glow = (x, y, z) => {
+  const glow = (/** @type {number} */ x, /** @type {number} */ y, /** @type {number} */ z) => {
     box(x, y, z, 0.12, 0.04, 0.12, WOOD_DARK);
     const p = new THREE.Vector3(x, y + 0.14, z).applyMatrix4(toWorld);
     lanterns.push({ x: p.x, y: p.y, z: p.z });
@@ -755,8 +755,8 @@ function drawStall(s, { PARTS, M, paint, barrel, wheel, disc, quad, lanterns, po
   K.put('awning', M.awning, PARTS.awningSheet(look.awning), mat4(0, AWNING.y, awn.cz, { sx: awn.sx, sy: AWNING.rise, sz: awn.sz }), { tag: { awning: true } });
   {
     const flap = look.valance != null
-      ? scallopValance(awn.sx, awn.z1, (x) => awn.yAt(x, awn.z1) + 0.01, 0.32, 8, look.valance >= 50 ? 3 : 4)
-      : valance(awn.sx, awn.z1, (x) => awn.yAt(x, awn.z1) + 0.01, 0.26);
+      ? scallopValance(awn.sx, awn.z1, (/** @type {number} */ x) => awn.yAt(x, awn.z1) + 0.01, 0.32, 8, look.valance >= 50 ? 3 : 4)
+      : valance(awn.sx, awn.z1, (/** @type {number} */ x) => awn.yAt(x, awn.z1) + 0.01, 0.26);
     K.put('awning', M.awning, flap, null, { cell: look.valance ?? look.awning });
     flap.dispose();
   }
@@ -867,7 +867,7 @@ function drawStall(s, { PARTS, M, paint, barrel, wheel, disc, quad, lanterns, po
     drum(-0.7, 1.19, sz0, 0.28, 0.025, 0.28, 0xf3ead2);
   } else if (look.goods === 'plants') {
     // pots of four sorts (leafy, flowering, a cactus, a tall one), a tray of seedlings
-    const pot = (x, h) => { drum(x, top, cz, 0.24, h, 0.24, 0xb5622f, {}); drum(x, top + h - 0.04, cz, 0.29, 0.05, 0.29, 0xc9733a, {}); };
+    const pot = (/** @type {number} */ x, /** @type {number} */ h) => { drum(x, top, cz, 0.24, h, 0.24, 0xb5622f, {}); drum(x, top + h - 0.04, cz, 0.29, 0.05, 0.29, 0xc9733a, {}); };
     pot(-1.0, 0.2);
     dome(-1.0, top + 0.34, cz, 0.3, 0.26, 0.3, 0x2f6a30);
     dome(-0.94, top + 0.42, cz + 0.02, 0.22, 0.2, 0.22, 0x3f8f4a);
@@ -1022,14 +1022,14 @@ function drawStall(s, { PARTS, M, paint, barrel, wheel, disc, quad, lanterns, po
     K.put('cloth', M.cloth, PARTS.box, mat4(x, 0.765, z, { sx: 0.95, sy: 0.02, sz: 1.46 }), { noCast: true });
     for (const dz of [-0.35, 0.35]) {
       const m = mat4(x, 0.775, z + dz);
-      basketAt(basketKit, PARTS, paint, M, disc, toWorld.clone().multiply(m), TRESTLE_GOODS[s.id]);
+      basketAt(basketKit, PARTS, paint, M, disc, toWorld.clone().multiply(m), /** @type {Record<string, number>} */ (TRESTLE_GOODS)[s.id]);
     }
   }
   // the four stalls of 2026-11-22: shelves, trunks, the chopping block and the rail's crates (plan: STALL_PROPS)
   {
-    const P = STALL_PROPS[s.id];
+    const P = /** @type {Record<string, import('../types/worldprops.js').StallProps>} */ (/** @type {unknown} */ (STALL_PROPS))[s.id];
     const side = -s.hideSide;
-    const at = (out, lz) => pl(side * (W / 2 + out), lz);
+    const at = (/** @type {number} */ out, /** @type {number} */ lz) => pl(side * (W / 2 + out), lz);
     if (s.id === 'plants') {
       for (const [out, top] of [[P.lowOut, P.lowTop], [P.highOut, P.highTop]]) {
         const [x, z] = at(out, P.lz);
@@ -1042,7 +1042,7 @@ function drawStall(s, { PARTS, M, paint, barrel, wheel, disc, quad, lanterns, po
         wood(PARTS.dome, mat4(x, P.lowTop + 0.26, z, { sx: 0.28, sy: 0.24, sz: 0.28 }), 0x3f8f4a);
       }
     } else if (s.id === 'bric') {
-      P.outs.forEach((out, i) => {
+      P.outs.forEach((/** @type {number} */ out, /** @type {number} */ i) => {
         const [x, z] = at(out, P.lz);
         const top = P.tops[i];
         box(x, 0, z, 0.5, top - 0.04, 0.9, 0x6e4a33, { yaw: i * 0.05 }); // a travelling trunk
@@ -1099,7 +1099,7 @@ function drawStall(s, { PARTS, M, paint, barrel, wheel, disc, quad, lanterns, po
 }
 
 // A basket of produce at `m` (world), into the baskets' kit: the wicker and its fill.
-function basketAt(kit, PARTS, paint, M, disc, m, cell) {
+function basketAt(/** @type {import('../types/worldprops.js').Kit} */ kit, /** @type {import('../types/worldprops.js').MarketParts} */ PARTS, /** @type {THREE.MeshStandardMaterial} */ paint, /** @type {import('../types/worldprops.js').MarketMats} */ M, /** @type {THREE.BufferGeometry} */ disc, /** @type {THREE.Matrix4} */ m, /** @type {number} */ cell) {
   kit.put('wicker', paint, PARTS.basket, m.clone().multiply(mat4(0, 0, 0, { sx: 0.36, sy: 0.22, sz: 0.36 })), { color: WICKER, noCast: true });
   kit.put('produce', M.stall, disc, m.clone().multiply(mat4(0, 0.2, 0, { sx: 0.34, sz: 0.34 })), { cell, noCast: true });
 }
@@ -1123,29 +1123,29 @@ const UP = new THREE.Vector3(0, 1, 0);
 // The café's A-frame chalkboard: `h` high at its hinge, `w` wide, each board
 // `tilt` off upright; its slate is atlas cell 16 (marketparts.js).
 const CHALKBOARD = Object.freeze({ h: 0.86, w: 0.52, tilt: 0.24, cell: 16 });
-function drawClutter(c, K, { PARTS, M, paint, barrel, wheel, tyre, disc, quad }) {
+function drawClutter(/** @type {(typeof MARKET_CLUTTER)[number]} */ c, /** @type {import('../types/worldprops.js').Kit} */ K, /** @type {Pick<import('../types/worldprops.js').MarketBag, 'PARTS' | 'M' | 'paint' | 'barrel' | 'wheel' | 'tyre' | 'disc' | 'quad'>} */ { PARTS, M, paint, barrel, wheel, tyre, disc, quad }) {
   const casts = c.kind === 'board';
   const lean = c.kind === 'bicycle' ? BIKE.lean : 0;
   const at = mat4(c.x, 0, c.z, { yaw: c.yaw }).multiply(new THREE.Matrix4().makeRotationX(lean));
   const box3 = new THREE.Box3();
-  const grow = (geo, m) => {
+  const grow = (/** @type {THREE.BufferGeometry} */ geo, /** @type {THREE.Matrix4} */ m) => {
     if (!geo.boundingBox) geo.computeBoundingBox();
-    box3.union(geo.boundingBox.clone().applyMatrix4(m));
+    box3.union(/** @type {THREE.Box3} */ (geo.boundingBox).clone().applyMatrix4(m));
   };
-  const wood = (geo, m, color = WOOD) => {
+  const wood = (/** @type {THREE.BufferGeometry} */ geo, /** @type {THREE.Matrix4} */ m, color = WOOD) => {
     const w = at.clone().multiply(m);
     K.put(casts ? 'paint:cast' : 'paint', paint, geo, w, { color, noCast: !casts });
     grow(geo, w);
   };
-  const atlas = (geo, m, cell) => {
+  const atlas = (/** @type {THREE.BufferGeometry} */ geo, /** @type {THREE.Matrix4} */ m, /** @type {number} */ cell) => {
     const w = at.clone().multiply(m);
     K.put('atlas', M.stall, geo, w, { cell, noCast: true });
     grow(geo, w);
   };
-  const box = (x, y, z, w, h, d, color, extra = {}) => wood(PARTS.crate, mat4(x, y, z, { sx: w, sy: h, sz: d, ...extra }), color);
+  const box = (/** @type {number} */ x, /** @type {number} */ y, /** @type {number} */ z, /** @type {number} */ w, /** @type {number} */ h, /** @type {number} */ d, /** @type {number | undefined} */ color, extra = {}) => wood(PARTS.crate, mat4(x, y, z, { sx: w, sy: h, sz: d, ...extra }), color);
   // a beam between two points in the x-y plane, at depth z
-  const tube = (ax, ay, bx, by, z, t, color) => wood(PARTS.box, mat4((ax + bx) / 2, (ay + by) / 2, z, { roll: Math.atan2(by - ay, bx - ax), sx: Math.hypot(bx - ax, by - ay), sy: t, sz: t }), color);
-  const crateOf = (x, y, z, cell, yaw = 0) => {
+  const tube = (/** @type {number} */ ax, /** @type {number} */ ay, /** @type {number} */ bx, /** @type {number} */ by, /** @type {number} */ z, /** @type {number} */ t, /** @type {number | undefined} */ color) => wood(PARTS.box, mat4((ax + bx) / 2, (ay + by) / 2, z, { roll: Math.atan2(by - ay, bx - ax), sx: Math.hypot(bx - ax, by - ay), sy: t, sz: t }), color);
+  const crateOf = (/** @type {number} */ x, /** @type {number} */ y, /** @type {number} */ z, /** @type {number} */ cell, yaw = 0) => {
     box(x, y, z, 0.5, 0.22, 0.42, CRATE, { yaw });
     atlas(quad, mat4(x, y + 0.225, z, { yaw, pitch: -Math.PI / 2, sx: 0.46, sy: 0.38 }), cell);
   };
@@ -1182,7 +1182,7 @@ function drawClutter(c, K, { PARTS, M, paint, barrel, wheel, tyre, disc, quad })
     const turn = 2 * Math.PI * hash01(c.z, c.x, TUB_SALT + 1);
     const hue = Math.floor(hash01(c.x, c.z, TUB_SALT + 2) * BLOOMS.length);
     for (let i = 0; i < n; i++) {
-      const h = (k) => hash01(c.x + i, c.z - i, TUB_SALT + 3 + k);
+      const h = (/** @type {number} */ k) => hash01(c.x + i, c.z - i, TUB_SALT + 3 + k);
       // the first in the middle, the rest round it
       const a = turn + (i * 2 * Math.PI) / (n - 1) + 0.3 * (h(0) - 0.5);
       const r = i === 0 ? 0.03 : 0.22 + 0.04 * h(1);
@@ -1280,7 +1280,7 @@ function drawClutter(c, K, { PARTS, M, paint, barrel, wheel, tyre, disc, quad })
 // One thing's contact-shadow anchor: an invisible box over its drawn footprint,
 // a top-level child of its own (render/contactshadows.js scans each top-level
 // child's box; the walk's merge skips a hidden mesh). It draws nothing.
-function clutterAnchor(c, box, geo, mat) {
+function clutterAnchor(/** @type {(typeof MARKET_CLUTTER)[number]} */ c, /** @type {THREE.Box3} */ box, /** @type {THREE.BufferGeometry} */ geo, /** @type {THREE.MeshBasicMaterial} */ mat) {
   const a = new THREE.Mesh(geo, mat);
   a.name = `marketClutter:${c.id}`;
   a.userData.clutter = c.kind;
@@ -1296,7 +1296,7 @@ function clutterAnchor(c, box, geo, mat) {
 }
 
 // --- the café: three tables with their chairs, and its front on the south row
-function drawCafe(scene, { PARTS, M, paint, quad, lanterns, litKit, winLit }) {
+function drawCafe(/** @type {THREE.Scene} */ scene, /** @type {Pick<import('../types/worldprops.js').MarketBag, 'PARTS' | 'M' | 'paint' | 'quad' | 'lanterns' | 'litKit' | 'winLit'>} */ { PARTS, M, paint, quad, lanterns, litKit, winLit }) {
   // the crumbs (marketplan.js CAFE) lie under table 0's top's edge, clear of its foot
   const CHAIRS = [[0.6, 2.1, 3.4], [0.4, 2.4, 4.3], [1.1, 3.1, 5.0]];
   CAFE.tables.forEach((t, i) => {
@@ -1327,9 +1327,9 @@ function drawCafe(scene, { PARTS, M, paint, quad, lanterns, litKit, winLit }) {
   const K = makeKit('marketCafeFront');
   const w = F.x1 - F.x0;
   const cx = (F.x0 + F.x1) / 2;
-  const front = (x, y, v, extra) => mat4(x, y, zf - v, { yaw: Math.PI, ...extra });
-  const paintBox = (x, y, v, sx, sy, sz, color) => K.put('paint', paint, PARTS.crate, front(x, y, v, { sx, sy, sz }), { color, noCast: true });
-  const plane = (x, y, v, sx, sy) => front(x, y, v, { sx, sy });
+  const front = (/** @type {number} */ x, /** @type {number} */ y, /** @type {number} */ v, /** @type {{ yaw?: number; pitch?: number; roll?: number; sx?: number; sy?: number; sz?: number; } | undefined} */ extra) => mat4(x, y, zf - v, { yaw: Math.PI, ...extra });
+  const paintBox = (/** @type {number} */ x, /** @type {number} */ y, /** @type {number} */ v, /** @type {number} */ sx, /** @type {number} */ sy, /** @type {number} */ sz, /** @type {number} */ color) => K.put('paint', paint, PARTS.crate, front(x, y, v, { sx, sy, sz }), { color, noCast: true });
+  const plane = (/** @type {number} */ x, /** @type {number} */ y, /** @type {number} */ v, /** @type {number} */ sx, /** @type {number} */ sy) => front(x, y, v, { sx, sy });
   // the shopfront: a green board over the ground floor, a cream band under the awning
   paintBox(cx, 0, 0.075, w, F.top + 0.05, 0.06, CAFE_LOOK.front);
   paintBox(cx, 2.5, 0.12, w, 0.12, 0.04, CAFE_LOOK.trim);
@@ -1402,7 +1402,7 @@ function drawCafe(scene, { PARTS, M, paint, quad, lanterns, litKit, winLit }) {
 // under each of a cell's eight stripes (its UVs run across the cell once),
 // each `scallop` deeper at its middle, so each tongue is one stripe's colour.
 const SCALLOP_SEGS = 4;
-function scallopedValance(w, band, scallop) {
+function scallopedValance(/** @type {number} */ w, /** @type {number} */ band, /** @type {number} */ scallop) {
   const tongues = 8;
   const pos = [];
   const uv = [];
@@ -1438,7 +1438,7 @@ function crossedString() {
   return g;
 }
 
-function drawBunting(PARTS, flags, poles, lanterns) {
+function drawBunting(/** @type {import('../types/worldprops.js').MarketParts} */ PARTS, /** @type {THREE.MeshStandardMaterial} */ flags, /** @type {import('../types/worldprops.js').XYZ3[]} */ poles, /** @type {import('../types/worldprops.js').LanternSpot[]} */ lanterns) {
   const K = makeKit('marketBunting');
   const mast = new THREE.Vector3(FOUNTAIN.x, MAST_TOP, FOUNTAIN.z);
   const string = crossedString(); // two crossed strips (4 triangles), not a box (12)
@@ -1446,7 +1446,7 @@ function drawBunting(PARTS, flags, poles, lanterns) {
   const ribbon = new THREE.PlaneGeometry(0.07, 0.7).translate(0, -0.35, 0);
   ribbon.setAttribute('uv', new THREE.Float32BufferAttribute(new Float32Array(ribbon.attributes.position.count * 2), 2)); // the plain cell of the flag strip
   // every piece carries aFlap (the shader's weight): 0 on a string, 0..1 down a pennant or streamer
-  const weigh = (g, drop) => {
+  const weigh = (/** @type {THREE.BufferGeometry} */ g, /** @type {number} */ drop) => {
     const pos = g.attributes.position;
     g.setAttribute('aFlap', new THREE.Float32BufferAttribute(Array.from({ length: pos.count }, (_, i) => (drop ? Math.min(1, Math.max(0, -pos.getY(i) / drop)) : 0)), 1));
     return g;
@@ -1461,7 +1461,7 @@ function drawBunting(PARTS, flags, poles, lanterns) {
     for (let i = 0; i < uv.count; i++) uv.setXY(i, flagU(cell, uv.getX(i)), 0.03 + uv.getY(i) * 0.94);
     return g;
   });
-  poles.forEach((a, k) => {
+  poles.forEach((/** @type {{ x: number; y: number; z: number; }} */ a, /** @type {number} */ k) => {
     // two streamers hang from each pole's top (beauty pass 1)
     K.put('flags', flags, ribbon, mat4(a.x, a.y - 0.05, a.z, { yaw: k * 1.3, roll: 0.08 }), { color: PENNANT_COLORS[k % PENNANT_COLORS.length], noCast: true });
     K.put('flags', flags, ribbon, mat4(a.x, a.y - 0.05, a.z, { yaw: k * 1.3 + 1.2, roll: -0.08, sy: 0.8 }), { color: PENNANT_COLORS[(k + 3) % PENNANT_COLORS.length], noCast: true });
@@ -1511,12 +1511,12 @@ const DECOR_Y = 0.016;
 const SETT_TONES = Object.freeze([0xa89f8c, 0xb4ab98, 0x9a9180, 0xbdb4a0]);
 const PETAL_TONES = Object.freeze([0xe58fb0, 0xf3d54a, 0xf6f0e2, 0xb48ad8, 0xe8613f]);
 const PUDDLES = Object.freeze([[-3.4, -4.2, 1.0, 0.7], [4.6, 7.4, 1.3, 0.8], [-13.5, 8.2, 1.1, 0.75], [10.2, -4.6, 0.9, 0.6], [2.4, -12.6, 1.2, 0.7]]);
-function flatRing(r0, r1, segs) {
+function flatRing(/** @type {number | undefined} */ r0, /** @type {number | undefined} */ r1, /** @type {number | undefined} */ segs) {
   return new THREE.RingGeometry(r0, r1, segs, 1).rotateX(-Math.PI / 2);
 }
-function drawGroundDecor(K, { paint, quad, disc }) {
-  const flat = (geo, x, z, o, color) => K.put('paint', paint, geo, mat4(x, DECOR_Y + (o.dy ?? 0), z, { yaw: o.yaw ?? 0, pitch: o.pitch ?? 0, sx: o.sx ?? 1, sy: o.sy ?? 1, sz: o.sz ?? 1 }), { color, noCast: true });
-  const slab = (x, z, w, d, yaw, color, dy = 0) => flat(quad, x, z, { yaw, pitch: -Math.PI / 2, sx: w, sy: d, dy }, color);
+function drawGroundDecor(/** @type {import('../types/worldprops.js').Kit} */ K, /** @type {Pick<import('../types/worldprops.js').MarketBag, 'paint' | 'quad' | 'disc'>} */ { paint, quad, disc }) {
+  const flat = (/** @type {THREE.BufferGeometry} */ geo, /** @type {number} */ x, /** @type {number} */ z, /** @type {import('../types/worldprops.js').MatrixOpts & { dy?: number }} */ o, /** @type {number} */ color) => K.put('paint', paint, geo, mat4(x, DECOR_Y + (o.dy ?? 0), z, { yaw: o.yaw ?? 0, pitch: o.pitch ?? 0, sx: o.sx ?? 1, sy: o.sy ?? 1, sz: o.sz ?? 1 }), { color, noCast: true });
+  const slab = (/** @type {number} */ x, /** @type {number} */ z, /** @type {number} */ w, /** @type {number} */ d, /** @type {number} */ yaw, /** @type {number} */ color, dy = 0) => flat(quad, x, z, { yaw, pitch: -Math.PI / 2, sx: w, sy: d, dy }, color);
   // the paved ring and its two edge lines, a little way outside the flagstones
   const ring = flatRing(5.55, 5.78, 40);
   K.put('paint', paint, ring, mat4(FOUNTAIN.x, DECOR_Y, FOUNTAIN.z), { color: 0xb4ab98, noCast: true });
@@ -1578,20 +1578,20 @@ function drawGroundDecor(K, { paint, quad, disc }) {
 }
 
 // --- the shop fronts: one row of town buildings a side, one mesh
-function drawShopFront(side, { paint, winLit, litKit, barrel, sack, chimneys }) {
+function drawShopFront(/** @type {(typeof SIDES)[number]} */ side, /** @type {Pick<import('../types/worldprops.js').MarketBag, 'paint' | 'winLit' | 'litKit' | 'barrel' | 'sack' | 'chimneys'>} */ { paint, winLit, litKit, barrel, sack, chimneys }) {
   const K = makeKit(`marketShops:${side.id}`);
   const sideM = mat4(side.x, 0, side.z, { yaw: side.yaw });
-  const put = (geo, m, color, own = false) => K.put('paint', paint, geo, sideM.clone().multiply(m), { color, noCast: true, own }); // WHAT CASTS
-  const lit = (geo, m) => litKit.put('glass', winLit, geo, sideM.clone().multiply(m), { noCast: true, own: true });
+  const put = (/** @type {THREE.BufferGeometry} */ geo, /** @type {THREE.Matrix4} */ m, /** @type {number | null} */ color, own = false) => K.put('paint', paint, geo, sideM.clone().multiply(m), { color, noCast: true, own }); // WHAT CASTS
+  const lit = (/** @type {THREE.BufferGeometry} */ geo, /** @type {THREE.Matrix4} */ m) => litKit.put('glass', winLit, geo, sideM.clone().multiply(m), { noCast: true, own: true });
   const cube = new THREE.BoxGeometry(1, 1, 1).translate(0, 0.5, 0);
   cube.setIndex(Array.from(/** @type {THREE.BufferAttribute} */ (cube.index).array).filter((_, i) => i < 18 || i >= 24)); // no underside: it stands on something, or hangs too high to see
   const plane = new THREE.PlaneGeometry(1, 1);
   // sky-glass, by day and lit; a flower box, wood below and leaves on top
-  const shapes = {
+  const shapes = /** @type {Record<string, THREE.BufferGeometry>} */ ({
     glass: gradientOf(new THREE.PlaneGeometry(1, 1), 0x26313c, 0x6d8ea6),
     glassLit: gradientOf(new THREE.PlaneGeometry(1, 1), 0x26313c, 0x6d8ea6),
     box: gradientOf(new THREE.BoxGeometry(1, 1, 1).translate(0, 0.5, 0), 0x6e4a32, 0x3f7a3a),
-  };
+  });
   // decal planes for the lit mesh: red = their kind / 32, green 0 (the story stage, marketfacade.js, paints and reads them)
   for (let n = 0; n < 10; n++) {
     const t = new THREE.PlaneGeometry(1, 1);
@@ -1605,7 +1605,7 @@ function drawShopFront(side, { paint, winLit, litKit, barrel, sack, chimneys }) 
   for (const [g0, g1] of side.gaps) { runs.push([from, g0]); from = g1; }
   runs.push([from, side.u1]);
   let k = 0;
-  const pots = []; // each chimney pot's top, in the row's frame (beauty pass 2: a smoking one or two a side)
+  const pots = /** @type {number[][] & { vane?: number, clk?: number }} */ ([]); // each chimney pot's top, in the row's frame (beauty pass 2: a smoking one or two a side)
   for (const [r0, r1] of runs) {
     let u = r0;
     while (u < r1 - 0.01) {
@@ -1681,13 +1681,13 @@ const GOODS = Object.freeze([
 ]);
 const SILL_BLOOMS = Object.freeze([0xf07a9a, 0xf5d24a, 0xffffff, 0xe8603a]);
 const STONE = 0xd9d1c0;
-const mixHex = (a, b, t) => new THREE.Color(a).lerp(new THREE.Color(b), t).getHex();
-const shade = (a, k) => new THREE.Color(a).multiplyScalar(k).getHex();
+const mixHex = (/** @type {THREE.ColorRepresentation | undefined} */ a, /** @type {THREE.ColorRepresentation | undefined} */ b, /** @type {number} */ t) => new THREE.Color(a).lerp(new THREE.Color(b), t).getHex();
+const shade = (/** @type {THREE.ColorRepresentation | undefined} */ a, /** @type {number} */ k) => new THREE.Color(a).multiplyScalar(k).getHex();
 
 // `geo` (a unit plane or box) with a colour per vertex running from `bottom` to `top` by height.
-function gradientOf(geo, bottom, top) {
+function gradientOf(/** @type {THREE.BufferGeometry} */ geo, /** @type {THREE.ColorRepresentation | undefined} */ bottom, /** @type {THREE.ColorRepresentation | undefined} */ top) {
   geo.computeBoundingBox();
-  const { min, max } = geo.boundingBox;
+  const { min, max } = /** @type {THREE.Box3} */ (geo.boundingBox);
   const pos = geo.attributes.position;
   const a = new Float32Array(pos.count * 3);
   const cb = new THREE.Color(bottom), ct = new THREE.Color(top), c = new THREE.Color();
@@ -1699,7 +1699,7 @@ function gradientOf(geo, bottom, top) {
   return geo;
 }
 // a unit box (y 0..1) with no underside and no back: 8 triangles, not 12
-function wallBox(bottom, top) {
+function wallBox(/** @type {number} */ bottom, /** @type {number} */ top) {
   const g = new THREE.BoxGeometry(1, 1, 1).translate(0, 0.5, 0);
   const idx = Array.from(/** @type {THREE.BufferAttribute} */ (g.index).array);
   g.setIndex([...idx.slice(0, 18), ...idx.slice(24, 30)]);
@@ -1708,7 +1708,7 @@ function wallBox(bottom, top) {
 
 // One town building: u..u+w along the row, its front at v 0 facing the square.
 // `put(geo, matrix, color, own)` and `lit(geo, matrix)` are drawShopFront's; `K` its shared shapes.
-function house(put, lit, cube, plane, u, w, k, si, K, pots) {
+function house(/** @type {(geo: THREE.BufferGeometry, m: THREE.Matrix4, color: number | null, own?: boolean) => void} */ put, /** @type {(geo: THREE.BufferGeometry, m: THREE.Matrix4) => void} */ lit, /** @type {THREE.BufferGeometry} */ cube, /** @type {THREE.BufferGeometry} */ plane, /** @type {number} */ u, /** @type {number} */ w, /** @type {number} */ k, /** @type {number} */ si, /** @type {Record<string, THREE.BufferGeometry>} */ K, /** @type {number[][] & { vane?: number, clk?: number }} */ pots) {
   const h1 = hash01(u, si, 81);
   const upper = h1 < 0.45 ? 1 : 2;
   const h = 3.4 + 2.9 * upper + 0.4;

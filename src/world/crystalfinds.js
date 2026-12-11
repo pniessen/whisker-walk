@@ -7,6 +7,8 @@ import { CRYSTAL_PAGES } from '../crystalpages.js';
 import { CRYSTAL_FIND_ZONES, CRYSTAL_FIND_IDS, CRYSTAL_COLLECTIBLES, CRYSTAL_FIND_MARKS } from './crystalfindsplan.js';
 import { createFindGlow } from './crystalfindparts.js';
 import './crystalfindwords.js';
+import { findMarks } from '../cues.js';
+import { crystalY } from './crystalplan.js';
 
 export { CRYSTAL_FIND_IDS };
 
@@ -61,6 +63,7 @@ export function createCrystalFindsLife({ scene, reducedMotion = false, log, prog
   const spot = { x: 0, z: 0, still: 0 };
   const rest = { x: 0, z: 0, set: false };
   let glowLeft = 0;
+  const marks = findMarks(scene, CRYSTAL_FIND_MARKS, { reduced: reducedMotion, y: crystalY, found, log, key: crystalFindKey }); // ?cues=1: a Twinkle on each find still to make
   return {
     update(dt, t, catPos) {
       const d = dt > 0 ? dt : 0;
@@ -88,9 +91,11 @@ export function createCrystalFindsLife({ scene, reducedMotion = false, log, prog
         glow.material.opacity = 0.4 * k;
         if (glowLeft <= 0) glow.visible = false;
       }
+      marks?.update(d, catPos);
       void t;
     },
     dispose() {
+      marks?.dispose();
       scene.remove(glow);
       glow.geometry.dispose(); glow.material.dispose();
     },

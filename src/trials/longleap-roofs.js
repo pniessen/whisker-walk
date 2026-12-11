@@ -56,4 +56,7 @@ export const LONG_LEAP_ROOFS = deepFreeze({
     { kind: 'flock', id: 'flock', at: { x: 16.3, y: EXTENSION, z: 18.8 }, radius: 1.5, rhythm: { period: 7, tell: 1, active: 1.2, offset: 4.5 } },
   ],
   finale: { gap: 'long-lantern' },
+  // The lock (docs/superpowers/specs/2026-12-09-long-leap-job-design.md section 2): the 🏹 floats over the tank's rim, the take-off of the gap she cannot jump yet;
+  // at the rim the cat crouches ("can't"); a press of jump there makes the badge flash once. Gone with the skill. Saves nothing.
+  want: { at: { x: -25, y: TANK, z: -34 }, radius: 1.6, badge: { x: -25, y: TANK + 1.5, z: -34 }, motion: 'crouch', look: 'long-lantern' },
 });

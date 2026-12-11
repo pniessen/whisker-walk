@@ -20,7 +20,7 @@ import { hash01 } from './warehouselook.js';
 import { STALLS, FOUNTAIN, MUSICIAN, CAFE, CLIMB_STACK, CLIMB_STACKS, FRUIT_CRATE, PIGEON_PATCH, stallById, fromStall, awningHeight, AWNING } from './marketplan.js';
 
 export const VSALT = 719;
-const ss = (a, b, x) => { const k = Math.min(1, Math.max(0, (x - a) / (b - a))); return k * k * (3 - 2 * k); };
+const ss = (/** @type {number} */ a, /** @type {number} */ b, /** @type {number} */ x) => { const k = Math.min(1, Math.max(0, (x - a) / (b - a))); return k * k * (3 - 2 * k); };
 const PI = Math.PI;
 
 // the cells (pass 11 holds 0..17 on the same sheet)
@@ -45,12 +45,12 @@ export const VOICE = Object.freeze({
 });
 
 // the pictures, painted into the sheet by marketfest.js: helpers { g, at, R, E, glow }
-export function paintVoice({ g, at, R, E }) {
+export function paintVoice(/** @type {import('../types/marketvoice.js').VoicePaint} */ { g, at, R, E }) {
   at(VCELLS.ring, () => { g.strokeStyle = 'rgba(235,245,255,0.95)'; g.lineWidth = 2.2; g.beginPath(); g.ellipse(16, 26, 14.5, 4.6, 0, 0, 6.3); g.stroke(); g.strokeStyle = 'rgba(235,245,255,0.55)'; g.lineWidth = 1.6; g.beginPath(); g.ellipse(16, 26, 8, 2.6, 0, 0, 6.3); g.stroke(); });
   at(VCELLS.drop, () => { E('#ffffff', 16, 18, 4.6, 5.6); g.fillStyle = '#ffffff'; g.beginPath(); g.moveTo(16, 6); g.lineTo(20.2, 16); g.lineTo(11.8, 16); g.fill(); E('rgba(150,190,230,0.8)', 17, 20, 2, 2.6); });
-  const apple = (hx) => () => { E('#b02a22', 16, 21, 8.6, 8.2); E('#cf3a2e', 15, 20, 7, 7); E('#ffd8c8', hx, 17, 2.2, 1.8); R('#5a3a1c', 15.2, 10, 1.8, 5); E('#4f9a38', 20, 11, 3.6, 1.8); };
+  const apple = (/** @type {number} */ hx) => () => { E('#b02a22', 16, 21, 8.6, 8.2); E('#cf3a2e', 15, 20, 7, 7); E('#ffd8c8', hx, 17, 2.2, 1.8); R('#5a3a1c', 15.2, 10, 1.8, 5); E('#4f9a38', 20, 11, 3.6, 1.8); };
   at(VCELLS.appleA, apple(12)); at(VCELLS.appleB, apple(20));
-  const cat = (up) => () => {
+  const cat = (/** @type {boolean} */ up) => () => {
     const hy = up ? 12.5 : 20; // the head, tucked or lifted
     E('#3a3f46', 15, 23, 14.6, 8.6); E('#3a3f46', 24.5, hy, 7.2, 6.8); // pass 13: a dark rim all round, so the grey cat reads on grey cobbles
     E('#8e949c', 15, 23, 13, 7); E('#c9ced4', 15, 21, 11, 4.6); // the curled body, a pale back
@@ -63,7 +63,7 @@ export function paintVoice({ g, at, R, E }) {
     E('#e8a8a8', 25.4, hy + 1.8, 0.8, 0.6);
   };
   at(VCELLS.catCurl, cat(false)); at(VCELLS.catUp, cat(true));
-  const bike = (a) => () => {
+  const bike = (/** @type {number} */ a) => () => {
     g.lineCap = 'round'; g.strokeStyle = 'rgba(252,248,236,0.85)'; g.lineWidth = 4.6; // pass 13: a pale halo under the dark lines, and bolder lines, so the bicycle reads
     for (const x of [7.5, 25]) { g.beginPath(); g.arc(x, 24.5, 5.6, 0, 6.3); g.stroke(); }
     g.beginPath(); g.moveTo(7.5, 24.5); g.lineTo(14, 15); g.lineTo(22, 15); g.lineTo(25, 24.5); g.moveTo(14, 15); g.lineTo(15.5, 24.5); g.lineTo(7.5, 24.5); g.moveTo(22, 15); g.lineTo(21, 11); g.stroke();
@@ -82,30 +82,32 @@ export function paintVoice({ g, at, R, E }) {
 }
 
 // createVoice(h) -> { update, meow, land, state, reset }; h = { put, alpha, tintOf, I (the first slot of each group), gy, reduced, night, flipOf, puddles, force }
-export function createVoice(h) {
+export function createVoice(/** @type {import('../types/marketvoice.js').VoiceHooks} */ h) {
   const { put, alpha, tintOf, I, gy } = h;
   const reduced = !!h.reduced;
   const night = !!h.night;
   const force = h.force ?? null; // a picture's choice: 'cat' holds the market cat on its crate, 'bike' the bicycle mid-lane
   const FY = gy + VOICE.fountainY; const WY = gy + VOICE.waterY;
   // the pool: every particle, reused in turn
-  const P = Array.from({ length: VN.fx }, () => ({ t0: -1, delay: 0, life: 0, x: 0, y: 0, z: 0, vx: 0, vy: 0, vz: 0, g: 0, floor: 0, cell: 0, s0: 0.1, s1: 0.1, a: 1, c: null, feet: false, roll: 0, dx: 0, dz: 0, fade: 0.3 }));
+  const P = Array.from({ length: VN.fx }, () => ({ t0: -1, delay: 0, life: 0, x: 0, y: 0, z: 0, vx: 0, vy: 0, vz: 0, g: 0, floor: 0, cell: 0, s0: 0.1, s1: 0.1, a: 1, c: /** @type {number[] | null} */ (null), feet: false, roll: 0, dx: 0, dz: 0, fade: 0.3 }));
   let head = 0; let seq = 1; let clock = 0;
   const WHITE = [1, 1, 1];
-  const take = (o) => { const p = P[head]; head = (head + 1) % VN.fx; seq++; return Object.assign(p, { t0: clock, delay: 0, g: 0, vx: 0, vy: 0, vz: 0, floor: gy, a: 1, c: WHITE, feet: false, roll: 0, fade: 0.3 }, o); };
-  const hh = (k) => hash01(seq, k, VSALT);
+  const take = (/** @type {Partial<typeof P[number]>} */ o) => { const p = P[head]; head = (head + 1) % VN.fx; seq++; return Object.assign(p, { t0: clock, delay: 0, g: 0, vx: 0, vy: 0, vz: 0, floor: gy, a: 1, c: WHITE, feet: false, roll: 0, fade: 0.3 }, o); };
+  const hh = (/** @type {number} */ k) => hash01(seq, k, VSALT);
   const state = { meows: 0, lands: 0, knocks: 0, apples: 0, splashes: 0, tarps: 0, cat: 0, bike: 0, bells: 0, last: { x: 0, z: 0, set: false }, speed: 0, puddleAt: -9, appleAt: -99, rung: -1, steam: 0, live: 0 };
   let meowed = false; let landed = false;
 
   // a drop thrown up from (x, y, z), landing on `floor` after its flight, and a ring where it lands
+  /** @param {number} x @param {number} y @param {number} z @param {number} vx @param {number} vy @param {number} vz @param {number} floor @param {number} size @param {number} ring */
   const toss = (x, y, z, vx, vy, vz, floor, size, ring, delay = 0) => {
     const g = 9;
     const fall = (vy + Math.sqrt(vy * vy + 2 * g * Math.max(0, y - floor))) / g;
     take({ delay, life: fall, x, y, z, vx, vy, vz, g, floor, cell: VCELLS.drop, s0: size, s1: size * 0.85, a: 0.95, fade: 0.05 });
     if (ring) take({ delay: delay + fall, life: 0.9, x: x + vx * fall, y: floor, z: z + vz * fall, cell: VCELLS.ring, s0: 0.18, s1: ring, a: 0.8, feet: true, fade: 0.6 });
   };
-  const puff = (x, y, z, i, c, a) => take({ delay: 0.02 * i, life: 1.1, x: x + (hh(70 + i) - 0.5) * 0.4, y, z: z + (hh(71 + i) - 0.5) * 0.4, vx: (hh(72 + i) - 0.5) * 0.5, vy: 0.3 + 0.2 * hh(73 + i), vz: (hh(74 + i) - 0.5) * 0.5, cell: 3, s0: 0.25, s1: 0.8 + 0.3 * hh(75 + i), a, c, fade: 0.7 });
+  const puff = (/** @type {number} */ x, /** @type {number} */ y, /** @type {number} */ z, /** @type {number} */ i, /** @type {number[]} */ c, /** @type {number} */ a) => take({ delay: 0.02 * i, life: 1.1, x: x + (hh(70 + i) - 0.5) * 0.4, y, z: z + (hh(71 + i) - 0.5) * 0.4, vx: (hh(72 + i) - 0.5) * 0.5, vy: 0.3 + 0.2 * hh(73 + i), vz: (hh(74 + i) - 0.5) * 0.5, cell: 3, s0: 0.25, s1: 0.8 + 0.3 * hh(75 + i), a, c, fade: 0.7 });
 
+  /** @param {{ x: number, z: number }} cat @param {import('../types/marketvoice.js').VoiceSound | null | undefined} sound */
   function doMeow(cat, sound) {
     state.meows++;
     sound?.voice?.('coo', Math.hypot(cat.x - PIGEON_PATCH.x, cat.z - PIGEON_PATCH.z));
@@ -117,6 +119,7 @@ export function createVoice(h) {
     }
     for (let i = 0; i < 2; i++) take({ delay: 0.9 + 0.35 * i, life: 2.1, x: MUSICIAN.x + 0.2 + 0.25 * i, y: gy + 1.5, z: MUSICIAN.z + 0.1, vx: 0.12 * (i ? 1 : -1), vy: 0.42, cell: 6, s0: 0.28, s1: 0.3, a: 0.95, c: i ? [0.7, 0.9, 1] : [1, 0.85, 0.4], fade: 0.5 }); // the fiddler's two notes
   }
+  /** @param {import('../types/marketvoice.js').VoiceCat} cat @param {import('../types/marketvoice.js').VoiceSound | null | undefined} sound */
   function doLand(cat, sound) {
     state.lands++;
     for (const s of CLIMB_STACKS) {
@@ -138,6 +141,7 @@ export function createVoice(h) {
       take({ life: 3.6, x: c.x + fs.face.x * 0.5, y: gy, z: c.z + fs.face.z * 0.5, dx, dz, roll: 2.2, cell: VCELLS.appleA, s0: 0.42, s1: 0.42, a: 1, feet: true, fade: 1 });
     }
   }
+  /** @param {import('../types/marketvoice.js').VoiceCat} cat @param {number} dt */
   function doPuddle(cat, dt) {
     if (dt <= 0 || reduced) { state.last.x = cat.x; state.last.z = cat.z; state.last.set = true; return; }
     const L = state.last;
@@ -159,9 +163,9 @@ export function createVoice(h) {
 
   // the stalls' canopies and the puddles' rain rings (the weather's wet), the cafe's steam (a bright morning)
   const tarp = SHOPS.map((s, i) => { const lz = s.d / 2 + AWNING.front; const p = fromStall(s, 0, lz); return { x: p.x, z: p.z, top: awningHeight(s, 0, lz) - 0.06, size: s.w + VOICE.tarpSize, order: (i * 0.37) % 1 }; });
-  const cups = [];
+  const cups = /** @type {{ x: number, z: number, k: number }[]} */ ([]);
   CAFE.tables.forEach((t, i) => { cups.push({ x: t.x + 0.16, z: t.z + 0.08, k: i * 2 }, { x: t.x - 0.14, z: t.z - 0.1, k: i * 2 + 1 }); });
-  const rains = (puds, wet, t) => {
+  const rains = (/** @type {import('../types/marketvoice.js').VoicePuddle[]} */ puds, /** @type {number} */ wet, /** @type {number} */ t) => {
     for (let i = 0; i < VN.pud; i++) {
       const j = I.pud + i; const p = puds[(i >> 1) % Math.max(1, puds.length)];
       if (!p || wet < 0.05 || reduced) { alpha[j] = 0; continue; }
@@ -172,6 +176,7 @@ export function createVoice(h) {
     }
   };
 
+  /** @param {number} t */
   function flush(t) {
     for (let i = 0; i < VN.fx; i++) {
       const p = P[i]; const j = I.fx + i;
@@ -180,7 +185,7 @@ export function createVoice(h) {
       const u = a / p.life;
       const s = p.s0 + (p.s1 - p.s0) * u;
       const al = p.a * Math.min(1, a / 0.06, (p.life - a) / p.fade);
-      tintOf(j, p.c);
+      tintOf(j, /** @type {number[]} */ (p.c));
       if (p.roll) { // an apple rolls: it eases to a stop, the picture turning as it goes
         const d = p.roll * (1 - (1 - Math.min(1, u * 1.3)) ** 2);
         put(j, p.x + p.dx * d, gy, p.z + p.dz * d, s, Math.floor(d * 9) % 2 ? VCELLS.appleB : VCELLS.appleA, al, 0);
@@ -197,14 +202,15 @@ export function createVoice(h) {
     meow() { meowed = true; },
     land() { landed = true; },
     // update(dt, t, cat, part, wet, sound, camera flip function): `part` the day's part (0 morning .. 1 evening), `wet` the shower's weight
+    /** @param {number} dt @param {number} t @param {{ x: number, z: number } | null | undefined} cat @param {number} part @param {number} wet @param {import('../types/marketvoice.js').VoiceSound | null | undefined} sound @param {((dx: number, dz: number) => number) | null | undefined} flipOf */
     update(dt, t, cat, part, wet, sound, flipOf) {
       clock = t;
       const act = !!cat;
       if (!act) { meowed = landed = false; state.last.set = false; }
       if (act && meowed) doMeow(cat, sound);
-      if (act && landed) doLand(cat, sound);
+      if (act && landed) doLand(/** @type {import('../types/marketvoice.js').VoiceCat} */ (cat), sound);
       meowed = landed = false;
-      if (act) doPuddle(cat, dt);
+      if (act) doPuddle(/** @type {import('../types/marketvoice.js').VoiceCat} */ (cat), dt);
       // canopies: pulled one by one as the shower thickens
       let pulled = 0;
       for (let i = 0; i < VN.tarp; i++) {

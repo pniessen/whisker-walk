@@ -106,4 +106,20 @@ describe('skip-ahead and the juggler\'s pins', () => {
     expect(r.session.carry.mouth.held).toBeNull();
     expect(r.job.run.snapshot().state.found).toEqual([0]);
   });
+  it('a pin put down while she finds the other can still be picked up and handed over (review 2026-12-09)', () => {
+    const r = rig();
+    const jug = () => r.scene.getObjectByName('fair-juggler-actor');
+    r.at(D.PIN1.x, 0, D.PIN1.z); r.frames(14);
+    const first = r.session.carry.mouth.held;
+    expect(first?.id).toBe('fair-pin-0');
+    r.session.carry.mouth.held = null; r.frames(1); // E: she puts the first pin down
+    r.at(D.PIN2.x, 0, D.PIN2.z); r.frames(14);
+    expect(r.session.carry.mouth.held?.id).toBe('fair-pin-1');
+    r.at(jug().position.x + 1, 0, jug().position.z); r.frames(3); // the second pin is given
+    expect(r.session.carry.mouth.held).toBeNull();
+    r.session.carry.mouth.held = first; r.frames(1); // she picks the first one up again
+    r.at(jug().position.x + 1, 0, jug().position.z); r.frames(3);
+    expect(r.session.carry.mouth.held).toBeNull();
+    expect(r.job.run.index).toBeGreaterThan(1); // both pins given: the search step is done
+  });
 });

@@ -1,4 +1,4 @@
--- Lines 413-end of docs/supabase-v11-cat-login.sql (STEP 3: hop codes, hops table + four functions). Split from the source; SQL unchanged. Needs 0004 first.
+-- Lines 462-end of docs/supabase-v11-cat-login.sql (STEP 3: hop codes, hops table + four functions). Split from the source; SQL unchanged. Needs 0004 first.
 -- ══ STEP 3 — hop codes ════════════════════════════════════════════════
 -- What: one private table (hops), four functions (hop_open, hop_join, hop_answer, hop_poll) and two limit names
 --   (hop-open, hop-miss). Nothing else is touched: no save, no profile, no function of steps 1 or 2.

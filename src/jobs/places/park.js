@@ -12,9 +12,10 @@ import { registerParkActs } from './parkacts.js';
 import {
   GIRL, LISTEN_GIRL, FEATHERS, FEATHER_A, SEARCH_WHERE, RIM, RIM_WHERE, RIM_RETRY, GIRL_FEET, WOMAN, LISTEN_WOMAN, BUTTERFLY_START, BUTTERFLY_PATH, BUTTERFLY_END, HAT_AT, BENCH_WOMAN, WOMAN_VIA, RETRY_FOLLOW, HAT_WHERE, WOMAN_WHERE,
 } from './parkdata.js';
+/** @typedef {import('../../types/jobs.js').XZ} XZ */
 
 // ---- where things are (copied from src/world/park.js; test/jobspark.test.js holds them equal) ----------------------------------
-const P = (x, z) => Object.freeze({ x, z });
+const P = (/** @type {number} */ x, /** @type {number} */ z) => Object.freeze({ x, z });
 export const SPAWN = P(0, 45);
 export const BENCH = Object.freeze({ x: 3, z: 26, y: 0.58 }); // the bench by the oak (a perch)
 export const BRANCH = Object.freeze({ x: 4.5, z: 27.3, y: 2.1 }); // the oak's branch (a perch): 1.98 m from the bench and 1.52 m up
@@ -34,8 +35,8 @@ registerJobText({
 });
 registerParkActs();
 
-const at2 = (p) => ({ x: p.x, z: p.z });
-const yawFacing = (from, to) => Math.atan2(to.x - from.x, to.z - from.z) + Math.PI; // the cat, critter and person models face -z
+const at2 = (/** @type {XZ} */ p) => ({ x: p.x, z: p.z });
+const yawFacing = (/** @type {XZ} */ from, /** @type {XZ} */ to) => Math.atan2(to.x - from.x, to.z - from.z) + Math.PI; // the cat, critter and person models face -z
 const child = () => ({ type: 'person', who: 'child', kind: 'child', at: CHILD, yaw: yawFacing(CHILD, LIMB) });
 const squirrel = (extra = {}) => ({ type: 'park-squirrel', who: 'squirrel', at: { x: LIMB.x, y: LIMB.y, z: LIMB.z }, yaw: yawFacing(LIMB, CHILD), sandwich: true, ...extra });
 

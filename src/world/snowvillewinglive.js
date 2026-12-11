@@ -21,18 +21,19 @@ import { SQUARE_FIR, snowY } from './snowvilleplan.js';
 import { showAt, SHOW, MOTE_HUES } from './snowshow.js';
 import { dotTexture } from './snowvilleparts.js';
 import { isLowTier } from './snowvillelight.js';
+import { cuesOn } from '../cues.js';
 import './snowvillewingwords.js';
 
 export const CLASP_ID = 'snowclasp';
 export const PAY_SEQ = Object.freeze({ clasp: 2.6 }); // seconds after the pay moment that Tilly's clasp line shows
 export const WARM_SECS = 1.0; // she warms up after standing by the hearth this long
 export const BULBS = Object.freeze({ fir: 40, firLow: 24 });
-const say = (key, label) => bus.emit('discovery', { type: 'greenhousenote', key, label, points: 0, repeat: false });
-const dist = (a, b) => Math.hypot(a.x - b.x, a.z - b.z);
-const smooth = (k) => { const t = Math.min(1, Math.max(0, k)); return t * t * (3 - 2 * t); };
+const say = (/** @type {string} */ key, /** @type {string} */ label) => bus.emit('discovery', { type: 'greenhousenote', key, label, points: 0, repeat: false });
+const dist = (/** @type {{ x: number, z: number }} */ a, /** @type {{ x: number, z: number }} */ b) => Math.hypot(a.x - b.x, a.z - b.z);
+const smooth = (/** @type {number} */ k) => { const t = Math.min(1, Math.max(0, k)); return t * t * (3 - 2 * t); };
 const FLAGS = Object.freeze({ noMerge: true, noCast: true, noContactShadow: true });
 
-function points(n, { size, colors = /** @type {Float32Array | null} */ (null), color = 0xffffff, name, map, opacity = 0.9 }) {
+function points(/** @type {number} */ n, /** @type {{ size: number, colors?: Float32Array | null, color?: number, name: string, map: THREE.Texture, opacity?: number }} */ { size, colors = null, color = 0xffffff, name, map, opacity = 0.9 }) {
   const pos = new Float32Array(n * 3);
   const geo = new THREE.BufferGeometry();
   geo.setAttribute('position', new THREE.BufferAttribute(pos, 3));
@@ -43,7 +44,7 @@ function points(n, { size, colors = /** @type {Float32Array | null} */ (null), c
   Object.assign(p.userData, FLAGS);
   return { p, pos, geo };
 }
-const glowSprite = (map, color, opacity, scale, name) => {
+const glowSprite = (/** @type {THREE.Texture} */ map, /** @type {number} */ color, /** @type {number} */ opacity, /** @type {number} */ scale, /** @type {string} */ name) => {
   const sp = new THREE.Sprite(new THREE.SpriteMaterial({ map, color, transparent: true, opacity, depthWrite: false, blending: THREE.AdditiveBlending, fog: true }));
   sp.scale.setScalar(scale);
   sp.name = name;
@@ -54,6 +55,7 @@ const glowSprite = (map, color, opacity, scale, name) => {
 
 // createWing(ctx) -> { promptAt, interact, credit, update, start, showOn, state, dispose }
 // ctx: { scene, tilly (world/snowvillelife.js's), progression, log, audio, tier, reducedMotion, send (tells the room a show began) }
+/** @param {{ scene: THREE.Object3D, tilly: ReturnType<typeof import('./snowvillelife.js').createTilly>, progression?: ReturnType<typeof import('../progression.js').createProgression> | null, log?: { awardOnce: (id: string, key: string, label: string) => unknown, count?: (key: string) => number, mark?: (key: string) => unknown } | null, audio?: { chime?: () => void } | null, tier?: { shadows?: boolean, name?: string } | null, reducedMotion?: boolean, send?: (ev: { kind: string, elapsed: number }) => void }} ctx */
 export function createWing(ctx) {
   const { scene, tilly, reducedMotion = false } = ctx;
   const progression = ctx.progression ?? null;
@@ -63,7 +65,8 @@ export function createWing(ctx) {
   const lite = !!ctx.tier && ctx.tier.shadows === false;
   const rec = () => M.normalize(progression?.state?.snowville);
   const tex = dotTexture();
-  const light = scene.getObjectByName?.('snowville:light') ?? null;
+  const light = /** @type {THREE.PointLight | null} */ (scene.getObjectByName?.('snowville:light') ?? null);
+  const cued = cuesOn(); // ?cues=1: the Pillar marks the village fir, not the glint on top of it
 
   let clock = 0;
   let disposed = false;
@@ -72,8 +75,8 @@ export function createWing(ctx) {
   let warmT = 0;
   let flash = 0;
   let stringLevel = rec().step >= M.STEP.warm ? 1 : 0;
-  const later = [];
-  const fy = (x, z) => snowY(x, z);
+  const later = /** @type {{ at: number, fn: () => void }[]} */ ([]);
+  const fy = (/** @type {number} */ x, /** @type {number} */ z) => snowY(x, z);
 
   // the hearth's flame
   const flame = glowSprite(tex, 0xffa43c, 0.55, 2.4, 'snowville:hearthGlow');
@@ -156,7 +159,7 @@ export function createWing(ctx) {
     if (tilly.step({ kind: 'warm' })) { audio?.chime?.(); say('snowville-hearth-warm', phrase('snowville.hearth.warm')); }
   }
 
-  function decide(catPos) {
+  function decide(/** @type {{ x: number, z: number } | null | undefined} */ catPos) {
     if (disposed || !catPos || par) return null;
     const { step } = rec();
     if (step === M.STEP.third && dist(catPos, W.HEARTH) < W.HEARTH_WARM) return { kind: 'warm', line: phrase('snowville.hearth.prompt') };
@@ -167,7 +170,7 @@ export function createWing(ctx) {
   }
 
   // ---- placing things each frame --------------------------------------------------------------------------------------------
-  function placeShow(k, t, step) {
+  function placeShow(/** @type {number} */ k, /** @type {number} */ t, /** @type {number} */ step) {
     const p = showAt(k);
     const on = p.active;
     const done = rec().step >= M.STEP.done;
@@ -223,7 +226,7 @@ export function createWing(ctx) {
     get windows() { return windows; },
     showOn: () => !!par,
     start,
-    promptAt(catPos) {
+    promptAt(/** @type {{ x: number, z: number } | null | undefined} */ catPos) {
       target = decide(catPos);
       return target ? target.line : null;
     },
@@ -239,17 +242,17 @@ export function createWing(ctx) {
       return t.kind;
     },
     // a show begun by anyone in the room starts ours (the shared T0), and takes the steps up to it in order
-    credit(ev) {
+    credit(/** @type {{ kind?: string, elapsed?: number } | null | undefined} */ ev) {
       if (!ev || typeof ev !== 'object' || ev.kind !== 'sv-show' || !Number.isFinite(ev.elapsed) || disposed) return null;
       if (rec().step < M.STEP.glow) tilly.step({ kind: 'glow' }, true);
       return start({ own: false, elapsed: ev.elapsed }) ? 'show-start' : null;
     },
-    update(dt, t, catPos = null) {
+    update(/** @type {number} */ dt, /** @type {number} */ t, catPos = /** @type {{ x: number, z: number } | null} */ (null)) {
       if (disposed) return;
       const step = dt > 0 ? dt : 0;
       clock += step;
       if (flash > 0) flash = Math.max(0, flash - step * 0.5);
-      while (later.length && later[0].at <= clock) later.shift().fn();
+      while (later.length && later[0].at <= clock) /** @type {{ fn: () => void }} */ (later.shift()).fn();
       // standing by the hearth warms her up once the third lantern is lit (the cheeks theme teaches itself here)
       if (catPos && rec().step === M.STEP.third) {
         warmT = dist(catPos, W.HEARTH) < W.HEARTH_WARM ? warmT + step : 0;
@@ -265,7 +268,7 @@ export function createWing(ctx) {
       const flare = now === M.STEP.third ? 1 : 0; // the fire flares up while it is the next thing to do
       flame.material.opacity = (reducedMotion ? 0.55 : 0.5 + 0.12 * Math.sin(t * 9.1) + 0.06 * Math.sin(t * 15.7 + 1)) + 0.25 * flare;
       flame.scale.setScalar((reducedMotion ? 2.4 : 2.4 + 0.25 * Math.sin(t * 7.3)) + flare * (reducedMotion ? 1.4 : 1.4 + 0.6 * Math.sin(t * 3)));
-      beckon.visible = !par && (now === M.STEP.warm || now === M.STEP.glow);
+      beckon.visible = !cued && !par &&(now === M.STEP.warm || now === M.STEP.glow);
       if (beckon.visible) beckon.material.opacity = reducedMotion ? 0.8 : 0.55 + 0.35 * Math.sin(t * 3.1);
       placeShow(k, t, step);
     },

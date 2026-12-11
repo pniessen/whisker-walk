@@ -48,7 +48,7 @@ html.tv .hud-job .job-finish { font-size: calc(28px * var(--tv-s, 1)); }
 `;
 
 // One style element for everything the jobs chunk draws. `extra` is appended once (keyed by its first selector).
-export function ensureJobStyle(hudRoot, extra = '') {
+export function ensureJobStyle(/** @type {HTMLElement} */ hudRoot, extra = '') {
   const doc = hudRoot.ownerDocument ?? document;
   let st = doc.getElementById(STYLE_ID);
   if (!st) {
@@ -62,7 +62,7 @@ export function ensureJobStyle(hudRoot, extra = '') {
   return st;
 }
 
-export function createJobBox(hudRoot, { reduced = false, onTap = /** @type {(() => void) | null} */ (null) } = {}) {
+export function createJobBox(/** @type {HTMLElement} */ hudRoot, { reduced = false, onTap = /** @type {(() => void) | null} */ (null) } = {}) {
   const doc = hudRoot.ownerDocument ?? document;
   ensureJobStyle(hudRoot);
   const el = doc.createElement('div');
@@ -74,13 +74,13 @@ export function createJobBox(hudRoot, { reduced = false, onTap = /** @type {(() 
     el.classList.add('tap');
     el.setAttribute('role', 'button');
     el.setAttribute('aria-label', phrase('job.ask'));
-    el.addEventListener('pointerdown', (e) => { e.stopPropagation?.(); });
-    el.addEventListener('click', (e) => { e.stopPropagation?.(); onTap(); });
+    el.addEventListener('pointerdown', (/** @type {Event} */ e) => { e.stopPropagation?.(); });
+    el.addEventListener('click', (/** @type {Event} */ e) => { e.stopPropagation?.(); onTap(); });
   }
-  let prev = [];
+  /** @type {(string | null)[]} */ let prev = [];
   let disposed = false;
 
-  function set(view) {
+  function set(/** @type {{ heading: string, stamps: (string | null)[], current: number, finish?: string } | null} */ view) {
     if (!view) {
       el.classList.add('hidden');
       hudRoot.classList.remove('job-on');
@@ -91,7 +91,7 @@ export function createJobBox(hudRoot, { reduced = false, onTap = /** @type {(() 
     const head = doc.createElement('div');
     head.className = 'job-head';
     head.textContent = view.heading;
-    const kids = [head];
+    /** @type {HTMLElement[]} */ const kids = [head];
     if (view.finish) {
       const fin = doc.createElement('div');
       fin.className = 'job-finish';
@@ -99,7 +99,7 @@ export function createJobBox(hudRoot, { reduced = false, onTap = /** @type {(() 
       kids.push(fin);
     } else {
       const ol = doc.createElement('ol');
-      view.stamps.forEach((st, i) => {
+      view.stamps.forEach((/** @type {string | null} */ st, /** @type {number} */ i) => {
         const li = doc.createElement('li');
         const done = typeof st === 'string' && st !== '';
         li.textContent = done ? st : '○';

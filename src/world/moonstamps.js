@@ -15,6 +15,7 @@ export const STAMP_EMOJI = Object.freeze(['🐾', '⭐', '❤️']);
 const TAU = Math.PI * 2;
 
 // The outline of a stamp as a path on a context, centred at (cx, cy), `s` the half-size in pixels.
+/** @param {CanvasRenderingContext2D} g @param {number} id @param {number} cx @param {number} cy @param {number} s */
 export function stampPath(g, id, cx, cy, s) {
   g.beginPath();
   if (id === 1) {
@@ -41,6 +42,7 @@ export function stampPath(g, id, cx, cy, s) {
 }
 
 // A stamp drawn filled in its own colour (the button and the postcard).
+/** @param {CanvasRenderingContext2D | null | undefined} g @param {number} id @param {number} cx @param {number} cy @param {number} s @param {string} [color] */
 export function drawStamp(g, id, cx, cy, s, color = STAMP_COLORS[id] ?? '#fff') {
   if (!g) return;
   stampPath(g, id, cx, cy, s);
@@ -49,6 +51,7 @@ export function drawStamp(g, id, cx, cy, s, color = STAMP_COLORS[id] ?? '#fff') 
 }
 
 // The stamp in LIGHTS: a soft warm glow of the shape at `level` (0..1) with bright dots at its points, as a city seen from space. Drawn on Earth's night side.
+/** @param {CanvasRenderingContext2D | null | undefined} g @param {number} id @param {number} cx @param {number} cy @param {number} s @param {number} level */
 export function drawStampLights(g, id, cx, cy, s, level) {
   if (!g || !(level > 0)) return;
   g.save();
@@ -65,6 +68,7 @@ export function drawStampLights(g, id, cx, cy, s, level) {
 // ---- the page's building blocks -------------------------------------------------------------------------------------------------------------
 
 const BTN_CSS = { position: 'absolute', border: '3px solid rgba(255,255,255,.55)', background: 'rgba(20,30,52,.82)', color: '#fff', cursor: 'pointer', touchAction: 'manipulation', padding: '0' };
+/** @param {Document} doc @param {HTMLElement} root @param {string} text @param {string} label @param {string} side @param {() => void} fn @param {{ tv: boolean, s: number }} [T] */
 const roundBtn = (doc, root, text, label, side, fn, T = { tv: false, s: 1 }) => {
   const b = doc.createElement('button');
   b.type = 'button';
@@ -72,8 +76,8 @@ const roundBtn = (doc, root, text, label, side, fn, T = { tv: false, s: 1 }) => 
   b.setAttribute?.('aria-label', label);
   const size = T.tv ? Math.round(84 * T.s) : 56; // on a TV: bigger, and inside the 5 % safe margin
   Object.assign(b.style ?? {}, BTN_CSS, { top: safeEdge(T.tv, 'top'), [side]: safeEdge(T.tv, 'side'), width: `${size}px`, height: `${size}px`, borderRadius: '50%', fontSize: `${Math.round(size * 0.46)}px`, lineHeight: '1' });
-  b.addEventListener?.('click', (e) => { e.stopPropagation?.(); fn(); });
-  b.addEventListener?.('pointerdown', (e) => e.stopPropagation?.());
+  b.addEventListener?.('click', (/** @type {Event} */ e) => { e.stopPropagation?.(); fn(); });
+  b.addEventListener?.('pointerdown', (/** @type {Event} */ e) => e.stopPropagation?.());
   root.appendChild(b);
   return b;
 };
@@ -83,6 +87,7 @@ const padsNow = () => { try { return Array.from(globalThis.navigator?.getGamepad
 
 // createStampPicker({ doc, win, line, pads, selected, onPick(id), onClose() }) -> { open(), close(), update(dt), isOpen, focus, pick(id) }
 // The three pictures are the whole page, plus the one line "Pick a stamp for your postcard." and a round close button. No fail state.
+/** @param {{ doc?: Document, win?: Window, line?: (k: string) => string, pads?: () => Gamepad[], selected?: number, onPick?: (id: number) => void, onClose?: () => void }} opts */
 export function createStampPicker(opts) {
   const { doc, win } = opts;
   const line = opts.line ?? (() => '');
@@ -91,14 +96,18 @@ export function createStampPicker(opts) {
   let bar = /** @type {ReturnType<typeof makeHintBar> | null} */ (null);
   let isOpen = false;
   let focus = Math.max(0, opts.selected ?? 0);
+  /** @type {HTMLElement[]} */
   const btns = [];
+  /** @type {(() => void)[]} */
   const unbind = [];
   const pad = { a: true, b: true, l: true, r: true };
+  /** @param {EventTarget | null | undefined} target @param {string} type @param {EventListener} fn @param {boolean} [cap] */
   const on = (target, type, fn, cap) => { target?.addEventListener?.(type, fn, cap); unbind.push(() => target?.removeEventListener?.(type, fn, cap)); };
 
   function mark() {
     btns.forEach((b, i) => { if (b?.style) { b.style.borderColor = i === focus ? '#ffd45a' : 'rgba(255,255,255,.55)'; b.style.transform = i === focus ? 'scale(1.08)' : 'scale(1)'; } });
   }
+  /** @param {number} id */
   function pick(id) {
     if (!isOpen || !(id >= 0 && id < STAMP_NAMES.length)) return false;
     focus = id;
@@ -106,6 +115,7 @@ export function createStampPicker(opts) {
     close();
     return true;
   }
+  /** @param {KeyboardEvent} e */
   function onKeyDown(e) {
     if (!isOpen) return;
     const code = e.code ?? e.key;
@@ -149,15 +159,15 @@ export function createStampPicker(opts) {
       Object.assign(c.style ?? {}, { width: `${pic}px`, height: `${pic}px`, pointerEvents: 'none' });
       drawStamp(c.getContext?.('2d'), i, pic / 2, pic * 0.52, pic * 0.375);
       b.appendChild(c);
-      b.addEventListener?.('click', (e) => { e.stopPropagation?.(); pick(i); });
-      b.addEventListener?.('pointerdown', (e) => e.stopPropagation?.());
+      b.addEventListener?.('click', (/** @type {Event} */ e) => { e.stopPropagation?.(); pick(i); });
+      b.addEventListener?.('pointerdown', (/** @type {Event} */ e) => e.stopPropagation?.());
       row.appendChild(b);
       btns.push(b);
     });
     roundBtn(doc, root, '✕', line('moon.stamp.close'), 'right', () => close(), T);
     bar = makeHintBar({ doc, root, text: line('moon.pad.stamp'), scale: T });
     doc.body.appendChild(root);
-    on(win, 'keydown', onKeyDown, true);
+    on(win, 'keydown', /** @type {EventListener} */ (onKeyDown), true);
     isOpen = true;
     const p = pads()[0];
     pad.a = !!p?.buttons?.[0]?.pressed; // a press that opened the page is not a pick: it waits to be let go
@@ -184,6 +194,7 @@ export function createStampPicker(opts) {
     if (!isOpen) return;
     const p = pads()[0];
     if (!p) return;
+    /** @param {number} i */
     const down = (i) => !!p.buttons?.[i]?.pressed;
     const ax = p.axes?.[0] ?? 0;
     const l = down(14) || ax < -0.5;
@@ -207,6 +218,7 @@ export function createStampPicker(opts) {
 // createEarthView({ doc, win, line, pads, stamp, reducedMotion, onClose }) -> { open(), close(), update(dt, t), isOpen, setStamp(id) }
 // A full page of Earth drawn big (the same picture as the sky's). With a stamp (the story is done) her stamp blinks on the night side, gently (under one a
 // second), and stays lit in reduced motion. Closing frees the canvas.
+/** @param {{ doc?: Document, win?: Window, line?: (k: string) => string, pads?: () => Gamepad[], stamp?: number, reducedMotion?: boolean, onClose?: () => void }} opts */
 export function createEarthView(opts) {
   const { doc, win } = opts;
   const line = opts.line ?? (() => '');
@@ -217,9 +229,12 @@ export function createEarthView(opts) {
   let bar = /** @type {ReturnType<typeof makeHintBar> | null} */ (null);
   let stamp = opts.stamp ?? -1;
   let drawn = -1;
+  /** @type {(() => void)[]} */
   const unbind = [];
   const pad = { a: true, b: true };
+  /** @param {EventTarget | null | undefined} target @param {string} type @param {EventListener} fn @param {boolean} [cap] */
   const on = (target, type, fn, cap) => { target?.addEventListener?.(type, fn, cap); unbind.push(() => target?.removeEventListener?.(type, fn, cap)); };
+  /** @param {KeyboardEvent} e */
   function onKeyDown(e) {
     if (!isOpen) return;
     const code = e.code ?? e.key;
@@ -243,7 +258,7 @@ export function createEarthView(opts) {
     roundBtn(doc, root, '✕', line('moon.binoc.close'), 'right', () => close(), T);
     bar = makeHintBar({ doc, root, text: line('moon.pad.binoc'), scale: T });
     doc.body.appendChild(root);
-    on(win, 'keydown', onKeyDown, true);
+    on(win, 'keydown', /** @type {EventListener} */ (onKeyDown), true);
     on(win, 'resize', layout);
     isOpen = true;
     pad.b = true;
@@ -252,6 +267,7 @@ export function createEarthView(opts) {
     draw(0);
     return true;
   }
+  /** @param {number} t */
   function draw(t) {
     if (!canvas) return;
     // her stamp blinks on and off slowly (a cycle of about 2.4 s: far under 3 a second); steady in reduced motion
@@ -273,6 +289,7 @@ export function createEarthView(opts) {
     opts.onClose?.();
     return true;
   }
+  /** @param {number} dt @param {number} [t] */
   function update(dt, t = 0) {
     if (!isOpen) return;
     const p = pads()[0];
@@ -284,5 +301,5 @@ export function createEarthView(opts) {
     }
     draw(t);
   }
-  return { open, close, update, setStamp(id) { stamp = id; drawn = -1; }, get isOpen() { return isOpen; } };
+  return { open, close, update, setStamp(/** @type {number} */ id) { stamp = id; drawn = -1; }, get isOpen() { return isOpen; } };
 }

@@ -10,6 +10,7 @@ import { isBrave } from '../catstats/effects.js';
 import { createMarkErrand, flat } from './markerrand.js';
 import { floater, glint, pawMark, shroud } from './errandprops.js';
 import { drop } from './lendprops.js';
+import { cuesOn } from '../cues.js';
 import { phrase } from '../clanphrases.js';
 
 export const REACH_R = 1.2;
@@ -32,7 +33,7 @@ export function createBraveErrand(/** @type {BraveCtx} */ ctx) {
   const brave = isBrave(ctx.breed, ctx.cat?.userData?.stars);
   const goal = look === 'water' ? floater() : glint();
   goal.visible = false;
-  scene.add(goal);
+  if (!(cuesOn() && look !== 'water')) scene.add(goal); // ?cues=1: the far glint is the shared Twinkle (the floating thing stays itself)
   const dark = look === 'dark' ? shroud() : null;
   if (dark) scene.add(dark.mesh);
   let stage = /** @type {'out'|'back'} */ ('out');
@@ -87,6 +88,7 @@ export function createBraveErrand(/** @type {BraveCtx} */ ctx) {
       return undefined;
     },
     reset: away,
+    cue: () => (stage === 'out' ? { to: far, take: goal.position, n: 0 } : { to: spot, n: 1 }),
     dispose() {
       drop(scene, goal);
       if (dark) drop(scene, dark.mesh);

@@ -125,7 +125,7 @@ describe('the live glimpse', () => {
     g2.dispose();
     expect(hud.classList.contains('job-glimpse')).toBe(false);
   });
-  it('with caption: false (the Ready card already showed the premise) there is no caption and no mark, but the camera and the hold are the same', () => {
+  it('with caption: false (a step’s own glance) there is no caption and no mark, but the camera and the hold are the same', () => {
     const g = make({ caption: false });
     expect(caption()).toBeUndefined();
     expect(hud.classList.contains('job-glimpse')).toBe(false);

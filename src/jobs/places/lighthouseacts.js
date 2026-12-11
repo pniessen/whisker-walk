@@ -14,27 +14,37 @@ import { bake, boxTris, prismTris, freeProp } from './docksprops.js';
 import {
   BISC_FROM, BISC_MEET, BISC_TAG, BISC_FAR, LEAD, BISC_LEAD_SPEED, BISC_SIT, CRAB_PATH, CRAB_SPEED, LEDGE, LEDGE_TOP, DROP, POOL_RIM, KEEPER_AT, KEEPER_FACES, DOOR,
 } from './lighthousedata.js';
+/** @typedef {import('../../types/jobs.js').XZ} XZ */
+/** @typedef {import('../../types/jobs.js').PlaceActorOpts} PlaceOpts */
+/** @typedef {import('../../types/jobs.js').WalkTarget} WalkTarget */
+/** @typedef {import('../../types/jobs.js').JobKit} JobKit */
+/** @typedef {import('../../types/jobs.js').JobNode} JobNode */
+/** @typedef {import('../../types/jobs.js').JobActorCtx} JobActorCtx */
+/** @typedef {import('../../types/jobs.js').JobPoint} JobPoint */
+/** @typedef {import('../../types/jobs.js').JobStep} JobStep */
+/** @typedef {import('../../types/jobs.js').StepHandle} StepHandle */
+/** @typedef {import('../../types/jobs.js').EndingCtx} EndingCtx */
 
-const yawTo = (x, z, tx, tz) => Math.atan2(tx - x, tz - z) + Math.PI; // the cat, critter and person models face -z
-const wrap = (a) => { a = (a + Math.PI) % (2 * Math.PI); if (a < 0) a += 2 * Math.PI; return a - Math.PI; };
-const clamp01 = (v) => Math.min(1, Math.max(0, v));
-const dist2 = (a, b) => Math.hypot(a.x - b.x, a.z - b.z);
-const heldNow = (k, id) => k.session?.carry?.mouth?.held?.id === id;
-const itemOf = (k, id) => k.session?.carry?.items?.list?.find?.((it) => it.id === id) ?? null;
-const unlit = (root) => root.traverse((o) => { if (o.isMesh) { o.castShadow = false; o.userData.noCast = true; } });
-const castOf = (k, who) => k.cast?.actors?.get(who) ?? null;
+const yawTo = (/** @type {number} */ x, /** @type {number} */ z, /** @type {number} */ tx, /** @type {number} */ tz) => Math.atan2(tx - x, tz - z) + Math.PI; // the cat, critter and person models face -z
+const wrap = (/** @type {number} */ a) => { a = (a + Math.PI) % (2 * Math.PI); if (a < 0) a += 2 * Math.PI; return a - Math.PI; };
+const clamp01 = (/** @type {number} */ v) => Math.min(1, Math.max(0, v));
+const dist2 = (/** @type {XZ} */ a, /** @type {XZ} */ b) => Math.hypot(a.x - b.x, a.z - b.z);
+const heldNow = (/** @type {JobKit} */ k, /** @type {string | undefined} */ id) => k.session?.carry?.mouth?.held?.id === id;
+const itemOf = (/** @type {JobKit} */ k, /** @type {string | undefined} */ id) => k.session?.carry?.items?.list?.find?.((it) => it.id === id) ?? null;
+const unlit = (/** @type {import('three').Object3D} */ root) => root.traverse((/** @type {JobNode} */ o) => { if (o.isMesh) { o.castShadow = false; o.userData.noCast = true; } });
+const castOf = (/** @type {JobKit} */ k, /** @type {string} */ who) => k.cast?.actors?.get(who) ?? null;
 const CRAB_SCALE = 2.8, TURN = 8, GLASS_SCALE = 0.8;
 
 // ---- the crab's body -------------------------------------------------------------------------------------------------------
 const CLAW_AT = { x: 0.14, y: 0.09, z: -0.08 }, HELD_AT = { x: 0, y: 0.3, z: -0.17 }; // in the crab's own frame (it faces -z)
 const SHELL = 0xd9482e, BELLY = 0xf0a070, DARKEYE = 0x1b1b1d;
-function lit(parts) {
+function lit(/** @type {import('../../types/jobs.js').MeshPart[]} */ parts) {
   const m = new THREE.Mesh(bake(parts), litMaterial(0xffffff, { vertexColors: true, flatShading: true, side: THREE.DoubleSide }));
   m.castShadow = false; m.userData.noCast = true;
   return m;
 }
 // Faces -z, stands on y = 0: { root, claws: [right, left] pivots, glasses }
-function buildCrabBody(withGlasses) {
+function buildCrabBody(/** @type {boolean} */ withGlasses) {
   const root = new THREE.Group();
   root.add(lit([
     { tris: prismTris(8, 0.11, 0.07), color: SHELL, at: [0, 0.07, 0], scale: [1.35, 1, 1] },
@@ -70,7 +80,7 @@ function buildCrabBody(withGlasses) {
 // ---- the crab actor ----------------------------------------------------------------------------------------------------
 // opts: { at, yaw, glasses }. Moves SIDEWAYS (its body's x axis along the way), on the ground under it and over the ledge's top where it stands on it.
 // lookAt(p) turns to face p and waves its claws for a moment (the follow mover calls it whenever it waits for the cat); dropGlasses(); sink() (into the pool).
-function makeCrab(actorCtx, opts, k) {
+function makeCrab(/** @type {JobActorCtx} */ actorCtx, /** @type {PlaceOpts} */ opts, /** @type {JobKit} */ k) {
   const { root, claws, glasses } = buildCrabBody(opts.glasses !== false);
   const group = new THREE.Group();
   group.name = 'critter-crab';
@@ -78,7 +88,7 @@ function makeCrab(actorCtx, opts, k) {
   group.scale.setScalar(opts.scale ?? CRAB_SCALE);
   group.add(root);
   const at = opts.at ?? { x: 0, z: 0 };
-  const floor = (x, z) => (k?.groundY ? k.groundY(x, z) : 0) + (Math.hypot(x - LEDGE.x, z - LEDGE.z) < LEDGE.r * 0.9 ? LEDGE.y : 0);
+  const floor = (/** @type {number} */ x, /** @type {number} */ z) => (k?.groundY ? k.groundY(x, z) : 0) + (Math.hypot(x - LEDGE.x, z - LEDGE.z) < LEDGE.r * 0.9 ? LEDGE.y : 0);
   group.position.set(at.x, floor(at.x, at.z), at.z);
   group.rotation.y = opts.yaw ?? 0;
   actorCtx?.scene?.add(group);
@@ -87,17 +97,17 @@ function makeCrab(actorCtx, opts, k) {
   let dest = /** @type {{ x: number, z: number } | null} */ (null), speed = 1.5, yawGoal = /** @type {number | null} */ (null), t = 0, waveT = 0, callT = 0, hopT = 0, moving = false, dead = false, sinkT = -1, hasGlasses = !!glasses;
   const actor = {
     group, voice: 'rattle', type: 'crab',
-    lookAt(p) { if (!p) return; yawGoal = yawTo(pos.x, pos.z, p.x, p.z); waveT = 1.4; if (reduced) { group.rotation.y = yawGoal; yawGoal = null; } },
-    faceTo(p) { actor.lookAt(p); },
-    walkTo(p, s = 1.5) { dest = { x: p.x, z: p.z }; speed = s; },
+    lookAt(/** @type {JobPoint} */ p) { if (!p) return; yawGoal = yawTo(pos.x, pos.z, p.x, p.z); waveT = 1.4; if (reduced) { group.rotation.y = yawGoal; yawGoal = null; } },
+    faceTo(/** @type {JobPoint} */ p) { actor.lookAt(p); },
+    walkTo(/** @type {WalkTarget} */ p, s = 1.5) { dest = { x: p.x, z: p.z }; speed = s; },
     sit() { dest = null; },
     call() { callT = 0.9; waveT = 1.2; },
-    act(a) { if (a === 'hop' || a === 'shoo') hopT = 0.35; else if (a === 'call') actor.call(); },
+    act(/** @type {string} */ a) { if (a === 'hop' || a === 'shoo') hopT = 0.35; else if (a === 'call') actor.call(); },
     dropGlasses() { if (glasses?.parent) { glasses.parent.remove(glasses); freeProp(glasses); } hasGlasses = false; },
     sink() { if (reduced) { group.visible = false; return; } sinkT = 0; },
     get hasGlasses() { return hasGlasses; },
     get moving() { return moving; },
-    update(dt) {
+    update(/** @type {number} */ dt) {
       if (dead) return;
       t += dt;
       waveT = Math.max(0, waveT - dt); callT = Math.max(0, callT - dt); hopT = Math.max(0, hopT - dt);
@@ -135,7 +145,7 @@ function makeCrab(actorCtx, opts, k) {
 
 // ---- Biscuit, adopted -----------------------------------------------------------------------------------------------------
 // opts: { at, yaw }. The keeper's cat is put at `at` (the cove) for the job and snapped back to her porch when it ends (the adopt contract). No keeper's cat in the scene: no actor.
-function makeBiscuit(actorCtx, opts, k) {
+function makeBiscuit(/** @type {JobActorCtx} */ actorCtx, /** @type {PlaceOpts} */ opts, /** @type {JobKit} */ k) {
   const a = createAdoptActor(actorCtx, { find: () => k.scene?.getObjectByName?.('lighthouse:keeper') ?? null }, k);
   if (!a) return null;
   const at = opts.at ?? BISC_FROM;
@@ -145,12 +155,14 @@ function makeBiscuit(actorCtx, opts, k) {
 }
 
 // Her moves for the step in hand. i 0: she runs out to meet the cat (the handoff's walkTo) and sits looking at the crab; 1 and 2: she trots after the cat, a few metres behind; 3: she leads.
+/** @typedef {{ k: import('../../types/jobs.js').JobKit; h: import('../../types/jobs.js').StepHandle; b: import('../../types/jobs.js').PlacedActor | null; call: number; lead: number; started: boolean; heldOnce: boolean; }} BiscuitState */
+/** @type {import('../../types/jobs.js').StepFx<BiscuitState>} */
 const biscuit = {
-  enter(k, step, h) {
+  enter(/** @type {JobKit} */ k, /** @type {JobStep} */ step, /** @type {StepHandle} */ h) {
     const b = castOf(k, 'biscuit');
     return { k, h, b, call: 0, lead: 0, started: false, heldOnce: false };
   },
-  update(f, dt) {
+  update(f, /** @type {number} */ dt) {
     const { k, b, h } = f;
     if (!b) return;
     const cat = k.session.cat.position, p = b.group.position;
@@ -179,8 +191,10 @@ const biscuit = {
 // i 0: it scuttles in from the east to its hole; 1: it leads (the follow mover moves it); 2: it climbs the ledge; 3: it drops the glasses (they arc to the sand), then slips into the pool.
 // A glint on the glasses from the first step until they are in her mouth, then on the glasses wherever she carries them.
 const DROP_SECONDS = 0.8;
+/** @typedef {{ k: import('../../types/jobs.js').JobKit; h: import('../../types/jobs.js').StepHandle; c: import('../../types/jobs.js').PlacedActor | null; step: import('../../types/jobs.js').JobStep; every: number; t: number; dropped: boolean; placed: boolean; base: number | null; from: { x: number; y: number; z: number; } | null; sunk: boolean; }} CrabState */
+/** @type {import('../../types/jobs.js').StepFx<CrabState>} */
 const crab = {
-  enter(k, step, h) {
+  enter(/** @type {JobKit} */ k, /** @type {JobStep} */ step, /** @type {StepHandle} */ h) {
     const c = castOf(k, 'crab');
     const f = { k, h, c, step, every: 0, t: 0, dropped: false, placed: false, base: null, from: /** @type {{ x: number, y: number, z: number } | null} */ (null), sunk: false };
     if (!c) return f;
@@ -189,7 +203,7 @@ const crab = {
     if (h.i === 3) { c.walkTo(LEDGE_TOP, 1.3); f.from = { x: c.group.position.x, y: LEDGE.y + 0.5, z: c.group.position.z }; }
     return f;
   },
-  update(f, dt) {
+  update(f, /** @type {number} */ dt) {
     const { k, c, h } = f;
     f.every -= dt; f.t += dt;
     if (h.i < 3) {
@@ -207,8 +221,8 @@ const crab = {
     if (it?.mesh && !heldNow(k, h.itemId) && f.placed) { // the glasses arc from the claws to the sand, then float and turn a little until she picks them up
       const u = clamp01(f.t / DROP_SECONDS);
       const e = k.reduced ? 1 : u;
-      it.mesh.position.set(f.from.x + (DROP.x - f.from.x) * e, f.from.y + ((f.base + 0.3) - f.from.y) * e + (k.reduced ? 0 : 0.5 * Math.sin(e * Math.PI)), f.from.z + (DROP.z - f.from.z) * e);
-      if (u >= 1) { it.mesh.position.y = f.base + 0.3 + (k.reduced ? 0 : 0.06 * Math.sin(f.t * 3)); if (!k.reduced) it.mesh.rotation.y += dt * 1.6; }
+      it.mesh.position.set(/** @type {NonNullable<typeof f.from>} */ (f.from).x + (DROP.x - /** @type {NonNullable<typeof f.from>} */ (f.from).x) * e, /** @type {NonNullable<typeof f.from>} */ (f.from).y + ((/** @type {NonNullable<typeof f.base>} */ (f.base) + 0.3) - /** @type {NonNullable<typeof f.from>} */ (f.from).y) * e + (k.reduced ? 0 : 0.5 * Math.sin(e * Math.PI)), /** @type {NonNullable<typeof f.from>} */ (f.from).z + (DROP.z - /** @type {NonNullable<typeof f.from>} */ (f.from).z) * e);
+      if (u >= 1) { it.mesh.position.y = /** @type {NonNullable<typeof f.base>} */ (f.base) + 0.3 + (k.reduced ? 0 : 0.06 * Math.sin(f.t * 3)); if (!k.reduced) it.mesh.rotation.y += dt * 1.6; }
     }
     if (c && f.placed && !f.sunk && f.t > 0.5) { c.walkTo(POOL_RIM, 2.6); if (dist2(c.group.position, POOL_RIM) < 0.3) { f.sunk = true; c.sink(); } }
     if (f.placed && heldNow(k, h.itemId)) k.sparkle.hide(`step${h.i}`);
@@ -220,7 +234,7 @@ const crab = {
 // ---- the finish scene -----------------------------------------------------------------------------------------------------
 export const KEEPER_DRESS = { sex: 'f', skin: 0xe8c4a4, top: { kind: 'tshirt', color: 0x2f6f8f }, bottom: { kind: 'skirt', color: 0x3a3a52 }, shoes: 0x5a3a2a, glasses: true };
 // The keeper puts her glasses on and waves; Biscuit sits at her feet and purrs. Reduced motion: both stand still.
-function purrEnding(ctx) {
+function purrEnding(/** @type {EndingCtx} */ ctx) {
   const { reduced, session, cues, actorCtx, cast, sparkle } = ctx;
   session.carry?.items?.take?.('light-glasses'); // the pair she carried is on the keeper's nose now
   const keeper = createPersonActor(actorCtx, { kind: 'adult', at: KEEPER_AT, yaw: yawTo(KEEPER_AT.x, KEEPER_AT.z, KEEPER_FACES.x, KEEPER_FACES.z), dress: KEEPER_DRESS });
@@ -232,7 +246,7 @@ function purrEnding(ctx) {
   sparkle?.show?.('light-end', at);
   let t = 0, waved = false, purred = false;
   return {
-    update(dt) {
+    update(/** @type {number} */ dt) {
       t += dt;
       if (!reduced && t > 0.4 && !waved) { waved = true; keeper.call(); }
       if (t > 1.2 && !purred) { purred = true; b?.sit?.(); cues?.play('mew', { x: BISC_SIT.x, y: at.y - 1.2, z: BISC_SIT.z }, { loop: false, volume: 0.7 }); cues?.play('chime', at, { loop: false, volume: 0.6 }); }

@@ -13,7 +13,7 @@ import { withLocalUuids } from './localuuids.js';
 import { DISCS } from '../rivalclans.js';
 import { tintGround, once } from './dressing.js';
 import { forestFloorMesh, woodsFloorTint } from './forestfloor.js';
-import { woodsBeauty } from './woodsbeauty.js';
+import { woodsBeauty } from './woodsbeauty.js'; import { addFireflies } from './woodsfireflies.js';
 import { phrase } from '../clanphrases.js';
 import { growOn } from '../grow.js';
 import { coreStreams, streamTree, streamSmall } from './streamcore.js';
@@ -242,10 +242,10 @@ function fallenLogEnds() {
 
 // How far (x, z) is from the nearest water's edge, decks ignored: a deck is
 // dry for a cat but it is still a river for a tree.
-const waterDist = (x, z) => Math.min(...WOODS_WATERS.map((w) => b.waterGap(w, x, z)));
+const waterDist = (/** @type {number} */ x, /** @type {number} */ z) => Math.min(...WOODS_WATERS.map((w) => b.waterGap(w, x, z)));
 
 // Distance from (x, z) to an axis-aligned rectangle (0 inside it).
-const rectDist = (d, x, z) => Math.hypot(
+const rectDist = (/** @type {{ minX: number, maxX: number, minZ: number, maxZ: number }} */ d, /** @type {number} */ x, /** @type {number} */ z) => Math.hypot(
   Math.max(d.minX - x, 0, x - d.maxX), Math.max(d.minZ - z, 0, z - d.maxZ));
 const DECKS = [LOG_BRIDGE, STEPPING_STONES];
 
@@ -254,9 +254,9 @@ const DECKS = [LOG_BRIDGE, STEPPING_STONES];
 // scaled with the tree, and low enough to be at camera height), then half a
 // metre, so the camera following the cat down a path never ends up inside
 // a canopy.
-const pathClearance = (scale) => PATH_W / 2 + 1.6 * scale + 0.5;
+const pathClearance = (/** @type {number} */ scale) => PATH_W / 2 + 1.6 * scale + 0.5;
 
-function treeFits(x, z, scale) {
+function treeFits(/** @type {number} */ x, /** @type {number} */ z, /** @type {number} */ scale) {
   if (waterDist(x, z) < 3) return false;
   // the crossings stay open to see from the paths and the banks
   if (DECKS.some((d) => rectDist(d, x, z) < 4)) return false;
@@ -267,7 +267,7 @@ function treeFits(x, z, scale) {
 }
 
 // Rounded so the spots are clean data (they end up in colliders and perches).
-const r2 = (v) => Math.round(v * 100) / 100;
+const r2 = (/** @type {number} */ v) => Math.round(v * 100) / 100;
 
 // The scenery trees: an 8 m grid, each cell's tree jittered up to 2.5 m, kept
 // only where it fits, so the canopies close over the cat between the paths
@@ -306,16 +306,16 @@ const OLD_OAK_CAMP = 16;
 const OLD_OAK_PATH = 6;
 const OLD_OAK_APART = 7;
 const OLD_OAK_MAX = 5;
-export function woodsOldOaks(spots) {
+export function woodsOldOaks(/** @type {import('../types/woods.js').Spot[]} */ spots) {
   const L = /** @type {NonNullable<ReturnType<typeof campLayout>>} */ (campLayout('woods'));
   const disc = DISCS.woods;
-  const near = (x, z) => Math.hypot(x - L.cx, z - L.cz) <= OLD_OAK_CAMP || WOODS_PATHS.some((s) => segDist(x, z, ...s) <= OLD_OAK_PATH);
-  const free = (x, z) => Math.hypot(x - L.cx, z - L.cz) > disc.r && Math.hypot(x - L.den.x, z - L.den.z) > L.den.r + 1 && Math.hypot(x - L.rock.x, z - L.rock.z) > L.rock.r + 1;
+  const near = (/** @type {number} */ x, /** @type {number} */ z) => Math.hypot(x - L.cx, z - L.cz) <= OLD_OAK_CAMP || WOODS_PATHS.some((s) => segDist(x, z, ...s) <= OLD_OAK_PATH);
+  const free = (/** @type {number} */ x, /** @type {number} */ z) => Math.hypot(x - L.cx, z - L.cz) > disc.r && Math.hypot(x - L.den.x, z - L.den.z) > L.den.r + 1 && Math.hypot(x - L.rock.x, z - L.rock.z) > L.rock.r + 1;
   const ranked = spots
-    .map(({ x, z }, i) => ({ x, z, i, h: b.hash01(x, z, 77) }))
-    .filter(({ x, z }) => near(x, z) && free(x, z))
-    .sort((p, q) => q.h - p.h || p.i - q.i);
-  const taken = [];
+    .map((/** @type {import('../types/woods.js').Spot} */ { x, z }, /** @type {number} */ i) => ({ x, z, i, h: b.hash01(x, z, 77) }))
+    .filter((/** @type {import('../types/woods.js').Spot} */ { x, z }) => near(x, z) && free(x, z))
+    .sort((/** @type {{ h: number, i: number }} */ p, /** @type {{ h: number, i: number }} */ q) => q.h - p.h || p.i - q.i);
+  const taken = /** @type {(import('../types/woods.js').Spot & { i: number })[]} */ ([]);
   for (const c of ranked) {
     if (taken.length >= OLD_OAK_MAX) break;
     if (taken.every((t) => Math.hypot(t.x - c.x, t.z - c.z) >= OLD_OAK_APART)) taken.push(c);
@@ -332,7 +332,7 @@ export function woodsOldOaks(spots) {
 // log and the stones stay in sight from the path.
 const FERN = { cell: 4, jitter: 1.5, keep: 0.55, path: 2.3, water: 1.5, deck: 3, clear: 3, spawn: 4, trunk: 1 };
 const BRAMBLE = { cell: 9, jitter: 2.5, keep: 0.6, path: 3.8, water: 2.5, deck: 7, clear: 4.5, spawn: 7, trunk: 1.6 };
-function undergrowthFits(x, z, rule, trees) {
+function undergrowthFits(/** @type {number} */ x, /** @type {number} */ z, /** @type {typeof FERN} */ rule, /** @type {import('../types/woods.js').TreeSpot[]} */ trees) {
   if (x < BOUNDS.minX || x > BOUNDS.maxX || z < BOUNDS.minZ || z > BOUNDS.maxZ) return false;
   if (waterDist(x, z) < rule.water) return false;
   if (DECKS.some((d) => rectDist(d, x, z) < rule.deck)) return false;
@@ -340,10 +340,10 @@ function undergrowthFits(x, z, rule, trees) {
   if (KEEP_CLEAR.some(([px, pz]) => Math.hypot(x - px, z - pz) < rule.clear)) return false;
   if (Math.hypot(x - SPAWN.x, z - SPAWN.z) < rule.spawn) return false;
   if (segDist(x, z, ...fallenLogEnds()) < rule.clear) return false;
-  if (trees.some((t) => Math.hypot(x - t.x, z - t.z) < rule.trunk * t.scale)) return false;
+  if (trees.some((/** @type {import('../types/woods.js').TreeSpot} */ t) => Math.hypot(x - t.x, z - t.z) < rule.trunk * t.scale)) return false;
   return Math.hypot(x - CLEARING.x, z - CLEARING.z) >= CLEARING.r;
 }
-function scatter(rng, rule, trees) {
+function scatter(/** @type {() => number} */ rng, /** @type {typeof FERN} */ rule, /** @type {import('../types/woods.js').TreeSpot[]} */ trees) {
   const spots = [];
   for (let gz = BOUNDS.minZ + rule.cell / 2; gz < BOUNDS.maxZ; gz += rule.cell) {
     for (let gx = BOUNDS.minX + rule.cell / 2; gx < BOUNDS.maxX; gx += rule.cell) {
@@ -384,15 +384,15 @@ const CAMP_DISC = (() => {
   const L = /** @type {NonNullable<ReturnType<typeof campLayout>>} */ (campLayout('woods'));
   return { x: L.cx, z: L.cz, r: DISCS.woods.r };
 })();
-const inCamp = (x, z) => Math.hypot(x - CAMP_DISC.x, z - CAMP_DISC.z) < CAMP_DISC.r;
-const inBounds = (x, z) => x >= BOUNDS.minX && x <= BOUNDS.maxX && z >= BOUNDS.minZ && z <= BOUNDS.maxZ;
-function leafFits(x, z) {
+const inCamp = (/** @type {number} */ x, /** @type {number} */ z) => Math.hypot(x - CAMP_DISC.x, z - CAMP_DISC.z) < CAMP_DISC.r;
+const inBounds = (/** @type {number} */ x, /** @type {number} */ z) => x >= BOUNDS.minX && x <= BOUNDS.maxX && z >= BOUNDS.minZ && z <= BOUNDS.maxZ;
+function leafFits(/** @type {number} */ x, /** @type {number} */ z) {
   if (!inBounds(x, z) || inCamp(x, z)) return false;
   if (waterDist(x, z) < 0.6) return false;
   return !WOODS_PATHS.some((s) => segDist(x, z, ...s) < FLOOR_LEAF_PATH);
 }
 // FERN's rules without the trunk, the log and the clearing.
-function besideFits(x, z) {
+function besideFits(/** @type {number} */ x, /** @type {number} */ z) {
   if (!inBounds(x, z) || inCamp(x, z)) return false;
   if (waterDist(x, z) < FERN.water) return false;
   if (DECKS.some((d) => rectDist(d, x, z) < FERN.deck)) return false;
@@ -402,24 +402,24 @@ function besideFits(x, z) {
 }
 // Beside a path (beauty round): just off the track, off the water, the decks,
 // the camp, every find and the spawn.
-function edgeFits(x, z) {
+function edgeFits(/** @type {number} */ x, /** @type {number} */ z) {
   if (!inBounds(x, z) || inCamp(x, z)) return false;
   if (waterDist(x, z) < 1) return false;
   if (DECKS.some((d) => rectDist(d, x, z) < 1.5)) return false;
   if (KEEP_CLEAR.some(([px, pz]) => Math.hypot(x - px, z - pz) < 1.6)) return false;
   return Math.hypot(x - SPAWN.x, z - SPAWN.z) >= 3;
 }
-const floorFits = (x, z, trees) => !inCamp(x, z) && undergrowthFits(x, z, FERN, trees);
-const r3 = (v) => Math.round(v * 1000) / 1000;
+const floorFits = (/** @type {number} */ x, /** @type {number} */ z, /** @type {import('../types/woods.js').TreeSpot[]} */ trees) => !inCamp(x, z) && undergrowthFits(x, z, FERN, trees);
+const r3 = (/** @type {number} */ v) => Math.round(v * 1000) / 1000;
 export function woodsFloor() {
   const rng = mulberry32(seedFromCode('woods-floor'));
   const trees = woodsTreeSpots();
   const leaves = [];
-  const moss = [];
-  const mushrooms = [];
-  const bluebells = [];
-  const foxgloves = [];
-  const around = (t, dMin, dMax) => {
+  const moss = /** @type {import('../types/woods.js').FloorBit[]} */ ([]);
+  const mushrooms = /** @type {import('../types/woods.js').FloorBit[]} */ ([]);
+  const bluebells = /** @type {import('../types/woods.js').FloorBit[]} */ ([]);
+  const foxgloves = /** @type {import('../types/woods.js').FloorBit[]} */ ([]);
+  const around = (/** @type {import('../types/woods.js').TreeSpot} */ t, /** @type {number} */ dMin, /** @type {number} */ dMax) => {
     const a = rng() * Math.PI * 2;
     const d = (dMin + (dMax - dMin) * rng()) * t.scale;
     return { x: r2(t.x + Math.cos(a) * d), z: r2(t.z + Math.sin(a) * d), a: r3(a) };
@@ -466,7 +466,7 @@ export function woodsFloor() {
   const [x1, z1, x2, z2] = fallenLogEnds();
   const ux = (x2 - x1) / FALLEN_LOG.length;
   const uz = (z2 - z1) / FALLEN_LOG.length;
-  const beside = (along, side, out) => {
+  const beside = (/** @type {number} */ along, /** @type {number} */ side, /** @type {number} */ out) => {
     const x = r2(FALLEN_LOG.x + ux * along * FALLEN_LOG.length + uz * side * out);
     const z = r2(FALLEN_LOG.z + uz * along * FALLEN_LOG.length - ux * side * out);
     return { x, z };
@@ -531,8 +531,8 @@ export function woodsFloor() {
 // and to walk onto.
 const REED_STEP = 2.5;
 function reedSpots() {
-  const spots = [];
-  const add = (x, z) => {
+  const spots = /** @type {import('../types/woods.js').Spot[]} */ ([]);
+  const add = (/** @type {number} */ x, /** @type {number} */ z) => {
     if (x < BOUNDS.minX || x > BOUNDS.maxX || z < BOUNDS.minZ || z > BOUNDS.maxZ) return;
     if (b.inWater(WOODS_WATERS.map((w) => ({ ...w, decks: [] })), x, z)) return;
     const nearDeck = [LOG_BRIDGE, STEPPING_STONES].some((d) => x > d.minX - 1.5 && x < d.maxX + 1.5
@@ -579,7 +579,7 @@ function critterSpawns() {
 // A mossy boulder, the first step of each chain: builder.rock's shape and
 // height (its top is just over the 0.72 perch), in a greener stone.
 const MOSSY = 0x7f8a6c;
-function mossyBoulder(x, z) {
+function mossyBoulder(/** @type {number} */ x, /** @type {number} */ z) {
   const m = new THREE.Mesh(new THREE.DodecahedronGeometry(0.5, 0), litMaterial(MOSSY, surfaceProps('cobble')));
   m.position.set(x, 0.3, z);
   return m;
@@ -655,7 +655,7 @@ const woodsTint = once(() => woodsFloorTint(woodsTreeSpots(), CLEARING, { edge: 
 // for bit. Set by build(), which runs before the walk's grass reads it.
 const southTint = once(() => south.southGroundTint(woodsTreeSpots(), CLEARING, woodsTint()));
 let grownTint = /** @type {ReturnType<typeof southTint> | null} */ (null);
-export const woodsGroundTint = (x, z) => (grownTint !== null && z > BOUNDS.maxZ ? grownTint(x, z) : woodsTint()(x, z));
+export const woodsGroundTint = (/** @type {number} */ x, /** @type {number} */ z) => (grownTint !== null && z > BOUNDS.maxZ ? grownTint(x, z) : woodsTint()(x, z));
 
 // Bigger areas (src/grow.js; off by default). With the switch on the Woods
 // gains its south strip (woodssouth.js): the walkable bounds become z
@@ -691,7 +691,7 @@ function grownWoods() {
 // is a function of where it is and how far out past the east bound, which
 // the rectangle does not change), so they stand on the new ring as they did.
 const SQUARE_RING_VERTS = 152 * (12 + 1); // horizonBand's default around x (outSegs + 1): the ring's, first in the merge
-function grownBand(band, G) {
+function grownBand(/** @type {import('three').Object3D} */ band, /** @type {NonNullable<ReturnType<typeof grownWoods>>} */ G) {
   withLocalUuids('woods-grown-band', () => {
     const rectBand = b.horizonBand(G.horizon);
     const sq = band.geometry;
@@ -713,7 +713,7 @@ function grownBand(band, G) {
     rectBand.material.dispose();
     sq.dispose();
     band.geometry = merged;
-    const oldEdge = band.children.find((c) => c.name === 'horizonEdge');
+    const oldEdge = band.children.find((/** @type {import('three').Object3D} */ c) => c.name === 'horizonEdge');
     const newEdge = rectBand.children.find((c) => c.name === 'horizonEdge');
     if (oldEdge) {
       band.remove(oldEdge);
@@ -725,7 +725,7 @@ function grownBand(band, G) {
   return band;
 }
 
-export function build(scene, { water = {}, wind } = /** @type {any} */ ({})) {
+export function build(/** @type {import('three').Scene} */ scene, { water = {}, wind } = /** @type {any} */ ({})) {
   const G = growOn() ? grownWoods() : null;
   grownTint = G ? southTint() : null;
   b.applySky(scene, 0xa8d8c0, 0xd0ead8);
@@ -747,8 +747,8 @@ export function build(scene, { water = {}, wind } = /** @type {any} */ ({})) {
   const band = b.horizonBand(WOODS_HORIZON);
   scene.add(G ? grownBand(band, G) : band);
 
-  const colliders = [];
-  const addC = (x, z, r) => colliders.push({ x, z, r });
+  const colliders = /** @type {import('../types/woods.js').Collider[]} */ ([]);
+  const addC = (/** @type {number} */ x, /** @type {number} */ z, /** @type {number} */ r) => colliders.push({ x, z, r });
   const perches = [];
 
   // --- the water --------------------------------------------------------------
@@ -799,7 +799,7 @@ export function build(scene, { water = {}, wind } = /** @type {any} */ ({})) {
   const beauty = woodsBeauty({
     trees: beautyTrees,
     ok: leafFits,
-    okTall: (x, z) => floorFits(x, z, beautyTrees),
+    okTall: (/** @type {number} */ x, /** @type {number} */ z) => floorFits(x, z, beautyTrees),
     okEdge: edgeFits,
     paths: WOODS_PATHS,
   });
@@ -891,7 +891,7 @@ export function build(scene, { water = {}, wind } = /** @type {any} */ ({})) {
   // The clan's den and the leader's rock, in the camp disc (camp.js). Every
   // device draws it, Legacy too, whatever the picks.
   addCamp(scene, { colliders }, 'woods');
-
+  addFireflies(scene, { colliders, paths: WOODS_PATHS, clearing: CLEARING, waters: WOODS_WATERS, quality: water.quality, reducedMotion: water.reducedMotion }); // dusk fireflies: one Points, 0 triangles (woodsfireflies.js)
   // --- the south strip (bigger areas) -----------------------------------------------
   // After everything of the core, so the core's objects, colliders and
   // perches keep their order; wholly under local uuids, so the build's

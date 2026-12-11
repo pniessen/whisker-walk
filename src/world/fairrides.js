@@ -1,4 +1,4 @@
-import * as THREE from 'three';
+/** @import { V3, Track, TrackPoint, StationRect, LoftKeys } from '../types/fairrides.js' */ import * as THREE from 'three';
 import { box, cyl, ball, sheet, stripes, stripedSlab, sweep, placed, bulb, meshOf, canvasOf, glowMesh, recentre, chaseOf, BULB_COLORS, GLOW_LOOK } from './fairkit.js';
 import { loft, at, mix } from '../farmshapes.js';
 
@@ -33,7 +33,7 @@ const PAINT = Object.freeze({
 });
 export const RIDE_PAINT = PAINT;
 
-const ring = (n, fn, from = 0) => { for (let i = 0; i < n; i++) fn(from + (i / n) * Math.PI * 2, i); };
+const ring = (/** @type {number} */ n, /** @type {(a: number, i: number) => void} */ fn, from = 0) => { for (let i = 0; i < n; i++) fn(from + (i / n) * Math.PI * 2, i); };
 
 // ---- 1. the merry-go-round -----------------------------------------------------------
 // The centrepiece. Twelve horses: eight on the outer ring, four on the inner.
@@ -56,16 +56,16 @@ const TACK = Object.freeze([PAINT.red, PAINT.sky, PAINT.green, PAINT.purple, PAI
 // carousel horse's saddle cloth and bridle are painted, not smeared from one
 // corner's colour to the next. `open` leaves off an end that is buried in
 // another part ('start', 'end' or 'both'); `x` sets the piece off to one side.
-function carve(P, keys, { around = 8, along = keys.length, level = false, tipStart = 0, tipEnd = 0, open = '', paint = 0xffffff, x = 0 } = /** @type {any} */ ({})) {
+function carve(/** @type {THREE.BufferGeometry[]} */ P, /** @type {LoftKeys} */ keys, { around = 8, along = keys.length, level = false, tipStart = 0, tipEnd = 0, open = '', paint = 0xffffff, x = 0 } = /** @type {any} */ ({})) {
   const g = loft(keys, { around, along, level, tipStart, tipEnd });
   const idx = /** @type {THREE.BufferAttribute} */ (g.getIndex()).array;
   const pos = g.getAttribute('position').array;
   const nor = g.getAttribute('normal').array;
-  const P3 = [];
-  const N3 = [];
-  const C3 = [];
+  const P3 = /** @type {number[]} */ ([]);
+  const N3 = /** @type {number[]} */ ([]);
+  const C3 = /** @type {number[]} */ ([]);
   const c = new THREE.Color();
-  const face = (from, count, u, v) => {
+  const face = (/** @type {number} */ from, /** @type {number} */ count, /** @type {number} */ u, /** @type {number} */ v) => {
     let cx = 0, cy = 0, cz = 0;
     for (let k = from; k < from + count; k++) { cx += pos[idx[k] * 3]; cy += pos[idx[k] * 3 + 1]; cz += pos[idx[k] * 3 + 2]; }
     c.set(typeof paint === 'function' ? paint(cx / count, cy / count, cz / count, u, v) : paint);
@@ -94,7 +94,7 @@ function carve(P, keys, { around = 8, along = keys.length, level = false, tipSta
 // A flat painted shape lying on a surface: `n` corners round `at`, `rx` along
 // `ax` and `ry` along `ay` (unit vectors in its plane), facing out along their
 // cross product. A painted eye, a spot on a cup.
-function decal(P, at, ax, ay, rx, ry, hex, n = 6, turn = 0) {
+function decal(/** @type {THREE.BufferGeometry[]} */ P, /** @type {V3} */ at, /** @type {V3} */ ax, /** @type {V3} */ ay, /** @type {number} */ rx, /** @type {number} */ ry, /** @type {number} */ hex, n = 6, turn = 0) {
   const pts = [];
   for (let k = 0; k < n; k++) {
     const t = turn + (k / n) * Math.PI * 2;
@@ -109,7 +109,7 @@ function decal(P, at, ax, ay, rx, ry, hex, n = 6, turn = 0) {
 // `sides` facets (a cyl or lathe from this file, facet 0 starting at +z and
 // running towards +x) between radius r0 at y0 and r1 at y1, its middle at
 // height y, flat on the facet so it never floats off it.
-function spot(P, sides, k, [r0, y0], [r1, y1], y, rx, ry, hex, { n = 8, at: [ox, oy, oz] = [0, 0, 0] } = /** @type {any} */ ({})) {
+function spot(/** @type {THREE.BufferGeometry[]} */ P, /** @type {number} */ sides, /** @type {number} */ k, /** @type {[number, number]} */ [r0, y0], /** @type {[number, number]} */ [r1, y1], /** @type {number} */ y, /** @type {number} */ rx, /** @type {number} */ ry, /** @type {number} */ hex, { n = 8, at: [ox, oy, oz] = [0, 0, 0] } = /** @type {any} */ ({})) {
   const th = ((k + 0.5) / sides) * Math.PI * 2;
   const cosH = Math.cos(Math.PI / sides);
   const sx = Math.sin(th), sz = Math.cos(th);
@@ -126,10 +126,10 @@ function spot(P, sides, k, [r0, y0], [r1, y1], y, rx, ry, hex, { n = 8, at: [ox,
 // listed in `drop` ('+x', '-x', '+y', '-y', '+z', '-z', in its own frame):
 // for ends buried in the next piece and undersides nobody sees.
 const BOX_FACES = ['+x', '-x', '+y', '-y', '+z', '-z'];
-function bar(P, drop, ...args) {
+function bar(/** @type {THREE.BufferGeometry[]} */ P, /** @type {string[]} */ drop, /** @type {[number, number, number, number, number, number, number, Record<string, number | boolean>?]} */ ...args) {
   const g = box(P, ...args);
   P.pop();
-  const keep = [];
+  const keep = /** @type {number[]} */ ([]);
   BOX_FACES.forEach((f, k) => { if (!drop.includes(f)) keep.push(k); });
   const out = new THREE.BufferGeometry();
   for (const name of ['position', 'normal', 'color']) {
@@ -146,7 +146,7 @@ function bar(P, drop, ...args) {
 // A turned shape: `profile` [[radius, y], ...] bottom to top, turned round
 // the y axis in `sides` steps and set at (x, y, z). `inside` turns it inside
 // out (the inside of a tub). Smooth-shaded, one colour.
-function lathe(P, profile, sides, hex, x, y, z, /** @type {{ inside?: boolean, shade?: number }} */ { inside = false, shade = 1 } = {}) {
+function lathe(/** @type {THREE.BufferGeometry[]} */ P, /** @type {number[][]} */ profile, /** @type {number} */ sides, /** @type {number} */ hex, /** @type {number} */ x, /** @type {number} */ y, /** @type {number} */ z, /** @type {{ inside?: boolean, shade?: number }} */ { inside = false, shade = 1 } = {}) {
   let g = /** @type {any} */ (new THREE.LatheGeometry(profile.map(([r, h]) => new THREE.Vector2(r, h)), sides));
   const nonIndexed = g.toNonIndexed();
   g.dispose();
@@ -188,13 +188,13 @@ function lathe(P, profile, sides, hex, x, y, z, /** @type {{ inside?: boolean, s
 }
 
 // A pointed cone from `base` to `tip`, `n` faces and no base: an ear.
-function spike(P, base, tip, r, n, hex) {
+function spike(/** @type {THREE.BufferGeometry[]} */ P, /** @type {V3} */ base, /** @type {V3} */ tip, /** @type {number} */ r, /** @type {number} */ n, /** @type {number} */ hex) {
   const ax = new THREE.Vector3(tip[0] - base[0], tip[1] - base[1], tip[2] - base[2]).normalize();
   const u = new THREE.Vector3(1, 0, 0).cross(ax);
   if (u.lengthSq() < 1e-6) u.set(0, 0, 1).cross(ax);
   u.normalize();
   const w = new THREE.Vector3().crossVectors(ax, u);
-  const ringAt = (k) => {
+  const ringAt = (/** @type {number} */ k) => {
     const t = (k / n) * Math.PI * 2;
     return [base[0] + (u.x * Math.cos(t) + w.x * Math.sin(t)) * r, base[1] + (u.y * Math.cos(t) + w.y * Math.sin(t)) * r, base[2] + (u.z * Math.cos(t) + w.z * Math.sin(t)) * r];
   };
@@ -211,8 +211,8 @@ function spike(P, base, tip, r, n, hex) {
 // saddle at (0, MGR.seatY, 0) is the seat.
 const HOOF = 0x3a3440;
 const SADDLE = Object.freeze([PAINT.red, PAINT.blue, PAINT.purple, PAINT.green, PAINT.red, PAINT.blue, PAINT.purple, PAINT.orange]);
-function horse(i, poleTop) {
-  const P = [];
+function horse(/** @type {number} */ i, /** @type {number} */ poleTop) {
+  const P = /** @type {THREE.BufferGeometry[]} */ ([]);
   const coat = COATS[i % COATS.length];
   const tack = TACK[i % TACK.length];
   const saddle = SADDLE[i % SADDLE.length] === tack ? PAINT.gold : SADDLE[i % SADDLE.length];
@@ -234,7 +234,7 @@ function horse(i, poleTop) {
     at(0.56, 0.92, 0.62, 0.14),                             // the chest
   ], {
     around: 10, level: true, tipStart: 0.04, tipEnd: 0.05,
-    paint: (x, y, z, u, v) => {
+    paint: (/** @type {number} */ x, /** @type {number} */ y, /** @type {number} */ z, /** @type {number} */ u, /** @type {number} */ v) => {
       const onBack = v > 0.24 && v < 0.76;
       if (!onBack) return coat;
       if (z > CLOTH[0] - 0.05 && z < CLOTH[0] + 0.01) return PAINT.gold;
@@ -248,7 +248,7 @@ function horse(i, poleTop) {
     at(-0.14, 1.025, 0.86, 0.19, { nt: 3 }),
     at(0.08, 1.0, 0.86, 0.2, { nt: 3.2 }),
     at(0.22, 1.06, 0.88, 0.09, { nt: 2.6 }),
-  ], { around: 6, level: true, tipStart: 0.015, tipEnd: 0.015, paint: (x, y, z, u, v) => (u < 0.2 || u > 0.8 ? PAINT.gold : saddle) });
+  ], { around: 6, level: true, tipStart: 0.015, tipEnd: 0.015, paint: (/** @type {number} */ x, /** @type {number} */ y, /** @type {number} */ z, /** @type {number} */ u, /** @type {number} */ v) => (u < 0.2 || u > 0.8 ? PAINT.gold : saddle) });
 
   // the neck, arched, from deep in the chest up to the head; its first band is
   // the breast collar
@@ -257,7 +257,7 @@ function horse(i, poleTop) {
     { y: 0.98, z: 0.56, w: 0.135, up: 0.17, down: 0.17, nb: 1.8 },
     { y: 1.13, z: 0.68, w: 0.115, up: 0.14, down: 0.12, nb: 1.8 },
     { y: 1.26, z: 0.76, w: 0.1, up: 0.11, down: 0.1 },
-  ], { around: 8, open: 'both', paint: (x, y, z, u) => (u < 0.34 ? tack : coat) });
+  ], { around: 8, open: 'both', paint: (/** @type {number} */ x, /** @type {number} */ y, /** @type {number} */ z, /** @type {number} */ u) => (u < 0.34 ? tack : coat) });
   // the head, held high and tucked: the poll, the broad cheek with the eye,
   // the long face, a noseband, the muzzle
   const H = [
@@ -267,7 +267,7 @@ function horse(i, poleTop) {
     { y: 1.1, z: 1.035, w: 0.078, up: 0.064, down: 0.08 },
     { y: 1.05, z: 1.08, w: 0.08, up: 0.07, down: 0.075 },
   ];
-  carve(P, H, { around: 8, open: 'start', tipEnd: 0.03, paint: (x, y, z, u) => (u > 0.5 && u < 0.75 ? tack : coat) });
+  carve(P, H, { around: 8, open: 'start', tipEnd: 0.03, paint: (/** @type {number} */ x, /** @type {number} */ y, /** @type {number} */ z, /** @type {number} */ u) => (u > 0.5 && u < 0.75 ? tack : coat) });
   // ears, pricked forward
   for (const s of [-1, 1]) spike(P, [s * 0.05, 1.42, 0.72], [s * 0.07, 1.51, 0.765], 0.035, 4, coat);
   // the painted eye: a white almond with a dark iris, on each cheek
@@ -290,18 +290,18 @@ function horse(i, poleTop) {
     { y: 1.29, z: 0.63, w: 0.07, up: 0.085, down: 0.04 },
     { y: 1.14, z: 0.52, w: 0.075, up: 0.09, down: 0.04 },
     { y: 0.98, z: 0.37, w: 0.05, up: 0.06, down: 0.03 },
-  ], { around: 4, x: 0.04, tipStart: 0.03, tipEnd: 0.04, paint: (x, y, z, u, v) => ((Math.floor(u * 3) + Math.floor(v * 4)) % 2 ? mane : maneDark) });
+  ], { around: 4, x: 0.04, tipStart: 0.03, tipEnd: 0.04, paint: (/** @type {number} */ x, /** @type {number} */ y, /** @type {number} */ z, /** @type {number} */ u, /** @type {number} */ v) => ((Math.floor(u * 3) + Math.floor(v * 4)) % 2 ? mane : maneDark) });
   // the tail, flowing back and down
   carve(P, [
     { y: 0.84, z: -0.56, w: 0.05, up: 0.05, down: 0.05 },
     { y: 0.76, z: -0.74, w: 0.065, up: 0.075, down: 0.06 },
     { y: 0.58, z: -0.84, w: 0.06, up: 0.07, down: 0.05 },
     { y: 0.38, z: -0.8, w: 0.03, up: 0.04, down: 0.03 },
-  ], { around: 5, open: 'start', tipEnd: 0.06, paint: (x, y, z, u) => (u > 0.4 && u < 0.7 ? maneDark : mane) });
+  ], { around: 5, open: 'start', tipEnd: 0.06, paint: (/** @type {number} */ x, /** @type {number} */ y, /** @type {number} */ z, /** @type {number} */ u) => (u > 0.4 && u < 0.7 ? maneDark : mane) });
 
   // legs: the forelegs folded at the knee, one higher than the other; the
   // hind legs stretched out behind. Each a tapering skin down to a dark hoof.
-  const leg = (sx, keys) => carve(P, keys, { around: 5, open: 'start', x: sx, tipEnd: 0.02, paint: (x, y, z, u) => (u > 0.67 ? HOOF : coat) });
+  const leg = (/** @type {number} */ sx, /** @type {LoftKeys} */ keys) => carve(P, keys, { around: 5, open: 'start', x: sx, tipEnd: 0.02, paint: (/** @type {number} */ x, /** @type {number} */ y, /** @type {number} */ z, /** @type {number} */ u) => (u > 0.67 ? HOOF : coat) });
   for (const s of [-1, 1]) {
     const hi = s === flip;
     leg(s * 0.1, hi ? [
@@ -327,14 +327,14 @@ function horse(i, poleTop) {
   return meshOf(P, 'mgrHorseBody', { roughness: 0.7 });
 }
 
-export function merryGoRound(x, z, glow) {
+export function merryGoRound(/** @type {number} */ x, /** @type {number} */ z, /** @type {THREE.Material} */ glow) {
   const g = new THREE.Group();
   g.name = 'merryGoRound';
   g.userData.noMerge = true;
   g.position.set(x, 0, z);
 
   // the part that stays put: a low painted plinth
-  const B = [];
+  const B = /** @type {THREE.BufferGeometry[]} */ ([]);
   stripes(B, MGR.baseR, 0, MGR.baseR - 0.06, 0.22, [PAINT.red, PAINT.cream], 0, 0, 0, { sides: 32 });
   lathe(B, [[MGR.baseR - 0.06, 0.2], [MGR.baseR - 0.06, 0.22], [0, 0.22]], 32, PAINT.gold, 0, 0, 0); // (no underside: it lies on the plinth)
   g.add(meshOf(B, 'mgrBase', { roughness: 0.7 }));
@@ -343,7 +343,7 @@ export function merryGoRound(x, z, glow) {
   turn.name = 'mgrTurn';
   g.add(turn);
 
-  const P = [];
+  const P = /** @type {THREE.BufferGeometry[]} */ ([]);
   // the deck: boards, with a painted ring
   lathe(P, [[MGR.r, 0.22], [MGR.r, MGR.deckY], [0, MGR.deckY]], 32, PAINT.wood, 0, 0, 0);
   stripes(P, MGR.r - 0.05, MGR.deckY + 0.004, MGR.r - 0.5, MGR.deckY + 0.004, [PAINT.red, PAINT.gold], 0, 0, 0, { sides: 32 });
@@ -357,22 +357,22 @@ export function merryGoRound(x, z, glow) {
   // and the rounding board's painted ovals are on the bulbs' material (L):
   // at dusk they shine softly in their own colours, as a lit carousel's
   // mirrors and panels do (fairkit.js GLOW_LOOK.pane), and by day they are paint.
-  const L = [];
-  const out = (a, r, y) => [Math.cos(a) * r, y, Math.sin(a) * r];
-  const along = (a) => [Math.sin(a), 0, -Math.cos(a)]; // across a panel facing out at angle a
-  ring(12, (a) => {
+  const L = /** @type {THREE.BufferGeometry[]} */ ([]);
+  const out = (/** @type {number} */ a, /** @type {number} */ r, /** @type {number} */ y) => [Math.cos(a) * r, y, Math.sin(a) * r];
+  const along = (/** @type {number} */ a) => [Math.sin(a), 0, -Math.cos(a)]; // across a panel facing out at angle a
+  ring(12, (/** @type {number} */ a) => {
     const r = MGR.drumR * Math.cos(Math.PI / 12);
     decal(P, out(a, r + 0.004, 1.6), along(a), [0, 1, 0], 0.17, 0.3, PAINT.gold, 8);
     decal(L, out(a, r + 0.008, 1.6), along(a), [0, 1, 0], 0.125, 0.25, 0xbfe6f4, 8);
   }, Math.PI / 12);
   // the canopy's ribs, seen from under it
-  ring(16, (a, i) => {
+  ring(16, (/** @type {number} */ a, /** @type {number} */ i) => {
     box(P, MGR.canopyR - MGR.drumR, 0.08, 0.1, Math.cos(a) * (MGR.canopyR + MGR.drumR) / 2, MGR.canopyY - 0.08, Math.sin(a) * (MGR.canopyR + MGR.drumR) / 2, i % 2 ? PAINT.gold : PAINT.cream, { c: true, yaw: -a });
   });
   // The rounding board round the canopy's edge: sixteen cream panels between
   // gold pilasters, each panel with a painted oval in a gold frame, and its
   // plain back seen from under the canopy.
-  const board = [];
+  const board = /** @type {THREE.BufferGeometry[]} */ ([]);
   const BOARD = 48;
   stripes(board, MGR.canopyR + 0.02, MGR.canopyY - 0.42, MGR.canopyR + 0.02, MGR.canopyY + 0.02, [PAINT.cream, PAINT.cream, PAINT.gold], 0, 0, 0, { sides: BOARD });
   P.push(board[0], flipped(board[0]));
@@ -383,9 +383,9 @@ export function merryGoRound(x, z, glow) {
     decal(L, out(a, MGR.canopyR + 0.03, MGR.canopyY - 0.2), along(a), [0, 1, 0], 0.19, 0.11, OVALS[j % OVALS.length], 8);
   }
   // sleeves where the poles come up through the deck
-  const places = [];
-  ring(MGR.outer, (a, i) => places.push({ a, r: MGR.outerR, i }));
-  ring(MGR.inner, (a, i) => places.push({ a, r: MGR.innerR, i: MGR.outer + i }), Math.PI / 4);
+  const places = /** @type {{ a: number, r: number, i: number }[]} */ ([]);
+  ring(MGR.outer, (/** @type {number} */ a, /** @type {number} */ i) => places.push({ a, r: MGR.outerR, i }));
+  ring(MGR.inner, (/** @type {number} */ a, /** @type {number} */ i) => places.push({ a, r: MGR.innerR, i: MGR.outer + i }), Math.PI / 4);
   for (const h of places) lathe(P, [[0.07, 0], [0.06, 0.42], [0, 0.42]], 6, PAINT.red, Math.cos(h.a) * h.r + 0.14 * -Math.sin(h.a), MGR.deckY, Math.sin(h.a) * h.r + 0.14 * Math.cos(h.a));
   // the finial: a turned gold onion dome and a pennant pole
   lathe(P, [[0, -0.04], [0.2, 0.02], [0.27, 0.16], [0.17, 0.34], [0.06, 0.48], [0, 0.56]], 10, PAINT.gold, 0, MGR.apexY - 0.06, 0);
@@ -394,18 +394,18 @@ export function merryGoRound(x, z, glow) {
   turn.add(meshOf(P, 'mgrDeck', { roughness: 0.6 }));
 
   // the canopy: striped canvas, scalloped at the rim
-  const C = [];
+  const C = /** @type {THREE.BufferGeometry[]} */ ([]);
   stripes(C, MGR.canopyR, MGR.canopyY, 0, MGR.apexY, [PAINT.red, PAINT.cream], 0, 0, 0, { sides: 16 });
   stripes(C, MGR.canopyR + 0.03, MGR.canopyY - 0.42, MGR.canopyR + 0.03, MGR.canopyY - 0.42, [PAINT.cream, PAINT.red], 0, 0, 0, { sides: 32, scallop: 0.26 });
   turn.add(canvasOf(C, 'mgrCanopy'));
 
   // a row of bulbs along the top of the rounding board, and one on each pilaster
-  ring(32, (a, i) => bulb(L, Math.cos(a) * (MGR.canopyR + 0.09), MGR.canopyY - 0.03, Math.sin(a) * (MGR.canopyR + 0.09), BULB_COLORS[i % 2]));
+  ring(32, (/** @type {number} */ a, /** @type {number} */ i) => bulb(L, Math.cos(a) * (MGR.canopyR + 0.09), MGR.canopyY - 0.03, Math.sin(a) * (MGR.canopyR + 0.09), BULB_COLORS[i % 2]));
   for (let j = 0; j < 16; j++) {
     const a = ((3 * j + 2.5) / 48) * Math.PI * 2;
     bulb(L, Math.cos(a) * (MGR.canopyR + 0.09), MGR.canopyY - 0.2, Math.sin(a) * (MGR.canopyR + 0.09), BULB_COLORS[(j % 3) + 1]);
   }
-  ring(12, (a, i) => bulb(L, Math.cos(a) * (MGR.drumR + 0.2), 2.66, Math.sin(a) * (MGR.drumR + 0.2), BULB_COLORS[i % BULB_COLORS.length]));
+  ring(12, (/** @type {number} */ a, /** @type {number} */ i) => bulb(L, Math.cos(a) * (MGR.drumR + 0.2), 2.66, Math.sin(a) * (MGR.drumR + 0.2), BULB_COLORS[i % BULB_COLORS.length]));
   // (by day its bulbs and mirrors take the canopy's shade like the paint round
   // them; a shadow never dims the dusk glow, which is emissive)
   const lit = glowMesh(L, 'mgrBulbs', glow);
@@ -433,13 +433,13 @@ export function merryGoRound(x, z, glow) {
 // The music box behind the merry-go-round: a little painted organ. Its drum
 // (musicBoxDrum, pivot on its own axle along x) is what turns.
 export const MUSIC_BOX = Object.freeze({ w: 1.5, h: 1.0, d: 0.8, drumY: 0.78 });
-export function musicBox(x, z, yaw = 0) {
+export function musicBox(/** @type {number} */ x, /** @type {number} */ z, yaw = 0) {
   const g = new THREE.Group();
   g.name = 'musicBox';
   g.userData.noMerge = true;
   g.position.set(x, 0, z);
   g.rotation.y = yaw;
-  const P = [];
+  const P = /** @type {THREE.BufferGeometry[]} */ ([]);
   const { w, h, d } = MUSIC_BOX;
   for (const sx of [-1, 1]) for (const sz of [-1, 1]) cyl(P, 0.16, 0.16, 0.08, sx * 0.55, 0.16, sz * 0.36, PAINT.gold, { c: true, roll: Math.PI / 2, sides: 10 });
   box(P, w, h - 0.2, d, 0, 0.2, 0, PAINT.red);
@@ -451,7 +451,7 @@ export function musicBox(x, z, yaw = 0) {
   box(P, 0.24, 0.05, 0.05, w / 2 + 0.12, 0.72, 0, PAINT.dark, { c: true });
   box(P, 0.05, 0.22, 0.05, w / 2 + 0.24, 0.62, 0, PAINT.dark, { c: true });
   g.add(meshOf(P, 'musicBoxBody', { roughness: 0.55 }));
-  const D = [];
+  const D = /** @type {THREE.BufferGeometry[]} */ ([]);
   cyl(D, 0.15, 0.15, 0.9, 0, 0, 0, PAINT.gold, { c: true, roll: Math.PI / 2, sides: 10 });
   for (let i = 0; i < 9; i++) {
     const a = i * 2.39;
@@ -477,8 +477,8 @@ export const FERRIS = Object.freeze({
 });
 const GONDOLA_COLORS = Object.freeze([PAINT.red, PAINT.yellow, PAINT.sky, PAINT.green, PAINT.orange, PAINT.purple, PAINT.pink, PAINT.mint]);
 
-function gondola(i) {
-  const P = [];
+function gondola(/** @type {number} */ i) {
+  const P = /** @type {THREE.BufferGeometry[]} */ ([]);
   const c = GONDOLA_COLORS[i % GONDOLA_COLORS.length];
   const floor = -FERRIS.seatDrop;
   // the tub: round-bellied and open above so the cat is seen, with a gold lip
@@ -489,7 +489,7 @@ function gondola(i) {
   // the hangers, from the tub's lip up to the bar
   for (const s of [-1, 1]) box(P, 0.05, FERRIS.seatDrop - 0.38, 0.05, 0, floor + 0.38, s * 0.6, PAINT.cream);
   // a little striped canopy with a scalloped edge, seen from inside too
-  const roof = [];
+  const roof = /** @type {THREE.BufferGeometry[]} */ ([]);
   stripes(roof, 0.82, -0.44, 0, -0.14, [c, PAINT.cream], 0, 0, 0, { sides: 10, scallop: 0.1 });
   const top = roof[0];
   P.push(top, flipped(top));
@@ -498,7 +498,7 @@ function gondola(i) {
 }
 
 // The same faces seen from the other side (a canopy's underside).
-function flipped(g) {
+function flipped(/** @type {THREE.BufferGeometry} */ g) {
   const pos = g.getAttribute('position').array.slice();
   const nor = g.getAttribute('normal').array.slice();
   const col = g.getAttribute('color').array.slice();
@@ -513,7 +513,7 @@ function flipped(g) {
   return out;
 }
 
-export function ferrisWheel(x, z, glow, yaw = 0) {
+export function ferrisWheel(/** @type {number} */ x, /** @type {number} */ z, /** @type {THREE.Material} */ glow, yaw = 0) {
   const g = new THREE.Group();
   g.name = 'ferrisWheel';
   g.userData.noMerge = true;
@@ -522,7 +522,7 @@ export function ferrisWheel(x, z, glow, yaw = 0) {
   const { hubY, R, half, frameZ, legX } = FERRIS;
 
   // the frame that stays put
-  const F = [];
+  const F = /** @type {THREE.BufferGeometry[]} */ ([]);
   const legLen = Math.hypot(legX, hubY);
   const legAng = Math.atan2(hubY, legX);
   for (const sz of [-1, 1]) {
@@ -568,20 +568,20 @@ export function ferrisWheel(x, z, glow, yaw = 0) {
   turn.name = 'ferrisTurn';
   turn.position.set(0, hubY, 0);
   g.add(turn);
-  const W = [];
+  const W = /** @type {THREE.BufferGeometry[]} */ ([]);
   const SEG = 24;
   const chord = 2 * R * Math.sin(Math.PI / SEG) + 0.05;
   for (const sz of [-1, 1]) {
-    ring(SEG, (a) => {
+    ring(SEG, (/** @type {number} */ a) => {
       bar(W, ['+y', '-y'], 0.2, chord, 0.14, Math.cos(a) * R * Math.cos(Math.PI / SEG), Math.sin(a) * R * Math.cos(Math.PI / SEG), sz * half, PAINT.blue, { c: true, roll: a });
     }, Math.PI / SEG);
     // (the rim's segments overlap end to end, and the spokes' ends are
     // buried in the hub and the rim, so none of those ends is drawn)
-    ring(16, (a, i) => {
+    ring(16, (/** @type {number} */ a, /** @type {number} */ i) => {
       bar(W, ['+x', '-x'], R - 0.3, 0.09, 0.07, Math.cos(a) * (R + 0.3) / 2, Math.sin(a) * (R + 0.3) / 2, sz * (half - 0.04), i % 2 ? PAINT.yellow : PAINT.red, { c: true, roll: a });
     });
     // an inner ring, so the wheel reads as a wheel and not a star
-    ring(16, (a) => {
+    ring(16, (/** @type {number} */ a) => {
       const r2 = R * 0.52;
       bar(W, ['+y', '-y'], 0.1, 2 * r2 * Math.sin(Math.PI / 16) + 0.03, 0.07, Math.cos(a) * r2 * Math.cos(Math.PI / 16), Math.sin(a) * r2 * Math.cos(Math.PI / 16), sz * (half - 0.04), PAINT.red, { c: true, roll: a });
     }, Math.PI / 16);
@@ -592,23 +592,23 @@ export function ferrisWheel(x, z, glow, yaw = 0) {
   // yellow rays between the spokes, a gold ring under them
   for (const sz of [-1, 1]) {
     const z = sz * (half + 0.17);
-    ring(16, (a, i) => {
+    ring(16, (/** @type {number} */ a, /** @type {number} */ i) => {
       const da = Math.PI / 16;
       sheet(W, [[Math.cos(a - da) * 0.6, Math.sin(a - da) * 0.6, z], [Math.cos(a + da) * 0.6, Math.sin(a + da) * 0.6, z],
         [Math.cos(a) * 1.55, Math.sin(a) * 1.55, z]], i % 2 ? PAINT.yellow : PAINT.red, { both: true });
     }, Math.PI / 16);
     cyl(W, 0.72, 0.72, 0.04, 0, 0, sz * (half + 0.17), PAINT.gold, { c: true, pitch: Math.PI / 2, sides: 14 });
   }
-  ring(FERRIS.gondolas, (a) => box(W, 0.07, 0.07, half * 2 + 0.1, Math.cos(a) * R, Math.sin(a) * R, 0, PAINT.steel, { c: true }), -Math.PI / 2);
+  ring(FERRIS.gondolas, (/** @type {number} */ a) => box(W, 0.07, 0.07, half * 2 + 0.1, Math.cos(a) * R, Math.sin(a) * R, 0, PAINT.steel, { c: true }), -Math.PI / 2);
   turn.add(meshOf(W, 'ferrisRim', { roughness: 0.5 }));
 
-  const L = [];
-  ring(40, (a, i) => bulb(L, Math.cos(a) * (R + 0.02), Math.sin(a) * (R + 0.02), half + 0.1, BULB_COLORS[i % 2], 0.085));
-  ring(16, (a, i) => { for (const k of [0.3, 0.52, 0.76]) bulb(L, Math.cos(a) * R * k, Math.sin(a) * R * k, half + 0.03, BULB_COLORS[(i + 2) % BULB_COLORS.length], 0.07); });
+  const L = /** @type {THREE.BufferGeometry[]} */ ([]);
+  ring(40, (/** @type {number} */ a, /** @type {number} */ i) => bulb(L, Math.cos(a) * (R + 0.02), Math.sin(a) * (R + 0.02), half + 0.1, BULB_COLORS[i % 2], 0.085));
+  ring(16, (/** @type {number} */ a, /** @type {number} */ i) => { for (const k of [0.3, 0.52, 0.76]) bulb(L, Math.cos(a) * R * k, Math.sin(a) * R * k, half + 0.03, BULB_COLORS[(i + 2) % BULB_COLORS.length], 0.07); });
   turn.add(glowMesh(L, 'ferrisBulbs', glow));
 
-  const gondolas = [];
-  ring(FERRIS.gondolas, (a, i) => {
+  const gondolas = /** @type {THREE.Group[]} */ ([]);
+  ring(FERRIS.gondolas, (/** @type {number} */ a, /** @type {number} */ i) => {
     const gg = new THREE.Group();
     gg.name = 'gondola' + i;
     gg.position.set(Math.cos(a) * R, Math.sin(a) * R, 0);
@@ -627,8 +627,8 @@ export function ferrisWheel(x, z, glow, yaw = 0) {
 export const TEACUPS = Object.freeze({ baseR: 4.95, r: 4.6, deckY: 0.26, cups: 6, cupR: 3.05, seatY: 0.4, cupTop: 0.92 });
 const CUP_COLORS = Object.freeze([PAINT.pink, PAINT.mint, PAINT.yellow, PAINT.sky, PAINT.lilac, PAINT.peach]);
 
-function teacup(i) {
-  const P = [];
+function teacup(/** @type {number} */ i) {
+  const P = /** @type {THREE.BufferGeometry[]} */ ([]);
   const c = CUP_COLORS[i % CUP_COLORS.length];
   // the saucer: a white rim, its top painted the cup's colour (the cup hides the middle)
   lathe(P, [[1.0, 0], [1.12, 0.07]], 16, PAINT.white, 0, 0, 0);
@@ -650,7 +650,7 @@ function teacup(i) {
   return meshOf(P, 'teacupBody', { roughness: 0.72 });
 }
 
-export function teacups(x, z, glow, yaw = 0) {
+export function teacups(/** @type {number} */ x, /** @type {number} */ z, /** @type {THREE.Material} */ glow, yaw = 0) {
   const g = new THREE.Group();
   g.name = 'teacups';
   g.userData.noMerge = true;
@@ -658,7 +658,7 @@ export function teacups(x, z, glow, yaw = 0) {
   g.rotation.y = yaw;
   const { baseR, r, deckY } = TEACUPS;
   // the kerb and a low rail round it, open at the front (+z)
-  const B = [];
+  const B = /** @type {THREE.BufferGeometry[]} */ ([]);
   // (beauty pass: narrow kerb stripes and a blue top, not wide blue slabs under a white ring)
   stripes(B, baseR, 0, baseR - 0.05, 0.16, [PAINT.sky, PAINT.cream], 0, 0, 0, { sides: 64 });
   stripes(B, baseR - 0.05, 0.16, r - 0.02, 0.16, [PAINT.sky], 0, 0, 0, { sides: 64 }); // as many sides as the kerb: no slivers between them
@@ -680,7 +680,7 @@ export function teacups(x, z, glow, yaw = 0) {
   const turn = new THREE.Group();
   turn.name = 'teacupsTurn';
   g.add(turn);
-  const P = [];
+  const P = /** @type {THREE.BufferGeometry[]} */ ([]);
   lathe(P, [[r, deckY], [0, deckY]], 32, PAINT.cream, 0, 0, 0);
   // its skirt, panelled pink and cream like a china saucer's rim, under a gold edge
   stripes(P, r, 0.12, r, deckY - 0.035, [PAINT.pink, PAINT.cream], 0, 0, 0, { sides: 32 });
@@ -703,7 +703,7 @@ export function teacups(x, z, glow, yaw = 0) {
     { y: 1.12, z: 1.2, r: 0.12 },
     { y: 1.4, z: 1.44, r: 0.09 },
     { y: 1.6, z: 1.62, r: 0.1 },
-  ].map((k) => ({ ...k, y: k.y + deckY })), { around: 6, open: 'start', paint: (x, y, z, u) => (u > 0.75 ? PAINT.sky : PAINT.white) });
+  ].map((k) => ({ ...k, y: k.y + deckY })), { around: 6, open: 'start', paint: (/** @type {number} */ x, /** @type {number} */ y, /** @type {number} */ z, /** @type {number} */ u) => (u > 0.75 ? PAINT.sky : PAINT.white) });
   carve(P, [
     { y: 1.38, z: -0.86, w: 0.07, r: 0.06 },
     { y: 1.44, z: -1.16, w: 0.07, r: 0.06 },
@@ -712,13 +712,13 @@ export function teacups(x, z, glow, yaw = 0) {
     { y: 0.72, z: -0.98, w: 0.07, r: 0.06 },
   ].map((k) => ({ ...k, y: k.y + deckY })), { around: 5, along: 7, open: 'both', paint: PAINT.white });
   turn.add(meshOf(P, 'teacupsDeck', { roughness: 0.75 }));
-  const L = [];
-  ring(16, (a, i) => bulb(L, Math.cos(a) * 1.16, deckY + 0.2, Math.sin(a) * 1.16, BULB_COLORS[i % BULB_COLORS.length]));
-  ring(24, (a, i) => bulb(L, Math.cos(a) * (r - 0.12), deckY + 0.075, Math.sin(a) * (r - 0.12), BULB_COLORS[i % 2]));
+  const L = /** @type {THREE.BufferGeometry[]} */ ([]);
+  ring(16, (/** @type {number} */ a, /** @type {number} */ i) => bulb(L, Math.cos(a) * 1.16, deckY + 0.2, Math.sin(a) * 1.16, BULB_COLORS[i % BULB_COLORS.length]));
+  ring(24, (/** @type {number} */ a, /** @type {number} */ i) => bulb(L, Math.cos(a) * (r - 0.12), deckY + 0.075, Math.sin(a) * (r - 0.12), BULB_COLORS[i % 2]));
   turn.add(glowMesh(L, 'teacupsBulbs', glow));
 
-  const cups = [];
-  ring(TEACUPS.cups, (a, i) => {
+  const cups = /** @type {THREE.Group[]} */ ([]);
+  ring(TEACUPS.cups, (/** @type {number} */ a, /** @type {number} */ i) => {
     const cg = new THREE.Group();
     cg.name = 'teacup' + i;
     cg.position.set(Math.cos(a) * TEACUPS.cupR, deckY, Math.sin(a) * TEACUPS.cupR);
@@ -757,7 +757,7 @@ export const HELTER = Object.freeze((() => {
     top: Object.freeze([-0.86, towerH, -1.47]),
   };
 })());
-const towerR = (y) => HELTER.baseR + (HELTER.topR - HELTER.baseR) * Math.min(1, Math.max(0, y / HELTER.towerH));
+const towerR = (/** @type {number} */ y) => HELTER.baseR + (HELTER.topR - HELTER.baseR) * Math.min(1, Math.max(0, y / HELTER.towerH));
 
 export function helterSlidePath(step = 0.25) {
   const s = HELTER.slide;
@@ -787,22 +787,22 @@ export function helterSlidePath(step = 0.25) {
 // The slide's bands, in its quads (each about a third of a metre down the slide).
 const HELTER_SLIDE_BAND = 3;
 
-export function helterSkelter(x, z, glow, yaw = 0) {
+export function helterSkelter(/** @type {number} */ x, /** @type {number} */ z, /** @type {THREE.Material} */ glow, yaw = 0) {
   const { baseR, topR, towerH, galleryR, roofY, apexY, doorHalf, doorH } = HELTER;
-  const set = (o) => { o.position.set(x, 0, z); o.rotation.y = yaw; return o; };
+  const set = (/** @type {THREE.Object3D} */ o) => { o.position.set(x, 0, z); o.rotation.y = yaw; return o; };
 
   // The tower: canvas-striped, seen from inside too. It is the part that
   // fades when the camera's view of a cat on the stairs runs through it.
   const tower = set(new THREE.Group());
   tower.name = 'helterSkelter';
-  const T = [];
+  const T = /** @type {THREE.BufferGeometry[]} */ ([]);
   const SIDES = 20;
   const doorA = Math.PI / 2;
   const rDoor = towerR(doorH);
   stripes(T, baseR, 0, rDoor, doorH, [PAINT.red, PAINT.cream], 0, 0, 0, { sides: SIDES - 2, from: doorA + doorHalf, to: doorA + Math.PI * 2 - doorHalf });
   stripes(T, rDoor, doorH, topR, towerH, [PAINT.red, PAINT.cream], 0, 0, 0, { sides: SIDES, from: doorA + doorHalf, to: doorA + doorHalf + Math.PI * 2 });
   tower.add(canvasOf(T, 'helterTower'));
-  const S = [];
+  const S = /** @type {THREE.BufferGeometry[]} */ ([]);
   // the door's frame and a star over it
   const dw = Math.sin(doorHalf) * baseR;
   const dz = Math.cos(doorHalf) * baseR;
@@ -814,7 +814,7 @@ export function helterSkelter(x, z, glow, yaw = 0) {
   // the gallery: a floor, a rail, and the lantern's posts
   cyl(S, galleryR, topR + 0.05, 0.14, 0, towerH - 0.14, 0, PAINT.blue, { sides: 20 });
   const slideA = HELTER.slide.endA - HELTER.slide.turns * Math.PI * 2;
-  ring(14, (a) => {
+  ring(14, (/** @type {number} */ a) => {
     // no rail where the slide leaves
     let d = (a - slideA) % (Math.PI * 2);
     if (d < 0) d += Math.PI * 2;
@@ -824,18 +824,18 @@ export function helterSkelter(x, z, glow, yaw = 0) {
     box(S, 0.05, 0.05, 2 * (galleryR - 0.08) * Math.sin(Math.PI / 14) + 0.04, Math.cos(a + Math.PI / 14) * (galleryR - 0.08) * Math.cos(Math.PI / 14), towerH + 0.78,
       Math.sin(a + Math.PI / 14) * (galleryR - 0.08) * Math.cos(Math.PI / 14), PAINT.gold, { c: true, yaw: -(a + b) / 2 });
   });
-  ring(6, (a) => box(S, 0.1, roofY - towerH, 0.1, Math.cos(a) * 1.3, towerH, Math.sin(a) * 1.3, PAINT.cream), 0.3);
+  ring(6, (/** @type {number} */ a) => box(S, 0.1, roofY - towerH, 0.1, Math.cos(a) * 1.3, towerH, Math.sin(a) * 1.3, PAINT.cream), 0.3);
   tower.add(meshOf(S, 'helterTrim', { roughness: 0.6 }));
   tower.userData.fadeOccluder = [{ t: 'cyl', r: baseR + 0.3, y0: 0, y1: towerH - 0.3 }];
 
   // The roof, on its own so it can fade for a cat on the gallery.
   const roof = set(new THREE.Group());
   roof.name = 'helterRoof';
-  const R = [];
+  const R = /** @type {THREE.BufferGeometry[]} */ ([]);
   stripes(R, 1.95, roofY, 0, apexY, [PAINT.sky, PAINT.yellow], 0, 0, 0, { sides: 12 });
   stripes(R, 1.97, roofY, 1.97, roofY, [PAINT.yellow, PAINT.sky], 0, 0, 0, { sides: 12, scallop: 0.28 });
   roof.add(canvasOf(R, 'helterRoofCanvas'));
-  const RF = [];
+  const RF = /** @type {THREE.BufferGeometry[]} */ ([]);
   ball(RF, 0.18, 0, apexY + 0.08, 0, PAINT.gold, { detail: 1 });
   cyl(RF, 0.03, 0.03, 1.0, 0, apexY + 0.2, 0, PAINT.cream, { sides: 5 });
   box(RF, 0.6, 0.3, 0.02, 0.32, apexY + 0.86, 0, PAINT.red);
@@ -844,7 +844,7 @@ export function helterSkelter(x, z, glow, yaw = 0) {
 
   // The stairs inside, a mesh of its own OUTSIDE the tower's Group: they stay
   // solid when the tower fades, so a climbing cat is seen standing on steps.
-  const ST = [];
+  const ST = /** @type {THREE.BufferGeometry[]} */ ([]);
   cyl(ST, 0.12, 0.14, towerH - 0.2, 0, 0, 0, PAINT.woodDark, { sides: 8 });
   HELTER.stairs.forEach(([sx, sy, sz], i) => {
     const a = Math.atan2(sz, sx);
@@ -862,14 +862,14 @@ export function helterSkelter(x, z, glow, yaw = 0) {
   // (Two warm paints close in brightness, and a metre a band: a cat riding it
   // passes ten bands a second, so they must never flicker.)
   const path = helterSlidePath(0.3);
-  const C = [];
+  const C = /** @type {THREE.BufferGeometry[]} */ ([]);
   const h = HELTER.slide.half;
   sweep(C, path, [[-h - 0.06, 0.3], [-h, 0], [h, 0], [h + 0.06, 0.3]], PAINT.yellow, {
     bands: { every: HELTER_SLIDE_BAND, colors: [[PAINT.blue, PAINT.yellow, PAINT.blue], [PAINT.blue, PAINT.orange, PAINT.blue]] },
   });
   const slide = set(canvasOf(C, 'helterSlide'));
   slide.material.roughness = 0.45;
-  const BR = [];
+  const BR = /** @type {THREE.BufferGeometry[]} */ ([]);
   for (let i = 6; i < path.length - 10; i += 9) {
     const p = path[i];
     const a = Math.atan2(p.z, p.x);
@@ -892,8 +892,8 @@ export function helterSkelter(x, z, glow, yaw = 0) {
   brackets.userData.fadeOccluder = coil;
   brackets.userData.noMerge = true;
 
-  const L = [];
-  ring(12, (a, i) => bulb(L, Math.cos(a) * 2.02, roofY + 0.04, Math.sin(a) * 2.02, BULB_COLORS[i % 2]));
+  const L = /** @type {THREE.BufferGeometry[]} */ ([]);
+  ring(12, (/** @type {number} */ a, /** @type {number} */ i) => bulb(L, Math.cos(a) * 2.02, roofY + 0.04, Math.sin(a) * 2.02, BULB_COLORS[i % 2]));
   for (let i = 4; i < path.length - 8; i += 5) {
     const p = path[i];
     const k = (Math.hypot(p.x, p.z) + h + 0.1) / Math.hypot(p.x, p.z);
@@ -909,9 +909,9 @@ export function helterSkelter(x, z, glow, yaw = 0) {
 // length. Plain numbers, no THREE: fair.js exports the result.
 export const COASTER = Object.freeze({ gauge: 0.42, step: 0.75, carGap: 1.55, cars: 4, seatY: 0.56, postEvery: 5 });
 
-export function coasterTrackPoints(controls, step = COASTER.step) {
+export function coasterTrackPoints(/** @type {readonly (readonly number[])[]} */ controls, step = COASTER.step) {
   const n = controls.length;
-  const cr = (p0, p1, p2, p3, t) => {
+  const cr = (/** @type {number} */ p0, /** @type {number} */ p1, /** @type {number} */ p2, /** @type {number} */ p3, /** @type {number} */ t) => {
     const t2 = t * t;
     const t3 = t2 * t;
     return 0.5 * ((2 * p1) + (-p0 + p2) * t + (2 * p0 - 5 * p1 + 4 * p2 - p3) * t2 + (-p0 + 3 * p1 - 3 * p2 + p3) * t3);
@@ -949,7 +949,7 @@ export function coasterTrackPoints(controls, step = COASTER.step) {
 
 // Where the track is, `s` metres along it from points[0]: the point and the
 // unit direction of travel. `s` wraps.
-export function trackPose(track, s) {
+export function trackPose(/** @type {Track} */ track, /** @type {number} */ s) {
   const n = track.points.length;
   const u = ((s % track.length) + track.length) % track.length / track.step;
   const i = Math.floor(u) % n;
@@ -964,7 +964,7 @@ export function trackPose(track, s) {
 }
 
 // Sets a car's Group on the track at `s`: on the rails, nose along the track.
-export function setOnTrack(group, track, s) {
+export function setOnTrack(/** @type {THREE.Object3D} */ group, /** @type {Track} */ track, /** @type {number} */ s) {
   const p = trackPose(track, s);
   group.position.set(p.x, p.y, p.z);
   group.rotation.set(-Math.asin(Math.max(-1, Math.min(1, p.ty))), Math.atan2(p.tx, p.tz), 0, 'YXZ');
@@ -975,9 +975,9 @@ export function setOnTrack(group, track, s) {
 // bends, up to every fourth where it runs nearly straight (the middle
 // point of a skipped pair is never more than `tol` off the straight line).
 // The train still runs on every point; only the drawing is thinner.
-export function railPoints(pts, /** @type {{ tol?: number, most?: number }} */ { tol = 0.02, most = 4 } = {}) {
+export function railPoints(/** @type {readonly TrackPoint[]} */ pts, /** @type {{ tol?: number, most?: number }} */ { tol = 0.02, most = 4 } = {}) {
   const n = pts.length;
-  const off = (a, b, p) => {
+  const off = (/** @type {TrackPoint} */ a, /** @type {TrackPoint} */ b, /** @type {TrackPoint} */ p) => {
     const dx = b.x - a.x, dy = b.y - a.y, dz = b.z - a.z;
     const l2 = dx * dx + dy * dy + dz * dz || 1;
     const t = ((p.x - a.x) * dx + (p.y - a.y) * dy + (p.z - a.z) * dz) / l2;
@@ -1001,17 +1001,17 @@ export function railPoints(pts, /** @type {{ tol?: number, most?: number }} */ {
   return out;
 }
 
-export function coasterTrack(track, { skip = () => false, glow = null } = /** @type {any} */ ({})) {
+export function coasterTrack(/** @type {Track} */ track, /** @type {{ skip?: (p: TrackPoint) => boolean, glow?: THREE.Material | null }} */ { skip = () => false, glow = null } = {}) {
   const pts = track.points;
-  const P = [];
+  const P = /** @type {THREE.BufferGeometry[]} */ ([]);
   const g = COASTER.gauge;
   // two rails and a spine under them
-  const rail = (c) => [[c - 0.05, -0.09], [c - 0.05, 0], [c + 0.05, 0], [c + 0.05, -0.09]];
+  const rail = (/** @type {number} */ c) => [[c - 0.05, -0.09], [c - 0.05, 0], [c + 0.05, 0], [c + 0.05, -0.09]];
   const drawn = railPoints(pts);
   sweep(P, drawn, rail(-g), PAINT.red, { closed: true });
   sweep(P, drawn, rail(g), PAINT.red, { closed: true });
   sweep(P, drawn, [[-0.1, -0.16], [-0.1, -0.36], [0.1, -0.36], [0.1, -0.16]], PAINT.yellow, { closed: true });
-  const S = [];
+  const S = /** @type {THREE.BufferGeometry[]} */ ([]);
   const n = pts.length;
   for (let i = 0; i < n; i++) {
     const a = pts[(i - 1 + n) % n];
@@ -1027,7 +1027,7 @@ export function coasterTrack(track, { skip = () => false, glow = null } = /** @t
     box(S, 0.26, 0.14, 0.26, p.x, top - 0.14, p.z, PAINT.red, { yaw });
     if (top > 2.6) {
       // a tall support: two legs spread to a wide foot, with a tie
-      placed(S, p.x, 0, p.z, yaw, (Q) => {
+      placed(S, p.x, 0, p.z, yaw, (/** @type {THREE.BufferGeometry[]} */ Q) => {
         const spread = 0.16 * top;
         const len = Math.hypot(top, spread);
         for (const s of [-1, 1]) box(Q, 0.14, len, 0.14, s * spread / 2, top / 2, 0, PAINT.white, { c: true, roll: s * Math.atan2(spread, top) });
@@ -1046,7 +1046,7 @@ export function coasterTrack(track, { skip = () => false, glow = null } = /** @t
   // round it at dusk: the caterpillar's whole run drawn in lights. The chase
   // is per bulb, LIGHTS_PER_WAVE to a wave, so the loop holds a whole number
   // of waves and has no seam. Static (the track does not move); one mesh, no shadow.
-  const L = [];
+  const L = /** @type {THREE.BufferGeometry[]} */ ([]);
   const LIGHTS = 49;
   const LIGHTS_PER_WAVE = 7;
   for (let j = 0; j < LIGHTS; j++) {
@@ -1065,8 +1065,8 @@ export function coasterTrack(track, { skip = () => false, glow = null } = /** @t
 }
 
 // One car of the caterpillar. Local frame: the rails' top at y 0, nose on +z.
-function coasterCar(i, n) {
-  const P = [];
+function coasterCar(/** @type {number} */ i, /** @type {number} */ n) {
+  const P = /** @type {THREE.BufferGeometry[]} */ ([]);
   const green = i % 2 ? 0x8fd64a : 0x5fbf4c;
   const head = i === 0;
   // wheels and a chassis
@@ -1077,7 +1077,7 @@ function coasterCar(i, n) {
   box(P, 0.74, 0.3, 0.74, 0, COASTER.seatY - 0.3, 0, 0x3f8a3a);
   cyl(P, 0.5, 0.5, 0.02, 0, COASTER.seatY, 0, 0xf2e3b8, { sides: 12 });
   // a rim round the seat so the cat sits IN it
-  ring(8, (a) => box(P, 0.46, 0.2, 0.1, Math.cos(a) * 0.56, COASTER.seatY - 0.02, Math.sin(a) * 0.56, green, { yaw: Math.PI / 2 - a, shade: 1.08 }));
+  ring(8, (/** @type {number} */ a) => box(P, 0.46, 0.2, 0.1, Math.cos(a) * 0.56, COASTER.seatY - 0.02, Math.sin(a) * 0.56, green, { yaw: Math.PI / 2 - a, shade: 1.08 }));
   // spots and little feet
   for (const s of [-1, 1]) {
     ball(P, 0.13, s * 0.56, 0.6, 0.18, PAINT.yellow, { sx: 0.4 });
@@ -1104,7 +1104,7 @@ function coasterCar(i, n) {
 }
 
 // The train, standing at the station with its head at `s0` along the track.
-export function coasterTrain(track, s0) {
+export function coasterTrain(/** @type {Track} */ track, /** @type {number} */ s0) {
   const g = new THREE.Group();
   g.name = 'coasterTrain';
   g.userData.noMerge = true;
@@ -1126,13 +1126,13 @@ export function coasterTrain(track, s0) {
 // a striped roof over deck and track. All in WORLD coordinates; the track runs
 // along z at x = trackX. `r` = { minX, maxX, minZ, maxZ } is the deck.
 export const STATION = Object.freeze({ deckY: 0.85, roofY: 3.5, stepW: 2.4 });
-export function coasterStation(r, trackX, glow) {
+export function coasterStation(/** @type {StationRect} */ r, /** @type {number} */ trackX, /** @type {THREE.Material} */ glow) {
   const { deckY, roofY } = STATION;
   const cx = (r.minX + r.maxX) / 2;
   const cz = (r.minZ + r.maxZ) / 2;
   const w = r.maxX - r.minX;
   const d = r.maxZ - r.minZ;
-  const P = [];
+  const P = /** @type {THREE.BufferGeometry[]} */ ([]);
   // the platform's skirt, panelled blue and cream (beauty pass: it was one flat blue slab)
   stripedSlab(P, d, deckY - 0.06, w, [PAINT.sky, PAINT.cream], cx, 0, cz, { yaw: Math.PI / 2, n: 13, shade: 0.9 });
   box(P, w + 0.1, 0.06, d + 0.1, cx, deckY - 0.06, cz, PAINT.wood);
@@ -1157,10 +1157,10 @@ export function coasterStation(r, trackX, glow) {
   }
   const deck = meshOf(P, 'coasterStation', { roughness: 0.65 });
   // the roof, a mesh of its own: it fades when it hides the cat on the deck
-  const C = [];
+  const C = /** @type {THREE.BufferGeometry[]} */ ([]);
   const rw = eastX - r.minX + 1.0;
   const rcx = (eastX + r.minX) / 2;
-  placed(C, rcx, roofY, cz, Math.PI / 2, (Q) => stripedSlab(Q, d + 0.9, 0.1, rw, [PAINT.green, PAINT.cream], 0, 0, 0, { n: 14 }));
+  placed(C, rcx, roofY, cz, Math.PI / 2, (/** @type {THREE.BufferGeometry[]} */ Q) => stripedSlab(Q, d + 0.9, 0.1, rw, [PAINT.green, PAINT.cream], 0, 0, 0, { n: 14 }));
   // a scalloped edge along both long sides
   const nsc = 20;
   for (const ex of [rcx - rw / 2, rcx + rw / 2]) {
@@ -1187,7 +1187,7 @@ export function coasterStation(r, trackX, glow) {
   }
   const roof = recentre(canvasOf(C, 'coasterStationRoof'), rcx, cz);
   roof.userData.fadeOccluder = [{ t: 'cyl', r: Math.max(rw, d) / 2 + 0.3, y0: roofY - 0.4, y1: roofY + 0.4 }];
-  const L = [];
+  const L = /** @type {THREE.BufferGeometry[]} */ ([]);
   for (const ex of [rcx - rw / 2 - 0.03, rcx + rw / 2 + 0.03]) {
     for (let i = 0; i <= 14; i++) bulb(L, ex, roofY + 0.02, cz - (d + 0.9) / 2 + (i / 14) * (d + 0.9), BULB_COLORS[i % 2]);
   }
@@ -1206,14 +1206,14 @@ export const BOAT = Object.freeze({
 });
 const BOAT_SHIELDS = Object.freeze([PAINT.red, PAINT.yellow, PAINT.sky, PAINT.cream, PAINT.green, PAINT.orange]);
 
-export function vikingBoat(x, z, glow) {
+export function vikingBoat(/** @type {number} */ x, /** @type {number} */ z, /** @type {THREE.Material} */ glow) {
   const g = new THREE.Group();
   g.name = 'vikingBoat';
   g.userData.noMerge = true;
   g.position.set(x, 0, z);
   const { pivotY: PY, arm: ARM, legX, legZ, half } = BOAT;
   // the frame
-  const F = [];
+  const F = /** @type {THREE.BufferGeometry[]} */ ([]);
   for (let i = 0; i < 8; i++) {
     const x0 = -BOAT.stageX + (i * 2 * BOAT.stageX) / 8;
     const x1 = x0 + (2 * BOAT.stageX) / 8;
@@ -1242,16 +1242,16 @@ export function vikingBoat(x, z, glow) {
   swing.name = 'boatSwing';
   swing.position.set(0, PY, 0);
   g.add(swing);
-  const S = [];
+  const S = /** @type {THREE.BufferGeometry[]} */ ([]);
   const deck = -ARM;
   // the hull: a keel, a flat deck and a prow and stern that rise
-  const key = (zz, top, bottom, w) => at(zz, deck + top, deck + bottom, w, { nt: 3, nb: 1.6 });
+  const key = (/** @type {number} */ zz, /** @type {number} */ top, /** @type {number} */ bottom, /** @type {number} */ w) => at(zz, deck + top, deck + bottom, w, { nt: 3, nb: 1.6 });
   carve(S, [
     key(-3.05, 0.85, 0.15, 0.06), key(-2.6, 0.45, -0.25, 0.45), key(-1.8, 0, -0.55, 0.78), key(0, 0, -0.7, half),
     key(1.8, 0, -0.55, 0.78), key(2.6, 0.45, -0.25, 0.45), key(3.05, 0.85, 0.15, 0.06),
   ], {
     around: 10, along: 11, level: true, tipStart: 0.1, tipEnd: 0.1,
-    paint: (px, py, pz, u, v) => {
+    paint: (/** @type {number} */ px, /** @type {number} */ py, /** @type {number} */ pz, /** @type {number} */ u, /** @type {number} */ v) => {
       const hy = py - deck;
       if (v > 0.3 && v < 0.7 && hy > -0.1) return PAINT.wood;
       return hy > -0.2 ? PAINT.red : hy > -0.4 ? PAINT.cream : hy > -0.58 ? PAINT.red : PAINT.woodDark;
@@ -1274,11 +1274,11 @@ export function vikingBoat(x, z, glow) {
   for (let i = 0; i < 6; i++) box(S, 0.27, 1.5, 0.04, -0.675 + i * 0.27, deck + 1.35, 0, i % 2 ? PAINT.cream : PAINT.red);
   box(S, 1.7, 0.07, 0.07, 0, deck + 2.88, 0, PAINT.woodDark);
   // the dragon at the bow, the tail at the stern
-  const neck = (sgn) => [0.1, 0.7, 1.25, 1.6].map((yy, i) => ({ y: deck + yy, z: sgn * [2.75, 3.15, 3.3, 3.2][i], r: [0.22, 0.2, 0.2, 0.26][i] }));
+  const neck = (/** @type {number} */ sgn) => [0.1, 0.7, 1.25, 1.6].map((yy, i) => ({ y: deck + yy, z: sgn * [2.75, 3.15, 3.3, 3.2][i], r: [0.22, 0.2, 0.2, 0.26][i] }));
   carve(S, neck(1), { around: 6, along: 6, open: 'start', paint: PAINT.green });
   carve(S, [
     { y: deck + 1.62, z: 3.15, r: 0.3 }, { y: deck + 1.64, z: 3.5, r: 0.34 }, { y: deck + 1.55, z: 3.88, r: 0.26 }, { y: deck + 1.5, z: 4.1, r: 0.18 },
-  ], { around: 7, along: 5, tipEnd: 0.06, paint: (px, py, pz, u) => (u > 0.8 ? PAINT.gold : PAINT.green) });
+  ], { around: 7, along: 5, tipEnd: 0.06, paint: (/** @type {number} */ px, /** @type {number} */ py, /** @type {number} */ pz, /** @type {number} */ u) => (u > 0.8 ? PAINT.gold : PAINT.green) });
   for (const sx of [-1, 1]) {
     ball(S, 0.11, sx * 0.27, deck + 1.76, 3.55, PAINT.white, { detail: 1 });
     ball(S, 0.055, sx * 0.35, deck + 1.77, 3.6, PAINT.dark);
@@ -1287,9 +1287,9 @@ export function vikingBoat(x, z, glow) {
   carve(S, [
     { y: deck + 0.1, z: -2.75, r: 0.15 }, { y: deck + 0.6, z: -3.15, r: 0.13 }, { y: deck + 1.1, z: -3.3, r: 0.12 },
     { y: deck + 1.5, z: -3.2, r: 0.1 }, { y: deck + 1.7, z: -2.95, r: 0.07 },
-  ], { around: 5, along: 6, open: 'start', tipEnd: 0.1, paint: (px, py, pz, u) => (u > 0.8 ? PAINT.gold : PAINT.green) });
+  ], { around: 5, along: 6, open: 'start', tipEnd: 0.1, paint: (/** @type {number} */ px, /** @type {number} */ py, /** @type {number} */ pz, /** @type {number} */ u) => (u > 0.8 ? PAINT.gold : PAINT.green) });
   swing.add(meshOf(S, 'boatHull', { roughness: 0.65 }));
-  const L = [];
+  const L = /** @type {THREE.BufferGeometry[]} */ ([]);
   for (const sx of [-1, 1]) for (let i = 0; i < 6; i++) bulb(L, sx * (half + 0.06), deck + 0.5, -2.2 + i * 0.88, BULB_COLORS[(i + (sx > 0 ? 1 : 0)) % BULB_COLORS.length]);
   swing.add(glowMesh(L, 'boatBulbs', glow));
   return { group: g, swing, seats: [BOAT.benchZ, -BOAT.benchZ].map((zz) => ({ y: deck + BOAT.benchTop, z: zz })) };

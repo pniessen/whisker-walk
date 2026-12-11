@@ -14,6 +14,8 @@ import { FEEDER, FEEDER_STAND, SQUIRREL_START, LISTEN, RUN, RUN_HIDES, FOOT, RET
 import {
   DOG_AT, DOG_LOOKS, GRANDPA, GLASSES_AT, LISTEN_GLASSES, SNEAK_START, SNEAK_GLASSES, FENCE_TOP, FENCE_RETRY, FENCE_WHERE, GRANDPA_FEET, FLAP, BOY, KEY_AT, LISTEN_GATE, INSIDE, GATE_RETRY, BOY_HAND,
 } from './neighborhooddata.js';
+/** @typedef {import('../../types/jobs.js').XZ} XZ */
+/** @typedef {import('../../types/jobs.js').JobPoint} JobPoint */
 
 registerJobText({
   'neighborhood.job.seed.premise': () => phrase('neighborhood.job.seed.premise'),
@@ -25,8 +27,8 @@ registerJobText({
 });
 registerNeighborhoodActs();
 
-const at2 = (p) => ({ x: p.x, z: p.z });
-const yawFacing = (from, to) => Math.atan2(to.x - from.x, to.z - from.z) + Math.PI; // the critter models face -z
+const at2 = (/** @type {XZ} */ p) => ({ x: p.x, z: p.z });
+const yawFacing = (/** @type {XZ} */ from, /** @type {XZ} */ to) => Math.atan2(to.x - from.x, to.z - from.z) + Math.PI; // the critter models face -z
 const feeder = () => ({ type: 'hood-feeder', who: 'feeder', at: at2(FEEDER) });
 const squirrel = () => ({ type: 'hood-squirrel', who: 'squirrel', at: at2(SQUIRREL_START), yaw: yawFacing(SQUIRREL_START, { x: 0, z: 45 }) });
 const SQUIRREL_RUN_UP = { ...SQUIRREL_TOP, via: CLIMB.slice(0, 3).map((p) => ({ ...p })) }; // from the crate foot, up the crates, to the top of the board
@@ -78,8 +80,8 @@ const SEED = Object.freeze({
 });
 
 // ---- neighborhood-glasses: Grandpa's glasses fell into the dog's yard (listen, sneak past the dozing dog, reach out over the fence top with them, carry them to Grandpa's feet) ----
-const rest = (p) => ({ x: p.x, z: p.z });
-const face = (from, to) => Math.atan2(to.x - from.x, to.z - from.z) + Math.PI; // the person models face -z
+const rest = (/** @type {JobPoint} */ p) => ({ x: p.x, z: p.z });
+const face = (/** @type {JobPoint} */ from, /** @type {JobPoint} */ to) => Math.atan2(to.x - from.x, to.z - from.z) + Math.PI; // the person models face -z
 const grandpa = () => ({ type: 'person', who: 'grandpa', kind: 'older', at: rest(GRANDPA), yaw: face(GRANDPA, GLASSES_AT), dress: { sex: 'm', glasses: false, hat: null } }); // bare-faced, squinting at the yard
 const dog = () => ({ type: 'hood-dog', who: 'dog', at: rest(DOG_AT) });
 const GLASSES = Object.freeze({

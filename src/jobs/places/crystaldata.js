@@ -4,8 +4,8 @@
 // test/jobscrystal.test.js, which holds every number here equal to the world's own and walks every point on foot. NO new static geometry: the mother bat hangs under the return arch's lintel,
 // the pup clings to the forge shelf, and the drift is a handful of the cave's own glow-bugs.
 // =============================================================================
-const P = (x, z) => Object.freeze({ x, z });
-const P3 = (x, y, z) => Object.freeze({ x, y, z });
+const P = (/** @type {number} */ x, /** @type {number} */ z) => Object.freeze({ x, z });
+const P3 = (/** @type {number} */ x, /** @type {number} */ y, /** @type {number} */ z) => Object.freeze({ x, y, z });
 
 export const SPAWN = P(0, 28); // the spawn court, facing north to the return arch
 export const ARCH = P(0, 24.5); // the gate: the cat must stay clear of it (GATE_REACH 1.6 m), never walk into it

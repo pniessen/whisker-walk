@@ -14,7 +14,7 @@ import { createLeap } from './leap.js';
 export function createRideLeap({ floor, reducedMotion = false }) {
   const leap = createLeap();
   const from = { x: 0, y: 0, z: 0 }, out = { x: 0, y: 0, z: 0 };
-  let job = /** @type {(Goal & Who & { off: boolean, turn: boolean }) | null} */ (null);
+  let job = /** @type {(Goal & Who & { off: boolean }) | null} */ (null);
 
   /** @param {Pt} at @param {boolean} down feet on the ground (the player walks again) */
   function put(at, down) {
@@ -42,7 +42,7 @@ export function createRideLeap({ floor, reducedMotion = false }) {
       const to = goal.to();
       const reduced = reducedMotion || !!s?.reducedMotion;
       const j = leap.start(from, to, reduced);
-      job = { ...who, ...goal, off, turn: Math.hypot(j.dx, j.dz) > 0.05 };
+      job = { ...who, ...goal, off };
       who.player?.halt?.();
       if (!s) return;
       s.perched = null; s.perchHold = null; s.leaping = true;
@@ -57,7 +57,7 @@ export function createRideLeap({ floor, reducedMotion = false }) {
       const landed = leap.step(dt, j.to(), floor, out);
       put(out, landed && j.off);
       if (j.session) j.session.idleTime = 0;
-      if (j.turn && !landed) j.cat.rotation.set(0, leap.yaw, 0);
+      if (leap.turns && !landed) j.cat.rotation.set(0, leap.yaw, 0);
       if (!landed) return false;
       const { land } = j;
       close();

@@ -34,8 +34,8 @@ import { createSmall27, small27Count, drawSmall27Cells } from './snowvillesmall2
 import { createSmall28, small28Count, drawSmall28Cells } from './snowvillesmall28.js';
 import { createSmall29, small29Count, drawSmall29Cells, CELLS } from './snowvillesmall29.js';
 
-const hash = (n) => { const x = Math.sin(n * 127.1 + 311.7) * 43758.5453; return x - Math.floor(x); };
-const sm = (u) => (u <= 0 ? 0 : u >= 1 ? 1 : u * u * (3 - 2 * u));
+const hash = (/** @type {number} */ n) => { const x = Math.sin(n * 127.1 + 311.7) * 43758.5453; return x - Math.floor(x); };
+const sm = (/** @type {number} */ u) => (u <= 0 ? 0 : u >= 1 ? 1 : u * u * (3 - 2 * u));
 const TAU = Math.PI * 2;
 const SZ = 1.55; // (a point sprite's size reads about 0.65 of the same size in metres at the walk's field of view; this is the factor back)
 export const NIGHT = Object.freeze({
@@ -45,19 +45,19 @@ export const NIGHT = Object.freeze({
 });
 const DOT = 0; const PERSON = 1; const BUST = 2; const STAR = 3; const BAR = 4; const POOL = 5;
 /** How much the chimneys puff, a time `a` seconds after she meowed: 0 before and after, a soft swell between. Pure. */
-export const puffAfter = (a) => (a < 0 || a > 3 ? 0 : Math.sin((a / 3) * Math.PI) ** 2);
+export const puffAfter = (/** @type {number} */ a) => (a < 0 || a > 3 ? 0 : Math.sin((a / 3) * Math.PI) ** 2);
 const AMBER = [1, 0.7, 0.3]; const GLOWC = [1, 0.72, 0.35]; const FLAME = [1, 0.92, 0.62]; const SMOKE_DAY = [0.86, 0.89, 0.96]; const SMOKE_NIGHT = [0.52, 0.6, 0.8]; const UNDERLIT = [1, 0.7, 0.45];
 const SIL = [0.012, 0.007, 0.007]; const COAT = [0.016, 0.022, 0.055]; const HAT = [0.008, 0.01, 0.022]; // (vertex colours are linear: these are deep, not black, once drawn)
  const CREAM = [0.96, 0.9, 0.78]; const POLE = [0.06, 0.035, 0.025]; const POOLC = [1, 0.62, 0.26]; const SKIN = [0.95, 0.74, 0.58]; const ICEW = [0.8, 0.92, 1];
 const COATS = [[0.62, 0.16, 0.2], [0.12, 0.45, 0.5]]; const SCARVES = [[0.95, 0.95, 1], [1, 0.82, 0.38]];
-const mix3 = (out, a, b, k) => { out[0] = a[0] + (b[0] - a[0]) * k; out[1] = a[1] + (b[1] - a[1]) * k; out[2] = a[2] + (b[2] - a[2]) * k; return out; };
+const mix3 = (/** @type {number[]} */ out, /** @type {number[]} */ a, /** @type {number[]} */ b, /** @type {number} */ k) => { out[0] = a[0] + (b[0] - a[0]) * k; out[1] = a[1] + (b[1] - a[1]) * k; out[2] = a[2] + (b[2] - a[2]) * k; return out; };
 const FEST_LANT = [[1, 0.62, 0.22], [1, 0.45, 0.4], [1, 0.82, 0.42], [0.55, 0.82, 1]]; const MOONC = [0.74, 0.88, 1];
 
 // ---- pure helpers ----------------------------------------------------------------------------------------------------------------------------------------
 /** How far into the evening the hour h (0 .. 24) is: 1 from dark to dawn, easing in from 15:00 to 18:00 and out from 06:00 to 07:30. Pure. */
-export function eveningAt(h) { return h < 6 ? 1 : h < 7.5 ? 1 - sm((h - 6) / 1.5) : h < 15 ? 0 : sm((h - 15) / 3); }
+export function eveningAt(/** @type {number} */ h) { return h < 6 ? 1 : h < 7.5 ? 1 - sm((h - 6) / 1.5) : h < 15 ? 0 : sm((h - 15) / 3); }
 /** The dusk window (the lamplighter's round and the skaters): 15:40 to 19:50. With `rich` the skaters stay out until 22:00. Pure. */
-export function duskAt(h, rich = false) { const end = rich ? 22 : 19.4; return sm((h - 15.6) / 0.6) * (1 - sm((h - end) / (rich ? 0.5 : 0.8))); }
+export function duskAt(/** @type {number} */ h, rich = false) { const end = rich ? 22 : 19.4; return sm((h - 15.6) / 0.6) * (1 - sm((h - end) / (rich ? 0.5 : 0.8))); }
 /** The lamps in the order he lights them (nearest next, from the court's end), and his timeline: arrival, lit and leave times in seconds from the tour's start. Pure. */
 export function lampTour() {
   const T = NIGHT.tour; const left = P.LAMPS.slice(); let cur = /** @type {{ x: number, z: number }} */ (T.from); const stops = []; let t = T.delay;
@@ -72,7 +72,7 @@ export function lampTour() {
 }
 const TOUR = lampTour();
 /** The lamplighter at `u` seconds into the tour: { x, z, a (0 .. 1 seen), pose 0 walking / 1 lighting / 2 gone, lit: lamp index -> 0 .. 1 }. Pure. Sets out. */
-export function lighterAt(u, out = { x: 0, z: 0, a: 0, pose: 2, lamp: -1, hx: 1, hz: 0, lit: /** @type {number[]} */ ([]) }) {
+export function lighterAt(/** @type {number} */ u, out = { x: 0, z: 0, a: 0, pose: 2, lamp: -1, hx: 1, hz: 0, lit: /** @type {number[]} */ ([]) }) {
   const T = NIGHT.tour; for (let i = 0; i < P.LAMPS.length; i++) out.lit[i] = 0;
   out.a = 0; out.pose = 2; out.lamp = -1; out.x = T.from.x; out.z = T.from.z;
   if (u < 0) return out;
@@ -86,7 +86,7 @@ export function lighterAt(u, out = { x: 0, z: 0, a: 0, pose: 2, lamp: -1, hx: 1,
   return out;
 }
 /** A skater's place on the pond's loop at time t: (x, z) and the lean. `who` 0 or 1 (half a loop apart). Pure. */
-export function skaterAt(who, t, out = { x: 0, z: 0, hx: 1, hz: 0 }) {
+export function skaterAt(/** @type {number} */ who, /** @type {number} */ t, out = { x: 0, z: 0, hx: 1, hz: 0 }) {
   const S = NIGHT.skate; const a = t * S.rate * (who ? 1.06 : 1) + who * Math.PI; const c = Math.cos(a); const s = Math.sin(a);
   out.x = P.POND.x + c * S.rx; out.z = P.POND.z + s * S.rz; const l = Math.hypot(-s * S.rx, c * S.rz) || 1; out.hx = (-s * S.rx) / l; out.hz = (c * S.rz) / l; return out;
 }
@@ -98,7 +98,7 @@ function atlas() {
   if (typeof document === 'undefined') return null;
   const cv = document.createElement('canvas'); cv.width = 64 * CELLS; cv.height = 64;
   const g = cv.getContext('2d'); if (!g) return null;
-  const blob = (cx, cy, rx, ry, a = 1) => { g.save(); g.translate(cx, cy); g.scale(rx, ry); const gr = g.createRadialGradient(0, 0, 0, 0, 0, 1); gr.addColorStop(0, `rgba(255,255,255,${a})`); gr.addColorStop(0.6, `rgba(255,255,255,${a * 0.75})`); gr.addColorStop(1, 'rgba(255,255,255,0)'); g.fillStyle = gr; g.beginPath(); g.arc(0, 0, 1, 0, TAU); g.fill(); g.restore(); };
+  const blob = (/** @type {number} */ cx, /** @type {number} */ cy, /** @type {number} */ rx, /** @type {number} */ ry, a = 1) => { g.save(); g.translate(cx, cy); g.scale(rx, ry); const gr = g.createRadialGradient(0, 0, 0, 0, 0, 1); gr.addColorStop(0, `rgba(255,255,255,${a})`); gr.addColorStop(0.6, `rgba(255,255,255,${a * 0.75})`); gr.addColorStop(1, 'rgba(255,255,255,0)'); g.fillStyle = gr; g.beginPath(); g.arc(0, 0, 1, 0, TAU); g.fill(); g.restore(); };
   blob(32, 32, 30, 30); // dot
   g.fillStyle = '#fff'; g.beginPath(); g.arc(64 + 32, 13, 7.5, 0, TAU); g.fill(); // person: head, coat, two legs
   g.beginPath(); g.moveTo(64 + 24, 23); g.lineTo(64 + 40, 23); g.lineTo(64 + 44, 50); g.lineTo(64 + 20, 50); g.closePath(); g.fill(); g.fillRect(64 + 23, 49, 8, 12); g.fillRect(64 + 33, 49, 8, 12);
@@ -126,28 +126,28 @@ function atlas() {
   const tex = new THREE.CanvasTexture(cv); tex.generateMipmaps = false; tex.minFilter = THREE.LinearFilter; tex.magFilter = THREE.LinearFilter;
   _atlas = tex; return tex;
 }
-const toWorld = (c, lx, ly, lz) => { const s = Math.sin(c.yaw); const co = Math.cos(c.yaw); return [c.x + lx * co + lz * s, P.snowY(c.x, c.z) - 0.08 + ly, c.z - lx * s + lz * co, co, -s]; };
+const toWorld = (/** @type {(typeof P.COTTAGES)[number]} */ c, /** @type {number} */ lx, /** @type {number} */ ly, /** @type {number} */ lz) => { const s = Math.sin(c.yaw); const co = Math.cos(c.yaw); return [c.x + lx * co + lz * s, P.snowY(c.x, c.z) - 0.08 + ly, c.z - lx * s + lz * co, co, -s]; };
 
-export function createNight({ scene, audio = null, rung = 'high', motion = true, weather = /** @type {{ state?: { hour?: number, kind?: string | null }, night?: number, w?: { bl?: number } } | null} */ (null), rich = false, holidayDecor = 'auto', now = null }) {
+export function createNight({ scene = /** @type {THREE.Scene} */ (/** @type {unknown} */ (null)), audio = null, rung = /** @type {'high' | 'low' | 'lite'} */ ('high'), motion = true, weather = /** @type {{ state?: { hour?: number, kind?: string | null }, night?: number, w?: { bl?: number } } | null} */ (null), rich = false, holidayDecor = 'auto', now = null }) {
   const K = NIGHT.scale[rung]; const cots = P.COTTAGES; const nc = cots.length; const gate = rich ? 1 : NIGHT.gentle;
   const nWin = nc * (K < 0.5 ? 1 : 2); const nPuff = NIGHT.puffs[rung]; const nLamp = P.LAMPS.length; const nLum = K < 0.5 ? 6 : NIGHT.lane + NIGHT.pond; const nMoon = NIGHT.moon[rung];
-  const o = {}; let N = 0; const take = (k, n) => { o[k] = N; N += n; };
+  const o = /** @type {{ [k: string]: number }} */ ({}); let N = 0; const take = (/** @type {string} */ k, /** @type {number} */ n) => { o[k] = N; N += n; };
   take('win', nWin); take('smoke', nc * nPuff); take('lamp', nLamp * 3); take('lum', nLum * 2); take('lighter', 8); take('skate', 2 * 9); take('moon', nMoon);
   const talesN = talesCount(rung); const fest = festOf(holidayDecor, now ?? new Date()); take('small29', small29Count(rung)); take('small28', small28Count(rung)); take('small27', small27Count(rung)); take('small26', small26Count(rung)); take('small25', small25Count(rung)); take('small24', small24Count(rung)); take('small23', small23Count(rung)); take('small22', small22Count(rung)); take('small21', small21Count(rung)); take('small20', small20Count(rung)); take('small19', small19Count(rung)); take('small18', small18Count(rung)); take('small17', small17Count(rung)); take('small', smallCount(rung)); take('tales', talesN); take('folk', folkCount(rung, fest)); // (pass 14: the town's people and the season's rhythm, slots of this same Points)
   const pos = new Float32Array(N * 3); const col = new Float32Array(N * 4); const scl = new Float32Array(N); const cell = new Float32Array(N);
   const geo = new THREE.BufferGeometry();
   geo.setAttribute('position', new THREE.BufferAttribute(pos, 3)); geo.setAttribute('color', new THREE.BufferAttribute(col, 4)); geo.setAttribute('aS', new THREE.BufferAttribute(scl, 1)); geo.setAttribute('aK', new THREE.BufferAttribute(cell, 1));
   const mat = new THREE.PointsMaterial({ map: atlas(), alphaTest: 0.01, size: 1, sizeAttenuation: true, vertexColors: true, transparent: true, opacity: 1, depthWrite: false, fog: true });
-  mat.onBeforeCompile = (sh) => {
+  mat.onBeforeCompile = (/** @type {{ vertexShader: string, fragmentShader: string }} */ sh) => {
     sh.vertexShader = sh.vertexShader.replace('void main() {', 'attribute float aS;\nattribute float aK;\nvarying float vK;\nvoid main() {').replace('gl_PointSize = size;', 'gl_PointSize = size * aS;\n\tvK = aK;');
     sh.fragmentShader = sh.fragmentShader.replace('void main() {', 'varying float vK;\nvoid main() {').replace('#include <map_particle_fragment>', 'float flipK = vK < 0.0 ? 1.0 : 0.0; diffuseColor *= texture2D( map, vec2( ( mix( gl_PointCoord.x, 1.0 - gl_PointCoord.x, flipK ) + abs( vK ) ) * ' + (1 / CELLS).toFixed(7) + ', 1.0 - gl_PointCoord.y ) );');
   };
   const pts = new THREE.Points(geo, mat); pts.name = 'snowville:night'; pts.frustumCulled = false; pts.renderOrder = 7;
   Object.assign(pts.userData, { noCast: true, noContactShadow: true, noMerge: true });
   scene.add(pts);
-  const set = (i, c, x, y, z, rgb, a, s) => { pos[i * 3] = x; pos[i * 3 + 1] = y; pos[i * 3 + 2] = z; col[i * 4] = rgb[0]; col[i * 4 + 1] = rgb[1]; col[i * 4 + 2] = rgb[2]; col[i * 4 + 3] = a; cell[i] = c; scl[i] = a > 0.01 ? s * SZ : 0; };
+  const set = (/** @type {number} */ i, /** @type {number} */ c, /** @type {number} */ x, /** @type {number} */ y, /** @type {number} */ z, /** @type {number[]} */ rgb, /** @type {number} */ a, /** @type {number} */ s) => { pos[i * 3] = x; pos[i * 3 + 1] = y; pos[i * 3 + 2] = z; col[i * 4] = rgb[0]; col[i * 4 + 1] = rgb[1]; col[i * 4 + 2] = rgb[2]; col[i * 4 + 3] = a; cell[i] = c; scl[i] = a > 0.01 ? s * SZ : 0; };
 
-  const putAt = (base) => (i, c, x, y, z, rgb, a, sz) => set(base + i, c, x, y, z, rgb, a, sz); // (one slot writer per voice, offset into the one Points)
+  const putAt = (/** @type {number} */ base) => (/** @type {number} */ i, /** @type {number} */ c, /** @type {number} */ x, /** @type {number} */ y, /** @type {number} */ z, /** @type {number[]} */ rgb, /** @type {number} */ a, /** @type {number} */ sz) => set(base + i, c, x, y, z, rgb, a, sz); // (one slot writer per voice, offset into the one Points)
   const tales = /** @type {Extract<ReturnType<typeof createTales>, { dispose: () => void }>} */ (createTales({ put: putAt(o.tales), audio, rung, motion, now, rich })); // pass 15: the sound of the town and tiny stories
   const small = /** @type {Extract<ReturnType<typeof createSmall>, { dispose: () => void }>} */ (createSmall({ put: putAt(o.small), audio, rung, motion, now, rich })); // pass 16: small living things and a rare visitor
   const small17 = /** @type {Extract<ReturnType<typeof createSmall17>, { dispose: () => void }>} */ (createSmall17({ put: putAt(o.small17), audio, rung, motion, now, rich })); // pass 17: a cardinal and the ice lanterns
@@ -166,23 +166,23 @@ export function createNight({ scene, audio = null, rung = 'high', motion = true,
   const folk = createFolk({ put: putAt(o.folk), audio, rung, motion, fest, now, rich });
 
   // ---- fixed places -------------------------------------------------------------------------------------------------------------------------------------
-  const wins = []; // each window: world x, y, z, the sideways step (right vector), a phase, a period, whether this slot is in the gentle set
+  const wins = /** @type {{ x: number, y: number, z: number, rx: number, rz: number, ph: number, per: number, on: boolean, id: number }[]} */ ([]); // each window: world x, y, z, the sideways step (right vector), a phase, a period, whether this slot is in the gentle set
   for (let ci = 0; ci < nc; ci++) for (let j = 0; j < nWin / nc; j++) { const c = cots[ci]; const w = toWorld(c, (j ? 1 : -1) * c.w * 0.32, c.h * 0.55 - 0.08, c.d / 2 + 0.2); wins.push({ x: w[0], y: w[1], z: w[2], rx: w[3], rz: w[4], ph: hash(ci * 9 + j) * 20, per: 9 + 8 * hash(ci * 5 + j + 3), on: hash(ci * 3 + j + 50) < gate, id: ci * 2 + j }); }
   const chim = cots.map((c) => { const rise = Math.min(c.w, c.d) * 0.36 + 0.4; const w = toWorld(c, c.w * 0.28, c.h + rise + 1.05, -c.d * 0.2); return { x: w[0], y: w[1], z: w[2] }; });
   const lamps = P.LAMPS.map((l) => ({ x: l.x, y: P.snowY(l.x, l.z), z: l.z }));
-  const lums = []; // lane lanterns on both sides of the lane from the arch down, and four on the pond's rim
-  for (let i = 0; i < NIGHT.lane; i++) { const z = 22 - 3.6 * (i >> 1); const x = (i & 1 ? 2.3 : -2.3); lums.push({ x, z }); }
-  for (let i = 0; i < NIGHT.pond; i++) { const a = 2.6 + i * 0.5; lums.push({ x: P.POND.x + Math.cos(a) * (P.POND.r + 0.6), z: P.POND.z + Math.sin(a) * (P.POND.r + 0.6) }); }
+  const lums = /** @type {{ x: number, z: number, y: number, ph: number, on: boolean, k: number }[]} */ ([]); // lane lanterns on both sides of the lane from the arch down, and four on the pond's rim
+  for (let i = 0; i < NIGHT.lane; i++) { const z = 22 - 3.6 * (i >> 1); const x = (i & 1 ? 2.3 : -2.3); lums.push({ x, z, y: 0, ph: 0, on: false, k: 0 }); }
+  for (let i = 0; i < NIGHT.pond; i++) { const a = 2.6 + i * 0.5; lums.push({ x: P.POND.x + Math.cos(a) * (P.POND.r + 0.6), z: P.POND.z + Math.sin(a) * (P.POND.r + 0.6), y: 0, ph: 0, on: false, k: 0 }); }
   if (K < 0.5) lums.splice(2, lums.length - 6);
   lums.forEach((l, i) => { l.y = P.snowY(l.x, l.z); l.ph = hash(i + 80) * TAU; l.on = i % 3 !== 2 || rich; l.k = i % FEST_LANT.length; });
 
   // ---- state -----------------------------------------------------------------------------------------------------------------------------------------------
-  const st = { has: false, t0: -1, tour0: -1, hour: 12, eve: 0, night: 0, dusk: 0, skate: 0, glow: 0, nextOwl: NIGHT.owl.first, nextFar: NIGHT.far.first, owls: 0, fars: 0, lighter: { x: 0, z: 0, a: 0, pose: 2, lamp: -1, hx: 1, hz: 0, lit: new Array(nLamp).fill(0) }, silhouettes: 0, winA: new Float32Array(nWin), rich };
+  const st = { has: false, t0: -1, tour0: -1, hour: 12, eve: 0, night: 0, dusk: 0, skate: 0, glow: 0, nextOwl: /** @type {number} */ (NIGHT.owl.first), nextFar: /** @type {number} */ (NIGHT.far.first), owls: 0, fars: 0, lighter: { x: 0, z: 0, a: 0, pose: 2, lamp: -1, hx: 1, hz: 0, lit: new Array(nLamp).fill(0) }, silhouettes: 0, winA: new Float32Array(nWin), rich };
   const sk = { x: 0, z: 0, hx: 1, hz: 0 }; const q = { x: 0, z: 0, hx: 0, hz: 0 }; const sc = [0, 0, 0]; const cA = [0, 0, 0]; const skp = [{ x: 0, z: 0 }, { x: 0, z: 0 }];
   // a person sprite H metres tall standing at (x, y, z): the sprite's size and centre, and where the head and the neck fall
-  const body = (k, x, y, z, H, rgb, a, extra) => { const S = H / 0.86; set(k, PERSON, x, y + 0.45 * S + extra, z, rgb, a, S); return S; };
+  const body = (/** @type {number} */ k, /** @type {number} */ x, /** @type {number} */ y, /** @type {number} */ z, /** @type {number} */ H, /** @type {number[]} */ rgb, /** @type {number} */ a, /** @type {number} */ extra) => { const S = H / 0.86; set(k, PERSON, x, y + 0.45 * S + extra, z, rgb, a, S); return S; };
 
-  function step(dt, t, cat, fwd = null) {
+  function step(/** @type {number} */ dt, /** @type {number} */ t, /** @type {{ x?: number, z?: number } | null | undefined} */ cat, fwd = null) {
     if (bareGateOn()) { tales.hush(); return; } // (the bottom rung draws no Points: nothing to do)
     if (!st.has) { st.has = true; st.t0 = t; }
     const T = motion ? t : 0;
@@ -285,7 +285,7 @@ export function createNight({ scene, audio = null, rung = 'high', motion = true,
     geo.attributes.position.needsUpdate = geo.attributes.color.needsUpdate = geo.attributes.aS.needsUpdate = geo.attributes.aK.needsUpdate = true;
   }
   return {
-    points: pts, step, state: st, count: N, folk, tales, small, small17, small18, small19, small20, small21, small22, small23, small24, small25, small26, small27, small28, small29, fest,
+    points: pts, step, state: st, count: N, offsets: o, folk, tales, small, small17, small18, small19, small20, small21, small22, small23, small24, small25, small26, small27, small28, small29, fest,
     get glow() { return st.glow; },
     dispose() { tales.dispose(); small.dispose(); small17.dispose(); small18.dispose(); small19.dispose(); small20.dispose(); small21.dispose(); small22.dispose(); small23.dispose(); small24.dispose(); small25.dispose(); small26.dispose(); small27.dispose(); small28.dispose(); small29.dispose(); scene.remove(pts); geo.dispose(); mat.dispose(); SHARED.night = 0; },
   };

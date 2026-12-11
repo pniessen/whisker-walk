@@ -11,19 +11,28 @@ import { buildRings } from '../fx.js';
 import { THREE, litMaterial } from '../tools.js';
 import { bake, boxTris, prismTris, fanTris, freeProp, glowMesh } from './docksprops.js';
 import { CROWN_HELD, HAT_HEAD, RIM, GIRL, FEATHER_COLOURS, CROWN_SLOTS, BUTTERFLY_START, HAT_AT, BENCH_WOMAN } from './parkdata.js';
+/** @typedef {import('../../types/jobs.js').XZ} XZ */
+/** @typedef {import('../../types/jobs.js').PlaceActorOpts} PlaceOpts */
+/** @typedef {import('../../types/jobs.js').JobKit} JobKit */
+/** @typedef {import('../../types/jobs.js').JobNode} JobNode */
+/** @typedef {import('../../types/jobs.js').JobActorCtx} JobActorCtx */
+/** @typedef {import('../../types/jobs.js').JobStep} JobStep */
+/** @typedef {import('../../types/jobs.js').StepHandle} StepHandle */
+/** @typedef {import('../../types/jobs.js').EndingCtx} EndingCtx */
+/** @typedef {import('../../types/jobs.js').JobPoint} JobPoint */
 
-const yawTo = (from, to) => Math.atan2(to.x - from.x, to.z - from.z) + Math.PI; // the cat, critter and person models face -z
-const dist2 = (a, b) => Math.hypot(a.x - b.x, a.z - b.z);
-const gy = (k, x, z) => (k.groundY ? k.groundY(x, z) : 0);
-const clamp01 = (v) => Math.min(1, Math.max(0, v));
+const yawTo = (/** @type {XZ} */ from, /** @type {XZ} */ to) => Math.atan2(to.x - from.x, to.z - from.z) + Math.PI; // the cat, critter and person models face -z
+const dist2 = (/** @type {XZ} */ a, /** @type {XZ} */ b) => Math.hypot(a.x - b.x, a.z - b.z);
+const gy = (/** @type {import('../../types/jobs.js').Grounded} */ k, /** @type {number} */ x, /** @type {number} */ z) => (k.groundY ? k.groundY(x, z) : 0);
+const clamp01 = (/** @type {number} */ v) => Math.min(1, Math.max(0, v));
 const SQUIRREL_SCALE = 2; // it must read from across the lawn
-/** @type {[number, number, number]} */ const MOUTH = [0, 0.1, -0.15]; // the sandwich, in the squirrel group's own frame: at the snout
-const heldNow = (k, id) => k.session?.carry?.mouth?.held?.id === id;
-const itemOf = (k, id) => k.session?.carry?.items?.list?.find?.((it) => it.id === id) ?? null;
-const unlit = (root) => root.traverse((o) => { if (o.isMesh) { o.castShadow = false; o.userData.noCast = true; } });
-function freeTree(root) {
+/** @type {[number, number, number]} */ const MOUTH = [0, 0.115, -0.125]; // the sandwich, in the squirrel group's own frame: at the paws when it sits, under the snout when it runs
+const heldNow = (/** @type {JobKit} */ k, /** @type {string | undefined} */ id) => k.session?.carry?.mouth?.held?.id === id;
+const itemOf = (/** @type {JobKit} */ k, /** @type {string | undefined} */ id) => k.session?.carry?.items?.list?.find?.((it) => it.id === id) ?? null;
+const unlit = (/** @type {import('three').Object3D} */ root) => root.traverse((/** @type {JobNode} */ o) => { if (o.isMesh) { o.castShadow = false; o.userData.noCast = true; } });
+function freeTree(/** @type {import('three').Object3D} */ root) {
   root.parent?.remove(root);
-  root.traverse((o) => { o.geometry?.dispose?.(); for (const m of o.material ? /** @type {import('three').MeshStandardMaterial[]} */ ([]).concat(o.material) : []) m.dispose?.(); });
+  root.traverse((/** @type {JobNode} */ o) => { o.geometry?.dispose?.(); for (const m of o.material ? /** @type {import('three').MeshStandardMaterial[]} */ ([]).concat(o.material) : []) m.dispose?.(); });
 }
 
 // What the last hunt left behind: where the squirrel was when she caught it, so the sandwich drops there (null on a resumed walk: it lies where the squirrel first ran).
@@ -31,7 +40,7 @@ const LAST = { sq: /** @type {{ x: number, z: number } | null} */ (null) };
 
 // ---- the squirrel -----------------------------------------------------------------------------------------------
 // opts: at (where it sits; y for the limb), yaw, sandwich (in its mouth), from ({ x, z }: it starts the step there and runs to its place, the jump down from the limb).
-function makeSquirrel(actorCtx, opts, k) {
+function makeSquirrel(/** @type {JobActorCtx} */ actorCtx, /** @type {PlaceOpts} */ opts, /** @type {JobKit} */ k) {
   const base = createCritterActor(actorCtx, { type: 'squirrel', at: opts.at, yaw: opts.yaw ?? 0 });
   base.group.scale.setScalar(opts.scale ?? SQUIRREL_SCALE);
   if (opts.sandwich) {
@@ -44,7 +53,7 @@ function makeSquirrel(actorCtx, opts, k) {
   let first = !!opts.from;
   const update = base.update;
   base.update = (dt) => {
-    if (first) { first = false; base.group.position.set(opts.from.x, gy(k, opts.from.x, opts.from.z), opts.from.z); } // the mover has just put it at its first spot: it jumped down from the limb
+    if (first) { first = false; base.group.position.set(/** @type {NonNullable<typeof opts.from>} */ (opts.from).x, gy(k, /** @type {NonNullable<typeof opts.from>} */ (opts.from).x, /** @type {NonNullable<typeof opts.from>} */ (opts.from).z), /** @type {NonNullable<typeof opts.from>} */ (opts.from).z); } // the mover has just put it at its first spot: it jumped down from the limb
     update(dt);
   };
   return base;
@@ -52,19 +61,23 @@ function makeSquirrel(actorCtx, opts, k) {
 
 // ---- step effects ---------------------------------------------------------------------------------------------------
 // The daily race's hoop can stand right by the bench (a checkpoint at the oak's POI): out of the way for the step.
+/** @typedef {{ g: import('three').Object3D | undefined; was: boolean | null; }} HushState */
+/** @type {import('../../types/jobs.js').StepFx<HushState>} */
 const hush = {
-  enter(k) { const g = k.session?.race?.group; const was = g ? g.visible : null; if (g) g.visible = false; return { g, was }; },
+  enter(/** @type {JobKit} */ k) { const g = k.session?.race?.group; const was = g ? g.visible : null; if (g) g.visible = false; return { g, was }; },
   exit(f) { if (f.g && f.was !== null) f.g.visible = f.was; },
 };
 
 // The chase: a sparkle follows the squirrel, and a ring spreads and it squeaks each time it bolts (a visible "over here"); remembers where it was last.
+/** @typedef {{ k: import('../../types/jobs.js').JobKit; h: import('../../types/jobs.js').StepHandle; every: number; mode: string | null; rings: { emit(): void; update(dt: number): void; dispose(): void; }; }} ChaseState */
+/** @type {import('../../types/jobs.js').StepFx<ChaseState>} */
 const chase = {
-  enter(k, step, h) {
+  enter(/** @type {JobKit} */ k, /** @type {JobStep} */ step, /** @type {StepHandle} */ h) {
     LAST.sq = null;
     return { k, h, every: 0, mode: null, rings: buildRings(k.scene, () => { const s = h.moverState; return s ? { x: s.x, z: s.z } : null; }, { reduced: k.reduced, every: 1e9, lift: 0.4 }) };
   },
   exit(f) { f.rings.dispose(); },
-  update(f, dt) {
+  update(f, /** @type {number} */ dt) {
     f.every -= dt;
     f.rings.update(dt);
     const s = f.h.moverState;
@@ -78,8 +91,10 @@ const chase = {
 
 // The sandwich lands where the squirrel was caught and the squirrel scampers off, unharmed. Until it is picked up the sparkle marks it; once it is in
 // her mouth the sparkle goes to the bench.
+/** @typedef {{ k: import('../../types/jobs.js').JobKit; step: import('../../types/jobs.js').JobStep; h: import('../../types/jobs.js').StepHandle; at: { x: number; z: number; }; sq: ReturnType<typeof createCritterActor>; placed: boolean; carried: boolean; t: number; base?: number; }} DropState */
+/** @type {import('../../types/jobs.js').StepFx<DropState>} */
 const drop = {
-  enter(k, step, h) {
+  enter(/** @type {JobKit} */ k, /** @type {JobStep} */ step, /** @type {StepHandle} */ h) {
     const at = LAST.sq ?? { x: step.itemAt.x, z: step.itemAt.z };
     const cat = k.session.cat.position;
     const sq = createCritterActor(k.actorCtx, { type: 'squirrel', at, yaw: yawTo(at, cat) });
@@ -88,7 +103,7 @@ const drop = {
     sq.walkTo({ x: at.x + ((at.x - cat.x) / away) * 7, z: at.z + ((at.z - cat.z) / away) * 7 }, 3.4);
     return { k, step, h, at, sq, placed: false, carried: false, t: 0 };
   },
-  update(f, dt) {
+  update(f, /** @type {number} */ dt) {
     f.t += dt;
     const { k, h } = f;
     f.sq.update(dt);
@@ -113,7 +128,7 @@ const drop = {
 
 // ---- the finish scene -----------------------------------------------------------------------------------------------
 // The child kneels, breaks off the crust and holds it out; it slides across to her paws. Reduced motion: the crust just lies at her paws.
-function crustEnding(ctx) {
+function crustEnding(/** @type {EndingCtx} */ ctx) {
   const { reduced, session, cues, scene } = ctx;
   const cat = session.cat.position;
   const child = ctx.cast?.adopt?.('child') ?? createPersonActor(ctx.actorCtx, { kind: 'child', at: { x: cat.x - 1.2, z: cat.z + 0.8 }, yaw: 0 });
@@ -130,11 +145,11 @@ function crustEnding(ctx) {
   crust.scale.x *= 0.5; // half of it
   unlit(crust);
   scene.add(crust);
-  const put = (u) => crust.position.set(hand.x + (paws.x - hand.x) * u, hand.y + (paws.y - hand.y) * u + (reduced ? 0 : 0.2 * Math.sin(u * Math.PI)), hand.z + (paws.z - hand.z) * u);
+  const put = (/** @type {number} */ u) => crust.position.set(hand.x + (paws.x - hand.x) * u, hand.y + (paws.y - hand.y) * u + (reduced ? 0 : 0.2 * Math.sin(u * Math.PI)), hand.z + (paws.z - hand.z) * u);
   put(reduced ? 1 : 0);
   let t = 0, waved = false, mewed = false;
   return {
-    update(dt) {
+    update(/** @type {number} */ dt) {
       t += dt;
       if (!reduced) {
         if (t > 0.3 && !waved) { waved = true; child.call(); }
@@ -154,7 +169,7 @@ function crustEnding(ctx) {
 // over each), the one on the fountain rim, the old woman (a person who walks the gravel to the meadow bench), the blue butterfly (the park's critter, a good deal bigger, blue, never frightened:
 // a rush only makes it hover), a trail of twinkles behind it. Nothing is hurt and nothing is caught. No text anywhere.
 // =============================================================================================================
-const solidMesh = (parts, name) => {
+const solidMesh = (/** @type {import('../../types/jobs.js').MeshPart[]} */ parts, /** @type {string} */ name) => {
   const mesh = new THREE.Mesh(bake(parts), litMaterial(0xffffff, { vertexColors: true, side: THREE.DoubleSide }));
   mesh.castShadow = false;
   mesh.userData.noCast = true;
@@ -164,14 +179,14 @@ const solidMesh = (parts, name) => {
   g.add(mesh);
   return g;
 };
-const featherParts = (color) => [
+const featherParts = (/** @type {number} */ color) => [
   { tris: boxTris(0.012, 0.24, 0.012), color: 0xf2eee4, at: [0, 0.12, 0] },
   { tris: fanTris([[0, 0.03], [0.065, 0.08], [0.06, 0.19], [0, 0.26], [-0.055, 0.18], [-0.06, 0.08]]), color, at: [0, 0, 0], flat: true },
 ];
 const FEATHER_SCALE = 1.7; // a feather is a hand long: this one reads from across the lawn
-const featherMesh = (color) => { const m = solidMesh(featherParts(color), 'park-feather'); m.scale.setScalar(FEATHER_SCALE); return m; };
+const featherMesh = (/** @type {number} */ color) => { const m = solidMesh(featherParts(color), 'park-feather'); m.scale.setScalar(FEATHER_SCALE); return m; };
 // the crown: a ring of twelve links, five slots round it; a slot is a bare gap (a dark notch) or a feather standing in it
-function buildCrown(filled) {
+function buildCrown(/** @type {number} */ filled) {
   const parts = [];
   for (let i = 0; i < 12; i++) { const a = (i / 12) * Math.PI * 2; parts.push({ tris: boxTris(0.075, 0.03, 0.03), color: 0xc9a25a, at: [Math.cos(a) * 0.13, 0, Math.sin(a) * 0.13], rot: [0, -a - Math.PI / 2, 0] }); }
   for (let j = 0; j < CROWN_SLOTS; j++) {
@@ -187,10 +202,10 @@ function buildCrown(filled) {
 }
 
 // the girl: a child (the people kit's figure) holding her crown up in front of her; setFilled(n) puts n feathers in it
-function makeGirl(actorCtx, opts) {
+function makeGirl(/** @type {JobActorCtx} */ actorCtx, /** @type {PlaceOpts} */ opts) {
   const base = createPersonActor(actorCtx, { kind: 'child', at: opts.at, yaw: opts.yaw ?? 0, dress: { sex: 'f' } });
   /** @type {import('three').Group | null} */ let crown = null;
-  const mk = (n) => { if (crown) freeProp(crown); crown = buildCrown(n); crown.position.fromArray(CROWN_HELD.at); crown.rotation.x = CROWN_HELD.tilt; base.group.add(crown); };
+  const mk = (/** @type {number} */ n) => { if (crown) freeProp(crown); crown = buildCrown(n); crown.position.fromArray(CROWN_HELD.at); crown.rotation.x = CROWN_HELD.tilt; base.group.add(crown); };
   mk(opts.filled ?? 2);
   const dispose = base.dispose;
   base.dispose = () => { if (crown) freeProp(crown); crown = null; dispose(); };
@@ -199,14 +214,14 @@ function makeGirl(actorCtx, opts) {
 
 // the old woman: a person who walks a way of points (walkTo({ x, z, via: [...] })): the gravel to the meadow bench
 const WOMAN_ROOM = 1.5, WOMAN_WAITS = 1.2; // she never walks through the cat, and lets the butterfly get away first
-function makeWoman(actorCtx, opts, k) {
+function makeWoman(/** @type {JobActorCtx} */ actorCtx, /** @type {PlaceOpts} */ opts, /** @type {JobKit} */ k) {
   const base = createPersonActor(actorCtx, { kind: 'older', at: opts.at, yaw: opts.yaw ?? 0, dress: { sex: 'f', hat: null, glasses: false } });
   /** @type {{ x: number, z: number }[] | null} */ let route = null;
   let leg = 0, wait = 0, halted = false;
   const WALK = 1.8; // (a touch brisker than before: she starts later)
   const rawWalk = base.walkTo;
   // is the cat just in front of her, on the way to the next point?
-  const inTheWay = (g, to) => {
+  const inTheWay = (/** @type {import('../../types/jobs.js').XZ} */ g, /** @type {JobPoint} */ to) => {
     const c = k?.session?.cat?.position;
     if (!c) return false;
     const dx = c.x - g.x, dz = c.z - g.z;
@@ -232,7 +247,7 @@ function makeWoman(actorCtx, opts, k) {
 // the blue butterfly: the park's butterfly critter (two small wings) made big, blue and bright, a metre up. Wings beat, it bobs; act('stand') makes it circle where it hovers (round the hat);
 // walkTo sends it on. It never flees: the follow mover only waits.
 const BUTTER_SCALE = 6.5, BUTTER_UP = 0.16; // about 1 m up in the world, the group being 6.5 times life size
-function makeButterfly(actorCtx, opts) {
+function makeButterfly(/** @type {JobActorCtx} */ actorCtx, /** @type {PlaceOpts} */ opts) {
   const base = createCritterActor(actorCtx, { type: 'butterfly', at: opts.at, yaw: opts.yaw ?? 0 });
   const g = base.group;
   g.scale.setScalar(BUTTER_SCALE);
@@ -272,11 +287,11 @@ function makeButterfly(actorCtx, opts) {
 
 // ---- step effects ---------------------------------------------------------------------------------------------------
 // A puff of down: three small pale discs that rise and thin out over a spot, over and over (still under reduced motion).
-function puffs(scene, at, y0, reduced) {
+function puffs(/** @type {import('three').Scene} */ scene, /** @type {JobPoint} */ at, /** @type {number} */ y0, /** @type {boolean} */ reduced) {
   const list = [0, 1, 2].map((i) => { const m = glowMesh(prismTris(6, 0.07, 0.01), 0xffffff, 0.75); m.userData.i = i; scene.add(m); return m; });
   return {
     list,
-    update(t) {
+    update(/** @type {number} */ t) {
       list.forEach((m, i) => {
         const u = reduced ? 0.3 + i * 0.25 : (t * 0.35 + i / 3) % 1;
         m.position.set(at.x + Math.sin(i * 2.1 + u * 3) * 0.18, y0 + 0.2 + u * 0.9, at.z + Math.cos(i * 2.1) * 0.18);
@@ -288,9 +303,11 @@ function puffs(scene, at, y0, reduced) {
 }
 const FEATHER_SHOWN = 2; // a feather to be found is drawn twice the size of one in the crown, and floats clear of the grass
 // The two feathers in the search: each lies in the grass with a puff of down over it, twitching; one that is found is gone.
+/** @typedef {{ k: import('../../types/jobs.js').JobKit; h: import('../../types/jobs.js').StepHandle; list: { p: import('../../types/jobs.js').JobPoint; m: import('three').Group; y: number; down: { list: import('three').Mesh<import('three').BufferGeometry, import('three').MeshBasicMaterial>[]; update(t: number): void; dispose(): void; }; }[]; t: number; }} ParkFeathersState */
+/** @type {import('../../types/jobs.js').StepFx<ParkFeathersState>} */
 const parkFeathers = {
-  enter(k, step, h) {
-    const list = step.items.map((p, n) => {
+  enter(/** @type {JobKit} */ k, /** @type {JobStep} */ step, /** @type {StepHandle} */ h) {
+    const list = step.items.map((/** @type {JobPoint} */ p, /** @type {number} */ n) => {
       const y = gy(k, p.x, p.z);
       const m = featherMesh(FEATHER_COLOURS[n % FEATHER_COLOURS.length]);
       m.rotation.x = -1.25;
@@ -302,10 +319,10 @@ const parkFeathers = {
     });
     return { k, h, list, t: 0 };
   },
-  update(f, dt) {
+  update(f, /** @type {number} */ dt) {
     f.t += dt;
     const found = f.h.s?.found;
-    f.list.forEach((e, n) => {
+    f.list.forEach((e, /** @type {number} */ n) => {
       const gone = !!found?.has(n);
       e.m.visible = !gone;
       for (const d of e.down.list) d.visible = !gone;
@@ -317,33 +334,37 @@ const parkFeathers = {
   exit(f) { for (const e of f.list) { freeProp(e.m); e.down.dispose(); } },
 };
 // The third feather: upright on the fountain's rim, fluttering in the spray with a puff of down over it.
+/** @typedef {{ k: import('../../types/jobs.js').JobKit; m: import('three').Group; t: number; down: { list: import('three').Mesh<import('three').BufferGeometry, import('three').MeshBasicMaterial>[]; update(t: number): void; dispose(): void; }; }} ParkRimFeatherState */
+/** @type {import('../../types/jobs.js').StepFx<ParkRimFeatherState>} */
 const parkRimFeather = {
-  enter(k) {
+  enter(/** @type {JobKit} */ k) {
     const m = featherMesh(FEATHER_COLOURS[2]);
     m.scale.multiplyScalar(FEATHER_SHOWN);
     m.position.set(RIM.x, RIM.y + 0.3, RIM.z);
     k.scene.add(m);
     return { k, m, t: 0, down: puffs(k.scene, RIM, RIM.y + 0.3, k.reduced) };
   },
-  update(f, dt) { f.t += dt; f.down.update(f.t); if (!f.k.reduced) { f.m.rotation.z = 0.35 * Math.sin(f.t * 5); f.m.rotation.y = f.t * 0.8; } },
+  update(f, /** @type {number} */ dt) { f.t += dt; f.down.update(f.t); if (!f.k.reduced) { f.m.rotation.z = 0.35 * Math.sin(f.t * 5); f.m.rotation.y = f.t * 0.8; } },
   exit(f) { freeProp(f.m); f.down.dispose(); },
 };
 // "A FEATHER IS WANTED THERE" (blind test: feathers 2 and 3 were not seen at all): over each spot still wanted a great feather stands in the air, facing her and swaying, and little feathers
 // drift to it in an arc, over and over, from step.beacon.plume.from (the girl's crown) or, without it, from where she is. Spots: a search step's items (one found loses both), else the beacon's.
 // (a quill with slanting barbs either side: a flat blade read as a leaf at this size)
-const barb = (side, y, w) => ({ tris: fanTris([[0, y], [side * w, y + 0.075], [0, y + 0.035]]), at: [0, 0, 0], flat: true });
-const plumeParts = (color) => [
+const barb = (/** @type {number} */ side, /** @type {number} */ y, /** @type {number} */ w) => ({ tris: fanTris([[0, y], [side * w, y + 0.075], [0, y + 0.035]]), at: [0, 0, 0], flat: true });
+const plumeParts = (/** @type {number} */ color) => [
   { tris: boxTris(0.014, 0.42, 0.006), color: 0xfaf6ea, at: [0, 0.13, 0] },
   ...[0.04, 0.085, 0.13, 0.175, 0.22, 0.265].flatMap((y, i) => [-1, 1].map((side) => ({ ...barb(side, y, [0.07, 0.095, 0.105, 0.095, 0.075, 0.05][i]), color }))),
   { tris: fanTris([[-0.018, 0.31], [0, 0.4], [0.018, 0.31]]), color, at: [0, 0, 0], flat: true },
 ];
-const plumeMesh = (color, name) => { const m = solidMesh(plumeParts(color), name); m.scale.setScalar(FEATHER_SCALE); return m; };
+const plumeMesh = (/** @type {number} */ color, /** @type {string} */ name) => { const m = solidMesh(plumeParts(color), name); m.scale.setScalar(FEATHER_SCALE); return m; };
 export const PLUME = Object.freeze({ up: 1.6, big: 2.6, motes: 6, small: 1.3, pace: 0.22, arc: 1.4, from: 1.2 });
+/** @typedef {{ k: import('../../types/jobs.js').JobKit; h: import('../../types/jobs.js').StepHandle; from: import('../../types/jobs.js').JobPoint | null; list: { p: import('../../types/jobs.js').JobPoint; y: number; big: import('three').Group; motes: import('three').Group[]; }[]; t: number; }} ParkPlumeState */
+/** @type {import('../../types/jobs.js').StepFx<ParkPlumeState>} */
 const parkPlume = {
-  enter(k, step, h) {
-    const list = (step.items ?? [step.beacon.at]).map((p, n) => {
+  enter(/** @type {JobKit} */ k, /** @type {JobStep} */ step, /** @type {StepHandle} */ h) {
+    const list = (step.items ?? [step.beacon.at]).map((/** @type {JobPoint} */ p, /** @type {number} */ n) => {
       const colour = FEATHER_COLOURS[(step.items ? n : 2) % FEATHER_COLOURS.length];
-      const make = (scale, name) => { const m = plumeMesh(colour, name); m.scale.multiplyScalar(scale); k.scene.add(m); return m; };
+      const make = (/** @type {number} */ scale, /** @type {string} */ name) => { const m = plumeMesh(colour, name); m.scale.multiplyScalar(scale); k.scene.add(m); return m; };
       return {
         p, y: p.y ?? gy(k, p.x, p.z),
         big: make(PLUME.big, 'park-plume'),
@@ -352,17 +373,17 @@ const parkPlume = {
     });
     return { k, h, from: step.beacon.plume?.from ?? null, list, t: 0 };
   },
-  update(f, dt, cat) {
+  update(f, /** @type {number} */ dt, /** @type {JobPoint} */ cat) {
     f.t += dt;
     const from = f.from ?? cat, y0 = gy(f.k, from.x, from.z) + PLUME.from, eye = f.k.camera?.position;
-    f.list.forEach((e, n) => {
+    f.list.forEach((e, /** @type {number} */ n) => {
       const gone = !!f.h.s?.found?.has(n), still = f.k.reduced;
       e.big.visible = !gone;
       const top = e.y + PLUME.up;
       e.big.position.set(e.p.x, top + (still ? 0 : 0.15 * Math.sin(f.t * 2 + n)), e.p.z);
       if (eye) e.big.rotation.y = Math.atan2(eye.x - e.p.x, eye.z - e.p.z);
       e.big.rotation.z = still ? 0.35 : 0.35 + 0.25 * Math.sin(f.t * 1.7 + n * 2);
-      e.motes.forEach((m, i) => {
+      e.motes.forEach((m, /** @type {number} */ i) => {
         m.visible = !gone;
         const u = ((still ? 0 : f.t * PLUME.pace) + (i + 0.5) / PLUME.motes) % 1;
         m.position.set(from.x + (e.p.x - from.x) * u, y0 + (top - y0) * u + Math.sin(Math.PI * u) * PLUME.arc, from.z + (e.p.z - from.z) * u);
@@ -374,9 +395,11 @@ const parkPlume = {
   exit(f) { for (const e of f.list) { freeProp(e.big); for (const m of e.motes) freeProp(m); } },
 };
 // A trail of twinkles behind the butterfly: the beacon's sparkle follows it, and a ring spreads each time it sets off from a wait.
+/** @typedef {{ k: import('../../types/jobs.js').JobKit; h: import('../../types/jobs.js').StepHandle; every: number; }} ParkTrailState */
+/** @type {import('../../types/jobs.js').StepFx<ParkTrailState>} */
 const parkTrail = {
-  enter(k, step, h) { return { k, h, every: 0 }; },
-  update(f, dt) {
+  enter(/** @type {JobKit} */ k, /** @type {JobStep} */ step, /** @type {StepHandle} */ h) { return { k, h, every: 0 }; },
+  update(f, /** @type {number} */ dt) {
     f.every -= dt;
     const s = f.h.moverState;
     if (!s || f.every > 0) return;
@@ -388,7 +411,7 @@ const parkTrail = {
 
 // ---- the finishes ---------------------------------------------------------------------------------------------------
 // The crown: the girl puts the three feathers in (five stand round it now), holds it up and waves; a soft chime.
-function crownEnding(ctx) {
+function crownEnding(/** @type {EndingCtx} */ ctx) {
   const { reduced, session, cues } = ctx;
   const cat = session.cat.position;
   const girl = ctx.cast?.adopt?.('girl') ?? null;
@@ -397,7 +420,7 @@ function crownEnding(ctx) {
   cues?.play?.('chime', { x: GIRL.x, y: 1, z: GIRL.z }, { loop: false, volume: 0.6 });
   let t = 0, waved = false;
   return {
-    update(dt) {
+    update(/** @type {number} */ dt) {
       t += dt;
       if (t > 0.5 && !waved && !reduced) { waved = true; girl?.call?.(); }
       girl?.update?.(dt);
@@ -407,7 +430,7 @@ function crownEnding(ctx) {
   };
 }
 // The hat: it is on the old woman's head, she waves, and the butterfly dances off down the meadow and is gone.
-function hatEnding(ctx) {
+function hatEnding(/** @type {EndingCtx} */ ctx) {
   const { reduced, session, cues } = ctx;
   const cat = session.cat.position;
   const woman = ctx.cast?.adopt?.('woman') ?? null;
@@ -425,7 +448,7 @@ function hatEnding(ctx) {
   fly?.walkTo?.({ x: HAT_AT.x + 9, z: HAT_AT.z - 4 }, 2.4);
   let t = 0, waved = false;
   return {
-    update(dt) {
+    update(/** @type {number} */ dt) {
       t += dt;
       if (t > 0.5 && !waved && !reduced) { waved = true; woman?.call?.(); }
       woman?.update?.(dt);

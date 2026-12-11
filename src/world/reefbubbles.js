@@ -12,6 +12,7 @@ import * as P from './reefplan.js';
 
 export const BUB = Object.freeze({ high: 60, low: 36, lite: 36, reduced: 14, seeps: 6, cycle: 20, perBurst: 6, top: P.SURFACE_Y - 0.3, fadeFrom: 0.84, salt: 0x62756262, base: 0.17 });
 
+/** @param {number} n @param {number} salt */
 function hash01(n, salt) {
   let h = (Math.imul(n | 0, 0x9e3779b1) ^ Math.imul((salt | 0) + 0x7f4a7c15, 0x85ebca6b)) | 0;
   h ^= h >>> 15; h = Math.imul(h, 0x2c1b3c6d);
@@ -19,10 +20,15 @@ function hash01(n, salt) {
   h ^= h >>> 15;
   return (h >>> 0) / 4294967296;
 }
+/** @param {number} i @param {number} k */
 const H = (i, k) => hash01(i + k * 1000, BUB.salt);
 
+/** @typedef {{ seep: { x: number, z: number }, k: number, s: number, size: number, y0: number, len: number, speed: number, dur: number, launch: number, ox: number, oz: number, ph: number, wob: number, freq: number, ell: number }} BubblePlan */
+/** @typedef {{ x: number, y: number, z: number, size: number, squash: number, alpha: number, flash: number, live: boolean }} BubbleState */
+
 // The plan for bubble i: fixed numbers from its index. seeps: [{x, z}] (BUBBLES.seeps of them).
-export function bubblePlan(i, seeps, out = {}) {
+/** @param {number} i @param {readonly { x: number, z: number }[]} seeps @param {BubblePlan} [out] @returns {BubblePlan} */
+export function bubblePlan(i, seeps, out = /** @type {BubblePlan} */ ({})) {
   const k = i % BUB.seeps;
   const j = Math.floor(i / BUB.seeps);
   const seep = seeps[k];
@@ -47,7 +53,8 @@ export function bubblePlan(i, seeps, out = {}) {
 }
 
 // Bubble i at time t: { x, y, z, size, squash, alpha, flash, live }. reduced: still, spread up the water, no wobble.
-const plan = {};
+const plan = /** @type {BubblePlan} */ ({});
+/** @param {number} i @param {number} t @param {readonly { x: number, z: number }[]} seeps @param {boolean} [reduced] @param {Partial<BubbleState>} [out] @returns {BubbleState} */
 export function bubbleState(i, t, seeps, reduced = false, out = {}) {
   const b = bubblePlan(i, seeps, plan);
   let age;
@@ -70,7 +77,7 @@ export function bubbleState(i, t, seeps, reduced = false, out = {}) {
   out.size = b.size * shrink * (1 + 0.5 * out.flash);
   out.squash = reduced ? 0 : b.s * 0.14 * Math.sin(t * 1.6 + b.ph); // big ones squash and stretch a touch
   if (!live) out.size = 0;
-  return out;
+  return /** @type {BubbleState} */ (out);
 }
 
 // The sprite, as a fragment: p in -1..1 (y up), squash stretches it, flash brightens the ring.
@@ -92,12 +99,13 @@ const FRAG = `
 `;
 
 // makeBubbles(n) -> { geo, mat }: attributes position + aB (size, squash, alpha, flash); the caller fills them each frame (setBubble).
+/** @param {number} n */
 export function makeBubbles(n) {
   const geo = new THREE.BufferGeometry();
   geo.setAttribute('position', new THREE.BufferAttribute(new Float32Array(n * 3), 3));
   geo.setAttribute('aB', new THREE.BufferAttribute(new Float32Array(n * 4), 4));
   const mat = new THREE.PointsMaterial({ size: BUB.base, sizeAttenuation: true, color: 0xffffff, transparent: true, opacity: 0.85, depthWrite: false, blending: THREE.AdditiveBlending, fog: true });
-  mat.onBeforeCompile = (sh) => {
+  mat.onBeforeCompile = (/** @type {{ vertexShader: string, fragmentShader: string }} */ sh) => {
     sh.vertexShader = sh.vertexShader
       .replace('#include <common>', '#include <common>\nattribute vec4 aB;\nvarying float vSq;\nvarying float vAl;\nvarying float vFl;')
       .replace('gl_PointSize = size;', 'gl_PointSize = size * aB.x; vSq = aB.y; vAl = aB.z; vFl = aB.w;');
@@ -108,6 +116,7 @@ export function makeBubbles(n) {
   return { geo, mat };
 }
 
+/** @param {THREE.BufferGeometry} geo @param {number} i @param {BubbleState} s */
 export function setBubble(geo, i, s) {
   geo.attributes.position.setXYZ(i, s.x, s.y, s.z);
   geo.attributes.aB.setXYZW(i, s.size, s.squash, s.alpha, s.flash);

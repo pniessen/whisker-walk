@@ -36,7 +36,7 @@ export const WEST_TRAIL_W = 1.3;
 
 // The stump: a seat one hop up, with a view of the ring round it.
 export const WEST_PERCHES = Object.freeze([(() => {
-  const p = { x: STUMP.x, z: STUMP.z, y: r2(STUMP.h + 0.02), kind: 'stone' };
+  const p = /** @type {{ x: number, z: number, y: number, kind: string, label?: string, vantage?: boolean }} */ ({ x: STUMP.x, z: STUMP.z, y: r2(STUMP.h + 0.02), kind: 'stone' });
   Object.defineProperty(p, 'label', { enumerable: true, get() { return phrase('pines.west.stump'); } });
   p.vantage = true;
   return Object.freeze(p);
@@ -56,7 +56,8 @@ export const WEST_RESTS = Object.freeze([
   Object.freeze({ id: 'pines-drink-2', kind: 'drink', x: DRINK.x, z: DRINK.z, mesh: false }),
 ]);
 
-const find = (id, x, z, say, y) => {
+/** @param {number} [y] */
+const find = (/** @type {string} */ id, /** @type {number} */ x, /** @type {number} */ z, /** @type {() => string} */ say, y) => {
   const c = { id, x, z, ...(y === undefined ? {} : { y }) };
   Object.defineProperty(c, 'label', { enumerable: true, get: say });
   return c;
@@ -100,7 +101,7 @@ const STONE = lin(0x8a8a7a);
 
 // One toadstool: a stem a little thicker at its foot, and a round cap, red
 // with pale spots, its underside the pale gills.
-function toadstool(add, x, z, h, capR, tilt, salt) {
+function toadstool(/** @type {(g: THREE.BufferGeometry, color: Parameters<typeof colorParts>[1]) => void} */ add, /** @type {number} */ x, /** @type {number} */ z, /** @type {number} */ h, /** @type {number} */ capR, /** @type {number} */ tilt, /** @type {number} */ salt) {
   const stem = new THREE.CylinderGeometry(capR * 0.26, capR * 0.36, h, 5, 1, true);
   stem.translate(x, h / 2, z);
   add(stem, STEM);
@@ -108,7 +109,7 @@ function toadstool(add, x, z, h, capR, tilt, salt) {
   cap.scale(1, 0.62, 1);
   cap.rotateX(tilt);
   cap.translate(x, h - capR * 0.08, z);
-  add(cap, (vx, vy, vz) => {
+  add(cap, (/** @type {number} */ vx, /** @type {number} */ vy, /** @type {number} */ vz) => {
     const spot = b.hash01(Math.round(vx * 22), Math.round(vz * 22) + Math.round(vy * 22), salt) > 0.83;
     if (spot) return SPOT;
     return lerp3(CAP_DEEP, CAP_RED, smoothstep(h - capR * 0.1, h + capR * 0.4, vy));
@@ -121,8 +122,8 @@ function toadstool(add, x, z, h, capR, tilt, salt) {
 }
 
 function ringGeometry() {
-  const parts = [];
-  const add = (g, color) => parts.push(colorParts(g, color));
+  const parts = /** @type {THREE.BufferGeometry[]} */ ([]);
+  const add = (/** @type {THREE.BufferGeometry} */ g, /** @type {Parameters<typeof colorParts>[1]} */ color) => parts.push(colorParts(g, color));
   // the twelve toadstools, each a little different, leaning out
   const N = 12;
   for (let k = 0; k < N; k++) {
@@ -150,7 +151,7 @@ function ringGeometry() {
     }
   }
   stump.translate(STUMP.x, STUMP.h / 2, STUMP.z);
-  add(stump, (x, y, z) => {
+  add(stump, (/** @type {number} */ x, /** @type {number} */ y, /** @type {number} */ z) => {
     if (y > STUMP.h - 0.04) return scale3(HEART, 0.9 + 0.15 * b.hash01(Math.round(x * 9), Math.round(z * 9), 3217));
     const moss = smoothstep(0.1, 0.9, (STUMP.x - x) / STUMP.r) * (0.5 + 0.5 * b.hash01(Math.round(y * 6), Math.round(z * 6), 3231));
     return lerp3(scale3(BARK, 0.85 + 0.25 * b.hash01(Math.round(x * 7), Math.round(y * 7), 3245)), MOSS, moss);
@@ -168,16 +169,16 @@ function ringGeometry() {
   const carpet = new THREE.CircleGeometry(RING.r * 0.92, 16);
   carpet.rotateX(-Math.PI / 2);
   carpet.translate(RING.x, 0.012, RING.z);
-  add(carpet, (x, y, z) => scale3(lerp3(MOSS, MOSS_LIGHT, b.hash01(Math.round(x * 3), Math.round(z * 3), 3259)), 0.8));
+  add(carpet, (/** @type {number} */ x, /** @type {number} */ y, /** @type {number} */ z) => scale3(lerp3(MOSS, MOSS_LIGHT, b.hash01(Math.round(x * 3), Math.round(z * 3), 3259)), 0.8));
   const bed = new THREE.CylinderGeometry(0.55, 0.64, 0.07, 9);
   bed.translate(NAP.x, 0.035, NAP.z);
-  add(bed, (x, y, z) => scale3(lerp3(MOSS, MOSS_LIGHT, 0.4 + 0.6 * b.hash01(Math.round(x * 6), Math.round(z * 6), 3273)), 1));
+  add(bed, (/** @type {number} */ x, /** @type {number} */ y, /** @type {number} */ z) => scale3(lerp3(MOSS, MOSS_LIGHT, 0.4 + 0.6 * b.hash01(Math.round(x * 6), Math.round(z * 6), 3273)), 1));
   // the flat stone to drink from
   const slab = new THREE.DodecahedronGeometry(0.5, 0);
   slab.scale(1.1, 0.16, 0.8);
   slab.rotateY(-0.75);
   slab.translate(DRINK.x, 0.03, DRINK.z);
-  add(slab, (x, y, z) => scale3(STONE, 0.85 + 0.25 * b.hash01(Math.round(x * 5), Math.round(z * 5), 3287)));
+  add(slab, (/** @type {number} */ x, /** @type {number} */ y, /** @type {number} */ z) => scale3(STONE, 0.85 + 0.25 * b.hash01(Math.round(x * 5), Math.round(z * 5), 3287)));
   const geo = mergeGeometries(parts, false);
   for (const p of parts) p.dispose();
   return geo;
@@ -187,7 +188,7 @@ function ringGeometry() {
  * addToadstoolRing(scene) -> the ring's one mesh (named 'toadstoolRing'):
  * the toadstools, the stump, the moss, the bed and the drinking stone.
  */
-export function addToadstoolRing(scene) {
+export function addToadstoolRing(/** @type {THREE.Scene} */ scene) {
   const mesh = new THREE.Mesh(ringGeometry(),
     new THREE.MeshStandardMaterial({ vertexColors: true, roughness: 0.9, metalness: 0, side: THREE.DoubleSide }));
   mesh.name = 'toadstoolRing';

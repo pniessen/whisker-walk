@@ -4,6 +4,8 @@ import { buildCat } from '../src/cat/model.js';
 import { animateCat } from '../src/cat/animator.js';
 import { PRESETS, poseMeasure } from './helpers/catfingerprint.js';
 import { ready, firstHitRaycaster } from './helpers/bvh.js';
+import { grid, cover } from './helpers/grid.js';
+import { rowsIt } from './helpers/table.js';
 
 // polish-sit Task 1 (2026-11-02): the sit (requestPet, perch) reads as the
 // classic Warrior Cats sit. The torso pitches NOSE-UP (three.js: + rotation.x
@@ -21,7 +23,8 @@ import { ready, firstHitRaycaster } from './helpers/bvh.js';
 
 const BREEDS = PRESETS.filter((b) => b !== 'hagrid');
 const SITS = ['requestPet', 'perch'];
-const CASES = BREEDS.flatMap((b) => [false, true].flatMap((simple) => SITS.map((s) => [b, simple, s])));
+const ALL_CASES = BREEDS.flatMap((b) => [false, true].flatMap((simple) => SITS.map((s) => [b, simple, s])));
+const CASES = grid(ALL_CASES, { keep: [ALL_CASES[0], ALL_CASES[ALL_CASES.length - 1], ...cover(ALL_CASES)], sample: 3, seed: 'catsitupright' }); // PRs: the edges, every breed, both builds, every state once, plus a seeded sample; WW_TEST_GRID=full runs all
 
 const posed = (breed, state, simple, t = 1.3) => {
   const cat = buildCat(breed, undefined, { simple });
@@ -50,7 +53,7 @@ function torsoExtremes(cat) {
 const world = (o, s) => o.getWorldPosition(new THREE.Vector3()).divideScalar(s);
 
 describe('an upright sit: rump down, chest up, head high (polish-sit Task 1)', () => {
-  it.each(CASES)('%s (simple %s) %s: the torso pitches nose-up, the rump its low point on the ground', (b, simple, state) => {
+  rowsIt('every row: the torso pitches nose-up, the rump its low point on the ground', CASES, (b, simple, state) => {
     const cat = posed(b, state, simple);
     const { body } = cat.userData.parts;
     expect(body.rotation.x, 'nose up').toBeGreaterThanOrEqual(0.5);
@@ -62,7 +65,7 @@ describe('an upright sit: rump down, chest up, head high (polish-sit Task 1)', (
     expect(high.z, 'the high point is the shoulders, in front of the centre').toBeLessThan(bz);
   });
 
-  it.each(CASES)('%s (simple %s) %s: the head is held high over the chest', (b, simple, state) => {
+  rowsIt('every row: the head is held high over the chest', CASES, (b, simple, state) => {
     const cat = posed(b, state, simple);
     const { high } = torsoExtremes(cat);
     const h = world(cat.userData.parts.head, cat.scale.x);
@@ -70,7 +73,7 @@ describe('an upright sit: rump down, chest up, head high (polish-sit Task 1)', (
     expect(h.z).toBeLessThanOrEqual(high.z + 0.05);
   });
 
-  it.each(CASES)('%s (simple %s) %s: the forelegs are columns from inside the chest to the ground', (b, simple, state) => {
+  rowsIt('every row: the forelegs are columns from inside the chest to the ground', CASES, (b, simple, state) => {
     const cat = posed(b, state, simple);
     const stand = posed(b, 'follow', simple);
     const s = cat.scale.x;
@@ -95,7 +98,7 @@ describe('an upright sit: rump down, chest up, head high (polish-sit Task 1)', (
     }
   });
 
-  it.each(CASES)('%s (simple %s) %s: the hind legs are tucked, the foot flat in front on the ground', (b, simple, state) => {
+  rowsIt('every row: the hind legs are tucked, the foot flat in front on the ground', CASES, (b, simple, state) => {
     const cat = posed(b, state, simple);
     const s = cat.scale.x;
     for (const i of [2, 3]) {
@@ -108,7 +111,7 @@ describe('an upright sit: rump down, chest up, head high (polish-sit Task 1)', (
   });
 
   // R3: the name tag (nametag.js TAG_Y) keeps its margin without moving.
-  it.each(CASES)('%s (simple %s) %s: no taller than the cat standing (+1 cm)', (b, simple, state) => {
+  rowsIt('every row: no taller than the cat standing (+1 cm)', CASES, (b, simple, state) => {
     const sit = poseMeasure(buildCat(b, undefined, { simple }), state);
     const stand = poseMeasure(buildCat(b, undefined, { simple }), 'follow');
     expect(sit.max).toBeLessThanOrEqual(stand.max + 0.01);
@@ -126,7 +129,7 @@ describe('an upright sit: rump down, chest up, head high (polish-sit Task 1)', (
   });
 
   // Leaving the sit restores the cat exactly.
-  it.each(BREEDS.flatMap((b) => [false, true].flatMap((simple) => SITS.map((s) => [b, simple, s]))))('%s (simple %s): leaving the %s restores the pose exactly', (b, simple, state) => {
+  rowsIt('every row: leaving the sit restores the pose exactly', CASES, (b, simple, state) => {
     const cat = buildCat(b, undefined, { simple });
     animateCat(cat, state, 1.3, 0, false);
     animateCat(cat, 'follow', 2.1, 0, false);
@@ -180,7 +183,7 @@ describe('the sitting tail lies round the paws (polish-sit Task 2)', () => {
     return (hit.distance - F.distanceTo(Pw)) / s; // + : the surface lies beyond P, so P is outside
   };
 
-  it.each(CASES)('%s (simple %s) %s: the root sits in the rump, within 3 cm of its surface', (b, simple, state) => {
+  rowsIt('every row: the root sits in the rump, within 3 cm of its surface', CASES, (b, simple, state) => {
     const cat = posed(b, state, simple);
     const root = world(cat.userData.parts.tail, cat.scale.x);
     expect(root.z, 'at the rump, behind the torso centre').toBeGreaterThan(world(cat.userData.parts.body, cat.scale.x).z);
@@ -189,7 +192,7 @@ describe('the sitting tail lies round the paws (polish-sit Task 2)', () => {
     expect(d, 'not more than 3 cm under it').toBeGreaterThanOrEqual(-0.03);
   });
 
-  it.each(CASES)('%s (simple %s) %s: the tail lies on the ground round the left haunch, the tip forward and beside the cat', (b, simple, state) => {
+  rowsIt('every row: the tail lies on the ground round the left haunch, the tip forward and beside the cat', CASES, (b, simple, state) => {
     const cat = buildCat(b, undefined, { simple });
     const s = cat.scale.x;
     for (const t of TS) {
@@ -207,7 +210,7 @@ describe('the sitting tail lies round the paws (polish-sit Task 2)', () => {
     }
   }, 30_000);
 
-  it.each(CASES)('%s (simple %s) %s: past the root, no tail goes through the torso', (b, simple, state) => {
+  rowsIt('every row: past the root, no tail goes through the torso', CASES, (b, simple, state) => {
     const cat = buildCat(b, undefined, { simple });
     // Links 2 and 3 do not move with t; the tip link flicks, so it is swept.
     for (const t of TS) {

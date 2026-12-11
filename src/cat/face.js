@@ -1,4 +1,4 @@
-import * as THREE from 'three';
+/** @import { Muzzle } from '../types/catparts.js' */ /** @typedef {THREE.Vector3 | ((centre: THREE.Vector3) => THREE.Vector3)} Facing */ import * as THREE from 'three';
 import { SKULL } from './torso.js';
 
 // THE FACE (cat realism round 3, 2026-11-15).
@@ -31,7 +31,7 @@ export const FACE_OPTIONS = Object.freeze({
 export const FACE_SEG = Object.freeze({ skull: [24, 16], pad: [12, 8], eye: [12, 8], pupil: [8, 6] });
 
 const SA = SKULL.R * SKULL.SCALE[0], SB = SKULL.R * SKULL.SCALE[1], SC = SKULL.R * SKULL.SCALE[2];
-const smooth = (x) => { const t = Math.min(1, Math.max(0, x)); return t * t * (3 - 2 * t); };
+const smooth = (/** @type {number} */ x) => { const t = Math.min(1, Math.max(0, x)); return t * t * (3 - 2 * t); };
 const _n = new THREE.Vector3();
 
 // ---------------------------------------------------------------------------
@@ -47,7 +47,7 @@ export const PROFILE = Object.freeze({
   bridgeTop: 0.085, bridgeWidth: 0.036,
 });
 // How far the skull is pushed out at a head-space point on (or near) it.
-export function profileLift(x, y, z) {
+export function profileLift(/** @type {number} */ x, /** @type {number} */ y, /** @type {number} */ z) {
   if (FACE.profile !== 'profile') return 0;
   const front = smooth((PROFILE.frontFrom - z) / PROFILE.frontOver);
   if (front === 0) return 0;
@@ -56,18 +56,18 @@ export function profileLift(x, y, z) {
   return front * (brow + cheek);
 }
 // A head-space point on the skull, moved (in place) to the shaped face.
-export function faceWarp(p) {
+export function faceWarp(/** @type {THREE.Vector3} */ p) {
   const k = profileLift(p.x, p.y, p.z);
   if (k) p.addScaledVector(_n.set(p.x / (SA * SA), p.y / (SB * SB), p.z / (SC * SC)).normalize(), k);
   return p;
 }
 // The face's surface along a direction from the head's centre: point and normal.
-function faceAlong(d, out = new THREE.Vector3()) {
+function faceAlong(/** @type {THREE.Vector3} */ d, out = new THREE.Vector3()) {
   const t = 1 / Math.hypot(d.x / SA, d.y / SB, d.z / SC);
   return faceWarp(out.copy(d).multiplyScalar(t));
 }
 const _a = new THREE.Vector3(), _b = new THREE.Vector3(), _c = new THREE.Vector3(), _d = new THREE.Vector3();
-function faceNormal(d, out = new THREE.Vector3()) {
+function faceNormal(/** @type {THREE.Vector3} */ d, out = new THREE.Vector3()) {
   // two tangents by finite differences on the direction
   const u = _a.set(d.z, 0, -d.x); if (u.lengthSq() < 1e-8) u.set(1, 0, 0); u.normalize();
   const v = _b.crossVectors(d, u).normalize();
@@ -80,7 +80,7 @@ function faceNormal(d, out = new THREE.Vector3()) {
   return out;
 }
 // The skull's front at (x, y), head space (z, front is -z), shaped by the profile.
-export function skullFrontZ(x, y) {
+export function skullFrontZ(/** @type {number} */ x, /** @type {number} */ y) {
   const q = 1 - (x / SA) ** 2 - (y / SB) ** 2;
   return faceWarp(_c.set(x, y, -SC * Math.sqrt(Math.max(0, q)))).z;
 }
@@ -116,20 +116,20 @@ export function shapeSkull(geo, scale, normals = true) {
 // Math.random for every geometry's uuid, and the seeded worlds run through the
 // cat builds: each part here makes exactly the one geometry it replaced).
 function soup() {
-  const pos = [], col = [], idx = [];
+  const pos = /** @type {number[]} */ ([]), col = /** @type {number[]} */ ([]), idx = /** @type {number[]} */ ([]);
   const A = new THREE.Vector3(), B = new THREE.Vector3(), C = new THREE.Vector3(), N = new THREE.Vector3();
   return {
     pos, col, idx,
-    v(x, y, z, c) { pos.push(x, y, z); col.push(c[0], c[1], c[2]); return pos.length / 3 - 1; },
+    /** @param {number} x @param {number} y @param {number} z @param {ArrayLike<number>} c */ v(x, y, z, c) { pos.push(x, y, z); col.push(c[0], c[1], c[2]); return pos.length / 3 - 1; },
     // a triangle, wound to face `out` (a direction, or a function of its centre)
-    tri(a, b, c, out) {
+    /** @param {number} a @param {number} b @param {number} c @param {Facing} out */ tri(a, b, c, out) {
       A.fromArray(pos, a * 3); B.fromArray(pos, b * 3); C.fromArray(pos, c * 3);
       N.crossVectors(B.clone().sub(A), C.clone().sub(A));
       const o = typeof out === 'function' ? out(A.add(B).add(C).multiplyScalar(1 / 3)) : out;
       if (N.dot(o) < 0) idx.push(a, c, b); else idx.push(a, b, c);
     },
-    quad(a, b, c, d, out) { this.tri(a, b, c, out); this.tri(a, c, d, out); },
-    geometry(shift = [0, 0, 0]) {
+    /** @param {number} a @param {number} b @param {number} c @param {number} d @param {Facing} out */ quad(a, b, c, d, out) { this.tri(a, b, c, out); this.tri(a, c, d, out); },
+    geometry(/** @type {ArrayLike<number>} */ shift = [0, 0, 0]) {
       const geo = new THREE.BufferGeometry();
       const p = new Float32Array(pos);
       for (let i = 0; i < p.length; i += 3) { p[i] -= shift[0]; p[i + 1] -= shift[1]; p[i + 2] -= shift[2]; }
@@ -143,9 +143,9 @@ function soup() {
 }
 // A vertex colour that turns a material of colour `of` into colour `to` (the
 // part's material keeps its own colour, which tests and the dark face read).
-const tint = (to, of) => [to.r / Math.max(of.r, 1e-3), to.g / Math.max(of.g, 1e-3), to.b / Math.max(of.b, 1e-3)];
+const tint = (/** @type {THREE.Color} */ to, /** @type {THREE.Color} */ of) => [to.r / Math.max(of.r, 1e-3), to.g / Math.max(of.g, 1e-3), to.b / Math.max(of.b, 1e-3)];
 const ONE = [1, 1, 1];
-const mix3 = (a, b, k) => [a[0] + (b[0] - a[0]) * k, a[1] + (b[1] - a[1]) * k, a[2] + (b[2] - a[2]) * k];
+/** @param {ArrayLike<number>} a @param {ArrayLike<number>} b @param {number} k */ const mix3 = (a, b, k) => [a[0] + (b[0] - a[0]) * k, a[1] + (b[1] - a[1]) * k, a[2] + (b[2] - a[2]) * k];
 
 // ---------------------------------------------------------------------------
 // A1 + A2, the nose and the mouth.
@@ -164,26 +164,26 @@ export const NOSE_SHAPE = Object.freeze({
   // The point reaches as far forward and as low as the ball did, and no
   // further: collars in the nap and the bib under a dropped head are fitted
   // to the nose's tip and lower edge (catmodel.test.js).
-  topZ: -0.231, tipZ: -0.2505, edgeBack: 0.003, centre: [0, -0.022], skirt: 0.008,
+  topZ: -0.231, tipZ: -0.2505, edgeBack: 0.003, centre: /** @type {[number, number]} */ ([0, -0.022]), skirt: 0.008,
   // the snout: its rows (y) and columns (x), the flat of its top and its half-width, how far it sits behind the leather
   rows: Object.freeze([-0.056, -0.046, -0.0375, -0.024, -0.0085, 0.006, 0.021, 0.036]),
   cols: Object.freeze([0, 0.009, 0.018, 0.027, 0.038, 0.05]),
   flat: 0.015, flatTop: 0.006, half: 0.05, stop: 1.5, stopTall: 1.15, under: 0.0035, sunk: 0.003, low: -0.056,
   mouth: Object.freeze({ from: -0.048, to: -0.09, width: 0.0034, reach: 0.044, dip: 0.011, rise: 0.007, lift: 0.0018 }),
 });
-const ellFront = (x, y, c, h) => { const q = 1 - ((x - c[0]) / h[0]) ** 2 - ((y - c[1]) / h[1]) ** 2; return q > 0 ? c[2] - h[2] * Math.sqrt(q) : Infinity; };
+/** @param {number} x @param {number} y @param {readonly number[]} c @param {readonly number[]} h */ const ellFront = (x, y, c, h) => { const q = 1 - ((x - c[0]) / h[0]) ** 2 - ((y - c[1]) / h[1]) ** 2; return q > 0 ? c[2] - h[2] * Math.sqrt(q) : Infinity; };
 // The front of the face without the snout at (x, y): skull, whisker pads, chin.
 // `muzzle`: { padAt, padHalf, chinAt, chinHalf } in head space (model.js CAT_MUZZLE).
-const behindOf = (muzzle) => (x, y) => Math.min(skullFrontZ(x, y),
+/** @param {Muzzle} muzzle @returns {(x: number, y: number) => number} */ const behindOf = (muzzle) => (x, y) => Math.min(skullFrontZ(x, y),
   ellFront(x, y, muzzle.padAt, muzzle.padHalf), ellFront(x, y, [-muzzle.padAt[0], muzzle.padAt[1], muzzle.padAt[2]], muzzle.padHalf),
   ellFront(x, y, muzzle.chinAt, muzzle.chinHalf));
-const leatherZ = (x, y) => {
+const leatherZ = (/** @type {number} */ x, /** @type {number} */ y) => {
   const S = NOSE_SHAPE, half = S.outline, yTop = half[0][1], yTip = half[half.length - 1][1];
   return S.tipZ + ((y - yTip) / (yTop - yTip)) * (S.topZ - S.tipZ) + S.edgeBack * (x / 0.0235) ** 2;
 };
 // The snout's front at (x, y): its crest runs from under the leather straight
 // up to the brow, flat across its top and falling away to the face either side.
-function snoutZ(x, y, behind, top, stop) {
+/** @param {number} x @param {number} y @param {(x: number, y: number) => number} behind @param {number} top @param {number} stop */ function snoutZ(x, y, behind, top, stop) {
   const S = NOSE_SHAPE, yTop = S.outline[0][1], yTip = S.outline[S.outline.length - 1][1];
   const base = behind(x, y) + S.sunk;
   if (y >= top || y <= S.low) return base;
@@ -200,7 +200,7 @@ function snoutZ(x, y, behind, top, stop) {
 // geometry). `scale` is the skull mesh's; `fur` the bridge's colour, `lip` the
 // colour by the pads, `skull` the skull material's colour (THREE.Colors).
 // The skull's material must draw vertex colours afterwards.
-export function addSnout(geo, scale, { muzzle, fur, lip, skull, blaze = false }) {
+/** @param {THREE.BufferGeometry} geo @param {readonly number[]} scale @param {{ muzzle: Muzzle, fur: THREE.Color, lip: THREE.Color, skull: THREE.Color, blaze?: boolean }} parts */ export function addSnout(geo, scale, { muzzle, fur, lip, skull, blaze = false }) {
   const S = NOSE_SHAPE, tall = FACE.profile === 'profile';
   const top = tall ? PROFILE.bridgeTop : S.rows[S.rows.length - 1];
   const rows = tall ? [...S.rows.slice(0, -1), 0.036, 0.06, top] : S.rows;
@@ -228,7 +228,7 @@ export function addSnout(geo, scale, { muzzle, fur, lip, skull, blaze = false })
     for (const k of [idx[i], idx[i + 1], idx[i + 2]]) { nor[k * 3] += B.x; nor[k * 3 + 1] += B.y; nor[k * 3 + 2] += B.z; }
   }
   // into the skull's attributes, in its own (unscaled) space
-  const p0 = geo.attributes.position, n0 = geo.attributes.normal, uv0 = geo.attributes.uv, i0 = geo.index;
+  const p0 = geo.attributes.position, n0 = geo.attributes.normal, uv0 = geo.attributes.uv, i0 = /** @type {THREE.BufferAttribute} */ (geo.index);
   const n = p0.count, m = pos.length / 3;
   const P = new Float32Array((n + m) * 3), N = new Float32Array((n + m) * 3), K = new Float32Array((n + m) * 3).fill(1), U = new Float32Array((n + m) * 2);
   P.set(p0.array); N.set(n0.array); if (uv0) U.set(uv0.array);
@@ -251,7 +251,7 @@ export function addSnout(geo, scale, { muzzle, fur, lip, skull, blaze = false })
 }
 // The leather and the mouth. `at`: the nose mesh's position; `nose`, `mouth`:
 // THREE.Colors (the leather, which is the material's colour, and the mouth line).
-export function noseGeometry({ muzzle, at, nose, mouth }) {
+/** @param {{ muzzle: Muzzle, at: readonly number[], nose: THREE.Color, mouth: THREE.Color }} parts */ export function noseGeometry({ muzzle, at, nose, mouth }) {
   const S = NOSE_SHAPE, sp = soup();
   const behind = behindOf(muzzle);
   const mouthC = tint(mouth, nose);
@@ -260,7 +260,7 @@ export function noseGeometry({ muzzle, at, nose, mouth }) {
   const yTip = half[half.length - 1][1];
   const FRONT = new THREE.Vector3(0, 0, -1);
   const mid = new THREE.Vector3(S.centre[0], S.centre[1], -0.2);
-  const outward = (c) => c.clone().sub(mid);
+  const outward = (/** @type {THREE.Vector3} */ c) => c.clone().sub(mid);
   // the leather's face (a fan), and its edge turned back into the snout
   const c0 = sp.v(S.centre[0], S.centre[1], leatherZ(...S.centre) - 0.0015, ONE);
   const rim = ring.map(([x, y]) => sp.v(x, y, leatherZ(x, y), ONE));
@@ -272,12 +272,12 @@ export function noseGeometry({ muzzle, at, nose, mouth }) {
   }
   // the mouth: ribbons a hair in front of the muzzle
   const M = S.mouth;
-  const ribbon = (pts) => {
+  const ribbon = (/** @type {number[][]} */ pts) => {
     let prev = /** @type {number[] | null} */ (null);
     pts.forEach(([x, y, w], i) => {
       const [nx, ny] = pts[Math.min(i + 1, pts.length - 1)], [px, py] = pts[Math.max(i - 1, 0)];
       const tx = nx - px, ty = ny - py, tl = Math.hypot(tx, ty) || 1, ox = (-ty / tl) * w, oy = (tx / tl) * w;
-      const at2 = (qx, qy) => sp.v(qx, qy, behind(qx, qy) - M.lift, mouthC);
+      const at2 = (/** @type {number} */ qx, /** @type {number} */ qy) => sp.v(qx, qy, behind(qx, qy) - M.lift, mouthC);
       const pair = [at2(x + ox, y + oy), at2(x - ox, y - oy)];
       if (prev) sp.quad(prev[0], pair[0], pair[1], prev[1], FRONT);
       prev = pair;
@@ -316,9 +316,9 @@ export const WHISKERS = Object.freeze({
   brow: Object.freeze([[0.062, 0.082, 0.08, 0.135, -0.186], [0.076, 0.08, 0.104, 0.124, -0.176]]),
   bend: Object.freeze([0, 0.012, -0.008]),
 });
-export function whiskerGeometry(reach) {
-  const W = WHISKERS, pts = [];
-  const curve = (a, b, bend) => {
+export function whiskerGeometry(/** @type {number} */ reach) {
+  const W = WHISKERS, pts = /** @type {number[]} */ ([]);
+  /** @param {readonly number[]} a @param {readonly number[]} b @param {readonly number[]} bend */ const curve = (a, b, bend) => {
     let prev = /** @type {number[] | null} */ (null);
     for (let i = 0; i <= W.seg; i++) {
       const t = i / W.seg, k = 4 * t * (1 - t);
@@ -356,8 +356,8 @@ export const EYES = Object.freeze({
 // Where an eye of this option sits: position, the turn that lays it on the
 // face (with its slant), and the turn without the slant (the pupil's: a
 // cat's pupil stands upright however the eye is set).
-export function eyeFrame(side, kind) {
-  const E = EYES, o = E[kind];
+export function eyeFrame(/** @type {number} */ side, /** @type {string} */ kind) {
+  const E = EYES, o = E[/** @type {'soft' | 'cat'} */ (kind)];
   const x = side * E.at[0], y = E.at[1];
   const q0 = 1 - (x / SA) ** 2 - (y / SB) ** 2;
   const d = new THREE.Vector3(x, y, -SC * Math.sqrt(Math.max(0, q0)));
@@ -369,21 +369,21 @@ export function eyeFrame(side, kind) {
   const turn = flat.clone().multiply(new THREE.Quaternion().setFromAxisAngle(new THREE.Vector3(0, 0, 1), side * o.slant));
   return { at, n, flat, turn, dir: d };
 }
-export function eyeGeometry(side, kind, eyeColour) {
-  const E = EYES, o = E[kind], f = eyeFrame(side, kind), sp = soup();
+export function eyeGeometry(/** @type {number} */ side, /** @type {string} */ kind, /** @type {THREE.Color} */ eyeColour) {
+  const E = EYES, o = E[/** @type {'soft' | 'cat'} */ (kind)], f = eyeFrame(side, kind), sp = soup();
   const inv = f.turn.clone().invert();
   const rimC = tint(new THREE.Color(E.rim), eyeColour);
   const irisIn = [E.irisIn, E.irisIn, E.irisIn], irisOut = [E.irisOut, E.irisOut, E.irisOut];
   const p = new THREE.Vector3(), q = new THREE.Vector3(), nn = new THREE.Vector3();
   // a lens point (u, v) in the eye's frame, `lift` off the face under it
-  const place = (u, v, lift, c) => {
+  /** @param {number} u @param {number} v @param {number} lift @param {ArrayLike<number>} c */ const place = (u, v, lift, c) => {
     p.set(u, v, 0).applyQuaternion(f.turn).add(f.at); // head space, on the tangent plane
     faceAlong(p, q); faceNormal(p, nn);
     q.addScaledVector(nn, lift).sub(f.at).applyQuaternion(inv);
     return sp.v(q.x, q.y, q.z, c);
   };
   // the almond: pointed corners, the upper lid a little fuller than the lower
-  const outline = (j) => {
+  const outline = (/** @type {number} */ j) => {
     const th = (j / o.seg) * Math.PI * 2, s = Math.sin(th);
     return [o.a * Math.cos(th), (s >= 0 ? o.up : -o.down) * Math.abs(s) ** (2 * o.sharp)];
   };
@@ -419,17 +419,17 @@ export const SHELL_EAR = Object.freeze({
   rows: 4, cols: 6, simpleRows: 3, simpleCols: 2,
   tuft: Object.freeze({ from: 0.74, len: 0.2, back: 0.12, shade: 0.55 }), // in ear heights
 });
-export function shellEarGeometry(r, h, { simple = false, tuft = false, backShade = 0.7, pink = ONE } = /** @type {any} */ ({})) {
+export function shellEarGeometry(/** @type {number} */ r, /** @type {number} */ h, { simple = false, tuft = false, backShade = 0.7, pink = ONE } = /** @type {any} */ ({})) {
   const E = SHELL_EAR, sp = soup();
   const N = simple ? E.simpleRows : E.rows, M = simple ? E.simpleCols : E.cols;
   const w = r * E.width;
-  const sheet = (t, s, depth) => {
+  /** @param {number} t @param {number} s @param {number} depth @returns {[number, number, number]} */ const sheet = (t, s, depth) => {
     const W = w * (1 - t) ** E.taper, cup = r * depth * (1 - t) ** E.cupTaper;
     return [W * s, -h / 2 + t * h, r * E.rimZ * (1 - t) + cup * (1 - s * s)];
   };
-  const back = (t, s) => sheet(t, s, E.back), front = (t, s) => sheet(t, s, E.front);
+  const back = (/** @type {number} */ t, /** @type {number} */ s) => sheet(t, s, E.back), front = (/** @type {number} */ t, /** @type {number} */ s) => sheet(t, s, E.front);
   const BACK = new THREE.Vector3(0, 0.15, 1), FRONT = new THREE.Vector3(0, -0.1, -1);
-  const grid = (fn, colour) => {
+  /** @param {(t: number, s: number) => [number, number, number]} fn @param {(t: number, s: number) => ArrayLike<number>} colour */ const grid = (fn, colour) => {
     const rows = [];
     for (let i = 0; i < N; i++) {
       const t = i / N;
@@ -437,11 +437,11 @@ export function shellEarGeometry(r, h, { simple = false, tuft = false, backShade
     }
     return rows;
   };
-  const shade = (t, s) => { const k = backShade + (1 - backShade) * 0.5 * s * s; return [k, k, k]; };
-  const hollow = (t, s) => (Math.abs(s) <= E.pink && t <= E.pinkTop ? pink : ONE);
+  const shade = (/** @type {number} */ t, /** @type {number} */ s) => { const k = backShade + (1 - backShade) * 0.5 * s * s; return [k, k, k]; };
+  const hollow = (/** @type {number} */ t, /** @type {number} */ s) => (Math.abs(s) <= E.pink && t <= E.pinkTop ? pink : ONE);
   const b = grid(back, shade), f = grid(front, hollow);
   const tipB = sp.v(0, h / 2, 0, shade(1, 0)), tipF = sp.v(0, h / 2, 0, ONE);
-  for (const [rows, tip, out] of [[b, tipB, BACK], [f, tipF, FRONT]]) {
+  for (const [rows, tip, out] of /** @type {[number[][], number, THREE.Vector3][]} */ ([[b, tipB, BACK], [f, tipF, FRONT]])) {
     for (let i = 0; i < N - 1; i++) for (let j = 0; j < M; j++) sp.quad(rows[i][j], rows[i][j + 1], rows[i + 1][j + 1], rows[i + 1][j], out);
     for (let j = 0; j < M; j++) sp.tri(rows[N - 1][j], rows[N - 1][j + 1], tip, out);
   }
@@ -459,14 +459,14 @@ export function shellEarGeometry(r, h, { simple = false, tuft = false, backShade
   // u up (0 base, 1 tip).
   // It follows the sheet as BUILT (its rows and columns, straight between
   // them), so the nick lies on a crowd cat's coarse ear as on a detailed one.
-  const built = (t, s) => {
+  const built = (/** @type {number} */ t, /** @type {number} */ s) => {
     const ft = Math.min(Math.max(t, 0), 1) * N, i = Math.min(Math.floor(ft), N - 1), kt = ft - i;
     const fs = ((Math.min(Math.max(s, -1), 1) + 1) / 2) * M, j = Math.min(Math.floor(fs), M - 1), ks = fs - j;
-    const node = (r, c) => new THREE.Vector3(...back(r / N, (c / M) * 2 - 1));
+    const node = (/** @type {number} */ r, /** @type {number} */ c) => new THREE.Vector3(...back(r / N, (c / M) * 2 - 1));
     const lo = node(i, j).lerp(node(i, j + 1), ks), hi = node(i + 1, j).lerp(node(i + 1, j + 1), ks);
     return lo.lerp(hi, kt);
   };
-  geo.userData.backAt = (v, u, sx) => {
+  geo.userData.backAt = (/** @type {number} */ v, /** @type {number} */ u, /** @type {number} */ sx) => {
     const s = sx * v, e = 0.01;
     const P = built(u, s);
     const du = built(u + e, s).sub(P), ds = built(u, s + sx * e).sub(P);
@@ -481,7 +481,7 @@ export function shellEarGeometry(r, h, { simple = false, tuft = false, backShade
 // A lens eye on a dark face glows a little in its own colour (model.js
 // DARK_FACE). The glow follows the lens's vertex colours, so the dark rim
 // stays dark instead of shining as a ring.
-export function lensGlow(material) {
+export function lensGlow(/** @type {THREE.Material} */ material) {
   material.onBeforeCompile = (shader) => {
     shader.fragmentShader = shader.fragmentShader.replace('#include <emissivemap_fragment>',
       '#include <emissivemap_fragment>\n\ttotalEmissiveRadiance *= min( vColor.rgb, vec3( 1.0 ) );');

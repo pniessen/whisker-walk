@@ -29,7 +29,7 @@ export const COL = Object.freeze({
 // -----------------------------------------------------------------------------
 
 const _c = new THREE.Color();
-export function paint(geo, hex) {
+export function paint(/** @type {THREE.BufferGeometry} */ geo, /** @type {number} */ hex) {
   const g = geo.index ? geo.toNonIndexed() : geo;
   if (g !== geo) geo.dispose();
   if (!g.attributes.uv) g.setAttribute('uv', new THREE.BufferAttribute(new Float32Array(g.attributes.position.count * 2), 2));
@@ -43,7 +43,7 @@ export function paint(geo, hex) {
 }
 
 // Colour a geometry vertex by vertex: fn(x, y, z, nx, ny, nz) -> hex.
-export function paintBy(geo, fn) {
+export function paintBy(/** @type {THREE.BufferGeometry} */ geo, /** @type {(x: number, y: number, z: number, nx: number, ny: number, nz: number) => number} */ fn) {
   const g = geo.index ? geo.toNonIndexed() : geo;
   if (g !== geo) geo.dispose();
   if (!g.attributes.uv) g.setAttribute('uv', new THREE.BufferAttribute(new Float32Array(g.attributes.position.count * 2), 2));
@@ -60,8 +60,8 @@ export function paintBy(geo, fn) {
 }
 
 // A box or a cylinder standing on the sand (y0 at 0) or on the plateau's grass has its underside on the ground: never seen, so not drawn (pass 4).
-const onGround = (y0) => Math.abs(y0) < 1e-4 || Math.abs(y0 - P.PLATEAU_Y) < 1e-4;
-function dropBase(g) {
+const onGround = (/** @type {number} */ y0) => Math.abs(y0) < 1e-4 || Math.abs(y0 - P.PLATEAU_Y) < 1e-4;
+function dropBase(/** @type {THREE.BufferGeometry} */ g) {
   const src = g.index ? g.toNonIndexed() : g;
   if (src !== g) g.dispose();
   const pos = src.attributes.position; const keep = [];
@@ -81,19 +81,19 @@ function dropBase(g) {
   src.dispose();
   return out;
 }
-export const bx = (x0, x1, y0, y1, z0, z1, hex) => {
+export const bx = (/** @type {number} */ x0, /** @type {number} */ x1, /** @type {number} */ y0, /** @type {number} */ y1, /** @type {number} */ z0, /** @type {number} */ z1, /** @type {number} */ hex) => {
   let g = /** @type {any} */ (new THREE.BoxGeometry(x1 - x0, y1 - y0, z1 - z0));
   g.translate((x0 + x1) / 2, (y0 + y1) / 2, (z0 + z1) / 2);
   if (onGround(y0)) g = dropBase(g);
   return paint(g, hex);
 };
-export const cy = (x, z, y0, y1, r0, r1, hex, seg = 12) => {
+export const cy = (/** @type {number} */ x, /** @type {number} */ z, /** @type {number} */ y0, /** @type {number} */ y1, /** @type {number} */ r0, /** @type {number} */ r1, /** @type {number} */ hex, seg = 12) => {
   let g = /** @type {any} */ (new THREE.CylinderGeometry(r1, r0, y1 - y0, seg));
   g.translate(x, (y0 + y1) / 2, z);
   if (onGround(y0)) g = dropBase(g);
   return paint(g, hex);
 };
-export const sp = (x, y, z, r, hex, /** @type {{ sx?: number, sy?: number, sz?: number, seg?: number, rings?: number }} */ { sx = 1, sy = 1, sz = 1, seg = 8, rings = 6 } = {}) => {
+export const sp = (/** @type {number} */ x, /** @type {number} */ y, /** @type {number} */ z, /** @type {number} */ r, /** @type {number} */ hex, /** @type {{ sx?: number, sy?: number, sz?: number, seg?: number, rings?: number }} */ { sx = 1, sy = 1, sz = 1, seg = 8, rings = 6 } = {}) => {
   const g = new THREE.SphereGeometry(r, seg, rings);
   g.scale(sx, sy, sz);
   g.translate(x, y, z);
@@ -102,7 +102,7 @@ export const sp = (x, y, z, r, hex, /** @type {{ sx?: number, sy?: number, sz?: 
 // A box from a to b, `w` wide and `h` high, its length along the line.
 // (made on first use, inside the build's own uuid stream: an Object3D draws its uuid at creation)
 let _o = /** @type {THREE.Object3D | null} */ (null);
-export const bm = (ax, ay, az, bx2, by, bz, w, h, hex) => {
+export const bm = (/** @type {number} */ ax, /** @type {number} */ ay, /** @type {number} */ az, /** @type {number} */ bx2, /** @type {number} */ by, /** @type {number} */ bz, /** @type {number} */ w, /** @type {number} */ h, /** @type {number} */ hex) => {
   _o ??= new THREE.Object3D();
   const len = Math.hypot(bx2 - ax, by - ay, bz - az);
   const g = new THREE.BoxGeometry(w, h, len);
@@ -114,34 +114,34 @@ export const bm = (ax, ay, az, bx2, by, bz, w, h, hex) => {
   return paint(g, hex);
 };
 // A flat quad facing up.
-export const flat = (x0, x1, z0, z1, y, hex) => {
+export const flat = (/** @type {number} */ x0, /** @type {number} */ x1, /** @type {number} */ z0, /** @type {number} */ z1, /** @type {number} */ y, /** @type {number} */ hex) => {
   const g = new THREE.PlaneGeometry(x1 - x0, z1 - z0);
   g.rotateX(-Math.PI / 2);
   g.translate((x0 + x1) / 2, y, (z0 + z1) / 2);
   return paint(g, hex);
 };
 
-const smooth = (a, b, v) => {
+const smooth = (/** @type {number} */ a, /** @type {number} */ b, /** @type {number} */ v) => {
   const t = Math.min(1, Math.max(0, (v - a) / (b - a)));
   return t * t * (3 - 2 * t);
 };
-const mix = (a, b, t) => {
+const mix = (/** @type {number} */ a, /** @type {number} */ b, /** @type {number} */ t) => {
   const A = new THREE.Color(a);
   return A.lerp(new THREE.Color(b), t).getHex();
 };
-const shade = (hex, k) => new THREE.Color(hex).multiplyScalar(k).getHex();
+const shade = (/** @type {number} */ hex, /** @type {number} */ k) => new THREE.Color(hex).multiplyScalar(k).getHex();
 
 // -----------------------------------------------------------------------------
 // The kit: pieces gathered by (key, noCast), one merged mesh per bucket.
 // -----------------------------------------------------------------------------
 
-export function createKit(prefix) {
+export function createKit(/** @type {string} */ prefix) {
   const buckets = new Map();
-  const extras = [];
+  const /** @type {THREE.Object3D[]} */ extras = [];
   return {
     // a finished mesh of its own (a glow, a contact shadow): added to the place as it stands
-    addExtra(mesh) { extras.push(mesh); },
-    put(key, mat, geo, /** @type {{ noCast?: boolean }} */ { noCast = false } = {}) {
+    addExtra(/** @type {THREE.Object3D} */ mesh) { extras.push(mesh); },
+    put(/** @type {string} */ key, /** @type {THREE.Material} */ mat, /** @type {THREE.BufferGeometry | THREE.BufferGeometry[]} */ geo, /** @type {{ noCast?: boolean }} */ { noCast = false } = {}) {
       const k = `${key}${noCast ? ':nc' : ''}`;
       let b = buckets.get(k);
       if (!b) buckets.set(k, (b = { key, mat, noCast, geos: [] }));
@@ -192,7 +192,7 @@ export function lighthouseMaterials() {
 // past the ground's true edge), strata in bands, a grass lip spilling over the top.
 // -----------------------------------------------------------------------------
 
-const gully = (u, salt) => {
+const gully = (/** @type {number} */ u, /** @type {number} */ salt) => {
   const g = Math.abs(Math.sin(u * 1.1 + salt)) ** 3;
   const n = hash01(Math.round(u * 3), salt, 9);
   return Math.min(0.9, Math.max(0, 0.8 * g + 0.3 * n - 0.15));
@@ -201,16 +201,16 @@ const gully = (u, salt) => {
 // A rock face from (ax, az) to (bx, bz), y0..y1, looking toward (nx, nz). `cols` and `rows` are metres
 // per cell. `tone` picks the strata palette. The ends and the foot and the lip do not move, so
 // neighbouring faces meet without a seam.
-export function cliffWall({ ax, az, bx: bx2, bz, y0, y1, nx, nz, salt = 1, cell = 1.5, rowH = 0.75, tones = COL.rock, lip = true, push = 0.8, dark = 1, tide = 0 }) {
+export function cliffWall(/** @type {{ ax: number, az: number, bx: number, bz: number, y0: number, y1: number, nx: number, nz: number, salt?: number, cell?: number, rowH?: number, tones?: readonly number[], lip?: boolean, push?: number, dark?: number, tide?: number }} */ { ax, az, bx: bx2, bz, y0, y1, nx, nz, salt = 1, cell = 1.5, rowH = 0.75, tones = COL.rock, lip = true, push = 0.8, dark = 1, tide = 0 }) {
   const len = Math.hypot(bx2 - ax, bz - az);
   const cols = Math.max(1, Math.round(len / cell));
   const rows = Math.max(1, Math.round((y1 - y0) / rowH));
-  const pos = [];
-  const col = [];
-  const uvs = [];
+  const /** @type {number[]} */ pos = [];
+  const /** @type {number[]} */ col = [];
+  const /** @type {number[]} */ uvs = [];
   const T = tileMetres('gravel') ?? 1.4;
   const ux = (bx2 - ax) / len; const uz = (bz - az) / len;
-  const vcol = (u, v, p, j) => {
+  const vcol = (/** @type {number} */ u, /** @type {number} */ v, /** @type {number} */ p, /** @type {number} */ j) => {
     const band = Math.floor(v * rows + (hash01(salt, Math.round(u * 5), 3) - 0.5) * 0.9);
     const t = tones[(((Math.floor(hash01(band, salt, 5) * 97)) % tones.length) + tones.length) % tones.length];
     let hex = t;
@@ -224,7 +224,7 @@ export function cliffWall({ ax, az, bx: bx2, bz, y0, y1, nx, nz, salt = 1, cell 
     if (tide && y < y0 + tide) hex = mix(hex, 0x4f5a4a, 0.55 * (1 - (y - y0) / tide)); // wet weed and barnacle band
     return shade(hex, dark * seam * (1 - 0.45 * (p / 0.9)));
   };
-  const grid = [];
+  const /** @type {{ x: number, y: number, z: number, c: number, s: number }[]} */ grid = [];
   for (let j = 0; j <= rows; j++) {
     for (let i = 0; i <= cols; i++) {
       const u = i / cols;
@@ -235,9 +235,9 @@ export function cliffWall({ ax, az, bx: bx2, bz, y0, y1, nx, nz, salt = 1, cell 
       grid.push({ x: ax + (bx2 - ax) * u - nx * (p + Math.abs(jag)), y: y0 + (y1 - y0) * v, z: az + (bz - az) * u - nz * (p + Math.abs(jag)), c: vcol(u, v, p, j), s: u * len });
     }
   }
-  const at = (i, j) => grid[j * (cols + 1) + i];
+  const at = (/** @type {number} */ i, /** @type {number} */ j) => grid[j * (cols + 1) + i];
   // each flat face is a touch lighter or darker than its neighbours (a faceted rock, not a smooth cake)
-  const tri = (a, b, c2, k) => {
+  const tri = (/** @type {{ x: number, y: number, z: number, c: number }} */ a, /** @type {{ x: number, y: number, z: number, c: number }} */ b, /** @type {{ x: number, y: number, z: number, c: number }} */ c2, /** @type {number} */ k) => {
     for (const q of [a, b, c2]) {
       pos.push(q.x, q.y, q.z);
       _c.setHex(q.c);
@@ -266,24 +266,24 @@ export function cliffWall({ ax, az, bx: bx2, bz, y0, y1, nx, nz, salt = 1, cell 
 }
 
 // Smooth value noise on a lattice `size` metres across (0..1), for the lawn's long swells of lush and dry.
-export const vnoise = (x, z, size, salt) => {
+export const vnoise = (/** @type {number} */ x, /** @type {number} */ z, /** @type {number} */ size, /** @type {number} */ salt) => {
   const fx = x / size; const fz = z / size;
   const ix = Math.floor(fx); const iz = Math.floor(fz);
   const tx = smooth(0, 1, fx - ix); const tz = smooth(0, 1, fz - iz);
-  const h = (i, j) => hash01(ix + i, iz + j, salt);
+  const h = (/** @type {number} */ i, /** @type {number} */ j) => hash01(ix + i, iz + j, salt);
   return (h(0, 0) * (1 - tx) + h(1, 0) * tx) * (1 - tz) + (h(0, 1) * (1 - tx) + h(1, 1) * tx) * tz;
 };
 
 // A top of grass: a grid of cells whose colours swell from lush to sun-dry over metres, with a fine mottle on top.
 // The uvs are metres over the grass tile, so the game's own lawn texture lies under the vertex colours.
-export function grassCap(x0, x1, z0, z1, y, /** @type {{ cell?: number, salt?: number, shade?: number }} */ { cell = 1.8, salt = 1, shade: k = 1 } = {}) {
+export function grassCap(/** @type {number} */ x0, /** @type {number} */ x1, /** @type {number} */ z0, /** @type {number} */ z1, /** @type {number} */ y, /** @type {{ cell?: number, salt?: number, shade?: number }} */ { cell = 1.8, salt = 1, shade: k = 1 } = {}) {
   const nx = Math.max(1, Math.round((x1 - x0) / cell));
   const nz = Math.max(1, Math.round((z1 - z0) / cell));
-  const pos = [];
-  const col = [];
-  const uvs = [];
+  const /** @type {number[]} */ pos = [];
+  const /** @type {number[]} */ col = [];
+  const /** @type {number[]} */ uvs = [];
   const T = tileMetres('grass') ?? 3;
-  const patch = (x, z) => {
+  const patch = (/** @type {number} */ x, /** @type {number} */ z) => {
     const swell = vnoise(x, z, 7, salt) * 0.7 + vnoise(x, z, 2.6, salt + 4) * 0.3;
     const lush = seasonData().greens[Math.floor(hash01(Math.round(x * 0.5), Math.round(z * 0.5), salt + 2) * 3) % 3];
     let hex = mix(mix(seasonData().greens[2], lush, 0.6), seasonData().dry, smooth(0.45, 0.85, swell)); // sun-dry where the swell is high
@@ -291,7 +291,7 @@ export function grassCap(x0, x1, z0, z1, y, /** @type {{ cell?: number, salt?: n
     const b = hash01(Math.round(x * 2), Math.round(z * 2), salt + 1);
     return shade(hex, k * (0.94 + 0.12 * b));
   };
-  const vert = (x, z) => { pos.push(x, y, z); _c.setHex(patch(x, z)); col.push(_c.r, _c.g, _c.b); uvs.push(x / T, z / T); };
+  const vert = (/** @type {number} */ x, /** @type {number} */ z) => { pos.push(x, y, z); _c.setHex(patch(x, z)); col.push(_c.r, _c.g, _c.b); uvs.push(x / T, z / T); };
   for (let i = 0; i < nx; i++) {
     for (let j = 0; j < nz; j++) {
       const xa = x0 + ((x1 - x0) * i) / nx; const xb = x0 + ((x1 - x0) * (i + 1)) / nx;
@@ -309,7 +309,7 @@ export function grassCap(x0, x1, z0, z1, y, /** @type {{ cell?: number, salt?: n
 }
 
 // A boulder: an icosahedron whose points are pulled in and out by hash01, squashed to `h` high.
-export function boulder(x, y, z, r, h, salt, tones = COL.rock, detail = 1) {
+export function boulder(/** @type {number} */ x, /** @type {number} */ y, /** @type {number} */ z, /** @type {number} */ r, /** @type {number} */ h, /** @type {number} */ salt, tones = COL.rock, detail = 1) {
   const g = new THREE.IcosahedronGeometry(r, detail);
   const pos = g.attributes.position;
   for (let i = 0; i < pos.count; i++) {
@@ -318,11 +318,11 @@ export function boulder(x, y, z, r, h, salt, tones = COL.rock, detail = 1) {
   }
   g.translate(x, y + h * 0.28, z);
   const base = tones[Math.floor(hash01(x, z, salt) * tones.length) % tones.length];
-  return paintBy(dropUnderside(g), (px, py) => shade(base, 0.82 + 0.3 * smooth(y, y + h * 1.2, py)));
+  return paintBy(dropUnderside(g), (/** @type {number} */ px, /** @type {number} */ py) => shade(base, 0.82 + 0.3 * smooth(y, y + h * 1.2, py)));
 }
 
 // The faces of a boulder that look straight down sit on (or under) the ground and are never seen: leave them out.
-function dropUnderside(g) {
+function dropUnderside(/** @type {THREE.BufferGeometry} */ g) {
   const pos = g.attributes.position;
   const keep = [];
   for (let i = 0; i < pos.count; i += 3) {
@@ -346,14 +346,14 @@ function dropUnderside(g) {
 }
 
 // Triangles ([p, q, r] each, with a hex colour) of a CONVEX solid, wound to face away from its middle.
-function convexMesh(tris, colors) {
+function convexMesh(/** @type {number[][][]} */ tris, /** @type {number[]} */ colors) {
   const mid = [0, 0, 0];
   let n = 0;
   for (const t of tris) for (const p of t) { mid[0] += p[0]; mid[1] += p[1]; mid[2] += p[2]; n++; }
   mid.forEach((_, i) => { mid[i] /= n; });
-  const pos = [];
-  const col = [];
-  tris.forEach((t, k) => {
+  const /** @type {number[]} */ pos = [];
+  const /** @type {number[]} */ col = [];
+  tris.forEach((/** @type {number[][]} */ t, /** @type {number} */ k) => {
     let [a, b, c3] = t;
     const e1 = [b[0] - a[0], b[1] - a[1], b[2] - a[2]]; const e2 = [c3[0] - a[0], c3[1] - a[1], c3[2] - a[2]];
     const nrm = [e1[1] * e2[2] - e1[2] * e2[1], e1[2] * e2[0] - e1[0] * e2[2], e1[0] * e2[1] - e1[1] * e2[0]];
@@ -371,16 +371,16 @@ function convexMesh(tris, colors) {
 
 // A sloped path: a prism along a strip from (x0, z0, y0) to (x1, z1, y1), `w` wide, its top the ground's
 // own height, its sides down to y -0.05. The top is earth, the sides rock.
-export function pathPrism({ x0, z0, x1, z1, y0, y1 }, w, { top = COL.earth, side = COL.rock[1] } = /** @type {any} */ ({})) {
+export function pathPrism(/** @type {{ x0: number, z0: number, x1: number, z1: number, y0: number, y1: number }} */ { x0, z0, x1, z1, y0, y1 }, /** @type {number} */ w, { top = COL.earth, side = COL.rock[1] } = /** @type {any} */ ({})) {
   const len = Math.hypot(x1 - x0, z1 - z0);
   const px = (-(z1 - z0) / len) * (w / 2);
   const pz = ((x1 - x0) / len) * (w / 2);
   const A = [x0 + px, y0, z0 + pz]; const B = [x0 - px, y0, z0 - pz];
   const C2 = [x1 - px, y1, z1 - pz]; const D = [x1 + px, y1, z1 + pz];
-  const foot = (p) => [p[0], -0.05, p[2]];
-  const tris = [];
-  const colors = [];
-  const quad = (a, b, c3, d, hex) => { tris.push([a, b, c3], [a, c3, d]); colors.push(hex, hex); };
+  const foot = (/** @type {number[]} */ p) => [p[0], -0.05, p[2]];
+  const /** @type {number[][][]} */ tris = [];
+  const /** @type {number[]} */ colors = [];
+  const quad = (/** @type {number[]} */ a, /** @type {number[]} */ b, /** @type {number[]} */ c3, /** @type {number[]} */ d, /** @type {number} */ hex) => { tris.push([a, b, c3], [a, c3, d]); colors.push(hex, hex); };
   quad(A, D, C2, B, top);
   quad(foot(A), A, B, foot(B), shade(side, 0.9));
   quad(foot(D), D, A, foot(A), side);
@@ -390,7 +390,7 @@ export function pathPrism({ x0, z0, x1, z1, y0, y1 }, w, { top = COL.earth, side
 }
 
 // A gable roof over x0..x1, z0..z1: a ridge along x at y1, eaves at y0 (an overhang `o` all round).
-export function gable(x0, x1, z0, z1, y0, y1, o, hex) {
+export function gable(/** @type {number} */ x0, /** @type {number} */ x1, /** @type {number} */ z0, /** @type {number} */ z1, /** @type {number} */ y0, /** @type {number} */ y1, /** @type {number} */ o, /** @type {number} */ hex) {
   const a = x0 - o; const b = x1 + o; const c3 = z0 - o; const d = z1 + o; const zm = (z0 + z1) / 2;
   const tris = [
     [[a, y0, c3], [b, y0, c3], [b, y1, zm]], [[a, y0, c3], [b, y1, zm], [a, y1, zm]],
@@ -404,10 +404,10 @@ export function gable(x0, x1, z0, z1, y0, y1, o, hex) {
 // The headland: cliffs round the plateau, the grass on top, the cave, the cliff path.
 // -----------------------------------------------------------------------------
 
-export function drawHeadland(kit, M) {
+export function drawHeadland(/** @type {ReturnType<typeof createKit>} */ kit, /** @type {ReturnType<typeof lighthouseMaterials>} */ M) {
   const { PLATEAU, CAVE, PLATEAU_Y } = P;
   const NORTH_FAR = -68;
-  const put = (g, noCast = false) => kit.put('face', M.rock, g, { noCast });
+  const put = (/** @type {THREE.BufferGeometry} */ g, noCast = false) => kit.put('face', M.rock, g, { noCast });
   // the east face (the cove's side): the north run, the cave's lintel, the south run
   put(cliffWall({ ax: PLATEAU.maxX, az: NORTH_FAR, bx: PLATEAU.maxX, bz: CAVE.minZ, y0: 0, y1: PLATEAU_Y, nx: 1, nz: 0, salt: 3, tide: 0.9 }));
   put(cliffWall({ ax: PLATEAU.maxX, az: CAVE.minZ, bx: PLATEAU.maxX, bz: CAVE.maxZ, y0: CAVE.roof, y1: PLATEAU_Y, nx: 1, nz: 0, salt: 5, push: 0.15 }));
@@ -428,11 +428,11 @@ export function drawHeadland(kit, M) {
 }
 
 // Turn a geometry's faces over (its normals recomputed).
-export function flipWinding(g) {
+export function flipWinding(/** @type {THREE.BufferGeometry} */ g) {
   const p = g.attributes.position;
   const c3 = g.attributes.color;
   for (let i = 0; i < p.count; i += 3) {
-    const sw = (a) => {
+    const sw = (/** @type {THREE.BufferAttribute | THREE.InterleavedBufferAttribute} */ a) => {
       const x = a.getX(i + 1); const y = a.getY(i + 1); const z = a.getZ(i + 1);
       a.setXYZ(i + 1, a.getX(i + 2), a.getY(i + 2), a.getZ(i + 2));
       a.setXYZ(i + 2, x, y, z);
@@ -445,7 +445,7 @@ export function flipWinding(g) {
 }
 
 // The cliff path: two flights, a landing, posts and a rope on both sides, timber edgings.
-export function drawCliffPath(kit, M) {
+export function drawCliffPath(/** @type {ReturnType<typeof createKit>} */ kit, /** @type {ReturnType<typeof lighthouseMaterials>} */ M) {
   const { CLIFF_PATH: CP } = P;
   const rock = COL.rock[1];
   for (const f of [CP.f1, CP.f2]) {
@@ -453,7 +453,7 @@ export function drawCliffPath(kit, M) {
     const len = Math.hypot(f.x1 - f.x0, f.z1 - f.z0);
     const ux = (f.x1 - f.x0) / len; const uz = (f.z1 - f.z0) / len;
     const nx = -uz; const nz = ux;
-    const yAt = (s) => f.y0 + ((f.y1 - f.y0) * s) / len;
+    const yAt = (/** @type {number} */ s) => f.y0 + ((f.y1 - f.y0) * s) / len;
     // timber edgings across the tread every 1.2 m, and a post and rope each side every 3.6 m
     for (let s = 1.2; s < len - 0.3; s += 1.2) {
       const x = f.x0 + ux * s; const z = f.z0 + uz * s; const y = yAt(s);
@@ -470,7 +470,7 @@ export function drawCliffPath(kit, M) {
     }
   }
   // the landing: a round stone ledge with a stone drum under it
-  kit.put('cliff', M.stone, paintBy(new THREE.CylinderGeometry(CP.landing.r, CP.landing.r + 0.25, CP.landing.y + 0.05, 16).translate(CP.landing.x, CP.landing.y / 2 - 0.025, CP.landing.z), (x, y) => shade(COL.rock[2], 0.85 + 0.2 * smooth(0, CP.landing.y, y))));
+  kit.put('cliff', M.stone, paintBy(new THREE.CylinderGeometry(CP.landing.r, CP.landing.r + 0.25, CP.landing.y + 0.05, 16).translate(CP.landing.x, CP.landing.y / 2 - 0.025, CP.landing.z), (/** @type {number} */ x, /** @type {number} */ y) => shade(COL.rock[2], 0.85 + 0.2 * smooth(0, CP.landing.y, y))));
   kit.put('stone', M.stone, cy(CP.landing.x, CP.landing.z, CP.landing.y, CP.landing.y + 0.012, CP.landing.r, CP.landing.r, COL.earth, 16), { noCast: true });
 }
 
@@ -478,16 +478,16 @@ export function drawCliffPath(kit, M) {
 // The tower, drawn to the gallery; the lamp room above it is drawLampRoom's (milestone 2).
 // -----------------------------------------------------------------------------
 
-export function drawTower(kit, M) {
+export function drawTower(/** @type {ReturnType<typeof createKit>} */ kit, /** @type {ReturnType<typeof lighthouseMaterials>} */ M) {
   const { TOWER: T, PLATEAU_Y: Y0, GALLERY_Y: Y1 } = P;
-  const put = (key, mat, g, o) => kit.put(key, mat, g, o);
+  const put = (/** @type {string} */ key, /** @type {THREE.Material} */ mat, /** @type {THREE.BufferGeometry} */ g, /** @type {{ noCast?: boolean } | undefined} */ o = undefined) => kit.put(key, mat, g, o);
   // plinth and base course
   put('stone', M.stone, cy(T.x, T.z, Y0, Y0 + 0.9, 4.1, 3.85, COL.stone, 24));
   put('stone', M.stone, cy(T.x, T.z, Y0 + 0.9, Y0 + 1.05, 3.9, 3.9, shade(COL.stone, 0.8), 24));
   // the shaft, five bands (red, white, red, white, red), tapering
   const bands = 5;
   const h = (Y1 - 0.9 - (Y0 + 1.05)) / bands;
-  const taper = (y) => T.shaft - 0.5 * ((y - (Y0 + 1.05)) / (Y1 - (Y0 + 1.05)));
+  const taper = (/** @type {number} */ y) => T.shaft - 0.5 * ((y - (Y0 + 1.05)) / (Y1 - (Y0 + 1.05)));
   for (let i = 0; i < bands; i++) {
     const ya = Y0 + 1.05 + i * h; const yb = ya + h;
     put('paint', M.paint, cy(T.x, T.z, ya, yb, taper(ya), taper(yb), i % 2 ? COL.white : COL.red, 28));
@@ -498,7 +498,7 @@ export function drawTower(kit, M) {
   put('stone', M.stone, cy(T.x, T.z, Y1, Y1 + 0.01, T.gallery - 0.02, T.gallery - 0.02, 0xb2a690, 36), { noCast: true });
   // the door at the stair's foot (45 degrees from the tower), arched with a lintel and a step
   const a = Math.PI / 4;
-  const door = (r, y0, y1, w, hex, mat = M.paint) => {
+  const door = (/** @type {number} */ r, /** @type {number} */ y0, /** @type {number} */ y1, /** @type {number} */ w, /** @type {number} */ hex, mat = M.paint) => {
     const b2 = new THREE.BoxGeometry(w, y1 - y0, 0.5);
     b2.rotateY(Math.PI / 2 - a);
     b2.translate(T.x + r * Math.cos(a), (y0 + y1) / 2, T.z + r * Math.sin(a));
@@ -523,7 +523,7 @@ export function drawTower(kit, M) {
 // The keeper's cottage, its garden, the fog bell, the flagpole and the plateau's paths.
 // -----------------------------------------------------------------------------
 
-export function drawCottage(kit, M) {
+export function drawCottage(/** @type {ReturnType<typeof createKit>} */ kit, /** @type {ReturnType<typeof lighthouseMaterials>} */ M) {
   const { COTTAGE: C0, PLATEAU_Y: Y0 } = P;
   const x0 = C0.x - C0.w / 2; const x1 = C0.x + C0.w / 2; const z0 = C0.z - C0.d / 2; const z1 = C0.z + C0.d / 2;
   const wallTop = Y0 + 2.5;
@@ -573,7 +573,7 @@ export function drawCottage(kit, M) {
   kit.put('paint', M.paint, bx(x0 - 0.04, x0 + 0.02, Y0 + 1.2, Y0 + 2.0, C0.z - 0.5, C0.z + 0.5, COL.glass), { noCast: true });
 }
 
-export function drawGarden(kit, M) {
+export function drawGarden(/** @type {ReturnType<typeof createKit>} */ kit, /** @type {ReturnType<typeof lighthouseMaterials>} */ M) {
   const { GARDEN: G, GARDEN_WALLS, PLATEAU_Y: Y0 } = P;
   // drystone walls, 0.8 thick and 0.55 high with a coping and a few loose stones on top
   for (const w of GARDEN_WALLS) {
@@ -601,7 +601,7 @@ export function drawGarden(kit, M) {
   kit.put('water', M.water, cy(bx0, bz0, Y0 + 0.78, Y0 + 0.8, 0.36, 0.36, COL.water, 10), { noCast: true });
 }
 
-export function drawBell(kit, M) {
+export function drawBell(/** @type {ReturnType<typeof createKit>} */ kit, /** @type {ReturnType<typeof lighthouseMaterials>} */ M) {
   const { BELL: B, PLATEAU_Y: Y0 } = P;
   for (const s of [-1, 1]) kit.put('wood', M.wood, bx(B.x + s * 0.55 - 0.08, B.x + s * 0.55 + 0.08, Y0, Y0 + 2.5, B.z - 0.08, B.z + 0.08, COL.post));
   kit.put('wood', M.wood, bx(B.x - 0.7, B.x + 1.15, Y0 + 2.5, Y0 + 2.62, B.z - 0.09, B.z + 0.09, COL.post));
@@ -624,7 +624,7 @@ export function createBell() {
   return g;
 }
 
-export function drawFlagpole(kit, M) {
+export function drawFlagpole(/** @type {ReturnType<typeof createKit>} */ kit, /** @type {ReturnType<typeof lighthouseMaterials>} */ M) {
   const { FLAGPOLE: F, PLATEAU_Y: Y0 } = P;
   kit.put('wood', M.wood, cy(F.x, F.z, Y0, Y0 + 7, 0.07, 0.05, COL.white, 8));
   kit.put('paint', M.paint, sp(F.x, Y0 + 7.1, F.z, 0.09, COL.brass, { seg: 6, rings: 4 }));
@@ -640,32 +640,32 @@ export const PLATEAU_PATH_LINES = Object.freeze([
 ]);
 
 // Flagstone paths on top of the plateau: the cliff path's top to the stair's foot and the cottage's door.
-export function drawPlateauPaths(kit, M) {
+export function drawPlateauPaths(/** @type {ReturnType<typeof createKit>} */ kit, /** @type {ReturnType<typeof lighthouseMaterials>} */ M) {
   const Y0 = P.PLATEAU_Y + 0.02;
-  const polyline = (pts, w) => {
+  const polyline = (/** @type {number[][]} */ pts, /** @type {number} */ w) => {
     for (let i = 0; i + 1 < pts.length; i++) {
       const [a, b] = [pts[i], pts[i + 1]];
       kit.put('path', M.stone, bm(a[0], Y0, a[1], b[0], Y0, b[1], w, 0.03, COL.earth), { noCast: true });
     }
   };
-  for (const [pts, w] of PLATEAU_PATH_LINES) polyline(pts, w);
+  for (const [pts, w] of PLATEAU_PATH_LINES) polyline(/** @type {number[][]} */ (pts), /** @type {number} */ (w));
 }
 
 // -----------------------------------------------------------------------------
 // The cove: sand's wet edge, six pools on their shelves, the beach's rocks, the boat and the dressing.
 // -----------------------------------------------------------------------------
 
-export function drawPools(kit, M) {
+export function drawPools(/** @type {ReturnType<typeof createKit>} */ kit, /** @type {ReturnType<typeof lighthouseMaterials>} */ M) {
   P.POOLS.forEach((p, i) => {
     // the shelf: a flat dark rock plate a little wider than the pool, its rim lumpy
     const g = new THREE.CylinderGeometry(p.r + 1.15, p.r + 1.25, 0.05, 24);
     g.translate(p.x, 0.02, p.z);
-    kit.put('shelf', M.stone, paintBy(g, (x, y, z) => shade(Math.hypot(x - p.x, z - p.z) > p.r + 0.2 ? COL.shelf : COL.shelfWet, 0.9 + 0.2 * hash01(Math.round(x * 3), Math.round(z * 3), 61))), { noCast: true });
+    kit.put('shelf', M.stone, paintBy(g, (/** @type {number} */ x, /** @type {number} */ y, /** @type {number} */ z) => shade(Math.hypot(x - p.x, z - p.z) > p.r + 0.2 ? COL.shelf : COL.shelfWet, 0.9 + 0.2 * hash01(Math.round(x * 3), Math.round(z * 3), 61))), { noCast: true });
     // the water: one disc, deep blue at the middle
     const w = new THREE.CircleGeometry(p.r, 28);
     w.rotateX(-Math.PI / 2);
     w.translate(p.x, 0.056, p.z);
-    kit.put('water', M.water, paintBy(w, (x, y, z) => mix(COL.deep, COL.water, smooth(0.2, 1, Math.hypot(x - p.x, z - p.z) / p.r))), { noCast: true });
+    kit.put('water', M.water, paintBy(w, (/** @type {number} */ x, /** @type {number} */ y, /** @type {number} */ z) => mix(COL.deep, COL.water, smooth(0.2, 1, Math.hypot(x - p.x, z - p.z) / p.r))), { noCast: true });
     // rim stones round most of it (a gap on two sides: she wades in and out), none high enough to stop her
     const gapA = hash01(p.x, p.z, 71) * Math.PI * 2;
     const n = 9 + (i % 3);
@@ -679,7 +679,7 @@ export function drawPools(kit, M) {
   });
 }
 
-export function drawBeach(kit, M) {
+export function drawBeach(/** @type {ReturnType<typeof createKit>} */ kit, /** @type {ReturnType<typeof lighthouseMaterials>} */ M) {
   // wet sand along each sea, where the foam runs
   kit.put('wet', M.stone, flat(P.SEA_EAST.minX - 3.4, P.SEA_EAST.minX + 0.4, -70, 70, 0.008, COL.wet), { noCast: true });
   kit.put('wet', M.stone, flat(P.SEA_WEST.maxX - 0.4, P.SEA_WEST.maxX + 3.4, -70, 70, 0.008, COL.wet), { noCast: true });
@@ -692,7 +692,7 @@ export function drawBeach(kit, M) {
     kit.put('rocks', M.stone, boulder(p.x, 0, p.z, 0.75, 0.72, Math.round(p.x * 5 + p.z)));
   }
   // small stones, scattered by hash01, none in a pool, a collider, the cave's mouth or a path
-  const clear = (x, z) => P.LIGHTHOUSE_COLLIDERS.every((q) => Math.hypot(x - q.x, z - q.z) > q.r + 0.7)
+  const clear = (/** @type {number} */ x, /** @type {number} */ z) => P.LIGHTHOUSE_COLLIDERS.every((q) => Math.hypot(x - q.x, z - q.z) > q.r + 0.7)
     && P.POOLS.every((q) => Math.hypot(x - q.x, z - q.z) > q.shallow + 1.7)
     && !(x < P.PLATEAU.maxX + 0.6 && x > P.PLATEAU.minX - 0.6 && z > P.PLATEAU.minZ - 8 && z < P.PLATEAU.maxZ + 0.6)
     && !(Math.abs(z - 16) < 2.4 && x > -26 && x < -0.5);
@@ -715,20 +715,20 @@ export function drawBeach(kit, M) {
 }
 
 // The upturned rowing boat (a perch she hops onto): a half-hull, a keel strip, two thwart ends.
-export function drawBoat(kit, M) {
+export function drawBoat(/** @type {ReturnType<typeof createKit>} */ kit, /** @type {ReturnType<typeof lighthouseMaterials>} */ M) {
   const { BOAT: B } = P;
   const g = new THREE.SphereGeometry(1, 16, 8, 0, Math.PI * 2, 0, Math.PI / 2);
   g.scale(1.75, 0.62, 0.72);
   g.rotateY(B.yaw);
   g.translate(B.x, 0, B.z);
-  kit.put('boat', M.paint, paintBy(g, (x, y) => (y < 0.2 ? COL.hullTop : y < 0.5 ? COL.hull : shade(COL.hull, 1.12))));
+  kit.put('boat', M.paint, paintBy(g, (/** @type {number} */ x, /** @type {number} */ y) => (y < 0.2 ? COL.hullTop : y < 0.5 ? COL.hull : shade(COL.hull, 1.12))));
   const ux = Math.cos(B.yaw); const uz = -Math.sin(B.yaw);
   kit.put('boat', M.paint, bm(B.x - ux * 1.5, 0.52, B.z - uz * 1.5, B.x + ux * 1.5, 0.52, B.z + uz * 1.5, 0.1, 0.08, COL.post));
   // an oar leaning on it
   kit.put('wood', M.wood, bm(B.x + 0.4, 0.05, B.z + 1.05, B.x + 0.9, 0.95, B.z + 0.8, 0.07, 0.04, 0xc7a572), { noCast: true });
 }
 
-export function drawCoveDressing(kit, M) {
+export function drawCoveDressing(/** @type {ReturnType<typeof createKit>} */ kit, /** @type {ReturnType<typeof lighthouseMaterials>} */ M) {
   // driftwood logs lying on the sand
   [[26, 6, 0.6, 2.0], [-4, -3.2, 2.1, 1.7], [30, 36, 1.3, 1.8], [-18, 33, 0.2, 2.2], [20, -28, 0.9, 1.9]].forEach(([x, z, yaw, len], i) => {
     kit.put('wood', M.wood, bm(x - Math.cos(yaw) * len / 2, 0.1, z - Math.sin(yaw) * len / 2, x + Math.cos(yaw) * len / 2, 0.12, z + Math.sin(yaw) * len / 2, 0.2 + 0.05 * (i % 2), 0.18, [0x9a8468, 0x8a7458][i % 2]), { noCast: true });
@@ -751,14 +751,14 @@ export function drawCoveDressing(kit, M) {
 // The cave's fittings: a hung lantern, shells and pebbles on the floor.
 // -----------------------------------------------------------------------------
 
-export function drawCaveFittings(kit, M) {
+export function drawCaveFittings(/** @type {ReturnType<typeof createKit>} */ kit, /** @type {ReturnType<typeof lighthouseMaterials>} */ M) {
   const x = -11.6; const z = -20.2;
   kit.put('wood', M.wood, bm(x, P.CAVE.roof, z, x, 2.18, z, 0.025, 0.025, COL.dark), { noCast: true });
   kit.put('glow', M.glow, sp(x, 1.95, z, 0.22, COL.warm, { seg: 8, rings: 6 }), { noCast: true });
   kit.put('paint', M.paint, cy(x, z, 2.14, 2.2, 0.14, 0.14, COL.dark, 8), { noCast: true });
   kit.put('paint', M.paint, cy(x, z, 1.7, 1.74, 0.14, 0.14, COL.dark, 8), { noCast: true });
   // the lantern's light, painted: a soft disc on the floor, bright at its middle, black at its rim (additive)
-  const glowDisc = (r, y, hex) => {
+  const glowDisc = (/** @type {number} */ r, /** @type {number} */ y, /** @type {number} */ hex) => {
     const seg = 20;
     const pos = [];
     const col = [];
@@ -789,11 +789,11 @@ export function drawCaveFittings(kit, M) {
 // Gull Rock: a sea stack off the west lip.
 // -----------------------------------------------------------------------------
 
-export function drawGullRock(kit, M) {
-  for (const [R, salt] of [[P.GULL_ROCK, 131], [P.PINNACLE, 137]]) drawStack(kit, M, R, salt);
+export function drawGullRock(/** @type {ReturnType<typeof createKit>} */ kit, /** @type {ReturnType<typeof lighthouseMaterials>} */ M) {
+  for (const [R, salt] of /** @type {[typeof P.GULL_ROCK, number][]} */ ([[P.GULL_ROCK, 131], [P.PINNACLE, 137]])) drawStack(kit, M, R, salt);
 }
 
-function drawStack(kit, M, R, salt) {
+function drawStack(/** @type {ReturnType<typeof createKit>} */ kit, /** @type {ReturnType<typeof lighthouseMaterials>} */ M, /** @type {typeof P.GULL_ROCK} */ R, /** @type {number} */ salt) {
   const { PLATEAU_Y: Y0 } = P;
   // never narrower than the ground on top (its disc, R.land): a rock only grows where it is rough
   const g = new THREE.CylinderGeometry(R.land + 0.15, (R.land + 0.15) * 1.3, Y0 + 0.4, 14, 6, true);
@@ -804,7 +804,7 @@ function drawStack(kit, M, R, salt) {
     pos.setZ(i, pos.getZ(i) * k);
   }
   g.translate(R.x, (Y0 + 0.4) / 2 - 0.4, R.z);
-  kit.put('cliff', M.stone, paintBy(g, (x, y) => {
+  kit.put('cliff', M.stone, paintBy(g, (/** @type {number} */ x, /** @type {number} */ y) => {
     const band = Math.floor(y * 1.3);
     const t = COL.rock[(Math.abs(band * 7 + 3)) % 4];
     return y > Y0 - 0.6 ? mix(t, seasonData().greens[1], smooth(Y0 - 0.6, Y0, y)) : shade(t, 0.8 + 0.2 * smooth(0, Y0, y));
@@ -818,24 +818,24 @@ function drawStack(kit, M, R, salt) {
 // The climb (milestone 2): the stair, the gallery's railing, the lamp room, the chalk marks.
 // -----------------------------------------------------------------------------
 
-const rad = (d) => (d * Math.PI) / 180;
-const polar = (deg, r) => ({ x: P.TOWER.x + r * Math.cos(rad(deg)), z: P.TOWER.z + r * Math.sin(rad(deg)) });
+const rad = (/** @type {number} */ d) => (d * Math.PI) / 180;
+const polar = (/** @type {number} */ deg, /** @type {number} */ r) => ({ x: P.TOWER.x + r * Math.cos(rad(deg)), z: P.TOWER.z + r * Math.sin(rad(deg)) });
 // A partial cylinder (a wall with a gap in it) from world angle `from` for `span` degrees round the tower (three's theta runs the other way).
-const arcCyl = (r0, r1, y0, y1, from, span, seg, open = false) => {
+const arcCyl = (/** @type {number} */ r0, /** @type {number} */ r1, /** @type {number} */ y0, /** @type {number} */ y1, /** @type {number} */ from, /** @type {number} */ span, /** @type {number} */ seg, open = false) => {
   const g = new THREE.CylinderGeometry(r1, r0, y1 - y0, seg, 1, open, Math.PI / 2 - rad(from + span), rad(span));
   g.translate(P.TOWER.x, (y0 + y1) / 2, P.TOWER.z);
   return g;
 };
 
 // A flat painted triangle (an arrow) on the ground: apex at (x, z) + `len` along (dx, dz).
-function arrow(x, z, y, dx, dz, len, wid, hex) {
+function arrow(/** @type {number} */ x, /** @type {number} */ z, /** @type {number} */ y, /** @type {number} */ dx, /** @type {number} */ dz, /** @type {number} */ len, /** @type {number} */ wid, /** @type {number} */ hex) {
   const l = Math.hypot(dx, dz);
   const ux = dx / l; const uz = dz / l;
   const nx = -uz; const nz = ux;
   const pts = [[x + ux * len, z + uz * len], [x + nx * wid, z + nz * wid], [x - nx * wid, z - nz * wid]];
   // a stem too: a thin quad behind the head
   const stem = [[x + nx * wid * 0.3, z + nz * wid * 0.3], [x - nx * wid * 0.3, z - nz * wid * 0.3], [x - ux * len * 0.8 - nx * wid * 0.3, z - uz * len * 0.8 - nz * wid * 0.3], [x - ux * len * 0.8 + nx * wid * 0.3, z - uz * len * 0.8 + nz * wid * 0.3]];
-  const tri = (a, b, c) => [a, b, c].flatMap(([px, pz]) => [px, y, pz]);
+  const tri = (/** @type {number[]} */ a, /** @type {number[]} */ b, /** @type {number[]} */ c) => [a, b, c].flatMap(([px, pz]) => [px, y, pz]);
   const pos = [...tri(pts[0], pts[2], pts[1]), ...tri(stem[0], stem[2], stem[1]), ...tri(stem[0], stem[3], stem[2])];
   const g = new THREE.BufferGeometry();
   g.setAttribute('position', new THREE.Float32BufferAttribute(pos, 3));
@@ -845,11 +845,11 @@ function arrow(x, z, y, dx, dz, len, wid, hex) {
 
 // The stair: open treads along each flight's rail with cleats every 0.45 m, an outer handrail on posts, piers under
 // every other post, and a stone pier and slab under each ledge (the top ledge's pier too: it stands out past the gallery's rim).
-export function drawStair(kit, M) {
+export function drawStair(/** @type {ReturnType<typeof createKit>} */ kit, /** @type {ReturnType<typeof lighthouseMaterials>} */ M) {
   const { LANDINGS, STAIR, PLATEAU_Y: Y0 } = P;
-  const put = (key, mat, g, o) => kit.put(key, mat, g, o);
+  const put = (/** @type {string} */ key, /** @type {THREE.Material} */ mat, /** @type {THREE.BufferGeometry} */ g, /** @type {{ noCast?: boolean } | undefined} */ o = undefined) => kit.put(key, mat, g, o);
   const flights = P.LIGHTHOUSE_TRAVERSAL.crossings.filter((c) => c.kind === 'stair');
-  const out = (p, d) => { const a = Math.atan2(p.z - P.TOWER.z, p.x - P.TOWER.x); return { x: p.x + d * Math.cos(a), z: p.z + d * Math.sin(a) }; };
+  const out = (/** @type {{ x: number, z: number }} */ p, /** @type {number} */ d) => { const a = Math.atan2(p.z - P.TOWER.z, p.x - P.TOWER.x); return { x: p.x + d * Math.cos(a), z: p.z + d * Math.sin(a) }; };
   for (const c of flights) {
     const pts = c.points;
     pts.forEach((p, k) => {
@@ -899,12 +899,12 @@ export function drawStair(kit, M) {
 
 // The gallery's railing: balusters and a handrail round the rim, with a gate for the stair and a gap for the drop,
 // and the railing walk's own rail (the crossing's polyline, drawn: low at its ends, 0.8 m up between) on posts.
-export function drawGallery(kit, M) {
+export function drawGallery(/** @type {ReturnType<typeof createKit>} */ kit, /** @type {ReturnType<typeof lighthouseMaterials>} */ M) {
   const { TOWER: T, GALLERY_Y: Y1, GALLERY_RAIL: GR, STAIR_TOP_DEG } = P;
-  const put = (key, mat, g, o) => kit.put(key, mat, g, o);
+  const put = (/** @type {string} */ key, /** @type {THREE.Material} */ mat, /** @type {THREE.BufferGeometry} */ g, /** @type {{ noCast?: boolean } | undefined} */ o = undefined) => kit.put(key, mat, g, o);
   const R = 4.42;
-  const open = (deg) => {
-    const near = (c) => { let d = Math.abs(deg - c) % 360; if (d > 180) d = 360 - d; return d; };
+  const open = (/** @type {number} */ deg) => {
+    const near = (/** @type {number} */ c) => { let d = Math.abs(deg - c) % 360; if (d > 180) d = 360 - d; return d; };
     return near(STAIR_TOP_DEG) < 15 || near(269) < 14;
   };
   const step = 7.5;
@@ -940,9 +940,9 @@ export function drawGallery(kit, M) {
 // mullions, a red roof and a vane; inside, the lens (a dull brass drum of rings, which the life lights) on its pedestal
 // and the lever's housing. The glass and the roof are meshes of their own (the life fades them while she is inside).
 // Returns { glass, roof }.
-export function drawLampRoom(kit, M) {
+export function drawLampRoom(/** @type {ReturnType<typeof createKit>} */ kit, /** @type {ReturnType<typeof lighthouseMaterials>} */ M) {
   const { TOWER: T, GALLERY_Y: Y1, LAMP_ROOM: LR } = P;
-  const put = (key, mat, g, o) => kit.put(key, mat, g, o);
+  const put = (/** @type {string} */ key, /** @type {THREE.Material} */ mat, /** @type {THREE.BufferGeometry} */ g, /** @type {{ noCast?: boolean } | undefined} */ o = undefined) => kit.put(key, mat, g, o);
   const half = (Math.asin(0.7 / LR.r) * 180) / Math.PI;
   const from = LR.door + half;
   const span = 360 - 2 * half;
@@ -1001,7 +1001,7 @@ export function drawLampRoom(kit, M) {
 
 // The chalk marks at every take-off the plan places, a ring on the ground (a leap's, a drop's) and a ring at each end of the railing
 // walk: painted white, flat, 0.45 m across.
-export function drawMarks(kit, M, ground) {
+export function drawMarks(/** @type {ReturnType<typeof createKit>} */ kit, /** @type {ReturnType<typeof lighthouseMaterials>} */ M, /** @type {{ y: (x: number, z: number) => number }} */ ground) {
   const tr = P.LIGHTHOUSE_TRAVERSAL;
   const spots = [...tr.gaps.map((h) => ({ ...h.from, y: ground.y(h.from.x, h.from.z) })), ...tr.drops.map((h) => ({ ...h.from, y: ground.y(h.from.x, h.from.z) }))];
   const rail = /** @type {(typeof tr.crossings)[number]} */ (tr.crossings.find((c) => c.id === 'rail-walk'));
@@ -1018,10 +1018,10 @@ export function drawMarks(kit, M, ground) {
 // The tippables' own looks: a crab pot, a bucket, a lobster crate, a bin.
 // -----------------------------------------------------------------------------
 
-const mat = (hex) => litMaterial(hex, { roughness: 0.85 });
-export function tippableLook(look) {
+const mat = (/** @type {number} */ hex) => litMaterial(hex, { roughness: 0.85 });
+export function tippableLook(/** @type {string} */ look) {
   const g = new THREE.Group();
-  const add = (geo, hex, x = 0, y = 0, z = 0) => { const m = new THREE.Mesh(geo, mat(hex)); m.position.set(x, y, z); g.add(m); return m; };
+  const add = (/** @type {THREE.BufferGeometry} */ geo, /** @type {number} */ hex, x = 0, y = 0, z = 0) => { const m = new THREE.Mesh(geo, mat(hex)); m.position.set(x, y, z); g.add(m); return m; };
   if (look === 'crabpot') {
     add(new THREE.CylinderGeometry(0.28, 0.32, 0.4, 10), 0xb89560, 0, 0.2);
     add(new THREE.TorusGeometry(0.3, 0.025, 4, 10), 0x6e5236, 0, 0.4).rotation.x = Math.PI / 2;

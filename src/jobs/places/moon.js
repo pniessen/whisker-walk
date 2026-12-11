@@ -10,6 +10,7 @@ import { registerJobText } from '../jobtext.js';
 import { phrase } from '../tools.js';
 import { registerMoonActs } from './moonacts.js';
 import { MUM_AT, MUM_SCALE, BABY_SCALE, LISTEN_WHERE, HOME_WHERE, HOME_AT, PILLARS, BABY_START, RETRY, LEAD, GLIMPSE } from './moondata.js';
+/** @typedef {import('../../types/jobs.js').XZ} XZ */
 
 registerJobText({
   'moon.job.moonling.premise': () => phrase('moon.job.moonling.premise'),
@@ -17,11 +18,11 @@ registerJobText({
 });
 registerMoonActs();
 
-const at2 = (p) => ({ x: p.x, z: p.z });
-const yawFacing = (from, to) => Math.atan2(to.x - from.x, to.z - from.z) + Math.PI; // the moonling model faces -z
+const at2 = (/** @type {XZ} */ p) => ({ x: p.x, z: p.z });
+const yawFacing = (/** @type {XZ} */ from, /** @type {XZ} */ to) => Math.atan2(to.x - from.x, to.z - from.z) + Math.PI; // the moonling model faces -z
 
 // the whole recipe for one pillar (0 or 1): the rest of it is the same on every walk
-function recipeFor(n) {
+function recipeFor(/** @type {number} */ n) {
   const top = PILLARS[n];
   return Object.freeze({
     id: 'moon-moonling', place: 'moon', icon: 'star', premise: 'moon.job.moonling.premise', finish: 'moon.job.moonling.finish', ending: 'moon-moonling-home',
@@ -64,4 +65,4 @@ function recipeFor(n) {
 
 const ALL = PILLARS.map((_, n) => recipeFor(n));
 // the pillar it climbs to changes from walk to walk (the seed is the same on every device in a room)
-export const RECIPES = Object.freeze([Object.freeze({ ...ALL[0], resolve: (seed) => ALL[(Number(seed) >>> 0) % ALL.length] })]);
+export const RECIPES = Object.freeze([Object.freeze({ ...ALL[0], resolve: /** @type {(seed: number) => (typeof ALL)[number]} */ ((seed) => ALL[(Number(seed) >>> 0) % ALL.length]) })]);

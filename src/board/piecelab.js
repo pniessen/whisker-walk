@@ -21,7 +21,7 @@ export const EVERY_MS = 250;
  * @typedef {{ contactId: number, x: number, y: number, orientation: number, type: number, phase: number, glyphId: number, isTouched: boolean }} LabContact
  * @typedef {{ contactId: number, glyphId: number, x: number, y: number, angle: number, touched: boolean, phase: string }} LabRow
  */
-const round = (n) => Math.round(n * 10) / 10;
+const round = (/** @type {number} */ n) => Math.round(n * 10) / 10;
 
 /** @param {LabContact} c  @returns {LabRow} */
 export const readContact = (c) => ({ contactId: c.contactId, glyphId: c.glyphId, x: round(c.x), y: round(c.y), angle: round(c.orientation), touched: !!c.isTouched, phase: PHASES[c.phase] ?? String(c.phase) });
@@ -29,7 +29,7 @@ export const readContact = (c) => ({ contactId: c.contactId, glyphId: c.glyphId,
 /** @param {LabRow} r */
 export const formatRow = (r) => `glyph ${r.glyphId} | contact ${r.contactId} | x ${r.x} y ${r.y} | angle ${r.angle} | ${r.touched ? 'touched' : 'not touched'} | ${r.phase}`;
 
-const turned = (a, b) => Math.abs(((a - b + 540) % 360) - 180); // 359 and 1 are 2 degrees apart
+const turned = (/** @type {number} */ a, /** @type {number} */ b) => Math.abs(((a - b + 540) % 360) - 180); // 359 and 1 are 2 degrees apart
 
 /**
  * Turns sensor frames into the rows on the glass now, and logs what changes.
@@ -91,7 +91,7 @@ export function createPieceLog(log) {
  */
 export function startPieceLab({ board, doc, log, now = () => performance.now(), dpr = globalThis.devicePixelRatio || 1 }) {
   if (!board.isOnDevice) return false;
-  const el = (css, parent) => {
+  const el = (/** @type {string} */ css, /** @type {HTMLElement} */ parent) => {
     const e = doc.createElement('div');
     e.style.cssText = css;
     parent.appendChild(e);
@@ -102,7 +102,7 @@ export function startPieceLab({ board, doc, log, now = () => performance.now(), 
   const text = el('position:absolute;left:40px;top:120px', screen);
   const marks = el('position:absolute;inset:0;pointer-events:none', screen);
   const pieces = createPieceLog((line) => log(`piecelab: ${line}`));
-  const draw = ({ rows, ids, blobs }) => {
+  const draw = (/** @type {{ rows: LabRow[], ids: number[], blobs: number }} */ { rows, ids, blobs }) => {
     const shown = [`PIECE LAB (read only)   display px, degrees, dpr ${dpr}`, `glyph ids seen: ${ids.join(', ') || 'none yet'}`, `pieces on the glass: ${rows.length}   unclassified blobs: ${blobs}`, '', ...rows.map(formatRow)].join('\n');
     if (text.textContent !== shown) text.textContent = shown;
     marks.textContent = '';

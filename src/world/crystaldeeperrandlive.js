@@ -22,8 +22,11 @@ import './crystaldeeperrandwords.js';
 import { noteFinish } from '../jobs/jobsave.js';
 import { carryAt, leaveMouth } from '../carrylook.js';
 
+/** @param {string} key @param {string} label */
 const say = (key, label) => bus.emit('discovery', { type: 'greenhousenote', key, label, points: 0, repeat: false });
+/** @param {{ x: number, z: number }} a @param {{ x: number, z: number }} b */
 const dist = (a, b) => Math.hypot(a.x - b.x, a.z - b.z);
+/** @param {number} v */
 const r2 = (v) => Math.round(v * 100) / 100;
 
 // the five chime bars: an arc on the east side of the hall (clear of the stands, the door and the nest; a test holds it)
@@ -37,9 +40,11 @@ export const NOTE_GAP = 0.75; // seconds between the notes of the tune played to
 export const REPLAY_AFTER = 1.2; // a wrong bar: the tune plays again after this
 export const LEAVE_R = 9;
 export const PROP_NEAR = 45;
+/** @param {number} x @param {number} z */
 export const barAt = (x, z) => { let best = -1; let bd = BAR_TRIGGER; for (const b of BAR_AT) { const d = Math.hypot(x - b.x, z - b.z); if (d <= bd) { bd = d; best = b.i; } } return best; };
 
 // ---- the drawing: one merged mesh, vertex colours, no uv and no normal -------------------------------------------------------------------------------------------
+/** @param {import('three').BufferGeometry} geo @param {number} hex */
 const paint = (geo, hex) => {
   const g = geo.index ? geo.toNonIndexed() : geo;
   const c = new THREE.Color(hex);
@@ -50,6 +55,7 @@ const paint = (geo, hex) => {
   g.deleteAttribute('uv'); g.deleteAttribute('normal');
   return g;
 };
+/** @param {number} face @param {number} x @param {number} y @param {number} z */
 const gemGeometry = (face, x, y, z) => {
   const hex = D.FACE_COLOURS[face];
   if (face === 0) return paint(new THREE.SphereGeometry(0.17, 6, 4).translate(x, y, z), hex);
@@ -57,10 +63,12 @@ const gemGeometry = (face, x, y, z) => {
   return mergeGeometries([paint(new THREE.ConeGeometry(0.2, 0.26, 5).translate(x, y + 0.13, z), hex), paint(new THREE.ConeGeometry(0.2, 0.26, 5).rotateX(Math.PI).translate(x, y - 0.13, z), hex)]);
 };
 /** The pieces of one kind: { geo, bars: [{start, count, base}] } (bars only for the tune). Pure of the scene, so a test can look at it. */
+/** @param {string} kind @param {ReturnType<typeof E.planDeepErrand>} plan */
 export function errandGeometry(kind, plan) {
-  const parts = [];
+  const parts = /** @type {import('three').BufferGeometry[]} */ ([]);
   const bars = [];
   let at = 0;
+  /** @param {import('three').BufferGeometry} g */
   const add = (g) => { parts.push(g); const c = g.attributes.position.count; const r = { start: at, count: c }; at += c; return r; };
   if (kind === 'tune') {
     for (const b of BAR_AT) {
@@ -85,6 +93,7 @@ export function errandGeometry(kind, plan) {
 
 // createDeepErrand(ctx) -> { promptAt, interact, credit, goalFor, update, state, plan, dispose }
 // ctx: { scene, progression, audio, log, reducedMotion, roomSeed, visits, send | sendEvent, steps (the wall and prisms: crystaldeepwalllive.js createDeepSteps result) }
+/** @param {{ scene: import('three').Scene, progression?: ReturnType<typeof import('../progression.js').createProgression> | null, log?: import('../types/save.js').DiscoveryLog | null, audio?: import('../types/net.js').AudioApi | null, steps?: ReturnType<typeof import('./crystaldeepwalllive.js').createDeepSteps> | null, send?: (e: unknown) => void, sendEvent?: (e: unknown) => void, roomSeed?: number | string, visits?: number, jobSet?: unknown }} ctx */
 export function createDeepErrand(ctx) {
   const { scene, progression = null, log = null, audio = null, steps = null } = ctx;
   const send = ctx.send ?? ctx.sendEvent;
@@ -124,6 +133,7 @@ export function createDeepErrand(ctx) {
     if (kind === 'prisms') steps?.errand?.begin(plan.faces);
   }
 
+  /** @param {string} id */
   const sight = (id) => { try { progression?.recordSighting?.(id); } catch { /* a stand-in save */ } };
   // done: the paws once a walk, the lowest unset chime bit, the page
   function complete(remote = false) {
@@ -150,9 +160,11 @@ export function createDeepErrand(ctx) {
     return true;
   }
 
+  /** @param {number} bar */
   const playNote = (bar) => { flash[bar] = 0.9; tone(audio, D.PAD_FREQS[bar + 1], 0.026); };
   function startTune() { tune.phase = 'playing'; tune.t = 0; tune.note = 0; tune.got = 0; tune.again = -1; say('crystal-deep-tune', phrase('crystal.deep.errand.tune.listen')); }
 
+  /** @param {{ x: number, z: number } | null} p */
   const decide = (p) => {
     if (!active() || !p) return null;
     if (kind === 'tune' && tune.phase !== 'playing' && dist(p, BAR_AT[2]) <= BAR_REACH) return { kind: 'tune', line: phrase('crystal.deep.errand.tune.prompt') };
@@ -164,13 +176,14 @@ export function createDeepErrand(ctx) {
     if (kind === 'hide' && !found && dist(p, spot) <= E.HIDE_REACH) return { kind: 'peek', line: phrase('crystal.deep.errand.hide.prompt') };
     return null;
   };
-  const LINE = { tune: () => phrase('crystal.deep.errand.tune'), prisms: () => phrase('crystal.deep.errand.prisms'), moss: () => phrase('crystal.deep.errand.moss'), hide: () => phrase('crystal.deep.errand.hide') };
+  const LINE = /** @type {Record<string, () => string>} */ ({ tune: () => phrase('crystal.deep.errand.tune'), prisms: () => phrase('crystal.deep.errand.prisms'), moss: () => phrase('crystal.deep.errand.moss'), hide: () => phrase('crystal.deep.errand.hide') });
   const lineOf = () => LINE[kind]();
   const goalPoint = () => (kind === 'tune' ? BAR_AT[2] : kind === 'prisms' ? D.HALL : kind === 'moss' ? (item === 'carried' ? nest : spot) : spot);
 
   return {
     plan, kind,
     get state() { return { kind, eligible, done, item }; },
+    /** @param {{ x: number, y?: number, z: number } | null} p */
     promptAt(p) { if (p) cat = p; target = gate.free() ? decide(p) : null; return target ? target.line : null; },
     interact() {
       if (!target || disposed || !gate.free()) return null;
@@ -178,19 +191,22 @@ export function createDeepErrand(ctx) {
       target = null;
       if (t.kind !== 'give' && t.kind !== 'peek') gate.take();
       if (t.kind === 'tune') startTune();
-      else if (t.kind === 'turn') { if (steps.errand.turn(t.stand)) complete(); }
+      else if (t.kind === 'turn') { if (steps?.errand?.turn(/** @type {number} */ (t.stand))) complete(); }
       else if (t.kind === 'pick') { item = 'carried'; audio?.chime?.(); say('crystal-deep-moss', phrase('crystal.deep.errand.moss.got')); }
       else if (t.kind === 'give') { item = 'given'; complete(); }
       else if (t.kind === 'peek') { found = true; complete(); }
       return t.kind;
     },
     // a partner finished the errand of the day (wd-errand): this cat is paid too, once
+    /** @param {unknown} ev */
     credit(ev) { return E.isJobEvent(ev) && complete(true) ? 'errand' : null; },
+    /** @param {{ g?: { kind: string } } | null} prev */
     goalFor(prev, errand = /** @type {{ eligible?: boolean, done?: boolean } | null} */ (null)) {
       if (!active() || !gate.free() || (prev?.g && prev.g.kind !== 'rest') || (errand?.eligible && !errand.done)) return prev;
       const p = goalPoint();
       return { g: { kind: 'forge', icon: 'spark', line: phrase('crystal.deep.errand.guide'), chip: phrase('crystal.deep.errand.guide.chip') }, x: p.x, z: p.z, y: crystalY(p.x, p.z) + 0.5 };
     },
+    /** @param {number} dt @param {number} _t */
     update(dt, _t, catPos = /** @type {{ x: number, y?: number, z: number } | null} */ (null), session = /** @type {unknown} */ (null)) {
       if (disposed) return;
       const step = dt > 0 ? Math.min(dt, 0.5) : 0;

@@ -2,15 +2,22 @@ import * as THREE from 'three';
 import { litMaterial } from './render/materials.js';
 import { nearestDry } from './world/water.js';
 import { groundOf } from './ground.js';
+import { cuesOn } from './cues.js';
+import { pawDecal } from './cuemarks.js';
 
-export function rollTreats(rng, pois, count = 2) {
+/** @typedef {{ x: number, z: number }} XZ */ /** @typedef {{ minX: number, maxX: number, minZ: number, maxZ: number }} Box */
+/** @typedef {{ pois: readonly XZ[], colliders?: readonly { x: number, z: number, r: number }[], waters?: Parameters<typeof nearestDry>[0], core?: Box | null, bounds?: Box | null }} ScentArea */
+/** @typedef {{ id: string, x: number, z: number, revealed: boolean, dug: boolean, mound: THREE.Mesh }} Treat */
+/** @typedef {{ steps?: number, life?: number, peak?: number, color?: number, rand?: () => number }} TrailOpts */
+
+export function rollTreats(/** @type {() => number} */ rng, /** @type {readonly XZ[]} */ pois, count = 2) {
   return rollTreatsAt(rng, pois, count).map((t) => t.treat);
 }
 
 // rollTreats, with the POI each treat was scattered around (createScent's
 // level pass sends a treat back to it). The same draws, in the same order.
-function rollTreatsAt(rng, pois, count) {
-  const picks = [];
+function rollTreatsAt(/** @type {() => number} */ rng, /** @type {readonly XZ[]} */ pois, /** @type {number} */ count) {
+  /** @type {{ poi: XZ, treat: { id: string, x: number, z: number } }[]} */ const picks = [];
   const used = new Set();
   while (picks.length < count && used.size < pois.length) {
     let i = Math.floor(rng() * pois.length);
@@ -29,8 +36,8 @@ function rollTreatsAt(rng, pois, count) {
   return picks;
 }
 
-export function trailPoints(from, to, rng, steps = 7) {
-  const pts = [];
+export function trailPoints(/** @type {XZ} */ from, /** @type {XZ} */ to, /** @type {() => number} */ rng, steps = 7) {
+  /** @type {XZ[]} */ const pts = [];
   for (let i = 1; i <= steps; i++) {
     const k = i / (steps + 1);
     pts.push({
@@ -67,6 +74,7 @@ const SHORE_MARGIN = 0.6;
 // ledge onto the floor below, or onto the rock beside a path; a treat whose
 // ground is more than LEVEL_TOL from its POI's goes back to the POI's own
 // spot, which is on reached ground. Flat ground: nothing.
+/** @template {XZ} T @param {T} tr @param {ScentArea} area @param {XZ} poi @returns {T} */
 function keepReachable(tr, area, poi) {
   const colliders = area.colliders ?? [];
   const waters = area.waters ?? [];
@@ -113,13 +121,13 @@ function keepReachable(tr, area, poi) {
 
 // Gorge part 1: mounds, trail decals and the dug-up fish sit on the area's
 // ground (groundOf(area): y 0 on every shipped map).
-export function createScent(scene, area, rng) {
+export function createScent(/** @type {THREE.Scene} */ scene, /** @type {ScentArea} */ area, /** @type {() => number} */ rng) {
   const ground = groundOf(area);
-  const treats = rollTreatsAt(rng, area.pois, 2).map(({ treat, poi }) => keepReachable({
+  const treats = /** @type {Treat[]} */ (rollTreatsAt(rng, area.pois, 2).map(({ treat, poi }) => keepReachable({
     ...treat,
     revealed: false,
     dug: false,
-  }, area, poi));
+  }, area, poi)));
 
   // subtle mounds, visible when close
   for (const tr of treats) {
@@ -133,7 +141,7 @@ export function createScent(scene, area, rng) {
     tr.mound = mound;
   }
 
-  const decals = [];
+  /** @type {{ mesh: THREE.Mesh<THREE.BufferGeometry, THREE.Material>, life: number, peak: number }[]} */ const decals = [];
 
   // Lay one run of paw-print decals from `from` toward `to`. Extracted out of
   // sniff() so v18's Twitchy Nose (trailTo below) reuses the EXACT trail
@@ -154,13 +162,14 @@ export function createScent(scene, area, rng) {
   // Math.random() alongside it either.)
   // `rand` is the wobble's source: the walk's stream unless a caller hands in
   // its own (the stand-still sniff, which must not draw from the stream).
-  function layTrail(from, to, { steps = 7, life = 8, peak = 0.85, color = 0xf2e04e, rand = rng } = /** @type {any} */ ({})) {
+  function layTrail(/** @type {XZ} */ from, /** @type {XZ} */ to, /** @type {TrailOpts} */ { steps = 7, life = 8, peak = 0.85, color = 0xf2e04e, rand = rng } = {}) {
+    const cue = cuesOn(), yaw = Math.atan2(to.x - from.x, to.z - from.z); // ?cues=1: every trail is the one paw print in the one colour, whatever `color` asks
     for (const p of trailPoints(from, to, rand, steps)) {
-      const decal = new THREE.Mesh(
+      const decal = cue ? pawDecal(yaw, peak) : new THREE.Mesh(
         new THREE.CircleGeometry(0.14, 8),
         new THREE.MeshBasicMaterial({ color, transparent: true, opacity: peak })
       );
-      decal.rotation.x = -Math.PI / 2;
+      if (!cue) decal.rotation.x = -Math.PI / 2;
       decal.position.set(p.x, ground.y(p.x, p.z) + 0.03, p.z);
       scene.add(decal);
       decals.push({ mesh: decal, life, peak });
@@ -171,7 +180,7 @@ export function createScent(scene, area, rng) {
   // check happens in the caller) and digById(id) (remote dig events arrive
   // with no position to check — the sender already validated proximity on
   // their own client)
-  function unearth(tr) {
+  function unearth(/** @type {Treat} */ tr) {
     tr.dug = true;
     tr.mound.scale.y = 0.08;
     const fish = new THREE.Mesh(
@@ -186,7 +195,7 @@ export function createScent(scene, area, rng) {
 
   return {
     treats,
-    sniff(pos, range) {
+    sniff(/** @type {XZ} */ pos, /** @type {number} */ range) {
       let best = /** @type {(typeof treats)[number] | null} */ (null);
       let bestD = range;
       for (const tr of treats) {
@@ -207,7 +216,7 @@ export function createScent(scene, area, rng) {
     // not yet dug up even if it was sniffed out before, so a child who lost
     // the trail gets it again. And its trail's wobble is a fixed pattern, not
     // a draw: standing still must never take a number from the walk's stream.
-    standSniff(pos, range) {
+    standSniff(/** @type {XZ} */ pos, /** @type {number} */ range) {
       let best = /** @type {(typeof treats)[number] | null} */ (null);
       let bestD = range;
       for (const tr of treats) {
@@ -243,7 +252,7 @@ export function createScent(scene, area, rng) {
     // `to` is null or the cat is already standing on it.
     // `rand` (optional) is the wobble's own source, for a caller that must
     // not take a number from the walk's stream (the guided walk's trail).
-    trailTo(from, to, { maxDist = 6, steps = 5, life = 4, peak = 0.55, color = 0xf2e04e, rand } = /** @type {any} */ ({})) {
+    trailTo(/** @type {XZ} */ from, /** @type {XZ | null | undefined} */ to, /** @type {TrailOpts & { maxDist?: number }} */ { maxDist = 6, steps = 5, life = 4, peak = 0.55, color = 0xf2e04e, rand } = {}) {
       if (!to) return null;
       const dx = to.x - from.x;
       const dz = to.z - from.z;
@@ -254,14 +263,14 @@ export function createScent(scene, area, rng) {
       layTrail(from, end, rand ? { steps, life, peak, color, rand } : { steps, life, peak, color });
       return end;
     },
-    nearestMound(pos, maxDist) {
+    nearestMound(/** @type {XZ} */ pos, /** @type {number} */ maxDist) {
       for (const tr of treats) {
         if (!tr.dug && Math.hypot(tr.x - pos.x, tr.z - pos.z) < maxDist
           && ground.sameLevel(pos.x, pos.z, tr.x, tr.z)) return tr; // R10: her own level
       }
       return null;
     },
-    digAt(pos) {
+    digAt(/** @type {XZ} */ pos) {
       for (const tr of treats) {
         if (tr.dug) continue;
         if (Math.hypot(tr.x - pos.x, tr.z - pos.z) <= 1.2 && ground.sameLevel(pos.x, pos.z, tr.x, tr.z)) {
@@ -270,12 +279,12 @@ export function createScent(scene, area, rng) {
       }
       return null;
     },
-    digById(treatId) {
+    digById(/** @type {unknown} */ treatId) {
       const tr = treats.find((t) => t.id === treatId);
       if (!tr || tr.dug) return null;
       return unearth(tr);
     },
-    update(dt) {
+    update(/** @type {number} */ dt) {
       for (const d of [...decals]) {
         d.life -= dt;
         d.mesh.material.opacity = Math.min(d.peak, d.life / 3);
@@ -288,7 +297,7 @@ export function createScent(scene, area, rng) {
           // trail every few seconds, which would have turned a rounding error
           // into a real per-walk leak. Each decal owns its geometry and
           // material outright — nothing else references them.
-          d.mesh.geometry.dispose();
+          if (!d.mesh.userData.sharedGeometry) d.mesh.geometry.dispose(); // (a cue print's shape is shared)
           d.mesh.material.dispose();
           decals.splice(decals.indexOf(d), 1);
         }

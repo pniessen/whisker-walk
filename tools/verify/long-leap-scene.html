@@ -1,0 +1,100 @@
+<!doctype html>
+<meta charset="utf-8">
+<title>Long Leap job on the Rooftops: the lock, the job's three steps, the Magpie's Stash after it</title>
+<style>html,body{margin:0;background:#222}canvas{display:block}</style>
+<!--
+  Draws the real Rooftops (src/world/roofs.js build) and, on it, the real pieces of the job: the lock's badge (src/trials/wants.js with LONG_LEAP_ROOFS.want),
+  the pigeon and thimble (src/jobs/places/roofsacts.js, roofsprops.js), the trial's own marker (src/trials/hoops.js) and the Magpie's nest and bird (src/placestory/roofs/).
+  It does NOT run the walk: where the walk decides something (the job offered, the story started) the tests say it, not these pictures.
+  URL params:  held=1  the skill is held (the lock is gone)   want=0  the lock taken out (what main draws today)   size=1280x800 | 390x844
+  window.__shot(name): lock | step1 | step2 | step3 | magpie, for scripts/record-page.mjs. Pictures go to tools/verify/long-leap-pics/ (gitignored).
+-->
+<script type="importmap">{ "imports": { "three": "/node_modules/three/build/three.module.js", "three/examples/jsm/": "/node_modules/three/examples/jsm/" } }</script>
+<script type="module">
+  import * as THREE from 'three';
+  import { build } from '/src/world/roofs.js';
+  import { skyBackground } from '/src/render/sky.js';
+  import { litMaterial } from '/src/render/materials.js';
+  import { buildCat } from '/src/cat/model.js';
+  import { phrase, addPhrases } from '/src/clanphrases.js';
+  import { useJobTools } from '/src/jobs/tools.js';
+  import { makePigeon } from '/src/jobs/places/roofsacts.js';
+  import { registerRoofsProps } from '/src/jobs/places/roofsprops.js';
+  import { buildActor } from '/src/jobs/kindslive.js';
+  import * as D from '/src/jobs/places/roofsdata.js';
+  import { LONG_LEAP_ROOFS } from '/src/trials/longleap-roofs.js';
+  import { createWants } from '/src/trials/wants.js';
+  import { createMarker } from '/src/trials/hoops.js';
+  import { ICONS } from '/src/ui/skillbadgewords.js';
+  import { createMagpie } from '/src/placestory/roofs/magpie.js';
+  import { nest } from '/src/placestory/roofs/things.js';
+  import { NEST } from '/src/placestory/roofs/spots.js';
+
+  const params = new URLSearchParams(location.search);
+  const [W, H] = (params.get('size') || '1280x800').split('x').map(Number);
+  const held = params.get('held') === '1';
+  useJobTools({ THREE, litMaterial, phrase, addPhrases, buildCat });
+  registerRoofsProps();
+
+  const scene = new THREE.Scene();
+  const area = build(scene);
+  scene.background = skyBackground(area.skyDusk.top, area.skyDusk.horizon);
+  scene.fog = new THREE.Fog(area.skyDusk.horizon, 60, 200);
+  scene.add(new THREE.HemisphereLight(0xb8c4e0, 0x5a4a44, 1.1));
+  const sun = new THREE.DirectionalLight(0xffd9a8, 1.6);
+  sun.position.set(-30, 40, 20);
+  scene.add(sun);
+  const camera = new THREE.PerspectiveCamera(55, W / H, 0.1, 400);
+  const renderer = new THREE.WebGLRenderer({ antialias: true, preserveDrawingBuffer: true });
+  renderer.setSize(W, H);
+  document.body.appendChild(renderer.domElement);
+
+  const cat = buildCat('tabby');
+  scene.add(cat);
+  const actorCtx = { scene, reducedMotion: true };
+  const guide = (at, yaw = 0) => { const a = makePigeon(actorCtx, { look: 'guide', at, yaw }, null); a.update(0.02); return a; };
+  const thimble = () => { const a = buildActor({ type: 'roofs-thimble', at: D.THIMBLE }, actorCtx); a.group.visible = true; a.place(D.THIMBLE.x, D.THIMBLE.y + 0.35, D.THIMBLE.z); a.update(0.02); return a; };
+
+  const put = (p, yaw) => { cat.position.set(p.x, p.y, p.z); cat.rotation.y = yaw; };
+  const view = (from, to) => { camera.position.set(from.x, from.y, from.z); camera.lookAt(to.x, to.y, to.z); };
+  const yawTo = (a, b) => Math.atan2(b.x - a.x, b.z - a.z) + Math.PI; // the models face -z
+
+  const wants = params.get('want') === '0' ? null : createWants({ scene, cat, held: () => held, looking: () => null }, [LONG_LEAP_ROOFS]);
+  let things = [];
+  function clear() { for (const t of things) t.dispose?.(); things = []; }
+  const marker = createMarker(scene, LONG_LEAP_ROOFS.start, ICONS['long-leap']);
+  marker.group.visible = false;
+
+  function shot(name) {
+    clear(); marker.group.visible = false;
+    const rim = { x: -25.4, y: D.LL_RIM.y, z: -34 };
+    if (name === 'lock' || name === 'step1') {
+      put(rim, yawTo(rim, D.THIMBLE));
+      if (name === 'step1') { things.push(thimble(), guide(D.LL_PERCH, Math.PI / 2)); }
+      view({ x: -29.5, y: 14.8, z: -31 }, { x: -22.5, y: 13.2, z: -34.2 });
+    } else if (name === 'step2') {
+      const c = { x: 9.5, y: 3.6, z: 18 };
+      put(c, yawTo(c, { x: 1.75, z: 18 }));
+      things.push(guide({ x: 5.4, y: 3.6, z: 18 }, Math.PI / 2));
+      view({ x: 13.5, y: 5.2, z: 20.5 }, { x: 6, y: 3.8, z: 18 });
+    } else if (name === 'step3') {
+      const c = { x: 6.5, y: 3.6, z: 18 };
+      put(c, yawTo(c, D.LL_START));
+      marker.group.visible = true;
+      things.push(guide({ x: D.LL_START.x - 0.6, y: 3.6, z: 17.4 }, Math.PI / 2));
+      view({ x: 10, y: 5.2, z: 20.5 }, { x: 3, y: 3.8, z: 18 });
+    } else if (name === 'magpie') {
+      const c = { x: -21.3, y: 12.6, z: -33.2 };
+      put(c, yawTo(c, NEST));
+      const n = nest(true); n.position.set(NEST.x, NEST.y, NEST.z); scene.add(n);
+      const m = createMagpie(); m.group.position.set(NEST.x + 0.4, NEST.y + 0.3, NEST.z + 0.2); m.group.rotation.y = 1.2; scene.add(m.group);
+      things.push({ dispose() { scene.remove(n); scene.remove(m.group); } });
+      view({ x: -24, y: 14.6, z: -30.6 }, { x: -18.6, y: 13.2, z: -33.8 });
+    }
+    wants?.update(1.2, false);
+    renderer.render(scene, camera);
+  }
+  window.__shot = (name) => { shot(name); return name; };
+  shot(params.get('shot') || 'lock');
+  window.__ready = true;
+</script>

@@ -13,6 +13,12 @@ import { COL, paint, stand, box, cyl, ball, laneDist, hot } from './snowvillepar
 import { ST } from './snowvillestages.js';
 import { POND } from './snowvilleplan.js';
 
+/** @typedef {ReturnType<typeof import('./snowvilleparts.js').createKit>} Kit */
+/** @typedef {ReturnType<typeof import('./snowvilleparts.js').snowvilleMaterials>} Mats */
+/** @typedef {(typeof P.COTTAGES)[number]} Cottage */
+/** @typedef {import('three').BufferGeometry} Geo */
+/** @typedef {{ x: number, z: number }} XZ */
+
 const HOLLY = 0x3b6a52;
 const BERRY = 0xd23a3a;
 
@@ -20,7 +26,7 @@ const BERRY = 0xd23a3a;
 export const SHRUB_CLUMPS = 16;
 export function scatterShrubs() {
   const rng = mulberry32(0x73687262);
-  const out = [];
+  const out = /** @type {{ x: number, z: number, n: number, yaw: number }[]} */ ([]);
   let tries = 0;
   while (out.length < SHRUB_CLUMPS && tries++ < 6000) {
     const B = P.SNOWVILLE_BOUNDS;
@@ -36,7 +42,7 @@ export function scatterShrubs() {
   return out;
 }
 
-function putShrub(kit, M, x, z, s, i) {
+function putShrub(/** @type {Kit} */ kit, /** @type {Mats} */ M, /** @type {number} */ x, /** @type {number} */ z, /** @type {number} */ s, /** @type {number} */ i) {
   kit.put('paint', M.paint, paint(stand(ball(0.55 * s, 6, 4).scale(1.2, 0.8, 1.2).translate(0, 0.38 * s, 0), x, z, -0.05), HOLLY, Math.sin(i * 3.7)));
   kit.put('paint', M.paint, paint(stand(ball(0.5 * s, 6, 3).scale(1.25, 0.4, 1.25).translate(0, 0.68 * s, 0), x, z, -0.05), COL.snowBright), { noCast: true });
   for (let b = 0; b < 2; b++) {
@@ -46,17 +52,17 @@ function putShrub(kit, M, x, z, s, i) {
 }
 
 // ---- things against the cottages (in each cottage's own frame: door on +z, the window on +x, so the woodpile takes the -x side) ---------------
-function onCottage(kit, M, c, geo, hex, jit = 0, opts = {}) {
+function onCottage(/** @type {Kit} */ kit, /** @type {Mats} */ M, /** @type {Cottage} */ c, /** @type {Geo} */ geo, /** @type {number} */ hex, jit = 0, opts = {}) {
   kit.put('paint', M.paint, stand(paint(geo, hex, jit), c.x, c.z, -0.08, c.yaw), opts);
 }
-function woodpile(kit, M, c) {
+function woodpile(/** @type {Kit} */ kit, /** @type {Mats} */ M, /** @type {Cottage} */ c) {
   const x = -c.w / 2 - 0.55; const z = -c.d * 0.1;
   for (let row = 0; row < 3; row++) for (let i = 0; i < 4 - row; i++) {
     onCottage(kit, M, c, cyl(0.12, 0.12, 1.3, 6).rotateX(Math.PI / 2).translate(x + (row ? 0.12 : 0), 0.14 + row * 0.22, z - 0.65 + 0.26 * i + row * 0.13), COL.wood, Math.sin(i * 2 + row * 3 + c.x));
   }
   onCottage(kit, M, c, box(0.5, 0.12, 1.4).translate(x, 0.74, z), COL.snowBright, 0, { noCast: true });
 }
-function crates(kit, M, c) {
+function crates(/** @type {Kit} */ kit, /** @type {Mats} */ M, /** @type {Cottage} */ c) {
   const x = c.w * 0.36; const z = c.d / 2 + 0.55;
   onCottage(kit, M, c, box(0.62, 0.55, 0.62).translate(x, 0.275, z), COL.wood, Math.sin(c.z));
   onCottage(kit, M, c, box(0.5, 0.45, 0.5).rotateY(0.5).translate(x + 0.15, 0.78, z + 0.05), COL.woodDark);
@@ -64,20 +70,20 @@ function crates(kit, M, c) {
   onCottage(kit, M, c, cyl(0.3, 0.3, 0.7, 8).translate(x - 0.85, 0.35, z - 0.05), 0x7a5438);
   onCottage(kit, M, c, cyl(0.28, 0.28, 0.08, 8).translate(x - 0.85, 0.72, z - 0.05), COL.snowBright, 0, { noCast: true });
 }
-function icicles(kit, M, c) {
+function icicles(/** @type {Kit} */ kit, /** @type {Mats} */ M, /** @type {Cottage} */ c) {
   const n = Math.round(c.w * 1.6);
   for (let i = 0; i < n; i++) {
     const lx = -c.w / 2 - 0.1 + ((c.w + 0.2) * (i + 0.5)) / n;
     onCottage(kit, M, c, new THREE.ConeGeometry(0.04, 0.2 + 0.09 * ((i * 7) % 3), 4).rotateX(Math.PI).translate(lx, c.h - 0.05, c.d / 2 + 0.36), COL.ice, 0, { noCast: true });
   }
 }
-function wreath(kit, M, c) {
+function wreath(/** @type {Kit} */ kit, /** @type {Mats} */ M, /** @type {Cottage} */ c) {
   onCottage(kit, M, c, new THREE.TorusGeometry(0.24, 0.06, 4, 8).translate(0, 1.2, c.d / 2 + 0.12), COL.fir, 0, { noCast: true });
   onCottage(kit, M, c, box(0.18, 0.12, 0.05).translate(0, 0.96, c.d / 2 + 0.14), BERRY, 0, { noCast: true });
 }
 
 // ---- pennants between two lamp posts -------------------------------------------------------------------------------------------------------
-function segment(a, b, r, hex) {
+function segment(/** @type {import('three').Vector3} */ a, /** @type {import('three').Vector3} */ b, /** @type {number} */ r, /** @type {number} */ hex) {
   const dir = new THREE.Vector3().subVectors(b, a);
   const g = new THREE.CylinderGeometry(r, r, dir.length(), 3, 1);
   g.applyQuaternion(new THREE.Quaternion().setFromUnitVectors(new THREE.Vector3(0, 1, 0), dir.clone().normalize()));
@@ -86,11 +92,11 @@ function segment(a, b, r, hex) {
   return paint(g, hex);
 }
 const BUNT_Y = 2.62;
-function buntingAt(la, lb) {
+function buntingAt(/** @type {XZ} */ la, /** @type {XZ} */ lb) {
   const ya = P.snowY(la.x, la.z) + BUNT_Y; const yb = P.snowY(lb.x, lb.z) + BUNT_Y;
-  return (t) => new THREE.Vector3(la.x + (lb.x - la.x) * t, ya + (yb - ya) * t - 0.55 * 4 * t * (1 - t), la.z + (lb.z - la.z) * t);
+  return (/** @type {number} */ t) => new THREE.Vector3(la.x + (lb.x - la.x) * t, ya + (yb - ya) * t - 0.55 * 4 * t * (1 - t), la.z + (lb.z - la.z) * t);
 }
-function bunting(kit, M, la, lb, hues, n = 9) {
+function bunting(/** @type {Kit} */ kit, /** @type {Mats} */ M, /** @type {XZ} */ la, /** @type {XZ} */ lb, /** @type {number[]} */ hues, n = 9) {
   const at = buntingAt(la, lb);
   for (let i = 0; i < n; i++) kit.put('paint', M.paint, segment(at(i / n), at((i + 1) / n), 0.012, COL.iron), { noCast: true });
   for (let i = 0; i < n - 1; i++) {
@@ -100,7 +106,7 @@ function bunting(kit, M, la, lb, hues, n = 9) {
 }
 
 // ---- the far ridge: one non-casting merged bucket --------------------------------------------------------------------------------------------
-function peakGeometry(k) {
+function peakGeometry(/** @type {ReturnType<typeof BP.ridgePeaks>[number]} */ k) {
   const H = k.h + 2;
   const g = new THREE.ConeGeometry(k.r, H, k.seg, 2, true).toNonIndexed();
   g.computeVertexNormals();
@@ -125,10 +131,10 @@ const BULBS = [0xff6b5e, 0xffd45a, 0x6fd6a0, 0x7ab8ff, 0xff9ad0];
 const FROST = 0xeaf6ff;
 // A string of little coloured bulbs along each cottage's front eave: glow-coloured (no real light), sagging a hair between the hooks.
 // Beauty pass 2: they are lit past 1 (bloom picks them up) and each has a twinkling halo (snowvillelight.js reads litSpots()).
-const toWorld = (c, lx, ly, lz) => { const s = Math.sin(c.yaw); const co = Math.cos(c.yaw); const x = c.x + lx * co + lz * s; const z = c.z - lx * s + lz * co; return [x, P.snowY(c.x, c.z) - 0.08 + ly, z]; };
-function eaveSpots(c) {
+const toWorld = (/** @type {Cottage} */ c, /** @type {number} */ lx, /** @type {number} */ ly, /** @type {number} */ lz) => { const s = Math.sin(c.yaw); const co = Math.cos(c.yaw); const x = c.x + lx * co + lz * s; const z = c.z - lx * s + lz * co; return [x, P.snowY(c.x, c.z) - 0.08 + ly, z]; };
+function eaveSpots(/** @type {Cottage} */ c) {
   const n = Math.round(c.w * 1.6);
-  const out = [];
+  const out = /** @type {{ lx: number, ly: number, lz: number, hex: number }[]} */ ([]);
   for (let i = 0; i < n; i++) {
     const u = (i + 0.5) / n;
     const lx = -c.w / 2 + 0.1 + (c.w - 0.2) * u;
@@ -137,14 +143,14 @@ function eaveSpots(c) {
   }
   return out;
 }
-function eaveLights(kit, M, c) {
+function eaveLights(/** @type {Kit} */ kit, /** @type {Mats} */ M, /** @type {Cottage} */ c) {
   for (const b of eaveSpots(c)) {
     kit.put('glow', M.glow, stand(hot(paint(new THREE.OctahedronGeometry(0.07, 0).translate(b.lx, b.ly, b.lz), b.hex), 1.9), c.x, c.z, -0.08, c.yaw), { noCast: true });
   }
 }
 // Frost in the top corners of each front window, a holly-and-berry planter on the left sill, a red bow on the wreath and holly on the lintel.
-function cottageExtras(kit, M, c, low) {
-  const put = (geo, hex) => kit.put('paint', M.paint, stand(paint(geo, hex), c.x, c.z, -0.08, c.yaw), { noCast: true });
+function cottageExtras(/** @type {Kit} */ kit, /** @type {Mats} */ M, /** @type {Cottage} */ c, /** @type {boolean} */ low) {
+  const put = (/** @type {Geo} */ geo, /** @type {number} */ hex) => kit.put('paint', M.paint, stand(paint(geo, hex), c.x, c.z, -0.08, c.yaw), { noCast: true });
   const wy = c.h * 0.55; const fz = c.d / 2 + 0.056;
   for (const sx of [-1, 1]) {
     const wx = sx * c.w * 0.32;
@@ -174,7 +180,7 @@ function cottageExtras(kit, M, c, low) {
   }
 }
 // A few pairs of skates left on the snow round the pond (one boot, its blade, a snow cap), where nothing else stands.
-function skatesAbout(kit, M) {
+function skatesAbout(/** @type {Kit} */ kit, /** @type {Mats} */ M) {
   const hard = [...P.snowvilleColliders(), ...(ST.b?.colliders?.() ?? [])];
   let pairs = 0;
   for (let i = 0; i < 14 && pairs < 4; i++) {
@@ -184,7 +190,7 @@ function skatesAbout(kit, M) {
     if (hard.some((h) => (h.r != null ? Math.hypot(x - h.x, z - h.z) < h.r + 0.7 : false))) continue;
     if (!P.clearOf(x, z, -0.5)) continue;
     pairs++;
-    const put = (geo, hex, jit = 0) => kit.put('paint', M.paint, paint(stand(geo, x, z, 0.0, a * 2), hex, jit), { noCast: true });
+    const put = (/** @type {Geo} */ geo, /** @type {number} */ hex, jit = 0) => kit.put('paint', M.paint, paint(stand(geo, x, z, 0.0, a * 2), hex, jit), { noCast: true });
     for (const s of [-1, 1]) {
       put(box(0.1, 0.1, 0.26).translate(s * 0.09, 0.1, 0), i % 2 ? 0xc8483f : 0x2f8f8a);
       put(box(0.09, 0.14, 0.09).translate(s * 0.09, 0.2, -0.08), i % 2 ? 0xc8483f : 0x2f8f8a);
@@ -197,7 +203,7 @@ function skatesAbout(kit, M) {
 // ---- BEAUTY PASS 2 (2026-11-28): light and colour. The village fir wears a spiral garland and presents at its foot, eight firs about the village are strung with coloured lights, the two pennant strings and the lamp
 // posts carry lit bulbs, and every lit thing has a twinkling halo (the halo layer is a Points in snowvillelight.js, which reads litSpots(): one list for the bulbs drawn here and the halos). ------------
 const FIR_LIGHT_HUES = [0xff5a4e, 0xffd24a, 0x62e0a0, 0x6cb4ff, 0xff8ad0];
-const jigf = (i, n) => { const v = Math.sin(i * 12.9898 + n * 78.233) * 43758.5453; return v - Math.floor(v); }; // snowvilleparts.js's jig (each fir's own width and height)
+const jigf = (/** @type {number} */ i, /** @type {number} */ n) => { const v = Math.sin(i * 12.9898 + n * 78.233) * 43758.5453; return v - Math.floor(v); }; // snowvilleparts.js's jig (each fir's own width and height)
 let _strung = /** @type {{ x: number, z: number, y: number, hex: number, r: number }[] | null} */ (null);
 // The firs strung with lights: the nearest eight of the village's own firs (not the wood's rim), with each bulb's place on the tier cones (in the fir's frame: scaled, turned, stood).
 export function stringFirs() {
@@ -207,7 +213,7 @@ export function stringFirs() {
     .sort((a, b) => Math.hypot(a.k.x + 2, a.k.z - 12) - Math.hypot(b.k.x + 2, b.k.z - 12)).slice(0, 8);
   _strung = picks.map(({ k, i }) => {
     const wf = 0.78 + 0.5 * jigf(i, 1); const hf = 0.88 + 0.3 * jigf(i, 2);
-    const H = 4.5 * k.s; const out = [];
+    const H = 4.5 * k.s; const out = /** @type {{ x: number, z: number, y: number, hex: number, r: number }[]} */ ([]);
     for (let t = 0; t < k.tiers; t++) {
       const f = t / k.tiers; const r = (1.55 - 1.1 * f) * k.s; const h = H * (0.42 - 0.06 * f); const y = H * (0.18 + 0.68 * f);
       const n = 7 - t;
@@ -225,7 +231,7 @@ export function stringFirs() {
 }
 // The village fir's garland: a spiral up from low to the star, plus the baubles' own places (for their halos).
 export function gardenFir() {
-  const F = P.SQUARE_FIR; const sc = F.h / 4.5; const out = [];
+  const F = P.SQUARE_FIR; const sc = F.h / 4.5; const out = /** @type {{ x: number, z: number, y: number, hex: number, r: number }[]} */ ([]);
   for (let n = 0; n < 40; n++) {
     const f = n / 39; const a = n * 0.95;
     const r = (1.5 - 1.1 * (0.1 + 0.78 * f)) * sc * 0.95;
@@ -234,7 +240,7 @@ export function gardenFir() {
   return out;
 }
 function strungSpots() {
-  const out = [...stringFirs(), ...gardenFir()];
+  const out = /** @type {{ x: number, z: number, y: number, hex: number, r: number }[]} */ ([...stringFirs(), ...gardenFir()]);
   const L = P.LAMPS;
   for (const [la, lb] of [[L[0], L[1]], [L[2], L[3]]]) {
     const at = buntingAt(la, lb);
@@ -255,8 +261,8 @@ export const toDoors = () => P.COTTAGES.map((c) => { const w = toWorld(c, 0, 1.2
 let _spots = /** @type {{ x: number, y: number, z: number, hex: number, big: boolean, ph: number }[] | null} */ (null);
 export function litSpots() {
   if (_spots) return _spots;
-  const out = [];
-  const add = (x, y, z, hex, big, i) => out.push({ x, y, z, hex, big, ph: jigf(i, 7) });
+  const out = /** @type {{ x: number, y: number, z: number, hex: number, big: boolean, ph: number }[]} */ ([]);
+  const add = (/** @type {number} */ x, /** @type {number} */ y, /** @type {number} */ z, /** @type {number} */ hex, /** @type {boolean} */ big, /** @type {number} */ i) => out.push({ x, y, z, hex, big, ph: jigf(i, 7) });
   let n = 0;
   for (const c of P.COTTAGES) {
     for (const b of eaveSpots(c)) { const w = toWorld(c, b.lx, b.ly, b.lz); add(w[0], w[1], w[2], b.hex, false, n++); }
@@ -270,14 +276,14 @@ export function litSpots() {
   return out;
 }
 
-export function drawBeauty(kit, M, /** @type {{ low?: boolean }} */ { low = false } = {}) {
+export function drawBeauty(/** @type {Kit} */ kit, /** @type {Mats} */ M, /** @type {{ low?: boolean }} */ { low = false } = {}) {
   scatterShrubs().forEach((k, ci) => {
     for (let i = 0; i < k.n; i++) {
       const a = k.yaw + i * 2.2;
       putShrub(kit, M, k.x + Math.cos(a) * 0.55 * i, k.z + Math.sin(a) * 0.55 * i, 0.9 + 0.25 * ((i + ci) % 3), ci * 5 + i);
     }
   });
-  const by = (id) => P.COTTAGES.find((c) => c.id === id);
+  const by = (/** @type {string} */ id) => /** @type {Cottage} */ (P.COTTAGES.find((c) => c.id === id));
   for (const id of ['west2', 'north1', 'east1', 'baker']) woodpile(kit, M, by(id));
   for (const id of ['baker', 'gate1', 'gate2', 'west1']) crates(kit, M, by(id));
   for (const c of P.COTTAGES) { icicles(kit, M, c); wreath(kit, M, c); }
@@ -295,7 +301,7 @@ export function drawBeauty(kit, M, /** @type {{ low?: boolean }} */ { low = fals
 export function bellStrings() {
   const L = P.LAMPS;
   return [[L[0], L[1]], [L[2], L[3]]].map(([la, lb]) => {
-    const at = buntingAt(la, lb); const out = [];
+    const at = buntingAt(la, lb); const out = /** @type {{ x: number, y: number, z: number }[]} */ ([]);
     for (let i = 1; i < 9; i++) { const p = at(i / 9); out.push({ x: p.x, y: p.y - 0.04, z: p.z }); }
     return out;
   });

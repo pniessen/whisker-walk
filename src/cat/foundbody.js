@@ -49,7 +49,7 @@
 // record's in src/foundwear/, and never changes once shipped. An unknown id,
 // or anything that is not a string, adds nothing.
 
-import * as THREE from 'three';
+/** @import { FloatKit, PaintAt } from '../types/catfound.js' */ import * as THREE from 'three';
 import { mergeGeometries } from 'three/examples/jsm/utils/BufferGeometryUtils.js';
 import { litMaterial } from '../render/materials.js';
 import { nightOf } from '../holidays.js';
@@ -63,7 +63,7 @@ import { nightOf } from '../holidays.js';
 const COIR = 0xc08d4e, COIR_RIDGE = 0xa8783c, COIR_BORDER = 0x5a3c22, COIR_PRINT = 0x4a3020;
 const COIR_FLECK = new THREE.Color(COIR).multiplyScalar(0.85).getHex();
 const PAW = [[0, 0.7, 0.24, 0.12], [-0.3, 0.52, 0.09, 0.055], [-0.11, 0.46, 0.09, 0.055], [0.11, 0.46, 0.09, 0.055], [0.3, 0.52, 0.09, 0.055]];
-function doormatPaint(a, s) {
+function doormatPaint(/** @type {number} */ a, /** @type {number} */ s) {
   if (Math.abs(a) > 0.85 || s > 0.88) return COIR_BORDER;
   if (PAW.some(([pa, ps, ra, rs]) => ((a - pa) / ra) ** 2 + ((s - ps) / rs) ** 2 < 1)) return COIR_PRINT;
   const row = Math.round(s * 20);
@@ -74,7 +74,7 @@ function doormatPaint(a, s) {
 // The Beach-towel Cape: broad stripes across it, four sunny colours in turn,
 // a thin white line between each two, and a white fringed hem.
 const TOWEL_STRIPES = [0xf2763c, 0xf7d84a, 0x2fa6a0, 0xf28aa8];
-function towelPaint(a, s) {
+function towelPaint(/** @type {number} */ a, /** @type {number} */ s) {
   if (s > 0.94) return Math.round((a + 1) * 12) % 2 ? 0xfaf6ec : TOWEL_STRIPES[0];
   const band = s * 6.2, f = band - Math.floor(band);
   return f < 0.12 ? 0xfaf6ec : TOWEL_STRIPES[Math.floor(band) % 4];
@@ -87,7 +87,7 @@ function towelPaint(a, s) {
 // hem. Painted by uz (along the body) for its bands: the shell's grid draws
 // those cleanly (narrow lengthwise cables came out as blotches).
 const JUMPER = 0xeee2c6, JUMPER_KNIT = 0xdccaa4, JUMPER_SHADOW = 0xb8a47e, JUMPER_NAVY = 0x2a3f66, JUMPER_RED = 0xc8463c;
-function jumperPaint(ux, uy, uz) {
+function jumperPaint(/** @type {number} */ ux, /** @type {number} */ uy, /** @type {number} */ uz) {
   if (uz > 0.82 || uz < -0.72) return Math.round(Math.atan2(ux, uy) * 12) % 2 ? JUMPER : JUMPER_SHADOW; // ribbing
   if (Math.abs(uz - 0.02) < 0.1 || Math.abs(uz - 0.44) < 0.1) return JUMPER_NAVY;
   if (Math.abs(uz - 0.23) < 0.04) return JUMPER_RED;
@@ -98,7 +98,7 @@ function jumperPaint(ux, uy, uz) {
 // hand-chosen cloth cells, a pale seam down the flanks and at the hem. Counted from a and s like the others, so the stand, sit and
 // simple grids all show the same sky.
 const NIGHT = 0x2a3a82, NIGHT_LOW = 0x1c2766, STAR = 0xfff4c4, STAR_ICE = 0xd2e2ff, SEAM = 0xc9d3ee;
-function starlightPaint(a, s) {
+function starlightPaint(/** @type {number} */ a, /** @type {number} */ s) {
   if (Math.abs(a) > 0.88 || s > 0.93) return SEAM;
   const i = Math.round(a * 6), j = Math.round(s * 10), h = (i * 7 + j * 13 + i * j * 5 + 40) % 8;
   if (h < 3 && Math.hypot(a * 6 - i, (s * 10 - j) * 0.7) < 0.6) return h ? STAR_ICE : STAR;
@@ -108,7 +108,7 @@ function starlightPaint(a, s) {
 
 // The Evergreen Sweater (a Christmas shop item): deep evergreen knit, ribbed at the neck and hem, a band of small red and cream
 // diamonds round the chest. Painted by uz (along the body) like the jumper's bands, so the shell's grid draws it cleanly.
-const knitPaint = (main, lite, dark, d1, d2) => (ux, uy, uz) => {
+const knitPaint = (/** @type {number} */ main, /** @type {number} */ lite, /** @type {number} */ dark, /** @type {number} */ d1, /** @type {number} */ d2) => (/** @type {number} */ ux, /** @type {number} */ uy, /** @type {number} */ uz) => {
   if (uz > 0.82 || uz < -0.72) return Math.round(Math.atan2(ux, uy) * 12) % 2 ? main : dark;
   if (Math.abs(uz - 0.12) < 0.1) return (Math.round(Math.atan2(ux, uy) * 7) + Math.round(uz * 20)) % 2 ? d1 : d2;
   return Math.round(uz * 16) % 2 ? main : lite;
@@ -121,7 +121,7 @@ const snowflakePaint = knitPaint(SNOWBLUE, 0x3a6cc0, 0x254c92, 0xdfe6ee, 0x3a6cc
 // The Snow Parka (Snowville): a fitted, quilted cranberry jacket with a fur-trimmed hood (always down, as the hoodie's) and toggles on its cords, a cream zip down the belly and a dark hem. ONE shell and ONE hood (the cords and toggles are the hood's mesh): two meshes, one layer, on the torso's own shell like every coat.  It costs what the Hoodie costs (the same shell, hood and cords), which is what
 // test/foundwearfit.test.js lets a hooded found coat cost.
 const PARKA = 0xb83a4a, PARKA_LITE = 0xc4485a, PARKA_DARK = 0x7e2434, PARKA_ZIP = 0xf1e8d6;
-const parkaPaint = (ux, uy, uz) => {
+const parkaPaint = (/** @type {number} */ ux, /** @type {number} */ uy, /** @type {number} */ uz) => {
   if (uz > 0.8) return PARKA_DARK;
   if (uy < -0.5 && Math.abs(ux) < 0.12) return PARKA_ZIP;
   return Math.round(uz * 14) % 2 ? PARKA : PARKA_LITE;
@@ -146,7 +146,7 @@ export const FOUND_BODY = Object.freeze({
 // the whole-cat thumbnail's top.
 const KITE_BOWS = Object.freeze([0xe2433a, 0xf7c93b, 0x3fae5e, 0x3f8fd8, 0xf08a2c]);
 const KITE = Object.freeze([0xe2433a, 0xf7c93b]), KITE_SPAR = 0x5a3a1c;
-const kiteTailIn = (/** @type {readonly number[]} */ bows, /** @type {readonly number[]} */ panels) => (/** @type {{ onBack: Function, floatOn: Function, floatString: Function }} */ { onBack, floatOn, floatString }) => {
+const kiteTailIn = (/** @type {readonly number[]} */ bows, /** @type {readonly number[]} */ panels) => (/** @type {FloatKit} */ { onBack, floatOn, floatString }) => {
   const foot = new THREE.Vector3(...onBack(0, 0.5, 0.31)), top = new THREE.Vector3(0, 0.86, 0.44);
   floatString(foot, top, 0.003);
   const parts = [];
@@ -168,7 +168,7 @@ const kiteTailIn = (/** @type {readonly number[]} */ bows, /** @type {readonly n
   // the kite: a diamond 13 cm tall, bowed (its middle 1.5 cm proud on each face)
   const c = top.clone().add(new THREE.Vector3(0, 0.07, 0.01)), H = 0.065, W = 0.048, B = 0.012;
   const corners = [[0, H], [W, 0.02], [0, -H * 1.1], [-W, 0.02]];
-  const pos = [], col = [];
+  const pos = [], col = /** @type {number[]} */ ([]);
   for (const face of [-1, 1]) for (let q = 0; q < 4; q++) {
     const [ax, ay] = corners[q], [bx, by] = corners[(q + 1) % 4], hex = panels[q % 2];
     const tri = [[0, 0.02, face * B], [ax, ay, 0], [bx, by, 0]];
@@ -195,7 +195,7 @@ const kiteTail = kiteTailIn(KITE_BOWS, KITE);
 // The Kite Tail (August's monthly piece, src/monthly.js): the same kite and bows in sky colours: blue and white panels, blue, green, gold, orange and lilac bows.
 const monthlyKiteTail = kiteTailIn([0x3f8fd8, 0x3fae5e, 0xf7c93b, 0xf08a2c, 0xb48ad8], [0x3f8fd8, 0xfaf6ec]);
 // The Acorn Satchel (September's monthly piece): a little acorn-shaped satchel on a string tied where the tail begins: a brown nut, a darker scaled cap and a stalk to hold it by.
-function acornSatchel(/** @type {{ onBack: Function, floatOn: Function, floatString: Function }} */ { onBack, floatOn, floatString }) {
+function acornSatchel(/** @type {FloatKit} */ { onBack, floatOn, floatString }) {
   const foot = new THREE.Vector3(...onBack(0, 0.5, 0.31)), top = new THREE.Vector3(0, 0.82, 0.4);
   const put = (/** @type {THREE.BufferGeometry} */ geo, /** @type {number} */ hex, /** @type {number} */ y) => { const m = new THREE.Mesh(geo.scale(1.5, 1.5, 1.5), litMaterial(hex)); m.position.set(0, y, 0.4); floatOn(m, foot); };
   floatString(foot, top, 0.0035);
@@ -209,7 +209,7 @@ function acornSatchel(/** @type {{ onBack: Function, floatOn: Function, floatStr
 // seven soft wisps (small balls, their surfaces tufted), deeper pink low and pale,
 // nearly white, on top. One vertex-coloured mesh.
 const FLOSS = 0xf7b6d2, FLOSS_DEEP = 0xee8fb8, FLOSS_PALE = 0xfde4ee, FLOSS_STICK = 0xf5f0e0, FLOSS_CONE = [0xfaf6ec, 0x7ac6e0];
-function candyfloss({ onBack, floatOn, floatString }) {
+function candyfloss(/** @type {FloatKit} */ { onBack, floatOn, floatString }) {
   const tie = new THREE.Vector3(...onBack(0.05, 0.6, 0.2)), top = new THREE.Vector3(0.05, 0.86, 0.2);
   floatString(tie, top, 0.0035).material = litMaterial(FLOSS_STICK);
   const lumps = [[0, 0.012, 0, 0.056], [-0.046, 0, 0.012, 0.044], [0.046, 0, -0.012, 0.044], [0.006, -0.004, 0.046, 0.042], [-0.006, -0.004, -0.046, 0.042],
@@ -240,7 +240,7 @@ function candyfloss({ onBack, floatOn, floatString }) {
 // Balloon is, floating up behind her a little to one side; a gold knot under
 // it. Not the Party Balloon's pink nor the Tail Balloon's yellow.
 const BDAY_BALLOON = 0xa45ce8, BDAY_KNOT = 0xf5c518;
-function birthdayBalloon({ onBack, floatOn, floatString, ball }) {
+function birthdayBalloon(/** @type {FloatKit} */ { onBack, floatOn, floatString, ball }) {
   const foot = new THREE.Vector3(...onBack(0, 0.5, 0.31)), top = new THREE.Vector3(0.05, 0.85, 0.42);
   floatString(foot, top, 0.0035);
   const knot = ball(0.016, BDAY_KNOT, 1, 1.2, 1, 6, 4);
@@ -252,7 +252,7 @@ function birthdayBalloon({ onBack, floatOn, floatString, ball }) {
 }
 
 // A flat five-pointed star, `depth` thick, facing -z (the back's open side) once hung: one mesh, its points straight up.
-function starMesh(outer, inner, depth, hex) {
+function starMesh(/** @type {number} */ outer, /** @type {number} */ inner, /** @type {number} */ depth, /** @type {number} */ hex) {
   const shape = new THREE.Shape();
   for (let i = 0; i < 10; i++) {
     const r = i % 2 ? inner : outer, a = Math.PI / 2 + (i / 10) * Math.PI * 2;
@@ -263,7 +263,7 @@ function starMesh(outer, inner, depth, hex) {
   return new THREE.Mesh(geo, litMaterial(hex));
 }
 // Little Gold Star (a Christmas earned piece): one gold star hovering over her shoulders on a white string tied where the tail begins.
-function littleGoldStar({ onBack, floatOn, floatString }) {
+function littleGoldStar(/** @type {FloatKit} */ { onBack, floatOn, floatString }) {
   const foot = new THREE.Vector3(...onBack(0, 0.5, 0.31)), top = new THREE.Vector3(0, 0.84, 0.4);
   floatString(foot, top, 0.0035);
   const star = starMesh(0.058, 0.026, 0.014, 0xf2c14e);
@@ -271,7 +271,7 @@ function littleGoldStar({ onBack, floatOn, floatString }) {
   floatOn(star, foot);
 }
 // Star Topper Halo (a Winter Lights earned piece): a thin gold ring lying flat over the shoulders with a small pale-gold star standing on it.
-function starTopperHalo({ onBack, floatOn, floatString }) {
+function starTopperHalo(/** @type {FloatKit} */ { onBack, floatOn, floatString }) {
   const foot = new THREE.Vector3(...onBack(0, 0.5, 0.31)), top = new THREE.Vector3(0, 0.8, 0.4);
   floatString(foot, top, 0.0035);
   const ring = new THREE.Mesh(new THREE.TorusGeometry(0.07, 0.009, 4, 14).rotateX(Math.PI / 2), litMaterial(0xe0a82e));
@@ -283,7 +283,7 @@ function starTopperHalo({ onBack, floatOn, floatString }) {
 }
 // Gelt Pouch (a Hanukkah shop item): a little blue drawstring pouch with a silver cord, gold coins peeking out of its top, on a string
 // tied where the tail begins.
-function geltPouch({ onBack, floatOn, floatString }) {
+function geltPouch(/** @type {FloatKit} */ { onBack, floatOn, floatString }) {
   const foot = new THREE.Vector3(...onBack(0, 0.5, 0.31)), top = new THREE.Vector3(0, 0.82, 0.4);
   const put = (/** @type {THREE.BufferGeometry} */ geo, /** @type {number} */ hex, /** @type {number} */ y) => { const m = new THREE.Mesh(geo.scale(1.5, 1.5, 1.5), litMaterial(hex)); m.position.set(0, y, 0.4); floatOn(m, foot); };
   floatString(foot, top, 0.0035);
@@ -293,11 +293,11 @@ function geltPouch({ onBack, floatOn, floatString }) {
 // Menorah Glow (a Hanukkah earned piece): a small silver menorah floating on a string over the shoulders: nine lights, eight in a row
 // and the shamash standing higher in the middle, lit by the night (nightOf): the shamash always, and one more candle each night,
 // left to right, as steady gold flames. Outside the eight nights only the shamash is lit. No text, no marks.
-function menorahGlow({ onBack, floatOn, floatString }) {
+function menorahGlow(/** @type {FloatKit} */ { onBack, floatOn, floatString }) {
   const foot = new THREE.Vector3(...onBack(0, 0.5, 0.31)), top = new THREE.Vector3(0, 0.82, 0.4), night = nightOf(new Date());
   floatString(foot, top, 0.0035);
-  const parts = [new THREE.BoxGeometry(0.17, 0.008, 0.012), new THREE.CylinderGeometry(0.006, 0.006, 0.06, 4).translate(0, 0.03, 0)], flames = [];
-  const candle = (x, y, lit) => {
+  const parts = [new THREE.BoxGeometry(0.17, 0.008, 0.012), new THREE.CylinderGeometry(0.006, 0.006, 0.06, 4).translate(0, 0.03, 0)], flames = /** @type {THREE.BufferGeometry[]} */ ([]);
+  const candle = (/** @type {number} */ x, /** @type {number} */ y, /** @type {boolean} */ lit) => {
     parts.push(new THREE.CylinderGeometry(0.0045, 0.0045, 0.03, 4).translate(x, y + 0.019, 0));
     if (lit) flames.push(new THREE.ConeGeometry(0.006, 0.016, 4).translate(x, y + 0.042, 0));
   };
@@ -311,7 +311,7 @@ function menorahGlow({ onBack, floatOn, floatString }) {
 }
 export const FOUND_FLOATS = Object.freeze({ geltpouch: geltPouch, menorahglow: menorahGlow, kitetailribbon: kiteTail, kitetail: monthlyKiteTail, acornsatchel: acornSatchel, candyflosspuff: candyfloss, bdayballoon: birthdayBalloon, littlegoldstar: littleGoldStar, startopper: starTopperHalo });
 
-function paintedGeo(geo, hexOf) {
+function paintedGeo(/** @type {THREE.BufferGeometry} */ geo, /** @type {PaintAt} */ hexOf) {
   const p = geo.attributes.position, col = new Float32Array(p.count * 3), c = new THREE.Color();
   for (let i = 0; i < p.count; i++) c.setHex(hexOf(p.getX(i), p.getY(i), p.getZ(i))).toArray(col, i * 3);
   geo.setAttribute('color', new THREE.BufferAttribute(col, 3));
@@ -324,7 +324,7 @@ function paintedGeo(geo, hexOf) {
 // across it, its ribbed hem along the near edge and its ribbed neckline
 // folded on top at the far one; painted as the coat is (jumperPaint). Built
 // about its own centre; seatDisplay stands it on the ground.
-function foldedCoat(name, paintOf, ribOf) {
+function foldedCoat(/** @type {string} */ name, /** @type {PaintAt} */ paintOf, /** @type {PaintAt} */ ribOf) {
   const W = 0.24, H = 0.05, D = 0.18;
   const fold = new THREE.BoxGeometry(W, H, D, 6, 1, 7);
   const p = fold.attributes.position;

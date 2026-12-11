@@ -9,6 +9,8 @@ import {
   limbGeo, lathe, stadiumTube, ellipsoid, jawTaper, headGeo, hairShell, onFace, faceLayout, dipNeckline, neckFrame,
   dropDegenerate, HAIR_STYLES,
 } from './shapes.js';
+import { splitSides, jesterHat, ruffGeo } from './jester.js';
+import { carryShapes, facePaintShape } from './carry.js';
 
 const lerp = (/** @type {number} */ a, /** @type {number} */ b, /** @type {number} */ k) => a + (b - a) * k;
 
@@ -44,6 +46,7 @@ const BROW_DARKEN = 0.75;
 const LIP = 0xa8605a;
 const GLASSES = 0x3a3a42;
 const BOBBLE = 0xf4f0e8;
+const RUFF = 0xfff8ea;
 
 const darken = (/** @type {number} */ hex, /** @type {number} */ k) => new THREE.Color(hex).multiplyScalar(k).getHex();
 // The cheeks under the eyes: the skin a shade warmer (its red kept, a
@@ -239,10 +242,10 @@ export function personParts(/** @type {import('../types/people.js').PersonLook} 
   const top = look.top;
   const bot = look.bottom;
   const dress = top.kind === 'dress';
+  const motley = top.kind === 'harlequin'; // two colours: the chest in halves, each sleeve the other half's, a ruff (jester.js)
   const shorts = bot.kind === 'shorts' && !dress; // under a dress they never show
   const longSleeve = top.kind !== 'tshirt' && !dress;
   const legSkin = dress || bot.kind === 'skirt' || bot.kind === 'shorts';
-  const legCol = legSkin ? skin : bot.color;
   // a hem (sleeve, shorts): a short tube of its own, a crisp edge where
   // vertex colours would blur across a ring; one round over each end (the
   // top is hidden in the limb, the bottom is a flat lip)
@@ -256,6 +259,7 @@ export function personParts(/** @type {import('../types/people.js').PersonLook} 
   const shinLen = d.kneeY - d.ankleY;
   for (const [sd, L] of SIDES) {
     const x = sd * d.hipX;
+    const legCol = legSkin ? skin : (sd > 0 ? bot.color2 ?? bot.color : bot.color);
     if (shorts) {
       add(limbGeo(thighLen * 0.5, d.thR[0] * 1.06, d.thR[0] * 0.97, { ...hem, capBot: 0.15 })
         .translate(x, d.hipY, 0), bot.color, `thigh${L}`, 'shorts');
@@ -325,14 +329,17 @@ export function personParts(/** @type {import('../types/people.js').PersonLook} 
       if (z < 0) cp.setZ(i, z * (1 + 0.16 * Math.exp(-((cp.getY(i) - mid) ** 2) / (0.006 * d.s))));
     }
   }
-  add(dipNeckline(chest, d), top.color, 'chest', 'chest');
+  const shaped = dipNeckline(chest, d);
+  if (motley) splitSides(shaped).forEach((g, i) => add(g, i ? top.color2 ?? top.color : top.color, 'chest', 'chest'));
+  else add(shaped, top.color, 'chest', 'chest');
+  const sleeve = (/** @type {number} */ sd) => (motley && sd < 0 ? top.color2 ?? top.color : top.color);
 
   // deltoids: low and flat, so the shoulder line runs on from the neck into
   // the arm instead of standing up in a square bump
   if (near) {
     for (const [sd, L] of SIDES) {
       add(ellipsoid(d.uaR[0] * 1.06, d.uaR[0] * 0.6, d.uaR[0] * 1.06, ...S.hand)
-        .translate(sd * d.shoulderX * 0.97, d.shoulderY - 0.006 * d.s, 0), top.color, `upperArm${L}`, 'deltoid');
+        .translate(sd * d.shoulderX * 0.97, d.shoulderY - 0.006 * d.s, 0), sleeve(sd), `upperArm${L}`, 'deltoid');
     }
   }
 
@@ -353,7 +360,7 @@ export function personParts(/** @type {import('../types/people.js').PersonLook} 
   for (const [sd, L] of SIDES) {
     const x = sd * d.shoulderX;
     add(limbGeo(d.upperArm, d.uaR[0], d.uaR[1], { segs: S.limb, rings: S.ring, capN: S.cap, capTop: 0.3, bulge: 0.004 * d.s, bulgeAt: 0.35 })
-      .translate(x, d.shoulderY, 0), longSleeve ? top.color : skin, `upperArm${L}`, 'arm');
+      .translate(x, d.shoulderY, 0), longSleeve ? sleeve(sd) : skin, `upperArm${L}`, 'arm');
     if (!longSleeve) {
       // its top as round as the arm's own (S.cap): a flatter cone let the
       // arm's round top show through at the shoulder
@@ -361,13 +368,16 @@ export function personParts(/** @type {import('../types/people.js').PersonLook} 
         .translate(x, d.shoulderY, 0), top.color, `upperArm${L}`, 'sleeve');
     }
     add(limbGeo(d.forearm, d.faR[0], d.faR[1], { segs: S.limb, rings: S.ring, capN: S.cap, bulge: 0.006 * d.s, bulgeAt: 0.25 })
-      .translate(x, elbowY, 0), longSleeve ? top.color : skin, `forearm${L}`, 'arm');
+      .translate(x, elbowY, 0), longSleeve ? sleeve(sd) : skin, `forearm${L}`, 'arm');
     // a mitten hand, palm to the thigh, and a thumb forward
     add(ellipsoid(hr * 0.36, hr, hr * 0.62, ...S.hand).translate(x + sd * 0.004, wristY - hr * 0.92, 0), skin, `hand${L}`, 'hand');
     if (near) {
       add(ellipsoid(hr * 0.2, hr * 0.42, hr * 0.2, 4, 3).rotateX(0.5).translate(x - sd * hr * 0.12, wristY - hr * 0.5, -hr * 0.45), skin, `hand${L}`, 'thumb');
     }
   }
+
+  // what the right hand holds (a look's `carry`, src/people/carry.js)
+  for (const c of carryShapes(look, near)) add(c.geo, c.color, 'handR', 'carry');
 
   // ---- the neck and its collar ----
   const nk = neckFrame(d);
@@ -382,7 +392,8 @@ export function personParts(/** @type {import('../types/people.js').PersonLook} 
   const collarZ = nk.baseZ - (d.neckY - nk.baseY) * Math.tan(d.neckLean);
   const collar = limbGeo(collarH, d.neckR * (coat ? 1.45 : 1.32), d.neckR * (coat ? 1.34 : 1.2), { segs: S.limb + 2, rings: 1, capN: 1, capTop: 0.2, capBot: 0.2 })
     .rotateX(Math.PI).rotateX(-d.neckLean).translate(0, d.neckY - collarH * 0.7, collarZ);
-  add(dipNeckline(collar, d), top.color, 'chest', 'collar');
+  if (motley) add(ruffGeo(d, near).rotateX(-d.neckLean).translate(0, d.neckY - collarH * 0.2, collarZ), RUFF, 'chest', 'collar');
+  else add(dipNeckline(collar, d), top.color, 'chest', 'collar');
 
   // ---- the head, built round its own middle, then set forward on the neck ----
   const headStart = out.length;
@@ -424,6 +435,8 @@ export function personParts(/** @type {import('../types/people.js').PersonLook} 
     for (let i = 0; i < cn.count; i++) cn.setXYZ(i, n.x, n.y, n.z);
     add(cheek, warm(skin), 'head', 'cheek');
   }
+  const paint = near && look.facePaint ? facePaintShape(d, look.facePaint) : null; // (a painted cheek: a look's `facePaint`)
+  if (paint) add(paint.geo, paint.color, 'head', 'facepaint');
   if (near) {
     add(ellipsoid(d.headXr * 0.11, d.headYr * 0.12, d.headZr * 0.13, 6, 5).translate(0, f.noseY, onFace(d, 0, f.noseY, -d.headZr * 0.04)),
       darken(skin, 0.93), 'head', 'nose');
@@ -483,6 +496,8 @@ export function personParts(/** @type {import('../types/people.js').PersonLook} 
     } else if (hat.kind === 'sunhat') {
       add(hairShell(d, { front: 0.3 * Math.PI, side: 0.36 * Math.PI, back: 0.4 * Math.PI, thick: 1.14 }, ...S.hair), hc, 'head', 'hat');
       add(new THREE.CylinderGeometry(d.headXr * 2.2, d.headXr * 2.255, d.headYr * 0.05, near ? S.torso + 4 : S.torso).translate(0, d.headYr * 0.48, 0), hc, 'head', 'hat');
+    } else if (hat.kind === 'jester') {
+      for (const j of jesterHat(d, near, S.hair, hc, hat.color2 ?? hc)) add(j.geo, j.color, 'head', 'hat');
     }
   }
 

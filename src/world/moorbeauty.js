@@ -5,7 +5,8 @@ import {
 
 // =============================================================================
 // The Moor beauty round (docs/beauty-backlog.md, MOR-1 and MOR-3 in spirit; no
-// heather, the owner parked that for good). The moor was a clean olive lawn
+// heather, the owner parked that for good; MOR-3's low cairns and stone ring
+// are the 2026-12-09 round). The moor was a clean olive lawn
 // with the heather cushions and grass tufts on it; this scatters the small
 // things a real moor has: cotton-grass nodding in the damp ground by the
 // water, tormentil, harebell and white flowers in drifts, peaty bog patches
@@ -22,11 +23,13 @@ import {
 // =============================================================================
 
 const BOUNDS = 49;
+/** @typedef {{ fits: (x: number, z: number, rule: Record<string, number>) => boolean, nearest: (list: unknown[], x: number, z: number) => number, heather: unknown[], gorse: unknown[], reeds: unknown[], waterDist: (x: number, z: number) => number, nearestLine: (lines: number[][][], x: number, z: number) => number, sheepLines: number[][][], boulders: { x: number, z: number, r: number }[] }} MoorCtx */
 
 // --- where things may go ------------------------------------------------------
 // A scatter of `want` places out of `tries` seeded candidates: each must fit
 // the rule ctx.fits is given, pass `ok`, and keep `gap` from the ones kept.
-/** @param {any} ctx @param {any} opts */ function scatter(ctx, { salt, tries, want, rule, ok = () => true, gap = 0, reach = 0 }) {
+/** @param {MoorCtx} ctx @param {{ salt: number, tries: number, want: number, rule: Record<string, number>, ok?: (x: number, z: number, i: number) => boolean, gap?: number, reach?: number }} opts */ function scatter(ctx, { salt, tries, want, rule, ok = () => true, gap = 0, reach = 0 }) {
+  /** @type {{ x: number, z: number, r: number, i: number }[]} */
   const out = [];
   for (let i = 0; i < tries && out.length < want; i++) {
     const x = r2(-BOUNDS + 2 * BOUNDS * hash01(i, salt, 1));
@@ -64,7 +67,7 @@ const MOSS_EDGE = lin(0x6e7e42);
 const UP = [0, 1, 0];
 
 // A thin blade: base to a tip leaning toward (lx, lz), `w` wide at the foot.
-function blade(t, x, z, h, lx, lz, w, root, tip) {
+function blade(/** @type {Tris} */ t, /** @type {number} */ x, /** @type {number} */ z, /** @type {number} */ h, /** @type {number} */ lx, /** @type {number} */ lz, /** @type {number} */ w, /** @type {number[]} */ root, /** @type {number[]} */ tip) {
   const sx = -lz, sz = lx;
   t.v(x - sx * w, 0, z - sz * w, UP, root);
   t.v(x + sx * w, 0, z + sz * w, UP, root);
@@ -73,12 +76,12 @@ function blade(t, x, z, h, lx, lz, w, root, tip) {
 
 // A small round pom (a 4-sided double pyramid, normals out from its middle)
 // of radius r at (x, y, z).
-function pom(t, x, y, z, r, col, dark) {
+function pom(/** @type {Tris} */ t, /** @type {number} */ x, /** @type {number} */ y, /** @type {number} */ z, /** @type {number} */ r, /** @type {number[]} */ col, /** @type {number[]} */ dark) {
   const ring = [0, 1, 2, 3].map((k) => {
     const a = (k / 4) * Math.PI * 2 + 0.4;
     return [x + Math.cos(a) * r, y, z + Math.sin(a) * r];
   });
-  for (const [ty, c0, c1] of [[y + r * 0.9, col, dark], [y - r * 0.9, dark, scale3(dark, 0.8)]]) {
+  for (const [ty, c0, c1] of /** @type {[number, number[], number[]][]} */ ([[y + r * 0.9, col, dark], [y - r * 0.9, dark, scale3(dark, 0.8)]])) {
     for (let k = 0; k < 4; k++) {
       const p = ring[k], q = ring[(k + 1) % 4];
       const n = unit((p[0] + q[0]) / 2 - x, ty > y ? 0.7 : -0.7, (p[2] + q[2]) / 2 - z);
@@ -91,7 +94,7 @@ function pom(t, x, y, z, r, col, dark) {
 
 // Cotton-grass: a clump of four wiry stems, each with a white pom nodding at
 // the tip, in the damp ground by the water.
-function cottonGrass(t, c) {
+function cottonGrass(/** @type {Tris} */ t, /** @type {{ x: number, z: number }} */ c) {
   for (let k = 0; k < 2; k++) {
     const a = hash01(c.x + k, c.z, 2101) * Math.PI * 2;
     const d = k === 0 ? 0 : 0.08 + 0.14 * hash01(c.x, c.z + k, 2111);
@@ -106,7 +109,7 @@ function cottonGrass(t, c) {
 }
 
 // A flower: a thin stem and a five-petal head tipped up toward the sky.
-function flower(t, x, z, h, r, petal, eye) {
+function flower(/** @type {Tris} */ t, /** @type {number} */ x, /** @type {number} */ z, /** @type {number} */ h, /** @type {number} */ r, /** @type {number[]} */ petal, /** @type {number[]} */ eye) {
   const lx = Math.cos(hash01(z, x, 2151) * 6.28) * 0.5, lz = Math.sin(hash01(z, x, 2151) * 6.28) * 0.5;
   blade(t, x, z, h, lx, lz, 0.012, scale3(STEM, 0.6), STEM);
   x += lx * h * 0.35; z += lz * h * 0.35; // the head sits on the stem tip
@@ -124,7 +127,7 @@ function flower(t, x, z, h, r, petal, eye) {
   t.v(x + ex * 0.35, cy + 0.006, z + ez * 0.35, UP, eye);
   t.v(x - ez * 0.35, cy + 0.006, z + ex * 0.35, UP, eye);
 }
-function flowerClump(t, c, hue) {
+function flowerClump(/** @type {Tris} */ t, /** @type {{ x: number, z: number }} */ c, /** @type {number} */ hue) {
   const petal = hue === 0 ? TORMENTIL : hue === 1 ? HAREBELL : DAISY;
   const eye = hue === 0 ? TORMENTIL_EYE : hue === 1 ? lin(0xe8e0a0) : lin(0xe3b43a);
   for (let k = 0; k < 4; k++) {
@@ -136,7 +139,7 @@ function flowerClump(t, c, hue) {
 }
 
 // A snag of wool: a flattened eight-sided lump, cream, lying on the grass.
-function woolTuft(t, c) {
+function woolTuft(/** @type {Tris} */ t, /** @type {{ x: number, z: number, i: number }} */ c) {
   const r = 0.09 + 0.05 * hash01(c.x, c.z, 2211);
   const col = WOOL[c.i & 1];
   const top = [c.x, r * 0.55, c.z];
@@ -154,7 +157,7 @@ function woolTuft(t, c) {
 
 // A split hoof print: two slim dark wedges side by side, 1.2 cm above the track
 // (the track is paint, so a print on it has to stand a hair clear of it).
-function hoofPair(t, x, z, ang) {
+function hoofPair(/** @type {Tris} */ t, /** @type {number} */ x, /** @type {number} */ z, /** @type {number} */ ang) {
   const fx = Math.cos(ang), fz = Math.sin(ang);
   const sx = -fz, sz = fx;
   for (const side of [-1, 1]) {
@@ -165,28 +168,59 @@ function hoofPair(t, x, z, ang) {
   }
 }
 
+// A granite chunk (12 triangles): a four-sided block standing from y0 to
+// y0 + h, its foot widest and sunk a hair, tapering to a flat-ish pyramid top
+// (the shoulder is at 60% of its height); turned by the seed.
+const GRANITE = [lin(0x8e8c88), lin(0x9a968e), lin(0x7f7d78)];
+/** @param {Tris} t @param {number} x @param {number} z @param {number} r @param {number} h @param {number} salt @param {number} y0 */ function stone(t, x, z, r, h, salt, y0) {
+  const col = GRANITE[Math.floor(hash01(z, x, salt) * 3)];
+  const a0 = hash01(x, z, salt + 1) * Math.PI * 2;
+  const wob = (/** @type {number} */ k) => 0.85 + 0.3 * hash01(k, x + z, salt + 2);
+  /** @type {number[][]} */ const foot = [0, 1, 2, 3].map((k) => {
+    const a = a0 + (k / 4) * Math.PI * 2;
+    return [x + Math.cos(a) * r * wob(k), y0 - 0.02, z + Math.sin(a) * r * wob(k) * 0.85];
+  });
+  /** @type {number[][]} */ const top = foot.map((p) => [x + (p[0] - x) * 0.7, y0 + h * 0.6, z + (p[2] - z) * 0.7]);
+  const peak = [x + (hash01(x, z, salt + 3) - 0.5) * r * 0.4, y0 + h, z];
+  const dark = scale3(col, 0.78), lite = scale3(col, 0.95 + 0.1 * hash01(x, z, salt + 4));
+  for (let k = 0; k < 4; k++) {
+    const k2 = (k + 1) % 4;
+    const mx = (foot[k][0] + foot[k2][0]) / 2 - x, mz = (foot[k][2] + foot[k2][2]) / 2 - z;
+    const side = unit(mx, 0.25, mz), roof = unit(mx, 1.2, mz);
+    t.v(foot[k][0], foot[k][1], foot[k][2], side, dark);
+    t.v(foot[k2][0], foot[k2][1], foot[k2][2], side, dark);
+    t.v(top[k2][0], top[k2][1], top[k2][2], side, col);
+    t.v(foot[k][0], foot[k][1], foot[k][2], side, dark);
+    t.v(top[k2][0], top[k2][1], top[k2][2], side, col);
+    t.v(top[k][0], top[k][1], top[k][2], side, col);
+    t.v(top[k][0], top[k][1], top[k][2], roof, col);
+    t.v(top[k2][0], top[k2][1], top[k2][2], roof, col);
+    t.v(peak[0], peak[1], peak[2], roof, lite);
+  }
+}
+
 // --- flat patches (into `groundPaint`) --------------------------------------------
 // A patch fading from `inner` at its middle to `edge` (a touch darker than the turf, so it never rings pale) at the
 // rim, so it has no hard line; the fan vertices carry the colours.
-function patch(x, z, r, n, salt, inner, edge) {
-  return colorParts(blob(x, z, r, { n, salt, wobble: 0.28 }), (vx, vy, vz) =>
+function patch(/** @type {number} */ x, /** @type {number} */ z, /** @type {number} */ r, /** @type {number} */ n, /** @type {number} */ salt, /** @type {number[]} */ inner, /** @type {number[]} */ edge) {
+  return colorParts(blob(x, z, r, { n, salt, wobble: 0.28 }), (/** @type {number} */ vx, /** @type {number} */ vy, /** @type {number} */ vz) =>
     lerp3(inner, edge, smoothstep(0.3, 1.0, Math.hypot(vx - x, vz - z) / r)));
 }
 
-export function moorBeautyParts(ctx) {
+export function moorBeautyParts(/** @type {MoorCtx} */ ctx) {
   const t = new Tris();
   const paint = [];
   const tight = { water: 0.4, deck: 2, path: 1.9, trail: 1.4, clear: 1.5, spawn: 3, tor: 0.3, trunk: 0.6, camp: 0 };
 
   // cotton-grass in the damp strip 1.8 to 8 m back from the water
-  const damp = (lo, hi) => (x, z) => { const d = ctx.waterDist(x, z); return d >= lo && d <= hi; };
+  const damp = (/** @type {number} */ lo, /** @type {number} */ hi) => (/** @type {number} */ x, /** @type {number} */ z) => { const d = ctx.waterDist(x, z); return d >= lo && d <= hi; };
   const cotton = scatter(ctx, { salt: 2301, tries: 900, want: 8, rule: tight, ok: damp(1.8, 8), gap: 1.1 });
   for (const c of cotton) cottonGrass(t, c);
 
   // flowers in drifts: the hue goes by a slow field, so a drift is one colour
   const flowers = scatter(ctx, {
     salt: 2401, tries: 2400, want: 26, rule: tight, gap: 1.5,
-    ok: (x, z) => smoothstep(-0.2, 0.5, smoothField(x, z, 2411, 30)) > hash01(x, z, 2421) * 0.7,
+    ok: (/** @type {number} */ x, /** @type {number} */ z) => smoothstep(-0.2, 0.5, smoothField(x, z, 2411, 30)) > hash01(x, z, 2421) * 0.7,
   });
   for (const c of flowers) {
     const f = smoothField(c.x, c.z, 2431, 40);
@@ -197,12 +231,12 @@ export function moorBeautyParts(ctx) {
   const lines = ctx.sheepLines;
   const wool = scatter(ctx, {
     salt: 2501, tries: 700, want: 8, rule: { ...tight, path: 0.2, trail: 0.2 }, gap: 1.2,
-    ok: (x, z) => { const d = ctx.nearestLine(lines, x, z); return d >= 1 && d <= 4; },
+    ok: (/** @type {number} */ x, /** @type {number} */ z) => { const d = ctx.nearestLine(lines, x, z); return d >= 1 && d <= 4; },
   });
   for (const c of wool) woolTuft(t, c);
 
   // the hoof prints on the sheep paths
-  lines.forEach((line, li) => {
+  lines.forEach((/** @type {number[][]} */ line, /** @type {number} */ li) => {
     for (let k = 3; k < line.length - 2; k += 2) {
       const [x, z] = line[k];
       const [x2, z2] = line[k + 1];
@@ -228,7 +262,7 @@ export function moorBeautyParts(ctx) {
   // bilberry mats on the drier crests, dark green with a purple bloom
   const mats = scatter(ctx, {
     salt: 2801, tries: 900, want: 8, rule: tight, reach: 0.6, gap: 2.4,
-    ok: (x, z) => ctx.waterDist(x, z) > 6 && smoothField(x, z, 41, 34) > -0.1
+    ok: (/** @type {number} */ x, /** @type {number} */ z) => ctx.waterDist(x, z) > 6 && smoothField(x, z, 41, 34) > -0.1
       && ctx.nearest(bogs, x, z) > 3,
   });
   for (const m of mats) {
@@ -246,5 +280,31 @@ export function moorBeautyParts(ctx) {
     mossed++;
   }
 
-  return { dress: [t.geometry()], paint };
+  // MOR-3: waymark cairns beside the sheep paths and one ring of low standing
+  // stones in the open. Each stone is a 12-triangle block (the Moor's triangle
+  // ceiling is tight at its worst spot) and stays under the
+  // moor's 0.35 m low-prop ceiling, so a stone is a marker a kid can hop on,
+  // not a menhir.
+  const clearOfPaint = (/** @type {number} */ x, /** @type {number} */ z, /** @type {number} */ r) => ctx.nearest(bogs, x, z) > 3.5 + r && ctx.nearest(mats, x, z) > 2.4 + r;
+  const cairns = scatter(ctx, {
+    salt: 3001, tries: 1500, want: 3, rule: { ...tight, spawn: 6 }, reach: 0.5, gap: 10,
+    ok: (/** @type {number} */ x, /** @type {number} */ z) => { const d = ctx.nearestLine(lines, x, z); return d >= 2.2 && d <= 5 && clearOfPaint(x, z, 0.5) && ctx.waterDist(x, z) > 4; },
+  });
+  for (const c of cairns) {
+    // two stones heaped: a wide one at the foot, a small one on top (at most 0.34 m)
+    stone(t, c.x, c.z, 0.24 + 0.04 * hash01(c.x, c.z, 3021), 0.2 + 0.05 * hash01(c.z, c.x, 3031), 3041, 0);
+    stone(t, c.x + 0.03, c.z, 0.15, 0.14, 3051, 0.2);
+  }
+  const ring = scatter(ctx, {
+    salt: 3101, tries: 1500, want: 1, rule: { ...tight, spawn: 8 }, reach: 2.4,
+    ok: (/** @type {number} */ x, /** @type {number} */ z) => clearOfPaint(x, z, 2.4) && ctx.nearest(cairns, x, z) > 6 && ctx.waterDist(x, z) > 6,
+  });
+  for (const c of ring) {
+    for (let k = 0; k < 4; k++) {
+      const a = (k / 4) * Math.PI * 2 + hash01(c.x, c.z, 3111) * 0.8;
+      stone(t, c.x + Math.cos(a) * 1.3, c.z + Math.sin(a) * 1.3, 0.15 + 0.03 * hash01(k, c.z, 3131), 0.27 + 0.07 * hash01(k, c.x + c.z, 3121), 3141 + k, 0);
+    }
+  }
+
+  return { dress: [t.geometry()], paint, cairns, ring };
 }

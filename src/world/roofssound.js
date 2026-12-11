@@ -52,11 +52,13 @@ import { hash01 } from './warehouselook.js';
 export const EAR = Object.freeze({ loft: 16, pigeon: 8, sparrow: 10, gull: 30, flap: 8 });
 
 // clamp(1 - d / ear, 0, 1) squared: soft fall-off, none past the ear.
+/** @param {number} d @param {number} ear */
 export function loudness(d, ear) {
   const k = Math.min(1, Math.max(0, 1 - d / ear));
   return k * k;
 }
 
+/** @param {OscillatorType} type @param {number} f @param {number} to @param {number} at @param {number} dur @param {number} attack @param {number} [gain] */
 const note = (type, f, to, at, dur, attack, gain = 1) => Object.freeze({ type, f, to, at, dur, attack, gain });
 
 // Each call: `every` [min, max] s between calls (none for a take-off), `gain`
@@ -120,25 +122,36 @@ const QUIET = 0.0003; // a call quieter than this (before the master) is not mad
 const FLOOR = 0.0001; // the envelope's silence (an exponential ramp needs > 0)
 const HUSH = 0.02; // s a tone still sounding takes to fall silent when hushed
 
+/** @param {{ x: number, y?: number, z: number }} a @param {{ x: number, y?: number, z: number }} b */
 const dist = (a, b) => Math.hypot(a.x - b.x, (a.y ?? 0) - (b.y ?? 0), a.z - b.z);
 
 // createRoofsSound(audio, { birds, loft }) -> { update(dt, catPos), dispose() }.
 // `audio` is the game's (src/audio.js: getContext, getMaster, isMuted);
 // `birds` the flock (roofsbirds.js: its `birds`, { kind, flying, pos }, and
 // `following`); `loft` the loft's centre ({ x, y, z }), or null.
+/** @typedef {{ every: readonly number[] | null, gain: number, salt: number, notes: readonly Readonly<{ type: OscillatorType, f: number, to: number, at: number, dur: number, attack: number, gain: number }>[] }} RoofCall */
+/** @typedef {keyof typeof EAR} EarKey */
+/** @typedef {{ kind: string, flying?: boolean, pos: { x: number, y?: number, z: number }, id?: unknown }} RoofBird */
+/** @param {{ isMuted?: () => boolean, getContext: () => AudioContext | null, getMaster: () => AudioNode | null }} audio @param {{ birds?: { birds?: RoofBird[], following?: unknown } | null, loft?: { x: number, y?: number, z: number } | null }} [deps] */
 export function createRoofsSound(audio, { birds, loft = null } = /** @type {any} */ ({})) {
   const list = birds?.birds ?? [];
   let walk = 0;
   let ac = /** @type {AudioContext | null} */ (null);
   let master = /** @type {AudioNode | null} */ (null);
   let broken = false; // the context threw: silent for the rest of the walk
+  /** @type {{ osc: OscillatorNode, g: GainNode, end: number }[]} */
   const sounding = []; // { osc, g, end } in the context's time
   // callers: 0 the loft, i + 1 bird i
   const count = new Array(list.length + 1).fill(0);
   const due = new Array(list.length + 1).fill(0);
   const wasFlying = list.map((b) => b.flying);
-  const gap = (k, call) => call.every[0] + (call.every[1] - call.every[0]) * hash01(k, count[k], call.salt);
-  const callOf = (k) => (k === 0 ? CALLS.loft : CALLS[BIRD_CALL[list[k - 1].kind]] ?? null);
+  /** @param {number} k @param {RoofCall} call */
+  const gap = (k, call) => {
+    const [lo, hi] = /** @type {readonly number[]} */ (call.every);
+    return lo + (hi - lo) * hash01(k, count[k], call.salt);
+  };
+  /** @param {number} k @returns {RoofCall | null} */
+  const callOf = (k) => (k === 0 ? CALLS.loft : CALLS[BIRD_CALL[/** @type {keyof typeof BIRD_CALL} */ (list[k - 1].kind)]] ?? null);
   for (let k = 0; k < due.length; k++) {
     const call = callOf(k);
     if (call) due[k] = gap(k, call);
@@ -187,6 +200,7 @@ export function createRoofsSound(audio, { birds, loft = null } = /** @type {any}
     return ac;
   }
 
+  /** @param {RoofCall} call @param {number} l */
   function play(call, l) {
     const amp = call.gain * l;
     if (amp < QUIET) return;
@@ -227,6 +241,7 @@ export function createRoofsSound(audio, { birds, loft = null } = /** @type {any}
   }
 
   return {
+    /** @param {number} dt @param {{ x: number, y?: number, z: number } | null | undefined} catPos */
     update(dt, catPos) {
       walk += dt;
       const quiet = muted() || !catPos;
@@ -241,7 +256,7 @@ export function createRoofsSound(audio, { birds, loft = null } = /** @type {any}
             if (loft) play(call, loudness(dist(catPos, loft), EAR.loft));
           } else {
             const b = list[k - 1];
-            if (!(b.kind === 'pigeon' && b.flying)) play(call, loudness(dist(catPos, b.pos), EAR[BIRD_CALL[b.kind]]));
+            if (!(b.kind === 'pigeon' && b.flying)) play(call, loudness(dist(catPos, b.pos), EAR[BIRD_CALL[/** @type {keyof typeof BIRD_CALL} */ (b.kind)]]));
           }
         }
         count[k]++;

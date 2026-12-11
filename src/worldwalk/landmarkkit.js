@@ -17,8 +17,9 @@ const dim = (c, k) => c.map((v) => Math.min(1, v * k));
  * @param {{ id: string, x: number, z: number, h: number }} s
  * @param {(hex: number) => number[]} col hex to rgb
  * @param {(name: string, pivot: number[], draw: (ps: import('./soup.js').Soup) => void) => void} partCb
+ * @param {import('./soup.js').Soup | null} [lit] where the windows and bulbs go (null: into the soup with the rest)
  */
-export function landmarkKit(soup, s, col, partCb) {
+export function landmarkKit(soup, s, col, partCb, lit = null) {
   let T = soup;
   const x = s.x, z = s.z - 1.4, y = s.h + 0.2;
   /** @type {(c: Col) => C} */
@@ -45,6 +46,8 @@ export function landmarkKit(soup, s, col, partCb) {
     sheet: (a, b, c, d, cc) => T.sheet(a, b, c, d, C(cc)),
     /** A moving part: drawn round `pivot` into its own small mesh. @param {string} name @param {V} pivot @param {() => void} draw */
     part(name, pivot, draw) { partCb(name, pivot, (ps) => { const keep = T; T = ps; draw(); T = keep; }); },
+    /** What shines at night, drawn into its own heap (a part's windows stay with the part). @param {() => void} draw */
+    glow(draw) { if (!lit || T !== soup) { draw(); return; } T = lit; draw(); T = soup; },
     /** A pitched roof, ridge along x, rising h over a w by d footprint at height yy. @param {number} cx @param {number} yy @param {number} cz @param {number} w @param {number} d @param {number} h @param {Col} c */
     roof(cx, yy, cz, w, d, h, c) {
       const x0 = cx - w / 2, x1 = cx + w / 2, z0 = cz - d / 2, z1 = cz + d / 2, top = yy + h, cc = C(c);
@@ -60,7 +63,7 @@ export function landmarkKit(soup, s, col, partCb) {
       k.roof(cx, by + wh, cz, w * 1.14, d * 1.16, o.roofH ?? wh * 0.6, rf);
       k.box(cx - w * 0.2, by, cz + d / 2 + 0.02, Math.min(0.9, w * 0.22), Math.min(1.5, wh * 0.62), 0.1, o.door ?? 0x6b4426);
       const n = o.win ?? (w > 2.6 ? 2 : 1);
-      for (let i = 0; i < n; i++) k.box(cx + w * (0.12 + i * 0.22), by + wh * 0.42, cz + d / 2 + 0.02, Math.min(0.7, w * 0.17), Math.min(0.6, wh * 0.26), 0.1, 0xffe9a0);
+      k.glow(() => { for (let i = 0; i < n; i++) k.box(cx + w * (0.12 + i * 0.22), by + wh * 0.42, cz + d / 2 + 0.02, Math.min(0.7, w * 0.17), Math.min(0.6, wh * 0.26), 0.1, 0xffe9a0); });
       if (o.trim) k.box(cx, by + wh - 0.12, cz + d / 2 + 0.03, w, 0.14, 0.08, o.trim);
       if (o.chim) k.box(cx + w * 0.28, by + wh + 0.2, cz - d * 0.15, 0.45, o.chim, 0.45, 0x9a6a5a);
     },
@@ -87,7 +90,7 @@ export function landmarkKit(soup, s, col, partCb) {
       }
     },
     /** @param {number} cx @param {number} cz */ 
-    lamp(cx, cz, h = 2.8, by = y) { k.box(cx, by, cz, 0.14, h, 0.14, 0x2e3440); k.ball(cx, by + h + 0.15, cz, 0.24, 0xfff2b0, 3, 6); },
+    lamp(cx, cz, h = 2.8, by = y) { k.box(cx, by, cz, 0.14, h, 0.14, 0x2e3440); k.glow(() => k.ball(cx, by + h + 0.15, cz, 0.24, 0xfff2b0, 3, 6)); },
     /** @param {number} cx @param {number} cz */ 
     bench(cx, cz, yaw = 0) { k.box(cx, y + 0.35, cz, 1.4, 0.12, 0.45, 0x8a5a2b, yaw); k.box(cx, y, cz, 1.2, 0.35, 0.3, 0x3a3a3a, yaw); },
     /** A low fence between two points. @param {number} x0 @param {number} z0 @param {number} x1 @param {number} z1 @param {Col} c */

@@ -1,0 +1,224 @@
+<!doctype html>
+<meta charset="utf-8">
+<title>Silverleaf (Greece-inspired): flat mock-ups, not the game's renderer</title>
+<style>
+  html,body{margin:0;background:#dfe3e6;font:14px system-ui,sans-serif}
+  svg{display:none}
+  svg.on{display:block}
+  svg.wide{width:960px;height:540px}
+  svg.tall{width:390px;height:844px}
+  text{fill:#2b3338}
+</style>
+<!-- Six flat paintings for docs/superpowers/specs/2026-12-10-greece-design.md. Page protocol of scripts/record-page.mjs:
+     window.__ready, window.__shot(name) with name in plan | spot | lead | ride | climb | phone.
+     Flat primitive shapes only: composition, sizes and mood, not the game's renderer or final art. Wide shots 960x540, phone 390x844.
+     Run (from the repo root):
+       node scripts/record-page.mjs --url file://$PWD/tools/verify/verify-greece-mockups.html --out tools/verify/greece-mockups --shots plan,spot,lead,ride,climb --size 960x540
+       node scripts/record-page.mjs --url file://$PWD/tools/verify/verify-greece-mockups.html --out tools/verify/greece-mockups --shots phone --size 390x844 -->
+<svg id="plan" class="wide" viewBox="0 0 960 540"></svg>
+<svg id="spot" class="wide" viewBox="0 0 960 540"></svg>
+<svg id="lead" class="wide" viewBox="0 0 960 540"></svg>
+<svg id="ride" class="wide" viewBox="0 0 960 540"></svg>
+<svg id="climb" class="wide" viewBox="0 0 960 540"></svg>
+<svg id="phone" class="tall" viewBox="0 0 390 844"></svg>
+
+<script>
+  // ---- little helpers: every picture is built from rectangles, ellipses, polygons and lines only ----
+  const $ = (id) => document.getElementById(id);
+  const star = (x, y, r, fill = '#f6c744') => `<polygon points="${x},${y - r} ${x + r * 0.28},${y - r * 0.28} ${x + r},${y} ${x + r * 0.28},${y + r * 0.28} ${x},${y + r} ${x - r * 0.28},${y + r * 0.28} ${x - r},${y} ${x - r * 0.28},${y - r * 0.28}" fill="${fill}" stroke="#8a6a10"/>`;
+  // a sitting cat seen from the side/front: body, head, ears, tail, optional collar
+  const cat = (x, y, s, fur, sock, collar) => `<g transform="translate(${x} ${y}) scale(${s})">
+    <ellipse cx="0" cy="0" rx="40" ry="26" fill="${fur}" stroke="#6a5a48" stroke-width="2.5"/>
+    <path d="M-34 6 C -70 6, -70 -30, -52 -30" fill="none" stroke="${fur}" stroke-width="12" stroke-linecap="round"/>
+    <circle cx="34" cy="-18" r="20" fill="${fur}" stroke="#6a5a48" stroke-width="2.5"/>
+    <polygon points="20,-34 24,-54 36,-38" fill="${fur}" stroke="#6a5a48" stroke-width="2"/><polygon points="38,-38 50,-52 52,-32" fill="${fur}" stroke="#6a5a48" stroke-width="2"/>
+    <circle cx="40" cy="-20" r="3" fill="#222"/><circle cx="28" cy="-20" r="3" fill="#222"/><polygon points="34,-12 38,-12 36,-9" fill="#d98a8a"/>
+    <ellipse cx="14" cy="24" rx="9" ry="5" fill="${sock}" stroke="#6a5a48"/><ellipse cx="34" cy="24" rx="9" ry="5" fill="${sock}" stroke="#6a5a48"/>
+    ${collar ? `<rect x="18" y="-4" width="32" height="6" rx="3" fill="${collar}"/>` : ''}</g>`;
+  const goat = (x, y, s, c = '#efe6d2') => `<g transform="translate(${x} ${y}) scale(${s})"><ellipse cx="0" cy="0" rx="26" ry="14" fill="${c}" stroke="#7a6a52" stroke-width="2"/><circle cx="26" cy="-10" r="9" fill="${c}" stroke="#7a6a52" stroke-width="2"/><polygon points="24,-17 22,-30 28,-18" fill="#9a8a6a"/><polygon points="30,-17 34,-28 33,-16" fill="#9a8a6a"/><rect x="-18" y="10" width="4" height="14" fill="#7a6a52"/><rect x="-4" y="10" width="4" height="14" fill="#7a6a52"/><rect x="10" y="10" width="4" height="14" fill="#7a6a52"/><rect x="18" y="10" width="4" height="14" fill="#7a6a52"/><circle cx="31" cy="-10" r="2" fill="#222"/></g>`;
+  const olive = (x, y, s) => `<g transform="translate(${x} ${y}) scale(${s})"><path d="M-4 40 C -10 20, 6 10, 0 -10" fill="none" stroke="#6b5a48" stroke-width="9" stroke-linecap="round"/><ellipse cx="-14" cy="-14" rx="26" ry="16" fill="#8da57a" stroke="#5e7a5a"/><ellipse cx="14" cy="-22" rx="28" ry="17" fill="#a3b88f" stroke="#5e7a5a"/><ellipse cx="0" cy="-34" rx="22" ry="13" fill="#8da57a" stroke="#5e7a5a"/></g>`;
+  const cypress = (x, y, h) => `<ellipse cx="${x}" cy="${y - h / 2}" rx="${h * 0.12}" ry="${h / 2}" fill="#4b6b4a" stroke="#34502f"/>`;
+  const column = (x, y, h, w = 14) => `<rect x="${x}" y="${y}" width="${w}" height="${h}" fill="#f4efe4" stroke="#b9b09c"/><rect x="${x - 3}" y="${y - 6}" width="${w + 6}" height="7" fill="#e6dfce" stroke="#b9b09c"/><rect x="${x - 3}" y="${y + h - 1}" width="${w + 6}" height="6" fill="#e6dfce" stroke="#b9b09c"/>`;
+  const temple = (x, y, w, h, nCols) => {
+    let s = `<polygon points="${x - 8},${y} ${x + w / 2},${y - h * 0.42} ${x + w + 8},${y}" fill="#ece6d6" stroke="#b9b09c" stroke-width="2"/><rect x="${x - 8}" y="${y}" width="${w + 16}" height="9" fill="#e6dfce" stroke="#b9b09c"/>`;
+    const cw = w / (nCols * 2 - 1);
+    for (let i = 0; i < nCols; i++) s += column(x + i * cw * 2, y + 9, h * 0.58, cw);
+    s += `<rect x="${x - 14}" y="${y + 9 + h * 0.58 + 6}" width="${w + 28}" height="6" fill="#ddd5c0" stroke="#b9b09c"/><rect x="${x - 22}" y="${y + 9 + h * 0.58 + 12}" width="${w + 44}" height="6" fill="#d3caB2" stroke="#b9b09c"/>`;
+    return s;
+  };
+  const sky = (h = 300) => `<defs><linearGradient id="sk" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#8fcdf0"/><stop offset="1" stop-color="#dff1f6"/></linearGradient></defs><rect width="960" height="${h}" fill="url(#sk)"/>`;
+
+  // ---- 1. PLAN: the place from above, about 92 x 80 m, north up; 6 px per metre ----
+  (() => {
+    const X = (m) => 204 + 6 * m, Z = (m) => 40 + 6 * m;
+    let s = `<rect width="960" height="540" fill="#f3f5f4"/><text x="20" y="26" font-size="17" font-weight="bold">Silverleaf from above (north up, about 92 x 80 m, 6 px = 1 m)</text>`;
+    s += `<rect x="${X(0)}" y="${Z(0)}" width="${6 * 92}" height="${6 * 80}" fill="#dccf9f" stroke="#556" stroke-width="2"/>`;
+    s += `<rect x="${X(0)}" y="${Z(66)}" width="${6 * 92}" height="${6 * 14}" fill="#7fbcd8"/><rect x="${X(0)}" y="${Z(58)}" width="${6 * 92}" height="${6 * 8}" fill="#cfc9b8" stroke="#8a8470"/>`;
+    s += `<text x="${X(30)}" y="${Z(63.4)}" font-size="12" font-weight="bold">1 The Harbour (quay, boat, shallows)</text>`;
+    s += `<text x="${X(26)}" y="${Z(75)}" font-size="11" style="fill:#2b4a60">the sea: quay wall and rail, wading only in the cove; flat island cards far off</text>`;
+    // cove beach with shallows
+    s += `<path d="M${X(0)} ${Z(58)} L${X(20)} ${Z(58)} L${X(20)} ${Z(66)} L${X(0)} ${Z(66)} Z" fill="#ecdca8" stroke="#b6a46a"/><rect x="${X(0)}" y="${Z(62)}" width="${6 * 20}" height="${6 * 4}" fill="#a6d6e2" opacity=".7"/><text x="${X(1)}" y="${Z(60)}" font-size="10">cove: 0.3 m shallows</text>`;
+    // boat
+    s += `<ellipse cx="${X(46)}" cy="${Z(68.5)}" rx="${6 * 4}" ry="${6 * 1.4}" fill="#9b6b3e" stroke="#5a3a1a" stroke-width="2"/><line x1="${X(44)}" y1="${Z(68.5)}" x2="${X(44)}" y2="${Z(72)}" stroke="#5a3a1a" stroke-width="3"/><line x1="${X(48)}" y1="${Z(68.5)}" x2="${X(48)}" y2="${Z(65.2)}" stroke="#5a3a1a" stroke-width="3"/>`;
+    s += `<path d="M${X(46)} ${Z(68.5)} m-110 20 a 110 36 0 1 0 220 0" fill="none" stroke="#2b6a88" stroke-width="2" stroke-dasharray="6 5"/><text x="${X(62)}" y="${Z(76.5)}" font-size="10" style="fill:#2b4a60">oared-boat route (loop, 2 stops)</text>`;
+    // hamlet
+    s += [60, 66, 72, 78, 84].map((m, i) => `<rect x="${X(m)}" y="${Z(52 + (i % 2) * 2)}" width="${6 * 4}" height="${6 * 3.4}" fill="#f6f2e8" stroke="#a69c82"/><rect x="${X(m + 1)}" y="${Z(53 + (i % 2) * 2)}" width="8" height="8" fill="#6a9ab8"/>`).join('');
+    s += `<text x="${X(60)}" y="${Z(50.6)}" font-size="10">harbour hamlet (flat-roofed, no blue domes)</text>`;
+    // olive grove
+    s += `<rect x="${X(26)}" y="${Z(34)}" width="${6 * 30}" height="${6 * 22}" fill="#c9d3a2" stroke="#8a9a64" stroke-dasharray="6 4"/>`;
+    for (let r = 0; r < 4; r++) for (let c = 0; c < 6; c++) s += `<circle cx="${X(30 + c * 4.6 + (r % 2) * 2)}" cy="${Z(38 + r * 4.6)}" r="${6 * 1.4}" fill="#8da57a" stroke="#5e7a5a"/>`;
+    s += `<rect x="${X(46)}" y="${Z(51)}" width="${6 * 6}" height="${6 * 4}" fill="#d8b894" stroke="#8a6a44"/><text x="${X(40.5)}" y="${Z(56)}" font-size="10">olive press house</text>`;
+    s += `<text x="${X(33)}" y="${Z(33.2)}" font-size="12" font-weight="bold">2 The Olive Grove (goats, owl at dusk)</text>`;
+    // goat pen
+    s += `<rect x="${X(4)}" y="${Z(44)}" width="${6 * 14}" height="${6 * 10}" fill="#b9d08a" stroke="#6a8a44" stroke-dasharray="4 3"/><ellipse cx="${X(9)}" cy="${Z(49)}" rx="9" ry="5" fill="#fff" stroke="#888"/><ellipse cx="${X(14)}" cy="${Z(48)}" rx="9" ry="5" fill="#fff" stroke="#888"/><text x="${X(4)}" y="${Z(54.2)}" font-size="10">goat pen</text>`;
+    // thread garden
+    const gx = 10, gz = 22;
+    s += `<rect x="${X(gx)}" y="${Z(gz)}" width="${6 * 20}" height="${6 * 20}" fill="#cfe0b0" stroke="#5e7a5a" stroke-width="2"/>`;
+    const walls = [[0, 5, 14, 5], [6, 0, 6, 9], [0, 10, 12, 10], [12, 10, 12, 4], [6, 14, 6, 20], [12, 14, 20, 14], [14, 4, 14, 10], [14, 4, 20, 4], [18, 8, 18, 14], [8, 14, 8, 17], [12, 17, 18, 17]];
+    walls.forEach(([a, b, c, d]) => { s += `<line x1="${X(gx + a)}" y1="${Z(gz + b)}" x2="${X(gx + c)}" y2="${Z(gz + d)}" stroke="#7a7466" stroke-width="5" stroke-linecap="round"/>`; });
+    s += `<path d="M${X(gx + 3)} ${Z(gz + 20)} L${X(gx + 3)} ${Z(gz + 12)} L${X(gx + 9)} ${Z(gz + 12)} L${X(gx + 9)} ${Z(gz + 7)} L${X(gx + 3)} ${Z(gz + 7)} L${X(gx + 3)} ${Z(gz + 2)} L${X(gx + 11)} ${Z(gz + 2)} L${X(gx + 11)} ${Z(gz + 8)}" fill="none" stroke="#3f7bd0" stroke-width="2.5" stroke-dasharray="1 4" stroke-linecap="round"/>`;
+    s += `<circle cx="${X(gx + 11)}" cy="${Z(gz + 8)}" r="9" fill="#f4efe4" stroke="#8a8470"/>${star(X(gx + 11), Z(gz + 8), 7)}`;
+    s += `<text x="${X(gx - 8)}" y="${Z(gz + 21.4)}" font-size="12" font-weight="bold">3 Thread Garden (3 forks)</text>`;
+    // ruin yard
+    s += `<rect x="${X(gx)}" y="${Z(10)}" width="${6 * 20}" height="${6 * 10.5}" fill="#d7cfb6" stroke="#8a8470"/>`;
+    [[13, 17, 1.0], [17, 15, 1.3], [21, 13, 1.1], [25, 12, 1.5]].forEach(([a, b, r]) => { s += `<circle cx="${X(a)}" cy="${Z(b)}" r="${6 * r}" fill="#efe9d8" stroke="#8a8470" stroke-width="2"/>`; });
+    s += `<rect x="${X(11)}" y="${Z(10.5)}" width="${6 * 9}" height="${6 * 2}" fill="#e6dfce" stroke="#8a8470"/><text x="${X(gx)}" y="${Z(9.3)}" font-size="10">Tumble Yard: fallen drums, up to the Overlook (+2 m)</text>`;
+    // temple precinct
+    s += `<rect x="${X(34)}" y="${Z(2)}" width="${6 * 26}" height="${6 * 18}" fill="#ece6d6" stroke="#8a8470" stroke-width="2"/><rect x="${X(41)}" y="${Z(6)}" width="${6 * 12}" height="${6 * 6}" fill="#f8f4ea" stroke="#8a8470" stroke-width="2"/>`;
+    for (let i = 0; i < 4; i++) s += `<circle cx="${X(42.2 + i * 3.4)}" cy="${Z(12.6)}" r="4" fill="#fff" stroke="#8a8470"/>`;
+    s += `<text x="${X(33)}" y="${Z(22)}" font-size="12" font-weight="bold">4 Temple Court (a view, never a playground)</text><text x="${X(35)}" y="${Z(4)}" font-size="10">low wall round the precinct; steps and porch are floor, not climbing</text>`;
+    // amphitheatre
+    s += `<path d="M${X(58)} ${Z(46)} A ${6 * 17} ${6 * 17} 0 0 1 ${X(92)} ${Z(46)} L${X(86)} ${Z(46)} A ${6 * 11} ${6 * 11} 0 0 0 ${X(64)} ${Z(46)} Z" fill="#e8e0cc" stroke="#8a8470" stroke-width="2"/>`;
+    for (let k = 0; k < 7; k++) s += `<path d="M${X(63 - k * 0.8)} ${Z(46)} A ${6 * (11 + k * 0.85)} ${6 * (11 + k * 0.85)} 0 0 1 ${X(87 + k * 0.8)} ${Z(46)}" fill="none" stroke="#b9b09c"/>`;
+    s += `<ellipse cx="${X(75)}" cy="${Z(46)}" rx="${6 * 8}" ry="${6 * 4}" fill="#d8c8a0" stroke="#8a7a54"/><text x="${X(63)}" y="${Z(25)}" font-size="12" font-weight="bold">3b The Amphitheatre (the echo)</text>`;
+    // paths + spawn
+    s += `<path d="M${X(46)} ${Z(58)} C ${X(46)} ${Z(50)}, ${X(36)} ${Z(46)}, ${X(30)} ${Z(40)} S ${X(22)} ${Z(32)}, ${X(21)} ${Z(24)}" fill="none" stroke="#a89260" stroke-width="5"/><path d="M${X(46)} ${Z(58)} C ${X(58)} ${Z(54)}, ${X(66)} ${Z(52)}, ${X(74)} ${Z(47)}" fill="none" stroke="#a89260" stroke-width="5"/><path d="M${X(30)} ${Z(40)} C ${X(36)} ${Z(30)}, ${X(44)} ${Z(26)}, ${X(47)} ${Z(20)}" fill="none" stroke="#a89260" stroke-width="5"/>`;
+    s += `<circle cx="${X(46)}" cy="${Z(58)}" r="8" fill="#e8a05a" stroke="#333" stroke-width="2"/><text x="${X(48)}" y="${Z(58.6)}" font-size="10">spawn</text>`;
+    // edges and horizon
+    s += `<text x="${X(0)}" y="${Z(80) + 16}" font-size="11">edges: south sea and quay rail; west low walls and cypress rows; east rock face and pines; north ridge, cypresses and sky</text>`;
+    s += `<rect x="${X(0)}" y="${Z(0)}" width="${6 * 92}" height="8" fill="#6b8a5c"/>`;
+    [4, 12, 28, 62, 70, 78, 86].forEach((m) => { s += cypress(X(m), Z(8), 36); });
+    s += `<text x="20" y="62" font-size="11">Legend: blue dots = thread,</text><text x="20" y="76" font-size="11">gold star = the jar to take</text>`;
+    $('plan').innerHTML = s;
+  })();
+
+  // ---- 2. SPOT: the Thread Garden from the Overlook ----
+  (() => {
+    let s = sky(230);
+    s += `<rect y="215" width="960" height="40" fill="#5aa9c9"/><rect y="236" width="960" height="3" fill="#8ccbe0"/>`;
+    s += `<ellipse cx="230" cy="214" rx="50" ry="9" fill="#9fb4b6"/><ellipse cx="740" cy="213" rx="70" ry="8" fill="#a7bbbb"/><text x="30" y="26" font-size="16" font-weight="bold">The Thread Garden, seen from the Overlook (flat shapes)</text>`;
+    s += `<rect y="255" width="960" height="285" fill="#d9ca96"/>`;
+    s += olive(70, 300, 1.1) + olive(880, 310, 1.2) + cypress(930, 270, 110) + cypress(30, 268, 100);
+    // the maze as a slanted floor with low walls
+    const P = (u, v) => [260 + u * 36 - v * 12, 270 + v * 21]; // u 0..12, v 0..12
+    const L = (a, b, c, d) => { const A = P(a, b), B = P(c, d); return `<line x1="${A[0]}" y1="${A[1]}" x2="${B[0]}" y2="${B[1]}" stroke="#a49c88" stroke-width="12" stroke-linecap="round"/><line x1="${A[0]}" y1="${A[1] - 5}" x2="${B[0]}" y2="${B[1] - 5}" stroke="#ece6d6" stroke-width="6" stroke-linecap="round"/>`; };
+    const f = [P(0, 0), P(12, 0), P(12, 12), P(0, 12)].map((p) => p.join(',')).join(' ');
+    s += `<polygon points="${f}" fill="#d3e0a8" stroke="#5e7a5a" stroke-width="3"/>`;
+    s += [[0, 3, 8, 3], [4, 0, 4, 5], [0, 7, 7, 7], [7, 7, 7, 3], [4, 9, 4, 12], [8, 9, 12, 9], [10, 3, 10, 7], [9, 5, 9, 1], [2, 9, 2, 11], [5, 10, 8, 10]].map((w) => L(...w)).join('');
+    const th = [P(2, 12), P(2, 8), P(6, 8), P(6, 5), P(2, 5), P(2, 1.5), P(7, 1.5), P(7, 5)];
+    s += `<polyline points="${th.map((p) => p.join(',')).join(' ')}" fill="none" stroke="#3f7bd0" stroke-width="5" stroke-linecap="round" stroke-dasharray="1 9"/>`;
+    s += `<circle cx="${th[7][0]}" cy="${th[7][1] - 4}" r="17" fill="#f4efe4" stroke="#8a8470" stroke-width="2"/><rect x="${th[7][0] - 8}" y="${th[7][1] - 22}" width="16" height="20" rx="6" fill="#c9825a" stroke="#6a3a1a"/>` + star(th[7][0], th[7][1] - 40, 13);
+    // pointing-cat statue at a fork
+    const sp = P(6, 6.4);
+    s += `<rect x="${sp[0] - 12}" y="${sp[1] - 22}" width="24" height="24" fill="#e6dfce" stroke="#8a8470"/><ellipse cx="${sp[0]}" cy="${sp[1] - 34}" rx="12" ry="14" fill="#f4efe4" stroke="#8a8470"/><polygon points="${sp[0] - 10},${sp[1] - 44} ${sp[0] - 6},${sp[1] - 58} ${sp[0] - 1},${sp[1] - 46}" fill="#f4efe4" stroke="#8a8470"/><polygon points="${sp[0] + 1},${sp[1] - 46} ${sp[0] + 7},${sp[1] - 58} ${sp[0] + 10},${sp[1] - 44}" fill="#f4efe4" stroke="#8a8470"/><circle cx="${sp[0]}" cy="${sp[1] - 8}" r="30" fill="none" stroke="#fff" stroke-width="2" opacity=".7"/>`;
+    // gate post with the yarn ball
+    const gp = P(2, 12.6);
+    s += `<rect x="${gp[0] - 5}" y="${gp[1] - 30}" width="10" height="34" fill="#c9bfa6" stroke="#8a8470"/><circle cx="${gp[0] + 20}" cy="${gp[1] - 2}" r="11" fill="#5d86d6" stroke="#2e4a8a" stroke-width="2"/>`;
+    // foreground: ruin ledge, drums and the cat's back
+    s += `<rect x="0" y="470" width="960" height="70" fill="#cfc4a4" stroke="#8a8470"/><ellipse cx="130" cy="468" rx="80" ry="22" fill="#efe9d8" stroke="#8a8470" stroke-width="2"/><rect x="50" y="468" width="160" height="42" fill="#e6dfce" stroke="#8a8470" stroke-width="2"/><ellipse cx="850" cy="470" rx="70" ry="18" fill="#efe9d8" stroke="#8a8470" stroke-width="2"/><rect x="780" y="470" width="140" height="40" fill="#e6dfce" stroke="#8a8470" stroke-width="2"/>`;
+    s += cat(470, 440, 1.3, '#e9d7b4', '#fff', '#3f7bd0');
+    s += `<text x="30" y="528" font-size="11">judge: does the maze read at a glance from above (the planning view), is the thread readable, is the statue's hint a mark and not a sentence?</text>`;
+    $('spot').innerHTML = s;
+  })();
+
+  // ---- 3. LEAD: Saffron, the harbour cat ----
+  (() => {
+    let s = sky(300);
+    s += `<rect y="250" width="960" height="40" fill="#5aa9c9"/><rect y="290" width="960" height="250" fill="#e3d6ac"/>`;
+    s += temple(640, 120, 220, 150, 4).replace(/#d3caB2/g, '#d3caB2');
+    s += olive(120, 330, 1.5) + olive(300, 360, 1.1);
+    // owl statue on a plinth with a live owl beside
+    s += `<rect x="560" y="330" width="70" height="110" fill="#ece6d6" stroke="#8a8470" stroke-width="2"/><ellipse cx="595" cy="300" rx="34" ry="46" fill="#f4efe4" stroke="#8a8470" stroke-width="2"/><circle cx="582" cy="290" r="10" fill="#fff" stroke="#8a8470"/><circle cx="608" cy="290" r="10" fill="#fff" stroke="#8a8470"/><circle cx="582" cy="290" r="4" fill="#333"/><circle cx="608" cy="290" r="4" fill="#333"/><polygon points="590,300 600,300 595,312" fill="#d8b894"/><polygon points="566,262 576,276 566,278" fill="#f4efe4" stroke="#8a8470"/><polygon points="624,262 614,276 624,278" fill="#f4efe4" stroke="#8a8470"/>`;
+    s += `<text x="540" y="458" font-size="11">the Old Owl statue (gives hints when asked)</text>`;
+    s += `<ellipse cx="820" cy="420" rx="26" ry="32" fill="#a58a64" stroke="#5a3a1a"/><ellipse cx="820" cy="396" rx="16" ry="10" fill="#b69a72" stroke="#5a3a1a"/><text x="770" y="468" font-size="11">clay jar (amphora, plain)</text>`;
+    s += goat(430, 500, 1.1) + goat(500, 510, 0.9, '#d9c8a8');
+    // Saffron large, front and centre
+    s += cat(300, 430, 2.6, '#f1e3c6', '#fff', '#3f7bd0');
+    s += `<text x="130" y="352" font-size="14" font-weight="bold">Saffron</text>`;
+    s += `<text x="30" y="26" font-size="16" font-weight="bold">Saffron, the harbour cat, with the Old Owl statue (flat shapes)</text>`;
+    s += `<text x="30" y="528" font-size="11">judge: a cream cat with white socks and a blue-thread collar; our own plain look; the owl is a stone statue, not a god</text>`;
+    $('lead').innerHTML = s;
+  })();
+
+  // ---- 4. RIDE: the old oared boat in the harbour ----
+  (() => {
+    let s = sky(250);
+    s += `<rect y="250" width="960" height="290" fill="#5aa9c9"/><rect y="250" width="960" height="6" fill="#8ccbe0"/>`;
+    // hill + temple + hamlet behind
+    s += `<polygon points="0,250 0,150 180,120 420,170 640,110 960,150 960,250" fill="#cfc596"/><polygon points="0,250 0,200 300,190 600,205 960,185 960,250" fill="#b9c48c"/>`;
+    s += temple(660, 88, 150, 96, 4);
+    s += [60, 130, 200, 270].map((x, i) => `<rect x="${x}" y="${210 - (i % 2) * 14}" width="56" height="${40 + (i % 2) * 14}" fill="#f6f2e8" stroke="#a69c82"/><rect x="${x + 14}" y="${222 - (i % 2) * 14}" width="12" height="14" fill="#6a9ab8"/>`).join('');
+    s += cypress(40, 200, 80) + cypress(540, 200, 70) + cypress(600, 205, 76);
+    s += `<rect x="0" y="236" width="400" height="22" fill="#cfc9b8" stroke="#8a8470"/><rect x="60" y="252" width="8" height="26" fill="#6b5a48"/><rect x="200" y="252" width="8" height="26" fill="#6b5a48"/>`;
+    // the boat: broad old hull, two benches, two long oars, a low square sail rolled up
+    s += `<path d="M230 400 C 300 470, 700 470, 780 392 L 760 372 L 262 380 Z" fill="#9b6b3e" stroke="#5a3a1a" stroke-width="3"/><path d="M262 380 L760 372" stroke="#e8d6a8" stroke-width="8"/>`;
+    s += `<rect x="360" y="368" width="90" height="12" fill="#c9a068" stroke="#5a3a1a"/><rect x="560" y="366" width="90" height="12" fill="#c9a068" stroke="#5a3a1a"/>`;
+    s += `<line x1="470" y1="372" x2="330" y2="470" stroke="#7a5a2a" stroke-width="7" stroke-linecap="round"/><line x1="540" y1="370" x2="690" y2="474" stroke="#7a5a2a" stroke-width="7" stroke-linecap="round"/><ellipse cx="325" cy="474" rx="22" ry="7" fill="#7a5a2a"/><ellipse cx="696" cy="478" rx="22" ry="7" fill="#7a5a2a"/>`;
+    s += `<rect x="500" y="250" width="8" height="120" fill="#6b4a2a"/><rect x="480" y="262" width="48" height="10" fill="#e8d6a8" stroke="#8a7a54"/>`;
+    s += cat(405, 340, 0.9, '#f1e3c6', '#fff', '#3f7bd0');
+    s += `<g opacity=".55">${cat(605, 338, 0.8, '#d8b890', '#fff', null)}</g><text x="560" y="300" font-size="11">second seat (taken seats never offered)</text>`;
+    // wake + sparkle (round, white)
+    s += [[250, 468], [300, 490], [760, 470], [820, 488]].map(([x, y]) => `<ellipse cx="${x}" cy="${y}" rx="40" ry="5" fill="#fff" opacity=".5"/>`).join('');
+    s += [[130, 400], [880, 330], [760, 300]].map(([x, y]) => `<circle cx="${x}" cy="${y}" r="5" fill="#fff" opacity=".8"/>`).join('');
+    s += `<text x="30" y="26" font-size="16" font-weight="bold">The old oared boat: a seated ride round the bay (flat shapes)</text><text x="30" y="528" font-size="11">judge: is a slow rowing-boat lap, with the hill and a plain temple on the skyline, a ride a child would choose? Jump gets off, always.</text>`;
+    $('ride').innerHTML = s;
+  })();
+
+  // ---- 5. CLIMB: the Tumble Yard, fallen drums up to the Overlook ----
+  (() => {
+    let s = sky(300);
+    s += `<rect y="250" width="960" height="40" fill="#5aa9c9"/><polygon points="0,290 0,230 400,215 960,235 960,290" fill="#b9c48c"/>`;
+    // the standing temple stays behind a wall with a gap: admired from here
+    s += temple(620, 110, 200, 130, 4);
+    s += `<rect x="540" y="262" width="190" height="22" fill="#d7cfb6" stroke="#8a8470" stroke-width="2"/><text x="548" y="278" font-size="11">precinct wall: temple is for looking</text>`;
+    s += `<rect y="300" width="960" height="240" fill="#d9ca96"/>`;
+    // stepping stones of rising height: 0.4, 0.8, 1.2 m drums, a broken wall, the Overlook ledge at +2 m
+    const drum = (x, w, h) => `<ellipse cx="${x}" cy="${430 - h}" rx="${w / 2}" ry="14" fill="#f4efe4" stroke="#8a8470" stroke-width="2"/><rect x="${x - w / 2}" y="${430 - h}" width="${w}" height="${h}" fill="#e6dfce" stroke="#8a8470" stroke-width="2"/><ellipse cx="${x}" cy="430" rx="${w / 2}" ry="14" fill="#e6dfce" stroke="#8a8470" stroke-width="2"/><ellipse cx="${x}" cy="${430 - h}" rx="${w / 2}" ry="14" fill="#f4efe4" stroke="#8a8470" stroke-width="2"/>`;
+    s += drum(200, 110, 30) + drum(360, 110, 60) + drum(520, 120, 90);
+    s += `<rect x="600" y="316" width="140" height="114" fill="#dfd7c2" stroke="#8a8470" stroke-width="2"/><polygon points="740,316 720,300 680,314 640,298 600,316" fill="#dfd7c2" stroke="#8a8470" stroke-width="2"/>`;
+    s += `<rect x="740" y="270" width="220" height="160" fill="#e6dfce" stroke="#8a8470" stroke-width="3"/><rect x="740" y="262" width="220" height="12" fill="#f4efe4" stroke="#8a8470"/><text x="760" y="300" font-size="12" font-weight="bold">the Overlook (+2 m)</text><text x="760" y="318" font-size="11">the maze below, whole</text>`;
+    s += `<text x="170" y="462" font-size="11">0.4 m</text><text x="330" y="462" font-size="11">0.8 m</text><text x="490" y="462" font-size="11">1.2 m</text>`;
+    // hop arc
+    s += `<path d="M236 372 Q 300 300, 350 340" fill="none" stroke="#fff" stroke-width="4" stroke-dasharray="3 8" stroke-linecap="round"/>`;
+    s += cat(210, 372, 0.8, '#f1e3c6', '#fff', '#3f7bd0');
+    s += `<g transform="translate(520 332)"><rect x="-6" y="-70" width="12" height="50" fill="#f6d36a" opacity=".45"/></g>`;
+    s += `<text x="30" y="26" font-size="16" font-weight="bold">The Tumble Yard: fallen drums, hop by hop up to the Overlook (flat shapes)</text><text x="30" y="528" font-size="11">judge: does a climb on broken stones (never the standing temple) feel like the cat's own game? Heights are (est.), tuned to her jump.</text>`;
+    $('climb').innerHTML = s;
+  })();
+
+  // ---- 6. PHONE: 390 x 844, thread garden from behind the cat, toast and controls ----
+  (() => {
+    let s = `<rect width="390" height="844" fill="#dfe3e6"/><rect width="390" height="260" fill="#8fcdf0"/><rect y="220" width="390" height="22" fill="#5aa9c9"/><rect y="242" width="390" height="602" fill="#d3e0a8"/>`;
+    s += cypress(40, 262, 90) + cypress(354, 262, 80);
+    // maze walls in a narrow forward view
+    const W = (x, y, w, h) => `<rect x="${x}" y="${y}" width="${w}" height="${h}" rx="6" fill="#ece6d6" stroke="#8a8470" stroke-width="2"/>`;
+    s += W(20, 300, 120, 22) + W(250, 300, 120, 22) + W(20, 380, 90, 24) + W(280, 380, 90, 24) + W(130, 460, 130, 26) + W(10, 540, 100, 28) + W(290, 560, 90, 28);
+    s += `<polyline points="195,780 195,700 150,640 150,580 195,520 195,420 215,340" fill="none" stroke="#3f7bd0" stroke-width="6" stroke-linecap="round" stroke-dasharray="1 12"/>`;
+    s += `<circle cx="215" cy="318" r="16" fill="#f4efe4" stroke="#8a8470" stroke-width="2"/><rect x="207" y="296" width="16" height="20" rx="6" fill="#c9825a" stroke="#6a3a1a"/>` + star(215, 276, 14);
+    s += `<rect x="168" y="470" width="30" height="46" fill="#f4efe4" stroke="#8a8470"/><ellipse cx="183" cy="456" rx="12" ry="14" fill="#f4efe4" stroke="#8a8470"/><circle cx="183" cy="500" r="40" fill="none" stroke="#fff" stroke-width="2" opacity=".8"/>`;
+    s += cat(190, 740, 0.95, '#f1e3c6', '#fff', '#3f7bd0');
+    // toast (under a sixth of the height: 120 of 844 -> shown 70) and map pin + controls
+    s += `<rect x="30" y="16" width="330" height="62" rx="14" fill="#fff" stroke="#778"/><text x="46" y="42" font-size="14">Saffron: the yarn is tied to the gate.</text><text x="46" y="62" font-size="14">The thread comes with you.</text>`;
+    s += `<rect x="300" y="90" width="76" height="76" rx="10" fill="#e8eee8" stroke="#778"/><rect x="300" y="122" width="76" height="14" fill="#9fc0d3"/><circle cx="332" cy="130" r="4" fill="#e8a05a"/><circle cx="352" cy="104" r="8" fill="#f6d36a" stroke="#333"/>`;
+    s += `<circle cx="84" cy="784" r="46" fill="#000" opacity=".18"/><circle cx="84" cy="784" r="20" fill="#000" opacity=".25"/><circle cx="312" cy="784" r="40" fill="#000" opacity=".18"/><text x="296" y="790" font-size="14" style="fill:#fff">Meow</text><circle cx="250" cy="812" r="22" fill="#000" opacity=".18"/><text x="232" y="816" font-size="11" style="fill:#fff">Jump</text>`;
+    s += `<text x="14" y="838" font-size="11">390 x 844: walls, thread, statue and jar read; toast under 1/6 of the height</text>`;
+    $('phone').innerHTML = s;
+  })();
+
+  window.__ready = true;
+  window.__shot = (name) => {
+    document.querySelectorAll('svg').forEach((v) => v.classList.toggle('on', v.id === name));
+    return name;
+  };
+  window.__shot('plan');
+</script>

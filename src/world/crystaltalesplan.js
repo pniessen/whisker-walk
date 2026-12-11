@@ -7,7 +7,7 @@
 //   * the Heart: a MURAL of cats, painted with glowing pigments on a slab of the south wall (outside the walk, so nothing to stand on);
 //   * the Blue Pool's mist: a RAINBOW that only shows when the prismatic bloom rolls through (a rare surprise, crystalalive.js).
 // Pure data and pure functions (no THREE, no clock, no Math.random). All of it is DECORATION: not solid, not a find, not a perch (nothing here is registered anywhere, so
-// the cat walks straight through and nothing new can be stood on). The sites are hand-placed in the gaps the small decor leaves; test/crystaltales.test.js holds them clear.
+// the cat walks straight through and nothing new can be stood on). The sites are hand-placed in the gaps the small decor leaves; test/crystal.contract.test.js holds them clear.
 // Drawing is world/crystaltalesparts.js (folded into the decor's three existing meshes: no new draw, light or caster). LOW keeps most, with fewer prints and marks.
 // =============================================================================
 

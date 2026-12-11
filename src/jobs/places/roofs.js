@@ -17,6 +17,7 @@ import {
   LOFT_Y, CHICK_HOME, GUIDE_LOFT, ROUTE_HOME,
   KITE_STACK, KITE_NOTICE, KITE_LISTEN, KITE_REACH, KITE_RETRY, KITE_STAIRS, KITE_RUN, EAVE, KITE_CHILD,
   CHIMNEY_STACKS, CHIMNEY_ORDER, CHIMNEY_LISTEN, WARM_STACK, LEADER_PATH, LEADER_RETRY,
+  THIMBLE, LL_RIM, LL_NOTICE, LL_GUIDE_START, LL_DROP, LL_PERCH, LL_PATH, LL_START, HOME_RETRY,
 } from './roofsdata.js';
 
 registerJobText({
@@ -26,6 +27,8 @@ registerJobText({
   'roofs.job.kite.finish': () => phrase('roofs.job.kite.finish'),
   'roofs.job.chimneys.premise': () => phrase('roofs.job.chimneys.premise'),
   'roofs.job.chimneys.finish': () => phrase('roofs.job.chimneys.finish'),
+  'roofs.job.longleap.premise': () => phrase('roofs.job.longleap.premise'),
+  'roofs.job.longleap.finish': () => phrase('roofs.job.longleap.finish'),
 });
 registerRoofsActs();
 registerRoofsProps();
@@ -62,24 +65,24 @@ const JOB = Object.freeze({
       beacon: { sight: 'rings from the white pigeon as it hops from roof to roof', at: at3(TOWER_PATH[1]), sound: 'call', actor: { who: 'guide', act: 'look' } },
       notice: { x: TOWER_PATH[0].x, y: TOWER_PATH[0].y + 0.6, z: TOWER_PATH[0].z }, state: 'she is on the clock tower, beside the white pigeon', stamp: '🏙️',
       kidSays: 'The white pigeon hops from roof to roof, and waits when I fall behind. I follow it all the way to the clock tower!',
-      fx: ['callring'],
+      fx: ['callring', 'spot'], // (spot: a slim column of light that rides the guide, so it is seen from afar and stays lit on the first ring)
     },
     { // 3. the pigeon flies up onto the belfry's edge and calls; a small chick cheeps up there, rings of light spreading from it; twinkles climb the belfry's one climb
       kind: 'reach', where: { x: CHICK_START.x, y: BELFRY_Y, z: CHICK_START.z, r: 1.5 }, retry: at2(TOWER_FOOT),
       handoff: { sight: 'The white pigeon calls from the edge of the belfry', at: at3(GUIDE_BELFRY), sound: 'squeak', actor: { who: 'guide', act: 'walkTo', to: at3(GUIDE_BELFRY) } },
-      beacon: { sight: 'rings from a chick on the belfry, twinkles up the one way', at: at3(CHICK_START), stairs: STAIR_BELFRY.map(at3), sound: 'squeak', actor: { who: 'chick', act: 'call' } },
+      beacon: { sight: 'rings from a chick on the belfry, twinkles up the one way', at: at3(CHICK_START), stairs: STAIR_BELFRY.map(at3), sound: 'squeak', actor: { who: 'chick', act: 'call' }, beckon: 'chick' },
       notice: { x: GUIDE_BELFRY.x, y: GUIDE_BELFRY.y + 0.6, z: GUIDE_BELFRY.z }, state: 'she is on the belfry beside the little chick', stamp: '🐥',
       kidSays: 'The white pigeon is on the belfry calling, and a little chick is cheeping up there! I climb up to it.',
-      fx: ['callring', 'stairglow'],
+      fx: ['beckon', 'stairglow'], // (beckon: the chick waves, hops and cheeps toward her under a column of light, again and again)
     },
     { // 4. the chick follows her down and along the warehouse roof; the white pigeon flies on ahead, perch by perch, to the pigeon loft, where the other pigeons coo
       kind: 'lead', where: { x: CHICK_HOME.x, y: LOFT_Y, z: CHICK_HOME.z, r: 3 },
       mover: { type: 'lead', start: at2(CHICK_START), home: at2(CHICK_HOME), near: 1.3, far: 8, call: 14, speed: 3.4, actor: { who: 'chick' } },
       handoff: { sight: 'The chick hops down; the white pigeon flies off west', at: at3(ROUTE_HOME[0]), sound: 'call', actor: { who: 'guide', act: 'walkTo', to: { ...at2(ROUTE_HOME[0]), route: 'home' } } },
-      beacon: { sight: 'the white pigeon hops on toward the loft', at: at3(GUIDE_LOFT), sound: 'call', actor: { who: 'guide', act: 'look' } },
+      beacon: { sight: 'the white pigeon hops on toward the loft', at: at3(GUIDE_LOFT), sound: 'call', actor: { who: 'guide', act: 'look' }, path: [at3(CHICK_START), ...ROUTE_HOME.map(at3)] },
       notice: { x: GUIDE_LOFT.x, y: LOFT_Y + 0.5, z: GUIDE_LOFT.z }, state: 'the little chick is on the pigeon loft, home', stamp: '🏠',
       kidSays: 'The chick hops after me, and the white pigeon flies ahead toward the pigeon loft! I lead the chick home.',
-      fx: ['callring'],
+      fx: ['callring', 'wisp'], // (wisp: motes streaming from the chick along the warehouse roof toward the loft)
     },
   ],
 });
@@ -180,4 +183,47 @@ const CHIMNEYS = Object.freeze({
   ],
 });
 
-export const RECIPES = Object.freeze([JOB, KITE, CHIMNEYS]);
+// ---- the Long Leap job ------------------------------------------------------------------------------------------------------------
+// The Rooftops' front door for the Long Leap (design 2026-12-09): a pigeon drops a thimble on the lantern roof; the tank's rim shows the lock (the 🏹, src/trials/wants.js); the pigeon
+// leads her down and west over the three side-return leaps to the trial's start; the trial's own offer ("Level up Long Leap now?") is step 3, and passing it takes her over the gap.
+// Offered only alone, while the trial is ready and the skill is not held (needs: longleap, answered in game/walkjobs.js). offerOk on step 3 lets the trial's card appear while the job waits.
+const llGuide = () => ({ type: 'roofs-pigeon', who: 'guide', look: 'guide', at: at3(LL_GUIDE_START), yaw: Math.PI / 2, path: LL_PATH.map(at3) });
+const thimble = () => ({ type: 'roofs-thimble', who: 'thimble', at: at3(THIMBLE) });
+
+const LONG_LEAP = Object.freeze({
+  id: 'roofs-long-leap', place: 'roofs', needs: ['longleap'], noticeAt: LL_NOTICE, noticeY: 11, noticeR: 1.5, noticeStill: 0.6, icon: 'chick', premise: 'roofs.job.longleap.premise', finish: 'roofs.job.longleap.finish', ending: 'roofs-long-leap-coo',
+  cast: [llGuide(), thimble()], // the guide waits on the warehouse roof east of the lantern; the thimble is hidden until the pigeon drops it
+  // the lantern roof across the gap (the thimble's place), then the course's start on ext-7 where the pigeon waits
+  glimpse: [
+    { x: -29, y: 15, z: -31.5, lookX: THIMBLE.x, lookY: 12.8, lookZ: THIMBLE.z },
+  ],
+  steps: [
+    { // 1. the pigeon swoops over the lantern roof and drops something shiny; it glints there across the gap, and the pigeon coos from the rim
+      kind: 'listen', where: { x: LL_RIM.x, z: LL_RIM.z, y: LL_RIM.y, r: LL_RIM.r },
+      handoff: { sight: 'A pigeon flaps over the lantern roof and drops something shiny', at: at3(LL_DROP), sound: 'call', actor: { who: 'guide', act: 'walkTo', to: at3(LL_DROP) } },
+      beacon: { sight: 'the shiny thing sparkles on the far roof; the pigeon coos from the tank\'s rim', at: at3(THIMBLE), sound: 'call', actor: { who: 'guide', act: 'walkTo', to: at3(LL_PERCH) } },
+      notice: { x: THIMBLE.x, y: 13.4, z: THIMBLE.z }, state: 'she is at the tank\'s rim, looking across at the shiny thing', stamp: '✨',
+      kidSays: 'A pigeon dropped something shiny on the far roof! The gap is too wide for me yet, but I look across.',
+      fx: ['roofs-thimble-drop', 'callring'],
+    },
+    { // 2. the pigeon hops ahead and waits at each landing: down the warehouse, back to the extensions, west over the three little leaps to the course's start
+      kind: 'follow', where: { x: LL_START.x, y: LL_START.y, z: LL_START.z, r: 3 }, retry: at2(HOME_RETRY),
+      mover: { type: 'follow', path: LL_PATH.map((p) => ({ x: p.x, z: p.z, stop: 1.2 })), wake: 12, lag: 13, speed: 3.8, actor: { who: 'guide' } },
+      handoff: { sight: 'it coos from the rim and flies on', at: at3(LL_PERCH), sound: 'call', actor: { who: 'guide', act: 'call' } },
+      beacon: { sight: 'rings from the pigeon as it hops from roof to roof, and over the little gaps', at: at3(LL_PATH[1]), sound: 'call', actor: { who: 'guide', act: 'look' } },
+      notice: { x: LL_PATH[1].x, y: LL_PATH[1].y + 0.6, z: LL_PATH[1].z }, state: 'she is on the back extension where the leaping course starts, beside the pigeon', stamp: '🏙️',
+      kidSays: 'The pigeon hops ahead and waits for me at every roof, even over the little gaps! I follow it.',
+      fx: ['callring', 'spot'],
+    },
+    { // 3. the course's own marker glows here (🏹) and the pigeon waits on it; the trial card asks; on a pass she leaps the long gap and lands where the shiny thing lies
+      kind: 'reach', offerOk: true, where: { x: THIMBLE.x, y: THIMBLE.y, z: THIMBLE.z, r: 1.8 }, retry: at2(HOME_RETRY),
+      handoff: { sight: 'the pigeon waits on the glowing marker and coos', at: at3(LL_START), sound: 'call', actor: { who: 'guide', act: 'call' } },
+      beacon: { sight: 'far away the shiny thing sparkles on the lantern roof', at: at3(THIMBLE), sound: 'call', actor: { who: 'guide', act: 'call' } },
+      notice: { x: LL_START.x, y: LL_START.y + 0.6, z: LL_START.z }, state: 'she has leaped the long gap and is by the shiny thing', stamp: '🏹',
+      kidSays: 'The pigeon waits on the glowing marker, and the shiny thing sparkles far away. I learn the long leap, and sail across!',
+      fx: ['callring'],
+    },
+  ],
+});
+
+export const RECIPES = Object.freeze([JOB, KITE, CHIMNEYS, LONG_LEAP]);

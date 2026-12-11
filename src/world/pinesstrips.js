@@ -18,6 +18,18 @@ import * as north from './pinesnorth.js';
 import * as west from './pineswest.js';
 import * as pines from './pines.js';
 
+/** @typedef {{ x: number, z: number }} XZ */
+/** @typedef {{ minX: number, maxX: number, minZ: number, maxZ: number }} Rect */
+/** @typedef {{ index: number, minX: number, maxX: number, minZ: number, maxZ: number }} Tile */
+/** @typedef {() => number} Rng */
+/** @typedef {{ x: number, z: number, scale: number }} Trunk */
+/** @typedef {{ x: number, z: number, r: number, scale: number, near: boolean }} StripPine */
+/** @typedef {{ x: number, z: number, h: number, lean: number, r: number }} Snag */
+/** @typedef {{ x: number, z: number, s: number, a: number }} Spot */
+/** @typedef {import('three').Scene} Scene */
+/** @typedef {StripPine & Snag & Spot} AnyThing one tile's thing of any kind (stripAll's kinds share x, z) */
+/** @typedef {{ p: StripPine, occ: { x: number, z: number, R: number, top: number, shapes: object[] }, op: number, folded: boolean, saved: ArrayLike<number>[] | null, clone: import('three').Group | null, mats: { m: import('three').Material, base: number, trunk: boolean }[] | null }} FadeTree */
+
 // =============================================================================
 // The Pines and Swamp, grown (bigger areas, step 3; the design is
 // docs/superpowers/specs/2026-11-19-bigger-areas-design.md, this area's notes
@@ -112,28 +124,28 @@ const stretched = /** @param {readonly number[]} p */ ([x1, z1, x2, z2]) => {
   return [x1 - ux, z1 - uz, x2 + ux, z2 + uz];
 };
 const CAM_TRAILS = TRAILS.map(stretched);
-const minSeg = (segs, x, z) => { let m = Infinity; for (const s of segs) m = Math.min(m, segDist(x, z, ...s)); return m; };
-const trailDist = (x, z) => minSeg(TRAILS, x, z);
-const camTrailDist = (x, z) => minSeg(CAM_TRAILS, x, z);
+const minSeg = /** @type {(segs: readonly (readonly number[])[], x: number, z: number) => number} */ ((segs, x, z) => { let m = Infinity; for (const s of segs) m = Math.min(m, segDist(x, z, .../** @type {[number, number, number, number]} */ (s))); return m; });
+const trailDist = /** @param {number} x @param {number} z */ (x, z) => minSeg(TRAILS, x, z);
+const camTrailDist = /** @param {number} x @param {number} z */ (x, z) => minSeg(CAM_TRAILS, x, z);
 const KEEP_CLEAR = Object.freeze([...north.NORTH_KEEP_CLEAR, ...west.WEST_KEEP_CLEAR]);
-const keepDist = (x, z) => { let m = Infinity; for (const [kx, kz, r] of KEEP_CLEAR) m = Math.min(m, Math.hypot(x - kx, z - kz) - r); return m; };
+const keepDist = /** @param {number} x @param {number} z */ (x, z) => { let m = Infinity; for (const [kx, kz, r] of KEEP_CLEAR) m = Math.min(m, Math.hypot(x - kx, z - kz) - r); return m; };
 let undecked = /** @type {(((typeof pines.PINES_WATERS)[number] | (typeof STRIP_WATERS)[number]) & { decks: never[] })[] | null} */ (null);
-const waterDist = (x, z) => {
+const waterDist = /** @param {number} x @param {number} z */ (x, z) => {
   if (!undecked) undecked = grownWaters().map((w) => ({ ...w, decks: [] }));
   let m = Infinity;
   for (const w of undecked) m = Math.min(m, b.waterGap(w, x, z));
   return m;
 };
-const inRect = (r, x, z) => x >= r.minX && x <= r.maxX && z >= r.minZ && z <= r.maxZ;
-const inCore = (x, z) => inRect(CORE, x, z);
+const inRect = /** @param {Rect} r @param {number} x @param {number} z */ (r, x, z) => x >= r.minX && x <= r.maxX && z >= r.minZ && z <= r.maxZ;
+const inCore = /** @param {number} x @param {number} z */ (x, z) => inRect(CORE, x, z);
 // 0 at the old edge, 1 at the new rim: everything thins toward it.
-export const rimward = (x, z) => clamp01(Math.max(-50 - z, -50 - x) / 40);
+export const rimward = /** @param {number} x @param {number} z */ (x, z) => clamp01(Math.max(-50 - z, -50 - x) / 40);
 // The forest is east of the Black Mire's north reach; everything west of it
 // is swamp, the deep swamp north of mire-west.
 const MIRE_EAST = -27;
-export const isForest = (x) => x > MIRE_EAST;
+export const isForest = /** @param {number} x */ (x) => x > MIRE_EAST;
 const PINE_REACH = 1.3;
-const canopyClear = (scale) => TRAIL_W / 2 + PINE_REACH * scale + 0.5;
+const canopyClear = /** @param {number} scale */ (scale) => TRAIL_W / 2 + PINE_REACH * scale + 0.5;
 let coreTrunks = /** @type {{ x: number, z: number, scale: number }[] | null} */ (null);
 const coreTrees = () => {
   if (!coreTrunks) { const { near, stand } = pines.pinesTrees(); coreTrunks = [...near, ...stand]; }
@@ -144,6 +156,7 @@ const coreTrees = () => {
 // patches over the strips' swamp, nothing in the core or the forest, rising
 // from nothing over the first 6 m past the old edge. The ground is darker
 // and browner there, reeds and bog cotton grow in it.
+/** @param {number} x @param {number} z */
 export function wetHollow(x, z) {
   if (isForest(x) || inCore(x, z)) return 0;
   const inward = smoothstep(0, 6, Math.max(-50 - z, -50 - x));
@@ -155,13 +168,14 @@ const PINE = { cell: 4.2, inset: 1.6, jitter: 1.2, apart: 3.2 };
 // Each candidate kept with a chance that falls toward the rim: about half the
 // core's pines to the square metre in the forest (1.8 a 100 m2 there), the
 // swamp's scatter of one or two to a tile at the old edge.
-const pineShare = (x, z) => (isForest(x) ? 0.42 - 0.24 * rimward(x, z) : 0.09 - 0.05 * rimward(x, z));
+const pineShare = /** @param {number} x @param {number} z */ (x, z) => (isForest(x) ? 0.42 - 0.24 * rimward(x, z) : 0.09 - 0.05 * rimward(x, z));
 
+/** @param {string} sid @param {Tile} tile */
 function tilePines(sid, tile) {
   const rng = mulberry32(seedFromCode(tileSeed('pines', sid, tile.index, 'pines')));
   const n = Math.round((tile.maxX - tile.minX - 2 * PINE.inset) / PINE.cell);
   const cell = (tile.maxX - tile.minX - 2 * PINE.inset) / n;
-  const out = [];
+  const out = /** @type {StripPine[]} */ ([]);
   for (let j = 0; j < n; j++) {
     for (let i = 0; i < n; i++) {
       const x = r2(tile.minX + PINE.inset + (i + 0.5) * cell + (rng() * 2 - 1) * PINE.jitter);
@@ -185,6 +199,7 @@ function tilePines(sid, tile) {
 // Dead pines standing in the swamp, silver-grey and bare: a 9 m grid a tile,
 // a few kept, more of them at the old edge. Each has a thin collider (from
 // the start of a walk) and keeps the pines' rules.
+/** @param {string} sid @param {Tile} tile @param {readonly StripPine[]} pinesHere */
 function tileSnags(sid, tile, pinesHere) {
   const rng = mulberry32(seedFromCode(tileSeed('pines', sid, tile.index, 'snags')));
   const out = [];
@@ -206,12 +221,13 @@ function tileSnags(sid, tile, pinesHere) {
 
 // A low thing: in the strip, dry, off the trail and the landmarks, off every
 // trunk.
-const lowFits = (x, z, trunks, { water = 1.0, trail = TRAIL_W / 2 + 0.8, keep = 0.5 } = /** @type {any} */ ({})) => !inCore(x, z)
+const lowFits = /** @param {number} x @param {number} z @param {readonly Trunk[]} trunks @param {{ water?: number, trail?: number, keep?: number }} [opts] */ (x, z, trunks, { water = 1.0, trail = TRAIL_W / 2 + 0.8, keep = 0.5 } = /** @type {any} */ ({})) => !inCore(x, z)
   && inRect(GROWN, x, z) && waterDist(x, z) >= water && trailDist(x, z) >= trail && keepDist(x, z) >= keep
   && trunks.every((t) => Math.hypot(x - t.x, z - t.z) >= 0.9 * t.scale);
 
 // jittered grid points over a tile (z outer, x inner), every candidate
 // drawing its numbers whether or not it is kept
+/** @param {Tile} tile @param {Rng} rng @param {number} cell @param {number} jitter @param {(x: number, z: number, roll: number, s: number, a: number) => void} fn */
 function gridOver(tile, rng, cell, jitter, fn) {
   for (let gz = tile.minZ + cell / 2; gz < tile.maxZ; gz += cell) {
     for (let gx = tile.minX + cell / 2; gx < tile.maxX; gx += cell) {
@@ -224,28 +240,29 @@ function gridOver(tile, rng, cell, jitter, fn) {
     }
   }
 }
-const inTile = (t, x, z) => x >= t.minX && x < t.maxX && z >= t.minZ && z < t.maxZ;
-const r3 = (v) => Math.round(v * 1000) / 1000;
+const inTile = /** @param {Rect} t @param {number} x @param {number} z */ (t, x, z) => x >= t.minX && x < t.maxX && z >= t.minZ && z < t.maxZ;
+const r3 = /** @param {number} v */ (v) => Math.round(v * 1000) / 1000;
 
+/** @param {string} sid @param {Tile} tile @param {readonly StripPine[]} pinesHere @param {readonly Snag[]} snags */
 function tileLow(sid, tile, pinesHere, snags) {
   const trunks = [...pinesHere, ...snags.map((t) => ({ x: t.x, z: t.z, scale: 0.4 })), ...coreTrees()];
   const rng = mulberry32(seedFromCode(tileSeed('pines', sid, tile.index, 'floor')));
   // ferns: under the forest's pines only, as the core's (about half its 2.5 a
   // 100 m2), none in the swamp
-  const ferns = [];
+  const ferns = /** @type {XZ[]} */ ([]);
   gridOver(tile, rng, 4, 1.5, (x, z, roll) => {
     if (!isForest(x) || roll >= 0.36 - 0.2 * rimward(x, z)) return;
     if (inTile(tile, x, z) && lowFits(x, z, trunks, { trail: TRAIL_W / 2 + 0.8 })) ferns.push(Object.freeze({ x, z }));
   });
   // little mushrooms, anywhere dry
-  const mushrooms = [];
+  const mushrooms = /** @type {Spot[]} */ ([]);
   gridOver(tile, rng, 7, 2.5, (x, z, roll, s, a) => {
     if (roll >= 0.32 - 0.15 * rimward(x, z)) return;
     if (inTile(tile, x, z) && lowFits(x, z, trunks)) mushrooms.push(Object.freeze({ x, z, s: r2(0.9 + 0.5 * s), a: r3(a * Math.PI * 2) }));
   });
   // moss: cushions where the ground's moss patches are, out from under the
   // pines, in threes; thicker in the swamp
-  const moss = [];
+  const moss = /** @type {Spot[]} */ ([]);
   gridOver(tile, rng, 5, 2, (x, z, roll, s, a) => {
     const keep = (isForest(x) ? 0.45 : 0.7) * (1 - 0.5 * rimward(x, z));
     if (roll >= keep || pinesMossField(x, z) <= 0.4 || canopyShade(trunks, x, z) >= 0.6) return;
@@ -257,7 +274,7 @@ function tileLow(sid, tile, pinesHere, snags) {
     }
   });
   // blueberries: at the forest's edges of shade
-  const blueberries = [];
+  const blueberries = /** @type {{ x: number, z: number, a: number }[]} */ ([]);
   gridOver(tile, rng, 7, 2.8, (x, z, roll, s, a) => {
     if (!isForest(x) || roll >= 0.55) return;
     const sh = canopyShade(trunks, x, z);
@@ -266,10 +283,10 @@ function tileLow(sid, tile, pinesHere, snags) {
   });
   // needles drifted round each pine, and its cones (the core's stand pine has
   // ten and one; one by a trail twenty-six and three)
-  const needles = [];
-  const cones = [];
+  const needles = /** @type {Spot[]} */ ([]);
+  const cones = /** @type {Spot[]} */ ([]);
   for (const t of pinesHere) {
-    const drop = (n, reach, minD, out, s0, fits) => {
+    const drop = /** @param {number} n @param {number} reach @param {number} minD @param {Spot[]} out @param {number} s0 @param {(x: number, z: number) => boolean} fits */ (n, reach, minD, out, s0, fits) => {
       for (let i = 0; i < n; i++) {
         const a = rng() * Math.PI * 2;
         const d = (minD + (reach - minD) * Math.sqrt(rng())) * t.scale;
@@ -279,7 +296,7 @@ function tileLow(sid, tile, pinesHere, snags) {
         if (fits(x, z)) out.push(Object.freeze({ x, z, s: r2(s), a: r3(yaw) }));
       }
     };
-    const flat = (x, z) => !inCore(x, z) && waterDist(x, z) >= 0.6 && trailDist(x, z) >= TRAIL_W / 2 + 0.15;
+    const flat = /** @param {number} x @param {number} z */ (x, z) => !inCore(x, z) && waterDist(x, z) >= 0.6 && trailDist(x, z) >= TRAIL_W / 2 + 0.15;
     drop(t.near ? 26 : 10, 2.4, 0.35, needles, 0.85, flat);
     drop(t.near ? 3 : 1, 1.8, 0.5, cones, 0.9, (x, z) => flat(x, z) && trailDist(x, z) >= TRAIL_W / 2 + 0.8);
   }
@@ -289,9 +306,10 @@ function tileLow(sid, tile, pinesHere, snags) {
 // The reeds: half the core's along the mire's banks (a clump every 4 m, the
 // core's every 2), and a full ring round each new bog (as the core's bogs).
 // And bog cotton: white tufts on the wet ground round the swamp's bogs.
+/** @param {string} sid @param {Tile} tile */
 function tileWet(sid, tile) {
-  const reeds = [];
-  const add = (x, z) => {
+  const reeds = /** @type {XZ[]} */ ([]);
+  const add = /** @param {number} x @param {number} z */ (x, z) => {
     x = r2(x); z = r2(z);
     if (!inTile(tile, x, z) || inCore(x, z) || !inRect(GROWN, x, z)) return;
     if (b.inWater(grownWaters(), x, z) || trailDist(x, z) < 1.5 || keepDist(x, z) < -0.6) return;
@@ -314,7 +332,7 @@ function tileWet(sid, tile) {
   gridOver(tile, rng, 3.2, 1.2, (x, z, roll) => {
     if (roll < 0.42 * wetHollow(x, z) * (1 - 0.4 * rimward(x, z)) && trailDist(x, z) >= 1.8 && keepDist(x, z) >= 0.5) add(x, z);
   });
-  const cotton = [];
+  const cotton = /** @type {{ x: number, z: number, s: number }[]} */ ([]);
   gridOver(tile, rng, 2.6, 1.0, (x, z, roll, s) => {
     if (isForest(x)) return;
     const near = Math.min(...[west.BOG_POOL, DEEP_BOG].map((w) => b.waterGap(w, x, z)));
@@ -328,6 +346,7 @@ function tileWet(sid, tile) {
 // content(stripId, index) -> what grows on that tile: a pure function of the
 // strip and the index, worked out once and kept.
 const CONTENT = new Map();
+/** @param {string} sid @param {number} index */
 export function tileContent(sid, index) {
   const k = `${sid}|${index}`;
   let c = CONTENT.get(k);
@@ -343,10 +362,11 @@ export function tileContent(sid, index) {
   }
   return c;
 }
-const freezeAll = (o) => Object.fromEntries(Object.entries(o).map(([k, v]) => [k, Object.freeze(v)]));
+const freezeAll = /** @param {Record<string, readonly unknown[]>} o */ (o) => Object.fromEntries(Object.entries(o).map(([k, v]) => [k, Object.freeze(v)]));
 // Everything of one kind, over both strips, tile by tile.
+/** @param {string} kind */
 export function stripAll(kind) {
-  const out = [];
+  const out = /** @type {AnyThing[]} */ ([]);
   for (const { strip, tiles } of STRIPS) for (const t of tiles) out.push(...tileContent(strip.id, t.index)[kind]);
   return out;
 }
@@ -362,6 +382,7 @@ export const stripPineColliders = () => [...stripPines(), ...stripSnags()].map((
 const ONE = [1, 1, 1];
 const WET_TINT = [0.78, 0.8, 0.66];
 let tintOnce = /** @type {ReturnType<typeof pinesFloorTint> | null} */ (null);
+/** @param {number} x @param {number} z */
 export function grownGroundTint(x, z) {
   if (!tintOnce) {
     const island = pines.PINES_ISLAND_PLAIN;
@@ -383,6 +404,7 @@ export function grownGroundTint(x, z) {
 const COTTON_STEM = lin(0x6a7a3e);
 const COTTON = lin(0xf4f2ea);
 const COTTON_SHADE = lin(0xd8d6cc);
+/** @param {readonly { x: number, z: number, s: number }[]} spots */
 function cottonGeometry(spots) {
   const t = new Tris();
   for (const p of spots) {
@@ -418,20 +440,21 @@ function cottonGeometry(spots) {
 // darker at the foot.
 const SNAG_GREY = lin(0x9a948a);
 const SNAG_DARK = lin(0x5a5048);
+/** @param {readonly Snag[]} list */
 function snagGeometry(list) {
   const t = new Tris();
-  const tri = (p, q, r, col) => {
+  const tri = /** @param {number[]} p @param {number[]} q @param {number[]} r @param {(p: number[]) => number[]} col */ (p, q, r, col) => {
     const ux = q[0] - p[0], uy = q[1] - p[1], uz = q[2] - p[2];
     const vx = r[0] - p[0], vy = r[1] - p[1], vz = r[2] - p[2];
     const nn = unit(uy * vz - uz * vy, uz * vx - ux * vz, ux * vy - uy * vx);
     t.v(...p, nn, col(p)); t.v(...q, nn, col(q)); t.v(...r, nn, col(r));
   };
   for (const s of list) {
-    const col = (p) => scale3(lerp3(SNAG_DARK, SNAG_GREY, clamp01(p[1] / 1.6)), 0.85 + 0.25 * b.hash01(Math.round(p[0] * 4), Math.round(p[1] * 4), 3401));
+    const col = /** @param {number[]} p */ (p) => scale3(lerp3(SNAG_DARK, SNAG_GREY, clamp01(p[1] / 1.6)), 0.85 + 0.25 * b.hash01(Math.round(p[0] * 4), Math.round(p[1] * 4), 3401));
     const turn = b.hash01(s.x, s.z, 3415) * Math.PI * 2;
     const lx = Math.cos(turn) * s.lean, lz = Math.sin(turn) * s.lean;
-    const ring = (y, r) => {
-      const pts = [];
+    const ring = /** @param {number} y @param {number} r */ (y, r) => {
+      const pts = /** @type {number[][]} */ ([]);
       for (let k = 0; k < 6; k++) {
         const a = turn + (k / 6) * Math.PI * 2;
         pts.push([s.x + lx * y + Math.cos(a) * r, y, s.z + lz * y + Math.sin(a) * r]);
@@ -508,9 +531,10 @@ const STAND_SEED = seedFromCode('pines-strip-stand');
  * trail-side pines are tagged to stream (world/streamcore.js); the ground,
  * the waters, the trails and the two landmarks are whole.
  */
+/** @param {Scene} scene @param {{ groundMesh: import("three").Mesh<import("three").PlaneGeometry>, water?: { quality?: string, reducedMotion?: boolean }, wind?: unknown }} [opts] */
 export function addPinesStrips(scene, { groundMesh, water = {}, wind } = /** @type {any} */ ({})) {
   return withLocalUuids('pines-strips', () => {
-    const tag = (o, id = 'strips') => { o.userData.strip = id; return o; };
+    const tag = /** @template {import('three').Object3D} O @param {O} o @param {string} [id] @returns {O} */ (o, id = 'strips') => { o.userData.strip = id; return o; };
     const waters = grownWaters();
     // more of the same ground, tinted as the core's is
     for (const [rect, id, name] of /** @type {[any, string, string][]} */ ([[NORTH_GROUND, NORTH.id, 'stripGroundNorth'], [WEST_GROUND, WEST.id, 'stripGroundWest']])) {
@@ -560,8 +584,8 @@ export function addPinesStrips(scene, { groundMesh, water = {}, wind } = /** @ty
     const standPines = all.filter((p) => !p.near);
     const stand = b.pineStand(standPines, STAND_SEED);
     const crowns = stand.userData.mapCrowns;
-    const standMeshes = [];
-    for (const m of [...stand.children]) {
+    const standMeshes = /** @type {import('three').Mesh[]} */ ([]);
+    for (const m of /** @type {import('three').Mesh[]} */ ([...stand.children])) {
       stand.remove(m);
       m.name = m.name === 'standTrunks' ? 'stripStandTrunks' : 'stripStandFoliage';
       if (m.name === 'stripStandFoliage') m.userData.mapCrowns = crowns;
@@ -623,6 +647,7 @@ const LINE_PAD = 0.15; // treefade.js's
 const DOWN_RATE = (1 - FADE_OPACITY) / 0.2;
 const UP_RATE = (1 - FADE_OPACITY) / 0.4;
 
+/** @param {Scene} scene @param {{ meshes: import('three').Mesh[], pines: readonly StripPine[], seed: number }} stand */
 export function createStandFade(scene, { meshes, pines: list, seed }, /** @type {{ reducedMotion?: boolean }} */ { reducedMotion = false } = {}) {
   const n = list.length;
   if (!n || meshes.length === 0) return { update() {}, dispose() {}, faded: () => 0 };
@@ -638,11 +663,12 @@ export function createStandFade(scene, { meshes, pines: list, seed }, /** @type 
     const shapes = b.PINE_OCCLUDER.map((sh) => ({ t: 'cyl', x: p.x, z: p.z, r: sh.r * s, y0: sh.y0 * s, y1: sh.y1 * s, p: OCCLUDER_PAD }));
     const R = Math.max(...shapes.map((q) => q.r + q.p));
     const top = Math.max(...shapes.map((q) => q.y1 + q.p));
-    return { p, occ: { x: p.x, z: p.z, R, top, shapes }, op: 1, folded: false, saved: null, clone: null, mats: null, foliage: null };
+    return /** @type {FadeTree} */ ({ p, occ: { x: p.x, z: p.z, R, top, shapes }, op: 1, folded: false, saved: null, clone: null, mats: null, foliage: null });
   });
   const cam = { x: 0, y: 0, z: 0 }, look = { x: 0, y: 0, z: 0 }, far = { x: 0, y: 0, z: 0 };
   let faded = 0;
 
+  /** @param {FadeTree} t @param {number} i @param {boolean} on */
   function fold(t, i, on) {
     meshes.forEach((m, k) => {
       const pos = m.geometry.attributes.position;
@@ -652,20 +678,21 @@ export function createStandFade(scene, { meshes, pines: list, seed }, /** @type 
         t.saved[k] = pos.array.slice(a, a + len);
         for (let v = 0; v < spans[k]; v++) { pos.array[a + v * 3] = t.p.x; pos.array[a + v * 3 + 1] = 0; pos.array[a + v * 3 + 2] = t.p.z; }
       } else {
-        pos.array.set(t.saved[k], a);
+        pos.array.set(/** @type {ArrayLike<number>[]} */ (t.saved)[k], a);
       }
-      pos.addUpdateRange(a, len);
+      /** @type {import('three').BufferAttribute} */ (pos).addUpdateRange(a, len);
       pos.needsUpdate = true;
     });
     t.folded = on;
   }
+  /** @param {FadeTree} t */
   function cloneOf(t) {
     if (t.clone) return t.clone;
     withLocalUuids(`pines-strip-fade|${t.p.x}|${t.p.z}`, () => {
       const g = b.pine(t.p.x, t.p.z, t.p.scale);
       g.rotation.y = b.hash01(t.p.x, t.p.z, seed) * Math.PI * 2;
       g.name = 'stripStandFade';
-      t.mats = [];
+      const mats = t.mats = /** @type {NonNullable<FadeTree['mats']>} */ ([]);
       g.traverse((o) => {
         if (!o.isMesh) return;
         const c = o.material.clone();
@@ -678,17 +705,18 @@ export function createStandFade(scene, { meshes, pines: list, seed }, /** @type 
         o.castShadow = true;
         o.receiveShadow = true;
         o.userData.noMerge = true;
-        t.mats.push({ m: c, base: c.opacity, trunk: o === g.children[0] });
+        mats.push({ m: c, base: c.opacity, trunk: o === g.children[0] });
       });
       g.visible = false;
       scene.add(g);
       t.clone = g;
     });
-    return t.clone;
+    return /** @type {import("three").Group} */ (/** @type {unknown} */ (t.clone));
   }
 
   return {
     faded: () => faded,
+    /** @param {number} dt @param {number} _t @param {XZ & { y: number }} catPos @param {import('three').Camera} camera */
     update(dt, _t, catPos, camera) {
       if (!camera || !catPos) return;
       cam.x = camera.position.x; cam.y = camera.position.y; cam.z = camera.position.z;
@@ -713,12 +741,12 @@ export function createStandFade(scene, { meshes, pines: list, seed }, /** @type 
         else t.op = Math.min(target, t.op + UP_RATE * dt);
         if (t.op >= 1) {
           t.op = 1;
-          if (t.folded) { fold(t, i, false); t.clone.visible = false; faded--; }
+          if (t.folded) { fold(t, i, false); /** @type {import('three').Group} */ (t.clone).visible = false; faded--; }
           continue;
         }
         if (!t.folded) { fold(t, i, true); cloneOf(t).visible = true; faded++; }
         const floor = Math.max(t.op, FADE_OPACITY);
-        for (const q of t.mats) q.m.opacity = q.base * (q.trunk ? floor : t.op);
+        for (const q of /** @type {NonNullable<FadeTree['mats']>} */ (t.mats)) q.m.opacity = q.base * (q.trunk ? floor : t.op);
       }
     },
     dispose() {
@@ -726,7 +754,8 @@ export function createStandFade(scene, { meshes, pines: list, seed }, /** @type 
         if (t.folded) fold(t, i, false);
         if (t.clone) {
           scene.remove(t.clone);
-          t.clone.traverse((o) => { if (o.isMesh) { o.geometry.dispose(); o.material.dispose(); } });
+          const gone = t.clone;
+          gone.traverse((o) => { if (o.isMesh) { o.geometry.dispose(); o.material.dispose(); } });
           t.clone = null;
         }
       });

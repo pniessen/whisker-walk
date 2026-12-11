@@ -11,6 +11,13 @@ import { colorParts, paintMesh, ribbon, Tris, lin, scale3, unit, lerp3, smoothst
 import { cutTiles, tileSeed, TILE_SIZE } from './strips.js';
 import { riverGroundTint } from './riverdress.js';
 import { phrase } from '../clanphrases.js';
+/** @typedef {import('../types/strips.js').Tile} Tile */
+/** @typedef {import('../types/strips.js').Tussock} Tussock */
+/** @typedef {import('../types/strips.js').Marigold} Marigold */
+/** @typedef {import('../types/strips.js').Pebble} Pebble */
+/** @typedef {import('../types/strips.js').Cattail} Cattail */
+/** @typedef {{ x: number, z: number }} XZ */
+/** @typedef {{ kind: string, x: number, z: number, scale: number, r: number }} SouthTree */
 
 // =============================================================================
 // The River's south strip (bigger areas, step 3).
@@ -61,7 +68,7 @@ export const GROWN_BAND_RECT = Object.freeze({ cx: -20, cz: 20, ex: 20, ez: 20 }
 export const SAND_POOL = Object.freeze({ id: 'pool-south', kind: 'circle', x: -14, z: 74, r: 4.2, shallow: 1.0 });
 export const SAND_POOL_LOOK = Object.freeze({ y: 0.03, color: 0x6f8f80, foamStrength: 0.22 });
 const WATERS = Object.freeze([SAND_POOL]);
-const waterDist = (x, z) => b.waterGap(SAND_POOL, x, z);
+const waterDist = (/** @type {number} */ x, /** @type {number} */ z) => b.waterGap(SAND_POOL, x, z);
 
 // --- the sand bank -------------------------------------------------------------
 // A crescent of steep sandy bank round the pool's south side, where the old
@@ -80,7 +87,7 @@ const BANK = Object.freeze({
 const CREST = BANK.face + 0.5; // the crest line, where the perches are
 // The crest's height at angle `a`: from nothing at either end to full height
 // `ramp` in from it.
-export function bankHeight(a) {
+export function bankHeight(/** @type {number} */ a) {
   const d = Math.min(a - BANK.from, BANK.to - a);
   if (d < 0) return 0;
   return 0.05 + (BANK.height - 0.05) * Math.sin(Math.min(1, d / BANK.ramp) * Math.PI / 2);
@@ -88,11 +95,11 @@ export function bankHeight(a) {
 // And how wide it is there, as a share of its full width about the crest
 // line: the ends narrow as they sink, so the bank runs out into the meadow
 // rather than stopping square.
-const bankWidth = (a) => 0.3 + 0.7 * smoothstep(0, 30 * DEG, Math.min(a - BANK.from, BANK.to - a));
-const across = (a, off) => CREST + off * bankWidth(a);
-const polar = (a, r) => ({ x: r2(SAND_POOL.x + Math.cos(a) * r), z: r2(SAND_POOL.z + Math.sin(a) * r) });
+const bankWidth = (/** @type {number} */ a) => 0.3 + 0.7 * smoothstep(0, 30 * DEG, Math.min(a - BANK.from, BANK.to - a));
+const across = (/** @type {number} */ a, /** @type {number} */ off) => CREST + off * bankWidth(a);
+const polar = (/** @type {number} */ a, /** @type {number} */ r) => ({ x: r2(SAND_POOL.x + Math.cos(a) * r), z: r2(SAND_POOL.z + Math.sin(a) * r) });
 // How far back the grassy slope runs behind the crest: further where it is high.
-const backOf = (h) => 0.35 + 0.75 * h;
+const backOf = (/** @type {number} */ h) => 0.35 + 0.75 * h;
 
 // The climb: up from the east end along the crest, four perches each higher
 // than the last (so the jump key walks the chain upward), the first one hop
@@ -146,7 +153,7 @@ const TRAIL_STYLE = { surface: 'sand', color: 0x9a8a66 };
 // The things to find. Labels go through the phrase table (both word sets).
 const LOOKOUT = SOUTH_PERCHES[SOUTH_PERCHES.length - 1];
 const SHORE_FIND = polar(150 * DEG, 5.3);
-const find = (id, x, z, say, y) => {
+const find = (/** @type {string} */ id, /** @type {number} */ x, /** @type {number} */ z, /** @type {() => string} */ say, /** @type {number | undefined} */ y = undefined) => {
   const c = { id, x, z, ...(y === undefined ? {} : { y }) };
   Object.defineProperty(c, 'label', { enumerable: true, get: say });
   return c;
@@ -168,8 +175,8 @@ const FINDS = Object.freeze([[-79, 79], [38, 81], [SHORE_FIND.x, SHORE_FIND.z], 
 // --- what may grow where -------------------------------------------------------
 // How far (x, z) is outside the bank's footprint (the face's foot to the back
 // slope's toe, end to end), 0 on it.
-const angleGap = (p, q) => { const d = Math.abs(p - q) % (2 * Math.PI); return d > Math.PI ? 2 * Math.PI - d : d; };
-function bankDist(x, z) {
+const angleGap = (/** @type {number} */ p, /** @type {number} */ q) => { const d = Math.abs(p - q) % (2 * Math.PI); return d > Math.PI ? 2 * Math.PI - d : d; };
+function bankDist(/** @type {number} */ x, /** @type {number} */ z) {
   const dx = x - SAND_POOL.x, dz = z - SAND_POOL.z;
   const r = Math.hypot(dx, dz);
   const a = Math.atan2(dz, dx);
@@ -181,33 +188,33 @@ function bankDist(x, z) {
   const ex = SAND_POOL.x + Math.cos(end) * CREST, ez = SAND_POOL.z + Math.sin(end) * CREST;
   return Math.max(0, Math.hypot(x - ex, z - ez) - 0.9);
 }
-const trailDist = (x, z) => {
+const trailDist = (/** @type {number} */ x, /** @type {number} */ z) => {
   let m = Infinity;
   for (const s of SOUTH_TRAIL) m = Math.min(m, segDist(x, z, ...s));
   return m;
 };
-const findDist = (x, z) => {
+const findDist = (/** @type {number} */ x, /** @type {number} */ z) => {
   let m = Infinity;
   for (const [fx, fz] of FINDS) m = Math.min(m, Math.hypot(x - fx, z - fz));
   return m;
 };
-const inStrip = (x, z) => x >= SOUTH.minX && x <= SOUTH.maxX && z >= SOUTH.minZ && z <= SOUTH.maxZ;
+const inStrip = (/** @type {number} */ x, /** @type {number} */ z) => x >= SOUTH.minX && x <= SOUTH.maxX && z >= SOUTH.minZ && z <= SOUTH.maxZ;
 // 0 at the old edge, 1 at the new rim: everything thins toward the rim.
-const rimward = (z) => clamp01((z - SOUTH.minZ) / (SOUTH.maxZ - SOUTH.minZ));
+const rimward = (/** @type {number} */ z) => clamp01((z - SOUTH.minZ) / (SOUTH.maxZ - SOUTH.minZ));
 // The open meadow between the old edge and the bank, and the damp hollow
 // west of it: no trees, so the pale bank is seen from the old edge across it.
 // (The hollow's reeds and cattails stand in it all the same.)
 const OPEN_MEADOW = Object.freeze({ minX: -90, maxX: 12, minZ: 50, maxZ: 70 });
-const inOpenMeadow = (x, z) => x >= OPEN_MEADOW.minX && x <= OPEN_MEADOW.maxX && z >= OPEN_MEADOW.minZ && z <= OPEN_MEADOW.maxZ;
+const inOpenMeadow = (/** @type {number} */ x, /** @type {number} */ z) => x >= OPEN_MEADOW.minX && x <= OPEN_MEADOW.maxX && z >= OPEN_MEADOW.minZ && z <= OPEN_MEADOW.maxZ;
 // The damp hollow in the south-west corner, where reeds stand.
 // It stops at z 60, where the west strip's ground (untinted by it) meets this
 // strip's, so the two tints agree along the seam.
 export const SOUTH_HOLLOW = Object.freeze({ x: -74, z: 68, rx: 12, rz: 8 });
-const hollowAt = (x, z) => 1 - Math.hypot((x - SOUTH_HOLLOW.x) / SOUTH_HOLLOW.rx, (z - SOUTH_HOLLOW.z) / SOUTH_HOLLOW.rz);
+const hollowAt = (/** @type {number} */ x, /** @type {number} */ z) => 1 - Math.hypot((x - SOUTH_HOLLOW.x) / SOUTH_HOLLOW.rx, (z - SOUTH_HOLLOW.z) / SOUTH_HOLLOW.rz);
 
 // A low thing (tussock, flower, reed, stone): dry, off the trail, off the
 // bank and its spots.
-function lowFits(x, z, /** @type {{ water?: number, trail?: number, find?: number, bank?: number }} */ { water = 0.3, trail = 1.3, find = 1.6, bank = 0.3 } = {}) {
+function lowFits(/** @type {number} */ x, /** @type {number} */ z, /** @type {{ water?: number, trail?: number, find?: number, bank?: number }} */ { water = 0.3, trail = 1.3, find = 1.6, bank = 0.3 } = {}) {
   return inStrip(x, z) && waterDist(x, z) >= water && trailDist(x, z) >= trail
     && bankDist(x, z) >= bank && findDist(x, z) >= find;
 }
@@ -224,10 +231,10 @@ const TREE_INSET = 2;
 const TREE_GRID = 3;
 const TREE_JITTER = 1.2;
 const TREE_APART = 4;
-function tileTrees(tile) {
+function tileTrees(/** @type {Tile} */ tile) {
   const rng = mulberry32(seedFromCode(tileSeed('river', SOUTH.id, tile.index, 'trees')));
   const cell = (tile.maxX - tile.minX - 2 * TREE_INSET) / TREE_GRID;
-  const out = [];
+  const out = /** @type {SouthTree[]} */ ([]);
   for (let j = 0; j < TREE_GRID; j++) {
     for (let i = 0; i < TREE_GRID; i++) {
       const x = r2(tile.minX + TREE_INSET + (i + 0.5) * cell + (rng() * 2 - 1) * TREE_JITTER);
@@ -261,10 +268,10 @@ function tileTrees(tile) {
 const REED_GRID = 1.6;
 const REED_JITTER = 0.55;
 const REED_APART = 1.0;
-function tileReeds(tile, trees) {
+function tileReeds(/** @type {Tile} */ tile, /** @type {SouthTree[]} */ trees) {
   const rng = mulberry32(seedFromCode(tileSeed('river', SOUTH.id, tile.index, 'reeds')));
-  const out = [];
-  const add = (x, z) => {
+  const out = /** @type {XZ[]} */ ([]);
+  const add = (/** @type {number} */ x, /** @type {number} */ z) => {
     x = r2(x); z = r2(z);
     if (x < tile.minX || x >= tile.maxX || z < tile.minZ || z >= tile.maxZ) return;
     if (!lowFits(x, z, { water: 0.25, trail: 1.5, find: 2, bank: 0.8 })) return;
@@ -295,10 +302,10 @@ function tileReeds(tile, trees) {
 // meadow and thicker by the pool) and stones, off jittered grids by hash (as
 // riverdress.js scatters), and cattails in threes round the pool's north rim
 // and in the hollow.
-function tileLow(tile, trees) {
-  const offTrunk = (x, z) => trees.every((t) => Math.hypot(x - t.x, z - t.z) >= 0.8 * t.scale);
-  const inTile = (x, z) => x >= tile.minX && x < tile.maxX && z >= tile.minZ && z < tile.maxZ;
-  const grid = (step, salt, fn) => {
+function tileLow(/** @type {Tile} */ tile, /** @type {SouthTree[]} */ trees) {
+  const offTrunk = (/** @type {number} */ x, /** @type {number} */ z) => trees.every((t) => Math.hypot(x - t.x, z - t.z) >= 0.8 * t.scale);
+  const inTile = (/** @type {number} */ x, /** @type {number} */ z) => x >= tile.minX && x < tile.maxX && z >= tile.minZ && z < tile.maxZ;
+  const grid = (/** @type {number} */ step, /** @type {number} */ salt, /** @type {(x: number, z: number, roll: number) => void} */ fn) => {
     for (let gz = Math.ceil(tile.minZ / step) * step; gz < tile.maxZ; gz += step) {
       for (let gx = Math.ceil(tile.minX / step) * step; gx < tile.maxX; gx += step) {
         const x = gx + (b.hash01(gx, gz, salt) * 2 - 1) * step * 0.38;
@@ -307,8 +314,8 @@ function tileLow(tile, trees) {
       }
     }
   };
-  const tussocks = [];
-  grid(4.6, 2101, (cx, cz, roll) => {
+  const tussocks = /** @type {Tussock[]} */ ([]);
+  grid(4.6, 2101, (/** @type {number} */ cx, /** @type {number} */ cz, /** @type {number} */ roll) => {
     if (roll > 0.62 - 0.3 * rimward(cz)) return;
     const n = 1 + Math.floor(b.hash01(cx, cz, 2115) * 2);
     for (let k = 0; k < n; k++) {
@@ -319,14 +326,14 @@ function tileLow(tile, trees) {
       tussocks.push(Object.freeze({ x, z, h: r2(0.3 + 0.22 * b.hash01(x, z, 2157)), s: r2(1.0 + 0.5 * b.hash01(z, x, 2171)) }));
     }
   });
-  const flowers = [];
-  grid(4.4, 2185, (x, z, roll) => {
+  const flowers = /** @type {Marigold[]} */ ([]);
+  grid(4.4, 2185, (/** @type {number} */ x, /** @type {number} */ z, /** @type {number} */ roll) => {
     const near = waterDist(x, z) < 9;
     if (roll > (near ? 0.62 : 0.22 - 0.1 * rimward(z)) || !lowFits(x, z, { water: 0.5 }) || !offTrunk(x, z)) return;
     flowers.push(Object.freeze({ x: r2(x), z: r2(z), s: r2(0.8 + 0.5 * b.hash01(x, z, 2199)) }));
   });
-  const stones = [];
-  grid(8.5, 2213, (cx, cz, roll) => {
+  const stones = /** @type {Pebble[]} */ ([]);
+  grid(8.5, 2213, (/** @type {number} */ cx, /** @type {number} */ cz, /** @type {number} */ roll) => {
     if (roll > 0.35) return;
     const n = 2 + Math.floor(b.hash01(cx, cz, 2227) * 2);
     for (let k = 0; k < n; k++) {
@@ -337,8 +344,8 @@ function tileLow(tile, trees) {
       stones.push(Object.freeze({ x, z, r: r2(0.12 + 0.14 * b.hash01(x, z, 2269)) }));
     }
   });
-  const cattails = [];
-  const clump = (cx, cz, salt) => {
+  const cattails = /** @type {Cattail[]} */ ([]);
+  const clump = (/** @type {number} */ cx, /** @type {number} */ cz, /** @type {number} */ salt) => {
     for (let k = 0; k < 3; k++) {
       const x = r2(cx + (k - 1) * 0.22 + (b.hash01(cx + k, cz, salt) - 0.5) * 0.12);
       const z = r2(cz + (b.hash01(cx, cz + k, salt + 14) - 0.5) * 0.25);
@@ -361,7 +368,7 @@ function tileLow(tile, trees) {
 // southTileContent(index) -> what grows on that tile: a pure function of the
 // index, worked out once and kept. `small` is the low layer by kind.
 const CONTENT = new Map();
-export function southTileContent(index) {
+export function southTileContent(/** @type {number} */ index) {
   let c = CONTENT.get(index);
   if (!c) {
     const tile = SOUTH_TILES[index];
@@ -390,7 +397,7 @@ export const southTreeColliders = () => southTrees().map(({ x, z, r }) => ({ x, 
 export const southTreePerches = () => southTrees().map(({ x, z, scale }) => sureClawsTreePerch(x, z, scale));
 
 // One strip tree as the core builds its own (builder.willow, builder.tree).
-export function buildSouthTree(t, { wind } = /** @type {any} */ ({})) {
+export function buildSouthTree(/** @type {SouthTree} */ t, { wind } = /** @type {any} */ ({})) {
   return t.kind === 'willow' ? b.willow(t.x, t.z, t.scale, { wind }) : b.tree(t.x, t.z, t.scale, { wind });
 }
 
@@ -403,7 +410,7 @@ export const SOUTH_STRIP = Object.freeze({
 // --- the ground ----------------------------------------------------------------
 // The core's marsh tint, wet round the pool and in the hollow.
 const WET = [0.68, 0.82, 0.62];
-export function southGroundTint(x, z) {
+export function southGroundTint(/** @type {number} */ x, /** @type {number} */ z) {
   const m = riverGroundTint(x, z);
   const near = Math.max(smoothstep(0, 0.7, 1 - waterDist(x, z) / 6), 0.8 * smoothstep(0, 0.5, hollowAt(x, z)));
   return near > 0 ? lerp3(m, WET, near) : m;
@@ -420,7 +427,7 @@ const STONE = lin(0x8f8a80);
 
 function bankGeometry() {
   const tris = new Tris();
-  const tri = (a, b2, c, col) => {
+  const tri = (/** @type {number[]} */ a, /** @type {number[]} */ b2, /** @type {number[]} */ c, /** @type {(p: number[]) => number[] | undefined} */ col) => {
     const ux = b2[0] - a[0], uy = b2[1] - a[1], uz = b2[2] - a[2];
     const vx = c[0] - a[0], vy = c[1] - a[1], vz = c[2] - a[2];
     const n = unit(uy * vz - uz * vy, uz * vx - ux * vz, ux * vy - uy * vx);
@@ -428,7 +435,7 @@ function bankGeometry() {
   };
   // The cross-section at angle a: (radius, height) from the face's sandy foot,
   // up the steep face, over the turfed crest and down the grassy back.
-  const section = (a) => {
+  const section = (/** @type {number} */ a) => {
     const h = bankHeight(a);
     const wob = 0.12 * (b.hash01(Math.round(a / DEG), 1, 2401) - 0.5);
     const back = backOf(h);
@@ -440,7 +447,7 @@ function bankGeometry() {
   };
   // Colour by where on the section a vertex is: sand on the face, banded by
   // height (the old river's layers), turf over the crest and down the back.
-  const at = (a, k, r, y) => {
+  const at = (/** @type {number} */ a, /** @type {number} */ k, /** @type {number} */ r, /** @type {number} */ y) => {
     const p = [SAND_POOL.x + Math.cos(a) * r, y, SAND_POOL.z + Math.sin(a) * r];
     const band = 0.5 + 0.5 * Math.sin(y * 9 + 1.3 * b.hash01(Math.round(a / (3 * DEG)), 2, 2415));
     let c;
@@ -451,14 +458,14 @@ function bankGeometry() {
     return { p, c: scale3(c, tone) };
   };
   const STEPS = 30;
-  const rows = [];
+  const rows = /** @type {{ p: number[], c: number[] }[][]} */ ([]);
   for (let i = 0; i <= STEPS; i++) {
     const a = BANK.from + ((BANK.to - BANK.from) * i) / STEPS;
     rows.push(section(a).map(([r, y], k) => at(a, k, r, y)));
   }
   const cols = new Map();
-  const colour = (v) => cols.get(v);
-  const put = (v) => { const key = v.p; cols.set(key, v.c); return key; };
+  const colour = (/** @type {number[]} */ v) => cols.get(v);
+  const put = (/** @type {{ p: number[], c: number[] }} */ v) => { const key = v.p; cols.set(key, v.c); return key; };
   for (let i = 0; i < STEPS; i++) {
     const A = rows[i], B = rows[i + 1];
     for (let k = 0; k < A.length - 1; k++) {
@@ -468,7 +475,7 @@ function bankGeometry() {
     }
   }
   // the two ends, closed with a fan from the crest
-  for (const [row, flip] of [[rows[0], false], [rows[STEPS], true]]) {
+  for (const [row, flip] of /** @type {[typeof rows[0], boolean][]} */ ([[rows[0], false], [rows[STEPS], true]])) {
     const hub = put(row[4]);
     for (let k = 0; k < row.length; k++) {
       const k2 = (k + 1) % row.length;
@@ -478,10 +485,10 @@ function bankGeometry() {
     }
   }
   const parts = [tris.geometry()];
-  const add = (g, color) => parts.push(colorParts(g, color));
+  const add = (/** @type {THREE.BufferGeometry} */ g, /** @type {Parameters<typeof colorParts>[1]} */ color) => parts.push(colorParts(g, color));
 
   // the martins' nest holes: dark ovals near the top of the face where it is high
-  const holes = [];
+  const holes = /** @type {{ a: number, y: number }[]} */ ([]);
   for (let k = 0; k < 16; k++) {
     const a = (52 + 76 * b.hash01(k, 1, 2457)) * DEG;
     const h = bankHeight(a);
@@ -503,7 +510,7 @@ function bankGeometry() {
     g.scale(1.2, 0.6, 1);
     const r = BANK.face - 0.25 - 0.3 * b.hash01(k, 6, 2527);
     g.translate(SAND_POOL.x + Math.cos(a) * r, 0.06, SAND_POOL.z + Math.sin(a) * r);
-    add(g, (x, y, z) => scale3(SAND, 0.88 + 0.2 * b.hash01(Math.round(x * 7), Math.round(z * 7), 2541)));
+    add(g, (/** @type {number} */ x, /** @type {number} */ y, /** @type {number} */ z) => scale3(SAND, 0.88 + 0.2 * b.hash01(Math.round(x * 7), Math.round(z * 7), 2541)));
   }
   // tufts of grass along the crest: five blades each, as a tussock's
   const blades = new Tris();
@@ -527,13 +534,13 @@ function bankGeometry() {
   // the warm sandy hollow to nap in
   const bed = new THREE.CylinderGeometry(0.6, 0.72, 0.05, 9);
   bed.translate(NAP.x, 0.02, NAP.z);
-  add(bed, (x, y, z) => scale3(SAND_PALE, 0.95 + 0.1 * b.hash01(Math.round(x * 6), Math.round(z * 6), 2583)));
+  add(bed, (/** @type {number} */ x, /** @type {number} */ y, /** @type {number} */ z) => scale3(SAND_PALE, 0.95 + 0.1 * b.hash01(Math.round(x * 6), Math.round(z * 6), 2583)));
   // the flat stone to drink from, at the pool's north rim
   const slab = new THREE.DodecahedronGeometry(0.5, 0);
   slab.scale(1.1, 0.16, 0.8);
   slab.rotateY(-0.5);
   slab.translate(DRINK.x, 0.03, DRINK.z);
-  add(slab, (x, y, z) => scale3(STONE, 0.85 + 0.25 * b.hash01(Math.round(x * 5), Math.round(z * 5), 2597)));
+  add(slab, (/** @type {number} */ x, /** @type {number} */ y, /** @type {number} */ z) => scale3(STONE, 0.85 + 0.25 * b.hash01(Math.round(x * 5), Math.round(z * 5), 2597)));
   const geo = mergeGeometries(parts, false);
   for (const p of parts) p.dispose();
   return geo;
@@ -544,13 +551,13 @@ function bankGeometry() {
 const PEAT_DARK = lin(0x655a3a);
 const PEAT_LIGHT = lin(0x7a7448);
 const PEAT_EDGE = lin(0x8a8a56);
-const peat = (x, y, z) => {
+const peat = (/** @type {number} */ x, /** @type {number} */ y, /** @type {number} */ z) => {
   const c = lerp3(PEAT_DARK, PEAT_LIGHT, b.hash01(Math.round(x * 1.5), Math.round(z * 1.5), 2611));
   return lerp3(c, PEAT_EDGE, smoothstep(0.5, 1.3, waterDist(x, z)));
 };
-const shoreSand = (x, y, z) => lerp3(lin(0xb39a68), SAND_PALE, 0.35 * b.hash01(Math.round(x * 1.7), Math.round(z * 1.7), 2625));
+const shoreSand = (/** @type {number} */ x, /** @type {number} */ y, /** @type {number} */ z) => lerp3(lin(0xb39a68), SAND_PALE, 0.35 * b.hash01(Math.round(x * 1.7), Math.round(z * 1.7), 2625));
 function southPaintParts() {
-  const arc = (r, from, to, step) => {
+  const arc = (/** @type {number} */ r, /** @type {number} */ from, /** @type {number} */ to, /** @type {number} */ step) => {
     const pts = [];
     const n = Math.max(2, Math.round(((to - from) * r) / step));
     for (let i = 0; i <= n; i++) {
@@ -576,9 +583,9 @@ function southPaintParts() {
 // in the 2.5 m vertex halfway along its seam edge too, so the seam is made of
 // the neighbour's own vertices and nothing can open in it. The plane lies
 // rotated flat, its rows running from world minZ (row 0) to maxZ.
-export function coarseGround(geo, seams) {
+export function coarseGround(/** @type {THREE.PlaneGeometry} */ geo, /** @type {{ minX?: boolean, maxX?: boolean, minZ?: boolean, maxZ?: boolean }} */ seams) {
   const { widthSegments: sx, heightSegments: sy } = geo.parameters;
-  const at = (ix, iy) => iy * (sx + 1) + ix;
+  const at = (/** @type {number} */ ix, /** @type {number} */ iy) => iy * (sx + 1) + ix;
   const index = [];
   for (let iy = 0; iy < sy; iy += 2) {
     for (let ix = 0; ix < sx; ix += 2) {
@@ -605,9 +612,9 @@ export function coarseGround(geo, seams) {
  * Each top-level object is tagged userData.strip = 'south'. Returns
  * { waterFx } for the pool.
  */
-export function addSouthStrip(scene, { groundMesh, water = /** @type {any} */ ({}), waters, waterColor }) {
+export function addSouthStrip(/** @type {THREE.Scene} */ scene, /** @type {{ groundMesh: THREE.Mesh<THREE.PlaneGeometry>, water?: { quality?: string, reducedMotion?: boolean }, waters: readonly import('../types/water.js').WaterShape[], waterColor: number }} */ { groundMesh, water = /** @type {any} */ ({}), waters, waterColor }) {
   return withLocalUuids('river-south-strip', () => {
-    const tag = (o) => { o.userData.strip = SOUTH.id; return o; };
+    const tag = (/** @type {THREE.Object3D} */ o) => { o.userData.strip = SOUTH.id; return o; };
     // more of the same ground, tinted as the core's is
     const patch = b.groundPatch(groundMesh, SOUTH_GROUND, { surface: 'grass' });
     patch.updateMatrix();

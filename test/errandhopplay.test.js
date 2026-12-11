@@ -16,6 +16,8 @@ import { placeBudget } from '../src/placephysics.js';
 import { isWadeableAt } from '../src/player.js';
 import { BASE_ABILITIES } from '../src/traversal.js';
 import { FLAT_GROUND } from '../src/ground.js';
+import { grid } from './helpers/grid.js';
+import { describeRows } from './helpers/table.js';
 
 const JUMP_SKILLS = ['spring-paws', 'sure-claws', 'fence-runner'];
 const SKILL_SETS = Array.from({ length: 1 << JUMP_SKILLS.length }, (_, n) => JUMP_SKILLS.filter((_s, i) => n & (1 << i)));
@@ -115,7 +117,7 @@ it('there is a hop course in every one of the 22 places', () => {
   expect(JOB_PLACES.filter((p) => !ERRAND_SPOTS[p].hop)).toEqual([]);
 });
 
-describe.each(JOB_PLACES)('the hop course of %s, played on a walk', (place) => {
+describeRows('every hop course, played on a walk', JOB_PLACES, ({ it, beforeAll, afterAll }, place) => {
   let h, session, cells;
   beforeAll(async () => {
     globalThis.document = jobPage();
@@ -130,7 +132,11 @@ describe.each(JOB_PLACES)('the hop course of %s, played on a walk', (place) => {
   }, 240_000);
   afterAll(() => h?.w.endWalk());
 
-  it.each(SKILL_SETS.map((s) => [s.join(' + ') || 'no jump skill', s]))('can be finished with %s', (_name, skills) => {
-    expect(play(place, session, cells, skills)).toBe(ERRAND_SPOTS[place].hop.course.length);
-  }, 120_000);
+  // PRs: none, each skill alone and all three, plus one seeded pair (more skills only ever make a course easier); WW_TEST_GRID=full runs all eight.
+  const SKILL_ROWS = SKILL_SETS.map((s) => [s.join(' + ') || 'no jump skill', s]);
+  for (const [name, skills] of grid(SKILL_ROWS, { keep: SKILL_ROWS.filter(([, s]) => s.length <= 1 || s.length === JUMP_SKILLS.length), sample: 1, seed: 'errandhopplay' })) {
+    it(`can be finished with ${name}`, () => {
+      expect(play(place, session, cells, skills)).toBe(ERRAND_SPOTS[place].hop.course.length);
+    }, 120_000);
+  }
 });

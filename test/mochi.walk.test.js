@@ -7,7 +7,7 @@ import { loadPlaceStory, setMochiForced } from '../src/placestory/hook.js';
 import { storyRecord } from '../src/placestory/change.js';
 import { createInteractions } from '../src/game/interactions.js';
 import { coop } from '../src/coopseam.js';
-import { FLAG_UP, STEP_GREETED, STEP_UP } from '../src/placestory/mochi/index.js';
+import { FLAG_UP, STEP_GREETED, STEP_UP, joinMochi } from '../src/placestory/mochi/index.js';
 import * as L from '../src/placestory/mochi/lesson.js';
 
 const DT = 1 / 30;
@@ -116,6 +116,43 @@ describe('Mochi on a real walk', () => {
     expect(seen.has('home')).toBe(true);
     expect(session.story.mochi.mode).toBe('gate');
     expect(Math.hypot(kit.position.x - gate.x, kit.position.z - gate.z)).toBeLessThan(0.6);
+    h.w.endWalk();
+  }, 120_000);
+
+  it('every hook the walk calls on the story is there (the walk’s frame calls afterCamera with no guard)', async () => {
+    setMochiForced(true);
+    for (const place of ['neighborhood', 'park']) {
+      const { h, session } = await at(place);
+      for (const hook of ['update', 'offer', 'afterCamera', 'settled', 'interact', 'meow', 'jump', 'busy', 'noClimb', 'softPaws', 'paw', 'dispose']) expect(typeof session.story[hook], `${place} ${hook}`).toBe('function');
+      session.story.afterCamera(DT);
+      h.w.endWalk();
+    }
+    // with no story of the place’s own, and with one: its hooks are passed on
+    const walk = { progression: walkHarness().progression };
+    const o = { place: 'park', note: (w, err) => { throw err; }, walk };
+    expect(() => joinMochi({}, null, o).afterCamera(DT)).not.toThrow();
+    const heard = [];
+    const joined = joinMochi({}, { afterCamera: (dt) => heard.push(dt), paused: () => heard.push('paused') }, o);
+    joined.afterCamera(DT); joined.paused();
+    expect(heard).toEqual([DT, 'paused']);
+  }, 120_000);
+
+  it('while she follows, no nuzzle is offered, by her own line or the walk’s', async () => {
+    setMochiForced(true);
+    const { h, session } = await at('park');
+    const gate = gateOf(session);
+    session.cat.position.set(gate.x - 1, 0, gate.z);
+    frame(session, 0);
+    const prompts = [];
+    const api = interactionsFor(h, session, prompts);
+    api.updateInteractions(session);
+    api.handleInteract(session);
+    frames(session, 2);
+    expect(session.story.mochi.mode).toBe('follow');
+    const kit = session.kittenEnc.group;
+    session.cat.position.set(kit.position.x - 0.8, 0, kit.position.z);
+    api.updateInteractions(session);
+    expect(prompts.at(-1)).not.toBe('E — nuzzle Mochi');
     h.w.endWalk();
   }, 120_000);
 

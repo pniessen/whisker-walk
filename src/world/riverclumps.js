@@ -1,6 +1,10 @@
 import * as THREE from 'three';
+/** @typedef {import('./dressing.js').Tris} Tris */
 import { hash01 } from './builder.js';
 import { colorParts, lin, scale3, unit, r2 } from './dressing.js';
+/** @typedef {import('../types/render.js').Bounds & { id?: string }} ClumpWater */
+/** @typedef {{ x: number, z: number, r: number }} Pad */
+/** @typedef {{ of(id: string): number }['of']} WaterYOf (method form, so a caller keyed by its own ids fits) */
 
 // The bank clumps (docs/beauty-backlog.md RIV-2): at six places a cat walks
 // past, a stand of fresh reeds in the margin and, further out, a raft of broad
@@ -30,20 +34,22 @@ const SITES = Object.freeze([
 
 // A point `depth` metres into the water from the site's bank, `side` metres
 // along the bank from the site.
+/** @param {ClumpWater} w @param {(typeof SITES)[number]} site @param {number} depth @param {number} side */
 function place(w, site, depth, side) {
   const inward = site.edge.startsWith('min') ? 1 : -1;
-  const across = w[site.edge] + inward * depth;
+  const across = w[/** @type {keyof import('../types/render.js').Bounds} */ (site.edge)] + inward * depth;
   return site.edge.endsWith('Z') ? [site.at + side, across] : [across, site.at + side];
 }
 
 // The clumps as data. `tussocks` and `pads` are what is already there: a reed
 // blade keeps off a tussock, a new pad off an old one.
+/** @param {readonly { id?: string }[]} waters @param {readonly import('../types/render.js').XZ[]} tussocks @param {readonly Pad[]} pads */
 export function riverClumps(waters, tussocks, pads) {
   return SITES.map((site, i) => {
-    const w = waters.find((q) => q.id === site.id);
+    const w = /** @type {ClumpWater} */ (waters.find((q) => q.id === site.id));
     const reeds = [];
     for (let k = 0; k < 7; k++) {
-      const h = (s) => hash01(i, k, s);
+      const h = (/** @type {number} */ s) => hash01(i, k, s);
       const [x, z] = place(w, site, 0.15 + 0.3 * h(1500), (k - 3) * 0.2 + (h(1501) - 0.5) * 0.1);
       if (tussocks.some((t) => Math.hypot(t.x - x, t.z - z) < 0.65)) continue;
       // tallest in the middle of the stand
@@ -52,7 +58,7 @@ export function riverClumps(waters, tussocks, pads) {
     }
     const lilies = [];
     for (let k = 0; k < 3; k++) {
-      const h = (s) => hash01(i, k, s);
+      const h = (/** @type {number} */ s) => hash01(i, k, s);
       const r = r2(0.32 + 0.1 * h(1503));
       const [x, z] = place(w, site, LILY_DEPTH + r + [0, 0.28, 0][k], (k - 1) * 0.72 + (h(1504) - 0.5) * 0.12);
       if (pads.some((p) => Math.hypot(p.x - x, p.z - z) < p.r + r)) continue;
@@ -71,6 +77,7 @@ const HEART = lin(0xf6cc3a);
 const UP = [0, 1, 0];
 
 // A blade: a leaning ribbon, wide at the root, then its point (3 triangles).
+/** @param {Tris} tris @param {{ x: number, z: number, h: number }} p @param {number} k */
 function blade(tris, p, k) {
   const a = hash01(p.x, p.z, 1510) * Math.PI * 2;
   const dx = Math.cos(a), dz = Math.sin(a);
@@ -78,8 +85,9 @@ function blade(tris, p, k) {
   const lean = 0.05 + 0.12 * hash01(p.z, p.x, 1511);
   const mid = REED_TIP.map((c, i) => (c + REED_ROOT[i]) / 2);
   const n = unit(dx * 0.4, 1, dz * 0.4);
+  /** @type {(along: number, side: number, y: number, col: number[]) => void} */
   const v = (along, side, y, col) => tris.v(p.x + dx * along - dz * side, y, p.z + dz * along + dx * side, n, col);
-  const base = [[0, -w, 0, REED_ROOT], [0, w, 0, REED_ROOT], [lean * 0.35, w * 0.6, p.h * 0.6, mid], [lean * 0.35, -w * 0.6, p.h * 0.6, mid]];
+  const base = /** @type {[number, number, number, number[]][]} */ ([[0, -w, 0, REED_ROOT], [0, w, 0, REED_ROOT], [lean * 0.35, w * 0.6, p.h * 0.6, mid], [lean * 0.35, -w * 0.6, p.h * 0.6, mid]]);
   for (const j of [0, 1, 2, 0, 2, 3]) v(...base[j]);
   v(lean * 0.35, -w * 0.6, p.h * 0.6, mid);
   v(lean * 0.35, w * 0.6, p.h * 0.6, mid);
@@ -98,10 +106,11 @@ function blade(tris, p, k) {
 
 // An open lily seen from the bank: six pointed petals lifting from the middle
 // and a yellow heart (7 triangles).
+/** @param {Tris} tris @param {Pad} l @param {number} y @param {number[]} color */
 function lily(tris, l, y, color) {
   const turn = hash01(l.x, l.z, 1520) * Math.PI;
-  const at = (a, r, lift) => [l.x + Math.cos(a) * r, y + lift, l.z + Math.sin(a) * r];
-  const tri = (pts, col) => { for (const [x, py, z] of pts) tris.v(x, py, z, UP, col); };
+  const at = (/** @type {number} */ a, /** @type {number} */ r, /** @type {number} */ lift) => [l.x + Math.cos(a) * r, y + lift, l.z + Math.sin(a) * r];
+  const tri = (/** @type {number[][]} */ pts, /** @type {number[]} */ col) => { for (const [x, py, z] of pts) tris.v(x, py, z, UP, col); };
   for (let i = 0; i < 6; i++) {
     const a = turn + (i / 6) * Math.PI * 2;
     tri([at(a - 0.55, 0.09, 0.025), at(a, 0.27, 0.11 + (i % 2) * 0.03), at(a + 0.55, 0.09, 0.025)], scale3(color, i % 2 ? 1 : 0.9));
@@ -111,8 +120,9 @@ function lily(tris, l, y, color) {
 }
 
 // Reeds and flowers go into `tris`; the pads come back as parts to merge.
+/** @param {Tris} tris @param {ReturnType<typeof riverClumps>} clumps @param {WaterYOf} waterY */
 export function riverClumpParts(tris, clumps, waterY) {
-  const parts = [];
+  const parts = /** @type {THREE.BufferGeometry[]} */ ([]);
   clumps.forEach((c, i) => {
     c.reeds.forEach((p, k) => blade(tris, p, k));
     const y = waterY(c.y) + 0.03;
@@ -130,6 +140,7 @@ export function riverClumpParts(tris, clumps, waterY) {
 // Drops the triangles of a non-indexed part that `hidden` says nobody can see
 // (given each corner's [x, y, z]). The clumps are paid for this way: the
 // osiers' buried undersides and the under faces of the stepping stones' moss.
+/** @param {THREE.BufferGeometry} part @param {(tri: number[][]) => boolean} hidden */
 export function dropHidden(part, hidden) {
   const pos = part.attributes.position;
   const keep = [];
@@ -148,6 +159,6 @@ export function dropHidden(part, hidden) {
   return out;
 }
 
-export const buried = (tri) => tri.every((p) => p[1] <= 0);
+export const buried = (/** @type {number[][]} */ tri) => tri.every((p) => p[1] <= 0);
 // Faces turned down (counter-clockwise winding, as three builds them).
-export const facesDown = ([a, b, c]) => (b[2] - a[2]) * (c[0] - a[0]) - (b[0] - a[0]) * (c[2] - a[2]) < 0;
+export const facesDown = (/** @type {number[][]} */ [a, b, c]) => (b[2] - a[2]) * (c[0] - a[0]) - (b[0] - a[0]) * (c[2] - a[2]) < 0;

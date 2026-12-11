@@ -1,5 +1,14 @@
 import * as THREE from 'three';
 
+/** @typedef {number[]} Vec3 */
+/** @typedef {Vec3 | { bottom?: Vec3, top?: Vec3 }} Paint */
+/** @typedef {{ skip?: string[], uvScale?: number[], top?: Vec3, uvFixed?: number[] | null }} BoxOpts */
+/** @typedef {ReturnType<typeof pieceBuffer>} Pb */
+/** @typedef {ReturnType<typeof lookFor>} Look */
+/** @typedef {{ n: number[], r: number[], u: number[] }} FaceDef */
+/** @typedef {THREE.Mesh<THREE.BufferGeometry, THREE.MeshStandardMaterial>} Piece */
+/** @typedef {THREE.BufferGeometry & { parameters: { width: number, height: number, depth: number } }} Boxed */
+
 // =============================================================================
 // polish-docks2: warehouses with character.
 // =============================================================================
@@ -31,13 +40,17 @@ import * as THREE from 'three';
 
 // builder.js's private hash01, copied (as docksdressing.js does): a pure
 // function of its arguments.
+/** @param {number} x @param {number} z @param {number} salt */
 export function hash01(x, z, salt) {
   const h = Math.sin(x * 12.9898 + z * 78.233 + salt * 37.719) * 43758.5453;
   return h - Math.floor(h);
 }
 
+/** @param {number} hex @returns {Vec3} */
 const lin = (hex) => { const c = new THREE.Color(hex); return [c.r, c.g, c.b]; };
+/** @param {Vec3} rgb @param {number} k @returns {Vec3} */
 const scale = (rgb, k) => [rgb[0] * k, rgb[1] * k, rgb[2] * k];
+/** @param {number} k @returns {Vec3} */
 const grey = (k) => [k, k, k];
 
 // Painted window-frame colours, per building: cream, dark green, oxblood,
@@ -50,6 +63,7 @@ const DOOR_HEX = [0x53433a, 0x2f4a5a, 0x5a3a2e, 0x3e4a36];
 // A face: its outward normal, the "right" direction seen from outside, and
 // "up", with right x up = normal so (bl, br, tr) is counter-clockwise from
 // outside.
+/** @type {Record<string, FaceDef>} */
 const FACES = {
   '+x': { n: [1, 0, 0], r: [0, 0, -1], u: [0, 1, 0] },
   '-x': { n: [-1, 0, 0], r: [0, 0, 1], u: [0, 1, 0] },
@@ -58,6 +72,7 @@ const FACES = {
   '+z': { n: [0, 0, 1], r: [1, 0, 0], u: [0, 1, 0] },
   '-z': { n: [0, 0, -1], r: [-1, 0, 0], u: [0, 1, 0] },
 };
+/** @param {number[]} a @param {number[]} b */
 const dot = (a, b) => a[0] * b[0] + a[1] * b[1] + a[2] * b[2];
 
 /**
@@ -71,17 +86,18 @@ const dot = (a, b) => a[0] * b[0] + a[1] * b[1] + a[2] * b[2];
  * on every face of the building.
  */
 export function pieceBuffer() {
-  const pos = [];
-  const nrm = [];
-  const uv = [];
-  const col = [];
-  const idx = [];
+  /** @type {number[]} */ const pos = [];
+  /** @type {number[]} */ const nrm = [];
+  /** @type {number[]} */ const uv = [];
+  /** @type {number[]} */ const col = [];
+  /** @type {number[]} */ const idx = [];
 
   // Four corners in (bl, br, tr, tl) order, one colour per corner.
   // `uvFixed` [u, v] pins every corner to one texel (the hoist's timber on
   // the shingle-mapped deck reads as flat colour that way).
+  /** @param {number[][]} corners @param {number[]} n @param {Vec3[] | Vec3} colors @param {number[]} [uvScale] @param {FaceDef | null} [face] @param {number[] | null} [uvFixed] */
   function quad(corners, n, colors, uvScale = [1, 1], face = null, uvFixed = null) {
-    const f = /** @type {{ n: number[], r: number[], u: number[] }} */ (face ?? Object.values(FACES).find((q) => dot(q.n, n) > 0.999));
+    const f = /** @type {FaceDef} */ (face ?? Object.values(FACES).find((q) => dot(q.n, n) > 0.999));
     const base = pos.length / 3;
     for (let i = 0; i < corners.length; i++) {
       const p = corners[i];
@@ -89,7 +105,7 @@ export function pieceBuffer() {
       nrm.push(n[0], n[1], n[2]);
       if (uvFixed) uv.push(uvFixed[0], uvFixed[1]);
       else uv.push(dot(p, f.r) * uvScale[0], dot(p, f.u) * uvScale[1]);
-      const c = Array.isArray(colors[i]) ? colors[i] : colors;
+      const c = /** @type {Vec3} */ (Array.isArray(colors[i]) ? colors[i] : colors);
       col.push(c[0], c[1], c[2]);
     }
     idx.push(base, base + 1, base + 2);
@@ -99,6 +115,7 @@ export function pieceBuffer() {
   // A flat polygon (3 or 4 corners) at any slope. The normal comes from the
   // corners' winding and is flipped (with the winding) to face `out`. `face`
   // names the planar projection its UVs take.
+  /** @param {number[][]} corners @param {number[]} out @param {Vec3} rgb @param {number[]} uvScale @param {string} face */
   function poly(corners, out, rgb, uvScale, face) {
     const a = corners[0], b = corners[1], c = corners[2];
     const e1 = [b[0] - a[0], b[1] - a[1], b[2] - a[2]], e2 = [c[0] - a[0], c[1] - a[1], c[2] - a[2]];
@@ -111,13 +128,15 @@ export function pieceBuffer() {
 
   // A face of an axis-aligned box. `rgb` is one colour or {bottom, top} (a
   // vertical gradient on the side faces).
+  /** @param {string} key @param {number[]} c @param {number[]} half @param {Paint} rgb @param {number[] | undefined} uvScale @param {number[] | null | undefined} uvFixed */
   function face(key, c, half, rgb, uvScale, uvFixed) {
     const f = FACES[key];
     const hr = Math.abs(dot(half, f.r));
     const hu = Math.abs(dot(half, f.u));
     const hn = Math.abs(dot(half, f.n));
+    /** @param {number} sr @param {number} su */
     const at = (sr, su) => [0, 1, 2].map((k) => c[k] + f.n[k] * hn + f.r[k] * hr * sr + f.u[k] * hu * su);
-    const lo = rgb.bottom ?? rgb, hi = rgb.top ?? rgb;
+    const lo = /** @type {Vec3} */ (/** @type {{ bottom?: Vec3, top?: Vec3 }} */ (rgb).bottom ?? rgb), hi = /** @type {Vec3} */ (/** @type {{ bottom?: Vec3, top?: Vec3 }} */ (rgb).top ?? rgb);
     const colors = f.u[1] !== 0 ? [lo, lo, hi, hi] : [lo, lo, lo, lo];
     quad([at(-1, -1), at(1, -1), at(1, 1), at(-1, 1)], f.n, colors, uvScale, f, uvFixed);
   }
@@ -128,7 +147,8 @@ export function pieceBuffer() {
    * wall, a bottom on the ground, ends that butt into a neighbour. `top`
    * overrides the +y face's colour.
    */
-  function box(cx, cy, cz, sx, sy, sz, rgb, { skip = [], uvScale, top, uvFixed } = /** @type {any} */ ({})) {
+  /** @param {number} cx @param {number} cy @param {number} cz @param {number} sx @param {number} sy @param {number} sz @param {Paint} rgb @param {BoxOpts} [opts] */
+  function box(cx, cy, cz, sx, sy, sz, rgb, { skip = [], uvScale, top, uvFixed } = {}) {
     const c = [cx, cy, cz];
     const half = [sx / 2, sy / 2, sz / 2];
     for (const key of Object.keys(FACES)) {
@@ -165,9 +185,11 @@ export function pieceBuffer() {
  *        gap that is not (null if none is — then there is no bay).
  *   drift: four per-face wall multipliers (+z, -z, +x, -x) near 1.
  */
+/** @param {number} x @param {number} z @param {number} w @param {number} d @param {number} h @param {Array<{ x: number, z: number }>} [clear] */
 export function lookFor(x, z, w, d, h, clear = []) {
   const near = clear.some((p) => Math.max(Math.abs(p.x - x) - w / 2, Math.abs(p.z - z) - d / 2, 0) <= 1.5);
   const roofline = near ? 'flat' : hash01(x, z, 1) < 0.5 ? 'stepped' : 'sawtooth';
+  /** @param {number[]} arr @param {number} salt */
   const pick = (arr, salt) => arr[Math.min(arr.length - 1, Math.floor(hash01(x, z, salt) * arr.length))];
   const cols = Math.max(2, Math.floor(w / 2.6));
   const bay = Math.min(cols - 2, Math.floor(hash01(x, z, 4) * (cols - 1)));
@@ -205,7 +227,9 @@ const DOOR = { half: 0.8, top: 2.2 };
 const LINTEL = { half: 1.0, y0: 2.22, y1: 2.38 };
 
 // The wall's horizontal bands, bottom to top: [y0, y1, bottom k, top k].
+/** @param {number} h @param {number[]} rows */
 function wallBands(h, rows) {
+  /** @type {number[][]} */
   const out = [[PLINTH_H, PLINTH_H + 0.35, 0.8, 1]];
   let y = PLINTH_H + 0.35;
   for (const wy of rows) {
@@ -218,6 +242,7 @@ function wallBands(h, rows) {
   return out;
 }
 
+/** @param {number} w @param {number} d @param {number} h @param {number[]} rows @param {Look} look @param {Vec3} coping */
 function bakeBody(w, d, h, rows, look, coping) {
   const pb = pieceBuffer();
   const uvScale = [1 / w, 1 / h];
@@ -225,6 +250,7 @@ function bakeBody(w, d, h, rows, look, coping) {
   // The four walls in crisp horizontal bands (separate vertices per band). No
   // top or bottom: the deck covers the one, the ground the other, and the
   // plinth ring covers the wall below PLINTH_H.
+  /** @type {Array<[string, number[], number, number]>} */
   const walls = [
     ['+z', [0, 0, d / 2], w, dz1], ['-z', [0, 0, -d / 2], w, dz0],
     ['+x', [w / 2, 0, 0], d, dx1], ['-x', [-w / 2, 0, 0], d, dx0],
@@ -232,6 +258,7 @@ function bakeBody(w, d, h, rows, look, coping) {
   for (const [key, c, span, k] of walls) {
     const f = FACES[key];
     for (const [y0, y1, k0, k1] of wallBands(h, rows)) {
+      /** @param {number} s @param {number} y */
       const at = (s, y) => [0, 1, 2].map((i) => c[i] + f.r[i] * span / 2 * s + (i === 1 ? y : 0));
       pb.quad([at(-1, y0), at(1, y0), at(1, y1), at(-1, y1)], f.n,
         [grey(k * k0), grey(k * k0), grey(k * k1), grey(k * k1)], uvScale, f);
@@ -295,7 +322,7 @@ function bakeBody(w, d, h, rows, look, coping) {
   // Authored from the ground up; the body mesh sits at y = h / 2.
   geo.translate(0, -h / 2, 0);
   // viewclear2 reads the footprint off children[0].geometry.parameters.
-  /** @type {any} */ (geo).parameters = { width: w, height: h, depth: d };
+  /** @type {Boxed} */ (geo).parameters = { width: w, height: h, depth: d };
   return geo;
 }
 
@@ -304,6 +331,7 @@ function bakeBody(w, d, h, rows, look, coping) {
 // capped with a stone coping strip. Flush with the lip line (the lips are 0.16
 // thick, their outer face on the wall plane) and standing on the lip.
 // `coping` is a MULTIPLIER of the body's material colour (body convention).
+/** @param {Pb} pb @param {number} w @param {number} d @param {number} h @param {number[]} uvScale @param {Vec3} coping */
 function steppedParapets(pb, w, d, h, uvScale, coping) {
   const T = 0.16, top = h + 0.3;
   const steps = [[0.5 * w, top, top + 0.45], [0.25 * w, top + 0.53, top + 0.9]];
@@ -322,10 +350,12 @@ function steppedParapets(pb, w, d, h, uvScale, coping) {
 // frame. `axis` is the face's normal axis ('x' or 'z'), `s` its sign, `wall`
 // the wall plane's coordinate, `a` the pane centre along the face, `y` its
 // centre height.
-function trimPane(pb, axis, s, wall, a, y, look, sillAvoid = /** @type {number[] | null} */ (null)) {
+/** @param {Pb} pb @param {string} axis @param {number} s @param {number} wall @param {number} a @param {number} y @param {Look} look @param {number[] | null} [sillAvoid] */
+function trimPane(pb, axis, s, wall, a, y, look, sillAvoid = null) {
   const W = 0.8, H = 0.7, F = 0.07;
   // place(along, up, out, sAlong, sUp, sOut, rgb, skipLocal): local face
   // names are 'back' (into the wall), 'front', 'l', 'r', 'top', 'bottom'.
+  /** @param {number} al @param {number} up @param {number} out @param {number} sa @param {number} su @param {number} so @param {Paint} rgb @param {string[]} [skipLocal] @param {BoxOpts} [opts] */
   const place = (al, up, out, sa, su, so, rgb, skipLocal = [], opts = {}) => {
     const skip = skipLocal.map((k) => {
       if (k === 'back') return axis === 'z' ? (s > 0 ? '-z' : '+z') : (s > 0 ? '-x' : '+x');
@@ -366,6 +396,7 @@ function trimPane(pb, axis, s, wall, a, y, look, sillAvoid = /** @type {number[]
   place(0, H / 2 + F + hh / 2, ho / 2, W + 2 * F + 0.06, hh, ho, scale(stone, 0.92), ['back'], { top: stone });
 }
 
+/** @param {Piece} lintel @param {Piece[]} panes @param {number} w @param {number} d @param {number} h @param {Look} look */
 function bakeLintel(lintel, panes, w, d, h, look) {
   const pb = pieceBuffer();
   // The shipped lintel piece, at its own origin.
@@ -374,7 +405,7 @@ function bakeLintel(lintel, panes, w, d, h, look) {
   const lp = lintel.position;
   const trim = pieceBuffer();
   for (const p of panes) {
-    const gable = p.geometry.parameters.width < p.geometry.parameters.depth;
+    const gable = /** @type {Boxed} */ (p.geometry).parameters.width < /** @type {Boxed} */ (p.geometry).parameters.depth;
     if (gable) {
       const s = Math.sign(p.position.x);
       trimPane(trim, 'x', s, s * w / 2, p.position.z, p.position.y, look);
@@ -404,6 +435,7 @@ function bakeLintel(lintel, panes, w, d, h, look) {
 // the upper sill into the lintel mesh (flat; ABSOLUTE).
 const BAY = { w: 1.3, h: 2.0, up: { w: 1.2, y0: 2.3, y1: 3.55 }, jamb: 0.12, stoneOut: 0.14, doorOut: 0.1 };
 
+/** @param {Pb} pb @param {number} bx @param {number} wall @param {number} dw @param {number} y0 @param {number} y1 @param {number[]} battens @param {Vec3} rgb */
 function plankDoor(pb, bx, wall, dw, y0, y1, battens, rgb) {
   const uvScale = [1 / 1.6, 1 / 2.2];
   const zo = wall - BAY.doorOut / 2;
@@ -417,6 +449,7 @@ function plankDoor(pb, bx, wall, dw, y0, y1, battens, rgb) {
     { skip: ['+z', '+y', '-y'], uvScale });
 }
 
+/** @param {number} w @param {number} d @param {number} h @param {number} bx @param {Look} look */
 function loadingDoors(w, d, h, bx, look) {
   const pb = pieceBuffer();
   const wall = -d / 2;
@@ -428,9 +461,11 @@ function loadingDoors(w, d, h, bx, look) {
   return pb;
 }
 
+/** @param {Pb} pb @param {number} w @param {number} d @param {number} h @param {number} bx @param {Look} look */
 function loadingStone(pb, w, d, h, bx, look) {
   const stone = look.stone, side = scale(stone, 0.9);
   const o = BAY.stoneOut, zc = -d / 2 - o / 2, J = BAY.jamb;
+  /** @param {number} dw @param {number} y0 @param {number} y1 @param {boolean} sill */
   const opening = (dw, y0, y1, sill) => {
     for (const s of [-1, 1]) {
       pb.box(bx + s * (dw / 2 + J / 2), (y0 + y1) / 2, zc, J, y1 - y0, o, side, { skip: ['+z', '-y'] });
@@ -449,6 +484,7 @@ function loadingStone(pb, w, d, h, bx, look) {
 // north face; the gable ends are closed. Group frame; the deck's top is
 // y = h + 0.12. MULTIPLIER colours (the deck keeps roofColor + shingle map):
 // shingle backs ×1, glazing ×0.35, gable ends ×0.8.
+/** @param {Pb} pb @param {number} w @param {number} d @param {number} h */
 function sawtooth(pb, w, d, h) {
   const n = d < 8.5 ? 3 : 4;
   const X = w / 2 - 0.2, z0 = -(d / 2 - 0.2), t = (d - 0.4) / n;
@@ -470,6 +506,7 @@ function sawtooth(pb, w, d, h) {
 // that the hook stays well above half the building's height (treefade takes
 // a box's xz only from meshes that reach below that, and the deck must never
 // be one of them).
+/** @param {Pb} pb @param {number} d @param {number} h @param {number} bx @param {(rgb: Vec3) => Vec3} tint @param {number[]} uvFixed */
 function hoist(pb, d, h, bx, tint, uvFixed) {
   const beamY = h - 0.35, out = 0.75;
   const wood = tint(lin(0x6a5038)), rope = tint(lin(0x3a3026)), iron = tint(lin(0x2c2b2e));
@@ -483,9 +520,10 @@ function hoist(pb, d, h, bx, tint, uvFixed) {
 
 // --- the parapet lips and downpipes ---------------------------------------------
 
+/** @param {Piece} lip @param {number} lw @param {number} ld @param {Vec3} roofRgb @param {Pb | null} extra */
 function bakeLip(lip, lw, ld, roofRgb, extra) {
   const pb = pieceBuffer();
-  pb.box(0, 0, 0, lw, lip.geometry.parameters.height, ld, roofRgb, { skip: ['-y'] });
+  pb.box(0, 0, 0, lw, /** @type {Boxed} */ (lip.geometry).parameters.height, ld, roofRgb, { skip: ['-y'] });
   if (!extra) return pb.toGeometry();
   const lp = lip.position;
   return mergeInto(pb, extra, [-lp.x, -lp.y, -lp.z]);
@@ -493,6 +531,7 @@ function bakeLip(lip, lw, ld, roofRgb, extra) {
 
 // Two downpipes with hopper heads, one on each long face near opposite
 // corners, inside the corner piers. Group frame.
+/** @param {number} w @param {number} d @param {number} h @param {Vec3} roofRgb */
 function downpipes(w, d, h, roofRgb) {
   const pb = pieceBuffer();
   const pipe = scale(roofRgb, 0.8);
@@ -511,10 +550,12 @@ function downpipes(w, d, h, roofRgb) {
 }
 
 // Appends `src`'s pieces into `dst`, offset by `t`, and returns dst's geometry.
+/** @param {Pb} dst @param {Pb} src @param {number[]} t */
 function mergeInto(dst, src, t) {
   const a = dst.toGeometry();
   const b = src.toGeometry();
   const n = a.attributes.position.count;
+  /** @param {string} name @param {number} size @param {number[]} [offset] */
   const join = (name, size, offset) => {
     const x = a.attributes[name].array, y = b.attributes[name].array;
     const out = new Float32Array(x.length + y.length);
@@ -527,7 +568,7 @@ function mergeInto(dst, src, t) {
   geo.setAttribute('normal', join('normal', 3));
   geo.setAttribute('uv', join('uv', 2));
   geo.setAttribute('color', join('color', 3));
-  const ia = Array.from(a.index.array), ib = Array.from(b.index.array, (i) => i + n);
+  const ia = Array.from(/** @type {THREE.BufferAttribute} */ (a.index).array), ib = Array.from(/** @type {THREE.BufferAttribute} */ (b.index).array, (i) => i + n);
   geo.setIndex(ia.concat(ib));
   geo.computeBoundingBox();
   geo.computeBoundingSphere();
@@ -537,6 +578,7 @@ function mergeInto(dst, src, t) {
 // A UV that lands mid-tab on the shingle tile (4 courses of 4 tabs, splits
 // every 1/8 across, a course shadow at the top of each quarter), whatever the
 // map's repeat: the hoist's pieces sample that one texel and read flat.
+/** @param {THREE.Texture | null | undefined} map */
 function tabUv(map) {
   const r = map?.repeat ?? { x: 1, y: 1 };
   return [0.44 / r.x, 0.4 / r.y];
@@ -549,16 +591,18 @@ function tabUv(map) {
  * warehouse()'s fixed order: body, deck, four lips, panes..., door, lintel.
  * The cached roundedBox geometries are only dereferenced, never touched.
  */
-export function bakeWarehouse(g, { x, z, w, d, h, roofColor, look: opts = /** @type {any} */ ({}) }) {
+/** @param {THREE.Group} g @param {{ x: number, z: number, w: number, d: number, h: number, roofColor: number, look?: { clear?: Array<{ x: number, z: number }> } }} o */
+export function bakeWarehouse(g, { x, z, w, d, h, roofColor, look: opts = {} }) {
   const look = lookFor(x, z, w, d, h, opts.clear ?? []);
-  const kids = g.children;
+  const kids = /** @type {Piece[]} */ (g.children);
   const body = kids[0], deck = kids[1], lips = kids.slice(2, 6);
   const lintel = kids[kids.length - 1], door = kids[kids.length - 2];
-  const panes = kids.filter((m) => m.userData.window);
+  const panes = /** @type {Piece[]} */ (kids.filter((m) => m.userData.window));
   const rows = h > 3.4 ? [1.1, 2.7] : [1.1];
   const roofRgb = lin(roofColor);
 
   const bc = body.material.color;
+  /** @param {Vec3} rgb @param {{ r: number, g: number, b: number }} c */
   const ratio = (rgb, c) => [rgb[0] / c.r, rgb[1] / c.g, rgb[2] / c.b];
   body.geometry = bakeBody(w, d, h, rows, look, ratio(look.stone, bc));
   body.material.vertexColors = true;
@@ -574,7 +618,7 @@ export function bakeWarehouse(g, { x, z, w, d, h, roofColor, look: opts = /** @t
     if (look.roofline === 'sawtooth') sawtooth(extra, w, d, h);
     if (bay) {
       const dc = deck.material.color;
-      hoist(extra, d, h, look.bayX, (rgb) => ratio(rgb, dc), tabUv(deck.material.map));
+      hoist(extra, d, h, /** @type {number} */ (look.bayX), (rgb) => ratio(rgb, dc), tabUv(deck.material.map));
     }
     deck.geometry = mergeInto(dp, extra, [0, -deck.position.y, 0]);
   } else {
@@ -598,7 +642,7 @@ export function bakeWarehouse(g, { x, z, w, d, h, roofColor, look: opts = /** @t
   db.box(0, 0, 0, 1.6, 2.2, 0.12, doorRgb, { skip: ['-z', '-y'], uvScale: [1 / 1.6, 1 / 2.2] });
   if (bay) {
     const dp2 = door.position;
-    door.geometry = mergeInto(db, loadingDoors(w, d, h, look.bayX, look), [-dp2.x, -dp2.y, -dp2.z]);
+    door.geometry = mergeInto(db, loadingDoors(w, d, h, /** @type {number} */ (look.bayX), look), [-dp2.x, -dp2.y, -dp2.z]);
   } else {
     door.geometry = db.toGeometry();
   }

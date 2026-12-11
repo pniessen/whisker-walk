@@ -1,5 +1,5 @@
 // The save's den record, `den: { owned: [ids], placed: { spot: id } }`: its sanitizer (lifted out of progression.js
-// unchanged in posture) and the merge's refund for the Upstairs. No new key: the Upstairs lives in this record
+// unchanged in posture) (the merge refunds a piece both devices bought: catmerge.js). No new key: the Upstairs lives in this record
 // (owner's decision 1a, 2026-12-07; docs/superpowers/specs/2026-12-07-bigger-den-design.md section 5).
 //
 // Cloud-loaded (or otherwise externally supplied): same untrusted threat model as every other field of sanitizeState.
@@ -8,7 +8,7 @@
 // a room, a room's piece only on its own room's spots, and nothing on a room's spot unless the room is owned. A piece
 // placed in a room the save does not own is dropped, the same way an unowned piece always was.
 import { DEN_ITEMS, DEN_SPOTS, canPlaceDen } from './den.js';
-import { PLAYROOM_SPOTS, ROOM_ITEMS, PLAYROOM_ITEMS } from './denrooms.js';
+import { PLAYROOM_SPOTS } from './denrooms.js';
 /** @typedef {import('./types/save.js').DenState} DenState */
 
 // Ceiling on den.owned's length. 12 den pieces + 16 of the Travelling Cart's (which still fitted under the old 32) +
@@ -38,18 +38,4 @@ export function sanitizeDen(v) {
   }
   return { owned, placed };
 }
-
-// The merge's refund (catmerge.js balance): paws merge as base plus both sides' changes and den.owned is a union, so a
-// room (or a room's piece) both devices bought since the base was paid twice and is owned once. It is given back once, at
-// its catalogue price, as the shop's own items are. Only the Upstairs' ids: the den's small pieces keep their old merge.
-const REFUNDED = Object.freeze({ ...ROOM_ITEMS, ...PLAYROOM_ITEMS });
-/** @param {unknown} b the base's den @param {{ owned: string[] }} l @param {{ owned: string[] }} c */
-export function denRefund(b, l, c) {
-  const bo = isPlainObject(b) ? /** @type {{ owned?: unknown }} */ (b).owned : null;
-  const had = new Set(Array.isArray(bo) ? bo : []);
-  let p = 0;
-  for (const id of Object.keys(REFUNDED)) {
-    if (!had.has(id) && l?.owned?.includes(id) && c?.owned?.includes(id)) p += REFUNDED[id].price;
-  }
-  return p;
-}
+// (The merge's refund for a den piece both devices bought, rooms included, is catmerge.js's PAID list.)

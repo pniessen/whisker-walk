@@ -1,6 +1,12 @@
 import { describe, it, expect, vi } from 'vitest';
 import { animateCat } from '../src/cat/animator.js';
 import { buildCat } from '../src/cat/model.js';
+import * as THREE from 'three';
+import { createHash } from 'node:crypto';
+import { readdirSync, readFileSync } from 'node:fs';
+import { readSource } from './helpers/readsrc.js';
+import { SALTS } from '../src/cat/salts.js';
+import { SCRATCH } from '../src/cat/sitscratch.js';
 import { IDLE, slotEvent, drift, idleClock, installIdleLife } from '../src/cat/idlelife.js';
 
 installIdleLife(); // the game does this at start-up (main.js)
@@ -39,6 +45,29 @@ describe('the idle timers', () => {
   it('drift stays in -1..1 and is continuous', () => {
     let prev = drift(3, 9, 2, 0);
     for (const t of T) { const d = drift(3, 9, 2, t); expect(Math.abs(d)).toBeLessThanOrEqual(1); expect(Math.abs(d - prev)).toBeLessThan(0.2); prev = d; }
+  });
+});
+
+describe('the channel salts (src/cat/salts.js)', () => {
+  it('keep the numbers they had before the one table', () => {
+    expect(SALTS).toEqual({
+      breath: 11, blink: 23, earL: 37, earR: 41, glance: 53, curl: 67, root: 71, twitch: 83, shift: 97, rate: 101, sneeze: 109, scratch: 150,
+      askTilt: 131, askPaw: 137, tailSwish: 211, tailFlick: 212, headGlance: 227, headRollDrift: 228,
+      watchTip: 320, watchTipDrift: 321, // added with the watching tail tip
+    });
+    expect(Object.isFrozen(SALTS)).toBe(true);
+  });
+  it('are all different, and every slotEvent and drift call in src/cat takes its salt from the table', () => {
+    const values = Object.values(SALTS);
+    expect(new Set(values).size).toBe(values.length);
+    const name = String.raw`(?:CH|SALTS)\.\w+`, named = new RegExp(String.raw`^(?:${name}|\w+ \? ${name} : ${name})$`);
+    const salts = [];
+    for (const file of readdirSync(new URL('../src/cat/', import.meta.url))) {
+      // the second argument of each call (the two definitions are not calls)
+      for (const m of readSource(`src/cat/${file}`).matchAll(/(?<!function )\b(?:slotEvent|drift)\([^,]+,\s*([^,]+),/g)) salts.push([file, m[1].trim()]);
+    }
+    expect(salts.length).toBeGreaterThan(10);
+    expect(salts.filter(([, salt]) => !named.test(salt))).toEqual([]);
   });
 });
 
@@ -182,6 +211,230 @@ describe('idleLife steps aside', () => {
     for (const t of sample(0, 10, 0.5)) {
       animateCat(a, 'follow', t, 0, false); animateCat(b, 'follow', t, 0, true);
       expect([...ear(a), ...tailY(a)]).toEqual([...ear(b), ...tailY(b)]);
+    }
+  });
+});
+
+describe('the sneeze', () => {
+  const S = IDLE.sneeze;
+  // the times (s) at which a seed's sneezes start, found from its own timer
+  const starts = (seed, to) => {
+    const out = []; let on = false;
+    for (let t = 0; t <= to; t += 0.01) {
+      const u = slotEvent(seed, 109, S.every, S.p, [S.win, S.win], t), now = u >= 0 && u * S.win < S.dur;
+      if (now && !on) out.push(Math.round(t * 100) / 100);
+      on = now;
+    }
+    return out;
+  };
+  const pose = (cat, t, rm = false, state = 'follow', speed = 0) => { animateCat(cat, state, t, speed, rm); return cat.userData.parts; };
+  const headX = (cat) => cat.userData.parts.head.rotation.x;
+  const eye = (c) => c.userData.parts.head.userData.eyes.eyes[0].scale.y;
+  it('never comes twice within 25 s, and is rare (20 minutes scanned)', () => {
+    for (const seed of [1, 2, 3, 7, 11, 42]) {
+      const s = starts(seed, 1200);
+      expect(s.length).toBeGreaterThan(2);
+      expect(s.length).toBeLessThan(20);
+      for (let i = 1; i < s.length; i++) expect(s[i] - s[i - 1]).toBeGreaterThanOrEqual(25);
+    }
+    expect(starts(1, 1200)).not.toEqual(starts(2, 1200)); // never in step
+  });
+  it('is a pure function of (seed, t)', () => {
+    const t0 = starts(7, 400)[0];
+    const a = twin('tabby'), b = twin('tabby');
+    for (const t of [t0 + 0.1, t0 + 0.3, t0 + 0.5, t0 + 0.9]) {
+      pose(a, t); pose(b, t);
+      expect(headX(a)).toBe(headX(b));
+      expect(ear(a)).toEqual(ear(b));
+    }
+  });
+  it('dips the head by the stated amount at its snap, and starts and ends at the plain pose', () => {
+    for (const state of ['follow', 'requestPet']) {
+      const t0 = starts(7, 400)[0];
+      const a = twin('tabby'), still = twin('tabby');
+      let peak = 0, side = 0;
+      for (let q = -0.3; q <= 1.3; q += 0.01) {
+        pose(a, t0 + q, false, state); pose(still, t0 + q, true, state);
+        const d = headX(a) - headX(still);
+        if (q < 0 || q > 1.0) expect(Math.abs(d)).toBeLessThan(1e-6);
+        if (Math.abs(d) > Math.abs(peak)) peak = d;
+        side = Math.max(side, Math.abs(a.userData.parts.head.rotation.y - still.userData.parts.head.rotation.y));
+      }
+      expect(Math.abs(peak)).toBeGreaterThan(S.dip * 0.85);
+      expect(Math.abs(peak)).toBeLessThanOrEqual(S.dip + 1e-9);
+      expect(side).toBeGreaterThan(S.shake * 0.5);
+      expect(side).toBeLessThanOrEqual(S.shake + 1e-9);
+    }
+  });
+  it('squeezes the eyes shut and flattens the ears, then they are back', () => {
+    const t0 = starts(7, 400)[0];
+    const a = twin('tabby'), still = twin('tabby');
+    let eyeMin = Infinity, earMax = 0;
+    for (let q = -0.3; q <= 1.3; q += 0.01) {
+      pose(a, t0 + q); pose(still, t0 + q, true);
+      eyeMin = Math.min(eyeMin, eye(a) / eye(still));
+      earMax = Math.max(earMax, Math.abs(ear(a)[0] - ear(still)[0]));
+      if (q > 1.05) expect(Math.abs(eye(a) - eye(still))).toBeLessThan(1e-6);
+    }
+    expect(eyeMin).toBeLessThan(0.3);
+    expect(earMax).toBeGreaterThan(0.2);
+  });
+  it('is not for reduced motion, Hagrid or a moving cat, and the body never moves', () => {
+    const t0 = starts(7, 400)[0];
+    const rm = twin('tabby'), walk = twin('tabby'), base = twin('tabby'), hag = buildCat('hagrid'), hagRm = buildCat('hagrid');
+    hag.userData.idleSeed = hagRm.userData.idleSeed = 7;
+    for (let q = 0; q <= 1; q += 0.02) {
+      pose(rm, t0 + q, true); pose(base, t0 + q, true);
+      expect(headX(rm)).toBe(headX(base));
+      pose(walk, t0 + q, false, 'follow', 1.5);
+      expect(headX(walk)).toBe(headX(base));
+      pose(hag, t0 + q); pose(hagRm, t0 + q, true);
+      expect(hag.userData.parts.head.rotation.x).toBe(hagRm.userData.parts.head.rotation.x);
+    }
+    const a = twin('tabby'), b = twin('tabby');
+    for (let q = -0.2; q <= 1.2; q += 0.02) {
+      pose(a, t0 + q); pose(b, t0 + q, true);
+      const [fa, fb] = [firm(a), firm(b)];
+      expect(fa.slice(0, 9)).toEqual(fb.slice(0, 9)); // the body's place, turn and scale
+      expect(fa.slice(15)).toEqual(fb.slice(15)); // the head's scale
+    }
+  });
+  it('is not while her head looks at something', () => {
+    const t0 = starts(7, 400)[0];
+    const a = twin('tabby'), b = twin('tabby');
+    a.userData.headLife = { w: 1 };
+    for (let q = 0; q <= 1; q += 0.02) { pose(a, t0 + q); pose(b, t0 + q, true); expect(headX(a)).toBe(headX(b)); }
+  });
+});
+
+describe('the sit-and-scratch (sitscratch.js)', () => {
+  const SC = SCRATCH, CHS = 150;
+  const SEEDS = [1, 2, 3, 7, 11, 42];
+  // [start, end] (s) of every scratch of a seed in [0, to], found from its own timer
+  const spans = (seed, to) => {
+    const out = []; let on = false;
+    for (let t = 0; t <= to; t += 0.01) {
+      const now = slotEvent(seed, CHS, SC.every, SC.p, [SC.dur, SC.dur], t) >= 0;
+      if (now && !on) out.push([Math.round(t * 100) / 100, 0]);
+      if (!now && on) out[out.length - 1][1] = Math.round(t * 100) / 100;
+      on = now;
+    }
+    return out;
+  };
+  const sit = (cat, t, state = 'requestPet', rm = false, speed = 0) => { animateCat(cat, state, t, speed, rm); cat.updateMatrixWorld(true); return cat.userData.parts; };
+  const toeOf = (leg) => { const P = leg.children[0].geometry.attributes.position; let k = 0; for (let i = 0; i < P.count; i++) if (P.getZ(i) < P.getZ(k)) k = i; return new THREE.Vector3().fromBufferAttribute(P, k); };
+  const toeWorld = (parts, i) => parts.legs[i].children[0].localToWorld(toeOf(parts.legs[i]));
+  const earWorld = (parts, i) => (i === 2 ? parts.earL : parts.earR).getWorldPosition(new THREE.Vector3());
+  const snap = (cat) => { const p = cat.userData.parts; return [...p.legs[2].position.toArray(), ...p.legs[2].rotation.toArray().slice(0, 3), ...p.legs[3].position.toArray(), ...p.legs[3].rotation.toArray().slice(0, 3), ...p.head.position.toArray(), ...p.head.rotation.toArray().slice(0, 3), p.earL.rotation.x, p.earR.rotation.x, p.body.rotation.z]; };
+  const maxDiff = (a, b) => Math.max(...a.map((v, i) => Math.abs(v - b[i])));
+  const liftOf = (cat) => Math.max(Math.abs(cat.userData.parts.legs[2].rotation.x), Math.abs(cat.userData.parts.legs[3].rotation.x));
+
+  it('comes at least once in 600 s and at most once in 25 s on average', () => {
+    for (const seed of SEEDS) {
+      const s = spans(seed, 600);
+      expect(s.length).toBeGreaterThanOrEqual(1);
+      expect(s.length).toBeLessThanOrEqual(600 / 25);
+      for (const [a, b] of s) expect(b - a).toBeCloseTo(SC.dur, 1);
+    }
+    expect(spans(1, 600)).not.toEqual(spans(2, 600));
+  });
+  it('is never in the same second for two cats', () => {
+    const sec = (seed) => new Set(spans(seed, 600).flatMap(([a, b]) => { const o = []; for (let k = Math.floor(a); k <= Math.floor(b); k++) o.push(k); return o; }));
+    for (let i = 0; i < SEEDS.length; i++) for (let j = i + 1; j < SEEDS.length; j++) {
+      const A = sec(SEEDS[i]), B = sec(SEEDS[j]);
+      expect([...A].filter((k) => B.has(k))).toEqual([]);
+    }
+  });
+  it('replays the same frames for one seed', () => {
+    const [a0] = spans(7, 600)[0];
+    const x = twin('tabby'), y = twin('tabby');
+    for (let q = -0.1; q <= 1.6; q += 0.05) { sit(x, a0 + q); sit(y, a0 + q); expect(snap(x)).toEqual(snap(y)); }
+  });
+  it('is exactly the plain sit at both ends (1e-6), and a hind paw reaches the ear in between', () => {
+    for (const state of ['requestPet', 'perch']) for (const seed of [7, 3]) {
+      const [a, b] = spans(seed, 600)[0], on = twin('tabby'), off = twin('tabby');
+      on.userData.idleSeed = off.userData.idleSeed = seed;
+      let near = 9, side = 0;
+      const on0 = (t) => slotEvent(seed, CHS, SC.every, SC.p, [SC.dur, SC.dur], t) >= 0;
+      let lo = a - 0.011, hi = a + 0.011, lo2 = b - 0.011, hi2 = b + 0.011; // the true start and end, to 1e-9 s
+      for (let k = 0; k < 40; k++) { const m = (lo + hi) / 2; if (on0(m)) hi = m; else lo = m; const m2 = (lo2 + hi2) / 2; if (on0(m2)) lo2 = m2; else hi2 = m2; }
+      for (const t of [lo - 0.01, hi + 1e-5, lo2 - 1e-5, hi2 + 0.01]) { sit(on, t, state); sit(off, t, state, true); expect(maxDiff(snap(on), snap(off))).toBeLessThan(1e-6); }
+      for (let q = 0; q <= SC.dur; q += 1 / 60) {
+        const p = sit(on, a + q, state), po = sit(off, a + q, state, true);
+        const lifted = [2, 3].find((i) => Math.abs(p.legs[i].rotation.x - po.legs[i].rotation.x) > 0.1);
+        if (lifted === undefined) continue;
+        side = lifted;
+        near = Math.min(near, toeWorld(p, lifted).distanceTo(earWorld(p, lifted)));
+        expect(p.legs[lifted].scale.toArray()).toEqual(po.legs[lifted].scale.toArray()); // its length is as it was
+        expect(p.legs[5 - lifted].rotation.x).toBe(po.legs[5 - lifted].rotation.x); // the other hind leg stays folded
+      }
+      expect(side).toBeGreaterThan(1);
+      expect(near).toBeLessThan(SC.reach);
+    }
+  });
+  it('never moves the cat group, its turn or what the touch reads, and has no pop', () => {
+    const [a] = spans(7, 600)[0], on = twin('tabby'), off = twin('tabby');
+    let prev = null, worst = 0;
+    for (let q = -0.1; q <= 1.6; q += 1 / 60) {
+      sit(on, a + q); sit(off, a + q, 'requestPet', true);
+      expect(on.position.toArray()).toEqual(off.position.toArray());
+      expect(on.rotation.y).toBe(off.rotation.y);
+      expect(on.userData.parts.body.position.toArray()).toEqual(off.userData.parts.body.position.toArray());
+      expect(on.userData.parts.body.rotation.y).toBe(off.userData.parts.body.rotation.y);
+      const s = snap(on);
+      if (prev) worst = Math.max(worst, maxDiff(s, prev));
+      prev = s;
+    }
+    expect(worst).toBeLessThan(0.15); // rad or m per frame at 60 fps: the eased lift peaks near 0.125, a pop would be a full lift (1.4)
+  });
+  it('is not for reduced motion, Hagrid, a standing or moving cat, a petted cat or a swimmer', () => {
+    const [a, b] = spans(7, 600)[0], mid = (a + b) / 2;
+    const off = twin('tabby'), rm = twin('tabby'), walk = twin('tabby'), stand = twin('tabby'), petted = twin('tabby'), swim = twin('tabby'), on = twin('tabby');
+    sit(on, mid); expect(liftOf(on)).toBeGreaterThan(1); // the event itself lifts a leg at that moment
+    sit(off, mid, 'requestPet', true); const want = snap(off);
+    sit(rm, mid, 'requestPet', true); expect(snap(rm)).toEqual(want);
+    sit(walk, mid, 'requestPet', false, 1.5); expect(liftOf(walk)).toBeLessThan(0.5);
+    sit(stand, mid, 'follow'); expect(liftOf(stand)).toBeLessThan(0.5);
+    petted.userData.headLife = { w: 1 }; sit(petted, mid); expect(snap(petted)).toEqual(want);
+    sit(swim, mid, 'swim'); expect(liftOf(swim)).toBeLessThan(0.5);
+    const hag = buildCat('hagrid'), hagOff = buildCat('hagrid');
+    hag.userData.idleSeed = hagOff.userData.idleSeed = 7;
+    sit(hag, mid); sit(hagOff, mid, 'requestPet', true);
+    expect(hag.userData.parts.legs[2].rotation.x).toBe(hagOff.userData.parts.legs[2].rotation.x);
+    expect(hag.userData.parts.head.rotation.z).toBe(hagOff.userData.parts.head.rotation.z);
+  });
+});
+
+// THE EAR SEAM: the ears have one writer. A head motion publishes an ear share
+// (userData.earShare = { x, y }) and idle life applies earBase + share in every
+// state; with no share, every ear value is what it was before the seam.
+describe('the ear seam (userData.earShare)', () => {
+  const STATES = [['standing', 'follow', 0, false], ['sit', 'requestPet', 0, false], ['nap', 'nap', 0, false], ['walk', 'follow', 1.5, false], ['reduced', 'follow', 0, true]];
+  const hashes = () => Object.fromEntries(STATES.map(([name, state, speed, rm]) => {
+    const cat = twin('tabby'), out = [];
+    for (let f = 0; f < 600; f++) { animateCat(cat, state, f / 30, speed, rm); out.push(...ear(cat)); }
+    return [name, createHash('sha1').update(JSON.stringify(out)).digest('hex')];
+  }));
+  it('with no share, every ear value in every state is exactly what it was (600 frames each)', () => {
+    const want = JSON.parse(readFileSync(new URL('./fixtures/ear-seam-hash.json', import.meta.url), 'utf8'));
+    expect(hashes()).toEqual(want);
+  });
+  it('a share holds the ears at earBase + share, never piling up, and zero puts them back', () => {
+    for (const [name, state, speed, rm] of STATES) {
+      const cat = twin('tabby');
+      animateCat(cat, state, 0, speed, true);
+      const b = { ...cat.userData.earBase };
+      cat.userData.earShare = { x: -0.12, y: 0 };
+      for (let f = 0; f < 120; f++) {
+        animateCat(cat, state, f / 30, speed, rm);
+        const e = ear(cat);
+        if (name === 'walk' || name === 'reduced') { expect(e[0]).toBeCloseTo(b.x - 0.12, 12); expect(e[3]).toBeCloseTo(b.xr - 0.12, 12); expect(e[1]).toBe(b.y); }
+        else expect(Math.abs(e[0] - (b.x - 0.12))).toBeLessThanOrEqual(0.5 * IDLE.ear.flickAmp + 1e-9); // the idle flick rides on top, nothing piles up
+      }
+      cat.userData.earShare.x = 0;
+      animateCat(cat, state, 4.1, speed, true);
+      const e = ear(cat);
+      expect([e[0], e[1], e[3], e[4]]).toEqual([b.x, b.y, b.xr, b.yr]);
     }
   });
 });

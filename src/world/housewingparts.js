@@ -14,10 +14,11 @@ import { secretLeafGroup, furnitureMesh } from './houseparts.js';
 import { SECRET_WARDROBE, HOUSE_LEVELS } from './houseplan.js';
 import { WING_FEATHER } from './housewingthings.js';
 
-const alongX = (g) => g.rotateZ(Math.PI / 2); // a cylinder's axis along x
-const alongZ = (g) => g.rotateX(Math.PI / 2); // along z
+const alongX = (/** @type {THREE.BufferGeometry} */ g) => g.rotateZ(Math.PI / 2); // a cylinder's axis along x
+const alongZ = (/** @type {THREE.BufferGeometry} */ g) => g.rotateX(Math.PI / 2); // along z
 
 // A platform of the cat tree: a board and a carpet top (flush with `h`), a sisal post with bands, a foot plate.
+/** @param {import('../types/housepiece.js').HousePiece} p @param {number} w @param {number} d @param {number} h @param {string} carpet */
 function treePlatform(p, w, d, h, carpet) {
   const hw = w / 2, hd = d / 2;
   p.box(-hw, hw, h - 0.07, h - 0.02, -hd, hd, 'lightWood', ['y+']);
@@ -27,6 +28,7 @@ function treePlatform(p, w, d, h, carpet) {
   p.box(-0.22, 0.22, 0, 0.05, -0.22, 0.22, 'darkWood', ['y-']);
 }
 
+/** @type {Record<string, import('../types/housepiece.js').HouseBuilder>} */
 export const WING_BUILDERS = {
   // the sofa's back and arms' backs against the north wall (a solid: she cannot walk through it)
   sofaback(p, { w, d, h }) {
@@ -312,6 +314,7 @@ export const WING_BUILDERS = {
 };
 
 // Walked-over pieces (r 0, at most 0.7 m high): the blanket fort, a ring of blankets and cushions on the floor.
+/** @type {Record<string, import('../types/housepiece.js').HouseBuilder>} */
 export const WING_FLAT_BUILDERS = {
   // the cardboard box castle she can sit in (a box: the `sits` goal): four low walls with a gap for a door in the front, a battlement of little blocks on top
   castle(p, { w, d, h }) {
@@ -362,6 +365,7 @@ export const SUN_DAY = Object.freeze([1.0, 0.8, 0.42]);
 export const SUN_DUSK = Object.freeze([0.42, 0.56, 0.95]);
 const SUN_SEG = 8;
 const SUN_LIFT = 0.035;
+/** @param {readonly { x: number, z: number }[]} slots @param {number} y @param {number} size @param {string} zone */
 export function sunPatchMesh(slots, y, size, zone) {
   const pos = [];
   const col = [];
@@ -394,8 +398,8 @@ export function sunPatchMesh(slots, y, size, zone) {
 
 // ---- the wonder room's moving and hanging parts (milestone 3) ----
 
-const ATTIC_Y = HOUSE_LEVELS.find((l) => l.id === 'attic').y;
-const detail = (o, zone) => {
+const ATTIC_Y = HOUSE_LEVELS.find((/** @type {{ id: string }} */ l) => l.id === 'attic').y;
+const detail = (/** @type {THREE.Object3D} */ o, /** @type {string} */ zone) => {
   o.userData.houseDetail = true;
   o.userData.houseLevel = zone;
   o.userData.noContactShadow = true;
@@ -405,6 +409,7 @@ const detail = (o, zone) => {
 // The kids' wardrobe's leaf (a group on its hinge, the bookcase's way: housewingfinds.js swings it) and the feather on its spring
 // (a group at the arm's tip: it swings, housewingfinds.js), the string lights and the skylight's pool of light. `material` is the house's
 // atlas material. Every part is a detail of its zone (the kids' for the wardrobe, the wonder room's for the rest).
+/** @param {THREE.Material} material */
 export function wonderParts(material) {
   const wardrobe = secretLeafGroup(material, SECRET_WARDROBE, WING_BUILDERS.wardrobe, { id: 'kids-wardrobe', name: 'houseWardrobe', level: 'upstairs', zone: 'kids', flag: 'wardrobe' });
   const wand = new THREE.Group();
@@ -416,8 +421,8 @@ export function wonderParts(material) {
   wand.visible = false;
   // string lights along the north and east walls: little gold diamonds on a sagging line, in two colours that twinkle in turn
   const y0 = ATTIC_Y + 2.62;
-  const bulbs = [];
-  const strand = (x0, z0, x1, z1, n) => {
+  const bulbs = /** @type {number[][]} */ ([]);
+  const strand = (/** @type {number} */ x0, /** @type {number} */ z0, /** @type {number} */ x1, /** @type {number} */ z1, /** @type {number} */ n) => {
     for (let i = 0; i < n; i++) {
       const t = (i + 0.5) / n;
       bulbs.push([x0 + (x1 - x0) * t, y0 - 0.22 * Math.sin(Math.PI * ((i % 5) + 0.5) / 5), z0 + (z1 - z0) * t]);
@@ -458,7 +463,7 @@ export function wonderParts(material) {
   const lightUnder = new THREE.Mesh(new THREE.PlaneGeometry(1.7, 0.5), new THREE.MeshBasicMaterial({ color: 0xffc870, transparent: true, opacity: 0.55, blending: THREE.AdditiveBlending, depthWrite: false, fog: false }));
   lightUnder.name = 'houseWardrobeLight';
   lightUnder.rotation.x = -Math.PI / 2;
-  lightUnder.position.set(SECRET_WARDROBE.x, HOUSE_LEVELS.find((l) => l.id === 'upstairs').y + 0.02, SECRET_WARDROBE.z + 0.4);
+  lightUnder.position.set(SECRET_WARDROBE.x, HOUSE_LEVELS.find((/** @type {{ id: string }} */ l) => l.id === 'upstairs').y + 0.02, SECRET_WARDROBE.z + 0.4);
   lightUnder.castShadow = false;
   lightUnder.receiveShadow = false;
   lightUnder.userData = { noCast: true, dressing: true, noMerge: true };

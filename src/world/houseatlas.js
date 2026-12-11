@@ -6,7 +6,7 @@ import { hash01 } from './builder.js';
 import { litMaterial } from '../render/materials.js';
 
 const freeze = Object.freeze;
-const clamp01 = (v) => (v < 0 ? 0 : v > 1 ? 1 : v);
+const clamp01 = (/** @type {number} */ v) => (v < 0 ? 0 : v > 1 ? 1 : v);
 
 // ---------------------------------------------------------------------------
 // The atlas
@@ -42,15 +42,16 @@ const C = HOUSE_ATLAS_CELLS;
 // Cells drawn once, not tiled (a rug is one picture): their gutter repeats the edge.
 const PICTURE = new Set([C.rugRed, C.rugBlue, C.art1, C.art2, C.art3, C.art4, C.mirror, C.clockface, C.rugGreen]);
 
-const hex = (h) => [(h >> 16) & 255, (h >> 8) & 255, h & 255];
-const mul = (c, k) => [c[0] * k, c[1] * k, c[2] * k];
+const hex = (/** @type {number} */ h) => [(h >> 16) & 255, (h >> 8) & 255, h & 255];
+const mul = (/** @type {number[]} */ c, /** @type {number} */ k) => [c[0] * k, c[1] * k, c[2] * k];
 export const TAU = Math.PI * 2;
-const wave = (v, period) => Math.sin((v / period) * TAU); // period divides 48
-const wrapD = (d) => { const m = ((d % INNER_PX) + INNER_PX) % INNER_PX; return m > INNER_PX / 2 ? m - INNER_PX : m; };
-const near = (x, y, cx, cy) => Math.hypot(wrapD(x - cx), wrapD(y - cy));
-const grain = (x, y, salt, amt) => 1 + (hash01(x, y, salt) - 0.5) * 2 * amt;
+const wave = (/** @type {number} */ v, /** @type {number} */ period) => Math.sin((v / period) * TAU); // period divides 48
+const wrapD = (/** @type {number} */ d) => { const m = ((d % INNER_PX) + INNER_PX) % INNER_PX; return m > INNER_PX / 2 ? m - INNER_PX : m; };
+const near = (/** @type {number} */ x, /** @type {number} */ y, /** @type {number} */ cx, /** @type {number} */ cy) => Math.hypot(wrapD(x - cx), wrapD(y - cy));
+const grain = (/** @type {number} */ x, /** @type {number} */ y, /** @type {number} */ salt, /** @type {number} */ amt) => 1 + (hash01(x, y, salt) - 0.5) * 2 * amt;
 
 // Each pattern takes the pixel (x, y) of its 48 px period and gives [r, g, b].
+/** @type {Record<string, (x: number, y: number) => number[]>} */
 const PATTERNS = {
   // the hall: cream with broad sage stripes and a fine line between them
   hall(x, y) {
@@ -192,21 +193,21 @@ const PATTERNS = {
 };
 
 // ---- the beauty pass: wainscot boards, little pictures, curtain folds, a rag rug ----
-const bead = (base, salt) => (x, y) => {
+const bead = (/** @type {number} */ base, /** @type {number} */ salt) => (/** @type {number} */ x, /** @type {number} */ y) => {
   const m = x % 6;
   const k = m === 0 ? 0.7 : m === 1 ? 1.1 : 1;
   return mul(hex(base), k * grain(x, y, salt, 0.025));
 };
-const inTri = (x, y, a, b, c) => {
+const inTri = (/** @type {number} */ x, /** @type {number} */ y, /** @type {number[]} */ a, /** @type {number[]} */ b, /** @type {number[]} */ c) => {
   const d = (b[1] - c[1]) * (a[0] - c[0]) + (c[0] - b[0]) * (a[1] - c[1]);
   const u = ((b[1] - c[1]) * (x - c[0]) + (c[0] - b[0]) * (y - c[1])) / d;
   const v = ((c[1] - a[1]) * (x - c[0]) + (a[0] - c[0]) * (y - c[1])) / d;
   return u >= 0 && v >= 0 && u + v <= 1;
 };
-const ell = (x, y, cx, cy, rx, ry) => ((x - cx) / rx) ** 2 + ((y - cy) / ry) ** 2 < 1;
-const lerpC = (a, b, t) => [a[0] + (b[0] - a[0]) * t, a[1] + (b[1] - a[1]) * t, a[2] + (b[2] - a[2]) * t];
-const fold = (base, salt) => (x, y) => mul(hex(base), (0.8 + 0.24 * (0.5 + 0.5 * wave(x, 8))) * (y > 44 ? 0.8 : 1) * grain(x, y, salt, 0.02));
-Object.assign(PATTERNS, {
+const ell = (/** @type {number} */ x, /** @type {number} */ y, /** @type {number} */ cx, /** @type {number} */ cy, /** @type {number} */ rx, /** @type {number} */ ry) => ((x - cx) / rx) ** 2 + ((y - cy) / ry) ** 2 < 1;
+const lerpC = (/** @type {number[]} */ a, /** @type {number[]} */ b, /** @type {number} */ t) => [a[0] + (b[0] - a[0]) * t, a[1] + (b[1] - a[1]) * t, a[2] + (b[2] - a[2]) * t];
+const fold = (/** @type {number} */ base, /** @type {number} */ salt) => (/** @type {number} */ x, /** @type {number} */ y) => mul(hex(base), (0.8 + 0.24 * (0.5 + 0.5 * wave(x, 8))) * (y > 44 ? 0.8 : 1) * grain(x, y, salt, 0.02));
+Object.assign(PATTERNS, /** @type {typeof PATTERNS} */ ({
   wainSage: bead(0x9fb08e, 21),
   wainWood: bead(0x5f3b25, 22),
   wainRose: bead(0xb98480, 23),
@@ -289,7 +290,7 @@ Object.assign(PATTERNS, {
     let c = hex(0xf2e8cc);
     const a = Math.atan2(dy, dx);
     if (r > 16 && Math.abs(((a / (TAU / 12)) % 1 + 1) % 1 - 0.5) > 0.44) c = hex(0x3a2a20);
-    const hand = (ang, len) => {
+    const hand = (/** @type {number} */ ang, /** @type {number} */ len) => {
       const t = dx * Math.cos(ang) + dy * Math.sin(ang);
       return t > 0 && t < len && Math.abs(-dx * Math.sin(ang) + dy * Math.cos(ang)) < 1.1;
     };
@@ -376,14 +377,14 @@ Object.assign(PATTERNS, {
   },
   brass(x, y) { return mul(hex(0xc9a14a), (1 + 0.1 * wave(x, 24)) * grain(x, y, 37, 0.03)); },
   flame(x, y) { return mul(hex(0xfff0b0), grain(x, y, 38, 0.02)); },
-});
+}));
 
 // A plan may add cells after the house's own (the private edition's shingle and siding): `extra` is a list of
 // { name, pattern(x, y) -> [r, g, b], picture? } and its cells follow the last of ours, in order.
 export const HOUSE_ATLAS_COUNT = CELL_ORDER.length;
 
 // The atlas, the same bytes every call.
-export function createHouseAtlas(extra = []) {
+export function createHouseAtlas(extra = /** @type {{ name: string, pattern: (x: number, y: number) => number[], picture?: boolean }[]} */ ([])) {
   const data = new Uint8Array(ATLAS_PX * ATLAS_PX * 4);
   [...CELL_ORDER, ...extra.map((e) => e.name)].forEach((name, cell) => {
     const added = cell >= HOUSE_ATLAS_COUNT ? extra[cell - HOUSE_ATLAS_COUNT] : null;
@@ -416,21 +417,24 @@ export function createHouseAtlas(extra = []) {
 
 // The wing's far look (housewingfar.js) paints its rooms from the atlas's own pixels: one pixel of a cell
 // at (x, y) in the cell's 48 px pattern, wrapped (or clamped, for a picture), written to `out`.
+/** @param {THREE.DataTexture} atlas @param {number} cell @param {number} x @param {number} y @param {number[]} out */
 export function atlasRgb(atlas, cell, x, y, out) {
   const picture = PICTURE.has(cell);
-  const fix = (v) => (picture ? Math.min(INNER_PX - 1, Math.max(0, Math.floor(v))) : ((Math.floor(v) % INNER_PX) + INNER_PX) % INNER_PX);
+  const fix = (/** @type {number} */ v) => (picture ? Math.min(INNER_PX - 1, Math.max(0, Math.floor(v))) : ((Math.floor(v) % INNER_PX) + INNER_PX) % INNER_PX);
   const i = (((Math.floor(cell / COLS) * CELL_PX + GUTTER_PX + fix(y)) * ATLAS_PX) + (cell % COLS) * CELL_PX + GUTTER_PX + fix(x)) * 4;
-  const d = atlas.image.data;
+  const d = /** @type {Uint8Array} */ (atlas.image.data);
   out[0] = d[i]; out[1] = d[i + 1]; out[2] = d[i + 2];
   return out;
 }
 export const ATLAS_PATTERN_PX = INNER_PX;
 
+/** @param {THREE.Texture} atlas */
 export function houseMaterial(atlas) {
   return litMaterial(0xffffff, { map: atlas });
 }
 
 // (fu, fv) in [0, 1] over a cell's middle 48 px -> atlas uv.
+/** @param {number} cell @param {number} fu @param {number} fv */
 export function cellUV(cell, fu, fv) {
   const col = cell % COLS;
   const row = Math.floor(cell / COLS);

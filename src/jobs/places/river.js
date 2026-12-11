@@ -15,6 +15,8 @@ import {
   MOTHER_START, MEET, BANK_END, BANK_GAZE, ROUTES, BANK, SWIM_TO, WADE, SPOTS, REED_MID, MOTHER_AT, HOME, duckAt,
   FISHER_AT, FISHER_LISTEN, FISHER_PATH, FISHER_HIDES, FISHER_RETRY, FISHER_WADE, DIVE, FLY_AT, FLY_LISTEN, FLY_MID, FLY_STONES, FLY_ORDER, WARM_ROCK, WARM_RETRY,
 } from './riverdata.js';
+/** @typedef {import('../../types/jobs.js').XZ} XZ */
+/** @typedef {import('../../types/jobs.js').JobPoint} JobPoint */
 
 registerJobText({
   'river.job.duckling.premise': () => phrase('river.job.duckling.premise'),
@@ -26,13 +28,13 @@ registerJobText({
 });
 registerRiverActs();
 
-const at2 = (p) => ({ x: p.x, z: p.z });
-const yawFacing = (from, to) => Math.atan2(to.x - from.x, to.z - from.z) + Math.PI; // the duck models face -z
+const at2 = (/** @type {XZ} */ p) => ({ x: p.x, z: p.z });
+const yawFacing = (/** @type {XZ} */ from, /** @type {XZ} */ to) => Math.atan2(to.x - from.x, to.z - from.z) + Math.PI; // the duck models face -z
 const mother = () => ({ type: 'river-duck', who: 'mother', at: at2(MOTHER_START), yaw: yawFacing(MOTHER_START, MEET), routes: ROUTES, gaze: at2(BANK_GAZE) });
-const duckling = (spot) => ({ type: 'river-duckling', who: 'duckling', at: at2(duckAt(spot)), yaw: yawFacing(duckAt(spot), HOME), hidden: true });
+const duckling = (/** @type {import('../../types/jobs.js').XZ} */ spot) => ({ type: 'river-duckling', who: 'duckling', at: at2(duckAt(spot)), yaw: yawFacing(duckAt(spot), HOME), hidden: true });
 
 // the steps for the clump the duckling is in
-function stepsFor(spot) {
+function stepsFor(/** @type {import('../../types/jobs.js').XZ} */ spot) {
   const d = duckAt(spot);
   return [
     { // 1. the mother duck quacks out on the pond, waddles up the pond path toward the cat, turns and leads her back along it to the pond's bank
@@ -82,13 +84,14 @@ const DUCKLING_JOB = Object.freeze({
   ],
   steps: stepsFor(SPOTS[0]),
   // the duckling is in one of the three clumps, by the job seed (one spot a walk, the same on every device in a room)
+  /** @param {number} seed */
   resolve(seed) {
     const spot = SPOTS[(seed >>> 0) % SPOTS.length];
     return { ...DUCKLING_JOB, resolve: undefined, cast: [{ type: 'river-look', who: 'look', at: at2(MOTHER_START) }, mother(), duckling(spot)], steps: stepsFor(spot) };
   },
 });
 
-const look = (to) => ({ type: 'river-look', who: 'look', at: at2(to) });
+const look = (/** @type {JobPoint} */ to) => ({ type: 'river-look', who: 'look', at: at2(to) });
 const FISH_FX = ['callring', 'river-hush', 'clearzone'];
 const flightEnd = FISHER_PATH[FISHER_PATH.length - 1];
 
@@ -128,7 +131,7 @@ const KINGFISHER_JOB = Object.freeze({
   ],
 });
 
-const cloudAt = (to) => ({ who: 'cloud', act: 'walkTo', to });
+const cloudAt = (/** @type {JobPoint} */ to) => ({ who: 'cloud', act: 'walkTo', to });
 const DRAGONFLY_JOB = Object.freeze({
   id: 'river-dragonfly', place: 'river', noticeStill: 0.6, stats: ['agility', 'senses'], icon: 'chick', premise: 'river.job.dragonfly.premise', finish: 'river.job.dragonfly.finish', ending: 'river-spiral',
   cast: [look(FLY_MID), { type: 'river-flies', who: 'cloud', at: at2(FLY_MID) }],
@@ -155,7 +158,7 @@ const DRAGONFLY_JOB = Object.freeze({
     },
     { // 3. the cloud streams to the low warm rock and hangs over it: she hops up
       kind: 'reach', where: { x: WARM_ROCK.x, z: WARM_ROCK.z, y: WARM_ROCK.y, r: 1.1 }, retry: at2(WARM_RETRY),
-      handoff: { sight: 'The dragonflies stream off the stones to a low warm rock and hang in the air over it', at: at2(WARM_ROCK), sound: 'chime', actor: cloudAt({ x: WARM_ROCK.x, z: WARM_ROCK.z, lift: 0.7 }) },
+      handoff: { sight: 'The dragonflies stream off the stones to a low warm rock and hang in the air over it', at: at2(WARM_ROCK), sound: 'chime', actor: cloudAt(/** @type {import('../../types/jobs.js').XZ} */ ({ x: WARM_ROCK.x, z: WARM_ROCK.z, lift: 0.7 })) },
       beacon: { sight: 'twinkles on top of the low rock under the hovering dragonflies', at: { x: WARM_ROCK.x, y: WARM_ROCK.y, z: WARM_ROCK.z }, stairs: [{ x: WARM_ROCK.x, y: WARM_ROCK.y, z: WARM_ROCK.z }], spot: [{ x: WARM_ROCK.x, y: WARM_ROCK.y, z: WARM_ROCK.z, h: 7 }] },
       notice: { x: WARM_ROCK.x, y: 1.5, z: WARM_ROCK.z }, state: 'she is on the warm rock with the dragonflies', stamp: '✨',
       kidSays: 'The dragonflies went to the rock. I hop up to them!',

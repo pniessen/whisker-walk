@@ -3,7 +3,7 @@
 // Read with src/world/moonplan.js (Echo crater, Skip Ridge, Pip's own numbers) and test/jobsmoon.test.js, which holds every number here equal to the world's own and walks every point.
 // The Moon's dust is open ground: the spawn, the crater and the ridge are on one plain, a cat walks from any of them to any other.
 // =============================================================================
-const P = (x, z) => Object.freeze({ x, z });
+const P = (/** @type {number} */ x, /** @type {number} */ z) => Object.freeze({ x, z });
 
 export const SPAWN = P(0, 45);
 
@@ -35,7 +35,7 @@ export const BOUNCE = Object.freeze({ stride: 1.3, height: 0.32, leap: 0.9, leap
 // Skip Ridge's two pillars (moonplan.js SKIP): a moonling that follows a cat over them stands on their tops. The test holds them equal to the plan.
 export const PILLARS = Object.freeze([Object.freeze({ x: 7.5, z: -34.5, y: 2.6, r: 1.6 }), Object.freeze({ x: 9.8, z: -37.0, y: 5.0, r: 1.6 })]);
 // How high a moonling stands at (x, z) over the ground `groundY(x, z)`: on a pillar's top inside its ring, else on the dust.
-export function standAt(x, z, groundY) {
+export function standAt(/** @type {number} */ x, /** @type {number} */ z, /** @type {(x: number, z: number) => number} */ groundY) {
   for (const p of PILLARS) if (Math.hypot(x - p.x, z - p.z) <= p.r + 0.15) return Math.max(p.y, groundY(x, z));
   return groundY(x, z);
 }

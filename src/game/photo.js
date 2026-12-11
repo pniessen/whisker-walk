@@ -10,6 +10,7 @@
 
 import * as THREE from 'three';
 import { labelFor, critterLabel, critterKey } from './labels.js';
+/** @typedef {import('../types/gameplay.js').PlaySession} PlaySession */
 
 // How far the cat may be from a subject for a photo, and how near the view's middle it must be (the dot of the two directions).
 export const PHOTO_RANGE = 12;
@@ -29,9 +30,11 @@ export function pickPhotoSubject(candidates, camPos, catPos, forward) {
   return best;
 }
 
+/** @typedef {{ renderer: THREE.WebGLRenderer, camera: THREE.Camera, player: import('../types/gameplay.js').Player, album: ReturnType<typeof import('../album.js').createAlbum>, hud: import('../types/gameplay.js').Hud, log: import('../types/gameplay.js').Log, audio: import('../types/gameplay.js').Audio, renderFrame: () => void, noteGoal: (type: string) => void }} PhotoDeps */
+/** @param {PhotoDeps} deps @returns {Pick<import('../types/gameplay.js').PlayCalls, 'snapPhoto' | 'findPhotoSubject'>} */
 export function createPhotoMode({ renderer, camera, player, album, hud, log, audio, renderFrame, noteGoal }) {
-  function findPhotoSubject(s) {
-    const candidates = [];
+  function findPhotoSubject(/** @type {PlaySession} */ s) {
+    const candidates = /** @type {{ key: string, label: string, pos: THREE.Vector3 }[]} */ ([]);
     for (const c of s.critters.list) {
       if (c.spottable && !c.fleeing) candidates.push({ key: `critter-${critterKey(c)}`, label: critterLabel(c), pos: c.group.position });
     }
@@ -55,7 +58,7 @@ export function createPhotoMode({ renderer, camera, player, album, hud, log, aud
     return pickPhotoSubject(candidates, camera.position, player.position, player.forward());
   }
 
-  function snapPhoto(s) {
+  function snapPhoto(/** @type {PlaySession} */ s) {
     audio.shutter();
     const subject = findPhotoSubject(s);
     if (!subject) {

@@ -1,4 +1,4 @@
-import * as THREE from 'three';
+/** @import { Fold, FoldSeam, FoldShape, FoldSpec } from '../types/catparts.js' */ import * as THREE from 'three';
 import { LEGS, TORSO, PAW_HALF, PAW_Y, REF_RIG, seamNormals, keepFacing } from './torso.js';
 
 // The smooth limb (body refinement, docs/superpowers/specs/2026-11-01-body-refinement-design.md):
@@ -47,17 +47,17 @@ export const LEG_BLEND = 0.18;
 // The dome's one ring, this far round from the tube's top ring toward its apex.
 const DOME_RING = Math.PI / 4;
 
-const smooth = (k) => k * k * (3 - 2 * k);
+const smooth = (/** @type {number} */ k) => k * k * (3 - 2 * k);
 
 // The radius at curve parameter t: each control point's radius, eased between
 // neighbours with a smoothstep (so the taper has no kinks).
-function radiusAt(radii, t) {
+function radiusAt(/** @type {readonly number[]} */ radii, /** @type {number} */ t) {
   const f = t * (radii.length - 1);
   const i = Math.min(radii.length - 2, Math.floor(f));
   return radii[i] + (radii[i + 1] - radii[i]) * smooth(f - i);
 }
 // Its slope, dr/dt.
-function radiusSlope(radii, t) {
+function radiusSlope(/** @type {readonly number[]} */ radii, /** @type {number} */ t) {
   const f = t * (radii.length - 1);
   const i = Math.min(radii.length - 2, Math.floor(f));
   const k = f - i;
@@ -69,7 +69,7 @@ function radiusSlope(radii, t) {
 // vertices), a 2-ring dome closing the top and the bottom left open (it ends
 // inside the paw). Indexed; userData { t, sides, rings }. `bend` (the
 // folds') presses the inside of a tight bend in (tubeArrays).
-export function tubeGeometry(points, radii, seg, bend = 0) {
+/** @param {readonly (readonly number[])[]} points @param {readonly number[]} radii @param {{ sides: number, rings: number }} seg */ export function tubeGeometry(points, radii, seg, bend = 0) {
   const { pos, nor, t, idx } = tubeArrays(points, radii, seg, bend);
   const geo = new THREE.BufferGeometry();
   geo.setAttribute('position', new THREE.BufferAttribute(pos, 3));
@@ -84,9 +84,9 @@ export function tubeGeometry(points, radii, seg, bend = 0) {
 // The tube's arrays alone (no three.js object, so no uuid is drawn): the
 // folds below bake their shapes with the very same function, so a fold's
 // vertex order and its analytic normals are the standing limb's.
-export function tubeArrays(points, radii, { sides, rings }, bend = 0) {
+/** @param {readonly (readonly number[])[]} points @param {readonly number[]} radii @param {{ sides: number, rings: number }} seg */ export function tubeArrays(points, radii, { sides, rings }, bend = 0) {
   const curve = new THREE.CatmullRomCurve3(points.map((p) => new THREE.Vector3(...p)));
-  const centres = [], tangents = [], normals = [];
+  const centres = /** @type {THREE.Vector3[]} */ ([]), tangents = /** @type {THREE.Vector3[]} */ ([]), normals = [];
   for (let i = 0; i <= rings; i++) {
     centres.push(curve.getPointAt(i / rings));
     tangents.push(curve.getTangentAt(i / rings).normalize());
@@ -116,13 +116,13 @@ export function tubeArrays(points, radii, { sides, rings }, bend = 0) {
   const nor = new Float32Array(count * 3);
   const t = new Float32Array(count);
   const b = new THREE.Vector3(), d = new THREE.Vector3();
-  const put = (k, x, y, z) => { pos[k * 3] = x; pos[k * 3 + 1] = y; pos[k * 3 + 2] = z; };
-  const putN = (k, v) => { nor[k * 3] = v.x; nor[k * 3 + 1] = v.y; nor[k * 3 + 2] = v.z; };
+  /** @param {number} k @param {number} x @param {number} y @param {number} z */ const put = (k, x, y, z) => { pos[k * 3] = x; pos[k * 3 + 1] = y; pos[k * 3 + 2] = z; };
+  const putN = (/** @type {number} */ k, /** @type {THREE.Vector3} */ v) => { nor[k * 3] = v.x; nor[k * 3 + 1] = v.y; nor[k * 3 + 2] = v.z; };
   // A ring of `sides` vertices about c, radius r, in the plane (n, bi); each
   // normal its radial direction tipped by `slope` along -tan.
   // `inward` / `reach` (a fold's tight bend, see `bend` below): on the inside
   // of the bend, toward `inward`, the ring reaches no further than `reach`.
-  const ring = (k0, c, n, bi, r, tan, slope, lift = 0, inward = /** @type {THREE.Vector3 | null} */ (null), reach = Infinity) => {
+  /** @param {number} k0 @param {THREE.Vector3} c @param {THREE.Vector3} n @param {THREE.Vector3} bi @param {number} r @param {THREE.Vector3} tan @param {number} slope */ const ring = (k0, c, n, bi, r, tan, slope, lift = 0, inward = /** @type {THREE.Vector3 | null} */ (null), reach = Infinity) => {
     for (let j = 0; j < sides; j++) {
       const a = (j / sides) * Math.PI * 2, ca = Math.cos(a), sa = Math.sin(a);
       d.set(ca * n.x + sa * bi.x, ca * n.y + sa * bi.y, ca * n.z + sa * bi.z);
@@ -139,7 +139,7 @@ export function tubeArrays(points, radii, { sides, rings }, bend = 0) {
   // neighbouring ring (their spacing over the angle between their tangents),
   // so the inside of a folded knee is pressed in rather than folding over itself.
   const inward = new THREE.Vector3();
-  const bandRho = (i) => {
+  const bandRho = (/** @type {number} */ i) => {
     const turn = Math.acos(Math.min(1, Math.max(-1, tangents[i].dot(tangents[i + 1]))));
     return turn > 1e-6 ? centres[i].distanceTo(centres[i + 1]) / turn : Infinity;
   };
@@ -168,7 +168,7 @@ export function tubeArrays(points, radii, { sides, rings }, bend = 0) {
   putN(apex, tangents[0].clone().negate());
 
   const idx = [];
-  const band = (up, down) => {
+  const band = (/** @type {number} */ up, /** @type {number} */ down) => {
     for (let j = 0; j < sides; j++) {
       const j1 = (j + 1) % sides;
       idx.push(up + j, up + j1, down + j, up + j1, down + j1, down + j);
@@ -182,7 +182,7 @@ export function tubeArrays(points, radii, { sides, rings }, bend = 0) {
 
 // The standing limb for a leg of length `len`: the points below the hip
 // stretch in y by len / LEGS.LEN (the top point and the radii stay).
-export function limbGeometry(len, hind, simple = false) {
+export function limbGeometry(/** @type {number} */ len, /** @type {boolean} */ hind, simple = false) {
   const { points, radii } = LEG_SHAPE[hind ? 'hind' : 'front'];
   const k = len / LEGS.LEN;
   const pts = points.map(([x, y, z]) => [x, y < 0 ? y * k : y, z]);
@@ -210,7 +210,7 @@ export function limbGeometry(len, hind, simple = false) {
 // `flat` (default 1, round): the upper leg's width across the body (leg-local
 // x) at its top, as a share of its radius, easing back to round by the knee
 // or elbow (the second control point): see the crouch below.
-const fold = (points, radii, paw, pawRotX = 0, flat = 1) => Object.freeze({
+/** @param {number[][]} points @param {number[]} radii @param {number[]} paw */ const fold = (points, radii, paw, pawRotX = 0, flat = 1) => Object.freeze({
   points: Object.freeze(points.map((p) => Object.freeze(p))), radii: Object.freeze(radii), paw: Object.freeze(paw), pawRotX, flat,
 });
 export const FOLDS = Object.freeze({
@@ -346,13 +346,13 @@ export const FOLD_LEG = Object.freeze({ groom: Object.freeze({ 1: 'lick' }) });
 export const FOLD_BEND = 0.8;
 // Baked fold arrays, shared read-only by every leg of the same kind (they
 // are only ever copied FROM): by (hind, simple, hipY, kind).
-const foldCache = new Map();
-function bakedFold(kind, hind, simple, hipY) {
+/** @type {Map<string, Fold>} */ const foldCache = new Map();
+function bakedFold(/** @type {string} */ kind, /** @type {boolean} */ hind, /** @type {boolean} */ simple, /** @type {number} */ hipY) {
   const key = `${kind}|${+hind}|${+simple}|${hipY}`;
   let baked = foldCache.get(key);
   if (baked) return baked;
-  const f = FOLDS[kind];
-  const shape = f[hind ? 'hind' : 'front'];
+  const f = /** @type {Record<string, FoldSpec>} */ (FOLDS)[kind];
+  const shape = /** @type {FoldShape} */ (f[hind ? 'hind' : 'front']);
   const y0 = f.crouch || f.ground ? hipY : REF_RIG.HIP_Y;
   const { pos, nor, t } = tubeArrays(shape.points.map(([g, z]) => [0, g - y0, z]), shape.radii, LIMB_SEG[simple ? 'simple' : 'full'], FOLD_BEND);
   if (shape.flat !== 1) flatten(pos, nor, t, shape.flat, FLAT_SPAN / (shape.points.length - 1));
@@ -371,13 +371,13 @@ function bakedFold(kind, hind, simple, hipY) {
 // the shared fold's own; only the normals are this copy's. Shared by every
 // leg with the same fold and the same `seam.key` (same torso, same hip).
 const seamCache = new Map();
-function seamedFold(baked, kind, foldKey, seam, idx) {
+/** @param {Fold} baked @param {string} kind @param {string} foldKey @param {FoldSeam | null} seam @param {ArrayLike<number>} idx */ function seamedFold(baked, kind, foldKey, seam, idx) {
   if (!seam) return baked;
   const key = `${foldKey}|${seam.key}`;
   let out = seamCache.get(key);
   if (out) return out;
   const m = seam.pose(kind);
-  out = Object.freeze({ ...baked, nor: keepFacing(baked.pos, seamNormals(baked.pos, baked.nor.slice(), m.matrix, m.scale, FOLDS[kind].seamReach), baked.nor, idx) });
+  out = Object.freeze({ ...baked, nor: keepFacing(baked.pos, seamNormals(baked.pos, baked.nor.slice(), m.matrix, m.scale, /** @type {Record<string, FoldSpec>} */ (FOLDS)[kind].seamReach), baked.nor, idx) });
   seamCache.set(key, out);
   return out;
 }
@@ -388,7 +388,7 @@ function seamedFold(baked, kind, foldKey, seam, idx) {
 // by it, renormalised). 1.5: eased out by the knee itself, the ring just above
 // a walking Digit's elbow still stood 1.3-1.5 cm out of its narrow chest.
 const FLAT_SPAN = 1.5;
-function flatten(pos, nor, t, flat, knee) {
+/** @param {Float32Array} pos @param {Float32Array} nor @param {Float32Array} t @param {number} flat @param {number} knee */ function flatten(pos, nor, t, flat, knee) {
   for (let k = 0; k < t.length; k++) {
     const sx = flat + (1 - flat) * smooth(Math.min(1, t[k] / knee));
     pos[k * 3] *= sx;
@@ -406,8 +406,8 @@ function flatten(pos, nor, t, flat, knee) {
 // bounding box becomes its own Box3 (applyFold copies into it) and its
 // bounding sphere, set once, holds every fold. `len` is the limb's length
 // (LEGS.LEN * legLen), the one the standing limb was built from.
-export function attachFolds(leg, { hind, simple, hipY, len, seam = /** @type {{ key: string, pose: (kind: string) => { matrix: ArrayLike<number>, scale: number[] } } | null} */ (null) }) {
-  const geo = leg.children[0].geometry;
+/** @param {THREE.Object3D} leg @param {{ hind: boolean, simple: boolean, hipY: number, len: number, seam?: FoldSeam | null }} opts */ export function attachFolds(leg, { hind, simple, hipY, len, seam = /** @type {{ key: string, pose: (kind: string) => { matrix: ArrayLike<number>, scale: number[] } } | null} */ (null) }) {
+  const geo = /** @type {THREE.Mesh} */ (leg.children[0]).geometry;
   // The seams (cat realism A4): the standing limb's normals flow into the
   // torso's where they meet, written into the limb before `stand` copies it.
   if (seam) {
@@ -416,7 +416,7 @@ export function attachFolds(leg, { hind, simple, hipY, len, seam = /** @type {{ 
     if (!seamed) {
       const m = seam.pose('stand');
       const own = geo.attributes.normal.array.slice();
-      seamed = keepFacing(geo.attributes.position.array, seamNormals(geo.attributes.position.array, own.slice(), m.matrix, m.scale), own, geo.index.array);
+      seamed = keepFacing(geo.attributes.position.array, seamNormals(geo.attributes.position.array, own.slice(), m.matrix, m.scale), own, /** @type {THREE.BufferAttribute} */ (geo.index).array);
       seamCache.set(key, seamed);
     }
     geo.attributes.normal.array.set(seamed);
@@ -425,9 +425,9 @@ export function attachFolds(leg, { hind, simple, hipY, len, seam = /** @type {{ 
   const nor = geo.attributes.normal.array.slice();
   // The standing paw's centre, leg-local: where the limb of length `len` ends.
   const stand = { pos, nor, box: new THREE.Box3().setFromArray(pos), paw: new THREE.Vector3(0, PAW_Y - (len - LEGS.LEN), -0.012), pawRotX: 0 };
-  const folds = { stand };
+  const folds = /** @type {Record<string, Fold>} */ ({ stand });
   for (const kind of Object.keys(FOLDS)) {
-    if (FOLDS[kind][hind ? 'hind' : 'front']) folds[kind] = seamedFold(bakedFold(kind, hind, simple, hipY), kind, `${kind}|${+hind}|${+simple}|${hipY}`, seam, geo.index.array);
+    if (/** @type {Record<string, FoldSpec>} */ (FOLDS)[kind][hind ? 'hind' : 'front']) folds[kind] = seamedFold(bakedFold(kind, hind, simple, hipY), kind, `${kind}|${+hind}|${+simple}|${hipY}`, seam, /** @type {THREE.BufferAttribute} */ (geo.index).array);
   }
   const sphere = new THREE.Sphere();
   const s = new THREE.Sphere(), v = new THREE.Vector3();
@@ -454,20 +454,20 @@ export function attachFolds(leg, { hind, simple, hipY, len, seam = /** @type {{ 
 const _move = new THREE.Vector3();
 const _off = new THREE.Vector3();
 const _X = new THREE.Vector3(1, 0, 0);
-export function applyFold(leg, kind) {
+export function applyFold(/** @type {THREE.Object3D} */ leg, /** @type {string} */ kind) {
   const ud = leg.userData;
   const folds = ud.folds;
   if (!folds) return;
   const k = folds[kind] ? kind : 'stand';
   if (ud.fold === k) return;
   const f = folds[k];
-  const geo = leg.children[0].geometry;
+  const geo = /** @type {THREE.Mesh} */ (leg.children[0]).geometry;
   const p = geo.attributes.position, n = geo.attributes.normal;
   p.array.set(f.pos);
   p.needsUpdate = true;
   n.array.set(f.nor);
   n.needsUpdate = true;
-  geo.boundingBox.copy(f.box);
+  /** @type {THREE.Box3} */ (geo.boundingBox).copy(f.box);
   // A fold with colours of its own (paintFold: the sit's haunch); every other
   // fold wears the limb's. Written only when the colours change.
   const col = f.col ?? folds.stand.col;
@@ -485,7 +485,7 @@ export function applyFold(leg, kind) {
 // The paw at its built place moved by `move` and tipped by `rotX`, every part
 // hung after it carried along, turned about the paw's centre (applyFold,
 // applyStride). `lie`: a fold whose forearm lies along the ground (below).
-export function placePaw(leg, move, rotX, lie) {
+/** @param {THREE.Object3D} leg @param {THREE.Vector3} move @param {number} rotX @param {boolean} lie */ export function placePaw(leg, move, rotX, lie) {
   const ud = leg.userData;
   const { pos: rest, rotX: restX, paw: at } = ud.rest;
   const paw = leg.children[at];
@@ -523,10 +523,10 @@ export function placePaw(leg, move, rotX, lie) {
 // parameter `from`, easing (smoothstep) into the limb's
 // own colours by `to`. applyFold swaps it in with the fold's shape. The leg's
 // fold entry becomes this leg's own copy (the baked arrays stay shared).
-export function paintFold(leg, kind, colourAt, from, to) {
+/** @param {THREE.Object3D} leg @param {string} kind @param {(i: number, out: THREE.Color) => unknown} colourAt @param {number} from @param {number} to */ export function paintFold(leg, kind, colourAt, from, to) {
   const { folds } = leg.userData;
   const f = folds?.[kind];
-  const geo = leg.children[0].geometry, own = geo.attributes.color?.array;
+  const geo = /** @type {THREE.Mesh} */ (leg.children[0]).geometry, own = geo.attributes.color?.array;
   if (!f || !own) return;
   folds.stand.col ??= own.slice();
   const { t } = geo.userData;
@@ -547,7 +547,7 @@ export function paintFold(leg, kind, colourAt, from, to) {
 // t = LEG_BLEND, `legHex` exactly below that.
 // `barHex` (cat realism A5; a striped coat's leg bars, coat.js COAT_DETAIL):
 // soft bars of that colour across the leg, `barMix(t)` of the way to it.
-export function paintLimb(geo, legHex, topHex, barHex = null, barMix = /** @type {((t: number) => number) | null} */ (null)) {
+/** @param {THREE.BufferGeometry} geo @param {THREE.ColorRepresentation} legHex @param {THREE.ColorRepresentation} topHex @param {THREE.ColorRepresentation | null} [barHex] */ export function paintLimb(geo, legHex, topHex, barHex = null, barMix = /** @type {((t: number) => number) | null} */ (null)) {
   const leg = new THREE.Color(legHex), top = new THREE.Color(topHex), c = new THREE.Color();
   const bar = barHex === null ? null : new THREE.Color(barHex);
   const { t } = geo.userData;
@@ -567,7 +567,7 @@ export function paintLimb(geo, legHex, topHex, barHex = null, barMix = /** @type
 // R7: the torso's undeformed unit direction toward the point just under a
 // hip at (x, z) in the cat's frame, (x, LEGS.HIP_Y - 0.04, z), for a torso
 // with body factors `f`: where a limb's top colour is sampled (coatColourAt).
-export function legTopDir(x, z, f = [1, 1, 1]) {
+export function legTopDir(/** @type {number} */ x, /** @type {number} */ z, f = [1, 1, 1]) {
   const d = [
     x / (TORSO.SCALE[0] * f[0]),
     (LEGS.HIP_Y - 0.04 - TORSO.CENTRE_Y) / (TORSO.SCALE[1] * f[1]),
@@ -611,7 +611,7 @@ const FOOT_TOP = 0.75 * FOOT.R;
 // Left to right, from the side of the foot round the front to the other side.
 const TOE_V = [1.0, 1.1, 1.1, 1.0]; // each toe's tip
 const SCALLOP_V = [0.76, 0.9, 0.76]; // between toes 1|2, 2|3, 3|4
-const ovalV = (u) => 1.06 * Math.pow(1 - Math.pow(Math.abs(u), 2.5), 1 / 2.5);
+const ovalV = (/** @type {number} */ u) => 1.06 * Math.pow(1 - Math.pow(Math.abs(u), 2.5), 1 / 2.5);
 const FRONT_EDGE = (() => {
   const pts = [[-1, 0], [-0.86, 0.66]];
   FOOT.TOES.forEach((u, i) => {
@@ -643,7 +643,7 @@ const CLAW = { R: 0.0045, LEN: 0.018, DIP: 0.5, OUT: 0.008 };
 
 // The unit outline, closed, anticlockwise seen from above: the front edge
 // left to right, then round the heel right to left.
-function footOutline(simple) {
+function footOutline(/** @type {boolean} */ simple) {
   const pts = FRONT_EDGE.slice();
   const n = HEEL_PTS[simple ? 'simple' : 'full'];
   for (let k = 1; k <= n; k++) {
@@ -652,14 +652,14 @@ function footOutline(simple) {
   }
   return pts;
 }
-const outlineX = (u) => u * FOOT_W;
-const outlineZ = (v) => -v * (v > 0 ? FOOT_FRONT : FOOT_BACK);
+const outlineX = (/** @type {number} */ u) => u * FOOT_W;
+const outlineZ = (/** @type {number} */ v) => -v * (v > 0 ? FOOT_FRONT : FOOT_BACK);
 
-export function footGeometry(pawHex, simple = false) {
+export function footGeometry(/** @type {THREE.ColorRepresentation} */ pawHex, simple = false) {
   const outline = footOutline(simple);
   const n = outline.length;
-  const pos = [];
-  const put = (x, y, z) => { pos.push(x, y, z); return pos.length / 3 - 1; };
+  const pos = /** @type {number[]} */ ([]);
+  const put = (/** @type {number} */ x, /** @type {number} */ y, /** @type {number} */ z) => { pos.push(x, y, z); return pos.length / 3 - 1; };
   const sole = put(0, -PAW_HALF, 0);
   const ring0 = pos.length / 3;
   for (const [s, y, toes] of FOOT_RINGS) {
@@ -667,7 +667,7 @@ export function footGeometry(pawHex, simple = false) {
   }
   const apex = put(0, FOOT_TOP, 0);
   const idx = [];
-  const at = (k, j) => ring0 + k * n + (j % n);
+  const at = (/** @type {number} */ k, /** @type {number} */ j) => ring0 + k * n + (j % n);
   // The outline runs anticlockwise from above (-z forward, +x right), so each
   // face is wound to face out.
   for (let j = 0; j < n; j++) idx.push(sole, at(0, j), at(0, j + 1));

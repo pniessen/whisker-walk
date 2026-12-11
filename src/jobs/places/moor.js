@@ -17,6 +17,7 @@ import {
   LARK_AT, LARK_LISTEN, LARK_FORD, LARK_SPOT, LARK_BANK, LARK_ROAD, BOULDER, LARK_RETRY,
   LOOKOUT, LOOKOUT_2, DRUM_AT, WARREN_LISTEN, WARREN_EDGE, WARREN_COVER, WARREN_RETRY, WARREN_YAWS, WATCH_SPOT, WARREN_MID,
 } from './moordata.js';
+/** @typedef {import('../../types/jobs.js').XZ} XZ */
 
 registerJobText({
   'moor.job.lost.premise': () => phrase('moor.job.lost.premise'),
@@ -29,8 +30,8 @@ registerJobText({
 registerMoorActs();
 const ID = `moor-${RANK_KEYS.apprentice}`; // the job id names the young cat's rank by its id (RANK_KEYS, as the rest of src does)
 
-const at2 = (p) => ({ x: p.x, z: p.z });
-const yawFacing = (from, to) => Math.atan2(to.x - from.x, to.z - from.z) + Math.PI; // the cat models face -z
+const at2 = (/** @type {XZ} */ p) => ({ x: p.x, z: p.z });
+const yawFacing = (/** @type {XZ} */ from, /** @type {XZ} */ to) => Math.atan2(to.x - from.x, to.z - from.z) + Math.PI; // the cat models face -z
 const warrior = () => ({ type: 'cat', who: 'guide', name: 'Guide', coat: COATS.guide, scale: 1.2, at: at2(WARRIOR_AT), yaw: yawFacing(WARRIOR_AT, STOP_A) });
 const apprentice = () => ({ type: 'cat', who: 'young', name: 'Young cat', coat: COATS.young, scale: 1.15, at: at2(APPRENTICE_AT), yaw: yawFacing(APPRENTICE_AT, TOR) });
 const FX = ['callring', 'moor-hush', 'clearzone'];
@@ -92,7 +93,7 @@ const APPRENTICE = Object.freeze({
 
 const lark = { who: 'lark' };
 const LARK_FX = ['callring', 'moor-hush', 'clearzone'];
-const flight = (path) => ({ type: 'follow', path: path.map(at2), wake: 5, lag: 4.5, speed: 5, actor: lark }); // faster than any cat; the short lag means it waits for her and never gets to the end while she stands still
+const flight = (/** @type {readonly import('../../types/jobs.js').XZ[]} */ path) => ({ type: 'follow', path: path.map(at2), wake: 5, lag: 4.5, speed: 5, actor: lark }); // faster than any cat; the short lag means it waits for her and never gets to the end while she stands still
 
 const SKYLARK = Object.freeze({
   id: 'moor-skylark', place: 'moor', noticeStill: 0.6, stats: ['speed', 'senses'], icon: 'chick', premise: 'moor.job.skylark.premise', finish: 'moor.job.skylark.finish', ending: 'moor-lark-sky',

@@ -1,7 +1,7 @@
 import { describe, it, expect, vi, beforeEach, afterEach } from 'vitest';
 import { readFileSync } from 'node:fs';
 import { memoryStorage } from './helpers/storage.js';
-import { neutralise } from './helpers/readsrc.js';
+import { neutralise, readHome } from './helpers/readsrc.js';
 
 // Offline first (2026-11-16): a device that has not been put online makes no
 // request and creates no Supabase client; a device that has behaves as before.
@@ -311,17 +311,20 @@ describe('cat login M1: bringing a cat here asks for nothing extra', () => {
     await settle();
     expectSilent(g);
   });
-  it('Load from cloud with a named cat makes the one load_save call, and adopting its key makes no other', async () => {
+  it('Load from cloud with a named cat makes the one load_save call, and keeps this device\'s own key', async () => {
     const g = boot();
     const CAT = 'dddddddd-4444-4000-8000-000000000004';
+    const ownId = g.storage.getItem('whisker-walk-player');
     spy.answers.load_save = { secret: 'row-secret-9', payload: { save: g.progression.state, album: { version: 1, photos: [] }, cat: { id: CAT }, social: { met: [], blocked: [] } } };
     const res = await g.sync.previewLoad('plum-otter-crow-42');
     const out = await g.sync.confirmLoad(res.preview);
     await settle();
-    expect(out).toEqual({ ok: true, reload: true });
+    expect(out).toEqual({ ok: true, keptKey: true });
     expect(rpcNames()).toEqual(['load_save']);
-    expect(g.storage.getItem('whisker-walk-player')).toBe(CAT);
-    expect(g.storage.getItem(SECRET_KEY)).toBe('row-secret-9');
+    expect(g.storage.getItem('whisker-walk-player')).toBe(ownId);
+    expect(g.storage.getItem('whisker-walk-player')).not.toBe(CAT);
+    expect(g.storage.getItem(SECRET_KEY)).toBe(null); // the row secret is never the player secret
+    expect(g.storage.getItem(CODE_SECRET_KEY)).toBe('row-secret-9');
   });
 });
 
@@ -621,7 +624,7 @@ describe('where the network can start', () => {
     }
   });
   it('main.js hands the ungated handle to Delete my online data and to nothing else', () => {
-    const main = read('main.js');
+    const main = read('main.js') + read('boot/systems.js'); // rooms and the nearby search are made in boot/systems.js, lifted out of init()
     expect(main.match(/openCloud/g)).toHaveLength(3); // a comment, the destructure, and onlineDelete
     expect(main).toContain('const { getPsecret, getCloud, openCloud, onlineAllowed, togetherAllowed, sync } = createCloudSync({');
     expect(main).toContain('createOnlineDelete({ MP, pid, getCloud: openCloud, getPsecret, sync, progression })');
@@ -629,7 +632,7 @@ describe('where the network can start', () => {
     expect(main).toContain('progression, getCloud, getPsecret, colonySync, onlineAllowed: togetherAllowed,'); // createRooms
     expect(main).toContain('createHomebaseCloud({ MP, pid, getCloud, getPsecret, onlineAllowed: togetherAllowed, pushProfileNow, blockList })');
     // the wide gate (a name or a linked save) goes to the nearby search and nowhere else
-    expect(main.match(/\bonlineAllowed\b/g)).toHaveLength(5); // a comment, the destructure, rooms, the nearby search, the pets list
+    expect(main.match(/\bonlineAllowed\b/g)).toHaveLength(7); // main.js: a comment, the destructure, the hand-over to the systems block, the pets list; boot/systems.js: its destructure, rooms, the nearby search
     expect(main).toContain("getName: () => progression.state.petName,\n    onlineAllowed,\n  });");
     expect(read('boot/overlayclicks.js')).toContain('sync.autoSync(); // fire-and-forget; no-op when unlinked/offline'); // moved out of init() in main.js (review F)
     // (main.js calling fetch() itself is test/frameorder.test.js's: it boots
@@ -655,8 +658,8 @@ describe('where the network can start', () => {
     // no delete anywhere in it: not the cloud save's, not the online data's
     expect(read('ui/freshcat.js')).not.toMatch(/deleteSave|deleteCloudSave|onlineDelete|deleteOnline|\.delete\(|DELETE/);
     // start-up holds only the two doors and a dynamic import
-    expect(read('ui/homebase.js')).toContain("import('./freshcat.js')");
-    expect(read('ui/homebase.js')).not.toMatch(/^import .*freshcat/m);
+    expect(readHome()).toContain("import('./freshcat.js')");
+    expect(readHome()).not.toMatch(/^import .*freshcat/m);
   });
   it('the hop client (cat login M4) has no import and makes no request: it asks only through the cloud it is handed, and only after start() or join()', () => {
     const hop = read('game/hop.js');
@@ -669,7 +672,7 @@ describe('where the network can start', () => {
   });
   it('only cloudsync.js and rooms.js can make a cloud or a transport, and only net.js a client', () => {
     const files = ['main.js', 'boot/walkframe.js', 'boot/frameloop.js', 'boot/overlayclicks.js', 'boot/backwiring.js', 'boot/colonynews.js', 'boot/devicelogs.js', 'boot/pagelife.js', 'boot/rendersetup.js', 'boot/tvwiring.js', 'boot/wiring.js', 'game/walk.js', 'game/walkghosts.js', 'game/netevents.js', 'game/networld.js', 'game/interactions.js', 'game/colonysync.js', 'game/colonypush.js', 'game/colonypick.js', 'game/colonyactions.js', 'game/colonywords.js',
-      'game/onlinedelete.js', 'game/homebasecloud.js', 'ui/homebase.js', 'game/nearby.js', 'game/session.js',
+      'game/onlinedelete.js', 'game/homebasecloud.js', 'ui/homebase.js', 'ui/homebasestate.js', 'ui/homeflair.js', 'ui/homecolony.js', 'ui/homecloudsheets.js', 'ui/homesettingsview.js', 'ui/homecards.js', 'ui/homenearby.js', 'ui/homemoments.js', 'ui/homenav.js', 'ui/homemenu.js', 'ui/homerender.js', 'game/nearby.js', 'game/session.js',
       'ui/catlogin.js', 'ui/catloginwords.js', 'ui/freshcat.js', 'ui/freshcatwords.js', 'catcodes.js', 'randomindex.js', 'savecode.js', 'game/hop.js']; // (cat login M3: the sheet and the code words reach the cloud only through the sync handed to them)
     for (const f of files) {
       expect(read(f), f).not.toMatch(/createLiveCloud|createSupabaseTransport|getSupabaseClient|@supabase\/supabase-js/);

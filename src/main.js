@@ -8,42 +8,31 @@ import { resumableHouseIds } from './houseflag.js';
 import { teleLoad } from './telehook.js';
 import { bootPrefetch } from './bootprefetch.js';
 import { createProgression, CATALOG, SAVE_KEY } from './progression.js';
+import { isDarkPlace } from './progcatalogue.js';
 import { RAW_STORAGE, PLAYER_BOOT } from './playerboot.js';
-import { tradeEffect } from './colony.js';
 import { createDiscoveryLog } from './discoveries.js';
 import { createHud } from './ui/hud.js';
 import { createLazyPerfHud } from './ui/perfhudlazy.js';
 import { BUILD_STAMP } from './buildstamp.js';
 import { createHomeBase } from './ui/homebase.js';
-import { detectTouch, createTouchUI, onFirstTouch } from './ui/touchui.js';
-import { createGamepad } from './gamepad.js';
-import { yOpensDen } from './gamepadinput.js';
-import { answerChallenge } from './ui/fightanswer.js';
-import { createNav } from './gamepadnav.js';
-import { createZoomControl, zoomActionDir } from './camzoom.js';
+import { detectTouch, onFirstTouch } from './ui/touchui.js';
 import { createAudio } from './audio.js';
-import { createMusic, themeCue, hooks } from './music.js';
+import { themeCue } from './music.js';
 import { birthdayTune } from './birthdaysong.js';
-import { createSamples } from './samples.js';
 import { createAlbum } from './album.js';
 import { askToKeepSaves } from './savekeep.js';
 import { createSettings } from './settings.js';
 import { startProfile, markTouch } from './profile.js'; import { startPhoneSheet } from './ui/phonesheetload.js';
-import { tvWanted, tvHooks } from './tvseam.js';
+import { tvWanted } from './tvseam.js';
 import { coop, coopMode } from './coopseam.js'; import { splitMode } from './splitflag.js';
 import { createBlockList } from './blocklist.js';
 import { safeStorage } from './safestorage.js';
+import { keepSplashCoat } from './splash/gate.js'; // the loading screen (src/splash/)
 import { readCatKey } from './catkey.js';
 import { deviceMetPlayers } from './metplayers.js';
 import { createCloudToast, createCloudSync } from './game/cloudsync.js';
-import { createColonySync } from './game/colonysync.js';
 import { createOnlineDelete } from './game/onlinedelete.js';
-import { createNetEvents } from './game/netevents.js';
-import { createPhotoMode } from './game/photo.js';
-import { createInteractions } from './game/interactions.js';
-import { createAvatarUpdater } from './game/avatar.js';
-import { createRooms } from './game/rooms.js';
-import { createNearby, pickBridge, NEARBY_EVENT } from './game/nearby.js';
+import { NEARBY_EVENT } from './game/nearby.js';
 import { createHomebaseCloud } from './game/homebasecloud.js';
 import { createComposerRig } from './game/composer.js';
 import { createQualityAdapter } from './game/adaptquality.js';
@@ -52,21 +41,12 @@ import { wantsNoAntialias } from './render/baregate.js';
 import { readDeviceProfile, DEVICE_EVENT } from './render/deviceprofile.js';
 import { releaseThumbnails } from './thumbnails.js';
 import { createHaptics } from './haptics.js';
-import { createTips } from './game/tips.js';
-import { createGuideWalk } from './game/guidewalk.js';
-import { createGuideBubble } from './ui/guidebubble.js';
-import { createButtonUses } from './ui/buttonwords.js';
-import { createAreaLoader } from './game/areaload.js';
 import { effectiveArea } from './edition.js';
 import { seriesMode, setSeriesMode, seriesAvailable } from './wordset.js';
 import { createFamilyLock, wordSetFor, startAfterFamily } from './serieslock.js';
 import { hasFamilyKey } from './serieskey.js';
-import { createWalkLifecycle, pauseCardFor, resumeLabel, cardMode, pauseSoundOf } from './game/walk.js'; import { createPauseCardA11y } from './ui/pausecard.js'; import { createSessionStore } from './game/session.js'; import { createWalkEvents } from './game/walkevents.js'; import { createWalkKeys } from './game/walkkeys.js';
-import { applyDenSpot } from './game/denlive.js';
-import { createLazyDenShop } from './ui/denshoplazy.js';
+import { resumeLabel, cardMode } from './game/walk.js'; import { createPauseCardA11y } from './ui/pausecard.js'; import { createSessionStore } from './game/session.js'; import { createWalkEvents } from './game/walkevents.js'; import { createWalkKeys } from './game/walkkeys.js';
 import { setUpRenderer } from './boot/rendersetup.js';
-import { createCrossing } from './game/crossing.js';
-import { createFindCard, shadowMinPartNow } from './game/findcard.js';
 import { readResume, clearResume, settleAbandoned, pickUpWalk } from './game/walkresume.js';
 import { diagnostics, note, listenForErrors } from './diagnostics.js';
 import { createWalkFrame } from './boot/walkframe.js';
@@ -77,6 +57,11 @@ import { attachPageLife } from './boot/pagelife.js';
 import { createTvWiring } from './boot/tvwiring.js';
 import { createCatVoice, attachResize, attachBusHaptics } from './boot/wiring.js';
 import { createFrameLoop } from './boot/frameloop.js';
+import { createSound } from './boot/sound.js';
+import { createControls } from './boot/controls.js';
+import { createSystems } from './boot/systems.js';
+import { createLifecycle } from './boot/lifecycle.js';
+import { createGuidance } from './boot/guidance.js';
 
 // Uncaught errors and rejections anywhere in the page go into the small
 // diagnostics record (src/diagnostics.js) the perf readout shows a grown-up.
@@ -173,6 +158,7 @@ function init() {
   // only reveals itself via a real touch event, so without this the desktop
   // .hud-controls bar would keep showing alongside the touch UI after an onFirstTouch upgrade.
   const progression = createProgression(storage);
+  keepSplashCoat(progression, RAW_STORAGE ?? storage).catch((err) => note('idle', err)); // ww.splash: her cat's colours for the next launch's loading screen, unscoped like the splash reads them
   import('./othertab.js').then((m) => m.watchOtherTabs({ win: window, storage, saveKey: SAVE_KEY, progression })).catch(() => {}); import('./cat/catlife.js').then((m) => m.installCatLife()).catch((err) => note('idle', err)); // two tabs: src/othertab.js; the cats' idle, tail and head life (src/cat/catlife.js), their own chunk
   // Which words this save reads in (its own choice, else the family's where this device can show them).
   function applyWordSet() {
@@ -256,91 +242,12 @@ function init() {
 
   const hud = createHud();
   const audio = createAudio();
-  // Generative lofi music (Task 7.3): its own gain node, connected to the
-  // shared master bus via audio.getMaster() — that bus covers volume
-  // scaling for free (audio.setVolume() writes master.gain.value), but NOT
-  // mute (audio.setMuted() only gates its own tone()/vocal() calls, it never
-  // touches master.gain) — so applySettings() below also pushes
-  // music.setMuted() to silence the generative music. See music.js's
-  // file-header comment for the full story.
-  const music = createMusic(() => audio.getContext(), () => audio.getMaster());
-  audio.setVoiceHook?.(() => music.duck()); if (/[?&]music2=1/.test(location.search)) import('./music2live.js').then((m) => m.install({ audio: /** @type {never} */ (audio), music, getCtx: () => audio.getContext(), getMaster: () => audio.getMaster(), hooks }));
-  // Sampled pet voices: created AFTER audio so its decode hook can reach
-  // audio.getContext(). Loads public/sounds/manifest.json and lazily
-  // decodes every listed file; decodeAudioData works without a user gesture
-  // in modern browsers (only starting playback needs one), so kicking this
-  // off immediately at boot — while the AudioContext may still be
-  // suspended — is safe. Until a family recording decodes successfully,
-  // samples.has() stays false and catVoice/applyRemoteEvent fall through to
-  // the synth voice, so an empty manifest is behavior-identical to no
-  // samples module at all.
-  const samples = createSamples(import.meta.env.BASE_URL, {
-    decode: (arrayBuf) => audio.getContext().decodeAudioData(arrayBuf),
-    playBuffer: (buf, opts) => audio.playBuffer(buf, opts),
-  });
-  // Camera zoom (src/camzoom.js): keys, wheel, the touch +/− pair and pinch
-  // all land in zoomControl.step(dir). Only during an engaged walk, so the
-  // wheel and +/− keys do nothing on the home base or the pause card.
-  const zoomControl = createZoomControl({
-    settings,
-    player,
-    area: () => session?.areaId,
-    onCapped: () => hud.toast(session?.areaId === 'crystal' ? 'The cave can’t zoom out any more 💎' : session?.areaId === 'treehouse' ? 'The leaves are in the way of zooming out any more 🌳' : 'The den can’t zoom out any more 🏠'),
-  });
-  const zoomBy = (dir) => {
-    if (session && player.engaged) zoomControl.step(dir);
-  };
-  // Each touch button keeps its small word until it has been used twice
-  // (ui/buttonwords.js): counted here, when a button does its thing in a walk.
-  const buttonUses = createButtonUses(storage);
-  const touchUI = createTouchUI(document.getElementById('hud'), {
-    onMove: (v) => player.setTouchMove(v),
-    onOrbit: (dx, dy) => player.addOrbit(dx, dy),
-    onKick: (v) => player.setKick(v), // the touch kick button held (the Reef; the button is the pounce slot)
-    onAction: (name) => {
-      // The challenge pill (Fight! / Back off) is E and Q on a keyboard: Square and Circle on a pad.
-      if (answerChallenge(session?.clanFight, name)) return;
-      const zoomDir = zoomActionDir(name);
-      if (zoomDir) zoomBy(zoomDir);
-      else {
-        handleTouchAction(name);
-        if (session && player.engaged && buttonUses.use(name)) touchUI.setLabels(buttonUses.words());
-      }
-    },
-    onZoom: zoomBy,
-  }, { leftHanded: settings.get('leftHanded'), tapPx: __BOARD__ ? 24 : 10 }); // a child's finger on the Board's glass moves further while it taps
-  // Game controller (walk only, gamepad.js): feeds the same paths as touch —
-  // setTouchMove / addOrbit / handleTouchAction / zoomBy. Polled from walkFrame.
-  const gamepad = createGamepad({
-    getEngaged: () => !!session && player.engaged,
-    getCameraMode: () => !!session?.cameraMode,
-    isFighting: () => session?.clanFight?.uiShowing === 'fight',
-    isWalkingOn: () => !!session?.walkingOn,
-    // Menus: the pad moves focus through whatever layer is on top; B is Back
-    // (padBack, below), never a fake Escape. A walk keeps the pad otherwise.
-    menuNavFactory: () => createNav({ doc: document }),
-    padBack: () => padBack(),
-    canResume: () => !!session && !session.walkingOn && !!overlay.querySelector('#btn-resume'),
-    onMove: (v) => player.setTouchMove(v),
-    onOrbit: (dx, dy) => player.addOrbit(dx, dy),
-    onKick: (v) => player.setKick(v), // A held: the Reef's kick (nothing floats elsewhere)
-    onAction: (name) => {
-      // Square and Circle answer the challenge pill, same as the touch buttons (they used to fall through to a plain interact / meow).
-      if (answerChallenge(session?.clanFight, name)) return;
-      // Y / Triangle opens the den panel on a den walk (photo mode stays on its touch and key buttons there).
-      if (yOpensDen(name, denShop.isActive, session?.cameraMode)) { denShop.open(); return; }
-      const zoomDir = zoomActionDir(name);
-      if (zoomDir) zoomBy(zoomDir);
-      else handleTouchAction(name);
-    },
-    // No mouse to click for pointer lock, so a pad resumes the way touch does.
-    onResume: () => player.setTouchEngaged(true),
-    toast: (m) => hud.toast(m),
-    onPadUse: (i) => { if (tvHooks.padUse) tvHooks.padUse(i); else padHintsOn(i); tvOffer(); },
-    onPadConnect: (i) => tvHooks.padConnect?.(i),
-    onPadDisconnect: (i) => tvHooks.padDisconnect?.(i),
-    onMenuButton: (i) => denShop.padButton(i) || (tvHooks.button?.(i) ?? false),
-    onLook: (rad) => homebase.spinHero(rad),
+  // Generative lofi music and the sampled pet voices (src/boot/sound.js).
+  const { music, samples } = createSound({ audio });
+  // Camera zoom, the touch buttons and the game controller (src/boot/controls.js).
+  const { zoomBy, buttonUses, touchUI, gamepad } = createControls({
+    settings, player, hud, storage, overlay, getSession: () => session, getDenShop: () => denShop, getHomebase: () => homebase,
+    handleTouchAction: (name) => handleTouchAction(name), padBack: () => padBack(), padHintsOn: (i) => padHintsOn(i), tvOffer: () => tvOffer(),
   });
   // Pushes every live-tunable setting into the systems that read it — audio
   // volume/mute, camera invert-Y, touch-UI handedness — so a change applies
@@ -380,33 +287,10 @@ function init() {
   loadCouch();
   // ?tv=1 / ?tv=0 force it for this page load only, never saved (like ?perf).
   tvLoader.apply(tvWanted(location.search, settings.get('tvMode')), /[?&]tv=[01]\b/.test(location.search));
-  // The pause card's Sound and Music switches (walk.js pauseCardFor) change
-  // the same settings as the Sound & controls sheet: Sound is "Mute all
-  // sound" turned round, Music is the music volume at 0 or not. Music back on
-  // returns the volume it had before it was turned off.
-  const MUSIC_BACK_ON = 0.5;
-  let musicBefore = settings.get('musicVolume') > 0 ? settings.get('musicVolume') : MUSIC_BACK_ON;
-  const pauseSound = () => pauseSoundOf(settings);
-  function setPauseMusic(on) {
-    const now = settings.get('musicVolume');
-    if (!on && now > 0) musicBefore = now;
-    settings.set('musicVolume', on ? (musicBefore > 0 ? musicBefore : MUSIC_BACK_ON) : 0);
-  }
-  // The hints on a walk (src/game/tips.js): one line the first time something
-  // comes up. Begun on the walk's first engage, ended with the walk.
-  // The guided first walk and the first camp walk (src/game/guidewalk.js) use
-  // the same bubble, with a ring round the real control (ui/guidebubble.js);
-  // the hints begin, update and end them (their `coach`).
-  const bubble = createGuideBubble({ hud, getIsTouch: () => isTouch, getReduced: () => settings.get('reducedMotion') === true });
-  const guideWalk = createGuideWalk({
-    player, progression, settings, hud, audio, bubble, touchUI, camera, // (the camera is not on the session: the follow step turns the view to the guide)
-    getIsTouch: () => isTouch,
-    // canFeedStray is interactions.js's, made further down; only called on a walk.
-    canFeedStray: (s, stray) => canFeedStray(s, stray),
-    // A lesson that ends or is skipped changes the pause card under it.
-    onLessonChange: (s) => { if (s === session && overlay.querySelector('#btn-resume')) overlay.innerHTML = pauseCardFor(s, isTouch, pauseSound()); },
+  // The pause card's sound switches, the walk's hints and the guided walks (src/boot/guidance.js).
+  const { pauseSound, setPauseMusic, tips, guideWalk } = createGuidance({
+    settings, player, progression, hud, audio, touchUI, camera, overlay, getSession: () => session, getIsTouch: () => isTouch, canFeedStray: (s, stray) => canFeedStray(s, stray),
   });
-  const tips = createTips({ player, progression, settings, hud, getIsTouch: () => isTouch, bubble, coach: guideWalk });
   // routed through handleTouchAction('interact') rather than calling
   // handleInteract directly so the prompt-pill tap shares the exact same
   // session/engaged guard as every other touch action.
@@ -435,206 +319,31 @@ function init() {
   // The border-post crossing card (src/game/crossing.js), made after the walk
   // lifecycle below; declared here so the interactions' post slot (and the
   // co-walk border event) can close over it.
-  let crossing = /** @type {ReturnType<typeof createCrossing> | null} */ (null);
+  let crossing = /** @type {ReturnType<typeof import('./game/crossing.js').createCrossing> | null} */ (null);
 
-  // Co-walk network event handling (src/game/netevents.js). Created here,
-  // above every caller: applyGoalResult is passed as a closure (read when it is
-  // called, after game/walkevents.js has made it), and catVoice/log/hud/audio/
-  // samples are already bound, so nothing in the factory's dependency list is in
-  // its temporal dead zone.
+  // The game's systems (src/boot/systems.js): co-walk events, photo mode, the colony's sync, interactions, the avatar,
+  // the place loader, rooms, nearby joining and the den shop. What is made further down arrives as a thunk.
   const {
-    petNameFor, completeBoop, completeTag, noteBat, applyRemoteEvent,
-  } = createNetEvents({
-    MP, getCloud, getPsecret, log, hud, audio, samples, catVoice,
-    applyGoalResult: (s, res) => applyGoalResult(s, res),
-    // v21 Stream 2: who may show a live 'colony-feed' (display only).
-    getPartner: () => progression.state.colony?.partner ?? null,
-    onBorderCross: (s, ev) => crossing?.onRemote(s, ev),
-    // World map step 3: a room walks on together (src/game/crossing.js).
-    onWalkOn: (s, ev) => crossing?.onRemoteWalkOn(s, ev),
-    onWalkOnAsk: (s, ev) => crossing?.onWalkOnAsk(s, ev),
-    onWalkOnHave: (s, ev) => crossing?.onWalkOnHave(s, ev),
+    petNameFor, completeBoop, completeTag, noteBat, applyRemoteEvent, snapPhoto, colonySync,
+    doMeow, doPounceOrClimb, doCameraToggle, handleTouchAction, updateInteractions, awardStrayGreet, handleInteract, tickCarryRain, endClanPatrol, canFeedStray,
+    updateAvatar, updateMoments, areas, rooms, pushProfileNow, getPendingRoom, clearPendingRoom, startRoomTogether, nearby, denShop,
+  } = createSystems({
+    MP, pid, storage, getCloud, getPsecret, log, hud, audio, samples, catVoice, progression, settings, cloudToast, renderer, camera, player, album,
+    sessionStore, sync, onlineAllowed, togetherAllowed, getIsTouch: () => isTouch, getCrossing: () => crossing, getHomebase: () => homebase,
+    applyGoalResult: (s, res) => applyGoalResult(s, res), noteGoal: (type) => noteGoal(type), renderFrame: () => renderFrame(),
+    startWalkWhenReady: (opts) => startWalkWhenReady(opts), resumeWalk: () => resumeWalk(),
   });
 
-  // Photo mode (src/game/photo.js). renderFrame/noteGoal are passed as closures,
-  // read when she takes the photo.
-  const { snapPhoto } = createPhotoMode({
-    renderer, camera, player, album, hud, log, audio,
-    renderFrame: () => renderFrame(),
-    noteGoal: (type) => noteGoal(type),
+  // The walk lifecycle, the crossing card and the find card (src/boot/lifecycle.js). main.js keeps the `session` binding —
+  // the render loop, keydown handlers and discovery bus all read it. getHomebase is a thunk: the home base is made below
+  // (it takes beginWalkFromHomebase as its Start handler), and nothing calls back into it before init() returns.
+  const lifecycle = createLifecycle({
+    MP, pid, coarse, envMap, overlay, blockList, renderer, camera, composerRig, player, progression, settings, hud, audio, music, log, touchUI, catVoice, haptics,
+    album, getCloud, sessionStore, getIsTouch: () => isTouch, getHomebase: () => homebase, getPendingRoom, clearPendingRoom, pushProfileNow, startRoomTogether, awardStrayGreet, applyRemoteEvent,
+    colonySync, qualityAdapter, denShop, endClanPatrol, rooms, tips, storage, buttonUses, areas, cloudToast, sync, handleTouchAction, resumeWalk, pauseSound,
   });
-
-  // The shared colony's sync (src/game/colonysync.js). Created here, ABOVE
-  // createInteractions and createRooms, because both take it — while it in
-  // turn needs pushProfileNow from createRooms. So it gets pushProfileNow and
-  // onChange as thunks: neither is called before init() returns (the first
-  // pull is the boot pull after homebase.show() below), so the later `const`
-  // bindings are initialised by then. It never creates a cloud when !MP and
-  // never rejects, so solo play is unaffected.
-  // A solo player has a clan name too: minted from their own id (spec 6.6).
-  progression.ensureClanName(pid);
-  const colonySync = createColonySync({
-    MP, pid, getCloud, getPsecret, progression,
-    pushProfileNow: () => pushProfileNow(),
-    onChange: () => homebase.refresh(),
-    // Each applied swap is announced here, once (colonysync reports it once,
-    // whichever pull applied it). A toast, not a news line: the news card is
-    // for what happened while you were away, and a swap is something you did.
-    onTradesApplied: (trades) => {
-      for (const t of trades) {
-        const item = tradeEffect(t, pid)?.add;
-        const name = typeof item === 'string' && Object.hasOwn(CATALOG.accessories, item) ? CATALOG.accessories[item].name : null;
-        if (name) cloudToast(`Swapped! You got ${name} 🎁`);
-      }
-    },
-  });
-
-  // Interactions/prompts + the shared action helpers (src/game/interactions.js).
-  const {
-    doMeow, doPounceOrClimb, doCameraToggle, handleTouchAction,
-    updateInteractions, awardStrayGreet, handleInteract, tickCarryRain, endClanPatrol, canFeedStray,
-  } = createInteractions({
-    MP, pid, getCloud, getPsecret,
-    getSession: sessionStore.get,
-    getIsTouch: () => isTouch,
-    player, progression, log, hud, audio, catVoice, snapPhoto,
-    petNameFor, completeBoop, colonySync,
-    askCrossing: (s, d) => crossing?.ask(s, d),
-    // World map step 3: a gate's cards, and the place beyond fetched as she
-    // nears a gate she can go through or open.
-    askGate: (s, d) => crossing?.askGate(s, d),
-    askGateBuy: (s, d) => crossing?.askGateBuy(s, d),
-    prefetchArea: (id) => areas.prefetch(id),
-  });
-
-  // Per-frame avatar/moment updates (src/game/avatar.js).
-  const { updateAvatar, updateMoments } = createAvatarUpdater({
-    player, progression, settings, log, hud, audio,
-    petNameFor, completeTag, noteBat,
-  });
-
-  // F6: the place loader (game/areaload.js). Made before the rooms, which
-  // start fetching a gathered start's place (prefetchArea), and the walk
-  // lifecycle below, which waits for it.
-  const areas = createAreaLoader();
-  // Co-walk room lobby + profile push (src/game/rooms.js). It owns
-  // pendingRoom; the walk lifecycle reads it back through getPendingRoom /
-  // clearPendingRoom below. Its startWalk is the walk's startWalkWhenReady
-  // (a room start waits for its place like any start), passed as a thunk
-  // because it is declared further down — nothing can reach it before init()
-  // returns.
-  const {
-    rooms, pushProfileNow, getPendingRoom, clearPendingRoom, startRoomTogether,
-  } = createRooms({
-    MP, pid,
-    supabaseUrl: import.meta.env.VITE_SUPABASE_URL,
-    supabaseAnonKey: import.meta.env.VITE_SUPABASE_ANON_KEY,
-    progression, getCloud, getPsecret, colonySync, onlineAllowed: togetherAllowed,
-    getIsTouch: () => isTouch,
-    getSession: sessionStore.get,
-    startWalk: (opts) => startWalkWhenReady(opts),
-    prefetchArea: (id) => areas.prefetch(id),
-    toast: cloudToast,
-  });
-  // Nearby one-tap joining (src/game/nearby.js): in the app, the shell finds
-  // rooms hosted on the same local network and the home base offers a Join
-  // with no code to type. Made after the rooms, whose changes it follows, and
-  // before the home base, which tells it what is showing. In a browser there
-  // is no bridge: the event never fires and nothing is drawn.
-  const nearby = createNearby({
-    bridge: pickBridge(window), storage, rooms,
-    getName: () => progression.state.petName,
-    onlineAllowed,
-  });
-  window.addEventListener(NEARBY_EVENT, (e) => nearby.receive(e.detail));
-  // Put away (another app, the screen locked): nothing is looked for and
-  // nothing is findable until the game is back in front.
-  const nearbySeen = () => nearby.setVisible(!document.hidden);
-  nearbySeen();
-  document.addEventListener('visibilitychange', nearbySeen);
-
-  // The den shop, inside the den (src/ui/denshopview.js): pauses like ⏸ and
-  // walks on like the pause card's explore button.
-  const denShop = createLazyDenShop({
-    hud, progression, sync, player, applyDenSpot, bus,
-    getSession: sessionStore.get,
-    pause: () => handleTouchAction('pause'),
-    resume: () => resumeWalk(),
-    onHomeClosed: () => homebase.refresh(), // points and the Menu tile's count may have changed
-    onUnavailable: () => cloudToast('The den needs a moment. Try again!'),
-  });
-
-  // The walk lifecycle (src/game/walk.js). main.js keeps the `session`
-  // binding — the render loop, keydown handlers and discovery bus all read
-  // it — and hands the module accessors for it. getHomebase is a thunk
-  // because homebase is created below (it takes beginWalkFromHomebase as its
-  // Start handler), and nothing calls back into it before init() returns.
-  //
-  // F6: every place is its own download. `areas` (game/areaload.js, made
-  // above the rooms) fetches and keeps them; every walk start goes through
-  // startWalkWhenReady, which waits for its place with home up, and a place
-  // that does not come is one gentle line on the home screen (cloudToast).
-  const {
-    beginWalkFromHomebase, beginDenWalk, startWalkWhenReady, endWalk, takeCrossing, walkOn,
-  } = createWalkLifecycle({
-    MP, pid, coarse, envMap, overlay, blockList,
-    renderer, camera, composerRig,
-    player, progression, settings, hud, audio, music, log, touchUI, catVoice, haptics,
-    album,
-    getCloud,
-    sessionStore,
-    getIsTouch: () => isTouch,
-    getHomebase: () => homebase,
-    getPendingRoom, clearPendingRoom, pushProfileNow, startRoomTogether,
-    awardStrayGreet, applyRemoteEvent, colonySync, qualityAdapter, denShop,
-    endClanPatrol,
-    // Fight moves and scars: her cat's scars changed; her brother and the
-    // cloud profile see it.
-    onScarsChanged: () => { rooms.retrackProfile(); pushProfileNow(); },
-    // Mid-walk resume: an ended walk leaves nothing to pick up. Nor does a
-    // purr outlive the walk it was in.
-    onWalkEnded: () => { clearResume(storage); haptics.stopPurr(); tips.end(); },
-    buttonUses,
-    areas,
-    homeToast: cloudToast,
-    // World map step 3: a walk-on banks the walk without a summary, so what
-    // the summary would have said is toasted in the next walk, and the save
-    // goes up as the summary's Continue would send it. A walk-on that waits
-    // for its place pauses the walk as ⏸ does.
-    onWalkedOn: (lines) => { for (const l of lines) hud.toast(l); sync.autoSync(); },
-    releaseControl: () => handleTouchAction('pause'),
-  });
-  // resumeWalk is a hoisted function declaration, so it is safe to pass here.
-  crossing = createCrossing({
-    sessionStore,
-    overlay, hud,
-    releaseControl: () => handleTouchAction('pause'),
-    resumeWalk, endWalk,
-    getIsTouch: () => isTouch,
-    getEdition: () => progression.state.edition,
-    getSound: pauseSound,
-    prefetchArea: (id) => areas.prefetch(id),
-    walkOn, progression,
-    // A room walks on together: who is in it (every member's room profile),
-    // its net, and the place load every device waits for before anyone moves.
-    getRoster: () => getPendingRoom()?.roster ?? [],
-    getRoomNet: () => getPendingRoom()?.net ?? null,
-    ensureArea: (id) => areas.ensure(id),
-  });
-  // Found outfits: the find card (src/game/findcard.js), Wear it / Later in
-  // the pause overlay. Wear it dresses her cat in place, at the shadow trim
-  // the walk is on now, and shows her new look to the room and the cloud.
-  const findCard = createFindCard({
-    getSession: sessionStore.get,
-    overlay,
-    releaseControl: () => handleTouchAction('pause'),
-    resumeWalk,
-    progression,
-    getIsTouch: () => isTouch,
-    onLookChanged: () => { rooms.retrackProfile(); pushProfileNow(); },
-    shadowMinPart: (s) => shadowMinPartNow(s.tier, qualityAdapter.status.rung),
-    getSound: pauseSound,
-  });
+  const { beginWalkFromHomebase, beginDenWalk, startWalkWhenReady, endWalk, takeCrossing, walkOn, findCard } = lifecycle;
+  crossing = lifecycle.crossing;
 
   // Player pets 🐾🐾 roster, friend codes and the hide list: the home base's
   // adapter over the gated cloud handle (src/game/homebasecloud.js).
@@ -650,7 +359,7 @@ function init() {
   // closed in the middle of. Read once, here. A walk left too long is settled
   // now, before the home screen draws its numbers; one still fresh is picked
   // up at the end of init (see "Mid-walk resume" above the render loop).
-  const leftWalk = readResume(storage, { now: Date.now(), areaIds: resumableHouseIds(marketResumable(resumableAreaIds(progression.state.walks))) });
+  const leftWalk = readResume(storage, { now: Date.now(), areaIds: resumableHouseIds(marketResumable(resumableAreaIds(progression.state.walks))).filter((id) => !isDarkPlace(id)) });
   if (leftWalk?.kind === 'stale') {
     clearResume(storage);
     settleAbandoned(progression, leftWalk.data);

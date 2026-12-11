@@ -2,6 +2,13 @@
  "_doc": "See docs/htmlsink-check.md. Each group: file, why (required), items {\"enclosingFunction::expression\": exactCount}. rhs entries use \"fn::sink=expression\".",
  "groups": [
   {
+   "file": "src/ui/flowfightui.js",
+   "why": "fightScore (fightui.js) is constant markup: the two fixed words 'You' and 'It', the fixed paw SVGs, and counts clamped to 0..2 by count(); no player text reaches it. Checked 2026-12-08.",
+   "items": {
+    "renderFlowHtml::fightScore(wins, losses)": 1
+   }
+  },
+  {
    "file": "src/coop/cards.js",
    "why": "Parameter documented as already-escaped HTML. Callers in src pass only glyphify(...) output (coop/index.js, coop/lines.js) or renderNewsHtml(...) (main.js); checked 2026-11-29.",
    "items": {
@@ -126,18 +133,16 @@
   },
   {
    "file": "src/journal.js",
-   "why": "Static CRITTER_INFO catalog name/art/hint (audit finding 6: wrap in escapeHtml to drop this entry).",
+   "why": "Static CRITTER_INFO catalog art: an emoji, or the one constant inline SVG (TWOLEG_ART).",
    "items": {
-    "renderJournalHtml::c.art || c.emoji": 2,
-    "renderJournalHtml::c.name": 1,
-    "renderJournalHtml::c.hint": 1
+    "renderJournalHtml::c.art || c.emoji": 2
    }
   },
   {
-   "file": "src/main.js",
-   "why": "pauseCardFor (game/walk.js) builds the pause card from pauseCardHtml/padHtml; its own holes are scanned there.",
+   "file": "src/boot/guidance.js",
+   "why": "pauseCardFor (game/walk.js) builds the pause card from pauseCardHtml/padHtml; its own holes are scanned there. (This handler moved out of init() in main.js, same code.)",
    "items": {
-    "onLessonChange::sink=pauseCardFor(s, isTouch, pauseSound())": 1
+    "onLessonChange::sink=pauseCardFor(s, getIsTouch(), pauseSound())": 1
    }
   },
   {
@@ -351,48 +356,67 @@
    }
   },
   {
-   "file": "src/ui/homebase.js",
+   "file": "src/ui/homesettingsview.js",
    "why": "a number from a computed model object (coordinate, price, points, counter, index); no player text",
    "items": {
-    "playersHtml::p.points": 1,
+    "playersHtml::p.points": 1
+   }
+  },
+  {
+   "file": "src/ui/homemenu.js",
+   "why": "a number from a computed model object (coordinate, price, points, counter, index); no player text",
+   "items": {
     "menuStatsHtml::streakCount": 1,
-    "menuStatsHtml::asFiniteNonNeg(s.bestWalk, 0)": 1,
+    "menuStatsHtml::asFiniteNonNeg(s.bestWalk, 0)": 1
+   }
+  },
+  {
+   "file": "src/ui/homerender.js",
+   "why": "a number from a computed model object (coordinate, price, points, counter, index); no player text",
+   "items": {
     "render::points": 2
    }
   },
   {
-   "file": "src/ui/homebase.js",
+   "file": "src/ui/homemenu.js",
    "why": "Closed vocabulary: an enum id, catalog key, CSS class or boolean attribute value taken from a fixed list.",
    "items": {
     "renderMenu::id": 1
    }
   },
   {
-   "file": "src/ui/homebase.js",
+   "file": "src/ui/homesettingsview.js",
    "why": "HTML fragment or token from a local/imported builder or table (SVG shapes, emblem, hint/extra slot, class lists) whose own text is escaped or constant where it is built.",
    "items": {
     "renderControls::v === 'auto' ? 'Automatic' : v[0].toUpperCase() + v.slice(1)": 1
    }
   },
   {
-   "file": "src/ui/homebase.js",
+   "file": "src/ui/homemenu.js",
    "why": "Lookup in a constant icon/label table keyed by a catalog id or a closed enum; the value is a constant string.",
    "items": {
     "renderMenu::SHEET_ICON[id]": 1
    }
   },
   {
-   "file": "src/ui/homebase.js",
+   "file": "src/ui/homecards.js",
    "why": "Parameter documented as already-escaped HTML. Callers in src pass only glyphify(...) output (coop/index.js, coop/lines.js) or renderNewsHtml(...) (main.js); checked 2026-11-29.",
    "items": {
     "showNews::sink=html": 1
    }
   },
   {
-   "file": "src/ui/homebase.js",
+   "file": "src/ui/homerender.js",
+   "why": "The sheet's body: renderSheetBody (src/ui/homemenu.js), a function of the home screen that was called by name in the same file before the split and is now reached through the shared table H; each of its parts is escaped or constant where it is built.",
+   "items": {
+    "render::H.renderSheetBody(S.openSheet, s, colonyStatus, roomState)": 1
+   }
+  },
+  {
+   "file": "src/ui/homerender.js",
    "why": "The room module html() joins scanned *Html helpers (headerHtml, startRowHtml, ...).",
    "items": {
-    "render::sink=room.html({ headerHtml, startHtml: startRowHtml(roomState) + haveCatHtml(roomState), extrasHtml: duskBadge, promptHtml: roomState || dressing?.ui?.wardrobe ? '' : promptHtml(s, { catalog: CATALOG, touch: !!getIsTouch() }), })": 1
+    "render::sink=room.html({ headerHtml, startHtml: H.startRowHtml(roomState) + H.haveCatHtml(roomState), extrasHtml: duskBadge, promptHtml: roomState || S.dressing?.ui?.wardrobe ? '' : promptHtml(s, { catalog: CATALOG, touch: !!getIsTouch() }), })": 1
    }
   },
   {
@@ -402,14 +426,6 @@
     "renderFightMovesHtml::m.price": 1,
     "skillCard::need": 1,
     "skillCard::stat ? `now ★${escapeHtml(String(have))}` : `${have}/${need}`": 1
-   }
-  },
-  {
-   "file": "src/ui/hud.js",
-   "why": "Goal text comes from the static GOAL_POOL catalog (walkresume restores ids only). Audit finding 6: wrap in escapeHtml to drop this entry.",
-   "items": {
-    "setGoals::sink=(el.classList.contains('one') && next ? [next] : goals).map((g) => `<div class=\"goal ${g.done ? 'done' : ''}${g === next ? ' next' : ''}\">${g.done ? '✓' : '○'} ${g.text}` + (g.target > 1 ? ` — ${Math.min(g.progress, g.target)}/${g.target}` : '') + `</div>` + (g === next ? goalHowHtml(g) : '') ).join('')": 1,
-    "setGoals::g.text": 1
    }
   },
   {
@@ -489,17 +505,10 @@
    }
   },
   {
-   "file": "src/usage.js",
-   "why": "Usage ids from the static catalog (audit finding 6: wrap in escapeHtml to drop this entry).",
-   "items": {
-    "usageHtml::r.name": 1
-   }
-  },
-  {
-   "file": "src/ui/homebase.js",
+   "file": "src/ui/homesettingsview.js",
    "why": "HTML fragment from a local/imported builder (settingsadvanced.js) whose own text is escaped or constant where it is built; its arguments are a settings object, escaped builders (familyWordsHtml, freshSlot, playersHtml) and numbers.",
    "items": {
-    "renderControls::settingsAdv.html({ s, tvOn: !!(tvState.on || tvState.pending), touch: !!getIsTouch(), familyWords: familyWordsHtml(), codeDoor: availableSheets().includes('code'), replayNote: !!replayNote, cloudOn: !!sync?.available, tail: `<button id=\"btn-reset\" class=\"danger\">Start over</button> <button id=\"btn-fresh\" class=\"danger\">Start a fresh cat</button>${freshSlot()}${playersHtml()}`, maker: { perfReadout: !!s.perfReadout, usage: progression.state.usage, usageTotals: { visits: progression.state.visits, walks: Object.values(progression.state.walks ?? {}).reduce((a, b) => a + asFiniteNonNeg(b, 0), 0) } }, })": 1
+    "renderControls::H.settingsAdv.html({ s, tvOn: !!(tvState.on || tvState.pending), touch: !!getIsTouch(), familyWords: familyWordsHtml(), codeDoor: H.availableSheets().includes('code'), replayNote: !!S.replayNote, cloudOn: !!sync?.available, tail: `<button id=\"btn-reset\" class=\"danger\">Start over</button> <button id=\"btn-fresh\" class=\"danger\">Start a fresh cat</button>${freshSlot()}${playersHtml()}`, maker: { perfReadout: !!s.perfReadout, usage: progression.state.usage, usageTotals: { visits: progression.state.visits, walks: Object.values(progression.state.walks ?? {}).reduce((a, b) => a + asFiniteNonNeg(b, 0), 0) } }, })": 1
    }
   },
   {
@@ -532,6 +541,13 @@
    "why": "Lookup in a constant icon/label table keyed by a catalog id or a closed enum; the value is a constant string.",
    "items": {
     "renderStrayFriendsHtml::LEVEL_ICON[progression.friendLevel(name)] ?? '♡'": 1
+   }
+  },
+  {
+   "file": "src/placestory/journalpage.js",
+   "why": "bookHtml's pips: constant markup from the book's day count (a number in list.js) and the record's step; no text reaches it. Added 2026-12-09 (Gaffer's Round-up).",
+   "items": {
+    "bookHtml::Array.from({ length: b.days }, (_, i) => pip(i)).join('')": 1
    }
   }
  ]

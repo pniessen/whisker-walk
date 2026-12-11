@@ -2,6 +2,8 @@ import './helpers/jobtools.js';
 // Job sets B2, batch E: fair-fortune, fair-tune, roofs-kite, roofs-chimneys. A bot walks every step of each through the real recipe, from the trouble cue to the finish;
 // every retry loses nothing; the pay is the standard job pay and the job is recorded; every place named is reached on foot (or on the roofs' own moves).
 import { describe, it, expect, beforeEach, afterEach, vi } from 'vitest';
+import { setCuesForced } from '../src/cues.js';
+beforeEach(() => setCuesForced(false)); // the off path: these tests are about ?cues=0
 import * as THREE from 'three';
 import { stubCanvasDocument } from './helpers/canvas.js';
 import { floodFrom } from './helpers/flood.js';

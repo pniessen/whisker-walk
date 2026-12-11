@@ -14,24 +14,24 @@ const OLIVE = [150, 128, 60];
 const BROWN = [86, 62, 32];
 const CREAM = [236, 222, 170];
 const GOLD = [214, 184, 84];
-const flat = (c) => ({ top: c, bot: c });
-const sm = (u) => (u <= 0 ? 0 : u >= 1 ? 1 : u * u * (3 - 2 * u));
-const mixc = (a, b, k) => [a[0] + (b[0] - a[0]) * k, a[1] + (b[1] - a[1]) * k, a[2] + (b[2] - a[2]) * k];
+const flat = (/** @type {import('../types/beautyparts.js').Vec3} */ c) => ({ top: c, bot: c });
+const sm = (/** @type {number} */ u) => (u <= 0 ? 0 : u >= 1 ? 1 : u * u * (3 - 2 * u));
+const mixc = (/** @type {import('../types/beautyparts.js').Vec3} */ a, /** @type {import('../types/beautyparts.js').Vec3} */ b, /** @type {number} */ k) => [a[0] + (b[0] - a[0]) * k, a[1] + (b[1] - a[1]) * k, a[2] + (b[2] - a[2]) * k];
 // a small integer hash to 0..1 (so the mottling is a pure function of the vertex, with no random number)
-const h01 = (n) => { let x = Math.imul(n ^ 0x9e3779b9, 0x85ebca6b); x ^= x >>> 13; x = Math.imul(x, 0xc2b2ae35); x ^= x >>> 16; return (x >>> 0) / 4294967296; };
+const h01 = (/** @type {number} */ n) => { let x = Math.imul(n ^ 0x9e3779b9, 0x85ebca6b); x ^= x >>> 13; x = Math.imul(x, 0xc2b2ae35); x ^= x >>> 16; return (x >>> 0) / 4294967296; };
 // the body's radius at s (0 the tail's tip, 1 where it meets the head): a long taper
 const BODY = [[0, 0.012], [0.2, 0.05], [0.5, 0.105], [0.8, 0.135], [1, 0.125]];
-const prof = (s) => { for (let i = 1; i < BODY.length; i++) if (s <= BODY[i][0]) { const a = BODY[i - 1]; return a[1] + (BODY[i][1] - a[1]) * ((s - a[0]) / (BODY[i][0] - a[0])); } return BODY[BODY.length - 1][1]; };
+const prof = (/** @type {number} */ s) => { for (let i = 1; i < BODY.length; i++) if (s <= BODY[i][0]) { const a = BODY[i - 1]; return a[1] + (BODY[i][1] - a[1]) * ((s - a[0]) / (BODY[i][0] - a[0])); } return BODY[BODY.length - 1][1]; };
 
 /** makeEel({ tube, ellipsoid, bodyMatrix, eelSpine }) -> drawEel(soup, e, pose, groundY, t = 0, rung = 'high') */
-export function makeEel({ tube, ellipsoid, bodyMatrix, eelSpine }) {
+export function makeEel(/** @type {import('../types/beautyparts.js').EelDeps} */ { tube, ellipsoid, bodyMatrix, eelSpine }) {
   const sp = { x: 0, y: 0, z: 0, r: 0 };
   const hd = { x: 0, y: 0, z: 0, r: 0 };
-  return function drawEel(soup, e, pose, groundY, t = 0, rung = 'high') {
+  return function drawEel(/** @type {object} */ soup, /** @type {import('../types/beautyparts.js').EelSpot} */ e, /** @type {import('../types/beautyparts.js').EelPoseIn} */ pose, /** @type {(x: number, z: number) => number} */ groundY, t = 0, rung = 'high') {
     const full = rung === 'high';
     const m = bodyMatrix(e.x, groundY(e.x, e.z), e.z, e.yaw, 0, 0, 1);
     const seed = e.id * 53 + 7;
-    const wave = (s) => (0.02 + 0.09 * (1 - s) ** 1.2) * Math.sin(1.7 * t + 5.2 * s + e.id * 1.9); // a wave runs from the head toward the tail
+    const wave = (/** @type {number} */ s) => (0.02 + 0.09 * (1 - s) ** 1.2) * Math.sin(1.7 * t + 5.2 * s + e.id * 1.9); // a wave runs from the head toward the tail
     eelSpine(e, pose, 1, hd);
     const hx = hd.x + wave(1);
     const hy = hd.y;
@@ -40,7 +40,7 @@ export function makeEel({ tube, ellipsoid, bodyMatrix, eelSpine }) {
     const coat = {
       top: OLIVE,
       bot: CREAM,
-      mot: (k, i, w) => {
+      mot: (/** @type {number} */ k, /** @type {number} */ i, /** @type {number} */ w) => {
         if (w < 0.32) return CREAM;
         const n = h01(k * 31 + i * 7 + seed * 101);
         const band = Math.sin(k * 1.15 + seed) + Math.sin(i * 2.3 + k * 0.45 + seed * 0.7);
@@ -51,15 +51,15 @@ export function makeEel({ tube, ellipsoid, bodyMatrix, eelSpine }) {
     };
     const rings = full ? 14 : 9;
     const sides = full ? 8 : 6;
-    const sOf = (s) => -0.45 + 1.43 * s; // along eelSpine's own line, from inside the crack to the head's base
-    tube(soup, (s, o) => { eelSpine(e, pose, sOf(s), sp); o.x = sp.x + wave(s); o.y = sp.y; o.z = sp.z; }, (s) => { const r = prof(s); return [r, r * 1.08]; }, rings, sides, m, coat);
+    const sOf = (/** @type {number} */ s) => -0.45 + 1.43 * s; // along eelSpine's own line, from inside the crack to the head's base
+    tube(soup, (s, o) => { eelSpine(e, pose, sOf(s), sp); o.x = sp.x + wave(s); o.y = sp.y; o.z = sp.z; }, (/** @type {number} */ s) => { const r = prof(s); return [r, r * 1.08]; }, rings, sides, m, coat);
     // the ridge fin: a thin tall strip along the back, from near the tail to the neck (it stays in the full rung only)
     if (full) {
       tube(soup, (u, o) => { const s = 0.18 + 0.68 * u; eelSpine(e, pose, sOf(s), sp); o.x = sp.x + wave(s); o.y = sp.y + prof(s) * 1.0; o.z = sp.z; },
         (u) => [0.007, 0.012 + 0.05 * Math.sin(Math.PI * (0.08 + 0.84 * u)) ** 0.8], 10, 4, m, { top: [128, 104, 50], bot: [176, 150, 78] });
     }
     // the head: deeper than the body, a rounded snout in front of it
-    const headCol = { ...coat, mot: (k, i, w) => (w < 0.3 ? CREAM : mixc(OLIVE, BROWN, 0.18 * h01(k * 17 + i + seed))) };
+    const headCol = { ...coat, mot: (/** @type {number} */ k, /** @type {number} */ i, /** @type {number} */ w) => (w < 0.3 ? CREAM : mixc(OLIVE, BROWN, 0.18 * h01(k * 17 + i + seed))) };
     ellipsoid(soup, m, hx, hy + 0.03, hz + 0.12, 0.125, 0.155, 0.26, headCol, 6, full ? 8 : 6);
     ellipsoid(soup, m, hx, hy + 0.0, hz + 0.36, 0.078, 0.072, 0.12, headCol, 4, full ? 7 : 6);
     // the mouth: a lower jaw hinged at the head's back that drops a little, the dark inside, the jaw line on each side

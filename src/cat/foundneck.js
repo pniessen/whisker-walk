@@ -54,7 +54,7 @@
 // or anything that is not a string, adds nothing.
 //
 // wearkind.js imports this file, so its hasEntry is written out here.
-import * as THREE from 'three';
+/** @import { NeckAt, NeckBuild, CollarAt, CollarDress, Kerchief, PaintAt } from '../types/catfound.js' */ import * as THREE from 'three';
 import { mergeGeometries } from 'three/examples/jsm/utils/BufferGeometryUtils.js';
 import { litMaterial } from '../render/materials.js';
 import { henNeckFrontZ } from './hen.js';
@@ -62,12 +62,12 @@ import { CART_KERCHIEFS } from './cartwear.js';
 
 // ---- helpers --------------------------------------------------------------
 
-const plain = (hex) => litMaterial(hex);
-const painted = (extra) => litMaterial(0xffffff, { vertexColors: true, ...extra });
+const plain = (/** @type {number} */ hex) => litMaterial(hex);
+/** @param {THREE.MeshStandardMaterialParameters} [extra] */ const painted = (extra) => litMaterial(0xffffff, { vertexColors: true, ...extra });
 
 // Flat-shaded, uv-less and coloured per vertex, so any pieces can be merged.
 // `hex` is one colour, or a function (x, y, z) -> hex of each vertex.
-function colour(geo, hex) {
+/** @param {THREE.BufferGeometry} geo @param {number | PaintAt} hex */ function colour(geo, hex) {
   const g = geo.index ? geo.toNonIndexed() : geo;
   if (g.attributes.uv) g.deleteAttribute('uv');
   if (!g.attributes.normal) g.computeVertexNormals();
@@ -76,13 +76,13 @@ function colour(geo, hex) {
   g.setAttribute('color', new THREE.BufferAttribute(arr, 3));
   return g;
 }
-const mixHex = (a, b, t) => new THREE.Color(a).lerp(new THREE.Color(b), Math.min(1, Math.max(0, t))).getHex();
+const mixHex = (/** @type {number} */ a, /** @type {number} */ b, /** @type {number} */ t) => new THREE.Color(a).lerp(new THREE.Color(b), Math.min(1, Math.max(0, t))).getHex();
 
 // A flat fan facing +z: the centre (lifted `dome` toward +z), then the points
 // in order (a star, a disc, a scallop); rim colours rimHex(i) or one hex.
-function fan(points, hex, centre = [0, 0], dome = 0, rimHex = /** @type {((i: number) => number) | null} */ (null), centreHex = hex) {
-  const pos = [], col = [], c = new THREE.Color();
-  const put = (x, y, z, h) => { pos.push(x, y, z); c.set(h); col.push(c.r, c.g, c.b); };
+/** @param {[number, number][]} points @param {number} hex */ function fan(points, hex, centre = [0, 0], dome = 0, rimHex = /** @type {((i: number) => number) | null} */ (null), centreHex = hex) {
+  const pos = /** @type {number[]} */ ([]), col = /** @type {number[]} */ ([]), c = new THREE.Color();
+  const put = (/** @type {number} */ x, /** @type {number} */ y, /** @type {number} */ z, /** @type {number} */ h) => { pos.push(x, y, z); c.set(h); col.push(c.r, c.g, c.b); };
   for (let i = 0; i + 1 < points.length; i++) {
     put(centre[0], centre[1], dome, centreHex);
     put(...points[i], 0, rimHex ? rimHex(i) : hex);
@@ -94,12 +94,12 @@ function fan(points, hex, centre = [0, 0], dome = 0, rimHex = /** @type {((i: nu
   g.computeVertexNormals();
   return g;
 }
-const ringPoints = (n, r, inner = r, from = 0, to = Math.PI * 2) =>
+/** @param {number} n @param {number} r @returns {[number, number][]} */ const ringPoints = (n, r, inner = r, from = 0, to = Math.PI * 2) =>
   Array.from({ length: n + 1 }, (_, i) => { const a = from + (to - from) * i / n, rr = i % 2 ? inner : r; return [rr * Math.cos(a), rr * Math.sin(a)]; });
 
 // A torus painted per vertex by paint(u, v): u the angle round the ring, v
 // the angle round its tube (0 its outer equator, pi/2 the +z side).
-function paintedTorus(R, r, radial, tubular, paint, arc = Math.PI * 2) {
+/** @param {number} R @param {number} r @param {number} radial @param {number} tubular @param {(u: number, v: number) => number} paint */ function paintedTorus(R, r, radial, tubular, paint, arc = Math.PI * 2) {
   const g = new THREE.TorusGeometry(R, r, radial, tubular, arc);
   const n = g.attributes.position.count, cols = new Float32Array(n * 3), c = new THREE.Color();
   for (let j = 0; j <= radial; j++) for (let i = 0; i <= tubular; i++) {
@@ -112,7 +112,7 @@ function paintedTorus(R, r, radial, tubular, paint, arc = Math.PI * 2) {
 // Put a piece built facing +z, hanging toward -y, on the ring's circle at angle
 // `theta`, `r` from its axis and `dz` along it (+z, the way the ring's axis
 // runs, down the neck): its face looks away from the neck.
-function onRing(geo, theta, r, dz = 0) {
+function onRing(/** @type {THREE.BufferGeometry} */ geo, /** @type {number} */ theta, /** @type {number} */ r, dz = 0) {
   const c = Math.cos(theta), s = Math.sin(theta);
   geo.applyMatrix4(new THREE.Matrix4().makeBasis(new THREE.Vector3(s, -c, 0), new THREE.Vector3(0, 0, -1), new THREE.Vector3(c, s, 0)).setPosition(r * c, r * s, dz));
   return geo;
@@ -122,7 +122,7 @@ function onRing(geo, theta, r, dz = 0) {
 // band is (Hagrid's ringTheNeck then re-rings it round his leaning neck). What
 // is made to go round it is added as its child, in the ring's own frame, so it
 // follows the ring on the cat and on Hagrid alike.
-function neckRing(head, { k, y, z, ringR, ringBack, tilt }, geo, material, children = [], childExtra) {
+/** @param {THREE.Object3D} head @param {NeckAt} at @param {THREE.BufferGeometry} geo @param {THREE.Material} material @param {THREE.BufferGeometry[]} [children] @param {THREE.MeshStandardMaterialParameters} [childExtra] */ function neckRing(head, { k, y, z, ringR, ringBack, tilt }, geo, material, children = [], childExtra) {
   const ring = new THREE.Mesh(geo, material);
   ring.rotation.x = Math.PI / 2 - tilt;
   ring.position.set(0, y, z + ringBack);
@@ -133,7 +133,7 @@ function neckRing(head, { k, y, z, ringR, ringBack, tilt }, geo, material, child
 
 // Where a front piece sits: the ring's front on the cat; on Hagrid (k < 1) his
 // neck's front surface, 5 cm below the anchor, where the necktie's knot sits.
-function frontOf({ k, y, z, ringR, ringBack, tilt }) {
+function frontOf(/** @type {NeckAt} */ { k, y, z, ringR, ringBack, tilt }) {
   if (k === 1) return { y: y - ringR * Math.cos(Math.PI / 2 - tilt), z: z + ringBack - ringR * Math.sin(Math.PI / 2 - tilt) };
   return { y: y - 0.05, z: henNeckFrontZ(y - 0.05) - 0.02 };
 }
@@ -147,11 +147,11 @@ function frontOf({ k, y, z, ringR, ringBack, tilt }) {
 // reads on a tabby as on a white cat.
 const DAISY_STEM = [0x3f7a2a, 0x5a9a3c], DAISY_PETAL = 0xfdfdf8, DAISY_TIP = 0xf4b8c8, DAISY_GOLD = 0xf2b62e;
 // a daisy's rim: per petal a notch, a shoulder, the rounded tip, a shoulder
-const DAISY_RIM = (r) => Array.from({ length: 33 }, (_, i) => {
+/** @param {number} r @returns {[number, number][]} */ const DAISY_RIM = (r) => Array.from({ length: 33 }, (_, i) => {
   const a = ((Math.floor(i / 4) + [-0.5, -0.2, 0, 0.2][i % 4]) / 8) * Math.PI * 2, rr = r * [0.38, 0.86, 1, 0.86][i % 4];
   return [rr * Math.cos(a), rr * Math.sin(a)];
 });
-function addDaisyChain(head, a) {
+/** @param {THREE.Object3D} head @param {NeckAt} a */ function addDaisyChain(head, a) {
   const { k, ringR } = a, tube = 0.0085 * k, parts = [];
   for (let i = 0; i < 6; i++) {
     const theta = -Math.PI / 2 + (i / 6) * Math.PI * 2;
@@ -175,7 +175,7 @@ function addDaisyChain(head, a) {
 // glove tucked in it, cuff up, fingers down the chest: a soft palm, four
 // rounded fingers and a thumb, a green-striped cuff, three pink flowers
 // printed on its back.
-function addGardenGloveScarf(head, a) {
+/** @param {THREE.Object3D} head @param {NeckAt} a */ function addGardenGloveScarf(head, a) {
   const { k, ringR } = a, GREEN = 0x6a9a4a, LIGHT = 0xa6d085, DEEP = 0x4a7a32;
   const band = new THREE.TorusGeometry(ringR, 0.036 * k, 6, 14);
   const cols = new Float32Array(band.attributes.position.count * 3), w = band.parameters.tubularSegments + 1;
@@ -187,7 +187,7 @@ function addGardenGloveScarf(head, a) {
   knot.position.set(0, f.y - 0.01 * k, f.z - 0.012 * k);
   head.add(knot);
   const GLOVE = 0xf2d7a0, SEAM = 0xd8b880, CUFF = 0x5a9a3c, FLOWER = 0xe27a9a;
-  const glove = (x, y) => (y > -0.012 * k ? (Math.abs(y + 0.004 * k) < 0.003 * k ? 0xf7e6c0 : CUFF) : GLOVE);
+  const glove = (/** @type {number} */ x, /** @type {number} */ y) => (y > -0.012 * k ? (Math.abs(y + 0.004 * k) < 0.003 * k ? 0xf7e6c0 : CUFF) : GLOVE);
   const palm = colour(new THREE.SphereGeometry(0.031 * k, 7, 4).scale(1, 1.05, 0.32).translate(0, -0.035 * k, 0), (x, y) => (y < -0.06 * k ? SEAM : GLOVE));
   const cuff = colour(new THREE.CylinderGeometry(0.03 * k, 0.027 * k, 0.02 * k, 8, 1).scale(1, 1, 0.42).translate(0, -0.004 * k, 0), glove);
   const parts = [palm, cuff];
@@ -215,7 +215,7 @@ function addGardenGloveScarf(head, a) {
 // at the front one big scallop: a ridged fan, its ribs coral and cream in
 // turn, its hinge up on the cord. Shells, beads and scallop are one mesh.
 const SHELL_CREAM = 0xfbf1e2, SHELL_CORAL = 0xe86a52, SHELL_CORD = 0x4a3222;
-function addShellNecklace(head, a) {
+/** @param {THREE.Object3D} head @param {NeckAt} a */ function addShellNecklace(head, a) {
   const { k } = a, ringR = a.ringR + 0.012 * k, tube = 0.0075 * k, shells = [];
   for (let i = 0; i < 12; i++) {
     const theta = (i / 12) * Math.PI * 2 - Math.PI / 2 + 0.26;
@@ -238,13 +238,13 @@ function addShellNecklace(head, a) {
 // ---- Gingham Neckerchief --------------------------------------------------
 
 // Splits every triangle of a non-indexed geometry into four, `levels` times.
-function subdivide(geo, levels) {
+function subdivide(/** @type {THREE.BufferGeometry} */ geo, /** @type {number} */ levels) {
   let pos = Array.from(geo.attributes.position.array);
   for (let l = 0; l < levels; l++) {
     const out = [];
     for (let i = 0; i < pos.length; i += 9) {
       const A = pos.slice(i, i + 3), B = pos.slice(i + 3, i + 6), C = pos.slice(i + 6, i + 9);
-      const mid = (P, Q) => P.map((v, j) => (v + Q[j]) / 2), ab = mid(A, B), bc = mid(B, C), ca = mid(C, A);
+      const mid = (/** @type {number[]} */ P, /** @type {number[]} */ Q) => P.map((v, j) => (v + Q[j]) / 2), ab = mid(A, B), bc = mid(B, C), ca = mid(C, A);
       out.push(...A, ...ab, ...ca, ...ab, ...B, ...bc, ...ca, ...bc, ...C, ...ab, ...bc, ...ca);
     }
     pos = out;
@@ -263,7 +263,7 @@ function subdivide(geo, levels) {
 // triangle into three corners and a turned-over middle, so every middle is a
 // gap (cloth[0]) and the corners, joined all over the cloth, are the string
 // (cloth[1]); the tied ends are string too.
-const KERCHIEFS = {
+/** @type {Record<string, Kerchief>} */ const KERCHIEFS = {
   ...CART_KERCHIEFS,
   neckerchief: { cloth: [0xf7f2ea, 0xe87a78, 0xd8403a], band: [0xd8403a, 0xc0302a], knot: [0xe85a50, 0xc0302a] },
   stringbagscarf: { cloth: [0x245a48, 0x8fd0ac], net: 1, band: [0xf0ead0, 0x6fb894], knot: [0x9fd4b4, 0x4f9a7a] },
@@ -280,14 +280,16 @@ const KERCHIEFS = {
   // the Sailor's Neck Scarf (the Docks' supper story): white with navy stripes
   sailorneckscarf: { cloth: [0xf2f4f8, 0x8aa0cc, 0x1f3a78], stripe: 1, band: [0x1f3a78, 0x2f4f96], knot: [0x2f4f96, 0x1f3a78] },
   // The Leaf Scarf (November's monthly piece, src/monthly.js): gold, orange and russet checks on a russet band
+  // The Hare's Scarf (Pocket and the Snow's prize, Snowville): soft grey-brown and cream checks on a warm rose band
+  haresscarf: { cloth: [0xf2e8d8, 0xcdb9a0, 0x9a8068], band: [0xd9808a, 0xf0b0b4], knot: [0xcdb9a0, 0xf2e8d8] },
   leafscarf: { cloth: [0xf2d27a, 0xd8602c, 0x8a3a1c], band: [0x8a3a1c, 0xb0502a], knot: [0xd8602c, 0xf2a82c] },
 };
-const ginghamAt = (L, u, v, cell) => (L.net ? L.cloth[1] : L.stripe ? L.cloth[(Math.floor(v / cell) & 1) * 2] : L.cloth[(Math.floor(u / cell) & 1) + (Math.floor(v / cell) & 1)]);
+const ginghamAt = (/** @type {Kerchief} */ L, /** @type {number} */ u, /** @type {number} */ v, /** @type {number} */ cell) => (L.net ? L.cloth[1] : L.stripe ? L.cloth[(Math.floor(v / cell) & 1) * 2] : L.cloth[(Math.floor(u / cell) & 1) + (Math.floor(v / cell) & 1)]);
 
 // The bandana's cone (three sides, point down), flattened onto the chest and
 // cut into small triangles, each painted by where its centre falls on the
 // gingham.
-function ginghamCone(L, radius, height, cell) {
+function ginghamCone(/** @type {Kerchief} */ L, /** @type {number} */ radius, /** @type {number} */ height, /** @type {number} */ cell) {
   const g = subdivide(new THREE.ConeGeometry(radius, height, 3, 1, !!L.net).toNonIndexed(), L.net ? 3 : 2);
   const p = g.attributes.position, cols = new Float32Array(p.count * 3), c = new THREE.Color();
   for (let i = 0; i < p.count; i += 3) {
@@ -303,7 +305,7 @@ function ginghamCone(L, radius, height, cell) {
 // point down the chest, laid like the bandana's and flattened onto it; a knot
 // at the throat and two short tied ends either side of it. `id` picks the
 // look (KERCHIEFS): its cloth, the band's two tones and the knot's.
-const kerchief = (id) => (head, a) => {
+/** @param {string} id @returns {NeckBuild} */ const kerchief = (id) => (head, a) => {
   const L = KERCHIEFS[id], { k, y, z, ringR } = a, [B0, B1] = L.band;
   neckRing(head, a, paintedTorus(ringR, 0.012 * k, 4, 14, (u) => (((u * 14 / Math.PI) | 0) % 2 ? B0 : B1)), painted());
   const cat = k === 1, R = cat ? 0.145 : 0.125, H = cat ? 0.175 : 0.155;
@@ -330,8 +332,8 @@ const kerchief = (id) => (head, a) => {
 // A fair ticket: a 4 x 4 grid, its ends cream paper and its middle a band of
 // colour, a notch bitten out of each side halfway down; built facing +z,
 // hanging from its top edge toward -y, seen from both sides.
-function ticket(w, h, hex) {
-  const xs = [-w, -0.55 * w, 0.55 * w, w], ys = [0, -h / 3, -2 * h / 3, -h], P = [], C = [], c = new THREE.Color();
+function ticket(/** @type {number} */ w, /** @type {number} */ h, /** @type {number} */ hex) {
+  const xs = [-w, -0.55 * w, 0.55 * w, w], ys = [0, -h / 3, -2 * h / 3, -h], P = [], C = /** @type {number[]} */ ([]), c = new THREE.Color();
   for (let j = 0; j < 4; j++) for (let i = 0; i < 4; i++) {
     const notch = (j === 1 || j === 2) && (i === 0 || i === 3) ? 0.3 * w * Math.sign(xs[i]) : 0;
     P.push(xs[i] - notch, ys[j], 0);
@@ -350,7 +352,7 @@ function ticket(w, h, hex) {
 // white twisted string round the neck by one corner each, so they swing at
 // odd angles and twist a little, as if they had just fluttered. The tickets
 // are one mesh.
-function addTicketGarland(head, a) {
+/** @param {THREE.Object3D} head @param {NeckAt} a */ function addTicketGarland(head, a) {
   const { k } = a, ringR = a.ringR + 0.012 * k, tube = 0.0055 * k, stubs = [], COLOURS = [0xf7b52b, 0xe2433a, 0x3fae5e, 0x3f8fd8];
   for (let i = 0; i < 11; i++) {
     const stub = ticket(0.025 * k, 0.066 * k, COLOURS[i % 4]);
@@ -368,10 +370,10 @@ function addTicketGarland(head, a) {
 // gold button, five white sparkles round its rim and two ribbon tails, teal
 // and purple, hanging under it. The ribbon is one mesh, the rosette another.
 const ROSETTE_RIBBON = 0x8a5cf0, ROSETTE_GOLD = 0xf5c518, ROSETTE_PINK = 0xf27ab0, ROSETTE_CREAM = 0xfff4e0;
-function addBirthdayRosette(head, a) {
+/** @param {THREE.Object3D} head @param {NeckAt} a */ function addBirthdayRosette(head, a) {
   const { k } = a, tube = 0.011 * k, ringR = a.ringR + 0.004 * k;
   const c = [0, -0.03 * k];
-  const at = (g, dz = 0) => g.translate(c[0], c[1], dz);
+  const at = (/** @type {THREE.BufferGeometry} */ g, dz = 0) => g.translate(c[0], c[1], dz);
   const pleats = at(fan(ringPoints(16, 0.05 * k, 0.04 * k), ROSETTE_PINK, [0, 0], 0.007 * k, (i) => (i % 2 ? ROSETTE_GOLD : ROSETTE_PINK), ROSETTE_PINK));
   const middle = at(fan(ringPoints(10, 0.028 * k), ROSETTE_CREAM, [0, 0], 0.005 * k), 0.004 * k);
   const button = at(colour(new THREE.SphereGeometry(0.013 * k, 6, 4).scale(1, 1, 0.55), (x, y) => (y > 0 ? 0xffe066 : ROSETTE_GOLD)), 0.01 * k);
@@ -393,9 +395,9 @@ function addBirthdayRosette(head, a) {
 // green and sky blue in turn, each with a tiny dark cap), and two strands hanging at the front, each ending in a bulb. One ring
 // mesh and one bulb mesh. Bulbs only light by their colour: nothing is emissive.
 const BULBS = [0xd8303c, 0xf2c14e, 0x3fae5e, 0x3f8fd8];
-function addLightScarf(head, a) {
+/** @param {THREE.Object3D} head @param {NeckAt} a */ function addLightScarf(head, a) {
   const { k } = a, ringR = a.ringR + 0.004 * k, parts = [];
-  const bulb = (x, y, z, hex, cap = true) => {
+  const bulb = (/** @type {number} */ x, /** @type {number} */ y, /** @type {number} */ z, /** @type {number} */ hex, cap = true) => {
     parts.push(colour(new THREE.SphereGeometry(0.018 * k, 5, 3).scale(1, 1, 1.2).translate(x, y, z), hex));
     if (cap) parts.push(colour(new THREE.ConeGeometry(0.007 * k, 0.012 * k, 3).rotateX(-Math.PI / 2).translate(x, y, z - 0.016 * k), 0x3a3a42));
   };
@@ -420,6 +422,7 @@ export const FOUND_NECKS = Object.freeze({
   sailorneckscarf: kerchief('sailorneckscarf'),
   prismcharm: kerchief('prismcharm'),
   snowflakescarf: kerchief('snowflakescarf'),
+  haresscarf: kerchief('haresscarf'),
   // the holiday outfits (src/foundwear/holidaywear.js)
   lightscarf: addLightScarf,
   candyscarf: kerchief('candyscarf'),
@@ -437,14 +440,14 @@ export const FOUND_NECKS = Object.freeze({
 // gold with green, green with white, in turn. The band and caps are one
 // mesh each.
 const CAPS = /** @type {[number, number][]} */ ([[0xd84040, 0xfaf3e0], [0xc8ccd4, 0xd84040], [0xf2c14e, 0x3f9e4d], [0x3f9e4d, 0xfaf3e0]]);
-function bottleCap(r, h, [rim, label]) {
-  const P = [], C = [], c = new THREE.Color(), n = 12;
-  const put = (x, y, z, hex) => { P.push(x, y, z); c.set(hex).toArray(C, C.length); };
+/** @param {number} r @param {number} h @param {[number, number]} look */ function bottleCap(r, h, [rim, label]) {
+  const P = /** @type {number[]} */ ([]), C = /** @type {number[]} */ ([]), c = new THREE.Color(), n = 12;
+  const put = (/** @type {number} */ x, /** @type {number} */ y, /** @type {number} */ z, /** @type {number} */ hex) => { P.push(x, y, z); c.set(hex).toArray(C, C.length); };
   for (let i = 0; i < n; i++) {
     const a0 = (i / n) * Math.PI * 2, a1 = ((i + 1) / n) * Math.PI * 2;
     const r0 = i % 2 ? r : r * 0.86, r1 = (i + 1) % 2 ? r : r * 0.86, t = r * 0.86;
-    const B0 = [Math.cos(a0) * r0, -h / 2, Math.sin(a0) * r0], B1 = [Math.cos(a1) * r1, -h / 2, Math.sin(a1) * r1];
-    const T0 = [Math.cos(a0) * t, h / 2, Math.sin(a0) * t], T1 = [Math.cos(a1) * t, h / 2, Math.sin(a1) * t];
+    const B0 = /** @type {[number, number, number]} */ ([Math.cos(a0) * r0, -h / 2, Math.sin(a0) * r0]), B1 = /** @type {[number, number, number]} */ ([Math.cos(a1) * r1, -h / 2, Math.sin(a1) * r1]);
+    const T0 = /** @type {[number, number, number]} */ ([Math.cos(a0) * t, h / 2, Math.sin(a0) * t]), T1 = /** @type {[number, number, number]} */ ([Math.cos(a1) * t, h / 2, Math.sin(a1) * t]);
     const dark = new THREE.Color(rim).multiplyScalar(0.72).getHex();
     put(...B0, dark); put(...T0, rim); put(...B1, dark);
     put(...B1, dark); put(...T0, rim); put(...T1, rim);
@@ -456,7 +459,7 @@ function bottleCap(r, h, [rim, label]) {
   g.computeVertexNormals();
   return g;
 }
-function dressBottleTops(group, ring, { ringR, tubeR }) {
+/** @param {THREE.Group} group @param {THREE.Mesh} ring @param {CollarAt} at */ function dressBottleTops(group, ring, { ringR, tubeR }) {
   ring.geometry = paintedTorus(ringR, tubeR, 6, 12, (u, v) => (Math.abs(Math.cos(v)) < 0.3 ? 0x8a8a92 : 0x3a3a42));
   ring.material = painted();
   const caps = [], h = tubeR * 0.6, r = tubeR * 1.25;
@@ -476,7 +479,7 @@ function dressBottleTops(group, ring, { ringR, tubeR }) {
 // small loops locked through each other, two frayed ends hanging from it.
 // The knot is one mesh.
 const ROPE = [0xc89a58, 0x8a6234];
-function dressRope(group, ring, { ringR, tubeR, charmPos }) {
+/** @param {THREE.Group} group @param {THREE.Mesh} ring @param {CollarAt} at */ function dressRope(group, ring, { ringR, tubeR, charmPos }) {
   const radial = 6, tubular = 24, geo = new THREE.TorusGeometry(ringR, tubeR, radial, tubular);
   const p = geo.attributes.position, cols = new Float32Array(p.count * 3), c = new THREE.Color();
   for (let j = 0; j <= radial; j++) for (let i = 0; i <= tubular; i++) {
@@ -505,7 +508,7 @@ function dressRope(group, ring, { ringR, tubeR, charmPos }) {
 // A charm's hang: the band in `band[0]` piped `band[1]` along both edges,
 // and at the throat one mesh, `parts(u)` (u: the charm's unit, from the
 // band's thickness), facing -z, its hanging ring at the top.
-const charm = (band, parts) => (group, ring, { ringR, tubeR, charmPos }) => {
+/** @param {readonly number[]} band @param {(u: number) => THREE.BufferGeometry[]} parts @returns {CollarDress} */ const charm = (band, parts) => (group, ring, { ringR, tubeR, charmPos }) => {
   ring.geometry = paintedTorus(ringR, tubeR, 8, 12, (u, v) => band[Math.abs(Math.sin(v)) > 0.9 ? 1 : 0]);
   ring.material = painted();
   const piece = new THREE.Mesh(mergeGeometries(parts(tubeR * 1.25)), painted());
@@ -518,7 +521,7 @@ const charm = (band, parts) => (group, ring, { ringR, tubeR, charmPos }) => {
 // across with round ends, the shank, and two curved arms rising to arrow-head
 // flukes.
 const ANCHOR_GOLD = 0xf2c14e, ANCHOR_SHADE = 0xc8952a;
-const gold = (u) => (x, y, z) => (z < -0.1 * u ? ANCHOR_GOLD : ANCHOR_SHADE);
+/** @param {number} u @returns {PaintAt} */ const gold = (u) => (x, y, z) => (z < -0.1 * u ? ANCHOR_GOLD : ANCHOR_SHADE);
 const dressAnchor = charm([0x24365c, 0xf5f5f0], (u) => [
   colour(new THREE.TorusGeometry(0.3 * u, 0.1 * u, 4, 8).translate(0, 1.45 * u, 0), gold(u)),
   colour(new THREE.CylinderGeometry(0.13 * u, 0.13 * u, 2.3 * u, 5, 1).translate(0, 0.05 * u, 0), gold(u)),
@@ -543,10 +546,10 @@ const dressApple = charm([0x8a5a32, 0xf2e6c8], (u) => [
 // wedge, point down, in layers (sponge, jam, sponge), white frosting along
 // its wide top, and a red cherry on the frosting.
 const CAKE_SPONGE = 0xf2c46e, CAKE_JAM = 0xd8607e, CAKE_FROSTING = 0xfff4e0, CAKE_CHERRY = 0xd8303c;
-function dressCakeCharm(group, ring, { tubeR, charmPos }) {
+/** @param {THREE.Group} group @param {THREE.Mesh} ring @param {CollarAt} at */ function dressCakeCharm(group, ring, { tubeR, charmPos }) {
   const u = tubeR * 1.6, W = 1.5 * u, yTip = -0.95 * u, yTop = 0.55 * u, d = 0.42 * u;
-  const half = (y) => (W / 2) * (y - yTip) / (yTop - yTip);
-  const layer = (y0, y1, hex, grow = 0, deep = d) => {
+  const half = (/** @type {number} */ y) => (W / 2) * (y - yTip) / (yTop - yTip);
+  const layer = (/** @type {number} */ y0, /** @type {number} */ y1, /** @type {number} */ hex, grow = 0, deep = d) => {
     const pts = [[-half(y0) - grow, y0], [half(y0) + grow, y0], [half(y1) + grow, y1], [-half(y1) - grow, y1]];
     const shape = new THREE.Shape((y0 <= yTip ? [pts[0], pts[2], pts[3]] : pts).map(([x, y]) => new THREE.Vector2(x, y)));
     return colour(new THREE.ExtrudeGeometry(shape, { depth: deep, bevelEnabled: false, curveSegments: 1 }).translate(0, 0, -deep / 2), hex);
@@ -686,6 +689,21 @@ const dressFeather = charm([0x23232b, 0xd9a63a], (/** @type {number} */ u) => [
   colour(new THREE.CylinderGeometry(0.05 * u, 0.05 * u, 1.1 * u, 4).translate(0, -0.1 * u, -0.02 * u), 0x4a3a28),
 ]);
 
+// Moonflower Pin (the Greenhouse story's prize): a deep-green band piped silver, and at the throat a small pin: a white night-flower with
+// pale-violet petals and a gold heart. Faces -z, one mesh.
+const dressMoonPin = charm([0x2f6a46, 0xd8dcec], (/** @type {number} */ u) => [
+  ...[0, 1, 2, 3, 4, 5].map((i) => colour(new THREE.SphereGeometry(0.3 * u, 6, 4).scale(0.5, 1.3, 0.3).translate(0, 0.38 * u, 0).rotateZ((i * Math.PI) / 3), i % 2 ? 0xf4f0ff : 0xd8c8f4)),
+  colour(new THREE.SphereGeometry(0.17 * u, 6, 4).scale(1, 1, 0.6).translate(0, 0, -0.1 * u), 0xffd860),
+]);
+
+// Shepherd's Bell (the Farm's Round-up prize): a green band piped cream, and at the throat one brass sheep-bell, a flared cup with a
+// dark mouth and a clapper, a loop to hang it by. Faces -z, one mesh.
+const dressShepherdBell = charm([0x4f7a3c, 0xf2e6c8], (/** @type {number} */ u) => [
+  colour(new THREE.TorusGeometry(0.16 * u, 0.05 * u, 4, 8).translate(0, 0.62 * u, 0), 0x8a6a2a),
+  colour(new THREE.CylinderGeometry(0.3 * u, 0.58 * u, 0.8 * u, 8, 1).translate(0, 0.1 * u, 0), (/** @type {number} */ x, /** @type {number} */ y) => (y > 0.3 * u ? 0xe0b04a : 0xc99a36)),
+  colour(new THREE.SphereGeometry(0.12 * u, 5, 3).translate(0, -0.38 * u, 0), 0x4a3414),
+]);
+
 // The Travelling Cart's collars (src/cart.js): small charms on a coloured band, each faces -z, one mesh.
 const dressFeathers = charm([0x8a5a32, 0xf2e6c8], (u) => [
   ...[-1, 0, 1].map((s) => colour(new THREE.SphereGeometry(0.28 * u, 6, 4).scale(0.45, 1.5, 0.3).rotateZ(-s * 0.4).translate(s * 0.34 * u, 0.4 * u - Math.abs(s) * 0.08 * u, 0), () => [0xd8603a, 0xf2c14e, 0x3f9e8a][s + 1])),
@@ -724,6 +742,8 @@ export const FOUND_COLLARS = Object.freeze({
   cakecharm: Object.freeze({ ring: 0xf2a0c0, charmed: true, dress: dressCakeCharm }),
   applecharm: Object.freeze({ ring: 0x8a5a32, charmed: true, dress: dressApple }),
   blackbirdfeather: Object.freeze({ ring: 0x23232b, charmed: true, dress: dressFeather }),
+  bloompin: Object.freeze({ ring: 0x2f6a46, charmed: true, dress: dressMoonPin }),
+  shepherdsbell: Object.freeze({ ring: 0x4f7a3c, charmed: true, dress: dressShepherdBell }),
   featherwrap: Object.freeze({ ring: 0x8a5a32, charmed: true, dress: dressFeathers }),
   mosspendant: Object.freeze({ ring: 0x4f7a3c, charmed: true, dress: dressMossPendant }),
   nightstar: Object.freeze({ ring: 0x24305a, charmed: true, dress: dressNightStar }),
@@ -735,6 +755,6 @@ export const FOUND_COLLARS = Object.freeze({
 });
 
 // The found neck piece, if `id` is one; nothing otherwise.
-export function addFoundNeck(head, id, { k, y, z, ringR, ringBack = 0, tilt }) {
-  if (typeof id === 'string' && Object.hasOwn(FOUND_NECKS, id)) FOUND_NECKS[id](head, { k, y, z, ringR, ringBack, tilt });
+/** @param {THREE.Object3D} head @param {unknown} id @param {Omit<NeckAt, 'ringBack'> & { ringBack?: number }} at */ export function addFoundNeck(head, id, { k, y, z, ringR, ringBack = 0, tilt }) {
+  if (typeof id === 'string' && Object.hasOwn(FOUND_NECKS, id)) FOUND_NECKS[/** @type {keyof typeof FOUND_NECKS} */ (id)](head, { k, y, z, ringR, ringBack, tilt });
 }

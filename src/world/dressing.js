@@ -15,24 +15,25 @@ const _c = new THREE.Color();
 // Small shared helpers for the River's and the Moor's dressing (riverdress.js,
 // moordress.js): pure maths, plus Tris, which makes a Three geometry only
 // when its geometry() is called (inside the caller's withLocalUuids).
-export const r2 = (v) => Math.round(v * 100) / 100;
-export const clamp01 = (v) => (v < 0 ? 0 : v > 1 ? 1 : v);
-export const smoothstep = (a, b, v) => { const t = clamp01((v - a) / (b - a)); return t * t * (3 - 2 * t); };
+export const r2 = (/** @type {number} */ v) => Math.round(v * 100) / 100;
+export const clamp01 = (/** @type {number} */ v) => (v < 0 ? 0 : v > 1 ? 1 : v);
+export const smoothstep = (/** @type {number} */ a, /** @type {number} */ b, /** @type {number} */ v) => { const t = clamp01((v - a) / (b - a)); return t * t * (3 - 2 * t); };
 // Distance from (x, z) to an axis-aligned rect (0 inside it).
-export const rectDist = (d, x, z) => Math.hypot(
+export const rectDist = (/** @type {{ minX: number, maxX: number, minZ: number, maxZ: number }} */ d, /** @type {number} */ x, /** @type {number} */ z) => Math.hypot(
   Math.max(d.minX - x, 0, x - d.maxX), Math.max(d.minZ - z, 0, z - d.maxZ));
 // A list worked out on first call and kept.
-export const once = (fn) => { let v; return () => (v ??= fn()); };
-export const lerp3 = (a, b, t) => [a[0] + (b[0] - a[0]) * t, a[1] + (b[1] - a[1]) * t, a[2] + (b[2] - a[2]) * t];
+/** @template T */
+export const once = (/** @type {() => T} */ fn) => { /** @type {T | undefined} */ let v; return () => (v ??= fn()); };
+export const lerp3 = (/** @type {readonly number[]} */ a, /** @type {readonly number[]} */ b, /** @type {number} */ t) => [a[0] + (b[0] - a[0]) * t, a[1] + (b[1] - a[1]) * t, a[2] + (b[2] - a[2]) * t];
 // A hex colour (sRGB) as linear [r, g, b].
-export const lin = (hex) => { _c.setHex(hex); return [_c.r, _c.g, _c.b]; };
-export const scale3 = (c, k) => [c[0] * k, c[1] * k, c[2] * k];
-export const unit = (x, y, z) => { const l = Math.hypot(x, y, z) || 1; return [x / l, y / l, z / l]; };
+export const lin = (/** @type {number} */ hex) => { _c.setHex(hex); return [_c.r, _c.g, _c.b]; };
+export const scale3 = (/** @type {number[]} */ c, /** @type {number} */ k) => [c[0] * k, c[1] * k, c[2] * k];
+export const unit = /** @type {(...a: number[]) => number[]} */ ((x, y, z) => { const l = Math.hypot(x, y, z) || 1; return [x / l, y / l, z / l]; });
 
 // Collects raw triangles (position, normal, colour per vertex) into one
 // geometry with colorParts' attributes, so it merges with the rest.
 export class Tris {
-  constructor() { this.p = []; this.n = []; this.c = []; }
+  constructor() { this.p = /** @type {number[]} */ ([]); this.n = /** @type {number[]} */ ([]); this.c = /** @type {number[]} */ ([]); }
   v(x, y, z, n, c) { this.p.push(x, y, z); this.n.push(n[0], n[1], n[2]); this.c.push(c[0], c[1], c[2]); }
   geometry() {
     const g = new THREE.BufferGeometry();
@@ -47,7 +48,7 @@ export class Tris {
 // vertex colour. `color` is a hex number, [r,g,b] (linear 0..1) or a function
 // (x, y, z) => [r,g,b] of the vertex position. Disposes the input if it had
 // to convert it.
-export function colorParts(geo, color) {
+export function colorParts(/** @type {THREE.BufferGeometry} */ geo, /** @type {number | number[] | ((x: number, y: number, z: number) => number[])} */ color) {
   const src = geo.index ? geo.toNonIndexed() : geo;
   if (src !== geo) geo.dispose();
   const pos = src.attributes.position;
@@ -62,7 +63,7 @@ export function colorParts(geo, color) {
     fixed = color;
   }
   for (let i = 0; i < n; i++) {
-    const rgb = fixed || color(pos.getX(i), pos.getY(i), pos.getZ(i));
+    const rgb = fixed || /** @type {(x: number, y: number, z: number) => number[]} */ (color)(pos.getX(i), pos.getY(i), pos.getZ(i));
     col[i * 3] = rgb[0];
     col[i * 3 + 1] = rgb[1];
     col[i * 3 + 2] = rgb[2];
@@ -75,12 +76,12 @@ export function colorParts(geo, color) {
   return out;
 }
 
-function mergeParts(geoms) {
+function mergeParts(/** @type {THREE.BufferGeometry[]} */ geoms) {
   if (geoms.length === 0) return new THREE.BufferGeometry();
   return geoms.length === 1 ? geoms[0] : mergeGeometries(geoms, false);
 }
 
-export function dressMesh(geoms, { name, side = THREE.DoubleSide, roughness = 0.95 } = /** @type {any} */ ({})) {
+export function dressMesh(/** @type {THREE.BufferGeometry[]} */ geoms, { name, side = THREE.DoubleSide, roughness = 0.95 } = /** @type {any} */ ({})) {
   const mesh = new THREE.Mesh(
     mergeParts(geoms),
     new THREE.MeshStandardMaterial({ vertexColors: true, roughness, metalness: 0, side }),
@@ -101,8 +102,8 @@ export function dressMesh(geoms, { name, side = THREE.DoubleSide, roughness = 0.
 // normals for the side that is seen: with the flip gone, a back face is lit
 // by the normal as built.
 const NORMAL_BEGIN_NO_FLIP = THREE.ShaderChunk.normal_fragment_begin.replace('normal *= faceDirection;', '');
-export function bothSidesLit(material) {
-  material.onBeforeCompile = (shader) => {
+export function bothSidesLit(/** @type {THREE.Material} */ material) {
+  material.onBeforeCompile = (/** @type {{ fragmentShader: string }} */ shader) => {
     shader.fragmentShader = shader.fragmentShader.replace('#include <normal_fragment_begin>', NORMAL_BEGIN_NO_FLIP);
   };
   material.customProgramCacheKey = () => 'dressing-both-sides-v1';
@@ -110,7 +111,7 @@ export function bothSidesLit(material) {
 }
 
 // Flat paint just above the ground: every vertex is put on PAINT_Y.
-export function paintMesh(geoms, /** @type {{ name?: string }} */ { name = 'groundPaint' } = {}) {
+export function paintMesh(/** @type {THREE.BufferGeometry[]} */ geoms, /** @type {{ name?: string }} */ { name = 'groundPaint' } = {}) {
   const geo = mergeParts(geoms);
   const p = geo.attributes.position;
   if (p) {
@@ -136,8 +137,8 @@ export function paintMesh(geoms, /** @type {{ name?: string }} */ { name = 'grou
   return mesh;
 }
 
-function resample(points, step) {
-  const out = [];
+function resample(/** @type {number[][]} */ points, /** @type {number} */ step) {
+  /** @type {number[][]} */ const out = [];
   for (let s = 0; s < points.length - 1; s++) {
     const [x0, z0] = points[s];
     const [x1, z1] = points[s + 1];
@@ -154,7 +155,7 @@ function resample(points, step) {
 
 // A flat ribbon in XZ at y 0 facing +y, along a polyline, with an irregular
 // edge: each side's half-width wobbles per sample.
-export function ribbon(points, halfW, /** @type {{ salt?: number, wobble?: number, step?: number }} */ { salt = 0, wobble = 0.35, step = 0.8 } = {}) {
+export function ribbon(/** @type {number[][]} */ points, /** @type {number} */ halfW, /** @type {{ salt?: number, wobble?: number, step?: number }} */ { salt = 0, wobble = 0.35, step = 0.8 } = {}) {
   const pts = resample(points, step);
   const n = pts.length;
   const L = [];
@@ -173,8 +174,8 @@ export function ribbon(points, halfW, /** @type {{ salt?: number, wobble?: numbe
     L.push([pts[i][0] + dz * wl, pts[i][1] - dx * wl]);
     R.push([pts[i][0] - dz * wr, pts[i][1] + dx * wr]);
   }
-  const pos = [];
-  const tri = (p, q, r) => {
+  /** @type {number[]} */ const pos = [];
+  const tri = (/** @type {number[]} */ p, /** @type {number[]} */ q, /** @type {number[]} */ r) => {
     pos.push(p[0], 0, p[1], q[0], 0, q[1], r[0], 0, r[1]);
   };
   for (let i = 0; i < n - 1; i++) {
@@ -184,7 +185,7 @@ export function ribbon(points, halfW, /** @type {{ salt?: number, wobble?: numbe
   return flatGeometry(pos);
 }
 
-function flatGeometry(pos) {
+function flatGeometry(/** @type {number[]} */ pos) {
   const g = new THREE.BufferGeometry();
   const arr = new Float32Array(pos);
   const nrm = new Float32Array(arr.length / 3 * 3);
@@ -195,7 +196,7 @@ function flatGeometry(pos) {
 }
 
 // A flat irregular disc in XZ at y 0 facing +y: a fan of n triangles.
-export function blob(x, z, r, /** @type {{ n?: number, salt?: number, wobble?: number }} */ { n = 8, salt = 0, wobble = 0.3 } = {}) {
+export function blob(/** @type {number} */ x, /** @type {number} */ z, /** @type {number} */ r, /** @type {{ n?: number, salt?: number, wobble?: number }} */ { n = 8, salt = 0, wobble = 0.3 } = {}) {
   const rim = [];
   for (let i = 0; i < n; i++) {
     const a = (i / n) * Math.PI * 2;
@@ -213,7 +214,7 @@ export function blob(x, z, r, /** @type {{ n?: number, salt?: number, wobble?: n
 
 // Multiplies the ground mesh's `color` attribute in place by fn(worldX, worldZ).
 // Uses mesh.matrix (call updateMatrix() first); makes no Three object.
-export function tintGround(groundMesh, fn) {
+export function tintGround(/** @type {THREE.Mesh} */ groundMesh, /** @type {(x: number, z: number) => number[]} */ fn) {
   const attr = groundMesh.geometry.attributes.color;
   const pos = groundMesh.geometry.attributes.position;
   const e = groundMesh.matrix.elements;
@@ -230,7 +231,7 @@ export function tintGround(groundMesh, fn) {
 }
 
 // Three sines in directions/phases from hash01; roughly -1..1.
-export function smoothField(x, z, salt, wavelength) {
+export function smoothField(/** @type {number} */ x, /** @type {number} */ z, /** @type {number} */ salt, /** @type {number} */ wavelength) {
   let s = 0;
   for (let k = 0; k < 3; k++) {
     const ang = hash01(0, 0, salt + k) * Math.PI * 2;

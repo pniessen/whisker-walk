@@ -71,6 +71,11 @@ import { SKYLIGHT, SMOKE_POTS } from './roofsplan.js';
 import { RING, createSmokeRing } from './roofsair.js';
 import { withLocalUuids } from './localuuids.js';
 
+/** @typedef {{ x: number, y: number, z: number }} V3 */
+/** @typedef {ReturnType<typeof orbit>} Orbit */
+/** @typedef {THREE.Camera | null | undefined} Cam */
+/** @typedef {{ anchors?: { discoveries?: Record<string, V3> | null } | null, vane?: THREE.Mesh<THREE.BufferGeometry, THREE.Material> | null, potTops?: Record<string, V3> | null }} Area */
+/** @typedef {{ log?: unknown, progression?: unknown, scene?: THREE.Scene | null, reducedMotion?: boolean, doc?: Document | null, birds?: { follow?: (p: V3) => void } | null, viewYaw?: { get: () => number, set: (v: number) => void } | null, ring?: ReturnType<typeof createSmokeRing> | null }} RoofsOpts */
 export const STILL_EPS = 0.05; // m
 
 // --- the view from the vane (R8) --------------------------------------------
@@ -89,7 +94,7 @@ const TOWER_TOP = Object.freeze({ r: 1.6, dy: 0.4 }); // the tower top's disc, a
 // looks at, into outLook: TOWER_VIEW.back behind her on the far side from the
 // look, TOWER_VIEW.up above her paws, looking at TOWER_VIEW.look, raised if
 // need be so the look is never more than maxPitch down. Pure.
-export function towerView(cat, outPos, outLook) {
+export function towerView(/** @type {V3} */ cat, /** @type {V3} */ outPos, /** @type {V3} */ outLook) {
   const L = TOWER_VIEW.look;
   const dx = L.x - cat.x;
   const dz = L.z - cat.z;
@@ -141,13 +146,13 @@ export const TOWER_TURN = Object.freeze({
 
 // The vane's opacity for the view's weight w (fix wave, I1): whole at 0,
 // gone by 0.6. Pure.
-export function vaneFade(w) {
+export function vaneFade(/** @type {number} */ w) {
   const k = Math.min(1, Math.max(0, (w - 0.15) / 0.45));
   return 1 - k * k * (3 - 2 * k);
 }
 
-const wrapAngle = (a) => Math.atan2(Math.sin(a), Math.cos(a));
-const clampAbs = (v, m) => (v > m ? m : v < -m ? -m : v);
+const wrapAngle = (/** @type {number} */ a) => Math.atan2(Math.sin(a), Math.cos(a));
+const clampAbs = (/** @type {number} */ v, /** @type {number} */ m) => (v > m ? m : v < -m ? -m : v);
 
 // A camera as seen from her paws: where it is round her (yaw, along-ground
 // distance r, height h over her paws) and which way it looks (face yaw,
@@ -156,7 +161,7 @@ function orbit() {
   const d = new THREE.Vector3();
   const o = {
     yaw: 0, r: 0, h: 0, face: 0, pitch: 0,
-    set(px, py, pz, dx, dy, dz, p) {
+    set(/** @type {number} */ px, /** @type {number} */ py, /** @type {number} */ pz, /** @type {number} */ dx, /** @type {number} */ dy, /** @type {number} */ dz, /** @type {V3} */ p) {
       o.yaw = Math.atan2(px - p.x, pz - p.z);
       o.r = Math.hypot(px - p.x, pz - p.z);
       o.h = py - p.y;
@@ -164,11 +169,11 @@ function orbit() {
       o.pitch = Math.atan2(-dy, Math.hypot(dx, dz));
       return o;
     },
-    from(camera, p) {
+    from(/** @type {THREE.Camera} */ camera, /** @type {V3} */ p) {
       camera.getWorldDirection(d);
       return o.set(camera.position.x, camera.position.y, camera.position.z, d.x, d.y, d.z, p);
     },
-    at(pos, look, p) {
+    at(/** @type {V3} */ pos, /** @type {V3} */ look, /** @type {V3} */ p) {
       return o.set(pos.x, pos.y, pos.z, look.x - pos.x, look.y - pos.y, look.z - pos.z, p);
     },
   };
@@ -194,7 +199,7 @@ function viewBlend() {
   let dFace = /** @type {number | null} */ (null);
   let yawC = 0;
   let faceC = 0;
-  const short = (d, prev) => {
+  const short = (/** @type {number} */ d, /** @type {number | null} */ prev) => {
     if (prev === null) return d;
     const kept = d + 2 * Math.PI * Math.round((prev - d) / (2 * Math.PI));
     return Math.abs(kept) <= Math.PI + TOWER_BLEND.slack ? kept : d;
@@ -204,11 +209,11 @@ function viewBlend() {
     get on() { return on; },
     reset() { on = false; dYaw = null; dFace = null; },
     // the larger of the two turns the whole blend makes (radians)
-    span(a, t) {
+    span(/** @type {Orbit} */ a, /** @type {Orbit} */ t) {
       return Math.max(Math.abs(short(wrapAngle(t.yaw - a.yaw), dYaw)), Math.abs(short(wrapAngle(t.face - a.face), dFace)));
     },
     // turnYaw, turnFace: how far the follow camera itself turned this frame
-    apply(a, t, w, p, camera, dt, turnYaw, turnFace) {
+    apply(/** @type {Orbit} */ a, /** @type {Orbit} */ t, /** @type {number} */ w, /** @type {V3} */ p, /** @type {THREE.Camera} */ camera, /** @type {number} */ dt, /** @type {number} */ turnYaw, /** @type {number} */ turnFace) {
       if (!on) {
         if (w === 0) return;
         on = true;
@@ -247,7 +252,7 @@ export const MOON_VIEW = Object.freeze({ fadeIn: 0.8, hold: 6, fadeOut: 0.8 });
 // hopped down, or null while she is still on it. In over fadeIn, held until
 // `hold` seconds after she got up, then out over fadeOut; from the moment she
 // hops down, whatever is showing goes over fadeOut. 0..1. Pure.
-export function moonOpacity(onFor, offFor = /** @type {number | null} */ (null)) {
+export function moonOpacity(/** @type {number | null | undefined} */ onFor, offFor = /** @type {number | null} */ (null)) {
   const t = Math.max(0, onFor ?? 0);
   const up = t < MOON_VIEW.fadeIn ? t / MOON_VIEW.fadeIn : t < MOON_VIEW.hold ? 1 : Math.max(0, 1 - (t - MOON_VIEW.hold) / MOON_VIEW.fadeOut);
   if (offFor === null || offFor === undefined) return up;
@@ -272,7 +277,7 @@ const MOON_FACE = [
 // and its toasts stay over it and every tap goes through. show() starts it (again), hide()
 // takes it out from wherever it is, update(dt) runs it; hidden (display
 // none) at 0.
-export function createMoonOverlay(doc, /** @type {{ reducedMotion?: boolean }} */ { reducedMotion = false } = {}) {
+export function createMoonOverlay(/** @type {Document | null | undefined} */ doc, /** @type {{ reducedMotion?: boolean }} */ { reducedMotion = false } = {}) {
   if (!doc?.createElement) return null;
   const el = doc.createElement('div');
   const disc = doc.createElement('div');
@@ -311,7 +316,7 @@ export function createMoonOverlay(doc, /** @type {{ reducedMotion?: boolean }} *
     hide() {
       if (onFor !== null && offFor === null) offFor = 0;
     },
-    update(dt) {
+    update(/** @type {number} */ dt) {
       if (onFor === null) return;
       if (offFor === null) onFor += dt;
       else offFor += dt;
@@ -335,9 +340,9 @@ export const ATTIC = Object.freeze({ w: 128, h: 160, lift: 0.035, inset: 0.08 })
 // lamplight, a grown-up in an armchair reading from a book, a child tucked up
 // in bed, the lamp's glow. Silhouettes in deep warm browns, never black. The
 // picture's top is the skylight's north end.
-export function paintAttic(ctx, w, h) {
-  const X = (u) => u * w;
-  const Y = (v) => v * h;
+export function paintAttic(/** @type {CanvasRenderingContext2D} */ ctx, /** @type {number} */ w, /** @type {number} */ h) {
+  const X = (/** @type {number} */ u) => u * w;
+  const Y = (/** @type {number} */ v) => v * h;
   const wall = ctx.createLinearGradient(0, 0, 0, h);
   wall.addColorStop(0, '#f6cf8a');
   wall.addColorStop(1, '#e3a25e');
@@ -406,7 +411,7 @@ export function paintAttic(ctx, w, h) {
 // paintAttic on a canvas from `doc` (null headless, or with no 2D context),
 // MeshBasicMaterial with tone mapping off (it is lamplight), two triangles, no
 // caster. Its canvas texture goes with the mesh (disposeAtticPane).
-export function createAtticPane(scene, area, doc) {
+export function createAtticPane(/** @type {THREE.Scene | null | undefined} */ scene, /** @type {Area | null | undefined} */ area, /** @type {Document | null | undefined} */ doc) {
   const at = area?.anchors?.discoveries?.skylight;
   if (!doc?.createElement || !scene?.add || !at) return null;
   const canvas = doc.createElement('canvas');
@@ -435,7 +440,7 @@ export function createAtticPane(scene, area, doc) {
   return mesh;
 }
 
-function disposeAtticPane(scene, mesh) {
+function disposeAtticPane(/** @type {THREE.Scene} */ scene, /** @type {THREE.Mesh<THREE.BufferGeometry, THREE.MeshBasicMaterial>} */ mesh) {
   scene.remove(mesh);
   mesh.geometry.dispose();
   mesh.material.map?.dispose();
@@ -452,7 +457,7 @@ function disposeAtticPane(scene, mesh) {
 // The ring is made where there is a scene and the place has its pots
 // (area.potTops); `ring` stands in for it (a test's). The moon and the pane
 // are made where there is a page (`doc`).
-export function createRoofsMoments(area, opts = {}) {
+export function createRoofsMoments(/** @type {Area | null | undefined} */ area, opts = /** @type {RoofsOpts} */ ({})) {
   const { log = null, progression = null, scene = null, reducedMotion = false, doc = null, birds = null } = opts;
   const turner = typeof opts.viewYaw?.get === 'function' && typeof opts.viewYaw?.set === 'function' ? opts.viewYaw : null;
   const anchors = area?.anchors?.discoveries ?? null;
@@ -481,7 +486,7 @@ export function createRoofsMoments(area, opts = {}) {
   let calmFor = /** @type {number} */ (TOWER_TURN.hold); // seconds since she last turned the camera while settled
   const vane = area?.vane?.material ? area.vane : null;
   let vaneAt = /** @type {number | null} */ (1);
-  function fadeVane(a) {
+  function fadeVane(/** @type {number} */ a) {
     if (!vane || a === vaneAt) return;
     vaneAt = a;
     vane.material.opacity = a;
@@ -492,11 +497,11 @@ export function createRoofsMoments(area, opts = {}) {
   // A find's once-a-walk moment, the first time it is found this walk: at the
   // loft, one pigeon comes along with her for a while (Task 6, roofsbirds.js
   // follow).
-  function start(id, p) {
+  function start(/** @type {string} */ id, /** @type {V3} */ p) {
     if (id === 'loft') birds?.follow?.(p);
   }
 
-  function stillness(dt, p) {
+  function stillness(/** @type {number} */ dt, /** @type {V3} */ p) {
     if (!rest.set || Math.hypot(p.x - rest.x, p.y - rest.y, p.z - rest.z) >= STILL_EPS) {
       rest.x = p.x;
       rest.y = p.y;
@@ -510,7 +515,7 @@ export function createRoofsMoments(area, opts = {}) {
 
   // the warm chimney: a ring as she settles, then one every RING.every, each
   // tilted toward the camera where it is at the puff
-  function chimney(dt, here, camera) {
+  function chimney(/** @type {number} */ dt, /** @type {string | null} */ here, /** @type {Cam} */ camera) {
     if (here !== 'chimney') {
       ringClock = null;
       return;
@@ -525,19 +530,19 @@ export function createRoofsMoments(area, opts = {}) {
   }
 
   // the telescope: the moon while she is perched on its crate
-  function telescope(here, quiet) {
+  function telescope(/** @type {string | null} */ here, /** @type {boolean} */ quiet) {
     const on = here === 'telescope' && !quiet; // (quiet: a place story is looking, src/placestory/roofs/)
     if (on && !onCrate) moon?.show();
     else if (!on && onCrate) moon?.hide();
     onCrate = on;
   }
 
-  const onTop = (p) => !!top && Math.hypot(p.x - top.x, p.z - top.z) <= TOWER_TOP.r && Math.abs(p.y - top.y) <= TOWER_TOP.dy;
+  const onTop = (/** @type {V3} */ p) => !!top && Math.hypot(p.x - top.x, p.z - top.z) <= TOWER_TOP.r && Math.abs(p.y - top.y) <= TOWER_TOP.dy;
 
   // the vane: the view eases in over the follow camera player.update placed,
   // blended in angles round her (viewBlend), her view heading turned round
   // to the view's (TOWER_TURN), the vane faded while it is in (vaneFade)
-  function view(dt, p, camera, session) {
+  function view(/** @type {number} */ dt, /** @type {V3} */ p, /** @type {Cam} */ camera, session = /** @type {{ traversal?: { busy?: boolean } } | null | undefined} */ (null)) {
     if (!camera) {
       viewW = 0;
       blend.reset();
@@ -557,7 +562,7 @@ export function createRoofsMoments(area, opts = {}) {
     last.set = true;
     // her own turn of the camera: with a turner, how far her view heading
     // moved from where the moments left it; else the follow camera's turn
-    const yawNow = turner ? turner.get() : null;
+    const yawNow = /** @type {number} */ (turner ? turner.get() : null);
     const known = Number.isFinite(yawNow) && ownYaw !== null;
     const hers = known ? wrapAngle(yawNow - /** @type {number} */ (ownYaw)) : turnFace;
     const steady = Math.abs(hers) <= TOWER_BLEND.steady * dt + 1e-9;
@@ -597,7 +602,7 @@ export function createRoofsMoments(area, opts = {}) {
 
   return {
     get viewWeight() { return viewW; },
-    update(dt, catPos = /** @type {{ x: number, y: number, z: number } | null} */ (null), camera = null, session = /** @type {{ perched?: unknown, storyLooking?: boolean } | null} */ (null)) {
+    update(/** @type {number} */ dt, catPos = /** @type {{ x: number, y: number, z: number } | null} */ (null), camera = null, session = /** @type {{ perched?: unknown, storyLooking?: boolean, traversal?: { busy?: boolean } } | null} */ (null)) {
       ring?.update(dt);
       moon?.update(dt);
       if (!catPos) return;
@@ -619,7 +624,7 @@ export function createRoofsMoments(area, opts = {}) {
       found.clear();
       if (!opts.ring) ring?.dispose();
       moon?.dispose();
-      if (pane) disposeAtticPane(scene, pane);
+      if (pane) disposeAtticPane(/** @type {THREE.Scene} */ (scene), pane);
       vaneAt = null;
       fadeVane(1); // the vane whole again: opacity 1, depthWrite on, shown
     },

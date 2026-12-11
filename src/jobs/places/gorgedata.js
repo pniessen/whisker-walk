@@ -3,8 +3,9 @@
 // start-up module into itself). Every number copied from the Gorge's own plan (the caves, the legs, the camp disc, the clan coats) is held equal to its source by test/jobsgorge.test.js.
 // x east, z south (north is -z). Heights are the ground's own (the floor 0, the Lookout 4, the Wide Ledge and its turn 8, the clifftop 12).
 // =============================================================================
-const P = (x, z) => Object.freeze({ x, z });
-const ps = (...a) => Object.freeze(a.map(([x, z]) => P(x, z)));
+/** @typedef {import('../../types/jobs.js').JobPoint} JobPoint */
+const P = (/** @type {number} */ x, /** @type {number} */ z) => Object.freeze({ x, z });
+const ps = (/** @type {number[][]} */ ...a) => Object.freeze(a.map(([x, z]) => P(x, z)));
 
 export const SPAWN = P(-44, -11);
 
@@ -51,13 +52,13 @@ export const CAVES = Object.freeze([
 
 // ---- step 2: where the guide stands --------------------------------------------------------------------------------------------------------------------------------------------------
 // At the mouth of the cave the mew comes from, 2.2 m out along the cave's own way (from the mouth toward the floor), looking in. A point of the cave's open ground (the test walks it).
-export function mouthStand(c) {
-  const i = c.way.findIndex((p) => p.x === c.mouth.x && p.z === c.mouth.z);
+export function mouthStand(/** @type {(typeof CAVES)[number]} */ c) {
+  const i = c.way.findIndex((/** @type {JobPoint} */ p) => p.x === c.mouth.x && p.z === c.mouth.z);
   const n = c.way[i + 1], d = Math.hypot(n.x - c.mouth.x, n.z - c.mouth.z) || 1;
   return P(Math.round((c.mouth.x + ((n.x - c.mouth.x) / d) * 2.2) * 100) / 100, Math.round((c.mouth.z + ((n.z - c.mouth.z) / d) * 2.2) * 100) / 100);
 }
 // the way the cat walks from the east bank to a cave's mouth is the corridor a distant cat is kept out of during step 2: points every 7 m from the bank to the stand
-export const caveStretch = (c) => {
+export const caveStretch = (/** @type {(typeof CAVES)[number]} */ c) => {
   const a = BANK, b = mouthStand(c), n = Math.max(1, Math.ceil(Math.hypot(b.x - a.x, b.z - a.z) / 7)), out = [];
   for (let j = 0; j <= n; j++) out.push(P(a.x + ((b.x - a.x) * j) / n, a.z + ((b.z - a.z) * j) / n));
   return out;

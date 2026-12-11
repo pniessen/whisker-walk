@@ -88,7 +88,7 @@ export function build(scene) {
       evening: true,
       // no strays, and with them no ghosts, no wanderer, no rival, no clan cats
       strays: false,
-      goalTypes: Object.freeze(['collectible', 'photo', 'scenic']),
+      goalTypes: Object.freeze(['collectible', 'photo', 'scenic', 'play', 'treasure']),
       ground: P.createCrystalGround(),
       jobFlags,
       // the fog, the pulse and the glints, with Lumi and chapter one (milestone C2) on top

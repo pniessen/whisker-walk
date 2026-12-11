@@ -13,8 +13,8 @@ import * as P from './snowvilleplan.js';
 import { iceChime, villageBell, squeal } from './snowvillesound.js';
 import { activeHolidays, nightOf } from '../holidays.js';
 
-const hash = (n) => { const x = Math.sin(n * 127.1 + 311.7) * 43758.5453; return x - Math.floor(x); };
-const sm = (u) => (u <= 0 ? 0 : u >= 1 ? 1 : u * u * (3 - 2 * u));
+const hash = (/** @type {number} */ n) => { const x = Math.sin(n * 127.1 + 311.7) * 43758.5453; return x - Math.floor(x); };
+const sm = (/** @type {number} */ u) => (u <= 0 ? 0 : u >= 1 ? 1 : u * u * (3 - 2 * u));
 const TAU = Math.PI * 2;
 export const DOT = 0; export const PERSON = 1; export const BUST = 2; export const STAR = 3; export const BAR = 4; export const POOL = 5; export const RING = 6;
 export const FOLK = Object.freeze({
@@ -36,36 +36,36 @@ export function festOf(pick = 'auto', now = new Date()) {
   return { christmas, hanukkah, winter, night: hanukkah ? nightOf(now) : 0 };
 }
 /** How much of the town is out by the hour h (0 .. 24): 0 at night, 1 from morning to the dusk. Pure. */
-export const outAt = (h) => sm((h - 6.5) / 1) * (1 - sm((h - 17.5) / 1.2));
+export const outAt = (/** @type {number} */ h) => sm((h - 6.5) / 1) * (1 - sm((h - 17.5) / 1.2));
 /** The morning (the doors' opening scene) 0 .. 1: 1 from 06:00 to 09:30. Pure. */
-export const morningOf = (h) => sm((h - 5.8) / 0.4) * (1 - sm((h - 9.5) / 0.4));
-export const doorsAt = (h) => sm((h - 5.9) / 0.3) * (1 - sm((h - 17.5) / 0.6)); // shop doors open from early morning to the dusk
-export const kidsAt = (h) => sm((h - 9) / 0.7) * (1 - sm((h - 16.4) / 0.8));
-export const shovelAt = (h) => sm((h - 6.8) / 0.6) * (1 - sm((h - 12) / 0.8));
-export const postAt = (h) => sm((h - 9.4) / 0.6) * (1 - sm((h - 15.6) / 0.8));
-export const trayAt = (h) => sm((h - 5.5) / 0.6) * (1 - sm((h - 11.2) / 0.8));
+export const morningOf = (/** @type {number} */ h) => sm((h - 5.8) / 0.4) * (1 - sm((h - 9.5) / 0.4));
+export const doorsAt = (/** @type {number} */ h) => sm((h - 5.9) / 0.3) * (1 - sm((h - 17.5) / 0.6)); // shop doors open from early morning to the dusk
+export const kidsAt = (/** @type {number} */ h) => sm((h - 9) / 0.7) * (1 - sm((h - 16.4) / 0.8));
+export const shovelAt = (/** @type {number} */ h) => sm((h - 6.8) / 0.6) * (1 - sm((h - 12) / 0.8));
+export const postAt = (/** @type {number} */ h) => sm((h - 9.4) / 0.6) * (1 - sm((h - 15.6) / 0.8));
+export const trayAt = (/** @type {number} */ h) => sm((h - 5.5) / 0.6) * (1 - sm((h - 11.2) / 0.8));
 /** The door's opening swell 0 .. 1 at walk time t for shop number i in a morning (opens at openStart + i * openGap); outside the morning, or in reduced motion, 1 (steady). Pure. */
-export const openSwell = (i, t, morning, motion = true) => (motion && morning > 0.5 ? sm((t - FOLK.openStart - i * FOLK.openGap) / FOLK.openSecs) : 1);
+export const openSwell = (/** @type {number} */ i, /** @type {number} */ t, /** @type {number} */ morning, motion = true) => (motion && morning > 0.5 ? sm((t - FOLK.openStart - i * FOLK.openGap) / FOLK.openSecs) : 1);
 /** The kids' track: the sled run's corner points (snowvilledetailplan.js SLED_KEEP, a test holds them equal) shifted aside by sled.dx, with their running lengths. */
 export const KEEP = Object.freeze([[22.4, -15.2], [26.2, -13.2], [27.6, -10.2], [26.0, -7.2], [27.0, -3.8], [24.6, -0.6], [22.2, 1.4]]);
 const TRACK = KEEP.map(([x, z]) => [x + FOLK.sled.dx, z]); const TLEN = [0]; for (let i = 1; i < TRACK.length; i++) TLEN.push(TLEN[i - 1] + Math.hypot(TRACK[i][0] - TRACK[i - 1][0], TRACK[i][1] - TRACK[i - 1][1]));
 /** A point on the kids' track at u (0 top .. 1 foot): { x, z, hx, hz } (the heading downhill). Pure. */
-export function trackAt(u, out = { x: 0, z: 0, hx: 0, hz: 1 }) {
+export function trackAt(/** @type {number} */ u, out = { x: 0, z: 0, hx: 0, hz: 1 }) {
   const d = Math.min(1, Math.max(0, u)) * TLEN[TLEN.length - 1]; let i = 1; while (i < TLEN.length - 1 && TLEN[i] < d) i++;
   const a = TRACK[i - 1]; const b = TRACK[i]; const k = (d - TLEN[i - 1]) / (TLEN[i] - TLEN[i - 1] || 1); const l = Math.hypot(b[0] - a[0], b[1] - a[1]) || 1;
   out.x = a[0] + (b[0] - a[0]) * k; out.z = a[1] + (b[1] - a[1]) * k; out.hx = (b[0] - a[0]) / l; out.hz = (b[1] - a[1]) / l; return out;
 }
 /** A kid's phase in the loop at time T (kid 0 or 1, half a loop apart): { u (0 .. 1 along the track), sliding (down) or walking back up, cycle (which run) }. Pure. */
-export function kidAt(who, T) {
+export function kidAt(/** @type {number} */ who, /** @type {number} */ T) {
   const S = FOLK.sled; const c = T / S.period + who * 0.5; const n = Math.floor(c); const f = c - n;
   if (f < S.slide) { const v = f / S.slide; return { u: v * v * (1.6 - 0.6 * v) * 0.999, sliding: true, cycle: n }; }
   const v = (f - S.slide) / (1 - S.slide); return { u: 1 - v, sliding: false, cycle: n };
 }
-const doorFront = (id, back = 1.3) => { const c = P.COTTAGES.find((k) => k.id === id); return [/** @type {NonNullable<typeof c>} */ (c).x + Math.sin(/** @type {NonNullable<typeof c>} */ (c).yaw) * (/** @type {NonNullable<typeof c>} */ (c).d / 2 + back), /** @type {NonNullable<typeof c>} */ (c).z + Math.cos(/** @type {NonNullable<typeof c>} */ (c).yaw) * (/** @type {NonNullable<typeof c>} */ (c).d / 2 + back)]; };
+const doorFront = (/** @type {string} */ id, back = 1.3) => { const c = P.COTTAGES.find((k) => k.id === id); return [/** @type {NonNullable<typeof c>} */ (c).x + Math.sin(/** @type {NonNullable<typeof c>} */ (c).yaw) * (/** @type {NonNullable<typeof c>} */ (c).d / 2 + back), /** @type {NonNullable<typeof c>} */ (c).z + Math.cos(/** @type {NonNullable<typeof c>} */ (c).yaw) * (/** @type {NonNullable<typeof c>} */ (c).d / 2 + back)]; };
 const ROUTE = [doorFront('east1'), [3.2, 8], doorFront('baker'), [3.2, 8]]; const SEG = ROUTE.map((p, i) => { const q = ROUTE[(i + 1) % ROUTE.length]; return Math.hypot(q[0] - p[0], q[1] - p[1]); });
 const PAUSE = 4; const SPEED = 1.5; const LOOP = SEG.reduce((a, b) => a + b / SPEED, 0) + 2 * PAUSE;
 /** The postman at time T on his round: { x, z, hx, hz, walking, stop (index of the door he stands at, or -1) }. East door, the square, the baker's door, the square, again. Pure. */
-export function postmanAt(T, out = { x: 0, z: 0, hx: 0, hz: 1, walking: true, stop: -1 }) {
+export function postmanAt(/** @type {number} */ T, out = { x: 0, z: 0, hx: 0, hz: 1, walking: true, stop: -1 }) {
   let u = ((T % LOOP) + LOOP) % LOOP;
   for (let i = 0; i < ROUTE.length; i++) {
     const p = ROUTE[i]; const q = ROUTE[(i + 1) % ROUTE.length]; const pause = i === 0 || i === 2 ? PAUSE : 0;
@@ -77,15 +77,15 @@ export function postmanAt(T, out = { x: 0, z: 0, hx: 0, hz: 1, walking: true, st
   out.x = ROUTE[0][0]; out.z = ROUTE[0][1]; out.walking = false; out.stop = 0; return out;
 }
 /** The snow-globe moment at walk time t: 0 before and after, a swell between (globeSecs long). Pure. */
-export const globeAt = (u) => (u < 0 || u > FOLK.globeSecs ? 0 : sm(u / 2) * sm((FOLK.globeSecs - u) / 3));
+export const globeAt = (/** @type {number} */ u) => (u < 0 || u > FOLK.globeSecs ? 0 : sm(u / 2) * sm((FOLK.globeSecs - u) / 3));
 /** Is this a globe evening? A winter month, the evening, and the date's own draw (about one evening in three, four in five on festival evenings). Pure. */
-export function globeEvening(now, eve, rich) {
+export function globeEvening(/** @type {Date} */ now, /** @type {number} */ eve, /** @type {boolean} */ rich) {
   if (!MON.includes(now.getMonth()) || eve < 0.5) return false;
   const key = now.getFullYear() * 400 + now.getMonth() * 31 + now.getDate(); return hash(key + 7) < (rich ? 0.8 : 0.33);
 }
 /** How many slots the folk plan takes for a rung and the town's holiday dress (null: none). */
 export function folkCount(rung = 'high', fest = /** @type {{ christmas?: boolean, hanukkah?: boolean, winter?: boolean, night: number } | null} */ (null)) {
-  const K = FOLK.scale[rung]; const n = (v) => Math.max(1, Math.round(v * K)); const cots = K < 0.5 ? 3 : K < 1 ? 5 : P.COTTAGES.length;
+  const K = FOLK.scale[/** @type {keyof typeof FOLK.scale} */ (rung)]; const n = (/** @type {number} */ v) => Math.max(1, Math.round(v * K)); const cots = K < 0.5 ? 3 : K < 1 ? 5 : P.COTTAGES.length;
   return FOLK.shops.length * SHOP_CELLS + TRAY + STEAM + 2 * KID + SHOV + POST + (fest ? cots * WREATH + (fest.christmas ? n(TREE) : 0) + n(BOARD) + (fest.hanukkah ? MENORAH : 0) : 0) + n(GLOBE);
 }
 
@@ -98,26 +98,28 @@ const TREE_AT = Object.freeze({ x: 0.5, z: 13, s: 1.5 }); // (the decor's tree: 
 const BOARD_AT = Object.freeze({ x: -9.5, z: 11, yaw: 0.5, y: 2.42, half: 1.1 });
 const SQUARE = Object.freeze({ x: -2, z: 9.5, r: 9 }); // the square the globe fills
 
-const lerp3 = (out, a, b, k) => { out[0] = a[0] + (b[0] - a[0]) * k; out[1] = a[1] + (b[1] - a[1]) * k; out[2] = a[2] + (b[2] - a[2]) * k; return out; };
+const lerp3 = (/** @type {number[]} */ out, /** @type {number[]} */ a, /** @type {number[]} */ b, /** @type {number} */ k) => { out[0] = a[0] + (b[0] - a[0]) * k; out[1] = a[1] + (b[1] - a[1]) * k; out[2] = a[2] + (b[2] - a[2]) * k; return out; };
 
 /** The folk of one walk. `put(i, cell, x, y, z, rgb, a, size)` writes one slot of the night Points (i counted from this plan's own start); `n` is folkCount's value for the same rung and dress. */
+/** @param {{ put: (i: number, cell: number, x: number, y: number, z: number, rgb: number[], a: number, size: number) => void, audio?: unknown, rung?: string, motion?: boolean, fest?: { christmas?: boolean, hanukkah?: boolean, winter?: boolean, night: number } | null, now?: Date | null, rich?: boolean }} opts */
 export function createFolk({ put, audio = null, rung = 'high', motion = true, fest = /** @type {{ christmas?: boolean, hanukkah?: boolean, winter?: boolean, night: number } | null} */ (null), now = null, rich = false }) {
-  const K = FOLK.scale[rung]; const n = (v) => Math.max(1, Math.round(v * K)); const date = now ?? new Date();
+  const K = FOLK.scale[/** @type {keyof typeof FOLK.scale} */ (rung)]; const n = (/** @type {number} */ v) => Math.max(1, Math.round(v * K)); const date = now ?? new Date();
   const cots = K < 0.5 ? P.COTTAGES.slice(0, 3) : K < 1 ? P.COTTAGES.slice(0, 5) : P.COTTAGES.slice(); const nTree = fest?.christmas ? n(TREE) : 0; const nBoard = fest ? n(BOARD) : 0; const nMen = fest?.hanukkah ? MENORAH : 0;
-  const o = {}; let N = 0; const take = (k, c) => { o[k] = N; N += c; };
+  const o = /** @type {Record<string, number>} */ ({}); let N = 0; const take = (/** @type {string} */ k, /** @type {number} */ c) => { o[k] = N; N += c; };
   take('shop', FOLK.shops.length * SHOP_CELLS); take('tray', TRAY + STEAM); take('kid', 2 * KID); take('shov', SHOV); take('post', POST); take('wreath', fest ? cots.length * WREATH : 0); take('tree', nTree); take('board', nBoard); take('men', nMen); take('globe', n(GLOBE));
-  const st = { globeAt: -1, globeDone: false, globes: 0, nextSound: 6, sounds: 0, opened: [false, false, false], bells: 0, squeals: 0, lastRun: [-99, -99], waved: {}, waves: 0, count: N, globe: 0, door: [0, 0, 0], shown: { kids: 0, shov: 0, post: 0, tray: 0, doors: 0 } };
+  const st = { globeAt: -1, globeDone: false, globes: 0, nextSound: 6, sounds: 0, opened: [false, false, false], bells: 0, squeals: 0, lastRun: [-99, -99], waved: /** @type {Record<number, boolean>} */ ({}), waves: 0, count: N, globe: 0, door: [0, 0, 0], shown: { kids: 0, shov: 0, post: 0, tray: 0, doors: 0 } };
   const tr = { x: 0, z: 0, hx: 0, hz: 1 }; const pm = { x: 0, z: 0, hx: 0, hz: 1, walking: true, stop: -1 }; const tmp = [0, 0, 0]; const tmp2 = [0, 0, 0];
-  const shops = FOLK.shops.map((id) => { const c = P.COTTAGES.find((k) => k.id === id); const s = Math.sin(/** @type {NonNullable<typeof c>} */ (c).yaw); const co = Math.cos(/** @type {NonNullable<typeof c>} */ (c).yaw); const f = (lx, lz) => [/** @type {NonNullable<typeof c>} */ (c).x + lx * co + lz * s, /** @type {NonNullable<typeof c>} */ (c).z - lx * s + lz * co]; const door = f(0, /** @type {NonNullable<typeof c>} */ (c).d / 2 + 0.12); const spill = f(0, /** @type {NonNullable<typeof c>} */ (c).d / 2 + 1.5); return { c, door, spill, y: P.snowY(/** @type {NonNullable<typeof c>} */ (c).x, /** @type {NonNullable<typeof c>} */ (c).z) }; });
+  const shops = FOLK.shops.map((id) => { const c = P.COTTAGES.find((k) => k.id === id); const s = Math.sin(/** @type {NonNullable<typeof c>} */ (c).yaw); const co = Math.cos(/** @type {NonNullable<typeof c>} */ (c).yaw); const f = (/** @type {number} */ lx, /** @type {number} */ lz) => [/** @type {NonNullable<typeof c>} */ (c).x + lx * co + lz * s, /** @type {NonNullable<typeof c>} */ (c).z - lx * s + lz * co]; const door = f(0, /** @type {NonNullable<typeof c>} */ (c).d / 2 + 0.12); const spill = f(0, /** @type {NonNullable<typeof c>} */ (c).d / 2 + 1.5); return { c, door, spill, y: P.snowY(/** @type {NonNullable<typeof c>} */ (c).x, /** @type {NonNullable<typeof c>} */ (c).z) }; });
   const baker = shops[0];
-  const sound = (t, cat, x, z, kind, k) => { // ONE soft sound at a time: this layer's own gap, and only near her
+  const sound = (/** @type {number} */ t, /** @type {{ x: number, z: number }} */ cat, /** @type {number} */ x, /** @type {number} */ z, /** @type {string} */ kind, /** @type {number} */ k) => { // ONE soft sound at a time: this layer's own gap, and only near her
     if (!motion || t < st.nextSound || Math.hypot(cat.x - x, cat.z - z) > FOLK.hearNear) return false;
     let ok = false; try { ok = kind === 'bell' ? villageBell(audio, 12 + k, 0.22) : kind === 'squeal' ? squeal(audio, k, 1) : iceChime(audio, 30 + k, 0.7); } catch { /* optional */ }
     if (ok) { st.nextSound = t + FOLK.soundGap; st.sounds++; }
     return ok;
   };
-  const person = (k, x, y, z, H, rgb, a, extra = 0) => { const S = H / 0.86; put(k, PERSON, x, y + 0.45 * S + extra, z, rgb, a, S); return S; };
+  const person = (/** @type {number} */ k, /** @type {number} */ x, /** @type {number} */ y, /** @type {number} */ z, /** @type {number} */ H, /** @type {number[]} */ rgb, /** @type {number} */ a, extra = 0) => { const S = H / 0.86; put(k, PERSON, x, y + 0.45 * S + extra, z, rgb, a, S); return S; };
 
+  /** @param {{ t: number, cat: { x: number, z: number }, h: number, eve: number, night: number, fwd?: { x: number, z: number } | null, busy?: boolean }} a */
   function step({ t, cat, h, eve, night, fwd, busy = false }) {
     const T = motion ? t : 0; const rxv = fwd ? -fwd.z : 1; const rzv = fwd ? fwd.x : 0; const rl = Math.hypot(rxv, rzv) || 1; const rx = rxv / rl; const rz = rzv / rl; // (the camera's right)
     const morn = morningOf(h); const openD = doorsAt(h); const day = 1 - night; const dayK = rich ? 1 : 0.85;
@@ -205,6 +207,7 @@ export function createFolk({ put, audio = null, rung = 'high', motion = true, fe
     return gl * 0.4 + doorsOn * 0.03 * (rich ? 1 : 0.7) + (fest ? 0.05 : 0);
   }
   // her wave: the villager's mitten lifts and swings when she is near (a small hand beside the figure; nothing else moves)
+  /** @param {number} k @param {number} x @param {number} y @param {number} z @param {number} S @param {number} vis @param {{ x: number, z: number }} cat @param {number} T @param {number} rx @param {number} rz */
   function wave(k, x, y, z, S, vis, cat, T, rx, rz) {
     const d = Math.hypot(cat.x - x, cat.z - z); const w = sm((FOLK.waveNear - d) / 2.5) * vis; if (w > 0.5 && !st.waved[k]) { st.waved[k] = true; st.waves++; } else if (w < 0.1 && st.waved[k]) st.waved[k] = false;
     const sw = motion ? Math.sin(T * 7) : 0; put(k, DOT, x + rx * (0.3 * S + 0.12 * sw * w), y + 0.45 * S + (0.1 + 0.5 * w) * S * 0.6, z + rz * (0.3 * S + 0.12 * sw * w), SKIN, w, 0.12);

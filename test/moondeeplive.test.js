@@ -1,7 +1,9 @@
 // The Moon, milestone 8: the Lava Tube and the Deep Cell on a walk (world/moondeeplive.js, and the Deep Cell's carry in world/moonbaselive.js) on the real area, a real progression and
 // a real discovery log. The zone, the outside left undrawn when she is deep inside, the Deep Cell picked up, carried through the whole tube and plugged into the Core's third socket,
 // the Star Garden's bloom, Earth's finale (and its flash rule), co-walk credit, a walk that opens on a finished chapter, reduced motion, and the walk's end.
-import { describe, it, expect, vi, afterEach } from 'vitest';
+import { describe, it, expect, vi, afterEach, beforeEach } from 'vitest';
+import { setCuesForced } from '../src/cues.js';
+beforeEach(() => setCuesForced(false)); // the off path: these tests are about ?cues=0
 import * as THREE from 'three';
 import * as P from '../src/world/moonplan.js';
 import * as L from '../src/world/moonlava.js';

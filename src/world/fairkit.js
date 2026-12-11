@@ -1,6 +1,9 @@
 import * as THREE from 'three';
 import { mergeGeometries } from 'three/examples/jsm/utils/BufferGeometryUtils.js';
 
+/** @typedef {{ yaw?: number, pitch?: number, roll?: number, c?: boolean, shade?: number, sx?: number, sy?: number, sz?: number, sides?: number, open?: boolean, inside?: boolean, detail?: number, up?: boolean, both?: boolean, m?: THREE.Matrix4 | null, from?: number, to?: number, scallop?: number, n?: number }} Opts */
+/** @typedef {THREE.WebGLProgramParametersWithUniforms} Shader */
+
 // =============================================================================
 // THE FAIRGROUND'S MODELLING KIT. The same small toolkit world/farmparts.js
 // works with (painted, non-indexed pieces pushed onto a list and merged into
@@ -14,7 +17,7 @@ import { mergeGeometries } from 'three/examples/jsm/utils/BufferGeometryUtils.js
 // hash01, never Math.random.
 // =============================================================================
 
-export function hash01(x, z, salt) {
+export function hash01(/** @type {number} */ x, /** @type {number} */ z, /** @type {number} */ salt) {
   const h = Math.sin(x * 12.9898 + z * 78.233 + salt * 37.719) * 43758.5453;
   return h - Math.floor(h);
 }
@@ -22,13 +25,13 @@ export function hash01(x, z, salt) {
 // Each call pushes one painted, non-indexed geometry (position, normal, color)
 // onto `P`. Positions are in the caller's frame; `y` is the BOTTOM of the part
 // unless `o.c` (centred) is set. `o` = { yaw, pitch, roll, c, shade, sx, sy, sz }.
-function matrixOf(x, y, z, o) {
+function matrixOf(/** @type {number} */ x, /** @type {number} */ y, /** @type {number} */ z, /** @type {Opts} */ o) {
   const e = new THREE.Euler(o.pitch ?? 0, o.yaw ?? 0, o.roll ?? 0, 'YXZ');
   return new THREE.Matrix4().compose(
     new THREE.Vector3(x, y, z), new THREE.Quaternion().setFromEuler(e), new THREE.Vector3(o.sx ?? 1, o.sy ?? 1, o.sz ?? 1));
 }
 
-function paint(g, hex, shade = 1) {
+function paint(/** @type {THREE.BufferGeometry} */ g, /** @type {number} */ hex, shade = 1) {
   const n = g.attributes.position.count;
   const col = new Float32Array(n * 3);
   const c = new THREE.Color(hex);
@@ -42,7 +45,7 @@ function paint(g, hex, shade = 1) {
 }
 
 // `flip` turns a shape inside out (the inside of a cup or a tub).
-function finish(P, geo, hex, m, shade = 1, flip = false) {
+function finish(/** @type {THREE.BufferGeometry[]} */ P, /** @type {THREE.BufferGeometry} */ geo, /** @type {number} */ hex, /** @type {THREE.Matrix4 | null} */ m, shade = 1, flip = false) {
   let g = geo;
   if (g.index) {
     g = geo.toNonIndexed();
@@ -64,26 +67,26 @@ function finish(P, geo, hex, m, shade = 1, flip = false) {
   return g;
 }
 
-export function box(P, w, h, d, x, y, z, hex, o = {}) {
+export function box(/** @type {THREE.BufferGeometry[]} */ P, /** @type {number} */ w, /** @type {number} */ h, /** @type {number} */ d, /** @type {number} */ x, /** @type {number} */ y, /** @type {number} */ z, /** @type {number} */ hex, o = /** @type {Opts} */ ({})) {
   const g = new THREE.BoxGeometry(w, h, d);
   if (!o.c) g.translate(0, h / 2, 0);
   return finish(P, g, hex, matrixOf(x, y, z, o), o.shade);
 }
 
-export function cyl(P, rTop, rBottom, h, x, y, z, hex, o = {}) {
+export function cyl(/** @type {THREE.BufferGeometry[]} */ P, /** @type {number} */ rTop, /** @type {number} */ rBottom, /** @type {number} */ h, /** @type {number} */ x, /** @type {number} */ y, /** @type {number} */ z, /** @type {number} */ hex, o = /** @type {Opts} */ ({})) {
   const g = new THREE.CylinderGeometry(rTop, rBottom, h, o.sides ?? 8, 1, !!o.open);
   if (!o.c) g.translate(0, h / 2, 0);
   return finish(P, g, hex, matrixOf(x, y, z, o), o.shade, !!o.inside);
 }
 
-export function ball(P, r, x, y, z, hex, o = {}) {
+export function ball(/** @type {THREE.BufferGeometry[]} */ P, /** @type {number} */ r, /** @type {number} */ x, /** @type {number} */ y, /** @type {number} */ z, /** @type {number} */ hex, o = /** @type {Opts} */ ({})) {
   const g = new THREE.IcosahedronGeometry(r, o.detail ?? 0);
   return finish(P, g, hex, matrixOf(x, y, z, o), o.shade);
 }
 
 // A flat convex polygon through 3D points. One face; draw it in a DoubleSide
 // mesh (canvas, bunting) or give both windings.
-export function sheet(P, pts, hex, o = {}) {
+export function sheet(/** @type {THREE.BufferGeometry[]} */ P, /** @type {number[][]} */ pts, /** @type {number} */ hex, o = /** @type {Opts} */ ({})) {
   const a = new THREE.Vector3(...pts[0]);
   const n = new THREE.Vector3().subVectors(new THREE.Vector3(...pts[1]), a)
     .cross(new THREE.Vector3().subVectors(new THREE.Vector3(...pts[2]), a)).normalize();
@@ -104,18 +107,18 @@ export function sheet(P, pts, hex, o = {}) {
 // panels painted in turn from `colors`: a cone (r1 = 0), a drum, a valance.
 // `from`/`to` (radians) leave part of the ring open (a tent's doorway).
 // `scallop` > 0 hangs each panel's lower edge in a point by that much.
-export function stripes(P, r0, y0, r1, y1, colors, x, y, z, o = {}) {
+export function stripes(/** @type {THREE.BufferGeometry[]} */ P, /** @type {number} */ r0, /** @type {number} */ y0, /** @type {number} */ r1, /** @type {number} */ y1, /** @type {readonly number[]} */ colors, /** @type {number} */ x, /** @type {number} */ y, /** @type {number} */ z, o = /** @type {Opts} */ ({})) {
   const sides = o.sides ?? 12;
   const from = o.from ?? 0;
   const to = o.to ?? Math.PI * 2;
-  const pos = [];
-  const nrm = [];
-  const col = [];
+  const /** @type {number[]} */ pos = [];
+  const /** @type {number[]} */ nrm = [];
+  const /** @type {number[]} */ col = [];
   const c = new THREE.Color();
   const a3 = new THREE.Vector3();
   const b3 = new THREE.Vector3();
   const n3 = new THREE.Vector3();
-  const tri = (p, q, r, hex, shade) => {
+  const tri = (/** @type {number[]} */ p, /** @type {number[]} */ q, /** @type {number[]} */ r, /** @type {number} */ hex, /** @type {number} */ shade) => {
     a3.set(q[0] - p[0], q[1] - p[1], q[2] - p[2]);
     b3.set(r[0] - p[0], r[1] - p[1], r[2] - p[2]);
     n3.crossVectors(a3, b3);
@@ -153,9 +156,9 @@ export function stripes(P, r0, y0, r1, y1, colors, x, y, z, o = {}) {
 
 // A slab of stripes (an awning, or a skirt stood on end): w along x by d
 // along z, its top face at y + t; o: n stripes, yaw/pitch/roll, shade.
-export function stripedSlab(P, w, t, d, colors, x, y, z, o = {}) {
+export function stripedSlab(/** @type {THREE.BufferGeometry[]} */ P, /** @type {number} */ w, /** @type {number} */ t, /** @type {number} */ d, /** @type {readonly number[]} */ colors, /** @type {number} */ x, /** @type {number} */ y, /** @type {number} */ z, o = /** @type {Opts} */ ({})) {
   const n = o.n ?? Math.max(2, Math.round(w / 0.45));
-  const sub = [];
+  const /** @type {THREE.BufferGeometry[]} */ sub = [];
   for (let i = 0; i < n; i++) {
     box(sub, w / n, t, d, -w / 2 + (i + 0.5) * (w / n), 0, 0, colors[i % colors.length], { shade: o.shade });
   }
@@ -165,7 +168,7 @@ export function stripedSlab(P, w, t, d, colors, x, y, z, o = {}) {
 
 // A row of pennants hanging from the line a -> b (3D points), which sags by
 // `sag` in the middle. Returns the line's points (for bulbs on the same wire).
-export function catenary(a, b, sag, n) {
+export function catenary(/** @type {number[]} */ a, /** @type {number[]} */ b, /** @type {number} */ sag, /** @type {number} */ n) {
   const out = [];
   for (let i = 0; i <= n; i++) {
     const t = i / n;
@@ -185,9 +188,9 @@ export const SEASONS = Object.freeze({
 export const seasonOf = (d = new Date()) => ['winter', 'winter', 'spring', 'spring', 'spring', 'summer', 'summer', 'summer', 'autumn', 'autumn', 'autumn', 'winter'][d.getMonth()];
 let season = seasonOf();
 export const fairSeason = () => season;
-export const setFairSeason = (name) => { season = SEASONS[name] ? name : seasonOf(); };
-export const seasonLook = () => SEASONS[season];
-export function bunting(P, a, b, /** @type {{ sag?: number, every?: number, size?: number, salt?: number, wire?: number }} */ { sag = 0.5, every = 0.55, size = 0.34, salt = 0, wire = 0x5a4a3a } = {}) {
+export const setFairSeason = (/** @type {string} */ name) => { season = SEASONS[/** @type {keyof typeof SEASONS} */ (name)] ? name : seasonOf(); };
+export const seasonLook = () => /** @type {Record<string, readonly number[]>} */ (SEASONS[/** @type {keyof typeof SEASONS} */ (season)]);
+export function bunting(/** @type {THREE.BufferGeometry[]} */ P, /** @type {number[]} */ a, /** @type {number[]} */ b, /** @type {{ sag?: number, every?: number, size?: number, salt?: number, wire?: number }} */ { sag = 0.5, every = 0.55, size = 0.34, salt = 0, wire = 0x5a4a3a } = {}) {
   const len = Math.hypot(b[0] - a[0], b[1] - a[1], b[2] - a[2]);
   const n = Math.max(2, Math.round(len / every));
   const pts = catenary(a, b, sag, n);
@@ -217,22 +220,22 @@ const BULB_R = 'fairBulbR'; // a bulb's radius (0: not a bulb), so the shader ca
 // `fairLamp` (props): how much a stall's lamps light a piece at dusk, 0 to 1
 // (0: out in the field, lit by nothing but the sky). See LAMP_LOOK below.
 const LAMP = 'fairLamp';
-const FILL = Object.freeze({ [SWAY]: 0, [CHASE]: -1, [BULB_R]: 0, [LAMP]: 0 });
-function setFloat(g, name, values) {
+/** @type {Record<string, number>} */ const FILL = Object.freeze({ [SWAY]: 0, [CHASE]: -1, [BULB_R]: 0, [LAMP]: 0 });
+function setFloat(/** @type {THREE.BufferGeometry} */ g, /** @type {string} */ name, /** @type {Float32Array | number[]} */ values) {
   g.setAttribute(name, new THREE.BufferAttribute(values instanceof Float32Array ? values : new Float32Array(values), 1));
   return g;
 }
-export function swayOf(g, w) {
+export function swayOf(/** @type {THREE.BufferGeometry} */ g, /** @type {Float32Array | number[]} */ w) {
   return setFloat(g, SWAY, w);
 }
-export function chaseOf(g, c) {
+export function chaseOf(/** @type {THREE.BufferGeometry} */ g, /** @type {number} */ c) {
   return setFloat(g, CHASE, new Float32Array(g.attributes.position.count).fill(c));
 }
 // Marks every piece of P from index `from` on as lit by a stall's lamps, `w` (0..1).
-export function lampLit(P, from, w = 1) {
+export function lampLit(/** @type {THREE.BufferGeometry[]} */ P, /** @type {number} */ from, w = 1) {
   for (let i = from; i < P.length; i++) setFloat(P[i], LAMP, new Float32Array(P[i].attributes.position.count).fill(w));
 }
-function fillMissing(P) {
+function fillMissing(/** @type {THREE.BufferGeometry[]} */ P) {
   for (const name of Object.keys(FILL)) {
     if (!P.some((g) => g.attributes[name])) continue;
     for (const g of P) if (!g.attributes[name]) setFloat(g, name, new Float32Array(g.attributes.position.count).fill(FILL[name]));
@@ -241,7 +244,7 @@ function fillMissing(P) {
 
 // A light bulb: eight triangles. Its colour is also the colour it glows.
 export const BULB_COLORS = Object.freeze([0xfff0b8, 0xffd75a, 0xff8f6a, 0x8fd8ff, 0xfff0b8, 0xa8f0a0]);
-export function bulb(P, x, y, z, hex = BULB_COLORS[0], r = 0.072) {
+export function bulb(/** @type {THREE.BufferGeometry[]} */ P, /** @type {number} */ x, /** @type {number} */ y, /** @type {number} */ z, hex = BULB_COLORS[0], r = 0.072) {
   const g = new THREE.OctahedronGeometry(r, 0);
   // normals pointing straight out from the centre: the same eight triangles
   // shade like a round bead, not a cut gem
@@ -258,7 +261,7 @@ export function bulb(P, x, y, z, hex = BULB_COLORS[0], r = 0.072) {
 }
 // Bulbs strung along the line a -> b, with its wire. At dusk the chase runs
 // along the string from a to b.
-export function bulbString(P, W, a, b, { sag = 0.4, every = 0.7, salt = 0, wire = 0x4a4038, colors = seasonLook().bulb } = /** @type {any} */ ({})) {
+export function bulbString(/** @type {THREE.BufferGeometry[]} */ P, /** @type {THREE.BufferGeometry[] | null} */ W, /** @type {number[]} */ a, /** @type {number[]} */ b, { sag = 0.4, every = 0.7, salt = 0, wire = 0x4a4038, colors = seasonLook().bulb } = /** @type {any} */ ({})) {
   const len = Math.hypot(b[0] - a[0], b[1] - a[1], b[2] - a[2]);
   const n = Math.max(2, Math.round(len / every));
   const pts = catenary(a, b, sag, n);
@@ -277,24 +280,24 @@ export function bulbString(P, W, a, b, { sag = 0.4, every = 0.7, salt = 0, wire 
 // it; and the fair's own list, bulbs from one end of the field to the other,
 // chases along one slanting direction through the world (up the bell's board,
 // along a stall's front). Anything that is not a bulb (a window) stays steady.
-function chaseBulbs(P) {
+function chaseBulbs(/** @type {THREE.BufferGeometry[]} */ P) {
   for (const g of P) {
     if (!g.userData.fairBulb || g.attributes[BULB_R]) continue;
     g.computeBoundingBox();
-    const s = g.boundingBox.getSize(new THREE.Vector3());
+    const s = /** @type {THREE.Box3} */ (g.boundingBox).getSize(new THREE.Vector3());
     setFloat(g, BULB_R, new Float32Array(g.attributes.position.count).fill(Math.max(s.x, s.y, s.z) / 2));
   }
   const list = P.filter((g) => g.userData.fairBulb && !g.attributes[CHASE]);
   if (!list.length) return;
   const box3 = new THREE.Box3();
   const c = new THREE.Vector3();
-  const at = list.map((g) => { g.computeBoundingBox(); return g.boundingBox.getCenter(new THREE.Vector3()); });
+  const at = list.map((g) => { g.computeBoundingBox(); return /** @type {THREE.Box3} */ (g.boundingBox).getCenter(new THREE.Vector3()); });
   box3.setFromPoints(at);
   box3.getCenter(c);
   const size = box3.getSize(new THREE.Vector3());
   const W = GLOW_LOOK.wave;
   // the chase is never below 0 (below 0 means steady): shift a list by whole waves
-  const put = (vals) => {
+  const put = (/** @type {number[]} */ vals) => {
     const lo = Math.floor(Math.min(...vals));
     list.forEach((g, i) => chaseOf(g, vals[i] - lo));
   };
@@ -304,7 +307,7 @@ function chaseBulbs(P) {
   const v = [0, 0, 0];
   for (const p of at) { v[0] += (p.x - c.x) ** 2; v[1] += (p.y - c.y) ** 2; v[2] += (p.z - c.z) ** 2; }
   const axes = [0, 1, 2].sort((i, j) => v[i] - v[j]); // least spread first: a ring's axis
-  const k = (p, a) => (a === 0 ? p.x - c.x : a === 1 ? p.y - c.y : p.z - c.z);
+  const k = (/** @type {THREE.Vector3} */ p, /** @type {number} */ a) => (a === 0 ? p.x - c.x : a === 1 ? p.y - c.y : p.z - c.z);
   if (v[axes[1]] < 0.04 * v[axes[2]]) {
     put(at.map((p) => k(p, axes[2]) / W)); // a row
     return;
@@ -329,9 +332,9 @@ function chaseBulbs(P) {
 // turn. The quads are the same either way: a band costs no triangle. (Bands
 // are for an open sweep: on a `closed` one the last band meets the first
 // evenly only if the quads divide by every x the number of lists.)
-export function sweep(P, pts, profile, hex, { closed = false, colors = null, sides = null, bands = null } = /** @type {any} */ ({})) {
+export function sweep(/** @type {THREE.BufferGeometry[]} */ P, /** @type {{ x: number, y: number, z: number }[]} */ pts, /** @type {number[][]} */ profile, /** @type {number} */ hex, { closed = false, colors = null, sides = null, bands = null } = /** @type {any} */ ({})) {
   const n = pts.length;
-  const frames = [];
+  const /** @type {{ side: THREE.Vector3, nor: THREE.Vector3 }[]} */ frames = [];
   const up = new THREE.Vector3(0, 1, 0);
   for (let i = 0; i < n; i++) {
     const a = pts[closed ? (i - 1 + n) % n : Math.max(0, i - 1)];
@@ -341,7 +344,7 @@ export function sweep(P, pts, profile, hex, { closed = false, colors = null, sid
     const nor = new THREE.Vector3().crossVectors(side, t).normalize();
     frames.push({ side, nor });
   }
-  const at = (i, k) => {
+  const at = (/** @type {number} */ i, /** @type {number} */ k) => {
     const p = pts[i];
     const f = frames[i];
     const [u, v] = profile[k];
@@ -358,14 +361,14 @@ export function sweep(P, pts, profile, hex, { closed = false, colors = null, sid
 }
 
 // Sub-parts built in their own frame, then set down at (x, y, z) turned `yaw`.
-export function placed(P, x, y, z, yaw, fn, o = {}) {
-  const sub = [];
+export function placed(/** @type {THREE.BufferGeometry[]} */ P, /** @type {number} */ x, /** @type {number} */ y, /** @type {number} */ z, /** @type {number} */ yaw, /** @type {(S: THREE.BufferGeometry[]) => void} */ fn, o = /** @type {Opts} */ ({})) {
+  const /** @type {THREE.BufferGeometry[]} */ sub = [];
   fn(sub);
   const m = matrixOf(x, y, z, { ...o, yaw });
   for (const g of sub) { g.applyMatrix4(m); P.push(g); }
 }
 
-function merged(P) {
+function merged(/** @type {THREE.BufferGeometry[]} */ P) {
   fillMissing(P);
   const geo = P.length === 1 ? P[0] : mergeGeometries(P, false);
   if (P.length > 1) for (const g of P) g.dispose();
@@ -374,7 +377,7 @@ function merged(P) {
   return geo;
 }
 
-export function meshOf(P, name, { roughness = 0.9, noCast = false, side = THREE.FrontSide } = /** @type {any} */ ({})) {
+export function meshOf(/** @type {THREE.BufferGeometry[]} */ P, /** @type {string} */ name, { roughness = 0.9, noCast = false, side = THREE.FrontSide } = /** @type {any} */ ({})) {
   const m = new THREE.Mesh(merged(P), new THREE.MeshStandardMaterial({ vertexColors: true, roughness, metalness: 0, side }));
   m.name = name;
   m.receiveShadow = true;
@@ -387,7 +390,7 @@ export function meshOf(P, name, { roughness = 0.9, noCast = false, side = THREE.
 
 // Moves a mesh's origin to (x, z) without moving what it draws: for anything
 // that is found by where its origin is (treefade.js's fade shapes).
-export function recentre(mesh, x, z) {
+export function recentre(/** @type {THREE.Mesh} */ mesh, /** @type {number} */ x, /** @type {number} */ z) {
   mesh.geometry.translate(-x, 0, -z);
   mesh.geometry.computeBoundingBox();
   mesh.geometry.computeBoundingSphere();
@@ -419,10 +422,10 @@ export const FAIR_CLOCK = Object.freeze({
 export const CAT_LOOK = Object.freeze({ flutter: 1.8, flutterNear: 2, flutterFar: 9, flare: 0.5, glow: 0.5, flareNear: 2.5, flareFar: 8, beat: 0.22, breath: 0.1 });
 export const FLUTTER = Object.freeze({ amp: 0.09, periodA: 1.7, periodB: 0.63 });
 
-const frac = (x) => x - Math.floor(x);
+const frac = (/** @type {number} */ x) => x - Math.floor(x);
 // setFairCat(x, z, T, noteSeconds, reducedMotion): who is near (pennants flutter harder, bulbs flare), the calliope's beat and the slow breath of the lights.
 export const BREATH_PERIOD = 36;
-export function setFairCat(x, z, T, noteSeconds, reducedMotion = false) {
+export function setFairCat(/** @type {number} */ x, /** @type {number} */ z, /** @type {number} */ T, /** @type {number} */ noteSeconds, reducedMotion = false) {
   const on = reducedMotion || !Number.isFinite(x) || !Number.isFinite(z) ? 0 : 1;
   FAIR_CLOCK.catOn.value = on;
   if (on) { FAIR_CLOCK.catX.value = x; FAIR_CLOCK.catZ.value = z; }
@@ -431,7 +434,7 @@ export function setFairCat(x, z, T, noteSeconds, reducedMotion = false) {
   FAIR_CLOCK.breath.value = ok ? Math.sin(frac(T / BREATH_PERIOD) * Math.PI * 2) : 0;
 }
 // setFairClock(T, reducedMotion): T the time of day in seconds (fairlive's clock).
-export function setFairClock(T, reducedMotion = false) {
+export function setFairClock(/** @type {number} */ T, reducedMotion = false) {
   const on = reducedMotion ? 0 : 1;
   FAIR_CLOCK.chaseOn.value = on;
   FAIR_CLOCK.flutterOn.value = on;
@@ -442,7 +445,7 @@ export function setFairClock(T, reducedMotion = false) {
 }
 
 // GLSL float literals for the shaders below.
-const glsl = (x) => (Number.isInteger(x) ? x.toFixed(1) : String(x));
+const glsl = (/** @type {number} */ x) => (Number.isInteger(x) ? x.toFixed(1) : String(x));
 
 // Canvas: seen from both sides (a cat looks up into a tent roof), and lit by
 // the outward normal on both, so the underside of an awning is not black.
@@ -451,14 +454,14 @@ const glsl = (x) => (Number.isInteger(x) ? x.toFixed(1) : String(x));
 // has a sway of 0 and stands still; every canvas mesh carries the attribute,
 // so they all still merge with one another (render/mergeprops.js keys on it).
 // The swing is drawn only: no collider or perch reads a pennant.
-export function canvasOf(P, name, /** @type {{ noCast?: boolean }} */ { noCast = false } = {}) {
+export function canvasOf(/** @type {THREE.BufferGeometry[]} */ P, /** @type {string} */ name, /** @type {{ noCast?: boolean }} */ { noCast = false } = {}) {
   for (const g of P) if (!g.attributes[SWAY]) setFloat(g, SWAY, new Float32Array(g.attributes.position.count));
   const m = meshOf(P, name, { roughness: 0.95, noCast, side: THREE.DoubleSide });
   m.material.onBeforeCompile = flutterShader;
   m.material.customProgramCacheKey = () => 'fair-canvas-v3';
   return m;
 }
-function flutterShader(shader) {
+function flutterShader(/** @type {Shader} */ shader) {
   shader.uniforms.fairFlutterA = FAIR_CLOCK.flutterA;
   shader.uniforms.fairFlutterB = FAIR_CLOCK.flutterB;
   shader.uniforms.fairFlutterOn = FAIR_CLOCK.flutterOn;
@@ -523,7 +526,7 @@ export const GLOW_LOOK = Object.freeze({
   wide: 20, slant: Object.freeze([0.62, 0.55, 0.56]),
 });
 // The near-camera dimming as a number (the shader's smoothstep), for tests.
-export function glowNearScale(d, L = GLOW_LOOK) {
+export function glowNearScale(/** @type {number} */ d, L = GLOW_LOOK) {
   const t = Math.min(1, Math.max(0, (d - L.near) / (L.far - L.near)));
   return L.nearScale + (1 - L.nearScale) * t * t * (3 - 2 * t);
 }
@@ -537,7 +540,7 @@ export function glowMaterial() {
   m.name = 'fairGlow';
   return m;
 }
-function glowShader(shader) {
+function glowShader(/** @type {Shader} */ shader) {
   const L = GLOW_LOOK;
   shader.uniforms.fairChasePhase = FAIR_CLOCK.chase;
   shader.uniforms.fairChaseOn = FAIR_CLOCK.chaseOn;
@@ -608,14 +611,14 @@ if (fairBulbR > 0.0) {
 // apple red, and nothing at all glows by day (setFairGlow sets the strength:
 // `max` at dusk, 0 by day). Kept well under the bloom.
 export const LAMP_LOOK = Object.freeze({ color: 0xffa65a, max: 0.65, front: 0.5 });
-export function lampMaterial(m) {
+export function lampMaterial(/** @type {THREE.MeshStandardMaterial} */ m) {
   m.emissive.set(LAMP_LOOK.color);
   m.emissiveIntensity = 0;
   m.onBeforeCompile = lampShader;
   m.customProgramCacheKey = () => 'fair-lamp-v1';
   return m;
 }
-function lampShader(shader) {
+function lampShader(/** @type {Shader} */ shader) {
   shader.vertexShader = shader.vertexShader
     .replace('#include <common>', `#include <common>
 attribute float ${LAMP};
@@ -627,7 +630,7 @@ vFairLamp = ${LAMP};`);
     .replace('#include <emissivemap_fragment>', '#include <emissivemap_fragment>\n\ttotalEmissiveRadiance *= vColor.rgb * vFairLamp;');
 }
 
-export function glowMesh(P, name, material) {
+export function glowMesh(/** @type {THREE.BufferGeometry[]} */ P, /** @type {string} */ name, /** @type {THREE.Material} */ material) {
   chaseBulbs(P);
   // every piece carries both, so a list with no bulb at all still reads as steady panes
   for (const g of P) {

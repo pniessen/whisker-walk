@@ -20,16 +20,22 @@
 
 import { phrase } from '../clanphrases.js';
 import { RIDES, RIDE, createRide, stepRide, dismountSpot } from './reefride.js';
-import { RACKS, RACK_IDS, REST, rideKeepOut } from './reefrideplan.js';
+import { RACKS, RACK_IDS as RACK_KEYS, REST, rideKeepOut } from './reefrideplan.js';
 import './reefridewords.js';
 import { createRideLeap, createCameraHandback } from '../game/rideleap.js';
 
 export const SEAT_FRAME = Object.freeze({ camOut: 0.4, camUp: 0.45, camEase: 2.4, lead: 1.2 });
 export const TRAIL = Object.freeze({ max: 16, low: 8, every: 0.1, ttl: 1.2, size: 0.16 });
 const LOOK_Y = 0.54;
+/** @typedef {keyof typeof RACKS} Id */
+/** @typedef {ReturnType<typeof createRide>} Sim */
+/** @typedef {{ perched?: unknown, perchHold?: unknown, leaping?: boolean, idleTime?: number, fair?: { riding?: object | null } | null, cat?: import('three').Object3D }} Session */
+/** @typedef {{ perchY?: number, floatY?: number, inputActive?: boolean, kickHeld?: boolean, clearFloat?: () => void, inputDirection: () => { x: number, z: number } }} RidePlayer */
+const RACK_IDS = /** @type {Id[]} */ (RACK_KEYS);
 
 // createRideLive(ctx) -> { promptAt, interact, update, hooks, install, state, dispose }
 // ctx: { THREE, scene, reefY, ground, colliders (the walk's live list), keepOut (extra rectangles), player, reducedMotion, tier, say, progression, bounds }
+/** @param {{ THREE: typeof import('three'), scene: import('three').Scene, reefY: (x: number, z: number) => number, ground?: unknown, colliders?: object[], keepOut?: { minX: number, maxX: number, minZ: number, maxZ: number }[], player?: RidePlayer | null, reducedMotion?: boolean, tier?: { name?: string, rung?: number, shadows?: boolean }, say?: (s: string) => void, progression?: { recordSighting?: (page: string) => void }, bounds?: object }} ctx */
 export function createRideLive(ctx) {
   const { THREE, scene, reefY, reducedMotion = false, player: ctxPlayer = null } = ctx;
   const ground = ctx.ground;
@@ -38,13 +44,14 @@ export function createRideLive(ctx) {
   const lite = ctx.tier?.shadows === false;
   const trailMax = reducedMotion || lite ? 0 : lowTier ? TRAIL.low : TRAIL.max;
   const env = { colliders, keepOut: rideKeepOut(ctx.keepOut ?? []), bounds: ctx.bounds, ground, groundY: reefY };
+  /** @param {string} n */
   const get = (n) => scene.getObjectByName(n) ?? null;
-  const bodies = {};
+  const bodies = /** @type {Record<Id, import('three').Object3D | null>} */ ({});
   const prop = get('ride:scooter:prop');
   const legs = get('ride:saucer:legs'); // the saucer's landing gear: telescoped up into the hull while she rides, down when it is parked
   let gear = 1; // 1 down, 0 folded: a short smooth motion (about a third of a second each way), kept under reduced motion too (it is a change of state, not a decoration)
-  const sims = {};
-  const parkCol = {};
+  const sims = /** @type {Record<Id, Sim>} */ ({});
+  const parkCol = /** @type {Record<Id, { x: number, z: number, r: number, ride: Id }>} */ ({});
   for (const id of RACK_IDS) {
     const r = RACKS[id];
     bodies[id] = get(`ride:${id}`);
@@ -52,6 +59,7 @@ export function createRideLive(ctx) {
     sims[id].y = reefY(r.x, r.z) + REST[id];
     parkCol[id] = { x: r.x, z: r.z, r: r.park, ride: id };
   }
+  /** @param {Id} id @param {boolean} on */
   const setParked = (id, on) => {
     const i = colliders.indexOf(parkCol[id]);
     if (on) {
@@ -63,7 +71,7 @@ export function createRideLive(ctx) {
   for (const id of RACK_IDS) setParked(id, true);
 
   // the bubble trail: a few tiny pale blobs (small meshes sharing one geometry and one material; none on the lite rung or under reduced motion)
-  const pool = [];
+  const pool = /** @type {{ age: number, mesh: import('three').Mesh }[]} */ ([]);
   if (trailMax > 0) {
     const geo = new THREE.SphereGeometry(0.5, 6, 4);
     const mat = new THREE.MeshBasicMaterial({ color: 0xcfefff });
@@ -84,28 +92,31 @@ export function createRideLive(ctx) {
   let puffClock = 0;
   let puffNext = 0;
 
-  let riding = /** @type {{ id: string } | null} */ (null); // { id } while she is on a mount
+  let riding = /** @type {{ id: Id } | null} */ (null); // { id } while she is on a mount
   let hookSession = /** @type {{ cat?: import('three').Object3D, fair?: object | null, perched?: unknown, perchHold?: unknown } | null} */ (null);
-  let hookOrig = /** @type {object | null} */ (null);
+  let hookOrig = /** @type {Session['fair']} */ (null);
   let installed = false;
-  let want = /** @type {{ kind: string, id?: string, line: string } | null} */ (null); // what the action button would do now: { kind: 'on' | 'off', id }
-  let wantOn = /** @type {string | null | undefined} */ (null);
+  let want = /** @type {{ kind: string, id?: Id, line: string } | null} */ (null); // what the action button would do now: { kind: 'on' | 'off', id }
+  let wantOn = /** @type {Id | null | undefined} */ (null);
   let wantOff = false;
   let camera = /** @type {import('three').Camera | null} */ (null);
   let camW = 0;
   const handback = createCameraHandback(); // the ride's framing, given back gently once she is off
   let clock = 0;
-  const told = {}; // the soft first line and the journal count, once a walk per mount
+  const told = /** @type {Record<string, boolean>} */ ({}); // the soft first line and the journal count, once a walk per mount
   const seatRec = { x: 0, z: 0, y: 0.9, yaw: 0, pose: 'requestPet', swim: true, reefRide: true, ride: false };
   const stickZero = { x: 0, z: 0, lift: 0 };
   const stick = { x: 0, z: 0, lift: 0 };
   const before = { x: 0, y: 0, z: 0 };
   const pos = { x: 0, z: 0 };
 
+  /** @param {{ x: number, z: number }} a @param {{ x: number, z: number }} b */
   const dist = (a, b) => Math.hypot(a.x - b.x, a.z - b.z);
+  /** @param {number} x @param {number} z */
   const gy = (x, z) => reefY(x, z);
+  /** @param {Sim} sim @param {{ x: number, z: number }} out */
   function seatWorld(sim, out) {
-    const s = RIDES[sim.kind].seatsAt[0];
+    const s = RIDES[/** @type {Id} */ (sim.kind)].seatsAt[0];
     const c = Math.cos(sim.yaw);
     const n = Math.sin(sim.yaw);
     out.x = sim.x + s.x * c + s.z * n;
@@ -113,6 +124,7 @@ export function createRideLive(ctx) {
     return out;
   }
 
+  /** @param {number} dt @param {number} t */
   function placeMounts(dt, t) {
     for (const id of RACK_IDS) {
       const sim = sims[id];
@@ -140,9 +152,10 @@ export function createRideLive(ctx) {
   let mounting = /** @type {string | null} */ (null); // the mount she is in the air toward
 
   // ---- the walk's hooks (session.fair) ---------------------------------------------------------------------------------------
+  /** @param {import('three').Object3D} cat @param {RidePlayer} player @param {Session} session */
   function seatCat(cat, player, session) {
-    const sim = sims[/** @type {{ id: string }} */ (riding).id];
-    const seat = RIDES[/** @type {{ id: string }} */ (riding).id].seatsAt[0];
+    const sim = sims[/** @type {{ id: Id }} */ (riding).id];
+    const seat = RIDES[/** @type {{ id: Id }} */ (riding).id].seatsAt[0];
     seatWorld(sim, pos);
     const y = sim.y + seat.y;
     seatRec.x = pos.x;
@@ -157,13 +170,15 @@ export function createRideLive(ctx) {
     session.idleTime = 0;
   }
 
+  /** @param {Session | null} session */
   function blocked(session) {
     if (session?.perched || session?.leaping) return true;
     if ((ctxPlayer?.floatY ?? 0) > 1.6) return true; // she climbs on from the sand, not from high over it
     return false;
   }
 
-  function board(/** @type {keyof typeof RACKS} */ id, cat, player, session) {
+  /** @param {Id} id @param {import('three').Object3D} cat @param {RidePlayer} player @param {Session} session */
+  function board(id, cat, player, session) {
     const sim = sims[id];
     mounting = id;
     setParked(id, false);
@@ -185,8 +200,9 @@ export function createRideLive(ctx) {
     } });
   }
 
+  /** @param {import('three').Object3D} cat @param {RidePlayer} player @param {Session} session */
   function getOut(cat, player, session) {
-    const id = /** @type {{ id: string }} */ (riding).id;
+    const id = /** @type {{ id: Id }} */ (riding).id;
     const sim = sims[id];
     const to = dismountSpot(sim, env, null);
     riding = null;
@@ -201,8 +217,9 @@ export function createRideLive(ctx) {
     setParked(id, true);
   }
 
+  /** @param {number} dt @param {import('three').Object3D} cat @param {RidePlayer} player @param {Session} session */
   function drive(dt, cat, player, session) {
-    const id = /** @type {{ id: string }} */ (riding).id;
+    const id = /** @type {{ id: Id }} */ (riding).id;
     const sim = sims[id];
     before.x = cat.position.x; before.y = cat.position.y; before.z = cat.position.z;
     const active = !!player.inputActive;
@@ -223,6 +240,7 @@ export function createRideLive(ctx) {
     }
   }
 
+  /** @param {{ x: number, y: number, z: number }} c @param {Sim} sim */
   function applyCamera(c, sim) {
     if (!camera || !c) return;
     const vx = camera.position.x - c.x;
@@ -232,15 +250,16 @@ export function createRideLive(ctx) {
     camera.position.set(c.x + vx * out, c.y + vy * out + SEAT_FRAME.camUp * camW, c.z + vz * out);
     const floor = gy(camera.position.x, camera.position.z) + 0.7;
     if (camera.position.y < floor) camera.position.y = floor;
-    const lead = SEAT_FRAME.lead * camW * Math.min(1, sim.speed / RIDES[sim.kind].maxSpeed);
+    const lead = SEAT_FRAME.lead * camW * Math.min(1, sim.speed / RIDES[/** @type {Id} */ (sim.kind)].maxSpeed);
     camera.lookAt(c.x + Math.sin(sim.yaw) * lead, c.y + LOOK_Y, c.z + Math.cos(sim.yaw) * lead);
   }
 
   const hooks = {
+    /** @param {number} dt @param {number} t @param {{ cat: import('three').Object3D, player: RidePlayer, session: Session }} w */
     update(dt, t, { cat, player, session }) {
       if (!installed) return;
       leap.step(dt);
-      if (wantOn && !riding && !leap.on) { const id = wantOn; wantOn = null; if (!blocked(session)) board(/** @type {keyof typeof RACKS} */ (id), cat, player, session); }
+      if (wantOn && !riding && !leap.on) { const id = wantOn; wantOn = null; if (!blocked(session)) board(id, cat, player, session); }
       if (wantOff && riding) { wantOff = false; getOut(cat, player, session); }
       wantOn = null;
       wantOff = false;
@@ -251,6 +270,7 @@ export function createRideLive(ctx) {
         handback.ease(camera, cat.position, camW);
       }
     },
+    /** @param {number} dt @param {number} t @param {{ session: Session }} w */
     late(dt, t, { session }) {
       if (!riding) return;
       if (session.perched !== seatRec) session.perched = seatRec;
@@ -268,6 +288,7 @@ export function createRideLive(ctx) {
     dispose() {},
   };
 
+  /** @param {Session} session */
   function install(session) {
     if (installed || !session) return;
     hookSession = session;
@@ -276,6 +297,7 @@ export function createRideLive(ctx) {
     installed = true;
   }
 
+  /** @param {number} dt */
   function trail(dt) {
     if (!pool.length) return;
     puffClock += dt;
@@ -284,7 +306,7 @@ export function createRideLive(ctx) {
       puffNext = puffClock + TRAIL.every;
       const slot = pool.reduce((best, p, i) => (p.age > pool[best].age ? i : best), 0);
       const p = pool[slot];
-      const back = /** @type {{ id: string }} */ (riding).id === 'saucer' ? 1.5 : 1.0;
+      const back = /** @type {{ id: Id }} */ (riding).id === 'saucer' ? 1.5 : 1.0;
       p.age = 0;
       p.mesh.position.set(sim.x - Math.sin(sim.yaw) * back, sim.y - 0.1, sim.z - Math.cos(sim.yaw) * back);
     }
@@ -299,11 +321,12 @@ export function createRideLive(ctx) {
     }
   }
 
+  /** @param {{ x: number, z: number } | null | undefined} catPos */
   function decide(catPos) {
     if (!catPos) return null;
     if (riding) return { kind: 'off', line: phrase('reef.ride.off') };
     if (leap.on || blocked(hookSession)) return null;
-    let best = /** @type {string | null} */ (null);
+    let best = /** @type {Id | null} */ (null);
     let bestD = Infinity;
     for (const id of RACK_IDS) {
       const d = dist(catPos, sims[id]);
@@ -319,6 +342,7 @@ export function createRideLive(ctx) {
     get state() { return { riding: riding ? riding.id : null, camW, x: riding ? sims[riding.id].x : 0, z: riding ? sims[riding.id].z : 0, speed: riding ? sims[riding.id].speed : 0 }; },
     hooks,
     install,
+    /** @param {{ x: number, z: number } | null | undefined} catPos */
     promptAt(catPos) {
       want = decide(catPos);
       return want ? want.line : null;
@@ -331,6 +355,7 @@ export function createRideLive(ctx) {
       else wantOff = true;
       return w.kind;
     },
+    /** @param {number} dt @param {number} t @param {unknown} catPos @param {import('three').Camera | null | undefined} cam @param {Session} [session] */
     update(dt, t, catPos, cam, session) {
       const step = dt > 0 ? dt : 0;
       clock += step;
@@ -351,7 +376,7 @@ export function createRideLive(ctx) {
       }
       installed = false;
       for (const p of pool) scene.remove(p.mesh);
-      if (pool.length) { pool[0].mesh.geometry.dispose(); pool[0].mesh.material.dispose(); }
+      if (pool.length) { pool[0].mesh.geometry.dispose(); /** @type {import('three').Material} */ (pool[0].mesh.material).dispose(); }
     },
   };
   return api;

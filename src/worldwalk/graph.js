@@ -24,21 +24,21 @@ const dist = (a, b) => Math.hypot(a[0] - b[0], a[1] - b[1]);
 /** @type {(a: number[], b: number[], t: number) => number[]} */
 const lerp = (a, b, t) => [a[0] + (b[0] - a[0]) * t, a[1] + (b[1] - a[1]) * t, (a[2] ?? 0) + ((b[2] ?? 0) - (a[2] ?? 0)) * t];
 
-function cubic(p, t) {
+function cubic(/** @type {number[][]} */ p, /** @type {number} */ t) {
   const u = 1 - t;
   const w = [u * u * u, 3 * u * u * t, 3 * u * t * t, t * t * t];
   return [0, 1].map((k) => w[0] * p[0][k] + w[1] * p[1][k] + w[2] * p[2][k] + w[3] * p[3][k]);
 }
 
 /** Length along a polyline, and the running length at each point. */
-export function measure(pts) {
+export function measure(/** @type {number[][]} */ pts) {
   const cum = [0];
   for (let i = 1; i < pts.length; i++) cum.push(cum[i - 1] + dist(pts[i - 1], pts[i]));
   return { cum, len: cum[cum.length - 1] };
 }
 
 /** The point at distance d along a polyline (clamped), with the unit direction there. */
-export function pointAt(pts, cum, d) {
+export function pointAt(/** @type {number[][]} */ pts, /** @type {number[]} */ cum, /** @type {number} */ d) {
   const len = cum[cum.length - 1];
   const s = Math.min(Math.max(d, 0), len);
   let i = 1;
@@ -51,7 +51,7 @@ export function pointAt(pts, cum, d) {
 }
 
 /** The points of a polyline between distances d0 and d1 (d0 > d1 walks it backwards). */
-export function slice(pts, cum, d0, d1) {
+export function slice(/** @type {number[][]} */ pts, /** @type {number[]} */ cum, /** @type {number} */ d0, /** @type {number} */ d1) {
   const out = [];
   const a = pointAt(pts, cum, d0);
   out.push([a.x, a.z, a.h]);
@@ -63,7 +63,7 @@ export function slice(pts, cum, d0, d1) {
 }
 
 // Where a point lands nearest a polyline: { d (along it), dist }.
-function project(pts, cum, x, z) {
+function project(/** @type {number[][]} */ pts, /** @type {number[]} */ cum, /** @type {number} */ x, /** @type {number} */ z) {
   let best = { d: 0, dist: Infinity };
   for (let i = 1; i < pts.length; i++) {
     const [ax, az] = pts[i - 1], [bx, bz] = pts[i];
@@ -77,17 +77,17 @@ function project(pts, cum, x, z) {
 }
 
 // A road's shape: from a's centre, through the gateway's own bends, to b's centre.
-function gatewayPts(g, A, B) {
-  const road = g.road.map((p) => [p[0], p[1]]);
+function gatewayPts(/** @type {{ road: number[][] }} */ g, /** @type {{ x: number, z: number, h?: number }} */ A, /** @type {{ x: number, z: number, h?: number }} */ B) {
+  const road = g.road.map((/** @type {number[]} */ p) => [p[0], p[1]]);
   const mid = [];
   for (let i = 1; i < 16; i++) { const [x, y] = cubic(road, i / 16); mid.push([x * SCALE, y * SCALE, 0]); }
   return [[A.x, A.z, 0], ...mid, [B.x, B.z, 0]];
 }
 
 // The Moon's road is not on the ground: the beam, up through the gap between the Fairground and the Farm.
-function beamPts(A, B) {
+function beamPts(/** @type {{ x: number, z: number, h?: number }} */ A, /** @type {{ x: number, z: number, h?: number }} */ B) {
   const hs = [0, 0, 1.5, 5];
-  const mid = MOON_BEAM.slice(0, 4).map((p, i) => [p[0] * SCALE, p[1] * SCALE, hs[i]]);
+  const mid = MOON_BEAM.slice(0, 4).map((/** @type {number[]} */ p, /** @type {number} */ i) => [p[0] * SCALE, p[1] * SCALE, hs[i]]);
   return [[A.x, A.z, A.h ?? 0], ...mid, [B.x, B.z, B.h]];
 }
 
@@ -126,25 +126,27 @@ export function drape(pts, kind = 'road') {
  * The links between these stops. stops: { id, x, z, h }[] (area ids). requires: { [id]: parent id }, from the catalog.
  * @returns {{ a: string, b: string, kind: string, pts: number[][] }[]}
  */
-export function buildLinks(stops, requires = {}) {
+export function buildLinks(/** @type {WalkStop[]} */ stops, /** @type {Record<string, string>} */ requires = {}) {
+  /** @type {Map<string, WalkStop>} */
   const by = new Map(stops.map((s) => [s.id, s]));
+  const stopOf = (/** @type {string} */ id) => /** @type {WalkStop} */ (by.get(id));
   /** @type {{ a: string, b: string, kind: string, pts: number[][] }[]} */
   const links = [];
-  const has = (a, b) => links.some((l) => (l.a === a && l.b === b) || (l.a === b && l.b === a));
+  const has = (/** @type {string} */ a, /** @type {string} */ b) => links.some((l) => (l.a === a && l.b === b) || (l.a === b && l.b === a));
   const comp = new Map(stops.map((s) => [s.id, s.id]));
-  const root = (id) => { while (comp.get(id) !== id) id = comp.get(id); return id; };
-  const xz = (id) => [by.get(id).x, by.get(id).z];
-  const add = (a, b, kind, pts) => {
+  const root = (/** @type {string} */ id) => { while (comp.get(id) !== id) id = /** @type {string} */ (comp.get(id)); return id; };
+  const xz = (/** @type {string} */ id) => [stopOf(id).x, stopOf(id).z];
+  const add = (/** @type {string} */ a, /** @type {string} */ b, /** @type {string} */ kind, /** @type {number[][] | undefined} */ pts = undefined) => {
     if (a === b || has(a, b)) return false;
-    links.push({ a, b, kind, pts: pts ?? [[...xz(a), by.get(a).h ?? 0], [...xz(b), by.get(b).h ?? 0]] });
+    links.push({ a, b, kind, pts: pts ?? [[...xz(a), stopOf(a).h ?? 0], [...xz(b), stopOf(b).h ?? 0]] });
     comp.set(root(a), root(b));
     return true;
   };
-  for (const g of GATEWAYS) if (by.has(g.from) && by.has(g.to)) add(g.from, g.to, 'road', gatewayPts(g, by.get(g.from), by.get(g.to)));
-  if (by.has('park') && by.has('moon')) add('park', 'moon', 'beam', beamPts(by.get('park'), by.get('moon')));
+  for (const g of GATEWAYS) if (by.has(g.from) && by.has(g.to)) add(g.from, g.to, 'road', gatewayPts(g, stopOf(g.from), stopOf(g.to)));
+  if (by.has('park') && by.has('moon')) add('park', 'moon', 'beam', beamPts(stopOf('park'), stopOf('moon')));
   if (by.has('seaside') && by.has('reef')) add('seaside', 'reef', 'pier');
   // a straight road that would run through a third place is not wanted
-  const nearAnother = (a, b) => {
+  const nearAnother = (/** @type {string} */ a, /** @type {string} */ b) => {
     const pts = [xz(a), xz(b)];
     const m = measure(pts);
     return stops.some((s) => s.id !== a && s.id !== b && project(pts, m.cum, s.x, s.z).dist < 9);
@@ -189,17 +191,17 @@ export function buildGraph(stops, links, blocked = /** @type {string[]} */ ([]))
   const gateLink = new Map(); // a road -> the shut places that have their gate on it (one at each end at most)
   for (const id of shut) {
     const mine = links.filter((l) => l.a === id || l.b === id);
-    const other = (l) => (l.a === id ? l.b : l.a);
+    const other = (/** @type {{ a: string, b: string }} */ l) => (l.a === id ? l.b : l.a);
     const pool = mine.filter((l) => !shut.has(other(l)));
     const pick = (pool.length ? pool : mine).map((l) => ({ l, len: measure(l.pts).len })).sort((x, y) => x.len - y.len)[0];
     if (pick) gateLink.set(pick.l, [...(gateLink.get(pick.l) ?? []), id]);
   }
-  const gateNode = (gid, at) => {
+  const gateNode = (/** @type {string} */ gid, /** @type {{ x: number, z: number, h: number, dx: number, dz: number }} */ at) => {
     const n = { id: `${gid}#gate`, x: at.x, z: at.z, h: at.h, shut: false, gate: gid, dx: at.dx, dz: at.dz };
     nodes.set(n.id, n);
     return n;
   };
-  const push = (a, b, pts, open, kind) => { const m = measure(pts); edges.push({ id: edges.length, a, b, pts, cum: m.cum, len: m.len, open, kind }); };
+  const push = (/** @type {string} */ a, /** @type {string} */ b, /** @type {number[][]} */ pts, /** @type {boolean} */ open, /** @type {string} */ kind) => { const m = measure(pts); edges.push({ id: edges.length, a, b, pts, cum: m.cum, len: m.len, open, kind }); };
   for (const l of links) {
     const gates = gateLink.get(l);
     if (!gates) { push(l.a, l.b, l.pts, !shut.has(l.a) && !shut.has(l.b), l.kind); continue; }
@@ -224,13 +226,14 @@ export function buildGraph(stops, links, blocked = /** @type {string[]} */ ([]))
 }
 
 /** @typedef {ReturnType<typeof buildGraph>} Graph */
+/** @typedef {{ id: string, x: number, z: number, h: number }} WalkStop */
 /** @typedef {{ node: string | null, x: number, z: number, h: number, edge: number | null, d: number }} Pos */
 
 /** A position at a node. @param {Graph} g @param {string} id @returns {Pos} */
 export const atNode = (g, id) => { const n = /** @type {NonNullable<ReturnType<Graph['nodes']['get']>>} */ (g.nodes.get(id)); return { node: id, x: n.x, z: n.z, h: n.h, edge: null, d: 0 }; };
 
 /** A position on an edge, d along it from edge.a (it snaps to a node at either end). @param {Graph} g @returns {Pos} */
-export function onEdge(g, edge, d) {
+export function onEdge(g, /** @type {number} */ edge, /** @type {number} */ d) {
   const e = g.edges[edge];
   if (d <= 0.05) return atNode(g, e.a);
   if (d >= e.len - 0.05) return atNode(g, e.b);
@@ -239,7 +242,7 @@ export function onEdge(g, edge, d) {
 }
 
 /** The nearest point on an open road to (x, z), as a position, with how far away it was. null when there is none. @param {Graph} g */
-export function nearest(g, x, z) {
+export function nearest(g, /** @type {number} */ x, /** @type {number} */ z) {
   /** @type {{ edge: number, d: number, dist: number } | null} */
   let best = null;
   for (const e of g.edges) {
@@ -252,7 +255,7 @@ export function nearest(g, x, z) {
 }
 
 /** Every node the cat can walk to from here over open roads. @param {Graph} g */
-export function reachable(g, from) {
+export function reachable(g, /** @type {string} */ from) {
   const seen = new Set([from]);
   const q = [from];
   while (q.length) {
@@ -306,7 +309,7 @@ export function route(g, from, to) {
   for (let n = goal.node, p = prev.get(n); p; n = p.from, p = prev.get(n)) chain.unshift({ edge: p.edge, from: p.from });
   const startNode = chain.length ? chain[0].from : goal.node;
   /** @type {number[][]} */ let pts = [];
-  const push = (arr) => { for (const p of arr) { const l = pts[pts.length - 1]; if (!l || Math.hypot(l[0] - p[0], l[1] - p[1]) > 1e-6) pts.push(p); } };
+  const push = (/** @type {number[][]} */ arr) => { for (const p of arr) { const l = pts[pts.length - 1]; if (!l || Math.hypot(l[0] - p[0], l[1] - p[1]) > 1e-6) pts.push(p); } };
   if (!from.node) {
     const e = g.edges[/** @type {number} */ (from.edge)];
     push(slice(e.pts, e.cum, from.d, startNode === e.a ? 0 : e.len));
@@ -325,7 +328,7 @@ export function route(g, from, to) {
  * walk goes from the edge's a to its b), or null when nothing lies that way.
  * @param {Graph} g
  */
-export function stepEdge(g, nodeId, dx, dz) {
+export function stepEdge(g, /** @type {string} */ nodeId, /** @type {number} */ dx, /** @type {number} */ dz) {
   /** @type {{ c: number, edge: Graph['edges'][number], fwd: boolean, to: string } | null} */ let best = null;
   const n = Math.hypot(dx, dz) || 1;
   for (const e of g.adj.get(nodeId) ?? []) {
@@ -341,9 +344,9 @@ export function stepEdge(g, nodeId, dx, dz) {
 }
 
 /** A step with the stick: the neighbour node (over an open road) that lies that way, or null. @param {Graph} g */
-export const stepFrom = (g, nodeId, dx, dz) => stepEdge(g, nodeId, dx, dz)?.to ?? null;
+export const stepFrom = (g, /** @type {string} */ nodeId, /** @type {number} */ dx, /** @type {number} */ dz) => stepEdge(g, nodeId, dx, dz)?.to ?? null;
 
 /** How long a walk of this length takes: quick, and never more than MAX_S (the owner's limit is 3 s). 0 under reduced motion. */
 export const BASE_SPEED = 48; // scene units a second on a short hop
 export const MAX_S = 2.6;
-export const walkSeconds = (len, reduced = false) => (reduced ? 0 : Math.min(MAX_S, Math.max(0.3, len / BASE_SPEED)));
+export const walkSeconds = (/** @type {number} */ len, reduced = false) => (reduced ? 0 : Math.min(MAX_S, Math.max(0.3, len / BASE_SPEED)));

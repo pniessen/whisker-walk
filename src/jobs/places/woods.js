@@ -15,6 +15,8 @@ import {
   WARRIOR_AT, SNIFF_AT, SNIFF_R, SCENT_END, MOOR_CAT, MOOR_HIDES, MOOR_YAWS, SNEAK_TO, SNEAK_RETRY, POST_PATH, POST_RIVER, POST_ITEMS, MOOR_EXIT, MARKS_WHERE, WARRIOR_BACK, WARRIOR_BORDER,
   BRAMBLES, MOUSE_SPOTS, MOUSE_START, HUNT_WHERE, HUNT_RETRY, FOOD_PILE, PILE_STAND,
 } from './woodsdata.js';
+/** @typedef {import('../../types/jobs.js').XZ} XZ */
+/** @typedef {import('../../types/jobs.js').JobPoint} JobPoint */
 
 registerJobText({
   'woods.job.kitten.premise': () => phrase('woods.job.kitten.premise'),
@@ -26,9 +28,9 @@ registerJobText({
 });
 registerWoodsActs();
 
-const at2 = (p) => ({ x: p.x, z: p.z });
-const yawFacing = (from, to) => Math.atan2(to.x - from.x, to.z - from.z) + Math.PI; // the cat and critter models face -z
-const look = (at, turn = 0) => ({ type: 'woods-look', who: 'look', at: at2(at), turn }); // her first view looks at the first cue
+const at2 = (/** @type {XZ} */ p) => ({ x: p.x, z: p.z });
+const yawFacing = (/** @type {XZ} */ from, /** @type {XZ} */ to) => Math.atan2(to.x - from.x, to.z - from.z) + Math.PI; // the cat and critter models face -z
+const look = (/** @type {JobPoint} */ at, turn = 0) => ({ type: 'woods-look', who: 'look', at: at2(at), turn }); // her first view looks at the first cue
 
 // =============================================================================================================
 // W1: the lost kitten
@@ -135,7 +137,7 @@ const BORDER = Object.freeze({
 // =============================================================================================================
 // W3: hungry elders
 // =============================================================================================================
-const elder = (index) => ({ type: 'woods-old', who: `old${index}`, index });
+const elder = (/** @type {number} */ index) => ({ type: 'woods-old', who: `old${index}`, index });
 const mouse = (extra = {}) => ({ type: 'woods-mouse', who: 'mouse', at: at2(MOUSE_START), yaw: yawFacing(MOUSE_START, { x: 0, z: 0 }), ...extra });
 
 const ELDERS = Object.freeze({
@@ -184,5 +186,5 @@ const ELDERS = Object.freeze({
 });
 
 // every step keeps wandering strays and camp cats out of the picture (fx.js 'clearzone')
-const clear = (job) => Object.freeze({ ...job, steps: job.steps.map((st) => ({ ...st, fx: [...(st.fx ?? []), 'clearzone'] })) });
+const clear = (/** @type {{ steps: readonly { fx?: readonly string[] }[] }} */ job) => Object.freeze({ ...job, steps: job.steps.map((st) => ({ ...st, fx: [...(st.fx ?? []), 'clearzone'] })) });
 export const RECIPES = Object.freeze([clear(KITTEN), clear(BORDER), clear(ELDERS)]);

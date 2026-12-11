@@ -10,11 +10,11 @@
 import * as THREE from 'three';
 import { dotTexture } from './crystalparts.js';
 
-const sm = (u) => { const t = Math.min(1, Math.max(0, u)); return t * t * (3 - 2 * t); };
-const fr = (v) => v - Math.floor(v);
-const hash = (n, s) => { let h = (Math.imul(n | 0, 0x9e3779b1) ^ Math.imul(s | 0, 0x85ebca6b)) | 0; h ^= h >>> 15; h = Math.imul(h, 0x2c1b3c6d); h ^= h >>> 13; return (h >>> 0) / 4294967296; };
+/** @param {number} u */ const sm = (u) => { const t = Math.min(1, Math.max(0, u)); return t * t * (3 - 2 * t); };
+/** @param {number} v */ const fr = (v) => v - Math.floor(v);
+/** @param {number} n @param {number} s */ const hash = (n, s) => { let h = (Math.imul(n | 0, 0x9e3779b1) ^ Math.imul(s | 0, 0x85ebca6b)) | 0; h ^= h >>> 15; h = Math.imul(h, 0x2c1b3c6d); h ^= h >>> 13; return (h >>> 0) / 4294967296; };
 // A vista: where she stands, how far it reaches, the way the picture faces (unit, on the ground), the focal point, its colour triad [near, middle, far, key] and the great crystal whose note the chime borrows.
-const V = (id, x, z, r, dx, dz, fx, fy, fz, near, mid, far, key, stone, warm = 1) => Object.freeze({ id, x, z, r, dx: dx / Math.hypot(dx, dz), dz: dz / Math.hypot(dx, dz), warm, f: Object.freeze({ x: fx, y: fy, z: fz }), c: Object.freeze({ near, mid, far, key }), stone });
+/** @param {string} id @param {number} x @param {number} z @param {number} r @param {number} dx @param {number} dz @param {number} fx @param {number} fy @param {number} fz @param {number[]} near @param {number[]} mid @param {number[]} far @param {number[]} key @param {number} stone */ const V = (id, x, z, r, dx, dz, fx, fy, fz, near, mid, far, key, stone, warm = 1) => Object.freeze({ id, x, z, r, dx: dx / Math.hypot(dx, dz), dz: dz / Math.hypot(dx, dz), warm, f: Object.freeze({ x: fx, y: fy, z: fz }), c: Object.freeze({ near, mid, far, key }), stone });
 export const VISTAS = Object.freeze([
   V('camp', -13, 16.5, 3.0, 0.6, -0.8, -7.6, 1.3, 9.3, [1.0, 0.72, 0.42], [0.95, 0.5, 0.72], [0.42, 0.34, 0.74], [1.0, 0.66, 0.3], 0), // the entry hall: the lantern, then the rose chambers
   V('rose', -14, 5, 3.0, -1, 0.1, -29.4, 1.1, 9.6, [1.0, 0.75, 0.5], [1.0, 0.42, 0.66], [0.4, 0.3, 0.7], [1.0, 0.7, 0.36], 0), // the Rose Hall: the cart wheel
@@ -26,6 +26,7 @@ export const GOLDEN = Object.freeze({ still: 3, life: 5.2, move: 0.5 }); // seco
 export const POOL = Object.freeze({ high: 26, low: 16, lite: 8 });
 
 /** The vista she stands in and how fully (0..1): pure. cat { x, z }; look: the camera's unit direction on the ground (the way she faces), or null for "any way". -> { v, k }. */
+/** @param {{ x: number, z: number } | null | undefined} cat */
 export function pick(cat, look = /** @type {{ x: number, z: number } | null} */ (null)) {
   let best = /** @type {(typeof VISTAS)[number] | null} */ (null); let bk = 0;
   if (!cat || !Number.isFinite(cat.x) || !Number.isFinite(cat.z)) return { v: null, k: 0 };
@@ -37,8 +38,9 @@ export function pick(cat, look = /** @type {{ x: number, z: number } | null} */ 
   return { v: best, k: bk };
 }
 
-const mix3 = (a, b, k) => [a[0] + (b[0] - a[0]) * k, a[1] + (b[1] - a[1]) * k, a[2] + (b[2] - a[2]) * k];
+/** @param {number[]} a @param {number[]} b @param {number} k */ const mix3 = (a, b, k) => [a[0] + (b[0] - a[0]) * k, a[1] + (b[1] - a[1]) * k, a[2] + (b[2] - a[2]) * k];
 /** The vista's colours under the mood weights w = [calm, resonance, aurora, dream]: pure. -> { near, mid, far, key, edge, haze }. */
+/** @param {(typeof VISTAS)[number]} v @param {number[]} w */
 export function palette(v, w = [1, 0, 0, 0]) {
   const c = v.c;
   return {
@@ -51,7 +53,7 @@ export function palette(v, w = [1, 0, 0, 0]) {
 const VERT_HEAD = 'varying vec3 vVz;\n';
 const VERT_LIGHT = 'uniform vec4 uVa;\nuniform vec4 uVp;\nuniform vec4 uVw;\n'; // the decor's shafts (kind 2)
 const FRAG_HEAD = 'uniform vec4 uVa;\nuniform vec4 uVb;\nuniform vec4 uVp;\nuniform vec3 uHn;\nuniform vec3 uHm;\nuniform vec3 uHf;\nuniform vec3 uKy;\nuniform vec3 uGr;\nvarying vec3 vVz;\n';
-const fragGrade = (haze) => `#include <fog_fragment>
+/** @param {boolean} haze */ const fragGrade = (haze) => `#include <fog_fragment>
   if (uVa.x > 0.001) {
     vec3 vc = gl_FragColor.rgb; float vl = dot(vc, vec3(0.3, 0.59, 0.11)); float dv = length(vVz);
     vc *= mix(vec3(1.0), uGr, uVa.x);
@@ -68,6 +70,7 @@ const vertShafts = `#include <project_vertex>
   if (uVa.x > 0.001 && aMove.x > 1.5 && aMove.x < 2.5) { float sk = 1.0 + 0.3 * smoothstep(9.0, 2.0, distance(position.xz, uVw.xz)) * uVa.w; vec2 sn = vec2(mvPosition.x * uVp.x, mvPosition.y * uVp.y) / max(-mvPosition.z, 0.01); sk *= 1.0 - 0.45 * uVa.w * smoothstep(0.45, 0.1, abs(sn.x)) * smoothstep(14.0, 5.0, -mvPosition.z); vKk *= sk; }`;
 
 /** createVista(ctx) -> { update(dt, t, catPos, camera, w), late(catPos, camera), k, points, dispose() }. ctx: { scene, reducedMotion, tier, chime(v, i), mood }. */
+/** @param {{ scene: THREE.Scene, reducedMotion?: boolean, tier?: { name?: string, shadows?: boolean, rung?: number } | null, chime?: (v: (typeof VISTAS)[number], n: number) => void, allow?: () => boolean, mood?: unknown }} ctx */
 export function createVista(ctx) {
   const { scene, reducedMotion: still, tier } = ctx;
   const low = !!tier && (tier.name === 'low' || tier.shadows === false || (tier.rung ?? 0) >= 3); const lite = !!tier && (tier.rung ?? 0) >= 5;
@@ -75,10 +78,10 @@ export function createVista(ctx) {
     uVa: { value: new THREE.Vector4() }, uVb: { value: new THREE.Vector4(0, -100, 0, 10) }, uVp: { value: new THREE.Vector4(0.73, 1.3, 0, 0) }, uVw: { value: new THREE.Vector4(0, -100, 0, 0) },
     uHn: { value: new THREE.Vector3(1, 0.7, 0.4) }, uHm: { value: new THREE.Vector3(0.9, 0.5, 0.7) }, uHf: { value: new THREE.Vector3(0.4, 0.3, 0.7) }, uKy: { value: new THREE.Vector3(1, 0.66, 0.3) }, uGr: { value: new THREE.Vector3(1, 1, 1) },
   };
-  const hooked = []; const seen = new WeakSet();
-  const hook = (mat, { haze, shafts }) => {
+  /** @type {[THREE.MeshBasicMaterial, THREE.MeshBasicMaterial['onBeforeCompile'] | undefined, THREE.MeshBasicMaterial['customProgramCacheKey'] | undefined][]} */ const hooked = []; const seen = new WeakSet();
+  /** @param {THREE.MeshBasicMaterial} mat @param {{ haze: boolean, shafts: boolean }} opts */ const hook = (mat, { haze, shafts }) => {
     const prev = mat.onBeforeCompile; const prevKey = mat.customProgramCacheKey; const flags = `|vista8${haze ? 'h' : ''}${shafts ? 's' : ''}`;
-    mat.onBeforeCompile = (sh, r) => {
+    mat.onBeforeCompile = /** @param {THREE.WebGLProgramParametersWithUniforms} sh @param {THREE.WebGLRenderer} r */ (sh, r) => {
       prev?.call(mat, sh, r);
       Object.assign(sh.uniforms, U);
       sh.vertexShader = `${VERT_HEAD}${shafts ? VERT_LIGHT : ''}${sh.vertexShader}`.replace('#include <project_vertex>', shafts ? vertShafts : '#include <project_vertex>\n  vVz = mvPosition.xyz;');
@@ -88,8 +91,8 @@ export function createVista(ctx) {
     mat.needsUpdate = true; hooked.push([mat, prev, prevKey]);
   };
   function scan() { // every lit and unlit cave surface, once (the places made after this still get it on the next scan)
-    scene.traverse((o) => {
-      const m = o.material; if (!o.isMesh || !m || Array.isArray(m) || seen.has(m) || m.fog === false || m.userData?.noVista) return;
+    scene.traverse(/** @param {THREE.Object3D} obj */ (obj) => {
+      const o = /** @type {THREE.Mesh} */ (obj); const m = /** @type {THREE.MeshBasicMaterial & { isMeshStandardMaterial?: boolean, isMeshLambertMaterial?: boolean }} */ (o.material); if (!o.isMesh || !m || Array.isArray(m) || seen.has(m) || m.fog === false || m.userData?.noVista) return;
       seen.add(m); if (!(m.isMeshBasicMaterial || m.isMeshStandardMaterial || m.isMeshLambertMaterial)) return;
       const add = m.blending === THREE.AdditiveBlending; const dome = o.name === 'crystal:dome';
       hook(m, { haze: !add && !dome, shafts: !!o.geometry?.attributes?.aMove && add });
@@ -106,10 +109,11 @@ export function createVista(ctx) {
     Object.assign(pts.userData, { noMerge: true, noCast: true, noContactShadow: true }); scene.add(pts);
     for (let i = 0; i < N; i++) pos[i * 3 + 1] = -200;
   }
-  const fog = scene.fog; const light = scene.getObjectByName('crystal:light') ?? null;
+  const fog = scene.fog; const light = /** @type {THREE.PointLight | null} */ (scene.getObjectByName('crystal:light') ?? null);
   const done = new Set(); const _f = new THREE.Vector3(); const _c = new THREE.Color();
   let k = 0; let cur = /** @type {(typeof VISTAS)[number] | null} */ (null); let lastT = -1; let ax = 0; let az = 0; let still0 = -1; let burstAt = -99; let bx = 0; let by = 0; let bz = 0; let shown = false; let have = false; let gold = 0; let scanned = -99; let kk = 0;
   const dir = { x: 0, z: -1 };
+  /** @param {(typeof VISTAS)[number] | null} v @param {number} kv @param {number[]} w @param {THREE.Camera | null | undefined} camera */
   function setLook(v, kv, w, camera) {
     const p = v ? palette(v, w) : palette(VISTAS[0], w); const f = v ? v.f : { x: 0, y: -100, z: 0 };
     U.uVa.value.set(kv * p.haze, kv * p.edge, lite ? 0 : kv * (1 + 0.8 * gold), kv); U.uHn.value.set(.../** @type {[number, number, number]} */ (p.near)); U.uHm.value.set(.../** @type {[number, number, number]} */ (p.mid)); U.uHf.value.set(.../** @type {[number, number, number]} */ (p.far)); U.uKy.value.set(.../** @type {[number, number, number]} */ (p.key)); U.uGr.value.set(1 + 0.1 * (v?.warm ?? 1), 1, 1 - 0.15 * (v?.warm ?? 1));
@@ -121,6 +125,7 @@ export function createVista(ctx) {
     get k() { return k; },
     get gold() { return gold; },
     points: pts,
+    /** @param {number} dt @param {number} t @param {{ x: number, y?: number, z: number } | null | undefined} catPos @param {THREE.Camera | null | undefined} camera @param {number[]} [w] */
     update(dt, t, catPos, camera, w = [1, 0, 0, 0]) {
       if (t - scanned > 4) { scanned = t; scan(); }
       const d = lastT < 0 ? 1 : Math.min(0.5, Math.max(0, t - lastT)); lastT = t;
@@ -160,14 +165,15 @@ export function createVista(ctx) {
       pts.geometry.attributes.position.needsUpdate = true; pts.geometry.attributes.color.needsUpdate = true;
     },
     // after Lumi's update (she drives the cave's one light every frame): a warm rim on her fur, behind her, when Lumi is not using the light
+    /** @param {{ x: number, y?: number, z: number } | null | undefined} catPos @param {THREE.Camera | null | undefined} camera */
     late(catPos, camera) {
       if (!light || lite || low || !catPos || kk < 0.02 || light.intensity > 0.02) return;
       const cx = catPos.x - (camera?.position?.x ?? catPos.x); const cz = catPos.z - (camera?.position?.z ?? catPos.z - 1); const d = Math.hypot(cx, cz) || 1;
-      light.position.set(catPos.x + (cx / d) * 1.3, (catPos.y ?? 0) + 1.9, catPos.z + (cz / d) * 1.3); light.color.setRGB(...(cur?.c.key ?? [1, 0.7, 0.4])); light.intensity = (4.5 + 2.5 * gold) * kk;
+      light.position.set(catPos.x + (cx / d) * 1.3, (catPos.y ?? 0) + 1.9, catPos.z + (cz / d) * 1.3); light.color.setRGB(...(/** @type {[number, number, number]} */ (cur?.c.key ?? [1, 0.7, 0.4]))); light.intensity = (4.5 + 2.5 * gold) * kk;
     },
     dispose() {
       U.uVa.value.set(0, 0, 0, 0);
-      for (const [m, prev, prevKey] of hooked) { m.onBeforeCompile = prev ?? (() => {}); if (prevKey) m.customProgramCacheKey = prevKey; else delete m.customProgramCacheKey; m.needsUpdate = true; }
+      for (const [m, prev, prevKey] of hooked) { m.onBeforeCompile = prev ?? (() => {}); if (prevKey) m.customProgramCacheKey = prevKey; else delete (/** @type {{ customProgramCacheKey?: unknown }} */ (m)).customProgramCacheKey; m.needsUpdate = true; }
       if (pts) { scene.remove(pts); pts.geometry.dispose(); pts.material.dispose(); }
     },
   };

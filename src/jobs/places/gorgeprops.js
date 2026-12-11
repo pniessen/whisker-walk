@@ -6,17 +6,21 @@ import { driftToy } from '../props.js';
 import { createAdoptActor } from '../actors.js';
 import { boxGeo, spindleGeo } from '../itemmeshes.js';
 import { THREE, litMaterial } from '../tools.js';
+/** @typedef {import('../../types/jobs.js').JobActorCtx} JobActorCtx */
+/** @typedef {import('../../types/jobs.js').PlaceActorOpts} PlaceOpts */
+/** @typedef {import('../../types/jobs.js').JobNode} JobNode */
+/** @typedef {import('../../types/jobs.js').JobPoint} JobPoint */
 
-const gy = (ctx, x, z) => (ctx?.groundY ? ctx.groundY(x, z) : 0);
-function freeAll(root) {
+const gy = (/** @type {import('../../types/jobs.js').Grounded} */ ctx, /** @type {number} */ x, /** @type {number} */ z) => (ctx?.groundY ? ctx.groundY(x, z) : 0);
+function freeAll(/** @type {import('three').Object3D} */ root) {
   root.parent?.remove(root);
-  root.traverse((o) => { o.geometry?.dispose?.(); for (const m of o.material ? /** @type {{ dispose?: () => void }[]} */ ([]).concat(o.material) : []) m.dispose?.(); });
+  root.traverse((/** @type {JobNode} */ o) => { o.geometry?.dispose?.(); for (const m of o.material ? /** @type {{ dispose?: () => void }[]} */ ([]).concat(o.material) : []) m.dispose?.(); });
 }
 
 // ---- the crystals ---------------------------------------------------------------------------------------------------------------------------
 export const CRYSTAL_DIM = 0.4;
 // A cluster of three pointed crystals in one colour. light(on): bright and bigger, or dim. -> a minimal actor
-export function makeCrystal(actorCtx, opts) {
+export function makeCrystal(/** @type {JobActorCtx} */ actorCtx, /** @type {PlaceOpts} */ opts) {
   const { at, color } = opts;
   const group = new THREE.Group();
   group.name = 'gorge-crystal';
@@ -46,7 +50,7 @@ export function makeCrystal(actorCtx, opts) {
 export const BOB_Y = 0.1; // over the stream's surface
 const TOY_SCALE = 1.7;
 // The toy mouse on the water, with a long pink tail, adopted so that the follow step's mover walks it downstream; it bobs, and spins while it is swirled to the far side.
-export function makeToy(actorCtx, opts) {
+export function makeToy(/** @type {JobActorCtx} */ actorCtx, /** @type {PlaceOpts} */ opts) {
   const { at, farX } = opts;
   const { group } = driftToy('toymouse', [{ x: at.x, z: at.z }]);
   group.name = 'gorge-toy';
@@ -68,7 +72,7 @@ export function makeToy(actorCtx, opts) {
     upd(dt);
     group.position.y = BOB_Y + (reduced ? 0 : 0.035 * Math.sin(t * 3));
     group.rotation.z = reduced ? 0 : 0.15 * Math.sin(t * 2.1);
-    if (!reduced && group.position.x < farX) group.rotation.y += 7 * dt; // spun out to the far bank
+    if (!reduced && group.position.x < /** @type {NonNullable<typeof farX>} */ (farX)) group.rotation.y += 7 * dt; // spun out to the far bank
   };
   a.dispose = () => {
     if (gone) return;
@@ -81,17 +85,17 @@ export function makeToy(actorCtx, opts) {
 
 // ---- the paw over the ledge -------------------------------------------------------------------------------------------------------------------
 // A ginger paw (drawn big: it is seen from the floor, a long way off) with pink toes, waving. -> { group, update(t), dispose() }
-export function buildPaw(scene, at, { reduced = false } = {}) {
+export function buildPaw(/** @type {import('three').Scene} */ scene, /** @type {JobPoint} */ at, { reduced = false } = {}) {
   const group = new THREE.Group();
   group.name = 'gorge-paw';
   group.userData.noMerge = true;
   const arm = new THREE.Group();
-  const add = (geo, color, x, y, z) => { const m = new THREE.Mesh(geo, litMaterial(color)); m.position.set(x, y, z); m.castShadow = false; m.userData.noCast = true; arm.add(m); };
+  const add = (/** @type {import('three').BufferGeometry} */ geo, /** @type {number} */ color, /** @type {number} */ x, /** @type {number} */ y, /** @type {number} */ z) => { const m = new THREE.Mesh(geo, litMaterial(color)); m.position.set(x, y, z); m.castShadow = false; m.userData.noCast = true; arm.add(m); };
   add(boxGeo(0.2, 0.7, 0.2), 0xd9925a, 0, 0.35, 0);
   add(boxGeo(0.34, 0.26, 0.28), 0xf6e6d0, 0, 0.8, 0);
   for (const z of [-0.08, 0, 0.08]) add(boxGeo(0.04, 0.07, 0.06), 0xf29ab0, -0.18, 0.86, z);
   group.add(arm);
-  group.position.set(at.x, at.y, at.z);
+  group.position.set(at.x, /** @type {number} */ (at.y), at.z);
   scene.add(group);
   return {
     group,

@@ -11,6 +11,7 @@ import * as W from './crystalwingplan.js';
 import { planDecor } from './crystaldecor.js';
 
 export const SALTS = Object.freeze({ fish: 0x66697368, hang: 0x68616e67, fly: 0x666c7969, fire: 0x66697265, moth: 0x6d6f7468, sal: 0x73616c61, beetle: 0x62656574, crab: 0x63726162 });
+/** @param {number} n @param {number} salt */
 export function hash01(n, salt) {
   let h = (Math.imul(n | 0, 0x9e3779b1) ^ Math.imul((salt | 0) + 0x7f4a7c15, 0x85ebca6b)) | 0;
   h ^= h >>> 15; h = Math.imul(h, 0x2c1b3c6d);
@@ -19,11 +20,15 @@ export function hash01(n, salt) {
   return (h >>> 0) / 4294967296;
 }
 export const TAU = Math.PI * 2;
+/** @type {(v: number) => number} */
 const fr = (v) => v - Math.floor(v);
+/** @type {(u: number) => number} */
 const smooth = (u) => (u <= 0 ? 0 : u >= 1 ? 1 : u * u * (3 - 2 * u));
+/** @type {(dx: number, dz: number) => number} */
 const yawOf = (dx, dz) => Math.atan2(dx, dz);
 
 // 'high' | 'low' | 'lite' from the walk's quality tier (as the Reef and the cave's critters read it)
+/** @param {{ shadows?: boolean, name?: string, rung?: number } | null | undefined} tier */
 export function lifeRung(tier) {
   if (tier && tier.shadows === false) return 'lite';
   if (tier && (tier.name === 'low' || (tier.rung ?? 0) >= 3)) return 'low';
@@ -43,8 +48,10 @@ const floor = P.crystalY;
 
 // ---- the cave fish: a school looping slowly in the pool's south half (clear of the stepping crystals, the mouse is only a pickup they glide over) ---------------------------------------
 export const FISH_HOME = Object.freeze({ x: W.POOL.x, z: W.POOL.z + 1, rx: 1.3, rz: 1.0, orbit: 0.9 });
+/** @param {number} i @param {number} t @param {Record<string, number>} [out] */
 export function fishPose(i, t, out = {}) {
   const ph = hash01(i, SALTS.fish) * TAU; const sp = 0.55 + 0.35 * hash01(i + 40, SALTS.fish);
+  /** @type {(u: number) => number[]} */
   const at = (u) => {
     const sa = 0.11 * u + 0.7; // the school's own slow loop
     return [FISH_HOME.x + Math.cos(sa) * FISH_HOME.rx + Math.cos(sp * u + ph) * FISH_HOME.orbit * (0.55 + 0.45 * hash01(i + 9, SALTS.fish)),
@@ -75,6 +82,7 @@ export function colonies() {
   return (_colonies = Object.freeze(out));
 }
 // A hanging bat i (the colony is i % 3): feet on the dome, head down, wings wrapped; now and then a soft twitch of the wings.
+/** @param {number} i @param {number} t @param {Record<string, number>} [out] */
 export function hangPose(i, t, out = {}) {
   const c = colonies()[i % COLONY_COUNT]; const slot = Math.floor(i / COLONY_COUNT);
   const a = slot * 2.4 + hash01(i, SALTS.hang) * 0.8; const r = 0.28 + 0.25 * hash01(i + 5, SALTS.hang);
@@ -88,8 +96,10 @@ export function hangPose(i, t, out = {}) {
 }
 // A flying bat i: a slow loop high over the floor, about a minute round (the three a third of the loop apart).
 export const FLY = Object.freeze({ cx: 0, cz: -2, ax: 24, az: 18, period: 60, high: 6.5 });
+/** @param {number} i @param {number} t @param {Record<string, number>} [out] */
 export function flyPose(i, t, out = {}) {
   const dir = i % 2 ? -1 : 1; const k = 0.85 + 0.15 * hash01(i, SALTS.fly);
+  /** @type {(u: number) => number[]} */
   const at = (u) => { const a = TAU * (u / FLY.period + i / 3) * dir; return [FLY.cx + Math.cos(a) * FLY.ax * k, FLY.cz + Math.sin(a) * FLY.az * k]; };
   const [x, z] = at(t); const [x2, z2] = at(t + 0.2);
   out.x = x; out.z = z; out.yaw = yawOf(x2 - x, z2 - z);
@@ -107,8 +117,10 @@ export function cloudCentres() {
   const m = planDecor('high').mush;
   return (_clouds = Object.freeze([0, 1, 2].map((i) => Object.freeze({ x: m[i].x, z: m[i].z, hue: m[i].hue }))));
 }
+/** @param {number} i @param {number} t @param {Record<string, number>} [out] */
 export function firePos(i, t, out = {}) {
   const c = cloudCentres()[i % CLOUDS]; const j = Math.floor(i / CLOUDS);
+  /** @type {(n: number) => number} */
   const h = (n) => hash01(j * 7 + (i % CLOUDS) + n, SALTS.fire);
   const a = h(0) * TAU + t * (0.2 + 0.3 * h(1)) * (h(2) < 0.5 ? 1 : -1); const r = 0.3 + 1.1 * h(3);
   out.x = c.x + Math.cos(a) * r + Math.sin(t * 0.4 + j) * 0.2;
@@ -120,8 +132,10 @@ export function firePos(i, t, out = {}) {
 
 // ---- the moths: one round each great crystal (rose, blue, gold, Heart), fluttering ---------------------------------------------------------------------------------------
 export const MOTH_AT = Object.freeze([P.ROSE_GREAT, W.BLUE_GREAT, W.GOLD_GREAT, W.HEART_GREAT].map((g) => Object.freeze({ x: g.x, z: g.z, hue: g.hue, r: g.s * 0.5 + 1.3 })));
+/** @param {number} i @param {number} t @param {Record<string, number | string>} [out] */
 export function mothPose(i, t, out = {}) {
   const g = MOTH_AT[i % MOTH_AT.length]; const ph = hash01(i, SALTS.moth) * TAU; const dir = i % 2 ? -1 : 1;
+  /** @type {(u: number) => number[]} */
   const at = (u) => {
     const a = ph + dir * u * (0.45 + 0.15 * hash01(i + 3, SALTS.moth));
     const r = g.r + 0.3 * Math.sin(u * 0.7 + ph);
@@ -137,6 +151,7 @@ export function mothPose(i, t, out = {}) {
 
 // ---- the cave salamander: strolls slowly on the pool's south-west rim, then pauses (never near the sky stone, the find ring or the great crystal) ---------------------------------
 export const SAL = Object.freeze({ r: W.POOL.r + 0.5, a0: 1.4, a1: 2.5, speed: 0.17, walk: 11, rest: 9 }); // metres a second; seconds walking, seconds still
+/** @param {number} t @param {Record<string, number>} [out] */
 export function salamanderPose(t, out = {}) {
   const cyc = SAL.walk + SAL.rest; const k = Math.floor(t / cyc); const w = t - k * cyc;
   const dist = 0.17 * (k * SAL.walk + Math.min(w, SAL.walk)); // metres walked along the rim
@@ -160,6 +175,7 @@ export function beetleHomes() {
   const g = planDecor('high').garden;
   return (_beetleHomes = Object.freeze([0, 1, 2, 3, 4].map((i) => Object.freeze({ x: g[i % g.length].x, z: g[i % g.length].z, hue: g[i % g.length].hue }))));
 }
+/** @param {number} i @param {number} t @param {Record<string, number>} [out] */
 export function beetlePose(i, t, out = {}) {
   const h = beetleHomes()[i % beetleHomes().length]; const ph = hash01(i, SALTS.beetle) * TAU; const dir = i % 2 ? -1 : 1;
   const rx = 0.45 + 0.25 * hash01(i + 4, SALTS.beetle); const rz = 0.35 + 0.2 * hash01(i + 8, SALTS.beetle); const w = 0.28;
@@ -173,6 +189,7 @@ export function beetlePose(i, t, out = {}) {
 
 // ---- the cave crab: one in the pool's south-west shallows, scuttling sideways a little way and back, then resting -----------------------------------------------------------------------
 export const CRAB = Object.freeze({ x: 11.7, z: -0.6, span: 0.9, period: 15 });
+/** @param {number} t @param {Record<string, number>} [out] */
 export function crabPose(t, out = {}) {
   const c = fr(t / CRAB.period);
   const u = c < 0.25 ? 0 : c < 0.4 ? smooth((c - 0.25) / 0.15) : c < 0.75 ? 1 : smooth(1 - (c - 0.75) / 0.15);

@@ -8,10 +8,10 @@
 export const TOGETHER_KEY = 't1'; // bump when what is paid for together changes
 
 // togetherAgreed(roster, selfId) -> true when every member other than this device's own carries this build's key. An empty room is just her: true.
-export function togetherAgreed(roster, selfId) {
+export function togetherAgreed(/** @type {ReadonlyArray<{ playerId?: string, together?: unknown } | null | undefined> | null | undefined} */ roster, /** @type {string | undefined} */ selfId) {
   const others = Array.isArray(roster) ? roster.filter((m) => m?.playerId !== selfId) : [];
   return others.every((m) => m && m.together === TOGETHER_KEY);
 }
 
 // sharing(s, ev) -> true when a co-walker's find should pay this cat too: the room agrees, the sender is a drawn co-walker, and she is not a hidden visitor (ev.quiet).
-export const sharing = (s, ev) => s.together === true && !ev.quiet && !!s.remotes?.list.some((r) => r.playerId === ev.id);
+export const sharing = (/** @type {{ together?: boolean, remotes?: { list: { playerId?: string }[] } }} */ s, /** @type {{ id?: string, quiet?: unknown }} */ ev) => s.together === true && !ev.quiet && !!s.remotes?.list.some((r) => r.playerId === ev.id);

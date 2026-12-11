@@ -202,6 +202,14 @@ describe('the keydown listener', () => {
       expect(none.calls).toEqual([]);
     });
 
+    it('a held C toggles the camera once, not on every key repeat', () => {
+      const held = setup({ session: walking() });
+      held.press('KeyC');
+      held.press('KeyC', { repeat: true });
+      held.press('KeyC', { repeat: true });
+      expect(held.calls).toEqual(['camera']);
+    });
+
     it('M flips the one muted setting, redraws, and moves the pause card\'s Sound switch', () => {
       const sw = { checked: true };
       const t = setup({ session: walking(), swatch: sw });

@@ -4,10 +4,10 @@ import { litMaterial, repeatFor, surfaceProps, tileMetres } from '../render/mate
 import { skyBackground } from '../render/sky.js';
 import { withLocalUuids } from './localuuids.js';
 import { bakeWarehouse } from './warehouselook.js';
-import { waterClearance } from './water.js';
-import { softenFoliageNormals } from './softnormals.js';
 import { hash01, SWAY_TREE } from './hashmath.js';
 import { builderHooks } from './builderhooks.js';
+import { clamp01, macroField } from './horizonmath.js';
+import { billboardPanel } from './dadshow.js';
 
 // Some of builder.js's jobs live in their own files; their exports are
 // re-exported here so every importer keeps importing from builder.js.
@@ -32,8 +32,13 @@ export {
   SCREE_COLOR, SCREE_SANDSTONE, scree, CRYSTAL_SIZE, CRYSTAL_SPREAD,
   caveCrystals, FLECK_SIZE, FLECK_OFF, caveFlecks,
 } from './rocks.js';
+export { clamp01 };
+export { smoothstep } from './horizonmath.js';
+export { sideTint, ROOFTOP_SALT, rooftopSpots } from './horizonskyline.js';
+export { EDGE_STYLES, edgeSpots } from './horizonedge.js';
+export { horizonBand } from './horizonband.js';
 
-export const mat = (color) => litMaterial(color);
+export const mat = (/** @type {THREE.ColorRepresentation} */ color) => litMaterial(color);
 
 // =============================================================================
 // CHAMFERED BOXES (VISUAL-PASS.md Wave 4.1).
@@ -128,7 +133,7 @@ export const CHAMFER = 0.025;
 export const CHAMFER_BITE = 0.15;
 export const CHAMFER_MIN = 0.005;
 
-export function chamferFor(w, h, d) {
+export function chamferFor(/** @type {number} */ w, /** @type {number} */ h, /** @type {number} */ d) {
   const r = Math.min(CHAMFER, Math.min(Math.abs(w), Math.abs(h), Math.abs(d)) * CHAMFER_BITE);
   return r < CHAMFER_MIN ? 0 : r;
 }
@@ -172,33 +177,33 @@ const BOX_FACES = /** @type {any[][]} */ ([
 // a "mechanical swap" is not allowed to break. Inheriting the shell keeps that
 // reflection surface exact, at the cost of building 24 vertices once per
 // distinct dimension triple and immediately discarding them.
-function chamferedBoxGeometry(w, h, d, r) {
+function chamferedBoxGeometry(/** @type {number} */ w, /** @type {number} */ h, /** @type {number} */ d, /** @type {number} */ r) {
   const half = [w / 2, h / 2, d / 2];
   const inner = [half[0] - r, half[1] - r, half[2] - r];
   const ext = [w, h, d];
-  const pos = [];
-  const nrm = [];
-  const uvs = [];
+  const pos = /** @type {number[]} */ ([]);
+  const nrm = /** @type {number[]} */ ([]);
+  const uvs = /** @type {number[]} */ ([]);
 
   // The uv projection for one face, applied to any point in space. Used for
   // the face's own quad AND for the bevels and corners that borrow it.
   /** @type {(face: any) => any} */ const projector = ([, , uAxis, uDir, vAxis, vDir]) => {
-    const iu = AXIS[uAxis];
-    const iv = AXIS[vAxis];
-    return (p) => [0.5 + (p[iu] * uDir) / ext[iu], 0.5 - (p[iv] * vDir) / ext[iv]];
+    const iu = AXIS[/** @type {'x' | 'y' | 'z'} */ (uAxis)];
+    const iv = AXIS[/** @type {'x' | 'y' | 'z'} */ (vAxis)];
+    return (/** @type {number[]} */ p) => [0.5 + (p[iu] * uDir) / ext[iu], 0.5 - (p[iv] * vDir) / ext[iv]];
   };
   // The face a bevel or a corner takes its uv from: the first of x, y, z among
   // the axes involved, with that axis's own sign. Arbitrary but fixed — the
   // facet is 25mm wide and any of its neighbours' projections is within a
   // texel of any other's; what matters is that the choice is deterministic so
   // two co-walkers build identical geometry.
-  const faceFor = (axis, sign) => BOX_FACES.find((f) => f[0] === axis && f[1] === sign);
+  const faceFor = (/** @type {string} */ axis, /** @type {number} */ sign) => BOX_FACES.find((f) => f[0] === axis && f[1] === sign);
 
   // Winding is DERIVED, not typed: push the corners in any order and let the
   // intended outward normal decide whether the triangle needs flipping. Twelve
   // bevels and eight corners is exactly the amount of sign bookkeeping that
   // produces one inside-out facet nobody notices until a walk at dusk.
-  const tri = (a, bp, c, n, uv) => {
+  const tri = (/** @type {number[]} */ a, /** @type {number[]} */ bp, /** @type {number[]} */ c, /** @type {number[]} */ n, /** @type {(p: number[]) => number[]} */ uv) => {
     const e1 = [bp[0] - a[0], bp[1] - a[1], bp[2] - a[2]];
     const e2 = [c[0] - a[0], c[1] - a[1], c[2] - a[2]];
     const cx = e1[1] * e2[2] - e1[2] * e2[1];
@@ -212,16 +217,16 @@ function chamferedBoxGeometry(w, h, d, r) {
       uvs.push(u, vv);
     }
   };
-  const quad = (a, bp, c, dd, n, uv) => { tri(a, bp, c, n, uv); tri(a, c, dd, n, uv); };
+  const quad = (/** @type {number[]} */ a, /** @type {number[]} */ bp, /** @type {number[]} */ c, /** @type {number[]} */ dd, /** @type {number[]} */ n, /** @type {(p: number[]) => number[]} */ uv) => { tri(a, bp, c, n, uv); tri(a, c, dd, n, uv); };
 
   // 1. the six inset faces
   for (const face of BOX_FACES) {
     const [wAxis, wSign] = face;
-    const k = AXIS[wAxis];
+    const k = AXIS[/** @type {'x' | 'y' | 'z'} */ (wAxis)];
     const [i, j] = [0, 1, 2].filter((a) => a !== k);
     const n = [0, 0, 0];
     n[k] = wSign;
-    const at = (si, sj) => {
+    const at = (/** @type {number} */ si, /** @type {number} */ sj) => {
       const p = [0, 0, 0];
       p[k] = wSign * half[k];
       p[i] = si * inner[i];
@@ -241,7 +246,7 @@ function chamferedBoxGeometry(w, h, d, r) {
         const n = [0, 0, 0];
         n[i] = si * SQ2;
         n[j] = sj * SQ2;
-        const at = (sf, onI) => {
+        const at = (/** @type {number} */ sf, /** @type {boolean} */ onI) => {
           const p = [0, 0, 0];
           p[f] = sf * inner[f];
           p[i] = si * (onI ? half[i] : inner[i]);
@@ -262,7 +267,7 @@ function chamferedBoxGeometry(w, h, d, r) {
     for (const sy of [-1, 1]) {
       for (const sz of [-1, 1]) {
         const s = [sx, sy, sz];
-        const corner = (k) => {
+        const corner = (/** @type {number} */ k) => {
           const p = [sx * inner[0], sy * inner[1], sz * inner[2]];
           p[k] = s[k] * half[k];
           return p;
@@ -326,7 +331,7 @@ const boxGeometries = new Map();
  * file does (applyMacroVariation, the one function here that writes into a
  * geometry, only ever sees the PlaneGeometry of a ground/path/sidewalk).
  */
-export function roundedBox(w, h, d) {
+export function roundedBox(/** @type {number} */ w, /** @type {number} */ h, /** @type {number} */ d) {
   const key = `${w.toFixed(6)},${h.toFixed(6)},${d.toFixed(6)}`;
   let geo = boxGeometries.get(key);
   if (!geo) {
@@ -337,7 +342,7 @@ export function roundedBox(w, h, d) {
   return geo;
 }
 
-export const box = (w, h, d, color) => new THREE.Mesh(roundedBox(w, h, d), mat(color));
+export const box = (/** @type {number} */ w, /** @type {number} */ h, /** @type {number} */ d, /** @type {THREE.ColorRepresentation} */ color) => new THREE.Mesh(roundedBox(w, h, d), mat(color));
 
 // ---------------------------------------------------------------------------
 // Surfaces (v20 surface-foundation wave).
@@ -359,11 +364,11 @@ export const box = (w, h, d, color) => new THREE.Mesh(roundedBox(w, h, d), mat(c
 // end faces tile at a slightly different density. On the side faces v runs
 // up +y, which is what puts brick courses and siding laps horizontal and
 // plank grain vertical without any per-face bookkeeping.
-export const surfMat = (color, surface, w, h) =>
-  litMaterial(color, { surface, repeat: repeatFor(surface, w, h) });
+/** @param {THREE.ColorRepresentation} color @param {string} surface @param {number} [w] @param {number} [h] */ export const surfMat = (color, surface, w, h) =>
+  litMaterial(color, { surface, repeat: repeatFor(surface, /** @type {number} */ (w), /** @type {number} */ (h)) });
 // `fw`/`fh` default to the box's own width/height — override them when the
 // face that should drive the tiling is not the front one.
-export const surfBox = (w, h, d, color, surface, fw = w, fh = h) =>
+export const surfBox = (/** @type {number} */ w, /** @type {number} */ h, /** @type {number} */ d, /** @type {THREE.ColorRepresentation} */ color, /** @type {string} */ surface, fw = w, fh = h) =>
   new THREE.Mesh(roundedBox(w, h, d), surfMat(color, surface, fw, fh));
 
 // A preset's light response with its MAP DELIBERATELY LEFT OFF. Reads the
@@ -388,7 +393,7 @@ export const surfBox = (w, h, d, color, surface, fw = w, fh = h) =>
 //
 // Note it takes the FAST path through litMaterial (no `surface` key), so it
 // never touches the texture cache at all.
-export const surfNoMap = (color, surface) => litMaterial(color, surfaceProps(surface));
+export const surfNoMap = (/** @type {THREE.ColorRepresentation} */ color, /** @type {string} */ surface) => litMaterial(color, surfaceProps(surface));
 
 // =============================================================================
 // ROUND PRIMITIVES — the segment-count pass (VISUAL-PASS.md Wave 4.2).
@@ -507,7 +512,7 @@ export const SWAY_FLOWERS = 0.020; // ~1.1°: light, on thin stems, quickest of 
 // sqrt is also the same falloff shape wind.js's own amplitude derivation uses,
 // so the two are at least speaking the same language while disagreeing about
 // which way it points.
-export const swayFor = (scale) => SWAY_TREE * Math.sqrt(Math.max(0.01, scale));
+export const swayFor = (/** @type {number} */ scale) => SWAY_TREE * Math.sqrt(Math.max(0.01, scale));
 
 // The size hints. A bush and a flower patch have no `scale` parameter and are
 // visually small and light no matter how big they are drawn, so they are
@@ -519,12 +524,12 @@ export const FLOWER_SIZE_HINT = 0.4;
 // Per-channel multiply, clamped. The one use is colour compensation against a
 // texture's mean luminance (render/textures.js's header carries the table);
 // `factor` is 1/mean, so the textured prop lands back on its authored colour.
-function lift(hex, factor) {
-  const ch = (shift) => Math.min(255, Math.round(((hex >> shift) & 0xff) * factor));
+function lift(/** @type {number} */ hex, /** @type {number} */ factor) {
+  const ch = (/** @type {number} */ shift) => Math.min(255, Math.round(((hex >> shift) & 0xff) * factor));
   return (ch(16) << 16) | (ch(8) << 8) | ch(0);
 }
 
-export function applySky(scene, top, horizon) {
+export function applySky(/** @type {THREE.Scene} */ scene, /** @type {number} */ top, /** @type {number} */ horizon) {
   // skyBackground paints a vertical gradient rather than a flat fill — see
   // render/sky.js for why, and why its horizon stop MUST be this same
   // `horizon` value: fog fades geometry toward it, so the sky and the fade it
@@ -558,7 +563,7 @@ export function applySky(scene, top, horizon) {
 // per-vertex hash01 input is the plane's real world (x, z), matching the
 // rest of this file's convention (tree/wind hashing always keys off world
 // position, never local mesh-space coordinates).
-export function ground(size, color, { surface } = /** @type {any} */ ({})) {
+export function ground(/** @type {number} */ size, /** @type {number} */ color, { surface } = /** @type {any} */ ({})) {
   const segs = segsFor(size);
   const m = new THREE.Mesh(
     new THREE.PlaneGeometry(size, size, segs, segs),
@@ -581,7 +586,7 @@ export function ground(size, color, { surface } = /** @type {any} */ ({})) {
 // plane's, and its macro patches are the same field (the main plane's own
 // wavelength), so the join cannot be seen. The caller wraps this in
 // withLocalUuids and tints it as it tinted the main plane.
-export function groundPatch(main, rect, { surface } = /** @type {any} */ ({})) {
+export function groundPatch(/** @type {THREE.Mesh<THREE.PlaneGeometry>} */ main, /** @type {import('../types/builder.js').Bounds} */ rect, { surface } = /** @type {any} */ ({})) {
   const size = main.geometry.parameters.width;
   const step = size / segsFor(size);
   const w = rect.maxX - rect.minX;
@@ -620,7 +625,7 @@ export function groundPatch(main, rect, { surface } = /** @type {any} */ ({})) {
 // walk.js's wet/dusk lists and the water/grass/gorge tests all read 'path'
 // meshes. It makes exactly the same Three objects as a visible strip, so the
 // Math.random draw count is identical either way.
-export function path(x1, z1, x2, z2, w = 2, { surface, color = 0xcbb8a0, footprint = false } = /** @type {any} */ ({})) {
+export function path(/** @type {number} */ x1, /** @type {number} */ z1, /** @type {number} */ x2, /** @type {number} */ z2, w = 2, { surface, color = 0xcbb8a0, footprint = false } = /** @type {any} */ ({})) {
   const len = Math.hypot(x2 - x1, z2 - z1);
   // Segmented along both axes — see segsFor()/GROUND-PLANE MACRO VARIATION
   // further down this file. Width gets at most a handful of segments (paths run 1-5m
@@ -691,10 +696,10 @@ export function path(x1, z1, x2, z2, w = 2, { surface, color = 0xcbb8a0, footpri
 //     mergeprops.js leaves it alone; treefade.js builds the house's fade box
 //     from every mesh that starts below half height, which is why the dressing
 //     stays within x, z +-2.8.
-const HOUSE_LOOK = {
+const HOUSE_LOOK = /** @type {import('../types/builder.js').HouseLook} */ ({
   roof: 'pyramid', door: 0x7a5230, trim: 0xf4efe4, shutters: null, flowerBox: false,
   entry: 'hood', chimney: null,
-};
+});
 const EAVE_Y = 2.8;
 const RIDGE_Y = 5;
 // The shipped cone (r 3.9, turned 45 degrees) has a non-precise box of
@@ -722,7 +727,7 @@ const CHIMNEY_CAP = 0x7a746e;
 const _ab = new THREE.Vector3();
 const _ac = new THREE.Vector3();
 // [a, b, c] wound so the face normal points along `out`.
-function orientTri(a, b, c, out) {
+function orientTri(/** @type {number[]} */ a, /** @type {number[]} */ b, /** @type {number[]} */ c, /** @type {number[]} */ out) {
   _ab.set(b[0] - a[0], b[1] - a[1], b[2] - a[2]);
   _ac.set(c[0] - a[0], c[1] - a[1], c[2] - a[2]);
   _ab.cross(_ac);
@@ -732,7 +737,7 @@ function orientTri(a, b, c, out) {
 // The two slope quads of a gable roof, in house space (the mesh sits at y 0).
 // UVs give the cone's tile size in metres under the same repeatFor('shingle',
 // 11, 4.4): u = metres along the eave / 11, v = metres up the slope / 4.4.
-function gableRoofGeometry(roof) {
+function gableRoofGeometry(/** @type {'frontGable' | 'sideGable'} */ roof) {
   const { across: A, along: L, turn } = GABLES[roof];
   const rise = RIDGE_Y - EAVE_Y;
   const slope = Math.hypot(A, rise);
@@ -772,9 +777,9 @@ function gableRoofGeometry(roof) {
 // after it is placed, so a front-wall layout can be reused on a side wall.
 // Call only inside withLocalUuids: every piece is a fresh geometry.
 // (Also the old house's front in the town, world/oldhousefront.js.)
-export function pieceKit(colored) {
-  const parts = [];
-  const add = (geo, hex, turn) => {
+export function pieceKit(/** @type {boolean} */ colored) {
+  const parts = /** @type {THREE.BufferGeometry[]} */ ([]);
+  const add = (/** @type {THREE.BufferGeometry} */ geo, /** @type {THREE.ColorRepresentation} */ hex, /** @type {number|undefined} */ turn) => {
     if (geo.index) geo = geo.toNonIndexed();
     if (geo.attributes.uv) geo.deleteAttribute('uv');
     if (turn) geo.rotateY(turn);
@@ -787,18 +792,18 @@ export function pieceKit(colored) {
     parts.push(geo);
   };
   return {
-    box(w, h, d, x, y, z, hex, /** @type {{ rz?: number, turn?: number }} */ { rz = 0, turn = 0 } = {}) {
+    box(/** @type {number} */ w, /** @type {number} */ h, /** @type {number} */ d, /** @type {number} */ x, /** @type {number} */ y, /** @type {number} */ z, /** @type {THREE.ColorRepresentation} */ hex, /** @type {{ rz?: number, turn?: number }} */ { rz = 0, turn = 0 } = {}) {
       const geo = new THREE.BoxGeometry(w, h, d);
       if (rz) geo.rotateZ(rz);
       geo.translate(x, y, z);
       add(geo, hex, turn);
     },
-    solid(geo, x, y, z, hex) {
+    solid(/** @type {THREE.BufferGeometry} */ geo, /** @type {number} */ x, /** @type {number} */ y, /** @type {number} */ z, /** @type {THREE.ColorRepresentation} */ hex) {
       geo.translate(x, y, z);
       add(geo, hex, 0);
     },
     // A convex polygon, fan-triangulated, facing `out`.
-    poly(points, out, hex, turn = 0) {
+    poly(/** @type {number[][]} */ points, /** @type {number[]} */ out, /** @type {THREE.ColorRepresentation} */ hex, turn = 0) {
       const pos = [];
       for (let i = 1; i < points.length - 1; i++) {
         for (const p of orientTri(points[0], points[i], points[i + 1], out)) pos.push(...p);
@@ -820,7 +825,7 @@ export function pieceKit(colored) {
 // wall by `turn`): a frame 0.2 wider than the pane with 0.09 bars, a mullion
 // cross and a sill. With shutters the frame's side bars sit behind them and
 // are left out.
-function windowTrim(k, cx, cy, wall, pane, hex, turn, shutters) {
+function windowTrim(/** @type {import('../types/builder.js').Kit} */ k, /** @type {number} */ cx, /** @type {number} */ cy, /** @type {number} */ wall, /** @type {number} */ pane, /** @type {number} */ hex, /** @type {number} */ turn, /** @type {number | null | undefined} */ shutters) {
   const outer = pane + 0.2;
   const bar = 0.09;
   const inner = outer - 2 * bar;
@@ -845,7 +850,7 @@ function windowTrim(k, cx, cy, wall, pane, hex, turn, shutters) {
 }
 
 // Height of the roof's top surface over local (px, pz).
-function roofHeightAt(roof, px, pz) {
+function roofHeightAt(/** @type {'pyramid' | 'frontGable' | 'sideGable'} */ roof, /** @type {number} */ px, /** @type {number} */ pz) {
   if (roof === 'pyramid') return RIDGE_Y - 2 * Math.max(Math.abs(px), Math.abs(pz)) / (3.9 * Math.SQRT1_2);
   const { across } = GABLES[roof];
   return RIDGE_Y - (RIDGE_Y - EAVE_Y) * Math.abs(roof === 'frontGable' ? px : pz) / across;
@@ -854,10 +859,10 @@ function roofHeightAt(roof, px, pz) {
 // Gable ends (in the `gable` colour), bargeboards along every rake and one
 // soffit quad closing the eaves' underside at y 2.8. Built in the canonical
 // frame and turned with the roof.
-function gableTrim(k, roof, gableHex, trimHex) {
+function gableTrim(/** @type {import('../types/builder.js').Kit} */ k, /** @type {'frontGable' | 'sideGable'} */ roof, /** @type {number} */ gableHex, /** @type {number} */ trimHex) {
   const { across: A, along: L, wallAcross: W, wallAlong: D, turn } = GABLES[roof];
   const rise = RIDGE_Y - EAVE_Y;
-  const yAt = (a) => RIDGE_Y - rise * a / A;
+  const yAt = (/** @type {number} */ a) => RIDGE_Y - rise * a / A;
   for (const e of [-1, 1]) {
     const z = e * D;
     k.poly([[-W, 3, z], [W, 3, z], [W, yAt(W), z], [0, RIDGE_Y, z], [-W, yAt(W), z]], [0, 0, e], gableHex, turn);
@@ -874,13 +879,13 @@ function gableTrim(k, roof, gableHex, trimHex) {
   k.poly([[-A, EAVE_Y, -L], [A, EAVE_Y, -L], [A, EAVE_Y, L], [-A, EAVE_Y, L]], [0, -1, 0], trimHex, turn);
 }
 
-function toneHex(hex, f) {
+function toneHex(/** @type {number} */ hex, /** @type {number} */ f) {
   return new THREE.Color(hex).multiplyScalar(f).getHex();
 }
 
 // The roof's dressing: tile courses, gutters on the eaves, a ridge cap (a cap
 // on the apex for a pyramid). Canonical frame, turned with the roof.
-function roofTrim(k, look) {
+function roofTrim(/** @type {import('../types/builder.js').Kit} */ k, /** @type {import('../types/builder.js').HouseLook} */ look) {
   const course = toneHex(look.roofHex, 0.8), cap = toneHex(look.roofHex, 0.66);
   const rise = RIDGE_Y - EAVE_Y;
   if (look.roof === 'pyramid') {
@@ -908,7 +913,7 @@ function roofTrim(k, look) {
 
 // Everything on a dressed house that is not glass, as one vertex-coloured
 // geometry. Front door face is +z (door at z 2.01-2.06); body is 5 x 3 x 4.
-function houseTrimGeometry(bodyColor, look, x, z) {
+function houseTrimGeometry(/** @type {number} */ bodyColor, /** @type {import('../types/builder.js').HouseLook} */ look, /** @type {number} */ x, /** @type {number} */ z) {
   const k = pieceKit(true);
   const T = look.trim;
   const porch = look.entry === 'porch';
@@ -1015,7 +1020,7 @@ function houseGlassGeometry() {
 // shutters (hex or null), flowerBox, entry: 'hood' | 'flat' | 'porch',
 // chimney: [lx, lz] or null, gable (defaults to bodyColor) }. With no look the
 // house is exactly the shipped five meshes.
-export function house(x, z, bodyColor = 0xe8d8b0, roofColor = 0xb05a4a, bodySurface = 'siding', look = /** @type {{ roof?: string, door?: number, trim?: number, shutters?: number | null, flowerBox?: boolean, entry?: string, chimney?: number[] | null, gable?: number, roofHex?: number } | null} */ (null)) {
+export function house(/** @type {number} */ x, /** @type {number} */ z, bodyColor = 0xe8d8b0, roofColor = 0xb05a4a, bodySurface = 'siding', look = /** @type {import('../types/builder.js').HouseLookInput | null} */ (null)) {
   const L = look && { ...HOUSE_LOOK, gable: bodyColor, ...look };
   const gabled = L && L.roof !== 'pyramid';
   const g = new THREE.Group();
@@ -1049,7 +1054,7 @@ export function house(x, z, bodyColor = 0xe8d8b0, roofColor = 0xb05a4a, bodySurf
   // a dressed house's roof takes its own tone, a shade either way
   const roofHex = L ? toneHex(roofColor, 0.92 + 0.16 * hash01(x, z, 141)) : roofColor;
   if (L) L.roofHex = roofHex;
-  const roof = new THREE.Mesh(gabled ? gableRoofGeometry(L.roof) : new THREE.ConeGeometry(3.9, 2, 4),
+  const roof = new THREE.Mesh(gabled ? gableRoofGeometry(/** @type {'frontGable' | 'sideGable'} */ (L.roof)) : new THREE.ConeGeometry(3.9, 2, 4),
     surfMat(roofHex, 'shingle', 11, 4.4));
   if (!gabled) {
     roof.position.y = 4;
@@ -1072,7 +1077,7 @@ export function house(x, z, bodyColor = 0xe8d8b0, roofColor = 0xb05a4a, bodySurf
   }
   if (L) {
     withLocalUuids(`house:${x},${z}`, () => {
-      const trim = new THREE.Mesh(houseTrimGeometry(bodyColor, L, x, z),
+      const trim = new THREE.Mesh(houseTrimGeometry(bodyColor, /** @type {import('../types/builder.js').HouseLook} */ (L), x, z),
         litMaterial(0xffffff, { vertexColors: true, ...surfaceProps('wood') }));
       trim.name = 'houseTrim';
       g.add(trim);
@@ -1133,15 +1138,11 @@ export function house(x, z, bodyColor = 0xe8d8b0, roofColor = 0xb05a4a, bodySurf
 // header warns walkRng's per-frame misuse would be.
 export { hash01 };
 
-export function clamp01(v) {
-  return v < 0 ? 0 : v > 1 ? 1 : v;
-}
-
 // A deterministic per-(x, z) hue/saturation/lightness nudge on a base colour.
 // Real canopies are not all one green; this is nearly free (one Color per
 // tree, already allocated for the material) and reads as instance variety
 // the moment two trees stand side by side.
-export function organicTint(hex, x, z, salt, hueDeg = 10) {
+export function organicTint(/** @type {number} */ hex, /** @type {number} */ x, /** @type {number} */ z, /** @type {number} */ salt, hueDeg = 10) {
   const c = new THREE.Color(hex);
   const hsl = { h: 0, s: 0, l: 0 };
   c.getHSL(hsl);
@@ -1169,8 +1170,8 @@ export function organicTint(hex, x, z, salt, hueDeg = 10) {
 // the whole sphere) means spatially close vertices get near-identical
 // displacement, so the surface reads as a few big lumps — an actual organic
 // blob — rather than static.
-function blobField(x, z, salt) {
-  const axes = [];
+function blobField(/** @type {number} */ x, /** @type {number} */ z, /** @type {number} */ salt) {
+  const axes = /** @type {{ dx: number, dy: number, dz: number, freq: number, phase: number, weight: number }[]} */ ([]);
   for (let i = 0; i < 3; i++) {
     const s = salt + i * 5;
     const theta = hash01(x, z, s + 1) * Math.PI * 2;
@@ -1185,7 +1186,7 @@ function blobField(x, z, salt) {
     });
   }
   const wsum = axes.reduce((a, b) => a + b.weight, 0);
-  return (ux, uy, uz) => {
+  return (/** @type {number} */ ux, /** @type {number} */ uy, /** @type {number} */ uz) => {
     let sum = 0;
     for (const a of axes) {
       const d = ux * a.dx + uy * a.dy + uz * a.dz; // [-1, 1]
@@ -1202,7 +1203,7 @@ function blobField(x, z, salt) {
 // stay flat-shaded (the whole point — see the block comment above) rather
 // than smoothed.
 const DISPLACE = 0.26; // +-26% peak, smoothly varying — see blobField()
-function irregularLobe(x, z, radius, salt, detail = 1) {
+function irregularLobe(/** @type {number} */ x, /** @type {number} */ z, /** @type {number} */ radius, /** @type {number} */ salt, detail = 1) {
   const geo = new THREE.IcosahedronGeometry(radius, detail);
   const field = blobField(x, z, salt);
   const pos = geo.attributes.position;
@@ -1227,7 +1228,7 @@ function irregularLobe(x, z, radius, salt, detail = 1) {
 // that could in principle share an (x, z) don't also land on the same
 // "random" shape by coincidence — cheap hygiene, never actually load-bearing
 // in this game's placement data.
-export function blobGeometry(x, z, radius, /** @type {{ lobes?: number, saltBase?: number }} */ { lobes = 1, saltBase = 0 } = {}) {
+export function blobGeometry(/** @type {number} */ x, /** @type {number} */ z, /** @type {number} */ radius, /** @type {{ lobes?: number, saltBase?: number }} */ { lobes = 1, saltBase = 0 } = {}) {
   // Primary lobe carries the detail (80 faces, detail 1) since it defines
   // most of the silhouette and needs enough vertices for the displacement
   // above to read as an irregular hull rather than a regular one nudged
@@ -1291,8 +1292,8 @@ export function blobGeometry(x, z, radius, /** @type {{ lobes?: number, saltBase
 // ground plane — per-vertex hash01(x, z, salt) is famously NOT a smooth
 // function of (x, z) (it's a chaotic sin-hash, that's what makes it useful
 // as a hash), so sampling it once per vertex would paint a ground plane that
-// looks like television static, not like patches of grass. macroField()
-// below sums 3 broad plane waves instead. Their direction, wavelength and
+// looks like television static, not like patches of grass. macroField() (horizonmath.js)
+// below, sums 3 broad plane waves instead. Their direction, wavelength and
 // phase are each drawn ONCE from `salt` (i.e. hash01 is only ever called
 // with fixed (0, 0) coordinates to pick the wave's constants — it never sees
 // a vertex position), and then the resulting smooth wave is evaluated at
@@ -1334,20 +1335,6 @@ export function blobGeometry(x, z, radius, /** @type {{ lobes?: number, saltBase
 //      Every surface clears 0.87 at its worst point, with a small margin —
 //      tight enough that this reads as a hint layered on a hint, not a
 //      second independent paint job undoing the first mechanism's work.
-function macroField(x, z, salt, wavelength) {
-  let sum = 0;
-  let wsum = 0;
-  for (let i = 0; i < 3; i++) {
-    const s = salt + i * 9;
-    const theta = hash01(0, 0, s + 1) * Math.PI * 2; // wave direction, fixed per wave
-    const wl = wavelength * (0.7 + 0.6 * hash01(0, 0, s + 2)); // +-30%, so 3 waves don't beat into a visible grid
-    const phase = hash01(0, 0, s + 3) * Math.PI * 2;
-    const weight = 0.5 + 0.5 * hash01(0, 0, s + 4); // 0.5-1
-    const d = x * Math.cos(theta) + z * Math.sin(theta);
-    sum += Math.sin((d / wl) * Math.PI * 2 + phase) * weight;
-  }
-  return sum; // weights sum to at most 3, so this is not normalised to [-1,1] — patchT() below owns the shaping and it doesn't need a tight bound.
-}
 
 // Remaps macroField()'s output (roughly in [-2, 2], per the 3 waves' weights)
 // to a 0..1 "patch strength": 0 across most of the domain, rising to 1 only
@@ -1363,7 +1350,7 @@ function macroField(x, z, salt, wavelength) {
 // sweep tops out around 0.5-0.6 per segment — still a real edge (patches, like
 // real damp streaks, DO have a defined boundary) but one that ramps across
 // more than a single triangle rather than snapping.
-function patchT(field) {
+function patchT(/** @type {number} */ field) {
   return clamp01((field - 0.5) / 1.5);
 }
 
@@ -1377,7 +1364,7 @@ function patchT(field) {
 // "infinite", and this is the number that keeps a 140m Seaside plane and an
 // 18m den floor both comfortably inside "changes nothing that matters".
 const SEG_METRES = 2.5;
-function segsFor(extent, min = 8, max = 64) {
+function segsFor(/** @type {number} */ extent, min = 8, max = 64) {
   return Math.max(min, Math.min(max, Math.round(extent / SEG_METRES)));
 }
 
@@ -1388,7 +1375,7 @@ function segsFor(extent, min = 8, max = 64) {
 // each scale. `patches` (from GROUND_TREATMENTS) is how many wavelengths
 // should fit across `extent`; floored at 4m so a short path segment doesn't
 // get a wavelength so small it reads as noise rather than a streak.
-function wavelengthFor(extent, patches) {
+function wavelengthFor(/** @type {number} */ extent, /** @type {number} */ patches) {
   return Math.max(4, extent / patches);
 }
 
@@ -1449,8 +1436,8 @@ const GROUND_TREATMENTS = {
 // there needed to change — it just needed a geometry `color` attribute and
 // this flag, both of which are set here, once, after the material already
 // exists.
-function applyMacroVariation(mesh, surface, extent) {
-  const treatment = GROUND_TREATMENTS[surface] ?? GROUND_TREATMENTS.default;
+function applyMacroVariation(/** @type {THREE.Mesh} */ mesh, /** @type {string} */ surface, /** @type {number} */ extent) {
+  const treatment = GROUND_TREATMENTS[/** @type {keyof typeof GROUND_TREATMENTS} */ (surface)] ?? GROUND_TREATMENTS.default;
   const wavelength = wavelengthFor(extent, treatment.patches);
   const salt = macroSalt(surface);
   const geo = mesh.geometry;
@@ -1467,1780 +1454,18 @@ function applyMacroVariation(mesh, surface, extent) {
     colors[i * 3 + 2] = 1 + (tb - 1) * t;
   }
   geo.setAttribute('color', new THREE.BufferAttribute(colors, 3));
-  mesh.material.vertexColors = true;
+  /** @type {THREE.MeshStandardMaterial} */ (mesh.material).vertexColors = true;
 }
 
 // A small deterministic mix so different surfaces don't all draw the same
 // three wave directions/phases — pure bookkeeping, NOT part of the
 // determinism guarantee (that's macroField/hash01 themselves, which are
 // already a pure function of world (x, z) and need no help from this).
-function macroSalt(surface) {
+function macroSalt(/** @type {string} */ surface) {
   const name = String(surface ?? 'default');
   let s = 0;
   for (let i = 0; i < name.length; i++) s = (s * 31 + name.charCodeAt(i)) % 99991;
   return s;
-}
-
-// =============================================================================
-// THE HORIZON BAND (VISUAL-PASS.md Wave 4.3).
-// =============================================================================
-// The ground plane ends in a dead-straight line. Stand anywhere on the open
-// lawn and look out and the world is two flat fields — green below, blue above
-// — meeting at a ruled edge; stand at the corner of `bounds` and the plane's
-// two edges converge to a literal point, which is the "the map ends here" read
-// in its purest form. Nothing else in this pass shows up in a wide shot, and
-// this is the only thing in it that does.
-//
-// WHAT THIS IS NOT. It is not terrain. The plan is explicit and it is right:
-// displacing the ground plane collides with the collider system (2D circles at
-// y=0), with spawn placement, with spots.js's clearSpot and with water
-// clearance — a systems change wearing a visual change's clothes. Everything
-// below sits BEYOND every area's `bounds`, carries no collider, no perch, no
-// POI and no record of any kind, and is never walked on, climbed, hidden
-// behind or collided with. It is scenery in the strictest sense: an area file
-// adds it to the scene and returns nothing about it.
-//
-// ONE MESH PER AREA. The band is a single merged geometry — ~3,000 triangles,
-// one draw call — because meshes are this scene's budget and triangles are
-// not (section 0). It is deliberately NOT split into per-side meshes for
-// frustum culling: four meshes would cull three of four, saving three draw
-// calls' worth of *triangles* nobody is counting, at the cost of four
-// bounding-sphere tests and four calls in the frame where you can see two
-// sides at once. One mesh is one call, always, which is also the easiest
-// number to hold anyone to.
-//
-// IT IS NOT A CONTACT-SHADOW CANDIDATE, and this was verified rather than
-// assumed. render/contactshadows.js's scanFootprints() walks the scene's
-// TOP-LEVEL children and qualifies() rejects anything whose larger horizontal
-// span exceeds MAX_SPAN (6.5m). The narrowest band this file builds is 224m
-// across. It is excluded by a factor of 34, by the same clause that already
-// excludes every building — and a test pins it, because "obviously excluded"
-// is exactly the kind of claim that stops being true when someone changes a
-// constant.
-//
-// DETERMINISM. Every number below comes from hash01 — the same GLSL sin-hash
-// the canopies, the ground macro variation and render/wind.js's windPhase all
-// use, and for the identical multiplayer reason spelled out in the ORGANIC
-// CANOPY block: two co-walkers build the same area from the same seed and must
-// draw the same hills. No Math.random, no walkRng. The skyline's blocks hash
-// off their index rather than off a world position, which is the same
-// guarantee by a shorter route — the index is a loop counter, identical on
-// both clients, and the position is derived FROM it.
-// -----------------------------------------------------------------------------
-// THE THREE NUMBERS THAT DECIDE WHETHER THIS WORKS, and they are all about
-// where the band sits relative to things that already exist:
-//
-//   INNER, the ring's inner half-size, is set a few metres INSIDE the ground
-//   plane's own edge and the surface there is sunk to BAND_SINK (3cm) below
-//   y=0. That buries the seam under an opaque plane rather than butting two
-//   surfaces edge to edge, which is the difference between "the land carries
-//   on" and "a second sheet of paper was slid under the first". 3cm is chosen
-//   against the depth buffer, not by eye: the overlap only extends to the
-//   plane's edge, the furthest any point of it can be from inside `bounds` is
-//   ~120m, and at 120m with a 0.1m near plane the 24-bit depth resolution is
-//   ~9mm — so 30mm still separates cleanly, while being small enough that the
-//   step where the plane ends is under two pixels at the closest a player can
-//   get to it.
-//
-//   FLAT, how far out the surface stays sunk before it starts to rise. This is
-//   the one that keeps a hill from becoming a wall. Every area's `bounds` come
-//   within a few metres of its ground plane's edge — the neighbourhood's cat
-//   can stand at 55 on a plane that ends at 60 — so ground is NOT the thing
-//   that sets the distance to the nearest hill; FLAT is. At the default the
-//   land does not begin to lift until ~10m past the inner rim and does not
-//   reach full height for ~25m more, which puts the nearest crest ~35m from
-//   the furthest a player can walk. A 7m hill at 35m subtends 6.5 degrees:
-//   a low ridge, which is what was ordered, rather than a cliff.
-//
-//   TAPER, how far the OUTER rim falls back down. Without it the band's outer
-//   edge is a hard line against the sky and the whole ring reads as a raised
-//   tray. Dropping the last stretch back to 30% height guarantees the outer
-//   rim is always hidden BEHIND the crests in front of it from any eye height
-//   a cat camera reaches: the crest at ~90m and 7m tall sits ~2.0 degrees
-//   above horizontal, the tapered rim at ~118m and 2.1m tall sits ~0.4 degrees
-//   BELOW it. The silhouette against the sky is the ridge, which is the point.
-//
-// The band lives entirely inside the fog (`applySky` sets Fog(horizon, 40,
-// 130)) and that is doing most of the art direction: from the middle of an
-// area the crests are 55-70% faded into the horizon colour, which is what
-// makes them read as distance rather than as a green fence.
-// =============================================================================
-const BAND_SINK = 0.03;
-// The band at the water (see `shore` in horizonBand): how far from a footprint
-// the hills take to come down to it, where past the water they rise again (as
-// fractions of the band's span), and the height under which a wet cell is
-// left out because the water drawn over it hides it anyway (water is at 0.03).
-const SHORE_RAMP = 12;
-const CLOSE_FROM = 0.4;
-const CLOSE_TO = 0.65;
-const DROP_AT = 0.02;
-// Within this many metres of a `keepLow` zone the band rises back from the
-// waterline to its usual height.
-const KEEP_LOW_RAMP = 4;
-// A `shoreLip` (see horizonBand): how high its flat stretch stands over the
-// band's sunk zero (just above the 0.03 waterline), how far in front of
-// CLOSE_FROM it climbs out of the water, and over how much height above the
-// lip its colour fades back into the hills'.
-const LIP_H = 0.3;
-const LIP_RISE = 2;
-const LIP_FADE = 1.2;
-
-// The unit square's perimeter at parameter u in [0, 1): four sides, corner to
-// corner. A SQUARE ring rather than a circular one, because every area's
-// ground plane and every area's `bounds` are squares — a circular band would
-// come 22% closer at the sides than at the corners and there is no reason to
-// pay for that asymmetry.
-function squarePoint(u) {
-  const s = Math.floor(u * 4) % 4;
-  const f = u * 4 - Math.floor(u * 4);
-  if (s === 0) return [1, -1 + 2 * f];
-  if (s === 1) return [1 - 2 * f, 1];
-  if (s === 2) return [-1, 1 - 2 * f];
-  return [-1 + 2 * f, -1];
-}
-
-export function smoothstep(a, b, x) {
-  const t = clamp01((x - a) / (b - a || 1e-6));
-  return t * t * (3 - 2 * t);
-}
-
-// Bigger areas: the ring round a RECTANGLE instead of the square. `rect` is
-// { cx, cz, ex, ez }: the rectangle's centre and how much longer than the
-// square each half-side is. A point `s` out along squarePoint (px, pz) lands
-// at (cx + px * (s + ex), cz + pz * (s + ez)), so the corners stay mitred and
-// the long sides are stretched evenly. With no rect every caller keeps its
-// own px * s arithmetic, untouched.
-const rectAt = (rect, px, pz, s) => [rect.cx + px * (s + rect.ex), rect.cz + pz * (s + rect.ez)];
-// How far out (x, z) is, in the square's own measure (the `s` above).
-const rectOut = (rect, x, z) => Math.max(Math.abs(x - rect.cx) - rect.ex, Math.abs(z - rect.cz) - rect.ez);
-// The same point as the square ring would have it, for the side tints.
-function rectSquare(rect, x, z) {
-  const s = Math.max(rectOut(rect, x, z), 1e-6);
-  return [((x - rect.cx) / (s + rect.ex)) * s, ((z - rect.cz) / (s + rect.ez)) * s];
-}
-
-// Distance from (x, z) to a capsule's spine: the segment (x1, z1)-(x2, z2),
-// or the point (x1, z1) when x2/z2 are left out.
-function segmentDist(x, z, { x1, z1, x2 = x1, z2 = z1 }) {
-  const dx = x2 - x1;
-  const dz = z2 - z1;
-  const len2 = dx * dx + dz * dz;
-  const t = len2 > 0 ? clamp01(((x - x1) * dx + (z - z1) * dz) / len2) : 0;
-  return Math.hypot(x - (x1 + t * dx), z - (z1 + t * dz));
-}
-
-// Skyline facade tones, as multipliers on the band's own colour (so an area's
-// palette still decides the overall value; these only vary hue and value a
-// little between buildings). Kept within about +-18%: the far bank is seen
-// through 60-110m of fog, and anything stronger turns a hazy town into a
-// patchwork of coloured boxes.
-const SKYLINE_PLAIN = [1, 1, 1];
-const SKYLINE_TONES = [
-  SKYLINE_PLAIN,
-  [1.18, 0.94, 0.86], // brick
-  [1.12, 1.05, 0.88], // ochre render
-  [0.9, 0.95, 1.06], // slate
-  [0.84, 0.85, 0.9], // soot-dark
-];
-// Window glass, darker and a touch blue: daylight windows read darker than
-// the wall around them, which is the whole cue that a box is a building.
-const SKYLINE_WINDOW = [0.6, 0.66, 0.78];
-
-// Adds a grid of window quads to `out`, on the block's local -z face (the face
-// that looks back at the area once horizonBand rotates the block to its yaw),
-// in the block's own local frame, centred on the block like the BoxGeometry.
-// Floors every 2.6m, bays every 2.4m, a few windows left out per block by hash
-// so no two buildings share a pattern. Each window is one 2-triangle quad, so
-// a full 52-block skyline adds roughly a thousand triangles and no draw calls.
-function addSkylineWindows(out, bw, bh, bd, k, salt, gap = 1) {
-  // `gap` (default 1, the old grid): 2 doubles the spacing and the size of a far block's windows, a quarter as many quads
-  const floors = Math.floor((bh - 1.6) / (2.6 * gap));
-  const bays = Math.floor((bw - 1.4) / (2.4 * gap));
-  if (floors < 1 || bays < 1) return;
-  const x0 = -((bays - 1) * 2.4 * gap) / 2;
-  for (let f = 0; f < floors; f++) {
-    for (let c = 0; c < bays; c++) {
-      if (hash01(k * 31 + f, c, salt + 11) < 0.14) continue;
-      const w = new THREE.PlaneGeometry(1.1 * gap, 1.3 * gap);
-      w.rotateY(Math.PI);
-      w.translate(x0 + c * 2.4 * gap, -bh / 2 + 1.5 + f * 2.6 * gap, -bd / 2 - 0.04);
-      out.push(w);
-    }
-  }
-}
-
-// Side tints. The ring is a square, so "which side is a point on" is whichever
-// axis it is furthest along, and "how far along that side" is the other
-// coordinate over the first. Within CORNER_BLEND of a side's length from a
-// corner the neighbouring side's colour mixes in by smoothstep, reaching an
-// even mix at the corner itself, so two sides with different tints meet
-// without a seam. Returns a THREE.Color in the working (linear) space, which is
-// what a vertex colour wants; sideTint() is the same rule as a hex.
-const CORNER_BLEND = 0.15;
-const tintScratch = new THREE.Color();
-function sideTintColor(x, z, tints) {
-  const ax = Math.abs(x);
-  const az = Math.abs(z);
-  let side;
-  let adjacent;
-  let along;
-  if (ax >= az) {
-    side = x >= 0 ? tints.east : tints.west;
-    along = ax > 0 ? z / ax : 0;
-    adjacent = along >= 0 ? tints.south : tints.north;
-  } else {
-    side = z >= 0 ? tints.south : tints.north;
-    along = az > 0 ? x / az : 0;
-    adjacent = along >= 0 ? tints.east : tints.west;
-  }
-  // A side's length is 2 in these units, so 15% of it is 0.3 from the corner.
-  const mix = 0.5 * smoothstep(1 - 2 * CORNER_BLEND, 1, Math.abs(along));
-  const c = new THREE.Color(side);
-  if (mix > 0) c.lerp(tintScratch.set(adjacent), mix);
-  return c;
-}
-
-export function sideTint(x, z, tints) {
-  return sideTintColor(x, z, tints).getHex();
-}
-
-// Where `count` rooftop blocks go on the perimeter arc u in [from, to): the
-// same hash01 draws the skyline kind uses, so a rooftop row looks like the
-// Docks' far bank. Pure, so a test can check the placement without a mesh.
-// The outer half of the band only, for the reason given in horizonBand.
-// What a band's `rooftops` add to its salt, so their blocks are salted apart
-// from the skyline kind's: rooftopSpots(rooftops, inner, outer, salt +
-// ROOFTOP_SALT) are the spots horizonBand draws them at (wet ones skipped).
-export const ROOFTOP_SALT = 100;
-export function rooftopSpots({ from, to, count }, inner, outer, salt) {
-  const span = outer - inner;
-  const spots = [];
-  for (let k = 0; k < count; k++) {
-    const u = from + (to - from) * ((k + 0.15 + 0.7 * hash01(k, 0, salt + 1)) / count);
-    const [px, pz] = squarePoint(u);
-    const s = inner + (0.50 + 0.44 * hash01(k, 1, salt + 2)) * span;
-    spots.push({ x: px * s, z: pz * s, yaw: Math.atan2(px, pz) });
-  }
-  return spots;
-}
-
-// One skyline block (a box, its window quads and maybe a roof feature) in the
-// band's local frame, pushed onto `parts` with its tone and, when the band has
-// side tints, the tint its position falls under. Shared by the skyline kind and
-// by `rooftops` so the two cannot drift apart.
-//
-// `pitched` (rooftops only; the skyline kind leaves it off and is unchanged):
-// the walls take the side tint warmed toward cream, and a terracotta prism
-// roof is added, its colour not multiplied by any tint. `tint` must then be a
-// Color (the band's own colour when it has no side tints).
-const ROOF_TERRACOTTA = [0xb5533c, 0xa04a36, 0x8e4a3a].map((h) => {
-  const c = new THREE.Color(h);
-  return [c.r, c.g, c.b];
-});
-const WALL_CREAM = new THREE.Color(0xe6d6bc);
-const WHITE_TINT = new THREE.Color(1, 1, 1);
-
-// A triangular prism over a bw x bd footprint, ridge (along local x) `rise`
-// above its base at y = 0, indexed with position/normal/uv like a Box.
-function roofPrism(bw, bd, rise) {
-  const hw = bw / 2;
-  const hd = bd / 2;
-  const pos = [
-    -hw, 0, -hd, hw, 0, -hd, // 0,1 back eave
-    -hw, 0, hd, hw, 0, hd, // 2,3 front eave
-    -hw, rise, 0, hw, rise, 0, // 4,5 ridge
-  ];
-  const g = new THREE.BufferGeometry();
-  g.setAttribute('position', new THREE.Float32BufferAttribute(pos, 3));
-  g.setIndex([
-    2, 3, 5, 2, 5, 4, // front slope
-    1, 0, 4, 1, 4, 5, // back slope
-    0, 2, 4, // gable -x
-    3, 1, 5, // gable +x
-  ]);
-  g.computeVertexNormals();
-  g.setAttribute('uv', new THREE.Float32BufferAttribute(new Float32Array(12), 2));
-  return g;
-}
-
-function addRoofBlock(parts, tones, bases, { k, x, z, yaw, base, bh, salt, tint, pitched = false, windowGap = 1 }) {
-  const before = parts.length;
-  const wallTint = pitched ? tint.clone().lerp(WALL_CREAM, 0.55) : tint;
-  const bw = 6 + 13 * hash01(k, 2, salt + 3);
-  const bd = 5 + 11 * hash01(k, 3, salt + 4);
-  const g = new THREE.BoxGeometry(bw, bh, bd);
-  // Stream 4 round two: each block gets its own facade tone and a grid of
-  // windows on the face that looks back at the area, both carried as
-  // vertex colours on the SAME merged mesh — still one draw call. Before
-  // this the far bank was 52 identical grey boxes, the flattest thing on
-  // screen right behind the cat at the Docks' spawn.
-  const tone = SKYLINE_TONES[Math.floor(hash01(k, 9, salt + 10) * SKYLINE_TONES.length)];
-  const facade = [g];
-  addSkylineWindows(facade, bw, bh, bd, k, salt, windowGap);
-  for (const f of facade) {
-    f.rotateY(yaw);
-    f.translate(x, base + bh / 2, z);
-    parts.push(f);
-    tones.push(f === g ? tone : SKYLINE_WINDOW);
-    if (pitched) bases.push(f === g ? wallTint : tint);
-  }
-  // A roof feature on the taller half, because a skyline with a level top
-  // edge is a wall. Chimneys and tanks are what break a real one.
-  if (hash01(k, 5, salt + 6) > 0.45) {
-    const cw = 1.2 + 2.4 * hash01(k, 6, salt + 7);
-    const ch = 1.5 + 3.5 * hash01(k, 7, salt + 8);
-    const cx2 = (hash01(k, 8, salt + 9) - 0.5) * bw * 0.5;
-    const c = new THREE.BoxGeometry(cw, ch, cw);
-    c.rotateY(yaw);
-    c.translate(x + Math.cos(yaw) * cx2, base + bh + ch / 2, z - Math.sin(yaw) * cx2);
-    parts.push(c);
-    tones.push(tone);
-    if (pitched) bases.push(wallTint);
-  }
-  if (pitched) {
-    const rt = ROOF_TERRACOTTA[Math.floor(hash01(k, 10, salt + 11) * ROOF_TERRACOTTA.length)];
-    const roof = withLocalUuids(`band-roofs-${salt}`, () => roofPrism(bw, bd, 0.35 * bd));
-    roof.rotateY(yaw);
-    roof.translate(x, base + bh, z);
-    parts.push(roof);
-    tones.push(rt);
-    bases.push(WHITE_TINT);
-    return;
-  }
-  for (let i = before; i < parts.length; i++) bases.push(tint);
-}
-
-// rooftops.style 'houses' (polish-places): the Woods' Twolegplace as small
-// cottages sunk behind the crest, rather than skyline blocks. The blocks were
-// up to 19 x 16 m and 7 m tall on a 6 m wall of hill, windowless at that
-// distance, and from the Woods' spawn they filled the top of the screen.
-// Each cottage is 5-8.5 m by 4-6.5 m, its walls `height` x 0.75-1.1, sunk
-// 55% of that into the band (so from the area it is mostly roof over the
-// crest), with a terracotta pitched roof (rise 0.45 of its depth), 1-3 small
-// windows and a door on the face turned toward the area, and sometimes a
-// short chimney. Same arc, spots and tints as the blocks. Made under the
-// caller's withLocalUuids, so it moves no area's Math.random draw count.
-const HOUSE_WINDOW = [0.16, 0.17, 0.21];
-const HOUSE_DOOR = [0.3, 0.19, 0.12];
-const HOUSE_SINK = 0.55;
-// Lit windows at dusk: a second, slightly smaller quad (leaving a dark frame) just in front of most
-// windows (and always the first), collected apart from the band's own
-// geometry so the dusk look can reveal them as one hidden mesh.
-const HOUSE_LIGHT = 0xffd27a;
-function addHouse(parts, tones, bases, { k, x, z, yaw, surface, height, salt, tint }, lit = /** @type {THREE.BufferGeometry[] | null} */ (null)) {
-  const bw = 5 + 3.5 * hash01(k, 2, salt + 3);
-  const bd = 4 + 2.5 * hash01(k, 3, salt + 4);
-  const wh = height * (0.75 + 0.35 * hash01(k, 4, salt + 5));
-  const rise = 0.45 * bd;
-  const base = surface - HOUSE_SINK * wh;
-  const wallTint = tint.clone().lerp(WALL_CREAM, 0.7);
-  const tone = SKYLINE_TONES[Math.floor(hash01(k, 9, salt + 10) * 3)];
-  const place = (g, tn, tt, y) => {
-    g.rotateY(yaw);
-    g.translate(x, y, z);
-    parts.push(g);
-    tones.push(tn);
-    bases.push(tt);
-  };
-  // The walls: a box without its buried bottom face.
-  place(dropBottom(new THREE.BoxGeometry(bw, wh, bd)), tone, wallTint, base + wh / 2);
-  // The face toward the area is local -z (yaw turns +z outward). A door at
-  // one end of it, then 1-3 windows spread along the rest, all up in the
-  // part of the wall that shows over the crest.
-  const front = -bd / 2 - 0.06;
-  const doorAt = (hash01(k, 12, salt + 13) < 0.5 ? -1 : 1) * (bw / 2 - 1.1);
-  const door = new THREE.PlaneGeometry(0.9, 1.7);
-  door.rotateY(Math.PI);
-  door.translate(doorAt, wh / 2 - 0.3 - 0.85, front);
-  place(door, HOUSE_DOOR, WHITE_TINT, base + wh / 2);
-  // The windows share out the stretch of wall from the far corner to the door.
-  const sd = Math.sign(doorAt);
-  const from = -sd * (bw / 2 - 0.6);
-  const to = doorAt - sd * 0.9;
-  const nWin = Math.max(1, Math.min(1 + Math.floor(hash01(k, 13, salt + 14) * 2.999), Math.floor(Math.abs(to - from) / 1.1)));
-  for (let i = 0; i < nWin; i++) {
-    const w = new THREE.PlaneGeometry(0.7, 0.8);
-    w.rotateY(Math.PI);
-    w.translate(from + (to - from) * (i + 0.5) / nWin, wh / 2 - 0.7, front);
-    place(w, HOUSE_WINDOW, WHITE_TINT, base + wh / 2);
-    if (lit && (i === 0 || hash01(k, 20 + i, salt + 21) >= 0.2)) {
-      const l = new THREE.PlaneGeometry(0.62, 0.72);
-      l.rotateY(Math.PI);
-      l.translate(from + (to - from) * (i + 0.5) / nWin, wh / 2 - 0.7, front - 0.04);
-      l.rotateY(yaw);
-      l.translate(x, base + wh / 2, z);
-      lit.push(l);
-    }
-  }
-  // The roof, with a little eave over the front and back walls.
-  const rt = ROOF_TERRACOTTA[Math.floor(hash01(k, 10, salt + 11) * ROOF_TERRACOTTA.length)];
-  place(roofPrism(bw + 0.2, bd + 0.4, rise), rt, WHITE_TINT, base + wh);
-  // A short chimney on some, its top under the ridge + 0.4 m.
-  if (hash01(k, 5, salt + 6) > 0.5) {
-    const cx2 = (hash01(k, 8, salt + 9) - 0.5) * bw * 0.6;
-    const ch = 0.6 * rise + 0.4;
-    const c = new THREE.BoxGeometry(0.55, ch, 0.55);
-    c.translate(cx2, 0, bd * 0.15);
-    place(c, tone, wallTint, base + wh + 0.4 * rise + ch / 2);
-  }
-}
-
-// =============================================================================
-// THE GROUND'S EDGE (polish "edges"). Turning round at a spawn used to show the
-// lawn stopping at a hard line, a flat pale strip (the band's sunk FLAT
-// stretch, in the band's muted colour), then hills. Two band options fix it:
-// `nearColor` paints that strip the lawn's own colour, and `edge` sets a low
-// ring of dressing straddling the ground plane's edge — clipped hedges, scrub,
-// reeds, a dry-stone wall, dark pine scrub — with a sparse row of trees well
-// outside it. Every variation is hash01 so two co-walkers see the same hedge.
-//
-// The dressing is its OWN mesh, 'horizonEdge', a child of the band (round 2:
-// merged into the band it put 4,800-6,300 triangles into a shadow caster and
-// pushed four areas over their triangle ceilings, which stay where the iPhone
-// measurement put them). One more draw call per green area, no shadow pass
-// (userData.noCast), vertex-coloured and flat-shaded like the band, and dusk
-// tints it with the band (userData.duskTint, render/dusk.js). Its pieces are
-// hand-built low-poly solids (a mound is 10 triangles, a reed blade 1, a wall
-// block 14, a tree 18-26). A style may limit its ring to arcs of the
-// perimeter (`arcs`); none does now (the River's and the Moor's ran only along
-// the arc behind the spawn until polish-places freed room for the whole ring).
-//
-// The heights are set by the camera, not by taste: the main camera can stand
-// up to 11m behind the cat at 6.5m up, and every area's bounds come within 5m
-// of the ground's edge, so anything near the edge stays under 1.6m (the camera
-// looks over it, never into it) and the trees stand at least 12m past the edge.
-// Every piece stands on the band's own surface under it, sunk EDGE_SINK into
-// it (the lowest point under its footprint), so nothing floats on a slope.
-// =============================================================================
-const freezeDeep = (o) => {
-  for (const v of Object.values(o)) if (v && typeof v === 'object') freezeDeep(v);
-  return Object.freeze(o);
-};
-// Per style: the palette and the sizes its pieces are drawn from. `max` is the
-// tallest any near piece may reach; `crowns` colour the far tree row, `tree`
-// is its shape ('oak', 'round' or 'pine'). `arcs` [[u0, u1], ...] limits the
-// near ring to those arcs of the perimeter (squarePoint's u: 0-0.25 the +x
-// side running toward +z, 0.25-0.5 the +z side running toward -x, ...);
-// omitted, it runs all the way round. `trees: false` leaves the far row out;
-// `treeSkip` is the share of the row's spots left empty (TREE_SKIP when
-// omitted), and a round tree's `treeShape` { trunk: [min, range], r: [min,
-// range], ry, lean } sets its trunk height, crown radius, crown height (as a
-// share of the radius) and how far the crown is blown downwind (+x, the
-// moor's westerly), omitted: the Woods' bushy low round tree.
-// `jitter` is how far a piece wanders in and out of the line (EDGE_JITTER
-// when omitted): a wall is laid straighter than a hedge grows.
-export const EDGE_STYLES = freezeDeep({
-  hedge: {
-    step: 2.2, greens: [0x3f7a3a, 0x4d8a42], len: 2.4, depth: 1.0, hMin: 1.0, hMax: 1.3, lift: 0.12,
-    gate: 0x8a6a48, gateH: 1.1, crowns: [0x4f7f3e, 0x5a8a46, 0x48743a], trunk: 0x5e4632, tree: 'oak', max: 1.6,
-  },
-  // polish-hedgesky: the scrub's two greens are blended along the run (no
-  // more pale yellow-olive third), and it is laid straighter.
-  scrub: {
-    step: 2.9, greens: [0x4d7b3d, 0x5a8a45], rMin: 0.7, rMax: 1.1, hMin: 0.6, hMax: 0.9, jitter: 0.25,
-    crowns: [0x4a7a3c, 0x557f40, 0x5f8a46], trunk: 0x5e4632, tree: 'round', max: 1.4,
-  },
-  reeds: {
-    step: 2.9, greens: [0x8a9a5a, 0x9aa868, 0x7f9a56, 0xa7a86a], blades: 12, wMin: 0.16, wMax: 0.3, hMin: 0.7, hMax: 1.25,
-    // The far row: low round marsh trees (alder, willow), half the spots
-    // empty, under 3.6m.
-    crowns: [0x6f8a4e, 0x7a9256, 0x66804a], trunk: 0x5a4a38, tree: 'round', max: 1.3, treeSkip: 0.5,
-    treeShape: { trunk: [0.8, 0.3], r: [1.3, 0.6], ry: 0.72, lean: 0 },
-  },
-  wall: {
-    step: 2.2, greys: [0x7f7b73, 0x938f86, 0x726f69], cap: 0xaba79c, hMin: 0.7, hMax: 0.9, jitter: 0.08,
-    gorse: 0x5a6630, bloom: 0xd8b84a, rMin: 0.6, rMax: 0.85, gorseH: 0.6,
-    // The far row: lone wind-bent hawthorns, two spots in three empty, each a
-    // leaning trunk under a squat crown blown east, under 3.5m.
-    crowns: [0x5a6a3a, 0x64703e, 0x545f36], trunk: 0x4a3c30, tree: 'round', max: 1.2, treeSkip: 0.65,
-    treeShape: { trunk: [1.2, 0.4], r: [1.0, 0.4], ry: 0.7, lean: 0.6 },
-  },
-  pinescrub: {
-    step: 2.9, greens: [0x2f4a34, 0x3a5a3c], rMin: 0.6, rMax: 1.0, hMin: 0.6, hMax: 0.95, jitter: 0.25,
-    sapling: { r: 0.6, h: 1.5, sides: 5 }, crowns: [0x2a4430, 0x34503a, 0x2f4a36], trunk: 0x4a3a2c,
-    tree: 'pine', max: 1.6,
-  },
-  // The Seaside's backing dunes (polish-places): marram tufts (single-triangle
-  // blades fanned from one root, pale sea-green and straw), every third spot
-  // a pair of weathered grey sand-fence posts with a sagging rope between,
-  // and the area's own `props` (beach huts, a lifeguard chair) past the edge.
-  dune: {
-    step: 3.2, greens: [0x8fa47c, 0x9db287, 0xaab68a, 0xc2b680, 0xb7a873], blades: 7, tufts: 3,
-    wMin: 0.1, wMax: 0.18, hMin: 0.45, hMax: 0.95,
-    post: [0x8c877e, 0x9d978c, 0x7d796f], postH: 1.0, rope: 0xb09a78,
-    huts: [[0xf2a7b5, 0xd9707f], [0x9fdcc0, 0x5fae8c], [0x9cc8ec, 0x5c8fc2], [0xf3dc7a, 0xd8a842], [0xc4b0e6, 0x8f78c0]],
-    trim: 0xf6f2ea, chair: 0xf2efe8, chairRed: 0xd8463c,
-    max: 1.1, trees: false,
-  },
-});
-// An edge style by name; an unknown one is a typo in an area file, and a
-// silent fallback would ship an undressed band, so it throws.
-function edgeStyle(style) {
-  const S = EDGE_STYLES[style];
-  if (!S) throw new Error(`horizonBand edge: unknown style '${style}' (one of ${Object.keys(EDGE_STYLES).join(', ')})`);
-  return S;
-}
-
-// The near ring: just outside the ground's edge, a piece every style `step`
-// (EDGE_STEP when a style has none) along it, jittered in and out. A piece is
-// skipped this close to water (its centre).
-const EDGE_OUT = 0.6;
-const EDGE_STEP = 2.2;
-const EDGE_JITTER = 0.4;
-const EDGE_DRY = 1.5;
-// What no vertex of a piece may come closer to water than.
-const EDGE_VERTEX_DRY = 1.0;
-// How far a piece's base is sunk below the lowest band surface under it.
-const EDGE_SINK = 0.08;
-// The far tree row: 12-18m past the edge, one every ~9m, 40% left out.
-const TREE_FROM = 12;
-const TREE_TO = 18;
-const TREE_STEP = 9;
-const TREE_SKIP = 0.4;
-const EDGE_SALT = 200;
-
-// The perimeter side squarePoint(u) is on, as the yaw that runs a piece's
-// local x along it: the east and west sides run along z.
-function sideYaw(u) {
-  const s = Math.floor(u * 4) % 4;
-  return s === 0 || s === 2 ? Math.PI / 2 : 0;
-}
-
-// Is perimeter parameter u on one of `arcs` (none given: everywhere)?
-const onArcs = (arcs, u) => !arcs || arcs.some(([a, b]) => u >= a && u <= b);
-
-/**
- * edgeSpots(edge, salt, avoid) — where horizonBand's `edge` puts its pieces,
- * as [{ x, z, yaw, kind, u }]: 'piece' (or the style's variant, 'gorse' for
- * the wall, 'sapling' for the pine scrub and 'post' for the dunes), 'corner',
- * 'gate' (hedges only, one per gap, with the gap's `r`), the edge's own
- * `props` ({ x, z, yaw, kind: 'hut' | 'chair' }, `u` null) and 'tree' (the
- * far row). `u` is the spot's
- * perimeter parameter (see EDGE_STYLES' `arcs`). Pure, so a test can check
- * placement without a mesh. A spot within EDGE_DRY of water in `avoid`, inside
- * a gap disc or off the style's arcs is left out (a gate is the gap's own).
- */
-export function edgeSpots({ half, style, gaps = [], props = [], rect = null }, salt = 0, avoid = []) {
-  const S = edgeStyle(style);
-  const st = salt + EDGE_SALT;
-  const spots = [];
-  const inGap = (x, z) => gaps.some((g) => Math.hypot(x - g.x, z - g.z) < g.r);
-  const dry = (x, z) => waterClearance(avoid, x, z) >= EDGE_DRY;
-  if (rect) return edgeSpotsRect({ half, style, rect }, S, st, dry);
-  const s0 = half + EDGE_OUT;
-  const perSide = Math.max(1, Math.round((2 * s0) / (S.step ?? EDGE_STEP)));
-  const n = 4 * perSide;
-  const jitter = S.jitter ?? EDGE_JITTER;
-  for (let k = 0; k < n; k++) {
-    const u = k / n;
-    if (!onArcs(S.arcs, u)) continue;
-    const [px, pz] = squarePoint(u);
-    const s = s0 + (hash01(k, 1, st) * 2 - 1) * jitter;
-    const x = px * s;
-    const z = pz * s;
-    if (!dry(x, z) || inGap(x, z)) continue;
-    const yaw = sideYaw(u) + (hash01(k, 2, st) - 0.5) * 0.1;
-    let kind = 'piece';
-    if (k % perSide === 0) kind = 'corner';
-    else if (style === 'wall' && k % 3 === 0) kind = 'gorse';
-    else if (style === 'pinescrub' && k % 4 === 0) kind = 'sapling';
-    else if (style === 'dune' && k % 3 === 0) kind = 'post';
-    spots.push({ x, z, yaw, kind, u });
-  }
-  // An area's own props (the Seaside's huts and lifeguard chair), where it
-  // put them, with the yaw it gave; dropped like any piece when wet.
-  for (const p of props) {
-    if (!dry(p.x, p.z)) continue;
-    spots.push({ x: p.x, z: p.z, yaw: p.yaw ?? 0, kind: p.kind, u: null });
-  }
-  if (style === 'hedge') {
-    for (const g of gaps) {
-      if (!dry(g.x, g.z)) continue;
-      spots.push({ x: g.x, z: g.z, yaw: Math.abs(g.x) >= Math.abs(g.z) ? Math.PI / 2 : 0, kind: 'gate', r: g.r, u: null });
-    }
-  }
-  if (S.trees === false) return spots;
-  const tMid = half + (TREE_FROM + TREE_TO) / 2;
-  const m = 4 * Math.max(1, Math.round((2 * tMid) / TREE_STEP));
-  for (let k = 0; k < m; k++) {
-    if (hash01(k, 3, st) < (S.treeSkip ?? TREE_SKIP)) continue;
-    const u = (k + 0.2 + 0.6 * hash01(k, 4, st)) / m;
-    if (Array.isArray(S.trees) && !onArcs(S.trees, u)) continue;
-    const [px, pz] = squarePoint(u);
-    const s = half + TREE_FROM + (TREE_TO - TREE_FROM) * hash01(k, 5, st);
-    const x = px * s;
-    const z = pz * s;
-    if (!dry(x, z) || inGap(x, z)) continue;
-    spots.push({ x, z, yaw: hash01(k, 6, st) * Math.PI * 2, kind: 'tree', u });
-  }
-  return spots;
-}
-
-// Bigger areas: edgeSpots round a rectangle (`rect`, see rectAt). Each side
-// gets its own count, so the pieces keep the style's spacing on a long side.
-// Each spot carries (ox, oz), the way out of the ground, since "whichever axis
-// it is furthest along" no longer says. No gaps, gates, props or arcs so far
-// (the River, the Pines and the Moor have none); a style with `arcs` throws
-// rather than draw the wrong thing. The wall keeps its gorse, as the square's.
-const SIDE_OUT = [[1, 0], [0, 1], [-1, 0], [0, -1]];
-function edgeSpotsRect({ half, style, rect }, S, st, dry) {
-  if (S.arcs || Array.isArray(S.trees)) throw new Error('horizonBand edge: a rect edge does not support arcs yet');
-  const spots = [];
-  const sideLen = (i, s) => 2 * (s + (i % 2 === 0 ? rect.ez : rect.ex));
-  const ring = (s, step) => [0, 1, 2, 3].map((i) => Math.max(1, Math.round(sideLen(i, s) / step)));
-  const s0 = half + EDGE_OUT;
-  const jitter = S.jitter ?? EDGE_JITTER;
-  let k = 0;
-  ring(s0, S.step ?? EDGE_STEP).forEach((count, side) => {
-    for (let j = 0; j < count; j++, k++) {
-      const u = (side + j / count) / 4;
-      const [px, pz] = squarePoint(u);
-      const [x, z] = rectAt(rect, px, pz, s0 + (hash01(k, 1, st) * 2 - 1) * jitter);
-      if (!dry(x, z)) continue;
-      const yaw = sideYaw(u) + (hash01(k, 2, st) - 0.5) * 0.1;
-      const [ox, oz] = SIDE_OUT[side];
-      // as the square edge: a corner first, then the wall's gorse every
-      // third piece (k counts all the way round, as the square's does)
-      let kind = 'piece';
-      if (j === 0) kind = 'corner';
-      else if (style === 'wall' && k % 3 === 0) kind = 'gorse';
-      spots.push({ x, z, yaw, kind, u, ox, oz });
-    }
-  });
-  if (S.trees === false) return spots;
-  const tMid = half + (TREE_FROM + TREE_TO) / 2;
-  k = 0;
-  ring(tMid, TREE_STEP).forEach((count, side) => {
-    for (let j = 0; j < count; j++, k++) {
-      if (hash01(k, 3, st) < (S.treeSkip ?? TREE_SKIP)) continue;
-      const u = (side + (j + 0.2 + 0.6 * hash01(k, 4, st)) / count) / 4;
-      const [px, pz] = squarePoint(u);
-      const [x, z] = rectAt(rect, px, pz, half + TREE_FROM + (TREE_TO - TREE_FROM) * hash01(k, 5, st));
-      if (!dry(x, z)) continue;
-      const [ox, oz] = SIDE_OUT[side];
-      spots.push({ x, z, yaw: hash01(k, 6, st) * Math.PI * 2, kind: 'tree', u, ox, oz });
-    }
-  });
-  return spots;
-}
-
-// A geometry's vertex colours from fn(vertexIndex, x, y, z) -> THREE.Color.
-function paintGeo(g, fn) {
-  const p = g.attributes.position;
-  const c = new Float32Array(p.count * 3);
-  for (let v = 0; v < p.count; v++) {
-    const col = fn(v, p.getX(v), p.getY(v), p.getZ(v));
-    c[v * 3] = col.r;
-    c[v * 3 + 1] = col.g;
-    c[v * 3 + 2] = col.b;
-  }
-  g.setAttribute('color', new THREE.BufferAttribute(c, 3));
-  return g;
-}
-
-// A hex nudged in lightness by f (1 = as is), as a linear THREE.Color.
-function shade(hex, f) {
-  return new THREE.Color(hex).multiplyScalar(f);
-}
-
-// The edge mesh merges non-indexed position + colour only (normals are
-// computed once on the merged geometry; flat shading needs no uv).
-function edgePart(g) {
-  let out = g;
-  if (g.index) {
-    out = g.toNonIndexed();
-    g.dispose();
-  }
-  out.deleteAttribute('normal');
-  out.deleteAttribute('uv');
-  out.clearGroups();
-  return out;
-}
-
-// A list of triangles [[a, b, c], ...] (points [x, y, z]) as a non-indexed
-// geometry, coloured per face by faceColor(faceIndex). Each face is wound to
-// face away from `centre`, so a hand-built convex clump never shows a back
-// face whichever order its corners were listed in.
-function facetGeo(tris, faceColor, centre) {
-  const pos = new Float32Array(tris.length * 9);
-  const col = new Float32Array(tris.length * 9);
-  tris.forEach(([a, b, c], f) => {
-    const ux = b[0] - a[0]; const uy = b[1] - a[1]; const uz = b[2] - a[2];
-    const vx = c[0] - a[0]; const vy = c[1] - a[1]; const vz = c[2] - a[2];
-    const nx = uy * vz - uz * vy;
-    const ny = uz * vx - ux * vz;
-    const nz = ux * vy - uy * vx;
-    const ox = (a[0] + b[0] + c[0]) / 3 - centre[0];
-    const oy = (a[1] + b[1] + c[1]) / 3 - centre[1];
-    const oz = (a[2] + b[2] + c[2]) / 3 - centre[2];
-    const [p, q, r] = nx * ox + ny * oy + nz * oz < 0 ? [a, c, b] : [a, b, c];
-    pos.set([...p, ...q, ...r], f * 9);
-    const k = faceColor(f);
-    for (let i = 0; i < 3; i++) col.set([k.r, k.g, k.b], f * 9 + i * 3);
-  });
-  const g = new THREE.BufferGeometry();
-  g.setAttribute('position', new THREE.BufferAttribute(pos, 3));
-  g.setAttribute('color', new THREE.BufferAttribute(col, 3));
-  return g;
-}
-
-// A ring of n points at height y, radius r, starting at angle a0, each radius
-// nudged by `wob` (a hash per point, so the outline is not a regular polygon).
-function ringPts(n, r, y, a0, /** @type {any} */ wob = () => 1) {
-  return Array.from({ length: n }, (_, i) => {
-    const a = a0 + (i / n) * Math.PI * 2;
-    const rr = r * wob(i);
-    return [Math.cos(a) * rr, y, Math.sin(a) * rr];
-  });
-}
-
-// A low mound (scrub, gorse): a hexagon at the ground narrowing to a lifted
-// triangle on top — 9 side faces and a top, 10 triangles (an icosahedron
-// dome was 15). Its base is at local y 0, which place() sinks into the band.
-// h(i) is the piece's own hash.
-function mound(r, ht, faceColor, h) {
-  const base = ringPts(6, r, 0, h(0) * Math.PI, (i) => 0.85 + 0.3 * h(1 + i));
-  // polish-shrubs: the top ring narrower (0.6r -> 0.5r) and lower, under a
-  // lifted crown point (below), so the outline is a dome, not a cut prism
-  const top = ringPts(3, 0.5 * r, 0, h(0) * Math.PI + 0.3, () => 1)
-    .map((p, j) => [p[0] + (h(7) - 0.5) * 0.2 * r, ht * (0.66 + 0.16 * h(8 + j)), p[2] + (h(11) - 0.5) * 0.2 * r]);
-  const tris = [];
-  for (let j = 0; j < 3; j++) {
-    const b0 = base[2 * j];
-    const b1 = base[2 * j + 1];
-    const b2 = base[(2 * j + 2) % 6];
-    tris.push([b0, b1, top[j]], [b1, b2, top[(j + 1) % 3]], [b1, top[(j + 1) % 3], top[j]]);
-  }
-  // polish-shrubs: the flat top triangle becomes three round a crown point
-  // at the mound's full height, so its top domes instead of reading as a cut
-  // prism (+2 triangles a mound).
-  const cy = ht * (0.97 + 0.06 * h(12));
-  const c = [(top[0][0] + top[1][0] + top[2][0]) / 3, cy, (top[0][2] + top[1][2] + top[2][2]) / 3];
-  tris.push([top[0], top[1], c], [top[1], top[2], c], [top[2], top[0], c]);
-  return facetGeo(tris, faceColor, [0, ht * 0.3, 0]);
-}
-
-// An open cone (a sapling, a pine's tier): n side faces, its
-// apex leaning by (lx, lz). Base ring at local y `y0`.
-function cone(r, ht, n, faceColor, /** @type {{ y0?: number, lx?: number, lz?: number, a0?: number }} */ { y0 = 0, lx = 0, lz = 0, a0 = 0 } = {}) {
-  const base = ringPts(n, r, y0, a0);
-  const apex = [lx, y0 + ht, lz];
-  const tris = base.map((p, i) => [p, base[(i + 1) % n], apex]);
-  return facetGeo(tris, faceColor, [0, y0 + ht * 0.25, 0]);
-}
-
-// A closed tree crown centred on local (0, cy, 0): a pentagon bottom point,
-// two staggered pentagon rings and a top point — 20 triangles (the round-1
-// crown was two icosahedra, 35).
-function crown(r, ry, cy, faceColor, h) {
-  const lo = ringPts(5, 0.85 * r, cy - 0.3 * ry, h(0) * 2, (i) => 0.9 + 0.2 * h(1 + i));
-  const hi = ringPts(5, 0.9 * r, cy + 0.25 * ry, h(0) * 2 + Math.PI / 5, (i) => 0.9 + 0.2 * h(6 + i));
-  const bottom = [0, cy - 0.85 * ry, 0];
-  const topP = [(h(11) - 0.5) * 0.3 * r, cy + ry, (h(12) - 0.5) * 0.3 * r];
-  const tris = [];
-  for (let i = 0; i < 5; i++) {
-    const i1 = (i + 1) % 5;
-    tris.push([lo[i], lo[i1], bottom], [lo[i], lo[i1], hi[i]], [lo[i1], hi[i1], hi[i]], [hi[i], hi[i1], topP]);
-  }
-  return facetGeo(tris, faceColor, [0, cy, 0]);
-}
-
-// A trunk: an open three-sided prism from below the ground to `top`.
-function trunk(r, top, col) {
-  const lo = ringPts(3, r, -0.3, 0.4);
-  const hi = ringPts(3, r * 0.7, top, 0.4);
-  const tris = [];
-  for (let i = 0; i < 3; i++) {
-    const i1 = (i + 1) % 3;
-    tris.push([lo[i], lo[i1], hi[i]], [lo[i1], hi[i1], hi[i]]);
-  }
-  return facetGeo(tris, () => col, [0, top / 2, 0]);
-}
-
-// One dry-stone block along local x, length L, depth d0 at the foot battered
-// to d1 at the top: each end its own height (hMid +- 0.1) and each top
-// corner nudged +- 0.04 more (hashes), so a run of blocks has a ragged,
-// stepped top; a course line across each face
-// (at a hashed height, sloping a little) splits it into two courses in two
-// greys, with paler capstones on top. 14 triangles: two courses a side, the
-// top, the two ends (no bottom).
-function wallBlock(L, d0, d1, hMid, greyLo, greyHi, cap, h) {
-  const corner = (e, q) => {
-    const i = (e > 0 ? 2 : 0) + (q > 0 ? 1 : 0);
-    const b = [e * L / 2, 0, q * d0 / 2];
-    const t = [e * L / 2, hMid + (h(e > 0 ? 18 : 19) - 0.5) * 0.2 + (h(i) - 0.5) * 0.08, q * d1 / 2 + (h(4 + i) - 0.5) * 0.06];
-    const s = 0.4 + 0.2 * h(e > 0 ? 8 : 9);
-    const m = [b[0] + (t[0] - b[0]) * s, b[1] + (t[1] - b[1]) * s, b[2] + (t[2] - b[2]) * s];
-    return { b, t, m };
-  };
-  const c = { '-1-1': corner(-1, -1), '-11': corner(-1, 1), '1-1': corner(1, -1), '11': corner(1, 1) };
-  const C = (e, q) => c[`${e}${q}`];
-  const tris = [];
-  const tone = [];
-  const quad = (a, b, cc, d, t) => {
-    tris.push([a, b, cc], [a, cc, d]);
-    tone.push(t, t);
-  };
-  for (const q of [-1, 1]) {
-    quad(C(-1, q).b, C(1, q).b, C(1, q).m, C(-1, q).m, 0);
-    quad(C(-1, q).m, C(1, q).m, C(1, q).t, C(-1, q).t, 1);
-  }
-  quad(C(-1, -1).t, C(1, -1).t, C(1, 1).t, C(-1, 1).t, 2);
-  for (const e of [-1, 1]) quad(C(e, -1).b, C(e, 1).b, C(e, 1).t, C(e, -1).t, 0);
-  const greys = [greyLo, greyHi, cap];
-  return facetGeo(tris, (f) => shade(greys[tone[f]], 0.9 + 0.16 * h(12 + (f % 6))), [0, hMid / 2, 0]);
-}
-
-// A square beam of width w from point a to point b (local [x, y, z]), its
-// four sides and a cap at b (the foot end is sunk or out of sight): 10
-// triangles in one colour, wound out from its own middle.
-function beam(a, b, w, col, /** @type {{ capA?: boolean }} */ { capA = false } = {}) {
-  const d = new THREE.Vector3(b[0] - a[0], b[1] - a[1], b[2] - a[2]).normalize();
-  const up = Math.abs(d.y) < 0.9 ? new THREE.Vector3(0, 1, 0) : new THREE.Vector3(1, 0, 0);
-  const u = new THREE.Vector3().crossVectors(d, up).normalize().multiplyScalar(w / 2);
-  const v = new THREE.Vector3().crossVectors(d, u).normalize().multiplyScalar(w / 2);
-  const ring = (p) => [[1, 1], [-1, 1], [-1, -1], [1, -1]]
-    .map(([i, j]) => [p[0] + u.x * i + v.x * j, p[1] + u.y * i + v.y * j, p[2] + u.z * i + v.z * j]);
-  const A = ring(a);
-  const B = ring(b);
-  const tris = [];
-  for (let i = 0; i < 4; i++) {
-    const i1 = (i + 1) % 4;
-    tris.push([A[i], A[i1], B[i1]], [A[i], B[i1], B[i]]);
-  }
-  tris.push([B[0], B[1], B[2]], [B[0], B[2], B[3]]);
-  if (capA) tris.push([A[0], A[1], A[2]], [A[0], A[2], A[3]]);
-  return facetGeo(tris, () => col, [(a[0] + b[0]) / 2, (a[1] + b[1]) / 2, (a[2] + b[2]) / 2]);
-}
-
-// A closed box (12 triangles) centred on c with sizes s, coloured per face by
-// faceColor(f).
-function slab(c, s, faceColor) {
-  const P = (i, j, k) => [c[0] + i * s[0] / 2, c[1] + j * s[1] / 2, c[2] + k * s[2] / 2];
-  const tris = [];
-  const quad = (a, b2, c2, d) => tris.push([a, b2, c2], [a, c2, d]);
-  for (const e of [-1, 1]) {
-    quad(P(e, -1, -1), P(e, 1, -1), P(e, 1, 1), P(e, -1, 1));
-    quad(P(-1, e, -1), P(1, e, -1), P(1, e, 1), P(-1, e, 1));
-    quad(P(-1, -1, e), P(1, -1, e), P(1, 1, e), P(-1, 1, e));
-  }
-  return facetGeo(tris, faceColor, c);
-}
-
-// A beach hut (the Seaside's dune edge), front door facing local +z: walls
-// in vertical stripes of its pastel and white, a pastel door, white gables
-// and a pitched roof in the deeper pastel, a timber step at the door.
-// 2.2m wide, 1.9m deep, 2.6m to the ridge. ~58 triangles, as two parts.
-function beachHut([pastel, deep], trim, h) {
-  const W = 2.2;
-  const D = 1.9;
-  const Hw = 1.85;
-  const ridge = 2.58;
-  const o = 0.14;
-  const tris = [];
-  const cols = [];
-  const quad = (a, b2, c2, d, col) => {
-    tris.push([a, b2, c2], [a, c2, d]);
-    cols.push(col, col);
-  };
-  const tone = (col, j) => shade(col, 0.94 + 0.1 * h(50 + j));
-  // Stripes across a wall from p0 to p1 (bottom corners), n strips.
-  const stripes = (p0, p1, n, j) => {
-    for (let i = 0; i < n; i++) {
-      const a = i / n;
-      const b2 = (i + 1) / n;
-      const lerp = (t) => [p0[0] + (p1[0] - p0[0]) * t, 0, p0[2] + (p1[2] - p0[2]) * t];
-      const l = lerp(a);
-      const r = lerp(b2);
-      quad(l, r, [r[0], Hw, r[2]], [l[0], Hw, l[2]], tone(i % 2 ? trim : pastel, j));
-    }
-  };
-  stripes([-W / 2, 0, D / 2], [W / 2, 0, D / 2], 5, 0);
-  stripes([W / 2, 0, D / 2], [W / 2, 0, -D / 2], 4, 1);
-  stripes([W / 2, 0, -D / 2], [-W / 2, 0, -D / 2], 4, 2);
-  stripes([-W / 2, 0, -D / 2], [-W / 2, 0, D / 2], 4, 3);
-  // The door, just proud of the front stripes.
-  const dz = D / 2 + 0.015;
-  quad([-0.34, 0.05, dz], [0.34, 0.05, dz], [0.34, 1.5, dz], [-0.34, 1.5, dz], tone(deep, 4));
-  for (const e of [-1, 1]) {
-    tris.push([[-W / 2, Hw, e * D / 2], [W / 2, Hw, e * D / 2], [0, ridge, e * D / 2]]);
-    cols.push(tone(trim, 5));
-  }
-  for (const s of [-1, 1]) {
-    quad([s * (W / 2 + o), Hw - 0.1, -(D / 2 + o)], [s * (W / 2 + o), Hw - 0.1, D / 2 + o],
-      [0, ridge + 0.04, D / 2 + o], [0, ridge + 0.04, -(D / 2 + o)], tone(deep, 6 + (s > 0 ? 1 : 0)));
-  }
-  const hut = facetGeo(tris, (f) => cols[f], [0, Hw * 0.55, 0]);
-  const wood = shade(0x9a7a55, 0.92 + 0.12 * h(58));
-  const step = slab([0, 0.06, D / 2 + 0.24], [1.0, 0.16, 0.44], () => wood);
-  return [hut, step];
-}
-
-// A lifeguard chair (the Seaside's dune edge), facing local +z: four white
-// splayed legs with two ladder rungs at the front, a white platform, a red
-// seat back and a red sun canopy on two posts. 2.5m tall. ~112 triangles.
-function lifeguardChair(white, red, h) {
-  const w = (j) => shade(white, 0.94 + 0.08 * h(60 + j));
-  const r = (j) => shade(red, 0.92 + 0.1 * h(66 + j));
-  const parts = [];
-  const legAt = (sx, sz, y) => {
-    const t = (y + 0.2) / 1.75;
-    return [sx * (0.78 - 0.26 * t), y, sz * (0.68 - 0.22 * t)];
-  };
-  for (const sx of [-1, 1]) {
-    for (const sz of [-1, 1]) parts.push(beam(legAt(sx, sz, -0.2), legAt(sx, sz, 1.55), 0.1, w(sx + sz + 2)));
-  }
-  for (const y of [0.5, 1.02]) parts.push(beam(legAt(-1, 1, y), legAt(1, 1, y), 0.07, w(5), { capA: true }));
-  parts.push(slab([0, 1.6, 0], [1.2, 0.09, 1.08], () => w(0)));
-  parts.push(slab([0, 1.98, -0.46], [1.04, 0.68, 0.07], () => r(0)));
-  for (const sx of [-1, 1]) parts.push(beam([sx * 0.5, 1.6, -0.52], [sx * 0.5, 2.42, -0.52], 0.06, w(1)));
-  // The canopy tips down toward the front a little, its top red, its
-  // underside and rim white.
-  const can = slab([0, 2.46, -0.2], [1.3, 0.06, 1.15], (f) => (f === 8 || f === 9 ? r(1) : w(2)));
-  can.rotateX(0.1);
-  parts.push(can);
-  return parts;
-}
-
-// A box standing on the ground never shows its underside: leave its bottom
-// face out (BoxGeometry's groups run +x, -x, +y, -y, +z, -z).
-function dropBottom(g) {
-  const bottom = g.groups[3];
-  const idx = Array.from(g.index.array).filter((_, i) => i < bottom.start || i >= bottom.start + bottom.count);
-  g.setIndex(idx);
-  g.clearGroups();
-  return g;
-}
-
-// Builds the edge's pieces (see edgeSpots) into `out`, a list of non-indexed
-// geometries in world space, each already vertex-coloured. `groundAt(x, z)`
-// is the band's own surface height there: every piece is seated on the
-// lowest of it under its footprint, sunk EDGE_SINK.
-// polish-shrubs: how far the hedge's and the mounds' normals are rounded, and
-// the foot's share of the top's light (vertex colour, darker toward the
-// ground). The walls, trees, reeds and saplings stay flat-faceted.
-const HEDGE_SOFT = 0.6;
-const HEDGE_CROWN = 0.72; // the top's share of the foot's depth
-const MOUND_SOFT = 0.75;
-const EDGE_FOOT = 0.68;
-// polish-hedgesky: the hedge and scrub runs read as one mass, not a picket
-// row of humps. Their height and green follow a slow noise along the
-// perimeter (edgeNoise, a knot every HEDGE_KNOT pieces) rather than a roll
-// per piece; scrub mounds are stretched MOUND_STRETCH along the edge so
-// neighbours overlap (the valley between two is shallow), and about one
-// piece in EDGE_LUMP_EVERY lifts one mound EDGE_LUMP_H taller and rounder,
-// a bush standing out of the scrub.
-const HEDGE_KNOT = 4;
-const HEDGE_SLOW = 0.75; // the slow noise's share of a piece's height
-const MOUND_STRETCH = 1.6;
-const EDGE_LUMP_EVERY = 5.5;
-const EDGE_LUMP_H = 1.3;
-// A wrap-around value noise in [0, 1] on perimeter parameter u in [0, 1):
-// `knots` knots round the ring, smoothstepped between.
-function edgeNoise(u, knots, seed) {
-  const f = (((u % 1) + 1) % 1) * knots;
-  const i = Math.floor(f);
-  const t = smoothstep(0, 1, f - i);
-  return hash01(i % knots, 5, seed) * (1 - t) + hash01((i + 1) % knots, 5, seed) * t;
-}
-function footLit(g, ht) {
-  const p = g.attributes.position, c = g.attributes.color;
-  for (let v = 0; v < p.count; v++) {
-    const k = EDGE_FOOT + (1.1 - EDGE_FOOT) * smoothstep(0, ht, p.getY(v));
-    c.setXYZ(v, c.getX(v) * k, c.getY(v) * k, c.getZ(v) * k);
-  }
-}
-function buildEdge(out, edge, salt, avoid, groundAt) {
-  const S = edgeStyle(edge.style);
-  const st = salt + EDGE_SALT;
-  const gaps = edge.gaps ?? [];
-  const spots = edgeSpots(edge, salt, avoid);
-  const isGreen = (c) => c.g > c.r * 1.2;
-  const seat = (x, z, r) => Math.min(groundAt(x, z), groundAt(x + r, z), groundAt(x - r, z),
-    groundAt(x, z + r), groundAt(x, z - r)) - EDGE_SINK;
-  // Places a local-frame geometry at a spot, seated on the band under it
-  // (`r` its footprint radius), and keeps it only if it is dry and, unless
-  // it is the gate, has no green vertex inside a gap.
-  //
-  // polish-shrubs: each piece now carries its own normals, flat (one per
-  // facet, exactly what flatShading drew) unless `soft` is given, when they
-  // are pulled toward the piece's own round (softenFoliageNormals about
-  // soft.c in the piece's frame): a hedge's clipped top and a scrub mound
-  // read as leafy masses instead of green prisms. The mesh then shades from
-  // these normals (see edgeMesh).
-  const place = (g0, x, z, yaw, r, { gate = false, soft = null } = /** @type {any} */ ({})) => {
-    const g = edgePart(g0);
-    g.computeVertexNormals(); // non-indexed: flat
-    if (soft) softenFoliageNormals(g, soft.s, soft.r, soft.c);
-    g.rotateY(yaw);
-    g.translate(x, seat(x, z, r), z);
-    const p = g.attributes.position;
-    const c = g.attributes.color;
-    for (let v = 0; v < p.count; v++) {
-      const vx = p.getX(v);
-      const vz = p.getZ(v);
-      if (avoid.length && waterClearance(avoid, vx, vz) < EDGE_VERTEX_DRY) return g.dispose();
-      if (!gate && gaps.length && isGreen({ r: c.getX(v), g: c.getY(v) })
-        && gaps.some((gp) => Math.hypot(vx - gp.x, vz - gp.z) < gp.r)) return g.dispose();
-    }
-    out.push(g);
-  };
-  const pick = (list, hv) => list[Math.min(list.length - 1, Math.floor(hv * list.length))];
-  let hutCount = 0;
-  // polish-hedgesky: the slow noises along the run (see edgeNoise).
-  const knots = Math.max(8, Math.round((8 * (edge.half + EDGE_OUT)) / ((S.step ?? EDGE_STEP) * HEDGE_KNOT)));
-  const slowH = (u) => edgeNoise(u ?? 0, knots, st + 31);
-  const slowC = (u) => edgeNoise(u ?? 0, Math.max(6, Math.round(knots * 0.6)), st + 37);
-
-  spots.forEach((sp, k) => {
-    const { x, z, yaw, kind } = sp;
-    const h = (i) => hash01(x, z, st + 10 + i);
-    // The tangent along the ground's edge and the outward normal, in world xz.
-    const tx = Math.cos(yaw);
-    const tz = -Math.sin(yaw);
-    const ox = sp.ox ?? (Math.abs(x) >= Math.abs(z) ? Math.sign(x) : 0);
-    const oz = sp.oz ?? (Math.abs(x) >= Math.abs(z) ? 0 : Math.sign(z));
-    const at = (t, nOut) => [x + tx * t + ox * nOut, z + tz * t + oz * nOut];
-
-    if (kind === 'tree') {
-      const crownCol = pick(S.crowns, h(0));
-      const faces = (salt2) => (f) => shade(crownCol, 0.86 + 0.24 * hash01(f, k, st + salt2));
-      const hh = (i) => h(30 + i);
-      if (S.tree === 'pine') {
-        // A conifer: a short trunk and two stacked open cones, top under 5.5m.
-        const r = 1.2 + 0.5 * h(3);
-        const tall = 4.2 + 1.2 * h(4);
-        const g = trunk(0.18, 1.4, shade(S.trunk, 0.9 + 0.2 * h(2)));
-        place(g, x, z, yaw, r);
-        place(cone(r, tall * 0.6, 6, faces(1), { y0: 0.8, a0: h(5) }), x, z, yaw, r);
-        place(cone(r * 0.7, tall * 0.5, 6, faces(2), { y0: 0.8 + tall * 0.42, a0: h(6) + 0.5 }), x, z, yaw, r);
-        return;
-      }
-      // A round tree: a trunk and one crown, top under 5m. The hedge's oaks
-      // stand taller on their trunks; the Woods' trees are bushier and low.
-      const oak = S.tree === 'oak';
-      const TS = S.treeShape;
-      if (TS) {
-        // A style's own round tree (the River's marsh trees, the Moor's
-        // hawthorns): its crown pushed `lean` downwind (+x in the world, so
-        // the whole row bends one way) and the trunk's top leaning after it.
-        const trunkH = TS.trunk[0] + TS.trunk[1] * h(1);
-        const r = TS.r[0] + TS.r[1] * h(3);
-        const ry = TS.ry * r;
-        const lx = TS.lean * Math.cos(yaw);
-        const lz = TS.lean * Math.sin(yaw);
-        const tg = trunk(0.2, trunkH + 0.3 * ry, shade(S.trunk, 0.9 + 0.2 * h(2)));
-        const tp = tg.attributes.position;
-        for (let v = 0; v < tp.count; v++) {
-          const f = Math.max(0, tp.getY(v)) / (trunkH + 0.3 * ry);
-          tp.setXYZ(v, tp.getX(v) + 0.6 * lx * f, tp.getY(v), tp.getZ(v) + 0.6 * lz * f);
-        }
-        place(tg, x, z, yaw, r);
-        place(crown(r, ry, trunkH + 0.85 * ry, faces(1), hh).translate(lx, 0, lz), x, z, yaw, r);
-        return;
-      }
-      const trunkH = oak ? 1.8 + 0.6 * h(1) : 1.0 + 0.4 * h(1);
-      const r = oak ? Math.min(1.6 + 0.5 * h(3), (5 - trunkH) / 1.5) : 1.6 + 0.8 * h(3);
-      const ry = Math.min(0.85 * r, (5 - trunkH) / 1.85);
-      place(trunk(oak ? 0.28 : 0.24, trunkH + 0.3 * ry, shade(S.trunk ?? 0x5e4632, 0.9 + 0.2 * h(2))), x, z, yaw, r);
-      place(crown(r, ry, trunkH + 0.85 * ry, faces(1), hh), x, z, yaw, r);
-      return;
-    }
-
-    if (kind === 'gate') {
-      // A five-bar field gate in two leaves across the gap, posts at the ends
-      // and in the middle, the whole of it gateH (1.1m) tall at most. Brown,
-      // so it reads as wood and not hedge.
-      const span = 2 * sp.r;
-      const wood = (i) => shade(S.gate, 0.88 + 0.22 * hash01(i, k, st + 3));
-      // Not seated like the rest (the gate stands on the flat stretch), but
-      // held to the same per-vertex water clearance.
-      const put = (g) => {
-        const gx = edgePart(g);
-        gx.computeVertexNormals(); // flat, like every piece (see place)
-        gx.rotateY(yaw);
-        gx.translate(x, -BAND_SINK, z);
-        const p = gx.attributes.position;
-        if (avoid.length) {
-          for (let v = 0; v < p.count; v++) {
-            if (waterClearance(avoid, p.getX(v), p.getZ(v)) < EDGE_VERTEX_DRY) return gx.dispose();
-          }
-        }
-        out.push(gx);
-      };
-      const post = (t, i) => {
-        const g = new THREE.BoxGeometry(0.16, S.gateH, 0.16);
-        g.translate(t, S.gateH / 2, 0);
-        paintGeo(g, () => wood(i));
-        put(g);
-      };
-      post(-span / 2 + 0.08, 0);
-      post(0, 1);
-      post(span / 2 - 0.08, 2);
-      const leaf = span / 2 - 0.16;
-      for (const side of [-1, 1]) {
-        const cxl = side * (span / 4);
-        for (let i = 0; i < 5; i++) {
-          const rail = new THREE.BoxGeometry(leaf, 0.07, 0.05);
-          rail.translate(cxl, 0.22 + i * 0.2, 0);
-          paintGeo(rail, () => wood(3 + i));
-          put(rail);
-        }
-        const rise = 0.8;
-        const brace = new THREE.BoxGeometry(Math.hypot(leaf, rise), 0.07, 0.05);
-        brace.rotateZ(side * Math.atan2(rise, leaf));
-        brace.translate(cxl, 0.62, 0.03);
-        paintGeo(brace, () => wood(9));
-        put(brace);
-      }
-      return;
-    }
-
-    if (kind === 'hut' || kind === 'chair') {
-      // The area's own props, each all-or-nothing (one geometry, so the
-      // per-vertex water check keeps or drops the whole of it). Huts take
-      // the style's pastel pairs in turn, so a row never repeats a colour.
-      const parts = kind === 'hut'
-        ? beachHut(S.huts[(hutCount++) % S.huts.length], S.trim, h)
-        : lifeguardChair(S.chair, S.chairRed, h);
-      const g = mergeGeometries(parts, false);
-      for (const p of parts) p.dispose();
-      place(g, x, z, yaw, kind === 'hut' ? 1.2 : 0.9);
-      return;
-    }
-
-    if (edge.style === 'dune') {
-      // Marram: S.tufts tufts a piece (one more at a corner, one fewer at a
-      // post), each S.blades single-triangle blades fanned out from one root
-      // and arching away from it, every blade wound to face in toward the
-      // area like the reeds'. A 'post' spot also gets two weathered grey
-      // sand-fence posts with a rope sagging between them.
-      const nT = kind === 'corner' ? S.tufts + 1 : kind === 'post' ? S.tufts - 1 : S.tufts;
-      const tris = [];
-      const tones = [];
-      for (let q = 0; q < nT; q++) {
-        const hq = (j) => h(30 + 40 * q + j);
-        const tc = nT === 1 ? (hq(0) - 0.5) * 1.2 : ((q + 0.5) / nT - 0.5) * S.step + (hq(0) - 0.5) * 0.6;
-        const [cx, cz] = at(tc, (hq(1) - 0.5) * 1.0);
-        const tall = 0.8 + 0.4 * hq(2);
-        const tone = pick(S.greens, hq(3));
-        for (let i = 0; i < S.blades; i++) {
-          const hb = (j) => hq(4 + 5 * i + j);
-          // Around the root, mostly across the line (a blade turned edge-on
-          // to the camera vanishes), leaning out from the root.
-          const ang = ((i + 0.5) / S.blades - 0.5) * Math.PI * 1.1 + (hb(0) - 0.5) * 0.3;
-          const dx = tx * Math.sin(ang) - ox * Math.cos(ang) * 0.35;
-          const dz = tz * Math.sin(ang) - oz * Math.cos(ang) * 0.35;
-          const w = S.wMin + (S.wMax - S.wMin) * hb(1);
-          const ht = Math.min(S.max, (S.hMin + (S.hMax - S.hMin) * hb(2)) * tall);
-          const lean = 0.15 + 0.35 * hb(3);
-          const bx = cx - x + dx * 0.08;
-          const bz = cz - z + dz * 0.08;
-          tris.push([
-            [bx - tx * w / 2, 0, bz - tz * w / 2],
-            [bx + tx * w / 2, 0, bz + tz * w / 2],
-            [bx + dx * lean, ht, bz + dz * lean],
-          ]);
-          tones.push(i % 3 === 2 ? pick(S.greens, hb(4)) : tone);
-        }
-      }
-      const g = facetGeo(tris, (f) => shade(tones[f], 0.86 + 0.26 * hash01(f, k, st + 21)), [ox * 1e3, 0.4, oz * 1e3]);
-      if (kind !== 'post') {
-        place(g, x, z, 0, 1.8);
-        return;
-      }
-      // The posts, 1.8m apart along the line just inside the tufts, each
-      // leaning its own way, and the rope between their tops.
-      const parts = [g];
-      const tops = [];
-      for (const side of [-1, 1]) {
-        const hp = (j) => h(70 + 6 * (side + 1) + j);
-        const [px2, pz2] = at(side * 0.9, -0.35);
-        const ph = S.postH * (0.82 + 0.18 * hp(0));
-        const top = [px2 - x + (hp(1) - 0.5) * 0.12, ph, pz2 - z + (hp(2) - 0.5) * 0.12];
-        tops.push(top);
-        parts.push(beam([px2 - x, -0.2, pz2 - z], top, 0.11, shade(pick(S.post, hp(3)), 0.9 + 0.15 * hp(4))));
-      }
-      const sag = 0.2 + 0.1 * h(80);
-      const mid = [(tops[0][0] + tops[1][0]) / 2, (tops[0][1] + tops[1][1]) / 2 - sag, (tops[0][2] + tops[1][2]) / 2];
-      // Two flat 5cm ribbon segments a little under the post tops.
-      const rope = [];
-      const dn = (p, d) => [p[0], p[1] - d, p[2]];
-      for (const [a, c] of [[tops[0], mid], [mid, tops[1]]]) {
-        rope.push([dn(a, 0.06), dn(c, 0.06), dn(c, 0.11)], [dn(a, 0.06), dn(c, 0.11), dn(a, 0.11)]);
-      }
-      const ropeCol = shade(S.rope, 0.95 + 0.1 * h(81));
-      parts.push(facetGeo(rope, () => ropeCol, [ox * 1e3, 0.4, oz * 1e3]));
-      const all = mergeGeometries(parts, false);
-      for (const p of parts) p.dispose();
-      place(all, x, z, 0, 1.8);
-      return;
-    }
-
-    if (edge.style === 'hedge') {
-      // Clipped privet: a box along the edge, its top corners lifted a little
-      // so it reads clipped by hand rather than extruded. A corner is square.
-      const corner = kind === 'corner';
-      const hh = S.hMin + (S.hMax - S.hMin) * (HEDGE_SLOW * slowH(sp.u) + (1 - HEDGE_SLOW) * h(0));
-      let a = corner ? -1.0 : -S.len / 2;
-      let bEnd = corner ? 1.0 : S.len / 2;
-      const depth = corner ? 2.0 : S.depth;
-      // Trim the piece where it would run into a gap (the gate fills it).
-      for (const gp of gaps) {
-        const dx = gp.x - x;
-        const dz = gp.z - z;
-        const gt = dx * tx + dz * tz;
-        const gn = Math.abs(dx * ox + dz * oz);
-        const across = Math.max(0, gn - depth / 2);
-        if (across >= gp.r) continue;
-        const w = Math.sqrt(gp.r * gp.r - across * across) + 0.05;
-        if (gt >= 0) bEnd = Math.min(bEnd, gt - w);
-        else a = Math.max(a, gt + w);
-      }
-      if (bEnd - a < 0.8) return;
-      const len = bEnd - a;
-      const g = dropBottom(new THREE.BoxGeometry(len, hh, depth));
-      g.translate((a + bEnd) / 2, hh / 2, 0);
-      const p = g.attributes.position;
-      const midX = (a + bEnd) / 2;
-      for (let v = 0; v < p.count; v++) {
-        if (p.getY(v) > hh * 0.75) {
-          const lx = Math.round(p.getX(v) * 100);
-          const lz = Math.round(p.getZ(v) * 100);
-          p.setY(v, p.getY(v) + S.lift * hash01(lx, lz, st + k));
-          // polish-shrubs: the top drawn in (narrower across, a little in
-          // from each end), so with the rounded normals the hedge's crown
-          // reads soft and clipped rather than a sharp-edged block
-          p.setZ(v, p.getZ(v) * HEDGE_CROWN);
-          p.setX(v, p.getX(v) + Math.sign(midX - p.getX(v)) * 0.12);
-        }
-      }
-      // polish-shrubs: the green drifts between the style's greens (not a
-      // pick of two), a lit top over a darker foot, and normals rounded
-      // over the top so the run reads as one clipped hedge, not blocks.
-      const green = new THREE.Color(S.greens[0]).lerp(new THREE.Color(S.greens[S.greens.length - 1]), h(1));
-      const light = 0.92 + 0.14 * h(2);
-      paintGeo(g, (v, vx, vy, vz) => green.clone().multiplyScalar(light * (0.95 + 0.1 * hash01(Math.round(vx * 100), Math.round(vz * 100), st + 7))
-        * (EDGE_FOOT + (1.1 - EDGE_FOOT) * smoothstep(0, hh, vy))));
-      place(g, x, z, yaw, Math.max(Math.abs(a), Math.abs(bEnd)),
-        { soft: { s: HEDGE_SOFT, r: 0.5, c: [(a + bEnd) / 2, hh * 0.3, 0] } });
-      return;
-    }
-
-    if (edge.style === 'wall') {
-      // Dry-stone: one block per spot, a little longer than the spacing so
-      // the run is unbroken, in two greys (a course each) under paler
-      // capstones; a corner is two blocks crossed. Every third piece a gorse
-      // mound grows against its inner face (where the kids see it, and on
-      // the ground rather than over the wall), a few of its faces in flower.
-      const blocks = kind === 'corner' ? [0, Math.PI / 2] : [0];
-      blocks.forEach((turn, i) => {
-        const hi = (j) => h(20 + 16 * i + j);
-        const L = S.step + 0.2 + 0.15 * hi(13);
-        const hMid = S.hMin + (S.hMax - S.hMin) * hi(14);
-        const g0 = pick(S.greys, hi(15));
-        const g1 = S.greys[(S.greys.indexOf(g0) + 1 + Math.floor(hi(10) * 2)) % S.greys.length];
-        const g = wallBlock(L, 0.62, 0.46, hMid, g0, g1, S.cap, hi);
-        place(g, x, z, yaw + turn + (h(13 + i) - 0.5) * 0.04, L / 2);
-      });
-      if (kind === 'gorse') {
-        const r = S.rMin + (S.rMax - S.rMin) * h(15);
-        // Ten faces are too few for flowers of their own (a yellow face is a
-        // yellow tent), so the bloom is a tint: a few faces, and the top,
-        // part-way to yellow.
-        const g = mound(r, S.gorseH * (0.85 + 0.3 * h(16)), (f) => shade(S.gorse, 0.88 + 0.22 * hash01(f, k, st + 19))
-          .lerp(new THREE.Color(S.bloom), f >= 9 || hash01(f, k, st + 17) < 0.25 ? 0.25 + 0.2 * hash01(f, k, st + 18) : 0),
-        (i) => h(40 + i));
-        const gh = S.gorseH * (0.85 + 0.3 * h(16));
-        footLit(g, gh);
-        const [wx, wz] = at((h(17) - 0.5) * 0.8, -(0.25 + 0.8 * r));
-        place(g, wx, wz, yaw, r, { soft: { s: MOUND_SOFT, r: 0.6, c: [0, gh * 0.2, 0] } });
-      }
-      return;
-    }
-
-    if (edge.style === 'reeds') {
-      // A reed bed: single-triangle blades, each turned to face in toward the
-      // area (the camera is always inside the bounds, looking out, so a
-      // blade's back is never seen), at hashed lean, height and angle across
-      // the line. One triangle a blade, S.blades a piece, a third more at a
-      // corner. (Open cones read as a row of tents.)
-      const count = kind === 'corner' ? Math.round(S.blades * 1.33) : S.blades;
-      const tris = [];
-      const tones = [];
-      for (let i = 0; i < count; i++) {
-        const hb = (j) => h(30 + 7 * i + j);
-        const t = kind === 'corner' ? (hb(0) - 0.5) * 1.6 : ((i + 0.5) / count - 0.5) * S.step + (hb(0) - 0.5) * 0.3;
-        const nOut = (hb(1) - 0.5) * 0.8 + (kind === 'corner' ? (hb(6) - 0.5) * 1.2 : 0);
-        const [bx, bz] = at(t, nOut);
-        // The blade's base runs across at up to ~29 degrees off the line: a
-        // blade is one-sided, so turned further it vanishes edge-on from an
-        // oblique camera.
-        const turn = (hb(2) - 0.5) * 1.0;
-        const ax = tx * Math.cos(turn) + ox * Math.sin(turn);
-        const az = tz * Math.cos(turn) + oz * Math.sin(turn);
-        const w = S.wMin + (S.wMax - S.wMin) * hb(3);
-        const ht = S.hMin + (S.hMax - S.hMin) * hb(4);
-        const lean = (hb(5) - 0.5) * 0.5;
-        tris.push([
-          [bx - x - ax * w / 2, 0, bz - z - az * w / 2],
-          [bx - x + ax * w / 2, 0, bz - z + az * w / 2],
-          [bx - x + ax * lean, ht, bz - z + az * lean],
-        ]);
-        tones.push(pick(S.greens, hash01(i, k, st + 22)));
-      }
-      // Wound away from a point far outside: toward the area, that is.
-      const g = facetGeo(tris, (f) => shade(tones[f], 0.84 + 0.3 * hash01(f, k, st + 21)), [ox * 1e3, 0.4, oz * 1e3]);
-      place(g, x, z, 0, 1.6);
-      return;
-    }
-
-    // Scrub and pine scrub: two overlapping mounds per piece (pieces every
-    // S.step), three at a corner; the pine scrub's every fourth piece also
-    // has a sapling. polish-hedgesky: the mounds lie along the edge,
-    // stretched so they overlap, their height and green on the run's slow
-    // noise (see edgeNoise), now and then one a taller lump.
-    const count = kind === 'corner' ? 3 : 2;
-    const nH = slowH(sp.u);
-    const runGreen = new THREE.Color(S.greens[0]).lerp(new THREE.Color(S.greens[S.greens.length - 1]), slowC(sp.u));
-    const lump = kind !== 'corner' && h(26) < 1 / EDGE_LUMP_EVERY ? (h(27) < 0.5 ? 0 : 1) : -1;
-    for (let i = 0; i < count; i++) {
-      const isLump = i === lump;
-      const r = (S.rMin + (S.rMax - S.rMin) * (0.5 * nH + 0.5 * h(1 + i))) * (isLump ? 1.1 : 1);
-      const ht = Math.min((S.hMin + (S.hMax - S.hMin) * (HEDGE_SLOW * nH + (1 - HEDGE_SLOW) * h(4 + i)))
-        * (isLump ? EDGE_LUMP_H : 1), S.max - 0.1);
-      const stretch = isLump ? 1.15 : MOUND_STRETCH;
-      const tone = runGreen.clone().multiplyScalar(0.96 + 0.08 * h(7 + i));
-      const g = mound(r, ht, (f) => tone.clone().multiplyScalar(0.95 + 0.1 * hash01(f, k * 3 + i, st + 21)), (j) => h(30 + 12 * i + j));
-      g.scale(stretch, 1, 1);
-      const t = kind === 'corner' ? (i - 1) * 0.6 : (i - 0.5) * 1.4 + (h(11 + i) - 0.5) * 0.3;
-      const nOut = kind === 'corner' ? (i === 1 ? 0.6 : 0) : (h(14 + i) - 0.5) * 0.3;
-      const [wx, wz] = at(t, nOut);
-      footLit(g, ht);
-      const turn = kind === 'corner' ? h(17 + i) * Math.PI : (h(17 + i) - 0.5) * 0.3;
-      place(g, wx, wz, yaw + turn, r * stretch, { soft: { s: MOUND_SOFT, r: 0.6, c: [0, ht * 0.2, 0] } });
-    }
-    if (kind === 'sapling') {
-      const { r, h: ch, sides } = S.sapling;
-      const col = pick(S.greens, h(22));
-      const g = cone(r, ch, sides, (f) => shade(col, 0.9 + 0.16 * hash01(f, k, st + 23)),
-        { lx: (h(20) - 0.5) * 0.1, lz: (h(21) - 0.5) * 0.1, a0: h(24) * 2 });
-      const [wx, wz] = at((h(25) - 0.5) * 1.2, 0.5);
-      place(g, wx, wz, 0, r);
-    }
-  });
-}
-
-/**
- * horizonBand(opts) — one decorative mesh that breaks an area's horizon.
- *
- *   kind      'hills' | 'dunes' | 'skyline'. Only 'skyline' differs
- *             structurally: it adds merged rooftop blocks standing on an
- *             otherwise near-flat band, because a smooth height field cannot
- *             make a town and a town is what the Docks look out at.
- *   inner     half-size of the ring's inner edge. Put it a few metres INSIDE
- *             the ground plane's half-size so the seam is buried.
- *   outer     half-size of the outer edge. Keep it inside the fog's 130m far
- *             distance from the middle of the area; past that the band is
- *             fully faded and the triangles draw nothing.
- *   color     the area's own choice — muted toward its horizon hex, so the
- *             band reads distant even at the near corner where fog barely
- *             touches it. Colours belong to the area files everywhere else in
- *             this file and they belong to them here.
- *   height    peak crest height.
- *   wavelength  the ridge spacing, in metres.
- *   avoid     an array of water footprints (an area's own `waters` records —
- *             the same data test/water.test.js reads). The band slopes down
- *             to each one and a cell is dropped where it lies under the water
- *             all round (see `shore`), which is how the Seaside's dunes stop
- *             at the tideline instead of paving the bay.
- *   headland  { x, z, r, h } — one extra smooth lobe added to the height
- *             field, for the promontory the plan asks the Seaside for.
- *   sideTints { north, east, south, west } (hex) — colours the ring by side as
- *             vertex colours on the same mesh, mixing across the corners (see
- *             sideTint). The tint IS the colour then, so the material is white
- *             and `color` is not used. Omitted: the band is as it always was.
- *   rooftops  { from, to, count, height } — `count` skyline blocks on the
- *             perimeter arc u in [from, to) (0-0.25 is the east side), on any
- *             kind, merged into the same mesh. `height` defaults to the
- *             band's. Omitted: none.
- *   closeWater  true (default): a water in `avoid` that runs on past the
- *             bounds meets hills further out (see `shore`). false for the
- *             open sea, which runs to the horizon.
- *   keepLow   [{ x1, z1, x2, z2, r }] capsules (x2/z2 may be left out for a
- *             disc) where the band stays at the waterline, for things drawn
- *             out on the water such as the lake's island and its bridge.
- *   nearColor hex — the ring's colour from the inner rim out to `flat` (the
- *             stretch under and just past the ground plane's edge), blending
- *             by smoothstep to its usual colour (side tint or `color`) by
- *             flat + ramp/2: the lawn carries on instead of stopping at a pale
- *             strip. Vertex colours then, material white. Omitted: none.
- *   shoreLip  { width, color } — where the far side of `shore` lifts the hills
- *             over a water that runs on past the bounds, the band first climbs
- *             out of the water to a flat lip LIP_H over its zero (a beach, in
- *             `color`), holds it for `width` metres, and only then ramps up
- *             into the hills (the ramp moved out by `width`). Without it the
- *             hills rose straight out of the water as a dark face. Vertex
- *             colours then, material white. Omitted: the band is
- *             byte-for-byte what it was.
- *   edge      { half, style, gaps, avoid, props } — low dressing straddling the
- *             ground plane's edge (`half` its half-size) and a sparse tree row
- *             well outside it, in one of EDGE_STYLES (see edgeSpots), as ONE
- *             separate mesh 'horizonEdge', a noCast child of the band (see
- *             edgeMesh). `gaps` [{ x, z, r }] are left open (a hedge gets a
- *             gate in each); `avoid` (default: the band's) is the water the
- *             pieces keep off. `props` [{ x, z, yaw, kind }] are the
- *             area's own set pieces drawn into the same mesh (the dune
- *             edge's 'hut' and 'chair'). The band itself is byte-for-byte
- *             what it is without an edge. Omitted: no child.
- */
-export function horizonBand({
-  kind = 'hills',
-  inner,
-  outer,
-  color = 0x8aa878,
-  height = 7,
-  wavelength = 34,
-  salt = 7,
-  flat = 10,
-  ramp = 26,
-  taper = 18,
-  around = 152,
-  outSegs = 12,
-  blocks = 46,
-  avoid = [],
-  headland = null,
-  sideTints = null,
-  rooftops = null,
-  closeWater = true,
-  keepLow = [],
-  nearColor = null,
-  edge = null,
-  shoreLip = null,
-  rect = null,
-  windowGap = 1,
-} = /** @type {any} */ ({})) {
-  // Bigger areas: `rect` ({ cx, cz, ex, ez }, see rectAt) rings a rectangle
-  // instead of the square. Hills only so far (the River's): a skyline or
-  // rooftops would need their blocks placed the same way.
-  if (rect && (kind === 'skyline' || rooftops || headland)) throw new Error('horizonBand: rect supports plain hills only');
-  const outOf = rect ? (x, z) => rectOut(rect, x, z) : (x, z) => Math.max(Math.abs(x), Math.abs(z));
-  const tintOf = rect
-    ? (x, z, tints) => { const q = rectSquare(rect, x, z); return sideTintColor(q[0], q[1], tints); }
-    : sideTintColor;
-  const span = outer - inner;
-  // The vertical profile, as a pure function of how far out a point is. See
-  // the FLAT/TAPER paragraphs above for why each of the two terms is here.
-  const lift = (d) => smoothstep(flat, flat + ramp, d)
-    * (1 - 0.7 * smoothstep(span - taper, span, d));
-  // The relief. macroField() is reused verbatim from the ground-macro wave
-  // above: three broad plane waves whose direction, wavelength and phase are
-  // each drawn once from `salt`, then evaluated at the vertex's own world
-  // (x, z). Its header explains at length why this and NOT a per-vertex hash
-  // — the same failure mode (television static instead of landform) applies
-  // exactly as hard to a ridge line as to a lawn.
-  const relief = (x, z) => {
-    let r = 0.35 + 0.65 * clamp01(macroField(x, z, salt, wavelength) / 3 * 0.5 + 0.5);
-    if (headland) {
-      const g = Math.hypot(x - headland.x, z - headland.z) / headland.r;
-      r += (headland.h ?? 0.8) * (1 - smoothstep(0, 1, clamp01(g)));
-    }
-    return r;
-  };
-  // `height` is what the SILHOUETTE reaches; the ring surface under it is a
-  // separate number because the two kinds want opposite things from it. Hills
-  // and dunes ARE the ring, so it carries the full height. A skyline is
-  // buildings standing on flat-ish ground — a town on a 9m ridge is a town
-  // sliding off a hill — so the ring drops to a gentle swell and `height`
-  // becomes the roofline instead.
-  const ringHeight = kind === 'skyline' ? Math.min(2, height * 0.2) : height;
-  // Where the band meets water (Polish 2). Dropping the wet cells alone left
-  // the dry cells beside them at full hill height, so every lake, river and
-  // mire that ran out under the band cut it into flat-edged slabs with white
-  // sky under their cut sides. Two terms fix it, both 1 away from any water:
-  //   * the shore: within SHORE_RAMP of a footprint the hills come down to
-  //     the waterline, so the band meets the water as a slope;
-  //   * the far side: from CLOSE_FROM to CLOSE_TO of the span out, the hills
-  //     rise again even over the water, so a lake or river that runs on past
-  //     the bounds ends at far hills instead of a notch of open sky. The sea
-  //     (`closeWater: false`) is meant to run to the horizon, and keeps that.
-  // A cell is only dropped now when it is wet AND lies at the waterline all
-  // round, so the water mesh covers the gap and no cut edge stands up.
-  // `keepLow` zones (the lake's island and its bridge, seen from the Woods,
-  // the River and the Moor) hold the band at the waterline whatever the two
-  // terms say, so the far hills never bury something drawn out on the water.
-  const lowZone = (x, z) => {
-    let m = Infinity;
-    for (const k of keepLow) m = Math.min(m, segmentDist(x, z, k) - k.r);
-    return smoothstep(0, KEEP_LOW_RAMP, m);
-  };
-  // With a `shoreLip` the far rise starts `width` further out, and `lipAt`
-  // (0-1) is how much of the lip stands at a point: past CLOSE_FROM, as much
-  // as the point is water rather than dry shore, never over a keepLow zone.
-  const lipW = shoreLip ? shoreLip.width : 0;
-  const shore = (x, z, d) => {
-    if (avoid.length === 0) return 1;
-    const c = waterClearance(avoid, x, z);
-    const dry = smoothstep(0, SHORE_RAMP, c);
-    const far = closeWater
-      ? (shoreLip ? smoothstep(CLOSE_FROM * span + lipW, CLOSE_TO * span + lipW, d)
-        : smoothstep(CLOSE_FROM * span, CLOSE_TO * span, d))
-      : 0;
-    const f = Math.max(c < 0 ? 0 : dry, far);
-    return keepLow.length ? Math.min(f, lowZone(x, z)) : f;
-  };
-  const lipAt = (x, z, d) => {
-    if (!shoreLip || !closeWater || avoid.length === 0) return 0;
-    const c = waterClearance(avoid, x, z);
-    const k = (1 - (c < 0 ? 0 : smoothstep(0, SHORE_RAMP, c)))
-      * smoothstep(CLOSE_FROM * span - LIP_RISE, CLOSE_FROM * span, d);
-    return keepLow.length ? k * lowZone(x, z) : k;
-  };
-  const heightAt = shoreLip
-    ? (x, z, d) => -BAND_SINK + Math.max(ringHeight * relief(x, z) * lift(d) * shore(x, z, d), LIP_H * lipAt(x, z, d))
-    : (x, z, d) => -BAND_SINK + ringHeight * relief(x, z) * lift(d) * shore(x, z, d);
-  const wet = (x, z) => avoid.length > 0 && waterClearance(avoid, x, z) < 0;
-
-  // ---- the ring surface ----------------------------------------------------
-  const pos = [];
-  const uv = [];
-  for (let i = 0; i < around; i++) {
-    const [px, pz] = squarePoint(i / around);
-    for (let j = 0; j <= outSegs; j++) {
-      const t = j / outSegs;
-      const s = inner + t * span;
-      const x = rect ? rect.cx + px * (s + rect.ex) : px * s;
-      const z = rect ? rect.cz + pz * (s + rect.ez) : pz * s;
-      pos.push(x, heightAt(x, z, t * span), z);
-      // A plain planar uv so this geometry can be merged with the skyline's
-      // BoxGeometries (mergeGeometries requires matching attribute sets) and
-      // so a future caller could give the band a surface without rebuilding
-      // it. Nothing uses it today — the material carries no map.
-      uv.push(i / around, t);
-    }
-  }
-  const index = [];
-  const at = (i, j) => (i % around) * (outSegs + 1) + j;
-  for (let i = 0; i < around; i++) {
-    for (let j = 0; j < outSegs; j++) {
-      // Cell centre decides wet/dry, so a dropped cell leaves a clean edge at
-      // the waterline rather than a fringe of half-cells.
-      const [cx, cz] = squarePoint((i + 0.5) / around);
-      const cs = inner + ((j + 0.5) / outSegs) * span;
-      if ((rect ? wet(...rectAt(rect, cx, cz, cs)) : wet(cx * cs, cz * cs))
-        && [at(i, j), at(i + 1, j), at(i + 1, j + 1), at(i, j + 1)].every((v) => pos[v * 3 + 1] <= DROP_AT)) continue;
-      // Winding derived once and then trusted: on side 0 of the square,
-      // increasing i moves +z and increasing j moves +x, and z-hat cross x-hat
-      // is +y — so (i,j), (i+1,j), (i+1,j+1) is counter-clockwise from above.
-      index.push(at(i, j), at(i + 1, j), at(i + 1, j + 1));
-      index.push(at(i, j), at(i + 1, j + 1), at(i, j + 1));
-    }
-  }
-  const ring = new THREE.BufferGeometry();
-  ring.setAttribute('position', new THREE.Float32BufferAttribute(pos, 3));
-  ring.setAttribute('uv', new THREE.Float32BufferAttribute(uv, 2));
-  ring.setIndex(index);
-  ring.computeVertexNormals();
-
-  // ---- the skyline's rooftops ---------------------------------------------
-  const parts = [ring];
-  // One colour multiplier per part, applied as vertex colours below. Only the
-  // skyline uses it; for hills every entry stays white and no attribute is set.
-  const tones = [SKYLINE_PLAIN];
-  // The side tint under each part (null: none), parallel to `parts`.
-  const bases = [null];
-  if (kind === 'skyline') {
-    for (let k = 0; k < blocks; k++) {
-      const u = (k + 0.15 + 0.7 * hash01(k, 0, salt + 1)) / blocks;
-      const [px, pz] = squarePoint(u);
-      // 0.50-0.94 of the span, i.e. the OUTER HALF of the band, and this range
-      // is the one number in the skyline that was tuned by looking rather than
-      // by argument. At 0.34 the nearest blocks land ~45m from the corner of
-      // `bounds`, and 45m is inside the fog's 40m near plane by only five
-      // metres — so they arrived at nearly full contrast as bright white slabs
-      // while the rest of the rank was correctly hazed. Pushing the near end
-      // out to 0.50 puts every block at least 60m from anywhere a cat can
-      // stand, which is where this fog has actually started working (~25%),
-      // and the whole rank reads as one distance again.
-      const t = 0.50 + 0.44 * hash01(k, 1, salt + 2);
-      const s = inner + t * span;
-      const x = px * s;
-      const z = pz * s;
-      if (wet(x, z)) continue;
-      const bh = height * (0.40 + 0.75 * hash01(k, 4, salt + 5));
-      // Sunk half a metre into the band's own surface so a block never floats
-      // above a dip in it — the land under a town is not a table.
-      const base = heightAt(x, z, t * span) - 0.5;
-      // Turned to face the middle of the area, so the town presents elevations
-      // rather than corners. Squares of the perimeter parameter, not of the
-      // block's own position, so a block on a side wall is parallel to it.
-      const yaw = Math.atan2(px, pz);
-      addRoofBlock(parts, tones, bases, { k, x, z, yaw, base, bh, salt, tint: sideTints ? sideTintColor(x, z, sideTints) : null, windowGap });
-    }
-  }
-
-  let houseLightGeos = /** @type {THREE.BufferGeometry[] | null} */ (null);
-  if (rooftops) {
-    // Salted apart from the skyline kind's own blocks, so a band that has both
-    // does not stack two blocks on the same spot.
-    const rsalt = salt + ROOFTOP_SALT;
-    const houses = rooftops.style === 'houses';
-    const lit = /** @type {THREE.BufferGeometry[]} */ ([]);
-    rooftopSpots(rooftops, inner, outer, rsalt).forEach(({ x, z, yaw }, k) => {
-      if (wet(x, z)) return;
-      // No height given: the band's own, the same default the skyline kind's
-      // blocks are scaled from. Without it every block would be NaN tall.
-      // (Houses: the retired blocks' height, `legacyHeight`, see below.)
-      const bh = ((houses ? rooftops.legacyHeight : undefined) ?? rooftops.height ?? height)
-        * (0.40 + 0.75 * hash01(k, 4, rsalt + 5));
-      const surface = heightAt(x, z, Math.max(Math.abs(x), Math.abs(z)) - inner);
-      const base = surface - 0.5;
-      const tint = sideTints ? sideTintColor(x, z, sideTints) : new THREE.Color(color);
-      if (!houses) {
-        addRoofBlock(parts, tones, bases, { k, x, z, yaw, base, bh, salt: rsalt, pitched: true, tint });
-        return;
-      }
-      // The Woods' Math.random draw count is pinned (test/waterlooks.test.js,
-      // woods 11344) and the flat trace seeds Math.random before each build:
-      // every THREE geometry the old block made outside withLocalUuids drew 4
-      // numbers for its uuid. So the old block is still built, at the old
-      // height (`legacyHeight`, which sets how many window quads it has), into
-      // throwaway arrays and disposed at once; nothing of it is drawn. The
-      // cottage itself is made under its own uuid stream.
-      const junk = [];
-      addRoofBlock(junk, [], [], { k, x, z, yaw, base, bh, salt: rsalt, pitched: true, tint });
-      for (const g of junk) g.dispose();
-      withLocalUuids(`band-houses-${rsalt}-${k}`, () => addHouse(parts, tones, bases, {
-        k, x, z, yaw, surface, height: rooftops.height ?? height, salt: rsalt, tint,
-      }, lit));
-    });
-    if (lit.length) houseLightGeos = lit;
-  }
-
-  // Vertex colours: the skyline's per-block tones, and/or the side tints. A
-  // part's colour is its tint (white when there are none) times its tone.
-  // With `nearColor` or `rooftops` the material is white too, so the band's
-  // own colour moves into the vertex colours. (Rooftops: a roof block's tint already IS the band colour, so on a
-  // band-coloured material it would be applied twice. Every shipped band with
-  // rooftops has sideTints and was white already, so none changes.)
-  const white = !!sideTints || nearColor != null || !!rooftops || !!shoreLip;
-  const plain = white && !sideTints ? new THREE.Color(color) : null;
-  const near = nearColor != null ? new THREE.Color(nearColor) : null;
-  const nearMix = new THREE.Color();
-  const lipCol = shoreLip ? new THREE.Color(shoreLip.color) : null;
-  const lipMix = new THREE.Color();
-  const coloured = kind === 'skyline' || !!sideTints || !!rooftops || nearColor != null || !!shoreLip;
-  if (coloured) {
-    parts.forEach((p, i) => {
-      if (p.attributes.color) return;
-      const [r, g2, bl] = tones[i];
-      const n = p.attributes.position.count;
-      const pp = p.attributes.position;
-      const c = new Float32Array(n * 3);
-      for (let v = 0; v < n; v++) {
-        // The ring takes its tint per vertex; a block takes one for the lot.
-        let t = /** @type {THREE.Color} */ (i === 0 && sideTints ? tintOf(pp.getX(v), pp.getZ(v), sideTints) : (bases[i] ?? plain));
-        if (i === 0 && near) {
-          const d = outOf(pp.getX(v), pp.getZ(v)) - inner;
-          t = nearMix.copy(near).lerp(t, smoothstep(flat, flat + 0.5 * ramp, d));
-        }
-        if (i === 0 && lipCol) {
-          // The lip in its own colour, fading into the hills' as they rise
-          // above it.
-          const x = pp.getX(v);
-          const z = pp.getZ(v);
-          const d = outOf(x, z) - inner;
-          const k = lipAt(x, z, d) * (1 - smoothstep(LIP_H - BAND_SINK, LIP_H - BAND_SINK + LIP_FADE, pp.getY(v)));
-          if (k > 0) t = lipMix.copy(t).lerp(lipCol, k);
-        }
-        c[v * 3] = r * (t ? t.r : 1);
-        c[v * 3 + 1] = g2 * (t ? t.g : 1);
-        c[v * 3 + 2] = bl * (t ? t.b : 1);
-      }
-      p.setAttribute('color', new THREE.BufferAttribute(c, 3));
-    });
-  }
-  const geo = parts.length === 1 ? ring : mergeGeometries(parts, false);
-  if (parts.length > 1) for (const p of parts) p.dispose();
-  geo.computeBoundingSphere();
-
-  // flatShading, which is a FIRST for this game — VISUAL-PASS.md section 1
-  // notes there is none anywhere — and it is deliberate rather than an
-  // oversight corrected. Everything else in the world is a hand-placed prop
-  // whose facets are already its shape; this is a swept height field, and a
-  // smoothed one reads as a green dome. Faceted, each plane takes its own
-  // value off the 19-degree sun and the ridge line resolves into planes
-  // catching the light at different angles, which is precisely the low-poly
-  // landform vocabulary the rest of the game is written in.
-  //
-  // No preset and no surface. A tiling map at 90m is smaller than a texel and
-  // the band's whole job is to be a SHAPE — see the note in materials.js's
-  // header about a texture resolving to its flat mean at distance, which here
-  // is not a compromise but the correct answer.
-  const m = new THREE.Mesh(geo, litMaterial(white ? 0xffffff : color, { flatShading: true, vertexColors: coloured }));
-  // Named so a test (and a future draw-call audit) can find it without the
-  // area files having to publish it as a record — the same trick path() uses.
-  m.name = 'horizonBand';
-  // Never culled: the camera is always INSIDE the ring's bounding sphere, so
-  // the test can only ever come back true. Saying so costs nothing and stops
-  // a future reader wondering whether it should have been split up.
-  m.frustumCulled = false;
-  if (houseLightGeos) m.add(houseLightsMesh(houseLightGeos, salt + ROOFTOP_SALT));
-  if (edge) m.add(edgeMesh(rect ? { ...edge, rect } : edge, salt, edge.avoid ?? avoid, (x, z) => heightAt(x, z, outOf(x, z) - inner)));
-  return m;
-}
-
-// The Woods' lit cottage windows: one hidden mesh, a child of the band, that
-// render/dusk.js reveals at dusk (userData.duskWindow). Basic material, no fog
-// and toneMapped:false, so the panes stay a warm yellow however far off. (On
-// the composer path the output pass tone-maps the whole frame, sky and all, so
-// they still agree.) Made
-// wholly under its own uuid stream (the area's Math.random draw count is pinned).
-function houseLightsMesh(geos, rsalt) {
-  return withLocalUuids(`band-houselights-${rsalt}`, () => {
-    const geo = geos.length === 1 ? geos[0] : mergeGeometries(geos, false);
-    if (geos.length > 1) for (const g of geos) g.dispose();
-    geo.deleteAttribute('normal');
-    geo.deleteAttribute('uv');
-    geo.computeBoundingSphere();
-    const mesh = new THREE.Mesh(geo, new THREE.MeshBasicMaterial({ color: HOUSE_LIGHT, fog: false, toneMapped: false }));
-    mesh.name = 'houseLights';
-    mesh.userData = { duskWindow: true, noCast: true, noMerge: true };
-    mesh.visible = false;
-    mesh.frustumCulled = false;
-    mesh.castShadow = false;
-    return mesh;
-  });
-}
-
-// The ground's edge as its own mesh (see THE GROUND'S EDGE above), a child of
-// the band: the band has the identity transform, so the child's world-space
-// vertices are where they are drawn. A child, because everything that treats
-// the band specially finds it there and leaves it alone: mergeprops skips
-// every top-level mesh (and a mesh with children), the contact shadows scan
-// top-level children only and rule the band out by its size, the shadow
-// sweep traverses into it and skips it for userData.noCast, and dusk tints
-// it with the band for userData.duskTint (render/dusk.js). Every geometry,
-// the mesh and its material are made under their own uuid stream, so the
-// area builds' pinned Math.random draw counts do not move.
-function edgeMesh(edge, salt, avoid, groundAt) {
-  return withLocalUuids(`band-edge-${salt}`, () => {
-    const out = [];
-    buildEdge(out, edge, salt, avoid, groundAt);
-    const geo = out.length === 1 ? out[0]
-      : out.length ? mergeGeometries(out, false) : new THREE.BufferGeometry();
-    if (out.length > 1) for (const p of out) p.dispose();
-    geo.computeBoundingSphere();
-    // polish-shrubs: shaded from the pieces' own normals (flat for walls,
-    // trees and reeds, rounded for hedges and mounds; see buildEdge's place)
-    const mesh = new THREE.Mesh(geo, litMaterial(0xffffff, { vertexColors: true }));
-    mesh.name = 'horizonEdge';
-    mesh.userData.noCast = true;
-    mesh.userData.duskTint = true;
-    // It rings the camera like the band does, so culling it can only cost.
-    mesh.frustumCulled = false;
-    return mesh;
-  });
 }
 
 // A picket fence run. Left FLAT, and deliberately, though wind.js's docstring
@@ -3249,7 +1474,7 @@ function edgeMesh(edge, salt, avoid, groundAt) {
 // thin-member rule, so they take the 'wood' light response (0.75, the paint-
 // and-sawn-timber step down from the 0.9 default) with the plank tile left off
 // rather than four 2.5cm stripes down every post.
-export function fenceRun(x1, z1, x2, z2) {
+export function fenceRun(/** @type {number} */ x1, /** @type {number} */ z1, /** @type {number} */ x2, /** @type {number} */ z2) {
   const g = new THREE.Group();
   const len = Math.hypot(x2 - x1, z2 - z1);
   const n = Math.floor(len / 0.8);
@@ -3267,7 +1492,7 @@ export function fenceRun(x1, z1, x2, z2) {
   return g;
 }
 
-export function mailbox(x, z) {
+export function mailbox(/** @type {number} */ x, /** @type {number} */ z) {
   const g = new THREE.Group();
   // 0.08 post: thin-member rule, so wood's roughness without its tile.
   const post = new THREE.Mesh(roundedBox(0.08, 1, 0.08), surfNoMap(0x7a5230, 'wood'));
@@ -3317,7 +1542,7 @@ function carSideShape() {
   return s;
 }
 // A closed (z, y) outline extruded `width` across x (centred), bevelled.
-function carExtrude(shape, width, bevel, segs = 2) {
+function carExtrude(/** @type {THREE.Shape} */ shape, /** @type {number} */ width, /** @type {number} */ bevel, segs = 2) {
   const g = new THREE.ExtrudeGeometry(shape, {
     depth: width - 2 * bevel, bevelEnabled: bevel > 0, bevelThickness: bevel, bevelSize: bevel,
     bevelSegments: segs, curveSegments: 8,
@@ -3328,19 +1553,19 @@ function carExtrude(shape, width, bevel, segs = 2) {
   g.translate((width - 2 * bevel) / 2, 0, 0);
   return g;
 }
-const carPoly = (pts) => {
+const carPoly = (/** @type {number[][]} */ pts) => {
   const s = new THREE.Shape();
-  pts.forEach(([u, v], i) => (i ? s.lineTo(u, v) : s.moveTo(u, v)));
+  pts.forEach(([u, v], /** @type {number} */ i) => (i ? s.lineTo(u, v) : s.moveTo(u, v)));
   return s;
 };
 // Non-indexed, position + normal + uv, so every piece of one material merges.
-const carPart = (g, x = 0, y = 0, z = 0) => {
+const carPart = (/** @type {THREE.BufferGeometry} */ g, x = 0, y = 0, z = 0) => {
   const out = g.index ? g.toNonIndexed() : g;
   if (out !== g) g.dispose();
   if (!out.attributes.uv) out.setAttribute('uv', new THREE.Float32BufferAttribute(new Float32Array(out.attributes.position.count * 2), 2));
   return out.translate(x, y, z);
 };
-const carMerge = (parts) => {
+const carMerge = (/** @type {THREE.BufferGeometry[]} */ parts) => {
   const g = mergeGeometries(parts, false);
   for (const p of parts) p.dispose();
   g.computeBoundingBox();
@@ -3358,7 +1583,7 @@ function carGeometries() {
   // paint: the body, the roof panel, the A/B/C pillars and the door mirrors
   const paint = [carPart(carExtrude(carSideShape(), 1.8, CAR_BEVEL, 2))];
   paint.push(carPart(carExtrude(carPoly([[0.5, 1.33], [0.45, 1.405], [-0.95, 1.405], [-1.0, 1.33]]), 1.6, 0.02, 1)));
-  const pillar = (a, b, t = 0.07) => {
+  const pillar = (/** @type {number[]} */ a, /** @type {number[]} */ b, t = 0.07) => {
     const len = Math.hypot(b[1] - a[1], b[2] - a[2]);
     const g = new THREE.BoxGeometry(t, len, t);
     g.rotateX(Math.atan2(b[2] - a[2], b[1] - a[1]));
@@ -3384,9 +1609,9 @@ function carGeometries() {
 }
 // roundedBox's geometry is shared and cached (and must not be mutated or
 // disposed), so the bumpers take a fresh chamfered box of their own.
-const roundedBoxFresh = (w, h, d) => roundedBox(w, h, d).clone();
+const roundedBoxFresh = (/** @type {number} */ w, /** @type {number} */ h, /** @type {number} */ d) => roundedBox(w, h, d).clone();
 
-export function car(x, z, color = 0xd06048, rotY = 0) {
+export function car(/** @type {number} */ x, /** @type {number} */ z, color = 0xd06048, rotY = 0) {
   const g = new THREE.Group();
   // The preset the table was written for: automotive paint is a clearcoat over
   // pigment, the metal is UNDER the paint, and metalness 0 is what keeps a red
@@ -3398,7 +1623,7 @@ export function car(x, z, color = 0xd06048, rotY = 0) {
   g.add(body);
   const cabin = surfBox(1.6, 0.55, 2, 0xa8d8e8, 'glass');
   g.add(cabin);
-  const wheels = [];
+  const wheels = /** @type {THREE.Mesh[]} */ ([]);
   for (const [wx, wz] of CAR_WHEELS) {
     // Tyres stay explicitly 'matte'. Rubber loaded with carbon black is about
     // the least specular thing in the world, and it is the one material in the
@@ -3429,7 +1654,7 @@ export function car(x, z, color = 0xd06048, rotY = 0) {
   return g;
 }
 
-export function bench(x, z, rotY = 0) {
+export function bench(/** @type {number} */ x, /** @type {number} */ z, rotY = 0) {
   const g = new THREE.Group();
   // Sawn softwood slats. The seat is 1.6 x 0.5, so [2, 1] of the plank tile —
   // eight ~20cm boards, which is a park bench. On the seat's TOP face the
@@ -3464,7 +1689,7 @@ export function bench(x, z, rotY = 0) {
 export const LAMP_GLOBE_FADE = Object.freeze({ near: 2.5, far: 9, nearScale: 0.35 });
 
 // Pure: the emissive multiplier for a globe `d` metres from the camera.
-export function lampGlobeScale(d, f = LAMP_GLOBE_FADE) {
+export function lampGlobeScale(/** @type {number} */ d, f = LAMP_GLOBE_FADE) {
   const t = Math.min(1, Math.max(0, (d - f.near) / (f.far - f.near)));
   return f.nearScale + (1 - f.nearScale) * t * t * (3 - 2 * t);
 }
@@ -3481,20 +1706,20 @@ export function lampGlobeScale(d, f = LAMP_GLOBE_FADE) {
 // material changes between draws. Only the perspective view camera counts:
 // shadow passes call onBeforeShadow, not this, but any other camera (an
 // orthographic map view, say) is ignored rather than measured from.
-/** @this {import('three').Object3D} */ function dimNearGlobe(renderer, scene, camera, geometry, material) {
+/** @this {import('three').Object3D} */ function dimNearGlobe(/** @type {THREE.WebGLRenderer} */ renderer, /** @type {THREE.Scene} */ scene, /** @type {THREE.PerspectiveCamera} */ camera, /** @type {THREE.BufferGeometry} */ geometry, /** @type {THREE.Material | THREE.Material[]} */ material) {
   if (!material || Array.isArray(material)) return;
   const ud = material.userData;
-  if (ud.lampBase === undefined) ud.lampBase = material.emissiveIntensity;
+  if (ud.lampBase === undefined) ud.lampBase = /** @type {THREE.MeshStandardMaterial} */ (material).emissiveIntensity;
   const base = ud.lampBase;
   if (!(base > 1)) return;
   // Any other camera sees the full glow, not the last view's dimmed value.
-  if (!camera?.isPerspectiveCamera) { material.emissiveIntensity = base; return; }
+  if (!camera?.isPerspectiveCamera) { /** @type {THREE.MeshStandardMaterial} */ (material).emissiveIntensity = base; return; }
   const a = this.matrixWorld.elements, c = camera.matrixWorld.elements;
   const dx = a[12] - c[12], dy = a[13] - c[13], dz = a[14] - c[14];
-  material.emissiveIntensity = base * lampGlobeScale(Math.sqrt(dx * dx + dy * dy + dz * dz));
+  /** @type {THREE.MeshStandardMaterial} */ (material).emissiveIntensity = base * lampGlobeScale(Math.sqrt(dx * dx + dy * dy + dz * dz));
 }
 
-export function lampPost(x, z) {
+export function lampPost(/** @type {number} */ x, /** @type {number} */ z) {
   const g = new THREE.Group();
   // Painted cast column. 'paintedMetal' is map-less, so the cylinder rule does
   // not bite, and it stays painted rather than bare for the reason recorded on
@@ -3553,22 +1778,22 @@ export const PUDDLE_LOOK = Object.freeze({
   fadeStart: 0.72, fadeEnd: 0.94, alpha: 0.9, glint: 0.55,
 });
 
-const smooth01 = (e0, e1, x) => {
+const smooth01 = (/** @type {number} */ e0, /** @type {number} */ e1, /** @type {number} */ x) => {
   const t = Math.min(1, Math.max(0, (x - e0) / (e1 - e0)));
   return t * t * (3 - 2 * t);
 };
 
 // Colour multiplier `k` and opacity at normalised radius d (0 centre, 1 rim).
-export function puddleShade(d) {
+export function puddleShade(/** @type {number} */ d) {
   const L = PUDDLE_LOOK;
   const k = L.centreDark + (L.rimLight - L.centreDark) * smooth01(0, 0.85, d);
   const alpha = L.alpha * (1 - smooth01(L.fadeStart, L.fadeEnd, d));
   return { k, alpha };
 }
 
-const glsl = (n) => (Number.isInteger(n) ? n.toFixed(1) : String(n));
+const glsl = (/** @type {number} */ n) => (Number.isInteger(n) ? n.toFixed(1) : String(n));
 
-export function puddle(x, z, r = 0.8, y = 0) {
+export function puddle(/** @type {number} */ x, /** @type {number} */ z, r = 0.8, y = 0) {
   const L = PUDDLE_LOOK;
   const mat = surfMat(L.color, 'water');
   mat.transparent = true;
@@ -3618,13 +1843,13 @@ totalEmissiveRadiance += vec3(${glsl(L.glint)}) * (1.0 - smoothstep(0.0, 0.22, l
 // dodecahedron's UVs are a polyhedral unwrap, so a 4x4 grid of setts laid over
 // it reads as a net thrown over a rock rather than as the rock's own surface.
 // Cylinder rule, applied to a faceted solid.
-export function rock(x, z) {
+export function rock(/** @type {number} */ x, /** @type {number} */ z) {
   const m = new THREE.Mesh(new THREE.DodecahedronGeometry(0.5, 0), surfNoMap(0x9a9aa2, 'cobble'));
   m.position.set(x, 0.3, z);
   return m;
 }
 
-export function billboard(x, z, rotY = 0, title = 'THE DAD SHOW', subtitle = 'now streaming · very good episodes') {
+export function billboard(/** @type {number} */ x, /** @type {number} */ z, rotY = 0, /** @type {string | null} */ title = null, subtitle = '') {
   const g = new THREE.Group();
   for (const px of [-1.7, 1.7]) {
     // 0.18 posts: thin-member rule, wood's response without the tile.
@@ -3633,30 +1858,7 @@ export function billboard(x, z, rotY = 0, title = 'THE DAD SHOW', subtitle = 'no
     post.position.set(px, 1.6, 0);
     g.add(post);
   }
-  const canvas = document.createElement('canvas');
-  canvas.width = 512;
-  canvas.height = 288;
-  const ctx = /** @type {CanvasRenderingContext2D} */ (canvas.getContext('2d'));
-  ctx.fillStyle = '#f6ecd8';
-  ctx.fillRect(0, 0, 512, 288);
-  ctx.strokeStyle = '#b05a4a';
-  ctx.lineWidth = 14;
-  ctx.strokeRect(10, 10, 492, 268);
-  ctx.fillStyle = '#2a3550';
-  ctx.textAlign = 'center';
-  ctx.font = 'bold 72px Avenir, Trebuchet MS, sans-serif';
-  ctx.fillText(title, 256, 140);
-  ctx.font = '28px Avenir, Trebuchet MS, sans-serif';
-  ctx.fillStyle = '#b05a4a';
-  ctx.fillText(subtitle, 256, 200);
-  ctx.font = '34px sans-serif';
-  ctx.fillText('📺  🐈  👨', 256, 250);
-  const texture = new THREE.CanvasTexture(canvas);
-  texture.colorSpace = THREE.SRGBColorSpace;
-  const panel = new THREE.Mesh(
-    new THREE.PlaneGeometry(4.4, 2.5),
-    new THREE.MeshBasicMaterial({ map: texture })
-  );
+  const panel = billboardPanel(title, subtitle); // no title: "The Dad Show" (world/dadshow.js)
   panel.position.y = 2.9;
   g.add(panel);
   // The hoarding behind the panel is a board-by-board timber back, 4.5 x 2.6 —
@@ -3679,7 +1881,7 @@ export function billboard(x, z, rotY = 0, title = 'THE DAD SHOW', subtitle = 'no
 // different densities on top of each other, the one way to make a tiled
 // surface look like a mistake. That is why the Docks' two sidewalks use
 // 'flagstone' instead (Stream 4 round two): big slabs, not a second grid.
-export function sidewalk(x1, z1, x2, z2, w = 1.2, { surface, color = 0xd8d0c0 } = /** @type {any} */ ({})) {
+export function sidewalk(/** @type {number} */ x1, /** @type {number} */ z1, /** @type {number} */ x2, /** @type {number} */ z2, w = 1.2, { surface, color = 0xd8d0c0 } = /** @type {any} */ ({})) {
   // a lighter strip beside a street — reuses path() geometry with pavement color
   const len = Math.hypot(x2 - x1, z2 - z1);
   // Segmented the same way path() is — see its comment and segsFor() above.
@@ -3709,7 +1911,7 @@ export function sidewalk(x1, z1, x2, z2, w = 1.2, { surface, color = 0xd8d0c0 } 
 // them an order of magnitude smaller than any tile in the vocabulary, and
 // 'foliage' at 0.8 would put a sheen on dead leaves, which is the one thing
 // dead leaves do not have.
-export function leafLitter(x, z, seed = 1) {
+export function leafLitter(/** @type {number} */ x, /** @type {number} */ z, seed = 1) {
   const g = new THREE.Group();
   const colors = [0xc8823a, 0xb05a2a, 0xd8a04e];
   for (let i = 0; i < 5; i++) {
@@ -3721,7 +1923,7 @@ export function leafLitter(x, z, seed = 1) {
   return g;
 }
 
-export function bike(x, z, rotY = 0) {
+export function bike(/** @type {number} */ x, /** @type {number} */ z, rotY = 0) {
   const g = new THREE.Group();
   for (const wz of [-0.45, 0.45]) {
     // Tyre, so 'matte' on purpose — same call as the car's wheels.
@@ -3752,7 +1954,7 @@ export function bike(x, z, rotY = 0) {
 // dock timber, the neighborhood's and the seaside's are whatever they already
 // were, and neither should have to change for the other. Pass `undefined` for
 // `color` to keep the default while still reaching the options object.
-export function platform(x, z, yTop, yBottom = 0, size = 1.2, color = 0xc8a678, { surface } = /** @type {any} */ ({})) {
+export function platform(/** @type {number} */ x, /** @type {number} */ z, /** @type {number} */ yTop, yBottom = 0, size = 1.2, color = 0xc8a678, { surface } = /** @type {any} */ ({})) {
   const h = yTop - yBottom;
   const m = surface ? surfBox(size, h, size, color, surface) : box(size, h, size, color);
   m.position.set(x, yBottom + h / 2, z);
@@ -3787,7 +1989,7 @@ export const PARAPET = 0.3;
 // exactly what they were — and then warehouselook.js swaps their geometry for
 // baked, vertex-coloured masonry, window trim and downpipes on a local uuid
 // stream. No mesh is added.
-export function warehouse(x, z, w, d, h, bodyColor = 0x8a7c74, roofColor = 0x4a4650, bodySurface = 'brick', look = {}) {
+export function warehouse(/** @type {number} */ x, /** @type {number} */ z, /** @type {number} */ w, /** @type {number} */ d, /** @type {number} */ h, bodyColor = 0x8a7c74, roofColor = 0x4a4650, bodySurface = 'brick', look = {}) {
   const g = new THREE.Group();
   // Colour compensation, per the luminance table in render/textures.js's
   // header: a map multiplies the base colour and the brick tile's mean is
@@ -3862,7 +2064,7 @@ export function warehouse(x, z, w, d, h, bodyColor = 0x8a7c74, roofColor = 0x4a4
 // A rooftop water tank / vent housing — the thing that turns a flat roof into
 // one more step of a chain. `yBottom` is the roof deck it stands on; the
 // walkable top is `yBottom + height`.
-export function roofTank(x, z, yBottom, height = 0.9, r = 0.85) {
+export function roofTank(/** @type {number} */ x, /** @type {number} */ z, /** @type {number} */ yBottom, height = 0.9, r = 0.85) {
   const g = new THREE.Group();
   // THE ONE MAP PROMOTION IN WAVE 4.2 (see the ROUND PRIMITIVES block at the
   // top of this file for the survey that found it, and for the four categories
@@ -3897,7 +2099,7 @@ export function roofTank(x, z, yBottom, height = 0.9, r = 0.85) {
 // broadside. Walkable top is exactly CONTAINER_H.
 export const CONTAINER_H = 2.6;
 
-export function shippingContainer(x, z, rotY = 0, color = 0xb05a4a) {
+export function shippingContainer(/** @type {number} */ x, /** @type {number} */ z, rotY = 0, color = 0xb05a4a) {
   const g = new THREE.Group();
   // 'paintedMetal', not 'bareMetal': a container is a painted box, the metal
   // is under the paint, and metalness > 0 would tint the highlight with the
@@ -3924,7 +2126,7 @@ export function shippingContainer(x, z, rotY = 0, color = 0xb05a4a) {
 // is STALL_AWNING and is the first step of the Docks' crane chain.
 export const STALL_AWNING = 1.3;
 
-export function marketStall(x, z, rotY = 0, awningColor = 0xc85a5a) {
+export function marketStall(/** @type {number} */ x, /** @type {number} */ z, rotY = 0, awningColor = 0xc85a5a) {
   const g = new THREE.Group();
   const counter = surfBox(1.9, 0.75, 1.0, 0x9a7048, 'wood');
   counter.position.y = 0.375;
@@ -3980,9 +2182,9 @@ export function marketStall(x, z, rotY = 0, awningColor = 0xc85a5a) {
 // so the greys survive and each member keeps its own value, and its roughness
 // 0.35 still tells the steelwork apart from the matte brick behind it.
 // bareMetal wants a LIGHT colour and a bright probe; this game has neither.
-export function fireEscape(x, z, rotY = 0, heights = [1.9, 3.9], depth = 2.2) {
+export function fireEscape(/** @type {number} */ x, /** @type {number} */ z, rotY = 0, heights = [1.9, 3.9], depth = 2.2) {
   const g = new THREE.Group();
-  const steel = (w, h, d, color) => surfBox(w, h, d, color, 'paintedMetal');
+  const steel = (/** @type {number} */ w, /** @type {number} */ h, /** @type {number} */ d, /** @type {THREE.ColorRepresentation} */ color) => surfBox(w, h, d, color, 'paintedMetal');
   const back = depth - 0.55; // local z of the wall face
   let prev = 0;
   for (const h of heights) {
@@ -4036,9 +2238,9 @@ export const CRANE_CAB = 5.4;
 // cable and hook are painted rather than bare for the reason recorded on
 // fireEscape above: against this dim baked probe, bareMetal's 0.85 metalness
 // takes a dark prop to near-black rather than to steel.
-export function dockCrane(x, z, rotY = 0) {
+export function dockCrane(/** @type {number} */ x, /** @type {number} */ z, rotY = 0) {
   const g = new THREE.Group();
-  const painted = (w, h, d, color) => surfBox(w, h, d, color, 'paintedMetal');
+  const painted = (/** @type {number} */ w, /** @type {number} */ h, /** @type {number} */ d, /** @type {THREE.ColorRepresentation} */ color) => surfBox(w, h, d, color, 'paintedMetal');
   for (const [lx, lz] of [[-2.2, -2.2], [2.2, -2.2], [-2.2, 2.2], [2.2, 2.2]]) {
     const leg = painted(0.34, CRANE_DECK, 0.34, 0xb0742a);
     leg.position.set(lx, CRANE_DECK / 2, lz);
@@ -4078,7 +2280,7 @@ export function dockCrane(x, z, rotY = 0) {
 // (top BOLLARD_H) for the bank edges.
 export const BOLLARD_H = 0.55;
 
-export function bollard(x, z) {
+export function bollard(/** @type {number} */ x, /** @type {number} */ z) {
   const g = new THREE.Group();
   // Painted cast iron, and painted rather than bare for the same reason the
   // containers are: at 0.85 metalness an 8-sided cylinder this dark would go
@@ -4100,7 +2302,7 @@ export function bollard(x, z) {
 
 // An oil-drum barrel. No collider anywhere it is used — like cardboardBox, it
 // is cover to hide things BEHIND rather than an obstacle.
-export function barrel(x, z, color = 0x4a6a5a) {
+export function barrel(/** @type {number} */ x, /** @type {number} */ z, color = 0x4a6a5a) {
   const g = new THREE.Group();
   const drum = new THREE.Mesh(new THREE.CylinderGeometry(0.28, 0.28, 0.75, 16), mat(color));
   drum.position.y = 0.375;
@@ -4132,16 +2334,16 @@ function bargeOutline(out = 0) {
 }
 // A wall round a closed outline from y0 to y1, its foot pulled in by `tuck`
 // (the hull's tumble-home under the waterline), with smooth outward normals.
-function bargeWall(pts, y0, y1, tuck = 0, outward = 1) {
+function bargeWall(/** @type {number[][]} */ pts, /** @type {number} */ y0, /** @type {number} */ y1, tuck = 0, outward = 1) {
   const n = pts.length, pos = [], nor = [];
-  const nrm = pts.map((p, i) => {
+  const nrm = pts.map((/** @type {number[]} */ p, /** @type {number} */ i) => {
     const a = pts[(i - 1 + n) % n], b = pts[(i + 1) % n];
     const tx = b[0] - a[0], tz = b[1] - a[1], l = Math.hypot(tx, tz) || 1;
     return [tz / l * outward, -tx / l * outward];
   });
   for (let i = 0; i < n; i++) {
     const j = (i + 1) % n, p = pts[i], q = pts[j], np = nrm[i], nq = nrm[j];
-    const lo = (v, nn) => [v[0] - nn[0] * tuck * outward, y0, v[1] - nn[1] * tuck * outward];
+    const lo = (/** @type {number[]} */ v, /** @type {number[]} */ nn) => [v[0] - nn[0] * tuck * outward, y0, v[1] - nn[1] * tuck * outward];
     const P0 = lo(p, np), Q0 = lo(q, nq), P1 = [p[0], y1, p[1]], Q1 = [q[0], y1, q[1]];
     const quad = outward > 0 ? [P0, Q1, Q0, P0, P1, Q1] : [P0, Q0, Q1, P0, Q1, P1];
     const ns = outward > 0 ? [np, nq, nq, np, np, nq] : [np, nq, nq, np, nq, np];
@@ -4154,7 +2356,7 @@ function bargeWall(pts, y0, y1, tuck = 0, outward = 1) {
   return g;
 }
 // A flat cap over a closed outline at height y (a fan from its centre).
-function bargeCap(pts, y) {
+function bargeCap(/** @type {number[][]} */ pts, /** @type {number} */ y) {
   const pos = [];
   let cx = 0, cz = 0;
   for (const p of pts) { cx += p[0]; cz += p[1]; }
@@ -4166,7 +2368,7 @@ function bargeCap(pts, y) {
   return upGeometry(pos);
 }
 // Flat triangles (a flat [x, y, z, ...] list), each turned to face up.
-function upGeometry(pos) {
+function upGeometry(/** @type {number[]} */ pos) {
   for (let i = 0; i < pos.length; i += 9) {
     const ux = pos[i + 3] - pos[i], uz = pos[i + 5] - pos[i + 2], vx = pos[i + 6] - pos[i], vz = pos[i + 8] - pos[i + 2];
     if (uz * vx - ux * vz < 0) for (let k = 0; k < 3; k++) [pos[i + 3 + k], pos[i + 6 + k]] = [pos[i + 6 + k], pos[i + 3 + k]];
@@ -4177,7 +2379,7 @@ function upGeometry(pos) {
   return g;
 }
 // Paint a non-indexed geometry one colour (position + normal + color only).
-function bargePaint(g, hex) {
+function bargePaint(/** @type {THREE.BufferGeometry} */ g, /** @type {number} */ hex) {
   let out = g.index ? g.toNonIndexed() : g;
   if (out !== g) g.dispose();
   if (!out.attributes.normal) out.computeVertexNormals();
@@ -4187,8 +2389,8 @@ function bargePaint(g, hex) {
   out.setAttribute('color', new THREE.BufferAttribute(col, 3));
   return out;
 }
-const bargeBox = (w, h, d, x, y, z, hex) => bargePaint(new THREE.BoxGeometry(w, h, d).translate(x, y + h / 2, z), hex);
-const bargeRod = (a, b, t, hex) => {
+const bargeBox = (/** @type {number} */ w, /** @type {number} */ h, /** @type {number} */ d, /** @type {number} */ x, /** @type {number} */ y, /** @type {number} */ z, /** @type {number} */ hex) => bargePaint(new THREE.BoxGeometry(w, h, d).translate(x, y + h / 2, z), hex);
+const bargeRod = (/** @type {number[]} */ a, /** @type {number[]} */ b, /** @type {number} */ t, /** @type {number} */ hex) => {
   const A = new THREE.Vector3(...a), B = new THREE.Vector3(...b), d = B.clone().sub(A);
   const g = new THREE.BoxGeometry(t, d.length(), t);
   g.applyMatrix4(new THREE.Matrix4().compose(A.add(B).multiplyScalar(0.5),
@@ -4198,7 +2400,7 @@ const bargeRod = (a, b, t, hex) => {
 // The wheelhouse and everything that is not hull, rail or cargo, as one
 // vertex-coloured mesh: windows, roofs, the coachline, the rails, the life
 // ring, the stack's band and the tiller post.
-function bargeDressing(color) {
+function bargeDressing(/** @type {number} */ color) {
   const parts = [];
   const cream = 0xe4d6b8, roof = 0x7a3a2e, glass = 0x26323e, white = 0xf2efe6, red = 0xc8463a, rail = 0xd8d0bc;
   // a cream coachline round the hull, just proud of it
@@ -4211,7 +2413,7 @@ function bargeDressing(color) {
   parts.push(bargeBox(1.9, 0.62, 1.3, 0, 1.83, -3.0, cream));
   parts.push(bargeBox(2.06, 0.08, 1.46, 0, 2.45, -3.0, roof));
   // windows: wheelhouse all round, portholes-ish squares down the cabin
-  const pane = (w, h, x, y, z, nx) => parts.push(bargeBox(nx ? 0.02 : w, h, nx ? w : 0.02, x, y, z, glass));
+  const pane = (/** @type {number} */ w, /** @type {number} */ h, /** @type {number} */ x, /** @type {number} */ y, /** @type {number} */ z, /** @type {boolean | undefined} */ nx) => parts.push(bargeBox(nx ? 0.02 : w, h, nx ? w : 0.02, x, y, z, glass));
   for (const sx of [-1, 1]) {
     pane(0.4, 0.34, sx * 0.955, 2.0, -3.3, true);
     pane(0.4, 0.34, sx * 0.955, 2.0, -2.7, true);
@@ -4249,13 +2451,13 @@ function bargeDressing(color) {
   g.computeBoundingSphere();
   return g;
 }
-const lerpBargeHex = (a, b, t) => new THREE.Color(a).lerp(new THREE.Color(b), t).getHex();
+const lerpBargeHex = (/** @type {number} */ a, /** @type {number} */ b, /** @type {number} */ t) => new THREE.Color(a).lerp(new THREE.Color(b), t).getHex();
 
 // A moored canal barge. Sits IN the water on purpose and carries no perch and
 // no collectible: the Docks canal is scenery plus a bridged crossing, never a
 // place the player has to reach (see docks.js's header — Sea Legs may never
 // ship, so nothing may depend on swimming).
-export function barge(x, z, rotY = 0, color = 0x3a5a78) {
+export function barge(/** @type {number} */ x, /** @type {number} */ z, rotY = 0, color = 0x3a5a78) {
   const g = new THREE.Group();
   // Painted steel hull; the cabin and gunwale stay flat (a 2.2m cabin is too
   // small for a siding tile to read as anything but stripes), and the deck
@@ -4314,7 +2516,7 @@ export function barge(x, z, rotY = 0, color = 0x3a5a78) {
 // A plank bridge deck across a waterway, with railings. NO COLLIDERS are
 // emitted for the railings by any caller — the deck has to stay walkable,
 // because it is the guaranteed dry crossing between the Docks' two banks.
-export function bridgeDeck(x1, z1, x2, z2, w = 4, y = 0.14) {
+export function bridgeDeck(/** @type {number} */ x1, /** @type {number} */ z1, /** @type {number} */ x2, /** @type {number} */ z2, w = 4, y = 0.14) {
   const g = new THREE.Group();
   const len = Math.hypot(x2 - x1, z2 - z1);
   const angle = Math.atan2(x2 - x1, z2 - z1);
@@ -4347,7 +2549,7 @@ export function bridgeDeck(x1, z1, x2, z2, w = 4, y = 0.14) {
 // island bridge. A plain box, not roundedBox, so its length and width can be
 // read straight off its geometry. Dock timber at the Seaside pier's scale, the
 // repeat taken from the top face's real w x len, so the boards run along it.
-export function plankBridge(x1, z1, x2, z2, w, y, thick) {
+export function plankBridge(/** @type {number} */ x1, /** @type {number} */ z1, /** @type {number} */ x2, /** @type {number} */ z2, /** @type {number} */ w, /** @type {number} */ y, /** @type {number} */ thick) {
   const len = Math.hypot(x2 - x1, z2 - z1);
   const geo = new THREE.BoxGeometry(w, thick, len);
   plankEdgeUVs(geo, w, thick, len);
@@ -4357,7 +2559,7 @@ export function plankBridge(x1, z1, x2, z2, w, y, thick) {
   // touch so the top's mean stays near the old 0x8a6a44.
   const pos = geo.getAttribute('position');
   const col = new Float32Array(pos.count * 3);
-  const shade = (i, f) => { col[i * 3] = f; col[i * 3 + 1] = f * 0.97; col[i * 3 + 2] = f * 0.94; };
+  const shade = (/** @type {number} */ i, /** @type {number} */ f) => { col[i * 3] = f; col[i * 3 + 1] = f * 0.97; col[i * 3 + 2] = f * 0.94; };
   geo.groups.forEach((g, k) => {
     for (let j = g.start; j < g.start + g.count; j++) {
       const i = /** @type {THREE.BufferAttribute} */ (geo.index).array[j];
@@ -4384,13 +2586,13 @@ export function plankBridge(x1, z1, x2, z2, w, y, thick) {
 // has to within repeatFor's rounding) with the texture's v (the plank grain)
 // turned to run along the plank, and each end gets the true size up its
 // height. The top and bottom are left exactly as they were.
-function plankEdgeUVs(geo, w, thick, len) {
+function plankEdgeUVs(/** @type {THREE.BufferGeometry} */ geo, /** @type {number} */ w, /** @type {number} */ thick, /** @type {number} */ len) {
   const t = tileMetres('wood');
   const rep = repeatFor('wood', w, len);
   if (!t || !rep) return;
   const [ru, rv] = rep;
   const uv = geo.getAttribute('uv');
-  const faceVerts = (g) => [...new Set(geo.index.array.slice(g.start, g.start + g.count))];
+  const faceVerts = (/** @type {{ start: number, count: number }} */ g) => [...new Set(/** @type {THREE.BufferAttribute} */ (geo.index).array.slice(g.start, g.start + g.count))];
   const g = geo.groups; // +x, -x, +y, -y, +z, -z (BoxGeometry's order)
   for (const k of [0, 1]) {
     // the sides: u ran along the length, v up the thickness
@@ -4434,10 +2636,10 @@ function plankEdgeUVs(geo, w, thick, len) {
 // (test/waterlooks.test.js); the Shape stays as the record of the section at
 // the log's middle. Variation comes from hash01 on the endpoints, so both
 // cats' screens agree.
-export function logBridge(x1, z1, x2, z2, w = 1.6, y = 0.14, flat = w * 0.6) {
+export function logBridge(/** @type {number} */ x1, /** @type {number} */ z1, /** @type {number} */ x2, /** @type {number} */ z2, w = 1.6, y = 0.14, flat = w * 0.6) {
   const g = new THREE.Group();
   const len = Math.hypot(x2 - x1, z2 - z1);
-  const seed = (k) => hash01(x1 * 0.37 + x2 * 0.61 + k, z1 * 0.43 + z2 * 0.29 + k * 1.7, 83 + k);
+  const seed = (/** @type {number} */ k) => hash01(x1 * 0.37 + x2 * 0.61 + k, z1 * 0.43 + z2 * 0.29 + k * 1.7, 83 + k);
   const sec = logSections(len, w, flat, seed);
   const shape = new THREE.Shape(sec.outline(0).map((p) => new THREE.Vector2(p.x, p.y)));
   const geo = logTrunkGeometry(len, sec, seed);
@@ -4479,31 +2681,31 @@ const LOG_CROWN = 0.035; // how far the walked top falls from its centre line to
 // Sizes are set for the bridges' own logs (flat 1.9 m) and scale with the
 // flat for other calls. Each side is its own: the hewn edge `xh` wanders
 // along the log, and so does the flank's bulge.
-function logSections(len, w, flat, seed) {
+function logSections(/** @type {number} */ len, /** @type {number} */ w, /** @type {number} */ flat, /** @type {(k: number) => number} */ seed) {
   const R = w / 2;
   const hw = Math.min(flat / 2, R * 0.98);
   const s = hw / 0.95;
   const rootAtStart = seed(7) < 0.5;
   const zRoot = rootAtStart ? -len / 2 : len / 2;
   const flareLen = Math.min(1.8 * s, len * 0.25);
-  const phase = (k) => seed(k) * Math.PI * 2;
-  const wave = (z, k) => 0.5 + 0.5 * (0.62 * Math.sin(z * 1.7 + phase(k)) + 0.38 * Math.sin(z * 3.1 + phase(k + 1)));
-  const yTop = (x) => -LOG_CROWN * s * (x / hw) ** 2;
+  const phase = (/** @type {number} */ k) => seed(k) * Math.PI * 2;
+  const wave = (/** @type {number} */ z, /** @type {number} */ k) => 0.5 + 0.5 * (0.62 * Math.sin(z * 1.7 + phase(k)) + 0.38 * Math.sin(z * 3.1 + phase(k + 1)));
+  const yTop = (/** @type {number} */ x) => -LOG_CROWN * s * (x / hw) ** 2;
   const rbBase = Math.min(Math.max(hw * 1.2, hw + 0.06 * s), R);
-  const clampX = (x) => Math.min(x, R);
+  const clampX = (/** @type {number} */ x) => Math.min(x, R);
   // 0 over most of the log, rising to 1 at the root end
-  const flare = (z) => {
+  const flare = (/** @type {number} */ z) => {
     const d = Math.abs(z - zRoot);
     return d >= flareLen ? 0 : (1 - d / flareLen) ** 1.6;
   };
   // One side's bark profile (x > 0), from the hewn edge out over the
   // shoulder, down the flank and under to the belly, and the hewn edge itself.
-  const bark = (z, side) => {
+  const bark = (/** @type {number} */ z, /** @type {number} */ side) => {
     const k = side > 0 ? 20 : 30;
     const xh = hw * (0.45 + 0.21 * wave(z, k));
     const rb = Math.min(R, Math.max(hw + 0.04 * s, rbBase * (0.975 + 0.05 * wave(z, k + 4))));
     const f = flare(z);
-    const lerp = (a, b, t) => a + (b - a) * t;
+    const lerp = (/** @type {number} */ a, /** @type {number} */ b, /** @type {number} */ t) => a + (b - a) * t;
     // The shoulder is a quarter ellipse from the walked strip's edge (on the
     // top's crown) down to the bulge (vertical), so the bark rolls over
     // instead of meeting the top at a bevel; its third point sits at the
@@ -4516,7 +2718,7 @@ function logSections(len, w, flat, seed) {
     // the bank instead of standing up.
     const x1 = hw - 0.05 * s, y1 = yTop(x1) - 0.006 * s;
     const yb = -0.25 * s, A = rb - x1, B = y1 - yb;
-    const ell = (t) => ({ x: x1 + A * Math.sin(t), y: yb + B * Math.cos(t) });
+    const ell = (/** @type {number} */ t) => ({ x: x1 + A * Math.sin(t), y: yb + B * Math.cos(t) });
     const e2 = ell(0.16 * Math.PI), e3 = ell(0.3 * Math.PI);
     const pts = [
       { x: xh, y: yTop(xh) },
@@ -4535,7 +2737,7 @@ function logSections(len, w, flat, seed) {
   const bottomY = -0.78 * s;
   // The whole outline at z, as one closed loop: the belly's bottom, up the
   // right flank, over the hewn top right to left, down the left flank.
-  const outline = (z) => {
+  const outline = (/** @type {number} */ z) => {
     const r = bark(z, 1), l = bark(z, -1);
     return [
       { x: 0, y: bottomY },
@@ -4552,17 +2754,17 @@ function logSections(len, w, flat, seed) {
 
 // The trunk in its own frame: along z, the walked top's centre line at y 0.
 // `sec` is logSections' description; `seed(k)` the bridge's own hash.
-function logTrunkGeometry(len, sec, seed) {
+function logTrunkGeometry(/** @type {number} */ len, /** @type {ReturnType<typeof logSections>} */ sec, /** @type {(k: number) => number} */ seed) {
   const { R, s, zs, bark, yTop, bottomY, outline, flareLen } = sec;
   const N = zs.length;
-  const pos = [], nor = [], col = [], idx = [];
-  const vert = (x, y, z, n, colour) => {
+  const pos = /** @type {number[]} */ ([]), nor = /** @type {number[]} */ ([]), col = /** @type {number[]} */ ([]), idx = /** @type {number[]} */ ([]);
+  const vert = (/** @type {number} */ x, /** @type {number} */ y, /** @type {number} */ z, /** @type {number[]} */ n, /** @type {THREE.Color} */ colour) => {
     pos.push(x, y, z); nor.push(n[0], n[1], n[2]); col.push(colour.r, colour.g, colour.b);
     return pos.length / 3 - 1;
   };
   // A triangle, wound to face the way its vertices' normals point; slivers
   // with no area are left out.
-  const tri = (a, b, d) => {
+  const tri = (/** @type {number} */ a, /** @type {number} */ b, /** @type {number} */ d) => {
     const ax = pos[a * 3], ay = pos[a * 3 + 1], az = pos[a * 3 + 2];
     const ux = pos[b * 3] - ax, uy = pos[b * 3 + 1] - ay, uz = pos[b * 3 + 2] - az;
     const vx = pos[d * 3] - ax, vy = pos[d * 3 + 1] - ay, vz = pos[d * 3 + 2] - az;
@@ -4573,9 +2775,9 @@ function logTrunkGeometry(len, sec, seed) {
     if (dot >= 0) idx.push(a, b, d);
     else idx.push(a, d, b);
   };
-  const quad = (a, b, d, e) => { tri(a, b, d); tri(a, d, e); };
-  const shade = (base, v) => base.clone().multiplyScalar(v);
-  const along = (z) => (z + len / 2) / len; // 0..1 from the log's start
+  const quad = (/** @type {number} */ a, /** @type {number} */ b, /** @type {number} */ d, /** @type {number} */ e) => { tri(a, b, d); tri(a, d, e); };
+  const shade = (/** @type {THREE.Color} */ base, /** @type {number} */ v) => base.clone().multiplyScalar(v);
+  const along = (/** @type {number} */ z) => (z + len / 2) / len; // 0..1 from the log's start
 
   // The bark: per side, per cross-section, the profile's points with normals
   // from the profile itself (each point's neighbours), shared by the faces
@@ -4587,17 +2789,17 @@ function logTrunkGeometry(len, sec, seed) {
   const BARK_BY_STEP = [LOG_WANE_IN, LOG_BARK, LOG_BARK, LOG_BARK_LOW, LOG_BARK_WET];
   const MOSS_BY_STEP = [0.75, 0.8, 0.7, 0.4, 0];
   const WANE_TURN = [0.17, 0.2, 0.1];
-  const bottoms = zs.map((z) => vert(0, bottomY, z, [0, -1, 0], shade(LOG_BARK_LOW, 0.7)));
+  const bottoms = zs.map((/** @type {number} */ z) => vert(0, bottomY, z, [0, -1, 0], shade(LOG_BARK_LOW, 0.7)));
   const hewnEdge = new Map(); // side -> [ring] the hewn edge's x
   for (const side of [1, -1]) {
-    const rows = [], edges = [];
-    zs.forEach((z, i) => {
+    const rows = /** @type {number[][]} */ ([]), edges = /** @type {number[]} */ ([]);
+    zs.forEach((/** @type {number} */ z, /** @type {number} */ i) => {
       const { xh, pts } = bark(z, side);
       edges.push(xh);
       const t = along(z);
       const mossAlong = side === mossSide ? Math.max(0, 1 - (mossFromStart ? t : 1 - t) * 1.25) : 0;
       const prof = [...pts, { x: 0, y: bottomY }];
-      rows.push(pts.map((p, j) => {
+      rows.push(pts.map((/** @type {{ x: number, y: number }} */ p, /** @type {number} */ j) => {
         const a = prof[Math.max(0, j - 1)], b = prof[j + 1];
         // outward normal of the profile, which runs outward and down (right side)
         let nx = -(b.y - a.y), ny = b.x - a.x;
@@ -4618,11 +2820,11 @@ function logTrunkGeometry(len, sec, seed) {
     // winding serves the whole side: read it off the bulge (its normal is
     // plain sideways) rather than per face, where a thin root hump's wall can
     // have shading normals on both sides of it.
-    const P = (v) => new THREE.Vector3(pos[v * 3], pos[v * 3 + 1], pos[v * 3 + 2]);
+    const P = (/** @type {number} */ v) => new THREE.Vector3(pos[v * 3], pos[v * 3 + 1], pos[v * 3 + 2]);
     const r0 = rows[0], r1 = rows[1];
     const face = P(bottoms[0]).sub(P(r0[4])).cross(P(r1[4]).sub(P(r0[4])));
     const keep = face.x * side >= 0;
-    const put = (a, b, d) => (keep ? idx.push(a, b, d) : idx.push(a, d, b));
+    const put = (/** @type {number} */ a, /** @type {number} */ b, /** @type {number} */ d) => (keep ? idx.push(a, b, d) : idx.push(a, d, b));
     for (let i = 0; i < N - 1; i++) {
       const row = rows[i], next = rows[i + 1];
       const ring = [...row, bottoms[i]], ringN = [...next, bottoms[i + 1]];
@@ -4638,7 +2840,7 @@ function logTrunkGeometry(len, sec, seed) {
   // its wavy edges, a touch lighter down the paw-worn middle; each
   // cross-section a little lighter or darker than the next (±6%). Its edge
   // vertices sit exactly on the bark's first ones, so the line is crisp.
-  const hewn = zs.map((z, i) => {
+  const hewn = zs.map((/** @type {number} */ z, /** @type {number} */ i) => {
     const xr = hewnEdge.get(1)[i], xl = -hewnEdge.get(-1)[i];
     const ring = 0.94 + 0.12 * seed(60 + i);
     return [xr, xr / 2, 0, xl / 2, xl].map((x, q) => {
@@ -4654,15 +2856,15 @@ function logTrunkGeometry(len, sec, seed) {
 
   // The ends. Each is triangulated from its own outline (the same points the
   // flanks and top end on, so no edge carries another's vertex).
-  const toTris = (poly, ids) => {
-    for (const [a, b, d] of THREE.ShapeUtils.triangulateShape(poly.map((p) => new THREE.Vector2(p.x, p.y)), [])) tri(ids[a], ids[b], ids[d]);
+  const toTris = (/** @type {{ x: number, y: number }[]} */ poly, /** @type {number[]} */ ids) => {
+    for (const [a, b, d] of THREE.ShapeUtils.triangulateShape(poly.map((/** @type {{ x: number, y: number }} */ p) => new THREE.Vector2(p.x, p.y)), [])) tri(ids[a], ids[b], ids[d]);
   };
   // The root end: one face of earth and root under the buttresses (earcut:
   // the notch the walked strip makes between them isn't star-shaped).
   {
     const z = zs[0], n = [0, 0, Math.sign(z)];
     const poly = outline(z);
-    toTris(poly, poly.map((p, m) => vert(p.x, p.y, z, n, shade(LOG_ROOT, 0.9 + 0.2 * seed(140 + m)))));
+    toTris(poly, poly.map((/** @type {{ x: number, y: number }} */ p, m) => vert(p.x, p.y, z, n, shade(LOG_ROOT, 0.9 + 0.2 * seed(140 + m)))));
   }
   // The sawn end: concentric loops from the outline toward the pith, each
   // band flat-coloured on its own vertices so the rings stay crisp, every
@@ -4672,7 +2874,7 @@ function logTrunkGeometry(len, sec, seed) {
     const z = zs[N - 1], n = [0, 0, Math.sign(z)];
     const poly = outline(z);
     const pith = { x: 0, y: -0.32 * s };
-    const loop = (q, p) => ({ x: pith.x + (p.x - pith.x) * LOG_LOOPS[q], y: pith.y + (p.y - pith.y) * LOG_LOOPS[q] });
+    const loop = (/** @type {number} */ q, /** @type {{ x: number, y: number }} */ p) => ({ x: pith.x + (p.x - pith.x) * LOG_LOOPS[q], y: pith.y + (p.y - pith.y) * LOG_LOOPS[q] });
     const closed = [...poly, poly[0]];
     LOG_BANDS.forEach((band, q) => {
       const cc = shade(band, 0.95 + 0.08 * seed(80 + q));
@@ -4714,7 +2916,7 @@ function logTrunkGeometry(len, sec, seed) {
     const mid = base.clone().addScaledVector(dir, L * 0.55).addScaledVector(upv, 0.03 * s);
     const tip = base.clone().addScaledVector(dir, L);
     const barkC = shade(LOG_BARK, 0.92 + 0.12 * seed(48 + k));
-    const ring = (centre, r, colour, jag = 0) => {
+    const ring = (/** @type {THREE.Vector3} */ centre, /** @type {number} */ r, /** @type {THREE.Color} */ colour, jag = 0) => {
       const ids = [];
       for (let m = 0; m < LOG_STUB_SIDES; m++) {
         const a = (m / LOG_STUB_SIDES) * Math.PI * 2;
@@ -4763,7 +2965,7 @@ function logTrunkGeometry(len, sec, seed) {
 // higher and lower, so stones that overlap never fight for the same pixels)
 // and sides (an octagon by default; a rounder stone's dry edge sits closer to
 // its drawn edge, which matters when a deck has to match what is drawn).
-export function steppingStones(x1, z1, x2, z2, n = 5, /** @type {{ rMin?: number, rMax?: number, jitter?: number, stagger?: number, sides?: number }} */ { rMin = 0.38, rMax = 0.52, jitter = 0.3, stagger = 0, sides = 8 } = {}) {
+export function steppingStones(/** @type {number} */ x1, /** @type {number} */ z1, /** @type {number} */ x2, /** @type {number} */ z2, n = 5, /** @type {{ rMin?: number, rMax?: number, jitter?: number, stagger?: number, sides?: number }} */ { rMin = 0.38, rMax = 0.52, jitter = 0.3, stagger = 0, sides = 8 } = {}) {
   const geoms = [];
   for (let i = 0; i < n; i++) {
     const f = n === 1 ? 0.5 : i / (n - 1);
@@ -4799,7 +3001,7 @@ const STONE_DAMP = new THREE.Color(0.58, 0.6, 0.66);
 // alternate between a darker and a lighter lightness band, so two overlapping
 // stones never share a tone. Read by position (y, distance from the axis) and
 // the cap's up-facing normal, not by three's vertex order.
-function colourStone(stone, i, halfH, r) {
+function colourStone(/** @type {THREE.BufferGeometry} */ stone, /** @type {number} */ i, /** @type {number} */ halfH, /** @type {number} */ r) {
   const base = STONE_WARM.clone().lerp(STONE_COOL, hash01(i, 5, 61));
   base.multiplyScalar((i % 2 ? 0.78 : 0.55) + 0.2 * hash01(i, 6, 61));
   const mossy = hash01(i, 7, 61) < 0.4;
@@ -4824,7 +3026,7 @@ function colourStone(stone, i, halfH, r) {
 // A fallen trunk lying along its local z, turned to `yaw`, its top at y 0.5
 // (a hop for a kitten, a seat for a cat). Sunk in the ground, with a broken
 // branch stub so it does not read as a pipe. No collider.
-export function fallenLog(x, z, length, yaw) {
+export function fallenLog(/** @type {number} */ x, /** @type {number} */ z, /** @type {number} */ length, /** @type {number} */ yaw) {
   const g = new THREE.Group();
   const r = 0.42;
   const geo = new THREE.CylinderGeometry(r * 0.9, r, length, 12);
@@ -4846,7 +3048,7 @@ export function fallenLog(x, z, length, yaw) {
 // geometry, widest at the foot (radius r, the same r a collider would use) and
 // narrowing to a top at height h. A real solid a cat climbs, so unlike the
 // beds it casts a shadow.
-export function tor(x, z, /** @type {{ r?: number, h?: number, seed?: number }} */ { r = 1.2, h = 1.2, seed = 0 } = {}) {
+export function tor(/** @type {number} */ x, /** @type {number} */ z, /** @type {{ r?: number, h?: number, seed?: number }} */ { r = 1.2, h = 1.2, seed = 0 } = {}) {
   // [radius share, bottom share of h, height share of h, sideways drift in r]
   const blocks = [[1, 0, 0.5, 0], [0.7, 0.35, 0.45, 0.15], [0.5, 0.65, 0.35, 0.12]];
   const geoms = blocks.map(([rs, bottom, tall, drift], i) => {
@@ -4875,10 +3077,10 @@ export function tor(x, z, /** @type {{ r?: number, h?: number, seed?: number }} 
 // spoil beside it, its centre 0.8 m away (mound radius 0.55 + hole radius
 // 0.22 + a little), so the mound never covers the hole. Two merged meshes (two colours), both under 0.2 m
 // and out of the caster sweep; a hide for the Moor, not an obstacle.
-export function burrows(spots, seed) {
-  const spoil = [];
-  const holes = [];
-  spots.forEach((sp, i) => {
+export function burrows(/** @type {readonly { x: number, z: number }[]} */ spots, /** @type {number} */ seed) {
+  const spoil = /** @type {THREE.BufferGeometry[]} */ ([]);
+  const holes = /** @type {THREE.BufferGeometry[]} */ ([]);
+  spots.forEach((/** @type {{ x: number, z: number }} */ sp, /** @type {number} */ i) => {
     const hole = new THREE.CircleGeometry(0.22, 10);
     hole.rotateX(-Math.PI / 2);
     hole.translate(sp.x, 0.02, sp.z);
@@ -4900,7 +3102,7 @@ export function burrows(spots, seed) {
 
 // The shared tail of the ground-dressing beds: merge, map-less material, and
 // out of the caster sweep (see the reedBed note in plants.js).
-export function mergedNoCast(geoms, color, surface) {
+export function mergedNoCast(/** @type {THREE.BufferGeometry[]} */ geoms, /** @type {number} */ color, /** @type {string} */ surface) {
   const geo = geoms.length === 0 ? new THREE.BufferGeometry()
     : geoms.length === 1 ? geoms[0] : mergeGeometries(geoms, false);
   if (geoms.length > 1) for (const p of geoms) p.dispose();
@@ -4915,7 +3117,7 @@ export function mergedNoCast(geoms, color, surface) {
 // all to imitate: the plank tile would give it timber boards it does not have,
 // and there is no paper or fibre tile in the vocabulary. Its walls are 3cm
 // thick and 0.55m across, so it is inside the thin-member rule besides.
-export function cardboardBox(x, z, rotY = 0) {
+export function cardboardBox(/** @type {number} */ x, /** @type {number} */ z, rotY = 0) {
   const g = new THREE.Group();
   const wallSpecs = [
     [0.55, 0.3, 0.03, 0, 0.15, 0.26], [0.55, 0.3, 0.03, 0, 0.15, -0.26],

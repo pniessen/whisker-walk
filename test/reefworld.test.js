@@ -257,7 +257,7 @@ describe('the Reef is off for everything the walk rolls', () => {
     const { area } = built();
     expect(area.strays).toBe(false);
     expect(area.evening).toBe(true);
-    expect(area.goalTypes).toEqual(['collectible', 'photo', 'scenic']);
+    expect(area.goalTypes).toEqual(['collectible', 'photo', 'scenic', 'play', 'treasure']);
     expect(area.critterSpawns).toEqual([]);
     expect(area.waters).toEqual([]);
   });

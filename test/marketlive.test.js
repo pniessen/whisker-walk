@@ -1,6 +1,8 @@
 import { describe, it, expect, vi } from 'vitest';
 import * as THREE from 'three';
 import { marketRig, buildSquare } from './helpers/marketrig.js';
+import { DOG_NOTICE_STALKED } from '../src/dogs.js';
+import { mulberry32 } from '../src/rng.js';
 
 // =============================================================================
 // The Market's life (step 2): the stallholders behind their counters, turning
@@ -2098,3 +2100,272 @@ describe('the tours (Task 14)', () => {
     for (const t of [sneak, team]) { t.A.r.live.dispose(); t.B?.r.live.dispose(); }
   }, 90_000);
 });
+
+describe('the stallholders dress for their trade (people pass)', () => {
+  const TRADES = [...TREAT_STALLS];
+  it('the same ten keepers stand where the plan puts them, facing as it says', () => {
+    const { scene, area } = buildSquare();
+    const spots = [];
+    const live = createMarketLive(scene, area, { people: createPeopleKit, seed: 1, now: () => 0, figure: (spot) => { spots.push(spot); return marketFigure({ ...spot, people: createPeopleKit }); } });
+    expect(Object.keys(live.keepers).sort()).toEqual([...KEEPER_IDS].sort());
+    expect(spots).toHaveLength(KEEPER_IDS.length);
+    for (const id of KEEPER_IDS) {
+      const { group } = live.keepers[id];
+      const spot = spots.find((s) => s.x === area.keepers[id].x && s.z === area.keepers[id].z);
+      expect(group.name, id).toBe('marketKeeper:' + id);
+      expect(spot.yaw, id).toBe(area.keepers[id].yaw);
+      expect(spot.trade, id).toBe(id);
+    }
+    live.dispose();
+  });
+  it('the eight trades have eight different (top colour, hat) pairs, and arm, hand and headY are finite', () => {
+    const seen = new Set();
+    const { area } = buildSquare();
+    for (const id of TRADES) {
+      const p = area.keepers[id];
+      const k = marketFigure({ x: p.x, z: p.z, yaw: 0, people: createPeopleKit, trade: id });
+      const l = k.person.look;
+      seen.add(l.top.color + '|' + (l.hat ? l.hat.kind : 'none'));
+      expect(Number.isFinite(k.headY), id).toBe(true);
+      expect(Number.isFinite(k.hand.x + k.hand.y + k.hand.z), id).toBe(true);
+      expect(k.arm.isBone, id).toBe(true);
+      k.dispose();
+    }
+    expect(seen.size).toBe(8);
+  });
+  it('they differ in height and girth, and two builds give the same look', () => {
+    const heights = new Set();
+    const girths = new Set();
+    for (const id of TRADES) {
+      const mk = () => marketFigure({ x: 3, z: 4, yaw: 0, people: createPeopleKit, trade: id });
+      const a = mk();
+      const b = mk();
+      expect(b.person.look, id).toEqual(a.person.look);
+      expect(b.headY, id).toBe(a.headY);
+      heights.add(a.person.look.height);
+      girths.add(a.person.look.girth);
+      a.dispose();
+      b.dispose();
+    }
+    expect(heights.size).toBeGreaterThanOrEqual(7);
+    expect(girths.size).toBeGreaterThanOrEqual(7);
+  });
+  it('a figure with no trade (the street musician) keeps the kit default, and juggles', () => {
+    const plain = marketFigure({ x: 1, z: 2, yaw: 0, people: createPeopleKit });
+    const kit = createPeopleKit();
+    const ref = kit.buildSpot({ x: 1, z: 2 }).people[0];
+    expect(plain.person.look.top).toEqual(ref.look.top);
+    expect(plain.person.look.height).toBe(ref.look.height);
+    const j = marketFigure({ x: 1, z: 2, yaw: 0, people: createPeopleKit, mode: 'juggle' });
+    expect(Number.isFinite(j.headY)).toBe(true);
+    expect(j.person.detail).toBe('far');
+    plain.dispose();
+    j.dispose();
+    kit.dispose();
+  });
+  it('a dressed keeper still turns near and far', () => {
+    const k = marketFigure({ x: 1, z: 2, yaw: 0, people: createPeopleKit, trade: 'baker' });
+    expect(k.detail(0)).toBe('near');
+    expect(k.detail(50)).toBe('far');
+    k.dispose();
+  });
+});
+
+// ---- Folded from test/marketrules.test.js (test diet step 5, docs/test-diet.md), whole. ----
+{
+const { MARKET, STALL_TIMES, MARKET_STALL_SALT, periodOf, stallOffsets, stallPhase, inWatchZone, isHidden, stallSees } = await import('../src/marketrules.js');
+const { TREAT_STALLS, STALLS, MARKET_HIDES, MARKET_KEEPOUT, stallById, fromStall } = await import('../src/world/marketplan.js');
+
+describe('the stall rhythm', () => {
+  it('has the constants of the spec and the one idea borrowed from the dogs', () => {
+    expect(MARKET.BUSY_S).toBe(1.6);
+    expect(MARKET.TURN_S).toBe(0.4);
+    expect(MARKET.WATCH_DEPTH).toBe(3.2);
+    expect(MARKET.WATCH_SIDE).toBe(1.0);
+    expect(MARKET.STALK_SHARE).toBe(DOG_NOTICE_STALKED);
+    expect(Object.isFrozen(MARKET)).toBe(true);
+    expect(Object.isFrozen(STALL_TIMES)).toBe(true);
+  });
+
+  it('two devices with the same seed and clock see the same stallholder at the same moment', () => {
+    const a = stallOffsets(1234), b = stallOffsets(1234);
+    for (let t = 0; t < 120; t += 0.1) {
+      for (const id of TREAT_STALLS) expect(stallPhase(id, a[id], 1e9 + t)).toEqual(stallPhase(id, b[id], 1e9 + t));
+    }
+  });
+
+  it('the seed only shifts each stall in its cycle', () => {
+    const a = stallOffsets(1), b = stallOffsets(2);
+    expect(TREAT_STALLS.some((id) => a[id] !== b[id])).toBe(true);
+    for (const o of [a, b]) {
+      for (const id of TREAT_STALLS) {
+        expect(o[id]).toBeGreaterThanOrEqual(0);
+        expect(o[id]).toBeLessThan(periodOf(id));
+      }
+    }
+    expect(MARKET_STALL_SALT).toBe(0x3a7c51e9);
+  });
+
+  it('the phases run serve, busy, turn, away, back, with the turn eased', () => {
+    const id = 'fish', t = STALL_TIMES.fish;
+    const at = (u) => stallPhase(id, 0, u);
+    expect(at(0.1).phase).toBe('serve');
+    expect(at(t.serve + 0.1).phase).toBe('busy');
+    expect(at(t.serve + MARKET.BUSY_S + 0.1).phase).toBe('turn');
+    expect(at(t.serve + MARKET.BUSY_S + MARKET.TURN_S + 0.1).phase).toBe('away');
+    expect(at(periodOf(id) - 0.1).phase).toBe('back');
+    expect(at(0.1).facing).toBe(0);
+    expect(at(t.serve + MARKET.BUSY_S + MARKET.TURN_S + 0.1).facing).toBe(1);
+    const mid = at(t.serve + MARKET.BUSY_S + MARKET.TURN_S / 2);
+    expect(mid.facing).toBeGreaterThan(0);
+    expect(mid.facing).toBeLessThan(1);
+    expect(at(t.serve + 0.1).watching).toBe(true);
+    expect(at(t.serve + MARKET.BUSY_S + 0.1).watching).toBe(false);
+  });
+
+  it('the clock may be negative and the offset may be anything', () => {
+    const p = periodOf('baker');
+    expect(stallPhase('baker', 1, -5.2).phase).toBe(stallPhase('baker', 1, -5.2 + p * 3).phase);
+  });
+
+  it('fills the object it is given and allocates nothing new', () => {
+    const out = {};
+    expect(stallPhase('milk', 0, 3, out)).toBe(out);
+    expect(Object.keys(out).sort()).toEqual(['bubble', 'facing', 'k', 'phase', 'watching']);
+  });
+
+  it('the bubble shows a full BUSY_S before the turn, stays while turned away, and goes as they turn back', () => {
+    for (const id of TREAT_STALLS) {
+      const P = periodOf(id), out = {};
+      let bubbleWhileWatching = 0, prev = null;
+      for (let u = 0; u < P * 2; u += 0.01) {
+        stallPhase(id, 0, u, out);
+        if (prev && prev.watching && !out.watching) expect(bubbleWhileWatching).toBeGreaterThanOrEqual(MARKET.BUSY_S - 0.02);
+        if (out.watching && out.bubble) bubbleWhileWatching += 0.01;
+        if (!out.watching && !out.bubble) bubbleWhileWatching = 0;
+        if (out.phase === 'serve') bubbleWhileWatching = 0;
+        if (out.phase === 'back') expect(out.bubble).toBe(false);
+        if (out.phase === 'turn' || out.phase === 'away') expect(out.bubble).toBe(true);
+        if (out.phase === 'serve') expect(out.bubble).toBe(false);
+        prev = { watching: out.watching };
+      }
+    }
+  });
+
+  it('every watched stall turns away for at least 3.5 s each cycle, and no cycle is longer than 13 s', () => {
+    for (const id of TREAT_STALLS) {
+      const P = periodOf(id), out = {};
+      expect(P).toBeLessThanOrEqual(13);
+      let notWatching = 0;
+      for (let u = 0; u < P; u += 0.01) {
+        stallPhase(id, 0, u, out);
+        if (!out.watching) notWatching += 0.01;
+      }
+      expect(notWatching).toBeGreaterThanOrEqual(3.5);
+    }
+  });
+
+  it('never in lockstep: no two stalls share a period', () => {
+    for (let i = 0; i < TREAT_STALLS.length; i++) {
+      for (let j = i + 1; j < TREAT_STALLS.length; j++) {
+        expect(Math.abs(periodOf(TREAT_STALLS[i]) - periodOf(TREAT_STALLS[j]))).toBeGreaterThan(0.3);
+      }
+    }
+  });
+
+  it('draws one number a stall from its own stream and never touches Math.random', () => {
+    const spy = vi.spyOn(Math, 'random');
+    const a = stallOffsets(77);
+    expect(spy).not.toHaveBeenCalled();
+    spy.mockRestore();
+    expect(Object.keys(a)).toEqual([...TREAT_STALLS]);
+    const r = mulberry32(((77 >>> 0) ^ MARKET_STALL_SALT) >>> 0);
+    for (const id of TREAT_STALLS) expect(a[id]).toBe(r() * periodOf(id));
+  });
+});
+
+describe('noticing', () => {
+  const fish = stallById('fish');
+  const at = (lx, lz) => fromStall(fish, lx, lz);
+  const front = (depth) => at(0, fish.d / 2 + depth);
+  const looking = { watching: true, cooing: false };
+  const walker = (p, extra = {}) => ({ x: p.x, z: p.z, stalking: false, high: false, ...extra });
+
+  it('a walking cat is seen anywhere in front of the counter, out to WATCH_DEPTH', () => {
+    for (const s of STALLS.filter((x) => TREAT_STALLS.includes(x.id))) {
+      for (const lx of [-(s.w / 2 + MARKET.WATCH_SIDE), 0, s.w / 2 + MARKET.WATCH_SIDE]) {
+        for (const lz of [s.d / 2 + 1e-6, s.d / 2 + 1, s.d / 2 + MARKET.WATCH_DEPTH - 1e-6]) {
+          const p = fromStall(s, lx - Math.sign(lx) * 1e-6, lz);
+          expect(inWatchZone(s, p.x, p.z, false)).toBe(true);
+        }
+      }
+    }
+    const far = front(MARKET.WATCH_DEPTH + 0.3);
+    expect(inWatchZone(fish, far.x, far.z, false)).toBe(false);
+  });
+
+  it('a crouched cat is seen only within half that', () => {
+    const half = MARKET.WATCH_DEPTH * MARKET.STALK_SHARE;
+    const near = front(half - 0.05), mid = front(half + 0.1);
+    expect(inWatchZone(fish, near.x, near.z, true)).toBe(true);
+    expect(inWatchZone(fish, mid.x, mid.z, true)).toBe(false);
+    expect(inWatchZone(fish, mid.x, mid.z, false)).toBe(true);
+  });
+
+  it('a stallholder turned away, turning, or cooing at someone sees nobody', () => {
+    const p = walker(front(1));
+    expect(stallSees(fish, looking, p, MARKET_HIDES)).toBe(true);
+    expect(stallSees(fish, { watching: false, cooing: false }, p, MARKET_HIDES)).toBe(false);
+    expect(stallSees(fish, { watching: true, cooing: true }, p, MARKET_HIDES)).toBe(false);
+    expect(stallSees(fish, { watching: true }, p, MARKET_HIDES)).toBe(true);
+    const out = {};
+    for (let u = 0; u < periodOf('fish'); u += 0.05) {
+      stallPhase('fish', 0, u, out);
+      if (out.phase === 'turn' || out.phase === 'away' || out.phase === 'back') expect(stallSees(fish, out, p, MARKET_HIDES)).toBe(false);
+    }
+  });
+
+  it('under a trestle or up on an awning, nobody sees her', () => {
+    const p = front(1);
+    expect(isHidden(MARKET_HIDES, walker(p))).toBe(false);
+    expect(isHidden([{ x: p.x + 0.3, z: p.z, r: 0.6 }], walker(p))).toBe(true);
+    expect(isHidden([{ x: p.x + 0.7, z: p.z, r: 0.6 }], walker(p))).toBe(false);
+    expect(isHidden([], walker(p, { high: true }))).toBe(true);
+    expect(stallSees(fish, looking, walker(p, { high: true }), MARKET_HIDES)).toBe(false);
+    expect(stallSees(fish, looking, walker(p), [{ x: p.x, z: p.z, r: 0.6 }])).toBe(false);
+  });
+
+  it('beside or behind the stall, nobody sees her', () => {
+    for (const [lx, lz] of [[0, -fish.d / 2 - 1], [0, fish.d / 2 - 0.1], [fish.w / 2 + MARKET.WATCH_SIDE + 0.3, fish.d / 2 + 1], [-(fish.w / 2 + MARKET.WATCH_SIDE + 0.3), fish.d / 2 + 1]]) {
+      const p = at(lx, lz);
+      expect(stallSees(fish, looking, walker(p), [])).toBe(false);
+    }
+  });
+
+  it('every treat spot is in its own stall\'s zone, walking and crouched', () => {
+    for (const id of TREAT_STALLS) {
+      const s = stallById(id);
+      expect(inWatchZone(s, s.treat.x, s.treat.z, false)).toBe(true);
+      expect(inWatchZone(s, s.treat.x, s.treat.z, true)).toBe(true);
+    }
+  });
+
+  it('the strays\' keep-out covers the whole watch zone', () => {
+    // marketplan cannot import the rules (the rules import the plan), so its literals are held to MARKET here
+    for (const id of TREAT_STALLS) {
+      const s = stallById(id);
+      for (let lx = -(s.w / 2 + MARKET.WATCH_SIDE); lx <= s.w / 2 + MARKET.WATCH_SIDE + 1e-9; lx += 0.25) {
+        for (let lz = s.d / 2; lz <= s.d / 2 + MARKET.WATCH_DEPTH + 1e-9; lz += 0.25) {
+          const p = fromStall(s, lx, lz);
+          const covered = MARKET_KEEPOUT.capsules.some((c) => {
+            const dx = c.x2 - c.x1, dz = c.z2 - c.z1, L = dx * dx + dz * dz;
+            const t = L === 0 ? 0 : Math.max(0, Math.min(1, ((p.x - c.x1) * dx + (p.z - c.z1) * dz) / L));
+            return Math.hypot(p.x - (c.x1 + t * dx), p.z - (c.z1 + t * dz)) <= c.r;
+          });
+          expect(covered).toBe(true);
+        }
+      }
+    }
+  });
+});
+}

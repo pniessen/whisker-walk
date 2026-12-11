@@ -17,19 +17,29 @@ import { dotTexture } from './snowvilleparts.js';
 import { SHARED } from './snowvillealive.js';
 import { villageBell, sleighBells } from './snowvillesound.js';
 
+/** @param {number} n @param {number} s */
 const hash = (n, s) => { let h = (Math.imul(n | 0, 0x9e3779b1) ^ Math.imul((s | 0) + 0x4d2c6dd1, 0x85ebca6b)) | 0; h ^= h >>> 15; h = Math.imul(h, 0x2c1b3c6d); h ^= h >>> 13; return (h >>> 0) / 4294967296; };
+/** @param {number} v */
 const c01 = (v) => (v < 0 ? 0 : v > 1 ? 1 : v);
+/** @param {number} a @param {number} b @param {number} x */
 const smooth = (a, b, x) => { const u = c01((x - a) / (b - a)); return u * u * (3 - 2 * u); };
 
 export const EVENTS = Object.freeze({ first: 150, gap: 240, span: 200, dur: Object.freeze({ blizzard: 80, hush: 50, snowfall: 260, gust: 26 }), ramp: 12, ramps: Object.freeze({ blizzard: 12, hush: 12, snowfall: 100, gust: 6 }) });
+/** @param {number} h */
 export const nightAt = (h) => (h >= 19.5 ? smooth(19.5, 20.5, h) : h < 5 ? 1 : 1 - smooth(5, 6, h)); // 0 .. 1 by the hour of the day (0 .. 24)
+/** @param {number} h */
 export const morningAt = (h) => smooth(6, 7, h) * (1 - smooth(10, 11, h));
+/** @param {number} h0 @param {number} t */
 export const hourOf = (h0, t) => (h0 + t / 3600) % 24;
+/** @param {number} u @param {number} dur @param {number} [ramp] */
 export const envAt = (u, dur, ramp = EVENTS.ramp) => smooth(0, ramp, u) * smooth(0, ramp, dur - u); // an event's swell: in, hold, out (a snowfall's is a long one)
 const CYCLE = Object.freeze(['snowfall', 'blizzard', 'gust', 'hush', 'snowfall', 'gust', 'blizzard', 'hush']);
+/** @param {number} n */
 export const eventKind = (n) => CYCLE[((n % 8) + 8) % 8]; // the first is the soft snowfall; every fourth is the rare hush
+/** @param {number} h */
 export const diamondAt = (h) => morningAt(h) * (1 - nightAt(h)) * (1 - smooth(8.8, 10.2, h)); // the sunny diamond-dust morning: 0 .. 1 by the hour (0 .. 24)
 // The weights of the weather at hour h (0 .. 24), event `kind` at swell e: bliz, hush, night, morn (each 0 .. 1) and the look they ask for. Pure.
+/** @param {number} h @param {string | null} [kind] @param {number} [e] */
 export function weatherAt(h, kind = /** @type {string | null} */ (null), e = 0) {
   const bl = kind === 'blizzard' ? e : kind === 'gust' ? 0.8 * e : 0; const hu = kind === 'hush' ? e : 0; const sn = kind === 'snowfall' ? e : 0; const ni = nightAt(h); const mo = morningAt(h) * (1 - ni); const dd = diamondAt(h) * (1 - 0.8 * Math.max(bl, sn, hu));
   const bg = Math.max(0.22, 1 - 0.32 * bl - 0.06 * hu - 0.1 * sn - 0.72 * ni);
@@ -42,17 +52,20 @@ export function weatherAt(h, kind = /** @type {string | null} */ (null), e = 0) 
 }
 
 // ---- sounds (all optional: the village's own bells, nothing without a running, unmuted audio) ------------------------------------------------------------------
+/** @param {import('../types/net.js').AudioApi | null} audio @param {number} [k] */
 export const clink = (audio, k = 0) => sleighBells(audio, k, 0.4); // bells clinking in a gust
 
 // ---- the thing itself ------------------------------------------------------------------------------------------------------------------------------
+/** @param {{ scene: THREE.Scene, sun?: THREE.DirectionalLight | null, fill?: THREE.HemisphereLight | null, audio?: import('../types/net.js').AudioApi | null, reducedMotion?: boolean, low?: boolean, now?: Date | null }} o */
 export function createWeather({ scene, sun = /** @type {THREE.DirectionalLight | null} */ (null), fill = /** @type {THREE.HemisphereLight | null} */ (null), audio = /** @type {import('../types/net.js').AudioApi | null} */ (null), reducedMotion = false, low = false, now = null }) {
   const d0 = now ?? new Date(); const h0 = d0.getHours() + d0.getMinutes() / 60;
-  const st = { h0, skipThaw: false, kind: /** @type {string | null} */ (null), t0: 0, n: 0, next: EVENTS.first, last: /** @type {string | null} */ (null), pending: null, hour: h0, clink: -99, bell: false };
+  const st = { h0, skipThaw: false, kind: /** @type {string | null} */ (null), t0: 0, n: 0, next: /** @type {number} */ (EVENTS.first), last: /** @type {string | null} */ (null), pending: /** @type {string | null} */ (null), hour: h0, clink: -99, bell: false };
   const w = weatherAt(h0);
   const still = reducedMotion;
   const NS = low ? 70 : 150; const NH = 32; const A1 = NS * 3; const A2 = A1 + NH; const A3 = A2 + 2; const A4 = A3 + 21; const A5 = A4 + 6; const NA = A5 + 14;
   const NSF = low ? 22 : 46; const NA2 = NA + NSF; // (pass 13: the snowfall's big soft flakes, in layer A after the rest)
   const NSTAR = low ? 60 : 110; const B1 = NSTAR; const B2 = B1 + 2; const B4 = B2 + 66; const B5 = B4 + 7; const B6 = B5 + 7; const NDD = low ? 16 : 34; const NB = B6 + NDD; // (pass 13: the diamond dust, after the puddles)
+  /** @param {number} n @param {string} name @param {boolean} additive @param {number} order */
   const layer = (n, name, additive, order) => {
     const pos = new Float32Array(n * 3); const col = new Float32Array(n * 4); const scl = new Float32Array(n);
     const g = new THREE.BufferGeometry();
@@ -66,9 +79,12 @@ export function createWeather({ scene, sun = /** @type {THREE.DirectionalLight |
     const o = new THREE.Points(g, m); o.name = name; o.frustumCulled = false; o.renderOrder = order; o.visible = false;
     Object.assign(o.userData, { noCast: true, noContactShadow: true, noMerge: true });
     scene.add(o);
-    return { o, g, m, pos, col, scl, set(i, x, y, z, r, gg, b, a, s) { pos[i * 3] = x; pos[i * 3 + 1] = y; pos[i * 3 + 2] = z; col[i * 4] = r; col[i * 4 + 1] = gg; col[i * 4 + 2] = b; col[i * 4 + 3] = c01(a); scl[i] = a > 0.004 ? s : 0; } };
+    return { o, g, m, pos, col, scl,
+    /** @param {number} i @param {number} x @param {number} y @param {number} z @param {number} r @param {number} gg @param {number} b @param {number} a @param {number} s */
+    set(i, x, y, z, r, gg, b, a, s) { pos[i * 3] = x; pos[i * 3 + 1] = y; pos[i * 3 + 2] = z; col[i * 4] = r; col[i * 4 + 1] = gg; col[i * 4 + 2] = b; col[i * 4 + 3] = c01(a); scl[i] = a > 0.004 ? s : 0; } };
   };
   const A = layer(NA2, 'snowville:weather', false, 4); const B = layer(NB, 'snowville:sparkle', true, 4);
+  /** @param {number} v @param {number} c @param {number} b */
   const wrap = (v, c, b) => ((((v - c) % (2 * b)) + 2 * b) % (2 * b)) - b + c;
   const fw = new THREE.Vector3();
   const drips = P.COTTAGES.map((c, i) => { const s = Math.sin(c.yaw); const co = Math.cos(c.yaw); const n = Math.round(c.w * 1.6); const lx = -c.w / 2 - 0.1 + ((c.w + 0.2) * ((i * 5 + 1) % n + 0.5)) / n; const lz = c.d / 2 + 0.36; return { x: c.x + lx * co + lz * s, z: c.z - lx * s + lz * co, y0: P.snowY(c.x, c.z) + c.h - 0.2, ph: hash(i, 8) }; });
@@ -82,11 +98,12 @@ export function createWeather({ scene, sun = /** @type {THREE.DirectionalLight |
     scene.environmentIntensity = (scene.environmentIntensity ?? 1) * w.env / was.env; was.env = w.env;
     if (sun) { sun.intensity *= w.sun / was.sun; was.sun = w.sun; }
     if (fill) { fill.intensity *= w.fill / was.fill; was.fill = w.fill; if (!base.fc) { base.fc = fill.color.clone(); base.gc = fill.groundColor.clone(); } fill.color.setRGB(base.fc.r * w.cool[0], base.fc.g * w.cool[1], base.fc.b * w.cool[2]); fill.groundColor.setRGB(/** @type {THREE.Color} */ (base.gc).r * w.cool[0], /** @type {THREE.Color} */ (base.gc).g * w.cool[1], /** @type {THREE.Color} */ (base.gc).b * w.cool[2]); }
-    const f = scene.fog; if (!f) return;
+    const f = /** @type {THREE.Fog | null} */ (scene.fog); if (!f) return;
     if (base.fog !== f) { base.fog = f; base.near = f.near; base.far = f.far; base.color.copy(f.color); }
     f.near = base.near * w.near; f.far = base.far * w.far;
     f.color.setRGB(base.color.r * w.bg * w.cool[0], base.color.g * w.bg * w.cool[1], base.color.b * w.bg * w.cool[2]);
   }
+  /** @param {number} u */
   function ducking(u) { // the hush: the master's volume down to a third, and back; stands aside if the player moves the volume meanwhile
     const m = audio?.getMaster?.()?.gain; if (!m) return;
     if (!duck.on && u > 0) Object.assign(duck, { m, base: m.value, last: m.value, on: true });
@@ -96,15 +113,16 @@ export function createWeather({ scene, sun = /** @type {THREE.DirectionalLight |
     if (u <= 0) duck.on = false;
   }
 
+  /** @param {number} dt @param {number} t @param {{ x: number, y?: number, z: number } | null | undefined} catPos @param {THREE.Camera | null | undefined} camera */
   function update(dt, t, catPos, camera) {
     const tt = still ? 0 : t;
     st.hour = hourOf(st.h0, tt);
     if (!still) {
       if (st.pending) { st.kind = st.pending; st.pending = null; st.t0 = t; st.n++; st.bell = false; }
       else if (!st.kind && t >= st.next) { st.kind = eventKind(st.n); st.t0 = t; st.n++; st.bell = false; }
-      if (st.kind && t - st.t0 > EVENTS.dur[st.kind]) { st.last = st.kind; st.kind = null; st.next = t + 240 + 200 * hash(st.n, 3); }
+      if (st.kind && t - st.t0 > /** @type {Record<string, number>} */ (EVENTS.dur)[st.kind]) { st.last = st.kind; st.kind = null; st.next = t + 240 + 200 * hash(st.n, 3); }
     }
-    const u = st.kind ? t - st.t0 : 0; const e = st.kind ? envAt(u, EVENTS.dur[st.kind], EVENTS.ramps[st.kind]) : 0;
+    const u = st.kind ? t - st.t0 : 0; const e = st.kind ? envAt(u, /** @type {Record<string, number>} */ (EVENTS.dur)[st.kind], /** @type {Record<string, number>} */ (EVENTS.ramps)[st.kind]) : 0;
     Object.assign(w, weatherAt(st.hour, st.kind, e));
     look();
     if (!still) ducking(Math.max(w.hu, 0.3 * w.sn)); // (the hush's duck; a snowfall only softens the sound a little)
@@ -114,6 +132,7 @@ export function createWeather({ scene, sun = /** @type {THREE.DirectionalLight |
     const cx = catPos?.x ?? 0; const cz = catPos?.z ?? 30; const cy = catPos?.y ?? P.snowY(cx, cz);
     if (camera?.getWorldDirection) camera.getWorldDirection(fw); else fw.set(0, 0, -1);
     const fl = Math.hypot(fw.x, fw.z) || 1; const fx = fw.x / fl; const fz = fw.z / fl; const cam = camera?.position ?? { x: cx, y: cy + 3, z: cz + 4 };
+    /** @param {number} x @param {number} y @param {number} z */
     const dist = (x, y, z) => Math.hypot(x - cam.x, y - cam.y, z - cam.z);
     const gust = still ? 0 : 0.55 + 0.45 * Math.sin(t * 0.8) * Math.sin(t * 0.31 + 1);
     // ---- A: streaks, hush flakes, breath, steam, birds, drips (not in reduced motion: nothing there holds still)
@@ -151,6 +170,7 @@ export function createWeather({ scene, sun = /** @type {THREE.DirectionalLight |
     }
     }
     // ---- B (added light): stars, moon, ice sparkle, crust glitter, icicle glints, puddles
+    /** @param {number} ph @param {number} rate */
     const spark = (ph, rate) => Math.max(0, Math.sin(tt * rate + ph * 62.8)) ** 10;
     for (let i = 0; i < NSTAR; i++) {
       const az = hash(i, 31) * 6.2832; const el = 0.07 + 1.25 * hash(i, 32) ** 1.5; const ce = Math.cos(el); const big = hash(i, 33) ** 3;
@@ -181,7 +201,7 @@ export function createWeather({ scene, sun = /** @type {THREE.DirectionalLight |
   return {
     state: st, w, points: [A.o, B.o],
     get glow() { return w.glow; }, get halo() { return w.halo; }, get night() { return w.ni; },
-    trigger(kind) { if (still || !EVENTS.dur[kind]) return false; st.pending = kind; return true; }, // for the picture page and the tests
+    /** @param {string} kind */ trigger(kind) { if (still || !/** @type {Record<string, number>} */ (EVENTS.dur)[kind]) return false; st.pending = kind; return true; }, // for the picture page and the tests
     update,
     dispose() {
       if (duck.on && duck.m) duck.m.value = duck.base;

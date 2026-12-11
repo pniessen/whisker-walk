@@ -12,7 +12,7 @@ import * as rides from './fairrides.js';
 import * as edge from './fairedge.js';
 import { STALL, STALL_SIGN, SIGN_POST, TINS, BELL, FORTUNE, BANDSTAND, PICNIC, RIDGE_TENT, FAIR_PAINT, POOL } from './fairparts.js';
 import { MGR, FERRIS, TEACUPS, HELTER, COASTER, STATION, MUSIC_BOX, BOAT } from './fairrides.js';
-import { cutForGates } from '../gateways.js';
+import { cutForGates } from '../gateways.js'; import { addDadShow } from './dadshow.js';
 
 // =============================================================================
 // The Fairground (docs/superpowers/specs/2026-11-18-fairground-design.md),
@@ -70,16 +70,16 @@ const FAIR_SAWDUST_DUSK = Object.freeze({ desat: 0.25, dark: 0.72, cool: Object.
 export const SPAWN = Object.freeze({ x: 0, z: 47.8 });
 export const FAIR_BOUNDS = Object.freeze({ minX: -44, maxX: 44, minZ: -44, maxZ: 50 });
 
-const rect = (minX, maxX, minZ, maxZ) => Object.freeze({ minX, maxX, minZ, maxZ });
-const pt = (x, z, more) => Object.freeze({ x, z, ...more });
-const r2 = (v) => Math.round(v * 100) / 100;
+const rect = (/** @type {number} */ minX, /** @type {number} */ maxX, /** @type {number} */ minZ, /** @type {number} */ maxZ) => Object.freeze({ minX, maxX, minZ, maxZ });
+/** @template {object} M @param {number} x @param {number} z @param {M} [more] @returns {Readonly<{ x: number, z: number } & M>} */ const pt = (x, z, more) => Object.freeze(/** @type {{ x: number, z: number } & M} */ ({ x, z, ...more }));
+const r2 = (/** @type {number} */ v) => Math.round(v * 100) / 100;
 
 // Where things stand. A yaw of -PI/2 turns a model's front (+z) to face west,
 // PI/2 to face east.
 const WEST = -Math.PI / 2;
 const EAST = Math.PI / 2;
 // A model's local point (lx, lz) in the world, for a model at `at` turned `yaw`.
-const world = (at, yaw, lx, lz) => ({
+const world = (/** @type {{ x: number, z: number }} */ at, /** @type {number} */ yaw, /** @type {number} */ lx, /** @type {number} */ lz) => ({
   x: r2(at.x + lx * Math.cos(yaw) + lz * Math.sin(yaw)),
   z: r2(at.z - lx * Math.sin(yaw) + lz * Math.cos(yaw)),
 });
@@ -115,7 +115,7 @@ export const STALLS = Object.freeze([
   { id: 'lemonade', sign: 'Lemonade', x: 5.7, z: 26.5, yaw: WEST, top: 'tent', colors: [FAIR_PAINT.purple, FAIR_PAINT.cream], goods: 'drinks' },
   { id: 'teddies', sign: 'Teddy Bears', x: 5.7, z: 16.5, yaw: WEST, top: 'tent', colors: [FAIR_PAINT.green, FAIR_PAINT.yellow], goods: 'prizes' },
 ].map((s) => Object.freeze({ ...s, colors: Object.freeze(s.colors) })));
-const stallById = (id) => /** @type {(typeof STALLS)[number]} */ (STALLS.find((s) => s.id === id));
+const stallById = (/** @type {string} */ id) => /** @type {(typeof STALLS)[number]} */ (STALLS.find((s) => s.id === id));
 // The three things on the midway that have no booth to hang a name on: a
 // little sign on a post beside each, its board read from both sides.
 // (Painted words, the same in every set of words, like the gate's.)
@@ -236,11 +236,11 @@ const BARE_DISCS = Object.freeze([
   { ...MGR_AT, r: MGR.baseR }, { ...TEACUPS_AT, r: TEACUPS.baseR }, { ...FERRIS_AT, r: 2.2 }, { ...HELTER_AT, r: HELTER.baseR + 0.1 },
   { x: DUCK_POOL.x, z: DUCK_POOL.z, r: DUCK_POOL.r + 0.3 }, { ...BANDSTAND_AT, r: BANDSTAND.r + 0.1 }, { ...FORTUNE_AT, r: FORTUNE.r },
 ]);
-const stallRect = (s) => rect(s.x - STALL.d / 2, s.x + STALL.d / 2, s.z - STALL.w / 2, s.z + STALL.w / 2);
-const tentRect = (t) => rect(t.x - RIDGE_TENT.d / 2, t.x + RIDGE_TENT.d / 2, t.z - RIDGE_TENT.w / 2, t.z + RIDGE_TENT.w / 2);
+const stallRect = (/** @type {(typeof STALLS)[number]} */ s) => rect(s.x - STALL.d / 2, s.x + STALL.d / 2, s.z - STALL.w / 2, s.z + STALL.w / 2);
+const tentRect = (/** @type {(typeof RIDGE_TENTS)[number]} */ t) => rect(t.x - RIDGE_TENT.d / 2, t.x + RIDGE_TENT.d / 2, t.z - RIDGE_TENT.w / 2, t.z + RIDGE_TENT.w / 2);
 // The ground in front of a stall's counter, from its front edge `from` to
 // `to` metres out (the stalls face east or west, so this is a plain rectangle).
-const stallFront = (s, from, to, wider = 0) => {
+const stallFront = (/** @type {(typeof STALLS)[number]} */ s, /** @type {number} */ from, /** @type {number} */ to, wider = 0) => {
   const a = world(s, s.yaw, -STALL.w / 2 - wider, STALL.d / 2 + from);
   const c = world(s, s.yaw, STALL.w / 2 + wider, STALL.d / 2 + to);
   return rect(Math.min(a.x, c.x), Math.max(a.x, c.x), Math.min(a.z, c.z), Math.max(a.z, c.z));
@@ -253,7 +253,7 @@ const TRODDEN_RINGS = Object.freeze([
   { ...TEACUPS_AT, r: TEACUPS.baseR + 0.4 }, { ...HELTER_AT, r: HELTER.baseR + 0.45 },
   { ...BANDSTAND_AT, r: BANDSTAND.r + 0.35 }, { x: DUCK_POOL.x, z: DUCK_POOL.z, r: DUCK_POOL.r + 0.6 },
 ]);
-export function fairBare(x, z) {
+export function fairBare(/** @type {number} */ x, /** @type {number} */ z) {
   for (const d of BARE_DISCS) if (Math.hypot(x - d.x, z - d.z) < d.r) return true;
   for (const d of TRODDEN_RINGS) if (Math.hypot(x - d.x, z - d.z) < d.r) return true;
   if (TRODDEN_RECTS.some((q) => rectDist(q, x, z) < 0.05)) return true;
@@ -270,7 +270,7 @@ export function fairBare(x, z) {
 // trodden grass going to earth, as a multiplier on the lawn (the Farm's way)
 const WORN = Object.freeze(((g, t) => [t[0] / g[0], t[1] / g[1], t[2] / g[2]])(lin(FAIR_GRASS), lin(0x9a8a52)));
 // (a ring with `rin` is worn only from rin outwards: the plaza's sand covers the rest)
-const wearRing = (p, r0, r1, k, rin = -1) => Object.freeze({ x: p.x, z: p.z, r0, r1, k, rin });
+const wearRing = (/** @type {{ x: number, z: number }} */ p, /** @type {number} */ r0, /** @type {number} */ r1, /** @type {number} */ k, rin = -1) => Object.freeze({ x: p.x, z: p.z, r0, r1, k, rin });
 const WEAR_RINGS = Object.freeze([
   wearRing(PLAZA, PLAZA.r - 0.6, PLAZA.r + 2.2, 0.7, PLAZA.r - 2.5),           // where the plaza's sand meets the grass
   // (beauty round two: the rides' rings wider and more worn, a crowd's ground)
@@ -285,14 +285,14 @@ const WEAR_RINGS = Object.freeze([
   wearRing(BALLOON_CART_AT, 0.4, 2.4, 0.55),
   ...PICNIC_TABLES.map((t) => wearRing(t, 0, 1.6, 0.5)),
 ]);
-const wearRect = (q, pad, k) => Object.freeze({ q, pad, k });
+const wearRect = (/** @type {ReturnType<typeof rect>} */ q, /** @type {number} */ pad, /** @type {number} */ k) => Object.freeze({ q, pad, k });
 const WEAR_RECTS = Object.freeze([
   ...STALLS.map((s) => wearRect(stallFront(s, 0, 1.0, 0.2), 1.0, 0.95)),       // the queue at every counter
   wearRect(rect(17.4, STATION_DECK.minX, -5.2, 5.2), 2.0, 0.95),                 // the foot of the coaster's steps
   wearRect(rect(-1.8, 1.8, FERRIS_AT.z + FERRIS.deckZ + FERRIS.deckD / 2, FERRIS_AT.z + FERRIS.deckZ + 1.6), 1.0, 0.8), // the big wheel's queue
   ...RIDGE_TENTS.map((t) => wearRect(rect(t.x + RIDGE_TENT.d / 2, t.x + RIDGE_TENT.d / 2 + 0.8, t.z - 0.8, t.z + 0.8), 1.0, 0.55)), // the tents' doors
 ]);
-export function fairWear(x, z) {
+export function fairWear(/** @type {number} */ x, /** @type {number} */ z) {
   let w = 0;
   for (const r of WEAR_RINGS) {
     const d = Math.hypot(x - r.x, z - r.z);
@@ -308,7 +308,7 @@ export function fairWear(x, z) {
 // The ground's colour, as a multiplier on the grass: the lawns' slow mottle,
 // worn browner where the fair is trodden.
 const fairMottle = lawnMottle(733);
-export function fairGroundTint(x, z) {
+export function fairGroundTint(/** @type {number} */ x, /** @type {number} */ z) {
   const m = fairMottle(x, z);
   const w = fairWear(x, z);
   return w > 0 ? lerp3(m, WORN, w) : m;
@@ -316,7 +316,7 @@ export function fairGroundTint(x, z) {
 
 // A building is a rectangle and the collision system is circles: a row of
 // circles as wide as the short side, and a smaller one tucked into each corner.
-function blockRect(addC, minX, maxX, minZ, maxZ) {
+function blockRect(/** @type {(x: number, z: number, r: number) => unknown} */ addC, /** @type {number} */ minX, /** @type {number} */ maxX, /** @type {number} */ minZ, /** @type {number} */ maxZ) {
   const w = maxX - minX;
   const d = maxZ - minZ;
   const a = Math.min(w, d) / 2;
@@ -341,7 +341,7 @@ function blockRect(addC, minX, maxX, minZ, maxZ) {
 // among them), from which the deck is one more hop. test/fair.test.js
 // measures the standing room of every one.
 const COUNTER_PERCH_Z = 1.0; // the counter's top runs from 0.54 to 1.16
-const stallPerches = (id, counterX, label) => {
+const stallPerches = (/** @type {string} */ id, /** @type {number} */ counterX, /** @type {string | undefined} */ label = undefined) => {
   const s = stallById(id);
   return [
     Object.freeze({ ...world(s, s.yaw, counterX, COUNTER_PERCH_Z), y: STALL.counterY, kind: 'crate' }),
@@ -494,7 +494,7 @@ export const CORNER_FLAGS = Object.freeze([
 export const FAIR_BINS = Object.freeze([pt(2.2, -19.5), pt(-13.5, 3.3), pt(14.5, 1.9), pt(-21.5, -4.4)]);
 // queue rails: [x, z, yaw, length], each beside the last few metres of a ride's path
 const teacupsPathYaw = Math.atan2(0.6, 10.6);
-const alongTeacupsPath = (off) => world(pt(-17.6, 1.43), teacupsPathYaw, 0, off);
+const alongTeacupsPath = (/** @type {number} */ off) => world(pt(-17.6, 1.43), teacupsPathYaw, 0, off);
 export const QUEUE_RAILS = Object.freeze([
   Object.freeze([-1.65, -24.4, EAST, 4]), Object.freeze([1.65, -24.4, EAST, 4]),
   Object.freeze([alongTeacupsPath(1.45).x, alongTeacupsPath(1.45).z, teacupsPathYaw, 4]),
@@ -516,7 +516,7 @@ export const VAN_AT = pt(-8.2, -40.0, { yaw: 0.15 });
 export const GENERATOR_AT = pt(-4.6, -36.6, { yaw: 0.35 });
 
 // a bale's (or a stack's) colliders: circles along its length
-const baleCircles = (t, us) => us.map((u) => ({ ...world(t, t.yaw, u, 0), r: 0.3 }));
+const baleCircles = (/** @type {{ x: number, z: number, yaw: number }} */ t, /** @type {number[]} */ us) => us.map((u) => ({ ...world(t, t.yaw, u, 0), r: 0.3 }));
 
 // THE SQUEEZE GAP (propsets' fair-gap-1, a clipped hedge with sprigs over
 // its opening) used to stand alone in the open field. Now a stack of hay
@@ -527,7 +527,7 @@ const baleCircles = (t, us) => us.map((u) => ({ ...world(t, t.yaw, u, 0), r: 0.3
 const GAP = /** @type {(typeof FAIR_REGISTRATION.propSet.flaps)[number]} */ (FAIR_REGISTRATION.propSet.flaps.find((f) => f.id === 'fair-gap-1'));
 const GAP_STACK_FROM = 2.15;
 const GAP_STACK_LEN = 2 * edge.BALE.l + 0.04;
-const gapAlong = (s) => ({ x: r2(GAP.x + Math.cos(GAP.rotY) * s), z: r2(GAP.z - Math.sin(GAP.rotY) * s) });
+const gapAlong = (/** @type {number} */ s) => ({ x: r2(GAP.x + Math.cos(GAP.rotY) * s), z: r2(GAP.z - Math.sin(GAP.rotY) * s) });
 const GAP_BALES = Object.freeze([-1, 1].map((side, i) => Object.freeze({
   ...gapAlong(side * (GAP_STACK_FROM + GAP_STACK_LEN / 2)), yaw: GAP.rotY, salt: 41 + i * 5,
 })));
@@ -536,7 +536,7 @@ const GAP_BALE_COLLIDERS = Object.freeze([-1, 1].flatMap((side) => [0.3, 0.75, 1
 
 // A sunset-weather walk (golden hour) lights the bulbs part way: a warm twinkle before the dusk's full blaze.
 export const SUNSET_GLOW = 0.6;
-export function setFairGlow(area, t) {
+export function setFairGlow(/** @type {{ glow?: { material?: { emissiveIntensity: number }, lamps?: { emissiveIntensity: number }[], level?: number } } | null | undefined} */ area, /** @type {number} */ t) {
   const k = Math.min(1, Math.max(0, Number.isFinite(t) ? t : 0));
   if (area?.glow?.material) area.glow.material.emissiveIntensity = GLOW_MAX * k;
   // the stalls' counters and goods, lit from inside (fairkit.js LAMP_LOOK)
@@ -558,7 +558,7 @@ export const GROUND_CULL = Object.freeze([
 const UNDER_Y = 0.03;
 // Drops each triangle of the named meshes whose three corners lie below
 // UNDER_Y in the world and whose face points down. Returns how many went.
-export function cullGroundFaces(scene, names) {
+export function cullGroundFaces(/** @type {THREE.Scene} */ scene, /** @type {readonly string[]} */ names) {
   scene.updateMatrixWorld(true);
   const a = new THREE.Vector3();
   const b2 = new THREE.Vector3();
@@ -567,7 +567,7 @@ export function cullGroundFaces(scene, names) {
   const n = new THREE.Vector3();
   let dropped = 0;
   for (const name of names) {
-    const mesh = scene.getObjectByName(name);
+    const mesh = /** @type {THREE.Mesh} */ (scene.getObjectByName(name));
     const g = mesh?.isMesh ? mesh.geometry : null;
     if (!g || g.index || g.groups.length) continue; // the kit's meshes are plain triangle soups
     const pos = g.attributes.position;
@@ -585,7 +585,7 @@ export function cullGroundFaces(scene, names) {
     for (const key of Object.keys(g.attributes)) {
       const at = g.attributes[key];
       const k = at.itemSize * 3;
-      const out = new at.array.constructor(keep.length * k);
+      const out = new (/** @type {new (n: number) => Float32Array} */ (at.array.constructor))(keep.length * k);
       keep.forEach((t, i) => out.set(at.array.subarray(t * k, t * k + k), i * k));
       g.setAttribute(key, new THREE.BufferAttribute(out, at.itemSize, at.normalized));
     }
@@ -599,11 +599,11 @@ export function cullGroundFaces(scene, names) {
 // THE GROUND'S BEAUTY (world/fairground.js): where its scuffs may lie. Trodden grass (fairWear) that is open: off the sawdust, the rides' rings, the buildings, the big flat things
 // and the pool; none east of x = 20 (the coaster's side and the Viking boat's).
 import { groundPlan, drawGround } from './fairground.js';
-import { confettiPlan, drawConfetti, poleFinery } from './fairfinery.js';
-function groundOpenCheck(segs) {
+import { confettiPlan, drawConfetti, poleFinery } from './fairfinery.js'; import { skateRecord } from '../skateflag.js';
+function groundOpenCheck(/** @type {Parameters<typeof trailField>[0]} */ segs) {
   const circles = [...WAGONS, FORTUNE_AT, BANDSTAND_AT, MUSIC_BOX_AT, ...PICNIC_RUGS, DUCK_POOL].map((t) => [t.x, t.z, 3.5]); // the big and the flat: a tuft keeps 3.5 m off each
   const blocks = [...STALLS.map(stallRect), ...RIDGE_TENTS.map(tentRect), STATION_DECK];
-  return (x, z, m) => {
+  return (/** @type {number} */ x, /** @type {number} */ z, /** @type {number} */ m) => {
     if (x > 20 || x < -56 || Math.abs(z) > 56) return false; // (the east is the coaster's and the Viking boat's)
     if (fairBare(x, z) || fairWear(x, z) < 0.35) return false;
     for (const [cx, cz, r] of circles) if (Math.hypot(x - cx, z - cz) < r + m) return false;
@@ -612,7 +612,7 @@ function groundOpenCheck(segs) {
     return true;
   };
 }
-export function build(scene, { water = {}, wind, gateEnds = [] } = /** @type {any} */ ({})) {
+export function build(/** @type {THREE.Scene} */ scene, { water = {}, wind, gateEnds = [] } = /** @type {any} */ ({})) {
   // A bright fair day: a clear blue over a pale horizon.
   b.applySky(scene, 0x8fcbf0, 0xe4f1e2);
   const lawn = b.ground(120, FAIR_GRASS, { surface: 'grass' });
@@ -621,8 +621,8 @@ export function build(scene, { water = {}, wind, gateEnds = [] } = /** @type {an
   scene.add(lawn);
   scene.add(b.horizonBand(FAIR_HORIZON));
 
-  const colliders = [];
-  const addC = (x, z, r) => colliders.push({ x: r2(x), z: r2(z), r });
+  /** @type {{ x: number, z: number, r: number }[]} */ const colliders = [];
+  const addC = (/** @type {number} */ x, /** @type {number} */ z, /** @type {number} */ r) => colliders.push({ x: r2(x), z: r2(z), r });
   const clawPerches = [];
 
   const trails = addTrails(scene, FAIR_TRAILS.map((g) => ({ w: g.w, segs: g.segs })), FAIR_PATH_STYLE, 'fair',
@@ -660,7 +660,7 @@ export function build(scene, { water = {}, wind, gateEnds = [] } = /** @type {an
     for (const s of [-1, 1]) parts.balloonBunch(K, s * (GATE_HALF + 0.3), 3.3, GATE_AT.z + 0.15, 4, s + 3);
 
     // the midway's stalls
-    STALLS.forEach((s, i) => parts.into(K, s.x, s.z, s.yaw, (L) => {
+    STALLS.forEach((s, i) => parts.into(K, s.x, s.z, s.yaw, (/** @type {ReturnType<typeof parts.lists>} */ L) => {
       parts.stall(L, { top: s.top, colors: s.colors, goods: s.goods, salt: i });
       if (s.id === 'tinCans') parts.tinCanShelf(L);
     }));
@@ -672,7 +672,7 @@ export function build(scene, { water = {}, wind, gateEnds = [] } = /** @type {an
       signs.add(s.sign, at.x, q.y, at.z, s.yaw, q.w, q.h);
     }
     for (const p of SIGN_POSTS) {
-      parts.into(K, p.x, p.z, p.yaw, (L) => parts.signPost(L));
+      parts.into(K, p.x, p.z, p.yaw, (/** @type {ReturnType<typeof parts.lists>} */ L) => parts.signPost(L));
       for (const side of [1, -1]) {
         const at = world(p, p.yaw, 0, side * 0.04);
         signs.add(p.sign, at.x, SIGN_POST.y, at.z, p.yaw + (side > 0 ? 0 : Math.PI), SIGN_POST.w, SIGN_POST.h);
@@ -735,17 +735,17 @@ export function build(scene, { water = {}, wind, gateEnds = [] } = /** @type {an
     out.push(parts.fortuneTent(FORTUNE_AT.x, FORTUNE_AT.z, WEST, glow));
     const fortune = parts.fortuneTable(FORTUNE_AT.x, FORTUNE_AT.z, WEST);
     out.push(fortune.group);
-    RIDGE_TENTS.forEach((t, i) => parts.into(K, t.x, t.z, EAST, (L) => parts.ridgeTent(L, /** @type {any} */ (i ? [FAIR_PAINT.cream, FAIR_PAINT.sky] : [FAIR_PAINT.cream, FAIR_PAINT.red]))));
-    parts.into(K, JUGGLER_AT.x, JUGGLER_AT.z, -0.4, (L) => parts.jugglerSpot(L));
+    RIDGE_TENTS.forEach((t, i) => parts.into(K, t.x, t.z, EAST, (/** @type {ReturnType<typeof parts.lists>} */ L) => parts.ridgeTent(L, /** @type {any} */ (i ? [FAIR_PAINT.cream, FAIR_PAINT.sky] : [FAIR_PAINT.cream, FAIR_PAINT.red]))));
+    parts.into(K, JUGGLER_AT.x, JUGGLER_AT.z, -0.4, (/** @type {ReturnType<typeof parts.lists>} */ L) => parts.jugglerSpot(L));
     parts.washingLine(K, [14.4, 25.2], [20.2, 26.4]);
 
     // the bandstand and the picnic lawn
     parts.bandstand(K, BANDSTAND_AT.x, BANDSTAND_AT.z, BANDSTAND_YAW);
     out.push(parts.bandstandRoof(BANDSTAND_AT.x, BANDSTAND_AT.z, BANDSTAND_YAW, glow));
-    for (const t of PICNIC_TABLES) parts.into(K, t.x, t.z, t.yaw, (L) => parts.picnicTable(L));
-    PICNIC_RUGS.forEach((t, i) => parts.into(K, t.x, t.z, t.yaw, (L) => parts.picnicRug(L, /** @type {any} */ (i ? [FAIR_PAINT.sky, FAIR_PAINT.white] : [FAIR_PAINT.red, FAIR_PAINT.white]))));
-    WAGONS.forEach((t, i) => parts.into(K, t.x, t.z, t.yaw, (L) => parts.wagon(L, /** @type {any} */ (i ? [FAIR_PAINT.green, FAIR_PAINT.gold] : [FAIR_PAINT.red, FAIR_PAINT.gold]))));
-    parts.into(K, BALLOON_CART_AT.x, BALLOON_CART_AT.z, 0.5, (L) => {
+    for (const t of PICNIC_TABLES) parts.into(K, t.x, t.z, t.yaw, (/** @type {ReturnType<typeof parts.lists>} */ L) => parts.picnicTable(L));
+    PICNIC_RUGS.forEach((t, i) => parts.into(K, t.x, t.z, t.yaw, (/** @type {ReturnType<typeof parts.lists>} */ L) => parts.picnicRug(L, /** @type {any} */ (i ? [FAIR_PAINT.sky, FAIR_PAINT.white] : [FAIR_PAINT.red, FAIR_PAINT.white]))));
+    WAGONS.forEach((t, i) => parts.into(K, t.x, t.z, t.yaw, (/** @type {ReturnType<typeof parts.lists>} */ L) => parts.wagon(L, /** @type {any} */ (i ? [FAIR_PAINT.green, FAIR_PAINT.gold] : [FAIR_PAINT.red, FAIR_PAINT.gold]))));
+    parts.into(K, BALLOON_CART_AT.x, BALLOON_CART_AT.z, 0.5, (/** @type {ReturnType<typeof parts.lists>} */ L) => {
       parts.balloonCart(L);
       parts.balloonBunch(L, 0.3, 2.5, 0, 7, 23);
     });
@@ -765,13 +765,13 @@ export function build(scene, { water = {}, wind, gateEnds = [] } = /** @type {an
     parts.balloonBunch(K, STATION_DECK.minX + 0.06, STATION.deckY + 0.8, STATION_DECK.minZ + 0.1, 4, 31);
 
     // the edges: corner flags, bins, queue rails, bales
-    CORNER_FLAGS.forEach((f, i) => parts.into(K, f.x, f.z, 0, (L) => edge.cornerFlag(L, /** @type {any} */ (f.colors), f.lines, i * 3)));
-    for (const t of FAIR_BINS) parts.into(K, t.x, t.z, 0, (L) => edge.litterBin(L));
-    for (const [x, z, yaw, len] of QUEUE_RAILS) parts.into(K, x, z, yaw, (L) => edge.queueRail(L, len));
+    CORNER_FLAGS.forEach((f, i) => parts.into(K, f.x, f.z, 0, (/** @type {ReturnType<typeof parts.lists>} */ L) => edge.cornerFlag(L, /** @type {any} */ (f.colors), f.lines, i * 3)));
+    for (const t of FAIR_BINS) parts.into(K, t.x, t.z, 0, (/** @type {ReturnType<typeof parts.lists>} */ L) => edge.litterBin(L));
+    for (const [x, z, yaw, len] of QUEUE_RAILS) parts.into(K, x, z, yaw, (/** @type {ReturnType<typeof parts.lists>} */ L) => edge.queueRail(L, len));
     BALE_SEATS.forEach((t, i) => edge.hayBale(K.solid, t.x, 0, t.z, t.yaw, 60 + i));
-    BALE_STACKS.forEach((t, i) => parts.into(K, t.x, t.z, t.yaw, (L) => edge.baleStack(L, 2, 70 + i * 4)));
-    parts.into(K, LORRY_AT.x, LORRY_AT.z, LORRY_AT.yaw, (L) => edge.showLorry(L, [FAIR_PAINT.blue, FAIR_PAINT.gold]));
-    parts.into(K, VAN_AT.x, VAN_AT.z, VAN_AT.yaw, (L) => edge.livingVan(L, /** @type {any} */ ([FAIR_PAINT.red, FAIR_PAINT.cream])));
+    BALE_STACKS.forEach((t, i) => parts.into(K, t.x, t.z, t.yaw, (/** @type {ReturnType<typeof parts.lists>} */ L) => edge.baleStack(L, 2, 70 + i * 4)));
+    parts.into(K, LORRY_AT.x, LORRY_AT.z, LORRY_AT.yaw, (/** @type {ReturnType<typeof parts.lists>} */ L) => edge.showLorry(L, [FAIR_PAINT.blue, FAIR_PAINT.gold]));
+    parts.into(K, VAN_AT.x, VAN_AT.z, VAN_AT.yaw, (/** @type {ReturnType<typeof parts.lists>} */ L) => edge.livingVan(L, /** @type {any} */ ([FAIR_PAINT.red, FAIR_PAINT.cream])));
     {
       // the cable runs to the big wheel's west foot, in the generator's frame
       const foot = { x: FERRIS_AT.x - FERRIS.legX + 0.5, z: FERRIS_AT.z - FERRIS.frameZ - 0.6 };
@@ -779,13 +779,13 @@ export function build(scene, { water = {}, wind, gateEnds = [] } = /** @type {an
       const dz = foot.z - GENERATOR_AT.z;
       const c = Math.cos(GENERATOR_AT.yaw);
       const s = Math.sin(GENERATOR_AT.yaw);
-      parts.into(K, GENERATOR_AT.x, GENERATOR_AT.z, GENERATOR_AT.yaw, (L) => edge.generator(L, [dx * c - dz * s, dx * s + dz * c]));
+      parts.into(K, GENERATOR_AT.x, GENERATOR_AT.z, GENERATOR_AT.yaw, (/** @type {ReturnType<typeof parts.lists>} */ L) => edge.generator(L, [dx * c - dz * s, dx * s + dz * c]));
     }
     // the hedge gap on the path to the helter-skelter stands between two
     // stacks of hay bales, so it reads as a way through them
-    for (const st of GAP_BALES) parts.into(K, st.x, st.z, st.yaw, (L) => edge.baleStack(L, 2, st.salt));
+    for (const st of GAP_BALES) parts.into(K, st.x, st.z, st.yaw, (/** @type {ReturnType<typeof parts.lists>} */ L) => edge.baleStack(L, 2, st.salt));
     // a half barrel of flowers beside each of the butterflies' corners
-    FLOWER_TUBS.forEach((t, i) => parts.into(K, t.x, t.z, 0, (L) => edge.flowerTub(L, i * 1.7)));
+    FLOWER_TUBS.forEach((t, i) => parts.into(K, t.x, t.z, 0, (/** @type {ReturnType<typeof parts.lists>} */ L) => edge.flowerTub(L, i * 1.7)));
 
     out.push(...parts.meshesOf(K, glow));
     return { out, glow, mgr, music, wheel, cups, helter, train, boat, tins, ducks, bell, fortune };
@@ -815,7 +815,7 @@ export function build(scene, { water = {}, wind, gateEnds = [] } = /** @type {an
     lastLow = p;
   }
   // the coaster's station: the deck and the track beside it
-  blockRect(addC, STATION_DECK.minX, TRACK_X + 0.7, STATION_DECK.minZ, STATION_DECK.maxZ);
+  blockRect(addC, STATION_DECK.minX, TRACK_X + 0.7, STATION_DECK.minZ, STATION_DECK.maxZ); addDadShow(scene, 'poster', [-3.3, 0, -22.8, 0], addC); // a poster beside the big wheel's queue
   // the stalls, the tents, the fortune teller's wall and table, the bandstand
   for (const s of STALLS) { const q = stallRect(s); blockRect(addC, q.minX, q.maxX, q.minZ, q.maxZ); }
   for (const t of RIDGE_TENTS) { const q = tentRect(t); blockRect(addC, q.minX, q.maxX, q.minZ, q.maxZ); }
@@ -873,9 +873,9 @@ export function build(scene, { water = {}, wind, gateEnds = [] } = /** @type {an
   const tinStall = stallById('tinCans');
   // the bulbs' one material, and the lamp-lit ones (the props' counters and
   // goods, and the tins on their shelf): setFairGlow drives them all
-  const lamps = [made.out.find((m) => m.name === 'fairProps')?.material, made.tins.userData.lamp].filter(Boolean);
+  const lamps = [made.out.find((/** @type {THREE.Object3D} */ m) => m.name === 'fairProps')?.material, made.tins.userData.lamp].filter(Boolean);
   const glowState = { material: made.glow, lamps, level: 0 };
-  return {
+  return skateRecord('fair', {
     name: 'The Fairground',
     colliders,
     bounds: { ...FAIR_BOUNDS },
@@ -1048,7 +1048,7 @@ export function build(scene, { water = {}, wind, gateEnds = [] } = /** @type {an
     },
     // The one material every bulb shares; setFairGlow(area, t) drives it.
     glow: glowState,
-  };
+  }); // (?skate=1: the found boards)
 }
 
 // What the grass asks this area for (render/grass.js grassStyle, createGrass).

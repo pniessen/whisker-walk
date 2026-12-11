@@ -11,14 +11,21 @@ import { makeOwl, makeFrog, featherMesh } from './pinesprops.js';
 import { buildItemMesh, itemLabel, boxGeo } from '../itemmeshes.js';
 import { THREE, litMaterial, phrase } from '../tools.js';
 import { EGG, FUSS_R, NEST, NEST_MUM, FEATHER, STONES_SPOT, OWL_AT, FROG_WAY, FROG_CHOIR, STONE_PERCH } from './pinesdata.js';
+/** @typedef {import('../../types/jobs.js').JobSession} JobSession */
+/** @typedef {import('../../types/jobs.js').XZ} XZ */
+/** @typedef {import('../../types/jobs.js').PlaceActorOpts} PlaceOpts */
+/** @typedef {import('../../types/jobs.js').JobActorCtx} JobActorCtx */
+/** @typedef {import('../../types/jobs.js').JobKit} JobKit */
+/** @typedef {import('../../types/jobs.js').EndingCtx} EndingCtx */
+/** @typedef {import('../../types/jobs.js').JobPoint} JobPoint */
 
 export const EGG_ID = 'pines-egg'; // the carried item's id (the recipe's carry steps name it)
 export const FEATHER_ID = 'pines-feather';
-const dist2 = (a, b) => Math.hypot(a.x - b.x, a.z - b.z);
-const gy = (ctx, x, z) => (ctx.groundY ? ctx.groundY(x, z) : 0);
+const dist2 = (/** @type {XZ} */ a, /** @type {XZ} */ b) => Math.hypot(a.x - b.x, a.z - b.z);
+const gy = (/** @type {import('../../types/jobs.js').Grounded} */ ctx, /** @type {number} */ x, /** @type {number} */ z) => (ctx.groundY ? ctx.groundY(x, z) : 0);
 
 // ---- a duck: the game's duck, scaled up. `fuss: { x, z }` makes it paddle about that point (small seeded loops) until the recipe walks it somewhere ----------------------------
-function makeDuck(actorCtx, opts) {
+function makeDuck(/** @type {JobActorCtx} */ actorCtx, /** @type {PlaceOpts} */ opts) {
   const { fuss = null, scale = 2.2, ...rest } = opts ?? {};
   const a = createCritterActor(actorCtx, { ...rest, type: 'duck' });
   a.group.scale.setScalar(scale);
@@ -37,7 +44,7 @@ function makeDuck(actorCtx, opts) {
       if (wait <= 0) {
         wait = 1.8 + (n % 5) * 0.2;
         const ang = n * 2.4; n += 1;
-        walk({ x: fuss.x + Math.cos(ang) * FUSS_R, z: fuss.z + Math.sin(ang) * FUSS_R * 0.5 }, 0.9);
+        walk({ x: /** @type {NonNullable<typeof fuss>} */ (fuss).x + Math.cos(ang) * FUSS_R, z: /** @type {NonNullable<typeof fuss>} */ (fuss).z + Math.sin(ang) * FUSS_R * 0.5 }, 0.9);
       }
     }
     upd(dt);
@@ -46,8 +53,8 @@ function makeDuck(actorCtx, opts) {
 }
 
 // ---- the egg: the job's own item, lying and bobbing in the shallows until she takes it. A cast member, so it is there for the glimpse; it freed what it made ------------------------
-function makeEgg(actorCtx, opts, k) {
-  const items = k?.session?.carry?.items;
+function makeEgg(/** @type {JobActorCtx} */ actorCtx, /** @type {PlaceOpts} */ opts, /** @type {JobKit} */ k) {
+  const items = /** @type {Required<NonNullable<NonNullable<import('../../types/jobs.js').JobSession['carry']>['items']>> | undefined} */ (k?.session?.carry?.items);
   const at = opts.at ?? EGG;
   if (!items?.addHidden) return null; // a walk with no carry system (the den): no egg, the job goes on without one (the carry steps do their own)
   const reduced = !!actorCtx?.reducedMotion;
@@ -57,40 +64,42 @@ function makeEgg(actorCtx, opts, k) {
   if (made?.mesh) items.placeAt(EGG_ID, at.x, at.z);
   return {
     group: { position: { x: at.x, y: 0, z: at.z } }, // (the actor API's group: the egg's own mesh is the item's)
-    update(dt) {
+    update(/** @type {number} */ dt) {
       const it = lying();
       if (!it) { base = null; return; }
       t += dt;
-      base ??= it.mesh.position.y;
-      it.mesh.position.y = /** @type {number} */ (base) + (reduced ? 0 : 0.03 * Math.sin(t * 2.2));
-      it.mesh.rotation.z = reduced ? 0 : 0.18 * Math.sin(t * 1.7);
+      base ??= /** @type {NonNullable<typeof it.mesh>} */ (it.mesh).position.y;
+      /** @type {NonNullable<typeof it.mesh>} */ (it.mesh).position.y = /** @type {number} */ (base) + (reduced ? 0 : 0.03 * Math.sin(t * 2.2));
+      /** @type {NonNullable<typeof it.mesh>} */ (it.mesh).rotation.z = reduced ? 0 : 0.18 * Math.sin(t * 1.7);
     },
     dispose() { if (lying()) items.take(EGG_ID); },
   };
 }
 
 // The daily race's hoop can stand on one of the Pines' points of interest (the truce path passes two of them): out of the way for the step, back when it ends.
+/** @typedef {{ g: import('three').Object3D | undefined; was: boolean | null; }} HushState */
+/** @type {import('../../types/jobs.js').StepFx<HushState>} */
 const hush = {
-  enter(k) { const g = k.session?.race?.group; const was = g ? g.visible : null; if (g) g.visible = false; return { g, was }; },
+  enter(/** @type {JobKit} */ k) { const g = k.session?.race?.group; const was = g ? g.visible : null; if (g) g.visible = false; return { g, was }; },
   exit(f) { if (f.g && f.was !== null) f.g.visible = f.was; },
 };
 
 // ---- the finish scene ----------------------------------------------------------------------------------------------------------------
 // The egg lies in the nest (the carry step put it there). The mother sits by it, the other two paddle over to the nest's edge, and all three call; a chime. Reduced motion: they are just there.
-const make = (ctx, who, opts) => ctx.cast?.adopt?.(who) ?? makeDuck(ctx.actorCtx, opts);
+const make = (/** @type {import('../../types/jobs.js').EndingCtx} */ ctx, /** @type {string} */ who, /** @type {PlaceOpts} */ opts) => ctx.cast?.adopt?.(who) ?? makeDuck(ctx.actorCtx, opts);
 const SIDE_2 = Object.freeze({ x: NEST.x - 1.6, z: NEST.z - 0.6 });
 const SIDE_3 = Object.freeze({ x: NEST.x - 1.8, z: NEST.z + 1.2 });
-function nestEnding(ctx) {
+function nestEnding(/** @type {EndingCtx} */ ctx) {
   const { reduced } = ctx;
   const mum = make(ctx, 'mum', { at: NEST_MUM, scale: 3.4 });
   const two = make(ctx, 'duck2', { at: { x: NEST.x - 3, z: NEST.z - 2.6 }, scale: 2.6 });
   const three = make(ctx, 'duck3', { at: { x: NEST.x - 3.6, z: NEST.z - 0.4 }, scale: 2.6 });
   mum.faceTo(NEST); mum.sit();
-  if (reduced) for (const [d, p] of [[two, SIDE_2], [three, SIDE_3]]) { d.group.position.set(p.x, gy(ctx, p.x, p.z), p.z); d.faceTo(NEST); }
+  if (reduced) for (const [d, p] of /** @type {[import('../../types/jobs.js').PlacedActor, import('../../types/jobs.js').XZ][]} */ ([[two, SIDE_2], [three, SIDE_3]])) { d.group.position.set(p.x, gy(ctx, p.x, p.z), p.z); d.faceTo(NEST); }
   else { two.walkTo(SIDE_2, 1.6); three.walkTo(SIDE_3, 1.6); }
   let t = 0, cheered = false;
   return {
-    update(dt) {
+    update(/** @type {number} */ dt) {
       t += dt;
       if (!cheered && (reduced || (dist2(two.group.position, SIDE_2) < 0.2 && dist2(three.group.position, SIDE_3) < 0.2))) {
         cheered = true; mum.call(); two.call(); three.call(); two.faceTo(NEST); three.faceTo(NEST);
@@ -105,8 +114,8 @@ function nestEnding(ctx) {
 
 // ---- the owl job -------------------------------------------------------------------------------------------------------------------------------
 // The feather: the job's own carried item (an ITEM_KINDS 'pin' by kind, drawn as a feather and named so), lying under the owl's tree from the glimpse on. A cast member.
-function makeFeather(actorCtx, opts, k) {
-  const items = k?.session?.carry?.items;
+function makeFeather(/** @type {JobActorCtx} */ actorCtx, /** @type {PlaceOpts} */ opts, /** @type {JobKit} */ k) {
+  const items = /** @type {Required<NonNullable<NonNullable<import('../../types/jobs.js').JobSession['carry']>['items']>> | undefined} */ (k?.session?.carry?.items);
   const at = opts.at ?? FEATHER;
   if (!items?.addHidden) return null;
   const lying = () => items.list?.find((it) => it.id === FEATHER_ID && it.onGround) ?? null;
@@ -119,14 +128,14 @@ function makeFeather(actorCtx, opts, k) {
   };
 }
 // The watcher's actor is the cast's owl itself (one owl from the glimpse to the end): this hands it out and leaves its updating and freeing to the cast.
-function owlRef(actorCtx, opts, k) {
+function owlRef(/** @type {JobActorCtx} */ actorCtx, /** @type {PlaceOpts} */ opts, /** @type {JobKit} */ k) {
   const owl = k?.cast?.actors?.get('owl');
   if (!owl) return null;
   return { group: owl.group, voice: owl.voice, faceTo: owl.faceTo, lookAt: owl.lookAt, call: owl.call, act: owl.act, walkTo() {}, sit() {}, update() {}, dispose() {} };
 }
 
 // The finish: the feather lies between the standing stones, a soft glow comes and goes under it, and the owl hoots softly.
-function owlEnding(ctx) {
+function owlEnding(/** @type {EndingCtx} */ ctx) {
   const owl = ctx.cast?.adopt?.('owl') ?? null;
   const feather = ctx.cast?.adopt?.('feather') ?? null;
   const glow = buildPool({ x: STONES_SPOT.x, y: gy(ctx, STONES_SPOT.x, STONES_SPOT.z), z: STONES_SPOT.z }, { r: 1.1, reduced: ctx.reduced });
@@ -136,7 +145,7 @@ function owlEnding(ctx) {
   ctx.cues?.play('chime', STONES_SPOT, { loop: false, volume: 0.6 });
   let t = 0, hooted = false;
   return {
-    update(dt) {
+    update(/** @type {number} */ dt) {
       t += dt;
       glow.update(t);
       if (!hooted && t >= 0.9) { hooted = true; owl?.call(); ctx.cues?.play('call', OWL_AT, { loop: false, volume: 0.45 }); }
@@ -150,39 +159,41 @@ function owlEnding(ctx) {
 // ---- the frog job -------------------------------------------------------------------------------------------------------------------------------
 // The Pines' own frogs and the frog-plop moment sit out while the job runs, so the frog she is after is the only one. Counted: overlapping holds put things back once, as they were.
 const quietHeld = new WeakMap();
-function hushFrogs(session) {
+function hushFrogs(/** @type {import('../../types/jobs.js').JobSession} */ session) {
   if (!session) return null;
   const h = quietHeld.get(session);
   if (h) { h.n++; return session; }
-  const frogs = (session.critters?.list ?? []).filter((c) => c.type === 'frog').map((c) => ({ c, hidden: c.hidden, spottable: c.spottable, visible: c.group.visible }));
-  for (const f of frogs) { f.c.hidden = true; f.c.spottable = false; f.c.group.visible = false; }
+  const frogs = (session.critters?.list ?? []).filter((c) => c.type === 'frog').map((c) => ({ c, hidden: c.hidden, spottable: c.spottable, visible: /** @type {NonNullable<typeof c.group>} */ (c.group).visible }));
+  for (const f of frogs) { f.c.hidden = true; f.c.spottable = false; /** @type {NonNullable<typeof f.c.group>} */ (f.c.group).visible = false; }
   const moments = session.areaData?.moments ?? [];
   const i = moments.findIndex((m) => m.id === 'frog-plop');
   const plop = i >= 0 ? moments.splice(i, 1)[0] : null;
   quietHeld.set(session, { n: 1, frogs, moments, plop });
   return session;
 }
-function unhushFrogs(session) {
+function unhushFrogs(/** @type {import('../../types/jobs.js').JobSession} */ session) {
   const h = session && quietHeld.get(session);
   if (!h || --h.n > 0) return;
   quietHeld.delete(session);
   for (const f of h.frogs) { f.c.hidden = f.hidden; f.c.spottable = f.spottable; f.c.group.visible = f.visible; }
   if (h.plop && !h.moments.includes(h.plop)) h.moments.push(h.plop);
 }
-const frogQuiet = { enter: (k) => hushFrogs(k.session), exit: unhushFrogs };
+const frogQuiet = { enter: (/** @type {JobKit} */ k) => hushFrogs(k.session), exit: unhushFrogs };
 
 // Step three: the frog wriggles free and leaps off along the bog edge, over the stepping stones, to the low Frog Stone. It waits for a slow cat and never goes back.
 export const LEAP = Object.freeze({ NEAR: 10, SPEED: 2.6 });
+/** @typedef {{ frog: import('../../types/jobs.js').PlacedActor | null; i: number; croak: number; k: import('../../types/jobs.js').JobKit; }} FrogLeapState */
+/** @type {import('../../types/jobs.js').StepFx<FrogLeapState>} */
 const frogLeap = {
-  enter(k) { return { frog: k.cast?.actors?.get('frog') ?? null, i: 0, croak: 0, k }; },
-  update(f, dt, cat) {
+  enter(/** @type {JobKit} */ k) { return { frog: k.cast?.actors?.get('frog') ?? null, i: 0, croak: 0, k }; },
+  update(f, /** @type {number} */ dt, /** @type {JobPoint} */ cat) {
     const g = f.frog?.group?.position;
     if (!g) return;
     let to = FROG_WAY[f.i];
     if (Math.hypot(g.x - to.x, g.z - to.z) < 0.15 && f.i < FROG_WAY.length - 1) to = FROG_WAY[++f.i];
     const arrived = Math.hypot(g.x - to.x, g.z - to.z) < 0.15;
-    if (!arrived && (!cat || Math.hypot(g.x - cat.x, g.z - cat.z) <= LEAP.NEAR)) f.frog.walkTo(to, LEAP.SPEED);
-    else { f.frog.walkTo({ x: g.x, z: g.z }, LEAP.SPEED); f.frog.faceTo(cat); }
+    if (!arrived && (!cat || Math.hypot(g.x - cat.x, g.z - cat.z) <= LEAP.NEAR)) /** @type {NonNullable<typeof f.frog>} */ (f.frog).walkTo(to, LEAP.SPEED);
+    else { /** @type {NonNullable<typeof f.frog>} */ (f.frog).walkTo({ x: g.x, z: g.z }, LEAP.SPEED); /** @type {NonNullable<typeof f.frog>} */ (f.frog).faceTo(cat); }
     f.k.sparkle.show('frogtag', { x: g.x, y: g.y + 0.2, z: g.z });
     f.croak -= dt;
     if (f.croak <= 0) { f.croak = 3; f.k.cues.play('bubble', { x: g.x, z: g.z }, { loop: false }); }
@@ -191,21 +202,21 @@ const frogLeap = {
 };
 
 // The finish: two more frogs answer from the reeds and the three sing together on and by the old stones.
-function choirEnding(ctx) {
+function choirEnding(/** @type {EndingCtx} */ ctx) {
   const session = hushFrogs(ctx.session);
   const frog = ctx.cast?.adopt?.('frog') ?? makeFrog(ctx.actorCtx, { at: FROG_WAY[FROG_WAY.length - 1] });
   const others = FROG_CHOIR.map((p) => makeFrog(ctx.actorCtx, { at: p, scale: 2.6 }));
   for (const o of others) o.faceTo(STONE_PERCH);
   let t = 0, next = 0, n = 0;
   return {
-    update(dt) {
+    update(/** @type {number} */ dt) {
       t += dt;
       if (t >= next && n < 3) { next += 0.45; const who = [frog, ...others][n]; who.act('hop'); ctx.cues?.play(['bubble', 'squeak', 'chime'][n], who.group.position, { loop: false, volume: 0.6 }); n++; }
       if (n === 3 && t > 1.7) { n++; for (const who of [frog, ...others]) who.act('hop'); ctx.cues?.play('bubble', STONE_PERCH, { loop: false }); }
       frog.update(dt); for (const o of others) o.update(dt);
       return t >= 2.6;
     },
-    dispose() { unhushFrogs(session); frog.dispose(); for (const o of others) o.dispose(); },
+    dispose() { unhushFrogs(/** @type {import('../../types/jobs.js').JobSession} */ (session)); frog.dispose(); for (const o of others) o.dispose(); },
   };
 }
 
@@ -213,14 +224,14 @@ let registered = false;
 export function registerPinesActs() {
   if (registered) return;
   registered = true;
-  registerActor('pines-duck', (actorCtx, opts) => makeDuck(actorCtx, opts));
-  registerActor('pines-egg', (actorCtx, opts, k) => makeEgg(actorCtx, opts, k));
+  registerActor('pines-duck', (/** @type {JobActorCtx} */ actorCtx, /** @type {PlaceOpts} */ opts) => makeDuck(actorCtx, opts));
+  registerActor('pines-egg', (/** @type {JobActorCtx} */ actorCtx, /** @type {PlaceOpts} */ opts, /** @type {JobKit} */ k) => makeEgg(actorCtx, opts, k));
   registerStepFx('pines-hush', hush);
   registerEnding('pines-nest', nestEnding);
-  registerActor('pines-owl', (actorCtx, opts) => makeOwl(actorCtx, opts));
+  registerActor('pines-owl', (/** @type {JobActorCtx} */ actorCtx, /** @type {PlaceOpts} */ opts) => makeOwl(actorCtx, opts));
   registerActor('pines-owl-ref', owlRef);
   registerActor('pines-feather', makeFeather);
-  registerActor('pines-frog', (actorCtx, opts) => makeFrog(actorCtx, opts));
+  registerActor('pines-frog', (/** @type {JobActorCtx} */ actorCtx, /** @type {PlaceOpts} */ opts) => makeFrog(actorCtx, opts));
   registerStepFx('pines-frog-quiet', frogQuiet);
   registerStepFx('pines-frog-leap', frogLeap);
   registerEnding('pines-owl-thanks', owlEnding);

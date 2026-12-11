@@ -1,0 +1,41 @@
+<!doctype html>
+<meta charset="utf-8">
+<title>Bonus episodes: the shelf (flat mock-up, no game code)</title>
+<style>
+  body{margin:0;background:#fdf3dc;font:15px Avenir,Helvetica,sans-serif;color:#3a2c1c;width:1000px}
+  h1{margin:0;padding:18px 28px 4px;font-size:26px}
+  p.sub{margin:0;padding:0 28px 14px;color:#7a6548}
+  .row{display:flex;gap:18px;padding:0 28px 12px}
+  .book{flex:1;border-radius:16px;padding:14px 16px;color:#fff;box-shadow:0 3px 0 rgba(0,0,0,.18)}
+  .book h2{margin:0 0 2px;font-size:19px}.book .pl{font-size:12px;opacity:.9}
+  .emoji{font-size:44px;line-height:1.1}
+  .pips{display:flex;gap:6px;margin:10px 0 8px}
+  .pip{width:22px;height:22px;border-radius:50%;background:rgba(255,255,255,.28);border:2px solid #fff}
+  .pip.on{background:#ffd94a;border-color:#ffd94a}
+  .pip.today{border-style:dashed;background:rgba(255,255,255,.1)}
+  .keep{background:rgba(255,255,255,.22);border-radius:10px;padding:6px 10px;font-size:13px}
+  .farm{background:#b9823a}.gh{background:#3f8f5a}.snow{background:#4a86c4}
+  .rule{margin:6px 28px;padding:10px 14px;border-radius:12px;background:#fff;border:2px solid #e7d6ae;font-size:13px}
+  .legend{display:flex;gap:22px;padding:6px 28px 18px;font-size:13px;color:#6a5638}
+  .lg{display:flex;align-items:center;gap:6px}
+  .dot{width:14px;height:14px;border-radius:50%;display:inline-block}
+</style>
+<h1>📚 Bonus stories: one shelf, three books</h1>
+<p class="sub">A page of the journal, where the Park's blackbirds and the Raft already have a line (journal rows, src/placestory/list.js:55-66). Each book shows its day pips and its keepsake spot. No price, no lock, no timer.</p>
+<div class="row">
+  <div class="book farm"><div class="emoji">🐕</div><h2>Gaffer's Round-up</h2><div class="pl">The Farm · 4 days</div>
+    <div class="pips"><div class="pip on"></div><div class="pip on"></div><div class="pip today"></div><div class="pip"></div></div>
+    <div class="keep">Keepsake: 🔔 Shepherd's Bell (to wear)</div></div>
+  <div class="book gh"><div class="emoji">🦔</div><h2>The Moonflower</h2><div class="pl">The Greenhouse · 4 days</div>
+    <div class="pips"><div class="pip on"></div><div class="pip on"></div><div class="pip on"></div><div class="pip on"></div></div>
+    <div class="keep">Keepsake: 🌸 Moonflower Pin ✔ (worn)</div></div>
+  <div class="book snow"><div class="emoji">🐇</div><h2>Pocket and the Snow</h2><div class="pl">Snowville · 5 days</div>
+    <div class="pips"><div class="pip"></div><div class="pip"></div><div class="pip"></div><div class="pip"></div><div class="pip"></div></div>
+    <div class="keep">Keepsake: 🧣 Hare's Scarf (not yet)</div></div>
+</div>
+<div class="rule">● solid yellow pip: a day done. ◌ dashed pip: today's stage is waiting on the next walk there (a new stage opens once a calendar day, as the Blackbirds' Tree does, src/placestory/park/rules.js:36). Empty: not yet. Nothing here ever turns red or counts down.</div>
+<div class="legend">
+  <span class="lg"><span class="dot" style="background:#ffd94a"></span> day done</span>
+  <span class="lg"><span class="dot" style="background:#fff;border:2px dashed #888"></span> today's stage waits</span>
+  <span class="lg">🔔🌸🧣 keepsakes: wearable prizes, never sold (src/placestory/save.js:57-59)</span>
+</div>

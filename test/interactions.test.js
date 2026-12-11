@@ -79,7 +79,7 @@ function harness({ spots, state, net = null }) {
     session.prompt = { kind: 'tip', data: entry };
     handleInteract(session);
   };
-  return { progression, log, tippables, session, swat, dismayed, sent };
+  return { progression, log, tippables, session, swat, dismayed, sent, handleInteract };
 }
 
 describe('handleInteract — tipping props (v18 CF-2)', () => {
@@ -4756,5 +4756,24 @@ describe('the goat can be spotted mid-bound (Gorge G9)', async () => {
     h.critters.list.push(at(-11, false));
     h.look(-6, -16); // a still mouse 5 m ahead
     expect(h.progression.state.journal).toEqual({ mouse: 1 });
+  });
+});
+
+describe('handleInteract — collecting a find a co-walker just took', () => {
+  it('pays and counts once; a press on a find already gone does nothing', () => {
+    const h = harness({ spots: [], state: {}, net: true });
+    const s = h.session;
+    s.scene = { remove() {} };
+    s.fx = { burst() {} };
+    s.cat = { position: new THREE.Vector3() };
+    s.collectibleMeshes = new Map([['feather', {}]]);
+    s.prompt = { kind: 'collect', data: { id: 'feather', label: 'a feather' } };
+    h.handleInteract(s);
+    expect(s.walk.carried).toBe(1);
+    expect(h.sent.filter((e) => e.type === 'collect')).toHaveLength(1);
+    // The prompt is still up, but the mesh is gone (a partner's collect event took it).
+    h.handleInteract(s);
+    expect(s.walk.carried).toBe(1);
+    expect(h.sent.filter((e) => e.type === 'collect')).toHaveLength(1);
   });
 });

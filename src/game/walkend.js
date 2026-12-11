@@ -10,11 +10,11 @@ import { note, noteMemory } from '../diagnostics.js';
 import { saveBirthdayPhoto, BDAY_PHOTO_KEY } from '../birthday.js';
 import { freeMaterialMaps } from '../render/freemaps.js';
 
-export function createWalkTeardown({ renderer, camera, composerRig, player, hud, touchUI, audio, music, album, denShop, sessionStore, clearPendingRoom }) {
+export function createWalkTeardown(/** @type {import('../types/gamewalkparts.js').TeardownDeps} */ { renderer, camera, composerRig, player, hud, touchUI, audio, music, album, denShop, sessionStore, clearPendingRoom }) {
   // freeWalk(session, { keepRoom }): the whole teardown, in this order. Every
   // way a walk ends comes through here. Without keepRoom the room is left too;
   // a walk-on in a room keeps it for the next walk.
-  function freeWalk(session, { keepRoom = false } = {}) {
+  function freeWalk(/** @type {import('../types/gamewalkparts.js').TeardownSession} */ session, { keepRoom = false } = {}) {
     // co-walk rooms are per-walk: leaving here means the footer's "Host a
     // walk"/"Join" flow is available again next time everyone's back on the
     // home base screen. Fire-and-forget: endWalk must finish tearing down
@@ -94,10 +94,11 @@ export function createWalkTeardown({ renderer, camera, composerRig, player, hud,
     session.pushThroughs.dispose();
     session.rests.dispose();
     session.rest = null; // and a nap ends with the walk: no tick, no purr
+    session.greetCue?.dispose(); session.greetCue = null; // the one-goal walks' cat cue: its ring comes off its cat
     session.dog.dispose();
     session.playerMarks?.dispose();
     disposeHenRig(session.cat); // Hagrid's spare body geometry, if he fought
-    session.scene.traverse((obj) => {
+    session.scene.traverse((/** @type {{ isLight?: boolean, shadow?: { dispose?(): void }, geometry?: { dispose(): void }, material?: import('three').Material | import('three').Material[] }} */ obj) => {
       // A shadow-casting light owns its shadow map (a 2048 px depth texture on the full rung), and three frees it only
       // from the light's own dispose(): leaving the scene does not. Without this each walk left one behind until the
       // browser got round to collecting it (about 16 MB a walk on the soak's software GL).
@@ -126,7 +127,7 @@ export function createWalkTeardown({ renderer, camera, composerRig, player, hud,
     session.traversal?.dispose();
     session.goldMice.dispose();
     session.find.dispose();
-    session.holidayFinds?.dispose();
+    session.holidayFinds?.dispose(); session.cueTakes?.dispose();
     session.storyCard?.dispose();
     session.wants?.dispose(); session.trial?.dispose(); // the keyed spots' wants, and the skill trial's hoops, props, hazards and clock (game/trialhook.js); the offer stays ready
     session.rival.dispose();
@@ -171,12 +172,12 @@ export function createWalkTeardown({ renderer, camera, composerRig, player, hud,
   // cat, the cake, the leader and the ring are in it, set in a cream frame
   // and put in her Album. The camera is put back at once; the walk's own
   // frame follows. Skipped headless, with no Album, or once she has it.
-  function takeBirthdayPhoto(s) {
+  function takeBirthdayPhoto(/** @type {import('../types/session.js').WalkSession | null} */ s) {
     if (!album || album.has?.(BDAY_PHOTO_KEY) || !s?.birthday || !renderer?.domElement || typeof document === 'undefined') return;
     const keepPos = camera.position.clone();
     const keepRot = camera.quaternion.clone();
     try {
-      const v = s.birthday.photoView(s.cat.position);
+      const v = /** @type {ReturnType<typeof import('../world/birthdaygathering.js').createBirthdayGathering>} */ (/** @type {unknown} */ (s.birthday)).photoView(s.cat.position);
       camera.position.set(v.from.x, v.from.y, v.from.z);
       camera.lookAt(v.at.x, v.at.y, v.at.z);
       camera.updateMatrixWorld();
@@ -199,7 +200,7 @@ export function createWalkTeardown({ renderer, camera, composerRig, player, hud,
       ctx.textAlign = 'center';
       ctx.textBaseline = 'middle';
       ctx.fillText(`${phrase('bday.photo')} 🎂`, W / 2, H - FOOT / 2 - 1);
-      if (saveBirthdayPhoto(album, { thumb: out.toDataURL('image/jpeg', 0.72), area: s.areaData?.name ?? '' })) {
+      if (saveBirthdayPhoto(album, { thumb: out.toDataURL('image/jpeg', 0.72), area: /** @type {{ name?: string } | undefined} */ (/** @type {unknown} */ (s.areaData))?.name ?? '' })) {
         hud.toast(phrase('bday.photoSaved'));
       }
     } catch (err) {

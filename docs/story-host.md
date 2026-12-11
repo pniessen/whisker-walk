@@ -1,32 +1,34 @@
 # The place story host: how to plug a story in
 
-The shared foundation for the new place stories (Old House, Market, Fairground first; up to nine). Code: `src/placestory/`.
+The shared foundation for the new place stories (twelve places and the Long Dry's five territories have a row in `src/placestory/list.js`). Code: `src/placestory/`.
 A working example that nothing ships: `test/helpers/teststory.js`, run through a real walk by `test/placestory.test.js`.
-(`src/stories/` is the Long Leap stories' folder, a separate thing.)
+(Mochi Grows Up, `src/placestory/mochi/`, and the role quests, `src/rolequest/`, ride beside a place's story as lazy chunks of their own, joined in `hook.js`.)
 
 ## What you add
 
 | Where | What |
 |---|---|
 | `src/placestory/<place>/index.js` (and files beside it) | `export const story = { start(host) { return { ... }; } }`. A lazy chunk of its own, 30 kB gzipped at most with the host. |
-| `src/placestory/list.js` | One row: `module`, `load: () => import('./<place>/index.js')`, and `quiet`, `wear`, `journal` as needed. Start-up code: keep it to data. |
+| `src/placestory/list.js` | One row: `module`, `load: () => import('./<place>/index.js')`, and `quiet`, `wear`, `journal` (with an optional `book`: the journal's book page) and `record` as needed. Start-up code: keep it to data. |
 | `src/placestory/cards.js` | The start card: `title`, `preview`, `soFar(rec)`, `done`. |
 | `src/cat/foundneck.js` etc. | The look of each `wear` item (as the Acorn Locket is done). The row alone makes the catalogue entry and the ownership. |
+| `cue()` in the live object (optional) | With the cue marks (on by default; `?cues=0` turns them off): what the open step wants of her, for the shared marks and help ladder (`src/placestory/cuestory.js`, its header has the shape). A story kept in a world area instead of `list.js` uses `areacues.js`. |
 
-Place ids: `neighborhood park seaside docks farm market greenhouse house fair lighthouse roofs`. A new id needs a change to `save.js`.
+Place ids (`STORY_PLACE_IDS`, `src/placestory/save.js`): `neighborhood park seaside docks farm market greenhouse house fair lighthouse roofs snowville longdry mochi`, plus the reserved `hollow bonebrook lakefen` (`src/reservedplaces.js`). A new id is a save-format step (`docs/save-format.md`, `docs/new-world.md`).
 
-The Seaside's row (`src/placestory/seaside/`, the Driftwood Raft) runs only with `?raft=1` (`src/raftflag.js`); its card is in
+Four rows run only behind a switch (`storyRow` in `hook.js`): the Seaside's Driftwood Raft `?raft=1` (`src/raftflag.js`), the
+Greenhouse's Moonflower `?teasel=1`, the Farm's round-up `?roundup=1`, Snowville's Pocket `?pocket=1`. Their cards are in
 `cards.js` `cardsNow()`, not `STORY_CARDS`, so that with the switch off nothing reads it.
 
 Rows may share one record: a row's `record` names it (the Long Dry's five territory rows share `longdry`, `src/placestory/longdry/`;
-they run only with `?longdry=1`, `src/longdryflag.js`). Such a card gives `lines(rec, state)` itself.
+they run unless `?longdry=0`, `src/longdryflag.js`). Such a card gives `lines(rec, state)` itself.
 
 ## What `start(host)` gives back (all optional)
 
 `update(dt, t, catPos)`, `prompt(catPos)` (the interact line, `'E — ...'`, or null), `interact()`, `meow(catPos)`,
 `jump()` (return true only when you used the button), `noClimb()` (true where it would take the button and nothing is
 climbed: no jump tip or paw badge), `paw()` (`'up'` while `jump()` would climb by your thing, for the paw's badge),
-`softPaws()` (true while a cat who crept onto the yard dog's lawn may stop there unnoticed), `dispose()`,
+`busy()` (true while a part is being played: see the Long Dry below), `softPaws()` (true while a cat who crept onto the yard dog's lawn may stop there unnoticed), `dispose()`,
 `paused()` (each frame instead of `update` while a
 second cat is on this screen), `settled()` (once, when the walk has settled its first view: a thing that is drawn with its
 level is redrawn here, for the Ready and "Welcome back!" cards run no `update`), `afterCamera(dt)` (each frame after the follow
@@ -39,7 +41,7 @@ Your prompt wins over whatever else was offered, so give one only right beside y
 
 - **Saving:** `step()`, `advance(n)`, `finish(label)` (done; pays 25 paws once ever, as a neighbour's quest), `part(bit, label, change)`
   (one part of a story told in parts: sets the bit and pays once ever, NOT done: a Long Dry chapter), `setFlags(bits)`, `hasFlags(bits)`, `keep(bit)`,
-  `best(i, score)`, `time(i, ms)`, `slot(i)`, `setSlot(i, v)`, `record()`. Every write saves at once.
+  `best(i, score)`, `time(i, ms)`, `slot(i)`, `setSlot(i, v)`, `record()`, `rank(n)` (a deed that raises the rank of the cat she walks: 1 apprentice, 2 warrior, never lowers). Every write saves at once.
 - **The world:** `add(object)`, `addPerch(p)`, `addCollider(c)`. All removed at walk end. `scene`, `areaData`, `ground`, `cat`.
 - **Her mouth:** `addItem({ id, kind, label, mesh, x, z })`, `holding()`, `hold(id)`, `removeItem(id)`. A story item never
   slips in rain, has no put-down prompt and never becomes a den keepsake.

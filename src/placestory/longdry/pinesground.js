@@ -1,6 +1,8 @@
 // The Pines chapter's ground: where the flood, the dry rock, the logs and the inlet are, and how they are drawn. All of it is a
 // LOOK only (spec 5): no water footprint, collider or perch changes, so everything here can be walked on or through. Lazy.
 import * as THREE from 'three';
+import { cuesOn } from '../../cues.js';
+import { pawDecal } from '../../cuemarks.js';
 import { litMaterial } from '../../render/materials.js';
 
 /** @typedef {import('../../types/placestory.js').StoryHost} StoryHost */
@@ -164,14 +166,15 @@ export const SPOT_Y = 0.09;
 export function brightSpots(n = 7) {
   const group = new THREE.Group();
   group.name = 'longdry:spots';
+  const cue = cuesOn();
   const pale = new THREE.MeshBasicMaterial({ color: 0xeafff4 });
   const dark = new THREE.MeshBasicMaterial({ color: 0x10201a });
   const disc = new THREE.CircleGeometry(0.2, 14).rotateX(-Math.PI / 2).translate(0, 0.006, 0); // (over its black ring)
   const rim = new THREE.CircleGeometry(0.27, 14).rotateX(-Math.PI / 2);
   const spots = Array.from({ length: n }, () => {
     const spot = new THREE.Group();
-    const top = new THREE.Mesh(disc, pale);
-    spot.add(new THREE.Mesh(rim, dark), top);
+    if (cue) spot.add(pawDecal()); // ?cues=1: the one paw print, in the one trail colour
+    else spot.add(new THREE.Mesh(rim, dark), new THREE.Mesh(disc, pale));
     spot.traverse((o) => { o.userData.noCast = true; });
     spot.visible = false;
     group.add(spot);
@@ -187,7 +190,8 @@ export function brightSpots(n = 7) {
         spot.visible = along < d;
         const x = from.x + ((to.x - from.x) / d) * along, z = from.z + ((to.z - from.z) / d) * along;
         spot.position.set(x, ground(x, z) + SPOT_Y, z);
-        spot.scale.setScalar(1 + 0.22 * Math.max(0, Math.sin(t * 5 - i * 0.9))); // (a pulse running the way to go)
+        if (cue) spot.rotation.y = Math.atan2(to.x - from.x, to.z - from.z); // (a print is not resized: it points the way)
+        else spot.scale.setScalar(1 + 0.22 * Math.max(0, Math.sin(t * 5 - i * 0.9))); // (a pulse running the way to go)
       });
     },
   };

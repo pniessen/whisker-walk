@@ -1,14 +1,17 @@
 // Pebble on Gull Rock (src/placestory/lighthouse/): the start rule, both paths walked by a bot through a real walk (with
 // Long Leap, and with its trial ready and not yet held), resting, the cards, the job, and the drawn things.
-import { describe, it, expect, beforeAll, beforeEach, afterEach } from 'vitest';
+import { describe, it, expect, vi, beforeAll, beforeEach, afterEach } from 'vitest';
+import { setCuesForced } from '../src/cues.js';
+beforeEach(() => setCuesForced(false)); // the off path: these tests are about ?cues=0
 import * as THREE from 'three';
-import { walkHarness, areas, fakeDocument } from './helpers/walkharness.js';
+import { walkHarness, areas, fakeDocument, anything } from './helpers/walkharness.js';
 import { fakeTrialPage } from './helpers/trialpage.js';
 import { route } from './helpers/lighthousepath.js';
 import { withOffWords, bannedIn } from './helpers/offwords.js';
 import { loadPlaceStory, placeStoryHere } from '../src/placestory/hook.js';
 import { story, chapterDue, waitsOf } from '../src/placestory/lighthouse/index.js';
 import * as S from '../src/placestory/lighthouse/spots.js';
+import { pebbleCue } from '../src/placestory/lighthouse/cue.js';
 import { PEBBLE_LINES } from '../src/placestory/lighthouse/words.js';
 import { buildThings, coil, blanket } from '../src/placestory/lighthouse/things.js';
 import { writePlaceStory, storyRecord } from '../src/placestory/change.js';
@@ -49,8 +52,9 @@ let prompts = [];
 let interactions = null;
 let actions = null;
 
+let audioSpy = null; // when set, the walk's audio (a test row that listens for Pebble's mew)
 function walk(opts = {}, start = {}) {
-  h = walkHarness({ save: setUp(opts) });
+  h = walkHarness({ save: setUp(opts), ...(audioSpy ? { audio: audioSpy } : {}) });
   return again(start);
 }
 // Another walk on the same save.
@@ -468,5 +472,49 @@ describe('the Skills tab', () => {
     expect(line({ feats: { leap: 15 }, skills: [] })).toBe(true);
     expect(line({ feats: { leap: 14 }, skills: [] })).toBe(false);
     expect(line({ feats: { leap: 15 }, skills: ['long-leap'] })).toBe(false);
+  });
+});
+
+describe('seeing Pebble is seen and heard (the clarity pass)', () => {
+  afterEach(() => { audioSpy = null; setCuesForced(false); });
+  const base = (more) => ({ step: 1, held: null, tied: false, wrong: 0, leaps: true, phase: 'hidden', pulls: 0, ...more });
+  const listen = () => { const mew = vi.fn(); audioSpy = anything({ meow: mew }); return mew; };
+
+  it('at the start the mark sits on Pebble, the coils twinkle, and the spots are as before', () => {
+    const c = pebbleCue(base({ step: 0 }), { x: 0, z: 0 });
+    expect(c).toMatchObject({ key: 'see', goal: { x: S.PEBBLE_AT.x, z: S.PEBBLE_AT.z, level: S.TOP } });
+    expect(c.take).toHaveLength(3);
+    expect(S.PEBBLE_AT).toEqual({ x: -46.1, z: -29.4 });
+    expect(S.PORCH).toEqual({ x: -28, z: -7 });
+    expect(S.COILS.map((k) => [k.id, k.x, k.z])).toEqual([['frayed', 3.4, 29], ['short', -32.5, -10.8], ['sound', -14.8, -19.4]]);
+    expect([S.SEEN_R, S.TAKE_R, S.NEAR_R, S.FAR_R, S.PULLS]).toEqual([15, 0.9, 1.5, 1.2, 3]);
+  });
+  it('a coil in her mouth before she has seen Pebble leaves no take mark behind; put down, the marks come back', () => {
+    for (const { id } of S.COILS) {
+      const c = pebbleCue(base({ step: 0, held: id }), { x: 0, z: 0 });
+      expect(c).toMatchObject({ key: 'see', goal: { x: S.PEBBLE_AT.x, z: S.PEBBLE_AT.z, level: S.TOP }, caller: { x: S.BISCUIT_AT.x, z: S.BISCUIT_AT.z } });
+      expect(c.take ?? []).toEqual([]);
+      expect(pebbleCue(base({ step: 0, held: id }), { x: 1, z: 1 })).toBe(c); // asked every frame: nothing is built
+    }
+    expect(pebbleCue(base({ step: 0 }), { x: 0, z: 0 }).take).toHaveLength(3);
+  });
+  it('the mark moves from Pebble to the first coil once she is seen', () => {
+    const here = { x: S.COILS[0].x + 1, z: S.COILS[0].z };
+    const next = pebbleCue(base({ step: 1 }), here);
+    expect(next.key).toBe('rope0');
+    expect(next.goal).toEqual({ x: S.COILS[0].x, z: S.COILS[0].z });
+  });
+  it('reaching Pebble plays one mew with ?cues=1, and nothing new with ?cues=0', () => {
+    for (const [on, plays] of [[true, 1], [false, 0]]) {
+      setCuesForced(on);
+      const mew = listen();
+      walk({ held: true });
+      expect(rec().step).toBe(0);
+      stand(S.NEAR_POST);
+      stand(S.NEAR_POST);
+      expect(rec().step).toBe(1);
+      expect(mew.mock.calls.filter((k) => k[3] === 'mew')).toHaveLength(plays);
+      audioSpy = null;
+    }
   });
 });

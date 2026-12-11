@@ -14,31 +14,31 @@ import { suitPiece, suitKit } from '../suithook.js';
 
 // True when `id` is one of `table`'s own entries (never one it inherits:
 // '__proto__' and 'toString' are no outfit).
-export function hasEntry(table, id) {
+/** @param {object} table @param {unknown} id @returns {boolean} */ export function hasEntry(table, id) {
   return typeof id === 'string' && Object.hasOwn(table, id);
 }
 
-const SHELLS = new Set(['hoodie', 'raincoat', 'sweater']);
-const CAPES = new Set(['cape', 'confetticape']);
+/** @type {Set<string | null | undefined>} */ const SHELLS = new Set(['hoodie', 'raincoat', 'sweater']);
+/** @type {Set<string | null | undefined>} */ const CAPES = new Set(['cape', 'confetticape']);
 // The collars with a charm at the throat (a cape's clasp is left off there).
-const CHARMED = new Set(['bell', 'heart', 'tag', 'sparklecollar']);
+/** @type {Set<string | null | undefined>} */ const CHARMED = new Set(['bell', 'heart', 'tag', 'sparklecollar']);
 
 // 'shell' (a coat cut from the torso), 'cape' (a cloak on the back) or null
 // (anything else, or nothing).
-export function bodyKind(id) {
+export function bodyKind(/** @type {string | null | undefined} */ id) {
   if (SHELLS.has(id) || (suitKit() && suitPiece(id)?.piece === 'body')) return 'shell';
   if (CAPES.has(id)) return 'cape';
-  return hasEntry(FOUND_BODY, id) ? FOUND_BODY[id].kind : null;
+  return hasEntry(FOUND_BODY, id) ? FOUND_BODY[/** @type {keyof typeof FOUND_BODY} */ (id)].kind : null;
 }
 
 // True for a back item built on the torso by backitems.js (the backpack, the
 // jetpack, the wings, and a found pack): the hood tucks under it and the fur
 // mane gives way to it.
-export function isPack(id) {
-  return BACK_ITEM_IDS.includes(id) || !!(suitKit() && suitPiece(id)?.piece === 'pack');
+export function isPack(/** @type {string | null | undefined} */ id) {
+  return BACK_ITEM_IDS.includes(/** @type {string} */ (id)) || !!(suitKit() && suitPiece(id)?.piece === 'pack');
 }
 
 // True for a collar style with a charm hanging at the throat.
-export function isCharmed(style) {
-  return CHARMED.has(style) || (hasEntry(FOUND_COLLARS, style) && FOUND_COLLARS[style].charmed === true);
+export function isCharmed(/** @type {string | null | undefined} */ style) {
+  return CHARMED.has(style) || (hasEntry(FOUND_COLLARS, style) && FOUND_COLLARS[/** @type {keyof typeof FOUND_COLLARS} */ (style)].charmed === true);
 }

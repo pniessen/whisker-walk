@@ -3,8 +3,9 @@
 // not pull a world stage or a start-up module into itself). Every number copied from the Woods' own plan (the camp, the posts, the waters, the clan coats) is held
 // equal to its source by test/jobswoods.test.js. x east, z south (north is -z); the Woods' core is x, z +-50, its south strip z 50..90 (bigger areas on).
 // =============================================================================
-const P = (x, z) => Object.freeze({ x, z });
-const ps = (...a) => Object.freeze(a.map(([x, z]) => P(x, z)));
+/** @typedef {import('../../types/jobs.js').JobPoint} JobPoint */
+const P = (/** @type {number} */ x, /** @type {number} */ z) => Object.freeze({ x, z });
+const ps = (/** @type {number[][]} */ ...a) => Object.freeze(a.map(([x, z]) => P(x, z)));
 
 export const SPAWN = P(44, 12);
 export const BOUNDS = Object.freeze({ minX: -50, maxX: 50, minZ: -50, maxZ: 90 });
@@ -20,7 +21,7 @@ export const COATS = Object.freeze({
 
 // ---- the water the lead keeps a kitten out of (copied from woods.js; the test holds them equal) ------------------------------
 // Each rect is a footprint (minX, maxX, minZ, maxZ) and its decks (the log bridge, the stepping stones): a point is wet in a rect and not on a deck of it.
-const rect = (minX, maxX, minZ, maxZ) => Object.freeze({ minX, maxX, minZ, maxZ });
+const rect = (/** @type {number} */ minX, /** @type {number} */ maxX, /** @type {number} */ minZ, /** @type {number} */ maxZ) => Object.freeze({ minX, maxX, minZ, maxZ });
 export const LOG_BRIDGE = rect(-5.4, -3.6, -15.5, -7.5);
 export const STEPPING_STONES = rect(16.5, 24.5, -29.75, -28.25);
 export const WET = Object.freeze([
@@ -30,8 +31,9 @@ export const WET = Object.freeze([
 ]);
 export const POND = Object.freeze({ x: -44, z: -6, r: 6 });
 export const SPRING = Object.freeze({ x: -6.2, z: 77.6, r: 1.7 });
-const inRect = (r, x, z) => x >= r.minX && x <= r.maxX && z >= r.minZ && z <= r.maxZ;
+const inRect = (/** @type {{ minX: number, maxX: number, minZ: number, maxZ: number }} */ r, /** @type {number} */ x, /** @type {number} */ z) => x >= r.minX && x <= r.maxX && z >= r.minZ && z <= r.maxZ;
 // Is (x, z) in water a kitten will not walk into?
+/** @param {number} x @param {number} z */
 export function wetAt(x, z) {
   if (Math.hypot(x - POND.x, z - POND.z) < POND.r) return true;
   if (Math.hypot(x - SPRING.x, z - SPRING.z) < SPRING.r) return true;
@@ -67,7 +69,7 @@ export const MEET_WAY = ps([-13.8, 65.2], [-12.6, 63.6], [-7.5, 59], [-2, 52], [
 const hyp = Math.hypot;
 // The faint glowing prints that point her to the mother: { pts: [{ x, z, yaw }] at `every` m, the first `skip` m ahead of her, `ahead` m in all, remaining: metres of way left }.
 // The way starts at her closest point on MEET_WAY (or at her, when she has strayed, so the prints lead back to it first). Pure.
-export function wayPrints(cat, way = MEET_WAY, { ahead = 9, every = 1.2, skip = 1.4 } = {}) {
+export function wayPrints(/** @type {JobPoint} */ cat, way = MEET_WAY, { ahead = 9, every = 1.2, skip = 1.4 } = {}) {
   let best = { d: Infinity, i: 0, x: way[0].x, z: way[0].z };
   for (let i = 0; i + 1 < way.length; i++) {
     const a = way[i], b = way[i + 1], dx = b.x - a.x, dz = b.z - a.z, l2 = dx * dx + dz * dz || 1;

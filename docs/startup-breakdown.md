@@ -147,3 +147,17 @@ the runner, which `storyDownloads` in `scripts/buildjson.mjs` subtracts). Both a
 
 The tightest ceiling after this is the new `walkrival.js` chunk: 28.5 kB of 30.
 
+
+## Diet 6 (2026-12-10): what startWalk builds with, and the session field notes
+
+Start-up went from **623.8 kB to 608.7 kB** as built (15.1 kB less); the record in `test/fixtures/startup-kb.json` was 625.93.
+
+| Moved out of start-up | How |
+|---|---|
+| startWalk's own blocks (the cat, look, cast, props, encounters, finish, ghosts), the teardown, the shadow fit, the dusk look, sky and what only they import | `game/walkcore.js`, an eighth walk chunk beside the place's; `walk.js` makes the teardown at the first walk's start |
+| the one-line descriptions of the 210 walk session fields (about 5.5 kB of text no player reads) | strings in `game/session.js` became comments |
+| the critters, quest and secrets | from `walkscenery.js` to `walksocial.js`, for the scenery chunk's 30 kB ceiling |
+
+**Left in start-up on purpose:** `walksession.js` (water surfaces), `walkareas.js` (traversal rules) and `walkbuild.js` (wind).
+Moving them out took 11 kB more, but places count those as their own download once they leave start-up, and the Greenhouse,
+the Old House and the Crystal Cave are at their ceilings. The next diet has to make room there first.

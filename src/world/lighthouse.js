@@ -24,6 +24,7 @@ import { drawBeauty } from './lighthousebeauty.js';
 import { drawDetail } from './lighthousedetail.js';
 import { drawBeauty2 } from './lighthousebeauty2.js';
 import { drawStory } from './lighthousestory.js';
+import { drawThrift } from './lighthousethrift.js';
 import { setSeason, seasonData, frostMeshes } from './lighthouseseason.js';
 import { hourLook, hourNow } from './lighthouseday.js';
 import { createLighthouseLife } from './lighthouselife.js';
@@ -98,6 +99,7 @@ export function build(scene, { water = {}, wind, season, hour } = /** @type {any
     for (const m of placed) place.add(m);
     place.add(lamp.glass, lamp.roof);
     scene.add(place);
+    drawThrift(scene, plan.ground, { wind, quality: water.quality }); // LGT-2: sea thrift and wind-bent grass, one instanced mesh
     scene.add(K.createBell());
 
     // the bench on the plateau (a perch), and the beach plants (marram and sea holly)
@@ -110,7 +112,7 @@ export function build(scene, { water = {}, wind, season, hour } = /** @type {any
     // the record
     const PROMPTS = { lever: () => phrase('lighthouse.lever.prompt'), bellrope: () => phrase('lighthouse.bell.prompt') };
     const lookBuild = (spot) => (spot.look ? { ...spot, build: () => K.tippableLook(spot.look), ...(PROMPTS[spot.look] ? { prompt: PROMPTS[spot.look]() } : {}) } : spot);
-    // the names the game shows go through the phrase table (the same in both word sets; test/lighthousewords.test.js)
+    // the names the game shows go through the phrase table (the same in both word sets; test/lighthousefinds.test.js)
     const named = (list, words, keyOf) => list.map((o) => (words[keyOf(o)] ? { ...o, label: words[keyOf(o)]() } : o));
     const SCENIC_WORDS = {
       'lighthouse-gallery': () => phrase('lighthouse.scenic.gallery'), 'lighthouse-cave': () => phrase('lighthouse.scenic.cave'), 'lighthouse-pools': () => phrase('lighthouse.scenic.pools'),

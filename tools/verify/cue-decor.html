@@ -1,0 +1,122 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<title>Cue language: the decoration rule and goal places, before (flag off) and after (?cues=1)</title>
+<!-- The REAL game in a full-page frame, photographed from the cat's own camera. The cat is PLACED, not walked.
+       node node_modules/vite/bin/vite.js --config tools/verify/story-clarity.vite.config.mjs --port 5271 --strictPort     (clear sky)
+       node scripts/record-page.mjs --url "http://localhost:5271/tools/verify/cue-decor.html?at=moon&cues=1" --size 1280x800 --out tools/verify/cues-decor-pics/after-wide --shots moon
+     at: moon, greenhouse, reef, crystal, fair. Leave cues=1 off for "before". Contact sheets: tools/verify/cues-decor-pics/ (gitignored). -->
+<style>html,body{margin:0;height:100%;background:#000;overflow:hidden}iframe{border:0;width:100vw;height:100vh;display:block}</style>
+</head>
+<body>
+<iframe id="g" title="the game"></iframe>
+<script>
+  const here = new URLSearchParams(location.search);
+  const AT = here.get('at');
+  const PLACE = AT;
+  const f = document.getElementById('g');
+  f.src = '/?' + AT + '=1' + (here.get('cues') === '1' ? '&cues=1' : '');
+  f.addEventListener('load', () => { const st = f.contentDocument.createElement('style'); st.textContent = '#hud-toasts{display:none !important}'; f.contentDocument.head.appendChild(st); });
+  const sleep = (ms) => new Promise((r) => setTimeout(r, ms));
+  const win = () => f.contentWindow, doc = () => f.contentDocument;
+  const card = () => doc()?.querySelector('#overlay:not(.hidden) .pause-card');
+  const button = (re) => [...(doc()?.querySelectorAll('button') ?? [])].find((b) => re.test(b.textContent));
+  const S = () => win().__ww.session;
+  async function until(fn, what, ms = 60000) {
+    const end = Date.now() + ms;
+    for (;;) {
+      let v = null;
+      try { v = fn(); } catch { /* the frame is still loading */ }
+      if (v) return v;
+      if (Date.now() > end) throw new Error('timed out waiting for ' + what);
+      await sleep(100);
+    }
+  }
+  window.__ready = false;
+  (async () => {
+    await until(() => win().__ww?.progression && button(/Explore/), 'the home screen');
+    const p = win().__ww.progression;
+    if (!p.state.unlocked.areas.includes(PLACE)) p.state.unlocked.areas.push(PLACE);
+    p.state.tutorial = { ...(p.state.tutorial ?? {}), first: 'done' };
+    if (PLACE === 'reef') p.state.reef = { ...(p.state.reef ?? {}), step: 5, shells: 7 }; // the lanterns are next: she is to touch the first one
+    p.setArea(PLACE);
+    await sleep(500);
+    window.__ready = true;
+  })().catch((e) => { document.title = 'FAILED ' + e.message; throw e; });
+
+  const esc = () => { for (const t of [doc(), win()]) t.dispatchEvent(new (win().KeyboardEvent)('keydown', { key: 'Escape', code: 'Escape', bubbles: true })); };
+  async function dismiss() {
+    if (doc().body.textContent.includes('Press E or Esc to close')) { esc(); await sleep(500); }
+    for (let i = 0; i < 8; i++) { const b = [...doc().querySelectorAll('button')].find((x) => /^\s*OK\s*$/.test(x.textContent) && x.offsetParent); if (!b) break; b.click(); await sleep(400); }
+  }
+  async function start() {
+    button(/Explore/).click();
+    await until(() => card() || S()?.cat, 'the walk to start');
+    await sleep(800);
+    if (card()) {
+      (doc().getElementById('btn-resume') ?? button(/explore/i))?.click();
+      await sleep(1200);
+      if (card()) win().__ww.player.setTouchEngaged(true);
+      await until(() => !card(), 'the walk to engage');
+    }
+    await until(() => S()?.cat?.parent, 'the cat');
+    await sleep(9000); // the later stages arrive, the arrival glimpse ends
+    await dismiss();
+  }
+  const scene = () => S().cat.parent;
+  function stand(at, toward) {
+    const cat = S().cat;
+    cat.position.set(at.x, S().ground.y(at.x, at.z), at.z);
+    const dx = toward.x - at.x, dz = toward.z - at.z;
+    cat.rotation.y = Math.atan2(dx, dz) + Math.PI;
+    win().__ww.player.setViewYaw(Math.atan2(-dx, -dz));
+  }
+  const hold = async (at, toward) => { for (let i = 0; i < 2; i++) { stand(at, toward); await sleep(1800); await dismiss(); } await sleep(500); };
+  // a spot `d` metres from `t`, on the side of `from`
+  const back = (t, from, d) => { const dx = from.x - t.x, dz = from.z - t.z, n = Math.hypot(dx, dz) || 1; return { x: t.x + (dx / n) * d, z: t.z + (dz / n) * d }; };
+  const named = (name) => until(() => scene().getObjectByName(name), name, 30000).catch((e) => { throw new Error(`${e.message}; place ${S().areaId}; parent ${S().cat.parent?.type}; ${S().cat.parent.children.map((o) => o.name).filter(Boolean).slice(0, 60)}`); });
+  const pillar = () => scene().children.find((o) => o.name === 'cue:pillar' && o.visible);
+  const report = (extra) => { document.title = JSON.stringify({ pillars: scene().children.filter((o) => o.name === 'cue:pillar' && o.visible).length, ...extra }); };
+  const shots = {
+    async moon() {
+      const ring = await named('moon:goalring');
+      await until(() => ring.position.x !== 0 || ring.position.z !== 0, 'the goal');
+      const t = { x: ring.position.x, z: ring.position.z };
+      await hold(back(t, { x: S().cat.position.x, z: S().cat.position.z }, 17), t);
+      report({ goal: t });
+    },
+    async greenhouse() {
+      const ring = await named('ghGoalRing');
+      await until(() => ring.position.x !== 0 || ring.position.z !== 0 || pillar(), 'the goal');
+      const t = pillar()?.position ?? ring.position;
+      await hold(back(t, S().cat.position, 14), t);
+      report({ goal: { x: t.x, z: t.z } });
+    },
+    async reef() {
+      const t = { x: 12.5, z: -15.5 }; // the first lantern coral
+      await hold({ x: 14.5, z: -4 }, t);
+      report({ goal: t });
+    },
+    async crystal() {
+      const ring = await named('crystal:meowRing');
+      const meow = () => { for (const type of ['keydown', 'keyup']) doc().body.dispatchEvent(new (win().KeyboardEvent)(type, { key: 'v', code: 'KeyV', bubbles: true })); };
+      meow(); await sleep(1500);
+      const a = ring.geometry.attributes.position;
+      let x = 0, z = 0; for (let i = 0; i < 12; i++) { x += a.getX(i) / 12; z += a.getZ(i) / 12; } // the middle of its ring
+      const t = { x, z };
+      const from = { x: t.x + 8.5, z: t.z - 4 };
+      stand(from, t); await sleep(2600); stand(from, t); meow(); await sleep(1600);
+      const p = pillar(), c = S().cat.position;
+      report({ goal: t, ring: ring.visible, d: +Math.hypot(c.x - t.x, c.z - t.z).toFixed(1), opacity: p && +p.children[0].material.opacity.toFixed(2), at: p && [+p.position.x.toFixed(1), +p.position.y.toFixed(1), +p.position.z.toFixed(1)], cy: +c.y.toFixed(1) });
+    },
+    async fair() {
+      const t = { x: 4.92, z: 0 }; // the starred flag
+      await hold({ x: 11, z: 2.5 }, t);
+      report({ star: !!scene().getObjectByName('fairStory:star') });
+    },
+  };
+  window.__shot = async (name) => { await start(); await shots[name](); return name; };
+</script>
+</body>
+</html>

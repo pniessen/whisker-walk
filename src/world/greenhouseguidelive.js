@@ -8,7 +8,7 @@
 // The DOM is small pieces of the page's own (no draw call, no texture) and exists only in this lazy chunk. Never saved, never sent, no random number.
 // =============================================================================
 
-import * as THREE from 'three';
+import * as THREE from 'three'; import { goalPillar } from '../cuegoal.js';
 import { onTv } from '../tvseam.js';
 import { goalOf, goalWords, round5, makeView, viewOf, makeArrow, arrowFor, edgePoint, OFFER_R } from './greenhouseguide.js';
 import * as P from './greenhouseplan.js';
@@ -21,30 +21,33 @@ export const RING_NEAR = 80; // m: the ring is drawn within this
 const GOLD = '#ffd45a';
 const INK = 'rgba(40,34,10,.88)';
 
+/** @param {Document | null | undefined} doc @param {Window | null | undefined} win */
 function tvScale(doc, win) {
   const el = doc?.documentElement;
   if (!el?.classList?.contains?.('tv')) return { tv: false, s: 1 };
   let px = NaN;
-  try { px = parseFloat(win?.getComputedStyle?.(el)?.fontSize); } catch { /* none */ }
+  try { px = parseFloat(/** @type {string} */ (win?.getComputedStyle?.(el)?.fontSize)); } catch { /* none */ }
   return { tv: true, s: Number.isFinite(px) && px > 0 ? Math.min(3, Math.max(1, px / 24)) : 1 };
 }
 
 // ctx: { scene, ground, life (createGreenhouseLife's), doc, win, reducedMotion }
+/** @param {{ scene?: import('three').Object3D | null, life: { state: { seeds: number, seedState: string, held: boolean, watered: number, allWatered: boolean }, meshes?: { packets?: import('three').Object3D[], clouds?: import('three').Object3D[] } }, ground?: { y: (x: number, z: number) => number } | null, doc: Document, win?: Window, reducedMotion?: boolean }} ctx */
 export function createGreenhouseGuideLive(ctx) {
   const { scene, life, doc, win, reducedMotion = false } = ctx;
   const ground = ctx.ground ?? { y: () => 0 };
   const live = { text: '', lineOn: false, arrowOn: false, rel: 0, metres: 0, x: 0, y: 0, hidden: false, goal: /** @type {{ kind: string, x: number, z: number, n?: number, total?: number, y: number } | null} */ (null), ringOn: false };
-  const els = { root: null, line: null, arrow: null, disc: null, tri: null, label: null };
+  const els = /** @type {Record<'root' | 'line' | 'arrow' | 'disc' | 'tri' | 'label', HTMLElement | null>} */ ({ root: null, line: null, arrow: null, disc: null, tri: null, label: null });
 
   const ring = withLocalUuids('greenhouse-goalring', () => new THREE.Mesh(new THREE.RingGeometry(0.85, 1.12, 32).rotateX(-Math.PI / 2), new THREE.MeshBasicMaterial({ color: 0xffd45a, transparent: true, opacity: 0, depthWrite: false, side: THREE.DoubleSide, blending: THREE.AdditiveBlending, fog: true, forceSinglePass: true })));
   ring.name = 'ghGoalRing';
   ring.visible = false; ring.castShadow = false; ring.receiveShadow = false; ring.userData.noMerge = true; ring.userData.noCast = true;
   scene?.add(ring);
+  const goalMark = scene ? goalPillar(scene) : null; // ?cues=1: the one Pillar stands for the ring
 
   let arrived = false;
   let gp = /** @type {{ kind: string, x: number, z: number, n?: number, total?: number, y: number } | null} */ (null);
   let cat = /** @type {{ x: number, z: number } | null} */ (null);
-  let lastCam = null;
+  let lastCam = /** @type {import('three').Camera | null} */ (null);
   let acc = LOOK_EVERY;
   let frames = 0;
   let seenFrames = 0;
@@ -60,12 +63,12 @@ export function createGreenhouseGuideLive(ctx) {
   let size = { W: win?.innerWidth || 960, H: win?.innerHeight || 540 };
   let U = { D: 44, font: 16, top: 64, edge: 28, touch: false, tv: false };
   const last = { deg: 1e9, x: 0, y: 0, m: 0 };
-  let line = /** @type {HTMLElement | null} */ (null); let arrow = /** @type {HTMLElement | null} */ (null); let tri = /** @type {HTMLElement | null} */ (null); let label = /** @type {HTMLElement | null} */ (null); let root = /** @type {HTMLElement | null} */ (null); let offTv = /** @type {(() => void) | null} */ (null); let watch;
-  const css = (e, o) => Object.assign(e.style, o);
+  let line = /** @type {HTMLElement | null} */ (null); let arrow = /** @type {HTMLElement | null} */ (null); let tri = /** @type {HTMLElement | null} */ (null); let label = /** @type {HTMLElement | null} */ (null); let root = /** @type {HTMLElement | null} */ (null); let offTv = /** @type {(() => void) | null} */ (null); let watch = /** @type {number | undefined} */ (undefined);
+  const css = /** @param {HTMLElement | null} e @param {Partial<CSSStyleDeclaration>} o */ (e, o) => Object.assign(/** @type {HTMLElement} */ (e).style, o);
 
   const hasDom = !!(doc?.body && typeof doc.createElement === 'function');
   if (hasDom) {
-    const make = (c) => { const e = doc.createElement('div'); Object.assign(e.style, c); return /** @type {HTMLElement} */ (e); };
+    const make = /** @param {Partial<CSSStyleDeclaration>} c */ (c) => { const e = doc.createElement('div'); Object.assign(e.style, c); return /** @type {HTMLElement} */ (e); };
     const host = doc.getElementById?.('hud') ?? doc.body;
     root = make({ position: 'absolute', left: '0', top: '0', right: '0', bottom: '0', pointerEvents: 'none', zIndex: '1', display: 'none' });
     root.setAttribute?.('data-greenhouse-guide', '1');
@@ -105,6 +108,7 @@ export function createGreenhouseGuideLive(ctx) {
     css(label, { fontSize: `${f - 2}px`, top: `${D / 2 + 3}px`, transform: 'translateX(-50%)' });
     last.deg = 1e9;
   }
+  /** @param {boolean} on */
   function show(on) {
     if (on === shown) return;
     shown = on;
@@ -128,10 +132,11 @@ export function createGreenhouseGuideLive(ctx) {
       lineH = 0;
     } else if (text && !lineH && line?.offsetHeight) lineH = line.offsetHeight;
     show(true);
-    movedTo = placeLine(line, doc, win, U.tv, live.chipOn);
+    movedTo = placeLine(line, doc, win, U.tv, /** @type {{ chipOn?: boolean }} */ (live).chipOn);
   }
 
-  function paintArrow(on, rel, x, y, metres) {
+  /** @param {boolean} on @param {number} [rel] @param {number} [x] @param {number} [y] @param {number} [metres] */
+  function paintArrow(on, rel = 0, x = 0, y = 0, metres = 0) {
     if (!on) { if (live.arrowOn) { if (arrow) arrow.style.display = 'none'; live.arrowOn = false; } return; }
     live.rel = rel; live.x = x; live.y = y;
     const deg = Math.round((rel * 180) / Math.PI);
@@ -153,6 +158,7 @@ export function createGreenhouseGuideLive(ctx) {
     rect.b = Math.max(top + U.D, U.tv ? size.H * 0.7 : U.touch ? size.H - 300 : size.H * 0.72 - 20);
     return rect;
   }
+  /** @param {{ x: number, z: number } | null | undefined} catPos @param {import('three').Camera | null | undefined} camera */
   function frameArrow(catPos, camera) {
     if (!gp || !catPos || !camera || !live.text) return paintArrow(false);
     viewOf(camera, view);
@@ -165,7 +171,9 @@ export function createGreenhouseGuideLive(ctx) {
     if (eOut.x > size.W - U.edge - mapW - U.D && eOut.y < mapB) eOut.y = mapB;
     return paintArrow(true, aOut.rel, eOut.x, eOut.y, Math.max(5, round5(aOut.dist)));
   }
+  /** @param {{ x: number, z: number } | null | undefined} catPos @param {number} t */
   function frameRing(catPos, t) {
+    if (goalMark) { goalMark.update(0, gp && catPos ? gp : null, catPos); ring.visible = false; live.ringOn = false; return; }
     if (!gp || !catPos) { ring.visible = false; live.ringOn = false; return; }
     const d = Math.hypot(catPos.x - gp.x, catPos.z - gp.z);
     live.ringOn = ring.visible = d < RING_NEAR;
@@ -183,6 +191,7 @@ export function createGreenhouseGuideLive(ctx) {
     els,
     ring,
     look,
+    /** @param {number} dt @param {number} t @param {{ x: number, z: number } | null | undefined} catPos @param {import('three').Camera | null | undefined} camera */
     update(dt, t, catPos, camera) {
       if (disposed) return;
       frames++;
@@ -202,6 +211,7 @@ export function createGreenhouseGuideLive(ctx) {
       root?.remove?.();
       clearToasts(doc, win, true); // (the toasts go back to their own place)
       scene?.remove(ring);
+      goalMark?.dispose();
       ring.geometry.dispose();
       ring.material.dispose();
     },

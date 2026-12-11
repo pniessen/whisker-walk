@@ -17,7 +17,7 @@ const { cameraOffset } = await import('../src/catcam.js');
 const { ZOOM_STEPS, DEFAULT_ZOOM_STEP } = await import('../src/camzoom.js');
 const { createRoofsLife, EVENING_RAMP } = await import('../src/roofslife.js');
 const { STEP_MAX } = await import('../src/ground.js');
-const { findFadeOccluders } = await import('../src/treefade.js');
+const { findFadeOccluders, createTreeFade } = await import('../src/treefade.js');
 const { castsFromBox, isTransparentMat, SUN_POSITION } = await import('../src/render/rig.js');
 const { mergeStaticProps } = await import('../src/render/mergeprops.js');
 const { ROOFS_BIRDS, perchIndex, roofsCritterSpawns } = await import('../src/world/roofsflock.js');
@@ -125,8 +125,9 @@ const centreOf = (b) => {
 // added, never merged: +1 mesh -> 117 / 68 / 37,335 (merged 59 -> 60 / 30).
 // beauty-roofs (roofsbeauty.js, folded into the alley kit paint bucket: no mesh or caster added):
 // moss, litter, splashes, weeds and pot plants on the flat roofs, +1,827 -> 117 / 68 / 39,162.
-const MEASURED_BUILT = { meshes: 121, casters: 70, triangles: 39591 }; // + the chimney nook and its line (src/world/roofsnook.js): 4 meshes, 2 casters, drawn in the roofs' own paint material so they merge (the 117 meshes, 68 casters and 39162 triangles before), 429 triangles
-const MEASURED_MERGED = { meshes: 61, casters: 31, triangles: 39591 }; // 60, 30 and 39162 before the chimney nook
+const MEASURED_BUILT = { meshes: 123, casters: 70, triangles: 41185 }; // + the tower's knee braces (rooftowerframe.js, 2026-12-10): 8 beams of 12 in the stone bucket, the quoins become the 4 corner piers, +96 (41,089 before); + the string lights (ROF-4, src/world/roofslights.js): 1 mesh casting nothing, never merged, 616 triangles (122 / 40,473 before); the puddles (ROF-3, src/world/roofspuddles.js): 1 mesh casting nothing, 882 triangles (121 / 39,591 before)
+// // + the chimney nook and its line (src/world/roofsnook.js): 4 meshes, 2 casters, drawn in the roofs' own paint material so they merge (the 117 meshes, 68 casters and 39162 triangles before), 429 triangles
+const MEASURED_MERGED = { meshes: 63, casters: 31, triangles: 41185 }; // 60, 30 and 39162 before the chimney nook
 const MEASURED_DRAWS = 0;
 const TOWN_TRIANGLES = 4960; // the far town's one mesh (Task A: 3,992 before; 4,964 until round two, Task E: its back rows lower, so their fronts have room for three lit windows fewer; 4,958 until Task G: its back row's tallest 2 m higher again, one window more)
 
@@ -406,8 +407,10 @@ describe('the Rooftops drawn', () => {
     expect(lamps).toHaveLength(4); // the alley's, and three in the street below
     expect(rest).toHaveLength(1);
     const body = rest[0];
-    expect(body.shapes).toHaveLength(1);
-    expect(body.shapes[0]).toMatchObject({ t: 'cyl', y0: LEVELS.WAREHOUSE, y1: 12.3 });
+    // by its box (2026-12-10: a round shape faded it for a cat only standing near its wall)
+    expect(body.box.minY).toBeCloseTo(LEVELS.WAREHOUSE, 5);
+    expect(body.box.maxY).toBeCloseTo(12.3, 5);
+    expect([body.box.minX, body.box.maxX, body.box.minZ, body.box.maxZ]).toEqual([22, 30, -21, -13]);
     expect(Math.hypot(body.x - VANE.x, body.z - VANE.z)).toBeLessThan(0.01);
     const parts = [];
     body.obj.traverse((o) => { if (o.isMesh) parts.push(o); });
@@ -419,6 +422,25 @@ describe('the Rooftops drawn', () => {
     }
     // it is its own top-level group, so the walk's prop merge keeps its mesh
     expect(body.obj.parent).toBe(scene);
+  });
+
+  it('the tower body fades when it hides her, not when she only stands by its wall', () => {
+    const solid = (/** @type {number[]} */ cam, /** @type {number[]} */ look) => {
+      const fade = createTreeFade(findFadeOccluders(scene).filter((f) => f.box), { reducedMotion: true });
+      const camera = new THREE.PerspectiveCamera();
+      camera.position.fromArray(cam);
+      fade.update(1, camera, { x: look[0], y: look[1], z: look[2] });
+      const faded = fade.faded().size;
+      fade.dispose();
+      return faded === 0;
+    };
+    // she is 1.2 m off the west face at the climb, the camera behind her or to one side
+    expect(solid([16, 13.2, -17], [20.8, 11.5, -17])).toBe(true);
+    expect(solid([16, 13.2, -14.5], [20.8, 11.5, -16.2])).toBe(true);
+    // hard against the wall, the camera behind her
+    expect(solid([17, 12.6, -17], [21.6, 11.5, -17])).toBe(true);
+    // the camera across the tower from her, low enough that the wall is in the way
+    expect(solid([36, 12.4, -17], [20.8, 11.5, -17])).toBe(false);
   });
 
   // Step 5 fix wave (I1): the tower view fades the vane, so it is a mesh of
@@ -2409,7 +2431,7 @@ describe('the Rooftops drawn', () => {
     const reached = (x, z, y = area.ground.y(x, z)) => got.has(f.regionAt(x, z, y));
     expect(area.collectibles).toEqual(ROOFS_COLLECTIBLES.map((c) => ({ ...c })));
     expect(area.collectibles).toHaveLength(6);
-    // the chimney nook's find, view and mouse are Tightrope Tail's (the keyed line-3: test/trials.rewards.test.js reaches them with it)
+    // the chimney nook's find, view and mouse are Tightrope Tail's (the keyed line-3: test/trials.contract.test.js reaches them with it)
     const KEYED = new Set(['roofs-6', 'chimney-nook']);
     const plain = /^[a-z][a-z ’'-]+$/;
     for (const c of area.collectibles) {
@@ -2758,7 +2780,7 @@ describe('The Rooftops: in every per-area list (ROOFS_REGISTRATION)', async () =
     mice.forEach((m, i) => {
       expect(oneLevel(m.x, m.z), `${m.id} on one level`).toBe(true);
       expect(clear(m), `${m.id} clear`).toBe(true);
-      if (m.id === 'gm-roofs-4') { expect(reachedAt(m.x, m.z), 'the chimney nook is Tightrope Tail\'s').toBe(false); return; } // the keyed mouse: test/trials.rewards.test.js
+      if (m.id === 'gm-roofs-4') { expect(reachedAt(m.x, m.z), 'the chimney nook is Tightrope Tail\'s').toBe(false); return; } // the keyed mouse: test/trials.contract.test.js
       expect(reachedAt(m.x, m.z), `${m.id} reached without Long Leap`).toBe(true);
       expect(area.ground.y(m.x, m.z), `${m.id} level`).toBeCloseTo(groundOf[i], 6);
       // a reached cell within 0.9 m whose ground is within 0.1 m of the mouse's
@@ -2929,5 +2951,119 @@ describe('The Rooftops: the first roof, and the picture views', async () => {
     }
     expect(ROOFS_LIFE_SHOTS.guide.t).toBe(0);
     expect(ROOFS_LIFE_SHOTS.washing.t).toBe(240.5);
+  });
+});
+
+// =============================================================================
+// ROF-3 (src/world/roofspuddles.js): rain puddles in the low corners of the flat roofs she climbs to.
+// =============================================================================
+describe('The Rooftops: the puddles on the flat roofs (ROF-3)', async () => {
+  const { roofPuddleSpots, PUDDLE_SEGMENTS, PUDDLE_BANDS, PUDDLE_REACH, PUDDLE_DAMP } = await import('../src/world/roofspuddles.js');
+  const { readFileSync } = await import('node:fs');
+  const damp = area.roofPuddles;
+  const spots = damp.userData.spots;
+  const blockOf = (id) => BLOCKS.find((b) => b.id === id);
+
+  it('is one mesh, casting nothing, in the scene, and the area keeps its empty puddle list', () => {
+    expect(damp.isMesh).toBe(true);
+    expect(damp.userData.noCast).toBe(true);
+    expect(scene.getObjectById(damp.id)).toBeTruthy();
+    expect(meshes.filter((m) => m.name === 'roofsPuddles')).toHaveLength(1);
+    expect(spots.length).toBeGreaterThan(3);
+    expect(area.puddles).toEqual([]); // she does not balk at them (avatar.js)
+    expect(area.colliders).toEqual(ROOFS_COLLIDERS.map((c) => ({ ...c })));
+  });
+
+  it('every puddle lies on its roof, on none of a path, a perch, a poi, a collectible or a pot plant', () => {
+    for (const p of spots) {
+      const b = blockOf(p.roof);
+      const reach = p.r * PUDDLE_REACH + PUDDLE_DAMP; // the water and its damp ring
+      expect(p.x - reach).toBeGreaterThan(b.x0);
+      expect(p.x + reach).toBeLessThan(b.x1);
+      expect(p.z - reach).toBeGreaterThan(b.z0);
+      expect(p.z + reach).toBeLessThan(b.z1);
+      expect(area.ground.y(p.x, p.z)).toBeCloseTo(b.y, 6);
+      for (const c of ROOFS_TRAVERSAL.crossings) for (const q of c.points) expect(Math.hypot(q.x - p.x, q.z - p.z), c.id).toBeGreaterThan(p.r + 0.3);
+      for (const q of [...area.perches, ...area.pois, ...area.collectibles, ...damp.userData.pots]) expect(Math.hypot(q.x - p.x, q.z - p.z)).toBeGreaterThan(p.r + 0.4);
+      for (const c of area.colliders) expect(Math.hypot(c.x - p.x, c.z - p.z)).toBeGreaterThan(p.r + c.r);
+    }
+    expect(damp.userData.pots.length).toBeGreaterThan(0);
+  });
+
+  it('is the same scatter on two builds, and draws no random number', () => {
+    const again = build(new THREE.Scene()).roofPuddles;
+    expect(again.userData.spots).toEqual(spots);
+    expect(Array.from(again.geometry.attributes.position.array)).toEqual(Array.from(damp.geometry.attributes.position.array));
+    expect(readFileSync(new URL('../src/world/roofspuddles.js', import.meta.url), 'utf8')).not.toMatch(/Math\.random/);
+  });
+
+  it('reads as dark water, not a lit disc: no white rim, darker than its sky, an uneven outline, a dark damp ring, bigger on a big roof', () => {
+    const m = damp.material;
+    expect(m.vertexColors).toBe(true);
+    expect(m.depthWrite).toBe(false);
+    expect(m.polygonOffset).toBe(true);
+    const C = damp.geometry.attributes.color;
+    expect(C.itemSize).toBe(4);
+    const lum = (i) => 0.2126 * C.getX(i) + 0.7152 * C.getY(i) + 0.0722 * C.getZ(i);
+    const per = damp.geometry.attributes.position.count / spots.length;
+    expect(per).toBe(1 + PUDDLE_SEGMENTS * 5); // the centre, then the body, the body's end, the water's edge, the damp ring's inner and outer rings
+    const n = PUDDLE_SEGMENTS;
+    const skyHorizon = new THREE.Color(0x765266); // the Rooftops' dusk horizon: the water mirrors it, darker
+    const skyLum = 0.2126 * skyHorizon.r + 0.7152 * skyHorizon.g + 0.0722 * skyHorizon.b;
+    const P = damp.geometry.attributes.position;
+    for (let k = 0; k < spots.length; k++) {
+      const o = k * per;
+      const ring = (r) => Array.from({ length: n }, (_, s) => o + 1 + r * n + s);
+      const avg = (a) => a.reduce((x, y) => x + y, 0) / a.length;
+      // nothing glows: no vertex of the water is as bright as the sky it mirrors, and none is near white
+      // (bar the one small warm glint: a single vertex of the body, itself far from white)
+      const water = [o, ...ring(0), ...ring(1), ...ring(2)].sort((a, b) => lum(b) - lum(a));
+      expect(lum(water[0])).toBeLessThan(0.35);
+      expect(lum(water[0])).toBeGreaterThan(skyLum);
+      for (const i of water.slice(1)) expect(lum(i)).toBeLessThan(skyLum * 0.9);
+      // the lit edge is at most a little lighter than the body inside it, never a bright rim
+      expect(avg(ring(2).map(lum))).toBeLessThan(avg(ring(1).map(lum)) * 1.6);
+      // the damp ring is dark and fades out into the roof
+      for (const i of [...ring(3), ...ring(4)]) expect(lum(i)).toBeLessThan(0.02);
+      expect(avg(ring(3).map((i) => C.getW(i)))).toBeGreaterThan(0.3);
+      for (const i of ring(4)) expect(C.getW(i)).toBe(0);
+      // the outline is no ellipse: an ellipse is the same distance from its centre on opposite sides
+      const d = ring(2).map((i) => Math.hypot(P.getX(i) - spots[k].x, P.getZ(i) - spots[k].z));
+      expect(Math.max(...d.map((v, s) => Math.abs(v - d[(s + n / 2) % n])))).toBeGreaterThan(spots[k].r * 0.03);
+    }
+    const small = Math.min(...spots.map((p) => p.r));
+    const large = Math.max(...spots.map((p) => p.r));
+    expect(small).toBeGreaterThan(0.6); // well over a cat's paw: seen at a glance on a phone
+    expect(large).toBeGreaterThan(small);
+    const big = spots.filter((p) => p.roof.startsWith('warehouse')).map((p) => p.r);
+    const little = spots.filter((p) => p.roof.startsWith('flatHouse')).map((p) => p.r);
+    expect(Math.min(...big)).toBeGreaterThan(Math.max(...little));
+  });
+
+  it('lies flat, facing up, within the triangle ceiling', () => {
+    const g = damp.geometry;
+    const [P, I] = [g.attributes.position, g.index];
+    for (let i = 0; i < I.count; i += 3) {
+      const [a, b, c] = [0, 1, 2].map((k) => new THREE.Vector3().fromBufferAttribute(P, I.getX(i + k)));
+      expect(new THREE.Triangle(a, b, c).getNormal(new THREE.Vector3()).y).toBeGreaterThan(0.99);
+    }
+    expect(I.count / 3).toBe(spots.length * PUDDLE_SEGMENTS * (1 + 2 * PUDDLE_BANDS));
+    expect(budgetStats(scene).triangles).toBeLessThanOrEqual(60000);
+  });
+
+  it('none on a low tier, kept on a high one, and only on the climbable roofs', () => {
+    const lifeOn = (tier) => {
+      const a = build(new THREE.Scene());
+      const s = new THREE.Scene();
+      s.add(a.roofPuddles);
+      a.life({ scene: s, sun: { intensity: 1 }, fill: { intensity: 1 }, tier });
+      return [a.roofPuddles, s];
+    };
+    const [lo] = lifeOn({ name: 'low', shadows: false });
+    expect(lo.parent).toBe(null);
+    const [hi, s2] = lifeOn({ name: 'high', shadows: true });
+    expect(hi.parent).toBe(s2);
+    expect(roofPuddleSpots({ roofs: [], clear: () => true, avoid: [] })).toEqual([]);
+    for (const p of spots) expect(['flatHouse', 'roofTerrace', 'cornerShop', 'warehouse', 'garages', 'dormer']).toContain(p.roof.split('-')[0]);
   });
 });

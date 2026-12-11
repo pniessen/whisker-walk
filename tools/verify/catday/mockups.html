@@ -1,0 +1,149 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>Cat Day: mock-ups (design only)</title>
+<!-- Cat Day design (docs/superpowers/specs/2026-12-10-cat-day-design.md). A copy of tools/verify/verify-holiday-flair.html's home
+     stand-in over the real src/style.css, with the Cat Day flair drawn by hand (the game has no `catday` id yet), plus flat SVG
+     sketches of the street, the den, the shelf and the keepsake. NOT 3D renders: proportions and colours only.
+     Pass ?shot=home | menu | street | den | shop | ribbon. Served by the Vite dev server (it imports /src/style.css).
+     Contract for scripts/record-page.mjs: window.__ready is true after the first frame; window.__shot(name) returns name once drawn. -->
+<style>
+html, body { margin: 0; height: 100%; background: #1c2431; }
+#sketch { position: fixed; inset: 0; display: none; font: 18px system-ui, sans-serif; color: #2b2340; }
+#sketch svg { width: 100%; height: 100%; display: block; }
+.cd-note { position: fixed; right: 12px; top: 120px; padding: 4px 10px; border-radius: 8px; background: #000a; color: #fff; font: 12px system-ui, sans-serif; z-index: 9; }
+/* The Cat Day flair, written as holidayflair.js's FLAIR_CSS would carry it: a steady strip of paw-print bunting under the top bar. */
+.dr-top.hf-on { position: relative; }
+.hf-strip { position: absolute; left: 0; right: 0; bottom: -14px; height: 14px; pointer-events: none;
+  background-size: 48px 100%; background-repeat: repeat-x;
+  background-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 48 14'%3E%3Cpath d='M0 1H48' stroke='%23f4e9d8' stroke-width='1.2'/%3E%3Cpath d='M3 1h18l-9 12z' fill='%23b79ce8'/%3E%3Ccircle cx='12' cy='5' r='1.6' fill='%23fff'/%3E%3Cpath d='M27 1h18l-9 12z' fill='%23ffc85c'/%3E%3Ccircle cx='36' cy='5' r='1.6' fill='%23fff'/%3E%3C/svg%3E"); }
+html.phone .hf-strip { height: 11px; bottom: -11px; background-size: 38px 100%; }
+.hf-badge { display: inline-flex; align-items: center; height: 32px; padding: 0 6px; background: var(--hud); border-radius: 999px; }
+.hf-badge svg { height: 26px; width: auto; display: block; }
+.hf-greet { position: absolute; top: 10px; left: 12px; max-width: calc(100% - 112px); z-index: 1; margin: 0; padding: 3px 10px; border-radius: 999px; background: var(--hud); color: #fff;
+  font-size: 13px; font-weight: 600; line-height: 1.3; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; pointer-events: none; }
+html.phone .hf-greet { max-width: calc(100% - 24px); }
+.hb-menu > h2 { padding: 4px 12px; border-radius: 10px; color: #fff; background: linear-gradient(90deg, #5b3fa0, #a0603a); }
+.hf-menu-line { margin: 0 0 4px; font-size: 14px; color: #f1e0c2; }
+</style>
+</head>
+<body>
+<div id="homebase"></div>
+<div id="sketch"></div>
+<div class="cd-note" id="note"></div>
+<script type="module">
+  import '/src/style.css';
+
+  // The badge: a paw print on a lilac ribbon loop (no text).
+  const BADGE = '<svg viewBox="0 0 40 30" aria-hidden="true" focusable="false"><path d="M14 22 10 29 15 27 17 30 19 23Z" fill="#8e6fd0"/><path d="M26 22 30 29 25 27 23 30 21 23Z" fill="#8e6fd0"/>'
+    + '<circle cx="20" cy="14" r="10" fill="#b79ce8"/><circle cx="20" cy="14" r="7.5" fill="#ffc85c"/>'
+    + '<ellipse cx="20" cy="16.5" rx="3.2" ry="2.6" fill="#5b3fa0"/><circle cx="16" cy="12" r="1.3" fill="#5b3fa0"/><circle cx="18.7" cy="10.2" r="1.3" fill="#5b3fa0"/><circle cx="21.3" cy="10.2" r="1.3" fill="#5b3fa0"/><circle cx="24" cy="12" r="1.3" fill="#5b3fa0"/></svg>';
+  const GREET = 'Happy Cat Day! A party for every cat.';
+
+  const HOME = `<div class="dr dr-view-home" id="dr"><header class="dr-top hf-on"><h1 class="dr-title">🐾 Whisker Walk 2 · <span class="dr-edition">Clan</span></h1>
+    <div class="hb-pill hb-points">🐾 142</div><div class="hb-pill hb-rank">🏆 Warrior</div><div class="hb-pill dr-visit">🐾 Visit 23</div><span class="hf-badge" aria-hidden="true">${BADGE}</span>
+    <button class="hb-menu-btn" aria-label="Menu"><span aria-hidden="true">☰</span><span class="hb-menu-word"> Menu</span></button><div class="hf-strip" aria-hidden="true"></div></header>
+    <section class="dr-hero"><div class="dr-stage" id="dr-stage"><p class="hf-greet">${GREET}</p><div class="dr-hero-text"><div class="dr-hero-name">Mittens</div><div class="dr-hero-blurb">A fluffy ginger tabby.</div><div class="dr-hero-rank">Warrior</div></div></div></section>
+    <footer class="dr-dock"><button id="btn-start" class="start">Start the walk</button></footer></div>`;
+  const MENU = `<section class="hb-menu hf-menu"><h2 id="hb-menu-title">Menu</h2><p class="hf-menu-line">Cat Day: the shelf is open until 11 August.</p><p class="hb-menu-stats"><span>🐾 142 paws</span><span>Visit 23</span></p>
+    <div class="hb-tiles"><button class="hb-tile"><span class="hb-tile-icon">🎒</span><span class="hb-tile-name">Skills</span></button><button class="hb-tile"><span class="hb-tile-icon">📖</span><span class="hb-tile-name">Journal</span></button></div></section>`;
+
+  // ---- flat sketch helpers ----
+  const pawFlags = (x1, y1, x2, y2, n, sag) => {
+    let s = `<path d="M${x1} ${y1} Q${(x1 + x2) / 2} ${(y1 + y2) / 2 + sag} ${x2} ${y2}" stroke="#7a6a58" stroke-width="2" fill="none"/>`;
+    const cols = ['#b79ce8', '#ffc85c', '#8fd0c0', '#f2a0b8'];
+    for (let i = 1; i < n; i++) {
+      const t = i / n, x = (1 - t) * (1 - t) * x1 + 2 * (1 - t) * t * (x1 + x2) / 2 + t * t * x2;
+      const y = (1 - t) * (1 - t) * y1 + 2 * (1 - t) * t * ((y1 + y2) / 2 + sag) + t * t * y2;
+      s += `<path d="M${x - 11} ${y} h22 l-11 24z" fill="${cols[i % 4]}"/>${paw(x, y + 8, 0.55, '#fff')}`;
+    }
+    return s;
+  };
+  const paw = (x, y, k, c) => `<g transform="translate(${x} ${y}) scale(${k})" fill="${c}"><ellipse cx="0" cy="3" rx="5" ry="4"/><circle cx="-6" cy="-3" r="2.2"/><circle cx="-2" cy="-6.5" r="2.2"/><circle cx="2" cy="-6.5" r="2.2"/><circle cx="6" cy="-3" r="2.2"/></g>`;
+  const cake = (x, y, k) => `<g transform="translate(${x} ${y}) scale(${k})">
+    <ellipse cx="0" cy="40" rx="92" ry="20" fill="#e8d3f4"/><rect x="-92" y="0" width="184" height="40" fill="#e8d3f4"/><ellipse cx="0" cy="0" rx="92" ry="20" fill="#f6ecfb"/>
+    <ellipse cx="0" cy="-2" rx="62" ry="13" fill="#ffd27a"/><rect x="-62" y="-30" width="124" height="28" fill="#ffd27a"/><ellipse cx="0" cy="-30" rx="62" ry="13" fill="#ffe7ad"/>
+    <path d="M-92 8 q11 12 23 0 q11 12 23 0 q11 12 23 0 q11 12 23 0 q11 12 23 0 q11 12 23 0 q11 12 23 0 q11 12 23 0" fill="none" stroke="#fff" stroke-width="5"/>
+    ${[-36, -12, 12, 36].map((c) => `<rect x="${c - 4}" y="-62" width="8" height="30" rx="3" fill="#b79ce8"/><ellipse cx="${c}" cy="-66" rx="5" ry="7" fill="#f6ecfb"/>`).join('')}
+    <ellipse cx="0" cy="-34" rx="40" ry="7" fill="#fff6" /></g>`;
+  // A side-on cat: body, head, ears, tail. `hat` is a party cone colour or null; `ribbon` draws the keepsake ear ribbon.
+  const cat = (x, y, k, fur, { hat = null, ribbon = false, flip = false, collar = null } = {}) => `<g transform="translate(${x} ${y}) scale(${flip ? -k : k} ${k})">
+    <path d="M-60 -4 q-30 -10 -34 -46" stroke="${fur}" stroke-width="11" fill="none" stroke-linecap="round"/>
+    <ellipse cx="-14" cy="-22" rx="52" ry="26" fill="${fur}"/><rect x="-52" y="-8" width="12" height="30" rx="6" fill="${fur}"/><rect x="18" y="-8" width="12" height="30" rx="6" fill="${fur}"/>
+    <circle cx="40" cy="-52" r="25" fill="${fur}"/><path d="M24 -70 28 -96 44 -74Z" fill="${fur}"/><path d="M46 -74 60 -94 62 -66Z" fill="${fur}"/>
+    <circle cx="48" cy="-56" r="3.4" fill="#2b2340"/><path d="M60 -46 l6 2" stroke="#2b2340" stroke-width="2"/>
+    ${collar ? `<path d="M22 -36 q18 10 34 -2" stroke="${collar}" stroke-width="6" fill="none"/>` : ''}
+    ${hat ? `<path d="M28 -76 44 -122 58 -78Z" fill="${hat}"/><circle cx="44" cy="-124" r="6" fill="#fff"/><circle cx="40" cy="-92" r="2.5" fill="#fff"/><circle cx="48" cy="-100" r="2.5" fill="#fff"/>` : ''}
+    ${ribbon ? `<g transform="translate(58 -80) rotate(18)"><path d="M0 0 -16 -10 -16 10Z" fill="#8e6fd0"/><path d="M0 0 16 -10 16 10Z" fill="#8e6fd0"/><path d="M-2 2 -8 22 -2 20 2 24Z M2 2 8 20 4 24Z" fill="#b79ce8"/><circle r="6" fill="#ffc85c"/>${paw(0, 0.6, 0.45, '#5b3fa0')}</g>` : ''}
+  </g>`;
+  const bubble = (x, y, w, text) => `<g><rect x="${x}" y="${y}" width="${w}" height="46" rx="20" fill="#fff" stroke="#c9b8e8" stroke-width="2"/><path d="M${x + 40} ${y + 44} l10 18 l12 -18" fill="#fff"/><text x="${x + w / 2}" y="${y + 30}" font-size="20" text-anchor="middle" fill="#2b2340">${text}</text></g>`;
+  const person = (x, y) => `<g transform="translate(${x} ${y})"><path d="M-14 0 l-14 -46 h56 l-14 46z" fill="#5d86b8"/><rect x="-26" y="-118" width="52" height="74" rx="20" fill="#e8795a"/>
+    <circle cx="0" cy="-140" r="22" fill="#e9b892"/><path d="M-22 -148 q22 -26 44 0 q-4 -16 -22 -18 q-18 2 -22 18z" fill="#4a3226"/><path d="M20 -96 q34 30 46 62" stroke="#e8795a" stroke-width="14" fill="none" stroke-linecap="round"/><circle cx="66" cy="-32" r="8" fill="#e9b892"/></g>`;
+  const twinkle = (x, y) => `<g transform="translate(${x} ${y})" fill="#fff"><path d="M0 -16 3 -3 16 0 3 3 0 16 -3 3 -16 0 -3 -3Z" opacity=".9"/></g>`;
+  const ribbonLoop = (x, y, k) => `<g transform="translate(${x} ${y}) scale(${k})"><path d="M0 0 c-18 -22 -30 4 0 0 c18 -22 30 4 0 0" fill="none" stroke="#b79ce8" stroke-width="7"/><path d="M0 0 -8 24 M0 0 8 24" stroke="#ffc85c" stroke-width="6"/></g>`;
+
+  const STREET = `<svg viewBox="0 0 1280 800" preserveAspectRatio="xMidYMid slice"><rect width="1280" height="800" fill="#cfe9f7"/><rect y="520" width="1280" height="280" fill="#9cc87a"/><rect y="590" width="1280" height="70" fill="#d9d2c4"/>
+    <rect x="60" y="250" width="380" height="280" fill="#f0d9b5"/><path d="M40 260 250 130 460 260Z" fill="#b8664a"/><rect x="210" y="400" width="70" height="130" fill="#7a4e2a"/><rect x="110" y="320" width="70" height="60" fill="#bfe1f2"/><rect x="320" y="320" width="70" height="60" fill="#bfe1f2"/>
+    <rect x="840" y="270" width="380" height="260" fill="#e7e1f2"/><path d="M820 280 1030 160 1240 280Z" fill="#6b7fa8"/><rect x="990" y="410" width="70" height="120" fill="#5a4a7a"/><rect x="890" y="330" width="70" height="60" fill="#bfe1f2"/><rect x="1100" y="330" width="70" height="60" fill="#bfe1f2"/>
+    ${pawFlags(440, 280, 840, 300, 12, 70)}${pawFlags(200, 250, 470, 160, 6, 30)}
+    <rect x="186" y="526" width="118" height="16" fill="#cbbfae"/>${cake(244, 488, 0.5)}
+    <rect x="688" y="370" width="10" height="220" fill="#5c5c66"/><circle cx="693" cy="364" r="16" fill="#fff4c2"/>${ribbonLoop(693, 470, 1.2)}${twinkle(716, 452)}${twinkle(668, 492)}
+    ${person(560, 640)}${cat(470, 652, 0.9, '#e39a4c', { collar: '#b79ce8' })}
+    ${bubble(420, 380, 380, 'Happy Cat Day, you lovely cat!')}
+    <text x="640" y="770" font-size="22" text-anchor="middle" fill="#2b2340">Neighborhood: paw-print bunting, the cake cushion on a step, a neighbour's kind word, a party ribbon twinkling on a lamp post</text></svg>`;
+
+  const DEN = `<svg viewBox="0 0 1280 800" preserveAspectRatio="xMidYMid slice"><rect width="1280" height="800" fill="#e9d6bd"/><rect y="520" width="1280" height="280" fill="#b98a5a"/><rect y="90" width="1280" height="26" fill="#8a5a36"/>
+    <rect x="520" y="170" width="240" height="180" fill="#f7e9b8" stroke="#8a5a36" stroke-width="10"/><path d="M640 170v180M520 260h240" stroke="#8a5a36" stroke-width="6"/>
+    ${pawFlags(0, 116, 640, 116, 11, 80)}${pawFlags(640, 116, 1280, 116, 11, 80)}
+    <ellipse cx="640" cy="640" rx="420" ry="90" fill="#c8a072" opacity=".6"/>${cake(640, 560, 1.0)}
+    ${cat(250, 650, 0.85, '#8a8f98', { hat: '#b79ce8' })}${cat(1030, 650, 0.85, '#2f2b2b', { hat: '#ffc85c', flip: true })}${cat(430, 720, 0.7, '#f3efe6', { hat: '#8fd0c0' })}${cat(860, 720, 0.7, '#e39a4c', { hat: '#f2a0b8', flip: true })}
+    <text x="640" y="785" font-size="22" text-anchor="middle" fill="#2b2340">The den: bunting on the beam, the cake cushion in the middle, each den cat in a tiny paper party hat</text></svg>`;
+
+  const card = (emoji, name, what, price, slot, earned = false) => `<div style="background:#fff;border-radius:18px;padding:16px 18px;box-shadow:0 2px 8px #0002;${earned ? 'border:3px solid #ffc85c' : ''}">
+    <div style="font-size:54px;line-height:1">${emoji}</div><div style="font-weight:700;font-size:20px;margin:8px 0 2px">${name}</div><div style="font-size:14px;color:#5a5070">${slot}</div>
+    <div style="font-size:15px;margin:8px 0">${what}</div><div style="font-weight:700;font-size:18px;color:${earned ? '#8a5a00' : '#5b3fa0'}">${price}</div></div>`;
+  const SHOP = `<div style="height:100%;box-sizing:border-box;padding:28px 32px;background:linear-gradient(#f6ecfb,#fff3d9);overflow:hidden">
+    <div style="font-size:28px;font-weight:800;color:#5b3fa0">🐾 Cat Day shelf <span style="font-weight:500;font-size:18px;color:#5a5070">open 29 July to 11 August, kept for good once bought</span></div>
+    <div class="cd-grid" style="display:grid;gap:16px;margin-top:18px">
+    ${card('🎊', 'Bunting Collar', 'A band hung with five tiny cloth flags, each with a white paw print.', '25 🐾', 'collar')}
+    ${card('🥳', 'Little Party Hat', 'A small paper cone with paw-print dots and a soft pom-pom.', '30 🐾', 'head')}
+    ${card('🎁', 'Gift Bow', 'A big ribbon bow on the back: the cat is the present.', '25 🐾', 'back')}
+    ${card('🎂', 'Cake Cushion', 'A round cat bed shaped like a three-layer cake, felt candles, no flames. For the den.', '40 🐾', 'den piece')}
+    ${card('🎀', 'Guest-of-Honour Ribbon', 'A lilac ribbon at one ear with a gold paw button. Earned by the party-ribbon errand. Never sold.', 'Earned, not bought', 'head (keepsake)', true)}
+    </div></div>`;
+
+  const RIBBON = `<svg viewBox="0 0 1280 800" preserveAspectRatio="xMidYMid slice"><rect width="1280" height="800" fill="#bfe3c8"/><rect y="560" width="1280" height="240" fill="#8cc06c"/>
+    <path d="M380 560 v-200 h520 v200" fill="none" stroke="#f4efe6" stroke-width="16"/><path d="M360 360 640 250 920 360Z" fill="#c8687a"/>${pawFlags(380, 368, 900, 368, 12, 50)}
+    ${cat(640, 690, 1.6, '#e39a4c', { ribbon: true })}
+    <g transform="translate(860 140)"><rect width="380" height="150" rx="24" fill="#fff" stroke="#c9b8e8" stroke-width="3"/><text x="190" y="52" font-size="26" text-anchor="middle" fill="#2b2340">A ribbon for the party: 2 of 3</text>
+    ${ribbonLoop(110, 92, 1.3)}${ribbonLoop(190, 92, 1.3)}<g opacity=".3">${ribbonLoop(270, 92, 1.3)}</g></g>
+    <text x="640" y="780" font-size="22" text-anchor="middle" fill="#2b2340">Park bandstand bunting; the keepsake worn: the Guest-of-Honour Ribbon at one ear; the errand's kind count</text></svg>`;
+
+  const NOTES = { home: 'Home: paw-print bunting strip, ribbon badge, greeting (real style.css)', menu: 'Menu header tint and the shelf line',
+    street: 'Flat sketch, not a render', den: 'Flat sketch, not a render', shop: 'The shelf: 4 for paws, 1 earned', ribbon: 'Flat sketch, not a render' };
+
+  function shot(name) {
+    const html = document.documentElement;
+    html.classList.toggle('phone', innerWidth < 600);
+    const host = document.getElementById('homebase'), sk = document.getElementById('sketch');
+    host.innerHTML = ''; sk.innerHTML = ''; sk.style.display = 'none';
+    if (name === 'home') host.innerHTML = HOME;
+    else if (name === 'menu') host.innerHTML = `<div style="padding:24px;max-width:560px">${MENU}</div>`;
+    else {
+      sk.style.display = 'block';
+      sk.innerHTML = { street: STREET, den: DEN, shop: SHOP, ribbon: RIBBON }[name] ?? '';
+      const grid = sk.querySelector('.cd-grid');
+      if (grid) grid.style.gridTemplateColumns = innerWidth < 600 ? '1fr 1fr' : 'repeat(5, 1fr)';
+    }
+    document.getElementById('note').textContent = 'Cat Day mock-up · ' + (NOTES[name] ?? name);
+    return name;
+  }
+  window.__shot = shot;
+  window.__ready = false;
+  shot(new URLSearchParams(location.search).get('shot') ?? 'home');
+  requestAnimationFrame(() => requestAnimationFrame(() => { window.__ready = true; }));
+</script>
+</body>
+</html>

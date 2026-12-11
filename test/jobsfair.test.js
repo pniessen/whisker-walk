@@ -11,6 +11,7 @@ import { checkRecipeHooks } from './helpers/recipehooks.js';
 import { withOffWords } from './helpers/offwords.js';
 import { canReach, climbBudget } from '../src/climbing.js';
 import { createPeopleKit } from '../src/people/index.js';
+import { makeJuggler } from '../src/jobs/places/fairacts.js';
 import { isWalkableAt } from '../src/player.js';
 
 stubCanvasDocument();
@@ -65,6 +66,30 @@ describe('the Fairground job: the recipe', () => {
       expect([...new Intl.Segmenter().segment(s.stamp)]).toHaveLength(1);
     }
     expect(/\bkits?\b/i.test(JSON.stringify(R))).toBe(false);
+  });
+  it('clarity: the juggler wears a tall column of light from the gate, and each lost pin has one; step 2 marks the pins left and leads from him to the first', () => {
+    const [s1, s2] = R.steps;
+    expect(s1.fx).toContain('spot');
+    const spots = s1.beacon.spot;
+    expect(spots[0]).toMatchObject({ x: D.JUGGLER.x, z: D.JUGGLER.z });
+    expect(spots[0].h).toBeGreaterThanOrEqual(8);
+    expect(spots.slice(1).map((p) => [p.x, p.z])).toEqual([[D.PIN1.x, D.PIN1.z], [D.PIN2.x, D.PIN2.z]]);
+    expect(s2.fx).toEqual(expect.arrayContaining(['spot', 'wisp']));
+    expect(s2.beacon.path.map((p) => [p.x, p.z])).toEqual([[D.JUGGLER.x, D.JUGGLER.z], [D.PIN1.x, D.PIN1.z]]);
+  });
+  it('clarity: step 1 needs a real walk up the midway (not met at the spawn, nor at the gate) and ends within two metres of him; both pins lie in view while it runs', () => {
+    const L = R.steps[0].where;
+    const fromSpawn = Math.hypot(D.SPAWN.x - L.x, D.SPAWN.z - L.z);
+    expect(fromSpawn).toBeGreaterThan(L.r + 5);
+    expect(Math.hypot(L.x - D.JUGGLER.x, L.z - D.JUGGLER.z) - L.r).toBeLessThan(1);
+    expect(L.r).toBeLessThanOrEqual(1.8);
+    expect(near({ x: L.x, z: L.z }), 'reachable on foot').toBe(true);
+    const r = rig();
+    r.frames(3);
+    const lying = () => scene.children.filter((o) => o.name.startsWith('job-item-pin') && o.parent === scene && Math.abs(o.rotation.z - Math.PI / 2) < 1e-6);
+    expect(lying()).toHaveLength(2);
+    r.job.credit({ job: R.id, step: 0 }); r.frames(3);
+    r.job.dispose();
   });
   it('uses no light pillar at all: the juggler is in sight from the spawn, the gull and the walking juggler show the tower', () => {
     for (const s of R.steps) expect([...(s.fx ?? []), ...(s.beacon.fx ?? []), ...(s.handoff.fx ?? [])]).not.toContain('shaft');
@@ -300,12 +325,69 @@ describe('the Fairground job: the juggler', () => {
     r2.job.dispose();
     expect(g.visible).toBe(true);
   });
-  it('juggles one pin at the start, and in the show three', () => {
+  const shown = (jug) => {
+    const things = jug.children.filter((c) => c.visible && (c.name.startsWith('job-item-pin') || c.name === 'fair-juggler-ball'));
+    return { pins: things.filter((c) => c.name !== 'fair-juggler-ball').length, balls: things.filter((c) => c.name === 'fair-juggler-ball').length, low: Math.min(...things.map((c) => c.position.y)), high: Math.max(...things.map((c) => c.position.y)) };
+  };
+  const inAir = (jug) => shown(jug).low >= 1.5; // carried things hang at his hands, below this
+  const alone = (opts = {}) => makeJuggler({ scene, people: createPeopleKit({ camera: new THREE.PerspectiveCamera() }) }, { at: D.JUGGLER, ...opts });
+  const run = (j, seconds) => { for (let i = 0; i < seconds * 20; i++) j.update(0.05); };
+  it('has one pin and two balls in the air from the first frame', () => {
+    const j = alone();
+    expect(shown(j.group)).toMatchObject({ pins: 1, balls: 2 });
+    expect(inAir(j.group)).toBe(true);
+    expect(shown(j.group).high).toBeGreaterThan(2.1); // over his head: seen from behind too
+    j.dispose();
+  });
+  it('each pin brought back takes a ball\'s place', () => {
+    const j = alone();
+    for (const n of [1, 2, 3]) {
+      j.setPins(n);
+      j.update(0.05);
+      expect(shown(j.group)).toMatchObject({ pins: n, balls: 3 - n });
+    }
+    j.dispose();
+  });
+  it('a wave or a turn to look puts the things in his hands, and then he juggles again by himself', () => {
+    for (const stop of [(j) => j.call(), (j) => j.faceTo(D.PIN1), (j) => j.act('call')]) {
+      const j = alone();
+      stop(j);
+      run(j, 1);
+      expect(inAir(j.group)).toBe(false);
+      expect(shown(j.group)).toMatchObject({ pins: 1, balls: 2 });
+      run(j, 1.5);
+      expect(inAir(j.group)).toBe(true);
+      j.dispose();
+    }
+  });
+  it('holds the things while he walks, and juggles again once he has stopped there', () => {
+    const j = alone();
+    j.walkTo({ x: 0, z: 30, then: D.PIN1 }, 1.4);
+    run(j, 1);
+    expect(inAir(j.group)).toBe(false);
+    expect(shown(j.group).high).toBeLessThan(1.5);
+    run(j, 8);
+    expect(Math.hypot(j.group.position.x, j.group.position.z - 30)).toBeLessThan(0.5);
+    expect(inAir(j.group)).toBe(true);
+    j.dispose();
+  });
+  it('juggles on while he looks from one lost pin to the other', () => {
+    const j = alone();
+    j.act('between');
+    for (let i = 0; i < 80; i++) { j.update(0.1); expect(inAir(j.group)).toBe(true); }
+    j.dispose();
+  });
+  it('is juggling on the job\'s first step once he has shown her the pin, and has all three pins from the climb on', () => {
     const r = rig();
-    r.frames(3);
+    r.frames(1);
     const jug = scene.children.find((o) => o.name === 'fair-juggler-actor');
-    const shown = () => jug.children.filter((c) => c.name?.startsWith('job-item-pin') && c.visible).length;
-    expect(shown()).toBe(1);
+    expect(shown(jug)).toMatchObject({ pins: 1, balls: 2 });
+    r.frames(80, 0.1);
+    expect(inAir(jug)).toBe(true);
+    r.job.credit({ job: R.id, step: 0 }); r.job.credit({ job: R.id, step: 1 }); r.frames(3);
+    r.frames(600, 0.1);
+    expect(shown(jug)).toMatchObject({ pins: 3, balls: 0 });
+    expect(inAir(jug)).toBe(true);
     r.job.dispose();
   });
   it('hurries ahead of her to the teacups in step 2 and stands by the second pin; in step 3 goes on to the field, looks up at the tower there, and waits for the pin', () => {

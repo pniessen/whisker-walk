@@ -50,16 +50,59 @@ export const HOLIDAY_WEAR = Object.freeze([
 ]);
 export const HOLIDAY_WEAR_IDS = Object.freeze(HOLIDAY_WEAR.map((r) => r.id));
 
+// HELD pieces (save format 9, docs/save-format.md): ids the save can already hold, so the holidays' own builds add only looks, decor and
+// finds. A held piece's holiday or season is NOT in HOLIDAY_IDS yet, so it has no window and its shelf never opens; `pieceLive` is false
+// for it, and the shop, the picker, the "next thing" hint and the wardrobe's locked card all skip it. A later holiday build adds its id to
+// HOLIDAY_IDS (and meshes, names, finds) and the piece goes live with no further save change. No cat-side mesh yet: nothing can wear one.
+// Prices of the Ride pack rows are placeholders (the design gives none); that pack has no window and is never live from here.
+export const HOLIDAY_WEAR_HELD = Object.freeze([
+  // Harvest Moon (docs/superpowers/specs/2026-12-09-harvest-moon-design.md D5, D6)
+  sold('moonlanterncollar', 'collar', '🏮', 'harvest', 25, () => phrase('wear.moonlanterncollar.name')),
+  sold('harveststrawhat', 'head', '👒', 'harvest', 30, () => phrase('wear.harveststrawhat.name')),
+  sold('plaidscarf', 'neck', '🧣', 'harvest', 30, () => phrase('wear.plaidscarf.name')),
+  sold('applebasket', 'back', '🍎', 'harvest', 30, () => phrase('wear.applebasket.name')),
+  sold('harvestvest', 'body', '🍂', 'harvest', 35, () => phrase('wear.harvestvest.name')),
+  earned('littleharvestmoon', 'back', '🌕', 'harvest', 0, () => phrase('wear.littleharvestmoon.name')),
+  // Spring Bloom (spring-bloom-design.md D5, D6)
+  sold('daisycollar', 'collar', '🌼', 'spring', 25, () => phrase('wear.daisycollar.name')),
+  sold('wateringcan', 'back', '🚿', 'spring', 30, () => phrase('wear.wateringcan.name')),
+  sold('sprouthat', 'head', '🌱', 'spring', 30, () => phrase('wear.sprouthat.name')),
+  earned('blossomcrown', 'head', '🌸', 'spring', 0, () => phrase('wear.blossomcrown.name')),
+  // Summer Splash (summer-splash-design.md D5, D6)
+  sold('lollycollar', 'collar', '🍭', 'summer', 25, () => phrase('wear.lollycollar.name')),
+  sold('sunvisor', 'head', '🧢', 'summer', 25, () => phrase('wear.sunvisor.name')),
+  sold('duckring', 'body', '🦆', 'summer', 30, () => phrase('wear.duckring.name')),
+  earned('lollyshades', 'face', '😎', 'summer', 0, () => phrase('wear.lollyshades.name')),
+  // Valentine / Friendship Day (valentine-design.md D6): one earned keepsake, no shelf at all
+  earned('friendcharm', 'collar', '💛', 'valentine', 0, () => phrase('wear.friendcharm.name')),
+  // Moonlit Masquerade (moonlit-masquerade-design.md D6)
+  sold('plumehat', 'head', '🎩', 'masquerade', 30, () => phrase('wear.plumehat.name')),
+  sold('masqbow', 'neck', '🎀', 'masquerade', 25, () => phrase('wear.masqbow.name')),
+  sold('smileylantern', 'collar', '🎃', 'masquerade', 25, () => phrase('wear.smileylantern.name')),
+  sold('starrycape', 'back', '⭐', 'masquerade', 30, () => phrase('wear.starrycape.name')),
+  sold('dressupcoat', 'body', '🧥', 'masquerade', 35, () => phrase('wear.dressupcoat.name')),
+  earned('masquerademask', 'face', '🎭', 'masquerade', 0, () => phrase('wear.masquerademask.name')),
+  // The Ride pack's six outfit pieces (ride-pack-design.md section 5): plain accessories, one hat and one neck piece per ride set. No
+  // "pack owned" flag and no hiding rule (not approved); the season 'ridepack' is no holiday, so the shelf stays shut.
+  sold('pompomhat', 'head', '🧶', 'ridepack', 30, () => phrase('wear.pompomhat.name')),
+  sold('skisash', 'neck', '🎿', 'ridepack', 25, () => phrase('wear.skisash.name')),
+  sold('longshiphat', 'head', '⛵', 'ridepack', 30, () => phrase('wear.longshiphat.name')),
+  sold('furcollar', 'neck', '🧥', 'ridepack', 25, () => phrase('wear.furcollar.name')),
+  sold('aviatorcap', 'head', '🎈', 'ridepack', 30, () => phrase('wear.aviatorcap.name')),
+  sold('cloudscarf', 'neck', '☁️', 'ridepack', 25, () => phrase('wear.cloudscarf.name')),
+]);
+const ALL_WEAR = Object.freeze([...HOLIDAY_WEAR, ...HOLIDAY_WEAR_HELD]);
+
 // The earned pieces of one holiday, by bit (a hole is null).
 /** @param {string} holiday */
-export function holidayPrizeIds(holiday, wear = /** @type {any} */ (HOLIDAY_WEAR)) {
+export function holidayPrizeIds(holiday, wear = /** @type {any} */ (ALL_WEAR)) {
   const out = [];
   for (const r of wear) if (r.holiday === holiday) out[r.bit] = r.id;
   return Array.from(out, (id) => id ?? null);
 }
 
 // The CATALOG.accessories entries.
-export const HOLIDAY_CATALOG = Object.freeze(Object.fromEntries(/** @type {any[]} */ (HOLIDAY_WEAR).map((record) => [record.id, {
+export const HOLIDAY_CATALOG = Object.freeze(Object.fromEntries(/** @type {any[]} */ (ALL_WEAR).map((record) => [record.id, {
   get name() { return record.name(); },
   slot: record.slot,
   price: record.holiday ? 0 : record.price,
@@ -71,16 +114,29 @@ export const HOLIDAY_CATALOG = Object.freeze(Object.fromEntries(/** @type {any[]
 
 // A bitmask is kept to this many bits (a holiday has at most four earned pieces; room to grow).
 export const HOLIDAY_MASK = 0xff;
-// A ceiling on keys for a hostile payload: three holidays, a key a year, a few decades.
-export const HOLIDAYS_MAX = 96;
-const KEY_RE = /^(winter|christmas|hanukkah)(20\d\d)$/;
+// A ceiling on keys for a hostile payload: the holidays, a key a year, a few decades (save format 12, docs/save-format.md; 96 before).
+export const HOLIDAYS_MAX = 256;
+// The holidays the SAVE can name: the three that are live (HOLIDAY_IDS) and the five whose own builds come later (format 9). Naming a
+// holiday here only lets its key survive a save; a window, shelf, decor or earning comes from HOLIDAY_IDS alone.
+export const SAVE_HOLIDAYS = Object.freeze([...HOLIDAY_IDS, 'harvest', 'spring', 'summer', 'valentine', 'masquerade']);
+const KEY_RE = /^(winter|christmas|hanukkah|harvest|spring|summer|valentine|masquerade)(20\d\d)$/;
 
 /** @param {string} holiday @param {number | string} year */
 export const holidayKey = (holiday, year) => `${holiday}${year}`;
 /** @param {unknown} key */
 export function parseHolidayKey(key) {
   const m = typeof key === 'string' ? KEY_RE.exec(key) : null;
-  return m && HOLIDAY_IDS.includes(m[1]) ? { holiday: m[1], year: Number(m[2]) } : null;
+  return m && SAVE_HOLIDAYS.includes(m[1]) ? { holiday: m[1], year: Number(m[2]) } : null;
+}
+
+// Over the ceiling the NEWEST keys are kept: the later year first, then the key later in the record. The kept ones stay in their order.
+/** @template T @param {Record<string, T>} rec @returns {Record<string, T>} */
+function newestKept(rec) {
+  const keys = Object.keys(rec);
+  if (keys.length <= HOLIDAYS_MAX) return rec;
+  const ranked = keys.map((key, at) => ({ key, at, year: Number(key.slice(-4)) })).sort((a, b) => b.year - a.year || b.at - a.at);
+  const keep = new Set(ranked.slice(0, HOLIDAYS_MAX).map((r) => r.key));
+  return Object.fromEntries(Object.entries(rec).filter(([key]) => keep.has(key)));
 }
 
 // Own keys of a valid shape with a non-empty mask, each mask cut to HOLIDAY_MASK; anything else is dropped.
@@ -88,18 +144,15 @@ export function parseHolidayKey(key) {
 export function sanitizeHolidays(v) {
   const out = /** @type {Record<string, number>} */ ({});
   if (!v || typeof v !== 'object' || Array.isArray(v)) return out;
-  let n = 0;
   for (const key of Object.keys(v)) {
-    if (n >= HOLIDAYS_MAX) break;
     if (!parseHolidayKey(key)) continue;
     const mask = Number(/** @type {Record<string, unknown>} */ (v)[key]);
     if (!Number.isInteger(mask) || mask <= 0) continue;
     const cut = mask & HOLIDAY_MASK;
     if (cut === 0) continue;
     out[key] = cut;
-    n += 1;
   }
-  return out;
+  return newestKept(out);
 }
 
 // The OR of two records (a merge: nothing earned on either side is lost).
@@ -107,7 +160,7 @@ export function sanitizeHolidays(v) {
 export function mergeHolidays(a, b) {
   const x = sanitizeHolidays(a), y = sanitizeHolidays(b), out = /** @type {Record<string, number>} */ ({});
   for (const key of new Set([...Object.keys(x), ...Object.keys(y)])) out[key] = (x[key] ?? 0) | (y[key] ?? 0);
-  return out;
+  return newestKept(out);
 }
 
 // ---- the errand's counter: { christmas2026: 2 } ----
@@ -125,22 +178,24 @@ const SNOWSTAR_RE = /^snowstar20\d\d$/;
 export function sanitizeHolidayFinds(v, known = null) {
   const out = /** @type {Record<string, number | Record<string, number>>} */ ({});
   if (!v || typeof v !== 'object' || Array.isArray(v)) return out;
-  let n = 0;
   for (const key of Object.keys(v)) {
-    if (n >= HOLIDAYS_MAX) break;
     const k = SNOWSTAR_RE.test(key) ? { holiday: 'snowstar' } : parseHolidayKey(key);
     if (!k) continue;
     if (k.holiday === 'winter') { // Winter Lights: a map { <areaId>: 0..3 } of the places' lit thirds (src/holidaylights.js), never a count
       const m = sanitizeWinterMap(/** @type {Record<string, unknown>} */ (v)[key], known);
-      if (Object.keys(m).length) { out[key] = m; n += 1; }
+      if (Object.keys(m).length) out[key] = m;
       continue;
     }
     const c = Number(/** @type {Record<string, unknown>} */ (v)[key]);
     if (!Number.isInteger(c) || c < 1) continue;
+    if (k.holiday === 'spring') { // Spring Bloom's bed: stage * 1000 + the day of the year of the last visit (stage 1 to 3, day 0 to 365)
+      if (c < 1000 || c >= 4000) continue;
+      out[key] = Math.floor(c / 1000) * 1000 + Math.min(c % 1000, 365);
+      continue;
+    }
     out[key] = Math.min(c, k.holiday === 'snowstar' ? SNOWSTARS_MAX : HOLIDAY_FINDS_NEEDED);
-    n += 1;
   }
-  return out;
+  return newestKept(out);
 }
 /** @param {unknown} a @param {unknown} b @param {Set<string> | null} [known] */
 export function mergeHolidayFinds(a, b, known = null) {
@@ -148,12 +203,12 @@ export function mergeHolidayFinds(a, b, known = null) {
   for (const key of new Set([...Object.keys(x), ...Object.keys(y)])) {
     out[key] = typeof x[key] === 'object' || typeof y[key] === 'object' ? mergeWinterMaps(x[key], y[key]) : Math.max(x[key] ?? 0, y[key] ?? 0);
   }
-  return out;
+  return newestKept(out);
 }
 
 // The accessory ids a record owns: every bit set, in any year, names that holiday's piece.
 /** @param {unknown} holidays */
-export function holidayPiecesOwned(holidays, wear = HOLIDAY_WEAR) {
+export function holidayPiecesOwned(holidays, wear = ALL_WEAR) {
   const out = new Set();
   for (const [key, mask] of Object.entries(sanitizeHolidays(holidays))) {
     const { holiday } = /** @type {{ holiday: string, year: number }} */ (parseHolidayKey(key));
@@ -172,6 +227,11 @@ export function withHolidayBit(holidays, holiday, year, bit) {
 }
 
 // ---- the seasonal shelf ----
+
+// Is this catalog entry's holiday (an earned piece) or season (a shop piece) one the game has switched on, i.e. in HOLIDAY_IDS? An entry
+// with neither is always live. A held piece (HOLIDAY_WEAR_HELD) is not, so nothing shows it until its holiday's own build adds the id.
+/** @param {{ season?: string, holiday?: string } | null | undefined} entry */
+export const pieceLive = (entry) => { const h = entry?.season ?? entry?.holiday; return !h || HOLIDAY_IDS.includes(h); };
 
 // Should the shop show this catalog entry? Everything without a season always; a seasonal one while its shelf is open,
 // and always once it is owned (an owned item is never hidden).

@@ -32,7 +32,7 @@ export default [
       ecmaVersion: 'latest',
       sourceType: 'module',
       // Build-time constants injected by vite `define` (vite.config.js).
-      globals: { ...globals.browser, __PRIVATE_FAMILY__: 'readonly', __BUILD_STAMP__: 'readonly', __BOARD__: 'readonly' },
+      globals: { ...globals.browser, __PRIVATE_FAMILY__: 'readonly', __BUILD_STAMP__: 'readonly', __BOARD__: 'readonly', __DAD_SHOW_SIGNS__: 'readonly' },
     },
     linterOptions: { reportUnusedDisableDirectives: 'off' },
     rules: {
@@ -51,7 +51,7 @@ export default [
   },
   // The reviewed exceptions. Each names the one ban it lifts and why; everything else still applies.
   {
-    files: ['src/ui/homebase.js'],
+    files: ['src/ui/homecolony.js'],
     // Audit "outerHTML =": the player-pets roster is replaced from the escaped rowsHtml built just above.
     rules: { 'no-restricted-syntax': sinkBans(['outerHTML']) },
   },

@@ -7,6 +7,7 @@ import * as THREE from 'three';
 import { longDryOn, setLongDryForced } from '../src/longdryflag.js';
 import { PLACE_STORIES } from '../src/placestory/list.js';
 import { STORY_PLACE_IDS, cleanRecord, cleanPlaceStories } from '../src/placestory/save.js';
+import { RESERVED_PLACE_IDS } from '../src/reservedplaces.js';
 import { writePlaceStory } from '../src/placestory/change.js';
 import { mergePlaceStories } from '../src/placestory/merge.js';
 import { createPlaceStory } from '../src/placestory/host.js';
@@ -27,6 +28,8 @@ import { CUSTOM_IDS, CUSTOM_BASE, CUSTOM_MAX } from '../src/customcats.js';
 import { OUTFIT_IDS, sameWear } from '../src/outfits.js';
 import { setJobsForced } from '../src/jobs/jobflag.js';
 import { coop } from '../src/coopseam.js';
+import { setCuesForced } from '../src/cues.js';
+import { loadMarks } from '../src/cuegoal.js';
 import { memoryStorage } from './helpers/storage.js';
 import { withOffWords, bannedIn } from './helpers/offwords.js';
 import { walkHarness, fakeDocument, areas } from './helpers/walkharness.js';
@@ -109,7 +112,7 @@ describe('the saved game: one new story record, nothing else', () => {
     expect([off.catRanks, off.catRanksSince]).toEqual([{}, null]); // (cleaning never converts: that is the load's step, catranks.js)
   });
   it('the new id is the only addition to the ids a save may hold (the Long Dry\u2019s; Mochi\u2019s, the owner\u2019s change A of 2026-12-06, comes after it)', () => {
-    expect(STORY_PLACE_IDS).toEqual(['neighborhood', 'park', 'seaside', 'docks', 'farm', 'market', 'greenhouse', 'house', 'fair', 'lighthouse', 'roofs', 'longdry', 'mochi']);
+    expect(STORY_PLACE_IDS).toEqual(['neighborhood', 'park', 'seaside', 'docks', 'farm', 'market', 'greenhouse', 'house', 'fair', 'lighthouse', 'roofs', 'longdry', 'mochi', 'snowville', ...RESERVED_PLACE_IDS]); // (the ladder's reserved ids, save format 13, come after)
     for (const t of TERRITORIES) expect(cleanPlaceStories({ [t]: { step: 1 } })).toEqual({});
   });
   it('the record is kept and cleaned like every other, and a blank one is left out', () => {
@@ -272,6 +275,36 @@ describe('the shared chapter part', () => {
     live.dispose();
     expect(run()).toHaveLength(3);
     expect(seen).toEqual(['prologue', 'prologue', 'gone']);
+  });
+  it('the deep-water help’s Pillar (?cues=1) goes with the story, before or after its code has loaded', async () => {
+    setCuesForced(true);
+    const rig = () => {
+      const scene = new THREE.Scene();
+      const stones = new THREE.Mesh(new THREE.BoxGeometry(8, 0.1, 1.5));
+      stones.name = 'steppingStones';
+      stones.position.set(20.5, 0, -11.5);
+      scene.add(stones);
+      const live = createChapter('woods', () => ({ update() {} })).start({
+        ...host({}, picked('woods')), scene, ground: { y: () => 0 }, say: () => {}, add: (o) => { scene.add(o); return o; },
+        areaData: { waters: [{ id: 'r', kind: 'rect', minX: -40, maxX: 120, minZ: -14, maxZ: -9, shallow: 1.2 }] },
+      });
+      const step = () => live.update(0.1, 0, { x: 10, z: -10.2 }); // stopped at the deep line, by the stones
+      return { live, step, pillar: () => scene.getObjectByName('cue:pillar') };
+    };
+    try {
+      const walked = rig();
+      await loadMarks();
+      walked.step();
+      expect(walked.pillar()).toBeTruthy();
+      walked.live.dispose();
+      expect(walked.pillar()).toBeUndefined();
+      expect(() => walked.live.dispose()).not.toThrow();
+      const early = rig();
+      early.live.dispose(); // left before the marks arrived
+      await loadMarks();
+      early.step();
+      expect(early.pillar()).toBeUndefined();
+    } finally { setCuesForced(null); }
   });
   it('the help ladder climbs only after time without progress: ears, steps, scent', () => {
     const ladder = createLadder({ ears: 10, steps: 20, scent: 30 });

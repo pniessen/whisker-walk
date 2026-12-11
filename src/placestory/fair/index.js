@@ -16,6 +16,7 @@ import { createLegUp } from './legup.js';
 import { createFairView } from './view.js';
 import { createClearView } from './clearview.js';
 import { createBusyCue } from './busy.js';
+import { fairCue } from './cue.js';
 import * as L from './layout.js';
 import { callVoice } from '../../catvoice.js';
 import { coop } from '../../coopseam.js';
@@ -78,7 +79,10 @@ export function start(host) {
   const tricks = createTricks(fair, rival, mark);
   const legUp = createLegUp(c, tricks);
   const contest = createContest(c, tricks, legUp.lead, mark);
-  const goes = createGoes(c, contest);
+  // (?cues=1: which tricks she has tried on this walk, so the marks lead on from the pad to the star to him)
+  const tried = { ding: false, hop: false };
+  const goes = createGoes(c, { ding: (n) => { tried.ding = true; contest.ding(n); }, hop: (n) => { if (contest.practice) tried.hop = true; contest.hop(n); } });
+  const wonBefore = host.isDone();
   const view = createFairView(c, camera, roof);
   const clear = createClearView(camera, c.player, host.reducedMotion);
   const waits = createBusyCue(c);
@@ -155,6 +159,10 @@ export function start(host) {
       gate();
     },
     prompt: (/** @type {At} */ p) => act(p)?.text ?? null,
+    cue: () => (host.jobBusy() ? null : fairCue({
+      step: c.saved().step, show: contest.show, demo: contest.demo, practice: contest.practice, lost: contest.lost, friend: c.friend(), wonNow: !wonBefore, tried,
+      rival: rival.position, perched: session.perched ?? null, onRoof: legUp.onRoof, crouched: legUp.what() === 'back',
+    })),
     interact() { act(session.cat.position)?.run(); },
     meow(/** @type {At} */ p) {
       if (contest.show || flat(p, rival.position) > 2.5) return;

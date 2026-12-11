@@ -10,11 +10,12 @@ import { createPadState, stepPad, applyDeadZone, isPressed, PAD_BUTTONS } from '
 import { repeatGate } from './gamepadnavcore.js';
 import { line } from './tutorialwords.js';
 
-const DPAD = { 12: 'up', 13: 'down', 14: 'left', 15: 'right' };
+const DPAD = /** @type {Record<string, string>} */ ({ 12: 'up', 13: 'down', 14: 'left', 15: 'right' });
 const STICK_NAV = 0.5; // a menu step needs a firm push
 const SCROLL_PX_PER_SEC = 700;
 const LOOK_RAD_PER_SEC = 3.2; // the hero cat's turn at full right-stick push
 
+/** @param {import('./types/padglue.js').PadGlueOptions} opts */
 export function createGamepad({
   win = window, nav = navigator,
   getEngaged, getCameraMode, isFighting, isWalkingOn, canResume,
@@ -27,7 +28,7 @@ export function createGamepad({
   let announced = false;
   let mode = 'walk';
   let clock = 0;
-  let gate = null;
+  let gate = /** @type {{ held: boolean, next: number } | null | undefined} */ (undefined);
   let prevDir = /** @type {string | null} */ (null);
   // The navigator (a DOM observer and all) is built when the first pad shows up.
   let menuNav = /** @type {{ alt: (d: string) => void, step: (d: string, clock: number) => void, scroll: (x: number, y: number) => void, press: () => void, zoom?: (d: string) => void, settle?: () => void, enter: () => void }} */ (menuNavIn);
@@ -38,19 +39,29 @@ export function createGamepad({
   const USE_EVERY_MS = 500;
 
   // The focus ring shows only after the pad was used, and goes on any other input.
-  const setRing = (on) => { try { doc?.body?.classList?.[on ? 'add' : 'remove']('pad-focus'); } catch { /* no DOM */ } };
+  const setRing = (/** @type {boolean} */ on) => { try { doc?.body?.classList?.[on ? 'add' : 'remove']('pad-focus'); } catch { /* no DOM */ } };
   // The pad's own synthetic Enter on a map place must not clear the ring it just set.
-  const ringOff = (e) => { if (e?.isTrusted === false) return; setRing(false); };
+  const ringOff = (/** @type {Event} */ e) => { if (e?.isTrusted === false) return; setRing(false); };
   const RING_OFF = ['pointerdown', 'keydown', 'touchstart'];
   for (const t of RING_OFF) win.addEventListener?.(t, ringOff, true);
 
   // { id, vendor } of a pad: Chrome's id reads "... (STANDARD GAMEPAD Vendor: 054c Product: 0ce6)", Firefox's "054c-0ce6-...".
-  const infoOf = (p) => ({ id: p.id, vendor: (/Vendor:\s*(\w{4})/i.exec(p.id) || /^(\w{4})-\w{4}-/.exec(p.id) || [])[1] ?? null });
+  const infoOf = (/** @type {{ id?: string }} */ p) => ({ id: p.id, vendor: (/Vendor:\s*(\w{4})/i.exec(/** @type {string} */ (p.id)) || /^(\w{4})-\w{4}-/.exec(/** @type {string} */ (p.id)) || [])[1] ?? null });
+
+  // The pad is gone (unplugged, or found missing by pick()): let go of everything it held, once, and forget
+  // its menu buttons, so a button down at the unplug does not swallow the next pad's first press.
+  const release = () => {
+    if (state.moving) onMove?.(null);
+    if (state.kick) onKick?.(false);
+    state = createPadState();
+    gate = null; prevDir = null; held = new Set(); prevDown = new Set();
+  };
 
   const pick = () => {
     let pads;
     try { pads = nav.getGamepads() || []; } catch { return null; }
     if (activeIndex != null && pads[activeIndex]?.connected) return pads[activeIndex];
+    if (activeIndex != null) release(); // lost before (or without) the disconnect event
     for (const p of pads) {
       if (p && p.connected && p.mapping === 'standard') { activeIndex = p.index; state = createPadState(); return p; }
     }
@@ -69,9 +80,7 @@ export function createGamepad({
       if (e.gamepad?.index !== activeIndex) return;
       activeIndex = null;
       onPadDisconnect?.(infoOf(e.gamepad));
-      // Let go of the stick if it was held when the cable came out.
-      if (state.moving) onMove?.(null);
-      state = createPadState();
+      release();
     });
   }
 
@@ -85,11 +94,12 @@ export function createGamepad({
   };
 
   // One frame in menu mode. `down` = the pad's buttons as booleans, armed ones only.
+  /** @param {import('./types/coop.js').PadSnapshot} pad @param {boolean[]} down @param {number} dt */
   function menuFrame(pad, down, dt) {
     const axes = pad.axes ?? [];
-    const edge = (i) => down[i] && !prevDown.has(i);
+    const edge = (/** @type {number} */ i) => down[i] && !prevDown.has(i);
     let dir = /** @type {string | null} */ (null);
-    for (const i of Object.keys(DPAD)) if (down[i]) dir = DPAD[i];
+    for (const i of Object.keys(DPAD)) if (down[/** @type {number} */ (/** @type {unknown} */ (i))]) dir = DPAD[i];
     if (!dir) {
       const x = axes[0] || 0, y = axes[1] || 0;
       if (Math.hypot(x, y) > STICK_NAV) dir = Math.abs(x) >= Math.abs(y) ? (x < 0 ? 'left' : 'right') : (y < 0 ? 'up' : 'down');
@@ -118,7 +128,7 @@ export function createGamepad({
     }
     if (edge(PAD_BUTTONS.B)) padBack?.();
     // A TV card (the letter picker) may take L1, R1, Square or Start for itself (true = taken).
-    const taken = (i) => edge(i) && !!onMenuButton?.(i);
+    const taken = (/** @type {number} */ i) => edge(i) && !!onMenuButton?.(i);
     taken(PAD_BUTTONS.X);
     taken(PAD_BUTTONS.Y); // on a den walk's pause card, Y opens the den panel here too
     if (edge(PAD_BUTTONS.L1) && !taken(PAD_BUTTONS.L1)) menuNav.zoom?.('out');
@@ -139,7 +149,7 @@ export function createGamepad({
     },
     destroy() { for (const t of RING_OFF) win.removeEventListener?.(t, ringOff, true); },
     // Called once per frame, whether or not a walk is live.
-    poll(dt, forcePad) {
+    poll(/** @type {number} */ dt, /** @type {import('./types/coop.js').PadSnapshot | null | undefined} */ forcePad) {
       if (!supported) return;
       const pad = forcePad ?? pick();
       if (!pad) return;
@@ -147,7 +157,7 @@ export function createGamepad({
       clock += dt * 1000;
       const next = modeNow();
       const raw = (pad.buttons ?? []).map(isPressed);
-      const downSet = (arr) => new Set(arr.flatMap((d, i) => (d ? [i] : [])));
+      const downSet = (/** @type {boolean[]} */ arr) => new Set(arr.flatMap((d, i) => (d ? [i] : [])));
       if (next !== mode) {
         // Let go of the stick if the walk had it; whatever is held now stays ignored.
         if (mode === 'walk' && state.moving) onMove?.(null);

@@ -7,7 +7,7 @@
 // put. Draws no random number at run time and reads no clock (time arrives as `t`). Reduced motion: the butterflies sit still on their flowers and the fireflies hold a steady dim glow;
 // the lower rungs keep fewer of each. No light is added.
 // =============================================================================
-import * as THREE from 'three';
+import * as THREE from 'three'; import { deco } from '../cues.js';
 import { mulberry32 } from '../rng.js';
 import * as P from './jungleplan.js';
 import { COL, paint, pad, dotTexture } from './jungleparts.js';
@@ -24,16 +24,19 @@ export const BLOOMS = Object.freeze([0xff4f9a, 0xe8302c, 0xfafaf2, 0x9a5ae0, 0x5
 const WINGS = Object.freeze([[0xffa030, 0xff6a20], [0x5ab8f0, 0x3a7ad8], [0xf060a0, 0xc03a82], [0xf8e050, 0xf0b030], [0xfafaf2, 0xc8d8f0]]);
 const BUNTING = Object.freeze([0xff4f9a, 0xffa030, 0xf8e050, 0x3ac8b8, 0x9a5ae0, 0x6ac84a]);
 const TAU = Math.PI * 2;
+/** @typedef {[number, number, number]} V3 */
+/** @typedef {{ x: number, z: number }} CatAt */
+/** @typedef {{ x: number, z: number, rx: number, rz: number, h: number, speed: number, ph: number, lift: number }} Butterfly */
 
-export const rungOf = (tier) => (tier && tier.shadows === false ? 'lite' : isLowTier(tier) ? 'low' : 'high');
+export const rungOf = (/** @type {unknown} */ tier) => (tier && /** @type {import('../types/walkdeps.js').WalkTier} */ (tier).shadows === false ? 'lite' : isLowTier(/** @type {import('../types/walkdeps.js').WalkTier} */ (tier)) ? 'low' : 'high');
 
 /** The plan: pure and seeded. { anchors: [{ x, z, blooms: [{ dx, dz, hex }] }], dapples: [{ x, z, r, yaw }], fireflies: [{ x, z, y, ph, a, b, c }] }. */
 export function sparklePlan() {
   const solid = P.jungleColliders();
-  const free = (x, z, m) => P.clearOf(x, z, m) && !solid.some((o) => Math.hypot(o.x - x, o.z - z) < o.r + m);
+  const free = (/** @type {number} */ x, /** @type {number} */ z, /** @type {number} */ m) => P.clearOf(x, z, m) && !solid.some((o) => Math.hypot(o.x - x, o.z - z) < o.r + m);
   const B = P.JUNGLE_BOUNDS;
   const rng = mulberry32(0x73706b6c); // 'spkl'
-  const anchors = [];
+  const anchors = /** @type {{ x: number, z: number, blooms: { dx: number, dz: number, hex: number }[] }[]} */ ([]);
   for (let tries = 0; anchors.length < SPARKLE.anchors && tries++ < 4000;) {
     const x = anchors.length < 3 ? -9 + rng() * 18 : B.minX + 4 + rng() * (B.maxX - B.minX - 8); // the first three beside the ring and the court, where she walks most
     const z = anchors.length < 3 ? 22 + rng() * 11 : B.minZ + 4 + rng() * (B.maxZ - B.minZ - 8);
@@ -43,7 +46,7 @@ export function sparklePlan() {
     anchors.push({ x, z, blooms });
   }
   const trees = P.scatterTrees().filter((k) => !k.rim);
-  const dapples = [];
+  const dapples = /** @type {{ x: number, z: number, r: number, yaw: number }[]} */ ([]);
   for (let tries = 0; dapples.length < SPARKLE.dapples && tries++ < 4000;) {
     const k = trees[Math.floor(rng() * trees.length)];
     const a = rng() * TAU; const d = 1.4 * k.s + rng() * 1.8;
@@ -63,12 +66,12 @@ export function sparklePlan() {
 }
 
 // ---- the still pieces (stage b's soft bucket) ----------------------------------------------------------------------------------------
-const tri = (a, b, c) => new THREE.BufferGeometry().setFromPoints([new THREE.Vector3(...a), new THREE.Vector3(...b), new THREE.Vector3(...c)]);
-const both = (a, b, c) => [tri(a, b, c), tri(a, c, b)]; // a flag seen from either side (the paint material draws one face)
+const tri = (/** @type {V3} */ a, /** @type {V3} */ b, /** @type {V3} */ c) => new THREE.BufferGeometry().setFromPoints([new THREE.Vector3(...a), new THREE.Vector3(...b), new THREE.Vector3(...c)]);
+const both = (/** @type {V3} */ a, /** @type {V3} */ b, /** @type {V3} */ c) => [tri(a, b, c), tri(a, c, b)]; // a flag seen from either side (the paint material draws one face)
 
 /** The pieces as [geometry, colour, jitter]; pure, so the tests count them. */
 export function sparkleParts() {
-  const out = [];
+  const out = /** @type {[THREE.BufferGeometry, number, number][]} */ ([]);
   const gy = P.jungleY;
   const { anchors, dapples } = sparklePlan();
   anchors.forEach((an) => an.blooms.forEach((f, i) => { // a short stem (open cone, three sides) and a bloom: an eight-sided diamond
@@ -83,13 +86,13 @@ export function sparkleParts() {
   const z = L.z1 + 0.05;
   const n = SPARKLE.flags;
   const x0 = posts[0].x; const x1 = posts[posts.length - 1].x;
-  const sag = (x) => { const t = (x - x0) / (x1 - x0); return top - 0.28 * Math.sin(((t * (posts.length - 1)) % 1) * Math.PI); }; // a scallop between each pair of posts (about)
+  const sag = (/** @type {number} */ x) => { const t = (x - x0) / (x1 - x0); return top - 0.28 * Math.sin(((t * (posts.length - 1)) % 1) * Math.PI); }; // a scallop between each pair of posts (about)
   for (let i = 0; i < n; i++) {
     const x = x0 + ((i + 0.5) / n) * (x1 - x0); const y = sag(x);
-    out.push(...both([x - 0.2, y, z], [x + 0.2, y, z], [x, y - 0.4, z]).map((g) => [g, BUNTING[i % BUNTING.length], 0]));
+    out.push(...both([x - 0.2, y, z], [x + 0.2, y, z], [x, y - 0.4, z]).map((g) => /** @type {[THREE.BufferGeometry, number, number]} */ ([g, BUNTING[i % BUNTING.length], 0])));
   }
   const deck = L.deck + 0.1;
-  const plane = (w, d, x, y, zz) => new THREE.PlaneGeometry(w, d).rotateX(-Math.PI / 2).translate(x, y, zz);
+  const plane = (/** @type {number} */ w, /** @type {number} */ d, /** @type {number} */ x, /** @type {number} */ y, /** @type {number} */ zz) => new THREE.PlaneGeometry(w, d).rotateX(-Math.PI / 2).translate(x, y, zz);
   out.push([plane(2.4, 1.5, -9.0, deck, 16.5), 0xb4503c, 0]);
   out.push([plane(2.0, 1.1, -9.0, deck + 0.012, 16.5), 0xe8d8b0, 0]);
   out.push([plane(1.6, 0.4, -9.0, deck + 0.024, 16.5), 0x2fa89a, 0]);
@@ -97,15 +100,15 @@ export function sparkleParts() {
   return out;
 }
 
-export function drawSparkle(kit, M) {
+export function drawSparkle(/** @type {{ put: (bucket: string, mat: THREE.Material, geo: THREE.BufferGeometry, opts: object) => void }} */ kit, /** @type {Record<string, THREE.Material>} */ M) {
   for (const [geo, hex, j] of sparkleParts()) kit.put('paint', M.paint, paint(geo, hex, j), { noCast: true });
 }
 
 // ---- the air (the walk's life) -----------------------------------------------------------------------------------------------------
-const flapAt = (t, ph) => 0.15 + 0.95 * (0.5 + 0.5 * Math.sin(t * 13 + ph * 5));
+const flapAt = (/** @type {number} */ t, /** @type {number} */ ph) => 0.15 + 0.95 * (0.5 + 0.5 * Math.sin(t * 13 + ph * 5));
 
 /** One butterfly's position and heading at time t: a slow figure-eight about its flowers. Pure; fills `out`. */
-export function butterflyAt(b, t, out = { x: 0, y: 0, z: 0, yaw: 0 }) {
+export function butterflyAt(/** @type {Butterfly} */ b, /** @type {number} */ t, out = { x: 0, y: 0, z: 0, yaw: 0 }) {
   const a = t * b.speed + b.ph;
   const dx = b.rx * Math.cos(a); const dz = b.rz * 2 * Math.cos(2 * a);
   out.x = b.x + b.rx * Math.sin(a);
@@ -115,20 +118,22 @@ export function butterflyAt(b, t, out = { x: 0, y: 0, z: 0, yaw: 0 }) {
   return out;
 }
 
+/** @param {Float32Array} arr @param {number} o @param {number} x @param {number} y @param {number} z @param {number} yaw @param {number} f */
 function fillButterfly(arr, o, x, y, z, yaw, f) {
   const fx = Math.sin(yaw); const fz = Math.cos(yaw); const rx = fz; const rz = -fx;
   const cl = Math.cos(f) * 0.17; const lift = Math.sin(f) * 0.17;
   let k = o;
-  const put = (px, py, pz) => { arr[k++] = px; arr[k++] = py; arr[k++] = pz; };
+  const put = (/** @type {number} */ px, /** @type {number} */ py, /** @type {number} */ pz) => { arr[k++] = px; arr[k++] = py; arr[k++] = pz; };
   for (const s of [1, -1]) {
-    const A = [x + fx * 0.05, y, z + fz * 0.05]; const D = [x - fx * 0.07, y, z - fz * 0.07];
-    const Bp = [x + rx * cl * s + fx * 0.07, y + lift, z + rz * cl * s + fz * 0.07];
-    const Cp = [x + rx * cl * s * 0.75 - fx * 0.11, y + lift * 0.8, z + rz * cl * s * 0.75 - fz * 0.11];
+    const A = /** @type {V3} */ ([x + fx * 0.05, y, z + fz * 0.05]); const D = /** @type {V3} */ ([x - fx * 0.07, y, z - fz * 0.07]);
+    const Bp = /** @type {V3} */ ([x + rx * cl * s + fx * 0.07, y + lift, z + rz * cl * s + fz * 0.07]);
+    const Cp = /** @type {V3} */ ([x + rx * cl * s * 0.75 - fx * 0.11, y + lift * 0.8, z + rz * cl * s * 0.75 - fz * 0.11]);
     if (s > 0) { put(...A); put(...Bp); put(...Cp); put(...A); put(...Cp); put(...D); } else { put(...A); put(...Cp); put(...Bp); put(...A); put(...D); put(...Cp); }
   }
 }
 
 /** createJungleAir({ scene, tier, reducedMotion }) -> { butterflies, fireflies, update(dt, t, catPos, rain), dispose() } */
+/** @param {{ scene: THREE.Object3D, tier?: unknown, reducedMotion?: boolean }} opts */
 export function createJungleAir({ scene, tier = null, reducedMotion = false }) {
   const rung = rungOf(tier);
   const { anchors, fireflies: homes } = sparklePlan();
@@ -155,6 +160,7 @@ export function createJungleAir({ scene, tier = null, reducedMotion = false }) {
   Object.assign(butterflies.userData, { noCast: true, noContactShadow: true, noMerge: true });
   scene.add(butterflies);
 
+  const flyRgb = deco([0.95, 0.85, 0.3], [0.8, 0.9, 1.0]);
   const fPos = new Float32Array(nF * 3);
   const fCol = new Float32Array(nF * 3);
   const fGeo = new THREE.BufferGeometry();
@@ -168,6 +174,7 @@ export function createJungleAir({ scene, tier = null, reducedMotion = false }) {
 
   const pose = { x: 0, y: 0, z: 0, yaw: 0 };
   const pull = new Float32Array(nF);
+  /** @param {number} t @param {CatAt | null} cat @param {number} rain @param {number} dt */
   function draw(t, cat, rain, dt) {
     const day = dayAt(t); const dusk = day.dusk;
     const tt = reducedMotion ? 0 : t;
@@ -191,11 +198,11 @@ export function createJungleAir({ scene, tier = null, reducedMotion = false }) {
       if (pull[i] > 0.01) {
         const a = t * (1.1 + h.a) + h.ph * 5; const rr = 0.9 + 0.5 * h.b + 0.25 * Math.sin(t * 0.8 + h.ph);
         const k = pull[i] * pull[i] * (3 - 2 * pull[i]);
-        x += (cat.x + Math.cos(a) * rr - x) * k; z += (cat.z + Math.sin(a) * rr - z) * k; y += (P.jungleY(cat.x, cat.z) + 0.5 + 0.7 * h.y * 0.5 + 0.2 * Math.sin(a * 2) - y) * k;
+        x += (/** @type {CatAt} */ (cat).x + Math.cos(a) * rr - x) * k; z += (/** @type {CatAt} */ (cat).z + Math.sin(a) * rr - z) * k; y += (P.jungleY(/** @type {CatAt} */ (cat).x, /** @type {CatAt} */ (cat).z) + 0.5 + 0.7 * h.y * 0.5 + 0.2 * Math.sin(a * 2) - y) * k;
       }
       fPos[i * 3] = x; fPos[i * 3 + 2] = z; fPos[i * 3 + 1] = y;
       const g = (reducedMotion ? 0.45 : Math.max(0.05 + 0.35 * pull[i], Math.sin(t * 1.3 + h.ph * 3)) ** 2) * dim;
-      fCol[i * 3] = 0.95 * g; fCol[i * 3 + 1] = 0.85 * g; fCol[i * 3 + 2] = 0.3 * g;
+      fCol[i * 3] = flyRgb[0] * g; fCol[i * 3 + 1] = flyRgb[1] * g; fCol[i * 3 + 2] = flyRgb[2] * g;
     }
     fGeo.attributes.position.needsUpdate = true;
     fGeo.attributes.color.needsUpdate = true;
@@ -204,7 +211,7 @@ export function createJungleAir({ scene, tier = null, reducedMotion = false }) {
   return {
     butterflies,
     fireflies: fires,
-    update(dt, t, catPos, rain = 0) { if (!reducedMotion) draw(t, catPos, rain, dt); },
+    update(/** @type {number} */ dt, /** @type {number} */ t, /** @type {CatAt | null} */ catPos, rain = 0) { if (!reducedMotion) draw(t, catPos, rain, dt); },
     dispose() {
       scene.remove(butterflies, fires);
       bGeo.dispose(); butterflies.material.dispose();

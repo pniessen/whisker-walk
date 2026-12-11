@@ -15,10 +15,10 @@ export const GROUND_SIZE = 130; // the drawn seabed reaches 65 m from the middle
 export const SURFACE_Y = 9; // the shimmer ceiling's height (no water body: a quad, never a `waters` entry)
 export const DUNE_MAX = 1.2; // the tallest a dune stands over the seabed's zero
 
-const smooth = (t) => (t <= 0 ? 0 : t >= 1 ? 1 : t * t * (3 - 2 * t));
+/** @param {number} t */ const smooth = (t) => (t <= 0 ? 0 : t >= 1 ? 1 : t * t * (3 - 2 * t));
 
 // ---- the zones (plan section 4.2) -------------------------------------------------------------------------------------
-const Z = (id, x, z, r, name) => Object.freeze({ id, x, z, r, name });
+/** @param {string} id @param {number} x @param {number} z @param {number} r @param {string} name */ const Z = (id, x, z, r, name) => Object.freeze({ id, x, z, r, name });
 export const ZONES = Object.freeze([
   Z('ladder', 0, 36, 8, 'The Ladder'),
   Z('kelp', -24, 16, 12, 'Kelp Garden'),
@@ -26,7 +26,7 @@ export const ZONES = Object.freeze([
   Z('flats', -8, -14, 12, 'Sandy Flats'),
   Z('deep', -36, -33.5, 13.5, 'The Deep'), // (R8: the middle moved to the open sand between the boat's bow and the cave, so it can be stood on; the plan's (-32, -34) is the boat's bow)
 ]);
-export const zoneAt = (x, z) => ZONES.find((k) => Math.hypot(x - k.x, z - k.z) <= k.r)?.id ?? null;
+/** @param {number} x @param {number} z */ export const zoneAt = (x, z) => ZONES.find((k) => Math.hypot(x - k.x, z - k.z) <= k.r)?.id ?? null;
 
 // ---- the spawn: the return arch, the ladder and the ring buoy (the stand-ins; the gate's own look is milestone R6) -----------
 export const ARCH = Object.freeze({ x: 0, z: 31, w: 4.4, h: 3.4, depth: 1.1 }); // a coral arch, two pillars and a lintel, 5 m north of the spawn (she starts facing it)
@@ -36,7 +36,7 @@ export const LADDER_FOOT = Object.freeze({ x: 3.2, z: 34.4 }); // where a warm b
 
 // ---- the seabed -----------------------------------------------------------------------------------------------------------
 // Smooth dunes between 0 and DUNE_MAX, flat round the spawn, and a soft rise beyond the walkable bounds so the edge is never a wall.
-export function reefBaseY(x, z) {
+/** @param {number} x @param {number} z */ export function reefBaseY(x, z) {
   const n = 0.55 * Math.sin(x * 0.12 + 0.8) * Math.cos(z * 0.1 + 0.3) + 0.3 * Math.sin(x * 0.27 - z * 0.21 + 2) + 0.15 * Math.sin(z * 0.45 + x * 0.2);
   const open = smooth((Math.hypot(x - REEF_SPAWN.x, z - REEF_SPAWN.z) - 4) / 8); // flat within 4 m of the spawn, full dunes by 12
   let y = DUNE_MAX * 0.5 * (1 + n) * open;
@@ -48,11 +48,11 @@ export function reefBaseY(x, z) {
 }
 // Raised ground over the dunes (the galleon's tilted deck; a stage pushes a { contains(x, z), raise(x, z) } entry from its module). Empty means open
 // seabed, so with no stage loaded every point is reefBaseY and nothing outside a region ever changes.
-export const REEF_RAISE_REGIONS = [];
+/** @type {{ contains: (x: number, z: number) => boolean, raise: (x: number, z: number) => number }[]} */ export const REEF_RAISE_REGIONS = [];
 // A stage may flatten the seabed under a building (the Sealab): it pushes { minX, maxX, minZ, maxZ, apron, y } onto REEF_FLATS. Inside the rectangle the
 // dune eases down to `y` over `apron` metres (smooth, so there is no cliff); on and outside its edge the answer is reefBaseY itself, byte for byte.
-export const REEF_FLATS = [];
-export function reefY(x, z) {
+/** @type {{ minX: number, maxX: number, minZ: number, maxZ: number, apron: number, y: number }[]} */ export const REEF_FLATS = [];
+/** @param {number} x @param {number} z */ export function reefY(x, z) {
   let b = reefBaseY(x, z);
   for (const r of REEF_RAISE_REGIONS) if (r.contains(x, z)) b += r.raise(x, z); // (the galleon's deck, R16)
   for (const f of REEF_FLATS) {
@@ -63,15 +63,15 @@ export function reefY(x, z) {
 }
 // Rectangles where the plants and decor are taken away AFTER they are scattered (a stage pushes its footprint here; never through KEEP_OUT, which would move
 // every plant): the scatters' streams and every other item stay exactly as they were.
-export const REEF_CLEARS = [];
-export const inReefClear = (x, z, r = 0) => REEF_CLEARS.some((f) => x + r > f.minX && x - r < f.maxX && z + r > f.minZ && z - r < f.maxZ);
+/** @type {{ minX: number, maxX: number, minZ: number, maxZ: number }[]} */ export const REEF_CLEARS = [];
+/** @param {number} x @param {number} z @param {number} [r] */ export const inReefClear = (x, z, r = 0) => REEF_CLEARS.some((f) => x + r > f.minX && x - r < f.maxX && z + r > f.minZ && z - r < f.maxZ);
 
 const EPS = 0.25;
 // The ground in the shape the walk reads (src/ground.js's): made from the heightfield above, a step legal under the same rule as every raised ground.
 // The ceiling over a point (metres above the seabed). Infinity everywhere today (open water: the camera never pulls in). A later stage turns a region
 // finite (the Sealab's roof, the galleon's cabin) by pushing a { contains(x, z), ceil(x, z) } entry onto REEF_CEIL_REGIONS from its build; the lowest wins.
-export const REEF_CEIL_REGIONS = [];
-export function reefCeil(x, z) {
+/** @type {{ contains: (x: number, z: number) => boolean, ceil: (x: number, z: number) => number }[]} */ export const REEF_CEIL_REGIONS = [];
+/** @param {number} x @param {number} z */ export function reefCeil(x, z) {
   let c = Infinity;
   for (const r of REEF_CEIL_REGIONS) if (r.contains(x, z)) c = Math.min(c, r.ceil(x, z));
   return c;
@@ -79,7 +79,7 @@ export function reefCeil(x, z) {
 
 export function createReefGround() {
   const y = reefY;
-  function canStep(ax, az, bx, bz) {
+  /** @param {number} ax @param {number} az @param {number} bx @param {number} bz */ function canStep(ax, az, bx, bz) {
     const dx = bx - ax;
     const dz = bz - az;
     const len = Math.sqrt(dx * dx + dz * dz);
@@ -95,7 +95,7 @@ export function createReefGround() {
     }
     return true;
   }
-  function slide(px, pz, pos) {
+  /** @param {number} px @param {number} pz @param {{ x: number, z: number }} pos */ function slide(px, pz, pos) {
     if (canStep(px, pz, pos.x, pos.z)) return false;
     if (canStep(px, pz, pos.x, pz)) pos.z = pz;
     else if (canStep(px, pz, px, pos.z)) pos.x = px;
@@ -105,16 +105,16 @@ export function createReefGround() {
   const self = Object.freeze({
     flat: false,
     y,
-    ceil: (x, z) => reefCeil(x, z),
+    /** @param {number} x @param {number} z */ ceil: (x, z) => reefCeil(x, z),
     canStep,
     slide,
-    sameLevel: (ax, az, bx, bz) => Math.abs(y(ax, az) - y(bx, bz)) <= LEVEL_TOL,
-    gradient(x, z, out) {
+    /** @param {number} ax @param {number} az @param {number} bx @param {number} bz */ sameLevel: (ax, az, bx, bz) => Math.abs(y(ax, az) - y(bx, bz)) <= LEVEL_TOL,
+    /** @param {number} x @param {number} z @param {{ x: number, z: number }} out */ gradient(x, z, out) {
       out.x = (y(x + EPS, z) - y(x - EPS, z)) / (2 * EPS);
       out.z = (y(x, z + EPS) - y(x, z - EPS)) / (2 * EPS);
       return out;
     },
-    tilt: (x, z, yaw, out) => groundTilt(self, x, z, yaw, out),
+    /** @param {number} x @param {number} z @param {number} yaw @param {Parameters<typeof groundTilt>[4]} out */ tilt: (x, z, yaw, out) => groundTilt(self, x, z, yaw, out),
   });
   return self;
 }
@@ -138,7 +138,7 @@ export const KEEP_OUT = Object.freeze([
   [14, -4, 2], [20, 6, 2], [-36, -30, 2.5], // the three golden mice's places (src/goldmice.js)
 ].map((k) => Object.freeze(k)));
 
-function clearOf(x, z, extra = 0) {
+/** @param {number} x @param {number} z @param {number} [extra] */ function clearOf(x, z, extra = 0) {
   for (const [kx, kz, kr] of KEEP_OUT) if (Math.hypot(x - kx, z - kz) < kr + extra) return false;
   if (x < REEF_BOUNDS.minX + 2 || x > REEF_BOUNDS.maxX - 2 || z < REEF_BOUNDS.minZ + 2 || z > REEF_BOUNDS.maxZ - 2) return false;
   return true;
@@ -149,7 +149,7 @@ export const KELP_COUNT = Object.freeze({ garden: 90, outliers: 24 });
 export const scatterKelp = () => scatterKelpAll().filter((k) => !inReefClear(k.x, k.z, 0.3));
 export function scatterKelpAll() {
   const rng = mulberry32(0x6b656c70);
-  const out = [];
+  /** @type {{ x: number, z: number, h: number, phase: number, lean: number }[]} */ const out = [];
   const garden = ZONES[1];
   let tries = 0;
   while (out.length < KELP_COUNT.garden && tries++ < 4000) {
@@ -175,9 +175,9 @@ export const CORAL_COUNT = Object.freeze({ garden: 26, rest: 22 });
 export const scatterCoral = () => scatterCoralAll().filter((k) => !inReefClear(k.x, k.z, k.s));
 export function scatterCoralAll() {
   const rng = mulberry32(0x636f7261);
-  const out = [];
+  /** @type {{ kind: string, x: number, z: number, s: number, yaw: number, hue: number, zone: string }[]} */ const out = [];
   const garden = ZONES[2];
-  const place = (cx, cz, rad, n, tag) => {
+  /** @param {number} cx @param {number} cz @param {number} rad @param {number} n @param {string} tag */ const place = (cx, cz, rad, n, tag) => {
     let tries = 0;
     let added = 0;
     while (added < n && tries++ < 4000) {
@@ -203,7 +203,7 @@ export function scatterCoralAll() {
 export const coralColliders = () => scatterCoral().filter((k) => k.s >= 0.7).map((k) => Object.freeze({ x: k.x, z: k.z, r: Math.round(k.s * 0.8 * 100) / 100 }));
 
 // The seabed's own dressing: ripples run across the dunes (vertex colour, no texture).
-export function rippleTone(x, z) {
+/** @param {number} x @param {number} z */ export function rippleTone(x, z) {
   return 0.93 + 0.07 * Math.sin(x * 1.7 + Math.sin(z * 0.35) * 2.2) * Math.cos(z * 0.9 + x * 0.12) + 0.04 * Math.sin((x + z) * 0.31);
 }
 

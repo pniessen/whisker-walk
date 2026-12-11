@@ -90,11 +90,12 @@ const CAM_ELEVATION = Math.atan2(CAM_DIR.y - CAM_TARGET.y, Math.hypot(CAM_DIR.x 
 // cat spinning about its own Y axis stays fully in frame from every angle.
 // bounds = { minY, maxY, radius } (radius: the widest reach from the Y axis,
 // so any spin angle fits). The bottom `bottomFrac` of the frame is kept for
-// the hero name text; the cat sits centred in the rest, with `margin` slack.
-// The bounding cylinder is round, so only the camera's elevation matters: its
-// rim is projected exactly (perspective included) and the distance and aim
+// the hero name text and the top `topFrac` for the holiday greeting; the cat sits centred in the rest, with `margin` slack
+// (`low`: she stands at the foot of it, her paws just over her name, and any spare height is above her).
+// The bounds are round (a ring per height in bounds.rings, else a cylinder), so only the camera's elevation matters:
+// the rims are projected exactly (perspective included) and the distance and aim
 // are refined until it fills the free window.
-export function fitFraming(bounds, { fovDeg = CAM_FOV, aspect = 1, elevation = CAM_ELEVATION, bottomFrac = 0, margin = 1.04 } = /** @type {any} */ ({})) {
+export function fitFraming(bounds, { fovDeg = CAM_FOV, aspect = 1, elevation = CAM_ELEVATION, bottomFrac = 0, topFrac = 0, low = false, margin = 1.04 } = /** @type {any} */ ({})) {
   const minY = Number.isFinite(bounds.minY) ? bounds.minY : 0;
   const maxY = Number.isFinite(bounds.maxY) ? Math.max(bounds.maxY, minY) : minY;
   const r = Math.max(0, Number.isFinite(bounds.radius) ? bounds.radius : 0);
@@ -103,15 +104,16 @@ export function fitFraming(bounds, { fovDeg = CAM_FOV, aspect = 1, elevation = C
   const bf = Math.min(Math.max(Number.isFinite(bottomFrac) ? bottomFrac : 0, 0), 0.6);
   const m = Math.max(margin, 1);
   // the free window in normalised device coords, shrunk by the margin
-  const top = 1 / m;
+  const top = 1 / m - 2 * Math.min(Math.max(topFrac, 0), 0.2);
   const bottom = -1 + 2 * bf + (1 - 1 / m);
   const side = 1 / m;
   const sinE = Math.sin(elevation);
   const cosE = Math.cos(elevation);
   const pts = [];
+  const rings = bounds.rings?.length ? bounds.rings : [[minY, r], [maxY, r]];
   for (let i = 0; i < 16; i++) {
     const a = (i / 16) * Math.PI * 2;
-    for (const y of [minY, maxY]) pts.push([r * Math.cos(a), y, r * Math.sin(a)]);
+    for (const [y, rr] of rings) pts.push([rr * Math.cos(a), y, rr * Math.sin(a)]);
   }
   // camera at (0, ty + d sinE, d cosE) looking at (0, ty, 0): the rim's
   // extent on screen
@@ -135,7 +137,7 @@ export function fitFraming(bounds, { fovDeg = CAM_FOV, aspect = 1, elevation = C
     for (let k = 0; k < 8; k++) {
       const e = extent(d, ty);
       if (e.behind) break;
-      ty += ((e.yTop + e.yBot) / 2 - (top + bottom) / 2) * d * t;
+      ty += (low ? e.yBot - bottom : (e.yTop + e.yBot) / 2 - (top + bottom) / 2) * d * t;
     }
     return ty;
   };
@@ -153,6 +155,137 @@ export function fitFraming(bounds, { fovDeg = CAM_FOV, aspect = 1, elevation = C
     if (fits(mid)) hi = mid; else lo = mid;
   }
   return { distance: hi, targetY: aim(hi) };
+}
+
+// Spin-proof bounds, from the drawn points themselves: for each of a few height slices, the farthest any of them reaches
+// from the Y axis. The camera fits those rings, so a long low tail does not also make room up beside the ears. (The box's
+// corners reached much farther than the cat does, which left her small in a big panel.)
+/** @typedef {{ minY: number, maxY: number, radius: number, rings?: [number, number][] }} StageBounds */
+const SLICES = 10;
+/** @param {THREE.Object3D} obj @returns {StageBounds | null} */
+export function measure(obj) {
+  const saved = obj.rotation.y;
+  obj.rotation.y = 0;
+  obj.updateMatrixWorld(true);
+  const pts = /** @type {number[]} */ ([]); // y, reach, y, reach, ...
+  const v = new THREE.Vector3();
+  obj.traverse((o) => {
+    const pos = /** @type {THREE.Mesh} */ (o).geometry?.attributes?.position;
+    for (let i = 0; pos && i < pos.count; i++) {
+      v.fromBufferAttribute(pos, i).applyMatrix4(o.matrixWorld);
+      pts.push(v.y, Math.hypot(v.x, v.z));
+    }
+  });
+  obj.rotation.y = saved;
+  obj.updateMatrixWorld(true);
+  if (!pts.length) return null;
+  let minY = Infinity; let maxY = -Infinity; let radius = 0;
+  for (let i = 0; i < pts.length; i += 2) { minY = Math.min(minY, pts[i]); maxY = Math.max(maxY, pts[i]); radius = Math.max(radius, pts[i + 1]); }
+  const slices = /** @type {{ lo: number, hi: number, r: number }[]} */ ([]);
+  for (let i = 0; i < pts.length; i += 2) {
+    const k = Math.min(SLICES - 1, Math.floor(((pts[i] - minY) / Math.max(maxY - minY, 1e-6)) * SLICES));
+    const s = (slices[k] ??= { lo: pts[i], hi: pts[i], r: 0 });
+    s.lo = Math.min(s.lo, pts[i]); s.hi = Math.max(s.hi, pts[i]); s.r = Math.max(s.r, pts[i + 1]);
+  }
+  const rings = /** @type {[number, number][]} */ ([]);
+  slices.forEach((s) => rings.push([s.lo, s.r], [s.hi, s.r])); // (forEach skips an empty slice)
+  return { minY, maxY, radius, rings };
+}
+
+// A custom look is framed for the biggest size the slider allows (measured
+// at scale 1, then grown to SIZE.MAX), so the frame does not follow the
+// size: Small shows smaller and Big bigger. Ready-made cats keep measure().
+/** @param {THREE.Object3D} obj @returns {StageBounds | null} */
+function lookBounds(obj) {
+  const saved = obj.scale.clone();
+  obj.scale.set(1, 1, 1);
+  const b = measure(obj);
+  obj.scale.copy(saved);
+  obj.updateMatrixWorld(true);
+  if (!b) return null;
+  const rings = /** @type {[number, number][]} */ ((b.rings ?? []).map(([y, r]) => [y * SIZE.MAX, r * SIZE.MAX]));
+  return { minY: b.minY * SIZE.MAX, maxY: b.maxY * SIZE.MAX, radius: b.radius * SIZE.MAX, rings };
+}
+
+/** Take the cat out of the scene and free its geometry, materials and textures. */
+function removeAndDispose(/** @type {THREE.Scene} */ scene, /** @type {THREE.Object3D} */ cat) {
+  scene.remove(cat);
+  cat.traverse((obj) => {
+    if (obj.geometry) obj.geometry.dispose();
+    if (obj.material) {
+      for (const m of Array.isArray(obj.material) ? obj.material : [obj.material]) {
+        if (m.map) m.map.dispose();
+        m.dispose();
+      }
+    }
+  });
+}
+
+/** The stage's scene: two lights, ambient, the three floor discs, and the camera. */
+function buildStageScene() {
+  const scene = new THREE.Scene();
+  // a warm key from the side and front, a cool rim from behind, soft ambient
+  // (polish-dusk7: a lower ambient and a key that rakes across the flank, so
+  // the tabby's stripes keep their contrast instead of washing out)
+  const sun = new THREE.DirectionalLight(0xffe6c0, 2.8);
+  sun.position.set(4.2, 2.4, 1.6);
+  const rim = new THREE.DirectionalLight(0x9cc0ff, 0.9);
+  rim.position.set(-3, 2, -3);
+  scene.add(sun, rim, new THREE.AmbientLight(0xbfd8ff, 0.4));
+  const glow = floorMesh('stageGlow', [0.45, 0.58, 0.85], 0.45, 2, -2);
+  const contact = floorMesh('stageContact', [0.01, 0.02, 0.06], 0.75, 1.2, -1);
+  const rug = floorMesh('stageRug', [0.62, 0.42, 0.3], 0.5, 1.5, -3);
+  scene.add(rug, glow, contact);
+  const camera = new THREE.PerspectiveCamera(30, 1, 0.1, 20);
+  return { scene, glow, contact, rug, camera };
+}
+
+/** Floor meshes under the feet, sized from the cat's reach (the same for either pose). */
+/** @param {StageBounds} bounds @param {string} pose @param {ReturnType<typeof floorMesh>} glow @param {ReturnType<typeof floorMesh>} ct @param {ReturnType<typeof floorMesh>} rg */
+function placeFloorMeshes(bounds, pose, glow, ct, rg) {
+  const r = Math.max(bounds.radius, 0.2);
+  // bounds.minY is the lowest reach (a custom look's size scale included); a sitting cat's
+  // lowest point is its haunch or tail, a touch under the paws.
+  const y = bounds.minY + (pose === 'sit' ? 0.06 : 0.0) + 0.004;
+  glow.position.y = y;
+  glow.scale.set(r * 2.1, 1, r * 2.1);
+  ct.position.y = y + 0.002;
+  ct.scale.set(r * 1.15, 1, r * 1.15);
+  rg.position.y = y - 0.001;
+  rg.scale.set(r * 1.7, 1, r * 1.7);
+}
+
+/** Aim the camera at the cat's bounds (the approved three-quarter direction, distance fitted), leaving the hero text's strip at the bottom. */
+/** @param {THREE.PerspectiveCamera} camera @param {HTMLElement} el @param {StageBounds | null} bounds */
+function aimCamera(camera, el, bounds) {
+  const w = el.clientWidth;
+  const h = el.clientHeight;
+  if (!w || !h) return;
+  const dir = CAM_DIR.clone().sub(CAM_TARGET).normalize();
+  if (!bounds) {
+    // no cat yet (or an empty one): the mockup's fixed framing
+    const back = Math.max(1, 1.1 / camera.aspect);
+    camera.position.copy(CAM_TARGET).addScaledVector(CAM_DIR.clone().sub(CAM_TARGET), back);
+    camera.lookAt(CAM_TARGET);
+  } else {
+    const text = el.querySelector ? el.querySelector('.dr-hero-text') : null;
+    const textH = text && text.offsetHeight ? text.offsetHeight + 14 : 0;
+    const { distance, targetY } = fitFraming(bounds, { aspect: w / h, bottomFrac: textH / h, topFrac: (h < 240 ? 8 : 34) / h, low: true }); // (a short panel gives the cat the room)
+    const target = new THREE.Vector3(0, targetY, 0);
+    camera.position.copy(target).addScaledVector(dir, distance);
+    camera.lookAt(target);
+  }
+  camera.updateProjectionMatrix();
+}
+
+/** The yaw offset after a show(): reset on a new cat or look, a back item turns it round, no change keeps it. */
+/** @param {number} turn @param {Record<string, unknown> | null} lastAcc @param {Record<string, unknown>} acc @param {boolean} newCat */
+function nextTurn(turn, lastAcc, acc, newCat) {
+  if (!lastAcc || newCat) return 0;
+  const keys = new Set([...Object.keys(lastAcc), ...Object.keys(acc)]);
+  const changed = [...keys].filter((k) => (/** @type {Record<string, unknown>} */ (lastAcc)[k] ?? null) !== (acc[k] ?? null));
+  if (changed.length === 1 && changed[0] === 'back' && acc.back) return BACK_TURN;
+  return changed.length ? 0 : turn; // no change at all keeps the turn
 }
 
 const defaultCreateRenderer = () => new THREE.WebGLRenderer({ alpha: true, antialias: true });
@@ -187,7 +320,7 @@ export function createCatStage({
   let lastFrame = 0;
   let disposed = false;
   let img = /** @type {HTMLImageElement | null} */ (null);
-  let bounds = /** @type {{ minY: number, maxY: number, radius: number } | null} */ (null); // the current cat's spin-proof bounds (measure)
+  let bounds = /** @type {StageBounds | null} */ (null); // the current cat's spin-proof bounds (measure)
   let lastBreed = /** @type {string | null} */ (null);
   let lastSig = /** @type {string | null} */ (null); // the look and scars last shown
   let lastAcc = /** @type {Record<string, unknown> | null} */ (null); // the accessories last shown (null before the first show)
@@ -200,16 +333,7 @@ export function createCatStage({
 
   function disposeCat() {
     if (!cat) return;
-    /** @type {THREE.Scene} */ (scene).remove(cat);
-    cat.traverse((obj) => {
-      if (obj.geometry) obj.geometry.dispose();
-      if (obj.material) {
-        for (const m of Array.isArray(obj.material) ? obj.material : [obj.material]) {
-          if (m.map) m.map.dispose();
-          m.dispose();
-        }
-      }
-    });
+    removeAndDispose(/** @type {THREE.Scene} */ (scene), cat);
     cat = null;
   }
 
@@ -259,20 +383,7 @@ export function createCatStage({
       canvas.addEventListener('webglcontextlost', onLost);
       canvas.addEventListener('pointerdown', onDown);
       canvas.addEventListener('pointermove', onMove);
-      scene = new THREE.Scene();
-      // a warm key from the side and front, a cool rim from behind, soft ambient
-      // (polish-dusk7: a lower ambient and a key that rakes across the flank, so
-      // the tabby's stripes keep their contrast instead of washing out)
-      const sun = new THREE.DirectionalLight(0xffe6c0, 2.8);
-      sun.position.set(4.2, 2.4, 1.6);
-      const rim = new THREE.DirectionalLight(0x9cc0ff, 0.9);
-      rim.position.set(-3, 2, -3);
-      scene.add(sun, rim, new THREE.AmbientLight(0xbfd8ff, 0.4));
-      glow = floorMesh('stageGlow', [0.45, 0.58, 0.85], 0.45, 2, -2);
-      contact = floorMesh('stageContact', [0.01, 0.02, 0.06], 0.75, 1.2, -1);
-      rug = floorMesh('stageRug', [0.62, 0.42, 0.3], 0.5, 1.5, -3);
-      scene.add(rug, glow, contact);
-      camera = new THREE.PerspectiveCamera(30, 1, 0.1, 20);
+      ({ scene, glow, contact, rug, camera } = buildStageScene());
     } catch (err) {
       if (renderer) { try { renderer.dispose(); } catch { /* ignore */ } }
       renderer = null;
@@ -296,68 +407,13 @@ export function createCatStage({
   // Aim the camera at the current cat's bounds (the approved three-quarter
   // direction, distance fitted), leaving the hero text's strip at the bottom.
   function frameCat() {
-    if (!camera || !el) return;
-    const w = el.clientWidth;
-    const h = el.clientHeight;
-    if (!w || !h) return;
-    const dir = CAM_DIR.clone().sub(CAM_TARGET).normalize();
-    if (!bounds) {
-      // no cat yet (or an empty one): the mockup's fixed framing
-      const back = Math.max(1, 1.1 / camera.aspect);
-      camera.position.copy(CAM_TARGET).addScaledVector(CAM_DIR.clone().sub(CAM_TARGET), back);
-      camera.lookAt(CAM_TARGET);
-    } else {
-      const text = el.querySelector ? el.querySelector('.dr-hero-text') : null;
-      const textH = text && text.offsetHeight ? text.offsetHeight + 14 : 0;
-      const { distance, targetY } = fitFraming(bounds, { aspect: w / h, bottomFrac: textH / h });
-      const target = new THREE.Vector3(0, targetY, 0);
-      camera.position.copy(target).addScaledVector(dir, distance);
-      camera.lookAt(target);
-    }
-    camera.updateProjectionMatrix();
-  }
-
-  // Spin-proof bounds: the box at angle 0, widened to the farthest reach from
-  // the Y axis so every angle of the spin fits.
-  function measure(obj) {
-    const saved = obj.rotation.y;
-    obj.rotation.y = 0;
-    obj.updateMatrixWorld(true);
-    const box = new THREE.Box3().setFromObject(obj);
-    obj.rotation.y = saved;
-    obj.updateMatrixWorld(true);
-    if (box.isEmpty()) return null;
-    const rx = Math.max(Math.abs(box.min.x), Math.abs(box.max.x));
-    const rz = Math.max(Math.abs(box.min.z), Math.abs(box.max.z));
-    return { minY: box.min.y, maxY: box.max.y, radius: Math.hypot(rx, rz) };
-  }
-
-  // A custom look is framed for the biggest size the slider allows (measured
-  // at scale 1, then grown to SIZE.MAX), so the frame does not follow the
-  // size: Small shows smaller and Big bigger. Ready-made cats keep measure().
-  function lookBounds(obj) {
-    const saved = obj.scale.clone();
-    obj.scale.set(1, 1, 1);
-    const b = measure(obj);
-    obj.scale.copy(saved);
-    obj.updateMatrixWorld(true);
-    if (!b) return null;
-    return { minY: b.minY * SIZE.MAX, maxY: b.maxY * SIZE.MAX, radius: b.radius * SIZE.MAX };
+    if (camera && el) aimCamera(camera, el, bounds);
   }
 
   // Floor under the feet, sized from the cat's reach (the same for either pose).
   function placeFloor() {
     if (!glow || !bounds) return;
-    const r = Math.max(bounds.radius, 0.2);
-    // bounds.minY is the lowest reach (a custom look's size scale included); a sitting cat's
-    // lowest point is its haunch or tail, a touch under the paws.
-    const y = bounds.minY + (pose === 'sit' ? 0.06 : 0.0) + 0.004;
-    glow.position.y = y;
-    glow.scale.set(r * 2.1, 1, r * 2.1);
-    const ct = /** @type {NonNullable<typeof contact>} */ (contact); const rg = /** @type {NonNullable<typeof rug>} */ (rug); ct.position.y = y + 0.002;
-    ct.scale.set(r * 1.15, 1, r * 1.15);
-    rg.position.y = y - 0.001;
-    rg.scale.set(r * 1.7, 1, r * 1.7);
+    placeFloorMeshes(bounds, pose, glow, /** @type {NonNullable<typeof contact>} */ (contact), /** @type {NonNullable<typeof rug>} */ (rug));
   }
 
   function draw() {
@@ -465,17 +521,11 @@ export function createCatStage({
     if (look) cat = buildCat(breed, accessories, scarred ? { look, scars } : { look });
     else cat = scarred ? buildCat(breed, accessories, { scars }) : buildCat(breed, accessories);
     if (pose === 'sit') poseCat(cat); // 'stand': the cat as built
-    bounds = look ? lookBounds(cat) : measure(cat);
+    const built = /** @type {THREE.Object3D} */ (cat);
+    bounds = look ? lookBounds(built) : measure(built);
     const acc = accessories || {};
     const sig = JSON.stringify([look || null, scarred ? scars : null]);
-    if (!lastAcc || breed !== lastBreed || sig !== lastSig) {
-      turn = 0;
-    } else {
-      const keys = new Set([...Object.keys(lastAcc), ...Object.keys(acc)]);
-      const changed = [...keys].filter((k) => (/** @type {Record<string, unknown>} */ (lastAcc)[k] ?? null) !== (acc[k] ?? null));
-      if (changed.length === 1 && changed[0] === 'back' && acc.back) turn = BACK_TURN;
-      else if (changed.length) turn = 0; // no change at all keeps the turn
-    }
+    turn = nextTurn(turn, lastAcc, acc, breed !== lastBreed || sig !== lastSig);
     lastBreed = breed;
     lastSig = sig;
     lastAcc = { ...acc };

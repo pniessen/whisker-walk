@@ -69,7 +69,7 @@ import { createStackColliders } from './housestack.js';
 
 const NO_PANES = Object.freeze(/** @type {never[]} */ ([]));
 const NO_FADING = Object.freeze(/** @type {never[]} */ ([]));
-const NONE = Object.freeze(/** @type {{ group: { position: { x: number, z: number } }, tag?: { material: { depthTest: boolean }, renderOrder: number } | null }[]} */ ([]));
+const NONE = Object.freeze(/** @type {{ local?: boolean, group: { position: { x: number, z: number } }, tag?: { material: { depthTest: boolean }, renderOrder: number } | null }[]} */ ([]));
 // A partner's name tag: drawn after everything see-through in the house (panes and faded
 // furniture 0, dust 2, slash 5), over its walls, but before chat bubbles (order 10):
 // fitBubbleOnRender (nametag.js) reads the tag's matrixWorld, so the tag must draw first.
@@ -77,10 +77,10 @@ export const HOUSE_TAG_ORDER = 9;
 export const HOLD_SHY = 0.3; // m: the line stops this short of her middle (her body), toward the camera
 
 // Whether the segment a-b, seen from above, meets the rectangle grown by pad (slab clipping).
-export function segmentNearRect(ax, az, bx, bz, r, pad) {
+export function segmentNearRect(/** @type {number} */ ax, /** @type {number} */ az, /** @type {number} */ bx, /** @type {number} */ bz, /** @type {{ minX: number, maxX: number, minZ: number, maxZ: number }} */ r, /** @type {number} */ pad) {
   let t0 = 0, t1 = 1;
   const dx = bx - ax, dz = bz - az;
-  const clip = (p, q) => {
+  const clip = (/** @type {number} */ p, /** @type {number} */ q) => {
     if (Math.abs(p) < 1e-12) return q >= 0;
     const k = q / p;
     if (p < 0) { if (k > t1) return false; if (k > t0) t0 = k; } else { if (k < t0) return false; if (k < t1) t1 = k; }
@@ -96,7 +96,7 @@ export const FRONT_DOOR_S = 0.4; // s to swing
 export const FRONT_DOOR_ARRIVE_S = 4; // s the door stands open as she comes in (beauty pass 5), then swings shut behind her
 
 // The front door's swing (null pivots: a door that never opens).
-function createFrontDoor(door, reducedMotion, HOUSE_FRONT_DOOR) {
+function createFrontDoor(/** @type {{ left: THREE.Object3D, right: THREE.Object3D } | null} */ door, /** @type {boolean} */ reducedMotion, /** @type {{ x: number, z: number }} */ HOUSE_FRONT_DOOR) {
   let open = false;
   let hold = 0; // s left of her arrival: the door stands open
   let k = 0; // 0 shut .. 1 open
@@ -106,9 +106,9 @@ function createFrontDoor(door, reducedMotion, HOUSE_FRONT_DOOR) {
     door.left.rotation.y = -a; // the west leaf's meeting edge swings south
     door.right.rotation.y = a;
   };
-  const from = (p) => Math.hypot(p.x - HOUSE_FRONT_DOOR.x, p.z - HOUSE_FRONT_DOOR.z);
+  const from = (/** @type {{ x: number, z: number }} */ p) => Math.hypot(p.x - HOUSE_FRONT_DOOR.x, p.z - HOUSE_FRONT_DOOR.z);
   // the nearest cat: hers, or a partner's
-  const near = (p, partners = NONE) => {
+  const near = (/** @type {{ x: number, z: number }} */ p, partners = NONE) => {
     if (!door) return;
     let d = from(p);
     for (let i = 0; i < partners.length; i++) d = Math.min(d, from(partners[i].group.position));
@@ -118,8 +118,8 @@ function createFrontDoor(door, reducedMotion, HOUSE_FRONT_DOOR) {
   return {
     get open() { return open; },
     // `arriving`: she has just come in at the door (the walk's start): it stands open a few seconds, then shuts behind her
-    settle(p, arriving = false) { near(p); if (arriving && door) { open = true; hold = FRONT_DOOR_ARRIVE_S; } k = open ? 1 : 0; turn(); },
-    update(dt, p, partners) {
+    settle(/** @type {{ x: number, z: number }} */ p, arriving = false) { near(p); if (arriving && door) { open = true; hold = FRONT_DOOR_ARRIVE_S; } k = open ? 1 : 0; turn(); },
+    update(/** @type {number} */ dt, /** @type {{ x: number, z: number }} */ p, /** @type {typeof NONE} */ partners) {
       if (hold > 0) { hold -= dt; if (hold <= 0) open = false; } // the arrival's hold is over: shut behind her (unless she is at it)
       near(p, partners);
       const step = reducedMotion ? 1 : dt / FRONT_DOOR_S;
@@ -133,11 +133,12 @@ const TELEPORT = 25; // m/s: no ball rolls this fast
 // which of the two secret doors stand open (the library's bookcase, the kids' wardrobe), as toyStop reads them
 const DOORS = [false, true].map((a) => [false, true].map((b) => Object.freeze({ secretOpen: a, wardrobeOpen: b })));
 
-export function createHouseLife(scene, house, {
+export function createHouseLife(/** @type {THREE.Object3D} */ sceneArg, /** @type {object} */ houseArg, {
   reducedMotion = false, log = null, audio = null, toy = null, colliders = [], now, dusk = false, tier = null, rain = null, sun = null, fill = null, mood: moodForce = null, holidayDecor = 'auto', jobActive = false, jobFlags = null,
 } = /** @type {any} */ ({})) {
+  const scene = /** @type {THREE.Scene} */ (sceneArg); const house = /** @type {import('../types/houselife.js').LifeHouse} */ (houseArg);
   const { sections, sectionMeshes, panes } = house;
-  const P = house.plan ?? OLD_HOUSE_PLAN; // the plan this house was built from (house.js)
+  const P = house.plan ?? /** @type {NonNullable<typeof house.plan>} */ (OLD_HOUSE_PLAN); // the plan this house was built from (house.js)
   const lid = house.lid ? createCellarLid(house.lid, sections) : null;
   const lidMeshes = lid ? house.lidMeshes ?? [] : [];
   const sink = createWallSink(sections, { reducedMotion, covers: lid ? lid.covers : null });
@@ -146,16 +147,16 @@ export function createHouseLife(scene, house, {
   // step 2 (ruling D3): the levels are drawn for the floor under her, not her paws, so on
   // the wardrobe (4.45 m, nearer the attic's 4.2 than the bedroom's 2.4) she is still upstairs
   const floor = house.floor;
-  const floorY = (p) => floor.y(p.x, p.z);
-  const ids = sections.map((s) => s.id);
-  const meshes = ids.map((id) => sectionMeshes.get(id) ?? null);
-  const paneLists = ids.map((id) => panes.get(id) ?? NO_PANES);
-  const bases = sections.map((s) => s.base);
-  const paneRest = paneLists.map((list) => list.map((p) => p.position.y)); // each pane's standing height
-  const paneZone = paneLists.map((list) => list.map((p) => p.userData.paneZone ?? null)); // a wing pane is shown with its zone
+  const floorY = (/** @type {{ x: number, z: number }} */ p) => floor.y(p.x, p.z);
+  const ids = sections.map((/** @type {{ id: string, base: number }} */ s) => s.id);
+  const meshes = ids.map((/** @type {string} */ id) => sectionMeshes.get(id) ?? null);
+  const paneLists = ids.map((/** @type {string} */ id) => panes.get(id) ?? NO_PANES);
+  const bases = sections.map((/** @type {{ base: number }} */ s) => s.base);
+  const paneRest = paneLists.map((/** @type {readonly THREE.Object3D[]} */ list) => list.map((/** @type {THREE.Object3D} */ p) => p.position.y)); // each pane's standing height
+  const paneZone = paneLists.map((/** @type {readonly THREE.Object3D[]} */ list) => list.map((/** @type {THREE.Object3D} */ p) => p.userData.paneZone ?? null)); // a wing pane is shown with its zone
   const view = {};
   const view2 = {}, pos2 = { x: 0, y: 0, z: 0 }; // couch play's second cat: its own view of the same camera, and its floor
-  const second = (partners) => { for (let i = 0; i < partners.length; i++) if (partners[i].local && partners[i].group) return partners[i].group.position; return null; };
+  const second = (/** @type {typeof NONE} */ partners) => { for (let i = 0; i < partners.length; i++) if (partners[i].local && partners[i].group) return partners[i].group.position; return null; };
   let settled = false;
   const finds = createHouseFinds({
     finds: house.finds ?? [], secret: house.secret, colliders, parts: house.parts, log, audio, reducedMotion, now,
@@ -165,7 +166,7 @@ export function createHouseLife(scene, house, {
   const lightUnder = house.wonder?.lightUnder ?? null;
   const sunMat = house.sun?.material ?? null;
   const sunColour = dusk ? ST.wing.sunDusk : ST.wing.sunDay;
-  const paintSun = (t) => {
+  const paintSun = (/** @type {number} */ t) => {
     if (!sunMat) return;
     const k = wingFinds.pulse(t);
     sunMat.color.setRGB(sunColour[0] * k, sunColour[1] * k, sunColour[2] * k);
@@ -201,15 +202,15 @@ export function createHouseLife(scene, house, {
   const cosy = { fire: 1, tick: 1 }; // beauty pass 11: the fire's and the clock's answers to her, read by the sound below and set by housefest.js
   const WOOD = new Set(['hall', 'library', 'parlour', 'bedroom', 'attic', 'livingroom', 'kids']);
   const sound = ST.story.createHouseSound(audio, {
-    wood: P === OLD_HOUSE_PLAN ? P.rooms.filter((r) => WOOD.has(r.id)) : null,
+    wood: P === OLD_HOUSE_PLAN ? P.rooms.filter((/** @type {{ id: string }} */ r) => WOOD.has(r.id)) : null,
     rain: rainy && P === OLD_HOUSE_PLAN,
     part: P === OLD_HOUSE_PLAN && !dusk ? part : null,
     rhythm: P === OLD_HOUSE_PLAN && !dusk ? rhy : null,
     gust: ST.story.gustAt,
     mood: mood?.out ?? null,
-    clock: (P === OLD_HOUSE_PLAN ? HOUSE_FINDS : house.finds ?? []).find((f) => f.id === 'clock') ?? null,
+    clock: (P === OLD_HOUSE_PLAN ? HOUSE_FINDS : house.finds ?? []).find((/** @type {{ id: string }} */ f) => f.id === 'clock') ?? null,
     stairs: P.stairs,
-    attic: P.rooms.find((r) => r.id === 'attic') ?? null,
+    attic: P.rooms.find((/** @type {{ id: string }} */ r) => r.id === 'attic') ?? null,
     fire: P === OLD_HOUSE_PLAN ? { x: ST.story.FIRE.x, z: ST.story.FIRE.z } : null,
     cosy,
   });
@@ -234,13 +235,14 @@ export function createHouseLife(scene, house, {
   const wonder = festive && voice ? ST.story.createHouseWonder({ voice, audio, reducedMotion, low, lite: !!tier && tier.name === 'lite', part, dayKey: day0.getFullYear() * 400 + day0.getMonth() * 31 + day0.getDate(), now: clockNow }) : null;
   // beauty pass 13 (housenooks.js, the story stage): the fish tank, the bath's bubbles, the library's bookworm, the hall's paper plane and the cellar's shy friend; same gate as the wonder room
   const nooks = festive && voice ? ST.story.createHouseNooks({ voice, audio, reducedMotion, low, lite: !!tier && tier.name === 'lite', now: clockNow, dayKey: day0.getFullYear() * 400 + day0.getMonth() * 31 + day0.getDate() }) : null;
-  const surprises = glowLive ? ST.story.createSurprises({ scene, audio, reducedMotion, low, dayKey: day0.getFullYear() * 400 + day0.getMonth() * 31 + day0.getDate(), floorY: (x, z) => floor.y(x, z) }) : null;
-  const glowOpts = { still: reducedMotion, dusk: !!dusk, low, part: dusk ? null : part, rain: rainK, burst: 0, energy: 0, season: ST.story.seasonOf(day0), box: 0, cuckoo: 0, fireK: rhy.fire, warm: 1, mood: mood?.update(0, 0) };
+  const surprises = glowLive ? ST.story.createSurprises({ scene, audio, reducedMotion, low, dayKey: day0.getFullYear() * 400 + day0.getMonth() * 31 + day0.getDate(), floorY: (/** @type {number} */ x, /** @type {number} */ z) => floor.y(x, z) }) : null;
+  const glowBase = { still: reducedMotion, dusk: !!dusk, low, part: dusk ? null : part, rain: rainK, burst: 0, energy: 0, season: ST.story.seasonOf(day0), box: 0, cuckoo: 0, fireK: rhy.fire, warm: 1, mood: mood?.update(0, 0) };
+  const glowOpts = /** @type {typeof glowBase & { vista?: unknown, puzzle?: unknown, gust?: unknown, night?: unknown, star?: unknown, fest?: unknown }} */ (glowBase);
   // beauty pass 5 (housealive.js): the creatures (none on a dusk walk), and the hall wall's standing for the robin's sill
-  const hallS = ids.filter((id) => id.startsWith('hall-s-'));
+  const hallS = ids.filter((/** @type {string} */ id) => id.startsWith('hall-s-'));
   // PLACE JOBS (src/jobs/places/house.js): the job drives the world's old dog (jobFlags.dog: his head and eye) and lets go when it ends; restoreErrand() lets go if it did not start or ended early. The house has no errand.
   if (jobFlags) jobFlags.dog.on = false;
-  const creatures = glowLive && !dusk ? ST.story.createHouseCreatures({ jobFlags, scene, audio, reducedMotion, low, dayKey: day0.getFullYear() * 400 + day0.getMonth() * 31 + day0.getDate(), lamps: P.lamps ?? NONE, rhythm: rhy, rain: rainy, mood: mood?.out, wallUp: () => hallS.reduce((m, id) => Math.min(m, sink.fraction(id)), 1) }) : null;
+  const creatures = glowLive && !dusk ? ST.story.createHouseCreatures({ jobFlags, scene, audio, reducedMotion, low, dayKey: day0.getFullYear() * 400 + day0.getMonth() * 31 + day0.getDate(), lamps: P.lamps ?? NONE, rhythm: rhy, rain: rainy, mood: mood?.out, wallUp: () => hallS.reduce((/** @type {number} */ m, /** @type {string} */ id) => Math.min(m, sink.fraction(id)), 1) }) : null;
   let arriveT = -1; // s since she came in at the front door (the lamp warms, the door creaks, the clock chimes), -1 when she did not
   let ex = 0, ez = 0, eSeen = false, energy = 0; // her walking, as a smoothed 0..1 (the paws' dust and the curtains' swell)
   const guards = createLedgeGuards(colliders, floor);
@@ -248,7 +250,7 @@ export function createHouseLife(scene, house, {
   const stack = P.stack ? createStackColliders(colliders) : null;
   const frontDoor = createFrontDoor(house.parts?.frontDoor ?? null, reducedMotion, P.frontDoor);
   let sized = false;
-  function guard(catPos) {
+  function guard(/** @type {{ x: number, y: number, z: number }} */ catPos) {
     if (!sized) { sized = true; guards.scale(catScale(scene, catPos)); }
     guards.update(catPos);
   }
@@ -256,7 +258,7 @@ export function createHouseLife(scene, house, {
   // the partners' name tags, over the walls; what each had first, for dispose
   const tagRest = new Map();
   let tagList = NONE;
-  function tags(list) {
+  function tags(/** @type {typeof NONE} */ list) {
     if (list !== tagList) {
       tagList = list;
       for (const e of list) if (e.tag && !tagRest.has(e.tag)) tagRest.set(e.tag, [e.tag.material.depthTest, e.tag.renderOrder]);
@@ -270,7 +272,7 @@ export function createHouseLife(scene, house, {
 
   // Each fading piece held solid unless it stands in the camera's line to her (see the top).
   const look = { x: 0, y: 0, z: 0 };
-  function holdFades(catPos, cam) {
+  function holdFades(/** @type {{ x: number, y: number, z: number }} */ catPos, /** @type {{ x: number, y: number, z: number }} */ cam) {
     look.x = catPos.x;
     look.y = catPos.y + CAT_LOOK_Y;
     look.z = catPos.z;
@@ -285,11 +287,11 @@ export function createHouseLife(scene, house, {
   }
 
   // The yarn ball, after toy.update (main.js): stopped at a wall it rolled into since last frame.
-  function keepBall(dt) {
+  function keepBall(/** @type {number} */ dt) {
     if (!toy?.active || toy.held) { ballSeen = false; return; }
     const p = toy.mesh.position;
     if (ballSeen && Math.hypot(p.x - ballX, p.z - ballZ) <= TELEPORT * Math.max(dt, 1 / 60)) {
-      const stop = toyStop(ballX, ballZ, p.x, p.z, DOORS[finds.open ? 1 : 0][wingFinds.open ? 1 : 0]);
+      const stop = /** @type {{ x: number, y?: number, z: number } | null} */ (toyStop(ballX, ballZ, p.x, p.z, DOORS[finds.open ? 1 : 0][wingFinds.open ? 1 : 0]));
       // set down on the floor under the stop (toy.setPosition lifts it onto any ledge): the
       // cellar and its stair are below the lawn, so a height of 0 had it fall from up there
       if (stop) { stop.y = floorY(stop); toy.setPosition(stop); }
@@ -299,7 +301,7 @@ export function createHouseLife(scene, house, {
     ballZ = p.z;
   }
 
-  const at2 = (p) => { pos2.x = p.x; pos2.y = floorY(p); pos2.z = p.z; return pos2; };
+  const at2 = (/** @type {{ x: number, z: number }} */ p) => { pos2.x = p.x; pos2.y = floorY(p); pos2.z = p.z; return pos2; };
   // The meshes and the panes, as the sink stands now.
   function write() {
     for (let i = 0; i < ids.length; i++) {
@@ -321,14 +323,14 @@ export function createHouseLife(scene, house, {
     for (let i = 0; i < lidMeshes.length; i++) lidMeshes[i].visible = /** @type {NonNullable<typeof lid>} */ (lid).shown;
   }
 
-  function settle(catPos, camera, two = null) {
+  function settle(/** @type {{ x: number, y: number, z: number }} */ catPos, /** @type {{ position: THREE.Vector3 }} */ camera, two = /** @type {{ x: number, y?: number, z: number } | null} */ (null)) {
     settled = true;
     makeView(catPos, camera.position, CAT_LOOK_Y, view);
     const v2 = two ? makeView(two, camera.position, CAT_LOOK_Y, view2) : null;
     lid?.look(view, v2);
     sink.settle(view, v2);
     lid?.settle(sink);
-    drawing.settle(floorY(catPos), catPos.x, catPos.z, camera.position.x, camera.position.z, two && at2(two));
+    drawing.settle(floorY(catPos), catPos.x, catPos.z, camera.position.x, camera.position.z, /** @type {null | undefined} */ (/** @type {unknown} */ (two && at2(two))));
     dress?.settle?.(view, drawing, sink);
     write();
     air.update(0, 0, drawing.full);
@@ -355,11 +357,11 @@ export function createHouseLife(scene, house, {
     settle,
     get frontDoorOpen() { return frontDoor.open; },
     /** a surprise on demand (the picture page and tests): 'box', 'cuckoo' or 'ghost', `age` seconds in. */
-    surprise(which, age = 0) { return surprises ? surprises.start(which, age) : false; },
+    surprise(/** @type {string} */ which, age = 0) { return surprises ? surprises.start(which, age) : false; },
     get surprising() { return surprises ? surprises.active : null; },
     /** her pace now as a share of her walk: the crinkly tunnel slows her (avatar.js reads it). */
     get pace() { return wingFinds.pace; },
-    update(dt, t, catPos, camera, session) {
+    update(/** @type {number} */ dt, /** @type {number} */ t, /** @type {{ x: number, y: number, z: number }} */ catPos, /** @type {{ position: THREE.Vector3 }} */ camera, /** @type {{ remotes?: { list?: typeof NONE } } | null | undefined} */ session) {
       const partners = session?.remotes?.list ?? NONE;
       tags(partners);
       const two = second(partners);
@@ -369,7 +371,7 @@ export function createHouseLife(scene, house, {
       lid?.look(view, v2);
       sink.update(dt, view, v2);
       lid?.update(dt, sink);
-      drawing.update(floorY(catPos), catPos.x, catPos.z, camera.position.x, camera.position.z, two && at2(two));
+      drawing.update(floorY(catPos), catPos.x, catPos.z, camera.position.x, camera.position.z, /** @type {null | undefined} */ (/** @type {unknown} */ (two && at2(two))));
       dress?.update?.(dt, view, drawing, sink);
       write();
       const stepM = eSeen ? Math.hypot(catPos.x - ex, catPos.z - ez) : 0;
@@ -394,7 +396,7 @@ export function createHouseLife(scene, house, {
       nooks?.update(dt, catPos);
       beds?.update(dt, catPos);
       glow?.update(t, catPos, glowOpts);
-      finds.update(dt, t, catPos, camera.position, partners); // after the camera's move: the bookcase's fade hold
+      finds.update(dt, t, catPos, /** @type {null | undefined} */ (/** @type {unknown} */ (camera.position)), /** @type {never[]} */ (/** @type {unknown} */ (partners))); // after the camera's move: the bookcase's fade hold
       wingFinds.update(dt, t, catPos, partners, camera.position);
       if (lightUnder) lightUnder.visible = dusk && !wingFinds.open && /** @type {Set<string>} */ (drawing.full).has('kids') && Math.hypot(catPos.x - SECRET_WARDROBE.x, catPos.z - SECRET_WARDROBE.z) < 12; // the faint light under the shut wardrobe's doors
       air.setCalm?.(wingFinds.calm);
@@ -439,12 +441,12 @@ export function createHouseLife(scene, house, {
         m.scale.y = 1;
         m.visible = true;
       }
-      paneLists.forEach((list, i) => list.forEach((p, k) => {
+      paneLists.forEach((/** @type {readonly THREE.Object3D[]} */ list, /** @type {number} */ i) => list.forEach((/** @type {THREE.Object3D} */ p, /** @type {number} */ k) => {
         p.visible = true;
         p.scale.y = 1;
         p.position.y = paneRest[i][k];
       }));
-      scene.traverse((o) => {
+      scene.traverse((/** @type {THREE.Object3D} */ o) => {
         if (o.userData.houseDetail || o.userData.houseSimple) o.visible = true;
       });
     },

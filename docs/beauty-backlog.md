@@ -89,11 +89,11 @@ Top entries by score; ties broken by lower budget risk. Each entry's full brief 
 | 34 | MOR-2 | 1.5 | H/M | Moor cloud shadows sliding over the ground |
 | 35 | G-1 | 1.5 | H/M | Shared water sparkle shader (all water areas; touches shared files) |
 | 36 | GRG-2 | 2.0 | M/S | Gorge hanging ferns and vines in crevices |
-| 37 | MOR-3 | 2.0 | M/S | Moor standing stones and cairns |
+| 37 | ~~MOR-3~~ | done | M/S | Done 2026-12-09: Moor waymark cairns and a ring of low standing stones (`moorbeauty.js`, under the 0.35 m low-prop ceiling); MOR-1 (heather, parked by the owner) and MOR-2 (a shader, H/M) not done |
 | 38 | ~~MKT-4~~ | done | M/S | ~~Market pigeons and crumbs~~ Done already: section 8 |
 | 39 | ~~REF-3~~ | 2.0 | M/S | ~~Reef wreck dressing, in the wreck stage chunk~~ Done: section 8 |
 | 40 | REF-4 | 2.0 | M/S | Reef lab dressing, in the lab stage chunk |
-| 41 | MON-1 | 2.0 | M/S | Moon hill-wing dressing, in the hill stage chunk |
+| 41 | ~~MON-1~~ | 2.0 | M/S | Moon hill-wing dressing, in the hill stage chunk (done 2026-12-09) |
 | 42 | MON-2 | 2.0 | M/S | Moon rover-wing track marks and wear, in the rover stage chunk |
 | 43 | CRY-1 | 2.0 | M/S | Crystal glint twinkle shader (no mesh) |
 | 44 | ~~DEN-2~~ | done | M/S | ~~Den hanging herbs and wall marks~~ Done: `dendetail.js` (02c70ad4) |
@@ -152,7 +152,7 @@ Sparseness columns are estimates: triangles and meshes per 1000 m2 from the tabl
 - (d)
   - **NBH-1** (H/S, 3.0): front-garden flower clumps and lawn colour patches. Brief: per house, 2-4 clumps of 3-5 small flowers (instanced, one `noCast` InstancedMesh, +1 mesh) in 4 hues chosen by house hash; lawn patches as vertex colour on the existing ground (0 meshes). Own seed stream; sway via `wind.js` frozen under reduced motion; LOW halves clump counts. Budget: +1 mesh, about +1,500 triangles (est.), chunk +1 kB (est.). Re-pin: `test/budget.test.js` neighborhood row if >450 meshes or >70k; any ground golden fixture.
   - ~~**NBH-2**~~ (done 2026-12-05, `neighborhoodglow.js`) (H/S, 3.0): dusk window glows and porch-lamp pools. Brief: one shared emissive window material that brightens with dusk (via `dusk.js` weights), plus one merged noCast quad set for lamp pools on ground (additive, 0 casters). Dusk only; frozen under reduced motion (steady glow, no flicker); LOW skips pools. Budget: +1 mesh. Re-pin: neighborhood row.
-  - **NBH-3** (M/S, 2.0): pavement wear, leaf litter, puddle sheen. Brief: decal-style vertex-colour wear on existing pavement strips; one merged leaf-litter noCast mesh at 60 scraps; puddle sheen only after rain via `weather.js`. Budget: +1 mesh.
+  - ~~**NBH-3**~~ (done 2026-12-09, `neighborhoodwet.js`; leaf litter was already there) (M/S, 2.0): pavement wear, leaf litter, puddle sheen. Brief: decal-style vertex-colour wear on existing pavement strips; one merged leaf-litter noCast mesh at 60 scraps; puddle sheen only after rain via `weather.js`. Budget: +1 mesh.
   - **NBH-4** (M/M, 1.0): seasonal dressing: bunting strings and window pumpkins/wreaths switched by a date helper (one flag, default off outside the window; text-free). Brief: merged mesh per dressing; date logic in one pure function tested with fixed dates. Budget: +2 meshes; both word sets not needed (no text).
 
 ### Park
@@ -162,7 +162,7 @@ Sparseness columns are estimates: triangles and meshes per 1000 m2 from the tabl
 - (d)
   - ~~**PRK-1** (H/S, 3.0): flower beds and meadow clumps.~~ Done 2026-11-27 in the Park beauty round (`parkbeauty.js`, commit 7a16e9e7): beds round the fountain and wildflower clumps in the north meadow.
   - **PRK-2** (M/S, 2.0): dappled light pools under trees. Brief: merged noCast soft quads under the 10 biggest canopies (leaf-light blobs as Greenhouse round 4 did); static; LOW drops. +1 mesh.
-  - **PRK-3** (M/S, 2.0): pond/fountain sparkle: a small additive glint mesh with a time-scrolled alpha, frozen under reduced motion. +1 mesh.
+  - ~~**PRK-3**~~ (done 2026-12-09, `parkglint.js`) (M/S, 2.0): pond/fountain sparkle: a small additive glint mesh with a time-scrolled alpha, frozen under reduced motion. +1 mesh. Built as 50 two-triangle diamonds (+100 triangles); the Park is now 17 triangles under its 40k row with the most holiday decor on, so the next Park pass must re-pin that row.
   - **PRK-4** (M/S, 2.0): picnic blanket, kite and dropped-hat story props on the lawn (one merged mesh). +1 mesh.
 
 ### Docks
@@ -172,8 +172,8 @@ Sparseness columns are estimates: triangles and meshes per 1000 m2 from the tabl
 - (d)
   - **DCK-1** (M/S, 2.0): water glints and lamp reflections (additive glint strip, scrolled; frozen under reduced motion). +1 mesh.
   - **DCK-2** (M/S, 2.0): lantern light pools on planks at dusk (merged noCast quads, dusk-weighted). +1 mesh.
-  - **DCK-3** (L/S, 1.0): harbour life: cat-height rope coils, a fish-crate drip and drifting gull feather (Points, 12 max). +0 meshes.
-  - **DCK-4** (M/S, 2.0): crate stencils and shipping signboards (texture atlas cells, both word sets for any words).
+  - ~~**DCK-3** (L/S, 1.0): harbour life: cat-height rope coils, a fish-crate drip and drifting gull feather.~~ Done: `docksharbour.js` (section 8).
+  - ~~**DCK-4** (M/S, 2.0): crate stencils and shipping signboards.~~ Done: `docksharbour.js`, pictures only (section 8).
 
 ### Seaside
 - (a) Done: `2026-11-04-polish-beach.md`, `-polish-water.md`, `-polish-waterlife.md`, `src/world/seasidedecor.js`, `seasidewet.js`, `seasidelife.js`, `seasidegulls.js`.
@@ -283,7 +283,7 @@ Sparseness columns are estimates: triangles and meshes per 1000 m2 from the tabl
 - (b) Stage A 64.7/65 BLOCKED (`baa05126` brought it from 64.98 to 64.75); hill 22.0, launch 14.2, rover 16.5, station 0.4, late 3.4. 25/28 meshes, 36.8k/41.2k triangles.
 - (c) 3.4k triangles and 2.3 meshes per 1000 m2 (est.); palette 152; fog yes (`moonsky.js`); life `moonlife.js`, `moonrobots*`; music `moon`.
 - (d)
-  - **MON-1** (M/S, 2.0): hill-wing dressing in `moonstagehill.js` (cairns, flag shadows, dust).
+  - ~~**MON-1**~~ (done 2026-12-09, `moonstagehill.js` rows + `moondecorparts.js` kinds `cairn` and `shade` + `moonrobots.js` dust; pictures `verify-moon-beauty5.html`): three cairns (one with a flag-stick), shadow patches under the flag, solar panels and dish (flat, noCast, in the existing floor bucket), six dust puffs by the lamps riding the moths' Points (high rung only, frozen under reduced motion). 0 new meshes; +about 215 triangles paid back by dropping the hidden bottom caps of ground-standing poles (the Moon sits inside its holiday ceiling of 41,400). Hill stage 36.3 of 65 kB, start-up unchanged (615.8 kB, under the recorded figure).
   - **MON-2** (M/S, 2.0): rover-wing track marks and wear in `moonstagerover.js`.
   - **MON-3** (M/S, BLOCKED): regolith colour variety in stage A.
   - **MON-4** (M/S, 2.0): launch-pad scorch and heat haze in `moonstagelaunch.js`.
@@ -299,9 +299,9 @@ Sparseness columns are estimates: triangles and meshes per 1000 m2 from the tabl
   - **WDS-4** (M/S, 2.0): dusk fireflies (Points, 16 max; LOW 8).
   - ~~**RIV-1** (H/S, 3.0): sparkle and foam at the stepping stones.~~ Done 2026-11-27 without a shader change: `riverbeauty.js` folds foam collars, wakes and ripple slivers (stones, river, lake, pond, pools; about 600 triangles) into the dressing mesh, paid for by dropping the stones' hidden bottoms (-224). Worst spot 69,598 -> 69,936 of 70,000.
   - ~~**RIV-2** (M/S, 2.0): bank reed and lily clumps (existing `riverdress.js` bucket).~~ Done 2026-12-05 (section 8).
-  - **RIV-3** (M/S, 2.0, skipped: same): stepping-stone moss and wet darkening (vertex colour).
+  - ~~**RIV-3** (M/S, 2.0): stepping-stone moss and wet darkening (vertex colour).~~ Done 2026-12-09: `weatherStones` in `riverbeauty.js` re-tints the stones' colour attribute only (wet band toward the river's dark tone, 2-3 upstream moss blotches a stone, a pale dry crown); 0 triangles, 0 meshes, rows in `river.contract.test.js`.
   - **MOR-1** (H/S, 3.0): heather drifts and gorse patches (vertex colour only; Moor uses only 88 meshes).
-  - **MOR-2** (H/M, 1.5): cloud shadows sliding across the ground (a shader scroll; frozen under reduced motion).
+  - ~~**MOR-2** (H/M, 1.5): cloud shadows sliding across the ground.~~ Done 2026-12-09 (section 8).
   - **MOR-3** (M/S, 2.0): standing stones and cairns (instanced, in `moordress.js`).
   - ~~**PIN-1** (H/S, 3.0): needle-litter ground and sun shafts.~~ Done 2026-11-27 (section 8).
   - ~~**PIN-2** (M/S, 2.0): frost-tint patches.~~ Done 2026-11-27.
@@ -355,3 +355,5 @@ Past rounds before this file are listed under each area in section 5.
 | 2026-12-05 | ~~REF-3~~ (GRN-2 found already done) | see git log | reef wreck stage 11.4 -> 12.4 (ceiling 65); start-up 691.8 unchanged | Hanging weed on the galleon's bare walls and the mast's yard, and four ship's lanterns with bright warm panes (`reefwreckdress.js`), all in the existing paint bucket: 0 new draws or lights; weed is three-triangle ribbons, paid for by leaving out never-seen hull faces (buried feet, plank joints), so the whole Reef is 71,216 -> 71,195 triangles under the older reef pass pins; no limit raised; still (no animation); low tier one strand per clump instead of three; own hash salt 0x3e1; no text; barnacles and glowing portholes already existed (reef beauty pass 1). Noticeable: the cabin, the boarding gap and the mast read clearly at 390x844; the panes look lit but cast no light. Picture page tools/verify/verify-reef-wreckdress.html. GRN-2: beds on both paths, catnip beds, kitchen bed, hedge borders and pots already have mixed bloom colours (`1318f63f`, `5af3ac08`) |
 | 2026-12-05 | ~~RIV-2~~ | see git log | river area 37.0 (gzip, ceiling 110); start-up 693.9 of 720 | Six bank clumps (`riverclumps.js`): short reeds in the margin, broad pads and open lilies further out, beside the stepping stones (four), the log bridge and the river's bend; all in the existing `dressing` mesh (0 new meshes, draws or casters), tagged for distance streaming, paid for by never-seen triangles (osier undersides, moss under faces, 20-triangle flower hearts to 4, old pads 10 to 8 segments): River 64,154 -> 64,126 triangles, pins re-pinned downward, no limit raised; lilies lie past the Long Dry's mud; still, no random draws (hash01 salts 1500-1599), no collider, no text; low tier draws three of the six; picture page tools/verify/verify-river-clumps.html. Moderate: the lilies are noticed from the bank, the new reeds blend into the cattails |
 | 2026-12-05 | ~~SEA-3~~ (MKT-4 found already done) | see git log | seaside chunk unchanged to 0.1 kB; start-up unchanged | One value: `warm` on the Seaside's `skyDusk`, using the sky band `sky.js` already offers; dusk walks only; 0 meshes, 0 triangles, no limit raised; static, same on every tier; no random draws, no text. Noticeable only where open sky shows (toward the pier from the north-middle beach, or camera tilted up): at the default pitch facing straight out to sea the far hills hide most of it. `tools/verify/verify-places.html?area=seaside&size=390x844&dusk&bare&cam=14,2.9,24,18,0.6,20` (`&nowarm` is before). MKT-4: pigeons and crumbs already in `market.js` (patch and crumbs), `marketrhythm.js`, `marketcreatures.js`, `marketstreet.js` |
+| 2026-12-09 | ~~DCK-3~~, ~~DCK-4~~ | see git log | docks chunk, see PR; start-up +0 | Five rope coils, six painted shipping boards (fish shed and containers), picture stencils on the eight stall counters and three climbing crates, two dripping fish crates and three drifting gull feathers (`docksharbour.js`), all folded into the docksDressing mesh (0 new meshes, draws, casters or textures; drips and feathers move in the gull vertex shader, still under reduced motion; LOW draws fewer); no words, no colliders, own mulberry32 stream; dressing 30,199 -> 32,432 triangles of 32,756, place 77,351 -> 79,584 of 90,000, no limit raised; picture page tools/verify/verify-docks-harbour.html. Very noticeable at 390x844: boards, stencils and coils; the drip and the feathers are small |
+| 2026-12-09 | ~~MOR-2~~ | see git log | moor area chunk +~1 kB (ceiling 110); start-up unchanged | Cloud shadows: a fragment-shader patch on the Moor ground material (`moorshade.js`), drifting along the clouds' wind at 1.7 m/s (about a minute across the ground), clocked by the lake. 0 meshes, 0 draws, 0 triangles; absent on the low tier; still and fainter under reduced motion. |

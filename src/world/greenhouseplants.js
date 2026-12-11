@@ -28,17 +28,17 @@ const _hi = new THREE.Color();
 
 // ---------------------------------------------------------------------------------------------
 // Small tools. Every geometry is indexed with position, normal and colour only (so they all merge).
-function finish(g) {
+function finish(/** @type {THREE.BufferGeometry} */ g) {
   g.deleteAttribute('uv');
   if (!g.attributes.normal) g.computeVertexNormals();
   return g;
 }
 // Beauty round 2: light a tinted geometry from below (a darker foot, a brighter crown) and, for a ribbed body, darken every other
 // vertical column a little. Multiplies the vertex colours already there; the geometry stays one mesh's worth.
-export function shade(g, /** @type {{ foot?: number, crown?: number, ribs?: number, ribDepth?: number }} */ { foot = 0.78, crown = 1.1, ribs = 0, ribDepth = 0.12 } = {}) {
+export function shade(/** @type {THREE.BufferGeometry} */ g, /** @type {{ foot?: number, crown?: number, ribs?: number, ribDepth?: number }} */ { foot = 0.78, crown = 1.1, ribs = 0, ribDepth = 0.12 } = {}) {
   const pos = g.attributes.position, col = g.attributes.color;
   g.computeBoundingBox();
-  const { min, max } = g.boundingBox;
+  const { min, max } = /** @type {THREE.Box3} */ (g.boundingBox);
   const hgt = Math.max(1e-6, max.y - min.y);
   for (let i = 0; i < pos.count; i++) {
     const u = (pos.getY(i) - min.y) / hgt;
@@ -49,16 +49,16 @@ export function shade(g, /** @type {{ foot?: number, crown?: number, ribs?: numb
   return g;
 }
 // Beauty pass (greenhouse 1): drop the underside cap of a cylinder (nobody sees it), saving its triangles for detail that shows.
-export function noBottom(g) {
-  const gr = g.groups.find((x) => x.materialIndex === 2);
+export function noBottom(/** @type {THREE.BufferGeometry} */ g) {
+  const gr = g.groups.find((/** @type {{ materialIndex?: number }} */ x) => x.materialIndex === 2);
   if (!gr) return g;
-  const idx = Array.from(g.index.array);
+  const idx = Array.from(/** @type {THREE.BufferAttribute} */ (g.index).array);
   idx.splice(gr.start, gr.count);
   g.setIndex(idx);
   g.clearGroups();
   return g;
 }
-export function tint(g, hex) {
+export function tint(/** @type {THREE.BufferGeometry} */ g, /** @type {number} */ hex) {
   _c.set(hex);
   const n = g.attributes.position.count;
   const a = new Float32Array(n * 3);
@@ -66,7 +66,7 @@ export function tint(g, hex) {
   g.setAttribute('color', new THREE.BufferAttribute(a, 3));
   return finish(g);
 }
-function geo(pos, col, idx) {
+function geo(/** @type {number[]} */ pos, /** @type {number[]} */ col, /** @type {number[]} */ idx) {
   const g = new THREE.BufferGeometry();
   g.setAttribute('position', new THREE.Float32BufferAttribute(pos, 3));
   g.setAttribute('color', new THREE.Float32BufferAttribute(col, 3));
@@ -79,9 +79,9 @@ function geo(pos, col, idx) {
 // bending down by `droop` over its length. `fold` lifts the two edges (a V along the midrib); `jag` pulls every other
 // node's edges in (a feathered edge); `width` is the widest point. Colour runs from `base` to `tip`, the midrib darker.
 export function frondGeometry({ len = 1, width = 0.3, segs = 5, rise = 1.0, droop = 1.6, fold = 0.25, jag = 0, base = 0x3b7a3a, tip = 0x6fb05a, taper = 1.6, belly = 0.35 }) {
-  const pos = [];
-  const col = [];
-  const idx = [];
+  const pos = /** @type {number[]} */ ([]);
+  const col = /** @type {number[]} */ ([]);
+  const idx = /** @type {number[]} */ ([]);
   _lo.set(base); _hi.set(tip);
   let x = 0, y = 0;
   const step = len / segs;
@@ -112,11 +112,11 @@ export function frondGeometry({ len = 1, width = 0.3, segs = 5, rise = 1.0, droo
 // then tilted by its own matrix. `notches` indents the edge (a monstera's cut leaf).
 export function heartGeometry({ len = 1, width = 0.9, notches = 3, base = 0x2f6f35, tip = 0x4f9a4a }) {
   const pos = [0, 0, 0];
-  const col = [];
+  const col = /** @type {number[]} */ ([]);
   _lo.set(base); _hi.set(tip);
   col.push(_lo.r, _lo.g, _lo.b);
   const ring = 18;
-  const idx = [];
+  const idx = /** @type {number[]} */ ([]);
   for (let i = 0; i <= ring; i++) {
     const a = (i / ring) * Math.PI * 2; // 0 = the tip (+x), pi = the stalk's notch
     // a heart: round lobes at the back, a point at the front, a small notch behind the stalk; every other edge point
@@ -131,7 +131,7 @@ export function heartGeometry({ len = 1, width = 0.9, notches = 3, base = 0x2f6f
   return geo(pos, col, idx);
 }
 
-function trunkGeometry({ h, r0, r1, sides = 7, rings = 6, hex, scar = 0.1, hex2 = hex }) {
+function trunkGeometry(/** @type {{ h: number, r0: number, r1: number, sides?: number, rings?: number, hex: number, scar?: number, hex2?: number }} */ { h, r0, r1, sides = 7, rings = 6, hex, scar = 0.1, hex2 = hex }) {
   const g = new THREE.CylinderGeometry(r1, r0, h, sides, rings, true);
   g.translate(0, h / 2, 0);
   const p = g.attributes.position;
@@ -151,7 +151,7 @@ function trunkGeometry({ h, r0, r1, sides = 7, rings = 6, hex, scar = 0.1, hex2 
 }
 
 // A thin stalk from a to b (a 3-sided prism).
-export function stalk(ax, ay, az, bx, by, bz, r, hex) {
+export function stalk(/** @type {number} */ ax, /** @type {number} */ ay, /** @type {number} */ az, /** @type {number} */ bx, /** @type {number} */ by, /** @type {number} */ bz, /** @type {number} */ r, /** @type {number} */ hex) {
   const dx = bx - ax, dy = by - ay, dz = bz - az;
   const len = Math.hypot(dx, dy, dz);
   if (r <= 0.026) {
@@ -171,11 +171,11 @@ export function stalk(ax, ay, az, bx, by, bz, r, hex) {
 }
 
 // A flower of `n` petals, flat in x-z, facing up: a fan of narrow kites round a centre.
-export function flowerGeometry({ r = 0.1, n = 5, petal, centre = 0xf2d34a, lift = 0.25 }) {
+export function flowerGeometry(/** @type {{ r?: number, n?: number, petal: number, centre?: number, lift?: number }} */ { r = 0.1, n = 5, petal, centre = 0xf2d34a, lift = 0.25 }) {
   const pos = [0, 0.012, 0];
-  const col = [];
+  const col = /** @type {number[]} */ ([]);
   _c.set(centre); col.push(_c.r, _c.g, _c.b);
-  const idx = [];
+  const idx = /** @type {number[]} */ ([]);
   _lo.set(petal);
   for (let i = 0; i < n; i++) {
     const a0 = (i / n) * Math.PI * 2, a1 = ((i + 0.5) / n) * Math.PI * 2, a2 = ((i + 1) / n) * Math.PI * 2;
@@ -191,7 +191,7 @@ export function flowerGeometry({ r = 0.1, n = 5, petal, centre = 0xf2d34a, lift 
 // ---------------------------------------------------------------------------------------------
 // Placing: a collector that takes a geometry and a matrix and keeps the result for one merge.
 export function collector() {
-  const parts = [];
+  const parts = /** @type {THREE.BufferGeometry[]} */ ([]);
   const m = new THREE.Matrix4();
   const e = new THREE.Euler(0, 0, 0, 'YXZ');
   const q = new THREE.Quaternion();
@@ -200,7 +200,7 @@ export function collector() {
   return {
     // add(geometry, x, y, z, { yaw, tilt, roll, scale, sy }) -- yaw about y, then tilt about x (lean), roll about z
     // Beauty round 3: `k` (a brightness) and `warm` (toward yellow-green, negative toward blue-green) vary one placed copy's colours.
-    add(g, x, y, z, { yaw = 0, tilt = 0, roll = 0, scale = 1, sy = scale, k = 1, warm = 0 } = /** @type {any} */ ({})) {
+    add(/** @type {THREE.BufferGeometry} */ g, /** @type {number} */ x, /** @type {number} */ y, /** @type {number} */ z, { yaw = 0, tilt = 0, roll = 0, scale = 1, sy = scale, k = 1, warm = 0 } = /** @type {any} */ ({})) {
       const c = g.clone();
       if (k !== 1 || warm) {
         const col = c.attributes.color;
@@ -212,7 +212,7 @@ export function collector() {
       parts.push(c);
     },
     // a prebuilt matrix (for children of a leaning plant)
-    addM(g, mat, /** @type {{ k?: number, warm?: number }} */ { k = 1, warm = 0 } = {}) {
+    addM(/** @type {THREE.BufferGeometry} */ g, /** @type {THREE.Matrix4} */ mat, /** @type {{ k?: number, warm?: number }} */ { k = 1, warm = 0 } = {}) {
       const c = g.clone();
       if (k !== 1 || warm) {
         const col = c.attributes.color;
@@ -221,8 +221,9 @@ export function collector() {
       c.applyMatrix4(mat); parts.push(c);
     },
     get count() { return parts.length; },
-    merged() {
+    merged(/** @type {THREE.BufferGeometry[] | undefined} */ keep = undefined) {
       const flat = parts.map((x) => (x.index ? x.toNonIndexed() : x));
+      keep?.push(...flat); // (the view fade reads each piece's place and size)
       const g = mergeGeometries(flat, false);
       for (const x of parts) x.dispose();
       for (const x of flat) x.dispose();
@@ -235,11 +236,12 @@ export function collector() {
 
 // Shared geometries are made on first use (inside a build), never when the module is loaded: loading an area draws no
 // random number and paints nothing (test/areaimport.test.js).
+/** @template T @param {() => T} make */
 export const memo = (make) => { let v; return () => (v ??= make()); };
 const TAU = Math.PI * 2;
 const UP = new THREE.Vector3(0, 1, 0);
-const h01 = (x, z, k) => hash01(x, z, GH_LOOK_SALT + k);
-const lerp = (a, b, t) => a + (b - a) * t;
+const h01 = (/** @type {number} */ x, /** @type {number} */ z, /** @type {number} */ k) => hash01(x, z, GH_LOOK_SALT + k);
+const lerp = (/** @type {number} */ a, /** @type {number} */ b, /** @type {number} */ t) => a + (b - a) * t;
 export const plantMat = () => new THREE.MeshStandardMaterial({ vertexColors: true, roughness: 0.82, metalness: 0, side: THREE.DoubleSide });
 // Beauty pass 2: leaves sway. The palms' and the foliage's material moves a vertex sideways in proportion to its height (a few cm at a
 // palm's crown, none at the ground) on ONE shared clock, SWAY_TIME (set by greenhouselife.js; 0 under reduced motion, so they stand still).
@@ -279,7 +281,7 @@ export const swayMat = () => {
   m.customProgramCacheKey = () => 'greenhouse-sway-v3';
   return m;
 };
-export const finishMesh = (name, geometry, { cast = false, material = plantMat() } = /** @type {any} */ ({})) => {
+export const finishMesh = (/** @type {string} */ name, /** @type {THREE.BufferGeometry} */ geometry, { cast = false, material = plantMat() } = /** @type {any} */ ({})) => {
   const mesh = new THREE.Mesh(geometry, material);
   mesh.name = name;
   mesh.userData.noMerge = true;
@@ -293,7 +295,7 @@ export const finishMesh = (name, geometry, { cast = false, material = plantMat()
 // THE PALMS: a ringed trunk with a slight lean, a crown of arched fronds and a tuft of young ones standing up.
 const PALM_FROND = memo(() => frondGeometry({ len: 3.9, width: 0.5, segs: 7, rise: 0.75, droop: 2.0, fold: 0.3, jag: 0.38, base: 0x2f6b34, tip: 0x62a74c }));
 const PALM_YOUNG = memo(() => frondGeometry({ len: 2.2, width: 0.26, segs: 5, rise: 1.35, droop: 0.9, fold: 0.3, jag: 0.3, base: 0x3f8a3c, tip: 0x85c25a }));
-export function palms() {
+export function palms(/** @type {((mesh: THREE.Mesh, pieces: THREE.BufferGeometry[]) => void) | undefined} */ mark = undefined) {
   const col = collector();
   const m = new THREE.Matrix4();
   P.PALM_SPOTS.forEach(([x, z, h], k) => {
@@ -320,9 +322,9 @@ export function palms() {
     // a hanging bunch of dates under the crown
     col.add(tint(new THREE.IcosahedronGeometry(0.2, 0).scale(1, 1.4, 1), 0xb8742f), cx, cy - 0.35, cz, { yaw: a0(k) });
   });
-  return finishMesh('ghPalms', col.merged(), { cast: true, material: swayMat() });
+  return marked('ghPalms', col, { cast: true, material: swayMat() }, mark);
 }
-const a0 = (k) => k * 1.3;
+const a0 = (/** @type {number} */ k) => k * 1.3;
 
 // ---------------------------------------------------------------------------------------------
 // BANANAS, TREE FERNS, FERNS, HERO PLANTS, HIBISCUS AND REEDS: the low foliage, one mesh.
@@ -339,9 +341,17 @@ const BIRD_BOAT = memo(() => (() => { const g = new THREE.ConeGeometry(0.07, 0.5
 const BIRD_ORANGE = memo(() => frondGeometry({ len: 0.42, width: 0.1, segs: 2, rise: 0.75, droop: 0.2, fold: 0.1, base: 0xf08a1c, tip: 0xffb23a, belly: 0.5 }));
 const BIRD_BLUE = memo(() => frondGeometry({ len: 0.34, width: 0.07, segs: 2, rise: 0.7, droop: 0.1, fold: 0.1, base: 0x3a58b8, tip: 0x5a82e0, belly: 0.5 }));
 
-export function foliage() {
+// A mesh of the collector's pieces, shown to the view fade (greenhousefade.js) when one is given.
+function marked(/** @type {string} */ name, /** @type {ReturnType<typeof collector>} */ col, /** @type {Parameters<typeof finishMesh>[2]} */ how, /** @type {((mesh: THREE.Mesh, pieces: THREE.BufferGeometry[]) => void) | undefined} */ mark) {
+  const pieces = /** @type {THREE.BufferGeometry[]} */ ([]);
+  const mesh = finishMesh(name, col.merged(pieces), how);
+  mark?.(mesh, pieces);
+  return mesh;
+}
+
+export function foliage(/** @type {((mesh: THREE.Mesh, pieces: THREE.BufferGeometry[]) => void) | undefined} */ mark = undefined) {
   const col = collector();
-  const radial = (g, x, y, z, n, /** @type {{ yaw0?: number, scale?: number, tilt?: number, jit?: number, seed?: number }} */ { yaw0 = 0, scale = 1, tilt = 0, jit = 0.2, seed = 0 } = {}) => {
+  const radial = (/** @type {THREE.BufferGeometry} */ g, /** @type {number} */ x, /** @type {number} */ y, /** @type {number} */ z, /** @type {number} */ n, /** @type {{ yaw0?: number, scale?: number, tilt?: number, jit?: number, seed?: number }} */ { yaw0 = 0, scale = 1, tilt = 0, jit = 0.2, seed = 0 } = {}) => {
     for (let i = 0; i < n; i++) {
       const a = (i / n) * TAU + yaw0 + (h01(x + i, z, seed) - 0.5) * jit;
       const s = scale * lerp(0.82, 1.14, h01(x, z + i * 1.7, seed + 1));
@@ -434,22 +444,22 @@ export function foliage() {
   }
   lawnDetail(col);
   hallBlooms(col, fernClumps());
-  return finishMesh('ghFoliage', col.merged(), { material: swayMat() });
+  return marked('ghFoliage', col, { material: swayMat() }, mark);
 }
 
 // Fern clumps: along the hall's walls (out of the doors' way and the benches') and at each palm's foot.
 export function fernClumps() {
   const out = [];
   const H = P.PALM_HOUSE;
-  const clearOfDoor = (x, z) => {
+  const clearOfDoor = (/** @type {number} */ x, /** @type {number} */ z) => {
     for (const d of P.PALM_DOORS) {
       const dd = d.side === 'south' || d.side === 'north' ? Math.hypot(x - d.x, z - d.z) : Math.hypot(x - d.x, z - (H.z0 + H.z1) / 2);
       if (dd < 3.2) return false;
     }
     return true;
   };
-  const onBench = (x, z) => P.ORCHID_BENCHES.some((b) => Math.abs(x - b.x) < b.w / 2 + 0.7 && Math.abs(z - b.z) < b.d / 2 + 0.8);
-  const near = (x, z) => P.GREENHOUSE_COLLIDERS.some((k) => Math.hypot(x - k.x, z - k.z) < k.r + 0.35);
+  const onBench = (/** @type {number} */ x, /** @type {number} */ z) => P.ORCHID_BENCHES.some((b) => Math.abs(x - b.x) < b.w / 2 + 0.7 && Math.abs(z - b.z) < b.d / 2 + 0.8);
+  const near = (/** @type {number} */ x, /** @type {number} */ z) => P.GREENHOUSE_COLLIDERS.some((k) => Math.hypot(x - k.x, z - k.z) < k.r + 0.35);
   const edge = 1.0;
   for (let x = H.x0 + 1.6; x <= H.x1 - 1.6; x += 1.9) for (const z of [H.z1 - edge, H.z0 + edge]) {
     const jx = x + (h01(x, z, 90) - 0.5) * 0.7;
@@ -496,7 +506,7 @@ export function orchids({ benches = P.ORCHID_BENCHES, name = 'ghOrchids' } = /**
   const label = tint(new THREE.PlaneGeometry(0.07, 0.05), 0xfaf3dc);
   const stick = tint(new THREE.PlaneGeometry(0.012, 0.1), 0x8a6642);
   const moss = tint(new THREE.CircleGeometry(1, 5).rotateX(-Math.PI / 2), 0x5a8a3e);
-  benches.forEach((b, bi) => {
+  benches.forEach((/** @type {(typeof P.ORCHID_BENCHES)[number]} */ b, /** @type {number} */ bi) => {
     // the bench: a slab on four legs, a shelf under it
     col.add(tint(new THREE.BoxGeometry(b.w, 0.07, b.d), BENCH_WOOD), b.x, b.h - 0.035, b.z, {});
     col.add(tint(new THREE.BoxGeometry(b.w - 0.2, 0.05, b.d - 0.1), 0x8a6642), b.x, 0.3, b.z, {});
@@ -539,11 +549,11 @@ export const KOI = Object.freeze([
 ].map((k) => Object.freeze(k)));
 const KOI_PROFILE = [0.0, 0.55, 0.95, 1.0, 0.75, 0.45, 0.3, 0.9, 1.2, 0.2]; // half-widths along the body, then the tail's fan
 export function koiMesh() {
-  const pos = [];
-  const col = [];
-  const aFish = []; // cx, cz, phase, speed
-  const aShape = []; // rx, rz, size, t (0 head .. 1 tail)
-  const idx = [];
+  const pos = /** @type {number[]} */ ([]);
+  const col = /** @type {number[]} */ ([]);
+  const aFish = /** @type {number[]} */ ([]); // cx, cz, phase, speed
+  const aShape = /** @type {number[]} */ ([]); // rx, rz, size, t (0 head .. 1 tail)
+  const idx = /** @type {number[]} */ ([]);
   const P0 = P.POND;
   KOI.forEach((k, f) => {
     const phase = hash01(f, 7, GH_KOI_SALT) * TAU;

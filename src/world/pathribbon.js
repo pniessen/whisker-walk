@@ -4,6 +4,15 @@ import { path } from './builderlate.js';
 import { deckDistance, onDeck, waterGap } from './water.js';
 import { withLocalUuids } from './localuuids.js';
 
+/** @typedef {typeof TRAIL_LOOK & { pebbleDark?: number[], pebbleDarkShare?: number, fleckFade?: number[], edgeLine?: number[], edgeLineSoft?: number, edgeLineTint?: number[] }} Look */
+/** @typedef {{ x1: number, z1: number, x2: number, z2: number, halfW: number, minX: number, maxX: number, minZ: number, maxZ: number }} Deck */
+/** @typedef {Look | string | null | undefined} LookArg */
+/** @typedef {{ x1: number, z1: number, x2: number, z2: number, h: number }} TrailSeg */
+/** @typedef {{ segs: readonly (readonly number[])[], w: number }} TrailGroup */
+/** @typedef {[number, number, number, number]} SegEnds */
+/** @typedef {object} TrailWater */
+/** @typedef {NonNullable<ReturnType<typeof tuckFor>>} TuckSeg */
+
 // SOFT, JOINED TRAILS (polish-paths, survey-4 pass 4A-1).
 //
 // A wild map's paths used to be one flat rectangle per segment: hard cut-out
@@ -101,12 +110,14 @@ export const SAWDUST_LOOK = {
 export const TRAIL_LOOKS = { trail: TRAIL_LOOK, gravel: GRAVEL_LOOK, sawdust: SAWDUST_LOOK };
 
 // A look given by name or as an object, and its name ('custom' if unlisted).
-function lookOf(look) {
-  return typeof look === 'string' ? TRAIL_LOOKS[look] ?? TRAIL_LOOK : look ?? TRAIL_LOOK;
+/** @returns {Look} */
+function lookOf(/** @type {LookArg} */ look) {
+  return typeof look === 'string' ? /** @type {Record<string, Look>} */ (TRAIL_LOOKS)[look] ?? TRAIL_LOOK : look ?? TRAIL_LOOK;
 }
-function lookName(look) {
-  if (typeof look === 'string') return TRAIL_LOOKS[look] ? look : 'trail';
-  return Object.keys(TRAIL_LOOKS).find((k) => TRAIL_LOOKS[k] === (look ?? TRAIL_LOOK)) ?? 'custom';
+function lookName(/** @type {LookArg} */ look) {
+  const looks = /** @type {Record<string, Look>} */ (TRAIL_LOOKS);
+  if (typeof look === 'string') return looks[look] ? look : 'trail';
+  return Object.keys(looks).find((k) => looks[k] === (look ?? TRAIL_LOOK)) ?? 'custom';
 }
 
 // How much of a fleck (a look's pebble) of radius `r` shows where one screen
@@ -114,7 +125,7 @@ function lookName(look) {
 // while the pixel is small beside it, 0 once it is too small to draw, a
 // smoothstep between (the shader's own sum); 1 always for a look without
 // fleckFade.
-export function fleckFade(px, r, look = TRAIL_LOOK) {
+export function fleckFade(/** @type {number} */ px, /** @type {number} */ r, /** @type {LookArg} */ look = TRAIL_LOOK) {
   const F = lookOf(look).fleckFade;
   if (!F) return 1;
   const t = Math.min(1, Math.max(0, (px - F[0] * r) / ((F[1] - F[0]) * r)));
@@ -133,7 +144,7 @@ export const EDGE_EXTEND = 8;
 const MIN_LEN = 0.1;
 const QUAD_PAD = 0.05;
 
-function segDist(px, pz, x1, z1, x2, z2) {
+function segDist(/** @type {number} */ px, /** @type {number} */ pz, /** @type {number} */ x1, /** @type {number} */ z1, /** @type {number} */ x2, /** @type {number} */ z2) {
   const dx = x2 - x1;
   const dz = z2 - z1;
   const l2 = dx * dx + dz * dz;
@@ -142,17 +153,17 @@ function segDist(px, pz, x1, z1, x2, z2) {
   return Math.hypot(px - x1 - dx * t, pz - z1 - dz * t);
 }
 
-function flatten(groups) {
-  const out = [];
-  for (const g of groups) for (const s of g.segs) out.push({ s, h: g.w / 2 });
+function flatten(/** @type {TrailGroup[]} */ groups) {
+  const out = /** @type {{ s: SegEnds, h: number }[]} */ ([]);
+  for (const g of groups) for (const s of g.segs) out.push({ s: /** @type {SegEnds} */ (s), h: g.w / 2 });
   return out;
 }
 
 // Each segment's two ends, classed 'joined' | 'edge' | 'free' (see
 // trailSegments). Returned as [[kindOfEnd1, kindOfEnd2], ...] in input order.
-export function endKinds(groups, /** @type {{ edge?: number }} */ { edge = 50 } = {}) {
+export function endKinds(/** @type {TrailGroup[]} */ groups, /** @type {{ edge?: number }} */ { edge = 50 } = {}) {
   const all = flatten(groups);
-  const kindOf = (i, x, z) => {
+  const kindOf = (/** @type {number} */ i, /** @type {number} */ x, /** @type {number} */ z) => {
     for (let j = 0; j < all.length; j++) {
       if (j === i) continue;
       if (segDist(x, z, ...all[j].s) <= all[j].h + JOIN_SLACK) return 'joined';
@@ -175,7 +186,7 @@ export const DECK_REACH = 2.5;
 
 // A deck's crossing frame: its two short-end midpoints and the unit axis a->b.
 // A rect crosses along its long side; a strip deck along x1,z1 -> x2,z2.
-function deckFrame(d) {
+function deckFrame(/** @type {Deck} */ d) {
   if (Number.isFinite(d.x1)) {
     const len = Math.hypot(d.x2 - d.x1, d.z2 - d.z1);
     return { ax: d.x1, az: d.z1, bx: d.x2, bz: d.z2, ux: (d.x2 - d.x1) / len, uz: (d.z2 - d.z1) / len };
@@ -190,7 +201,7 @@ function deckFrame(d) {
 // One tuck segment from (x, z) whose round tip lies `tuck` inside the deck end
 // (mx, mz) along the inward axis (ix, iz). Never shorter than MIN_LEN: an end
 // already level with the tip point starts MIN_LEN back from it instead.
-function tuckSeg(x, z, h, mx, mz, ix, iz, tuck) {
+function tuckSeg(/** @type {number} */ x, /** @type {number} */ z, /** @type {number} */ h, /** @type {number} */ mx, /** @type {number} */ mz, /** @type {number} */ ix, /** @type {number} */ iz, /** @type {number} */ tuck) {
   const x2 = mx + ix * (tuck - h);
   const z2 = mz + iz * (tuck - h);
   if (Math.hypot(x2 - x, z2 - z) >= MIN_LEN) return { x1: x, z1: z, x2, z2, h };
@@ -203,7 +214,7 @@ const TUCK_STEP = 0.05;
 const TUCK_STEPS = [0.2, 0.1, TUCK_STEP];
 // `dry` is `waters` with the decks stripped (built once per trailSegments
 // call); the cheap open-water test runs first, the deck test only on a hit.
-function tuckWet(s, waters, dry, step = TUCK_STEP, look = TRAIL_LOOK) {
+function tuckWet(/** @type {TrailSeg} */ s, /** @type {TrailWater[]} */ waters, /** @type {TrailWater[]} */ dry, step = TUCK_STEP, look = TRAIL_LOOK) {
   const R = trailReach(s.h, look);
   const len = Math.hypot(s.x2 - s.x1, s.z2 - s.z1);
   // waterGap is 1-Lipschitz, so a water whose gap at the capsule's centre
@@ -232,8 +243,8 @@ function tuckWet(s, waters, dry, step = TUCK_STEP, look = TRAIL_LOOK) {
 // a narrow deck (the trail is wider than any deck) is drawn in, TUCK_STEP at a
 // time, down to a tip level with the deck end; still wet there, no tuck (the
 // end is pulled back as before).
-function tuckFor(decks, waters, dry, x, z, h, look = TRAIL_LOOK) {
-  let deck = /** @type {{ x1?: number, halfW: number, minX: number, maxX: number, minZ: number, maxZ: number } | null} */ (null);
+function tuckFor(/** @type {Deck[]} */ decks, /** @type {TrailWater[] | null} */ waters, /** @type {TrailWater[]} */ dry, /** @type {number} */ x, /** @type {number} */ z, /** @type {number} */ h, look = TRAIL_LOOK) {
+  let deck = /** @type {Deck | null} */ (null);
   let gap = DECK_REACH;
   for (const d of decks) {
     const g = deckDistance([{ decks: [d] }], x, z);
@@ -274,7 +285,7 @@ function tuckFor(decks, waters, dry, x, z, h, look = TRAIL_LOOK) {
 // the input segments so segment i is still input segment i. With `waters`
 // too, each tuck is drawn in until it paints no open water (tuckFor), using
 // opts.look's reach (default TRAIL_LOOK).
-export function trailSegments(groups, opts = {}) {
+export function trailSegments(/** @type {TrailGroup[]} */ groups, opts = /** @type {{ edge?: number, extend?: number, look?: LookArg, decks?: Deck[], waters?: TrailWater[] | null }} */ ({})) {
   const all = flatten(groups);
   const kinds = endKinds(groups, opts);
   const extend = opts.extend ?? EDGE_EXTEND;
@@ -282,7 +293,7 @@ export function trailSegments(groups, opts = {}) {
   const decks = opts.decks ?? [];
   const waters = opts.waters ?? null;
   const dry = waters ? waters.map((w) => ({ ...w, decks: [] })) : null;
-  const tucks = [];
+  const tucks = /** @type {TuckSeg[]} */ ([]);
   const out = all.map(({ s, h }, i) => {
     const [x1, z1, x2, z2] = s;
     const len = Math.hypot(x2 - x1, z2 - z1);
@@ -291,7 +302,7 @@ export function trailSegments(groups, opts = {}) {
     const move = kinds[i].map((k, e) => {
       if (k === 'edge') return -extend;
       if (k !== 'free') return 0;
-      const tuck = decks.length ? tuckFor(decks, waters, dry, ...ends[e], h, look) : null;
+      const tuck = decks.length ? tuckFor(decks, waters, /** @type {TrailWater[]} */ (dry), .../** @type {[number, number]} */ (ends[e]), h, look) : null;
       if (tuck) { tucks.push(tuck); return 0; }
       return h;
     });
@@ -327,16 +338,16 @@ export function trailSegments(groups, opts = {}) {
 export const HASH_PERIOD = 289;
 const HASH_HALF = 144;
 
-function fract(v) { return v - Math.floor(v); }
-export function wrapLattice(i) {
+function fract(/** @type {number} */ v) { return v - Math.floor(v); }
+export function wrapLattice(/** @type {number} */ i) {
   return i - HASH_PERIOD * Math.floor((i + HASH_HALF) / HASH_PERIOD);
 }
-function hash(ix, iz, salt) {
+function hash(/** @type {number} */ ix, /** @type {number} */ iz, /** @type {number} */ salt) {
   const wx = wrapLattice(ix);
   const wz = wrapLattice(iz);
   return fract(Math.sin(wx * 12.9898 + wz * 78.233 + salt * 37.719) * 43758.5453);
 }
-function vnoise(x, z, salt) {
+function vnoise(/** @type {number} */ x, /** @type {number} */ z, /** @type {number} */ salt) {
   const ix = Math.floor(x);
   const iz = Math.floor(z);
   const fx = x - ix;
@@ -349,26 +360,26 @@ function vnoise(x, z, salt) {
   const d = hash(ix + 1, iz + 1, salt);
   return (a + (b - a) * ux) + ((c + (d - c) * ux) - (a + (b - a) * ux)) * uz;
 }
-function smoothstep(e0, e1, x) {
+function smoothstep(/** @type {number} */ e0, /** @type {number} */ e1, /** @type {number} */ x) {
   const t = Math.min(1, Math.max(0, (x - e0) / (e1 - e0)));
   return t * t * (3 - 2 * t);
 }
 
-const wobbleSum = (L) => L.wobbleA1 + L.wobbleA2 + L.wobbleA3;
+const wobbleSum = (/** @type {Look} */ L) => L.wobbleA1 + L.wobbleA2 + L.wobbleA3;
 // The width wobble at (x, z), unitless (a fraction of the half-width), in
 // [-wobbleSum, wobbleSum] of the look (default TRAIL_LOOK). ONE value per
 // point, shared by every segment: segment i's wobbled edge distance is
 // e_i = d_i - h_i * (1 + W).
-export function trailWobble(x, z, look = TRAIL_LOOK) {
+export function trailWobble(/** @type {number} */ x, /** @type {number} */ z, /** @type {LookArg} */ look = TRAIL_LOOK) {
   const L = lookOf(look);
   return L.wobbleA1 * (2 * vnoise(x / L.wobbleL1, z / L.wobbleL1, 1) - 1)
     + L.wobbleA2 * (2 * vnoise(x / L.wobbleL2, z / L.wobbleL2, 2) - 1)
     + L.wobbleA3 * (2 * vnoise(x / L.wobbleL3, z / L.wobbleL3, 8) - 1);
 }
-const maxWobble = (h, look) => h * wobbleSum(lookOf(look));
+const maxWobble = (/** @type {number} */ h, /** @type {LookArg} */ look) => h * wobbleSum(lookOf(look));
 // The furthest a segment's wobbled edge can reach from its centreline (the
 // alpha = 0.5 line, before the outer feather). grass.js masks this capsule.
-export const trailReach = (h, look = TRAIL_LOOK) => h * (1 + wobbleSum(lookOf(look)));
+export const trailReach = (/** @type {number} */ h, /** @type {LookArg} */ look = TRAIL_LOOK) => h * (1 + wobbleSum(lookOf(look)));
 
 // CPU twin of the fragment shader's coverage: which segment owns (x, z), the
 // wobbled signed distance from the trail edge (negative inside), and the
@@ -378,7 +389,7 @@ export const trailReach = (h, look = TRAIL_LOOK) => h * (1 + wobbleSum(lookOf(lo
 // sd = min_i e_i is then one continuous field. (Owning by the unwobbled
 // d_i - h_i but wobbling by the owner's h stepped the edge where a 3 m path
 // meets a 2 m trail: the owner flips on a line where the two wobbles differ.)
-export function trailField(segs, x, z, look = TRAIL_LOOK) {
+export function trailField(/** @type {TrailSeg[]} */ segs, /** @type {number} */ x, /** @type {number} */ z, /** @type {LookArg} */ look = TRAIL_LOOK) {
   const L = lookOf(look);
   let owner = -1;
   let best = Infinity;
@@ -399,12 +410,12 @@ export function trailField(segs, x, z, look = TRAIL_LOOK) {
 // Half-size of a segment's quad across (and past each end): the capsule
 // radius, grown by the most the wobble can widen it, the outer feather and a
 // little slack.
-export const quadRadius = (h, look = TRAIL_LOOK) => h + maxWobble(h, look) + lookOf(look).featherOut + QUAD_PAD;
+export const quadRadius = (/** @type {number} */ h, /** @type {LookArg} */ look = TRAIL_LOOK) => h + maxWobble(h, look) + lookOf(look).featherOut + QUAD_PAD;
 
 // One quad (two triangles, non-indexed) per segment, in world coordinates at
 // y = 0.01 (the mesh stays at the identity transform). uv = world (x, z) over
 // the surface's tile size, so the map tiles continuously across every quad.
-export function trailGeometry(segs, { surface, look } = /** @type {any} */ ({})) {
+export function trailGeometry(/** @type {TrailSeg[]} */ segs, { surface, look } = /** @type {any} */ ({})) {
   const tile = tileMetres(surface) ?? 1;
   const n = segs.length;
   const pos = new Float32Array(n * 18);
@@ -452,11 +463,11 @@ export function trailGeometry(segs, { surface, look } = /** @type {any} */ ({}))
 
 // ---- the shader ------------------------------------------------------------
 
-const f = (x) => {
+const f = (/** @type {number} */ x) => {
   const s = String(x);
   return /[.eE]/.test(s) ? s : s + '.0';
 };
-const v3 = (a) => `vec3(${a.map(f).join(', ')})`;
+const v3 = (/** @type {number[]} */ a) => `vec3(${a.map(f).join(', ')})`;
 
 const VERT_DECL = `
 attribute float trailSeg;
@@ -468,7 +479,7 @@ vTrailXZ = (modelMatrix * vec4(transformed, 1.0)).xz;
 vTrailSegId = trailSeg;
 `;
 
-function fragDecl(n) {
+function fragDecl(/** @type {number} */ n) {
   return `
 #define TRAIL_N ${n}
 uniform vec4 trailSegs[TRAIL_N];
@@ -499,7 +510,7 @@ float trailSegDist(vec2 p, vec4 s) {
 `;
 }
 
-function fragBody(look = TRAIL_LOOK) {
+function fragBody(/** @type {LookArg} */ look = TRAIL_LOOK) {
   const L = lookOf(look);
   // Emitted only for a look that defines the keys (see GRAVEL_LOOK), so the
   // default look's text is unchanged.
@@ -514,7 +525,7 @@ function fragBody(look = TRAIL_LOOK) {
     ? `\n      * (1.0 - smoothstep(${f(L.fleckFade[0])} * pr, ${f(L.fleckFade[1])} * pr, tPx))`
     : '';
   const soft = L.edgeLineSoft ?? 0.02;
-  const r4 = (x) => f(+x.toFixed(4));
+  const r4 = (/** @type {number} */ x) => f(+x.toFixed(4));
   const edgeLine = L.edgeLine ? `
   // The edging line: a thin darker band just inside the edge, over the stones.
   float tLine = smoothstep(${r4(L.edgeLine[0] - soft)}, ${r4(L.edgeLine[0] + soft)}, tSd)
@@ -580,7 +591,7 @@ const ANCHOR_COMMON = '#include <common>';
 const ANCHOR_VERT = '#include <begin_vertex>';
 const ANCHOR_FRAG = '#include <color_fragment>';
 
-function makeUniforms(segs) {
+function makeUniforms(/** @type {TrailSeg[]} */ segs) {
   return {
     trailSegs: { value: segs.map((s) => new THREE.Vector4(s.x1, s.z1, s.x2, s.z2)) },
     trailHalf: { value: segs.map((s) => s.h) },
@@ -593,13 +604,13 @@ function makeUniforms(segs) {
 // onBeforeCompile, customProgramCacheKey or an overridden clone()).
 // `look` (name or object, default TRAIL_LOOK) picks the generated GLSL; the
 // program cache key is 'trail' + n for the default look, '<name>' + n else.
-export function installTrailShader(material, segs, uniforms = makeUniforms(segs), look = TRAIL_LOOK) {
+export function installTrailShader(/** @type {import('three').MeshStandardMaterial} */ material, /** @type {TrailSeg[]} */ segs, uniforms = makeUniforms(segs), /** @type {LookArg} */ look = TRAIL_LOOK) {
   const n = segs.length;
   const L = lookOf(look);
   const name = lookName(look);
   material.transparent = true;
   material.depthWrite = false;
-  material.onBeforeCompile = (shader) => {
+  material.onBeforeCompile = (/** @type {import('three').WebGLProgramParametersWithUniforms} */ shader) => {
     Object.assign(shader.uniforms, uniforms);
     shader.vertexShader = shader.vertexShader
       .replace(ANCHOR_COMMON, `${ANCHOR_COMMON}\n${VERT_DECL}`)
@@ -616,7 +627,7 @@ export function installTrailShader(material, segs, uniforms = makeUniforms(segs)
   return material;
 }
 
-export function trailMaterial(color, surface, segs, look = TRAIL_LOOK) {
+export function trailMaterial(/** @type {number} */ color, /** @type {string | undefined} */ surface, /** @type {TrailSeg[]} */ segs, /** @type {LookArg} */ look = TRAIL_LOOK) {
   return installTrailShader(litMaterial(color, { surface, repeat: [1, 1] }), segs, undefined, look);
 }
 
@@ -636,13 +647,13 @@ export function trailMaterial(color, surface, segs, look = TRAIL_LOOK) {
 // `style.look` (a TRAIL_LOOKS key, default 'trail') picks the trail's look;
 // it lands in mesh.userData.trailLook. `extend` (default EDGE_EXTEND) is how
 // far a map-edge end runs on.
-export function addTrails(scene, groups, style = {}, key = 'trail', { edge, decks, waters, extend } = /** @type {any} */ ({})) {
+export function addTrails(/** @type {import('three').Object3D} */ scene, /** @type {TrailGroup[]} */ groups, style = /** @type {{ look?: string, surface?: string, color?: number }} */ ({}), key = 'trail', { edge, decks, waters, extend } = /** @type {any} */ ({})) {
   const { look: lookKey = 'trail', ...pathStyle } = style;
   for (const g of groups) {
-    for (const s of g.segs) scene.add(path(...s, g.w, { ...pathStyle, footprint: true }));
+    for (const s of g.segs) scene.add(path(...(/** @type {[number, number, number, number]} */ (s)), g.w, { ...pathStyle, footprint: true }));
   }
   const look = lookOf(lookKey);
-  const opts = {};
+  const opts = /** @type {{ edge?: number, extend?: number, look?: Look, decks?: Deck[], waters?: TrailWater[] }} */ ({});
   if (edge !== undefined) opts.edge = edge;
   if (decks !== undefined) opts.decks = decks;
   if (waters !== undefined) opts.waters = waters;

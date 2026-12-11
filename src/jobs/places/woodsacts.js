@@ -9,18 +9,25 @@ import { registerEnding } from '../shared.js';
 import { createCatActor, createCritterActor, createAdoptActor } from '../actors.js';
 import { THREE, animateCat, aimHead } from '../tools.js';
 import { buildShaft } from '../fx.js';
-import { cuesOn } from '../../cues.js';
 import { glowMesh, freeProp } from './docksprops.js';
 import {
   MOOR_SCENT, SNIFF_AT, SNIFF_R, SCENT_TRAIL, SCENT_END, POST_ITEMS, POST_PATH, POST_RIVER, ELDER_SLOTS, ELDER_WALK, ELDER_LOOK, FOOD_PILE, MEET, wayPrints,
 } from './woodsdata.js';
+/** @typedef {import('../../types/jobs.js').PlacedActor} PlacedActor */
+/** @typedef {import('../../types/jobs.js').XZ} XZ */
+/** @typedef {import('../../types/jobs.js').PlaceActorOpts} PlaceOpts */
+/** @typedef {import('../../types/jobs.js').JobKit} JobKit */
+/** @typedef {import('../../types/jobs.js').JobActorCtx} JobActorCtx */
+/** @typedef {import('../../types/jobs.js').JobStep} JobStep */
+/** @typedef {import('../../types/jobs.js').StepHandle} StepHandle */
+/** @typedef {import('../../types/jobs.js').EndingCtx} EndingCtx */
 
-const dist2 = (a, b) => Math.hypot(a.x - b.x, a.z - b.z);
-const yawTo = (from, to) => Math.atan2(to.x - from.x, to.z - from.z) + Math.PI; // the cat and critter models face -z
-const clamp01 = (v) => Math.min(1, Math.max(0, v));
-const gy = (k, x, z) => (k.groundY ? k.groundY(x, z) : 0);
+const dist2 = (/** @type {XZ} */ a, /** @type {XZ} */ b) => Math.hypot(a.x - b.x, a.z - b.z);
+const yawTo = (/** @type {XZ} */ from, /** @type {XZ} */ to) => Math.atan2(to.x - from.x, to.z - from.z) + Math.PI; // the cat and critter models face -z
+const clamp01 = (/** @type {number} */ v) => Math.min(1, Math.max(0, v));
+const gy = (/** @type {import('../../types/jobs.js').Grounded} */ k, /** @type {number} */ x, /** @type {number} */ z) => (k.groundY ? k.groundY(x, z) : 0);
 const PLAYER_MARK = 0xe0782f; // render/playermarks.js PLAYER_COLOR: the colour of her own paw on a border mark
-const heldNow = (k, id) => k.session?.carry?.mouth?.held?.id === id;
+const heldNow = (/** @type {JobKit} */ k, /** @type {string | undefined} */ id) => k.session?.carry?.mouth?.held?.id === id;
 
 // What the last hunt left behind: where the mouse was caught, so it lies there (null on a resumed walk: it lies at the step's own spot).
 const LAST = { mouse: /** @type {{ x: number, z: number } | null} */ (null) };
@@ -35,12 +42,12 @@ const POSES = new Set(['sniff', 'arch', 'stalk', 'groom', 'requestPet', 'pounce'
 //   opts.routes      { name: [pts] } and walkTo({ x, z, route: name, look?, vanish? }) walks the whole route (round trees, over a log) and then sits looking at `look`
 //   opts.faceOnLook  looking at the cat turns the whole body
 //   opts.sit         starts sitting (a lost kitten)
-export function makeCat(actorCtx, opts, k) {
+export function makeCat(/** @type {JobActorCtx} */ actorCtx, /** @type {PlaceOpts} */ opts, /** @type {JobKit} */ k) {
   const base = createCatActor(actorCtx, { breed: opts.breed ?? 'tabby', coat: opts.coat, scale: opts.scale ?? 1, at: opts.at, yaw: opts.yaw ?? 0, name: opts.name ?? 'woods-cat' });
   const reduced = !!k?.reduced;
   const g = base.group;
   const raw = { walkTo: base.walkTo, lookAt: base.lookAt, act: base.act, update: base.update };
-  let forced = opts.pose ?? null, cycle = opts.cycle ?? null, look = /** @type {{ x: number, y: number, z: number } | null} */ (null), route = /** @type {{ x: number, z: number }[] | null} */ (null), leg = 0, routeSpeed = 1.5, endLook = null, vanish = false, shoo = 0, t = 0;
+  let forced = opts.pose ?? null, cycle = opts.cycle ?? null, look = /** @type {{ x: number, y: number, z: number } | null} */ (null), route = /** @type {{ x: number, z: number }[] | null} */ (null), leg = 0, routeSpeed = 1.5, endLook = /** @type {import('../../types/jobs.js').JobPoint | null} */ (null), vanish = false, shoo = 0, t = 0;
   let lastX = g.position.x, lastZ = g.position.z, gone = false;
   if (opts.sit) base.sit();
   if (opts.eyes) { // two bright glints at the eyes: a cat in the shade of a trunk still shows where it is looking
@@ -84,7 +91,7 @@ export function makeCat(actorCtx, opts, k) {
     }
     if (sp > 0.15 || shoo > 0) return; // walking, or arching at being seen: the actor's own pose
     let name = forced;
-    if (cycle) { const total = cycle.reduce((n, c) => n + c[1], 0); let u = t % total; name = cycle[0][0]; for (const [p, s] of cycle) { if (u < s) { name = p; break; } u -= s; } }
+    if (cycle) { const total = cycle.reduce((/** @type {number} */ n, c) => n + c[1], 0); let u = t % total; name = cycle[0][0]; for (const [p, s] of cycle) { if (u < s) { name = p; break; } u -= s; } }
     if (!name) return;
     animateCat(g, name, t, 0, reduced);
     if (look) aimHead(g, look, dt, name, 0);
@@ -93,7 +100,7 @@ export function makeCat(actorCtx, opts, k) {
 }
 
 // The mouse of the brambles: the critter model, a good deal bigger than life (it must read from a few metres), that pops up and squeaks while it waits unhunted.
-export function makeMouse(actorCtx, opts, k) {
+export function makeMouse(/** @type {JobActorCtx} */ actorCtx, /** @type {PlaceOpts} */ opts, /** @type {JobKit} */ k) {
   const base = createCritterActor(actorCtx, { type: 'mouse', at: opts.at, yaw: opts.yaw ?? 0 });
   base.group.scale.setScalar(opts.scale ?? 4);
   const home = { x: base.group.position.x, z: base.group.position.z };
@@ -109,8 +116,8 @@ export function makeMouse(actorCtx, opts, k) {
 }
 
 // A camp elder, by order of slot (the cast shows one on LOW, two on HIGH): the camp's own cat, adopted. It walks a little toward the brambles and sits there staring.
-const eldersOf = (k) => (k.session?.clanCats?.list ?? []).filter((c) => ELDER_SLOTS.includes(c.slot)).sort((a, b) => a.slot - b.slot);
-export function makeElder(actorCtx, opts, k) {
+const eldersOf = (/** @type {JobKit} */ k) => (k.session?.clanCats?.list ?? []).filter((c) => ELDER_SLOTS.includes(c.slot)).sort((a, b) => a.slot - b.slot);
+export function makeElder(/** @type {JobActorCtx} */ actorCtx, /** @type {PlaceOpts} */ opts, /** @type {JobKit} */ k) {
   const cat = eldersOf(k)[opts.index ?? 0];
   if (!cat?.group) return null;
   const a = createAdoptActor(actorCtx, { find: () => cat.group }, k);
@@ -124,7 +131,7 @@ export function makeElder(actorCtx, opts, k) {
 
 // Her first view looks at the first cue (the walk starts looking along the path or the wood, and the cue may be behind her). Logic only: the glimpse plays first and the
 // follow camera then comes back to this heading. Not on a walk picked up again.
-export function makeLook(actorCtx, opts, k) {
+export function makeLook(/** @type {JobActorCtx} */ actorCtx, /** @type {PlaceOpts} */ opts, /** @type {JobKit} */ k) {
   const c = k.session?.cat?.position;
   if (k.player?.setViewYaw && c && opts.at && !k.resumed) {
     const yaw = Math.atan2(-(opts.at.x - c.x), -(opts.at.z - c.z)) + ((opts.turn ?? 0) * Math.PI) / 180;
@@ -134,7 +141,7 @@ export function makeLook(actorCtx, opts, k) {
 }
 
 // ---- step effects -----------------------------------------------------------------------------------------------------------
-const flatDisc = (cx, y, cz, r, sides = 6) => {
+const flatDisc = (/** @type {number} */ cx, /** @type {number} */ y, /** @type {number} */ cz, /** @type {number} */ r, sides = 6) => {
   const out = [];
   for (let i = 0; i < sides; i++) {
     const a = (i / sides) * Math.PI * 2, b = ((i + 1) / sides) * Math.PI * 2;
@@ -143,13 +150,13 @@ const flatDisc = (cx, y, cz, r, sides = 6) => {
   return out;
 };
 // A paw print: a pad and three toes, lying along `yaw`.
-const printTris = (x, y, z, yaw, k = 1) => {
-  const c = Math.cos(yaw), s = Math.sin(yaw), at = (u, v) => [x + u * c + v * s, z - u * s + v * c];
+const printTris = (/** @type {number} */ x, /** @type {number} */ y, /** @type {number} */ z, /** @type {number} */ yaw, k = 1) => {
+  const c = Math.cos(yaw), s = Math.sin(yaw), at = (/** @type {number} */ u, /** @type {number} */ v) => [x + u * c + v * s, z - u * s + v * c];
   const parts = [[0, 0, 0.13], [-0.1, 0.17, 0.065], [0, 0.2, 0.065], [0.1, 0.17, 0.065]];
   return parts.flatMap(([u, v, r]) => { const [px, pz] = at(u * k, v * k); return flatDisc(px, y, pz, r * k, 5); });
 };
 // the trail's prints: one every 1.1 m along the polyline, left and right of the line in turn
-export function scentPrints(line) {
+export function scentPrints(/** @type {readonly import('../../types/jobs.js').XZ[]} */ line) {
   const out = [];
   let carry = 0, side = 1;
   for (let i = 0; i + 1 < line.length; i++) {
@@ -166,8 +173,10 @@ export function scentPrints(line) {
 // W2 step 2: the strange scent. A pale puff of the Moor's colour lies where the warrior sniffed; standing still by it (or pressing the sniff key) lays a trail of the
 // Moor's paw prints along the path to where the lurker waits, and the beacon's twinkles move to its end.
 const SNIFF_STILL = 0.6;
+/** @typedef {{ k: import('../../types/jobs.js').JobKit; h: import('../../types/jobs.js').StepHandle; trail: import('three').Mesh<import('three').BufferGeometry, import('three').MeshBasicMaterial>; mist: import('three').Mesh<import('three').BufferGeometry, import('three').MeshBasicMaterial>[]; per: number; count: number; still: number; sniffed: boolean; shown: number; t: number; last: { x: number; z: number; }; }} ScentState */
+/** @type {import('../../types/jobs.js').StepFx<ScentState>} */
 const scent = {
-  enter(k, step, h) {
+  enter(/** @type {JobKit} */ k, /** @type {JobStep} */ step, /** @type {StepHandle} */ h) {
     const prints = scentPrints(SCENT_TRAIL);
     const tris = prints.flatMap((p) => printTris(p.x, gy(k, p.x, p.z) + 0.06, p.z, p.yaw));
     const trail = glowMesh(tris, MOOR_SCENT, 0.85);
@@ -183,14 +192,14 @@ const scent = {
     const per = tris.length ? tris.length / prints.length : 0;
     return { k, h, trail, mist, per, count: prints.length, still: 0, sniffed: false, shown: 0, t: 0, last: { x: k.session.cat.position.x, z: k.session.cat.position.z } };
   },
-  update(f, dt) {
+  update(f, /** @type {number} */ dt) {
     f.t += dt;
     const { k, h } = f;
     const c = k.session.cat.position;
     const speed = dt > 0 ? Math.hypot(c.x - f.last.x, c.z - f.last.z) / dt : 0;
     f.last.x = c.x; f.last.z = c.z;
     if (!f.sniffed) {
-      f.mist.forEach((m, i) => { m.scale.setScalar(k.reduced ? 1 : 1 + 0.18 * Math.sin(f.t * 2 + i * 1.6)); });
+      f.mist.forEach((m, /** @type {number} */ i) => { m.scale.setScalar(k.reduced ? 1 : 1 + 0.18 * Math.sin(f.t * 2 + i * 1.6)); });
       if (dist2(c, SNIFF_AT) <= SNIFF_R) {
         f.still = speed < 0.3 ? f.still + dt : 0;
         if (h.keyHit || f.still >= SNIFF_STILL) {
@@ -210,11 +219,11 @@ const scent = {
   exit(f) { freeProp(f.trail); f.mist.forEach(freeProp); },
 };
 
-const annulus = (r0, r1, sides = 24) => {
+const annulus = (/** @type {number} */ r0, /** @type {number} */ r1, sides = 24) => {
   const out = [];
   for (let i = 0; i < sides; i++) {
     const a = (i / sides) * Math.PI * 2, b = ((i + 1) / sides) * Math.PI * 2;
-    const p = (r, t) => [Math.cos(t) * r, 0, Math.sin(t) * r];
+    const p = (/** @type {number} */ r, /** @type {number} */ t) => [Math.cos(t) * r, 0, Math.sin(t) * r];
     out.push([p(r0, a), p(r1, a), p(r1, b)], [p(r0, a), p(r1, b), p(r0, b)]);
   }
   return out;
@@ -222,8 +231,10 @@ const annulus = (r0, r1, sides = 24) => {
 
 // W2 step 4: the two border posts. She marks one by standing still by it (or pressing E): her own colour of paw scratches appears at its foot. (Reaching and pressing is the
 // whole mark: the game's own border-mark prompt belongs to the rival's scent ring, which this border does not carry.)
+/** @typedef {{ k: import('../../types/jobs.js').JobKit; h: import('../../types/jobs.js').StepHandle; decals: { m: import('three').Mesh<import('three').BufferGeometry, import('three').MeshBasicMaterial>; shown: number; lit?: boolean; }[]; shafts: { s: { group: import('three').Group; update(t: number, cat?: import('../../types/jobs.js').JobPoint): void; dispose(): void; } | null; t: number; }[]; rings: import('three').Mesh<import('three').BufferGeometry, import('three').MeshBasicMaterial>[]; posts: Readonly<{ x: number; z: number; }>[]; t: number; seen: Set<number>; }} MarksState */
+/** @type {import('../../types/jobs.js').StepFx<MarksState>} */
 const marks = {
-  enter(k, step, h) {
+  enter(/** @type {JobKit} */ k, /** @type {JobStep} */ step, /** @type {StepHandle} */ h) {
     const posts = [POST_PATH, POST_RIVER];
     const decals = POST_ITEMS.map((spot, i) => {
       const post = posts[i], dx = spot.x - post.x, dz = spot.z - post.z, d = Math.hypot(dx, dz) || 1;
@@ -237,16 +248,16 @@ const marks = {
       return { m, shown: 0 };
     });
     // a column of light over each post until she has marked it (the two are 18 m apart: one column would not say both)
-    const shafts = POST_ITEMS.map((_, i) => { const p = posts[i], s = buildShaft({ x: p.x, y: gy(k, p.x, p.z), z: p.z }, { reduced: k.reduced, scale: 1.4, boost: 1.9 }); k.scene.add(s.group); return { s, t: 0 }; });
+    const shafts = POST_ITEMS.map((_, i) => { const p = posts[i], s = buildShaft({ x: p.x, y: gy(k, p.x, p.z), z: p.z }, { reduced: k.reduced, scale: 1.4, boost: 1.9, cued: k.cue }); k.scene.add(s.group); return { s, t: 0 }; });
     // a sparkle burst on each post and a pulse ring round it that grows as she comes near
-    const rings = posts.map((p) => { const m = glowMesh(annulus(0.7, 1), 0xfff2c8, 0.8); m.visible = !cuesOn(); m.position.set(p.x, gy(k, p.x, p.z) + 0.08, p.z); k.scene.add(m); return m; });
+    const rings = posts.map((p) => { const m = glowMesh(annulus(0.7, 1), 0xfff2c8, 0.8); m.visible = !k.cue; m.position.set(p.x, gy(k, p.x, p.z) + 0.08, p.z); k.scene.add(m); return m; });
     posts.forEach((p, i) => k.sparkle.show(`post${i}`, atGround(k, p)));
     return { k, h, decals, shafts, rings, posts, t: 0, seen: new Set() };
   },
-  update(f, dt) {
+  update(f, /** @type {number} */ dt) {
     f.t += dt;
     const c = f.k.session.cat.position;
-    f.rings.forEach((m, i) => {
+    f.rings.forEach((m, /** @type {number} */ i) => {
       if (f.seen.has(i)) { m.visible = false; f.k.sparkle.hide(`post${i}`); return; }
       const near = Math.min(1, Math.max(0, (24 - dist2(c, f.posts[i])) / 22)); // 0 far .. 1 beside it
       m.scale.setScalar(1.2 + near * 2.6 + (f.k.reduced ? 0 : 0.25 * Math.sin(f.t * 4)));
@@ -254,21 +265,23 @@ const marks = {
     });
     const found = f.h.s?.found;
     if (found) for (const n of found) if (!f.seen.has(n)) { f.seen.add(n); f.decals[n].m.material.opacity = 0.95; f.decals[n].lit = true; f.decals[n].shown = f.k.reduced ? 1 : 0; }
-    f.shafts.forEach((e, i) => { if (e.s) { e.t += dt; e.s.update(e.t, c); if (f.seen.has(i)) { e.s.dispose(); e.s = null; } } });
+    f.shafts.forEach((e, /** @type {number} */ i) => { if (e.s) { e.t += dt; e.s.update(e.t, c); if (f.seen.has(i)) { e.s.dispose(); e.s = null; } } });
     for (const d of f.decals) {
       if (!d.lit) continue;
       d.shown = Math.min(1, d.shown + dt * 2.5);
       d.m.scale.setScalar(1.8 + 0.6 * Math.sin(d.shown * Math.PI) - 0.6 * (1 - d.shown) * 0);
     }
   },
-  exit(f) { f.decals.forEach((d) => freeProp(d.m)); f.shafts.forEach((e) => e.s?.dispose()); f.rings.forEach(freeProp); f.posts.forEach((_, i) => f.k.sparkle.hide(`post${i}`)); },
+  exit(f) { f.decals.forEach((d) => freeProp(d.m)); f.shafts.forEach((e) => e.s?.dispose()); f.rings.forEach(freeProp); f.posts.forEach((_, /** @type {number} */ i) => f.k.sparkle.hide(`post${i}`)); },
 };
 
 // W1 step 4, the way: faint glowing paw prints lead from where she is toward the mother when she stands still, or wanders without getting closer, for a few seconds; they fade
 // as she goes the right way. Eight prints in one mesh (positions rewritten as they move), the first ones on the way brightest.
 const WAY_PRINTS = 8, PRINT_V = 20 * 3, LOST_AFTER = 4, FOUND_AFTER = 1.2, GAIN = 1.5;
+/** @typedef {{ k: import('../../types/jobs.js').JobKit; h: import('../../types/jobs.js').StepHandle; m: import('three').Mesh<import('three').BufferGeometry, import('three').MeshBasicMaterial>; pos: Float32Array; best: number; prev: number; lostFor: number; onWayFor: number; shown: boolean; last: number | null; glow: number; }} PrintsState */
+/** @type {import('../../types/jobs.js').StepFx<PrintsState>} */
 const prints = {
-  enter(k, step, h) {
+  enter(/** @type {JobKit} */ k, /** @type {JobStep} */ step, /** @type {StepHandle} */ h) {
     const pos = new Float32Array(WAY_PRINTS * PRINT_V * 3);
     const m = glowMesh([[[0, 0, 0], [0, 0, 0], [0, 0, 0]]], 0xfff2c8, 0);
     m.material.blending = 2; // THREE.AdditiveBlending (not among the members the walk hands the chunk) // a glow: the same near-white on sand, grass and trail at any distance
@@ -279,7 +292,7 @@ const prints = {
     k.scene.add(m);
     return { k, h, m, pos, best: Infinity, prev: NaN, lostFor: 0, onWayFor: 0, shown: false, last: null, glow: 0 };
   },
-  update(f, dt) {
+  update(f, /** @type {number} */ dt) {
     const { k } = f, c = k.session.cat.position;
     const way = wayPrints(c);
     const held = !!f.h.itemId && heldNow(k, f.h.itemId);
@@ -317,7 +330,7 @@ const MEW_EVERY = [4.5, 7];
 // The drawn kitten (itemmeshes.js) is a cat group at rest; while she holds it this turns it (rotation about x, then the nape put on the mouth point) and swings it.
 const REST = { y: 0 }; // (the drawn kitten's own height: the carryable lifts the whole mesh onto the ground)
 const HANG = { rx: 1.25, nape: { y: 0.3, z: -0.14 }, drop: 0.02 };
-function hang(mesh, held, t, speed) {
+function hang(/** @type {import('three').Object3D | undefined} */ mesh, /** @type {boolean} */ held, /** @type {number} */ t, /** @type {number} */ speed) {
   const cat = mesh?.children?.[0];
   if (!cat) return;
   if (!held) { cat.rotation.set(0, 0, 0); cat.position.set(0, REST.y, 0); return; }
@@ -327,13 +340,15 @@ function hang(mesh, held, t, speed) {
   cat.rotation.set(rx, 0, sway);
   cat.position.set(0, -(HANG.nape.y * c - HANG.nape.z * s) - HANG.drop, -(HANG.nape.y * s + HANG.nape.z * c));
 }
+/** @typedef {{ k: import('../../types/jobs.js').JobKit; h: import('../../types/jobs.js').StepHandle; actor: import('../../types/jobs.js').PlacedActor | undefined; was: boolean; mew: number; item: import('../../types/jobs.js').JobItem | undefined; }} ScruffState */
+/** @type {import('../../types/jobs.js').StepFx<ScruffState>} */
 const scruff = {
-  enter(k, step, h) {
+  enter(/** @type {JobKit} */ k, /** @type {JobStep} */ step, /** @type {StepHandle} */ h) {
     const actor = h.actors.get('kitten');
     if (actor?.group) actor.group.visible = false;
     return { k, h, actor, was: false, mew: MEW_EVERY[0], item: k.session.carry?.items?.list?.find((it) => it.id === step.item) };
   },
-  update(f, dt) {
+  update(f, /** @type {number} */ dt) {
     const { k, h } = f;
     const held = !!h.itemId && heldNow(k, h.itemId);
     if (held && !f.was) {
@@ -361,9 +376,11 @@ const scruff = {
 };
 
 // W3 step 2: remembers where the hunt ended, so the mouse lies there; the job sparkle follows the mouse as it dashes about.
+/** @typedef {{ k: import('../../types/jobs.js').JobKit; h: import('../../types/jobs.js').StepHandle; every: number; }} HuntState */
+/** @type {import('../../types/jobs.js').StepFx<HuntState>} */
 const hunt = {
-  enter(k, step, h) { return { k, h, every: 0 }; },
-  update(f, dt) {
+  enter(/** @type {JobKit} */ k, /** @type {JobStep} */ step, /** @type {StepHandle} */ h) { return { k, h, every: 0 }; },
+  update(f, /** @type {number} */ dt) {
     f.every -= dt;
     const s = f.h.moverState;
     if (!s) return;
@@ -374,8 +391,10 @@ const hunt = {
 };
 
 // W3 step 3: the mouse lies where it was caught, marked by the sparkle; once it is in her mouth the sparkle moves to the camp's food pile.
+/** @typedef {{ k: import('../../types/jobs.js').JobKit; h: import('../../types/jobs.js').StepHandle; drop: { x: number; z: number; }; placed: boolean; carried: boolean; }} DropState */
+/** @type {import('../../types/jobs.js').StepFx<DropState>} */
 const drop = {
-  enter(k, step, h) { return { k, h, drop: LAST.mouse ?? { x: step.itemAt.x, z: step.itemAt.z }, placed: false, carried: false }; },
+  enter(/** @type {JobKit} */ k, /** @type {JobStep} */ step, /** @type {StepHandle} */ h) { return { k, h, drop: LAST.mouse ?? { x: step.itemAt.x, z: step.itemAt.z }, placed: false, carried: false }; },
   update(f) {
     const { k, h } = f;
     if (!f.placed && h.itemId) {
@@ -392,13 +411,13 @@ const drop = {
 
 // ---- the finish scenes -------------------------------------------------------------------------------------------------------
 // The cast cat the scene adopts, or a stand-in made here (a walk the cast was lost on). Its update is the scene's to call.
-const cast = (ctx, who, make) => ctx.cast?.adopt?.(who) ?? make();
-const standIn = (ctx, opts) => makeCat(ctx.actorCtx, opts, { reduced: ctx.reduced });
-const at2 = (a) => ({ x: a.group.position.x, z: a.group.position.z });
+const cast = (/** @type {import('../../types/jobs.js').EndingCtx} */ ctx, /** @type {string} */ who, /** @type {() => import('../../types/jobs.js').PlacedActor} */ make) => ctx.cast?.adopt?.(who) ?? make();
+const standIn = (/** @type {import('../../types/jobs.js').EndingCtx} */ ctx, /** @type {PlaceOpts} */ opts) => /** @type {import('../../types/jobs.js').PlacedActor} */ (/** @type {unknown} */ (makeCat(ctx.actorCtx, opts, /** @type {import('../../types/jobs.js').JobKit} */ (/** @type {unknown} */ ({ reduced: ctx.reduced })))));
+const at2 = (/** @type {import('../../types/jobs.js').PlacedActor} */ a) => ({ x: a.group.position.x, z: a.group.position.z });
 
 // W1: she has handed the kitten to its mother at the log bridge: it sits down beside her, the mother comes to it and grooms it (the camp's own little ones are not here: the meeting is
 // the end, not the camp).
-function kittenEnding(ctx) {
+function kittenEnding(/** @type {EndingCtx} */ ctx) {
   const { reduced, session } = ctx;
   const items = session.carry?.items;
   items?.take?.('woods-kitten');
@@ -419,7 +438,7 @@ function kittenEnding(ctx) {
   kitten.sit();
   let t = 0, groomed = false;
   return {
-    update(dt) {
+    update(/** @type {number} */ dt) {
       t += dt;
       if (!groomed && (reduced || (t > 1.1 && dist2(mother.group.position, to) < 0.35) || t > 2)) {
         groomed = true;
@@ -434,7 +453,7 @@ function kittenEnding(ctx) {
 }
 
 // W2: the warrior comes over to her, touches noses (the bristles are gone) and sits down easy.
-function borderEnding(ctx) {
+function borderEnding(/** @type {EndingCtx} */ ctx) {
   const { reduced, session } = ctx;
   const cat = session.cat.position;
   const warrior = cast(ctx, 'sniffer', () => standIn(ctx, { breed: 'tabby', at: { x: cat.x + 3, z: cat.z }, yaw: 0 }));
@@ -445,7 +464,7 @@ function borderEnding(ctx) {
   if (reduced) { warrior.group.position.set(stop.x, gy({ groundY: ctx.groundY }, stop.x, stop.z), stop.z); warrior.faceTo(cat); warrior.act('requestPet'); } else warrior.walkTo(stop, Math.max(1.3, Math.min(5, dist2(from, stop) / 1.5)));
   let t = 0, touched = false;
   return {
-    update(dt) {
+    update(/** @type {number} */ dt) {
       t += dt;
       if (!touched && !reduced && dist2(warrior.group.position, stop) < 0.1) { touched = true; warrior.faceTo(cat); warrior.act('sniff'); ctx.cues?.play('mew', stop, { loop: false, volume: 0.5 }); }
       if (touched && t > 1.7) warrior.act('requestPet');
@@ -457,20 +476,20 @@ function borderEnding(ctx) {
 }
 
 // W3: the elders walk to the food pile, the mouse is theirs, and they settle beside it to share it.
-function eldersEnding(ctx) {
+function eldersEnding(/** @type {EndingCtx} */ ctx) {
   const { reduced, session } = ctx;
   session.carry?.items?.take?.('woods-mouse');
   const elders = ['old0', 'old1'].map((who) => ctx.cast?.adopt?.(who)).filter(Boolean);
   const spots = [{ x: FOOD_PILE.x - 0.95, z: FOOD_PILE.z + 0.9 }, { x: FOOD_PILE.x + 1.1, z: FOOD_PILE.z + 1.1 }];
-  elders.forEach((e, i) => { if (reduced) { e.group.position.set(spots[i].x, e.group.position.y, spots[i].z); e.faceTo(FOOD_PILE); } else { e.walkTo(spots[i], 2.2); } });
+  elders.forEach((e, i) => { if (reduced) { /** @type {NonNullable<typeof e>} */ (e).group.position.set(spots[i].x, /** @type {NonNullable<typeof e>} */ (e).group.position.y, spots[i].z); /** @type {NonNullable<typeof e>} */ (e).faceTo(FOOD_PILE); } else { /** @type {NonNullable<typeof e>} */ (e).walkTo(spots[i], 2.2); } });
   let t = 0;
   return {
-    update(dt) {
+    update(/** @type {number} */ dt) {
       t += dt;
-      elders.forEach((e, i) => { e.update(dt); if (!reduced && t > 1.8 && dist2(e.group.position, spots[i]) < 0.15) e.faceTo(FOOD_PILE); });
+      elders.forEach((e, i) => { /** @type {NonNullable<typeof e>} */ (e).update(dt); if (!reduced && t > 1.8 && dist2(/** @type {NonNullable<typeof e>} */ (e).group.position, spots[i]) < 0.15) /** @type {NonNullable<typeof e>} */ (e).faceTo(FOOD_PILE); });
       return t >= 2.4;
     },
-    dispose() { elders.forEach((e) => e.dispose?.()); },
+    dispose() { elders.forEach((e) => /** @type {NonNullable<typeof e>} */ (e).dispose?.()); },
   };
 }
 

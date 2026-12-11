@@ -324,10 +324,100 @@ describe('the start-up files the cached page names', () => {
     expect(await has(env, '?grow=1')).toBe(false);
   });
 
+  const site = (env, b) => {
+    env.net.deploy(b, [`assets/index-${b}.js`, `assets/ground-${b}.js`, `assets/index-${b}.css`, `assets/woods-${b}.js`]);
+    env.net.serve('', shell(b));
+    env.net.serve('index.html', shell(b));
+  };
+  const cachedPage = async (env, path) => (await env.caches.match(url(path))).text();
+
+  it('a deploy whose entry chunk fails to download keeps the old shell, and offline it starts', async () => {
+    const env = makeEnv();
+    site(env, '1');
+    const w = await deployWorker(env);
+    site(env, '2');
+    env.net.unserve('assets/index-2.js');
+    expect(await (await w.navigate()).text()).toBe(shell('2')); // online, the page gets the new one at once
+    env.net.serve('?from=home', shell('2'));
+    await w.navigate('?from=home');
+    await deployWorker(env); // and so does build 2's worker, whose install cannot get the file either
+    for (const p of ['', 'index.html']) expect(await cachedPage(env, p), p).toBe(shell('1'));
+    expect(await has(env, '?from=home')).toBe(false);
+    expect(await launchesOffline(env, w)).toBe(shell('1'));
+    expect(await launchesOffline(env, w, '?from=home')).toBe(shell('1'));
+  });
+
+  it('once the missing file arrives, the next top-up stores the new shell', async () => {
+    const env = makeEnv();
+    site(env, '1');
+    const w = await deployWorker(env);
+    site(env, '2');
+    env.net.unserve('assets/index-2.js');
+    await w.navigate();
+    expect(await cachedPage(env, '')).toBe(shell('1'));
+    env.net.serve('assets/index-2.js');
+    env.net.serve('?from=home', shell('2'));
+    await w.navigate('?from=home'); // a load of another URL: the top-up refreshes both shells
+    for (const p of ['', 'index.html']) expect(await cachedPage(env, p), p).toBe(shell('2'));
+    expect(await launchesOffline(env, w)).toBe(shell('2'));
+  });
+
+  it('once the page has fetched its files, the next load stores it', async () => {
+    const env = makeEnv();
+    site(env, '1');
+    const w = await deployWorker(env);
+    site(env, '2');
+    env.net.unserve('assets/index-2.js');
+    await w.navigate();
+    env.net.serve('assets/index-2.js');
+    await load(w);
+    expect(await cachedPage(env, '')).toBe(shell('2'));
+    expect(await launchesOffline(env, w)).toBe(shell('2'));
+  });
+
+  it('the connection lost right after a new page arrives leaves the old, complete build (review case C)', async () => {
+    const env = makeEnv();
+    site(env, '1');
+    const w = await deployWorker(env);
+    await w.navigate();
+    site(env, '2');
+    const real = env.net.fetch.bind(env.net);
+    env.net.fetch = async (i, o) => {
+      if ((typeof i === 'string' ? i : i.url).endsWith('precache.json')) env.net.online = false;
+      return real(i, o);
+    };
+    await w.navigate();
+    expect(await launchesOffline(env, w)).toBe(shell('1'));
+    expect(await has(env, 'assets/woods-1.js')).toBe(true);
+  });
+
+  it("every precache refreshes the start URL's shell, so its places survive newer builds (review case A)", async () => {
+    const env = makeEnv();
+    site(env, '1');
+    let w = await deployWorker(env);
+    await w.navigate();
+    for (const b of ['2', '3', '4']) {
+      site(env, b);
+      w = await deployWorker(env);
+      await w.navigate('?x=1'); // never the start URL itself
+    }
+    expect(await launchesOffline(env, w)).toBe(shell('4'));
+    expect(await has(env, 'assets/woods-4.js')).toBe(true);
+  });
+
+  it('a first visit ends with both shells cached', async () => {
+    const env = makeEnv();
+    site(env, '1');
+    const w = await deployWorker(env);
+    for (const p of ['', 'index.html']) expect(await cachedPage(env, p), p).toBe(shell('1'));
+    expect(await launchesOffline(env, w)).toBe(shell('1'));
+  });
+
   it('a failed refresh keeps the index.html shell already cached', async () => {
     const env = makeEnv();
     env.net.deploy('1', files('1'));
     env.net.serve('index.html', shell('1'));
+    env.net.serve('assets/ground-1.js'); // every file the page names, as a real build has
     const w = await deployWorker(env);
     env.net.unserve('index.html'); // a 404 mid-deploy
     await w.navigate();

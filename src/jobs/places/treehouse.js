@@ -4,7 +4,7 @@
 //   the bell), carry (grab: the kite, tail fluttering), carry (down to the children: the kid waves from the Bookshop deck and trots ahead)
 // Where things are: treehousedata.js. What the kid, the owl, the kite and the finish look like and do: treehouseacts.js. Every step is found from where the last one ended by a CHARACTER or a sound: the kid
 // (who stands in for the two painted kids on the swings, who sit this walk out) runs toward her, points at the Crown, runs on to the Bakery stair's foot and keeps pointing up from there; the kite's ribbon flutters on the Crown deck while the
-// village's wind chime sounds up there; the village's own sleepy owl (driven, not replaced) turns and puffs up before each turn, and the pale cone on the deck shows where she looks. No light pillar anywhere.
+// village's wind chime sounds up there; the village's own sleepy owl (driven, not replaced) turns and puffs up before each turn, and the pale cone on the deck shows where she looks. No light pillar, only a slim column riding on the child on the way down.
 // The story gate is in jobflag.js (not dealt until the letter story is told); Nutmeg's post round sits out on a job walk (world/treehouse.js). No step needs a skill: stairs, bridges, a deck.
 // =============================================================================
 import { registerJobText } from '../jobtext.js';
@@ -70,6 +70,7 @@ const JOB = Object.freeze({
       beacon: { sight: 'a sparkle on the kite lying by the rail, a wind chime sounding; far below, the child starts up the stairs toward the Bookshop deck', at: KITE_HIGH, sound: 'chime', actor: { who: 'kid', act: 'walkTo', to: { x: KID_PERCH.x, z: KID_PERCH.z, route: 'climb' } } },
       notice: { x: KITE_AT.x, y: CROWN_Y + 0.4, z: KITE_AT.z }, state: 'the kite is in her mouth', stamp: '🪁',
       kidSays: 'There is the kite, all tangled up in the corner! I pick it up in my mouth.',
+      fx: ['tree-kite-lies'], // (clarity, 2026-12-09) the item alone was a hand's width of orange behind her back: it lies big, leaning, its sail above her, orange on the frosted deck
     },
     { // 5. down the stairs and the bridges to the children, who call and wave from the swings; the kite goes down at their feet
       kind: 'carry', item: 'treehouse-kite', itemKind: 'kite', itemAt: at2(KITE_AT), autoDrop: true, where: { ...DELIVER },
@@ -77,7 +78,7 @@ const JOB = Object.freeze({
       beacon: { sight: 'the child waving and calling from the Bookshop deck, then trotting down ahead of her along the branch walk and the stairs to the foot of the Bakery stair, waiting when she falls behind', at: at3(KID_PERCH, 4.2), sound: 'call', actor: { who: 'kid', act: 'walkTo', to: { x: KID_FOOT.x, z: KID_FOOT.z, route: 'greet' } } },
       notice: { x: KID_PERCH.x, y: 3.6, z: KID_PERCH.z }, state: 'the kite is at the child\'s feet', stamp: '🎈',
       kidSays: 'The girl is waving from the Bookshop deck, and now she runs down the walk ahead of me! I follow her with the kite, down to the bottom of the stairs.',
-      fx: ['callring'],
+      fx: ['callring', 'spot'], // (clarity) the rings lie flat and far below the Crown: a slim column rides on her too, all the way down
     },
   ],
 });

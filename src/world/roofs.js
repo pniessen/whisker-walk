@@ -15,9 +15,9 @@ import {
 import { STEP_MAX } from '../ground.js';
 import { createRoofsLife, mixHex } from '../roofslife.js';
 import { DRAWN_ID, ROOFS_BIRDS, flockPerches, perchIndex, roofsCritterSpawns } from './roofsflock.js';
-import { handAngles } from './clockhands.js';
-import { roofsBeauty } from './roofsbeauty.js'; import { addNook } from './roofsnook.js';
-import { makeWashMaterial, swayAttribute, downwindSide } from './roofsair.js'; import { addWindowFlicker } from './roofsglow.js';
+import { handAngles } from './clockhands.js'; import { towerFrame } from './rooftowerframe.js';
+import { roofsBeauty } from './roofsbeauty.js'; import { addNook } from './roofsnook.js'; import { roofPuddleSpots, roofPuddleMesh } from './roofspuddles.js';
+import { makeWashMaterial, swayAttribute, downwindSide } from './roofsair.js'; import { addWindowFlicker } from './roofsglow.js'; import { planStrings, stringLights } from './roofslights.js';
 
 // =============================================================================
 // THE ROOFTOPS, DRAWN (Rooftops step 2). Every position comes from
@@ -58,7 +58,7 @@ import { makeWashMaterial, swayAttribute, downwindSide } from './roofsair.js'; i
 //     walls, and every ridge lies on slates from stack to stack.
 //
 // NOTHING FADES (R7) but the clock tower's body: no mesh carries
-// userData.window, and the one fadeOccluder besides the lamp posts is the
+// userData.window, and the one fade tag besides the lamp posts' is the
 // tower's body below its first ledge (11.1 to 12.3), a top-level group of its
 // own so the walk's prop merge keeps its mesh. The lamps (the alley's, three
 // in the street below) are builder.lampPost, so dusk lights their globes and
@@ -122,9 +122,9 @@ const STACKS = /** @type {any[]} */ (BLOCKS.filter((k) => k.id.startsWith('stack
 const BUNKERS = /** @type {any[]} */ (BLOCKS.filter((k) => k.id.startsWith('bunker-')));
 const TERRACE = BLOCK.terrace;
 const HOUSE_W = 5;
-const houseX0 = (k) => TERRACE.x0 + HOUSE_W * (k - 1);
-const extOf = (k) => BLOCK[`ext-${k}`];
-const outOf = (k) => BLOCK[`out-${k}`];
+const houseX0 = (/** @type {number} */ k) => TERRACE.x0 + HOUSE_W * (k - 1);
+const extOf = (/** @type {number} */ k) => BLOCK[`ext-${k}`];
+const outOf = (/** @type {number} */ k) => BLOCK[`out-${k}`];
 
 // The terrace's section: eaves at EAVE_Y on z 3 and 12, the ridge at RIDGE on
 // STACK_Z. The slates overhang the walls by EAVE_OVER.
@@ -133,17 +133,17 @@ const EAVE_OVER = 0.15;
 const RIDGE_Z = TERRACE.ridgeZ;
 const PITCH = (L.RIDGE - EAVE_Y) / (TERRACE.z1 - RIDGE_Z); // rise per metre
 const STACK = Object.freeze({ half: 0.85, inner: 0.42, pot: 0.55 }); // half its length across the ridge, a square's half inside the disc (r 0.6), its pots' offset
-const slopeY = (z) => (z >= RIDGE_Z ? EAVE_Y + (TERRACE.z1 - z) * PITCH : EAVE_Y + (z - TERRACE.z0) * PITCH);
+const slopeY = (/** @type {number} */ z) => (z >= RIDGE_Z ? EAVE_Y + (TERRACE.z1 - z) * PITCH : EAVE_Y + (z - TERRACE.z0) * PITCH);
 
 export const ROOFS_GROUND_COLOR = 0x7d7873; // the alley's cobbles, for groundBounce
 // Beauty pass, Task D (critique findings 8 and 9): the doors' paints muted 20%
 // toward their own grey (worn, not toy-bright), and the washing's colours
 // softened, faded as washing is: no pure white, no shop-new red or yellow.
 const MUTE = 0.2;
-const greyOf = (h) => { const g = Math.round(0.299 * (h >> 16) + 0.587 * ((h >> 8) & 255) + 0.114 * (h & 255)); return (g << 16) | (g << 8) | g; };
+const greyOf = (/** @type {number} */ h) => { const g = Math.round(0.299 * (h >> 16) + 0.587 * ((h >> 8) & 255) + 0.114 * (h & 255)); return (g << 16) | (g << 8) | g; };
 const PAINTS = Object.freeze([0x2f5d8a, 0x7a2b2b, 0x2f5a3a, 0x2a2a2e, 0xd8c9a0, 0x5a3a6a, 0x9a6a2a, 0x3d6f73].map((h) => mixHex(h, greyOf(h), MUTE)));
 const CLOTHS = Object.freeze([0xe6e1d6, 0xb5655d, 0x6c8db5, 0xc9b27a, 0x7fa27c, 0xc99aac, 0xd9d6cf, 0x8f80ad]);
-const paint = (x, z, salt) => PAINTS[Math.floor(hash01(x, z, salt) * PAINTS.length) % PAINTS.length];
+const paint = (/** @type {number} */ x, /** @type {number} */ z, /** @type {number} */ salt) => PAINTS[Math.floor(hash01(x, z, salt) * PAINTS.length) % PAINTS.length];
 
 // --- Beauty pass, Task B: houses that differ (critique finding 3). The
 // palette, and each house's look as a pure function of the plan (hash01 of
@@ -169,7 +169,7 @@ const NORTH = Object.freeze({ shop: 0xc6a678, warehouse: 0x7a4432, endHouse: BRI
 const RIDGE_TILE = 0x763a2b; // a darker terracotta than the old 0x8e4b38
 const DISH = 0xd6d4cc;
 
-const houseAt = (x) => Math.min(12, Math.max(1, Math.floor((x - TERRACE.x0) / HOUSE_W) + 1));
+const houseAt = (/** @type {number} */ x) => Math.min(12, Math.max(1, Math.floor((x - TERRACE.x0) / HOUSE_W) + 1));
 const HOUSE_LOOKS = (() => {
   const cream = 1 + Math.floor(hash01(3.7, 1.9, 71) * 12) % 12;
   let blue = 1 + Math.floor(hash01(5.3, 2.9, 73) * 12) % 12;
@@ -198,9 +198,9 @@ const HOUSE_LOOKS = (() => {
   }
   return Object.freeze(looks);
 })();
-const lookOf = (k) => HOUSE_LOOKS[k - 1];
+const lookOf = (/** @type {number} */ k) => HOUSE_LOOKS[k - 1];
 // the brick of a stack on a party wall: its west house's, or its east one's when that one is painted
-function stackBrick(s) {
+function stackBrick(/** @type {{ x: number; }} */ s) {
   const [w, e] = [lookOf(houseAt(s.x - 0.01)), lookOf(houseAt(s.x + 0.01))];
   const pick = !w.painted ? w.wall : !e.painted ? e.wall : BRICK.red;
   return new THREE.Color(pick).multiplyScalar(STACK_SOOT);
@@ -208,7 +208,7 @@ function stackBrick(s) {
 // a house's slates at a height: darker toward the eave, lighter toward the ridge
 const SLATE_EAVE_Y = EAVE_Y - EAVE_OVER * PITCH; // the eaves' edge, slopeY(z0 - EAVE_OVER)
 const _slate = new THREE.Color();
-const slateShade = (k, f = 1) => (x, y) => {
+const slateShade = (/** @type {number} */ k, f = 1) => (/** @type {number} */ x, /** @type {number} */ y) => {
   const t = Math.min(1, Math.max(0, (y - SLATE_EAVE_Y) / (L.RIDGE - SLATE_EAVE_Y)));
   return _slate.copy(lookOf(k).slate).multiplyScalar(f * (SLATE_SHADE.eave + (SLATE_SHADE.ridge - SLATE_SHADE.eave) * t));
 };
@@ -224,7 +224,7 @@ const KEEP = new Set(['position', 'normal', 'uv']);
 
 // UVs in tiles of `tile` metres, projected along the face's main axis, so a
 // merged wall of any length shows bricks (or slates, or cobbles) at one size.
-function worldUV(g, tile) {
+function worldUV(/** @type {THREE.BufferGeometry} */ g, /** @type {number} */ tile) {
   const p = g.attributes.position;
   const n = g.attributes.normal;
   const uv = g.attributes.uv;
@@ -241,7 +241,7 @@ function worldUV(g, tile) {
   uv.needsUpdate = true;
 }
 
-function prep(geo, { color = null, tile = 0 } = /** @type {any} */ ({})) {
+function prep(/** @type {THREE.BufferGeometry} */ geo, { color = null, tile = 0 } = /** @type {any} */ ({})) {
   const g = geo.index ? geo.toNonIndexed() : geo;
   for (const k of Object.keys(g.attributes)) if (!KEEP.has(k)) g.deleteAttribute(k);
   g.morphAttributes = {};
@@ -265,16 +265,16 @@ function prep(geo, { color = null, tile = 0 } = /** @type {any} */ ({})) {
 }
 
 // A copy of a (possibly shared) geometry, moved by `matrix`.
-const bake = (geo, matrix) => (geo.index ? geo.toNonIndexed() : geo.clone()).applyMatrix4(matrix);
+const bake = (/** @type {THREE.BufferGeometry} */ geo, /** @type {THREE.Matrix4} */ matrix) => (geo.index ? geo.toNonIndexed() : geo.clone()).applyMatrix4(matrix);
 
-function box(x0, x1, y0, y1, z0, z1) {
+function box(/** @type {number} */ x0, /** @type {number} */ x1, /** @type {number} */ y0, /** @type {number} */ y1, /** @type {number} */ z0, /** @type {number} */ z1) {
   const g = new THREE.BoxGeometry(x1 - x0, y1 - y0, z1 - z0);
   g.translate((x0 + x1) / 2, (y0 + y1) / 2, (z0 + z1) / 2);
   return g;
 }
 
 // A box turned `yaw` about its own centre (x, z), from y0 up by h.
-function turnedBox(x, z, y0, w, h, d, yaw) {
+function turnedBox(/** @type {number} */ x, /** @type {number} */ z, /** @type {number} */ y0, /** @type {number} */ w, /** @type {number} */ h, /** @type {number} */ d, /** @type {number} */ yaw) {
   const g = new THREE.BoxGeometry(w, h, d);
   g.translate(0, h / 2, 0);
   g.rotateY(yaw);
@@ -283,7 +283,7 @@ function turnedBox(x, z, y0, w, h, d, yaw) {
 }
 
 // A vertical cylinder at (x, z) from y0 up by h.
-function post(x, z, y0, h, rTop, rBot = rTop, seg = 8) {
+function post(/** @type {number} */ x, /** @type {number} */ z, /** @type {number} */ y0, /** @type {number} */ h, /** @type {number} */ rTop, /** @type {number} */ rBot = rTop, seg = 8) {
   const g = new THREE.CylinderGeometry(rTop, rBot, h, seg);
   g.translate(x, y0 + h / 2, z);
   return g;
@@ -292,7 +292,7 @@ function post(x, z, y0, h, rTop, rBot = rTop, seg = 8) {
 // Made at first use: an Object3D draws a UUID from Math.random, and importing the Rooftops must draw nothing.
 let _o = /** @type {THREE.Object3D | null} */ (null);
 // The matrix that lays a thing made along +x from a to b ({ x, y, z }).
-function along(a, c) {
+function along(/** @type {{ x: number, y: number, z: number }} */ a, /** @type {{ x: number, y: number, z: number }} */ c) {
   const dx = c.x - a.x;
   const dy = c.y - a.y;
   const dz = c.z - a.z;
@@ -305,14 +305,14 @@ function along(a, c) {
   return { matrix: o.matrix.clone(), len: Math.hypot(h, dy) };
 }
 // A board from a to b, its top on the line between them.
-function beam(a, c, width, thick) {
+function beam(/** @type {{ x: number, y: number, z: number }} */ a, /** @type {{ x: number, y: number, z: number }} */ c, /** @type {number} */ width, /** @type {number} */ thick) {
   const { matrix, len } = along(a, c);
   const g = new THREE.BoxGeometry(len, thick, width);
   g.translate(0, -thick / 2, 0);
   return g.applyMatrix4(matrix);
 }
 // A round bar from a to b, centred on the line.
-function rod(a, c, r, seg = 6) {
+function rod(/** @type {{ x: number, y: number, z: number }} */ a, /** @type {{ x: number, y: number, z: number }} */ c, /** @type {number} */ r, seg = 6) {
   const { matrix, len } = along(a, c);
   const g = new THREE.CylinderGeometry(r, r, len, seg);
   g.rotateZ(-Math.PI / 2);
@@ -320,54 +320,54 @@ function rod(a, c, r, seg = 6) {
 }
 
 // A thin open wire from a to b (an aerial's rods): three sides, no caps.
-function wire(a, c, r) {
+function wire(/** @type {{ x: number; y: number; z: number; }} */ a, /** @type {{ x: number; y: number; z: number; }} */ c, /** @type {number} */ r) {
   const { matrix, len } = along(a, c);
   const g = new THREE.CylinderGeometry(r, r, len, 3, 1, true);
   g.rotateZ(-Math.PI / 2);
   return g.applyMatrix4(matrix);
 }
 // One face of a wall: x0..x1 by y0..y1 at z, facing +z (nz 1) or -z (nz -1).
-function faceZ(x0, x1, y0, y1, z, nz) {
+function faceZ(/** @type {number} */ x0, /** @type {number} */ x1, /** @type {number} */ y0, /** @type {number} */ y1, /** @type {number} */ z, /** @type {number} */ nz) {
   const g = new THREE.PlaneGeometry(x1 - x0, y1 - y0);
   if (nz < 0) g.rotateY(Math.PI);
   g.translate((x0 + x1) / 2, (y0 + y1) / 2, z);
   return g;
 }
 // z0..z1 by y0..y1 at x, facing +x (nx 1) or -x (nx -1).
-function faceX(z0, z1, y0, y1, x, nx) {
+function faceX(/** @type {number} */ z0, /** @type {number} */ z1, /** @type {number} */ y0, /** @type {number} */ y1, /** @type {number} */ x, /** @type {number} */ nx) {
   const g = new THREE.PlaneGeometry(z1 - z0, y1 - y0);
   g.rotateY((nx * Math.PI) / 2);
   g.translate(x, (y0 + y1) / 2, (z0 + z1) / 2);
   return g;
 }
 // x0..x1 by z0..z1 at y, facing down (a soffit).
-function faceDown(x0, x1, z0, z1, y) {
+function faceDown(/** @type {number} */ x0, /** @type {number} */ x1, /** @type {number} */ z0, /** @type {number} */ z1, /** @type {number} */ y) {
   const g = new THREE.PlaneGeometry(x1 - x0, z1 - z0);
   g.rotateX(Math.PI / 2);
   g.translate((x0 + x1) / 2, y, (z0 + z1) / 2);
   return g;
 }
 
-function triangles(list) {
+function triangles(/** @type {number[][]} */ list) {
   const g = new THREE.BufferGeometry();
   g.setAttribute('position', new THREE.Float32BufferAttribute(list.flat(), 3));
   g.computeVertexNormals();
   return g;
 }
-const sub = (p, q) => [p[0] - q[0], p[1] - q[1], p[2] - q[2]];
-const cross = (p, q) => [p[1] * q[2] - p[2] * q[1], p[2] * q[0] - p[0] * q[2], p[0] * q[1] - p[1] * q[0]];
-const dot = (p, q) => p[0] * q[0] + p[1] * q[1] + p[2] * q[2];
+const sub = (/** @type {number[]} */ p, /** @type {number[]} */ q) => [p[0] - q[0], p[1] - q[1], p[2] - q[2]];
+const cross = (/** @type {number[]} */ p, /** @type {number[]} */ q) => [p[1] * q[2] - p[2] * q[1], p[2] * q[0] - p[0] * q[2], p[0] * q[1] - p[1] * q[0]];
+const dot = (/** @type {number[]} */ p, /** @type {number[]} */ q) => p[0] * q[0] + p[1] * q[1] + p[2] * q[2];
 // Two triangles a b c d, wound to face `want`.
-function quadTris(a, c, d, e, want) {
+function quadTris(/** @type {number[]} */ a, /** @type {number[]} */ c, /** @type {number[]} */ d, /** @type {number[]} */ e, /** @type {number[]} */ want) {
   const n = cross(sub(c, a), sub(d, a));
   return dot(n, want) >= 0 ? [a, c, d, a, d, e] : [a, d, c, a, e, d];
 }
 // A convex polygon in the (z, y) plane, extruded along x from x0 to x1.
-function extrudeX(poly, x0, x1) {
+function extrudeX(/** @type {number[][]} */ poly, /** @type {number} */ x0, /** @type {number} */ x1) {
   const tris = [];
-  const cz = poly.reduce((s, p) => s + p[0], 0) / poly.length;
-  const cy = poly.reduce((s, p) => s + p[1], 0) / poly.length;
-  const at = (x, p) => [x, p[1], p[0]];
+  const cz = poly.reduce((/** @type {number} */ s, p) => s + p[0], 0) / poly.length;
+  const cy = poly.reduce((/** @type {number} */ s, p) => s + p[1], 0) / poly.length;
+  const at = (/** @type {number} */ x, /** @type {number[]} */ p) => [x, p[1], p[0]];
   for (let i = 1; i + 1 < poly.length; i++) {
     for (const [x, sx] of [[x0, -1], [x1, 1]]) {
       const a = at(x, poly[0]); const c = at(x, poly[i]); const d = at(x, poly[i + 1]);
@@ -386,7 +386,7 @@ function extrudeX(poly, x0, x1) {
 
 // A flat frame round the rectangle x0..x1 by z0..z1, `t` wide, from y0 up to y1:
 // its top, its outer and its inner sides (24 triangles, the middle open).
-function frameRing(x0, x1, z0, z1, t, y0, y1) {
+function frameRing(/** @type {number} */ x0, /** @type {number} */ x1, /** @type {number} */ z0, /** @type {number} */ z1, /** @type {number} */ t, /** @type {number} */ y0, /** @type {number} */ y1) {
   const inner = [[x0, z0], [x1, z0], [x1, z1], [x0, z1]];
   const outer = [[x0 - t, z0 - t], [x1 + t, z0 - t], [x1 + t, z1 + t], [x0 - t, z1 + t]];
   const cx = (x0 + x1) / 2;
@@ -407,23 +407,23 @@ function frameRing(x0, x1, z0, z1, t, y0, y1) {
 // The kit: pieces gathered by bucket, one merged mesh per bucket.
 // ---------------------------------------------------------------------------
 
-function finish(mesh, noCast) {
+function finish(/** @type {THREE.Mesh} */ mesh, /** @type {boolean} */ noCast) {
   mesh.castShadow = !noCast;
   mesh.receiveShadow = true;
   if (noCast) mesh.userData.noCast = true;
   return mesh;
 }
 
-function merged(geos, name) {
+function merged(/** @type {THREE.BufferGeometry[]} */ geos, /** @type {string} */ name) {
   const g = geos.length === 1 ? geos[0] : mergeGeometries(geos);
   if (!g) throw new Error(`roofs: could not merge ${name}`);
   return g;
 }
 
 const STILL = Object.freeze({ lineY: 0, nx: 0, nz: 0, phase: 0 }); // a piece on the washing's material that never sways
-const washPhase = (x, z) => hash01(x, z, 53) * Math.PI * 2;
+const washPhase = (/** @type {number} */ x, /** @type {number} */ z) => hash01(x, z, 53) * Math.PI * 2;
 
-function makeKit(prefix) {
+function makeKit(/** @type {string} */ prefix) {
   const buckets = new Map();
   return {
     // `mark`, if given ({ id, kind }), records the vertices this piece adds
@@ -432,7 +432,7 @@ function makeKit(prefix) {
     // `sway`, if given ({ lineY, nx, nz, phase }), is a thing on a line's
     // (roofsair.js swayAttribute); every piece on the washing's material
     // carries aSway, still (zeros) where none is given
-    put(key, mat, geo, { noCast = false, color = null, tile = 0, mark = null, item = null, sway = null } = /** @type {any} */ ({})) {
+    put(/** @type {string} */ key, /** @type {THREE.MeshStandardMaterial} */ mat, /** @type {THREE.BufferGeometry} */ geo, { noCast = false, color = null, tile = 0, mark = null, item = null, sway = null } = /** @type {any} */ ({})) {
       const full = noCast ? `${key}` : `${key}:cast`;
       let k = buckets.get(full);
       if (!k) buckets.set(full, (k = { key, mat, noCast, geos: [], count: 0, ranges: [], items: [] }));
@@ -459,7 +459,7 @@ function makeKit(prefix) {
 }
 
 // One mesh of its own, from pieces, tagged for the tests.
-function own(name, mat, pieces, { noCast = false, color = null, tile = 0, tag = {} } = /** @type {any} */ ({})) {
+function own(/** @type {string} */ name, /** @type {THREE.MeshStandardMaterial} */ mat, /** @type {((THREE.BufferGeometry & { geo?: undefined, color?: undefined }) | { geo: THREE.BufferGeometry, color?: number | THREE.Color | ((x: number, y: number) => THREE.Color) | null })[]} */ pieces, { noCast = false, color = null, tile = 0, tag = {} } = /** @type {any} */ ({})) {
   const geos = pieces.map((p) => prep(p.geo ?? p, { color: p.color ?? color ?? mat.userData.vcBase ?? null, tile }));
   const m = finish(new THREE.Mesh(merged(geos, name), mat), noCast);
   m.name = name;
@@ -473,19 +473,19 @@ function own(name, mat, pieces, { noCast = false, color = null, tile = 0, tag = 
 // ---------------------------------------------------------------------------
 
 // A vertex-coloured material whose pieces are `base` unless given a colour.
-function tinted(mat, base) {
+function tinted(/** @type {THREE.MeshStandardMaterial} */ mat, /** @type {number} */ base) {
   mat.userData.vcBase = base;
   return mat;
 }
 
-function washing(mat) {
+function washing(/** @type {THREE.MeshStandardMaterial} */ mat) {
   makeWashMaterial(mat);
   return mat;
 }
 
 function buildMaterials() {
   const M = roofsMaterials();
-  const tiled = (color, surface, extra = {}) => litMaterial(color, { surface, repeat: [1, 1], ...extra });
+  const tiled = (/** @type {number} */ color, /** @type {string} */ surface, extra = {}) => litMaterial(color, { surface, repeat: [1, 1], ...extra });
   return {
     ...M,
     // vertex-coloured (beauty pass, Task B): each piece carries its own brick
@@ -509,8 +509,8 @@ function buildMaterials() {
     pavement: tiled(0x8a847a, 'flagstone'),
     gold: new THREE.MeshStandardMaterial({ color: 0xc9a043, roughness: 0.35, metalness: 0.7, emissive: 0x3a2a08 }),
     // lit from inside: the clock's faces and the garden's bulbs (no real lights)
-    // (Task C: brighter, 1.25 -> 1.9, so from the alley the faces read as two lit dots)
-    clock: new THREE.MeshStandardMaterial({ color: 0xfff1d0, roughness: 0.6, metalness: 0, emissive: 0xffd890, emissiveIntensity: 1.9 }),
+    // (2026-12-10: a darker emissive, under the bloom threshold: at 0xffd890 the face was a white-hot disc)
+    clock: new THREE.MeshStandardMaterial({ color: 0xcfba90, roughness: 0.8, metalness: 0, emissive: 0x7a5a2e, emissiveIntensity: 1.9 }),
     // (round two, Task E, critique finding 7: warmer and less blown, 0xfff0c0 / 0xffc860 x 2.2
     // tone-mapped to white hexagons)
     bulbs: new THREE.MeshStandardMaterial({ color: 0xffc88a, roughness: 0.5, metalness: 0, emissive: 0xff8a30, emissiveIntensity: 1.5 }),
@@ -521,7 +521,7 @@ const TILE = Object.fromEntries(['brick', 'shingle', 'gravel', 'cobble', 'flagst
 
 // A window cell that is always lit warm and plain, nothing standing in it (the
 // lantern, the roof lights, the skylight, the shop).
-const warmCell = (x, z) => PLAIN_WARM[Math.floor(hash01(x, z, 23) * PLAIN_WARM.length) % PLAIN_WARM.length];
+const warmCell = (/** @type {number} */ x, /** @type {number} */ z) => PLAIN_WARM[Math.floor(hash01(x, z, 23) * PLAIN_WARM.length) % PLAIN_WARM.length];
 
 // ---------------------------------------------------------------------------
 // The build
@@ -534,31 +534,31 @@ const warmCell = (x, z) => PLAIN_WARM[Math.floor(hash01(x, z, 23) * PLAIN_WARM.l
 const SKY_SUNSET = Object.freeze({ top: 0x55609a, horizon: 0xe8925a });
 const SKY_DUSK = Object.freeze({ top: 0x24305c, horizon: 0x765266 });
 
-export function build(scene, { water, wind } = /** @type {any} */ ({})) { // eslint-disable-line no-unused-vars
+export function build(/** @type {THREE.Scene} */ scene, { water, wind } = /** @type {any} */ ({})) { // eslint-disable-line no-unused-vars
   const plan = roofsArea();
   const { ground, traversal } = plan;
   return withLocalUuids('roofs-models', () => {
     b.applySky(scene, SKY_SUNSET.top, SKY_SUNSET.horizon);
     const M = buildMaterials();
-    const windows = [];
-    const win = (x, y, z, nx, nz, w, h, cell = windowCell(x, z, windows.length)) => windows.push({ x, y, z, nx, nz, w, h, cell });
-    const skyWindows = []; // flush, facing up: roof lights and the skylight
-    const upWin = (x, y, z, w, d, cell) => skyWindows.push({ x, y, z, w, d, cell });
+    /** @type {{ x: number, y: number, z: number, nx: number, nz: number, w: number, h: number, cell: number }[]} */ const windows = [];
+    const win = (/** @type {number} */ x, /** @type {number} */ y, /** @type {number} */ z, /** @type {number} */ nx, /** @type {number} */ nz, /** @type {number} */ w, /** @type {number} */ h, cell = windowCell(x, z, windows.length)) => windows.push({ x, y, z, nx, nz, w, h, cell });
+    /** @type {{ x: number, y: number, z: number, w: number, d: number, cell: number }[]} */ const skyWindows = []; // flush, facing up: roof lights and the skylight
+    const upWin = (/** @type {number} */ x, /** @type {number} */ y, /** @type {number} */ z, /** @type {number} */ w, /** @type {number} */ d, /** @type {number} */ cell) => skyWindows.push({ x, y, z, w, d, cell });
 
     drawGround(scene, M);
     const alley = new THREE.Group();
     alley.name = 'roofsAlley';
     const AK = makeKit('roofsAlley');
     drawAlley(AK, alley, M, ground);
-    const drawn = []; // the birds' drawn perches (the header)
+    /** @type {{ id: string, kind: string, x: number, y: number, z: number }[] & { masts?: { x: number, y: number, z: number }[] }} */ const drawn = []; // the birds' drawn perches (the header)
     drawYards(AK, alley, M, drawn);
-    // the beauty round (roofsbeauty.js): moss, litter, splashes, weeds and pot plants, into the alley kit paint bucket
+    const pots = /** @type {{ x: number, z: number }[]} */ ([]); // the beauty round (roofsbeauty.js): moss, litter, splashes, weeds and pot plants, into the alley kit paint bucket
     roofsBeauty({
       roofs: BLOCKS.filter((k) => k.kind === 'flat' && (FELT_PATCHES[k.id] ?? FELT_PATCHES[k.id.split('-')[0]] ?? GARDEN_ROOFS.has(k.id))),
-      put: (geo, color) => AK.put('paint', M.paint, geo, { color, noCast: true }),
-      clear: (roof, x, z, r, avoid) => feltClear(ground, roof.y, x, z, r, avoid),
-      avoid: FELT_KEEP_OUT,
-    });
+      put: (/** @type {THREE.BufferGeometry} */ geo, /** @type {number} */ color) => AK.put('paint', M.paint, geo, { color, noCast: true }),
+      clear: (/** @type {{ y: number }} */ roof, /** @type {number} */ x, /** @type {number} */ z, /** @type {number} */ r, /** @type {{ x: number, z: number, r: number }[]} */ avoid) => feltClear(ground, roof.y, x, z, r, avoid),
+      avoid: FELT_KEEP_OUT, potSpots: pots,
+    }); const dampMesh = roofPuddleMesh(roofPuddleSpots({ roofs: BLOCKS.filter((k) => k.kind === 'flat'), clear: (/** @type {{ y: number }} */ roof, /** @type {number} */ x, /** @type {number} */ z, /** @type {number} */ r, /** @type {readonly { x: number, z: number, r: number }[]} */ avoid) => feltClear(ground, roof.y, x, z, r, avoid), avoid: FELT_KEEP_OUT, others: [...plan.pois, ...plan.collectibles], pots }), pots); if (dampMesh) alley.add(dampMesh); // ROF-3 (roofspuddles.js): rain puddles in the low corners, one noCast mesh
     for (const m of AK.meshes()) alley.add(m);
     const terrace = new THREE.Group();
     terrace.name = 'roofsTerrace';
@@ -575,7 +575,7 @@ export function build(scene, { water, wind } = /** @type {any} */ ({})) { // esl
     const NK = makeKit('roofsNorth');
     drawShop(NK, north, M, win, ground, drawn);
     drawWarehouse(NK, north, M, win, upWin, ground, drawn);
-    const clockHands = [];
+    /** @type {{ bucket: string, start: number, count: number, which: string, make: (a: number) => THREE.BufferGeometry }[] & { focus?: { x: number, y: number, z: number } }} */ const clockHands = [];
     const vane = drawTower(NK, north, M, scene, drawn, clockHands);
     drawDiscoveries(NK, north, M, upWin);
     for (const m of NK.meshes()) north.add(m);
@@ -588,7 +588,7 @@ export function build(scene, { water, wind } = /** @type {any} */ ({})) { // esl
     // every window of the place: one mesh on the one atlas
     const panes = new THREE.Mesh(addWindowFlicker(mergeGeometries([addWindowQuads(windows).geometry, upQuads(skyWindows)]), windows, M.windows), M.windows);
     panes.name = 'roofsWindows';
-    terrace.add(finish(panes, true));
+    terrace.add(finish(panes, true)); const strings =stringLights(planStrings(drawn.masts ?? [])); if (strings) { strings.userData.masts = drawn.masts; terrace.add(strings); } // ROF-4 (roofslights.js): string lights between the aerials, one noCast mesh
 
     const lamp = b.lampPost(ALLEY_LAMP.x, ALLEY_LAMP.z);
     lamp.name = 'roofsAlleyLamp';
@@ -610,7 +610,7 @@ export function build(scene, { water, wind } = /** @type {any} */ ({})) { // esl
       scenics: plan.scenics.map((c) => ({ ...c })),
       critterSpawns: [], // the birds, below: one critter each, at its home (step 3)
       moments: [],
-      puddles: [],
+      puddles: [], roofPuddles: dampMesh, stringLights: strings, // puddles stays empty: the cat balks at an area's puddles (avatar.js), and these are damp patches
       groundBounce: ROOFS_GROUND_COLOR,
       skyDusk: { ...SKY_DUSK },
       skySunset: { ...SKY_SUNSET },
@@ -650,19 +650,19 @@ export function build(scene, { water, wind } = /** @type {any} */ ({})) { // esl
     // journal: critters.js), each at its home; the life flies them
     record.critterSpawns = roofsCritterSpawns(ROOFS_BIRDS, perchIndex(record.birdPerches));
     // the evening deepening over the walk, and the bus (roofslife.js)
-    record.life = createRoofsLife(record);
+    /** @type {typeof record & { life?: unknown }} */ (record).life = createRoofsLife(record);
     return record;
   });
 }
 
 // The tower's clock hands: redraw(minutes) rewrites each hand's vertices in the
 // kit's merged paint mesh (same count, same order: no triangle is added).
-function clockTower(group, hands) {
+function clockTower(/** @type {THREE.Group} */ group, /** @type {{ hour: THREE.Mesh, minute: THREE.Mesh }[]} */ /** @type {{ bucket: string, start: number, count: number, which: string, make: (a: number) => THREE.BufferGeometry }[] & { focus?: { x: number, y: number, z: number } }} */ hands) {
   const mesh = group.children.find((m) => m.name === `roofsNorth:${hands[0].bucket}`);
   if (!mesh) throw new Error('roofs: no mesh for the clock hands');
   return Object.freeze({
     focus: hands.focus,
-    redraw(minutes) {
+    redraw(/** @type {number} */ minutes) {
       const a = handAngles(minutes);
       const pos = mesh.geometry.attributes.position;
       const nor = mesh.geometry.attributes.normal;
@@ -685,7 +685,7 @@ function clockTower(group, hands) {
 
 // The windows', clock faces' and garden bulbs' own materials, each noting the
 // brightness it was built at, so the life scales from it and never compounds.
-function eveningLights(M) {
+function eveningLights(/** @type {ReturnType<typeof buildMaterials>} */ M) {
   const lights = { windows: M.windows, clock: M.clock, bulbs: M.bulbs };
   for (const m of Object.values(lights)) m.userData.glowBase = m.emissiveIntensity;
   return lights;
@@ -713,10 +713,10 @@ const FELT = Object.freeze({
   stain: Object.freeze({ r: 0.55, wide: 0.6, color: 0x242321 }),
 });
 // how many patches each roof gets (by its id, or its kind's prefix)
-const FELT_PATCHES = Object.freeze({ garages: 3, shed: 1, ext: 3, out: 1, flatHouse: 2, dormer: 1, cornerShop: 3, warehouse: 12 });
+/** @type {Readonly<Record<string, number>>} */ const FELT_PATCHES = Object.freeze({ garages: 3, shed: 1, ext: 3, out: 1, flatHouse: 2, dormer: 1, cornerShop: 3, warehouse: 12 });
 // and their size, times FELT.patchR, on the two big roofs
 const GARDEN_ROOFS = new Set(['roofTerrace']);
-const FELT_PATCH_SIZE = Object.freeze({ cornerShop: 1.3, warehouse: 1.7 });
+/** @type {Readonly<Record<string, number>>} */ const FELT_PATCH_SIZE = Object.freeze({ cornerShop: 1.3, warehouse: 1.7 });
 const TAKEOFFS = Object.freeze([...ROOFS_TRAVERSAL.gaps, ...ROOFS_TRAVERSAL.climbs, ...ROOFS_TRAVERSAL.drops].map((h) => {
   const len = Math.hypot(h.to.x - h.from.x, h.to.z - h.from.z) || 1;
   return Object.freeze({ x: h.from.x, z: h.from.z, ux: (h.to.x - h.from.x) / len, uz: (h.to.z - h.from.z) / len });
@@ -744,7 +744,7 @@ const FELT_KEEP_OUT = Object.freeze((() => {
 })());
 // Whether a disc (x, z, r) lies on the roof at y alone (nothing else's ground
 // within it) and clear of `avoid`.
-function feltClear(ground, y, x, z, r, avoid) {
+function feltClear(/** @type {ReturnType<typeof roofsArea>['ground']} */ ground, /** @type {number} */ y, /** @type {number} */ x, /** @type {number} */ z, /** @type {number} */ r, /** @type {readonly { x: number, z: number, r: number }[]} */ avoid) {
   if (avoid.some((k) => Math.hypot(k.x - x, k.z - z) < k.r + r)) return false;
   for (let gx = -r; gx <= r + 1e-9; gx += 0.1) {
     for (let gz = -r; gz <= r + 1e-9; gz += 0.1) {
@@ -755,7 +755,7 @@ function feltClear(ground, y, x, z, r, avoid) {
 }
 // A flat convex polygon facing up: n corners on an ellipse (rx, rz, turned
 // `turn`) round (x, z), at y, a little off even spacing (hash01 of `seed`).
-function feltPolygon(x, z, y, n, rx, rz, turn, seed) {
+function feltPolygon(/** @type {number} */ x, /** @type {number} */ z, /** @type {number} */ y, /** @type {number} */ n, /** @type {number} */ rx, /** @type {number} */ rz, /** @type {number} */ turn, /** @type {number} */ seed) {
   const pts = [];
   for (let k = 0; k < n; k++) {
     const a = ((k + 0.7 * (hash01(seed, k, 71) - 0.5)) / n) * 2 * Math.PI;
@@ -773,7 +773,7 @@ function feltPolygon(x, z, y, n, rx, rz, turn, seed) {
 // cut into that many cells, one patch tried in each), placed by hash01 where
 // each is clear (feltClear, 0.15 m round it) and apart from the others; a
 // shade darker or lighter than the felt. `put(geo, color, item)`.
-function feltPatches(put, roof, ground, extra = []) {
+function feltPatches(/** @type {(geo: THREE.BufferGeometry, color: number, item?: object | null) => unknown} */ put, /** @type {{ id: string, x0: number, x1: number, z0: number, z1: number, y: number }} */ roof, /** @type {ReturnType<typeof roofsArea>['ground']} */ ground, extra = /** @type {{ x: number, z: number, r: number }[]} */ ([])) {
   const want = FELT_PATCHES[roof.id] ?? FELT_PATCHES[roof.id.split('-')[0]] ?? 0;
   if (!want) return;
   const avoid = [...FELT_KEEP_OUT, ...extra];
@@ -781,7 +781,7 @@ function feltPatches(put, roof, ground, extra = []) {
   const [W, D] = [roof.x1 - roof.x0, roof.z1 - roof.z0];
   const cols = Math.max(1, Math.min(want, Math.round(Math.sqrt((want * W) / D))));
   const rows = Math.ceil(want / cols);
-  const placed = [];
+  /** @type {{ x: number; z: number; r: number; }[]} */ const placed = [];
   for (let c = 0; c < cols * rows && placed.length < want; c++) {
     const [cx0, cz0] = [roof.x0 + (W * (c % cols)) / cols, roof.z0 + (D * Math.floor(c / cols)) / rows];
     for (let j = 0; j < 24; j++) {
@@ -803,10 +803,10 @@ function feltPatches(put, roof, ground, extra = []) {
 // The dark drip edge down the top FELT.drip.h of a felt roof's outer vertical
 // faces: `faces` is { x0, x1, z0, z1 }, each true or the [from, to] of it to
 // trim (along z for x0 / x1, along x for z0 / z1). Just outside the felt.
-function dripEdges(put, roof, faces) {
+function dripEdges(/** @type {(geo: THREE.BufferGeometry, color: number, item?: object | null) => unknown} */ put, /** @type {{ id: string, x0: number, x1: number, z0: number, z1: number, y: number }} */ roof, /** @type {{ x0?: true | [number, number], x1?: true | [number, number], z0?: true | [number, number], z1?: true | [number, number] }} */ faces) {
   const D = FELT.drip;
   const [y0, y1, o] = [roof.y - D.h, roof.y, D.out];
-  const span = (f, a, c) => (f === true ? [a - o, c + o] : f);
+  /** @returns {[number, number]} */ const span = (/** @type {true | [number, number]} */ f, /** @type {number} */ a, /** @type {number} */ c) => (f === true ? [a - o, c + o] : f);
   const item = { id: `dripEdge:${roof.id}`, kind: 'dripEdge', roof: roof.id };
   if (faces.x0) put(faceX(...span(faces.x0, roof.z0, roof.z1), y0, y1, roof.x0 - o, -1), D.color, item);
   if (faces.x1) put(faceX(...span(faces.x1, roof.z0, roof.z1), y0, y1, roof.x1 + o, 1), D.color, item);
@@ -822,8 +822,8 @@ const CHANNEL_Y = 0.012;
 const SETT_TILE = 0.75;
 // --- the ground at 0: cobbles in the alley, flags in the yards, grass in the
 // west garden. Top-level, as builder.ground is, and casting nothing.
-function drawGround(scene, M) {
-  const looks = {
+function drawGround(/** @type {THREE.Scene} */ scene, /** @type {ReturnType<typeof buildMaterials>} */ M) {
+  /** @type {Record<string, [string, THREE.MeshStandardMaterial, number]>} */ const looks = {
     alley: ['cobble', M.cobble, SETT_TILE], shopYard: ['cobble', M.cobble, SETT_TILE], ginnel: ['cobble', M.cobble, SETT_TILE],
     backYards: ['flags', M.flags, TILE.flagstone], westGarden: ['grass', M.grass, TILE.grass],
   };
@@ -858,11 +858,11 @@ const SHED_FASCIA = Object.freeze({ depth: 0.18, below: 0.03, out: 0.065, thick:
 
 // --- the alley: its walls, the garages, the shed, the bins, the crates, the
 // bin bags, a drainpipe and the fire escape.
-function drawAlley(K, group, M, ground) {
-  const wall = (geo) => K.put('wall', M.wall, geo, { tile: TILE.brick });
-  const stone = (geo, color = /** @type {number | THREE.Color | ((x: number, y: number) => THREE.Color) | null} */ (null)) => K.put('stone', M.stone, geo, { color });
-  const iron = (geo, noCast = false) => K.put(noCast ? 'ironSmall' : 'iron', M.iron, geo, { noCast });
-  const painted = (geo, color) => K.put('paint', M.paint, geo, { color, noCast: true });
+function drawAlley(/** @type {ReturnType<typeof makeKit>} */ K, /** @type {THREE.Group<THREE.Object3DEventMap>} */ group, /** @type {ReturnType<typeof buildMaterials>} */ M, /** @type {ReturnType<typeof roofsArea>['ground']} */ ground) {
+  const wall = (/** @type {THREE.BufferGeometry} */ geo) => K.put('wall', M.wall, geo, { tile: TILE.brick });
+  const stone = (/** @type {THREE.BufferGeometry} */ geo, color = /** @type {number | THREE.Color | ((x: number, y: number) => THREE.Color) | null} */ (null)) => K.put('stone', M.stone, geo, { color });
+  const iron = (/** @type {THREE.BufferGeometry} */ geo, noCast = false) => K.put(noCast ? 'ironSmall' : 'iron', M.iron, geo, { noCast });
+  const painted = (/** @type {THREE.BufferGeometry} */ geo, /** @type {number | THREE.Color} */ color) => K.put('paint', M.paint, geo, { color, noCast: true });
   const { minX, maxX, maxZ } = ROOFS_BOUNDS;
 
   // The walls round the edge, just outside the bounds, and the garden's wall
@@ -878,7 +878,7 @@ function drawAlley(K, group, M, ground) {
   const gTop = G.y - 0.15;
   wall(box(G.x0, G.x1, 0, gTop, G.z0, G.z1));
   group.add(own('garages', M.felt, [box(G.x0, G.x1, gTop, G.y, G.z0, G.z1)], { tile: TILE.gravel, tag: { block: 'garages' } }));
-  const felt = (geo, color, item) => K.put('paint', M.paint, geo, { color, noCast: true, item }); // round two, Task F
+  const felt = (/** @type {THREE.BufferGeometry} */ geo, /** @type {number} */ color, /** @type {object | null | undefined} */ item = undefined) => K.put('paint', M.paint, geo, { color, noCast: true, item }); // round two, Task F
   dripEdges(felt, G, { x0: true, x1: true, z0: true, z1: true });
   feltPatches(felt, G, ground);
   stone(box(G.x0, G.x1, gTop - 0.12, gTop - 0.02, G.z1, G.z1 + 0.06)); // the fascia under the felt
@@ -992,7 +992,7 @@ function drawAlley(K, group, M, ground) {
 // [dx, dz, r, top]: its middle off BIN_BAGS, its radius, its top's height.
 const BAGS = Object.freeze([[-0.4, 0, 0.483, 0.15], [0.345, 0.115, 0.437, 0.14], [0, -0.345, 0.414, 0.13], [0.06, 0.4, 0.38, 0.12], [-0.115, 0.058, 0.345, 0.1]]);
 const BAG = Object.freeze({ squash: [0.38, 0.45], knot: Object.freeze({ at: 0.11, sink: 0.012, neck: 0.03, tuft: 0.03, foot: 0.035, top: 0.03 }), black: 0x18191c, green: 0x222e24 });
-function drawBinBags(K, M) {
+function drawBinBags(/** @type {ReturnType<typeof makeKit>} */ K, /** @type {ReturnType<typeof buildMaterials>} */ M) {
   const B = BAG;
   BAGS.forEach(([dx, dz, r, top], i) => {
     const [cx, cz] = [BIN_BAGS.x + dx, BIN_BAGS.z + dz];
@@ -1024,17 +1024,17 @@ function drawBinBags(K, M) {
 // proud): the box, its top (the perch, where the knockables stand) and its
 // size are as they were. The walk-through is the owner's call (a collider).
 const CRATE = Object.freeze({ gaps: Object.freeze([1 / 3, 2 / 3]), gap: 0.022, gapOut: 0.001, gapColor: 0x2a1c10, batten: 0.05, battenOut: 0.002, battenColor: 0x5e4329 });
-function crateSlats(K, M, c) {
+function crateSlats(/** @type {ReturnType<typeof makeKit>} */ K, /** @type {ReturnType<typeof buildMaterials>} */ M, /** @type {Readonly<{ x: number; z: number; y: number; s: number; yaw: number; }>} */ c) {
   const C = CRATE;
   const h = c.s / 2;
-  const put = (geo, color, kind) => {
+  const put = (/** @type {THREE.BufferGeometry} */ geo, /** @type {number} */ color, /** @type {string} */ kind) => {
     geo.rotateY(c.yaw);
     geo.translate(c.x, c.y, c.z);
     K.put('paint', M.paint, geo, { color, noCast: true, item: { id: `${kind}:${c.x}`, kind } });
   };
   for (const [nx, nz] of [[1, 0], [-1, 0], [0, 1], [0, -1]]) {
     // a face's strip from a to b along it (-h..h), y0..y1 up it, `out` proud
-    const strip = (a, b, y0, y1, out) => (nx ? faceX(a, b, y0, y1, nx * (h + out), nx) : faceZ(a, b, y0, y1, nz * (h + out), nz));
+    const strip = (/** @type {number} */ a, /** @type {number} */ b, /** @type {number} */ y0, /** @type {number} */ y1, /** @type {number} */ out) => (nx ? faceX(a, b, y0, y1, nx * (h + out), nx) : faceZ(a, b, y0, y1, nz * (h + out), nz));
     for (const f of C.gaps) put(strip(-h, h, c.s * f - C.gap / 2, c.s * f + C.gap / 2, C.gapOut), C.gapColor, 'crateSlat');
     for (const e of [-1, 1]) put(strip(e < 0 ? -h : h - C.batten, e < 0 ? -h + C.batten : h, 0, c.s, C.battenOut), C.battenColor, 'crateBatten');
   }
@@ -1044,7 +1044,7 @@ function crateSlats(K, M, c) {
 const DOOR = Object.freeze({ dark: [0.45, 0.72], ribs: [0.55, 1.05, 1.55], rib: 0.03, out: 0.025 });
 // Three ribs across an up-and-over door's face (at z), each a bevel up and a
 // bevel down standing `out` proud: the light catches the one, not the other.
-function doorRibs(x0, x1, z) {
+function doorRibs(/** @type {number} */ x0, /** @type {number} */ x1, /** @type {number} */ z) {
   const tris = [];
   for (const y of DOOR.ribs) {
     const [lo, mid, hi] = [y - DOOR.rib, y, y + DOOR.rib];
@@ -1055,14 +1055,14 @@ function doorRibs(x0, x1, z) {
   return triangles(tris);
 }
 // An open square pipe (four sides, faces square to x and z) from y0 to y1.
-function squarePipe(x, z, y0, y1, half) {
+function squarePipe(/** @type {number} */ x, /** @type {number} */ z, /** @type {number} */ y0, /** @type {number} */ y1, /** @type {number} */ half) {
   const g = new THREE.CylinderGeometry(half * Math.SQRT2, half * Math.SQRT2, y1 - y0, 4, 1, true);
   g.rotateY(Math.PI / 4);
   g.translate(x, (y0 + y1) / 2, z);
   return g;
 }
 // A flat strip x0..x1 by z0..z1 at y, facing up.
-function flatStrip(x0, x1, z0, z1, y) {
+function flatStrip(/** @type {number} */ x0, /** @type {number} */ x1, /** @type {number} */ z0, /** @type {number} */ z1, /** @type {number} */ y) {
   const g = new THREE.PlaneGeometry(x1 - x0, z1 - z0);
   g.rotateX(-Math.PI / 2);
   g.translate((x0 + x1) / 2, y, (z0 + z1) / 2);
@@ -1089,9 +1089,9 @@ export const ALLEY_WEEDS = Object.freeze((() => {
 })());
 const WEED = Object.freeze({ base: new THREE.Color(0x34502a), tip: new THREE.Color(0x7f9a4c), y: 0.4, half: 0.045, lean: 0.13 });
 const _weed = new THREE.Color();
-const weedColour = (x, y) => _weed.copy(WEED.base).lerp(WEED.tip, Math.min(1, y / WEED.y));
+const weedColour = (/** @type {number} */ x, /** @type {number} */ y) => _weed.copy(WEED.base).lerp(WEED.tip, Math.min(1, y / WEED.y));
 // A tuft: three blades fanned out from its foot, leaning away from the wall.
-function weedTuft(w) {
+function weedTuft(/** @type {{ x: number, z: number, h: number, out: number }} */ w) {
   const tris = [];
   for (let k = 0; k < 3; k++) {
     const a = (k - 1) * 0.9 + 0.4 * (hash01(w.x, k, 47) - 0.5); // across the wall, -0.9..0.9 rad off square
@@ -1109,16 +1109,16 @@ function weedTuft(w) {
 }
 // The bicycle, the pallet and the paint tin under the fire escape (roofsplan.js
 // ALLEY_CLUTTER, where her body never reaches them).
-function drawClutter(K, M) {
+function drawClutter(/** @type {ReturnType<typeof makeKit>} */ K, /** @type {ReturnType<typeof buildMaterials>} */ M) {
   let item = /** @type {{ id: string, kind: string } | null} */ (null); // which piece is being drawn, recorded in the kit's itemRanges for the tests
-  const painted = (geo, color) => K.put('paint', M.paint, geo, { color, noCast: true, item });
-  const wood = (geo) => K.put('wood', M.wood, geo, { noCast: true, item });
+  const painted = (/** @type {THREE.BufferGeometry} */ geo, /** @type {number} */ color) => K.put('paint', M.paint, geo, { color, noCast: true, item });
+  const wood = (/** @type {THREE.BufferGeometry} */ geo) => K.put('wood', M.wood, geo, { noCast: true, item });
   // the bicycle: u along it (front +), v across it, y up
   item = { id: 'clutter:bike', kind: 'clutter' };
   const B = ALLEY_CLUTTER.bike;
   const [sx, sz] = [-B.az, B.ax];
   const yaw = Math.atan2(-B.az, B.ax); // turns +x onto its length
-  const P = (u, y, v = 0) => ({ x: B.x + B.ax * u + sx * v, y, z: B.z + B.az * u + sz * v });
+  const P = (/** @type {number} */ u, /** @type {number} */ y, v = 0) => ({ x: B.x + B.ax * u + sx * v, y, z: B.z + B.az * u + sz * v });
   for (const u of [-0.52, 0.52]) {
     const tyre = new THREE.RingGeometry(0.29, 0.335, 14);
     tyre.rotateY(yaw);
@@ -1137,7 +1137,7 @@ function drawClutter(K, M) {
   const [tx, tz] = [-PL.nz, PL.nx]; // along the wall
   const tall = 1.0;
   const back = 0.33;
-  const at = (t, y, inward = 0) => ({ x: PL.x + tx * t - PL.nx * (back * y / tall + inward), y, z: PL.z + tz * t - PL.nz * (back * y / tall + inward) });
+  const at = (/** @type {number} */ t, /** @type {number} */ y, inward = 0) => ({ x: PL.x + tx * t - PL.nx * (back * y / tall + inward), y, z: PL.z + tz * t - PL.nz * (back * y / tall + inward) });
   for (const t of [-0.5, -0.25, 0, 0.25, 0.5]) wood(beam(at(t, 0), at(t, tall), 0.1, 0.022));
   for (const y of [0.1, 0.5, 0.9]) wood(beam(at(-0.6, y + 0.05, 0.0675), at(0.6, y + 0.05, 0.0675), 0.085, 0.1));
   // the paint tin, its lid left on
@@ -1153,10 +1153,10 @@ function drawClutter(K, M) {
 // slipped: turned in its plane, lifted back to the line) and swings out in
 // the wind (turned about the line), from hash01 of where it hangs.
 const WASH_KINDS = Object.freeze(['shirt', 'trousers', 'socks', 'towel', 'sheet']);
-const washKind = (x, z) => WASH_KINDS[Math.floor(hash01(x, z, 29) * WASH_KINDS.length) % WASH_KINDS.length];
+const washKind = (/** @type {number} */ x, /** @type {number} */ z) => WASH_KINDS[Math.floor(hash01(x, z, 29) * WASH_KINDS.length) % WASH_KINDS.length];
 const WASH = Object.freeze({ crook: 0.14, swing: [0.1, 0.22], sheetH: 0.7 });
-function washQuads(kind, w, h) {
-  const q = (x0, y0, x1, y1) => [[x0, y0], [x1, y0], [x1, y1], [x0, y1]];
+function washQuads(/** @type {string} */ kind, /** @type {number} */ w, /** @type {number} */ h) {
+  const q = (/** @type {number} */ x0, /** @type {number} */ y0, /** @type {number} */ x1, /** @type {number} */ y1) => [[x0, y0], [x1, y0], [x1, y1], [x0, y1]];
   if (kind === 'shirt') {
     const s = w / 2;
     return [q(-s, 0, s, -h), [[-s, 0], [-s, -0.16], [-s - 0.17, -0.3], [-s - 0.17, -0.13]], [[s, 0], [s + 0.17, -0.13], [s + 0.17, -0.3], [s, -0.16]]];
@@ -1171,7 +1171,7 @@ function washQuads(kind, w, h) {
   if (kind === 'sheet') return [q(-w * 0.8, 0, w * 0.8, -Math.min(h + 0.15, WASH.sheetH))];
   return [q(-w / 2, 0, w / 2, -h)]; // a towel
 }
-function washItem(kind, w, h, x, z) {
+function washItem(/** @type {string} */ kind, /** @type {number} */ w, /** @type {number} */ h, /** @type {number} */ x, /** @type {number} */ z) {
   const tris = [];
   for (const [a, c, d, e] of washQuads(kind, w, h)) tris.push(...[a, c, d, a, d, e].map(([u, v]) => [u, v, 0]));
   const g = triangles(tris);
@@ -1184,8 +1184,8 @@ function washItem(kind, w, h, x, z) {
 }
 
 // --- the back yards: walls with a gateway, washing posts, coal bunkers.
-function drawYards(K, group, M, drawn) {
-  const stone = (geo) => K.put('stone', M.stone, geo);
+function drawYards(/** @type {ReturnType<typeof makeKit>} */ K, /** @type {THREE.Group<THREE.Object3DEventMap>} */ group, /** @type {ReturnType<typeof buildMaterials>} */ M, /** @type {{ id: string, kind: string, x: number, y: number, z: number }[]} */ drawn) {
+  const stone = (/** @type {THREE.BufferGeometry} */ geo) => K.put('stone', M.stone, geo);
   // the walls: brick inside the plan's raised ground, a pier at each side of
   // the gateway, a stone coping
   const walls = [];
@@ -1200,7 +1200,7 @@ function drawYards(K, group, M, drawn) {
   // a bird's perch on each wall's coping, at its middle
   YARD_WALLS.forEach((w, i) => drawn.push({ id: DRAWN_ID.wall(i), kind: 'wall', x: w.x, y: YARD.h + 0.08, z: (w.z0 + w.z1) / 2 }));
   group.add(own('yardWalls', M.wall, walls, { tile: TILE.brick, tag: { yardWalls: true } }));
-  const lineGeos = [];
+  /** @type {THREE.CylinderGeometry[]} */ const lineGeos = [];
   const [ynx, ynz] = downwindSide(0, 1); // the yards' lines run north-south
   WASHING_POSTS.forEach((p, i) => {
     for (const z of [p.z0, p.z1]) {
@@ -1241,12 +1241,12 @@ function drawYards(K, group, M, drawn) {
 const STACK_HALF_X = 0.5;
 const COPING_PROUD = 0.003; // m, how far a cheek's coping reaches past its face toward the flat roof
 const STACK_PROUD = 0.006; // m, how far a quarter reaches past its party wall's plane (see drawTerrace); kept under the 7 mm the ground test samples at
-function stackQuarters(s, ground) {
-  const ok = (x, z) => {
+function stackQuarters(/** @type {{ y: number; x: number; z: number; }} */ s, /** @type {ReturnType<typeof roofsArea>['ground']} */ ground) {
+  const ok = (/** @type {number} */ x, /** @type {number} */ z) => {
     const y = ground.y(x, z);
     return y >= s.y - STEP_MAX || Math.abs(y - L.VOID) < 1e-6;
   };
-  const clear = (x0, x1, z0, z1) => {
+  const clear = (/** @type {number} */ x0, /** @type {number} */ x1, /** @type {number} */ z0, /** @type {number} */ z1) => {
     for (let x = x0 + 0.01; x <= x1 - 0.01 + 1e-9; x += 0.025) {
       for (let z = z0 + 0.01; z <= z1 - 0.01 + 1e-9; z += 0.025) if (!ok(x, z)) return false;
     }
@@ -1255,7 +1255,7 @@ function stackQuarters(s, ground) {
   const out = [];
   for (const sx of [-1, 1]) {
     for (const sz of [-1, 1]) {
-      const span = (w, e) => {
+      /** @returns {[number, number, number, number]} */ const span = (/** @type {number} */ w, /** @type {number} */ e) => {
         const xa = sx < 0 ? s.x - w : s.x;
         const xb = sx < 0 ? s.x : s.x + w;
         return sz < 0 ? [xa, xb, s.z - e, s.z] : [xa, xb, s.z, s.z + e];
@@ -1287,7 +1287,7 @@ const EAVE = Object.freeze({ slate: 0.04, inset: 0.04, board: 0.22, gutterDrop: 
 // elements, on the wire's top), or null where it draws none.
 const AERIAL = Object.freeze({ count: 6, off: 0.3, foot: 0.6, tall: 1.15, extra: 0.35, mast: 0.022, rod: 0.011, yaw: 0.55, boom: [-0.35, 0.65], elements: [[-0.25, 0.27], [0.15, 0.22], [0.5, 0.17]], perch: 0.33 });
 const AERIAL_STACKS = new Set([...STACKS].sort((p, q) => hash01(p.x, 7.1, 61) - hash01(q.x, 7.1, 61)).slice(0, AERIAL.count).map((s) => s.id));
-function aerial(put, s, quarters, ground) {
+function aerial(/** @type {(geo: THREE.BufferGeometry) => unknown} */ put, /** @type {{ x: number; z: number; y: number; }} */ s, /** @type {ReturnType<typeof stackQuarters>} */ quarters, /** @type {ReturnType<typeof roofsArea>['ground']} */ ground) {
   const first = hash01(s.x, 2.2, 67) < 0.5 ? -1 : 1;
   for (const sx of [first, -first]) {
     const mx = s.x + sx * AERIAL.off;
@@ -1299,11 +1299,11 @@ function aerial(put, s, quarters, ground) {
     put(wire({ x: mx, y: s.y - AERIAL.foot, z: mz }, { x: mx, y: top, z: mz }, AERIAL.mast));
     const [dx, dz] = [Math.cos(AERIAL.yaw), Math.sin(AERIAL.yaw)];
     const y = top - 0.1;
-    const at = (t, u = 0) => ({ x: mx + dx * t - dz * u, y, z: mz + dz * t + dx * u });
+    const at = (/** @type {number} */ t, u = 0) => ({ x: mx + dx * t - dz * u, y, z: mz + dz * t + dx * u });
     put(wire(at(AERIAL.boom[0]), at(AERIAL.boom[1]), AERIAL.rod));
     for (const [t, half] of AERIAL.elements) put(wire(at(t, -half), at(t, half), AERIAL.rod * 0.8));
     const perch = at(AERIAL.perch);
-    return { x: perch.x, y: y + AERIAL.rod, z: perch.z };
+    return { x: perch.x, y: y + AERIAL.rod, z: perch.z, mast: { x: mx, y: top, z: mz } }; // `mast`: the mast's top, where roofslights.js hangs a string
   }
   return null;
 }
@@ -1311,7 +1311,7 @@ function aerial(put, s, quarters, ground) {
 // outrigger), between the upstairs window and the eave, facing south and up.
 const DISH_AT = Object.freeze({ dx: 3.3, y: 5.75, out: 0.3, r: 0.27, tilt: 0.35 });
 const DISH_HOUSES = new Set([1, 3, 4, 8, 9, 11, 12].sort((p, q) => hash01(p, 6.6, 79) - hash01(q, 6.6, 79)).slice(0, 2));
-function dish(put, x, y, z) {
+function dish(/** @type {(geo: THREE.BufferGeometry, color: number) => unknown} */ put, /** @type {number} */ x, /** @type {number} */ y, /** @type {number} */ z) {
   const { out, r, tilt } = DISH_AT;
   const bowl = new THREE.CylinderGeometry(r, 0.05, 0.09, 10);
   bowl.rotateX(Math.PI / 2 - tilt); // its open face to the south (+z), tilted up
@@ -1328,20 +1328,20 @@ function dish(put, x, y, z) {
 
 // --- the terrace: the houses, their extensions and outriggers, the slates,
 // the flat roofs, the stacks and every window.
-function drawTerrace(group, M, win, ground, drawn) {
+function drawTerrace(/** @type {THREE.Group<THREE.Object3DEventMap>} */ group, /** @type {ReturnType<typeof buildMaterials>} */ M, /** @type {(x: number, y: number, z: number, nx: number, nz: number, w: number, h: number, cell?: number) => unknown} */ win, /** @type {ReturnType<typeof roofsArea>['ground']} */ ground, /** @type {{ id: string, kind: string, x: number, y: number, z: number }[] & { masts?: { x: number, y: number, z: number }[] }} */ drawn) {
   const K = makeKit('roofsTerrace');
   // `color`: whose brick (lookOf(k).wall), or a colour of its own
-  const wall = (geo, color = /** @type {number | THREE.Color | ((x: number, y: number) => THREE.Color) | null} */ (null)) => K.put('wall', M.wall, geo, { tile: TILE.brick, color });
-  const brickOf = (k) => lookOf(k).wall;
-  const stone = (geo) => K.put('stone', M.stone, geo);
-  const iron = (geo) => K.put('iron', M.iron, geo, { noCast: true });
-  const painted = (geo, color) => K.put('paint', M.paint, geo, { color, noCast: true });
+  const wall = (/** @type {THREE.BufferGeometry} */ geo, color = /** @type {number | THREE.Color | ((x: number, y: number) => THREE.Color) | null} */ (null)) => K.put('wall', M.wall, geo, { tile: TILE.brick, color });
+  const brickOf = (/** @type {number} */ k) => lookOf(k).wall;
+  const stone = (/** @type {THREE.BufferGeometry} */ geo) => K.put('stone', M.stone, geo);
+  const iron = (/** @type {THREE.BufferGeometry} */ geo) => K.put('iron', M.iron, geo, { noCast: true });
+  const painted = (/** @type {THREE.BufferGeometry} */ geo, /** @type {number} */ color) => K.put('paint', M.paint, geo, { color, noCast: true });
   const pots = painted;
-  const felt = (geo, color, item) => K.put('paint', M.paint, geo, { color, noCast: true, item }); // round two, Task F
+  const felt = (/** @type {THREE.BufferGeometry} */ geo, /** @type {number} */ color, /** @type {object | null | undefined} */ item = undefined) => K.put('paint', M.paint, geo, { color, noCast: true, item }); // round two, Task F
   const T = TERRACE;
-  const sill = (x, y, z, w, nz) => stone(box(x - w / 2 - 0.06, x + w / 2 + 0.06, y - 0.07, y, nz > 0 ? z : z - 0.08, nz > 0 ? z + 0.08 : z));
+  const sill = (/** @type {number} */ x, /** @type {number} */ y, /** @type {number} */ z, /** @type {number} */ w, /** @type {number} */ nz) => stone(box(x - w / 2 - 0.06, x + w / 2 + 0.06, y - 0.07, y, nz > 0 ? z : z - 0.08, nz > 0 ? z + 0.08 : z));
   // a window with a stone sill under it, on a wall facing +z or -z
-  const zWin = (x, y, z, nz, w, h) => { win(x, y, z, 0, nz, w, h); sill(x, y - h / 2, z, w, nz); };
+  const zWin = (/** @type {number} */ x, /** @type {number} */ y, /** @type {number} */ z, /** @type {number} */ nz, /** @type {number} */ w, /** @type {number} */ h) => { win(x, y, z, 0, nz, w, h); sill(x, y - h / 2, z, w, nz); };
 
   // The houses' body, from the street below up to the eaves, and the gables:
   // each house its own front and back (Task B: split at the party walls, so
@@ -1353,7 +1353,7 @@ function drawTerrace(group, M, win, ground, drawn) {
   wall(faceX(T.z0, T.z1, L.STREET, EAVE_Y, T.x0, -1), brickOf(1));
   wall(faceX(T.z0, T.z1, L.STREET, EAVE_Y, T.x1, 1), brickOf(12));
   const gable = [[T.z0, EAVE_Y], [RIDGE_Z, L.RIDGE], [T.z1, EAVE_Y]];
-  const coping = (x, pts, width = 0.32) => {
+  const coping = (/** @type {number} */ x, /** @type {number[][]} */ pts, width = 0.32) => {
     for (let i = 0; i + 1 < pts.length; i++) {
       stone(beam({ x, y: pts[i][1] + 0.06, z: pts[i][0] }, { x, y: pts[i + 1][1] + 0.06, z: pts[i + 1][0] }, width, 0.1));
     }
@@ -1386,15 +1386,15 @@ function drawTerrace(group, M, win, ground, drawn) {
   // The slates: the front slope and the back, round the flat roofs. One mesh,
   // its top the ridge; each house's own slates (Task B), split at the party
   // walls, darker toward the eave (a vertex gradient: depth for free).
-  const slatePieces = [];
-  const perHouse = (x0, x1, fn) => {
+  /** @type {{ geo: THREE.BufferGeometry, color: ReturnType<typeof slateShade> }[]} */ const slatePieces = [];
+  const perHouse = (/** @type {number} */ x0, /** @type {number} */ x1, /** @type {(a: number, c: number, k: number) => void} */ fn) => {
     for (let k = houseAt(x0 + 0.01); k <= houseAt(x1 - 0.01); k++) {
       const a = Math.max(x0, houseX0(k));
       const c = Math.min(x1, houseX0(k) + HOUSE_W);
       if (c - a > 0.01) fn(a, c, k);
     }
   };
-  const slope = (x0, x1, zEave, zTop) => perHouse(x0, x1, (a, c, k) => {
+  const slope = (/** @type {number} */ x0, /** @type {number} */ x1, /** @type {number} */ zEave, /** @type {number} */ zTop) => perHouse(x0, x1, (a, c, k) => {
     const yE = slopeY(zEave);
     const yT = slopeY(zTop);
     slatePieces.push({ geo: triangles(quadTris([a, yE, zEave], [c, yE, zEave], [c, yT, zTop], [a, yT, zTop], [0, 1, 0])), color: slateShade(k) });
@@ -1439,8 +1439,8 @@ function drawTerrace(group, M, win, ground, drawn) {
   // Hanging gutters along the eaves, where no lead gutter (a crossing) runs:
   // half-round (Task B: a D in section, its flat top just under the slates'
   // edge), hung out in front of the eave board.
-  const leadSpans = ROOFS_TRAVERSAL.crossings.filter((c) => c.kind === 'gutter').map((c) => [Math.min(c.points[0].x, c.points[1].x), Math.max(c.points[0].x, c.points[1].x)]);
-  const gutterRuns = (spans, zE, sz) => {
+  const leadSpans = ROOFS_TRAVERSAL.crossings.filter((/** @type {{ kind: string }} */ c) => c.kind === 'gutter').map((/** @type {{ points: { x: number }[] }} */ c) => [Math.min(c.points[0].x, c.points[1].x), Math.max(c.points[0].x, c.points[1].x)]);
+  const gutterRuns = (/** @type {number[][]} */ spans, /** @type {number} */ zE, /** @type {number} */ sz) => {
     const yc = slopeY(zE) - EAVE.gutterDrop;
     const zc = zE + sz * EAVE.gutterOut;
     const r = EAVE.gutterR;
@@ -1465,11 +1465,11 @@ function drawTerrace(group, M, win, ground, drawn) {
     // flat roofs beside the stack have faces in that very plane, and a sooty brick face there fought
     // them for the depth buffer (the stack's flicker). Only the inside of the stack and the wall's own
     // thickness move; nothing a cat can reach (colliders are the plan's) or see changes.
-    const proud = (q) => (q.x0 === s.x ? [q.x0 - STACK_PROUD, q.x1] : [q.x0, q.x1 + STACK_PROUD]);
+    /** @returns {[number, number]} */ const proud = (/** @type {{ x0: number, x1: number }} */ q) => (q.x0 === s.x ? [q.x0 - STACK_PROUD, q.x1] : [q.x0, q.x1 + STACK_PROUD]);
     group.add(own(s.id, M.wall, quarters.map((q) => box(...proud(q), q.y0, s.y, q.z0, q.z1)), { tile: TILE.brick, color: brick, tag: { block: s.id } }));
     for (const q of quarters) { const [x0, x1] = proud(q); wall(box(x0 - 0.06, x1 + 0.06, s.y - 0.16, s.y - 0.06, q.z0 - 0.06, q.z1 + 0.06), brick); } // the oversailing course
     const mast = AERIAL_STACKS.has(s.id) ? aerial(iron, s, quarters, ground) : null;
-    if (mast) drawn.push({ id: DRAWN_ID.aerial(s.x), kind: 'aerial', ...mast });
+    if (mast) { drawn.push({ id: DRAWN_ID.aerial(s.x), kind: 'aerial', x: mast.x, y: mast.y, z: mast.z }); (drawn.masts ??= []).push(mast.mast); }
     for (const side of [-1, 1]) {
       // a pot each side of the ridge's line, on the quarters that reach it
       const reach = quarters.filter((q) => (side < 0 ? s.z - q.z0 : q.z1 - s.z) >= STACK.pot + 0.13);
@@ -1502,7 +1502,7 @@ function drawTerrace(group, M, win, ground, drawn) {
     wall(box(e.x0, e.x1, 0, e.y - 0.1, e.z0, e.z1), brickOf(k));
     group.add(own(e.id, M.felt, [box(e.x0, e.x1, e.y - 0.1, e.y, e.z0, e.z1)], { tile: TILE.gravel, tag: { block: e.id } }));
     // its drip edge round the yard's three sides (by an outrigger, only past it), its patches
-    const past = o ? [o.z1, e.z1 + FELT.drip.out] : true;
+    const past = o ? /** @type {[number, number]} */ ([o.z1, e.z1 + FELT.drip.out]) : true;
     dripEdges(felt, e, { x0: past, x1: past, z1: true });
     feltPatches(felt, e, ground);
     // the kitchen window over the yard, its sill clear above a bunker's lid
@@ -1574,7 +1574,7 @@ const SLEEPER = Object.freeze({
 });
 
 // An ellipsoid of radii r at `at`, as a sphere of seg[0] x seg[1].
-function ellipsoid(at, r, seg) {
+function ellipsoid(/** @type {number[]} */ at, /** @type {number[]} */ r, /** @type {number[]} */ seg) {
   const g = new THREE.SphereGeometry(1, seg[0], seg[1]);
   g.scale(r[0], r[1], r[2]);
   g.translate(at[0], at[1], at[2]);
@@ -1582,9 +1582,9 @@ function ellipsoid(at, r, seg) {
 }
 
 // One ear: a three-sided pyramid, its base inside the head, each face turned out.
-function earGeometry(base, side, face) {
+function earGeometry(/** @type {{ x: number, y: number, z: number }} */ base, /** @type {number[]} */ side, /** @type {readonly number[]} */ face) {
   const E = SLEEPER.ear;
-  const v = (x, y, z) => new THREE.Vector3(x, y, z);
+  const v = (/** @type {number} */ x, /** @type {number} */ y, /** @type {number} */ z) => new THREE.Vector3(x, y, z);
   const foot = [
     v(base.x + side[0] * E.half, base.y, base.z + side[1] * E.half),
     v(base.x - side[0] * E.half, base.y, base.z - side[1] * E.half),
@@ -1628,7 +1628,7 @@ function tailGeometry() {
 // over, and each triangle's winding swapped back, so its outside is still
 // the side a single-sided material shows (a negative scale on the mesh
 // would turn it inside out to the shadow and the light).
-function mirrorX(g) {
+function mirrorX(/** @type {THREE.BufferGeometry} */ g) {
   g.scale(-1, 1, 1);
   for (const a of Object.values(g.attributes)) {
     const n = a.itemSize;
@@ -1646,7 +1646,7 @@ function mirrorX(g) {
 
 // A sleeper's geometry in its coat: `fur` all over, `pale` on its chest, its
 // muzzle and its paws; its head toward -x where `mirror`.
-function sleeperGeometry(coat, mirror = false) {
+function sleeperGeometry(/** @type {{ fur: number, pale: number }} */ coat, mirror = false) {
   const S = SLEEPER;
   const fur = new THREE.Color(coat.fur);
   const pale = new THREE.Color(coat.pale);
@@ -1664,8 +1664,8 @@ function sleeperGeometry(coat, mirror = false) {
     { x: h[0] + side[0] * k * S.ear.apart - fx * S.ear.back, y: h[1] + S.ear.up, z: h[2] + side[1] * k * S.ear.apart - fz * S.ear.back },
     side, S.face,
   ));
-  const chest = (x, y, z) => (x > 0.04 && z > 0.03 && y < 0.13 ? pale : fur);
-  const muzzle = (x, y, z) => ((x - h[0]) * fx + (z - h[2]) * fz > 0.035 && y - h[1] < 0.015 ? pale : fur);
+  const chest = (/** @type {number} */ x, /** @type {number} */ y, /** @type {number} */ z) => (x > 0.04 && z > 0.03 && y < 0.13 ? pale : fur);
+  const muzzle = (/** @type {number} */ x, /** @type {number} */ y, /** @type {number} */ z) => ((x - h[0]) * fx + (z - h[2]) * fz > 0.035 && y - h[1] < 0.015 ? pale : fur);
   const g = mergeGeometries([
     prep(body, { color: chest }),
     prep(head, { color: muzzle }),
@@ -1678,7 +1678,7 @@ function sleeperGeometry(coat, mirror = false) {
 
 // The two sleepers, each its own mesh added to `group`; returned in
 // ROOFS_SLEEPERS' order (the record's `sleepers`).
-function drawSleepers(group) {
+function drawSleepers(/** @type {THREE.Group<THREE.Object3DEventMap>} */ group) {
   const mat = new THREE.MeshStandardMaterial({ vertexColors: true, roughness: 0.95, metalness: 0 });
   return ROOFS_SLEEPERS.map((s) => {
     const m = finish(new THREE.Mesh(sleeperGeometry(s.coat, s.mirror), mat), true);
@@ -1708,7 +1708,7 @@ const RIDGE_TILES = Object.freeze({ len: 0.45, socket: 0.012, shade: Object.free
 // many as RIDGE_TILES.len goes into its length, each a tapered half-round
 // (six quads, its socket at its west end) and two mortar triangles, the
 // socket's mouth on its flanks: 14 triangles a tile. Pieces for own().
-function ridgeTiles(x0, x1, y, z) {
+function ridgeTiles(/** @type {number} */ x0, /** @type {number} */ x1, /** @type {number} */ y, /** @type {number} */ z) {
   const R = RIDGE_TILES;
   const n = Math.ceil((x1 - x0) / R.len - 1e-9);
   const len = (x1 - x0) / n;
@@ -1740,13 +1740,13 @@ function ridgeTiles(x0, x1, y, z) {
 
 // --- the crossings: planks, ridge tiles, lead gutters, washing lines. One
 // mesh each along its rail; the line's cloths in one mesh of their own.
-function drawCrossings(group, M) {
+function drawCrossings(/** @type {THREE.Group<THREE.Object3DEventMap>} */ group, /** @type {ReturnType<typeof buildMaterials>} */ M) {
   const K = makeKit('roofsMoves');
   for (const c of ROOFS_TRAVERSAL.crossings) {
     const p = c.points;
     const first = p[0];
     const last = p[p.length - 1];
-    const pieces = [];
+    /** @type {{ geo: THREE.BufferGeometry, color: number | THREE.Color }[]} */ const pieces = [];
     let noCast = true;
     if (c.kind === 'plank') {
       noCast = false;
@@ -1821,7 +1821,7 @@ function drawCrossings(group, M) {
 // only; the others a small piece at the roof's edge ahead, found here on the
 // ground.
 const PROP_OF = new Map([...ROOFS_TRAVERSAL.gaps, ...ROOFS_TRAVERSAL.climbs, ...ROOFS_TRAVERSAL.drops].map((h) => [h.id, h.prop ?? null]));
-function edgeAhead(ground, h) {
+function edgeAhead(/** @type {{ y: (arg0: number, arg1: number) => number; }} */ ground, /** @type {{ x1: number; x0: number; dist: number; z1: number; z0: number; y0: number; }} */ h) {
   const dx = (h.x1 - h.x0) / h.dist;
   const dz = (h.z1 - h.z0) / h.dist;
   let s = 0;
@@ -1829,17 +1829,17 @@ function edgeAhead(ground, h) {
   return s;
 }
 // The brick of the wall a mark lies on (a side return's lip: its extension's house).
-function brickUnder(geo) {
+function brickUnder(/** @type {THREE.BufferGeometry} */ geo) {
   geo.computeBoundingBox();
-  const c = geo.boundingBox.getCenter(new THREE.Vector3());
+  const c = /** @type {THREE.Box3} */ (geo.boundingBox).getCenter(new THREE.Vector3());
   const onTerrace = c.x > TERRACE.x0 && c.x < TERRACE.x1 && c.z > TERRACE.z0 && c.z < BLOCK['ext-1'].z1 + 0.5;
   return onTerrace ? lookOf(houseAt(c.x)).wall : null;
 }
-function drawMarks(group, M, traversal, ground) {
+function drawMarks(/** @type {THREE.Group} */ group, /** @type {ReturnType<typeof buildMaterials>} */ M, /** @type {typeof ROOFS_TRAVERSAL} */ traversal, /** @type {ReturnType<typeof roofsArea>['ground']} */ ground) {
   const K = makeKit('roofsMarks');
   const names = new Map(Object.entries(M).map(([k, v]) => [v, k]));
-  const glows = [];
-  const glowRanges = [];
+  /** @type {THREE.BufferGeometry[]} */ const glows = [];
+  /** @type {object[]} */ const glowRanges = [];
   let glowCount = 0;
   let glowMat = /** @type {THREE.Material | null} */ (null);
   for (const hop of traversal.hops) {
@@ -1889,7 +1889,7 @@ function drawMarks(group, M, traversal, ground) {
 // Flush quads facing up, on the window atlas (roof lights, the skylight): the
 // attributes addWindowQuads makes, so the two merge into one mesh. A quad is
 // { x, y, z, w, d, cell }: its centre, its size along x and z, its cell.
-function upQuads(list) {
+function upQuads(/** @type {{ x: number, y: number, z: number, w: number, d: number, cell: number }[]} */ list) {
   const n = list.length;
   const pos = new Float32Array(n * 12);
   const nor = new Float32Array(n * 12);
@@ -1921,7 +1921,7 @@ function upQuads(list) {
 }
 
 // A window on a wall facing +-x or +-z (nx, nz), with a stone sill under it.
-function faceWindow(win, stone, x, y, z, nx, nz, w, h, cell) {
+function faceWindow(/** @type {(x: number, y: number, z: number, nx: number, nz: number, w: number, h: number, cell?: number) => unknown} */ win, /** @type {(geo: THREE.BufferGeometry) => unknown} */ stone, /** @type {number} */ x, /** @type {number} */ y, /** @type {number} */ z, /** @type {number} */ nx, /** @type {number} */ nz, /** @type {number} */ w, /** @type {number} */ h, /** @type {number | undefined} */ cell = undefined) {
   win(x, y, z, nx, nz, w, h, cell);
   const sy = y - h / 2;
   if (nx) {
@@ -1940,7 +1940,7 @@ function faceWindow(win, stone, x, y, z, nx, nz, w, h, cell) {
 // line COPING.joint wide across its top about every COPING.every m, evenly
 // along the run, COPING.lift over the stone (flush quads, casting nothing).
 const COPING = Object.freeze({ h: 0.07, every: 0.9, joint: 0.015, lift: 0.002, color: 0x5e5850 });
-function parapet(wall, stone, x0, x1, z0, z1, y, h = 0.45, joint = /** @type {((g: THREE.BufferGeometry, item: { id: string, kind: string }) => unknown) | null} */ (null)) {
+function parapet(/** @type {(geo: THREE.BufferGeometry) => unknown} */ wall, /** @type {(geo: THREE.BufferGeometry) => unknown} */ stone, /** @type {number} */ x0, /** @type {number} */ x1, /** @type {number} */ z0, /** @type {number} */ z1, /** @type {number} */ y, h = 0.45, joint = /** @type {((g: THREE.BufferGeometry, item: { id: string, kind: string }) => unknown) | null} */ (null)) {
   wall(box(x0, x1, y - 0.15, y + h, z0, z1));
   stone(box(x0, x1, y + h, y + h + COPING.h, z0, z1));
   if (!joint) return;
@@ -1965,11 +1965,11 @@ function parapet(wall, stone, x0, x1, z0, z1, y, h = 0.45, joint = /** @type {((
 const PARAPET_EVERY = 3;
 const PARAPET_MID = 0.125;
 const PARAPET_END = 0.1;
-function parapetPerches(drawn, blockId, k, runs) {
+function parapetPerches(/** @type {{ id: string, kind: string, x: number, y: number, z: number }[]} */ drawn, /** @type {string} */ blockId, /** @type {{ x1: number; x0: number; z1: number; z0: number; }} */ k, /** @type {{ x0: number, x1: number, z0: number, z1: number, y: number }[]} */ runs) {
   const [w, d] = [k.x1 - k.x0, k.z1 - k.z0];
   const sides = /** @type {any[][]} */ ([
-    [w, (u) => [k.x0 + u, k.z0 - PARAPET_MID]], [d, (u) => [k.x1 + PARAPET_MID, k.z0 + u]],
-    [w, (u) => [k.x1 - u, k.z1 + PARAPET_MID]], [d, (u) => [k.x0 - PARAPET_MID, k.z1 - u]],
+    [w, (/** @type {number} */ u) => [k.x0 + u, k.z0 - PARAPET_MID]], [d, (/** @type {number} */ u) => [k.x1 + PARAPET_MID, k.z0 + u]],
+    [w, (/** @type {number} */ u) => [k.x1 - u, k.z1 + PARAPET_MID]], [d, (/** @type {number} */ u) => [k.x0 - PARAPET_MID, k.z1 - u]],
   ]);
   const e = PARAPET_END;
   for (let n = 0; PARAPET_EVERY * n < 2 * (w + d); n++) {
@@ -1984,7 +1984,7 @@ function parapetPerches(drawn, blockId, k, runs) {
 }
 
 // Splits [a, b] round each gap centre (half-width `half`): the runs left.
-function runsAround(a, c, gaps, half) {
+function runsAround(/** @type {number} */ a, /** @type {number} */ c, /** @type {number[]} */ gaps, /** @type {number} */ half) {
   let runs = [[a, c]];
   for (const g of gaps) {
     runs = runs.flatMap(([p, q]) => (g + half <= p || g - half >= q ? [[p, q]] : [[p, g - half], [g + half, q]].filter(([u, v]) => v - u > 0.2)));
@@ -1995,7 +1995,7 @@ function runsAround(a, c, gaps, half) {
 // An iron railing from a to c ({ x, z }) along a ledge's edge at y: a top
 // rail, a mid rail and posts, each post fixed to the ledge's side a little
 // below its top.
-function railRun(put, a, c, y, h = 0.55) {
+function railRun(/** @type {(geo: THREE.BufferGeometry) => unknown} */ put, /** @type {{ x: number, z: number }} */ a, /** @type {{ x: number, z: number }} */ c, /** @type {number} */ y, h = 0.55) {
   put(rod({ x: a.x, y: y + h, z: a.z }, { x: c.x, y: y + h, z: c.z }, 0.022, 5));
   put(rod({ x: a.x, y: y + h * 0.5, z: a.z }, { x: c.x, y: y + h * 0.5, z: c.z }, 0.014, 4));
   const n = Math.max(1, Math.round(Math.hypot(c.x - a.x, c.z - a.z) / 0.9));
@@ -2004,7 +2004,7 @@ function railRun(put, a, c, y, h = 0.55) {
 
 // A railing round a stage's edge (just outside it), open at every spot she
 // climbs or drops over: `gaps` is { n, s, w, e } of coordinates along each side.
-function railRect(put, r, y, gaps = {}) {
+function railRect(/** @type {(geo: THREE.BufferGeometry) => unknown} */ put, /** @type {{ x0: number; x1: number; z0: number; z1: number; }} */ r, /** @type {number} */ y, gaps = /** @type {{ n?: number[], s?: number[], w?: number[], e?: number[] }} */ ({})) {
   const o = 0.04;
   const [x0, x1, z0, z1] = [r.x0 - o, r.x1 + o, r.z0 - o, r.z1 + o];
   for (const [p, q] of runsAround(x0, x1, gaps.n ?? [], 0.7)) railRun(put, { x: p, z: z0 }, { x: q, z: z0 }, y);
@@ -2014,8 +2014,8 @@ function railRect(put, r, y, gaps = {}) {
 }
 
 // The spot each climb (and the drop that mirrors it) crosses an edge at.
-const climbOf = (id) => ROOFS_TRAVERSAL.climbs.find((c) => c.id === `${id}-up`);
-const climbTo = (id) => climbOf(id).to;
+const climbOf = (/** @type {string} */ id) => ROOFS_TRAVERSAL.climbs.find((/** @type {{ id: string }} */ c) => c.id === `${id}-up`);
+const climbTo = (/** @type {string} */ id) => climbOf(id).to;
 
 // --- the corner shop: brick to the street, a shopfront and the bus's arch,
 // lit windows, parapets.
@@ -2027,17 +2027,17 @@ const SHOP_DRESS = Object.freeze({
   h: 0.15, out: 0.06, stone: 0xcdc4b2, // the stone's own colour
   cornice: Object.freeze({ h: 0.2, out: 0.3 }), // tall, and proud of the wall (the parapets stand 0.25 out)
 });
-function drawShop(K, group, M, win, ground, drawn) {
-  const wall = (g) => K.put('wall', M.wall, g, { tile: TILE.brick, color: NORTH.shop }); // painted (Task B)
-  const stone = (g) => K.put('stone', M.stone, g);
-  const painted = (g, color) => K.put('paint', M.paint, g, { color, noCast: true });
-  const fw = (x, y, z, nx, nz, w, h, cell) => faceWindow(win, stone, x, y, z, nx, nz, w, h, cell);
+function drawShop(/** @type {ReturnType<typeof makeKit>} */ K, /** @type {THREE.Group<THREE.Object3DEventMap>} */ group, /** @type {ReturnType<typeof buildMaterials>} */ M, /** @type {(x: number, y: number, z: number, nx: number, nz: number, w: number, h: number, cell?: number) => unknown} */ win, /** @type {ReturnType<typeof roofsArea>['ground']} */ ground, /** @type {{ id: string, kind: string, x: number, y: number, z: number }[]} */ drawn) {
+  const wall = (/** @type {THREE.BufferGeometry} */ g) => K.put('wall', M.wall, g, { tile: TILE.brick, color: NORTH.shop }); // painted (Task B)
+  const stone = (/** @type {THREE.BufferGeometry} */ g) => K.put('stone', M.stone, g);
+  const painted = (/** @type {THREE.BufferGeometry} */ g, /** @type {number} */ color) => K.put('paint', M.paint, g, { color, noCast: true });
+  const fw = (/** @type {number} */ x, /** @type {number} */ y, /** @type {number} */ z, /** @type {number} */ nx, /** @type {number} */ nz, /** @type {number} */ w, /** @type {number} */ h, /** @type {number | undefined} */ cell = undefined) => faceWindow(win, stone, x, y, z, nx, nz, w, h, cell);
   const S = BLOCK.cornerShop;
   const T = TERRACE;
   const top = S.y - 0.15;
   wall(box(S.x0, S.x1, L.STREET, top, S.z0, S.z1));
   group.add(own('cornerShop', M.felt, [box(S.x0, S.x1, top, S.y, S.z0, S.z1)], { tile: TILE.gravel, tag: { block: 'cornerShop' } }));
-  feltPatches((geo, color, item) => K.put('paint', M.paint, geo, { color, noCast: true, item }), S, ground); // round two, Task F
+  feltPatches((/** @type {THREE.BufferGeometry} */ geo, /** @type {number} */ color, /** @type {object | null | undefined} */ item = undefined) => K.put('paint', M.paint, geo, { color, noCast: true, item }), S, ground); // round two, Task F
   // a stone cornice under the parapets, on the faces over the street, the shop yard and the back
   // yards (round two, Task E: SHOP_DRESS.cornice proud, past the parapet's face; it was a 0.1 m band)
   const D = SHOP_DRESS;
@@ -2053,9 +2053,9 @@ function drawShop(K, group, M, win, ground, drawn) {
   }
   // parapets: open on the terrace side where she climbs up from the last stack
   const up = climbTo('cornerShop');
-  const joint = (g, item) => K.put('paint', M.paint, g, { color: COPING.color, noCast: true, item }); // round two, Task G
-  const runs = []; // the copings, for the birds' perches
-  const para = (x0, x1, z0, z1) => { runs.push({ x0, x1, z0, z1, y: S.y + 0.45 + COPING.h }); parapet(wall, stone, x0, x1, z0, z1, S.y, 0.45, joint); };
+  const joint = (/** @type {THREE.BufferGeometry} */ g, /** @type {object | null | undefined} */ item = undefined) => K.put('paint', M.paint, g, { color: COPING.color, noCast: true, item }); // round two, Task G
+  /** @type {{ x0: number, x1: number, z0: number, z1: number, y: number }[]} */ const runs = []; // the copings, for the birds' perches
+  const para = (/** @type {number} */ x0, /** @type {number} */ x1, /** @type {number} */ z0, /** @type {number} */ z1) => { runs.push({ x0, x1, z0, z1, y: S.y + 0.45 + COPING.h }); parapet(wall, stone, x0, x1, z0, z1, S.y, 0.45, joint); };
   for (const [z0, z1] of runsAround(S.z0, S.z1, [up.z], 0.7)) para(S.x0 - 0.25, S.x0, z0, z1);
   para(S.x1, S.x1 + 0.25, S.z0, S.z1 + 0.25);
   para(S.x0 - 0.25, S.x1, S.z1, S.z1 + 0.25);
@@ -2085,7 +2085,7 @@ function drawShop(K, group, M, win, ground, drawn) {
 // take-off; four rainwater outlets near the parapets, each with a darker
 // stain spreading from it; and its patches (clear of the roof lights).
 const WAREHOUSE_OUTLETS = Object.freeze([[-40, -24, 1, 0], [-22, -50, 0, 1], [14, -50, 0, 1], [-6, -13, 0, -1]]); // [x, z, inward nx, nz]: on the parapet's line
-function warehouseFelt(put, W, ground, lights, stairZ, gapX) {
+function warehouseFelt(/** @type {(geo: THREE.BufferGeometry, color: number, item?: object | null) => unknown} */ put, /** @type {{ id: string, x0: number, x1: number, z0: number, z1: number, y: number }} */ W, /** @type {ReturnType<typeof roofsArea>['ground']} */ ground, /** @type {{ x: number; z: number; r: number; }[]} */ lights, /** @type {number[]} */ stairZ, /** @type {number} */ gapX) {
   const F = FELT;
   const tower = BLOCK['tower-1'];
   const y = W.y + F.flashY;
@@ -2133,29 +2133,29 @@ function warehouseFelt(put, W, ground, lights, stairZ, gapX) {
 const TANK_PLANK = Object.freeze({ thick: 0.018, wide: 0.26, color: 0xc9ad7e, hoop: 0xb9c0c4 }); // a pale, sun-bleached plank on the dark lid
 // --- the warehouse, and what stands on its roof: the tank, the loft, the
 // lantern, roof lights; its stair down to the ginnel.
-function drawWarehouse(K, group, M, win, upWin, ground, drawn) {
-  const wall = (g, /** @type {number} */ color = NORTH.warehouse) => K.put('wall', M.wall, g, { tile: TILE.brick, color }); // a darker brick (Task B)
-  const stone = (g) => K.put('stone', M.stone, g);
-  const iron = (g, noCast = false) => K.put(noCast ? 'ironSmall' : 'iron', M.iron, g, { noCast });
-  const painted = (g, color) => K.put('paint', M.paint, g, { color, noCast: true });
-  const fw = (x, y, z, nx, nz, w, h, cell) => faceWindow(win, stone, x, y, z, nx, nz, w, h, cell);
+function drawWarehouse(/** @type {ReturnType<typeof makeKit>} */ K, /** @type {THREE.Group<THREE.Object3DEventMap>} */ group, /** @type {ReturnType<typeof buildMaterials>} */ M, /** @type {(x: number, y: number, z: number, nx: number, nz: number, w: number, h: number, cell?: number) => unknown} */ win, /** @type {(x: number, y: number, z: number, w: number, d: number, cell: number) => unknown} */ upWin, /** @type {ReturnType<typeof roofsArea>['ground']} */ ground, /** @type {{ id: string, kind: string, x: number, y: number, z: number }[]} */ drawn) {
+  const wall = (/** @type {THREE.BufferGeometry} */ g, /** @type {number} */ color = NORTH.warehouse) => K.put('wall', M.wall, g, { tile: TILE.brick, color }); // a darker brick (Task B)
+  const stone = (/** @type {THREE.BufferGeometry} */ g) => K.put('stone', M.stone, g);
+  const iron = (/** @type {THREE.BufferGeometry} */ g, noCast = false) => K.put(noCast ? 'ironSmall' : 'iron', M.iron, g, { noCast });
+  const painted = (/** @type {THREE.BufferGeometry} */ g, /** @type {number} */ color) => K.put('paint', M.paint, g, { color, noCast: true });
+  const fw = (/** @type {number} */ x, /** @type {number} */ y, /** @type {number} */ z, /** @type {number} */ nx, /** @type {number} */ nz, /** @type {number} */ w, /** @type {number} */ h, /** @type {number | undefined} */ cell = undefined) => faceWindow(win, stone, x, y, z, nx, nz, w, h, cell);
   const W = BLOCK.warehouse;
   const WS = BLOCK.warehouseStair;
-  const stairZ = [Math.min(...WS.landings.map((l) => l.z0)), Math.max(...WS.landings.map((l) => l.z1))]; // -46..-30
+  const stairZ = [Math.min(...WS.landings.map((/** @type {{ z0: number }} */ l) => l.z0)), Math.max(...WS.landings.map((/** @type {{ z1: number }} */ l) => l.z1))]; // -46..-30
   const top = W.y - 0.15;
   wall(box(W.x0, W.x1, L.STREET, top, W.z0, W.z1));
   group.add(own('warehouse', M.felt, [box(W.x0, W.x1, top, W.y, W.z0, W.z1)], { tile: TILE.gravel, tag: { block: 'warehouse' } }));
   // the stone band under the parapet (not beside the stair, whose top flight runs up the wall)
-  const band = [top - 0.45, top - 0.2];
+  const band = /** @type {[number, number]} */ ([top - 0.45, top - 0.2]);
   stone(box(W.x0, W.x1, ...band, W.z1, W.z1 + 0.12));
   stone(box(W.x0 - 0.12, W.x0, ...band, W.z0, W.z1));
   for (const [z0, z1] of [[W.z0, stairZ[0]], [stairZ[1], W.z1]]) stone(box(W.x1, W.x1 + 0.12, ...band, z0, z1));
   // parapets: over the street (open where she climbs up from the corner shop), the side street, the north, the ginnel
   const tower = BLOCK['tower-1'];
   const up = climbTo('warehouse');
-  const joint = (g, item) => K.put('paint', M.paint, g, { color: COPING.color, noCast: true, item }); // round two, Task G
-  const runs = []; // the copings, for the birds' perches
-  const para = (x0, x1, z0, z1) => { runs.push({ x0, x1, z0, z1, y: W.y + 0.5 + COPING.h }); parapet(wall, stone, x0, x1, z0, z1, W.y, 0.5, joint); };
+  const joint = (/** @type {THREE.BufferGeometry} */ g, /** @type {object | null | undefined} */ item = undefined) => K.put('paint', M.paint, g, { color: COPING.color, noCast: true, item }); // round two, Task G
+  /** @type {{ x0: number, x1: number, z0: number, z1: number, y: number }[]} */ const runs = []; // the copings, for the birds' perches
+  const para = (/** @type {number} */ x0, /** @type {number} */ x1, /** @type {number} */ z0, /** @type {number} */ z1) => { runs.push({ x0, x1, z0, z1, y: W.y + 0.5 + COPING.h }); parapet(wall, stone, x0, x1, z0, z1, W.y, 0.5, joint); };
   for (const [x0, x1] of [[W.x0 - 0.25, tower.x0], ...runsAround(tower.x1, W.x1 + 0.25, [up.x], 0.7)]) para(x0, x1, W.z1, W.z1 + 0.25);
   para(W.x0 - 0.25, W.x0, W.z0 - 0.25, W.z1);
   para(W.x0, W.x1 + 0.25, W.z0 - 0.25, W.z0);
@@ -2199,7 +2199,7 @@ function drawWarehouse(K, group, M, win, upWin, ground, drawn) {
       lights.push({ x, z, r: 1.5 });
     }
   }
-  warehouseFelt((geo, color, item) => K.put('paint', M.paint, geo, { color, noCast: true, item }), W, ground, lights, stairZ, climbTo('warehouse').x);
+  warehouseFelt((/** @type {THREE.BufferGeometry} */ geo, /** @type {number} */ color, /** @type {object | null | undefined} */ item = undefined) => K.put('paint', M.paint, geo, { color, noCast: true, item }), W, ground, lights, stairZ, climbTo('warehouse').x);
 
   // the water tank: wooden staves, iron hoops, a hatch
   const T = BLOCK.tank;
@@ -2210,7 +2210,7 @@ function drawWarehouse(K, group, M, win, upWin, ground, drawn) {
   // rim, so the tank shows it: a plank laid across the lid from behind the
   // take-off to the rim toward the lantern (under the glow, flush), and a
   // bright galvanised hoop round the rim, catching the light
-  const ll = ROOFS_TRAVERSAL.gaps.find((g) => g.id === 'long-lantern');
+  const ll = ROOFS_TRAVERSAL.gaps.find((/** @type {{ id: string }} */ g) => g.id === 'long-lantern');
   const [ux, uz] = [ll.to.x - ll.from.x, ll.to.z - ll.from.z].map((q, _, a) => q / Math.hypot(...a));
   const rimAt = T.r - Math.hypot(ll.from.x - T.x, ll.from.z - T.z) - 0.04; // from the take-off, ahead
   const back = Math.hypot(ll.from.x - T.x, ll.from.z - T.z) - 0.45; // stop short of the hatch
@@ -2267,11 +2267,11 @@ function drawWarehouse(K, group, M, win, upWin, ground, drawn) {
   }
   // a handrail up the outer flight, and round the landings' open ends
   const F1 = WS.flights[0];
-  const put = (g) => iron(g, true);
+  const put = (/** @type {THREE.BufferGeometry} */ g) => iron(g, true);
   for (let i = 0; i < 6; i++) {
     const a = i / 6;
     const c = (i + 1) / 6;
-    const at = (t) => ({ x: F1.x1 - 0.03, y: F1.y0 + (F1.y1 - F1.y0) * t + 0.9, z: F1.z0 + (F1.z1 - F1.z0) * t });
+    const at = (/** @type {number} */ t) => ({ x: F1.x1 - 0.03, y: F1.y0 + (F1.y1 - F1.y0) * t + 0.9, z: F1.z0 + (F1.z1 - F1.z0) * t });
     put(rod(at(a), at(c), 0.022, 5));
     put(post(at(a).x, at(a).z, at(a).y - 0.9, 0.9, 0.018, 0.018, 5));
   }
@@ -2283,12 +2283,12 @@ function drawWarehouse(K, group, M, win, upWin, ground, drawn) {
 }
 
 // --- the clock tower: the landmark of the skyline. Its body below the first
-// ledge is a top-level group with a fadeOccluder (R7); the rest is the kit.
+// ledge is a top-level group with a fadeBox (R7); the rest is the kit.
 // Beauty pass, Task C (critique finding 6): warm sandstone stages with pale
 // dressings between them (the ledge, the cornices, the quoins, the clocks'
 // panels), a verdigris band round the top drum, bigger and brighter clock faces
 // in dark bezels, louvres in the bell openings, pinnacles on the belfry's corners.
-const TOWER = Object.freeze({ stone: 0xc29a66, dressing: 0xe6dcc4, verdigris: 0x5fa08c, bezel: 0x1b1814, louvre: 0x7a7062, hands: 0x1a1612, ticks: 0x2a2420 });
+const TOWER = Object.freeze({ stone: 0xc29a66, dressing: 0xe6dcc4, verdigris: 0x5fa08c, bezel: 0x1b1814, louvre: 0x7a7062, hands: 0x120e0a, ticks: 0x1c1612 });
 // The clock: the belfry's storey is 1.5 m between two levels she walks, so the
 // face (R 0.64, it was 0.55) and its bezel fill it; their panel stands 0.1 m
 // proud, in front of the cornice.
@@ -2299,17 +2299,17 @@ const CLOCK_FLUSH = Object.freeze({ y: 13.24, r: 0.55, proud: 0.006, press: 0.45
 // Whether a climb or drop on the tower goes over this side of a stage
 // (`r`'s side at x or z, facing nx, nz): the face she climbs, kept clear.
 const TOWER_HOPS = [...ROOFS_TRAVERSAL.climbs, ...ROOFS_TRAVERSAL.drops];
-function climbedFace(r, x, z, nx, nz) {
+function climbedFace(/** @type {{ z1: number; z0: number; x1: number; x0: number; }} */ r, /** @type {number} */ x, /** @type {number} */ z, /** @type {number} */ nx, /** @type {number} */ nz) {
   return TOWER_HOPS.some(({ from: a, to: c }) => (nx
     ? (a.x - x) * (c.x - x) < 0 && Math.abs(a.z + ((c.z - a.z) * (x - a.x)) / (c.x - a.x) - z) < (r.z1 - r.z0) / 2
     : (a.z - z) * (c.z - z) < 0 && Math.abs(a.x + ((c.x - a.x) * (z - a.z)) / (c.z - a.z) - x) < (r.x1 - r.x0) / 2));
 }
 const LOUVRE = Object.freeze({ dy: [-0.3, -0.02, 0.26], len: 1.0, depth: 0.1, thick: 0.03, tilt: 0.6, out: 0.05 });
 const PINNACLE = Object.freeze({ off: 0.12, half: 0.09, y0: -0.45, y1: 0.42, cap: 0.45 }); // y from the belfry's top
-function drawTower(K, group, M, scene, drawn, hands) {
-  const stone = (g, /** @type {number} */ color = TOWER.dressing) => K.put('stone', M.stone, g, { color });
-  const painted = (g, color) => K.put('paint', M.paint, g, { color, noCast: true });
-  const rail = (g) => K.put('ironSmall', M.iron, g, { noCast: true });
+function drawTower(/** @type {ReturnType<typeof makeKit>} */ K, /** @type {THREE.Group<THREE.Object3DEventMap>} */ group, /** @type {ReturnType<typeof buildMaterials>} */ M, /** @type {{ add: (arg0: THREE.Group<THREE.Object3DEventMap>) => void; }} */ scene, /** @type {{ id: string, kind: string, x: number, y: number, z: number }[]} */ drawn, /** @type {{ bucket: string, start: number, count: number, which: string, make: (a: number) => THREE.BufferGeometry }[] & { focus?: { x: number, y: number, z: number } }} */ hands) {
+  const stone = (/** @type {THREE.BufferGeometry} */ g, /** @type {number} */ color = TOWER.dressing) => K.put('stone', M.stone, g, { color });
+  const painted = (/** @type {THREE.BufferGeometry} */ g, /** @type {number} */ color) => K.put('paint', M.paint, g, { color, noCast: true });
+  const rail = (/** @type {THREE.BufferGeometry} */ g) => K.put('ironSmall', M.iron, g, { noCast: true });
   const T1 = BLOCK['tower-1'];
   const BF = BLOCK.belfry;
   const LS = BLOCK.lanternStage;
@@ -2324,8 +2324,7 @@ function drawTower(K, group, M, scene, drawn, hands) {
   body.position.set(cx, 0, cz);
   const bodyMesh = own('roofsTowerBody:stone', M.stone, [box(T1.x0 - cx, T1.x1 - cx, L.WAREHOUSE, LEDGE, T1.z0 - cz, T1.z1 - cz)], { color: TOWER.stone });
   body.add(bodyMesh);
-  const half = Math.hypot(T1.x1 - T1.x0, T1.z1 - T1.z0) / 2;
-  body.userData.fadeOccluder = [{ t: 'cyl', r: half, y0: L.WAREHOUSE, y1: LEDGE }];
+  body.userData.fadeBox = true; // by its box (treefade.js): only when the wall really is between the camera and her
   scene.add(body);
 
   // the first ledge (tower-1's ring) and the stages above, each a block's top
@@ -2354,8 +2353,8 @@ function drawTower(K, group, M, scene, drawn, hands) {
     cap.translate(px, BF.y + PINNACLE.y1 + PINNACLE.cap / 2, pz);
     stone(cap);
   }
-  // quoins on the body's corners, and the bell openings in the lantern stage
-  for (const [x, z] of [[T1.x0, T1.z0], [T1.x1, T1.z0], [T1.x0, T1.z1], [T1.x1, T1.z1]]) stone(box(x - 0.06, x + 0.06, L.WAREHOUSE, LEDGE, z - 0.06, z + 0.06));
+  // corner piers and knee braces under the ledge (rooftowerframe.js), and the bell openings in the lantern stage
+  towerFrame(stone, box, beam, T1, L.WAREHOUSE, LEDGE);
   const lsy = (BF.y + LS.y) / 2;
   for (const [x, z, nx, nz] of [[cx, LS.z0, 0, -1], [cx, LS.z1, 0, 1], [LS.x0, cz, -1, 0], [LS.x1, cz, 1, 0]]) {
     const [hw, hd] = nx ? [0.02, 0.55] : [0.55, 0.02];
@@ -2388,7 +2387,7 @@ function drawTower(K, group, M, scene, drawn, hands) {
     const [R, CY, P] = flush ? [CLOCK_FLUSH.r, CLOCK_FLUSH.y, CLOCK_FLUSH.proud] : [CLOCK.r, CLOCK.y, CLOCK.proud];
     const k = R / CLOCK.r; // hands and ticks scaled to the face
     // a flush dial's pieces pressed toward the wall (their offset from it times CLOCK_FLUSH.press)
-    const press = (g) => {
+    const press = (/** @type {THREE.BufferGeometry} */ g) => {
       if (!flush) return g;
       const p = g.attributes.position;
       for (let i = 0; i < p.count; i++) {
@@ -2413,16 +2412,16 @@ function drawTower(K, group, M, scene, drawn, hands) {
     ring.rotateY(Math.atan2(nx, nz));
     ring.translate(x + nx * (P + 0.012), CY, z + nz * (P + 0.012));
     painted(press(ring), TOWER.bezel);
-    const at = (theta, rad, off = P + 0.03) => ({ x: x + nx * off + rx * Math.sin(theta) * rad, y: CY + Math.cos(theta) * rad, z: z + nz * off + rz * Math.sin(theta) * rad });
+    const at = (/** @type {number} */ theta, /** @type {number} */ rad, off = P + 0.015) => ({ x: x + nx * off + rx * Math.sin(theta) * rad, y: CY + Math.cos(theta) * rad, z: z + nz * off + rz * Math.sin(theta) * rad });
     const centre = at(0, 0);
     const hour = ((7 + 10 / 60) / 12) * Math.PI * 2;
     const minute = (10 / 60) * Math.PI * 2;
     // each hand keeps how to redraw itself (clockhands.js moves it with the real time)
-    for (const [len, r, which] of /** @type {[number, number, string][]} */ ([[0.35, 0.035, 'hour'], [0.52, 0.024, 'minute']])) {
-      const make = (theta) => press(rod(centre, at(theta, len * k), r, 5));
+    for (const [len, r, which] of /** @type {[number, number, string][]} */ ([[0.34, 0.05, 'hour'], [0.52, 0.035, 'minute']])) {
+      const make = (/** @type {number} */ theta) => press(rod(centre, at(theta, len * k), r, 5));
       hands.push({ ...painted(make(which === 'hour' ? hour : minute), TOWER.hands), which, make });
     }
-    for (let i = 0; i < 12; i++) painted(press(rod(at((i / 12) * Math.PI * 2, 0.5 * k, P + 0.02), at((i / 12) * Math.PI * 2, 0.59 * k, P + 0.02), i % 3 ? 0.014 : 0.026, 4)), TOWER.ticks);
+    for (let i = 0; i < 12; i++) painted(press(rod(at((i / 12) * Math.PI * 2, 0.5 * k, P + 0.01), at((i / 12) * Math.PI * 2, 0.59 * k, P + 0.01), i % 3 ? 0.02 : 0.036, 4)), TOWER.ticks);
   }
   group.add(own('roofsClockFaces', M.clock, faces, { noCast: true, tag: { clockFaces: true } }));
 
@@ -2451,8 +2450,8 @@ function drawTower(K, group, M, scene, drawn, hands) {
   // just south of the mast and the view looks south, so the mast and the
   // letters would split the picture (step 5 fix wave, I1). It casts nothing,
   // as the kit's gold never did.
-  const vanePieces = [];
-  const gold = (g) => vanePieces.push(g);
+  /** @type {THREE.BufferGeometry[]} */ const vanePieces = [];
+  const gold = (/** @type {THREE.BufferGeometry} */ g) => vanePieces.push(g);
   const MAST = 0.05;
   const BALL = 0.1;
   gold(post(VANE.x, VANE.z, TT.y, VANE_TIP - 2 * BALL - TT.y, MAST * 0.7, MAST, 6));
@@ -2463,7 +2462,7 @@ function drawTower(K, group, M, scene, drawn, hands) {
   gold(rod({ x: VANE.x - 0.55, y: ay, z: VANE.z }, { x: VANE.x + 0.55, y: ay, z: VANE.z }, 0.015, 4));
   gold(rod({ x: VANE.x, y: ay, z: VANE.z - 0.55 }, { x: VANE.x, y: ay, z: VANE.z + 0.55 }, 0.015, 4));
   // each letter in the plane facing out along its arm, read from outside
-  const LETTERS = {
+  /** @type {Record<string, number[][]>} */ const LETTERS = {
     N: [[-0.4, -0.5, -0.4, 0.5], [-0.4, 0.5, 0.4, -0.5], [0.4, -0.5, 0.4, 0.5]],
     E: [[-0.35, -0.5, -0.35, 0.5], [-0.35, 0.5, 0.4, 0.5], [-0.35, 0, 0.3, 0], [-0.35, -0.5, 0.4, -0.5]],
     S: [[0.4, 0.5, -0.4, 0.5], [-0.4, 0.5, -0.4, 0], [-0.4, 0, 0.4, 0], [0.4, 0, 0.4, -0.5], [0.4, -0.5, -0.4, -0.5]],
@@ -2505,10 +2504,10 @@ function drawTower(K, group, M, scene, drawn, hands) {
 // --- the six discoveries' props: the garden (A), the skylight (D), the
 // telescope (E). The loft (B), the vane (C) and the chimney's cowl (F) are
 // drawn with the warehouse, the tower and the stacks.
-function drawDiscoveries(K, group, M, upWin) {
-  const painted = (g, color) => K.put('paint', M.paint, g, { color, noCast: true });
-  const wood = (g) => K.put('wood', M.wood, g, { noCast: true });
-  const iron = (g) => K.put('ironSmall', M.iron, g, { noCast: true });
+function drawDiscoveries(/** @type {ReturnType<typeof makeKit>} */ K, /** @type {THREE.Group<THREE.Object3DEventMap>} */ group, /** @type {ReturnType<typeof buildMaterials>} */ M, /** @type {(x: number, y: number, z: number, w: number, d: number, cell: number) => unknown} */ upWin) {
+  const painted = (/** @type {THREE.BufferGeometry} */ g, /** @type {number} */ color) => K.put('paint', M.paint, g, { color, noCast: true });
+  const wood = (/** @type {THREE.BufferGeometry} */ g) => K.put('wood', M.wood, g, { noCast: true });
+  const iron = (/** @type {THREE.BufferGeometry} */ g) => K.put('ironSmall', M.iron, g, { noCast: true });
   const RT = BLOCK.roofTerrace;
   const y = RT.y;
 
@@ -2552,7 +2551,7 @@ function drawDiscoveries(K, group, M, upWin) {
     const a = { x: p.x, y: y + 1.27, z: p.z };
     const c = { x: far, y: y + 1.15, z: back };
     const n = 10;
-    const at = (t) => ({ x: a.x + (c.x - a.x) * t, y: a.y + (c.y - a.y) * t - 0.35 * Math.sin(Math.PI * t), z: a.z + (c.z - a.z) * t });
+    const at = (/** @type {number} */ t) => ({ x: a.x + (c.x - a.x) * t, y: a.y + (c.y - a.y) * t - 0.35 * Math.sin(Math.PI * t), z: a.z + (c.z - a.z) * t });
     for (let i = 0; i < n; i++) iron(rod(at(i / n), at((i + 1) / n), 0.006, 3));
     for (let i = 1; i < n; i++) {
       const q = at(i / n);
@@ -2581,7 +2580,7 @@ function drawDiscoveries(K, group, M, upWin) {
   const look = { x: 0.35, y: 0.62, z: -0.7 };
   const len = Math.hypot(look.x, look.y, look.z);
   const dir = { x: look.x / len, y: look.y / len, z: look.z / len };
-  const tube = (r, from, to) => K.put('gold', M.gold, rod({ x: head.x + dir.x * from, y: head.y + dir.y * from, z: head.z + dir.z * from }, { x: head.x + dir.x * to, y: head.y + dir.y * to, z: head.z + dir.z * to }, r, 10), { noCast: true });
+  const tube = (/** @type {number} */ r, /** @type {number} */ from, /** @type {number} */ to) => K.put('gold', M.gold, rod({ x: head.x + dir.x * from, y: head.y + dir.y * from, z: head.z + dir.z * from }, { x: head.x + dir.x * to, y: head.y + dir.y * to, z: head.z + dir.z * to }, r, 10), { noCast: true });
   tube(0.055, -0.35, 0.55);
   tube(0.075, 0.45, 0.62);
   tube(0.03, -0.48, -0.35);
@@ -2591,12 +2590,12 @@ function drawDiscoveries(K, group, M, upWin) {
 
 // --- the street below (R3): the road and its pavements at -4, three lamps,
 // the end house over the street's west end, and the bus. Returns the bus.
-function drawStreet(scene, group, M, win) {
+function drawStreet(/** @type {THREE.Scene} */ scene, /** @type {THREE.Group<THREE.Object3DEventMap>} */ group, /** @type {ReturnType<typeof buildMaterials>} */ M, /** @type {(x: number, y: number, z: number, nx: number, nz: number, w: number, h: number, cell?: number) => unknown} */ win) {
   const K = makeKit('roofsStreet');
-  const wall = (g) => K.put('wall', M.wall, g, { tile: TILE.brick, color: NORTH.endHouse });
-  const stone = (g) => K.put('stone', M.stone, g);
-  const painted = (g, color) => K.put('paint', M.paint, g, { color, noCast: true });
-  const pave = (x0, x1, z0, z1) => {
+  const wall = (/** @type {THREE.BufferGeometry} */ g) => K.put('wall', M.wall, g, { tile: TILE.brick, color: NORTH.endHouse });
+  const stone = (/** @type {THREE.BufferGeometry} */ g) => K.put('stone', M.stone, g);
+  const painted = (/** @type {THREE.BufferGeometry} */ g, /** @type {number} */ color) => K.put('paint', M.paint, g, { color, noCast: true });
+  const pave = (/** @type {number} */ x0, /** @type {number} */ x1, /** @type {number} */ z0, /** @type {number} */ z1) => {
     const g = new THREE.PlaneGeometry(x1 - x0, z1 - z0);
     g.rotateX(-Math.PI / 2);
     g.translate((x0 + x1) / 2, L.STREET + 0.006, (z0 + z1) / 2);
@@ -2618,7 +2617,7 @@ function drawStreet(scene, group, M, win) {
   // the pavements along each building's front, with kerbs; the far pavement past the side street
   const [street, side] = [BLOCK.street, BLOCK.sideStreet];
   const kerb = 0.12;
-  const slabs = [
+  /** @type {[number, number, number, number][]} */ const slabs = [
     [street.x0, street.x1, street.z1 - PAVEMENT, street.z1], // by the terrace
     [side.x1, street.x1, street.z0, street.z0 + PAVEMENT], // by the warehouse
     [side.x1 - PAVEMENT, side.x1, side.z0, street.z0 + PAVEMENT], // by the warehouse's west face
@@ -2674,9 +2673,9 @@ const ROAD = Object.freeze({
   covers: Object.freeze([Object.freeze({ x: -16, dz: 1.6 }), Object.freeze({ x: 8, dz: -1.7 })]), // dz from the middle line
   coverR: 0.35, coverColor: 0x4a4b50,
 });
-function roadMarks(K, M, street, side, mid) {
-  const put = (g, color, item) => K.put('paint', M.paint, g, { color, noCast: true, item });
-  const flat = (x0, x1, z0, z1, yy) => {
+function roadMarks(/** @type {ReturnType<typeof makeKit>} */ K, /** @type {ReturnType<typeof buildMaterials>} */ M, /** @type {{ z1: number; x0: number; x1: number; z0: number; }} */ street, /** @type {{ x1: number; }} */ side, /** @type {number} */ mid) {
+  const put = (/** @type {THREE.BufferGeometry} */ g, /** @type {number | THREE.Color | ((x: number, y: number) => THREE.Color) | null} */ color, /** @type {object | null | undefined} */ item = undefined) => K.put('paint', M.paint, g, { color, noCast: true, item });
+  const flat = (/** @type {number} */ x0, /** @type {number} */ x1, /** @type {number} */ z0, /** @type {number} */ z1, /** @type {number} */ yy) => {
     const g = new THREE.PlaneGeometry(x1 - x0, Math.abs(z1 - z0));
     g.rotateX(-Math.PI / 2);
     g.translate((x0 + x1) / 2, yy, (z0 + z1) / 2);
@@ -2693,12 +2692,12 @@ function roadMarks(K, M, street, side, mid) {
       put(flat(k.x0, k.x1, z - ROAD.lineW / 2, z + ROAD.lineW / 2, y), ROAD.lineColor, { id: `yellowLine:${k.name}:${i}`, kind: 'yellowLine' });
     });
     const G = ROAD.grate;
-    ROAD.grates[k.name].forEach((x, i) => {
+    /** @type {Record<string, readonly number[]>} */ (ROAD.grates)[k.name].forEach((/** @type {number} */ x, i) => {
       const [za, zb] = [k.z + k.dir * G.in, k.z + k.dir * (G.in + G.w)];
       const bars = [-0.15, 0, 0.15].map((u) => flat(x + u - G.bar / 2, x + u + G.bar / 2, za, zb, L.STREET + ROAD.barY));
       const g = mergeGeometries([flat(x - G.l / 2, x + G.l / 2, za, zb, y), ...bars].map((q) => q.toNonIndexed()));
       const [dark, iron] = [new THREE.Color(G.color), new THREE.Color(G.barColor)];
-      put(g, (_x, yy) => (yy > y + 0.0007 ? iron : dark), { id: `grate:${k.name}:${i}`, kind: 'grate' });
+      put(g, (_x, /** @type {number} */ yy) => (yy > y + 0.0007 ? iron : dark), { id: `grate:${k.name}:${i}`, kind: 'grate' });
     });
   }
   ROAD.covers.forEach((c, i) => {
@@ -2712,7 +2711,7 @@ function roadMarks(K, M, street, side, mid) {
 // The bus, built along +x round its own centre on the road, then put at the
 // start of its route (roofslife.js moves it and hides it between runs).
 const BUS_GLOW = Object.freeze({ none: 0.125, window: 0.375, lamp: 0.625, tail: 0.875 });
-function drawBus(scene) {
+function drawBus(/** @type {THREE.Scene} */ scene) {
   const data = new Uint8Array([0, 0, 0, 255, 255, 196, 120, 255, 255, 246, 220, 255, 255, 52, 30, 255]);
   const glow = new THREE.DataTexture(data, 4, 1, THREE.RGBAFormat);
   glow.colorSpace = THREE.SRGBColorSpace;
@@ -2721,8 +2720,8 @@ function drawBus(scene) {
   glow.generateMipmaps = false;
   glow.needsUpdate = true;
   const mat = new THREE.MeshStandardMaterial({ vertexColors: true, roughness: 0.55, metalness: 0.1, emissive: 0xffffff, emissiveMap: glow, emissiveIntensity: 1.2 });
-  const parts = [];
-  const add = (geo, color, /** @type {number} */ u = BUS_GLOW.none) => {
+  /** @type {THREE.BufferGeometry[]} */ const parts = [];
+  const add = (/** @type {THREE.BufferGeometry} */ geo, /** @type {number} */ color, /** @type {number} */ u = BUS_GLOW.none) => {
     const g = prep(geo, { color });
     const uv = g.attributes.uv;
     for (let i = 0; i < uv.count; i++) uv.setXY(i, u, 0.5);
@@ -2812,23 +2811,23 @@ const TOWN_STREETS = Object.freeze([-34, 0, 31]);
 const TOWN_STREET_HALF = 3.2;
 const TOWN_LAMP = Object.freeze({ s: 50, to: 100, every: 7, kerb: 2.3, y: 4.2, size: 0.5 });
 const TOWN_GAPS = Object.freeze([58.8, 74.2]);
-function drawTown(scene) {
-  const pos = [];
-  const col = [];
+function drawTown(/** @type {THREE.Scene} */ scene) {
+  /** @type {number[]} */ const pos = [];
+  /** @type {number[]} */ const col = [];
   const c = new THREE.Color();
-  const tri = (p, q, r, hex, k = 1) => {
+  const tri = (/** @type {number[]} */ p, /** @type {number[]} */ q, /** @type {number[]} */ r, /** @type {number} */ hex, k = 1) => {
     pos.push(...p, ...q, ...r);
     c.setHex(hex).multiplyScalar(k);
     for (let i = 0; i < 3; i++) col.push(c.r, c.g, c.b);
   };
-  const quad = (p, q, r, s, hex, k) => { tri(p, q, r, hex, k); tri(p, r, s, hex, k); };
+  const quad = (/** @type {number[]} */ p, /** @type {number[]} */ q, /** @type {number[]} */ r, /** @type {number[]} */ s, /** @type {number} */ hex, /** @type {number | undefined} */ k = undefined) => { tri(p, q, r, hex, k); tri(p, r, s, hex, k); };
   const cx = (ROOFS_BOUNDS.minX + ROOFS_BOUNDS.maxX) / 2;
   const cz = (ROOFS_BOUNDS.minZ + ROOFS_BOUNDS.maxZ) / 2;
   const y0 = L.STREET;
-  const dim = (hex, k) => mixHex(0, hex, k);
-  const blocked = (x, z, hw, hd) => TOWN_KEEP_OUT.some((r) => x + hw > r.x0 && x - hw < r.x1 && z + hd > r.z0 && z - hd < r.z1);
+  const dim = (/** @type {number} */ hex, /** @type {number} */ k) => mixHex(0, hex, k);
+  const blocked = (/** @type {number} */ x, /** @type {number} */ z, /** @type {number} */ hw, /** @type {number} */ hd) => TOWN_KEEP_OUT.some((r) => x + hw > r.x0 && x - hw < r.x1 && z + hd > r.z0 && z - hd < r.z1);
   // a wall's or a roof's colour at (x, z), mixed toward the dusk horizon by how far out it stands
-  const hazed = (hex, x, z) => {
+  const hazed = (/** @type {number} */ hex, /** @type {number} */ x, /** @type {number} */ z) => {
     const s = Math.max(Math.abs(x - cx), Math.abs(z - cz));
     const H = TOWN_HAZE;
     let k = s <= H[0][0] ? H[0][1] : H[H.length - 1][1];
@@ -2836,7 +2835,7 @@ function drawTown(scene) {
     return mixHex(hex, SKY_DUSK.horizon, k);
   };
   // a light: a small square at (x, y, z) facing the place's middle
-  function light(x, y, z, size, hex, k = TOWN_LIGHT.k) {
+  function light(/** @type {number} */ x, /** @type {number} */ y, /** @type {number} */ z, /** @type {number} */ size, /** @type {number} */ hex, k = TOWN_LIGHT.k) {
     const dx = cx - x;
     const dz = cz - z;
     const n = Math.hypot(dx, dz);
@@ -2845,14 +2844,14 @@ function drawTown(scene) {
     quad([x - tx, y - h, z - tz], [x + tx, y - h, z + tz], [x + tx, y + h, z + tz], [x - tx, y + h, z - tz], hex, k);
   }
   // a box of walls (no floor) with a flat top, centre (x, z), t along, n toward the place
-  function walls(P, a, e, ya, yb, wallHex) {
+  function walls(/** @type {(a: number, e: number, y: number) => number[]} */ P, /** @type {number} */ a, /** @type {number} */ e, /** @type {number} */ ya, /** @type {number} */ yb, /** @type {number} */ wallHex) {
     quad(P(-a, e, ya), P(a, e, ya), P(a, e, yb), P(-a, e, yb), wallHex); // the front, toward the place
     quad(P(a, -e, ya), P(-a, -e, ya), P(-a, -e, yb), P(a, -e, yb), dim(wallHex, 0.7));
     quad(P(-a, -e, ya), P(-a, e, ya), P(-a, e, yb), P(-a, -e, yb), dim(wallHex, 0.82));
     quad(P(a, e, ya), P(a, -e, ya), P(a, -e, yb), P(a, e, yb), dim(wallHex, 0.82));
   }
   // lit windows on a front: `n` of its grid's cells, picked by hash01
-  function frontWindows(P, w, e, h, n, seed, x, z) {
+  function frontWindows(/** @type {(a: number, e: number, y: number) => number[]} */ P, /** @type {number} */ w, /** @type {number} */ e, /** @type {number} */ h, /** @type {number} */ n, /** @type {number} */ seed, /** @type {number} */ x, /** @type {number} */ z) {
     const floors = Math.max(1, Math.floor((h - y0 - 1.2) / 2.7));
     const cols = Math.max(2, Math.floor((w - 0.8) / 1.8));
     const cells = floors * cols;
@@ -2866,9 +2865,9 @@ function drawTown(scene) {
       quad(P(u - 0.36, e + 0.05, fy), P(u + 0.36, e + 0.05, fy), P(u + 0.36, e + 0.05, fy + 0.9), P(u - 0.36, e + 0.05, fy + 0.9), TOWN_LIGHT.window, TOWN_LIGHT.windowK);
     }
   }
-  const frame = (x, z, t, n) => (a, bb, yy) => [x + t[0] * a + n[0] * bb, yy, z + t[1] * a + n[1] * bb];
+  const frame = (/** @type {number} */ x, /** @type {number} */ z, /** @type {number[]} */ t, /** @type {number[]} */ n) => (/** @type {number} */ a, /** @type {number} */ bb, /** @type {number} */ yy) => [x + t[0] * a + n[0] * bb, yy, z + t[1] * a + n[1] * bb];
   // a house: centre (x, z), t its tangent (along the row), n toward the place
-  function house(x, z, t, n, w, d, h, rise, seed) {
+  function house(/** @type {number} */ x, /** @type {number} */ z, /** @type {number[]} */ t, /** @type {number[]} */ n, /** @type {number} */ w, /** @type {number} */ d, /** @type {number} */ h, /** @type {number} */ rise, /** @type {number} */ seed) {
     const P = frame(x, z, t, n);
     const wallHex = hazed(mixHex(TOWN_WALL[0], TOWN_WALL[1], hash01(x, z, seed)), x, z);
     const roofHex = hazed(mixHex(TOWN_ROOF[0], TOWN_ROOF[1], hash01(z, x, seed + 1)), x, z);
@@ -2881,7 +2880,7 @@ function drawTown(scene) {
         const k = (hash01(z, x, seed + 12) - 0.5) * (w - 1.4);
         const R = TOWN_ROOF_LIGHT;
         const [s0, s1] = [R.at - R.h / 2, R.at + R.h / 2]; // up the slope, from the eaves
-        const at = (u, f) => P(k + u, e * (1 - f) + 0.04, h + rise * f + 0.04);
+        const at = (/** @type {number} */ u, /** @type {number} */ f) => P(k + u, e * (1 - f) + 0.04, h + rise * f + 0.04);
         quad(at(-R.w / 2, s0), at(R.w / 2, s0), at(R.w / 2, s1), at(-R.w / 2, s1), TOWN_LIGHT.window, R.k);
       }
       quad(P(a, -e, h), P(-a, -e, h), P(-a, 0, h + rise), P(a, 0, h + rise), dim(roofHex, 0.8));
@@ -2902,12 +2901,12 @@ function drawTown(scene) {
     frontWindows(P, w, e, h, 3 + Math.floor(hash01(z, x, seed + 4) * 3), seed + 5, x, z);
   }
   const sides = [
-    { t: [1, 0], n: [0, -1], at: (s, u) => [cx + u, cz + s] }, // south, facing north
-    { t: [-1, 0], n: [0, 1], at: (s, u) => [cx - u, cz - s] }, // north
-    { t: [0, -1], n: [-1, 0], at: (s, u) => [cx + s, cz - u] }, // east
-    { t: [0, 1], n: [1, 0], at: (s, u) => [cx - s, cz + u] }, // west
+    { t: [1, 0], n: [0, -1], at: (/** @type {number} */ s, /** @type {number} */ u) => [cx + u, cz + s] }, // south, facing north
+    { t: [-1, 0], n: [0, 1], at: (/** @type {number} */ s, /** @type {number} */ u) => [cx - u, cz - s] }, // north
+    { t: [0, -1], n: [-1, 0], at: (/** @type {number} */ s, /** @type {number} */ u) => [cx + s, cz - u] }, // east
+    { t: [0, 1], n: [1, 0], at: (/** @type {number} */ s, /** @type {number} */ u) => [cx - s, cz + u] }, // west
   ];
-  const streetsOf = (si) => TOWN_STREETS.map((u, k) => u + 8 * (hash01(si, k, 470) - 0.5));
+  const streetsOf = (/** @type {number} */ si) => TOWN_STREETS.map((u, k) => u + 8 * (hash01(si, k, 470) - 0.5));
   TOWN_ROWS.forEach((row, ri) => {
     sides.forEach((side, si) => {
       const streets = streetsOf(si);
@@ -2956,7 +2955,7 @@ function drawTown(scene) {
         const hex = mixHex(TOWN_TREE[0], TOWN_TREE[1], hash01(z, x, 520 + k));
         const ty = y0 + r * 1.1;
         for (let f = 0; f < ip.count; f += 3) {
-          const v = (i) => [x + ip.getX(i) * r, ty + ip.getY(i) * r * 0.85, z + ip.getZ(i) * r];
+          const v = (/** @type {number} */ i) => [x + ip.getX(i) * r, ty + ip.getY(i) * r * 0.85, z + ip.getZ(i) * r];
           tri(v(f), v(f + 1), v(f + 2), ip.getY(f) + ip.getY(f + 1) + ip.getY(f + 2) > 0 ? hex : dim(hex, 0.75));
         }
       }
@@ -2973,7 +2972,7 @@ function drawTown(scene) {
   }
   // the landmarks, out past the last row, every one under the tower's top (LEVELS.TOP),
   // in the back row's haze (round two)
-  const toward = (x, z) => { const dx = cx - x; const dz = cz - z; const n = Math.hypot(dx, dz); return [[-dz / n, dx / n], [dx / n, dz / n]]; };
+  const toward = (/** @type {number} */ x, /** @type {number} */ z) => { const dx = cx - x; const dz = cz - z; const n = Math.hypot(dx, dz); return [[-dz / n, dx / n], [dx / n, dz / n]]; };
   // two blocks of flats, a grid of windows on the side toward the place
   for (const [x, z, w, d, h, seed] of [[cx - 26, cz + 103, 16, 10, y0 + 20, 601], [cx + 104, cz - 34, 14, 10, y0 + 18, 611]]) {
     const [t, n] = toward(x, z);
@@ -2993,7 +2992,7 @@ function drawTown(scene) {
     for (let i = 0; i < seg; i++) {
       const a0 = (i / seg) * Math.PI * 2;
       const a1 = ((i + 1) / seg) * Math.PI * 2;
-      const at = (a, r, y) => [x + Math.cos(a) * r, y, z + Math.sin(a) * r];
+      const at = (/** @type {number} */ a, /** @type {number} */ r, /** @type {number} */ y) => [x + Math.cos(a) * r, y, z + Math.sin(a) * r];
       quad(at(a0, 1.7, y0), at(a1, 1.7, y0), at(a1, 1.0, top), at(a0, 1.0, top), dim(hazed(0x3a2a2c, x, z), 0.7 + 0.3 * Math.abs(Math.cos(a0 + 0.4))));
     }
     light(x + 0.6, top - 0.6, z + 0.9, 0.6, TOWN_LIGHT.red);
@@ -3002,7 +3001,7 @@ function drawTown(scene) {
   {
     const [x, z] = [cx + 96, cz + 74];
     const seg = 12;
-    const at = (a, r, y) => [x + Math.cos(a) * r, y, z + Math.sin(a) * r];
+    const at = (/** @type {number} */ a, /** @type {number} */ r, /** @type {number} */ y) => [x + Math.cos(a) * r, y, z + Math.sin(a) * r];
     const drum = y0 + 9;
     const ring = y0 + 12.5;
     for (let i = 0; i < seg; i++) {
@@ -3073,8 +3072,8 @@ function drawTown(scene) {
 // 0.44 m globe; at 1.6 m and 0.55 the glow reaches about 0.4 m past it.
 const HALO = Object.freeze({ size: 1.6, color: 0xffb060, opacity: 0.55 });
 const HALO_CORNERS = Object.freeze([-1, -1, 1, -1, 1, 1, -1, 1]); // (right, up) of each corner, counter-clockwise from the camera
-function drawLampHalos(scene) {
-  const globes = [];
+function drawLampHalos(/** @type {THREE.Scene} */ scene) {
+  /** @type {THREE.Vector3[]} */ const globes = [];
   scene.traverse((o) => {
     if (!(o.userData?.lampGlobeY > 0)) return;
     const p = o.getWorldPosition(new THREE.Vector3());
@@ -3100,7 +3099,7 @@ function drawLampHalos(scene) {
   const toCam = new THREE.Vector3();
   const half = HALO.size / 2;
   // each quad square to the line from its globe to the eye at (ex, ey, ez)
-  const face = (ex, ey, ez) => {
+  const face = (/** @type {number} */ ex, /** @type {number} */ ey, /** @type {number} */ ez) => {
     for (let i = 0; i < n; i++) {
       const g = globes[i];
       toCam.set(ex - g.x, ey - g.y, ez - g.z);
@@ -3180,7 +3179,7 @@ const SKY_GLOW = Object.freeze({
   sunset: Object.freeze([0.22, 0.1, 0.045]),
   dusk: Object.freeze([0.13, 0.08, 0.085]), // and at dusk: rose and weaker (round two, Task E: less magenta than 0.14, 0.08, 0.11, now the band is strongest at the horizon)
 });
-function drawSkyGlow(scene) {
+function drawSkyGlow(/** @type {THREE.Scene} */ scene) {
   const { r, seg, rings, ringK, base, warm, belt } = SKY_GLOW;
   const cx = (ROOFS_BOUNDS.minX + ROOFS_BOUNDS.maxX) / 2;
   const cz = (ROOFS_BOUNDS.minZ + ROOFS_BOUNDS.maxZ) / 2;

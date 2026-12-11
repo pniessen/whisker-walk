@@ -21,13 +21,15 @@ export function quietMoment({ traversalBusy = false, grounded = true, cardOpen =
 /** @param {Partial<TrialWalk> | null | undefined} s @param {Pick<TrialHookCtx, 'player' | 'overlay' | 'celebration'>} w */
 export function walkQuietFacts(s, { player = null, overlay = null, celebration = null }) {
   const job = s?.job;
+  // a job whose current step waits on the trial (offerOk: the Rooftops' Long Leap job, step 3) leaves the offer's way clear: its box is not "a job in the way"
+  const waitsOnTrial = !!job?.active && job.recipe?.steps?.[job.run?.index ?? -1]?.offerOk === true;
   return {
     traversalBusy: !!s?.traversal?.busy,
     grounded: !((player?.hopY ?? 0) > 1e-6),
     paused: player?.engaged === false || !!overlay?.querySelector?.('#btn-resume'),
     storyCardOpen: !!s?.storyCard?.isOpen?.(),
     fighting: !!s?.fight || !!s?.clanFight?.uiShowing,
-    jobBoxOpen: !!job && (!!job.active || (!!job.done && !job.over)),
+    jobBoxOpen: !!job && !waitsOnTrial && (!!job.active || (!!job.done && !job.over)),
     cardOpen: !!s?.findCard || !!s?.crossing || !!s?.walkingOn || (celebration?.pending ?? 0) > 0 || (!!overlay?.classList && !overlay.classList.contains('hidden')),
   };
 }

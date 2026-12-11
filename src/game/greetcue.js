@@ -11,6 +11,8 @@ export const CUE_TURN_AFTER_S = 8;   // no cat in the picture this long: the vie
 export const ONE_GOAL_WALKS = 3;     // a player who has finished fewer walks than this sees the next goal alone
 export const CUE_STILL_S = 1;        // ...and only when the child has not turned the view for this long
 const FAR_M = 1e4;
+const NEAREST = Object.freeze({ ungreetedOnly: true, excludeCross: true }); // asked every frame: one object, not a new one
+const unfinished = (/** @type {{ id?: string, done?: boolean }} */ goal) => !goal.done;
 
 /** @param {import('../types/session.js').WalkSession} s the walk session @param {{ camera?: import('../placestory/longdry/viewturn.js').Viewer['camera'], state: { walks: unknown }, player: { viewYaw?: () => number, setViewYaw?: (yaw: number) => void } }} kit @returns {ReturnType<typeof make> | null} */
 export function createGreetCue(s, kit) {
@@ -30,13 +32,13 @@ function make(s, kit) {
     ring.parent?.remove(ring); ring.geometry.dispose(); /** @type {import('three').Material} */ (ring.material).dispose(); ring = null; on = null;
   };
   // the goal on show is the first unfinished one, and it is this one
-  const wanted = () => { return s.goals?.goals?.find((x) => !x.done)?.id === 'greet-cats'; };
+  const wanted = () => { return s.goals?.goals?.find(unfinished)?.id === 'greet-cats'; };
   const api = {
     /** the map's dot (a position) or null */ dot: /** @type {{ x: number, z: number } | null} */ (null),
     ring: () => ring, turned: () => turned,
     /** @param {number} dt */
     update(dt) {
-      const near = wanted() ? /** @type {{ nearest?: (...a: unknown[]) => { group: import('three').Object3D } | null } | undefined} */ (s.strayCats)?.nearest?.(s.cat.position, FAR_M, { ungreetedOnly: true, excludeCross: true }) ?? null : null;
+      const near = wanted() ? /** @type {{ nearest?: (...a: unknown[]) => { group: import('three').Object3D } | null } | undefined} */ (s.strayCats)?.nearest?.(s.cat.position, FAR_M, NEAREST) ?? null : null;
       if (!near) { drop(); api.dot = null; out = 0; return; }
       if (near !== on) { drop(); ring = groundRing(); near.group.add(ring); on = near; }
       const p = near.group.position;

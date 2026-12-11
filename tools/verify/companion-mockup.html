@@ -1,0 +1,129 @@
+<!doctype html>
+<!-- Companion pack: flat picture mock-ups (design only; no game code). Three views: pals, walk, shelf.
+     Pictures: node scripts/record-page.mjs --url file://<this file> --out tools/verify/companion-pictures --shots pals,walk,shelf
+     (the pictures are gitignored). -->
+<meta charset="utf-8">
+<title>Companion pack mock-ups</title>
+<style>
+  body { margin: 0; width: 960px; height: 540px; font: 16px/1.3 system-ui, sans-serif; background: #fdf3df; color: #3a2a1a; overflow: hidden; }
+  section { display: none; position: absolute; inset: 0; }
+  section.on { display: block; }
+  h1 { font-size: 22px; margin: 14px 20px 0; }
+  .sub { margin: 2px 20px; font-size: 13px; color: #7a6650; }
+  svg { display: block; }
+  .card { position: absolute; background: #fff; border: 3px solid #e4cfa6; border-radius: 16px; text-align: center; padding: 8px; }
+  .card b { display: block; font-size: 17px; }
+  .card i { font-size: 12px; color: #7a6650; font-style: normal; }
+  .tag { position: absolute; font-size: 12px; background: #fff7d6; border: 2px dashed #d9b74a; border-radius: 8px; padding: 3px 7px; }
+</style>
+
+<!-- shared drawings -->
+<svg width="0" height="0" style="position:absolute">
+  <defs>
+    <g id="cat">
+      <ellipse cx="0" cy="0" rx="46" ry="26" fill="#d98f4e"/>
+      <circle cx="44" cy="-14" r="22" fill="#d98f4e"/>
+      <polygon points="30,-30 36,-52 48,-34" fill="#d98f4e"/><polygon points="50,-34 60,-50 64,-28" fill="#d98f4e"/>
+      <circle cx="52" cy="-16" r="3" fill="#3a2a1a"/><circle cx="40" cy="-16" r="3" fill="#3a2a1a"/>
+      <path d="M-44,-6 C-80,-30 -70,-62 -50,-58" stroke="#d98f4e" stroke-width="9" fill="none" stroke-linecap="round"/>
+      <rect x="-30" y="16" width="10" height="20" rx="4" fill="#c27a3c"/><rect x="26" y="16" width="10" height="20" rx="4" fill="#c27a3c"/>
+    </g>
+    <g id="duckling">
+      <ellipse cx="0" cy="0" rx="16" ry="12" fill="#ffd84a"/><circle cx="12" cy="-12" r="9" fill="#ffd84a"/>
+      <polygon points="19,-12 28,-9 19,-6" fill="#f08a2a"/><circle cx="14" cy="-14" r="1.8" fill="#3a2a1a"/>
+      <ellipse cx="-4" cy="-1" rx="7" ry="5" fill="#f2c22a"/>
+      <polygon points="-3,12 3,12 0,17" fill="#f08a2a"/><polygon points="5,12 11,12 8,17" fill="#f08a2a"/>
+    </g>
+    <g id="hedgehog">
+      <path d="M-20,6 Q-22,-20 0,-22 Q22,-20 20,6 Z" fill="#8a6a48"/>
+      <polygon points="-18,-8 -24,-16 -14,-14 -16,-24 -6,-18 -4,-28 4,-18 10,-26 12,-16 20,-22 18,-10" fill="#8a6a48"/>
+      <ellipse cx="18" cy="2" rx="10" ry="8" fill="#e8caa0"/><circle cx="26" cy="1" r="3" fill="#3a2a1a"/>
+      <circle cx="19" cy="-3" r="1.8" fill="#3a2a1a"/>
+      <rect x="-10" y="6" width="6" height="7" rx="3" fill="#e8caa0"/><rect x="6" y="6" width="6" height="7" rx="3" fill="#e8caa0"/>
+    </g>
+    <g id="firefly">
+      <circle cx="0" cy="0" r="26" fill="#fff3a0" opacity=".45"/><circle cx="0" cy="0" r="15" fill="#fff3a0" opacity=".6"/>
+      <ellipse cx="0" cy="0" rx="9" ry="6" fill="#4a3a2a"/><ellipse cx="-8" cy="0" rx="6" ry="5" fill="#ffe14a"/>
+      <ellipse cx="-2" cy="-10" rx="8" ry="5" fill="#fff" opacity=".8" transform="rotate(-25 -2 -10)"/>
+      <ellipse cx="4" cy="-10" rx="8" ry="5" fill="#fff" opacity=".8" transform="rotate(10 4 -10)"/>
+      <circle cx="7" cy="-1" r="1.5" fill="#fff"/>
+    </g>
+    <g id="crab">
+      <ellipse cx="0" cy="0" rx="18" ry="11" fill="#ee6a4a"/>
+      <circle cx="-7" cy="-12" r="3" fill="#fff"/><circle cx="7" cy="-12" r="3" fill="#fff"/>
+      <circle cx="-7" cy="-12" r="1.4" fill="#3a2a1a"/><circle cx="7" cy="-12" r="1.4" fill="#3a2a1a"/>
+      <circle cx="-26" cy="-8" r="8" fill="#ee6a4a"/><circle cx="26" cy="-8" r="8" fill="#ee6a4a"/>
+      <path d="M-14,8 l-8,8 M-8,10 l-5,9 M14,8 l8,8 M8,10 l5,9" stroke="#ee6a4a" stroke-width="3" stroke-linecap="round"/>
+    </g>
+  </defs>
+</svg>
+
+<section id="pals">
+  <h1>The four companions (flat sketch, one colour each, no outline lines)</h1>
+  <div class="sub">Triangle counts are the design budget, not measurements. A cat is far above these; the pal is a pebble beside her.</div>
+  <div class="card" style="left:24px;top:80px;width:200px;height:300px"><svg width="180" height="160" viewBox="-45 -45 90 90"><use href="#duckling" transform="scale(1.2)"/></svg><b>Duckling</b><i>trots, waddle-bobs<br>about 140 triangles</i></div>
+  <div class="card" style="left:256px;top:80px;width:200px;height:300px"><svg width="180" height="160" viewBox="-45 -45 90 90"><use href="#hedgehog" transform="scale(1.2)"/></svg><b>Hedgehog</b><i>trots, soft rounded quills<br>about 180 triangles</i></div>
+  <div class="card" style="left:488px;top:80px;width:200px;height:300px"><svg width="180" height="160" viewBox="-45 -45 90 90"><use href="#firefly" transform="scale(1.2)"/></svg><b>Firefly</b><i>floats, glows gently<br>about 90 triangles</i></div>
+  <div class="card" style="left:720px;top:80px;width:200px;height:300px"><svg width="180" height="160" viewBox="-45 -45 90 90"><use href="#crab" transform="scale(1.2)"/></svg><b>Little crab</b><i>scuttles sideways, round mitten claws<br>about 150 triangles</i></div>
+  <div class="tag" style="left:24px;top:410px">Later, a fifth: paper kite (floats; shares the firefly's float rule)</div>
+  <div class="tag" style="left:24px;top:445px">None has teeth, sharp points, a sad face or a way to be hurt. All four face the way they move.</div>
+</section>
+
+<section id="walk">
+  <h1>How the pal follows (side view of the rule, then the hop)</h1>
+  <div class="sub">Same rule as Mochi's follow (src/kitten.js:15, :16): speed 2.4, stops at 1.1 from the cat. The pal differs: it never stands in her way.</div>
+  <svg width="960" height="420" style="position:absolute;top:90px;left:0" viewBox="0 0 960 420">
+    <rect x="0" y="260" width="960" height="160" fill="#bde3a0"/><rect x="0" y="340" width="960" height="80" fill="#a8d38a"/>
+    <!-- path of the cat and the pal's offset -->
+    <path d="M80,330 C260,330 330,290 520,300" stroke="#e8d9a8" stroke-width="12" fill="none" stroke-dasharray="2 14" stroke-linecap="round"/>
+    <use href="#cat" transform="translate(560 270) scale(1.2)"/>
+    <use href="#duckling" transform="translate(420 322) scale(1)"/>
+    <circle cx="560" cy="300" r="105" fill="none" stroke="#d9b74a" stroke-width="3" stroke-dasharray="8 8"/>
+    <text x="470" y="170" font-size="14" fill="#7a6650">stop distance 1.1 (Mochi's number)</text>
+    <path d="M560,185 L560,255" stroke="#d9b74a" stroke-width="2"/>
+    <!-- trailing-side offset -->
+    <text x="80" y="396" font-size="14" fill="#7a6650">pal rides a point 1.1 behind and 0.5 to her left; it slides out of any path she is about to take</text>
+    <!-- hop -->
+    <g transform="translate(740 0)">
+      <rect x="0" y="300" width="200" height="40" fill="#c9a97a"/><rect x="110" y="240" width="90" height="60" fill="#b8956a"/>
+      <use href="#cat" transform="translate(155 205) scale(.8)"/>
+      <use href="#duckling" transform="translate(70 282) scale(1)"/>
+      <path d="M70,262 Q95,210 128,236" stroke="#d9b74a" stroke-width="3" fill="none" stroke-dasharray="5 5"/>
+      <text x="-70" y="368" font-size="13" fill="#7a6650">she hops up: it hops after, a beat later</text>
+    </g>
+  </svg>
+  <div class="tag" style="left:24px;top:130px">Hidden: jobs, stories, photo mode, the Board, the dress-up room</div>
+  <div class="tag" style="left:24px;top:165px">Waits at a door and at the water's edge, then joins her again</div>
+</section>
+
+<section id="shelf">
+  <h1>One shop shelf and the dressing-room picker</h1>
+  <div class="sub">Every item shown before it is chosen; you get exactly the picture. A paws price on the same shelf as other keepsakes. No boxes, no surprises.</div>
+  <div class="card" style="left:24px;top:80px;width:430px;height:360px;text-align:left">
+    <b>Pals shelf</b><i>one shelf in the existing shop; four tiles</i>
+    <div style="display:flex;gap:10px;margin-top:12px">
+      <div style="flex:1;border:2px solid #e4cfa6;border-radius:12px;padding:6px;text-align:center"><svg width="80" height="70" viewBox="-45 -45 90 90"><use href="#duckling" transform="scale(1)"/></svg><br>Duckling</div>
+      <div style="flex:1;border:2px solid #e4cfa6;border-radius:12px;padding:6px;text-align:center"><svg width="80" height="70" viewBox="-45 -45 90 90"><use href="#hedgehog" transform="scale(1)"/></svg><br>Hedgehog</div>
+      <div style="flex:1;border:2px solid #e4cfa6;border-radius:12px;padding:6px;text-align:center"><svg width="80" height="70" viewBox="-45 -45 90 90"><use href="#firefly" transform="scale(1)"/></svg><br>Firefly</div>
+      <div style="flex:1;border:2px solid #e4cfa6;border-radius:12px;padding:6px;text-align:center"><svg width="80" height="70" viewBox="-45 -45 90 90"><use href="#crab" transform="scale(1)"/></svg><br>Little crab</div>
+    </div>
+    <p style="font-size:13px;margin-top:14px">Tap a tile: it walks beside a preview cat in a small window. "Keep it" asks nothing else. Owned tiles say "Yours".</p>
+  </div>
+  <div class="card" style="left:486px;top:80px;width:450px;height:360px;text-align:left">
+    <b>Dressing room: a "Pal" row after the Feet slot</b><i>same grid as the other slots; "None" is first</i>
+    <div style="display:flex;gap:10px;margin-top:12px;align-items:flex-end">
+      <div style="width:90px;height:90px;border:3px dashed #e4cfa6;border-radius:12px;text-align:center;padding-top:30px">None</div>
+      <div style="border:3px solid #d9b74a;background:#fff7d6;border-radius:12px;padding:6px"><svg width="90" height="80" viewBox="-45 -45 90 90"><use href="#duckling" transform="scale(1)"/></svg><br>Duckling (on)</div>
+      <div style="border:2px solid #e4cfa6;border-radius:12px;padding:6px"><svg width="90" height="80" viewBox="-45 -45 90 90"><use href="#hedgehog" transform="scale(1)"/></svg><br>Hedgehog</div>
+    </div>
+    <svg width="400" height="120" viewBox="0 0 400 120"><use href="#cat" transform="translate(220 70) scale(.9)"/><use href="#duckling" transform="translate(130 96) scale(1.1)"/></svg>
+    <p style="font-size:12px;margin:0">Outfits (the five saved ones) do not include the pal: it is picked on its own.</p>
+  </div>
+</section>
+
+<script>
+  const show = (n) => document.querySelectorAll('section').forEach((s) => s.classList.toggle('on', s.id === n));
+  show(new URLSearchParams(location.search).get('view') || 'pals');
+  window.__shot = (n) => { show(n); return n; };
+  window.__ready = true;
+</script>

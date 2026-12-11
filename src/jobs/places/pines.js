@@ -13,6 +13,8 @@ import { registerPinesActs, EGG_ID, FEATHER_ID } from './pinesacts.js';
 import { MUM_AT, STOP_A, SHORE, MUM_SHORE, DUCK2_AT, DUCK3_AT, EGG, EGG_R, NEST, NEST_R, NEST_MUM, BRIDGE_FOOT,
   OWL_TROUBLE, OWL_AT, OWL_LISTEN, OWL_RETRY, OWL_HIDES, OWL_YAWS, BRANCH_H, FEATHER, FEATHER_R, STONES_SPOT, STONES_R,
   FROG_SPOTS, FROG_LISTEN, FROG_HUNT, FROG_RETRY, STONE_PERCH, STONE_TOP, STONE_RETRY } from './pinesdata.js';
+/** @typedef {import('../../types/jobs.js').XZ} XZ */
+/** @typedef {import('../../types/jobs.js').JobPoint} JobPoint */
 
 registerJobText({
   'pines.job.egg.premise': () => phrase('pines.job.egg.premise'),
@@ -24,9 +26,9 @@ registerJobText({
 });
 registerPinesActs();
 
-const at2 = (p) => ({ x: p.x, z: p.z });
-const yawFacing = (from, to) => Math.atan2(to.x - from.x, to.z - from.z) + Math.PI; // the critter models face -z
-const duck = (who, at, to, scale, extra = {}) => ({ type: 'pines-duck', who, at: at2(at), yaw: yawFacing(at, to), scale, ...extra });
+const at2 = (/** @type {XZ} */ p) => ({ x: p.x, z: p.z });
+const yawFacing = (/** @type {XZ} */ from, /** @type {XZ} */ to) => Math.atan2(to.x - from.x, to.z - from.z) + Math.PI; // the critter models face -z
+const duck = (/** @type {string} */ who, /** @type {JobPoint} */ at, /** @type {JobPoint} */ to, /** @type {number} */ scale, extra = {}) => ({ type: 'pines-duck', who, at: at2(at), yaw: yawFacing(at, to), scale, ...extra });
 const FX = ['callring', 'pines-hush', 'clearzone'];
 
 const EGG_JOB = Object.freeze({

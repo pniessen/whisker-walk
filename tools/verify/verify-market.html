@@ -26,7 +26,7 @@
   // stallholders' life, the two tours' films, the stills). Not part of the
   // game's build.
   //
-  //   verify-market.html[?dusk=1][&bare][&cam=px,py,pz,lx,ly,lz]
+  //   verify-market.html[?dusk=1][&cobbles=0][&tier=low][&bare][&cam=px,py,pz,lx,ly,lz]
   //   verify-market.html?live=1[&drive=1][&tour=sneak|team][&debug]
   //   verify-market.html?summary=3        the walk's summary card with a treats tally
   //
@@ -161,7 +161,7 @@
   setTextureAnisotropy(Math.min(4, renderer.capabilities.getMaxAnisotropy()));
   document.body.appendChild(renderer.domElement);
 
-  const tier = LADDER[0];
+  const tier = params.get('tier') === 'low' ? LADDER[LADDER.length - 1] : LADDER[0]; // ?tier=low: the lowest rung
   setTextureTier(tier);
   const scene = new THREE.Scene();
   scene.environment = buildEnvMap(renderer);
@@ -170,6 +170,7 @@
   scene.add(sun);
   const wind = createWind({ reducedMotion: true });
   const area = market.build(scene, { water: { quality: tier, reducedMotion: true }, wind });
+  if (params.get('cobbles') === '0') scene.getObjectByName('marketCobbles').material.userData.cobbles.on.value = 0; // MKT-1: the "before" pictures
   const fill = createFill(area.groundBounce);
   scene.add(fill);
   const decals = createContactShadows(scene);

@@ -79,7 +79,7 @@ export function addBorderDressing(scene, areaId, { ground = FLAT_GROUND } = /** 
   if (areaId === 'neighborhood') {
     // The roads' own gravel at a narrower width; a top-level child so the grass
     // mask and the corner map (flatFootprints) see it.
-    for (const s of TOWN_FOOTPATH) scene.add(seatOnGround(path(...s, FOOTPATH_W, { surface: 'gravel' }), ground));
+    for (const s of TOWN_FOOTPATH) scene.add(seatOnGround(path(...(/** @type {[number, number, number, number]} */ (s)), FOOTPATH_W, { surface: 'gravel' }), ground));
   }
   const colliders = [];
   for (const p of list) {

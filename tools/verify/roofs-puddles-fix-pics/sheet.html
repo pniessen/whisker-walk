@@ -1,0 +1,20 @@
+<!doctype html>
+<meta charset="utf-8">
+<style>
+  body{margin:0;background:#222;color:#eee;font:bold 14px sans-serif;width:1280px}
+  p{margin:6px 8px}
+  .r{display:flex;gap:4px;padding:0 4px}
+  .w img{width:634px;display:block}
+  .p img{width:310px;display:block}
+</style>
+<p>climb roof, 1280x800: before (puddles=0) | after</p>
+<div class="r w"><img src="b1280/climb.png"><img src="a1280/climb.png"></div>
+<p>largest roof (warehouse), 1280x800: before | after</p>
+<div class="r w"><img src="b1280/largest.png"><img src="a1280/largest.png"></div>
+<p>phone 390x844: climb before | after, largest before | after</p>
+<div class="r p"><img src="b390/climb.png"><img src="a390/climb.png"><img src="b390/largest.png"><img src="a390/largest.png"></div>
+<script>
+  const imgs = [...document.images];
+  Promise.all(imgs.map((i) => i.decode())).then(() => { window.__ready = true; });
+  window.__shot = (n) => n;
+</script>

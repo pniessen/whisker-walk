@@ -138,6 +138,15 @@ export function actionTime(round, reducedMotion) {
   return ANSWER_PRELUDE + len;
 }
 
+// The ?flow=1 fight (ui/flowfightui.js, docs/research/2026-12-07-fluid-fights.md): every result, specials too, plays
+// in about a second, and the next square-off is the action's tail. Reduced motion keeps its own still pose.
+/** @typedef {{ won?: boolean, special?: boolean, answer?: string | null, move?: string }} Round */
+export const FLOW_ACTION = 1.2;
+export const FLOW_BEAT = 0.25;
+export function flowActionTime(/** @type {Round} */ round, /** @type {boolean} */ reducedMotion) {
+  return reducedMotion ? actionTime(round, true) : Math.min(FLOW_ACTION, actionTime(round, false));
+}
+
 // The button whose pose a round's answer shows: a basic button its own, a
 // special the basic button that answers the same clue (Rolling Tumble: pounce).
 function buttonOf(answer) {

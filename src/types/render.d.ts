@@ -57,6 +57,6 @@ export type GrassFootprint =
   | { kind: 'strip'; x: number; z: number; ux: number; uz: number; halfW: number; halfL: number };
 /** What grass reads of a built area. */
 export interface GrassArea { bounds?: Bounds; colliders?: Disc[]; boxes?: XZ[]; waters?: Water[]; groundBounce?: number }
-export interface GrassHooks { tint?: ((x: number, z: number) => ArrayLike<number>) | null; bare?: ((x: number, z: number) => boolean) | null }
+export interface GrassHooks { tint?: ((x: number, z: number) => ArrayLike<number>) | null; bare?: ((x: number, z: number) => boolean) | null; shade?: ((material: import('three').Material) => void) | null }
 /** How one area's tufts look (render/grass.js GRASS_STYLES). */
 export interface GrassStyle { color: number | null; hMin: number; hMax: number; width: number; warm: number; sway: number; reach: number; ground: number; hue: number; flowers: number; density?: ((x: number, z: number) => number) | null; bare?: ((x: number, z: number) => boolean) | null }

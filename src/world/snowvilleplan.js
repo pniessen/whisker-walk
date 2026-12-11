@@ -15,10 +15,13 @@ export const GROUND_SIZE = 150; // the drawn ground reaches 75 m from the middle
 export const HILL = Object.freeze({ x: 22, z: -18, r: 17, h: 3 }); // the sled hill's bank (stage B dresses it; the ground is here)
 export const POND = Object.freeze({ x: -24, z: -10, r: 8 }); // flat; stage B draws the ice
 
+/** @param {number} t */
 const smooth = (t) => (t <= 0 ? 0 : t >= 1 ? 1 : t * t * (3 - 2 * t));
+/** @param {number} v @param {number} lo @param {number} hi */
 const clamp = (v, lo, hi) => (v < lo ? lo : v > hi ? hi : v);
 
 // ---- the zones (plan 1.4) --------------------------------------------------------------------------------------------------
+/** @param {string} id @param {number} x @param {number} z @param {number} r @param {string} name */
 const Z = (id, x, z, r, name) => Object.freeze({ id, x, z, r, name });
 export const ZONES = Object.freeze([
   Z('court', 0, 30, 6, 'Gate Court'),
@@ -27,6 +30,7 @@ export const ZONES = Object.freeze([
   Z('hill', HILL.x, HILL.z, 14, 'Sled Hill'),
   Z('wood', 0, -26, 10, 'Fir Wood'),
 ]);
+/** @param {number} x @param {number} z */
 export const zoneAt = (x, z) => ZONES.find((k) => Math.hypot(x - k.x, z - k.z) <= k.r)?.id ?? null;
 
 // ---- the spawn: the return arch (the gate row marks it `own`; it stands at (0, 26.5) facing north, so she lands at z 30.1) ----------------
@@ -35,10 +39,12 @@ export const ARCH = Object.freeze({ x: 0, z: 26.5, w: 4.4, h: 3.4, depth: 1.1 })
 // ---- the ground ------------------------------------------------------------------------------------------------------------
 // One smooth snow ground: soft drifts (under 0.2 m), flat in the spawn court, the square and the pond, and the sled hill's bank (3 m, never steeper than 0.5 anywhere).
 // Past the walkable bounds it carries on level with the nearest edge.
+/** @param {number} x @param {number} z */
 const hillBump = (x, z) => {
   const t = Math.hypot(x - HILL.x, z - HILL.z) / HILL.r;
   return t >= 1 ? 0 : HILL.h * (1 - t * t) * (1 - t * t);
 };
+/** @param {number} x @param {number} z */
 export function snowY(x, z) {
   const px = clamp(x, SNOWVILLE_BOUNDS.minX, SNOWVILLE_BOUNDS.maxX);
   const pz = clamp(z, SNOWVILLE_BOUNDS.minZ, SNOWVILLE_BOUNDS.maxZ);
@@ -52,6 +58,7 @@ const EPS = 0.25;
 // The ground in the shape the walk reads (src/ground.js's), made from the function above; a step legal under the same rule as every raised ground.
 export function createSnowvilleGround() {
   const y = snowY;
+  /** @param {number} ax @param {number} az @param {number} bx @param {number} bz */
   function canStep(ax, az, bx, bz) {
     const dx = bx - ax;
     const dz = bz - az;
@@ -68,6 +75,7 @@ export function createSnowvilleGround() {
     }
     return true;
   }
+  /** @param {number} px @param {number} pz @param {{ x: number, z: number }} pos */
   function slide(px, pz, pos) {
     if (canStep(px, pz, pos.x, pos.z)) return false;
     if (canStep(px, pz, pos.x, pz)) pos.z = pz;
@@ -81,12 +89,15 @@ export function createSnowvilleGround() {
     ceil: () => Infinity, // open sky: no real ceiling
     canStep,
     slide,
+    /** @param {number} ax @param {number} az @param {number} bx @param {number} bz */
     sameLevel: (ax, az, bx, bz) => Math.abs(y(ax, az) - y(bx, bz)) <= LEVEL_TOL,
+    /** @param {number} x @param {number} z @param {{ x: number, z: number }} out */
     gradient(x, z, out) {
       out.x = (y(x + EPS, z) - y(x - EPS, z)) / (2 * EPS);
       out.z = (y(x, z + EPS) - y(x, z - EPS)) / (2 * EPS);
       return out;
     },
+    /** @param {number} x @param {number} z @param {number} yaw @param {{ pitch: number, roll: number }} out */
     tilt: (x, z, yaw, out) => groundTilt(self, x, z, yaw, out),
   });
   return self;
@@ -94,6 +105,7 @@ export function createSnowvilleGround() {
 
 // ---- the village --------------------------------------------------------------------------------------------------------------
 // A cottage's door is its local +z side; `to` is the point it faces. Footprint w (across the door side) x d, wall height h.
+/** @param {string} id @param {number} x @param {number} z @param {number} w @param {number} d @param {number} h @param {number[]} to @param {number} wall @param {number} roof */
 const C = (id, x, z, w, d, h, to, wall, roof) => Object.freeze({ id, x, z, w, d, h, yaw: Math.round(Math.atan2(to[0] - x, to[1] - z) * 1000) / 1000, wall, roof });
 export const COTTAGES = Object.freeze([
   C('baker', 11, 1, 6, 4.6, 2.7, [-2, 5], 0xd9b98a, 0x8a4a3c), // the baker's house, beside the cocoa stall
@@ -131,6 +143,7 @@ export const KEEP_OUT = Object.freeze([
   [BRAZIER.x, BRAZIER.z, 2.5], [STALL.x, STALL.z, 3.4],
 ].map((k) => Object.freeze(k)));
 
+/** @param {number} x @param {number} z */
 export function clearOf(x, z, extra = 0) {
   for (const [kx, kz, kr] of KEEP_OUT) if (Math.hypot(x - kx, z - kz) < kr + extra) return false;
   for (const c of COTTAGES) if (Math.hypot(x - c.x, z - c.z) < Math.hypot(c.w, c.d) / 2 + 1 + extra) return false;
@@ -143,7 +156,9 @@ export function clearOf(x, z, extra = 0) {
 export const FIR_COUNT = Object.freeze({ wood: 22, scatter: 26, rim: 56 });
 export function scatterFirs() {
   const rng = mulberry32(0x666972);
+  /** @type {{ x: number, z: number, s: number, tiers: number, rim: boolean }[]} */
   const out = [];
+  /** @param {number} x @param {number} z @param {number} s @param {boolean} rim */
   const add = (x, z, s, rim) => { out.push({ x, z, s, tiers: s > 1.1 ? 4 : 3, rim }); };
   let tries = 0;
   let n = 0;
@@ -167,12 +182,13 @@ export function scatterFirs() {
     add(x, z, s, false); n++;
   }
   const B = SNOWVILLE_BOUNDS;
+  /** @param {number} k @param {(t: number) => [number, number]} f */
   const side = (k, f) => { for (let i = 0; i < k; i++) { const t = (i + 0.2 + rng() * 0.6) / k; add(...f(t), 1.2 + rng() * 1.1, true); } };
   const off = () => 2 + rng() * 5;
-  side(18, (t) => [B.minX + t * (B.maxX - B.minX), B.minZ - off()]);
-  side(14, (t) => [B.minX + t * (B.maxX - B.minX), B.maxZ + off()]);
-  side(12, (t) => [B.minX - off(), B.minZ + t * (B.maxZ - B.minZ)]);
-  side(12, (t) => [B.maxX + off(), B.minZ + t * (B.maxZ - B.minZ)]);
+  side(18, (/** @type {number} */ t) => /** @type {[number, number]} */ ([B.minX + t * (B.maxX - B.minX), B.minZ - off()]));
+  side(14, (/** @type {number} */ t) => /** @type {[number, number]} */ ([B.minX + t * (B.maxX - B.minX), B.maxZ + off()]));
+  side(12, (/** @type {number} */ t) => /** @type {[number, number]} */ ([B.minX - off(), B.minZ + t * (B.maxZ - B.minZ)]));
+  side(12, (/** @type {number} */ t) => /** @type {[number, number]} */ ([B.maxX + off(), B.minZ + t * (B.maxZ - B.minZ)]));
   // the arch's own gap stays open
   return out.filter((k) => !k.rim || Math.hypot(k.x - ARCH.x, k.z - ARCH.z) > 6);
 }
@@ -181,6 +197,7 @@ export const firColliders = () => scatterFirs().filter((k) => !k.rim).map((k) =>
 // Drifts (soft mounds against the cottages and in the open) and boulders. { x, z, s, yaw }. Drifts are not solid; the larger boulders are.
 export function scatterDrifts() {
   const rng = mulberry32(0x64726674);
+  /** @type {{ x: number, z: number, s: number, yaw: number }[]} */
   const out = [];
   let tries = 0;
   while (out.length < 40 && tries++ < 4000) {
@@ -195,6 +212,7 @@ export function scatterDrifts() {
 }
 export function scatterRocks() {
   const rng = mulberry32(0x726f636b);
+  /** @type {{ x: number, z: number, s: number, yaw: number }[]} */
   const out = [];
   let tries = 0;
   while (out.length < 14 && tries++ < 4000) {
@@ -220,6 +238,7 @@ export const FLAKES = Object.freeze({ count: 60, reduced: 20, low: 30, box: 16, 
 
 // ---- everything solid --------------------------------------------------------------------------------------------------------------
 // The arch's two pillars, each cottage (a chain of circles along its long side), the square's fir, the stall, the board, the lamp posts, the snowman, the firs and the big rocks.
+/** @param {{ w: number, d: number, x: number, z: number, yaw: number }} c */
 export function cottageColliders(c) {
   const long = Math.max(c.w, c.d);
   const short = Math.min(c.w, c.d);

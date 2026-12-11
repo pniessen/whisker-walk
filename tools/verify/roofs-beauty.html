@@ -1,0 +1,65 @@
+<!doctype html>
+<meta charset="utf-8">
+<title>Rooftops beauty pass ROF-3: rain puddles on the flat roofs, before / after</title>
+<style>html,body{margin:0;background:#222}canvas{display:block}</style>
+<!--
+  Draws the real Rooftops (src/world/roofs.js build) and looks down at one roof from above and behind.
+  URL params:
+    view=climb|largest   climb: the roof with a puddle nearest the spawn (the first she climbs to);
+                         largest: the biggest roof that holds puddles (default climb)
+    puddles=0            the before picture: the puddle mesh taken out
+    size=1280x800        the picture size (390x844 for a phone)
+  window.__ready is true after the first frame; window.__shot(name) takes view names (climb, largest) for
+  scripts/record-page.mjs (--shots climb,largest). Pictures go to tools/verify/roofs-puddles-pics/ (gitignored).
+-->
+<script type="importmap">{ "imports": { "three": "/node_modules/three/build/three.module.js", "three/examples/jsm/": "/node_modules/three/examples/jsm/" } }</script>
+<script type="module">
+  import * as THREE from 'three';
+  import { build } from '/src/world/roofs.js';
+  import { BLOCKS, ROOFS_SPAWN } from '/src/world/roofsplan.js';
+  import { skyBackground } from '/src/render/sky.js';
+
+  const params = new URLSearchParams(location.search);
+  const [W, H] = (params.get('size') || '1280x800').split('x').map(Number);
+  const scene = new THREE.Scene();
+  const area = build(scene);
+  scene.background = skyBackground(area.skyDusk.top, area.skyDusk.horizon);
+  scene.fog = new THREE.Fog(area.skyDusk.horizon, 60, 200);
+  scene.add(new THREE.HemisphereLight(0xb8c4e0, 0x5a4a44, 1.1));
+  const sun = new THREE.DirectionalLight(0xffd9a8, 1.6);
+  sun.position.set(-30, 40, 20);
+  scene.add(sun);
+
+  const damp = area.roofPuddles;
+  if (params.get('puddles') === '0') damp.removeFromParent();
+
+  const spots = damp.userData.spots;
+  const block = (id) => BLOCKS.find((b) => b.id === id);
+  const areaOf = (b) => (b.x1 - b.x0) * (b.z1 - b.z0);
+  const climb = [...spots].sort((a, b) => Math.hypot(a.x - ROOFS_SPAWN.x, a.z - ROOFS_SPAWN.z) - Math.hypot(b.x - ROOFS_SPAWN.x, b.z - ROOFS_SPAWN.z))[0];
+  const largest = [...spots].sort((a, b) => areaOf(block(b.roof)) - areaOf(block(a.roof)))[0];
+  const camera = new THREE.PerspectiveCamera(50, W / H, 0.1, 400);
+  const renderer = new THREE.WebGLRenderer({ antialias: true, preserveDrawingBuffer: true });
+  renderer.setSize(W, H);
+  document.body.appendChild(renderer.domElement);
+
+  function look(name) {
+    const p = name === 'largest' ? largest : climb;
+    const b = block(p.roof);
+    const c = new THREE.Vector3((b.x0 + b.x1) / 2, b.y, (b.z0 + b.z1) / 2);
+    const reach = Math.max(b.x1 - b.x0, b.z1 - b.z0);
+    if (name === 'largest') { // a big roof: stand 9 m in from the puddle, towards the roof's middle, and look at it
+      const d = new THREE.Vector3(c.x - p.x, 0, c.z - p.z).normalize();
+      camera.position.set(p.x + d.x * 9, b.y + 5, p.z + d.z * 9);
+      camera.lookAt(p.x, b.y, p.z);
+      renderer.render(scene, camera);
+      return;
+    }
+    camera.position.set(p.x + reach * 0.35, b.y + Math.max(3.2, reach * 0.35), p.z + reach * 0.55);
+    camera.lookAt((p.x + c.x) / 2, b.y, (p.z + c.z) / 2);
+    renderer.render(scene, camera);
+  }
+  window.__shot = (name) => { look(name); return name; };
+  look(params.get('view') || 'climb');
+  window.__ready = true;
+</script>

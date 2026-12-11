@@ -23,8 +23,8 @@ import { mergeGeometries } from 'three/examples/jsm/utils/BufferGeometryUtils.js
 import { createGorgeLife, GORGE_BIRD_Y } from '../gorgelife.js';
 import { smoothNormals } from './rocknormals.js';
 import { gorgeBeautyParts } from './gorgebeauty.js'; import { addHighlands } from './gorgelog.js'; import { moreStandPines } from './gorgepines2.js';
-import { noise3 } from './rockrelief.js';
-import { wetRock } from './rockwet.js';
+import { noise3 } from './rockrelief.js'; import { addMouthLight } from './gorgemouthlight.js';
+import { wetRock } from './rockwet.js'; import { addHangingFerns } from './gorgehang.js';
 import { ZOOM_STEPS, DEFAULT_ZOOM_STEP, CAM_CEIL_CLEAR } from '../camzoom.js';
 
 // =============================================================================
@@ -240,7 +240,7 @@ const NAPS = [[-20, 7.3], [-20, -32.7], [4, -44.7], [6.0, -10.2], [11.3, -42]].m
 // The border posts, read from src/borderposts.js (pure data, no imports, so
 // no cycle): to the Moor in the Narrows, and the one-way post to the town at
 // the south edge (G14).
-const POSTS = postsFor('gorge').map(({ x, z }) => ({ x, z }));
+const POSTS = postsFor('gorge').map((/** @type {{ x: number, z: number }} */ { x, z }) => ({ x, z }));
 
 // The climb race's pad: part 1's spawn + (2, -3).
 const RACE_PAD = { x: SPAWN.x + 2, z: SPAWN.z - 3 };
@@ -265,16 +265,16 @@ export const GORGE_KEEP_CLEAR_RECTS = Object.freeze([
 // candidate drawing all its numbers whether it is kept or not, so a change to
 // one rule moves nothing but what that rule keeps out.
 
-const r2 = (v) => Math.round(v * 100) / 100;
-const rectDist = (d, x, z) => Math.hypot(Math.max(d.minX - x, 0, x - d.maxX), Math.max(d.minZ - z, 0, z - d.maxZ));
-const inBounds = (x, z) => x >= BOUNDS.minX && x <= BOUNDS.maxX && z >= BOUNDS.minZ && z <= BOUNDS.maxZ;
-const pathDist = (x, z) => Math.min(...GORGE_PATHS.map((s) => segDist(x, z, ...s)));
-const keepClearDist = (x, z) => Math.min(...GORGE_KEEP_CLEAR.map(([px, pz]) => Math.hypot(x - px, z - pz)));
+const r2 = (/** @type {number} */ v) => Math.round(v * 100) / 100;
+const rectDist = (/** @type {import('../types/gorge.js').Rect} */ d, /** @type {number} */ x, /** @type {number} */ z) => Math.hypot(Math.max(d.minX - x, 0, x - d.maxX), Math.max(d.minZ - z, 0, z - d.maxZ));
+const inBounds = (/** @type {number} */ x, /** @type {number} */ z) => x >= BOUNDS.minX && x <= BOUNDS.maxX && z >= BOUNDS.minZ && z <= BOUNDS.maxZ;
+const pathDist = (/** @type {number} */ x, /** @type {number} */ z) => Math.min(...GORGE_PATHS.map((s) => segDist(x, z, ...s)));
+const keepClearDist = (/** @type {number} */ x, /** @type {number} */ z) => Math.min(...GORGE_KEEP_CLEAR.map((/** @type {readonly number[]} */ [px, pz]) => Math.hypot(x - px, z - pz)));
 const MOUTHS = Object.freeze([...GORGE_CAVES.map((c) => c.mouth), ...GORGE_DENS.map((d) => d.mouth)]);
-const mouthDist = (x, z) => Math.min(...MOUTHS.map((m) => Math.hypot(x - m.x, z - m.z)));
-const holeDist = (x, z) => Math.min(...GORGE_KEEP_CLEAR_RECTS.map((r) => rectDist(r, x, z)));
+const mouthDist = (/** @type {number} */ x, /** @type {number} */ z) => Math.min(...MOUTHS.map((m) => Math.hypot(x - m.x, z - m.z)));
+const holeDist = (/** @type {number} */ x, /** @type {number} */ z) => Math.min(...GORGE_KEEP_CLEAR_RECTS.map((r) => rectDist(r, x, z)));
 const CLIFF = Object.freeze({ minX: 2.4, maxX: 34, minZ: -40, maxZ: -18 });
-const inRect = (r, x, z) => x >= r.minX && x <= r.maxX && z >= r.minZ && z <= r.maxZ;
+const inRect = (/** @type {import('../types/gorge.js').Rect} */ r, /** @type {number} */ x, /** @type {number} */ z) => x >= r.minX && x <= r.maxX && z >= r.minZ && z <= r.maxZ;
 
 // The ground the scenery is placed on: the same record the walk stands on.
 let groundOnce = /** @type {ReturnType<typeof gorgeGround> | null} */ (null);
@@ -286,7 +286,7 @@ const shapeGround = () => (groundOnce ??= gorgeGround()); const bareGround = (()
 // shape's rim, whether the rim drops away, rises as a wall, or opens on a
 // cave mouth at the same height.
 const RIM_STEP = 0.25;
-function oneShape(x, z, r) {
+function oneShape(/** @type {number} */ x, /** @type {number} */ z, /** @type {number} */ r) {
   const g = shapeGround();
   const y = g.y(x, z);
   if (g.ceil(x, z) !== Infinity) return false;
@@ -317,7 +317,7 @@ const TOR_ZONES = [
 ];
 const TOR_R = [1.0, 1.4];
 const TOR_H = [1.0, 1.4];
-function torFits(t, y, kept) {
+function torFits(/** @type {import('../types/gorge.js').Disc} */ t, /** @type {number} */ y, /** @type {import('../types/gorge.js').Disc[]} */ kept) {
   if (!inBounds(t.x, t.z) || shapeGround().y(t.x, t.z) !== y) return false;
   if (pathDist(t.x, t.z) < PATH_W / 2 + t.r + 1) return false;
   if (rectDist(STREAM, t.x, t.z) < t.r + 1.5) return false;
@@ -348,12 +348,12 @@ export const TOR_LICHEN = Object.freeze({
   scale: 1.6, // noise cells a metre
   foot: 0.8, // the foot this much of the colour, easing up to full by mid-height
 });
-const torHash = (x, z, salt) => {
+const torHash = (/** @type {number} */ x, /** @type {number} */ z, /** @type {number} */ salt) => {
   // builder.js's private hash01, copied: b.tor turns and drifts its blocks by it
   const v = Math.sin(x * 12.9898 + z * 78.233 + salt * 37.719) * 43758.5453;
   return v - Math.floor(v);
 };
-export function roundTor(mesh, { x, z, r, h, seed }) {
+export function roundTor(/** @type {THREE.Mesh<THREE.BufferGeometry, THREE.MeshStandardMaterial>} */ mesh, /** @type {{ x: number, z: number, r: number, h: number, seed: number }} */ { x, z, r, h, seed }) {
   withLocalUuids('gorge-uuids-tors', () => {
     const geoms = TOR_BLOCKS.map(([rs, bottom, tall, drift], i) => {
       const g = new THREE.IcosahedronGeometry(1, 1);
@@ -397,7 +397,7 @@ export function roundTor(mesh, { x, z, r, h, seed }) {
 // A tor's vertex colours: GORGE_TOR_COLOR, darker at the foot, with lichen
 // spots where a noise of world position runs high. Pure (x, y, z) -> colour,
 // so the blocks' shared corners match. Draws on no rng.
-export function torColours(geo, { h, seed }) {
+export function torColours(/** @type {THREE.BufferGeometry} */ geo, /** @type {{ h: number, seed: number }} */ { h, seed }) {
   const L = TOR_LICHEN;
   const pos = geo.getAttribute('position');
   const col = new Float32Array(pos.count * 3);
@@ -471,9 +471,9 @@ const RIM_CLEAR = 2.5;
 // each, so the camera there is never in a tree (the Pines' canopy problem).
 const CAM_CLEAR = ZOOM_STEPS[DEFAULT_ZOOM_STEP].dist + 1;
 const LOOKS = Object.freeze([...SCENICS, ...NAPS].map(({ x, z }) => Object.freeze({ x, z })));
-const lookDist = (x, z) => Math.min(...LOOKS.map((p) => Math.hypot(x - p.x, z - p.z)));
-const pineCollider = (scale) => r2(0.4 * scale);
-function pineKind(x, z) {
+const lookDist = (/** @type {number} */ x, /** @type {number} */ z) => Math.min(...LOOKS.map((p) => Math.hypot(x - p.x, z - p.z)));
+const pineCollider = (/** @type {number} */ scale) => r2(0.4 * scale);
+function pineKind(/** @type {number} */ x, /** @type {number} */ z) {
   const y = shapeGround().y(x, z);
   if (y === FLOOR && x >= -17 && x <= 1) return 'near';
   if (y === CLIFFTOP && inRect(CLIFF, x, z)) return 'near';
@@ -481,7 +481,7 @@ function pineKind(x, z) {
   return null;
 }
 // (The shape test is the dear one, so it comes last.)
-function pineFits(x, z, scale, kept) {
+function pineFits(/** @type {number} */ x, /** @type {number} */ z, /** @type {number} */ scale, /** @type {{ x: number, z: number }[]} */ kept) {
   if (!inBounds(x, z)) return false;
   if (pathDist(x, z) < PATH_W / 2 + PINE_REACH * scale + 0.5) return false;
   if (keepClearDist(x, z) < 4) return false;
@@ -611,7 +611,7 @@ export function gorgeMeadow() {
   // Patch cells do not skip keep-clear points: a flat colour overlay cannot
   // hide a find, and dropping cells there left hard-edged bare squares that
   // read as rugs. Only the tufts (3D) keep their 1.2 m rule.
-  const clear = (x, z) => pathDist(x, z) >= MEADOW_PATH_CLEAR && holeDist(x, z) > 0;
+  const clear = (/** @type {number} */ x, /** @type {number} */ z) => pathDist(x, z) >= MEADOW_PATH_CLEAR && holeDist(x, z) > 0;
   // the clifftop: 1 m cells inset off the lips
   const x0 = CLIFF.minX + CLIFF_INSET, x1 = CLIFF.maxX - CLIFF_INSET;
   const z0 = CLIFF.minZ + CLIFF_INSET, z1 = CLIFF.maxZ - CLIFF_INSET;
@@ -637,7 +637,7 @@ export function gorgeMeadow() {
     }
   }
   // the tufts: the clifftop (mostly) and the Lookout and the turn
-  const zones = [[CLIFF, CLIFFTOP, 0.8], [LOOKOUT_LEDGE, LOOKOUT_LEDGE.y0, 0.9], [TURN, TURN.y0, 1]];
+  const zones = /** @type {[typeof CLIFF, number, number][]} */ ([[CLIFF, CLIFFTOP, 0.8], [LOOKOUT_LEDGE, LOOKOUT_LEDGE.y0, 0.9], [TURN, TURN.y0, 1]]);
   const tufts = [];
   for (let i = 0; i < TUFT_TRIES; i++) {
     const u = rng(), ux = rng(), uz = rng(), us = rng(), ur = rng();
@@ -680,16 +680,16 @@ export function gorgeMeadow() {
 // Value noise over the clifftop: a wrapped lattice drawn from the meadow's own
 // stream, smoothly interpolated, so colour drifts in 3-5 m patches.
 let latticeOnce = /** @type {number[] | null} */ (null);
-function meadowNoise(x, z) {
+function meadowNoise(/** @type {number} */ x, /** @type {number} */ z) {
   if (!latticeOnce) {
     const r = mulberry32(seedFromCode('gorge-meadow-noise'));
     latticeOnce = Array.from({ length: NOISE_N * NOISE_N }, () => r());
   }
   const fx = x / NOISE_SCALE, fz = z / NOISE_SCALE;
   const ix = Math.floor(fx), iz = Math.floor(fz);
-  const sm = (t) => t * t * (3 - 2 * t);
+  const sm = (/** @type {number} */ t) => t * t * (3 - 2 * t);
   const tx = sm(fx - ix), tz = sm(fz - iz);
-  const at = (i, j) => /** @type {number[]} */ (latticeOnce)[(((j % NOISE_N) + NOISE_N) % NOISE_N) * NOISE_N + (((i % NOISE_N) + NOISE_N) % NOISE_N)];
+  const at = (/** @type {number} */ i, /** @type {number} */ j) => /** @type {number[]} */ (latticeOnce)[(((j % NOISE_N) + NOISE_N) % NOISE_N) * NOISE_N + (((i % NOISE_N) + NOISE_N) % NOISE_N)];
   const a = at(ix, iz) + (at(ix + 1, iz) - at(ix, iz)) * tx;
   const c = at(ix, iz + 1) + (at(ix + 1, iz + 1) - at(ix, iz + 1)) * tx;
   return a + (c - a) * tz;
@@ -698,12 +698,12 @@ function meadowNoise(x, z) {
 const _ca = new THREE.Color(), _cb = new THREE.Color();
 // Value noise sits near 0.5, so stretch the middle band to the full 0..1 range;
 // otherwise nearly everything renders as the dry tone.
-const smoothstep = (a, b, t) => { const u = Math.min(1, Math.max(0, (t - a) / (b - a))); return u * u * (3 - 2 * u); };
+const smoothstep = (/** @type {number} */ a, /** @type {number} */ b, /** @type {number} */ t) => { const u = Math.min(1, Math.max(0, (t - a) / (b - a))); return u * u * (3 - 2 * u); };
 // Darker drifts over the clifftop sand (polish-gorgelight): the same lattice
 // read at another scale and offset (no new draws), darkening the dry and sandy
 // cells by up to MEADOW_DRIFT where it runs high.
 export const MEADOW_DRIFT = Object.freeze({ dark: 0.2, from: 0.58, to: 0.78, scale: 0.55, dx: 40.3, dz: -23.1 });
-export function topColor(out, x, z) {
+export function topColor(/** @type {THREE.Color} */ out, /** @type {number} */ x, /** @type {number} */ z) {
   const v = smoothstep(0.3, 0.7, meadowNoise(x, z));
   if (v < 0.5) out.set(MEADOW_SAND).lerp(_cb.set(MEADOW_DRY), v * 2);
   else out.set(MEADOW_DRY).lerp(_cb.set(MEADOW_GREEN), (v - 0.5) * 2);
@@ -720,12 +720,12 @@ export function topColor(out, x, z) {
 // stepping stones, a cell off the floor) is plain floor, so the verge fades
 // out over a cell rather than stopping on a hard square edge.
 export const BANK_GREEN_MAX = 0.45;
-export function bankGreen(x, z, whole = true) {
+export function bankGreen(/** @type {number} */ x, /** @type {number} */ z, whole = true) {
   if (!whole) return 0;
   const d = rectDist(STREAM, x, z);
   return BANK_GREEN_MAX * smoothstep(0.05, 0.5, d) * (1 - smoothstep(0.9, 2.3, d));
 }
-function bankColor(out, x, z, whole) {
+function bankColor(/** @type {THREE.Color} */ out, /** @type {number} */ x, /** @type {number} */ z, /** @type {boolean} */ whole) {
   return out.set(GORGE_FLOOR_COLOR).lerp(_cb.set(BANK_GREEN), bankGreen(x, z, whole));
 }
 
@@ -737,11 +737,11 @@ function beautyParts() {
   const g = shapeGround();
   const flat = new Set([FLOOR, CLIFFTOP, LOOKOUT_LEDGE.y0, TURN.y0]);
   beautyOnce = gorgeBeautyParts({
-    ground: (x, z) => (inBounds(x, z) && flat.has(g.y(x, z)) && oneShape(x, z, 0.3) ? g.y(x, z) + MEADOW_LIFT : null),
-    free: (x, z) => holeDist(x, z) > 0.3 && keepClearDist(x, z) >= 0.9 && mouthDist(x, z) >= 2,
+    ground: (/** @type {number} */ x, /** @type {number} */ z) => (inBounds(x, z) && flat.has(g.y(x, z)) && oneShape(x, z, 0.3) ? g.y(x, z) + MEADOW_LIFT : null),
+    free: (/** @type {number} */ x, /** @type {number} */ z) => holeDist(x, z) > 0.3 && keepClearDist(x, z) >= 0.9 && mouthDist(x, z) >= 2,
     nearPath: pathDist,
-    nearWater: (x, z) => rectDist(STREAM, x, z),
-    nearDeck: (x, z) => rectDist(STEPPING_STONES, x, z),
+    nearWater: (/** @type {number} */ x, /** @type {number} */ z) => rectDist(STREAM, x, z),
+    nearDeck: (/** @type {number} */ x, /** @type {number} */ z) => rectDist(STEPPING_STONES, x, z),
     walls: FLOOR_WALLS,
     stream: STREAM,
   });
@@ -750,7 +750,7 @@ function beautyParts() {
 function meadowMesh() {
   const { patches, tufts, talus } = gorgeMeadow();
   const pos = [], col = [];
-  const vert = (x, y, z, c) => { pos.push(x, y, z); col.push(c.r, c.g, c.b); };
+  const vert = (/** @type {number} */ x, /** @type {number} */ y, /** @type {number} */ z, /** @type {THREE.Color} */ c) => { pos.push(x, y, z); col.push(c.r, c.g, c.b); };
   const gravel = new THREE.Color(MEADOW_TALUS), sand = new THREE.Color(GORGE_FLOOR_COLOR);
   for (const t of talus) {
     // wall edge in gravel, outer edge faded into the floor
@@ -768,7 +768,7 @@ function meadowMesh() {
     }
   }
   // how many bank cells touch each corner: an inside corner has four
-  const ck = (x, z) => `${r2(x)},${r2(z)}`;
+  const ck = (/** @type {number} */ x, /** @type {number} */ z) => `${r2(x)},${r2(z)}`;
   const touching = new Map();
   for (const p of patches) {
     if (p.kind !== 'bank') continue;
@@ -777,8 +777,8 @@ function meadowMesh() {
   for (const p of patches) {
     // Colour is a pure function of world position, so cells that share a
     // corner share its colour and the patches read as soft blobs, not tiles.
-    const corner = (x, z) => (p.kind === 'bank' ? bankColor(_ca, x, z, touching.get(ck(x, z)) === 4) : topColor(_ca, x, z));
-    const q = [[p.x0, p.z0], [p.x1, p.z0], [p.x1, p.z1], [p.x0, p.z1]].map(([x, z]) => [x, z, corner(x, z).clone()]);
+    const corner = (/** @type {number} */ x, /** @type {number} */ z) => (p.kind === 'bank' ? bankColor(_ca, x, z, touching.get(ck(x, z)) === 4) : topColor(_ca, x, z));
+    const q = [[p.x0, p.z0], [p.x1, p.z0], [p.x1, p.z1], [p.x0, p.z1]].map(([x, z]) => /** @type {[number, number, THREE.Color]} */ ([x, z, corner(x, z).clone()]));
     for (const k of [0, 2, 1, 0, 3, 2]) vert(q[k][0], p.y, q[k][1], q[k][2]);
   }
   const lo = _ca.set(TUFT_COLORS[0]).clone(), hi = _cb.set(TUFT_COLORS[1]).clone();
@@ -866,7 +866,7 @@ const FLECK_REACH = 0.1;
 
 // The chamber's four walls, each as a start, a direction along it, a length
 // and the normal into the cave, walked as one perimeter.
-function chamberWalls(r) {
+function chamberWalls(/** @type {import('../types/gorge.js').Rect} */ r) {
   return [
     { x: r.minX, z: r.minZ, dx: 1, dz: 0, len: r.maxX - r.minX, nx: 0, nz: 1 }, // north
     { x: r.maxX, z: r.minZ, dx: 0, dz: 1, len: r.maxZ - r.minZ, nx: -1, nz: 0 }, // east
@@ -874,7 +874,7 @@ function chamberWalls(r) {
     { x: r.minX, z: r.maxZ, dx: 0, dz: -1, len: r.maxZ - r.minZ, nx: 1, nz: 0 }, // west
   ];
 }
-function wallPoint(walls, t) {
+function wallPoint(/** @type {import('../types/gorge.js').Wall[]} */ walls, /** @type {number} */ t) {
   let rest = t;
   for (const w of walls) {
     if (rest <= w.len) return { x: w.x + w.dx * rest, z: w.z + w.dz * rest, nx: w.nx, nz: w.nz, tx: w.dx, tz: w.dz };
@@ -884,7 +884,7 @@ function wallPoint(walls, t) {
 }
 // Whether the wall at p is rock for `reach` either way along it, with the
 // cave's floor in front of it all the way.
-function wallHolds(cave, p, reach) {
+function wallHolds(/** @type {import('../types/gorge.js').Cave} */ cave, /** @type {import('../types/gorge.js').WallPt} */ p, /** @type {number} */ reach) {
   const g = bareGround();
   for (const s of [-reach, 0, reach]) {
     const x = p.x + p.tx * s;
@@ -894,22 +894,22 @@ function wallHolds(cave, p, reach) {
   }
   return true;
 }
-export const caveFinds = (cave) => [...COLLECTIBLES, ...GOLD_MICE.gorge]
+export const caveFinds = (/** @type {import('../types/gorge.js').Cave} */ cave) => [...COLLECTIBLES, ...GOLD_MICE.gorge]
   .filter((f) => cave.rects.some((r) => inRect(r, f.x, f.z)));
-export const cavePathDist = (cave, x, z) => Math.min(...cave.path.slice(1).map((q, i) => segDist(x, z, ...cave.path[i], ...q)));
-export function caveClear(cave, x, z, reach) {
+export const cavePathDist = (/** @type {import('../types/gorge.js').Cave} */ cave, /** @type {number} */ x, /** @type {number} */ z) => Math.min(...cave.path.slice(1).map((q, i) => segDist(x, z, ...cave.path[i], ...q)));
+export function caveClear(/** @type {import('../types/gorge.js').Cave} */ cave, /** @type {number} */ x, /** @type {number} */ z, /** @type {number} */ reach) {
   if (cavePathDist(cave, x, z) < CAVE_PATH_CLEAR + reach) return false;
   return caveFinds(cave).every((f) => Math.hypot(x - f.x, z - f.z) >= CAVE_FIND_CLEAR + reach);
 }
-export const chamberOf = (cave) => cave.rects.find((r) => r.tag.endsWith('-chamber'));
+export const chamberOf = (/** @type {import('../types/gorge.js').Cave} */ cave) => /** @type {import('../types/gorge.js').Rect & { tag: string }} */ (cave.rects.find((r) => r.tag.endsWith('-chamber')));
 // Whether the chamber's wall at (x, z), a point on its wall line, is rock:
 // the ground just outside it stands a metre and more over the cave's floor
 // (the opening into the bend does not). Off the wall line, false.
-export function chamberRockAt(cave) {
+export function chamberRockAt(/** @type {import('../types/gorge.js').Cave} */ cave) {
   const r = chamberOf(cave);
   const g = bareGround();
   const e = 1e-6;
-  return (x, z) => {
+  return (/** @type {number} */ x, /** @type {number} */ z) => {
     const dx = x <= r.minX + e ? -0.1 : x >= r.maxX - e ? 0.1 : 0;
     const dz = z <= r.minZ + e ? -0.1 : z >= r.maxZ - e ? 0.1 : 0;
     if (!dx && !dz) return false;
@@ -919,10 +919,10 @@ export function chamberRockAt(cave) {
 // The chamber's dressing (caveroom.js): the rounded liner with its cove,
 // stalactites, moss, and the Snug Cave's nest. Seeded by the cave's name.
 // The walls and moss catch the crystals' glow (glow: false leaves it out).
-export function caveRoomFor(caveId, /** @type {{ glow?: boolean }} */ { glow = true } = {}) {
+export function caveRoomFor(/** @type {import('../types/gorge.js').CaveId} */ caveId, /** @type {{ glow?: boolean }} */ { glow = true } = {}) {
   const cave = /** @type {(typeof GORGE_CAVES)[number]} */ (GORGE_CAVES.find((c) => c.id === caveId));
   return caveRoom(cave, {
-    clear: (x, z, reach) => caveClear(cave, x, z, reach),
+    clear: (/** @type {number} */ x, /** @type {number} */ z, /** @type {number} */ reach) => caveClear(cave, x, z, reach),
     rockAt: chamberRockAt(cave),
     seed: seedFromCode(`gorge-caveroom-${cave.id}`),
     crystals: glow ? { spots: caveCrystalSpots(cave), color: CAVE_COLORS[cave.id] } : null,
@@ -933,10 +933,10 @@ export function caveRoomFor(caveId, /** @type {{ glow?: boolean }} */ { glow = t
 // Its walls by the chamber catch the crystals' glow as the chamber's do.
 // mouthTint (a hex, mouthTintsFor's): the liner's first metres start in the
 // sandstone round the mouth (polish-gorge5); unset, as before.
-export function caveTunnelFor(caveId, { glow = true, mouthTint } = /** @type {any} */ ({})) {
+export function caveTunnelFor(/** @type {import('../types/gorge.js').CaveId} */ caveId, { glow = true, mouthTint } = /** @type {any} */ ({})) {
   const cave = /** @type {(typeof GORGE_CAVES)[number]} */ (GORGE_CAVES.find((c) => c.id === caveId));
   return caveTunnel(cave, {
-    clear: (x, z, reach) => caveClear(cave, x, z, reach),
+    clear: (/** @type {number} */ x, /** @type {number} */ z, /** @type {number} */ reach) => caveClear(cave, x, z, reach),
     seed: seedFromCode('gorge-cavetunnel-' + cave.id),
     crystals: glow ? { spots: caveCrystalSpots(cave), color: CAVE_COLORS[cave.id] } : null,
     mouthTint: mouthTint === undefined ? undefined : { color: mouthTint, len: MOUTH_TINT_LEN },
@@ -945,22 +945,22 @@ export function caveTunnelFor(caveId, { glow = true, mouthTint } = /** @type {an
 // Where each crystal cluster stands: its spot moved out from the wall by the
 // liner's depth there (the deepest of a few heights up the cluster), so the
 // liner never swallows a cluster.
-export function crystalBases(cave, room) {
+export function crystalBases(/** @type {import('../types/gorge.js').Cave} */ cave, /** @type {{ linerDepth: (x: number, y: number, z: number, nx: number, nz: number) => number }} */ room) {
   return caveCrystalSpots(cave).map((s) => {
     const depth = Math.max(...LINER_HS.map((h) => room.linerDepth(s.wx, cave.y + h, s.wz, s.nx, s.nz)));
     return { ...s, x: s.x + s.nx * depth, z: s.z + s.nz * depth };
   });
 }
 
-const crystalsOnce = new Map();
-export function caveCrystalSpots(cave) {
-  if (crystalsOnce.has(cave.id)) return crystalsOnce.get(cave.id);
+const crystalsOnce = /** @type {Map<string, readonly import('../types/gorge.js').Spot[]>} */ (new Map());
+export function caveCrystalSpots(/** @type {import('../types/gorge.js').Cave} */ cave) {
+  if (crystalsOnce.has(cave.id)) return /** @type {readonly import('../types/gorge.js').Spot[]} */ (crystalsOnce.get(cave.id));
   const walls = chamberWalls(chamberOf(cave));
   const perimeter = walls.reduce((s, w) => s + w.len, 0);
   const r = chamberOf(cave);
   const cap = CRYSTAL_CAP[cave.id] ?? 10, gap = CRYSTAL_GAP[cave.id] ?? 1.0;
   const rng = mulberry32(seedFromCode(`gorge-crystals-${cave.id}`));
-  const kept = [];
+  const kept = /** @type {import('../types/gorge.js').Spot[]} */ ([]);
   for (let i = 0; i < CRYSTAL_TRIES; i++) {
     const t = perimeter * rng();
     const off = CRYSTAL_OFF[0] + (CRYSTAL_OFF[1] - CRYSTAL_OFF[0]) * rng();
@@ -1010,7 +1010,7 @@ export function glitterFleckSpots() {
 // waterlooks.test.js). The clusters and the Glitter Cave's flecks sit on or in
 // front of the room's liner, which stands a little in from the wall line
 // they were placed on.
-function caveInterior(cave, mouthTint) {
+function caveInterior(/** @type {import('../types/gorge.js').Cave} */ cave, /** @type {number | undefined} */ mouthTint) {
   const g = new THREE.Group();
   g.name = `caveInterior:${cave.id}`;
   g.userData.caveId = cave.id;
@@ -1048,7 +1048,7 @@ function caveInterior(cave, mouthTint) {
 // Each cave corridor's mouth and the camp den's open side, from their records:
 // the mouth on the opening's edge, the unit normal out of the rock (toward
 // open ground), the opening's half-width and its headroom.
-function mouthArch(id, r, mouth, y, headroom) {
+function mouthArch(/** @type {string} */ id, /** @type {import('../types/gorge.js').Rect} */ r, /** @type {{ x: number, z: number }} */ mouth, /** @type {number} */ y, /** @type {number} */ headroom) {
   const e = 1e-6;
   const [nx, nz] = Math.abs(mouth.x - r.minX) < e ? [-1, 0] : Math.abs(mouth.x - r.maxX) < e ? [1, 0]
     : Math.abs(mouth.z - r.minZ) < e ? [0, -1] : [0, 1];
@@ -1115,8 +1115,8 @@ export function campDenLining() {
   const spots = campSpots();
   return caveRoom(CAMP_DEN_ROOM, {
     // the open west side's straight run is not rock; its corners are
-    rockAt: (x, z) => !(Math.abs(x - r.minX) < e && z > r.minZ + e && z < r.maxZ - e),
-    clear: (x, z, reach) => x - r.minX >= reach + DEN_SEAT_CLEAR
+    rockAt: (/** @type {number} */ x, /** @type {number} */ z) => !(Math.abs(x - r.minX) < e && z > r.minZ + e && z < r.maxZ - e),
+    clear: (/** @type {number} */ x, /** @type {number} */ z, /** @type {number} */ reach) => x - r.minX >= reach + DEN_SEAT_CLEAR
       && spots.every((q) => Math.hypot(x - q.x, z - q.z) >= reach + q.r + DEN_SEAT_CLEAR),
     seed: seedFromCode('gorge-campden-lining'),
     look: DEN_LOOK,
@@ -1126,15 +1126,15 @@ export function campDenLining() {
 
 // The colour of the rock vertex nearest (X, Y, Z) within ARCH_COLOR_R, among
 // rockFaces vertices `verts` (1 m bins); null if none.
-function nearestRock(p, verts) {
+function nearestRock(/** @type {ArrayLike<number>} */ p, /** @type {number[]} */ verts) {
   const bins = new Map();
-  const key = (i, j, k) => `${i},${j},${k}`;
+  const key = (/** @type {number} */ i, /** @type {number} */ j, /** @type {number} */ k) => `${i},${j},${k}`;
   for (const v of verts) {
     const k = key(Math.floor(p[v * 3]), Math.floor(p[v * 3 + 1]), Math.floor(p[v * 3 + 2]));
     if (!bins.has(k)) bins.set(k, []);
     bins.get(k).push(v);
   }
-  return (X, Y, Z) => {
+  return (/** @type {number} */ X, /** @type {number} */ Y, /** @type {number} */ Z) => {
     const bi = Math.floor(X), bj = Math.floor(Y), bk = Math.floor(Z);
     let best = -1, bestD = ARCH_COLOR_R * ARCH_COLOR_R;
     for (let i = bi - ARCH_COLOR_R; i <= bi + ARCH_COLOR_R; i++) {
@@ -1152,7 +1152,7 @@ function nearestRock(p, verts) {
 }
 
 // The rockFaces shell: positions, colours and how far its shell triangles run.
-function shellOf(rockFaces) {
+function shellOf(/** @type {THREE.Mesh} */ rockFaces) {
   const geo = rockFaces.geometry;
   const p = geo.getAttribute('position').array;
   const cAttr = geo.getAttribute('color')?.array;
@@ -1168,13 +1168,13 @@ const MOUTH_TINT_LEN = 3.5;
 // Cached like narrowsDressing's tufts: the Gorge's one fixed rock gives the
 // same answer every build, so `rockFaces` is not part of the key.
 let tintsCache = /** @type {ReturnType<typeof computeMouthTints> | null} */ (null);
-export function mouthTintsFor(rockFaces) {
+export function mouthTintsFor(/** @type {THREE.Mesh} */ rockFaces) {
   if (!tintsCache) tintsCache = computeMouthTints(rockFaces);
   return { ...tintsCache };
 }
-function computeMouthTints(rockFaces) {
+function computeMouthTints(/** @type {THREE.Mesh} */ rockFaces) {
   const { p, cAttr, shellEnd } = shellOf(rockFaces);
-  const out = {};
+  const out = /** @type {Record<string, number>} */ ({});
   for (const a of GORGE_MOUTH_ARCHES.filter((q) => GORGE_CAVES.some((c) => c.id === q.id))) {
     let r = 0, g = 0, bl = 0, n = 0;
     for (let i = 0; cAttr && i < shellEnd; i += 3) {
@@ -1201,11 +1201,11 @@ function computeMouthTints(rockFaces) {
 // `ranges[id]`: the arch's triangles in pos ({ from, to }, the threshold
 // stones the last `stones` of them); `rims[id]`: its rim vertices, world [x, y, z].
 let archesCache = /** @type {ReturnType<typeof computeMouthArches> | null} */ (null);
-export function mouthArchesFor(rockFaces) {
+export function mouthArchesFor(/** @type {THREE.Mesh} */ rockFaces) {
   if (!archesCache) archesCache = computeMouthArches(rockFaces);
   const c = archesCache;
   // fresh typed arrays and records per caller: nothing cached is shared
-  const copy = (o) => JSON.parse(JSON.stringify(o));
+  const copy = (/** @type {unknown} */ o) => JSON.parse(JSON.stringify(o));
   return {
     ...c,
     pos: c.pos.slice(), col: c.col.slice(), nor: c.nor.slice(),
@@ -1213,14 +1213,14 @@ export function mouthArchesFor(rockFaces) {
     ranges: copy(c.ranges), misses: copy(c.misses), buried: copy(c.buried), rimBuried: copy(c.rimBuried),
   };
 }
-function computeMouthArches(rockFaces) {
+function computeMouthArches(/** @type {THREE.Mesh} */ rockFaces) {
   const { p, cAttr, shellEnd } = shellOf(rockFaces);
   const g = shapeGround();
   const spots = campSpots();
   const fallback = new THREE.Color(ARCH_FALLBACK);
-  const pos = [], col = [], nor = [];
-  const byId = {}, stones = {}, rims = {}, ranges = {}, misses = {}, buriedById = {}, rimBuriedById = {};
-  const append = (m, vcol) => {
+  const pos = /** @type {number[]} */ ([]), col = /** @type {number[]} */ ([]), nor = /** @type {number[]} */ ([]);
+  const byId = /** @type {Record<string, number>} */ ({}), stones = /** @type {Record<string, object[]>} */ ({}), rims = /** @type {Record<string, number[][]>} */ ({}), ranges = /** @type {Record<string, object>} */ ({}), misses = /** @type {Record<string, number>} */ ({}), buriedById = /** @type {Record<string, number>} */ ({}), rimBuriedById = /** @type {Record<string, number>} */ ({});
+  const append = (/** @type {{ idx: ArrayLike<number> & Iterable<number>, pos: ArrayLike<number>, nor: ArrayLike<number> }} */ m, /** @type {number[]} */ vcol) => {
     for (const v of m.idx) {
       pos.push(m.pos[v * 3], m.pos[v * 3 + 1], m.pos[v * 3 + 2]);
       col.push(vcol[v * 3], vcol[v * 3 + 1], vcol[v * 3 + 2]);
@@ -1229,11 +1229,11 @@ function computeMouthArches(rockFaces) {
   };
   for (const a of [...GORGE_MOUTH_ARCHES, ...GORGE_DEN_ARCHES]) {
     const lx = -a.nz, lz = a.nx;
-    const toLocal = (X, Y, Z) => { const dx = X - a.x, dz = Z - a.z; return [dx * lx + dz * lz, Y - a.y, dx * a.nx + dz * a.nz]; };
-    const near = (q) => Math.abs(q[0]) <= a.half + ARCH_NEAR && q[1] >= -1 && q[1] <= a.headroom + ARCH_NEAR && Math.abs(q[2]) <= ARCH_NEAR;
+    const toLocal = (/** @type {number} */ X, /** @type {number} */ Y, /** @type {number} */ Z) => { const dx = X - a.x, dz = Z - a.z; return [dx * lx + dz * lz, Y - a.y, dx * a.nx + dz * a.nz]; };
+    const near = (/** @type {number[]} */ q) => Math.abs(q[0]) <= a.half + ARCH_NEAR && q[1] >= -1 && q[1] <= a.headroom + ARCH_NEAR && Math.abs(q[2]) <= ARCH_NEAR;
     // the shell triangles round the mouth, in the mouth's frame
-    const tris = [];
-    const verts = [];
+    const tris = /** @type {number[][][]} */ ([]);
+    const verts = /** @type {number[]} */ ([]);
     for (let i = 0; i < shellEnd; i += 9) {
       const q = [0, 3, 6].map((o) => toLocal(p[i + o], p[i + o + 1], p[i + o + 2]));
       if (q.some(near)) tris.push(q);
@@ -1243,7 +1243,7 @@ function computeMouthArches(rockFaces) {
       if (Math.abs(q[0]) <= a.half + ARCH_NEAR && q[1] >= -2 && q[1] <= a.headroom + ARCH_NEAR + 1 && Math.abs(q[2]) <= ARCH_NEAR + 1) verts.push(i / 3);
     }
     let miss = 0, buried = 0, rimBuried = 0;
-    const surface = (u, hIn, stoneTry = false) => {
+    const surface = (/** @type {number} */ u, /** @type {number} */ hIn, stoneTry = false) => {
       // a ring's foot (h -0.02) is sampled just over the floor, where the face starts
       const h = Math.max(ARCH_SAMPLE_FLOOR, hIn);
       let best = -Infinity;
@@ -1272,7 +1272,7 @@ function computeMouthArches(rockFaces) {
     // a stone (set into the face) has open ground at the mouth's level just
     // in front of it, and keeps off the cave's walking line (caveClear) or
     // the camp's seats and nests
-    const clear = (x, z, reach) => {
+    const clear = (/** @type {number} */ x, /** @type {number} */ z, /** @type {number} */ reach) => {
       if (Math.abs(g.y(x + a.nx * reach, z + a.nz * reach) - a.y) > 0.02) return false;
       if (cave) return caveClear(cave, x, z, reach);
       return spots.every((s) => Math.hypot(x - s.x, z - s.z) >= reach + s.r + ARCH_CAMP_CLEAR);
@@ -1304,7 +1304,7 @@ function computeMouthArches(rockFaces) {
   // (the den's own walls, most), times the liner's own shading (its look's
   // colour is white, so its vertex colours are that shading alone).
   {
-    const lining = /** @type {{ pos: ArrayLike<number>, col: ArrayLike<number>, idx: ArrayLike<number> }} */ (campDenLining());
+    const lining = /** @type {{ pos: ArrayLike<number>, col: ArrayLike<number>, idx: ArrayLike<number> & Iterable<number>, nor: ArrayLike<number> }} */ (campDenLining());
     const r = CAMP_DEN, y0 = CAMP_DEN.y0;
     const verts = [];
     for (let i = 0; i < shellEnd; i += 3) {
@@ -1331,9 +1331,9 @@ function computeMouthArches(rockFaces) {
 
 // Appends the arches to rockFaces: new attributes on the same geometry (a
 // BufferAttribute has no uuid, so the build's Math.random draws stay put).
-function appendArches(rockFaces, arches) {
+function appendArches(/** @type {THREE.Mesh} */ rockFaces, /** @type {ReturnType<typeof computeMouthArches>} */ arches) {
   const geo = rockFaces.geometry;
-  for (const [name, add] of [['position', arches.pos], ['color', arches.col], ['normal', arches.nor]]) {
+  for (const [name, add] of /** @type {[string, Float32Array][]} */ ([['position', arches.pos], ['color', arches.col], ['normal', arches.nor]])) {
     const old = geo.getAttribute(name).array;
     const next = new Float32Array(old.length + add.length);
     next.set(old);
@@ -1394,7 +1394,7 @@ const WASH_WATERS = GORGE_WATERS.map((w) => ({ ...w, decks: [] }));
 // The wash's inputs at (x, z): how far from the water and from the nearest
 // floor wall, and the damp and foot weights read off them. The clear day's
 // paint (GORGE_DAY_PAINT) reads them too.
-function floorWashParts(x, z) {
+function floorWashParts(/** @type {number} */ x, /** @type {number} */ z) {
   const { damp: D, foot: F } = FLOOR_WASH;
   const clear = b.waterClearance(WASH_WATERS, x, z);
   const damp = clear <= 0 ? 1 : 1 - smoothstep(0, D.reach, clear);
@@ -1403,7 +1403,7 @@ function floorWashParts(x, z) {
   const foot = 1 - smoothstep(F.from, F.to, wall);
   return { clear, damp, wall, foot };
 }
-export function gorgeFloorWash(x, z) {
+export function gorgeFloorWash(/** @type {number} */ x, /** @type {number} */ z) {
   const { damp: D, foot: F, ochre: O, band: B } = FLOOR_WASH;
   const { damp, foot } = floorWashParts(x, z);
   // across the canyon on a slant, so both the N-S floor and the E-W Narrows band
@@ -1415,7 +1415,7 @@ export function gorgeFloorWash(x, z) {
   const bandMul = 1 + B.amp * band * open;
   return [0, 1, 2].map((k) => (1 - D.mul[k] * damp) * (1 - F.mul[k] * foot) * (1 + (O.mul[k] - 1) * open) * bandMul);
 }
-function washFloor(plane) {
+function washFloor(/** @type {THREE.Mesh} */ plane) {
   const col = plane.geometry.attributes.color;
   const pos = plane.geometry.attributes.position;
   plane.updateMatrix();
@@ -1470,18 +1470,18 @@ export { GORGE_BIRD_Y };
 // masses) is remembered per masses array, so the walk's later starts reuse it.
 const HIDE_STEP = 0.25;
 const hiddenCache = new WeakMap(); // masses -> { verts, count, keep: Uint16Array|Uint32Array, dropped }
-export function trimHiddenGround(plane, masses, /** @type {{ cache?: boolean }} */ { cache = true } = {}) {
+export function trimHiddenGround(/** @type {THREE.Mesh} */ plane, /** @type {readonly import('../types/gorge.js').Mass[]} */ masses, /** @type {{ cache?: boolean }} */ { cache = true } = {}) {
   plane.updateMatrixWorld();
   const g = plane.geometry;
   const pos = g.attributes.position;
-  const idx = g.index;
+  const idx = /** @type {THREE.BufferAttribute} */ (g.index);
   const hit = cache ? hiddenCache.get(masses) : null;
   if (hit && hit.verts === pos.count && hit.count === idx.count) {
     g.setIndex(new THREE.BufferAttribute(hit.keep.slice(), 1));
     return hit.dropped;
   }
   const tall = masses.filter((m) => m.y1 >= 0.5);
-  const buried = (x, z) => tall.some((m) => x > m.minX && x < m.maxX && z > m.minZ && z < m.maxZ)
+  const buried = (/** @type {number} */ x, /** @type {number} */ z) => tall.some((m) => x > m.minX && x < m.maxX && z > m.minZ && z < m.maxZ)
     && !CEILINGS.some((c) => x >= c.minX && x <= c.maxX && z >= c.minZ && z <= c.maxZ);
   const v = [new THREE.Vector3(), new THREE.Vector3(), new THREE.Vector3()];
   const keep = [];
@@ -1537,7 +1537,7 @@ const GORGE_NARROWS_MIX = 0.6;
 // (HSL saturation of the linear colour), so a pale band reads as sandstone.
 export const ROCK_KNEE = Object.freeze({ at: 0.36, keep: 0.5, satFull: 0.22, satNone: 0.34 });
 const _rk = new THREE.Color(), _rkHsl = /** @type {any} */ ({});
-function gorgeRockTint(x, y, z, rgb, recess, foot) {
+function gorgeRockTint(/** @type {number} */ x, /** @type {number} */ y, /** @type {number} */ z, /** @type {number[]} */ rgb, /** @type {number} */ recess, /** @type {number} */ foot) {
   const t = narrowsTint(x, y, z, rgb, recess / 3);
   let out = [0, 1, 2].map((i) => rgb[i] + (t[i] - rgb[i]) * GORGE_NARROWS_MIX);
   _rk.setRGB(out[0], out[1], out[2]).getHSL(_rkHsl);
@@ -1556,7 +1556,7 @@ const GORGE_ROCK_TINT_KEY = `${NARROWS_TINT_KEY}/gorgewall-1/gorgelight-2`;
 // stop reading as cool grey blocks. Colour only.
 export const STONE_WARM = Object.freeze({ mul: Object.freeze([1.08, 1.0, 0.84]), satFull: 0.12, satNone: 0.4 });
 const _hsl = /** @type {any} */ ({});
-export function warmStones(geo) {
+export function warmStones(/** @type {THREE.BufferGeometry | undefined} */ geo) {
   const c = geo?.getAttribute('color');
   if (!c) return geo;
   const col = new THREE.Color();
@@ -1564,7 +1564,7 @@ export function warmStones(geo) {
     col.setRGB(c.getX(i), c.getY(i), c.getZ(i));
     col.getHSL(_hsl);
     const w = 1 - smoothstep(STONE_WARM.satFull, STONE_WARM.satNone, _hsl.s);
-    c.setXYZ(i, ...[col.r, col.g, col.b].map((v, k) => v * (1 + (STONE_WARM.mul[k] - 1) * w)));
+    c.setXYZ(i, .../** @type {[number, number, number]} */ ([col.r, col.g, col.b].map((v, k) => v * (1 + (STONE_WARM.mul[k] - 1) * w))));
   }
   c.needsUpdate = true;
   return geo;
@@ -1635,7 +1635,7 @@ export const GORGE_DAY_PAINT = Object.freeze({
 });
 
 // The floor's day multiplier at (x, z): [r, g, b].
-export function gorgeDayFloorMul(x, z) {
+export function gorgeDayFloorMul(/** @type {number} */ x, /** @type {number} */ z) {
   const F = GORGE_DAY_PAINT.floor, G = F.green, M = F.mottle;
   const { clear, damp, foot } = floorWashParts(x, z);
   const dark = (1 - F.damp * damp) * (1 - F.foot * foot);
@@ -1650,28 +1650,28 @@ export function gorgeDayFloorMul(x, z) {
     * (1 + M.amp * s * open) * (1 + (hue[k] - 1) * Math.abs(s) * open));
 }
 // The clifftop's day multiplier at (x, z): warmer, with darker drifts.
-export function gorgeDayClifftopMul(x, z) {
+export function gorgeDayClifftopMul(/** @type {number} */ x, /** @type {number} */ z) {
   const C = GORGE_DAY_PAINT.clifftop, D = C.drift;
   const d = smoothstep(D.from, D.to, meadowNoise(x * D.scale + D.dx, z * D.scale + D.dz));
   return C.mul.map((m) => m * (1 - D.dark * d));
 }
 // A clifftop meadow cell's vertex: the sand's multiplier, and the green ones
 // turned dry sage (keeping the sand's drift), by how green the vertex is.
-export function gorgeDayMeadowTopMul(x, z, r, g) {
+export function gorgeDayMeadowTopMul(/** @type {number} */ x, /** @type {number} */ z, /** @type {number} */ r, /** @type {number} */ g) {
   const C = GORGE_DAY_PAINT.clifftop, S = C.sage;
   const m = gorgeDayClifftopMul(x, z);
   const w = smoothstep(0, S.full, (g - r) / Math.max(g, 1e-4));
   return m.map((v, k) => v + (v / C.mul[k] * S.mul[k] - v) * w);
 }
 // How much of the camp's day darkening a rock top at (x, z) takes.
-function campShade(x, z) {
+function campShade(/** @type {number} */ x, /** @type {number} */ z) {
   const P = GORGE_DAY_PAINT.camp;
   const d = Math.min(rectDist(WIDE_LEDGE_RECT, x, z), rectDist(TURN, x, z));
   return 1 - P.dark * (1 - smoothstep(0, P.pad, d));
 }
 // A rock vertex's day multiplier: walls (by their normal) terracotta over the
 // damp foot; tops on the clifftop the clifftop's, other tops warm sand.
-export function gorgeDayRockMul(x, y, z, ny) {
+export function gorgeDayRockMul(/** @type {number} */ x, /** @type {number} */ y, /** @type {number} */ z, /** @type {number} */ ny) {
   const W = GORGE_DAY_PAINT.wall;
   const wall = 1 - smoothstep(W.wallLo, W.wallHi, Math.abs(ny));
   const up = smoothstep(W.footFrom, W.footTo, y - FLOOR);
@@ -1686,7 +1686,7 @@ export function gorgeDayRockMul(x, y, z, ny) {
 const _dv = new THREE.Vector3(), _dn = new THREE.Vector3(), _dm = new THREE.Matrix3();
 // A mesh's colours times mul(worldX, worldY, worldZ, worldNormalY, r, g, b),
 // written to a new attribute (the old one may be a cached array's view).
-function paintMesh(mesh, mul) {
+function paintMesh(/** @type {THREE.Mesh} */ mesh, /** @type {import('../types/gorge.js').Mul} */ mul) {
   const geo = mesh.geometry;
   const col = geo?.getAttribute('color'), pos = geo?.getAttribute('position');
   if (!col || !pos) return false;
@@ -1705,22 +1705,22 @@ function paintMesh(mesh, mul) {
   return true;
 }
 const _ph = /** @type {any} */ ({});
-const greyWeight = (r, g, bl, satNone) => {
+const greyWeight = (/** @type {number} */ r, /** @type {number} */ g, /** @type {number} */ bl, /** @type {number} */ satNone) => {
   _rk.setRGB(r, g, bl).getHSL(_ph);
   return 1 - smoothstep(satNone * 0.5, satNone, _ph.s);
 };
-const mixMul = (mul, w) => mul.map((m) => 1 + (m - 1) * w);
+const mixMul = (/** @type {readonly number[]} */ mul, /** @type {number} */ w) => mul.map((m) => 1 + (m - 1) * w);
 // Whether a walk's life context is a clear day (what the paint is for).
-export const gorgeDayPaints = (ctx) => !ctx?.dusk && (ctx?.weather?.condition ?? 'clear') === 'clear';
+export const gorgeDayPaints = (/** @type {import('../types/gorge.js').LifeCtx | undefined} */ ctx) => !ctx?.dusk && (ctx?.weather?.condition ?? 'clear') === 'clear';
 // Repaint a built Gorge (after the walk's prop merge) for a clear day. Finds
 // each part by its top-level child's name. Returns how many meshes it painted.
-export function paintGorgeDay(scene) {
+export function paintGorgeDay(/** @type {THREE.Object3D} */ scene) {
   const P = GORGE_DAY_PAINT;
   const lift = MEADOW_LIFT * 4;
   let n = 0;
-  const each = (name, fn) => {
+  const each = (/** @type {string} */ name, /** @type {(m: THREE.Mesh) => boolean} */ fn) => {
     const root = scene.getObjectByName(name);
-    root?.traverse((o) => { if (o.isMesh && fn(o)) n++; });
+    root?.traverse((o) => { if (/** @type {THREE.Mesh} */ (o).isMesh && fn(/** @type {THREE.Mesh} */ (o))) n++; });
   };
   each('gorgeRock', (m) => {
     // the rock's shader patch, with the day's bolder strata (a per-walk material)
@@ -1730,22 +1730,22 @@ export function paintGorgeDay(scene) {
         mat.needsUpdate = true;
       }
     }
-    if (m.geometry.getAttribute('color')) return paintMesh(m, (x, y, z, ny) => gorgeDayRockMul(x, y, z, ny));
+    if (m.geometry.getAttribute('color')) return paintMesh(m, (/** @type {number} */ x, /** @type {number} */ y, /** @type {number} */ z, /** @type {number} */ ny) => gorgeDayRockMul(x, y, z, ny));
     // ledgeTops: one material colour
-    for (const mat of [m.material].flat()) mat.color?.multiply(new THREE.Color(...P.ledge.mul));
+    for (const mat of /** @type {THREE.MeshStandardMaterial[]} */ ([m.material].flat())) mat.color?.multiply(new THREE.Color(...P.ledge.mul));
     return true;
   });
-  each('groundPlane', (m) => paintMesh(m, (x, y, z) => gorgeDayFloorMul(x, z)));
+  each('groundPlane', (m) => paintMesh(m, (/** @type {number} */ x, /** @type {number} */ y, /** @type {number} */ z) => gorgeDayFloorMul(x, z)));
   // the meadow: floor-level cells (bank and talus) as the floor under them,
   // clifftop cells as the clifftop; the tufts' blades are left green
-  each('gorgeMeadow', (m) => paintMesh(m, (x, y, z, ny, r, g, bl) => {
+  each('gorgeMeadow', (m) => paintMesh(m, (/** @type {number} */ x, /** @type {number} */ y, /** @type {number} */ z, /** @type {number} */ ny, /** @type {number} */ r, g, bl) => {
     if (Math.abs(y - (FLOOR + MEADOW_LIFT)) < lift) return gorgeDayFloorMul(x, z);
     if (Math.abs(y - (CLIFFTOP + MEADOW_LIFT)) < lift) return gorgeDayMeadowTopMul(x, z, r, g);
     // the tufts' blades (on the clifftop, the Lookout and the turn): toward sage
     return g > r ? P.clifftop.tuft.mul : [1, 1, 1];
   }));
-  each('tors', (m) => paintMesh(m, (x, y, z, ny, r, g, bl) => mixMul(P.tor.mul, greyWeight(r, g, bl, P.tor.satNone))));
-  each('screeBed', (m) => paintMesh(m, (x, y, z) => {
+  each('tors', (m) => paintMesh(m, (/** @type {number} */ x, /** @type {number} */ y, /** @type {number} */ z, /** @type {number} */ ny, /** @type {number} */ r, g, bl) => mixMul(P.tor.mul, greyWeight(r, g, bl, P.tor.satNone))));
+  each('screeBed', (m) => paintMesh(m, (/** @type {number} */ x, /** @type {number} */ y, /** @type {number} */ z) => {
     const S = P.scree;
     const w = S.vary * smoothstep(0.3, 0.7, meadowNoise(x * S.scale + S.dx, z * S.scale + S.dz));
     return S.mul.map((v, k) => v * (1 + (S.brown[k] - 1) * w));
@@ -1762,13 +1762,13 @@ export function paintGorgeDay(scene) {
   return n;
 }
 
-export function build(scene, { water = {}, wind } = /** @type {any} */ ({})) {
+export function build(/** @type {THREE.Scene} */ scene, { water = {}, wind } = /** @type {any} */ ({})) {
   const ground = gorgeGround();
   const colliders = [];
   const perches = [];
   b.applySky(scene, GORGE_SKY.top, GORGE_SKY.horizon);
-  scene.fog.near = GORGE_FOG.near;
-  scene.fog.far = GORGE_FOG.far;
+  /** @type {THREE.Fog} */ (scene.fog).near = GORGE_FOG.near;
+  /** @type {THREE.Fog} */ (scene.fog).far = GORGE_FOG.far;
   if (scene.userData) scene.userData.dayLook = GORGE_DAY_LOOK;
   const plane = b.ground(120, GROUND_COLOR, { surface: 'grass' });
   plane.name = 'groundPlane';
@@ -1803,7 +1803,7 @@ export function build(scene, { water = {}, wind } = /** @type {any} */ ({})) {
     .map(([id, r]) => [id, { from: shellTris + r.from, to: shellTris + r.to }]));
   appendArches(rockFaces, arches);
   rock.userData.mouthArches = arches.byId;
-  rock.userData.mouthTints = mouthTints;
+  rock.userData.mouthTints = mouthTints; const mouthLight = addMouthLight(scene, GORGE_MOUTH_ARCHES, ground); // GRG-3 (gorgemouthlight.js)
 
   // --- the stream -------------------------------------------------------------
   // Built from its footprint record and added to the scene root directly
@@ -1883,7 +1883,7 @@ export function build(scene, { water = {}, wind } = /** @type {any} */ ({})) {
   // Math.random draws to the build (waterlooks.test.js pins the count).
   const scree = withLocalUuids('gorge-uuids-scree', () => b.scree(gorgeScree(), seedFromCode('gorge-scree'), { chunky: true }));
   scree.name = 'screeBed';
-  scree.traverse((o) => { if (o.isMesh) warmStones(o.geometry); });
+  scree.traverse((/** @type {THREE.Object3D} */ o) => { if (/** @type {THREE.Mesh} */ (o).isMesh) warmStones(/** @type {THREE.Mesh} */ (o).geometry); });
   scene.add(scree);
 
   // --- the meadow ---------------------------------------------------------------
@@ -1896,13 +1896,13 @@ export function build(scene, { water = {}, wind } = /** @type {any} */ ({})) {
   // One group each, at the scene root, hidden until her cat is near its cave
   // and on its level (gorgelife.js shows it; C5). Only one is ever shown at a
   // time: the caves are far apart.
-  const interiors = GORGE_CAVES.map((c) => caveInterior(c, mouthTints[c.id]));
+  const interiors = GORGE_CAVES.map((c) => caveInterior(c, mouthTints[/** @type {import('../types/gorge.js').CaveId} */ (c.id)]));
   for (const g of interiors) scene.add(g);
 
   // --- CliffClan's camp (part 4) ---------------------------------------------------
   // The leader's rock on the Wide Ledge and the bedding in the den behind it,
   // set on the ground; one collider, the rock (the den is cut into the rock).
-  addCamp(scene, { colliders, ground }, 'gorge'); addHighlands(scene, { colliders, ground }); // the fallen pine and the Highlands' floor (gorgelog.js)
+  addCamp(scene, { colliders, ground }, 'gorge'); addHighlands(scene, { colliders, ground }); addHangingFerns(scene, rockFaces, { walls: FLOOR_WALLS, ok: (/** @type {number} */ x, /** @type {number} */ z) => holeDist(x, z) > 0.3 && keepClearDist(x, z) >= 0.9 && mouthDist(x, z) >= 2 && pathDist(x, z) >= 1.2, low: (typeof water.quality === 'string' ? water.quality : /** @type {{ name?: string } | undefined} */ (water.quality)?.name) === 'low' }); // the fallen pine and the Highlands' floor (gorgelog.js); hanging ferns (gorgehang.js, GRG-2)
 
   return {
     name: 'The Gorge',
@@ -1948,9 +1948,9 @@ export function build(scene, { water = {}, wind } = /** @type {any} */ ({})) {
     // (gorgelife.js). walk.js calls it once per walk.
     // A clear day repaints the canyon first (polish-gorgeday2; after the prop
     // merge, before the first frame); dusk, rain and sunset keep the build's.
-    life: (ctx) => {
+    life: (/** @type {import('../types/gorge.js').LifeCtx} */ ctx) => {
       if (gorgeDayPaints(ctx)) paintGorgeDay(ctx.scene);
-      return createGorgeLife({ ...ctx, caves: GORGE_CAVES, interiors });
+      return mouthLight.wrap(createGorgeLife(/** @type {Parameters<typeof createGorgeLife>[0]} */ (/** @type {unknown} */ ({ ...ctx, caves: GORGE_CAVES, interiors }))), ctx);
     },
     skyBirdY: GORGE_BIRD_Y,
   };

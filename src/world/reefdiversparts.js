@@ -4,30 +4,35 @@
 // for the Reef's download, so a diver is about twenty capsules (a wetsuit torso with a coloured stripe, a bare head, goggles pushed up on the forehead, a tank, fins).
 // Nothing here knows the time or the cat: reefdiverslive.js hands in the poses reefdivers.js worked out. Draws no random number.
 // =============================================================================
+/** @typedef {import('./reefsealsparts.js').Soup} Soup */ /** @import { Rgb, SoupKit, DiverPose, SharkPose } from '../types/reefparts.js' */
 import { VESSEL, LADDER_AT, SUB, hash01 } from './reefdivers.js';
 
 // The soup's drawing calls (reefsealsparts.js) come in through the kit, so this stage chunk imports nothing from the Reef's main chunk.
-let tube; let ellipsoid; let paddle; let bodyMatrix;
-export function useKit(k) { ({ tube, ellipsoid, paddle, bodyMatrix } = k); }
+/** @type {SoupKit['tube']} */ let tube;
+/** @type {SoupKit['ellipsoid']} */ let ellipsoid;
+/** @type {SoupKit['paddle']} */ let paddle;
+/** @type {SoupKit['bodyMatrix']} */ let bodyMatrix;
+export function useKit(/** @type {SoupKit} */ k) { ({ tube, ellipsoid, paddle, bodyMatrix } = k); }
 const TAU = Math.PI * 2;
 
-const flat = (c) => ({ top: c, bot: c });
-const shade = (c, k) => [c[0] * k, c[1] * k, c[2] * k];
+const flat = (/** @type {Rgb} */ c) => ({ top: c, bot: c });
+const shade = (/** @type {Rgb} */ c, /** @type {number} */ k) => [c[0] * k, c[1] * k, c[2] * k];
 const SUIT = { top: [36, 40, 54], bot: [18, 20, 28] };
 const METAL = { top: [196, 202, 208], bot: [118, 126, 138] };
 const BRASS = flat([214, 170, 60]);
 const DARKC = flat([26, 24, 30]);
 const GLASS = { top: [176, 228, 242], bot: [104, 164, 192] };
 
-const bez = (A, B, C, s, o) => {
+const bez = (/** @type {Rgb} */ A, /** @type {Rgb} */ B, /** @type {Rgb} */ C, /** @type {number} */ s, /** @type {{ x: number, y: number, z: number }} */ o) => {
   const u = 1 - s;
   o.x = u * u * A[0] + 2 * u * s * B[0] + s * s * C[0]; o.y = u * u * A[1] + 2 * u * s * B[1] + s * s * C[1]; o.z = u * u * A[2] + 2 * u * s * B[2] + s * s * C[2];
 };
-const lerp3 = (a, b, k) => [a[0] + (b[0] - a[0]) * k, a[1] + (b[1] - a[1]) * k, a[2] + (b[2] - a[2]) * k];
+const lerp3 = (/** @type {Rgb} */ a, /** @type {Rgb} */ b, /** @type {number} */ k) => [a[0] + (b[0] - a[0]) * k, a[1] + (b[1] - a[1]) * k, a[2] + (b[2] - a[2]) * k];
 
 // ---- a diver ----------------------------------------------------------------------------------------------------------------------
 // pose: { x, y, z, yaw, pitch, wave (0 to 1), kick, beat, look, swing (0 or 1: the wave's to-and-fro; 0 under reduced motion) }. About 1.7 m, nose along +z.
-export function drawDiver(soup, p) {
+export function drawDiver(/** @type {Soup} */ soup, /** @type {object} */ pose) {
+  const p = /** @type {DiverPose} */ (pose); // (reefdiverslive.js hands in an `out` object it fills; the shape is DiverPose)
   const m = bodyMatrix(p.x, p.y, p.z, p.yaw, p.pitch, 0, 1);
   const { accent, skin, hair, style } = p.look;
   const sk = { top: skin, bot: shade(skin, 0.86) };
@@ -75,7 +80,7 @@ export function drawDiver(soup, p) {
 
 // ---- the big spotted shark ------------------------------------------------------------------------------------------------------
 const SHARK_BODY = [[0, 0.04], [0.05, 0.32], [0.18, 0.5], [0.4, 0.56], [0.62, 0.4], [0.82, 0.2], [1, 0.07]];
-const body = (tbl, s) => {
+const body = (/** @type {number[][]} */ tbl, /** @type {number} */ s) => {
   for (let i = 1; i < tbl.length; i++) if (s <= tbl[i][0]) { const a = tbl[i - 1]; return a[1] + (tbl[i][1] - a[1]) * ((s - a[0]) / (tbl[i][0] - a[0] || 1)); }
   return tbl[tbl.length - 1][1];
 };
@@ -83,9 +88,9 @@ const SHARK_COL = { top: [74, 104, 128], bot: [226, 232, 230], spots: 0.28, seed
 const DOT = flat([238, 238, 214]);
 const SHARK_SALT = 0x77736863; // 'wshc'
 // pose: { x, y, z, yaw, pitch, roll, beat, size }; `dots` how many pale spots (18 on the top rung, 12 below).
-export function drawShark(soup, p, dots = 18) {
+export function drawShark(/** @type {Soup} */ soup, /** @type {SharkPose} */ p, dots = 18) {
   const m = bodyMatrix(p.x, p.y, p.z, p.yaw, p.pitch, p.roll, p.size);
-  const sway = (s) => 0.36 * Math.sin(p.beat - 3.4 * s) * s ** 1.4;
+  const sway = (/** @type {number} */ s) => 0.36 * Math.sin(p.beat - 3.4 * s) * s ** 1.4;
   tube(soup, (s, o) => { o.x = sway(s); o.y = 0; o.z = 3.2 - 6.4 * s; }, (s) => { const r = body(SHARK_BODY, s); return [r, r * 0.78]; }, 13, 10, m, SHARK_COL);
   for (let i = 0; i < dots; i++) { // the pale spots on the back and the upper sides
     const s = 0.1 + 0.62 * hash01(i, SHARK_SALT); const f = 0.4 + (Math.PI - 0.8) * hash01(i + 64, SHARK_SALT);
@@ -105,7 +110,7 @@ export function drawShark(soup, p, dots = 18) {
 // ---- the research ship ------------------------------------------------------------------------------------------------------------
 // Drawn once, in world space, lying on the shimmer ceiling: a hull (white above the waterline, sea-blue under it), a deckhouse and funnel, a keel, a dive ladder and a
 // small yellow submersible on two cables from a davit. `sides` is the hull's smoothness (10 on the low rungs).
-export function drawVessel(soup, sides = 14) {
+export function drawVessel(/** @type {Soup} */ soup, sides = 14) {
   const m = bodyMatrix(VESSEL.x, 0, VESSEL.z, VESSEL.yaw, 0, 0, 1);
   const HULL = { top: [238, 240, 236], bot: [44, 96, 132] };
   const L = VESSEL.length / 2;

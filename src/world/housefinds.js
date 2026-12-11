@@ -41,6 +41,7 @@ import { fadeEntryOf } from '../treefade.js';
 import { HOUSE_LEDGES, LEDGE_ON, SECRET_BOOKCASE, SECRET_OPEN_ROT_Y, SECRET_STAIR_ROT_Y, secretPivot } from './houseplan.js';
 import { LID_OPEN, pianoKeyAt } from './houseparts.js';
 
+/** @param {string} id */
 export const FIND_KEY = (id) => `house-find-${id}`;
 // The piano's eight keys, C4 to C5, west to east (Hz).
 export const PIANO_SCALE = Object.freeze([262, 294, 330, 349, 392, 440, 494, 523]);
@@ -60,7 +61,13 @@ const TOY_HOP = 0.5; // m: how high a toy tumbles over the rim
 // pass and fade it; house life's furniture hold uses the same (houselife.js imports it)
 export const HOLD_PAD = 0.1;
 
+/** @typedef {{ id: keyof typeof SAY, x: number, z: number, r: number, trigger: string, holdS: number, ledge?: string }} Find */
+/** @typedef {{ id: string, minX: number, maxX: number, minZ: number, maxZ: number, y: number }} Ledge */
+/** @typedef {{ hold: number[], armed: boolean[], key: number, played: number, x: number, z: number, t: number, seen: boolean, purr: number }} Watcher */
+/** @typedef {{ x: number, y: number, z: number }} Pos3 */
+
 // The distance, seen from above, from (px, pz) to the segment a-b.
+/** @param {number} px @param {number} pz @param {number} ax @param {number} az @param {number} bx @param {number} bz */
 function pointSeg(px, pz, ax, az, bx, bz) {
   const dx = bx - ax, dz = bz - az;
   const l2 = dx * dx + dz * dz;
@@ -68,7 +75,9 @@ function pointSeg(px, pz, ax, az, bx, bz) {
   return Math.hypot(px - (ax + dx * k), pz - (az + dz * k));
 }
 // The least distance, seen from above, between the segments a-b and c-d (0 when they cross).
+/** @param {number} ax @param {number} az @param {number} bx @param {number} bz @param {number} cx @param {number} cz @param {number} dx @param {number} dz */
 export function segSeg(ax, az, bx, bz, cx, cz, dx, dz) {
+  /** @param {number} px @param {number} pz @param {number} qx @param {number} qz @param {number} rx @param {number} rz */
   const side = (px, pz, qx, qz, rx, rz) => (qx - px) * (rz - pz) - (qz - pz) * (rx - px);
   const d1 = side(cx, cz, dx, dz, ax, az), d2 = side(cx, cz, dx, dz, bx, bz);
   const d3 = side(ax, az, bx, bz, cx, cz), d4 = side(ax, az, bx, bz, dx, dz);
@@ -79,6 +88,7 @@ export function segSeg(ax, az, bx, bz, cx, cz, dx, dz) {
 
 // The lines, by literal id (clanphrases.js wants every phrase id literal).
 const SAY = {
+  /** @param {number} n */
   clock: (n) => phrase('house.find.clock', n),
   piano: () => phrase('house.find.piano'),
   window: () => phrase('house.find.window'),
@@ -87,24 +97,34 @@ const SAY = {
   toys: () => phrase('house.find.toys'),
 };
 
+/** @param {number} k */
 const ease = (k) => k * k * (3 - 2 * k);
 
+/** @typedef {{ secret?: boolean, [k: string]: unknown }} Collider */
+/** @typedef {{ group?: import('three').Object3D | null, stair?: object[], open?: object[], shut?: object[] }} Secret */
+/** @typedef {{ pendulum?: import('three').Object3D | null, keys?: import('three').Object3D[], lid?: import('three').Object3D | null, toys?: { mesh: import('three').Object3D, from: import('three').Vector3, rest: import('three').Vector3, yaw: number }[] }} Parts */
+/** @typedef {{ awardOnce: (...a: unknown[]) => unknown }} FindLog */
+/** @typedef {{ playTune: (notes: object[]) => void, purr: (v: number) => void, musicBoxNote: (hz: number) => void }} FindAudio */
+/** @param {{ finds: unknown[], secret?: Secret | null, colliders?: Collider[], parts?: Record<string, unknown>, log?: FindLog | null, audio?: FindAudio | null, reducedMotion?: boolean, now?: () => Date }} o */
 export function createHouseFinds({
-  finds, secret = /** @type {{ group?: import('three').Object3D | null, stair?: object[], open?: object[], shut?: object[] } | null} */ (null), colliders = [], parts = /** @type {any} */ ({}), log = /** @type {{ awardOnce: (...a: unknown[]) => unknown } | null} */ (null), audio = /** @type {{ playTune: (notes: object[]) => void, purr: (v: number) => void, musicBoxNote: (hz: number) => void } | null} */ (null), reducedMotion = false, now = () => new Date(),
+  finds: finds0, secret = /** @type {{ group?: import('three').Object3D | null, stair?: object[], open?: object[], shut?: object[] } | null} */ (null), colliders = [], parts = /** @type {any} */ ({}), log = /** @type {{ awardOnce: (...a: unknown[]) => unknown } | null} */ (null), audio = /** @type {{ playTune: (notes: object[]) => void, purr: (v: number) => void, musicBoxNote: (hz: number) => void } | null} */ (null), reducedMotion = false, now = () => new Date(),
 }) {
   const B = SECRET_BOOKCASE;
-  const state = finds.map((f) => ({ f, done: false, ledge: f.ledge ? HOUSE_LEDGES.find((l) => l.id === f.ledge) : null }));
+  const finds = /** @type {Find[]} */ (finds0);
+  const state = finds.map((f) => ({ f, done: false, ledge: f.ledge ? HOUSE_LEDGES.find((/** @type {{ id: string }} */ l) => l.id === f.ledge) : null }));
   // a cat watched: its hold and arming at each find, its piano key and keys played (as bits),
   // where it was last frame (its speed), and how loud its purr is
   let made = 0;
+  /** @param {number} purr @returns {Watcher} */
   const watcher = (purr) => {
     made++;
     return { hold: finds.map(() => 0), armed: finds.map(() => true), key: -1, played: 0, x: 0, z: 0, t: 0, seen: false, purr };
   };
   const mine = watcher(1.2);
   let list = /** @type {readonly { water?: { placed?: boolean }, group: import('three').Object3D }[]} */ (NONE); // the partners' list last seen
-  let theirs = []; // their watchers, in list order
-  let byEntry = new Map();
+  let theirs = /** @type {Watcher[]} */ ([]); // their watchers, in list order
+  let byEntry = /** @type {Map<object, Watcher>} */ (new Map());
+  /** @param {typeof list} next */
   function watch(next) {
     if (next === list) return;
     list = next;
@@ -118,16 +138,18 @@ export function createHouseFinds({
     }
   }
   let strikeLeft = 0; // s the strike now sounding has still to run
-  const { pendulum = null, keys = [], lid = null, toys = [] } = parts;
+  const { pendulum = null, keys = [], lid = null, toys = [] } = /** @type {Parts} */ (parts);
   const pivot = secret?.group ?? null;
   const leaf = pivot?.userData.leaf ?? null;
   let open = false;
-  let into = 'library'; // the side it swings to: away from her (rough edge 3)
+  let into = /** @type {'library' | 'stair'} */ ('library'); // the side it swings to: away from her (rough edge 3)
   let swing = -1; // seconds into the bookcase's swing while it swings, else -1
   let tipped = -1; // seconds into the toys' tumble while they tumble, else -1
   let down = 0; // the keys under a cat's paws, as bits
 
-  const pay = (id, ...a) => log?.awardOnce('housefind', FIND_KEY(id), SAY[id](...a));
+  /** @param {keyof typeof SAY} id @param {number[]} a */
+  const pay = (id, ...a) => log?.awardOnce('housefind', FIND_KEY(id), /** @type {(...n: number[]) => string} */ (SAY[id])(...a));
+  /** @param {Ledge} l @param {Pos3} p */
   const onLedge = (l, p) => p.x >= l.minX && p.x <= l.maxX && p.z >= l.minZ && p.z <= l.maxZ && Math.abs(p.y - l.y) <= LEDGE_ON;
 
   function strike() {
@@ -142,6 +164,7 @@ export function createHouseFinds({
 
   // The bookcase opens, swinging away from her: from the library side (her z past the wall
   // line) into the stair, else into the library. The swing starts; its colliders wait for it.
+  /** @param {Pos3} p */
   function openBookcase(p) {
     open = true;
     into = p.z >= B.z ? 'stair' : 'library';
@@ -149,6 +172,7 @@ export function createHouseFinds({
     pay('bookcase');
   }
   // It has swung: the shut colliders out of the walk's live list, the open ones in.
+  /** @param {object[] | undefined} list */
   function swapColliders(list) {
     for (let i = colliders.length - 1; i >= 0; i--) if (colliders[i].secret) colliders.splice(i, 1);
     for (const c of list ?? []) colliders.push({ ...c });
@@ -158,6 +182,7 @@ export function createHouseFinds({
   // hinge, so about the back corner it moves too), and its fade shape round the leaf's middle.
   const at = { x: 0, z: 0 };
   const PIVOTS = { library: secretPivot('library'), stair: secretPivot('stair') };
+  /** @param {number} a */
   function turnTo(a) {
     if (!pivot) return;
     const p = PIVOTS[into];
@@ -175,6 +200,7 @@ export function createHouseFinds({
     for (const sh of e.shapes) { sh.x = e.x; sh.z = e.z; }
   }
 
+  /** @param {number} k */
   function placeToys(k) {
     if (lid) lid.rotation.x = LID_OPEN * ease(Math.min(1, k / LID_SHARE));
     const kt = Math.max(0, (k - TOYS_WAIT) / (1 - TOYS_WAIT));
@@ -186,6 +212,7 @@ export function createHouseFinds({
     }
   }
 
+  /** @param {number} i @param {Watcher} w @param {Pos3} p @param {number} dt @param {number} speed */
   function trigger(i, w, p, dt, speed) {
     const s = state[i];
     const f = s.f;
@@ -239,6 +266,7 @@ export function createHouseFinds({
   }
 
   // Whether the leaf, at the pivot's angle, stands in the camera's line to her (from above).
+  /** @param {Pos3} cam @param {Pos3} cat */
   function leafInLine(cam, cat) {
     const a = /** @type {import('three').Object3D} */ (pivot).rotation.y;
     const hx = /** @type {import('three').Object3D} */ (pivot).position.x, hz = /** @type {import('three').Object3D} */ (pivot).position.z;
@@ -248,6 +276,7 @@ export function createHouseFinds({
   }
 
   // One cat's frame at every find: its speed from where it was last frame, then the triggers.
+  /** @param {Watcher} w @param {Pos3} p @param {number} dt @param {number} t */
   function look(w, p, dt, t) {
     let speed = 0;
     if (w.seen) {
@@ -266,6 +295,7 @@ export function createHouseFinds({
     get watchersMade() { return made; }, // every watcher ever made, hers included (a test's count)
     // camPos: the camera, after player.update (house life hands it); without it the leaf's
     // fade is left to the tree fade alone. partners: the co-walkers (remotecats.js entries).
+    /** @param {number} dt @param {number} t @param {Pos3} catPos @param {Pos3 | null} [camPos] @param {typeof list} [partners] */
     update(dt, t, catPos, camPos = null, partners = NONE) {
       watch(partners);
       if (strikeLeft > 0) strikeLeft -= dt;

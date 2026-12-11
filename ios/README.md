@@ -1,4 +1,4 @@
-# Whisker Walk 2 on iPhone and iPad
+# Whisker Walk on iPhone and iPad
 
 The app in this folder puts Whisker Walk on the home screen of your family's
 iPhones and iPads: tap the cat icon and you're in the game, full screen, with
@@ -126,13 +126,59 @@ tap **Share → Add to Home Screen**.
 The app keeps its own save, separate from Safari's. To bring a cat from
 Safari into the app:
 
-1. In **Safari**, open the game, tap **☰ Menu → Save → Save to cloud**, and
-   write down the save code it shows (it looks like `WORD-WORD-WORD-00`).
-2. In the **app**, tap **☰ Menu → Save**, type the code, and tap
-   **Load from cloud**.
+1. In **Safari**, open the game, tap **☰ Menu → My cat → Save cat**, and
+   write down the cat code it shows (four words; an older code is three words
+   and a number).
+2. In the **app**, tap **☰ Menu → My cat → Load cat**, type the code, tap
+   **Find my cat**, and confirm.
 
-Keep a save code linked on every device. If an app is ever deleted, install
-it again with the refresh and load the save back with its code.
+Keep a cat code linked on every device. If an app is ever deleted, install
+it again with the refresh and load the cat back with its code.
+
+(**My cat** is the Menu tile's name today. The home-trim pull request, #404,
+renames it **Use my cat on another device**.)
+
+## Two-device check: one cat on the Mac and an iPad
+
+By hand, after a change to cloud saves or cat login. It takes about 15 minutes.
+It makes real entries in the cloud, so use **test cats, never a child's cat**:
+on each device tap **☰ Menu → My cat → New player** (that player has its own
+save, key and photos). On the iPad's new player, take one short walk first, so
+it has a game that Undo can bring back.
+
+1. **Mac:** walk once, then **My cat → Save cat**. Write down the cat code.
+2. **iPad:** **My cat → Load cat**, type the code, **Find my cat**, then
+   **Confirm**. Expect "Bringing … here…", one reload, and the Mac cat with its
+   paws and outfit.
+3. **Undo** (do it now: after a later load, Undo goes back to that load
+   instead). **iPad:** **My cat → More → Undo the last cloud load**. Expect the
+   iPad's earlier test cat and no link to the Mac cat's code. The Mac cat's
+   photos stay on the iPad; that is expected. Then repeat step 2.
+4. **Offline walk on each:** first close and open the game on the Mac, then on
+   the iPad, still online (each now knows where the two agree; without that the
+   merge keeps the larger count and does not add). Note the paws. With the game
+   open, turn Wi-Fi off on both, take one walk on each and note what each earned.
+5. **Catch up:** turn Wi-Fi on. Close the Mac's game and open it again, then the
+   iPad's, then the Mac's once more. Expect "… caught up" where something came
+   in, and on both devices the same paws: the total before step 4 plus what each
+   walk earned.
+6. **Change my cat code:** **Mac:** **My cat → More → Change my cat code**.
+   Write down the new one. **iPad:** close and reopen. Expect "This cat moved to
+   a new cat code". Type the **old** code under Load cat: expect "No save found".
+   Type the new one: the cat comes back and catches up.
+7. **Clean up:** on each device, **My cat → More → Delete my online data**,
+   while the test player is the one playing. Switch back to the usual player in
+   **☰ Menu → For grown-ups → Game settings**.
+
+Two things in the cat login design cannot be checked, because the game does not
+have them:
+
+- **Hop code** (Mac to iPad with six characters): built, and the database step
+  has run, but the screens are switched off (`UI.hop` in
+  `src/ui/catlogin.js`). With them on, step 2 becomes: Mac **Add a device**,
+  iPad **Load cat → I have a hop code**, Mac **Yes, allow**.
+- **Take my cat home:** not built. A borrowed device keeps the cat's photos and
+  a copy of its save after Undo.
 
 ## Starting a fresh cat on a device
 
@@ -186,14 +232,14 @@ What to know:
   nearby joining doesn't show up.
 - **The cat needs a name** (Play together → the name box). Tapping Join
   without one opens the name box and says so.
-- **iOS asks once: "Whisker Walk 2 would like to find and connect to devices
+- **iOS asks once: "Whisker Walk would like to find and connect to devices
   on your local network."** It asks the first time a player opens
   **Play together** on that device, never when the app starts, and never for
   a player who only plays alone. Tap **Allow** on both devices.
 - **If someone tapped Don't Allow,** nothing breaks: the game says nothing
   about it and rooms are joined with the typed code. To switch it on later:
-  **Settings → Privacy & Security → Local Network → Whisker Walk 2** → on
-  (or **Settings → Apps → Whisker Walk 2 → Local Network**). Then close Play
+  **Settings → Privacy & Security → Local Network → Whisker Walk** → on
+  (or **Settings → Apps → Whisker Walk → Local Network**). Then close Play
   together and open it again.
 - **What other devices can see:** the room's 4-character code and the cat's
   name, only while a hosted room is waiting on screen. Never the device's
@@ -205,7 +251,7 @@ What to know:
 
 ## For developers
 
-- Cloud saves (the Save tile) are switched on by `VITE_SUPABASE_URL` and
+- Cloud saves (the My cat tile) are switched on by `VITE_SUPABASE_URL` and
   `VITE_SUPABASE_ANON_KEY` in `.env.local`, which is only in the main checkout
   and is baked into the game when it is built. The refresh refuses to build
   without them and checks the built game still has them, so the players

@@ -23,7 +23,7 @@ export const HAT_IDS = ['crown', 'tophat', 'beanie', 'wizard', 'partycrown', 'le
 // Palette. The three shop hats' colours are model.js's own (it imports these
 // for Hagrid's hats); the prize colours are the same hexes as model.js's
 // PRIZE_* rows.
-export const HAT_BLACK = 0x1c1c22;
+/** @import { Paint, GridVertex, TubeOpts, BrimRow, BrimSpec, CapLook } from '../types/catwear.js' */ /** @typedef {ReturnType<typeof hatFrame>} HatFrame */ export const HAT_BLACK = 0x1c1c22;
 export const BEANIE_COLOR = 0xd6602f;
 export const WIZARD_COLOR = 0x4a3b8c;
 const HAT_BAND = 0xd8303c;
@@ -46,39 +46,39 @@ const SA = SKULL.R * SKULL.SCALE[0];
 const SB = SKULL.R * SKULL.SCALE[1];
 const SC = SKULL.R * SKULL.SCALE[2];
 
-const colourCache = new Map();
-function rgb(hex) {
+/** @type {Map<THREE.ColorRepresentation, THREE.Color>} */ const colourCache = new Map();
+function rgb(/** @type {THREE.ColorRepresentation} */ hex) {
   if (hex instanceof THREE.Color) return hex;
   let c = colourCache.get(hex);
   if (!c) { c = new THREE.Color(hex); colourCache.set(hex, c); }
   return c;
 }
-const mix = (a, b, t) => rgb(a).clone().lerp(rgb(b), t);
-const shade = (hex, k) => rgb(hex).clone().multiplyScalar(k);
+const mix = (/** @type {THREE.ColorRepresentation} */ a, /** @type {THREE.ColorRepresentation} */ b, /** @type {number} */ t) => rgb(a).clone().lerp(rgb(b), t);
+const shade = (/** @type {THREE.ColorRepresentation} */ hex, /** @type {number} */ k) => rgb(hex).clone().multiplyScalar(k);
 
 // --- the skull ------------------------------------------------------------
 
-const skullRho = (x, y, z) => Math.hypot(x / SA, y / SB, z / SC);
-function skullNormal(p) {
+const skullRho = (/** @type {number} */ x, /** @type {number} */ y, /** @type {number} */ z) => Math.hypot(x / SA, y / SB, z / SC);
+function skullNormal(/** @type {THREE.Vector3} */ p) {
   return new THREE.Vector3(p.x / (SA * SA), p.y / (SB * SB), p.z / (SC * SC)).normalize();
 }
 // The skull's height over (x, z) (0 off the skull).
-const skullY = (x, z) => SB * Math.sqrt(Math.max(0, 1 - (x / SA) ** 2 - (z / SC) ** 2));
+const skullY = (/** @type {number} */ x, /** @type {number} */ z) => SB * Math.sqrt(Math.max(0, 1 - (x / SA) ** 2 - (z / SC) ** 2));
 // A point near the skull carried radially onto it, then `d` out along the
 // surface normal there. Returns [point, normal].
-function drape(q, d = 0) {
+function drape(/** @type {THREE.Vector3} */ q, d = 0) {
   const r = skullRho(q.x, q.y, q.z);
   const p = q.clone().divideScalar(r);
   const n = skullNormal(p);
   return [p.addScaledVector(n, d), n];
 }
 // The skull's ring at height y: azimuth phi 0 is the front (-z), +pi/2 is +x.
-function ringPoint(phi, y) {
+function ringPoint(/** @type {number} */ phi, /** @type {number} */ y) {
   const s = Math.sqrt(Math.max(0, 1 - (y / SB) ** 2));
   return new THREE.Vector3(SA * s * Math.sin(phi), y, -SC * s * Math.cos(phi));
 }
 // The surface direction up the skull (toward the crown) at a point.
-function upSkull(p, n) {
+function upSkull(/** @type {THREE.Vector3} */ p, /** @type {THREE.Vector3} */ n) {
   return new THREE.Vector3(0, 1, 0).addScaledVector(n, -n.y).normalize();
 }
 
@@ -87,9 +87,9 @@ function upSkull(p, n) {
 // A grid of nu × nv vertices: f(i, j) -> { p: Vector3, c: colour, out?: Vector3 }.
 // `out` hints which way that vertex's face should point; the winding is
 // flipped if the hints disagree with it. Indexed, with position/normal/color.
-function grid(nu, nv, { wrapU = false, wrapV = false } = {}, f) {
+/** @param {number} nu @param {number} nv @param {{ wrapU?: boolean, wrapV?: boolean }} opts @param {(i: number, j: number) => GridVertex} f */ function grid(nu, nv, { wrapU = false, wrapV = false } = {}, f) {
   const pos = new Float32Array(nu * nv * 3), col = new Float32Array(nu * nv * 3);
-  const hints = [];
+  const hints = /** @type {[number, THREE.Vector3][]} */ ([]);
   for (let i = 0; i < nu; i++) {
     for (let j = 0; j < nv; j++) {
       const k = i * nv + j, v = f(i, j), c = rgb(v.c);
@@ -115,7 +115,7 @@ function grid(nu, nv, { wrapU = false, wrapV = false } = {}, f) {
   return orient(geo, hints);
 }
 
-function orient(geo, hints) {
+function orient(/** @type {THREE.BufferGeometry} */ geo, /** @type {[number, THREE.Vector3][]} */ hints) {
   if (!hints.length) return geo;
   const n = geo.attributes.normal;
   let vote = 0;
@@ -123,27 +123,27 @@ function orient(geo, hints) {
   if (vote < 0) flip(geo);
   return geo;
 }
-function flip(geo) {
-  const ix = geo.index.array;
+function flip(/** @type {THREE.BufferGeometry} */ geo) {
+  const ix = /** @type {THREE.BufferAttribute} */ (geo.index).array;
   for (let t = 0; t < ix.length; t += 3) { const s = ix[t + 1]; ix[t + 1] = ix[t + 2]; ix[t + 2] = s; }
-  geo.index.needsUpdate = true;
+  /** @type {THREE.BufferAttribute} */ (geo.index).needsUpdate = true;
   geo.computeVertexNormals();
   return geo;
 }
 
 // The same surface facing the other way (separate vertices, so each side
 // keeps its own normals): a thin band that is seen from inside and out.
-function backFace(geo) {
+function backFace(/** @type {THREE.BufferGeometry} */ geo) {
   const g = geo.clone();
-  g.index = geo.index.clone();
+  g.index = /** @type {THREE.BufferAttribute} */ (geo.index).clone();
   return flip(g);
 }
 
 // A tube through `centres` (Vector3[]), its section turned by `normals` (the
 // skull normal under each centre): radius(i, a) and colour(i, a) per vertex.
-function tube(centres, normals, { closed = false, sides, radius, colour }) {
+/** @param {THREE.Vector3[]} centres @param {THREE.Vector3[]} normals @param {TubeOpts} opts */ function tube(centres, normals, { closed = false, sides, radius, colour }) {
   const n = centres.length;
-  const T = [], N = [], Bn = [];
+  const T = /** @type {THREE.Vector3[]} */ ([]), N = /** @type {THREE.Vector3[]} */ ([]), Bn = /** @type {THREE.Vector3[]} */ ([]);
   for (let i = 0; i < n; i++) {
     const a = centres[closed ? (i - 1 + n) % n : Math.max(0, i - 1)];
     const b = centres[closed ? (i + 1) % n : Math.min(n - 1, i + 1)];
@@ -160,7 +160,7 @@ function tube(centres, normals, { closed = false, sides, radius, colour }) {
 
 // A small ball (any part with no seam to hide): SphereGeometry, its uv
 // dropped, scaled, placed, and painted colour(y) by its unit-sphere height.
-function blob(r, w, h, at, scale, colour, shape) {
+/** @param {number} r @param {number} w @param {number} h @param {THREE.Vector3} at @param {number[]} scale @param {THREE.ColorRepresentation | ((uy: number) => THREE.ColorRepresentation)} colour @param {(x: number, y: number, z: number) => number[]} [shape] */ function blob(r, w, h, at, scale, colour, shape) {
   const geo = new THREE.SphereGeometry(r, w, h);
   geo.deleteAttribute('uv');
   const p = geo.attributes.position, col = new Float32Array(p.count * 3);
@@ -179,12 +179,12 @@ function blob(r, w, h, at, scale, colour, shape) {
 
 // A flat five-pointed star at `at`, facing `n`, `up` its first point, with a
 // slight dome front and back (12 vertices: two centres and the rim twice).
-function star(outer, inner, depth, at, n, up, hex) {
+/** @param {number} outer @param {number} inner @param {number} depth @param {THREE.Vector3} at @param {THREE.Vector3} n @param {THREE.Vector3} up @param {THREE.ColorRepresentation} hex */ function star(outer, inner, depth, at, n, up, hex) {
   const x = new THREE.Vector3().crossVectors(up, n).normalize();
   const y = new THREE.Vector3().crossVectors(n, x).normalize();
-  const pts = [];
+  const pts = /** @type {[THREE.Vector3, THREE.Color][]} */ ([]);
   const c = rgb(hex), back = shade(hex, 0.7);
-  const push = (v, cc) => { pts.push([v, cc]); return pts.length - 1; };
+  const push = (/** @type {THREE.Vector3} */ v, /** @type {THREE.Color} */ cc) => { pts.push([v, cc]); return pts.length - 1; };
   const front = push(at.clone().addScaledVector(n, depth), c);
   const rear = push(at.clone().addScaledVector(n, -depth * 0.5), back);
   const rimF = [], rimB = [];
@@ -210,7 +210,7 @@ function star(outer, inner, depth, at, n, up, hex) {
 // (radius from the centre, distance off the skull, colour, +1 for a row whose
 // face points away from the head). `wave(theta, f)` adds to d (f = 0 inner
 // edge .. 1 outer edge): a floppy brim.
-function drapedBrim(cx, cz, profile, segs, /** @type {any} */ wave = () => 0) {
+function drapedBrim(/** @type {number} */ cx, /** @type {number} */ cz, /** @type {BrimRow[]} */ profile, /** @type {number} */ segs, /** @type {(th: number, f: number) => number} */ wave = () => 0) {
   return grid(segs, profile.length, { wrapU: true }, (i, j) => {
     const th = (i / segs) * Math.PI * 2, row = profile[j];
     const f = (row.r - profile[0].r) / (profile[profile.length - 1].r - profile[0].r || 1);
@@ -222,7 +222,7 @@ function drapedBrim(cx, cz, profile, segs, /** @type {any} */ wave = () => 0) {
 
 // A lathe in a hat frame: rows [r, h, colour], turned round `axis` at `base`
 // (the frame's x and z complete it). map(v) may bend the frame-local point.
-function frameLathe(rows, segs, frame, map = (v) => v) {
+/** @param {number[][]} rows @param {number} segs @param {HatFrame} frame @param {(v: THREE.Vector3) => THREE.Vector3} [map] */ function frameLathe(rows, segs, frame, map = (v) => v) {
   return grid(segs, rows.length, { wrapU: true }, (i, j) => {
     const th = (i / segs) * Math.PI * 2, [r, h, c] = rows[j];
     const local = map(new THREE.Vector3(Math.sin(th) * r, h, -Math.cos(th) * r));
@@ -231,14 +231,14 @@ function frameLathe(rows, segs, frame, map = (v) => v) {
     return { p, c, out };
   });
 }
-function hatFrame(base, up) {
+function hatFrame(/** @type {THREE.Vector3} */ base, /** @type {THREE.Vector3} */ up) {
   const y = up.clone().normalize();
   const x = new THREE.Vector3(1, 0, 0).addScaledVector(y, -y.x).normalize();
   const z = new THREE.Vector3().crossVectors(x, y).normalize(); // +z: toward the back
-  return { base, x, y, z, at: (v) => base.clone().addScaledVector(x, v.x).addScaledVector(y, v.y).addScaledVector(z, v.z) };
+  return { base, x, y, z, at: (/** @type {THREE.Vector3} */ v) => base.clone().addScaledVector(x, v.x).addScaledVector(y, v.y).addScaledVector(z, v.z) };
 }
 
-function finish(id, parts) {
+function finish(/** @type {string} */ id, /** @type {THREE.BufferGeometry[]} */ parts) {
   const geo = mergeGeometries(parts);
   const mesh = new THREE.Mesh(geo, litMaterial(0xffffff, { vertexColors: true }));
   mesh.userData.hat = id;
@@ -252,7 +252,7 @@ function finish(id, parts) {
 // back 2 cm and 2 cm off-centre toward +x, and tipped 0.12 rad the same way —
 // jaunty, worn a little to one side.
 const TOPHAT = { at: [0.02, 0.02], tip: 0.12, brimIn: 0.06, brimR: 0.12, crownR: 0.075, crownH: 0.13 };
-function tophat(simple) {
+function tophat(/** @type {boolean} */ simple) {
   const segs = simple ? 12 : 24;
   const [cx, cz] = TOPHAT.at, R = TOPHAT.brimR;
   const brim = drapedBrim(cx, cz, [
@@ -295,10 +295,10 @@ function wizardSpine(steps = 120) {
   }
   return out;
 }
-function wizard(simple) {
+function wizard(/** @type {boolean} */ simple) {
   const segs = simple ? 12 : 24;
   const [cx, cz] = WIZARD.at, R = WIZARD.brimR;
-  const wave = (th, f) => 0.004 * f * f * (1 + Math.cos(3 * th + 0.6)) / 2;
+  const wave = (/** @type {number} */ th, /** @type {number} */ f) => 0.004 * f * f * (1 + Math.cos(3 * th + 0.6)) / 2;
   const brim = drapedBrim(cx, cz, [
     { r: WIZARD.brimIn, d: 0.003, c: WIZARD_COLOR },
     { r: R, d: 0.003, c: WIZARD_COLOR },
@@ -309,13 +309,13 @@ function wizard(simple) {
   const base = new THREE.Vector3(cx, skullY(cx, cz) + WIZARD.base, cz);
   const frame = hatFrame(base, new THREE.Vector3(0, 1, 0));
   const spine = wizardSpine();
-  const at = (s) => spine[Math.min(spine.length - 1, Math.round((s / WIZARD.coneL) * (spine.length - 1)))];
-  const bendMap = (v) => {
+  const at = (/** @type {number} */ s) => spine[Math.min(spine.length - 1, Math.round((s / WIZARD.coneL) * (spine.length - 1)))];
+  const bendMap = (/** @type {THREE.Vector3} */ v) => {
     const [, y, z, a] = at(v.y);
     return new THREE.Vector3(v.x, y - v.z * Math.sin(a), z + v.z * Math.cos(a));
   };
   const L = WIZARD.coneL, r0 = WIZARD.coneR;
-  const coneR = (s) => r0 * (1 - s / L) ** 0.85 + 0.003;
+  const coneR = (/** @type {number} */ s) => r0 * (1 - s / L) ** 0.85 + 0.003;
   const n = simple ? 6 : 10;
   const rows = [[coneR(0) - 0.003, 0, WIZARD_COLOR], [coneR(0.006) + 0.003, 0.006, STAR_GOLD], [coneR(0.026) + 0.003, 0.026, STAR_GOLD], [coneR(0.026), 0.026, WIZARD_COLOR]];
   for (let k = 1; k <= n; k++) {
@@ -342,11 +342,11 @@ function wizard(simple) {
 const BEANIE = { shell: 1.06, rimFront: 0.09, rimBack: 0.02, cuffH: 0.036, cuffOut: 0.022, pompom: 0.034 };
 // The holiday caps (src/foundwear/holidaywear.js) are this cap in other colours: a white cuff and pompom on red, an icy knit with a blue cuff.
 /** @type {{ body: number, pom: number, cuff?: number }} */ const BEANIE_LOOK = { body: BEANIE_COLOR, pom: POMPOM };
-const redcozyhat = (simple) => beanie(simple, 'redcozyhat', { body: 0xc8303a, cuff: 0xf5f1e8, pom: 0xfbfaf6 });
-const bluestarbeanie = (simple) => beanie(simple, 'bluestarbeanie', { body: 0x2f5fb0, cuff: 0xdfe6ee, pom: 0xf4f7fb });
-const snowcap = (simple) => beanie(simple, 'snowcap', { body: 0xe6eef8, cuff: 0x7aaee0, pom: 0xffffff }), cosybeanie = (/** @type {boolean} */ simple) => beanie(simple, 'cosybeanie', { body: 0x3a4f8c, cuff: 0xf0c75a, pom: 0xf0c75a }), pumpkinhat = (/** @type {boolean} */ simple) => beanie(simple, 'pumpkinhat', { body: 0xe8721c, cuff: 0xc85a14, pom: 0x4f7a2a }); // (cosybeanie: January's monthly piece, src/monthly.js; pumpkinhat: October's, a green stalk for a pom)
-const beanieRim = (phi) => (BEANIE.rimFront + BEANIE.rimBack) / 2 + ((BEANIE.rimFront - BEANIE.rimBack) / 2) * Math.cos(phi);
-function beanie(simple, id = 'beanie', L = BEANIE_LOOK) {
+const redcozyhat = (/** @type {boolean} */ simple) => beanie(simple, 'redcozyhat', { body: 0xc8303a, cuff: 0xf5f1e8, pom: 0xfbfaf6 });
+const bluestarbeanie = (/** @type {boolean} */ simple) => beanie(simple, 'bluestarbeanie', { body: 0x2f5fb0, cuff: 0xdfe6ee, pom: 0xf4f7fb });
+const snowcap = (/** @type {boolean} */ simple) => beanie(simple, 'snowcap', { body: 0xe6eef8, cuff: 0x7aaee0, pom: 0xffffff }), cosybeanie = (/** @type {boolean} */ simple) => beanie(simple, 'cosybeanie', { body: 0x3a4f8c, cuff: 0xf0c75a, pom: 0xf0c75a }), pumpkinhat = (/** @type {boolean} */ simple) => beanie(simple, 'pumpkinhat', { body: 0xe8721c, cuff: 0xc85a14, pom: 0x4f7a2a }); // (cosybeanie: January's monthly piece, src/monthly.js; pumpkinhat: October's, a green stalk for a pom)
+const beanieRim = (/** @type {number} */ phi) => (BEANIE.rimFront + BEANIE.rimBack) / 2 + ((BEANIE.rimFront - BEANIE.rimBack) / 2) * Math.cos(phi);
+function beanie(/** @type {boolean} */ simple, id = 'beanie', L = BEANIE_LOOK) {
   const segs = simple ? 12 : 24, rows = simple ? 5 : 7;
   const knitDark = shade(L.body, 0.86);
   const shell = grid(segs, rows, { wrapU: true }, (i, j) => {
@@ -395,7 +395,7 @@ function beanie(simple, id = 'beanie', L = BEANIE_LOOK) {
 const WREATH = { cz: 0.03, rx: 0.07, rz: 0.125 };
 // The skull point under the wreath at parameter a (0 front, +pi/2 the +x side,
 // pi the back), `out` along the skull normal there. Returns [point, normal].
-function wreathAt(a, out = 0) {
+function wreathAt(/** @type {number} */ a, out = 0) {
   const x = WREATH.rx * Math.sin(a), z = WREATH.cz - WREATH.rz * Math.cos(a);
   return drape(new THREE.Vector3(x, skullY(x, z), z), out);
 }
@@ -410,7 +410,7 @@ const WREATH_ARC = (() => {
   }
   return { N, len, total: len[N] };
 })();
-function wreathParam(s) {
+function wreathParam(/** @type {number} */ s) {
   const { N, len, total } = WREATH_ARC;
   const want = (((s % 1) + 1) % 1) * total;
   let lo = 0, hi = N;
@@ -421,7 +421,7 @@ function wreathParam(s) {
 // A frame on the ring at s: the point, the skull normal, the ring's direction
 // of travel (toward +x at the front) and `inward` (across the ring, toward its
 // middle on top of the head).
-function wreathFrame(s, out = 0) {
+function wreathFrame(/** @type {number} */ s, out = 0) {
   const a = wreathParam(s);
   const [p, n] = wreathAt(a, out);
   const t = wreathAt(a + 1e-3, out)[0].sub(wreathAt(a - 1e-3, out)[0]);
@@ -431,7 +431,7 @@ function wreathFrame(s, out = 0) {
   if (inward.dot(mid.sub(p)) < 0) inward.negate();
   return { p, n, t, inward };
 }
-function wreathRing(segs, out) {
+function wreathRing(/** @type {number} */ segs, /** @type {number} */ out) {
   const centres = [], normals = [];
   for (let i = 0; i < segs; i++) {
     const { p, n } = wreathFrame(i / segs, out);
@@ -445,7 +445,7 @@ function wreathRing(segs, out) {
 // polish-startpad: `tilt` (radians) turns the whole flower outward about the
 // ring's direction, pivoting near its outer edge (which stays on the skull)
 // so its inner edge rests up on the vine: from side-on it shows its face.
-function flower(s, [petalHex, centreHex], size, simple, tilt = 0) {
+/** @param {number} s @param {readonly THREE.ColorRepresentation[]} colours @param {number} size @param {boolean} simple */ function flower(s, [petalHex, centreHex], size, simple, tilt = 0) {
   const { p: c, n, inward: up } = wreathFrame(s);
   const phi = s * Math.PI * 2;
   const side = new THREE.Vector3().crossVectors(up, n).normalize();
@@ -508,7 +508,7 @@ const FLOWER_CUP = 0.014; // how far a petal's tip lifts off the skull (polish-c
 // a side view sees a face, not an edge; the rest lie on the skull as before.
 const FLOWER_TILT = [0, 0, 0, 0.44, 0.44, 0, 0];
 const FLOWER_PIVOT = 0.8; // the tilt's hinge: this share of `size` out from the centre
-function crown(simple) {
+function crown(/** @type {boolean} */ simple) {
   const segs = simple ? 16 : 28, sides = simple ? 4 : 5, tubeR = 0.0068;
   const { centres, normals } = wreathRing(segs, 0.0064);
   const twists = 14;
@@ -527,17 +527,17 @@ function crown(simple) {
 // seen from inside too (both windings). A jewel on each point and one on the
 // band's front.
 const PARTY = { y: 0.14, tilt: 0, tip: 0.08, valley: 0.034, flare: 0.22, points: 5 };
-function partycrown(simple) {
+function partycrown(/** @type {boolean} */ simple) {
   const per = simple ? 4 : 6, cols = PARTY.points * per;
   const rowsV = simple ? [0, 0.35, 1] : [0, 0.15, 0.4, 0.7, 1];
-  const ringY = (phi) => PARTY.y - PARTY.tilt * Math.cos(phi);
-  const topH = (i) => {
+  const ringY = (/** @type {number} */ phi) => PARTY.y - PARTY.tilt * Math.cos(phi);
+  const topH = (/** @type {number} */ i) => {
     const f = (i % per) / per; // 0 at a point, 0.5 at a valley
     const tri = Math.abs(1 - 2 * f);
     return PARTY.valley + (PARTY.tip - PARTY.valley) * tri;
   };
   const gold = rgb(PRIZE_GOLD), goldDark = shade(PRIZE_GOLD, 0.78);
-  const bandAt = (i, h) => {
+  const bandAt = (/** @type {number} */ i, /** @type {number} */ h) => {
     const phi = (i / cols) * Math.PI * 2;
     const p = ringPoint(phi, ringY(phi)), n = skullNormal(p);
     const radial = new THREE.Vector3(Math.sin(phi), 0, -Math.cos(phi));
@@ -548,7 +548,7 @@ function partycrown(simple) {
     return { p, c: mix(goldDark, gold, Math.min(1, h / 0.03)), out: radial };
   });
   const parts = [outer, backFace(outer)];
-  const jr = simple ? [4, 3] : [6, 4];
+  const jr = /** @type {[number, number]} */ (simple ? [4, 3] : [6, 4]);
   for (let k = 0; k < PARTY.points; k++) {
     const i = k * per, { p, radial } = bandAt(i, PARTY.tip - 0.016);
     parts.push(blob(0.011, ...jr, p.addScaledVector(radial, 0.006), [1, 1, 1], k % 2 ? PRIZE_TEAL : PRIZE_RIBBON));
@@ -565,16 +565,16 @@ function partycrown(simple) {
 // different bright colour, a paler fold line round the band. No jewels.
 const PAPER = { y: 0.14, tip: 0.07, valley: 0.03, flare: 0.08, points: 6 };
 const PAPER_COLORS = [0xe2433a, 0xf7c93b, 0x2f6fc0, 0x4eb86a, 0xf08a2c, 0x9a5cc8];
-function papercrown(simple) {
+function papercrown(/** @type {boolean} */ simple) {
   const per = simple ? 2 : 4, cols = PAPER.points * per;
   const rowsV = simple ? [0, 0.4, 1] : [0, 0.12, 0.4, 0.7, 1];
-  const topH = (i) => {
+  const topH = (/** @type {number} */ i) => {
     const f = (i % per) / per; // 0 at a point, 0.5 at a valley
     return PAPER.valley + (PAPER.tip - PAPER.valley) * Math.abs(1 - 2 * f);
   };
   // the colour changes at each valley, so every point is one colour
-  const paperAt = (i) => PAPER_COLORS[Math.floor(((i + per / 2) % cols) / per) % PAPER_COLORS.length];
-  const bandAt = (i, h) => {
+  const paperAt = (/** @type {number} */ i) => PAPER_COLORS[Math.floor(((i + per / 2) % cols) / per) % PAPER_COLORS.length];
+  const bandAt = (/** @type {number} */ i, /** @type {number} */ h) => {
     const phi = (i / cols) * Math.PI * 2;
     const p = ringPoint(phi, PAPER.y), n = skullNormal(p);
     const radial = new THREE.Vector3(Math.sin(phi), 0, -Math.cos(phi));
@@ -600,7 +600,7 @@ function papercrown(simple) {
 // tip (curl) and stands its far edge up off the twig (stand), so the wreath has
 // a ~2.5 cm profile from the side. Same leaves, same triangles.
 const LAUREL = { perSide: 10, from: 0.01, step: 0.0485, len: 0.064, width: 0.028, rowOff: 0.003, slant: 0.42, curl: 0.019, stand: 0.007 };
-function leaf(s, side, row, hex, simple) {
+/** @param {number} s @param {number} side @param {number} row @param {THREE.ColorRepresentation} hex @param {boolean} simple */ function leaf(s, side, row, hex, simple) {
   const { p: c0, n: n0, t, inward } = wreathFrame(s);
   // the ring's direction toward the back on this side
   const back = t.clone().multiplyScalar(side);
@@ -626,7 +626,7 @@ function leaf(s, side, row, hex, simple) {
     return { p, c: w === 0 ? light : (w > 0 ? hex : dark), out: n };
   });
 }
-function leafcrown(simple) {
+function leafcrown(/** @type {boolean} */ simple) {
   const segs = simple ? 14 : 28, sides = simple ? 4 : 5;
   const { centres, normals } = wreathRing(segs, 0.006);
   const twig = tube(centres, normals, {
@@ -649,7 +649,7 @@ function leafcrown(simple) {
 // elastic it had down the cheeks and under the jaw was cut in the final
 // review: it read as a wire circle across the face.)
 const CAKE = { r: 0.056, h: 0.042, frost: 0.012, drips: 5, candleR: 0.0075, candleH: 0.045 };
-function candlehat(simple) {
+function candlehat(/** @type {boolean} */ simple) {
   const parts = [];
   const r = CAKE.r;
   const yBot = skullY(r, 0) + 0.002, yTop = yBot + CAKE.h;
@@ -665,8 +665,8 @@ function candlehat(simple) {
   }));
   // frosting: a cap with a skirt whose lower edge drips at five places
   const fSegs = simple ? 15 : 30;
-  const drip = (th) => 0.004 + 0.02 * Math.max(0, Math.cos(CAKE.drips * th)) ** 3;
-  const frostRows = (th) => [
+  const drip = (/** @type {number} */ th) => 0.004 + 0.02 * Math.max(0, Math.cos(CAKE.drips * th)) ** 3;
+  const frostRows = (/** @type {number} */ th) => [
     [r + 0.003, yTop - drip(th)], [r + 0.004, yTop - 0.002], [r + 0.002, yTop + CAKE.frost * 0.7],
     [r - 0.012, yTop + CAKE.frost], [0.001, yTop + CAKE.frost + 0.001],
   ];
@@ -697,11 +697,11 @@ function candlehat(simple) {
 // A flat rosette facing `n` round `at`: `pts` rim points at radius r(a, k)
 // (a from `up`, toward up x n), a domed front centre and a flatter back one,
 // rim k coloured rim(k); the back a shade darker. 2 * pts triangles.
-function rosette(at, n, up, pts, r, rim, centreHex, depth) {
+/** @param {THREE.Vector3} at @param {THREE.Vector3} n @param {THREE.Vector3} up @param {number} pts @param {(a: number, k: number) => number} r @param {(k: number) => THREE.ColorRepresentation} rim @param {THREE.ColorRepresentation} centreHex @param {number} depth */ function rosette(at, n, up, pts, r, rim, centreHex, depth) {
   const x = new THREE.Vector3().crossVectors(up, n).normalize();
   const y = new THREE.Vector3().crossVectors(n, x).normalize();
-  const P = [], C = [], idx = [];
-  const push = (v, c) => { P.push(v); C.push(rgb(c)); return P.length - 1; };
+  const P = /** @type {THREE.Vector3[]} */ ([]), C = /** @type {THREE.Color[]} */ ([]), idx = [];
+  const push = (/** @type {THREE.Vector3} */ v, /** @type {THREE.ColorRepresentation} */ c) => { P.push(v); C.push(rgb(c)); return P.length - 1; };
   const f = push(at.clone().addScaledVector(n, depth), centreHex);
   const b = push(at.clone().addScaledVector(n, -depth * 0.4), shade(centreHex, 0.7));
   const rf = [], rb = [];
@@ -722,7 +722,7 @@ function rosette(at, n, up, pts, r, rim, centreHex, depth) {
 // A ribbon bow at `at` facing out along `n`, `up` its up: two flattened
 // loops either side, a knot, two short tails. Blobs, so it is round from
 // every side; built along the axes, then turned into place.
-function bow(at, n, up, hex, size, simple) {
+/** @param {THREE.Vector3} at @param {THREE.Vector3} n @param {THREE.Vector3} up @param {THREE.ColorRepresentation} hex @param {number} size @param {boolean} simple */ function bow(at, n, up, hex, size, simple) {
   const [w, h] = simple ? [5, 3] : [6, 4];
   const parts = [-1, 1].map((s) => blob(size, w, h, new THREE.Vector3(size * 0.2, size * 0.15, s * size * 0.95), [0.38, 0.62, 1.05],
     (uy) => mix(hex, shade(hex, 0.7), Math.max(0, -uy) * 0.8)));
@@ -744,8 +744,8 @@ function bow(at, n, up, hex, size, simple) {
 // an autumn oak leaf lying on the cap beside it.
 const ACORN = { shell: 1.05, rimFront: 0.113, rimBack: 0.06, lipH: 0.018, stalkR: 0.011, stalkL: 0.05, tilt: 0.35, knob: 0.03 };
 const ACORN_CUP = 0x8a5a2b, ACORN_SCALE = 0x6b4220, ACORN_STALK = 0x5a3a1c, ACORN_TOP = 0xb07a45, ACORN_LEAF = [0xe8902a, 0xc4561c, 0xf6c25a];
-const acornRim = (phi) => (ACORN.rimFront + ACORN.rimBack) / 2 + ((ACORN.rimFront - ACORN.rimBack) / 2) * Math.cos(phi);
-function acorncap(simple) {
+const acornRim = (/** @type {number} */ phi) => (ACORN.rimFront + ACORN.rimBack) / 2 + ((ACORN.rimFront - ACORN.rimBack) / 2) * Math.cos(phi);
+function acorncap(/** @type {boolean} */ simple) {
   const segs = simple ? 14 : 28, rows = simple ? 6 : 10;
   const shell = grid(segs, rows, { wrapU: true }, (i, j) => {
     const phi = (i / segs) * Math.PI * 2;
@@ -776,7 +776,7 @@ function acorncap(simple) {
 }
 // An autumn oak leaf lying on the cap, its stem by the stalk, running down
 // toward the front right; lobed, its tip curling up, an orange midrib.
-function oakLeaf(simple) {
+function oakLeaf(/** @type {boolean} */ simple) {
   const nu = simple ? 5 : 9, len = 0.095, width = 0.052;
   const [c0, n0] = drape(new THREE.Vector3(0.006, SB, -0.012), 0);
   const dir = new THREE.Vector3(0.5, 0, -0.87).addScaledVector(n0, 0.87 * n0.z - 0.5 * n0.x).normalize();
@@ -805,8 +805,8 @@ function oakLeaf(simple) {
 // `slope` per unit out, shorter toward its ends. `top` paints the upper face
 // by its share of the way out (a stitch line, a shine), with a row of its own
 // at each share in `marks`; the underside and the edge are a shade darker.
-function frontPeak(baseAt, span, len, slope, hex, n, /** @type {any} */ top = () => hex, marks = []) {
-  const dirAt = (th) => new THREE.Vector3(Math.sin(th), 0, -Math.cos(th));
+/** @param {(th: number) => THREE.Vector3} baseAt @param {number} span @param {number} len @param {number} slope @param {THREE.ColorRepresentation} hex @param {number} n @param {(w: number, j: number) => THREE.ColorRepresentation} [top] @param {number[]} [marks] */ function frontPeak(baseAt, span, len, slope, hex, n, top = () => hex, marks = []) {
+  const dirAt = (/** @type {number} */ th) => new THREE.Vector3(Math.sin(th), 0, -Math.cos(th));
   const rows = [[0, -0.002, -1], [1, -0.002, -1], [1.02, 0.0015, 0], [1, 0.005, 1], ...marks.map((w) => [w, 0.008 - 0.003 * w, 1]), [0, 0.008, 1]];
   return grid(n, rows.length, {}, (i, j) => {
     const th = -span + (2 * span * i) / (n - 1);
@@ -843,7 +843,7 @@ function frontPeak(baseAt, span, len, slope, hex, n, /** @type {any} */ top = ()
 //   extra(parts, kit, simple) adds trims (a badge, a bow, a flower); kit.wallAt(th, f, out)
 //                 is [point, outward] on the wall, th 0 the front, +pi/2 the +x side
 const STRAW = [0xe3c26b, 0xcfa94e], STRAW_DARK = [0xc9a24a, 0xb08a36], STRAW_PALE = [0xeed28a, 0xdcbc68];
-const BRIM_HATS = { ...CART_BRIMS,
+/** @type {Record<string, BrimSpec>} */ const BRIM_HATS = { ...CART_BRIMS,
   buckethat: {
     at: [0, 0.02], crownR: 0.12, taper: 0.86, crownH: 0.05, crownTop: 'round', brimW: 0.062, brimDroop: 0.006, segs: 20, domeRows: 2,
     crown: 0xe9c46a, brim: 0xe9c46a,
@@ -883,10 +883,10 @@ const BRIM_HATS = { ...CART_BRIMS,
       for (const th of [-0.85, 0.85]) parts.push(blob(0.0058, 5, 3, wallAt(th, 0.22, 0.002)[0], [1, 1, 1], GOLD));
       const [c, cN] = wallAt(0, 0.22, 0.004), X = new THREE.Vector3(1, 0, 0), U = new THREE.Vector3().crossVectors(cN, X).normalize();
       if (U.y < 0) U.negate();
-      const at = (x, y) => c.clone().addScaledVector(X, x).addScaledVector(U, y);
-      const a = 0.0125, stroke = (pts, r) => tube(pts, pts.map(() => cN), { sides: 4, radius: () => r, colour: (i, ang) => (Math.cos(ang) > 0 ? GOLD : shade(GOLD, 0.8)) });
+      const at = (/** @type {number} */ x, /** @type {number} */ y) => c.clone().addScaledVector(X, x).addScaledVector(U, y);
+      const a = 0.0125, stroke = (/** @type {THREE.Vector3[]} */ pts, /** @type {number} */ r) => tube(pts, pts.map(() => cN), { sides: 4, radius: () => r, colour: (i, ang) => (Math.cos(ang) > 0 ? GOLD : shade(GOLD, 0.8)) });
       parts.push(stroke([at(0, -a), at(0, a * 0.8)], 0.0024), stroke([at(-a * 0.55, a * 0.42), at(a * 0.55, a * 0.42)], 0.0021));
-      const arc = [], m = simple ? 3 : 6;
+      const arc = /** @type {THREE.Vector3[]} */ ([]), m = simple ? 3 : 6;
       for (let k = 0; k <= m; k++) { const t = Math.PI * (0.1 + 0.8 * k / m); arc.push(at(-Math.cos(t) * a * 0.8, -a * 0.3 - Math.sin(t) * a * 0.62)); }
       parts.push(stroke(arc, 0.0021), blob(0.0042, 5, 3, at(0, a * 0.98), [1, 1, 1], GOLD));
     },
@@ -921,27 +921,27 @@ const BRIM_HATS = { ...CART_BRIMS,
     },
   },
 };
-function brimHat(id, spec, simple) {
+/** @param {string} id @param {BrimSpec} spec @param {boolean} simple */ function brimHat(id, spec, simple) {
   const segs = simple ? 12 : (spec.segs ?? 24);
   const [cx, cz] = spec.at, r0 = spec.crownR, R = r0 + spec.brimW;
   const dome = spec.crownTop === 'round' ? spec.crownH * 0.55 : 0;
   const top = SB + spec.crownH, wallTop = top - dome;
-  const paint = (c, i, j) => (typeof c === 'function' ? c(i, j) : c);
+  const paint = (/** @type {Paint | undefined} */ c, /** @type {number} */ i, /** @type {number} */ j) => (typeof c === 'function' ? c(i, j) : /** @type {THREE.ColorRepresentation} */ (c));
   // the crown's foot at angle th: the draped ring
-  const footAt = (th) => {
+  const footAt = (/** @type {number} */ th) => {
     const x = cx + Math.sin(th) * r0, z = cz - Math.cos(th) * r0;
     return drape(new THREE.Vector3(x, skullY(x, z), z), 0.003)[0];
   };
   const [f0, f1] = spec.flare ?? [0, 1];
-  const grow = (f) => { const t = Math.min(1, Math.max(0, (f - f0) / (f1 - f0))); return spec.flare ? t * t * (3 - 2 * t) : t; };
+  const grow = (/** @type {number} */ f) => { const t = Math.min(1, Math.max(0, (f - f0) / (f1 - f0))); return spec.flare ? t * t * (3 - 2 * t) : t; };
   // a point on the wall: share f of the way from the foot to the wall's top
-  const wallAt = (th, f, out = 0) => {
+  const wallAt = (/** @type {number} */ th, /** @type {number} */ f, out = 0) => {
     const l0 = footAt(th), dir = new THREE.Vector3(Math.sin(th), 0, -Math.cos(th)), g = grow(f);
     const p = new THREE.Vector3(l0.x + (cx + dir.x * r0 * spec.taper - l0.x) * g, l0.y + (wallTop - l0.y) * f, l0.z + (cz + dir.z * r0 * spec.taper - l0.z) * g);
     return [p.addScaledVector(dir, out), dir];
   };
-  const wall = (simple ? spec.wallSimple : spec.wall) ?? [[0, null], [0.5, null], [1, null]];
-  const capRows = [];
+  const wall = (simple ? spec.wallSimple : spec.wall) ?? /** @type {[number, null][]} */ ([[0, null], [0.5, null], [1, null]]);
+  const capRows = /** @type {{ r: number, y: number, c?: THREE.ColorRepresentation }[]} */ ([]);
   const dn = simple ? 2 : spec.domeRows ?? 3;
   if (dome) for (let k = 1; k <= dn; k++) { const a = (k / dn) * Math.PI / 2; capRows.push({ r: Math.cos(a), y: wallTop + dome * Math.sin(a) }); }
   else for (const [r, c] of spec.cap ? (simple ? [spec.cap[0], spec.cap[spec.cap.length - 1]] : spec.cap) : [[0.97], [0.001]]) capRows.push({ r, y: top + 0.0015 + 0.003 * (1 - r) * (1 - r), c });
@@ -962,15 +962,15 @@ function brimHat(id, spec, simple) {
   const parts = [crown];
   if (spec.brimW > 0) {
     const dTop = Math.max(0.005, 0.010 - spec.brimDroop);
-    const dAt = (rr) => 0.010 + (dTop - 0.010) * ((rr - r0) / spec.brimW);
-    const bc = (i, j) => paint(spec.brim, i, j);
-    const under = (i, j) => shade(paint(spec.brim, i, j), 0.8);
+    const dAt = (/** @type {number} */ rr) => 0.010 + (dTop - 0.010) * ((rr - r0) / spec.brimW);
+    const bc = (/** @type {number} */ i, /** @type {number} */ j) => paint(spec.brim, i, j);
+    const under = (/** @type {number} */ i, /** @type {number} */ j) => shade(paint(spec.brim, i, j), 0.8);
     const edge = spec.edge ?? bc;
-    const profile = [{ r: r0, d: 0.003, c: under }, { r: R, d: 0.003, c: under }, { r: R + 0.004, d: (0.003 + dTop) / 2, c: edge, out: 1 }, { r: R, d: dAt(R), c: edge, out: 1 }];
+    const profile = /** @type {BrimRow[]} */ ([{ r: r0, d: 0.003, c: under }, { r: R, d: 0.003, c: under }, { r: R + 0.004, d: (0.003 + dTop) / 2, c: edge, out: 1 }, { r: R, d: dAt(R), c: edge, out: 1 }]);
     if (spec.edge) profile.push({ r: R - 0.006, d: dAt(R - 0.006), c: bc, out: 1 });
     const rings = [...(simple ? (spec.rings ?? []).slice(0, 1) : spec.rings ?? [])].sort((a, b) => b[0] - a[0]);
     for (const [q, rc, soft] of rings) {
-      const rs = r0 + q * spec.brimW, c = (i, j) => paint(rc, i, j);
+      const rs = r0 + q * spec.brimW, c = (/** @type {number} */ i, /** @type {number} */ j) => paint(rc, i, j);
       if (soft) { profile.push({ r: rs, d: dAt(rs), c, out: 1 }); continue; }
       profile.push({ r: rs + 0.0018, d: dAt(rs), c: bc, out: 1 }, { r: rs, d: dAt(rs), c, out: 1 }, { r: rs - 0.0018, d: dAt(rs), c: bc, out: 1 });
     }
@@ -984,11 +984,11 @@ function brimHat(id, spec, simple) {
   spec.extra?.(parts, { wallAt }, simple);
   return finish(id, parts);
 }
-const buckethat = (simple) => brimHat('buckethat', BRIM_HATS.buckethat, simple);
-const gardenerhat = (simple) => brimHat('gardenerhat', BRIM_HATS.gardenerhat, simple);
-const sailorcap = (simple) => brimHat('sailorcap', BRIM_HATS.sailorcap, simple);
-const strawhat = (simple) => brimHat('strawhat', BRIM_HATS.strawhat, simple), eggbonnet = (/** @type {boolean} */ simple) => brimHat('eggbonnet', { ...BRIM_HATS.strawhat, crown: (/** @type {number} */ i, /** @type {number} */ j) => [0xf6d6e4, 0xd8ecc8][(i + j) % 2], brim: (/** @type {number} */ i, /** @type {number} */ j) => [0xf6d6e4, 0xd8ecc8][(i + j) % 2], edge: 0xd8a8c0, wall: [[0, 0x8fc8e8], [0.34, 0x8fc8e8], [0.38, null], [1, null]], wallSimple: [[0, 0x8fc8e8], [0.4, 0x8fc8e8], [0.45, null], [1, null]], rings: [] }, simple); // (eggbonnet: April's monthly piece: pastel checks, a blue band, and the straw hat's daisy)
-const stripedboater = (simple) => brimHat('stripedboater', BRIM_HATS.stripedboater, simple);
+const buckethat = (/** @type {boolean} */ simple) => brimHat('buckethat', BRIM_HATS.buckethat, simple);
+const gardenerhat = (/** @type {boolean} */ simple) => brimHat('gardenerhat', BRIM_HATS.gardenerhat, simple);
+const sailorcap = (/** @type {boolean} */ simple) => brimHat('sailorcap', BRIM_HATS.sailorcap, simple);
+const strawhat = (/** @type {boolean} */ simple) => brimHat('strawhat', BRIM_HATS.strawhat, simple), eggbonnet = (/** @type {boolean} */ simple) => brimHat('eggbonnet', { ...BRIM_HATS.strawhat, crown: (/** @type {number} */ i, /** @type {number} */ j) => [0xf6d6e4, 0xd8ecc8][(i + j) % 2], brim: (/** @type {number} */ i, /** @type {number} */ j) => [0xf6d6e4, 0xd8ecc8][(i + j) % 2], edge: 0xd8a8c0, wall: [[0, 0x8fc8e8], [0.34, 0x8fc8e8], [0.38, null], [1, null]], wallSimple: [[0, 0x8fc8e8], [0.4, 0x8fc8e8], [0.45, null], [1, null]], rings: [] }, simple); // (eggbonnet: April's monthly piece: pastel checks, a blue band, and the straw hat's daisy)
+const stripedboater = (/** @type {boolean} */ simple) => brimHat('stripedboater', BRIM_HATS.stripedboater, simple);
 
 // Paperboy Cap: the beanie's crown (a shell on the skull's radii x 1.05, down
 // to a rim high on the brow and low at the back, a band draped under it), its
@@ -999,7 +999,7 @@ const stripedboater = (simple) => brimHat('stripedboater', BRIM_HATS.stripedboat
 // a brown-and-green check (`check`: the panel's colour also turns with each
 // row, three tones as a woven check makes them), no fleck.
 const PAPERBOY = { shell: 1.05, rimFront: 0.125, rimBack: 0.045, lipH: 0.016, puff: 0.2, peakLen: 0.052, peakSlope: 0.3, span: 0.9, button: 0.012 };
-const CAP_LOOKS = { ...CART_CAPS,
+/** @type {Record<string, CapLook>} */ const CAP_LOOKS = { ...CART_CAPS,
   paperboycap: { panel: [0x7d6b58, 0x6b5a48], peak: 0x4e4136, fleck: 0x8c7a64, stitch: 0xb8a68a },
   tradercap: { panel: [0x7a4a2a, 0x3f8046, 0x7a4a2a], check: 1, peak: 0x4a3a26, stitch: 0xd8c08a },
   // The Keeper's Cap (Lighthouse milestone 4): the same cap in navy, its stitching and its button brass.
@@ -1010,11 +1010,11 @@ const CAP_LOOKS = { ...CART_CAPS,
   snowhelmet: { panel: [0xc23a30, 0xa82f27], peak: 0x2f3a4e, stitch: 0xf5f8fc, button: 0x2f3a4e },
   detectivecap: { panel: [0xb49268, 0x6e5236, 0xb49268], check: 1, peak: 0x54402c, stitch: 0xe8d8b0, button: 0x8a2f28 }, kindnesscap: { panel: [0xe58aa0, 0xd4748c], peak: 0xf6e3e8, stitch: 0xffffff, button: 0xc4506a }, clovercap: { panel: [0x4db866, 0x3fa058], peak: 0xf3f6ee, stitch: 0xffffff, button: 0xe9c24a }, // the Odd Sock Mystery's prize; then the monthly pieces (src/monthly.js)
 };
-const paperboyRim = (phi) => (PAPERBOY.rimFront + PAPERBOY.rimBack) / 2 + ((PAPERBOY.rimFront - PAPERBOY.rimBack) / 2) * Math.cos(phi);
-function peakedCap(id, simple) {
+const paperboyRim = (/** @type {number} */ phi) => (PAPERBOY.rimFront + PAPERBOY.rimBack) / 2 + ((PAPERBOY.rimFront - PAPERBOY.rimBack) / 2) * Math.cos(phi);
+function peakedCap(/** @type {string} */ id, /** @type {boolean} */ simple) {
   const L = CAP_LOOKS[id], PEAK = L.peak;
   const segs = simple ? 16 : 32, rows = simple ? 5 : 8, per = segs / 8;
-  const panel = (i, j) => {
+  const panel = (/** @type {number} */ i, /** @type {number} */ j) => {
     if (!simple && i % per === 0 && j < rows - 1) return shade(L.panel[1], 0.72);  // a seam
     if (!simple && L.fleck && (i * 7 + j * 3) % 5 === 0) return L.fleck;          // tweed fleck
     return L.panel[(Math.floor(((i + 0.5) * 8) / segs) % 2) + (L.check ? j % 2 : 0)];
@@ -1041,11 +1041,11 @@ function peakedCap(id, simple) {
   const button = blob(r, simple ? 5 : 6, simple ? 3 : 4, new THREE.Vector3(0, SB * PAPERBOY.shell + r * 0.3, 0), [1, 0.7, 1], (uy) => (L.button ?? (uy > 0.6 ? shade(PEAK, 1.3) : PEAK)));
   return finish(id, [shell, lip, peak, button]);
 }
-const paperboycap = (simple) => peakedCap('paperboycap', simple);
-const tradercap = (simple) => peakedCap('tradercap', simple);
-const keepercap = (simple) => peakedCap('keepercap', simple);
-const canopycap = (simple) => peakedCap('canopycap', simple);
-const snowhelmet = (simple) => peakedCap('snowhelmet', simple), detectivecap = (/** @type {boolean} */ simple) => peakedCap('detectivecap', simple), kindnesscap = (/** @type {boolean} */ simple) => peakedCap('kindnesscap', simple), clovercap = (/** @type {boolean} */ simple) => peakedCap('clovercap', simple);
+const paperboycap = (/** @type {boolean} */ simple) => peakedCap('paperboycap', simple);
+const tradercap = (/** @type {boolean} */ simple) => peakedCap('tradercap', simple);
+const keepercap = (/** @type {boolean} */ simple) => peakedCap('keepercap', simple);
+const canopycap = (/** @type {boolean} */ simple) => peakedCap('canopycap', simple);
+const snowhelmet = (/** @type {boolean} */ simple) => peakedCap('snowhelmet', simple), detectivecap = (/** @type {boolean} */ simple) => peakedCap('detectivecap', simple), kindnesscap = (/** @type {boolean} */ simple) => peakedCap('kindnesscap', simple), clovercap = (/** @type {boolean} */ simple) => peakedCap('clovercap', simple);
 
 // --- clips (found outfits step 2, lane H, Task 3; beauty pass) ---------------
 //
@@ -1063,7 +1063,7 @@ const starfishAt = () => {
   const dir = new THREE.Vector3(...STARFISH.dir).normalize();
   return drape(new THREE.Vector3(dir.x * SA, dir.y * SB, dir.z * SC), 0);
 };
-function starfishclip(simple) {
+function starfishclip(/** @type {boolean} */ simple) {
   const [centre, n0] = starfishAt();
   const up = upSkull(centre, n0);
   const right = new THREE.Vector3().crossVectors(up, n0).normalize();
@@ -1108,10 +1108,10 @@ function featherAt() {
   const back = new THREE.Vector3(0, 0, 1).addScaledVector(n0, -n0.z).normalize();
   return { base, n0, back, side: new THREE.Vector3().crossVectors(n0, back).normalize() };
 }
-function featherplume(simple) {
+function featherplume(/** @type {boolean} */ simple) {
   const { base, n0, back, side } = featherAt();
   const steps = simple ? 5 : 10;
-  const spine = [];
+  const spine = /** @type {THREE.Vector3[]} */ ([]);
   const p = base.clone().addScaledVector(n0, -0.002);
   for (let i = 0; i < steps; i++) {
     spine.push(p.clone());
@@ -1155,10 +1155,10 @@ function featherplume(simple) {
 const PARTYHAT = { at: [0.008, 0.004], r: 0.05, h: 0.135, lean: 0.03, frill: 0.0065, pom: 0.019 };
 const PARTYHAT_STRIPES = [0x4ec9d4, 0xf5c518, 0x8a5cf0];
 const PARTYHAT_WHITE = 0xfdfaf2;
-function partyhat(simple) {
+function partyhat(/** @type {boolean} */ simple) {
   const segs = simple ? 10 : 20, rows = simple ? 4 : 9;
   const [cx, cz] = PARTYHAT.at, R = PARTYHAT.r;
-  const foot = (i) => {
+  const foot = (/** @type {number} */ i) => {
     const th = (i / segs) * Math.PI * 2, x = cx + Math.sin(th) * R, z = cz - Math.cos(th) * R;
     return drape(new THREE.Vector3(x, skullY(x, z), z), 0.002)[0];
   };
@@ -1195,10 +1195,10 @@ const BDAYHAT_LILAC = 0xc39be8, BDAYHAT_SHADE = 0xa97fd6, BDAYHAT_DOTS = [0xfffa
 // the tuft: [x, y, z, r] round the tip, a low ring of five and three above
 const BDAYHAT_TUFT = [[0, 0.005, -0.009, 0.0102], [0.0086, 0.005, -0.0028, 0.0102], [0.0053, 0.005, 0.0073, 0.0102], [-0.0053, 0.005, 0.0073, 0.0102], [-0.0086, 0.005, -0.0028, 0.0102],
   [0.0045, 0.0135, 0.002, 0.009], [-0.0045, 0.0135, 0.002, 0.009], [0, 0.0145, -0.0045, 0.009]];
-function birthdayhat(simple) {
+function birthdayhat(/** @type {boolean} */ simple) {
   const segs = simple ? 10 : 20, rows = simple ? 4 : 6;
   const [cx, cz] = BDAYHAT.at, R = BDAYHAT.r;
-  const footAt = (th) => {
+  const footAt = (/** @type {number} */ th) => {
     const x = cx + Math.sin(th) * R, z = cz - Math.cos(th) * R;
     return drape(new THREE.Vector3(x, skullY(x, z), z), 0.002)[0];
   };
@@ -1207,12 +1207,12 @@ function birthdayhat(simple) {
   const axis = new THREE.Vector3(cx, rimY, cz);
   // straight up from the foot to the tip, the girth narrowing a little faster
   // than a plain cone toward the top (taper), so the tip is slim
-  const surface = (th, t) => {
+  const surface = (/** @type {number} */ th, /** @type {number} */ t) => {
     const foot = footAt(th), onAxis = axis.clone().lerp(tip, t);
     const k = (1 - t) ** BDAYHAT.taper;
     return onAxis.add(foot.sub(axis).multiplyScalar(k));
   };
-  const outAt = (p, t) => { const o = p.clone().sub(axis.clone().lerp(tip, t)); o.y = 0; return o; };
+  const outAt = (/** @type {THREE.Vector3} */ p, /** @type {number} */ t) => { const o = p.clone().sub(axis.clone().lerp(tip, t)); o.y = 0; return o; };
   const cone = grid(segs, rows, { wrapU: true }, (i, j) => {
     const t = j / (rows - 1), th = (i / segs) * Math.PI * 2, p = surface(th, t);
     return { p, c: mix(BDAYHAT_SHADE, BDAYHAT_LILAC, Math.min(1, 0.4 + t)), out: outAt(p, t) };
@@ -1245,16 +1245,16 @@ function birthdayhat(simple) {
 }
 
 // Crystal Circlet (the Crystal Cave's forge prize): a thin silver band, its bottom edge on the skull ring at the brow, three small crystals (sky, rose, gold) across the front.
-function crystalcirclet(simple) {
-  const cols = simple ? 12 : 20, ring = (phi, h) => { const p = ringPoint(phi, 0.14), n = skullNormal(p); return p.addScaledVector(n, 0.003).add(new THREE.Vector3(0, h, 0)); };
+function crystalcirclet(/** @type {boolean} */ simple) {
+  const cols = simple ? 12 : 20, ring = (/** @type {number} */ phi, /** @type {number} */ h) => { const p = ringPoint(phi, 0.14), n = skullNormal(p); return p.addScaledVector(n, 0.003).add(new THREE.Vector3(0, h, 0)); };
   const band = grid(cols, 2, { wrapU: true }, (i, j) => { const phi = (i / cols) * Math.PI * 2; return { p: ring(phi, j * 0.014), c: j ? 0xe4e9f2 : 0xaab3c4, out: new THREE.Vector3(Math.sin(phi), 0, -Math.cos(phi)) }; });
   const gems = [-0.3, 0, 0.3].map((phi, k) => blob(k === 1 ? 0.016 : 0.012, simple ? 4 : 6, simple ? 3 : 4, ring(phi, 0.01 + (k === 1 ? 0.004 : 0)).addScaledVector(new THREE.Vector3(Math.sin(phi), 0, -Math.cos(phi)), 0.007), [1, 1.25, 0.8], [0x62b8ff, 0xff6fa8, 0xffc65a][k]));
   return finish('crystalcirclet', [band, backFace(band), ...gems]);
 }
 
 // Pearl Crown (the Reef's Treasure Chest prize): a thin gold band at the brow with a ring of round pearls standing on it, the front one larger and the others rising and falling a little like a crown's points.
-function pearlcrown(simple) {
-  const cols = simple ? 12 : 20, ring = (phi, h) => { const p = ringPoint(phi, 0.14), n = skullNormal(p); return p.addScaledVector(n, 0.003).add(new THREE.Vector3(0, h, 0)); };
+function pearlcrown(/** @type {boolean} */ simple) {
+  const cols = simple ? 12 : 20, ring = (/** @type {number} */ phi, /** @type {number} */ h) => { const p = ringPoint(phi, 0.14), n = skullNormal(p); return p.addScaledVector(n, 0.003).add(new THREE.Vector3(0, h, 0)); };
   const band = grid(cols, 2, { wrapU: true }, (i, j) => { const phi = (i / cols) * Math.PI * 2; return { p: ring(phi, j * 0.012), c: j ? 0xf4d27a : 0xc99a2e, out: new THREE.Vector3(Math.sin(phi), 0, -Math.cos(phi)) }; });
   const n = simple ? 6 : 9;
   const pearls = Array.from({ length: n }, (_, k) => {
@@ -1267,12 +1267,12 @@ function pearlcrown(simple) {
 // Reindeer Antlers (a Christmas shop item): a soft brown headband round the crown, two small antlers rising from it (a beam
 // curving up and out with two short tines), and a red ribbon bow tied at the front of the band. One vertex-coloured mesh.
 const ANTLER = 0xa5754a, ANTLER_TIP = 0xcfa06c, ANTLER_BAND = 0x6b4a2a, ANTLER_BOW = 0xd8303c;
-function reindeerantlers(simple) {
+function reindeerantlers(/** @type {boolean} */ simple) {
   const cols = simple ? 12 : 20, side = simple ? 3 : 4;
-  const ring = (phi, h) => { const p = ringPoint(phi, 0.135), n = skullNormal(p); return p.addScaledVector(n, 0.003).add(new THREE.Vector3(0, h, 0)); };
+  const ring = (/** @type {number} */ phi, /** @type {number} */ h) => { const p = ringPoint(phi, 0.135), n = skullNormal(p); return p.addScaledVector(n, 0.003).add(new THREE.Vector3(0, h, 0)); };
   const band = grid(cols, 2, { wrapU: true }, (i, j) => { const phi = (i / cols) * Math.PI * 2; return { p: ring(phi, j * 0.012), c: ANTLER_BAND, out: new THREE.Vector3(Math.sin(phi), 0, -Math.cos(phi)) }; });
   const parts = [band, backFace(band)];
-  const branch = (from, steps) => {
+  const branch = (/** @type {THREE.Vector3} */ from, /** @type {number[][]} */ steps) => {
     const pts = steps.map(([x, y, z]) => from.clone().add(new THREE.Vector3(x, y, z)));
     return tube(pts, pts.map(() => new THREE.Vector3(0, 0, 1)), { sides: side, radius: (i) => 0.0075 * (1 - i / (pts.length + 1)), colour: (i) => (i > pts.length - 3 ? ANTLER_TIP : ANTLER) });
   };
@@ -1295,7 +1295,7 @@ const BUILD = { crown, tophat, beanie, wizard, partycrown, leafcrown, candlehat,
 // height): the feather half a radian, the starfish, small and round, nearly
 // on its edge and half again its size, so it can be spotted on the sand.
 // Any other id is its hat, as worn.
-export function lyingClip(id) {
+export function lyingClip(/** @type {string} */ id) {
   const hat = buildHat(id, { simple: true });
   const [face, prop, k] = id === 'starfishclip' ? [starfishAt()[1], 1.0, 1.5] : id === 'featherplume' ? [featherAt().back, 0.5, 1] : [];
   if (hat && face) {
@@ -1307,9 +1307,9 @@ export function lyingClip(id) {
 
 // centred: a brimmed found hat built round the middle of the head rather than
 // set back off the eyes (Hagrid's, src/cat/foundhead.js).
-export function buildHat(id, /** @type {{ simple?: boolean, centred?: boolean }} */ { simple = false, centred = false } = {}) {
-  if (centred && Object.hasOwn(BRIM_HATS, id ?? '')) return brimHat(id, { ...BRIM_HATS[id], at: [0, 0] }, simple);
-  const make = Object.hasOwn(BUILD, id ?? '') ? BUILD[id] : null;
+export function buildHat(/** @type {string | null | undefined} */ id, /** @type {{ simple?: boolean, centred?: boolean }} */ { simple = false, centred = false } = {}) {
+  if (centred && Object.hasOwn(BRIM_HATS, id ?? '')) return brimHat(/** @type {string} */ (id), { ...BRIM_HATS[/** @type {string} */ (id)], at: [0, 0] }, simple);
+  const make = Object.hasOwn(BUILD, id ?? '') ? BUILD[/** @type {string} */ (id)] : null;
   return make ? make(simple) : null;
 }
 

@@ -29,7 +29,7 @@ import { villagerPos } from '../critters.js';
 import { REST_PROMPTS } from '../rests.js';
 import { note } from '../diagnostics.js';
 import { lessonOpen } from './straycare.js';
-import { stepNear } from './stepnear.js';
+import { stepNear } from './stepnear.js'; import { starPress } from './starpress.js';
 import { overDeck, yarnInReach, CARRY_REACH } from './interactcarry.js';
 
 // How far off the cat spots the Gorge's goat for the journal: past its 6 m
@@ -44,6 +44,7 @@ const DEN_CAT_PET_RANGE = 2.2;
 // v21 3b Task 10: how close a perched cat must be to something on its ledge to knock it off.
 const KNOCK_REACH = 1.0;
 const _vpos = new THREE.Vector3(); // scratch for villagerPos
+const _to = new THREE.Vector3(); // scratch for scanWorld bearings
 
 function scanWorld(s, catP, k) {
   const { progression, log, player, claimFoundGift, maybeScuffle } = k;
@@ -58,7 +59,7 @@ function scanWorld(s, catP, k) {
     // (GOAT_SPOT), and while it bounds too. Every other critter: 6 m, still.
     const goat = c.type === 'goat';
     if (!c.spottable || (c.fleeing && !goat)) continue;
-    const to = c.group.position.clone().sub(catP).setY(0);
+    const to = _to.copy(c.group.position).sub(catP).setY(0);
     if (to.length() < (goat ? GOAT_SPOT : 6) && to.normalize().dot(player.forward()) > 0.5) {
       if (log.awardOnce('critter', `spot-${c.id}`, critterLabel(c)) > 0) progression.recordSighting(c.type);
     }
@@ -89,7 +90,7 @@ function scanWorld(s, catP, k) {
     }
   }
   for (const stray of s.strayCats.strays) {
-    const to = stray.group.position.clone().sub(catP).setY(0);
+    const to = _to.copy(stray.group.position).sub(catP).setY(0);
     if (to.length() < 6 && to.normalize().dot(player.forward()) > 0.5) {
       log.awardOnce('critter', `spot-${stray.id}`, 'a wandering stray cat');
     }
@@ -127,7 +128,7 @@ function scanWorld(s, catP, k) {
   }
   for (const sec of s.secrets.list) {
     if (!sec.group.visible) continue;
-    const to = sec.group.position.clone().sub(catP).setY(0);
+    const to = _to.copy(sec.group.position).sub(catP).setY(0);
     if (to.length() < sec.spotRange && to.normalize().dot(player.forward()) > 0.5) {
       log.awardOnce(sec.award, sec.key, sec.label);
     }
@@ -496,7 +497,7 @@ function ladderC(s, catP, g, lesson, k, hushed) {
   // same mouth, once it has slowed down, never from a perch or swimming. A
   // ball that is a co-walker's (shown as the ghost ball) is not this
   // device's to pick up: her toy is inactive here.
-  if (!s.prompt && carry && !carry.mouth.held && !s.perched && !player.swimming && !s.stepNear && yarnInReach(s, catP)) {
+  if (!s.prompt && carry && !carry.mouth.held && !s.perched && !player.swimming && yarnInReach(s, catP) && !(s.stepNear && stepNear(s, catP, k.own, true))) {
     s.prompt = { kind: 'yarn-pick' };
     setPrompt(`E — pick up the ${carryLabel('yarn')}`);
   }
@@ -644,18 +645,21 @@ export function createPromptScan(k) {
     }
     // no prompts on a plank or in the air: what is near her in x, z is a floor below
     if (s.traversal?.busy) { setPrompt(null); s.lastPromptKind = null; return; }
+    if (s.fair?.hopOff) { s.prompt = { kind: 'area-life', data: s.fair.hopOff }; setPrompt(s.fair.hopOff.line); s.lastPromptKind = 'area-life'; return; } // on the skateboard the button is always "Hop off" (src/skate/)
     // Gorge part 1 (R10): the perched-collectible and knock checks compare
     // world heights; on flat ground these are the relative heights as shipped.
     const g = s.ground ?? FLAT_GROUND;
     const perchWorldY = g.flat ? (s.perched?.y ?? 0)
       : s.perched ? g.y(s.perched.x, s.perched.z) + s.perched.y : g.y(catP.x, catP.z);
     const lesson = lessonOpen(s);
-    const own = lesson ? null : s.areaLife?.promptAt?.(catP);
+    let own = lesson ? null : s.areaLife?.promptAt?.(catP);
+    if (own && s.areaLife?.weak && s.scent?.nearestMound?.(catP, 1.2)?.revealed) own = null; // a replay offer (the Reef's housewarming) never hides the dig at her paws
     s.stepNear = stepNear(s, catP, own); // (an open step's target in reach: it has the button to itself; game/stepnear.js)
     const hushed = s.stepNear || !!s.job?.hush?.(catP); // a place job at hand: no bystander offers (nose touch, feed, scratch, mark, nibble)
     ladderA(s, catP, g, perchWorldY, k);
     ladderB(s, catP, g, lesson, k, hushed, own);
-    ladderC(s, catP, g, lesson, k, hushed);
+    ladderC(s, catP, g, lesson, { ...k, own }, hushed);
+    if (!s.prompt) starPress(s, catP, setPrompt); // (E by a star never does nothing: game/starpress.js)
     // Approach-trill: a short "brrrup?" the moment a stray first comes
     // within greeting range, distinct from the "meow" played on the actual
     // E-to-greet (awardStrayGreet). Only fires on the transition INTO

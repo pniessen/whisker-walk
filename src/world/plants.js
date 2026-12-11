@@ -35,7 +35,7 @@ import {
 // sphere; the other kinds carry their own ellipsoids (CANOPY_KINDS).
 const OAK_TRUNK = Object.freeze({ t: 'cyl', r: 0.35, y0: 0, y1: 2 });
 export const TREE_OCCLUDER = Object.freeze([OAK_TRUNK, Object.freeze({ t: 'ell', y: 2.8, r: 1.95, ry: 1.95 })]);
-function willowOccluder(curtainFloor) {
+function willowOccluder(/** @type {number} */ curtainFloor) {
   return Object.freeze([
     OAK_TRUNK,
     Object.freeze({ t: 'ell', y: 2.8, r: 1.95, ry: 1.95 * 0.75 }),
@@ -66,12 +66,12 @@ function willowOccluder(curtainFloor) {
 // `y` is the canopy centre and `r` its nominal radius, in the Group's unscaled
 // frame; the occluder's ellipsoid holds every vertex the kind can draw at any
 // (x, z) (test/canopies.test.js, test/fightcam.test.js).
-const canopyEll = (y, r, ry) => Object.freeze({ t: 'ell', y, r, ry });
+const canopyEll = (/** @type {number} */ y, /** @type {number} */ r, /** @type {number} */ ry) => Object.freeze({ t: 'ell', y, r, ry });
 //
 // Each y is low enough that the crown sits ON the 2 m trunk: over any (x, z)
 // the canopy's underside above the trunk top (axis and 0.2 round it) is at
 // most 1.9, so no crown floats clear of its trunk (test/canopies.test.js).
-const canopyKindOf = (y, r, green, rx, ry) =>
+const canopyKindOf = (/** @type {number} */ y, /** @type {number} */ r, /** @type {number} */ green, /** @type {number} */ rx, /** @type {number} */ ry) =>
   Object.freeze({ y, r, green, occluder: Object.freeze([OAK_TRUNK, canopyEll(y, rx, ry)]) });
 export const CANOPY_KINDS = Object.freeze({
   oak: canopyKindOf(2.64, 1.9, 0x4a8c3c, 2.45, 2.06),
@@ -82,7 +82,7 @@ export const CANOPY_KINDS = Object.freeze({
 
 // The kind a tree at (x, z) grows when the area doesn't say: about 40% oak,
 // 35% round, 25% birch.
-export function canopyKind(x, z) {
+export function canopyKind(/** @type {number} */ x, /** @type {number} */ z) {
   const h = hash01(x, z, 41);
   return h < 0.4 ? 'oak' : h < 0.75 ? 'round' : 'birch';
 }
@@ -91,8 +91,8 @@ export function canopyKind(x, z) {
 // of blobField's idea (read its header for why it is smooth waves over the
 // vertex DIRECTION and never per-vertex noise: that renders as a crumpled,
 // shattered ball). Returns roughly [-1, 1].
-function canopyField(x, z, salt) {
-  const waves = [];
+function canopyField(/** @type {number} */ x, /** @type {number} */ z, /** @type {number} */ salt) {
+  const waves = /** @type {{ dx: number, dy: number, dz: number, freq: number, phase: number, weight: number }[]} */ ([]);
   for (let i = 0; i < 3; i++) {
     const s = salt + i * 5;
     const theta = hash01(x, z, s + 1) * Math.PI * 2;
@@ -107,7 +107,7 @@ function canopyField(x, z, salt) {
     });
   }
   const wsum = waves.reduce((a, w) => a + w.weight, 0);
-  return (ux, uy, uz) => {
+  return (/** @type {number} */ ux, /** @type {number} */ uy, /** @type {number} */ uz) => {
     let sum = 0;
     for (const w of waves) sum += Math.sin((ux * w.dx + uy * w.dy + uz * w.dz) * Math.PI * w.freq + w.phase) * w.weight;
     return sum / wsum;
@@ -117,7 +117,7 @@ function canopyField(x, z, salt) {
 // One lobe: an icosahedron of `radius` whose every vertex is moved along its
 // own direction to radius * reach(direction). Non-indexed, so normals
 // computed later are per facet.
-function canopyLobe(radius, detail, reach) {
+function canopyLobe(/** @type {number} */ radius, /** @type {number} */ detail, /** @type {(x: number, y: number, z: number) => number} */ reach) {
   const geo = new THREE.IcosahedronGeometry(radius, detail);
   const pos = geo.attributes.position;
   for (let v = 0; v < pos.count; v++) {
@@ -134,7 +134,7 @@ function canopyLobe(radius, detail, reach) {
 // round the centre so every direction hits something). Far intersection of
 // the ray with each sphere, the largest wins: the creases where two lumps meet
 // stay as creases, which is what reads as separate masses of leaves.
-function lumpReach(spheres, ux, uy, uz) {
+function lumpReach(/** @type {{ cx: number; cy: number; cz: number; s: number; }[]} */ spheres, /** @type {number} */ ux, /** @type {number} */ uy, /** @type {number} */ uz) {
   let best = 0;
   for (const { cx, cy, cz, s } of spheres) {
     const b = ux * cx + uy * cy + uz * cz;
@@ -146,7 +146,7 @@ function lumpReach(spheres, ux, uy, uz) {
 
 // The oak's primary shell (unit radius; the caller scales): a core and 3-4
 // lumps round the crown and one on top.
-function oakSpheres(x, z, salt, lumps) {
+function oakSpheres(/** @type {number} */ x, /** @type {number} */ z, /** @type {number} */ salt, /** @type {number} */ lumps) {
   const out = [{ cx: 0, cy: 0, cz: 0, s: 0.62 }];
   const a0 = hash01(x, z, salt) * Math.PI * 2;
   for (let i = 0; i < lumps; i++) {
@@ -182,7 +182,7 @@ export { softenFoliageNormals }; builderHooks.tree = tree; // tree() for the lak
 // polish-foliage: the per-facet shade narrows to 0.9-1.0 (with soft normals
 // the full spread read as a patchwork up close), and a little underside AO,
 // from the facet's own normal, darkens the faces that look down by up to 12%.
-function shadeCanopy(geo, x, z) {
+function shadeCanopy(/** @type {THREE.BufferGeometry} */ geo, /** @type {number} */ x, /** @type {number} */ z) {
   const pos = geo.attributes.position;
   const nrm = geo.attributes.normal;
   let minY = Infinity, maxY = -Infinity;
@@ -212,36 +212,36 @@ function shadeCanopy(geo, x, z) {
 // in its own frame (centre at the origin). Non-indexed, with position, normal,
 // uv and color. Pure in (x, z, kind). Its largest horizontal radius rides along
 // as geometry.userData.r (tree() hands it to userData.canopy).
-export function canopyGeometry(x, z, kind) {
-  const K = CANOPY_KINDS[kind] ?? CANOPY_KINDS.round;
+export function canopyGeometry(/** @type {number} */ x, /** @type {number} */ z, /** @type {string} */ kind) {
+  const K = /** @type {Record<string, (typeof CANOPY_KINDS)[keyof typeof CANOPY_KINDS]>} */ (CANOPY_KINDS)[kind] ?? CANOPY_KINDS.round;
   const R = K.r;
   let a, b2;
   if (kind === 'oak' || kind === 'old') {
     const old = kind === 'old';
     const spheres = oakSpheres(x, z, 100, old ? 4 : 3 + (hash01(x, z, 99) < 0.5 ? 0 : 1));
     const f = canopyField(x, z, 130);
-    a = canopyLobe(R, 2, (ux, uy, uz) => lumpReach(spheres, ux, uy, uz) * (1 + f(ux, uy, uz) * 0.06));
+    a = canopyLobe(R, 2, (/** @type {number} */ ux, /** @type {number} */ uy, /** @type {number} */ uz) => lumpReach(spheres, ux, uy, uz) * (1 + f(ux, uy, uz) * 0.06));
     a.scale(1, 0.8, 1);
     // the low side lump, between two of the crown's
     const f2 = canopyField(x, z, 150);
-    b2 = canopyLobe(R * (0.34 + 0.06 * hash01(x, z, 141)), old ? 1 : 0, (ux, uy, uz) => 1 + f2(ux, uy, uz) * 0.2);
+    b2 = canopyLobe(R * (0.34 + 0.06 * hash01(x, z, 141)), old ? 1 : 0, (/** @type {number} */ ux, /** @type {number} */ uy, /** @type {number} */ uz) => 1 + f2(ux, uy, uz) * 0.2);
     const ang = hash01(x, z, 100) * Math.PI * 2 + Math.PI / (old ? 4 : 3);
     const off = R * (0.42 + 0.08 * hash01(x, z, 142));
     b2.translate(Math.cos(ang) * off, -R * (0.14 + 0.08 * hash01(x, z, 143)), Math.sin(ang) * off);
   } else if (kind === 'birch') {
     const f = canopyField(x, z, 200);
-    a = canopyLobe(R * 0.9, 1, (ux, uy, uz) => 1 + f(ux, uy, uz) * 0.14);
+    a = canopyLobe(R * 0.9, 1, (/** @type {number} */ ux, /** @type {number} */ uy, /** @type {number} */ uz) => 1 + f(ux, uy, uz) * 0.14);
     a.scale(1, 1.6, 1);
     const f2 = canopyField(x, z, 220);
-    b2 = canopyLobe(R * (0.36 + 0.06 * hash01(x, z, 211)), 0, (ux, uy, uz) => 1 + f2(ux, uy, uz) * 0.2);
+    b2 = canopyLobe(R * (0.36 + 0.06 * hash01(x, z, 211)), 0, (/** @type {number} */ ux, /** @type {number} */ uy, /** @type {number} */ uz) => 1 + f2(ux, uy, uz) * 0.2);
     const ang = hash01(x, z, 212) * Math.PI * 2;
     const off = R * (0.5 + 0.1 * hash01(x, z, 213));
     b2.translate(Math.cos(ang) * off, R * (0.55 + 0.25 * hash01(x, z, 214)), Math.sin(ang) * off);
   } else {
     const f = canopyField(x, z, 300);
-    a = canopyLobe(R * 0.88, 1, (ux, uy, uz) => 1 + f(ux, uy, uz) * 0.22);
+    a = canopyLobe(R * 0.88, 1, (/** @type {number} */ ux, /** @type {number} */ uy, /** @type {number} */ uz) => 1 + f(ux, uy, uz) * 0.22);
     const f2 = canopyField(x, z, 320);
-    b2 = canopyLobe(R * (0.36 + 0.1 * hash01(x, z, 311)), 1, (ux, uy, uz) => 1 + f2(ux, uy, uz) * 0.2);
+    b2 = canopyLobe(R * (0.36 + 0.1 * hash01(x, z, 311)), 1, (/** @type {number} */ ux, /** @type {number} */ uy, /** @type {number} */ uz) => 1 + f2(ux, uy, uz) * 0.2);
     const ang = hash01(x, z, 312) * Math.PI * 2;
     const off = R * (0.45 + 0.15 * hash01(x, z, 313));
     b2.translate(Math.cos(ang) * off, (hash01(x, z, 314) - 0.5) * R * 0.35, Math.sin(ang) * off);
@@ -275,7 +275,7 @@ export function canopyGeometry(x, z, kind) {
 // like old bark.
 const BIRCH_SIDES = 6;
 const BIRCH_PALE = [0.56, 0.54, 0.48];
-function birchTrunkGeometry(x, z) {
+function birchTrunkGeometry(/** @type {number} */ x, /** @type {number} */ z) {
   const top = 0.16, bottom = 0.24;
   const geo = new THREE.CylinderGeometry(top, bottom, 2, BIRCH_SIDES, 6, true);
   const a = -0.1 + 0.6 * hash01(x, z, 230);
@@ -284,7 +284,7 @@ function birchTrunkGeometry(x, z) {
   const c = new Float32Array(pos.count * 3);
   const cols = BIRCH_SIDES + 1;
   const c0 = Math.floor(hash01(x, z, 232) * BIRCH_SIDES);
-  const marks = { 2: new Set([c0]), 4: new Set([(c0 + 3) % BIRCH_SIDES]) };
+  const marks = /** @type {Record<number, Set<number>>} */ ({ 2: new Set([c0]), 4: new Set([(c0 + 3) % BIRCH_SIDES]) });
   if (hash01(x, z, 233) < 0.6) marks[2].add((c0 + 1) % BIRCH_SIDES);
   if (hash01(x, z, 234) < 0.5) marks[4].add((c0 + 4) % BIRCH_SIDES);
   for (let v = 0; v < pos.count; v++) {
@@ -317,9 +317,9 @@ function birchTrunkGeometry(x, z) {
 // rigid body — which is the entire point of wind.js's rotation-only design:
 // `g.position.x/z` never moves, so the collider and the perch this tree may
 // carry stay exactly where the area declared them.
-export function tree(x, z, scale = 1, { wind, kind } = /** @type {any} */ ({})) {
-  if (!CANOPY_KINDS[kind]) kind = canopyKind(x, z);
-  const K = CANOPY_KINDS[kind];
+export function tree(/** @type {number} */ x, /** @type {number} */ z, scale = 1, /** @type {{ wind?: object | null, kind?: string }} */ { wind, kind } = {}) {
+  if (!/** @type {Record<string, (typeof CANOPY_KINDS)[keyof typeof CANOPY_KINDS]>} */ (CANOPY_KINDS)[/** @type {string} */ (kind)]) kind = canopyKind(x, z);
+  const K = /** @type {Record<string, (typeof CANOPY_KINDS)[keyof typeof CANOPY_KINDS]>} */ (CANOPY_KINDS)[/** @type {string} */ (kind)];
   const g = new THREE.Group();
   // 'bark' is the roughest thing in the game (0.98) and ships MAP-LESS on
   // purpose — a 6-sided trunk is the cylinder rule's worked example. What
@@ -350,7 +350,7 @@ export function tree(x, z, scale = 1, { wind, kind } = /** @type {any} */ ({})) 
   // turning its vertex colours on touches nothing else.
   const foliage = surfMat(organicTint(K.green, x, z, 10), 'foliage');
   foliage.vertexColors = true;
-  const leaves = new THREE.Mesh(canopyGeometry(x, z, kind), foliage);
+  const leaves = new THREE.Mesh(canopyGeometry(x, z, /** @type {string} */ (kind)), foliage);
   leaves.position.y = K.y;
   // A fixed per-tree orientation — the same rotation every time this exact
   // (x, z) is built, so co-walkers agree, but different from every other
@@ -374,7 +374,7 @@ export function tree(x, z, scale = 1, { wind, kind } = /** @type {any} */ ({})) 
   // is wind.js's own falloff and is right), amplitude is overridden to grow
   // WITH the tree rather than against it — see the WIND block's note in
   // builder.js on why the brief beat the inertia model here.
-  if (wind) wind.add(g, { sizeHint: scale, amplitude: swayFor(scale) });
+  if (wind) /** @type {{ add(g: THREE.Object3D, o: { sizeHint: number, amplitude: number }): void }} */ (wind).add(g, { sizeHint: scale, amplitude: swayFor(scale) });
   return g;
 }
 
@@ -396,17 +396,17 @@ export function tree(x, z, scale = 1, { wind, kind } = /** @type {any} */ ({})) 
 // 160 was the brief's cap: the canopy bush it replaces is 100, and the
 // Seaside had no triangles to give (29,521 under a 30,000 ceiling), so the
 // clump spends exactly what the shrub did and no more.
-function beachClumpGeometry(x, z, kind) {
+function beachClumpGeometry(/** @type {number} */ x, /** @type {number} */ z, /** @type {string} */ kind) {
   const part = () => {
-    const pos = [], col = [], idx = [];
+    const pos = /** @type {number[]} */ ([]), col = /** @type {number[]} */ ([]), idx = /** @type {number[]} */ ([]);
     return {
       // v(x, y, z, colour) -> vertex index
-      v(px, py, pz, colour) {
+      v(/** @type {number} */ px, /** @type {number} */ py, /** @type {number} */ pz, /** @type {THREE.Color} */ colour) {
         pos.push(px, py, pz);
         col.push(colour.r, colour.g, colour.b);
         return pos.length / 3 - 1;
       },
-      tri(a, b, d) { idx.push(a, b, d); },
+      tri(/** @type {number} */ a, /** @type {number} */ b, /** @type {number} */ d) { idx.push(a, b, d); },
       geo() {
         const g = new THREE.BufferGeometry();
         g.setAttribute('position', new THREE.Float32BufferAttribute(pos, 3));
@@ -417,9 +417,9 @@ function beachClumpGeometry(x, z, kind) {
       },
     };
   };
-  const H = (s) => hash01(x, z, s);
+  const H = (/** @type {number} */ s) => hash01(x, z, s);
   const A = part(), B = part();
-  const mix = (a, b, t, shade = 1) => new THREE.Color(a).lerp(new THREE.Color(b), t).multiplyScalar(shade);
+  const mix = (/** @type {THREE.ColorRepresentation | undefined} */ a, /** @type {THREE.ColorRepresentation | undefined} */ b, /** @type {number} */ t, shade = 1) => new THREE.Color(a).lerp(new THREE.Color(b), t).multiplyScalar(shade);
 
   if (kind === 'marram') {
     // Blades: three segments (quad, quad, tip triangle = 5 triangles), so
@@ -466,7 +466,7 @@ function beachClumpGeometry(x, z, kind) {
       const lean = 0.08 + 0.1 * H(s + 3);
       const ox = Math.cos(th), oz = Math.sin(th);
       const bx = ox * r, bz = oz * r;
-      const at = (t) => [bx + ox * lean * t * t, h * t, bz + oz * lean * t * t];
+      const at = (/** @type {number} */ t) => [bx + ox * lean * t * t, h * t, bz + oz * lean * t * t];
       const stem = mix(0x8a9a5a, 0xb8b07a, 0.5);
       const head = mix(0xc8b07a, 0xd8c08a, H(s + 4));
       for (let card = 0; card < 2; card++) {
@@ -493,12 +493,12 @@ function beachClumpGeometry(x, z, kind) {
       const shade = 0.78 + 0.16 * H(s + 3);
       const dx = Math.cos(ph) * Math.cos(e), dy = Math.sin(e), dz = Math.sin(ph) * Math.cos(e);
       const sx = -Math.sin(ph), sz = Math.cos(ph);
-      const c0 = [Math.cos(ph) * 0.03, 0.01, Math.sin(ph) * 0.03];
-      const P = (along, side, lift) => [
+      const c0 = /** @type {[number, number, number]} */ ([Math.cos(ph) * 0.03, 0.01, Math.sin(ph) * 0.03]);
+      const P = (/** @type {number} */ along, /** @type {number} */ side, /** @type {number} */ lift) => /** @type {[number, number, number]} */ ([
         c0[0] + dx * along * L + sx * side * L,
         c0[1] + dy * along * L + lift,
         c0[2] + dz * along * L + sz * side * L,
-      ];
+      ]);
       const base = mix(0x7d949e, 0x8fa6b0, 0.5, shade);
       const leaf = new THREE.Color(0x8fa6b0).multiplyScalar(shade);
       const tipC = mix(0x8fa6b0, 0xc4d2d8, 0.6, shade);
@@ -628,23 +628,23 @@ const SHRUB_JIT = 0.16;
 const SHRUB_CREASE = 0.32;
 const SHRUB_LEAF = 0.18;
 const SHRUB_CARDS = { crown: 16, side: 14 };
-function shrubGeometry(x, z) {
+function shrubGeometry(/** @type {number} */ x, /** @type {number} */ z) {
   const part = () => {
-    const pos = [], col = [], idx = [], ctr = /** @type {(number[] | null)[]} */ ([]), set = /** @type {(number[] | null)[]} */ ([]);
+    const pos = /** @type {number[]} */ ([]), col = /** @type {number[]} */ ([]), idx = /** @type {number[]} */ ([]), ctr = /** @type {(number[] | null)[]} */ ([]), set = /** @type {(number[] | null)[]} */ ([]);
     let centre = /** @type {number[] | null} */ (null);
     return {
       pos, col,
       // the cluster the next vertices belong to (null: keep the smooth normal)
-      centre(c) { centre = c; },
+      centre(/** @type {number[] | null} */ c) { centre = c; },
       // `n`: a normal to use as given (the leaf cards)
-      v(px, py, pz, c, n = /** @type {number[] | null} */ (null)) {
+      v(/** @type {number} */ px, /** @type {number} */ py, /** @type {number} */ pz, /** @type {number[]} */ c, n = /** @type {number[] | null} */ (null)) {
         pos.push(px, py, pz);
         col.push(c[0], c[1], c[2]);
         ctr.push(centre);
         set.push(n);
         return pos.length / 3 - 1;
       },
-      tri(a, b, d) { idx.push(a, b, d); },
+      tri(/** @type {number} */ a, /** @type {number} */ b, /** @type {number} */ d) { idx.push(a, b, d); },
       geo() {
         const g = new THREE.BufferGeometry();
         g.setAttribute('position', new THREE.Float32BufferAttribute(pos, 3));
@@ -669,14 +669,14 @@ function shrubGeometry(x, z) {
       },
     };
   };
-  const H = (s) => hash01(x, z, s);
+  const H = (/** @type {number} */ s) => hash01(x, z, s);
   const A = part(), B = part();
   const size = 0.93 + 0.13 * H(1101);
   const warm = (H(1102) - 0.5) * 2;
   const cast = [1 + 0.05 * warm, 1, 1 - 0.07 * warm];
   const TIP = [1.06, 1.03, 0.8];
   // shade s, tip weight t (0..1 toward TIP), per-vertex drift from salt
-  const shade = (s, t, salt) => {
+  const shade = (/** @type {number} */ s, /** @type {number} */ t, /** @type {number} */ salt) => {
     const j = s * (0.93 + 0.14 * H(salt));
     return [0, 1, 2].map((i) => j * cast[i] * (1 + (TIP[i] - 1) * t));
   };
@@ -684,7 +684,7 @@ function shrubGeometry(x, z) {
   const K = SHRUB_K;
   // a ring of n points about (cx, cz): returns vertex ids. `jit` pushes each
   // corner in (and up or down a little), keyed on the corner
-  const ring = (P, n, cx, y, cz, r, turn, s, t, salt, wob = 0, jit = 0) => {
+  const ring = (/** @type {ReturnType<typeof part>} */ P, /** @type {number} */ n, /** @type {number} */ cx, /** @type {number} */ y, /** @type {number} */ cz, /** @type {number} */ r, /** @type {number} */ turn, /** @type {number} */ s, /** @type {number} */ t, /** @type {number} */ salt, wob = 0, jit = 0) => {
     const ids = [];
     for (let k = 0; k < n; k++) {
       const a = turn + (k / n) * Math.PI * 2;
@@ -695,7 +695,7 @@ function shrubGeometry(x, z) {
     return ids;
   };
   // outward-facing band between two rings of equal count, and a cap to an apex
-  const band = (P, lo, hi) => {
+  const band = (/** @type {ReturnType<typeof part>} */ P, /** @type {number[]} */ lo, /** @type {number[]} */ hi) => {
     const n = lo.length;
     for (let k = 0; k < n; k++) {
       const k1 = (k + 1) % n;
@@ -703,7 +703,7 @@ function shrubGeometry(x, z) {
       P.tri(lo[k1], hi[k], hi[k1]);
     }
   };
-  const cap = (P, ringIds, apex) => {
+  const cap = (/** @type {ReturnType<typeof part>} */ P, /** @type {number[]} */ ringIds, /** @type {number} */ apex) => {
     const n = ringIds.length;
     for (let k = 0; k < n; k++) P.tri(apex, ringIds[(k + 1) % n], ringIds[k]);
   };
@@ -765,7 +765,7 @@ function shrubGeometry(x, z) {
       // and its edge breaks into them
       // (lower down the lump flares, so its skin is further out)
       const rr = rc * (0.8 + 0.3 * Math.max(0, -se));
-      const root = [ccx + dx * rr, ccy + dy * rr * 0.95, ccz + dz * rr];
+      const root = /** @type {[number, number, number]} */ ([ccx + dx * rr, ccy + dy * rr * 0.95, ccz + dz * rr]);
       let tx = -dx * dy, ty = 1 - dy * dy, tz = -dz * dy;
       const tl = Math.hypot(tx, ty, tz) || 1;
       let ux = 0.35 * dx + 0.94 * tx / tl, uy = 0.35 * dy + 0.94 * ty / tl, uz = 0.35 * dz + 0.94 * tz / tl;
@@ -831,7 +831,7 @@ function shrubGeometry(x, z) {
 // same origin every compound prop here already has — with the mesh at local
 // y 0.5, so the bush is in exactly the same place either way and no geometry,
 // collider or hide-spot record moves a millimetre.
-export function bush(x, z, { wind, style, kind: forceKind } = /** @type {any} */ ({})) {
+export function bush(/** @type {number} */ x, /** @type {number} */ z, { wind, style, kind: forceKind } = /** @type {any} */ ({})) {
   // 'foliage', same as a tree canopy and map-less for the same reason. The
   // shape is shrubGeometry() above (leaf clusters round a core, hashed from
   // the bush's own spot, so no two neighbouring bushes match).
@@ -887,7 +887,7 @@ export function bush(x, z, { wind, style, kind: forceKind } = /** @type {any} */
 // The blooms and stems stay FLAT: nothing here is over 8cm, and the whole
 // patch is smaller than one tile of any surface in the vocabulary. The stems
 // take 'foliage' rather than a map for the same reason a canopy does.
-export function flowerPatch(x, z, { wind } = /** @type {any} */ ({})) {
+export function flowerPatch(/** @type {number} */ x, /** @type {number} */ z, { wind } = /** @type {any} */ ({})) {
   const g = new THREE.Group();
   const colors = [0xf2a0c0, 0xf2e04e, 0xffffff, 0xe07040];
   for (let i = 0; i < 6; i++) {
@@ -913,15 +913,15 @@ const REED_BLADES = 5;
 // A reed blade's 4 cm square top is never seen and its bottom is buried: leave
 // both faces out of the index (BoxGeometry's groups run +x, -x, +y, -y, +z,
 // -z), in place, so no new geometry object is made (each draws on Math.random).
-function dropEnds(g) {
-  const idx = Array.from(g.index.array).filter((_, i) => i < g.groups[2].start || i >= g.groups[4].start);
+function dropEnds(/** @type {THREE.BufferGeometry} */ g) {
+  const idx = Array.from(/** @type {THREE.BufferAttribute} */ (g.index).array).filter((_, i) => i < g.groups[2].start || i >= g.groups[4].start);
   g.setIndex(idx);
   g.clearGroups();
   return g;
 }
-export function reedBed(spots, seed) {
-  const geoms = [];
-  spots.forEach((sp, i) => {
+export function reedBed(/** @type {{ x: number; z: number; }[]} */ spots, /** @type {number} */ seed) {
+  const geoms = /** @type {THREE.BufferGeometry[]} */ ([]);
+  spots.forEach((/** @type {{ x: number; z: number; }} */ sp, /** @type {number} */ i) => {
     for (let k = 0; k < REED_BLADES; k++) {
       const h = 0.6 + 0.4 * hash01(sp.x + k, sp.z + i, seed + 1);
       const blade = dropEnds(new THREE.BoxGeometry(0.04, h, 0.04));
@@ -975,9 +975,9 @@ const FERN_LEAF = [0.12, 0.16, 0.16, 0.115, 0.07, 0.03];
 // arcs over and comes down. D is solved (bisection, no randomness) so the
 // tip sits FERN_TIP_RISE * len above the root.
 const FERN_TIP_RISE = 0.4;
-const fernBend = (s) => ((s / (FERN_SEGS - 1)) ** 2) * (FERN_SEGS - 1);
-function fernDroop(lift) {
-  const tipRise = (d) => {
+const fernBend = (/** @type {number} */ s) => ((s / (FERN_SEGS - 1)) ** 2) * (FERN_SEGS - 1);
+function fernDroop(/** @type {number} */ lift) {
+  const tipRise = (/** @type {number} */ d) => {
     let s = 0;
     for (let i = 0; i < FERN_SEGS; i++) s += Math.sin(lift - d * fernBend(i));
     return s / FERN_SEGS;
@@ -996,12 +996,12 @@ function fernDroop(lift) {
 // Math.random numbers for its uuid. The flat trace and the per-area draw-count
 // pins (test/waterlooks.test.js) hang on that count, so the single geometry
 // built here is topped up with throwaways to the old number.
-function fernUuidParity(n) {
+function fernUuidParity(/** @type {number} */ n) {
   const oldGeomCount = n === 0 ? 1 : n === 1 ? 1 : n + 1;
   for (let k = 0; k < oldGeomCount - 1; k++) new THREE.BufferGeometry().dispose();
 }
 
-export function fernBed(spots, seed) {
+export function fernBed(/** @type {{ x: number; z: number; }[]} */ spots, /** @type {number} */ seed) {
   const n = spots.length * FERN_FRONDS;
   const tris = FERN_SEGS * 2 + 1;
   const pos = new Float32Array(n * tris * 9);
@@ -1016,7 +1016,7 @@ export function fernBed(spots, seed) {
   const e2 = new THREE.Vector3();
   let v = 0;
   // one triangle; `ts` are the three vertices' distances along the frond (0-1)
-  const tri = (p0, p1, p2, t0, t1, t2, tone) => {
+  const tri = (/** @type {THREE.Vector3Like} */ p0, /** @type {THREE.Vector3Like} */ p1, /** @type {THREE.Vector3Like} */ p2, /** @type {number} */ t0, /** @type {number} */ t1, /** @type {number} */ t2, /** @type {number} */ tone) => {
     e1.subVectors(p1, p0);
     e2.subVectors(p2, p0);
     a.crossVectors(e1, e2).normalize();
@@ -1026,7 +1026,7 @@ export function fernBed(spots, seed) {
     a.multiplyScalar(0.7);
     a.y += 0.3;
     a.normalize();
-    for (const [p, t] of [[p0, t0], [p1, t1], [p2, t2]]) {
+    for (const [p, t] of /** @type {[THREE.Vector3Like, number][]} */ ([[p0, t0], [p1, t1], [p2, t2]])) {
       const o = v * 3;
       pos[o] = p.x; pos[o + 1] = p.y; pos[o + 2] = p.z;
       nor[o] = a.x; nor[o + 1] = a.y; nor[o + 2] = a.z;
@@ -1045,7 +1045,7 @@ export function fernBed(spots, seed) {
   const tl = new THREE.Vector3();
   const tr = new THREE.Vector3();
   const apex = new THREE.Vector3();
-  spots.forEach((sp, i) => {
+  spots.forEach((/** @type {{ x: number; z: number; }} */ sp, i) => {
     const turn = hash01(sp.x, sp.z, seed + 1) * Math.PI * 2;
     const size = 0.8 + 0.4 * hash01(sp.z, sp.x, seed + 2);
     const tone = 0.88 + 0.2 * hash01(sp.x, sp.z, seed + 6);
@@ -1144,10 +1144,10 @@ const BRAMBLE_LEAVES = 7;
 const BRAMBLE_LEAF = new THREE.Color(0x52783a).toArray();
 // gorse wears the same fringe as narrow dark spines (see gorseBed)
 const GORSE_SPINE = new THREE.Color(0x3a5530).toArray();
-function brambleLeaves(lobe, r, i, k, seed, { leaf = BRAMBLE_LEAF, width = 0.4 } = /** @type {any} */ ({})) {
+function brambleLeaves(/** @type {THREE.BufferGeometry} */ lobe, /** @type {number} */ r, /** @type {number} */ i, /** @type {number} */ k, /** @type {number} */ seed, { leaf = BRAMBLE_LEAF, width = 0.4 } = /** @type {any} */ ({})) {
   const names = ['position', 'normal', 'uv', 'color'];
-  const add = /** @type {{ position: number[], normal: number[], uv: number[], color: number[] }} */ ({ position: [], normal: [], uv: [], color: [] });
-  const H = (n, m) => hash01(i * 13 + n, k * 7 + m, seed + 40);
+  const add = /** @type {Record<string, number[]>} */ ({ position: [], normal: [], uv: [], color: [] });
+  const H = (/** @type {number} */ n, /** @type {number} */ m) => hash01(i * 13 + n, k * 7 + m, seed + 40);
   for (let q = 0; q < BRAMBLE_LEAVES; q++) {
     const az = (q / BRAMBLE_LEAVES) * Math.PI * 2 + (H(q, 1) - 0.5) * 0.7;
     const el = 0.05 + 0.85 * H(q, 2); // upper half of the lobe
@@ -1201,10 +1201,10 @@ function brambleLeaves(lobe, r, i, k, seed, { leaf = BRAMBLE_LEAF, width = 0.4 }
 // +14 triangles a lobe over the old fringe (7 -> 14 cards).
 const BRAMBLE_SHINGLES = 14;
 const BRAMBLE_DEEP = new THREE.Color(0x4a7236).toArray();
-function brambleShingles(lobe, r, i, k, seed) {
+function brambleShingles(/** @type {THREE.BufferGeometry} */ lobe, /** @type {number} */ r, /** @type {number} */ i, /** @type {number} */ k, /** @type {number} */ seed) {
   const names = ['position', 'normal', 'uv', 'color'];
-  const add = /** @type {{ position: number[], normal: number[], uv: number[], color: number[] }} */ ({ position: [], normal: [], uv: [], color: [] });
-  const H = (n, m) => hash01(i * 13 + n, k * 7 + m, seed + 40);
+  const add = /** @type {Record<string, number[]>} */ ({ position: [], normal: [], uv: [], color: [] });
+  const H = (/** @type {number} */ n, /** @type {number} */ m) => hash01(i * 13 + n, k * 7 + m, seed + 40);
   const SQ = 0.62;
   for (let q = 0; q < BRAMBLE_SHINGLES; q++) {
     const az = (q / BRAMBLE_SHINGLES) * Math.PI * 2 + (H(q, 1) - 0.5) * 0.5;
@@ -1250,9 +1250,9 @@ function brambleShingles(lobe, r, i, k, seed) {
     lobe.setAttribute(name, new THREE.BufferAttribute(out, a.itemSize));
   }
 }
-export function brambleBed(spots, seed) {
-  const geoms = [];
-  spots.forEach((sp, i) => {
+export function brambleBed(/** @type {{ x: number; z: number; }[]} */ spots, /** @type {number} */ seed) {
+  const geoms = /** @type {THREE.BufferGeometry[]} */ ([]);
+  spots.forEach((/** @type {{ x: number; z: number; }} */ sp, /** @type {number} */ i) => {
     const lobes = 3 + Math.floor(hash01(sp.x, sp.z, seed + 1) * 2);
     for (let k = 0; k < lobes; k++) {
       const r = 0.45 + 0.25 * hash01(i, k, seed + 2);
@@ -1318,7 +1318,7 @@ const HEATHER_SPIKES_PER_CUSHION = 6;
 // A cushion sits on the ground, so the faces that point down into it are never
 // seen: keep only faces whose normal is not clearly downward. Swaps the
 // attributes on the same geometry (BufferAttribute has no uuid).
-function dropDownFaces(g) {
+function dropDownFaces(/** @type {THREE.BufferGeometry} */ g) {
   const keep = [];
   const ny = g.attributes.normal;
   for (let f = 0; f < ny.count; f += 3) {
@@ -1335,10 +1335,10 @@ function dropDownFaces(g) {
   g.boundingBox = null;
   g.boundingSphere = null;
 }
-export function heatherBed(spots, seed) {
-  const geoms = [];
-  const cushions = [];
-  spots.forEach((sp, i) => {
+export function heatherBed(/** @type {{ x: number; z: number; }[]} */ spots, /** @type {number} */ seed) {
+  const geoms = /** @type {THREE.BufferGeometry[]} */ ([]);
+  const cushions = /** @type {{ i: number, k: number, r: number, top: number, cx: number, cz: number }[]} */ ([]);
+  spots.forEach((/** @type {{ x: number; z: number; }} */ sp, i) => {
     for (let k = 0; k < 2; k++) {
       const r = 0.35 + 0.2 * hash01(i, k, seed + 1);
       const cushion = new THREE.IcosahedronGeometry(r, 0);
@@ -1367,8 +1367,8 @@ export function heatherBed(spots, seed) {
   });
 }
 
-function heatherSpikes(cushions, seed) {
-  const geoms = [];
+function heatherSpikes(/** @type {{ i: number, k: number, r: number, top: number, cx: number, cz: number }[]} */ cushions, /** @type {number} */ seed) {
+  const geoms = /** @type {THREE.BufferGeometry[]} */ ([]);
   const stem = new THREE.Color(HEATHER_STEM);
   const root = new THREE.Color(HEATHER_SPIKE_ROOT);
   const tip = new THREE.Color(HEATHER_SPIKE_TIP);
@@ -1435,13 +1435,13 @@ const GORSE_TOP = new THREE.Color(0x4f6a3a).toArray();
 const GORSE_BLOOM = 0xf2d65a;
 const GORSE_FLOWER_R = 0.05;
 const GORSE_FLOWERS = 8; // per lobe, split over its two flower geometries
-export function gorseBed(spots, seed) {
-  const lobes = [];
-  const flecks = [];
+export function gorseBed(/** @type {{ x: number; z: number; }[]} */ spots, /** @type {number} */ seed) {
+  const lobes = /** @type {THREE.BufferGeometry[]} */ ([]);
+  const flecks = /** @type {THREE.BufferGeometry[]} */ ([]);
   const bloomLow = new THREE.Color(0xd9b84a);
   const bloomTop = new THREE.Color(GORSE_BLOOM);
   const fc = new THREE.Color();
-  spots.forEach((sp, i) => {
+  spots.forEach((/** @type {{ x: number; z: number; }} */ sp, /** @type {number} */ i) => {
     const count = 3 + Math.floor(hash01(sp.x, sp.z, seed + 1) * 2);
     for (let k = 0; k < count; k++) {
       const r = 0.4 + 0.2 * hash01(i, k, seed + 2);
@@ -1539,7 +1539,7 @@ export function gorseBed(spots, seed) {
 // hash01, never Math.random, so every client builds the same tree. No collider
 // here; the area declares one, as for tree().
 const WILLOW_STRANDS = 18;
-export function willow(x, z, scale = 1, { wind, curtainFloor = 1.2 } = /** @type {any} */ ({})) {
+export function willow(/** @type {number} */ x, /** @type {number} */ z, scale = 1, { wind, curtainFloor = 1.2 } = /** @type {any} */ ({})) {
   const g = new THREE.Group();
   const trunk = new THREE.Mesh(new THREE.CylinderGeometry(0.25, 0.35, 2, TRUNK_SIDES),
     surfMat(0x7a5230, 'bark'));
@@ -1573,7 +1573,7 @@ export function willow(x, z, scale = 1, { wind, curtainFloor = 1.2 } = /** @type
   g.position.set(x, 0, z);
   g.userData.canopy = { y: crown.position.y, r: 1.6 };
   g.userData.occluder = willowOccluder(curtainFloor);
-  if (wind) wind.add(g, { sizeHint: scale, amplitude: swayFor(scale) });
+  if (wind) /** @type {{ add(g: THREE.Object3D, o: { sizeHint: number, amplitude: number }): void }} */ (wind).add(g, { sizeHint: scale, amplitude: swayFor(scale) });
   return g;
 }
 
@@ -1626,16 +1626,16 @@ const PINE_TIERS = [
 // tip moves at most 0.1, inside test/pines.test.js's pine solid), a tint, the
 // tiers' size and twist, and each facet's shade.
 function pineParts(x = 0, z = 0) {
-  const H = (s) => hash01(x, z, s);
+  const H = (/** @type {number} */ s) => hash01(x, z, s);
   const part = () => {
-    const pos = [], col = [], idx = [];
+    const pos = /** @type {number[]} */ ([]), col = /** @type {number[]} */ ([]), idx = /** @type {number[]} */ ([]);
     return {
-      v(px, py, pz, [cr, cg, cb]) {
+      v(/** @type {number} */ px, /** @type {number} */ py, /** @type {number} */ pz, /** @type {number[]} */ [cr, cg, cb]) {
         pos.push(px, py, pz);
         col.push(cr, cg, cb);
         return pos.length / 3 - 1;
       },
-      tri(a, b, d) { idx.push(a, b, d); },
+      tri(/** @type {number} */ a, /** @type {number} */ b, /** @type {number} */ d) { idx.push(a, b, d); },
       geo() {
         const g = new THREE.BufferGeometry();
         g.setAttribute('position', new THREE.Float32BufferAttribute(pos, 3));
@@ -1651,16 +1651,16 @@ function pineParts(x = 0, z = 0) {
   const lean = 0.05 + 0.05 * H(2102);
   const lx = Math.cos(leanA) * lean, lz = Math.sin(leanA) * lean;
   const TOP = PINE_TIERS[PINE_TIERS.length - 1].apexY;
-  const at = (px, py, pz) => {
+  const at = (/** @type {number} */ px, /** @type {number} */ py, /** @type {number} */ pz) => {
     const k = (py / TOP) * (py / TOP);
-    return [px + lx * k, py, pz + lz * k];
+    return /** @type {[number, number, number]} */ ([px + lx * k, py, pz + lz * k]);
   };
   // the tint: hue +-4 degrees and lightness +-0.04 on the material's green,
   // carried as a multiplier so a stand's one material serves every tree
   const base = new THREE.Color(PINE_FOLIAGE_COLOR);
   const tinted = base.clone().offsetHSL((H(2103) - 0.5) * (8 / 360), 0, (H(2104) - 0.5) * 0.08);
   const tint = [tinted.r / base.r, tinted.g / base.g, tinted.b / base.b];
-  const shade = (s, [r, g, b] = /** @type {number[]} */ ([1, 1, 1])) => [s * r * tint[0], s * g * tint[1], s * b * tint[2]];
+  const shade = (/** @type {number} */ s, [r, g, b] = /** @type {number[]} */ ([1, 1, 1])) => [s * r * tint[0], s * g * tint[1], s * b * tint[2]];
   // tips go a little yellow-green
   const TIP = [1.1, 1.0, 0.72];
 
@@ -1676,8 +1676,8 @@ function pineParts(x = 0, z = 0) {
   const top = PINE_TRUNK.y + PINE_TRUNK.h / 2;
   const stem = PINE_TRUNK.rBottom / 1.3;
   const rings = [
-    { y: 0, r: (i) => PINE_TRUNK.rBottom * (i % 2 === 0 ? 1 : 0.9), s: 0.62 },
-    { y: 0.12, r: (i) => stem * (i % 2 === 0 ? 1.1 : 1.04), s: 0.74 },
+    { y: 0, r: (/** @type {number} */ i) => PINE_TRUNK.rBottom * (i % 2 === 0 ? 1 : 0.9), s: 0.62 },
+    { y: 0.12, r: (/** @type {number} */ i) => stem * (i % 2 === 0 ? 1.1 : 1.04), s: 0.74 },
     { y: 0.3, r: () => stem, s: 0.86 },
     { y: top, r: () => PINE_TRUNK.rTop, s: 1.06 },
   ];
@@ -1730,7 +1730,7 @@ function pineParts(x = 0, z = 0) {
       const p = hem[i], q = hem[(i + 1) % M];
       const pp = at(p.x, p.y, p.z), qq = at(q.x, q.y, q.z);
       const f = lift * (0.92 + 0.16 * H(2170 + k * 17 + i));
-      const hemCol = (h) => (h.long ? shade(1.18 * f, TIP) : shade(0.8 * f));
+      const hemCol = (/** @type {{ long: boolean }} */ h) => (h.long ? shade(1.18 * f, TIP) : shade(0.8 * f));
       // top facet: apex, then the hem walked so it faces out and up
       P.tri(P.v(...apex, shade(0.52 * f)), P.v(...qq, hemCol(q)), P.v(...pp, hemCol(p)));
       // underside facet, facing down
@@ -1744,7 +1744,7 @@ function pineParts(x = 0, z = 0) {
 // A pine: a short flared bark trunk under five tiers of ragged boughs (see
 // pineParts), merged into one foliage mesh. Taller and narrower than an oak
 // and it sheds no leaves, so it carries no `canopy` tag. No collider here.
-export function pine(x, z, scale = 1, { wind } = /** @type {any} */ ({})) {
+export function pine(/** @type {number} */ x, /** @type {number} */ z, scale = 1, { wind } = /** @type {any} */ ({})) {
   const g = new THREE.Group();
   const { trunk: trunkGeo, cones } = pineParts(x, z);
   // this pine's own materials, so turning their vertex colours on (the
@@ -1764,7 +1764,7 @@ export function pine(x, z, scale = 1, { wind } = /** @type {any} */ ({})) {
   // The crown's radius for the corner map (ui/minimap.js), in the Group's own
   // frame: the bottom cone's. Not `canopy`, which would drop leaves.
   g.userData.mapCrown = PINE_CONES[0][0];
-  if (wind) wind.add(g, { sizeHint: scale, amplitude: swayFor(scale) });
+  if (wind) /** @type {{ add(g: THREE.Object3D, o: { sizeHint: number, amplitude: number }): void }} */ (wind).add(g, { sizeHint: scale, amplitude: swayFor(scale) });
   return g;
 }
 
@@ -1776,12 +1776,12 @@ export function pine(x, z, scale = 1, { wind } = /** @type {any} */ ({})) {
 // meshes cast (they are tall solids), the stand is still (no wind), and no
 // collider is made here. A tree may carry a `y` (default 0), the height its
 // foot stands at: the Gorge's stand grows on the 9 m west top.
-export function pineStand(trees, seed) {
+export function pineStand(/** @type {readonly { x: number, z: number, scale: number, y?: number }[]} */ trees, /** @type {number} */ seed) {
   const trunks = [];
   const cones = [];
   for (const t of trees) {
     const turn = hash01(t.x, t.z, seed) * Math.PI * 2;
-    const place = (geo) => {
+    const place = (/** @type {THREE.BufferGeometry} */ geo) => {
       geo.scale(t.scale, t.scale, t.scale);
       geo.rotateY(turn);
       geo.translate(t.x, t.y ?? 0, t.z);
@@ -1791,7 +1791,7 @@ export function pineStand(trees, seed) {
     trunks.push(place(parts.trunk));
     for (const c of parts.cones) cones.push(place(c));
   }
-  const merge = (geoms) => {
+  const merge = (/** @type {THREE.BufferGeometry[]} */ geoms) => {
     const geo = geoms.length === 0 ? new THREE.BufferGeometry() : mergeGeometries(geoms, false);
     for (const p of geoms) p.dispose();
     return geo;
@@ -1822,8 +1822,8 @@ export function pineStand(trees, seed) {
 
 // Lily pads: flat discs with a wedge missing, one merged mesh floating just
 // above the water. Thin and wide, so out of the caster sweep like the beds.
-export function lilyPads(pads, seed, y = 0.06) {
-  const geoms = pads.map((p, i) => {
+export function lilyPads(/** @type {{ x: number; z: number; r: number; }[]} */ pads, /** @type {number} */ seed, y = 0.06) {
+  const geoms = pads.map((/** @type {{ x: number; z: number; r: number; }} */ p, /** @type {number} */ i) => {
     const notch = hash01(p.x, p.z, seed + i) * Math.PI * 2;
     const pad = new THREE.CircleGeometry(p.r, 10, notch, Math.PI * 2 - 0.5);
     pad.rotateX(-Math.PI / 2);
@@ -1837,10 +1837,10 @@ export function lilyPads(pads, seed, y = 0.06) {
 // 0.3 m of the spot, a pale stem under a red half-dome cap (about 30 triangles
 // each). Never taller than 0.3 m, so they dress the ground without hiding a
 // cat, and out of the caster sweep like the other low beds.
-export function toadstools(spots, seed) {
-  const stems = [];
-  const caps = [];
-  spots.forEach((sp, i) => {
+export function toadstools(/** @type {{ x: number; z: number; }[]} */ spots, /** @type {number} */ seed) {
+  const stems = /** @type {THREE.BufferGeometry[]} */ ([]);
+  const caps = /** @type {THREE.BufferGeometry[]} */ ([]);
+  spots.forEach((/** @type {{ x: number; z: number; }} */ sp, /** @type {number} */ i) => {
     const n = 2 + Math.floor(hash01(sp.x, sp.z, seed + 1) * 3);
     for (let k = 0; k < n; k++) {
       const h = 0.08 + 0.08 * hash01(i, k, seed + 2);

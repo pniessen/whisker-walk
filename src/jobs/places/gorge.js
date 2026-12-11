@@ -14,6 +14,7 @@ import { phrase } from '../tools.js';
 import { registerGorgeActs } from './gorgeacts.js';
 import { COATS, SPAWN, GUIDE_AT, STOP, BANK, HOME, HOME_R, GUIDE_HOME, CAVES, GLINT_BANK, GLITTER_MOUTH, GLITTER_DOOR, CRYSTALS, GOLD_STONE, GLITTER_RETRY, GLITTER_STAIRS,
   TOY_START, TOY_PATH, TOY_END, TOY_FAR_X, TOY_HIDES, TOY_BANK } from './gorgedata.js';
+/** @typedef {import('../../types/jobs.js').XZ} XZ */
 
 registerJobText({
   'gorge.job.echo.premise': () => phrase('gorge.job.echo.premise'),
@@ -25,17 +26,17 @@ registerJobText({
 });
 registerGorgeActs();
 
-const at2 = (p) => ({ x: p.x, z: p.z });
-const yawFacing = (from, to) => Math.atan2(to.x - from.x, to.z - from.z) + Math.PI; // the cat models face -z
+const at2 = (/** @type {XZ} */ p) => ({ x: p.x, z: p.z });
+const yawFacing = (/** @type {XZ} */ from, /** @type {XZ} */ to) => Math.atan2(to.x - from.x, to.z - from.z) + Math.PI; // the cat models face -z
 const MOUTH_Y = { echo: 0.7, snug: 9.6, glitter: 12.7 }; // a head-high height over each cave mouth's ground (the cat's ears turn to it)
 const FX = ['callring', 'gorge-hush', 'clearzone'];
 
 const guideCat = () => ({ type: 'cat', who: 'guide', name: 'Guide', coat: COATS.guide, scale: 1.2, at: at2(GUIDE_AT), yaw: yawFacing(GUIDE_AT, SPAWN) });
 const homeCat = () => ({ type: 'cat', who: 'home', name: 'Ledge cat', coat: COATS.home, scale: 1.2, at: at2(GUIDE_HOME), yaw: yawFacing(GUIDE_HOME, { x: -3, z: 36 }) });
-const youngCat = (c) => ({ type: 'cat', who: 'young', name: 'Young cat', coat: COATS.young, scale: 1.2, at: at2(c.young), yaw: yawFacing(c.young, c.mouth) });
+const youngCat = (/** @type {typeof import('./gorgedata.js').CAVES[number]} */ c) => ({ type: 'cat', who: 'young', name: 'Young cat', coat: COATS.young, scale: 1.2, at: at2(c.young), yaw: yawFacing(c.young, c.mouth) });
 
 // the steps for the cave the young cat is in
-function stepsFor(c) {
+function stepsFor(/** @type {typeof import('./gorgedata.js').CAVES[number]} */ c) {
   return [
     { // 1. a ginger cat beside her in the Narrows calls out, then trots east along it, across the stream, and waits on its far bank, looking back
       kind: 'listen', where: { ...BANK },
@@ -65,7 +66,7 @@ function stepsFor(c) {
   ];
 }
 
-const castFor = (c) => [guideCat(), homeCat(), youngCat(c)];
+const castFor = (/** @type {typeof import('./gorgedata.js').CAVES[number]} */ c) => [guideCat(), homeCat(), youngCat(c)];
 const ECHO = Object.freeze({
   // The waiting trouble is the ginger cat herself, 3 m from the spawn: noticed only when she walks right up to her (the way east passes 1.8 m off), so the other two Gorge jobs can be noticed first
   noticeR: 1.4, trouble: Object.freeze({ type: 'cat', coat: COATS.guide, scale: 1.2, yaw: yawFacing(GUIDE_AT, SPAWN) }),
@@ -78,6 +79,7 @@ const ECHO = Object.freeze({
   ],
   steps: stepsFor(CAVES[0]),
   // the young cat is in one of the three caves, by the job seed (one cave a walk, the same on every device in a room)
+  /** @param {number} seed */
   resolve(seed) {
     const c = CAVES[(seed >>> 0) % CAVES.length];
     return { ...ECHO, resolve: undefined, cast: castFor(c), steps: stepsFor(c) };
@@ -89,7 +91,7 @@ const GLITTER_FX = ['gorge-hush', 'clearzone'];
 const crystalCast = () => CRYSTALS.map((c, i) => ({ type: 'gorge-crystal', who: `c${i}`, at: at2(c), color: c.color }));
 const MOUTH_AT = Object.freeze({ x: GLITTER_MOUTH.x, y: MOUTH_Y.glitter, z: GLITTER_MOUTH.z });
 const ORDERS = Object.freeze([[0, 1, 2], [0, 2, 1], [1, 0, 2], [1, 2, 0], [2, 0, 1], [2, 1, 0]].map((o) => Object.freeze(o)));
-function glitterSteps(order) {
+function glitterSteps(/** @type {readonly number[]} */ order) {
   return [
     { // 1. a bell-like chime from the far cave, a gold pulse at its lip, and lit pads up the legs
       kind: 'listen', where: { x: GLITTER_DOOR.x, z: GLITTER_DOOR.z, r: 1.8 },
@@ -127,6 +129,7 @@ const GLITTER = Object.freeze({
   ],
   steps: glitterSteps(ORDERS[0]),
   // the order of the three, by the job seed (one order a walk, the same on every device in a room)
+  /** @param {number} seed */
   resolve(seed) { return { ...GLITTER, resolve: undefined, steps: glitterSteps(ORDERS[(seed >>> 0) % ORDERS.length]) }; },
 });
 

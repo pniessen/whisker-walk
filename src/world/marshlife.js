@@ -48,10 +48,10 @@ export const MIST_PEAK = 0.27;
 // The noise band mapped to 0..1: below the first value the water is clear.
 const MIST_CUT = [0.45, 0.74];
 
-const f1 = (v) => (Math.round(v * 1000) / 1000).toFixed(3);
+const f1 = (/** @type {number} */ v) => (Math.round(v * 1000) / 1000).toFixed(3);
 
 // The in-bounds rectangle a water's sheet covers, or null when none of it is in.
-function sheetRect(w, bounds) {
+function sheetRect(/** @type {import('../types/water.js').WaterShape} */ w, /** @type {import('../types/builder.js').Bounds} */ bounds) {
   const g = MIST_GROW;
   const r = w.kind === 'circle'
     ? { minX: w.x - w.r - g, maxX: w.x + w.r + g, minZ: w.z - w.r - g, maxZ: w.z + w.r + g }
@@ -64,14 +64,14 @@ function sheetRect(w, bounds) {
 }
 
 // GLSL: how far inside water i's grown footprint p is (m, negative outside).
-function insideExpr(w, strip) {
+function insideExpr(/** @type {import('../types/water.js').WaterShape} */ w, /** @type {boolean} */ strip) {
   const g = MIST_GROW;
   if (w.kind === 'circle') return `(${f1(w.r + g)} - length(p - vec2(${f1(w.x)}, ${f1(w.z)})))`;
   const d = `min(min(p.x - ${f1(w.minX - g)}, ${f1(w.maxX + g)} - p.x), min(p.y - ${f1(w.minZ - g)}, ${f1(w.maxZ + g)} - p.y))`;
   return strip ? `min(${d}, ${f1(MIST_STRIP)} - ${d})` : d;
 }
 
-export function marshMist(waters, bounds) {
+export function marshMist(/** @type {readonly import('../types/water.js').WaterShape[]} */ waters, /** @type {import('../types/builder.js').Bounds} */ bounds) {
   // Which waters get a sheet, and whether each is a shore strip.
   const sheets = [];
   for (const w of waters) {
@@ -82,7 +82,7 @@ export function marshMist(waters, bounds) {
     sheets.push({ w, rect, strip });
   }
 
-  const pos = [], uv = [], sheetIdx = [], index = [];
+  const pos = /** @type {number[]} */ ([]), uv = /** @type {number[]} */ ([]), sheetIdx = /** @type {number[]} */ ([]), index = /** @type {number[]} */ ([]);
   for (const y of MIST_HEIGHTS) {
     sheets.forEach(({ rect }, s) => {
       const nx = Math.max(1, Math.ceil((rect.maxX - rect.minX) / MIST_SEG));
@@ -207,7 +207,7 @@ const FLY_Y = [0.35, 0.9];
 
 function flyParts() {
   // Body along local +x, head forward. Three corners round the axis.
-  const ring = (x, r) => [0, 1, 2].map((k) => {
+  const ring = (/** @type {number} */ x, /** @type {number} */ r) => [0, 1, 2].map((k) => {
     const a = (k / 3) * Math.PI * 2 + Math.PI / 2;
     return [x, Math.sin(a) * r, Math.cos(a) * r];
   });
@@ -218,19 +218,19 @@ function flyParts() {
     body.push(tail[k], head[k], head[k2], tail[k], head[k2], tail[k2]);
   }
   // A wing pair: two blades sharing the root along the back, tips out wide.
-  const pair = (x, span) => {
+  const pair = (/** @type {number} */ x, /** @type {number} */ span) => {
     const rf = [x + 0.012, 0.008, 0], rb = [x - 0.012, 0.008, 0];
     const tl = [x - 0.008, 0.01, -span], tr = [x - 0.008, 0.01, span];
     return [rf, tl, rb, rf, rb, tr];
   };
   const wings = [...pair(0.02, 0.06), ...pair(0.0, 0.055)];
-  const sc = (v) => v.map((c) => c * FLY_SCALE);
+  const sc = (/** @type {number[]} */ v) => v.map((c) => c * FLY_SCALE);
   return { body: body.map(sc), wings: wings.map(sc) };
 }
 
-export function dragonflies(homes) {
+export function dragonflies(/** @type {readonly { x: number, y: number, z: number, hue: number }[]} */ homes) {
   const { body, wings } = flyParts();
-  const pos = [], col = [], home = [], seed = [], wing = [];
+  const pos = /** @type {number[]} */ ([]), col = /** @type {number[]} */ ([]), home = /** @type {number[]} */ ([]), seed = /** @type {number[]} */ ([]), wing = /** @type {number[]} */ ([]);
   const c = new THREE.Color();
   const w = new THREE.Color(WING_COLOR);
   homes.forEach((h, i) => {
@@ -324,13 +324,13 @@ const HOME_PLAN = [
   'pond', 'pond', 'pond',
   'pool-1', 'pool-1', 'pool-2', 'pool-3',
 ];
-const r2 = (v) => Math.round(v * 100) / 100;
-const rectDist = (d, x, z) => Math.hypot(Math.max(d.minX - x, 0, x - d.maxX), Math.max(d.minZ - z, 0, z - d.maxZ));
+const r2 = (/** @type {number} */ v) => Math.round(v * 100) / 100;
+const rectDist = (/** @type {import('../types/builder.js').Bounds} */ d, /** @type {number} */ x, /** @type {number} */ z) => Math.hypot(Math.max(d.minX - x, 0, x - d.maxX), Math.max(d.minZ - z, 0, z - d.maxZ));
 const IN = { minX: -48, maxX: 48, minZ: -48, maxZ: 48 };
 
 export function riverDragonflyHomes() {
   const open = RIVER_WATERS.map((w) => ({ ...w, decks: [] }));
-  const homes = [];
+  const homes = /** @type {{ x: number, y: number, z: number, hue: number }[]} */ ([]);
   HOME_PLAN.forEach((id, i) => {
     const w = /** @type {(typeof RIVER_WATERS)[number]} */ (RIVER_WATERS.find((v) => v.id === id));
     for (let t = 0; t < 64; t++) {
@@ -364,7 +364,7 @@ export function riverDragonflyHomes() {
 // Lavender-grey at dusk, warm at sunset. Dragonflies by day and out of the
 // rain; calm (hovering, wings still) with reduced motion, and the mist does
 // not drift then either.
-export function createMarshLife({ mist, flies, dusk = false, weather = /** @type {{ condition?: string, isRaining?: () => boolean } | null} */ (null), reducedMotion = false, quality = 'high' }) {
+export function createMarshLife(/** @type {{ mist: THREE.Mesh, flies: THREE.Mesh, dusk?: boolean, weather?: { condition?: string, isRaining?: () => boolean } | null, reducedMotion?: boolean, quality?: unknown }} */ { mist, flies, dusk = false, weather = /** @type {{ condition?: string, isRaining?: () => boolean } | null} */ (null), reducedMotion = false, quality = 'high' }) {
   const mu = mist.userData.marshMist;
   const fu = flies.userData.dragonflies;
   const sunset = () => weather?.condition === 'sunset';
@@ -383,7 +383,7 @@ export function createMarshLife({ mist, flies, dusk = false, weather = /** @type
   fu.uShow.value = show;
   flies.visible = show > 0.001;
   return {
-    update(dt) {
+    update(/** @type {number} */ dt) {
       if (!(dt > 0)) return;
       const goal = target();
       const step = MIST_RATE * dt;

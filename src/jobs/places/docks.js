@@ -14,6 +14,8 @@ import {
   CAN, RUNNER_START, RUNNER_ROUTE, HOLES, RAT_PATH, RAT_HIDES, CORNER, RAT_SPOTS, BARGE_QUAY, D2_RETRY,
   STAIRS_A, MOTHER, MOTHER_MID, MOTHER_END, FOOT, KITTEN_ROOF, KITTEN_LAND, KITTEN_ROUTE, PARAPET, D3_RETRY,
 } from './docksdata.js';
+/** @typedef {import('../../types/jobs.js').XZ} XZ */
+/** @typedef {import('../../types/jobs.js').JobPoint} JobPoint */
 
 registerJobText({
   'docks.job.sardine.premise': () => phrase('docks.job.sardine.premise'),
@@ -25,8 +27,8 @@ registerJobText({
 });
 registerDocksActs();
 
-const yawFacing = (from, to) => Math.atan2(to.x - from.x, to.z - from.z) + Math.PI; // the cat and critter models face -z
-const at2 = (p) => ({ x: p.x, z: p.z });
+const yawFacing = (/** @type {XZ} */ from, /** @type {XZ} */ to) => Math.atan2(to.x - from.x, to.z - from.z) + Math.PI; // the cat and critter models face -z
+const at2 = (/** @type {XZ} */ p) => ({ x: p.x, z: p.z });
 
 // =============================================================================================================
 // D1: Old Salty's sardine
@@ -83,10 +85,10 @@ const SARDINE = Object.freeze({
 // =============================================================================================================
 // D2: the rat with the key
 // =============================================================================================================
-const ratAt = (hole, who, phase, mode = 'shy', extra = {}) => ({
+const ratAt = (/** @type {import('../../types/jobs.js').XZ & { out: import('../../types/jobs.js').XZ, yaw: number }} */ hole, /** @type {string} */ who, /** @type {number} */ phase, mode = 'shy', extra = {}) => ({
   type: 'dock-rat', who, mode, phase, at: { x: hole.x + hole.out.x * 0.32, z: hole.z + hole.out.z * 0.32 }, hole: { x: hole.x - hole.out.x * 0.15, z: hole.z - hole.out.z * 0.15 }, yaw: hole.yaw + Math.PI, ...extra,
 });
-const keyRat = (who, at, yaw = 0) => ({ type: 'dock-rat', who, key: true, mode: 'plain', at: at2(at), yaw });
+const keyRat = (/** @type {string} */ who, /** @type {JobPoint} */ at, yaw = 0) => ({ type: 'dock-rat', who, key: true, mode: 'plain', at: at2(at), yaw });
 const HOLE_KEY = HOLES[2];
 const BARGE_DOOR_AT = { x: -15.95, z: -1.2 };
 

@@ -21,7 +21,7 @@ import { TORSO, SKULL, deformTorso, shellInflate } from './torso.js';
 // sit wears CAPE_SIT, below, which is 15.6 cm up; this cloth was 1.6), and
 // never nearer the tail's root than 4.2 cm (stretch) — a longer spine (zBack)
 // reaches it. The neck edge's spine end lies under the head.
-export const CAPE = Object.freeze({ zFront: -0.8, zBack: 0.68, zBackSide: 0.98, wrapFront: 1.9, wrapMid: 1.85, wrapBack: 1.7, inflate: 1.03, flare: 0.08 });
+/** @import { TieShape, CapeTieOpts, CapeCloth } from '../types/catwear.js' */ export const CAPE = Object.freeze({ zFront: -0.8, zBack: 0.68, zBackSide: 0.98, wrapFront: 1.9, wrapMid: 1.85, wrapBack: 1.7, inflate: 1.03, flare: 0.08 });
 // The sit's cloth (polish-pose fix wave): the same cloak with its haunch hem
 // taken up, worn only in the sit (animator.js swaps the geometry; both are
 // built here). The upright sit curls the tail forward round the left haunch
@@ -45,8 +45,8 @@ export const CAPE_SIT = Object.freeze({ ...CAPE, zBackSide: 0.72, wrapBack: 0.9 
 // The cape's point at (a, s): a across (-1 one flank, 0 the spine, +1 the
 // other), s along (0 the neck edge, 1 the hem). Body-local, before the body's
 // scale (the frame of the torso's own geometry). See CAPE.
-const capeSmooth = (e0, e1, x) => { const t = Math.min(1, Math.max(0, (x - e0) / (e1 - e0))); return t * t * (3 - 2 * t); };
-export function capePoint(a, s, out = new THREE.Vector3(), C = CAPE) {
+const capeSmooth = (/** @type {number} */ e0, /** @type {number} */ e1, /** @type {number} */ x) => { const t = Math.min(1, Math.max(0, (x - e0) / (e1 - e0))); return t * t * (3 - 2 * t); };
+/** @param {number} a @param {number} s @param {THREE.Vector3} [out] @param {CapeCloth} [C] */ export function capePoint(a, s, out = new THREE.Vector3(), C = CAPE) {
   const wrap = s < 0.5
     ? C.wrapFront + (C.wrapMid - C.wrapFront) * capeSmooth(0, 0.5, s)
     : C.wrapMid + (C.wrapBack - C.wrapMid) * capeSmooth(0.5, 1, s);
@@ -64,7 +64,7 @@ export function capePoint(a, s, out = new THREE.Vector3(), C = CAPE) {
 // The cape's cloth: a grid of (a, s), 24×20 (12×10 simple), double-sided.
 // userData.grid is [na, ns]: vertex (i, j) is at index j × (na + 1) + i, at
 // a = -1 + 2i / na, s = j / ns (model.js capeOn paints a found cape by it).
-export function capeGeometry(simple, C = CAPE) {
+/** @param {boolean | undefined} simple @param {CapeCloth} [C] */ export function capeGeometry(simple, C = CAPE) {
   const [na, ns] = simple ? [12, 10] : [24, 20];
   const pos = new Float32Array((na + 1) * (ns + 1) * 3), idx = [], p = new THREE.Vector3();
   for (let j = 0; j <= ns; j++) {
@@ -112,7 +112,7 @@ export const CAPE_TIE = Object.freeze({ a: 0.6, s: 0.02, lift: 0.008, bulge: 0.0
 // layCapeTie. userData.tie: { clasp: [start, count] | null, bands: [[start,
 // count], [start, count]], rows, template (the clasp's head-frame vertices),
 // throat (head frame), shoulders (the bands' body-local start points) }.
-export function capeTieGeometry({ simple, clasp, throat, band, gold, shape, C = CAPE }) {
+/** @param {CapeTieOpts} opts */ export function capeTieGeometry({ simple, clasp, throat, band, gold, shape, C = CAPE }) {
   const rows = simple ? CAPE_TIE.simpleRows : CAPE_TIE.rows;
   const T = CAPE_TIE;
   let template = /** @type {number[] | null} */ (null), clIdx = /** @type {number[]} */ ([]), gemFrom = Infinity;
@@ -203,7 +203,7 @@ const _B = new THREE.Vector3();
 // (reach, found once) lets a point far outside skip it.
 const TORSO_STEPS = 4;
 let _sk = 1, _reach = 0;
-function surfaceDir(L, len) {
+function surfaceDir(/** @type {THREE.Vector3} */ L, /** @type {number} */ len) {
   const d0 = L.x / len, d1 = L.y / len, d2 = L.z / len;
   let u0 = d0, u1 = d1, u2 = d2;
   for (let k = 0; k < TORSO_STEPS; k++) {
@@ -227,7 +227,7 @@ function reach() {
   return (_reach = k * 1.02);
 }
 // Push P (cat frame) out of the skull, the torso and the underside balls, in place.
-function clear(P, shape) {
+function clear(/** @type {THREE.Vector3} */ P, /** @type {TieShape} */ shape) {
   const C = CAPE_TIE_CLEAR;
   for (let pass = 0; pass < C.passes; pass++) {
     let moved = false;
@@ -274,8 +274,8 @@ function clear(P, shape) {
 // mesh.userData.at). Allocates no objects of its own after the first call
 // (deformTorso returns a small array per torso step; three's
 // computeVertexNormals a few vectors). About 0.055 ms per caped cat on a Mac.
-export function layCapeTie(mesh, claspM, bodyM, headM, underM) {
-  const geo = mesh.geometry, tie = geo.userData.tie, T = CAPE_TIE;
+/** @param {THREE.Object3D} mesh @param {THREE.Matrix4} claspM @param {THREE.Matrix4} bodyM @param {THREE.Matrix4} headM @param {THREE.Matrix4} underM */ export function layCapeTie(mesh, claspM, bodyM, headM, underM) {
+  const geo = /** @type {THREE.Mesh} */ (mesh).geometry, tie = geo.userData.tie, T = CAPE_TIE;
   const pos = geo.attributes.position;
   _M.body = bodyM; _M.head = headM; _M.under = underM;
   _inv.copy(bodyM).invert();

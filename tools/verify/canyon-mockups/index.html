@@ -1,0 +1,67 @@
+<!doctype html>
+<meta charset="utf-8">
+<title>Rock Canyon: flat mock-ups (design only, not the game's renderer)</title>
+<style>
+  html,body{margin:0;background:#222;font:14px system-ui}
+  svg{display:none}
+  svg.on{display:block}
+  #plan,#section{width:960px;height:540px}
+  #phone{width:390px;height:844px}
+  text{font-family:system-ui;fill:#3a1a10}
+</style>
+<!-- Three flat paintings for docs/superpowers/specs/2026-12-09-rock-canyon-design.md. No game code, no network. Shapes are made-up and generic: no real monument is copied. -->
+<svg id="plan" viewBox="0 0 960 540">
+  <rect width="960" height="540" fill="#d9a07a"/>
+  <path d="M40 120 C200 60 330 160 420 120 S600 40 700 130 S860 250 900 200 L920 330 C800 400 700 280 600 330 S380 470 260 410 S110 330 60 400Z" fill="#c26a4a" stroke="#6a2a1a" stroke-width="3"/>
+  <path d="M60 130 C210 85 330 185 425 145 S600 70 695 155 S850 270 890 225" fill="none" stroke="#f1d4a8" stroke-width="46" stroke-linecap="round" opacity=".85"/>
+  <path d="M60 130 C210 85 330 185 425 145 S600 70 695 155 S850 270 890 225" fill="none" stroke="#4aa3c9" stroke-width="6" stroke-dasharray="14 6" transform="translate(0,10)"/>
+  <text x="480" y="28" text-anchor="middle" font-size="20" font-weight="bold">Rock Canyon: layout (top-down, one winding floor about 170 m long in a 110 x 70 m box; flat paint)</text>
+  <g font-size="13">
+    <rect x="52" y="112" width="40" height="40" rx="6" fill="#fff" stroke="#6a2a1a"/><text x="56" y="168">entrance arch / spawn</text>
+    <text x="150" y="86">1 spring + channel starts</text>
+    <rect x="300" y="125" width="60" height="22" fill="#a8482c"/><text x="300" y="118">facade row A (flat)</text>
+    <rect x="470" y="95" width="24" height="52" fill="#fff3d0" stroke="#6a2a1a"/><text x="440" y="90">echo hall (3 stones)</text>
+    <rect x="590" y="150" width="70" height="20" fill="#a8482c"/><text x="560" y="190">facade row B</text>
+    <path d="M640 200 l50 0 l0 -14 l-12 0 l0 -14 l-12 0 l0 -14 l-12 0z" fill="#e8b890" stroke="#6a2a1a"/><text x="520" y="215">carved steps (a ramp, 0.2 m risers)</text>
+    <circle cx="770" cy="215" r="26" fill="#4aa3c9" stroke="#1f5f80" stroke-width="3"/><text x="735" y="168">cistern + jar shelf</text>
+    <rect x="840" y="215" width="50" height="40" fill="#3a2a2a"/><text x="790" y="285">lamp wall (two stones)</text>
+    <ellipse cx="215" cy="172" rx="26" ry="11" fill="#8a7a5a"/><text x="120" y="300">rest nook (alcove off the floor): camel calf + trough</text><path d="M215 183 L215 290" stroke="#6a2a1a" stroke-dasharray="3 4"/>
+    <ellipse cx="575" cy="113" rx="28" ry="10" fill="#7a9a5a"/><text x="520" y="60">oleander patch (the only green)</text><path d="M575 103 L575 66" stroke="#6a2a1a" stroke-dasharray="3 4"/>
+  </g>
+  <text x="480" y="515" text-anchor="middle" font-size="13">Floor = a chain of overlapping walkable rectangles (the Gorge's pattern); walls are drawn, never walked. Dashed blue = the water channel, a 0.4 m step-over.</text>
+</svg>
+<svg id="section" viewBox="0 0 960 540">
+  <defs><linearGradient id="sky" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#8fc3e0"/><stop offset="1" stop-color="#f6dcb0"/></linearGradient></defs>
+  <rect width="960" height="540" fill="url(#sky)"/>
+  <path d="M0 0 H300 L400 470 H560 L660 0 H960 V540 H0Z" fill="#b8573a"/>
+  <path d="M0 40 L270 40 L350 470" stroke="#8a3a22" stroke-width="3" fill="none"/>
+  <path d="M400 470 H560" stroke="#f1d4a8" stroke-width="10"/>
+  <rect x="520" y="462" width="30" height="8" fill="#4aa3c9"/><text x="560" y="458" font-size="12">water channel, 0.4 m wide, 0.15 m deep</text>
+  <g><rect x="372" y="240" width="40" height="150" fill="#d98a62" stroke="#6a2a1a"/><rect x="380" y="330" width="24" height="60" fill="#5a2a1a"/><rect x="372" y="240" width="40" height="10" fill="#8a3a22"/></g>
+  <text x="250" y="230" font-size="13" text-anchor="end">facade module: a flat quad strip,</text><text x="250" y="246" font-size="13" text-anchor="end">carving painted in vertex colour (about 100 triangles)</text>
+  <text x="480" y="500" font-size="13" text-anchor="middle">floor 7 m wide at the narrowest; walls lean back (a V), 14 m high: the camera has room</text>
+  <path d="M480 30 L480 460" stroke="#fff" stroke-dasharray="6 6" opacity=".6"/>
+  <text x="490" y="60" font-size="13">sky strip: the camera never sees "down"; nothing here is a drop</text>
+  <text x="20" y="25" font-size="18" font-weight="bold" style="fill:#fff">Cross-section: the canyon is a V, the floor is the only place she walks</text>
+  <ellipse cx="450" cy="455" rx="14" ry="9" fill="#eee"/><text x="450" y="425" text-anchor="middle" font-size="12">cat</text>
+</svg>
+<svg id="phone" viewBox="0 0 390 844">
+  <defs><linearGradient id="s2" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#8fc3e0"/><stop offset="1" stop-color="#f6dcb0"/></linearGradient></defs>
+  <rect width="390" height="844" fill="url(#s2)"/>
+  <path d="M0 0 H70 L130 520 H260 L320 0 H390 V844 H0Z" fill="#b8573a"/>
+  <path d="M130 520 H260 L330 844 H60Z" fill="#e9c79a"/>
+  <rect x="60" y="300" width="60" height="150" fill="#d98a62" stroke="#6a2a1a"/><rect x="72" y="380" width="36" height="70" fill="#5a2a1a"/>
+  <ellipse cx="195" cy="660" rx="42" ry="26" fill="#eee"/><text x="195" y="665" text-anchor="middle" font-size="13">cat (a fifth of the width)</text>
+  <path d="M195 620 q40 -40 20 -90" stroke="#4aa3c9" stroke-width="8" fill="none" stroke-dasharray="10 8"/>
+  <circle cx="320" cy="760" r="38" fill="#fff" opacity=".85" stroke="#6a2a1a" stroke-width="3"/><text x="320" y="765" text-anchor="middle" font-size="14">Call</text>
+  <circle cx="75" cy="760" r="42" fill="#fff" opacity=".5" stroke="#6a2a1a" stroke-width="3"/><text x="75" y="765" text-anchor="middle" font-size="12">stick</text>
+  <path d="M170 120 q25 -20 50 0" stroke="#fff" stroke-width="3" fill="none" opacity=".7"/><path d="M155 100 q40 -34 80 0" stroke="#fff" stroke-width="2" fill="none" opacity=".4"/>
+  <text x="195" y="60" text-anchor="middle" font-size="14" font-weight="bold">phone 390 x 844: one stick, one button</text>
+  <text x="195" y="82" text-anchor="middle" font-size="12">soft echo rings fade up the wall</text>
+</svg>
+<script>
+  const ids = ['plan','section','phone'];
+  window.__shot = (n) => { ids.forEach((i) => document.getElementById(i).classList.toggle('on', i === n)); return n; };
+  window.__shot('plan');
+  window.__ready = true;
+</script>

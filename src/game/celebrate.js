@@ -33,7 +33,7 @@ const FADE_MS = 700;
 // (a pet name in the effect line, a co-walker's name in a shared unlock).
 // Escaping at the render site is what makes that a safe change rather than
 // an XSS, and matches how walk.js's summary card already treats petNames.
-export function cardHtml(skill) {
+export function cardHtml(/** @type {import('../types/gamefights.js').UnlockSkill | null | undefined} */ skill) {
   const name = escapeHtml(skill?.name ?? 'New ability');
   const effect = escapeHtml(skill?.effect ?? '');
   const feat = escapeHtml(skill?.feat ?? '');
@@ -56,10 +56,10 @@ export function cardHtml(skill) {
 // and Big Swat at 40 cannot, but Spring Paws at 10 vantage perches and a
 // future 10-something can), so show() QUEUES rather than clobbering: cards
 // play one after another instead of the second replacing the first mid-read.
-export function createUnlockCelebration(mount, { setTimer = setTimeout, clearTimer = clearTimeout, held = () => false } = /** @type {any} */ ({})) {
-  const queue = [];
+export function createUnlockCelebration(/** @type {HTMLElement} */ mount, { setTimer = setTimeout, clearTimer = clearTimeout, held = () => false } = /** @type {any} */ ({})) {
+  const queue = /** @type {import('../types/gamefights.js').UnlockSkill[]} */ ([]);
   let el = /** @type {HTMLElement | null} */ (null);
-  let timers = [];
+  let timers = /** @type {ReturnType<typeof setTimeout>[]} */ ([]);
   let showing = false;
   let waiting = false;
 
@@ -103,7 +103,7 @@ export function createUnlockCelebration(mount, { setTimer = setTimeout, clearTim
   }
 
   return {
-    show(skill) {
+    show(/** @type {import('../types/gamefights.js').UnlockSkill | null | undefined} */ skill) {
       if (!skill) return;
       queue.push(skill);
       next();

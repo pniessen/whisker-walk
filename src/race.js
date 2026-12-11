@@ -1,4 +1,4 @@
-import * as THREE from 'three';
+import * as THREE from 'three'; import { deco } from './cues.js'; import { goalPillar } from './cuegoal.js';
 import { mulberry32 } from './rng.js';
 import { litMaterial } from './render/materials.js';
 import { FLAT_GROUND } from './ground.js';
@@ -249,8 +249,8 @@ export function createRace(scene, course, spawn, { ground = FLAT_GROUND, kind = 
     numberTex = new THREE.CanvasTexture(numberCanvas);
     numberTex.colorSpace = THREE.SRGBColorSpace;
   }
-  const flagMat = litMaterial(FLAG_YELLOW, {
-    side: THREE.DoubleSide, emissive: 0x5a4400, ...(numberTex ? { map: numberTex } : {}),
+  const flagMat = litMaterial(deco(FLAG_YELLOW, 0xffffff), {
+    side: THREE.DoubleSide, emissive: deco(0x5a4400, 0x303030), ...(numberTex ? { map: numberTex } : {}),
   });
   const flag = new THREE.Mesh(flagGeo, flagMat);
   for (const m of [pole, flag]) {
@@ -295,6 +295,7 @@ export function createRace(scene, course, spawn, { ground = FLAT_GROUND, kind = 
   }
   if (startFlag) standFlag();
   else placePennant(1);
+  const goalMark = startFlag ? null : goalPillar(scene); // ?cues=1: the next hoop of a running race wears the Pillar
 
   // Plain positions for the corner map, built once so the per-frame read
   // allocates nothing.
@@ -357,6 +358,8 @@ export function createRace(scene, course, spawn, { ground = FLAT_GROUND, kind = 
         // the camera, a snap each frame, so the number never reads backwards.
         pennant.rotation.y = Math.atan2(cp.x - pennant.position.x, cp.z - pennant.position.z);
       }
+      const to = state === 'running' ? rings[currentRing - 1] : null;
+      goalMark?.update(dt, to, catPos); // (the ring itself: the mark only reads x, y, z)
       if (state !== 'running') return;
       timeMs += dt * 1000;
       const ring = rings[currentRing - 1];
@@ -404,6 +407,7 @@ export function createRace(scene, course, spawn, { ground = FLAT_GROUND, kind = 
     },
     dispose() {
       scene.remove(group);
+      goalMark?.dispose();
       // Each geometry, material and texture once (the hoop geometries are
       // shared between rings, and swap between them).
       for (const g of [pad.geometry, thickGeo, thinGeo, poleGeo, flagGeo]) g.dispose();
