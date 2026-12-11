@@ -153,6 +153,12 @@ export function holdTail(cat) {
   read(cat, r.last);
 }
 
+/** The tail was drawn again over the mood (cat/tailwrap.js): a change of pose is carried on from there. @param {import('three').Object3D} cat */
+export function drawnTail(cat) {
+  const r = /** @type {TailRecord | undefined} */ (cat.userData.tailLife);
+  if (r) read(cat, r.last);
+}
+
 /** The tail's mood, after pose() and its fits. @param {import('three').Object3D} cat @param {string} state @param {number} t @param {number} moveSpeed @param {boolean} reducedMotion */
 export function tailLife(cat, state, t, moveSpeed, reducedMotion) {
   const ud = cat.userData, parts = ud.parts;
@@ -180,7 +186,7 @@ export function tailLife(cat, state, t, moveSpeed, reducedMotion) {
   }
   // a carriage belongs to the follow: leaving it, the blend below carries the tail on from where it was drawn
   if (state !== 'follow') { r.stream = 0; r.greet = 0; }
-  if (jumped || reducedMotion || !WATCHES.has(state) || moveSpeed > 0.1) watchStop(r);
+  if (jumped || reducedMotion || !WATCHES.has(state) || moveSpeed > 0.1 || ud.tailWrap?.p > 0) watchStop(r); // (nor while her tail lies over her paws: tailwrap.js)
   else watchStep(r, ud.watching, ud.idleSeed ?? 0, t, dt);
   r.t = t;
   r.key = key;

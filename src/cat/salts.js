@@ -8,7 +8,6 @@
 //   157        round 2, tail chase
 //   161        round 1, meerkat peek
 //   162        round 1, sunny roll
-//   170        round 4, tail wrapped round the paws
 //   180, 181   round 7, flank rub
 //   190, 191   round 7, back wriggle
 //   190-192    round 8 (knead, paw-bat, sploot): moved: free numbers start at 300 (the knead is built, and takes no salt)
@@ -36,6 +35,8 @@ export const SALTS = Object.freeze({
   headGlance: 227, headRollDrift: 228,
   // headtilt.js: the curious tilt's slot
   headTilt: 160,
+  // tailwrap.js: the sitting tail round the front paws
+  tailWrap: 170,
   // watchtip.js: which glances swing the tail's tip, and the drift of the swing's size
   watchTip: 320, watchTipDrift: 321,
 });
