@@ -110,3 +110,44 @@ Player actions: 98.
 - The player saw: Nothing happened. The lamp post is a bit ahead and right. I still hold the candle.
 - Last tries: wait 4, hold w 2.5, turn left 75, hold w 1.5, turn left 100, turn right 20, hold w 1.5, press e, wait 3, turn right 22
 - Picture: ![barrier 3](../pictures/story-snowville-step4.jpg)
+
+## Run 4, 2026-12-11: stuck
+
+Job watched: `story-snowville`. Player: claude-sonnet-5-5 with only the screen, its words and sound captions. The job was finished (blocked steps were moved on by the judge).
+
+The player's wish: “Lantern Night”.
+
+Player actions: 105. 
+
+### Steps
+
+| Step | What it asks | Result | Actions |
+|---|---|---|---|
+| 1 | Find the trouble: walk up to whoever needs help, so the job starts | done after confusion | 14 |
+| 2 | The story's next step | **BLOCKED** | 25 |
+| 3 | The story's next step | **BLOCKED** | 25 |
+| 4 | The story's next step | **BLOCKED** | 25 |
+| 5 | The story's next step | done unaided | 8 |
+| 6 | The story's next step | done unaided | 3 |
+| 7 | The story's next step | done unaided | 3 |
+| 8 | The story's next step | done unaided | skipped over |
+
+### Barriers
+
+#### Barrier 1: step 2, The story's next step
+- The player believed: The pin marks the spot, and I passed it.
+- The player saw: Pin is down and right of my dot, so behind me to the right. A window with a candle on the left.
+- Last tries: turn right 65, hold w 1.2, turn right 90, hold w 1.3, turn right 110, turn right 70, hold w 0.8, turn right 100, hold w 1.2, turn right 130
+- Picture: ![barrier 1](../pictures/story-snowville-step2-wish.jpg)
+
+#### Barrier 2: step 3, The story's next step
+- The player believed: Go around the stump on the right side.
+- The player saw: My cat is bumping the stump. Pin is just a little ahead.
+- Last tries: turn right 75, hold w 1.3, turn right 32, hold w 1.5, hold w+d 1, press e, turn right 60, turn left 150, turn right 55, hold w+d 1.2
+- Picture: ![barrier 2](../pictures/story-snowville-step3-wish.jpg)
+
+#### Barrier 3: step 4, The story's next step
+- The player believed: Maybe the candle is on the bench or stump ahead.
+- The player saw: Pin just above my dot. A sled, rocks, flags, a bench with something.
+- Last tries: hold w 1.2, turn left 40, hold w 1.2, turn left 28, hold w 1.5, turn left 175, hold w 2.2, turn left 33, hold w 1.2, hold w 1
+- Picture: ![barrier 3](../pictures/story-snowville-step4-wish.jpg)
