@@ -4,7 +4,7 @@
 // its rings shut. Nothing here is on the landing's path. No random number, no clock of its own.
 // =============================================================================
 import * as THREE from 'three';
-import { addPhrases } from '../clanphrases.js';
+import { STAGE_LINES, STATION_GATE } from './moonshut.js';
 import * as K from './moonparts.js';
 import { ST, stageReady, stageEvent, HELD, STAGE_ORDER } from './moonstages.js';
 import { createFader, materialsOf } from './moonfade.js';
@@ -17,9 +17,7 @@ export { createFader };
 export { createGuideLive } from './moonguidelive.js';
 export { createFlowLive } from './moonflowlive.js';
 
-// the one line for a place whose stage is still arriving (or did not come): both word sets read the same (the base life says it: moonbaselive.js notice)
-export const STAGE_LINES = Object.freeze({ 'moon.stage.wait': 'The path ahead is still waking up.' });
-addPhrases(STAGE_LINES);
+export { STAGE_LINES };
 
 const IMPORTS = { hill: () => import('./moonstagehill.js'), launch: () => import('./moonstagelaunch.js'), rover: () => import('./moonstagerover.js'), station: () => import('./moonstagestation.js') };
 /** @type {Promise<unknown> | null} */ let started = null;
@@ -68,7 +66,6 @@ export function closeRings(/** @type {import('../types/moonlife.js').MoonLateL} 
 }
 
 // ---- the Old Relay Station (wing E, milestone M1): not one of the three landing stages (no stand-in life, no part of the job's "all three"); its place is shut by a ring until it is in ----
-const STATION_GATE = Object.freeze({ x: 44, z: 36, r: 8.2 }); // equals world/moonstationplan.js GATE (the plan is in the stage, which is not in yet)
 /** stationBegin(L): called by the life when this file is in. In (a later walk): drawn at once. Not in: its place is shut and (outside tests) the fetch is started. */
 export function stationBegin(/** @type {import('../types/moonlife.js').MoonLateL} */ L) {
   if (!L.stages || L.st) return;
