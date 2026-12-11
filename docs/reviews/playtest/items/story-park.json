@@ -145,6 +145,43 @@
    ],
    "pageErrors": [],
    "error": null
+  },
+  {
+   "n": 5,
+   "date": "2026-12-11",
+   "wish": "The Blackbirds’ Tree",
+   "result": "stuck",
+   "stuck": [
+    1
+   ],
+   "why": "",
+   "done": false,
+   "actions": 39,
+   "steps": [
+    {
+     "step": 0,
+     "kind": "find",
+     "result": "confused",
+     "actions": 14
+    }
+   ],
+   "barriers": [
+    {
+     "step": 1,
+     "kind": "story",
+     "meant": null,
+     "think": "The blocks are stairs. The brown thing on top could be the nest.",
+     "see": "Space took me up onto a taller block! A taller one with a brown thing with pink on top is ahead-left.",
+     "screen": "WORDS ON THE SCREEN:\n- 636\n- City Park\n- Find the lost glasses 👓 25 m\n- ○ Pounce on 2 animals — 0/2\n- Hold Shift to creep close. Then press Space.\n- ○ Knock 3 things over — 0/3\n- ○ Take 2 photos — 0/2\n- ←↑↓→/WASD move · Space jump · E do it · V meow · C photo · Esc pause\n- 🦘\n- 🌊\n- 👃\n- 🐱\n\nSOUNDS SINCE YOUR LAST TURN:\n- a trill (×2)\n- a cat meows\n- a whisker ping (×2)\n- a soft thud",
+     "tries": "wait 3, hold d+s 0.5, turn right 70, hold a 0.7, hold s+space 0.5, turn right 180, wait 4, press space, turn left 180, hold w+a+space 0.6",
+     "picture": "story-park-step2-wish.jpg",
+     "gate": [],
+     "holding": null,
+     "otherJob": null
+    }
+   ],
+   "pageErrors": [],
+   "error": null
   }
  ]
 }
