@@ -87,3 +87,26 @@ Player actions: 91.
 - Last tries: hold w 2.5, turn right 60, turn left 20, hold w 3.5, turn right 8, hold w 4, hold w 2, hold w+a 1, hold w+space 1, turn left 90
 - The judge could not move the game past this step.
 - Picture: ![barrier 1](../pictures/docks-errand-hop-step2-wish.jpg)
+
+## Run 5, 2026-12-11: stuck
+
+Job watched: `docks-errand-hop`. Player: claude-sonnet-5-5 with only the screen, its words and sound captions. The job was NOT finished.
+
+The player's wish: “Hop course”.
+
+Player actions: 60. 
+
+### Steps
+
+| Step | What it asks | Result | Actions |
+|---|---|---|---|
+| 1 | Find the trouble: walk up to whoever needs help, so the job starts | not finished when the session ended | 60 |
+
+### Barriers
+
+#### Barrier 1: step 1, Find the trouble: walk up to whoever needs help, so the job starts
+- The player believed: walk
+- The player saw: heading east
+- Last tries: turn right 120, hold d 3, hold a 3, hold right 2, press e, hold w 3, turn left 150, hold w 3, turn right 90, hold w 3
+- The judge could not move the game past this step.
+- Picture: ![barrier 1](../pictures/docks-errand-hop-step1-wish.jpg)
