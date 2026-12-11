@@ -1,0 +1,41 @@
+{
+ "id": "moor-errand-hop",
+ "runs": [
+  {
+   "n": 1,
+   "date": "2026-12-11",
+   "result": "stuck",
+   "stuck": [
+    1
+   ],
+   "why": "",
+   "done": false,
+   "actions": 52,
+   "steps": [
+    {
+     "step": 0,
+     "kind": "find",
+     "result": "unaided",
+     "actions": 12
+    }
+   ],
+   "barriers": [
+    {
+     "step": 1,
+     "kind": "errand",
+     "meant": null,
+     "think": "The errand says follow paw prints, then dig.",
+     "see": "Blue paw prints on the left!",
+     "screen": "WORDS ON THE SCREEN:\n- 515\n- The Moor\n- ○ Dig up a treasure\n- Stand still to sniff. Follow the paw prints. Dig!\n- ○ Play with a yarn ball\n- ○ Spot 4 animals — 3/4\n- ←↑↓→/WASD move · Space jump · E do it · V meow · C photo · Esc pause\n- 🦘\n- 🌊\n- 👃\n- 🐱\n\nSOUNDS SINCE YOUR LAST TURN:\n- (none)",
+     "tries": "hold w 3, turn left 45, hold w+space 3, hold a 2.5, hold w+space 0.8, hold w+space 1, hold d 4, hold d 1.8, hold w 2.5, turn left 60",
+     "picture": "moor-errand-hop-step2.jpg",
+     "gate": [],
+     "holding": null,
+     "otherJob": null
+    }
+   ],
+   "pageErrors": [],
+   "error": null
+  }
+ ]
+}
