@@ -49,9 +49,25 @@ const TWOLEG_ART = '<svg viewBox="0 0 24 32" width="0.9em" height="1.2em" aria-h
   + '<circle cx="12" cy="2.9" r="1.7" fill="#f4f0e8"/>'
   + '</svg>';
 
-// A new area's live pages over the placeholders: a page of `pages` takes its emoji and name and a hint read when shown (the area's lazy file fills `hints`), flagged `flag` so it hides with the area.
-const livePages = (pages, hints, flag, at) => (c) => { const p = pages.find((q) => q[0] === c.id); return p ? { id: c.id, emoji: p[1], [flag]: true, name: p[at], get hint() { return hints[c.id] ?? ''; } } : c; };
+/** @typedef {{ id: string, emoji: string, name: string, hint: string, art?: string, later?: boolean, moon?: boolean, reef?: boolean, crystal?: boolean, greenhouse?: boolean, snowville?: boolean, treehouse?: boolean, jungle?: boolean, lighthouse?: boolean }} Card */
+/** @typedef {Record<string, { name: () => string, hint: () => string }>} PageWordMap */
+const W_PAGE_WORDS = /** @type {PageWordMap} */ (PAGE_WORDS);
+const W_RIDE_PAGE_WORDS = /** @type {PageWordMap} */ (RIDE_PAGE_WORDS);
+const W_FAIR_PAGE_WORDS = /** @type {PageWordMap} */ (FAIR_PAGE_WORDS);
+const W_ROOFS_PAGE_WORDS = /** @type {PageWordMap} */ (ROOFS_PAGE_WORDS);
+const W_MARKET_PAGE_WORDS = /** @type {PageWordMap} */ (MARKET_PAGE_WORDS);
+const W_MARKET_ERRAND_PAGE_WORDS = /** @type {PageWordMap} */ (MARKET_ERRAND_PAGE_WORDS);
+const W_LIGHTHOUSE_PAGE_WORDS = /** @type {PageWordMap} */ (LIGHTHOUSE_PAGE_WORDS);
+const W_MOON_PAGE_WORDS = /** @type {PageWordMap} */ (MOON_PAGE_WORDS);
+const W_REEF_PAGE_WORDS = /** @type {PageWordMap} */ (REEF_PAGE_WORDS);
+const W_CRYSTAL_PAGE_WORDS = /** @type {PageWordMap} */ (CRYSTAL_PAGE_WORDS);
+const W_GREENHOUSE_PAGE_WORDS = /** @type {PageWordMap} */ (GREENHOUSE_PAGE_WORDS);
 
+// A new area's live pages over the placeholders: a page of `pages` takes its emoji and name and a hint read when shown (the area's lazy file fills `hints`), flagged `flag` so it hides with the area.
+/** @param {readonly (readonly string[])[]} pages @param {Record<string, string>} hints @param {string} flag @param {number} at */
+const livePages = (pages, hints, flag, at) => (/** @type {Card} */ c) => { const p = pages.find((q) => q[0] === c.id); return p ? { id: c.id, emoji: p[1], [flag]: true, name: p[at], get hint() { return hints[c.id] ?? ''; } } : c; };
+
+/** @type {Card[]} */
 export const CRITTER_INFO = [
   { id: 'bird', emoji: '🐦', name: 'Chirpy Bird', hint: 'Move slowly and stay downwind to get close.' },
   { id: 'squirrel', emoji: '🐿️', name: 'Bushy Squirrel', hint: 'Chase it toward a tree trunk!' },
@@ -82,36 +98,36 @@ export const CRITTER_INFO = [
   // the phrase table (src/farmwords.js) and are read when a page is drawn.
   ...[['jobchicks', '🐣'], ['jobcow', '🥛'], ['jobgoat', '👒'], ['jobmice', '🌽'],
     ['findloftcats', '🐈'], ['findeggs', '🥚'], ['findowl', '🦉'], ['findscarecrow', '🌾'], ['findapples', '🍎'], ['findducklings', '🌊']]
-    .map(([id, emoji]) => ({ id, emoji, get name() { return PAGE_WORDS[id].name(); }, get hint() { return PAGE_WORDS[id].hint(); } })),
+    .map(([id, emoji]) => ({ id, emoji, get name() { return W_PAGE_WORDS[id].name(); }, get hint() { return W_PAGE_WORDS[id].hint(); } })),
   // The Fairground's five rides (src/fairsim.js): a page each, filled the
   // first time she rides it. Words in the phrase table (src/fairwords.js).
   ...[['ridemgr', '🎠'], ['ridewheel', '🎡'], ['ridecups', '☕'], ['rideslide', '🌀'], ['ridecoaster', '🎢']]
-    .map(([id, emoji]) => ({ id, emoji, get name() { return RIDE_PAGE_WORDS[id].name(); }, get hint() { return RIDE_PAGE_WORDS[id].hint(); } })),
+    .map(([id, emoji]) => ({ id, emoji, get name() { return W_RIDE_PAGE_WORDS[id].name(); }, get hint() { return W_RIDE_PAGE_WORDS[id].hint(); } })),
   // The Fairground's three games and six finds (src/fairgames.js): a game's
   // page counts its wins, a find's the walks it was found on.
   ...[['gamecans', '🥫'], ['gameducks', '🦆'], ['gamebell', '🔔'],
     ['fairfortune', '🔮'], ['fairmusicbox', '🎶'], ['faircandyfloss', '🍭'], ['fairjuggler', '🤹'], ['fairballoon', '🎈'], ['fairlookout', '🔭']]
-    .map(([id, emoji]) => ({ id, emoji, get name() { return FAIR_PAGE_WORDS[id].name(); }, get hint() { return FAIR_PAGE_WORDS[id].hint(); } })),
+    .map(([id, emoji]) => ({ id, emoji, get name() { return W_FAIR_PAGE_WORDS[id].name(); }, get hint() { return W_FAIR_PAGE_WORDS[id].hint(); } })),
   // The Rooftops' six finds (src/roofspages.js): the walks each was found on.
   ...[['roofgarden', '🍅'], ['roofloft', '🕊️'], ['roofvane', '🧭'], ['roofskylight', '📖'], ['rooftelescope', '🌕'], ['roofchimney', '💨']]
-    .map(([id, emoji]) => ({ id, emoji, get name() { return ROOFS_PAGE_WORDS[id].name(); }, get hint() { return ROOFS_PAGE_WORDS[id].hint(); } })),
+    .map(([id, emoji]) => ({ id, emoji, get name() { return W_ROOFS_PAGE_WORDS[id].name(); }, get hint() { return W_ROOFS_PAGE_WORDS[id].hint(); } })),
   // The Market Square's six finds (src/marketpages.js): the walks each was found on.
   ...[['marketfountain', '💧'], ['marketpigeons', '🕊️'], ['marketsacks', '🌾'], ['marketmusician', '🎻'], ['marketbasket', '🚲'], ['marketapples', '🍎']]
-    .map(([id, emoji]) => ({ id, emoji, get name() { return MARKET_PAGE_WORDS[id].name(); }, get hint() { return MARKET_PAGE_WORDS[id].hint(); } })),
+    .map(([id, emoji]) => ({ id, emoji, get name() { return W_MARKET_PAGE_WORDS[id].name(); }, get hint() { return W_MARKET_PAGE_WORDS[id].hint(); } })),
   // The Market's six missions (src/marketpages.js): the walks each was finished on.
-  ...MARKET_ERRAND_PAGES.map(([id, emoji]) => ({ id, emoji, get name() { return MARKET_ERRAND_PAGE_WORDS[id].name(); }, get hint() { return MARKET_ERRAND_PAGE_WORDS[id].hint(); } })),
+  ...MARKET_ERRAND_PAGES.map(([id, emoji]) => ({ id, emoji, get name() { return W_MARKET_ERRAND_PAGE_WORDS[id].name(); }, get hint() { return W_MARKET_ERRAND_PAGE_WORDS[id].hint(); } })),
   // Lighthouse Point's six finds and two jobs (src/lighthousepages.js): the walks each was found or finished on.
   // Always drawn, like every other place's (the place is in the game since its milestone 4; `lighthouse` only marks them).
   ...[['lhlamproom', '💡'], ['lhpool', '🦀'], ['lhgull', '🐦'], ['lhecho', '🎶'], ['lhbell', '🔔'], ['lhwindow', '🏮'], ['lhjobkitten', '🐱'], ['lhjoblamp', '🔦']]
-    .map(([id, emoji]) => ({ id, emoji, lighthouse: true, get name() { return LIGHTHOUSE_PAGE_WORDS[id].name(); }, get hint() { return LIGHTHOUSE_PAGE_WORDS[id].hint(); } })),
+    .map(([id, emoji]) => ({ id, emoji, lighthouse: true, get name() { return W_LIGHTHOUSE_PAGE_WORDS[id].name(); }, get hint() { return W_LIGHTHOUSE_PAGE_WORDS[id].hint(); } })),
   // The Moon's twelve pages (src/moonpages.js): drawn only behind ?moon=1 until the gate hand-off.
-  ...[...MOON_PAGES, ...MOON_LIFE_PAGES, ...MOON_WING_PAGES].map(([id, emoji]) => ({ id, emoji, moon: true, get name() { return MOON_PAGE_WORDS[id].name(); }, get hint() { return MOON_PAGE_WORDS[id].hint(); } })),
+  ...[...MOON_PAGES, ...MOON_LIFE_PAGES, ...MOON_WING_PAGES].map(([id, emoji]) => ({ id, emoji, moon: true, get name() { return W_MOON_PAGE_WORDS[id].name(); }, get hint() { return W_MOON_PAGE_WORDS[id].hint(); } })),
   // The Reef's twelve pages (src/reefpages.js): drawn only behind ?reef=1 until the gate hand-off.
-  ...[...REEF_PAGES, ...REEF_LIFE_PAGES, ...REEF_WING_PAGES].map(([id, emoji]) => ({ id, emoji, reef: true, get name() { return REEF_PAGE_WORDS[id].name(); }, get hint() { return REEF_PAGE_WORDS[id].hint(); } })),
+  ...[...REEF_PAGES, ...REEF_LIFE_PAGES, ...REEF_WING_PAGES].map(([id, emoji]) => ({ id, emoji, reef: true, get name() { return W_REEF_PAGE_WORDS[id].name(); }, get hint() { return W_REEF_PAGE_WORDS[id].hint(); } })),
   // The Crystal Cave's twelve pages (src/crystalpages.js): drawn only behind ?crystal=1 until the gate hand-off.
-  ...[...CRYSTAL_PAGES, ...CAVE_LIFE_PAGES, ...CRYSTAL_WING_PAGES, ...CRYSTAL_DEEP_PAGES].map(([id, emoji]) => ({ id, emoji, crystal: true, get name() { return CRYSTAL_PAGE_WORDS[id].name(); }, get hint() { return CRYSTAL_PAGE_WORDS[id].hint(); } })),
+  ...[...CRYSTAL_PAGES, ...CAVE_LIFE_PAGES, ...CRYSTAL_WING_PAGES, ...CRYSTAL_DEEP_PAGES].map(([id, emoji]) => ({ id, emoji, crystal: true, get name() { return W_CRYSTAL_PAGE_WORDS[id].name(); }, get hint() { return W_CRYSTAL_PAGE_WORDS[id].hint(); } })),
   // The Greenhouse's eight pages (src/greenhousepages.js): drawn only behind ?greenhouse=1 until the place is in the game.
-  ...GREENHOUSE_PAGES.map(([id, emoji]) => ({ id, emoji, greenhouse: true, get name() { return GREENHOUSE_PAGE_WORDS[id].name(); }, get hint() { return GREENHOUSE_PAGE_WORDS[id].hint(); } })),
+  ...GREENHOUSE_PAGES.map(([id, emoji]) => ({ id, emoji, greenhouse: true, get name() { return W_GREENHOUSE_PAGE_WORDS[id].name(); }, get hint() { return W_GREENHOUSE_PAGE_WORDS[id].hint(); } })),
   // The four secret tunnels' pages (src/tunnelpairs.js): never drawn as cards (later: true); the journal's one line counts them.
   ...TUNNEL_PAIRS.map((p) => ({ id: p.id, emoji: '🕳️', name: 'Secret tunnel', hint: 'Not found yet.', later: true })),
   // N0 (Snowville, Treehouse, Jungle): 17 placeholder pages each, never drawn (later: true) until their area's milestones give them words.
@@ -135,11 +151,12 @@ export function loadPageHints(done) {
 // chasedOff (Clan Life Part 2): the lifetime intruders-chased-off tally
 // (state.feats.intruder). The line shows only when it is passed (homebase does
 // so in Clan Edition); anything but a finite non-negative number reads 0.
+/** @param {Record<string, number> | null | undefined} journal @param {number} goldenFound @param {number} goldenTotal @param {{ chasedOff?: number }} [opts] */
 export function renderJournalHtml(journal, goldenFound, goldenTotal, { chasedOff } = /** @type {any} */ ({})) {
   const j = journal && typeof journal === 'object' ? journal : {};
   const found = Number.isFinite(goldenFound) ? goldenFound : 0;
   const total = Number.isFinite(goldenTotal) ? goldenTotal : 0;
-  const cards = CRITTER_INFO.filter((c) => !c.later && (!c.moon || (moonOn() && moonWingShown(c.id))) && (!c.greenhouse || greenhouseOn()) && (!c.reef || (reefOn() && wingPageShown(c.id, j))) && (!c.crystal || (crystalOn() && crystalWingShown(c.id))) && (!c.snowville || snowvilleOn()) && (!c.treehouse || treehouseOn()) && (!c.jungle || jungleOn())).map((c) => {
+  const cards = CRITTER_INFO.filter((c) => !c.later && (!c.moon || (moonOn() && moonWingShown(c.id))) && (!c.greenhouse || greenhouseOn()) && (!c.reef || (reefOn() && wingPageShown(c.id, /** @type {null} */ (/** @type {unknown} */ (j))))) && (!c.crystal || (crystalOn() && crystalWingShown(c.id))) && (!c.snowville || snowvilleOn()) && (!c.treehouse || treehouseOn()) && (!c.jungle || jungleOn())).map((c) => {
     const raw = j[c.id];
     const count = Number.isFinite(raw) ? raw : 0;
     if (count > 0) {
