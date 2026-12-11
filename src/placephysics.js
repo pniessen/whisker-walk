@@ -7,7 +7,7 @@
 import { climbBudget } from './climbing.js';
 
 export const PLACE_PHYSICS = Object.freeze({
-  moon: Object.freeze({ medium: 'vacuum', pace: 0.9, hopHeightMul: 4, hopTimeMul: 3.6, climbMul: 2, reachMul: 1.5, skip: 0.1 }),
+  moon: Object.freeze({ medium: 'vacuum', pace: 0.9, hopHeightMul: 2.4, arcLift: 0.6, hopTimeMul: 3.6, climbMul: 2, reachMul: 1.5, skip: 0.1 }),
   // The Reef: water, a slower pace, and the float numbers (floatMax metres, rise and sink in m/s; the player's float height, milestone R1).
   reef: Object.freeze({ medium: 'water', pace: 0.7, floatMax: 2.2, rise: 1.2, sink: 0.6, hopHeightMul: 1, hopTimeMul: 1, climbMul: 1, reachMul: 1 }),
 });
@@ -23,8 +23,10 @@ export const gentleHop = (place, breed) => (place === 'moon' && breed === 'hagri
 export function placeArc(arc, place, breed) {
   const p = physicsFor(place);
   const g = gentleHop(place, breed);
-  if (p && g) return Object.freeze({ height: arc.height * (p.hopHeightMul ?? 1) * g.height, time: arc.time * (p.hopTimeMul ?? 1) });
-  return p ? Object.freeze({ height: arc.height * (p.hopHeightMul ?? 1), time: arc.time * (p.hopTimeMul ?? 1) }) : arc;
+  if (!p) return arc;
+  const out = { height: arc.height * (p.hopHeightMul ?? 1) * (g ? g.height : 1), time: arc.time * (p.hopTimeMul ?? 1) };
+  // `arcLift` lowers the extra rise a drawn perch hop adds for a long or high one (climbarc.js), as hopHeightMul lowers the plain hop.
+  return Object.freeze('arcLift' in p ? { ...out, lift: p.arcLift } : out);
 }
 
 // The climb budget of a place for one save: climb x climbMul, both reaches x reachMul.
