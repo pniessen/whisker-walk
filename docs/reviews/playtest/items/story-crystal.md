@@ -127,3 +127,32 @@ Player actions: 83.
 - The player saw: Pick up the spark stone button.
 - Last tries: hold w 2, press v, turn right 180, turn left 50, hold w 1.8, turn right 25, hold w 1.5, hold w+d 0.7, hold s 0.5, press e
 - Picture: ![barrier 1](../pictures/story-crystal-step3-wish.jpg)
+
+## Run 5, 2026-12-11: stuck
+
+Job watched: `story-crystal`. Player: claude-sonnet-5-5 with only the screen, its words and sound captions. The job was finished (blocked steps were moved on by the judge).
+
+The player's wish: “Lumi’s Glow”.
+
+Player actions: 85. 
+
+### Steps
+
+| Step | What it asks | Result | Actions |
+|---|---|---|---|
+| 1 | Find the trouble: walk up to whoever needs help, so the job starts | done after confusion | 14 |
+| 2 | The story's next step | done unaided | 12 |
+| 3 | The story's next step | **BLOCKED** | 25 |
+| 4 | The story's next step | done after confusion | 16 |
+| 5 | The story's next step | done unaided | skipped over |
+| 6 | The story's next step | done after confusion | 14 |
+| 7 | The story's next step | done unaided | 2 |
+| 8 | The story's next step | done unaided | skipped over |
+
+### Barriers
+
+#### Barrier 1: step 3, The story's next step
+- The player believed: The game also said stroll round. Go sideways right off the pool first.
+- The player saw: Jumping did not get me further.
+- Last tries: turn right 60, press v, hold w+d 2.5, turn left 80, hold w 2, turn left 20, hold w 1.8, hold w+space 1.5, hold w+space 1.5, hold d 2
+- Picture: ![barrier 1](../pictures/story-crystal-step3-wish.jpg)
