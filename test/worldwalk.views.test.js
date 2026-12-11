@@ -272,6 +272,7 @@ describe('the locked-place look trial (?maplocks=)', () => {
     map.dispose();
   });
   describe('the hidden trial keeps the focus and allocates nothing', () => {
+    afterEach(() => { vi.restoreAllMocks(); vi.unstubAllGlobals(); }); // (a failed expect leaves no spy or stub behind)
     /** A fake page: the stops' innerHTML is parsed into buttons, focus() sets activeElement, and the root has the focusin listener. */
     const page = () => {
       const listeners = {}, attrs = new Set();
@@ -287,7 +288,7 @@ describe('the locked-place look trial (?maplocks=)', () => {
       return { doc, stops };
     };
     const open = async (lockMode) => {
-      globalThis.CSS ??= { escape: (s) => s }; // (node has none)
+      if (!globalThis.CSS) vi.stubGlobal('CSS', { escape: (/** @type {string} */ s) => s }); // (node has none)
       const p = page();
       let frame = null;
       const scene = { canvas: { addEventListener() {}, remove() {} }, cam: { panned: false, pan: { x: 0, z: 0 }, setReduced() {} }, camera: { updateMatrixWorld() {} }, setModel() {}, resize() {}, putCat() {}, follow() {}, step: () => false, render() {}, anchor: () => null, project: () => null, showGatesOf() {}, dispose() {} };

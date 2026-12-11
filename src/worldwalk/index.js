@@ -19,6 +19,7 @@ import { CATALOG } from '../progression.js';
 import { buildDressingModel } from '../ui/dressingroom.js';
 import { thumbUrl } from './thumbs.js';
 import { themeCue } from '../music.js';
+import { note } from '../diagnostics.js';
 import './worldwalk.css';
 
 /** @typedef {import('../types/save.js').State} State */
@@ -295,25 +296,30 @@ export function createDoor({ root, getState, getIsTouch, reduced, live, style, l
   /** @type {ReturnType<typeof createWalkMap> | null} */
   let map = null;
   let loading = false;
+  let madeBoard = false; // the style the kept map was made in
   const host = () => root.querySelector('[data-wwm-host]');
   return {
     mount() {
       const h = host();
       if (!h) return;
-      themeCue('quiet'); if (map) { map.update(/** @type {State} */ (getState())); map.attach(h); return; }
+      const want = style?.() === 'board';
+      themeCue('quiet');
+      if (map && madeBoard !== want) { map.dispose(); map = null; } // the Settings choice changed while the map was kept: make it again
+      if (map) { map.update(/** @type {State} */ (getState())); map.attach(h); return; }
       if (loading) return;
       const make = (/** @type {import('./scene.js').Landmarks | null} */ landmarks, /** @type {typeof createWorldScene | undefined} */ createScene) => {
         loading = false; const at = host();
         if (map || !at) return;
+        madeBoard = !!createScene;
         map = createWalkMap({ state: getState(), catalog: CATALOG, getIsTouch, reduced, makeCat: () => heroCat(/** @type {State} */ (getState()), CATALOG), picture: thumbUrl, createScene, landmarks, locks, listFirst: !!listFirst?.() });
         map.attach(at);
       };
       // The places' miniatures are their own lazy chunk, waited for so the first picture has them (a failed fetch: bare plazas).
-      // The board-game style is another, fetched only when it is chosen (a failed fetch: today's look).
+      // The board-game style is another, fetched only when it is chosen (a failed fetch: today's look, and logged).
       loading = true;
       Promise.all([
         import('./places.js').then((m) => m.drawLandmark, (err) => { console.warn('Whisker Walk: the map miniatures could not load', err); return null; }),
-        style?.() === 'board' ? import('./boardstyle.js').then((m) => m.boardScene(sound), () => undefined) : undefined,
+        want ? import('./boardstyle.js').then((m) => m.boardScene(sound), (err) => { note('ui', err); return undefined; }) : undefined,
       ]).then(([landmarks, createScene]) => make(landmarks, createScene));
     },
     /** The page is being drawn over: keep the map for the new frame, or (the sheet was left) let it go. */

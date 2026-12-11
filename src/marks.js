@@ -34,6 +34,7 @@ import { rivalFor } from './rivalclans.js';
 /** @typedef {import('./types/save.js').Mark} Mark */
 /** @typedef {import('./types/save.js').MarkKind} MarkKind */
 /** @typedef {import('./types/save.js').Marks} Marks */
+/** @typedef {import('./types/save.js').MarkArea} MarkArea */
 
 export const MARK_KINDS = Object.freeze(['scratch', 'dig', 'drop', 'border', 'den']);
 export const MARKS_PER_AREA = 8;
@@ -48,6 +49,7 @@ export function emptyMarks() {
   return { neighborhood: [], park: [], seaside: [], docks: [], woods: [], river: [], moor: [], pines: [], gorge: [], farm: [], fair: [], roofs: [], market: [], lighthouse: [], den: [] };
 }
 
+/** @param {unknown} n @returns {n is number} */
 function isCoord(n) {
   return typeof n === 'number' && Number.isFinite(n) && Math.abs(n) <= COORD_LIMIT;
 }
@@ -56,7 +58,8 @@ function isCoord(n) {
 // and the output is built from literals, so nothing from the payload is ever a
 // key or a prototype.
 /** @returns {Mark | null} */
-function cleanMark(m) {
+function cleanMark(/** @type {unknown} */ raw) {
+  const m = /** @type {Record<string, unknown> | null} */ (raw);
   if (!m || typeof m !== 'object' || Array.isArray(m)) return null;
   const { kind, id, x, z, at, contested, item } = m;
   if (typeof kind !== 'string' || !MARK_KINDS.includes(kind)) return null;
@@ -69,7 +72,7 @@ function cleanMark(m) {
     if (item != null) return null;
   } else {
     if (!isPropId(id)) return null;
-    cleanId = id;
+    cleanId = /** @type {string} */ (id);
     if (kind === 'drop' || kind === 'den') {
       if (typeof item !== 'string' || !CARRY_KINDS.includes(item)) return null;
       cleanItem = item;
@@ -121,9 +124,10 @@ function settle(list) {
 export function sanitizeMarks(v) {
   const out = emptyMarks();
   if (!v || typeof v !== 'object' || Array.isArray(v)) return out;
-  for (const area of MARK_AREAS) {
-    if (!Object.hasOwn(v, area)) continue;
-    const list = v[area];
+  const src = /** @type {Record<string, unknown>} */ (v);
+  for (const area of /** @type {readonly MarkArea[]} */ (MARK_AREAS)) {
+    if (!Object.hasOwn(src, area)) continue;
+    const list = src[area];
     if (!Array.isArray(list)) continue;
     const clean = [];
     for (const m of list) {
@@ -135,10 +139,12 @@ export function sanitizeMarks(v) {
   return out;
 }
 
+/** @param {Mark[]} a @param {Mark[]} b */
 function sameList(a, b) {
   return a.length === b.length && a.every((m, i) => JSON.stringify(m) === JSON.stringify(b[i]));
 }
 
+/** @param {unknown} area @returns {area is MarkArea} */
 function isArea(area) {
   return typeof area === 'string' && MARK_AREAS.includes(area);
 }
@@ -188,13 +194,14 @@ const CONTESTABLE_KINDS = Object.freeze(['scratch', 'dig', 'drop']);
 // borderMarkId(areaId, ring) → the prop id a border mark of mine is saved
 // under: the area and the rival decal's ring index (bordermarks.js `ring`), so
 // it finds its decal again on either quality tier.
-export const borderMarkId = (areaId, ring) => `${areaId}-border-${ring}`;
+export const borderMarkId = (/** @type {string} */ areaId, /** @type {number} */ ring) => `${areaId}-border-${ring}`;
 
 // contestable(areaId, mark) → bool. Total: junk, an unknown area or one with
 // no rival is false.
+/** @param {string} areaId @param {Partial<Mark> | null | undefined} mark */
 export function contestable(areaId, mark) {
   if (!mark || typeof mark !== 'object' || mark.contested === true) return false;
-  if (!CONTESTABLE_KINDS.includes(mark.kind) || !isCoord(mark.x) || !isCoord(mark.z)) return false;
+  if (!/** @type {readonly (string | undefined)[]} */ (CONTESTABLE_KINDS).includes(mark.kind) || !isCoord(mark.x) || !isCoord(mark.z)) return false;
   const rival = rivalFor(areaId);
   if (!rival) return false;
   return Math.abs(Math.hypot(mark.x - rival.cx, mark.z - rival.cz) - rival.r) <= CONTEST_REACH;
@@ -202,14 +209,16 @@ export function contestable(areaId, mark) {
 
 // shouldContest(areaId, mark, patrolPos) → bool: contestable, and the patrol
 // cat is within CONTEST_REACH of it.
+/** @param {string} areaId @param {Partial<Mark> | null | undefined} mark @param {{ x: number, z: number } | null | undefined} patrolPos */
 export function shouldContest(areaId, mark, patrolPos) {
   if (!patrolPos || !isCoord(patrolPos.x) || !isCoord(patrolPos.z)) return false;
   if (!contestable(areaId, mark)) return false;
-  return Math.hypot(mark.x - patrolPos.x, mark.z - patrolPos.z) <= CONTEST_REACH;
+  const m = /** @type {Mark} */ (mark);
+  return Math.hypot(m.x - patrolPos.x, m.z - patrolPos.z) <= CONTEST_REACH;
 }
 
 // markOpacity(rankFromNewest) → 0..1. Six to eight per area, oldest fading.
-export function markOpacity(rankFromNewest) {
+export function markOpacity(/** @type {number} */ rankFromNewest) {
   const r = Number.isInteger(rankFromNewest) ? rankFromNewest : 0;
   return r <= 5 ? 1 : (FADE[r] ?? FADE[FADE.length - 1]);
 }

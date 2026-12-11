@@ -1,17 +1,21 @@
-# Cat motion, round 8: kneading, a paw-bat at a dangling thing, a belly-flat sploot (design, 2026-12-10)
+# Cat motion, round 8: a paw-bat at a dangling thing, a belly-flat sploot (design, 2026-12-10; reconciled the same day)
 
-Lane L3 (cat motion), the evergreen goal "more lifelike cats". **Design only**, no build PR is queued by this one. Same
-rules and shape as round 1 (`2026-12-09-cat-motion-round-design.md`, merged): three idle motions of her own cat, look only,
-each approvable from a picture strip. Nothing under `src/` or `test/` changes here.
+Lane L3 (cat motion), the evergreen goal "more lifelike cats". **Design only**, no build PR is queued by this one. Nothing
+under `src/` or `test/` changes here.
 
-**One change from the brief: motion 1 (the rump wiggle) is replaced by kneading.** The brief said no wiggle code exists;
-it does. `src/cat/stalkcreep.js` (merged, "Lifelike cat motion: stalking") already makes a stalking cat that has stopped
-just before a pounce shake her hindquarters: `CREEP.wiggle` (`:17`: after 0.25 s still, last 1.8 s, 24 rad/s, hind legs
-+-0.12 rad, rump 0.03 rad) applied at `:59-67` (not in reduced motion). (The brief's grep of `src/cat` missed it.) A second wiggle would be the same picture, and the brief says to replace a motion
-that is already covered. **Kneading** ("making biscuits") is new (no `knead` in `src/cat`), is not in rounds 1-7, and sits
-well with round 4's "turn before lying down" (cats circle, knead, then settle) and round 4's loaf paw-tuck (the paws go
-under after the kneading). If the owner would rather have a bigger, slower sway, that is a **constants retune** of
-`CREEP.wiggle` (freq about 8, swing about 0.2, last about 1.2), one line, not a motion; see "Not decided here".
+**Reconciled** (review `docs/reviews/2026-12-10-cat-motion-set.md`, findings F3, F4, F5, F11; job `cat-motion-r8-reconcile`).
+This round was first written as kneading, a paw-bat and a sploot. Three things changed, all in this text only:
+
+1. **Kneading is dropped as a design item.** It is already built as `cat-knead-paws` (open PR #734), with its own timing and
+   rules; two kneads would both write the loaf's forelegs (F4). Its known fault, that lid writes from the body-look hook are
+   overwritten the same frame by `lids()`, is the review's **F2** and is fixed there, not here. The rump wiggle stays what it
+   was: the stalk's `CREEP.wiggle` (`src/cat/stalkcreep.js:17`), a constants retune if wanted, see "Not decided here".
+2. **The paw-bat is re-aimed at `requestPet`**, the sit the game really produces (section 1).
+3. **The sploot gets its own salt (300) and fires from the one shared rest-event slot** ("What all three share" and section 2).
+
+So the round is now **two motions**, the paw-bat and the sploot (the section "What all three share" keeps its old title; read
+it as "both"). Same rules and shape as round 1 (`2026-12-09-cat-motion-round-design.md`, merged): idle motions of
+her own cat, look only, each approvable from a picture strip.
 
 ## The pictures (mock-ups)
 
@@ -22,9 +26,9 @@ under `tools/verify/` are gitignored, the copies below are in git). Tabby, bare,
 
 | Motion | Picture | What to look for |
 |---|---|---|
-| Kneading | `docs/superpowers/specs/img/cat-motion-round-8/strip-knead.png` | Rows side and 3/4. She lies in today's loaf; frames 2-6: the forepaws take turns, one reaching forward and pressing down while the other rests, head a little low, body and hind end untouched. Judge: is it readable as kneading, or too small in a still (a still is the weakest way to see a repeating press)? |
-| Paw-bat | `docs/superpowers/specs/img/cat-motion-round-8/strip-bat.png` | Rows side and 3/4. A toy hangs on a cord in front of her; she sits; frames 2 and 4: the right forepaw lifts and reaches out to the ball (two bats), frames 1, 3, 5, 6: paw down again. Judge: does the reach look like a bat and not a wave? (The mock-up's head turn and ear lean are small; the ball does not swing in the stills.) |
-| Sploot | `docs/superpowers/specs/img/cat-motion-round-8/strip-sploot.png` | Rows side and 3/4. Frame 1 standing; frames 3-5: flat on the belly, both hind legs stretched back, forelegs forward, head low, tail loose; frame 6 standing again. Judge: is it a sploot, and is it different enough from the loaf (round 1's roll and round 7's back wriggle are on the side and the back)? |
+| Kneading (dropped, #734 builds it) | `docs/superpowers/specs/img/cat-motion-round-8/strip-knead.png` | **No longer matches the text; left as it is, not redrawn.** Judge the knead from #734's own strip. |
+| Paw-bat | `docs/superpowers/specs/img/cat-motion-round-8/strip-bat.png` | **Drawn on a generic sit, not the `requestPet` pose** (left as it is, not redrawn; the build's real strip shows the real sit, where `askpet`'s foreleg may already be up). Rows side and 3/4. A toy hangs on a cord in front of her; she sits; frames 2 and 4: the right forepaw lifts and reaches out to the ball (two bats), frames 1, 3, 5, 6: paw down again. Judge: does the reach look like a bat and not a wave? (The mock-up's head turn and ear lean are small; the ball does not swing in the stills.) |
+| Sploot | `docs/superpowers/specs/img/cat-motion-round-8/strip-sploot.png` | Still matches the text. Rows side and 3/4. Frame 1 standing; frames 3-5: flat on the belly, both hind legs stretched back, forelegs forward, head low, tail loose; frame 6 standing again. Judge: is it a sploot, and is it different enough from the loaf (round 1's roll and round 7's back wriggle are on the side and the back)? |
 
 ## What all three share
 
@@ -34,12 +38,18 @@ Exactly round 1's list, restated short; the build briefs carry the full text.
   over the pose through the hook list in `src/cat/catlife.js` `bodyLook` (`:18`: `headLife`, `tailLife`, `askPet`,
   `whiskerLife`, `sitMove` today), or the `setStretchEase` hook for the nap (`napEase`). No walk-session state, no state name in
   `animateCat`, no save key, no setting. The only memory is a per-cat record on `userData`, made once, never saved.
-- **Seeded and replayable.** `slotEvent(seed, channel, every, p, dur, t)` (`idlelife.js:82`) with a new salt each. **Salts:
-  190 (knead), 191 (bat), 192 (sploot).** Checked against `CH` in `idlelife.js` (11 breath, 23 blink, 37/41 ears, 53 glance, 67
-  curl, 71 root, 83 twitch, 97 shift, 101 rate, 109 sneeze, 150 scratch) and the earlier rounds' written salts (157 round 2;
-  160-162 round 1's builds; 170 round 4). **Rounds 3 and 5-7 name no number in their docs** (round 7 has no doc in git yet), so
-  each build re-greps `CH` and `git grep -nE "slotEvent\(.*, 19[0-2]"` before taking its salt; 190-192 were chosen as a block
-  well above everything written down.
+- **Seeded and replayable.** `slotEvent(seed, channel, every, p, dur, t)` (`idlelife.js:82`) with a new salt each. **The old
+  190-192 are withdrawn** (F3): 190 is round 7's shared rest-event slot (back wriggle and sunny roll, round-7 design lines
+  56-57) and 191 is the wriggle's drift channel, so round 8 takes neither. **Paw-bat: 310 (its slot), 311 (its drift
+  channel). Sploot: 300 (its own seeded variation), 301 (drift).** Both come from a new free block starting at 300:
+  `grep -rn "slotEvent(" src/cat` (2026-12-10) finds only `CH.*` salts (11-150), 211/212 and 227/228, and no motion doc names
+  a number from 300 up. The build re-greps before taking them.
+- **The sploot shares the one rest-event slot** (F11). It opens no window of its own: it is a third outcome of round 7's
+  single "rest" event (salt 190, `every: 200`, `p: 0.6`, 30 s armed window), whose seeded value picks roll, wriggle or
+  sploot (suggested 3 : 2 : 3 of 8; the weights are retuned in whichever build lands second). The three can never fire
+  together, and a cat rests on open ground about once per 3 minutes. Salt 300 is the sploot's *own* hash inside that event
+  (how far the hind legs go out, how long it holds), so its look does not move when the weights change. If round 7's slot is
+  not built when the sploot is, the sploot builds the slot as round 7 writes it; it never gets a private timer.
 - **Rare**: at most once per 2-3 minutes per cat, an armed window that fires on the first moment its condition holds.
 - **Never**: her place, heading or speed, the group's position/rotation/scale, `userData.drawnShift`'s inputs, collision, the
   save, the world. Her own cat only (`userData.walkOf`). Not Hagrid (no folds). Not while `busy` (`headlife.js`, the
@@ -54,54 +64,18 @@ Exactly round 1's list, restated short; the build briefs carry the full text.
   byte-identical (none of the three touches the walk). New rows go in existing test files.
 - **Cost**: lazy cat-life chunk only; start-up growth under 0.5 kB; `npm run headroom` is the judge.
 
-Checked against rounds 1-7 (names as the brief lists them): kneading is not the head-bunt, flank rub, nose-touch, loaf
-paw-tuck, tail wrapped round the paws or sleepy nod (it is the forepaws pressing in turn). The paw-bat is not the fight's
+Checked against rounds 1-7 (names as the brief lists them): the paw-bat is not the fight's
 rear-up swat, the meerkat peek (hold the paws up, no target), the listening paw (round 5, a lifted paw held still while she
 listens) or the bird chatter (jaw, no paw). The sploot is not the loaf (hind legs tucked), the sunny roll (on the side), the
 back wriggle (on the back) or the turn before lying down. Each differs in the body part that moves.
 
-## 1. Kneading
+## Kneading (dropped)
 
-**What the child sees.** A cat lying in the loaf that has been settled for a while starts to *knead*: one forepaw reaches
-forward and presses down, then the other, slowly (about one press a second), the head a little low and the tail drifting,
-for about five seconds, then she is a loaf again. Never a nap's wake-up: she stays settled.
+Built as `cat-knead-paws` (open PR #734); nothing here is to be built. Do not write a second knead over the loaf's
+forelegs (F4). The folded-forepaw and per-breed concerns the first version raised belong to #734's review, and its lid fault is
+F2 in `docs/reviews/2026-12-10-cat-motion-set.md`. Round 4's loaf paw-tuck waits for #734 to merge.
 
-**Where.** Today's loaf is `poseNap` (`src/cat/posestates.js:577`, the loaf branch near `:195`: body dropped by `NAP.drop`, head
-laid forward). The forelegs there are folded geometry (`legs[i].userData.folds`), which is exactly why the mock-up
-could only draw a small press: the paws are mostly hidden under the chest. The settle that runs after the pose is
-`napEase` (`src/cat/napease.js:100`, one of the animator's shared ease hooks, installed in `catlife.js`); the new layer runs
-after it in the same hook, as `purrFlutter` does over the settled chest.
-
-**What changes in the code.** New `src/cat/knead.js`: for the active press, the pressing foreleg gets `rotation.x += 0.75 w`
-and `position.y += 0.03 w` (the mock-up's values; `w` is a half-sine, the other leg rests), the head `rotation.x += 0.10`,
-`position.y -= 0.01`, the tail root a slow `rotation.z` sway of 0.12 rad. The folded forelegs must be checked per breed, as
-round 3's ear swivel checks them: the paw may need to *unfold* a little to show, which is the spike.
-
-| Time into the knead (s) | What happens |
-|---|---|
-| 0 - 0.5 | eases in: head dips a little, tail starts to drift |
-| 0.4 - 4.3 | about 4 presses of 1.1 s: left, right, left, right; each is reach (0.35 s), press (0.25 s), draw back (0.5 s) |
-| 4.3 - 5.0 | eases out; paws settle under the chest as they were |
-
-**Frequency.** A slot of 150 s, p 0.6, a 30 s armed window; fires when the nap state has held for 6 s (she has settled). Once
-per 2-3 minutes at most, and a short nap often never. The nap already rests the chest and the eyes: nothing changes there.
-
-**Never changes.** Shared list; the hind end, the body's pose (the loaf stays the loaf; `body.position`/`scale` untouched), the
-eyes (the idle blink keeps running, the half-closed look is the nap's own).
-
-**Reduced motion.** Kept at 0.5 of the reach and half the speed (gentle, rhythmic, not a startle). **Hagrid.** None.
-
-**Tests it adds** (beyond the shared list): alternate legs never press together; at rest after the event every foreleg
-transform equals the loaf's to 1e-6; the paw's lowest point never goes below the ground the loaf's does (no clipping), every
-breed with folds; the press count in a full event is 4 (+-1).
-
-**What the mock-up does not show.** The pressing is the weakest of the three in a still: a repeating motion needs a film, so
-before the build is queued the owner may want a short clip (the build's own strip is real frames of a real press). The
-mock-up also does not unfold the folded paw, so the real reach may look larger; a dressed cat's cape is not drawn.
-
-**Start-up cost.** About 0.7 kB minified in the cat-life chunk.
-
-## 2. A paw-bat at a dangling thing
+## 1. A paw-bat at a dangling thing (re-aimed at `requestPet`)
 
 **What the child sees.** She sits beside something that hangs and could swing (a toy on a cord, a bell cord, a hanging
 fern), her head and ears follow it, and she lifts one forepaw and **bats it once, sometimes twice**, then puts the paw down
@@ -110,16 +84,27 @@ and settles. Cats do it to anything that dangles; it makes the world feel touche
 **Where.** There is no paw-bat today. The only swat is the fight's rear-up one (`REAR_UP.swat`, `posestates.js:76`, used at
 `:469`), which is a boxing swing on two legs and must not be reused: this one is a sitting reach with one paw. The head and
 ears: the glance's `turnHeadInPlace` (`src/cat/turn.js:144`, as round 1's tilt) and `aimEars` (`src/cat/earaim.js`). The sit is
-`perch` (`SITS` in `idlelife.js`). The mock-up writes only `legs[0].rotation.x += 0.3 -> 1.25` on top of the sit (+x is
+**`requestPet`** (F5). The first version said `perch`, but `perch` is only a cat on a perch object or a cow (`s.perched`); the idle
+sit, and a cat sitting by a toy, is `requestPet` (`pickPose`, `avatar.js:223-246`; `SITS` in `idlelife.js:58` holds both). The mock-up writes only `legs[0].rotation.x += 0.3 -> 1.25` on top of the sit (+x is
 forward: the pounce uses +0.8 forward), the head 0.30 rad toward it and the ears forward by 0.14.
+
+**Choice: re-aim at `requestPet`, do not cut. Why:** it is the sit the player actually sees, and cutting would leave the
+round with only the sploot for no gain in risk (the one cost, the list below, is the same either way). What re-aiming
+costs: a `requestPet` sit lasts only **6 s (3 s for a napper)**, then she naps, so the bat (2.5 s, 3.6 s with the second bat)
+must start within the first 2 s of the sit or not at all, and **nappers get no bat**. And `askpet.js:35` already lifts the
+same foreleg in that sit (the ask-for-a-pat paw, `CH.paw`): the bat takes the leg when a dangler is in range and `askpet`'s
+paw yields for that sit (one writer per leg, a test). If the build finds the 2 s window makes the bat too rare to be seen,
+**cut it** rather than lengthen the sit (the sit's length is the walk's, not ours).
 
 **The one real question: where do the hanging things come from?** Nothing in the world exposes a list of dangling things.
 What exists is a shader's sway (the treehouse lanterns and chimes, `src/world/treehousereact.js`, `sky.fx.sway`) and fixed props.
 The cheap, honest answer: **a small hand-placed data list**, `danglers: [{ x, z, hangY, kind }]`, per place, read by the layer
 from the walk session the way the found-outfit spots are (a render-only list, never saved), starting with **three
 places** (the Den's hanging toy, the Farm barn's bell cord, the Greenhouse's hanging fern); a place without the list
-gets no paw-bat. This is plumbing outside `src/cat/` and the bat's only cost beyond the layer; **build step 0 is to settle
-the list's home** (a one-hour look at how found-outfit spots reach the session). A first build may even cut it to the Den only.
+gets no paw-bat. This is plumbing outside `src/cat/` and the bat's only cost beyond the layer; **a toy-dangler list outside `src/cat/` would need**: a home (a per-place data module in the place's lazy stage, read by the walk
+session next to the found-outfit spots), a shape (`{ x, z, hangY, kind }`, render-only, never saved, no save key), an owner (the
+place's own file, so a beauty pass that moves a prop moves the point), and a row in that place's `*.contract.test.js` that the
+point sits on a real prop. **Build step 0 is to settle the list's home** (a one-hour look at how found-outfit spots reach the session). A first build may even cut it to the Den only.
 
 | Time into the bat (s) | What happens |
 |---|---|
@@ -129,8 +114,8 @@ the list's home** (a one-hour look at how found-outfit spots reach the session).
 | 1.1 - 1.6 | (6 in 10) a second, smaller bat |
 | 1.6 - 2.5 | paw down, head back, ears back |
 
-**Frequency.** A slot of 150 s, p 0.7, a 20 s window; fires the first time she is *still within 1.2 m of a dangler, with it in
-front (|yaw| < 0.8)*. At most once per 2-3 minutes; most places never.
+**Frequency.** Salt 310: a slot of 150 s, p 0.7, a 20 s window; fires when she **starts a `requestPet` sit (not a napper's)** *within 1.2 m of a dangler, with it in
+front (|yaw| < 0.8)*, and only in the sit's first 2 s. At most once per 2-3 minutes; most places never.
 
 **The swing.** If the place's own thing already swings (a shader sway), the bat hands it a kick through the place's existing
 sway variable; if not, the thing stays still and the bat is a look-and-reach only. Either is fine; the first build takes the
@@ -151,7 +136,7 @@ hanging things' shapes.
 
 **Start-up cost.** About 0.6 kB in the cat-life chunk, plus the per-place list (data, in the place's lazy stage, not start-up).
 
-## 3. The sploot
+## 2. The sploot
 
 **What the child sees.** On a warm, clear day (or any day she has been still on open ground for a good while) she lowers her
 whole body flat onto her belly, **both hind legs stretched back and out behind her**, forelegs forward, chin down on the ground,
@@ -178,9 +163,9 @@ long idle on open ground, with the flag a possible later bonus (more likely when
 | 1.0 - 4.2 | held; a slow breath, the idle blink, the tail loose with the idle's own curl |
 | 4.2 - 5.0 | rises: hind legs draw in first, then the front |
 
-**Frequency.** A slot of 180 s, p 0.5, a 30 s window; fires after she has been still 10 s, `follow` state, no person or other
+**Frequency.** No slot of its own: one outcome of the shared rest event (salt 190, above), which fires after she has been still 10 s, `follow` state, no person or other
 cat within 3 m, no glance in progress, and not on a perch, boat, ride, ledge or any traversal (the same `busy` list plus
-no-traversal). At most once per 3 minutes; short walks often never.
+no-traversal). At most once per 3 minutes across roll, wriggle and sploot together; short walks often never.
 
 **Never changes.** Shared list; her footprint on the ground (the body drops, the feet keep their x and z) and the cached body
 box the soft bumps read (`drawnShift` again): a test.
@@ -199,24 +184,20 @@ mostly back), a belly that actually touches the ground, accessories, and the bre
 ## The riskiest: the paw-bat
 
 It is the only one that needs **data from outside the cat**: the list of dangling things. It also depends on the place's hanging
-things, which are mostly shader sway today. The sploot's risk is a look one (feet, ground contact on every breed and kit); the
-kneading's is the folded forepaws (the press may be too small to read). If the owner cuts one, cut the bat first.
+things, which are mostly shader sway today. The sploot's risk is a look one (feet, ground contact on every breed and kit). If the owner cuts one, cut the bat first.
 
 ## Recommended build order and weights
 
 | # | Build | Weight | Why this place |
 |---|---|---|---|
-| 1 | Kneading | **full** (reach 0.75 rad, 4 presses; reduced motion 0.5) | Smallest, nap-only, no plumbing; the spike is the folded paw. About 0.7 kB. |
-| 2 | Sploot | **full** (drop 0.13, hind legs -1.35 rad back and +-0.55 out; reduced motion slower) | No plumbing; a bigger body motion, so after the knead proves the nap-side layer; needs the soles-up foot and the ground-contact test on every breed and kit. |
-| 3 | Paw-bat | **full** (reach 1.25 rad, one or two bats; reduced motion 0.6 and one bat) | Last: it needs step 0, the hanging-thing list in three places (Den, Farm, Greenhouse). May be cut or shrunk to the Den only. |
+| 1 | Sploot | **full** (drop 0.13, hind legs -1.35 rad back and +-0.55 out; reduced motion slower) | No plumbing; a bigger body motion, and it needs round 7's shared rest-event slot (or builds it); needs the soles-up foot and the ground-contact test on every breed and kit. |
+| 2 | Paw-bat | **full** (reach 1.25 rad, one or two bats; reduced motion 0.6 and one bat) | Last: it needs step 0, the hanging-thing list in three places (Den, Farm, Greenhouse) and the 2 s `requestPet` window. May be cut or shrunk to the Den only. |
 
-Each build is one pull request, a few hundred lines with tests, a before/after strip of the real motion (and a short clip for
-the knead) as the owner's picture, and `features/editions.json` needs no line (no new feature, place, setting or switch).
+Each build is one pull request, a few hundred lines with tests, a before/after strip of the real motion
+as the owner's picture, and `features/editions.json` needs no line (no new feature, place, setting or switch).
 
 ## Not decided here
 
-- Whether to also retune the stalk's rump wiggle to a slower, larger sway (the brief's original motion 1): a constants change in
+- Whether to also retune the stalk's rump wiggle to a slower, larger sway (the brief's original motion 1; its replacement, kneading, is now #734): a constants change in
   `CREEP.wiggle`, owner's call from a before/after strip.
-- Whether the kneading should also happen on a sitting cat (`perch`) or on soft things only (a rug, the Den bed): left to the nap
-  alone; soft places need a surface flag the game does not have.
 - Whether a co-walk partner sees these (her own cat's only, `userData.walkOf`); not checked further.
