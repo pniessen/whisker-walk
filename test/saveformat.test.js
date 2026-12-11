@@ -2,7 +2,8 @@
 // and the time of the last choice change (changedAt) that "the side saved later wins" compares.
 import { describe, it, expect, vi } from 'vitest';
 import { readFileSync } from 'node:fs';
-import { createCloudSync } from '../src/game/cloudsync.js';
+import { readSource } from './helpers/readsrc.js';
+import { createCloudSync }from '../src/game/cloudsync.js';
 import { mergeSaves, useSaveTools } from '../src/catmerge.js';
 import { SAVE_FORMAT, SAVE_VERSION_LIMIT, saveIsNewer, cleanChangedAt, carryUnknown, createChangeStamp, CARRY_KEYS_MAX, CARRY_VALUE_MAX, CARRY_TOTAL_MAX, CHANGED_AT_MIN } from '../src/saveformat.js';
 import { createProgression, sanitizeSave, freshStateKeys, SAVE_VERSION, CATALOG, SAVE_KEY } from '../src/progression.js';
@@ -40,6 +41,24 @@ describe('the format number', () => {
     const gone = recorded.filter((k) => !now.includes(k));
     expect(added, `new save key(s) ${added}: raise SAVE_FORMAT in src/saveformat.js and add the next entry to test/fixtures/save-keys.json`).toEqual([]);
     expect(gone, `save key(s) ${gone} are gone from a fresh save: older builds still write them, so keep them or record why`).toEqual([]);
+  });
+  // docs/save-format.md "Log of bumps": one "- N (date): ..." or "- N: ..." line per format after 1.
+  const logSection = readSource('docs/save-format.md').split(/^## Log of bumps$/m)[1]?.split(/^## /m)[0] ?? '';
+  const log = [...logSection.matchAll(/^- (\d+)(?: \([^)]*\))?: (.*)$/gm)].map((m) => ({ format: Number(m[1]), text: m[2] }));
+  it('the doc\'s log ends at SAVE_FORMAT and names only recorded formats', () => {
+    expect(log.at(-1)?.format, 'the last log entry in docs/save-format.md must be SAVE_FORMAT').toBe(SAVE_FORMAT);
+    for (const { format } of log) expect(formats, `log entry ${format} has no list in test/fixtures/save-keys.json`).toContain(format);
+  });
+  it('a format adds only the keys its log line names (in backticks), and none if the line says "no new key"', () => {
+    for (let i = 1; i < formats.length; i++) {
+      const format = formats[i];
+      const lines = log.filter((e) => e.format === format);
+      expect(lines.length, `docs/save-format.md needs one log line for format ${format}`).toBe(1);
+      const { text } = lines[0];
+      const added = fixture.formats[format].filter((k) => !fixture.formats[formats[i - 1]].includes(k));
+      expect(added.filter((k) => !text.includes(`\`${k}\``)), `format ${format} adds key(s) its log line does not name`).toEqual([]);
+      if (/\bno new (top-level )?key\b/i.test(text)) expect(added, `format ${format}'s log line says "no new key"`).toEqual([]);
+    }
   });
   it('a save carries it, and an older save is lifted to this build\'s', () => {
     expect(sanitizeSave({ version: 4 }).format).toBe(SAVE_FORMAT);
