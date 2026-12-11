@@ -7,7 +7,9 @@ sends, field by field, when, the limits, and the queries to read it. `docs/repor
 - **One switch.** Settings, "Send play and speed reports" (`crashUpload` in `src/settings.js`). It covers everything on this
   page: crash reports, speed, walk summaries, counts and R&D steps. **On by default in every build** (three players in
   development). Off: nothing is sent, not even the session row, and `src/telemetry.js` and `src/perfupload.js` do not load
-  (`src/crashlog.js` always loads, to keep the crash log on the device). It is in the home
+  (`src/crashlog.js` always loads, to keep the crash log on the device). Play and walk events from while it is off are
+  dropped, and the stored last-session record (with any unfinished walk) is removed, so turning it on again does not send
+  them. It is in the home
   screen's Settings on every product (web, iPhone/iPad app, Board, family build) and also in the Board's own system menu
   (`src/board/menu.js`, "Send play and speed reports: On/Off").
 - **Never collected:** names (cat or person), saves, save or cat codes, room codes, friend codes, device or player ids,
@@ -36,7 +38,7 @@ or a batch of up to 20 rows (one JSON array). Only `crash_reports` and `perf_rep
 no keys, or the switch off: no request. A failed request is dropped: **no retry, ever**.
 
 The report code is lazy: `src/telemetry.js`, `src/logsend.js`, `src/crashlog.js`, `src/perfupload.js` are their own
-chunks. Start-up carries only the tap in `src/diagnostics.js` (a 60-entry line of events waiting for the chunk) and the
+chunks. Start-up carries only the tap in `src/diagnostics.js` (a 60-entry line of events waiting for the chunk, emptied when the switch is turned off) and the
 loader in `src/boot/devicelogs.js`.
 
 ## The rows, field by field
@@ -87,7 +89,7 @@ Sent when the report chunk loads (just after start-up, or with the first event a
 
 | `detail` key | What |
 | --- | --- |
-| `prev` | how the **previous** session on this device ended: `clean` (the page or app was put away), `crash` (a `frame`, `error` or `gl` failure happened), `cut` (it stopped while open: killed, crashed hard, out of memory), `none` (no record on this device). The record is only written once the report code has run, so after a spell with the switch off it describes an older session |
+| `prev` | how the **previous** session on this device ended: `clean` (the page or app was put away), `crash` (a `frame`, `error` or `gl` failure happened), `cut` (it stopped while open: killed, crashed hard, out of memory), `none` (no record on this device: first start, or the switch was off, which removes it) |
 | `startup_ms` | milliseconds to the first contentful paint |
 | `ready_ms` | milliseconds until the game's start-up code had run (the home screen can be used) |
 | `cores`, `dpr`, `touch` | processor count, device pixel ratio, touch screen (true/false) |
@@ -99,7 +101,8 @@ Column `tier` holds the device class (`phone`, `tablet`, `laptop`, `tv`, `deskto
 ### `walk`: one per walk
 
 Sent when the walk ends (with that walk's `use`, `warn` and `step` rows in the same request). A walk the page was closed in
-is kept on the device when the page is hidden and sent at the next start with `end: cut`.
+is kept on the device when the page is hidden and sent at the next start with `end: cut`, unless the switch is turned
+off first (then it is removed).
 
 | `detail` key | What |
 | --- | --- |

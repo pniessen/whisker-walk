@@ -10,6 +10,8 @@ import { readSource } from './helpers/readsrc.js';
 import { headBoxIn } from '../src/cat/headbox.js';
 import { TAIL, SKULL } from '../src/cat/torso.js';
 import { whiskerPose, WHISKER } from '../src/cat/whiskerlife.js';
+import { installIdleLife } from '../src/cat/idlelife.js';
+import { WATCH, watchStep, watchStop, watchTip } from '../src/cat/watchtip.js';
 
 // The tail's mood and the head's life (src/cat/taillife.js, headlife.js): look only, installed by the game at
 // start-up (catlife.js). Here the layer alone is switched on, without the idle life.
@@ -475,9 +477,149 @@ describe('the startled double-take (cat motion round 9, look only)', () => {
     expect(signs(ys)).toEqual([-1, 1, -1]);
   }, 60_000);
 
+  it('is not "watching": no tail tip on a surprise, nor on the look that follows it', () => {
+    const b = bird();
+    const { cat } = watcher({ critters: { list: [b] } }, false);
+    cat.userData.idleSeed = seedWhere(true);
+    let t = run(cat, 'follow', 0, 1, 3, false), seen = 0, pricked = 0;
+    b.fleeing = true;
+    for (let i = 0; i < 1.8 / DT; i++, t += DT) {
+      animateCat(cat, 'follow', t, 0, false);
+      if (cat.userData.headLife.prick) { pricked++; if (cat.userData.watching) seen++; }
+    }
+    expect(pricked).toBeGreaterThan(30);
+    expect(seen).toBe(0);
+  }, 60_000);
+
   it('allocates nothing per frame in the scan', () => {
     const src = readSource('src/cat/doubletake.js');
     const body = src.slice(src.indexOf('export function surprise'), src.indexOf('/** Is the n-th'));
     expect(body).not.toMatch(/new |=> |\[\.\.\.|\{ \.\.\./);
   });
+});
+
+// The watching tail tip (src/cat/watchtip.js). The idle life is on here too: its twitch moves the same two links.
+describe('the watching tail tip (cat motion, look only)', () => {
+  beforeAll(installIdleLife);
+  afterAll(() => setIdleLife(null, (cat, t) => t));
+  const SEED = 12345;
+
+  // two cats alike, one with a critter walking to and fro in front of her
+  function pair(type) {
+    const critter = { type, group: new THREE.Group() };
+    const a = watcher({ critters: { list: [critter] } }, false).cat, b = watcher({}, false).cat;
+    for (const cat of [a, b]) Object.assign(cat.userData, { idleSeed: SEED, idleRate: 1, idleStart: 0 });
+    const move = (t) => critter.group.position.set(1.2 + 0.3 * Math.sin(t * 3), 0, -1.2);
+    return { a, b, move };
+  }
+  /** @param {(i: number, a: THREE.Object3D, b: THREE.Object3D) => void} each */
+  function both(state, speed, seconds, each, rm = false, type = 'squirrel') {
+    const { a, b, move } = pair(type);
+    for (let i = 0; i < seconds / DT; i++) {
+      const t = 1 + i * DT;
+      move(t);
+      animateCat(a, state, t, speed, rm);
+      animateCat(b, state, t, speed, rm);
+      each(i, a, b);
+    }
+  }
+  const links = (cat) => cat.userData.parts.tailPivots.map((p) => p.rotation);
+  const weight = (cat) => cat.userData.tailLife?.watch ?? 0;
+
+  it.each(['follow', 'requestPet', 'perch'])('%s: swings the tip, never past the stated angle, with the idle twitch mute under it', (state) => {
+    const plain = make(); // the pose alone, in step: neither layer on
+    let playing = 0, most = 0, quiet = 0, rest = 0, low = 0;
+    both(state, 0, 180, (i, a, b) => {
+      const w = weight(a), la = links(a), lb = links(b);
+      // before her first look the two cats are the same
+      if (i * DT < GLANCE.still) for (let k = 0; k < 5; k++) quiet = Math.max(quiet, Math.abs(la[k].y - lb[k].y));
+      if (w < 1) return;
+      playing++;
+      setBodyLook(null); setIdleLife(null, (cat, t) => t);
+      animateCat(plain, state, 1 + i * DT, 0, false);
+      setBodyLook(bodyLook); installIdleLife();
+      // how far the tip link is turned from the pose's own (standing: about its own axis; sitting: about the upright)
+      const tipLink = a.userData.parts.tailPivots[4], posed = plain.userData.parts.tailPivots[4];
+      most = Math.max(most, state === 'follow' ? Math.abs(tipLink.rotation.y - posed.rotation.y) : tipLink.quaternion.angleTo(posed.quaternion));
+      if (state === 'follow') for (let k = 0; k < 3; k++) rest = Math.max(rest, Math.abs(la[k].y - lb[k].y), Math.abs(la[k].x - lb[k].x));
+      if (i % 20 === 0) low = Math.max(low, lowest(b) - lowest(a));
+    });
+    expect(playing, 'it plays').toBeGreaterThan(60);
+    expect(quiet).toBe(0);
+    expect(most).toBeGreaterThan(0.3);
+    expect(most, 'twitch and swing together').toBeLessThanOrEqual(WATCH.amp + 1e-9);
+    expect(rest, 'the rest of the tail').toBeLessThan(1e-6);
+    expect(low, 'not into the ground').toBeLessThan(0.004);
+  }, 120_000);
+
+  it('adds only to the last two links, reaches its size, in about 7 glances of 10, and eases to nothing', () => {
+    const v = new Float64Array(5);
+    const r = { p: 0, watch: 0, slot: NaN, at: 0, play: false, side: 1, freq: 0 };
+    let most = 0, near = 0, others = 0, played = 0;
+    for (let slot = 0; slot < 400; slot++) {
+      watchStop(r);
+      for (let i = 0; i < 150; i++) {
+        const t = slot * 6 + i * DT;
+        watchStep(r, { kind: 'critter', held: 0, slot }, SEED, t, DT);
+        v.fill(0);
+        watchTip(r, v, 4, SEED, t);
+        most = Math.max(most, Math.abs(v[4]));
+        near = Math.max(near, Math.abs(v[3]));
+        others = Math.max(others, Math.abs(v[0]), Math.abs(v[1]), Math.abs(v[2]));
+      }
+      if (r.play) played++;
+    }
+    expect(most).toBeGreaterThan(0.4);
+    expect(most).toBeLessThanOrEqual(WATCH.amp);
+    expect(near).toBeLessThanOrEqual(WATCH.amp * WATCH.share);
+    expect(others).toBe(0);
+    expect(played / 400).toBeGreaterThan(0.55);
+    expect(played / 400).toBeLessThan(0.85);
+    watchStep(r, null, SEED, 0, WATCH.out);
+    v.fill(0);
+    watchTip(r, v, 4, SEED, 1);
+    expect(Array.from(v)).toEqual([0, 0, 0, 0, 0]);
+  });
+
+  it('not for a walking, sleeping or stalking cat, nor for a friend', () => {
+    for (const [state, speed] of [['follow', 1.4], ['nap', 0], ['stalk', 0]]) {
+      let most = 0;
+      both(state, speed, 40, (i, a) => { most = Math.max(most, weight(a)); });
+      expect(most, state).toBe(0);
+    }
+    const { cat } = watcher();
+    let most = 0;
+    run(cat, 'follow', 0, 1, 40, false, () => { most = Math.max(most, weight(cat), cat.userData.watching ? 1 : 0); });
+    expect(most, 'a friend').toBe(0);
+  }, 120_000);
+
+  it('says what she watches and for how long, in one record made once', () => {
+    for (const [type, kind] of [['squirrel', 'bird'], ['mouse', 'critter']]) {
+      const seen = new Set(), kinds = new Set(), tails = new Set();
+      let held = 0;
+      both('requestPet', 0, 40, (i, a) => {
+        if (a.userData.tailLife) tails.add(a.userData.tailLife);
+        const w = a.userData.watching;
+        if (!w) return;
+        seen.add(w); kinds.add(w.kind);
+        held = Math.max(held, w.held);
+      }, false, type);
+      expect([seen.size, tails.size], type).toEqual([1, 1]);
+      expect([...kinds]).toEqual([kind]);
+      expect(held).toBeGreaterThan(0.5);
+      expect(held).toBeLessThan(GLANCE.dur[1]);
+    }
+  }, 60_000);
+
+  it('shows no twitch with reduced motion', () => {
+    let most = 0, apart = 0, watched = 0;
+    both('requestPet', 0, 60, (i, a, b) => {
+      most = Math.max(most, weight(a));
+      if (a.userData.watching) watched++;
+      for (let k = 0; k < 5; k++) apart = Math.max(apart, Math.abs(links(a)[k].y - links(b)[k].y));
+    }, true);
+    expect(watched, 'she still looks').toBeGreaterThan(0);
+    expect(most).toBe(0);
+    expect(apart).toBe(0);
+  }, 60_000);
 });

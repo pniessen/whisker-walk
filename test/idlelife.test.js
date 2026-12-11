@@ -54,6 +54,7 @@ describe('the channel salts (src/cat/salts.js)', () => {
       breath: 11, blink: 23, earL: 37, earR: 41, glance: 53, curl: 67, root: 71, twitch: 83, shift: 97, rate: 101, sneeze: 109, scratch: 150,
       askTilt: 131, askPaw: 137, tailSwish: 211, tailFlick: 212, headGlance: 227, headRollDrift: 228,
       doubleTake: 260, doubleTakeDrift: 261,
+      watchTip: 320, watchTipDrift: 321, // added with the watching tail tip
     });
     expect(Object.isFrozen(SALTS)).toBe(true);
   });
