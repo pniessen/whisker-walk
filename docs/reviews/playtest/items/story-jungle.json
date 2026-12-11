@@ -212,6 +212,98 @@
    ],
    "pageErrors": [],
    "error": null
+  },
+  {
+   "n": 3,
+   "date": "2026-12-11",
+   "result": "stuck",
+   "stuck": [
+    1,
+    3
+   ],
+   "why": "",
+   "done": true,
+   "actions": 90,
+   "steps": [
+    {
+     "step": 0,
+     "kind": "find",
+     "result": "unaided",
+     "actions": 7
+    },
+    {
+     "step": 1,
+     "kind": "story",
+     "result": "blocked",
+     "actions": 25
+    },
+    {
+     "step": 2,
+     "kind": "story",
+     "result": "confused",
+     "actions": 20
+    },
+    {
+     "step": 3,
+     "kind": "story",
+     "result": "blocked",
+     "actions": 25
+    },
+    {
+     "step": 4,
+     "kind": "story",
+     "result": "unaided",
+     "actions": 6
+    },
+    {
+     "step": 5,
+     "kind": "story",
+     "result": "unaided",
+     "actions": 1
+    },
+    {
+     "step": 6,
+     "kind": "story",
+     "result": "unaided",
+     "actions": 2
+    },
+    {
+     "step": 7,
+     "kind": "story",
+     "result": "unaided",
+     "actions": 0
+    }
+   ],
+   "barriers": [
+    {
+     "step": 1,
+     "kind": "story",
+     "meant": null,
+     "think": "Maybe click on those words with the camera picture.",
+     "see": "Camera is still up. The words say click to snap.",
+     "screen": "WORDS ON THE SCREEN:\n- 586\n- ○ Take 2 photos — 0/2\n- Press C. Point at an animal. Click.\n- ○ Pick up 2 treasures — 1/2\n- ○ Visit 2 special places — 0/2\n- ←↑↓→/WASD move · Space jump · E do it · V meow · C photo · Esc pause\n- ·\n- 📷 click to snap · C to lower\n- 🦘\n- 🌊\n- 👃\n- 🐱\n\nSOUNDS SINCE YOUR LAST TURN:\n- (none)",
+     "tries": "hold w 3, press e, turn left 90, hold w 4, press e, hold w 4, press c, turn left 15, click click to snap, click 📷 click to snap · C to lower",
+     "picture": "story-jungle-step2.jpg",
+     "gate": [],
+     "holding": null,
+     "otherJob": null
+    },
+    {
+     "step": 3,
+     "kind": "story",
+     "meant": null,
+     "think": "Hop up to it.",
+     "see": "Now I see it clearly: the pod on the long low branch right ahead of my cat.",
+     "screen": "WORDS ON THE SCREEN:\n- 555\n- The Jungle Lodge\n- ○ Dig up a treasure\n- Stand still to sniff. Follow the paw prints. Dig!\n- ○ Visit 2 special places — 0/2\n- ○ Pick up 2 treasures — 0/2\n- ←↑↓→/WASD move · Space jump · E do it · V meow · C photo · Esc pause\n- 🦘\n- 🌊\n- 👃\n- 🐱\n\nSOUNDS SINCE YOUR LAST TURN:\n- a whisker ping (×3)\n- a whoosh\n- a soft thud",
+     "tries": "hold d+space 0.7, hold a+s 0.6, hold w 0.4, turn left 100, turn left 22, hold w 1, turn left 75, hold w+a+space 0.8, turn right 110, hold w+space 0.8",
+     "picture": "story-jungle-step4.jpg",
+     "gate": [],
+     "holding": null,
+     "otherJob": null
+    }
+   ],
+   "pageErrors": [],
+   "error": null
   }
  ]
 }

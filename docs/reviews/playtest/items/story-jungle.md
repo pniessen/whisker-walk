@@ -77,3 +77,36 @@ Player actions: 98.
 - The player saw: "Press Space to jump up."
 - Last tries: hold a+space 0.5, hold s+d 0.7, press space, hold a 0.25, press space, hold s 0.35, press space, press e, hold d+space 0.5, press space
 - Picture: ![barrier 3](../pictures/story-jungle-step4.jpg)
+
+## Run 3, 2026-12-11: stuck
+
+Job watched: `story-jungle`. Player: claude-sonnet-5-5 with only the screen, its words and sound captions. The job was finished (blocked steps were moved on by the judge).
+
+Player actions: 90. 
+
+### Steps
+
+| Step | What it asks | Result | Actions |
+|---|---|---|---|
+| 1 | Find the trouble: walk up to whoever needs help, so the job starts | done unaided | 7 |
+| 2 | The story's next step | **BLOCKED** | 25 |
+| 3 | The story's next step | done after confusion | 20 |
+| 4 | The story's next step | **BLOCKED** | 25 |
+| 5 | The story's next step | done unaided | 6 |
+| 6 | The story's next step | done unaided | 1 |
+| 7 | The story's next step | done unaided | 2 |
+| 8 | The story's next step | done unaided | skipped over |
+
+### Barriers
+
+#### Barrier 1: step 2, The story's next step
+- The player believed: Maybe click on those words with the camera picture.
+- The player saw: Camera is still up. The words say click to snap.
+- Last tries: hold w 3, press e, turn left 90, hold w 4, press e, hold w 4, press c, turn left 15, click click to snap, click 📷 click to snap · C to lower
+- Picture: ![barrier 1](../pictures/story-jungle-step2.jpg)
+
+#### Barrier 2: step 4, The story's next step
+- The player believed: Hop up to it.
+- The player saw: Now I see it clearly: the pod on the long low branch right ahead of my cat.
+- Last tries: hold d+space 0.7, hold a+s 0.6, hold w 0.4, turn left 100, turn left 22, hold w 1, turn left 75, hold w+a+space 0.8, turn right 110, hold w+space 0.8
+- Picture: ![barrier 2](../pictures/story-jungle-step4.jpg)
