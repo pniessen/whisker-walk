@@ -78,3 +78,29 @@ Player actions: 51.
 - The player saw: The ledge goes along beside me, its end is just ahead. Pin is close, up and a bit right.
 - Last tries: turn right 90, hold w 2.5, turn right 95, hold w 3, hold shift+w 4, turn left 25, hold shift+w 4, turn right 50, hold shift+w 3, hold shift+w 4
 - Picture: ![barrier 1](../pictures/gorge-echo-step4.jpg)
+
+## Run 4, 2026-12-11: stuck
+
+Job watched: `gorge-echo`. Player: claude-sonnet-5-5 with only the screen, its words and sound captions. The job was finished (blocked steps were moved on by the judge).
+
+The player's wish: “the echo in the caves”.
+
+Player actions: 51. 
+
+### Steps
+
+| Step | What it asks | Result | Actions |
+|---|---|---|---|
+| 1 | Find the trouble: walk up to whoever needs help, so the job starts | done unaided | 1 |
+| 2 | Go to the one who is calling or showing something. Meant: “Follow the ginger cat along the path.” | done unaided | 8 |
+| 3 | search. Meant: “Go into the cave and look for the little cat.” | done after confusion | 13 |
+| 4 | lead. Meant: “Walk slowly up the climb. The little cat follows.” | **BLOCKED** | 25 |
+
+### Barriers
+
+#### Barrier 1: step 4, lead
+- The game means the child to think: “Walk slowly up the climb. The little cat follows.”
+- The player believed: Maybe the climb zigzags back at the end. Keep going up this ledge.
+- The player saw: Climbing the ledge, little cat behind. Marker is now behind me, to the south. I see a higher ledge to the right.
+- Last tries: hold shift+w 4, hold shift+w 3, turn left 90, turn left 80, hold shift+w+d 1.5, hold shift+w 4, hold shift+w 4, hold shift+w 4, hold shift+w 4, hold shift+w 4
+- Picture: ![barrier 1](../pictures/gorge-echo-step4-wish.jpg)

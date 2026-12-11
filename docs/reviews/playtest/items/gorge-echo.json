@@ -176,6 +176,61 @@
    ],
    "pageErrors": [],
    "error": null
+  },
+  {
+   "n": 4,
+   "date": "2026-12-11",
+   "wish": "the echo in the caves",
+   "result": "stuck",
+   "stuck": [
+    3
+   ],
+   "why": "",
+   "done": true,
+   "actions": 51,
+   "steps": [
+    {
+     "step": 0,
+     "kind": "find",
+     "result": "unaided",
+     "actions": 1
+    },
+    {
+     "step": 1,
+     "kind": "listen",
+     "result": "unaided",
+     "actions": 8
+    },
+    {
+     "step": 2,
+     "kind": "search",
+     "result": "confused",
+     "actions": 13
+    },
+    {
+     "step": 3,
+     "kind": "lead",
+     "result": "blocked",
+     "actions": 25
+    }
+   ],
+   "barriers": [
+    {
+     "step": 3,
+     "kind": "lead",
+     "meant": "Walk slowly up the climb. The little cat follows.",
+     "think": "Maybe the climb zigzags back at the end. Keep going up this ledge.",
+     "see": "Climbing the ledge, little cat behind. Marker is now behind me, to the south. I see a higher ledge to the right.",
+     "screen": "WORDS ON THE SCREEN:\n- 513\n- The Gorge\n- A young scout is lost in the caves, and her mew echoes.\n- Walk slowly up the climb. The little cat follows.\n- 👂\n- 🔍\n- ○\n- ←↑↓→/WASD move · Space jump · E do it · V meow · C photo · Esc pause\n- 🦘\n- 🌊\n- 👃\n- 🐱\n\nSOUNDS SINCE YOUR LAST TURN:\n- a cat calling (ahead or behind)\n- a cat calling (faint, ahead or behind)",
+     "tries": "hold shift+w 4, hold shift+w 3, turn left 90, turn left 80, hold shift+w+d 1.5, hold shift+w 4, hold shift+w 4, hold shift+w 4, hold shift+w 4, hold shift+w 4",
+     "picture": "gorge-echo-step4-wish.jpg",
+     "gate": [],
+     "holding": null,
+     "otherJob": null
+    }
+   ],
+   "pageErrors": [],
+   "error": null
   }
  ]
 }
