@@ -150,3 +150,44 @@ Player actions: 80.
 - The player saw: Facing toward the pin.
 - Last tries: turn left 40, hold w 2.5, turn left 70, hold w+a 1.5, hold w 1.5, turn right 150, hold w 3, hold w 3.5, turn right 45, hold w 3
 - Picture: ![barrier 3](../pictures/roofs-pigeon-step5-wish.jpg)
+
+## Run 5, 2026-12-11: stuck
+
+Job watched: `roofs-pigeon`. Player: claude-sonnet-5-5 with only the screen, its words and sound captions. The job was finished (blocked steps were moved on by the judge).
+
+The player's wish: “the lost pigeon”.
+
+Player actions: 80. 
+
+### Steps
+
+| Step | What it asks | Result | Actions |
+|---|---|---|---|
+| 1 | Find the trouble: walk up to whoever needs help, so the job starts | done unaided | 3 |
+| 2 | Go to the one who is calling or showing something. Meant: “Follow the pigeon up. {Act} to climb.” | **BLOCKED** | 25 |
+| 3 | Follow it to where it goes. Meant: “Follow the pigeon to the clock tower.” | **BLOCKED** | 25 |
+| 4 | Get up to it. Meant: “The chick is up in the belfry. {Act} to climb up.” | done unaided | 1 |
+| 5 | lead. Meant: “Walk to the pigeon loft. The chick follows.” | **BLOCKED** | 25 |
+
+### Barriers
+
+#### Barrier 1: step 2, Go to the one who is calling or showing something
+- The game means the child to think: “Follow the pigeon up. {Act} to climb.”
+- The player believed: Look left at the side of the roof.
+- The player saw: Walking round the side of the roof.
+- Last tries: hold s+d+space 0.3, hold s+a 1.2, hold a 1.2, hold s+space 1, turn left 90, hold a+s 1, turn right 90, hold w+space 1.2, hold w 1.2, turn left 90
+- Picture: ![barrier 1](../pictures/roofs-pigeon-step2-wish.jpg)
+
+#### Barrier 2: step 3, Follow it to where it goes
+- The game means the child to think: “Follow the pigeon to the clock tower.”
+- The player believed: Run at the wall from a clear spot, past the end of the pots.
+- The player saw: Cat is behind the tomato pots against the low wall.
+- Last tries: hold d+space 1, hold a 0.8, hold w 1.2, hold w+space 1.2, hold d 0.9, hold w+d+space 1.2, hold a 0.4, turn right 60, hold w+d+space 1.5, hold s 0.7
+- Picture: ![barrier 2](../pictures/roofs-pigeon-step3-wish.jpg)
+
+#### Barrier 3: step 5, lead
+- The game means the child to think: “Walk to the pigeon loft. The chick follows.”
+- The player believed: Maybe the loft spot is round the side, or up top. Try the left side where the pigeon is.
+- The player saw: The shed wall stops the cat; pigeon and rings are up on top.
+- Last tries: hold w 3, turn left 18, hold w 4, hold d 1.3, hold w 2, hold w 2.5, turn right 80, hold w 1.5, hold w 1, hold w+a 1.5
+- Picture: ![barrier 3](../pictures/roofs-pigeon-step5-wish.jpg)
