@@ -115,7 +115,8 @@ describe('denplan layout', () => {
   });
 
   it('every furniture piece has an icon, and an unknown piece gets a plain one', () => {
-    for (const id of Object.keys(DEN_ITEMS)) expect(typeof ITEM_ICON[id], id).toBe('string');
+    // (the style packs' rows have no art yet: they show the plain icon until their pieces are drawn, slices 4 to 7)
+    for (const id of Object.keys(DEN_ITEMS).filter((k) => !DEN_ITEMS[k].pack)) expect(typeof ITEM_ICON[id], id).toBe('string');
     expect(iconFor('nope')).toBe('📦');
     expect(iconFor('rug')).toBe(ITEM_ICON.rug);
   });
@@ -409,7 +410,7 @@ describe('the home screen line and the walk summary line', () => {
 
 const { build } = await import('../src/world/den.js');
 
-const ITEM_IDS = Object.keys(DEN_ITEMS).filter((id) => !DEN_ITEMS[id].room && !DEN_ITEMS[id].forRoom); // (an Upstairs room is never placed; its pieces stand only upstairs: test/upstairs.test.js)
+const ITEM_IDS = Object.keys(DEN_ITEMS).filter((id) => !DEN_ITEMS[id].room && !DEN_ITEMS[id].forRoom && !DEN_ITEMS[id].pack); // (the style packs' pieces have no art yet, slices 4 to 7: test/denpacks.test.js) // (an Upstairs room is never placed; its pieces stand only upstairs: test/upstairs.test.js)
 const key = (o) => JSON.stringify(o);
 const sorted = (arr) => arr.map(key).sort();
 const room = (placed = {}) => {

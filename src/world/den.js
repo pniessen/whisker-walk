@@ -47,8 +47,10 @@ import * as b from './builder.js';
 import { litMaterial } from '../render/materials.js';
 import { DEN_SPOTS } from '../den.js';
 import { SURE_CLAWS_ID } from '../climbing.js';
-import { cosyShell } from './dencosy.js';
-import { CART_DEN_BUILDERS } from './dencart.js';
+import { cosyShell, repaperCosy } from './dencosy.js';
+import { styleOf } from './denstyles.js';
+import { denPacksOn } from '../denpackflag.js';
+import { CART_DEN_BUILDERS } from './dencart.js'; import { PACK_DEN_BUILDERS } from './denpackart.js';
 import { IVY_FIXTURE, buildFlap, createFlapLife } from './denflap.js';
 import { withDenDust } from './dendust.js';
 import { buildUpDoor, withUpDoor } from './denupdoor.js'; // the painted door opens upstairs (?upstairs=1 only)
@@ -579,7 +581,7 @@ function buildDresser(/** @type {import('../types/save.js').DenSpot} */ spot) {
 }
 
 const BUILDERS = {
-  ...CART_DEN_BUILDERS,
+  ...CART_DEN_BUILDERS, ...PACK_DEN_BUILDERS,
   rug: buildRug,
   cattree: buildCatTree,
   fishtank: buildFishTank,
@@ -600,7 +602,8 @@ export function build(/** @type {THREE.Scene} */ scene, { placed = {}, wind } = 
   // Flat, deliberately: floorSeams (below) already draws the floorboards as
   // real geometry, so a plank surface tile underneath would be two rhythms
   // — drawn seams and a tiled grain — disagreeing with each other.
-  const floor = b.ground(18, 0x9a7048);
+  const style = styleOf(denPacksOn() ? placed : {}); // a bought paper and floor, only with ?denpacks=1; otherwise the shipped look
+  const floor = b.ground(18, style.floor);
   scene.add(floor);
   // 30 seams across 18 units — 0.6m boards, about a cat and a half long, which
   // is what makes them read as floorboards rather than as decking.
@@ -641,7 +644,8 @@ export function build(/** @type {THREE.Scene} */ scene, { placed = {}, wind } = 
   wallDecor(scene);
   // polish-cosy: wallpaper, dado, beams, the lamp, the door with its cat flap
   // and the rag rug — looks only, four draws; see world/dencosy.js.
-  scene.add(cosyShell({ wallX: WALL, wallZ: WALL, wallH: WALL_H, winHalf: WIN_HALF, sillY: SILL_Y, winTop: WIN_TOP }));
+  const cosy = cosyShell({ wallX: WALL, wallZ: WALL, wallH: WALL_H, winHalf: WIN_HALF, sillY: SILL_Y, winTop: WIN_TOP }, style.paper, style.floor);
+  scene.add(cosy);
   flatDetail(scene);
 
   const colliders = /** @type {{ x: number, z: number, r: number }[]} */ ([]);
@@ -734,8 +738,11 @@ export function build(/** @type {THREE.Scene} */ scene, { placed = {}, wind } = 
     },
   };
 
+  // restyle(placed): the den shop's live "Use it / Put away" for a style's paper and floor (src/game/denlive.js).
+  const restyle = (/** @type {Record<string, string>} */ now) => { const st = styleOf(now); floor.material.color.setHex(st.floor); return repaperCosy(cosy, st.paper, st.floor); };
   return {
     furniture,
+    restyle,
     life: (/** @type {Parameters<typeof createFlapLife>[1]} */ ctx) => withDenDust(withUpDoor(createFlapLife(flap, ctx), upDoor, ctx), ctx),
     name: 'Your Den',
     colliders,

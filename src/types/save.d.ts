@@ -173,6 +173,10 @@ export interface DenItem {
   room?: boolean;
   /** an Upstairs room's piece: placed only on that room's spots */
   forRoom?: string;
+  /** a den style pack's piece (src/denpacks.js) */
+  pack?: 'cabin' | 'sea' | 'star' | 'tea';
+  /** a style's paper or floor: stands only on the pseudo-spot style-wall / style-floor */
+  surface?: 'wall' | 'floor';
 }
 export interface DenSpot {
   id: string;

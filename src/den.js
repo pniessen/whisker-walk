@@ -8,6 +8,8 @@
 import { CART_DEN_ITEMS } from './cart.js';
 import { ROOM_ITEMS, PLAYROOM_ITEMS, ROOM_OF_SPOT } from './denrooms.js';
 import { upstairsOn } from './upstairsflag.js';
+import { DENPACK_ITEMS, STYLE_SPOT, STYLE_SPOT_IDS } from './denpacks.js';
+import { denPacksOn } from './denpackflag.js';
 /** @typedef {import('./types/save.js').DenItem} DenItem */
 /** @typedef {import('./types/save.js').DenSpot} DenSpot */
 
@@ -44,6 +46,8 @@ export const DEN_ITEMS = {
   // --- the Upstairs (src/denrooms.js): room 1 itself (owned, never placed) and its six pieces (only on its own spots). ---
   ...ROOM_ITEMS,
   ...PLAYROOM_ITEMS,
+  // --- the den style packs (src/denpacks.js): four themed sets, each with a paper and a floor; sold only with ?denpacks=1. ---
+  ...DENPACK_ITEMS,
 };
 
 // May this piece stand on this spot, for a save that owns `owned`? A room is never placed. A room's piece stands only on
@@ -53,6 +57,8 @@ export const DEN_ITEMS = {
 export function canPlaceDen(spotId, itemId, owned) {
   const item = Object.hasOwn(DEN_ITEMS, itemId) ? DEN_ITEMS[itemId] : null;
   if (!item || item.room || !owned.includes(itemId)) return false;
+  // a style's paper and floor stand only on their own pseudo-spot, and nothing else stands there
+  if (item.surface || STYLE_SPOT_IDS.includes(spotId)) return !!item.surface && STYLE_SPOT[item.surface] === spotId;
   const room = Object.hasOwn(ROOM_OF_SPOT, spotId) ? ROOM_OF_SPOT[spotId] : null;
   if (!room) return !item.forRoom;
   return owned.includes(room) && (item.forRoom === room || typeof item.cart === 'number');
@@ -64,6 +70,7 @@ export function canPlaceDen(spotId, itemId, owned) {
 export function denForSale(id, owned) {
   const item = Object.hasOwn(DEN_ITEMS, id) ? DEN_ITEMS[id] : null;
   if (!item) return false;
+  if (item.pack) return denPacksOn();
   if (!item.room && !item.forRoom) return true;
   return upstairsOn() && (!item.forRoom || owned.includes(item.forRoom));
 }

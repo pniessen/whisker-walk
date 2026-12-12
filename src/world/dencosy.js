@@ -39,6 +39,7 @@ import * as THREE from 'three';
 import { litMaterial } from '../render/materials.js';
 import { mulberry32, seedFromCode } from '../rng.js';
 import { addDenDetail } from './dendetail.js';
+import { SHIPPED_PAPER, SHIPPED_FLOOR } from './denstyles.js';
 
 /** @typedef {{ u0: number, u1: number, y0: number, y1: number }} PaperSkip */
 /** @typedef {{ id: string, u0: number, u1: number, n: number[], at: (u: number, y: number, off: number) => number[], paperSkips: PaperSkip[], dadoSkips: { u0: number, u1: number }[] }} Wall */
@@ -51,11 +52,6 @@ export const BEAM_Z = Object.freeze([-6, -2.4]);
 export const LAMP = Object.freeze({ x: 0, z: -6, shadeBottom: 2.78 });
 
 // Palette.
-const SAGE = 0xa9b28a;
-const CREAM = 0xe6d6bc;
-const STRIPE = 0xd9c6a6;
-const LEAF = 0x9aa77a;
-const BUD = 0xc98a7a;
 const TRIM = 0xf0e4d0;
 const OAK = 0x8a6038;
 const OAK_END = 0x6a4628;
@@ -75,8 +71,6 @@ const RUG_RINGS = [0xb85a4e, 0xe0c48a, 0x5a7a8a, 0x8a6a9a, 0xd8a070, 0x6a8a5a];
 const WAINSCOT_Y0 = 0.08;
 const DADO_Y = 0.95;
 const PAPER_Y1 = 2.25;
-const STRIPE_W = 0.12;
-const STRIPE_PITCH = 0.36;
 const SPRIG_ROWS = [1.27, 1.6, 1.93];
 const SPRIG_W = 0.06;
 const SPRIG_H = 0.085;
@@ -259,11 +253,13 @@ function inSkip(/** @type {Wall} */ wall, /** @type {number} */ u, /** @type {nu
   return wall.paperSkips.some((/** @type {PaperSkip} */ k) => u > k.u0 - margin && u < k.u1 + margin && y > k.y0 - margin && y < k.y1 + margin);
 }
 
-function wallpaper(/** @type {ShellOpts} */ opts, /** @type {() => number} */ rnd) {
+// `pal` is a den style's palette (src/world/denstyles.js); the default is the shipped sage and cream.
+function wallpaper(/** @type {ShellOpts} */ opts, /** @type {() => number} */ rnd, pal = SHIPPED_PAPER) {
+  const { stripeW: STRIPE_W, pitch: STRIPE_PITCH } = pal;
   const s = sink();
   for (const wall of walls(opts)) {
     // Sage wainscot, plain, skirting to dado.
-    band(s, wall, WAINSCOT_Y0, DADO_Y, [[wall.u0, wall.u1, SAGE]]);
+    band(s, wall, WAINSCOT_Y0, DADO_Y, [[wall.u0, wall.u1, pal.wain]]);
     // Cream paper with soft stripes, centred on the wall's middle so the two
     // ends of every wall match.
     const runs = [];
@@ -273,11 +269,11 @@ function wallpaper(/** @type {ShellOpts} */ opts, /** @type {() => number} */ rn
     for (let k = kMin; k <= kMax; k++) {
       const a = Math.max(wall.u0, k * STRIPE_PITCH - STRIPE_W / 2);
       const b = Math.min(wall.u1, k * STRIPE_PITCH + STRIPE_W / 2);
-      if (a > u) runs.push([u, a, CREAM]);
-      if (b > a) runs.push([a, b, STRIPE]);
+      if (a > u) runs.push([u, a, pal.paper]);
+      if (b > a) runs.push([a, b, pal.stripe]);
       u = Math.max(u, b);
     }
-    if (u < wall.u1) runs.push([u, wall.u1, CREAM]);
+    if (u < wall.u1) runs.push([u, wall.u1, pal.paper]);
     band(s, wall, DADO_Y, PAPER_Y1, runs);
     // Sprigs, centred between stripes, on three staggered rows.
     for (let r = 0; r < SPRIG_ROWS.length; r++) {
@@ -285,7 +281,7 @@ function wallpaper(/** @type {ShellOpts} */ opts, /** @type {() => number} */ rn
       for (let k = kMin; k < kMax; k++) {
         if ((k + r) % 2 !== 0) continue;
         const cu = (k + 0.5) * STRIPE_PITCH;
-        const hex = rnd() < 0.5 ? LEAF : BUD;
+        const hex = rnd() < 0.5 ? pal.leaf : pal.bud;
         if (cu - SPRIG_W < wall.u0 || cu + SPRIG_W > wall.u1) continue;
         if (inSkip(wall, cu, y, 0.08)) continue;
         s.quad(wall.at(cu, y - SPRIG_H / 2, SPRIG_OFF), wall.at(cu + SPRIG_W / 2, y, SPRIG_OFF),
@@ -399,7 +395,7 @@ function woodwork(/** @type {ShellOpts} */ opts, /** @type {() => number} */ rnd
 
 // Six concentric braided rings, 28 segments; every other segment a shade
 // darker so each ring reads as a braid rather than a band.
-function ragRug(/** @type {() => number} */ rnd) {
+function ragRug(/** @type {() => number} */ rnd, /** @type {number} */ floor) {
   const s = sink();
   const SEG = 28;
   const y = 0.012;
@@ -424,7 +420,7 @@ function ragRug(/** @type {() => number} */ rnd) {
       }
     }
   }
-  addDenDetail(s); // den-beauty: floor, nests, prints and wall dressing, same mesh
+  addDenDetail(s, floor); // den-beauty: floor, nests, prints and wall dressing, same mesh
   return s.build();
 }
 
@@ -447,17 +443,38 @@ function meshOf(/** @type {import('three').BufferGeometry} */ geometry, /** @typ
   return mesh;
 }
 
-export function cosyShell(/** @type {{ wallX?: number, wallZ?: number, wallH?: number, winHalf?: number, sillY?: number, winTop?: number }} */ { wallX = 9, wallZ = 9, wallH = 3.2, winHalf = 2.2, sillY = 1.0, winTop = 2.6 } = {}) {
+export function cosyShell(/** @type {{ wallX?: number, wallZ?: number, wallH?: number, winHalf?: number, sillY?: number, winTop?: number }} */ { wallX = 9, wallZ = 9, wallH = 3.2, winHalf = 2.2, sillY = 1.0, winTop = 2.6 } = {}, /** @type {import('./denstyles.js').Paper} */ pal = SHIPPED_PAPER, floor = SHIPPED_FLOOR) {
   const opts = { wallX, wallZ, wallH, winHalf, sillY, winTop };
   const rnd = mulberry32(seedFromCode('DENCOSY'));
   const lit = () => litMaterial(0xffffff, { vertexColors: true });
   const group = new THREE.Group();
   group.name = 'denCosy';
-  group.add(meshOf(wallpaper(opts, rnd), lit(), 'denWallpaper', { noCast: true }));
+  group.userData.cosyOpts = opts;
+  group.add(meshOf(wallpaper(opts, rnd, pal), lit(), 'denWallpaper', { noCast: true }));
   group.add(meshOf(woodwork(opts, rnd), lit(), 'denWoodwork', { noCast: false }));
-  group.add(meshOf(ragRug(rnd), lit(), 'denRagRug', { noCast: true }));
+  const tones = /** @type {number[]} */ ([]); // the rug's ring tones, kept so a style can redraw the floor with the same rug
+  group.userData.rugTones = tones;
+  group.add(meshOf(ragRug(() => { const v = rnd(); tones.push(v); return v; }, floor), lit(), 'denRagRug', { noCast: true }));
   const glow = meshOf(lampGlow(), new THREE.MeshBasicMaterial({ color: GLOW }), 'denLampGlow', { noCast: true });
   glow.receiveShadow = false;
   group.add(glow);
   return group;
+}
+
+// The live swap (den shop "Use it" / "Put away"): the same papered mesh gets the new palette's geometry, the old geometry is freed.
+// Fresh rng from the same seed: the wallpaper is the first thing to draw from it, so a palette's sprigs are the same on every build.
+export function repaperCosy(/** @type {THREE.Group} */ group, /** @type {import('./denstyles.js').Paper} */ pal, /** @type {number} */ floor = SHIPPED_FLOOR) {
+  const mesh = /** @type {THREE.Mesh | undefined} */ (group.children.find((m) => m.name === 'denWallpaper'));
+  const rug = /** @type {THREE.Mesh | undefined} */ (group.children.find((m) => m.name === 'denRagRug'));
+  const opts = group.userData.cosyOpts;
+  if (!mesh || !rug || !opts) return false;
+  const next = wallpaper(opts, mulberry32(seedFromCode('DENCOSY')), pal);
+  mesh.geometry.dispose();
+  mesh.geometry = next;
+  const tones = /** @type {number[]} */ (group.userData.rugTones);
+  let at = 0;
+  const nextRug = ragRug(() => tones[at++], floor);
+  rug.geometry.dispose();
+  rug.geometry = nextRug;
+  return true;
 }

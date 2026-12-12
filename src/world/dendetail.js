@@ -35,7 +35,17 @@ function laneDist(/** @type {number} */ x, /** @type {number} */ z) {
   return best;
 }
 
-function floorBoards(/** @type {import('../types/den.js').DenSink} */ s, /** @type {() => number} */ rnd) {
+// A colour made for the shipped floor, carried to another floor: each channel scaled by floor / shipped (the same hex for the shipped floor).
+/** @param {number} hex @param {number} floor */
+function onFloor(hex, floor) {
+  if (floor === FLOOR) return hex;
+  let out = 0;
+  for (const sh of [16, 8, 0]) out |= Math.min(255, Math.round(((hex >> sh) & 255) * ((floor >> sh) & 255) / ((FLOOR >> sh) & 255))) << sh;
+  return out;
+}
+
+/** @param {import('../types/den.js').DenSink} s @param {() => number} rnd @param {number} floor */
+function floorBoards(s, rnd, floor) {
   const y = 0.009;
   const n = 30;
   for (let i = 0; i < n; i++) {
@@ -51,10 +61,10 @@ function floorBoards(/** @type {import('../types/den.js').DenSink} */ s, /** @ty
       const mid = (z0 + z1) / 2;
       const worn = Math.max(0, 1 - laneDist((x0 + x1) / 2, mid) / 1.3);
       const tone = (0.93 + rnd() * 0.15) * (1 + worn * 0.07);
-      s.quad([x0, y, z0], [x1, y, z0], [x1, y, z1], [x0, y, z1], UP, FLOOR, tone);
+      s.quad([x0, y, z0], [x1, y, z0], [x1, y, z1], [x0, y, z1], UP, floor, tone);
       // the butt joint: a thin dark line across the end of the board
       s.quad([x0, y + 0.001, z1 - 0.012], [x1, y + 0.001, z1 - 0.012], [x1, y + 0.001, z1 + 0.012],
-        [x0, y + 0.001, z1 + 0.012], UP, 0x7a5636, 0.95);
+        [x0, y + 0.001, z1 + 0.012], UP, onFloor(0x7a5636, floor), 0.95);
       z0 = z1;
     }
   }
@@ -202,12 +212,13 @@ function scratches(/** @type {import('../types/den.js').DenSink} */ s, /** @type
   }
 }
 
-export function addDenDetail(/** @type {import('../types/den.js').DenSink} */ s) {
+// `floor` is a den style's board colour (src/world/denstyles.js); the default is the shipped oak.
+export function addDenDetail(/** @type {import('../types/den.js').DenSink} */ s, floor = FLOOR) {
   const rnd = mulberry32(seedFromCode('DENDETAIL'));
-  floorBoards(s, rnd);
+  floorBoards(s, rnd, floor);
   // the pools, widest and dimmest underneath
-  glowPool(s, 0, -6, 2.3, 2.0, [0xc08a58, 0xb98352, 0xb07c4d, 0xa87548], 0.0098);
-  glowPool(s, -6, 6.9, 2.9, 1.7, [0xc88a52, 0xbd8250, 0xb37a4b, 0xa87249], 0.0099);
+  glowPool(s, 0, -6, 2.3, 2.0, [0xc08a58, 0xb98352, 0xb07c4d, 0xa87548].map((h) => onFloor(h, floor)), 0.0098);
+  glowPool(s, -6, 6.9, 2.9, 1.7, [0xc88a52, 0xbd8250, 0xb37a4b, 0xa87249].map((h) => onFloor(h, floor)), 0.0099);
   sunOnFloor(s);
   nest(s, -3.5, 3.6, 0.72, 0xe8d0b8, 0xc98a8a, 0xdba3a0);
   nest(s, 4.6, 2.2, 0.62, 0xe0d8c4, 0x7a8fa6, 0x9fb4c8);

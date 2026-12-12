@@ -26,9 +26,7 @@ const flag = (m, name) => {
   m.castShadow = false;
   m.receiveShadow = false;
   m.frustumCulled = false;
-  m.userData.noMerge = true;
-  m.userData.noCast = true;
-  m.userData.noContactShadow = true;
+  Object.assign(m.userData, { noMerge: true, noCast: true, noContactShadow: true });
   return m;
 };
 
