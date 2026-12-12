@@ -148,6 +148,19 @@ export function renderMateHtml(/** @type {boolean} */ hadGo) {
   return BUTTONS.map((b) => `<button type="button" class="flow-key" data-mate="${escapeHtml(b)}"${hadGo ? ' disabled' : ''}>${escapeHtml(MOVE_LABELS[/** @type {keyof typeof MOVE_LABELS} */ (b)])}</button>`).join('');
 }
 
+// The strip (the words of the moves, a click plays one) and the badge over the other cat, added to the HUD.
+function makeStrip(/** @type {HTMLElement} */ root, /** @type {(e: Event) => void} */ onClick) {
+  const strip = document.createElement('div');
+  strip.className = 'hud-flow';
+  strip.addEventListener('click', onClick);
+  root.appendChild(strip);
+  const tell = document.createElement('div');
+  tell.className = 'flow-tell';
+  tell.setAttribute('role', 'img');
+  root.appendChild(tell);
+  return { strip, tell };
+}
+
 /**
  * @param {HTMLElement} root the #hud element
  * @param {{ onFight?: () => void, onBackOff?: () => void, onMove?: (m: string) => void,
@@ -281,16 +294,7 @@ export function createFlowFightUi(root, opts = {}) {
   }
 
   function draw() {
-    if (!strip) {
-      strip = document.createElement('div');
-      strip.className = 'hud-flow';
-      strip.addEventListener('click', onClick);
-      root.appendChild(strip);
-      tell = document.createElement('div');
-      tell.className = 'flow-tell';
-      tell.setAttribute('role', 'img');
-      root.appendChild(tell);
-    }
+    if (!strip) ({ strip, tell } = makeStrip(root, onClick));
     const shown = /** @type {FightModel} */ (model);
     const tried = (team.has('one') || team.has('mate')) && shown.phase === 'clue';
     const html = renderFlowHtml(tried ? { ...shown, line: phrase('flow.tried') } : shown, picked, { on: paired(), offer: board && !paired() });

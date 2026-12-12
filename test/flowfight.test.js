@@ -461,6 +461,8 @@ describe('bolder tells', () => {
 
   describe('couch play with the screen split', () => {
     const FOE = { 'flow-tell': 1.12, 'flow-ring': 0.3 }; // m above the ground at the foe's spot (0, 0)
+    // The badge is `clamp(…, 61.23%, …)` on the whole screen (its edges clear); a half and the ring are plain percentages.
+    const pct = (/** @type {string} */ v) => parseFloat(v.startsWith('clamp(') ? (v.match(/, ([\d.]+)%/) ?? [])[1] : v);
     afterEach(() => { delete coop.fightHalf; delete coop.second; delete coop.splitInfo; delete coop.splitRes; });
 
     // The real split draw (src/coop/splitview.js) over a renderer that notes what each half shows.
@@ -490,7 +492,7 @@ describe('bolder tells', () => {
       r.start();
       r.toClue();
       r.wait(0.6);
-      const at = (cls) => { const [el] = r.kids(cls); return [parseFloat(el.style.left), parseFloat(el.style.top)]; };
+      const at = (cls) => { const [el] = r.kids(cls); return [pct(el.style.left), pct(el.style.top)]; };
       return { r, at, shown, camera, cam2 };
     }
 
@@ -502,8 +504,10 @@ describe('bolder tells', () => {
             const [left, top] = at(cls);
             expect(left).toBeGreaterThan(half * 50);
             expect(left).toBeLessThan(half * 50 + 50);
+            // the badge's top is rounded to 2 decimals in its clamp (one decimal here, as the whole-screen test above)
+            const digits = cls === 'flow-tell' ? 1 : 4;
             expect(left).toBeCloseTo(shown[half][cls][0], 4);
-            expect(top).toBeCloseTo(shown[half][cls][1], 4);
+            expect(top).toBeCloseTo(shown[half][cls][1], digits);
           }
         });
       }
@@ -529,8 +533,9 @@ describe('bolder tells', () => {
         r.step();
         for (const [cls, up] of Object.entries(FOE)) {
           const p = new Vector3(0, up, 0).project(camera);
-          expect(at(cls)[0]).toBeCloseTo(50 + p.x * 50, 4);
-          expect(at(cls)[1]).toBeCloseTo(50 - p.y * 50, 4);
+          const digits = cls === 'flow-tell' ? 1 : 4; // the badge is clamped, rounded to 2 decimals
+          expect(at(cls)[0]).toBeCloseTo(50 + p.x * 50, digits);
+          expect(at(cls)[1]).toBeCloseTo(50 - p.y * 50, digits);
         }
       }
     });
