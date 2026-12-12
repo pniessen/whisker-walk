@@ -24,6 +24,7 @@ import * as W from './junglewingplan.js';
 import { supperAt, SUPPER, FLY_HUES } from './junglesupper.js';
 import { isLowTier } from './junglelight.js';
 import { slothMesh } from './junglewingparts.js';
+import { createSwing } from './junglewingswing.js';
 import './junglewingwords.js';
 
 export const CHARM_ID = 'rainlily';
@@ -124,6 +125,7 @@ export function createWing(ctx) {
   sloth.position.set(W.SLOTH.x, P.jungleY(W.SLOTH.x, W.SLOTH.z) + W.SLOTH.limbY - 0.1, W.SLOTH.z); // its back on the limb, its face (+x) toward the find ring
 
   scene.add(...lamps, ...candles, ...windows, strings.p, flies.p, sloth);
+  const swing = createSwing({ scene, reducedMotion });
 
   // ---- the table and the supper ----------------------------------------------------------------------------------------------
   function giveStoryRewards() {
@@ -214,14 +216,16 @@ export function createWing(ctx) {
     get windows() { return windows; },
     get flies() { return flies.p; },
     get sloth() { return sloth; },
+    swing,
     supperOn: () => !!par,
     start,
     /** @param {{ x: number, y?: number, z: number } | null | undefined} catPos */
     promptAt(catPos) {
       target = decide(catPos);
-      return target ? target.line : null;
+      return target ? target.line : swing.promptAt(catPos);
     },
     interact() {
+      if (!disposed && !target) return swing.interact();
       if (!target || disposed) return null;
       const t = target;
       target = null;
@@ -240,10 +244,11 @@ export function createWing(ctx) {
       if (rec().step < M.STEP.supper) mossy.step({ kind: 'supper' }, true);
       return start({ own: false, elapsed: ev.elapsed }) ? 'supper-start' : null;
     },
-    /** @param {number} dt @param {number} t */
-    update(dt, t) {
+    /** @param {number} dt @param {number} t @param {import('three').Camera | null} [camera] @param {Parameters<ReturnType<typeof createSwing>['frame']>[1]} [session] */
+    update(dt, t, camera, session) {
       if (disposed) return;
       const step = dt > 0 ? dt : 0;
+      swing.frame(camera, session);
       clock += step;
       while (later.length && later[0].at <= clock) later.shift()?.fn();
       let k = -1;
@@ -259,6 +264,7 @@ export function createWing(ctx) {
       if (disposed) return;
       disposed = true;
       par = null;
+      swing.dispose();
       light?.setShow?.(0, 0, 0);
       scene.remove(...lamps, ...candles, ...windows, strings.p, flies.p, sloth);
       for (const s of [...lamps, ...candles, ...windows]) s.material.dispose();

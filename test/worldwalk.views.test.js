@@ -17,6 +17,7 @@ import { phrase } from '../src/clanphrases.js';
 import { walkMapOn, walkMapLocks, walkMapListFirst, createWalkMapDoor } from '../src/ui/walkmaphook.js';
 import { memoryStorage } from '../src/safestorage.js';
 import { createSettings } from '../src/settings.js';
+import { readSource } from './helpers/readsrc.js';
 import { withOffWords, bannedLeaks } from './helpers/offwords.js';
 
 const LINES = { ...MAP_LINES, ...CARD_LINES };
@@ -27,6 +28,20 @@ const fresh = () => ({
 });
 const rich = () => ({ ...fresh(), points: 500 });
 const placeAttrs = (html) => [...html.matchAll(/data-dr-place="([^"]+)"/g)].map((m) => m[1]);
+
+/** What a screen reader says for a button: its aria-label, or else its text outside every aria-hidden element (read tag by tag). */
+function spokenName(/** @type {string} */ button) {
+  const label = /^<button[^>]*\saria-label="([^"]+)"/.exec(button)?.[1];
+  if (label) return label;
+  const hidden = [false]; // one entry for each open element: is it, or anything around it, hidden?
+  let text = '';
+  for (const [part] of button.matchAll(/<[^>]*>|[^<]+/g)) {
+    if (part.startsWith('</')) hidden.pop();
+    else if (part.startsWith('<')) hidden.push(hidden[hidden.length - 1] || part.includes('aria-hidden="true"'));
+    else if (!hidden[hidden.length - 1]) text += part;
+  }
+  return text.trim();
+}
 
 describe('the picture card', () => {
   it('Go is today\'s own place button, for the place on the card', () => {
@@ -212,6 +227,40 @@ describe('opening the map', () => {
   });
 });
 
+describe('the map for a keyboard, a screen reader and reduced motion (docs/a11y-audit.md, row 13)', () => {
+  it('the whole-map button says its state in its name, not also with aria-pressed (a name that changes plus "pressed" reads twice)', () => {
+    for (const whole of [false, true]) expect(barHtml({ listOpen: false, whole, hasScene: true })).not.toContain('aria-pressed');
+    expect(barHtml({ listOpen: true, whole: false, hasScene: true })).toContain('aria-expanded="true"');
+  });
+  it('a button whose only text is hidden from a screen reader has no name (the check below can fail)', () => {
+    for (const bare of ['<button><span aria-hidden="true">🐾</span></button>', '<button> <span class="x" aria-hidden="true"><b>Park</b></span> </button>']) expect(spokenName(bare)).toBe('');
+    expect(spokenName('<button><span aria-hidden="true">🐾</span><span>Park</span></button>')).toBe('Park');
+    expect(spokenName('<button aria-label="Close"><span aria-hidden="true">✕</span></button>')).toBe('Close');
+  });
+  it('every button the map draws has a name a screen reader can say', () => {
+    const m = walkMapModel(rich(), CATALOG);
+    const html = [...m.stops.map(stopHtml), barHtml({ listOpen: false, whole: false, hasScene: true, back: true }), cardHtml(m, rich(), 'park'), listHtml(m)].join('');
+    const buttons = [...html.matchAll(/<button[^>]*>([\s\S]*?)<\/button>/g)];
+    expect(buttons.length).toBeGreaterThan(20);
+    for (const b of buttons) {
+      expect(spokenName(b[0]), b[0].slice(0, 80)).not.toBe('');
+    }
+  });
+  it('the picture is hidden from a screen reader (the place buttons and the list are the map), and a gate is gone at once under reduced motion', () => {
+    expect(readSource('src/worldwalk/card.js')).toMatch(/\.wwm-canvas'\)\?\.setAttribute\('aria-hidden', 'true'\)/);
+    expect(readSource('src/worldwalk/scene.js')).toMatch(/const fadeAt = reduced \? -GATE_FADE_S : GATE_OPEN_S;/);
+  });
+  it('closing a card gives focus back to its place without walking her there again (a mark the focusin hop skips)', () => {
+    expect(readSource('src/worldwalk/input.js')).toMatch(/if \(t\.hasAttribute\('data-quiet'\)\) return;/);
+    expect(readSource('src/worldwalk/card.js')).toMatch(/setAttribute\('data-quiet', ''\);[\s\S]{0,80}focusOn\(el\);[\s\S]{0,80}removeAttribute\('data-quiet'\)/);
+    expect(readSource('src/worldwalk/index.js')).toMatch(/back = cards\?\.returnFocus\([\s\S]{0,200}back\?\.\(\);/);
+  });
+  it('a Tab or pad hop onto a place leaves the focus there: its card is up at once and must not pull the focus off the places', () => {
+    expect(readSource('src/worldwalk/input.js')).toMatch(/if \(padded \|\| visible\) visit\([^;]*, true\);/);
+    expect(readSource('src/worldwalk/index.js')).toMatch(/showCard\(id, hop\);/);
+  });
+});
+
 describe('the locked-place look trial (?maplocks=)', () => {
   const m = walkMapModel(rich(), CATALOG);
   const shut = m.stops.filter((s) => !s.open), next = m.stops.find((s) => s.upNext);
@@ -298,11 +347,12 @@ describe('the locked-place look trial (?maplocks=)', () => {
   });
   describe('the hidden trial keeps the focus and allocates nothing', () => {
     afterEach(() => { vi.restoreAllMocks(); vi.unstubAllGlobals(); }); // (a failed expect leaves no spy or stub behind)
-    /** A fake page: the stops' innerHTML is parsed into buttons, focus() sets activeElement, and the root has the focusin listener. */
+    /** A fake page: the stops' innerHTML is parsed into buttons, focus() sets activeElement, and the root has the focusin listener.
+     * As on the real page, a new flag is hidden (worldwalk.css) until it is placed, and a hidden one cannot be focused. */
     const page = () => {
       const listeners = {}, attrs = new Set();
       const doc = { activeElement: null, body: { classList: { contains: (c) => c === 'pad-focus' } }, addEventListener() {}, removeEventListener() {} };
-      const button = (id) => ({ id, style: {}, focus() { doc.activeElement = this; let stopped = false; const ev = { target: this, stopPropagation() { stopped = true; } }; for (const f of stops.hear) f(ev); if (!stopped) listeners.focusin?.(ev); }, closest() { return this; }, getAttribute: (n) => (n === 'data-wwm-stop' ? id : null), matches: () => true, setAttribute() {}, querySelector: () => null });
+      const button = (id) => ({ id, style: {}, classList: { add() {}, remove() {}, toggle() {}, contains: () => false }, focus() { if (this.style.visibility !== 'visible') return; doc.activeElement = this; let stopped = false; const ev = { target: this, stopPropagation() { stopped = true; } }; for (const f of stops.hear) f(ev); if (!stopped) listeners.focusin?.(ev); }, closest() { return this; }, getAttribute: (n) => (n === 'data-wwm-stop' ? id : null), hasAttribute: (n) => false, matches: () => true, setAttribute() {}, querySelector: () => null });
       const stops = { _html: '', buttons: [], hear: new Set(), childElementCount: 0, querySelectorAll: () => stops.buttons, addEventListener(t, f) { stops.hear.add(f); }, removeEventListener(t, f) { stops.hear.delete(f); } };
       Object.defineProperty(stops, 'innerHTML', { get: () => stops._html, set(h) { stops._html = h; doc.activeElement = null; stops.buttons = [...h.matchAll(/data-wwm-stop="([^"]+)"/g)].map((m) => button(m[1])); stops.childElementCount = stops.buttons.length; } });
       stops.querySelector = (sel) => stops.buttons.find((b) => sel.includes(`"${b.id}"`)) ?? null;
@@ -312,16 +362,83 @@ describe('the locked-place look trial (?maplocks=)', () => {
       doc.createElement = () => root;
       return { doc, stops };
     };
-    const open = async (lockMode) => {
+    const open = async (lockMode, deliver = async () => cards) => {
       if (!globalThis.CSS) vi.stubGlobal('CSS', { escape: (/** @type {string} */ s) => s }); // (node has none)
       const p = page();
       let frame = null;
-      const scene = { canvas: { addEventListener() {}, remove() {} }, cam: { panned: false, pan: { x: 0, z: 0 }, setReduced() {} }, camera: { updateMatrixWorld() {} }, setModel() {}, resize() {}, putCat() {}, follow() {}, step: () => false, render() {}, anchor: () => null, project: () => null, showGatesOf() {}, dispose() {} };
-      const map = createWalkMap({ state: rich(), catalog: CATALOG, locks: () => lockMode, createScene: () => scene, features: { loaders: [] }, cards: async () => cards, raf: (cb) => { frame = cb; return 1; }, caf() {}, doc: p.doc });
+      const gates = [];
+      const scene = { canvas: { addEventListener() {}, remove() {} }, cam: { panned: false, pan: { x: 0, z: 0 }, setReduced() {}, backToCat() {} }, camera: { updateMatrixWorld() {} }, setModel() {}, resize() {}, putCat() {}, follow() {}, step: () => false, render() {}, anchor: () => null, project: () => ({ x: 10, y: 10 }), showGatesOf: (ids) => gates.push(ids), dispose() {} };
+      const map = createWalkMap({ state: rich(), catalog: CATALOG, locks: () => lockMode, createScene: () => scene, features: { loaders: [] }, cards: deliver, raf: (cb) => { frame = cb; return 1; }, caf() {}, doc: p.doc });
       map.attach({ replaceChildren() {} });
       await new Promise((r) => setTimeout(r, 0));
-      return { ...p, map, frame: (t) => frame(t) };
+      let ms = 0;
+      const tick = () => frame((ms += 50)); // (one clock, so no frame goes back in time)
+      tick(); // (the first picture places the flags the card chunk drew)
+      return { ...p, map, gates, frame: tick };
     };
+    const dist = (map, s) => Math.hypot(s.x - map.walker.x, s.z - map.walker.z);
+    const stopOf = (map, id) => map.model.stops.find((s) => s.id === id);
+    const flag = (t, id) => t.stops.buttons.find((b) => b.id === id);
+    const stand = (map, x, z) => Object.defineProperties(map.walker, { x: { configurable: true, get: () => x }, z: { configurable: true, get: () => z } });
+    /** Frames until she stops; says how far from `s` she got and whether the focus was ever off its flag. */
+    const walkOut = (t, s) => {
+      let far = 0, lost = false;
+      for (let i = 0; i < 2000 && (i < 2 || t.map.walker.moving); i++) {
+        t.frame();
+        far = Math.max(far, dist(t.map, s));
+        if (t.doc.activeElement?.id !== s.id) lost = true;
+      }
+      return { far, lost };
+    };
+    for (const [id, from] of [['seaside', null], ['lighthouse', 'seaside#gate']]) {
+      it(`a focused flag stays while the road to it winds out of range (${id})`, async () => {
+        const t = await open('hidden');
+        const s = stopOf(t.map, id);
+        if (from) { // (she is there already, by the walker's own trip)
+          t.map.visit('seaside');
+          for (let i = 0; i < 2000 && (i < 2 || t.map.walker.moving); i++) t.frame();
+          expect(t.map.walker.pos.node).toBe(from);
+        }
+        flag(t, id).focus(); // (the pad's hop: she walks there)
+        expect(t.doc.activeElement?.id).toBe(id);
+        const { far, lost } = walkOut(t, s);
+        expect(far).toBeGreaterThan(LOCK_NEAR);
+        expect(lost).toBe(false);
+        t.map.dispose();
+      });
+    }
+    it('a focused flag stays when she is walked away from it, and goes with its gate once the focus leaves', async () => {
+      const t = await open('hidden');
+      const s = stopOf(t.map, 'gorge');
+      stand(t.map, s.x, s.z);
+      t.frame(16);
+      flag(t, s.id).focus();
+      stand(t.map, s.x + LOCK_NEAR + 5, s.z);
+      t.frame(32);
+      expect(t.doc.activeElement?.id).toBe(s.id);
+      expect(t.gates.at(-1).has(s.id)).toBe(true);
+      t.doc.activeElement = null;
+      t.frame(48);
+      expect(flag(t, s.id)).toBeUndefined();
+      expect(t.gates.at(-1).has(s.id)).toBe(false);
+      t.map.dispose();
+    });
+    for (const mode of ['hidden', 'next', 'all']) {
+      it(`a flag focused before the card chunk lands keeps the focus (${mode})`, async () => {
+        let land;
+        const t = await open(mode, () => new Promise((r) => { land = r; }));
+        const id = t.map.model.stops.filter((s) => !s.open).sort((a, b) => dist(t.map, b) - dist(t.map, a))[0].id;
+        flag(t, id).focus();
+        const was = t.doc.activeElement, walk = vi.spyOn(t.map.walker, 'walk');
+        expect(was?.id).toBe(id);
+        land(cards);
+        await new Promise((r) => setTimeout(r, 0));
+        expect(t.doc.activeElement?.id).toBe(id);
+        expect(t.doc.activeElement === was).toBe(mode === 'all'); // (only a trial look draws new flags)
+        expect(walk).not.toHaveBeenCalled();
+        t.map.dispose();
+      });
+    }
     const nearOf = (map) => map.model.stops.filter((s) => !s.open).find((s) => Math.hypot(s.x - map.walker.x, s.z - map.walker.z) > LOCK_NEAR);
     it('the focused place keeps the focus when a shut place comes into view, and the cat is not sent again', async () => {
       const t = await open('hidden');
