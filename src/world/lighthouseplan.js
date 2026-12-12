@@ -45,6 +45,7 @@ export const PLATEAU = Object.freeze({ minX: -40, maxX: -6, minZ: -44, maxZ: 4 }
 // plateau's height) and the sea has an island under each, so she is not "in the water" up there.
 export const GULL_ROCK = Object.freeze({ x: -45.5, z: -30, r: 2.2, top: PLATEAU_Y, land: 1.9 });
 export const PINNACLE = Object.freeze({ x: -43.6, z: -12, r: 1.7, top: PLATEAU_Y, land: 1.4 });
+/** @param {{ x: number, z: number, land: number }} k */
 const island = (k) => Object.freeze({ x: k.x, z: k.z, r: k.land + 0.1 });
 
 // The sea east of the cove and the sea west of the headland. Both are drawn from these records
@@ -53,6 +54,7 @@ export const SEA_EAST = Object.freeze({ id: 'sea', kind: 'rect', minX: 36, maxX:
 export const SEA_WEST = Object.freeze({ id: 'sea-west', kind: 'rect', minX: -106, maxX: -40, minZ: -70, maxZ: 70, shallow: 1.5, islands: Object.freeze([island(GULL_ROCK), island(PINNACLE)]) });
 
 // Six rock pools, each wadeable end to end (a `shallow` of at least the radius: no deep water).
+/** @param {string} id @param {number} x @param {number} z @param {number} r */
 const pool = (id, x, z, r) => Object.freeze({ id, kind: 'circle', x, z, r, shallow: r + 0.3 });
 export const POOLS = Object.freeze([
   pool('pool-1', 12, 14, 1.8),
@@ -64,6 +66,7 @@ export const POOLS = Object.freeze([
 ]);
 
 // The cliff path: F1 along the foot of the headland, a landing, F2 up to the plateau.
+/** @param {number} x0 @param {number} x1 @param {number} z0 @param {number} z1 @param {number} y */
 const rect = (x0, x1, z0, z1, y) => ({ x0, z0: (z0 + z1) / 2, x1, z1: (z0 + z1) / 2, width: z1 - z0, y0: y });
 export const CLIFF_PATH = Object.freeze({
   width: 1.8,
@@ -71,14 +74,18 @@ export const CLIFF_PATH = Object.freeze({
   landing: Object.freeze({ x: -24.4, z: 15.2, r: 1.6, y: LANDING_Y }),
   f2: Object.freeze({ x0: -24.4, z0: 15.2, x1: -24.4, z1: 3.6, y0: LANDING_Y, y1: PLATEAU_Y }),
 });
+/** @param {{ x0: number, z0: number, x1: number, z1: number, y0: number, y1: number }} f */
 const flight = (f) => ({ x0: f.x0, z0: f.z0, x1: f.x1, z1: f.z1, width: CLIFF_PATH.width, y0: f.y0, y1: f.y1 });
 
 
 // -----------------------------------------------------------------------------
 // The climb (milestone 2). Metres; angles in degrees round the tower, 0 east, 90 south (z grows).
 // -----------------------------------------------------------------------------
+/** @param {number} n */
 const r3 = (n) => Math.round(n * 1000) / 1000;
+/** @param {number} deg */
 const rad = (deg) => (deg * Math.PI) / 180;
+/** @param {number} deg @param {number} r */
 const onTower = (deg, r, y = 0) => ({ x: r3(TOWER.x + r * Math.cos(rad(deg))), z: r3(TOWER.z + r * Math.sin(rad(deg))), y });
 
 // The stair: radius 5.2 round the tower, three flights of 112 degrees (336 in all), so the top ledge
@@ -90,6 +97,7 @@ export const STAIR = Object.freeze({ r: 5.2, a0: 45, turn: 112, steps: 6, ledge:
 export const LANDINGS = Object.freeze(STAIR.ys.map((y, i) => Object.freeze(onTower(STAIR.a0 + STAIR.turn * i, STAIR.r, y))));
 export const STAIR_TOP_DEG = STAIR.a0 + STAIR.turn * 3 - 360; // 21: where she steps off, and where the lamp room's door faces
 
+/** @param {number} i */
 function stairFlight(i) {
   const { turn, steps, flat, r, ys } = STAIR;
   const fa = (flat / r) * (180 / Math.PI);
@@ -136,6 +144,7 @@ const lampWallCircles = () => {
 };
 export const LAMP_ROOM_WALL = Object.freeze(lampWallCircles());
 
+/** @param {{ x: number, y: number, z: number }} p @param {number} r */
 const ledge = (p, r) => ({ x: p.x, z: p.z, r, y: p.y });
 
 export const LIGHTHOUSE_GROUND = Object.freeze({
@@ -167,6 +176,7 @@ export const LIGHTHOUSE_GROUND = Object.freeze({
   ],
 });
 
+/** @param {number} x @param {number} z @param {number} r */
 const c = (x, z, r) => Object.freeze({ x, z, r });
 // The tower's shaft; the keeper's cottage as three overlapping circles (7 x 5 m); the fog bell's
 // post and the flagpole; boulders on the plateau, on the lower shore and on the cove.
@@ -179,6 +189,7 @@ export const GARDEN_WALLS = Object.freeze([
   { x0: -37, z0: -2.2, x1: -37, z1: 3.6 },
   { x0: -29, z0: -2.2, x1: -29, z1: 3.6 },
 ].map((o) => Object.freeze(o)));
+/** @param {{ x0: number, z0: number, x1: number, z1: number }} s */
 const wallCircles = (s, r = 0.4, gap = 0.8) => {
   const len = Math.hypot(s.x1 - s.x0, s.z1 - s.z0);
   const n = Math.max(1, Math.ceil(len / gap));
@@ -213,6 +224,7 @@ export const LIGHTHOUSE_WATERS = Object.freeze([SEA_EAST, SEA_WEST, ...POOLS]);
 // Where the drawn pieces on the cove stand (so tests can keep them clear of the waters).
 export const BOAT = Object.freeze({ x: 5.5, z: 30, yaw: 0.35 });
 
+/** @param {number} x @param {number} z @param {number} y @param {string} kind @param {{ label?: string, requires?: string, vantage?: boolean }} [extra] */
 const P = (x, z, y, kind, extra = {}) => Object.freeze({ x, z, y, kind, ...extra });
 // Stone and furniture perches, inside the base climb budget (1.6 m). Two beach boulders are for
 // Sure Claws only (the Seaside's rule).
@@ -289,6 +301,7 @@ export const BELL_ROPE = Object.freeze({ x: BELL.x + 1.0, z: BELL.z });
 // `rMin` and `r` of its middle, her paws within `dy` of its `y`) and its condition holds: `still` seconds of
 // standing still, `meow` (a call this frame) or `belled` (the bell's rope went over this frame). Automatic: no
 // prompt, no button. One spot never finds two: the lamp room's ring (r 2.0) is inside the gallery's (from 2.7).
+/** @template T @param {T} o */
 const zone = (o) => Object.freeze(o);
 export const LIGHTHOUSE_FIND_ZONES = Object.freeze({
   lamproom: Object.freeze([zone({ x: TOWER.x, z: TOWER.z, y: GALLERY_Y, r: 2.0, dy: 1.2, still: 2 })]),
@@ -330,12 +343,15 @@ export const LIGHTHOUSE_MOMENTS = Object.freeze([
 // The tippables gain the bell's rope (drawn by tippableLook('bellrope')): the lever and this are the two that
 // the place's life reads.
 
+/** @param {number} x @param {number} z */
 const S = (x, z) => ({ x, z });
+/** @param {{ x: number, z: number }} p @param {number} d */
 const out = (p, d) => {
   const a = Math.atan2(p.z - TOWER.z, p.x - TOWER.x);
   return S(r3(TOWER.x + (STAIR.r + d) * Math.cos(a)), r3(TOWER.z + (STAIR.r + d) * Math.sin(a)));
 };
 // Both ways of every leap (a leap is one way), and a mark (the chalk ring the drawing puts at a take-off).
+/** @param {string} id @param {{ x: number, z: number }} from @param {{ x: number, z: number }} to */
 const leap = (id, from, to, requires = /** @type {string | null} */ (null)) => ({ id, from, to, mark: 'chalk', ...(requires ? { requires } : {}) });
 // The moves: the stair's three flights (walked, not a feat) and the railing walk (a Tightrope crossing);
 // a base leap to the Pinnacle and a Long Leap to Gull Rock, each back again; two drops, the quick ways

@@ -45,8 +45,11 @@ import { drawDetail15, D15, SIZE } from './lighthousedetail15.js'; // pass 15: t
 const POOLS = PLAN_POOLS.map((q) => [q.x, q.z, q.r]); // the plan's six rock pools (x, z, radius)
 
 const TAU = Math.PI * 2;
+/** @param {number} u */
 const sst = (u) => { const x = u < 0 ? 0 : u > 1 ? 1 : u; return x * x * (3 - 2 * x); };
+/** @param {number} n */
 const hash = (n) => { let h = (n * 374761393 + 668265263) | 0; h = (h ^ (h >>> 13)) * 1274126177; return ((h ^ (h >>> 16)) >>> 0) / 4294967296; };
+/** @param {number} h @param {number} a @param {number} b */
 const band = (h, a, b, f = 0.6) => sst((h - a) / f) * sst((b - h) / f); // 1 inside [a, b] hours, easing over f hours at each end
 export const TD = Object.freeze({ period: 12.42, high: 6.2, ferryEvery: 330, ferrySpan: 150, ferryX: 60, ferryZ: 60, bottleEvery: 4, bottleAt: 25, bottleLife: 80 });
 const LINE = Object.freeze({ x: -37.8, y: 7.8, z: [-6.4, -5.85, -5.3] }); // the washing line west of the cottage (its four cloths fill the first half)
@@ -57,15 +60,19 @@ const MUG = Object.freeze({ x: -12.05, y: 6.56, z: -5.5 }); // on the bench's se
 const CLOTH = Object.freeze([[0.86, 0.74, 0.94], [0.62, 0.9, 0.74], [0.98, 0.72, 0.78]]);
 
 /** The tide, 1 at high water and 0 at low, from the hour. Pure. */
-export const tideAt = (hour) => 0.5 + 0.5 * Math.cos(((hour - TD.high) / TD.period) * TAU);
+/** @param {number} hour */
+export const tideAt =(hour) => 0.5 + 0.5 * Math.cos(((hour - TD.high) / TD.period) * TAU);
 /** The keeper's day, each 0..1, from the hour. Pure. */
+/** @param {number} hour */
 export function dayAt(hour) {
   const h = ((hour % 24) + 24) % 24;
   return { wash: band(h, 6.8, 11.6), tea: band(h, 15.4, 16.8, 0.3), dusk: Math.max(band(h, 17.4, 24.4, 0.8), band(h + 24, 17.4, 24.4, 0.8), band(h, 0, 6.2, 0.8)), sleep: Math.max(band(h, 20.5, 24.5, 0.8), band(h + 24, 20.5, 24.5, 0.8), band(h, 0, 5.2, 0.8)) };
 }
 /** Whether a walk in room `seed` finds the bottle (rare). Pure. */
-export const bottleWalk = (seed) => seed !== null && seed !== undefined && Math.floor(hash(Number(seed) * 3 + 17) * TD.bottleEvery) === 0;
+/** @param {number | string | null | undefined} seed */
+export const bottleWalk =(seed) => seed !== null && seed !== undefined && Math.floor(hash(Number(seed) * 3 + 17) * TD.bottleEvery) === 0;
 /** The ferry's place in the loop at walk second t: { on, k 0..1 along the crossing }. Pure. */
+/** @param {number} t */
 export function ferryAt(t, still = false) {
   if (still) return { on: true, k: 0.4 };
   const ph = (t + 70) % TD.ferryEvery; return { on: ph < TD.ferrySpan, k: ph / TD.ferrySpan };
@@ -73,24 +80,28 @@ export function ferryAt(t, still = false) {
 
 const DETAILS = [NT, D15, D16, D17, D18, D19, D20, D21, D22, D23, D24, D25, D26, D27, D28, D29, D30, D31, D32, D33, D34, D35, D36, D37, D38]; // (every pass's pooled slots: add the new pass here)
 /** The pooled point counts of the tide module { solid, glow } for a rung: the base plus every pass's own. Pure. */
-export const slots = (lite) => ({ solid: (lite ? 32 : 64) + DETAILS.reduce((a, d) => a + (lite ? d.solidLite : d.solid), 0), glow: (lite ? 10 : 22) + DETAILS.reduce((a, d) => a + (lite ? d.glowLite : d.glow), 0) });
+/** @param {boolean} lite */
+export const slots =(lite) => ({ solid: (lite ? 32 : 64) + DETAILS.reduce((a, d) => a + (lite ? d.solidLite : d.solid), 0), glow: (lite ? 10 : 22) + DETAILS.reduce((a, d) => a + (lite ? d.glowLite : d.glow), 0) });
 
 export function createLighthouseTide({ scene, ground = null, sound = null, hour = 12, clock = null, tide = null, wx = null, shoot = null, whale = null, turtle = null, balloon = null, heron = null, otter = null, rabbit = null, mend = null, ship = null, kite = null, duel = null, post = null, aurora = null, puffin = null, pup = null, surf = null, mist = null, sailor = null, tern = null, buoy = null, boat = null, plankton = null, dog = null, geese = null, gullchip = null, fish = null, trail = null, drops = null, climber = null, cluster = null, paper = null, web = null, duck = null, hog = null, owl = null, snail = null, dragon = null, robin = null, frog = null, lady = null, feed = null, shells = null, prints = null, swallows = null, heat = null, chicks = null, fledge = null, dust = null, seed = null, reducedMotion = false, lite = false, bottle = null, season = null } = /** @type {any} */ ({})) {
-  const motion = !reducedMotion; const frozen = clock === 'off'; const gy = (x, z) => (ground?.y ? ground.y(x, z) : 0);
+  const motion = !reducedMotion; const frozen = clock === 'off'; const gy = (/** @type {number} */ x, /** @type {number} */ z) => (ground?.y ? ground.y(x, z) : 0);
   const { solid: NS, glow: NG } = slots(lite); const N = NS + NG;
   const cold = season === 'winter'; // (in winter the keeper's hat and scarf hang on the line instead: lighthouseseasons.js)
   const ref = { v: 0, level: 0.5 }; // v: -1 low .. 1 high, read by the sea's foam (lighthousealive.js)
+  /** @type {import('../types/lighthousetide.js').LighthouseTideState} */
   const st = { hour: Number.isFinite(+hour) ? +hour : 12, tide: 0.5, day: dayAt(12), ferry: 0, horned: -1, bottle: 0, bottleOn: bottle === 'now' || bottleWalk(seed), meowAt: -99, counts: { horn: 0, meow: 0, sweep: 0, wish: 0, whale: 0, puff: 0, tap: 0, hop: 0, mend: 0 }, night: { d: 0, pass: 0, wished: false }, shoot: 0, whale: 0, hearth: 0, d15: { sang: false } };
-  let meowed = false; const offMeow = bus.on('tip:did', (e) => { if (e && e.id === 'call') meowed = true; }); // pass 13: her meow, answered by the crabs (they scuttle) and the keeper's cat (it lifts its head)
+  let meowed = false; const offMeow = bus.on('tip:did', (/** @type {{ id?: string } | null | undefined} */ e) => { if (e && e.id === 'call') meowed = true; }); // pass 13: her meow, answered by the crabs (they scuttle) and the keeper's cat (it lifts its head)
   const forced = tide !== null && tide !== undefined && tide !== '' && Number.isFinite(+tide) ? +tide : null;
   const pos = [new Float32Array(NS * 3), new Float32Array(NG * 3)]; const col = [new Float32Array(NS * 3), new Float32Array(NG * 3)]; const siz = [new Float32Array(NS), new Float32Array(NG)]; const kind = new Float32Array(NS); // (kind: which drawn shape of lighthousesprites.js a solid point wears)
   let nS = 0; let nG = 0; let disposed = false; let gw = 0;
+  /** @param {number} add @param {number} x @param {number} y @param {number} z @param {number} s @param {number} r @param {number} g @param {number} b */
   const put = (add, x, y, z, s, r, g, b, kd = 0) => { // one point of a frame (hidden when its size is 0)
     const a = add ? 1 : 0; const i = add ? nG++ : nS++; if (i >= (add ? NG : NS)) return;
     pos[a][i * 3] = x; pos[a][i * 3 + 1] = y; pos[a][i * 3 + 2] = z; siz[a][i] = s; if (!add) kind[i] = kd; const q = add ? 1 : 2.2; col[a][i * 3] = r ** q; col[a][i * 3 + 1] = g ** q; col[a][i * 3 + 2] = b ** q; // (vertex colours are linear: the solids' sRGB-ish picks are lowered to read as painted)
   };
 
   let view = /** @type {{ lit?: unknown, cam?: unknown } | null} */ (null); // pass 14: the lamp's beam and the camera, from the life (the sweep)
+  /** @param {number} t @param {number} gk */
   function frame(t, gk) {
     nS = 0; nG = 0; gw = 0; if (meowed) { meowed = false; st.meowAt = t; st.counts.meow++; }
     const T = st.tide; const low = sst((0.5 - T) / 0.4); const D = st.day;
@@ -196,6 +207,7 @@ export function createLighthouseTide({ scene, ground = null, sound = null, hour 
   }
 
   const tex = dotTex(); const atlas = atlasTex();
+  /** @param {number} n0 @param {string} name @param {boolean} add @param {number} a */
   const mk = (n0, name, add, a) => {
     const geo = new THREE.BufferGeometry();
     geo.setAttribute('position', new THREE.BufferAttribute(pos[a], 3)); geo.setAttribute('color', new THREE.BufferAttribute(col[a], 3)); geo.setAttribute('aSize', new THREE.BufferAttribute(siz[a], 1)); if (!add) geo.setAttribute('aKind', new THREE.BufferAttribute(kind, 1));
@@ -207,6 +219,7 @@ export function createLighthouseTide({ scene, ground = null, sound = null, hour 
   const solid = mk(NS, 'lighthouse:tide-solid', false, 0); const glow = mk(NG, 'lighthouse:tide-glow', true, 1);
 
   /** One frame: t is the walk's seconds, dt the frame's. */
+  /** @param {number} dt @param {number} t */
   function update(dt, t, v = null) {
     if (disposed) return; view = v;
     st.hour = (Number.isFinite(+hour) ? +hour : 12) + (frozen ? 0 : t / 3600);
