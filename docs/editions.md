@@ -15,7 +15,7 @@ Status: on | off | flag (off by default, behind a switch; ios/android have no ad
 | android | 0 | 29 | 0 |
 | board | 0 | 29 | 0 |
 | family | 0 | 31 | 0 |
-| swift | 48 | 0 | 4 |
+| swift | 49 | 0 | 4 |
 
 ## All entries
 
@@ -35,6 +35,7 @@ Status: on | off | flag (off by default, behind a switch; ios/android have no ad
 | place-reef | ?reef (on; ?reef=0 turns it off) | on | on | on | on | on | on |
 | place-moon | ?moon (on; ?moon=0 turns it off) | on | on | on | on | on | on |
 | place-crystal | ?crystal (on; ?crystal=0 turns it off) | on | on | on | on | on | on |
+| feature-tour-balloon | ?tour (off; ?tour=1 shows the balloon on the world map) | flag | flag | flag | flag | flag | missing |
 | world-hollow | ?hollow (off; ?hollow=1 starts a solo walk there (a dev switch, not in the menu)) | flag | flag | flag | flag | flag | missing |
 | place-snowville | ?snowville (on; ?snowville=0 turns it off) | on | on | on | on | on | on |
 | place-jungle | ?jungle (on; ?jungle=0 turns it off) | on | on | on | on | on | on |
@@ -87,7 +88,7 @@ Status: on | off | flag (off by default, behind a switch; ios/android have no ad
 | bonus-pocket | ?pocket ?pocketday (off; ?pocket=1 turns it on; ?pocketday=1 makes every Snowville walk a new day (builders and playtests only)) | flag | flag | flag | flag | flag | missing |
 | raft-arc | ?raft (off) | flag | flag | flag | flag | flag | missing |
 | long-dry | ?longdry (on; ?longdry=0 turns it off) | on | on | on | on | on | missing |
-| skateboard | ?skate (off; ?skate=1 turns it on) | flag | flag | flag | flag | flag | missing |
+| skateboard | ?skate (on; ?skate=0 turns it off) | on | on | on | on | on | missing |
 | mochi-arc | ?mochi (on; ?mochi=0 turns it off) | on | on | on | on | on | on |
 | role-quests | ?rolequests (off) | flag | flag | flag | flag | flag | missing |
 | jobs | ?jobs ?jobdev (on; ?jobs=0 turns them off; ?jobdev picks one for a test) | on | on | on | on | on | on |

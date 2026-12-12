@@ -22,7 +22,7 @@ import { createGlimpseLive } from '../jobs/glimpselive.js';
 import { GLANCE_HOLD } from '../jobs/glimpse.js';
 
 /** @typedef {{ x: number, z: number, level?: number, id?: string, up?: number }} Pt */
-/** @typedef {{ key: string, goal?: Pt | null, caller?: Pt | null, take?: readonly Pt[] | null, n?: number, line?: (() => void) | null, beat?: boolean, paused?: boolean }} Cue */
+/** @typedef {{ key: string, goal?: Pt | null, caller?: Pt | null, take?: readonly Pt[] | null, n?: number, line?: (() => void) | null, beat?: boolean, paused?: boolean, cueText?: string | null }} Cue */
 /** @typedef {import('../types/placestory.js').StoryHost} StoryHost */
 
 const BEAT_FAR = 10; // metres: a goal nearer than this is already in her view
@@ -49,6 +49,9 @@ export function createStoryCues(host) {
   const callerAt = () => { const p = cur?.caller; if (!p || near(p, host.cat.position, 3.5)) return null; ringAt.x = p.x; ringAt.y = gy(p); ringAt.z = p.z; return ringAt; };
   const rings = callRings(callerAt, { reduced, job: true, max: 4.5 });
   scene.add(rings.obj);
+  let cueCard = /** @type {HTMLElement | null} */ (null);
+  let cueMarker = /** @type {HTMLElement | null} */ (null);
+  let cueFadeOut = 0;
   // The Twinkles. `x`, `z`, `level`: the spot (of a point with no id) that last gave this key, so the same spot next frame needs no new string.
   /** @type {{ key: string, x: number, z: number, level: number | undefined, t: ReturnType<typeof twinkle>, seen: number }[]} */ const stars = [];
   let sweep = 0;
@@ -57,11 +60,26 @@ export function createStoryCues(host) {
   /** @type {ReturnType<typeof createGlimpseLive> | null} */ let beat = null;
 
   const dropTrail = () => { if (cur?.trail) { cur.trail.dispose(); cur.trail = null; } };
+  const ensureCueCardStyle = () => {
+    const doc = typeof globalThis.document !== 'undefined' ? globalThis.document : null;
+    if (!doc) return;
+    const id = 'hud-story-cue-style';
+    if (doc.getElementById(id)) return;
+    const st = doc.createElement('style');
+    st.id = id;
+    st.textContent = '#hud-story-cue{position:absolute;left:50%;top:calc(max(16px,env(safe-area-inset-top))+64px);transform:translateX(-50%);width:max-content;max-width:min(520px,calc(100vw - 48px));text-align:center;pointer-events:none;background:rgba(20,26,38,0.6);border-radius:12px;padding:8px 14px;font-size:18px;font-weight:700;text-shadow:0 1px 1px rgba(0,0,0,0.6);overflow-wrap:anywhere;opacity:0;transition:opacity 0.5s ease}#hud-story-cue.on{opacity:1}#hud-story-cue.reduced{transition:none}html.tv #hud-story-cue{top:calc(var(--tv-s,1)*76px);font-size:calc(32px*var(--tv-s,1));max-width:calc(900px*var(--tv-s,1));padding:calc(10px*var(--tv-s,1))calc(22px*var(--tv-s,1));border-radius:calc(16px*var(--tv-s,1))}';
+    (doc.head ?? doc.documentElement).appendChild(st);
+  };
+  const closeCueCard = () => {
+    if (cueCard) { cueCard.remove(); cueCard = null; }
+    if (cueMarker) { cueMarker.remove(); cueMarker = null; }
+  };
   function closeStep() {
     if (!cur) return;
     cur.h.close();
     cur.col?.dispose();
     dropTrail();
+    closeCueCard();
     cur = null;
   }
   // the world answers: a round white and pink burst where the step was, never a gold star
@@ -72,7 +90,22 @@ export function createStoryCues(host) {
     ses.fx?.burst?.(p, 0xff9fc8, 8);
   }
   function stopBeat() { beat?.dispose(); beat = null; }
-  function startBeat(/** @type {Pt} */ goal, /** @type {Pt} */ cat) {
+  function showCueCard(/** @type {string} */ text) {
+    closeCueCard();
+    const doc = typeof globalThis.document !== 'undefined' ? globalThis.document : null;
+    if (!doc) return;
+    ensureCueCardStyle();
+    const hud = doc.getElementById('hud');
+    if (!hud) return;
+    cueCard = doc.createElement('div');
+    cueCard.id = 'hud-story-cue';
+    cueCard.className = reduced ? 'reduced' : '';
+    cueCard.textContent = text;
+    hud.appendChild(cueCard);
+    if (reduced) cueCard.classList.add('on');
+    else { void cueCard.offsetWidth; cueCard.classList.add('on'); }
+  }
+  function startBeat(/** @type {Pt} */ goal, /** @type {Pt} */ cat, /** @type {string | null} */ cueText = null) {
     const cam = walk.camera;
     if (!cam || ses.glimpseHold || ses.perched || ses.fair?.riding || near(goal, cat, BEAT_FAR)) return;
     const ray = new Raycaster();
@@ -85,6 +118,7 @@ export function createStoryCues(host) {
     const f = frameBeat({ x: goal.x, y: gy(goal), z: goal.z }, cat, { blocked });
     const stop = { x: f.pos.x, y: f.pos.y, z: f.pos.z, lookX: f.look.x, lookY: f.look.y, lookZ: f.look.z };
     stopBeat();
+    if (cueText) showCueCard(cueText);
     beat = createGlimpseLive({ camera: cam, stops: [stop], reduced, hold: GLANCE_HOLD, session: /** @type {never} */ (ses), caption: false });
   }
 
@@ -174,7 +208,7 @@ export function createStoryCues(host) {
     if (me.trail && (me.trailLeft -= dt) <= 0) dropTrail();
     if (me.beatIn > 0 && !event && !c.paused) {
       me.beatIn -= dt;
-      if (me.beatIn <= 0 && aim && !beat && c.beat !== false) startBeat(aim, cat);
+      if (me.beatIn <= 0 && aim && !beat && c.beat !== false) startBeat(aim, cat, c.cueText ?? null);
     }
     syncStars(c.take ?? NONE);
     for (let i = 0; i < stars.length; i++) stars[i].t.update(dt, cat);
@@ -190,11 +224,22 @@ export function createStoryCues(host) {
     /** After the walk's own camera is placed: the beat writes the camera. */
     afterCamera(/** @type {number} */ dt) {
       if (!beat || broken) return;
-      try { beat.update(dt); if (!beat.active) stopBeat(); } catch (err) { broken = true; stopBeat(); console.warn('cue beat off:', err); }
+      try {
+        beat.update(dt);
+        if (!beat.active) {
+          stopBeat();
+          cueFadeOut = reduced ? 0 : 0.5;
+        }
+        if (cueCard && cueFadeOut > 0) {
+          cueFadeOut -= dt;
+          if (cueFadeOut <= 0) closeCueCard();
+          else if (!reduced) cueCard.classList.add('on');
+        }
+      } catch (err) { broken = true; stopBeat(); console.warn('cue beat off:', err); }
     },
     get open() { return cur?.key ?? null; },
     dispose() {
-      closeStep(); syncStars(NONE); stopBeat();
+      closeStep(); syncStars(NONE); stopBeat(); closeCueCard();
       rings.dispose();
     },
   };

@@ -6,6 +6,7 @@ import { createGlimpseLive } from '../src/jobs/glimpselive.js';
 class FakeEl {
   constructor(tag = 'div') {
     this.tag = tag; this.children = []; this.parent = null; this.id = ''; this.className = ''; this.text = '';
+    this.style = {};
     const self = this;
     this.classList = {
       _s() { return new Set(self.className.split(/\s+/).filter(Boolean)); },
