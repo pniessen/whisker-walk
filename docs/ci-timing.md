@@ -16,13 +16,18 @@ The twelve-run rows are the fairer ones. They are seconds of test time, not wall
 transforms its files, and one runner can be slower than the next.
 
 `HEAVY_COST` holds the same 71 files as before (so `test:quick` is unchanged), with new figures; 18 of them are now at or
-under 15 and would belong in `MID_COST` if `test:quick` were allowed to run them. `MID_COST` went from 181 rows to 168.
+under 15 and would belong in `MID_COST` if `test:quick` were allowed to run them. `MID_COST` went from 181 rows to 168 (167 on 2026-12-11, as files were removed).
 
 ### Regenerating
 
 ```
 node scripts/heavycost.mjs --ci --write
 ```
+
+**Checked 2026-12-11: this does not work on today's logs.** The `ci.yml` logs of 2026-12-11 and 2026-12-12 hold no per-file
+`✓ test/x.test.js (N tests) 1234ms` lines (only the summary and failures), so `--ci` reads 0 files from every run and stops
+with "no time for gorge.test.js". Until that is fixed, give it saved logs that have those lines, or use the
+`vitest --reporter=json` form in the script's header comment. The description below is how it is meant to work.
 
 It reads the logs of the ten latest green `ci.yml` runs with `gh` (or the run ids or saved log files you name), takes the
 median time of each file, rewrites both tables in `test/heavy.js` and prints the predicted shard sums, old table against
@@ -41,7 +46,7 @@ suite. It is now built from the per-file times vitest prints in CI's own logs: t
 - `HEAVY_COST`: files over about 15 s on a runner (71, was 68). `test:quick` leaves these out and they start first.
 - `MID_COST` (new): files from about 4 to 15 s (181). Dealing only; `test:quick` still runs them.
 - `LIGHT_COST`: 1 (was 2). The other files average 0.58 units of test time, plus loading.
-- Units: CI seconds x 0.863, so `gorge.test.js` stays the 31 that `test/heavy.test.js` pins. Only proportions matter.
+- Units: CI seconds x 0.863 (about 0.8 after the evening rebuild), so `gorge.test.js` stays the 31 that `test/heavy.test.js` pins. Only proportions matter.
 
 ### Predicted shard sums (worker-seconds of test time)
 
@@ -74,6 +79,9 @@ other workers' in-flight edits; their timings are still counted. Wall times for 
 itself are NOT measured here, only predicted.
 
 ## What changed
+
+(Since written: `test` no longer needs `static` in `ci.yml` or `deploy.yml` (HQ, 2026-12-09); in `deploy.yml` it needs
+`[gate, proof]`, and `build` still waits for both `static` and `test`. The wiring below is the first version.)
 
 - `.github/workflows/deploy.yml`: new job `static` (needs `gate`, same stale check,
   node 26, `npm ci` with npm cache) runs `typecheck`, `lint`, `anycheck` once.
@@ -130,6 +138,8 @@ predict, so part of that was probably CI noise or stale rows from files that hav
 changed. Check the next three CI runs.
 
 ## Critical-path note
+
+(Out of date: since 2026-12-09 the shards start at once, not after `static`.)
 
 `static` sits before the shards, so its time (job start, cached `npm ci`, three checks)
 is added in front of the shards and removed from `build`, which runs after them:
