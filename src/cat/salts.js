@@ -44,6 +44,8 @@ export const SALTS = Object.freeze({
   flankRub: 180, flankRubSize: 181,
   // headtilt.js: the curious tilt's slot
   headTilt: 160,
+  // tailwrap.js: the sitting tail round the front paws
+  tailWrap: 170,
   // watchtip.js: which glances swing the tail's tip, and the drift of the swing's size
   watchTip: 320, watchTipDrift: 321,
   // airsniff.js (slotted in idlelife.js): 328, as the cat-motion renumber plan says (322 is listenPaw's)
