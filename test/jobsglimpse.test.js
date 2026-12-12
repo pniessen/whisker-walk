@@ -264,4 +264,30 @@ describe('the live glimpse', () => {
       expect(g.active).toBe(true);
     } finally { Object.defineProperty(globalThis, 'navigator', { value: prev, configurable: true }); }
   });
+  it('with a title, shows the preview frame with letterbox bars and title', () => {
+    const g = make({ title: 'Test Story' });
+    const frame = hud.children.find((c) => c.id === 'hud-preview-frame');
+    expect(frame).toBeTruthy();
+    expect(frame.children.length).toBe(2); // top and bottom bars
+    expect(frame.children[0].children.some((c) => c.id === 'hud-preview-title')).toBe(true);
+  });
+  it('with skipHint: false, the skip hint is not shown', () => {
+    const g = make({ title: 'Test Story', skipHint: false });
+    const frame = hud.children.find((c) => c.id === 'hud-preview-frame');
+    expect(frame).toBeTruthy();
+    expect(frame.querySelector('#hud-preview-skip')).toBeNull();
+  });
+  it('the frame is removed with a close animation when the glimpse finishes', () => {
+    const g = make({ title: 'Test Story' });
+    const frame = hud.querySelector('#hud-preview-frame');
+    expect(frame).toBeTruthy();
+    g.update(3.5);
+    expect(frame.classList.contains('closing')).toBe(true);
+  });
+  it('with reduced motion, the frame is removed immediately without animation', () => {
+    const g = make({ title: 'Test Story', reduced: true });
+    expect(hud.querySelector('#hud-preview-frame')).toBeTruthy();
+    g.update(3.0);
+    expect(hud.querySelector('#hud-preview-frame')).toBeNull();
+  });
 });
