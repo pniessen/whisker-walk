@@ -59,8 +59,10 @@ function buildPigeon() {
   ]);
 }
 
-// what an earlier walk's pay leaves each mission at
-function markDone(/** @type {Record<string, any>} */ state, /** @type {string} */ id) {
+// what an earlier walk's pay leaves each mission at (the shape of initial(id) in marketerrands.js, per mission)
+/** @typedef {{ mouse: { n: number }, glove: { stage: number }, pigeons: { bits: number }, bell: { t: number, seen: number }, stray: { stage: number }, fiddle: { secs: number } }} ErrandStates */
+/** @param {Partial<ErrandStates>} state @param {string} id */
+function markDone(state, id) {
   if (id === 'mouse') state.mouse = { n: 4 };
   else if (id === 'glove') state.glove = { stage: 2 };
   else if (id === 'pigeons') state.pigeons = { bits: 7 };
