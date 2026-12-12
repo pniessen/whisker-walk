@@ -221,13 +221,13 @@ function placeBubble(sprite, tilly, bk, t, reducedMotion) {
 /** @typedef {{ x: number, y: number, z: number }} Pos3 */
 /** @typedef {Parameters<typeof M.apply>[1]} TillyEv */
 /** @typedef {{ cat?: { userData?: { parts?: { head?: THREE.Object3D } } } } | null} TillySession */
-/** @param {{ scene: THREE.Object3D, progression?: ReturnType<typeof import('../progression.js').createProgression> | null, audio?: { chime?: () => void } | null, reducedMotion?: boolean, colliders?: ReturnType<typeof S.storyColliders>, send?: (m: unknown) => void }} ctx */
+/** @param {{ scene: THREE.Object3D, progression?: ReturnType<typeof import('../progression.js').createProgression> | null, audio?: { chime?: () => void } | null, reducedMotion?: boolean, colliders?: ReturnType<typeof S.storyColliders>, send?: (m: unknown) => void, marksLost?: () => boolean }} ctx */
 export function createTilly(ctx) {
   const { scene, reducedMotion = false } = ctx;
   const progression = ctx.progression ?? null;
   const audio = ctx.audio ?? null;
   const colliders = ctx.colliders ?? S.storyColliders();
-  const cued = cuesOn(); // ?cues=1: the shared marks (snowvillecue.js) stand in for the candle's glint and the meow's ring
+  const on = cuesOn(), cued = () => on && !ctx.marksLost?.(); // the shared marks (snowvillecue.js) stand in for the candle's glint and the meow's ring, unless they never came
   const CAND = S.allCandles(); // all three once stage B is in (milestone V5)
   const LANT = S.allLanterns();
   const rec = () => M.normalize(progression?.state?.snowville);
@@ -341,7 +341,7 @@ export function createTilly(ctx) {
     if (mode === 'carried' && catPos) carryAt(g, session, catPos); else { leaveMouth(g); g.position.set(x, y, z); }
     g.visible = mode !== 'given'; // a lit candle is inside its lantern
     const gl = glints[i];
-    gl.visible = !cued && mode === 'home' && wanted() === i;
+    gl.visible = !cued() && mode === 'home' && wanted() === i;
     if (gl.visible) {
       gl.position.set(x, y + 0.55, z);
       gl.material.opacity = reducedMotion ? 0.75 : 0.45 + 0.4 * Math.sin(t * 3.1 + i * 2);
@@ -352,7 +352,7 @@ export function createTilly(ctx) {
   /** @param {number} t @param {Pos3 | null} catPos */
   function placeRing(t, catPos) {
     const rk = clock - ringT;
-    if (cued || rk < 0 || rk >= RING.secs) { ring.visible = false; return; }
+    if (cued() || rk < 0 || rk >= RING.secs) { ring.visible = false; return; }
     placeRingAt(ring, goal(), rk, t, catPos ?? tilly, reducedMotion);
   }
 

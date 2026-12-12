@@ -15,7 +15,6 @@ import { createGuides } from './guides.js';
 import { createGlimpse, glimpseMark } from './glimpse.js';
 import { NO_MARKS } from './stage.js';
 import { parkCue } from './cue.js';
-import { cuesOn } from '../../cues.js';
 import { aimFor, createIdle, thirdAsk, cardHint, HINT, PERK_FOR, TROT_M } from './help.js';
 
 /** @typedef {import('../../types/placestory.js').StoryHost} StoryHost */
@@ -43,7 +42,7 @@ export function start(host) {
   const idler = createIdle();
   let asks = /** @type {number[]} */ ([]);
   let thought = 0, hinted = -1; // (hinted: the stage whose card line has been said; slow meows keep the count at three)
-  const cued = cuesOn(); // (?cues=1: the shared marks and ladder replace the glints, the day's glimpse and the idle help)
+  const cued = host.marks; // (?cues=1: the shared marks and ladder replace the glints, the day's glimpse and the idle help)
   const card = (/** @type {string} */ text) => { cardHint.text = text; /** @type {{ storyCard?: { open(): void } }} */ (host.session).storyCard?.open(); cardHint.text = ''; };
   const away = daysSince(rec0.slot[0], today);
 
