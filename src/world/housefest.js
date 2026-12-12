@@ -29,14 +29,14 @@ export const FESTIVE = Object.freeze({
   tickFaster: 3.2, tickFor: 5,
 });
 const SALT = 0x5f31;
-const sst = (u) => { const x = u < 0 ? 0 : u > 1 ? 1 : u; return x * x * (3 - 2 * x); };
+const sst = (/** @type {number} */ u) => { const x = u < 0 ? 0 : u > 1 ? 1 : u; return x * x * (3 - 2 * x); };
 const RED = [0.95, 0.15, 0.18], GOLD = [1, 0.82, 0.35], GREEN = [0.3, 0.9, 0.4], BLUE = [0.35, 0.6, 1], WHITE = [1, 0.97, 0.88], ICE = [0.8, 0.93, 1], AMBER = [1, 0.62, 0.2], ORANGE = [1, 0.5, 0.15];
 const LIGHTS = { christmas: [RED, GOLD, GREEN, WHITE], hanukkah: [BLUE, WHITE, ICE, BLUE], winter: [GOLD, ICE, WHITE, GOLD], harvest: [AMBER, ORANGE, GOLD, AMBER], both: [RED, BLUE, GOLD, WHITE] };
 /** a few bars of music-box notes, drifting; once a walk, on a rare evening, from the piano. Original, in a pentatonic row (it can never sound wrong). */
 export const CAROL = Object.freeze([[1318.5, 0, 0.5], [1568, 0.5, 0.5], [1760, 1, 0.9], [1568, 1.7, 0.5], [1318.5, 2.2, 0.9], [1174.7, 3.1, 0.5], [1318.5, 3.6, 0.5], [1568, 4.1, 0.9], [1318.5, 4.8, 0.5], [1174.7, 5.3, 0.5], [1046.5, 5.8, 1.4]].map(([freq, at, dur]) => Object.freeze({ freq, at, dur })));
 
 // the festival the house wears: { kind: 'christmas'|'hanukkah'|'both'|'winter'|'harvest', christmas, hanukkah, night } or null. The same rule as greenhousefeast.js festivalOf (kept here: that is another stage's chunk).
-export function festivalOf(pick = 'auto', now = undefined, season = null) {
+export function festivalOf(pick = 'auto', now = undefined, season = /** @type {number | null} */ (null)) {
   if (pick === 'off') return null;
   const on = activeHolidays(now);
   let christmas = on.includes('christmas');
@@ -50,11 +50,11 @@ export function festivalOf(pick = 'auto', now = undefined, season = null) {
 }
 
 /** the evening, 0 (day) .. 1 (night), from the day's look (houseglow.js dayPart: its lamp warmth is 0 by day and 1.6 deep in the night). Pure. */
-export const eveningOf = (part) => (part ? sst((part.lampK - 0.1) / 0.9) : 0);
+export const eveningOf = (/** @type {{ lampK: number } | null | undefined} */ part) => (part ? sst((part.lampK - 0.1) / 0.9) : 0);
 
 // ---- the slots: each { x, y, z, size, rgb, g, fl, fw, grp } (grp 0 stands always, 1 glows with the evening) -----------------------------------------------------------------------------------------
-const lin = (c) => c.map((v) => v ** 2.2); // the points' vertex colours are linear: these are the colours as they are meant to look
-const slot = (x, y, z, size, rgb, g, fl = 0, fw = 6, grp = 0) => ({ x, y, z, size, rgb: lin(rgb), g, fl, fw, grp });
+const lin = (/** @type {number[]} */ c) => c.map((/** @type {number} */ v) => v ** 2.2); // the points' vertex colours are linear: these are the colours as they are meant to look
+const slot = (/** @type {number} */ x, /** @type {number} */ y, /** @type {number} */ z, /** @type {number} */ size, /** @type {number[]} */ rgb, /** @type {number} */ g, fl = 0, fw = 6, grp = 0) => ({ x, y, z, size, rgb: lin(rgb), g, fl, fw, grp });
 /** the fir: a trunk, tiers of green blobs, soft lights and a star. Pure numbers. */
 export function treeSlots() {
   const T = FESTIVE.tree, out = [];
@@ -85,7 +85,7 @@ export function pumpkinSlots() {
   return out;
 }
 /** the menorah: nine candles (the middle one, the shamash, higher), flames lit left to right by the night's count, and the glow they make. */
-export function menorahSlots(night) {
+export function menorahSlots(/** @type {number | undefined} */ night) {
   const M = FESTIVE.menorah, out = [];
   const lit = Math.max(1, Math.min(8, night || 1));
   const flames = [], bodies = [];
@@ -98,10 +98,10 @@ export function menorahSlots(night) {
   return out;
 }
 /** the solarium's string of small lights, swagged along its two long glass walls and the east one (22 bulbs). Pure numbers. */
-export function stringSlots(kind) {
-  const out = [], pal = LIGHTS[kind] ?? LIGHTS.winter;
-  const run = (n, at) => { for (let i = 0; i < n; i++) { const u = (i % 4) / 3, [x, z] = at(i / (n - 1)); out.push(slot(x, 2.62 - 0.2 * Math.sin(Math.PI * u), z, 0.5, pal[out.length % pal.length], 1, 0.3, 4 + (out.length % 4), 1)); } };
-  run(8, (t) => [22.5 + 7 * t, 2.28]); run(8, (t) => [22.5 + 7 * t, 11.72]); run(6, (t) => [29.72, 2.6 + 8.8 * t]);
+export function stringSlots(/** @type {string} */ kind) {
+  const out = /** @type {ReturnType<typeof slot>[]} */ ([]), pal = /** @type {Record<string, number[][]>} */ (LIGHTS)[kind] ?? LIGHTS.winter;
+  const run = (/** @type {number} */ n, /** @type {(t: number) => number[]} */ at) => { for (let i = 0; i < n; i++) { const u = (i % 4) / 3, [x, z] = at(i / (n - 1)); out.push(slot(x, 2.62 - 0.2 * Math.sin(Math.PI * u), z, 0.5, pal[out.length % pal.length], 1, 0.3, 4 + (out.length % 4), 1)); } };
+  run(8, (/** @type {number} */ t) => [22.5 + 7 * t, 2.28]); run(8, (/** @type {number} */ t) => [22.5 + 7 * t, 11.72]); run(6, (/** @type {number} */ t) => [29.72, 2.6 + 8.8 * t]);
   return out;
 }
 
@@ -115,7 +115,7 @@ export function createHouseFest({ voice = null, audio = null, reducedMotion = fa
   const st = { eve: -1, seated: 0, px: 0, pz: 0, seen: false, purrAt: -99, carolIn: -1, carolDone: false, carols: 0, purrs: 0, tickT: -1, meows: 0, popIn: 3, clock: 0, sounds: /** @type {number[]} */ ([]), placed: 0, kind: fest?.kind ?? null, lit: 0 };
   const coldSeason = season === 0 || season === 3;
   const carolDay = hash01(dayKey, 9, SALT) < FESTIVE.carolChance + (fest && (fest.christmas || fest.kind === 'winter') ? 0.2 : 0);
-  const say = (fn, hold) => { // one sound at a time of at most two, none while muted
+  const say = (/** @type {(a: import('../types/festivalfinds.js').FestivalSounds) => void} */ fn, /** @type {number} */ hold) => { // one sound at a time of at most two, none while muted
     try {
       if (!audio || audio.isMuted?.()) return false;
       const live = st.sounds.filter((t) => t > st.clock);
@@ -143,11 +143,11 @@ export function createHouseFest({ voice = null, audio = null, reducedMotion = fa
   st.placed = slots.length;
   const put = () => { for (let i = 0; i < slots.length; i++) fx[i].on = fx[i].grp === 2 ? night?.night ?? 0 : fx[i].grp ? 0.5 + 0.5 * st.eve : 1; };
 
-  function eveStep(dt) {
+  function eveStep(/** @type {number} */ dt) {
     const target = reducedMotion ? 1 : eveningOf(part); // still, and the same at every hour, under reduced motion
     if (st.eve < 0 || reducedMotion || low || !(dt > 0)) st.eve = target; else st.eve += (target - st.eve) * Math.min(1, dt * 0.5);
   }
-  function sitting(dt, cat) {
+  function sitting(/** @type {number} */ dt, /** @type {{ x: number, y: number, z: number }} */ cat) {
     const near = Math.abs(cat.y) < 1.2 && Math.hypot(cat.x - FIRE.x, cat.z - FIRE.z) < FESTIVE.sit.r;
     const sp = st.seen && dt > 0 ? Math.hypot(cat.x - st.px, cat.z - st.pz) / dt : 9;
     st.px = cat.x; st.pz = cat.z; st.seen = true;
@@ -156,18 +156,18 @@ export function createHouseFest({ voice = null, audio = null, reducedMotion = fa
     if (cosy) cosy.fire += (want - cosy.fire) * Math.min(1, dt * 1.5);
     if (st.seated >= FESTIVE.sit.still && !reducedMotion && voice?.glints) { st.popIn -= dt; if (st.popIn <= 0) { st.popIn = 3.2; voice.glints(FIRE.x - 0.15, 0.5, FIRE.z, 3, 1.6, [1, 0.7, 0.35], 0.25); } }
   }
-  function clockMeow(dt) {
+  function clockMeow(/** @type {number} */ dt) {
     const v = voice?.state;
     if (v && v.counts.meow !== st.meows) { st.meows = v.counts.meow; if (v.answered?.includes('clock')) st.tickT = 0; }
     if (st.tickT >= 0) { st.tickT += dt; if (cosy) cosy.tick = st.tickT < FESTIVE.tickFor ? FESTIVE.tickFaster : 1 + (FESTIVE.tickFaster - 1) * Math.max(0, 1 - (st.tickT - FESTIVE.tickFor) / 2); if (st.tickT >= FESTIVE.tickFor + 2) { st.tickT = -1; if (cosy) cosy.tick = 1; } }
   }
-  function purr(cat, night) {
+  function purr(/** @type {{ x: number, y: number, z: number }} */ cat, /** @type {number} */ night) {
     const S = FESTIVE.sofaCat;
     if (night < 0.5 || Math.abs(cat.y) > 1.2 || Math.hypot(cat.x - S.x, cat.z - S.z) > S.r || st.clock - st.purrAt < FESTIVE.purrGap) return;
     st.purrAt = st.clock; st.purrs++;
     say((a) => a.purr?.(1.4), 1.6);
   }
-  function carol(dt, cat) {
+  function carol(/** @type {number} */ dt, /** @type {{ x: number, y: number, z: number }} */ cat) {
     const eve = eveningOf(part); // the real evening, even under reduced motion (a sound only)
     if (st.carolDone || !carolDay || eve < 0.6 || Math.abs(cat.y) > 1.2) { if (!(eve >= 0.6)) st.carolIn = -1; return; }
     const P = FESTIVE.piano;
@@ -185,8 +185,8 @@ export function createHouseFest({ voice = null, audio = null, reducedMotion = fa
     state: st,
     slots,
     /** the picture page's and tests' hand: 'carol' plays the carol now. */
-    force(kind) { if (kind === 'carol') { st.carolDone = true; st.carols++; say((a) => a.playTune?.(CAROL, 0.3), 7.5); if (!reducedMotion) voice?.glints?.(FESTIVE.piano.x, 0.95, FESTIVE.piano.z, 5, 2.4, deco([1, 0.88, 0.5], [1, 0.9, 1]), 0.7); } },
-    update(dt, cat) {
+    force(/** @type {string} */ kind) { if (kind === 'carol') { st.carolDone = true; st.carols++; say((a) => a.playTune?.(CAROL, 0.3), 7.5); if (!reducedMotion) voice?.glints?.(FESTIVE.piano.x, 0.95, FESTIVE.piano.z, 5, 2.4, deco([1, 0.88, 0.5], [1, 0.9, 1]), 0.7); } },
+    update(/** @type {number} */ dt, /** @type {{ x: number, y: number, z: number } | null | undefined} */ cat) {
       if (!(dt >= 0)) return out;
       st.clock += dt;
       eveStep(dt);

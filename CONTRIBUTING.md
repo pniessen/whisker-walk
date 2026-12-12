@@ -61,6 +61,10 @@ those pins. `test/helpers/readsrc.js` exports `readSource()`, which neutralises 
 JSDoc annotation comments before the test sees the text. Use it for new text-reading tests
 rather than raw regexes.
 
+## Privacy
+
+**Never write the children's ages, grades or names into the repo** (it is public): say "two children" or "a young reader". `test/noages.scan.test.js` fails on them.
+
 ## Size ceilings
 
 `npm run build` runs `scripts/buildjson.mjs` as a postbuild step. It fails the build if

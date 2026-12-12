@@ -1,0 +1,1710 @@
+{
+ "start": {
+  "now": {
+   "total": 18.1,
+   "cls": "phone",
+   "card": true,
+   "els": [
+    {
+     "tag": "DIV",
+     "text": "The Odd Sock MysterySocks keep van",
+     "x": 18,
+     "y": 133,
+     "w": 324,
+     "h": 75,
+     "share": 10.5
+    },
+    {
+     "tag": "DIV",
+     "text": "Socks keep vanishing from the wash",
+     "x": 30,
+     "y": 141,
+     "w": 300,
+     "h": 55,
+     "share": 7.2
+    },
+    {
+     "tag": "DIV#hud-goals.hud-goals",
+     "text": "○ Pounce on 2 animals — 0/2Hold Sh",
+     "x": 16,
+     "y": 58,
+     "w": 227,
+     "h": 27,
+     "share": 2.7
+    },
+    {
+     "tag": "CANVAS.hud-map-disc",
+     "text": "",
+     "x": 272,
+     "y": 16,
+     "w": 72,
+     "h": 72,
+     "share": 2.3
+    },
+    {
+     "tag": "DIV.goal",
+     "text": "○ Pounce on 2 animals — 0/2",
+     "x": 26,
+     "y": 62,
+     "w": 207,
+     "h": 19,
+     "share": 1.7
+    },
+    {
+     "tag": "DIV.hud-points",
+     "text": "🐾 500",
+     "x": 70,
+     "y": 16,
+     "w": 67,
+     "h": 32,
+     "share": 0.9
+    },
+    {
+     "tag": "DIV#hud-area.hud-area",
+     "text": "Peopleville",
+     "x": 272,
+     "y": 93,
+     "w": 72,
+     "h": 18,
+     "share": 0.6
+    },
+    {
+     "tag": "BUTTON#hud-sound.hud-sound",
+     "text": "",
+     "x": 145,
+     "y": 17,
+     "w": 29,
+     "h": 29,
+     "share": 0.4
+    },
+    {
+     "tag": "SPAN#hud-points-value",
+     "text": "500",
+     "x": 100,
+     "y": 21,
+     "w": 27,
+     "h": 22,
+     "share": 0.3
+    },
+    {
+     "tag": "BUTTON.hud-badge",
+     "text": "🦘",
+     "x": 16,
+     "y": 103,
+     "w": 24,
+     "h": 24,
+     "share": 0.3
+    },
+    {
+     "tag": "BUTTON.hud-badge",
+     "text": "👃",
+     "x": 60,
+     "y": 103,
+     "w": 24,
+     "h": 24,
+     "share": 0.3
+    },
+    {
+     "tag": "BUTTON.hud-badge",
+     "text": "🐱",
+     "x": 104,
+     "y": 103,
+     "w": 24,
+     "h": 24,
+     "share": 0.3
+    },
+    {
+     "tag": "SPAN.paw",
+     "text": "🐾",
+     "x": 80,
+     "y": 23,
+     "w": 16,
+     "h": 16,
+     "share": 0.1
+    }
+   ]
+  },
+  "proposal": {
+   "total": 15.4,
+   "cls": "phone",
+   "card": true,
+   "els": [
+    {
+     "tag": "DIV",
+     "text": "The Odd Sock MysterySocks keep van",
+     "x": 24,
+     "y": 124,
+     "w": 312,
+     "h": 59,
+     "share": 8
+    },
+    {
+     "tag": "DIV",
+     "text": "Socks keep vanishing from the wash",
+     "x": 36,
+     "y": 132,
+     "w": 288,
+     "h": 43,
+     "share": 5.4
+    },
+    {
+     "tag": "DIV#hud-goals.hud-goals",
+     "text": "○ Pounce on 2 animals — 0/2Hold Sh",
+     "x": 16,
+     "y": 58,
+     "w": 227,
+     "h": 27,
+     "share": 2.7
+    },
+    {
+     "tag": "CANVAS.hud-map-disc",
+     "text": "",
+     "x": 272,
+     "y": 16,
+     "w": 72,
+     "h": 72,
+     "share": 2.3
+    },
+    {
+     "tag": "DIV.goal",
+     "text": "○ Pounce on 2 animals — 0/2",
+     "x": 26,
+     "y": 62,
+     "w": 207,
+     "h": 19,
+     "share": 1.7
+    },
+    {
+     "tag": "DIV.hud-points",
+     "text": "🐾 500",
+     "x": 70,
+     "y": 16,
+     "w": 67,
+     "h": 32,
+     "share": 0.9
+    },
+    {
+     "tag": "DIV#hud-area.hud-area",
+     "text": "Peopleville",
+     "x": 272,
+     "y": 93,
+     "w": 72,
+     "h": 18,
+     "share": 0.6
+    },
+    {
+     "tag": "BUTTON#hud-sound.hud-sound",
+     "text": "",
+     "x": 145,
+     "y": 17,
+     "w": 29,
+     "h": 29,
+     "share": 0.4
+    },
+    {
+     "tag": "SPAN#hud-points-value",
+     "text": "500",
+     "x": 100,
+     "y": 21,
+     "w": 27,
+     "h": 22,
+     "share": 0.3
+    },
+    {
+     "tag": "BUTTON.hud-badge",
+     "text": "🦘",
+     "x": 16,
+     "y": 103,
+     "w": 24,
+     "h": 24,
+     "share": 0.3
+    },
+    {
+     "tag": "BUTTON.hud-badge",
+     "text": "👃",
+     "x": 60,
+     "y": 103,
+     "w": 24,
+     "h": 24,
+     "share": 0.3
+    },
+    {
+     "tag": "BUTTON.hud-badge",
+     "text": "🐱",
+     "x": 104,
+     "y": 103,
+     "w": 24,
+     "h": 24,
+     "share": 0.3
+    },
+    {
+     "tag": "SPAN.paw",
+     "text": "🐾",
+     "x": 80,
+     "y": 23,
+     "w": 16,
+     "h": 16,
+     "share": 0.1
+    }
+   ]
+  },
+  "rec": {
+   "total": 13,
+   "cls": "phone",
+   "card": true,
+   "els": [
+    {
+     "tag": "DIV",
+     "text": "The Odd Sock MysterySocks keep van",
+     "x": 18,
+     "y": 133,
+     "w": 324,
+     "h": 67,
+     "share": 9.4
+    },
+    {
+     "tag": "DIV",
+     "text": "Socks keep vanishing from the wash",
+     "x": 30,
+     "y": 139,
+     "w": 300,
+     "h": 50,
+     "share": 6.5
+    },
+    {
+     "tag": "CANVAS.hud-map-disc",
+     "text": "",
+     "x": 272,
+     "y": 16,
+     "w": 72,
+     "h": 72,
+     "share": 2.3
+    },
+    {
+     "tag": "DIV.hud-points",
+     "text": "🐾 500",
+     "x": 70,
+     "y": 16,
+     "w": 67,
+     "h": 32,
+     "share": 0.9
+    },
+    {
+     "tag": "BUTTON#hud-sound.hud-sound",
+     "text": "",
+     "x": 145,
+     "y": 17,
+     "w": 29,
+     "h": 29,
+     "share": 0.4
+    },
+    {
+     "tag": "SPAN#hud-points-value",
+     "text": "500",
+     "x": 100,
+     "y": 21,
+     "w": 27,
+     "h": 22,
+     "share": 0.3
+    },
+    {
+     "tag": "SPAN.paw",
+     "text": "🐾",
+     "x": 80,
+     "y": 23,
+     "w": 16,
+     "h": 16,
+     "share": 0.1
+    }
+   ]
+  }
+ },
+ "aftercard": {
+  "now": {
+   "total": 7.5,
+   "cls": "phone",
+   "card": false,
+   "els": [
+    {
+     "tag": "DIV#hud-goals.hud-goals",
+     "text": "○ Pounce on 2 animals — 0/2Hold Sh",
+     "x": 16,
+     "y": 58,
+     "w": 227,
+     "h": 27,
+     "share": 2.7
+    },
+    {
+     "tag": "CANVAS.hud-map-disc",
+     "text": "",
+     "x": 272,
+     "y": 16,
+     "w": 72,
+     "h": 72,
+     "share": 2.3
+    },
+    {
+     "tag": "DIV.goal",
+     "text": "○ Pounce on 2 animals — 0/2",
+     "x": 26,
+     "y": 62,
+     "w": 207,
+     "h": 19,
+     "share": 1.7
+    },
+    {
+     "tag": "DIV.hud-points",
+     "text": "🐾 500",
+     "x": 70,
+     "y": 16,
+     "w": 67,
+     "h": 32,
+     "share": 0.9
+    },
+    {
+     "tag": "DIV#hud-area.hud-area",
+     "text": "Peopleville",
+     "x": 272,
+     "y": 93,
+     "w": 72,
+     "h": 18,
+     "share": 0.6
+    },
+    {
+     "tag": "BUTTON#hud-sound.hud-sound",
+     "text": "",
+     "x": 145,
+     "y": 17,
+     "w": 29,
+     "h": 29,
+     "share": 0.4
+    },
+    {
+     "tag": "SPAN#hud-points-value",
+     "text": "500",
+     "x": 100,
+     "y": 21,
+     "w": 27,
+     "h": 22,
+     "share": 0.3
+    },
+    {
+     "tag": "BUTTON.hud-badge",
+     "text": "🦘",
+     "x": 16,
+     "y": 103,
+     "w": 24,
+     "h": 24,
+     "share": 0.3
+    },
+    {
+     "tag": "BUTTON.hud-badge",
+     "text": "👃",
+     "x": 60,
+     "y": 103,
+     "w": 24,
+     "h": 24,
+     "share": 0.3
+    },
+    {
+     "tag": "BUTTON.hud-badge",
+     "text": "🐱",
+     "x": 104,
+     "y": 103,
+     "w": 24,
+     "h": 24,
+     "share": 0.3
+    },
+    {
+     "tag": "SPAN.paw",
+     "text": "🐾",
+     "x": 80,
+     "y": 23,
+     "w": 16,
+     "h": 16,
+     "share": 0.1
+    }
+   ]
+  },
+  "proposal": {
+   "total": 7.5,
+   "cls": "phone",
+   "card": false,
+   "els": [
+    {
+     "tag": "DIV#hud-goals.hud-goals",
+     "text": "○ Pounce on 2 animals — 0/2Hold Sh",
+     "x": 16,
+     "y": 58,
+     "w": 227,
+     "h": 27,
+     "share": 2.7
+    },
+    {
+     "tag": "CANVAS.hud-map-disc",
+     "text": "",
+     "x": 272,
+     "y": 16,
+     "w": 72,
+     "h": 72,
+     "share": 2.3
+    },
+    {
+     "tag": "DIV.goal",
+     "text": "○ Pounce on 2 animals — 0/2",
+     "x": 26,
+     "y": 62,
+     "w": 207,
+     "h": 19,
+     "share": 1.7
+    },
+    {
+     "tag": "DIV.hud-points",
+     "text": "🐾 500",
+     "x": 70,
+     "y": 16,
+     "w": 67,
+     "h": 32,
+     "share": 0.9
+    },
+    {
+     "tag": "DIV#hud-area.hud-area",
+     "text": "Peopleville",
+     "x": 272,
+     "y": 93,
+     "w": 72,
+     "h": 18,
+     "share": 0.6
+    },
+    {
+     "tag": "BUTTON#hud-sound.hud-sound",
+     "text": "",
+     "x": 145,
+     "y": 17,
+     "w": 29,
+     "h": 29,
+     "share": 0.4
+    },
+    {
+     "tag": "SPAN#hud-points-value",
+     "text": "500",
+     "x": 100,
+     "y": 21,
+     "w": 27,
+     "h": 22,
+     "share": 0.3
+    },
+    {
+     "tag": "BUTTON.hud-badge",
+     "text": "🦘",
+     "x": 16,
+     "y": 103,
+     "w": 24,
+     "h": 24,
+     "share": 0.3
+    },
+    {
+     "tag": "BUTTON.hud-badge",
+     "text": "👃",
+     "x": 60,
+     "y": 103,
+     "w": 24,
+     "h": 24,
+     "share": 0.3
+    },
+    {
+     "tag": "BUTTON.hud-badge",
+     "text": "🐱",
+     "x": 104,
+     "y": 103,
+     "w": 24,
+     "h": 24,
+     "share": 0.3
+    },
+    {
+     "tag": "SPAN.paw",
+     "text": "🐾",
+     "x": 80,
+     "y": 23,
+     "w": 16,
+     "h": 16,
+     "share": 0.1
+    }
+   ]
+  },
+  "rec": {
+   "total": 7.5,
+   "cls": "phone",
+   "card": false,
+   "els": [
+    {
+     "tag": "DIV#hud-goals.hud-goals",
+     "text": "○ Pounce on 2 animals — 0/2Hold Sh",
+     "x": 16,
+     "y": 58,
+     "w": 227,
+     "h": 27,
+     "share": 2.7
+    },
+    {
+     "tag": "CANVAS.hud-map-disc",
+     "text": "",
+     "x": 272,
+     "y": 16,
+     "w": 72,
+     "h": 72,
+     "share": 2.3
+    },
+    {
+     "tag": "DIV.goal",
+     "text": "○ Pounce on 2 animals — 0/2",
+     "x": 26,
+     "y": 62,
+     "w": 207,
+     "h": 19,
+     "share": 1.7
+    },
+    {
+     "tag": "DIV.hud-points",
+     "text": "🐾 500",
+     "x": 70,
+     "y": 16,
+     "w": 67,
+     "h": 32,
+     "share": 0.9
+    },
+    {
+     "tag": "DIV#hud-area.hud-area",
+     "text": "Peopleville",
+     "x": 272,
+     "y": 93,
+     "w": 72,
+     "h": 18,
+     "share": 0.6
+    },
+    {
+     "tag": "BUTTON#hud-sound.hud-sound",
+     "text": "",
+     "x": 145,
+     "y": 17,
+     "w": 29,
+     "h": 29,
+     "share": 0.4
+    },
+    {
+     "tag": "SPAN#hud-points-value",
+     "text": "500",
+     "x": 100,
+     "y": 21,
+     "w": 27,
+     "h": 22,
+     "share": 0.3
+    },
+    {
+     "tag": "BUTTON.hud-badge",
+     "text": "🦘",
+     "x": 16,
+     "y": 103,
+     "w": 24,
+     "h": 24,
+     "share": 0.3
+    },
+    {
+     "tag": "BUTTON.hud-badge",
+     "text": "👃",
+     "x": 60,
+     "y": 103,
+     "w": 24,
+     "h": 24,
+     "share": 0.3
+    },
+    {
+     "tag": "BUTTON.hud-badge",
+     "text": "🐱",
+     "x": 104,
+     "y": 103,
+     "w": 24,
+     "h": 24,
+     "share": 0.3
+    },
+    {
+     "tag": "SPAN.paw",
+     "text": "🐾",
+     "x": 80,
+     "y": 23,
+     "w": 16,
+     "h": 16,
+     "share": 0.1
+    }
+   ]
+  }
+ },
+ "finds": {
+  "now": {
+   "total": 10.4,
+   "cls": "phone",
+   "card": false,
+   "els": [
+    {
+     "tag": "DIV.toast",
+     "text": "Spotted a dolphin family  +5 🐾",
+     "x": 53,
+     "y": 188,
+     "w": 255,
+     "h": 26,
+     "share": 2.9
+    },
+    {
+     "tag": "DIV#hud-goals.hud-goals",
+     "text": "○ Pounce on 2 animals — 0/2Hold Sh",
+     "x": 16,
+     "y": 58,
+     "w": 227,
+     "h": 27,
+     "share": 2.7
+    },
+    {
+     "tag": "CANVAS.hud-map-disc",
+     "text": "",
+     "x": 272,
+     "y": 16,
+     "w": 72,
+     "h": 72,
+     "share": 2.3
+    },
+    {
+     "tag": "DIV.goal",
+     "text": "○ Pounce on 2 animals — 0/2",
+     "x": 26,
+     "y": 62,
+     "w": 207,
+     "h": 19,
+     "share": 1.7
+    },
+    {
+     "tag": "DIV.hud-points",
+     "text": "🐾 500",
+     "x": 70,
+     "y": 16,
+     "w": 67,
+     "h": 32,
+     "share": 0.9
+    },
+    {
+     "tag": "DIV#hud-area.hud-area",
+     "text": "Peopleville",
+     "x": 272,
+     "y": 93,
+     "w": 72,
+     "h": 18,
+     "share": 0.6
+    },
+    {
+     "tag": "BUTTON#hud-sound.hud-sound",
+     "text": "",
+     "x": 145,
+     "y": 17,
+     "w": 29,
+     "h": 29,
+     "share": 0.4
+    },
+    {
+     "tag": "SPAN#hud-points-value",
+     "text": "500",
+     "x": 100,
+     "y": 21,
+     "w": 27,
+     "h": 22,
+     "share": 0.3
+    },
+    {
+     "tag": "BUTTON.hud-badge",
+     "text": "🦘",
+     "x": 16,
+     "y": 103,
+     "w": 24,
+     "h": 24,
+     "share": 0.3
+    },
+    {
+     "tag": "BUTTON.hud-badge",
+     "text": "👃",
+     "x": 60,
+     "y": 103,
+     "w": 24,
+     "h": 24,
+     "share": 0.3
+    },
+    {
+     "tag": "BUTTON.hud-badge",
+     "text": "🐱",
+     "x": 104,
+     "y": 103,
+     "w": 24,
+     "h": 24,
+     "share": 0.3
+    },
+    {
+     "tag": "SPAN.paw",
+     "text": "🐾",
+     "x": 80,
+     "y": 23,
+     "w": 16,
+     "h": 16,
+     "share": 0.1
+    }
+   ]
+  },
+  "proposal": {
+   "total": 10.4,
+   "cls": "phone",
+   "card": false,
+   "els": [
+    {
+     "tag": "DIV.toast",
+     "text": "Spotted a dolphin family  +5 🐾",
+     "x": 53,
+     "y": 188,
+     "w": 255,
+     "h": 26,
+     "share": 2.9
+    },
+    {
+     "tag": "DIV#hud-goals.hud-goals",
+     "text": "○ Pounce on 2 animals — 0/2Hold Sh",
+     "x": 16,
+     "y": 58,
+     "w": 227,
+     "h": 27,
+     "share": 2.7
+    },
+    {
+     "tag": "CANVAS.hud-map-disc",
+     "text": "",
+     "x": 272,
+     "y": 16,
+     "w": 72,
+     "h": 72,
+     "share": 2.3
+    },
+    {
+     "tag": "DIV.goal",
+     "text": "○ Pounce on 2 animals — 0/2",
+     "x": 26,
+     "y": 62,
+     "w": 207,
+     "h": 19,
+     "share": 1.7
+    },
+    {
+     "tag": "DIV.hud-points",
+     "text": "🐾 500",
+     "x": 70,
+     "y": 16,
+     "w": 67,
+     "h": 32,
+     "share": 0.9
+    },
+    {
+     "tag": "DIV#hud-area.hud-area",
+     "text": "Peopleville",
+     "x": 272,
+     "y": 93,
+     "w": 72,
+     "h": 18,
+     "share": 0.6
+    },
+    {
+     "tag": "BUTTON#hud-sound.hud-sound",
+     "text": "",
+     "x": 145,
+     "y": 17,
+     "w": 29,
+     "h": 29,
+     "share": 0.4
+    },
+    {
+     "tag": "SPAN#hud-points-value",
+     "text": "500",
+     "x": 100,
+     "y": 21,
+     "w": 27,
+     "h": 22,
+     "share": 0.3
+    },
+    {
+     "tag": "BUTTON.hud-badge",
+     "text": "🦘",
+     "x": 16,
+     "y": 103,
+     "w": 24,
+     "h": 24,
+     "share": 0.3
+    },
+    {
+     "tag": "BUTTON.hud-badge",
+     "text": "👃",
+     "x": 60,
+     "y": 103,
+     "w": 24,
+     "h": 24,
+     "share": 0.3
+    },
+    {
+     "tag": "BUTTON.hud-badge",
+     "text": "🐱",
+     "x": 104,
+     "y": 103,
+     "w": 24,
+     "h": 24,
+     "share": 0.3
+    },
+    {
+     "tag": "SPAN.paw",
+     "text": "🐾",
+     "x": 80,
+     "y": 23,
+     "w": 16,
+     "h": 16,
+     "share": 0.1
+    }
+   ]
+  },
+  "rec": {
+   "total": 10.4,
+   "cls": "phone",
+   "card": false,
+   "els": [
+    {
+     "tag": "DIV.toast",
+     "text": "Spotted a dolphin family  +5 🐾",
+     "x": 53,
+     "y": 188,
+     "w": 255,
+     "h": 26,
+     "share": 2.9
+    },
+    {
+     "tag": "DIV#hud-goals.hud-goals",
+     "text": "○ Pounce on 2 animals — 0/2Hold Sh",
+     "x": 16,
+     "y": 58,
+     "w": 227,
+     "h": 27,
+     "share": 2.7
+    },
+    {
+     "tag": "CANVAS.hud-map-disc",
+     "text": "",
+     "x": 272,
+     "y": 16,
+     "w": 72,
+     "h": 72,
+     "share": 2.3
+    },
+    {
+     "tag": "DIV.goal",
+     "text": "○ Pounce on 2 animals — 0/2",
+     "x": 26,
+     "y": 62,
+     "w": 207,
+     "h": 19,
+     "share": 1.7
+    },
+    {
+     "tag": "DIV.hud-points",
+     "text": "🐾 500",
+     "x": 70,
+     "y": 16,
+     "w": 67,
+     "h": 32,
+     "share": 0.9
+    },
+    {
+     "tag": "DIV#hud-area.hud-area",
+     "text": "Peopleville",
+     "x": 272,
+     "y": 93,
+     "w": 72,
+     "h": 18,
+     "share": 0.6
+    },
+    {
+     "tag": "BUTTON#hud-sound.hud-sound",
+     "text": "",
+     "x": 145,
+     "y": 17,
+     "w": 29,
+     "h": 29,
+     "share": 0.4
+    },
+    {
+     "tag": "SPAN#hud-points-value",
+     "text": "500",
+     "x": 100,
+     "y": 21,
+     "w": 27,
+     "h": 22,
+     "share": 0.3
+    },
+    {
+     "tag": "BUTTON.hud-badge",
+     "text": "🦘",
+     "x": 16,
+     "y": 103,
+     "w": 24,
+     "h": 24,
+     "share": 0.3
+    },
+    {
+     "tag": "BUTTON.hud-badge",
+     "text": "👃",
+     "x": 60,
+     "y": 103,
+     "w": 24,
+     "h": 24,
+     "share": 0.3
+    },
+    {
+     "tag": "BUTTON.hud-badge",
+     "text": "🐱",
+     "x": 104,
+     "y": 103,
+     "w": 24,
+     "h": 24,
+     "share": 0.3
+    },
+    {
+     "tag": "SPAN.paw",
+     "text": "🐾",
+     "x": 80,
+     "y": 23,
+     "w": 16,
+     "h": 16,
+     "share": 0.1
+    }
+   ]
+  }
+ },
+ "skilltoast": {
+  "now": {
+   "total": 10.9,
+   "cls": "phone",
+   "card": false,
+   "els": [
+    {
+     "tag": "DIV.toast",
+     "text": "Quiet Paws: you can sneak up on th",
+     "x": 29,
+     "y": 188,
+     "w": 303,
+     "h": 26,
+     "share": 3.4
+    },
+    {
+     "tag": "DIV#hud-goals.hud-goals",
+     "text": "○ Pounce on 2 animals — 0/2Hold Sh",
+     "x": 16,
+     "y": 58,
+     "w": 227,
+     "h": 27,
+     "share": 2.7
+    },
+    {
+     "tag": "CANVAS.hud-map-disc",
+     "text": "",
+     "x": 272,
+     "y": 16,
+     "w": 72,
+     "h": 72,
+     "share": 2.3
+    },
+    {
+     "tag": "DIV.goal",
+     "text": "○ Pounce on 2 animals — 0/2",
+     "x": 26,
+     "y": 62,
+     "w": 207,
+     "h": 19,
+     "share": 1.7
+    },
+    {
+     "tag": "DIV.hud-points",
+     "text": "🐾 500",
+     "x": 70,
+     "y": 16,
+     "w": 67,
+     "h": 32,
+     "share": 0.9
+    },
+    {
+     "tag": "DIV#hud-area.hud-area",
+     "text": "Peopleville",
+     "x": 272,
+     "y": 93,
+     "w": 72,
+     "h": 18,
+     "share": 0.6
+    },
+    {
+     "tag": "BUTTON#hud-sound.hud-sound",
+     "text": "",
+     "x": 145,
+     "y": 17,
+     "w": 29,
+     "h": 29,
+     "share": 0.4
+    },
+    {
+     "tag": "SPAN#hud-points-value",
+     "text": "500",
+     "x": 100,
+     "y": 21,
+     "w": 27,
+     "h": 22,
+     "share": 0.3
+    },
+    {
+     "tag": "BUTTON.hud-badge",
+     "text": "🦘",
+     "x": 16,
+     "y": 103,
+     "w": 24,
+     "h": 24,
+     "share": 0.3
+    },
+    {
+     "tag": "BUTTON.hud-badge",
+     "text": "👃",
+     "x": 60,
+     "y": 103,
+     "w": 24,
+     "h": 24,
+     "share": 0.3
+    },
+    {
+     "tag": "BUTTON.hud-badge",
+     "text": "🐱",
+     "x": 104,
+     "y": 103,
+     "w": 24,
+     "h": 24,
+     "share": 0.3
+    },
+    {
+     "tag": "SPAN.paw",
+     "text": "🐾",
+     "x": 80,
+     "y": 23,
+     "w": 16,
+     "h": 16,
+     "share": 0.1
+    }
+   ]
+  },
+  "proposal": {
+   "total": 10.9,
+   "cls": "phone",
+   "card": false,
+   "els": [
+    {
+     "tag": "DIV.toast",
+     "text": "Quiet Paws: you can sneak up on th",
+     "x": 29,
+     "y": 188,
+     "w": 303,
+     "h": 26,
+     "share": 3.4
+    },
+    {
+     "tag": "DIV#hud-goals.hud-goals",
+     "text": "○ Pounce on 2 animals — 0/2Hold Sh",
+     "x": 16,
+     "y": 58,
+     "w": 227,
+     "h": 27,
+     "share": 2.7
+    },
+    {
+     "tag": "CANVAS.hud-map-disc",
+     "text": "",
+     "x": 272,
+     "y": 16,
+     "w": 72,
+     "h": 72,
+     "share": 2.3
+    },
+    {
+     "tag": "DIV.goal",
+     "text": "○ Pounce on 2 animals — 0/2",
+     "x": 26,
+     "y": 62,
+     "w": 207,
+     "h": 19,
+     "share": 1.7
+    },
+    {
+     "tag": "DIV.hud-points",
+     "text": "🐾 500",
+     "x": 70,
+     "y": 16,
+     "w": 67,
+     "h": 32,
+     "share": 0.9
+    },
+    {
+     "tag": "DIV#hud-area.hud-area",
+     "text": "Peopleville",
+     "x": 272,
+     "y": 93,
+     "w": 72,
+     "h": 18,
+     "share": 0.6
+    },
+    {
+     "tag": "BUTTON#hud-sound.hud-sound",
+     "text": "",
+     "x": 145,
+     "y": 17,
+     "w": 29,
+     "h": 29,
+     "share": 0.4
+    },
+    {
+     "tag": "SPAN#hud-points-value",
+     "text": "500",
+     "x": 100,
+     "y": 21,
+     "w": 27,
+     "h": 22,
+     "share": 0.3
+    },
+    {
+     "tag": "BUTTON.hud-badge",
+     "text": "🦘",
+     "x": 16,
+     "y": 103,
+     "w": 24,
+     "h": 24,
+     "share": 0.3
+    },
+    {
+     "tag": "BUTTON.hud-badge",
+     "text": "👃",
+     "x": 60,
+     "y": 103,
+     "w": 24,
+     "h": 24,
+     "share": 0.3
+    },
+    {
+     "tag": "BUTTON.hud-badge",
+     "text": "🐱",
+     "x": 104,
+     "y": 103,
+     "w": 24,
+     "h": 24,
+     "share": 0.3
+    },
+    {
+     "tag": "SPAN.paw",
+     "text": "🐾",
+     "x": 80,
+     "y": 23,
+     "w": 16,
+     "h": 16,
+     "share": 0.1
+    }
+   ]
+  },
+  "rec": {
+   "total": 10.9,
+   "cls": "phone",
+   "card": false,
+   "els": [
+    {
+     "tag": "DIV.toast",
+     "text": "Quiet Paws: you can sneak up on th",
+     "x": 29,
+     "y": 188,
+     "w": 303,
+     "h": 26,
+     "share": 3.4
+    },
+    {
+     "tag": "DIV#hud-goals.hud-goals",
+     "text": "○ Pounce on 2 animals — 0/2Hold Sh",
+     "x": 16,
+     "y": 58,
+     "w": 227,
+     "h": 27,
+     "share": 2.7
+    },
+    {
+     "tag": "CANVAS.hud-map-disc",
+     "text": "",
+     "x": 272,
+     "y": 16,
+     "w": 72,
+     "h": 72,
+     "share": 2.3
+    },
+    {
+     "tag": "DIV.goal",
+     "text": "○ Pounce on 2 animals — 0/2",
+     "x": 26,
+     "y": 62,
+     "w": 207,
+     "h": 19,
+     "share": 1.7
+    },
+    {
+     "tag": "DIV.hud-points",
+     "text": "🐾 500",
+     "x": 70,
+     "y": 16,
+     "w": 67,
+     "h": 32,
+     "share": 0.9
+    },
+    {
+     "tag": "DIV#hud-area.hud-area",
+     "text": "Peopleville",
+     "x": 272,
+     "y": 93,
+     "w": 72,
+     "h": 18,
+     "share": 0.6
+    },
+    {
+     "tag": "BUTTON#hud-sound.hud-sound",
+     "text": "",
+     "x": 145,
+     "y": 17,
+     "w": 29,
+     "h": 29,
+     "share": 0.4
+    },
+    {
+     "tag": "SPAN#hud-points-value",
+     "text": "500",
+     "x": 100,
+     "y": 21,
+     "w": 27,
+     "h": 22,
+     "share": 0.3
+    },
+    {
+     "tag": "BUTTON.hud-badge",
+     "text": "🦘",
+     "x": 16,
+     "y": 103,
+     "w": 24,
+     "h": 24,
+     "share": 0.3
+    },
+    {
+     "tag": "BUTTON.hud-badge",
+     "text": "👃",
+     "x": 60,
+     "y": 103,
+     "w": 24,
+     "h": 24,
+     "share": 0.3
+    },
+    {
+     "tag": "BUTTON.hud-badge",
+     "text": "🐱",
+     "x": 104,
+     "y": 103,
+     "w": 24,
+     "h": 24,
+     "share": 0.3
+    },
+    {
+     "tag": "SPAN.paw",
+     "text": "🐾",
+     "x": 80,
+     "y": 23,
+     "w": 16,
+     "h": 16,
+     "share": 0.1
+    }
+   ]
+  }
+ },
+ "skillcard": {
+  "now": {
+   "total": 13.1,
+   "cls": "phone",
+   "card": false,
+   "els": [
+    {
+     "tag": "DIV.skill-unlock-inner",
+     "text": "NEW ABILITY UNLOCKED\n      🐾 Quie",
+     "x": 90,
+     "y": 141,
+     "w": 180,
+     "h": 72,
+     "share": 5.6
+    },
+    {
+     "tag": "DIV#hud-goals.hud-goals",
+     "text": "○ Pounce on 2 animals — 0/2Hold Sh",
+     "x": 16,
+     "y": 58,
+     "w": 227,
+     "h": 27,
+     "share": 2.7
+    },
+    {
+     "tag": "DIV.skill-unlock-effect",
+     "text": "You can sneak up on things now.",
+     "x": 104,
+     "y": 168,
+     "w": 152,
+     "h": 38,
+     "share": 2.5
+    },
+    {
+     "tag": "CANVAS.hud-map-disc",
+     "text": "",
+     "x": 272,
+     "y": 16,
+     "w": 72,
+     "h": 72,
+     "share": 2.3
+    },
+    {
+     "tag": "DIV.goal",
+     "text": "○ Pounce on 2 animals — 0/2",
+     "x": 26,
+     "y": 62,
+     "w": 207,
+     "h": 19,
+     "share": 1.7
+    },
+    {
+     "tag": "DIV.skill-unlock-name",
+     "text": "🐾 Quiet Paws",
+     "x": 104,
+     "y": 148,
+     "w": 152,
+     "h": 20,
+     "share": 1.3
+    },
+    {
+     "tag": "DIV.hud-points",
+     "text": "🐾 500",
+     "x": 70,
+     "y": 16,
+     "w": 67,
+     "h": 32,
+     "share": 0.9
+    },
+    {
+     "tag": "DIV#hud-area.hud-area",
+     "text": "Peopleville",
+     "x": 272,
+     "y": 93,
+     "w": 72,
+     "h": 18,
+     "share": 0.6
+    },
+    {
+     "tag": "BUTTON#hud-sound.hud-sound",
+     "text": "",
+     "x": 145,
+     "y": 17,
+     "w": 29,
+     "h": 29,
+     "share": 0.4
+    },
+    {
+     "tag": "SPAN#hud-points-value",
+     "text": "500",
+     "x": 100,
+     "y": 21,
+     "w": 27,
+     "h": 22,
+     "share": 0.3
+    },
+    {
+     "tag": "BUTTON.hud-badge",
+     "text": "🦘",
+     "x": 16,
+     "y": 103,
+     "w": 24,
+     "h": 24,
+     "share": 0.3
+    },
+    {
+     "tag": "BUTTON.hud-badge",
+     "text": "👃",
+     "x": 60,
+     "y": 103,
+     "w": 24,
+     "h": 24,
+     "share": 0.3
+    },
+    {
+     "tag": "BUTTON.hud-badge",
+     "text": "🐱",
+     "x": 104,
+     "y": 103,
+     "w": 24,
+     "h": 24,
+     "share": 0.3
+    },
+    {
+     "tag": "SPAN.paw",
+     "text": "🐾",
+     "x": 80,
+     "y": 23,
+     "w": 16,
+     "h": 16,
+     "share": 0.1
+    },
+    {
+     "tag": "SPAN.paw",
+     "text": "🐾",
+     "x": 130,
+     "y": 150,
+     "w": 15,
+     "h": 15,
+     "share": 0.1
+    }
+   ]
+  },
+  "proposal": {
+   "total": 12.9,
+   "cls": "phone",
+   "card": false,
+   "els": [
+    {
+     "tag": "DIV.skill-unlock-inner",
+     "text": "NEW ABILITY UNLOCKED\n      🐾 Quie",
+     "x": 90,
+     "y": 141,
+     "w": 180,
+     "h": 69,
+     "share": 5.4
+    },
+    {
+     "tag": "DIV#hud-goals.hud-goals",
+     "text": "○ Pounce on 2 animals — 0/2Hold Sh",
+     "x": 16,
+     "y": 58,
+     "w": 227,
+     "h": 27,
+     "share": 2.7
+    },
+    {
+     "tag": "CANVAS.hud-map-disc",
+     "text": "",
+     "x": 272,
+     "y": 16,
+     "w": 72,
+     "h": 72,
+     "share": 2.3
+    },
+    {
+     "tag": "DIV.skill-unlock-effect",
+     "text": "You can sneak up on things now.",
+     "x": 104,
+     "y": 169,
+     "w": 152,
+     "h": 34,
+     "share": 2.2
+    },
+    {
+     "tag": "DIV.goal",
+     "text": "○ Pounce on 2 animals — 0/2",
+     "x": 26,
+     "y": 62,
+     "w": 207,
+     "h": 19,
+     "share": 1.7
+    },
+    {
+     "tag": "DIV.skill-unlock-name",
+     "text": "🐾 Quiet Paws",
+     "x": 104,
+     "y": 148,
+     "w": 152,
+     "h": 21,
+     "share": 1.4
+    },
+    {
+     "tag": "DIV.hud-points",
+     "text": "🐾 500",
+     "x": 70,
+     "y": 16,
+     "w": 67,
+     "h": 32,
+     "share": 0.9
+    },
+    {
+     "tag": "DIV#hud-area.hud-area",
+     "text": "Peopleville",
+     "x": 272,
+     "y": 93,
+     "w": 72,
+     "h": 18,
+     "share": 0.6
+    },
+    {
+     "tag": "BUTTON#hud-sound.hud-sound",
+     "text": "",
+     "x": 145,
+     "y": 17,
+     "w": 29,
+     "h": 29,
+     "share": 0.4
+    },
+    {
+     "tag": "SPAN#hud-points-value",
+     "text": "500",
+     "x": 100,
+     "y": 21,
+     "w": 27,
+     "h": 22,
+     "share": 0.3
+    },
+    {
+     "tag": "BUTTON.hud-badge",
+     "text": "🦘",
+     "x": 16,
+     "y": 103,
+     "w": 24,
+     "h": 24,
+     "share": 0.3
+    },
+    {
+     "tag": "BUTTON.hud-badge",
+     "text": "👃",
+     "x": 60,
+     "y": 103,
+     "w": 24,
+     "h": 24,
+     "share": 0.3
+    },
+    {
+     "tag": "BUTTON.hud-badge",
+     "text": "🐱",
+     "x": 104,
+     "y": 103,
+     "w": 24,
+     "h": 24,
+     "share": 0.3
+    },
+    {
+     "tag": "SPAN.paw",
+     "text": "🐾",
+     "x": 80,
+     "y": 23,
+     "w": 16,
+     "h": 16,
+     "share": 0.1
+    },
+    {
+     "tag": "SPAN.paw",
+     "text": "🐾",
+     "x": 129,
+     "y": 150,
+     "w": 15,
+     "h": 15,
+     "share": 0.1
+    }
+   ]
+  },
+  "rec": {
+   "total": 11.1,
+   "cls": "phone",
+   "card": false,
+   "els": [
+    {
+     "tag": "DIV.skill-unlock-inner",
+     "text": "NEW ABILITY UNLOCKED\n      🐾 Quie",
+     "x": 16,
+     "y": 141,
+     "w": 328,
+     "h": 53,
+     "share": 7.5
+    },
+    {
+     "tag": "CANVAS.hud-map-disc",
+     "text": "",
+     "x": 272,
+     "y": 16,
+     "w": 72,
+     "h": 72,
+     "share": 2.3
+    },
+    {
+     "tag": "DIV.skill-unlock-effect",
+     "text": "You can sneak up on things now.",
+     "x": 78,
+     "y": 168,
+     "w": 203,
+     "h": 19,
+     "share": 1.7
+    },
+    {
+     "tag": "DIV.hud-points",
+     "text": "🐾 500",
+     "x": 70,
+     "y": 16,
+     "w": 67,
+     "h": 32,
+     "share": 0.9
+    },
+    {
+     "tag": "DIV.skill-unlock-name",
+     "text": "🐾 Quiet Paws",
+     "x": 130,
+     "y": 148,
+     "w": 101,
+     "h": 20,
+     "share": 0.9
+    },
+    {
+     "tag": "BUTTON#hud-sound.hud-sound",
+     "text": "",
+     "x": 145,
+     "y": 17,
+     "w": 29,
+     "h": 29,
+     "share": 0.4
+    },
+    {
+     "tag": "SPAN#hud-points-value",
+     "text": "500",
+     "x": 100,
+     "y": 21,
+     "w": 27,
+     "h": 22,
+     "share": 0.3
+    },
+    {
+     "tag": "SPAN.paw",
+     "text": "🐾",
+     "x": 80,
+     "y": 23,
+     "w": 16,
+     "h": 16,
+     "share": 0.1
+    },
+    {
+     "tag": "SPAN.paw",
+     "text": "🐾",
+     "x": 130,
+     "y": 150,
+     "w": 15,
+     "h": 15,
+     "share": 0.1
+    }
+   ]
+  }
+ }
+}

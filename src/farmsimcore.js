@@ -103,25 +103,22 @@ export function turnToward(yaw, want, maxStep) {
 export const inRect = (r, x, z, inset = 0) => x >= r.minX + inset && x <= r.maxX - inset && z >= r.minZ + inset && z <= r.maxZ - inset;
 // How far (x, z) is clear of the nearest collider's edge (negative: inside one).
 export function clearance(colliders, x, z) {
-  // Math.hypot is slow: rank every collider by a cheap square root, then take the exact Math.hypot
-  // only for the ones within 1e-9 of the nearest, so the result is bit-identical to the plain loop.
-  let approx = Infinity;
+  // Math.hypot is slow: rank every collider by a cheap square root, and take the exact Math.hypot only for the ones
+  // within 1e-9 of the nearest so far (every one within 1e-9 of the nearest of all is among them), so the result is
+  // bit-identical to the plain loop. One that is already too far on x alone costs no square root either.
+  let approx = Infinity, cut = Infinity, best = Infinity;
   for (let i = 0; i < colliders.length; i++) {
     const c = colliders[i];
     const dx = x - c.x;
+    if (Math.abs(dx) - c.r > cut) continue; // its distance is at least this
     const dz = z - c.z;
     const a = Math.sqrt(dx * dx + dz * dz) - c.r;
-    if (a < approx) approx = a;
+    if (a <= cut) {
+      best = Math.min(best, Math.hypot(dx, dz) - c.r);
+      if (a < approx) { approx = a; cut = a + 1e-9; }
+    }
   }
   if (!Number.isFinite(approx)) return clearanceExact(colliders, x, z);
-  const cut = approx + 1e-9;
-  let best = Infinity;
-  for (let i = 0; i < colliders.length; i++) {
-    const c = colliders[i];
-    const dx = x - c.x;
-    const dz = z - c.z;
-    if (Math.sqrt(dx * dx + dz * dz) - c.r <= cut) best = Math.min(best, Math.hypot(dx, dz) - c.r);
-  }
   return best;
 }
 /** @param {{x:number,z:number,r:number}[]} colliders @param {number} x @param {number} z */

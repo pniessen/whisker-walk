@@ -208,6 +208,17 @@ describe('the counter and the earned piece', () => {
     p.recordHolidayFind('christmas', D(10));
     expect(createProgression(storage).state.holidayFinds).toEqual({ christmas2026: 1 });
   });
+  it('a device clock outside 2000 to 2099 earns nothing, finds nothing, writes nothing', () => {
+    setHolidayOverride(null);
+    const p = fresh();
+    for (const t of [new Date(1970, 0, 2), new Date(2100, 11, 5), new Date(2000, 0, 1)]) {
+      expect(p.earnHolidayPiece('winter', 1, t)).toBe(false);
+      expect(p.recordHolidayFind('christmas', t)).toBe(null);
+      expect(p.recordHolidayFind('winter', t)).toBe(null);
+    }
+    expect(p.state.holidays).toEqual({});
+    expect(p.state.holidayFinds).toEqual({});
+  });
 });
 
 describe('what a find does in a walk (handle)', () => {
@@ -319,5 +330,32 @@ describe('the words, in both sets', () => {
       const t = sample(id);
       expect(t, id).not.toMatch(/✡|🔯|\bdays? left\b|\bhurry\b|\blast chance\b|\bmissed\b|\$|\bbuy\b/i);
     }
+  });
+});
+
+describe('C0: the find cap is shared by every open holiday (calendar spec D6c)', () => {
+  const { shareFindCap, FINDS_A_WALK } = hf;
+  it('never more than two holiday finds, however many holidays are open (test-only future ids)', () => {
+    const ids = ['harvest', 'masquerade', 'diwali', 'valentine', 'lunar', 'kwanzaa', 'hanukkah', 'christmas'];
+    for (let n = 0; n <= ids.length; n++) {
+      const got = shareFindCap(ids.slice(0, n));
+      expect(got.length, `${n} open`).toBe(n ? FINDS_A_WALK : 0);
+      expect(FINDS_A_WALK).toBe(2);
+      for (const id of got) expect(ids.slice(0, n)).toContain(id);
+    }
+  });
+  it('a lone holiday has both finds, two share one each, three or more: the first two (the shown one first); Winter Lights adds none', () => {
+    expect(shareFindCap(['harvest'])).toEqual(['harvest', 'harvest']);
+    expect(shareFindCap(['masquerade', 'harvest'])).toEqual(['masquerade', 'harvest']);
+    expect(shareFindCap(['diwali', 'masquerade', 'harvest'])).toEqual(['diwali', 'masquerade']);
+    expect(shareFindCap(['winter', 'christmas'])).toEqual(['christmas', 'christmas']);
+    expect(shareFindCap(['winter'])).toEqual([]);
+    expect(shareFindCap(['christmas', 'christmas'])).toEqual(['christmas', 'christmas']);
+  });
+  it('agrees with what the live plan does for Christmas and Hanukkah (one each, or both of one)', () => {
+    const plan = (set) => planHolidayFinds({ areaId: 'neighborhood', set, seed: 12345 }).map((f) => f.holiday);
+    expect(plan({ christmas: true, hanukkah: true }).sort()).toEqual(shareFindCap(['christmas', 'hanukkah']).sort());
+    expect(plan({ christmas: true, hanukkah: false })).toEqual(shareFindCap(['christmas']));
+    expect(plan({ christmas: false, hanukkah: true })).toEqual(shareFindCap(['hanukkah']));
   });
 });

@@ -22,8 +22,8 @@ import { BLOOMS } from './greenhousevoice.js';
 
 const SALT = GH_STORY_SALT + 110;
 const TAU = Math.PI * 2;
-const sst = (u) => { const x = u < 0 ? 0 : u > 1 ? 1 : u; return x * x * (3 - 2 * x); };
-const clamp01 = (u) => (u < 0 ? 0 : u > 1 ? 1 : u);
+const sst = (/** @type {number} */ u) => { const x = u < 0 ? 0 : u > 1 ? 1 : u; return x * x * (3 - 2 * x); };
+const clamp01 = (/** @type {number} */ u) => (u < 0 ? 0 : u > 1 ? 1 : u);
 export const PRINTS = 48; // the most paw prints at once
 export const PRINT_LIFE = 60; // s a print takes to dry and fade
 export const STEP = 0.55; // m she walks between two prints
@@ -44,22 +44,22 @@ export const BENCHES = Object.freeze([
 const VINE_AT = Object.freeze({ x: P.RETURN_ARCH.x, z: P.RETURN_ARCH.z + 1.2 });
 export const VINE_NEAR = 14, VINE_LEN = 5, BUD_NEAR = 6, DWELL_NEAR = 3.2, DWELL_MIN = 4;
 /** how many of the buds show, by her visits */
-export const budsShown = (visits, total = BUDS) => Math.min(total, Math.round(total * (0.4 + 0.6 * clamp01((+visits || 0) / VISITS_FULL))));
+export const budsShown = (/** @type {number} */ visits, total = BUDS) => Math.min(total, Math.round(total * (0.4 + 0.6 * clamp01((+visits || 0) / VISITS_FULL))));
 /** the floor the prints and rings may fall on: the Palm House's floor plan and the fountain court */
-export const onTiles = (x, z) => (x > P.PALM_HOUSE.x0 && x < P.PALM_HOUSE.x1 && z > P.PALM_HOUSE.z0 && z < P.PALM_HOUSE.z1) || (x > P.COURT.x0 && x < P.COURT.x1 && z > P.COURT.z0 && z < P.COURT.z1);
+export const onTiles = (/** @type {number} */ x, /** @type {number} */ z) => (x > P.PALM_HOUSE.x0 && x < P.PALM_HOUSE.x1 && z > P.PALM_HOUSE.z0 && z < P.PALM_HOUSE.z1) || (x > P.COURT.x0 && x < P.COURT.x1 && z > P.COURT.z0 && z < P.COURT.z1);
 
 function pawSprite() {
   const c = document.createElement('canvas');
   c.width = c.height = 32;
   const x = /** @type {CanvasRenderingContext2D} */ (c.getContext('2d'));
   x.fillStyle = '#fff';
-  const blob = (cx, cy, rx, ry) => { x.beginPath(); x.ellipse(cx, cy, rx, ry, 0, 0, TAU); x.fill(); };
+  const blob = (/** @type {number} */ cx, /** @type {number} */ cy, /** @type {number} */ rx, /** @type {number} */ ry) => { x.beginPath(); x.ellipse(cx, cy, rx, ry, 0, 0, TAU); x.fill(); };
   blob(16, 21, 7, 6); blob(7.5, 12.5, 3, 3.8); blob(13, 7.5, 3, 3.8); blob(19.5, 7.5, 3, 3.8); blob(25, 12.5, 3, 3.8);
   const t = new THREE.CanvasTexture(c);
   t.colorSpace = THREE.SRGBColorSpace;
   return t;
 }
-function pointsOf(n, map, key, size) {
+function pointsOf(/** @type {number} */ n, /** @type {THREE.Texture} */ map, /** @type {string} */ key, /** @type {number} */ size) {
   const pos = new Float32Array(n * 3), col = new Float32Array(n * 4), sz = new Float32Array(n);
   const geo = new THREE.BufferGeometry();
   geo.setAttribute('position', new THREE.BufferAttribute(pos, 3));
@@ -101,11 +101,11 @@ export function createGrow({ scene, reducedMotion = false, lite = false, visits 
   const st = { clock: 0, vine: reducedMotion ? 0.5 : 0, printHead: 0, ringHead: 0, side: 1, lastX: NaN, lastZ: NaN, lastY: NaN, nextDrip: 0.3, fav: -1, bf: { mode: 'land', t: 0 }, prints: 0 };
   let disposed = false;
 
-  const set = (j, x, y, z, rgb, a, s) => {
+  const set = (/** @type {number} */ j, /** @type {number} */ x, /** @type {number} */ y, /** @type {number} */ z, /** @type {number[]} */ rgb, /** @type {number} */ a, /** @type {number} */ s) => {
     D.pos[j * 3] = x; D.pos[j * 3 + 1] = y; D.pos[j * 3 + 2] = z; D.sz[j] = s;
     D.col[j * 4] = rgb[0] * rgb[0]; D.col[j * 4 + 1] = rgb[1] * rgb[1]; D.col[j * 4 + 2] = rgb[2] * rgb[2]; D.col[j * 4 + 3] = a;
   };
-  const hide = (j) => { D.col[j * 4 + 3] = 0; D.sz[j] = 0; };
+  const hide = (/** @type {number} */ j) => { D.col[j * 4 + 3] = 0; D.sz[j] = 0; };
 
   return {
     points: D.points, prints: F.points, state: st, bud, dwell,
@@ -113,7 +113,7 @@ export function createGrow({ scene, reducedMotion = false, lite = false, visits 
     get favourite() { return st.fav >= 0 ? BENCHES[st.fav].id : null; },
     get printCount() { let n = 0; for (let i = 0; i < NP; i++) if (printT[i] >= 0 && st.clock - printT[i] < PRINT_LIFE) n++; return n; },
     /** dt; her place { x, y, z }; { held: carrying the can, idle: s still, perched } */
-    update(dt, c, o = {}) {
+    update(/** @type {number} */ dt, /** @type {{ x: number, y: number, z: number }} */ c, o = /** @type {{ held?: boolean, idle?: number, perched?: boolean }} */ ({})) {
       if (disposed || !c) return;
       const d = dt > 0 ? dt : 0;
       st.clock += d;
@@ -191,7 +191,7 @@ export function createGrow({ scene, reducedMotion = false, lite = false, visits 
 
       // ---- the favourite bench and its butterfly
       {
-        const idle = +o.idle || 0;
+        const idle = +(o.idle ?? 0) || 0;
         if (idle > 1 && !o.perched) for (let k = 0; k < BENCHES.length; k++) if (Math.hypot(BENCHES[k].x - cx, BENCHES[k].z - cz) < DWELL_NEAR) dwell[k] += d;
         let best = st.fav, bv = st.fav >= 0 ? dwell[st.fav] * 1.25 : DWELL_MIN;
         for (let k = 0; k < BENCHES.length; k++) if (dwell[k] > bv) { best = k; bv = dwell[k]; }

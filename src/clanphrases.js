@@ -22,7 +22,7 @@
 // RULES
 //   - An id never changes once it is used: ids are what a second table of
 //     words will be keyed by. Ids are our own words: none spells a word from
-//     clanwords.js (the scan in test/clanwords.test.js reads this file too).
+//     clanwords.js (the scan in test/serieswords.test.js reads this file too).
 //   - No borrowed word is typed here either. A phrase that needs one takes it
 //     from the word set in use (wordset.js), at the moment it is read.
 //   - Every entry is recorded, with its output, in the series-words snapshot
@@ -51,7 +51,7 @@ const TABLE = Object.freeze({
 
   // ---- editions --------------------------------------------------------------
   'edition.title.canon': () => `${suffix()} Edition`,
-  'edition.game': (editionTitle) => `Whisker Walk 2: ${editionTitle}`,
+  'edition.game': (editionTitle) => `Whisker Walk: ${editionTitle}`,
   'prize.warpaint.canon': () => `${suffix()} War Paint`,
 
   // ---- picking a home group --------------------------------------------------

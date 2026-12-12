@@ -5,7 +5,6 @@ import { describe, it, expect, vi, afterEach, beforeEach } from 'vitest';
 import { setCuesForced } from '../src/cues.js';
 beforeEach(() => setCuesForced(false)); // the off path: these tests are about ?cues=0
 import * as THREE from 'three';
-import { readFileSync, globSync } from 'node:fs';
 import * as P from '../src/world/moonplan.js';
 import * as J from '../src/world/moonjob.js';
 import { build } from '../src/world/moon.js';
@@ -14,7 +13,6 @@ import { createDiscoveryLog } from '../src/discoveries.js';
 import { bus } from '../src/events.js';
 import { mem } from './helpers/lighthouselife.js';
 import { fakePage } from './helpers/moonpage.js';
-import { readSource } from './helpers/readsrc.js';
 
 const gy = (x, z) => P.moonY(x, z);
 const L = P.JUMP_LANE;
@@ -501,23 +499,6 @@ describe('the walk end', () => {
       if (kind === 'bound') { delete after.jump; delete was.jump; }
       expect(after, kind).toEqual(was);
       r.dispose();
-    }
-  });
-});
-
-describe('start-up: nothing outside the Moon\'s files names the errands, and the files import only what the Moon\'s chunk already holds', () => {
-  const files = globSync('src/**/*.js').map((f) => f.split('\\').join('/'));
-  it('no start-up file names the errands\' files; both are Moon-prefixed; the save and the awards are untouched by this milestone', () => {
-    for (const f of files) {
-      if (/^src\/world\/moon[a-z]*\.js$/.test(f)) continue;
-      const text = readFileSync(f, 'utf8');
-      for (const m of ['moonjob', 'moonjoblive']) expect(text, `${f} names ${m}`).not.toMatch(new RegExp(`\\b${m}\\.js`));
-    }
-    expect(files).toContain('src/world/moonjob.js');
-    expect(files).toContain('src/world/moonjoblive.js');
-    for (const f of ['moonjob', 'moonjoblive']) {
-      const src = readSource(`src/world/${f}.js`);
-      for (const m of src.matchAll(/^import .*?from '(.+?)';/gm)) expect(m[1], `${f} imports ${m[1]}`).toMatch(/^(three|three\/examples\/jsm\/utils\/BufferGeometryUtils\.js|\.\/(builder|localuuids|moon[a-z]*)\.js|\.\.\/(clanphrases|events)\.js)$/);
     }
   });
 });

@@ -48,6 +48,7 @@ export function createReefStoryLife(ctx) {
     };
     restoreErrand = (/** @type {{ midWalk?: boolean }} */ opt) => { if (!opt?.midWalk && impl.quiet) impl = /** @type {typeof impl} */ (/** @type {unknown} */ (realErrand())); }; // a job that ended mid-walk keeps the Reef quiet (its hooks are in the scene)
   } else errand = realErrand();
+  let weak = false;
   let used = /** @type {{ interact: () => unknown }} */ (marlo); // whose prompt the action button is on now
   return {
     ...life,
@@ -62,8 +63,10 @@ export function createReefStoryLife(ctx) {
       const line = marlo.promptAt(catPos, player?.floatY ?? 0);
       const job = errand.promptAt(catPos); // the errand's hand-in wins over Marlo's housewarming replay when both are in reach
       used = job ? errand : marlo;
+      weak = !job && !!line && marlo.replay;
       return job ?? line;
     },
+    get weak() { return weak; }, // the line just offered is only Marlo's replay: the Reef's arbiter and the walk let anything at her paws (a dig, a door) beat it
     interact: () => used.interact(),
     // a parade begun by anyone in the room starts ours (the shared T0); every other step is Marlo's, credited in order
     credit: (ev) => (ev?.kind === 'parade' && Number.isFinite(ev.elapsed) ? house.credit(ev) : marlo.credit(ev)),

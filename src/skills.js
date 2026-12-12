@@ -31,6 +31,8 @@ import { TRIAL_LIVE } from './trialswitch.js';
 
 /** @typedef {import('./types/save.js').FriendRungs} FriendRungs */
 /** @typedef {import('./types/save.js').SkillProgress} SkillProgress */
+/** @typedef {{ [key: string]: unknown } | null | undefined} LooseState a save read field by field (it may be any type at all at run time) */
+/** @typedef {{ id: string, family: string, name: string, effect: string, feat: string, trial?: boolean, progress: (state: unknown) => SkillProgress }} Skill */
 
 // ---------------------------------------------------------------------------
 // Hostile-state coercion
@@ -47,12 +49,14 @@ import { TRIAL_LIVE } from './trialswitch.js';
 
 // Kept as a local copy of plainobject.js's isPlainObject on purpose: this
 // module's zero-import property (see header) outranks de-duplicating one line.
+/** @param {unknown} v @returns {v is Record<string, unknown>} */
 function isPlainObject(v) {
   return !!v && typeof v === 'object' && !Array.isArray(v);
 }
 
 // Anything that isn't a plain finite non-negative number reads as 0, so a
 // hostile payload's '9e99', {}, NaN, Infinity or -1 can never satisfy a feat.
+/** @param {unknown} v @returns {number} */
 function countOf(v) {
   return typeof v === 'number' && Number.isFinite(v) && v >= 0 ? Math.floor(v) : 0;
 }
@@ -63,8 +67,9 @@ function countOf(v) {
 // controls the whole payload, and a later Object.assign/spread of an
 // attacker-shaped object is enough), and an INHERITED tally must never count
 // toward an ability.
+/** @param {unknown} state @param {string} type @returns {number} */
 function featTally(state, type) {
-  const feats = state?.feats;
+  const feats = /** @type {LooseState} */ (state)?.feats;
   if (!isPlainObject(feats)) return 0;
   if (!Object.prototype.hasOwnProperty.call(feats, type)) return 0;
   return countOf(feats[type]);
@@ -74,6 +79,7 @@ function featTally(state, type) {
 // own-property discipline as featTally above: an attacker
 // controls the whole payload, so a tally arriving via the PROTOTYPE of the
 // state object must not count toward an ability either.
+/** @param {unknown} state @param {string} key @returns {number} */
 function topLevelTally(state, key) {
   if (!isPlainObject(state)) return 0;
   if (!Object.prototype.hasOwnProperty.call(state, key)) return 0;
@@ -84,8 +90,9 @@ function topLevelTally(state, key) {
 // Structurally identical to featTally above and own-property-guarded for the
 // same reason: `walks` may be an object whose PROTOTYPE carries a 'seaside'
 // key, and an inherited tally must not buy an ability.
+/** @param {unknown} state @param {string} area @returns {number} */
 function walkTally(state, area) {
-  const walks = state?.walks;
+  const walks = /** @type {LooseState} */ (state)?.walks;
   if (!isPlainObject(walks)) return 0;
   if (!Object.prototype.hasOwnProperty.call(walks, area)) return 0;
   return countOf(walks[area]);
@@ -93,16 +100,19 @@ function walkTally(state, area) {
 
 // state.golden is an array of golden-mouse ids; a non-array (or a payload
 // that replaced it with a string of the right length) counts as zero found.
+/** @param {unknown} state @returns {number} */
 function goldenCount(state) {
-  return Array.isArray(state?.golden) ? state.golden.length : 0;
+  const golden = /** @type {LooseState} */ (state)?.golden;
+  return Array.isArray(golden) ? golden.length : 0;
 }
 
 // Greet counts across state.friends, one entry per cat/pet ever greeted.
 // Returns a plain number array so both social predicates (Charmer counts
 // entries at the 'friend' rung, Far Call sums the whole thing) can share one
 // safe traversal.
+/** @param {unknown} state @returns {number[]} */
 function friendGreetCounts(state) {
-  const friends = state?.friends;
+  const friends = /** @type {LooseState} */ (state)?.friends;
   if (!isPlainObject(friends)) return [];
   return Object.values(friends).map((f) => (isPlainObject(f) ? countOf(f.greets) : 0));
 }
@@ -175,6 +185,7 @@ export const SKILL_FAMILIES = [
   { id: 'mischief', name: 'Mischief', emoji: '😼' },
 ];
 
+/** @type {Skill[]} */
 export const SKILLS = [
   // --- Traversal ---------------------------------------------------------
   {
@@ -509,8 +520,9 @@ const SKILL_BY_ID = new Map(SKILLS.map((s) => [s.id, s]));
 // Ids the save says are already earned. Stored rather than derived (spec):
 // once a child has earned an ability, a later threshold change must never
 // revoke it. Non-array / non-string entries are ignored rather than throwing.
+/** @param {unknown} state @returns {string[]} */
 function persistedSkillIds(state) {
-  const skills = state?.skills;
+  const skills = /** @type {LooseState} */ (state)?.skills;
   if (!Array.isArray(skills)) return [];
   return skills.filter((id) => typeof id === 'string');
 }
@@ -526,6 +538,7 @@ function persistedSkillIds(state) {
 //
 // Unknown ids return false rather than throwing, and `state` may be any type
 // at all (see the coercion helpers at the top of this file).
+/** @param {unknown} state @param {string} id @returns {boolean} */
 export function hasSkill(state, id) {
   const skill = SKILL_BY_ID.get(id);
   if (!skill) return false;
@@ -537,6 +550,7 @@ export function hasSkill(state, id) {
   return !skill.trial && counterMet(state, skill);
 }
 
+/** @param {unknown} state @param {Skill} skill @returns {boolean} */
 function counterMet(state, skill) {
   const { have, need } = skill.progress(state);
   return have >= need;
@@ -545,6 +559,7 @@ function counterMet(state, skill) {
 // unlockedSkills(state) → array of the walked cat's skills, in catalog order,
 // so the caller that records unlocks can simply persist this list: a trial
 // skill never enters it before its trial.
+/** @param {unknown} state @returns {string[]} */
 export function unlockedSkills(state) {
   return SKILLS.filter((s) => hasSkill(state, s.id)).map((s) => s.id);
 }

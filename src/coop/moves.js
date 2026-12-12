@@ -1,5 +1,5 @@
 // How the two cats are moved by this chunk: where one lands beside the other, turns, hops, the hop to a friend, the idle
-// trot, and the pads' per-frame work. Lifted out of start() (src/coop/index.js).
+// trot, the tow behind a skateboard, and the pads' per-frame work. Lifted out of start() (src/coop/index.js).
 import { coop } from '../coopseam.js';
 import { orbitFor } from './padsplit.js';
 import { phrase } from '../clanphrases.js';
@@ -10,6 +10,7 @@ import { applyDeadZone } from '../gamepadinput.js';
 const HOP_COOLDOWN = 0.8; // seconds between cat two's hops: a press in the air does not start another
 const START_APART = 1.6; // metres: where cat two appears, to cat one's right
 const TIGHT_FOLLOW = Object.freeze({ far: 1.9, stop: 1.2 }); // follow-when-idle in a tight place (metres)
+const TOW = Object.freeze({ keep: 4, speed: 10 }); // cat two behind a skateboard: the metres it may trail, and how fast it is drawn up (m/s)
 const STICK = (/** @type {import('../types/coop.js').PadSnapshot | undefined} */ pad) => (pad ? applyDeadZone(pad.axes?.[0] || 0, pad.axes?.[1] || 0).mag : 0);
 
 export function createMoves(/** @type {CoopKit} */ kit) {
@@ -88,6 +89,25 @@ export function createMoves(/** @type {CoopKit} */ kit) {
     ctx.voice?.(1.1);
   }
 
+  /** Cat one is on a skateboard and the two share one picture (?skate=1; the split screen gives each cat its own). */
+  const boarding = (/** @type {import('../types/coop.js').CoopSession} */ s) => !!coop.shared && s.fair?.riding?.id === 'skate';
+  /** ... and the board is on the move (over 1 m/s since the last frame). A cat one who only stands on it calls nobody. */
+  const rolling = (/** @type {number} */ dt, /** @type {import('../types/coop.js').CoopSession} */ s) => boarding(s) && Math.hypot(s.cat.position.x - prev.a.x, s.cat.position.z - prev.a.y) > dt;
+
+  // The board outruns any trot, and no leash can hold it mid-ride: cat two is drawn along behind, so both stay in the picture. What it cannot cross, it hops past. True when it moved.
+  function keepUp(/** @type {number} */ dt, /** @type {import('../types/coop.js').CoopSession} */ s, /** @type {number} */ wide) {
+    if (!rolling(dt, s) || !w.mover || w.carried || rides.busy) return false;
+    const a = s.cat.position, b = w.mover.body.position;
+    const gap = Math.hypot(a.x - b.x, a.z - b.z);
+    const keep = Math.min(wide, TOW.keep); // (well inside the picture whichever way the ride heads, and where a building pulls the camera in)
+    if (gap <= keep) return false;
+    const k = Math.min(gap - keep, TOW.speed * dt) / gap;
+    const x = b.x + (a.x - b.x) * k, z = b.z + (a.z - b.z) * k;
+    if (landsAt(s, b, x, z)) b.set(x, b.y + s.ground.y(x, z) - s.ground.y(b.x, b.z), z);
+    else hopFriend(1);
+    return true;
+  }
+
   /** Trot cat `slot` toward its friend, or give its stick back. */
   const stuck = [{ t: 0, x: 0, z: 0 }, { t: 0, x: 0, z: 0 }]; // a trotting cat that gets nowhere (a cave's wall, a cliff) hops to its friend instead of staying outside
   function trot(/** @type {number} */ slot, /** @type {boolean} */ on, /** @type {import('../types/coop.js').XYZ} */ from, /** @type {import('../types/coop.js').XYZ} */ to, /** @type {number} */ stick, dt = 0) {
@@ -130,6 +150,7 @@ export function createMoves(/** @type {CoopKit} */ kit) {
       if (pad2.kick !== undefined) w.mover.player.setKick(pad2.kick); // the Reef's kick: A held (does nothing where nothing floats)
       for (const a of pad2.actions) {
         if ((a === 'interact' || a === 'meow') && fights.answer(a)) continue; // the pill is cat two's: its Square and Circle answer it
+        if (w.seat?.press?.(a)) continue; // on a skateboard A, Circle and Triangle are its tricks
         if (a === 'pounce') hop();
         else if (a === 'meow') { ctx.voice?.(1.26); w.finds?.meow(/** @type {NonNullable<typeof w.cur>} */ (w.cur), w.mover.body); }
         else if (a === 'interact') interact();
@@ -152,11 +173,12 @@ export function createMoves(/** @type {CoopKit} */ kit) {
     const lv = !s.ground.flat && !s.ground.sameLevel(s.cat.position.x, s.cat.position.z, w.mover.body.position.x, w.mover.body.position.z); // a friend on another floor (a stair round a tower, a ledge above) is far however close it stands on the map
     const apart = lv ? Math.max(state.apart, 99) : state.apart;
     const goA = follows[0].step(dt, { stick: sticks[0], apart, on: on && seat0, ...reach });
-    const goB = follows[1].step(dt, { stick: sticks[1], apart, on, ...reach });
+    const after = follow && playing && !s.cameraMode && rolling(dt, s); // cat one skates off: cat two comes after it, as after a walking friend
+    const goB = follows[1].step(dt, { stick: sticks[1], apart, on: (on || after) && !w.carried, ...reach }); // (a stick that trots would steer her board)
     if (goA || trotting[0]) trot(0, goA, s.cat.position, w.mover.body.position, sticks[0], dt);
     if (goB || trotting[1]) trot(1, goB, w.mover.body.position, s.cat.position, sticks[1], dt);
     state.following = [goA, goB];
   }
 
-  return { release, spotBeside, turn, interact, hop, hopFriend, drive };
+  return { release, spotBeside, turn, interact, hop, hopFriend, boarding, keepUp, drive };
 }

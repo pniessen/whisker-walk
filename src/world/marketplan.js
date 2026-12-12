@@ -399,7 +399,7 @@ export const MARKET_HIDES = freeze(/** @type {any[]} */ (STALLS).filter((s) => s
 // Strays keep out of every treat counter's watch zone (local |lx| <= w/2 + 1.0,
 // d/2 <= lz <= d/2 + 3.2) plus 0.5 m, and out of each treat stall's hide.
 // These are MARKET.WATCH_DEPTH and MARKET.WATCH_SIDE (src/marketrules.js), kept as
-// literals here because the rules import this plan; test/marketrules.test.js holds
+// literals here because the rules import this plan; test/marketlive.test.js holds
 // MARKET_KEEPOUT to the real zone.
 const ZONE_DEPTH = 3.2;
 const ZONE_SIDE = 1.0;
@@ -513,22 +513,22 @@ export const MARKET_SHOTS = Object.freeze({
 // crate going over, the bucket landing, the pigeons taking off, her landing on
 // the awning; for the rest the life's own clock). The page puts a stand-in cat
 // at the moment's spot. Test and picture data only: nothing in the game reads it.
-export const MARKET_MOMENT_SHOTS = Object.freeze({
-  lookup: Object.freeze({ view: '6,0.95,-4.9,7,0.95,-9.3', t: 1 }),
-  cafe: Object.freeze({ view: '-4,1.2,14.5,-8,1.4,19.5', t: 0 }),
-  tubs: Object.freeze({ view: '-6,0.9,19,-2.5,0.4,21.9', t: 0 }),
-  cobbles: Object.freeze({ view: '1.5,0.7,15,0,0,18', t: 0 }),
-  fruit: Object.freeze({ view: '-5.2,1,-13,-1.9,0.2,-15.6', t: 0 }),
-  apples: Object.freeze({ view: '-5.2,1,-13,-1.9,0.2,-15.6', t: 2 }),
-  flowers: Object.freeze({ view: '8.4,0.9,-0.9,10.9,0.3,-2.6', t: 0 }),
-  petals: Object.freeze({ view: '8.4,0.9,-0.9,10.9,0.3,-2.6', t: 1 }),
-  awning: Object.freeze({ view: '4,3,-6.3,8,1.9,-9.8', t: 1 }),
-  fountain: Object.freeze({ view: '-3,1.2,7.5,0,0.7,3.2', t: 1.5 }),
-  pigeons: Object.freeze({ view: '-0.6,1.3,9.6,-2.8,1.1,5.8', t: 0.35 }),
-  sacks: Object.freeze({ view: '-3.4,0.9,-14.6,-5.5,0.15,-12.1', t: 1 }),
-  musician: Object.freeze({ view: '4.6,1.3,6.5,1.9,1.1,3.3', t: 1.3 }),
-  basket: Object.freeze({ view: '11.5,1.3,19.3,9.6,0.9,22.7', t: 1 }),
-  mice: Object.freeze({ view: '9.4,3.3,-8.4,7.3,2.35,-10.3', t: 0 }),
+export const MARKET_MOMENT_SHOTS = /* @__PURE__ */ Object.freeze({
+  lookup: /* @__PURE__ */ Object.freeze({ view: '6,0.95,-4.9,7,0.95,-9.3', t: 1 }),
+  cafe: /* @__PURE__ */ Object.freeze({ view: '-4,1.2,14.5,-8,1.4,19.5', t: 0 }),
+  tubs: /* @__PURE__ */ Object.freeze({ view: '-6,0.9,19,-2.5,0.4,21.9', t: 0 }),
+  cobbles: /* @__PURE__ */ Object.freeze({ view: '1.5,0.7,15,0,0,18', t: 0 }),
+  fruit: /* @__PURE__ */ Object.freeze({ view: '-5.2,1,-13,-1.9,0.2,-15.6', t: 0 }),
+  apples: /* @__PURE__ */ Object.freeze({ view: '-5.2,1,-13,-1.9,0.2,-15.6', t: 2 }),
+  flowers: /* @__PURE__ */ Object.freeze({ view: '8.4,0.9,-0.9,10.9,0.3,-2.6', t: 0 }),
+  petals: /* @__PURE__ */ Object.freeze({ view: '8.4,0.9,-0.9,10.9,0.3,-2.6', t: 1 }),
+  awning: /* @__PURE__ */ Object.freeze({ view: '4,3,-6.3,8,1.9,-9.8', t: 1 }),
+  fountain: /* @__PURE__ */ Object.freeze({ view: '-3,1.2,7.5,0,0.7,3.2', t: 1.5 }),
+  pigeons: /* @__PURE__ */ Object.freeze({ view: '-0.6,1.3,9.6,-2.8,1.1,5.8', t: 0.35 }),
+  sacks: /* @__PURE__ */ Object.freeze({ view: '-3.4,0.9,-14.6,-5.5,0.15,-12.1', t: 1 }),
+  musician: /* @__PURE__ */ Object.freeze({ view: '4.6,1.3,6.5,1.9,1.1,3.3', t: 1.3 }),
+  basket: /* @__PURE__ */ Object.freeze({ view: '11.5,1.3,19.3,9.6,0.9,22.7', t: 1 }),
+  mice: /* @__PURE__ */ Object.freeze({ view: '9.4,3.3,-8.4,7.3,2.35,-10.3', t: 0 }),
 });
 
 // Step 3's props (V2, V4): numbers to the centimetre, so SETS.market's literals

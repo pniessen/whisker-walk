@@ -12,6 +12,8 @@ import { createFill } from '../render/rig.js';
 import { mergeStaticProps } from '../render/mergeprops.js';
 import { gateStatus } from '../gatecross.js';
 import { placeName } from '../edition.js';
+import { PointsMaterial } from 'three';
+import { installSoftPoints } from '../render/softpoints.js';
 
 // Build the place: the wind, the area itself, its ground, the border and gateway dressing, the fill light and the contact shadows, then merge the static props.
 /** @typedef {import('../types/gamewalkparts.js').WalkArgs} W */
@@ -29,6 +31,7 @@ export function buildPlace(NO_GATES, addGatewayDressing, areaId, createContactSh
   // empty rig's update()/dispose() are no-ops. reducedMotion kills the sway
   // outright inside the module — same rule as the body-bob and the
   // particles, and independent of the quality tier.
+  installSoftPoints(PointsMaterial); // a cap on every soft sprite's size on screen and a fade near the camera (render/softpoints.js)
   const wind = createWind({ reducedMotion });
   // Widened the way den.build(scene, { placed }) already was, rather than
   // inventing a second convention. Both keys default inside each area, so an
@@ -71,7 +74,7 @@ export function buildPlace(NO_GATES, addGatewayDressing, areaId, createContactSh
     : NO_GATES;
   // The teleport gates (?gates=1, src/telehook.js): either edition, beside the map's gates, on the same terms (drawn here,
   // never by the builder); their pillars join the live collider list below.
-  const teleColliders = !isDen && tele.kit ? tele.kit.draw(scene, areaId, state, ground, !!settings.get('reducedMotion')) : [];
+  const teleColliders = !isDen && tele.kit ? tele.kit.draw(scene, areaId, state, ground, reducedMotion) : [];
   // The fill light, added here rather than beside the sun because its ground
   // term is the AREA'S OWN dominant ground colour and only areaData knows it:
   // a green bounce under the park's lawn, sand at Seaside, wet grey stone at

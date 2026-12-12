@@ -1,6 +1,6 @@
 // The shared foundation of the new place stories (docs/story-host.md): the saved record, its merge, the host, the jobs and
 // card rules, and a tiny test-only story (test/helpers/teststory.js) run through a real walk.
-import { describe, it, expect, beforeAll, beforeEach, afterEach } from 'vitest';
+import { describe, it, expect, beforeAll, beforeEach, afterEach, vi } from 'vitest';
 import { readFileSync, existsSync } from 'node:fs';
 import { readSource, readHome } from './helpers/readsrc.js';
 import { walkHarness, areas, fakeDocument } from './helpers/walkharness.js';
@@ -378,6 +378,35 @@ describe('the hooks the walk keeps (a lost line here turns every story off)', ()
     expect(src('game/walkend.js')).toContain('session.story?.dispose();');
     expect(src('game/walk.js')).toContain('quietStoryJobs(areaId, state, roomSeed, jobs.pick(');
     expect(src('game/walk.js')).toContain('withPlaceStory(areaId, inRoom, loadHolidayDecor())');
+  });
+  // (a second copy of the modules: cuestory.js is mocked as a chunk that did not come)
+  it('a story cue chunk that does not come: the story still registers, with no marks, and it is noted', async () => {
+    vi.resetModules();
+    vi.doMock('../src/placestory/cuestory.js', () => { throw new Error('offline'); });
+    const cues = await import('../src/cues.js');
+    try {
+      const hook = await import('../src/placestory/hook.js');
+      const { diagnostics } = await import('../src/diagnostics.js');
+      cues.setCuesForced(true);
+      diagnostics.clear();
+      await hook.loadPlaceStory('market', false);
+      expect(diagnostics.entries().filter((e) => e.kind === 'area').map((e) => e.count)).toEqual([1]);
+      expect(hook.loadPlaceStory('market', false)).not.toBeNull(); // registered without its marks: a later visit tries for them again
+      const walk = { progression: createProgression(memoryStorage()), scene: { add() {}, remove() {} }, areaData: {}, ground: { y: () => 0 }, hud: { toast() {} }, log: {}, reducedMotion: false };
+      const session = { cat: {}, carry: null };
+      hook.startPlaceStory(session, { sessionStore: { isCurrent: () => true }, areaId: 'market', note: () => {}, walk });
+      expect(session.story).toBeTruthy();
+      expect(hook.placeStoryHere('market')).toBe(true);
+      // the story's own chunk failing still leaves no story, and a later walk tries again
+      const { PLACE_STORIES: rows } = await import('../src/placestory/list.js');
+      const row = rows.house, load = row.load, notes = [];
+      row.load = async () => { throw new Error('offline'); };
+      try {
+        await hook.loadPlaceStory('house', false, (where) => notes.push(where));
+        expect(notes).toEqual(['area']);
+        expect(hook.loadPlaceStory('house', false)).not.toBeNull();
+      } finally { row.load = load; }
+    } finally { cues.setCuesForced(null); vi.doUnmock('../src/placestory/cuestory.js'); vi.resetModules(); }
   });
   it('the story host and the cards stay out of start-up', () => {
     for (const f of ['placestory/hook.js', 'placestory/save.js', 'placestory/list.js', 'placestory/journalpage.js']) {

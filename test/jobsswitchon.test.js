@@ -1,5 +1,6 @@
 // THE SWITCH-ON (job sets, Task B5; 2026-12-04): jobs and errands are on for everyone, ?jobs=0 turns them off in a browser, and every place has jobs enough to be worth switching on.
 // (Not asserted here: that every recipe has a passing blind-test record. About five steps still fail after round 2; the owner chose to switch on before fixing them, docs/jobs-blindtest.md.)
+import { eachRow } from './helpers/eachrow.js';
 import { describe, it, expect, afterEach } from 'vitest';
 import { JOBS_DEFAULT_ON, jobsOn, jobsCap, setJobsForced, JOB_PLACES, JOBS_KEY } from '../src/jobs/jobflag.js';
 import { JOB_SET, jobsFor } from '../src/jobs/jobset.js';
@@ -31,9 +32,9 @@ describe('the switch', () => {
 });
 
 describe('what it switches on', () => {
-  it.each(JOB_PLACES)('%s has at least three jobs in the registry', (place) => {
+  it('every place: has at least three jobs in the registry', () => eachRow(JOB_PLACES, String, (place) => {
     expect(jobsFor(place).length).toBeGreaterThanOrEqual(3);
-  });
+  }), 120000);
   it('the registry names all 22 places and no other', () => {
     expect(JOB_PLACES).toHaveLength(22);
     expect([...new Set(JOB_SET.map((r) => r.place))].sort()).toEqual([...JOB_PLACES].sort());

@@ -22,7 +22,7 @@ The spec is the authority: `docs/superpowers/specs/2026-10-24-whisker-walk-v21-r
 - **Open questions for the owner:**
   - Does a toy carried into the den stay there across walks?
   - How rare is the legendary cat: about 1 in 20 walks, or 1 in 100?
-  - Is a dog chasing you off a lawn, and rain making you drop what you carry, the right level of risk for ages 11 and 9?
+  - Is a dog chasing you off a lawn, and rain making you drop what you carry, the right level of risk for the players?
 
 ## Process (the same as Stream 2, which worked)
 1. Use superpowers:writing-plans to write `docs/superpowers/plans/<date>-whisker-walk-v21-stream3-*.md`. Self-review it against the spec and get the owner's approval.

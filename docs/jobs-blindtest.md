@@ -4,7 +4,7 @@
 
 ## What was tested and how
 
-Nine place jobs (Docks: sardine, key, kitten; Reef: hatchling, camera, lanterns; Woods: kitten, border, elders) were tested blind. A fresh player, acting as a 9-year-old, saw only the job's one-line goal (a "glimpse" note), then for each step only the hand-off picture and a description of what could be heard. They said what they would do next and where. Answers were graded against the intended target and action in each `<place>-key.json`. Evidence: `.superpowers/sdd/2026-11-29-place-jobs/blind/`.
+Nine place jobs (Docks: sardine, key, kitten; Reef: hatchling, camera, lanterns; Woods: kitten, border, elders) were tested blind. A fresh player, acting as a young reader, saw only the job's one-line goal (a "glimpse" note), then for each step only the hand-off picture and a description of what could be heard. They said what they would do next and where. Answers were graded against the intended target and action in each `<place>-key.json`. Evidence: `.superpowers/sdd/2026-11-29-place-jobs/blind/`.
 
 Design rule: no text guides the player between the goal line and the finish. Every fix below is therefore non-text: a stronger sight cue in the world, an actor's act, a light shaft, call rings, a runner creature that heads toward the goal, or making a thing bigger, brighter or earlier.
 
@@ -201,7 +201,7 @@ No remaining step is a certain dead end, because every step has a sound, a promp
 
 # Round 3 (last round, after the round-2 fixes)
 
-Same method and grading. Builders fixed the round-2 FAILs with non-text cues and re-took pictures; fresh players (as a 9-year-old) answered from the goal line, each step's picture and the sound description. Evidence: `blind/<place>-answers.json` (round 2 in `blind/round2/`, round 1 in `blind/round1/`). Grades come from the answers against each `<place>-key.json`; I did not re-open the pictures, because no grade sat on the edge of a picture-only question. "Change" compares with round 2.
+Same method and grading. Builders fixed the round-2 FAILs with non-text cues and re-took pictures; fresh players (as a young reader) answered from the goal line, each step's picture and the sound description. Evidence: `blind/<place>-answers.json` (round 2 in `blind/round2/`, round 1 in `blind/round1/`). Grades come from the answers against each `<place>-key.json`; I did not re-open the pictures, because no grade sat on the edge of a picture-only question. "Change" compares with round 2.
 
 ## Docks
 
@@ -453,7 +453,7 @@ Fix for step 5: the girl waves from the Bookshop deck and runs ahead down the wa
 Three FAILs. House:4 and seaside:4 use pre-fix pictures and Fix round 1 addresses their causes; both need a re-shoot and a live check. Treehouse:5 is a real wrong-action risk (the bell prompt), not covered by any fix round yet.
 ## Wave 3 — new areas (2026-11-30)
 
-Blind players (a 9-year-old shown only the picture, the one-line goal and a plain sentence of what is heard) graded against the keys. Stills cannot show motion, so "follow", "lead" and "sneak" steps are graded as a floor.
+Blind players (a young reader shown only the picture, the one-line goal and a plain sentence of what is heard) graded against the keys. Stills cannot show motion, so "follow", "lead" and "sneak" steps are graded as a floor.
 
 ### Greenhouse (greenhouse-hat): 3 PASS / 1 PARTIAL / 0 FAIL
 

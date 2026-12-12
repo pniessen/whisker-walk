@@ -70,7 +70,7 @@ export const ISLAND_KEEP_OUT = freeze({
 // Every label is in our own words, never a place name from her books.
 // =============================================================================
 
-const freezeAll = (list) => freeze(list.map((r) => freeze(r)));
+/** @template T @param {T[]} list */ const freezeAll = (list) => freeze(list.map((r) => freeze(r)));
 
 // The Old Ash: the big tree every shore shows, at the island's centre, at the
 // size the neighbours paint it (lake.js's treeScale).
@@ -177,8 +177,8 @@ const ISLAND_RECORDS = freeze([
 // 3 m clearance left 15 clumps, too thin to read as a reedy shore. More
 // candidates, rather than a looser clearance, keep every find in the open.
 const REED_RING = freeze({ r: 12.6, step: 2, jitter: 0.15 });
-const r2 = (v) => Math.round(v * 100) / 100;
-const deckDist = (x, z) => segDist(x, z, BRIDGE_DECK.x1, BRIDGE_DECK.z1, BRIDGE_DECK.x2, BRIDGE_DECK.z2);
+const r2 = (/** @type {number} */ v) => Math.round(v * 100) / 100;
+const deckDist = (/** @type {number} */ x, /** @type {number} */ z) => segDist(x, z, BRIDGE_DECK.x1, BRIDGE_DECK.z1, BRIDGE_DECK.x2, BRIDGE_DECK.z2);
 export function islandReeds() {
   const rng = mulberry32(seedFromCode('island-reeds'));
   const n = Math.round((2 * Math.PI * REED_RING.r) / REED_RING.step);
@@ -189,7 +189,7 @@ export function islandReeds() {
     const x = r2(ISLAND_LAND.x + Math.cos(a) * rad);
     const z = r2(ISLAND_LAND.z + Math.sin(a) * rad);
     if (deckDist(x, z) < 2) continue;
-    if (ISLAND_RECORDS.some((p) => Math.hypot(x - p.x, z - p.z) < 3)) continue;
+    if (ISLAND_RECORDS.some((/** @type {{ x: number, z: number }} */ p) => Math.hypot(x - p.x, z - p.z) < 3)) continue;
     spots.push({ x, z });
   }
   return spots;
@@ -212,7 +212,7 @@ export function islandInnerReeds() {
     const x = r2(ISLAND_LAND.x + Math.cos(a) * rad);
     const z = r2(ISLAND_LAND.z + Math.sin(a) * rad);
     if (deckDist(x, z) < 2.5) continue;
-    if (ISLAND_RECORDS.some((p) => Math.hypot(x - p.x, z - p.z) < 2.5)) continue;
+    if (ISLAND_RECORDS.some((/** @type {{ x: number, z: number }} */ p) => Math.hypot(x - p.x, z - p.z) < 2.5)) continue;
     spots.push({ x, z });
   }
   return spots;
@@ -254,8 +254,8 @@ const BOULDER = {
   lichen: 0xc4c094,
   lichenShare: 0.12,
 };
-const h4 = (a, y, c, salt) => b.hash01(a + 3.7 * y, c - 1.3 * y, salt);
-function boulderGeometry(x, z) {
+const h4 = (/** @type {number} */ a, /** @type {number} */ y, /** @type {number} */ c, /** @type {number} */ salt) => b.hash01(a + 3.7 * y, c - 1.3 * y, salt);
+function boulderGeometry(/** @type {number} */ x, /** @type {number} */ z) {
   const g = new THREE.DodecahedronGeometry(0.5, 0);
   const pos = g.attributes.position;
   const nrm = g.attributes.normal;
@@ -263,7 +263,7 @@ function boulderGeometry(x, z) {
   const sq = BOULDER.narrow + (1 - BOULDER.narrow) * h4(x, 1, z, 72);
   const c = Math.cos(yaw), s = Math.sin(yaw);
   const base = new THREE.Color(MOSSY);
-  const over = (hex) => { const k = new THREE.Color(hex); return [k.r / base.r, k.g / base.g, k.b / base.b]; };
+  const over = (/** @type {number} */ hex) => { const k = new THREE.Color(hex); return [k.r / base.r, k.g / base.g, k.b / base.b]; };
   const moss = over(BOULDER.moss);
   const olive = over(BOULDER.olive);
   const lichen = over(BOULDER.lichen);
@@ -307,12 +307,12 @@ function boulderGeometry(x, z) {
 // (the cap's centre always a little mossy, so a patch spreads from it). The
 // side's corners share their place with no cap corner, so hard rims stay.
 const STONE_TOP = 0.9;
-function shadeStone(g, x, z, base, salt) {
+/** @param {THREE.CylinderGeometry} g @param {number} x @param {number} z @param {number} base @param {number} salt */ function shadeStone(g, x, z, base, salt) {
   const pos = g.attributes.position;
   const nrm = g.attributes.normal;
   const h = g.parameters.height;
   const c0 = new THREE.Color(base);
-  const over = (hex) => { const k = new THREE.Color(hex); return [k.r / c0.r, k.g / c0.g, k.b / c0.b]; };
+  const over = (/** @type {number} */ hex) => { const k = new THREE.Color(hex); return [k.r / c0.r, k.g / c0.g, k.b / c0.b]; };
   const moss = over(BOULDER.moss);
   const olive = over(BOULDER.olive);
   const col = new Float32Array(pos.count * 3);
@@ -334,7 +334,7 @@ function shadeStone(g, x, z, base, salt) {
   g.setAttribute('color', new THREE.BufferAttribute(col, 3));
   return g;
 }
-function mossyBoulder(x, z, material) {
+function mossyBoulder(/** @type {number} */ x, /** @type {number} */ z, /** @type {THREE.Material} */ material) {
   const m = new THREE.Mesh(boulderGeometry(x, z), material);
   m.position.set(x, 0.3, z);
   return m;
@@ -343,9 +343,9 @@ function mossyBoulder(x, z, material) {
 // Builds the island's landmarks and bushes into the scene, and returns their
 // colliders and perches for pines.js to append to its own. Every mesh a test
 // looks for is named.
-export function buildIsland(scene, { wind } = /** @type {any} */ ({})) {
+export function buildIsland(/** @type {THREE.Scene} */ scene, { wind } = /** @type {{ wind?: NonNullable<Parameters<typeof b.bush>[2]>['wind'] }} */ ({})) {
   const colliders = [];
-  const perches = ISLAND_PERCHES.map((p) => ({ ...p }));
+  const perches = ISLAND_PERCHES.map((/** @type {{ x: number, z: number, y: number, kind: string, label?: string, vantage?: boolean }} */ p) => ({ ...p }));
 
   // The Old Ash, and the limb the golden mouse sits out on. The limb is a
   // child of the tree, in its scaled frame, so it sways with it: it reaches
@@ -395,7 +395,7 @@ export function buildIsland(scene, { wind } = /** @type {any} */ ({})) {
   // is 0.4 m tall, so it casts shadows. It gets no contact shadow, though:
   // merged, it is 12 m across, over contactshadows.js's MAX_SPAN, and a
   // 0.4 m stone sits fine on the grass without one.
-  const parts = MEETING_STONES.map(({ x, z }) => {
+  const parts = MEETING_STONES.map((/** @type {{ x: number, z: number }} */ { x, z }) => {
     const g = shadeStone(new THREE.CylinderGeometry(STONE.rTop, STONE.rBottom, STONE.h, STONE.sides), x, z, STONE.color, 85);
     g.rotateY(h4(x, 0, z, 88) * Math.PI);
     g.translate(x, STONE.h / 2, z);
@@ -418,7 +418,7 @@ export function buildIsland(scene, { wind } = /** @type {any} */ ({})) {
   // the Pines' draw count and the flat trace where they were.
   withLocalUuids('island-dressing', () => {
     const { ferns, toadstools, log, reeds } = ISLAND_DRESSING;
-    const add = (obj, name) => {
+    const add = (/** @type {THREE.Object3D} */ obj, /** @type {string} */ name) => {
       obj.name = name;
       obj.traverse((o) => {
         if (o.isMesh) { o.castShadow = false; o.userData.noCast = true; }

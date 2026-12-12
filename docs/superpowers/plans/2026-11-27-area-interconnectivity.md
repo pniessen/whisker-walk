@@ -127,7 +127,7 @@ Instead of one world picture at all zoom levels: a first view with the region ba
 ### F. Unlock progression and a travel journal
 
 - **Clusters open as she plays.** The unlock rules already chain: each place needs walks in the one before. Add the region to the rule rather than a bigger number: a region's first place opens after its host region is "seen" (see 4.2 for a sensible default).
-- **A passport with stamps.** One stamp per place she has walked, drawn on a journal page. The data already exists: `state.walks[area]` counts walks per place (`progression.js` row keys are state.walks keys, `areas.js:12-13`). A stamp page needs no save field: stamp = `walks[id] >= 1`. Feeds the visit milestone mechanics already merged (memory note: visit milestones). The design promised a gate journal line (design 3.6); a stamp page generalises it. Risk: an "everything collected" page invites a checklist feeling and pressure on an 11-year-old and a 9-year-old; keep it a picture book, no counters or percentages, no "missing" slots (a gap is a hint, not a lock).
+- **A passport with stamps.** One stamp per place she has walked, drawn on a journal page. The data already exists: `state.walks[area]` counts walks per place (`progression.js` row keys are state.walks keys, `areas.js:12-13`). A stamp page needs no save field: stamp = `walks[id] >= 1`. Feeds the visit milestone mechanics already merged (memory note: visit milestones). The design promised a gate journal line (design 3.6); a stamp page generalises it. Risk: an "everything collected" page invites a checklist feeling and pressure on two children; keep it a picture book, no counters or percentages, no "missing" slots (a gap is a hint, not a lock).
 
 ### G. Return and "go back where I came from"
 
@@ -189,7 +189,7 @@ This keeps the tele-pair count at five at most, under `TELE_PAIR_CAP`, with the 
 
 ## 5. Open questions for the owner, each with a recommended default
 
-1. **A passport with stamps for the children?** Default: **yes, as a picture book, no counters or percentages, derived from places she has walked, nothing saved** (I4). The owner's spec anti-goals are written around an 11-year-old and a 9-year-old; a missing slot must be a hint, never a nag.
+1. **A passport with stamps for the children?** Default: **yes, as a picture book, no counters or percentages, derived from places she has walked, nothing saved** (I4). The owner's spec anti-goals are written around two children; a missing slot must be a hint, never a nag.
 2. **Hub or gates?** Default: **keep gates in their places, no hub** until pair seven (the design's own rule, `specs/2026-11-23-teleport-gates-design.md`), and raise the pair cap only by a conscious decision at six.
 3. **Do gates stay as story moments once the map can take her there?** Default: **yes**: first time through a gate is the story and the wake; afterwards the map's "Go there" is the everyday way and the gate is still there to use (I2).
 4. **Should Reef, Crystal Cave and the Moon get map circles?** Default: **yes, all three, small pennants off the coast and the top margin (design 3.5), shown once she has walked them** (I1). The alternative is leaving them gate-only, which strands a child who forgets where the gate was.

@@ -49,6 +49,7 @@ html.tv .wt-petname input, html.tv .wt-join-row input { font-size: calc(20px * v
 html.tv .wt-roster-chip { font-size: calc(24px * var(--tv-s, 1)) !important; }
 html.tv .role-hint { font-size: calc(24px * var(--tv-s, 1)) !important; }
 html.tv .role-pick small { font-size: calc(24px * var(--tv-s, 1)) !important; }
+html.tv .sync-code-input { font-size: calc(24px * var(--tv-s, 1)) !important; }
 html.tv .find-card .find-emoji { font-size: calc(64px * var(--tv-s, 1)) !important; }
 html.tv .screen-actions button.quiet { font-size: calc(24px * var(--tv-s, 1)) !important; }
 html.tv .pause-view-label { font-size: calc(24px * var(--tv-s, 1)) !important; }
@@ -65,6 +66,9 @@ html.tv body.touch-mode .chat-toggle { font-size: calc(24px * var(--tv-s, 1)) !i
 html.tv .skill-unlock-kicker { font-size: calc(24px * var(--tv-s, 1)) !important; }
 html.tv .skill-unlock-effect { font-size: calc(24px * var(--tv-s, 1)) !important; }
 html.tv .skill-unlock-feat { font-size: calc(24px * var(--tv-s, 1)) !important; }
+html.tv .skill-unlock-inner { font-size: calc(24px * var(--tv-s, 1)) !important; }
+html.tv .skill-unlock-name, html.tv .skill-unlock-effect { font-size: calc(24px * var(--tv-s, 1)) !important; }
+html.tv .skill-unlock-name .paw { font-size: calc(24px * var(--tv-s, 1)) !important; }
 html.tv .colony-mode { font-size: calc(24px * var(--tv-s, 1)) !important; }
 html.tv p.colony-empty, html.tv .colony-full { font-size: calc(24px * var(--tv-s, 1)) !important; }
 html.tv .colony-breed { font-size: calc(24px * var(--tv-s, 1)) !important; }
@@ -162,7 +166,7 @@ html.tv .hb-dusk-why { font-size: calc(24px * var(--tv-s, 1)) !important; }
 html.tv .hb-have-cat { font-size: calc(24px * var(--tv-s, 1)) !important; }
 html.tv .hb-pick-line { font-size: calc(24px * var(--tv-s, 1)) !important; }
 html.tv button.hb-pick-line { font-size: calc(24px * var(--tv-s, 1)) !important; }
-html.tv .dr-where .hb-pick-choose { font-size: calc(24px * var(--tv-s, 1)) !important; }
+html.tv .hb-pick-choose { font-size: calc(24px * var(--tv-s, 1)) !important; }
 html.tv .join-moment-note { font-size: calc(24px * var(--tv-s, 1)) !important; }
 html.tv .join-moment .dr-home { font-size: calc(24px * var(--tv-s, 1)) !important; }
 html.tv .ds-note { font-size: calc(24px * var(--tv-s, 1)) !important; }
@@ -233,18 +237,21 @@ html.tv .wm-card-story b { font-size: calc(24px * var(--tv-s, 1)) !important; }
 html.tv .wm-card-story span { font-size: calc(24px * var(--tv-s, 1)) !important; }
 html.tv .hud-flow button.flow-panel { font-size: calc(24px * var(--tv-s, 1)) !important; }
 html.tv .hud-flow .flow-hint { font-size: calc(24px * var(--tv-s, 1)) !important; }
-html.tv .flow-tell { font-size: calc(34px * var(--tv-s, 1)) !important; }
+html.tv .flow-tell { font-size: calc(52px * var(--tv-s, 1)) !important; }
+html.tv .flow-tell.combo::before { font-size: calc(24px * var(--tv-s, 1)) !important; }
 html.tv #hud.flow-fighting .tui-btn[data-flow]::after { font-size: calc(24px * var(--tv-s, 1)) !important; }
+html.tv .flow-ring { font-size: calc(24px * var(--tv-s, 1)) !important; }
 html.tv .wwm-pin { font-size: calc(24px * var(--tv-s, 1)) !important; }
 html.tv .wwm-name { font-size: calc(24px * var(--tv-s, 1)) !important; }
 html.tv .wwm-hint { font-size: calc(24px * var(--tv-s, 1)) !important; }
-html.tv .wwm-row small { font-size: calc(24px * var(--tv-s, 1)) !important; }
 html.tv .wwm-card-line { font-size: calc(24px * var(--tv-s, 1)) !important; }
 html.tv .wwm-new { font-size: calc(24px * var(--tv-s, 1)) !important; }
 html.tv .wwm-marks { font-size: calc(24px * var(--tv-s, 1)) !important; }
+html.tv .wwm-row small { font-size: calc(24px * var(--tv-s, 1)) !important; }
 html.tv .wwm-board .wwm-pin { font-size: calc(24px * var(--tv-s, 1)) !important; }
 html.tv .wwm-board .wwm-name { font-size: calc(24px * var(--tv-s, 1)) !important; }
 html.tv .wwm-board .wwm-stop.quiet .wwm-pin { font-size: calc(24px * var(--tv-s, 1)) !important; }
+html.tv .wwm .wwm-name { font-size: calc(24px * var(--tv-s, 1)) !important; }
 html.tv .mc-dot { font-size: calc(28px * var(--tv-s, 1)) !important; }
 html.tv .mc-name { font-size: calc(24px * var(--tv-s, 1)) !important; }
 html.tv .mc-now { font-size: calc(24px * var(--tv-s, 1)) !important; }
@@ -255,3 +262,5 @@ html.tv .dr-story-text b { font-size: calc(24px * var(--tv-s, 1)) !important; }
 html.tv .dr-story-text span { font-size: calc(24px * var(--tv-s, 1)) !important; }
 html.tv .wm-card-storyline .dr-story-text b { font-size: calc(24px * var(--tv-s, 1)) !important; }
 html.tv .wm-card-storyline .dr-story-text span { font-size: calc(24px * var(--tv-s, 1)) !important; }
+html.tv .summary-more { font-size: calc(24px * var(--tv-s, 1)) !important; }
+html.tv .summary-body .best-line { font-size: calc(24px * var(--tv-s, 1)) !important; }

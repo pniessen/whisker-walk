@@ -1038,3 +1038,165 @@ describe('Star Hill beauty: cairns, shadows and dust (MON-1)', async () => {
     for (const d of R.DUSTS) for (let t = 0; t < 400; t += 7) { const o = R.dustPose(d, t, {}); expect(o.h).toBeGreaterThan(0.05); expect(o.h).toBeLessThan(0.9); expect(o.glow).toBeGreaterThanOrEqual(0); expect(o.glow).toBeLessThanOrEqual(0.3); }
   });
 });
+
+// ---- (beauty MON-4) the used launch pad: scorch, blast streaks, soot and the heat shimmer ------------------------------------------------
+describe('Launch pad beauty: scorch, soot and heat shimmer (MON-4)', async () => {
+  await import('../src/world/moonstagelaunch.js');
+  const S = await import('../src/world/moonlaunchscorch.js');
+  const LN = await import('../src/world/moonlaunch.js');
+  const { drawLaunchStanding } = await import('../src/world/moonlaunchparts.js');
+  const kitOf = (draw) => { const kit = createKit('t'); draw(kit, moonMaterials()); return kit.meshes(); };
+  const trisOf = (ms) => ms.reduce((n, m) => n + m.geometry.attributes.position.count / 3, 0);
+  const geos = () => [S.scorchRingGeometry(), S.scorchStreakGeometry()];
+
+  it('adds under 220 triangles to the floor bucket (never a caster) and no mesh or material of its own', () => {
+    const before = kitOf(drawLaunchStanding);
+    const after = kitOf(ST.drawLaunchStanding);
+    expect(after.map((m) => m.name).sort()).toEqual(before.map((m) => m.name).sort());
+    expect(new Set(after.map((m) => m.material.type)).size).toBe(new Set(before.map((m) => m.material.type)).size);
+    const added = trisOf(after) - trisOf(before);
+    expect(added).toBeGreaterThan(100);
+    expect(added).toBeLessThan(220);
+    const floor = (ms) => ms.find((m) => m.name === 't:floor');
+    expect(trisOf([floor(after)]) - trisOf([floor(before)])).toBe(added);
+    expect(floor(after).userData.noCast).toBe(true);
+  });
+  it('lies flat on level ground, faces up, and stays out of the pad and every collider (the desk, the tanks): no path change', () => {
+    for (const g of geos()) {
+      const p = g.attributes.position;
+      for (let i = 0; i < p.count; i++) {
+        expect(g.attributes.normal.getY(i)).toBe(1);
+        expect(p.getY(i)).toBeGreaterThan(0.01);
+        expect(p.getY(i)).toBeLessThan(0.35);
+      }
+      for (let i = 0; i < p.count; i += 3) {
+        for (let u = 0; u <= 4; u++) {
+          for (let v = 0; v <= 4 - u; v++) {
+            const w = [u / 4, v / 4, 1 - (u + v) / 4];
+            const x = w.reduce((n, k, j) => n + k * p.getX(i + j), 0);
+            const z = w.reduce((n, k, j) => n + k * p.getZ(i + j), 0);
+            const tag = `${x.toFixed(2)},${z.toFixed(2)}`;
+            expect(hyp(x - P.PAD.x, z - P.PAD.z), tag).toBeGreaterThan(P.PAD.r - 0.05);
+            for (const c of P.MOON_COLLIDERS.filter((o) => hyp(o.x - P.PAD.x, o.z - P.PAD.z) < 20)) expect(hyp(x - c.x, z - c.z), tag).toBeGreaterThan(c.r);
+            expect(Math.abs(P.moonY(x, z)), tag).toBeLessThan(0.005);
+          }
+        }
+      }
+    }
+  });
+  it('is the same every time, with no random stream (so no hash salt)', () => {
+    expect(geos().map((g) => Array.from(g.attributes.position.array))).toEqual(geos().map((g) => Array.from(g.attributes.position.array)));
+    expect(read('src/world/moonlaunchscorch.js')).not.toMatch(/mulberry32|Math\.random|Date\.now/);
+  });
+  it('soots the pad towards its edge and only the nearest fuel sphere, without adding triangles', () => {
+    const white = (g) => { g.setAttribute('color', new THREE.BufferAttribute(new Float32Array(g.attributes.position.count * 3).fill(1), 3)); return g; };
+    const tank = () => white(new THREE.SphereGeometry(1.7, 12, 9).toNonIndexed().translate(P.TANKS[0].x, 2.2, P.TANKS[0].z));
+    const mean = (g) => { const c = g.attributes.color.array; return c.reduce((n, v) => n + v, 0) / c.length; };
+    expect(mean(S.sootTank(tank(), P.TANKS[0]))).toBeLessThan(0.9);
+    expect(mean(S.sootTank(tank(), P.TANKS[1]))).toBe(1);
+    const pad = S.sootPad(white(new THREE.CircleGeometry(P.PAD.r, 12).rotateX(-Math.PI / 2).translate(P.PAD.x, 0, P.PAD.z).toNonIndexed()));
+    const p = pad.attributes.position;
+    for (let i = 0; i < p.count; i++) expect(pad.attributes.color.getY(i)).toBeCloseTo(1 - (0.42 * hyp(p.getX(i) - P.PAD.x, p.getZ(i) - P.PAD.z)) / P.PAD.r, 4);
+  });
+  it('the shimmer shows only in the burn phase, on the high rung with motion allowed', () => {
+    for (const phase of ['ready', 'count', 'burn', 'climb', 'fade', 'reset', undefined]) {
+      expect(S.shimmerStrength(phase), String(phase)).toBe(phase === 'burn' ? 1 : 0);
+      expect(S.shimmerStrength(phase, { reduced: true })).toBe(0);
+      expect(S.shimmerStrength(phase, { low: true })).toBe(0);
+    }
+    expect(LN.launchPose(7.5).phase).toBe('burn');
+    for (let t = 0; t < 12; t += 0.25) expect(S.shimmerStrength(LN.launchPose(t, true).phase, { reduced: true })).toBe(0);
+  });
+  it('borrows only smoke points that are idle through the whole burn, and writes none on the low rung or outside it', () => {
+    const buffer = (n) => new THREE.BufferAttribute(new Float32Array(n * 3), 3);
+    const lit = (n, phase) => { const col = buffer(n); S.shimmerPuffs(buffer(n), col, n, phase, 7.5, 0); return Array.from({ length: n }, (_, i) => i).filter((i) => col.getX(i) > 0); };
+    const high = lit(LN.SMOKE.high, 'burn');
+    expect(high.length).toBeGreaterThan(S.SHIMMER.count / 2);
+    for (const i of high) {
+      expect(i).toBeGreaterThanOrEqual(LN.SMOKE.high - S.SHIMMER.count);
+      for (let t = LN.COUNT.normal; t <= LN.COUNT.normal + LN.BURN_SECS; t += 0.1) expect(LN.smokePuff(i, LN.SMOKE.high, t).alive).toBe(false);
+    }
+    expect(lit(LN.SMOKE.low, 'burn')).toEqual([]);
+    expect(lit(LN.SMOKE.high, 'climb')).toEqual([]);
+    expect(lit(LN.SMOKE.high, 'count')).toEqual([]);
+  });
+  it('the Moon with every stage and all the holiday decor stays inside its 41,400 triangle ceiling', async () => {
+    const decor = await import('../src/world/holidaydecor.js');
+    decor.bind(decor.NEEDS.map((k) => THREE[k]));
+    await loadMoonStages();
+    const scene = new THREE.Scene();
+    build(scene, {});
+    let tris = 0;
+    scene.traverse((o) => { if (o.isMesh) tris += (o.geometry.index ? o.geometry.index.count : o.geometry.attributes.position.count) / 3; });
+    const parts = decor.partsFor('moon', { christmas: true, hanukkah: true, night: 8, toys: true, mixed: true }, {});
+    for (const g of [...parts.solid, ...parts.glow, ...parts.bling.solid, ...parts.bling.glow]) tris += g.attributes.position.count / 3;
+    expect(tris).toBeLessThanOrEqual(41400);
+  });
+});
+
+// ---- (beauty MON-2) Dot's wheel tracks and the depot's wear ---------------------------------------------------------------------------
+describe('Rover course beauty: wheel tracks and wear (MON-2)', async () => {
+  const { drawRoverTracks, RUT_PATH, DOOR_PATH } = await import('../src/world/moonrovertracks.js');
+  const { drawRoverCourse, DOT_WHEEL } = await import('../src/world/moonroverparts.js');
+  const { trackPosts } = await import('../src/world/moonrover.js');
+  const marks = () => { const kit = createKit('t'); drawRoverTracks(kit, moonMaterials()); return kit.meshes(); };
+  const triangles = () => {
+    const p = marks()[0].geometry.attributes.position;
+    return Array.from({ length: p.count / 3 }, (_, i) => [0, 1, 2].map((k) => new THREE.Vector3().fromBufferAttribute(p, i * 3 + k)));
+  };
+  // points all over a mark's triangle (corners, edges and middle), so a long piece cannot slip across a post between its corners
+  const over = ([a, b, c]) => {
+    const out = [];
+    for (let i = 0; i <= 8; i++) for (let j = 0; i + j <= 8; j++) out.push(new THREE.Vector3().addScaledVector(a, i / 8).addScaledVector(b, j / 8).addScaledVector(c, 1 - (i + j) / 8));
+    return out;
+  };
+
+  it('draws only into the floor bucket (never a caster), at most 400 triangles', () => {
+    const m = marks();
+    expect(m.map((x) => x.name)).toEqual(['t:floor']);
+    expect(m[0].userData.noCast).toBe(true);
+    expect(triangles().length).toBeGreaterThan(200);
+    expect(triangles().length).toBeLessThanOrEqual(400);
+  });
+  it('the rover stage draws them with the course, with no mesh or material the course did not have', () => {
+    const draw = (fn) => { const kit = createKit('t'); const M = moonMaterials(); fn(kit, M, { beacon: M.glow }); return kit.meshes(); };
+    const bare = draw(drawRoverCourse);
+    const full = draw(ST.drawRoverCourse);
+    expect(full.map((m) => m.name)).toEqual(bare.map((m) => m.name));
+    const count = (list) => list.reduce((n, m) => n + m.geometry.attributes.position.count / 3, 0);
+    expect(count(full) - count(bare)).toBe(triangles().length);
+  });
+  it('every mark is flat on the dust, faces up and stays far under the 0.35 m low-prop ceiling', () => {
+    for (const t of triangles()) {
+      for (const v of t) {
+        const h = v.y - P.moonY(v.x, v.z);
+        expect(h).toBeGreaterThan(0.01);
+        expect(h).toBeLessThan(0.08);
+      }
+      expect(t[1].clone().sub(t[0]).cross(t[2].clone().sub(t[0])).y).toBeGreaterThan(0);
+    }
+  });
+  it('no mark lies on a lit post, in the shed\'s footprint, under the Far Beacon\'s pad or out of bounds', () => {
+    const posts = trackPosts(P.TRACK_POST_EVERY);
+    const S = P.SHED;
+    for (const v of triangles().flatMap(over)) {
+      const tag = `${v.x.toFixed(2)},${v.z.toFixed(2)}`;
+      for (const q of posts) expect(hyp(v.x - q.x, v.z - q.z), tag).toBeGreaterThan(0.3);
+      expect(Math.abs(v.x - S.x) < S.w / 2 + 0.3 && Math.abs(v.z - S.z) < S.d / 2 + 0.25, tag).toBe(false);
+      expect(hyp(v.x - P.FAR_BEACON.x, v.z - P.FAR_BEACON.z), tag).toBeGreaterThan(2.6);
+      expect(v.x, tag).toBeLessThan(P.MOON_BOUNDS.maxX - 1);
+      expect(v.z, tag).toBeLessThan(P.MOON_BOUNDS.maxZ - 1);
+    }
+  });
+  it('the ruts run from the pad to the beacon, with a spur to the shed\'s door, a wheel\'s width off the lights', () => {
+    expect(hyp(RUT_PATH[0][0] - P.DOT_PARK.x, RUT_PATH[0][1] - P.DOT_PARK.z)).toBeLessThan(2.3);
+    expect(hyp(RUT_PATH.at(-1)[0] - P.FAR_BEACON.x, RUT_PATH.at(-1)[1] - P.FAR_BEACON.z)).toBeLessThan(3.4);
+    expect(DOOR_PATH[0][0] - (P.SHED.x + P.SHED.w / 2)).toBeLessThan(1.2);
+    for (const p of RUT_PATH.slice(1, 4)) expect(P.trackDistance(p[0], p[1]) - DOT_WHEEL.x - DOT_WHEEL.w / 2).toBeGreaterThan(0.2);
+  });
+  it('is the same every time: no random stream and no hash salt of its own, and none of it in the Moon\'s own chunk', () => {
+    expect(Array.from(marks()[0].geometry.attributes.position.array)).toEqual(Array.from(marks()[0].geometry.attributes.position.array));
+    expect(read('src/world/moonrovertracks.js')).not.toMatch(/Math\.random|mulberry32|hash01/);
+    expect(read('src/world/moon.js')).not.toContain('moonrovertracks');
+  });
+});

@@ -34,7 +34,7 @@ export const HINT_PICS = Object.freeze({
   house: '🕰️',
   lighthouse: '🗼',
   greenhouse: '🌿',
-  reef: '🐚',
+  reef: '🐚', float: '🐾',
   find: '✨', 'find-kept': '👕', map: '🗺️',
 });
 
@@ -84,8 +84,8 @@ export function climbInReach(session, player, state, ride = ridePaw(session, pla
   const move = session.traversal?.pressKind?.({ cat: session.cat, player, session }) ?? null;
   if (move) return move === 'climb';
   const ground = session.ground ?? FLAT_GROUND;
-  const next = bestPerch(session.areaData.perches ?? [], session.cat.position, player.perchY, session.perched, placeBudget(state, session.areaId),
-    { fenceRun: fenceRunning(state), state, ground, aim: session.errands?.hop?.aim() }); // (as the press picks)
+  const next = bestPerch(/** @type {Parameters<typeof bestPerch>[0]} */ (session.areaData.perches ?? []), session.cat.position, player.perchY, session.perched, placeBudget(state, session.areaId),
+    { fenceRun: fenceRunning(state), state, ground: /** @type {typeof FLAT_GROUND} */ (ground), aim: /** @type {{ x: number, z: number } | null | undefined} */ (session.errands?.hop?.aim()) }); // (as the press picks)
   // From a perch, bestPerch also offers drops; only a higher perch is a climb.
   if (next && (!session.perched || next.y > player.perchY + 0.05)) return true;
   return false;
@@ -117,7 +117,8 @@ export function walkFacts(session, { player, state }, f = {}) {
     && dist(find.spot, cat) < TWINKLE_RANGE && ahead(cat, fwd, find.spot);
   f.room = !!session.net && (session.remotes?.list?.length ?? 0) > 0;
   f.stalking = !!player.stalking && player.speed > 0.3;
-  f.perched = !!session.perched;
+  const skating = !!session.fair?.hopOff; // on the skateboard (src/skate/) she is seated, but Space does not hop her down
+  f.perched = !!session.perched && !skating;
   f.camera = !!session.cameraMode;
   f.inWater = !!player.inWater;
   const held = /** @type {{ toy?: unknown, treat?: unknown, story?: unknown } | null | undefined} */ (session.carry?.mouth?.held);
@@ -139,7 +140,7 @@ export function walkFacts(session, { player, state }, f = {}) {
   f.idleOpen = busy ? 0 : session.idleTime ?? 0;
   f.challenge = session.clanFight?.uiShowing === 'challenge' && !!state.clanPick?.mine && session.areaId === state.clanPick.mine;
 
-  f.canJump = !f.perched && climbInReach(session, player, state);
+  f.canJump = !skating && !f.perched && climbInReach(session, player, state);
 
   f.critterNear = false;
   for (const c of session.critters?.list ?? []) {
@@ -186,6 +187,7 @@ export function createTips({ player, progression, settings, hud, getIsTouch, now
   const showLine = (text, pic, ring) => (bubble ? bubble.hint(text, pic, ring) : hud.setHint(text, pic));
 
   const enabled = () => settings?.get?.('showTips') !== false;
+  let answer = 0; // seconds left of a line that answers a press (a job's "jump": jobs/jumpanswer.js); it shows while a job holds the hints back
 
   // The hint on screen, so a change of input (TV mode: pad words or key words) says it again in the new words.
   let shown = /** @type {import('../types/gamefights.js').HintShown | null} */ (null);
@@ -199,11 +201,19 @@ export function createTips({ player, progression, settings, hud, getIsTouch, now
     if (live && e && typeof e.id === 'string') live.engine.done(e.id);
   });
 
+  bus.on('tip:answer', (/** @type {{ id?: 'jump' | 'float' } | null | undefined} */ e) => {
+    if (!e?.id) { if (answer > 0) showLine(null); answer = 0; return; }
+    if (!live || !enabled()) return;
+    answer = 6;
+    showLine(line(`hint.${e.id}`, { touch: !!getIsTouch(), glyph: true }), HINT_PICS[e.id]);
+  });
+
   return {
     // A walk begins. The den has no hints (nothing in the table happens there).
     begin(/** @type {import('../types/gamefights.js').TipsSession | null | undefined} */ session) {
       live = null;
       coached = null;
+      answer = 0;
       showLine(null);
       if (!session || session.areaId === 'den') return;
       const state = progression.state;
@@ -235,6 +245,7 @@ export function createTips({ player, progression, settings, hud, getIsTouch, now
       if (jobOpen && !live.jobBlocked && !live.engine.blocked) { live.jobBlocked = true; live.engine.setBlocked(true); }
       else if (!jobOpen && live.jobBlocked) { live.jobBlocked = false; live.engine.setBlocked(false); } // only the job's own block is lifted
       f.t += real;
+      if (answer > 0 && (answer -= real) <= 0) showLine(null);
       // Turning the view (a drag, the mouse): once she has, she knows how.
       const yaw = player.viewYaw();
       if (live.lastYaw !== null && !f.looked) {

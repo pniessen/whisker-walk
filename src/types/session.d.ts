@@ -11,6 +11,8 @@ export type Bumps = { x: number; z: number; r: number }[];
 /** The corner map's inputs main.js mutates every frame. */
 export interface MapFrame { race: WalkSession['race'] | null; quest: WalkSession['quest']; scenics: unknown; visitedScenics: unknown; remotes: { x: number; z: number; color: number }[]; camp: unknown; posts: unknown; ladder?: boolean; guide?: { x: number; z: number } | null; cuePin?: { x: number; z: number; still?: boolean } | null }
 export interface WalkSession {
+  /** Settings "Fights: Buttons", read at walk start: the fight is the panel, not the dance. */
+  fightButtons?: boolean;
   scene: THREE.Scene;
   areaData: { bounds: { minX: number; maxX: number; minZ: number; maxZ: number }; colliders: unknown[]; scenics: unknown; waters: unknown[] };
   areaId: string;
@@ -18,6 +20,7 @@ export interface WalkSession {
   tier?: { name?: string; label?: string };
   ground: { flat?: boolean; y: (x: number, z: number) => number };
   reducedMotion?: boolean;
+  deviceStill?: boolean;
   weather: FrameRig & { condition: string; rainbowVisible: boolean; rainbowPos: { x: number; z: number } };
   cat: THREE.Group;
   pose: unknown;
@@ -29,8 +32,8 @@ export interface WalkSession {
   toyGhost: THREE.Object3D;
   carry: { items: FrameRig; mouth?: { held?: { id?: string; kind: string; toy?: boolean } | null; grip?: number } };
   fx: ReturnType<typeof createFx>;
-  clanFight: { key(k: string): unknown; abort(): void; startFight(): void; backOff(): void; answer(move?: unknown): void; wouldChallenge?(s: unknown): boolean; uiShowing?: string | null; cameraSubject?: unknown; update(...args: unknown[]): unknown };
-  clanCats: FrameRig; strayCats: FrameRig; denCats: FrameRig; kittenEnc: FrameRig;
+  clanFight: { key(k: string): unknown; abort(): void; startFight(): void; backOff(): void; answer(move?: unknown): void; wouldChallenge?(s: unknown): boolean; uiShowing?: string | null; cameraSubject?: unknown; update(...args: unknown[]): unknown; afterCamera?(): void };
+  clanCats: FrameRig; strayCats: FrameRig; denCats: FrameRig; kittenEnc: FrameRig & { group?: unknown; promptAt(pos: { x: number; z: number }): string | null; interact(): unknown };
   intruders: FrameRig & { anchor?: THREE.Object3D | null; setScars(visit: unknown, scars: unknown): void; dropHolder(id: string): void };
   rival: FrameRig & { borderMarks?: unknown; patrolPos?: unknown; chaseNow?(): unknown; foe?: { setScars(visit: unknown, scars: unknown): void } | null };
   fair: FrameRig & { late(...args: unknown[]): unknown; riding?: unknown; show?: { bumps?: Bumps } };
@@ -78,8 +81,8 @@ export interface WalkSession {
   // The cat's pose, timers and lifts (game/avatar.js, interactions.js, clanfight.js)
   ofWalk?: () => unknown; swim?: number; glimpseHold?: boolean; idleTime?: number; boxTime?: number; perchHold?: unknown; pounceTime?: number; pounceCooldown?: number;
   climbT?: number; leapArc?: { dx: number; dy: number; dz: number; apex?: number } | null; leaping?: boolean; drawOff?: unknown; landTime?: number; stepPhase?: number; stretchTime?: number; sniffTime?: number; autoSniffAt?: number;
-  rest?: { kind: string; t: number } | null; slopeTilt?: { pitch: number; roll: number };
-  lookAt?: unknown; notice?: { at: unknown; until: number; kind: string } | null; autoTrot?: { to: unknown; left: number } | null; cueAsk?: (() => void) | null; cuePin?: { x: number; z: number; place: string | null; still?: boolean } | null;
+  rest?: { kind: string; t: number } | null; slopeTilt?: { pitch: number; roll: number }; rideTilt?: { pitch: number; roll: number } | null;
+  lookAt?: unknown; notice?: { at: unknown; until: number; kind: string } | null; autoTrot?: { to: unknown; left: number } | null; jobLies?: { x: number; z: number } | null; cueAsk?: (() => void) | null; cuePin?: { x: number; z: number; place: string | null; still?: boolean } | null;
   fight?: unknown; fightPose?: unknown; fightLift?: number; hopLift?: number; fightPitch?: number; fightRoll?: number; fightGait?: number;
   // Clan, farm and crossing state
   clanBuddy?: { id: string } | null; clanPaid?: unknown; farmObjective?: boolean; homeCue?: { tick(dt: number): void } | null; crossLed?: boolean;

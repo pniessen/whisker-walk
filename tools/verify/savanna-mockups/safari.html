@@ -1,0 +1,83 @@
+<!doctype html>
+<meta charset="utf-8">
+<title>Sunset Savanna safari: flat mock-ups (design only, not the game's renderer)</title>
+<style>
+  html,body{margin:0;background:#222;font:14px system-ui}
+  svg{display:none;width:960px;height:540px}
+  svg.on{display:block}
+  text{font-family:system-ui;fill:#2a1a10}
+</style>
+<!-- Two flat paintings for section 13 of docs/superpowers/specs/2026-12-09-sunset-savanna-design.md. No game code, no network. -->
+<svg id="safari-map" viewBox="0 0 960 540">
+  <rect width="960" height="540" fill="#d9b45a"/>
+  <rect x="40" y="40" width="880" height="460" fill="#e4c26a" stroke="#8a6a2a" stroke-width="3" stroke-dasharray="10 6"/>
+  <ellipse cx="500" cy="300" rx="120" ry="55" fill="#5a9bb5" stroke="#2f6a85" stroke-width="3"/>
+  <ellipse cx="500" cy="300" rx="150" ry="80" fill="none" stroke="#b79a64" stroke-width="10" opacity=".5"/>
+  <text x="500" y="305" text-anchor="middle" font-size="15">watering hole (30 x 14 m)</text>
+  <path d="M130 120 l60-50 l70 10 l40 60 l-30 50 l-110 0z" fill="#8c7260" stroke="#4a3a2a" stroke-width="3"/>
+  <text x="200" y="125" text-anchor="middle" font-size="13">kopje</text>
+  <!-- the trail: a closed loop, about 220 m -->
+  <path id="trail" d="M170 440 C80 330 140 190 330 175 C520 160 760 150 830 260 C890 360 760 450 560 440 C420 432 280 470 170 440Z" fill="none" stroke="#f3e3b8" stroke-width="16" opacity=".9"/>
+  <path d="M170 440 C80 330 140 190 330 175 C520 160 760 150 830 260 C890 360 760 450 560 440 C420 432 280 470 170 440Z" fill="none" stroke="#8a6a2a" stroke-width="2" stroke-dasharray="3 9"/>
+  <!-- stops -->
+  <g font-size="13" font-weight="bold">
+    <circle cx="170" cy="440" r="13" fill="#e0752a"/><text x="170" y="445" text-anchor="middle" style="fill:#fff">1</text><text x="190" y="478">Gate (boarding)</text>
+    <circle cx="150" cy="250" r="13" fill="#e0752a"/><text x="150" y="255" text-anchor="middle" style="fill:#fff">2</text><text x="50" y="290">Zebra bend</text>
+    <circle cx="560" cy="170" r="13" fill="#e0752a"/><text x="560" y="175" text-anchor="middle" style="fill:#fff">3</text><text x="580" y="150">Giraffe grove</text>
+    <circle cx="840" cy="280" r="13" fill="#e0752a"/><text x="840" y="285" text-anchor="middle" style="fill:#fff">4</text><text x="750" y="325">Rhino rock</text>
+    <circle cx="500" cy="440" r="13" fill="#e0752a"/><text x="500" y="445" text-anchor="middle" style="fill:#fff">5</text><text x="520" y="480">Sundown hole</text>
+  </g>
+  <!-- animals, 8 m or more from the trail -->
+  <g fill="#3a2a1a">
+    <rect x="95" y="205" width="22" height="10"/><rect x="70" y="222" width="22" height="10"/><rect x="108" y="228" width="22" height="10"/>
+    <rect x="590" y="110" width="8" height="34"/><rect x="620" y="118" width="8" height="30"/>
+    <ellipse cx="900" cy="330" rx="22" ry="11" fill="#7a6a62"/>
+    <ellipse cx="450" cy="285" rx="16" ry="9" fill="#6a6a6a"/><ellipse cx="480" cy="276" rx="18" ry="10" fill="#6a6a6a"/><ellipse cx="515" cy="284" rx="11" ry="7" fill="#6a6a6a"/>
+  </g>
+  <g stroke="#7a2a1a" stroke-width="1.5" stroke-dasharray="3 3" fill="none"><circle cx="900" cy="330" r="40"/></g>
+  <text x="905" y="378" font-size="11" text-anchor="middle">keep-out ring</text>
+  <text x="480" y="30" text-anchor="middle" font-size="20" font-weight="bold">Safari trail: one loop of about 220 m, five stops (top-down; flat paint)</text>
+  <text x="480" y="525" text-anchor="middle" font-size="13">The cart paces itself on rails (src/world/pathride.js): nobody drives; she can hop off at any stop. Animals stay 8 m or more from the trail.</text>
+</svg>
+<svg id="safari-view" viewBox="0 0 960 540">
+  <defs><linearGradient id="sky2" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#d9552a"/><stop offset=".5" stop-color="#f6a95a"/><stop offset="1" stop-color="#fbe19a"/></linearGradient></defs>
+  <rect width="960" height="540" fill="url(#sky2)"/>
+  <circle cx="230" cy="300" r="62" fill="#fff3c0"/>
+  <path d="M0 330 Q240 310 480 330 T960 322 V540 H0Z" fill="#c9a24a"/>
+  <!-- flat-topped acacias -->
+  <g fill="#4a3318"><rect x="640" y="250" width="6" height="70"/><path d="M590 255 q55-30 110 0 q-55 14-110 0z"/>
+  <rect x="860" y="262" width="5" height="60"/><path d="M820 266 q45-24 90 0 q-45 12-90 0z"/></g>
+  <!-- giraffes -->
+  <g fill="#8a5a22"><rect x="610" y="170" width="9" height="100"/><ellipse cx="614" cy="165" rx="14" ry="8"/><rect x="605" y="262" width="26" height="40" rx="6"/>
+  <rect x="760" y="195" width="8" height="85"/><ellipse cx="764" cy="190" rx="12" ry="7"/><rect x="752" y="272" width="24" height="34" rx="6"/></g>
+  <!-- the waterhole -->
+  <path d="M60 340 Q300 318 560 342 Q620 360 560 380 Q300 392 80 372Z" fill="#7fb3c6"/>
+  <path d="M60 345 Q300 330 560 348" stroke="#fff3c0" stroke-width="3" fill="none" opacity=".7"/>
+  <!-- elephants at the hole -->
+  <g fill="#6c6a68"><ellipse cx="220" cy="352" rx="46" ry="24"/><ellipse cx="270" cy="338" rx="16" ry="14"/><path d="M280 340 q16 20 4 38" stroke="#6c6a68" stroke-width="8" fill="none"/>
+  <ellipse cx="380" cy="360" rx="32" ry="17"/><ellipse cx="418" cy="352" rx="11" ry="10"/><path d="M425 354 q10 14 2 26" stroke="#6c6a68" stroke-width="6" fill="none"/></g>
+  <!-- the rhino resting -->
+  <ellipse cx="500" cy="395" rx="34" ry="14" fill="#77706a"/><path d="M530 390 l16-10 l-4 14z" fill="#9a928a"/>
+  <!-- birds -->
+  <g stroke="#2a1a10" stroke-width="2" fill="none"><path d="M330 120 q8-8 16 0 q8-8 16 0"/><path d="M380 150 q6-6 12 0 q6-6 12 0"/><path d="M300 170 q6-6 12 0 q6-6 12 0"/></g>
+  <!-- the cart's open roof and front bench, from the back seat -->
+  <rect x="0" y="0" width="960" height="26" fill="#6a4a22"/><rect x="40" y="0" width="14" height="150" fill="#6a4a22"/><rect x="906" y="0" width="14" height="150" fill="#6a4a22"/>
+  <path d="M0 26 Q480 70 960 26 V0 H0Z" fill="#e8d9b0"/>
+  <rect x="0" y="470" width="960" height="70" fill="#7a5530"/><rect x="0" y="470" width="960" height="8" fill="#5a3a1a"/>
+  <g><ellipse cx="480" cy="478" rx="26" ry="18" fill="#e0a050"/><path d="M458 470 l8-22 l10 14z M502 470 l-8-22 l-10 14z" fill="#e0a050"/><ellipse cx="480" cy="462" rx="5" ry="3" fill="#2a1a10"/></g>
+  <g><ellipse cx="560" cy="490" rx="18" ry="12" fill="#e8b44a"/><circle cx="560" cy="476" r="9" fill="#e8b44a"/><circle cx="556" cy="474" r="1.8" fill="#2a1a10"/><circle cx="565" cy="474" r="1.8" fill="#2a1a10"/></g>
+  <text x="600" y="505" font-size="12" style="fill:#fff3c0">Zuri on the back bench</text>
+  <!-- the picture card -->
+  <rect x="690" y="40" width="250" height="110" rx="10" fill="#fff8e6" stroke="#8a6a2a" stroke-width="3" opacity=".95"/>
+  <text x="815" y="62" text-anchor="middle" font-size="13" font-weight="bold">Spot the safari (4 of 6)</text>
+  <g stroke="#8a6a2a" stroke-width="2"><rect x="702" y="74" width="34" height="34" rx="6" fill="#e9d9a8"/><rect x="742" y="74" width="34" height="34" rx="6" fill="#e9d9a8"/><rect x="782" y="74" width="34" height="34" rx="6" fill="#e9d9a8"/><rect x="822" y="74" width="34" height="34" rx="6" fill="#e9d9a8"/><rect x="862" y="74" width="34" height="34" rx="6" fill="none" stroke-dasharray="4 3"/><rect x="902" y="74" width="26" height="34" rx="6" fill="none" stroke-dasharray="4 3"/></g>
+  <text x="719" y="97" text-anchor="middle" font-size="15">Z</text><text x="759" y="97" text-anchor="middle" font-size="15">G</text><text x="799" y="97" text-anchor="middle" font-size="15">E</text><text x="839" y="97" text-anchor="middle" font-size="15">R</text><text x="879" y="97" text-anchor="middle" font-size="15">?</text>
+  <text x="815" y="134" text-anchor="middle" font-size="11">seeing is enough: no photo needed</text>
+  <text x="20" y="530" font-size="13" style="fill:#fff3c0">Sundown stop, from the cart: giraffes, elephants wading, a rhino resting. Flat paint of composition, not the renderer.</text>
+</svg>
+<script>
+  const ids = ['safari-map','safari-view'];
+  window.__shot = (n) => { ids.forEach((i) => document.getElementById(i).classList.toggle('on', i === n)); return n; };
+  window.__shot('safari-map');
+  window.__ready = true;
+</script>

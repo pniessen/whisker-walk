@@ -5,6 +5,7 @@ import { createGestures, wheelIntent, keyIntent, padCamera } from './gestures.js
 import { stickToMove } from '../gamepadinput.js';
 import { tripToPoint } from './model.js';
 import { TAP_SNAP } from './graph.js';
+import { createArrows } from './arrows.js';
 
 /** @typedef {import('./gestures.js').Intent} Intent */
 
@@ -14,15 +15,17 @@ function standardPad() {
 }
 
 /** The hand on the map this frame: held arrows, the pad's left stick, or a drag. The strongest wins. */
-function handPush(/** @type {Set<string>} */ held, /** @type {{ x: number, z: number, mag: number } | null} */ drag) {
+function handPush(/** @type {ReturnType<typeof createArrows>} */ arrows, /** @type {{ x: number, z: number, mag: number } | null} */ drag, /** @type {number} */ dt) {
+  const { keys: held, secs: keySecs } = arrows.frame(dt);
+  let secs = held.size ? keySecs : dt;
   let dx = (held.has('ArrowRight') ? 1 : 0) - (held.has('ArrowLeft') ? 1 : 0);
   let dz = (held.has('ArrowDown') ? 1 : 0) - (held.has('ArrowUp') ? 1 : 0);
   let mag = dx || dz ? 1 : 0;
   if (mag) { const n = Math.hypot(dx, dz); dx /= n; dz /= n; }
-  if (drag && drag.mag > mag) ({ x: dx, z: dz, mag } = drag);
+  if (drag && drag.mag > mag) { ({ x: dx, z: dz, mag } = drag); secs = dt; }
   const pad = standardPad();
-  if (pad) { const s = stickToMove(pad.axes[0], pad.axes[1]); if (s.mag > mag) ({ x: dx, z: dz, mag } = s); }
-  return { dx, dz, mag };
+  if (pad) { const s = stickToMove(pad.axes[0], pad.axes[1]); if (s.mag > mag) { ({ x: dx, z: dz, mag } = s); secs = dt; } }
+  return { dx, dz, mag, secs };
 }
 
 /**
@@ -57,13 +60,13 @@ const ARROWS = { ArrowLeft: [-1, 0], ArrowRight: [1, 0], ArrowUp: [0, -1], Arrow
  *   walker: ReturnType<typeof import('./walker.js').createWalker>,
  *   attached: () => boolean, listOpen: () => boolean, cardOpen: () => boolean, closeCard: () => unknown,
  *   forget: () => void,
- *   go: (trip: ReturnType<typeof tripToPoint>) => unknown, visit: (id: string) => void,
+ *   go: (trip: ReturnType<typeof tripToPoint>) => unknown, visit: (id: string, hop?: boolean) => void,
  *   intents: (list: Intent[]) => void,
  *   redraw: () => void }} o `forget`: the place she was sent to no longer counts (a hand took over)
  */
 export function createMapInput({ root, view, doc, getScene, getModel, walker, attached, listOpen, cardOpen, closeCard, forget, go, visit, intents, redraw }) {
   const gestures = createGestures();
-  const held = new Set(); // arrow keys held now
+  const arrows = createArrows(); // arrow keys held now
   let drag = /** @type {{ x: number, z: number, mag: number } | null} */ (null); // a finger or a mouse dragging on the map: a stick
   let focused = /** @type {string | null} */ (null); // the place's name that had the focus last
 
@@ -91,10 +94,10 @@ export function createMapInput({ root, view, doc, getScene, getModel, walker, at
   /** Her walking by hand, this frame. */
   function steer(/** @type {number} */ dt) {
     if (listOpen()) { walker.drive(0, 0, 0, dt); return; }
-    const { dx, dz, mag } = handPush(held, drag);
+    const { dx, dz, mag, secs } = handPush(arrows, drag, dt);
     if (mag > 0 && walker.cancel()) forget(); // a hand on the map ends a walk she was sent on
     const [mx, mz] = getScene()?.steer?.(dx, dz) ?? [dx, dz]; // (the screen's directions on the map)
-    if (walker.drive(mx, mz, mag, dt)) { if (cardOpen() && !walker.pos.node) closeCard(); redraw(); }
+    if (walker.drive(mx, mz, mag, secs)) { if (cardOpen() && !walker.pos.node) closeCard(); redraw(); }
   }
   /** The pad's camera (right stick, triggers, shoulders), and her walking pulling the view back to her. */
   function lookAround(/** @type {number} */ dt) {
@@ -106,15 +109,16 @@ export function createMapInput({ root, view, doc, getScene, getModel, walker, at
   }
 
   listenView(view, gestures, apply, () => !!getScene() && !listOpen());
-  // the pad's hop (or a keyboard Tab) to a place walks her there
+  // the pad's hop (or a keyboard Tab) to a place walks her there; the focus stays on the place, so the next hop works
   root.addEventListener('focusin', (ev) => {
     const t = /** @type {Element | null} */ (ev.target)?.closest?.('[data-wwm-stop]');
     if (!t) return;
     focused = t.getAttribute('data-wwm-stop');
+    if (t.hasAttribute('data-quiet')) return; // focus put back by the code (card.js), not a Tab or a hop
     const padded = doc.body?.classList?.contains('pad-focus');
     let visible = false;
     try { visible = !!t.matches(':focus-visible'); } catch { /* old engine */ }
-    if (padded || visible) visit(/** @type {string} */ (focused));
+    if (padded || visible) visit(/** @type {string} */ (focused), true);
   });
   const keyOk = (/** @type {KeyboardEvent} */ ev, any = false) => {
     if (!attached() || !getScene() || ev.altKey || ev.ctrlKey || ev.metaKey || !(any || Object.hasOwn(ARROWS, ev.key))) return false;
@@ -127,12 +131,12 @@ export function createMapInput({ root, view, doc, getScene, getModel, walker, at
     if (zoom && keyOk(ev, true)) { ev.preventDefault(); apply([zoom]); return; }
     if (!keyOk(ev)) return;
     ev.preventDefault();
-    if (!held.has(ev.key)) { walker.cancel(); forget(); }
-    held.add(ev.key);
+    if (!arrows.has(ev.key)) { walker.cancel(); forget(); }
+    arrows.press(ev.key, !!walker.pos.node);
   };
-  const onKeyUp = (/** @type {KeyboardEvent} */ ev) => { held.delete(ev.key); };
+  const onKeyUp = (/** @type {KeyboardEvent} */ ev) => { arrows.release(ev.key); };
   /** Every hand let go. */
-  const release = () => { held.clear(); drag = null; gestures.reset(); };
+  const release = () => { arrows.clear(); drag = null; gestures.reset(); };
   const onShow = () => redraw(); // (a page put away may come back with its picture gone: draw it again)
   doc.addEventListener('keydown', onKey);
   doc.addEventListener('keyup', onKeyUp);

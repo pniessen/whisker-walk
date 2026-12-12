@@ -316,19 +316,19 @@ describe('the life: the camera\'s ease, the skip and the landing dust', () => {
     return { scene, life, session, bursts, cam: new THREE.PerspectiveCamera(), cat: new THREE.Vector3(0, 0, 45) };
   };
   const arc = placeArc(pounceArc(state, { reducedMotion: false }), 'moon');
-  it('the arc is the Moon\'s: 1.4 m high, 1.08 s', () => {
-    expect(arc.height).toBeCloseTo(1.4, 6);
+  it('the arc is the Moon\'s: 0.84 m high, 1.08 s', () => {
+    expect(arc.height).toBeCloseTo(0.84, 6);
     expect(arc.time).toBeCloseTo(1.08, 6);
     expect(BASE_POUNCE_ARC.height).toBeCloseTo(0.35, 6);
   });
-  it('the camera follows 60 percent of the hop: at the top it is 0.4 of 1.4 m lower than a plain follow', () => {
+  it('the camera follows none of the hop: at the top it is the whole 0.84 m lower than a plain follow', () => {
     const { life, session, cam, cat } = mk();
-    expect(CAMERA_FOLLOW).toBe(0.6);
+    expect(CAMERA_FOLLOW).toBe(0);
     cam.position.set(0, 5, 49);
     session.pounceTime = arc.time / 2; // the middle of the window: the top of the hop
     life.update(1 / 60, 1, cat, cam, session);
-    expect(hopNow(arc, arc.time / 2)).toBeCloseTo(1.4, 6);
-    expect(cam.position.y).toBeCloseTo(5 - 1.4 * 0.4, 6);
+    expect(hopNow(arc, arc.time / 2)).toBeCloseTo(0.84, 6);
+    expect(cam.position.y).toBeCloseTo(5 - 0.84, 6);
     // on the ground, or with no hop: the camera is not touched
     cam.position.set(0, 5, 49);
     session.pounceTime = 0;
@@ -476,7 +476,7 @@ describe('what stays as it was', () => {
   it('the move row is the same as milestone 0 (the camera ease and the skip live in the Moon\'s own chunk)', () => {
     expect(placeBudget({}, 'moon').climb).toBeCloseTo(3.2, 6);
     const src = readSource('src/placephysics.js');
-    expect(src).toMatch(/moon: Object\.freeze\(\{ medium: 'vacuum', pace: 0\.9, hopHeightMul: 4, hopTimeMul: 3\.6, climbMul: 2, reachMul: 1\.5, skip: 0\.1 \}\)/);
+    expect(src).toMatch(/moon: Object\.freeze\(\{ medium: 'vacuum', pace: 0\.9, hopHeightMul: 2\.4, arcLift: 0\.6, hopTimeMul: 3\.6, climbMul: 2, reachMul: 1\.5, skip: 0\.1 \}\)/);
   });
   it('the Moon\'s files import no other place; the shared world kit is the builder, the suit kit and the ground rule only', () => {
     for (const f of ['moon', 'moonplan', 'moonparts', 'moonsky', 'moonlife']) {

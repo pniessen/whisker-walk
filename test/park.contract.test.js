@@ -1,0 +1,823 @@
+// City Park: the one contract for its beauty passes (the test diet, step 10; docs/test-diet.md).
+// A new pass adds rows or cases here, not a new test file. Triangle counts are CEILINGS: never raise one without the reason in the commit.
+import { describe, it, expect, vi } from 'vitest';
+import * as THREE from 'three';
+import { FOUNTAIN_STONE, FOUNTAIN_WATER } from '../src/world/parkfountain.js';
+import { stubCanvasDocument } from './helpers/canvas.js';
+
+stubCanvasDocument();
+
+const { build } = await import('../src/world/park.js');
+const { tileMetres, surfaceProps } = await import('../src/render/materials.js');
+const { WATER_TUNING } = await import('../src/render/water.js');
+const { GOLD_MICE, createGoldMice } = await import('../src/goldmice.js');
+
+const built = (opts) => {
+  const scene = new THREE.Scene();
+  const area = build(scene, opts);
+  return { scene, area };
+};
+
+// Meshes added straight to the scene root, by geometry type.
+const rootMeshes = (scene, type) => scene.children.filter(
+  (o) => o.isMesh && o.geometry?.type === type,
+);
+
+// A wind registry that only records. The builders call exactly one method on
+// it (add), so this is the whole surface area — and recording rather than
+// swaying is what lets a case assert WHAT registered without also depending on
+// wind.js's tuning, which test/wind.test.js owns.
+const recordingWind = () => {
+  const calls = [];
+  return { calls, add: (object3d, opts = {}) => calls.push({ object3d, opts }) };
+};
+
+// ---------------------------------------------------------------------------
+// v20 — the surface/water/wind pass, applied to City Park.
+//
+// The area contract itself (colliders, perches, POIs, the pond footprint and
+// everything that must stay out of it) is pinned by test/water.test.js,
+// test/spots.test.js and test/climbing.test.js, which read this area's real
+// data. Nothing here duplicates those. What this file covers is the three
+// things the visual pass could break while still looking correct:
+//
+//   * the pond mesh's PARENTAGE and provenance — it must be built from POND
+//     and added to the scene root, because water.test.js's "draws that
+//     footprint from the declaration" case filters scene.children and a mesh
+//     nested in a Group is simply invisible to it;
+//   * TILE DENSITY, asserted as a number of tiles against each surface's own
+//     tile size — the one form of the assertion that a preset-name lookup
+//     falling through to a plausible [1, 1] could not pass;
+//   * the wind registration, asserted as "the foliage and nothing else", and
+//     that not one registered prop's x/z moves.
+// ---------------------------------------------------------------------------
+describe('City Park — the v20 visual pass', () => {
+  describe('the pond', () => {
+    it('is built from the footprint and added to the scene ROOT, not into a group', () => {
+      const { scene, area } = built();
+      const [pond] = area.waters;
+      const circles = rootMeshes(scene, 'CircleGeometry')
+        .filter((m) => Math.abs(m.geometry.parameters.radius - pond.r) < 1e-6);
+      expect(circles).toHaveLength(1);
+      expect(circles[0].position.x).toBeCloseTo(pond.x, 10);
+      expect(circles[0].position.z).toBeCloseTo(pond.z, 10);
+      // y is the plane's own shipped height, so nothing re-stacks against the
+      // paths that run past it.
+      expect(circles[0].position.y).toBeCloseTo(0.02, 10);
+      expect(circles[0].name).toBe(`water:${pond.id}`);
+    });
+
+    it('returns the handle for that same mesh as waterFx, so walk.js can drive it', () => {
+      const { scene, area } = built();
+      expect(area.waterFx).toHaveLength(1);
+      expect(area.waterFx.length).toBe(area.waters.length);
+      // The same object, not a copy: `waters` and `waterFx` are one record
+      // twice over, and this is what says so.
+      expect(scene.children).toContain(area.waterFx[0].mesh);
+      expect(area.waterFx[0].mesh.geometry.parameters.radius).toBe(area.waters[0].r);
+    });
+
+    it('takes the module defaults for shelf and foam, which were tuned on this body', () => {
+      // water.js's SHELF_M note names the park pond as the constraint that
+      // sets it, so the park passing its own foam/shelf overrides would be the
+      // area second-guessing its own worked example. The rim segments are the
+      // default too — 48, up from the shipped 20, whose 2.2m chords the new
+      // foam band traced straight to.
+      const { area } = built();
+      const geo = area.waterFx[0].mesh.geometry;
+      expect(geo.parameters.segments).toBe(WATER_TUNING.CIRCLE_SEGMENTS);
+      expect(geo.parameters.radius).toBe(7);
+    });
+
+    it('threads the tier and reduced motion through, and defaults both', () => {
+      expect(built().area.waterFx[0].tier).toBe('high');
+      expect(built().area.waterFx[0].animated).toBe(true);
+      expect(built({ water: { quality: { name: 'low' } } }).area.waterFx[0].tier).toBe('low');
+      // Reduced motion is independent of the tier: an explicit high-tier
+      // override must still not animate.
+      expect(built({ water: { quality: 'high', reducedMotion: true } }).area.waterFx[0].animated)
+        .toBe(false);
+    });
+  });
+
+  describe('surfaces', () => {
+    it('lays the lawn as grass at one tile per tile-width of the plane', () => {
+      const { scene } = built();
+      const [lawn] = rootMeshes(scene, 'PlaneGeometry')
+        .filter((m) => m.geometry.parameters.width === 120);
+      expect(lawn.material.roughness).toBe(surfaceProps('grass').roughness);
+      const tiles = 120 / tileMetres('grass');
+      expect(lawn.material.map.repeat.x).toBe(Math.round(tiles));
+      expect(lawn.material.map.repeat.y).toBe(Math.round(tiles));
+      // builder.ground compensates grass's 0.955 mean itself, so the lawn on
+      // screen lands on the hex park.js authored rather than 4.5% under it —
+      // which means the material's own colour must be LIFTED off PARK_LAWN
+      // (0x5c9e4e since polish-sheen). The lawn's mottle is in its vertex
+      // colours, not the material.
+      expect(lawn.material.color.getHex()).toBeGreaterThan(0x5c9e4e);
+    });
+
+    it('surfaces all five gravel walks at the same grit size', () => {
+      const { scene } = built();
+      const paths = rootMeshes(scene, 'PlaneGeometry')
+        .filter((m) => m.geometry.parameters.width === 3);
+      expect(paths).toHaveLength(5);
+      for (const p of paths) {
+        expect(p.material.map?.name).toBe('surface:gravel');
+        expect(p.material.roughness).toBe(surfaceProps('gravel').roughness);
+        // Across the 3m width: derived from the path's own extent, never
+        // typed, so every segment gets the same size of chipping. The walks
+        // moved from 'sand' (0.8m tile, 4 across) to 'gravel' (1.4m tile, 2
+        // across) — a deliberate consequence of the coarser tile, since these
+        // are gravel walks and sand's 11mm grain was beach fines.
+        expect(p.material.map.repeat.x).toBe(2);
+        expect(p.material.map.repeat.x).toBe(Math.round(3 / tileMetres('gravel')));
+        expect(p.material.map.repeat.y)
+          .toBe(Math.round(p.geometry.parameters.height / tileMetres('gravel')));
+      }
+    });
+
+    it('gives the fountain stone its light response with the map left off', () => {
+      const { scene } = built();
+      const fountain = scene.children.find(
+        (o) => o.isGroup && Math.abs(o.position.z - 20) < 1e-6 && o.getObjectByName('fountainBasin'),
+      );
+      // polish-park2 Task 2: found by name now that the group holds more.
+      const basin = fountain.getObjectByName('fountainBasin');
+      const water = fountain.getObjectByName('fountainWater');
+      const spire = fountain.getObjectByName('fountainSpire');
+      // the three shipped constructor slots keep their order
+      expect(fountain.children.slice(0, 3)).toEqual([basin, water, spire]);
+      for (const stone of [basin, spire]) {
+        // polish-quayside: a warm matte grey, rougher than 'cobble' (0.8), so a
+        // low camera no longer sees the sun bloom white across the rim
+        expect(stone.material.roughness).toBe(FOUNTAIN_STONE.roughness);
+        expect(stone.material.roughness).toBeGreaterThan(surfaceProps('cobble').roughness);
+        expect(stone.material.color.getHex()).toBe(FOUNTAIN_STONE.color);
+        expect(stone.material.metalness).toBe(0);
+        // A planar tile smears on a turned profile.
+        expect(stone.material.map).toBeFalsy();
+      }
+      // The disc keeps the 'water' PRESET and does not become a second
+      // createWater — water.js's own split, since it carries no footprint
+      // record and is sealed inside the basin's r-3 collider.
+      // polish-sheen: rougher than the preset, so the sun's lobe spreads into a sheen
+      expect(water.material.roughness).toBe(FOUNTAIN_WATER.roughness);
+      expect(water.material.roughness).toBeGreaterThan(surfaceProps('water').roughness);
+      // polish-quayside: its specular at a third (the low-camera glare)
+      expect(water.material.specularIntensity).toBe(FOUNTAIN_WATER.specularIntensity);
+      expect(water.geometry.type).toBe('CylinderGeometry');
+      expect(water.material.metalness).toBe(0);
+    });
+
+    it('puts metalness 0 on everything, bareMetal included by absence', () => {
+      const { scene } = built();
+      scene.traverse((o) => {
+        if (o.isMesh && typeof o.material?.metalness === 'number') {
+          expect(o.material.metalness, o.geometry.type).toBe(0);
+        }
+      });
+    });
+  });
+
+  describe('wind', () => {
+    it('registers the foliage and nothing else — every tree, bush and flower patch', () => {
+      const wind = recordingWind();
+      built({ wind });
+      // 17 trees (12 lawn + 4 far corners + the bench oak), 8 bushes,
+      // 5 flower patches.
+      expect(wind.calls).toHaveLength(30);
+      const amps = wind.calls.map((c) => c.opts.amplitude);
+      expect(amps.every((a) => typeof a === 'number' && a > 0 && a < 0.05)).toBe(true);
+      // Registered AFTER positioning, so no two props share a phase: wind.js
+      // derives the phase from (x, z), and a prop registered at the origin
+      // would sway in lockstep with everything else registered there.
+      expect(wind.calls.every((c) => c.object3d.position.x !== 0 || c.object3d.position.z !== 0))
+        .toBe(true);
+    });
+
+    it('registers nothing whose position a collider, perch or spot reads', () => {
+      // The whole safety argument for wind is that it only ever rotates. This
+      // asserts the other half of it from the area's side: every registered
+      // object sits exactly on a collider or a perch this area declared, and
+      // wind never writes position — so a swaying tree's records stay put.
+      const wind = recordingWind();
+      const { area } = built({ wind });
+      const anchors = [...area.colliders, ...area.perches];
+      for (const { object3d } of wind.calls) {
+        const { x, z } = object3d.position;
+        expect(Number.isFinite(x) && Number.isFinite(z)).toBe(true);
+        // Trees and the oak carry colliders/perches; bushes and flowers do
+        // not, so this is an "is on the grid the area declared" check rather
+        // than a one-to-one match.
+        const onRecord = anchors.some((a) => Math.hypot(a.x - x, a.z - z) < 1e-6);
+        const isFoliageOnly = !area.colliders.some((c) => Math.hypot(c.x - x, c.z - z) < 1e-6);
+        expect(onRecord || isFoliageOnly).toBe(true);
+      }
+    });
+
+    it('builds identically with no wind registry at all, which is what world tests do', () => {
+      const bare = built();
+      const windy = built({ wind: recordingWind() });
+      expect(windy.area.colliders).toEqual(bare.area.colliders);
+      expect(windy.area.perches).toEqual(bare.area.perches);
+      expect(windy.area.pois).toEqual(bare.area.pois);
+    });
+  });
+});
+
+// v1.2: the hemisphere fill's ground term (game/walk.js). The lawn's own hex,
+// a literal for the same reason the neighbourhood's is — ground() lifts grass
+// to compensate for its map, so the mesh's material colour is deliberately not
+// the number authored here, and the bounce tracks what was authored.
+describe('City Park — the hemisphere fill’s bounce', () => {
+  it('bounces the park’s own, deeper green', () => {
+    const { area } = built();
+    expect(area.groundBounce).toBe(0x5c9e4e); // PARK_LAWN (polish-sheen)
+  });
+});
+
+describe('City Park — the oak’s Twoleg (polish-places)', () => {
+  it('stands clear of the trunk, the canopy and the bench', () => {
+    const { area } = built();
+    const v = area.critterSpawns.find((s) => s.type === 'villager' && s.x === 4 && s.z === 27);
+    expect(v.standOff).toBeTruthy();
+    const x = v.x + v.standOff.x;
+    const z = v.z + v.standOff.z;
+    expect(Math.hypot(x - 4.5, z - 27.3)).toBeGreaterThanOrEqual(1.9);
+    expect(Math.hypot(x - 3, z - 26)).toBeGreaterThanOrEqual(1.6);
+    const b = area.bounds;
+    expect(x).toBeGreaterThan(b.minX); expect(x).toBeLessThan(b.maxX);
+    expect(z).toBeGreaterThan(b.minZ); expect(z).toBeLessThan(b.maxZ);
+    for (const w of area.waters) expect(Math.hypot(x - w.x, z - w.z)).toBeGreaterThan(w.r);
+  });
+});
+
+// polish-park2: the five slabs are ONE soft gravel trail (pathribbon.js's
+// 'gravel' look), the south walk running on out through the hedge's gate.
+describe('City Park — the gravel trail (polish-park2)', async () => {
+  const { PARK_PATHS, PARK_HORIZON } = await import('../src/world/park.js');
+  const { trailField, quadRadius } = await import('../src/world/pathribbon.js');
+  const { inWater } = await import('../src/world/builder.js');
+
+  it('is one visible gravel pathTrail over five hidden strips, same params, same order', () => {
+    const { scene } = built();
+    const trails = scene.children.filter((c) => c.name === 'pathTrail');
+    expect(trails).toHaveLength(1);
+    expect(trails[0].visible).toBe(true);
+    expect(trails[0].userData.trailLook).toBe('gravel');
+    expect(trails[0].castShadow).toBe(false);
+    const strips = scene.children.filter((c) => c.name === 'path');
+    expect(strips).toHaveLength(5);
+    expect(PARK_PATHS).toEqual([
+      [0, 48, 0, 20], [0, 20, -4, 4], [-4, 4, -8, -18], [-8, -18, 12, -30], [0, 20, 16, 10],
+    ]);
+    strips.forEach((s, i) => {
+      const [x1, z1, x2, z2] = PARK_PATHS[i];
+      expect(s.visible).toBe(false);
+      expect(s.geometry.parameters.width).toBe(3);
+      expect(s.geometry.parameters.height).toBeCloseTo(Math.hypot(x2 - x1, z2 - z1), 9);
+      expect(s.position.x).toBeCloseTo((x1 + x2) / 2, 9);
+      expect(s.position.z).toBeCloseTo((z1 + z2) / 2, 9);
+    });
+    // Exactly one visible path-ish mesh.
+    const visible = scene.children.filter((c) => (c.name === 'path' || c.name === 'pathTrail') && c.visible);
+    expect(visible).toEqual([trails[0]]);
+  });
+
+  it('paints no gravel in the pond', () => {
+    const { scene, area } = built();
+    const segs = scene.children.find((c) => c.name === 'pathTrail').userData.trail;
+    const bad = [];
+    let wet = 0;
+    for (const s of segs) {
+      const len = Math.hypot(s.x2 - s.x1, s.z2 - s.z1);
+      const ux = (s.x2 - s.x1) / len;
+      const uz = (s.z2 - s.z1) / len;
+      // A metre past the quad, so the sweep reaches the pond's edge (the
+      // walk passes ~1 m off the water) and is not vacuous.
+      const R = quadRadius(s.h, 'gravel') + 1;
+      for (let a = -R; a <= len + R; a += 0.25) {
+        for (let c = -R; c <= R; c += 0.25) {
+          const x = s.x1 + ux * a - uz * c;
+          const z = s.z1 + uz * a + ux * c;
+          if (!inWater(area.waters, x, z)) continue;
+          wet++;
+          if (trailField(segs, x, z, 'gravel').alpha > 0.02) bad.push([+x.toFixed(2), +z.toFixed(2)]);
+        }
+      }
+    }
+    expect(bad.slice(0, 10)).toEqual([]);
+    expect(wet).toBeGreaterThan(0);
+  });
+
+  it('runs the south walk out under the hedge, no wider than the field gate that stood there', () => {
+    const { scene } = built();
+    const segs = scene.children.find((c) => c.name === 'pathTrail').userData.trail;
+    // Where the hedge's field gate stood until the gateways placement round
+    // (2026-11-21); the hedge runs across it now (test/edges.test.js).
+    const gate = { x: 0, z: 60.6, r: 2 };
+    expect(PARK_HORIZON.edge.gaps).toBeUndefined();
+    // The (0, 48) end runs on past the hedge; the other ends are as authored
+    // (joined, or pulled back h at a dead end).
+    expect(segs[0].x1).toBeCloseTo(0, 9);
+    expect(segs[0].z1).toBeGreaterThan(gate.z + 2);
+    expect(segs[0].z2).toBe(20);
+    expect(trailField(segs, gate.x, gate.z, 'gravel').alpha).toBe(1);
+    // ... and no wider there than the gate was.
+    for (const x of [-gate.r, gate.r]) {
+      expect(trailField(segs, gate.x + x, gate.z, 'gravel').alpha).toBe(0);
+    }
+  });
+});
+
+describe('City Park — the two-tier fountain (polish-park2)', async () => {
+  const fx = await import('../src/world/parkfountain.js');
+  const fountainOf = (scene) => scene.children.find(
+    (o) => o.isGroup && Math.abs(o.position.z - 20) < 1e-6 && o.getObjectByName('fountainBasin'),
+  );
+  const tris = (g) => (g.index ? g.index.count : g.attributes.position.count) / 3;
+
+  it('turns the basin and spire as stone lathes at the shipped spot', () => {
+    const f = fountainOf(built().scene);
+    expect(f.position.toArray()).toEqual([0, 0, 20]);
+    expect(f.getObjectByName('fountainBasin').geometry.type).toBe('LatheGeometry');
+    expect(f.getObjectByName('fountainSpire').geometry.type).toBe('LatheGeometry');
+    // the lip tops out just under the shipped perch (y 0.75), over the water
+    const lipTop = Math.max(...fx.BASIN_PROFILE.map(([, y]) => y));
+    expect(lipTop).toBeGreaterThan(0.65);
+    expect(lipTop).toBeLessThan(0.75);
+    const water = f.getObjectByName('fountainWater');
+    expect(water.position.y + fx.BASIN_WATER.h / 2).toBeCloseTo(fx.BASIN_WATER.top, 6);
+    expect(fx.BASIN_WATER.top).toBeLessThan(lipTop);
+    // the finial tops out at ~2.2
+    const top = Math.max(...fx.SPIRE_PROFILE.map(([, y]) => y));
+    expect(top).toBeCloseTo(2.2, 2);
+  });
+
+  it('adds the upper water, drops and ripples — quiet in the shadow pass, animated ones unmerged', () => {
+    const f = fountainOf(built().scene);
+    const upper = f.getObjectByName('fountainUpperWater');
+    const drops = f.getObjectByName('fountainDrops');
+    const ripples = f.getObjectByName('fountainRipples');
+    for (const m of [upper, drops, ripples]) {
+      expect(m?.isMesh, m?.name).toBe(true);
+      expect(m.parent).toBe(f);
+      expect(m.castShadow).toBe(false);
+      expect(m.userData.noCast).toBe(true);
+    }
+    expect(upper.material.roughness).toBe(FOUNTAIN_WATER.roughness); // polish-sheen
+    expect(upper.material.specularIntensity).toBe(FOUNTAIN_WATER.specularIntensity);
+    for (const m of [drops, ripples]) {
+      expect(m.userData.noMerge).toBe(true);
+      expect(m.material.transparent).toBe(true);
+      expect(m.material.depthWrite).toBe(false);
+    }
+    // three new meshes (the plan allows four): six in the fountain
+    let n = 0;
+    f.traverse((o) => { if (o.isMesh) n++; });
+    expect(n).toBe(6);
+    // the culling sphere covers every arc, so the drops are never culled mid-fall
+    const arcs = fx.fountainArcs();
+    const sphere = drops.geometry.boundingSphere;
+    for (const a of arcs) {
+      for (let k = 0; k <= 10; k++) {
+        const t = (k / 10) * a.T;
+        const r = a.r0 + a.vr * t;
+        const p = new THREE.Vector3(Math.cos(a.a) * r, a.y0 + a.vy * t - 3.5 * t * t, Math.sin(a.a) * r);
+        expect(sphere.containsPoint(p)).toBe(true);
+      }
+    }
+    // a ring of streams round the upper rim, landing in the basin water
+    const streams = arcs.filter((a) => a.kind === 'stream');
+    expect(streams).toHaveLength(fx.STREAMS);
+    for (const a of streams) {
+      expect(a.land).toBeGreaterThan(1.4);
+      expect(a.land).toBeLessThan(fx.BASIN_WATER.r - 0.3);
+      expect(a.landY).toBe(fx.BASIN_WATER.top);
+    }
+    expect(tris(drops.geometry)).toBe((fx.STREAMS * fx.STREAM_DROPS + fx.JETS * fx.JET_DROPS) * 8);
+    expect(tris(ripples.geometry)).toBe((fx.STREAMS + fx.JETS) * 2);
+  });
+
+  it('ticks uTime from the clock, and freezes it under reduced motion', () => {
+    const moving = fountainOf(built({ water: { reducedMotion: false } }).scene).getObjectByName('fountainDrops');
+    const u = moving.userData.fountain.uFountainTime;
+    const now = vi.spyOn(performance, 'now').mockReturnValue(1234567);
+    moving.onBeforeRender();
+    expect(u.value).toBeCloseTo((1234567 / 1000) % 3600, 6);
+    now.mockRestore();
+
+    const still = fountainOf(built({ water: { reducedMotion: true } }).scene);
+    const drops = still.getObjectByName('fountainDrops');
+    const ripples = still.getObjectByName('fountainRipples');
+    drops.onBeforeRender();
+    ripples.onBeforeRender();
+    expect(drops.userData.fountain.uFountainTime.value).toBe(fx.FROZEN_TIME);
+    // the drops and ripples read the same clock
+    expect(ripples.material.onBeforeCompile).toBeTypeOf('function');
+    expect(ripples.userData.fountain).toBe(drops.userData.fountain);
+  });
+
+  it('patches the standard shaders at anchors that exist (no silent no-op)', () => {
+    const f = fountainOf(built().scene);
+    for (const name of ['fountainDrops', 'fountainRipples']) {
+      const mat = f.getObjectByName(name).material;
+      const shader = {
+        uniforms: {},
+        vertexShader: THREE.ShaderLib.standard.vertexShader,
+        fragmentShader: THREE.ShaderLib.standard.fragmentShader,
+      };
+      mat.onBeforeCompile(shader);
+      expect(shader.uniforms.uFountainTime, name).toBeDefined();
+      expect(shader.vertexShader).not.toBe(THREE.ShaderLib.standard.vertexShader);
+      expect(shader.vertexShader + shader.fragmentShader).toContain('uniform float uFountainTime;');
+      if (name === 'fountainDrops') {
+        expect(shader.vertexShader).toContain('attribute vec3 aStart;');
+        expect(shader.vertexShader).toContain('transformed = fdPos');
+      } else {
+        expect(shader.fragmentShader).not.toBe(THREE.ShaderLib.standard.fragmentShader);
+        expect(shader.fragmentShader).toContain('diffuseColor.a *=');
+      }
+      expect(mat.customProgramCacheKey()).toMatch(/^park-fountain-/);
+    }
+    expect(() => fx.inject('void main() {}', '#include <nope>', 'x')).toThrow(/anchor/);
+  });
+
+  // polish-fountainglow (Pass 11): the drops and ripples fed bloom (survey 11:
+  // HDR 36 by day, 600 at sunset) from mirror roughness on flat-faced drops.
+  it('gives the drops and ripples soft water looks that can never feed bloom', () => {
+    const f = fountainOf(built().scene);
+    const drops = f.getObjectByName('fountainDrops');
+    const ripples = f.getObjectByName('fountainRipples');
+    expect(drops.material.roughness).toBeGreaterThanOrEqual(0.45);
+    expect(ripples.material.roughness).toBeGreaterThanOrEqual(0.55);
+    expect(drops.material.metalness).toBe(0);
+    expect(drops.material.opacity).toBeLessThanOrEqual(0.65);
+    expect(fx.FOUNTAIN_HDR_CAP).toBeLessThanOrEqual(1.1); // bloom's threshold
+    for (const mesh of [drops, ripples]) {
+      const shader = {
+        uniforms: {},
+        vertexShader: THREE.ShaderLib.standard.vertexShader,
+        fragmentShader: THREE.ShaderLib.standard.fragmentShader,
+      };
+      mesh.material.onBeforeCompile(shader);
+      // the clamp comes after three sets gl_FragColor
+      const at = shader.fragmentShader.indexOf('#include <opaque_fragment>');
+      const clamp = shader.fragmentShader.indexOf('gl_FragColor.rgb = min(gl_FragColor.rgb');
+      expect(at, mesh.name).toBeGreaterThan(-1);
+      expect(clamp, mesh.name).toBeGreaterThan(at);
+    }
+  });
+
+  it('gives the duck pond its own calmer look (PARK_POND_LOOK)', async () => {
+    const { PARK_POND_LOOK, WATER_TUNING } = await import('../src/render/water.js');
+    let pond = null;
+    built().scene.traverse((o) => { if (o.name === 'water:pond') pond = o; });
+    expect(pond).not.toBeNull();
+    expect(pond.material.specularIntensity).toBe(PARK_POND_LOOK.glare);
+    expect(pond.material.envMapIntensity).toBe(PARK_POND_LOOK.envIntensity);
+    expect(PARK_POND_LOOK.envIntensity).toBeLessThan(WATER_TUNING.ENV_INTENSITY);
+    // less saturated than the old sky-cyan 0x7ab0d8 (s 0.55)
+    const hsl = {};
+    new THREE.Color(PARK_POND_LOOK.color).getHSL(hsl, THREE.SRGBColorSpace);
+    expect(hsl.s).toBeLessThan(0.4);
+  });
+
+  it('shades each drop as a smooth, slim bead (no flat mirror facets)', () => {
+    const drops = fountainOf(built().scene).getObjectByName('fountainDrops');
+    const pos = drops.geometry.attributes.position;
+    const nrm = drops.geometry.attributes.normal;
+    // the three corners of a face carry three different normals (smooth),
+    // each its corner's own direction from the drop's centre
+    for (let f = 0; f < 8; f++) {
+      const n = [0, 1, 2].map((k) => new THREE.Vector3().fromBufferAttribute(nrm, f * 3 + k));
+      expect(n[0].distanceTo(n[1])).toBeGreaterThan(0.5);
+      for (let k = 0; k < 3; k++) {
+        const p = new THREE.Vector3().fromBufferAttribute(pos, f * 3 + k);
+        expect(Math.sign(p.y)).toBe(Math.sign(n[k].y));
+      }
+    }
+    // slimmer than the shipped 0.018-0.026 m stream drops
+    let wMax = 0;
+    for (let i = 0; i < pos.count; i++) wMax = Math.max(wMax, Math.abs(pos.getX(i)), Math.abs(pos.getZ(i)));
+    expect(wMax).toBeLessThanOrEqual(0.026 * 0.65);
+  });
+
+  it('keeps the fountain-edge lookout and the r-3 collider exactly where they were', () => {
+    const { area } = built();
+    expect(area.colliders).toContainEqual({ x: 0, z: 20, r: 3 });
+    const perch = area.perches.find((p) => p.label === 'fountain-edge lookout');
+    expect(perch).toMatchObject({ x: 2.8, z: 22.2, y: 0.75, kind: 'stone' });
+  });
+
+  // 20,535 + 6,000 for polish-park2, + 1,100 for polish-canopies' oak, birch
+  // and round crowns (merged after it); the Park's real cap is 40k.
+  // polish-bushes: + 1,438 for the 8 bushes' leaf cards.
+  // beauty-next3: + 5,313 for parkbeauty.js (bench detail, lamp caps, fountain
+  // beds, pond edge, tree feet, meadow flowers; one mesh). Row stays 40k.
+  // PRK-2: + about 800 for parkdapple.js (leaf-light spots, one flat noCast mesh; 35,181 measured). Raised on purpose, 34,400 -> 35,600.
+  it('keeps the Park under 35,600 triangles', () => {
+    const { scene } = built();
+    let total = 0;
+    let fountain = 0;
+    scene.traverse((o) => { if (o.isMesh) total += tris(o.geometry); });
+    fountainOf(scene).traverse((o) => { if (o.isMesh) fountain += tris(o.geometry); });
+    expect(total).toBeLessThanOrEqual(35600);
+    expect(fountain).toBeLessThan(6000);
+  });
+});
+
+// Review fix (polish-park2): grass.js masks a trail by the trail's OWN look, so
+// the tidy gravel walk keeps its tufts right up to its edge rather than a bare
+// half-metre band beside it (the default trail look's wobble is ~4x wider).
+describe('grass beside the gravel walks', () => {
+  it('masks the park trail by the gravel reach, not the wild-trail reach', async () => {
+    const { flatFootprints } = await import('../src/render/grass.js');
+    const { trailReach } = await import('../src/world/pathribbon.js');
+    const scene = new THREE.Scene();
+    build(scene);
+    const caps = flatFootprints(scene).filter((f) => f.kind === 'capsule');
+    expect(caps.length).toBeGreaterThan(0);
+    for (const c of caps) {
+      expect(c.r).toBeCloseTo(trailReach(1.5, 'gravel'), 9);
+      expect(c.r).toBeLessThan(trailReach(1.5) - 0.2);
+    }
+  });
+});
+
+// PRK-2 (park beauty pass: dappled light under the trees, src/world/parkdapple.js): one merged noCast mesh of soft quads under
+// the ten widest crowns, the same on every build, a day look only, and none on the low tier.
+describe('City Park — dappled light under the trees (PRK-2)', async () => {
+  const { dappleTrees, dappleSpots, crownShadow, DAPPLE, DAPPLE_SHADOW, DAPPLE_SIZE, DAPPLE_TRIS } = await import('../src/world/parkdapple.js');
+  const { SUN_POSITION } = await import('../src/render/rig.js');
+  const { PARK_PATHS } = await import('../src/world/park.js');
+  const { PARK_BENCHES, PARK_LAMPS } = await import('../src/world/parkbeauty.js');
+  const { trailReach } = await import('../src/world/pathribbon.js');
+  const { BENCH, CHILD, LIMB, HUNT, HUNT_RETRY } = await import('../src/jobs/places/park.js');
+  const { applyDusk } = await import('../src/render/dusk.js');
+  const low = { water: { quality: { name: 'low' } } };
+  const dapple = (scene) => scene.children.find((o) => o.name === 'parkDapple');
+  const verts = (mesh) => { const p = mesh.geometry.attributes.position; return Array.from({ length: p.count }, (_, i) => [p.getX(i), p.getZ(i)]); };
+  const meshCount = (s) => { let n = 0; s.traverse((o) => { if (o.isMesh) n++; }); return n; };
+  const triCount = (s) => { let n = 0; s.traverse((o) => { if (o.isMesh) n += o.geometry.index ? o.geometry.index.count / 3 : o.geometry.attributes.position.count / 3; }); return n; };
+  const segDist = (px, pz, [x1, z1, x2, z2]) => {
+    const dx = x2 - x1, dz = z2 - z1;
+    const t = Math.max(0, Math.min(1, ((px - x1) * dx + (pz - z1) * dz) / (dx * dx + dz * dz)));
+    return Math.hypot(px - (x1 + t * dx), pz - (z1 + t * dz));
+  };
+
+  it('adds exactly one mesh: noCast, flat, additive, and no collider or perch', () => {
+    const { scene, area } = built();
+    const bare = built(low);
+    expect(meshCount(scene) - meshCount(bare.scene)).toBe(1);
+    const m = dapple(scene);
+    expect(m.userData.noCast).toBe(true);
+    expect(m.castShadow).toBe(false);
+    expect(m.material.blending).toBe(THREE.AdditiveBlending);
+    m.geometry.computeBoundingBox();
+    expect(m.geometry.boundingBox.max.y).toBeLessThan(0.05);
+    expect(area.colliders).toEqual(bare.area.colliders);
+    expect(area.perches).toEqual(bare.area.perches);
+    // the PRK-3 glints are in both builds but half as many on low: measure the dapple mesh alone
+    const own = (s) => triCount(s) - s.children.filter((o) => o.name === 'parkGlint').reduce((n, o) => n + o.geometry.index.count / 3, 0);
+    expect(own(scene) - own(bare.scene)).toBe(dappleSpots(dappleTrees(scene)).length * DAPPLE_TRIS);
+  });
+
+  it('shades the ten widest crowns, the oak with the golden mouse limb among them', () => {
+    const { scene } = built();
+    const trees = dappleTrees(scene);
+    expect(trees).toHaveLength(DAPPLE.trees);
+    expect(trees.some((t) => t.x === 4.5 && t.z === 27.3)).toBe(true);
+    expect(dappleSpots(trees).some((s) => Math.hypot(s.x - 4.5, s.z - 27.3) < 12)).toBe(true);
+  });
+
+  it('lies in each crown shadow (away from the sun), small, soft, varied and faint', () => {
+    const { scene } = built();
+    expect(DAPPLE_SHADOW.x).toBeCloseTo(-SUN_POSITION[0] / SUN_POSITION[1], 6);
+    expect(DAPPLE_SHADOW.z).toBeCloseTo(-SUN_POSITION[2] / SUN_POSITION[1], 6);
+    let total = 0;
+    for (const t of dappleTrees(scene)) {
+      const { cx, cz, ux, uz, along, across } = crownShadow(t);
+      const own = dappleSpots([t]);
+      total += own.length;
+      expect(own.length).toBeLessThanOrEqual(20);
+      for (const s of own) {
+        const u = (s.x - cx) * ux + (s.z - cz) * uz, v = -(s.x - cx) * uz + (s.z - cz) * ux;
+        expect((u / along) ** 2 + (v / across) ** 2).toBeLessThanOrEqual(0.64 + 1e-9);
+        expect((s.x - t.x) * DAPPLE_SHADOW.x + (s.z - t.z) * DAPPLE_SHADOW.z).toBeGreaterThan(0); // the far side of the trunk from the sun
+        expect(s.hx).toBeLessThanOrEqual(DAPPLE_SIZE.max);
+        expect(s.hx).toBeGreaterThanOrEqual(DAPPLE_SIZE.min);
+      }
+    }
+    expect(total).toBeGreaterThanOrEqual(8 * DAPPLE.trees);
+    const sizes = dappleSpots(dappleTrees(scene)).map((s) => s.hx);
+    expect(Math.max(...sizes) - Math.min(...sizes)).toBeGreaterThan(0.15);
+    const c = dapple(scene).geometry.attributes.color; // every vertex well under the sunlit grass
+    let peak = 0;
+    for (let i = 0; i < c.count; i++) peak = Math.max(peak, c.getX(i), c.getY(i), c.getZ(i));
+    expect(peak).toBeLessThanOrEqual(0.16);
+    expect(peak).toBeGreaterThan(0.04);
+  });
+
+  it('keeps every quad off the walks, the fountain, the benches, the lamps and the job spots', () => {
+    const { scene } = built();
+    const reach = trailReach(1.5, 'gravel');
+    const jobs = [BENCH, CHILD, LIMB, HUNT_RETRY, ...HUNT];
+    for (const [x, z] of verts(dapple(scene))) {
+      for (const p of PARK_PATHS) expect(segDist(x, z, p)).toBeGreaterThan(reach);
+      expect(Math.hypot(x, z - 20)).toBeGreaterThan(5.3); // the fountain's beds end at 5.04
+      expect(Math.hypot(x + 14, z - 2)).toBeGreaterThan(7.35); // the pond's shore stones
+      for (const [bx, bz] of PARK_BENCHES) expect(Math.hypot(x - bx, z - bz)).toBeGreaterThan(1.1);
+      for (const [lx, lz] of PARK_LAMPS) expect(Math.hypot(x - lx, z - lz)).toBeGreaterThan(0.6);
+      for (const j of jobs) expect(Math.hypot(x - j.x, z - j.z)).toBeGreaterThan(0.45);
+    }
+  });
+
+  it('is the same scatter on every build, drawn from no random stream', () => {
+    const a = Array.from(dapple(built().scene).geometry.attributes.position.array);
+    const spy = vi.spyOn(Math, 'random');
+    const b = Array.from(dapple(built().scene).geometry.attributes.position.array);
+    spy.mockRestore();
+    expect(b).toEqual(a);
+    expect(a.length).toBeGreaterThan(0);
+  });
+
+  it('is absent on the low tier and at dusk', () => {
+    expect(dapple(built(low).scene)).toBeUndefined();
+    const { scene, area } = built();
+    expect(dapple(scene).visible).toBe(true);
+    const sun = new THREE.DirectionalLight(), fill = new THREE.HemisphereLight();
+    applyDusk({ scene, sun, fill, areaData: area });
+    expect(dapple(scene).visible).toBe(false);
+  });
+
+  it('stands still: no per-frame hook and no animated shader, so reduced motion changes nothing', () => {
+    const { scene } = built();
+    const m = dapple(scene);
+    const before = Array.from(m.geometry.attributes.position.array);
+    expect(m.onBeforeRender).toBe(THREE.Object3D.prototype.onBeforeRender);
+    expect(m.material.onBeforeCompile).toBe(THREE.Material.prototype.onBeforeCompile);
+    expect(Array.from(m.geometry.attributes.position.array)).toEqual(before);
+  });
+});
+
+// ---------- the oak: golden mouse gm-park-2 and its limb (parkoak.test.js, folded in) ----------
+// gm-park-2 sat on the oak branch perch's own (x, z), inside the trunk and canopy. It now sits out on a low limb on the
+// far side from the bench, under the canopy, and a cat on the branch perch still catches it. Polish 3: the limb casts
+// like the rest of the oak: mergeStaticProps folds it into the trunk's bark mesh and the caster sweep makes that mesh cast.
+const OAK = { x: 4.5, z: 27.3, scale: 1.1 };
+const BODY_R = 0.12; // goldmice.js's body sphere
+const BOB = 0.05; // its update() bob
+const oakPark = () => {
+  const { scene, area } = built();
+  scene.updateMatrixWorld(true);
+  const oak = scene.children.find((o) => o.isGroup && Math.abs(o.position.x - OAK.x) < 1e-6 && Math.abs(o.position.z - OAK.z) < 1e-6);
+  return { scene, area, oak };
+};
+
+describe('City Park: the oak golden mouse (gm-park-2) and its limb', () => {
+  const mouse = GOLD_MICE.park.find((m) => m.id === 'gm-park-2');
+
+  it('is clear of the trunk, under the canopy (not in it), and rests on a limb of the oak', () => {
+    // trunk: CylinderGeometry(0.25, 0.35, 2) scaled 1.1; no wider than its base radius 0.35 * 1.1 at the mouse's height
+    expect(Math.hypot(mouse.x - OAK.x, mouse.z - OAK.z) - BODY_R).toBeGreaterThan(0.35 * OAK.scale + 0.05);
+    const { oak } = oakPark();
+    const canopy = oak.children[1];
+    const rc = new THREE.Raycaster(new THREE.Vector3(mouse.x, 0.3, mouse.z), new THREE.Vector3(0, 1, 0));
+    const hit = rc.intersectObject(canopy)[0];
+    expect(hit).toBeTruthy();
+    expect(mouse.y + BODY_R + BOB).toBeLessThan(hit.point.y - 0.03);
+    const limb = oak.getObjectByName('oakLimb');
+    expect(limb).toBeTruthy();
+    const box = new THREE.Box3().setFromObject(limb);
+    expect(box.containsPoint(new THREE.Vector3(mouse.x, box.min.y + 0.01, mouse.z))).toBe(true);
+    // its top just under the mouse's belly, never through it
+    expect(box.max.y).toBeLessThanOrEqual(mouse.y - BODY_R + 0.06);
+    expect(box.max.y).toBeGreaterThan(mouse.y - BODY_R - 0.1);
+  });
+
+  it('is caught from the branch perch, and not from the bench or the grass', () => {
+    const { area } = oakPark();
+    const branch = area.perches.find((p) => p.label === 'oak branch lookout');
+    const bench = area.perches.find((p) => p.x === 3 && p.z === 26);
+    const gm = createGoldMice({ add() {}, remove() {} }, 'park', new Set(['gm-park-1', 'gm-park-3']));
+    expect(gm.checkFind({ x: branch.x, z: branch.z }, branch.y)?.id).toBe('gm-park-2');
+    expect(gm.checkFind({ x: bench.x, z: bench.z }, bench.y)).toBeNull();
+    expect(gm.checkFind({ x: mouse.x, z: mouse.z }, 0)).toBeNull();
+  });
+
+  it('the limb casts: alone under the sweep, and merged into the trunk (no extra caster) after the walk build', async () => {
+    const { mergeStaticProps } = await import('../src/render/mergeprops.js');
+    const { assignShadowCasters } = await import('../src/render/rig.js');
+    const alone = oakPark();
+    assignShadowCasters(alone.scene);
+    expect(alone.oak.getObjectByName('oakLimb').castShadow).toBe(true);
+    const { scene, oak } = oakPark();
+    const limbVerts = oak.getObjectByName('oakLimb').geometry.attributes.position.count;
+    mergeStaticProps(scene);
+    assignShadowCasters(scene);
+    const meshes = [];
+    oak.traverse((o) => { if (o.isMesh) meshes.push(o); });
+    expect(oak.getObjectByName('oakLimb') ?? null).toBe(null); // folded in
+    expect(meshes).toHaveLength(2); // canopy, and trunk + limb
+    const bark = meshes.find((m) => m.geometry.attributes.position.count > limbVerts && m.material.color.getHex() === 0x7a5230);
+    expect(bark).toBeTruthy();
+    for (const m of meshes) expect(m.castShadow).toBe(true);
+  });
+});
+
+// PRK-3 (park beauty pass: sun glints on the duck pond and the fountain basin, src/world/parkglint.js): one merged noCast additive
+// mesh of small soft stars, fixed by hash, inside the two water discs, a day look, half as many on the low tier, still under reduced motion.
+describe('City Park — sun glints on the two waters (PRK-3)', async () => {
+  const { GLINT, GLINT_POND, GLINT_BASIN, GLINT_TRIS, glintSpots, parkGlints } = await import('../src/world/parkglint.js');
+  const { BASIN_WATER } = await import('../src/world/parkfountain.js');
+  const { applyDusk } = await import('../src/render/dusk.js');
+  const low = { water: { quality: { name: 'low' } } };
+  const glint = (scene) => scene.children.find((o) => o.name === 'parkGlint');
+  const meshCount = (s) => { let n = 0; s.traverse((o) => { if (o.isMesh) n++; }); return n; };
+  const pos = (m) => Array.from(m.geometry.attributes.position.array);
+
+  it('adds exactly one mesh: noCast, additive, flat, no collider or perch, and a few hundred triangles at most', () => {
+    const { scene, area } = built();
+    const rest = built();
+    rest.scene.remove(glint(rest.scene));
+    expect(meshCount(scene) - meshCount(rest.scene)).toBe(1);
+    const m = glint(scene);
+    expect(m.userData.noCast).toBe(true);
+    expect(m.castShadow).toBe(false);
+    expect(m.material.blending).toBe(THREE.AdditiveBlending);
+    expect(m.material.depthWrite).toBe(false);
+    expect(m.geometry.index.count / 3).toBe(parkGlints().length * GLINT_TRIS);
+    expect(m.geometry.index.count / 3).toBeLessThan(600);
+    expect(area.colliders).toEqual(rest.area.colliders);
+    expect(area.perches).toEqual(rest.area.perches);
+  });
+
+  it('is the same scatter on every build, drawn from no random stream', () => {
+    const a = pos(glint(built().scene));
+    const spy = vi.spyOn(Math, 'random');
+    const b = pos(glint(built().scene));
+    spy.mockRestore();
+    expect(b).toEqual(a);
+    expect(a.length).toBeGreaterThan(0);
+  });
+
+  it('keeps every glint inside the pond water or the basin water, never on the grass or the stone rim', () => {
+    const m = glint(built().scene);
+    const p = m.geometry.attributes.position;
+    let pond = 0, basin = 0;
+    for (let i = 0; i < p.count; i++) {
+      const x = p.getX(i), y = p.getY(i), z = p.getZ(i);
+      const dp = Math.hypot(x - GLINT_POND.x, z - GLINT_POND.z), db = Math.hypot(x - GLINT_BASIN.x, z - GLINT_BASIN.z);
+      if (dp < 7) { pond++; expect(dp).toBeLessThan(6.3); expect(y).toBeGreaterThan(0.02); expect(y).toBeLessThan(0.1); }
+      else { basin++; expect(db).toBeLessThan(BASIN_WATER.r - 0.15); expect(y).toBeGreaterThan(BASIN_WATER.top); expect(y).toBeLessThan(BASIN_WATER.top + 0.05); }
+    }
+    expect(pond).toBeGreaterThan(0);
+    expect(basin).toBeGreaterThan(0);
+    expect(pond + basin).toBe(p.count);
+  });
+
+  it('is small, sparse and well under the bloom threshold, and leaves the fountain water material alone', () => {
+    const m = glint(built().scene);
+    const c = m.geometry.attributes.color;
+    let peak = 0;
+    for (let i = 0; i < c.count; i++) peak = Math.max(peak, c.getX(i), c.getY(i), c.getZ(i));
+    expect(peak).toBeLessThanOrEqual(0.45);
+    expect(peak).toBeGreaterThan(0.1);
+    for (const s of parkGlints()) { expect(s.hx).toBeLessThanOrEqual(0.25); expect(s.hz).toBeLessThan(s.hx); }
+    expect(parkGlints().length).toBeLessThanOrEqual(60);
+    const { scene } = built();
+    const water = scene.getObjectByName('fountainWater');
+    expect(water.material.specularIntensity).toBe(FOUNTAIN_WATER.specularIntensity);
+    expect(FOUNTAIN_WATER.specularIntensity).toBe(0.04);
+  });
+
+  it('keeps half as many on the low tier', () => {
+    const hi = glint(built().scene), lo = glint(built(low).scene);
+    expect(lo.geometry.attributes.position.count * 2).toBe(hi.geometry.attributes.position.count);
+    expect(glintSpots(GLINT_POND, 11, GLINT_POND.count / 2)).toHaveLength(GLINT_POND.count / 2);
+    expect(glintSpots(GLINT_BASIN, 29, GLINT_BASIN.count / 2)).toHaveLength(GLINT_BASIN.count / 2);
+  });
+
+  it('twinkles with a clock under full motion and holds one fixed phase under reduced motion', () => {
+    const live = glint(built().scene), still = glint(built({ water: { quality: 'high', reducedMotion: true } }).scene);
+    expect(live.onBeforeRender).not.toBe(THREE.Object3D.prototype.onBeforeRender);
+    live.onBeforeRender();
+    expect(live.userData.glint.uGlintTime.value).toBeGreaterThanOrEqual(0);
+    expect(still.onBeforeRender).toBe(THREE.Object3D.prototype.onBeforeRender);
+    expect(still.userData.glint.uGlintTime.value).toBe(GLINT.frozen);
+    const shader = { uniforms: {}, vertexShader: '#include <common>\n#include <color_vertex>' };
+    still.material.onBeforeCompile(shader, null);
+    expect(shader.uniforms.uGlintTime).toBe(still.userData.glint.uGlintTime);
+    expect(shader.vertexShader).toContain('aGlint');
+  });
+
+  it('is a day look: hidden at dusk', () => {
+    const { scene, area } = built();
+    expect(glint(scene).visible).toBe(true);
+    const sun = new THREE.DirectionalLight(), fill = new THREE.HemisphereLight();
+    applyDusk({ scene, sun, fill, areaData: area });
+    expect(glint(scene).visible).toBe(false);
+  });
+});

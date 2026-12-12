@@ -4,6 +4,8 @@ import { describe, it, expect, afterEach } from 'vitest';
 import { Scene, PerspectiveCamera } from 'three';
 import { setCuesForced } from '../src/cues.js';
 import { createStoryCues } from '../src/placestory/cuestory.js';
+import { HEAD_AT, WAITS } from '../src/cueladder.js';
+import { createPlaceStory } from '../src/placestory/host.js';
 import { marketCue } from '../src/placestory/market/cue.js';
 import { mochiCue } from '../src/placestory/mochi/cue.js';
 import { readState } from '../src/placestory/market/rules.js';
@@ -47,6 +49,9 @@ describe('the Mochi cue', () => {
     expect(mochiCue(k, 'gate', true, { x: 3, z: 0 }, null)).toBeNull();
     expect(mochiCue(k, 'look', true, null, { x: 9, z: 9 }).take).toEqual([{ x: 9, z: 9 }]);
     expect(mochiCue(null, 'gate', false, { x: 3, z: 0 }, null)).toBeNull();
+    const ask = { n: 2, at: { x: 4, z: 5 } }; // after a Hush show: a Twinkle on the next prey, and none once it is made
+    expect(mochiCue(k, 'follow', true, null, null, ask)).toEqual({ key: 'hush2', take: [{ x: 4, z: 5 }], beat: false });
+    expect(mochiCue(k, 'follow', true, null, null, null)).toBeNull();
   });
 });
 
@@ -84,6 +89,70 @@ describe('the story cue engine', () => {
     expect(session.glimpseHold).toBe(false);
     eng.dispose();
   });
+  const starsIn = (scene) => scene.children.filter((o) => o.name === 'cue:twinkle');
+  it('the same take list, fresh each frame, keeps the same stars; they appear and go with the list', () => {
+    noCanvas();
+    const { host, scene } = fakeHost();
+    const eng = createStoryCues(host);
+    const duck = { x: 8, z: 2, id: 'duck' };
+    const take = () => [{ x: 5.25, z: 5.5 }, { ...duck }, { x: 1.5, z: 9, level: 3 }];
+    const step = (list) => eng.update(0.1, { x: 0, z: 0 }, { key: 'a', take: list });
+    step(take());
+    const first = starsIn(scene);
+    expect(first).toHaveLength(3);
+    for (let i = 0; i < 5; i++) step(take());
+    expect(starsIn(scene)).toEqual(first);
+    first.forEach((s, i) => expect(starsIn(scene)[i]).toBe(s));
+    duck.x = 12; // a thing adrift keeps its star
+    step([{ x: 5.27, z: 5.5 }, { ...duck }]); // (and a spot that has hardly moved keeps its own)
+    expect(starsIn(scene)).toEqual(first.slice(0, 2));
+    expect(starsIn(scene)[0]).toBe(first[0]);
+    expect(first[1].position.x).toBe(12);
+    step([{ x: 5.25, z: 5.5 }, { ...duck }, { x: 20, z: 20 }]);
+    expect(starsIn(scene)).toHaveLength(3);
+    expect(starsIn(scene)[2].position.x).toBe(20);
+    step([]);
+    expect(starsIn(scene)).toHaveLength(0);
+    eng.dispose();
+  });
+  it('a story card on the page pauses the help clock; it is looked up once, and again only when it has left the page', () => {
+    const { host, scene } = fakeHost();
+    let card = null, looks = 0;
+    globalThis.document = { querySelector: () => { looks++; return card; } };
+    const eng = createStoryCues(host);
+    const run = (n) => { for (let i = 0; i < n; i++) eng.update(1, { x: 0, z: 0 }, { key: 'a', goal: { x: 40, z: 0 } }); };
+    card = { style: { display: 'block' }, isConnected: true };
+    run(30);
+    expect(looks).toBe(1);
+    expect(scene.getObjectByName('cue:pillar')).toBeFalsy();
+    card.isConnected = false; // replaced by a new card, still showing
+    card = { style: { display: 'block' }, isConnected: true };
+    run(30);
+    expect(looks).toBe(2);
+    expect(scene.getObjectByName('cue:pillar')).toBeFalsy();
+    card.style.display = 'none'; // closed
+    run(22);
+    expect(looks).toBe(2);
+    expect(scene.getObjectByName('cue:pillar')).toBeTruthy();
+    eng.dispose();
+  });
+  it('the device\'s reduce-motion setting stills the pin and the Twinkle with the in-game switch off', () => {
+    noCanvas();
+    for (const os of [true, false]) {
+      globalThis.matchMedia = (q) => ({ matches: os && q === '(prefers-reduced-motion: reduce)' });
+      const { host, session, scene } = fakeHost();
+      host.reducedMotion = false;
+      const eng = createStoryCues(host);
+      const c = { key: 'a', goal: { x: 40, z: 0 }, take: [{ x: 5, z: 5 }] };
+      eng.update(0.1, { x: 0, z: 0 }, c);
+      const star = scene.getObjectByName('cue:twinkle'), s0 = star.scale.x;
+      eng.update(0.4, { x: 0, z: 0 }, c);
+      expect(session.cuePin.still).toBe(os);
+      expect(star.scale.x === s0).toBe(os);
+      eng.dispose();
+    }
+    delete globalThis.matchMedia;
+  });
   it('the Pillar comes by itself after 20 s without progress', () => {
     const { host, scene } = fakeHost();
     const eng = createStoryCues(host);
@@ -91,5 +160,37 @@ describe('the story cue engine', () => {
     for (let i = 0; i < 22; i++) eng.update(1, { x: 0, z: 0 }, c);
     expect(scene.getObjectByName('cue:pillar')).toBeTruthy();
     eng.dispose();
+  });
+  it('a goal that walks away does not restart the help clock: the head turn, then the Pillar (review 2026-12-09, finding 7)', () => {
+    const { host, session, scene } = fakeHost();
+    const eng = createStoryCues(host);
+    let x = 40;
+    const walkOn = (seconds) => { for (let i = 0; i < seconds; i++) eng.update(1, { x: 0, z: 0 }, { key: 'a', goal: { x: (x += 3), z: 0 } }); };
+    walkOn(HEAD_AT.story + 2);
+    expect(session.notice).toBeTruthy(); // her cat looks at the goal
+    expect(session.cuePin.x).toBe(x); // and the map pin went with it
+    walkOn(WAITS.story - HEAD_AT.story);
+    expect(scene.getObjectByName('cue:pillar')).toBeTruthy();
+    eng.dispose();
+  });
+});
+
+describe('the story host', () => {
+  it('a cue mark that cannot be built is noted and left out; the story runs on', () => {
+    const notes = [], boom = new Error('no marks');
+    let updates = 0, disposed = 0;
+    const story = { start: () => ({ update: () => { updates++; }, dispose: () => { disposed++; } }) };
+    const api = createPlaceStory(story, {
+      place: 'market', session: { cat: { position: { x: 0, y: 0, z: 0 } } }, resumed: false, note: (where, err) => notes.push([where, err]),
+      walk: { scene: new Scene(), areaData: {}, progression: { state: { placeStories: {} } }, hud: {} },
+      cues: { createStoryCues: () => { throw boom; } },
+    });
+    expect(api).toBeTruthy();
+    api.update(0.1, 0, { x: 0, y: 0, z: 0 });
+    api.afterCamera(0.1);
+    expect([updates, disposed, api.cueOpen()]).toEqual([1, 0, false]);
+    expect(notes).toEqual([['area', boom]]);
+    api.dispose();
+    expect(disposed).toBe(1);
   });
 });

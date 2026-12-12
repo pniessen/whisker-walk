@@ -10,6 +10,8 @@ import { PLAYROOM_EXIT, PLAYROOM_SPAWN } from '../src/world/playroom.js';
 import { setUpstairsForced } from '../src/upstairsflag.js';
 import { setJobsForced } from '../src/jobs/jobflag.js';
 import { mulberry32 } from '../src/rng.js';
+import { createLazyDenShop } from '../src/ui/denshoplazy.js';
+import { CONFIRM_DELAY_MS } from '../src/ui/colonypanel.js';
 
 setJobsForced(true);
 beforeAll(() => areas.ensureAll(['den', 'upstairs', 'playroom']));
@@ -66,6 +68,37 @@ describe('the Upstairs walks', () => {
     expect(h.progression.state.walks).toEqual({ ...before, den: 1 }); // only the den walk she left counts
     expect(h.progression.state.den.owned).toContain('room1');
   }, 90_000);
+
+  it('buying through the door\'s Yes updates her paws and saves online once; a refused buy does neither', async () => {
+    setUpstairsForced(true);
+    const made = [];
+    const create = globalThis.document.createElement;
+    globalThis.document.createElement = (tag) => { const el = create(tag); el.addEventListener = (type, f) => { if (type === 'click') el.click = f; }; made.push(el); return el; };
+    const shown = [];
+    const autoSync = vi.fn();
+    const opts = { hud: { setPoints: (n) => shown.push(n) }, sync: { autoSync }, progression: null };
+    const h = walkHarness({ save, denShop: createLazyDenShop(opts, () => new Promise(() => {})) });
+    opts.progression = h.progression;
+    h.w.startWalk({ areaOverride: 'upstairs' });
+    const s = h.getSession();
+    const askAndSayYes = (pointsAtYes) => {
+      expect(s.areaLife.promptAt(atDoor)).toMatch(/800/);
+      s.areaLife.interact();
+      const card = made.filter((el) => el.id === 'confirm-card').at(-1);
+      h.progression.state.points = pointsAtYes;
+      vi.advanceTimersByTime(CONFIRM_DELAY_MS + 10);
+      card.click({ detail: 1, target: { closest: () => ({ getAttribute: () => 'yes' }) } });
+    };
+    askAndSayYes(100); // her paws changed under the card: refused
+    expect(h.progression.state.den.owned).not.toContain('room1');
+    expect(shown).toEqual([]);
+    expect(autoSync).not.toHaveBeenCalled();
+    h.progression.state.points = 900;
+    askAndSayYes(900);
+    expect(h.progression.state.den.owned).toContain('room1');
+    expect(shown).toEqual([100]);
+    expect(autoSync).toHaveBeenCalledTimes(1);
+  }, 60_000);
 
   it('with the switch off the den\'s door is only painted', async () => {
     setUpstairsForced(false);

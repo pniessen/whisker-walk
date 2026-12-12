@@ -1,6 +1,6 @@
 # Holiday keepsakes: shop items, earned prizes and place decor (design, revision 2)
 
-Status: DESIGN ONLY, 2026-11-27, revised the same day for the owner's update (Christmas and Hanukkah shop items, and decor placed in the areas). Revision 2 replaces D1, D3, D4 and D9 to D12 below and adds D13 to D22. No code. Players: a girl of 11 and a boy of 9. Rules: kind, nothing scary, no countdown pressure, no real money, nothing bought. "Merch" here means in-game keepsakes the cat wears, never anything sold.
+Status: DESIGN ONLY, 2026-11-27, revised the same day for the owner's update (Christmas and Hanukkah shop items, and decor placed in the areas). Revision 2 replaces D1, D3, D4 and D9 to D12 below and adds D13 to D22. No code. Players: two children. Rules: kind, nothing scary, no countdown pressure, no real money, nothing bought. "Merch" here means in-game keepsakes the cat wears, never anything sold.
 
 ## What exists today (read before writing)
 

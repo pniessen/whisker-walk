@@ -11,56 +11,16 @@ import { mergeGeometries } from 'three/examples/jsm/utils/BufferGeometryUtils.js
 import { crystalY } from './crystalplan.js';
 import { litMaterial } from '../render/materials.js';
 import * as D from './crystaldeepplan.js';
-import { drawLight } from './crystalparts.js'; // already in the cave chunk set: sharing it keeps the plan module in the chunk where it was (a chunk split costs 0.6 kB)
-void drawLight;
+import { shade, glowDisc } from './crystalparts.js';
 
 const _a = new THREE.Color();
 const STONE = 0x8a7a88;
 const STONE_LIGHT = 0xa89aa6;
 const WARM = 0xffd9a8;
 
-// the geometry in the shape every piece shares (non-indexed, position + normal + uv + colour) so any two merge; `tone(x, y, z) -> Color` paints it
-function shade(/** @type {THREE.BufferGeometry} */ geo, /** @type {(x: number, y: number, z: number) => THREE.Color} */ tone) {
-  const g = geo.index ? geo.toNonIndexed() : geo;
-  if (g !== geo) geo.dispose();
-  if (!g.attributes.normal) g.computeVertexNormals();
-  if (!g.attributes.uv) g.setAttribute('uv', new THREE.BufferAttribute(new Float32Array(g.attributes.position.count * 2), 2));
-  const p = g.attributes.position;
-  const col = new Float32Array(p.count * 3);
-  for (let i = 0; i < p.count; i++) { const c = tone(p.getX(i), p.getY(i), p.getZ(i)); col[i * 3] = c.r; col[i * 3 + 1] = c.g; col[i * 3 + 2] = c.b; }
-  g.setAttribute('color', new THREE.BufferAttribute(col, 3));
-  return g;
-}
 const flat = (/** @type {number} */ hex, jitter = 0) => () => _a.setHex(hex).offsetHSL(0, 0, jitter);
 const put = (/** @type {THREE.BufferGeometry} */ geo, /** @type {number} */ x, /** @type {number} */ z, dy = 0, ry = 0) => { if (ry) geo.rotateY(ry); geo.translate(x, crystalY(x, z) + dy, z); return geo; };
 const wob = (/** @type {number} */ i, k = 1) => Math.sin(i * 12.9898 * k + 4.1) * 0.5 + 0.5; // a fixed pseudo-random in 0..1 from an index (no Math.random)
-
-// a soft flat disc of light on the floor (additive): bright in the middle, gone at the edge
-function glowDisc(/** @type {number} */ x, /** @type {number} */ z, /** @type {number} */ r, /** @type {number} */ rgb, /** @type {number} */ peak, lift = 0.05, rings = 4, seg = 18) {
-  const pos = []; const col = []; const idx = [];
-  const c = new THREE.Color(rgb);
-  for (let ri = 0; ri <= rings; ri++) {
-    const n = ri === 0 ? 1 : seg;
-    const t = ri / rings;
-    const k = peak * (1 - t) ** 1.7;
-    for (let i = 0; i < n; i++) {
-      const a = (i / seg) * Math.PI * 2;
-      const px = x + Math.cos(a) * r * t; const pz = z + Math.sin(a) * r * t;
-      pos.push(px, crystalY(px, pz) + lift, pz);
-      col.push(c.r * k, c.g * k, c.b * k);
-    }
-  }
-  const at = (/** @type {number} */ ri, /** @type {number} */ i) => 1 + (ri - 1) * seg + (i % seg);
-  for (let i = 0; i < seg; i++) idx.push(0, at(1, i + 1), at(1, i));
-  for (let ri = 1; ri < rings; ri++) for (let i = 0; i < seg; i++) { const a = at(ri, i); const b = at(ri, i + 1); const cc = at(ri + 1, i); const d = at(ri + 1, i + 1); idx.push(a, b, cc, b, d, cc); }
-  const g = new THREE.BufferGeometry();
-  g.setAttribute('position', new THREE.Float32BufferAttribute(pos, 3));
-  g.setAttribute('color', new THREE.Float32BufferAttribute(col, 3));
-  g.setAttribute('normal', new THREE.Float32BufferAttribute(new Float32Array(pos.length).map((_, i) => (i % 3 === 1 ? 1 : 0)), 3));
-  g.setAttribute('uv', new THREE.BufferAttribute(new Float32Array((pos.length / 3) * 2), 2));
-  g.setIndex(idx);
-  return g.toNonIndexed();
-}
 
 // the three emblems (the same index as the colour): circle, diamond, star; flat, facing +z, `s` the radius
 export function emblem(/** @type {number} */ shape, /** @type {number} */ s) {

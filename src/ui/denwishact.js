@@ -16,8 +16,8 @@ const q = (/** @type {unknown} */ v) => String(v).replace(/["\\]/g, '');
 export function createWishActions({ progression, sync, hud, getSession, confirm, sheet, render, setNote }) {
   const cats = () => denCatNames(progression.state);
   const tabIds = () => ['shop', 'things', ...(cartOn() ? ['cart'] : []), ...(cats().length ? ['wishes'] : [])];
-  /** The tab a step left (-1) or right (1) of the current one. @param {string | null} tab @param {number} step */
-  const nextTab = (tab, step) => { const ids = tabIds(); const i = ids.indexOf(tab ?? (progression.state?.den?.owned?.length ? 'things' : 'shop')); return ids[(i + step + ids.length) % ids.length]; };
+  /** The tab a step left (-1) or right (1) of the one the sheet is showing. @param {string} tab @param {number} step */
+  const nextTab = (tab, step) => { const ids = tabIds(); const i = ids.indexOf(tab); return ids[(i + step + ids.length) % ids.length]; };
   const done = (/** @type {string} */ line) => {
     sync?.autoSync?.();
     hud?.setPoints?.(progression.state.points);

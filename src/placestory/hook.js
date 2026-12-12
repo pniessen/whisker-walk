@@ -4,6 +4,7 @@
 import { PLACE_STORIES } from './list.js';
 import { coop } from '../coopseam.js';
 import { cuesOn } from '../cues.js';
+import { note as record } from '../diagnostics.js';
 import { longDryOn } from '../longdryflag.js';
 import { raftOn } from '../raftflag.js';
 import { teaselOn } from '../teaselflag.js';
@@ -41,8 +42,11 @@ export const placeStoryHere = (/** @type {string} */ place) => here === place;
 /** @param {string} areaId @param {boolean} inRoom @param {(where: string, err: unknown) => void} [note] */
 export function loadPlaceStory(areaId, inRoom, note = () => {}) {
   const row = storyRow(areaId);
-  if (inRoom || coop.two || !row || loaded.has(areaId)) return null;
-  return Promise.all([import('./host.js'), row.load(), cuesOn() ? import('./cuestory.js') : null]).then(([host, m, cue]) => { loaded.set(areaId, { host, story: m.story, cue }); }, (err) => note('area', err));
+  const had = loaded.get(areaId); // (a story that came without its cue marks tries for them again on a later visit)
+  if (inRoom || coop.two || !row || (had && (had.cue || !cuesOn()))) return null;
+  // (the cue marks are only marks: without their chunk the story runs as it did before them. Recorded here: walk.js's first fetch gives no `note`)
+  const marks = cuesOn() ? import('./cuestory.js').catch((err) => { record('area', err); return null; }) : null;
+  return Promise.all([import('./host.js'), row.load(), marks]).then(([host, m, cue]) => { loaded.set(areaId, { host, story: m.story, cue }); }, (err) => note('area', err));
 }
 
 // walk.js waits for a place's extras together: `other` (a promise or null) with the story's fetch folded in.
@@ -73,7 +77,7 @@ export function startPlaceStory(session, { sessionStore, areaId, roomSeed, resum
     if (rqm) session.story = rqm.joinRoleQuest(session, /** @type {never} */ (session.story), { place: areaId, resumed, note, walk });
   };
   /** @type {typeof import('../rolequest/index.js') | null} */ let rqm = null;
-  const p = loadPlaceStory(areaId, false, note);
+  const p = loaded.has(areaId) ? null : loadPlaceStory(areaId, false, note); // (a retry for the marks is walk.js's wait, never a late join here)
   const m = mochi ? import('./mochi/index.js').catch((err) => { note('area', err); return null; }) : null;
   if (rq) import('../rolequest/index.js').then((x) => { rqm = x; }, (err) => note('area', err)).then(() => (m ? Promise.all([p, m]).then(([, j]) => go(j)) : p ? p.then(() => go(null)) : go(null)));
   else if (m) Promise.all([p, m]).then(([, joined]) => go(joined));

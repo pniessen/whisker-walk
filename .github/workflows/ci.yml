@@ -5,7 +5,8 @@ name: CI (pull requests)
 # build here is made without the Supabase address (the real deploy build adds it). test/ciworkflow.test.js keeps
 # this file's checks in step with deploy.yml, so a gate added there cannot be forgotten here.
 #
-# Branch protection (docs/security-settings.md) should require these three jobs: static, test, build.
+# Branch protection (docs/security-settings.md) should require: `static`, `test (1)` to `test (8)`, `build` and `CodeQL`.
+# (`CodeQL` is the check from codeql.yml; the others are the jobs here.)
 
 on:
   pull_request:
@@ -39,16 +40,16 @@ jobs:
       - run: npm run cycles
       - run: npm run fnlength
 
-  # The whole suite over four machines, as in deploy.yml. All four parts together are exactly `npm test`.
+  # The whole suite over several machines, as in deploy.yml. All the test shards together are exactly `npm test`.
   # No `needs: static` (HQ 2026-12-09, owner yes): the suite and the build start at once instead of after the
-  # ~1.5-minute static job; a pull request still needs all three green to merge.
+  # ~1.5-minute static job; a pull request still needs every required check green to merge.
   test:
     runs-on: ubuntu-latest
     timeout-minutes: 30
     strategy:
       fail-fast: false
       matrix:
-        shard: [1, 2, 3, 4]
+        shard: [1, 2, 3, 4, 5, 6, 7, 8]
     steps:
       - uses: actions/checkout@v7
       - uses: actions/setup-node@v7
@@ -56,7 +57,7 @@ jobs:
           node-version: 26
           cache: npm
       - run: npm ci
-      - run: npx vitest run --shard=${{ matrix.shard }}/4
+      - run: npx vitest run --shard=${{ matrix.shard }}/8
 
   # The production build, with its size budgets (scripts/buildjson.mjs) and the private-edition guard.
   build:

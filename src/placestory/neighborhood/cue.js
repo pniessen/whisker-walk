@@ -38,7 +38,10 @@ function picked(keep) {
     return v;
   };
 }
-const softOf = picked((id) => Object.hasOwn(SOFT, id));
+// A soft thing the mouse has handed back this walk is led to no more (index.js keeps the bits; nothing saves them). She still finds out by trying.
+export const SOFT_BIT = Object.freeze({ pompom: 1, flannel: 2, towel: 4 });
+const bit = (/** @type {string} */ id) => SOFT_BIT[/** @type {keyof typeof SOFT_BIT} */ (id)] ?? 0;
+const softOf = memo((/** @type {number} */ refused) => picked((id) => Object.hasOwn(SOFT, id) && !(refused & bit(id))));
 const socksOf = picked((id) => id.startsWith('sock'));
 const stubsOf = picked((id) => id.startsWith('stub-'));
 const unreadOf = memo((/** @type {number} */ read) => [...(read & FLAG.THREAD ? [] : [PEG]), ...(read & FLAG.DRAG ? [] : [DRAG_FROM])]);
@@ -79,12 +82,12 @@ function caseCue(/** @type {import('./rules.js').SockState} */ st, /** @type {st
 
 // The nest under the porch: find it, warm it, take the socks home.
 /** @returns {Cue} */
-function nestCue(/** @type {import('./rules.js').SockState} */ st, /** @type {string[]} */ lying, /** @type {Pt} */ cat) {
+function nestCue(/** @type {import('./rules.js').SockState} */ st, /** @type {string[]} */ lying, /** @type {Pt} */ cat, /** @type {number} */ refused) {
   const f = st.flags;
   if (!(f & FLAG.NEST)) return NEST_FIND;
   if (!(f & FLAG.WARM)) {
-    if (st.mouth) return giveCue(st.mouth);
-    SOFT_STEP.take = softOf(lying);
+    if (st.mouth && !(refused & bit(st.mouth))) return giveCue(st.mouth);
+    SOFT_STEP.take = softOf(refused)(lying); // (with a refused one in her mouth again: to another, to take instead)
     SOFT_STEP.goal = nearest(SOFT_STEP.take, cat);
     return SOFT_STEP;
   }
@@ -117,15 +120,15 @@ function trapCue(st, lying, cat, say) {
   const stubs = stubsOf(lying);
   const waiting = (f & STUB_BITS) !== STUB_BITS;
   if (!stubs.length || (waiting && allFar(stubs, cat))) { AWAY.line = say.watching; return AWAY; }
-  STUB_STEP.goal = nearest(stubs, cat); STUB_STEP.take = stubs;
+  STUB_STEP.goal = nearest(stubs, cat); STUB_STEP.take = stubs; // (no caller: nobody is at the wool. The goal's Pillar and paw trail lead her back)
   return STUB_STEP;
 }
 
 /**
- * @param {{ st: import('./rules.js').SockState, lying: string[], fetched: boolean, following: boolean, canOpen: boolean }} s
+ * @param {{ st: import('./rules.js').SockState, lying: string[], fetched: boolean, following: boolean, canOpen: boolean, refused?: number }} s
  * @param {Pt} cat @param {{ watching: () => void, everybody: () => void }} say @returns {Cue | null}
  */
-export function sockCue({ st, lying, fetched, following, canOpen }, cat, say) {
+export function sockCue({ st, lying, fetched, following, canOpen, refused = 0 }, cat, say) {
   const f = st.flags, held = st.mouth;
   if ((f & SOCKS_HOME) === SOCKS_HOME) {
     if (canOpen) return CASE;
@@ -133,5 +136,5 @@ export function sockCue({ st, lying, fetched, following, canOpen }, cat, say) {
   }
   if (held.startsWith('stub-') && !st.trail) return showCue(held);
   if (held.startsWith('sock')) return homeCue(held);
-  return f & FLAG.NAMED ? nestCue(st, lying, cat) : trapCue(st, lying, cat, say);
+  return f & FLAG.NAMED ? nestCue(st, lying, cat, refused) : trapCue(st, lying, cat, say);
 }

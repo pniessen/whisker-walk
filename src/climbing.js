@@ -74,7 +74,9 @@ export const PERCH_KINDS = Object.freeze([
   'tree', 'fence', 'roof', 'crate', 'car', 'stone', 'furniture', PERCH_KIND_DEFAULT,
 ]);
 
-export function perchKind(perch) {
+/** @typedef {{ x: number, y: number, z: number, kind?: string, requires?: string }} Perch */ /** @typedef {{ x: number, z: number }} XZ */
+/** @typedef {{ climb?: number, reachHigh?: number, reachLow?: number, climbKinds?: Readonly<Record<string, number>> } | null | undefined} Budget */
+export function perchKind(/** @type {{ kind?: string } | null | undefined} */ perch) {
   const k = perch?.kind;
   return typeof k === 'string' && PERCH_KINDS.includes(k) ? k : PERCH_KIND_DEFAULT;
 }
@@ -138,7 +140,7 @@ export const SURE_CLAWS_ID = 'sure-claws';
 // end up in shipped data and in every test that reads it back.
 export const TREE_FORK_MAX = 1.9;
 
-export function sureClawsTreePerch(x, z, scale = 1) {
+export function sureClawsTreePerch(/** @type {number} */ x, /** @type {number} */ z, scale = 1) {
   const trunkTop = 2 * (Number.isFinite(scale) && scale > 0 ? scale : 1);
   const y = Math.min(Math.round((trunkTop - 0.1) * 100) / 100, TREE_FORK_MAX);
   return { x, z, y, kind: 'tree', requires: SURE_CLAWS_ID };
@@ -164,7 +166,7 @@ export function sureClawsTreePerch(x, z, scale = 1) {
 // is measured against max(climb, climbKinds.tree), so a player holding both
 // abilities climbs trees on Spring Paws' 2.2 rather than dropping to the 2.0
 // tree ceiling. Holding a second skill still can never be worse.
-export function climbBudget(state) {
+export function climbBudget(/** @type {unknown} */ state) {
   const spring = hasSkill(state, 'spring-paws');
   const claws = hasSkill(state, SURE_CLAWS_ID);
   if (!spring && !claws) return BASE_CLIMB_BUDGET;
@@ -201,7 +203,7 @@ export function climbBudget(state) {
 // hostile save) leaves hasSkill returning false, so the perch stays hidden
 // rather than opening up for everyone.
 // ---------------------------------------------------------------------------
-export function perchRequirement(perch) {
+export function perchRequirement(/** @type {{ requires?: string } | null | undefined} */ perch) {
   const need = perch?.requires;
   return typeof need === 'string' && need ? need : null;
 }
@@ -210,7 +212,7 @@ export function perchRequirement(perch) {
 // it absent (an un-threaded call site, a test fixture) every ungated perch is
 // allowed and every gated one is hidden, which is byte-for-byte the world as
 // it shipped before CF-9b, since no perch carried `requires` then.
-export function perchAllowed(perch, state) {
+export function perchAllowed(/** @type {{ requires?: string } | null | undefined} */ perch, /** @type {unknown} */ state) {
   const need = perchRequirement(perch);
   return !need || hasSkill(state, need);
 }
@@ -219,6 +221,7 @@ export function perchAllowed(perch, state) {
 // Exported so that anything which grows a second reader of `areaData.perches`
 // (a hint arrow, a minimap, a "somewhere up there" nudge) filters by the same
 // one rule instead of re-deriving it and leaking a gated perch into a prompt.
+/** @template {{ requires?: string }} P @param {readonly P[] | null | undefined} perches @param {unknown} state @returns {P[]} */
 export function visiblePerches(perches, state) {
   return (perches ?? []).filter((p) => perchAllowed(p, state));
 }
@@ -284,7 +287,7 @@ export const FENCE_RUN_LEVEL = 0.35;
 //
 // Gorge part 1: `dy` is the ground under the perch less the ground under the
 // cat (0 on every shipped map), so the level test is in world heights.
-export function canFenceRun(perch, catPos, currentY, dy = 0) {
+export function canFenceRun(/** @type {Perch} */ perch, /** @type {XZ} */ catPos, /** @type {number} */ currentY, dy = 0) {
   const horizontal = Math.hypot(perch.x - catPos.x, perch.z - catPos.z);
   return horizontal < FENCE_RUN_REACH && Math.abs(perch.y + dy - currentY) <= FENCE_RUN_LEVEL;
 }
@@ -293,7 +296,7 @@ export function canFenceRun(perch, catPos, currentY, dy = 0) {
 // rule (and beside climbBudget) so the one call site in game/interactions.js
 // imports its traversal answers from one module. Total over any input, like
 // climbBudget, because hasSkill is.
-export function fenceRunning(state) {
+export function fenceRunning(/** @type {unknown} */ state) {
   return hasSkill(state, 'fence-runner');
 }
 
@@ -302,7 +305,7 @@ export function fenceRunning(state) {
 // missing / NaN / negative field must degrade to today's number rather than
 // silently making everything (NaN comparisons are all false) unreachable or
 // (Infinity) reachable. Same defensive posture as skills.js's countOf.
-function budgetField(budget, key) {
+function budgetField(/** @type {Budget} */ budget, /** @type {'climb' | 'reachHigh' | 'reachLow'} */ key) {
   const v = budget?.[key];
   return typeof v === 'number' && Number.isFinite(v) && v >= 0 ? v : BASE_CLIMB_BUDGET[key];
 }
@@ -319,7 +322,7 @@ function budgetField(budget, key) {
 // budgets can be rebuilt by a partially-threaded call site from an object
 // whose PROTOTYPE carries a 'tree' or 'constructor' key, and an inherited
 // entry must not lift anything.
-function climbFor(budget, perch) {
+function climbFor(/** @type {Budget} */ budget, /** @type {Perch} */ perch) {
   const base = budgetField(budget, 'climb');
   const kinds = budget?.climbKinds;
   if (!kinds || typeof kinds !== 'object') return base;
@@ -338,7 +341,7 @@ function climbFor(budget, perch) {
 // straight back off (fair-jumps: 0 of 640 such boardings of the
 // merry-go-round stayed on). The held perch keeps her until the stick is let
 // go once; from then on a push takes her off as before.
-export function stickTakesOff(session, inputActive) {
+export function stickTakesOff(/** @type {{ perched?: unknown, perchHold?: unknown }} */ session, /** @type {unknown} */ inputActive) {
   if (!inputActive) { session.perchHold = null; return false; }
   return !!session.perched && session.perched !== session.perchHold;
 }
@@ -355,7 +358,7 @@ export function stickTakesOff(session, inputActive) {
 // Gorge part 1 (R5): `dy` is the ground under the perch less the ground under
 // the cat, so the climb is measured in world heights; the reach keeps reading
 // the prop's own relative height. 0 on every shipped map.
-export function canReach(perch, catPos, currentY, budget = BASE_CLIMB_BUDGET, dy = 0) {
+export function canReach(/** @type {Perch} */ perch, /** @type {XZ} */ catPos, /** @type {number} */ currentY, /** @type {Budget} */ budget = BASE_CLIMB_BUDGET, dy = 0) {
   const reach = perch.y > 1 ? budgetField(budget, 'reachHigh') : budgetField(budget, 'reachLow');
   const horizontal = Math.hypot(perch.x - catPos.x, perch.z - catPos.z);
   return horizontal < reach && perch.y + dy - currentY <= climbFor(budget, perch);
@@ -413,12 +416,13 @@ export function canReach(perch, catPos, currentY, budget = BASE_CLIMB_BUDGET, dy
 // hoop (src/errands/hop.js aim()). That perch, when it is in reach by the rules
 // above, is the pick even with a higher one in reach too: a low rock close
 // beside a tall one could otherwise never be landed on. It reaches no farther.
+/** @template {Perch} P @param {readonly P[] | null | undefined} perches @param {XZ} catPos @param {number} currentY @param {unknown} currentPerch @param {Budget} [budget] @param {{ fenceRun?: boolean, state?: unknown, ground?: { flat?: boolean, y: (x: number, z: number) => number } | null, aim?: { x: number, y?: number, z: number } | null } | null} [opts] @returns {P | null} */
 export function bestPerch(perches, catPos, currentY, currentPerch, budget = BASE_CLIMB_BUDGET, opts = {}) {
   const fenceRun = !!opts?.fenceRun && !!currentPerch;
   const state = opts?.state;
   const ground = opts?.ground ?? FLAT_GROUND;
   const catGround = ground.flat ? 0 : ground.y(catPos.x, catPos.z);
-  let best = /** @type {typeof perches[number] | null} */ (null);
+  let best = /** @type {P | null} */ (null);
   let bestY = 0;
   for (const pp of perches ?? []) {
     if (pp === currentPerch) continue;
@@ -428,7 +432,7 @@ export function bestPerch(perches, catPos, currentY, currentPerch, budget = BASE
     if (!canReach(pp, catPos, currentY, budget, dy) &&
         !(fenceRun && canFenceRun(pp, catPos, currentY, dy))) continue;
     const aim = opts?.aim;
-    if (aim && Math.abs(pp.x - aim.x) < 0.1 && Math.abs(pp.z - aim.z) < 0.1 && Math.abs(pp.y - aim.y) < 0.05) return pp;
+    if (aim && Math.abs(pp.x - aim.x) < 0.1 && Math.abs(pp.z - aim.z) < 0.1 && Math.abs(pp.y - /** @type {number} */ (aim.y)) < 0.05) return pp;
     if (!best || (ground.flat ? pp.y > best.y : pp.y + dy > bestY)) {
       best = pp;
       bestY = pp.y + dy;
