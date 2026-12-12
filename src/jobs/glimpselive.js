@@ -11,6 +11,7 @@
 import { createGlimpse } from './glimpse.js';
 import { ensureJobStyle } from './jobbox.js';
 import { placeBelow, clearToasts } from '../world/guideroom.js';
+import { phrase } from '../clanphrases.js';
 
 const FADE_OUT = 0.5; // seconds before the end the caption starts to fade
 const CSS = `
@@ -27,11 +28,12 @@ html.tv #hud-job-caption { top: calc(var(--tv-s, 1) * 76px); font-size: calc(32p
 
 const FALLBACK_REACH = 6; // metres ahead of the camera for the starting look target
 
-export function createGlimpseLive(/** @type {{ camera: import('three').Camera, hudRoot?: HTMLElement, premise?: string, caption?: boolean, stops?: Parameters<typeof createGlimpse>[0], reduced?: boolean, session?: { glimpseHold?: boolean } | null, onDone?: (() => void) | null, total?: number, still?: number, grace?: number }} */ { camera, hudRoot, premise, caption: wantCaption = true, stops, reduced = false, session = null, onDone = null, total = 3.0, still = 2.0, grace = 0.25 } = /** @type {{ camera: import('three').Camera }} */ ({})) {
+export function createGlimpseLive(/** @type {{ camera: import('three').Camera, hudRoot?: HTMLElement, premise?: string, caption?: boolean, stops?: Parameters<typeof createGlimpse>[0], reduced?: boolean, session?: { glimpseHold?: boolean } | null, onDone?: (() => void) | null, total?: number, still?: number, grace?: number, title?: string | null, skipHint?: boolean }} */ { camera, hudRoot, premise, caption: wantCaption = true, stops, reduced = false, session = null, onDone = null, total = 3.0, still = 2.0, grace = 0.25, title = null, skipHint = true } = /** @type {{ camera: import('three').Camera }} */ ({})) {
   const doc = hudRoot?.ownerDocument ?? globalThis.document;
   let finished = false;
   let alive = true;
   let elapsed = 0;
+  let frame = /** @type {HTMLElement | null} */ (null);
 
   // Start from where the player's view is.
   const p = camera.position;
@@ -55,6 +57,14 @@ export function createGlimpseLive(/** @type {{ camera: import('three').Camera, h
     hudRoot.classList?.add('job-glimpse'); // the job box's own heading is the same words: it waits while the caption shows
     if (reduced) caption.classList.add('on');
     else { void caption.offsetWidth; caption.classList.add('on'); } // flush style first so the fade-in runs
+  }
+
+  // the preview frame: letterbox bars and title banner (lazy-loaded on demand)
+  if ((title || skipHint) && hudRoot) {
+    // Dynamic import to avoid loading frame CSS/code in the main jobs chunk
+    void import(/* webpackChunkName: "preview-frame" */ './previewframe.js').then(({ createPreviewFrame }) => {
+      frame = createPreviewFrame({ hudRoot, title, skipHint, reduced, doc });
+    });
   }
 
   // it stands under whatever is at the top (the badges, the place's name), and a phone's toasts under it (world/guideroom.js)
@@ -89,6 +99,12 @@ export function createGlimpseLive(/** @type {{ camera: import('three').Camera, h
     if (attached) for (const e of events) doc?.removeEventListener?.(e, onInput, true);
     attached = false;
     if (caption) { caption.remove(); caption = null; clearToasts(doc, doc?.defaultView ?? undefined); }
+    if (frame) {
+      if (reduced) { frame.remove(); frame = null; } else {
+        frame.classList.add('closing');
+        setTimeout(() => { frame?.remove(); frame = null; }, 400);
+      }
+    }
     hudRoot?.classList?.remove('job-glimpse');
     if (session) session.glimpseHold = false;
   }
