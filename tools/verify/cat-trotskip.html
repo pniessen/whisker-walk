@@ -1,0 +1,108 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<title>Cat trot-skip strips</title>
+<!-- The happy trot-skip (src/cat/trotskip.js), the REAL motion: the real buildCat(), animateCat() and cat life
+     (installCatLife). She stands looking at a friend ahead until she greets, then sets off. Side view, six frames of the
+     set-off. For a tabby and a kitten-sized cat: row "today" drops the skip's record every frame, row "now" keeps it.
+     window.__shot('strip') draws. Shot by tools/verify/cat-trotskip-shot.mjs. -->
+<style>
+  html, body { margin: 0; background: #d9dce0; font: 13px/1.3 system-ui, sans-serif; color: #111; overflow: hidden; }
+  canvas { position: fixed; left: 0; top: 0; }
+</style>
+</head>
+<body>
+<script type="module">
+  import * as THREE from 'three';
+  import { buildCat } from '/src/cat/model.js';
+  import { animateCat } from '/src/cat/animator.js';
+  import { installCatLife } from '/src/cat/catlife.js';
+  import { strideFor } from '/src/cat/gait.js';
+
+  installCatLife();
+  const CW = 270, CH = 220, HEAD = 34, LEFT = 110, SPEED = 2.1;
+  const KEYS = [0, 0.3, 0.75, 1.35, 2.1, 3.3]; // strides after the set-off
+  const CATS = [
+    { name: 'tabby', make: () => buildCat('tabby'), size: 1 },
+    { name: 'kitten-sized', make: () => buildCat('tabby', undefined, { kitten: true }), size: 0.65 },
+  ];
+  const W = LEFT + KEYS.length * CW, H = HEAD + CATS.length * 2 * CH;
+
+  const gl = document.createElement('canvas'), ov = document.createElement('canvas');
+  document.body.append(gl, ov);
+  gl.width = ov.width = W; gl.height = ov.height = H;
+  const renderer = new THREE.WebGLRenderer({ canvas: gl, antialias: true, preserveDrawingBuffer: true });
+  renderer.setSize(W, H, false);
+  renderer.setScissorTest(true);
+  const scene = new THREE.Scene();
+  scene.background = new THREE.Color(0xd9dce0);
+  scene.add(new THREE.HemisphereLight(0xffffff, 0x8a8f99, 1.1));
+  const sun = new THREE.DirectionalLight(0xffffff, 1.6); sun.position.set(2, 4, -3); scene.add(sun);
+  const fill = new THREE.DirectionalLight(0xffffff, 0.5); fill.position.set(3, 2, 2); scene.add(fill);
+  const grid = new THREE.GridHelper(12, 48, 0x9aa0a8, 0xb8bdc4);
+  scene.add(grid);
+  const camera = new THREE.PerspectiveCamera(26, CW / CH, 0.05, 50);
+
+  // a cat of her own, looking at a friend 2 m ahead; `seed` picks one whose coin says yes
+  function stage(spec, seed) {
+    const cat = spec.make();
+    cat.scale.multiplyScalar(spec.size);
+    const friend = { position: new THREE.Vector3(0, 0, -2), visible: true, userData: {} };
+    const session = { started: true, clanCats: { list: [{ group: friend }] } };
+    cat.userData.walkOf = () => session;
+    cat.userData.idleSeed = seed;
+    return cat;
+  }
+  // stand until she greets, then walk `v` strides; answers the time walked
+  function pose(cat, v, off) {
+    let t = 100;
+    const step = (speed) => { if (off) delete cat.userData.trotSkip; animateCat(cat, 'follow', t, speed, false); };
+    for (let k = 0; k < 3000 && !cat.userData.greeting; k++) { t = 100 + k / 60; step(0); }
+    const frames = 1 + Math.round(v * (2 * Math.PI / strideFor(SPEED).freq) * 60);
+    for (let i = 0; i < frames; i++) { t += 1 / 60; step(SPEED); }
+    return (frames - 1) / 60;
+  }
+  function seedFor(spec) {
+    for (let seed = 1; seed < 200; seed++) {
+      const cat = stage(spec, seed);
+      pose(cat, 0.1, false);
+      if (cat.userData.trotSkip?.on) return seed;
+    }
+    throw new Error('no seed skips');
+  }
+
+  window.__shot = () => {
+    const ctx = ov.getContext('2d');
+    ctx.clearRect(0, 0, W, H);
+    ctx.fillStyle = '#111'; ctx.font = 'bold 14px system-ui';
+    ctx.fillText(`The happy trot-skip: setting off toward a friend at ${SPEED} m/s, side view. Frame 1 is the set-off. "today" and "now" are the same cat, same frames.`, 8, 21);
+    renderer.setViewport(0, 0, W, H); renderer.setScissor(0, 0, W, H); renderer.setClearColor(0xffffff); renderer.clear();
+    CATS.forEach((spec, ci) => {
+      const seed = seedFor(spec);
+      for (let r = 0; r < 2; r++) {
+        const row = ci * 2 + r;
+        ctx.fillStyle = '#111'; ctx.font = 'bold 13px system-ui';
+        ctx.fillText(spec.name, 8, HEAD + row * CH + CH / 2 - 8);
+        ctx.fillText(r ? 'now' : 'today', 8, HEAD + row * CH + CH / 2 + 10);
+        KEYS.forEach((v, f) => {
+          const cat = stage(spec, seed);
+          scene.add(cat);
+          const secs = pose(cat, v, !r);
+          const s = 1; // one camera for both, so the kitten looks its size
+          camera.position.set(3.1 * s, 0.55 * s, -0.1 * s); camera.lookAt(0, 0.43 * s, -0.08 * s);
+          const x = LEFT + f * CW, y = H - HEAD - (row + 1) * CH;
+          renderer.setViewport(x, y, CW, CH); renderer.setScissor(x, y, CW, CH);
+          renderer.render(scene, camera);
+          ctx.font = '12px system-ui';
+          ctx.fillText(`${secs.toFixed(2)} s  back ${(cat.userData.parts.body.position.y * 100).toFixed(1)} cm`, x + 6, HEAD + row * CH + 15);
+          scene.remove(cat);
+        });
+      }
+    });
+    return 'strip';
+  };
+  window.__ready = true;
+</script>
+</body>
+</html>
