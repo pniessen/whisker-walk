@@ -32,7 +32,7 @@ export default [
       ecmaVersion: 'latest',
       sourceType: 'module',
       // Build-time constants injected by vite `define` (vite.config.js).
-      globals: { ...globals.browser, __PRIVATE_FAMILY__: 'readonly', __BUILD_STAMP__: 'readonly', __BOARD__: 'readonly', __DAD_SHOW_SIGNS__: 'readonly' },
+      globals: { ...globals.browser, __PRIVATE_FAMILY__: 'readonly', __BOARD__: 'readonly', __DAD_SHOW_SIGNS__: 'readonly' },
     },
     linterOptions: { reportUnusedDisableDirectives: 'off' },
     rules: {

@@ -9,8 +9,10 @@
 // =============================================================================
 import { registerActor, registerStepFx } from '../kindslive.js';
 import { registerEnding } from '../shared.js';
+import { stayWith } from '../stay.js';
 import { THREE, litMaterial } from '../tools.js';
 import { bake, boxTris, prismTris, freeProp } from './docksprops.js';
+import { callRings, pillar } from '../../cuesigns.js';
 import { CRATER, MUM_AT, PIP_RIM, PIP_SPEED, PIP_WAIT_FAR, PIP_WAIT_NEAR, BOUNCE, BOUNCE_PATH, BABY_START, BABY_RUN, PILLARS, standAt } from './moondata.js';
 /** @typedef {import('../../types/jobs.js').PlacedActor} PlacedActor */
 /** @typedef {import('../../types/jobs.js').XZ} XZ */
@@ -262,26 +264,52 @@ const BOUNCE_SCALE_DEFAULT = 1.3;
 // 1: the little one springs out over the crater's north rim and bounces away over the plain and up Skip Ridge to the chosen pillar's top (its hops ARE the cue: they are followed by eye), then glows and
 //    squeaks there with a big hop every few seconds; Pip faces the ridge and beeps; the mum looks that way.
 // 2: the lead: the little one bounces after the cat (the mover drives it) and waits and calls when she falls behind; the mum calls from the bowl.
+// MARKS (the cue language's own, so none with ?cues=0). The far places are marked from the start of their step, not after the help ladder's wait: a Pillar on the little one's rock in step 2, in view from the
+// crater's rim, and one beside the mum in step 3 (the way home). It steps aside while the ladder's own Pillar is up. When she reaches the rim the mum answers with Call rings for ANSWER_SECONDS.
 const CALL_EVERY = 3;
+const ANSWER_SECONDS = 3;
+const PIP_CLOSE = 12; // m: this near his rim spot he rolls the rest of the way in step 2 (she sees him go); farther (a resumed walk) he is put there
 function enterMoves(/** @type {JobKit} */ k, /** @type {JobStep} */ step, /** @type {StepHandle} */ h) {
   const pip = h.actors.get('pip'), mum = h.actors.get('mum'), baby = h.actors.get('baby');
-  const f = { k, h, pip, mum, baby, every: 0, babyEvery: 1.2, route: /** @type {{ x: number, z: number }[]} */ ([]) };
+  const f = { k, h, pip, mum, baby, every: 0, babyEvery: 1.2, route: /** @type {{ x: number, z: number }[]} */ ([]), mark: /** @type {ReturnType<typeof pillar> | null} */ (null), answer: /** @type {ReturnType<typeof callRings> | null} */ (null), answerLeft: 0 };
   const i = h.i;
   const settle = (/** @type {import('../../types/jobs.js').PlacedActor | null | undefined} */ a, /** @type {JobPoint} */ q) => { if (a && dist2(a.group.position, q) > 3) a.placeAt(q); }; // (a resumed walk starts a step with everyone elsewhere)
   if (baby) baby.group.visible = i > 0; // (the little one is hidden until step 2)
   if (i === 0) pip?.walkTo({ ...PIP_RIM, lead: true }, PIP_SPEED);
-  else { settle(pip, PIP_RIM); pip?.lookAt(i === 1 ? step.beacon.at : MUM_AT); if (i === 1) pip?.call(); }
+  else { if (i === 1 && pip && dist2(pip.group.position, PIP_RIM) <= PIP_CLOSE) pip.walkTo(PIP_RIM); else settle(pip, PIP_RIM); pip?.lookAt(i === 1 ? step.beacon.at : MUM_AT); if (i === 1) pip?.call(); }
   if (i === 1) {
     mum?.lookAt(step.beacon.at);
     const top = step.beacon.at, ride = [...BOUNCE_PATH, ...PILLARS.filter((p) => p.y <= /** @type {NonNullable<typeof top.y>} */ (top.y) + 0.1)];
     if (baby) { baby.placeAt(BABY_START); f.route = ride.slice(); /** @type {{ run?: boolean }} */ (/** @type {unknown} */ (f)).run = true; baby.walkTo(/** @type {import('../../types/jobs.js').JobPoint} */ (f.route.shift()), BABY_RUN); }
   } else if (i === 2) { mum?.lookAt(baby?.group.position ?? MUM_AT); baby?.lookAt(MUM_AT); }
+  markFar(f, step);
   return f;
+}
+function markFar(/** @type {MovesState} */ f, /** @type {JobStep} */ step) {
+  const { k, h, mum } = f;
+  if (!k.cue || h.i === 0) return;
+  f.mark = pillar(h.i === 1 ? /** @type {{ x: number, y: number, z: number }} */ (step.where) : { x: MUM_AT.x, y: k.groundY ? k.groundY(MUM_AT.x, MUM_AT.z) : 0, z: MUM_AT.z });
+  k.scene.add(f.mark.obj);
+  if (h.i !== 1 || !mum) return;
+  f.answer = callRings(() => mum.group.position, { reduced: k.reduced, job: true });
+  f.answer.obj.userData.moonAnswer = true;
+  f.answerLeft = ANSWER_SECONDS;
+  k.scene.add(f.answer.obj);
+}
+const dropAnswer = (/** @type {MovesState} */ f) => { f.answer?.dispose(); f.answer = null; };
+function updateMarks(/** @type {MovesState} */ f, /** @type {number} */ dt, /** @type {JobPoint} */ cat) {
+  if (f.mark) {
+    f.mark.update(dt, cat);
+    const kids = f.k.scene.children;
+    for (let n = 0; n < kids.length; n++) if (kids[n] !== f.mark.obj && kids[n].name === 'cue:pillar' && kids[n].visible) f.mark.obj.visible = false; // (the ladder's own is up: never two. The Moon keeps a hidden one of its own in the scene)
+  }
+  if (f.answer) { f.answer.update(dt, cat); if ((f.answerLeft -= dt) <= 0) dropAnswer(f); }
 }
 /** @typedef {ReturnType<typeof enterMoves> & { run?: boolean }} MovesState */
 function updateMoves(/** @type {MovesState} */ f, /** @type {number} */ dt, /** @type {JobPoint} */ cat) {
   const { h, pip, mum, baby } = f;
   f.every -= dt; f.babyEvery -= dt;
+  updateMarks(f, dt, cat);
   if (mum && f.every <= 0) { mum.call(); f.every = CALL_EVERY; if (h.i === 0) pip?.call(); }
   if (h.i === 0 && pip) pip.lookAt(CRATER);
   if (h.i === 1 && baby) {
@@ -319,6 +347,7 @@ function homeEnding(/** @type {EndingCtx} */ ctx) {
       quiet?.update?.(dt);
       return t >= (reduced ? 1.4 : 2.8);
     },
+    stay: stayWith(ctx, { at: MUM_AT, actors: [mum, baby], settle: () => quiet?.dispose?.(), cheer: () => { mum?.call?.(); baby?.call?.(); }, every: 4, lift: 2, dist: 5, height: 2 }),
     dispose() { sparkle?.hide?.('moon-end'); mum?.dispose?.(); baby?.dispose?.(); quiet?.dispose?.(); },
   };
 }
@@ -330,6 +359,6 @@ export function registerMoonActs() {
   registerActor('moon-pip', makePip);
   registerActor('moon-quiet', makeQuiet);
   registerActor('moon-moonling', makeMoonling);
-  registerStepFx('moon-moves', { enter: enterMoves, update: (f, /** @type {number} */ dt, /** @type {JobPoint} */ cat) => updateMoves(f, dt, cat), exit() {} });
+  registerStepFx('moon-moves', { enter: enterMoves, update: (f, /** @type {number} */ dt, /** @type {JobPoint} */ cat) => updateMoves(f, dt, cat), exit(f) { f.mark?.dispose(); f.mark = null; dropAnswer(f); } });
   registerEnding('moon-moonling-home', homeEnding);
 }

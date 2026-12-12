@@ -149,6 +149,7 @@ const KEY = Object.freeze({
 // =============================================================================================================
 // D3: the kitten on the roof
 // =============================================================================================================
+const KITTEN_WAIT = 2; // seconds it sits on its ledge, seen, looking down at her, before it scrambles down
 const mother = (extra = {}) => ({ type: 'cat', who: 'mother', breed: 'calico', scale: 1.3, name: 'Mother cat', at: at2(MOTHER), yaw: yawFacing(MOTHER, FOOT), ...extra });
 const kitten = (extra = {}) => ({ type: 'dock-kitten', who: 'kitten', at: KITTEN_ROOF, yaw: yawFacing(KITTEN_ROOF, FOOT), ...extra });
 
@@ -157,7 +158,7 @@ const KITTEN = Object.freeze({
   // the big north warehouse and its crates, then the mother on the quay, where it ends
   glimpse: [
     { x: 8, y: 6, z: 3, lookX: 17, lookY: 4.5, lookZ: 11.5 },
-    { x: 8, y: 4, z: -26, lookX: 1.4, lookY: 0.6, lookZ: -18 },
+    { x: 4.2, y: 1.9, z: -19.4, lookX: 1.5, lookY: 0.9, lookZ: -24 }, // close in front of the mother cat, big enough to read as a cat
   ],
   steps: [
     { // 1. a mother cat calls from the south quay, staring across at the north warehouse; a thin mew answers from its crates
@@ -182,15 +183,15 @@ const KITTEN = Object.freeze({
       beacon: { sight: 'a ring of sparkles steps down the roof edge, fire escape and crates to where the kitten sits under a short bright column with pulsing rings at the crate foot', at: at2(KITTEN_LAND), ringAt: { x: KITTEN_LAND.x, y: 0, z: KITTEN_LAND.z }, shaft: [{ x: KITTEN_LAND.x, z: KITTEN_LAND.z, height: 6, scale: 0.45 }], shaftBoost: 1.4, pools: [{ x: KITTEN_LAND.x, z: KITTEN_LAND.z, r: 1.1 }], stairs: [KITTEN_ROOF, ...KITTEN_ROUTE.map((p) => ({ x: p.x, y: p.y, z: p.z }))], sound: 'mew' },
       notice: { x: KITTEN_LAND.x, y: 0.2, z: KITTEN_LAND.z }, state: 'the kitten is in her mouth', stamp: '🐈',
       kidSays: 'Go to the kitten and {act} to pick it up.',
-      actors: [kitten({ route: KITTEN_ROUTE.map((p) => ({ ...p })), itemId: 'docks-kitten' })], fx: ['shaft', 'callring', 'stairglow', 'lightpool', 'docks-hush', 'clearzone'],
+      actors: [kitten({ route: KITTEN_ROUTE.map((p) => ({ ...p })), itemId: 'docks-kitten', wait: KITTEN_WAIT })], fx: ['shaft', 'callring', 'stairglow', 'lightpool', 'docks-hush', 'clearzone'],
     },
     { // 4. back across the main bridge to its mother on the south quay
       kind: 'carry', item: 'docks-kitten', itemKind: 'kitten', itemAt: at2(KITTEN_LAND), autoDrop: true, where: { x: MOTHER_END.x, z: MOTHER_END.z, r: 1.6 },
       handoff: { sight: 'The mother cat runs to the south end of the bridge and calls, pale rings spreading from her', at: at2(MOTHER_MID), sound: 'call', actor: { who: 'mother', act: 'flee', to: MOTHER_END } },
-      beacon: { sight: 'a column of light over the mother cat at the bridge end, rings spreading from her as she watches her', at: at2(MOTHER_END), sound: 'call', shaftScale: 1.2, shaftBoost: 1.6, actor: { who: 'mother', act: 'look' } },
+      beacon: { sight: 'a column of light over the mother cat at the bridge end, rings spreading from her as she watches her', at: at2(MOTHER_END), sound: 'call', ringAt: { x: MOTHER_END.x, y: 0, z: MOTHER_END.z }, pools: [{ x: MOTHER_END.x, z: MOTHER_END.z, r: 1.2 }], shaftScale: 1.2, shaftBoost: 1.6, actor: { who: 'mother', act: 'look' } },
       notice: { x: MOTHER_END.x, y: 0.5, z: MOTHER_END.z }, state: 'the kitten is with its mother', stamp: '💛',
       kidSays: 'Carry the kitten to the light by the bridge.',
-      fx: ['callring', 'shaft', 'docks-hush', 'clearzone'],
+      fx: ['callring', 'shaft', 'lightpool', 'docks-hush', 'clearzone'],
     },
   ],
 });

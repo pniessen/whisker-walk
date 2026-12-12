@@ -115,15 +115,22 @@ export function createWalkMap(deps) {
     drawBar();
     loop.invalidate(); // (the place with a card is named on the whole map)
   }
-  function showCard(/** @type {string} */ id) {
+  function showCard(/** @type {string} */ id, hop = false) {
     if (!model.stops.some((s) => s.id === id)) return;
     cardId = id;
     layers = layers.filter((l) => l !== 'card');
     layers.push('card');
     paintLayers();
     fetchCards();
+    hop || cards?.focusCardIn(root); // (the chunk is asked for as the map is first shown)
   }
-  function closeCard() { if (!cardId) return false; cardId = null; layers = layers.filter((l) => l !== 'card'); paintLayers(); return true; }
+  function closeCard() {
+    if (!cardId) return false;
+    const back = cards?.returnFocus(root, cardId);
+    cardId = null; layers = layers.filter((l) => l !== 'card'); paintLayers();
+    back?.(); // focus does not fall to the page
+    return true;
+  }
   function setList(/** @type {boolean} */ on) {
     if (on === listOpen) return;
     listOpen = on;
@@ -144,11 +151,11 @@ export function createWalkMap(deps) {
     loop.invalidate();
     return true;
   }
-  /** Walk to a place; its card is up at once, while she goes. */
-  function visit(/** @type {string} */ id) {
+  /** Walk to a place; its card is up at once, while she goes. `hop`: a Tab or pad hop, so the focus stays on the place. */
+  function visit(/** @type {string} */ id, hop = false) {
     walker.cancel();
     go(tripTo(model, walker.pos, id), id); // (no walk: she is there, or no road goes nearer)
-    showCard(id);
+    showCard(id, hop);
   }
 
   // ---- the picture --------------------------------------------------------------------------------------------------
@@ -235,7 +242,6 @@ export function createWalkMap(deps) {
       fetchCards();
       if (!stopsEl.childElementCount) drawStops();
       makeScene();
-      if (!scene && !sceneFailed) { /* no size yet */ }
       paintLayers();
       if (listFirst && !firstShown) { firstShown = true; setList(true); }
       resize();

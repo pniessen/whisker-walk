@@ -2,14 +2,14 @@
 // PLACE JOBS, THE MOON: THE LOST MOONLING (lazy jobs chunk only). Plain recipe data, no words but the premise and the finish.
 //   moon-moonling  A little moonling bounced away   listen (Pip turns his lantern head toward Echo crater and rolls ahead; a big moonling in the bowl beeps and blinks), reach (the little one springs away north and
 //   bounces up Skip Ridge to glow on a pillar's top: she must climb, one or two hops, no skill), lead (it bounces after her down the pillars and waits when she falls behind, home to its mum in the bowl)
-// Where things are: moondata.js. What they look and sound like: moonacts.js. No new static geometry and no light pillar: every step is found by a CHARACTER (the world's own Pip, driven through
-// areaData.jobFlags.pip; the mum, who blinks and beeps; the little one, whose glow shows) and a sound. On a job walk Pip's postcard of the day, the written guide, its ring and arrow sit out
+// Where things are: moondata.js. What they look and sound like: moonacts.js. No new static geometry: every step is found by a CHARACTER (the world's own Pip, driven through
+// areaData.jobFlags.pip; the mum, who blinks and beeps; the little one, whose glow shows) and a sound; the two far places also carry the cue language's Pillar (moonacts.js). On a job walk Pip's postcard of the day, the written guide, its ring and arrow sit out
 // (src/jobs/places/moonacts.js 'moon-quiet', from outside: the world's Moon files are untouched but for the hand-over in world/moon.js); a job that does not start touches none of it. The job is dealt only once the Moon's story is told (jobflag.js STORY_DONE_STEP.moon).
 // =============================================================================
 import { registerJobText } from '../jobtext.js';
 import { phrase } from '../tools.js';
 import { registerMoonActs } from './moonacts.js';
-import { MUM_AT, MUM_SCALE, BABY_SCALE, LISTEN_WHERE, HOME_WHERE, HOME_AT, PILLARS, BABY_START, RETRY, LEAD, GLIMPSE } from './moondata.js';
+import { MUM_AT, MUM_SCALE, BABY_SCALE, LISTEN_WHERE, HOME_WHERE, HOME_AT, PILLARS, BABY_START, RETRY, LEAD, GLIMPSE, NOTICE_AT, NOTICE_WIDE } from './moondata.js';
 /** @typedef {import('../../types/jobs.js').XZ} XZ */
 
 registerJobText({
@@ -25,7 +25,7 @@ const yawFacing = (/** @type {XZ} */ from, /** @type {XZ} */ to) => Math.atan2(t
 function recipeFor(/** @type {number} */ n) {
   const top = PILLARS[n];
   return Object.freeze({
-    id: 'moon-moonling', place: 'moon', icon: 'star', premise: 'moon.job.moonling.premise', finish: 'moon.job.moonling.finish', ending: 'moon-moonling-home',
+    id: 'moon-moonling', place: 'moon', noticeAt: NOTICE_AT, noticeR: NOTICE_WIDE,icon: 'star', premise: 'moon.job.moonling.premise', finish: 'moon.job.moonling.finish', ending: 'moon-moonling-home',
     cast: [
       { type: 'moon-quiet', who: 'quiet' }, // the Moon's own guides sit out (and Pip's postcard of the day), nothing to see
       { type: 'moon-pip', who: 'pip' }, // the world's own Pip, driven
