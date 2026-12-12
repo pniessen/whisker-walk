@@ -34,7 +34,7 @@ const ICON_KEY = Object.freeze({ lantern: 'lantern', spark: 'spark', heart: 'hea
 const smooth = (/** @type {number} */ k) => { const t = Math.min(1, Math.max(0, k)); return t * t * (3 - 2 * t); };
 const dist = (/** @type {{ x: number, z: number }} */ a, /** @type {{ x: number, z: number }} */ b) => Math.hypot(a.x - b.x, a.z - b.z);
 const say = (/** @type {string} */ key, /** @type {string} */ label) => bus.emit('discovery', { type: 'greenhousenote', key, label, points: 0, repeat: false });
-const mark = (/** @type {THREE.Object3D} */ o) => { o.castShadow = false; o.receiveShadow = false; Object.assign(o.userData, { noMerge: true, noCast: true, noContactShadow: true }); return o; };
+const mark = /** @template {THREE.Object3D} T @param {T} o @returns {T} */ (o) => { o.castShadow = false; o.receiveShadow = false; Object.assign(o.userData, { noMerge: true, noCast: true, noContactShadow: true }); return o; };
 
 const paint = (/** @type {THREE.BufferGeometry} */ geo, /** @type {number} */ hex) => {
   const g = geo.index ? geo.toNonIndexed() : geo;
@@ -154,6 +154,68 @@ const glow = (/** @type {number} */ color, /** @type {number} */ opacity, /** @t
   return sp;
 };
 
+// ---- the pieces of createTilly that need none of its state: the goal's place, the lanterns' glow, the meow's ring, the picture's place -----------------------------
+/** @param {ReturnType<typeof M.nextGoal>} g @param {ReturnType<typeof S.allCandles>} CAND @param {ReturnType<typeof S.allLanterns>} LANT @param {{ x: number, z: number }} tilly */
+function goalPointFor(g, CAND, LANT, tilly) {
+  const c = g.candle !== undefined ? CAND[g.candle] : null;
+  const l = g.candle !== undefined ? LANT[g.candle] : null;
+  if (g.kind === 'candle' && c) return { g, x: c.x, z: c.z, y: S.candleWorldY(c) };
+  if (g.kind === 'deliver' && l) return { g, x: l.x + 0.5, z: l.z, y: snowY(l.x, l.z) + l.h * 0.6 };
+  const sp = ST.b?.story?.spots?.[g.kind]; // the hearth, the village fir: stage B's
+  if (sp) return { g, x: sp.x, z: sp.z, y: snowY(sp.x, sp.z) + (sp.up ?? 0) };
+  return { g, x: tilly.x, z: tilly.z, y: snowY(tilly.x, tilly.z) };
+}
+
+const _on = new THREE.Color();
+/** @param {THREE.Object3D[]} lanterns @param {THREE.Sprite[]} halos @param {number[]} lit @param {(i: number) => boolean} isLit @param {number} dt @param {boolean} reducedMotion */
+function lightLanterns(lanterns, halos, lit, isLit, dt, reducedMotion) {
+  for (let i = 0; i < lanterns.length; i++) {
+    const want = isLit(i) ? 1 : 0;
+    lit[i] = reducedMotion ? want : lit[i] + Math.sign(want - lit[i]) * Math.min(Math.abs(want - lit[i]), dt / LANTERN_LOOK.rise);
+    const k = smooth(lit[i]);
+    lanterns[i].userData.glass.color.setHex(LANTERN_LOOK.off).lerp(_on.setHex(LANTERN_LOOK.on), k);
+    const h = halos[i];
+    h.visible = lit[i] > 0.001;
+    h.position.copy(lanterns[i].userData.halo).add(lanterns[i].position);
+    h.material.opacity = LANTERN_LOOK.haloHigh * k;
+  }
+}
+
+/** @param {THREE.Points<THREE.BufferGeometry, THREE.PointsMaterial>} ring @param {{ x: number, y: number, z: number }} gp @param {number} rk seconds into the ring @param {number} t @param {{ x: number, z: number }} from where the trail starts @param {boolean} reducedMotion */
+function placeRingAt(ring, gp, rk, t, from, reducedMotion) {
+  const fade = smooth(rk / 0.4) * (1 - smooth((rk - (RING.secs - 1.2)) / 1.2));
+  ring.material.opacity = 0.9 * fade;
+  ring.visible = true;
+  const pos = ring.geometry.attributes.position;
+  let k = 0;
+  const bob = reducedMotion ? 0 : t * 1.4;
+  for (let i = 0; i < 12; i++, k++) { // a ring of sparkles round the goal
+    const a = (i / 12) * Math.PI * 2 + bob * 0.4;
+    pos.setXYZ(k, gp.x + Math.cos(a) * 0.9, gp.y + 0.35 + (reducedMotion ? 0 : 0.12 * Math.sin(bob * 2 + i)), gp.z + Math.sin(a) * 0.9);
+  }
+  for (let i = 0; i < 8; i++, k++) { // a column of them over it (so it shows from far)
+    const ph = reducedMotion ? i / 8 : ((bob * 0.25 + i / 8) % 1);
+    pos.setXYZ(k, gp.x + 0.1 * Math.sin(i * 2), gp.y + 0.3 + ph * 2.4, gp.z + 0.1 * Math.cos(i * 2));
+  }
+  const dx = gp.x - from.x; const dz = gp.z - from.z;
+  const dd = Math.hypot(dx, dz) || 1;
+  for (let i = 0; k < RING.points; i++, k++) { // a trail from her toward it
+    const along = Math.min(dd, 1.6 + i * 1.3);
+    const px = from.x + (dx / dd) * along; const pz = from.z + (dz / dd) * along;
+    pos.setXYZ(k, px, snowY(px, pz) + 0.5 + (reducedMotion ? 0 : 0.15 * Math.sin(bob * 2 + i)), pz);
+  }
+  pos.needsUpdate = true;
+}
+
+/** @param {THREE.Sprite} sprite @param {{ x: number, z: number }} tilly @param {number} bk seconds since the picture was shown @param {number} t @param {boolean} reducedMotion */
+function placeBubble(sprite, tilly, bk, t, reducedMotion) {
+  if (bk >= 0 && bk < RING.bubble) {
+    sprite.visible = true;
+    sprite.position.set(tilly.x, snowY(tilly.x, tilly.z) + 1.5 + (reducedMotion ? 0 : 0.05 * Math.sin(t * 4)), tilly.z);
+    sprite.material.opacity = smooth(bk / 0.25) * (1 - smooth((bk - (RING.bubble - 0.6)) / 0.6));
+  } else sprite.visible = false;
+}
+
 // createTilly(ctx) -> { promptAt, interact, credit, update, goalNow, goal, state, dispose, group }
 // ctx: { scene, progression, audio, reducedMotion, send, colliders }
 /** @typedef {{ x: number, y: number, z: number }} Pos3 */
@@ -200,16 +262,7 @@ export function createTilly(ctx) {
   const wanted = () => M.wantedCandle(progression?.state?.snowville);
 
   // The goal now: where the meow's ring rises and which picture Tilly shows. { g: { kind, candle?, icon }, x, z, y }
-  function goalPoint() {
-    const g = M.nextGoal(progression?.state?.snowville, carrying);
-    const c = g.candle !== undefined ? CAND[g.candle] : null;
-    const l = g.candle !== undefined ? LANT[g.candle] : null;
-    if (g.kind === 'candle' && c) return { g, x: c.x, z: c.z, y: S.candleWorldY(c) };
-    if (g.kind === 'deliver' && l) return { g, x: l.x + 0.5, z: l.z, y: snowY(l.x, l.z) + l.h * 0.6 };
-    const sp = ST.b?.story?.spots?.[g.kind]; // the hearth, the village fir: stage B's
-    if (sp) return { g, x: sp.x, z: sp.z, y: snowY(sp.x, sp.z) + (sp.up ?? 0) };
-    return { g, x: tilly.x, z: tilly.z, y: snowY(tilly.x, tilly.z) };
-  }
+  const goalPoint = () => goalPointFor(M.nextGoal(progression?.state?.snowville, carrying), CAND, LANT, tilly);
   const goal = () => (goalCur ?? (goalCur = goalPoint()));
 
   /** @param {{ step: number, candles: number }} next */
@@ -294,48 +347,13 @@ export function createTilly(ctx) {
       gl.material.opacity = reducedMotion ? 0.75 : 0.45 + 0.4 * Math.sin(t * 3.1 + i * 2);
     }
   }
-  function placeLanterns(/** @type {number} */ dt) {
-    for (let i = 0; i < lanterns.length; i++) {
-      const want = M.candleLit(progression?.state?.snowville, i) ? 1 : 0;
-      lit[i] = reducedMotion ? want : lit[i] + Math.sign(want - lit[i]) * Math.min(Math.abs(want - lit[i]), dt / LANTERN_LOOK.rise);
-      const k = smooth(lit[i]);
-      lanterns[i].userData.glass.color.setHex(LANTERN_LOOK.off).lerp(_on.setHex(LANTERN_LOOK.on), k);
-      const h = halos[i];
-      h.visible = lit[i] > 0.001;
-      h.position.copy(lanterns[i].userData.halo).add(lanterns[i].position);
-      h.material.opacity = LANTERN_LOOK.haloHigh * k;
-    }
-  }
-  const _on = new THREE.Color();
+  const placeLanterns = (/** @type {number} */ dt) => lightLanterns(lanterns, halos, lit, (i) => M.candleLit(progression?.state?.snowville, i), dt, reducedMotion);
 
   /** @param {number} t @param {Pos3 | null} catPos */
   function placeRing(t, catPos) {
     const rk = clock - ringT;
     if (cued || rk < 0 || rk >= RING.secs) { ring.visible = false; return; }
-    const gp = goal();
-    const fade = smooth(rk / 0.4) * (1 - smooth((rk - (RING.secs - 1.2)) / 1.2));
-    ring.material.opacity = 0.9 * fade;
-    ring.visible = true;
-    const pos = ring.geometry.attributes.position;
-    let k = 0;
-    const bob = reducedMotion ? 0 : t * 1.4;
-    for (let i = 0; i < 12; i++, k++) { // a ring of sparkles round the goal
-      const a = (i / 12) * Math.PI * 2 + bob * 0.4;
-      pos.setXYZ(k, gp.x + Math.cos(a) * 0.9, gp.y + 0.35 + (reducedMotion ? 0 : 0.12 * Math.sin(bob * 2 + i)), gp.z + Math.sin(a) * 0.9);
-    }
-    for (let i = 0; i < 8; i++, k++) { // a column of them over it (so it shows from far)
-      const ph = reducedMotion ? i / 8 : ((bob * 0.25 + i / 8) % 1);
-      pos.setXYZ(k, gp.x + 0.1 * Math.sin(i * 2), gp.y + 0.3 + ph * 2.4, gp.z + 0.1 * Math.cos(i * 2));
-    }
-    const sx = catPos ? catPos.x : tilly.x; const sz = catPos ? catPos.z : tilly.z;
-    const dx = gp.x - sx; const dz = gp.z - sz;
-    const dd = Math.hypot(dx, dz) || 1;
-    for (let i = 0; k < RING.points; i++, k++) { // a trail from her toward it
-      const along = Math.min(dd, 1.6 + i * 1.3);
-      const px = sx + (dx / dd) * along; const pz = sz + (dz / dd) * along;
-      pos.setXYZ(k, px, snowY(px, pz) + 0.5 + (reducedMotion ? 0 : 0.15 * Math.sin(bob * 2 + i)), pz);
-    }
-    pos.needsUpdate = true;
+    placeRingAt(ring, goal(), rk, t, catPos ?? tilly, reducedMotion);
   }
 
   return {
@@ -436,11 +454,7 @@ export function createTilly(ctx) {
 
       // the picture over her head
       const bk = clock - bubbleT;
-      if (bk >= 0 && bk < RING.bubble) {
-        bubble.sprite.visible = true;
-        bubble.sprite.position.set(tilly.x, snowY(tilly.x, tilly.z) + 1.5 + (reducedMotion ? 0 : 0.05 * Math.sin(t * 4)), tilly.z);
-        bubble.sprite.material.opacity = smooth(bk / 0.25) * (1 - smooth((bk - (RING.bubble - 0.6)) / 0.6));
-      } else bubble.sprite.visible = false;
+      placeBubble(bubble.sprite, tilly, bk, t, reducedMotion);
 
       placeRing(t, catPos);
       if (clock - goalAt > 0.5) { goalCur = null; goalAt = clock; }

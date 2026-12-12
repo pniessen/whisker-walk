@@ -11,6 +11,7 @@
 // =============================================================================
 import { registerActor, registerStepFx } from '../kindslive.js';
 import { registerEnding } from '../shared.js';
+import { stayWith } from '../stay.js';
 import { createPersonActor } from '../actors.js';
 import { buildItemMesh, boxGeo } from '../itemmeshes.js';
 import { THREE } from '../tools.js';
@@ -233,6 +234,11 @@ function flyEnding(/** @type {EndingCtx} */ ctx) {
   };
   place();
   return {
+    // the child flies the kite for the rest of the walk, waving now and then
+    stay: stayWith(ctx, {
+      at: { x: hand.x, y: hand.y - 1.15, z: hand.z }, actors: [kid], tick: (dt) => { t += dt; place(); }, hold: () => { if (flags) /** @type {Record<string, unknown>} */ (flags).kids = true; },
+      settle: () => { sparkle?.hide?.('tree-fly'); if (flags) flags.owl.on = false; }, voice: 'chime', every: 6, lift: 1.7, dist: 6.5, height: 2,
+    }),
     update(/** @type {number} */ dt) {
       t += dt;
       kid?.update?.(dt);

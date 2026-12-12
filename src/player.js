@@ -5,7 +5,7 @@ import { isStalkMag } from './touchinput.js';
 import { hasSkill } from './skills.js';
 import { waterClearance, shallowExcess } from './world/water.js';
 import { createWaterState, stepWaterState, WADE_SPEED, SHAKE_PACE } from './waterstate.js';
-import { FLAT_GROUND, MAX_PATH_GRADE, standOn } from './ground.js';
+import { FLAT_GROUND, MAX_PATH_GRADE, walkOn } from './ground.js';
 import { createCameraRig } from './playercamera.js';
 import { CAT_RADIUS, WATER_MARGIN, waterSets, collidePass, stepFloat, stepClimb, floatApi } from './playermove.js';
 
@@ -483,7 +483,7 @@ function stepPlayer(/** @type {import('./types/playerstep.js').PlayerStepApi} */
   const pz = avatar.position.z;
   avatar.position.addScaledVector(velocity, dt);
 
-  collidePass(avatar, velocity, api.perchY, colliders, bounds, waters, bumps, blocked);
+  collidePass(avatar, velocity, api.perchY, api.carried ? [] : colliders, bounds, waters, bumps, blocked);
   // Gorge part 1 (R3, R4). The edge slide runs LAST, after the collider
   // push, the water pass and the bounds clamp, so nothing can push the cat
   // over a rim after it. Then y: the ground under the cat, plus perchY
@@ -492,8 +492,7 @@ function stepPlayer(/** @type {import('./types/playerstep.js').PlayerStepApi} */
   if (ground.flat) {
     avatar.position.y = api.perchY + lift;
   } else {
-    ground.slide(px, pz, avatar.position);
-    avatar.position.y = standOn(ground, avatar.position) + api.perchY + lift; // the ground under her, noted as her floor on a stacked one (ground.js)
+    avatar.position.y = walkOn(ground, s, px, pz, avatar.position) + api.perchY + lift; // the edge slide, then the ground under her, noted as her floor on a stacked one (ground.js)
   }
   if (velocity.length() > 0.15) {
     avatar.rotation.y = Math.atan2(velocity.x, velocity.z) + Math.PI;
@@ -610,7 +609,7 @@ export function createPlayer(/** @type {THREE.Camera} */ camera, /** @type {HTML
   };
 
   const core = {
-    locked: false, pitchMax: PITCH_MAX, // the camera's highest pitch: a place may lower it (Skyreach, world/skyglidelive.js); the two clamps below read it
+    locked: false, pitchMax: PITCH_MAX, carried: false, // carried: a place's glide holds her, so no collider pushes her (Skyreach). pitchMax:the camera's highest pitch: a place may lower it (Skyreach, world/skyglidelive.js); the two clamps below read it
     speedFactor: 1, // 0 while frozen by a scare; 1 normally
     perchY: 0,
     // The Reef's float height above the seabed (milestone R0: the placeholder, always 0; R1 implements the float). Read-only, never saved,
