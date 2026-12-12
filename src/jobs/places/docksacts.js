@@ -534,6 +534,10 @@ export function makeVillagerAway(/** @type {JobActorCtx} */ actorCtx, /** @type 
   return a;
 }
 
+export const MONGER_DRESS = Object.freeze({
+  sex: 'm', top: { kind: 'coat', color: 0x5a6a5a }, bottom: { kind: 'trousers', color: 0x3a4a52 }, shoes: 0x5a3a28, hat: { kind: 'bobble', color: 0x8a7a5a }, glasses: false,
+});
+
 let registered = false;
 export function registerDocksActs() {
   if (registered) return;
