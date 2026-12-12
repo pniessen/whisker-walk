@@ -16,11 +16,12 @@
 //   240        round 6, chatter
 //   251        round 9, tail tap (250 is built: tailTap; 251 only if a second coin is needed)
 //   270, 280   snow paws design (open PR), cold paw and shiver (a drift channel would be the next number up)
-//   271        round 10 design (open PR), air sniff: 271 clashes with a drift channel for the cold paw
+//   271        round 10 design (open PR): a drift channel for the cold paw would clash with it
 //   310, 311   round 8 as revised (open PR), paw-bat
 //   310        stair-descent design: clashed with the paw-bat, so it was built on 360 (stairHop)
-// Taken since: 326 (sleepNod, the sleepy nod before the nap, built), 340 (napEar, round 3's sleep swivel, built). No number named: round 2's swim bob. It, and any new design, take
-// one from 324 up (322 is listenPaw, 323 is trotSkip; other queued jobs claim 342 and 355 among others: read the open briefs first).
+// Taken since: 190 (rest, the shared rest event, built with the sploot), 300, 301 (sploot, splootDrift), 322 (listenPaw), 323 (trotSkip), 325 (headBunt),
+// 326 (sleepNod, the sleepy nod before the nap, built), 328 (airSniff, round 10, built: 271 clashes with a drift channel), 340 (napEar, round 3's sleep swivel, built).
+// No number named: round 2's swim bob. It, and any new design, take one from 329 up (other queued jobs claim 342 and 355 among others: read the open briefs first).
 export const SALTS = Object.freeze({
   // idlelife.js
   breath: 11, blink: 23, earL: 37, earR: 41, glance: 53, curl: 67, root: 71, twitch: 83, shift: 97, rate: 101, sneeze: 109, scratch: 150, napEar: 340,
@@ -46,6 +47,8 @@ export const SALTS = Object.freeze({
   headTilt: 160,
   // watchtip.js: which glances swing the tail's tip, and the drift of the swing's size
   watchTip: 320, watchTipDrift: 321,
+  // airsniff.js (slotted in idlelife.js): 328, as the cat-motion renumber plan says (322 is listenPaw's)
+  airSniff: 328,
   // sploot.js: the shared rest event (round 7's slot, built here first), the sploot's own look, and the drift of its hind legs
   rest: 190, sploot: 300, splootDrift: 301,
   // trotskip.js: the coin per set-off, and each cat's hop height
