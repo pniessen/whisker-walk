@@ -110,6 +110,7 @@ export interface PlaceActorOpts extends JobActorOpts {
   hole?: JobPoint;
   index?: number;
   itemId?: string;
+  wait?: number;
   key?: boolean;
   look?: string;
   loop?: JobPoint[];
