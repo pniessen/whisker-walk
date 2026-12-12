@@ -122,6 +122,7 @@ function draw(cat, r, reducedMotion) {
   parts.body.rotation.y += c.body * w;
   for (const link of parts.tailPivots) link.rotation.y += c.link * w;
   for (let i = 0; i < 4; i++) parts.legs[i].rotation.x += (i === 0 || i === 3 ? c.paw : -c.paw) * w; // diagonal pairs
+  cat.userData.earShare ??= { x: 0, y: 0 }; // made only while she chases: an idle cat keeps no ear record
   cat.userData.earShare.x = c.ear * w;
 }
 
@@ -133,7 +134,6 @@ export function tailChase(cat, state, t, moveSpeed, reducedMotion) {
   if (!s || ud.breed === 'hagrid' || !parts?.head || !parts.legs?.[0]?.userData.folds) return;
   let r = /** @type {Chase | undefined} */ (ud.tailChase);
   if (!r) r = ud.tailChase = { t, still: 0, since: 0, w: 0, last: -Infinity, slot: -1, looked: -Infinity, turns: 1, side: 1, on: false, quit: false, from: 0, near: [] };
-  ud.earShare ??= { x: 0, y: 0 };
   let dt = t - r.t;
   r.t = t;
   if (!(dt >= 0 && dt <= 0.25)) { stop(ud, r); r.still = 0; dt = 0; if (t < r.last) { r.last = -Infinity; r.looked = -Infinity; r.slot = -1; } }
@@ -154,5 +154,5 @@ function stop(ud, r) {
   if (!r.on) return;
   r.on = false; r.w = 0; r.near.length = 0;
   ud.drawYaw = 0;
-  ud.earShare.x = 0;
+  if (ud.earShare) ud.earShare.x = 0;
 }
