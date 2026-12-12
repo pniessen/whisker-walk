@@ -50,6 +50,12 @@
   const camera = new THREE.PerspectiveCamera(45, innerWidth / innerHeight, 0.05, 100);
 
   const hud = document.getElementById('hud');
+  // walk=1: the walk's own HUD under the fight (the key bar, points and a toast), to look for words on top of words
+  if (q.get('walk') === '1') {
+    const walkHud = (await import('/src/ui/hud.js')).createHud();
+    walkHud.setArea('Woods');
+    walkHud.toast('You found a view: the old oak', 5);
+  }
   const touchUi = createTouchUI(hud, { onMove() {}, onOrbit() {}, onAction() {} });
   touchUi.setVisible(touch);
   if (board) {

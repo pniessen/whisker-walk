@@ -147,7 +147,7 @@ export function start(/** @type {import('../types/coop.js').CoopContext} */ ctx)
 
   // The parts of this chunk (each file says what it holds); `kit` is what they share.
   const kit = { ctx, state, w, hub, heading, splitCtl, doc, cards, hud, follows, trotting, toasts, fights, groom, tagGame, rides, air, tally, own, kinds, prev, settings, nameOne, nameTwo };
-  const { release, spotBeside, turn, interact, hop, hopFriend, drive } = createMoves(kit);
+  const { release, spotBeside, turn, interact, hop, hopFriend, boarding, keepUp, drive } = createMoves(kit);
   const { leave, switchSession, join } = createCatTwo(kit, { release, spotBeside, pop: (slot, n) => handle.pop(slot, n) });
   const { lostCard, menuKind, readyLine, hintStrip, joinPill } = createLines(kit, leave);
   const { calm, verbs, late } = createTogether(kit);
@@ -256,6 +256,7 @@ export function start(/** @type {import('../types/coop.js').CoopContext} */ ctx)
   coop.fightHalf = () => (ctx.split?.() ? fights.fighter : -1); // the dance's icon goes in this half of the split picture (-1: one picture)
   coop.frame = (dt) => {
     const s = w.cur;
+    coop.shared = false;
     if (!state.joined || !w.mover || !s) return;
     const cat = s.cat;
     const area = s.areaData;
@@ -279,13 +280,15 @@ export function start(/** @type {import('../types/coop.js').CoopContext} */ ctx)
     const wide = maxSeparation(lens, top) * LEASH_MARGIN;
     const splitNow = ctx.split?.(); // ?split=1 (docs/split-screen-s1.md): null = flag off; true while the split picture is (even partly) up, so each cat has its own camera and the shared picture and its leash are off
     const split = !!splitNow;
+    coop.shared = !split; // the skateboard leaves a shared camera alone (src/skate/boardlive.js)
     const limit = split ? 1e6 : w.tight ? Math.min(wide, Math.max(state.apart, 2)) : wide;
     state.leash = limit;
     const ride = rides.busy || w.carried || s.fair?.riding || s.fair?.hopping || s.traversal?.busy; // a ride runs or cat one is on a crossing: the ride or the move carries the cat, so no leash holds it
     if (!fightAny && !ride) { // a fight puts the fighter where it stands and the other cat sits: no leash then
       stop(cat.position, prev.a, prev.b, limit);
       stop(body.position, prev.b, prev.a, limit);
-    }
+    } else if (!fightAny && boarding(s) && !w.carried) stop(body.position, prev.b, prev.a, limit); // cat one on a skateboard: the leash still holds cat two
+    const towed = !fightAny && keepUp(dt, s, wide); // cat two behind cat one's skateboard
     vel.a.set((cat.position.x - prev.a.x) / Math.max(dt, 1e-3), (cat.position.z - prev.a.y) / Math.max(dt, 1e-3));
     vel.b.set((body.position.x - prev.b.x) / Math.max(dt, 1e-3), (body.position.z - prev.b.y) / Math.max(dt, 1e-3));
     prev.a.set(cat.position.x, cat.position.z);
@@ -307,7 +310,7 @@ export function start(/** @type {import('../types/coop.js').CoopContext} */ ctx)
 
     // Cat two, drawn: where its walker stands, how it stands.
     const gy = s.ground.y(body.position.x, body.position.z);
-    const speed = w.mover.player.speed;
+    const speed = towed ? Math.max(w.mover.player.speed, vel.b.length()) : w.mover.player.speed; // (towed, it is drawn running)
     if (fightAny && !fightTwo) w.idle = SIT_AT + 0.5; // cat two sits and cheers
     else if (rides.busy || w.carried || speed > 0.3 || w.mover.player.inputActive || w.mover.player.hopY > 0.01) w.idle = 0; else w.idle += dt;
     msg.pos[0] = body.position.x; msg.pos[1] = body.position.z;
@@ -329,6 +332,7 @@ export function start(/** @type {import('../types/coop.js').CoopContext} */ ctx)
     /** @type {NonNullable<typeof w.markers>} */ (w.markers).place(1, body.position.x, gy + w.mover.player.perchY + w.mover.player.floatY, body.position.z);
 
     // The shared camera: on the middle of the two, widened until both fit.
+    if (towed) vel.b.set(0, 0); // (a towed cat's dash is no pace of its own: looking ahead along it would read the pair as closer than it is)
     one.set(cat.position.x, cat.position.y, cat.position.z);
     two.set(body.position.x, body.position.y + w.mover.player.floatY, body.position.z); // cat one's own y already holds her float
     mid.set((one.x + two.x) / 2, (one.y + two.y) / 2, (one.z + two.z) / 2);
@@ -353,7 +357,7 @@ export function start(/** @type {import('../types/coop.js').CoopContext} */ ctx)
       leave(false);
       cards?.dispose();
       hud?.dispose();
-      coop.poll = null; coop.two = false; coop.mate = false; coop.pad = null; coop.frame = null; coop.late = null; delete coop.second; delete coop.secondPos; delete coop.fightHalf; delete coop.splitInfo; delete coop.splitRes;
+      coop.poll = null; coop.two = false; coop.mate = false; coop.shared = false; coop.pad = null; coop.frame = null; coop.late = null; delete coop.second; delete coop.secondPos; delete coop.fightHalf; delete coop.splitInfo; delete coop.splitRes;
     },
   };
   if (import.meta.env?.DEV) /** @type {{ __coop?: unknown }} */ (globalThis).__coop = handle; // the browser pane's handle (development server only; not in a build)

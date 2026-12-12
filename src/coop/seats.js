@@ -8,7 +8,7 @@
 // (src/world/promptarbitercat.js) on cat two's slot, so a seat is one source in a list and a later offer is added to it, never fought over.
 const moon = () => import('./seatmoon.js'), reef = () => import('./seatreef.js'), pillion = () => import('./seatpillion.js'), lend = () => import('./seatlend.js'), skate = () => import('./seatskate.js');
 // a row is a list of seat files for the place (their sources join one arbiter; the first one that carries cat two holds it)
-export const SEATS = { moon: [moon, pillion], reef: [reef], crystal: [pillion, lend], snowville: [pillion, lend], greenhouse: [lend], lighthouse: [lend], jungle: [lend], treehouse: [lend] };
+export const SEATS = { moon: [moon, pillion], reef: [reef], crystal: [pillion, lend], snowville: [pillion, lend], greenhouse: [lend], lighthouse: [lend], jungle: [lend], treehouse: [lend], venice: [pillion] };
 
 export async function loadSeat(/** @type {string} */ areaId, /** @type {import('../types/coop.js').SeatHost} */ host) {
   const own = /** @type {Record<string, (() => Promise<{ createSeat: (host: import('../types/coop.js').SeatHost) => import('../types/coop.js').Seat }>)[]>} */ (SEATS)[areaId];
@@ -24,6 +24,7 @@ export async function loadSeat(/** @type {string} */ areaId, /** @type {import('
     release(/** @type {import('three').Object3D | null | undefined} */ body, /** @type {import('../types/coop.js').SeatPlayer | null | undefined} */ player) { for (const x of seats) x.release(body, player); },
     get riding() { return seats.some((x) => !!x.riding?.()); },
     press: (/** @type {string} */ action) => seats.some((x) => !!x.press?.(action)),
+    get onBoard() { return seats.some((x) => !!x.onBoard); },
     get stance() { return seats.map((x) => x.stance).find(Boolean) ?? null; },
     get over() { return seats.some((x) => !!x.over); },
     get leaping() { return seats.some((x) => !!(/** @type {{ leaping?: boolean }} */ (x).leaping)); }, // in the air onto or off a seat (game/rideleap.js)

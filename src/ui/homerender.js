@@ -68,7 +68,7 @@ export function createHomeRender(ctx) {
     const glowReady = s.equipped.collar === 'glow';
     const roomState = rooms && rooms.available ? rooms.getState() : null;
     // Home's Today's walk card says when dusk is chosen: a small moon, status
-    // only (the choice itself is in Change place).
+    // only (the choice itself is in Settings).
     const duskBadge = glowReady && S.duskWanted ? '<span class="dr-dusk-badge" role="img" aria-label="Explore at dusk">🌙</span>' : '';
     if (S.openSheet) {
       // Ruling 10: every sheet keeps Start pinned at the bottom (the host-a-
@@ -83,7 +83,7 @@ export function createHomeRender(ctx) {
       // The dock by sheet: none on the doors or the grown-ups' sheets (no
       // "Explore" under "Start over"); the whole dock (Start and Play
       // together) on Play together, whose room starts from it; on the other
-      // sheets only where and Start. Dusk is chosen in Change place only; a
+      // sheets only where and Start. Dusk is chosen in Settings only; a
       // Start from any dock reads that choice (duskWanted).
       const dock = door || S.openSheet === 'grownups' || GROWNUP_SHEETS.includes(S.openSheet) || S.openSheet === 'sync' ? 'none' : S.openSheet === 'together' ? 'full' : 'slim';
       const back = S.backTo === 'menu' ? '← Back to the menu' : S.backTo === 'grownups' || S.backTo === 'settings' || S.backTo === 'controls' ? '← Back' : S.backTo === 'journal' ? '← Back to the journal' : '← Back to my cat';
@@ -91,12 +91,12 @@ export function createHomeRender(ctx) {
       // more: a cat face at the row's right goes straight there.
       const home = S.backTo
         ? '<button id="hb-home" class="hb-home" type="button" aria-label="Back to my cat"><span aria-hidden="true">🐱</span></button>' : '';
-      // Change place is the world map, which takes the height
-      // left on the screen (style.css, .hb-sheet-map).
+      // Change place is the world map, which takes the height left under one
+      // row, Back and the title (style.css, .hb-sheet-map).
       const worldMap = S.openSheet === 'places';
       root.innerHTML = `
       <div class="homebase-scroll hb-sheet${door ? ' hb-door' : ''}${worldMap ? ' hb-sheet-map' : ''}" data-sheet="${escapeHtml(S.openSheet)}">
-        <div class="hb-sheet-head"><button id="hb-back" class="hb-back">${back}</button>${home}</div>
+        <div class="hb-sheet-head"><button id="hb-back" class="hb-back">${back}</button>${worldMap ? '<h2 id="hb-places-title">Change place</h2>' : ''}${home}</div>
         ${H.renderSheetBody(S.openSheet, s, colonyStatus, roomState)}
         ${dock === 'none' ? '' : `<footer class="hb-sheet-dock">
           <div class="where"><img src="${escapeHtml(PLACE_PICTURE(areaId))}" alt="" data-remove-on-error>Going to <b>${escapeHtml(placeName(areaId, s.edition, CATALOG))}</b></div>

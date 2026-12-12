@@ -17,6 +17,9 @@ import { flowActionTime, actionTime, FLOW_ACTION, FLOW_BEAT, makeFrame } from '.
 import { COUNTER, CLUES, TIMING, LONGER_LOOK, createFight } from '../src/fight.js';
 import { RANK_KEYS } from '../src/wordids.js';
 import { phrase, PHRASE_IDS } from '../src/clanphrases.js';
+import { tvState } from '../src/tvseam.js';
+import { readSource } from './helpers/readsrc.js';
+import { FIGHT_TEACH } from '../src/ui/fightui.js';
 import { FLOW_LINES } from '../src/ui/flowfightwords.js';
 import { withOffWords } from './helpers/offwords.js';
 
@@ -147,8 +150,8 @@ describe('the tell in the body', () => {
     const clue = CLUES[r.s.fight.move];
     expect(r.staged.at(-1).pose).toBe(clue.pose);
     const tell = r.kids('flow-tell')[0];
-    expect(tell.textContent).toBe(clue.icon);
-    expect(tell.attrs['aria-label']).toBe(clue.text);
+    expect(tell.innerHTML).toContain(clue.icon);
+    expect(tell.attrs['aria-label']).toContain(clue.text);
     expect(tell.cls.has('on')).toBe(true);
     expect(r.kids('hud-fight')).toEqual([]);
     expect(r.body.cls.has('fighting')).toBe(false);
@@ -448,8 +451,11 @@ describe('bolder tells', () => {
     for (const [cls, up] of [['flow-tell', 1.12], ['flow-ring', 0.3]]) {
       const p = new Vector3(0, up, 0).project(camera);
       const [el] = r.kids(cls);
-      expect(parseFloat(el.style.left)).toBeCloseTo(50 + p.x * 50, 4);
-      expect(parseFloat(el.style.top)).toBeCloseTo(50 - p.y * 50, 4);
+      // the badge is clamped clear of the edges: `clamp(100px, 61.23%, 100% - 100px)`; the ring is a plain percentage
+      const pct = (/** @type {string} */ v) => parseFloat(v.startsWith('clamp(') ? (v.match(/, ([\d.]+)%/) ?? [])[1] : v);
+      const digits = cls === 'flow-tell' ? 1 : 4;
+      expect(pct(el.style.left)).toBeCloseTo(50 + p.x * 50, digits);
+      expect(pct(el.style.top)).toBeCloseTo(50 - p.y * 50, digits);
     }
   });
 
@@ -556,12 +562,14 @@ describe('switched on: the review\'s fixes', () => {
     expect(r.kids('hud-flow')[0].innerHTML).not.toContain(phrase('flow.team'));
   });
 
-  test('a Board\'s hint does not ask for a sideways push a finger cannot make', () => {
+  test('a Board says to tap, never to push sideways', () => {
     const r = rig({ board: true });
     r.start();
     r.toClue();
-    expect(r.kids('hud-flow')[0].innerHTML).toContain(phrase('flow.hintBoard'));
-    expect(phrase('flow.hintBoard')).not.toMatch(/sideways/i);
+    r.step();
+    const badge = r.kids('flow-tell')[0].innerHTML;
+    expect(badge).toContain('Tap');
+    expect(badge).not.toMatch(/sideways/i);
   });
 
   test('the game\'s own Reduced motion stills the pulse', () => {
@@ -709,6 +717,72 @@ describe('ranks and Senses in the dance', () => {
       const off = act();
       FLOW.carry(off, f, rm);
       expect(off).toEqual(act());
+    }
+  });
+});
+
+// The owner, 2026-12-10: the fight's tips were printed over the walking key bar, and a lone arrow over the other cat
+// said nothing about what to press.
+describe('one set of keys, and the badge says what to press', () => {
+  // What the badge shows for each tell, on each input: the answer fight.js counts.
+  const SAYS = {
+    keys: { pounce: 'Q · dodge!', swipe: 'Space · pounce!', charge: 'E · swipe!' },
+    touch: { pounce: 'Tap 💨 dodge!', swipe: 'Tap ⬆️ pounce!', charge: 'Tap 💥 swipe!' },
+    pad: { pounce: 'B / ○ · dodge!', swipe: 'A / ✕ · pounce!', charge: 'X / □ · swipe!' },
+  };
+
+  for (const input of /** @type {const} */ (['keys', 'touch', 'pad'])) {
+    test(`${input}: every tell's badge names the answer`, () => {
+      const was = tvState.input;
+      const seen = new Set();
+      try {
+        const r = rig(); // one walk: each new fight draws a new sequence
+        if (input === 'touch') r.body.cls.add('touch-mode');
+        if (input === 'pad') tvState.input = 'pad';
+        for (let fight = 0; fight < 12 && seen.size < 3; fight++) {
+          r.intruders.state = 'walking';
+          r.start();
+          // a lost fight draws two tells; the badge is read on each
+          for (let i = 0; i < 2; i++) {
+            r.toClue();
+            r.step();
+            const { move } = r.s.fight;
+            const badge = r.kids('flow-tell')[0];
+            expect(badge.innerHTML, move).toContain(SAYS[input][move]);
+            expect(badge.innerHTML).toContain(CLUES[move].icon);
+            expect(badge.attrs['aria-label']).toContain(SAYS[input][move]);
+            expect(r.kids('hud-flow')[0].innerHTML).toContain(CLUES[move].text);
+            seen.add(move);
+            r.wait(TIMING.answer + 0.1);
+          }
+          r.fight.abort();
+        }
+      } finally { tvState.input = was; }
+      expect([...seen].sort()).toEqual(['charge', 'pounce', 'swipe']);
+    });
+  }
+
+  test('the strip carries no dense tip lines', () => {
+    const html = renderFlowHtml({ phase: 'clue', round: 1, wins: 0, losses: 0, specials: [{ id: 'pin', name: 'Pin' }] });
+    expect(html).not.toContain(FIGHT_TEACH);
+    expect(html).not.toContain('→');
+    expect(html).not.toContain('class="flow-hint"');
+  });
+
+  test('a special that answers this tell is marked', () => {
+    const model = { phase: 'clue', round: 1, wins: 0, losses: 0, clue: CLUES.pounce, specials: [{ id: 'pin', name: 'Pin' }, { id: 'leapScratch', name: 'Leap' }] };
+    const html = renderFlowHtml(model);
+    expect(html).toMatch(/class="flow-special fits" data-move="pin"/);
+    expect(html).toMatch(/class="flow-special" data-move="leapScratch"/);
+  });
+
+  test('the walking key bar, prompt and bubble are gone for the whole fight, strip or panel', () => {
+    const css = readSource('src/ui/flowfight.css').replace(/\/\*[\s\S]*?\*\//g, '');
+    const hidden = [...css.matchAll(/([^{}]+)\{[^{}]*visibility: hidden !important[^{}]*\}/g)].map((m) => m[1]).join(',');
+    for (const state of ['flow-fighting', 'fighting']) {
+      for (const el of ['.hud-controls', '#hud-prompt', '.hud-hint', '.hud-goals', '.hud-objective']) {
+        expect(hidden, `${state} ${el}`).toMatch(new RegExp(`#hud\\.${state} :is\\([^)]*${el.replace('.', '\\.')}[,)]`));
+      }
     }
   });
 });
