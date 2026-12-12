@@ -7,6 +7,7 @@ import { leadMover } from '../jobs/movers.js';
 import { RANK_SCALE } from '../clancast.js';
 import { campLayout } from '../world/camplayout.js';
 import { isWalkableAt } from '../player.js';
+import { stillMotion } from '../reducedmotion.js';
 import { castMember, pathEnd, homeSpot, mossSpot, hideSpots, storeSpots } from './anchors.js';
 import { moss, glint } from './meshes.js';
 
@@ -49,6 +50,7 @@ export function packDeed(host, place, tools, { slots, starts, legs, hide = false
     return { who, at, g, leg: 0, mv, s: mv.init(), found: !hide, done: false };
   });
   let clock = 0, over = 0;
+  const bob = stillMotion(host.reducedMotion) ? 0 : 0.06; // the "find me" sign's rise and fall
   return {
     update(dt, cat) {
       clock += dt;
@@ -56,7 +58,7 @@ export function packDeed(host, place, tools, { slots, starts, legs, hide = false
       for (const k of kits) {
         k.who.animate(dt);
         if (!k.found) {
-          if (k.g) { k.g.visible = dist(k.at, cat) < tools.reach(); k.g.position.y = host.ground.y(k.at.x, k.at.z) + 0.9 + Math.sin(clock * 3 + k.at.x) * 0.06; }
+          if (k.g) { k.g.visible = dist(k.at, cat) < tools.reach(); k.g.position.y = host.ground.y(k.at.x, k.at.z) + 0.9 + Math.sin(clock * 3 + k.at.x) * bob; }
           if (dist(k.at, cat) < FIND_R) { k.found = true; if (k.g) k.g.visible = false; k.who.rest('follow'); tools.chime(); tools.sparkle(k.at); }
           continue;
         }

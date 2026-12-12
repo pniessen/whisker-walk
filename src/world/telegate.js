@@ -27,7 +27,7 @@ import { FLAT_GROUND } from '../ground.js';
 
 export const LOOK_BUDGET = Object.freeze({ meshes: 6, triangles: 480, transparent: 1 });
 export const LOOK_NAMES = Object.freeze(['stonering', 'archway', 'hollow', 'cleft', 'grotto', 'hatch']);
-/** @typedef {{ id: string, look: string, suit?: string, faces: string, x: number, z: number }} End */
+/** @typedef {{ id: string, look: string, suit?: string | null, faces: string, x: number, z: number }} End */
 /** @typedef {{ lx: number, lz: number, r: number }} Solid */
 const OUT_YAW = /** @type {Record<string, number>} */ ({ north: 0, south: Math.PI, east: -Math.PI / 2, west: Math.PI / 2 });
 
