@@ -8,11 +8,35 @@ import { seriesAvailable, seriesMode, SERIES_ON } from '../wordset.js';
 import { note } from '../diagnostics.js';
 import { line as tutorialLine } from '../tutorialwords.js';
 import { tvState } from '../tvseam.js';
+import { readSplash, shownStyle } from '../splash/store.js';
+import { safeStorage } from '../safestorage.js';
+import { HOLIDAY_DECOR } from '../settings.js';
+import { clanPickerModel, clanLineHtml, woodsOpen } from './clanpicker.js';
 
 export function createHomeSettingsView(ctx) {
   const { P, H } = ctx;
   const S = /** @type {ReturnType<typeof import('./homebasestate.js').createHomeState>} */ (ctx.S);
   const { album, canBuzz, getIsTouch, players, progression, reducedNow, reload, rooms, settings, sync } = P;
+
+  // Day / Dusk, at the top of Settings: the one place it is chosen. Dusk needs
+  // the Glow Collar, so without it the choice shows greyed and says so (hidden,
+  // she could never find out dusk exists). id dusk-toggle is the real control
+  // Start reads when it is on screen.
+  /** @param {{ equipped: { collar?: string | null } }} s */
+  function duskChoiceHtml(s) {
+    const glow = s.equipped.collar === 'glow';
+    return `<div class="hb-dusk${glow ? '' : ' off'}">
+      <label class="hb-dusk-switch"><input type="checkbox" id="dusk-toggle" role="switch" aria-label="Explore at dusk"${glow ? '' : ' aria-describedby="dusk-why" disabled'} ${glow && S.duskWanted ? 'checked' : ''} /><span class="hb-dusk-day">☀️ Day</span><span class="hb-dusk-night">🌙 Dusk</span></label>
+      ${glow ? '' : '<small class="hb-dusk-why" id="dusk-why">wear the Glow Collar</small>'}
+    </div>`;
+  }
+
+  // Her clan in one line, the door to the clan cards (clanpicker.js).
+  /** @param {Parameters<typeof clanPickerModel>[0] & Parameters<typeof woodsOpen>[0] & { colony?: { partner?: { petName?: unknown } | null } | null }} s */
+  function clanRowHtml(s) {
+    const partner = s.colony?.partner?.petName;
+    return clanLineHtml(clanPickerModel(s), typeof partner === 'string' && partner ? partner : 'your partner', { canChoose: woodsOpen(s, CATALOG) });
+  }
 
   // Settings ⚙️ (Task 6), in two halves since the navigation review: Sound &
   // controls (the children's: volume, music, mute, the touch and look
@@ -33,8 +57,10 @@ export function createHomeSettingsView(ctx) {
     // The corner map's mode is kept on the save, not in settings, because
     // tapping the map during a walk flips the same value.
     const mapMode = progression.state.mapMode;
+    const splash = shownStyle(readSplash(safeStorage()));
     return `
       <section class="settings-section"><h2>Settings ⚙️</h2>
+        ${duskChoiceHtml(progression.state)}${clanRowHtml(progression.state)}
         <div class="settings-grid">
           ${settingsSwitchHtml('set-muted', !!s.muted, 'Mute all sound')}
           <label class="settings-row settings-volume">
@@ -65,7 +91,11 @@ export function createHomeSettingsView(ctx) {
           </label>
           <label class="settings-row settings-quality">
             <span class="settings-label">Holiday decorations</span>
-            <select id="set-holiday">${['auto', 'christmas', 'hanukkah', 'off'].map((v) => `<option value="${v}"${s.holidayDecor === v ? ' selected' : ''}>${v === 'auto' ? 'Automatic' : v[0].toUpperCase() + v.slice(1)}</option>`).join('')}</select>
+            <select id="set-holiday">${HOLIDAY_DECOR.map((v) => `<option value="${v}"${s.holidayDecor === v ? ' selected' : ''}>${v === 'auto' ? 'Automatic' : v[0].toUpperCase() + v.slice(1)}</option>`).join('')}</select>
+          </label>
+          <label class="settings-row settings-quality">
+            <span class="settings-label">Loading screen</span>
+            <select id="set-splash">${splash ? '' : '<option value="" disabled selected>Choose…</option>'}<option value="flat"${splash === 'flat' ? ' selected' : ''}>Drawn</option><option value="3d"${splash === '3d' ? ' selected' : ''}>3D</option></select>
           </label>
           ${settingsSwitchHtml('set-left-handed', !!s.leftHanded, 'Left-handed touch controls')}
           ${settingsSwitchHtml('set-reduced-motion', !!s.reducedMotion, 'Reduced motion')}

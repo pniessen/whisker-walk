@@ -49,37 +49,45 @@ export const STEP_LIMIT = 20; // s: a step that takes longer fails the tour
 export const STUCK_S = 1.5; // s: a walk that has not got 5 cm nearer in this long is stuck
 const EPS = 1e-9;
 
+/** @typedef {{ stall: string, phase?: string, bubble?: boolean, watching?: boolean, cooing?: string }} UntilWant what a stall must show */
+/** @typedef {{ say?: string, tally?: boolean, view?: unknown, walk?: readonly number[], pace?: keyof typeof PACE, stopOn?: string, until?: UntilWant, wait?: number, grab?: string }} TourStep one step of a tour */
+/** @typedef {{ steps: readonly TourStep[], who: string, index: number, time: number, best: number, bestT: number, shoos: number, done: boolean, failed: null, stuck?: boolean }} Lane one cat's place in its script */
+/** @typedef {{ phase?: string, bubble?: boolean, watching?: boolean, cooing?: { who?: string } | null }} StallShown what the pilot reads of a stall */
+/** @typedef {{ pos: (who: string) => { x: number, z: number }, move: (who: string, dx: number, dz: number, speed: number, crouch: boolean) => void, stall: (id: string) => StallShown | null | undefined, reach: () => string | null, press: () => unknown, events: readonly { type: string, who?: string }[] }} PilotDriver what the pilot pushes and reads */
+/** @typedef {{ steps: readonly TourStep[], partner?: { id: string, steps: readonly TourStep[] } }} PilotTour the part of a tour the pilot reads */
+/** @param {readonly TourStep[]} steps @param {string} who @returns {Lane} */
 function lane(steps, who) {
   return { steps, who, index: 0, time: 0, best: Infinity, bestT: 0, shoos: -1, done: false, failed: null };
 }
 
-const matches = (st, want) => !!st
+const matches = (/** @type {StallShown | null | undefined} */ st, /** @type {UntilWant} */ want) => !!st
   && (want.phase === undefined || st.phase === want.phase)
   && (want.bubble === undefined || st.bubble === want.bubble)
   && (want.watching === undefined || st.watching === want.watching)
   && (want.cooing === undefined || (st.cooing?.who ?? null) === want.cooing);
 
-const shoosOf = (events) => {
+const shoosOf = (/** @type {PilotDriver['events']} */ events) => {
   let n = 0;
   for (const e of events) if (e.type === 'shoo' && e.who === 'me') n++;
   return n;
 };
 
+/** @param {PilotTour} tour */
 export function createMarketPilot(tour) {
-  const result = { done: false, failed: null, caption: null, tally: false, view: null };
+  const result = /** @type {{ done: boolean, failed: number | string | null, caption: string | null, tally: boolean, view: unknown }} */ ({ done: false, failed: null, caption: null, tally: false, view: null });
   const lanes = [lane(tour.steps, 'me')];
   if (tour.partner) lanes.push(lane(tour.partner.steps, tour.partner.id));
 
-  const stand = (L, driver) => driver.move(L.who, 0, 0, 0, false);
-  function next(L) {
+  const stand = (/** @type {Lane} */ L, /** @type {PilotDriver} */ driver) => driver.move(L.who, 0, 0, 0, false);
+  function next(/** @type {Lane} */ L) {
     L.index++;
     L.time = 0;
     L.best = Infinity;
     L.bestT = 0;
     L.shoos = -1;
   }
-  const failName = (L) => (L.who === 'me' ? L.index : `partner:${L.index}`);
-  function fail(L, driver) {
+  const failName = (/** @type {Lane} */ L) => (L.who === 'me' ? L.index : `partner:${L.index}`);
+  function fail(/** @type {Lane} */ L, /** @type {PilotDriver} */ driver) {
     result.failed = failName(L);
     result.done = true;
     for (const l of lanes) stand(l, driver);
@@ -87,6 +95,7 @@ export function createMarketPilot(tour) {
 
   // Push toward (tx, tz) at `speed`, never past it. True once there. A walk
   // that has stopped getting nearer for STUCK_S fails the tour.
+  /** @param {Lane} L @param {number} tx @param {number} tz @param {number} speed @param {boolean} crouch @param {number} dt @param {PilotDriver} driver @param {number} [reach] */
   function walkTo(L, tx, tz, speed, crouch, dt, driver, reach = ARRIVE_R) {
     const p = driver.pos(L.who);
     const dx = tx - p.x, dz = tz - p.z;
@@ -101,6 +110,7 @@ export function createMarketPilot(tour) {
     return false;
   }
 
+  /** @param {Lane} L @param {number} dt @param {PilotDriver} driver */
   function stepLane(L, dt, driver) {
     if (L.done) return;
     // the instant steps: a caption, a camera hint
@@ -153,6 +163,7 @@ export function createMarketPilot(tour) {
   }
 
   return {
+    /** @param {number} dt @param {PilotDriver} driver */
     step(dt, driver) {
       if (result.done) return result;
       for (const L of lanes) {
@@ -177,16 +188,16 @@ export function createMarketPilot(tour) {
 // The step kinds are the pilot's (above); `view` is the page's camera ('follow',
 // behind her; { stall }, her and that stallholder in one frame; { stall, wide },
 // a still camera out in front of that stall, the hide's side).
-const at = (id, lx, lz) => {
+const at = (/** @type {string} */ id, /** @type {number} */ lx, /** @type {number} */ lz) => {
   const p = fromStall(stallById(id), lx, lz);
   return freeze([+p.x.toFixed(3), +p.z.toFixed(3)]);
 };
 // a stall's hide, and the creep in from it: out past the corner post, then at the treat
-const hideOf = (id) => freeze([/** @type {any} */ (stallById(id)).hide.x, /** @type {any} */ (stallById(id)).hide.z]);
-const creepIn = (id) => { const s = /** @type {NonNullable<ReturnType<typeof stallById>>} */ (stallById(id)); return at(id, s.w / 2 + 0.5, s.d / 2 + 0.6); };
+const hideOf = (/** @type {string} */ id) => freeze([/** @type {any} */ (stallById(id)).hide.x, /** @type {any} */ (stallById(id)).hide.z]);
+const creepIn = (/** @type {string} */ id) => { const s = /** @type {NonNullable<ReturnType<typeof stallById>>} */ (stallById(id)); return at(id, s.w / 2 + 0.5, s.d / 2 + 0.6); };
 // where she takes a treat to munch it: out past the hide's side of the zone, toward the camera
-const munchSpot = (id) => { const s = /** @type {NonNullable<ReturnType<typeof stallById>>} */ (stallById(id)); return at(id, s.w / 2 + 1.3, s.d / 2 + 1.8); };
-const steps = (list) => freeze(list.map(freeze));
+const munchSpot = (/** @type {string} */ id) => { const s = /** @type {NonNullable<ReturnType<typeof stallById>>} */ (stallById(id)); return at(id, s.w / 2 + 1.3, s.d / 2 + 1.8); };
+const steps = (/** @type {TourStep[]} */ list) => freeze(list.map(freeze));
 const BAKER = /** @type {NonNullable<ReturnType<typeof stallById>>} */ (stallById('baker'));
 // the baker's view: from out in front, a little off the middle on the side
 // she walks in from, her walk in, the counter and her dash to the hide in one

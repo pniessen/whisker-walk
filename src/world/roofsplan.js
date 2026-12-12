@@ -530,10 +530,7 @@ export const ROOFS_DISCOVERIES = Object.freeze({
 // The wind tonight (Rooftops step 3): `from` is the heading it blows from
 // (radians, x = cos, z = sin), the one the weathervane's arrow points along.
 // The washing leans and the smoke drifts the other way (downwind).
-export const ROOFS_WIND = Object.freeze({ from: 0.6 });
-export function downwind() {
-  return [-Math.cos(ROOFS_WIND.from), -Math.sin(ROOFS_WIND.from)];
-}
+export { ROOFS_WIND, downwind } from './roofswind.js';
 // The three pots that smoke (roofs.js's drawn ids, roofsflock.js DRAWN_ID.pot):
 // the warm chimney's cowled pot (discovery F), and one on each of two other
 // stacks, on the yards' side (the alley sees them). No bird perches on them.
@@ -792,7 +789,7 @@ export const ROOFS_REGISTRATION = Object.freeze({
   pawprints: Object.freeze({ ground: null, path: 'gravel', strip: null }),
   // The measured counts test/budget.test.js and test/roofs.test.js pin:
   // [meshes, casters, triangles] built, [meshes, casters] merged
-  budget: Object.freeze({ built: Object.freeze([123, 70, 41089]), merged: Object.freeze([63, 31]) }),
+  budget: Object.freeze({ built: Object.freeze([123, 70, 41185]), merged: Object.freeze([63, 31]) }),
   // verify-places.html VIEWS.roofs and the card picture (public/places/roofs.jpg)
   view: ROOFS_SHOTS.card,
   // src/marks.js MARK_AREAS and emptyMarks(): add 'roofs'

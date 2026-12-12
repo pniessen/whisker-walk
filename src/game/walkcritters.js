@@ -2,6 +2,7 @@
 
 import { createSecrets, rollSecrets } from '../secrets.js';
 import { createCritters, questMarkerY } from '../critters.js';
+import '../crittermodels.js'; // (the rounded animals: lazy, with this chunk)
 import { ownStream, CRITTER_MOTION_SALT } from './walkconsts.js';
 import { propsFor } from '../propsets.js';
 import { hideToastFor } from './labels.js';

@@ -5,10 +5,10 @@
 //   stance   all four paws on the deck, front pair a little forward, back low, tail out behind, head up; ears slightly back at speed
 //   lean     the same, in a carve
 //   push     at low speed, now and then the back left paw reaches down and pushes off the ground
-//   crouch, pop, tuck, land   the ollie's four shapes, by the trick clock (board.trick, board.trickT; the tricks themselves are a later build)
+//   crouch, pop, tuck, land   the ollie's four shapes (the kickflip's and the spin's too), by the trick clock (board.trick, board.trickT, boardsim.js). A tail stop is a crouch.
 //   wobble   a quick side-to-side balance before the soft step-off
 //
-// Reduced motion: the stance only (no push, no tuck, no lean, no wobble). Cats with folds only: Hagrid stands on the board in his plain pose.
+// Reduced motion: the stance only (no push, no tuck, no lean, no wobble, a still tail); during a trick (`hold`) one held crouch. Cats with folds only: Hagrid stands on the board in his plain pose.
 // Lengths are in the cat's own frame, whose y = 0 is the deck top (the group is scaled by the breed's size). No clock, no random number; one record-free pass a frame.
 import * as THREE from 'three';
 import { applyStride } from '../cat/stride.js';
@@ -37,8 +37,8 @@ const SHAPES = Object.freeze({
 const CLOCK = Object.freeze(/** @type {[number, keyof typeof SHAPES | null][]} */ ([[0, null], [0.12, 'crouch'], [0.28, 'pop'], [0.5, 'tuck'], [0.74, 'tuck'], [0.88, 'land'], [1, null]]));
 const AIR_TRICKS = new Set(['ollie', 'kickflip', 'spin']);
 
-/** @typedef {import('./boardsim.js').BoardState & { trick?: string | null, trickT?: number }} Board */
-/** @typedef {{ reducedMotion?: boolean, pushing?: boolean }} PoseOpts `pushing`: her stick is held forward (so a coast never pushes) */
+/** @typedef {import('./boardsim.js').BoardState} Board */
+/** @typedef {{ reducedMotion?: boolean, pushing?: boolean, hold?: boolean }} PoseOpts `pushing`: her stick is held forward (so a coast never pushes); `hold`: reduced motion's held trick */
 /** @typedef {{ drop: number, pitch: number, front: number, hind: number, bend: number, head: number }} Shape */
 
 const clamp01 = (/** @type {number} */ v) => (v > 0 ? Math.min(1, v) : 0);
@@ -167,7 +167,7 @@ export function applyBoardPose(cat, board, t, opts = {}) {
   const reduced = !!opts.reducedMotion;
   const phase = ridePhase(board, t, opts);
   const speed = clamp01(board.v / (board.run * 1.6));
-  const shape = shapeOf(board, phase, speed);
+  const shape = reduced && opts.hold ? SHAPES.crouch : shapeOf(board, phase, speed);
   const push = phase === 'push' ? pushAt(board, t, opts.pushing ?? true) : null;
   const drop = shape.drop + (push ? RIDE_POSE.push.drop * push.w : 0);
   const lean = reduced ? 0 : board.lean;
@@ -175,5 +175,5 @@ export function applyBoardPose(cat, board, t, opts = {}) {
   // everything but the legs comes down with the back (every one is written afresh next frame: animator.js fitLongLegs)
   if (cat.userData.base?.legLift) for (const child of cat.children) if (!parts.legs.includes(child) && child.userData.liftY !== undefined) child.position.y -= drop;
   ridingLegs(cat, shape, push, drop);
-  upperParts(cat, shape, lean, speed, t, wobble);
+  upperParts(cat, shape, lean, speed, reduced ? 0 : t, wobble); // t drives only the tail's wave: held still with Reduced motion
 }

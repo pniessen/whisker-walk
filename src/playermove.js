@@ -8,6 +8,7 @@ import { waterClearance, nearestDry, shallowExcess, nearestShallow } from './wor
 // state it works on; nothing here holds state of its own except the bump scratch below.
 
 export const CAT_RADIUS = 0.35;
+export const SOLIDS = new WeakMap(); // a place's colliders -> keeps the whole cat out of its drawn walls (world/solidwalls.js)
 
 // ---- her points for the soft bumps (rulings R28-R30) --------------------------
 // The bumps keep four points of her out of each circle, each pushed as a
@@ -265,6 +266,7 @@ export function collidePass(avatar, velocity, perchY, colliders, bounds, waters,
       // bump moved her is as it was.)
       if (avatar.position.x !== bx0 || avatar.position.z !== bz0) pushOutOfColliders(avatar.position, colliders);
     }
+    SOLIDS.get(colliders)?.(avatar, velocity); // walls: her nose and tail too
   }
   // The water pass. AFTER the collider push, so a cat shoved off a crate
   // into the pond by a collider is pulled straight back out on the same

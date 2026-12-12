@@ -245,3 +245,88 @@ describe('the switch', () => {
     setSkate(null);
   });
 });
+
+describe('the tricks on a walk', () => {
+  const rolling = (r) => { r.hopOn(); r.push(0, 1); for (let i = 0; i < 20; i++) r.tick(); };
+  const deck = () => scene.children.at(-2);
+  /** Press, then ride until she is down again; the highest she went, the board's turn and her heading on the way. */
+  function air(r, press) {
+    press();
+    const seen = { high: 0, roll: 0, headings: [] };
+    for (let i = 0; i < 40; i++) {
+      r.tick();
+      if (live.state?.mode !== 'air') break;
+      seen.high = Math.max(seen.high, r.cat.position.y);
+      seen.roll = Math.max(seen.roll, Math.abs(deck().children[0].rotation.z));
+      seen.headings.push(r.cat.rotation.y);
+      expect(r.player.perchY).toBeCloseTo(r.cat.position.y, 5); // what the walk draws her at (game/avatar.js)
+    }
+    return seen;
+  }
+  it('the jump, meow and camera buttons are the ollie, the kickflip and the spin; she lands riding', () => {
+    const lines = [];
+    const off = bus.on('discovery', (e) => { if (e.key === 'skate-tricks') lines.push(e.label); });
+    let landed = 0;
+    const offLand = bus.on('pounce:land', () => { landed++; });
+    const r = rig();
+    rolling(r);
+    expect(lines).toEqual([SKATE_LINES['skate.tricks']]);
+    for (const [press, trick] of [[() => r.session.fair.jump(), 'ollie'], [() => r.session.fair.trick('flip'), 'kickflip'], [() => r.session.fair.trick('spin'), 'spin']]) {
+      let name = null;
+      const seen = air(r, () => { expect(press()).toBe(true); r.tick(); name = live.state.trick; });
+      expect(name).toBe(trick);
+      expect(seen.high).toBeGreaterThan(DECK_TOP + 0.3);
+      expect(live.riding, trick).toBe(true);
+      expect(live.state.mode).toBe('ride');
+      expect(r.cat.position.y).toBeCloseTo(DECK_TOP, 5);
+      expect(deck().children[0].rotation.z).toBeCloseTo(-r.session.rideTilt.roll, 6);
+      if (trick === 'kickflip') expect(seen.roll).toBeGreaterThan(5); // nearly the whole turn
+    }
+    expect(landed).toBe(3);
+    off?.(); offLand?.();
+  });
+  it('pulling back is a tail stop: the nose lifts, she stays on', () => {
+    const r = rig();
+    rolling(r);
+    r.push(0, -1);
+    let pitch = 0;
+    for (let i = 0; i < 40; i++) { r.tick(); pitch = Math.max(pitch, r.session.rideTilt.pitch); }
+    expect(pitch).toBeGreaterThan(0.1);
+    expect(r.session.rideTilt.pitch).toBeCloseTo(0, 5);
+    expect(live.riding).toBe(true);
+    expect(live.state.v).toBe(0);
+  });
+  it('off the board the buttons are the walk\'s own again', () => {
+    const r = rig();
+    expect(r.session.fair.trick('flip')).toBe(false);
+    expect(r.session.fair.jump()).toBe('origjump');
+  });
+  it('set down in the middle of a trick: on a free spot, and the board on hard ground', () => {
+    const r = rig();
+    rolling(r);
+    r.session.fair.trick('spin');
+    r.tick();
+    r.tick();
+    r.session.fight = {};
+    r.tick();
+    offAndFree(r);
+    const b = live.boards[0];
+    expect(live.world.rideable(b.x, b.z)).toBe(true);
+    expect(deck().position.y).toBeCloseTo(0, 5);
+  });
+  it('reduced motion: no height, no spinning board, she faces the new way on landing', () => {
+    const r = rig();
+    live.dispose();
+    r.session.fair = r.orig;
+    live = createBoardLive(r.session, { scene, areaData: area, areaId: 'neighborhood', player: r.player, reducedMotion: true });
+    live.install();
+    live.setCamera(r.camera);
+    rolling(r);
+    const yaw = r.cat.rotation.y;
+    const seen = air(r, () => r.session.fair.trick('spin'));
+    expect(seen.high).toBeCloseTo(DECK_TOP, 5);
+    expect(seen.headings.every((h) => Math.abs(h - yaw) < 1e-9)).toBe(true);
+    expect(Math.abs(r.cat.rotation.y - yaw)).toBeCloseTo(Math.PI, 5);
+    expect(air(r, () => r.session.fair.trick('flip')).roll).toBe(0);
+  });
+});

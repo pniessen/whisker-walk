@@ -414,8 +414,9 @@ describe('the Rooftops job: what is on screen at once (budgets), and the finish'
     expect(d2(chick.position, D.GUIDE_LOFT)).toBeLessThan(2.5); // beside it
     expect(chick.position.y).toBeCloseTo(D.LOFT_Y, 2);
     r.frames(40);
-    expect(flags.guideAway).toBe(false); // the scene is over
+    expect(flags.guideAway).toBe(true); // the guide and the chick stay on the loft
     r.job.dispose();
+    expect(flags.guideAway).toBe(false); // the walk is over
     expect(scene.children.length).toBe(0);
   });
 });

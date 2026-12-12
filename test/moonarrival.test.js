@@ -164,8 +164,9 @@ describe('arriving through the gate with the story already begun', () => {
 // The owner, on the iPad: after "The base has power!" the board said "climb Star Hill"; asked for the next step to show without opening it. The line is said once
 // the wake-up has played; the goal line (always on) moves to the same goal on its own.
 describe('the base wakes: the next step in words', () => {
-  beforeEach(() => { globalThis.document = pageDoc().doc; });
-  afterEach(() => { delete globalThis.document; });
+  // The HUDs made by the walks above still hear the bus and toast what is said here: fake timers, run while there is a page.
+  beforeEach(() => { vi.useFakeTimers({ toFake: ['setTimeout', 'clearTimeout'] }); globalThis.document = pageDoc().doc; });
+  afterEach(() => { vi.runAllTimers(); vi.useRealTimers(); delete globalThis.document; });
   const wake = () => {
     const progression = createProgression(mem());
     progression.state.moon = { ...progression.state.moon, step: 2, cells: 1 };

@@ -125,7 +125,7 @@ describe('the kick-push', () => {
   });
 });
 
-describe('the trick clock (the tricks themselves are Task 3)', () => {
+describe('the trick clock', () => {
   const trick = (trickT, name = 'ollie') => board({ mode: 'air', trick: name, trickT });
   it('crouch, pop, tuck, land', () => {
     expect([0.1, 0.3, 0.6, 0.9].map((k) => ridePhase(trick(k), 0))).toEqual(['crouch', 'pop', 'tuck', 'land']);
@@ -165,6 +165,30 @@ describe('reduced motion', () => {
       for (const p of paws(cat)) expect(Math.abs(p.low - DECK_TOP)).toBeLessThanOrEqual(0.02);
       expect(cat.userData.parts.body.rotation.z).toBe(0);
     }
+  });
+});
+
+describe('reduced motion and the tail', () => {
+  it('holds still as she rides; without it, it waves by the clock', () => {
+    const tail = (b, t, o) => ride(buildCat('tabby'), b, t, o).userData.parts.tailPivots.map((p) => [...p.rotation.toArray().slice(0, 3), ...p.position.toArray()]);
+    for (const b of [board(), board({ v: 4, lean: 0.8 }), board({ mode: 'wobble', t: 0.05 })]) {
+      expect(tail(b, 6.3, { reducedMotion: true })).toEqual(tail(b, 5, { reducedMotion: true }));
+    }
+    for (const t of [5, 6.3]) {
+      tail(board(), t, { pushing: false }).forEach((p, i) => expect(p[1]).toBeCloseTo(RIDE_POSE.tailWave * Math.sin(t * 2.2 - i * 0.7), 9));
+    }
+  });
+});
+
+describe('reduced motion in a trick', () => {
+  it('one held crouch: lower than the stance, the same all through, paws on the deck', () => {
+    const o = { reducedMotion: true, hold: true };
+    const at = (k) => ride(buildCat('tabby'), board({ mode: 'air', trick: 'spin', trickT: k }), 5, o);
+    const stance = ride(buildCat('tabby'), board(), 5, { reducedMotion: true }).userData.parts.body.position.y;
+    const [a, b] = [at(0.2), at(0.8)];
+    expect(a.userData.parts.body.position.y).toBeLessThan(stance - 0.04);
+    expect(b.userData.parts.body.position.y).toBeCloseTo(a.userData.parts.body.position.y, 6);
+    for (const p of paws(b)) expect(Math.abs(p.low - DECK_TOP)).toBeLessThanOrEqual(0.02);
   });
 });
 

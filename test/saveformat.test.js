@@ -2,7 +2,8 @@
 // and the time of the last choice change (changedAt) that "the side saved later wins" compares.
 import { describe, it, expect, vi } from 'vitest';
 import { readFileSync } from 'node:fs';
-import { createCloudSync } from '../src/game/cloudsync.js';
+import { readSource } from './helpers/readsrc.js';
+import { createCloudSync }from '../src/game/cloudsync.js';
 import { mergeSaves, useSaveTools } from '../src/catmerge.js';
 import { SAVE_FORMAT, SAVE_VERSION_LIMIT, saveIsNewer, cleanChangedAt, carryUnknown, createChangeStamp, CARRY_KEYS_MAX, CARRY_VALUE_MAX, CARRY_TOTAL_MAX, CHANGED_AT_MIN } from '../src/saveformat.js';
 import { createProgression, sanitizeSave, freshStateKeys, SAVE_VERSION, CATALOG, SAVE_KEY } from '../src/progression.js';
@@ -41,6 +42,24 @@ describe('the format number', () => {
     expect(added, `new save key(s) ${added}: raise SAVE_FORMAT in src/saveformat.js and add the next entry to test/fixtures/save-keys.json`).toEqual([]);
     expect(gone, `save key(s) ${gone} are gone from a fresh save: older builds still write them, so keep them or record why`).toEqual([]);
   });
+  // docs/save-format.md "Log of bumps": one "- N (date): ..." or "- N: ..." line per format after 1.
+  const logSection = readSource('docs/save-format.md').split(/^## Log of bumps$/m)[1]?.split(/^## /m)[0] ?? '';
+  const log = [...logSection.matchAll(/^- (\d+)(?: \([^)]*\))?: (.*)$/gm)].map((m) => ({ format: Number(m[1]), text: m[2] }));
+  it('the doc\'s log ends at SAVE_FORMAT and names only recorded formats', () => {
+    expect(log.at(-1)?.format, 'the last log entry in docs/save-format.md must be SAVE_FORMAT').toBe(SAVE_FORMAT);
+    for (const { format } of log) expect(formats, `log entry ${format} has no list in test/fixtures/save-keys.json`).toContain(format);
+  });
+  it('a format adds only the keys its log line names (in backticks), and none if the line says "no new key"', () => {
+    for (let i = 1; i < formats.length; i++) {
+      const format = formats[i];
+      const lines = log.filter((e) => e.format === format);
+      expect(lines.length, `docs/save-format.md needs one log line for format ${format}`).toBe(1);
+      const { text } = lines[0];
+      const added = fixture.formats[format].filter((k) => !fixture.formats[formats[i - 1]].includes(k));
+      expect(added.filter((k) => !text.includes(`\`${k}\``)), `format ${format} adds key(s) its log line does not name`).toEqual([]);
+      if (/\bno new (top-level )?key\b/i.test(text)) expect(added, `format ${format}'s log line says "no new key"`).toEqual([]);
+    }
+  });
   it('a save carries it, and an older save is lifted to this build\'s', () => {
     expect(sanitizeSave({ version: 4 }).format).toBe(SAVE_FORMAT);
     expect(sanitizeSave({ version: 4, format: 0 }).format).toBe(SAVE_FORMAT);
@@ -55,6 +74,25 @@ describe('the format number', () => {
     expect(saveIsNewer({ version: 5 })).toBe(true);
     expect(saveIsNewer(null)).toBe(false);
     expect(saveIsNewer('x')).toBe(false);
+  });
+});
+
+describe('reserved place ids (format 13, src/reservedplaces.js)', () => {
+  const mine = { version: 4, walks: { hollow: 3, bonebrook: 1 }, unlocked: { areas: ['hollow', 'lakefen', 'nowhere'] }, area: 'lakefen', placeStories: { bonebrook: { step: 2 } }, jobs: { last: { hollow: 'hollow-apple' } } };
+  it('a load keeps their walk counts, stories, unlocks and jobs "last"; today\'s place still has to be in the catalog', () => {
+    const s = sanitizeSave(mine);
+    expect(s.walks).toMatchObject({ hollow: 3, bonebrook: 1, lakefen: 0 });
+    expect(s.unlocked.areas).toEqual(['hollow', 'lakefen', 'neighborhood']);
+    expect(s.area).toBe('neighborhood');
+    expect(s.placeStories.bonebrook.step).toBe(2);
+    expect(s.jobs.last.hollow).toBe('hollow-apple');
+  });
+  it('a merge keeps them from either side', () => {
+    const m = mergeSaves({ local: sanitizeSave({ version: 4 }), cloud: sanitizeSave(mine) }).save;
+    expect(m.walks.hollow).toBe(3);
+    expect(m.unlocked.areas).toEqual(expect.arrayContaining(['hollow', 'lakefen']));
+    expect(m.placeStories.bonebrook.step).toBe(2);
+    expect(m.jobs.last.hollow).toBe('hollow-apple');
   });
 });
 
@@ -132,6 +170,13 @@ describe('the merge', () => {
     expect(old.equipped.cat).toBe('tabby'); // this device is "now"
     const later = mergeSaves({ local: area('tabby', NOW - 1), cloud: area('siamese', 0), base, now: NOW, localAt: 10, cloudAt: 20 }).save;
     expect(later.equipped.cat).toBe('siamese');
+  });
+  it('with no base, a save that never recorded a choice does not beat one that did', () => {
+    const merge = (l, c) => mergeSaves({ local: area('tabby', l), cloud: area('siamese', c), now: NOW, localAt: NOW, cloudAt: NOW - 5 }).save.equipped.cat;
+    expect(merge(0, NOW - 9000)).toBe('siamese');
+    expect(merge(NOW - 1000, NOW - 9000)).toBe('tabby'); // a choice made on this device since: the later change
+    expect(merge(0, 0)).toBe('tabby'); // neither recorded one: today's rule
+    expect(merge(NOW - 1000, 0)).toBe('tabby');
   });
 });
 

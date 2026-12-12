@@ -9,7 +9,6 @@
 // A half-done stage starts again on the next walk. The story says nothing in toasts.
 import * as P from './props.js';
 import { createGlimpseLive } from '../../jobs/glimpselive.js';
-import { cuesOn } from '../../cues.js';
 import { RAFT, DIGS, PLANKS, SLOTS, SANDBAR, R, GLIMPSE } from './layout.js';
 
 /** @typedef {import('../../types/placestory.js').StoryHost} StoryHost */
@@ -61,7 +60,7 @@ export function start(host) {
     if (mark.visible) mark.position.x = SLOTS[laid].x;
     // a sparkle over what there is to do: the heaps, then the planks still lying about
     sparks.forEach((s, i) => {
-      s.visible = !cuesOn() && (!free ? !dug[i] : host.step() === 1 && !gone[i] && holding !== ids[i]); // (?cues=1: the Twinkle marks them)
+      s.visible = !host.marks && (!free ? !dug[i] : host.step() === 1 && !gone[i] && holding !== ids[i]); // (the cue Twinkle marks them, when it is here)
       const at = free ? PLANKS[i] : DIGS[i];
       s.position.set(at.x, gy(at.x, at.z) + (free ? 0.55 : 0.7) + (host.reducedMotion ? 0 : Math.sin(t * 3 + i) * 0.07), at.z);
     });

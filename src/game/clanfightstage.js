@@ -315,7 +315,7 @@ export function createStager(/** @type {import('../types/gamefights.js').StagerC
  * @param {{ actions: boolean, runSpeed: number, ground: (x: number, z: number) => boolean,
  *   canStep: (ax: number, az: number, bx: number, bz: number) => boolean, terrain: unknown,
  *   fightReach: typeof import('./clanfight.js').fightReach, reachYFor: typeof import('./clanfight.js').reachYFor,
- *   beginRounds: (s: WalkCat) => void, foeAt: XZ, dims: { me: object, it: object } }} c
+ *   beginRounds: (s: WalkCat) => void, foeAt: XZ, dims: { me: import('./clanfight.js').FightDims, it: import('./clanfight.js').FightDims } }} c
  */
 export function createWalkOver(c) {
   const { actions, runSpeed, ground, canStep, terrain, fightReach, reachYFor, beginRounds } = c;

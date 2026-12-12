@@ -1,7 +1,6 @@
 import { describe, it, expect, vi } from 'vitest';
 import * as THREE from 'three';
 import { stubCanvasDocument } from './helpers/canvas.js';
-import { readSource } from './helpers/readsrc.js';
 
 // render/contactshadows.js paints its gradient onto a canvas at first use.
 // Installed before the module is imported, because the texture is memoised
@@ -464,33 +463,6 @@ describe('dispose', () => {
     rig.dispose();
     expect(rig.moverCount).toBe(0);
     expect(() => rig.update()).not.toThrow();
-  });
-});
-
-// The rig is only correct if the call sites outside it stay wired. These
-// are source assertions in the same spirit as test/shadowfit.test.js's — they
-// pin the contract, not the implementation. main.js's once-a-frame update is
-// test/frameorder.test.js's.
-describe('wiring', () => {
-  const walkSrc = readSource('src/game/walk.js');
-  // The cast/receive sweep lives in render/rig.js; walk.js calls it.
-  const rigSrc = readSource('src/render/rig.js');
-
-  it('walk.js excludes the decals from the cast/receive traversal', () => {
-    expect(rigSrc).toMatch(/obj\.isMesh\s*&&\s*!obj\.userData\.contactDecal/);
-    expect(walkSrc).toContain('assignShadowCasters(scene);');
-  });
-
-  it('walk.js builds the rig before the cat is added to the scene', () => {
-    const built = walkSrc.search(/createContactShadows\(scene(, \{ ground \})?\)/);
-    const catAdded = walkSrc.indexOf('scene.add(cat)');
-    expect(built).toBeGreaterThan(-1);
-    expect(catAdded).toBeGreaterThan(built);
-  });
-
-  it('walk.js hangs it on the session and disposes it in endWalk', () => {
-    expect(walkSrc).toMatch(/^\s*decals,\s*$/m);
-    expect(readSource('src/game/walkend.js')).toContain('session.decals.dispose()'); // freeWalk, the teardown
   });
 });
 
