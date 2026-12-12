@@ -7,15 +7,18 @@ import * as THREE from 'three';
 import { litMaterial } from '../render/materials.js';
 import { BED_COUNT, GROW_DAYS, stageOf, isThirsty, nextSeed, SEED_KINDS } from '../gardenseeds.js';
 
+/** @param {number} color @param {object} [extra] */
 const mat = (color, extra) => litMaterial(color, extra);
 const REACH = 1.7; // how near a bed she must be for its prompt
-const hash = (s) => [...s].reduce((h, ch) => (Math.imul(h, 31) + ch.charCodeAt(0)) >>> 0, 17);
+const hash = (/** @type {string} */ s) => [...s].reduce((h, ch) => (Math.imul(h, 31) + ch.charCodeAt(0)) >>> 0, 17);
 
+/** @param {number} r @param {number} color @param {object | undefined} extra @param {number} [seg] */
 function ball(r, color, extra, seg = 6) {
   const m = new THREE.Mesh(new THREE.SphereGeometry(r, seg, 5), mat(color, extra));
   if (r <= 0.12) m.userData.noCast = true;
   return m;
 }
+/** @param {number} h */
 function stem(h, r = 0.025) {
   const m = new THREE.Mesh(new THREE.CylinderGeometry(r * 0.7, r, h, 5), mat(0x4f8a3a));
   m.position.y = h / 2;
@@ -24,6 +27,7 @@ function stem(h, r = 0.025) {
 }
 
 /** What grows in a bed at a stage (1 sprout, 2 bud, 3 bloom). The moonbloom's bloom glows a little at dusk. */
+/** @param {string} kind @param {number} stage @param {boolean} dusk */
 export function plantMesh(kind, stage, dusk) {
   const g = new THREE.Group();
   const s = stage / 3;
@@ -64,6 +68,7 @@ function rabbitMesh() {
   return g;
 }
 
+/** @param {number} r @param {number} color @param {object} [extra] */
 const dot = (r, color, extra) => { const m = ball(r, color, extra, 4); m.userData.noCast = true; return m; };
 
 /** @param {{ scene: THREE.Scene, progression: { state: { garden: import('../gardenseeds.js').Garden }, gardenAct: (act: 'plant' | 'water' | 'gather', i: number, today: string) => string | boolean | null }, beds: readonly { x: number, z: number }[], bowl: { x: number, y: number, z: number }, dusk?: boolean, reducedMotion?: boolean, today?: () => string }} o */
@@ -78,7 +83,7 @@ export function createGrowLife(o) {
   const garden = () => progression.state.garden;
 
   // the plants, rebuilt when a bed's kind, stage or thirst changes
-  const freeGroup = (g) => g.traverse((m) => { if (m.isMesh) { m.geometry.dispose(); m.material.dispose?.(); } });
+  const freeGroup = (/** @type {THREE.Object3D} */ g) => g.traverse((o) => { const m = /** @type {THREE.Mesh} */ (o); if (m.isMesh) { m.geometry.dispose(); /** @type {{ dispose?: () => void }} */ (m.material).dispose?.(); } });
   function refresh() {
     const day = today();
     slots.forEach((s, i) => {
@@ -107,14 +112,14 @@ export function createGrowLife(o) {
   };
 
   // visitors, as more blooms open
-  const flyers = [];
+  const flyers = /** @type {{ m: THREE.Mesh, kind: string, i: number }[]} */ ([]);
   const bird = dot(0.1, 0x6a8ab8); bird.scale.set(1, 0.8, 1.5); bird.visible = false; root.add(bird);
   for (let i = 0; i < 4; i++) { const w = dot(0.07, i % 2 ? 0xf08a4a : 0xf4d04a); w.scale.set(2, 0.2, 1); w.visible = false; root.add(w); flyers.push({ m: w, kind: 'butterfly', i }); }
   for (let i = 0; i < 2; i++) { const w = dot(0.04, 0xf0c020); w.visible = false; root.add(w); flyers.push({ m: w, kind: 'bee', i }); }
   bird.position.set(o.bowl.x + 0.3, o.bowl.y + 0.1, o.bowl.z);
 
   let lastDay = '';
-  function update(dt, t, pos) {
+  function update(/** @type {number} */ dt, /** @type {number} */ t, /** @type {{ x: number, z: number } | undefined} */ pos) {
     const day = today();
     if (day !== lastDay) { lastDay = day; slots.forEach((s) => { s.sig = '~'; }); }
     refresh();
@@ -149,18 +154,18 @@ export function createGrowLife(o) {
     if (pos) { /* the prompt is asked for separately */ }
   }
 
-  const nearest = (pos) => {
+  const nearest = (/** @type {{ x: number, z: number }} */ pos) => {
     let best = -1; let bd = REACH;
     beds.slice(0, BED_COUNT).forEach((b, i) => { const d = Math.hypot(pos.x - b.x, pos.z - b.z); if (d < bd) { bd = d; best = i; } });
     return best;
   };
-  const rabbitNear = (pos) => rabbit.visible && shoo <= 0 && Math.hypot(pos.x - rabbit.position.x, pos.z - rabbit.position.z) < REACH;
+  const rabbitNear = (/** @type {{ x: number, z: number }} */ pos) => rabbit.visible && shoo <= 0 && Math.hypot(pos.x - rabbit.position.x, pos.z - rabbit.position.z) < REACH;
   let pending = /** @type {{ act: 'shoo' | 'plant' | 'water' | 'gather', i: number } | null} */ (null);
 
   return {
     update,
     // The prompt: the rabbit first, then the nearest bed's one thing to do.
-    promptAt(pos) {
+    promptAt(/** @type {{ x: number, z: number }} */ pos) {
       pending = null;
       if (rabbitNear(pos)) { pending = { act: 'shoo', i: -1 }; return 'E — shoo the rabbit 🐇'; }
       const i = nearest(pos);

@@ -12,15 +12,23 @@ import { meshFor, showInMouth, endRemoteMunch } from './marketlivemouth.js';
 const HANG_LEN = 1.0; // m: from the string's middle link to the rail it hangs from (market.js's rail, y 2.05)
 const _view = { x: 0, z: 0, stalking: false, high: false };
 
+/** @typedef {{ id: string, itemId: string, treatOut: boolean, refillT: number, cooing: { who: string } | null, look: { cooing?: boolean } | null }} TreatStall */
+/** @typedef {{ x: number, y: number, z: number, kind: string, hang?: boolean }} TreatSpot */
+/** @typedef {{ at: { x: number, z: number }, face: { x: number, z: number }, w: number, d: number, treat: TreatSpot }} TreatPlan */
+/** @typedef {{ st: TreatStall, backT: number, graceT: number, graceWho: string }} TreatRow */
+/** @typedef {ReturnType<typeof import('./marketlivecats.js').createCats>} MarketCats */
+/** @param {{ scene: THREE.Object3D, area: unknown, gy: (x: number, z: number) => number, seen: { cat: THREE.Object3D | null, player: import('./types/walkdeps.js').LivePlayer | null, session: import('./types/walkdeps.js').LiveSession | null }, reducedMotion: boolean, onEvent: (e: never) => void }} E @param {{ stalls: TreatStall[], plans: Record<string, TreatPlan>, stallLive: Record<string, TreatStall>, rowById: Record<string, TreatRow>, cats: MarketCats, shoo: ReturnType<typeof import('./marketlivesneak.js').createSneak>['shoo'], onEat: () => void }} parts */
 export function createTreats(E, parts) {
-  const { scene, area, gy, seen, reducedMotion, onEvent } = E;
+  const { scene, gy, seen, reducedMotion } = E;
+  const onEvent = /** @type {(e: object) => void} */ (E.onEvent);
+  const area = /** @type {{ treatMeshes?: Record<string, THREE.Object3D>, jobFlags?: { quiet?: boolean } }} */ (E.area);
   const { stalls, plans, stallLive, rowById, cats, shoo, onEat } = parts;
   const { me, remoteRecs, catRecord } = cats;
 
   // ---- The munch: in her mouth for HOLD_S, then the munch (MUNCH_S), eaten. --
   const munch = { active: false, t: 0, st: /** @type {(typeof stalls)[number] | null} */ (null), kind: /** @type {string | null} */ (null), mesh: /** @type {THREE.Object3D | null} */ (null), teamWith: /** @type {string | null} */ (null), sniffed: false, session: /** @type {import('./types/walkdeps.js').LiveSession | null} */ (null) };
 
-  function stepMunch(dt) {
+  function stepMunch(/** @type {number} */ dt) {
     if (!munch.active) return;
     munch.t += dt;
     const s = munch.session;
@@ -33,7 +41,7 @@ export function createTreats(E, parts) {
       showInMouth(munch.mesh, s?.cat ?? seen.cat, munch.t);
       return;
     }
-    const st = munch.st;
+    const st = /** @type {NonNullable<typeof munch.st>} */ (munch.st);
     munch.active = false;
     if (munch.mesh) { munch.mesh.removeFromParent(); munch.mesh = null; }
     if (munch.kind === 'cream') hideShown(st.id); // lapped up where it stood (M6)
@@ -46,8 +54,8 @@ export function createTreats(E, parts) {
     munch.session = null;
   }
 
-  const shownTreat = (id) => area.treatMeshes?.[id] ?? null;
-  function hideShown(id) { const m = shownTreat(id); if (m) m.visible = false; }
+  const shownTreat = (/** @type {string} */ id) => area.treatMeshes?.[id] ?? null;
+  function hideShown(/** @type {string} */ id) { const m = shownTreat(id); if (m) m.visible = false; }
 
   // ---- The hanging string (the butcher's sausages): taken in a pounce's catching window, once a
   // pounce (the latch lets go when the pounce ends), by her paw button's own lunge (nothing new to press).
@@ -76,7 +84,7 @@ export function createTreats(E, parts) {
   }
   // the string's tell: it swings a little when a cat is within reach of it (still under reduced motion)
   const SWAY_AT = MARKET.TREAT_REACH + 0.6;
-  function stepSwing(clock) {
+  function stepSwing(/** @type {number} */ clock) {
     const cat = seen.cat;
     for (let j = 0; j < stalls.length; j++) {
       const st = stalls[j];
@@ -95,7 +103,7 @@ export function createTreats(E, parts) {
   }
 
   // ---- The refill, on this device only. ----------------------------------------
-  function stepRefill(dt) {
+  function stepRefill(/** @type {number} */ dt) {
     for (let j = 0; j < stalls.length; j++) {
       const st = stalls[j];
       if (st.treatOut) continue;
@@ -108,22 +116,22 @@ export function createTreats(E, parts) {
     }
   }
 
-  const actions = {};
+  const actions = /** @type {Record<string, { kind: 'grab', stall: string, prompt: string }>} */ ({});
   for (const st of stalls) actions[st.id] = { kind: 'grab', stall: st.id, prompt: '' };
 
-  function herCat(s) { return s?.cat ?? seen.cat; }
+  function herCat(/** @type {import('./types/walkdeps.js').LiveSession | null | undefined} */ s) { return s?.cat ?? seen.cat; }
 
   // May her cat take this treat from where she is? From the ground: any treat but a hanging one. A
   // hanging string (the butcher's) is taken by the pounce's catching window (`viaHop`, from stepHopCatch)
   // or by the button from the stall's own hook rail (a perch tagged `rail`); a perched cat takes nothing else.
-  function canGrabFrom(s, stallId, t, viaHop = false) {
+  function canGrabFrom(/** @type {import('./types/walkdeps.js').LiveSession} */ s, /** @type {string} */ stallId, /** @type {{ hang?: boolean }} */ t, viaHop = false) {
     const perch = s.perched;
-    if (perch) return !!t.hang && perch.rail === stallId;
+    if (perch) return !!t.hang && /** @type {{ rail?: string }} */ (/** @type {unknown} */ (perch)).rail === stallId;
     return !t.hang || viaHop;
   }
 
   // a treat grab: from the button (act) or, for the hanging string, from the hop's catching window (stepHopCatch)
-  function grab(stallId, s, dropHeld, viaHop) {
+  function grab(/** @type {string} */ stallId, /** @type {import('./types/walkdeps.js').LiveSession} */ s, /** @type {(() => void) | null | undefined} */ dropHeld, /** @type {boolean} */ viaHop) {
     const st = stallLive[stallId];
     const plan = plans[stallId];
     const cat = herCat(s);
@@ -142,8 +150,8 @@ export function createTreats(E, parts) {
       _view.z = cat.position.z;
       _view.stalking = p?.stalking === true;
       _view.high = Math.max(cat.position.y - gy(_view.x, _view.z), perchUp) >= MARKET.HIGH_Y;
-      st.look.cooing = !!st.cooing;
-      if (st.cooing?.who === 'me' || (!(row.backT > 0) && stallSees(plan, st.look, _view, MARKET_HIDES))) {
+      if (st.look) st.look.cooing = !!st.cooing;
+      if (st.cooing?.who === 'me' || (!(row.backT > 0) && stallSees(plan, /** @type {{ cooing?: boolean }} */ (st.look), _view, MARKET_HIDES))) {
         if (!seen.cat) seen.cat = cat;
         if (!seen.session) seen.session = s;
         me.treat = false;
@@ -179,7 +187,7 @@ export function createTreats(E, parts) {
     return true;
   }
 
-  /** the treat in her reach, on the ground, with nothing being munched */
+  /** the treat in her reach, on the ground, with nothing being munched @param {import("./types/walkdeps.js").LiveSession | null | undefined} s */
   function actionFor(s) {
     if (!s || area.jobFlags?.quiet) return null; // (a job walk: no treats offered)
     const cat = herCat(s);
@@ -198,14 +206,14 @@ export function createTreats(E, parts) {
     }
     if (!best) return null;
     const a = actions[best.id];
-    a.prompt = TREAT_WORDS[plans[best.id].treat.kind].prompt;
+    a.prompt = TREAT_WORDS[/** @type {keyof typeof TREAT_WORDS} */ (plans[best.id].treat.kind)].prompt;
     return a;
   }
-  function act(action, s, { dropHeld } = /** @type {{ dropHeld?: () => void }} */ ({})) {
+  function act(/** @type {{ kind?: string, stall?: unknown } | null} */ action, /** @type {import('./types/walkdeps.js').LiveSession | null} */ s, { dropHeld } = /** @type {{ dropHeld?: () => void }} */ ({})) {
     if (!action || action.kind !== 'grab' || !s) return false;
-    return grab(action.stall, s, dropHeld, false);
+    return grab(/** @type {string} */ (action.stall), s, dropHeld, false);
   }
-  function remotePick(remote, itemId) {
+  function remotePick(/** @type {NonNullable<NonNullable<import('./types/walkdeps.js').LiveSession['remotes']>['list']>[number]} */ remote, /** @type {string} */ itemId) {
     const id = treatStallOf(itemId);
     if (!id || !stallLive[id]) return false;
     const list = seen.session?.remotes?.list;
