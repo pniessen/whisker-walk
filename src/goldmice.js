@@ -139,7 +139,7 @@ export const GOLD_MICE = {
   // The Gorge (src/world/gorge.js). Its y values are heights above the ground
   // under each mouse (part 1, R4): createGoldMice adds the ground. One is
   // deep in a cave, one up a chain, and one in the Pine Highlands' bed of
-  // needles, the reward for the fallen pine or the scramble (it was in the
+  // needles, the reward for the hanging bridge or the scramble (it was in the
   // Lookout den until 2026-12-06; the id is the same).
   gorge: [
     // at the back of the Echo Cave's chamber, on the floor (ground 0)

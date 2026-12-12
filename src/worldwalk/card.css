@@ -9,7 +9,7 @@
 .wwm-new { margin: 0; font-size: .9rem; font-weight: 700; color: #ffe27a; }
 .wwm-marks { display: flex; flex-wrap: wrap; gap: 4px 12px; margin: 0; padding: 0; list-style: none; font-size: .85rem; }
 .wwm-marks .done { color: #f2c230; font-weight: 700; }
-.wwm .wwm-go { align-self: flex-start; flex: 0 0 auto; min-height: 44px; margin-top: 2px; padding: 6px 22px; border-radius: 999px; border: 0; background: #f2c230; color: #2a2118; font: inherit; font-weight: 800; cursor: pointer; }
+.wwm-go { align-self: flex-start; flex: 0 0 auto; min-height: 44px; margin-top: 2px; padding: 6px 22px; border-radius: 999px; border: 0; background: #f2c230; color: #2a2118; font: inherit; font-weight: 800; cursor: pointer; }
 .wwm-go:focus-visible { outline: 3px solid #fff; outline-offset: 2px; }
 /* the list (views.js listHtml); here, with the card, so the map's own chunk stays under its ceiling */
 .wwm-row:focus-visible, .wwm-x:focus-visible { outline: 3px solid #fff; outline-offset: 2px; }
@@ -29,7 +29,7 @@
 .wwm-row-name { font-weight: 700; }
 .wwm-row small { margin-left: auto; font-size: .75rem; opacity: .85; text-align: right; }
 /* the list-first trial's way straight back (views.js listHtml); here so the map's own chunk stays under its ceiling */
-.wwm .wwm-lastplace { margin: 0 8px 8px; min-height: 56px; padding: 8px 16px; border-radius: 14px; border: 0; background: #f2c230; color: #2a2118; font: inherit; font-weight: 800; cursor: pointer; }
+.wwm-lastplace { margin: 0 8px 8px; min-height: 56px; padding: 8px 16px; border-radius: 14px; border: 0; background: #f2c230; color: #2a2118; font: inherit; font-weight: 800; cursor: pointer; }
 .wwm-lastplace:focus-visible { outline: 3px solid #fff; outline-offset: 2px; }
 /* a wide screen: the card stands to the side, clear of the cat in the middle */
 @media (min-width: 760px) { .wwm-card { left: auto; margin: 0; } }

@@ -171,7 +171,7 @@ async function main() {
     if (d.asleep) { pre.display = 'display-asleep'; pre.displayReason = d.reason; } else if (pre.display !== 'display-asleep') pre.display = d.known ? 'ok' : pre.display ?? 'unknown';
   }
   const safari = planBox ? !o.noSafari : safariAvailable(o);
-  const { lanes, notes } = adaptLanes(box, { ...pre, safari, displayAsleep: pre.display === 'display-asleep' });
+  const { lanes, notes, lost: lostLanes } = adaptLanes(box, { ...pre, safari, displayAsleep: pre.display === 'display-asleep' });
   const updateFailed = parseUpdateFailed(readText(join(out, 'update-failed')));
   const stubReady = existsSync(join(HERE, 'soak', 'stubcloud.mjs'));
   const builds = resolveBuilds({ root: REPO, updateFailed, stubReady });
@@ -196,7 +196,7 @@ async function main() {
     version: 2, night: key, box: box.name, hostname: process.env.HOSTNAME ?? null, startedAt: new Date().toISOString(), endAt: new Date(Date.now() + o.hours * 3600e3).toISOString(),
     selfTest: null, abort: null, finishedAt: null,
   };
-  Object.assign(night, { build, builds, updateFailed, preflight: pre, notes, lanes, laneMinutes: laneMinutes(jobs), safari, selfTestSkipped: st.skipped });
+  Object.assign(night, { build, builds, updateFailed, preflight: pre, notes, lanes, lostLanes, laneMinutes: laneMinutes(jobs), safari, selfTestSkipped: st.skipped });
   night.hours = o.hours;
   const saveNight = () => writeFileSync(nightFile, `${JSON.stringify(night, null, 2)}\n`);
   saveNight();

@@ -114,6 +114,9 @@ export function twinkle(/** @type {{ x: number, y?: number, z: number }} */ at, 
   };
 }
 
+// (Call rings belong on the thing to go to now, never a bystander: a caller farther than this from the goal gets none.)
+export const RING_NEAR = 4;
+
 // Paw trail: "follow this". Prints in ONE colour, from `from` to `to`, left and right in turn, fading out toward the end.
 /** One print, flat on the ground, toes toward `yaw` (atan2(dx, dz) of the way it leads). Its material is its own (a caller may fade it); the shape is shared. */
 export function pawDecal(yaw = 0, opacity = 0.95, size = 0.5) {
@@ -127,15 +130,20 @@ export function pawDecal(yaw = 0, opacity = 0.95, size = 0.5) {
   flag(m);
   return m;
 }
-export function pawTrail(/** @type {{ x: number, y?: number, z: number }} */ from, /** @type {{ x: number, z: number }} */ to, { steps = 6, size = 0.5 } = {}) {
+export function pawTrail(/** @type {{ x: number, y?: number, z: number }} */ from, /** @type {{ x: number, z: number }} */ to, { steps = 6, size = 0.5, via = /** @type {{ x: number, z: number }[]} */ ([]), lift = /** @type {(x: number, z: number) => number} */ (() => 0) } = {}) {
   const g = flag(new Group());
   g.name = 'cue:trail';
   /** @type {MeshBasicMaterial[]} */ const own = [];
-  const dx = to.x - from.x, dz = to.z - from.z, d = Math.hypot(dx, dz) || 1;
-  for (let i = 0; i < steps; i++) {
-    const u = (i + 0.5) / steps, side = i % 2 ? 1 : -1;
+  const pts = [from, ...via, to];
+  const legs = pts.slice(1).map((b, i) => ({ a: pts[i], dx: b.x - pts[i].x, dz: b.z - pts[i].z, d: Math.hypot(b.x - pts[i].x, b.z - pts[i].z) || 1 }));
+  const total = legs.reduce((sum, l) => sum + l.d, 0), prints = via.length ? Math.max(steps, Math.min(24, Math.round(total / 1.8))) : steps; // (the long way round gets more prints, so it has no gap)
+  for (let i = 0; i < prints; i++) {
+    const u = (i + 0.5) / prints, side = i % 2 ? 1 : -1;
+    let s = u * total, n = 0;
+    while (n < legs.length - 1 && s > legs[n].d) s -= legs[n++].d;
+    const { a, dx, dz, d } = legs[n], x = a.x + (dx * s) / d, z = a.z + (dz * s) / d;
     const m = pawDecal(Math.atan2(dx, dz), 0.95 - 0.35 * u, size); own.push(/** @type {MeshBasicMaterial} */ (m.material));
-    m.position.set(from.x + dx * u - (dz / d) * 0.22 * side, (from.y ?? 0) + 0.06, from.z + dz * u + (dx / d) * 0.22 * side);
+    m.position.set(x - (dz / d) * 0.22 * side, (from.y ?? 0) + 0.06 + lift(x, z), z + (dx / d) * 0.22 * side);
     g.add(m);
   }
   return { obj: g, update() {}, dispose: () => free(g, own) };

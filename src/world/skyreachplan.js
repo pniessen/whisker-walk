@@ -42,6 +42,9 @@ export const FLOWER_SPOTS = freeze([
   freeze({ id: 'flower-3', x: 3.5, z: -8 }),
 ]);
 export const BELL_SPOT = freeze({ x: 39.5, z: -1.8 });
+export const BELL_POSTS = freeze([freeze({ x: 39.5, z: -2.8, r: 0.14 }), freeze({ x: 39.5, z: -0.8, r: 0.14 })]); // the arch she stands under
+export const WISP_SPOT = freeze({ x: -4, z: -3.2 }); // where the little cloud rests, in sight of the spawn
+export const CUSHION_SPOT = freeze({ x: 38.4, z: 3 }); // the cloud cushion on B: a place to sit
 
 // She starts on A, west of the pad, facing east at it; ledge B has its own arrival (?skyreach=1&at=b) so the owner can walk it too before the glide exists.
 export const SKYREACH_SPAWN = freeze({ x: -9, z: 0 });
@@ -81,8 +84,8 @@ export function rimPuffs(isl, spacing = PUFF_SPACING) {
   return out;
 }
 
-/** The walk's colliders: every rim puff of both islands. */
-export const SKYREACH_COLLIDERS = freeze(ISLANDS.flatMap((isl) => rimPuffs(isl).map((p) => freeze({ x: p.x, z: p.z, r: p.r }))));
+/** The walk's colliders: every rim puff of both islands, and the bell arch's two posts. */
+export const SKYREACH_COLLIDERS = freeze([...ISLANDS.flatMap((isl) => rimPuffs(isl).map((p) => freeze({ x: p.x, z: p.z, r: p.r }))), ...BELL_POSTS]);
 
 /** True inside an island's rim oval (the grass; the rim's own width is inside it). @param {Island} isl */
 export const insideIsland = (isl, /** @type {number} */ x, /** @type {number} */ z) => ((x - isl.x) / isl.rx) ** 2 + ((z - isl.z) / isl.rz) ** 2 <= 1;
