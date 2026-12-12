@@ -36,6 +36,9 @@ afterAll(() => setBodyLook(null));
 
 const DT = 1 / 60;
 const BREEDS = ['tabby', 'persian', 'digit', 'd2'];
+// Her tail chase (src/cat/tailchase.js) turns the head too, on its own seeded slots. The two tests that hold it off below
+// are about the glance and the paw, so it is kept from beginning there (looked: Infinity; test/idlelife.test.js covers the chase).
+const holdChase = (/** @type {any} */ cat) => { cat.userData.tailChase = { t: 0, still: 0, since: 0, w: 0, last: -Infinity, slot: -1, looked: Infinity, turns: 1, side: 1, on: false, quit: false, from: 0, near: [] }; return cat; };
 const make = (b = 'tabby') => buildCat(b);
 /** run `seconds` of frames from t0; returns the next t */
 function run(cat, state, speed, t0, seconds, rm = false, each = null) {
@@ -315,10 +318,11 @@ describe('the head', () => {
     expect(turned(other, 'follow', 0, 20)).toBeCloseTo(0, 12);
     for (const [x, z] of [[GLANCE.range + 1, -1], [0.2, 2]]) {
       const w = watcher();
+      holdChase(w.cat);
       w.other.position.set(x, 0, z);
       expect(turned(w.cat, 'follow', 0, 30), `${x},${z}`).toBeLessThan(0.01);
     }
-    expect(turned(watcher().cat, 'follow', 0, 40, 1, true)).toBeLessThanOrEqual(GLANCE.maxYaw * GLANCE.soft + 1e-9);
+    expect(turned(holdChase(watcher().cat), 'follow', 0, 40, 1, true)).toBeLessThanOrEqual(GLANCE.maxYaw * GLANCE.soft + 1e-9);
   }, 60_000);
 });
 
@@ -744,7 +748,7 @@ describe('the listening paw (cat motion round 5, look only)', () => {
     expect(listenEnvelope(r, 1)).toBe(0);
     expect(listenEnvelope(r, 1.5)).toBe(1);
     expect(listenEnvelope({ ...r, off: 2 }, 2 + LISTEN.down)).toBe(0);
-    const quiet = own('tabby', undefined, seedFor(false)), twin = own();
+    const quiet = holdChase(own('tabby', undefined, seedFor(false))), twin = holdChase(own());
     listen(quiet, twin, { each: () => same(quiet, twin) });
   });
 
