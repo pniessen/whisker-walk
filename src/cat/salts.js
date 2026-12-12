@@ -15,12 +15,12 @@
 //   195        elder-cat design (open PR)
 //   200, 201   round 7, tail-up approach
 //   240        round 6, chatter
-//   250, 251   round 9, tail tap
+//   251        round 9, tail tap (250 is built: tailTap; 251 only if a second coin is needed)
 //   270, 280   snow paws design (open PR), cold paw and shiver (a drift channel would be the next number up)
 //   271        round 10 design (open PR), air sniff: 271 clashes with a drift channel for the cold paw
 //   310, 311   round 8 as revised (open PR), paw-bat
 //   310        stair-descent design: clashed with the paw-bat, so it was built on 360 (stairHop)
-// Taken since: 340 (napEar, round 3's sleep swivel, built). No number named: round 2's swim bob. It, and any new design, take
+// Taken since: 326 (sleepNod, the sleepy nod before the nap, built), 340 (napEar, round 3's sleep swivel, built). No number named: round 2's swim bob. It, and any new design, take
 // one from 324 up (322 is listenPaw, 323 is trotSkip; other queued jobs claim 342 and 355 among others: read the open briefs first).
 export const SALTS = Object.freeze({
   // idlelife.js
@@ -31,6 +31,8 @@ export const SALTS = Object.freeze({
   askTilt: 131, askPaw: 137,
   // taillife.js: the swish's drift, and the stalk flick
   tailSwish: 211, tailFlick: 212,
+  // tailtap.js: the impatient tail tap
+  tailTap: 250,
   // listenpaw.js: which job cues lift her paw, and which paw
   listenPaw: 322,
   // headlife.js: the glance at something, and the drift of the head's roll in it
@@ -48,6 +50,8 @@ export const SALTS = Object.freeze({
   // trotskip.js: the coin per set-off, and each cat's hop height
   trotSkip: 323,
   // headbunt.js: which glances at a close friend get a head-bunt (325: listenpaw took 322 on main)
+  // sleepnod.js: which sits nod (322 was listenpaw on main; 326 per the cat-motion renumber review)
+  sleepNod: 326,
   headBunt: 325,
   // liplick.js: the coin for a meal's lick
   lick: 333,
