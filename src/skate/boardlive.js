@@ -1,5 +1,5 @@
 // =============================================================================
-// THE SKATEBOARD ON A WALK (?skate=1, design 2026-12-10). A found board stands propped at each of the area's spots (spots.js). Beside one: "Hop on the skateboard". She leaps
+// THE SKATEBOARD ON A WALK (design 2026-12-10). A found board stands propped at each of the area's spots (spots.js). Beside one: "Hop on the skateboard". She leaps
 // on (game/rideleap.js) and the board takes over the walk: her stick drives the pure simulation (boardsim.js), she stands on the deck in the riding pose (boardpose.js), she and the
 // deck lean together, and the camera is pulled a little out and up. The action button is "Hop off" the whole ride, over every other offer (game/interactprompts.js reads
 // session.fair.hopOff). She steps off by herself at the edge of the hard ground and after a bump, and is set down on a free spot when anything else needs her (a fight, a
@@ -13,6 +13,7 @@
 // beyond that: a partner's device draws her board and pose from it (boardguests.js). Cat two (couch play) rides the other board (boardsecond.js). Draws no random number and reads no clock.
 // =============================================================================
 import { bus } from '../events.js';
+import { coop } from '../coopseam.js';
 import { phrase } from '../clanphrases.js';
 import { isWalkableAt } from '../player.js';
 import { groundStrips } from '../render/pawprints.js';
@@ -165,6 +166,7 @@ export function createBoardLive(/** @type {Session} */ session, /** @type {Skate
     on = null;
     session.cat.userData.rideDo = undefined;
     session.rideTilt = null;
+    session.cat.rotation.x = 0; // a tail stop's lift
     session.cat.rotation.z = 0;
     const at = s.from && !world.rideable(s.x, s.z) ? s.from : s; // set down in mid-air over a gap: the board goes back where the trick began
     b.x = at.x;
@@ -220,7 +222,7 @@ export function createBoardLive(/** @type {Session} */ session, /** @type {Skate
     poseOpts.pushing = (input.fwd ?? 0) > 0.2;
     poseOpts.hold = !!state.trick;
     seatCat();
-    if (camera) follow(camera, dt, bx, by, bz);
+    if (camera && !coop.shared) follow(camera, dt, bx, by, bz); // two cats on one screen: couch play has framed both
     if (state.mode === 'off') getOff();
   }
 
@@ -246,6 +248,7 @@ export function createBoardLive(/** @type {Session} */ session, /** @type {Skate
 
   function update(/** @type {number} */ dt) {
     leap.step(dt);
+    if (coop.shared) camW = 0; // (nothing of the ride's framing to hand back)
     ride(dt);
     if (!state && camW > 0) {
       camW = Math.max(0, camW - dt * SKATE_FRAME.camEase * (camW + 0.3));

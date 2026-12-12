@@ -95,6 +95,8 @@ export interface CoopSeam {
   two: boolean;
   /** Cat two is in the walk and its pad can answer now (not merely carried, not lost). */
   mate: boolean;
+  /** Both cats are in one picture, and couch play's camera frames it (not split). */
+  shared?: boolean;
   poll: ((dt: number) => void) | null;
   pad: PadSnapshot | null | undefined;
   frame: ((dt: number) => void) | null;

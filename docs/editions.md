@@ -10,12 +10,12 @@ Status: on | off | flag (off by default, behind a switch; ios/android have no ad
 
 | Edition | missing | flag-only | differs |
 |---|---|---|---|
-| web | 0 | 30 | 0 |
-| ios | 0 | 28 | 0 |
-| android | 0 | 28 | 0 |
-| board | 0 | 28 | 0 |
-| family | 0 | 30 | 0 |
-| swift | 47 | 0 | 4 |
+| web | 0 | 31 | 0 |
+| ios | 0 | 29 | 0 |
+| android | 0 | 29 | 0 |
+| board | 0 | 29 | 0 |
+| family | 0 | 31 | 0 |
+| swift | 49 | 0 | 4 |
 
 ## All entries
 
@@ -35,6 +35,7 @@ Status: on | off | flag (off by default, behind a switch; ios/android have no ad
 | place-reef | ?reef (on; ?reef=0 turns it off) | on | on | on | on | on | on |
 | place-moon | ?moon (on; ?moon=0 turns it off) | on | on | on | on | on | on |
 | place-crystal | ?crystal (on; ?crystal=0 turns it off) | on | on | on | on | on | on |
+| feature-tour-balloon | ?tour (off; ?tour=1 shows the balloon on the world map) | flag | flag | flag | flag | flag | missing |
 | world-hollow | ?hollow (off; ?hollow=1 starts a solo walk there (a dev switch, not in the menu)) | flag | flag | flag | flag | flag | missing |
 | place-snowville | ?snowville (on; ?snowville=0 turns it off) | on | on | on | on | on | on |
 | place-jungle | ?jungle (on; ?jungle=0 turns it off) | on | on | on | on | on | on |
@@ -66,6 +67,7 @@ Status: on | off | flag (off by default, behind a switch; ios/android have no ad
 | walk-around-map | ?map (on; ?map=old (or the Settings switch) gives the flat map, ?map=new turns it back on) | on | on | on | on | on | missing |
 | teleport-gates | ?gates ?suit (on; ?gates=0 turns it off; ?suit=space|dive previews a gate suit) | on | on | on | on | on | differs (the teleport swirl is browser CSS; swift has its own gateways without it) |
 | loading-screen-flat | ?splash (off; today's splash) | flag | flag | flag | flag | flag | missing |
+| market-shops | ?shops (off) | flag | flag | flag | flag | flag | missing |
 | secret-tunnels | ?tunnels (off) | flag | flag | flag | flag | flag | missing |
 | loading-screen-choice | ?splash (off; today's splash) | flag | flag | flag | flag | flag | na |
 | splash-3d | ?splash (off) | flag | flag | flag | flag | flag | na |
@@ -86,7 +88,7 @@ Status: on | off | flag (off by default, behind a switch; ios/android have no ad
 | bonus-pocket | ?pocket ?pocketday (off; ?pocket=1 turns it on; ?pocketday=1 makes every Snowville walk a new day (builders and playtests only)) | flag | flag | flag | flag | flag | missing |
 | raft-arc | ?raft (off) | flag | flag | flag | flag | flag | missing |
 | long-dry | ?longdry (on; ?longdry=0 turns it off) | on | on | on | on | on | missing |
-| skateboard | ?skate (off; ?skate=1 turns it on) | flag | flag | flag | flag | flag | missing |
+| skateboard | ?skate (on; ?skate=0 turns it off) | on | on | on | on | on | missing |
 | mochi-arc | ?mochi (on; ?mochi=0 turns it off) | on | on | on | on | on | on |
 | role-quests | ?rolequests (off) | flag | flag | flag | flag | flag | missing |
 | jobs | ?jobs ?jobdev (on; ?jobs=0 turns them off; ?jobdev picks one for a test) | on | on | on | on | on | on |

@@ -32,6 +32,7 @@ import { bus } from '../events.js';
 import { markRest } from '../cat/restlook.js';
 import { isWalkableAt } from '../player.js';
 import { stickTakesOff } from '../climbing.js';
+import { deviceStill } from '../reducedmotion.js';
 /** @typedef {import('../types/gameplay.js').PlaySession} PlaySession */
 /** @typedef {import('../types/gameplay.js').SessionArg} SessionArg */
 /** @typedef {import('../types/gameplay.js').Player} Player */
@@ -66,7 +67,8 @@ export function avatarBaseY(ground, cat, player, s) {
 const slopeTarget = { pitch: 0, roll: 0 };
 /** @param {Parameters<typeof groundTilt>[0] | null | undefined} ground @param {THREE.Object3D} cat @param {Player} player @param {{ slopeTilt?: { pitch: number, roll: number }, rideTilt?: { pitch: number, roll: number } | null }} s @param {number} dt */
 export function avatarSlopeTilt(ground, cat, player, s, dt) {
-  if (!ground || ground.flat || s.rideTilt) return s.rideTilt ?? null; // the skateboard leans her with its deck (src/skate/)
+  if (!ground || ground.flat) return s.rideTilt ?? null;
+  if (s.rideTilt) { s.slopeTilt = Object.assign(s.slopeTilt ?? {}, s.rideTilt); return s.rideTilt; } // the skateboard leans her with its deck (src/skate/); the slope's lean then eases on from there
   if (player.perchY !== 0) {
     slopeTarget.pitch = 0;
     slopeTarget.roll = 0;
@@ -527,7 +529,7 @@ export function createAvatarUpdater({
     // below stays `pose`.
     s.pose = wirePose(pose); cat.userData.stretchT = pose === 'stretch' ? Math.min(1, Math.max(0, 1 - s.stretchTime)) : undefined; cat.userData.scaredT = pose === 'scared' ? (cat.userData.scaredT === undefined ? 0 : cat.userData.scaredT + dt) : undefined; cat.userData.scaredLeft = s.freezeTime; // how far through the wake-up stretch (cat/stretchease.js); how long scared, how long left (cat/scaredease.js)
     cat.userData.purr = purrStep(cat.userData.purr ?? 0, s.rest?.kind === 'nap', dt); // how much she shows the purr she makes (cat/purrflutter.js)
-    const reducedMotion = settings.get('reducedMotion');
+    const reducedMotion = settings.get('reducedMotion') || deviceStill(s); // the switch, or the device's setting (asked once a walk)
     const ws = player.waterState;
     const sp = shakeProgress(ws), amount = Math.sin(Math.PI * sp); cat.userData.shakeP = sp > 0 ? sp : undefined; // the shake's wave reads the progress (cat/shakewave.js)
     // The Reef's swim pose (cat/reefswim.js): only where the place has a float, so nothing anywhere else moves a byte.

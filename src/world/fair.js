@@ -1048,7 +1048,7 @@ export function build(/** @type {THREE.Scene} */ scene, { water = {}, wind, gate
     },
     // The one material every bulb shares; setFairGlow(area, t) drives it.
     glow: glowState,
-  }); // (?skate=1: the found boards)
+  }); // (the found boards (skateflag.js))
 }
 
 // What the grass asks this area for (render/grass.js grassStyle, createGrass).

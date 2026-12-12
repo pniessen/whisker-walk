@@ -121,14 +121,19 @@ function makeKitten(/** @type {JobActorCtx} */ actorCtx, /** @type {PlaceOpts} *
   let leg = -1, landed = false;
   const baseWalk = base.walkTo;
   const walkLeg = () => baseWalk(/** @type {NonNullable<typeof route>} */ (route)[leg], 2.4);
-  base.walkTo = (p, speed) => { if (!route) baseWalk(p, speed); else if (leg < 0) { base.group.visible = true; leg = 0; walkLeg(); } };
-  let pause = 0, paused = false;
+  base.walkTo = (p, speed) => { if (!route) baseWalk(p, speed); else if (leg < 0 && !waiting) { base.group.visible = true; waiting = true; } };
+  let pause = 0, paused = false, waiting = false, wait = Number(opts.wait) || 0; // `wait`: it sits on the ledge, seen, looking down at her, before it starts down
   const update = base.update;
   const settle = (/** @type {boolean} */ show) => { const it = itemOf(k, opts.itemId); if (it?.mesh && !heldNow(k, opts.itemId)) it.mesh.visible = show; };
   base.update = (dt) => {
     update(dt);
     if (!route || !opts.itemId) return;
     if (!landed) settle(false); // the item waits, unseen, until the kitten has landed
+    if (waiting) {
+      base.lookAt(k.session.cat.position);
+      if ((wait -= dt) > 0) return;
+      base.lookAt(null); waiting = false; leg = 0; walkLeg();
+    }
     if (pause > 0) { // halfway down it stops and looks back up at the cat
       pause -= dt;
       base.lookAt(k.session.cat.position); base.faceTo(k.session.cat.position);

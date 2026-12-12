@@ -11,7 +11,6 @@ import { roundupCue } from './cue.js';
 import { GAP, GATE, STACK } from './spots.js';
 import { createGlimpse } from '../park/glimpse.js';
 import { createIdle, PERK_FOR, TROT_M } from '../park/help.js';
-import { cuesOn } from '../../cues.js';
 
 /** @typedef {import('../../types/placestory.js').StoryHost} StoryHost */
 /** @typedef {{ x: number, y: number, z: number }} At */
@@ -32,7 +31,7 @@ export function start(host) {
   let no = stageDue(rec0, today, roundupDayAlways());
   let open = no >= 0;
   let scared = false, glimpsed = false;
-  const cued = cuesOn(); // (?cues=1: the shared marks and ladder replace the glints and the idle help)
+  const cued = host.marks; // (?cues=1: the shared marks and ladder replace the glints and the idle help)
   const eye = createGlimpse(/** @type {never} */ (walk), host.reducedMotion);
   const idler = createIdle();
 
