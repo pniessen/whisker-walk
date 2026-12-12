@@ -12,6 +12,7 @@ import { createTeam, beats, moveOf } from '../src/ui/flowteam.js';
 import { createFightMate } from '../src/coop/fightmate.js';
 import { renderMateHtml } from '../src/ui/flowfightui.js';
 import { coop } from '../src/coopseam.js';
+import { createSplit } from '../src/coop/splitview.js';
 import { flowActionTime, actionTime, FLOW_ACTION, FLOW_BEAT, makeFrame } from '../src/fightactions.js';
 import { COUNTER, CLUES, TIMING, LONGER_LOOK, createFight } from '../src/fight.js';
 import { RANK_KEYS } from '../src/wordids.js';
@@ -456,6 +457,88 @@ describe('bolder tells', () => {
       expect(pct(el.style.left)).toBeCloseTo(50 + p.x * 50, digits);
       expect(pct(el.style.top)).toBeCloseTo(50 - p.y * 50, digits);
     }
+  });
+
+  describe('couch play with the screen split', () => {
+    const FOE = { 'flow-tell': 1.12, 'flow-ring': 0.3 }; // m above the ground at the foe's spot (0, 0)
+    // The badge is `clamp(…, 61.23%, …)` on the whole screen (its edges clear); a half and the ring are plain percentages.
+    const pct = (/** @type {string} */ v) => parseFloat(v.startsWith('clamp(') ? (v.match(/, ([\d.]+)%/) ?? [])[1] : v);
+    afterEach(() => { delete coop.fightHalf; delete coop.second; delete coop.splitInfo; delete coop.splitRes; });
+
+    // The real split draw (src/coop/splitview.js) over a renderer that notes what each half shows.
+    function splitRig({ half, w = 1280, h = 800 } = {}) {
+      const camera = new PerspectiveCamera(70, w / h, 0.05, 100);
+      const cam2 = new PerspectiveCamera();
+      camera.position.set(0.9, 1.3, 3.2); camera.lookAt(0.2, 0.5, 0); // cat one's view
+      cam2.position.set(-1.2, 1.5, 2.9); cam2.lookAt(0, 0.6, 0);      // cat two's, from somewhere else
+      const shown = []; // each half: where on the whole screen (%) it draws the two spots
+      let vp = null;
+      const renderer = {
+        info: { autoReset: true, render: {}, reset() {} }, getSize: (v) => v.set(w, h), getPixelRatio: () => 1,
+        setScissorTest() {}, setScissor() {}, setViewport: (x, y, vw) => { vp = { x, vw }; },
+        render: (_scene, cam) => {
+          shown.push(Object.fromEntries(Object.entries(FOE).map(([cls, up]) => {
+            const p = new Vector3(0, up, 0).project(cam);
+            return [cls, [(vp.x + (p.x + 1) / 2 * vp.vw) / w * 100, (1 - p.y) * 50]];
+          })));
+        },
+      };
+      coop.second = () => cam2;
+      coop.fightHalf = () => half;
+      coop.splitInfo = { gap: 40, maxSep: 40, top: true, sameLevel: true };
+      const split = createSplit({ renderer, camera, doc: null });
+      const r = rig({ reducedMotion: true, camera });
+      split.draw({ scene: {}, reducedMotion: true, cat: r.s.cat });
+      r.start();
+      r.toClue();
+      r.wait(0.6);
+      const at = (cls) => { const [el] = r.kids(cls); return [pct(el.style.left), pct(el.style.top)]; };
+      return { r, at, shown, camera, cam2 };
+    }
+
+    for (const [half, who] of [[0, 'one'], [1, 'two']]) {
+      for (const [w, h] of [[1280, 800], [844, 390]]) {
+        test(`cat ${who}'s fight at ${w}x${h}: the icon and ring are in its half, over the spot as that half draws it`, () => {
+          const { at, shown } = splitRig({ half, w, h });
+          for (const cls of Object.keys(FOE)) {
+            const [left, top] = at(cls);
+            expect(left).toBeGreaterThan(half * 50);
+            expect(left).toBeLessThan(half * 50 + 50);
+            // the badge's top is rounded to 2 decimals in its clamp (one decimal here, as the whole-screen test above)
+            const digits = cls === 'flow-tell' ? 1 : 4;
+            expect(left).toBeCloseTo(shown[half][cls][0], 4);
+            expect(top).toBeCloseTo(shown[half][cls][1], digits);
+          }
+        });
+      }
+
+      test(`cat ${who}'s fight: a spot outside the half leaves the icon and ring inside it`, () => {
+        for (const x of [-30, 30]) {
+          const { r, at, camera, cam2 } = splitRig({ half });
+          camera.lookAt(x, 0.5, 0); cam2.lookAt(x, 0.5, 0);
+          r.step();
+          for (const [cls, edge] of [['flow-tell', 6], ['flow-ring', 8]]) {
+            const [left] = at(cls);
+            expect(left).toBeGreaterThanOrEqual(half * 50 + edge - 1e-9);
+            expect(left).toBeLessThanOrEqual(half * 50 + 50 - edge + 1e-9);
+          }
+        }
+      });
+    }
+
+    test('a shared picture, or one player, is placed on the whole screen as before', () => {
+      for (const unsplit of [() => { coop.fightHalf = () => -1; }, () => { delete coop.fightHalf; }]) {
+        const { r, at, camera } = splitRig({ half: 1 });
+        unsplit();
+        r.step();
+        for (const [cls, up] of Object.entries(FOE)) {
+          const p = new Vector3(0, up, 0).project(camera);
+          const digits = cls === 'flow-tell' ? 1 : 4; // the badge is clamped, rounded to 2 decimals
+          expect(at(cls)[0]).toBeCloseTo(50 + p.x * 50, digits);
+          expect(at(cls)[1]).toBeCloseTo(50 - p.y * 50, digits);
+        }
+      }
+    });
   });
 
   test('"Show buttons": the right button pulses once the tell has shown', () => {

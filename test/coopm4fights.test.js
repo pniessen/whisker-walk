@@ -35,7 +35,7 @@ describe('who challenges (pure)', () => {
   });
 });
 
-function fightRig({ intruderX = 8 } = {}) {
+function fightRig({ intruderX = 8, ctxExtra = {} } = {}) {
   const clock = { T: 1000 };
   const cur = { visit: 7, clan: 'moor', member: { name: 'Mossjaw', id: 'moor-2' }, pos: { x: intruderX, z: 0 }, state: 'walking' };
   const holds = [];
@@ -65,7 +65,7 @@ function fightRig({ intruderX = 8 } = {}) {
     onWon: (r) => { calls.won.push(r); holder.record?.onWon(r); },
     onLost: (r) => { calls.lost.push(r); holder.record?.onLost(r); },
   });
-  const r = rig({ clanFight: cf });
+  const r = rig({ clanFight: cf, ctxExtra });
   holder.record = createFightRecord({ progression: r.progression, hud: { toast() {} }, scarKey: 'tabby' });
   // pad 0 and pad 1 seated and cat two joined
   set(r, pad(0, [X]), pad(1)); r.tick(2);
@@ -97,6 +97,21 @@ describe('M4 fights: cat two as the challenger', () => {
     expect(f.r.h.fights.fighter).toBe(1);
     expect(Math.hypot(twoPos(f.r).x - 8, twoPos(f.r).z)).toBeLessThan(3.6);
     expect(Math.hypot(f.r.cat.position.x - 8, f.r.cat.position.z)).toBeGreaterThan(3.6);
+  });
+
+  it('on a split screen the dance is told whose half the fight is in; otherwise none', () => {
+    let split = null; // what main.js answers: null = split off, false = one shared picture
+    const f = fightRig({ ctxExtra: { split: () => split } });
+    walkTwoToIntruder(f);
+    expect(coop.fightHalf()).toBe(-1);
+    split = false;
+    expect(coop.fightHalf()).toBe(-1);
+    split = true;
+    expect(coop.fightHalf()).toBe(1);
+    f.r.h.fights.state.fighter = 0;
+    expect(coop.fightHalf()).toBe(0);
+    f.r.h.stop();
+    expect(coop.fightHalf).toBeUndefined();
   });
 
   it('only the challenger answers the pill: cat one\'s Square does nothing, cat two\'s starts the fight', () => {

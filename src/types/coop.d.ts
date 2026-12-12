@@ -103,6 +103,7 @@ export interface CoopSeam {
   late: ((dt: number) => void) | null;
   second?: () => Mover['cam'] | null;
   secondPos?: () => THREE.Vector3 | null;
+  fightHalf?: () => number;
   splitInfo?: SplitInfo;
   splitRes?: SplitResult | null;
   chipHook?: ((slots: number[], text?: string) => void) | null;

@@ -253,6 +253,7 @@ export function start(/** @type {import('../types/coop.js').CoopContext} */ ctx)
   // After cat one's player.update: cat two's step, the leash, the picture of both.
   coop.secondPos = () => (state.joined && w.mover ? w.mover.body.position : null); // where cat two stands (the split HUD's second corner map)
   coop.second = () => (state.joined && w.mover ? w.mover.cam : null); // cat two's own follow camera (the split view draws through it)
+  coop.fightHalf = () => (ctx.split?.() ? fights.fighter : -1); // the dance's icon goes in this half of the split picture (-1: one picture)
   coop.frame = (dt) => {
     const s = w.cur;
     coop.shared = false;
@@ -356,7 +357,7 @@ export function start(/** @type {import('../types/coop.js').CoopContext} */ ctx)
       leave(false);
       cards?.dispose();
       hud?.dispose();
-      coop.poll = null; coop.two = false; coop.mate = false; coop.shared = false; coop.pad = null; coop.frame = null; coop.late = null; delete coop.second; delete coop.secondPos; delete coop.splitInfo; delete coop.splitRes;
+      coop.poll = null; coop.two = false; coop.mate = false; coop.shared = false; coop.pad = null; coop.frame = null; coop.late = null; delete coop.second; delete coop.secondPos; delete coop.fightHalf; delete coop.splitInfo; delete coop.splitRes;
     },
   };
   if (import.meta.env?.DEV) /** @type {{ __coop?: unknown }} */ (globalThis).__coop = handle; // the browser pane's handle (development server only; not in a build)
