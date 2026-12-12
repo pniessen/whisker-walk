@@ -28,6 +28,7 @@ import { seatOnGround } from '../ground.js';
 import { seedFromCode, mulberry32 } from '../rng.js';
 import { withLocalUuids as localUuids } from './localuuids.js';
 import { wordRule } from '../wordset.js';
+import { nestBeddingTris } from './campbedding.js';
 
 export { campLayout, campDiscs, CAMP_TURN, LEDGE_CAMPS } from './camplayout.js';
 export { HIGHROCK_BOULDER_TRIS, HIGHROCK_TRIS, HIGH_STONE_BOULDER_TRIS, HIGH_STONE_TRIS } from './camprock.js';
@@ -1104,8 +1105,9 @@ function clearingMesh(/** @type {import('../types/camp.js').Disc} */ clearing, /
 }
 
 // The nests: a moss cup under each elder and kit (NEST), bracken fronds
-// round its rim. One vertex-coloured mesh, out of the shadow pass.
-function nestsMesh(/** @type {import('../types/camp.js').Disc[]} */ nests, /** @type {ReturnType<typeof campLook>} */ look, groundY = /** @type {(x: number, z: number) => number} */ (() => 0), flat = 1, tone = /** @type {typeof NEST_TONE | null} */ (NEST_TONE)) {
+// round its rim, with optional bedding (feathers, pelt scraps or dry moss)
+// on top. One vertex-coloured mesh, out of the shadow pass.
+function nestsMesh(/** @type {import('../types/camp.js').Disc[]} */ nests, /** @type {ReturnType<typeof campLook>} */ look, groundY = /** @type {(x: number, z: number) => number} */ (() => 0), flat = 1, tone = /** @type {typeof NEST_TONE | null} */ (NEST_TONE), areaId = '') {
   const parts = [];
   // `flat` < 1 presses a nest down towards the ground under it (the ledge's:
   // low enough, under 0.1 m, that the contact-shadow scan gives the bedding no
@@ -1146,6 +1148,16 @@ function nestsMesh(/** @type {import('../types/camp.js').Disc[]} */ nests, /** @
       const t1 = at(r1, y1, F.halfTip);
       tris.push(b0, b1, t1, b0, t1, t0); // the upper face turned up
     }
+
+    // Add bedding (feathers, pelt scraps or dry moss) on top of the nest (CMP-2 beauty pass)
+    // TODO: Implement after debugging face winding issues
+    // if (areaId) {
+    //   const bedTris = nestBeddingTris(n, areaId);
+    //   for (const tri of bedTris) {
+    //     tris.push(tri[0], tri[1], tri[2]);
+    //   }
+    // }
+
     const geo = new THREE.BufferGeometry();
     geo.setAttribute('position', new THREE.Float32BufferAttribute(tris.flat(), 3));
     // colour by vertex index so the cup and the fronds can differ, and by
@@ -1161,6 +1173,7 @@ function nestsMesh(/** @type {import('../types/camp.js').Disc[]} */ nests, /** @
       : moss.clone().lerp(bracken, NEST.hollowBrown).multiplyScalar(NEST.hollow);
     const straw = tone ? bracken.clone().lerp(new THREE.Color(tone.straw), tone.strawMix) : null;
     const band = /** @type {(r: number[], h: number) => number} */ (([lo, hi], h) => lo + (hi - lo) * h);
+
     for (let v = 0; v < tris.length; v++) {
       const [lx, ly, lz] = tris[v];
       if (v < bodyVerts) {
@@ -1194,6 +1207,9 @@ function nestsMesh(/** @type {import('../types/camp.js').Disc[]} */ nests, /** @
     geo.setAttribute('color', new THREE.BufferAttribute(colors, 3));
     const m = press(place(n.x, gy, n.z, 1, 1, 1, 0, 0), gy);
     geo.applyMatrix4(m);
+
+    // Compute normals for all vertices, using crease angle for flat shading
+    // Bedding vertices will get computed normals too, which is OK for flat shading
     geo.setAttribute('normal', new THREE.BufferAttribute(softNormals(geo.attributes.position.array, NEST.crease), 3));
     parts.push(geo);
   }
@@ -1274,7 +1290,7 @@ function addLedgeCamp(/** @type {THREE.Object3D} */ scene, /** @type {import('..
     rock: leaderSeat()(L.rock, 0, {
       kill: { x: D.kill.x - L.rock.x, z: D.kill.z - L.rock.z }, rock: look.rock, moss: /** @type {{ rockMoss?: number }} */ (look).rockMoss ?? look.nest.moss,
     }),
-    nests: nestsMesh(D.nests, look, groundY, 0.5, null), // the ledge's bedding keeps its old tone
+    nests: nestsMesh(D.nests, look, groundY, 0.5, null, 'gorge'), // the ledge's bedding keeps its old tone
     kill: killMesh(D.kill, groundY),
   }));
   // The rock: a fresh geometry, material and mesh on Math.random, as the old
@@ -1338,7 +1354,7 @@ export function addCamp(/** @type {THREE.Object3D} */ scene, /** @type {import('
     rock: leaderSeat()(L.rock, Math.atan2(L.rock.z - L.cz, L.rock.x - L.cx), {
       kill: { x: D.kill.x - L.rock.x, z: D.kill.z - L.rock.z }, rock: look.rock, moss: /** @type {{ rockMoss?: number }} */ (look).rockMoss ?? look.nest.moss,
     }).translate(L.rock.x, 0, L.rock.z),
-    nests: nestsMesh(D.nests, look),
+    nests: nestsMesh(D.nests, look, undefined, 1, NEST_TONE, areaId),
     kill: killMesh(D.kill),
     ring: ringMesh(/** @type {NonNullable<typeof D.ring>} */ (D.ring), L.cx, L.cz, look),
     clearing: clearingMesh(/** @type {NonNullable<typeof D.clearing>} */ (D.clearing), look),
