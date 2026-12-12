@@ -62,11 +62,15 @@ export function trotShare(speed) {
 }
 
 // The planted-paw stride at a ground speed (m/s): swing amplitude (rad), frequency (rad/s), share of the stride on the ground.
-/** @param {number} speed */
+const _stride = { amp: 0, duty: 0, freq: 0 };
+/** @param {number} speed @returns {{ amp: number, duty: number, freq: number }} one reused object, valid until the next call: read it at once, never keep it */
 export function strideFor(speed) {
   const duty = GAIT.duty[0] + (GAIT.duty[1] - GAIT.duty[0]) * trotShare(speed);
   const amp = Math.min(GAIT.ampMax, GAIT.ampMin + speed * GAIT.ampRate);
-  return { amp, duty, freq: (Math.PI * duty * Math.max(speed, GAIT.minSpeed)) / (GAIT.leg * Math.sin(amp)) };
+  _stride.amp = amp;
+  _stride.duty = duty;
+  _stride.freq = (Math.PI * duty * Math.max(speed, GAIT.minSpeed)) / (GAIT.leg * Math.sin(amp));
+  return _stride;
 }
 
 // A leg at stride phase c: out[0] the sine of its angle from the hip (-1 behind .. 1 ahead), out[1] the phase

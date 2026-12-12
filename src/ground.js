@@ -74,6 +74,15 @@ export function standOn(/** @type {{ y: (x: number, z: number) => number, focus?
   return y;
 }
 
+// A player's step on raised ground: the edge slide from (px, pz), then standOn. `walker` remembers the floor it stood on, so
+// with two cats on one screen each slides along the floor under ITS OWN feet, not the other's (the Gorge's bridge).
+export function walkOn(/** @type {Parameters<typeof standOn>[0] & { slide: (px: number, pz: number, p: { x: number, z: number }) => boolean, stand?: (y: number) => number }} */ ground, /** @type {{ floorY?: number, floorOn?: unknown }} */ walker, /** @type {number} */ px, /** @type {number} */ pz, /** @type {{ x: number, z: number }} */ p) {
+  if (walker.floorOn === ground) ground.stand?.(/** @type {number} */ (walker.floorY));
+  ground.slide(px, pz, p);
+  walker.floorOn = ground;
+  return (walker.floorY = standOn(ground, p));
+}
+
 export const FLAT_GROUND = Object.freeze({
   flat: true,
   y: (x, z) => 0,
@@ -170,12 +179,13 @@ function cellOf(grid, x, z) {
 // ceil() counts only ceilings above her floor. A strip or disc marked `terrain` (the lawn) is the ground under every
 // floor and is never one to stand on beneath a floor: with only terrain under her, a floor over her spot is still the
 // ground there (the old rule: a raised room seen from the lawn is a rim, a wall).
+// `walkers` (the Gorge's bridge) adds stand(): other cats read the floor under their own feet, not under hers.
 // `camera` is the house's camera ground (the floors without ledges): while she is under a floor (focus() noted one
 // over her spot) it reads as she does, so the camera may sit under that floor, wherever it swings; otherwise it is
 // the plain highest-wins ground, so the camera never dips under any floor, and has no ceilings. `camera` is the house's camera ground: every floor still counts
 // (the camera never dips under one) except a shape lying over her own spot above her floor (her ceiling).
-export function createGround({ base = 0, strips = /** @type {{ x0: number, z0: number, x1: number, z1: number, width: number, y0?: number, y1?: number, y?: number, terrain?: boolean }[]} */ ([]), discs = /** @type {{ x: number, z: number, r: number, y: number, terrain?: boolean }[]} */ ([]), ceilings = /** @type {{ x0: number, z0: number, x1: number, z1: number, width: number, y0?: number, y1?: number, y?: number }[]} */ ([]), stack = /** @type {{ climb?: number, cell?: { y: number, x: number, z: number, under: boolean }, camera?: boolean } | null} */ (null) } = {}, /** @type {{ index?: boolean }} */ { index = true } = {}) {
-  const STK = stack ? { climb: stack.climb ?? STACK_CLIMB, cell: stack.cell ?? { y: Infinity, x: 0, z: 0, under: false }, camera: !!stack.camera } : null;
+export function createGround({ base = 0, strips = /** @type {{ x0: number, z0: number, x1: number, z1: number, width: number, y0?: number, y1?: number, y?: number, terrain?: boolean }[]} */ ([]), discs = /** @type {{ x: number, z: number, r: number, y: number, terrain?: boolean }[]} */ ([]), ceilings = /** @type {{ x0: number, z0: number, x1: number, z1: number, width: number, y0?: number, y1?: number, y?: number }[]} */ ([]), stack = /** @type {{ climb?: number, cell?: { y: number, x: number, z: number, under: boolean }, camera?: boolean, walkers?: boolean } | null} */ (null) } = {}, /** @type {{ index?: boolean }} */ { index = true } = {}) {
+  const STK = stack ? { climb: stack.climb ?? STACK_CLIMB, cell: stack.cell ?? { y: Infinity, x: 0, z: 0, under: false }, camera: !!stack.camera, walkers: stack.walkers } : null;
   const S = strips.map(prep);
   const D = discs.map((d) => ({ x: d.x, z: d.z, r2: d.r * d.r, y: d.y, terr: d.terrain === true }));
   const C = ceilings.map(prep);
@@ -365,6 +375,8 @@ export function createGround({ base = 0, strips = /** @type {{ x0: number, z0: n
         STK.cell.under = lastHi > fy + STK.climb; // a floor over her spot: her camera may go under it
       },
       focusY: () => STK.cell.y,
+      // (spec.walkers) read the floors as another walker whose feet are at `fy` does; returns hers, to hand back after.
+      ...(STK.walkers ? { stand(/** @type {number} */ fy) { const was = STK.cell.y; return STK.cell.y = fy, was; } } : null),
     } : null),
   });
   return self;

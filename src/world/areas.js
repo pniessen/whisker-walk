@@ -33,7 +33,7 @@ const withPeople = (id, world) => Promise.all([world, import('../people/index.js
 
 // The weather, the friends' ghosts, the yard dog, the kitten and the race (game/walkextras.js, and the other
 // walk*.js parts listed below) are chunks beside the place's, never in start-up. Every pack carries it as life.walk.
-const walkExtras = () => Promise.all([import('../game/walkextras.js'), import('../game/walkscene.js'), import('../game/walklive.js'), import('../game/walkcombat.js'), import('../game/walkscenery.js'), import('../game/walksocial.js'), import('../game/walkrival.js')]).then((parts) => Object.assign({}, ...parts));
+const walkExtras = () => Promise.all([import('../game/walkextras.js'), import('../game/walkscene.js'), import('../game/walklive.js'), import('../game/walkcombat.js'), import('../game/walkscenery.js'), import('../game/walksocial.js'), import('../game/walkrival.js'), import('../game/walkcore.js')]).then((parts) => Object.assign({}, ...parts));
 const own = (id, world) => walkExtras().then((walk) => ({ id, world, life: { walk } }));
 
 const loaders = {
@@ -46,6 +46,8 @@ const loaders = {
   // The den's Upstairs (?upstairs=1 only): the landing, behind the den's painted north door, and the Playroom behind the landing's first door. No catalog row, no map entry.
   upstairs: () => import('./upstairs.js').then((w) => own('upstairs', w)),
   playroom: () => import('./playroom.js').then((w) => own('playroom', w)),
+  // Skyreach (?skyreach=1 only, the save-free glide prototype): two cloud islands to walk. No catalog row, map entry or gate.
+  skyreach: () => import('./skyreach.js').then((w) => own('skyreach', w)),
   docks: () => withPeople('docks', import('./docks.js')),
   woods: () => import('./woods.js').then((w) => own('woods', w)),
   river: () => import('./river.js').then((w) => own('river', w)),
@@ -79,6 +81,16 @@ const loaders = {
   // The Jungle lodge (?jungle=1 and a catalog row behind the gates switch; milestone J1 is the jungle world: the lodge, the ring, the river and the rain).
   jungle: () => Promise.all([import('./jungle.js'), import('./junglestages.js').then((s) => s.loadJungleStages())]).then(([w]) => own('jungle', w)),
   snowville: () => Promise.all([import('./snowville.js'), import('./snowvillestages.js').then((s) => s.loadSnowvilleStages())]).then(([w]) => own('snowville', w)),
+  // Harvest Hollow (?hollow=1 only: no catalog row, no gate, no walks key; slice 1 is the walkable place; src/world/hollowstages.js).
+  hollow: () => Promise.all([import('./hollow.js'), import('./hollowstages.js').then((s) => s.loadHollowStages())]).then(([w]) => own('hollow', w)),
+  // Lake and Fen at Dusk (?lakefen=1 only: no catalog row, no gate, no walks key; src/world/lakefenstages.js).
+  lakefen: () => Promise.all([import('./lakefen.js'), import('./lakefenstages.js').then((s) => s.loadLakefenStages())]).then(([w]) => own('lakefen', w)),
+  // Aurora Ice Bay (?aurora=1 only: no catalog row, no gate, no walks key; src/world/aurorastages.js).
+  aurora: () => Promise.all([import('./aurora.js'), import('./aurorastages.js').then((s) => s.loadAuroraStages())]).then(([w]) => own('aurora', w)),
+  // Venice (?venice=1 only: no catalog row, no gate, no walks key; src/world/venicestages.js).
+  venice: () => Promise.all([import('./venice.js'), import('./venicestages.js').then((s) => s.loadVeniceStages())]).then(([w]) => own('venice', w)),
+  // Bonebrook Valley (?bonebrook=1 only: no catalog row, no gate, no walks key; src/world/bonebrookstages.js).
+  bonebrook: () => Promise.all([import('./bonebrook.js'), import('./bonebrookstages.js').then((s) => s.loadBonebrookStages())]).then(([w]) => own('bonebrook', w)),
 };
 
 // The private family edition (vite --mode family) registers its one place here; in every other build
@@ -98,6 +110,7 @@ const entryModules = {
   garden: Object.freeze(['src/world/garden.js']),
   upstairs: Object.freeze(['src/world/upstairs.js']),
   playroom: Object.freeze(['src/world/playroom.js']),
+  skyreach: Object.freeze(['src/world/skyreach.js']),
   docks: Object.freeze(['src/world/docks.js', 'src/people/index.js']),
   woods: Object.freeze(['src/world/woods.js']),
   river: Object.freeze(['src/world/river.js']),
@@ -117,6 +130,11 @@ const entryModules = {
   crystal: Object.freeze(['src/world/crystal.js']), // stage A; the two stages are CRYSTAL_STAGE_ENTRY_MODULES (scripts/buildjson.mjs), loaded with it by the loader above
   jungle: Object.freeze(['src/world/jungle.js']), // stage A; the two stages are JUNGLE_STAGE_ENTRY_MODULES (scripts/buildjson.mjs), loaded with it by the loader above
   snowville: Object.freeze(['src/world/snowville.js']), // stage A; the two stages are SNOWVILLE_STAGE_ENTRY_MODULES (scripts/buildjson.mjs), loaded with it by the loader above
+  hollow: Object.freeze(['src/world/hollow.js']), // stage A; the one stage is in STAGED_AREAS (scripts/buildjson.mjs), loaded with it by the loader above
+  lakefen: Object.freeze(['src/world/lakefen.js']), // stage A; the one stage is in STAGED_AREAS (scripts/buildjson.mjs), loaded with it by the loader above
+  aurora: Object.freeze(['src/world/aurora.js']), // stage A; the one stage is in STAGED_AREAS (scripts/buildjson.mjs), loaded with it by the loader above
+  venice: Object.freeze(['src/world/venice.js']), // stage A; the one stage is in STAGED_AREAS (scripts/buildjson.mjs), loaded with it by the loader above
+  bonebrook: Object.freeze(['src/world/bonebrook.js']), // stage A; the one stage is in STAGED_AREAS (scripts/buildjson.mjs), loaded with it by the loader above
 };
 if (typeof __PRIVATE_FAMILY__ !== 'undefined' && __PRIVATE_FAMILY__) {
   entryModules.family = Object.freeze(['src/family/index.js']);

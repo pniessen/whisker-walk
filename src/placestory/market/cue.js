@@ -17,6 +17,13 @@ export function marketCue(st, cat) {
     const at = want.length ? nearest(want) : neededStalls(st)[0] ? offerSpot(neededStalls(st)[0]) : BASKET;
     return { key, goal: at, caller: at };
   }
+  // his lunch is finished: lead her to the little brush (in its spot, or in the basket if she offered it at the wrong stall), not to his stall where an
+  // empty mouth has nothing to do. Only that one thing is marked, and he calls her.
+  const brush = st.flags & FLAG.LUNCH && !(st.flags & FLAG.BOARD_CHEESE) ? placeOf(st, 'brush') : null;
+  if (brush === 'home' || brush === 'basket') {
+    const at = brush === 'basket' ? BASKET : HOMES.brush;
+    return { key, goal: at, caller: offerSpot('cheese'), take: [at] };
+  }
   if (st.flags & FLAG.FITTED) {
     if (placeOf(st, 'flag') === 'home') return { key, goal: BALCONY, take: [BALCONY] };
     const lying = ITEMS.filter((id) => Object.hasOwn(HOMES, id) && placeOf(st, id) === 'home').map((id) => HOMES[/** @type {keyof typeof HOMES} */ (id)]);

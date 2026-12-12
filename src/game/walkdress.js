@@ -15,6 +15,8 @@ import { quietStoryJobs } from '../placestory/hook.js';
 import { areaLifeSender } from './netevents.js';
 
 // The lawn, paw prints, party balloons, water dressing, fish, lamp pools and ambient life: drawn after the caster sweep and the prop merge.
+/** @typedef {import('../types/gamewalkparts.js').WalkArgs} W */
+/** @param {W['areaData']} areaData @param {W['areaId']} areaId @param {W['camera']} camera @param {W['cat']} cat @param {W['createPartyBalloons']} createPartyBalloons @param {W['createPawPrints']} createPawPrints @param {W['createSplash']} createSplash @param {W['createWaterDressing']} createWaterDressing @param {W['duskGround']} duskGround @param {W['duskLookNow']} duskLookNow @param {W['eveningLook']} eveningLook @param {W['ground']} ground @param {W['isDen']} isDen @param {W['pack']} pack @param {W['progression']} progression @param {W['reducedMotion']} reducedMotion @param {W['scene']} scene @param {W['tier']} tier @param {W['weather']} weather @param {W['yarnSpot']} yarnSpot @returns {[W['ambient'], W['balloons'], W['duskLawn'], W['fish'], W['grass'], W['paws'], W['splash'], W['waterDress']]} */
 export function dressGround(areaData, areaId, camera, cat, createPartyBalloons, createPawPrints, createSplash, createWaterDressing, duskGround, duskLookNow, eveningLook, ground, isDen, pack, progression, reducedMotion, scene, tier, weather, yarnSpot,) {
   // Stream 4 round two — lawn tufts (render/grass.js). HERE, after the caster
   // sweep, the contact-shadow scan and the prop merge have all run, so none
@@ -28,19 +30,19 @@ export function dressGround(areaData, areaId, camera, cat, createPartyBalloons, 
   const grassProps = isDen ? null : propsFor(areaId);
   const grassKeepOut = grassProps ? [
     ...[...(grassProps.rests ?? []), ...(areaData.rests ?? [])].map((r) => ({ x: r.x, z: r.z, r: GRASS_REST_CLEAR })),
-    ...(grassProps.carryables ?? []).flatMap((c) => [
+    ...(grassProps.carryables ?? []).flatMap((/** @type {{ x: number, z: number, fallTo?: { x: number, z: number } }} */ c) => [
       { x: c.x, z: c.z, r: GRASS_ITEM_CLEAR },
       ...(c.fallTo ? [{ x: c.fallTo.x, z: c.fallTo.z, r: GRASS_ITEM_CLEAR }] : []),
     ]),
-    ...groundFinds(areaData, GOLD_MICE[areaId]).map((p) => ({ x: p.x, z: p.z, r: GRASS_FIND_CLEAR })),
+    ...groundFinds(/** @type {Parameters<typeof groundFinds>[0]} */ (areaData), GOLD_MICE[/** @type {keyof typeof GOLD_MICE} */ (areaId)]).map((p) => ({ x: p.x, z: p.z, r: GRASS_FIND_CLEAR })),
     // the yarn ball's spot: it should be seen from a little way off
     ...(yarnSpot ? [{ x: yarnSpot.x, z: yarnSpot.z, r: GRASS_FIND_CLEAR }] : []),
   ] : [];
-  const grass = createGrass(scene, { areaId, areaData, tier, camera, reducedMotion, keepOut: grassKeepOut, hooks: pack.world.GRASS_HOOKS });
+  const grass = createGrass(scene, /** @type {Parameters<typeof createGrass>[1]} */ (/** @type {unknown} */ ({ areaId, areaData, tier, camera, reducedMotion, keepOut: grassKeepOut, hooks: pack.world.GRASS_HOOKS })));
   // The blades dominate a lawn's look, so a rainy walk darkens them too.
   if (grass.mesh) weather.tintWet?.(grass.mesh.material);
   const duskLawn = duskLookNow
-    ? tintDuskLawn({ ground: duskGround, grass: grass.mesh?.material ?? null, look: duskLookNow })
+    ? tintDuskLawn({ ground: /** @type {import('three').Mesh[]} */ (duskGround), grass: grass.mesh?.material ?? null, look: duskLookNow })
     : { dispose() {} };
   // Stream 4 round four — paw prints (render/pawprints.js). After the same
   // scans as the grass, for the same reason (1 main-pass draw, 0 shadow).
@@ -64,7 +66,7 @@ export function dressGround(areaData, areaId, camera, cat, createPartyBalloons, 
   // the foam goes quiet at dusk (water.js eveningWater; waterdress `evening`).
   const evening = duskLookNow ? 'dusk' : weather.condition === 'sunset' ? 'sunset' : null;
   eveningWater(areaData.waterFx ?? [], evening);
-  splash.setEvening(evening);
+  splash.setEvening(/** @type {string} */ (evening));
   const waterDress = createWaterDressing(scene, { areaId, areaData, tier, reducedMotion, keepOut: grassKeepOut, evening });
   // Polish-waterlife — now and then a little silver fish leaps from a lake
   // (render/fishjump.js): 1 draw only while one is in the air, 0 shadow.
@@ -89,8 +91,9 @@ export function dressGround(areaData, areaId, camera, cat, createPartyBalloons, 
 }
 
 // The walk's goals (solo, duo, lesson-held), its place job pick and the area's own life.
-export function setupGoalsAndLife(areaData, areaId, audio, createPeopleKit, critters, decals, eveningLook, fill, ground, isDen, jobs, lesson, lodNearFor, log, player, progression, qualityAdapter, reducedMotion, resume, roomAtStart, roomSeed, scene, sessionStore, settings, state, sun, tier, toy, walkRng, weather, yarnSpot, hop,) {
-  // hop is walkOn, which the den and garden flaps call.
+/** @param {W['areaData']} areaData @param {W['areaId']} areaId @param {W['audio']} audio @param {W['createPeopleKit']} createPeopleKit @param {W['critters']} critters @param {W['decals']} decals @param {W['eveningLook']} eveningLook @param {W['fill']} fill @param {W['ground']} ground @param {W['isDen']} isDen @param {W['jobs']} jobs @param {W['lesson']} lesson @param {W['lodNearFor']} lodNearFor @param {W['log']} log @param {W['player']} player @param {W['progression']} progression @param {W['qualityAdapter']} qualityAdapter @param {W['reducedMotion']} reducedMotion @param {W['resume']} resume @param {W['roomAtStart']} roomAtStart @param {W['roomSeed']} roomSeed @param {W['scene']} scene @param {W['sessionStore']} sessionStore @param {W['settings']} settings @param {W['state']} state @param {W['sun']} sun @param {W['tier']} tier @param {W['toy']} toy @param {W['walkRng']} walkRng @param {W['weather']} weather @param {W['yarnSpot']} yarnSpot @param {W['hop']} hop @param {W['denShop']} denShop @returns {[W['areaLife'], W['goals'], W['holdGoals'], ReturnType<W['jobs']['pick']>]} */
+export function setupGoalsAndLife(areaData, areaId, audio, createPeopleKit, critters, decals, eveningLook, fill, ground, isDen, jobs, lesson, lodNearFor, log, player, progression, qualityAdapter, reducedMotion, resume, roomAtStart, roomSeed, scene, sessionStore, settings, state, sun, tier, toy, walkRng, weather, yarnSpot, hop, denShop,) {
+  // hop is walkOn, which the den and garden flaps call. bought() is for a place that sells something itself (the Playroom's door).
   // No goals in the den (Task 7.2; the Old House has its own, D11) — session.goals stays null and every
   // consumer below (noteGoal's `!session?.goals` guard, hud.setGoals,
   // endWalk's goalsDone/summary) treats a null goals as "this walk has no
@@ -105,14 +108,14 @@ export function setupGoalsAndLife(areaData, areaId, audio, createPeopleKit, crit
   // (it never joins room walks), so the `goals &&` guard here is belt-
   // and-suspenders rather than a path that actually gets hit.
   if (goals && roomSeed !== undefined) {
-    goals.goals[0] = {
+    goals.goals[0] = /** @type {typeof goals.goals[number]} */ (/** @type {unknown} */ ({
       id: 'duo-greet', text: 'Together: greet 5 cats', type: 'friend',
       target: 5, duo: true, progress: 0, done: false,
-    };
+    }));
   }
   // The yarn goal's how-line says where today's ball lies (its {place}).
   for (const g of goals?.goals ?? []) {
-    if (g.id === 'yarn-play' && yarnSpot) g.howSlots = { place: yarnSpot.where };
+    if (g.id === 'yarn-play' && yarnSpot) /** @type {{ howSlots?: unknown }} */ (g).howSlots = { place: yarnSpot.where };
   }
   // A lesson holds the goals aside (one instruction at a time): they are
   // rolled as always, above, and shown when the lesson is over or skipped.
@@ -133,8 +136,8 @@ export function setupGoalsAndLife(areaData, areaId, audio, createPeopleKit, crit
   // her view heading (the tower view turns it), and the Old House's yarn toy.
   // The Market's takes the pack's people factory (its street musician) and its rung's near distance.
   const jobPick = quietStoryJobs(areaId, state, roomSeed, jobs.pick({ areaId, isDen, lesson, roomSeed, roster: roomAtStart?.roster, state, resume })); // place jobs: before the area's life
-  const lifeViewYaw = { get: () => player.viewYaw(), set: (v) => player.setViewYaw(v) };
-  const areaLife = areaData.life?.({ jobActive: !!jobPick, jobSet: Array.isArray(jobPick), scene, sun, fill, ground, reducedMotion, audio, weather, dusk: eveningLook, critters, visits: state.walks[areaId] ?? 0, holidayDecor: settings.get('holidayDecor'), player, log, toy, progression, tier, roomSeed, viewYaw: lifeViewYaw, sendEvent: areaLifeSender(sessionStore.get, areaId), people: createPeopleKit, lodNear: () => lodNearFor?.(qualityAdapter.status?.rung), hop }) ?? NO_AREA_LIFE;
+  const lifeViewYaw = { get: () => player.viewYaw(), set: (/** @type {number} */ v) => player.setViewYaw(v) };
+  const areaLife = /** @type {W['areaLife']} */ (areaData.life?.({ jobActive: !!jobPick, jobSet: Array.isArray(jobPick), scene, sun, fill, ground, reducedMotion, audio, weather, dusk: eveningLook, critters, visits: state.walks[areaId] ?? 0, holidayDecor: settings.get('holidayDecor'), player, log, toy, progression, tier, roomSeed, viewYaw: lifeViewYaw, sendEvent: areaLifeSender(/** @type {Parameters<typeof areaLifeSender>[0]} */ (/** @type {unknown} */ (sessionStore.get)), areaId), people: createPeopleKit, lodNear: () => lodNearFor?.(qualityAdapter.status?.rung), hop, bought: () => denShop?.paid?.() }) ?? NO_AREA_LIFE);
   if (areaLife.musician) decals.follow(areaLife.musician.group); // the Market's street musician, a contact shadow like the stallholders'
   return [areaLife, goals, holdGoals, jobPick];
 }

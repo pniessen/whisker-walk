@@ -19,6 +19,8 @@ import { withLocalUuids } from './localuuids.js';
 import { createWater, WATER_TUNING } from '../render/water.js';
 import { addSeaShine } from './lighthouseshine.js';
 import * as P from './lighthouseplan.js';
+import { solidWalls } from './solidwalls.js';
+import { lighthouseSolids } from './lighthousesolid.js';
 import * as K from './lighthouseparts.js';
 import { drawBeauty } from './lighthousebeauty.js';
 import { drawDetail } from './lighthousedetail.js';
@@ -112,7 +114,7 @@ export function build(scene, { water = {}, wind, season, hour } = /** @type {any
     // the record
     const PROMPTS = { lever: () => phrase('lighthouse.lever.prompt'), bellrope: () => phrase('lighthouse.bell.prompt') };
     const lookBuild = (spot) => (spot.look ? { ...spot, build: () => K.tippableLook(spot.look), ...(PROMPTS[spot.look] ? { prompt: PROMPTS[spot.look]() } : {}) } : spot);
-    // the names the game shows go through the phrase table (the same in both word sets; test/lighthousewords.test.js)
+    // the names the game shows go through the phrase table (the same in both word sets; test/lighthousefinds.test.js)
     const named = (list, words, keyOf) => list.map((o) => (words[keyOf(o)] ? { ...o, label: words[keyOf(o)]() } : o));
     const SCENIC_WORDS = {
       'lighthouse-gallery': () => phrase('lighthouse.scenic.gallery'), 'lighthouse-cave': () => phrase('lighthouse.scenic.cave'), 'lighthouse-pools': () => phrase('lighthouse.scenic.pools'),
@@ -130,7 +132,7 @@ export function build(scene, { water = {}, wind, season, hour } = /** @type {any
       name: plan.name,
       bounds: plan.bounds,
       spawn: plan.spawn,
-      colliders: plan.colliders,
+      colliders: solidWalls(plan.colliders, lighthouseSolids()),
       waters: plan.waters,
       waterFx: [seaEast, seaWest],
       perches: named(plan.perches, PERCH_WORDS, (o) => o.label),

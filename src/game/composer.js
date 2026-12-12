@@ -37,6 +37,7 @@ export const NIGHT_EYES_ENV_GAIN = 1.6;
 // check has already passed for a solo walk) — a daytime walk renders
 // identically with or without the ability, which is the spec's "dusk walks
 // brighten", not "everything brightens".
+/** @param {{ dusk?: boolean, nightEyes?: boolean, baseExposure: number, baseEnvIntensity: number }} levels */
 export function nightEyesLighting({ dusk = false, nightEyes = false, baseExposure, baseEnvIntensity }) {
   const on = !!dusk && !!nightEyes;
   return {
@@ -49,7 +50,7 @@ export function nightEyesLighting({ dusk = false, nightEyes = false, baseExposur
 // fades from and resets to.
 export const BLOOM_STRENGTH = 0.35;
 
-export function createComposerRig(renderer, camera) {
+export function createComposerRig(/** @type {import('three').WebGLRenderer} */ renderer, /** @type {import('three').Camera} */ camera) {
   // The app's calibrated base exposure, read off the renderer main.js already
   // configured (main.js sets toneMappingExposure before constructing the rig)
   // rather than re-declared here — one number, one owner, no way for the two
@@ -109,21 +110,21 @@ export function createComposerRig(renderer, camera) {
   // renderFrame always evaluated, including the deliberate asymmetry (the
   // fallback dereferences session.scene, so it is only ever reached with a
   // live session — the render loop returns early without one).
-  function renderFrame(session) {
+  function renderFrame(/** @type {{ drawOff?: unknown, cat?: import('three').Object3D | null, useComposer?: boolean, scene: import('three').Scene } | null} */ session) {
     // A perch climb drawn as a jump: the cat model is moved for the draw only, then put back on its logical spot.
-    const o = session?.drawOff;
-    const pos = o && (o.x || o.y || o.z) ? session.cat?.position : null;
+    const o = /** @type {{ x: number, y: number, z: number }} */ (session?.drawOff);
+    const pos = o && (o.x || o.y || o.z) ? /** @type {{ cat?: import('three').Object3D | null }} */ (session).cat?.position : null;
     if (pos) pos.set(pos.x + o.x, pos.y + o.y, pos.z + o.z);
     try {
       if (session?.useComposer && composer) composer.render();
-      else renderer.render(session.scene, camera);
+      else renderer.render(/** @type {{ scene: import('three').Scene }} */ (session).scene, camera);
     } finally {
       if (pos) pos.set(pos.x - o.x, pos.y - o.y, pos.z - o.z);
     }
   }
 
   // startWalk points the composer's RenderPass at the new walk's scene.
-  function attachScene(scene) {
+  function attachScene(/** @type {import('three').Scene} */ scene) {
     renderPass.scene = scene;
     renderPass.camera = camera;
   }
@@ -140,7 +141,7 @@ export function createComposerRig(renderer, camera) {
   // never `samples`. So composer.setSize() below — which just calls
   // renderTarget1.setSize()/renderTarget2.setSize() — resizes both buffers
   // without ever touching the sample count we set at construction.
-  function resize(width, height) {
+  function resize(/** @type {number} */ width, /** @type {number} */ height) {
     if (composer) {
       composer.setSize(width, height);
       bloomPass.setSize(width, height);
@@ -151,11 +152,11 @@ export function createComposerRig(renderer, camera) {
   // renderer's pixel ratio when it is built, so a mid-walk or next-walk change
   // to renderer.setPixelRatio has to be forwarded here too. Both are no-ops
   // until ensure() has built the composer.
-  function setPixelRatio(pr) {
+  function setPixelRatio(/** @type {number} */ pr) {
     if (composer) composer.setPixelRatio(pr);
   }
 
-  function setBloomStrength(s) {
+  function setBloomStrength(/** @type {number} */ s) {
     if (bloomPass) bloomPass.strength = s;
   }
 
@@ -166,7 +167,7 @@ export function createComposerRig(renderer, camera) {
   // ordinary daytime walk has to be handed the base exposure back, or the
   // second walk renders blown out. Returns the applied values for the caller
   // (and tests) to assert on.
-  function applyLighting(scene, { dusk = false, nightEyes = false, envIntensity } = /** @type {any} */ ({})) {
+  function applyLighting(/** @type {import('three').Scene} */ scene, { dusk = false, nightEyes = false, envIntensity } = /** @type {any} */ ({})) {
     const lighting = nightEyesLighting({
       dusk, nightEyes, baseExposure, baseEnvIntensity: envIntensity,
     });

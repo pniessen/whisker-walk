@@ -1,8 +1,8 @@
 # Den style packs: four themed rooms (design)
 
 Status: DESIGN ONLY, 2026-12-09. No game code, no test, no save change in this pull request. Rank 5 of the ten bundle ideas
-(`docs/research/2026-12-08-world-pack-ideas.md:304`, scored S to M, 5 to 7 builder-days a pack). Players: a girl of 11 who loves
-Warrior Cats and a boy of 9.
+(`docs/research/2026-12-08-world-pack-ideas.md:304`, scored S to M, 5 to 7 builder-days a pack). Players: two children, one who loves
+Warrior Cats.
 
 **Paws only.** Everything here is bought with paw points the child earns by walking, like every other den piece. There is no
 money, no purchase flow and no store wording in this design; the research file's bundle ground rules
@@ -83,7 +83,7 @@ comment demands. Ids are one word of letters, a pack prefix plus the thing (`cab
 Why these four: they are four moods the game does not decorate yet (the shipped den is cosy cottage; the Playroom is bright toys,
 `bigger-den` section 2), two come from places the children already walk (Seaside, the night sky of Light the Lights), and each
 reads at a glance from its colours alone (mock-up 1). **Likely owner changes:** swap Tea Garden for a Warrior Cats pack ("Camp":
-moss, ferns, a hollow log) for the 11-year-old, and the pack names.
+moss, ferns, a hollow log) for the older child, and the pack names.
 
 Checks every piece must pass, the same as the shipped ones: stand on any spot with the widest piece's footprint without closing the
 flood fill (`src/den.js:105-115`, `test/den.test.js`); nothing taller than the camera wedge allows if it could ever stand there
@@ -273,7 +273,7 @@ the Upstairs' job, not this; and the first slice carries a save change.
 
 **The three recommendations the owner is likeliest to change:**
 
-1. **The four styles** (Cabin, Seaside Cottage, Star Nook, Tea Garden); a Warrior Cats "Camp" pack for the 11-year-old is the likely swap.
+1. **The four styles** (Cabin, Seaside Cottage, Star Nook, Tea Garden); a Warrior Cats "Camp" pack for the older child is the likely swap.
 2. **Ten pieces a style, a 60-paw paper and a 40-paw floor, 405 a style, no gate, no bundle discount**; if it is too quick, price
    the paper and floor as statement pieces (55 each) or add a one-at-a-time gate (not recommended, it adds a timer-like wait).
 3. **The save shape**: styles as ordinary den ids with two reserved pseudo-spots, cap 128, format 9, no new key (**my pick**); the

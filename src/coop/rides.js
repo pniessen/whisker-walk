@@ -43,7 +43,7 @@ export function createRides() {
     get leaping() { return leap.state.on; },
     /** The seat cat one's jump keeps clear (and the wheel's lookout, a seat like any other). */
     attach(/** @type {import('../types/coop.js').CoopSession} */ s, /** @type {{ ride: (id: string) => void, lap: () => void } | null} */ c = null) { credit = c; s.fair?.friendSeat?.(() => seat); },
-    detach(/** @type {import('../types/coop.js').CoopSession | null} */ s) { s?.fair?.friendSeat?.(null); seat = null; perch = null; last = null; hop.on = false; leap.cancel(); leapTo = null; wob = 0; credit = null; rode = null; swung = false; },
+    detach(/** @type {import('../types/coop.js').CoopSession | null} */ s) { s?.fair?.friendSeat?.(null); const sim = s?.fair?.sim; if (sim && (seat === sim.slide.chute || leapTo?.kind === 'slide')) sim.endSlide(); seat = null; perch = null; last = null; hop.on = false; leap.cancel(); leapTo = null; wob = 0; credit = null; rode = null; swung = false; },
 
     /** The picture of cat two after the remote cats are drawn: ears back where the ride is fast, the sway after a teacup. Visual only. */
     look(/** @type {number} */ dt, /** @type {number} */ t, /** @type {import('../types/coop.js').CoopSession} */ s, /** @type {import('three').Object3D | null | undefined} */ group) {
@@ -90,7 +90,7 @@ export function createRides() {
         b.position.set(lOut.x, lOut.y, lOut.z);
         pl.perchY = Math.max(0, lOut.y - gy(lOut.x, lOut.z));
         if (landed) landLeap(s, e);
-        else b.rotation.y = leap.yaw;
+        else if (leap.turns) b.rotation.y = leap.yaw;
         pl.halt?.();
         return true;
       }
@@ -133,8 +133,8 @@ export function createRides() {
     const a = s.areaData?.anchors, top = a?.helterTop;
     if (!top || !a.helterStairs) return false;
     if (perch === top) {
-      if (sim.slide.t0 !== null) return true; // the chute is in use (cat one is on it): she waits on the gallery
-      last = null; startLeap('slide', sim.slide.chute, s, mover, true);
+      if (sim.slide.claimed || sim.slide.t0 !== null) return true; // cat one is on the chute or leaping for it: she waits on the gallery
+      last = null; sim.slide.claimed = true;startLeap('slide', sim.slide.chute, s, mover, true);
       return true;
     }
     let best = /** @type {RideSpot | null} */ (null);
@@ -172,6 +172,7 @@ export function createRides() {
     const to = /** @type {NonNullable<typeof s.fair.sim>} */ (s.fair.sim).dismountSpot(from, push, /** @type {object | undefined} */ (s.fair.env));
     hop.on = true; hop.u = 0; hop.x0 = from.x; hop.z0 = from.z; hop.h0 = from.y; hop.x1 = to.x; hop.z1 = to.z;
     hop.dur = hopTime(from.y);
+    if (from.seatKind === 'chute') sim0(s).endSlide(); // a jump off the foot of the slide gives the chute back
     if (from.seatKind === 'cup') wob = WOBBLE;
     seat = null; perch = null; last = null;
   }

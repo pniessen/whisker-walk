@@ -1,7 +1,8 @@
 // The cat key: the pair (player id, player secret) that names one cat to the
 // online database, plus the cloud link beside it. "Log in to my cat" (design
-// 2026-11-22, milestone 1) makes a loaded cat bring its key to the device, so
-// the profile, friends, colony and group name are the same cat there.
+// 2026-11-22, milestone 1) made a loaded cat bring its key to the device; since
+// 2026-12-09 it does not (owner's decision): a save code shares the cat's save,
+// never the player id or secret, so a load changes only the link.
 //
 // Four storage values belong together: the player id, the player secret, the
 // cloud code and the cloud row secret. They change together or not at all
@@ -25,6 +26,11 @@ export const KEY_BACKUP_KEY = 'whisker-walk-key.before-cloud';
 export const SYNCBASE_KEY = 'whisker-walk-syncbase';
 export function forgetSyncBase(storage) {
   try { storage.removeItem(SYNCBASE_KEY); } catch { /* storage is gone: the base cannot be read either */ }
+}
+// Has this device synced with a cloud save: both halves of the link (game/cloudsync.js) and the base?
+/** @param {{ getItem(k: string): string | null }} storage @returns {boolean} */
+export function hasSyncedLink(storage) {
+  try { return [LINK_CODE_KEY, LINK_SECRET_KEY, SYNCBASE_KEY].every((k) => !!storage.getItem(k)); } catch { return false; }
 }
 const FIELDS = [['id', PLAYER_KEY], ['secret', SECRET_KEY], ['code', LINK_CODE_KEY], ['linkSecret', LINK_SECRET_KEY]];
 
@@ -75,17 +81,6 @@ export function applyKeyState(storage, state) {
     } catch { /* storage is gone; nothing more can be done */ }
     return false;
   }
-}
-
-// What a loaded cloud payload says about the cat: its id, if it is a real
-// player id, with the row secret that comes with it. null for a payload from a
-// build that did not name its cat, or one that names something else (the cloud
-// is untrusted). The row secret travels as the player secret: for a row made by
-// Save to cloud they are the same value.
-export function catKeyFromPayload(payload, rowSecret) {
-  const id = payload?.cat?.id;
-  if (!isPlayerId(id) || !str(rowSecret)) return null;
-  return { id, secret: rowSecret };
 }
 
 // Undo after Load from cloud gives back what the device had BEFORE the first load, not just the last one:

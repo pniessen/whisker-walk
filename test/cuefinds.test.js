@@ -1,6 +1,7 @@
 // The cue language, finds and errands pass (?cues=1): the Twinkles on finds and collectibles (src/cuetakes.js), the one errand look
 // (src/errands/cueerrands.js) and the one paw-trail colour. With the flag off, none of it is made.
-import { describe, it, expect, afterEach } from 'vitest';
+import { describe, it, expect, afterEach, beforeEach } from 'vitest';
+beforeEach(() => setCuesForced(false)); // the off path: these tests are about ?cues=0
 import * as THREE from 'three';
 import { stubCanvasDocument } from './helpers/canvas.js';
 
@@ -13,6 +14,9 @@ const { createSniffErrand } = await import('../src/errands/sniff.js');
 const { createRaceErrand } = await import('../src/errands/race.js');
 const { createLendErrand } = await import('../src/errands/lendpaw.js');
 const { createHopErrand } = await import('../src/errands/hop.js');
+const { createMarketCues } = await import('../src/world/marketcues.js');
+const { ERRAND } = await import('../src/world/marketerrands.js');
+const { BICYCLE_BASKET_AT } = await import('../src/world/marketplan.js');
 const { createFindCues } = await import('../src/world/greenhousecues.js');
 const { createScent } = await import('../src/scent.js');
 const { FLAT_GROUND } = await import('../src/ground.js');
@@ -40,6 +44,25 @@ describe('Twinkles', () => {
     expect(shown(scene).length).toBe(1);
     t.set('a', null);
     expect(twinkles(scene).length).toBe(0);
+  });
+  it("the Market's glove and bell keep a point each: both Twinkles stand by their own thing, frame after frame", () => {
+    setCuesForced(true);
+    const scene = new THREE.Scene();
+    const item = { id: ERRAND.GLOVE_ID, onGround: true, mesh: new THREE.Object3D() };
+    item.mesh.position.set(BICYCLE_BASKET_AT.x + 3, 0.5, BICYCLE_BASKET_AT.z + 2);
+    const m = createMarketCues({ scene, reducedMotion: true });
+    const session = { carry: { items: { list: [item] } } };
+    const near = (got, want) => want.forEach((v, i) => expect(got.getComponent(i)).toBeCloseTo(v, 6));
+    for (let i = 0; i < 3; i++) {
+      item.mesh.position.x += 1; // (moved, so a later frame's move() is read too)
+      m.update(0.1, BICYCLE_BASKET_AT, session, true, true);
+      const [glove, bell] = twinkles(scene);
+      expect(twinkles(scene)).toHaveLength(2);
+      near(glove.position, [item.mesh.position.x, 1.4, item.mesh.position.z]);
+      near(bell.position, [BICYCLE_BASKET_AT.x, BICYCLE_BASKET_AT.y + 0.9, BICYCLE_BASKET_AT.z]);
+    }
+    m.dispose();
+    expect(twinkles(scene)).toHaveLength(0);
   });
   it('finds: nothing with the flag off; with it, one per find still to make', () => {
     const scene = new THREE.Scene();
@@ -227,6 +250,61 @@ describe('errands in the cue language', () => {
     expect(scene.getObjectByName('errand:mark:hop')).toBeFalsy();
     expect(hop.cue().to).toMatchObject({ x: 9, z: 9 });
     race.dispose(); lend.dispose(); hop.dispose();
+  });
+  it('under a pause card the help clock waits, and the page is not searched on every frame', () => {
+    setCuesForced(true);
+    const was = globalThis.document;
+    let up = true, looks = 0;
+    globalThis.document = { ...was, createElement: (t) => was.createElement(t), querySelector: (q) => { looks++; return up && q === '#overlay:not(.hidden) .pause-card' ? {} : null; } };
+    try {
+      const r = rig();
+      r.run(120);
+      expect(pillars(r.scene).length).toBe(0);
+      expect(looks).toBeGreaterThan(0);
+      looks = 0;
+      for (let i = 0; i < 600; i++) r.cue.update(1 / 60);
+      expect(looks).toBeLessThanOrEqual(10 * 4 + 1); // 10 s, one look per CARD_LOOK (0.25 s, cueerrands.js)
+      expect(looks).toBeGreaterThanOrEqual(10 * 4 * 0.9); // (float steps may stretch a wait by a frame)
+      up = false;
+      r.run(46);
+      expect(pillars(r.scene).length).toBe(1);
+    } finally { globalThis.document = was; }
+  });
+  it('a pause card that closed while the cue was away is not remembered', () => {
+    setCuesForced(true);
+    const was = globalThis.document;
+    let up = true;
+    const answers = [];
+    globalThis.document = { ...was, createElement: (t) => was.createElement(t), querySelector: () => { answers.push(up); return up ? {} : null; } };
+    try {
+      const r = rig();
+      r.cue.update(1 / 60); // the card is seen
+      r.session.job = { active: true }; // a job takes the screen
+      for (let i = 0; i < 60; i++) r.cue.update(1 / 60); // longer than CARD_LOOK
+      up = false;
+      r.session.job = null;
+      answers.length = 0;
+      r.cue.update(1 / 60);
+      expect(answers).toEqual([false]); // the very first frame back asks the page again, and hears no card
+    } finally { globalThis.document = was; }
+  });
+  it('the nearest start not done on this walk, held until another is clearly nearer', () => {
+    setCuesForced(true);
+    const errand = (x) => ({ state: 'idle', cue: () => ({ to: { x, z: 0 } }) });
+    const kinds = { race: errand(10), lend: null, hop: errand(-12), sniff: errand(40) };
+    const done = new Set();
+    const cat = { position: new THREE.Vector3() };
+    const cue = createCueErrands({ cat }, kinds, { scene: new THREE.Scene(), ground: FLAT_GROUND, log: { count: (key) => (done.has(key) ? 1 : 0) } });
+    const at = (x) => { cat.position.x = x; cue.update(0.1); return cue.step?.target.x; };
+    expect(at(0)).toBe(10);
+    expect(at(-3)).toBe(10); // hop is nearer by less than SWITCH_BY
+    expect(at(-4)).toBe(-12);
+    done.add('errand-hop');
+    expect(at(-4)).toBe(10);
+    kinds.sniff.state = 'running';
+    expect(at(0)).toBe(40);
+    expect(cue.key).toBe('sniff:0');
+    cue.dispose();
   });
   it('with the flag off the marks are the old ones', () => {
     const r = rig();

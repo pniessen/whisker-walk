@@ -1,0 +1,277 @@
+{
+ "start": {
+  "now": {
+   "total": 18.5,
+   "cls": "phone",
+   "card": true,
+   "els": [
+    {
+     "tag": "DIV",
+     "text": "Appletree FarmA busy farm with fou",
+     "x": 18,
+     "y": 139,
+     "w": 324,
+     "h": 77,
+     "share": 10.8
+    },
+    {
+     "tag": "DIV",
+     "text": "A busy farm with four small jobs. ",
+     "x": 30,
+     "y": 147,
+     "w": 300,
+     "h": 37,
+     "share": 4.8
+    },
+    {
+     "tag": "DIV#hud-goals.hud-goals",
+     "text": "○ Pounce on 2 animals — 0/2Hold Sh",
+     "x": 16,
+     "y": 58,
+     "w": 227,
+     "h": 27,
+     "share": 2.7
+    },
+    {
+     "tag": "CANVAS.hud-map-disc",
+     "text": "",
+     "x": 272,
+     "y": 16,
+     "w": 72,
+     "h": 72,
+     "share": 2.3
+    },
+    {
+     "tag": "DIV",
+     "text": "0 of 4 jobs done.",
+     "x": 30,
+     "y": 187,
+     "w": 300,
+     "h": 17,
+     "share": 2.2
+    },
+    {
+     "tag": "DIV.goal",
+     "text": "○ Pounce on 2 animals — 0/2",
+     "x": 26,
+     "y": 62,
+     "w": 207,
+     "h": 19,
+     "share": 1.7
+    },
+    {
+     "tag": "DIV.hud-points",
+     "text": "🐾 500",
+     "x": 70,
+     "y": 16,
+     "w": 67,
+     "h": 32,
+     "share": 0.9
+    },
+    {
+     "tag": "DIV#hud-area.hud-area",
+     "text": "Appletree Farm",
+     "x": 247,
+     "y": 93,
+     "w": 97,
+     "h": 18,
+     "share": 0.8
+    },
+    {
+     "tag": "BUTTON#hud-sound.hud-sound",
+     "text": "",
+     "x": 145,
+     "y": 17,
+     "w": 29,
+     "h": 29,
+     "share": 0.4
+    },
+    {
+     "tag": "SPAN#hud-points-value",
+     "text": "500",
+     "x": 100,
+     "y": 21,
+     "w": 27,
+     "h": 22,
+     "share": 0.3
+    },
+    {
+     "tag": "BUTTON.hud-badge",
+     "text": "🦘",
+     "x": 16,
+     "y": 103,
+     "w": 24,
+     "h": 24,
+     "share": 0.3
+    },
+    {
+     "tag": "BUTTON.hud-badge",
+     "text": "👃",
+     "x": 60,
+     "y": 103,
+     "w": 24,
+     "h": 24,
+     "share": 0.3
+    },
+    {
+     "tag": "BUTTON.hud-badge",
+     "text": "🐱",
+     "x": 104,
+     "y": 103,
+     "w": 24,
+     "h": 24,
+     "share": 0.3
+    },
+    {
+     "tag": "SPAN.paw",
+     "text": "🐾",
+     "x": 80,
+     "y": 23,
+     "w": 16,
+     "h": 16,
+     "share": 0.1
+    }
+   ]
+  },
+  "rec": {
+   "total": 10.6,
+   "cls": "phone",
+   "card": true,
+   "els": [
+    {
+     "tag": "DIV",
+     "text": "Appletree FarmA busy farm with fou",
+     "x": 18,
+     "y": 139,
+     "w": 324,
+     "h": 50,
+     "share": 7
+    },
+    {
+     "tag": "DIV",
+     "text": "A busy farm with four small jobs. ",
+     "x": 30,
+     "y": 145,
+     "w": 300,
+     "h": 34,
+     "share": 4.4
+    },
+    {
+     "tag": "CANVAS.hud-map-disc",
+     "text": "",
+     "x": 272,
+     "y": 16,
+     "w": 72,
+     "h": 72,
+     "share": 2.3
+    },
+    {
+     "tag": "DIV.hud-points",
+     "text": "🐾 500",
+     "x": 70,
+     "y": 16,
+     "w": 67,
+     "h": 32,
+     "share": 0.9
+    },
+    {
+     "tag": "BUTTON#hud-sound.hud-sound",
+     "text": "",
+     "x": 145,
+     "y": 17,
+     "w": 29,
+     "h": 29,
+     "share": 0.4
+    },
+    {
+     "tag": "SPAN#hud-points-value",
+     "text": "500",
+     "x": 100,
+     "y": 21,
+     "w": 27,
+     "h": 22,
+     "share": 0.3
+    },
+    {
+     "tag": "SPAN.paw",
+     "text": "🐾",
+     "x": 80,
+     "y": 23,
+     "w": 16,
+     "h": 16,
+     "share": 0.1
+    }
+   ]
+  },
+  "recB": {
+   "total": 8.5,
+   "cls": "phone",
+   "card": true,
+   "els": [
+    {
+     "tag": "DIV",
+     "text": "Appletree FarmA busy farm with fou",
+     "x": 8,
+     "y": 139,
+     "w": 344,
+     "h": 33,
+     "share": 4.9
+    },
+    {
+     "tag": "DIV",
+     "text": "A busy farm with four small jobs.",
+     "x": 20,
+     "y": 145,
+     "w": 320,
+     "h": 17,
+     "share": 2.4
+    },
+    {
+     "tag": "CANVAS.hud-map-disc",
+     "text": "",
+     "x": 272,
+     "y": 16,
+     "w": 72,
+     "h": 72,
+     "share": 2.3
+    },
+    {
+     "tag": "DIV.hud-points",
+     "text": "🐾 500",
+     "x": 70,
+     "y": 16,
+     "w": 67,
+     "h": 32,
+     "share": 0.9
+    },
+    {
+     "tag": "BUTTON#hud-sound.hud-sound",
+     "text": "",
+     "x": 145,
+     "y": 17,
+     "w": 29,
+     "h": 29,
+     "share": 0.4
+    },
+    {
+     "tag": "SPAN#hud-points-value",
+     "text": "500",
+     "x": 100,
+     "y": 21,
+     "w": 27,
+     "h": 22,
+     "share": 0.3
+    },
+    {
+     "tag": "SPAN.paw",
+     "text": "🐾",
+     "x": 80,
+     "y": 23,
+     "w": 16,
+     "h": 16,
+     "share": 0.1
+    }
+   ]
+  }
+ }
+}

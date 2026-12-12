@@ -1,4 +1,4 @@
-// The Moor chapter's lines (moor.js; lazy with it). Short, one toast each, for a 9-year-old. Group and rank words come from the
+// The Moor chapter's lines (moor.js; lazy with it). Short, one toast each, for a young reader. Group and rank words come from the
 // set in use, so no line here names the series. Nothing here is hostile: it is a quarrel she talks down. No line starts "You can":
 // a phone's toast drops a leading "You" before a small word (ui/hud.js).
 import { addPhrases, phrase } from '../../clanphrases.js';

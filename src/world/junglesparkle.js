@@ -28,7 +28,7 @@ const TAU = Math.PI * 2;
 /** @typedef {{ x: number, z: number }} CatAt */
 /** @typedef {{ x: number, z: number, rx: number, rz: number, h: number, speed: number, ph: number, lift: number }} Butterfly */
 
-export const rungOf = (/** @type {unknown} */ tier) => (tier && /** @type {import('../types/walkdeps.js').WalkTier} */ (tier).shadows === false ? 'lite' : isLowTier(tier) ? 'low' : 'high');
+export const rungOf = (/** @type {unknown} */ tier) => (tier && /** @type {import('../types/walkdeps.js').WalkTier} */ (tier).shadows === false ? 'lite' : isLowTier(/** @type {import('../types/walkdeps.js').WalkTier} */ (tier)) ? 'low' : 'high');
 
 /** The plan: pure and seeded. { anchors: [{ x, z, blooms: [{ dx, dz, hex }] }], dapples: [{ x, z, r, yaw }], fireflies: [{ x, z, y, ph, a, b, c }] }. */
 export function sparklePlan() {

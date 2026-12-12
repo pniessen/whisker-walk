@@ -9,6 +9,7 @@ import { readSource } from './helpers/readsrc.js';
 import { AREA_LOADERS, AREA_ENTRY_MODULES } from '../src/world/areas.js';
 import { CATALOG } from '../src/progression.js';
 import { defaultState } from '../src/progsanitize.js';
+import { RESERVED_PLACE_IDS } from '../src/reservedplaces.js';
 import { STORY_PLACE_IDS } from '../src/placestory/save.js';
 import { PLACE_STORIES } from '../src/placestory/list.js';
 import { JOB_PLACES } from '../src/jobs/jobflag.js';
@@ -32,13 +33,14 @@ const IDS = ROWS.map((r) => r.id);
 const FIELDS = ['budget', 'flag', 'gate', 'id', 'jobs', 'map', 'modules', 'nameKey', 'region', 'storyPlace', 'storyRecord', 'walksKey'];
 const MAP_TABLES = { TERRITORIES, STREET_PLACES, GATE_PLACES, TOWN_PLACES };
 const nodeOf = (id) => ROWS.find((r) => r.id === id)?.map?.node ?? id; // (the Neighbourhood is 'town' on the map)
+const unbuilt = (id) => RESERVED_PLACE_IDS.includes(id) && !IDS.includes(id); // the save keeps its id before its world has a row
 
 // One entry per hand table that every world has a line in. `ids` reads the table as it is today.
 const TABLES = [
   { key: 'loader', file: 'src/world/areas.js', table: 'AREA_LOADERS', ids: () => Object.keys(AREA_LOADERS) },
   { key: 'modules', file: 'src/world/areas.js', table: 'AREA_ENTRY_MODULES', ids: () => Object.keys(AREA_ENTRY_MODULES) },
   { key: 'catalog', file: 'src/progcatalogue.js', table: 'CATALOG.areas', ids: () => Object.keys(CATALOG.areas) },
-  { key: 'walks', file: 'src/progsanitize.js', table: 'defaultState().walks', ids: () => Object.keys(defaultState().walks) },
+  { key: 'walks', file: 'src/progsanitize.js', table: 'defaultState().walks', ids: () => Object.keys(defaultState().walks).filter((k) => !unbuilt(k)) },
   { key: 'region', file: 'src/regions.js', table: 'REGIONS members', ids: () => REGIONS.flatMap((r) => [...r.members]) },
   { key: 'map', file: 'src/worldmap.js or src/territories.js', table: 'TERRITORIES / STREET_PLACES / GATE_PLACES / TOWN_PLACES', ids: () => Object.values(MAP_TABLES).flatMap((l) => l.map((p) => p.areaId)) },
   { key: 'layout', file: 'src/worldmap.js', table: 'LAYOUT', ids: () => Object.keys(LAYOUT), as: nodeOf },
@@ -57,8 +59,33 @@ function pictures(dir, ext) {
 const HOME = 'home, not a place to unlock: built from the home screen';
 const UPSTAIRS = 'the den\'s Upstairs (?upstairs=1): a room behind the den\'s north door, no catalog row, map entry, picture or walk count';
 const FLAP = 'the Secret Garden: reached only by the den\'s hidden cat flap, so that it stays a secret';
+const SKYREACH = 'Skyreach: a flagged prototype, reached only by ?skyreach=1 (no catalog row, map entry, gate or picture; its walk count is reserved, save format 14)';
+const DEVSWITCH = (/** @type {string} */ sw) => `a dev-switch world (?${sw}=1, src/devworlds.js): no catalog row, map entry, picture or walk count until the owner puts it on the map`;
 /** @type {Record<string, Record<string, string>>} */
 const KNOWN_GAPS = {
+  aurora: { // (scripts/newworld.mjs writes this entry)
+    catalog: DEVSWITCH('aurora'), walks: DEVSWITCH('aurora'), region: DEVSWITCH('aurora'), map: DEVSWITCH('aurora'), layout: DEVSWITCH('aurora'), land: DEVSWITCH('aurora'),
+    icon: DEVSWITCH('aurora'), jobplaces: DEVSWITCH('aurora'), jobloader: DEVSWITCH('aurora'), picture: DEVSWITCH('aurora'), thumb: DEVSWITCH('aurora'),
+  },
+  venice: { // (scripts/newworld.mjs writes this entry)
+    catalog: DEVSWITCH('venice'), region: DEVSWITCH('venice'), map: DEVSWITCH('venice'), layout: DEVSWITCH('venice'), land: DEVSWITCH('venice'),
+    icon: DEVSWITCH('venice'), jobplaces: DEVSWITCH('venice'), jobloader: DEVSWITCH('venice'), picture: DEVSWITCH('venice'), thumb: DEVSWITCH('venice'),
+  },
+  bonebrook: { // (scripts/newworld.mjs writes this entry)
+    catalog: DEVSWITCH('bonebrook'), region: DEVSWITCH('bonebrook'), map: DEVSWITCH('bonebrook'), layout: DEVSWITCH('bonebrook'), land: DEVSWITCH('bonebrook'),
+    icon: DEVSWITCH('bonebrook'), jobplaces: DEVSWITCH('bonebrook'), jobloader: DEVSWITCH('bonebrook'), picture: DEVSWITCH('bonebrook'), thumb: DEVSWITCH('bonebrook'),
+  },
+  skyreach: {
+    catalog: SKYREACH, region: SKYREACH, map: SKYREACH, layout: SKYREACH, land: SKYREACH, icon: SKYREACH, jobplaces: SKYREACH, jobloader: SKYREACH, picture: SKYREACH, thumb: SKYREACH,
+  },
+  lakefen: { // (scripts/newworld.mjs writes this entry)
+    catalog: DEVSWITCH('lakefen'), region: DEVSWITCH('lakefen'), map: DEVSWITCH('lakefen'), layout: DEVSWITCH('lakefen'), land: DEVSWITCH('lakefen'),
+    icon: DEVSWITCH('lakefen'), jobplaces: DEVSWITCH('lakefen'), jobloader: DEVSWITCH('lakefen'), picture: DEVSWITCH('lakefen'), thumb: DEVSWITCH('lakefen'),
+  },
+  hollow: { // (scripts/newworld.mjs writes this entry)
+    catalog: DEVSWITCH('hollow'), region: DEVSWITCH('hollow'), map: DEVSWITCH('hollow'), layout: DEVSWITCH('hollow'), land: DEVSWITCH('hollow'),
+    icon: DEVSWITCH('hollow'), jobplaces: DEVSWITCH('hollow'), jobloader: DEVSWITCH('hollow'), picture: DEVSWITCH('hollow'), thumb: DEVSWITCH('hollow'),
+  },
   den: {
     catalog: HOME, region: HOME, map: HOME, layout: HOME, land: HOME, icon: HOME, jobplaces: `${HOME}; jobs never apply in the den`, jobloader: HOME,
   },
@@ -79,7 +106,13 @@ const KNOWN_RECORD_GAPS = {
 };
 // A story record that belongs to no single world.
 /** @type {Record<string, string>} */
-const NOT_A_WORLD_RECORD = { mochi: 'Mochi Grows Up follows the kitten across places (src/placestory/mochi/), not one world' };
+const NOT_A_WORLD_RECORD = {
+  mochi: 'Mochi Grows Up follows the kitten across places (src/placestory/mochi/), not one world',
+  // reserved place ids (src/reservedplaces.js): in the save before the place is on the map. --promote takes a line out.
+  hollow: 'reserved, not on the map yet',
+  bonebrook: 'reserved, not on the map yet',
+  lakefen: 'reserved, not on the map yet',
+};
 // A loader added outside AREA_LOADERS' object, which Node cannot see.
 /** @type {Record<string, string>} */
 const KNOWN_PRIVATE_LOADERS = { family: 'the private family build only (__PRIVATE_FAMILY__): not in the public game, so not in the manifest' };
@@ -113,7 +146,7 @@ describe('the world manifest: every hand table and the manifest name the same wo
         .map((r) => `${t.file}: ${t.table} has no line for '${as(r.id)}' (a row of ${FILE})`);
       expect(missing).toEqual([]);
       const known = new Set(IDS.map(as));
-      const unlisted = [...have].filter((k) => !known.has(k))
+      const unlisted = [...have].filter((k) => !known.has(k) && !(t.key === 'walks' && RESERVED_PLACE_IDS.includes(k))) // (a reserved id is counted before its world exists)
         .map((k) => `${FILE}: no row for '${k}', which ${t.table} (${t.file}) names`);
       expect(unlisted).toEqual([]);
       const stale = IDS.filter((id) => gap(id, t.key) && have.has(as(id))).map((id) => `KNOWN_GAPS.${id}.${t.key} is no longer true: remove it`);
@@ -211,7 +244,7 @@ describe('the world manifest: stories (compare only: STORY_PLACE_IDS is the save
   });
   it('every STORY_PLACE_IDS entry is a world\'s record', () => {
     const records = new Set(ROWS.map((r) => r.storyRecord));
-    const orphans = STORY_PLACE_IDS.filter((id) => !records.has(id) && !NOT_A_WORLD_RECORD[id])
+    const orphans = STORY_PLACE_IDS.filter((id) => !records.has(id) && !NOT_A_WORLD_RECORD[id] && !RESERVED_PLACE_IDS.includes(id))
       .map((id) => `${FILE}: no row has storyRecord '${id}', which STORY_PLACE_IDS (src/placestory/save.js) names`);
     expect(orphans).toEqual([]);
     for (const id of Object.keys(NOT_A_WORLD_RECORD)) {

@@ -16,6 +16,7 @@ import { damWords } from './damwords.js';
 import { FLOOD, ROCK, ROCK_TOP, DRY_END, GATE, INLET, createHighWater, campFlood, kitShape, splash, inFlood, logGap, logMargin, brightSpots } from './pinesground.js';
 import { buildCat } from '../../cat/model.js';
 import { RANK_KEYS } from '../../wordset.js';
+import { stillMotion } from '../../reducedmotion.js';
 
 /** @typedef {import('../../types/placestory.js').StoryHost} StoryHost */
 /** @typedef {{ x: number, z: number }} Point */
@@ -283,12 +284,13 @@ function createLodge(host) {
   group.position.set(LODGE.x, host.ground.y(LODGE.x, LODGE.z), LODGE.z);
   host.add(group);
   host.addCollider({ x: LODGE.x, z: LODGE.z, r: LODGE.r });
+  const still = stillMotion(host.reducedMotion);
   const family = FAMILY.map(([dx, dz, scale], i) => {
     const body = new THREE.Group();
     body.name = `longdry:lodger${i + 1}`;
     body.scale.setScalar(scale);
     host.add(body);
-    const walker = createWalker(host, body, { x: LODGE.x + dx, z: LODGE.z + dz }, (_rest, clock, speed) => beavers?.animateBeaver(body, clock + i, speed));
+    const walker = createWalker(host, body, { x: LODGE.x + dx, z: LODGE.z + dz }, (_rest, clock, speed) => beavers?.animateBeaver(body, clock + i, speed, still));
     walker.face({ x: LODGE.x + 8, z: LODGE.z });
     return walker;
   });

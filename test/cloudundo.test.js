@@ -1,5 +1,6 @@
 // Undo after Load from cloud keeps the device's ORIGINAL save and cat key, not just the last load's (audit 2026-12-09):
-// load code A, then code B, then Undo gives back what the device had before A, with its own player id and secret.
+// load code A, then code B, then Undo gives back what the device had before A: its save and its cloud link.
+// A load never changes the device's player id or secret (2026-12-09), only the link.
 // The first (pre-load) pair is kept until it is used or is 30 days old. Fake storage only; nothing reaches a network.
 import { describe, it, expect, afterEach, vi } from 'vitest';
 import { applyCloudLoad } from '../src/game/cloudpayload.js';
@@ -27,20 +28,20 @@ function preview(id, name, code) {
   src.setPetName(name);
   return { code, secret: `row-${name}`, payload: { save: JSON.parse(JSON.stringify(src.state)), cat: { id } } };
 }
-const key = (s) => [s.getItem('whisker-walk-player'), s.getItem('whisker-walk-secret'), s.getItem('whisker-walk-cloudcode')];
+const key = (s) => ['player', 'secret', 'cloudcode', 'cloudsecret'].map((k) => s.getItem(`whisker-walk-${k}`));
 
 afterEach(() => { vi.useRealTimers(); });
 
 describe('Undo after two Loads from cloud', () => {
-  it('gives back the original save, player id and secret, not the first load', () => {
+  it('gives back the original save and link, not the first load, and the id and secret stay the device’s own', () => {
     const d = device();
     expect(applyCloudLoad(preview(ID_A, 'Alpha', 'CODE-A'), d).ok).toBe(true);
     expect(applyCloudLoad(preview(ID_B, 'Bravo', 'CODE-B'), d).ok).toBe(true);
     expect(d.progression.state.petName).toBe('Bravo');
-    expect(key(d.storage)).toEqual([ID_B, 'row-Bravo', 'CODE-B']);
+    expect(key(d.storage)).toEqual([ID_O, 'own-secret', 'CODE-B', 'row-Bravo']);
     expect(d.progression.restoreBackup('cloud')).toBe(true);
     expect(d.progression.state.petName).toBe('Pickle');
-    expect(key(d.storage)).toEqual([ID_O, 'own-secret', null]);
+    expect(key(d.storage)).toEqual([ID_O, 'own-secret', null, null]);
     expect(d.storage.getItem(CLOUD)).toBe(null);
     expect(d.storage.getItem(KEY_BACKUP_KEY)).toBe(null);
   });
@@ -52,7 +53,7 @@ describe('Undo after two Loads from cloud', () => {
     applyCloudLoad(preview(ID_B, 'Bravo', 'CODE-B'), d);
     expect(d.progression.restoreBackup('cloud')).toBe(true);
     expect(d.progression.state.petName).toBe('Pickle');
-    expect(key(d.storage)).toEqual([ID_O, 'own-secret', null]);
+    expect(key(d.storage)).toEqual([ID_O, 'own-secret', null, null]);
   });
 
   it('a copy 30 days old gives way to the save the newer load replaced', () => {
@@ -64,7 +65,7 @@ describe('Undo after two Loads from cloud', () => {
     applyCloudLoad(preview(ID_B, 'Bravo', 'CODE-B'), d);
     expect(d.progression.restoreBackup('cloud')).toBe(true);
     expect(d.progression.state.petName).toBe('Alpha');
-    expect(key(d.storage)).toEqual([ID_A, 'row-Alpha', 'CODE-A']);
+    expect(key(d.storage)).toEqual([ID_O, 'own-secret', 'CODE-A', 'row-Alpha']);
   });
 
   it('a copy 29 days old is still kept', () => {
@@ -76,7 +77,7 @@ describe('Undo after two Loads from cloud', () => {
     applyCloudLoad(preview(ID_B, 'Bravo', 'CODE-B'), d);
     d.progression.restoreBackup('cloud');
     expect(d.progression.state.petName).toBe('Pickle');
-    expect(key(d.storage)).toEqual([ID_O, 'own-secret', null]);
+    expect(key(d.storage)).toEqual([ID_O, 'own-secret', null, null]);
   });
 
   it('a device that had no save keeps save and key together: Undo gives the first load back whole', () => {
@@ -88,7 +89,7 @@ describe('Undo after two Loads from cloud', () => {
     applyCloudLoad(preview(ID_B, 'Bravo', 'CODE-B'), d);
     expect(d.progression.restoreBackup('cloud')).toBe(true);
     expect(d.progression.state.petName).toBe('Alpha');
-    expect(key(storage)).toEqual([ID_A, 'row-Alpha', 'CODE-A']);
+    expect(key(storage)).toEqual([ID_O, null, 'CODE-A', 'row-Alpha']);
   });
 
   it('a key copy left without its save copy is not paired with a later one', () => {
@@ -98,7 +99,7 @@ describe('Undo after two Loads from cloud', () => {
     applyCloudLoad(preview(ID_B, 'Bravo', 'CODE-B'), d);
     d.progression.restoreBackup('cloud');
     expect(d.progression.state.petName).toBe('Alpha');
-    expect(key(d.storage)).toEqual([ID_A, 'row-Alpha', 'CODE-A']);
+    expect(key(d.storage)).toEqual([ID_O, 'own-secret', 'CODE-A', 'row-Alpha']);
   });
 });
 

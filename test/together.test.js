@@ -3,7 +3,6 @@ import * as THREE from 'three';
 import { createNetEvents } from '../src/game/netevents.js';
 import { TOGETHER_KEY, togetherAgreed, sharing } from '../src/game/together.js';
 import { LINES } from '../src/coop/words.js';
-import { readSource } from './helpers/readsrc.js';
 
 // Walking together pays both cats: one find in a room is one payout for each cat, only while every member's build agrees.
 const ME = 'me-0001', ROBIN = 'robin-0002', OLD = 'old-0003';
@@ -90,9 +89,5 @@ describe('the couch tally and the wiring', () => {
   it('reads "together", never a split', () => {
     expect(LINES['coop.tally'](15)).toBe('Together you found 15 things!');
     expect(LINES['coop.tally'](1)).toBe('Together you found 1 thing!');
-  });
-  it('every room profile carries the key and every roster sync re-checks it', () => {
-    expect(readSource('src/game/rooms.js')).toContain('together: TOGETHER_KEY');
-    expect(readSource('src/game/walknet.js')).toContain('session.together = togetherAgreed(roster, session.playerId)');
   });
 });

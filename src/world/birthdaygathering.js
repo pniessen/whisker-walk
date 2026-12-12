@@ -557,7 +557,7 @@ const AFTER_POSES = ['requestPet', 'groom', 'requestPet', 'nap'];
 
 const yawToward = (/** @type {number} */ x, /** @type {number} */ z, /** @type {number} */ tx, /** @type {number} */ tz) => Math.atan2(tx - x, tz - z) + Math.PI;
 
-/** @typedef {{ rock: { x: number, y: number, z: number }, cake: { x: number, z: number, r: number }, seats: { x: number, z: number }[], cats: import('../types/clancast.js').CastMember[], speaker: import('../types/clancast.js').CastMember | null }} GatherPlan */ /** @typedef {{ d: number, range: number, keep: boolean }} TagEntry */
+/** @typedef {{ rock: { x: number, y: number, z: number }, cake: { x: number, z: number, r: number }, seats: readonly { x: number, z: number }[], cats: import('../types/clancast.js').CastMember[], speaker: import('../types/clancast.js').CastMember | null }} GatherPlan */ /** @typedef {{ d: number, range: number, keep: boolean }} TagEntry */
 /**
  * createBirthdayGathering(scene, plan, opts) -> gathering
  * opts: { name (her cat's name), showNames, reducedMotion, burst(pos, colour,

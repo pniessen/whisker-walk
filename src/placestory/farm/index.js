@@ -17,6 +17,8 @@ import { cuesOn } from '../../cues.js';
 /** @typedef {{ x: number, y: number, z: number }} At */
 /** @typedef {{ host: StoryHost, S: ReturnType<typeof createFarmScene>, cat: import('three').Object3D, stalking: () => boolean, scare: () => void, complete: () => void }} Ctx */
 export const AWARD = 'Gaffer’s Round-up';
+/** @type {{ x: number, z: number }[]} */
+const NONE = [];
 
 /** The story running on this walk (for the tests). */
 export const running = { now: /** @type {ReturnType<typeof start> | null} */ (null) };
@@ -59,15 +61,17 @@ export function start(host) {
     const ss = /** @type {{ notice?: unknown, autoTrot?: unknown }} */ (host.session);
     const todo = idler.step(dt, !!stage, sp, walk.player?.inputActive === true);
     if (todo === 'none') return;
-    const marks = stage?.targets?.() ?? [];
+    const marks = stage?.targets?.() ?? NONE;
     const at = marks.length ? marks.reduce((a, b) => (Math.hypot(a.x - p.x, a.z - p.z) <= Math.hypot(b.x - p.x, b.z - p.z) ? a : b)) : GAP;
     if (todo === 'perk') ss.notice = { at: { x: at.x, y: 0.4, z: at.z }, until: t + PERK_FOR, kind: 'perk' };
     else if (!ss.autoTrot) ss.autoTrot = { to: { x: at.x, z: at.z }, left: TROT_M };
   }
 
+  /** What cue.js is asked with, filled anew each frame. */
+  const asked = { no, stage, held: /** @type {string | null} */ (null) };
   const live = {
     ownItems: true,
-    targets: () => stage?.targets?.() ?? [],
+    targets: () => stage?.targets?.() ?? NONE,
     update(/** @type {number} */ dt, /** @type {number} */ t, /** @type {At} */ p) {
       const sp = walk.player?.speed ?? 0;
       if (!glimpsed) { // the change of the day, seen as it happens
@@ -78,12 +82,15 @@ export function start(host) {
       }
       S.update(dt);
       stage?.update(dt, p, sp);
-      S.glint(cued ? [] : stage?.targets?.() ?? [], p);
+      S.glint(cued ? NONE : stage?.targets?.() ?? NONE, p);
       if (!cued) help(dt, t, p, sp);
     },
     afterCamera(/** @type {number} */ dt) { eye.afterCamera(dt, host.cat.position); },
     prompt: (/** @type {At} */ p) => stage?.prompt?.(p) ?? null,
-    cue: () => roundupCue({ no, stage, held: host.holding() }, host.cat.position),
+    cue() {
+      asked.no = no; asked.stage = stage; asked.held = host.holding();
+      return roundupCue(asked, host.cat.position);
+    },
     interact() { stage?.interact?.(); },
     meow(/** @type {At} */ p) {
       stage?.meow?.(p); // (a meow on the Farm: Gaffer barks and the nearest loose hen turns toward the gate)

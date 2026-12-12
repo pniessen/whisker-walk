@@ -207,6 +207,108 @@ export function humNote(audio, stone = 0, ratio = 1, delay = 0, /** @type {{ lev
   return true;
 }
 
+/** The meow's ring of sparkles: a ring round the goal, a column over it and a trail from her (the cat, or Lumi) toward it. rk = seconds since the meow.
+ * @param {ReturnType<typeof sparkles>} ring @param {{ x: number, y: number, z: number }} gp @param {number} rk @param {number} t @param {{ x: number, y: number, z: number } | null} catPos @param {{ x: number, z: number }} lumi @param {boolean} reducedMotion */
+function placeRingAt(ring, gp, rk, t, catPos, lumi, reducedMotion) {
+  const fade = smooth(rk / 0.4) * (1 - smooth((rk - (RING.secs - 1.2)) / 1.2));
+  ring.material.opacity = 0.9 * fade;
+  ring.visible = true;
+  const pos = ring.geometry.attributes.position;
+  let k = 0;
+  const bob = reducedMotion ? 0 : t * 1.4;
+  for (let i = 0; i < 12; i++, k++) { // a ring of sparkles round the goal
+    const a = (i / 12) * Math.PI * 2 + bob * 0.4;
+    pos.setXYZ(k, gp.x + Math.cos(a) * 0.9, gp.y + 0.35 + (reducedMotion ? 0 : 0.12 * Math.sin(bob * 2 + i)), gp.z + Math.sin(a) * 0.9);
+  }
+  for (let i = 0; i < 8; i++, k++) { // a column of them over it (so it shows from far)
+    const ph = reducedMotion ? i / 8 : ((bob * 0.25 + i / 8) % 1);
+    pos.setXYZ(k, gp.x + 0.1 * Math.sin(i * 2), gp.y + 0.3 + ph * 2.4, gp.z + 0.1 * Math.cos(i * 2));
+  }
+  const sx = catPos ? catPos.x : lumi.x; const sz = catPos ? catPos.z : lumi.z;
+  const dx = gp.x - sx; const dz = gp.z - sz;
+  const dd = Math.hypot(dx, dz) || 1;
+  for (let i = 0; k < RING.points; i++, k++) { // a trail from her toward it
+    const along = Math.min(dd, 1.6 + i * 1.3);
+    pos.setXYZ(k, sx + (dx / dd) * along, crystalY(sx + (dx / dd) * along, sz + (dz / dd) * along) + 0.5 + (reducedMotion ? 0 : 0.15 * Math.sin(bob * 2 + i)), sz + (dz / dd) * along);
+  }
+  pos.needsUpdate = true;
+}
+
+/** Her tail's colour from the saved step and each crystal's light (out), and the tail halo's look. @param {THREE.Color} out @param {number} step @param {number[]} glows @param {THREE.Color} want @param {THREE.Color} mix @param {THREE.Color} bright */
+function tailColourFor(out, step, glows, want, mix, bright) {
+  const lit = step >= M.STEP.rose;
+  out.set(COLORS.faint).lerp(bright.set(COLORS.bright), step >= M.STEP.met ? 0.5 : 0);
+  if (!lit) return;
+  let w = 0; want.setRGB(0, 0, 0); // the lit crystals' colours, blended (and her own warm white once every passage is lit)
+  for (let i = 0; i < 3; i++) { const q = smooth(glows[i]); want.r += mix.set(STONE_COLOURS[i]).r * q; want.g += mix.g * q; want.b += mix.b * q; w += q; }
+  if (w > 0) out.setRGB(want.r / w, want.g / w, want.b / w);
+  if (step >= M.STEP.lit) out.set(0xfff2d0);
+}
+
+/** The cave's one light stands by the lit crystal nearest the cat (or the light show's own hold), and eases from place to place.
+ * @param {THREE.PointLight} light @param {{ x: number, y: number, z: number, color: number }} lh @param {{ x: number, y: number, z: number, color: THREE.Color, at: number }} lightNow @param {{ x: number, y: number, z: number, color: number, intensity: number } | null} override @param {number} near @param {number[]} glows @param {THREE.Color} want @param {number} dt @param {boolean} reducedMotion */
+function easeLight(light, lh, lightNow, override, near, glows, want, dt, reducedMotion) {
+  let tx = lh.x; let ty = lh.y; let tz = lh.z; let ti = 0;
+  want.setHex(lh.color);
+  if (override) { tx = override.x; ty = override.y; tz = override.z; ti = override.intensity; want.setHex(override.color); }
+  else if (near >= 0) {
+    const c = S.CRYSTALS[near];
+    tx = c.x + 1.5; ty = crystalY(c.x, c.z) + 3.4; tz = c.z + 2.5; ti = HALO.light * smooth(glows[near]);
+    want.setHex(STONE_COLOURS[near]);
+  }
+  const k = reducedMotion || lightNow.at === 0 ? 1 : Math.min(1, dt * 3);
+  lightNow.at = 1;
+  lightNow.x += (tx - lightNow.x) * k; lightNow.y += (ty - lightNow.y) * k; lightNow.z += (tz - lightNow.z) * k;
+  lightNow.color.lerp(want, k);
+  light.position.set(lightNow.x, lightNow.y, lightNow.z);
+  light.color.copy(lightNow.color);
+  light.intensity = ti;
+}
+
+/** The picture over her head: bk = seconds since it was shown. @param {ReturnType<typeof makeBubble>} bubble @param {number} bk @param {{ x: number, z: number }} lumi @param {number} t @param {boolean} reducedMotion */
+function placeBubble(bubble, bk, lumi, t, reducedMotion) {
+  if (bk >= 0 && bk < RING.bubble) {
+    bubble.sprite.visible = true;
+    bubble.sprite.position.set(lumi.x, crystalY(lumi.x, lumi.z) + 1.1 + (reducedMotion ? 0 : 0.05 * Math.sin(t * 4)), lumi.z);
+    bubble.sprite.material.opacity = smooth(bk / 0.25) * (1 - smooth((bk - (RING.bubble - 0.6)) / 0.6));
+  } else bubble.sprite.visible = false;
+}
+
+/** Put the cave's one light back where it was. @param {THREE.PointLight} light @param {{ x: number, y: number, z: number, color: number }} lh */
+function restoreLight(light, lh) { light.intensity = 0; light.color.setHex(lh.color); light.position.set(lh.x, lh.y, lh.z); }
+
+/** Take her objects out of the scene and free their geometry and materials (the bubble's material is the bubble's own to free). @param {THREE.Scene} scene @param {THREE.Object3D[]} objects @param {THREE.Material | THREE.Material[]} keep */
+function removeAll(scene, objects, keep) {
+  for (const o of objects) {
+    scene.remove(o);
+    o.traverse?.((m0) => { const m = /** @type {THREE.Mesh} */ (m0);
+      m.geometry?.dispose?.();
+      if (m.material && m.material !== keep) /** @type {THREE.Material} */ (m.material).dispose?.();
+    });
+  }
+}
+
+/** One additive glow sprite. @param {THREE.Texture | null} tex @param {number} color @param {number} opacity */
+function glowSprite(tex, color, opacity) {
+  return mark(new THREE.Sprite(new THREE.SpriteMaterial({ map: tex, color, transparent: true, opacity, depthWrite: false, blending: THREE.AdditiveBlending, fog: true })));
+}
+
+/** A job drives Lumi: she drifts toward its spot and waits. @param {{ x: number, z: number }} lumi @param {{ x: number, z: number }} to @param {number} step @param {Parameters<typeof S.pushOut>[1]} colliders */
+function driftTo(lumi, to, step, colliders) {
+  const dx = to.x - lumi.x, dz = to.z - lumi.z, d = Math.hypot(dx, dz);
+  if (d > 0.05) { const mv = Math.min(d, 1.7 * Math.min(step, 0.1)); lumi.x += (dx / d) * mv; lumi.z += (dz / d) * mv; S.pushOut(lumi, colliders); /** @type {{ moving?: boolean }} */ (lumi).moving = true; }
+}
+
+/** The toast line for a stone's moment: kind is 'find', 'got' or 'lit'; stone 0 rose, 1 sky, 2 gold. @param {string} kind @param {number | undefined} stone */
+function sayStone(kind, stone) {
+  if (kind === 'find') { if (stone === 1) say('crystal-sky-find', phrase('crystal.sky.find')); else if (stone === 2) say('crystal-gold-find', phrase('crystal.gold.find')); else say('crystal-stone-find', phrase('crystal.stone.find')); }
+  else if (kind === 'got') { if (stone === 1) say('crystal-sky-got', phrase('crystal.sky.got')); else if (stone === 2) say('crystal-gold-got', phrase('crystal.gold.got')); else say('crystal-stone-got', phrase('crystal.stone.got')); }
+  else if (stone === 1) say('crystal-sky-lit', phrase('crystal.sky.lit'));
+  else if (stone === 2) say('crystal-gold-lit', phrase('crystal.gold.lit'));
+  else say('crystal-rose-lit', phrase('crystal.rose.lit'));
+}
+
+const takeAt = S.STONES.map(() => ({ x: 0, y: 0, z: 0 })); // one point per stone's mark, filled anew each frame (a Twinkle only copies it)
 // createLumi(ctx) -> { promptAt, interact, credit, update, goal, state, dispose }
 // ctx: { scene, progression, audio, reducedMotion, colliders }
 /** @param {{ scene: THREE.Scene, progression?: { state?: { crystal?: unknown }, addPoints?: (n: number) => void, recordSighting?: Function } | null, audio?: { chime?: Function, getContext?: Function, isMuted?: Function, getMaster?: Function } | null, reducedMotion?: boolean, colliders?: unknown, jobFlags?: { lumi?: { on?: boolean, yaw: number, glow: number, to?: { x: number, z: number } | null, x?: number, z?: number, yawNow?: number } }, send?: Function }} ctx */
@@ -239,17 +341,17 @@ export function createLumi(ctx) {
   const stones = S.STONES.map((s) => makeStone(s.hue));
   const tex = softTexture();
   const glints = S.STONES.map((s, i) => {
-    const sp = mark(new THREE.Sprite(new THREE.SpriteMaterial({ map: tex, color: GLINT.color, transparent: true, opacity: 0.8, depthWrite: false, blending: THREE.AdditiveBlending, fog: true })));
+    const sp = glowSprite(tex, GLINT.color, 0.8);
     sp.name = `crystal:glint${i}`;
     sp.scale.setScalar(GLINT.size);
     return sp;
   });
   const takes = takeMarks(scene, { reduced: ctx.reducedMotion }); // ?cues=1: the shared Twinkle stands in for the stones' own glints
-  const tailHalo = mark(new THREE.Sprite(new THREE.SpriteMaterial({ map: tex, color: COLORS.bright, transparent: true, opacity: 0.3, depthWrite: false, blending: THREE.AdditiveBlending, fog: true })));
+  const tailHalo = glowSprite(tex, COLORS.bright, 0.3);
   tailHalo.name = 'crystal:lumi:halo';
   tailHalo.scale.setScalar(0.9);
   const halos = S.CRYSTALS.map((c, i) => {
-    const h = mark(new THREE.Sprite(new THREE.SpriteMaterial({ map: tex, color: STONE_COLOURS[i], transparent: true, opacity: 0, depthWrite: false, blending: THREE.AdditiveBlending, fog: true })));
+    const h = glowSprite(tex, STONE_COLOURS[i], 0);
     h.name = i === 0 ? 'crystal:rose:halo' : `crystal:${c.id}:halo`;
     h.scale.setScalar(HALO.size);
     h.visible = false;
@@ -304,11 +406,7 @@ export function createLumi(ctx) {
     const hintKey = 'hint-' + gp.g.kind + (gp.g.stone ?? '');
     if (!told.has(hintKey)) {
       told.add(hintKey);
-      if (gp.g.kind === 'stone') {
-        if (gp.g.stone === 1) say('crystal-sky-find', phrase('crystal.sky.find'));
-        else if (gp.g.stone === 2) say('crystal-gold-find', phrase('crystal.gold.find'));
-        else say('crystal-stone-find', phrase('crystal.stone.find'));
-      }
+      if (gp.g.kind === 'stone') sayStone('find', gp.g.stone);
     }
   }
   const offMeow = bus.on('tip:did', (/** @type {{ id?: string } | null} */ e) => { if (e && e.id === 'call') meowed = true; });
@@ -354,36 +452,14 @@ export function createLumi(ctx) {
       gl.position.set(x, y + 0.5, z);
       gl.material.opacity = reducedMotion ? 0.75 : 0.45 + 0.4 * Math.sin(t * 3.1 + i * 2);
     }
-    if (takes) { takes.set(`stone${i}`, gl.visible ? { x, y, z } : null); gl.visible = false; }
+    if (takes) { const p = takeAt[i]; p.x = x; p.y = y; p.z = z; takes.set(`stone${i}`, gl.visible ? p : null); gl.visible = false; }
   }
 
   /** @param {number} t @param {{ x: number, y: number, z: number } | null} catPos */
   function placeRing(t, catPos) {
     const rk = clock - ringT;
     if (rk < 0 || rk >= RING.secs) { ring.visible = false; return; }
-    const gp = goal();
-    const fade = smooth(rk / 0.4) * (1 - smooth((rk - (RING.secs - 1.2)) / 1.2));
-    ring.material.opacity = 0.9 * fade;
-    ring.visible = true;
-    const pos = ring.geometry.attributes.position;
-    let k = 0;
-    const bob = reducedMotion ? 0 : t * 1.4;
-    for (let i = 0; i < 12; i++, k++) { // a ring of sparkles round the goal
-      const a = (i / 12) * Math.PI * 2 + bob * 0.4;
-      pos.setXYZ(k, gp.x + Math.cos(a) * 0.9, gp.y + 0.35 + (reducedMotion ? 0 : 0.12 * Math.sin(bob * 2 + i)), gp.z + Math.sin(a) * 0.9);
-    }
-    for (let i = 0; i < 8; i++, k++) { // a column of them over it (so it shows from far)
-      const ph = reducedMotion ? i / 8 : ((bob * 0.25 + i / 8) % 1);
-      pos.setXYZ(k, gp.x + 0.1 * Math.sin(i * 2), gp.y + 0.3 + ph * 2.4, gp.z + 0.1 * Math.cos(i * 2));
-    }
-    const sx = catPos ? catPos.x : lumi.x; const sz = catPos ? catPos.z : lumi.z;
-    const dx = gp.x - sx; const dz = gp.z - sz;
-    const dd = Math.hypot(dx, dz) || 1;
-    for (let i = 0; k < RING.points; i++, k++) { // a trail from her toward it
-      const along = Math.min(dd, 1.6 + i * 1.3);
-      pos.setXYZ(k, sx + (dx / dd) * along, crystalY(sx + (dx / dd) * along, sz + (dz / dd) * along) + 0.5 + (reducedMotion ? 0 : 0.15 * Math.sin(bob * 2 + i)), sz + (dz / dd) * along);
-    }
-    pos.needsUpdate = true;
+    placeRingAt(ring, goal(), rk, t, catPos, lumi, reducedMotion);
   }
 
   // The great crystals' glow, the cave's one light and Lumi's tail, from the saved step: faint at first, brighter once met, then the colour of the last stone set.
@@ -395,14 +471,7 @@ export function createLumi(ctx) {
   /** @param {number} step @param {number} dt @param {{ x: number, y: number, z: number } | null} catPos */
   function placeGlow(step, dt, catPos) {
     const lit = step >= M.STEP.rose;
-    const base = step >= M.STEP.met ? 0.5 : 0;
-    tailColour.set(COLORS.faint).lerp(_bright.set(COLORS.bright), base);
-    if (lit) { // the lit crystals' colours, blended (and her own warm white once every passage is lit)
-      let w = 0; _want.setRGB(0, 0, 0);
-      for (let i = 0; i < 3; i++) { const q = smooth(glows[i]); _want.r += _mix.set(STONE_COLOURS[i]).r * q; _want.g += _mix.g * q; _want.b += _mix.b * q; w += q; }
-      if (w > 0) tailColour.setRGB(_want.r / w, _want.g / w, _want.b / w);
-      if (step >= M.STEP.lit) tailColour.set(0xfff2d0);
-    }
+    tailColourFor(tailColour, step, glows, _want, _mix, _bright);
     group.userData.tail.material.color.copy(tailColour);
     tailHalo.material.color.copy(tailColour);
     const pulse = reducedMotion ? 0 : 0.08 * Math.sin(clock * 2.2);
@@ -421,22 +490,7 @@ export function createLumi(ctx) {
     }
     if (greats) { greats.uLit.value.set(smooth(glows[0]), smooth(glows[1]), smooth(glows[2])); greats.uPulse.value = reducedMotion ? 0 : Math.sin(clock * 0.9); }
     if (!light) return;
-    // the one light stands by the lit crystal nearest the cat (or the light show's own hold), and eases from place to place
-    const lh = /** @type {NonNullable<typeof lightHome>} */ (lightHome); let tx = lh.x; let ty = lh.y; let tz = lh.z; let ti = 0;
-    _want.setHex(lh.color);
-    if (override) { tx = override.x; ty = override.y; tz = override.z; ti = override.intensity; _want.setHex(override.color); }
-    else if (near >= 0) {
-      const c = S.CRYSTALS[near];
-      tx = c.x + 1.5; ty = crystalY(c.x, c.z) + 3.4; tz = c.z + 2.5; ti = HALO.light * smooth(glows[near]);
-      _want.setHex(STONE_COLOURS[near]);
-    }
-    const k = reducedMotion || lightNow.at === 0 ? 1 : Math.min(1, dt * 3);
-    lightNow.at = 1;
-    lightNow.x += (tx - lightNow.x) * k; lightNow.y += (ty - lightNow.y) * k; lightNow.z += (tz - lightNow.z) * k;
-    lightNow.color.lerp(_want, k);
-    light.position.set(lightNow.x, lightNow.y, lightNow.z);
-    light.color.copy(lightNow.color);
-    light.intensity = ti;
+    easeLight(light, /** @type {NonNullable<typeof lightHome>} */ (lightHome), lightNow, override, near, glows, _want, dt, reducedMotion);
   }
 
   return {
@@ -471,9 +525,7 @@ export function createLumi(ctx) {
       } else if (t.kind === 'pick') {
         carrying = /** @type {number} */ (t.stone);
         audio?.chime?.();
-        if (t.stone === 1) say('crystal-sky-got', phrase('crystal.sky.got'));
-        else if (t.stone === 2) say('crystal-gold-got', phrase('crystal.gold.got'));
-        else say('crystal-stone-got', phrase('crystal.stone.got'));
+        sayStone('got', /** @type {number} */ (t.stone));
         showBubble('heart');
       } else if (t.kind === 'give') {
         const id = t.stone;
@@ -482,9 +534,7 @@ export function createLumi(ctx) {
         wobble = clock;
         if (effect === 'rose' || effect === 'sky' || effect === 'gold') {
           humNote(audio, id);
-          if (effect === 'rose') say('crystal-rose-lit', phrase('crystal.rose.lit'));
-          else if (effect === 'sky') say('crystal-sky-lit', phrase('crystal.sky.lit'));
-          else say('crystal-gold-lit', phrase('crystal.gold.lit'));
+          sayStone('lit', effect === 'sky' ? 1 : effect === 'gold' ? 2 : 0);
           showBubble('heart');
         }
       }
@@ -514,16 +564,9 @@ export function createLumi(ctx) {
       if (catPos && !jf?.on) S.lumiStep(lumi, catPos, step, { follow: r.step >= M.STEP.met, colliders });
       else {
         lumi.moving = false;
-        if (jf?.on && jf.to && step > 0) { // (a job may send her to a spot: she drifts there and waits)
-          const dx = jf.to.x - lumi.x, dz = jf.to.z - lumi.z, d = Math.hypot(dx, dz);
-          if (d > 0.05) { const mv = Math.min(d, 1.7 * Math.min(step, 0.1)); lumi.x += (dx / d) * mv; lumi.z += (dz / d) * mv; S.pushOut(lumi, colliders); lumi.moving = true; }
-        }
+        if (jf?.on && jf.to && step > 0) driftTo(lumi, jf.to, step, colliders); // (a job may send her to a spot: she drifts there and waits)
       }
-      if (jf) { // (only on a job walk: a driven Lumi stands still, faces where the job says, and her tail halo is bigger and brighter)
-        jf.x = lumi.x; jf.z = lumi.z; jf.yawNow = lumi.yaw;
-        if (jf.on) lumi.yaw = jf.yaw;
-        jfGlow = jf.on ? jf.glow : 0;
-      }
+      if (jf) { jf.x = lumi.x; jf.z = lumi.z; jf.yawNow = lumi.yaw; if (jf.on) lumi.yaw = jf.yaw; jfGlow = jf.on ? jf.glow : 0; } // (only on a job walk: a driven Lumi stands still, faces where the job says, and her tail halo is bigger and brighter)
       if (catPos && !told.has('seen') && r.step < M.STEP.met && near < S.LUMI.seen) { told.add('seen'); showBubble('spark'); say('crystal-lumi-hello', phrase('crystal.lumi.hello')); }
       const wob = clock - wobble < 1.2 && !reducedMotion ? Math.sin((clock - wobble) * 12) * 0.25 * (1 - (clock - wobble) / 1.2) : 0;
       const bobY = lumi.moving && !reducedMotion ? 0.025 * Math.abs(Math.sin(clock * 9)) : 0;
@@ -548,12 +591,7 @@ export function createLumi(ctx) {
       if (meowed) { meowed = false; callLumi(); }
 
       // the picture over her head
-      const bk = clock - bubbleT;
-      if (bk >= 0 && bk < RING.bubble) {
-        bubble.sprite.visible = true;
-        bubble.sprite.position.set(lumi.x, crystalY(lumi.x, lumi.z) + 1.1 + (reducedMotion ? 0 : 0.05 * Math.sin(t * 4)), lumi.z);
-        bubble.sprite.material.opacity = smooth(bk / 0.25) * (1 - smooth((bk - (RING.bubble - 0.6)) / 0.6));
-      } else bubble.sprite.visible = false;
+      placeBubble(bubble, clock - bubbleT, lumi, t, reducedMotion);
 
       placeRing(t, catPos);
       if (clock - goalAt > 0.5) { goalCur = null; goalAt = clock; }
@@ -563,17 +601,11 @@ export function createLumi(ctx) {
       disposed = true;
       offMeow?.();
       carrying = null; // a stone in her mouth when the walk ends is not kept: the next walk finds it at its own spot
-      if (light) { light.intensity = 0; light.color.setHex(/** @type {NonNullable<typeof lightHome>} */ (lightHome).color); light.position.set(/** @type {NonNullable<typeof lightHome>} */ (lightHome).x, /** @type {NonNullable<typeof lightHome>} */ (lightHome).y, /** @type {NonNullable<typeof lightHome>} */ (lightHome).z); }
+      if (light) restoreLight(light, /** @type {NonNullable<typeof lightHome>} */ (lightHome));
       bubble.dispose();
       takes?.dispose();
       tex?.dispose();
-      for (const o of objects) {
-        scene.remove(o);
-        o.traverse?.((m0) => { const m = /** @type {THREE.Mesh} */ (m0);
-          m.geometry?.dispose?.();
-          if (m.material && m.material !== bubble.sprite.material) /** @type {THREE.Material} */ (m.material).dispose?.();
-        });
-      }
+      removeAll(scene, objects, bubble.sprite.material);
     },
   };
 }

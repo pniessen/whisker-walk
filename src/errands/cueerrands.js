@@ -4,7 +4,8 @@
 // only the world errands are given to this file. One step at a time: the running errand, else the nearest start not yet done on this walk; none while a
 // job (or any other step with a map pin) is open, so there is never a second Pillar. Nothing is saved or sent. A lazy file (the errands chunk).
 import { openStep } from '../cueladder.js';
-import { burst, pawTrail, pillar } from '../cuemarks.js';
+import { pawTrail } from '../cuemarks.js';
+import { burst, pillar } from '../cuesigns.js';
 import { createTakeMarks } from '../cuetakes.js';
 import { errandKey } from './pay.js';
 
@@ -23,7 +24,11 @@ const HEAD_SECONDS = 1.5;
 /** @type {Set<string>} */ const known = new Set();
 export const forgetKnownErrands = () => known.clear();
 
-const cardUp = (/** @type {CueSession} */ s) => !!s.findCard || !!s.storyCard?.isOpen?.() || !!(globalThis.document?.querySelector?.('#overlay:not(.hidden) .pause-card'));
+// A card is up: the pause card (#overlay), a place story's card, or a find card. The last two are flags, read every frame; the pause card is only on the page,
+// so the page is asked at most every CARD_LOOK seconds (as in jobs/cuejob.js).
+const pageCard = () => !!(globalThis.document?.querySelector?.('#overlay:not(.hidden) .pause-card'));
+const storyOrFindUp = (/** @type {CueSession} */ s) => !!s.findCard || !!s.storyCard?.isOpen?.();
+const CARD_LOOK = 0.25; // seconds
 const flat = (/** @type {Pt} */ a, /** @type {Pt} */ b) => Math.hypot(a.x - b.x, a.z - b.z);
 
 export function createCueErrands(
@@ -37,11 +42,20 @@ export function createCueErrands(
   let col = /** @type {ReturnType<typeof pillar> | null} */ (null);
   let trail = /** @type {ReturnType<typeof pawTrail> | null} */ (null), trailLeft = 0;
   let now = 0;
+  let pageUp = false, lookIn = 0; // the last answer from the page, and the seconds it still stands
+  const cardUp = (/** @type {number} */ dt) => {
+    if ((lookIn -= dt) <= 0) { lookIn = CARD_LOOK; pageUp = pageCard(); }
+    return storyOrFindUp(session) || pageUp;
+  };
+  // The errands the place has, listed once: kinds is not changed after it is handed in (errands/index.js), so a frame makes no list of them.
+  /** @type {{ kind: string, e: Errand, paid: string }[]} */ const list = [];
+  for (const [kind, e] of Object.entries(kinds)) if (e) list.push({ kind, e, paid: errandKey(kind) });
   const finished = new Set(); // the kinds showing 'done' now: confetti once each time
   const parties = /** @type {Set<ReturnType<typeof burst>>} */ (new Set()); // "you did it": the shared burst, never gold
   function celebrate() {
-    for (const [kind, e] of Object.entries(kinds)) {
-      if (e?.state !== 'done') { finished.delete(kind); continue; }
+    for (let n = 0; n < list.length; n++) {
+      const { kind, e } = list[n];
+      if (e.state !== 'done') { finished.delete(kind); continue; }
       known.add(kind);
       if (finished.has(kind)) continue;
       finished.add(kind);
@@ -52,7 +66,7 @@ export function createCueErrands(
 
   const dropTrail = () => { trail?.dispose(); trail = null; };
   const dropPillar = () => { col?.dispose(); col = null; };
-  function close() { step?.close(); step = null; key = ''; dropPillar(); dropTrail(); }
+  function close() { step?.close(); step = null; key = ''; lookIn = 0; dropPillar(); dropTrail(); } // lookIn: the next look asks the page afresh (a card may close while no step is open)
 
   function open(/** @type {string} */ kind) {
     step = openStep({
@@ -78,8 +92,9 @@ export function createCueErrands(
   function nearestStart() {
     const c = session.cat.position;
     let best = '', bestD = Infinity, held = Infinity;
-    for (const [kind, e] of Object.entries(kinds)) {
-      if (!e || e.state !== 'idle' || log.count(errandKey(kind)) > 0) continue;
+    for (let n = 0; n < list.length; n++) {
+      const { kind, e, paid } = list[n];
+      if (e.state !== 'idle' || log.count(paid) > 0) continue;
       const to = e.cue().to;
       if (!to) continue;
       const d = flat(c, to);
@@ -89,8 +104,17 @@ export function createCueErrands(
     return held <= bestD + SWITCH_BY ? startKind : best;
   }
 
-  function markTakes() {
-    for (const [kind, e] of Object.entries(kinds)) takes.set(kind, e ? e.cue().take : null);
+  // "Take me" only where taking starts something not yet done on this walk (a running errand's own things stay marked); none while a job holds the screen.
+  function markTakes(/** @type {boolean} */ held) {
+    for (let n = 0; n < list.length; n++) {
+      const { kind, e, paid } = list[n];
+      takes.set(kind, held || (e.state === 'idle' && log.count(paid) > 0) ? null : e.cue().take);
+    }
+  }
+
+  function runningKind() {
+    for (let n = 0; n < list.length; n++) if (list[n].e.state === 'running') return list[n].kind;
+    return undefined;
   }
 
   return {
@@ -101,11 +125,12 @@ export function createCueErrands(
       now = t;
       celebrate();
       for (const b of parties) if (!b.update(dt)) { b.dispose(); parties.delete(b); }
-      markTakes();
+      const job = !!(session.job?.active || session.job?.busyOwn || session.glimpseHold); // a job or its glimpse
+      markTakes(job);
       takes.update(dt, session.cat.position);
-      const running = Object.keys(kinds).find((k) => kinds[k]?.state === 'running');
+      const running = runningKind();
       // a job, its glimpse, or another system's step (a map pin) has the screen: no second Pillar
-      const busy = !!(session.job?.active || session.job?.busyOwn || session.glimpseHold || session.cuePin);
+      const busy = job || !!session.cuePin;
       startKind = busy || running ? '' : nearestStart();
       const kind = busy ? '' : running ?? startKind;
       const cue = kind ? kinds[kind]?.cue() : null;
@@ -113,7 +138,7 @@ export function createCueErrands(
       aim.x = cue.to.x; aim.z = cue.to.z;
       const wanted = running ? `${kind}:${cue.n ?? 0}` : 'start';
       if (wanted !== key) { close(); key = wanted; open(kind); }
-      const paused = !!(session.fair?.riding || session.rest || session.chasing) || cardUp(session);
+      const paused = cardUp(dt) || !!(session.fair?.riding || session.rest || session.chasing); // cardUp first: its wait counts down every frame
       step?.update(dt, session.cat.position, { paused });
       if (col) { col.obj.position.set(aim.x, ground.y(aim.x, aim.z), aim.z); col.update(dt, session.cat.position); }
       if (trail && (trailLeft -= dt) <= 0) dropTrail();

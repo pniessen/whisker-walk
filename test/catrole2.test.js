@@ -158,7 +158,7 @@ describe('the My role card', () => {
     const { p } = made(30);
     expect(roleCardHtml(roleCardModel(p.state))).toContain(on.PHRASES['role.ui.needHome']);
     withOffWords(() => {
-      expect(roleCardHtml(roleCardModel(p.state))).toContain('Choose a home group in Change place first');
+      expect(roleCardHtml(roleCardModel(p.state))).toContain('Choose a home group in Settings first');
     });
   });
   it('everyday: every role shows as itself, in its own words, no name list, no series word', () => {

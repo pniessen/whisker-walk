@@ -8,11 +8,40 @@
 // own clock, which only matters to the eye); no real light is added.
 //
 // ctx: { scene, reducedMotion, tier, people (the pack's people factory),
-// lodNear }. Without the people factory (the picture pages, the plain tests)
+// lodNear, critters }. Without the people factory (the picture pages, the plain tests)
 // there are no people; the gulls need only the scene.
 // =============================================================================
 import { createSeasideFolk, NO_FOLK } from './seasidefolk.js';
+import * as THREE from 'three';
 import { createSeasideGulls, NO_GULLS } from './seasidegulls.js';
+import { gullPieces, gullGeometry } from './gullshape.js';
+import { litMaterial } from '../render/materials.js';
+import { withLocalUuids } from './localuuids.js';
+
+// THE WALK'S OWN GULLS (critters.js 'seagull', the ones she can chase) wear the same gull here as the rest of the beach: wings folded, one mesh in place of the
+// two plain ones. Their group still moves and turns as it did. (critters.js rides in start-up, so the better model is put on here, from the Seaside's chunk.)
+const CRITTER_GULL = 0.7; // about as tall as the plain one it replaces
+function critterGullGeometry() {
+  const pieces = gullPieces().map((p) => (p.shut ? { ...p, pos: p.shut.pos, nor: p.shut.nor } : p));
+  const parts = { BufferGeometry: THREE.BufferGeometry, BufferAttribute: THREE.BufferAttribute, Color: THREE.Color };
+  return gullGeometry(parts, pieces, { turn: true }).scale(CRITTER_GULL, CRITTER_GULL, CRITTER_GULL);
+}
+export function dressCritterGulls(/** @type {{ list?: { type?: string, group: import('three').Group }[] } | null | undefined} */ critters) {
+  const gulls = (critters?.list ?? []).filter((c) => c.type === 'seagull');
+  if (!gulls.length) return () => {};
+  return withLocalUuids('seaside-critter-gulls', () => {
+    const geo = critterGullGeometry();
+    const mat = litMaterial(0xffffff, { vertexColors: true });
+    for (const { group } of gulls) {
+      const mesh = new THREE.Mesh(geo, mat);
+      mesh.castShadow = group.children.some((o) => o.castShadow); // the plain one's shadow, if it had one
+      for (const old of /** @type {import('three').Mesh[]} */ ([...group.children])) { group.remove(old); old.geometry?.dispose(); /** @type {import('three').Material} */ (old.material)?.dispose(); }
+      mesh.name = 'seasideCritterGull';
+      group.add(mesh);
+    }
+    return () => { geo.dispose(); mat.dispose(); };
+  });
+}
 
 // PLACE JOBS (src/jobs/places/seaside.js): WHILE a job runs the boy at the mound castle and the gull on the pier's first post are the job's own characters (in the Seaside's plan: SEASIDE_FOLK 'kneel-kid',
 // SEASIDE_GULLS 'post-1'), so these two sit out; his grown-up and the other gulls stay. restoreFolk() puts them back (the job's finish, or the job gone).
@@ -26,6 +55,7 @@ export function createSeasideLife(ctx = {}) {
   const gulls = scene ? createSeasideGulls({ reducedMotion, rung }) : NO_GULLS;
   if (folk.group) scene.add(folk.group);
   if (gulls.mesh) scene.add(gulls.mesh);
+  const undress = dressCritterGulls(/** @type {{ critters?: Parameters<typeof dressCritterGulls>[0] }} */ (ctx).critters);
   let gone = false;
   return {
     folk, gulls,
@@ -41,6 +71,7 @@ export function createSeasideLife(ctx = {}) {
       gone = true;
       folk.dispose();
       gulls.dispose();
+      undress();
     },
   };
 }
@@ -51,7 +82,7 @@ export function jobLife(area, life, ctx) {
   let heist = /** @type {unknown} */ (null);
   let vill = /** @type {{ hidden?: boolean, group: { visible: boolean } } | null} */ (null);
   const back = () => { life.restoreFolk(); if (vill) { vill.hidden = false; vill.group.visible = true; vill = null; } };
-  area.jobFlags = { restoreFolk: back };
+  area.jobFlags = { restoreFolk: back, borrowFolk: () => life.borrowFolk() }; // borrowFolk: a finished job's own people are still there
   return {
     ...life,
     restoreFolk: back,

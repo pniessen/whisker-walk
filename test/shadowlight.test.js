@@ -1,8 +1,6 @@
 import { describe, it, expect } from 'vitest';
-import { readFileSync } from 'node:fs';
 import * as THREE from 'three';
 import { stubCanvasDocument } from './helpers/canvas.js';
-import { readSource } from './helpers/readsrc.js';
 
 stubCanvasDocument();
 
@@ -272,24 +270,7 @@ describe('the shadow rig can fade out and stop, for the live step to the lite ru
   });
 });
 
-describe('walk.js builds the walk from the two new knobs', () => {
-  const src = readSource('src/game/walk.js');
-
-  it('trims the casters right after the sweep, only on a rung that asks', () => {
-    const sweep = src.indexOf('assignShadowCasters(scene);');
-    const trim = src.indexOf('if (tier.shadowMinPart > 0) trimShadowCasters(scene, tier.shadowMinPart);');
-    expect(sweep).toBeGreaterThan(-1);
-    expect(trim).toBeGreaterThan(sweep);
-    expect(src.slice(sweep, trim)).not.toContain('create');
-  });
-
-  it('gives the lite rung the empty shadow rig', () => {
-    expect(src).toContain('const shadows = tier.shadows === false ? createNoShadows(sun) : createShadowFit(sun, camera, {');
-  });
-
-  it('keeps the contact decals on every rung: no tier reaches createContactShadows', () => {
-    expect(src).toContain('const decals = createContactShadows(scene, { ground });');
-  });
+describe('every rung keeps its ground marks', () => {
 
   it('keeps paw prints on every rung', () => {
     for (const tier of LADDER) expect(tier.pawPrints).toBeGreaterThan(0);

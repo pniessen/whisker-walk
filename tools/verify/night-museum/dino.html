@@ -1,0 +1,48 @@
+<!doctype html><meta charset="utf-8"><title>Night museum: the dinosaur hall (flat mock-up)</title>
+<style>html,body{margin:0;background:#2b2740}svg{display:block}text{font-family:system-ui,sans-serif;fill:#3a2e24}</style>
+<!-- Flat mock-up for docs/superpowers/specs/2026-12-10-night-museum-design.md. Plain shapes only; PNG gitignored. -->
+<svg width="960" height="540" viewBox="0 0 960 540" xmlns="http://www.w3.org/2000/svg">
+<defs>
+<radialGradient id="lamp"><stop offset="0" stop-color="#ffe9a8" stop-opacity=".85"/><stop offset="1" stop-color="#ffe9a8" stop-opacity="0"/></radialGradient>
+<linearGradient id="wall" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#f4dcc0"/><stop offset="1" stop-color="#f9e9cf"/></linearGradient>
+<linearGradient id="moon" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#dfe9fb"/><stop offset="1" stop-color="#f3f0fb"/></linearGradient>
+</defs>
+<rect width="960" height="540" fill="url(#wall)"/>
+<text x="480" y="28" text-anchor="middle" font-size="19" font-weight="bold">The dinosaur hall: the skeleton is a friend, and one egg is out of place</text>
+<!-- tall windows with soft moonlight (blue-lilac, never black) -->
+<g><rect x="60" y="56" width="120" height="200" rx="60" fill="url(#moon)" stroke="#a89878" stroke-width="5"/><rect x="420" y="56" width="120" height="200" rx="60" fill="url(#moon)" stroke="#a89878" stroke-width="5"/><rect x="780" y="56" width="120" height="200" rx="60" fill="url(#moon)" stroke="#a89878" stroke-width="5"/>
+<circle cx="480" cy="110" r="22" fill="#fffbe8"/><circle cx="840" cy="130" r="3" fill="#fff"/><circle cx="110" cy="100" r="3" fill="#fff"/></g>
+<!-- moonlit floor pools -->
+<g fill="#f3f0fb" opacity=".8"><path d="M70 440 l110 -20 l40 100 l-150 0z"/><path d="M430 440 l110 -20 l40 100 l-150 0z"/><path d="M790 440 l110 -20 l40 100 l-150 0z"/></g>
+<!-- floor -->
+<rect y="360" width="960" height="180" fill="#e5c79a"/><g stroke="#cfae7c" stroke-width="2"><path d="M0 400h960M0 450h960M0 505h960"/></g>
+<g fill="#f3f0fb" opacity=".7"><path d="M60 372 l120 0 l40 168 l-190 0z"/><path d="M420 372 l120 0 l40 168 l-190 0z"/><path d="M780 372 l120 0 l40 168 l-190 0z"/></g>
+<!-- warm lamp pool under the skeleton -->
+<ellipse cx="480" cy="410" rx="300" ry="50" fill="url(#lamp)"/>
+<!-- the skeleton: a long-necked friend, big eye sockets drawn as round happy eyes, a smile -->
+<g stroke="#8a7a52" stroke-width="4" fill="#fbf4e0" stroke-linejoin="round">
+<path d="M170 330 q70 -70 150 -60 q60 6 120 20 q90 -10 150 -50 q60 -50 96 -150 q10 -26 40 -22 q26 6 14 30 q-30 110 -100 190 q-26 30 -60 40 l30 100 l-24 6 l-40 -96 l-110 4 l-40 90 l-24 -6 l30 -90 q-100 20 -190 -30 l-20 40 l-22 -6z"/>
+</g>
+<!-- ribs -->
+<g stroke="#8a7a52" stroke-width="3" fill="none"><path d="M330 290 q20 50 -4 80 M370 292 q22 50 0 84 M410 292 q22 50 0 84 M450 288 q22 50 0 84"/></g>
+<!-- the head: round friendly skull with big eye and a smile -->
+<ellipse cx="654" cy="112" rx="46" ry="30" fill="#fbf4e0" stroke="#8a7a52" stroke-width="4" transform="rotate(-10 654 112)"/>
+<circle cx="640" cy="104" r="11" fill="#fff" stroke="#8a7a52" stroke-width="3"/><circle cx="643" cy="105" r="5" fill="#3a2e24"/>
+<path d="M650 128 q18 12 40 -2" fill="none" stroke="#8a7a52" stroke-width="3" stroke-linecap="round"/>
+<!-- plinth and lamps -->
+<rect x="170" y="466" width="620" height="22" rx="6" fill="#c9a06a" stroke="#8a6a3a" stroke-width="3"/>
+<g><rect x="240" y="450" width="10" height="16" fill="#8a6a3a"/><circle cx="245" cy="446" r="9" fill="#ffe9a8"/><rect x="700" y="450" width="10" height="16" fill="#8a6a3a"/><circle cx="705" cy="446" r="9" fill="#ffe9a8"/></g>
+<!-- the nest plinth: empty, with a painted outline; one little egg on the floor -->
+<g><rect x="760" y="420" width="110" height="46" rx="12" fill="#d9b88a" stroke="#8a6a3a" stroke-width="3"/><ellipse cx="815" cy="418" rx="30" ry="12" fill="#e9d2a8" stroke="#8a6a3a" stroke-width="3"/>
+<ellipse cx="815" cy="402" rx="16" ry="21" fill="none" stroke="#c0603a" stroke-width="4" stroke-dasharray="6 5"/><text x="815" y="388" text-anchor="middle" font-size="12" style="fill:#c0603a">home</text></g>
+<g><ellipse cx="560" cy="500" rx="18" ry="24" fill="#f3e9d0" stroke="#8a6a3a" stroke-width="3"/><path d="M548 492 q6 -8 12 0 M556 508 q8 -6 14 2" stroke="#b09a6a" stroke-width="3" fill="none"/></g>
+<path d="M590 500 q80 30 190 -50" fill="none" stroke="#c0603a" stroke-width="3" stroke-dasharray="3 7" stroke-linecap="round"/>
+<!-- the cat, paw out to nudge the egg -->
+<g transform="translate(480,470) scale(1.3)"><ellipse cx="0" cy="14" rx="30" ry="20" fill="#e89a3c"/><circle cx="26" cy="-4" r="17" fill="#e89a3c"/><path d="M14 -18 l3 -17 l11 13z M31 -20 l11 -14 l4 18z" fill="#e89a3c"/><circle cx="32" cy="-6" r="2.4" fill="#3a2e24"/><path d="M-30 12 q-26 -4 -30 -30" stroke="#e89a3c" stroke-width="9" fill="none" stroke-linecap="round"/><path d="M40 12 q14 6 22 2" stroke="#e89a3c" stroke-width="9" fill="none" stroke-linecap="round"/></g>
+<!-- a mouse helper on the plinth -->
+<g transform="translate(300,456)"><ellipse cx="0" cy="0" rx="12" ry="8" fill="#b8b0a8"/><circle cx="10" cy="-4" r="6" fill="#b8b0a8"/><circle cx="8" cy="-10" r="4" fill="#e8c8c8"/><path d="M-12 0 q-14 4 -18 -6" stroke="#c9a0a0" stroke-width="2" fill="none"/></g>
+<!-- the label, a picture: a long neck and a smile (no words needed) -->
+<g transform="translate(70,300)"><rect width="76" height="96" rx="6" fill="#fffaf0" stroke="#a89878" stroke-width="3"/><path d="M18 76 q10 -40 28 -40 q10 0 12 -14" fill="none" stroke="#6a8a5a" stroke-width="5" stroke-linecap="round"/><circle cx="60" cy="20" r="6" fill="#6a8a5a"/></g>
+<text x="480" y="48" text-anchor="middle" font-size="13">Flat paint. Warm lamp pools, soft blue moonlight, no black corners; the skeleton has round eyes and a smile.</text>
+</svg>
+<script>window.__ready=true;window.__shot=function(n){return n};</script>

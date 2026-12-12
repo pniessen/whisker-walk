@@ -45,6 +45,19 @@ describe('the walk and the trot', () => {
     expect(gaitBob(Math.PI / 2, 1)).toBeCloseTo(GAIT.trotBob, 12);
   });
 
+  it('strideFor answers in one reused object, its values those of the planted-paw formula at every speed', () => {
+    const first = strideFor(0);
+    for (let k = 0; k <= 120; k++) {
+      const speed = k * 0.05; // 0 .. 6 m/s
+      const duty = GAIT.duty[0] + (GAIT.duty[1] - GAIT.duty[0]) * trotShare(speed);
+      const amp = Math.min(GAIT.ampMax, GAIT.ampMin + speed * GAIT.ampRate);
+      const freq = (Math.PI * duty * Math.max(speed, GAIT.minSpeed)) / (GAIT.leg * Math.sin(amp));
+      const got = strideFor(speed);
+      expect(got, `speed ${speed}`).toBe(first);
+      expect(got, `speed ${speed}`).toEqual({ amp, duty, freq });
+    }
+  });
+
   it("at a stray's walk the legs swing in a lateral sequence: LH, LF, RH, RF", () => {
     const cat = make();
     const speed = 1.4, t = 7.3;

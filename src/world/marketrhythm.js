@@ -2,6 +2,7 @@
 // THE SQUARE'S PEOPLE AND RHYTHM (Market beauty pass 10). Part of the Market's story stage (marketstagelife.js): no triangle,
 // mesh or caster is added. One pooled Points of little painted pictures (one CanvasTexture sheet drawn in code, normal blend)
 // and, on the stallholders already built, one arm that is never the sneak game's (the left; the game swings the right):
+// The roller shutters are the exception to the sprites: one small mesh hung from the awnings (marketflats.js).
 //   * THE MARKET DAY. A day is DAY_LEN walk seconds (it starts a little after sunrise, so the first stalls are open). The stalls open
 //     one by one round the square: a porter carries a crate in from behind, sets it by the counter and goes; at midday a lunchtime
 //     lull (fewer shoppers, the stallholders eat a bun); the afternoon rush (a crowd of shoppers walking about the square, the
@@ -22,6 +23,8 @@ import * as THREE from 'three';
 import { hash01 } from './warehouselook.js';
 import { withLocalUuids } from './localuuids.js';
 import { STALLS, MUSICIAN, awningHeight } from './marketplan.js';
+import { person as figure, soft } from './marketpaint.js';
+import { createFlats } from './marketflats.js';
 
 export const RSALT = 457;
 export const DAY_LEN = 300; // walk seconds in one market day
@@ -90,27 +93,14 @@ export const CELLS = Object.freeze({ crate: 0, sack: 1, shutter: 2, porterA: 3, 
 export const SEASON_CELL = Object.freeze({ spring: CELLS.bucket, summer: CELLS.iceCream, autumn: CELLS.pumpkin, winter: CELLS.wreath });
 
 // ---- the sheet: 8 x 4 cells of 32 px, painted once with a few shapes each
+export const SHARP = 4; // each cell is painted SHARP times its 32 units, so edges stay smooth close up
 export const CELL = 32; export const COLS = 8; export const ROWS = 5; // pass 13: a fifth row (cells 32 to 39) for marketstreet.js
 function paintSheet(/** @type {CanvasRenderingContext2D} */ g) {
   const R = (/** @type {string} */ c, /** @type {number} */ x, /** @type {number} */ y, /** @type {number} */ w, /** @type {number} */ h) => { g.fillStyle = c; g.fillRect(x, y, w, h); };
   const E = (/** @type {string} */ c, /** @type {number} */ x, /** @type {number} */ y, /** @type {number} */ rx, /** @type {number} */ ry) => { g.fillStyle = c; g.beginPath(); g.ellipse(x, y, rx, ry, 0, 0, 6.3); g.fill(); };
   const at = (/** @type {number} */ i, /** @type {() => void} */ f) => { g.save(); g.translate((i % COLS) * CELL, Math.floor(i / COLS) * CELL); g.beginPath(); g.rect(0, 0, CELL, CELL); g.clip(); f(); g.restore(); };
-  const SKIN = '#e8b890'; const TROUSER = '#4a4a5c'; const BAG = '#c8a060';
-  // a person, feet at the cell's bottom: o = { shirt, hair, step 0|1|2 (stand, stride, together), arms: 'down'|'up'|'out'|'wave'|'carry', bag, crouch }
-  const person = (/** @type {import('../types/marketrhythm.js').PersonLook} */ o) => {
-    const { shirt, hair = '#4a3020', step = 0, arms = 'down', bag = false, crouch = false } = o;
-    const top = crouch ? 11 : 0;
-    g.save(); g.translate(0, top);
-    const leg = (/** @type {number} */ x, /** @type {number} */ y, /** @type {number} */ h) => R(TROUSER, x, y, 4, h);
-    if (crouch) { R(TROUSER, 10, 24, 12, 6); R(SKIN, 9, 28, 14, 3); } else if (step === 1) { leg(10, 22, 9); leg(18, 22, 9); R('#2a2420', 9, 29, 5, 2); R('#2a2420', 18, 29, 5, 2); } else if (step === 2) { leg(13, 22, 4); leg(15, 22, 4); R('#2a2420', 12, 29, 5, 2); R('#2a2420', 16, 29, 5, 2); } else { leg(12, 22, 8); leg(17, 22, 8); R('#2a2420', 11, 29, 5, 2); R('#2a2420', 17, 29, 5, 2); }
-    R(shirt, 10, 11, 12, 12);
-    E(SKIN, 16, 6, 4.5, 5);
-    E(hair, 16, 3.5, 5, 3.2);
-    const arm = (/** @type {number} */ x, /** @type {number} */ y, /** @type {number} */ w, /** @type {number} */ h) => R(shirt, x, y, w, h);
-    if (arms === 'up' || arms === 'carry') { arm(8, 3, 3, 10); arm(21, 3, 3, 10); R(SKIN, 8, 1, 3, 3); R(SKIN, 21, 1, 3, 3); } else if (arms === 'out') { arm(3, 12, 8, 3); arm(21, 12, 8, 3); R(SKIN, 1, 12, 3, 3); R(SKIN, 28, 12, 3, 3); } else if (arms === 'wave') { arm(7, 12, 3, 10); arm(22, 1, 3, 12); R(SKIN, 22, -1, 4, 4); } else { arm(7, 12, 3, 10); arm(22, 12, 3, 10); R(SKIN, 7, 22, 3, 3); R(SKIN, 22, 22, 3, 3); }
-    if (bag) { R(BAG, 23, 21, 7, 8); R('#a8803c', 24, 19, 5, 2); }
-    g.restore();
-  };
+  // a person, feet at the cell's bottom (marketpaint.js)
+  const person = (/** @type {import('../types/marketrhythm.js').PersonLook} */ o) => figure(g, o);
   at(CELLS.crate, () => { R('#9a6a38', 3, 14, 26, 16); R('#6e4a22', 3, 14, 26, 2); R('#6e4a22', 3, 21, 26, 2); R('#6e4a22', 3, 28, 26, 2); R('#6e4a22', 3, 14, 3, 16); R('#6e4a22', 26, 14, 3, 16); E('#d03a2a', 10, 13, 4.5, 3.5); E('#e0a020', 17, 12, 4.5, 3.8); E('#5a9a38', 24, 13, 4, 3.4); });
   at(CELLS.sack, () => { E('#d8c8a0', 16, 21, 11, 9); R('#c8b888', 12, 9, 8, 6); R('#8a6a38', 11, 12, 10, 2); E('#b0a078', 16, 22, 6, 1.5); });
   at(CELLS.shutter, () => { R('#7a5230', 0, 0, 32, 32); for (let y = 0; y < 32; y += 6) { R('#5a3a20', 0, y + 4, 32, 2); R('#946a40', 0, y, 32, 1); } R('#3a2a1c', 0, 30, 32, 2); R('#caa040', 14, 26, 4, 3); });
@@ -143,7 +133,7 @@ function paintSheet(/** @type {CanvasRenderingContext2D} */ g) {
   at(CELLS.glow, () => { const r = g.createRadialGradient(16, 16, 0, 16, 16, 16); r.addColorStop(0, 'rgba(255,214,140,1)'); r.addColorStop(0.35, 'rgba(255,190,100,0.55)'); r.addColorStop(1, 'rgba(255,170,80,0)'); g.fillStyle = r; g.fillRect(0, 0, 32, 32); });
   at(CELLS.pumpkin, () => { R('#5a8a32', 14, 6, 4, 6); E('#e07a20', 9, 21, 8, 8.5); E('#e07a20', 23, 21, 8, 8.5); E('#f08a28', 16, 21, 8.5, 9); R('#c05e10', 12, 14, 1, 14); R('#c05e10', 19, 14, 1, 14); });
   at(CELLS.bucket, () => { R('#5a8a3a', 14, 8, 2, 12); R('#5a8a3a', 9, 10, 2, 10); R('#5a8a3a', 21, 9, 2, 11); E('#f06a9a', 10, 8, 4, 4); E('#f8d84a', 16, 6, 4, 4); E('#e84a4a', 22, 7, 4, 4); E('#ffffff', 16, 12, 3, 3); R('#6a8aa8', 7, 18, 18, 13); R('#8aaac8', 7, 18, 18, 2); R('#4a6a88', 7, 27, 18, 2); });
-  at(CELLS.iceCream, () => { g.fillStyle = '#d8a860'; g.beginPath(); g.moveTo(9, 17); g.lineTo(23, 17); g.lineTo(16, 31); g.fill(); R('#b88840', 12, 20, 8, 1); E('#f4a0b8', 16, 12, 7.5, 5.5); E('#fff4d8', 16, 8, 6, 4.5); E('#d83a3a', 16, 3.5, 2, 2); });
+  at(CELLS.iceCream, () => { soft(g, '#6a8aa8', 10, 26, 12, 6, 2); g.fillStyle = '#d8a860'; g.beginPath(); g.moveTo(9, 17); g.lineTo(23, 17); g.lineTo(16, 31); g.fill(); R('#b88840', 12, 20, 8, 1); E('#f4a0b8', 16, 12, 7.5, 5.5); E('#fff4d8', 16, 8, 6, 4.5); E('#d83a3a', 16, 3.5, 2, 2); });
   at(CELLS.wreath, () => { g.strokeStyle = '#2f6a3a'; g.lineWidth = 6; g.beginPath(); g.arc(16, 16, 10, 0, 6.3); g.stroke(); g.strokeStyle = '#4a8a4a'; g.lineWidth = 2; g.beginPath(); g.arc(16, 16, 11, 0.4, 5.6); g.stroke(); E('#d83a3a', 13, 7, 2, 2); E('#d83a3a', 21, 24, 2, 2); E('#d83a3a', 8, 20, 2, 2); R('#d83a3a', 12, 24, 3, 5); R('#d83a3a', 17, 24, 3, 5); E('#a82020', 16, 25, 2.5, 2.5); });
   at(CELLS.waveArc, () => { g.lineCap = 'round'; g.strokeStyle = 'rgba(40,30,20,0.55)'; g.lineWidth = 4.2; g.beginPath(); g.arc(16, 18, 11, 3.6, 5.8); g.stroke(); g.beginPath(); g.arc(16, 18, 6.5, 3.8, 5.6); g.stroke(); g.strokeStyle = '#fff6c8'; g.lineWidth = 2.4; g.beginPath(); g.arc(16, 18, 11, 3.6, 5.8); g.stroke(); g.beginPath(); g.arc(16, 18, 6.5, 3.8, 5.6); g.stroke(); });
   at(CELLS.coin, () => { E('#e8b830', 16, 16, 5, 5); E('#fff0a0', 14, 14, 1.6, 1.6); });
@@ -152,25 +142,29 @@ function paintSheet(/** @type {CanvasRenderingContext2D} */ g) {
 export function makeSheet(paint = paintSheet) {
   if (typeof document === 'undefined') return null;
   const c = document.createElement('canvas');
-  c.width = CELL * COLS; c.height = CELL * ROWS;
+  c.width = CELL * COLS * SHARP; c.height = CELL * ROWS * SHARP;
   const g = c.getContext('2d');
   if (!g) return null;
+  g.scale(SHARP, SHARP);
   paint(g);
   const t = new THREE.CanvasTexture(c);
   t.colorSpace = THREE.SRGBColorSpace;
-  t.magFilter = THREE.LinearFilter; t.minFilter = THREE.LinearFilter; t.generateMipmaps = false;
+  t.magFilter = THREE.LinearFilter; t.minFilter = THREE.LinearMipmapLinearFilter; t.anisotropy = 4;
   return t;
 }
 
 export const VERT = `
 attribute float aCell; attribute float aSize; attribute float aFlip; attribute float aAlpha; attribute vec3 aTint;
-uniform float uPx;
+uniform float uPx; uniform vec4 uSkip;
 varying float vCell; varying float vFlip; varying float vA; varying vec3 vTint;
 void main() {
   vec4 mv = modelViewMatrix * vec4(position, 1.0);
   vCell = aCell; vFlip = aFlip; vA = aAlpha; vTint = aTint;
-  gl_Position = aAlpha < 0.004 ? vec4(2.0, 2.0, 2.0, 1.0) : projectionMatrix * mv;
-  gl_PointSize = clamp(aSize * uPx * projectionMatrix[1][1] / max(0.1, -mv.z), 1.0, 300.0);
+  bool flat3d = (aCell >= uSkip.x && aCell <= uSkip.y) || (aCell >= uSkip.z && aCell <= uSkip.w); // drawn by marketflats.js
+  gl_Position = (aAlpha < 0.004 || flat3d) ? vec4(2.0, 2.0, 2.0, 1.0) : projectionMatrix * mv;
+  float px = aSize * uPx * projectionMatrix[1][1] / max(0.1, -mv.z);
+  gl_PointSize = clamp(px, 1.0, 510.0);
+  if (px > 510.0) gl_Position.y -= (px - 510.0) * 0.5 / uPx * gl_Position.w; // too near for one point: keep its feet where they stand
 }`;
 export const FRAG = `
 uniform sampler2D uAtlas; uniform vec3 uTone;
@@ -238,7 +232,7 @@ export function createRhythm(/** @type {THREE.Scene} */ scene, /** @type {{ keep
   for (const [name, arr, n] of /** @type {[string, Float32Array, number][]} */ ([['position', pos, 3], ['aCell', cell, 1], ['aSize', size, 1], ['aFlip', flip, 1], ['aAlpha', alpha, 1], ['aTint', tint, 3]])) geo.setAttribute(name, new THREE.BufferAttribute(arr, n));
   const made = withLocalUuids('market-rhythm', () => {
     const tex = makeSheet();
-    const mat = new THREE.ShaderMaterial({ uniforms: { uAtlas: { value: tex }, uPx: { value: 270 }, uTone: { value: new THREE.Vector3(1, 1, 1) } }, vertexShader: VERT, fragmentShader: FRAG, transparent: true, depthWrite: false });
+    const mat = new THREE.ShaderMaterial({ uniforms: { uAtlas: { value: tex }, uPx: { value: 270 }, uTone: { value: new THREE.Vector3(1, 1, 1) }, uSkip: { value: new THREE.Vector4(CELLS.shutter, CELLS.shutter, -1, -1) } }, vertexShader: VERT, fragmentShader: FRAG, transparent: true, depthWrite: false });
     return { tex, mat, points: new THREE.Points(geo, mat) };
   });
   const { tex, mat, points } = made;
@@ -247,6 +241,8 @@ export function createRhythm(/** @type {THREE.Scene} */ scene, /** @type {{ keep
   Object.assign(points.userData, { noCast: true, noContactShadow: true, noMerge: true });
   scene.add(points);
   const tone = mat.uniforms.uTone.value;
+  // the roller shutters hang from their awnings: geometry, not sprites
+  const shutters = createFlats(points, tex, ORDER.flatMap((s, i) => [0, 1, 2].map((q) => ({ j: I.shut + i * 3 + q, yaw: Math.atan2(FX[i], FZ[i]), top: awningHeight(s, (q - 1) * s.w / 3, s.d / 2 + 0.16) - 0.04 + gy }))), 'shutter', { cols: COLS, rows: ROWS });
 
   // a sprite: feet at y (its centre half its size up)
   const put = (/** @type {number} */ j, /** @type {number} */ x, /** @type {number} */ y, /** @type {number} */ z, /** @type {number} */ s, /** @type {number} */ c, /** @type {number} */ a, f = 0) => { pos[j * 3] = x; pos[j * 3 + 1] = y + s * 0.5; pos[j * 3 + 2] = z; size[j] = s; cell[j] = c; alpha[j] = a; flip[j] = f; };
@@ -295,7 +291,7 @@ export function createRhythm(/** @type {THREE.Scene} */ scene, /** @type {{ keep
     for (let i = 0; i < NS; i++) {
       const j = I.season + i;
       const side = SIDE[i];
-      if (season === 'winter') put(j, wx(i, side * (SW[i] / 2 + 0.05), SD[i] / 2 + 0.3), 1.55 + gy, wz(i, side * (SW[i] / 2 + 0.05), SD[i] / 2 + 0.3), 0.6, SEAS.cell, 1);
+      if (season === 'winter') put(j, wx(i, side * SW[i] / 2, SD[i] / 2 + 0.1), 1.25 + gy, wz(i, side * SW[i] / 2, SD[i] / 2 + 0.1), 0.46, SEAS.cell, 1); // hung on the front post
       else if (season === 'summer') put(j, wx(i, -side * (SW[i] / 2 - 0.3), SD[i] / 2 + 0.06), 0.9 + gy, wz(i, -side * (SW[i] / 2 - 0.3), SD[i] / 2 + 0.06), 0.42, SEAS.cell, 1);
       else put(j, wx(i, side * (SW[i] / 2 + 0.4), SD[i] / 2 + 0.25), gy, wz(i, side * (SW[i] / 2 + 0.4), SD[i] / 2 + 0.25), season === 'spring' ? 0.62 : 0.5, SEAS.cell, 1, i % 2);
     }
@@ -341,7 +337,7 @@ export function createRhythm(/** @type {THREE.Scene} */ scene, /** @type {{ keep
     // the shoppers walking about: more in the rush, fewer at lunch and at closing
     for (let j = 0; j < N.ring; j++) {
       const R = RING[j]; const k = I.ring + j;
-      const a = night ? 0 : ss(0.08 + 0.1 * j, 0.18 + 0.1 * j, busy.crowd);
+      const a = night ? 0 : ss(0.12 + 0.1 * j, 0.135 + 0.1 * j, busy.crowd); // a narrow step: nobody stands about half see-through
       if (a < 0.02) { alpha[k] = 0; continue; }
       const th = R.a0 + (R.v * t) / R.r;
       const dx = -Math.sin(th) * Math.sign(R.v); const dz = Math.cos(th) * Math.sign(R.v);
@@ -632,13 +628,14 @@ export function createRhythm(/** @type {THREE.Scene} */ scene, /** @type {{ keep
       if (sound) sound.crowd?.(night ? 0 : busy.rush - 0.6 * busy.lull);
       geo.attributes.position.needsUpdate = true; geo.attributes.aCell.needsUpdate = true; geo.attributes.aSize.needsUpdate = true;
       geo.attributes.aFlip.needsUpdate = true; geo.attributes.aAlpha.needsUpdate = true; geo.attributes.aTint.needsUpdate = true;
+      shutters.update({ position: pos, size, cell, alpha }, tone);
     },
     dispose() {
       if (gone) return;
       gone = true;
       for (const k of keep) { freeArm(k); if (k.faceOn && k.eyes) { k.eyes[0].rotation.set(0, 0, 0); k.eyes[1].rotation.set(0, 0, 0); k.eyes[0].scale.set(1, 1, 1); k.eyes[1].scale.set(1, 1, 1); k.mouth?.scale.set(1, 1, 1); } if (k.headOn && k.head) k.head.rotation.set(k.headRest[0], k.headRest[1], k.headRest[2]); }
       scene.remove(points);
-      geo.dispose(); mat.dispose(); tex?.dispose();
+      shutters.dispose(); geo.dispose(); mat.dispose(); tex?.dispose();
     },
   };
   return api;

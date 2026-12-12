@@ -3,6 +3,8 @@
 // the scene's for about 25 seconds and given back; a skip ends it at once; the rank is saved by the chapter either way and the scene
 // saves nothing of its own. The words are in both sets.
 import { describe, it, expect, beforeAll, beforeEach, afterEach } from 'vitest';
+import { setCuesForced } from '../src/cues.js';
+beforeEach(() => setCuesForced(false)); // the off path: these tests are about ?cues=0
 import * as THREE from 'three';
 import { setLongDryForced } from '../src/longdryflag.js';
 import { setGrow } from '../src/grow.js';

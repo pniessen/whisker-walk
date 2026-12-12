@@ -22,10 +22,22 @@ export function hareShape() {
   }
   return mergeGeometries(parts);
 }
+/** a pointed cone (an ear or a muzzle) at (x, y, z), turned about x by `rx` */
+function point(/** @type {number} */ r, /** @type {number} */ len, /** @type {number} */ x, /** @type {number} */ y, /** @type {number} */ z, /** @type {number} */ hex, rx = 0) {
+  const g = new THREE.ConeGeometry(r, len, 4).rotateX(rx).translate(x, y, z).toNonIndexed();
+  g.deleteAttribute('uv');
+  const c = new THREE.Color(hex), n = g.attributes.position.count, a = new Float32Array(n * 3);
+  for (let i = 0; i < n; i++) c.toArray(a, i * 3);
+  g.setAttribute('color', new THREE.BufferAttribute(a, 3));
+  return g;
+}
+// The fox cub: tall pointed ears with dark insides, a pointed muzzle, a white chest, dark paws and a bushy white-tipped tail held up behind.
 export function foxShape() {
   return mergeGeometries([
-    blob(0.1, 0, 0.12, 0, [0.8, 0.9, 1.4], FOX), blob(0.075, 0, 0.2, 0.15, [1, 0.95, 1], FOX), blob(0.03, 0, 0.18, 0.23, [1, 0.8, 1.4], FOX_TIP), blob(0.015, 0, 0.19, 0.27, [1, 1, 1], DARK),
-    blob(0.025, -0.045, 0.285, 0.14, [0.8, 1.5, 0.8], FOX), blob(0.025, 0.045, 0.285, 0.14, [0.8, 1.5, 0.8], FOX),
-    blob(0.075, 0, 0.1, -0.2, [0.8, 0.8, 1.9], FOX), blob(0.05, 0, 0.1, -0.33, [0.8, 0.8, 1.2], FOX_TIP),
+    blob(0.1, 0, 0.12, -0.02, [0.8, 0.85, 1.35], FOX), blob(0.065, 0, 0.12, 0.09, [0.9, 1.1, 0.9], FOX_TIP), blob(0.075, 0, 0.23, 0.14, [1.05, 0.92, 0.92], FOX), blob(0.045, 0, 0.205, 0.185, [1.25, 0.75, 0.9], FOX_TIP),
+    point(0.028, 0.08, 0, 0.215, 0.235, FOX_TIP, Math.PI / 2), blob(0.014, 0, 0.217, 0.278, [1, 1, 1], DARK),
+    ...[-1, 1].flatMap((i) => [point(0.034, 0.1, i * 0.048, 0.325, 0.12, FOX), point(0.019, 0.065, i * 0.048, 0.318, 0.137, DARK), blob(0.012, i * 0.033, 0.248, 0.207, [1, 1, 1], DARK),
+      blob(0.025, i * 0.045, 0.025, 0.1, [0.9, 1, 1.3], DARK), blob(0.025, i * 0.05, 0.025, -0.1, [0.9, 1, 1.4], DARK)]),
+    blob(0.06, 0, 0.14, -0.2, [0.85, 0.85, 1.4], FOX, 0.5), blob(0.07, 0, 0.2, -0.27, [0.9, 0.9, 1.3], FOX, 0.7), blob(0.045, 0, 0.27, -0.32, [0.9, 0.9, 1.4], FOX_TIP, 0.9),
   ]);
 }

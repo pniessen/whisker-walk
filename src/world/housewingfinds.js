@@ -40,6 +40,13 @@ const CALM_AFTER = 1; // s lying still in a slot before the room goes calm
 const SLOT_FLOOR = 0.3; // m: a slot is on the floor, not a perch over it
 const BREATH = 2.2; // rad/s: the lit patch's slow pulse while she lies in it
 
+/** @typedef {{ id: keyof typeof SAY, x: number, z: number, r: number, trigger: string, holdS: number, minY?: number, ledge?: string }} Find */ /** @typedef {{ x: number, z: number, r: number }} Slot */
+/** @typedef {{ hold: number[], slot: number[], x: number, z: number, t: number, seen: boolean, purr: number, armed: boolean, tun: number }} Watcher */ /** @typedef {{ x: number, y: number, z: number }} Pos3 */
+/** @typedef {{ water?: { placed?: boolean }, group: import('three').Object3D }} Partner */ /** @typedef {{ wardrobe?: boolean }} Collider */
+/** @typedef {{ awardOnce: (type: string, key: string, label: string) => unknown }} FindLog */ /** @typedef {{ purr?: (v: number) => void, musicBoxNote?: (hz: number) => void, hiss?: (v: number) => void, chime?: () => void }} FindAudio */
+/** @typedef {{ group?: import('three').Object3D | null, stair?: Collider[], open?: Collider[], shut?: Collider[] }} Wardrobe */ /** @typedef {{ wand?: import('three').Object3D | null, lightMats?: import('three').MeshBasicMaterial[] }} Wonder */
+/** @typedef {{ finds?: readonly Find[], slots?: readonly Slot[], log?: FindLog | null, audio?: FindAudio | null, reducedMotion?: boolean, wardrobe?: Wardrobe | null, colliders?: Collider[], wonder?: Wonder | null, reveal?: ((open: boolean) => void) | null }} WingOpts */
+
 // The lines, by literal id (clanphrases.js wants every phrase id literal).
 const SAY = {
   sofa: () => phrase('house.find.sofa'),
@@ -56,14 +63,14 @@ const SAY = {
   scratch: () => phrase('house.find.scratch'),
   feather: () => phrase('house.find.feather'),
 };
-const ATTIC_Y = HOUSE_LEVELS.find((l) => l.id === 'attic').y;
-const ease = (k) => k * k * (3 - 2 * k);
+const ATTIC_Y = HOUSE_LEVELS.find((/** @type {{ id: string }} */ l) => l.id === 'attic').y;
+const ease = (/** @type {number} */ k) =>k * k * (3 - 2 * k);
 const CRINKLE_NEAR = 2; // m from the shut wardrobe a faint crinkle comes from it
 const CRINKLE_GAP = 3.5; // s between those
 const FLICK_S = 1.1; // s the feather swings back for
-const inRect = (r, x, z) => x >= r.minX && x <= r.maxX && z >= r.minZ && z <= r.maxZ;
+const inRect = (/** @type {import('../types/houseplan.js').Rect} */ r, /** @type {number} */ x, /** @type {number} */ z) => x >= r.minX && x <= r.maxX && z >= r.minZ && z <= r.maxZ;
 
-export function createHouseWingFinds({
+export function createHouseWingFinds(/** @type {WingOpts} */ {
   finds = NONE, slots = NONE, log = null, audio = null, reducedMotion = false,
   wardrobe = null, colliders = [], wonder = null, reveal = null,
 } = /** @type {any} */ ({})) {
@@ -71,14 +78,14 @@ export function createHouseWingFinds({
   const pivot = wardrobe?.group ?? null;
   const leaf = pivot?.userData.leaf ?? null;
   let open = false;
-  let into = 'room'; // the side it swings to: away from her
+  let into = /** @type {'room' | 'stair'} */ ('room'); //the side it swings to: away from her
   let swing = -1; // seconds into the swing while it swings, else -1
   let crinkleIn = 0;
   let flick = -1; // seconds into the feather's swing back, else -1
   let wake = 0; // 0..1: how awake the feather is
   let inTunnel = false;
   let tunnelStep = 0;
-  const state = finds.map((f) => ({ f, done: false, ledge: f.ledge ? HOUSE_LEDGES.find((l) => l.id === f.ledge) : null }));
+  const state = finds.map((f) => ({ f, done: false, ledge: f.ledge ? HOUSE_LEDGES.find((/** @type {{ id: string }} */ l) => l.id === f.ledge) : null }));
   const slotFind = finds.find((f) => f.trigger === 'slot') ?? null;
   const allBits = (1 << slots.length) - 1;
   let slotMask = 0; // the slots lain in this walk, by any cat
@@ -87,14 +94,16 @@ export function createHouseWingFinds({
   let calm = false;
   let breath = 0;
   let made = 0;
+  /** @param {number} purr @returns {Watcher} */
   const watcher = (purr) => {
     made++;
     return { hold: finds.map(() => 0), slot: slots.map(() => 0), x: 0, z: 0, t: 0, seen: false, purr, armed: true, tun: 0 };
   };
   const mine = watcher(1.2);
-  let list = /** @type {{ water?: { placed?: boolean }, group: import('three').Object3D }[]} */ (/** @type {unknown} */ (NONE));
-  let theirs = [];
-  let byEntry = new Map();
+  let list = /** @type {readonly Partner[]} */ (NONE);
+  let theirs = /** @type {Watcher[]} */ ([]);
+  let byEntry = /** @type {Map<object, Watcher>} */ (new Map());
+  /** @param {readonly Partner[]} next */
   function watch(next) {
     if (next === list) return;
     list = next;
@@ -108,9 +117,10 @@ export function createHouseWingFinds({
     }
   }
 
-  const pay = (id) => log?.awardOnce(id === 'wardrobe' ? 'housefind' : 'housewing', FIND_KEY(id), SAY[id]()); // the wardrobe's pays the old six's 12
-  const onLedge = (l, p) => p.x >= l.minX && p.x <= l.maxX && p.z >= l.minZ && p.z <= l.maxZ && Math.abs(p.y - l.y) <= LEDGE_ON;
+  const pay = (/** @type {keyof typeof SAY} */ id) =>log?.awardOnce(id === 'wardrobe' ? 'housefind' : 'housewing', FIND_KEY(id), SAY[id]()); // the wardrobe's pays the old six's 12
+  const onLedge = (/** @type {import('../types/houseplan.js').Ledge} */ l, /** @type {Pos3} */ p) => p.x >= l.minX && p.x <= l.maxX && p.z >= l.minZ && p.z <= l.maxZ && Math.abs(p.y - l.y) <= LEDGE_ON;
 
+  /** @param {number} i @param {Watcher} w */
   function made1(i, w) {
     const s = state[i];
     if (s.done) return;
@@ -122,6 +132,7 @@ export function createHouseWingFinds({
   }
 
   // The wardrobe opens, swinging away from her: from the kids' room (her z past the wall line) into the stair, else into the room.
+  /** @param {Pos3} p */
   function openWardrobe(p) {
     open = true;
     into = p.z >= B.z ? 'stair' : 'room';
@@ -131,6 +142,7 @@ export function createHouseWingFinds({
     reveal?.(true);
   }
   // It has swung: the shut colliders out of the walk's live list, the open ones in.
+  /** @param {Collider[] | undefined} list */
   function swapColliders(list) {
     for (let i = colliders.length - 1; i >= 0; i--) if (colliders[i].wardrobe) colliders.splice(i, 1);
     for (const c of list ?? []) colliders.push({ ...c });
@@ -138,6 +150,7 @@ export function createHouseWingFinds({
   const at = { x: 0, z: 0 };
   const PIVOTS = { room: wardrobePivot('room'), stair: wardrobePivot('stair') };
   // The leaf at angle a: the group turned about the side's own pivot (it sits at the hinge, so about the back corner it moves too), and its fade shape round the leaf's middle.
+  /** @param {number} a */
   function turnTo(a) {
     if (!pivot) return;
     const p = PIVOTS[into];
@@ -155,16 +168,18 @@ export function createHouseWingFinds({
     for (const sh of e.shapes) { sh.x = e.x; sh.z = e.z; }
   }
   // Whether the leaf, at its angle, stands in the camera's line to her (from above): then it may fade; otherwise it is held solid.
+  /** @param {{ x: number, z: number }} cam @param {Pos3} cat */
   function leafInLine(cam, cat) {
-    const a = pivot.rotation.y;
-    const hx = pivot.position.x, hz = pivot.position.z;
+    const a = (/** @type {import('three').Object3D} */ (pivot)).rotation.y; // only called with a leaf, so there is a pivot
+    const hx = (/** @type {import('three').Object3D} */ (pivot)).position.x, hz = (/** @type {import('three').Object3D} */ (pivot)).position.z;
     return segSeg(cam.x, cam.z, cat.x, cat.z, hx, hz, hx + B.w * Math.cos(a), hz - B.w * Math.sin(a)) < B.d / 2 + HOLD_PAD;
   }
   const FEATHER_AT = { x: WING_FEATHER.x, z: WING_FEATHER.z };
-  const mouthD = (p, k) => Math.hypot(p.x - WING_TUNNEL.mouths[k].x, p.z - WING_TUNNEL.mouths[k].z);
-  const tunnelMouth = (p, k) => Math.hypot(p.x - WING_TUNNEL.mouths[k].x, p.z - WING_TUNNEL.mouths[k].z) <= WING_TUNNEL.mouths[k].r;
-  const inTunnelAt = (p) => p.y < ATTIC_Y + 0.5 && p.y > ATTIC_Y - 0.5 && (inRect(WING_TUNNEL.inside[0], p.x, p.z) || inRect(WING_TUNNEL.inside[1], p.x, p.z));
+  const mouthD = (/** @type {Pos3} */ p, /** @type {number} */ k) =>Math.hypot(p.x - WING_TUNNEL.mouths[k].x, p.z - WING_TUNNEL.mouths[k].z);
+  const tunnelMouth = (/** @type {Pos3} */ p, /** @type {number} */ k) =>Math.hypot(p.x - WING_TUNNEL.mouths[k].x, p.z - WING_TUNNEL.mouths[k].z) <= WING_TUNNEL.mouths[k].r;
+  const inTunnelAt = (/** @type {Pos3} */ p) =>p.y < ATTIC_Y + 0.5 && p.y > ATTIC_Y - 0.5 && (inRect(WING_TUNNEL.inside[0], p.x, p.z) || inRect(WING_TUNNEL.inside[1], p.x, p.z));
 
+  /** @param {Watcher} w @param {Pos3} p @param {number} dt @param {number} t @param {boolean} isMine */
   function look(w, p, dt, t, isMine) {
     let speed = 0;
     let moved = 0;
@@ -191,7 +206,7 @@ export function createHouseWingFinds({
       } else if (f.trigger === 'pounce') {
         if (!s.done && p.y < ATTIC_Y + 0.4 && Math.hypot(p.x - f.x, p.z - f.z) <= f.r) { flick = 0; made1(i, w); }
       } else if (f.trigger === 'stay' || f.trigger === 'nap') {
-        const near = Math.hypot(p.x - f.x, p.z - f.z) <= f.r && (f.trigger === 'stay' || (p.y >= f.minY && still));
+        const near = Math.hypot(p.x - f.x, p.z - f.z) <= f.r && (f.trigger === 'stay' || (p.y >= /** @type {number} */ (f.minY) && still));
         if (!near) { w.hold[i] = 0; continue; }
         w.hold[i] += dt;
         if (w.hold[i] >= f.holdS) { w.hold[i] = 0; made1(i, w); }
@@ -209,7 +224,7 @@ export function createHouseWingFinds({
       if (w.tun === 0) w.tun = mouthD(p, 0) <= mouthD(p, 1) ? 1 : 2; // which mouth she came in by (the other is where she must come out)
     } else if (w.tun !== 0) {
       const far = w.tun === 1 ? 1 : 0;
-      if (tunnelMouth(p, far)) { const i = finds.findIndex((q) => q.trigger === 'through'); if (i >= 0) made1(i, w); w.tun = 0; } else if (tunnelMouth(p, 1 - far) || !tunnelMouth(p, far)) w.tun = 0;
+      if (tunnelMouth(p, far)) { const i = finds.findIndex((/** @type {Find} */ q) =>q.trigger === 'through'); if (i >= 0) made1(i, w); w.tun = 0; } else if (tunnelMouth(p, 1 - far) || !tunnelMouth(p, far)) w.tun = 0;
     }
     let lying = false;
     for (let k = 0; k < slots.length; k++) {
@@ -237,7 +252,8 @@ export function createHouseWingFinds({
     get watching() { return 1 + theirs.length; },
     get watchersMade() { return made; },
     // the lit patch's brightness: 1, or breathing a little while she lies in a slot (not under reduced motion)
-    pulse(t) { return calm && !reducedMotion ? 1 + 0.25 * Math.sin(t * BREATH) : calm ? 1.2 : 1; },
+    pulse(/** @type {number} */ t) {return calm && !reducedMotion ? 1 + 0.25 * Math.sin(t * BREATH) : calm ? 1.2 : 1; },
+    /** @param {number} dt @param {number} t @param {Pos3} catPos @param {readonly Partner[]} [partners] @param {{ x: number, z: number } | null} [camPos] */
     update(dt, t, catPos, partners = NONE, camPos = null) {
       watch(partners);
       look(mine, catPos, dt, t, true);
@@ -282,7 +298,7 @@ export function createHouseWingFinds({
       }
       if (!allPaid && allBits > 0 && slotMask === allBits) {
         allPaid = true;
-        const i = finds.findIndex((f) => f.trigger === 'slots');
+        const i = finds.findIndex((/** @type {Find} */ f) => f.trigger === 'slots');
         if (i >= 0) { state[i].done = true; audio?.chime?.(); pay('sunall'); }
       }
     },

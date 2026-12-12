@@ -1,5 +1,7 @@
 // The Long Dry, a fourth playthrough (as the Forest Crew). Behind ?longdry=1.
-import { describe, it, expect, beforeAll } from 'vitest';
+import { describe, it, expect, beforeAll, beforeEach } from 'vitest';
+import { setCuesForced } from '../src/cues.js';
+beforeEach(() => setCuesForced(false)); // the off path: these tests are about ?cues=0
 import * as THREE from 'three';
 import { MeshBVH, acceleratedRaycast } from 'three-mesh-bvh';
 import { stubCanvasDocument } from './helpers/canvas.js';

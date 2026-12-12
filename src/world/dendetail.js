@@ -22,7 +22,7 @@ const UP = [0, 1, 0];
 // the worn lane: from the cat flap across the room to the middle of the floor
 const LANE = [[-7.3, -8.6], [-5.6, -5.4], [-3.0, -2.4], [0, 0.6]];
 
-function laneDist(x, z) {
+function laneDist(/** @type {number} */ x, /** @type {number} */ z) {
   let best = 99;
   for (let i = 0; i < LANE.length - 1; i++) {
     const [ax, az] = LANE[i];
@@ -44,7 +44,7 @@ function onFloor(hex, floor) {
   return out;
 }
 
-/** @param {{ quad: (...a: unknown[]) => void }} s @param {() => number} rnd @param {number} floor */
+/** @param {import('../types/den.js').DenSink} s @param {() => number} rnd @param {number} floor */
 function floorBoards(s, rnd, floor) {
   const y = 0.009;
   const n = 30;
@@ -71,13 +71,13 @@ function floorBoards(s, rnd, floor) {
 }
 
 // concentric rings of a lighter, warmer tone, soft by stepping
-function glowPool(s, cx, cz, rx, rz, hexes, y) {
+function glowPool(/** @type {import('../types/den.js').DenSink} */ s, /** @type {number} */ cx, /** @type {number} */ cz, /** @type {number} */ rx, /** @type {number} */ rz, /** @type {number[]} */ hexes, /** @type {number} */ y) {
   const SEG = 24;
-  const pt = (f, i) => {
+  const pt = (/** @type {number} */ f, /** @type {number} */ i) => {
     const a = (i / SEG) * Math.PI * 2;
     return [cx + Math.cos(a) * rx * f, y, cz + Math.sin(a) * rz * f];
   };
-  hexes.forEach((hex, r) => {
+  hexes.forEach((/** @type {number} */ hex, /** @type {number} */ r) => {
     const f0 = r / hexes.length;
     const f1 = (r + 1) / hexes.length;
     for (let i = 0; i < SEG; i++) {
@@ -90,7 +90,7 @@ function glowPool(s, cx, cz, rx, rz, hexes, y) {
 }
 
 // the three window panes' light, thrown across the boards and skewed east
-function sunOnFloor(s) {
+function sunOnFloor(/** @type {import('../types/den.js').DenSink} */ s) {
   const y = 0.0115;
   const skew = 1.5;
   const zNear = -8.6;
@@ -104,13 +104,13 @@ function sunOnFloor(s) {
   }
 }
 
-function nest(s, cx, cz, r, rim, bed, cushion) {
+function nest(/** @type {import('../types/den.js').DenSink} */ s, /** @type {number} */ cx, /** @type {number} */ cz, /** @type {number} */ r, /** @type {number} */ rim, /** @type {number} */ bed, /** @type {number} */ cushion) {
   const SEG = 20;
-  const ring = (a, b, y, hex, shade = 1) => {
+  const ring = (/** @type {number} */ a, /** @type {number} */ b, /** @type {number} */ y, /** @type {number} */ hex, shade = 1) => {
     for (let i = 0; i < SEG; i++) {
       const t0 = (i / SEG) * Math.PI * 2;
       const t1 = ((i + 1) / SEG) * Math.PI * 2;
-      const p = (rad, t) => [cx + Math.cos(t) * rad, y, cz + Math.sin(t) * rad];
+      const p = (/** @type {number} */ rad, /** @type {number} */ t) => [cx + Math.cos(t) * rad, y, cz + Math.sin(t) * rad];
       s.quad(p(a, t0), p(b, t0), p(b, t1), p(a, t1), UP, hex, shade * (i % 2 ? 0.93 : 1));
     }
   };
@@ -127,14 +127,14 @@ function nest(s, cx, cz, r, rim, bed, cushion) {
 }
 
 // a paw print flat on the boards at (x, z), the toes pointing along `yaw`
-function paw(s, x, z, yaw, hex, shade) {
+function paw(/** @type {import('../types/den.js').DenSink} */ s, /** @type {number} */ x, /** @type {number} */ z, /** @type {number} */ yaw, /** @type {number} */ hex, /** @type {number} */ shade) {
   const y = 0.016;
   const c = Math.cos(yaw);
   const sn = Math.sin(yaw);
   // (u across, v forward) to world
   const K = 1.6; // a full-grown cat print
-  const P = (u, v) => [x + K * (u * c + v * sn), y, z + K * (-u * sn + v * c)];
-  const blob = (u, v, w, h) => {
+  const P = (/** @type {number} */ u, /** @type {number} */ v) => [x + K * (u * c + v * sn), y, z + K * (-u * sn + v * c)];
+  const blob = (/** @type {number} */ u, /** @type {number} */ v, /** @type {number} */ w, /** @type {number} */ h) => {
     s.quad(P(u - w, v - h), P(u + w, v - h), P(u + w * 0.8, v + h), P(u - w * 0.8, v + h), UP, hex, shade);
   };
   s.tri(P(-0.045, -0.03), P(0.045, -0.03), P(0, 0.05), UP, hex, shade);   // the pad
@@ -145,7 +145,7 @@ function paw(s, x, z, yaw, hex, shade) {
   blob(0.058, 0.085, 0.017, 0.022);
 }
 
-function pawTrail(s, rnd) {
+function pawTrail(/** @type {import('../types/den.js').DenSink} */ s, /** @type {() => number} */ rnd) {
   // from the cat flap in towards the middle, fading as the mud wears off
   const from = [-7.45, -8.0];
   const to = [-4.4, -3.6];
@@ -164,10 +164,10 @@ function pawTrail(s, rnd) {
 
 // ---- the walls ----------------------------------------------------------------------------------
 // plane: maps (u along the wall, h up, depth off the plane) to world, n faces the room
-const NORTH = { at: (u, h, d) => [u, h, -8.86 + d], n: [0, 0, 1] };
-const EAST = { at: (u, h, d) => [8.86 - d, h, u], n: [-1, 0, 0] };
+const NORTH = /** @type {import('../types/den.js').WallPlane} */ ({ at: (/** @type {number} */ u, /** @type {number} */ h, /** @type {number} */ d) => [u, h, -8.86 + d], n: [0, 0, 1] });
+const EAST = /** @type {import('../types/den.js').WallPlane} */ ({ at: (/** @type {number} */ u, /** @type {number} */ h, /** @type {number} */ d) => [8.86 - d, h, u], n: [-1, 0, 0] });
 
-function herbBundle(s, plane, u, top, leafHex, stemHex, bloomHex, rnd) {
+function herbBundle(/** @type {import('../types/den.js').DenSink} */ s, /** @type {import('../types/den.js').WallPlane} */ plane, /** @type {number} */ u, /** @type {number} */ top, /** @type {number} */ leafHex, /** @type {number} */ stemHex, /** @type {number} */ bloomHex, /** @type {() => number} */ rnd) {
   // twine knot on a nail
   s.quad(plane.at(u - 0.035, top, 0.004), plane.at(u + 0.035, top, 0.004),
     plane.at(u + 0.035, top - 0.07, 0.004), plane.at(u - 0.035, top - 0.07, 0.004), plane.n, 0xb89a62);
@@ -202,8 +202,8 @@ function herbBundle(s, plane, u, top, leafHex, stemHex, bloomHex, rnd) {
 }
 
 // four claw scratches, pale where the paint is gone, on the sage wainscot
-function scratches(s, z, y0) {
-  const plane = { at: (u, h, d) => [-8.86 + d, h, u], n: [1, 0, 0] };
+function scratches(/** @type {import('../types/den.js').DenSink} */ s, /** @type {number} */ z, /** @type {number} */ y0) {
+  const plane = { at: (/** @type {number} */ u, /** @type {number} */ h, /** @type {number} */ d) => [-8.86 + d, h, u], n: [1, 0, 0] };
   for (let k = 0; k < 4; k++) {
     const u = z + (k - 1.5) * 0.045;
     s.quad(plane.at(u - 0.004, y0 + 0.08, 0.004), plane.at(u + 0.004, y0 + 0.08, 0.004),
@@ -213,7 +213,7 @@ function scratches(s, z, y0) {
 }
 
 // `floor` is a den style's board colour (src/world/denstyles.js); the default is the shipped oak.
-export function addDenDetail(s, floor = FLOOR) {
+export function addDenDetail(/** @type {import('../types/den.js').DenSink} */ s, floor = FLOOR) {
   const rnd = mulberry32(seedFromCode('DENDETAIL'));
   floorBoards(s, rnd, floor);
   // the pools, widest and dimmest underneath

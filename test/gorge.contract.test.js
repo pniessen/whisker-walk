@@ -14,6 +14,7 @@ const {
   caveRoomFor, caveTunnelFor, DEN_LOW_H, DEN_SEAT_CLEAR, mouthTintsFor, gorgeFloorWash, FLOOR_WASH, GORGE_FLOOR_COLOR,
   gorgeMeadow, topColor, MEADOW_SAND, MEADOW_GREEN,
 } = gorge;
+const { addMouthLight, mouthLightWeight, mouthLightOpacity, mouthPoolFrame, POOL, POOL_TRIS_PER_MOUTH } = await import('../src/world/gorgemouthlight.js');
 const b = await import('../src/world/builder.js');
 const { duskLook, duskLawnColor } = await import('../src/render/dusk.js');
 const { ROCK_FRAGMENT, ROCK_SHADE } = await import('../src/world/rockshade.js');
@@ -104,9 +105,10 @@ describe('polish-gorge5 task 2: rounded rock arches', () => {
         if (eligible && !isTransparentMat(o.material) && !o.userData.noCast) casters++;
       });
     }
-    // gorge-highlands: +2 meshes (the fallen pine, the Highlands' needle floor) and -2 (one near pine, a trunk and its crown, moved off the Highlands' ground)
+    // gorge-highlands: +2 meshes (the crossing, now the hanging bridge; the Highlands' needle floor) and -2 (one near pine, a trunk and its crown, moved off the Highlands' ground)
     // GRG-2: +1 mesh, gorgeHang (the hanging ferns, one noCast InstancedMesh; casters unchanged)
-    expect(meshes).toBe(62);
+    // GRG-3: +1 mesh, gorge:mouthLight (the cave-mouth light pools, one noCast additive mesh; casters unchanged)
+    expect(meshes).toBe(63);
     expect(casters).toBe(35);
     const names = scene.getObjectByName('gorgeRock').children.filter((o) => o.isMesh).map((o) => o.name).sort();
     expect(names).toEqual(['ledgeTops', 'lips', 'rockFaces']);
@@ -638,6 +640,79 @@ describe('Gorge dusk floor (polish-gorge7)', () => {
     const c = duskLawnColor(new THREE.Color(GORGE_FLOOR_COLOR), look);
     expect(c.r - c.b).toBeGreaterThanOrEqual(0.04);
     expect(c.r).toBeLessThan(new THREE.Color(GORGE_FLOOR_COLOR).r);
+  });
+});
+
+describe('cave-mouth light pools (beauty GRG-3)', () => {
+  const ml = scene.getObjectByName('gorge:mouthLight');
+  const pos = ml.geometry.getAttribute('position');
+  const mat = ml.material;
+  const digest = (g) => createHash('sha1').update(Buffer.from(g.getAttribute('position').array.buffer)).update(Buffer.from(g.getAttribute('color').array.buffer)).digest('hex');
+  const walk = (ctx = {}) => area.life({ scene: new THREE.Scene(), sun: new THREE.DirectionalLight(0xffffff, 3), fill: new THREE.HemisphereLight(0xffffff, 0x5f5d52, 1), ground: area.ground, reducedMotion: false, ...ctx });
+
+  it('lays one pool per mouth: one noCast additive mesh, 12 triangles each', () => {
+    expect(GORGE_MOUTH_ARCHES.length).toBe(GORGE_CAVES.length + 1);
+    expect(ml.isMesh).toBe(true);
+    expect(pos.count / 3).toBe(GORGE_MOUTH_ARCHES.length * POOL_TRIS_PER_MOUTH);
+    expect(ml.userData.noCast).toBe(true);
+    expect(mat.blending).toBe(THREE.AdditiveBlending);
+    expect(mat.depthWrite).toBe(false);
+    expect(scene.getObjectsByProperty('name', 'gorge:mouthLight').length).toBe(1);
+  });
+
+  it('centres each pool on the open-ground side of its mouth, inside the corridor width', () => {
+    for (const [k, a] of GORGE_MOUTH_ARCHES.entries()) {
+      const f = mouthPoolFrame(a);
+      expect((f.cx - a.x) * a.nx + (f.cz - a.z) * a.nz).toBeGreaterThan(0);
+      expect(f.half).toBeLessThanOrEqual(a.half);
+      const from = k * POOL_TRIS_PER_MOUTH * 3;
+      for (let i = from; i < from + POOL_TRIS_PER_MOUTH * 3; i++) {
+        const dx = pos.getX(i) - a.x, dz = pos.getZ(i) - a.z;
+        expect(Math.abs(dx * -a.nz + dz * a.nx)).toBeLessThanOrEqual(a.half + 1e-6);
+        expect(dx * a.nx + dz * a.nz).toBeGreaterThanOrEqual(POOL.rows[0][0] - 1e-6);
+        expect(dx * a.nx + dz * a.nz).toBeLessThanOrEqual(POOL.rows[3][0] + 1e-6);
+        expect(pos.getY(i) - a.y).toBeGreaterThan(0);
+        expect(pos.getY(i) - a.y).toBeLessThan(0.2);
+      }
+    }
+  });
+
+  it('weights the day: full by day, dim at dusk, none at night', () => {
+    expect(mouthLightWeight({})).toBe(1);
+    expect(mouthLightWeight({ dusk: true })).toBeGreaterThan(0);
+    expect(mouthLightWeight({ dusk: true })).toBeLessThan(0.5);
+    expect(mouthLightWeight({ night: true })).toBe(0);
+    expect(mouthLightWeight({ dusk: true, night: true })).toBe(0);
+    expect(mouthLightOpacity(3, 0, false)).toBe(0);
+    walk({ night: true }).dispose();
+    expect(ml.visible).toBe(false);
+    walk().dispose();
+    expect(ml.visible).toBe(true);
+  });
+
+  it('breathes slowly, and holds still under reduced motion', () => {
+    expect(new Set([0, 5, 11, 40].map((t) => mouthLightOpacity(t, 1, true))).size).toBe(1);
+    const live = Array.from({ length: 40 }, (_, t) => mouthLightOpacity(t, 1, false));
+    expect(Math.max(...live)).toBeLessThanOrEqual(POOL.opacity + 1e-9);
+    expect(Math.min(...live)).toBeGreaterThanOrEqual(POOL.opacity * (1 - POOL.breathe) - 1e-9);
+    expect(Math.max(...live)).toBeGreaterThan(Math.min(...live));
+    const cat = new THREE.Vector3(0, 0, 0);
+    const frozen = walk({ reducedMotion: true });
+    const a0 = mat.opacity;
+    frozen.update(0.016, 7, cat);
+    expect(mat.opacity).toBe(a0);
+    frozen.dispose();
+    const moving = walk();
+    moving.update(0.016, 5, cat);
+    const a1 = mat.opacity;
+    moving.update(0.016, 12, cat);
+    expect(mat.opacity).not.toBe(a1);
+    moving.dispose();
+  });
+
+  it('is deterministic: the same pools on every build', () => {
+    const again = addMouthLight(new THREE.Scene(), GORGE_MOUTH_ARCHES, area.ground);
+    expect(digest(again.mesh.geometry)).toBe(digest(ml.geometry));
   });
 });
 

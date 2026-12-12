@@ -1,0 +1,124 @@
+<!doctype html>
+<meta charset="utf-8">
+<title>Cat motion, round 5: mock-up strips (flat drawings, not the real cat)</title>
+<!-- ?m=bunt | listen | nod : six key frames of one motion, drawn flat in SVG (side view, cat facing right).
+     Photographed by tools/verify/cat-motion-round-5-shot.mjs into tools/verify/cat-motion-round-5-pics/ (gitignored).
+     Sizes are exaggerated about 1.3x so the strip reads: 1 px is about 3 mm on a 50 cm cat. -->
+<style>
+  body { margin: 0; background: #f4efe6; font: 13px/1.3 system-ui, sans-serif; color: #3a3226; }
+  h1 { font-size: 15px; margin: 8px 12px 0; }
+  .grid { display: grid; grid-template-columns: repeat(3, 440px); gap: 0; margin: 4px 0 0 12px; }
+  .cell { border: 1px solid #d8cfbf; background: #fbf8f2; }
+  .cap { padding: 3px 8px 5px; min-height: 52px; }
+  .cap b { color: #8a4b12; }
+  svg { display: block; }
+</style>
+<h1 id="title"></h1>
+<div class="grid" id="grid"></div>
+<script>
+const FUR = '#d9a066', DARK = '#b97f45', STRIPE = '#8f5d2b', PINK = '#e9a0a0', GREY = '#a9a9b0', GREYD = '#8a8a92';
+const W = 440, H = 215;
+
+// One side-view cat facing right. p: hx, hy, hr (deg, + = nose down), ear / earFar (deg, + = back), lid (0 shut .. 1 open),
+// paw (px lifted), swing (px forward), tail [ex, ey], sit, loaf, color, dark.
+function cat(p) {
+  const c = p.color || FUR, d = p.dark || DARK;
+  const lid = p.lid === undefined ? 0.85 : p.lid;
+  let s = '';
+  if (p.loaf) {
+    s += '<path d="M64 150 Q30 150 36 128 Q44 112 70 122" fill="none" stroke="' + d + '" stroke-width="10" stroke-linecap="round"/>';
+    s += '<ellipse cx="112" cy="150" rx="66" ry="22" fill="' + c + '"/>';
+    s += '<ellipse cx="150" cy="166" rx="26" ry="7" fill="' + d + '"/>';
+    p = Object.assign({}, p, { hx: 176, hy: 150 });
+  } else if (p.sit) {
+    s += '<path d="M78 168 Q96 176 130 170 Q160 168 168 166" fill="none" stroke="' + d + '" stroke-width="9" stroke-linecap="round"/>';
+    s += '<ellipse cx="104" cy="120" rx="34" ry="52" transform="rotate(14 104 120)" fill="' + c + '"/>';
+    s += '<ellipse cx="94" cy="148" rx="30" ry="24" fill="' + d + '"/>';
+    s += '<rect x="128" y="104" width="13" height="64" rx="6" fill="' + d + '"/><rect x="140" y="104" width="13" height="64" rx="6" fill="' + c + '"/>';
+  } else {
+    const tl = p.tail || [40, 116], ex = tl[0], ey = tl[1];
+    s += '<path d="M64 116 Q' + ((64 + ex) / 2 - 12) + ' ' + (ey + 8) + ' ' + ex + ' ' + ey + '" fill="none" stroke="' + d + '" stroke-width="10" stroke-linecap="round"/>';
+    s += '<rect x="64" y="130" width="14" height="40" rx="6" fill="' + d + '"/><rect x="82" y="130" width="14" height="40" rx="6" fill="' + c + '"/>';
+    s += '<rect x="126" y="130" width="14" height="40" rx="6" fill="' + d + '"/>';
+    s += '<ellipse cx="112" cy="118" rx="56" ry="26" fill="' + c + '"/>';
+    s += '<path d="M96 96 l4 14 M112 94 l3 16 M128 96 l2 14" stroke="' + STRIPE + '" stroke-width="4" stroke-linecap="round" opacity=".6"/>';
+    const lift = p.paw || 0, sw = p.swing || 0;
+    if (lift > 0) {
+      s += '<path d="M146 134 L' + (146 + sw * 0.4) + ' ' + (150 - lift * 0.3) + ' L' + (146 + sw) + ' ' + (168 - lift) + '" fill="none" stroke="' + c + '" stroke-width="14" stroke-linecap="round" stroke-linejoin="round"/>';
+      s += '<ellipse cx="' + (150 + sw) + '" cy="' + (170 - lift) + '" rx="9" ry="6" fill="' + c + '"/>';
+    } else s += '<rect x="140" y="130" width="14" height="40" rx="6" fill="' + c + '"/>';
+    s += '<path d="M148 104 L170 96" stroke="' + c + '" stroke-width="18" stroke-linecap="round"/>';
+  }
+  const hx = p.hx === undefined ? 178 : p.hx, hy = p.hy === undefined ? 92 : p.hy, hr = p.hr || 0, ea = p.ear || 0, ef = p.earFar === undefined ? ea : p.earFar;
+  s += '<g transform="translate(' + hx + ' ' + hy + ') rotate(' + hr + ')">';
+  s += '<path d="M-14 -14 L-12 -34 L-1 -19 Z" fill="' + d + '" transform="rotate(' + (ef * 0.6) + ' -8 -16)"/>';
+  s += '<path d="M2 -19 L10 -36 L16 -12 Z" fill="' + c + '" transform="rotate(' + (ea * 0.6) + ' 8 -16)"/><path d="M6 -20 L10 -30 L12 -15 Z" fill="' + PINK + '" transform="rotate(' + (ea * 0.6) + ' 8 -16)"/>';
+  s += '<ellipse cx="0" cy="0" rx="22" ry="19" fill="' + c + '"/>';
+  s += '<ellipse cx="9" cy="-3" rx="4.2" ry="' + (4.2 * Math.max(lid, 0.1)).toFixed(2) + '" fill="#2b2418"/>';
+  s += '<path d="M20 4 l5 2 l-3 3 z" fill="' + PINK + '"/><path d="M-4 9 q8 5 14 -1" fill="none" stroke="#6b4a2a" stroke-width="1.5"/>';
+  s += '</g>';
+  return s;
+}
+
+function cell(inner, num, t, text) {
+  return '<div class="cell"><svg width="' + W + '" height="' + H + '" viewBox="0 0 ' + W + ' ' + H + '"><line x1="0" y1="' + (H - 12) + '" x2="' + W + '" y2="' + (H - 12) + '" stroke="#cfc4b0"/>' + inner + '</svg><div class="cap"><b>' + num + '</b> &nbsp;<b>' + t + '</b><br>' + text + '</div></div>';
+}
+const shift = (dx, dy, s) => '<g transform="translate(' + dx + ' ' + dy + ')">' + s + '</g>';
+const partner = (s) => '<g transform="translate(' + W + ' 0) scale(-1 1)">' + s + '</g>';
+const tag = (x, y, txt) => '<text x="' + x + '" y="' + y + '" font-size="14" fill="#8a4b12" font-weight="600">' + txt + '</text>';
+
+const SHEETS = {
+  bunt: {
+    title: 'Sheet 1: the head-bunt (her cat on the left; a friend she has just greeted on the right, grey). About 2.3 s.',
+    frames() {
+      const P = (o) => partner(cat(Object.assign({ color: GREY, dark: GREYD, tail: [40, 70], lid: 0.85 }, o)));
+      const A = (o) => shift(14, 0, cat(Object.assign({ tail: [58, 56] }, o)));
+      const spark = tag(222, 70, '✦');
+      return [
+        cell(A({}) + P({}), 1, '0.0 s: greeting', 'Tail straight up, a glance at the friend: today\'s greeting and nothing more. Gate: still, friend within 0.9 m.'),
+        cell(A({ hx: 190, hy: 94, hr: 4 }) + P({}), 2, '0.4 s: leaning in', 'The head slides forward about 3 cm, forehead leading (tip 0.07 rad), lids start to close. Body, legs and tail do not move.'),
+        cell(A({ hx: 202, hy: 98, hr: 8, lid: 0.4 }) + P({}) + spark, 3, '0.75 s: the press', 'Head 6 cm forward, cheek against the friend, roll 0.25 rad about the nose (not visible side-on), lids at 0.4.'),
+        cell(A({ hx: 202, hy: 98, hr: 8, lid: 0.35 }) + P({ lid: 0.5 }) + spark, 4, '1.2 s: held', 'A beat of rest against them (0.25 s). Only her own cat moves: the friend is never animated by this.'),
+        cell(A({ hx: 194, hy: 95, hr: 4, lid: 0.55 }) + P({}), 5, '1.6 s: second, smaller push', 'On about 4 hellos in 10 a second push at 0.7 size follows; otherwise the head just draws back here.'),
+        cell(A({ lid: 0.85 }) + P({}), 6, '2.3 s: done', 'Every value back to rest to within 1e-6 (a test). The tail never left its greeting carriage.'),
+      ];
+    },
+  },
+  listen: {
+    title: 'Sheet 2: the listening paw (standing still; a bird sings in the tree at the right). About 3.3 s.',
+    frames() {
+      const bird = (on) => '<path d="M300 20 Q330 60 350 36" stroke="#8a6a3a" fill="none" stroke-width="3"/><g transform="translate(360 36)"><ellipse cx="0" cy="0" rx="12" ry="8" fill="#6a8fb8"/><circle cx="11" cy="-4" r="5" fill="#6a8fb8"/><path d="M15 -4 l7 2 l-7 2z" fill="#e0a030"/><path d="M-12 0 l-12 4 l10 -8z" fill="#587aa0"/>' + (on ? '<text x="-8" y="-16" font-size="13" fill="#587aa0">♪ ♪</text>' : '') + '</g>';
+      const A = (o) => shift(20, 14, cat(Object.assign({ tail: [36, 120] }, o)));
+      const head = { hy: 88, hr: -6, ear: -14, earFar: -14 };
+      return [
+        cell(bird(true) + A({}), 1, '0.0 s: a sound', 'Standing still. Only a job\'s notice (noticeAim) or the glance at a critter (headlife) can ask for the paw.'),
+        cell(bird(true) + A(head), 2, '0.5 s: ears aim', 'Today\'s head turn and ear aim (earaim.js), already built. The paw waits until their weight has held above 0.6 for 0.5 s.'),
+        cell(bird(true) + A(Object.assign({ paw: 12, swing: 8 }, head)), 3, '0.9 s: the paw rises', 'The near fore paw leaves the ground, wrist bending: a 0.5 s ease, about 4 cm of the 8 so far.'),
+        cell(bird(true) + A(Object.assign({ paw: 26, swing: 14 }, head)), 4, '1.4 s: held', 'A hand\'s width (8 cm; drawn about 10) off the ground, the paw hanging forward. Three paws and the body stay planted.'),
+        cell(bird(true) + A(Object.assign({}, head, { paw: 26, swing: 14, ear: -22, earFar: -6 })), 5, '2.6 s: still held', 'One ear twitches a little further (today\'s ear aim does that); the paw does not move. Never held past 3 s.'),
+        cell(bird(false) + A({}), 6, '3.3 s: set down', 'The paw lowers over 0.45 s when the sound stops or at 3 s, whichever comes first. Back to today\'s stand.'),
+      ];
+    },
+  },
+  nod: {
+    title: 'Sheet 3: the sleepy head-nod (sitting; times are seconds until the nap begins).',
+    frames() {
+      const A = (o) => shift(30, 0, cat(Object.assign({ sit: true }, o)));
+      const z = (n) => tag(300, 40, 'z'.repeat(n));
+      return [
+        cell(A({ hx: 142, hy: 52, lid: 0.85 }), 1, '3.0 s before: sitting', 'The ordinary sit (requestPet), eyes open. The ask-to-be-petted tilt and paw lift are switched off from 2.6 s to the nap.'),
+        cell(A({ hx: 143, hy: 56, hr: 6, lid: 0.6 }) + z(1), 2, '2.2 s: eyes grow heavy', 'The head begins to sink: nose down 0.07 rad, 1 cm lower, lids at 0.6.'),
+        cell(A({ hx: 145, hy: 66, hr: 20, lid: 0.25 }) + z(2), 3, '1.4 s: head low', 'Down 3 cm, nose down 0.30 rad, lids a line. The slowest part (1.6 s of sinking).'),
+        cell(A({ hx: 141, hy: 46, hr: -6, lid: 0.95, ear: -6, earFar: -6 }) + tag(300, 40, '!'), 4, '1.0 s: the jerk', 'Snaps back in 0.2 s, past rest by 0.08 rad, lids nearly wide, ears flick forward. The one startled beat.'),
+        cell(A({ hx: 143, hy: 54, hr: 8, lid: 0.35 }) + z(1), 5, '0.6 s: easing back', 'Settles to rest (zero offset by 0.5 s, so the nap\'s own ease reads the plain sit) with the lids heavy again.'),
+        cell(shift(-20, 0, cat({ loaf: true, lid: 0.12 })) + z(3), 6, '0 s: the nap', 'Today\'s nap ease (napease.js) takes over; this layer wrote nothing for the last 0.5 s. Drawn as the loaf.'),
+      ];
+    },
+  },
+};
+const m = new URLSearchParams(location.search).get('m') || 'bunt';
+const sheet = SHEETS[m] || SHEETS.bunt;
+document.getElementById('title').textContent = sheet.title + ' (flat mock-up, exaggerated about 1.3x)';
+document.getElementById('grid').innerHTML = sheet.frames().join('');
+window.__ready = true;
+</script>

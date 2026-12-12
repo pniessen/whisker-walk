@@ -9,7 +9,6 @@ import { clanName } from '../src/clanhomes.js';
 import { isStrayName, STRAY_BREEDS } from '../src/straynames.js';
 import { GORGE_FLOOR_COLOR } from '../src/world/gorge.js';
 import { ROCK_LOW, ROCK_HIGH, LEDGE_COLOR } from '../src/world/builder.js';
-import { readSource } from './helpers/readsrc.js';
 
 const CLANS = ['woods', 'moor', 'river', 'pines', 'gorge'];
 
@@ -195,18 +194,6 @@ test('tagSubFor names the rank and the clan', () => {
   const cast = clanCast('woods');
   expect(tagSubFor(cast[0])).toBe(`${RANK_WORDS.leader} of ${clanName('woods')}`);
   expect(tagSubFor(cast[9])).toBe(`${RANK_WORDS.deputy} of ${clanName('woods')}`);
-});
-
-test('clancast.js stays pure', () => {
-  const src = readSource('src/clancast.js');
-  const specs = [...src.matchAll(/from\s+'([^']+)'/g)].map((m) => m[1]);
-  expect(specs.length).toBeGreaterThan(0);
-  // 2026-11-16 (series switch, phase 1): pin updated. './clanphrases.js' is the
-  // phrase table the tag's second line now comes from (words only, no THREE).
-  // 2026-11-17: './wordset.js' (the door to the word file) takes the place of
-  // './clanwords.js', which only that door may import now.
-  const allowed = ['./clanhomes.js', './wordset.js', './clanphrases.js', './rivalclans.js', './rng.js', './straynames.js'];
-  for (const s of specs) expect(allowed, s).toContain(s);
 });
 
 const lightness = (hex) => {

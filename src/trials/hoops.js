@@ -26,6 +26,7 @@ export function createHoops(scene, hoops) {
   });
   scene.add(group);
   const goalMark = goalPillar(scene, { rank: 1 }); // ?cues=1: the next hoop wears the Pillar
+  const goals = hoops.map((h) => ({ x: h.x, y: h.y - RING_RADIUS, z: h.z })); // the Pillar's foot under each hoop, made once
   let next = 0;
   /** @param {number} i */
   function setNext(i) {
@@ -44,7 +45,7 @@ export function createHoops(scene, hoops) {
     group,
     setNext,
     /** @param {number} dt @param {{ x: number, z: number }} cat each frame of a run */
-    aim(dt, cat) { const h = hoops[next]; goalMark?.update(dt, h ? { x: h.x, y: h.y - RING_RADIUS, z: h.z } : null, cat); },
+    aim(dt, cat) { goalMark?.update(dt, goals[next] ?? null, cat); },
     dispose() {
       goalMark?.dispose();
       scene.remove(group);
@@ -78,8 +79,9 @@ export function badgeSprite(icon) {
  * @param {import('three').Object3D} scene
  * @param {TrialVec3} at
  * @param {string} [icon] the skill's badge
+ * @param {boolean} [still] reduced motion: no pulse, wave or bob
  */
-export function createMarker(scene, at, icon = '') {
+export function createMarker(scene, at, icon = '', still = false) {
   const group = new THREE.Group();
   group.position.set(at.x, at.y, at.z);
   // the disc and its post are one mesh (one geometry merged), the flag its own so it can wave
@@ -98,10 +100,10 @@ export function createMarker(scene, at, icon = '') {
     group,
     /** @param {boolean} held @param {number} t */
     look(held, t) {
-      const pulse = 0.85 + 0.15 * Math.sin(t * 3);
+      const move = still ? 0 : 1, pulse = still ? 1 : 0.85 + 0.15 * Math.sin(t * 3);
       for (const m of mats) m.opacity = (held ? 0.35 : 0.95) * pulse;
-      flag.rotation.y = Math.sin(t * 2) * 0.2;
-      if (badge) { badge.position.y = 1.9 + 0.08 * Math.sin(t * 2.4); /** @type {import('three').SpriteMaterial} */ (badge.material).opacity = held ? 0.45 : 1; }
+      flag.rotation.y = Math.sin(t * 2) * 0.2 * move;
+      if (badge) { badge.position.y = 1.9 + 0.08 * Math.sin(t * 2.4) * move; /** @type {import('three').SpriteMaterial} */ (badge.material).opacity = held ? 0.45 : 1; }
     },
     dispose() {
       scene.remove(group);

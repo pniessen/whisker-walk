@@ -18,7 +18,7 @@
 - Slot order is homebase.js's `ACCESSORY_SLOTS`: `collar, head, face, neck, body, back, feet`, labels `Collar, Head, Face, Neck, Body, Back, Feet`.
 - Nothing on today's home screen may disappear. Feature checklist (each must be reachable after cutover, on phone too): cat pick/buy; accessory buy/wear/take off; area pick/buy with lock lines; Start (solo, room "together", "Starting…" disabled); Dusk walk toggle (only with the glow collar on); Visit your den (hidden in a room); points, rank + next, streak (≥2), best walk, today's race best, Mochi line, gold-mice "x of 12" (if Stream 3b landed); Skills; Colony (pairing, trading, dressing, clan name); Social (walk together, host/join/leave, pet name + star-name picker, partner walk, friends, player pets, friend codes, hide player); Journal; Album; Sync; Settings (volume, music, mute, invert-Y, left-handed, reduced motion, hide chat, perf readout, Graphics quality, Start over); 🎁 secret-code box; colony news card and the farewell notice.
 - Every interpolated string is escaped (`escapeHtml`, same as `hometabs.js`); every number from state goes through `asFiniteNonNeg` before display.
-- Copy is for players aged 11 and 9: short, warm, no jargon.
+- Copy is for players: short, warm, no jargon.
 - Phone first. Target iPhone 18 (≈402×874 CSS px); check at the browser pane's `mobile` preset (375×812), which is stricter. The Start button is visible without scrolling on every phone view. No control may sit off-screen or behind a horizontal scroll.
 - Asset URLs use `import.meta.env.BASE_URL` (production is served from `/whisker-walk/`).
 - Tests: `npx vitest run --exclude '.claude/**'`.

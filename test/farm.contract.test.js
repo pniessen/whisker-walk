@@ -3,6 +3,7 @@
 // animals live and are posed) and farmanimals.test.js (their cost, the cow ride, the wired-into-the-game block).
 // Counts are CEILINGS: lower them when a pass saves something, never raise them without the reason in the commit.
 // A new Farm beauty pass adds rows here, not a new test file. The big Farm files (farm, farmjobs, farmsim) stay apart.
+import { dadShowBuild } from './helpers/dadshow.js';
 import { describe, it, expect, beforeAll, beforeEach, afterEach } from 'vitest';
 import * as THREE from 'three';
 import { readFileSync, appendFileSync } from 'node:fs';
@@ -11,7 +12,11 @@ import { neutralise, inlineWalkParts } from './helpers/readsrc.js';
 
 stubCanvasDocument();
 
-const { build } = await import('../src/world/farm.js');
+const { build, FARMHOUSE_SMOKE_AT, BARN_AT } = await import('../src/world/farm.js');
+const { BARN } = await import('../src/world/farmparts.js');
+const { FARM_SMOKE, farmPuffAt } = await import('../src/world/farmsmoke.js');
+const { VANE_REST, vaneMode } = await import('../src/world/farmvane.js');
+const { WIND_DIR } = await import('../src/render/grass.js');
 const { createTreeFade, findFadeOccluders } = await import('../src/treefade.js');
 const L = await import('../src/farmlife.js');
 const { createFarmAnimals, NO_FARM, SIZE, FARM_ANIMAL_TYPES, COW_LOOK, GOAT_LOOK, DOG_LOOK } = await import('../src/farmanimals.js');
@@ -1045,6 +1050,39 @@ describe("Gaffer's Round-up", async () => {
     expect(b.rec().flags & R.cleanBit(3)).toBe(0); // (rushed: not clean, but told all the same)
     b.end();
   }, 120000);
+  it('points at the tufts still lying and the hens still loose, from one list that is filled anew', async () => {
+    const h = await atFarm();
+    let b = bot(h);
+    const read = () => structuredClone(b.now().targets());
+    const lying = (ids) => ids.map((i) => ({ ...P.TUFTS[i], h: 0.5 }));
+    const list = b.now().targets();
+    expect(read()).toEqual(lying([0, 1, 2]));
+    for (let i = 0; i < 2; i++) {
+      b.go(P.TUFTS[i], HD, 0);
+      b.press();
+      expect(read()).toEqual([{ ...P.GAP, h: 0.9 }]);
+      b.go(P.GAP, 0.3);
+      expect(read()).toEqual(lying([0, 1, 2].slice(i + 1)));
+      expect(b.now().targets()).toBe(list);
+    }
+    b.end();
+    b = bot(await atFarm({ step: 1, flags: 7, slot: [0] }));
+    const st = b.now().stage;
+    const loose = () => st.hens.filter((e) => e.state === 'loose').map((e) => ({ x: e.pos.x, z: e.pos.z, h: 0.5 }));
+    const hens = b.now().targets();
+    for (const e of st.hens) {
+      expect(read()).toEqual(loose());
+      expect(st.remaining).toBe(st.hens.filter((q) => q.state !== 'in').length);
+      b.frames(1); // (it has landed)
+      e.pos = { x: P.GATE.x + 1, z: P.GATE.z }; // at the gateway: in it goes
+      b.frames(HD);
+      expect(e.state).toBe('gate');
+      expect(read()).toEqual(loose());
+      expect(b.now().targets()).toBe(hens);
+    }
+    expect(read()).toEqual([]);
+    b.end();
+  }, 120000);
   it('registers one thing to wear and keeps the save as it is: the Farm’s own record, nothing new', () => {
     expect(PLACE_STORIES.farm.record).toBeUndefined();
     expect(CATALOG.accessories.shepherdsbell).toMatchObject({ slot: 'collar', story: 'farm', prize: true, price: 0 });
@@ -1077,5 +1115,170 @@ describe("Gaffer's Round-up", async () => {
     expect(roundupCue({ no: 2, stage: { perched: true }, held: null }, cat)).toMatchObject({ key: 'cluck' });
     expect(roundupCue({ no: 1, stage: { remaining: 3 }, held: null }, cat)).toMatchObject({ goal: P.GATE });
     expect(roundupCue({ no: -1, stage: null, held: null }, cat)).toBeNull();
+  });
+});
+
+describe('"The Dad Show" painted board', () => {
+  it('hangs on the goats\' stand with the switch on, adds no collider, and is gone with it off', () => {
+    stubCanvasDocument();
+    const on = dadShowBuild({ build }, true);
+    const off = dadShowBuild({ build }, false);
+    expect(on.regions).toEqual(['cream']);
+    expect(off.regions).toEqual([]);
+    expect(off.colliders).toBe(on.colliders);
+    expect([on.meshes - off.meshes, on.triangles - off.triangles]).toEqual([2, 14]); // what the sign costs to draw, exactly
+  });
+});
+
+describe('FRM-4: smoke curls from the farmhouse chimney (world/farmsmoke.js)', () => {
+  const make = (opts = {}) => {
+    const scene = new THREE.Scene();
+    const area = build(scene, {});
+    const before = new Set();
+    scene.traverse((o) => { if (o.isMesh) before.add(o); });
+    const life = area.life({ scene, ...opts });
+    const added = [];
+    scene.traverse((o) => { if (o.isMesh && !before.has(o)) added.push(o); });
+    return { scene, area, life, added };
+  };
+  const triangles = (m) => ((m.geometry.index ? m.geometry.index.count : m.geometry.attributes.position.count) / 3) * m.count;
+  const matrices = (m) => [...m.instanceMatrix.array];
+
+  it('adds one mesh of at most 200 triangles, casts no shadow, adds no collider, and goes with the life', () => {
+    const { scene, area, life, added } = make();
+    expect(added.map((m) => m.name)).toEqual(['farmSmoke', 'farmVane']); // the barn's weathervane is the second
+    expect(added[0].isInstancedMesh).toBe(true);
+    expect(added[0].castShadow).toBe(false);
+    expect(triangles(added[0])).toBeLessThanOrEqual(200);
+    expect(area.colliders).toEqual(build(new THREE.Scene(), {}).colliders);
+    life.dispose();
+    expect(scene.getObjectByName('farmSmoke')).toBeUndefined();
+  });
+
+  it('sits over the chimney: born on the cap in the world, rising and drifting downwind', () => {
+    const { scene, added } = make();
+    scene.updateMatrixWorld(true);
+    const cap = scene.getObjectByName('farmhouse').localToWorld(new THREE.Vector3(1.2, 4.95, -0.8));
+    const pot = FARMHOUSE_SMOKE_AT;
+    expect(Math.hypot(pot.x - cap.x, pot.z - cap.z)).toBeLessThan(0.02);
+    expect(pot.y).toBeGreaterThan(cap.y);
+    const m = matrices(added[0]);
+    for (let k = 0; k < added[0].count; k++) {
+      const [x, y, z] = m.slice(k * 16 + 12, k * 16 + 15);
+      expect(y).toBeGreaterThanOrEqual(pot.y - 1e-4);
+      expect(y).toBeLessThan(pot.y + FARM_SMOKE.rise * FARM_SMOKE.life + 1e-4);
+      expect(Math.hypot(x - pot.x, z - pot.z)).toBeLessThan(FARM_SMOKE.drift * FARM_SMOKE.life + 0.2);
+    }
+    const old = farmPuffAt(pot, 0, FARM_SMOKE.puffs, FARM_SMOKE.life * 0.8);
+    expect((old.x - pot.x) * WIND_DIR[0] + (old.z - pot.z) * WIND_DIR[1]).toBeGreaterThan(1);
+  });
+
+  it('moves from frame to frame, writing into the same buffers', () => {
+    const { life, added: [m] } = make();
+    const e = m.instanceMatrix.array, fade = m.geometry.attributes.aFade.array;
+    const was = matrices(m);
+    life.update(DT, 3);
+    expect(matrices(m)).not.toEqual(was);
+    expect(m.instanceMatrix.array).toBe(e);
+    expect(m.geometry.attributes.aFade.array).toBe(fade);
+    const out = {};
+    expect(farmPuffAt(FARMHOUSE_SMOKE_AT, 1, 7, 2, out)).toBe(out); // one record, filled again
+  });
+
+  it('is held still under reduced motion', () => {
+    const { life, added: [m] } = make({ reducedMotion: true });
+    const was = matrices(m);
+    life.update(DT, 3);
+    expect(matrices(m)).toEqual(was);
+  });
+
+  it('draws fewer puffs on the low tier and none on the lite one', () => {
+    expect(make({ tier: { name: 'high' } }).added[0].count).toBe(FARM_SMOKE.puffs);
+    const low = make({ tier: { name: 'low' } }).added[0].count;
+    expect(low).toBe(FARM_SMOKE.lowPuffs);
+    expect(low).toBeLessThan(FARM_SMOKE.puffs);
+    const lite = make({ tier: { name: 'lite', shadows: false } });
+    expect(lite.added.map((m) => m.name)).toEqual(['farmVane']); // no smoke; the vane stands still
+    expect(() => { lite.life.update(DT, 1); lite.life.dispose(); }).not.toThrow();
+  });
+
+  it('is thin by day, and thicker and warmer at dusk', () => {
+    const day = make().added[0].material, dusk = make({ dusk: true }).added[0].material;
+    expect(day.opacity).toBeLessThan(dusk.opacity);
+    const warmth = (mat) => mat.color.r - mat.color.b + (mat.emissive.r - mat.emissive.b);
+    expect(warmth(dusk)).toBeGreaterThan(warmth(day));
+  });
+});
+
+describe('FRM-4: a weathervane turns on the barn roof (world/farmvane.js)', () => {
+  const make = (opts = {}) => {
+    const scene = new THREE.Scene();
+    const area = build(scene, {});
+    const life = area.life({ scene, ...opts });
+    return { scene, area, life, vane: scene.getObjectByName('farmVane') };
+  };
+  const tris = (m) => (m.geometry.index ? m.geometry.index.count : m.geometry.attributes.position.count) / 3;
+  const vaneSrc = () => readFileSync(new URL('../src/world/farmvane.js', import.meta.url), 'utf8');
+
+  it('adds one mesh of under 150 triangles, no shadow, no collider, and goes with the life', () => {
+    const { scene, area, life, vane } = make();
+    expect(vane.isMesh).toBe(true);
+    expect(scene.children.filter((o) => o.name === 'farmVane')).toHaveLength(1);
+    expect(tris(vane)).toBeLessThan(150);
+    expect(vane.castShadow).toBe(false);
+    expect(area.colliders).toEqual(build(new THREE.Scene(), {}).colliders);
+    life.dispose();
+    expect(scene.getObjectByName('farmVane')).toBeUndefined();
+  });
+
+  it('sits on the barn ridge: its world position is the ridge top from BARN and BARN_AT', () => {
+    const { scene, vane } = make();
+    scene.updateMatrixWorld(true);
+    const p = vane.getWorldPosition(new THREE.Vector3());
+    expect(p.x).toBeCloseTo(BARN_AT.x, 6);
+    expect(p.z).toBeCloseTo(BARN_AT.z, 6);
+    expect(p.y).toBeCloseTo(BARN.wall + BARN.rise, 6);
+  });
+
+  it('points down the wind at rest and swings only a little off it', () => {
+    const { vane, life } = make();
+    expect(vane.rotation.y).toBeCloseTo(VANE_REST, 9);
+    let moved = false;
+    for (let t = 0; t < 300; t += 0.5) {
+      life.update(DT, t);
+      expect(Math.abs(vane.rotation.y - VANE_REST)).toBeLessThanOrEqual(0.45);
+      if (Math.abs(vane.rotation.y - VANE_REST) > 0.05) moved = true;
+    }
+    expect(moved).toBe(true);
+  });
+
+  it('allocates nothing per frame: the same geometry, position and rotation, no new in update', () => {
+    const { vane, life } = make();
+    const { geometry, position, rotation } = vane;
+    life.update(DT, 1);
+    life.update(DT, 2);
+    expect(vane.geometry).toBe(geometry);
+    expect(vane.position).toBe(position);
+    expect(vane.rotation).toBe(rotation);
+    const src = vaneSrc();
+    const body = src.slice(src.indexOf('update(/** @type {number} */ t)'), src.indexOf('dispose()'));
+    expect(body).not.toMatch(/new /);
+  });
+
+  it('holds one still angle under reduced motion, and on the low and lite tiers', () => {
+    for (const opts of [{ reducedMotion: true }, { tier: { name: 'low' } }, { tier: { name: 'lite', shadows: false } }]) {
+      const { vane, life } = make(opts);
+      const was = vane.rotation.y;
+      for (const t of [1, 7, 40]) life.update(DT, t);
+      expect(vane.rotation.y).toBe(was);
+      expect(was).toBeCloseTo(VANE_REST, 9);
+    }
+    expect(vaneMode({ name: 'high' })).toBe('turns');
+  });
+
+  it('uses its own hash and never the walk random stream', () => {
+    const src = vaneSrc();
+    expect(src).not.toMatch(/Math\.random|rng\.js|seededRandom/);
+    expect(src).toMatch(/hash01/);
   });
 });

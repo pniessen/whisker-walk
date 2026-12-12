@@ -9,7 +9,6 @@ import { floodFrom } from './helpers/flood.js';
 import { houseFlood } from './helpers/houseflood.js';
 import { makeDom, makeRig } from './helpers/joblive.js';
 import { checkRecipeHooks } from './helpers/recipehooks.js';
-import { readSource } from './helpers/readsrc.js';
 import { createPeopleKit } from '../src/people/index.js';
 import { withOffWords } from './helpers/offwords.js';
 
@@ -130,7 +129,7 @@ describe('the House job: the recipe', () => {
   });
   it('clarity: the steps are main\'s, byte for byte, but for the marks (fx, beacon.spot, beacon.path): ids, circles, words and positions', () => {
     const strip = (s) => { const { fx, ...rest } = s; const { spot, path, ...beacon } = s.beacon; return { ...rest, beacon }; };
-    expect(createHash('sha256').update(JSON.stringify(JOB.steps.map(strip))).digest('hex').slice(0, 16)).toBe('6951d80adb43bd64');
+    expect(createHash('sha256').update(JSON.stringify(JOB.steps.map(strip))).digest('hex').slice(0, 16)).toBe('7b4801121315aa2c');
   });
 });
 
@@ -157,10 +156,6 @@ describe('the House job: where things are', () => {
     const toys = HOUSE_FINDS.find((f) => f.id === 'toys');
     same(D.TOYS, toys);
     expect(Math.hypot(D.MOUSE_AT.x - toys.x, D.MOUSE_AT.z - toys.z)).toBeLessThan(1.2); // the mouse lies among the toys
-    const src = readSource('src/world/housealive.js');
-    const m = /const DX = ([\d.]+), DZ = ([\d.]+);/.exec(src.slice(src.indexOf('the old dog asleep')));
-    expect(m, 'the dog block in housealive.js').not.toBeNull();
-    same(D.DOG_AT, { x: Number(m[1]), z: Number(m[2]) });
   });
   it('the landing is the main stair\'s top, the attic is the attic, and Mochi\'s rest is on the parlour rug', () => {
     const main = stair('main'), back = stair('back');

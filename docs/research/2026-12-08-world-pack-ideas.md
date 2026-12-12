@@ -1,7 +1,7 @@
 # A world pack: 10 new world ideas, ranked (research)
 
 Status: research and design proposal, 2026-12-08. Docs only: no game code changed, nothing built or watched in play. Based on
-`origin/main` at `8287ca1d`. Players: aged 9 and 11. Effort figures are my estimates in builder-days (one builder, Sonnet, with
+`origin/main` at `8287ca1d`. Players: two children. Effort figures are my estimates in builder-days (one builder, Sonnet, with
 review), calibrated by eye against how big the Snowville, Treehouse and Jungle plans were; they are not measured. Purchase-policy
 statements in section 5 come from my recollection of store rules and **must be checked against the current store text** before
 anyone relies on them.
@@ -58,7 +58,7 @@ is written to those rules (drops are shown as soft, recoverable bounces; "night"
 
 ## 2. The ten ideas
 
-Scores: **Distinct** 1-5 (vs current worlds), **Value** 1-5 (for players aged 9 and 11, and broader players), **Effort** S (up to 8 builder-days), M (9 to 15), L (16 to 25). Unless stated, "reuse" means the area registry, place jobs, the story host, critters, wading, swimming, rides, leap and climb.
+Scores: **Distinct** 1-5 (vs current worlds), **Value** 1-5 (for the players, and broader players), **Effort** S (up to 8 builder-days), M (9 to 15), L (16 to 25). Unless stated, "reuse" means the area registry, place jobs, the story host, critters, wading, swimming, rides, leap and climb.
 
 ### 1. Bonebrook Valley (fossils and friendly dinosaurs)
 
@@ -70,7 +70,7 @@ Scores: **Distinct** 1-5 (vs current worlds), **Value** 1-5 (for players aged 9 
 - **Different from.** Nearest the Gorge (cliffs, leaping) and the Jungle (green, wet), but no world has huge animals, a museum loop or a discovery-and-collect arc with a visible, growing display.
 - **Reuse / new.** Reuse: dig, carry, place jobs, story host, den fixtures (museum corner), farm-animal rig. New: a large-animal rig (long neck, slow walk cycle: at most 3 species) and the den display. No new movement tech.
 - **Effort and risk.** M (about 14 days, including 3 animals and the den corner). Risk: triangles (big animals plus cliffs); keep animals low-poly with merged parts; budget about 45k triangles, 2 chunks (world plus a lazy "bones" stage). The den display needs a **save change** (a collection record): owner approval needed.
-- **Scores.** Distinct 4, Value 5 (strong for a 9-year-old; broad appeal), Effort M. 
+- **Scores.** Distinct 4, Value 5 (strong for a young reader; broad appeal), Effort M. 
 
 ### 2. Lantern Lake Campground (canoes and campfire stories)
 
@@ -199,7 +199,7 @@ and a collection) and together are a **day, dusk, night and a year** story.
 1. **Lantern Lake Campground (hub, rank 1).** The pack's home. The campfire is the shared place where the day's finds from the other three become the evening story, so the pack feels like one thing, not four.
 2. **Firefly Fen (rank 3).** The night half, a short paddle or path from the camp; low triangle cost.
 3. **Harvest Hollow (rank 4).** The cheapest build and the daytime anchor, with an easy "same place, new season" return later.
-4. **Bonebrook Valley (rank 2).** The headline place for the 9-year-old and the "wow" for any parent; its den museum gives something to show off.
+4. **Bonebrook Valley (rank 2).** The headline place for the younger child and the "wow" for any parent; its den museum gives something to show off.
 
 Total estimate: about 47 builder-days for all four (13 + 12 + 8 + 14), plus about 5 for the pack plumbing (section 5) and the map
 patch and the den corner; call it 8 to 10 weeks for one builder, less for several. **Order of build:** Harvest Hollow first (cheap, proves
@@ -294,7 +294,7 @@ Prices below are illustrative tiers only.
 
 ### 7.3 Ten bundle ideas
 
-Scores as in section 2 (Distinct vs what the free game already offers; Value for players aged 9 and 11 and for a paying parent; Effort S up to 6 builder-days, M 7 to 12, L more).
+Scores as in section 2 (Distinct vs what the free game already offers; Value for the players and for a paying parent; Effort S up to 6 builder-days, M 7 to 12, L more).
 
 | # | Bundle | Contents | Theme and who for | Kind | Effort | Value | Distinct |
 |---|---|---|---|---|---|---|---|

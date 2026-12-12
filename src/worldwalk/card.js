@@ -2,15 +2,29 @@
 // asked for as the map is first shown (index.js), so the map's own chunk stays under its ceiling. Pure strings but for
 // dressStops; every word through the phrase table and every name and number through escapeHtml.
 import { escapeHtml } from '../escapehtml.js';
-import { phrase } from '../clanphrases.js';
+import { addPhrases, phrase } from '../clanphrases.js';
+import { CARD_LINES } from './cardwords.js';
 import { CATALOG } from '../progression.js';
 import { placeCardFor } from '../ui/placecard.js';
 import { withTeaser } from '../ui/placeteaser.js';
 import { storyLineOf, storyLineHtml } from '../ui/storylineseam.js';
 import { progressMarks } from './model.js';
 import { placeStatus } from './life/status.js';
-import { flagIcon, flagLabel } from './views.js'; // (views.js also puts words.js into the phrase table)
+import { flagIcon, flagLabel, stopHtml } from './views.js'; // (views.js also puts words.js into the phrase table)
 import './card.css';
+
+addPhrases(CARD_LINES);
+
+// The flags' manners (names.js: her cat in view, a phone's names) are a lazy chunk of their own, asked for from here because
+// the map's own chunk is at its ceiling and this one is not. Until it arrives the flags stay plain; then they are laid again.
+let manners = /** @type {typeof import('./names.js') | null} */ (null);
+let last = /** @type {Parameters<typeof import('./names.js').arrange> | null} */ (null);
+import('./names.js').then((m) => { manners = m; if (last) m.arrange(...last); }, () => {});
+/** names.js's arrange, for flags index.js has just positioned. */
+export function arrange(/** @type {Parameters<typeof import('./names.js').arrange>} */ ...args) {
+  last = args;
+  manners?.arrange(...args);
+}
 
 /** @typedef {ReturnType<typeof import('./model.js').walkMapModel>} Model */
 /** @typedef {import('../types/save.js').State} State */
@@ -29,14 +43,80 @@ export function newsOf(state, stop, catalog = CATALOG) {
   return status.walked ? '' : 'new';
 }
 
+// ---- the locked-place look trial (?maplocks=next or hidden). It lives in this chunk so the map's own stays under its ceiling:
+// until this has arrived the flags are today's.
+
+/** ?maplocks=hidden: a shut place shows (pin and gate) only while the cat is within this many world units of it. */
+export const LOCK_NEAR = 40;
+
+/** Is this shut place shown with maplocks=hidden: near (x, z), or its flag (`keep`) has the focus, which hiding would drop. */
+const shownNow = (/** @type {Model['stops'][number]} */ s, /** @type {number} */ x, /** @type {number} */ z, /** @type {string} */ keep) => !s.open && (s.id === keep || Math.hypot(s.x - x, s.z - z) <= LOCK_NEAR);
+
+/** The shut places drawn now: all of them, except with maplocks=hidden, where only those near (x, z) and `keep`. An open place is never in this set. */
+export function shownLocks(/** @type {Model} */ model, locks = 'all', x = 0, z = 0, keep = '') {
+  const shut = model.stops.filter((s) => !s.open);
+  return new Set((locks === 'hidden' ? shut.filter((s) => shownNow(s, x, z, keep)) : shut).map((s) => s.id));
+}
+
+const drawn = /** @type {WeakMap<ParentNode, boolean[]>} */ (new WeakMap()); // per place, whether a map's flags were last drawn with it shown (shut, and near or focused)
+
+/** The place whose flag has the focus, or ''. */
+const focusedStop = (/** @type {Document | undefined} */ doc) => /** @type {Element | null | undefined} */ (doc?.activeElement)?.closest?.('[data-wwm-stop]')?.getAttribute('data-wwm-stop') ?? '';
+let kept = ''; // the focused place while keepFocus draws (the old flag is gone by the time the new ones are chosen)
+
+/** ?maplocks=hidden: has the cat's walking, or the focus leaving a far flag, changed which shut places show since these flags were drawn? */
+export function locksMoved(/** @type {ParentNode} */ stopsEl, /** @type {Model} */ model, /** @type {{ x: number, z: number }} */ at, /** @type {Document | undefined} */ doc = undefined) {
+  const was = drawn.get(stopsEl); // (place by place, so a frame with nothing moved allocates nothing)
+  if (!was || was.length !== model.stops.length) return true;
+  const keep = focusedStop(doc);
+  for (let i = 0; i < was.length; i++) if (shownNow(model.stops[i], at.x, at.z, keep) !== was[i]) return true;
+  return false;
+}
+
+/**
+ * A place's flag in a look: 'all' is today's; 'next' names only the next shut place (the others show "Locked"; their label keeps the
+ * name); 'hidden' draws a shut place not in `shown` as nothing (the list still has it).
+ */
+export function lockedStopHtml(/** @type {Model['stops'][number]} */ s, locks = 'all', shown = /** @type {Set<string> | null} */ (null)) {
+  if (!s.open && locks === 'hidden' && shown && !shown.has(s.id)) return '';
+  return stopHtml(s, !s.open && locks === 'next' && !s.upNext ? phrase('wwm.locked') : s.name);
+}
+
+/** Draw the flags again in a trial look, for the cat at `at`; hidden also leaves out the gates of far shut places. */
+function lockFlags(/** @type {Element} */ stopsEl, /** @type {Model} */ model, /** @type {string} */ locks, /** @type {{ x: number, z: number }} */ at, /** @type {{ showGatesOf(ids: Set<string>): void } | null} */ scene) {
+  const shown = shownLocks(model, locks, at.x, at.z, kept);
+  const flagsHtml = model.stops.map((s) => lockedStopHtml(s, locks, shown)).join('');
+  stopsEl.innerHTML = flagsHtml;
+  drawn.set(stopsEl, model.stops.map((s) => shown.has(s.id)));
+  if (locks === 'hidden') scene?.showGatesOf(shown);
+}
+
+/** Draw the flags again (`draw`) and put the focus back on the place's flag that had it; the focusin handler lets that one pass without walking the cat. */
+export function keepFocus(/** @type {HTMLElement} */ stopsEl, /** @type {Document} */ doc, /** @type {() => void} */ draw) {
+  const was = doc.activeElement, id = focusedStop(doc);
+  kept = id;
+  try { draw(); } finally { kept = ''; }
+  if (!id || doc.activeElement === was) return; // (no flag had it, or the flags were only dressed in place)
+  const hush = (/** @type {Event} */ ev) => ev.stopPropagation(); // (input.js listens on the root: it never hears this focus)
+  stopsEl.addEventListener('focusin', hush);
+  try {
+    const flag = /** @type {HTMLElement | null} */ (stopsEl.querySelector(`[data-wwm-stop="${CSS.escape(id)}"]`));
+    if (flag) { flag.style.visibility = 'visible'; flag.focus?.({ preventScroll: true }); } // (a new flag is hidden until placed, and a hidden one takes no focus)
+  } catch { /* a nicety */ }
+  stopsEl.removeEventListener('focusin', hush);
+}
+
 /** Put what is known now on the flags already drawn (in place, so the focus stays where it is). */
-export function dressStops(/** @type {ParentNode} */ stopsEl, /** @type {Model} */ model, /** @type {State} */ state, catalog = CATALOG) {
+export function dressStops(/** @type {Element} */ stopsEl, /** @type {Model} */ model, /** @type {State} */ state, catalog = CATALOG, locks = 'all', at = { x: 0, z: 0 }, scene = /** @type {Parameters<typeof lockFlags>[4]} */ (null)) {
+  if (locks === 'next' || locks === 'hidden') lockFlags(stopsEl, model, locks, at, scene);
   for (const b of /** @type {NodeListOf<HTMLElement>} */ (stopsEl.querySelectorAll('[data-wwm-stop]'))) {
     const s = model.stops.find((/** @type {Model['stops'][number]} */ x) => x.id === b.getAttribute('data-wwm-stop'));
     if (!s) continue;
     const news = newsOf(state, s, catalog), pin = b.querySelector('.wwm-pin');
-    if (pin) pin.textContent = flagIcon(s, news);
-    b.setAttribute('aria-label', flagLabel(s, news));
+    const can = !s.open && !!s.canOpen; // she can pay for it now: an open padlock and a glow (names.css), not a locked place
+    b.classList?.toggle('can', can);
+    if (pin) pin.textContent = can && !s.next ? '🔓' : flagIcon(s, news);
+    b.setAttribute('aria-label', can ? `${flagLabel(s, news)}. ${phrase('wwm.canopen')}` : flagLabel(s, news));
   }
 }
 
@@ -68,7 +148,7 @@ export function cardHtml(/** @type {Model} */ model, /** @type {State} */ state,
   return `<div class="wwm-card" role="dialog" aria-labelledby="wwm-card-name" data-wwm-card="${sid}">`
     + `<div class="wwm-pic" style="--wwm-flag:${escapeHtml(s.color)}">${pic ? `<img src="${escapeHtml(pic)}" alt="" data-hide-on-error>` : ''}</div>`
     + '<div class="wwm-card-body">'
-    + `<h3 id="wwm-card-name">${s.open ? '' : '🔒 '}${escapeHtml(card.name)}</h3>`
+    + `<h3 id="wwm-card-name">${s.open ? '' : s.canOpen ? '🔓 ' : '🔒 '}${escapeHtml(card.name)}</h3>`
     + `<p class="wwm-card-line">${escapeHtml(s.selected && s.open ? phrase('wwm.today') : card.line)}</p>`
     + (news === 'new' ? `<p class="wwm-new"><span aria-hidden="true">✨</span> ${escapeHtml(phrase('wwm.new'))}</p>` : '')
     + (state ? storyLineHtml(storyLineOf(id, state), { cls: 'wm-card-storyline' }) : '') // the same story line as home's
