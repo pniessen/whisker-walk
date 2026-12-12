@@ -12,7 +12,8 @@
 // pad {g gain, swell, chords}, drone (low held semitones instead of the bass).
 const PENT = [0, 2, 4, 7, 9], MINP = [0, 3, 5, 7, 10], MAJ = [0, 2, 4, 5, 7, 9, 11], LYD = [0, 2, 4, 6, 7, 9, 11];
 const FIFTH = [[0, 7, 12]];
-const t = (o) => Object.freeze({ scale: PENT, root: 0, beat: 0.4, len: 8, n: [4, 6], up: 0.2, reg: 0, style: 'rand', pulse: 2, swing: 0, voice: 'pluck', pad: { g: 0.02, chords: FIFTH }, ...o });
+/** @typedef {{ scale: number[], root: number, beat: number, len: number, n: number[], up: number, reg: number, style: string, pulse: number, swing: number, voice: string, pad: { g: number, swell?: number, chords: number[][] }, must?: number[], slots?: number[], alt?: number, altVoice?: string, drone?: number[], notes?: number[], rootHz?: number, soft?: number }} Theme */
+const t = (/** @type {Partial<Theme>} */ o) => /** @type {Theme} */ (Object.freeze({ scale: PENT, root: 0, beat: 0.4, len: 8, n: [4, 6], up: 0.2, reg: 0, style: 'rand', pulse: 2, swing: 0, voice: 'pluck', pad: { g: 0.02, chords: FIFTH }, ...o }));
 
 const park = t({ voice: 'lite', root: 3, beat: 0.36, n: [4, 6], up: 0.35, pad: { g: 0.012, chords: FIFTH } });
 const docks = t({ voice: 'uke', beat: 0.46, swing: 0.28, n: [4, 6], pad: { g: 0.016, chords: FIFTH } });
@@ -58,18 +59,18 @@ export const VOICES = Object.freeze({
 
 // The dusk variant: slower, sparser, softer, lower (a longer beat, fewer notes,
 // quieter, and a lower filter and register on top of the mood's own lower root).
-export function themeFor(area, mood = 'day') {
-  const th = THEMES[area];
+export function themeFor(/** @type {string} */ area, mood = 'day') {
+  const th = THEMES[/** @type {keyof typeof THEMES} */ (area)];
   if (!th) return null;
   if (mood !== 'dusk') return th;
   return Object.freeze({ ...th, beat: th.beat * 1.22, n: [Math.max(1, Math.round(th.n[0] * 0.7)), Math.max(1, Math.round(th.n[1] * 0.7))], root: th.root - 2, soft: 0.8, swing: th.swing * 0.6 });
 }
 
-const rint = (rng, a, b) => a + Math.floor(rng() * (b - a + 1));
+const rint = (/** @type {() => number} */ rng, /** @type {number} */ a, /** @type {number} */ b) => a + Math.floor(rng() * (b - a + 1));
 
 // The pure composer behind composePhrase for a themed area. Same seed gives the
 // same phrase. rootBase is the mood's root in Hz.
-export function composeThemed(rng, th, mood, rootBase) {
+export function composeThemed(/** @type {() => number} */ rng, /** @type {Theme} */ th, /** @type {string} */ mood, /** @type {number} */ rootBase) {
   const len = th.len;
   let count = rint(rng, th.n[0], th.n[1]);
   if (mood === 'rain') count = Math.max(1, Math.round(count * 0.4));
@@ -90,7 +91,7 @@ export function composeThemed(rng, th, mood, rootBase) {
       const pick = [0, 7, 12, 7, sc[rint(rng, 0, sc.length - 1)]];
       note = pick[rint(rng, 0, pick.length - 1)];
     } else if (th.style === 'notes') {
-      note = th.notes[rint(rng, 0, th.notes.length - 1)];
+      { const ns = th.notes || []; note = ns[rint(rng, 0, ns.length - 1)]; }
     } else {
       note = sc[rint(rng, 0, sc.length - 1)] + (rng() < th.up ? 12 : 0);
     }
@@ -107,8 +108,8 @@ export function composeThemed(rng, th, mood, rootBase) {
 
 // One note of a themed voice: carrier (+ chorus twin, FM modulator or one extra
 // partial) -> lowpass -> decay envelope, into `dest`.
-export function playVoice(ctx, dest, freq, when, len, vel, name) {
-  const v = VOICES[name] || VOICES.pluck;
+export function playVoice(/** @type {AudioContext} */ ctx, /** @type {AudioNode} */ dest, /** @type {number} */ freq, /** @type {number} */ when, /** @type {number} */ len, /** @type {number} */ vel, /** @type {string} */ name) {
+  const v = /** @type {{ t: OscillatorType, lp: number, dec: number, atk: number, g: number, det?: number, fm?: number[], p?: number[] }} */ (VOICES[/** @type {keyof typeof VOICES} */ (name)] || VOICES.pluck);
   const dur = v.dec * Math.max(1, len);
   const g = ctx.createGain();
   g.gain.setValueAtTime(0.0001, when);
@@ -118,8 +119,8 @@ export function playVoice(ctx, dest, freq, when, len, vel, name) {
   filt.type = 'lowpass';
   filt.frequency.value = v.lp;
   filt.connect(g).connect(dest);
-  const oscs = [];
-  const add = (type, f, detune = 0, gain = 1) => {
+  const oscs = /** @type {OscillatorNode[]} */ ([]);
+  const add = (/** @type {OscillatorType} */ type, /** @type {number} */ f, detune = 0, gain = 1) => {
     const o = ctx.createOscillator();
     o.type = type;
     o.frequency.value = f;

@@ -36,7 +36,7 @@ export function stopHtml(/** @type {Stop} */ s, seen = s.name) {
 export function barHtml(/** @type {{ listOpen?: boolean, whole?: boolean, hasScene?: boolean, back?: boolean, listFirst?: boolean }} */ { listOpen, whole, hasScene, back = false, listFirst = false }) {
   const mapWord = listFirst && listOpen && hasScene; // the list-first trial: while the list is up, the same button is the way to the map
   return `<button type="button" class="wwm-btn" data-wwm-list aria-expanded="${!!listOpen}">${mapWord ? '🗺️' : '🗒️'} ${escapeHtml(phrase(mapWord ? 'wwm.map' : 'wwm.list'))}</button>`
-    + (hasScene ? `<button type="button" class="wwm-btn" data-wwm-whole aria-pressed="${!!whole}">${whole ? '🐾' : '🔭'} ${escapeHtml(phrase(whole ? 'wwm.near' : 'wwm.whole'))}</button>` : '')
+    + (hasScene ? `<button type="button" class="wwm-btn" data-wwm-whole>${whole ? '🐾' : '🔭'} ${escapeHtml(phrase(whole ? 'wwm.near' : 'wwm.whole'))}</button>` : '')
     + (hasScene && back ? `<button type="button" class="wwm-btn" data-wwm-back>🐈 ${escapeHtml(phrase('wwm.back'))}</button>` : '');
 }
 

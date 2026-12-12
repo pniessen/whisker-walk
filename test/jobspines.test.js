@@ -265,10 +265,13 @@ describe('the Pines job: the egg is the job\'s own item, always put back', () =>
     r.job.credit({ job: R.id, step: 3 }); r.frames(2);
     expect(egg(r).mesh.visible).toBe(true);
     r.session.carry.mouth.held = null;
-    r.job.credit({ job: R.id, step: 4 }); r.frames(80);
-    expect(egg(r).mesh.visible).toBe(true);
-    expect(Math.hypot(egg(r).mesh.position.x - P.NEST.x, egg(r).mesh.position.z - P.NEST.z)).toBeLessThan(0.5);
-    expect(egg(r).onGround).toBe(false); // delivered: no longer something to pick up
+    const lying = egg(r);
+    r.job.credit({ job: R.id, step: 4 }); r.frames(10);
+    expect(lying.mesh.visible).toBe(true);
+    expect(Math.hypot(lying.mesh.position.x - P.NEST.x, lying.mesh.position.z - P.NEST.z)).toBeLessThan(0.5);
+    r.frames(70);
+    expect(scene.getObjectByName('job-duckling')?.visible, 'it has hatched').toBe(true);
+    expect(lying.onGround).toBe(false); // delivered: no longer something to pick up
     r.job.dispose();
   });
   it('an early dispose takes a lying egg out of the world (nothing to pick up when no job is running); a resumed-done walk has none', () => {

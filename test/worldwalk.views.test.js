@@ -17,6 +17,7 @@ import { phrase } from '../src/clanphrases.js';
 import { walkMapOn, walkMapLocks, walkMapListFirst, createWalkMapDoor } from '../src/ui/walkmaphook.js';
 import { memoryStorage } from '../src/safestorage.js';
 import { createSettings } from '../src/settings.js';
+import { readSource } from './helpers/readsrc.js';
 import { withOffWords, bannedLeaks } from './helpers/offwords.js';
 
 const LINES = { ...MAP_LINES, ...CARD_LINES };
@@ -27,6 +28,20 @@ const fresh = () => ({
 });
 const rich = () => ({ ...fresh(), points: 500 });
 const placeAttrs = (html) => [...html.matchAll(/data-dr-place="([^"]+)"/g)].map((m) => m[1]);
+
+/** What a screen reader says for a button: its aria-label, or else its text outside every aria-hidden element (read tag by tag). */
+function spokenName(/** @type {string} */ button) {
+  const label = /^<button[^>]*\saria-label="([^"]+)"/.exec(button)?.[1];
+  if (label) return label;
+  const hidden = [false]; // one entry for each open element: is it, or anything around it, hidden?
+  let text = '';
+  for (const [part] of button.matchAll(/<[^>]*>|[^<]+/g)) {
+    if (part.startsWith('</')) hidden.pop();
+    else if (part.startsWith('<')) hidden.push(hidden[hidden.length - 1] || part.includes('aria-hidden="true"'));
+    else if (!hidden[hidden.length - 1]) text += part;
+  }
+  return text.trim();
+}
 
 describe('the picture card', () => {
   it('Go is today\'s own place button, for the place on the card', () => {
@@ -212,6 +227,40 @@ describe('opening the map', () => {
   });
 });
 
+describe('the map for a keyboard, a screen reader and reduced motion (docs/a11y-audit.md, row 13)', () => {
+  it('the whole-map button says its state in its name, not also with aria-pressed (a name that changes plus "pressed" reads twice)', () => {
+    for (const whole of [false, true]) expect(barHtml({ listOpen: false, whole, hasScene: true })).not.toContain('aria-pressed');
+    expect(barHtml({ listOpen: true, whole: false, hasScene: true })).toContain('aria-expanded="true"');
+  });
+  it('a button whose only text is hidden from a screen reader has no name (the check below can fail)', () => {
+    for (const bare of ['<button><span aria-hidden="true">🐾</span></button>', '<button> <span class="x" aria-hidden="true"><b>Park</b></span> </button>']) expect(spokenName(bare)).toBe('');
+    expect(spokenName('<button><span aria-hidden="true">🐾</span><span>Park</span></button>')).toBe('Park');
+    expect(spokenName('<button aria-label="Close"><span aria-hidden="true">✕</span></button>')).toBe('Close');
+  });
+  it('every button the map draws has a name a screen reader can say', () => {
+    const m = walkMapModel(rich(), CATALOG);
+    const html = [...m.stops.map(stopHtml), barHtml({ listOpen: false, whole: false, hasScene: true, back: true }), cardHtml(m, rich(), 'park'), listHtml(m)].join('');
+    const buttons = [...html.matchAll(/<button[^>]*>([\s\S]*?)<\/button>/g)];
+    expect(buttons.length).toBeGreaterThan(20);
+    for (const b of buttons) {
+      expect(spokenName(b[0]), b[0].slice(0, 80)).not.toBe('');
+    }
+  });
+  it('the picture is hidden from a screen reader (the place buttons and the list are the map), and a gate is gone at once under reduced motion', () => {
+    expect(readSource('src/worldwalk/card.js')).toMatch(/\.wwm-canvas'\)\?\.setAttribute\('aria-hidden', 'true'\)/);
+    expect(readSource('src/worldwalk/scene.js')).toMatch(/const fadeAt = reduced \? -GATE_FADE_S : GATE_OPEN_S;/);
+  });
+  it('closing a card gives focus back to its place without walking her there again (a mark the focusin hop skips)', () => {
+    expect(readSource('src/worldwalk/input.js')).toMatch(/if \(t\.hasAttribute\('data-quiet'\)\) return;/);
+    expect(readSource('src/worldwalk/card.js')).toMatch(/setAttribute\('data-quiet', ''\);[\s\S]{0,80}focusOn\(el\);[\s\S]{0,80}removeAttribute\('data-quiet'\)/);
+    expect(readSource('src/worldwalk/index.js')).toMatch(/back = cards\?\.returnFocus\([\s\S]{0,200}back\?\.\(\);/);
+  });
+  it('a Tab or pad hop onto a place leaves the focus there: its card is up at once and must not pull the focus off the places', () => {
+    expect(readSource('src/worldwalk/input.js')).toMatch(/if \(padded \|\| visible\) visit\([^;]*, true\);/);
+    expect(readSource('src/worldwalk/index.js')).toMatch(/showCard\(id, hop\);/);
+  });
+});
+
 describe('the locked-place look trial (?maplocks=)', () => {
   const m = walkMapModel(rich(), CATALOG);
   const shut = m.stops.filter((s) => !s.open), next = m.stops.find((s) => s.upNext);
@@ -303,7 +352,7 @@ describe('the locked-place look trial (?maplocks=)', () => {
     const page = () => {
       const listeners = {}, attrs = new Set();
       const doc = { activeElement: null, body: { classList: { contains: (c) => c === 'pad-focus' } }, addEventListener() {}, removeEventListener() {} };
-      const button = (id) => ({ id, style: {}, classList: { add() {}, remove() {}, toggle() {}, contains: () => false }, focus() { if (this.style.visibility !== 'visible') return; doc.activeElement = this; let stopped = false; const ev = { target: this, stopPropagation() { stopped = true; } }; for (const f of stops.hear) f(ev); if (!stopped) listeners.focusin?.(ev); }, closest() { return this; }, getAttribute: (n) => (n === 'data-wwm-stop' ? id : null), matches: () => true, setAttribute() {}, querySelector: () => null });
+      const button = (id) => ({ id, style: {}, classList: { add() {}, remove() {}, toggle() {}, contains: () => false }, focus() { if (this.style.visibility !== 'visible') return; doc.activeElement = this; let stopped = false; const ev = { target: this, stopPropagation() { stopped = true; } }; for (const f of stops.hear) f(ev); if (!stopped) listeners.focusin?.(ev); }, closest() { return this; }, getAttribute: (n) => (n === 'data-wwm-stop' ? id : null), hasAttribute: (n) => false, matches: () => true, setAttribute() {}, querySelector: () => null });
       const stops = { _html: '', buttons: [], hear: new Set(), childElementCount: 0, querySelectorAll: () => stops.buttons, addEventListener(t, f) { stops.hear.add(f); }, removeEventListener(t, f) { stops.hear.delete(f); } };
       Object.defineProperty(stops, 'innerHTML', { get: () => stops._html, set(h) { stops._html = h; doc.activeElement = null; stops.buttons = [...h.matchAll(/data-wwm-stop="([^"]+)"/g)].map((m) => button(m[1])); stops.childElementCount = stops.buttons.length; } });
       stops.querySelector = (sel) => stops.buttons.find((b) => sel.includes(`"${b.id}"`)) ?? null;
