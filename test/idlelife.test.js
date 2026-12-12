@@ -61,6 +61,7 @@ describe('the channel salts (src/cat/salts.js)', () => {
       doubleTake: 260, doubleTakeDrift: 261,
       watchTip: 320, watchTipDrift: 321, // added with the watching tail tip
       listenPaw: 322,
+      tailUp: 323, // added with the tail-up approach
       lick: 333, // added with the lip-lick
       stairHop: 360, // added with the stair descent
     });

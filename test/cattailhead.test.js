@@ -6,9 +6,8 @@ import { LOOKUP, overhead } from '../src/cat/lookup.js';
 import { turnHeadInPlace } from '../src/cat/turn.js';
 import { bodyLook } from '../src/cat/catlife.js';
 import { TAIL_LIFE, BLEND } from '../src/cat/taillife.js';
-import { GLANCE, busy, headLife } from '../src/cat/headlife.js';
+import { GLANCE, APPROACH, busy, headLife } from '../src/cat/headlife.js';
 import { doubles } from '../src/cat/doubletake.js';
-import { readSource } from './helpers/readsrc.js';
 import { TILT, armTilt, tiltRoll } from '../src/cat/headtilt.js';
 import { headBoxIn } from '../src/cat/headbox.js';
 import { TAIL, SKULL } from '../src/cat/torso.js';
@@ -314,6 +313,165 @@ describe('the head', () => {
       expect(turned(w.cat, 'follow', 0, 30), `${x},${z}`).toBeLessThan(0.01);
     }
     expect(turned(watcher().cat, 'follow', 0, 40, 1, true)).toBeLessThanOrEqual(GLANCE.maxYaw * GLANCE.soft + 1e-9);
+  }, 60_000);
+});
+
+// Walking up to a friend, tail up (cat motion round 7). `cat` walks toward -z; the twin is the same cat with no
+// friend in its walk, which is today's tail.
+describe('the tail-up approach', () => {
+  const SEED = 7; // a seed whose first approach is carried (the share is tested below)
+  function pair({ breed = 'tabby', seed = SEED, x = 0, z = -4.5, over = {} } = {}) {
+    const cat = make(breed), twin = make(breed), friend = new THREE.Group();
+    friend.position.set(x, 0, z);
+    const s = session({ remotes: { list: [{ group: friend }] }, ...over }), none = session();
+    cat.userData.walkOf = () => s;
+    twin.userData.walkOf = () => none;
+    cat.userData.idleSeed = twin.userData.idleSeed = seed;
+    return { cat, twin, friend, s };
+  }
+  let T = 1;
+  const angles = (c) => { const q = c.userData.parts; return [q.tail.rotation.x, ...q.tailPivots.flatMap((v) => [v.rotation.x, v.rotation.y])]; };
+  const gap = (p) => { const b = angles(p.twin); return Math.max(...angles(p.cat).map((v, i) => Math.abs(v - b[i]))); };
+  // `seconds` of frames, both cats moving alike; each(gap between their tails' angles) after each frame
+  function walk(p, seconds, speed = 1.4, { state = 'follow', rm = false, each = null, move = speed } = {}) {
+    for (let i = 0, n = Math.round(seconds / DT); i < n; i++) {
+      T += DT;
+      for (const c of [p.cat, p.twin]) { c.position.z -= move * DT; animateCat(c, state, T, speed, rm); }
+      each?.(gap(p));
+    }
+  }
+  const up = (p) => lifts(p.cat)[2] > 1.2 && p.cat.userData.approach > 0;
+
+  it('raises the tail on the way, from today\'s and back to it exactly, and moves nothing else', () => {
+    for (const breed of BREEDS) {
+      T = 1;
+      const p = pair({ breed });
+      walk(p, 0.2);
+      expect(gap(p), `${breed} at the start`).toBeLessThan(1e-6);
+      walk(p, 2); // to 1.4 m
+      expect(up(p), `${breed} up`).toBe(true);
+      const still = (c) => [c.position.toArray(), c.rotation.toArray().slice(0, 3), c.scale.toArray(), c.userData.drawnShift];
+      expect(still(p.cat)).toEqual(still(p.twin));
+      p.friend.visible = false;
+      walk(p, 2.5);
+      expect(gap(p), `${breed} at the end`).toBeLessThan(1e-6);
+      expect(p.cat.userData.approach).toBe(0);
+    }
+  }, 60_000);
+
+  it('rises at her own walking pace too, and comes without a jump', () => {
+    for (const speed of [1.4, 3.8]) {
+      T = 1;
+      const p = pair();
+      let most = 0, prev = null, high = 0;
+      walk(p, 3.9 / speed, speed, { each: () => {
+        const L = points(p.cat), at = L.at(-1).clone().sub(L[0]);
+        if (prev) most = Math.max(most, at.distanceTo(prev));
+        prev = at;
+        high = Math.max(high, lifts(p.cat)[2]);
+      } });
+      expect(high, `${speed} m/s`).toBeGreaterThan(1.2);
+      expect(most, `${speed} m/s`).toBeLessThan(0.08);
+    }
+  });
+
+  it('quivers the tip near the friend: 0.06 rad on the last link, never with reduced motion', () => {
+    // half the spread of each link's sideways turn, the cats marching on the spot 1.45 m from the friend
+    const swing = (rm) => {
+      T = 1;
+      const p = pair();
+      walk(p, 1, 1.4, { rm }); // noticed, at 3.1 m
+      p.cat.position.z = p.twin.position.z = p.friend.position.z + 1.45;
+      walk(p, 1, 1.4, { rm, move: 0 });
+      const lo = Array(5).fill(Infinity), hi = Array(5).fill(-Infinity);
+      walk(p, 0.4, 1.4, { rm, move: 0, each: () => p.cat.userData.parts.tailPivots.forEach((v, i) => { lo[i] = Math.min(lo[i], v.rotation.y); hi[i] = Math.max(hi[i], v.rotation.y); }) });
+      return hi.map((h, i) => (h - lo[i]) / 2);
+    };
+    const a = swing(false), Q = TAIL_LIFE.quiver;
+    Q.share.forEach((k, i) => expect(Math.abs(a[i] - Q.amp * k), `link ${i}`).toBeLessThan(0.004));
+    expect(Math.max(...swing(true))).toBeLessThan(1e-3);
+  });
+
+  it('is a pure function of the seed, the time and the record', () => {
+    const frames = () => { T = 1; const p = pair(), out = []; walk(p, 2.8, 1.4, { each: () => out.push(...angles(p.cat)) }); return out; };
+    expect(frames()).toEqual(frames());
+  });
+
+  it('holds when she stops beside them until the standing greeting could begin, then lets go', () => {
+    T = 1;
+    const p = pair();
+    walk(p, 2.7); // to 0.7 m
+    walk(p, APPROACH.linger - 0.3, 0);
+    expect(up(p)).toBe(true);
+    walk(p, 0.6, 0);
+    expect(p.cat.userData.approach).toBe(0);
+  });
+
+  it('lets go when the friend is behind, she turns away, they leave, she runs, or something comes up', () => {
+    for (const [name, act, speed] of [
+      ['behind', (p) => { p.friend.position.z = p.cat.position.z + 0.6; }, 1.4],
+      ['turned away', (p) => { p.cat.rotation.y = p.twin.rotation.y = 0.8; }, 1.4],
+      ['gone', (p) => { p.s.remotes.list.length = 0; }, 1.4],
+      ['running', () => {}, APPROACH.maxSpeed + 0.5],
+      ['busy', (p) => { p.s.fight = {}; }, 1.4],
+    ]) {
+      T = 1;
+      const p = pair();
+      walk(p, 1.8);
+      expect(up(p), name).toBe(true);
+      act(p);
+      walk(p, 0.4, speed, { move: 0 });
+      expect(p.cat.userData.approach, name).toBe(0);
+    }
+  }, 60_000);
+
+  it('does not rise for a far friend, one behind or aside, one not getting nearer, or a critter', () => {
+    const never = (p, move = 1.4) => { T = 1; let high = 0; walk(p, 1.5, 1.4, { move, each: (d) => { high = Math.max(high, d); } }); return high; };
+    expect(never(pair({ z: -9 })), 'far').toBeLessThan(1e-9);
+    expect(never(pair({ z: 2 })), 'behind').toBeLessThan(1e-9);
+    expect(never(pair({ x: 3, z: -3 })), 'aside').toBeLessThan(1e-9);
+    expect(never(pair(), 0), 'no nearer').toBeLessThan(1e-9);
+    const critter = new THREE.Group();
+    critter.position.set(0, 0, -4);
+    expect(never(pair({ over: { remotes: { list: [] }, critters: { list: [{ type: 'squirrel', group: critter }] } } })), 'critter').toBeLessThan(1e-9);
+  }, 60_000);
+
+  it('is made for about 7 approaches in 10, the same ones for the same cat', () => {
+    const p = pair();
+    // one cat, a new seed and a fresh record each time: walk until the friend is noticed
+    const carried = (seed) => {
+      const c = p.cat;
+      c.userData.idleSeed = seed;
+      delete c.userData.tailUp;
+      c.position.z = 0;
+      for (let i = 0; i < 40; i++) { T += DT; c.position.z -= 1.4 * DT; animateCat(c, 'follow', T, 1.4, false); }
+      expect(c.userData.tailUp.count).toBe(1);
+      return c.userData.approach > 0;
+    };
+    let n = 0;
+    for (let seed = 1; seed <= 400; seed++) n += carried(seed) ? 1 : 0;
+    expect(n / 400).toBeGreaterThan(APPROACH.p - 0.07);
+    expect(n / 400).toBeLessThan(APPROACH.p + 0.07);
+    for (let seed = 1; seed <= 20; seed++) expect(carried(seed)).toBe(carried(seed));
+  }, 120_000);
+
+  it('writes nothing for Hagrid, a cat that is not hers, or in a fight, and keeps one record', () => {
+    T = 1;
+    const hen = pair({ breed: 'hagrid' });
+    walk(hen, 2, 1.4, { each: (d) => expect(d).toBe(0) });
+    expect(hen.cat.userData.tailUp).toBeUndefined();
+    const p = pair();
+    delete p.cat.userData.walkOf;
+    walk(p, 2, 1.4, { each: (d) => expect(d).toBe(0) });
+    expect(p.cat.userData.approach).toBeUndefined();
+    for (const state of ['cross', 'swipe']) {
+      const f = pair();
+      walk(f, 1.5);
+      const record = f.cat.userData.tailUp, life = f.cat.userData.tailLife;
+      walk(f, 0.5, 0, { state, each: (d) => expect(d, state).toBe(0) });
+      expect(f.cat.userData.tailUp).toBe(record);
+      expect(f.cat.userData.tailLife).toBe(life);
+    }
   }, 60_000);
 });
 

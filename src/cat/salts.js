@@ -13,7 +13,6 @@
 //   190-192    round 8 (knead, paw-bat, sploot): moved: free numbers start at 300 (the knead is built, and takes no salt)
 //   190-192    kitten design (open PR): clashes with round 7's 190 and 191, so it must move too
 //   195        elder-cat design (open PR)
-//   200, 201   round 7, tail-up approach
 //   240        round 6, chatter
 //   250, 251   round 9, tail tap
 //   270, 280   snow paws design (open PR), cold paw and shiver (a drift channel would be the next number up)
@@ -44,6 +43,8 @@ export const SALTS = Object.freeze({
   headTilt: 160,
   // watchtip.js: which glances swing the tail's tip, and the drift of the swing's size
   watchTip: 320, watchTipDrift: 321,
+  // headlife.js: which approaches to a friend are made tail up
+  tailUp: 323,
   // liplick.js: the coin for a meal's lick
   lick: 333,
 });

@@ -4,6 +4,8 @@
 //   walking      the pose's own high question mark (animator.js TAIL_S), as before
 //   trot / run   from there to level and streaming behind (STREAM), a small wave running down it
 //   greeting     standing and looking at a cat or a person (cat/headlife.js): straight up, the tip hooked (GREET)
+//   approaching  walking up to a friend (cat/headlife.js userData.approach): the same carriage, and near them the
+//                tip quivers (not with reduced motion)
 //   stalking     the pose's own low carriage, plus now and then a quick extra flick of the tip
 //   sitting      a slow lazy swish of the outer links, away from the body and back, flat over the ground
 //   lying        the same, slower and smaller, the last two links only
@@ -40,6 +42,8 @@ export const TAIL_LIFE = Object.freeze({
   wave: Object.freeze({ amp: 0.07, freq: 6.5, lag: 0.8 }),
   greetHook: Object.freeze([0, 0, -0.05, -0.12, -0.2]), // the greeting tip's hook (rotation.y, to the walk's side)
   ease: 0.22, // s: how fast the trot and greeting carriages come and go
+  // the approach's quiver (rotation.y, rad) from `from` m off, growing over `rise` s and gone in `fall` s
+  quiver: Object.freeze({ amp: 0.06, share: Object.freeze([0, 0, 0.2, 0.6, 1]), freq: 7, from: 1.5, rise: 0.5, fall: 0.1 }),
   swish: Object.freeze({
     sit: Object.freeze({ share: Object.freeze([0, 0.06, 0.12, 0.18, 0.24]), freq: 1.15 }),
     lie: Object.freeze({ share: Object.freeze([0, 0, 0, 0.05, 0.12]), freq: 0.7 }),
@@ -55,7 +59,7 @@ const STATES = new Set(['follow', 'stalk', 'perch', 'requestPet', 'nap', 'groom'
 const N = 5, ROOT = 0, PX = 1, PY = PX + N, STRETCH = PY + N, LEN = STRETCH + 1; // the channels: the root's lift, each link's bend and turn, the links' length (taillay.js)
 const WATCHES = new Set(['follow', 'perch', 'requestPet']); // where she may watch: standing still, or sitting
 
-/** @typedef {import('./watchtip.js').Tip & { t: number, key: string, speed: number, stream: number, greet: number, since: number, landAt: number, last: Float64Array, off: Float64Array, cur: Float64Array }} TailRecord */
+/** @typedef {import('./watchtip.js').Tip & { t: number, key: string, speed: number, stream: number, greet: number, quiver: number, since: number, landAt: number, last: Float64Array, off: Float64Array, cur: Float64Array }} TailRecord */
 
 /** @param {number} v @param {number} m */
 const clamp = (v, m) => (v < -m ? -m : v > m ? m : v);
@@ -108,6 +112,10 @@ function mood(cat, r, state, t, reducedMotion) {
     const w = r.greet;
     carriage(v, T.greet, w);
     for (let i = 0; i < N; i++) v[PY + i] += (T.greetHook[i] - v[PY + i]) * w;
+    if (r.quiver > 0 && !reducedMotion) {
+      const Q = T.quiver, s = Q.amp * w * r.quiver * Math.sin(2 * Math.PI * Q.freq * bt);
+      for (let i = 0; i < N; i++) v[PY + i] += s * Q.share[i];
+    }
   }
   if (state === 'stalk' && !reducedMotion) {
     const S = T.stalk, u = slotEvent(seed, SALTS.tailFlick, S.every, S.p, /** @type {number[]} */ (S.dur), t);
@@ -167,25 +175,28 @@ export function tailLife(cat, state, t, moveSpeed, reducedMotion) {
   const key = state === 'follow' && moveSpeed > 0.1 ? 'walk' : state;
   if (!r) {
     // the first frame is the pose's own (a freshly built cat measured or posed once looks as it always did)
-    r = ud.tailLife = { t, key, speed: moveSpeed, stream: 0, greet: 0, since: BLEND.done, landAt: -1e9, p: 0, watch: 0, slot: NaN, at: 0, play: false, side: 1, freq: 0, last: new Float64Array(LEN), off: new Float64Array(LEN), cur: new Float64Array(LEN) };
+    r = ud.tailLife = { t, key, speed: moveSpeed, stream: 0, greet: 0, quiver: 0, since: BLEND.done, landAt: -1e9, p: 0, watch: 0, slot: NaN, at: 0, play: false, side: 1, freq: 0, last: new Float64Array(LEN), off: new Float64Array(LEN), cur: new Float64Array(LEN) };
     read(cat, r.last);
     return;
   }
   const dt = t - r.t;
   const jumped = !(dt >= 0 && dt <= 0.25); // a clock jump (a new place, a cat back in view): nothing to carry over
   const streamTo = state === 'follow' ? trotShare(moveSpeed) : 0;
-  const greetTo = state === 'follow' && moveSpeed <= 0.1 && ud.greeting ? 1 : 0;
+  const to = ud.approach ?? 0; // the friend she is walking up to: how far off (cat/headlife.js)
+  const greetTo = state === 'follow' && (to > 0 || (moveSpeed <= 0.1 && ud.greeting)) ? 1 : 0;
+  const near = state === 'follow' && moveSpeed > 0.1 && to > 0 && to <= TAIL_LIFE.quiver.from;
   const changed = !jumped && (key !== r.key || Math.abs(moveSpeed - r.speed) > BLEND.speedJump);
-  if (jumped) { r.stream = streamTo; r.greet = greetTo; r.since = BLEND.done; r.landAt = -1e9; }
+  if (jumped) { r.stream = streamTo; r.greet = greetTo; r.quiver = 0; r.since = BLEND.done; r.landAt = -1e9; }
   else {
     const e = 1 - Math.exp(-dt / TAIL_LIFE.ease);
     r.stream += (streamTo - r.stream) * e;
     r.greet += (greetTo - r.greet) * e;
     r.since += dt;
+    r.quiver = near ? Math.min(1, r.quiver + dt / TAIL_LIFE.quiver.rise) : Math.max(0, r.quiver - dt / TAIL_LIFE.quiver.fall);
     if (state === 'land' && r.key !== 'land') r.landAt = t;
   }
   // a carriage belongs to the follow: leaving it, the blend below carries the tail on from where it was drawn
-  if (state !== 'follow') { r.stream = 0; r.greet = 0; }
+  if (state !== 'follow') { r.stream = 0; r.greet = 0; r.quiver = 0; }
   if (jumped || reducedMotion || !WATCHES.has(state) || moveSpeed > 0.1) watchStop(r);
   else watchStep(r, ud.watching, ud.idleSeed ?? 0, t, dt);
   r.t = t;

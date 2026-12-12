@@ -67,6 +67,8 @@ verify-family.html
 soak-out/
 
 # The soak boxes: the update script's extra builds, the morning reports copied back, the stub-cloud build
+# The tail-up approach's before/after strip (cat motion round 7): the owner approves the motion from its pictures.
+!verify-cat-tail-up.html
 dist-ios/
 dist-prev/
 dist-stub/
