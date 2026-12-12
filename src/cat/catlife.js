@@ -8,6 +8,7 @@ import { napEase, napRoot } from './napease.js';
 import { purrFlutter } from './purrflutter.js';
 import { installIdleLife } from './idlelife.js';
 import { headLife } from './headlife.js';
+import { headBunt } from './headbunt.js';
 import { flankRub } from './flankrub.js';
 import { tailLife } from './taillife.js';
 import { tailTap } from './tailtap.js';
@@ -16,6 +17,7 @@ import { whiskerLife } from './whiskerlife.js';
 import { swimLook } from './swimpose.js';
 import { sitMove } from './sitdown.js';
 import { kneadLook } from './knead.js';
+import { trotSkip } from './trotskip.js';
 import { listenPaw } from './listenpaw.js';
 import { tuckLook } from './loaftuck.js';
 
@@ -25,9 +27,11 @@ export function bodyLook(cat, state, t, moveSpeed, reducedMotion) {
   napRoot(cat, state); // the nap's settle: the tail's root, once the body has carried it (cat/napease.js)
   swimLook(cat, state, t, moveSpeed, reducedMotion); // before the tail's mood, which blends what it is given
   headLife(cat, state, t, moveSpeed, reducedMotion); // first: whom she looks at says whether the tail greets
+  headBunt(cat, state, t, reducedMotion); // greeting a cat close by, her head presses to it (cat/headbunt.js)
   flankRub(cat, state, t, moveSpeed, reducedMotion); // beside a still friend she rubs her cheek and flank along them; the tail's mood reads the curl (cat/flankrub.js)
   tailLife(cat, state, t, moveSpeed, reducedMotion);
   tailTap(cat, state, t, moveSpeed, reducedMotion); // a cat that has waited a while taps the ground with her tail tip (cat/tailtap.js)
+  trotSkip(cat, state, t, moveSpeed, reducedMotion); // the bounce in the first strides toward a friend (cat/trotskip.js)
   askPet(cat, state, t, reducedMotion); // the sitting cat that asks to be petted tilts her head and lifts a paw (cat/askpet.js)
   whiskerLife(cat, state, t, reducedMotion); // the whiskers fan forward to sniff and stalk, lie back when scared (cat/whiskerlife.js)
   kneadLook(cat, state, t, reducedMotion); // a cat just lain down for a nap makes biscuits first (cat/knead.js)
