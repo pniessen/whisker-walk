@@ -45,7 +45,7 @@ function lampStepsFor(/** @type {XZ} */ lampSpot) {
       actors: [{ who: 'ducks', type: 'venice-duck', at: at2(DUCK_PATH[0]), yaw: yawFacing(DUCK_PATH[0], DUCK_PATH[1]) }], fx: ['splash', 'shaft', 'clearzone'],
     },
     { // 2. follow the ducks east along the quay
-      kind: 'follow', where: { x: DUCK_PATH[DUCK_PATH.length - 1].x, z: DUCK_PATH[DUCK_PATH.length - 1].z, r: 1.2 },
+      kind: 'follow', where: { x: DUCK_PATH[DUCK_PATH.length - 1].x, z: DUCK_PATH[DUCK_PATH.length - 1].z, r: 1.2 }, retry: at2(LAMP_LISTEN),
       mover: { type: 'follow', path: DUCK_PATH.map(at2), wake: 3, lag: 6, speed: 1.4, actor: { who: 'ducks', act: 'show' } },
       handoff: { sight: 'The ducks waddle along the quay, waiting for her and calling softly', at: at2(DUCK_PATH[0]), sound: 'quack', actor: { who: 'ducks', act: 'call' } },
       beacon: { sight: 'twinkles follow the ducks as they lead along the quay', at: at2(DUCK_PATH[1]) },
@@ -99,7 +99,7 @@ function parcelStepsFor(/** @type {XZ} */ doorSpot) {
     },
     { // 2. carry the parcel: pick it up
       kind: 'carry', item: 'venice-parcel', itemKind: 'parcel', itemAt: at2(PARCEL_PICKUP), grab: true, where: { x: PARCEL_PICKUP.x, z: PARCEL_PICKUP.z, r: 1.4 },
-      handoff: { sight: 'The baker holds out the parcel right at her paws', at: at2(PARCEL_PICKUP), sound: 'rustle', actor: { who: 'baker', act: 'hand' } },
+      handoff: { sight: 'The baker holds out the parcel right at her paws', at: at2(PARCEL_PICKUP), sound: 'rustle', actor: { who: 'baker', act: 'show' } },
       beacon: { sight: 'a sparkle on the parcel', at: at2(PARCEL_PICKUP) },
       notice: { x: PARCEL_PICKUP.x, y: 0.3, z: PARCEL_PICKUP.z }, state: 'the parcel is in her mouth', stamp: '📫',
       kidSays: '{Act} to pick up the parcel.',
@@ -107,7 +107,7 @@ function parcelStepsFor(/** @type {XZ} */ doorSpot) {
     },
     { // 3. carry the parcel to the destination door (varies by day)
       kind: 'carry', item: 'venice-parcel', itemKind: 'parcel', itemAt: at2(PARCEL_PICKUP), autoDrop: true, where: { x: doorSpot.x, z: doorSpot.z, r: 1.4 },
-      handoff: { sight: 'The door ahead has a step and a threshold, waiting for a delivery', at: at2(doorSpot) },
+      handoff: { sight: 'The parcel must cross the bridges to the other side of Venice', at: at2(PARCEL_BRIDGE_CROSS) },
       beacon: { sight: 'a column of light at the delivery door', at: at2(doorSpot), shaft: { x: doorSpot.x, z: doorSpot.z } },
       notice: { x: doorSpot.x, y: 0.6, z: doorSpot.z }, state: 'the parcel is delivered', stamp: '✓',
       kidSays: '{Act} to hand it over.',
@@ -142,7 +142,7 @@ function pigeonStepsFor(/** @type {readonly XZ[]} */ landingOrder) {
       actors: [{ who: 'pigeons', type: 'venice-pigeons', at: at2(PIGEON_START_LAND) }], fx: ['coo', 'shaft', 'clearzone'],
     },
     { // 2. follow the pigeons across the square as they land at the next spots
-      kind: 'follow', where: { x: landingOrder[landingOrder.length - 1].x, z: landingOrder[landingOrder.length - 1].z, r: 1.2 },
+      kind: 'follow', where: { x: landingOrder[landingOrder.length - 1].x, z: landingOrder[landingOrder.length - 1].z, r: 1.2 }, retry: at2(PIGEON_LISTEN),
       mover: { type: 'follow', path: landingOrder.map(at2), wake: 2.4, lag: 5, speed: 1.2, actor: { who: 'pigeons', act: 'show' } },
       handoff: { sight: 'The pigeons waddle and bob, moving slowly across the square, stopping to peck now and then', at: at2(landingOrder[0]), sound: 'coo', actor: { who: 'pigeons', act: 'sit' } },
       beacon: { sight: 'twinkles follow the pigeons as they hop across the square', at: at2(landingOrder[1]) },
@@ -151,7 +151,7 @@ function pigeonStepsFor(/** @type {readonly XZ[]} */ landingOrder) {
       fx: ['coo', 'clearzone'],
     },
     { // 3. reach the well and sit
-      kind: 'reach', where: { x: PIGEON_WELL.x, z: PIGEON_WELL.z, r: 1.4 },
+      kind: 'reach', where: { x: PIGEON_WELL.x, z: PIGEON_WELL.z, r: 1.4 }, retry: at2(PIGEON_LISTEN),
       handoff: { sight: 'The well stands at the square\'s heart, old stone and cool shadow', at: at2(PIGEON_WELL) },
       beacon: { sight: 'a soft glow rings the well, and the pigeons settle all around it', at: at2(PIGEON_WELL), pools: [{ x: PIGEON_WELL.x, z: PIGEON_WELL.z, r: 1.2 }] },
       notice: { x: PIGEON_WELL.x, y: 0.5, z: PIGEON_WELL.z }, state: 'she sits and watches them', stamp: '🪑',

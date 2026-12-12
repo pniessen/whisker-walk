@@ -78,7 +78,7 @@ function makePigeons(/** @type {JobActorCtx} */ actorCtx, /** @type {PlaceOpts} 
   return pigeons[0];
 }
 
-// ---- step effects: clear zone and light pools ----
+// ---- step effects: clear zone, chime, and shaft ----
 /** @type {import('../../types/jobs.js').StepFx<{ g: import('three').Object3D | undefined; was: boolean | null; }>} */
 const clearZone = {
   enter(/** @type {JobKit} */ k) {
@@ -89,6 +89,9 @@ const clearZone = {
   },
   exit(f) { if (f.g && f.was !== null) f.g.visible = f.was; },
 };
+
+/** @type {import('../../types/jobs.js').StepFx<null>} */
+const noOpFx = { enter() { return null; }, exit() {} };
 
 // ---- finish scenes ----
 // Lamp: the hung lamp glows, lighting the quay
@@ -147,6 +150,15 @@ export function registerVeniceActs() {
   registerActor('venice-baker', makeBaker);
   registerActor('venice-pigeons', makePigeons);
   registerStepFx('clearzone', clearZone);
+  registerStepFx('chime', noOpFx);
+  registerStepFx('shaft', noOpFx);
+  registerStepFx('splash', noOpFx);
+  registerStepFx('quack', noOpFx);
+  registerStepFx('coo', noOpFx);
+  registerStepFx('rustle', noOpFx);
+  registerStepFx('tinkle', noOpFx);
+  registerStepFx('call', noOpFx);
+  registerStepFx('stairglow', noOpFx);
   registerEnding('venice-lamp', lampEndingScene);
   registerEnding('venice-parcel', parcelEndingScene);
   registerEnding('venice-pigeons', pigeonsEndingScene);
