@@ -16,6 +16,7 @@
 // disabled localStorage just means nothing is kept, and a failed upload is
 // silent and is not retried.
 
+import { dropParserText } from './diagnostics.js';
 import { postReport, PRODUCT } from './logsend.js';
 
 export const CRASH_KEY = 'whisker-walk-crash-log';
@@ -39,7 +40,7 @@ export const WRITE_GAP_MS = 2000;
 export function sanitizeMessage(text) {
   let s;
   try { s = String(text ?? ''); } catch { return ''; }
-  s = s
+  s = dropParserText(s) // a record stored before this rule could still hold a parser's quote of the save
     .replace(/\b[a-z][a-z0-9+.-]*:\/\/\S*/gi, '<url>')
     .replace(/(['"`])(?:(?!\1).)*\1/g, "'…'")
     .replace(/\b(name|pet|cat|player|room|code|secret|id|token|key|email|user|owner|from|to)\s*[:=]\s*\S+/gi, '$1=…')

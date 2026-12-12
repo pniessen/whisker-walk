@@ -227,7 +227,7 @@ const bump = (/** @type {number} */ x) => Math.sin(Math.PI * Math.min(1, Math.ma
       if (r < BLINK.slow) open = Math.min(open, 1 - (1 - BLINK.slowLow) * Math.min(1, 1.6 * bump(r / BLINK.slow)));
     }
   }
-  const lid = Math.max(BLINK.shut, open);
+  const k = cat.userData.lidLift; if (k) { cat.userData.lidLift = 0; if (state !== 'nap') open = k > 0 ? open + (1 - open) * Math.min(1, k) : open * (1 + Math.max(-1, k)); } const lid = Math.max(BLINK.shut, open); // lidLift: a motion's one seam, +0..1 lifts toward open, -0..-1 lowers toward shut; read once, cleared, never in the nap
   const dilate = /** @type {Record<string, number | undefined>} */ (BLINK.pupil)[state] ?? 1;
   for (const e of set.eyes) { const b = lidBase(e); e.scale.set(b.x, b.y * lid, b.z); }
   for (const p of set.pupils) {

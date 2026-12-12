@@ -360,7 +360,18 @@ function paintArt(/** @type {CanvasRenderingContext2D} */ g) { // pass 18: one a
     blob(() => g.ellipse(64, 84, 38, 25, 0, 0, TAU), B, E, 3); eli(58, 70, 20, 5, -0.1, '#b89a62');
     for (const [x, y] of [[44, 82], [58, 86], [72, 80], [50, 94], [66, 94], [34, 88]]) dot(x, y, 2.6, '#5a4024');
     blob(() => g.ellipse(98, 82, 18, 14, 0, 0, TAU), B, E, 3); blob(() => g.ellipse(100, 92, puff ? 15 : 8, puff ? 13 : 5, 0, 0, TAU), '#e4d6a4', E, 2);
-    dot(100, 68, 7, '#d9a520'); dot(101, 68, 3.4, '#14100c'); ln(E, 2, 108, 84, 114, 84); }; at(56, () => { g.translate(128, 0); g.scale(-1, 1); toad(0); }); at(57, () => { g.translate(128, 0); g.scale(-1, 1); toad(1); }); // mirrored: she faces west, the way she hops off
+    dot(100, 68, 7, '#d9a520'); dot(101, 68, 3.4, '#14100c'); ln(E, 2, 108, 84, 114, 84); }; at(56, () => { g.translate(128, 0); g.scale(-1, 1); toad(0); }); at(57, () => { g.translate(128, 0); g.scale(-1, 1); toad(1); });
+  const bat = (/** @type {number} */ up) => { // pass 36: a bat seen from below, wings raised (58) and lowered (59)
+    const E = '#1c1620'; const Y = up ? 30 : 96; const Y2 = up ? 56 : 76; const Y3 = up ? 50 : 82; const Y4 = up ? 66 : 70;
+    for (const sd of [-1, 1]) { const X = (/** @type {number} */ x) => 64 + sd * x; blob(() => { g.moveTo(X(6), 64); g.lineTo(X(52), Y); g.lineTo(X(40), Y2); g.lineTo(X(30), Y3); g.lineTo(X(20), Y4); g.closePath(); }, '#3a3044', E, 3); }
+    blob(() => g.ellipse(64, 70, 9, 15, 0, 0, TAU), '#4a3c54', E, 3); blob(() => g.arc(64, 52, 9, 0, TAU), '#4a3c54', E, 3); ln(E, 3, 58, 46, 56, 38); ln(E, 3, 70, 46, 72, 38); dot(60, 52, 1.8, '#f0d890'); dot(68, 52, 1.8, '#f0d890'); };
+  at(58, () => bat(1)); at(59, () => bat(0));
+  const robin = (/** @type {number} */ peck) => { // pass 36: a robin facing right, orange breast: 60 standing, 61 head down pecking
+    const E = '#3a2418'; const hx = peck ? 96 : 90; const hy = peck ? 86 : 62;
+    ln(E, 3, 62, 100, 62, 112); ln(E, 3, 74, 100, 74, 112); blob(() => g.ellipse(62, peck ? 84 : 80, 28, 20, peck ? 0.5 : 0, 0, TAU), '#7a6048', E, 3); blob(() => g.ellipse(76, peck ? 90 : 86, 15, 13, 0, 0, TAU), '#e0762e', E, 2.5);
+    blob(() => { g.moveTo(36, 90); g.lineTo(18, 106); g.lineTo(42, 98); g.closePath(); }, '#5a4632', E, 2.5); blob(() => g.arc(hx, hy, 13, 0, TAU), '#7a6048', E, 3); eli(hx + 4, hy + 8, 9, 7, 0, '#e0762e');
+    blob(() => { g.moveTo(hx + 11, hy - 2); g.lineTo(hx + 24, hy + (peck ? 8 : 2)); g.lineTo(hx + 11, hy + 5); g.closePath(); }, '#d9a830', E, 2); dot(hx + 3, hy - 4, 2.4, '#14100c'); };
+  at(60, () => robin(0)); at(61, () => robin(1)); // mirrored: she faces west, the way she hops off
 }
 function paintChair(/** @type {CanvasRenderingContext2D} */ g) {
   g.clearRect(0, 0, 96, 96);

@@ -8,6 +8,7 @@
 // =============================================================================
 import { registerActor, registerStepFx } from '../kindslive.js';
 import { registerEnding } from '../shared.js';
+import { stayWith } from '../stay.js';
 import { createAdoptActor, createCatActor, createCritterActor } from '../actors.js';
 import { buildItemMesh } from '../itemmeshes.js';
 import { birdVariant } from '../props.js';
@@ -157,6 +158,7 @@ function makeWard(/** @type {JobActorCtx} */ actorCtx, /** @type {PlaceOpts} */ 
 // ---- the finish scene -----------------------------------------------------------------------------------------------------
 // The toy mouse lies at her paws (it is the one she carried, put down at the delivery); Mochi sits by it, hops once and settles; a soft chime; the old dog sleeps on. The world's dog comes back
 // with the scene's end.
+const over = (/** @type {{ group: { position: { x: number, y: number, z: number } } } | null} */ who, /** @type {import('../../types/jobs.js').JobPoint} */ at) => { const p = who?.group.position ?? at; return { x: p.x, y: (p.y ?? 0) + 0.5, z: p.z }; }; // the hearts go where Mochi is: the other House job may call her away
 function napEnding(/** @type {EndingCtx} */ ctx) {
   const { reduced, session, cues, cast, sparkle } = ctx;
   const flags = session.areaData?.jobFlags;
@@ -166,8 +168,15 @@ function napEnding(/** @type {EndingCtx} */ ctx) {
   mochi?.faceTo?.({ x: DELIVER.x + 0.4, z: DELIVER.z });
   mochi?.call?.();
   dog?.lookAt?.(null);
+  const done = () => {
+    sparkle?.hide?.('house-nap');
+    session.carry?.items?.take?.('house-toymouse'); // the one she carried has done its job
+    if (flags) { flags.dog.on = false; flags.dog.look = 0; } // the world's dog is on his own again
+  };
   let t = 0, glinted = false, chimed = false;
   return {
+    // Mochi stays curled where she waited, purring
+    stay: stayWith(ctx, { at: here, actors: [mochi], settle: done, hearts: () => over(mochi, here), purr: true, lift: 0.5, dist: 2.2, height: 0.9 }),
     update(/** @type {number} */ dt) {
       t += dt;
       mochi?.update?.(dt);
@@ -176,11 +185,7 @@ function napEnding(/** @type {EndingCtx} */ ctx) {
       if (!chimed && t > 1.0) { chimed = true; mochi?.sit?.(); cues?.play('chime', here, { loop: false, volume: 0.5 }); }
       return t >= (reduced ? 1.4 : 2.4);
     },
-    dispose() {
-      sparkle?.hide?.('house-nap');
-      session.carry?.items?.take?.('house-toymouse'); // the one she carried has done its job
-      if (flags) { flags.dog.on = false; flags.dog.look = 0; } // the world's dog is on his own again
-    },
+    dispose: done,
   };
 }
 
@@ -204,7 +209,7 @@ function makeRobin(/** @type {JobActorCtx} */ actorCtx, /** @type {PlaceOpts} */
   const floor = (/** @type {number} */ x, /** @type {number} */ z) => groundAt(actorCtx, x, z);
   group.position.set(at.x, floor(at.x, at.z), at.z);
   group.rotation.y = opts.yaw ?? 0;
-  let dest = /** @type {{ x: number, z: number } | null} */ (null), speed = 1.6, travelled = 0, hopT = 0, t = 0, dead = false, out = /** @type {{ phase: 'hop' | 'fly', t: number, from: { x: number, y: number, z: number } } | null} */ (null);
+  let dest = /** @type {{ x: number, z: number } | null} */ (null), speed = 1.6, travelled = 0, hopT = 0, t = 0, dead = false, out = /** @type {{ phase: 'hop' | 'fly' | 'back' | 'sing', t: number, from: { x: number, y: number, z: number } } | null} */ (null);
   const face = (/** @type {number} */ x, /** @type {number} */ z) => { group.rotation.y = yawTo(group.position.x, group.position.z, x, z); };
   const actor = {
     group, voice: 'call', type: 'bird',
@@ -213,9 +218,9 @@ function makeRobin(/** @type {JobActorCtx} */ actorCtx, /** @type {PlaceOpts} */
     sit() { dest = null; },
     call() { hopT = 0.4; },
     act(/** @type {string} */ a) { if (a === 'call' || a === 'hop' || a === 'shoo') hopT = 0.4; },
-    // The finish: it hops to the sill and flies out over the lawn, then is gone (at once under reduced motion).
+    // The finish: it hops to the sill, takes a turn out over the lawn and comes back to sit and sing on the sill (there at once under reduced motion).
     leave() {
-      if (reduced) { group.visible = false; return; }
+      if (reduced) { group.position.set(ROBIN_SILL.x, ROBIN_SILL.y, ROBIN_SILL.z); out = { phase: 'sing', t: 0, from: ROBIN_SILL }; return; }
       dest = null;
       out = { phase: 'hop', t: 0, from: { x: group.position.x, y: group.position.y, z: group.position.z } };
     },
@@ -230,11 +235,17 @@ function makeRobin(/** @type {JobActorCtx} */ actorCtx, /** @type {PlaceOpts} */
           p.set(out.from.x + (ROBIN_SILL.x - out.from.x) * e, out.from.y + (ROBIN_SILL.y - out.from.y) * e + 0.12 * Math.abs(Math.sin(u * 14)) * (1 - u), out.from.z + (ROBIN_SILL.z - out.from.z) * e);
           face(ROBIN_SILL.x, ROBIN_SILL.z + 1);
           if (u >= 1) out = { phase: 'fly', t: 0, from: { x: ROBIN_SILL.x, y: ROBIN_SILL.y, z: ROBIN_SILL.z } };
+        } else if (out.phase === 'sing') {
+          face(ROBIN_SILL.x, ROBIN_SILL.z - 1); // facing into the room
+          p.y = ROBIN_SILL.y + (reduced ? 0 : (hopT > 0 ? 0.1 * Math.sin((1 - hopT / 0.4) * Math.PI) : 0) + 0.015 * Math.abs(Math.sin(t * 7)));
         } else {
-          const u = Math.min(1, out.t / 1);
-          p.set(out.from.x + (ROBIN_OUT.x - out.from.x) * u, out.from.y + (ROBIN_OUT.y - out.from.y) * u, out.from.z + (ROBIN_OUT.z - out.from.z) * u);
+          const u = Math.min(1, out.t / 1), to = out.phase === 'fly' ? ROBIN_OUT : ROBIN_SILL;
+          p.set(out.from.x + (to.x - out.from.x) * u, out.from.y + (to.y - out.from.y) * u, out.from.z + (to.z - out.from.z) * u);
           group.rotation.x = -0.3;
-          if (u >= 1) group.visible = false;
+          if (u >= 1) {
+            if (out.phase === 'fly') out = { phase: 'back', t: 0, from: ROBIN_OUT };
+            else { group.rotation.x = 0; out = { phase: 'sing', t: 0, from: ROBIN_SILL }; }
+          }
         }
         return;
       }
@@ -344,6 +355,8 @@ function exitEnding(/** @type {EndingCtx} */ ctx) {
   robin?.leave?.();
   let t = 0, chimed = false;
   return {
+    // it comes back to the sill from its turn round the garden, and sings there
+    stay: stayWith(ctx, { at: ROBIN_SILL, actors: [robin], voice: 'chime', every: 4, lift: 0.5, dist: 2.4, height: 0.6 }),
     update(/** @type {number} */ dt) {
       t += dt;
       robin?.update?.(dt);
@@ -361,6 +374,8 @@ function munchEnding(/** @type {EndingCtx} */ ctx) {
   mochi?.walkTo?.({ x: here.x, z: here.z }, 1.6);
   let t = 0, glinted = false, chimed = false;
   return {
+    // Mochi stays by her cheese, purring
+    stay: stayWith(ctx, { at: here, actors: [mochi], settle: () => sparkle?.hide?.('house-munch'), hearts: () => over(mochi, here), purr: true, lift: 0.5, dist: 2.2, height: 0.9 }),
     update(/** @type {number} */ dt) {
       t += dt;
       mochi?.update?.(dt);

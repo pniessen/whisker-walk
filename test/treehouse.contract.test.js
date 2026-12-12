@@ -2012,6 +2012,60 @@ describe('beauty pass 35', () => {
   }]);
 });
 
+// The Treehouse, beauty pass 36: a bat flits high over the clearing at dusk (not winter); a robin hops and pecks on the east grass by day (not winter) and flits off if she comes close; the toad behaves as before.
+describe('beauty pass 36', () => {
+  beforeAll(() => { M_treehousecaps.resetVoices(); M_treehousecaps.setEvents({}); });
+  const F = M_treehousefest;
+  const N = M_treehousenook;
+  const P = M_treehouseplan;
+  const { weightsOf } = M_treehouseseason;
+  const dot = () => new THREE.Texture();
+  const JUN = new Date(2026, 5, 15, 12, 0);
+  const mk = (rung, still, sd, hour = 12.5) => {
+    const scene = new THREE.Scene();
+    const fest = F.createFest({ scene, audio: null, ground: { y: () => 0 }, now: JUN, hour, doc: document }, { rung, reducedMotion: still, season: weightsOf(F.SEASON_NAMES[sd]), dotTexture: dot, voice: { chime: () => {}, bird: () => {}, squirrel: () => {}, tap: () => {}, tok: () => {}, rustle: () => {}, rope: () => {}, glow: () => {} }, busy: () => false });
+    return { scene, fest };
+  };
+  const art = (m) => m.scene.getObjectByName('treehouse:nookart');
+  const slot = (m, i) => { const g = art(m).geometry.attributes; return { y: g.position.array[i * 3 + 1], a: g.color.array[i * 4 + 3], cell: g.aCell.array[i], x: g.position.array[i * 3], z: g.position.array[i * 3 + 2] }; };
+  const WALK = { x: 0, y: 0, z: 25 };
+  const scan = (m, slotI, t1, step = 0.25, at = WALK) => { const o = { seen: 0, cells: new Set(), xs: [], ys: [], zs: [] }; for (let t = 0; t < t1; t += step) { m.fest.update(t, step, at); const s = slot(m, slotI); if (s.a > 0.5) { o.seen++; o.cells.add(s.cell); o.xs.push(s.x); o.ys.push(s.y); o.zs.push(s.z); } } return o; };
+
+  it('two more slots, four more cells, read from the exported constants; still one Points, no caster', () => {
+    const m = mk('high', false, 1); expect(art(m).geometry.attributes.aCell.count).toBe(N.ART.slots); expect(N.ART.robin).toBe(N.ART.slots - 2); expect(N.ART.bat).toBe(N.ART.slots - 3); expect(N.ART.cells).toBeLessThanOrEqual(64);
+    expect(m.scene.children.length).toBe(5); expect(art(m).castShadow).toBe(false);
+  });
+
+  it('the bat (cells 58-59) flits high over the clearing at dusk and night, wings alternating; never by day, in winter or in reduced motion', () => {
+    for (const sd of [0, 1, 2]) {
+      const o = scan(mk('high', false, sd, 23.5), N.ART.bat, 4000, 0.1); expect(o.seen, `s${sd}`).toBeGreaterThan(20); expect(o.cells.has(58)).toBe(true); expect(o.cells.has(59)).toBe(true); expect([...o.cells].every((c) => c === 58 || c === 59)).toBe(true);
+      expect(Math.min(...o.ys)).toBeGreaterThan(4); expect(Math.min(...o.xs)).toBeGreaterThan(-14); expect(Math.max(...o.xs)).toBeLessThan(14);
+    }
+    expect(scan(mk('high', false, 3, 23.5), N.ART.bat, 4000).seen).toBe(0); expect(scan(mk('high', false, 1, 12.5), N.ART.bat, 4000).seen).toBe(0); expect(scan(mk('high', true, 1, 20), N.ART.bat, 600).seen).toBe(0);
+    expect(scan(mk('lite', false, 1, 23.5), N.ART.bat, 4000, 0.1).seen).toBeGreaterThan(20);
+  });
+
+  it('the robin (cells 60-61) hops and pecks on the east grass by day, clear of the track, colliders and the start; never at night, in winter or in reduced motion', () => {
+    const cs = P.treehouseColliders();
+    for (const sd of [0, 1, 2]) {
+      const o = scan(mk('high', false, sd, 12.5), N.ART.robin, 4000); expect(o.seen, `s${sd}`).toBeGreaterThan(20); expect(o.cells.has(60)).toBe(true); expect(o.cells.has(61)).toBe(true); expect([...o.cells].every((c) => c === 60 || c === 61)).toBe(true);
+      for (const [i, x] of o.xs.entries()) { const z = o.zs[i]; if (o.ys[i] > 0.6) continue; expect(Math.hypot(x - P.TREEHOUSE_SPAWN.x, z - P.TREEHOUSE_SPAWN.z)).toBeGreaterThan(5); for (const c of cs) expect(Math.hypot(x - c.x, z - c.z)).toBeGreaterThan(c.r + 0.5); }
+    }
+    expect(scan(mk('high', false, 3, 12.5), N.ART.robin, 4000).seen).toBe(0); expect(scan(mk('high', false, 1, 23.5), N.ART.robin, 4000).seen).toBe(0); expect(scan(mk('high', true, 1, 12.5), N.ART.robin, 600).seen).toBe(0);
+    expect(scan(mk('lite', false, 1, 12.5), N.ART.robin, 4000).seen).toBeGreaterThan(20);
+  });
+
+  it('a close cat sends the robin flitting east and up; it is deterministic from the seed; the toad is unchanged', () => {
+    const run = () => { const m = mk('high', false, 1, 12.5); let up = 0; let gone = 0; for (let t = 0; t < 4000; t += 0.25) { const s0 = slot(m, N.ART.robin); const near = s0.a > 0.5; m.fest.update(t, 0.25, near ? { x: s0.x - 0.8, y: 0, z: s0.z, ok: true } : WALK); const q = slot(m, N.ART.robin); if (q.a > 0.5 && q.y > 1) up++; if (near && q.a < 0.1) gone++; } return { up, gone, sig: [...art(m).geometry.attributes.position.array].slice(0, 400).join() }; };
+    const a = run(); const b = run(); expect(a.up).toBeGreaterThan(2); expect(a.gone).toBeGreaterThan(0); expect(a.sig).toBe(b.sig);
+    expect(scan(mk('high', false, 1, 23.5), N.ART.toad, 4000).seen).toBeGreaterThan(20);
+  });
+
+  it('is the same at every hour for reduced motion', () => {
+    for (const h of [6.5, 12.5, 20, 23.5]) { const m = mk('high', true, 1, h); for (let t = 0; t < 300; t += 0.25) m.fest.update(t, 0.25, WALK); expect(slot(m, N.ART.bat).a).toBe(0); expect(slot(m, N.ART.robin).a).toBe(0); }
+  });
+});
+
 // The Treehouse village, beauty round two (2026-11-27): realistic trees, shrubs, canopy lumps, house dressing, grass and organic sun shafts.
 describe('polish round 2', () => {
   beforeAll(() => { M_treehousecaps.resetVoices(); M_treehousecaps.setEvents({}); });

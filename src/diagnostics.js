@@ -35,6 +35,18 @@ export const TRACK_EARLY = 60;
 
 const count = (n) => (Number.isFinite(n) ? n : 0);
 
+// A parser's message quotes the text it choked on, and for a damaged save that text is the save (a cat's name).
+// So a SyntaxError keeps its name and, when the message ends with one, the position: nothing else of the message.
+// The engines' wordings are listed for a bare string (window 'error', a rejected message) that does not say SyntaxError.
+const PARSER_TEXT = /\bSyntaxError\b|JSON Parse error|JSON\.parse:|is not valid JSON|JSON at position \d/;
+const PARSER_AT = / at (position \d+|line \d+ column \d+)(?: \(line \d+ column \d+\)| of the JSON data)?$/;
+/** @param {string} text @returns {string} */
+export function dropParserText(text) {
+  if (!PARSER_TEXT.test(text)) return text;
+  const tag = /^\[[a-z0-9-]+\] /i.exec(text)?.[0] ?? '', at = PARSER_AT.exec(text);
+  return `${tag}SyntaxError${at ? ` at ${at[1]}` : ''}`;
+}
+
 // A one-line, bounded description of anything that can be thrown. Never
 // throws itself: an object with a throwing getter or a circular object still
 // gets a line.
@@ -51,6 +63,7 @@ export function describeError(err) {
       try { text = JSON.stringify(err); } catch { text = undefined; }
       if (typeof text !== 'string') text = Object.prototype.toString.call(err);
     } else text = String(err);
+    text = dropParserText(text); // before the clip, which could cut the position off
   } catch {
     text = 'unreadable error';
   }

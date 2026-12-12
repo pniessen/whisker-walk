@@ -87,6 +87,8 @@ export interface StoryHost {
   readonly place: string;
   /** true on a walk picked up again */
   readonly resumed: boolean;
+  /** the cue marks are here (placestory/cuestory.js loaded and built): a story hides its old glints only then, never by the switch alone */
+  readonly marks: boolean;
   /** the walk's session, for what the host has no helper for */
   readonly session: StorySession;
   readonly scene: THREE.Scene;

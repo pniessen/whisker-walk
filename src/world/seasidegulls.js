@@ -1,18 +1,18 @@
 // =============================================================================
 // THE SEASIDE'S GULLS (seasideplan.js SEASIDE_GULLS): herring gulls drawn as
-// ONE merged, vertex-coloured, flat-shaded mesh for the whole flock, one draw
+// ONE merged, vertex-coloured, smooth-shaded mesh for the whole flock, one draw
 // call, no shadow pass, no skeleton. Part of the Seaside's chunk;
 // seasidelife.js makes it once a walk.
 //
-// THE GULL. Low-poly and about 1.1 m across the wings: a white body, head and
-// tail; grey wings with black tips; a yellow beak with a red spot on its lower
-// edge; orange legs and webbed feet; dark eyes. Six parts share one template
-// (body, head, two wings, two legs); each frame the template's vertices are
-// written into the flock's position buffer through each part's own joint
-// (head at the neck, wings at the shoulders, legs at the hips) and the gull's
-// own placement. There is no real Math.random and no clock read: every pose is
-// a pure function of the walk's seconds, the gull's hashed phase, and, for the
-// hopper alone, where her cat is.
+// THE GULL is gullshape.js's (about 1.17 m across the wings: white body, head
+// and tail, grey wings with black tips, a curved yellow beak with its red spot,
+// orange legs and webbed feet). Six pieces (body, head, two wings, two legs);
+// each frame the template's vertices and normals are written into the flock's
+// buffers through each piece's own joint (head at the neck, wings at the
+// shoulders, legs at the hips) and the gull's own placement; a wing is first
+// blended between its open and folded shapes. There is no real Math.random and
+// no clock read: every pose is a pure function of the walk's seconds, the
+// gull's hashed phase, and, for the hopper alone, where her cat is.
 //
 // THE MODES (the plan's): post and stand (idle: the head turns, now and then
 // dips to peck); walk (ping-pongs along its heading, 16 s a round, legs
@@ -34,10 +34,9 @@
 // drawn. LOW and LITE draw fewer (plan rank).
 // =============================================================================
 import * as THREE from 'three';
-import { mergeGeometries } from 'three/examples/jsm/utils/BufferGeometryUtils.js';
 import { withLocalUuids } from './localuuids.js';
 import { litMaterial } from '../render/materials.js';
-import { part } from './seasidedecor.js';
+import { GULL_JOINTS, gullPieces, gullBlend, gullGeometry } from './gullshape.js';
 import { SEASIDE_GULLS, SEASIDE_POSTS, POST_TOP, HOP_NEAR, RANK_FOR_RUNG, footY } from './seasideplan.js';
 
 export const FLY_SECONDS = 2.6;
@@ -46,44 +45,9 @@ const WALK_ROUND = 16;
 const BODY_Y = 0.23; // the body's middle above the feet
 const TAU = Math.PI * 2;
 
-const WHITE = 0xf6f4ef; const GREY = 0xa9b0b9; const BLACK = 0x22252a;
-const YELLOW = 0xf2b522; const RED = 0xd9322b; const ORANGE = 0xf08a24; const DARK = 0x1b1b1d;
-
+const PARTS = { BufferGeometry: THREE.BufferGeometry, BufferAttribute: THREE.BufferAttribute, Color: THREE.Color }; // (never the whole namespace: gullshape.js)
 const P = { BODY: 0, HEAD: 1, WING_R: 2, WING_L: 3, LEG_R: 4, LEG_L: 5 };
-const PIVOT = [
-  [0, BODY_Y, 0], [0, 0.29, 0.15], [0.085, 0.3, 0.03], [-0.085, 0.3, 0.03], [0.04, 0.16, 0], [-0.04, 0.16, 0],
-];
-
-function tris(/** @type {number[][][]} */ list, /** @type {number} */ hex) {
-  const g = new THREE.BufferGeometry();
-  g.setAttribute('position', new THREE.Float32BufferAttribute(list.flat(2), 3));
-  return part(g, hex);
-}
-// a wing, the right one's points (x out, z forward) from its shoulder; the left mirrors x
-function wingParts(/** @type {number} */ side) {
-  const m = (/** @type {number[]} */ a) => [side * a[0] + PIVOT[side > 0 ? P.WING_R : P.WING_L][0], a[1] + PIVOT[P.WING_R][1], a[2] + PIVOT[P.WING_R][2]];
-  const A = m([0, 0, 0.1]); const B = m([0, 0, -0.13]); const C = m([0.3, 0, 0.07]); const D = m([0.32, 0, -0.15]);
-  const F = m([0.44, 0, 0.0]); const E = m([0.5, 0, -0.1]);
-  return [tris([[A, C, D], [A, D, B]], GREY), tris([[C, F, E], [C, E, D]], BLACK)];
-}
-// the template: [{ geo, part }]
-function template() {
-  const out = /** @type {{ geo: THREE.BufferGeometry, part: number }[]} */ ([]);
-  const add = (/** @type {THREE.BufferGeometry} */ geo, /** @type {number} */ partId) => out.push({ geo, part: partId });
-  add(part(new THREE.SphereGeometry(1, 7, 4).scale(0.1, 0.095, 0.22).translate(0, BODY_Y, 0), WHITE), P.BODY);
-  add(part(new THREE.BoxGeometry(0.09, 0.02, 0.14).translate(0, BODY_Y + 0.025, -0.27), WHITE), P.BODY);
-  add(part(new THREE.SphereGeometry(0.062, 6, 4).translate(0, BODY_Y + 0.11, 0.2), WHITE), P.HEAD);
-  add(part(new THREE.ConeGeometry(0.022, 0.1, 5).rotateX(Math.PI / 2).translate(0, BODY_Y + 0.105, 0.31), YELLOW), P.HEAD);
-  add(part(new THREE.BoxGeometry(0.016, 0.012, 0.022).translate(0, BODY_Y + 0.084, 0.335), RED), P.HEAD);
-  for (const s of [-1, 1]) add(part(new THREE.BoxGeometry(0.012, 0.012, 0.012).translate(s * 0.045, BODY_Y + 0.122, 0.225), DARK), P.HEAD);
-  for (const g of wingParts(1)) add(g, P.WING_R);
-  for (const g of wingParts(-1)) add(g, P.WING_L);
-  for (const [s, id] of [[1, P.LEG_R], [-1, P.LEG_L]]) {
-    add(part(new THREE.BoxGeometry(0.018, 0.16, 0.018).translate(s * 0.04, 0.08, 0), ORANGE), id);
-    add(part(new THREE.BoxGeometry(0.05, 0.012, 0.075).translate(s * 0.04, 0.006, 0.02), ORANGE), id);
-  }
-  return out;
-}
+const PIVOT = [GULL_JOINTS.body, GULL_JOINTS.head, GULL_JOINTS.wingR, GULL_JOINTS.wingL, GULL_JOINTS.legR, GULL_JOINTS.legL];
 
 const ss = (/** @type {number} */ a, /** @type {number} */ b, /** @type {number} */ x) => { const k = Math.min(1, Math.max(0, (x - a) / (b - a))); return k * k * (3 - 2 * k); };
 function hash01(/** @type {string} */ s) {
@@ -101,28 +65,30 @@ function buildGulls(/** @type {{ reducedMotion?: boolean, rung?: number, hide?: 
   const maxRank = RANK_FOR_RUNG(rung);
   const plan = SEASIDE_GULLS.filter((g) => g.rank <= maxRank && !(reducedMotion && g.mode === 'glide'));
   if (!plan.length) return NO_GULLS;
-  const tpl = template();
-  const per = tpl.reduce((n, p) => n + p.geo.attributes.position.count, 0);
-  const partOf = new Uint8Array(per);
-  { let k = 0; for (const p of tpl) for (let i = 0; i < p.geo.attributes.position.count; i++) partOf[k++] = p.part; }
-  const merged = mergeGeometries(tpl.map((p) => p.geo), false);
-  for (const p of tpl) p.geo.dispose();
-  const base = merged.attributes.position.array.slice(); // the template's local positions
+  const tpl = gullPieces(); // in the order of P
+  const one = gullGeometry(PARTS, tpl);
+  const base = /** @type {Float32Array} */ (one.attributes.position.array); const baseN = /** @type {Float32Array} */ (one.attributes.normal.array);
+  const per = one.attributes.position.count;
+  const starts = tpl.map((_, k) => tpl.slice(0, k).reduce((m, p) => m + p.pos.length / 3, 0));
   const n = plan.length;
   const geo = new THREE.BufferGeometry();
   const pos = new Float32Array(per * n * 3);
-  const col = new Float32Array(per * n * 3);
-  for (let i = 0; i < n; i++) col.set(merged.attributes.color.array, i * per * 3);
   const nrm = new Float32Array(per * n * 3);
-  for (let i = 0; i < n; i++) nrm.set(merged.attributes.normal.array, i * per * 3);
-  merged.dispose();
+  const col = new Float32Array(per * n * 3);
+  const index = [];
+  for (let i = 0; i < n; i++) {
+    col.set(one.attributes.color.array, i * per * 3);
+    for (const v of /** @type {THREE.BufferAttribute} */ (one.index).array) index.push(v + i * per);
+  }
+  one.dispose();
   geo.setAttribute('position', new THREE.BufferAttribute(pos, 3).setUsage(THREE.DynamicDrawUsage));
   geo.setAttribute('color', new THREE.BufferAttribute(col, 3));
-  geo.setAttribute('normal', new THREE.BufferAttribute(nrm, 3));
+  geo.setAttribute('normal', new THREE.BufferAttribute(nrm, 3).setUsage(THREE.DynamicDrawUsage));
+  geo.setIndex(index);
   // everything lies within the beach and the bay: never culled by a stale sphere
   geo.boundingSphere = new THREE.Sphere(new THREE.Vector3(10, 4, 0), 140);
   const mesh = withLocalUuids('seaside-gulls', () => {
-    const m = new THREE.Mesh(geo, litMaterial(0xffffff, { vertexColors: true, flatShading: true, side: THREE.DoubleSide }));
+    const m = new THREE.Mesh(geo, litMaterial(0xffffff, { vertexColors: true, side: THREE.DoubleSide }));
     m.name = 'seasideGulls';
     m.frustumCulled = false;
     m.userData.noCast = true;
@@ -142,11 +108,11 @@ function buildGulls(/** @type {{ reducedMotion?: boolean, rung?: number, hide?: 
   });
 
   /** @typedef {typeof gulls[number]} Gull */
-  const _q = new THREE.Quaternion(); const _qz = new THREE.Quaternion(); const _qg = new THREE.Quaternion();
+  const _q = new THREE.Quaternion(); const _qg = new THREE.Quaternion();
   const _e = new THREE.Euler();
   const _m = new THREE.Matrix4(); const _pm = new THREE.Matrix4(); const _full = new THREE.Matrix4();
   const _v = new THREE.Vector3(); const _one = new THREE.Vector3(1, 1, 1); const _pos = new THREE.Vector3();
-  const _Y = new THREE.Vector3(0, 1, 0); const _Z = new THREE.Vector3(0, 0, 1);
+  const _Z = new THREE.Vector3(0, 0, 1);
   const fulls = Array.from({ length: 6 }, () => new THREE.Matrix4());
 
   // a part's own motion about its joint, in the gull's frame (written into fulls[k])
@@ -166,24 +132,29 @@ function buildGulls(/** @type {{ reducedMotion?: boolean, rung?: number, hide?: 
     // head: idle turn and pecking
     _e.set(s.peck + 0.06 * Math.sin(s.ph * 40), s.turn, 0, 'YXZ');
     partMatrix(P.HEAD, _q.setFromEuler(_e), _m);
-    // wings: fold about y (the right folds back by +90 deg), beat about z
+    // wings: blended between open and folded, beating about z while open
     for (const [k, side] of [[P.WING_R, 1], [P.WING_L, -1]]) {
-      _q.setFromAxisAngle(_Y, side * s.fold * 1.5);
-      _qz.setFromAxisAngle(_Z, side * s.flap);
-      partMatrix(k, _q.premultiply(_qz), _m);
+      gullBlend(tpl[k], s.fold, base, baseN, starts[k]);
+      partMatrix(k, _q.setFromAxisAngle(_Z, side * s.flap * (1 - s.fold)), _m);
     }
     // legs: tucked back in the air, stepping on the ground
     for (const [k, side] of [[P.LEG_R, 1], [P.LEG_L, -1]]) {
       _e.set(s.tuck * 1.4 + side * s.step, 0, 0, 'XYZ');
       partMatrix(k, _q.setFromEuler(_e), _m);
     }
-    const o = i * per * 3;
-    for (let v = 0; v < per; v++) {
-      const e = fulls[partOf[v]].elements;
-      const x = base[v * 3]; const y = base[v * 3 + 1]; const z = base[v * 3 + 2];
-      pos[o + v * 3] = e[0] * x + e[4] * y + e[8] * z + e[12];
-      pos[o + v * 3 + 1] = e[1] * x + e[5] * y + e[9] * z + e[13];
-      pos[o + v * 3 + 2] = e[2] * x + e[6] * y + e[10] * z + e[14];
+    for (let k = 0, v = 0; k < tpl.length; k++) {
+      const e = fulls[k].elements;
+      for (const end = v + tpl[k].pos.length / 3; v < end; v++) {
+        const j = v * 3; const o = (i * per + v) * 3;
+        const x = base[j]; const y = base[j + 1]; const z = base[j + 2];
+        pos[o] = e[0] * x + e[4] * y + e[8] * z + e[12];
+        pos[o + 1] = e[1] * x + e[5] * y + e[9] * z + e[13];
+        pos[o + 2] = e[2] * x + e[6] * y + e[10] * z + e[14];
+        const a = baseN[j]; const b = baseN[j + 1]; const c = baseN[j + 2];
+        nrm[o] = e[0] * a + e[4] * b + e[8] * c;
+        nrm[o + 1] = e[1] * a + e[5] * b + e[9] * c;
+        nrm[o + 2] = e[2] * a + e[6] * b + e[10] * c;
+      }
     }
   }
 
@@ -290,6 +261,7 @@ function buildGulls(/** @type {{ reducedMotion?: boolean, rung?: number, hide?: 
       write(i, gulls[i]);
     }
     geo.attributes.position.needsUpdate = true;
+    geo.attributes.normal.needsUpdate = true;
     if (reducedMotion) frozen = true; // the one write is the pose, held
   }
   update(0, 0, null);

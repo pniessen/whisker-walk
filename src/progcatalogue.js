@@ -53,6 +53,7 @@ import { FOUND_CATALOG } from './foundwear/index.js';
 import { GIFT_CATALOG } from './foundwear/gifts.js';
 import { HOLIDAY_CATALOG } from './foundwear/holidaywear.js'; import { MONTHLY_CATALOG } from './monthly.js'; // monthly events (behind ?monthly=1)
 import { IS_FAMILY, FAMILY_AREAS } from './familyflag.js';
+import { RESERVED_PLACE_IDS } from './reservedplaces.js';
 // The family build keeps its own save beside nothing else: another key, so a public save is never read
 // by it and the reverse (private edition; src/familyflag.js).
 export const SAVE_KEY = IS_FAMILY ? 'whisker-walk-family-save' : 'whisker-walk-save';
@@ -487,7 +488,9 @@ export const CATALOG = {
 // entry. Declared after CATALOG rather than up with the other sanitize
 // bounds because a `const` is in its temporal dead zone until its own
 // initializer runs.
-export const KNOWN_AREA_IDS = new Set(Object.keys(CATALOG.areas));
+export const KNOWN_AREA_IDS = new Set([...Object.keys(CATALOG.areas), ...RESERVED_PLACE_IDS]); // every place id the save keeps
+/** A reserved id whose world is not in the catalog yet (src/reservedplaces.js): kept in the save, never shown or walked to. @param {string} id */
+export const isDarkPlace = (id) => RESERVED_PLACE_IDS.includes(id) && !Object.hasOwn(CATALOG.areas, id);
 export const HOLIDAY_AREAS = new Set([...KNOWN_AREA_IDS, 'den']); // the places a Winter Lights thirds record may name (the den is lit too)
 
 // v21 Stream 2. Accessory ids, for the colony sanitizer (a cat's `wear`, the

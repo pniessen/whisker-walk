@@ -8,13 +8,13 @@
 // Nothing is told in cue cards: the magpie, the glints and the prompts beside things say it all.
 import { hasSkill } from '../../skills.js';
 import { phrase } from '../../clanphrases.js';
+import { cuesOn } from '../../cues.js';
 import { NAMES, PAID } from './words.js';
 import { LEAP, FLAG, MOUTH, WINDY_WALK, readState, released, storyDue, waitsOf, waitBits } from './rules.js';
 import { createMagpieScene, homeOf } from './scene.js';
 import { createSpyglass } from './view.js';
 import { createAntics } from './antics.js';
 import { magpieCue } from './cue.js';
-import { cuesOn } from '../../cues.js';
 import {
   HIGH_Y, TOP_Y, LANTERN, LOFT, TAKEOFF, NEST, THEFT_FROM, THEFT_PASS, THEFT_LAND, PILE, GUARD, FOIL_SPOTS, SUN, SCARED_AT, LOFT_PERCH, TOWER_PERCH,
   TELESCOPE_AT, SPIKE_AT, TAKE_R, TAKEOFF_R, NEST_R, TELESCOPE_R, SPIKE_R,
@@ -76,6 +76,7 @@ export function start(host) {
   let st = readState(rec);
   const scene = createMagpieScene(host);
   const { bird } = scene;
+  const cued = cuesOn(); // (read once, not per frame: it builds a URLSearchParams. ?cues=1: the shared marks, not these)
   const view = createSpyglass(typeof document === 'undefined' ? null : document);
   const leaps = () => hasSkill(state(), LEAP);
   const has = (/** @type {number} */ bit) => (st.flags & bit) !== 0;
@@ -337,10 +338,10 @@ export function start(host) {
       stepBird(dt, p);
       stepLook(dt);
       scene.update(dt);
-      scene.loftMark(st.mouth === 'bell' && !cuesOn() && !doneBefore && !theft && !host.isDone(), dt, p);
+      scene.loftMark(st.mouth === 'bell' && !cued && !doneBefore && !theft && !host.isDone(), dt, p);
       scene.sun(t);
       if (ending > 0) { ending -= dt; scene.wheel(t); }
-      scene.glint(cuesOn() || doneBefore || theft || host.isDone() ? [] : targetsOf(st, leaps), p, t, antics.pointing ? 2.6 : 1); // (?cues=1: the shared marks instead)
+      scene.glint(cued || doneBefore || theft || host.isDone() ? [] : targetsOf(st, leaps), p, t, antics.pointing ? 2.6 : 1);
       last.x = p.x; last.y = p.y; last.z = p.z;
     },
     prompt: (/** @type {At} */ p) => act(p)?.text ?? null,

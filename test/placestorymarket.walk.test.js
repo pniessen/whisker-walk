@@ -1,6 +1,6 @@
 // The Market story played through by a bot on a real walk (src/placestory/market/): both routes, the keys, the boards, the
 // lunch, the flag, the collar, a walk begun again, rooms, the stallholders' manners, and what it draws.
-import { describe, it, expect, beforeAll, beforeEach, afterEach } from 'vitest';
+import { describe, it, expect, beforeAll, beforeEach, afterEach, vi } from 'vitest';
 import * as THREE from 'three';
 import { walkHarness, areas, fakeDocument, anything } from './helpers/walkharness.js';
 import { loadPlaceStory } from '../src/placestory/hook.js';
@@ -310,6 +310,63 @@ describe('the story, played through', () => {
     b.frames(2);
     expect(ticks.n).toBe(3); // and he is done
     b.end();
+  }, 90_000);
+
+  it('the cheese seller\'s arm swings three times at his lunch, and holds still under reduced motion (the in-game switch or the device)', () => {
+    const swing = (settingsValues, device) => {
+      if (device) vi.stubGlobal('matchMedia', (q) => ({ matches: q === '(prefers-reduced-motion: reduce)', addEventListener() {}, removeEventListener() {} }));
+      const h = walkHarness({ settingsValues, save: (p) => { p.addPoints(9999); p.state.unlocked.areas.push('market'); p.setArea('market'); p.savePlaceStory((st) => { st.placeStories = { market: { step: 4, done: 0, flags: FLAG.FITTED | FLAG.BOARD_BUTCHER, keeps: 0, best: [0, 0, 0, 0], time: [0, 0, 0, 0], slot: [0, 0, 5, 0, 0, 0, 0, 0] } }; return true; }); } });
+      const b = bot(h);
+      const arm = b.session.market.keepers.cheese.arm;
+      b.go(offerSpot('cheese'));
+      b.frames(0.5);
+      const rest = arm.rotation.z;
+      b.go({ x: 0, z: 6 });
+      expect(b.rec().flags & FLAG.LUNCH).toBeTruthy();
+      let most = 0;
+      for (let i = 0; i < 3 / DT; i++) { b.frames(); most = Math.max(most, Math.abs(arm.rotation.z - rest)); }
+      b.end();
+      vi.unstubAllGlobals();
+      globalThis.document = fakeDocument();
+      return most;
+    };
+    expect(swing({}, false)).toBeGreaterThan(1);
+    expect(swing({ reducedMotion: true }, false)).toBeLessThan(0.3);
+    expect(swing({}, true)).toBeLessThan(0.3);
+  }, 90_000);
+
+  it('the sellers\' nod and sigh swing an arm, and hold still under reduced motion (the in-game switch or the device)', () => {
+    const swings = (settingsValues, device) => {
+      if (device) vi.stubGlobal('matchMedia', (q) => ({ matches: q === '(prefers-reduced-motion: reduce)', addEventListener() {}, removeEventListener() {} }));
+      const b = bot(walkHarness({ settingsValues, save: (p) => { p.addPoints(9999); p.state.unlocked.areas.push('market'); p.setArea('market'); } }));
+      const most = (seconds, act) => {
+        const arms = Object.values(b.session.market.keepers).map((k) => k.arm).filter(Boolean);
+        const rest = arms.map((a) => a.rotation.z);
+        let far = 0;
+        const look = () => arms.forEach((a, i) => { far = Math.max(far, Math.abs(a.rotation.z - rest[i])); });
+        act?.(); look();
+        for (let i = 0; i < seconds / DT; i++) { b.frames(); look(); }
+        return far;
+      };
+      b.take('button', 'big red button');
+      b.go(offerSpot('toys'));
+      b.frames(0.5);
+      const nod = most(1.2, () => b.press('E — offer the big red button'));
+      b.go({ x: 0, z: 12 });
+      b.frames(1);
+      const sigh = most(STUCK_S + 4);
+      b.end();
+      vi.unstubAllGlobals();
+      globalThis.document = fakeDocument();
+      return { nod, sigh };
+    };
+    const moving = swings({}, false);
+    expect(moving.nod).toBeGreaterThan(1);
+    expect(moving.sigh).toBeGreaterThan(1);
+    for (const still of [swings({ reducedMotion: true }, false), swings({}, true)]) {
+      expect(still.nod).toBeLessThan(0.3);
+      expect(still.sigh).toBeLessThan(0.3);
+    }
   }, 90_000);
 
   it('a seller she needs sighs over his broken thing when she is stuck, and says nothing', () => {
