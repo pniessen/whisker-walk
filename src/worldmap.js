@@ -48,7 +48,7 @@ export const LAYOUT = Object.freeze({
   roofs: [600, 330], gorge: [870, 330], fair: [1130, 310], farm: [1430, 330],
   river: [260, 500], woods: [570, 520], town: [860, 540], park: [1130, 530], lighthouse: [1450, 550],
   crystal: [300, 760], house: [590, 740], docks: [860, 780], market: [1130, 770], seaside: [1430, 770],
-  reef: [1710, 740], moon: [1280, -135], venice: [450, 240],
+  reef: [1710, 740], moon: [1280, -135], venice: [100, 320],
   ...(IS_FAMILY ? { family: [1690, 345] } : {}), // the family build's own house (docs/family-private.md), on the east side by the Farm
 });
 const at = (id) => ({ x: LAYOUT[id][0], y: LAYOUT[id][1], r: PLACE_R });

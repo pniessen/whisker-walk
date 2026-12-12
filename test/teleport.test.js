@@ -50,7 +50,7 @@ afterEach(() => { setTele(null); setGreenhouse(null); });
 describe('the gate table', () => {
   it('is the Greenhouse pair (the Park\'s archway, awake after 2 Park walks, and the Greenhouse\'s own return arch) and the Moon pair, each end the other\'s twin', () => {
     expect(Object.keys(TELE_ENDS)).toEqual(['park', 'moon', 'seaside', 'reef', 'docks', 'crystal', 'farm', 'snowville', 'greenhouse', 'jungle', 'venice']);
-    expect(ALL.map((e) => e.id)).toEqual(['park-greenhouse', 'park-moon', 'moon-park', 'seaside-reef', 'reef-seaside', 'docks-crystal', 'crystal-docks', 'farm-snowville', 'snowville-farm', 'greenhouse-park', 'greenhouse-jungle', 'jungle-greenhouse', 'docks-venice', 'venice-docks']);
+    expect(ALL.map((e) => e.id)).toEqual(['park-greenhouse', 'park-moon', 'moon-park', 'seaside-reef', 'reef-seaside', 'docks-crystal', 'docks-venice', 'crystal-docks', 'farm-snowville', 'snowville-farm', 'greenhouse-park', 'greenhouse-jungle', 'jungle-greenhouse', 'venice-docks']);
     expect(PG.twin).toBe(GP.id);
     expect(GP.twin).toBe(PG.id);
     expect(PG.to).toBe('greenhouse');
@@ -64,6 +64,13 @@ describe('the gate table', () => {
       expect(e.wake, e.id).toBe(false);
       if (e.id.includes('moon') || e.id.includes('reef') || e.id.includes('crystal') || e.id.includes('snowville') || e.id.includes('jungle')) continue; // (the Jungle pair: test/junglegate.test.js; the Moon pair: describe 'the Moon gate'; the Reef pair: test/reefgate.test.js; the Crystal pair: the Crystal Cave contract)
       expect(e.suit, e.id).toBeNull();
+      if (e.id.includes('venice')) { // the Venice pair: awake after two Docks walks, the Docks' side draws the gate, Venice draws its own return arch
+        expect(e.needWalks, e.id).toBe(e.id === 'docks-venice' ? T.VENICE_NEED_WALKS : 0);
+        expect(e.own, e.id).toBe(e.id === 'venice-docks');
+        expect(e.gateway, e.id).toBe('tele-docks-venice');
+        expect(Object.isFrozen(e), e.id).toBe(true);
+        continue;
+      }
       expect(e.needWalks, e.id).toBe(e.id === 'park-greenhouse' ? T.GREENHOUSE_NEED_WALKS : 0);
       expect(e.own, e.id).toBe(e.id === 'greenhouse-park'); // the Greenhouse draws its own return arch, as the Moon its ring
       expect(e.gateway, e.id).toBe('tele-park-greenhouse');
@@ -98,6 +105,7 @@ describe('the gate table', () => {
       // she stands east of a gate she walked through heading west, and faces west, toward it: rotation.y +pi/2 turns -z toward -x
       // (the Park's Moon gate faces east: she lands west of it, facing east)
       if (e.id === 'park-moon') { expect(e.faces).toBe('east'); expect(a.yaw).toBe(-Math.PI / 2); expect(a.x).toBeLessThan(e.x); continue; }
+      if (e.id === 'docks-venice') { expect(e.faces).toBe('east'); expect(a.yaw).toBe(-Math.PI / 2); expect(a.x).toBeLessThan(e.x); continue; } // (the Docks' Venice gate faces east too: she lands west of it)
       if (e.id === 'moon-park') { expect(e.faces).toBe('north'); expect(a.yaw).toBe(0); expect(a.z).toBeGreaterThan(e.z); continue; } // lands south of it, facing -z, toward it
       if (e.id.includes('reef') || e.id.includes('crystal') || e.id.includes('snowville') || e.id.includes('jungle')) continue; // (the Jungle pair is checked in test/junglegate.test.js; the Snowville pair is checked in test/snowvilleworld.test.js and test/snowvillegate.test.js; the Reef pair is checked in test/reefgate.test.js)
       expect(e.faces).toBe('west');

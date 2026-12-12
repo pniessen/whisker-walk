@@ -5,6 +5,7 @@ import { describe, it, expect, afterEach } from 'vitest';
 import { setTele } from '../src/teleflag.js';
 import { setTreehouse } from '../src/treehouseflag.js';
 import { setJungle } from '../src/jungleflag.js';
+import { setVenice } from '../src/venflag.js';
 import { CATALOG } from '../src/progression.js';
 import {
   BOARD, TERRITORIES, LAKE, POND, RIVER, PATHS, BRIDGE, STAR, LAND, placeState, shortLockLine, opensAfterLine, ISLAND, CAMP_AT, territoryMapModel } from '../src/territories.js';
@@ -25,15 +26,15 @@ function fresh() {
     equipped: { cat: 'tabby' }, area: 'neighborhood',
   };
 }
-const GATE_IDS = ['moon', 'reef', 'crystal', 'snowville', 'jungle'];
+const GATE_IDS = ['moon', 'reef', 'crystal', 'snowville', 'jungle', 'venice'];
 // every switch on and every gate place walked, so every place is drawn
 function everything(extra = {}) {
-  setTele(true); setTreehouse(true); setJungle(true);
+  setTele(true); setTreehouse(true); setJungle(true); setVenice(true);
   const s = fresh();
   for (const id of GATE_IDS) s.walks[id] = 1;
   return { ...s, ...extra };
 }
-afterEach(() => { setTele(null); setTreehouse(null); setJungle(null); });
+afterEach(() => { setTele(null); setTreehouse(null); setJungle(null); setVenice(null); });
 
 const regionOf = (m, id) => m.regions.find((r) => r.id === id);
 function regionHtml(html, id) {
@@ -104,7 +105,7 @@ describe('world map: the world as data', () => {
     for (const list of [STREET_PLACES, TOWN_PLACES, GATE_PLACES, COAST, GATEWAYS, MOON_BEAM, LAYOUT]) expect(Object.isFrozen(list)).toBe(true);
     expect(STREET_PLACES.map((p) => p.id)).toEqual(['park', 'fair', 'farm', 'docks', 'seaside', 'lighthouse', 'greenhouse', 'treehouse']);
     expect(TOWN_PLACES.map((p) => p.id)).toEqual(['roofs', 'market', 'house']);
-    expect(GATE_PLACES.map((p) => p.id)).toEqual(['reef', 'crystal', 'moon', 'jungle', 'snowville']);
+    expect(GATE_PLACES.map((p) => p.id)).toEqual(['reef', 'crystal', 'moon', 'jungle', 'snowville', 'venice']);
     expect(STREET_PLACES.every((p) => p.areaId === p.id) && TOWN_PLACES.every((p) => p.areaId === p.id) && GATE_PLACES.every((p) => p.areaId === p.id)).toBe(true);
     for (const p of [...STREET_PLACES, ...TOWN_PLACES, ...GATE_PLACES]) expect([p.x, p.y, p.r], p.id).toEqual([...LAYOUT[p.id], PLACE_R]);
     expect(STREET_LAND).toEqual({ park: '#b9dc8f', fair: '#e9b7c9', farm: '#e3cf7e', docks: '#b7b9bf', seaside: '#ecdca8', lighthouse: '#cfdad2', greenhouse: '#bfe3b5', treehouse: '#a6cf86' });
@@ -115,7 +116,7 @@ describe('world map: the world as data', () => {
 
   it('every place in the catalog is on the map exactly once; the gate places only when their switch is on and walked', () => {
     const plain = worldMapModel(fresh(), CATALOG);
-    expect(plain.regions.map((r) => r.areaId).sort()).toEqual(Object.keys(CATALOG.areas).filter((id) => !['greenhouse', 'treehouse', 'snowville', 'jungle', 'reef', 'crystal', 'moon'].includes(id)).sort());
+    expect(plain.regions.map((r) => r.areaId).sort()).toEqual(Object.keys(CATALOG.areas).filter((id) => !['greenhouse', 'treehouse', 'snowville', 'jungle', 'reef', 'crystal', 'moon', 'venice'].includes(id)).sort());
     const all = worldMapModel(everything(), CATALOG);
     expect(all.regions.map((r) => r.areaId).sort()).toEqual(Object.keys(CATALOG.areas).filter((id) => id !== 'den').sort());
     expect(all.world).toEqual(WORLD);
