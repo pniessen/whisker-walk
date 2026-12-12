@@ -2,6 +2,7 @@
 // It moved out of the landing chunk (market.js) with no change of behaviour: market.js calls it through ST.life inside record.life, which runs after the area loader has awaited every stage with the base chunk.
 import { ST } from './marketstages.js';
 import { createMarketLife } from './marketlife.js';
+import { marketFigure } from '../marketkeeper.js';
 import { dressFacades } from './marketfacade.js';
 import { festivalOf } from './marketfest.js';
 import { seasonOf } from './marketseason.js';
@@ -12,5 +13,7 @@ import { withSkate } from '../skateflag.js';
 ST.life = Object.freeze({ createMarketLife: (area, ctx) => {
   const c = ctx.fest !== undefined ? ctx : { ...ctx, fest: festivalOf(ctx.holidayDecor, ctx.now ?? new Date(), ctx.season ?? seasonOf(ctx.now ?? new Date())) };
   dressFacades(area, c);
-  return withSkate(createMarketLife(area, c), { areaId: 'market', areaData: area, scene: c.scene, player: c.player, ground: c.ground, reducedMotion: c.reducedMotion }); // ?skate=1: the found boards
+  const life = createMarketLife(area, c);
+  ST.shops?.addMarketShops(area, c, life, marketFigure); // ?shops=1: the three shops (marketshops.js)
+  return withSkate(life, { areaId: 'market', areaData: area, scene: c.scene, player: c.player, ground: c.ground, reducedMotion: c.reducedMotion }); // ?skate=1: the found boards
 } });
