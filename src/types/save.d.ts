@@ -564,10 +564,11 @@ export interface LoadedState {
   failed?: boolean;
   keepMain?: boolean;
 }
-/** A copy of a raw save kept beside the save: { at, raw }. */
+/** A copy of a raw save kept beside the save: { at, raw, code }. `code` is the cloud code of the cat it belongs to (null: none). */
 export interface SaveBackup {
   at: number | null;
   raw: string;
+  code?: string | null;
 }
 export type BackupKind = 'unreadable' | 'reset' | 'cloud' | 'merge' | 'restore';
 export interface BackupInfo {
