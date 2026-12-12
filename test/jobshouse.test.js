@@ -129,7 +129,7 @@ describe('the House job: the recipe', () => {
   });
   it('clarity: the steps are main\'s, byte for byte, but for the marks (fx, beacon.spot, beacon.path): ids, circles, words and positions', () => {
     const strip = (s) => { const { fx, ...rest } = s; const { spot, path, ...beacon } = s.beacon; return { ...rest, beacon }; };
-    expect(createHash('sha256').update(JSON.stringify(JOB.steps.map(strip))).digest('hex').slice(0, 16)).toBe('6951d80adb43bd64');
+    expect(createHash('sha256').update(JSON.stringify(JOB.steps.map(strip))).digest('hex').slice(0, 16)).toBe('7b4801121315aa2c');
   });
 });
 

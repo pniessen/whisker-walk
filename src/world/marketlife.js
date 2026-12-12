@@ -96,12 +96,11 @@ import { MARKET_REGISTRATION, marketArea, MUSICIAN, PIGEON_PATCH, TREAT_STALLS, 
 import { applePaths, createApples, createPetals, createBucketBlooms, rollPaths, createRollers, WOOL, WOOL_COLOURS, MARKET_WOOL_SALT } from './marketfruit.js';
 import { inWatchZone } from '../marketrules.js';
 import { createMusician } from './marketfolk.js';
-import { createMarketSound, BELL } from './marketsound.js';
-import { loudness } from './roofssound.js';
-import { findAt, noteMarketFind, marketFindKey, MARKET_FIND_ANCHORS } from './marketfinds.js';
-import { findMarks } from '../cues.js';
+import { createMarketSound } from './marketsound.js';
+import { MARKET_FIND_ANCHORS } from './marketfinds.js';
+import { createFinding, createBicycle } from './marketlifeparts.js';
 import { createErrands } from './marketerrandlive.js';
-import { createRoofsSmoke } from './roofsair.js';
+import { createRoofsSmoke } from './roofssmoke.js';
 import { dayPart, toneAt, openAt, closeAt } from './marketreact.js';
 import { createCreatures } from './marketcreatures.js';
 import { createMarketWeather } from './marketweather.js';
@@ -148,22 +147,73 @@ function woolAvoid(/** @type {number} */ x, /** @type {number} */ z) {
   }
   return false;
 }
-// still: her paws within this of where she came to rest (roofsmoments.js's)
-export const STILL_EPS = 0.05; // m
-// a step over this speed is a perch snap or a respawn, not her running
-const SNAP_SPEED = 12; // m/s
-// the bicycle's rock when a cat lands in its basket: ±amp rad about its own
-// length, `hz` times a second, dying away to still over `secs`
-export const BASKET_ROCK = Object.freeze({ amp: (2 * Math.PI) / 180, secs: 1.5, hz: 1.6 });
-// a partner is in the basket: her cat within `near` m of it, drawn at least
-// its height less `below` up (remotecats.js entry.h)
-const PARTNER_IN = Object.freeze({ near: 0.15, below: 0.2 });
+export { STILL_EPS, BASKET_ROCK } from './marketlifeparts.js';
 const BASKET = MARKET_FIND_ANCHORS.basket;
 
 function findBy(/** @type {import('../types/walkdeps.js').LiveEntry[] | undefined | null} */ list, /** @type {'kind' | 'id'} */ key, /** @type {string} */ value) {
   if (!list) return null;
   for (let i = 0; i < list.length; i++) if (list[i][key] === value) return /** @type {Entry} */ (list[i]);
   return null;
+}
+
+// The stalls' things that go over (V1 the apples, the yarn basket's wool, V2 the petals and the bucket's blooms):
+// made hidden or not yet, each set off once by the walk's own props.
+function createStallProps(/** @type {import('three').Scene | null} */ scene, /** @type {{ x: number, z: number } | null} */ crateAt, /** @type {boolean} */ reducedMotion) {
+  const bucketRow = /** @type {any} */ (MARKET_REGISTRATION.propSet.knockables).find((/** @type {{ id: string }} */ k) => k.id === MARKET_BUCKET_ID);
+  let petals = scene && bucketRow ? createPetals(scene, bucketRow.fallTo) : null;
+  let blooms = scene && bucketRow ? createBucketBlooms() : null;
+  let bloomsIn = false;
+  let apples = /** @type {ReturnType<typeof createApples> | null} */ (null);
+  let wool = /** @type {ReturnType<typeof createRollers> | null} */ (null);
+  let basketEntry = /** @type {{ tipped?: boolean, anim: number, group: import('three').Object3D, down?: boolean } | null} */ (null);
+  let bucket = /** @type {{ tipped?: boolean, anim: number, group: import('three').Object3D, down?: boolean } | null} */ (null);
+  let shown = false;
+
+  return {
+    update(/** @type {number} */ dt, /** @type {{ tipped?: boolean, anim: number, group: import('three').Object3D } | null} */ crate, /** @type {import('../types/walkdeps.js').LiveSession | null} */ session) {
+      if (!apples && scene && crateAt) {
+        if (crate?.tipped && crate.anim <= ROLL_AT) {
+          apples = createApples(scene, applePaths(PLAN_AREA, crateAt, crate.group.rotation.y), { reducedMotion });
+          apples.start();
+        }
+      }
+      apples?.update(dt);
+      // the yarn basket: the wool rolls once it is nearly over, the same on both screens
+      basketEntry ??= findBy(session?.tippables?.list, 'kind', BASKET_KIND);
+      if (!wool && scene && basketEntry?.tipped && basketEntry.anim <= ROLL_AT) {
+        const at = basketEntry.group.position;
+        wool = createRollers(scene, rollPaths(PLAN_AREA, at, basketEntry.group.rotation.y, WOOL, MARKET_WOOL_SALT, woolAvoid), {
+          reducedMotion, spec: WOOL, salt: MARKET_WOOL_SALT, colours: WOOL_COLOURS, name: 'marketWool',
+        });
+        wool.start();
+      }
+      wool?.update(dt);
+      if (blooms && !bloomsIn) {
+        bucket ??= findBy(session?.knockables?.list, 'id', MARKET_BUCKET_ID);
+        if (bucket?.group) {
+          bucket.group.add(blooms.mesh);
+          bloomsIn = true;
+        }
+      }
+      if (petals && !shown) {
+        bucket ??= findBy(session?.knockables?.list, 'id', MARKET_BUCKET_ID);
+        if (bucket?.down && bucket.anim <= 0) {
+          petals.show();
+          shown = true;
+        }
+      }
+    },
+    dispose() {
+      apples?.dispose();
+      wool?.dispose();
+      petals?.dispose();
+      blooms?.dispose();
+      apples = null;
+      wool = null;
+      petals = null;
+      blooms = null;
+    },
+  };
 }
 
 // createMarketLife(area, ctx) -> { update(dt, t, catPos, camera, session), dispose(), musician, sound }.
@@ -176,16 +226,8 @@ export function createMarketLife(/** @type {MarketBuilt} */ area, ctx = /** @typ
   const scene = ctx.scene ?? null;
   const reducedMotion = ctx.reducedMotion ?? false;
   const crateAt = area?.anchors?.apples ?? null;
-  const bucketRow = /** @type {any} */ (MARKET_REGISTRATION.propSet.knockables).find((/** @type {{ id: string }} */ k) => k.id === MARKET_BUCKET_ID);
-  let petals = scene && bucketRow ? createPetals(scene, bucketRow.fallTo) : null;
-  let blooms = scene && bucketRow ? createBucketBlooms() : null;
-  let bloomsIn = false;
-  let apples = /** @type {ReturnType<typeof createApples> | null} */ (null);
+  const stalls = createStallProps(scene, crateAt, reducedMotion);
   let crate = /** @type {{ tipped?: boolean, anim: number, group: import('three').Object3D, down?: boolean } | null} */ (null);
-  let wool = /** @type {ReturnType<typeof createRollers> | null} */ (null);
-  let basketEntry = /** @type {{ tipped?: boolean, anim: number, group: import('three').Object3D, down?: boolean } | null} */ (null);
-  let bucket = /** @type {{ tipped?: boolean, anim: number, group: import('three').Object3D, down?: boolean } | null} */ (null);
-  let shown = false;
   let disposed = false;
   const lite = !!ctx.tier && (ctx.tier.shadows === false || ctx.tier.name === 'low' || (ctx.tier.rung ?? 0) >= 3);
   const flutter = area?.flutter ?? [];
@@ -221,22 +263,14 @@ export function createMarketLife(/** @type {MarketBuilt} */ area, ctx = /** @typ
     : null;
   // the walk's pigeons (critters.js): birds whose spawn reads as a pigeon
   const pigeons = (ctx.critters?.list ?? []).filter((c) => c?.type === 'bird' && c.def?.labelAs === 'pigeon');
-  const pigeonWas = pigeons.map((c) => !!c.fleeing);
   let sound = ctx.audio
     ? createMarketSound(ctx.audio, { pigeons: pigeons.length ? /** @type {import('./marketsound.js').Pigeon[]} */ (/** @type {unknown} */ (pigeons)) : [PIGEON_PATCH], musician: MUSICIAN, stalls: TREAT_STALLS.map((id) => stallById(id).at), chimes: STALLS.filter((st) => st.w > 0).map((st) => st.at), zones: { bees: stallById('flowers').at, gulls: stallById('fish').at, bells: stallById('baker').at, till: stallById('milk').at, accordion: CAFE.tables[0] } })
     : null;
 
-  // finding
+  // finding (marketlifeparts.js)
   const log = ctx.log ?? null;
   const progression = ctx.progression ?? null;
-  const found = new Set(); // this walk's
-  const marks = scene ? findMarks(scene, Object.fromEntries(Object.entries(MARKET_FIND_ANCHORS).map(([id, a]) => [id, { x: a.x, y: /** @type {{ y?: number }} */ (a).y ?? (id === 'musician' ? 1.2 : 0), z: a.z }])), { reduced: reducedMotion, found, log, key: marketFindKey }) : null; // ?cues=1: a Twinkle on each find still to make (over the musician's head)
-  const spot = { x: 0, y: 0, z: 0, speed: 0, still: 0, perched: /** @type {boolean | null} */ (null), rest: /** @type {unknown} */ (null), pigeonFlush: /** @type {{ x: number, z: number } | null} */ (null), crateTipped: false, yaw: /** @type {number | null} */ (null) };
-  const flush = { x: 0, z: 0 };
-  const restAt = { x: 0, y: 0, z: 0, set: false };
-  let restWas = false;
-  const last = { x: 0, z: 0, set: false, speed: 0 };
-  let crateWas = /** @type {boolean | null} */ (null); // the crate's `tipped` last frame, once it is found
+  const finding = createFinding({ scene, reducedMotion, log, progression, pigeons });
 
   // the six missions (marketerrandlive.js): only on a walk with a scene
   // PLACE JOBS (src/jobs/places/market.js): WHILE a job runs the stallholders' treats and the cheese stall's own keeper sit out (the job's seller stands in for him: area.jobFlags,
@@ -245,107 +279,10 @@ export function createMarketLife(/** @type {MarketBuilt} */ area, ctx = /** @typ
   const makeErrands = () => (scene ? createErrands({ scene, ground: ctx.ground, area, log, progression, reducedMotion, tink: (/** @type {number} */ d) => sound?.voice('tink', d) }) : null);
   let errands = ctx.jobActive && !ctx.jobSet ? null : makeErrands(); // (on a job set walk the missions wait their turn, jobgate.js)
 
-  // the bicycle
-  const bicycle = area?.bicycle ?? null;
-  const rockFrom = bicycle ? bicycle.rotation.x : 0;
-  let rockT = -1; // seconds into a rock, or -1
-  let inBasket = false;
-  const partnersIn = new Set(); // remotes' entries in the basket now (a partner who left is dropped)
-  let listNow = /** @type {unknown[] | null} */ (null); // the remotes' list this frame, for dropGone
-  const dropGone = (/** @type {unknown} */ e) => { if (!listNow || !listNow.includes(e)) partnersIn.delete(e); };
-
-  function stillness(/** @type {number} */ dt, /** @type {Pos3} */ p, /** @type {boolean} */ resting) {
-    const moved = !restAt.set || Math.hypot(p.x - restAt.x, p.y - restAt.y, p.z - restAt.z) >= STILL_EPS;
-    if (moved || (restWas && !resting)) {
-      restAt.x = p.x;
-      restAt.y = p.y;
-      restAt.z = p.z;
-      restAt.set = true;
-      spot.still = 0;
-    } else {
-      spot.still += dt;
-    }
-    restWas = resting;
-  }
-
-  // her speed: her paws' over the frame (a snap keeps the last)
-  function speedOf(/** @type {number} */ dt, /** @type {Pos3} */ p) {
-    if (last.set && dt > 0) {
-      const v = Math.hypot(p.x - last.x, p.z - last.z) / dt;
-      if (v <= SNAP_SPEED) last.speed = v;
-    }
-    last.x = p.x;
-    last.z = p.z;
-    last.set = true;
-    return last.speed;
-  }
-
-  // the nearest pigeon that took off this frame, within 3 m or not (findAt judges)
-  function pigeonsUp(/** @type {Pos3 | null} */ p) {
-    let best = Infinity;
-    for (let i = 0; i < pigeons.length; i++) {
-      const c = pigeons[i];
-      const now = !!c.fleeing;
-      if (now && !pigeonWas[i] && p) {
-        const q = c.group.position;
-        const d = Math.hypot(q.x - p.x, q.z - p.z);
-        if (d < best) {
-          best = d;
-          flush.x = q.x;
-          flush.z = q.z;
-        }
-      }
-      pigeonWas[i] = now;
-    }
-    return best < Infinity ? flush : null;
-  }
-
-  function rock() {
-    if (!bicycle || reducedMotion) return;
-    rockT = 0;
-  }
-
-  function rocking(/** @type {number} */ dt) {
-    if (rockT < 0 || !bicycle) return;
-    rockT += dt;
-    if (rockT >= BASKET_ROCK.secs) {
-      rockT = -1;
-      bicycle.rotation.x = rockFrom;
-      return;
-    }
-    const k = 1 - rockT / BASKET_ROCK.secs;
-    bicycle.rotation.x = rockFrom + BASKET_ROCK.amp * k * Math.sin(2 * Math.PI * BASKET_ROCK.hz * rockT);
-  }
-
-  const atBasket = (/** @type {{ x: number, z: number } | null | undefined} */ p) => !!p && Math.hypot(p.x - BASKET.x, p.z - BASKET.z) <= 0.05;
-
-  // her landing, and her partners'
-  function basket(/** @type {Pos3 | null} */ catPos, /** @type {import('../types/walkdeps.js').LiveSession | null} */ session) {
-    const now = atBasket(/** @type {{ x: number, z: number } | null | undefined} */ (/** @type {unknown} */ (session?.perched)));
-    if (now && !inBasket) {
-      errands?.bellRung();
-      rock();
-      sound?.bell(1);
-    }
-    inBasket = now;
-    const list = session?.remotes?.list;
-    listNow = Array.isArray(list) ? list : null;
-    if (partnersIn.size) partnersIn.forEach(dropGone); // gone from the room: no longer in it
-    if (!list) return;
-    for (let i = 0; i < list.length; i++) {
-      const e = list[i];
-      const q = e?.group?.position;
-      const isIn = !!q && Math.hypot(q.x - BASKET.x, q.z - BASKET.z) <= PARTNER_IN.near && (/** @type {number | undefined} */ (e.h) ?? 0) >= BASKET.y - PARTNER_IN.below;
-      if (isIn && !partnersIn.has(e)) {
-        partnersIn.add(e);
-        rock();
-        if (catPos) sound?.bell(loudness(Math.hypot(catPos.x - BASKET.x, catPos.z - BASKET.z), BELL.ear));
-      } else if (!isIn && partnersIn.has(e)) partnersIn.delete(e);
-    }
-  }
+  const bike = createBicycle(area?.bicycle ?? null, { reducedMotion, landing: () => errands?.bellRung(), ring: (loud) => sound?.bell(loud) });
 
   return {
-    get musician() { return musician; },
+    get musician() { return musician; }, lift: (/** @type {Pos3} */ cat) => bikeLift(cat, ctx.ground, bike.inBasket,() => sound?.bell(1)), // (the bicycle's own E line, below)
     jobOffers: () => errands?.open?.() ?? [], // the missions still to do (the welcome card, game/walkjobs.js)
     jobQuiet(/** @type {boolean} */ on) { if (jobFlags) jobFlags.quiet = jobFlags.keeperAway = !!on; },
     ...(ctx.jobActive ? { restoreErrand() { errands ??= makeErrands(); } } : {}), // only on a job walk: the missions are back
@@ -368,32 +305,10 @@ export function createMarketLife(/** @type {MarketBuilt} */ area, ctx = /** @typ
       if (musician && catPos) musician.detail(Math.hypot(catPos.x - MUSICIAN.x, catPos.z - MUSICIAN.z));
       sound?.update(dt, catPos);
       crate ??= findBy(session?.tippables?.list, 'kind', CRATE_KIND);
-      const tippedNow = !!crate?.tipped;
-      const wentOver = crateWas !== null && tippedNow && !crateWas;
-      if (crate) crateWas = tippedNow;
-      const up = pigeonsUp(catPos);
-      basket(catPos, session);
-      rocking(dt);
+      finding.watch(catPos, crate);
+      bike.update(dt, catPos, session);
       if (catPos) errands?.update(dt, t, catPos, session);
-      marks?.update(dt, catPos);
-      if (catPos) {
-        const resting = !!session?.rest;
-        stillness(dt, catPos, resting);
-        spot.x = catPos.x;
-        spot.y = catPos.y;
-        spot.z = catPos.z;
-        spot.speed = speedOf(dt, catPos);
-        spot.perched = session?.perched ?? null;
-        spot.rest = session?.rest ?? null;
-        spot.yaw = session?.cat?.rotation?.y ?? null;
-        spot.pigeonFlush = up;
-        spot.crateTipped = wentOver;
-        const here = findAt(MARKET_FIND_ANCHORS, spot);
-        if (here && !found.has(here)) {
-          found.add(here);
-          if (log && progression) noteMarketFind(here, { log, progression });
-        }
-      }
+      finding.update(dt, catPos, session);
       if (react) {
         const part = ctx.dusk ? 0.8 : reducedMotion ? 0.35 : dayPart(t);
         toneAt(part, react.uMkTone.value);
@@ -406,18 +321,18 @@ export function createMarketLife(/** @type {MarketBuilt} */ area, ctx = /** @typ
         weather?.update(dt, t, catPos, camera, part, session, sound);
         if (area?.look?.lantern && (!ctx.dusk || weather)) area.look.lantern.emissiveIntensity = (ctx.dusk ? LANTERN_MAX : LANTERN_DAY + (LANTERN_MAX - LANTERN_DAY) * close * 0.85) + (weather?.glow ?? 0);
         creatures?.update(dt, t, catPos, { part, tone: react.uMkTone.value, dusk: !!ctx.dusk });
-        rhythm?.update(dt, t, catPos, camera, session, sound, react.uMkTone.value, spot.speed, spot.still);
+        rhythm?.update(dt, t, catPos, camera, session, sound, react.uMkTone.value, finding.spot.speed, finding.spot.still);
         if (catPos && meowed) { rhythm?.meow(catPos); fest?.meow(); }
         if (landed) fest?.land();
         meowed = landed = false;
-        fest?.update(dt, t, catPos, camera, react.uMkTone.value, part, spot.still, sound, weather?.mood?.wet ?? 0);
+        fest?.update(dt, t, catPos, camera, react.uMkTone.value, part, finding.spot.still, sound, weather?.mood?.wet ?? 0);
         sound?.zones(dt, catPos);
         if (!greeted && catPos && sound) greeted = sound.greetNear(catPos);
         if (!reducedMotion) react.uMkR.value = t;
         if (catPos) react.uMkCat.value.set(catPos.x, catPos.y, catPos.z);
         react.uMkSpark.value = lite ? 0 : reducedMotion ? 0.5 : 1;
         if (!still) {
-          const moving = catPos ? spot.speed > 0.4 : false;
+          const moving = catPos ? finding.spot.speed > 0.4 : false;
           const k = moving ? 1 : 0;
           rip += (k - rip) * Math.min(1, dt * (k > rip ? 10 : 2.5));
           react.uMkRip.value = rip;
@@ -427,44 +342,12 @@ export function createMarketLife(/** @type {MarketBuilt} */ area, ctx = /** @typ
           for (const u of flutter) u.uMkAmp.value = (1 + 0.9 * gust * gust) * (weather?.amp ?? 1);
         }
       }
-      if (!apples && scene && crateAt) {
-        if (crate?.tipped && crate.anim <= ROLL_AT) {
-          apples = createApples(scene, applePaths(PLAN_AREA, crateAt, crate.group.rotation.y), { reducedMotion });
-          apples.start();
-        }
-      }
-      apples?.update(dt);
-      // the yarn basket: the wool rolls once it is nearly over, the same on both screens
-      basketEntry ??= findBy(session?.tippables?.list, 'kind', BASKET_KIND);
-      if (!wool && scene && basketEntry?.tipped && basketEntry.anim <= ROLL_AT) {
-        const at = basketEntry.group.position;
-        wool = createRollers(scene, rollPaths(PLAN_AREA, at, basketEntry.group.rotation.y, WOOL, MARKET_WOOL_SALT, woolAvoid), {
-          reducedMotion, spec: WOOL, salt: MARKET_WOOL_SALT, colours: WOOL_COLOURS, name: 'marketWool',
-        });
-        wool.start();
-      }
-      wool?.update(dt);
-      if (blooms && !bloomsIn) {
-        bucket ??= findBy(session?.knockables?.list, 'id', MARKET_BUCKET_ID);
-        if (bucket?.group) {
-          bucket.group.add(blooms.mesh);
-          bloomsIn = true;
-        }
-      }
-      if (petals && !shown) {
-        bucket ??= findBy(session?.knockables?.list, 'id', MARKET_BUCKET_ID);
-        if (bucket?.down && bucket.anim <= 0) {
-          petals.show();
-          shown = true;
-        }
-      }
+      stalls.update(dt, crate, session);
     },
     dispose() {
       disposed = true;
-      marks?.dispose();
-      found.clear();
-      partnersIn.clear();
-      if (bicycle) bicycle.rotation.x = rockFrom;
+      finding.dispose();
+      bike.dispose();
       for (const u of flutter) u.uMkAmp.value = 0;
       smoke?.dispose();
       glow?.dispose();
@@ -474,19 +357,22 @@ export function createMarketLife(/** @type {MarketBuilt} */ area, ctx = /** @typ
       fest?.dispose();
       for (const off of offVoice) off?.();
       weather?.dispose();
-      apples?.dispose();
-      wool?.dispose();
-      petals?.dispose();
-      blooms?.dispose();
+      stalls.dispose();
       musician?.dispose();
       sound?.dispose();
       errands?.dispose();
-      apples = null;
-      wool = null;
-      petals = null;
-      blooms = null;
       musician = null;
       sound = null;
     },
   };
+}
+
+// THE BICYCLE BY ONE BUTTON (the owner, 2026-12-10): the bell rings when she is in the basket, so beside it E hops her in
+// (game/interactactions.js doLift); in it, E rings the bell again.
+const BIKE_M = 3; // m across
+export function bikeLift(/** @type {{ x: number, y: number, z: number }} */ cat, /** @type {{ y?: (x: number, z: number) => number } | null | undefined} */ ground, /** @type {boolean} */ inIt, /** @type {() => void} */ ring) {
+  if (inIt) return { line: 'E — ring the bell', then: ring };
+  const base = ground?.y?.(BASKET.x, BASKET.z) ?? 0;
+  if (Math.hypot(cat.x - BASKET.x, cat.z - BASKET.z) > BIKE_M || cat.y > base + 2.5) return null;
+  return { x: BASKET.x, y: base + BASKET.y, z: BASKET.z, line: 'E — hop in and ring the bell' };
 }

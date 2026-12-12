@@ -56,7 +56,7 @@ describe('the flag', () => {
 describe('the movement table', () => {
   it('has the Moon\'s row first (the Reef\'s: test/reefseams.test.js), with the spec\'s numbers', () => {
     expect(Object.keys(PLACE_PHYSICS)).toEqual(['moon', 'reef']);
-    expect(PLACE_PHYSICS.moon).toEqual({ medium: 'vacuum', pace: 0.9, hopHeightMul: 4, hopTimeMul: 3.6, climbMul: 2, reachMul: 1.5, skip: 0.1 });
+    expect(PLACE_PHYSICS.moon).toEqual({ medium: 'vacuum', pace: 0.9, hopHeightMul: 2.4, arcLift: 0.6, hopTimeMul: 3.6, climbMul: 2, reachMul: 1.5, skip: 0.1 });
     expect(Object.isFrozen(PLACE_PHYSICS)).toBe(true);
     expect(Object.isFrozen(PLACE_PHYSICS.moon)).toBe(true);
   });
@@ -69,11 +69,11 @@ describe('the movement table', () => {
     }
     expect(placeBudget({ skills: ['spring-paws'] }, 'park')).toEqual(climbBudget({ skills: ['spring-paws'] }));
   });
-  it('on the Moon a hop is 1.4 m high and hangs 1.08 s (Spring Paws 3.6 m), the climb is doubled and the reaches grow by half', () => {
+  it('on the Moon a hop is 0.84 m high and hangs 1.08 s (Spring Paws 2.16 m), the climb is doubled and the reaches grow by half', () => {
     const arc = placeArc(BASE_POUNCE_ARC, 'moon');
-    expect(arc.height).toBeCloseTo(1.4, 6);
+    expect(arc.height).toBeCloseTo(0.84, 6);
     expect(arc.time).toBeCloseTo(1.08, 6);
-    expect(hopOffset(arc.time / 2, arc)).toBeCloseTo(1.4, 6); // the top of the arc
+    expect(hopOffset(arc.time / 2, arc)).toBeCloseTo(0.84, 6); // the top of the arc
     expect(hopOffset(arc.time, arc)).toBe(0); // lands exactly at the pose window's end
     const flat = placeArc(FLAT_POUNCE_ARC, 'moon');
     expect(flat.height).toBe(0); // reduced motion stays flat, on the same clock
@@ -126,7 +126,7 @@ describe('the pounce, as the game presses it', () => {
     h.doPounceOrClimb();
     expect(h.session.pounceTime).toBeCloseTo(1.08, 6);
     expect(h.arc().time).toBe(h.session.pounceTime);
-    expect(h.arc().height).toBeCloseTo(1.4, 6);
+    expect(h.arc().height).toBeCloseTo(0.84, 6);
   });
 });
 

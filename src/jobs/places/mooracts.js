@@ -8,6 +8,8 @@ import { THREE, buildCritter, litMaterial } from '../tools.js';
 import { birdVariant } from '../props.js';
 import { bake, boxTris, prismTris, glowMesh, freeProp } from './docksprops.js';
 import { registerEnding } from '../shared.js';
+import { cuddle } from '../cuddle.js';
+import { stayWith } from '../stay.js';
 import { createCatActor } from '../actors.js';
 import { keepClear } from '../fx.js';
 import { COATS, HOME, WARRIOR_HOME, SPAWN, WARRIOR_AT, STOP_A, STOP_B, BOULDER, WARREN_MID, WARREN_COVER, WARREN_EDGE, WATCH_SPOT } from './moordata.js';
@@ -69,19 +71,21 @@ function homeEnding(/** @type {EndingCtx} */ ctx) {
   const w = warrior.group.position, a = young.group.position;
   const side = { x: w.x - 0.9, z: w.z + 0.2 }; // where she stops, by the warrior's shoulder
   warrior.act('stand'); warrior.faceTo(a); warrior.lookAt({ x: a.x, y: 0.4, z: a.z });
-  if (reduced) { young.group.position.set(side.x, gy(ctx, side.x, side.z), side.z); young.faceTo(cat); young.sit(); warrior.faceTo(cat); warrior.sit(); } else young.walkTo(side, 2.2);
-  let t = 0, met = false;
+  if (reduced) { young.group.position.set(side.x, gy(ctx, side.x, side.z), side.z); young.faceTo(cat); young.sit(); warrior.faceTo(cat); warrior.sit(); } else { if (dist2(a, side) > 5) young.group.position.set(side.x, gy(ctx, side.x, side.z), side.z); young.walkTo(side, 2.2); } // (a partner's last step: she may be far off)
+  let t = 0, met = false, cuddling = /** @type {((dt: number) => void) | null} */ (null);
+  // she trots up, they touch noses, then the warrior washes her, nuzzles her and curls round her, and there they stay (cuddle.js)
+  const stay = stayWith(ctx, { at: side, actors: [warrior, young], cheer: () => {}, every: 4, lift: 0.6, seconds: 6, tick: (dt) => tick(dt) });
+  const tick = (/** @type {number} */ dt) => {
+    if (!met && (reduced || dist2(a, side) < 0.15)) {
+      met = true; young.sit();
+      cuddling = cuddle(warrior.group, young.group, { at: { x: side.x, y: a.y, z: side.z }, view: stay.view, reduced, purr: () => stay.purr() });
+      ctx.cues?.play('mew', side, { loop: false, volume: 0.6 });
+    }
+    cuddling?.(dt);
+  };
   return {
-    update(/** @type {number} */ dt) {
-      t += dt;
-      if (!met && !reduced && dist2(a, side) < 0.15) {
-        met = true; warrior.faceTo(a); warrior.call(); young.sit(); young.faceTo(w);
-        ctx.cues?.play('mew', side, { loop: false, volume: 0.6 });
-      }
-      if (met && t > 1.9) { warrior.faceTo(cat); warrior.sit(); young.faceTo(cat); }
-      warrior.update(dt); young.update(dt);
-      return t >= 2.6;
-    },
+    stay,
+    update(/** @type {number} */ dt) { t += dt; warrior.update(dt); young.update(dt); tick(dt); return t >= 2.6; },
     dispose() { warrior.dispose?.(); young.dispose?.(); },
   };
 }
@@ -303,11 +307,18 @@ function larkEnding(/** @type {EndingCtx} */ ctx) {
   const lark = ctx.cast?.adopt?.('lark') ?? makeLark(ctx.actorCtx, { at: BOULDER }, /** @type {import('../../types/jobs.js').JobKit} */ (/** @type {unknown} */ (k)));
   lark.placeAt(BOULDER, BOULDER.y);
   lark.call();
-  let t = 0, sung = false;
+  let t = 0, sung = false, age = 0;
+  // up it goes, then it hangs singing a little way over its boulder
+  const sing = (/** @type {number} */ dt) => {
+    age += dt;
+    const lift = ctx.reduced ? 1 : age < 1.4 ? age * 2 : 2 + 0.4 * Math.sin(age * 1.6);
+    lark.walkTo({ x: BOULDER.x + (ctx.reduced ? 0 : 0.5 * Math.sin(age * 0.8)), z: BOULDER.z, lift: BOULDER.y + lift }, 1);
+  };
   return {
+    stay: stayWith(ctx, { at: BOULDER, actors: [lark], tick: sing, voice: 'chime', every: 5, lift: 2.4, dist: 4.5, height: 2.2 }),
     update(/** @type {number} */ dt) {
       t += dt;
-      lark.walkTo({ x: BOULDER.x, z: BOULDER.z, lift: BOULDER.y + (ctx.reduced ? 2 : t * 3) }, 1);
+      sing(dt);
       lark.update(dt);
       if (t > 1.2 && !sung) { sung = true; ctx.cues?.play('chime', BOULDER, { loop: false, volume: 0.8 }); }
       return t >= 2.8;
@@ -327,6 +338,8 @@ function noseEnding(/** @type {EndingCtx} */ ctx) {
   little.sniff({ x: cat.x + ((WARREN_MID.x - cat.x) / d) * 0.35, z: cat.z + ((WARREN_MID.z - cat.z) / d) * 0.35 });
   let t = 0, squeaked = false, gone = false;
   return {
+    // the little ones bounce about outside the warren, the lookouts watching over them
+    stay: stayWith(ctx, { at: WARREN_MID, actors: [little, ...lookouts], tick: () => { if (!gone) { gone = true; little.home(); } }, voice: 'squeak', every: 5, lift: 1, dist: 4.5, height: 2 }),
     update(/** @type {number} */ dt) {
       t += dt;
       little.update(dt);

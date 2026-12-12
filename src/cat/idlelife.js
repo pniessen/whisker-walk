@@ -9,11 +9,12 @@
 //   * the tail: its curl slowly lifts and settles, and the tip twitches;
 //   * a weight shift: the legs lean a hair, as if the cat moved its weight;
 //   * a scratch (rare, sitting only; sitscratch.js): a hind paw up behind the ear, 4 to 6 strokes, 1.4 s in all;
+//   * a lip-lick after a meal at a dish (liplick.js): a small tongue tip sweeps across the muzzle, one swallow;
 //   * a sneeze (rare, 25 s apart at least): eyes squeezed, a quick head dip and shake with
-//     the ears flat, a settle and a slow blink, about a second in all;
+//     the ears flat, a settle and a slow blink, about a second in all; then, standing, 6 in 10 wipe the nose (pawwipe.js);
 //   * an air sniff (rare, her own cat only; airsniff.js): the chin up, the nose twitching, a slow look each way, 3.4 s.
 // Never the body's place, turn or scale, nor the head's place or scale (the player's bumping
-// and the people's touch read those: playermove.js, people/reach.js). The sneeze, the scratch and
+// and the people's touch read those: playermove.js, people/reach.js). The sneeze, its wipe, the scratch and
 // the air sniff turn the head, about its own box's middle (turn.js).
 //
 // Installed once at start-up (main.js: installIdleLife, its own small chunk):
@@ -43,6 +44,8 @@ import { BLINK, setIdleLife } from './animator.js';
 import { turnHeadInPlace } from './turn.js';
 import { SCRATCH, sitScratch } from './sitscratch.js';
 import { airSniff, restNose } from './airsniff.js';
+import { lick, lickNote, lickSwell } from './liplick.js';
+import { pawWipe } from './pawwipe.js';
 import { SALTS as CH } from './salts.js'; // the channels' salts
 
 export const IDLE = Object.freeze({
@@ -56,6 +59,8 @@ export const IDLE = Object.freeze({
   shift: Object.freeze({ every: 9.1, lean: 0.03 }),
   // a window of `win` s starts anywhere in each slot of `every` s, and the sneeze is the window's first `dur` s:
   // two are never nearer than every - (win - dur) = 25 s apart
+  // the nap's ear swivel (round 3): an event of `dur` s once in `every` s; each ear's twitch lasts `twitch` s, the second starting `lag` s after the first
+  napEar: Object.freeze({ every: 150, p: 0.8, dur: [0.7, 0.8], twitch: 0.4, lag: 0.35, total: 0.75, yaw: [0.35, 0.5], tip: 0.1, droop: 0.3, reduced: Object.freeze({ turn: 0.5, dur: 0.6 }) }),
   sneeze: Object.freeze({ every: 50, win: 26, p: 0.5, dur: 1, wind: 0.25, snap: 0.12, settle: 0.65, dip: 0.2, shake: 0.09, ears: 0.5 }),
   // the air sniff: it starts within the first `win` s of each slot of `every` s, so two are every - win = 126 s apart at least. up / upSit: the chin's lift standing / sitting (rad);
   // yaw: the look each way; nose: how far the nose swells in a twitch
@@ -187,19 +192,22 @@ export function idleLife(cat, state, t, moveSpeed, reducedMotion) {
   const ud = cat.userData, parts = ud.parts;
   if (!parts?.earL || !parts.head || ud.breed === 'hagrid' || !parts.legs?.[0]?.userData.folds) return;
   rests(ud, parts);
+  lickNote(cat, t, rollLick);
   if (ud.idleMoved) putBack(ud, parts);
   shareEars(ud, parts);
+  if (state === 'nap') { napEars(ud, parts, ud.idleSeed ??= seedOf(cat), t, reducedMotion); return; }
   const standing = state === 'follow';
   if (!(standing || SITS.has(state)) || !(moveSpeed <= IDLE.still)) return;
   const w = smooth(1 - Math.max(0, moveSpeed) / IDLE.still); // eases in as the last step stops
   const seed = (ud.idleSeed ??= seedOf(cat));
-  if (standing || !coated(parts.body)) breathe(parts, seed, t, w);
+  if (standing || !coated(parts.body)) breathe(parts, seed, t, w, lickSwell(ud, t));
   slowBlink(parts.head.userData.eyes, seed, t, BLINK);
   if (reducedMotion) return;
   ud.idleMoved = true;
   const look = ud.headLife?.w > 0.01 ? 0 : glance(parts.head.userData.eyes, seed, t, w); // not while her head looks at something (headlife.js)
   ears(ud, parts, seed, t, w, look);
-  if (!(ud.headLife?.w > 0.01)) sneeze(cat, parts, seed, t, w); // nor while her head looks at something
+  sneeze(cat, parts, seed, t, w, standing); // (its own head-look guard: nor while her head looks at something)
+  if (!(ud.headLife?.w > 0.01) && lick(cat, parts.head, t, w)) { const set = parts.head.userData.eyes; if (set) lidsTo(set, ud.lipLick.open, BLINK); } // nor while her head looks at something
   sniffAir(cat, parts, seed, t, w, !standing); // it eases itself out when something comes up (airsniff.js)
   tail(parts.tailPivots, seed, t, w, standing, 1 - (ud.tailLife?.watch ?? 0)); // the watching tip takes the twitch's place (watchtip.js)
   if (!standing && !(ud.headLife?.w > 0.01)) scratch(cat, seed, t, w); // nor while her head looks at something
@@ -219,6 +227,30 @@ function sniffAir(cat, parts, seed, t, w, sit) {
     if (slotEvent(seed, CH.scratch, SCRATCH.every, SCRATCH.p, SCRATCH_DUR, t - q + at * A.dur / 3) >= 0) u = -1;
   }
   airSniff(cat, parts, u < 0 ? -1 : q, side, t, w, sit, A);
+}
+
+/** @param {THREE.Object3D} cat @param {number} n */
+const rollLick = (cat, n) => rnd(cat.userData.idleSeed ??= seedOf(cat), CH.lick, n); // the lip-lick's coin for her n-th meal
+
+// THE NAP'S EAR SWIVEL: now and then a sleeping cat's one ear turns out and tips back (0.4 s), then the other follows
+// (it starts 0.05 s before the first ends), then both are back. Only the ears: the closed eyes, breathing and body are the pose's.
+/** @param {Ud} ud @param {Ud} parts @param {number} seed @param {number} t @param {boolean} reduced */
+function napEars(ud, parts, seed, t, reduced) {
+  const N = IDLE.napEar, R = reduced ? N.reduced : { turn: 1, dur: N.total };
+  const u = slotEvent(seed, CH.napEar, N.every, N.p, N.dur, t);
+  if (u < 0) return;
+  const q = u * N.total * N.total / R.dur; // seconds on the full-length clock (reduced motion plays it in R.dur)
+  const first = EV[0] < 0.5 ? 0 : 1, amount = lerp(EV[1], N.yaw[0], N.yaw[1]) * R.turn;
+  const b = ud.earBase, sx = ud.earShare?.x ?? 0, sy = ud.earShare?.y ?? 0;
+  for (let i = 0; i < 2; i++) {
+    const x = (q - (i === first ? 0 : N.lag)) / N.twitch;
+    if (!(x > 0 && x < 1)) continue;
+    const k = Math.sin(Math.PI * x), ear = i ? parts.earR : parts.earL, side = i ? 1 : -1;
+    ear.rotation.y = (i ? b.yr : b.y) + sy - side * amount * k;
+    ear.rotation.x = (i ? b.xr : b.x) + sx - N.tip * R.turn * k;
+    ear.rotation.z *= 1 - N.droop * R.turn * k;
+    ud.idleMoved = true;
+  }
 }
 
 /** @param {THREE.Object3D} cat @param {number} seed @param {number} t @param {number} w */
@@ -241,15 +273,15 @@ function coated(/** @type {THREE.Object3D} */ body) {
 // scales it (keepChestUnderHead): position = c − K·c, so a scale change k moves
 // it by −c·k. Standing and sitting (the sit's drop is a plain move, which
 // this adds to), and only while the underside is not moved aside or turned.
-/** @param {Ud} parts @param {number} seed @param {number} t @param {number} w */
-function breathe(parts, seed, t, w) {
+/** @param {Ud} parts @param {number} seed @param {number} t @param {number} w @param {number} swallow the lip-lick's extra swell */
+function breathe(parts, seed, t, w, swallow) {
   const u = parts.underside;
   const c = u?.userData.chestCentre;
   if (!c || u.userData.aside || u.rotation.y) return;
   const B = IDLE.breath;
   const rate = lerp(rnd(seed, CH.breath, 1), B.rate[0], B.rate[1]);
   const phase = t * rate + B.wobble * drift(seed, CH.breath, B.wobbleEvery, t) + 6.283 * rnd(seed, CH.breath, 2);
-  const k = B.amp * w * (0.5 + 0.5 * Math.sin(phase));
+  const k = B.amp * w * (0.5 + 0.5 * Math.sin(phase)) + swallow * w;
   const kx = u.scale.x * k, ky = u.scale.y * k;
   u.scale.x += kx; u.scale.y += ky;
   u.position.x -= c[0] * kx; u.position.y -= c[1] * ky;
@@ -283,13 +315,26 @@ function lidsTo(set, open, L) {
 // The sneeze, in one second: the head lifts a hair and the eyes squeeze shut
 // (0.25 s), a fast snap (0.12 s) dips the head forward and shakes it, the ears
 // flat, then it settles and the eyes open in a slow blink. The head turns about
-// its box's middle, so it stays where it was on the ground.
-/** @param {THREE.Object3D} cat @param {Ud} parts @param {number} seed @param {number} t @param {number} w */
-function sneeze(cat, parts, seed, t, w) {
+// its box's middle, so it stays where it was on the ground. Standing, the paw
+// wipe may follow (pawwipe.js), only on from a sneeze that was really drawn
+// (userData.sneezed: when either was last drawn). Never while her head looks at
+// something; a look that begins during the wipe eases the paw down.
+/** @param {THREE.Object3D} cat @param {Ud} parts @param {number} seed @param {number} t @param {number} w @param {boolean} standing */
+function sneeze(cat, parts, seed, t, w, standing) {
   const S = IDLE.sneeze;
   const u = slotEvent(seed, CH.sneeze, S.every, S.p, SNEEZE_WIN, t);
   const q = u * S.win; // seconds into the sneeze (the window's first second holds it)
-  if (u < 0 || q >= S.dur) return;
+  if (u < 0) return;
+  const ud = cat.userData, looking = ud.headLife?.w ?? 0;
+  if (q >= S.dur) {
+    if (!standing || ud.rideDo || ud.flankRub?.on || !(t >= ud.sneezed && t - ud.sneezed <= 0.25) || looking >= 1) return; // (nor while she rubs a friend: flankrub.js)
+    if (t >= ud.listenAt && t - ud.listenAt <= 0.25) { ud.sneezed = -Infinity; return; } // a paw lifted to listen (listenpaw.js): no wipe this time
+    ud.sneezed = t;
+    if (pawWipe(cat, q - S.dur, EV[1], w * (1 - Math.max(0, looking)))) ud.wipedAt = t; // her fore paw is taken
+    return;
+  }
+  if (looking > 0.01) return;
+  ud.sneezed = standing ? t : -Infinity; // a sneeze sat through gets no wipe
   const side = EV[0] < 0.5 ? -1 : 1;
   const sn = (q - S.wind) / S.snap, st = (q - S.wind - S.snap) / (S.settle - S.wind - S.snap);
   let dip = 0, shake = 0, squeeze = 0.9, flat = 0;
