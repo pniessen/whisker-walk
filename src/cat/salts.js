@@ -46,6 +46,8 @@ export const SALTS = Object.freeze({
   watchTip: 320, watchTipDrift: 321,
   // trotskip.js: the coin per set-off, and each cat's hop height
   trotSkip: 323,
+  // headbunt.js: which glances at a close friend get a head-bunt (325: listenpaw took 322 on main)
+  headBunt: 325,
   // liplick.js: the coin for a meal's lick
   lick: 333,
 });
