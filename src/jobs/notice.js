@@ -13,7 +13,7 @@ import { HUSH } from './shared.js';
 
 /** @typedef {{ x: number, z: number }} Pt */
 /** @typedef {{ id: string, icon?: string, noticeR?: number, noticeAt?: Pt, noticeY?: number, noticeStill?: number, noCritter?: boolean, also?: { type: string, at?: Pt }, trouble?: { type: string, at?: Pt }, signal?: Record<string, unknown>, signalWhen?: string, steps?: readonly { where?: Pt, handoff?: { at?: Pt, sound?: string }, beacon?: { sound?: string } }[] }} RecipeLike */
-/** @typedef {{ active: boolean, done: boolean, over: boolean, rung?: number, recipe: RecipeLike, run?: unknown, premiseText?: string | null, update: (dt: number, t: number, cat: Pt, camera: unknown, session?: unknown) => void, afterCamera: (dt: number) => void, ask: (clueOnly?: boolean) => void, lift?: (cat: Pt) => object | null, hush?: (cat: Pt) => boolean, near?: (cat: Pt) => boolean, credit?: (ev: object) => void, snapshot: () => object | null, dispose: () => void }} LiveJob */
+/** @typedef {{ active: boolean, done: boolean, over: boolean, rung?: number, recipe: RecipeLike, run?: unknown, premiseText?: string | null, update: (dt: number, t: number, cat: Pt, camera: unknown, session?: unknown) => void, afterCamera: (dt: number) => void, ask: (clueOnly?: boolean) => void, lift?: (cat: Pt) => object | null, hush?: (cat: Pt) => boolean, near?: (cat: Pt) => boolean, credit?: (ev: object) => void, snapshot: () => object | null, dispose: () => void, keep?: () => { update(dt: number, cat: Pt): void, dispose(): void } | null }} LiveJob */
 /** @typedef {{ id?: string, anchor?: Pt, update: (dt: number, cat: Pt) => string, dispose: () => void }} Cue */
 /** @typedef {{ job?: { active?: boolean, busyOwn?: boolean, claim?: (id: string) => boolean, release?: (id: string) => void } | null, areaData?: { jobFlags?: Record<string, unknown> } | null }} GateSession */
 /** @typedef {{ session: GateSession, scene: import('three').Scene, audio?: Parameters<typeof createCueSounds>[0], reducedMotion?: boolean, ground?: { y?: (x: number, z: number) => number } | null, note?: (kind: string, err: unknown) => void, los?: (cat: Pt, at: Pt) => boolean }} SetCtx */
@@ -106,6 +106,7 @@ export function createJobSet(/** @type {SetCtx} */ ctx, /** @type {readonly Reci
   /** @type {ReturnType<typeof createCueSounds> | null} */ let cues = null;
   let disposed = false;
   /** @type {{ dispose?: () => void } | null} */ let folk = null; // the people kit for a person who waits as a trouble (park-picnic's girl)
+  /** @type {{ update(dt: number, cat: Pt): void, dispose(): void }[]} */ const stayers = []; // the helped ones of finished jobs: in the world until the walk ends (staylive.js)
   /** @type {Pt | null} */ let dir = null; // a Vector3 borrowed from the camera on first use (the cue sounds want its heading)
 
   const marks = () => jobCueKit()?.createTroubleRings({ scene: /** @type {{ add(o: unknown): void }} */ (ctx.scene), reduced: !!ctx.reducedMotion, groundY: ctx.ground?.y?.bind(ctx.ground) }) ?? createSparkle(ctx.scene, { reduced: !!ctx.reducedMotion }); // (?cues=1: someone calling is Call rings)
@@ -168,7 +169,7 @@ export function createJobSet(/** @type {SetCtx} */ ctx, /** @type {readonly Reci
     const job = cur;
     cur = null;
     if (job?.over) { lastDone = job.recipe.id; quiet.add(job.recipe.id); } else if (job?.recipe) quiet.add(job.recipe.id); // a job that crashed is not started again at once
-    try { job?.dispose(); } catch (err) { ctx.note?.('job', err); }
+    try { const kept = job?.keep?.(); if (kept) stayers.push(kept); job?.dispose(); } catch (err) { ctx.note?.('job', err); }
     if (!disposed) layTroubles();
   }
 
@@ -213,6 +214,7 @@ export function createJobSet(/** @type {SetCtx} */ ctx, /** @type {readonly Reci
     update(/** @type {number} */ dt, /** @type {number} */ t, /** @type {Pt} */ catPos, /** @type {{ position: { clone: () => Pt }, getWorldDirection?: (v: Pt) => unknown } | null} */ camera, /** @type {unknown} */ s) {
       if (disposed) return;
       publish();
+      if (catPos) for (const s of stayers) s.update(dt, catPos);
       for (const [id, idle] of own) { if (idle + dt > OWN_IDLE) own.delete(id); else own.set(id, idle + dt); }
       if (cur) {
         cur.update(dt, t, catPos, camera, s);
@@ -233,6 +235,7 @@ export function createJobSet(/** @type {SetCtx} */ ctx, /** @type {readonly Reci
       clearTroubles();
       try { cur?.dispose(); } catch (err) { ctx.note?.('job', err); }
       cur = null;
+      for (const s of stayers.splice(0).reverse()) { try { s.dispose(); } catch (err) { ctx.note?.('job', err); } }
       publish();
     },
   };

@@ -131,7 +131,9 @@ describe('item 9: the tests draw with the same three.js members as the real walk
     expect(members.has('Group')).toBe(true);
     const dir = new URL('../src/jobs/', import.meta.url);
     const used = new Map();
-    for (const f of readdirSync(dir).filter((n) => n.endsWith('.js'))) {
+    const files = readdirSync(dir, { recursive: true }).map(String).filter((n) => n.endsWith('.js'));
+    expect(files.some((n) => n.startsWith('places')), 'the places folder is scanned too').toBe(true);
+    for (const f of files) {
       const src = readFileSync(new URL(f, dir), 'utf8').replace(/\/\*[\s\S]*?\*\//g, '').replace(/(^|[^:])\/\/.*$/gm, '$1');
       expect(src, `${f} must not import three itself`).not.toMatch(/from\s+['"]three['"]/);
       for (const m of src.matchAll(/\bTHREE\.(\w+)/g)) if (!members.has(m[1])) used.set(`${f}: ${m[1]}`, true);

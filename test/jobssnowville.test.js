@@ -464,10 +464,12 @@ describe('the Snowville job: the finish', () => {
       r.frames(5);
       expect(noteMsgs(r)).toEqual([]);
       r.frames(50);
+      expect(named('person-actor'), 'the baker stays').toHaveLength(1);
+      expect(r.job.done).toBe(true);
+      r.job.dispose();
       expect(flags.robin.on).toBe(false);
       expect(flags.fox.on).toBe(false);
       expect(named('person-actor')).toHaveLength(0);
-      expect(r.job.done).toBe(true);
       flags = makeFlags();
     }
   });

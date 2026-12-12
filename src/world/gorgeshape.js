@@ -135,7 +135,7 @@ const LEG_C = rampZ(9.2, 12.2, C_SOUTH, WIDE_LEDGE, C_NORTH, CLIFFTOP, 'legC');
 const CLIFF = rect(2.4, 34, -40, -18, CLIFFTOP, 'clifftop');
 const SNUG_STOP = rect(12.2, 15, 18.7, 21.7, SNUG_Y, 'snugStop');
 
-// The Pine Highlands (gorgehighlands.js): the west top walked, the scramble up to it and the fallen pine across.
+// The Pine Highlands (gorgehighlands.js): the west top walked, the scramble up to it and the hanging bridge across.
 export const HIGHLANDS = highlandsRecords({ rect, rampZ, WEST_TOP, CLIFFTOP, LIP_H });
 
 export const WALK_SHAPES = Object.freeze([
@@ -294,28 +294,28 @@ export const CLAN_STAND_ON = Object.freeze([
 
 export const GORGE_GROUND_SPEC = Object.freeze({
   base: FLOOR,
-  strips: Object.freeze([...[...WALK_SHAPES, ...CAVE_RECTS, ...GORGE_DENS, CAMP_DEN, ...MASSES].map((s) => Object.freeze({ ...toStrip(s), terrain: true })), ...HIGHLANDS.logStrips]),
+  strips: Object.freeze([...[...WALK_SHAPES, ...CAVE_RECTS, ...GORGE_DENS, CAMP_DEN, ...MASSES].map((s) => Object.freeze({ ...toStrip(s), terrain: true })), ...HIGHLANDS.bridgeStrips]),
   discs: Object.freeze([]),
   ceilings: Object.freeze(groundCeilings()),
   maxGrade: SCRAMBLE_GRADE, // the Highlands' scramble climbs at 1 in 2; every other strip is held to 1 in 3 by test/gorgeshape.test.js
 });
 
-// The ground is STACKED (ground.js): the fallen pine lies over the floor, so a spot can hold two floors. Every strip but
-// the log's is `terrain` (the plain highest-wins rule, exactly as before); the log's deck, rails and the floor under
-// them are floors. Her cell starts on the floor (a reader that never moves it sees the floor under the log); the walk's
-// standOn() sets it to her own floor each frame, and then she reads the floor under her feet (the floor under the log, or the log itself).
+// The ground is STACKED (ground.js): the hanging bridge is over the floor, so a spot can hold two floors. Every strip but
+// the bridge's is `terrain` (the plain highest-wins rule, exactly as before); the bridge's deck, sides and the floor under
+// them are floors. Her cell starts on the floor (a reader that never moves it sees the floor under the bridge); the walk's
+// standOn() sets it to her own floor each frame, and then she reads the floor under her feet (the floor under the bridge, or the deck itself).
 const groundOf = (/** @type {readonly object[]} */ strips, /** @type {object | null} */ stack) => createGround(/** @type {any} */ ({ ...GORGE_GROUND_SPEC, strips, ...(stack ? { stack } : {}) }));
 export function gorgeGround() {
-  return groundOf(GORGE_GROUND_SPEC.strips, { cell: { y: FLOOR, x: 0, z: 0, under: false } });
+  return groundOf(GORGE_GROUND_SPEC.strips, { cell: { y: FLOOR, x: 0, z: 0, under: false }, walkers: true });
 }
 
-// The Gorge's ground as it was before the Highlands' log: not stacked, no log. A stacked ground reads a strip's edge a
+// The Gorge's ground as it was before the Highlands' bridge: not stacked, no bridge. A stacked ground reads a strip's edge a
 // micrometre wide (so nobody drops through a seam between floors), and that flips the rock-or-opening answer at the exact
 // seams the Gorge's caves are dressed by (caveroom.js: rockAt, wallHolds): the caves are read off this one, so their
 // chambers stay exactly as recorded (test/gorge5.test.js).
 export function gorgeBareGround() {
-  const log = new Set(/** @type {object[]} */ (HIGHLANDS.logStrips));
-  return groundOf(GORGE_GROUND_SPEC.strips.filter((s) => !log.has(s)), null);
+  const bridge = new Set(/** @type {object[]} */ (HIGHLANDS.bridgeStrips));
+  return groundOf(GORGE_GROUND_SPEC.strips.filter((s) => !bridge.has(s)), null);
 }
 
 // For the corner map: the rock (masses, lips, and the roofed caves and dens)
@@ -328,6 +328,6 @@ export function mapShapes() {
     ...GORGE_DENS.map((s) => box(s, 'rock')),
     box(CAMP_DEN, 'rock'),
     ...WALK_SHAPES.map((s) => box(s, s.kind === 'lip' ? 'rock' : 'ledge')),
-    HIGHLANDS.logBox, // the fallen pine
+    HIGHLANDS.bridgeBox, // the hanging bridge
   ];
 }
