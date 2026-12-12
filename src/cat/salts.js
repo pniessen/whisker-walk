@@ -9,8 +9,8 @@
 //   161        round 1, meerkat peek
 //   162        round 1, sunny roll
 //   170        round 4, tail wrapped round the paws
-//   190, 191   round 7, back wriggle
-//   190-192    round 8 (knead, paw-bat, sploot): moved: free numbers start at 300 (the knead is built, and takes no salt)
+//   191        round 7, back wriggle's drift channel (190, the shared rest event, is built first by the sploot: `rest` below)
+//   190-192    round 8 (knead, paw-bat, sploot): moved: free numbers start at 300 (the knead is built, and takes no salt; the sploot's 300, 301 are built)
 //   190-192    kitten design (open PR): clashes with round 7's 190 and 191, so it must move too
 //   195        elder-cat design (open PR)
 //   200, 201   round 7, tail-up approach
@@ -18,7 +18,6 @@
 //   251        round 9, tail tap (250 is built: tailTap; 251 only if a second coin is needed)
 //   270, 280   snow paws design (open PR), cold paw and shiver (a drift channel would be the next number up)
 //   271        round 10 design (open PR), air sniff: 271 clashes with a drift channel for the cold paw
-//   300, 301   round 8 as revised (open PR), sploot
 //   310, 311   round 8 as revised (open PR), paw-bat
 //   310        stair-descent design: clashed with the paw-bat, so it was built on 360 (stairHop)
 // Taken since: 326 (sleepNod, the sleepy nod before the nap, built), 340 (napEar, round 3's sleep swivel, built). No number named: round 2's swim bob. It, and any new design, take
@@ -46,6 +45,8 @@ export const SALTS = Object.freeze({
   headTilt: 160,
   // watchtip.js: which glances swing the tail's tip, and the drift of the swing's size
   watchTip: 320, watchTipDrift: 321,
+  // sploot.js: the shared rest event (round 7's slot, built here first), the sploot's own look, and the drift of its hind legs
+  rest: 190, sploot: 300, splootDrift: 301,
   // trotskip.js: the coin per set-off, and each cat's hop height
   trotSkip: 323,
   // headbunt.js: which glances at a close friend get a head-bunt (325: listenpaw took 322 on main)
