@@ -62,6 +62,7 @@ describe('the channel salts (src/cat/salts.js)', () => {
       watchTip: 320, watchTipDrift: 321, // added with the watching tail tip
       trotSkip: 323, // added with the happy trot-skip
       listenPaw: 322,
+      sleepNod: 326, // added with the sleepy nod
       headBunt: 325, // added with the head-bunt
       lick: 333, // added with the lip-lick
       stairHop: 360, // added with the stair descent
