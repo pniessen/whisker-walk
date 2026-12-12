@@ -1,0 +1,97 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<title>Solid walls: she stays out of what is drawn</title>
+<!-- A real place's build(), the real mover (createPlayer: colliders, solid walls, ground, camera) and the real tree and
+     building fade. Each shot puts the cat down, walks her for a while and looks from where the shot says.
+     URL: ?place=lighthouse|docks|roofs|farm (&walls=0: without the solid walls) ; window.__shot(name) draws the shot and answers its name. -->
+<style>html, body { margin: 0; overflow: hidden; background: #000; } #label { position: fixed; left: 8px; top: 6px; font: 15px system-ui, sans-serif; color: #fff; text-shadow: 0 0 4px #000, 0 0 4px #000; }</style>
+</head>
+<body>
+<div id="label"></div>
+<script type="module">
+  import * as THREE from 'three';
+  import { buildCat } from '/src/cat/model.js';
+  import { animateCat } from '/src/cat/animator.js';
+  import { createPlayer } from '/src/player.js';
+  import { createTreeFade, findFadeOccluders } from '/src/treefade.js';
+  import { SOLIDS } from '/src/playermove.js';
+
+  const place = new URLSearchParams(location.search).get('place') ?? 'lighthouse';
+  const world = await import(/* @vite-ignore */ `/src/world/${place}.js`);
+
+  // at: where she is put (y: only on raised ground, else the ground's); walk: the way she walks and for how long; look: the camera's heading (a direction on the ground) and zoom step.
+  const SHOTS = {
+    lighthouse: {
+      'lamp-room': { at: [-20.6, -19.45, 13.5], walk: [-0.6, -0.1], frames: 20, look: [-1, -0.36], zoom: 0, pitch: 0.35 },
+      'lamp-lens': { at: [-20.7, -19.5, 13.5], walk: [-1, -0.4], frames: 40, look: [-0.4, 1], zoom: 0, pitch: 0.55 },
+      'balcony-rail': { at: [-22, -16.4, 13.5], walk: [-0.2, 1], frames: 45, look: [-1, 0.15], zoom: 0 },
+      'porch': { at: [-26, -5.75, 6], walk: [-1, 0], frames: 70, look: [-0.3, -1], zoom: 0 },
+      'cottage-corner': { at: [-28, -3, 6], walk: [-1, -0.75], frames: 80, look: [0, -1], zoom: 0, pitch: 0.4 },
+    },
+    docks: {
+      'shed-outside': { at: [11.5, -16], walk: [-0.3, -1], frames: 30, look: [-0.35, -1], zoom: 1 },
+      'shed-doorway': { at: [6.5, -17], walk: [0, -1], frames: 150, look: [-0.8, -0.6], zoom: 1 },
+      'shed-corner': { at: [11.1, -19.66], walk: [-0.768, -0.64], frames: 150, look: [-0.62, -0.78], zoom: 0 },
+      'warehouse-corner': { at: [-11.6, 12.5], walk: [0, 1], frames: 150, look: [0.8, 0.6], zoom: 1 },
+    },
+    roofs: {
+      'alley-wall': { at: [-8, 44.6], walk: [0.7, 0.72], frames: 50, look: [1, 0.12], zoom: 0 },
+      'alley-wall-head-on': { at: [-2, 43], walk: [0, 1], frames: 80, look: [1, 0.25], zoom: 0 },
+      'garden-wall': { at: [-43.5, 40], walk: [-1, 0], frames: 70, look: [0, -1], zoom: 0 },
+      'garage-doors': { at: [-12, 37], walk: [0.5, -0.86], frames: 70, look: [1, -0.15], zoom: 0 },
+    },
+    farm: {
+      'barn-corner': { at: [9.5, -19.2], walk: [-1, 0], frames: 130, look: [-0.5, 0.86], zoom: 1 },
+    },
+  }[place];
+
+  const W = innerWidth, H = innerHeight;
+  const renderer = new THREE.WebGLRenderer({ antialias: true, preserveDrawingBuffer: true });
+  renderer.setSize(W, H);
+  renderer.shadowMap.enabled = true;
+  document.body.append(renderer.domElement);
+
+  window.__shot = (name) => {
+    const s = SHOTS[name];
+    const scene = new THREE.Scene();
+    const area = world.build(scene, {});
+    if (new URLSearchParams(location.search).get('walls') === '0') SOLIDS.delete(area.colliders); // how it was: colliders alone
+    scene.add(new THREE.HemisphereLight(0xdfe8ff, 0x8a7a66, 1.4));
+    const sun = new THREE.DirectionalLight(0xffe6c0, 1.6);
+    sun.position.set(20, 40, 25);
+    scene.add(sun);
+    const camera = new THREE.PerspectiveCamera(55, W / H, 0.1, 400);
+    const ground = area.ground;
+    const cat = buildCat('tabby');
+    const [x, z, y] = s.at;
+    cat.position.set(x, y ?? (ground ? ground.y(x, z) : 0), z);
+    scene.add(cat);
+    const player = createPlayer(camera, null, { headless: true });
+    player.setAvatar(cat, 2);
+    if (ground) player.setGround(ground);
+    if (area.cameraGround) player.setCameraGround(area.cameraGround);
+    player.setCameraZoom(s.zoom, { instant: true });
+    player.enable();
+    const yawTo = ([dx, dz]) => Math.atan2(-dx, -dz);
+    const step = () => player.update(1 / 60, area.colliders, area.bounds, area.waters);
+    player.setViewYaw(yawTo(s.walk));
+    player.setTouchMove({ x: 0, z: -1, mag: 1 });
+    let t = 0;
+    for (let i = 0; i < s.frames; i++) { step(); t += 1 / 60; animateCat(cat, 'follow', t, player.speed, false); }
+    player.setTouchMove(null);
+    for (let i = 0; i < 60; i++) { step(); t += 1 / 60; animateCat(cat, 'follow', t, player.speed, false); }
+    player.setViewYaw(yawTo(s.look));
+    if (s.pitch !== undefined) player.addOrbit(0, (s.pitch - 0.18) / 0.004);
+    const fade = createTreeFade(findFadeOccluders(scene));
+    const look = new THREE.Vector3();
+    for (let i = 0; i < 90; i++) { step(); fade.update(1 / 60, camera, look.set(cat.position.x, cat.position.y + 0.5, cat.position.z)); }
+    renderer.render(scene, camera);
+    document.getElementById('label').textContent = `${place}: ${name}  (cat at ${cat.position.x.toFixed(2)}, ${cat.position.y.toFixed(2)}, ${cat.position.z.toFixed(2)})`;
+    return name;
+  };
+  window.__ready = true;
+</script>
+</body>
+</html>

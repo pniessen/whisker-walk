@@ -18,14 +18,14 @@
   import { createUnlockCelebration } from '/src/game/celebrate.js';
   import { SKILLS } from '/src/skills.js';
   const q = new URLSearchParams(location.search);
-  if (q.get('desktop') !== '1') { document.body.classList.add('touch-mode'); document.documentElement.classList.add('phone'); }
+  if (q.get('desktop') !== '1') { document.body.classList.add('touch-mode'); document.documentElement.classList.add('phone'); await import('/src/ui/phonehud.css'); } // (the phone sheet too, as the game loads it)
   const longest = [...SKILLS].sort((a, b) => (b.name + b.effect + b.feat).length - (a.name + a.effect + a.feat).length)[0];
   const skill = SKILLS.find((s) => s.id === q.get('skill')) ?? longest;
   const cel = createUnlockCelebration(document.body);
   window.__shot = (name) => { cel.show(skill); return name; };
   window.__measure = () => {
     const r = document.querySelector('.skill-unlock-inner').getBoundingClientRect();
-    const fonts = [...document.querySelectorAll('.skill-unlock-inner *')].filter((e) => e.offsetParent && e.textContent.trim()).map((e) => parseFloat(getComputedStyle(e).fontSize));
+    const fonts = [...document.querySelectorAll('.skill-unlock-inner *')].filter((e) => e.offsetParent && e.textContent.trim() && getComputedStyle(e).clipPath === 'none') /* seen text only */.map((e) => parseFloat(getComputedStyle(e).fontSize));
     return { skill: skill.name, w: r.width, h: r.height, share: (r.width * r.height) / (innerWidth * innerHeight), minFont: Math.min(...fonts) };
   };
   window.__ready = true;

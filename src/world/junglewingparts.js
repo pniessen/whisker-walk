@@ -49,8 +49,16 @@ export function drawWing(/** @type {ReturnType<typeof import('./jungleparts.js')
   put(at(cyl(0.42, 0.6, T.h, 7), T.x, ty + T.h / 2, T.z), COL.trunk);
   crown(T.x, T.z, ty + T.h + 0.4, 1.15, 3);
   const bY = W.branchY();
-  put(beam(T.x - 0.3, bY - 0.2, T.z - 0.3, W.BRANCH.x - 0.9, bY - 0.2, W.BRANCH.z - 0.9, 0.4), COL.trunk, 1);
-  put(at(ball(0.4, 6, 4).scale(1.8, 0.4, 1), W.BRANCH.x + 1.4, bY + 0.03, W.BRANCH.z + 1.4), COL.moss, 0, true);
+  put(beam(T.x - 0.3, bY - 0.2, T.z + 0.3, W.BRANCH.x - 0.9, bY - 0.2, W.BRANCH.z + 0.9, 0.4), COL.trunk, 1);
+  put(at(ball(0.4, 6, 4).scale(1.8, 0.4, 1).rotateY(Math.PI / 4), W.BRANCH.x + 1.4, bY - 0.1, W.BRANCH.z - 1.4), COL.moss, 0, true);
+  // the leaf she can sit on: a stout stalk out from the trunk and a broad flat blade with a pointed tip and a pale rib
+  const F = W.LEAF;
+  const fy = gy(F.x, F.z) + F.h;
+  const out = Math.atan2(F.x - T.x, F.z - T.z);
+  put(beam(T.x, fy - 0.55, T.z, F.x - Math.sin(out) * 0.5, fy - 0.12, F.z - Math.cos(out) * 0.5, 0.13), COL.leafDeep, 5);
+  put(at(ball(F.r, 12, 6).scale(0.85, 0.1, 1).rotateY(out), F.x, fy - F.r * 0.1, F.z), COL.leafLight, 6);
+  put(at(new THREE.ConeGeometry(0.4, 0.6, 4).rotateX(Math.PI / 2).scale(1, 0.12, 1).rotateY(out), F.x + Math.sin(out) * (F.r + 0.2), fy - 0.08, F.z + Math.cos(out) * (F.r + 0.2)), COL.leafLight, 6);
+  put(beam(F.x - Math.sin(out) * 0.7, fy, F.z - Math.cos(out) * 0.7, F.x + Math.sin(out) * 0.8, fy, F.z + Math.cos(out) * 0.8, 0.03), COL.leafDeep, 7, true);
   for (const [dx, dz] of [[-0.6, 0.5], [0.7, -0.4]]) put(at(cyl(0.025, 0.02, 3.2, 4), T.x + dx, ty + T.h - 1.6, T.z + dz), COL.leafDeep, 0, true);
 
   // the canopy walk: two tall trunks with a platform each, a plank walkway between them with a rope rail either side, a little roof on the lookout, a vine swing under the middle
@@ -79,13 +87,6 @@ export function drawWing(/** @type {ReturnType<typeof import('./jungleparts.js')
   // the lookout: a rail round the end platform and a thatched cone roof on four posts
   for (const [dx, dz] of [[-1, -1], [1, -1], [1, 1], [-1, 1]]) put(at(cyl(0.05, 0.05, 2.2, 5), b.x + dx * 1.05, yb + 1.1, b.z + dz * 1.05), COL.woodDark, 0, true);
   put(at(new THREE.ConeGeometry(1.9, 0.9, 6), b.x, yb + 2.65, b.z), COL.thatch);
-  // the vine swing: two ropes from the walkway's underside and a plank seat 0.7 m over the ground
-  const S = W.SWING;
-  const sg = gy(S.x, S.z);
-  const sTop = yAt(Math.hypot(S.x - a.x, S.z - a.z) / len);
-  for (const s of [-1, 1]) put(at(cyl(0.02, 0.02, sTop - sg - 0.7, 4), S.x + px * s * S.w * 0.5, sg + 0.7 + (sTop - sg - 0.7) / 2, S.z + pz * s * S.w * 0.5), COL.rope, 0, true);
-  put(at(box(0.7, 0.06, 0.28).rotateY(Math.atan2(nx, nz)), S.x, sg + 0.67, S.z), COL.wood, 0, true);
-
   // the sloth's tree: a trunk, a leafy crown, and the limb the sloth hangs from, a little way out over the find ring
   const L = W.SLOTH_TREE;
   const ly = gy(L.x, L.z);
@@ -170,6 +171,18 @@ export function slothGeometry() {
     parts.push(stripped(beam(0.02, -0.7, s * 0.2, 0.04, -0.98, s * 0.16, 0.08), fur));
   }
   return merged(parts);
+}
+// The vine swing, one mesh that turns about where its ropes hang (the origin): two ropes and a plank seat. +x is across the walkway, the way it swings is +z of the mesh.
+export function swingMesh() {
+  const S = W.SWING;
+  const len = W.swingLength();
+  const parts = [stripped(box(0.7, 0.06, 0.28).translate(0, -len - 0.03, 0), COL.wood)];
+  for (const s of [-1, 1]) parts.push(stripped(cyl(0.02, 0.02, len, 4).translate(s * S.w * 0.5, -len / 2, 0), COL.rope));
+  const m = mark(new THREE.Mesh(merged(parts), lit()));
+  m.name = 'jungle:swing';
+  m.userData.length = len;
+  m.position.set(S.x, W.swingPivotY(), S.z);
+  return m;
 }
 export function slothMesh() {
   const m = mark(new THREE.Mesh(slothGeometry(), lit()));

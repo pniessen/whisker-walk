@@ -2,15 +2,25 @@ import { describe, it, expect, afterAll, beforeAll } from 'vitest';
 import * as THREE from 'three';
 import { buildCat } from '../src/cat/model.js';
 import { animateCat, setBodyLook, setIdleLife } from '../src/cat/animator.js';
+import { LOOKUP, overhead } from '../src/cat/lookup.js';
+import { turnHeadInPlace } from '../src/cat/turn.js';
 import { bodyLook } from '../src/cat/catlife.js';
 import { TAIL_LIFE, BLEND } from '../src/cat/taillife.js';
-import { GLANCE, busy } from '../src/cat/headlife.js';
+import { GLANCE, busy, headLife } from '../src/cat/headlife.js';
 import { doubles } from '../src/cat/doubletake.js';
 import { readSource } from './helpers/readsrc.js';
+import { TILT, armTilt, tiltRoll } from '../src/cat/headtilt.js';
 import { headBoxIn } from '../src/cat/headbox.js';
 import { TAIL, SKULL } from '../src/cat/torso.js';
 import { whiskerPose, WHISKER } from '../src/cat/whiskerlife.js';
-import { installIdleLife } from '../src/cat/idlelife.js';
+import { listenPaw, listenEnvelope, LISTEN } from '../src/cat/listenpaw.js';
+import { installIdleLife, rnd, slotEvent } from '../src/cat/idlelife.js';
+import { SALTS } from '../src/cat/salts.js';
+import { CATALOG } from '../src/progcatalogue.js';
+import { HAT_IDS } from '../src/cat/hats.js';
+import { PRESETS, fingerprintCat } from './helpers/catfingerprint.js';
+import { readSource } from './helpers/readsrc.js';
+import { RUB } from '../src/cat/flankrub.js';
 import { WATCH, watchStep, watchStop, watchTip } from '../src/cat/watchtip.js';
 
 // The tail's mood and the head's life (src/cat/taillife.js, headlife.js): look only, installed by the game at
@@ -498,6 +508,484 @@ describe('the startled double-take (cat motion round 9, look only)', () => {
   });
 });
 
+// The listening paw (src/cat/listenpaw.js): a job's cue holds her attention and one forepaw eases up. Look only.
+describe('the listening paw (cat motion round 5, look only)', () => {
+  const CUE = 1.5; // s, a job's perk (PERK_FOR and its like)
+  const seedFor = (lifts) => { for (let s = 1; ; s++) if ((rnd(s, SALTS.listenPaw, 2) < LISTEN.p) === lifts) return s; };
+  const FEET = Object.keys(CATALOG.accessories).filter((id) => CATALOG.accessories[id].slot === 'feet');
+  const own = (breed = 'tabby', acc = undefined, seed = seedFor(true)) => {
+    const cat = buildCat(breed, acc);
+    cat.userData.idleSeed = seed;
+    const s = session();
+    cat.userData.walkOf = () => s;
+    return cat;
+  };
+  const hear = (cat, w, yaw = 0.5) => { cat.userData.noticeAim = { w, yaw, up: 0 }; };
+  const leg = (l) => [...l.position.toArray(), l.rotation.x, l.rotation.y, l.rotation.z,
+    ...l.children.flatMap((c) => [...c.position.toArray(), c.rotation.x])];
+  const group = (cat) => [...cat.position.toArray(), cat.rotation.x, cat.rotation.y, cat.rotation.z, ...cat.scale.toArray(), JSON.stringify(cat.userData.drawnShift ?? null)];
+  const most = (a, b) => Math.max(...a.map((v, i) => Math.abs(v - b[i])));
+  /** `seconds` of frames with a cue on for the first `cue`; the twin gets the pose without the layer */
+  function listen(cat, twin, { state = 'follow', speed = 0, cue = CUE, seconds = 4, rm = false, yaw = 0.5, each = (i, t) => {} } = {}) {
+    for (let i = 0; i * DT < seconds; i++) {
+      const t = 10 + i * DT;
+      hear(cat, i * DT < cue ? 1 : 0, yaw);
+      animateCat(cat, state, t, speed, rm);
+      animateCat(twin, state, t, speed, rm);
+      listenPaw(cat, state, t, speed, rm);
+      each(i, t);
+    }
+  }
+  const legsOf = (cat) => cat.userData.parts.legs;
+  const same = (cat, twin) => legsOf(cat).forEach((l, k) => expect(leg(l)).toEqual(leg(legsOf(twin)[k])));
+  /** the left leg's height above the twin's, frame by frame */
+  function lifted(opts = {}) {
+    const cat = own(), twin = own(), out = [];
+    listen(cat, twin, { ...opts, each: () => out.push(legsOf(cat)[0].position.y - legsOf(twin)[0].position.y) });
+    return out;
+  }
+
+  it('is a pure function of the seed, the time and its own record', () => {
+    expect(lifted()).toEqual(lifted());
+    const r = { at: 1, up: 0.5, off: Infinity };
+    expect(listenEnvelope(r, 1)).toBe(0);
+    expect(listenEnvelope(r, 1.5)).toBe(1);
+    expect(listenEnvelope({ ...r, off: 2 }, 2 + LISTEN.down)).toBe(0);
+    const quiet = own('tabby', undefined, seedFor(false)), twin = own();
+    listen(quiet, twin, { each: () => same(quiet, twin) });
+  });
+
+  it('eases up 4 cm on the paw nearest the sound, wrist bent, and comes back to today’s legs', () => {
+    for (const [yaw, k] of [[0.5, 0], [-0.5, 1]]) {
+      const cat = own(), twin = own(), rows = [];
+      listen(cat, twin, {
+        yaw, each: (i, t) => {
+          const L = legsOf(cat), T = legsOf(twin);
+          for (const n of [1 - k, 2, 3]) expect(leg(L[n])).toEqual(leg(T[n]));
+          rows.push({ t: t - 10, y: L[k].position.y - T[k].position.y, wrist: L[k].userData.paw.rotation.x, off: most(leg(L[k]), leg(T[k])) });
+        },
+      });
+      expect(Math.max(...rows.map((r) => r.y))).toBeCloseTo(LISTEN.full.lift, 6);
+      expect(Math.min(...rows.map((r) => r.wrist)), 'the wrist bends').toBeCloseTo(-LISTEN.full.wrist, 6);
+      for (const r of rows) if (r.t < LISTEN.wait || r.t > CUE + LISTEN.down + DT) expect(r.off, `t ${r.t}`).toBeLessThan(1e-6);
+      for (let i = 1; i < rows.length; i++) expect(Math.abs(rows[i].y - rows[i - 1].y), 'no jump').toBeLessThan(0.0045);
+    }
+  });
+
+  it('holds it 3 s at the most, once a cue, with a slight drift', () => {
+    const cat = own(), twin = own(), swing = [], up = [];
+    listen(cat, twin, {
+      cue: 20, seconds: 10,
+      each: (i) => {
+        up.push(legsOf(cat)[0].position.y - legsOf(twin)[0].position.y > 1e-6);
+        if (i * DT > 1 && i * DT < 3) swing.push(legsOf(cat)[0].rotation.x - legsOf(twin)[0].rotation.x);
+      },
+    });
+    const long = up.filter(Boolean).length * DT;
+    expect(long).toBeGreaterThan(3);
+    expect(long).toBeLessThanOrEqual(LISTEN.full.up + LISTEN.full.hold + LISTEN.down + DT);
+    expect(up.at(-1)).toBe(false);
+    const wander = Math.max(...swing) - Math.min(...swing);
+    expect(wander).toBeGreaterThan(0.01);
+    expect(wander).toBeLessThanOrEqual(2 * LISTEN.full.drift + 1e-9);
+  });
+
+  it('is smaller and shorter with reduced motion', () => {
+    const long = (a) => a.filter((y) => y > 1e-6).length;
+    const full = lifted({ cue: 20, seconds: 8 }), calm = lifted({ cue: 20, seconds: 8, rm: true });
+    expect(Math.max(...calm)).toBeCloseTo(LISTEN.calm.lift, 6);
+    expect(Math.max(...calm)).toBeLessThan(Math.max(...full) / 2);
+    expect(long(calm)).toBeLessThan(long(full) * 0.75);
+  });
+
+  it('never lifts without a job’s cue, nor while she walks or does anything else', () => {
+    const still = (opts) => {
+      const cat = own(), twin = own();
+      listen(cat, twin, { seconds: 1.5, ...opts, each: () => same(cat, twin) });
+    };
+    still({ cue: 0 });
+    still({ speed: 1.4 });
+    for (const state of ['stalk', 'sniff', 'groom', 'nap', 'scared', 'pounce', 'swim']) still({ state });
+  });
+
+  it('leaves the fight poses byte-identical', () => {
+    for (const state of ['cross', 'swipe', 'rearUp', 'flinch', 'pinned', 'pinning', 'roll']) {
+      const cat = own(), twin = own();
+      listen(cat, twin, { state, seconds: 1.5, each: (i) => { if (i % 10 === 0) expect(fingerprintCat(cat)).toEqual(fingerprintCat(twin)); } });
+    }
+  }, 60_000);
+
+  it('stays down while she rubs a friend, and a paw already up eases down when a rub begins', () => {
+    // frames from t0 with the cue on; the rub is marked on only for the paw's own call (the real rub runs inside animateCat)
+    const rubbed = (cat, twin, t0, seconds, each = () => {}) => {
+      for (let i = 0; i * DT < seconds; i++) {
+        const t = t0 + i * DT;
+        hear(cat, 1);
+        animateCat(cat, 'follow', t, 0, false);
+        animateCat(twin, 'follow', t, 0, false);
+        const rub = cat.userData.flankRub;
+        rub.on = true;
+        listenPaw(cat, 'follow', t, 0, false);
+        rub.on = false;
+        each();
+      }
+    };
+    const cat = own(), twin = own();
+    rubbed(cat, twin, 10, 1.5, () => same(cat, twin));
+    const up = own(), plain = own();
+    listen(up, plain, { seconds: 1, cue: 5 });
+    expect(up.userData.listen.bent).toBeTruthy();
+    rubbed(up, plain, 11, LISTEN.down + 0.1);
+    legsOf(up).forEach((l, k) => expect(most(leg(l), leg(legsOf(plain)[k]))).toBeLessThan(1e-6));
+  });
+
+  it('puts the paw down the frame she moves off', () => {
+    const cat = own(), twin = own();
+    listen(cat, twin, { seconds: 1.2, cue: 5 });
+    expect(cat.userData.listen.bent).toBeTruthy();
+    animateCat(cat, 'follow', 20, 1.4, false);
+    animateCat(twin, 'follow', 20, 1.4, false);
+    listenPaw(cat, 'follow', 20, 1.4, false);
+    legsOf(cat).forEach((l, k) => expect(most(leg(l), leg(legsOf(twin)[k]))).toBeLessThan(1e-6));
+  });
+
+  it('sitting, takes over from the ask-to-be-petted reach: the two never add up, and never both paws', () => {
+    const cat = own(), twin = own();
+    let met = 0;
+    listen(cat, twin, {
+      state: 'requestPet', cue: 99, seconds: 40,
+      each: (i) => {
+        if (i % 180 === 0) cat.userData.listen = undefined; // a fresh lift every 3 s, to meet askpet's own reach
+        const r = cat.userData.listen;
+        if (!r || listenEnvelope(r, 10 + i * DT) < 1) return;
+        const [a, b] = legsOf(cat);
+        expect(Math.abs(a.position.y - b.position.y)).toBeCloseTo(LISTEN.full.lift, 6);
+        if (Math.abs(legsOf(twin)[0].position.y - legsOf(twin)[1].position.y) > 0.005) met++;
+      },
+    });
+    expect(met, 'the two met').toBeGreaterThan(0);
+  }, 60_000);
+
+  it('never moves the cat herself', () => {
+    const cat = own();
+    cat.position.set(3, 0.2, -4); cat.rotation.y = 1.1;
+    const was = group(cat);
+    listen(cat, own(), { each: () => expect(group(cat)).toEqual(was) });
+  });
+
+  it('writes nothing for Hagrid, nor for a cat that is not the walk’s own', () => {
+    for (const make1 of [() => own('hagrid'), () => { const c = own(); delete c.userData.walkOf; return c; }]) {
+      const cat = make1(), twin = make1();
+      listen(cat, twin, { each: () => legsOf(cat).forEach((l, k) => expect([l.position.toArray(), l.rotation.x]).toEqual([legsOf(twin)[k].position.toArray(), legsOf(twin)[k].rotation.x])) });
+      expect(cat.userData.listen).toBeUndefined();
+    }
+  });
+
+  it('keeps the lifted paw off the ground and clear of every hat, on every breed', () => {
+    const box = new THREE.Box3(), hat = new THREE.Box3();
+    const lowestOf = (l) => { l.updateWorldMatrix(true, true); return box.setFromObject(l, true).min.y; };
+    for (const breed of PRESETS) {
+      for (const feet of [null, ...FEET]) for (const state of ['follow', 'requestPet']) {
+        const acc = feet ? { feet } : undefined, cat = own(breed, acc), twin = own(breed, acc);
+        listen(cat, twin, {
+          state, seconds: 1.2, cue: 5,
+          each: (i) => { if (i % 12 === 0) expect(lowestOf(legsOf(cat)[0]), `${breed} ${state} ${feet}`).toBeGreaterThan(Math.min(0, lowestOf(legsOf(twin)[0])) - 0.002); },
+        });
+      }
+      for (const head of HAT_IDS) {
+        const cat = own(breed, { head });
+        listen(cat, own(breed), { state: 'requestPet', seconds: 1, cue: 5 });
+        cat.updateMatrixWorld(true);
+        hat.setFromObject(cat.userData.parts.head, true); // the head and the hat on it
+        expect(box.setFromObject(legsOf(cat)[0].userData.paw, true).intersectsBox(hat), `${breed} ${head}`).toBe(false);
+      }
+    }
+  }, 300_000);
+
+  it('is called by the walk right after the ears, every frame, from the lazy cat-life chunk', () => {
+    expect(readSource('src/game/avatar.js')).toMatch(/aimEars\(cat, cat\.userData\.noticeAim\?\.at, nw\);\s*\}\s*cat\.userData\.listenDo\?\.\(cat, drawn, t, speed, reducedMotion\);/);
+    const cat = own();
+    animateCat(cat, 'follow', 1, 0, false);
+    expect(cat.userData.listenDo).toBe(listenPaw);
+  });
+});
+
+// The flank rub (src/cat/flankrub.js): look only, beside a friend that stands still. The cat faces -z; her left is -x.
+describe('the flank rub', () => {
+  const friendAt = (x, z = 0, w = 0.3) => {
+    const g = new THREE.Group();
+    g.add(new THREE.Mesh(new THREE.BoxGeometry(w, 0.9, w), new THREE.MeshBasicMaterial()));
+    g.position.set(x, 0, z);
+    return g;
+  };
+  // the first moment of the cat's armed window, for a seed
+  const windowOf = (seed) => { for (let t = 0; t < 400; t += 0.25) if (slotEvent(seed, SALTS.flankRub, RUB.every, RUB.p, RUB.win, t) >= 0) return t; return NaN; };
+  const SEED = 3;
+  function scene({ x = -0.55, z = 0, w = 0.2, seed = SEED, dress, breed = 'tabby', move = null, rm = false } = {}) {
+    const cat = dress ? buildCat(breed, dress) : buildCat(breed);
+    const friend = friendAt(x, z, w);
+    const s = session({ remotes: { list: [{ group: friend }] } });
+    cat.userData.walkOf = () => s;
+    cat.userData.idleSeed = seed;
+    const twin = dress ? buildCat(breed, dress) : buildCat(breed);
+    twin.userData.idleSeed = seed;
+    return { cat, twin, friend, t: windowOf(seed) - 0.5, move, rm };
+  }
+  const boxOf = (o) => new THREE.Box3().setFromObject(o);
+  const gapOf = (a, b) => Math.hypot(Math.max(a.min.x - b.max.x, b.min.x - a.max.x, 0), Math.max(a.min.z - b.max.z, b.min.z - a.max.z, 0));
+  // step both until the rub has been on for `el` s (el = 0: its first frame); `each(cat, twin)` after every frame; false if it never got there
+  function stepTo(sc, el, each = null, limit = 40) {
+    const { cat, twin } = sc;
+    for (let i = 0; i < limit / DT; i++) {
+      sc.move?.(sc.friend, sc.t);
+      animateCat(cat, 'follow', sc.t, 0, sc.rm);
+      animateCat(twin, 'follow', sc.t, 0, sc.rm);
+      sc.t += DT;
+      each?.(cat, twin);
+      const r = cat.userData.flankRub;
+      if (r?.on && r.el >= el - 1e-9) return true;
+    }
+    return false;
+  }
+  const delta = (cat, twin) => {
+    const a = cat.userData.parts, b = twin.userData.parts;
+    return { hy: a.head.rotation.y - b.head.rotation.y, hz: a.head.rotation.z - b.head.rotation.z, bx: a.body.position.x - b.body.position.x, bz: a.body.rotation.z - b.body.rotation.z, by: a.body.rotation.y - b.body.rotation.y,
+      tail: a.tail.rotation.x - b.tail.rotation.x, links: a.tailPivots.map((p, i) => p.rotation.y - b.tailPivots[i].rotation.y) };
+  };
+
+  it('rubs a friend on her left and a friend on her right as mirror images', () => {
+    const L = scene({ x: -0.55 }), R = scene({ x: 0.55 });
+    expect(stepTo(L, 2.6) && stepTo(R, 2.6)).toBe(true);
+    const a = delta(L.cat, L.twin), b = delta(R.cat, R.twin);
+    expect(Math.abs(a.hy)).toBeGreaterThan(0.2);
+    const info = JSON.stringify([L.cat.userData.flankRub.size, R.cat.userData.flankRub.size, L.cat.userData.flankRub.fb, R.cat.userData.flankRub.fb, L.cat.userData.flankRub.el, R.cat.userData.flankRub.el, a.bx, b.bx, a.bz, b.bz]);
+    for (const k of ['hy', 'hz', 'bx', 'bz', 'by']) expect(a[k] + b[k], k + info).toBeCloseTo(0, 9);
+    expect(a.tail - b.tail).toBeCloseTo(0, 9);
+    a.links.forEach((v, i) => expect(v + b.links[i]).toBeCloseTo(0, 9));
+    expect(a.hy, 'to a friend on her left').toBeGreaterThan(0); expect(a.bx, 'the body leans toward them').toBeLessThan(0);
+  }, 60_000);
+
+  it('moves the tail, at 2.6 s, to the stated curl and lift, and back to today\'s at the end', () => {
+    for (const x of [-0.55, 0.55]) {
+      const sc = scene({ x, w: 0.1 }), side = x < 0 ? 1 : -1;
+      expect(stepTo(sc, 2.6)).toBe(true);
+      const d = delta(sc.cat, sc.twin);
+      expect(sc.cat.userData.flankRub.fk, "room for the whole curl").toBe(1);
+      expect(d.tail).toBeCloseTo(-RUB.tail.lift, 6);
+      d.links.forEach((v, i) => expect(v, `link ${i}`).toBeCloseTo(-side * RUB.tail.curl[i], 6));
+      let ended = false;
+      for (let i = 0; i < 2.5 / DT; i++) { animateCat(sc.cat, 'follow', sc.t, 0, false); animateCat(sc.twin, 'follow', sc.t, 0, false); sc.t += DT; ended = ended || !sc.cat.userData.flankRub.on; }
+      expect(ended).toBe(true);
+      const e = delta(sc.cat, sc.twin);
+      expect(Math.abs(e.tail) + e.links.reduce((m, v) => m + Math.abs(v), 0)).toBeLessThan(1e-9);
+      expect(sc.cat.userData.drawnShift).toBeNull();
+    }
+  }, 60_000);
+
+  it('does not rub a friend that is too near, too far, in front, behind or moving', () => {
+    const cases = { 'under 0.25 m': { x: -0.2 }, 'over 0.6 m': { x: -0.7 }, 'in front': { x: 0, z: -0.4 }, 'behind': { x: 0, z: 0.4 }, 'in front, a little to the side': { x: -0.2, z: -0.4 }, 'moving': { x: -0.55, move: (f, t) => { f.position.z = 0.3 * t; } } };
+    for (const [name, c] of Object.entries(cases)) {
+      const sc = scene(c);
+      let began = false;
+      stepTo(sc, 1e9, (cat) => { began = began || cat.userData.flankRub?.on; }, 30);
+      expect(began, name).toBeFalsy();
+    }
+    expect(stepTo(scene({ x: -0.55 }), 0.1)).toBe(true); // the same cat and window, with the friend standing still
+  }, 120_000);
+
+  it('does not start over a sneeze or its paw wipe (cat/pawwipe.js aims at the head where the pose has it)', () => {
+    const sc = scene({ x: -0.55 });
+    // userData.sneezed: when a standing sneeze, or its wipe, was last drawn
+    expect(stepTo(sc, 0.1, (cat) => { cat.userData.sneezed = sc.t; }, 30)).toBe(false);
+  });
+
+  it('lets go, in half a second, if the friend moves off', () => {
+    const sc = scene({ x: -0.55 });
+    expect(stepTo(sc, 1.5)).toBe(true);
+    sc.friend.position.x = -1.0;
+    let n = 0;
+    while (sc.cat.userData.flankRub.on && n < 60) { animateCat(sc.cat, 'follow', sc.t, 0, false); animateCat(sc.twin, 'follow', sc.t, 0, false); sc.t += DT; n++; }
+    expect(n * DT).toBeLessThan(0.55);
+    expect(sc.cat.userData.flankRub.on).toBe(false);
+  });
+
+  it('never leans nearer than 3 cm to the friend, and her feet and group never move (dressed too)', () => {
+    for (const [x, w] of [[-0.3, 0.1], [-0.45, 0.2], [-0.6, 0.5], [0.5, 0.3], [0.58, 0.1]]) for (const breed of ['tabby', 'persian']) {
+      const sc = scene({ x, w, breed, dress: { collar: 'bell', head: 'tophat', face: null, neck: null, body: 'cape', back: 'backpack', feet: null } });
+      let least = Infinity, feet = 0, moved = 0, peak = 0, where = '';
+      stepTo(sc, 1e9, (cat, twin) => {
+        if (!cat.userData.flankRub?.on) return;
+        cat.updateMatrixWorld(true); twin.updateMatrixWorld(true);
+        const f = boxOf(sc.friend), p = cat.userData.parts, q = twin.userData.parts;
+        const gb = gapOf(boxOf(p.body), f), gh = Math.min(gapOf(boxOf(p.head), f), gapOf(boxOf(p.tail), f)); // (head: the head or the tail)
+        if (Math.min(gb, gh) < least) { least = Math.min(gb, gh); where = `${gb < gh ? 'body' : 'head or tail'} at ${cat.userData.flankRub.el.toFixed(2)} s, shares ${cat.userData.flankRub.fb.toFixed(2)} ${cat.userData.flankRub.fh.toFixed(2)}`; }
+        for (let i = 0; i < 4; i++) { const a = boxOf(p.legs[i]), b = boxOf(q.legs[i]); feet = Math.max(feet, a.min.distanceTo(b.min), a.max.distanceTo(b.max)); }
+        moved = Math.max(moved, cat.position.lengthSq() + Math.abs(cat.rotation.y), sc.friend.position.distanceTo(new THREE.Vector3(x, 0, 0)));
+        peak = Math.max(peak, Math.abs(p.head.rotation.y - q.head.rotation.y));
+      }, 12);
+      sc.twin.updateMatrixWorld(true);
+      const rest = Math.min(gapOf(boxOf(sc.twin.userData.parts.body), boxOf(sc.friend)), gapOf(boxOf(sc.twin.userData.parts.head), boxOf(sc.friend)));
+      expect(least, `${breed} ${x} ${w} ${where}`).toBeGreaterThanOrEqual(Math.min(0.03, rest) - 1e-9);
+      expect(feet, 'feet').toBeLessThan(1e-6);
+      expect(moved, 'group and friend').toBe(0);
+    }
+  }, 120_000);
+
+  it('writes the lean into drawnShift: taking it off gives the pose\'s own body and head', () => {
+    const sc = scene({ x: -0.55 });
+    expect(stepTo(sc, 2.0)).toBe(true);
+    const { body, head } = sc.cat.userData.parts, twin = sc.twin.userData.parts;
+    expect(Math.abs(body.position.x - twin.body.position.x)).toBeGreaterThan(0.005);
+    sc.cat.userData.drawnShift(-1);
+    for (const [a, b] of [[body.position, twin.body.position], [body.rotation, twin.body.rotation], [head.position, twin.head.position], [head.rotation, twin.head.rotation]]) {
+      expect(Math.abs(a.x - b.x) + Math.abs(a.y - b.y) + Math.abs(a.z - b.z)).toBeLessThan(1e-9);
+    }
+    sc.cat.userData.drawnShift(1);
+    expect(Math.abs(body.position.x - twin.body.position.x)).toBeGreaterThan(0.005);
+  });
+
+  it('is the same for the same seed, differs between seeds, and allocates nothing per frame', () => {
+    const once = (seed) => { const sc = scene({ seed }); stepTo(sc, 2.0); return [sc.t, ...Object.values(delta(sc.cat, sc.twin)).flat()]; };
+    expect(once(SEED)).toEqual(once(SEED));
+    expect(once(SEED)[0]).not.toBe(once(SEED + 1)[0]);
+    const sc = scene();
+    stepTo(sc, 1.0);
+    const r = sc.cat.userData.flankRub, keep = [r, r.b, r.d, r.shift], kids = sc.cat.children.length;
+    stepTo(sc, 2.0);
+    expect([r, r.b, r.d, r.shift]).toEqual(keep);
+    expect(sc.cat.userData.flankRub).toBe(r); expect(sc.cat.children.length).toBe(kids);
+  });
+
+  it('keeps 0.6 of it with reduced motion', () => {
+    const a = scene(), b = scene({ rm: true });
+    expect(stepTo(a, 2.6) && stepTo(b, 2.6)).toBe(true);
+    const full = delta(a.cat, a.twin), soft = delta(b.cat, b.twin);
+    for (const k of ['hy', 'hz', 'bx', 'bz', 'by', 'tail']) expect(soft[k] / full[k], k).toBeCloseTo(0.6, 6);
+  });
+
+  it('does nothing for Hagrid, a cat without the walk, or a cat that is walking', () => {
+    const lone = buildCat('tabby'); lone.userData.idleSeed = SEED;
+    run(lone, 'follow', 0, windowOf(SEED), 20);
+    expect(lone.userData.flankRub).toBeUndefined();
+    const hag = scene({ breed: 'hagrid' });
+    stepTo(hag, 1e9, null, 20);
+    expect(hag.cat.userData.flankRub).toBeUndefined();
+    const sc = scene();
+    let began = false;
+    for (let i = 0; i < 20 / DT; i++) { animateCat(sc.cat, 'follow', sc.t, 1.4, false); sc.t += DT; began = began || sc.cat.userData.flankRub?.on; }
+    expect(began).toBeFalsy();
+  }, 60_000);
+});
+
+// The curious head tilt (src/cat/headtilt.js): the head's roll, now and then, with a glance.
+describe('the curious head tilt (cat motion, look only)', () => {
+  const record = (over = {}) => ({ tiltAt: -Infinity, tiltSide: 1, tiltFlip: false, firedSlot: NaN, firedAt: -Infinity, ...over });
+  const samples = (r, rm = false) => Array.from({ length: 4001 }, (_, i) => tiltRoll(r, 10 + (i - 500) / 1000, rm));
+
+  it('is level outside its time, peaks at 0.26 rad and never more, and swings over when it flips', () => {
+    expect(TILT.roll).toBe(0.26);
+    for (const flip of [false, true]) {
+      const r = record({ tiltAt: 10, tiltFlip: flip }), end = flip ? 2.5 : 1.5;
+      for (const a of [-1, 0, end + 0.001, 100]) expect(Math.abs(tiltRoll(r, 10 + a, false)), `flip ${flip} at ${a}`).toBeLessThan(1e-9);
+      const s = samples(r);
+      expect(Math.max(...s.map(Math.abs))).toBeLessThanOrEqual(TILT.roll);
+      expect(tiltRoll(r, 10.9, false)).toBe(TILT.roll);
+      expect(Math.min(...s)).toBeCloseTo(flip ? -TILT.roll : 0, 12);
+      for (let i = 1; i < s.length; i++) expect(Math.abs(s[i] - s[i - 1])).toBeLessThan(0.003); // no jump (per ms)
+    }
+    expect(tiltRoll(record(), 5, false)).toBe(0);
+  });
+
+  it('with reduced motion is one held tilt, no swing to the other side', () => {
+    const s = samples(record({ tiltAt: 10, tiltFlip: true }), true);
+    expect(Math.min(...s)).toBe(0);
+    expect(Math.max(...s)).toBe(TILT.roll); // the glance's weight then takes GLANCE.soft of it
+  });
+
+  it('is armed once a slot, 4 in 10 swing over, either side', () => {
+    let fired = 0, flips = 0, left = 0;
+    for (let seed = 0; seed < 300; seed++) {
+      const r = record(), times = [];
+      for (let t = 0; t < 900; t += 3) { // a glance every 3 s: several in each 12 s window
+        const was = r.tiltAt;
+        armTilt(r, seed, t);
+        if (r.tiltAt !== was) { times.push(t); fired++; flips += r.tiltFlip; left += r.tiltSide < 0; }
+      }
+      expect(times.length).toBeLessThanOrEqual(7);
+      for (let i = 1; i < times.length; i++) expect(times[i] - times[i - 1]).toBeGreaterThanOrEqual(TILT.gap);
+    }
+    expect(fired / 300).toBeGreaterThan(3);
+    expect(flips / fired).toBeGreaterThan(0.35);
+    expect(flips / fired).toBeLessThan(0.45);
+    expect(left / fired).toBeGreaterThan(0.4);
+    expect(left / fired).toBeLessThan(0.6);
+  });
+
+  // her head over ten still minutes, glancing as the game has it
+  const watch = (rm) => {
+    const { cat } = watcher();
+    cat.userData.idleSeed = 12345;
+    animateCat(cat, 'follow', 0, 0, false);
+    const head = cat.userData.parts.head, at = head.position.clone();
+    const tilts = [], looks = [];
+    let most = 0, on = false;
+    for (let i = 1; i < 600 * 20; i++) {
+      const t = i / 20;
+      head.position.copy(at); head.rotation.set(0, 0, 0);
+      headLife(cat, 'follow', t, 0, rm);
+      const r = cat.userData.headLife;
+      if (r.on && !on) looks.push(t);
+      on = r.on;
+      if (r.tiltAt > -Infinity && tilts.at(-1) !== r.tiltAt) tilts.push(r.tiltAt);
+      most = Math.max(most, Math.abs(head.rotation.z));
+    }
+    return { tilts, looks, most };
+  };
+
+  it('tilts her head with a glance now and then: once for a window that holds two glances', () => {
+    const { tilts, looks, most } = watch(false);
+    expect(tilts.length).toBeGreaterThanOrEqual(2);
+    for (let i = 1; i < tilts.length; i++) expect(tilts[i] - tilts[i - 1]).toBeGreaterThanOrEqual(TILT.gap);
+    expect(tilts.some((at) => looks.some((l) => l > at && l < at + TILT.window - 1)), 'a second glance in the same window').toBe(true);
+    expect(most).toBeGreaterThan(0.2);
+    expect(most).toBeLessThanOrEqual(TILT.roll + 0.05);
+    const soft = watch(true).most;
+    expect(soft).toBeGreaterThan(0.1);
+    expect(soft).toBeLessThanOrEqual((TILT.roll + 0.05) * GLANCE.soft);
+  }, 60_000);
+
+  it('with the glance and the petting sit together the head never rolls past 0.35 rad', () => {
+    for (const state of ['requestPet', 'perch', 'follow']) {
+      const { cat } = watcher();
+      cat.userData.idleSeed = 7;
+      let most = 0;
+      for (let i = 0; i < 60 * 30; i++) {
+        const t = 1 + i / 30, r = cat.userData.headLife;
+        if (r) Object.assign(r, { tiltAt: t - 0.6, tiltSide: i % 1200 < 600 ? 1 : -1 }); // a tilt held all along
+        animateCat(cat, state, t, 0, false);
+        most = Math.max(most, Math.abs(cat.userData.parts.head.rotation.z));
+      }
+      expect(most, state).toBeGreaterThan(0.2);
+      expect(most, state).toBeLessThanOrEqual(0.35);
+    }
+  }, 60_000);
+
+  it('keeps one record, and leaves a simple cat and a cat with no head alone', () => {
+    const { cat } = watcher();
+    run(cat, 'follow', 0, 1, 2);
+    const r = cat.userData.headLife, keys = Object.keys(r).join();
+    run(cat, 'follow', 0, 3, 20);
+    expect(cat.userData.headLife).toBe(r);
+    expect(Object.keys(r).join()).toBe(keys);
+    const simple = buildCat('tabby', undefined, { simple: true });
+    run(simple, 'follow', 0, 1, 2);
+    expect(simple.userData.headLife).toBeUndefined();
+    const none = { userData: { walkOf: () => session(), parts: {} } };
+    headLife(none, 'follow', 1, 0, false);
+    expect(none.userData.headLife).toBeUndefined();
+  });
+});
+
 // The watching tail tip (src/cat/watchtip.js). The idle life is on here too: its twitch moves the same two links.
 describe('the watching tail tip (cat motion, look only)', () => {
   beforeAll(installIdleLife);
@@ -621,5 +1109,186 @@ describe('the watching tail tip (cat motion, look only)', () => {
     expect(watched, 'she still looks').toBeGreaterThan(0);
     expect(most).toBe(0);
     expect(apart).toBe(0);
+  }, 60_000);
+});
+
+describe('the look up (cat motion, round 6, look only)', () => {
+  beforeAll(() => installIdleLife()); // the ears have one writer, the idle life (the ear seam)
+  afterAll(() => setIdleLife(null, (cat, t) => t));
+
+  // her cat with things in the air in front of her: [height, metres ahead, type]; they stir, as a critter must be seen to
+  function sky(spots, breed = 'tabby', wear = undefined) {
+    const cat = buildCat(breed, wear);
+    cat.userData.idleSeed = 7;
+    const list = spots.map(([y, ahead, type = 'bird']) => ({ type, group: new THREE.Group(), at: [y, ahead] }));
+    cat.userData.walkOf = () => session({ critters: { list } });
+    return { cat, list };
+  }
+  function fly({ cat, list }, seconds, rm = false, each = null, t0 = 1) {
+    return run(cat, 'follow', 0, t0, seconds, rm, (i) => {
+      for (const { group, at } of list) group.position.set(0.1 * Math.sin((t0 + i * DT) * 5), at[0], -at[1]);
+      each?.(i);
+    });
+  }
+  const pitch = (cat) => cat.userData.parts.head.rotation.x; // standing, the pose's own is 0
+  const most = (who, seconds = 20, rm = false) => { let m = 0; fly(who, seconds, rm, () => { m = Math.max(m, pitch(who.cat)); }); return m; };
+
+  it('tips right back for a bird overhead, to 0.75 rad at the most, ears pitched forward to match', () => {
+    const who = sky([[5, 3]]);
+    let high = 0, apart = 0;
+    fly(who, 20, false, () => {
+      const x = pitch(who.cat), r = who.cat.userData.headLife;
+      high = Math.max(high, x);
+      if (r?.high) apart = Math.max(apart, Math.abs((who.cat.userData.earShare?.x ?? 0) + LOOKUP.earShare * x));
+    });
+    expect(high).toBeGreaterThan(0.73);
+    expect(high).toBeLessThanOrEqual(LOOKUP.maxUp + 1e-9);
+    expect(apart).toBeLessThan(1e-9);
+  });
+
+  it('a look up carries no curious tilt, and does not use up its window', () => {
+    const who = sky([[5, 3]]);
+    let ups = 0, tilted = 0;
+    fly(who, 600, false, () => {
+      const r = who.cat.userData.headLife;
+      if (r?.high) ups++;
+      if (r && r.firedAt > -Infinity) tilted++;
+    });
+    expect(ups).toBeGreaterThan(0);
+    expect(tilted).toBe(0);
+  }, 120_000);
+
+  it('with nothing overhead the glance is held to 0.3 as before, and the ears are left alone', () => {
+    for (const spots of [[[1.6, 2, 'mouse']], [[1.8, 4]], [[0, 2]], [[1.8, 4, 'butterfly']]]) {
+      const who = sky(spots);
+      expect(most(who), JSON.stringify(spots)).toBeLessThanOrEqual(GLANCE.maxUp + 1e-9);
+      expect(who.cat.userData.headLife.high, JSON.stringify(spots)).toBe(false);
+      expect(who.cat.userData.earShare, JSON.stringify(spots)).toBeUndefined();
+    }
+    expect(most(sky([[1.6, 2, 'mouse']]))).toBeGreaterThan(0.29); // and she does glance at it
+    expect(most(sky([[5, 3, 'mouse']]))).toBe(0); // high up and not a flier: not looked at, as before
+  }, 60_000);
+
+  it('a nearer thing on the ground still wins', () => {
+    const who = sky([[5, 3], [0, 1, 'mouse']]);
+    expect(most(who)).toBeLessThanOrEqual(GLANCE.maxUp);
+    expect(who.cat.userData.headLife.high).toBe(false);
+  });
+
+  it('holds 3.5 s at the most, and one look is all two birds get for 20 s', () => {
+    const who = sky([[5, 3], [6, 3.5]]);
+    const looks = [];
+    let up = false;
+    fly(who, 90, false, (i) => {
+      const r = who.cat.userData.headLife, now = !!r?.high && !!r.target;
+      if (now !== up) { if (now) looks.push([i * DT]); else looks.at(-1)[1] = i * DT; up = now; }
+    });
+    expect(looks.length).toBeGreaterThan(1);
+    for (const [from, to = 90] of looks) expect(to - from).toBeLessThanOrEqual(LOOKUP.hold + DT);
+    for (let i = 1; i < looks.length; i++) expect(looks[i][0] - looks[i - 1][1]).toBeGreaterThanOrEqual(LOOKUP.cooldown - 2 * DT);
+  }, 60_000);
+
+  it('overhead: 0.25 m over her head and 0.35 rad up, 0.5 m looser before it lets go', () => {
+    const cat = buildCat('tabby');
+    const head = cat.userData.parts.head.position.y;
+    const at = (above, ahead) => ({ position: new THREE.Vector3(0, head + above, -ahead) });
+    expect(overhead(cat, at(0.3, 0.5), 0, false)).toBe(true);
+    expect(overhead(cat, at(0.2, 0.5), 0, false)).toBe(false);
+    expect(overhead(cat, at(0.7, 2), 0, false)).toBe(false); // 0.34 rad
+    expect(overhead(cat, at(0.3, 2), 0, true)).toBe(true);
+    expect(overhead(cat, at(0.2, 2), 0, true)).toBe(false);
+    expect(overhead(cat, at(5, 6.1), 0, false)).toBe(false);
+    expect(overhead(cat, at(10, 3), 0, false)).toBe(false);
+  });
+
+  it('lets it down once the bird is behind her', () => {
+    const who = sky([[5, 3]]);
+    let t = 1;
+    while (!who.cat.userData.headLife?.high && t < 30) t = fly(who, DT, false, null, t);
+    t = fly(who, 1, false, null, t);
+    expect(pitch(who.cat)).toBeGreaterThan(0.7);
+    who.list[0].at[1] = -3;
+    fly(who, 1.5, false, null, t);
+    expect(pitch(who.cat)).toBeLessThan(0.02);
+  });
+
+  it('turns about the middle of the head: where it is on the ground does not move', () => {
+    const who = sky([[5, 3]]), twin = buildCat('tabby');
+    twin.userData.idleSeed = 7;
+    let peak = 0, off = 0;
+    fly(who, 20, false, (i) => {
+      animateCat(twin, 'follow', 1 + i * DT, 0, false);
+      if (pitch(who.cat) < 0.7) return;
+      peak++;
+      const a = headMid(who.cat), b = headMid(twin);
+      off = Math.max(off, Math.hypot(a.x - b.x, a.z - b.z));
+    });
+    expect(peak).toBeGreaterThan(30);
+    expect(off).toBeLessThan(1e-9);
+  }, 60_000);
+
+  it('is gentler with reduced motion, and leaves the ears exactly at rest', () => {
+    const who = sky([[5, 3]]);
+    let high = 0;
+    const t = fly(who, 20, true, () => { high = Math.max(high, pitch(who.cat)); });
+    expect(high).toBeGreaterThan(0.43);
+    expect(high).toBeLessThanOrEqual(LOOKUP.maxUp * GLANCE.soft + 1e-9);
+    who.list.length = 0;
+    fly(who, 4, true, null, t);
+    const b = who.cat.userData.earBase, { earL, earR } = who.cat.userData.parts;
+    expect([earL.rotation.x, earL.rotation.y, earR.rotation.x, earR.rotation.y]).toEqual([b.x, b.y, b.xr, b.yr]);
+  });
+
+  it('is not for Hagrid', () => {
+    const who = sky([[5, 3]], 'hagrid');
+    expect(most(who)).toBe(0);
+    expect(who.cat.userData.earShare).toBeUndefined();
+  });
+
+  it('a tall hat tips all the way back, a low-backed one 25 degrees at the most', () => {
+    for (const [hat, cap] of [['tophat', LOOKUP.maxUp], ['wizard', LOOKUP.maxUp], ['beanie', LOOKUP.hatUp], ['strawhat', LOOKUP.hatUp], ['leafcrown', LOOKUP.hatUp]]) {
+      const high = most(sky([[5, 3]], 'tabby', { head: hat }));
+      expect(high, hat).toBeGreaterThan(cap - 0.02);
+      expect(high, hat).toBeLessThanOrEqual(cap + 1e-9);
+    }
+  }, 60_000);
+
+  it('tipped right back, a tall hat stays out of her body', () => {
+    const ray = new THREE.Raycaster(), v = new THREE.Vector3();
+    const ways = [[0.01, 1, 0.013], [1, 0.02, 0.011], [-0.013, 0.017, 1]].map((d) => new THREE.Vector3(...d).normalize());
+    for (const hat of ['tophat', 'wizard', 'candlehat', 'birthdayhat', 'featherplume']) {
+      const cat = buildCat('tabby', { head: hat });
+      animateCat(cat, 'follow', 0, 0, false);
+      const { head, underside } = cat.userData.parts;
+      turnHeadInPlace(cat, head, LOOKUP.maxUp, 0, 0);
+      cat.updateMatrixWorld(true);
+      underside.material = underside.material.clone();
+      underside.material.side = THREE.DoubleSide;
+      const mesh = head.children.find((o) => o.userData.hat), p = mesh.geometry.attributes.position;
+      let inside = 0;
+      for (let i = 0; i < p.count; i++) {
+        v.fromBufferAttribute(p, i).applyMatrix4(mesh.matrixWorld);
+        // inside by most of three rays: an odd number of walls crossed
+        if (ways.filter((d) => { ray.set(v, d); return ray.intersectObject(underside, false).length % 2 === 1; }).length >= 2) inside++;
+      }
+      expect(inside, hat).toBe(0);
+    }
+  }, 120_000);
+
+  it('a collar and a scarf stay where they sit as the head tips', () => {
+    for (const wear of [{ collar: 'bell' }, { neck: 'bluescarf' }]) {
+      const who = sky([[5, 3]], 'tabby', wear), twin = buildCat('tabby', wear);
+      twin.userData.idleSeed = 7;
+      const piece = (cat) => { const h = cat.userData.parts.head.userData; cat.updateMatrixWorld(true); return new THREE.Box3().setFromObject(h.neckwear?.[0] ?? h.collar).getCenter(new THREE.Vector3()); };
+      let moved = 0, peak = 0;
+      fly(who, 20, false, (i) => {
+        animateCat(twin, 'follow', 1 + i * DT, 0, false);
+        if (pitch(who.cat) < 0.7 || i % 5) return;
+        peak++;
+        moved = Math.max(moved, piece(who.cat).distanceTo(piece(twin)));
+      });
+      expect(peak, JSON.stringify(wear)).toBeGreaterThan(5);
+      expect(moved, JSON.stringify(wear)).toBeLessThan(0.04);
+    }
   }, 60_000);
 });

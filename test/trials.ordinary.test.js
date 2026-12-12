@@ -57,7 +57,7 @@ describe('ordinary walks', () => {
   });
 
   it('no world file imports the trial chunk', () => {
-    for (const f of ['src/world/roofs.js', 'src/world/roofsplan.js', 'src/world/lighthouse.js', 'src/world/lighthouseplan.js']) {
+    for (const f of ['src/world/roofs.js', 'src/world/roofsstreet.js', 'src/world/roofskit.js', 'src/world/roofsplan.js', 'src/world/lighthouse.js', 'src/world/lighthouseplan.js']) {
       expect(readSource(f)).not.toMatch(/trials\//);
     }
   });

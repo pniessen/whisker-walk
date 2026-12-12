@@ -2,7 +2,8 @@ import { describe, it, expect } from 'vitest';
 import { mkdtempSync, mkdirSync, writeFileSync, readFileSync, existsSync, rmSync } from 'node:fs';
 import { tmpdir } from 'node:os';
 import { join } from 'node:path';
-import { baselineKey, buildSummary, compareSummaries, judgePerf, mergeSummaries, renderMarkdown, runPerf, updateBaselines, writeReport } from '../scripts/soak/report.mjs';
+import { adaptLanes, loadBoxes } from '../scripts/soak/box.mjs';
+import { baselineKey,buildSummary, compareSummaries, judgePerf, mergeSummaries, renderMarkdown, runPerf, updateBaselines, writeReport } from '../scripts/soak/report.mjs';
 
 const AMD = 'ANGLE (AMD, AMD Radeon Pro WX 4100 (radeonsi polaris11 ACO), OpenGL ES 3.2)';
 const INTEL = 'ANGLE (Intel, Mesa Intel(R) UHD Graphics P630 (CFL GT2), OpenGL ES 3.2)';
@@ -227,5 +228,56 @@ describe('soak report: planted notes and the Safari reason', () => {
     const night = nightOf(goodRuns().map((r) => r.result), { skipped: [{ id: 'S01', lane: 'S', reason: 'Safari is not enabled for automation. ask the owner to run: safaridriver --enable' }] });
     const s = buildSummary({ night, runs: goodRuns() });
     expect(s.reasons.join('\n')).toContain('safaridriver --enable');
+  });
+});
+
+// The night.json fields as soak-night.mjs fills them, from the real boxes.json and the real adaptLanes.
+describe('soak report: each box is asked only for the lanes it was given', () => {
+  const boxes = loadBoxes();
+  const RENDERER = { A: AMD, V: AMD, I: INTEL, C: SWIFT, R: 'Intel Iris Plus', W: 'Apple GPU' };
+  const judge = (name, state, minutes, extra = {}) => {
+    const { lanes, notes, lost } = adaptLanes(boxes[name], state);
+    const runs = Object.entries(minutes).map(([lane, m]) => run({ id: `${lane}1`, lane, renderer: RENDERER[lane], minutes: m }));
+    return buildSummary({ night: nightOf(runs.map((r) => r.result), { box: name, lanes, notes, lostLanes: lost, ...extra }), runs });
+  };
+
+  it('is green for a gigabyte night, which has lanes I and C only', () => {
+    const s = judge('pniessen-gigabyte', { renderD129: false }, { I: 340, C: 230 });
+    expect(s.reasons).toEqual([]);
+    expect(s.verdict).toBe('green');
+  });
+  it('is green for a Mac night without Safari, which is lane R only', () => {
+    const s = judge('Peters-MacBook-Pro-754', { safari: false }, { R: 580 });
+    expect(s.reasons).toEqual([]);
+    expect(s.verdict).toBe('green');
+  });
+  it('is still incomplete when a given lane ran too little', () => {
+    expect(judge('pniessen-gigabyte', {}, { I: 90, C: 230 }).reasons).toEqual(['lane I ran 90 min, needs 120']);
+    expect(judge('Peters-MacBook-Pro-754', { safari: true }, { R: 400, W: 20 }).reasons).toEqual(['lane W ran 20 min, needs 120']);
+  });
+  it.each([
+    ['P3630', { displayAsleep: true }, { C: 580 }, ['A', 'I'], 'the display was asleep'],
+    ['P3630', { wayland: false }, { C: 580 }, ['A', 'I'], 'no Wayland session'],
+    ['P3630', { renderD128: false, renderD129: false }, { C: 580 }, ['A', 'I'], 'no render node was readable'],
+    ['P3630', { renderD128: false }, { A: 460, C: 90, V: 30 }, ['I'], 'renderD128 was missing'],
+    ['P3630', { renderD129: false }, { I: 500, C: 90 }, ['A'], 'renderD129 was missing'],
+    ['pniessen-gigabyte', { displayAsleep: true }, { C: 580 }, ['I'], 'the display was asleep'],
+    ['pniessen-gigabyte', { renderD128: false, renderD129: false }, { C: 580 }, ['I'], 'no render node was readable'],
+    ['pniessen-gigabyte', { renderD128: false }, { C: 580 }, ['I'], 'renderD128 was missing'],
+  ])('is not green when %s lost a hardware lane (%o)', (name, state, minutes, gone, why) => {
+    const s = judge(name, state, minutes);
+    expect(s.verdict).toBe('incomplete');
+    expect(s.reasons).toEqual(gone.map((id) => `lane ${id} ran 0 min, needs 120 (taken from this night: ${why})`));
+  });
+  it('is not green on lane C alone even when night.json does not say what was lost', () => {
+    const s = judge('P3630', { displayAsleep: true }, { C: 580 }, { lostLanes: undefined });
+    expect(s.verdict).toBe('incomplete');
+    expect(s.reasons).toEqual(['no hardware lane was given for this night']);
+  });
+  it('keeps the fixed list for an old night.json with no lanes', () => {
+    const dell = [run({ id: 'i1', lane: 'I', renderer: INTEL, minutes: 340 })];
+    expect(buildSummary({ night: nightOf(dell.map((r) => r.result), { lanes: undefined }), runs: dell }).reasons).toEqual(['lane A ran 0 min, needs 120']);
+    const mac = [run({ id: 'r1', lane: 'R', renderer: 'Intel Iris Plus', minutes: 340 })];
+    expect(buildSummary({ night: nightOf(mac.map((r) => r.result), { box: 'MAC', kind: 'mac', lanes: undefined }), runs: mac }).reasons).toEqual(['lane W ran 0 min, needs 120']);
   });
 });
