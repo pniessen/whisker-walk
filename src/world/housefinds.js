@@ -39,7 +39,7 @@
 import { phrase } from '../clanphrases.js';
 import { fadeEntryOf } from '../treefade.js';
 import { HOUSE_LEDGES, LEDGE_ON, SECRET_BOOKCASE, SECRET_OPEN_ROT_Y, SECRET_STAIR_ROT_Y, secretPivot } from './houseplan.js';
-import { LID_OPEN, pianoKeyAt } from './houseparts.js';
+import { pianoKeyAt } from './housefurniture.js'; import { LID_OPEN } from './housefindparts.js';
 
 /** @param {string} id */
 export const FIND_KEY = (id) => `house-find-${id}`;
