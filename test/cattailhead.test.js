@@ -14,6 +14,7 @@ import { BUNT } from '../src/cat/headbunt.js';
 import { headBoxIn } from '../src/cat/headbox.js';
 import { TAIL, SKULL } from '../src/cat/torso.js';
 import { whiskerPose, WHISKER } from '../src/cat/whiskerlife.js';
+import { tapLow } from '../src/cat/tailtap.js';
 import { listenPaw, listenEnvelope, LISTEN } from '../src/cat/listenpaw.js';
 import { installIdleLife, rnd, slotEvent } from '../src/cat/idlelife.js';
 import { SALTS } from '../src/cat/salts.js';
@@ -23,6 +24,9 @@ import { PRESETS, fingerprintCat } from './helpers/catfingerprint.js';
 import { readSource } from './helpers/readsrc.js';
 import { RUB } from '../src/cat/flankrub.js';
 import { WATCH, watchStep, watchStop, watchTip } from '../src/cat/watchtip.js';
+import { NOD, nodAt, sleepNod } from '../src/cat/sleepnod.js';
+import { rnd } from '../src/cat/idlelife.js';
+import { SALTS } from '../src/cat/salts.js';
 
 // The tail's mood and the head's life (src/cat/taillife.js, headlife.js): look only, installed by the game at
 // start-up (catlife.js). Here the layer alone is switched on, without the idle life.
@@ -396,6 +400,194 @@ describe('the whiskers pay attention (cat motion, look only)', () => {
     run(simple, 'sniff', 0, 0, 0.3); expect(simple.userData.whiskerW).toBeUndefined();
     const arr = p.array, copy = w.userData.rest;
     run(cat, 'sniff', 0, 1, 0.3); expect(w.userData.rest).toBe(copy); expect(p.array).toBe(arr);
+  });
+});
+
+describe('the impatient tail tap (cat motion round 9, look only)', () => {
+  const SALT = SALTS.tailTap;
+  const STEP = 1 / 30;
+  const LINK = 0.05; // the lowered carriage's bend of each link
+  // a seed whose slot is open at 7 s and 10 s: she has waited 6 s, so the tap starts as soon as it may
+  const earlySeed = (from = 1) => { for (let s = from; ; s++) if (slotEvent(s, SALT, 120, 0.75, [25, 25], 10) >= 0 && slotEvent(s, SALT, 120, 0.75, [25, 25], 7) >= 0) return s; };
+  const waiter = (seed, breed = 'tabby', wear = undefined, opts = undefined, over = {}) => {
+    const cat = buildCat(breed, wear, opts);
+    const s = session(over);
+    cat.userData.walkOf = () => s;
+    cat.userData.idleSeed = seed;
+    return cat;
+  };
+  /** one run from `from`: returns the times the tap began; `each(t, record)` follows every frame */
+  const watch = (cat, from, seconds, { state = 'follow', speed = 0, rm = false, each = () => {} } = {}) => {
+    const starts = [];
+    let on = false;
+    for (let t = from; t < from + seconds; t += STEP) {
+      animateCat(cat, state, t, speed, rm);
+      const r = cat.userData.tailTap;
+      if (r?.w > 0 && !on) starts.push(t);
+      on = !!(r?.w > 0);
+      each(t, r);
+    }
+    return starts;
+  };
+
+  it('is deterministic per seed, and only about once in two minutes', () => {
+    const a = watch(waiter(5), 1, 600), b = watch(waiter(5), 1, 600), c = watch(waiter(6), 1, 600);
+    expect(a).toEqual(b);
+    expect(a.length).toBeGreaterThan(0);
+    expect(a.length).toBeLessThanOrEqual(5);
+    expect(a.every((t, i) => !i || t - a[i - 1] > 25)).toBe(true);
+    expect(c).not.toEqual(a);
+  });
+
+  it('starts only after six seconds of standing, never sooner', () => {
+    const starts = watch(waiter(earlySeed()), 1, 30);
+    expect(starts.length).toBe(1);
+    expect(starts[0] - 1).toBeGreaterThanOrEqual(6 - 0.2);
+  });
+
+  it('lasts 2 to 2.5 s with two or three taps on an even 0.5 s beat, easing in and out', () => {
+    const counts = new Set();
+    for (let seed = earlySeed(); counts.size < 2 && seed < 600; seed = earlySeed(seed + 1)) {
+      const cat = waiter(seed);
+      const peaks = [];
+      let prev = 0, rising = false, first = -1, last = -1, wMax = 0;
+      watch(cat, 1, 30, { each: (t, r) => {
+        if (!(r.w > 0)) return;
+        if (first < 0) first = t;
+        last = t;
+        wMax = Math.max(wMax, r.w);
+        const up = -cat.userData.parts.tailPivots[3].rotation.x;
+        if (rising && up < prev - 0.05) { peaks.push(t); rising = false; }
+        if (up > prev + 0.05) rising = true;
+        prev = up;
+      } });
+      expect(first).toBeGreaterThan(0);
+      expect(wMax).toBeGreaterThan(0.99);
+      expect(peaks.length).toBeGreaterThanOrEqual(2);
+      expect(peaks.length).toBeLessThanOrEqual(3);
+      peaks.slice(1).forEach((p, i) => expect(Math.abs(p - peaks[i] - 0.5)).toBeLessThan(STEP * 1.5));
+      expect(last - first).toBeGreaterThan(1.9);
+      expect(last - first).toBeLessThan(2.6);
+      counts.add(peaks.length);
+    }
+    expect([...counts].sort()).toEqual([2, 3]);
+    expect(tapLow(0, 3)).toBe(0);
+    expect(tapLow(2.5, 3)).toBe(0);
+    expect(tapLow(1.2, 3)).toBe(1);
+  });
+
+  it('puts the tip on the ground at every drop, on every breed and a kitten, and never under it', () => {
+    const seed = earlySeed();
+    const cases = [...['tabby', 'siamese', 'persian', 'mainecoon', 'robbie', 'd2', 'digit'].map((b) => [b]), ['digit', undefined, { kitten: true }]];
+    for (const [breed, wear, opts] of cases) {
+      const cat = waiter(seed, breed, wear, opts);
+      let low = Infinity, high = -Infinity, drops = 0;
+      watch(cat, 1, 20, { each: (t, r) => {
+        const s = (t - r.t0 - 0.5) % 0.5;
+        if (!(r.w > 0.99) || !(s >= 0.35 && s < 0.35 + STEP)) return;
+        const y = lowest(cat); // the cat stands on y = 0
+        low = Math.min(low, y); high = Math.max(high, y); drops++;
+      } });
+      expect(drops, breed).toBeGreaterThanOrEqual(2);
+      expect(low, `${breed} never through the ground`).toBeGreaterThan(-0.002);
+      expect(high, `${breed} reaches it`).toBeLessThan(0.005);
+    }
+  });
+
+  it('lifts the last two links by 1.3 and 0.7 rad over the lowered carriage', () => {
+    const cat = waiter(earlySeed());
+    let most = [0, 0];
+    watch(cat, 1, 20, { each: (t, r) => {
+      if (!(r.w > 0.99)) return;
+      const P = cat.userData.parts.tailPivots;
+      most = [Math.max(most[0], LINK - P[3].rotation.x), Math.max(most[1], LINK - P[4].rotation.x)];
+    } });
+    expect(Math.abs(most[0] - 1.3)).toBeLessThan(0.06);
+    expect(Math.abs(most[1] - 0.7)).toBeLessThan(0.06);
+  });
+
+  it('turns the idle life\'s tail off while it runs; the tip twitch is there otherwise', () => {
+    installIdleLife();
+    try {
+      const cat = waiter(earlySeed());
+      let during = 0, other = 0;
+      watch(cat, 1, 60, { each: (t, r) => {
+        const y = Math.abs(cat.userData.parts.tailPivots[4].rotation.y);
+        if (r.w > 0.999) during = Math.max(during, y); else if (!(r.w > 0)) other = Math.max(other, y);
+      } });
+      expect(during).toBeLessThan(1e-9);
+      expect(other).toBeGreaterThan(0.01);
+    } finally { setIdleLife(null, (cat, t) => t); }
+  });
+
+  it('never starts while moving, in another pose, with reduced motion, or while anything is on', () => {
+    const seed = earlySeed();
+    const none = (cat, o) => expect(watch(cat, 1, 30, o)).toEqual([]);
+    none(waiter(seed), { speed: 0.5 });
+    none(waiter(seed), { speed: 1.5 });
+    for (const state of ['perch', 'requestPet', 'nap', 'stalk', 'groom']) none(waiter(seed), { state });
+    none(waiter(seed), { rm: true });
+    none(waiter(seed, 'tabby', undefined, undefined, { fight: {} }));
+    none(waiter(seed, 'tabby', undefined, undefined, { job: { active: true } }));
+    none(waiter(seed, 'tabby', undefined, undefined, { storyCard: { isOpen: () => true } }));
+    expect(watch(waiter(seed), 1, 30).length, 'the control starts').toBe(1);
+    const other = buildCat('tabby'); other.userData.idleSeed = seed; // not her own cat
+    none(other);
+    none(waiter(seed, 'hagrid'));
+  });
+
+  it('never while she looks at a friend or greets one', () => {
+    const friend = new THREE.Group(); friend.position.set(1.2, 0, -1.2);
+    let overlap = 0, glanced = 0;
+    for (const seed of [earlySeed(), earlySeed(earlySeed() + 1)]) {
+      const cat = waiter(seed, 'tabby', undefined, undefined, { remotes: { list: [{ group: friend }] } });
+      let was = 0;
+      watch(cat, 1, 240, { each: (t, r) => {
+        if (cat.userData.headLife.w > 0.01) glanced++;
+        if (r?.w > 0 && !(was > 0) && (cat.userData.headLife.w > 0.01 || cat.userData.greeting)) overlap++; // at its start
+        was = r?.w;
+      } });
+    }
+    expect(glanced, 'she did look').toBeGreaterThan(0);
+    expect(overlap).toBe(0);
+  });
+
+  it('gives way when she moves: the weight eases out, never snaps', () => {
+    const cat = waiter(earlySeed());
+    let t = 1;
+    while (!(cat.userData.tailTap?.w > 0.99)) animateCat(cat, 'follow', t += STEP, 0, false);
+    const ws = [];
+    for (let i = 0; i < 12; i++) { animateCat(cat, 'follow', t += STEP, 1.5, false); ws.push(cat.userData.tailTap.w); }
+    expect(ws[0]).toBeGreaterThan(0.5);
+    expect(ws.at(-1)).toBe(0);
+    expect(ws.every((w, i) => !i || w <= ws[i - 1] + 1e-9)).toBe(true);
+  });
+
+  it('is not made over a cape, a coat or a back item', () => {
+    const seed = earlySeed();
+    const BARE = { collar: null, head: null, face: null, neck: null, body: null, back: null, feet: null };
+    for (const wear of [{ ...BARE, body: 'cape' }, { ...BARE, body: 'hoodie' }, { ...BARE, back: 'wings' }]) {
+      const cat = waiter(seed, 'tabby', wear);
+      expect(watch(cat, 1, 30), JSON.stringify(wear)).toEqual([]);
+    }
+  });
+
+  it('leaves the cat\'s place alone and allocates nothing per frame', () => {
+    const cat = waiter(earlySeed());
+    const g = cat.position.clone(), rot = cat.rotation.toArray(), sc = cat.scale.clone();
+    const bodyAt = cat.userData.parts.body.position.toArray();
+    watch(cat, 1, 3);
+    const r = cat.userData.tailTap, meshes = r.meshes, keep = r.keep;
+    watch(cat, 4, 20);
+    expect(cat.userData.tailTap).toBe(r);
+    expect(r.meshes).toBe(meshes);
+    expect(r.keep).toBe(keep);
+    expect(cat.position.equals(g)).toBe(true);
+    expect(cat.rotation.toArray()).toEqual(rot);
+    expect(cat.scale.equals(sc)).toBe(true);
+    expect(cat.userData.parts.body.position.toArray()).toEqual(bodyAt);
+    const src = readSource('src/cat/tailtap.js');
+    expect(src.slice(src.indexOf('const dt = t - r.t')).match(/\bnew\b|=> |\[\.\.\./g) ?? []).toEqual([]);
   });
 });
 
@@ -997,7 +1189,8 @@ describe('the watching tail tip (cat motion, look only)', () => {
   function pair(type) {
     const critter = { type, group: new THREE.Group() };
     const a = watcher({ critters: { list: [critter] } }, false).cat, b = watcher({}, false).cat;
-    for (const cat of [a, b]) Object.assign(cat.userData, { idleSeed: SEED, idleRate: 1, idleStart: 0 });
+    // `cape` holds the tail tap (cat/tailtap.js) off both: b, with nothing to look at, would tap while a watches
+    for (const cat of [a, b]) Object.assign(cat.userData, { idleSeed: SEED, idleRate: 1, idleStart: 0, cape: true });
     const move = (t) => critter.group.position.set(1.2 + 0.3 * Math.sin(t * 3), 0, -1.2);
     return { a, b, move };
   }
@@ -1111,6 +1304,197 @@ describe('the watching tail tip (cat motion, look only)', () => {
     expect(most).toBe(0);
     expect(apart).toBe(0);
   }, 60_000);
+});
+
+// The sleepy nod (src/cat/sleepnod.js): in the idle sit's last seconds before the nap her head sinks, jerks up once and settles.
+describe('the sleepy nod before the nap (cat motion, look only)', () => {
+  beforeAll(installIdleLife);
+  afterAll(() => setIdleLife(null, (cat, t) => t));
+  // seeds whose first sit does and does not toss a nod
+  const seeds = Array.from({ length: 200 }, (_, i) => i + 1);
+  const YES = seeds.find((s) => rnd(s, SALTS.sleepNod, 1) < NOD.p), NO = seeds.find((s) => rnd(s, SALTS.sleepNod, 1) >= NOD.p);
+
+  const sitter = (seed = YES, wear = undefined, breed = 'tabby', over = {}) => {
+    const cat = buildCat(breed, wear), s = session(over);
+    Object.assign(cat.userData, { idleSeed: seed, idleRate: 1, idleStart: 0, walkOf: () => s });
+    return { cat, s };
+  };
+  const pose = (cat, napIn, t = 5, rm = false, state = 'requestPet') => { cat.userData.napIn = napIn; animateCat(cat, state, t, 0, rm); cat.updateMatrixWorld(true); return cat; };
+  // everything drawn: every node's place, turn and size, and the legs' own points
+  const drawn = (cat) => {
+    const out = [];
+    cat.traverse((o) => out.push(...o.position.toArray(), o.rotation.x, o.rotation.y, o.rotation.z, ...o.scale.toArray()));
+    for (const leg of cat.userData.parts.legs) out.push(...(leg.children[0]?.geometry.attributes.position.array ?? [])); // Hagrid's legs are plain
+    return out;
+  };
+  const diff = (a, b) => { const B = drawn(b); return drawn(a).reduce((m, v, i) => Math.max(m, Math.abs(v - B[i])), 0); };
+  const head = (cat) => cat.userData.parts.head;
+  const lid = (cat) => { const e = head(cat).userData.eyes.eyes[0]; return e.scale.y / e.userData.lidScale.y; };
+  const nose = (cat) => new THREE.Vector3(0, 0, -1).applyQuaternion(head(cat).quaternion).y;
+  /** napIn from 3.5 down to 0, frame by frame, beside a twin that is never about to nap (today's sit) */
+  const doze = (each, { rm = false, a = sitter().cat, b = sitter().cat } = {}) => {
+    for (let i = 0; i <= Math.round(3.5 / DT); i++) {
+      const napIn = Math.max(0, 3.5 - i * DT);
+      pose(a, napIn, 5 + i * DT, rm); pose(b, -1, 5 + i * DT, rm);
+      each(napIn, a, b);
+    }
+  };
+
+  it('sinks, jerks up once and settles: one turn back, nose down no further than the stated tip', () => {
+    const turns = [];
+    let low = 0, high = 0, shut = 1, prev = null, way = 0, ears = 0;
+    doze((napIn, a, b) => {
+      const d = nose(a) - nose(b);
+      low = Math.min(low, d); high = Math.max(high, d);
+      shut = Math.min(shut, lid(a) / lid(b));
+      ears = Math.max(ears, Math.abs(a.userData.parts.earL.rotation.x - b.userData.parts.earL.rotation.x));
+      const x = nodAt(napIn, false).tip;
+      if (prev !== null && Math.abs(x - prev) > 1e-9) { const w = Math.sign(x - prev); if (way && w !== way) turns.push(napIn); way = w; }
+      prev = x;
+    });
+    expect(Math.asin(-low)).toBeGreaterThan(NOD.tip[0] - 0.05);
+    expect(high, 'the jerk lifts the nose past level').toBeGreaterThan(0.04);
+    expect(shut).toBeLessThan(0.3);
+    expect(ears).toBeGreaterThan(0.08);
+    expect(turns.length, 'down, up, back to rest').toBe(2);
+    expect(turns[0]).toBeCloseTo(NOD.jerk, 1);
+    expect(turns[1]).toBeCloseTo(NOD.settle, 1);
+  }, 60_000);
+
+  it('is today\'s sit as the nod starts and from its rest to the nap; the head never jumps', () => {
+    let early = 0, late = 0, step = 0, prev = null;
+    doze((napIn, a, b) => {
+      if (napIn >= NOD.hush) early = Math.max(early, diff(a, b));
+      const h = head(a);
+      if (prev) step = Math.max(step, Math.abs(h.rotation.x - prev[0]), Math.abs(h.position.y - prev[1]));
+      prev = [h.rotation.x, h.position.y];
+    });
+    expect(early).toBeLessThan(1e-6);
+    // inside the hush the ask-pet is off, so the head is compared with the plain sit (no body look at all)
+    const quiet = sitter().cat, plain = sitter().cat;
+    const read = (c) => [...head(c).position.toArray(), ...head(c).rotation.toArray().slice(0, 3), c.userData.parts.earL.rotation.x, c.userData.parts.legs[0].position.y, c.userData.parts.legs[0].rotation.x];
+    for (const napIn of [NOD.sink, NOD.rest, 0.3, NOD.lidsBack, 0.1, 0]) {
+      pose(quiet, napIn, 9); setBodyLook(null); pose(plain, napIn, 9); setBodyLook(bodyLook);
+      const want = read(plain);
+      read(quiet).forEach((v, i) => { late = Math.max(late, Math.abs(v - want[i])); });
+      if (napIn <= NOD.lidsBack) expect(lid(quiet), `lids at ${napIn}`).toBeCloseTo(lid(plain), 6);
+    }
+    expect(late).toBeLessThan(1e-6);
+    expect(step, 'rad or m in one frame').toBeLessThan(0.06);
+  }, 60_000);
+
+  it('hands over to the nap exactly: the nap\'s frames are those of a cat that never nodded', () => {
+    const a = sitter().cat, b = sitter().cat;
+    doze(() => {}, { a, b });
+    for (let i = 1; i <= 60; i++) {
+      const t = 5 + 3.5 + i * DT;
+      pose(a, -1, t, false, 'nap'); pose(b, -1, t, false, 'nap');
+      expect(diff(a, b), `nap frame ${i}`).toBeLessThan(1e-6);
+    }
+  }, 60_000);
+
+  it('moves only the head and ears: the body, tail and legs are the sit without its tilt and paw', () => {
+    const still = (c) => { const p = c.userData.parts; return [p.body, ...p.legs].map((o) => [...o.position.toArray(), o.rotation.x, o.rotation.y, o.rotation.z, ...o.scale.toArray()]); };
+    const tails = (c) => c.userData.parts.tailPivots.map((o) => o.rotation.toArray().slice(0, 3));
+    const plain = sitter().cat, a = sitter().cat, awake = sitter().cat;
+    let most = 0;
+    setIdleLife(null, (cat, t) => t); // the pose and the body look alone
+    for (let i = 0; i <= Math.round(NOD.sink / DT); i++) {
+      const napIn = NOD.sink - i * DT, t = 5 + i * DT;
+      pose(a, napIn, t); setBodyLook(null); pose(plain, napIn, t); setBodyLook(bodyLook);
+      expect(still(a)).toEqual(still(plain)); // no paw lift in these seconds, whatever its timer says
+      pose(awake, -1, t);
+      expect(tails(a)).toEqual(tails(awake)); // the tail swishes as ever
+      most = Math.max(most, headMid(a).distanceTo(headMid(plain)));
+    }
+    installIdleLife();
+    expect(most).toBeGreaterThan(0.025);
+    expect(most).toBeLessThan(0.032);
+  }, 60_000);
+
+  it('is a function of the seed and napIn, not of the clock', () => {
+    const a = sitter().cat, b = sitter().cat;
+    setIdleLife(null, (cat, t) => t);
+    setBodyLook((c, s, t, m, r) => sleepNod(c, s, r));
+    for (const napIn of [2, 1.4, 1, 0.9, 0.6]) {
+      pose(a, napIn, 5); pose(b, napIn, 77);
+      expect(head(a).rotation.x).toBeCloseTo(head(b).rotation.x, 12);
+      expect(head(a).position.y).toBeCloseTo(head(b).position.y, 12);
+    }
+    setBodyLook(bodyLook);
+    installIdleLife();
+    const nods = Array.from({ length: 300 }, (_, i) => rnd(i, SALTS.sleepNod, 1) < NOD.p).filter(Boolean).length;
+    expect(nods / 300).toBeGreaterThan(0.7);
+    expect(nods / 300).toBeLessThan(0.9);
+    expect(YES).toBeDefined(); expect(NO).toBeDefined();
+  });
+
+  it('plays nothing for a lost coin, a job, a glance, Hagrid or a cat that is not hers', () => {
+    const cases = {
+      'a lost coin': () => sitter(NO).cat,
+      'a job': () => sitter(YES, undefined, 'tabby', { job: { active: true } }).cat,
+      'a head scratch': () => sitter(YES, undefined, 'tabby', { critters: { list: [{ scratch: {} }] } }).cat,
+      'a glance': () => { const c = sitter().cat; c.userData.headLife = { w: 1 }; return c; },
+      'a job\'s look': () => { const c = sitter().cat; c.userData.noticeAim = { w: 0.5 }; return c; },
+      'not her own': () => { const c = sitter().cat; delete c.userData.walkOf; return c; },
+      Hagrid: () => sitter(YES, undefined, 'hagrid').cat,
+    };
+    setIdleLife(null, (cat, t) => t);
+    setBodyLook((c, s, t, m, r) => sleepNod(c, s, r)); // the nod alone: the glance record above is a stand-in
+    for (const [name, make1] of Object.entries(cases)) {
+      for (const napIn of [2, 0.9]) {
+        const a = make1(), b = make1();
+        pose(a, napIn); pose(b, -1);
+        expect(diff(a, b), `${name} at ${napIn}`).toBe(0);
+        expect(a.userData.lidLift, name).toBeUndefined();
+      }
+    }
+    setBodyLook(bodyLook);
+    installIdleLife();
+  }, 60_000);
+
+  it('writes nothing in the frame she leaves the sit, or in any other pose', () => {
+    setBodyLook((c, s, t, m, r) => sleepNod(c, s, r)); // the nod alone: getting up draws its own move from the last frame (sitdown.js)
+    for (const state of ['follow', 'scared', 'cross', 'stalk', 'pounce', 'perch']) {
+      const a = sitter().cat, b = sitter().cat;
+      pose(a, 1, 5); pose(b, -1, 5);
+      expect(Math.abs(head(a).position.y - head(b).position.y)).toBeGreaterThan(0.02);
+      const napIn = state === 'perch' ? -1 : 1;
+      pose(a, napIn, 5 + DT, false, state); pose(b, -1, 5 + DT, false, state);
+      expect(head(a).position.toArray(), state).toEqual(head(b).position.toArray());
+      expect(head(a).rotation.toArray(), state).toEqual(head(b).rotation.toArray());
+      expect(a.userData.parts.earL.rotation.x, state).toBe(b.userData.parts.earL.rotation.x);
+      expect(lid(a), state).toBe(lid(b));
+    }
+    setBodyLook(bodyLook);
+  }, 60_000);
+
+  it('reduced motion: one smaller, slower sink that never turns back', () => {
+    let prev = 0;
+    doze((napIn) => {
+      const n = nodAt(napIn, true);
+      expect(n.tip).toBeGreaterThanOrEqual(prev);
+      expect(n.ear).toBe(0);
+      prev = n.tip;
+    }, { rm: true });
+    expect(prev).toBeCloseTo(NOD.soft.tip, 12);
+    let seen = 0;
+    doze((napIn, x, y) => { seen = Math.max(seen, nose(y) - nose(x)); }, { rm: true });
+    expect(seen).toBeGreaterThan(0.08);
+    expect(seen).toBeLessThan(0.14);
+  }, 60_000);
+
+  it('a hat rides the nod with the head', () => {
+    for (const hat of ['tophat', 'wizard', 'crown']) {
+      const a = sitter(YES, { head: hat }).cat;
+      const { earL, earR } = a.userData.parts;
+      const places = () => head(a).children.filter((o) => !o.userData.lidScale && o !== earL && o !== earR).map((o) => [...o.position.toArray(), ...o.rotation.toArray().slice(0, 3)]);
+      pose(a, 3.5);
+      const was = places();
+      pose(a, 1); // the bottom of the sink
+      expect(places(), hat).toEqual(was);
+    }
+  });
 });
 
 // The head-bunt (src/cat/headbunt.js). The twin greets something at the same spot that is not a cat: the same glance, the
