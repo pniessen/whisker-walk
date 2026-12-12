@@ -89,7 +89,7 @@ export const ATLAS_W = ATLAS_COLS * CELL_PX;
 export const ATLAS_H = ATLAS_ROWS * CELL_PX;
 export const ATLAS_CELLS = ATLAS_COLS * ATLAS_ROWS;
 
-export const TREAT_KINDS = Object.freeze(['fishhead', 'sausageroll', 'cheddar', 'cream', 'crumbs', 'wool', 'sausages', 'catnip', 'sardines']);
+export const TREAT_KINDS = /* @__PURE__ */ Object.freeze(['fishhead', 'sausageroll', 'cheddar', 'cream', 'crumbs', 'wool', 'sausages', 'catnip', 'sardines']);
 
 const CREAM = 0xf3ead2;
 // cells 0-5: the awning stripes, [stripe colour] on cream: blue, red, yellow, green, pink, café brown

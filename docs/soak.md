@@ -206,7 +206,10 @@ The report is also written at the night's end; run it again in the morning to ad
 
 **Verdict.** Green only if all of these hold:
 - zero fatal groups (`expected-stuck` does not count); no leak flag; the self-test caught every plant;
-- each required lane ran at least 120 minutes (Dell: A and I; Mac: R and W);
+- each required lane ran at least 120 minutes. Required: A and I on a Linux box, R and W on a Mac, but only those the box
+  was given for the night (`pniessen-gigabyte` has no A; a Mac without Safari has no W). A lane lost to a fault (display
+  asleep, no Wayland session, missing render node: `lostLanes` in `night.json`) is still required, and a night with none
+  of these lanes is incomplete. Lanes C and V are never required. An old `night.json` with no `lanes` is asked for all;
 - no `gl-fallback`, `gl-wrong-gpu`, `gl-renderer-*` or `display-asleep` left after the retry (harness problems never count as crashes);
 - perf on the hardware lanes (A, I, V, R): the night's p95 per place and rung stays within 1.25x of the median of
   the last 3 green nights **and** within 4 ms of it, in at least 2 of 3 runs; the software lane only at 1.5x;

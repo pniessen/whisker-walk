@@ -10,6 +10,7 @@ import { kittenCoat, CREAM_KIT, isDark } from '../src/splash/kitcoat.js';
 import { coatFromState, syncSplashCoat, installSplashCoat } from '../src/splash/coatof.js';
 import { bootSplash } from '../src/splash/boot.js';
 import { sanitizeSave } from '../src/progression.js';
+import { createSettings } from '../src/settings.js';
 
 const store = (seed = {}) => {
   const m = new Map(Object.entries(seed));
@@ -157,6 +158,36 @@ describe('runShow', () => {
     runShow({ ...p, storage: s, renderer: r, hide: vi.fn() });
     expect(r.started.reducedMotion).toBe(true);
     expect(readSplash(s).next).toBe(3);
+  });
+  // The game's own Settings switch, written by the real settings module so a renamed key or field shows up here.
+  const launch = (s, { reduced = false, name = 'flat' } = {}) => {
+    const r = manual(); r.name = name;
+    runShow({ ...fakePage({ reduced }), storage: s, renderer: r, hide: vi.fn() });
+    return r.started;
+  };
+  const seeded = () => store({ [SPLASH_KEY]: JSON.stringify({ next: 3, coat: COAT }) });
+  it.each(['flat', '3d'])('the game\'s Reduced motion switch sits her too, and takes no ending (%s)', (name) => {
+    const s = seeded();
+    createSettings(s, { quiet: false }).set('reducedMotion', true);
+    expect(launch(s, { name }).reducedMotion).toBe(true);
+    expect(readSplash(s).next).toBe(3);
+  });
+  it.each(['flat', '3d'])('with the switch off the device setting alone still sits her, and otherwise the show plays (%s)', (name) => {
+    const s = seeded();
+    createSettings(s, { quiet: false }).set('reducedMotion', false);
+    expect(launch(s, { name, reduced: true }).reducedMotion).toBe(true);
+    expect(readSplash(s).next).toBe(3);
+    expect(launch(s, { name }).reducedMotion).toBe(false);
+    expect(readSplash(s).next).toBe(4);
+  });
+  it.each([['not json', '{{'], ['a null', 'null'], ['a number', '7'], ['a string', '"reducedMotion"'], ['the word true', JSON.stringify({ reducedMotion: 'true' })], ['a one', JSON.stringify({ reducedMotion: 1 })]])('junk in the settings (%s) neither throws nor turns it on', (_n, raw) => {
+    const s = seeded();
+    s.setItem('whisker-walk-settings', raw);
+    expect(launch(s).reducedMotion).toBe(false);
+  });
+  it('a store that will not be read, or none at all, plays the show', () => {
+    expect(launch({ getItem: () => { throw new Error('blocked'); }, setItem: () => {} }).reducedMotion).toBe(false);
+    expect(launch(null).reducedMotion).toBe(false);
   });
 });
 

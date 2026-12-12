@@ -109,7 +109,7 @@ function gateParts() {
   return { posts: posts.geometry(), right: leaf(1), left: leaf(-1) };
 }
 const GATE_OPEN_S = 0.9; // the leaves swing, then the whole gate fades
-const GATE_FADE_S = 0.4; // (reduced motion: the fade alone)
+const GATE_FADE_S = 0.4; // (reduced motion: no swing, no fade: gone at once)
 const smooth = (/** @type {number} */ t) => t * t * (3 - 2 * t);
 
 const LM_TOP = 9 * LM_SCALE + 0.6; // how tall a landmark stands over its plaza (camera.js keeps out of it)
@@ -294,7 +294,7 @@ export function createWorldScene({ reduced = false, createRenderer = () => new W
         g.t += dt;
         const swing = reduced ? 0 : smooth(Math.min(1, g.t / GATE_OPEN_S));
         g.right.rotation.y = swing * 1.5; g.left.rotation.y = -swing * 1.5;
-        const fadeAt = reduced ? 0 : GATE_OPEN_S;
+        const fadeAt = reduced ? -GATE_FADE_S : GATE_OPEN_S; // (reduced motion: already faded out)
         if (g.mat) g.mat.opacity = Math.max(0, 1 - (g.t - fadeAt) / GATE_FADE_S);
         if (g.t >= fadeAt + GATE_FADE_S) { scene.remove(g.group); g.mat?.dispose(); opening.splice(i, 1); }
       }

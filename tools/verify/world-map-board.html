@@ -36,7 +36,7 @@ window.__shot = async (name) => {
   if (name === 'mid') { for (let i = 0; i < 4; i++) document.querySelector('.wwm-view').dispatchEvent(new WheelEvent('wheel', { deltaY: -100, bubbles: true, cancelable: true })); await wait(2200); }
   if (name === 'sweep') { // every zoom from the whole map to the closest: how many showing names or markers of two places overlap
     const view = document.querySelector('.wwm-view');
-    click('[data-wwm-whole][aria-pressed="false"]'); await wait(3500);
+    click('[data-wwm-whole]'); await wait(3500);
     let worst = 0, shown = [];
     for (let step = 0; step < 24; step++) {
       const boxes = [...document.querySelectorAll('.wwm-stop:not(.quiet)')].filter((el) => el.style.visibility !== 'hidden').map((el) => [...el.querySelectorAll('.wwm-name, .wwm-pin')].map((p) => p.getBoundingClientRect()).filter((r) => r.width));
