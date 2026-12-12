@@ -34,7 +34,8 @@ export function askPet(cat, state, t, reducedMotion) {
   }
   u = slotEvent(seed, SALTS.askPaw, paw.every, paw.p, /** @type {number[]} */ (paw.dur), t);
   if (u >= 0) {
-    const e = bell(u) * awake, leg = parts.legs[eventValues()[1] < 0.5 ? 0 : 1];
+    const e = bell(u) * awake * (1 - Math.min(1, 4 * (ud.tailWrap?.p ?? 0))), leg = // no paw is lifted from under her tail (tailwrap.js)
+      parts.legs[eventValues()[1] < 0.5 ? 0 : 1];
     leg.position.y += paw.lift * e;
     leg.rotation.x -= paw.swing * e;
   }
