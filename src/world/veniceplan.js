@@ -199,3 +199,7 @@ export const LIGHT = freeze({
 /** The canals in that light. */
 export const WATER_LIGHT = freeze({ dusk: freeze({ mul: freeze([1.2, 1.08, 0.95]), glow: 0x000000 }) });
 export const VENICE_POIS = freeze([[0, 18], [-20, 18], [0, 6.5], [-8, -5], [6, -15], [26, -8], [-24, 12.5]].map(([x, z]) => freeze({ x, z })));
+
+// Job hook points (added in S2)
+export const LAMP_HOOK = Object.freeze({ x: 16.9, z: -17 });
+export const PARCEL_PICKUP = Object.freeze({ x: -20, z: 18.5 });
