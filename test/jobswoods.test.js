@@ -19,6 +19,8 @@ import { CLAN_COATS, CLAN_COLOURS } from '../src/clancast.js';
 import { DISCS } from '../src/rivalclans.js';
 import { RANK_KEYS } from '../src/wordids.js';
 import { BORDER_POSTS } from '../src/borderposts.js';
+import { createCarryables } from '../src/carryables.js';
+import '../src/carryfit.js';
 
 stubCanvasDocument();
 const woodsWorld = await import('../src/world/woods.js');
@@ -700,6 +702,117 @@ describe('W1: the mother cat, the kitten and the long way home', () => {
     r.frames(3);
     expect(cat.rotation.x).toBe(0);
     r.job.dispose();
+  });
+  // ---- clarity: the kitten can be seen in the hollow and on the way home, and the mother is there at the end ----------------
+  const jobKitten = () => cats()[1];
+  it('what did not move: the step list, the ids, the places, the radii and the phrases', () => {
+    const pin = JSON.stringify([recipe.id, recipe.noticeR, recipe.premise, recipe.finish, recipe.ending, recipe.steps.map((s) => [s.kind, s.where, s.item, s.itemKind, s.itemAt, s.items, s.state, s.stamp])]);
+    expect(pin).toBe(JSON.stringify(['woods-kitten', 3.5, 'woods.job.kitten.premise', 'woods.job.kitten.finish', 'woods-kitten-home', [
+      ['listen', { x: 0, z: 44, r: 3.2 }, undefined, undefined, undefined, undefined, 'she is where the faint trail leaves the long path', '👂'],
+      ['listen', { x: -13.8, z: 65.2, r: 3 }, undefined, undefined, undefined, undefined, 'she is at the hollow\'s north gap', '🌿'],
+      ['search', { x: -14.5, z: 70, r: 4 }, undefined, undefined, undefined, [{ x: -14.5, z: 70 }], 'she is beside the kitten in the hollow', '🐈'],
+      ['carry', { x: -4.5, z: -19, r: 2.2 }, 'woods-kitten', 'kitten', { x: -14.5, z: 70 }, undefined, 'the kitten is with its mother at the log bridge', '🏠'],
+    ]]));
+    expect([LINES[recipe.premise], LINES[recipe.finish], LINES['job.item.kitten']]).toEqual(['A little kitten has wandered off, and its mother is calling.', 'Safe at last! Mother licks her kitten clean.', 'kitten']);
+    expect([W.KITTEN_AT, W.MEET, W.MEET_R]).toEqual([{ x: -14.5, z: 70 }, { x: -4.5, z: -19 }, 2.2]);
+  });
+  it('the kitten sits bigger in the hollow (it was 0.62) and is in view all through the search step, still under reduced motion too', () => {
+    for (const reducedMotion of [false, true]) {
+      const r = rig(recipe, { extra: { reducedMotion } });
+      r.frames(2);
+      r.job.credit({ job: recipe.id, step: 0 }); r.job.credit({ job: recipe.id, step: 1 }); r.frames(10);
+      const k = jobKitten(), was = k.position.clone();
+      expect(r.job.run.index).toBe(2);
+      expect(k.visible).toBe(true);
+      expect(k.scale.x).toBeGreaterThan(0.69);
+      expect(k.scale.x).toBeCloseTo(W.KITTEN_SIZE, 6);
+      r.frames(20);
+      expect(k.position.distanceTo(was)).toBe(0);
+      r.job.dispose();
+    }
+  });
+  // the real carryables and a cat with a head in place of the rig's fake world, so the carried kitten is drawn as in a walk
+  const carried = (opts = {}) => {
+    const r = rig(recipe, opts);
+    const items = createCarryables(scene, []);
+    r.session.carry.items = items;
+    r.frames(2);
+    r.job.credit({ job: recipe.id, step: 0 }); r.frames(260); // (the mother trots to the trailhead, as on a walk)
+    r.job.credit({ job: recipe.id, step: 1 }); r.job.credit({ job: recipe.id, step: 2 }); r.frames(3);
+    const holder = new THREE.Group(), head = new THREE.Group();
+    head.position.set(0, 0.45, -0.3); holder.add(head); holder.userData.parts = { head }; holder.position.set(W.KITTEN_AT.x, 0, W.KITTEN_AT.z - 1); scene.add(holder);
+    const item = items.list.find((i) => i.id === 'woods-kitten');
+    const run = (n) => { for (let i = 0; i < n; i++) { r.frame(0.1); items.update(); } };
+    const take = () => { items.hold('woods-kitten', holder); pickUp(r); r.at(holder.position.x, 0, holder.position.z); run(3); };
+    return { r, items, item, holder, head, run, take, end: () => { r.job.dispose(); scene.remove(holder); items.dispose(); } };
+  };
+  it('the carried kitten shows in her mouth: as big as in the hollow, hanging crosswise from the mouth point, not re-centred into her head', () => {
+    for (const reducedMotion of [false, true]) {
+      const g = carried({ extra: { reducedMotion } });
+      expect(g.item.mesh.visible).toBe(true); // lying in the hollow
+      expect(g.item.mesh.scale.x * 0.6).toBeCloseTo(W.KITTEN_SIZE, 6);
+      g.take();
+      expect(g.item.mesh.visible).toBe(true);
+      expect(g.item.mesh.scale.x * 0.6).toBeCloseTo(W.KITTEN_SIZE, 6);
+      const mouth = g.head.localToWorld(new THREE.Vector3(0, -0.08, -0.24));
+      expect(g.item.mesh.position.distanceTo(mouth)).toBeLessThan(0.05); // (the nape is at the mouth point: carryfit leaves it be)
+      expect(Math.abs(g.item.mesh.children[0].rotation.y)).toBeCloseTo(Math.PI / 2, 6); // across her face: it sticks out to the side, past her
+      const wide = new THREE.Box3().setFromObject(g.item.mesh).getSize(new THREE.Vector3());
+      expect(wide.x).toBeGreaterThan(0.33); // wider than her head, seen from behind
+      const lie = g.item.mesh.children[0].position.clone();
+      g.run(20);
+      expect(g.item.mesh.children[0].position.distanceTo(lie)).toBeLessThan(reducedMotion ? 0.05 : 0.1);
+      g.end();
+    }
+  });
+  it('found right behind her own body, the view eases to one side so the kitten stands beside her; her own steps end it', () => {
+    for (const [reducedMotion, speed] of [[false, 0], [true, 0], [false, 3.5]]) {
+      const r = rig(recipe, { extra: { reducedMotion } });
+      const yaws = [];
+      r.player.setViewYaw = (y) => yaws.push(y);
+      r.player.speed = speed;
+      r.frames(2);
+      r.job.credit({ job: recipe.id, step: 0 }); r.job.credit({ job: recipe.id, step: 1 }); r.frames(3);
+      yaws.length = 0;
+      r.at(W.KITTEN_AT.x, 0, W.KITTEN_AT.z - 1.3); // north of it, the test camera behind her to the south... turned to look at it
+      r.camera.position.set(W.KITTEN_AT.x, 1.6, W.KITTEN_AT.z - 4.5); r.camera.lookAt(W.KITTEN_AT.x, 0.4, W.KITTEN_AT.z);
+      r.job.credit({ job: recipe.id, step: 2 }); r.frames(20);
+      if (speed) expect(yaws).toEqual([]);
+      else {
+        expect(Math.abs(Math.abs(Math.atan2(Math.sin(yaws.at(-1) - Math.PI), Math.cos(yaws.at(-1) - Math.PI))) - 0.7)).toBeLessThan(0.05); // 0.7 rad off the line to it (which is yaw PI)
+        if (reducedMotion) expect(yaws).toHaveLength(1);
+        else expect(yaws.length).toBeGreaterThan(3);
+      }
+      r.job.dispose();
+    }
+  });
+  it('the mother is at the log bridge before a cat walking there from the hollow, so she is in front of her at the hand-over, and rings spread from her as she grooms', async () => {
+    for (const reducedMotion of [false, true]) {
+      const g = carried({ extra: { reducedMotion } });
+      const r = g.r, c = r.session.cat.position;
+      g.take();
+      c.set(W.MEET_WAY[0].x, 0, W.MEET_WAY[0].z);
+      let seen = null;
+      for (const to of W.MEET_WAY) {
+        while (r.job.active && Math.hypot(to.x - c.x, to.z - c.z) > 0.05) {
+          const d = Math.hypot(to.x - c.x, to.z - c.z), st = Math.min(d, 3.5 * 0.1);
+          c.set(c.x + ((to.x - c.x) / d) * st, 0, c.z + ((to.z - c.z) / d) * st);
+          g.holder.position.copy(c);
+          g.run(1);
+          const m = cats()[0].position;
+          if (!r.job.active) seen = { away: Math.hypot(m.x - W.MEET.x, m.z - W.MEET.z), ahead: Math.hypot(m.x - c.x, m.z - c.z) };
+        }
+      }
+      expect(seen.away).toBeLessThan(1); // (the ending may already have stepped her toward the kitten, or set her there under reduced motion)
+      expect(seen.ahead).toBeLessThan(3);
+      const rings = () => scene.children.filter((o) => o.isMesh && o.visible && o.geometry?.index?.count === 120 && Math.hypot(o.position.x - cats()[0].position.x, o.position.z - cats()[0].position.z) < 0.5).length; // (a call ring: a 20-sided annulus)
+      expect(rings()).toBe(0);
+      let most = 0;
+      for (let i = 0; i < 29; i++) { r.frame(0.1); most = Math.max(most, rings()); }
+      expect(most, String(reducedMotion)).toBeGreaterThan(0);
+      await new Promise((res) => setTimeout(res, 0));
+      g.end();
+    }
   });
   it('the way-prints maths: they start ahead of her on the way, lead toward the mother and shrink the remaining way as she goes', () => {
     const a = W.wayPrints({ x: -13.8, z: 65.2 });
