@@ -669,7 +669,7 @@ export function createPromptScan(/** @type {PromptDeps} */ k) {
     ladderA(s, catP, g, perchWorldY, k);
     ladderB(s, catP, g, lesson, k, hushed, own);
     ladderC(s, catP, g, lesson, { ...k, own }, hushed);
-    if (!s.prompt) starPress(s, catP, setPrompt, perchWorldY); // (E by a star never does nothing: game/starpress.js)
+    if (!s.prompt) starPress(/** @type {Parameters<typeof starPress>[0]} */ (/** @type {unknown} */ (s)), catP, setPrompt, perchWorldY); // (E by a star never does nothing: game/starpress.js)
     // Approach-trill: a short "brrrup?" the moment a stray first comes
     // within greeting range, distinct from the "meow" played on the actual
     // E-to-greet (awardStrayGreet). Only fires on the transition INTO
