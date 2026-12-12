@@ -60,7 +60,7 @@ const ARROWS = { ArrowLeft: [-1, 0], ArrowRight: [1, 0], ArrowUp: [0, -1], Arrow
  *   walker: ReturnType<typeof import('./walker.js').createWalker>,
  *   attached: () => boolean, listOpen: () => boolean, cardOpen: () => boolean, closeCard: () => unknown,
  *   forget: () => void,
- *   go: (trip: ReturnType<typeof tripToPoint>) => unknown, visit: (id: string) => void,
+ *   go: (trip: ReturnType<typeof tripToPoint>) => unknown, visit: (id: string, hop?: boolean) => void,
  *   intents: (list: Intent[]) => void,
  *   redraw: () => void }} o `forget`: the place she was sent to no longer counts (a hand took over)
  */
@@ -109,15 +109,16 @@ export function createMapInput({ root, view, doc, getScene, getModel, walker, at
   }
 
   listenView(view, gestures, apply, () => !!getScene() && !listOpen());
-  // the pad's hop (or a keyboard Tab) to a place walks her there
+  // the pad's hop (or a keyboard Tab) to a place walks her there; the focus stays on the place, so the next hop works
   root.addEventListener('focusin', (ev) => {
     const t = /** @type {Element | null} */ (ev.target)?.closest?.('[data-wwm-stop]');
     if (!t) return;
     focused = t.getAttribute('data-wwm-stop');
+    if (t.hasAttribute('data-quiet')) return; // focus put back by the code (card.js), not a Tab or a hop
     const padded = doc.body?.classList?.contains('pad-focus');
     let visible = false;
     try { visible = !!t.matches(':focus-visible'); } catch { /* old engine */ }
-    if (padded || visible) visit(/** @type {string} */ (focused));
+    if (padded || visible) visit(/** @type {string} */ (focused), true);
   });
   const keyOk = (/** @type {KeyboardEvent} */ ev, any = false) => {
     if (!attached() || !getScene() || ev.altKey || ev.ctrlKey || ev.metaKey || !(any || Object.hasOwn(ARROWS, ev.key))) return false;
