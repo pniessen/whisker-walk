@@ -18,6 +18,7 @@ import { whiskerLife } from './whiskerlife.js';
 import { swimLook } from './swimpose.js';
 import { sitMove } from './sitdown.js';
 import { kneadLook } from './knead.js';
+import { tailChase } from './tailchase.js';
 import { tailWrap } from './tailwrap.js';
 import { trotSkip } from './trotskip.js';
 import { listenPaw } from './listenpaw.js';
@@ -33,6 +34,7 @@ export function bodyLook(cat, state, t, moveSpeed, reducedMotion) {
   headBunt(cat, state, t, reducedMotion); // greeting a cat close by, her head presses to it (cat/headbunt.js)
   flankRub(cat, state, t, moveSpeed, reducedMotion); // beside a still friend she rubs her cheek and flank along them; the tail's mood reads the curl (cat/flankrub.js)
   tailLife(cat, state, t, moveSpeed, reducedMotion);
+  tailChase(cat, state, t, moveSpeed, reducedMotion); // a standing cat spins after her own tail (cat/tailchase.js)
   tailTap(cat, state, t, moveSpeed, reducedMotion); // a cat that has waited a while taps the ground with her tail tip (cat/tailtap.js)
   trotSkip(cat, state, t, moveSpeed, reducedMotion); // the bounce in the first strides toward a friend (cat/trotskip.js)
   askPet(cat, state, t, reducedMotion); // the sitting cat that asks to be petted tilts her head and lifts a paw (cat/askpet.js)

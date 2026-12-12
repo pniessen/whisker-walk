@@ -120,7 +120,7 @@ function aim(cat, r, dt, first, mul = 1, upAdd = 0, tau = 0) {
 /** @param {THREE.Object3D} cat @param {HeadRecord} r @param {Walk} s @param {number} t @param {number} dt @param {boolean} idle */
 function look(cat, r, s, t, dt, idle) {
   const ud = cat.userData;
-  const free = idle && !busy(s) && !(ud.headAim?.w > 0) && !(ud.noticeAim?.w > 0) && !ud.flankRub?.on; // nor while she rubs a friend (cat/flankrub.js)
+  const free = idle && !busy(s) && !(ud.headAim?.w > 0) && !(ud.noticeAim?.w > 0) && !ud.flankRub?.on && !ud.tailChase?.on; // nor while she rubs a friend (cat/flankrub.js) or chases her tail (tailchase.js)
   r.still = free ? r.still + dt : 0;
   const seed = ud.idleSeed ?? 0;
   const on = r.still > GLANCE.still && slotEvent(seed, SALTS.headGlance, GLANCE.every, GLANCE.p, /** @type {number[]} */ (GLANCE.dur), t) >= 0;
