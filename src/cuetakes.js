@@ -2,6 +2,9 @@
 // This file decides WHERE and WHEN a Twinkle is up; its look is cuemarks.js's alone. Nothing here pays, saves or sends anything.
 import { cuesOn, takeKit } from './cues.js';
 import { STAR_RANGE, twinkle } from './cuemarks.js';
+import { phrase } from './clanphrases.js';
+import { MOUSE_REACH } from './goldmice.js';
+import './takewords.js';
 
 export const TAKE_RANGE = STAR_RANGE; // metres: only what is close by; of those, the two nearest show (cuemarks.js)
 
@@ -56,7 +59,7 @@ Object.assign(takeKit, { takes: createTakeMarks, finds: createFindMarks }); // (
  * (an orb only while her nose shows it, as before), and the outfit's and holiday finds' own glints stay hidden. null with ?cues=0.
  */
 export function createCueCollectibles(
-  /** @type {{ cat: { position: Pt }, collectibleMeshes?: Map<string, { visible: boolean, position: At }> | null, goldMice?: { list: { id: string, x: number, z: number, worldY: number }[] } | null,
+  /** @type {{ cat: { position: Pt }, walk?: { carried: number, carryCap: number } | null, collectibleMeshes?: Map<string, { visible: boolean, position: At }> | null, goldMice?: { list: { id: string, x: number, z: number, worldY: number, called?: boolean }[] } | null,
    *   find?: { taken: boolean, worldY: number, spot: Pt, group?: { getObjectByName(n: string): unknown } } | null,
    *   holidayFinds?: { finds?: { id: string, x: number, z: number, worldY: number, taken: boolean, twinkle?: OldStar }[] } | null }} */ session,
   /** @type {SceneLike} */ scene,
@@ -70,7 +73,8 @@ export function createCueCollectibles(
     takes,
     update(/** @type {number} */ dt) {
       seen.clear();
-      for (const [id, m] of session.collectibleMeshes ?? []) if (m.visible) put(`orb:${id}`, { x: m.position.x, y: m.position.y - 0.2, z: m.position.z });
+      const full = !!session.walk && session.walk.carried >= session.walk.carryCap; // (no star on what she has no paw left for: the prompt says "Paws full")
+      for (const [id, m] of session.collectibleMeshes ?? []) if (m.visible && !full) put(`orb:${id}`, { x: m.position.x, y: m.position.y - 0.2, z: m.position.z });
       for (const mo of session.goldMice?.list ?? []) put(`gold:${mo.id}`, { x: mo.x, y: mo.worldY, z: mo.z });
       const f = session.find;
       if (f && !f.taken) {
@@ -85,6 +89,15 @@ export function createCueCollectibles(
       }
       for (const id of takes.ids()) if (!seen.has(id)) takes.set(id, null); // taken
       takes.update(dt, session.cat.position);
+    },
+    /** What E says by a star here (starpress.js): a golden mouse (hop up, or catch it); the outfit and the holiday finds keep their secret (they are taken by standing on them). y: her paws' height. */
+    offer(/** @type {Pt} */ at, /** @type {number} */ y) {
+      /** @type {{ x: number, z: number, worldY: number, called?: boolean } | null} */ let mo = null;
+      let d = MOUSE_REACH;
+      for (const m of session.goldMice?.list ?? []) { const h = Math.hypot(m.x - at.x, m.z - at.z); if (h < d) { mo = m; d = h; } }
+      if (!mo) return null;
+      const near = mo;
+      return Math.abs(y - near.worldY) >= 0.9 ? { line: phrase('take.mouse.hop') } : { line: phrase('take.mouse.catch'), run: () => { near.called = true; return null; } }; // (level with it: E catches it, a step away)
     },
     dispose: () => takes.dispose(),
   };

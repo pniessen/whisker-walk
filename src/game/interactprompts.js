@@ -39,6 +39,8 @@ import { hooks } from '../lazyhooks.js';
 // How far off the cat spots the Gorge's goat for the journal: past its 6 m
 // notice (critters.js GOAT_NOTICE), so she sees it before it bolts.
 export const GOAT_SPOT = 10;
+// How near a treasure E picks it up: a generous step (the owner, 2026-12-10: a gold star a metre or two off must answer).
+const COLLECT_REACH = 2.4;
 // The shipped 2.5 m greet reach, named so the reconciliation prompt and the greet cannot drift apart.
 export const STRAY_PROMPT_RANGE = 2.5;
 // The reconciliation price: a treat bought with whisker points, deliberately the 10 a found gift pays.
@@ -143,7 +145,7 @@ function ladderA(/** @type {PlaySession} */ s, /** @type {THREE.Vector3} */ catP
   const { setPrompt } = k;
   for (const c of s.stepNear ? [] : s.areaData.collectibles) {
     if (!s.collectibleMeshes.has(c.id)) continue;
-    if (Math.hypot(c.x - catP.x, c.z - catP.z) < 1.6 &&
+    if (Math.hypot(c.x - catP.x, c.z - catP.z) < COLLECT_REACH &&
         Math.abs(perchWorldY - (g.flat ? (c.y ?? 0) : g.y(c.x, c.z) + (c.y ?? 0))) < 0.9) {
       s.prompt = { kind: 'collect', data: c };
       setPrompt(s.walk.carried >= s.walk.carryCap
@@ -578,7 +580,7 @@ function ladderC(/** @type {PlaySession} */ s, /** @type {THREE.Vector3} */ catP
   // 3m-wide target that would otherwise shadow a stray standing on it. A
   // cat without the skill never reaches this branch at all, so the prompt
   // ladder is byte-identical to today's for a no-skills save.
-  if (!s.prompt && !hushed && s.gifts && !lesson && hasSkill(progression.state, 'gift-paws')) {
+  if (!s.prompt && !hushed && s.gifts && !lesson && hasSkill(progression.state, 'gift-paws') && progression.canLeaveGift?.() !== false) { // (none left to leave: no offer, and E is free for what else is here)
     const spot = openScenicNear(s, catP);
     if (spot) {
       s.prompt = { kind: 'gift-leave', data: spot };
@@ -667,7 +669,7 @@ export function createPromptScan(/** @type {PromptDeps} */ k) {
     ladderA(s, catP, g, perchWorldY, k);
     ladderB(s, catP, g, lesson, k, hushed, own);
     ladderC(s, catP, g, lesson, { ...k, own }, hushed);
-    if (!s.prompt) starPress(/** @type {Parameters<typeof starPress>[0]} */ (/** @type {unknown} */ (s)), catP, setPrompt); // (E by a star never does nothing: game/starpress.js)
+    if (!s.prompt) starPress(/** @type {Parameters<typeof starPress>[0]} */ (/** @type {unknown} */ (s)), catP, setPrompt, perchWorldY); // (E by a star never does nothing: game/starpress.js)
     // Approach-trill: a short "brrrup?" the moment a stray first comes
     // within greeting range, distinct from the "meow" played on the actual
     // E-to-greet (awardStrayGreet). Only fires on the transition INTO
