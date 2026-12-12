@@ -175,6 +175,7 @@ export const JOB_CARD_TEXT = Object.freeze({
   pines: { title: 'The Pines', lines: ['Dark pines and a lake, with troubles to notice.'] },
   gorge: { title: 'The Gorge', lines: ['High ledges and deep caves, with troubles to notice.'] },
   roofs: { title: 'The Rooftops', lines: ['Chimneys and rooftops high above the town, with troubles to notice.'] },
+  venice: { title: 'Venice', lines: ['A city of canals and bridges, with troubles to notice.'] },
 });
 
 // The job line: one per stat the promoted job trains. {name} is her cat's name, {job} the job's short name (jobwords.js job.name.*).
