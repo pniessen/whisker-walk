@@ -16,7 +16,6 @@
 // stood elsewhere. Every spot that changed is re-placed in the running den at
 // once (game/denlive.js), without restarting the walk.
 import { DEN_ITEMS } from '../den.js';
-import { createStyleAction } from './denstyleact.js';
 import { shopFor } from './denroomshop.js'; // the den's spots, or the Playroom's when she stands in it
 import { renderDenShopHtml, changedSpots, SPOT_LABEL } from './denshop.js';
 import { createConfirmCard, spendAsk } from './confirmcard.js';
@@ -255,7 +254,7 @@ export function createDenShopView({
     sheet.querySelector?.(`[data-den-plan-spot="${q(spotId)}"]`)?.focus?.();
   }
 
-  const useStyle = createStyleAction({ progression, getSession, render, sheet, setNote: (s) => { note = s; } }); const wishes = createWishActions({ progression, sync, hud, getSession, confirm, sheet, render, setNote: (s) => { note = s; } }); const cart = createCartActions({ progression, sync, hud, confirm, sheet, render, setNote: (s) => { note = s; }, askDen: (id) => askBuy(id) });
+  const wishes = createWishActions({ progression, sync, hud, getSession, confirm, sheet, render, setNote: (s) => { note = s; } }); const cart = createCartActions({ progression, sync, hud, confirm, sheet, render, setNote: (s) => { note = s; }, askDen: (id) => askBuy(id) });
   function setTab(id) {
     if (!wishes.tabIds().includes(id)) return;
     tab = id;
@@ -281,7 +280,6 @@ export function createDenShopView({
     const spot = t.closest('[data-den-plan-spot]');
     if (spot) { planTap(spot.dataset.denPlanSpot); return; }
     if (wishes.click(/** @type {Parameters<typeof wishes.click>[0]} */ (t)) || cart.click(/** @type {Parameters<typeof cart.click>[0]} */ (t))) return; // the Wishes tab's Give and Hold buttons, the Cart tab's Buy buttons
-    const sty = t.closest('[data-den-style-on],[data-den-style-off]'); if (sty) { useStyle(sty.dataset.denStyleOn ?? null, sty.dataset.denStyleOff ?? null); return; }
     const buyBtn = t.closest('[data-den-buy]');
     if (buyBtn) askBuy(buyBtn.dataset.denBuy);
   });
