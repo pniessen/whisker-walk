@@ -12,8 +12,6 @@ import { isDarkPlace } from './progcatalogue.js';
 import { RAW_STORAGE, PLAYER_BOOT } from './playerboot.js';
 import { createDiscoveryLog } from './discoveries.js';
 import { createHud } from './ui/hud.js';
-import { createLazyPerfHud } from './ui/perfhudlazy.js';
-import { BUILD_STAMP } from './buildstamp.js';
 import { createHomeBase } from './ui/homebase.js';
 import { detectTouch, onFirstTouch } from './ui/touchui.js';
 import { createAudio } from './audio.js';
@@ -35,12 +33,8 @@ import { createOnlineDelete } from './game/onlinedelete.js';
 import { NEARBY_EVENT } from './game/nearby.js';
 import { createHomebaseCloud } from './game/homebasecloud.js';
 import { createComposerRig } from './game/composer.js';
-import { createQualityAdapter } from './game/adaptquality.js';
-import { parseForcedRung, boardRungFor } from './render/quality.js';
 import { wantsNoAntialias } from './render/baregate.js';
-import { readDeviceProfile, DEVICE_EVENT } from './render/deviceprofile.js';
-import { releaseThumbnails } from './thumbnails.js';
-import { createHaptics } from './haptics.js';
+import { readDeviceProfile } from './render/deviceprofile.js';
 import { effectiveArea } from './edition.js';
 import { seriesMode, setSeriesMode, seriesAvailable } from './wordset.js';
 import { createFamilyLock, wordSetFor, startAfterFamily } from './serieslock.js';
@@ -62,6 +56,7 @@ import { createControls } from './boot/controls.js';
 import { createSystems } from './boot/systems.js';
 import { createLifecycle } from './boot/lifecycle.js';
 import { createGuidance } from './boot/guidance.js';
+import { createDeviceBits } from './boot/device.js';
 
 // Uncaught errors and rejections anywhere in the page go into the small
 // diagnostics record (src/diagnostics.js) the perf readout shows a grown-up.
@@ -182,38 +177,9 @@ function init() {
   const settings = createSettings(storage);
   // The layout profile writes html.<profile> and body.touch-mode (the one writer, src/profile.js).
   startProfile(window, document); // ?profile= still forces a layout for testing; startPhoneSheet(); // the phone layout's sheet, as early as the profile says phone
-  // Adaptive Auto quality: every device starts a walk on the high rung and
-  // steps down live if its frames stay slow; the step is remembered per
-  // device in localStorage['whisker-walk-adapt'] (never the save).
-  // ?rung=N holds Auto on rung N for this page load (testing; never saved). The Board console builds (src/board/) hold a rung per place (boardRungFor).
-  const qualityAdapter = createQualityAdapter({
-    renderer, composerRig, storage,
-    forcedRung: parseForcedRung(location.search) ?? (__BOARD__ ? boardRungFor : null),
-    // What the iPhone and iPad app says it is running on; null in a browser.
-    device: readDeviceProfile(window),
-  });
-  // The app's news about the device while the game is open: running hot, Low
-  // Power Mode, memory short. Never fired in a browser. A memory warning also
-  // lets go of the menu pictures (thumbnails.js), which are remade on demand.
+  // Auto quality, the app's device news, the performance readout and haptics (src/boot/device.js).
   let perfLog = /** @type {ReturnType<typeof import('./perflog.js').startPerfLog> | null} */ (null); // the device performance log (src/perflog.js, its own small chunk, started below; read from Game settings > For the game maker)
-  window.addEventListener(DEVICE_EVENT, (e) => {
-    perfLog?.onDevice(e.detail);
-    qualityAdapter.deviceChanged(e.detail);
-    if (e.detail?.memoryWarning === true) releaseThumbnails();
-  });
-  const perfHud = createLazyPerfHud({ renderer, settings, coarse, adapter: qualityAdapter, diagnostics, build: BUILD_STAMP });
-  // Haptics (src/haptics.js): the app's bridge on an iPhone (an iPad in the
-  // app says it has no Taptic Engine, so stays still), navigator.vibrate on a
-  // touch device that has it (desktop Chrome has the function but no motor,
-  // hence `coarse`), else nothing. The game's moments reach it through the
-  // bus below, never from game code directly.
-  const haptics = createHaptics({
-    bridge: window.webkit?.messageHandlers?.haptic ?? null,
-    deviceHaptics: readDeviceProfile(window)?.haptics === true,
-    vibrate: coarse && typeof navigator.vibrate === 'function' ? (pattern) => navigator.vibrate(pattern) : null,
-    now: () => performance.now(),
-    enabled: settings.get('haptics'),
-  });
+  const { qualityAdapter, perfHud, haptics } = createDeviceBits({ renderer, composerRig, storage, settings, coarse, getPerfLog: () => perfLog });
   const log = createDiscoveryLog(progression);
 
   // Cloud save wiring (lazy capability handles + the home base's Sync ☁️
@@ -350,7 +316,29 @@ function init() {
   const homebaseCloud = createHomebaseCloud({ MP, pid, getCloud, getPsecret, onlineAllowed: togetherAllowed, pushProfileNow, blockList });
   // "Delete my online data" on the Cloud save sheet (src/game/onlinedelete.js).
   const onlineDelete = createOnlineDelete({ MP, pid, getCloud: openCloud, getPsecret, sync, progression });
-  const homebase = createHomeBase({ players: PLAYER_BOOT.ok && RAW_STORAGE ? { raw: RAW_STORAGE, saveKey: SAVE_KEY } : null, progression, album, onStartWalk: beginWalkFromHomebase, rooms, sync, onlineDelete, cloud: homebaseCloud, settings, onSettingsChange: applySettings, onTvChange: (on) => tvLoader.apply(on), onVisitDen: beginDenWalk, onOpenDen: (o) => denShop.openHome(o), colonySync, myId: pid, toast: cloudToast, onCelebrate: () => { audio.unlockFanfare(); themeCue('hook'); }, onBirthdaySong: () => audio.playTune(birthdayTune(), settings.get('musicVolume')), onAudioWake: () => { const c = audio.getContext(); if (c.state === 'suspended') c.resume?.()?.catch?.(() => {}); themeCue('menu'); }, onCardsClosed: () => showColonyNews([]), onMapSound: (k) => { if (k === 'dice') { audio.tick(); for (const [ms, v] of [[110, 0.8], [230, 0.6]]) setTimeout(() => audio.tick(v), ms); setTimeout(() => audio.landThump(), 560); } }, haptics: haptics.available, nearby, getIsTouch: () => isTouch, family: { tryCode: tryFamilyCode }, onWordsChange: () => wordsChanged() });
+  const homebase = createHomeBase({
+    players: PLAYER_BOOT.ok && RAW_STORAGE ? { raw: RAW_STORAGE, saveKey: SAVE_KEY } : null,
+    progression,
+    album,
+    onStartWalk: beginWalkFromHomebase,
+    rooms,
+    sync,
+    onlineDelete,
+    cloud: homebaseCloud,
+    settings,
+    onSettingsChange: applySettings,
+    onTvChange: (on) => tvLoader.apply(on),
+    onVisitDen: beginDenWalk,
+    onOpenDen: (o) => denShop.openHome(o),
+    colonySync,
+    myId: pid,
+    toast: cloudToast,
+    onCelebrate: () => { audio.unlockFanfare(); themeCue('hook'); },
+    onBirthdaySong: () => audio.playTune(birthdayTune(), settings.get('musicVolume')),
+    onAudioWake: () => { const c = audio.getContext(); if (c.state === 'suspended') c.resume?.()?.catch?.(() => {}); themeCue('menu'); },
+    onCardsClosed: () => showColonyNews([]),
+    onMapSound: (k) => { if (k === 'dice') { audio.tick(); for (const [ms, v] of [[110, 0.8], [230, 0.6]]) setTimeout(() => audio.tick(v), ms); setTimeout(() => audio.landThump(), 560); } },
+    haptics: haptics.available, nearby, getIsTouch: () => isTouch, family: { tryCode: tryFamilyCode }, onWordsChange: () => wordsChanged() });
   // Visit milestones: count this open before show(), so the header badge has
   // the number. A milestone's celebration comes before every other card; the
   // farewell and the news follow once it closes. A plain visit shows the
