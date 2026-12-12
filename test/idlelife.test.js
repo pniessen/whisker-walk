@@ -60,6 +60,7 @@ describe('the channel salts (src/cat/salts.js)', () => {
       askTilt: 131, askPaw: 137, tailSwish: 211, tailFlick: 212, headGlance: 227, headRollDrift: 228, headTilt: 160, flankRub: 180, flankRubSize: 181,
       doubleTake: 260, doubleTakeDrift: 261,
       watchTip: 320, watchTipDrift: 321, // added with the watching tail tip
+      airSniff: 328, // added with the air sniff (322 is listenPaw's)
       listenPaw: 322,
       lick: 333, // added with the lip-lick
       stairHop: 360, // added with the stair descent
@@ -624,6 +625,136 @@ describe('the ear seam (userData.earShare)', () => {
       const e = ear(cat);
       expect([e[0], e[1], e[3], e[4]]).toEqual([b.x, b.y, b.xr, b.yr]);
     }
+  });
+});
+
+describe('the air sniff (airsniff.js)', () => {
+  const A = IDLE.airSniff, SPAN = A.every - A.win, DT = 1 / 60;
+  // her own cat, on a walk with nothing going on
+  const own = (breed = 'tabby', wear = undefined) => { const c = twin(breed, wear), walk = { started: true }; c.userData.walkOf = () => walk; return c; };
+  // the times (s) at which a seed's sniffs start, found from its own timer
+  const starts = (seed, to) => {
+    const out = []; let on = false;
+    for (let t = 0; t <= to; t += 0.05) {
+      const u = slotEvent(seed, SALTS.airSniff, A.every, A.p, [SPAN, SPAN], t), now = u >= 0 && u * SPAN < A.dur;
+      if (now && !on) out.push(t - u * SPAN);
+      on = now;
+    }
+    return out;
+  };
+  // the first of seed 7's sniffs with no sneeze or scratch near it, so what the head does is the sniff's alone
+  const quiet = (t) => [[SALTS.sneeze, IDLE.sneeze, IDLE.sneeze.win, IDLE.sneeze.dur], [SALTS.scratch, SCRATCH, SCRATCH.dur, SCRATCH.dur]].every(([salt, R, win, len]) => {
+    for (let x = t - 0.5; x < t + A.dur + 0.5; x += 0.05) { const u = slotEvent(7, salt, R.every, R.p, [win, win], x); if (u >= 0 && u * win < len) return false; }
+    return true;
+  });
+  const t0 = starts(7, 3000).find(quiet);
+  const head = (c) => c.userData.parts.head;
+  const nose = (c) => head(c).children.find((m) => m.userData.nose);
+  // play from just before the sniff, one frame at a time, against the same cat with reduced motion (the plain pose);
+  // see(q, lift, yaw) on every frame; before(q) may change what is going on
+  const play = (cat, base, { state = 'follow', see = () => {}, before = () => {}, to = A.dur + 0.2, speed = () => 0, rm = false } = {}) => {
+    for (let f = -12; f * DT <= to; f++) {
+      const q = f * DT;
+      before(q);
+      animateCat(cat, state, t0 + q, speed(q), rm); animateCat(base, state, t0 + q, speed(q), true);
+      see(q, head(cat).rotation.x - head(base).rotation.x, head(cat).rotation.y - head(base).rotation.y);
+    }
+  };
+  const run = (opts = {}, cat = own(), base = own()) => {
+    const out = [];
+    play(cat, base, { ...opts, see: (q, lift, yaw) => out.push({ q, lift, yaw, nose: nose(cat).scale.x / nose(base).scale.x }) });
+    return out;
+  };
+  const most = (out, key = 'lift') => Math.max(...out.map((o) => Math.abs(o[key])));
+
+  it('is rare: never twice within 126 s', () => {
+    for (const seed of [1, 7, 42]) {
+      const s = starts(seed, 3000);
+      expect(s.length).toBeGreaterThan(3);
+      for (let i = 1; i < s.length; i++) expect(s[i] - s[i - 1]).toBeGreaterThanOrEqual(SPAN - 0.1);
+    }
+    expect(starts(1, 3000)).not.toEqual(starts(2, 3000));
+  });
+  it('lifts the chin by the row\'s angle, looks each way, twitches the nose and tips the ears, then all is back', () => {
+    for (const [state, up] of [['follow', A.up], ['requestPet', A.upSit], ['perch', A.upSit]]) {
+      const cat = own(), base = own(), out = [];
+      let ears = 0;
+      play(cat, base, { state, see: (q, lift, yaw) => {
+        ears = Math.min(ears, ear(cat)[0] - ear(base)[0]);
+        out.push({ q, lift, yaw, nose: nose(cat).scale.x / nose(base).scale.x });
+        if (q > 0.8 && q < 2.7) expect(lift).toBeCloseTo(up, 6);
+        if (q < 0 || q > A.dur) { expect(Math.abs(lift)).toBeLessThan(1e-6); expect(nose(cat).scale.toArray()).toEqual(nose(base).scale.toArray()); }
+        expect(head(cat).scale.toArray()).toEqual(head(base).scale.toArray());
+        expect(cat.userData.parts.body.position.toArray()).toEqual(base.userData.parts.body.position.toArray());
+      } });
+      expect(most(out)).toBeLessThanOrEqual(up + 1e-9);
+      expect(Math.max(...out.map((o) => o.yaw))).toBeCloseTo(A.yaw, 2);
+      expect(Math.min(...out.map((o) => o.yaw))).toBeCloseTo(-A.yaw, 2);
+      expect(most(out, 'nose')).toBeGreaterThan(1.3);
+      expect(most(out, 'nose')).toBeLessThanOrEqual(1 + A.nose + 1e-9);
+      expect(ears).toBeLessThan(-0.05);
+    }
+  });
+  it('lifts the nose up, not down', () => {
+    const cat = own();
+    play(cat, own(), { to: 1.5 });
+    expect(new THREE.Vector3(0, 0, -1).applyQuaternion(head(cat).quaternion).y).toBeGreaterThan(0.3);
+  });
+  it('lifts no further than the row on any breed, grown or kitten, hatted', () => {
+    for (const breed of ['tabby', 'siamese', 'persian', 'black', 'calico', 'mainecoon', 'zeetoo', 'robbie', 'd2', 'ribbonkit', 'digit']) for (const kitten of [false, true]) {
+      const make = () => { const c = buildCat(breed, { head: 'tophat' }, { kitten }), walk = { started: true }; c.userData.idleSeed = 7; c.userData.walkOf = () => walk; return c; };
+      for (const [state, up] of [['follow', A.up], ['requestPet', A.upSit]]) {
+        const lift = most(run({ state, to: 1.2 }, make(), make()));
+        expect(lift).toBeGreaterThan(up - 1e-6);
+        expect(lift).toBeLessThanOrEqual(up + 1e-9);
+      }
+    }
+  });
+  it('is the same for the same seed, with no Math.random', () => {
+    const a = own(), b = own(), base = own(), other = own();
+    const spy = vi.spyOn(Math, 'random');
+    expect(run({}, a, base)).toEqual(run({}, b, other));
+    expect(spy).not.toHaveBeenCalled();
+    spy.mockRestore();
+  });
+  it('is only for her own cat standing or sitting still: not walking, busy, glancing or in a stall or job look', () => {
+    const none = (out) => { expect(most(out)).toBeLessThan(1e-6); expect(out.every((o) => o.nose === 1)).toBe(true); };
+    expect(most(run())).toBeGreaterThan(0.4);
+    none(run({ speed: () => 1.5 }));
+    none(run({ rm: true }));
+    none(run({}, twin('tabby'), twin('tabby'))); // not her own
+    for (const key of ['headLife', 'headAim', 'noticeAim']) { const c = own(); c.userData[key] = { w: 1 }; none(run({}, c)); }
+    for (const session of [{ started: false }, { started: true, job: { active: true } }, { started: true, lookAt: {} }, { started: true, sniffTime: 1 }]) {
+      const c = own(); c.userData.walkOf = () => session; none(run({}, c));
+    }
+    // stopping part way into one does not start it
+    none(run({ speed: (q) => (q < 1 ? 1.5 : 0) }).filter((o) => o.q > 1));
+  });
+  it('eases out within 0.2 s when a glance or a job begins, and does not come back', () => {
+    for (const on of [(c) => { c.userData.headLife = { w: 0.5 }; }, (c) => { c.userData.walkOf = () => ({ started: true, notice: {} }); }]) {
+      const cat = own(), clear = () => { delete cat.userData.headLife; cat.userData.walkOf = () => ({ started: true }); };
+      const out = run({ before: (q) => { if (q >= 1.2 && q < 1.8) on(cat); else if (q >= 1.8) clear(); } }, cat);
+      expect(most(out.filter((o) => o.q < 1.2))).toBeGreaterThan(0.4);
+      expect(most(out.filter((o) => o.q > 1.2 + 0.2 + DT))).toBeLessThan(1e-6);
+      for (let i = 1; i < out.length; i++) expect(Math.abs(out[i].lift - out[i - 1].lift)).toBeLessThan(0.07); // no pop
+    }
+  });
+  it('puts the nose back when she walks off in the middle', () => {
+    const cat = own(), rest = nose(cat).scale.toArray();
+    play(cat, own(), { to: 1.25 });
+    expect(nose(cat).scale.toArray()).not.toEqual(rest);
+    animateCat(cat, 'follow', t0 + 1.27, 1.5, false);
+    expect(nose(cat).scale.toArray()).toEqual(rest);
+  });
+  it('makes no new record once it is under way', () => {
+    const cat = own();
+    play(cat, own(), { to: 1 });
+    const record = cat.userData.airSniff, keys = Object.keys(cat.userData), spy = vi.spyOn(THREE.Vector3.prototype, 'clone');
+    for (let f = 1; f <= 30; f++) animateCat(cat, 'follow', t0 + 1 + f * DT, 0, false);
+    expect(cat.userData.airSniff).toBe(record);
+    expect(Object.keys(cat.userData)).toEqual(keys);
+    expect(spy).not.toHaveBeenCalled();
+    spy.mockRestore();
   });
 });
 

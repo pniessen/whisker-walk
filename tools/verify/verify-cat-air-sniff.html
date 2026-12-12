@@ -1,0 +1,111 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<title>Cat air sniff strips</title>
+<!-- The air sniff (cat/airsniff.js): the real buildCat() posed by the real animateCat(), seed 7, played frame by frame from the
+     sniff's start; "before" is the same cat without it (not marked as her own). 1280x800.
+     URL params: state=follow|requestPet (stand, sit)  hats=1 (the chin-up hold on several breeds and hats, grown and kitten,
+     instead of the strip).  window.__ready is true after the first draw. -->
+<style>
+  html, body { margin: 0; background: #d9dce0; font: 12px/1.3 system-ui, sans-serif; color: #222; overflow: hidden; }
+  canvas { position: fixed; left: 0; top: 0; }
+</style>
+</head>
+<body>
+<script type="module">
+  import * as THREE from 'three';
+  import { buildCat } from '/src/cat/model.js';
+  import { animateCat } from '/src/cat/animator.js';
+  import { IDLE, slotEvent, installIdleLife } from '/src/cat/idlelife.js';
+  import { SALTS } from '/src/cat/salts.js';
+
+  const params = new URLSearchParams(location.search);
+  const state = params.get('state') || 'follow';
+  const hats = params.get('hats') === '1';
+  installIdleLife();
+  const A = IDLE.airSniff, SPAN = A.every - A.win;
+  let t0 = 0;
+  for (let t = 0; t < 3000; t += 0.01) { const u = slotEvent(7, SALTS.airSniff, A.every, A.p, [SPAN, SPAN], t); if (u >= 0 && u * SPAN < 0.05) { t0 = t - u * SPAN; break; } }
+
+  const W = 1280, H = 800, TOP = 26;
+  const gl = document.createElement('canvas'), ov = document.createElement('canvas');
+  document.body.append(gl, ov);
+  gl.width = ov.width = W; gl.height = ov.height = H;
+  const renderer = new THREE.WebGLRenderer({ canvas: gl, antialias: true, preserveDrawingBuffer: true });
+  renderer.setPixelRatio(1);
+  renderer.setSize(W, H, false);
+  renderer.setScissorTest(true);
+  renderer.outputColorSpace = THREE.SRGBColorSpace;
+  const scene = new THREE.Scene();
+  scene.background = new THREE.Color(0xd9dce0);
+  scene.add(new THREE.HemisphereLight(0xffffff, 0x8a8f99, 1.1));
+  const sun = new THREE.DirectionalLight(0xffffff, 1.6); sun.position.set(2, 4, -3); scene.add(sun);
+  const fill = new THREE.DirectionalLight(0xffffff, 0.5); fill.position.set(-3, 2, 4); scene.add(fill);
+  const ground = new THREE.Mesh(new THREE.PlaneGeometry(20, 20), new THREE.MeshBasicMaterial({ color: 0xe4e6e9 }));
+  ground.rotation.x = -Math.PI / 2;
+  scene.add(ground);
+
+  const make = (breed, own, hat = null, kitten = false) => {
+    const c = buildCat(breed, { head: hat }, { kitten });
+    c.userData.idleSeed = 7;
+    const walk = { started: true };
+    if (own) c.userData.walkOf = () => walk;
+    c.visible = false; scene.add(c);
+    return c;
+  };
+  // played from the start, as the game would: a cat does not join a sniff part way
+  const at = (cat, s, T) => { for (let f = 0; f <= Math.round(T * 60); f++) animateCat(cat, s, t0 + f / 60, 0, false); };
+
+  const camera = new THREE.PerspectiveCamera(26, 1, 0.05, 50);
+  const DIRS = { side: [1, 0.08, 0], three: [0.65, 0.3, -0.75] };
+  const ctx = ov.getContext('2d');
+  const head = new THREE.Vector3();
+  function cell(cat, view, x, y, w, h, dist, text) {
+    cat.visible = true; cat.updateMatrixWorld(true);
+    // aim by the cat's own build, not by the posed head: the view stays still through the strip
+    const k = cat.userData.look ??= cat.userData.parts.head.getWorldPosition(new THREE.Vector3());
+    head.set(0, k.y - 0.08 * cat.scale.y, k.z + 0.1);
+    camera.aspect = w / h;
+    camera.position.copy(head).addScaledVector(new THREE.Vector3(...DIRS[view]).normalize(), dist * cat.scale.y);
+    camera.lookAt(head);
+    camera.updateProjectionMatrix();
+    renderer.setViewport(x, H - y - h, w, h); renderer.setScissor(x, H - y - h, w, h);
+    renderer.render(scene, camera);
+    cat.visible = false;
+    ctx.fillStyle = '#222'; ctx.fillText(text, x + 6, y + 14);
+    ctx.strokeStyle = '#9aa0a8'; ctx.strokeRect(x + 0.5, y + 0.5, w - 1, h - 1);
+  }
+
+  function draw() {
+    ctx.clearRect(0, 0, W, H);
+    renderer.setViewport(0, 0, W, H); renderer.setScissor(0, 0, W, H);
+    renderer.setClearColor(0xffffff); renderer.clear();
+    ctx.fillStyle = '#111'; ctx.font = 'bold 14px system-ui';
+    const what = state === 'follow' ? 'standing' : 'sitting';
+    ctx.fillText(hats ? `Air sniff, ${what}: the chin-up hold (1 s) on other breeds and hats, grown and kitten` : `Air sniff, ${what}: before (no sniff) and after, at 0, 1, 2 and 3 s`, 8, 18);
+    ctx.font = '12px system-ui';
+    if (hats) {
+      const rows = [['tabby', 'sunhat'], ['zeetoo', 'starfishclip'], ['d2', 'tophat'], ['mainecoon', 'wizard'], ['persian', 'reindeerantlers']];
+      const cw = W / 4, ch = (H - TOP) / rows.length;
+      rows.forEach(([breed, hat], r) => [false, true].forEach((kitten, k) => ['side', 'three'].forEach((view, v) => {
+        const cat = make(breed, true, hat, kitten);
+        at(cat, state, 1);
+        cell(cat, view, (k * 2 + v) * cw, TOP + r * ch, cw, ch, 2.5, `${breed} ${hat}${kitten ? ' kitten' : ''}`);
+      })));
+      return;
+    }
+    const cw = W / 4, ch = (H - TOP) / 4;
+    const cats = { before: make('tabby', false), after: make('tabby', true) };
+    ['side', 'three'].forEach((view, v) => ['before', 'after'].forEach((which, i) => {
+      for (let f = 0; f < 4; f++) {
+        at(cats[which], state, f);
+        cell(cats[which], view, f * cw, TOP + (v * 2 + i) * ch, cw, ch, 2.6, `${which}, ${view === 'side' ? 'side' : 'three-quarter'}, ${f} s`);
+      }
+    }));
+  }
+  draw();
+  window.__ready = true;
+</script>
+</body>
+</html>
