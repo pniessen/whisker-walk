@@ -45,6 +45,8 @@ export const SALTS = Object.freeze({
   watchTip: 320, watchTipDrift: 321,
   // sploot.js: the shared rest event (round 7's slot, built here first), the sploot's own look, and the drift of its hind legs
   rest: 190, sploot: 300, splootDrift: 301,
+  // headbunt.js: which glances at a close friend get a head-bunt (325: listenpaw took 322 on main)
+  headBunt: 325,
   // liplick.js: the coin for a meal's lick
   lick: 333,
 });
