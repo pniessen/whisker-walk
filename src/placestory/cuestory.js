@@ -19,6 +19,7 @@ import { trailRoute } from '../trailroute.js';
 import { Raycaster, Vector3 } from 'three';
 import { frameBeat } from '../cuebeat.js';
 import { createGlimpseLive } from '../jobs/glimpselive.js';
+import { cardsNow } from './cards.js';
 
 /** @typedef {{ x: number, z: number, level?: number, id?: string, up?: number }} Pt */
 /** @typedef {{ key: string, goal?: Pt | null, caller?: Pt | null, take?: readonly Pt[] | null, n?: number, line?: (() => void) | null, beat?: boolean, paused?: boolean, cueText?: string | null }} Cue */
@@ -118,7 +119,10 @@ export function createStoryCues(host) {
     const stop = { x: f.pos.x, y: f.pos.y, z: f.pos.z, lookX: f.look.x, lookY: f.look.y, lookZ: f.look.z };
     stopBeat();
     if (cueText) showCueCard(cueText);
-    beat = createGlimpseLive({ camera: cam, stops: [stop], reduced, session: /** @type {never} */ (ses), caption: false });
+    const cards = cardsNow();
+    const card = cards[host.place];
+    const titleText = typeof card?.title === 'function' ? card.title() : (card?.title ?? null);
+    beat = createGlimpseLive({ camera: cam, stops: [stop], reduced, session: /** @type {never} */ (ses), caption: false, title: titleText ?? undefined, skipHint: true });
   }
 
   function open(/** @type {Cue} */ c, /** @type {Pt} */ cat) {
