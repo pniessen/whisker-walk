@@ -15,7 +15,7 @@ Status: on | off | flag (off by default, behind a switch; ios/android have no ad
 | android | 0 | 30 | 0 |
 | board | 0 | 30 | 0 |
 | family | 0 | 32 | 0 |
-| swift | 50 | 0 | 4 |
+| swift | 51 | 0 | 4 |
 
 ## All entries
 
@@ -124,6 +124,7 @@ Status: on | off | flag (off by default, behind a switch; ios/android have no ad
 | cat-tail-head-life |  | on | on | on | on | on | missing |
 | cat-stair-descent |  | on | on | on | on | on | missing |
 | cat-sit-move |  | on | on | on | on | on | missing |
+| cat-sleepy-nod |  | on | on | on | on | on | missing |
 | accessibility |  | on | on | on | on | on | on |
 | tv-mode | ?tv ?profile (off; offered once on a TV-like device; ?tv=0 declines; ?profile forces a device profile) | on | on | on | on | on | on |
 | couch-play | ?coop (off; ?coop=1 / ?coop=0 override one page load) | on | on | on | on | on | on |

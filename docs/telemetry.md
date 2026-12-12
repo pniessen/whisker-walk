@@ -96,6 +96,8 @@ Sent when the report chunk loads (just after start-up, or with the first event a
 | `cores`, `dpr`, `touch` | processor count, device pixel ratio, touch screen (true/false) |
 | `vw`, `vh` | viewport size in CSS pixels, rounded to 10 |
 | `heap_mb` | script memory in use, where the browser tells (Chrome) |
+| `session_secs` | length of the **previous** session in seconds (or null if no history) |
+| `sessions_today` | count of sessions started today (1, 2, 3, ...) |
 
 Column `tier` holds the device class (`phone`, `tablet`, `laptop`, `tv`, `desktop`).
 
@@ -112,10 +114,13 @@ off first (then it is removed).
 | `load_ms` | from the tap on Start (or the gate) to the walk's first frame: the place's loading time |
 | `fps_min` | the slowest one-second stretch of the walk, frames per second |
 | `fps_med`, `fps_low` | 1000 / median frame gap, 1000 / p95 frame gap |
+| `p99_ms` | 99th percentile frame gap in ms (tail latency) |
+| `hitches_pm` | number of frames over 100 ms per minute of walk |
 | `frames` | frames measured |
 | `errors` | `frame`/`error`/`gl` failures during the walk |
 | `rung_from`, `rung_changes` | the graphics rung at the start, and how often it changed |
 | `rung_min`, `rung_max` | lowest and highest graphics rung seen during the walk |
+| `rung_secs_0` ... `rung_secs_7` | seconds spent at each graphics rung (only included if > 0) |
 | `since_boot_s` | first walk of a session only: seconds from start-up to the walk's first frame |
 | `geo`, `tex`, `progs`, `heap_mb` | the renderer's geometry, texture and shader counts at the end; script memory where known |
 | `draws_med`, `draws_max` | median and highest draw calls per frame during the walk |
@@ -133,6 +138,7 @@ Counts since the last report (sent at each walk's end and when the page is hidde
 | `save-retry` | a cloud save found another device had saved first and tried again |
 | `sound-missing`, `sound-failed` | a recorded sound file was not there, or could not be fetched or decoded (the synth voice plays instead) |
 | `picture-failed` | a place picture failed to load (it is hidden) |
+| `load-fail` | a place's loading time exceeded 15 seconds |
 
 ### `use`: counted uses
 
