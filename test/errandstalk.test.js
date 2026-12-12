@@ -8,6 +8,7 @@ import { stubCanvasDocument } from './helpers/canvas.js';
 
 stubCanvasDocument({ measureText: 10 });
 
+await import('../src/crittermodels.js'); // the rounded animals a walk really draws (game/walkcritters.js loads them)
 const S = await import('../src/errands/stalk.js');
 const { REST_S } = await import('../src/errands/markerrand.js');
 const { ERRAND_SPOTS, errandsFor } = await import('../src/errands/spots.js');
@@ -175,6 +176,8 @@ describe('the size of the prey, with the cue language on', () => {
     cat.position.set(spot.x, 0, spot.z);
     const e = S.createStalkErrand({ scene: new THREE.Scene(), spot, ground: FLAT_GROUND, area: AREA, cat, log: createDiscoveryLog(createProgression(memStorage())), player: () => ({ stalking: true }) });
     const { tabby, kitten, kit } = cats();
+    const drawn = /** @type {any} */ (e.prey()).getObjectByProperty('isMesh', true);
+    expect(drawn.material.vertexColors, 'measuring the rounded shape, not the plain one').toBe(true);
     const sitting = size(e.prey());
     for (const [name, c] of Object.entries({ tabby, kitten, kit })) {
       expect(sitting.long, `${place}: longer than the ${name}`).toBeLessThan(c.long);
@@ -188,8 +191,8 @@ describe('the size of the prey, with the cue language on', () => {
     e.dispose();
   });
 
-  it('the mice (the Neighborhood and the Farm among them) are drawn as big as before', () => {
-    expect(S.PREY_SCALE).toBe(3.5);
+  it('the mice (the Neighborhood and the Farm among them) are drawn at PREY_SCALE, sized from the rounded shape', () => {
+    expect(S.PREY_SCALE).toBe(3.3);
     expect(S.PREY_SCALES).not.toHaveProperty('mouse');
   });
 });

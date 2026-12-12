@@ -1,0 +1,73 @@
+<!doctype html>
+<meta charset="utf-8">
+<title>Stalk prey beside the smallest cat</title>
+<style> body { margin: 0; } canvas { display: block; } </style>
+<script type="module">
+  // The stalk errand's prey, drawn by the real errand with the walk's rounded animals, beside the smallest cat (a clan kit) sitting.
+  // ?area=farm|market  ?size=390x844  ?old=1 (the scales before 2026-12-11)  ?yaw=<radians> turns the camera.
+  // tools/verify/prey-size-shot.mjs takes the pictures.
+  import * as THREE from 'three';
+  import '/src/crittermodels.js';
+  import { buildEnvMap } from '/src/render/materials.js';
+  import { createWind } from '/src/render/wind.js';
+  import { createSun, createFill, assignShadowCasters } from '/src/render/rig.js';
+  import { AREA_LOADERS } from '/src/world/areas.js';
+  import { setCuesForced } from '/src/cues.js';
+  import { createStalkErrand } from '/src/errands/stalk.js';
+  import { ERRAND_SPOTS } from '/src/errands/spots.js';
+  import { groundOf } from '/src/ground.js';
+  import { buildCat } from '/src/cat/model.js';
+  import { animateCat } from '/src/cat/animator.js';
+  import { ROLE_RULES } from '/src/catrole.js';
+  import { RANK_KEYS } from '/src/wordids.js';
+
+  const OLD = { mouse: 3.5, rabbit: 1.5, bird: 2.65 };
+  const q = new URLSearchParams(location.search);
+  const id = q.get('area') || 'neighborhood';
+  const [W, H] = (q.get('size') || '1280x800').split('x').map(Number);
+  const renderer = new THREE.WebGLRenderer({ antialias: true, preserveDrawingBuffer: true });
+  renderer.setSize(W, H);
+  renderer.toneMapping = THREE.ACESFilmicToneMapping;
+  renderer.toneMappingExposure = 1.1;
+  document.body.appendChild(renderer.domElement);
+  const scene = new THREE.Scene();
+  scene.environment = buildEnvMap(renderer);
+  scene.environmentIntensity = 0.45;
+  scene.add(createSun());
+  const pack = await AREA_LOADERS[id]();
+  const area = pack.world.build(scene, { water: { quality: { name: 'high' }, reducedMotion: true }, wind: createWind({ reducedMotion: true }) });
+  scene.add(createFill(area.groundBounce));
+
+  setCuesForced(true);
+  const spot = ERRAND_SPOTS[id].stalk, ground = groundOf(area);
+  const cat = buildCat('tabby');
+  cat.scale.multiplyScalar(ROLE_RULES.scale[RANK_KEYS.kit]);
+  const e = createStalkErrand({ scene, spot, ground, area, cat: new THREE.Object3D(), log: {} });
+  const prey = e.prey();
+  if (q.get('old')) prey.scale.setScalar(OLD[spot.prey]);
+
+  // side by side along the camera's "right", both in profile and facing each other
+  const yaw = Number(q.get('yaw') || 0);
+  const right = new THREE.Vector3(Math.cos(yaw), 0, -Math.sin(yaw)), toCam = new THREE.Vector3(Math.sin(yaw), 0, Math.cos(yaw));
+  const mid = new THREE.Vector3(spot.to.x, ground.y(spot.to.x, spot.to.z), spot.to.z);
+  const place = (o, k) => { o.position.copy(mid).addScaledVector(right, k); o.position.y = ground.y(o.position.x, o.position.z); };
+  place(prey, 0.55);
+  place(cat, -0.55);
+  prey.rotation.y = yaw + Math.PI / 2; // (both face -z of their own frame)
+  cat.rotation.y = yaw - Math.PI / 2;
+  for (let i = 0; i < 90; i++) animateCat(cat, 'perch', i / 30, 0, true);
+  scene.add(cat);
+
+  const camera = new THREE.PerspectiveCamera(32, W / H, 0.1, 300);
+  const dist = Math.max(3.6, 1.15 / (Math.tan(THREE.MathUtils.degToRad(16)) * (W / H)));
+  camera.position.copy(mid).addScaledVector(toCam, dist);
+  camera.position.y += 0.3 + dist * 0.2;
+  camera.lookAt(mid.x, mid.y + 0.35, mid.z);
+  assignShadowCasters(scene);
+  for (let i = 0; i < 3; i++) renderer.render(scene, camera);
+  const out = document.createElement('pre');
+  out.id = 'shot';
+  out.textContent = renderer.domElement.toDataURL('image/jpeg', 0.86);
+  out.hidden = true;
+  document.body.appendChild(out);
+</script>
