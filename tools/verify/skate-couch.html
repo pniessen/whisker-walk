@@ -1,0 +1,131 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<title>Couch skateboarding</title>
+<!-- Two cats on one screen (?skate=1&coop=1) while cat one rides, drawn by the game's own code: the built Neighborhood, couch play (src/coop/) with two fake pads, the real board.
+     __shot('ride'): three moments of one ride, left to right (0 s, 1.5 s, 3 s), each through couch play's own camera. Cat two starts 5 m to one side, its stick resting.
+     The ride is the one test/skate.coop.test.js drives. -->
+<style>html, body { margin: 0; background: #cfe0ee; font: 15px system-ui, sans-serif; color: #222; overflow: hidden; } canvas { position: fixed; left: 0; top: 0; } span { position: fixed; background: #fffd; padding: 2px 6px; }</style>
+</head>
+<body>
+<script type="module">
+  import * as THREE from 'three';
+  import { buildCat } from '/src/cat/model.js';
+  import { animateCat } from '/src/cat/animator.js';
+  import { installCatLife } from '/src/cat/catlife.js';
+  import { build } from '/src/world/neighborhood.js';
+  import { coop } from '/src/coopseam.js';
+  import { start } from '/src/coop/index.js';
+  import { createPlayer } from '/src/player.js';
+  import { createGamepad } from '/src/gamepad.js';
+  import { createRemoteCats } from '/src/remotecats.js';
+  import { FLAT_GROUND } from '/src/ground.js';
+  import { createProgression, CATALOG } from '/src/progression.js';
+  import { createDiscoveryLog } from '/src/discoveries.js';
+  import { PAD_BUTTONS } from '/src/gamepadinput.js';
+  import { withSkate, setSkate } from '/src/skateflag.js';
+  import { SKATE_SPOTS } from '/src/skate/spots.js';
+
+  installCatLife();
+  setSkate(true);
+  const DT = 1 / 60;
+  const W = innerWidth / 3, H = innerHeight;
+  const renderer = new THREE.WebGLRenderer({ antialias: true, preserveDrawingBuffer: true });
+  renderer.setSize(innerWidth, innerHeight);
+  renderer.setScissorTest(true);
+  document.body.appendChild(renderer.domElement);
+  const scene = new THREE.Scene();
+  scene.background = new THREE.Color(0xcfe0ee);
+  const area = build(scene);
+  scene.add(new THREE.HemisphereLight(0xffffff, 0x887766, 1.6));
+  const sun = new THREE.DirectionalLight(0xffffff, 1.2);
+  sun.position.set(3, 5, 2);
+  scene.add(sun);
+
+  // A walk's worth of stand-ins: the same shape as test/helpers/couchrig.js.
+  const camera = new THREE.PerspectiveCamera(70, W / H, 0.1, 500);
+  const store = new Map();
+  const progression = createProgression({ getItem: (k) => store.get(k) ?? null, setItem: (k, v) => store.set(k, String(v)), removeItem: (k) => store.delete(k) });
+  progression.state.unlocked.cats = ['tabby', 'siamese'];
+  progression.state.petName = 'Mochi';
+  const cat = buildCat('tabby');
+  scene.add(cat);
+  const session = { areaId: 'neighborhood', net: null, scene, cat, remotes: createRemoteCats(scene, { ground: FLAT_GROUND }), ground: FLAT_GROUND, areaData: area, reducedMotion: false,
+    cameraMode: false, critters: { bumps: [] }, collectibleMeshes: new Map(), walk: { carried: 0, carryCap: 5 }, fx: { burst() {} }, idleTime: 0, prompt: null,
+    goldMice: { checkFind: () => null, nearestUnfound: () => null, remove() {} }, carry: null, scent: null };
+  const player = createPlayer(camera, { addEventListener() {} });
+  player.setAvatar(cat, 3.5);
+  player.setGround(FLAT_GROUND);
+  player.enable();
+  player.setTouchEngaged(true);
+  const log = createDiscoveryLog(progression);
+  log.startWalk();
+  let pads = [];
+  const pad = (index, down = []) => ({ index, connected: true, mapping: 'standard', id: 'DualSense Wireless Controller (STANDARD GAMEPAD Vendor: 054c Product: 0ce6)', axes: [0, 0, 0, 0],
+    buttons: Array.from({ length: 17 }, (_, i) => ({ pressed: down.includes(i), value: down.includes(i) ? 1 : 0 })) });
+  const g = createGamepad({ win: { addEventListener() {}, removeEventListener() {} }, nav: { getGamepads: () => pads }, doc: null,
+    menuNav: { enter() {}, step() {}, alt() {}, press() {}, scroll() {}, settle() {} }, getEngaged: () => true, toast() {}, isFighting: () => false,
+    onMove: (v) => player.setTouchMove(v), onOrbit: (dx, dy) => player.addOrbit(dx, dy), onAction() {}, onResume() {}, canResume: () => true });
+  const handle = start({ storage: { getItem: () => JSON.stringify({ follow: true }) }, nav: { getGamepads: () => pads }, getSession: () => session, player, camera,
+    doc: document.implementation.createHTMLDocument(), profile: () => 'tv', getState: () => progression.state, catalog: CATALOG, progression, log, audio: {}, toast() {},
+    act() {}, voice() {}, resume() {}, canResume: () => true });
+  session.areaLife = withSkate({ update() {}, dispose() {} }, { areaId: 'neighborhood', areaData: area, scene, player, ground: FLAT_GROUND });
+  await session.areaLife.skateReady;
+
+  let now = 0;
+  function tick(n = 1) {
+    for (let i = 0; i < n; i++) {
+      now += DT;
+      session.areaLife.update(DT, now, cat.position, camera, session);
+      coop.poll(DT);
+      g.poll(DT, coop.pad);
+      player.update(DT, area.colliders, area.bounds, area.waters);
+      coop.frame?.(DT);
+      session.fair?.update?.(DT, now, { cat, player, session });
+      session.fair?.late?.(DT, now, { cat, player, session });
+      animateCat(cat, session.areaLife.skate?.riding ? 'follow' : 'requestPet', now, 0, false);
+      session.remotes.update(DT, now, area.waters, session.fair);
+      coop.late?.(DT);
+    }
+  }
+  const spot = SKATE_SPOTS.neighborhood[0];
+  cat.position.set(spot.x, 0, spot.z - 1);
+  tick();
+  for (const buttons of [[[PAD_BUTTONS.X], []], [[], []], [[], [PAD_BUTTONS.A]], [[], []]]) { pads = [pad(0, buttons[0]), pad(1, buttons[1])]; tick(2); }
+  for (let i = 0; i < 40; i++) await new Promise((ok) => setTimeout(ok, 25));
+  const live = session.areaLife.skate;
+  live.promptAt(cat.position);
+  live.interact();
+  tick(40);
+  const two = handle.mover.body.position;
+  two.set(cat.position.x + 5, 0, cat.position.z); // two cats apart
+  tick(2);
+
+  const label = (text, x) => { const s = document.createElement('span'); s.textContent = text; s.style.left = x + 8 + 'px'; s.style.top = '8px'; document.body.appendChild(s); };
+  function draw(col) {
+    camera.aspect = W / H;
+    camera.updateProjectionMatrix();
+    renderer.setViewport(col * W, 0, W - 3, H);
+    renderer.setScissor(col * W, 0, W - 3, H);
+    renderer.render(scene, camera);
+  }
+  window.__shot = (name) => {
+    camera.aspect = W / H;
+    camera.updateProjectionMatrix();
+    tick(2);
+    draw(0);
+    label('on the board, cat two 5 m off', 0);
+    player.setTouchMove({ x: 0, z: -1, mag: 1 });
+    tick(90);
+    draw(1);
+    label('1.5 s into the ride', W);
+    tick(90);
+    draw(2);
+    label('3 s into the ride', W * 2);
+    return name;
+  };
+  window.__ready = true;
+</script>
+</body>
+</html>
