@@ -14,6 +14,7 @@ const history = new Map();
 /** @param {Mark[]} marks @param {({ x: number; z: number } | null | undefined)} cat @param {import('three').Camera} camera */
 export function decide(marks, cat, camera) {
   const now = performance.now() / 1000;
+  /** @type {Array<{m: Mark, d: number, cls: number, next: boolean, task: string}>} */
   const candidates = [];
   for (const m of marks) {
     if (!m.tag) { m.tier = 1; continue; }
@@ -23,6 +24,7 @@ export function decide(marks, cat, camera) {
     candidates.push({ m, d, cls: m.tag.cls ?? 3, next: !!m.tag.next, task: m.tag.task || '' });
   }
 
+  /** @type {Map<string, Array<{m: Mark, d: number, cls: number, next: boolean, task: string}>>} */
   const byTask = new Map();
   for (const c of candidates) {
     if (!byTask.has(c.task)) byTask.set(c.task, []);
@@ -55,9 +57,9 @@ export function decide(marks, cat, camera) {
       fullCount++;
     } else {
       const h = history.get(mark);
-      let tier = d < FULL_NEAR ? 2 : 3;
+      /** @type {0|1|2|3} */ let tier = d < FULL_NEAR ? 2 : 3;
       if (h && now - h.movedAt < HYST_TIME && Math.abs(d - h.distance) < HYST_RANGE) tier = h.tier;
-      if (!isWinner && tier > 0) tier = Math.max(0, tier - 1);
+      if (!isWinner && tier > 0) tier = /** @type {0|1|2|3} */ (Math.max(0, tier - 1));
       mark.tier = tier;
     }
 
@@ -76,6 +78,6 @@ export function tierOf(/** @type {HintTag} */ tag, /** @type {number} */ d) {
 }
 
 /** The scene's quiet layer: set(i, family, at, tier, k) / flush(). Made once per scene, on the first mark that asks. */
-export function quietLayer(scene, options) {
+export function quietLayer(/** @type {unknown} */ scene, /** @type {unknown} */ options) {
   return { set() {}, flush() {} }; // placeholder; tier 2/3 rendering is Slice 2+
 }
