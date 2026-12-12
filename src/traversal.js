@@ -59,7 +59,7 @@ export const GAP_MAX = 3.5; // m, spec
 export const LONG_GAP_MAX = 4.5; // m, spec
 export const LEAP_RISE_MAX = 1.6; // m, = BASE_CLIMB_BUDGET.climb, spec
 export const DROP_MAX = 3.0; // m, spec
-export const DROP_REACH = 2.5; // m horizontal
+export const DROP_REACH = 3.0; // m horizontal
 export const CLIMB_REACH = 2.5; // m horizontal; a climb's rise <= SPRING_PAWS_CLIMB
 export const ARC_CLEAR = 0.15; // m over walls and lips
 export const APEX_MARGIN = 0.1; // m
