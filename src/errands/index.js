@@ -16,6 +16,7 @@ import { createBraveErrand } from './brave.js';
 import { nearAny } from '../game/stepnear.js';
 import { createCueErrands } from './cueerrands.js';
 import { cuesOn } from '../cues.js';
+import { note } from '../diagnostics.js';
 import { ERRAND_REPEAT, AWARDS } from '../discoveries.js';
 import { phrase } from '../clanphrases.js';
 
@@ -121,7 +122,7 @@ export function createWalkErrands(
     if (changed) o.onRows?.();
   }
   // ?cues=1: the one look for all six (cueerrands.js)
-  const cue = cuesOn() ? createCueErrands(/** @type {never} */ (session), kinds, { scene, ground, log: o.log, reducedMotion: o.reducedMotion }) : null;
+  let cue = cuesOn() ? createCueErrands(/** @type {never} */ (session), kinds, { scene, ground, log: o.log, reducedMotion: o.reducedMotion }) : null;
   return {
     cue,
     race,
@@ -139,7 +140,8 @@ export function createWalkErrands(
       return (!button && (on(race) || on(hop))) || (on(lend) && nearAny(at, [lend?.point()])) || (on(sniff) && nearAny(at, [sniff?.target()]))
         || (on(stalk) && nearAny(at, [spots.stalk?.to ?? spots.stalk])) || (on(brave) && nearAny(at, [brave?.goal.position]));
     },
-    update(/** @type {number} */ dt, /** @type {number | undefined} */ t = undefined) { for (const e of others) e?.update(dt); cue?.update(dt, t); syncRows(); },
+    // a cue mark that throws is noted once and its marks taken down: the errands and the rows carry on without it
+    update(/** @type {number} */ dt, /** @type {number | undefined} */ t = undefined) { for (const e of others) e?.update(dt); if (cue) { try { cue.update(dt, t); } catch (err) { note('errand', err); try { cue.dispose(); } catch { /* dropped anyway */ } cue = null; } } syncRows(); },
     dispose() { cue?.dispose(); for (const e of others) e?.dispose(); },
   };
 }

@@ -1,6 +1,6 @@
 // The place stories' cue marks (src/placestory/cuestory.js, the cue() of the Market, the Seaside, the Long Dry and Mochi): what the open step wants,
 // how the engine opens, answers and closes a step, and that with the flag off nothing is drawn.
-import { describe, it, expect, afterEach } from 'vitest';
+import { describe, it, expect, afterEach, vi } from 'vitest';
 import { Scene, PerspectiveCamera } from 'three';
 import { setCuesForced } from '../src/cues.js';
 import { createStoryCues } from '../src/placestory/cuestory.js';
@@ -171,6 +171,32 @@ describe('the story cue engine', () => {
     expect(session.cuePin.x).toBe(x); // and the map pin went with it
     walkOn(WAITS.story - HEAD_AT.story);
     expect(scene.getObjectByName('cue:pillar')).toBeTruthy();
+    eng.dispose();
+  });
+});
+
+describe('a mid-story throw (review 2026-12-10, finding 8)', () => {
+  it('takes every cue mark down, the Call rings too, and is noted once; the engine draws nothing after it', () => {
+    noCanvas();
+    const warn = vi.spyOn(console, 'warn').mockImplementation(() => {});
+    const { host, session, scene } = fakeHost();
+    const eng = createStoryCues(host);
+    const cat = { x: 0, z: 0 };
+    const ok = { key: 'a', goal: { x: 40, z: 0 }, caller: { x: 30, z: 0 }, take: [{ x: 5, z: 5 }] };
+    eng.update(0.1, cat, ok);
+    expect(scene.getObjectByName('cue:rings').visible).toBe(true); // a character calls her: the rings are up
+    expect(scene.getObjectByName('cue:twinkle')).toBeTruthy();
+    const bad = { key: 'a', goal: { x: 40, z: 0 }, caller: { x: 30, z: 0 } };
+    Object.defineProperty(bad, 'take', { get() { throw new Error('a take that cannot be read'); } }); // the step's cue throws as it is read
+    eng.update(0.1, cat, bad);
+    expect(session.cuePin ?? null).toBeNull();
+    expect(scene.getObjectByName('cue:rings').visible).toBe(false);
+    expect(scene.getObjectByName('cue:twinkle')).toBeFalsy();
+    eng.update(0.1, cat, ok); // the engine is off for the rest of the story
+    expect(scene.getObjectByName('cue:rings').visible).toBe(false);
+    expect(scene.getObjectByName('cue:twinkle')).toBeFalsy();
+    expect(warn).toHaveBeenCalledTimes(1);
+    warn.mockRestore();
     eng.dispose();
   });
 });
