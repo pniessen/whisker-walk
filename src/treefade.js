@@ -70,6 +70,7 @@
 // trunk mesh is `standTrunks`.
 import * as THREE from 'three';
 import { segmentBlocked } from './fightcam.js';
+import { segmentHitsBox, fadeEntryOf } from './treefadebox.js';
 
 export const FADE_OPACITY = 0.05;
 export const PAST_LOOK = 1.2; // m the fade line runs on beyond the look point (R11)
@@ -99,31 +100,8 @@ export const NEAR_FOLIAGE = 2.5; // m beyond a tree's R within which the camera 
 const DOWN_RATE = (1 - FADE_OPACITY) / FADE_DOWN_S;
 const UP_RATE = (1 - FADE_OPACITY) / FADE_UP_S;
 
-// Whether the segment a→b meets the box (slab test). No allocation.
-export function segmentHitsBox(a, b, box) {
-  let t0 = 0, t1 = 1;
-  for (let k = 0; k < 3; k++) {
-    const a0 = k === 0 ? a.x : k === 1 ? a.y : a.z;
-    const d = (k === 0 ? b.x : k === 1 ? b.y : b.z) - a0;
-    const lo = k === 0 ? box.minX : k === 1 ? box.minY : box.minZ;
-    const hi = k === 0 ? box.maxX : k === 1 ? box.maxY : box.maxZ;
-    if (Math.abs(d) < 1e-12) {
-      if (a0 < lo || a0 > hi) return false;
-    } else {
-      let u = (lo - a0) / d, v = (hi - a0) / d;
-      if (u > v) { const w = u; u = v; v = w; }
-      if (u > t0) t0 = u;
-      if (v < t1) t1 = v;
-      if (t0 > t1) return false;
-    }
-  }
-  return true;
-}
-
-// A tagged shape's entry by its object, for an owner that moves the object after
-// the walk has read it (the Old House's secret bookcase swings open: world/housefinds.js
-// re-places its entry's x, z and shapes).
-export const fadeEntryOf = new WeakMap();
+// segmentHitsBox and fadeEntryOf live in treefadebox.js (moved out 2026-12-12 so the Old House's landing does not load this file); re-exported here.
+export { segmentHitsBox, fadeEntryOf } from './treefadebox.js';
 
 // A box entry: the fade of a building, or of a group tagged userData.fadeBox.
 const boxEntry = (/** @type {THREE.Object3D} */ obj, /** @type {THREE.Box3} */ { min, max }) => ({
