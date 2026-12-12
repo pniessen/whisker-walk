@@ -391,7 +391,7 @@ describe('the hooks the walk keeps (a lost line here turns every story off)', ()
       diagnostics.clear();
       await hook.loadPlaceStory('market', false);
       expect(diagnostics.entries().filter((e) => e.kind === 'area').map((e) => e.count)).toEqual([1]);
-      expect(hook.loadPlaceStory('market', false)).toBeNull(); // registered: nothing left to fetch
+      expect(hook.loadPlaceStory('market', false)).not.toBeNull(); // registered without its marks: a later visit tries for them again
       const walk = { progression: createProgression(memoryStorage()), scene: { add() {}, remove() {} }, areaData: {}, ground: { y: () => 0 }, hud: { toast() {} }, log: {}, reducedMotion: false };
       const session = { cat: {}, carry: null };
       hook.startPlaceStory(session, { sessionStore: { isCurrent: () => true }, areaId: 'market', note: () => {}, walk });

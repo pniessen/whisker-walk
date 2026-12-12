@@ -5,7 +5,7 @@
 // clan cats carry sticks for a new lodge (step 3 is saved there), and comes back to see the old dam give way (it waits until the camera is on it:
 // the camera never turns by itself, so she is asked to drag). A walk left before
 // the swamp saves nothing. Lazy, with the Moor chapter.
-import * as THREE from 'three'; import { cuesOn } from '../../cues.js';
+import * as THREE from 'three';
 import { litMaterial } from '../../render/materials.js';
 import { TERRITORIES, STEP, readSaga } from './rules.js';
 import { createLadder, createWay } from './core.js';
@@ -202,7 +202,7 @@ export function buildDamWalk(host, _due, dam) {
   const overDam = host.add(pointer('longdry:mark-dam'));
   overDam.scale.setScalar(4.2); // (seen from 9 m: a little cone would not be)
   overDam.position.set(DAM_X, host.ground.y(DAM_X, -1.5) + 2.4, -1.5);
-  if (cuesOn()) overBeavers.visible = overDam.visible = false; // (the story's cue marks show the way)
+  if (host.marks) overBeavers.visible = overDam.visible = false; // (the story's cue marks show the way)
   const passedBeavers = createPassed(), passedDam = createPassed({ away: 6 });
 
   const near = (/** @type {Point} */ a, /** @type {Point} */ b) => Math.hypot(a.x - b.x, a.z - b.z);
@@ -322,8 +322,8 @@ export function buildDamWalk(host, _due, dam) {
     if (on === shown) return;
     shown = on;
     for (const a of [...family, ...carriers.map((c) => c.cat)]) a.group.visible = on;
-    overBeavers.visible = !cuesOn() && on && stage === 'meet' && said === 0;
-    overDam.visible = !cuesOn() && on && stage === 'back';
+    overBeavers.visible = !host.marks && on && stage === 'meet' && said === 0;
+    overDam.visible = !host.marks && on && stage === 'back';
   };
 
   return {
@@ -337,8 +337,8 @@ export function buildDamWalk(host, _due, dam) {
       else if (stage === 'follow') follow(dt, cat);
       else { build(dt); giveWay(dt, cat); }
       dam.update(dt);
-      overBeavers.visible = !cuesOn() && stage === 'meet' && said === 0;
-      overDam.visible = !cuesOn() && stage === 'back';
+      overBeavers.visible = !host.marks && stage === 'meet' && said === 0;
+      overDam.visible = !host.marks && stage === 'back';
       for (const a of family) a.animate(dt);
       for (const c of carriers) c.cat.animate(dt);
     },

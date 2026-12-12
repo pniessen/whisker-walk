@@ -6,7 +6,6 @@
 // drawn whether or not the chapter is due, until the dam is opened (dam.js has that walk too).
 import * as THREE from 'three';
 import { litMaterial } from '../../render/materials.js';
-import { cuesOn } from '../../cues.js';
 import { createChapter, createLadder, createClue, createWay } from './core.js';
 import { createActor, pointer } from './actors.js';
 import { createStandoff } from './cast.js';
@@ -224,7 +223,7 @@ function build(host, due) {
       for (const { side, mesh } of marks) {
         const at = standoff[side][0].group.position;
         mesh.position.set(at.x, at.y + 1.05, at.z);
-        mesh.visible = !cuesOn() && stage === 'stand' && !calmed.has(side);
+        mesh.visible = !host.marks && stage === 'stand' && !calmed.has(side);
       }
     },
     // what the open step wants of her, for the cue marks (?cues=1)
