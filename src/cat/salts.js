@@ -5,7 +5,6 @@
 //
 // Numbers claimed by designs that are not built (docs/superpowers/specs/*-cat-motion-*, checked 2026-12-10; "open PR" = the
 // design was not merged then). Move a number from this list into the table when its motion is built.
-//   157        round 2, tail chase
 //   161        round 1, meerkat peek
 //   162        round 1, sunny roll
 //   170        round 4, tail wrapped round the paws
@@ -38,12 +37,16 @@ export const SALTS = Object.freeze({
   listenPaw: 322,
   // headlife.js: the glance at something, and the drift of the head's roll in it
   headGlance: 227, headRollDrift: 228,
+  // tailchase.js: when she chases her tail
+  tailChase: 157,
   // doubletake.js: which surprises get the double-take (261 is kept for a drift channel)
   doubleTake: 260, doubleTakeDrift: 261,
   // flankrub.js: the window the rub may start in, and the drift of how far she leans
   flankRub: 180, flankRubSize: 181,
   // headtilt.js: the curious tilt's slot
   headTilt: 160,
+  // tailwrap.js: the sitting tail round the front paws
+  tailWrap: 170,
   // watchtip.js: which glances swing the tail's tip, and the drift of the swing's size
   watchTip: 320, watchTipDrift: 321,
   // airsniff.js (slotted in idlelife.js): 328, as the cat-motion renumber plan says (322 is listenPaw's)
