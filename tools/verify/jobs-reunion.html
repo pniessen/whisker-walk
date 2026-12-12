@@ -1,0 +1,98 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<title>Place jobs: whoever was helped stays (the finish scene, and later)</title>
+<!-- The REAL game in a full-page frame with ?jobs=1&jobdev=<job>: every step but the last is credited (as a co-walker's finished step is), the cat is stood by the last one, and the
+     last is credited. Shots: a, b, c are the held finish shot (about 1.5, 3 and 4.5 s in), later is after a few seconds more (the camera is hers again; she stands close and looks at them).
+       npx vite --port 5411 --strictPort
+       node scripts/record-page.mjs --url "http://localhost:5411/tools/verify/jobs-reunion.html?job=woods-kitten&area=woods" --size 960x540 --out tools/verify/jobs-reunion-pics/woods-kitten --shots a,b,c,later -->
+<style>html,body{margin:0;height:100%;background:#000;overflow:hidden}iframe{border:0;width:100vw;height:100vh;display:block}</style>
+</head>
+<body>
+<iframe id="g" title="the game"></iframe>
+<script>
+  const here = new URLSearchParams(location.search);
+  const JOB = here.get('job') ?? 'woods-kitten', AREA = here.get('area') ?? 'woods';
+  const f = document.getElementById('g');
+  f.src = '/?jobs=1&jobdev=' + JOB;
+  const sleep = (ms) => new Promise((r) => setTimeout(r, ms));
+  const win = () => f.contentWindow;
+  const doc = () => f.contentDocument;
+  const card = () => doc()?.querySelector('#overlay:not(.hidden) .pause-card');
+  const button = (re) => [...(doc()?.querySelectorAll('button') ?? [])].find((b) => re.test(b.textContent));
+  async function until(fn, what, ms = 60000) {
+    const end = Date.now() + ms;
+    for (;;) {
+      let v = null;
+      try { v = fn(); } catch { /* the frame is still loading */ }
+      if (v) return v;
+      if (Date.now() > end) throw new Error('timed out waiting for ' + what);
+      await sleep(100);
+    }
+  }
+  const S = () => win().__ww.session;
+  const job = () => S().job;
+  window.__ready = false;
+  (async () => {
+    await until(() => win().__ww?.progression && button(/Explore/), 'the home screen');
+    const p = win().__ww.progression;
+    if (!p.state.unlocked.areas.includes(AREA)) p.state.unlocked.areas.push(AREA);
+    p.setArea(AREA);
+    await sleep(500);
+    window.__ready = true;
+  })().catch((e) => { document.title = 'FAILED ' + e.message; throw e; });
+
+  let spot = null;
+  function stand(back) {
+    const cat = S().cat, x = spot.x + spot.dx * back, z = spot.z + spot.dz * back;
+    cat.position.set(x, S().ground.y(x, z), z);
+    cat.rotation.y = Math.atan2(spot.x - x, spot.z - z) + Math.PI;
+    win().__ww.player.setViewYaw(Math.atan2(-(spot.x - x), -(spot.z - z)));
+  }
+  async function finish() {
+    button(/Explore/).click();
+    await until(() => card() || doc().getElementById('hud-job-caption'), 'the walk to start');
+    if (card()) {
+      (doc().getElementById('btn-resume') ?? button(/explore/i)).click();
+      await sleep(1200);
+      if (card()) win().__ww.player.setTouchEngaged(true);
+      await until(() => !card(), 'the walk to engage');
+    }
+    await until(() => !doc().getElementById('hud-job-caption') && job()?.active, 'the glimpse to end', 240000)
+      .catch((e) => { throw new Error(`${e.message}: job ${!!job()} active ${job()?.active} caption ${!!doc().getElementById('hud-job-caption')} card ${!!card()} diag ${JSON.stringify(win().localStorage).match(/"[^"]{0,20}(diag|note)[^{]{0,300}/i)?.[0] ?? '-'}`); });
+    await sleep(1500);
+    button(/^OK$/)?.click(); // (the area's welcome card, on a first visit)
+    const steps = job().recipe.steps;
+    for (let i = job().run.index; i < steps.length - 1; i++) { job().credit({ v: 1, type: 'job-step', job: JOB, step: i }); await sleep(300); }
+    const last = steps.at(-1).where, prev = steps.at(-2).where, d = Math.hypot(prev.x - last.x, prev.z - last.z) || 1;
+    spot = { x: last.x, z: last.z, dx: (prev.x - last.x) / d, dz: (prev.z - last.z) / d };
+    stand(1.2);
+    await sleep(2500);
+    stand(1.2);
+    job().credit({ v: 1, type: 'job-step', job: JOB, step: steps.length - 1 });
+  }
+  // game seconds since the finish: the walk caps a frame at 0.05 s, so on a slow (software) renderer the wall clock runs far ahead of the game
+  let started = false, secs = 0;
+  function clock() {
+    let was = win().performance.now();
+    const tick = (now) => { secs += Math.min(0.05, Math.max(0, (now - was) / 1000)); was = now; win().requestAnimationFrame(tick); };
+    win().requestAnimationFrame(tick);
+  }
+  const at = (s) => until(() => secs >= s, s + ' s of play', 400000);
+  window.__shot = async (name) => {
+    if (!started) { started = true; await finish(); clock(); }
+    if (name === 'a') await at(1.8);
+    else if (name === 'b') await at(3.4);
+    else if (name === 'c') await at(5.4);
+    else if (name === 'later') {
+      await until(() => !S().glimpseHold, 'the camera to be hers again', 400000);
+      stand(2.2);
+      await at(secs + 2);
+      console.warn('camera released after', secs.toFixed(1), 's of play');
+    }
+    return name;
+  };
+</script>
+</body>
+</html>

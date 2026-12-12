@@ -5,7 +5,6 @@
 // the swamp instead of the high water. Nothing but those is saved: a walk left half way starts the chapter again. A step off the logs only sends that kit back to the
 // rock. Cat stats only make it easier (Stealth and Agility: wider logs; Senses: a longer scent trail).
 import * as THREE from 'three';
-import { cuesOn } from '../../cues.js';
 import { createChapter, createLadder } from './core.js';
 import { createActor, createCampHide, createWalker, createPassed, pointer } from './actors.js';
 import { buildGathering } from './gathering.js';
@@ -16,6 +15,7 @@ import { damWords } from './damwords.js';
 import { FLOOD, ROCK, ROCK_TOP, DRY_END, GATE, INLET, createHighWater, campFlood, kitShape, splash, inFlood, logGap, logMargin, brightSpots } from './pinesground.js';
 import { buildCat } from '../../cat/model.js';
 import { RANK_KEYS } from '../../wordset.js';
+import { stillMotion } from '../../reducedmotion.js';
 
 /** @typedef {import('../../types/placestory.js').StoryHost} StoryHost */
 /** @typedef {{ x: number, z: number }} Point */
@@ -204,7 +204,7 @@ function build(host, due) {
     waiting.forEach((k) => { k.visible = on && stage === 'meet'; });
     safe.forEach((k, i) => { k.visible = on && home.has(i); });
     mark.visible = spots.group.visible = on && stage === 'inlet';
-    arrow.visible = !cuesOn() && on && stage === 'meet' && said === 0;
+    arrow.visible = !host.marks && on && stage === 'meet' && said === 0;
     if (stage === 'carry') IDS.forEach((id, i) => { if (!home.has(i)) { if (on) put(i); else host.removeItem(id); } });
     if (!on) { kitCats.restore(); campCats.restore(); campQuiet.restore(); }
   };
@@ -227,7 +227,7 @@ function build(host, due) {
       kitCats.hide();
       if (stage !== 'done') { campCats.hide(); campQuiet.apply(); }
       clock += dt; sinceScent += dt; sinceCall += dt; sinceWet += dt;
-      arrow.visible = !cuesOn() && stage === 'meet' && said === 0;
+      arrow.visible = !host.marks && stage === 'meet' && said === 0;
       if (stage === 'meet') meet(dt, cat);
       else if (stage === 'carry') carry(dt, cat);
       else if (stage === 'inlet') {
@@ -283,12 +283,13 @@ function createLodge(host) {
   group.position.set(LODGE.x, host.ground.y(LODGE.x, LODGE.z), LODGE.z);
   host.add(group);
   host.addCollider({ x: LODGE.x, z: LODGE.z, r: LODGE.r });
+  const still = stillMotion(host.reducedMotion);
   const family = FAMILY.map(([dx, dz, scale], i) => {
     const body = new THREE.Group();
     body.name = `longdry:lodger${i + 1}`;
     body.scale.setScalar(scale);
     host.add(body);
-    const walker = createWalker(host, body, { x: LODGE.x + dx, z: LODGE.z + dz }, (_rest, clock, speed) => beavers?.animateBeaver(body, clock + i, speed));
+    const walker = createWalker(host, body, { x: LODGE.x + dx, z: LODGE.z + dz }, (_rest, clock, speed) => beavers?.animateBeaver(body, clock + i, speed, still));
     walker.face({ x: LODGE.x + 8, z: LODGE.z });
     return walker;
   });

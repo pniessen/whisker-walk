@@ -21,6 +21,7 @@ import { marshMist, dragonflies, riverDragonflyHomes, createMarshLife } from './
 import { phrase } from '../clanphrases.js';
 import { growOn } from '../grow.js';
 import { dropHiddenBottoms, weatherStones } from './riverbeauty.js';
+import { addCloudShade } from './moorshade.js';
 import * as west from './riverwest.js';
 import * as south from './riversouth.js';
 import { coreStreams, streamTree, streamSmall } from './streamcore.js';
@@ -612,14 +613,13 @@ export function build(/** @type {THREE.Scene} */ scene, { water = {}, wind } = /
     return fx;
   });
 
+  addCloudShade(groundMesh, waterFx[0], { quality: water.quality ?? 'high', reducedMotion: water.reducedMotion ?? false, salt: 7731 }); // G-2: cloud shadows over the marsh, the strips too (one shared mesh)
   // --- the crossings ----------------------------------------------------------
   const bridge = b.logBridge(LOG_X, LOG_BRIDGE.minZ, LOG_X, LOG_BRIDGE.maxZ, LOG_W, LOG_TOP, LOG_FLAT);
-  bridge.name = 'logBridge';
-  scene.add(bridge);
+  bridge.name = 'logBridge'; scene.add(bridge);
   const stones = b.steppingStones(STONES_X, -15, STONES_X, -8, STONES.n, STONES);
   dropHiddenBottoms(stones); weatherStones(stones);
-  stones.name = 'steppingStones';
-  scene.add(stones);
+  stones.name = 'steppingStones'; scene.add(stones);
 
   // --- the paths --------------------------------------------------------------
   addTrails(scene, [{ segs: RIVER_PATHS, w: PATH_W }], PATH_STYLE, 'river', { decks: RIVER_WATERS.flatMap((/** @type {any} */ w) => w.decks ?? []), waters: RIVER_WATERS });

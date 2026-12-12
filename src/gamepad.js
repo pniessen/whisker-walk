@@ -18,7 +18,7 @@ const LOOK_RAD_PER_SEC = 3.2; // the hero cat's turn at full right-stick push
 /** @param {import('./types/padglue.js').PadGlueOptions} opts */
 export function createGamepad({
   win = window, nav = navigator,
-  getEngaged, getCameraMode, isFighting, isWalkingOn, canResume,
+  getEngaged, getCameraMode, isFighting, isWalkingOn, canResume, stickWalks,
   onMove, onOrbit, onAction, onKick, onResume, toast, onPadUse, onPadConnect, onPadDisconnect, onMenuButton, onLook,
   menuNav: menuNavIn = /** @type {{ alt: (d: string) => void, step: (d: string, clock: number) => void, scroll: (x: number, y: number) => void, press: () => void, zoom?: (d: string) => void, settle?: () => void, enter: () => void } | null} */ (null), menuNavFactory = /** @type {(() => { alt: (d: string) => void, step: (d: string, clock: number) => void, scroll: (x: number, y: number) => void, press: () => void, zoom?: (d: string) => void, settle?: () => void, enter: () => void }) | null} */ (null), padBack = /** @type {(() => void) | null} */ (null), doc = typeof document === 'undefined' ? null : document,
 }) {
@@ -100,7 +100,7 @@ export function createGamepad({
     const edge = (/** @type {number} */ i) => down[i] && !prevDown.has(i);
     let dir = /** @type {string | null} */ (null);
     for (const i of Object.keys(DPAD)) if (down[/** @type {number} */ (/** @type {unknown} */ (i))]) dir = DPAD[i];
-    if (!dir) {
+    if (!dir && !stickWalks?.()) { // on the walk-around map the stick walks her (worldwalk/input.js), it does not also hop focus
       const x = axes[0] || 0, y = axes[1] || 0;
       if (Math.hypot(x, y) > STICK_NAV) dir = Math.abs(x) >= Math.abs(y) ? (x < 0 ? 'left' : 'right') : (y < 0 ? 'up' : 'down');
     }
