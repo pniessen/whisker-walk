@@ -4,7 +4,7 @@
 // createJobSet() is what session.job is on a walk with a set: it looks like one job to the rest of the game (the pause card, the walk save, the key sniff,
 // the room credits) and runs the real job (src/jobs/live.js) inside it from the moment one is noticed.
 import { createSparkle } from './sparkle.js';
-import { jobCueKit } from './places/registry.js';
+import { jobCueKit, jobPeopleKit } from './places/registry.js';
 import { createCueSounds } from './cuesound.js';
 import { createCritterActor } from './actors.js';
 import { buildActor } from './kindslive.js';
@@ -12,7 +12,7 @@ import { claimOwn, releaseOwn } from '../jobgate.js';
 import { HUSH } from './shared.js';
 
 /** @typedef {{ x: number, z: number }} Pt */
-/** @typedef {{ id: string, icon?: string, noticeR?: number, noticeAt?: Pt, noticeY?: number, noticeStill?: number, also?: { type: string, at?: Pt }, trouble?: { type: string, at?: Pt }, signal?: Record<string, unknown>, signalWhen?: string, steps?: readonly { where?: Pt, handoff?: { at?: Pt, sound?: string }, beacon?: { sound?: string } }[] }} RecipeLike */
+/** @typedef {{ id: string, icon?: string, noticeR?: number, noticeAt?: Pt, noticeY?: number, noticeStill?: number, noCritter?: boolean, also?: { type: string, at?: Pt }, trouble?: { type: string, at?: Pt }, signal?: Record<string, unknown>, signalWhen?: string, steps?: readonly { where?: Pt, handoff?: { at?: Pt, sound?: string }, beacon?: { sound?: string } }[] }} RecipeLike */
 /** @typedef {{ active: boolean, done: boolean, over: boolean, rung?: number, recipe: RecipeLike, run?: unknown, premiseText?: string | null, update: (dt: number, t: number, cat: Pt, camera: unknown, session?: unknown) => void, afterCamera: (dt: number) => void, ask: (clueOnly?: boolean) => void, lift?: (cat: Pt) => object | null, hush?: (cat: Pt) => boolean, near?: (cat: Pt) => boolean, credit?: (ev: object) => void, snapshot: () => object | null, dispose: () => void, keep?: () => { update(dt: number, cat: Pt): void, dispose(): void } | null }} LiveJob */
 /** @typedef {{ id?: string, anchor?: Pt, update: (dt: number, cat: Pt) => string, dispose: () => void }} Cue */
 /** @typedef {{ job?: { active?: boolean, busyOwn?: boolean, claim?: (id: string) => boolean, release?: (id: string) => void } | null, areaData?: { jobFlags?: Record<string, unknown> } | null }} GateSession */
@@ -105,6 +105,7 @@ export function createJobSet(/** @type {SetCtx} */ ctx, /** @type {readonly Reci
   /** @type {ReturnType<typeof marks> | null} */ let sparkle = null;
   /** @type {ReturnType<typeof createCueSounds> | null} */ let cues = null;
   let disposed = false;
+  /** @type {{ dispose?: () => void } | null} */ let folk = null; // the people kit for a person who waits as a trouble (park-picnic's girl)
   /** @type {{ update(dt: number, cat: Pt): void, dispose(): void }[]} */ const stayers = []; // the helped ones of finished jobs: in the world until the walk ends (staylive.js)
   /** @type {Pt | null} */ let dir = null; // a Vector3 borrowed from the camera on first use (the cue sounds want its heading)
 
@@ -117,10 +118,11 @@ export function createJobSet(/** @type {SetCtx} */ ctx, /** @type {readonly Reci
     return createTroubleCue(recipe, anchor, {
       sparkle: parts.sparkle, cues: parts.cues, voice: CRITTER_VOICES.includes(voice) ? voice : 'mew', los: ctx.los,
       makeActor: (/** @type {Pt} */ at) => {
-        const actorCtx = { scene: ctx.scene, reducedMotion: ctx.reducedMotion, groundY: (/** @type {number} */ x, /** @type {number} */ z) => (ctx.ground?.y ? ctx.ground.y(x, z) : 0) };
+        const kit = /** @type {{ people?: (o: object) => { dispose?: () => void } }} */ (/** @type {unknown} */ (ctx)).people ?? jobPeopleKit();
+        const actorCtx = { scene: ctx.scene, reducedMotion: ctx.reducedMotion, people: kit ? () => (folk ??= kit({ reducedMotion: !!ctx.reducedMotion })) : undefined, groundY: (/** @type {number} */ x, /** @type {number} */ z) => (ctx.ground?.y ? ctx.ground.y(x, z) : 0) };
         // a little creature, and beside it the recipe's own `trouble` (the thing itself: the toy in the water, the kite on its chimney), one handle for both
         const made = /** @type {NonNullable<ReturnType<NonNullable<CueDeps['makeActor']>>>[]} */ ([]);
-        for (const make of [() => createCritterActor(actorCtx, { type, at }), () => (recipe.trouble ? buildActor({ at, ...recipe.trouble }, actorCtx) : null), () => (recipe.also ? buildActor({ at, ...recipe.also }, actorCtx) : null)]) {
+        for (const make of [() => (recipe.noCritter ? null : createCritterActor(actorCtx, { type, at })), () => (recipe.trouble ? buildActor({ at, ...recipe.trouble }, actorCtx) : null), () => (recipe.also ? buildActor({ at, ...recipe.also }, actorCtx) : null)]) {
           try { const a = make(); if (a) made.push(a); } catch (err) { ctx.note?.('job', err); }
         }
         return { update: (dt) => made.forEach((a) => a.update?.(dt)), act: (v) => made.forEach((a) => a.act?.(v)), light: (on) => made.forEach((a) => a.light?.(on)), dispose: () => made.forEach((a) => a.dispose?.()) };
@@ -151,6 +153,8 @@ export function createJobSet(/** @type {SetCtx} */ ctx, /** @type {readonly Reci
   function clearTroubles() {
     for (const t of troubles) { try { t.cue.dispose(); } catch (err) { ctx.note?.('job', err); } }
     troubles = [];
+    try { folk?.dispose?.(); } catch { /* ignore */ }
+    folk = null;
     try { sparkle?.dispose?.(); } catch { /* ignore */ }
     try { cues?.dispose?.(); } catch { /* ignore */ }
     sparkle = null; cues = null;

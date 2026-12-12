@@ -133,6 +133,7 @@ export interface PlaceActorOpts extends JobActorOpts {
   paces?: Record<string, number>;
   run?: number;
   sandwich?: boolean;
+  bite?: number;
   scars?: unknown;
   sit?: boolean;
   sleeping?: boolean;

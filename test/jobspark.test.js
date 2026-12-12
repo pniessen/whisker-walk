@@ -18,6 +18,7 @@ const { RECIPES, SPAWN, BENCH, BRANCH, LIMB, CHILD, HUNT, HUNT_RETRY } = await i
 const { GIRL, WOMAN } = await import('../src/jobs/places/parkdata.js');
 const { validateJob } = await import('../src/jobs/recipe.js');
 const { startJob, ENDINGS } = await import('../src/jobs/live.js');
+const { createJobSet } = await import('../src/jobs/notice.js');
 const { RECIPES_BY_PLACE, devRecipe, planJob } = await import('../src/jobs/index.js');
 const { LINES } = await import('../src/jobs/jobwords.js');
 const { jobText } = await import('../src/jobs/jobtext.js');
@@ -230,6 +231,56 @@ describe('the Park job: what is on screen at once (budgets)', () => {
     expect(left === undefined || left.visible === false || Math.hypot(left.position.x - spot.x, left.position.z - spot.z) > 2).toBe(true);
     r.job.dispose();
     expect(scene.children.length).toBe(0);
+  });
+});
+
+describe('the Park job: step one is something to walk up to (not done as the job starts)', () => {
+  const where = PICNIC.steps[0].where;
+  // the Park's set on a walk: she stands at `from`, the girl and the squirrel are noticed, and the real job starts
+  function noticed(from) {
+    let r = null;
+    const note = (_k, err) => { throw err; };
+    const session = { cat: { position: new THREE.Vector3(from.x, 0, from.z) }, job: null, areaData: {} };
+    const startWhereSheStands = (ctx) => { ctx.session.cat.position.set(session.cat.position.x, 0, session.cat.position.z); return startJob(ctx); };
+    const set = createJobSet({ session, scene, people: createPeopleKit, ground: { y: () => 0 }, note }, [PICNIC], () => {
+      r = makeRig(startWhereSheStands, { dom, recipe: PICNIC, scene, people: createPeopleKit, ground: { y: () => 0 } });
+      return r.job;
+    });
+    session.job = set;
+    return { set, session, get r() { return r; }, tick: (n = 1) => { for (let i = 0; i < n; i++) set.update(0.1, i * 0.1, session.cat.position, null, session); } };
+  }
+
+  it('the girl and the squirrel with her sandwich are in view before she notices them, and no mouse stands for them', () => {
+    const w = noticed({ x: 0, z: 45 });
+    w.tick(3);
+    expect(census(scene)).toEqual({ cats: 0, critters: 1, people: 1 });
+    expect(scene.children.find((o) => o.name === 'critter-squirrel').getObjectByName('job-item-sandwich')).toBeTruthy();
+    expect(w.set.active).toBe(false);
+    w.set.dispose();
+    expect(scene.children.length).toBe(0);
+  });
+  it('noticed from 5 metres off, the step is not done; it counts once she walks into the circle in front of the girl', () => {
+    const from = { x: CHILD.x, z: CHILD.z + 5 };
+    expect(Math.hypot(from.x - where.x, from.z - where.z)).toBeGreaterThan(where.r);
+    const w = noticed(from);
+    w.tick(12); // she stops by them: the job starts
+    expect(w.set.active).toBe(true);
+    for (let i = 0; i < 30; i++) w.r.frame();
+    expect(w.r.job.run.index).toBe(0);
+    w.r.at(where.x, 0, where.z);
+    w.r.frames(3);
+    expect(w.r.job.run.index).toBe(1);
+    w.set.dispose();
+  });
+  it('noticed while she already stands in the circle, it still waits for a step of her own', () => {
+    const w = noticed({ x: where.x, z: where.z });
+    w.tick(12);
+    for (let i = 0; i < 30; i++) w.r.frame();
+    expect(w.r.job.run.index).toBe(0);
+    w.r.at(where.x + 1.1, 0, where.z);
+    w.r.frames(3);
+    expect(w.r.job.run.index).toBe(1);
+    w.set.dispose();
   });
 });
 
