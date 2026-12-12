@@ -1,0 +1,1287 @@
+{
+  "generatedAt": "2026-12-12T16:26:02.791Z",
+  "totalAreas": 21,
+  "areas": [
+    {
+      "area": "docks",
+      "name": "The Old Docks",
+      "meshes": 528,
+      "casters": 518,
+      "triangles": 79586,
+      "materials": 528,
+      "textures": 24,
+      "transparentMeshes": 5,
+      "footprintMetres": 232,
+      "rungEstimates": {
+        "0": {
+          "estimatedDraws": 1046,
+          "pixels1024x768": 3145728,
+          "pixels2532x1170": 11849760,
+          "pixels1920x1080": 8294400
+        },
+        "1": {
+          "estimatedDraws": 1046,
+          "pixels1024x768": 1769472,
+          "pixels2532x1170": 6665490,
+          "pixels1920x1080": 4665600
+        },
+        "2": {
+          "estimatedDraws": 1046,
+          "pixels1024x768": 786432,
+          "pixels2532x1170": 2962440,
+          "pixels1920x1080": 2073600
+        },
+        "3": {
+          "estimatedDraws": 1046,
+          "pixels1024x768": 1769472,
+          "pixels2532x1170": 6665490,
+          "pixels1920x1080": 4665600
+        },
+        "4": {
+          "estimatedDraws": 735,
+          "pixels1024x768": 786432,
+          "pixels2532x1170": 2962440,
+          "pixels1920x1080": 2073600
+        },
+        "5": {
+          "estimatedDraws": 528,
+          "pixels1024x768": 786432,
+          "pixels2532x1170": 2962440,
+          "pixels1920x1080": 2073600
+        },
+        "6": {
+          "estimatedDraws": 528,
+          "pixels1024x768": 786432,
+          "pixels2532x1170": 2962440,
+          "pixels1920x1080": 2073600
+        },
+        "7": {
+          "estimatedDraws": 528,
+          "pixels1024x768": 442368,
+          "pixels2532x1170": 1667322,
+          "pixels1920x1080": 1166400
+        }
+      }
+    },
+    {
+      "area": "fair",
+      "name": "The Fairground",
+      "meshes": 180,
+      "casters": 148,
+      "triangles": 71549,
+      "materials": 165,
+      "textures": 20,
+      "transparentMeshes": 3,
+      "footprintMetres": 232,
+      "rungEstimates": {
+        "0": {
+          "estimatedDraws": 328,
+          "pixels1024x768": 3145728,
+          "pixels2532x1170": 11849760,
+          "pixels1920x1080": 8294400
+        },
+        "1": {
+          "estimatedDraws": 328,
+          "pixels1024x768": 1769472,
+          "pixels2532x1170": 6665490,
+          "pixels1920x1080": 4665600
+        },
+        "2": {
+          "estimatedDraws": 328,
+          "pixels1024x768": 786432,
+          "pixels2532x1170": 2962440,
+          "pixels1920x1080": 2073600
+        },
+        "3": {
+          "estimatedDraws": 328,
+          "pixels1024x768": 1769472,
+          "pixels2532x1170": 6665490,
+          "pixels1920x1080": 4665600
+        },
+        "4": {
+          "estimatedDraws": 239,
+          "pixels1024x768": 786432,
+          "pixels2532x1170": 2962440,
+          "pixels1920x1080": 2073600
+        },
+        "5": {
+          "estimatedDraws": 180,
+          "pixels1024x768": 786432,
+          "pixels2532x1170": 2962440,
+          "pixels1920x1080": 2073600
+        },
+        "6": {
+          "estimatedDraws": 180,
+          "pixels1024x768": 786432,
+          "pixels2532x1170": 2962440,
+          "pixels1920x1080": 2073600
+        },
+        "7": {
+          "estimatedDraws": 180,
+          "pixels1024x768": 442368,
+          "pixels2532x1170": 1667322,
+          "pixels1920x1080": 1166400
+        }
+      }
+    },
+    {
+      "area": "house",
+      "name": "The Old House",
+      "meshes": 383,
+      "casters": 260,
+      "triangles": 71254,
+      "materials": 81,
+      "textures": 8,
+      "transparentMeshes": 153,
+      "footprintMetres": 516,
+      "rungEstimates": {
+        "0": {
+          "estimatedDraws": 643,
+          "pixels1024x768": 3145728,
+          "pixels2532x1170": 11849760,
+          "pixels1920x1080": 8294400
+        },
+        "1": {
+          "estimatedDraws": 643,
+          "pixels1024x768": 1769472,
+          "pixels2532x1170": 6665490,
+          "pixels1920x1080": 4665600
+        },
+        "2": {
+          "estimatedDraws": 643,
+          "pixels1024x768": 786432,
+          "pixels2532x1170": 2962440,
+          "pixels1920x1080": 2073600
+        },
+        "3": {
+          "estimatedDraws": 643,
+          "pixels1024x768": 1769472,
+          "pixels2532x1170": 6665490,
+          "pixels1920x1080": 4665600
+        },
+        "4": {
+          "estimatedDraws": 487,
+          "pixels1024x768": 786432,
+          "pixels2532x1170": 2962440,
+          "pixels1920x1080": 2073600
+        },
+        "5": {
+          "estimatedDraws": 383,
+          "pixels1024x768": 786432,
+          "pixels2532x1170": 2962440,
+          "pixels1920x1080": 2073600
+        },
+        "6": {
+          "estimatedDraws": 383,
+          "pixels1024x768": 786432,
+          "pixels2532x1170": 2962440,
+          "pixels1920x1080": 2073600
+        },
+        "7": {
+          "estimatedDraws": 383,
+          "pixels1024x768": 442368,
+          "pixels2532x1170": 1667322,
+          "pixels1920x1080": 1166400
+        }
+      }
+    },
+    {
+      "area": "gorge",
+      "name": "The Gorge",
+      "meshes": 63,
+      "casters": 45,
+      "triangles": 70216,
+      "materials": 62,
+      "textures": 10,
+      "transparentMeshes": 2,
+      "footprintMetres": 252,
+      "rungEstimates": {
+        "0": {
+          "estimatedDraws": 108,
+          "pixels1024x768": 3145728,
+          "pixels2532x1170": 11849760,
+          "pixels1920x1080": 8294400
+        },
+        "1": {
+          "estimatedDraws": 108,
+          "pixels1024x768": 1769472,
+          "pixels2532x1170": 6665490,
+          "pixels1920x1080": 4665600
+        },
+        "2": {
+          "estimatedDraws": 108,
+          "pixels1024x768": 786432,
+          "pixels2532x1170": 2962440,
+          "pixels1920x1080": 2073600
+        },
+        "3": {
+          "estimatedDraws": 108,
+          "pixels1024x768": 1769472,
+          "pixels2532x1170": 6665490,
+          "pixels1920x1080": 4665600
+        },
+        "4": {
+          "estimatedDraws": 81,
+          "pixels1024x768": 786432,
+          "pixels2532x1170": 2962440,
+          "pixels1920x1080": 2073600
+        },
+        "5": {
+          "estimatedDraws": 63,
+          "pixels1024x768": 786432,
+          "pixels2532x1170": 2962440,
+          "pixels1920x1080": 2073600
+        },
+        "6": {
+          "estimatedDraws": 63,
+          "pixels1024x768": 786432,
+          "pixels2532x1170": 2962440,
+          "pixels1920x1080": 2073600
+        },
+        "7": {
+          "estimatedDraws": 63,
+          "pixels1024x768": 442368,
+          "pixels2532x1170": 1667322,
+          "pixels1920x1080": 1166400
+        }
+      }
+    },
+    {
+      "area": "woods",
+      "name": "The Woods",
+      "meshes": 184,
+      "casters": 168,
+      "triangles": 69354,
+      "materials": 184,
+      "textures": 22,
+      "transparentMeshes": 4,
+      "footprintMetres": 236,
+      "rungEstimates": {
+        "0": {
+          "estimatedDraws": 352,
+          "pixels1024x768": 3145728,
+          "pixels2532x1170": 11849760,
+          "pixels1920x1080": 8294400
+        },
+        "1": {
+          "estimatedDraws": 352,
+          "pixels1024x768": 1769472,
+          "pixels2532x1170": 6665490,
+          "pixels1920x1080": 4665600
+        },
+        "2": {
+          "estimatedDraws": 352,
+          "pixels1024x768": 786432,
+          "pixels2532x1170": 2962440,
+          "pixels1920x1080": 2073600
+        },
+        "3": {
+          "estimatedDraws": 352,
+          "pixels1024x768": 1769472,
+          "pixels2532x1170": 6665490,
+          "pixels1920x1080": 4665600
+        },
+        "4": {
+          "estimatedDraws": 251,
+          "pixels1024x768": 786432,
+          "pixels2532x1170": 2962440,
+          "pixels1920x1080": 2073600
+        },
+        "5": {
+          "estimatedDraws": 184,
+          "pixels1024x768": 786432,
+          "pixels2532x1170": 2962440,
+          "pixels1920x1080": 2073600
+        },
+        "6": {
+          "estimatedDraws": 184,
+          "pixels1024x768": 786432,
+          "pixels2532x1170": 2962440,
+          "pixels1920x1080": 2073600
+        },
+        "7": {
+          "estimatedDraws": 184,
+          "pixels1024x768": 442368,
+          "pixels2532x1170": 1667322,
+          "pixels1920x1080": 1166400
+        }
+      }
+    },
+    {
+      "area": "pines",
+      "name": "The Pines and Swamp",
+      "meshes": 123,
+      "casters": 99,
+      "triangles": 68288,
+      "materials": 120,
+      "textures": 44,
+      "transparentMeshes": 5,
+      "footprintMetres": 243,
+      "rungEstimates": {
+        "0": {
+          "estimatedDraws": 222,
+          "pixels1024x768": 3145728,
+          "pixels2532x1170": 11849760,
+          "pixels1920x1080": 8294400
+        },
+        "1": {
+          "estimatedDraws": 222,
+          "pixels1024x768": 1769472,
+          "pixels2532x1170": 6665490,
+          "pixels1920x1080": 4665600
+        },
+        "2": {
+          "estimatedDraws": 222,
+          "pixels1024x768": 786432,
+          "pixels2532x1170": 2962440,
+          "pixels1920x1080": 2073600
+        },
+        "3": {
+          "estimatedDraws": 222,
+          "pixels1024x768": 1769472,
+          "pixels2532x1170": 6665490,
+          "pixels1920x1080": 4665600
+        },
+        "4": {
+          "estimatedDraws": 162,
+          "pixels1024x768": 786432,
+          "pixels2532x1170": 2962440,
+          "pixels1920x1080": 2073600
+        },
+        "5": {
+          "estimatedDraws": 123,
+          "pixels1024x768": 786432,
+          "pixels2532x1170": 2962440,
+          "pixels1920x1080": 2073600
+        },
+        "6": {
+          "estimatedDraws": 123,
+          "pixels1024x768": 786432,
+          "pixels2532x1170": 2962440,
+          "pixels1920x1080": 2073600
+        },
+        "7": {
+          "estimatedDraws": 123,
+          "pixels1024x768": 442368,
+          "pixels2532x1170": 1667322,
+          "pixels1920x1080": 1166400
+        }
+      }
+    },
+    {
+      "area": "moor",
+      "name": "The Moor",
+      "meshes": 88,
+      "casters": 68,
+      "triangles": 64865,
+      "materials": 87,
+      "textures": 30,
+      "transparentMeshes": 4,
+      "footprintMetres": 236,
+      "rungEstimates": {
+        "0": {
+          "estimatedDraws": 156,
+          "pixels1024x768": 3145728,
+          "pixels2532x1170": 11849760,
+          "pixels1920x1080": 8294400
+        },
+        "1": {
+          "estimatedDraws": 156,
+          "pixels1024x768": 1769472,
+          "pixels2532x1170": 6665490,
+          "pixels1920x1080": 4665600
+        },
+        "2": {
+          "estimatedDraws": 156,
+          "pixels1024x768": 786432,
+          "pixels2532x1170": 2962440,
+          "pixels1920x1080": 2073600
+        },
+        "3": {
+          "estimatedDraws": 156,
+          "pixels1024x768": 1769472,
+          "pixels2532x1170": 6665490,
+          "pixels1920x1080": 4665600
+        },
+        "4": {
+          "estimatedDraws": 115,
+          "pixels1024x768": 786432,
+          "pixels2532x1170": 2962440,
+          "pixels1920x1080": 2073600
+        },
+        "5": {
+          "estimatedDraws": 88,
+          "pixels1024x768": 786432,
+          "pixels2532x1170": 2962440,
+          "pixels1920x1080": 2073600
+        },
+        "6": {
+          "estimatedDraws": 88,
+          "pixels1024x768": 786432,
+          "pixels2532x1170": 2962440,
+          "pixels1920x1080": 2073600
+        },
+        "7": {
+          "estimatedDraws": 88,
+          "pixels1024x768": 442368,
+          "pixels2532x1170": 1667322,
+          "pixels1920x1080": 1166400
+        }
+      }
+    },
+    {
+      "area": "river",
+      "name": "The River and Marshes",
+      "meshes": 172,
+      "casters": 154,
+      "triangles": 64101,
+      "materials": 171,
+      "textures": 38,
+      "transparentMeshes": 6,
+      "footprintMetres": 240,
+      "rungEstimates": {
+        "0": {
+          "estimatedDraws": 326,
+          "pixels1024x768": 3145728,
+          "pixels2532x1170": 11849760,
+          "pixels1920x1080": 8294400
+        },
+        "1": {
+          "estimatedDraws": 326,
+          "pixels1024x768": 1769472,
+          "pixels2532x1170": 6665490,
+          "pixels1920x1080": 4665600
+        },
+        "2": {
+          "estimatedDraws": 326,
+          "pixels1024x768": 786432,
+          "pixels2532x1170": 2962440,
+          "pixels1920x1080": 2073600
+        },
+        "3": {
+          "estimatedDraws": 326,
+          "pixels1024x768": 1769472,
+          "pixels2532x1170": 6665490,
+          "pixels1920x1080": 4665600
+        },
+        "4": {
+          "estimatedDraws": 233,
+          "pixels1024x768": 786432,
+          "pixels2532x1170": 2962440,
+          "pixels1920x1080": 2073600
+        },
+        "5": {
+          "estimatedDraws": 172,
+          "pixels1024x768": 786432,
+          "pixels2532x1170": 2962440,
+          "pixels1920x1080": 2073600
+        },
+        "6": {
+          "estimatedDraws": 172,
+          "pixels1024x768": 786432,
+          "pixels2532x1170": 2962440,
+          "pixels1920x1080": 2073600
+        },
+        "7": {
+          "estimatedDraws": 172,
+          "pixels1024x768": 442368,
+          "pixels2532x1170": 1667322,
+          "pixels1920x1080": 1166400
+        }
+      }
+    },
+    {
+      "area": "greenhouse",
+      "name": "The Greenhouse",
+      "meshes": 72,
+      "casters": 18,
+      "triangles": 58685,
+      "materials": 72,
+      "textures": 8,
+      "transparentMeshes": 18,
+      "footprintMetres": 232,
+      "rungEstimates": {
+        "0": {
+          "estimatedDraws": 90,
+          "pixels1024x768": 3145728,
+          "pixels2532x1170": 11849760,
+          "pixels1920x1080": 8294400
+        },
+        "1": {
+          "estimatedDraws": 90,
+          "pixels1024x768": 1769472,
+          "pixels2532x1170": 6665490,
+          "pixels1920x1080": 4665600
+        },
+        "2": {
+          "estimatedDraws": 90,
+          "pixels1024x768": 786432,
+          "pixels2532x1170": 2962440,
+          "pixels1920x1080": 2073600
+        },
+        "3": {
+          "estimatedDraws": 90,
+          "pixels1024x768": 1769472,
+          "pixels2532x1170": 6665490,
+          "pixels1920x1080": 4665600
+        },
+        "4": {
+          "estimatedDraws": 79,
+          "pixels1024x768": 786432,
+          "pixels2532x1170": 2962440,
+          "pixels1920x1080": 2073600
+        },
+        "5": {
+          "estimatedDraws": 72,
+          "pixels1024x768": 786432,
+          "pixels2532x1170": 2962440,
+          "pixels1920x1080": 2073600
+        },
+        "6": {
+          "estimatedDraws": 72,
+          "pixels1024x768": 786432,
+          "pixels2532x1170": 2962440,
+          "pixels1920x1080": 2073600
+        },
+        "7": {
+          "estimatedDraws": 72,
+          "pixels1024x768": 442368,
+          "pixels2532x1170": 1667322,
+          "pixels1920x1080": 1166400
+        }
+      }
+    },
+    {
+      "area": "farm",
+      "name": "Appletree Farm",
+      "meshes": 258,
+      "casters": 224,
+      "triangles": 58145,
+      "materials": 258,
+      "textures": 21,
+      "transparentMeshes": 3,
+      "footprintMetres": 232,
+      "rungEstimates": {
+        "0": {
+          "estimatedDraws": 482,
+          "pixels1024x768": 3145728,
+          "pixels2532x1170": 11849760,
+          "pixels1920x1080": 8294400
+        },
+        "1": {
+          "estimatedDraws": 482,
+          "pixels1024x768": 1769472,
+          "pixels2532x1170": 6665490,
+          "pixels1920x1080": 4665600
+        },
+        "2": {
+          "estimatedDraws": 482,
+          "pixels1024x768": 786432,
+          "pixels2532x1170": 2962440,
+          "pixels1920x1080": 2073600
+        },
+        "3": {
+          "estimatedDraws": 482,
+          "pixels1024x768": 1769472,
+          "pixels2532x1170": 6665490,
+          "pixels1920x1080": 4665600
+        },
+        "4": {
+          "estimatedDraws": 347,
+          "pixels1024x768": 786432,
+          "pixels2532x1170": 2962440,
+          "pixels1920x1080": 2073600
+        },
+        "5": {
+          "estimatedDraws": 258,
+          "pixels1024x768": 786432,
+          "pixels2532x1170": 2962440,
+          "pixels1920x1080": 2073600
+        },
+        "6": {
+          "estimatedDraws": 258,
+          "pixels1024x768": 786432,
+          "pixels2532x1170": 2962440,
+          "pixels1920x1080": 2073600
+        },
+        "7": {
+          "estimatedDraws": 258,
+          "pixels1024x768": 442368,
+          "pixels2532x1170": 1667322,
+          "pixels1920x1080": 1166400
+        }
+      }
+    },
+    {
+      "area": "treehouse",
+      "name": "Treehouse Village",
+      "meshes": 6,
+      "casters": 2,
+      "triangles": 56653,
+      "materials": 5,
+      "textures": 0,
+      "transparentMeshes": 1,
+      "footprintMetres": 160,
+      "rungEstimates": {
+        "0": {
+          "estimatedDraws": 8,
+          "pixels1024x768": 3145728,
+          "pixels2532x1170": 11849760,
+          "pixels1920x1080": 8294400
+        },
+        "1": {
+          "estimatedDraws": 8,
+          "pixels1024x768": 1769472,
+          "pixels2532x1170": 6665490,
+          "pixels1920x1080": 4665600
+        },
+        "2": {
+          "estimatedDraws": 8,
+          "pixels1024x768": 786432,
+          "pixels2532x1170": 2962440,
+          "pixels1920x1080": 2073600
+        },
+        "3": {
+          "estimatedDraws": 8,
+          "pixels1024x768": 1769472,
+          "pixels2532x1170": 6665490,
+          "pixels1920x1080": 4665600
+        },
+        "4": {
+          "estimatedDraws": 6,
+          "pixels1024x768": 786432,
+          "pixels2532x1170": 2962440,
+          "pixels1920x1080": 2073600
+        },
+        "5": {
+          "estimatedDraws": 6,
+          "pixels1024x768": 786432,
+          "pixels2532x1170": 2962440,
+          "pixels1920x1080": 2073600
+        },
+        "6": {
+          "estimatedDraws": 6,
+          "pixels1024x768": 786432,
+          "pixels2532x1170": 2962440,
+          "pixels1920x1080": 2073600
+        },
+        "7": {
+          "estimatedDraws": 6,
+          "pixels1024x768": 442368,
+          "pixels2532x1170": 1667322,
+          "pixels1920x1080": 1166400
+        }
+      }
+    },
+    {
+      "area": "lighthouse",
+      "name": "Lighthouse Point",
+      "meshes": 61,
+      "casters": 34,
+      "triangles": 53301,
+      "materials": 43,
+      "textures": 10,
+      "transparentMeshes": 6,
+      "footprintMetres": 1400,
+      "rungEstimates": {
+        "0": {
+          "estimatedDraws": 95,
+          "pixels1024x768": 3145728,
+          "pixels2532x1170": 11849760,
+          "pixels1920x1080": 8294400
+        },
+        "1": {
+          "estimatedDraws": 95,
+          "pixels1024x768": 1769472,
+          "pixels2532x1170": 6665490,
+          "pixels1920x1080": 4665600
+        },
+        "2": {
+          "estimatedDraws": 95,
+          "pixels1024x768": 786432,
+          "pixels2532x1170": 2962440,
+          "pixels1920x1080": 2073600
+        },
+        "3": {
+          "estimatedDraws": 95,
+          "pixels1024x768": 1769472,
+          "pixels2532x1170": 6665490,
+          "pixels1920x1080": 4665600
+        },
+        "4": {
+          "estimatedDraws": 74,
+          "pixels1024x768": 786432,
+          "pixels2532x1170": 2962440,
+          "pixels1920x1080": 2073600
+        },
+        "5": {
+          "estimatedDraws": 61,
+          "pixels1024x768": 786432,
+          "pixels2532x1170": 2962440,
+          "pixels1920x1080": 2073600
+        },
+        "6": {
+          "estimatedDraws": 61,
+          "pixels1024x768": 786432,
+          "pixels2532x1170": 2962440,
+          "pixels1920x1080": 2073600
+        },
+        "7": {
+          "estimatedDraws": 61,
+          "pixels1024x768": 442368,
+          "pixels2532x1170": 1667322,
+          "pixels1920x1080": 1166400
+        }
+      }
+    },
+    {
+      "area": "jungle",
+      "name": "The Jungle Lodge",
+      "meshes": 8,
+      "casters": 3,
+      "triangles": 51641,
+      "materials": 4,
+      "textures": 0,
+      "transparentMeshes": 0,
+      "footprintMetres": 160,
+      "rungEstimates": {
+        "0": {
+          "estimatedDraws": 11,
+          "pixels1024x768": 3145728,
+          "pixels2532x1170": 11849760,
+          "pixels1920x1080": 8294400
+        },
+        "1": {
+          "estimatedDraws": 11,
+          "pixels1024x768": 1769472,
+          "pixels2532x1170": 6665490,
+          "pixels1920x1080": 4665600
+        },
+        "2": {
+          "estimatedDraws": 11,
+          "pixels1024x768": 786432,
+          "pixels2532x1170": 2962440,
+          "pixels1920x1080": 2073600
+        },
+        "3": {
+          "estimatedDraws": 11,
+          "pixels1024x768": 1769472,
+          "pixels2532x1170": 6665490,
+          "pixels1920x1080": 4665600
+        },
+        "4": {
+          "estimatedDraws": 9,
+          "pixels1024x768": 786432,
+          "pixels2532x1170": 2962440,
+          "pixels1920x1080": 2073600
+        },
+        "5": {
+          "estimatedDraws": 8,
+          "pixels1024x768": 786432,
+          "pixels2532x1170": 2962440,
+          "pixels1920x1080": 2073600
+        },
+        "6": {
+          "estimatedDraws": 8,
+          "pixels1024x768": 786432,
+          "pixels2532x1170": 2962440,
+          "pixels1920x1080": 2073600
+        },
+        "7": {
+          "estimatedDraws": 8,
+          "pixels1024x768": 442368,
+          "pixels2532x1170": 1667322,
+          "pixels1920x1080": 1166400
+        }
+      }
+    },
+    {
+      "area": "snowville",
+      "name": "Snowville",
+      "meshes": 6,
+      "casters": 2,
+      "triangles": 46627,
+      "materials": 3,
+      "textures": 0,
+      "transparentMeshes": 0,
+      "footprintMetres": 223,
+      "rungEstimates": {
+        "0": {
+          "estimatedDraws": 8,
+          "pixels1024x768": 3145728,
+          "pixels2532x1170": 11849760,
+          "pixels1920x1080": 8294400
+        },
+        "1": {
+          "estimatedDraws": 8,
+          "pixels1024x768": 1769472,
+          "pixels2532x1170": 6665490,
+          "pixels1920x1080": 4665600
+        },
+        "2": {
+          "estimatedDraws": 8,
+          "pixels1024x768": 786432,
+          "pixels2532x1170": 2962440,
+          "pixels1920x1080": 2073600
+        },
+        "3": {
+          "estimatedDraws": 8,
+          "pixels1024x768": 1769472,
+          "pixels2532x1170": 6665490,
+          "pixels1920x1080": 4665600
+        },
+        "4": {
+          "estimatedDraws": 6,
+          "pixels1024x768": 786432,
+          "pixels2532x1170": 2962440,
+          "pixels1920x1080": 2073600
+        },
+        "5": {
+          "estimatedDraws": 6,
+          "pixels1024x768": 786432,
+          "pixels2532x1170": 2962440,
+          "pixels1920x1080": 2073600
+        },
+        "6": {
+          "estimatedDraws": 6,
+          "pixels1024x768": 786432,
+          "pixels2532x1170": 2962440,
+          "pixels1920x1080": 2073600
+        },
+        "7": {
+          "estimatedDraws": 6,
+          "pixels1024x768": 442368,
+          "pixels2532x1170": 1667322,
+          "pixels1920x1080": 1166400
+        }
+      }
+    },
+    {
+      "area": "market",
+      "name": "The Market Square",
+      "meshes": 147,
+      "casters": 37,
+      "triangles": 45512,
+      "materials": 55,
+      "textures": 6,
+      "transparentMeshes": 2,
+      "footprintMetres": 186,
+      "rungEstimates": {
+        "0": {
+          "estimatedDraws": 184,
+          "pixels1024x768": 3145728,
+          "pixels2532x1170": 11849760,
+          "pixels1920x1080": 8294400
+        },
+        "1": {
+          "estimatedDraws": 184,
+          "pixels1024x768": 1769472,
+          "pixels2532x1170": 6665490,
+          "pixels1920x1080": 4665600
+        },
+        "2": {
+          "estimatedDraws": 184,
+          "pixels1024x768": 786432,
+          "pixels2532x1170": 2962440,
+          "pixels1920x1080": 2073600
+        },
+        "3": {
+          "estimatedDraws": 184,
+          "pixels1024x768": 1769472,
+          "pixels2532x1170": 6665490,
+          "pixels1920x1080": 4665600
+        },
+        "4": {
+          "estimatedDraws": 161,
+          "pixels1024x768": 786432,
+          "pixels2532x1170": 2962440,
+          "pixels1920x1080": 2073600
+        },
+        "5": {
+          "estimatedDraws": 147,
+          "pixels1024x768": 786432,
+          "pixels2532x1170": 2962440,
+          "pixels1920x1080": 2073600
+        },
+        "6": {
+          "estimatedDraws": 147,
+          "pixels1024x768": 786432,
+          "pixels2532x1170": 2962440,
+          "pixels1920x1080": 2073600
+        },
+        "7": {
+          "estimatedDraws": 147,
+          "pixels1024x768": 442368,
+          "pixels2532x1170": 1667322,
+          "pixels1920x1080": 1166400
+        }
+      }
+    },
+    {
+      "area": "neighborhood",
+      "name": "Cozy Neighborhood",
+      "meshes": 325,
+      "casters": 313,
+      "triangles": 43114,
+      "materials": 325,
+      "textures": 11,
+      "transparentMeshes": 2,
+      "footprintMetres": 232,
+      "rungEstimates": {
+        "0": {
+          "estimatedDraws": 638,
+          "pixels1024x768": 3145728,
+          "pixels2532x1170": 11849760,
+          "pixels1920x1080": 8294400
+        },
+        "1": {
+          "estimatedDraws": 638,
+          "pixels1024x768": 1769472,
+          "pixels2532x1170": 6665490,
+          "pixels1920x1080": 4665600
+        },
+        "2": {
+          "estimatedDraws": 638,
+          "pixels1024x768": 786432,
+          "pixels2532x1170": 2962440,
+          "pixels1920x1080": 2073600
+        },
+        "3": {
+          "estimatedDraws": 638,
+          "pixels1024x768": 1769472,
+          "pixels2532x1170": 6665490,
+          "pixels1920x1080": 4665600
+        },
+        "4": {
+          "estimatedDraws": 450,
+          "pixels1024x768": 786432,
+          "pixels2532x1170": 2962440,
+          "pixels1920x1080": 2073600
+        },
+        "5": {
+          "estimatedDraws": 325,
+          "pixels1024x768": 786432,
+          "pixels2532x1170": 2962440,
+          "pixels1920x1080": 2073600
+        },
+        "6": {
+          "estimatedDraws": 325,
+          "pixels1024x768": 786432,
+          "pixels2532x1170": 2962440,
+          "pixels1920x1080": 2073600
+        },
+        "7": {
+          "estimatedDraws": 325,
+          "pixels1024x768": 442368,
+          "pixels2532x1170": 1667322,
+          "pixels1920x1080": 1166400
+        }
+      }
+    },
+    {
+      "area": "roofs",
+      "name": "The Rooftops",
+      "meshes": 123,
+      "casters": 70,
+      "triangles": 41185,
+      "materials": 39,
+      "textures": 9,
+      "transparentMeshes": 6,
+      "footprintMetres": 400,
+      "rungEstimates": {
+        "0": {
+          "estimatedDraws": 193,
+          "pixels1024x768": 3145728,
+          "pixels2532x1170": 11849760,
+          "pixels1920x1080": 8294400
+        },
+        "1": {
+          "estimatedDraws": 193,
+          "pixels1024x768": 1769472,
+          "pixels2532x1170": 6665490,
+          "pixels1920x1080": 4665600
+        },
+        "2": {
+          "estimatedDraws": 193,
+          "pixels1024x768": 786432,
+          "pixels2532x1170": 2962440,
+          "pixels1920x1080": 2073600
+        },
+        "3": {
+          "estimatedDraws": 193,
+          "pixels1024x768": 1769472,
+          "pixels2532x1170": 6665490,
+          "pixels1920x1080": 4665600
+        },
+        "4": {
+          "estimatedDraws": 151,
+          "pixels1024x768": 786432,
+          "pixels2532x1170": 2962440,
+          "pixels1920x1080": 2073600
+        },
+        "5": {
+          "estimatedDraws": 123,
+          "pixels1024x768": 786432,
+          "pixels2532x1170": 2962440,
+          "pixels1920x1080": 2073600
+        },
+        "6": {
+          "estimatedDraws": 123,
+          "pixels1024x768": 786432,
+          "pixels2532x1170": 2962440,
+          "pixels1920x1080": 2073600
+        },
+        "7": {
+          "estimatedDraws": 123,
+          "pixels1024x768": 442368,
+          "pixels2532x1170": 1667322,
+          "pixels1920x1080": 1166400
+        }
+      }
+    },
+    {
+      "area": "park",
+      "name": "City Park",
+      "meshes": 188,
+      "casters": 177,
+      "triangles": 35409,
+      "materials": 188,
+      "textures": 13,
+      "transparentMeshes": 7,
+      "footprintMetres": 232,
+      "rungEstimates": {
+        "0": {
+          "estimatedDraws": 365,
+          "pixels1024x768": 3145728,
+          "pixels2532x1170": 11849760,
+          "pixels1920x1080": 8294400
+        },
+        "1": {
+          "estimatedDraws": 365,
+          "pixels1024x768": 1769472,
+          "pixels2532x1170": 6665490,
+          "pixels1920x1080": 4665600
+        },
+        "2": {
+          "estimatedDraws": 365,
+          "pixels1024x768": 786432,
+          "pixels2532x1170": 2962440,
+          "pixels1920x1080": 2073600
+        },
+        "3": {
+          "estimatedDraws": 365,
+          "pixels1024x768": 1769472,
+          "pixels2532x1170": 6665490,
+          "pixels1920x1080": 4665600
+        },
+        "4": {
+          "estimatedDraws": 258,
+          "pixels1024x768": 786432,
+          "pixels2532x1170": 2962440,
+          "pixels1920x1080": 2073600
+        },
+        "5": {
+          "estimatedDraws": 188,
+          "pixels1024x768": 786432,
+          "pixels2532x1170": 2962440,
+          "pixels1920x1080": 2073600
+        },
+        "6": {
+          "estimatedDraws": 188,
+          "pixels1024x768": 786432,
+          "pixels2532x1170": 2962440,
+          "pixels1920x1080": 2073600
+        },
+        "7": {
+          "estimatedDraws": 188,
+          "pixels1024x768": 442368,
+          "pixels2532x1170": 1667322,
+          "pixels1920x1080": 1166400
+        }
+      }
+    },
+    {
+      "area": "seaside",
+      "name": "Seaside",
+      "meshes": 73,
+      "casters": 66,
+      "triangles": 34207,
+      "materials": 73,
+      "textures": 13,
+      "transparentMeshes": 0,
+      "footprintMetres": 252,
+      "rungEstimates": {
+        "0": {
+          "estimatedDraws": 139,
+          "pixels1024x768": 3145728,
+          "pixels2532x1170": 11849760,
+          "pixels1920x1080": 8294400
+        },
+        "1": {
+          "estimatedDraws": 139,
+          "pixels1024x768": 1769472,
+          "pixels2532x1170": 6665490,
+          "pixels1920x1080": 4665600
+        },
+        "2": {
+          "estimatedDraws": 139,
+          "pixels1024x768": 786432,
+          "pixels2532x1170": 2962440,
+          "pixels1920x1080": 2073600
+        },
+        "3": {
+          "estimatedDraws": 139,
+          "pixels1024x768": 1769472,
+          "pixels2532x1170": 6665490,
+          "pixels1920x1080": 4665600
+        },
+        "4": {
+          "estimatedDraws": 99,
+          "pixels1024x768": 786432,
+          "pixels2532x1170": 2962440,
+          "pixels1920x1080": 2073600
+        },
+        "5": {
+          "estimatedDraws": 73,
+          "pixels1024x768": 786432,
+          "pixels2532x1170": 2962440,
+          "pixels1920x1080": 2073600
+        },
+        "6": {
+          "estimatedDraws": 73,
+          "pixels1024x768": 786432,
+          "pixels2532x1170": 2962440,
+          "pixels1920x1080": 2073600
+        },
+        "7": {
+          "estimatedDraws": 73,
+          "pixels1024x768": 442368,
+          "pixels2532x1170": 1667322,
+          "pixels1920x1080": 1166400
+        }
+      }
+    },
+    {
+      "area": "crystal",
+      "name": "The Crystal Cave",
+      "meshes": 13,
+      "casters": 1,
+      "triangles": 20314,
+      "materials": 13,
+      "textures": 0,
+      "transparentMeshes": 0,
+      "footprintMetres": 130,
+      "rungEstimates": {
+        "0": {
+          "estimatedDraws": 14,
+          "pixels1024x768": 3145728,
+          "pixels2532x1170": 11849760,
+          "pixels1920x1080": 8294400
+        },
+        "1": {
+          "estimatedDraws": 14,
+          "pixels1024x768": 1769472,
+          "pixels2532x1170": 6665490,
+          "pixels1920x1080": 4665600
+        },
+        "2": {
+          "estimatedDraws": 14,
+          "pixels1024x768": 786432,
+          "pixels2532x1170": 2962440,
+          "pixels1920x1080": 2073600
+        },
+        "3": {
+          "estimatedDraws": 14,
+          "pixels1024x768": 1769472,
+          "pixels2532x1170": 6665490,
+          "pixels1920x1080": 4665600
+        },
+        "4": {
+          "estimatedDraws": 13,
+          "pixels1024x768": 786432,
+          "pixels2532x1170": 2962440,
+          "pixels1920x1080": 2073600
+        },
+        "5": {
+          "estimatedDraws": 13,
+          "pixels1024x768": 786432,
+          "pixels2532x1170": 2962440,
+          "pixels1920x1080": 2073600
+        },
+        "6": {
+          "estimatedDraws": 13,
+          "pixels1024x768": 786432,
+          "pixels2532x1170": 2962440,
+          "pixels1920x1080": 2073600
+        },
+        "7": {
+          "estimatedDraws": 13,
+          "pixels1024x768": 442368,
+          "pixels2532x1170": 1667322,
+          "pixels1920x1080": 1166400
+        }
+      }
+    },
+    {
+      "area": "moon",
+      "name": "The Moon",
+      "meshes": 16,
+      "casters": 4,
+      "triangles": 14270,
+      "materials": 13,
+      "textures": 1,
+      "transparentMeshes": 3,
+      "footprintMetres": 130,
+      "rungEstimates": {
+        "0": {
+          "estimatedDraws": 20,
+          "pixels1024x768": 3145728,
+          "pixels2532x1170": 11849760,
+          "pixels1920x1080": 8294400
+        },
+        "1": {
+          "estimatedDraws": 20,
+          "pixels1024x768": 1769472,
+          "pixels2532x1170": 6665490,
+          "pixels1920x1080": 4665600
+        },
+        "2": {
+          "estimatedDraws": 20,
+          "pixels1024x768": 786432,
+          "pixels2532x1170": 2962440,
+          "pixels1920x1080": 2073600
+        },
+        "3": {
+          "estimatedDraws": 20,
+          "pixels1024x768": 1769472,
+          "pixels2532x1170": 6665490,
+          "pixels1920x1080": 4665600
+        },
+        "4": {
+          "estimatedDraws": 17,
+          "pixels1024x768": 786432,
+          "pixels2532x1170": 2962440,
+          "pixels1920x1080": 2073600
+        },
+        "5": {
+          "estimatedDraws": 16,
+          "pixels1024x768": 786432,
+          "pixels2532x1170": 2962440,
+          "pixels1920x1080": 2073600
+        },
+        "6": {
+          "estimatedDraws": 16,
+          "pixels1024x768": 786432,
+          "pixels2532x1170": 2962440,
+          "pixels1920x1080": 2073600
+        },
+        "7": {
+          "estimatedDraws": 16,
+          "pixels1024x768": 442368,
+          "pixels2532x1170": 1667322,
+          "pixels1920x1080": 1166400
+        }
+      }
+    }
+  ]
+}

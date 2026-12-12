@@ -87,6 +87,7 @@ export function start(host) {
     walk.audio?.chime?.();
   }
 
+  let lastPrompt = /** @type {{ text: string, run: () => void } | null} */ (null);
   /** What she can do where she stands. @returns {{ text: string, run: () => void } | null} */
   function act(/** @type {{ x: number, z: number }} */ p) {
     if (glimpse?.active) return null;
@@ -112,7 +113,7 @@ export function start(host) {
       star.scale.setScalar(still ? 1 : 0.8 + 0.4 * Math.abs(Math.sin(t * 1.7)));
       show();
     },
-    prompt: (/** @type {{ x: number, z: number }} */ p) => act(p)?.text ?? null,
+    prompt: (/** @type {{ x: number, z: number }} */ p) => { lastPrompt = act(p); return lastPrompt?.text ?? null; },
     // what the open step wants of her, for the cue marks (?cues=1)
     cue() {
       if (host.step() >= 2) return null;
@@ -122,7 +123,7 @@ export function start(host) {
       const lying = PLANKS.filter((_, i) => !gone[i]);
       return { key: `fetch${laid}`, goal: near(lying), take: lying, n: laid };
     },
-    interact() { act(host.cat.position)?.run(); show(); },
+    interact() { lastPrompt?.run?.(); show(); },
     afterCamera(/** @type {number} */ dt) { glimpse?.update(dt); },
     settled: show,
     paused: stopLooking,
