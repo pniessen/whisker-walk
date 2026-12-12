@@ -74,7 +74,7 @@ export function cleanDetail(raw) {
 
 /** One perf_reports row. Only these columns; each one checked again here. */
 export function reportRow(kind, f = {}, detail = {}) {
-  /** @type {any} */ const fi = f;
+  /** @type {Record<string, unknown>} */ const fi = f;
   return {
     kind,
     product: PRODUCT,
@@ -88,7 +88,7 @@ export function reportRow(kind, f = {}, detail = {}) {
     median_ms: num(fi.medianMs, 0, 1000, 1),
     p95_ms: num(fi.p95Ms, 0, 1000, 1),
     slow_share: num(fi.slowShare, 0, 1, 3),
-    thermal: THERMAL.includes(fi.thermal) ? fi.thermal : 'nominal',
+    thermal: THERMAL.includes(/** @type {string} */ (fi.thermal)) ? fi.thermal : 'nominal',
     low_power: fi.lowPower === true,
     draws: num(fi.draws, 0, 1e6, 0),
     triangles: num(fi.triangles, 0, 1e9, 0),
