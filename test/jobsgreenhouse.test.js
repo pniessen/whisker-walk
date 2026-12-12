@@ -603,7 +603,7 @@ describe('the Greenhouse job: step 3, the bird\'s flight with the hat (clarity)'
     const cam = new THREE.PerspectiveCamera(70, 16 / 9, 0.1, 300);
     const r = rig({ skipGlimpse: false, camera: cam });
     const tick = () => { r.frame(0.1); r.job.afterCamera(0.1); }; // (a glimpse drives the camera after the follow camera: live.js afterCamera)
-    for (let i = 0; i < 40; i++) tick(); // (the opening glimpse)
+    for (let i = 0; i < 70; i++) tick(); // (the opening glimpse)
     expect(r.session.glimpseHold).toBeFalsy();
     fly(r);
     let closest = Infinity;

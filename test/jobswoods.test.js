@@ -830,7 +830,7 @@ describe('W1: the mother cat, the kitten and the long way home', () => {
     const step = (r) => { r.frame(0.1); r.job.afterCamera?.(0.1); }; // (the glimpse is driven after the camera)
     const run = (extra) => {
       const r = toCarry({ extra: { skipGlimpse: false, ...extra } });
-      for (let i = 0; i < 60; i++) step(r); // the opening glimpse plays out first
+      for (let i = 0; i < 70; i++) step(r); // the opening glimpse plays out first
       expect(r.session.glimpseHold).toBeFalsy();
       expect(r.job.run.index).toBe(3);
       pickUp(r);
@@ -838,6 +838,8 @@ describe('W1: the mother cat, the kitten and the long way home', () => {
       return r;
     };
     const a = run({});
+    expect(a.session.glimpseHold).toBe(true);
+    for (let i = 0; i < 37; i++) step(a); // 3.9 s: there (1.5 s), then still holding on the mother
     expect(a.session.glimpseHold).toBe(true);
     for (let i = 0; i < 60 && a.session.glimpseHold; i++) step(a);
     expect(a.session.glimpseHold).toBeFalsy();

@@ -89,6 +89,19 @@ describe('the story cue engine', () => {
     expect(session.glimpseHold).toBe(false);
     eng.dispose();
   });
+  it('a camera beat holds 1.5 s on the goal after getting there', () => {
+    noCanvas();
+    const { host, session } = fakeHost();
+    host.walk = { camera: new PerspectiveCamera() };
+    const eng = createStoryCues(host);
+    const c = { key: 'a', goal: { x: 40, z: 0 } };
+    for (let i = 0; i < 50 && !session.glimpseHold; i++) eng.update(0.1, { x: 0, z: 0 }, c);
+    for (let i = 0; i < 34; i++) eng.afterCamera(0.1); // (reduced motion in this host) 2 s there, then 1.4 s of the hold
+    expect(session.glimpseHold).toBe(true);
+    for (let i = 0; i < 2; i++) eng.afterCamera(0.1);
+    expect(session.glimpseHold).toBe(false);
+    eng.dispose();
+  });
   const starsIn = (scene) => scene.children.filter((o) => o.name === 'cue:twinkle');
   it('the same take list, fresh each frame, keeps the same stars; they appear and go with the list', () => {
     noCanvas();

@@ -30,9 +30,9 @@ const NEAR_FOOT_M = 14; // the cat this near the stack: the Hayloft is offered
 const FAR_M = 22; // this far from it for this long: she goes back to following
 const FAR_S = 15;
 const CARD_S = 9;
-const GLIMPSE_S = 3;
+const GLIMPSE_S = 3.65; // the view eases to the hay door (about 0.6 s, camera.js IN_RATE), then holds 3 s
 const PAYOFF_A_S = 3.6; // the tumble at the hay door, seen from the yard
-const PAYOFF_B_S = 2.6; // the view over the Farm
+const PAYOFF_B_S = 3; // the view over the Farm, held
 const WANT_S = 7;
 const LINES = Object.freeze(['Something is mewing up in the barn.', 'Mochi has heard it too.']);
 const STACK_SHOT = Object.freeze({ pos: { x: 10.2, y: 4.6, z: -3.2 }, look: { x: 4, y: 2, z: -10 } });
@@ -179,7 +179,7 @@ export function createHayloft(kit, start) {
   // the orange kitten peeps out of the hay door during the glimpse
   function peep(/** @type {number} */ tt) {
     if (!loft || !nest) return;
-    const out = ease(Math.min((tt - 0.5) / 0.8, 1 - Math.max(0, tt - 2.4) / 0.6));
+    const out = ease(Math.min((tt - 0.5) / 0.8, 1 - Math.max(0, tt - (GLIMPSE_S - 0.6)) / 0.6)); // (out till the view leaves)
     const k = loft.kittens[0];
     k.position.set(mix(nest.kittens[0].x, route[2].x + 0.3, out), mix(nest.kittens[0].y, route[2].y, out), mix(nest.kittens[0].z, route[2].z - 0.25, out));
     if (tt > 1.2 && tt < 1.25) kit.sound.mew();

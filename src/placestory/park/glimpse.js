@@ -1,12 +1,13 @@
 // The Blackbirds' Tree: the day's glimpse. The first time the day's new thing shows (the half-nest, the eggs, the chicks, a
-// fledgling, the family) the view eases to it for about two seconds and back, so a child who walked in looking the other way still
-// sees the change as it happens. Written after the walk's own camera each frame (afterCamera, boot/walkframe.js); the cat is never
+// fledgling, the family) the view eases to it, holds there for three seconds and eases back, so a child who walked in looking the
+// other way still sees the change as it happens, and has time to take it in. Written after the walk's own camera each frame (afterCamera, boot/walkframe.js); the cat is never
 // held. Skipped under reduced motion; a drag of the view or any touch of the controls ends it at once. Nothing is saved.
 import * as THREE from 'three';
 import { NEST, FAMILY, FLEDGE } from './spots.js';
 
-export const GLIMPSE_S = 2.4;
 const IN = 0.8, OUT = 0.8; // seconds easing in, and back
+const HOLD = 3; // seconds on the thing
+export const GLIMPSE_S = IN + HOLD + OUT;
 const STAND_OFF = 6.5; // metres from the thing, on the side the camera is already on
 const RISE = 1.4;
 

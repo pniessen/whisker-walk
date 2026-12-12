@@ -3,7 +3,12 @@
 // Pure math: no DOM, no camera. glimpselive.js drives a real camera with it.
 // Stop shape (recipe.js): { x, y, z, lookX, lookY, lookZ }.
 // `from` ({ pos, look }) is where the player's own view is: the drift begins
-// there. Reduced motion: one still frame of the last stop for 2.0 s.
+// there. At the shot it came to show it then HOLDS for `hold` s, so a child has
+// time to take in what happened: the last stop, or stop `holdAt` when the drift
+// goes on from there (a glance that comes back to her own view).
+// Reduced motion: one still frame of the held stop for 2.0 s plus the hold.
+export const GLIMPSE_HOLD = 3; // seconds: a preview of a job or a story
+export const GLANCE_HOLD = 1.5; // seconds: a step's own short glance
 /** @typedef {{ x: number, y: number, z: number, lookX: number, lookY: number, lookZ: number }} Stop */
 const smooth = (/** @type {number} */ u) => u * u * (3 - 2 * u);
 const lerp = (/** @type {number} */ a, /** @type {number} */ b, /** @type {number} */ u) => a + (b - a) * u;
@@ -12,11 +17,13 @@ function pose(/** @type {Stop} */ s) {
   return { pos: { x: s.x, y: s.y, z: s.z }, look: { x: s.lookX, y: s.lookY, z: s.lookZ } };
 }
 
-export function createGlimpse(/** @type {readonly Stop[]} */ stops, { reduced = false, total = 3.0, still = 2.0, from = /** @type {{ pos: { x: number, y: number, z: number }, look: { x: number, y: number, z: number } } | null} */ (null) } = {}) {
+export function createGlimpse(/** @type {readonly Stop[]} */ stops, { reduced = false, total = 3.0, still = 2.0, hold = GLIMPSE_HOLD, holdAt = stops.length - 1, from = /** @type {{ pos: { x: number, y: number, z: number }, look: { x: number, y: number, z: number } } | null} */ (null) } = {}) {
   const last = pose(stops[stops.length - 1]);
-  const span = reduced ? still : total;
+  const held = pose(stops[holdAt]);
+  const travel = reduced ? still : total; // reduced: one still frame (of the held stop) for `still` s
+  const span = travel + hold;
   /** @type {ReturnType<typeof pose>[]} */ const pts = [];
-  if (!reduced) { // (reduced: the last stop, still)
+  if (!reduced) { // (reduced: the held stop, still)
     if (from) pts.push({ pos: { ...from.pos }, look: { ...from.look } });
     for (const s of stops) pts.push(pose(s));
   }
@@ -24,9 +31,14 @@ export function createGlimpse(/** @type {readonly Stop[]} */ stops, { reduced = 
   let t = 0;
   let skipped = false;
 
+  // the drift reaches the held stop here; the clock of the drift stands still through the hold
+  const arrive = (travel * (holdAt + (from ? 1 : 0))) / segs; // (read only when segs >= 1)
+
   function at(/** @type {number} */ time) {
-    if (reduced || segs < 1) return last;
-    const f = Math.min(1, time / span) * segs;
+    if (reduced) return held;
+    if (segs < 1) return last;
+    const moved = time < arrive ? time : Math.max(arrive, time - hold);
+    const f = Math.min(1, moved / travel) * segs;
     const i = Math.min(segs - 1, Math.floor(f));
     const u = smooth(f - i);
     const a = pts[i];
@@ -45,5 +57,5 @@ export function createGlimpse(/** @type {readonly Stop[]} */ stops, { reduced = 
     return { pos: { ...p.pos }, look: { ...p.look }, done };
   }
   function skip() { skipped = true; }
-  return { tick, skip };
+  return { tick, skip, span };
 }
