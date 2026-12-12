@@ -81,7 +81,8 @@ Every `perf_reports` row has the same columns. A column that does not apply is e
 | `thermal`, `low_power` | the app's heat state (`nominal`...`critical`) and Low Power Mode |
 | `first_frame_s` | seconds to the first paint (session rows) |
 | `detail` | a flat JSON object, per kind below. Keys: lower case, digits, `_ : . -`, at most 40 characters. Values: numbers, true/false, or lower-case ids (no spaces, no capitals), at most 40 characters. At most 40 keys, 1 kB. The table refuses anything else. The web build stops at 560 characters of JSON and leaves out the rest. |
-| `time`, `draws`, `triangles`, `first_walk_s`, `token` | used by the older `summary`/`rung` rows only. `token` is now always empty (no ids) |
+| `time`, `first_walk_s`, `token` | used by the older `summary`/`rung` rows only. `token` is now always empty (no ids) |
+| `draws`, `triangles` | median draw calls and triangles per frame; for `walk` rows these are the median over the walk (also in `detail`); for older `summary` rows from the daily log, see `docs/reports.md` |
 
 ### `session`: one per start of the game
 
@@ -114,8 +115,13 @@ off first (then it is removed).
 | `frames` | frames measured |
 | `errors` | `frame`/`error`/`gl` failures during the walk |
 | `rung_from`, `rung_changes` | the graphics rung at the start, and how often it changed |
+| `rung_min`, `rung_max` | lowest and highest graphics rung seen during the walk |
 | `since_boot_s` | first walk of a session only: seconds from start-up to the walk's first frame |
 | `geo`, `tex`, `progs`, `heap_mb` | the renderer's geometry, texture and shader counts at the end; script memory where known |
+| `draws_med`, `draws_max` | median and highest draw calls per frame during the walk |
+| `tris_med`, `tris_max` | median and highest triangles per frame during the walk |
+| `px_w`, `px_h` | drawing buffer width and height in pixels at the walk's end |
+| `scale` | render scale (pixel ratio) actually used, two decimals |
 
 ### `warn`: counted problems that are not crashes
 
