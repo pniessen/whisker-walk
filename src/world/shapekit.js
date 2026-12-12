@@ -7,6 +7,7 @@ import * as THREE from 'three';
 const _c = new THREE.Color();
 
 // Paint a geometry one colour (non-indexed, with position, normal, uv and colour so any two merge). `jitter` gives each piece its own tone.
+/** @param {import('three').BufferGeometry} geo @param {number} hex @param {number} [jitter] */
 export function paint(geo, hex, jitter = 0) {
   const g = geo.index ? geo.toNonIndexed() : geo;
   if (g !== geo) geo.dispose();
@@ -26,14 +27,17 @@ const Q = new THREE.Quaternion();
 const E = new THREE.Euler();
 const S = new THREE.Vector3();
 const V = new THREE.Vector3();
+/** @param {import('three').BufferGeometry} geo @param {number} x @param {number} y @param {number} z */
 export function placed(geo, x, y, z, /** @type {{ yaw?: number, pitch?: number, sx?: number, sy?: number, sz?: number }} */ { yaw = 0, pitch = 0, sx = 1, sy = 1, sz = 1 } = {}) {
   Q.setFromEuler(E.set(pitch, yaw, 0, 'YXZ'));
   geo.applyMatrix4(M4.compose(V.set(x, y, z), Q, S.set(sx, sy, sz)));
   return geo;
 }
 // A box with its centre at (x, y, z).
+/** @param {number} x @param {number} y @param {number} z @param {number} w @param {number} h @param {number} d @param {number} hex */
 export const slab = (x, y, z, w, h, d, hex, /** @type {{ yaw?: number, pitch?: number, jitter?: number }} */ { yaw = 0, pitch = 0, jitter = 0 } = {}) => paint(placed(new THREE.BoxGeometry(w, h, d), x, y, z, { yaw, pitch }), hex, jitter);
 // A beam from (x0,y0,z0) to (x1,y1,z1), `t` thick.
+/** @param {number} x0 @param {number} y0 @param {number} z0 @param {number} x1 @param {number} y1 @param {number} z1 @param {number} t @param {number} hex @param {number} [jitter] */
 export function beam(x0, y0, z0, x1, y1, z1, t, hex, jitter = 0) {
   const dx = x1 - x0; const dy = y1 - y0; const dz = z1 - z0;
   const len = Math.hypot(dx, dy, dz);
