@@ -19,6 +19,7 @@ import { swimLook } from './swimpose.js';
 import { sitMove } from './sitdown.js';
 import { kneadLook } from './knead.js';
 import { tailChase } from './tailchase.js';
+import { tailWrap } from './tailwrap.js';
 import { trotSkip } from './trotskip.js';
 import { listenPaw } from './listenpaw.js';
 import { tuckLook } from './loaftuck.js';
@@ -40,6 +41,7 @@ export function bodyLook(cat, state, t, moveSpeed, reducedMotion) {
   sleepNod(cat, state, reducedMotion); // the nod before the nap, taking her head over from the tilt (cat/sleepnod.js)
   whiskerLife(cat, state, t, reducedMotion); // the whiskers fan forward to sniff and stalk, lie back when scared (cat/whiskerlife.js)
   kneadLook(cat, state, t, reducedMotion); // a cat just lain down for a nap makes biscuits first (cat/knead.js)
+  tailWrap(cat, state, t, moveSpeed, reducedMotion); // now and then the sitting tail wraps round her front paws (cat/tailwrap.js)
   tuckLook(cat, state, t, reducedMotion); // and a while later she draws her fore paws in under her chest (cat/loaftuck.js)
   sitMove(cat, state, t, moveSpeed, reducedMotion); // it draws the change between standing and sitting over the pose
   sploot(cat, state, t, moveSpeed, reducedMotion); // last: a still cat now and then lies flat on her belly, hind legs stretched out behind (cat/sploot.js)

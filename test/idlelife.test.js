@@ -73,6 +73,7 @@ describe('the channel salts (src/cat/salts.js)', () => {
       askTilt: 131, askPaw: 137, tailChase: 157, tailSwish: 211, tailFlick: 212, headGlance: 227, headRollDrift: 228, tailTap: 250, headTilt: 160, flankRub: 180, flankRubSize: 181,
       doubleTake: 260, doubleTakeDrift: 261,
       watchTip: 320, watchTipDrift: 321, // added with the watching tail tip
+      tailWrap: 170, // added with the tail wrapped round the paws
       airSniff: 328, // added with the air sniff (322 is listenPaw's)
       rest: 190, sploot: 300, splootDrift: 301, // added with the sploot
       trotSkip: 323, // added with the happy trot-skip

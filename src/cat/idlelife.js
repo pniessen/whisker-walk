@@ -209,7 +209,7 @@ export function idleLife(cat, state, t, moveSpeed, reducedMotion) {
   if (!ud.tailChase?.on) sneeze(cat, parts, seed, t, w, standing); // not while she chases her tail (its own head-look guard: nor while her head looks at something)
   if (!(ud.headLife?.w > 0.01) && lick(cat, parts.head, t, w)) { const set = parts.head.userData.eyes; if (set) lidsTo(set, ud.lipLick.open, BLINK); } // nor while her head looks at something
   sniffAir(cat, parts, seed, t, w, !standing); // it eases itself out when something comes up (airsniff.js)
-  tail(parts.tailPivots, seed, t, w * (1 - (ud.tailTap?.w ?? 0)), standing, 1 - (ud.tailLife?.watch ?? 0)); // eased out for the ground tap (tailtap.js); the watching tip takes the twitch's place (watchtip.js)
+  tail(parts.tailPivots, seed, t, w * (1 - (ud.tailTap?.w ?? 0)), standing, (1 - (ud.tailLife?.watch ?? 0)) * (1 - 0.7 * Math.min(1, ud.tailWrap?.p ?? 0))); // eased out for the ground tap (tailtap.js); the watching tip takes the twitch's place (watchtip.js); small over her paws (tailwrap.js)
   if (!standing && !(ud.headLife?.w > 0.01)) scratch(cat, seed, t, w); // nor while her head looks at something
   if (standing) for (const leg of parts.legs) leg.rotation.z += IDLE.shift.lean * w * drift(seed, CH.shift, IDLE.shift.every, t);
 }
