@@ -10,12 +10,12 @@ Status: on | off | flag (off by default, behind a switch; ios/android have no ad
 
 | Edition | missing | flag-only | differs |
 |---|---|---|---|
-| web | 0 | 32 | 0 |
-| ios | 0 | 30 | 0 |
-| android | 0 | 30 | 0 |
-| board | 0 | 30 | 0 |
-| family | 0 | 32 | 0 |
-| swift | 49 | 0 | 4 |
+| web | 0 | 31 | 0 |
+| ios | 0 | 29 | 0 |
+| android | 0 | 29 | 0 |
+| board | 0 | 29 | 0 |
+| family | 0 | 31 | 0 |
+| swift | 50 | 0 | 4 |
 
 ## All entries
 
@@ -88,7 +88,7 @@ Status: on | off | flag (off by default, behind a switch; ios/android have no ad
 | bonus-pocket | ?pocket ?pocketday (off; ?pocket=1 turns it on; ?pocketday=1 makes every Snowville walk a new day (builders and playtests only)) | flag | flag | flag | flag | flag | missing |
 | raft-arc | ?raft (off) | flag | flag | flag | flag | flag | missing |
 | long-dry | ?longdry (on; ?longdry=0 turns it off) | on | on | on | on | on | missing |
-| skateboard | ?skate (off; ?skate=1 turns it on) | flag | flag | flag | flag | flag | missing |
+| skateboard | ?skate (on; ?skate=0 turns it off) | on | on | on | on | on | missing |
 | mochi-arc | ?mochi (on; ?mochi=0 turns it off) | on | on | on | on | on | on |
 | role-quests | ?rolequests (off) | flag | flag | flag | flag | flag | missing |
 | jobs | ?jobs ?jobdev (on; ?jobs=0 turns them off; ?jobdev picks one for a test) | on | on | on | on | on | on |
@@ -123,6 +123,7 @@ Status: on | off | flag (off by default, behind a switch; ios/android have no ad
 | cat-tail-head-life |  | on | on | on | on | on | missing |
 | cat-stair-descent |  | on | on | on | on | on | missing |
 | cat-sit-move |  | on | on | on | on | on | missing |
+| cat-sleepy-nod |  | on | on | on | on | on | missing |
 | accessibility |  | on | on | on | on | on | on |
 | tv-mode | ?tv ?profile (off; offered once on a TV-like device; ?tv=0 declines; ?profile forces a device profile) | on | on | on | on | on | on |
 | couch-play | ?coop (off; ?coop=1 / ?coop=0 override one page load) | on | on | on | on | on | on |
