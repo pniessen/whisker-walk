@@ -49,8 +49,8 @@ afterEach(() => { setTele(null); setGreenhouse(null); });
 
 describe('the gate table', () => {
   it('is the Greenhouse pair (the Park\'s archway, awake after 2 Park walks, and the Greenhouse\'s own return arch) and the Moon pair, each end the other\'s twin', () => {
-    expect(Object.keys(TELE_ENDS)).toEqual(['park', 'moon', 'seaside', 'reef', 'docks', 'crystal', 'farm', 'snowville', 'greenhouse', 'jungle']);
-    expect(ALL.map((e) => e.id)).toEqual(['park-greenhouse', 'park-moon', 'moon-park', 'seaside-reef', 'reef-seaside', 'docks-crystal', 'crystal-docks', 'farm-snowville', 'snowville-farm', 'greenhouse-park', 'greenhouse-jungle', 'jungle-greenhouse']);
+    expect(Object.keys(TELE_ENDS)).toEqual(['park', 'moon', 'seaside', 'reef', 'docks', 'crystal', 'farm', 'snowville', 'greenhouse', 'jungle', 'venice']);
+    expect(ALL.map((e) => e.id)).toEqual(['park-greenhouse', 'park-moon', 'moon-park', 'seaside-reef', 'reef-seaside', 'docks-crystal', 'crystal-docks', 'farm-snowville', 'snowville-farm', 'greenhouse-park', 'greenhouse-jungle', 'jungle-greenhouse', 'docks-venice', 'venice-docks']);
     expect(PG.twin).toBe(GP.id);
     expect(GP.twin).toBe(PG.id);
     expect(PG.to).toBe('greenhouse');
@@ -58,7 +58,7 @@ describe('the gate table', () => {
     expect(new Set(ALL.map((e) => e.id)).size).toBe(ALL.length);
     for (const e of ALL) {
       expect(e.kind, e.id).toBe('tele');
-      expect(e.look, e.id).toBe(e.id.includes('moon') || e.id.includes('jungle') ? 'stonering' : e.id === 'seaside-reef' ? 'hatch' : e.id.includes('reef') ? 'cleft' : e.id.includes('crystal') ? 'grotto' : 'archway'); // (the Snowville pair is the same archway with an icy disc: test/snowvilleworld.test.js)
+      expect(e.look, e.id).toBe(e.id.includes('moon') || e.id.includes('jungle') ? 'stonering' : e.id === 'seaside-reef' ? 'hatch' : e.id === 'docks-venice' ? 'hatch' : e.id.includes('reef') ? 'cleft' : e.id.includes('crystal') ? 'grotto' : 'archway'); // (the Snowville pair is the same archway with an icy disc: test/snowvilleworld.test.js)
       expect(e.placement, e.id).toBe('inside');
       expect(e.edition, e.id).toBe('all'); // both editions
       expect(e.wake, e.id).toBe(false);
@@ -135,7 +135,8 @@ describe('the gate table', () => {
     expect(teleEnds('greenhouse')).toEqual([GP, TELE_ENDS.greenhouse[1]]); // (the second is the Jungle lodge's stone ring)
     expect(teleEnds('seaside')).toEqual([TELE_ENDS.seaside[0]]);
     expect(teleEnds('reef')).toEqual([TELE_ENDS.reef[0]]);
-    expect(teleEnds('docks')).toEqual([TELE_ENDS.docks[0]]);
+    expect(teleEnds('docks')).toEqual([TELE_ENDS.docks[0], TELE_ENDS.docks[1]]);
+    expect(teleEnds('venice')).toEqual([TELE_ENDS.venice[0]]);
     expect(teleEnds('__proto__')).toEqual([]);
     expect(teleEnds(7)).toEqual([]);
   });
