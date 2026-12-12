@@ -6,7 +6,7 @@
 import { createSockScene, homeOf } from './scene.js';
 import { createMouse, stepMouse, HEAR_R } from './mouse.js';
 import { createAnswers, createLooseSocks } from './answers.js';
-import { sockCue } from './cue.js';
+import { sockCue, SOFT_BIT } from './cue.js';
 import { cuesOn } from '../../cues.js';
 import { FLAG, CLUES, HOOKS, SOCKS_HOME, SOCK_FLAGS, HOOK_OF, STUB_OF, LABELS, codeOf, readState, stepOf, show } from './rules.js';
 import {
@@ -58,7 +58,7 @@ export function start(host) {
   const away = /** @type {Record<string, number>} */ ({ dog: 0, squirrel: 0, mouse: 0 });
   const doneBefore = host.isDone(); // a new case opens on a later walk, not the one that finished the story
   let fetched = st.mouth === 'button';
-  let blocked = false, calm = 0, shiver = 0;
+  let blocked = false, calm = 0, shiver = 0, refused = 0; // (refused: SOFT_BIT, this walk only)
   let push = /** @type {{ id: string, t: number } | null} */ (null);
   const mouse = createMouse();
 
@@ -182,7 +182,7 @@ export function start(host) {
             walk.audio?.trill?.(0.9, 1.6);
           } else { // too wet, or too big: it comes straight back out
             apply({ mouth: '' });
-            push = { id: held, t: 0 };
+            refused |= SOFT_BIT[/** @type {keyof typeof SOFT_BIT} */ (held)]; push = { id: held, t: 0 };
             squeak();
           }
         },
@@ -300,7 +300,7 @@ export function start(host) {
   refresh();
 
   // sockCue's input and lines, reused each frame
-  const cueNow = { st, lying: scene.lying, fetched: false, following: false, canOpen: false };
+  const cueNow = { st, lying: scene.lying, fetched: false, following: false, canOpen: false, refused: 0 };
   const cueSay = { watching: () => host.say(SAY.watching), everybody: () => host.say(SAY.everybody) };
 
   return {
@@ -327,7 +327,7 @@ export function start(host) {
     },
     prompt: (/** @type {At} */ p) => act(p)?.text ?? null,
     cue() {
-      cueNow.st = st; cueNow.lying = scene.lying; cueNow.fetched = fetched; cueNow.following = mouse.mode === 'follow'; cueNow.canOpen = canOpenCase();
+      cueNow.st = st; cueNow.lying = scene.lying; cueNow.fetched = fetched; cueNow.following = mouse.mode === 'follow'; cueNow.canOpen = canOpenCase(); cueNow.refused = refused;
       return sockCue(cueNow, session.cat.position, cueSay);
     },
     interact() { act(session.cat.position)?.run(); },

@@ -3,6 +3,7 @@
 import { describe, it, expect, beforeAll } from 'vitest';
 import * as THREE from 'three';
 import { stubCanvasDocument } from './helpers/canvas.js';
+import { describeRows } from './helpers/table.js';
 
 stubCanvasDocument({ measureText: 10 });
 
@@ -48,7 +49,7 @@ describe('the errands that fit each place', () => {
   it('nowhere unknown has errands', () => { expect(errandsFor('den')).toEqual([]); expect(errandsFor('toString')).toEqual([]); });
 });
 
-describe.each(JOB_PLACES)('the spots of %s', (place) => {
+describeRows('the spots of every place', JOB_PLACES, ({ it, beforeAll }, place) => {
   /** @type {any} */ let area;
   /** @type {(x: number, z: number, r?: number) => boolean} */ let reaches;
   beforeAll(async () => {

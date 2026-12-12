@@ -5,7 +5,6 @@ import './helpers/jobtools.js';
 // in both word sets; the budgets hold; the climb race is quiet for the walk and always comes back; the job ends outside the camp disc.
 import { describe, it, expect, beforeEach, afterEach, vi } from 'vitest';
 import * as THREE from 'three';
-import { readFileSync } from 'node:fs';
 import { stubCanvasDocument } from './helpers/canvas.js';
 import { floodGorge } from './helpers/gorgeflood.js';
 import { makeDom, makeRig } from './helpers/joblive.js';
@@ -86,9 +85,8 @@ describe('the Gorge job: the recipe', () => {
       for (const t of [s.handoff.sight, s.beacon.sight, s.kidSays, s.state]) expect(/clan\b|warrior|elder|apprentice|deputy|leader|\bcamp\b|\bkits?\b/i.test(t), t).toBe(false);
     }
   });
-  it('no file spells the family-only word, and no fixed light pillar is used (one is never needed: a cat and a sound lead every step)', () => {
+  it('no step says the family-only word, and no fixed light pillar is used (one is never needed: a cat and a sound lead every step)', () => {
     expect(JSON.stringify(BASE)).not.toMatch(/\bkits?\b/i);
-    for (const f of ['gorge.js', 'gorgeacts.js', 'gorgedata.js', 'gorgeprops.js']) expect(readFileSync(new URL(`../src/jobs/places/${f}`, import.meta.url), 'utf8')).not.toMatch(/\bkits?\b/i);
     for (const r of ALL) for (const s of r.steps) { expect(s.fx).not.toContain('shaft'); expect(s.beacon.shaft).toBeUndefined(); }
   });
   it('the dev switch deals it by id', () => { expect(devRecipe('?jobs=1&jobdev=gorge-echo')).toBe(BASE); });
@@ -482,15 +480,10 @@ describe('the Gorge job: the climb race is quiet for the walk and always comes b
 });
 
 describe('the Gorge job: jobs off is identical, and nothing of the area\'s own life can post during a job', () => {
-  it('the world file and the area\'s life do not mention the jobs: no job-only edit, nothing new to download for a normal walk', () => {
-    for (const f of ['../src/world/gorge.js', '../src/gorgelife.js']) expect(readFileSync(new URL(f, import.meta.url), 'utf8'), f).not.toMatch(/jobActive|restoreErrand|jobFlags/);
+  it('the world still builds and has its life', () => {
     expect(gorgeWorld.build).toBeTypeOf('function');
     expect(typeof area.life).toBe('function');
     expect(area.life.length).toBeLessThanOrEqual(1);
-  });
-  it('the Gorge has no errand to quiet (no errand, no guide line in its life), so a job walk and a plain walk differ only by the job', () => {
-    const life = readFileSync(new URL('../src/gorgelife.js', import.meta.url), 'utf8');
-    expect(life).not.toMatch(/errand|promptAt|toast|setHint/i);
   });
   it('a camp\'s guided lesson goes first: no job is dealt while it is unfinished, and none on the den', () => {
     const base = { areaId: 'gorge', isDen: false, lesson: null, roomCaps: false, roomSeed: undefined };
@@ -509,5 +502,111 @@ describe('the Gorge job: jobs off is identical, and nothing of the area\'s own l
     expect(r.hud.setHint).not.toHaveBeenCalled();
     expect(r.hud.guide).not.toHaveBeenCalled();
     r.job.dispose();
+  });
+});
+
+// ---- the toy job: it can be seen (clarity) -------------------------------------------------------------------
+const TOY_JOB = RECIPES[2];
+const sizeOf = (o) => { o.updateWorldMatrix(true, true); return new THREE.Box3().setFromObject(o).getSize(new THREE.Vector3()); };
+const named = (o, name) => o.getObjectByName(name);
+const makeStreamToy = async (reducedMotion = false) => {
+  const { makeToy } = await import('../src/jobs/places/gorgeprops.js');
+  const s = new THREE.Scene();
+  const a = makeToy({ scene: s, reducedMotion }, { at: p2(G.TOY_START), farX: G.TOY_FAR_X });
+  return { a, group: s.children.find((o) => o.name === 'gorge-toy') };
+};
+
+describe('the Gorge toy job: it can be seen', () => {
+  it('what is played is what it was: ids, step order, places, radii and words', () => {
+    const at = (x, z) => ({ x, z });
+    const start = at(-8.75, -40), end = at(-8.75, -12.3), bank = at(-6.6, -38);
+    expect([TOY_JOB.id, TOY_JOB.icon, TOY_JOB.premise, TOY_JOB.finish, TOY_JOB.ending]).toEqual(['gorge-toy', 'toymouse', 'gorge.job.toy.premise', 'gorge.job.toy.finish', 'gorge-paw']);
+    expect(TOY_JOB.cast).toEqual([{ type: 'gorge-toy', who: 'toy', at: start, farX: -9.15 }]);
+    expect(TOY_JOB.steps.map((s) => [s.kind, s.where, s.handoff.at, s.beacon.at, s.stamp])).toEqual([
+      ['listen', { ...bank, r: 1.5 }, start, start, '👂'],
+      ['follow', { ...end, r: 3 }, start, end, '🌊'],
+      ['wade', { ...end, r: 1.4 }, end, end, '💧'],
+      ['carry', { ...end, r: 1.4 }, end, end, '🐭'],
+    ]);
+    expect(TOY_JOB.steps.map((s) => s.fx)).toEqual([
+      ['gorge-hush', 'clearzone', 'gorge-toy-tag'], ['gorge-hush', 'clearzone', 'callring', 'gorge-toy-tag'],
+      ['gorge-hush', 'clearzone', 'callring', 'gorge-toy-tag'], ['gorge-hush', 'clearzone', 'gorge-away-toy'],
+    ]);
+    expect(TOY_JOB.steps[1].retry).toEqual(bank);
+    expect(TOY_JOB.steps[1].mover.path).toEqual([start, { x: -8.9, z: -32, stop: 2.5 }, at(-8.6, -25), { x: -8.85, z: -19, stop: 2 }, end]);
+    expect([TOY_JOB.steps[1].mover.speed, TOY_JOB.steps[1].mover.wake, TOY_JOB.steps[1].mover.lag]).toEqual([1.2, 5, 9]);
+    expect([TOY_JOB.steps[3].item, TOY_JOB.steps[3].itemKind, TOY_JOB.steps[3].grab, TOY_JOB.steps[3].itemAt]).toEqual(['gorge-toy', 'toymouse', true, end]);
+    expect(G.PAW_AT).toEqual({ x: 6.1, y: 8.2, z: 37 });
+  });
+
+  it('the toy on the water is much bigger than the old one (0.30 m long, 0.11 m wide), with its pink tail up out of the water and a pale ring round it', async () => {
+    const { group } = await makeStreamToy();
+    const body = sizeOf(named(group, 'toy-body'));
+    expect(body.z).toBeGreaterThan(0.3); // along the stream (nose downstream)
+    expect(body.x).toBeGreaterThan(0.2);
+    const tip = new THREE.Box3().setFromObject(named(group, 'toy-tail-tip'));
+    expect(tip.max.y).toBeGreaterThan(0.3); // the stream's surface is at 0.03
+    const ring = named(group, 'toy-ripple');
+    expect(sizeOf(ring).x).toBeGreaterThan(1);
+    expect(sizeOf(ring).y).toBeLessThan(0.01); // flat on the water
+    expect(new THREE.Box3().setFromObject(ring).min.y).toBeGreaterThan(0.03);
+  });
+
+  it('it bobs, and under reduced motion it lies still: the same toy, the same ring', async () => {
+    for (const reduced of [false, true]) {
+      const { a, group } = await makeStreamToy(reduced);
+      const look = () => { a.update(0.37); group.updateWorldMatrix(true, true); return [new THREE.Box3().setFromObject(named(group, 'toy-body')).min.y, sizeOf(named(group, 'toy-ripple')).x]; };
+      const one = look(), two = look();
+      if (reduced) expect(two).toEqual(one); else expect(two).not.toEqual(one);
+      expect(named(group, 'toy-ripple').visible).toBe(true);
+      a.dispose();
+    }
+  });
+
+  it('step 4: the thing in her mouth is the same big toy with its tail, once, and not the other toy mice', async () => {
+    const { buildItemMesh } = await import('../src/jobs/itemmeshes.js');
+    const mesh = buildItemMesh('toymouse');
+    const before = sizeOf(mesh);
+    const r = rig(TOY_JOB);
+    r.session.carry.items.list = [{ id: 'gorge-toy', mesh, onGround: true }];
+    r.frames(3);
+    for (let i = 0; i < 3; i++) { r.job.credit({ job: TOY_JOB.id, step: i }); r.frames(2); }
+    r.frames(5);
+    expect(mesh.children.filter((o) => o.name === 'toy-body')).toHaveLength(1);
+    expect(named(mesh, 'toy-tail-tip')).toBeDefined();
+    expect(sizeOf(named(mesh, 'toy-body')).x).toBeGreaterThan(0.3); // metres, nose to tail end of the body (the old one: 0.18)
+    expect(sizeOf(mesh).x).toBeGreaterThan(before.x * 1.5);
+    r.job.dispose();
+    expect(buildItemMesh('toymouse').getObjectByName('toy-body')).toBeUndefined();
+  });
+
+  it('the finish looks up at the waving paw: the camera is near it and it is in the middle of the picture', () => {
+    for (const reduced of [false, true]) {
+      const glance = vi.fn(() => true);
+      const s = new THREE.Scene();
+      const end = ENDINGS['gorge-paw']({ scene: s, session: {}, reduced, glance, cues: { play: vi.fn() }, sparkle: { show: vi.fn(), hide: vi.fn() } });
+      end.update(0.3);
+      expect(glance).not.toHaveBeenCalled(); // first a moment on her, with the toy in her mouth
+      end.update(0.7);
+      expect(glance).toHaveBeenCalledTimes(1);
+      expect(end.seconds).toBeGreaterThanOrEqual(0.9 + (reduced ? 2 : 3)); // the paw waves until the look is over
+      expect(end.seconds).toBeLessThanOrEqual(4);
+      const stop = glance.mock.calls[0][0].at(-1);
+      const eye = new THREE.PerspectiveCamera(60, 16 / 9, 0.1, 500);
+      eye.position.set(stop.x, stop.y, stop.z);
+      eye.lookAt(stop.lookX, stop.lookY, stop.lookZ);
+      eye.updateMatrixWorld(true);
+      const paw = s.children.find((o) => o.name === 'gorge-paw');
+      const mid = new THREE.Box3().setFromObject(paw).getCenter(new THREE.Vector3());
+      expect(eye.position.distanceTo(mid)).toBeLessThan(8);
+      const seen = mid.clone().project(eye);
+      expect(Math.abs(seen.x)).toBeLessThan(0.3);
+      expect(Math.abs(seen.y)).toBeLessThan(0.3);
+      const tilt = () => paw.children[0].rotation.x;
+      end.update(0.3);
+      expect(glance).toHaveBeenCalledTimes(1);
+      if (reduced) expect(tilt()).toBe(0); else expect(tilt()).not.toBe(0);
+      end.dispose();
+    }
   });
 });

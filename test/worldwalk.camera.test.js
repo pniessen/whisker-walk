@@ -3,6 +3,7 @@
 // never under the ground or inside a landmark; one finger walks, two fingers move the camera, the wheel, the keys and the pad.
 import { describe, it, expect } from 'vitest';
 import { createCameraRig, clampToLand, inside, NEAR, TILT_MIN, TILT_MAX, TILT_START, CLEAR, PAN_SHOWN } from '../src/worldwalk/camera.js';
+import { createHopper } from '../src/worldwalk/boardhop.js';
 import { createGestures, wheelIntent, keyIntent, padCamera, TAP_PX, TILT_PER_PX } from '../src/worldwalk/gestures.js';
 import { groundHeight } from '../src/worldwalk/scene.js';
 import { groundH, SEA_Y } from '../src/worldwalk/terrain.js';
@@ -96,6 +97,38 @@ describe('the camera rig', () => {
     expect(r.pose().look.x).toBeCloseTo(60, 2);
     expect(r.pose().look.z).toBeCloseTo(36, 2);
     expect(r.panned).toBe(false);
+  });
+  it('gives the same pose and hop over a scripted glide, into a reused pose or a fresh one (finding 12: no garbage per frame)', () => {
+    // [pos x, y, z, look x, y, z, tilt, dist, hop], recorded before the per-frame objects were reused
+    const WAS = [
+      [84.86353, 47.62434, 76.78064, 84.86353, 0, 43.67591, 0.96335, 58, 0],
+      [46.06181, 52.03667, 109.50891, 46.06181, 0, 83.89281, 1.11335, 58, 0.63525],
+      [57.69485, 91.7483, 110.54125, 57.69485, 0, 76.27434, 1.21335, 97.93861, 0.561],
+      [36.06536, 94.51031, 146.49806, 36.06536, 0, 80.80187, 0.96335, 115.10078, 1.09725],
+      [16.35945, 80.43845, 173.06037, 16.35945, 0, 89.54227, 0.76662, 115.95523, 0.704],
+      [18.63901, 53.40688, 192.95037, 18.63901, 0, 89.97607, 0.47845, 116, 0.48125],
+    ];
+    const r = createCameraRig({ land: LAND, groundAt: (x, z) => (z > 110 && z < 160 ? 90 : 0) });
+    r.setRange(NEAR, FAR); r.follow(60, 30, 0);
+    const h = createHopper();
+    h.setRoads([{ pts: [[20, 80], [80, 80]], cum: [0, 60], ds: [0, 8, 16, 24, 32, 40, 48, 60] }]);
+    const mine = r.pose(), { pos, look } = mine;
+    for (let i = 0; i <= 90; i++) {
+      const x = 40 + i * 0.3;
+      r.follow(x, 80, 0);
+      if (i === 30) r.zoomBy(2);
+      if (i === 50) r.panBy(-500, 500);
+      if (i === 70) r.tiltBy(-0.5);
+      r.step(1 / 30);
+      const y = h.lift(x, 80); h.step(1 / 30);
+      if (i % 18) continue;
+      const fresh = r.pose();
+      expect(r.pose(mine)).toBe(mine);
+      expect([mine.pos, mine.look]).toEqual([pos, look]);
+      expect([mine.pos, mine.look]).toEqual([fresh.pos, fresh.look]);
+      expect(fresh.pos).not.toBe(pos);
+      [fresh.pos.x, fresh.pos.y, fresh.pos.z, fresh.look.x, fresh.look.y, fresh.look.z, fresh.tilt, fresh.dist, y].forEach((v, k) => expect(v, `frame ${i}, value ${k}`).toBeCloseTo(WAS[i / 18][k], 4));
+    }
   });
   it('clamps the land to the nearest point of the coast', () => {
     expect(clampToLand(LAND, 50, 50)).toEqual({ x: 50, z: 50 });

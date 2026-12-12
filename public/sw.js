@@ -1,6 +1,6 @@
 // Whisker Walk service worker — offline app shell plus every file of a build.
-// Bump CACHE whenever the caching strategy changes; activate() wipes any
-// caches from a previous version. v2 (F6, places load on demand): the first
+// Bump CACHE whenever the caching strategy changes; activate() wipes this
+// game's caches from a previous version. v2 (F6, places load on demand): the first
 // F6 deploy drops the v1 cache. That costs nothing a child can see, because a
 // pre-F6 page carries every place in its main chunk (Rooftops aside, a dev
 // switch), so no open v1 page ever asks for a file only v1's cache held.
@@ -9,6 +9,11 @@
 // (vite.config.js), so every deploy changes its bytes and the browser installs
 // the new worker; the rest is byte-for-byte this file.
 const CACHE = 'whisker-v2';
+// The web address may be shared (every github.io site of one account), and so
+// is its cache storage: only names with this start are ever deleted, and every
+// lookup is in CACHE alone (fromCache), never the origin-wide caches.match.
+const CACHE_PREFIX = 'whisker-';
+const fromCache = (request) => caches.open(CACHE).then((cache) => cache.match(request));
 
 // self.registration.scope is the absolute URL this SW was registered under
 // ('http://host/' in dev, 'https://host/whisker-walk/' on Pages) — deriving
@@ -95,15 +100,49 @@ function pool(tasks, limit) {
   return Promise.all(Array.from({ length: Math.min(limit, tasks.length) }, worker));
 }
 
+// A page is stored only once every /assets/ file it names is in the cache:
+// until then the page already there stays, so a connection lost just after a
+// deploy never leaves an offline launch with a script that is not there.
+function putIfWhole(cache, key, response) {
+  const copy = response.clone();
+  const base = typeof key === 'string' ? key : key.url;
+  return response
+    .text()
+    .then((html) => Promise.all(htmlAssetUrls(html, base).map((u) => cache.match(u))))
+    .then((hits) => (hits.every(Boolean) ? cache.put(key, copy) : undefined));
+}
+
+// One of the two shells (SCOPE, index.html) as the server has it now, past the
+// browser's HTTP cache too (Pages keeps a page 10 minutes), with the files it
+// names; null when it cannot be had (offline, a 404 mid-deploy).
+function freshShell(url) {
+  return fetch(new Request(url, { cache: 'no-cache' }))
+    .then((response) =>
+      response.ok
+        ? response
+            .clone()
+            .text()
+            .then((html) => ({ url, response, names: htmlAssetUrls(html, url) }))
+        : null
+    )
+    .catch(() => null);
+}
+
+// Caches every URL not cached yet; one that fails leaves the rest cached.
+function fill(cache, urls) {
+  const queue = [...new Set(urls)];
+  return pool(queue.map((u) => () => cache.match(u).then((hit) => hit || cache.add(u))), PRECACHE_PARALLEL);
+}
+
 // Caches the shell and every file the live build lists, one by one, skipping
-// ones already cached. The index.html shell is fetched again every time, not
-// skipped: it is the offline fallback for any page URL never cached (a query
-// string), and nothing else refreshes it (a page load refreshes only its own
-// URL); a refresh that fails keeps the one cached. A file that fails
-// (offline, a 404 mid-deploy) leaves the rest cached and is retried by the
-// next top-up. The list is stored before the files so a prune running
-// meanwhile keeps them. Never rejects; resolves true when the live build's
-// list is stored.
+// ones already cached. The two shells are fetched again every time, not
+// skipped: index.html is the offline fallback for any page URL never cached (a
+// query string), SCOPE is the start URL, and a page load refreshes only its own
+// URL. A fresh shell's files are fetched first and the shell is stored only
+// when all of them are in (putIfWhole), else the one cached stays; a file that
+// fails is retried by the next top-up. The list is stored before the files so a
+// prune running meanwhile keeps them. Never rejects; resolves true when the
+// live build's list is stored.
 function precache(delayMs = 0) {
   return (delayMs ? new Promise((r) => setTimeout(r, delayMs)) : Promise.resolve()).then(() => fetch(PRECACHE_URL, { cache: 'no-store' })
     .then((r) => (r.ok ? r.json() : null))
@@ -112,18 +151,16 @@ function precache(delayMs = 0) {
       caches.open(CACHE).then((cache) => {
         const files = precacheUrls(list, SCOPE);
         const listed = files.length ? storeList(cache, list).catch(() => false) : Promise.resolve(false);
-        // The shell and the page's start-up files go first in the queue.
+        // The shells' start-up files go first in the queue.
         return listed.then((ok) =>
-          cache
-            // past the browser's HTTP cache too (Pages keeps a page 10 minutes)
-            .add(new Request(INDEX, { cache: 'no-cache' }))
-            .catch(() => {})
-            .then(() => shellsNamed(cache).catch(() => []))
-            .then((startup) => {
-              const queue = [...new Set([SCOPE, ...startup, ...files])];
-              return pool(queue.map((u) => () => cache.match(u).then((hit) => hit || cache.add(u))), PRECACHE_PARALLEL);
-            })
-            .then(() => ok)
+          Promise.all([freshShell(SCOPE), freshShell(INDEX)]).then((fresh) => {
+            const shells = fresh.filter(Boolean);
+            return fill(cache, shells.flatMap((s) => s.names))
+              .then(() => Promise.all(shells.map((s) => putIfWhole(cache, s.url, s.response).catch(() => {}))))
+              .then(() => shellsNamed(cache).catch(() => []))
+              .then((startup) => fill(cache, [...startup, ...files]))
+              .then(() => ok);
+          })
         );
       })
     )
@@ -231,7 +268,8 @@ self.addEventListener('activate', (event) => {
   event.waitUntil(
     caches
       .keys()
-      .then((keys) => Promise.all(keys.filter((key) => key !== CACHE).map((key) => caches.delete(key))))
+      .then((keys) => keys.filter((key) => key.startsWith(CACHE_PREFIX) && key !== CACHE))
+      .then((old) => Promise.all(old.map((key) => caches.delete(key))))
       .then(() => (installListed ? pruneAssets() : undefined))
       .catch(() => {})
       .then(() => self.clients.claim())
@@ -255,11 +293,12 @@ self.addEventListener('fetch', (event) => {
     // fall back to the cached shell when offline.
     // If the network has not answered in NAV_TIMEOUT, answer with the cached
     // shell (a slow answer that arrives later is still cached, never an error).
-    const cachedShell = () => caches.match(request).then((cached) => cached || caches.match(INDEX));
+    const cachedShell = () => fromCache(request).then((cached) => cached || fromCache(INDEX));
     const network = fetch(request).then((response) => {
       if (response.ok) {
         const copy = response.clone();
-        keep(event, caches.open(CACHE).then((cache) => cache.put(request, copy)));
+        // A page whose files are not all here yet is left to the top-up.
+        keep(event, caches.open(CACHE).then((cache) => putIfWhole(cache, request, copy)));
         keep(event, topUp());
       }
       return response;
@@ -282,7 +321,7 @@ self.addEventListener('fetch', (event) => {
     // Hashed build assets are immutable — cache-first, network as fallback.
     // No prune here: pruning follows activate and a top-up.
     event.respondWith(
-      caches.match(request).then(
+      fromCache(request).then(
         (cached) =>
           cached ||
           fetch(request).then((response) => {
@@ -308,6 +347,6 @@ self.addEventListener('fetch', (event) => {
         }
         return response;
       })
-      .catch(() => caches.match(request))
+      .catch(() => fromCache(request))
   );
 });

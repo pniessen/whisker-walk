@@ -314,7 +314,8 @@ export function gather(env = process.env) {
   const scratch = env.LINE_SCRATCH || dir;
   const lanes = parseLanes(read(join(scratch, 'lanes.md')) || read(join(dir, 'lanes.md')));
   const backlog = parseBacklog(read(backlogFile(env)));
-  const prs = JSON.parse(sh('gh', ['pr', 'list', '--state', 'open', '--limit', '100', '--json', 'number,title,headRefName,mergeStateStatus,statusCheckRollup,isDraft,labels,mergeable'], { cwd: REPO }) || '[]');
+  const prText = sh('gh', ['pr', 'list', '--state', 'open', '--limit', '400', '--json', 'number,title,headRefName,mergeStateStatus,statusCheckRollup,isDraft,labels,mergeable'], { cwd: REPO, timeout: 90000 });
+  const prs = JSON.parse(prText || '[]'); // empty text: GitHub did not answer, which the views must not show as "nothing waiting"
   const queue = num(read(join(scratch, 'merge-queue.txt'))), done = num(read(join(scratch, 'merge-queue.done')));
   const depts = {};
   for (const d of backlog) { const k = deptKey(d.name); (depts[k] ||= { items: [], lanes: [] }).items.push(...d.items); }
@@ -324,9 +325,10 @@ export function gather(env = process.env) {
   const sites = siteData(env, now, mergedMap);
   const macs = [localSnapshot('laptop', dir, agents), miniSnapshot(), ...sites.snapshots];
   const ship = shipped(files.map((f) => f.roster), mergedMap, now, chain);
-  const merged = { prs: prs.map((p) => classifyPr(p, queue)), queue, doneCount: done.length, recent: lastMerges(chain) };
+  const merged = { unknown: !prText, prs: prs.map((p) => classifyPr(p, queue)), queue, doneCount: done.length, recent: lastMerges(chain) };
   return {
     asOf: new Date().toISOString(),
+    paused: existsSync(join(HOME, 'tripq-hq', 'new-work.paused')),
     backlog: depts,
     held: lanes.held.map((h) => h.replace(/^HELD:?\s*/i, '')),
     macs,
@@ -352,60 +354,43 @@ export function capacityLine(m) {
 }
 const wt = (j) => (j.weight != null ? ` w${j.weight}` : '');
 
-const STATE_MARK = { conflict: 'CONFL', green: 'GREEN', queued: 'QUEUED', running: 'RUN', red: 'RED', owner: 'OWNER', held: 'HELD' };
+const NAMES = { laptop: 'Laptop', mini: 'Mac mini', gcp: 'Google cloud', cloud: 'Claude cloud' };
 const pad = (s, n) => (String(s) + ' '.repeat(n)).slice(0, n);
 
-export function panel(all) {
-  const W = Math.max(70, Math.min(process.stdout.columns || 100, 140)), half = Math.floor((W - 3) / 2);
-  const o = [`PRODUCTION LINE   as of ${all.asOf.slice(11, 16)} UTC`, ''];
-  if (all.shippedDaily) {
-    const blocks = '▁▂▃▄▅▆▇█', mx = Math.max(1, ...all.shippedDaily), spark = all.shippedDaily.map((v) => blocks[Math.min(7, Math.round((v / mx) * 7))]).join('');
-    o.push(`SHIPPED WORK/DAY  ${all.shipped24h} units (merged, deployed green, not reverted)   ${all.merged24h} PRs merged in 24 h   7 days ${spark} (${all.shippedDaily.join(' ')})`);
-    o.push(`OWNER NUDGES  24 h ${all.nudges24h}  7 d ${all.nudges7d}${all.nudges24h > 0 || all.nudges7d > 0 ? '  RED' : ''}${all.lastNudge ? `   latest: ${all.lastNudge.what} -> should have caught: ${all.lastNudge.should}` : ''}`.slice(0, 200));
-    o.push('');
-  }
-  if (all.hardware) {
-    const p = (v) => (v == null ? ' n/a' : v.toFixed(1) + '%');
-    o.push('MERGED-WORK UTILIZATION  (busy x yield)');
-    for (const w of ['24h', '7d']) for (const k of ['combined', 'laptop', 'mini', 'gcp', 'cloud']) {
-      const h = all.hardware[w][k];
-      if (!h) continue;
-      if (!h.availableUM) { o.push(`  ${pad(w + ' ' + k, 14)} no runs yet`); continue; }
-      o.push(`  ${pad(w + ' ' + k, 14)} util ${pad(p(h.utilization), 7)} = busy ${pad(p(h.busy), 7)} x yield ${pad(p(h.yield), 7)}  load>1/core ${p(h.hotPct)}${h.hotPct > 10 ? '  RED: over 10%' : ''}`);
-    }
-    o.push('');
-  }
-  if (all.flow) {
-    const f = all.flow, med = Object.entries(f.medians).map(([k, v]) => `${k} ${v}m`).join(' ');
-    o.push(`FLOW  finished ${f.finishedPerHour ?? '?'}/h   merged ${f.mergedPerHour}/h (${f.merged24h} in 24 h)   ${f.waiting} PRs waiting${f.outrunsMerging ? '   PRODUCTION OUTRUNS MERGING' : ''}`);
-    if (med) o.push(`      median minutes per lane: ${med}`);
-    o.push('');
-  }
-  o.push('(a) BACKLOG BY DEPARTMENT');
-  for (const [d, v] of Object.entries(all.backlog)) {
-    const c = (b) => v.items.filter((i) => i.bucket === b).length;
-    o.push(`  ${pad(d, 12)} now ${c('Now')}  next ${c('Next')}  waiting ${c('Waiting')}  later ${c('Later')}  standing lanes ${v.lanes.map((l) => l.id).join(' ') || '-'}`);
-  }
-  if (all.held.length) o.push(`  HELD: ${all.held.map((h) => h.replace(/^HELD:?\s*/i, '')).join('; ')}`.slice(0, W));
-  o.push('', '(b) NEXT 10 PER MAC');
-  const [lap, mini, ...sites] = all.macs;
-  const q = (m, i) => { const j = m.queued[i]; return j ? `${i + 1}. ${j.name}${j.lane ? ' [' + j.lane + ']' : ''}${wt(j)}${j.after && j.after !== '-' ? ' after ' + j.after : ''}` : ''; };
-  o.push(`  ${pad(lap.machine + ' (' + lap.queued.length + ' queued)', half)} | ${mini.machine} (${mini.queued.length} queued)`);
-  for (let i = 0; i < 10; i++) if (q(lap, i) || q(mini, i)) o.push(`  ${pad(q(lap, i), half)} | ${q(mini, i)}`);
-  for (const m of sites) {
-    o.push(`  ${m.machine} (${m.queued.length} queued)${m.note ? ' - ' + m.note : ''}`);
-    for (let i = 0; i < 10 && i < m.queued.length; i++) o.push(`    ${q(m, i)}${m.queued[i].from && m.queued[i].from !== 'main' ? ' from ' + m.queued[i].from : ''}`);
-  }
-  o.push('', '(c) IN FLIGHT');
+/** The terminal dashboard: the same things the web page leads with, in the same order. `color` adds ANSI colours (a real terminal only). */
+export function panel(all, { color = false, width = process.stdout.columns || 100 } = {}) {
+  const W = Math.max(70, Math.min(width, 120));
+  const paint = (c, t) => (color ? `\x1b[${c}m${t}\x1b[0m` : t), head = (t) => paint('1;36', t), dim = (t) => paint('2', t);
+  const cut = (t, n = W) => (t.length > n ? t.slice(0, n - 1) + '…' : t);
+  const prs = all.merges.prs, f = all.flow || {}, building = all.macs.reduce((n, m) => n + m.running.length, 0);
+  const count = (...s) => prs.filter((p) => s.includes(p.state)).length;
+  const o = [`${paint('1', 'PRODUCTION LINE')}   ${dim('updated ' + new Date(all.asOf).toLocaleTimeString('en-US', { hour: 'numeric', minute: '2-digit' }))}`, ''];
+  o.push(paint('1', `  ${f.merged24h ?? '?'} landed in 24 h   ${all.merges.unknown ? '?' : (f.waiting ?? prs.length)} waiting   ${f.mergedPerHour ?? '?'} per hour   ${building} being built`));
+  if (all.paused) o.push(paint('33', '  New builds are paused until the waiting list shrinks. Your requests still get built.'));
+
+  const yours = prs.filter((p) => /OWNER APPROVAL/.test(p.title));
+  o.push('', head('WAITING FOR YOU'));
+  if (!yours.length) o.push(all.merges.unknown ? '  GitHub did not answer just now' : '  nothing');
+  for (const p of yours) o.push(cut(`  #${p.number} ${p.title}`));
+
+  o.push('', head('MERGE LINE'));
+  o.push(all.merges.unknown ? '  GitHub did not answer just now' : `  ${paint('32', count('green', 'queued', 'owner') + ' ready')} · ${paint('33', count('running') + ' being checked')} · ${paint('31', count('red', 'conflict') + ' being repaired')}${count('held') ? ` · ${count('held')} on hold` : ''}`);
+  for (const l of all.merges.recent.slice(-3)) o.push(dim(cut(`  ${l}`)));
+
+  o.push('', head('BEING BUILT'));
   for (const m of all.macs) {
-    o.push(`  ${m.machine}: ${m.running.length} jobs${m.capacity != null ? `, ${m.usedUnits ?? 0}/${m.capacity} units` : m.cap ? ` (cap ${m.cap})` : ''}${m.source === 'files' ? ' (from files)' : m.source === 'unreachable' ? ' (unreachable)' : ''}${m.note ? ' - ' + m.note : ''}`);
-    if (capacityLine(m)) o.push(`    ${capacityLine(m)}`);
-    for (const r of m.running) o.push(`    ${pad(r.name, 28)} ${pad(r.lane || '-', 8)} ${r.minutes} min${wt(r)}`);
+    const gauges = [m.load != null ? `load ${m.load}` : '', m.mem != null ? `memory ${m.mem}%` : ''].filter(Boolean).join(', ');
+    o.push(cut(`  ${pad(NAMES[m.machine] || m.machine, 14)}${m.running.length} job${m.running.length === 1 ? '' : 's'}${gauges ? `   ${gauges}` : ''}${m.source === 'unreachable' ? '   cannot reach it' : ''}${m.note ? `   ${m.note}` : ''}`));
+    for (const r of m.running.slice(0, 6)) o.push(dim(`      ${pad(r.name, 34)} ${r.minutes} min`));
+    if (m.running.length > 6) o.push(dim(`      +${m.running.length - 6} more`));
   }
-  o.push('', '(d) PENDING MERGES');
-  for (const p of all.merges.prs) o.push(`  ${pad(STATE_MARK[p.state], 6)} #${pad(p.number, 4)} ${p.title.slice(0, W - 20)}`);
-  if (!all.merges.prs.length) o.push('  none open');
-  for (const l of all.merges.recent) o.push(`  log: ${l}`.slice(0, W));
+
+  if (all.macs.some((m) => m.queued.length)) {
+    o.push('', head('NEXT UP'));
+    for (const m of all.macs) if (m.queued.length) o.push(cut(`  ${pad(NAMES[m.machine] || m.machine, 14)}${m.queued.length} queued: ${m.queued.slice(0, 3).map((j) => j.name).join(', ')}`));
+  }
+  const use = ['laptop', 'mini', 'gcp', 'cloud'].map((k) => [k, all.hardware?.['24h']?.[k]]).filter(([, x]) => x?.availableUM);
+  if (use.length) o.push('', head('USEFUL WORK, LAST 24 H'), '  ' + use.map(([k, x]) => `${NAMES[k]} ${x.utilization.toFixed(0)}%`).join('   '));
   return o.join('\n');
 }
 
@@ -416,10 +401,15 @@ export async function main(argv) {
     const all = gather();
     writeFileSync(join(out, 'line-all.json'), JSON.stringify(all, null, 1));
     writeFileSync(join(out, 'line.html'), renderPage(all));
-    if (!argv.includes('--json')) { if (argv.includes('--watch')) process.stdout.write('\x1b[2J\x1b[H'); console.log(panel(all)); }
+    if (!argv.includes('--json')) {
+      if (argv.includes('--watch')) process.stdout.write('\x1b[2J\x1b[H');
+      console.log(panel(all, { color: process.stdout.isTTY && !process.env.NO_COLOR }));
+      if (argv.includes('--watch')) console.log('\n  refreshes every minute, Ctrl+C to leave');
+    }
   };
   once();
-  if (argv.includes('--watch')) setInterval(once, 60000);
+  // a refresh that fails (a sleeping machine, no network) leaves the last view up and tries again
+  if (argv.includes('--watch')) setInterval(() => { try { once(); } catch (e) { console.log(`  could not refresh: ${String(e?.message || e).split('\n')[0]}`); } }, 60000);
 }
 
 if (process.argv[1] && fileURLToPath(import.meta.url) === process.argv[1]) await main(process.argv.slice(2));

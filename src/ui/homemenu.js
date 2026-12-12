@@ -7,7 +7,6 @@ import { goldenFound, renderGoldenTallyHtml } from './hometabs.js';
 import { buildDressingModel, MENU_TILES, SHEET_ICON, SHEET_NAME } from './dressingroom.js';
 import { ownClanTitle, alliesName } from '../clanhomes.js';
 import { phrase } from '../clanphrases.js';
-import { clanPickerModel, clanLineHtml, woodsOpen } from './clanpicker.js';
 import { SKILLS, hasSkill } from '../skills.js';
 import { sheets, loadSheetKit, lateSheetHtml } from './sheetseam.js';
 import { goldForEdition } from '../goldmice.js';
@@ -89,19 +88,10 @@ export function createHomeMenu(ctx) {
   }
 
   // ---- The Change place sheet (Launch A) -----------------------------------
-  // Her map and places (the dressing room's) and her clan in one line. The den
-  // is a Menu tile now: unlike every place here it starts a walk at once.
-  // Day / Dusk, at the top of Change place: the one place it is chosen. Dusk
-  // needs the Glow Collar, so without it the choice shows greyed and says so
-  // (hidden, she could never find out dusk exists). id dusk-toggle is the real
-  // control Start reads when it is on screen.
-  function duskChoiceHtml(s) {
-    const glow = s.equipped.collar === 'glow';
-    return `<div class="hb-dusk${glow ? '' : ' off'}">
-      <label class="hb-dusk-switch"><input type="checkbox" id="dusk-toggle" role="switch" aria-label="Explore at dusk"${glow ? '' : ' aria-describedby="dusk-why" disabled'} ${glow && S.duskWanted ? 'checked' : ''} /><span class="hb-dusk-day">☀️ Day</span><span class="hb-dusk-night">🌙 Dusk</span></label>
-      ${glow ? '' : '<small class="hb-dusk-why" id="dusk-why">wear the Glow Collar</small>'}
-    </div>`;
-  }
+  // Her map and places (the dressing room's), nothing else: its title is in the
+  // head row (homerender.js), Day / Dusk and her clan's line are in Settings
+  // (homesettingsview.js). The den is a Menu tile: unlike every place here it
+  // starts a walk at once.
   function syncMapHint() {
     if (S.openSheet !== 'places') { S.mapHintOn = false; return; }
     if (S.mapHintOn || !S.shown) return;
@@ -115,13 +105,10 @@ export function createHomeMenu(ctx) {
     return S.mapHintOn ? `<p class="wm-hint">🗺️ ${escapeHtml(tutorialLine('hint.map', { touch: !!getIsTouch() }))}</p>` : '';
   }
 
-  function renderPlaces(s, roomState) {
+  function renderPlaces() {
     const d = H.ensureDressing();
-    const partner = s.colony?.partner?.petName;
-    const line = clanLineHtml(clanPickerModel(s), typeof partner === 'string' && partner ? partner : 'your partner', { canChoose: woodsOpen(s, CATALOG) });
-    return `<section class="hb-places" aria-labelledby="hb-places-title"><h2 id="hb-places-title">Change place</h2>
-      ${duskChoiceHtml(s)}
-      ${d.placesHtml(H.walkDoor.on() ? { clanLineHtml: line, frameHtml: H.walkDoor.html } : { clanLineHtml: line, hintHtml: mapHintHtml() })}
+    return `<section class="hb-places" aria-labelledby="hb-places-title">
+      ${d.placesHtml(H.walkDoor.on() ? { frameHtml: H.walkDoor.html } : { hintHtml: mapHintHtml() })}
     </section>`;
   }
 
@@ -131,7 +118,7 @@ export function createHomeMenu(ctx) {
     switch (id) {
       case 'menu': loadSheetKit().catch(() => {}); return renderMenu(s, roomState); // the Journal, Gift code and map pan are one tap on: fetched before she asks
       case 'grownups': loadSheetKit().catch(() => {}); return H.renderControls(); // the Menu's For grown-ups door: the same Settings card, Advanced open
-      case 'places': loadSheetKit().catch(() => {}); return renderPlaces(s, roomState);
+      case 'places': loadSheetKit().catch(() => {}); return renderPlaces();
       case 'skills': if (!sheets.kit) return lateSheetHtml(() => S.shown && S.openSheet === 'skills', H.render); return `
         <section class="skills-section"><h2>Skills ⭐</h2>
           <p class="skills-intro">Abilities aren’t bought — they’re earned. Each cat earns her own: grow a stat

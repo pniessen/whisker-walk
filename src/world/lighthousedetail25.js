@@ -14,22 +14,22 @@ import { heatHour } from './lighthousedetail23.js';
 
 export const D25 = Object.freeze({ solid: 10, glow: 8, solidLite: 0, glowLite: 0, boatEvery: 3, planktonEvery: 3, dogEvery: 5, ring: 6, boatRound: 110, dogRound: 36, boatZ: -4, boatMoor: 60, boatFar: 90, sparks: 6, strandX: 33.2, strandZ: 30 });
 /** Whether a walk in room `seed` sees the boat (1 in 3) / the plankton (1 in 3) / the dog (1 in 5). Pure. */
-export const boatWalk = (seed) => walk(seed, 89, 59, D25.boatEvery);
-export const planktonWalk = (seed) => walk(seed, 97, 61, D25.planktonEvery);
-export const dogWalk = (seed) => walk(seed, 101, 67, D25.dogEvery);
+export const boatWalk = (/** @type {number} */ seed) => walk(seed, 89, 59, D25.boatEvery);
+export const planktonWalk = (/** @type {number} */ seed) => walk(seed, 97, 61, D25.planktonEvery);
+export const dogWalk = (/** @type {number} */ seed) => walk(seed, 101, 67, D25.dogEvery);
 /** The hours of the boat's dusk, the dog's dawn and dusk (0..1). Pure. */
-export const boatHour = (h) => span(h, 17.2, 20.6, 0.9);
-export const dogHour = (h) => Math.max(span(h, 6, 8.5, 0.6), span(h, 17, 19.4, 0.6));
+export const boatHour = (/** @type {number} */ h) => span(h, 17.2, 20.6, 0.9);
+export const dogHour = (/** @type {number} */ h) => Math.max(span(h, 6, 8.5, 0.6), span(h, 17, 19.4, 0.6));
 /** The boat at walk second t: { x, e (0..1 seen) }. Glides in, rides at its mooring, eases out; the rest of the round it is gone. Pure. */
-export const boatAt = (t) => { const r = (((t % D25.boatRound) + D25.boatRound) % D25.boatRound); const inK = sst(r / 40); const outK = sst((r - 75) / 30); return { x: D25.boatFar + (D25.boatMoor - D25.boatFar) * inK + (D25.boatFar - D25.boatMoor) * outK, e: sst(r / 5) * sst((D25.boatRound - 3 - r) / 5) }; };
+export const boatAt = (/** @type {number} */ t) => { const r = (((t % D25.boatRound) + D25.boatRound) % D25.boatRound); const inK = sst(r / 40); const outK = sst((r - 75) / 30); return { x: D25.boatFar + (D25.boatMoor - D25.boatFar) * inK + (D25.boatFar - D25.boatMoor) * outK, e: sst(r / 5) * sst((D25.boatRound - 3 - r) / 5) }; };
 /** The dog at walk second t: { z, sniff (0..1), e }. Trots in, stops to sniff for five seconds, trots on, gone by 30 s. Pure. */
-export const dogAt = (t) => { const r = (((t % D25.dogRound) + D25.dogRound) % D25.dogRound); const u = r < 12 ? 0.5 * r / 12 : r < 17 ? 0.5 : Math.min(1, 0.5 + 0.5 * (r - 17) / 13); return { z: D25.strandZ - 18 * u, sniff: r >= 12 && r < 17 ? 1 : 0, e: sst(r / 2) * sst((30 - r) / 2) }; };
+export const dogAt = (/** @type {number} */ t) => { const r = (((t % D25.dogRound) + D25.dogRound) % D25.dogRound); const u = r < 12 ? 0.5 * r / 12 : r < 17 ? 0.5 : Math.min(1, 0.5 + 0.5 * (r - 17) / 13); return { z: D25.strandZ - 18 * u, sniff: r >= 12 && r < 17 ? 1 : 0, e: sst(r / 2) * sst((30 - r) / 2) }; };
 /** Spark k's glow at walk second t, 0..1: they flare in turn along the wash. Pure. */
-export const sparkAt = (t, k) => Math.max(0, Math.sin(t * 1.3 - k * 0.9)) ** 6;
+export const sparkAt = (/** @type {number} */ t, /** @type {number} */ k) => Math.max(0, Math.sin(t * 1.3 - k * 0.9)) ** 6;
 
 /** One frame of pass 25. `put` is the tide module's; `st` its state. Returns the glow weight. */
-export function drawDetail25({ put, t, hour, motion, lite, wx, seed, gy, boat, plankton, dog, ring, frozen }) {
-  let gw = 0; if (lite) return gw; const storm = wx ? wx.storm : 0; const h24 = ((hour % 24) + 24) % 24; const calm = 1 - Math.min(1, storm * 2); const q = (on, w) => on === 'now' || (!frozen && w(seed));
+export function drawDetail25(/** @type {{ put: (...a: number[]) => void, t: number, hour: number, motion: boolean, lite: boolean, wx?: { storm: number } | null, seed: number, gy: (x: number, z: number) => number, boat?: unknown, plankton?: unknown, dog?: unknown, ring?: { s: number, x: number, z: number, k: number } | null, frozen?: boolean }} */ { put, t, hour, motion, lite, wx, seed, gy, boat, plankton, dog, ring, frozen }) {
+  let gw = 0; if (lite) return gw; const storm = wx ? wx.storm : 0; const h24 = ((hour % 24) + 24) % 24; const calm = 1 - Math.min(1, storm * 2); const q = (/** @type {unknown} */ on, /** @type {(s: number) => boolean} */ w) => on === 'now' || (!frozen && w(seed));
   // ---- THE BOAT home at dusk, a lantern at its mast doubled in the water
   const bk = boatHour(h24) * calm;
   if (q(boat, boatWalk) && bk > 0.05) {
