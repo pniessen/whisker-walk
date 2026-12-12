@@ -74,24 +74,25 @@ export function cleanDetail(raw) {
 
 /** One perf_reports row. Only these columns; each one checked again here. */
 export function reportRow(kind, f = {}, detail = {}) {
+  /** @type {any} */ const fi = f;
   return {
     kind,
     product: PRODUCT,
-    build: reportBuild(f.build),
-    device: txt(f.device, MODEL),
-    memory_gb: num(f.memoryGB, 0.1, 4095, 1),
-    app: f.app === true,
-    place: txt(f.place, PLACE),
-    rung: num(f.rung, 0, 7, 0),
-    tier: txt(f.tier, TIER),
-    median_ms: num(f.medianMs, 0, 1000, 1),
-    p95_ms: num(f.p95Ms, 0, 1000, 1),
-    slow_share: num(f.slowShare, 0, 1, 3),
-    thermal: THERMAL.includes(f.thermal) ? f.thermal : 'nominal',
-    low_power: f.lowPower === true,
-    draws: num(f.draws, 0, 1e6, 0),
-    triangles: num(f.triangles, 0, 1e9, 0),
-    first_frame_s: num(f.firstFrameS, 0, 3600, 1),
+    build: reportBuild(fi.build),
+    device: txt(fi.device, MODEL),
+    memory_gb: num(fi.memoryGB, 0.1, 4095, 1),
+    app: fi.app === true,
+    place: txt(fi.place, PLACE),
+    rung: num(fi.rung, 0, 7, 0),
+    tier: txt(fi.tier, TIER),
+    median_ms: num(fi.medianMs, 0, 1000, 1),
+    p95_ms: num(fi.p95Ms, 0, 1000, 1),
+    slow_share: num(fi.slowShare, 0, 1, 3),
+    thermal: THERMAL.includes(fi.thermal) ? fi.thermal : 'nominal',
+    low_power: fi.lowPower === true,
+    draws: num(fi.draws, 0, 1e6, 0),
+    triangles: num(fi.triangles, 0, 1e9, 0),
+    first_frame_s: num(fi.firstFrameS, 0, 3600, 1),
     detail: cleanDetail(detail),
   };
 }
