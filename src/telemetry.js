@@ -74,22 +74,25 @@ export function cleanDetail(raw) {
 
 /** One perf_reports row. Only these columns; each one checked again here. */
 export function reportRow(kind, f = {}, detail = {}) {
+  /** @type {Record<string, unknown>} */ const fi = f;
   return {
     kind,
     product: PRODUCT,
-    build: reportBuild(f.build),
-    device: txt(f.device, MODEL),
-    memory_gb: num(f.memoryGB, 0.1, 4095, 1),
-    app: f.app === true,
-    place: txt(f.place, PLACE),
-    rung: num(f.rung, 0, 7, 0),
-    tier: txt(f.tier, TIER),
-    median_ms: num(f.medianMs, 0, 1000, 1),
-    p95_ms: num(f.p95Ms, 0, 1000, 1),
-    slow_share: num(f.slowShare, 0, 1, 3),
-    thermal: THERMAL.includes(f.thermal) ? f.thermal : 'nominal',
-    low_power: f.lowPower === true,
-    first_frame_s: num(f.firstFrameS, 0, 3600, 1),
+    build: reportBuild(fi.build),
+    device: txt(fi.device, MODEL),
+    memory_gb: num(fi.memoryGB, 0.1, 4095, 1),
+    app: fi.app === true,
+    place: txt(fi.place, PLACE),
+    rung: num(fi.rung, 0, 7, 0),
+    tier: txt(fi.tier, TIER),
+    median_ms: num(fi.medianMs, 0, 1000, 1),
+    p95_ms: num(fi.p95Ms, 0, 1000, 1),
+    slow_share: num(fi.slowShare, 0, 1, 3),
+    thermal: THERMAL.includes(/** @type {string} */ (fi.thermal)) ? fi.thermal : 'nominal',
+    low_power: fi.lowPower === true,
+    draws: num(fi.draws, 0, 1e6, 0),
+    triangles: num(fi.triangles, 0, 1e9, 0),
+    first_frame_s: num(fi.firstFrameS, 0, 3600, 1),
     detail: cleanDetail(detail),
   };
 }
@@ -147,6 +150,7 @@ function newWalk(session, at, loadMs, r, first, sinceBoot) {
   return {
     session, place: txt(s?.areaId, PLACE), start: at, loadMs, tally: createGapTally(), meter: createSecondMeter(), last: -1, errors: 0,
     rungFrom: r, rungNow: r, rungChanges: 0, nextRungCheck: 0, first, sinceBoot,
+    drawsTally: createGapTally(), trisTally: createGapTally(), rungMin: r, rungMax: r,
   };
 }
 
@@ -215,14 +219,34 @@ export function createTelemetry({ enabled, send, storage = null, now = () => Dat
     const r = rung();
     const med = w.tally.count ? w.tally.percentile(0.5) : null;
     const p95 = w.tally.count ? w.tally.percentile(0.95) : null;
-    return reportRow('walk', {
-      ...base(), place: w.place, rung: r.rung, tier: r.tier, medianMs: med, p95Ms: p95, slowShare: w.tally.count ? w.tally.slowShare() : null,
-    }, {
+    const drawsMed = w.drawsTally.count ? w.drawsTally.percentile(0.5) : null;
+    const drawsMax = w.drawsTally.count ? Math.round(w.drawsTally.percentile(1.0)) : null;
+    const trisMed = w.trisTally.count ? w.trisTally.percentile(0.5) : null;
+    const trisMax = w.trisTally.count ? Math.round(w.trisTally.percentile(1.0)) : null;
+    /** @type {Record<string, number | string | boolean | null>} */ const detail = {
       end, secs: Math.round((now() - w.start) / 1000), load_ms: w.loadMs, fps_min: w.meter.min,
       fps_med: med ? Math.round(10000 / med) / 10 : null, fps_low: p95 ? Math.round(10000 / p95) / 10 : null,
       frames: w.tally.count, errors: w.errors, rung_from: w.rungFrom, rung_changes: w.rungChanges,
-      ...(w.first ? { since_boot_s: w.sinceBoot } : {}), ...memoryDetail(renderer),
-    });
+      ...(w.first ? { since_boot_s: w.sinceBoot } : {}),
+      ...memoryDetail(renderer),
+    };
+    if (drawsMed !== null) detail.draws_med = Math.round(drawsMed);
+    if (drawsMax !== null) detail.draws_max = drawsMax;
+    if (trisMed !== null) detail.tris_med = Math.round(trisMed);
+    if (trisMax !== null) detail.tris_max = trisMax;
+    if (w.rungMin !== null) detail.rung_min = w.rungMin;
+    if (w.rungMax !== null) detail.rung_max = w.rungMax;
+    const scale = renderer?.getPixelRatio?.();
+    if (typeof scale === 'number') detail.scale = Math.round(scale * 100) / 100;
+    const canvas = renderer?.domElement;
+    if (canvas && typeof canvas.width === 'number' && typeof canvas.height === 'number') {
+      detail.px_w = canvas.width;
+      detail.px_h = canvas.height;
+    }
+    return reportRow('walk', {
+      ...base(), place: w.place, rung: r.rung, tier: r.tier, medianMs: med, p95Ms: p95, slowShare: w.tally.count ? w.tally.slowShare() : null,
+      draws: drawsMed !== null ? Math.round(drawsMed) : null, triangles: trisMed !== null ? Math.round(trisMed) : null,
+    }, detail);
   }
 
   function endWalk(end) {
@@ -321,6 +345,10 @@ export function createTelemetry({ enabled, send, storage = null, now = () => Dat
           const r = num(rung().rung, 0, 7, 0);
           if (r !== null && w.rungNow !== null && r !== w.rungNow) w.rungChanges += 1;
           if (r !== null) w.rungNow = r;
+          if (r !== null) { if (w.rungMin === null || r < w.rungMin) w.rungMin = r; if (w.rungMax === null || r > w.rungMax) w.rungMax = r; }
+          const info = renderer?.info?.render;
+          if (info && typeof info.calls === 'number') w.drawsTally.add(Math.max(0, info.calls));
+          if (info && typeof info.triangles === 'number') w.trisTally.add(Math.max(0, info.triangles));
         }
       } catch { /* the walk goes on */ }
     },
