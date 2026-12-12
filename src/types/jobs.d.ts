@@ -402,6 +402,8 @@ export interface EndingCtx {
   cues: ReturnType<typeof createCueSounds>;
   cast?: { get(who: string): PlacedActor | null; adopt(who: string): PlacedActor | null };
   camera?: THREE.Camera | null;
+  /** A short look somewhere else (the opening glimpse's drift, no caption); never in a co-walk or a resumed walk. */
+  glance?: JobKit['glance'];
 }
 
 /** A recipe as the live code runs it (recipe.js validateJob checks the whole shape). */
