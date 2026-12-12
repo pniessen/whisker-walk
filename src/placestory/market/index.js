@@ -35,8 +35,8 @@ export function start(host) {
   const { session } = host;
   const view = createKeyView(typeof document === 'undefined' ? null : document);
   const spots = Object.fromEntries(STALL_IDS.map((id) => [id, offerSpot(id)]));
-  let stuck = 0, sigh = /** @type {{ stall: string, t: number } | null} */ (null), seen = false;
-  let nod = /** @type {{ stall: string, t: number } | null} */ (null);
+  let stuck = 0, sigh = /** @type {{ stall: string, t: number, still: boolean } | null} */ (null), seen = false;
+  let nod = /** @type {{ stall: string, t: number, still: boolean } | null} */ (null);
   let eat = /** @type {{ t: number, bite: number, still: boolean } | null} */ (null);
 
   function save() {
@@ -129,7 +129,7 @@ export function start(host) {
           scene.fly(gave, at);
           walk.audio?.landThump?.();
         } else {
-          nod = { stall: at, t: 0 };
+          nod = { stall: at, t: 0, still: stillMotion(host.reducedMotion) };
           walk.audio?.trill?.(0.8);
         }
       },
@@ -189,7 +189,7 @@ export function start(host) {
     if (nod) {
       nod.t += dt;
       if (nod.t >= NOD_S) nod = null;
-      else arm(nod.stall, Math.sin((Math.PI * nod.t) / NOD_S));
+      else if (!nod.still) arm(nod.stall, Math.sin((Math.PI * nod.t) / NOD_S));
     }
     const needed = neededStalls(st);
     if (!needed.length || st.flags & FLAG.HOME) return;
@@ -197,13 +197,13 @@ export function start(host) {
     if (!sigh) {
       if (stuck < STUCK_S) return;
       const stall = needed.reduce((a, b) => (dist(p, spots[b]) < dist(p, spots[a]) ? b : a));
-      sigh = { stall, t: 0 };
+      sigh = { stall, t: 0, still: stillMotion(host.reducedMotion) };
       session.fx?.burst({ x: spots[stall].x, y: 1.9, z: spots[stall].z }, 0xe8e4dc, 5);
     }
     sigh.t += dt;
     const k = sigh.t < SIGH_S ? Math.sin((Math.PI * sigh.t) / SIGH_S) : 0;
     scene.lift(brokenAt(st, sigh.stall), k);
-    if (k) arm(sigh.stall, k);
+    if (k && !sigh.still) arm(sigh.stall, k);
     if (sigh.t >= SIGH_S) { sigh = null; stuck = STUCK_S - SIGH_EVERY; }
   }
 
