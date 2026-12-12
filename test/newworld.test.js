@@ -1,7 +1,7 @@
 // The world generator (scripts/newworld.mjs, docs/new-world.md): a fixture world, 'testmeadow', is generated from the repo's own tables and compared with a golden file.
 // The golden file holds the five files the generator creates (whole) and, for each table it edits, only the lines it adds (it removes none), so the tests do not
 // break when another world is added. To change the generator on purpose, regenerate the golden file with `node scripts/newworld.mjs --write-golden --id testmeadow --name "Test Meadow" --desc "Test Meadow (a fixture world)"` and read the diff.
-import { describe, it, expect } from 'vitest';
+import { describe, it, expect, beforeAll } from 'vitest';
 import { readFileSync, existsSync, mkdtempSync, writeFileSync, mkdirSync } from 'node:fs';
 import { tmpdir } from 'node:os';
 import { join, dirname } from 'node:path';
@@ -17,6 +17,26 @@ const read = (/** @type {string} */ p) => readFileSync(join(ROOT, p), 'utf8');
 const exists = (/** @type {string} */ p) => existsSync(join(ROOT, p));
 const FIXTURE = { id: 'testmeadow', name: 'Test Meadow', desc: 'Test Meadow (a fixture world)' };
 const GOLDEN_FILE = 'test/fixtures/newworld-golden.json';
+
+/**
+ * The world map's text with the fixture's spot free: a real place within 2 * PLACE_R of it is left out of LAYOUT. Only this test's copy
+ * changes (in memory, never written), so a real world later put near the spot cannot stop the file. The golden file keeps the spot itself.
+ * @param {string} text the text of src/worldmap.js
+ */
+function spotFreeLayout(text) {
+  const from = text.indexOf('export const LAYOUT = Object.freeze({');
+  if (from < 0) return text;
+  const [fx, fy] = FIXTURE_OPTS.map.split(',').map(Number);
+  const to = text.indexOf('\n});', from);
+  const block = text.slice(from, to).replace(/\b([a-z]+): \[(-?\d+), (-?\d+)\],? ?/g, (m, _id, x, y) => (Math.hypot(Number(x) - fx, Number(y) - fy) < 2 * PLACE_R ? '' : m));
+  return text.slice(0, from) + block + text.slice(to);
+}
+
+/** The fixture's tree (fixtureTree) with its own copy of the world map, from `base`. */
+function fixtureOwnMap(/** @type {(p: string) => string} */ base) {
+  const tree = fixtureTree(base, exists);
+  return { read: (/** @type {string} */ p) => (p === 'src/worldmap.js' ? spotFreeLayout(tree.read(p)) : tree.read(p)), exists: tree.exists };
+}
 
 const result = generate(FIXTURE, read, exists);
 
@@ -105,8 +125,10 @@ describe('scripts/newworld.mjs: refusals', () => {
 });
 
 describe('scripts/newworld.mjs --promote: the golden fixture world', () => {
-  const tree = fixtureTree(read, exists);
-  const out = promote(FIXTURE_OPTS, tree.read, tree.exists);
+  const tree = fixtureOwnMap(read);
+  // promote() runs in beforeAll, not while this block is collected: an overlap then fails these tests, not the whole file
+  /** @type {ReturnType<typeof promote>} */ let out;
+  beforeAll(() => { out = promote(FIXTURE_OPTS, tree.read, tree.exists); });
   const golden = JSON.parse(read('test/fixtures/newworld-promote-golden.json'));
   const row = () => JSON.parse(out.edits['features/worlds.json']).worlds.find((/** @type {{ id: string }} */ r) => r.id === FIXTURE.id);
   it('makes the same changes as the golden file: lines added whole, lines changed in place counted', () => {
@@ -132,6 +154,16 @@ describe('scripts/newworld.mjs --promote: the golden fixture world', () => {
     expect(road.edits['src/progcatalogue.js']).toContain("testmeadow: { name: 'Test Meadow', price: 75, requires: { area: 'park', walks: 2 } },");
     expect(JSON.parse(road.edits['features/worlds.json']).worlds.find((/** @type {{ id: string }} */ r) => r.id === FIXTURE.id)).toMatchObject({ gate: null, map: { table: 'STREET_PLACES' } });
   });
+  it('a real world placed near the fixture spot: the file still loads, and the fixture leaves that place out of its own layout', () => {
+    const near = (/** @type {string} */ p) => (p === 'src/worldmap.js' ? read(p).replace('export const LAYOUT = Object.freeze({', 'export const LAYOUT = Object.freeze({\n  pretend: [100, 150],') : read(p));
+    const t = fixtureOwnMap(near);
+    const made = promote(FIXTURE_OPTS, t.read, t.exists);
+    const p = 'src/worldmap.js';
+    expect(t.read(p)).not.toContain('pretend');
+    const d = addedLines(t.read(p), made.edits[p]);
+    expect(d.lost, `${p}: lines changed`).toBe(golden.inplace[p]);
+    expect(d.out.join('\n'), p).toContain(`${FIXTURE.id}: [100, 90],`);
+  });
   it('never touches the save', () => {
     for (const p of Object.keys(out.edits)) expect(p).not.toMatch(/progsanitize|progfields|saveformat|save-keys|placestory\/save|jobsave|reservedplaces|supabase/);
   });
@@ -146,7 +178,7 @@ describe('scripts/newworld.mjs --promote: the golden fixture world', () => {
 });
 
 describe('scripts/newworld.mjs --promote: refusals', () => {
-  const tree = fixtureTree(read, exists);
+  const tree = fixtureOwnMap(read);
   const run = (/** @type {Partial<typeof FIXTURE_OPTS> | Record<string, string>} */ over) => () => promote({ ...FIXTURE_OPTS, ...over }, tree.read, tree.exists);
   it('only a dev-switch world whose id the save has reserved', () => {
     expect(run({ id: 'nowhere' })).toThrow(/not a world yet/);
@@ -187,7 +219,7 @@ describe('the wild region is the five clan lands only (docs/new-world.md)', () =
   });
   it('--promote refuses to file a world there, and writes nothing', () => {
     // a temp copy of every file a promotion of the fixture world reads, so only the refusal stands between it and a write
-    const tree = fixtureTree(read, exists);
+    const tree = fixtureOwnMap(read);
     const files = [...Object.keys(promote(FIXTURE_OPTS, tree.read, tree.exists).edits), 'src/reservedplaces.js', `src/world/${FIXTURE.id}plan.js`];
     const dir = mkdtempSync(join(tmpdir(), 'newworld-wild-'));
     apply({ edits: Object.fromEntries(files.map((p) => [p, tree.read(p)])), creates: {} }, dir);
