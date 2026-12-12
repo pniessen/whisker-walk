@@ -5,7 +5,7 @@
 There are two separate things, and only one of them is a release.
 
 - **Deploying** happens on its own. Every push to `main` runs `.github/workflows/deploy.yml`: a stale-run gate, the
-  static gate, eight test shards (unless already proven, below), build, deploy to GitHub Pages, then a smoke check of the live site. Nobody has to do anything for the
+  static gate, all the test shards (unless already proven, below), build, deploy to GitHub Pages, then a smoke check of the live site. Nobody has to do anything for the
   website to update. Do not look to a tag for deploys: a tag does not deploy anything.
 - **A release** is a tag on a commit of `main` that is known to be good (the deploy and its smoke check passed). The
   tag is a bookmark: it names a state you can find again, roll back to, and describe in `CHANGELOG.md`. Pushing it runs

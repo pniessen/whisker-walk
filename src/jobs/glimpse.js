@@ -17,13 +17,13 @@ function pose(/** @type {Stop} */ s) {
   return { pos: { x: s.x, y: s.y, z: s.z }, look: { x: s.lookX, y: s.lookY, z: s.lookZ } };
 }
 
-export function createGlimpse(/** @type {readonly Stop[]} */ stops, { reduced = false, total = 3.0, hold = GLIMPSE_HOLD, holdAt = stops.length - 1, from = /** @type {{ pos: { x: number, y: number, z: number }, look: { x: number, y: number, z: number } } | null} */ (null) } = {}) {
+export function createGlimpse(/** @type {readonly Stop[]} */ stops, { reduced = false, total = 3.0, still = 2.0, hold = GLIMPSE_HOLD, holdAt = stops.length - 1, from = /** @type {{ pos: { x: number, y: number, z: number }, look: { x: number, y: number, z: number } } | null} */ (null) } = {}) {
   const last = pose(stops[stops.length - 1]);
   const held = pose(stops[holdAt]);
-  const travel = reduced ? 2.0 : total;
+  const travel = reduced ? still : total; // reduced: one still frame (of the held stop) for `still` s
   const span = travel + hold;
   /** @type {ReturnType<typeof pose>[]} */ const pts = [];
-  if (!reduced) {
+  if (!reduced) { // (reduced: the held stop, still)
     if (from) pts.push({ pos: { ...from.pos }, look: { ...from.look } });
     for (const s of stops) pts.push(pose(s));
   }

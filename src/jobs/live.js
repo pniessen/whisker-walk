@@ -3,13 +3,14 @@
 // Wires the pure core (recipe, kinds, runner, ladder, pick, jobsave, joblog, jobtext) to the machinery (cue sounds, sparkle, watchers,
 // movers, actors, the help ladder, the opening glimpse, the job box, the finish). The hard rule: NO text between the premise and the finish.
 // The world, the cat's body and sound guide the player; this file never calls hud.toast, hud.setHint or hud.setObjective.
+// (A screen reader is told the premise once, through a hidden region of the job's own that sighted players never see: jobtext.js.)
 // =============================================================================
 import { validateJob } from './recipe.js';
 import { createJobRun } from './runner.js';
 import { createLadder, LADDER } from './ladder.js';
 import { createJobLog } from './joblog.js';
 import { track } from '../diagnostics.js';
-import { jobText } from './jobtext.js';
+import { jobText, createPremiseVoice } from './jobtext.js';
 import { finishJob, payJob } from './finish.js';
 import { createJobBox } from './jobbox.js';
 import { jobPeopleKit, jobTwoKit, jobCueKit } from './places/registry.js';
@@ -27,6 +28,7 @@ import { createJumpAnswer } from './jumpanswer.js';
 import { enterKind, updateKind, exitKind, resetKind, canInteract, makeCast, SEARCH } from './kindslive.js';
 import { phrase, THREE, buildCat, animateCat, aimHead, buildCritter, litMaterial, recordJobDone } from './tools.js';
 /** @typedef {import('../types/jobs.js').XZ} XZ */
+/** @typedef {{ update?: (dt: number) => unknown, dispose?: () => void, stay?: ReturnType<typeof import('./stay.js').stayWith> }} Ending */
 /** @typedef {import('../types/jobs.js').JobStep} JobStep */
 /** @typedef {import('../types/jobs.js').JobPoint} JobPoint */
 
@@ -185,7 +187,7 @@ function buildJob(/** @type {JobCtx} */ ctx, /** @type {(() => void)[]} */ undo)
   const clock = createLadder();
   const ladder = createLadderLive({ session, sparkle, cues, scent: session.scent, seed, clock: () => now, player });
   const box = createJobBox(/** @type {HTMLElement} */ (ctx.hudRoot), { reduced, onTap: () => api.ask() });
-  undo.push(() => box.dispose()); const jump = createJumpAnswer({ session, scene, player: /** @type {Parameters<typeof createJumpAnswer>[0]['player']} */ (player), state: () => ctx.progression?.state, reduced, now: () => now }); const greet = createGreeter({ session, cues, now: () => now, point: () => api.ask(true) }); // ("jump!": a press below a high target); a character met out of order answers (greet.js)
+  const voice = createPremiseVoice(ctx.hudRoot, premiseText); undo.push(() => box.dispose(), () => voice.dispose()); const jump = createJumpAnswer({ session, scene, player: /** @type {Parameters<typeof createJumpAnswer>[0]['player']} */ (player), state: () => ctx.progression?.state, reduced, now: () => now }); const greet = createGreeter({ session, cues, now: () => now, point: () => api.ask(true) }); // ("jump!": a press below a high target); a character met out of order answers (greet.js)
   const say = createStepSay(recipe, ctx.hudRoot);
   const showBox = () => box.set({ heading: premiseText, say: say.line(run.index), stamps: run.stamps(), current: run.index });
   showBox(); const wait = firstStepWait(recipe.steps[0], recipe.steps[1], session.cat?.position); // from where she stands as the card comes
@@ -267,22 +269,23 @@ function buildJob(/** @type {JobCtx} */ ctx, /** @type {(() => void)[]} */ undo)
   }
 
   // ---- finishing ----------------------------------------------------------------------
-  let ending = /** @type {{ update?: (dt: number) => unknown, dispose?: () => void } | null} */ (null), endingLeft = 0, payResult = /** @type {ReturnType<typeof payJob> | null} */ (null), paid = false;
+  let ending = /** @type {Ending | null} */ (null), after = /** @type {ReturnType<ReturnType<typeof import('./stay.js').stayWith>['carry']> | null} */ (null), endingLeft = 0, payResult = /** @type {ReturnType<typeof payJob> | null} */ (null), paid = false;
   function beginEnding() {
     active = false;
     finishing = true;
     session.autoTrot = null;
     session.notice = null;
-    let scene2 = null;
+    let scene2 = /** @type {Ending | null} */ (null);
     try { scene2 = ENDINGS[recipe.ending]?.({ ...ctx, recipe, session, scene, reduced, actorCtx, people: actorCtx.people, groundY, sparkle, cues, cast: castApi, tools: TOOLS }) ?? null; } catch (err) { ctx.note?.('job', err); }
     ending = scene2;
     keepAdopted(cast, adopted, ctx.note);
     endingLeft = reduced ? 1.5 : ENDING_SECONDS;
+    if (ending?.stay) { glimpseLive?.dispose(); glimpseLive = ending.stay.hold(ctx, session, createGlimpseLive, () => { glimpseLive = null; }); } // (the old hold is let go first)
     ({ payResult, paid } = payNow(ctx, recipe, jobLog)); // paid now, at the last step: the ending scene and the finish box follow
   }
   function endEnding() {
-    ending?.dispose?.();
-    cast.dispose();
+    if (ending?.stay) after = ending.stay.carry(ending, cast.all.splice(0), ctx.camera, ctx.note); // with a stay, carried on until the walk ends
+    else { ending?.dispose?.(); cast.dispose(); }
     ending = null;
     const wait = (/** @type {number} */ ms) => new Promise((resolve) => { sessionEnd = { left: ms / 1000, resolve }; });
     if (!paid) { box.set(null); endingLeft = -1; return; } // the pay failed: nothing to show
@@ -317,14 +320,15 @@ function buildJob(/** @type {JobCtx} */ ctx, /** @type {(() => void)[]} */ undo)
     now = t;
     cues.update(catPos, (camera?.getWorldDirection ? (dir ??= camera.position.clone(), camera.getWorldDirection(dir), Math.atan2(-/** @type {NonNullable<typeof dir>} */ (dir).x, -/** @type {NonNullable<typeof dir>} */ (dir).z)) : 0));
     sparkle.update(dt); cue?.tick(dt); jump.update(dt);
-    tickCrowd();
+    tickCrowd(); voice.tick(dt); // (before the glimpse's early return: she is told as it plays)
     if (sessionEnd) { sessionEnd.left -= dt; if (sessionEnd.left <= 0) { const r = sessionEnd.resolve; sessionEnd = null; r(); } }
     if (finishing) {
       if (endingLeft >= 0) {
         const over = ending?.update?.(dt) === true;
+        ending?.stay?.fx(dt, session.cat.position);
         endingLeft -= dt;
         if (over || endingLeft <= 0) endEnding();
-      }
+      } else after?.update(dt, session.cat.position);
       return;
     }
     if (say.changed()) showBox(); // (the line names the button of what is in her hands now)
@@ -406,6 +410,7 @@ function buildJob(/** @type {JobCtx} */ ctx, /** @type {(() => void)[]} */ undo)
       if (disposed) return;
       try { tickJob(dt, t, catPos, camera); } catch (err) { crash(err); }
     },
+    keep() { const k = after?.take(crowd) ?? null; if (k) crowd = null; return k; }, // the helped ones, handed on before the finished job is disposed (jobs/notice.js)
     // A partner finished step ev.step of job ev.job. A later step than ours catches us up through the gap; an earlier one, another job's, or
     // garbage is ignored. Only one cat holds the job item: a carry step credited here takes the item off this device's world and mouth.
     credit(/** @type {{ job?: string, step: number, two?: boolean } | null | undefined} */ ev) {
@@ -432,14 +437,12 @@ function buildJob(/** @type {JobCtx} */ ctx, /** @type {(() => void)[]} */ undo)
       safe(() => leaveStep('left'));
       safe(() => two?.dispose()); safe(() => cue?.dispose());
       safe(() => { glimpseLive?.dispose(); }); glimpseLive = null;
-      safe(() => { ending?.dispose?.(); }); ending = null;
-      safe(() => cast.dispose());
-      safe(() => crowd?.dispose?.());
-      crowd = null;
+      safe(() => { ending?.dispose?.(); }); safe(() => ending?.stay?.dispose()); ending = null; safe(() => after?.drop()); safe(() => cast.dispose());
+      safe(() => crowd?.dispose?.()); crowd = null;
       safe(() => { if (sessionEnd) { const r = sessionEnd.resolve; sessionEnd = null; r(); } });
       safe(() => cues.dispose());
       safe(() => sparkle.dispose());
-      safe(() => box.dispose());
+      safe(() => box.dispose()); safe(() => voice.dispose());
       session.notice = null;
       session.autoTrot = null;
     },

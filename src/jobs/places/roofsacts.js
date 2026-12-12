@@ -9,6 +9,7 @@
 // =============================================================================
 import { registerActor } from '../kindslive.js';
 import { registerEnding } from '../shared.js';
+import { stayWith } from '../stay.js';
 import { geometry } from '../itemmeshes.js';
 import { THREE, litMaterial } from '../tools.js';
 import { GUIDE_LOFT, CHICK_HOME, LOFT_Y } from './roofsdata.js';
@@ -239,6 +240,8 @@ function cooEnding(/** @type {EndingCtx} */ ctx) {
   else chick.walkTo({ x: STAND.x, y: LOFT_Y, z: STAND.z }, 2.2);
   let t = 0, coos = 0;
   return {
+    // the two sit on side by side and coo; the world's guide stays away while this one is here
+    stay: stayWith(ctx, { at: STAND, actors: [guide, chick], hold: () => { if (flags) /** @type {Record<string, unknown>} */ (flags).guideAway = true; }, voice: 'call', every: 5, lift: 0.8, dist: 2.8, height: 1.1 }),
     update(/** @type {number} */ dt) {
       t += dt;
       guide.update(dt); chick.update(dt);

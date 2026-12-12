@@ -364,15 +364,16 @@ describe('batch B: the House robin', () => {
     r.frames(10);
     r.job.dispose();
   });
-  it('the bird is a hopping bird: its ending flies it up and out, then it is gone, and nothing is left', async () => {
+  it('the bird is a hopping bird: its ending takes it out of the window and back to sing on the sill, until the walk ends', async () => {
     const recipe = byId['house-robin'];
     const r = rig(recipe);
     walkJob(r, recipe);
     r.frames(3, 0.5);
     const b = scene.children.find((o) => o.name === 'critter-bird');
     expect(b, 'the robin is in the ending').toBeTruthy();
-    r.frames(12, 0.2);
-    expect(b.visible).toBe(false);
+    r.frames(30, 0.2);
+    expect(b.visible).toBe(true);
+    expect(Math.hypot(b.position.x - HD.ROBIN_SILL.x, b.position.z - HD.ROBIN_SILL.z)).toBeLessThan(0.1);
     r.frames(40, 0.5);
     await new Promise((res) => setTimeout(res, 0));
     r.job.dispose();
