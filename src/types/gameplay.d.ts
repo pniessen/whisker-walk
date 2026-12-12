@@ -53,7 +53,7 @@ export interface CarryItem { id: string; kind?: string; label?: string; job?: bo
 export interface Mouth { held: CarryItem | null; grip: number; dropped: Map<string, unknown> }
 export interface Carry {
   mouth: Mouth;
-  items: { list: CarryItem[]; hold(id: string, cat: THREE.Object3D): void; placeAt(id: string, x: number, z: number): void; showAt(id: string, x: number, z: number): void; nearest(pos: THREE.Vector3, reach: number): CarryItem | null; addHidden(item: { id: string; kind: string; x: number; z: number }): unknown };
+  items: { list: CarryItem[]; hold(id: string, cat: THREE.Object3D): void; placeAt(id: string, x: number, z: number): void; showAt(id: string, x: number, z: number): void; nearest(pos: THREE.Vector3, reach: number, stepNear?: unknown): CarryItem | null; addHidden(item: { id: string; kind: string; x: number; z: number }): unknown };
   onDeck?: (x: number, z: number) => boolean;
 }
 export interface Toy {
@@ -73,7 +73,8 @@ export interface RestSpot { kind: 'drink' | 'eat' | 'nap'; x: number; z: number 
 
 /** What the E key would do now: `kind` picks the shape of `data`. */
 export type Prompt =
-  | { kind: 'bday-candles' | 'dig' | 'quest-accept' | 'quest-complete' | 'kitten' | 'area-life' | 'story' | 'race' | 'yarn-pick' | 'drop'; data?: { interact?: () => void } }
+  | { kind: 'bday-candles' | 'dig' | 'quest-accept' | 'quest-complete' | 'kitten' | 'area-life' | 'story' | 'race' | 'yarn-pick' | 'drop' | 'move'; data?: { interact?: () => void; line?: string } }
+  | { kind: 'lift'; data: NonNullable<ReturnType<Lift>> }
   | { kind: 'collect'; data: Collectible }
   | { kind: 'knock'; data: Knockable }
   | { kind: 'tip'; data: Tippable }
@@ -100,6 +101,7 @@ export type Prompt =
 export interface PlaySession extends SessionArg {
   cueAsk?: (() => void) | null;
   ofWalk?: () => unknown;
+  deviceStill?: boolean;
   areaId: string;
   areaData: AreaData;
   ground?: Ground;
@@ -108,6 +110,7 @@ export interface PlaySession extends SessionArg {
   playerId?: string;
   walkStamp: string;
   prompt?: Prompt | null;
+  stepNear?: ReturnType<typeof import('../game/stepnear.js').stepNear>;
   lastPromptKind?: string | null;
   walk: { carried: number; carryCap: number };
   weather?: { isRaining?: () => boolean };
@@ -144,10 +147,10 @@ export interface PlaySession extends SessionArg {
   groomTimers: Map<string, ReturnType<typeof import('../verbs.js').groomTimer>>;
   duetWindow?: { withId: string; until: number } | null;
   // places and things
-  areaLife: { pace?: number; spottable?: Animal[]; promptAt?: (pos: THREE.Vector3) => string | null; interact?: () => void; lift?: Lift };
+  areaLife: { weak?: boolean; pace?: number; spottable?: Animal[]; promptAt?: (pos: THREE.Vector3) => string | null; interact?: () => void; lift?: Lift };
   trial?: import('./trials.js').TrialRunner | null;
   farm: { spottable?: Animal[]; jobs: { saucer: Spot; state: Record<string, string>; objective(): { target?: Spot } | null }; actionFor(): FarmAction | null; act(a: FarmAction): boolean; reactToMeow(pos: THREE.Vector3): void };
-  fair: { games?: unknown; actionFor(): FairAction | null; act(a: FairAction): boolean; meow?: (pos: THREE.Vector3) => void; jump(o: { cat: THREE.Object3D; player: Player; session: PlaySession }): boolean; trick?(name: 'flip' | 'spin'): boolean };
+  fair: { hopOff?: { line: string } | null; games?: unknown; actionFor(): FairAction | null; act(a: FairAction): boolean; meow?: (pos: THREE.Vector3) => void; jump(o: { cat: THREE.Object3D; player: Player; session: PlaySession }): boolean; trick?(name: 'flip' | 'spin'): boolean };
   market: { actionFor(s: PlaySession): MarketAction | null; act(a: MarketAction, s: PlaySession, o: { dropHeld: () => unknown }): boolean };
   story?: { jump(): boolean; meow(pos: THREE.Vector3): void; offer(s: PlaySession, setPrompt: (text: string | null) => void): void };
   traversal?: { busy: boolean; speed: number; pose?: string | null; pressKind?(o: { cat: THREE.Object3D; player: Player; session: PlaySession }): string | null; jump(o: { cat: THREE.Object3D; player: Player; session: PlaySession }): boolean };

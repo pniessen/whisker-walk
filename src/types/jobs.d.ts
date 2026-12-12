@@ -110,6 +110,7 @@ export interface PlaceActorOpts extends JobActorOpts {
   hole?: JobPoint;
   index?: number;
   itemId?: string;
+  wait?: number;
   key?: boolean;
   look?: string;
   loop?: JobPoint[];
@@ -129,6 +130,7 @@ export interface PlaceActorOpts extends JobActorOpts {
   role?: string;
   route?: JobPoint[];
   routes?: Record<string, JobPoint[]>;
+  paces?: Record<string, number>;
   run?: number;
   sandwich?: boolean;
   scars?: unknown;
@@ -171,7 +173,7 @@ export interface PlaceMoves {
   hasHat: boolean; moving: boolean; poseT0: number; orbiting: boolean; dropGlasses(): void;
   placeAt(p: JobPoint): void;
   orbit(cx: number, cy: number, cz: number, r: number, rate?: number): void;
-  unorbit(): void;
+  unorbit(): void; rest(on: boolean): void; soften(): void; shine(): void;
 }
 /** An actor out of a cast or a step, as the place that named it reads it. */
 export type PlacedActor = JobActor & PlaceMoves;
@@ -222,7 +224,7 @@ export interface JobSession {
   remotes?: { list?: { group: THREE.Object3D }[] };
   race?: { group?: THREE.Object3D; promptAt?: (...args: unknown[]) => unknown } | null;
   critters?: { list?: { type?: string; group?: THREE.Object3D; hidden?: boolean; spottable?: boolean }[] } | null;
-  areaData?: { boxes?: XZ[]; colliders?: (XZ & { r?: number })[]; jobFlags?: Record<string, WorldFlag> & { restoreFolk?: () => void }; moments?: { id: string }[] };
+  areaData?: { boxes?: XZ[]; colliders?: (XZ & { r?: number })[]; jobFlags?: Record<string, WorldFlag> & { restoreFolk?: () => void, borrowFolk?: () => void }; moments?: { id: string }[] };
   kittenEnc?: unknown;
   clanCats?: { list?: { slot: number; group?: THREE.Object3D }[] };
   dog?: { group?: THREE.Object3D; update?: (dt: number, ...rest: unknown[]) => void };
@@ -401,6 +403,8 @@ export interface EndingCtx {
   cues: ReturnType<typeof createCueSounds>;
   cast?: { get(who: string): PlacedActor | null; adopt(who: string): PlacedActor | null };
   camera?: THREE.Camera | null;
+  /** A short look somewhere else (the opening glimpse's drift, no caption); never in a co-walk or a resumed walk. */
+  glance?: JobKit['glance'];
 }
 
 /** A recipe as the live code runs it (recipe.js validateJob checks the whole shape). */
