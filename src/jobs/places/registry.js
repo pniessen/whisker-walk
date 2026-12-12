@@ -68,19 +68,21 @@ export const loadTwo = () => import('../needstwolive.js').then((m) => { two = m;
 /** @type {typeof import('../cuejob.js') | null} */ let cueKit = null; // the cue language's job marks (?cues=1): their own chunk, fetched only when asked
 /** The cue marks, when the switch is on and they are in, else null (the job then looks as it always did). */
 export const jobCueKit = () => (cuesOn() ? cueKit : null);
+/** The switch is on but the marks are not in: jobs keep their old columns, and the next loadPlace asks again. */
+export const jobCueMissing = () => cuesOn() && !cueKit;
 let cueNoted = false;
-// (only the marks: a chunk that does not come never fails the place, which then looks as it did before the cues; noted once, and the next place tries again)
+// (only the marks: a chunk that does not come never fails the place, which then looks as it did before the cues; noted once, and the next loadPlace, of this place or another, tries again)
 export const loadCueKit = () => import('../cuejob.js').then((m) => { cueKit = m; }, (err) => { if (!cueNoted) note('area', err); cueNoted = true; });
 // Imports the place once (and the job runner) and registers its recipes. Resolves true when they are in, false (never throws) when the fetch failed or the place is unknown.
 // A failure is not remembered, so a later walk (back online) tries again. `loaders` is for tests.
 export function loadPlace(/** @type {string} */ areaId, /** @type {Record<string, () => Promise<{ RECIPES: readonly Record<string, unknown>[], NEEDS_PEOPLE?: boolean }>>} */ loaders = PLACE_LOADERS) {
-  if (Object.hasOwn(RECIPES_BY_PLACE, areaId)) return Promise.resolve(true);
+  if (Object.hasOwn(RECIPES_BY_PLACE, areaId)) return jobCueMissing() ? loadCueKit().then(() => true) : Promise.resolve(true);
   if (!Object.hasOwn(loaders, areaId)) return Promise.resolve(false);
   if (pending.has(areaId)) return pending.get(areaId);
   // A place whose recipes have a person (NEEDS_PEOPLE) gets the people kit here, on a job walk only (its area pack carries it only for the places that always draw people): a failed fetch is a failed place, so no job.
   const fail = () => { pending.delete(areaId); return false; };
-  // the second set of sight cues and the job runner are chunks of their own, fetched beside the place's (to keep the core under its ceiling)
-  const p = Promise.all([loaders[areaId](), import('../showcues.js'), import('../live.js'), cuesOn() ? loadCueKit() : null]).then(async ([mod, cues, live]) => {
+  // the second set of sight cues, the job runner and the finish scene are chunks of their own, fetched beside the place's (to keep the core and each place under their ceilings)
+  const p = Promise.all([loaders[areaId](), import('../showcues.js'), import('../live.js'), cuesOn() ? loadCueKit() : null, import('../scenekit.js')]).then(async ([mod, cues, live]) => {
     cardOf = cues.cardFor;
     runner = live;
     if (mod.NEEDS_PEOPLE && !peopleKit) peopleKit = (await import('../../people/index.js')).createPeopleKit;

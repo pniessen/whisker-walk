@@ -20,7 +20,7 @@ describe('createSettings', () => {
       haptics: true,
       showTips: true, // 2026-11-15, guided-first-walk design: the "Show tips" switch, on by default
       zoomButtons: false, // 2026-11-19, controls review: the + and − pair on screen, off by default
-      fightButtons: false, walkMap: false, mapStyle: 'diorama', mapLocks: 'all',
+      fightButtons: false, walkMap: true, walkMapChosen: false, mapStyle: 'diorama', mapLocks: 'all',
       tvMode: false, // 2026-11-22, TV mode: off until a grown-up turns it on
       tvOfferDeclined: false,
       holidayDecor: 'auto',
@@ -61,7 +61,7 @@ describe('createSettings', () => {
       haptics: true,
       showTips: true, // 2026-11-15, guided-first-walk design: the "Show tips" switch, on by default
       zoomButtons: false, // 2026-11-19, controls review: the + and − pair on screen, off by default
-      fightButtons: false, walkMap: false, mapStyle: 'diorama', mapLocks: 'all',
+      fightButtons: false, walkMap: true, walkMapChosen: false, mapStyle: 'diorama', mapLocks: 'all',
       tvMode: false, // 2026-11-22, TV mode: off until a grown-up turns it on
       tvOfferDeclined: false,
       holidayDecor: 'auto', couchMode: false, splitScreen: true, legacyMoveWalks: null, crashUpload: true,
@@ -85,7 +85,7 @@ describe('createSettings', () => {
       haptics: true,
       showTips: true, // 2026-11-15, guided-first-walk design: the "Show tips" switch, on by default
       zoomButtons: false, // 2026-11-19, controls review: the + and − pair on screen, off by default
-      fightButtons: false, walkMap: false, mapStyle: 'diorama', mapLocks: 'all',
+      fightButtons: false, walkMap: true, walkMapChosen: false, mapStyle: 'diorama', mapLocks: 'all',
       tvMode: false, // 2026-11-22, TV mode: off until a grown-up turns it on
       tvOfferDeclined: false,
       holidayDecor: 'auto', couchMode: false, splitScreen: true, legacyMoveWalks: null, crashUpload: true,

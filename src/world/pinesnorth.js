@@ -52,9 +52,9 @@ export const SPRING_LOOK = Object.freeze({ y: 0.03, color: 0x5f98a8, foamStrengt
 // metres from the trunk's middle. The others are short and low.
 const ROOT_YAWS = [2.25, 0.35, 1.25, 3.3, 4.15, 5.0, 5.8]; // radians, x = cos, z = sin
 const LONG = Object.freeze({ len: 4.6, top: 1.5, w: 0.5 });
-const longTop = (d) => LONG.top * Math.pow(clamp01(1 - (d - 0.9) / (LONG.len - 0.9)), 0.9);
-const rootDir = (i) => ({ x: Math.cos(ROOT_YAWS[i]), z: Math.sin(ROOT_YAWS[i]) });
-const at = (i, d) => ({ x: r2(GREAT_PINE.x + rootDir(i).x * d), z: r2(GREAT_PINE.z + rootDir(i).z * d) });
+const longTop = (/** @type {number} */ d) => LONG.top * Math.pow(clamp01(1 - (d - 0.9) / (LONG.len - 0.9)), 0.9);
+const rootDir = (/** @type {number} */ i) => ({ x: Math.cos(ROOT_YAWS[i]), z: Math.sin(ROOT_YAWS[i]) });
+const at = (/** @type {number} */ i, /** @type {number} */ d) => ({ x: r2(GREAT_PINE.x + rootDir(i).x * d), z: r2(GREAT_PINE.z + rootDir(i).z * d) });
 
 // The climb: three perches up the long root, each higher than the last and
 // within a hop of it, the top one a seat against the trunk with the forest
@@ -86,6 +86,7 @@ export const NORTH_RESTS = Object.freeze([
 
 // The things to find. Labels go through the phrase table (both word sets).
 const LOOKOUT = NORTH_PERCHES[NORTH_PERCHES.length - 1];
+/** @type {(id: string, x: number, z: number, say: () => string, y?: number) => { id: string, x: number, z: number, y?: number, label?: string }} */
 const find = (id, x, z, say, y) => {
   const c = { id, x, z, ...(y === undefined ? {} : { y }) };
   Object.defineProperty(c, 'label', { enumerable: true, get: say });
@@ -129,7 +130,7 @@ const STONE = lin(0x8f8a80);
 // sunk at the flanks so it grows out of the ground. `top(d)` is its height,
 // `half(d)` its half width; mossy along the crown where the light falls.
 const SIDES = 6;
-function rootRidge(tris, i, { len, top, half, n = 6 }) {
+function rootRidge(/** @type {Tris} */ tris, /** @type {number} */ i, /** @type {{ len: number, top: (d: number) => number, half: (d: number) => number, n?: number }} */ { len, top, half, n = 6 }) {
   const dir = rootDir(i);
   const side = { x: -dir.z, z: dir.x };
   const rings = [];
@@ -148,14 +149,14 @@ function rootRidge(tris, i, { len, top, half, n = 6 }) {
     }
     rings.push(pts);
   }
-  const col = (p) => {
+  const col = (/** @type {number[]} */ p) => {
     const up = clamp01(p[1] / 1.4);
     const tone = 0.8 + 0.32 * b.hash01(Math.round(p[0] * 3), Math.round(p[2] * 3), 2215);
     const bark = scale3(lerp3(BARK_DARK, lerp3(BARK, BARK_PALE, up), 0.4 + 0.6 * up), tone);
     const moss = smoothstep(0.55, 0.95, up) * (0.3 + 0.7 * b.hash01(Math.round(p[0] * 2), Math.round(p[2] * 2), 2229));
     return lerp3(bark, lerp3(MOSS, MOSS_LIGHT, tone - 0.8), moss * 0.8);
   };
-  const tri = (p, q, r) => {
+  const tri = (/** @type {number[]} */ p, /** @type {number[]} */ q, /** @type {number[]} */ r) => {
     const ux = q[0] - p[0], uy = q[1] - p[1], uz = q[2] - p[2];
     const vx = r[0] - p[0], vy = r[1] - p[1], vz = r[2] - p[2];
     const nn = unit(uy * vz - uz * vy, uz * vx - ux * vz, ux * vy - uy * vx);
@@ -172,27 +173,27 @@ function rootRidge(tris, i, { len, top, half, n = 6 }) {
 
 function greatPineRootsGeometry() {
   const tris = new Tris();
-  rootRidge(tris, 0, { len: LONG.len, top: longTop, half: (d) => LONG.w * (1 - 0.45 * (d / LONG.len)), n: 10 });
+  rootRidge(tris, 0, { len: LONG.len, top: longTop, half: (/** @type {number} */ d) => LONG.w * (1 - 0.45 * (d / LONG.len)), n: 10 });
   ROOT_YAWS.forEach((_, i) => {
     if (i === 0) return;
     const len = 1.9 + 0.9 * b.hash01(i, 1, 2243);
     const top0 = 0.55 + 0.35 * b.hash01(i, 2, 2257);
     rootRidge(tris, i, {
       len,
-      top: (d) => top0 * Math.pow(clamp01(1 - (d - 0.75) / (len - 0.75)), 1.3),
-      half: (d) => (0.36 + 0.1 * b.hash01(i, 3, 2271)) * (1 - 0.5 * (d / len)),
+      top: (/** @type {number} */ d) => top0 * Math.pow(clamp01(1 - (d - 0.75) / (len - 0.75)), 1.3),
+      half: (/** @type {number} */ d) => (0.36 + 0.1 * b.hash01(i, 3, 2271)) * (1 - 0.5 * (d / len)),
     });
   });
   const parts = [tris.geometry()];
-  const add = (g, color) => parts.push(colorParts(g, color));
+  const add = (/** @type {THREE.BufferGeometry} */ g, /** @type {(x: number, y: number, z: number) => number[]} */ color) => parts.push(colorParts(g, color));
   // the flare where the roots meet the trunk: a low cone of bark
   const flare = new THREE.CylinderGeometry(0.9, 1.35, 0.9, 12, 1, true);
   flare.translate(GREAT_PINE.x, 0.42, GREAT_PINE.z);
-  add(flare, (x, y, z) => scale3(lerp3(BARK_DARK, BARK, clamp01(y / 0.9)), 0.85 + 0.25 * b.hash01(Math.round(x * 4), Math.round(z * 4), 2285)));
+  add(flare, (/** @type {number} */ x, /** @type {number} */ y, /** @type {number} */ z) => scale3(lerp3(BARK_DARK, BARK, clamp01(y / 0.9)), 0.85 + 0.25 * b.hash01(Math.round(x * 4), Math.round(z * 4), 2285)));
   // the mossy hollow to nap in
   const bed = new THREE.CylinderGeometry(0.62, 0.72, 0.08, 10);
   bed.translate(NAP.x, 0.04, NAP.z);
-  add(bed, (x, y, z) => scale3(lerp3(MOSS, MOSS_LIGHT, b.hash01(Math.round(x * 6), Math.round(z * 6), 2299)), 0.95));
+  add(bed, (/** @type {number} */ x, /** @type {number} */ y, /** @type {number} */ z) => scale3(lerp3(MOSS, MOSS_LIGHT, b.hash01(Math.round(x * 6), Math.round(z * 6), 2299)), 0.95));
   // the spring's ring of mossy stones, and the flat one to drink from
   for (let k = 0; k < 9; k++) {
     const a = (k / 9) * Math.PI * 2 + 0.4 * b.hash01(k, 1, 2313);
@@ -203,13 +204,13 @@ function greatPineRootsGeometry() {
     g.scale(1.2, 0.55, 1);
     g.rotateY(a);
     g.translate(x, 0.06, z);
-    add(g, (vx, vy, vz) => lerp3(scale3(STONE, 0.8 + 0.25 * b.hash01(Math.round(vx * 8), Math.round(vz * 8), 2341)), MOSS, smoothstep(0.06, 0.16, vy) * 0.6));
+    add(g, (/** @type {number} */ vx, /** @type {number} */ vy, /** @type {number} */ vz) => lerp3(scale3(STONE, 0.8 + 0.25 * b.hash01(Math.round(vx * 8), Math.round(vz * 8), 2341)), MOSS, smoothstep(0.06, 0.16, vy) * 0.6));
   }
   const slab = new THREE.DodecahedronGeometry(0.5, 0);
   slab.scale(1.1, 0.16, 0.8);
   slab.rotateY(0.3);
   slab.translate(DRINK.x, 0.03, DRINK.z - 0.12);
-  add(slab, (x, y, z) => scale3(STONE, 0.85 + 0.25 * b.hash01(Math.round(x * 5), Math.round(z * 5), 2355)));
+  add(slab, (/** @type {number} */ x, /** @type {number} */ y, /** @type {number} */ z) => scale3(STONE, 0.85 + 0.25 * b.hash01(Math.round(x * 5), Math.round(z * 5), 2355)));
   const geo = mergeGeometries(parts, false);
   for (const p of parts) p.dispose();
   return geo;
@@ -220,7 +221,7 @@ function greatPineRootsGeometry() {
  * itself (builder.pine, swaying) and its roots, spring stones, bed and needle
  * drift as one mesh. The caller tags it and adds the colliders and perches.
  */
-export function addGreatPine(scene, { wind } = /** @type {any} */ ({})) {
+export function addGreatPine(/** @type {THREE.Scene} */ scene, { wind } = /** @type {any} */ ({})) {
   const tree = b.pine(GREAT_PINE.x, GREAT_PINE.z, GREAT_PINE.scale, { wind });
   tree.name = 'greatPine';
   scene.add(tree);

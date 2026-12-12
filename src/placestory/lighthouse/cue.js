@@ -12,6 +12,7 @@ const near = up(NEAR_POST), far = up(FAR_POST), biscuit = up(BISCUIT_AT), pebble
 const d2 = (/** @type {Pt} */ a, /** @type {Pt} */ b) => Math.hypot(a.x - b.x, a.z - b.z);
 
 const SEE = { key: 'see', goal: pebble, take: COILS.map((c) => ({ x: c.x, z: c.z })), caller: biscuit }; // the mark sits on Pebble; the ropes twinkle from the start
+const SEE_HELD = { key: 'see', goal: pebble, caller: biscuit }; // a coil in her mouth: no star left where it lay
 const HOOK = { key: 'hook', goal: far, take: [far], caller: biscuit };
 const LAY = { key: 'lay', goal: lay, take: [lay], caller: biscuit };
 const WATCH = { key: 'watch', goal: near, caller: biscuit };
@@ -45,7 +46,7 @@ function sortCoils(/** @type {Pt} */ cat) {
 // The line is not up yet: see her, find the right rope, tie it, take it across.
 /** @param {PebbleNow} n @param {Pt} cat @returns {Cue | null} */
 function ropeCue({ step, held, tied, wrong, leaps }, cat) {
-  if (step < 1) return SEE;
+  if (step < 1) return held ? SEE_HELD : SEE;
   if (tied && !leaps) return null; // no way across yet: the course has its own offer
   if (tied) return held === RIGHT ? HOOK : LAY;
   if (held) return tryCue(held);

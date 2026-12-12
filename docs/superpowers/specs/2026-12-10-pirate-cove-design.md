@@ -171,7 +171,7 @@ New row in `test/fixtures/area-budgets.json`, set from the measured build plus 1
 **Nobody builds anything from this page until the owner has read it and answered these.** The recommendation is my own, not a decision.
 
 1. **Is a second treasure hunt wanted at all** (the Reef already has one)? My recommendation: yes only if the map-following is the point. If not, drop the world.
-2. **Pirates, as a theme, for the two players?** I designed it with no weapons and gull "pirates". Say if even a ship's flag should be a gull flag or no flag.
+2. **Pirates, as a theme, for two children?** I designed it with no weapons and gull "pirates". Say if even a ship's flag should be a gull flag or no flag.
 3. **The ride:** dinghy (my pick, uses the `boat` row and the kit) or a rope swing (needs new sim code)?
 4. **The save:** confirm the Cove adds only `walks.piratecove` and the story record `piratecove` inside the one world-ids step (job `world-ids-all`), and nothing of its own. Whether the three finds are *kept* (a collection or a keepsake) is a separate save change not designed here.
 5. **Order on the ladder:** after Tulip Polder and the Fjord Harbour, or elsewhere? It is a small build, so it can fill a gap.

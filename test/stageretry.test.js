@@ -1,3 +1,4 @@
+import { eachRow } from './helpers/eachrow.js';
 import { describe, it, expect, vi, beforeEach } from 'vitest';
 import { createAreaLoader } from '../src/game/areaload.js';
 import { STAGED_AREAS } from '../scripts/buildjson.mjs';
@@ -9,8 +10,7 @@ const CASES = STAGED_AREAS.map((a) => [a.id, `../src/world/${a.id}stages.js`, `l
 
 describe('stage loaders retry after a failed download', () => {
   beforeEach(() => { vi.resetModules(); for (const c of CASES) vi.doUnmock(c[3]); });
-  for (const [name, mod, fn, dep] of CASES) {
-    it(`${name}: the second call succeeds after the first import rejects`, async () => {
+  it(`every staged place: the second call succeeds after the first import rejects`, () => eachRow(CASES, (c) => c[0], async ([name, mod, fn, dep]) => {
       let fail = true;
       vi.doMock(dep, () => { if (fail) throw new Error('offline'); return {}; });
       const m = await import(mod);
@@ -22,10 +22,8 @@ describe('stage loaders retry after a failed download', () => {
       await expect(m[fn]()).resolves.toBe(m.ST);
       expect(again[fn]).toBeTypeOf('function');
       vi.doUnmock(dep);
-    });
-  }
-  for (const [name, mod, fn, dep] of CASES) {
-    it(`${name}, through the area loader: a failure then a retry loads the stage`, async () => {
+    }, { after: () => { vi.resetModules(); for (const c of CASES) vi.doUnmock(c[3]); } }), 120000);
+  it(`every staged place: through the area loader: a failure then a retry loads the stage`, () => eachRow(CASES, (c) => c[0], async ([name, mod, fn, dep]) => {
       let fail = true;
       vi.doMock(dep, () => { if (fail) throw new Error('offline'); return {}; });
       const s = await import(mod);
@@ -34,6 +32,5 @@ describe('stage loaders retry after a failed download', () => {
       fail = false;
       expect((await loader.ensure(name)).id).toBe(name);
       vi.doUnmock(dep);
-    });
-  }
+    }, { after: () => { vi.resetModules(); for (const c of CASES) vi.doUnmock(c[3]); } }), 120000);
 });

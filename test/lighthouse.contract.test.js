@@ -1,5 +1,6 @@
 // Lighthouse Point's beauty contract (docs/test-diet.md, step 3): every Lighthouse beauty pass in one file, one block per pass.
 // New Lighthouse beauty passes add rows here, not a new test file.
+import { eachRow } from './helpers/eachrow.js';
 import { afterAll, afterEach, beforeAll, describe, expect, it, vi } from 'vitest';
 import * as __s0 from 'three';
 import * as __s1 from '../src/world/lighthouseseasons.js';
@@ -38,6 +39,7 @@ import * as __s33 from '../src/world/lighthousedetail34.js';
 import * as __s34 from '../src/world/lighthousedetail35.js';
 import * as __s35 from '../src/world/lighthousedetail36.js';
 import * as __s36 from '../src/world/lighthousedetail37.js';
+import * as __s37_detail38 from '../src/world/lighthousedetail38.js';
 import * as __s37 from '../src/world/lighthousethrift.js';
 import * as __s38 from '../src/world/lighthouse.js';
 import * as __s39 from '../src/render/wind.js';
@@ -71,6 +73,9 @@ const m_goldmice = await import('../src/goldmice.js');
 
 // Lighthouse Point, beauty pass 13: festive evenings, her voice and moves, the regatta, the polish. Pooled points only, fixed slots, the shared caps.
 // Every case names its own clock (`now`, `hour`, `clock: 'off'`); nothing reads the real one, so it holds at any hour, on any date and under TZ=UTC.
+/** Rows each pass adds to one table test at the foot of this file. @type {Record<'still' | 'pools' | 'slots', [string, () => void][]>} */
+const EVERY_PASS = { still: [], pools: [], slots: [] };
+
 describe("pass 13", () => {
 const THREE = __s0;
 const { createLighthouseSeasons } = __s1;
@@ -498,9 +503,9 @@ describe('the whale reads as a whale', () => {
 });
 
 describe('every hour, every date, still and lite', () => {
-  it('a still walk is the same at any system time (named hour)', () => {
+  EVERY_PASS.still.push(['pass 16', () => {
     for (const hour of [3, 7, 12, 20, 22]) { const ref = make({ hour, reducedMotion: true }); ref.s.update(0.03, 1); const a = snap(ref.s); for (const h of [0, 12, 22]) atHour(h, () => { const m = make({ hour, reducedMotion: true }); m.s.update(0.03, 1); expect(snap(m.s)).toBe(a); }); }
-  });
+  }]);
   it('every pool stays inside its slots in every rung and weather, rare ones forced', () => {
     for (const lite of [false, true]) for (const hour of [3, 7, 12, 17, 20, 22]) for (const storm of [0, 0.9]) { const m = make({ hour, lite, whale: 'now', turtle: 'now', balloon: 'now', shoot: 'now', clock: null, wx: { storm, fog: 0, stars: 0 } }); for (let t = 0; t < 40; t += 0.5) m.s.update(0.5, t); expect(live(m.s)).toBeLessThanOrEqual(m.s.solid.geometry.attributes.aSize.count); expect(live(m.s, 'glow')).toBeLessThanOrEqual(m.s.glow.geometry.attributes.aSize.count); }
     expect(D16.solid).toBeGreaterThan(D16.solidLite);
@@ -605,9 +610,9 @@ describe('the rare ones', () => {
 });
 
 describe('every hour, every date, still and lite', () => {
-  it('a still walk is the same at any system time (named hour)', () => {
+  EVERY_PASS.still.push(['pass 17', () => {
     for (const hour of [3, 7, 12, 18.8, 22]) { const ref = make({ hour, tide: 0, heron: 'now', reducedMotion: true }); ref.s.update(0.03, 1); const a = snap(ref.s); for (const h of [0, 12, 22]) atHour(h, () => { const m = make({ hour, tide: 0, heron: 'now', reducedMotion: true }); m.s.update(0.03, 1); expect(snap(m.s)).toBe(a); }); }
-  });
+  }]);
   it('every pool stays inside its slots in every rung and weather, rare ones forced', () => {
     for (const lite of [false, true]) for (const hour of [3, 6.5, 7, 12, 17.5, 18.8, 22]) for (const storm of [0, 0.9]) { const m = make({ hour, lite, tide: 0, heron: 'now', otter: 'now', rabbit: 'now', whale: 'now', turtle: 'now', balloon: 'now', shoot: 'now', clock: null, wx: { storm, fog: 0, stars: 0 } }); for (let t = 0; t < 70; t += 0.5) m.s.update(0.5, t); expect(live(m.s)).toBeLessThanOrEqual(m.s.solid.geometry.attributes.aSize.count); expect(live(m.s, 'glow')).toBeLessThanOrEqual(m.s.glow.geometry.attributes.aSize.count); }
     expect(D17.solid).toBeGreaterThan(D17.solidLite);
@@ -680,9 +685,9 @@ describe('the rare first hop', () => {
 });
 
 describe('every hour, every date, still and lite', () => {
-  it('a still walk is the same at any system time (named hour)', () => {
+  EVERY_PASS.still.push(['pass 18', () => {
     for (const hour of [3, 7, 12, 18.8, 22]) { const ref = make({ hour, tide: 0, season: 'summer', reducedMotion: true }); ref.s.update(0.03, 1); const a = snap(ref.s); for (const h of [0, 12, 22]) atHour(h, () => { const m = make({ hour, tide: 0, season: 'summer', reducedMotion: true }); m.s.update(0.03, 1); expect(snap(m.s)).toBe(a); }); }
-  });
+  }]);
   it('every pool stays inside its slots in every rung and weather, rare ones forced', () => {
     for (const lite of [false, true]) for (const hour of [3, 6.5, 7, 12, 17.5, 18.8, 22]) for (const storm of [0, 0.9]) { const m = make({ hour, lite, tide: 0, season: 'summer', fledge: 'now', chicks: 'now', heron: 'now', otter: 'now', rabbit: 'now', whale: 'now', turtle: 'now', balloon: 'now', clock: null, wx: { storm, fog: 0, stars: 0 } }); for (let t = 0; t < 40; t += 0.5) m.s.update(0.5, t); expect(live(m.s)).toBeLessThanOrEqual(m.s.solid.geometry.attributes.aSize.count); expect(live(m.s, 'glow')).toBeLessThanOrEqual(m.s.glow.geometry.attributes.aSize.count); }
     expect(D18.solid).toBeGreaterThan(D18.solidLite);
@@ -765,9 +770,9 @@ describe('the sandcastle', () => {
 });
 
 describe('every hour, every date, still and lite', () => {
-  it('a still walk is the same at any system time (named hour)', () => {
+  EVERY_PASS.still.push(['pass 19', () => {
     for (const hour of [3, 7, 12, 17.9, 18.3, 22]) { const ref = make({ hour, tide: 0, reducedMotion: true }); ref.s.update(0.03, 1); const a = snap(ref.s); for (const h of [0, 12, 22]) atHour(h, () => { const m = make({ hour, tide: 0, reducedMotion: true }); m.s.update(0.03, 1); expect(snap(m.s)).toBe(a); }); }
-  });
+  }]);
   it('every pool stays inside its slots in every rung and weather, rare ones forced', () => {
     for (const lite of [false, true]) for (const hour of [3, 7, 12, 17.9, 18.3, 22]) for (const storm of [0, 0.9]) { const m = make({ hour, lite, tide: 0, season: 'summer', mend: 'now', fledge: 'now', chicks: 'now', heron: 'now', otter: 'now', rabbit: 'now', whale: 'now', turtle: 'now', balloon: 'now', clock: null, wx: { storm, fog: 0, stars: 0 } }); for (let t = 0; t < 40; t += 0.4) m.s.update(0.4, t); expect(live(m.s)).toBeLessThanOrEqual(m.s.solid.geometry.attributes.aSize.count); expect(live(m.s, 'glow')).toBeLessThanOrEqual(m.s.glow.geometry.attributes.aSize.count); }
     expect(D19.solid).toBeGreaterThan(D19.solidLite);
@@ -834,15 +839,13 @@ describe('the kite on the strand', () => {
   });
 });
 
-describe('every hour, every date, still and lite', () => {
-  it('a still walk is the same at any system time (named hour)', () => {
+  EVERY_PASS.still.push(['pass 20', () => {
     for (const hour of [3, 7, 12, 17.9, 22]) { const ref = make({ hour, kite: 'now', ship: 'now', reducedMotion: true }); ref.s.update(0.03, 1); const a = snap(ref.s); for (const h of [0, 12, 22]) atHour(h, () => { const m = make({ hour, kite: 'now', ship: 'now', reducedMotion: true }); m.s.update(0.03, 1); expect(snap(m.s)).toBe(a); }); }
-  });
-  it('every pool stays inside its slots in every rung, hour and weather, rare ones forced; never grows; frees its points', () => {
+  }]);
+  EVERY_PASS.pools.push(['pass 20', () => {
     for (const lite of [false, true]) for (const hour of [3, 7, 12, 17.9, 22]) for (const storm of [0, 0.9]) { const m = make({ hour, lite, tide: 0, mend: 'now', fledge: 'now', chicks: 'now', heron: 'now', otter: 'now', rabbit: 'now', whale: 'now', turtle: 'now', balloon: 'now', kite: 'now', ship: 'now', clock: null, wx: { storm, fog: 0, stars: 0 } }); for (let t = 0; t < 60; t += 1) m.s.update(1, t); expect(live(m.s)).toBeLessThanOrEqual(m.s.solid.geometry.attributes.aSize.count); expect(live(m.s, 'glow')).toBeLessThanOrEqual(m.s.glow.geometry.attributes.aSize.count); }
     const { scene, s } = make({ hour: 12, clock: null, kite: 'now' }); const pos = s.solid.geometry.attributes.position.array; for (let t = 0; t < 100; t += 0.5) s.update(0.5, t); expect(s.solid.geometry.attributes.position.array).toBe(pos); expect(scene.children.length).toBeLessThanOrEqual(2); s.dispose(); expect(scene.children.length).toBe(0);
-  });
-});
+  }]);
 });
 
 // Lighthouse Point, beauty pass 21: crabs sparring, a postal boat, a rare aurora. Pooled points only, fixed slots, no sound.
@@ -898,15 +901,13 @@ describe('the aurora', () => {
   });
 });
 
-describe('every hour, every date, still and lite', () => {
-  it('a still walk is the same at any system time (named hour)', () => {
+  EVERY_PASS.still.push(['pass 21', () => {
     for (const hour of [3, 7, 12, 17.9, 22]) { const ref = make({ hour, duel: 'now', post: 'now', aurora: 'now', reducedMotion: true }); ref.s.update(0.03, 1); const a = snap(ref.s); for (const h of [0, 12, 22]) atHour(h, () => { const m = make({ hour, duel: 'now', post: 'now', aurora: 'now', reducedMotion: true }); m.s.update(0.03, 1); expect(snap(m.s)).toBe(a); }); }
-  });
-  it('every pool stays inside its slots in every rung, hour and weather, rare ones forced; never grows; frees its points', () => {
+  }]);
+  EVERY_PASS.pools.push(['pass 21', () => {
     for (const lite of [false, true]) for (const hour of [3, 7, 12, 17.9, 22]) for (const storm of [0, 0.9]) { const m = make({ hour, lite, tide: 0, mend: 'now', fledge: 'now', chicks: 'now', heron: 'now', otter: 'now', rabbit: 'now', whale: 'now', turtle: 'now', balloon: 'now', kite: 'now', ship: 'now', duel: 'now', post: 'now', aurora: 'now', clock: null, wx: { storm, fog: 0, stars: 0 } }); for (let t = 0; t < 60; t += 1) m.s.update(1, t); expect(live(m.s)).toBeLessThanOrEqual(m.s.solid.geometry.attributes.aSize.count); expect(live(m.s, 'glow')).toBeLessThanOrEqual(m.s.glow.geometry.attributes.aSize.count); }
     const { scene, s } = make({ hour: 12, clock: null, post: 'now', duel: 'now' }); const pos = s.solid.geometry.attributes.position.array; for (let t = 0; t < 100; t += 0.5) s.update(0.5, t); expect(s.solid.geometry.attributes.position.array).toBe(pos); expect(scene.children.length).toBeLessThanOrEqual(2); s.dispose(); expect(scene.children.length).toBe(0);
-  });
-});
+  }]);
 });
 
 // Lighthouse Point, beauty pass 22: puffins, a seal pup, a far kite-surfer, a dawn mist. Pooled points only, fixed slots, no sound.
@@ -972,15 +973,13 @@ describe('the dawn mist', () => {
   });
 });
 
-describe('every hour, every date, still and lite', () => {
-  it('a still walk is the same at any system time (named hour)', () => {
+  EVERY_PASS.still.push(['pass 22', () => {
     for (const hour of [3, 7, 12, 17.9, 22]) { const ref = make({ hour, puffin: 'now', pup: 'now', surf: 'now', mist: 'now', reducedMotion: true }); ref.s.update(0.03, 1); const a = snap(ref.s); for (const h of [0, 12, 22]) atHour(h, () => { const m = make({ hour, puffin: 'now', pup: 'now', surf: 'now', mist: 'now', reducedMotion: true }); m.s.update(0.03, 1); expect(snap(m.s)).toBe(a); }); }
-  });
-  it('every pool stays inside its slots in every rung, hour and weather, rare ones forced; never grows; frees its points', () => {
+  }]);
+  EVERY_PASS.pools.push(['pass 22', () => {
     for (const lite of [false, true]) for (const hour of [3, 7, 12, 17.9, 22]) for (const storm of [0, 0.9]) { const m = make({ hour, lite, tide: 0, mend: 'now', fledge: 'now', chicks: 'now', heron: 'now', otter: 'now', rabbit: 'now', whale: 'now', turtle: 'now', balloon: 'now', kite: 'now', ship: 'now', duel: 'now', post: 'now', aurora: 'now', puffin: 'now', pup: 'now', surf: 'now', mist: 'now', clock: null, wx: { storm, fog: 0, stars: 0 } }); for (let t = 0; t < 60; t += 1) m.s.update(1, t); expect(live(m.s)).toBeLessThanOrEqual(m.s.solid.geometry.attributes.aSize.count); expect(live(m.s, 'glow')).toBeLessThanOrEqual(m.s.glow.geometry.attributes.aSize.count); }
     const { scene, s } = make({ hour: 12, clock: null, surf: 'now', pup: 'now', puffin: 'now' }); const pos = s.solid.geometry.attributes.position.array; for (let t = 0; t < 100; t += 0.5) s.update(0.5, t); expect(s.solid.geometry.attributes.position.array).toBe(pos); expect(scene.children.length).toBeLessThanOrEqual(2); s.dispose(); expect(scene.children.length).toBe(0);
-  });
-});
+  }]);
 });
 
 // Lighthouse Point, beauty pass 23: a cat's prints in the wet sand, swallows over the lawn, far heat lightning. Pooled points only, fixed slots, no sound.
@@ -1038,15 +1037,13 @@ describe('the heat lightning', () => {
   });
 });
 
-describe('every hour, every date, still and lite', () => {
-  it('a still walk is the same at any system time (named hour)', () => {
+  EVERY_PASS.still.push(['pass 23', () => {
     for (const hour of [3, 7, 12, 17.9, 23]) { const ref = make({ hour, prints: 'now', swallows: 'now', heat: 'now', reducedMotion: true }); ref.s.update(0.03, 1); const a = snap(ref.s); for (const h of [0, 12, 22]) atHour(h, () => { const m = make({ hour, prints: 'now', swallows: 'now', heat: 'now', reducedMotion: true }); m.s.update(0.03, 1); expect(snap(m.s)).toBe(a); }); }
-  });
-  it('every pool stays inside its slots in every rung, hour and weather, rare ones forced; never grows; frees its points', () => {
+  }]);
+  EVERY_PASS.pools.push(['pass 23', () => {
     for (const lite of [false, true]) for (const hour of [3, 7, 12, 17.9, 23]) for (const storm of [0, 0.9]) { const m = make({ hour, lite, tide: 0, mend: 'now', fledge: 'now', chicks: 'now', heron: 'now', otter: 'now', rabbit: 'now', whale: 'now', turtle: 'now', balloon: 'now', kite: 'now', ship: 'now', duel: 'now', post: 'now', aurora: 'now', puffin: 'now', pup: 'now', surf: 'now', mist: 'now', prints: 'now', swallows: 'now', heat: 'now', clock: null, wx: { storm, fog: 0, stars: 0 } }); for (let t = 0; t < 60; t += 1) m.s.update(1, t); expect(live(m.s)).toBeLessThanOrEqual(m.s.solid.geometry.attributes.aSize.count); expect(live(m.s, 'glow')).toBeLessThanOrEqual(m.s.glow.geometry.attributes.aSize.count); }
     const { scene, s } = make({ hour: 12, clock: null, prints: 'now', swallows: 'now', heat: 'now' }); const pos = s.solid.geometry.attributes.position.array; for (let t = 0; t < 100; t += 0.5) s.update(0.5, t); expect(s.solid.geometry.attributes.position.array).toBe(pos); expect(scene.children.length).toBeLessThanOrEqual(2); s.dispose(); expect(scene.children.length).toBe(0);
-  });
-});
+  }]);
 });
 
 // Lighthouse Point, beauty pass 24: a sailor mending a net, a diving tern, a bell buoy. Pooled points only, fixed slots, no sound.
@@ -1102,15 +1099,13 @@ describe('the buoy', () => {
   });
 });
 
-describe('every hour, every date, still and lite', () => {
-  it('a still walk is the same at any system time (named hour)', () => {
+  EVERY_PASS.still.push(['pass 24', () => {
     for (const hour of [3, 7, 12, 17.9, 23]) { const ref = make({ hour, sailor: 'now', tern: 'now', buoy: 'now', reducedMotion: true }); ref.s.update(0.03, 1); const a = snap(ref.s); for (const h of [0, 12, 22]) atHour(h, () => { const m = make({ hour, sailor: 'now', tern: 'now', buoy: 'now', reducedMotion: true }); m.s.update(0.03, 1); expect(snap(m.s)).toBe(a); }); }
-  });
-  it('every pool stays inside its slots in every rung, hour and weather, rare ones forced; never grows; frees its points', () => {
+  }]);
+  EVERY_PASS.pools.push(['pass 24', () => {
     for (const lite of [false, true]) for (const hour of [3, 7, 12, 17.9, 23]) for (const storm of [0, 0.9]) { const m = make({ hour, lite, tide: 0, mend: 'now', fledge: 'now', chicks: 'now', heron: 'now', otter: 'now', rabbit: 'now', whale: 'now', turtle: 'now', balloon: 'now', kite: 'now', ship: 'now', duel: 'now', post: 'now', aurora: 'now', puffin: 'now', pup: 'now', surf: 'now', mist: 'now', prints: 'now', swallows: 'now', heat: 'now', sailor: 'now', tern: 'now', buoy: 'now', clock: null, wx: { storm, fog: 0, stars: 0 } }); for (let t = 0; t < 60; t += 1) m.s.update(1, t); expect(live(m.s)).toBeLessThanOrEqual(m.s.solid.geometry.attributes.aSize.count); expect(live(m.s, 'glow')).toBeLessThanOrEqual(m.s.glow.geometry.attributes.aSize.count); }
     const { scene, s } = make({ hour: 12, clock: null, sailor: 'now', tern: 'now', buoy: 'now' }); const pos = s.solid.geometry.attributes.position.array; for (let t = 0; t < 100; t += 0.5) s.update(0.5, t); expect(s.solid.geometry.attributes.position.array).toBe(pos); expect(scene.children.length).toBeLessThanOrEqual(2); s.dispose(); expect(scene.children.length).toBe(0);
-  });
-});
+  }]);
 });
 
 // Lighthouse Point, beauty pass 25: a boat home at dusk, plankton in the night surf, a stray dog, the tern splash as a ring. Pooled points only, fixed slots, no sound.
@@ -1174,15 +1169,13 @@ describe('the tern splash ring', () => {
   });
 });
 
-describe('every hour, every date, still and lite', () => {
-  it('a still walk is the same at any system time (named hour)', () => {
+  EVERY_PASS.still.push(['pass 25', () => {
     for (const hour of [3, 7, 12, 18, 19.5, 23]) { const ref = make({ hour, boat: 'now', plankton: 'now', dog: 'now', tern: 'now', reducedMotion: true }); ref.s.update(0.03, 1); const a = snap(ref.s); for (const h of [0, 12, 22]) atHour(h, () => { const m = make({ hour, boat: 'now', plankton: 'now', dog: 'now', tern: 'now', reducedMotion: true }); m.s.update(0.03, 1); expect(snap(m.s)).toBe(a); }); }
-  });
-  it('every pool stays inside its slots in every rung, hour and weather, rare ones forced; never grows; frees its points', () => {
+  }]);
+  EVERY_PASS.pools.push(['pass 25', () => {
     for (const lite of [false, true]) for (const hour of [3, 7, 12, 18, 19.5, 23]) for (const storm of [0, 0.9]) { const m = make({ hour, lite, tide: 0, mend: 'now', fledge: 'now', chicks: 'now', heron: 'now', otter: 'now', rabbit: 'now', whale: 'now', turtle: 'now', balloon: 'now', kite: 'now', ship: 'now', duel: 'now', post: 'now', aurora: 'now', puffin: 'now', pup: 'now', surf: 'now', mist: 'now', prints: 'now', swallows: 'now', heat: 'now', sailor: 'now', tern: 'now', buoy: 'now', boat: 'now', plankton: 'now', dog: 'now', clock: null, wx: { storm, fog: 0, stars: 0 } }); for (let t = 0; t < 120; t += 1) { m.s.update(1, t); expect(live(m.s)).toBeLessThanOrEqual(m.s.solid.geometry.attributes.aSize.count); expect(live(m.s, 'glow')).toBeLessThanOrEqual(m.s.glow.geometry.attributes.aSize.count); } }
     const { scene, s } = make({ hour: 19, clock: null, boat: 'now', plankton: 'now', dog: 'now', tern: 'now' }); const pos = s.solid.geometry.attributes.position.array; for (let t = 0; t < 100; t += 0.5) s.update(0.5, t); expect(s.solid.geometry.attributes.position.array).toBe(pos); expect(scene.children.length).toBeLessThanOrEqual(2); s.dispose(); expect(scene.children.length).toBe(0);
-  });
-});
+  }]);
 });
 
 // Lighthouse Point, beauty pass 26: geese in a V, a gull stealing a chip from the bench, flying fish. Pooled points only, fixed slots, no sound.
@@ -1248,15 +1241,13 @@ describe('the flying fish', () => {
   });
 });
 
-describe('every hour, every date, still and lite', () => {
-  it('a still walk is the same at any system time (named hour)', () => {
+  EVERY_PASS.still.push(['pass 26', () => {
     for (const hour of [3, 7, 12, 13, 18, 23]) { const o = { hour, geese: 'now', gullchip: 'now', fish: 'now', season: 'summer', reducedMotion: true }; const ref = make(o); ref.s.update(0.03, 1); const a = snap(ref.s); for (const h of [0, 12, 22]) atHour(h, () => { const m = make(o); m.s.update(0.03, 1); expect(snap(m.s)).toBe(a); }); }
-  });
-  it('every pool stays inside its slots in every rung, hour and weather, rare ones forced; never grows; frees its points', () => {
+  }]);
+  EVERY_PASS.pools.push(['pass 26', () => {
     for (const lite of [false, true]) for (const hour of [3, 7, 12, 13, 18, 23]) for (const storm of [0, 0.9]) { const m = make({ hour, lite, tide: 0, geese: 'now', gullchip: 'now', fish: 'now', boat: 'now', plankton: 'now', dog: 'now', tern: 'now', sailor: 'now', buoy: 'now', season: 'summer', clock: null, wx: { storm, fog: 0, stars: 0 } }); for (let t = 0; t < 120; t += 1) { m.s.update(1, t); expect(live(m.s)).toBeLessThanOrEqual(m.s.solid.geometry.attributes.aSize.count); expect(live(m.s, 'glow')).toBeLessThanOrEqual(m.s.glow.geometry.attributes.aSize.count); } }
     const { scene, s } = make({ hour: 13, clock: null, geese: 'now', gullchip: 'now', fish: 'now', season: 'spring' }); const pos = s.solid.geometry.attributes.position.array; for (let t = 0; t < 100; t += 0.5) s.update(0.5, t); expect(s.solid.geometry.attributes.position.array).toBe(pos); expect(scene.children.length).toBeLessThanOrEqual(2); s.dispose(); expect(scene.children.length).toBe(0);
-  });
-});
+  }]);
 });
 
 // Lighthouse Point, beauty pass 27: geese in a clear V, a crab's tracks, rain drops in the beam, a climber on the pinnacle. Pooled points only, fixed slots, no sound.
@@ -1321,15 +1312,13 @@ describe('the climber', () => {
   });
 });
 
-describe('every hour, every date, still and lite', () => {
-  it('a still walk is the same at any system time (named hour)', () => {
+  EVERY_PASS.still.push(['pass 27', () => {
     for (const hour of [3, 7, 12, 13, 18, 22]) { const o = { hour, trail: 'now', drops: 'now', climber: 'now', geese: 'now', season: 'spring', reducedMotion: true }; const ref = make(o); ref.s.update(0.03, 1, view); const a = snap(ref.s); for (const h of [0, 12, 22]) atHour(h, () => { const m = make(o); m.s.update(0.03, 1, view); expect(snap(m.s)).toBe(a); }); }
-  });
-  it('every pool stays inside its slots in every rung, hour and weather, rare ones forced; never grows; frees its points', () => {
+  }]);
+  EVERY_PASS.pools.push(['pass 27', () => {
     for (const lite of [false, true]) for (const hour of [3, 7, 12, 13, 18, 22]) for (const storm of [0, 0.5, 0.9]) { const m = make({ hour, lite, tide: 0, trail: 'now', drops: 'now', climber: 'now', geese: 'now', gullchip: 'now', fish: 'now', boat: 'now', plankton: 'now', dog: 'now', tern: 'now', sailor: 'now', buoy: 'now', season: 'summer', clock: null, wx: { storm, fog: 0, stars: 0 } }); for (let t = 0; t < 120; t += 1) { m.s.update(1, t, view); expect(live(m.s)).toBeLessThanOrEqual(m.s.solid.geometry.attributes.aSize.count); expect(live(m.s, 'glow')).toBeLessThanOrEqual(m.s.glow.geometry.attributes.aSize.count); } }
     const { scene, s } = make({ hour: 12, clock: null, trail: 'now', climber: 'now', geese: 'now', season: 'spring' }); const pos = s.solid.geometry.attributes.position.array; for (let t = 0; t < 100; t += 0.5) s.update(0.5, t, view); expect(s.solid.geometry.attributes.position.array).toBe(pos); expect(scene.children.length).toBeLessThanOrEqual(2); s.dispose(); expect(scene.children.length).toBe(0);
-  });
-});
+  }]);
 });
 
 // Lighthouse Point, beauty pass 28: a ring of starfish, a paper boat, a dew web. Pooled points only, fixed slots, no sound.
@@ -1389,15 +1378,13 @@ describe('the dew web', () => {
   });
 });
 
-describe('every hour, every date, still and lite', () => {
-  it('a still walk is the same at any system time (named hour)', () => {
+  EVERY_PASS.still.push(['pass 28', () => {
     for (const hour of [3, 7, 12, 13, 18, 22]) { const o = { hour, cluster: 'now', paper: 'now', web: 'now', reducedMotion: true }; const ref = make(o); ref.s.update(0.03, 1); const a = snap(ref.s); for (const h of [0, 12, 22]) atHour(h, () => { const m = make(o); m.s.update(0.03, 1); expect(snap(m.s)).toBe(a); }); }
-  });
-  it('every pool stays inside its slots in every rung, hour and weather, rare ones forced; never grows; frees its points', () => {
+  }]);
+  EVERY_PASS.pools.push(['pass 28', () => {
     for (const lite of [false, true]) for (const hour of [3, 7, 12, 18, 22]) for (const storm of [0, 0.5, 0.9]) { const m = make({ hour, lite, tide: 0, cluster: 'now', paper: 'now', web: 'now', trail: 'now', climber: 'now', geese: 'now', season: 'summer', clock: null, wx: { storm, fog: 0, stars: 0 } }); for (let t = 0; t < 120; t += 1) { m.s.update(1, t); expect(live(m.s)).toBeLessThanOrEqual(m.s.solid.geometry.attributes.aSize.count); expect(live(m.s, 'glow')).toBeLessThanOrEqual(m.s.glow.geometry.attributes.aSize.count); } }
     const { scene, s } = make({ hour: 7, clock: null, cluster: 'now', paper: 'now', web: 'now' }); const pos = s.solid.geometry.attributes.position.array; for (let t = 0; t < 100; t += 0.5) s.update(0.5, t); expect(s.solid.geometry.attributes.position.array).toBe(pos); expect(scene.children.length).toBeLessThanOrEqual(2); s.dispose(); expect(scene.children.length).toBe(0);
-  });
-});
+  }]);
 });
 
 // Lighthouse Point, beauty pass 29: the keeper feeding the gulls, shells washing up, the dew web's strands. Pooled points only, fixed slots, no sound.
@@ -1461,16 +1448,16 @@ describe('the web strands', () => {
 });
 
 describe('every hour, every date, still and lite', () => {
-  it('a still walk is the same at any system time (named hour)', () => {
+  EVERY_PASS.still.push(['pass 29', () => {
     for (const hour of [3, 7, 12, 13, 18, 22]) { const o = { hour, feed: 'now', shells: 'now', web: 'now', reducedMotion: true }; const ref = make(o); ref.s.update(0.03, 1); const a = snap(ref.s); for (const h of [0, 12, 22]) atHour(h, () => { const m = make(o); m.s.update(0.03, 1); expect(snap(m.s)).toBe(a); }); }
-  });
+  }]);
   it('a still dawn has the keeper, three gulls and two crumbs; a still day has six shells', () => {
     const o = { reducedMotion: true }; expect(dK({ hour: 7, feed: 'now', ...o }, { hour: 7, ...off, ...o }, KIND.gull)).toBe(3); expect(dK({ hour: 7, feed: 'now', ...o }, { hour: 7, ...off, ...o }, KIND.dot)).toBe(2); expect(dS({ hour: 12, shells: 'now', ...o }, { hour: 12, ...off, ...o })).toBe(6);
   });
-  it('every pool stays inside its slots in every rung, hour and weather, rare ones forced; never grows; frees its points', () => {
+  EVERY_PASS.pools.push(['pass 29', () => {
     for (const lite of [false, true]) for (const hour of [3, 7, 12, 18, 22]) for (const storm of [0, 0.5, 0.9]) { const m = make({ hour, lite, tide: 0, feed: 'now', shells: 'now', web: 'now', cluster: 'now', paper: 'now', trail: 'now', climber: 'now', geese: 'now', season: 'summer', clock: null, wx: { storm, fog: 0, stars: 0 } }); for (let t = 0; t < 120; t += 1) { m.s.update(1, t); expect(live(m.s)).toBeLessThanOrEqual(m.s.solid.geometry.attributes.aSize.count); expect(live(m.s, 'glow')).toBeLessThanOrEqual(m.s.glow.geometry.attributes.aSize.count); } }
     const { scene, s } = make({ hour: 7, clock: null, feed: 'now', shells: 'now', web: 'now' }); const pos = s.solid.geometry.attributes.position.array; for (let t = 0; t < 100; t += 0.5) s.update(0.5, t); expect(s.solid.geometry.attributes.position.array).toBe(pos); expect(scene.children.length).toBeLessThanOrEqual(2); s.dispose(); expect(scene.children.length).toBe(0);
-  });
+  }]);
 });
 });
 
@@ -1604,10 +1591,10 @@ describe('still, bounded and freed', () => {
     for (const hour of [3, 6, 9, 18.5]) { const o = { hour, hog: 'now', duck: 'now', reducedMotion: true }; const ref = make(o); ref.s.update(0.03, 1); const a = snap(ref.s); for (const h of [0, 12, 22]) { vi.useFakeTimers(); vi.setSystemTime(new Date(2026, 11, 24, h, 0)); const m = make(o); m.s.update(0.03, 1); expect(snap(m.s)).toBe(a); vi.useRealTimers(); } }
     expect(dH({ hour: 18.5, hog: 'now', reducedMotion: true }, { hour: 18.5, ...off, reducedMotion: true })).toBe(1);
   });
-  it('stays inside its slots in every rung and frees its points', () => {
+  EVERY_PASS.slots.push(['pass 31', () => {
     for (const lite of [false, true]) for (const hour of [3, 6, 9, 18.5, 22]) for (const storm of [0, 0.9]) { const m = make({ hour, lite, hog: 'now', duck: 'now', clock: null, wx: { storm, fog: 0, stars: 0 } }); for (let t = 0; t < 100; t += 3.5) m.s.update(0.5, t, { cam: { x: 10, z: 10 } }); expect(m.s.solid.geometry.attributes.position.count).toBe(m.s.solid.geometry.attributes.aKind.count); m.s.dispose(); expect(m.scene.children.length).toBe(0); }
     const { scene, s } = make({ hour: 18.5, clock: null, hog: 'now' }); const pos = s.solid.geometry.attributes.position.array; for (let t = 0; t < 100; t += 0.5) s.update(0.5, t); expect(s.solid.geometry.attributes.position.array).toBe(pos); expect(scene.children.length).toBeLessThanOrEqual(2); s.dispose(); expect(scene.children.length).toBe(0);
-  });
+  }]);
 });
 });
 
@@ -1662,10 +1649,10 @@ describe('still, bounded and freed', () => {
   it('a still walk keeps its eyes open and is the same at any system time', () => {
     for (const hour of [21, 23, 3]) { const o = { hour, owl: 'now', reducedMotion: true }; const ref = make(o); ref.s.update(0.03, D32.blinkEvery + 0.1); const a = snap(ref.s); expect(count(ref.s, KIND.owl)).toBe(1); for (const h of [0, 12, 22]) { vi.useFakeTimers(); vi.setSystemTime(new Date(2026, 11, 24, h, 0)); const m = make(o); m.s.update(0.03, D32.blinkEvery + 0.1); expect(snap(m.s)).toBe(a); vi.useRealTimers(); } }
   });
-  it('stays inside its slots in every rung and frees its points', () => {
+  EVERY_PASS.slots.push(['pass 32', () => {
     for (const lite of [false, true]) for (const hour of [3, 9, 21, 23]) for (const storm of [0, 0.9]) { const m = make({ hour, lite, owl: 'now', clock: null, wx: { storm, fog: 0, stars: 0 } }); for (let t = 0; t < 100; t += 3.5) m.s.update(0.5, t); expect(m.s.solid.geometry.attributes.position.count).toBe(slots(lite).solid); m.s.dispose(); expect(m.scene.children.length).toBe(0); }
     const { scene, s } = make({ hour: 23, clock: null, owl: 'now' }); const pos = s.solid.geometry.attributes.position.array; for (let t = 0; t < 100; t += 0.5) s.update(0.5, t); expect(s.solid.geometry.attributes.position.array).toBe(pos); expect(scene.children.length).toBeLessThanOrEqual(2); s.dispose(); expect(scene.children.length).toBe(0);
-  });
+  }]);
 });
 });
 
@@ -1719,10 +1706,10 @@ describe('still, bounded and freed', () => {
   it('a still walk rests midway and is the same at any system time', () => {
     for (const hour of [8, 12, 17]) { const o = { hour, snail: 'now', reducedMotion: true }; const ref = make(o); ref.s.update(0.03, 5); const a = snap(ref.s); expect(count(ref.s, KIND.snail)).toBe(1); for (const h of [0, 12, 22]) { vi.useFakeTimers(); vi.setSystemTime(new Date(2026, 11, 24, h, 0)); const m = make(o); m.s.update(0.03, 200); expect(snap(m.s)).toBe(a); vi.useRealTimers(); } }
   });
-  it('stays inside its slots in every rung and frees its points', () => {
+  EVERY_PASS.slots.push(['pass 33', () => {
     for (const lite of [false, true]) for (const hour of [3, 9, 12, 21]) for (const storm of [0, 0.9]) { const m = make({ hour, lite, snail: 'now', clock: null, wx: { storm, fog: 0, stars: 0 } }); for (let t = 0; t < 400; t += 17) m.s.update(0.5, t); expect(m.s.solid.geometry.attributes.position.count).toBe(slots(lite).solid); m.s.dispose(); expect(m.scene.children.length).toBe(0); }
     const { scene, s } = make({ hour: 12, clock: null, snail: 'now' }); const pos = s.solid.geometry.attributes.position.array; for (let t = 0; t < 100; t += 0.5) s.update(0.5, t); expect(s.solid.geometry.attributes.position.array).toBe(pos); expect(scene.children.length).toBeLessThanOrEqual(2); s.dispose(); expect(scene.children.length).toBe(0);
-  });
+  }]);
 });
 });
 
@@ -1783,10 +1770,10 @@ describe('still, bounded and freed', () => {
   it('a still walk hovers at its first spot and is the same at any system time', () => {
     for (const hour of [10, 12, 16]) { const o = { hour, dragon: 'now', reducedMotion: true }; const ref = make(o); ref.s.update(0.03, 5); const a = snap(ref.s); expect(nd(ref.s)).toBe(1); expect(count(ref.s, KIND.dragon)).toBe(1); for (const h of [0, 12, 22]) { vi.useFakeTimers(); vi.setSystemTime(new Date(2026, 6, 24, h, 0)); const m = make(o); m.s.update(0.03, 200); expect(snap(m.s)).toBe(a); vi.useRealTimers(); } }
   });
-  it('stays inside its slots in every rung and frees its points', () => {
+  EVERY_PASS.slots.push(['pass 34', () => {
     for (const lite of [false, true]) for (const hour of [3, 9, 12, 21]) for (const storm of [0, 0.9]) { const m = make({ hour, lite, dragon: 'now', clock: null, wx: { storm, fog: 0, stars: 0 } }); for (let t = 0; t < 400; t += 17) m.s.update(0.5, t); expect(m.s.solid.geometry.attributes.position.count).toBe(slots(lite).solid); m.s.dispose(); expect(m.scene.children.length).toBe(0); }
     const { scene, s } = make({ hour: 12, clock: null, dragon: 'now' }); const pos = s.solid.geometry.attributes.position.array; for (let t = 0; t < 100; t += 0.5) s.update(0.5, t); expect(s.solid.geometry.attributes.position.array).toBe(pos); expect(scene.children.length).toBeLessThanOrEqual(2); s.dispose(); expect(scene.children.length).toBe(0);
-  });
+  }]);
 });
 });
 
@@ -1847,10 +1834,10 @@ describe('still, bounded and freed', () => {
   it('a still walk stands at its first spot and is the same at any system time', () => {
     for (const hour of [10, 12, 16]) { const o = { hour, robin: 'now', reducedMotion: true }; const ref = make(o); ref.s.update(0.03, 5); const a = snap(ref.s); expect(nd(ref.s)).toBe(1); expect(count(ref.s, KIND.robin)).toBe(1); for (const h of [0, 12, 22]) { vi.useFakeTimers(); vi.setSystemTime(new Date(2026, 6, 24, h, 0)); const m = make(o); m.s.update(0.03, 200); expect(snap(m.s)).toBe(a); vi.useRealTimers(); } }
   });
-  it('stays inside its slots in every rung and frees its points', () => {
+  EVERY_PASS.slots.push(['pass 35', () => {
     for (const lite of [false, true]) for (const hour of [3, 9, 12, 21]) for (const storm of [0, 0.9]) { const m = make({ hour, lite, robin: 'now', clock: null, wx: { storm, fog: 0, stars: 0 } }); for (let t = 0; t < 400; t += 17) m.s.update(0.5, t); expect(m.s.solid.geometry.attributes.position.count).toBe(slots(lite).solid); m.s.dispose(); expect(m.scene.children.length).toBe(0); }
     const { scene, s } = make({ hour: 12, clock: null, robin: 'now' }); const pos = s.solid.geometry.attributes.position.array; for (let t = 0; t < 100; t += 0.5) s.update(0.5, t); expect(s.solid.geometry.attributes.position.array).toBe(pos); expect(scene.children.length).toBeLessThanOrEqual(2); s.dispose(); expect(scene.children.length).toBe(0);
-  });
+  }]);
 });
 });
 
@@ -1911,10 +1898,10 @@ describe('still, bounded and freed', () => {
   it('a still walk sits at its first spot and is the same at any system time', () => {
     for (const hour of [18, 20, 22]) { const o = { hour, frog: 'now', reducedMotion: true }; const ref = make(o); ref.s.update(0.03, 5); const a = snap(ref.s); expect(nd(ref.s)).toBe(1); expect(count(ref.s, KIND.frog)).toBe(1); for (const h of [0, 12, 22]) { vi.useFakeTimers(); vi.setSystemTime(new Date(2026, 6, 24, h, 0)); const m = make(o); m.s.update(0.03, 200); expect(snap(m.s)).toBe(a); vi.useRealTimers(); } }
   });
-  it('stays inside its slots in every rung and frees its points', () => {
+  EVERY_PASS.slots.push(['pass 36', () => {
     for (const lite of [false, true]) for (const hour of [3, 12, 19, 21]) for (const storm of [0, 0.9]) { const m = make({ hour, lite, frog: 'now', clock: null, wx: { storm, fog: 0, stars: 0 } }); for (let t = 0; t < 400; t += 17) m.s.update(0.5, t); expect(m.s.solid.geometry.attributes.position.count).toBe(slots(lite).solid); m.s.dispose(); expect(m.scene.children.length).toBe(0); }
     const { scene, s } = make({ hour: 20, clock: null, frog: 'now' }); const pos = s.solid.geometry.attributes.position.array; for (let t = 0; t < 100; t += 0.5) s.update(0.5, t); expect(s.solid.geometry.attributes.position.array).toBe(pos); expect(scene.children.length).toBeLessThanOrEqual(2); s.dispose(); expect(scene.children.length).toBe(0);
-  });
+  }]);
 });
 });
 
@@ -1972,10 +1959,51 @@ describe('still, bounded and freed', () => {
   it('a still walk sits at the foot and is the same at any system time', () => {
     for (const hour of [9, 12, 16]) { const o = { hour, lady: 'now', reducedMotion: true }; const ref = make(o); ref.s.update(0.03, 5); const a = snap(ref.s); expect(nd(ref.s)).toBe(1); expect(count(ref.s, KIND.lady)).toBe(1); for (const h of [0, 12, 22]) { vi.useFakeTimers(); vi.setSystemTime(new Date(2026, 6, 24, h, 0)); const m = make(o); m.s.update(0.03, 200); expect(snap(m.s)).toBe(a); vi.useRealTimers(); } }
   });
-  it('stays inside its slots in every rung and frees its points', () => {
+  EVERY_PASS.slots.push(['pass 37', () => {
     for (const lite of [false, true]) for (const hour of [3, 12, 15, 21]) for (const storm of [0, 0.9]) { const m = make({ hour, lite, lady: 'now', clock: null, wx: { storm, fog: 0, stars: 0 } }); for (let t = 0; t < 400; t += 17) m.s.update(0.5, t); expect(m.s.solid.geometry.attributes.position.count).toBe(slots(lite).solid); m.s.dispose(); expect(m.scene.children.length).toBe(0); }
     const { scene, s } = make({ hour: 12, clock: null, lady: 'now' }); const pos = s.solid.geometry.attributes.position.array; for (let t = 0; t < 100; t += 0.5) s.update(0.5, t); expect(s.solid.geometry.attributes.position.array).toBe(pos); expect(scene.children.length).toBeLessThanOrEqual(2); s.dispose(); expect(scene.children.length).toBe(0);
+  }]);
+});
+});
+
+// Lighthouse Point, beauty pass 38 (LGT-3): dust motes drifting through the lamp's beam on clear nights. Pooled points only, fixed slots.
+// Every case names its own hour; nothing reads the real clock, so it holds at any hour, on any date and under TZ=UTC.
+describe("pass 38", () => {
+const THREE = __s0;
+const { createLighthouseTide, slots } = __s2;
+const { drawDetail38, D38 } = __s37_detail38;
+const { KIND } = __s9;
+
+const CALM = { storm: 0, fog: 0, stars: 0 };
+const STORMY = { storm: 0.9, fog: 0, stars: 0 };
+const FOGGY = { storm: 0, fog: 0.9, stars: 0 };
+const make = (o = {}) => { const scene = new THREE.Scene(); return { scene, s: createLighthouseTide({ scene, clock: 'off', hour: 22, ground: { y: () => 6 }, wx: CALM, tide: 0, ...o }) }; };
+const nd = (s) => Array.from(s.solid.geometry.attributes.aSize.array).filter((x) => x > 0).length;
+const snap = (s) => JSON.stringify([Array.from(s.solid.geometry.attributes.position.array), Array.from(s.solid.geometry.attributes.aSize.array)]);
+
+describe('the pure rules', () => {
+  it('the mote count is fixed', () => {
+    expect(D38.motes).toBe(12); expect(D38.solid).toBe(12);
   });
+});
+
+describe('the dust motes', () => {
+  it('appear on a clear night with the lamp lit, not in lite, storm, fog or day', () => {
+    const at = (o, t = 10) => { const m = make({ clock: null, ...o }); m.s.update(0.03, t, { lit: 1, beam: 0.6 }); return m.s; };
+    const night = at({ hour: 22, dust: 'now' }); const day = at({ hour: 12, dust: 'now' }); const liteNight = at({ hour: 22, dust: 'now', lite: true }); const stormy = at({ hour: 22, dust: 'now', wx: STORMY }); const foggy = at({ hour: 22, dust: 'now', wx: FOGGY });
+    expect(nd(night)).toBeGreaterThan(nd(day)); expect(nd(night)).toBeGreaterThan(nd(liteNight)); expect(nd(night)).toBeGreaterThan(nd(stormy)); expect(nd(night)).toBeGreaterThan(nd(foggy));
+  });
+});
+
+describe('still, bounded and freed', () => {
+  it('a still walk is the same at any system time', () => {
+    const o = { hour: 22, dust: 'now', reducedMotion: true }; const ref = make(o); ref.s.update(0.03, 5); const a = snap(ref.s);
+    for (const h of [0, 12, 22]) { vi.useFakeTimers(); vi.setSystemTime(new Date(2026, 11, 24, h, 0)); const m = make(o); m.s.update(0.03, 5); expect(snap(m.s)).toBe(a); vi.useRealTimers(); }
+  });
+  EVERY_PASS.slots.push(['pass 38', () => {
+    for (const lite of [false, true]) for (const hour of [3, 22]) for (const storm of [0, 0.9]) for (const fog of [0, 0.9]) { const m = make({ hour, lite, dust: 'now', clock: null, wx: { storm, fog, stars: 0 } }); for (let t = 0; t < 100; t += 3.5) m.s.update(0.5, t); expect(m.s.solid.geometry.attributes.position.count).toBe(slots(lite).solid); m.s.dispose(); expect(m.scene.children.length).toBe(0); }
+    const { scene, s } = make({ hour: 22, clock: null, dust: 'now' }); const pos = s.solid.geometry.attributes.position.array; for (let t = 0; t < 100; t += 0.5) s.update(0.5, t); expect(s.solid.geometry.attributes.position.array).toBe(pos); expect(scene.children.length).toBeLessThanOrEqual(2); s.dispose(); expect(scene.children.length).toBe(0);
+  }]);
 });
 });
 
@@ -2595,4 +2623,10 @@ describe('LOW, the wind and reduced motion', () => {
   });
   it('need no wind at all (a picture page has none)', () => { const { mesh } = made(); expect(mesh.onBeforeRender).toBe(THREE.Object3D.prototype.onBeforeRender); expect(mesh.count).toBe(THRIFT.count); });
 });
+});
+
+describe('every pass', () => {
+  it('a still walk is the same at any system time (named hour)', () => eachRow(EVERY_PASS.still, (r) => r[0], (r) => { r[1](); }, { after: () => { vi.useRealTimers(); } }), 600_000);
+  it('every pool stays inside its slots in every rung, hour and weather, rare ones forced; never grows; frees its points', () => eachRow(EVERY_PASS.pools, (r) => r[0], (r) => { r[1](); }, { after: () => { vi.useRealTimers(); } }), 600_000);
+  it('stays inside its slots in every rung and frees its points', () => eachRow(EVERY_PASS.slots, (r) => r[0], (r) => { r[1](); }, { after: () => { vi.useRealTimers(); } }), 600_000);
 });

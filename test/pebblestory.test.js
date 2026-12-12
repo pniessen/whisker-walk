@@ -489,6 +489,15 @@ describe('seeing Pebble is seen and heard (the clarity pass)', () => {
     expect(S.COILS.map((k) => [k.id, k.x, k.z])).toEqual([['frayed', 3.4, 29], ['short', -32.5, -10.8], ['sound', -14.8, -19.4]]);
     expect([S.SEEN_R, S.TAKE_R, S.NEAR_R, S.FAR_R, S.PULLS]).toEqual([15, 0.9, 1.5, 1.2, 3]);
   });
+  it('a coil in her mouth before she has seen Pebble leaves no take mark behind; put down, the marks come back', () => {
+    for (const { id } of S.COILS) {
+      const c = pebbleCue(base({ step: 0, held: id }), { x: 0, z: 0 });
+      expect(c).toMatchObject({ key: 'see', goal: { x: S.PEBBLE_AT.x, z: S.PEBBLE_AT.z, level: S.TOP }, caller: { x: S.BISCUIT_AT.x, z: S.BISCUIT_AT.z } });
+      expect(c.take ?? []).toEqual([]);
+      expect(pebbleCue(base({ step: 0, held: id }), { x: 1, z: 1 })).toBe(c); // asked every frame: nothing is built
+    }
+    expect(pebbleCue(base({ step: 0 }), { x: 0, z: 0 }).take).toHaveLength(3);
+  });
   it('the mark moves from Pebble to the first coil once she is seen', () => {
     const here = { x: S.COILS[0].x + 1, z: S.COILS[0].z };
     const next = pebbleCue(base({ step: 1 }), here);

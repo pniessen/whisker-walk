@@ -1,6 +1,7 @@
 // The Crystal Cave's story-arc cues: every mission step (0 to 7) can be played from the start to the end with no skills, every target is in a place she can walk to, every
 // step has a cue that points at the next target (the meow's ring and picture, a glint, a line, a journal hint) in both word sets, the legs are not longer than the plan
 // implies, and a save at any step (or a hostile one) still walks to the end. No WebGL: the real Lumi and light show run on a bare THREE.Scene.
+import { eachRow } from './helpers/eachrow.js';
 import { describe, it, expect } from 'vitest';
 import * as THREE from 'three';
 import { readFileSync } from 'node:fs';
@@ -206,8 +207,7 @@ describe('(c) every step has a cue that points at the next target, and every cue
     expect(CUES.map((c) => c.step)).toEqual(ALL_STEPS);
     for (const c of CUES) expect(trail.some((t) => t.step === c.step), `step ${c.step} was never seen on the walk`).toBe(true);
   });
-  for (const c of CUES) {
-    it(`step ${c.step} (${c.goal}): the ring points at the target, shows a picture, has lines, and a journal hint`, () => {
+  it(`every cue: the ring points at the target, shows a picture, has lines, and a journal hint`, () => eachRow(CUES, (c) => `step ${c.step}`, (c) => {
       expect(c.lines.length + (c.target ? 1 : 0) + (c.journal ? 1 : 0), `step ${c.step} has NO cue`).toBeGreaterThan(0);
       const hits = trail.filter((t) => t.step === c.step && t.goal.g.kind === c.goal);
       expect(hits.length, `no goal of kind ${c.goal} at step ${c.step}`).toBeGreaterThan(0);
@@ -223,8 +223,8 @@ describe('(c) every step has a cue that points at the next target, and every cue
       expect(typeof HINTS[c.journal], `journal hint ${c.journal}`).toBe('string');
       expect(CRYSTAL_HINTS[c.journal], `journal hint ${c.journal} joined the page table`).toBe(HINTS[c.journal]);
       withOffWords(() => expect(bannedIn(HINTS[c.journal]), c.journal).toBeNull());
-    });
-    it(`step ${c.step}: every line resolves in the Clan and the everyday word sets, has no banned word, and is said by the live code`, () => {
+    }), 120000);
+    it(`every cue: every line resolves in the Clan and the everyday word sets, has no banned word, and is said by the live code`, () => eachRow(CUES, (c) => `step ${c.step}`, (c) => {
       for (const id of c.lines) {
         expect(hasPhrase(id), `${id} is not in the phrase table`).toBe(true);
         const clan = phrase(id);
@@ -238,8 +238,7 @@ describe('(c) every step has a cue that points at the next target, and every cue
         });
         expect(LIVE_SRC, `${id} is defined but no live file says it`).toContain(`phrase('${id}')`);
       }
-    });
-  }
+    }), 120000);
 });
 
 // ---- (d) distance and sight -------------------------------------------------------------------------------------------------------------
@@ -281,8 +280,7 @@ describe('(d) the distance from where she was to the next target', () => {
 
 // ---- (e) the stuck-state sweep ------------------------------------------------------------------------------------------------------------
 describe('(e) from every saved step, a walk can still reach the end', () => {
-  for (const s of ALL_STEPS) {
-    it(`a save at step ${s} (sparks ${M.SPARKS_AT[s]}) plays to step 7, pays once if it was not yet paid, and saves no carried stone`, () => {
+  it(`every saved step: a save there plays to step 7, pays once if it was not yet paid, and saves no carried stone`, () => eachRow(ALL_STEPS, (s) => `step ${s}`, (s) => {
       const r = rig(save(s));
       expect(M.nextGoal(recOf(r)).kind).toMatch(/lumi|stone|deliver|heart|rest/);
       play(r);
@@ -290,17 +288,14 @@ describe('(e) from every saved step, a walk can still reach the end', () => {
       expect(r.awards.length, 'paid once, or not at all when the story was already done').toBe(s === 7 ? 0 : 1);
       expect(JSON.parse(r.storage.getItem(SAVE_KEY) ?? '{}').crystal ?? {}).not.toHaveProperty('carrying');
       r.lum.dispose();
-    });
-  }
-  for (const [name, hostile] of [['sparks without a step', { step: 0, sparks: 1 }], ['a step without its sparks', { step: 3, sparks: 0 }], ['all sparks, step 2', { step: 2, sparks: 7 }], ['nonsense', { step: 'x', sparks: -3 }], ['too big', { step: 99, sparks: 99 }]]) {
-    it(`a hostile save (${name}) is repaired and still reaches the end`, () => {
+    }), 300000);
+  it(`every hostile save: a hostile save is repaired and still reaches the end`, () => eachRow([['sparks without a step', { step: 0, sparks: 1 }], ['a step without its sparks', { step: 3, sparks: 0 }], ['all sparks, step 2', { step: 2, sparks: 7 }], ['nonsense', { step: 'x', sparks: -3 }], ['too big', { step: 99, sparks: 99 }]], (h) => h[0], ([name, hostile]) => {
       const r = rig(hostile);
       play(r);
       expect(M.normalize(recOf(r)).step).toBe(7);
       expect(r.awards.length).toBeLessThanOrEqual(1);
       r.lum.dispose();
-    });
-  }
+    }), 300000);
   it('a walk that ends with a stone in her mouth leaves it home on the next walk, whatever the step', () => {
     for (const i of [0, 1, 2]) {
       const r = rig(save(i + 1));

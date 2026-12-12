@@ -6,14 +6,17 @@ sends, field by field, when, the limits, and the queries to read it. `docs/repor
 
 - **One switch.** Settings, "Send play and speed reports" (`crashUpload` in `src/settings.js`). It covers everything on this
   page: crash reports, speed, walk summaries, counts and R&D steps. **On by default in every build** (three players in
-  development). Off: nothing is sent, not even the session row, and the report code does not load. It is in the home
+  development). Off: nothing is sent, not even the session row, and `src/telemetry.js` and `src/perfupload.js` do not load
+  (`src/crashlog.js` always loads, to keep the crash log on the device). Play and walk events from while it is off are
+  dropped, and the stored last-session record (with any unfinished walk) is removed, so turning it on again does not send
+  them. It is in the home
   screen's Settings on every product (web, iPhone/iPad app, Board, family build) and also in the Board's own system menu
   (`src/board/menu.js`, "Send play and speed reports: On/Off").
 - **Never collected:** names (cat or person), saves, save or cat codes, room codes, friend codes, device or player ids,
   per-install tokens, anything typed, IP addresses (the game sends none; Supabase's own request logs see one, see
   `docs/PRIVACY.md`). Rows carry content ids (place, job, step, sheet, button) and numbers only.
 - **Two tables, insert only.** `crash_reports` and `perf_reports`. The public key can add rows and read nothing. Schema:
-  `supabase/migrations/0007`, `0008` and `0011_telemetry_v16.sql` (this work).
+  `supabase/migrations/0007`, `0008`, `0011_telemetry_v16.sql` and `0012_report_retention_v17.sql`.
 
 ## Products
 
@@ -35,7 +38,7 @@ or a batch of up to 20 rows (one JSON array). Only `crash_reports` and `perf_rep
 no keys, or the switch off: no request. A failed request is dropped: **no retry, ever**.
 
 The report code is lazy: `src/telemetry.js`, `src/logsend.js`, `src/crashlog.js`, `src/perfupload.js` are their own
-chunks. Start-up carries only the tap in `src/diagnostics.js` (a 60-entry line of events waiting for the chunk) and the
+chunks. Start-up carries only the tap in `src/diagnostics.js` (a 60-entry line of events waiting for the chunk, emptied when the switch is turned off) and the
 loader in `src/boot/devicelogs.js`.
 
 ## The rows, field by field
@@ -43,6 +46,8 @@ loader in `src/boot/devicelogs.js`.
 ### `crash_reports` (src/crashlog.js; unchanged except `product`)
 
 One row per **new** failure (same kind, message, file and line = same `id`), at most 5 per session.
+The `id` is the table's primary key and holds no build or product, so a failure with an `id` already in the table is
+refused: a row is the first report of it, not every device's.
 
 | Column | What |
 | --- | --- |
@@ -51,7 +56,7 @@ One row per **new** failure (same kind, message, file and line = same `id`), at 
 | `message` | at most 140 characters; quotes, links, code-like words, emails, ids and long numbers removed on the device |
 | `file`, `line` | the script file name (never a path or query) and line |
 | `place` | the place id, or `home` |
-| `build` | the build stamp, letters and digits only |
+| `build` | the build stamp with the spaces, the dot separator and `+` taken out (`abc12342026-12-06`; not the form `perf_reports` uses) |
 | `tier` | device class / quality tier, e.g. `tablet/high` |
 | `couch`, `room` | two-player couch mode on; in an online room (true/false) |
 | `crumbs` | up to 8 step names before the failure (`walk:woods`, `card:story`, `load:reef`) |
@@ -75,7 +80,7 @@ Every `perf_reports` row has the same columns. A column that does not apply is e
 | `median_ms`, `p95_ms`, `slow_share` | frame gap median and 95th percentile (ms), share of frames over 40 ms |
 | `thermal`, `low_power` | the app's heat state (`nominal`...`critical`) and Low Power Mode |
 | `first_frame_s` | seconds to the first paint (session rows) |
-| `detail` | a flat JSON object, per kind below. Keys: lower case, digits, `_ : . -`, at most 40 characters. Values: numbers, true/false, or lower-case ids (no spaces, no capitals), at most 40 characters. At most 40 keys, 1 kB. The table refuses anything else. |
+| `detail` | a flat JSON object, per kind below. Keys: lower case, digits, `_ : . -`, at most 40 characters. Values: numbers, true/false, or lower-case ids (no spaces, no capitals), at most 40 characters. At most 40 keys, 1 kB. The table refuses anything else. The web build stops at 560 characters of JSON and leaves out the rest. |
 | `time`, `draws`, `triangles`, `first_walk_s`, `token` | used by the older `summary`/`rung` rows only. `token` is now always empty (no ids) |
 
 ### `session`: one per start of the game
@@ -84,7 +89,7 @@ Sent when the report chunk loads (just after start-up, or with the first event a
 
 | `detail` key | What |
 | --- | --- |
-| `prev` | how the **previous** session on this device ended: `clean` (the page or app was put away), `crash` (a `frame`, `error` or `gl` failure happened), `cut` (it stopped while open: killed, crashed hard, out of memory), `none` (no record: first start, or the switch was off) |
+| `prev` | how the **previous** session on this device ended: `clean` (the page or app was put away), `crash` (a `frame`, `error` or `gl` failure happened), `cut` (it stopped while open: killed, crashed hard, out of memory), `none` (no record on this device: first start, or the switch was off, which removes it) |
 | `startup_ms` | milliseconds to the first contentful paint |
 | `ready_ms` | milliseconds until the game's start-up code had run (the home screen can be used) |
 | `cores`, `dpr`, `touch` | processor count, device pixel ratio, touch screen (true/false) |
@@ -96,7 +101,8 @@ Column `tier` holds the device class (`phone`, `tablet`, `laptop`, `tv`, `deskto
 ### `walk`: one per walk
 
 Sent when the walk ends (with that walk's `use`, `warn` and `step` rows in the same request). A walk the page was closed in
-is kept on the device when the page is hidden and sent at the next start with `end: cut`.
+is kept on the device when the page is hidden and sent at the next start with `end: cut`, unless the switch is turned
+off first (then it is removed).
 
 | `detail` key | What |
 | --- | --- |
@@ -130,7 +136,7 @@ Same timing and limit as `warn`.
 | --- | --- |
 | `place:<id>` | a walk starts in that place |
 | `sheet:<id>` | a home sheet or menu is opened (`menu`, `places`, `together`, `journal`, `settings`, `grownups`, ...; the same ids as the save's own usage counts, `src/usage.js`) |
-| `btn:<name>` | a walk button or its key or pad equivalent (`btn:pause`, `btn:meow`, `btn:pounce`, ...) |
+| `btn:<name>` | a walk button on the touch screen or its pad equivalent (`btn:pause`, `btn:meow`, `btn:pounce`, ...). Keyboard keys are not counted; `btn:pause` also counts when the game pauses itself |
 | `gate:<id>`, `ride:<id>`, `card:<id>` | a gate crossed, a fair ride taken, a story or find card shown |
 
 ### `step`: one row per R&D event
@@ -142,7 +148,7 @@ Batched (with the walk row, or 10 at a time, or when the page is hidden), at mos
 | `what` | Sent when | Other `detail` keys |
 | --- | --- | --- |
 | `job-step` | a place job's step ends, however it ends | `id` (job id), `step` (index), `out` (`done` or `left`), `secs` (time on the step), `help` (highest help-ladder rung reached, `src/jobs/ladder.js`: 0 none, 1 and 2 nudges, 3 the player asked), `retries` |
-| `job` | a job ends | `id`, `out` (`done`, `left`), `steps` (its length) or `step` (where it was left). Every started job ends as one `job` row, so `job` rows count starts |
+| `job` | a job ends | `id`, `out` (`done`, `left`), `steps` (its length) or `step` (where it was left). Every started job ends as one `job` row, so `job` rows count starts (except a job still open when the page is closed, or past the session limit) |
 | `story` | a place story moves on, tells a part, is finished, or the walk ends with it unfinished | `id` (the place), `step`, `part` (a bit), `out` (`step`, `part`, `done`, `left`) |
 | `first-walk` | the guided first walk reaches a step, or is skipped | `step` (1 walk, 2 hello, 3 fish, 4 follow, 5 pounce, 6 finish, 7 home, 8 free), `out: skipped` |
 | `clan-pick` | the clan moment is shown, a clan is picked from it or from the pill, or "Not yet" is tapped | `at` (`shown`, `card`, `pill`, `not-yet`), `id` (the clan) |
@@ -162,6 +168,8 @@ To add one: `track('clan-pick', { at: 'question' })` from `src/diagnostics.js`. 
 A row over the server limit is dropped silently (the request still succeeds), so the game never turns it into retries. A
 visitor the server cannot tell apart (no `cf-connecting-ip`) shares the `unknown` numbers in `ww_limits`. Change a number
 with an `update public.ww_limits ...`; no function to re-create.
+
+Rows older than 180 days are deleted by the same gate, on about 1 insert in 200 (`0012_report_retention_v17.sql`).
 
 ## Inputs: which team asks what
 
@@ -358,8 +366,8 @@ and never retry. Send nothing while the app's "Send play and speed reports" sett
 Rules the server enforces (a row that breaks one is refused):
 
 - `kind` one of `session`, `walk`, `warn`, `use`, `step` (leave `summary` and `rung` to the web build).
-- `build` `^[A-Za-z0-9._+-]{1,40}$`; `device` `^[A-Za-z0-9,_-]{0,32}$` (the `utsname` machine id); `place` at most 24
-  characters (use the web game's place ids); `tier` at most 16; `rung` 0-7 or null; `median_ms`/`p95_ms` 0-1000;
+- `build` at most 40 characters (send `^[A-Za-z0-9._+-]{1,40}$`); `device` `^[A-Za-z0-9,_-]{0,32}$` (the `utsname` machine id);
+  `place` at most 24 characters (use the web game's place ids); `tier` at most 16; `rung` 0-7 or null; `median_ms`/`p95_ms` 0-1000;
   `slow_share` 0-1; `thermal` one of `nominal`, `fair`, `serious`, `critical` (`ProcessInfo.thermalState`);
   `memory_gb` 0.1-4095 or null; `first_frame_s` 0-3600 or null.
 - `detail`: a flat object, at most 40 keys and 1 kB. Keys `^[a-z0-9_:.-]{1,40}$`. Values: a number, `true`/`false`, or a

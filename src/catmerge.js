@@ -483,7 +483,7 @@ export function mergeSaves({ local, cloud, base = null, now = Date.now(), localA
   const asleep = new Map();
   for (const s of [...L.sleepingCats, ...C.sleepingCats, ...sleepers]) if (s.rank) asleep.set(content(s), Math.max(s.rank, asleep.get(content(s)) ?? 0));
   // and her roles are merged the same way (no base for a sleeper: the later save decides the choices)
-  const ctx = { cloudNewer: L0.changedAt > 0 && C0.changedAt > 0 ? C0.changedAt > L0.changedAt : cloudAt > localAt };
+  const ctx = { cloudNewer: L0.changedAt > 0 && C0.changedAt > 0 ? C0.changedAt > L0.changedAt : (!B && C0.changedAt > L0.changedAt) || cloudAt > localAt }; // (no base, and only the cloud ever recorded a choice: a lost save's fresh defaults never beat it)
   const asleepRoles = new Map();
   for (const s of [...L.sleepingCats, ...C.sleepingCats, ...sleepers]) if (s.roles) asleepRoles.set(content(s), mergeRoles(asleepRoles.get(content(s)), s.roles, undefined, ctx));
   for (const s of [...L.sleepingCats, ...cloudSleep, ...sleepers].map((c) => withRoles(withRank(c, asleep.get(content(c))), asleepRoles.get(content(c))))) {
