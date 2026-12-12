@@ -262,7 +262,7 @@ export function createLaunchLive(ctx) {
       view.update(step, t);
 
       const r = norm();
-      const near = catPos ? /** @type {{ C?: boolean }} */ (zones.update(catPos.x, catPos.z)).C : false;
+      const near = catPos ? (/** @type {boolean} */ (/** @type {{ C?: boolean }} */ (zones.update(catPos.x, catPos.z)).C ?? false)) : false;
 
       // the demo: every 5 minutes of the room's clock the pad launches by itself (a siren first); it saves nothing
       const d = L.demoState(wall());
