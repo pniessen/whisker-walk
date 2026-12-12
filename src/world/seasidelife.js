@@ -82,7 +82,7 @@ export function jobLife(area, life, ctx) {
   let heist = /** @type {unknown} */ (null);
   let vill = /** @type {{ hidden?: boolean, group: { visible: boolean } } | null} */ (null);
   const back = () => { life.restoreFolk(); if (vill) { vill.hidden = false; vill.group.visible = true; vill = null; } };
-  area.jobFlags = { restoreFolk: back };
+  area.jobFlags = { restoreFolk: back, borrowFolk: () => life.borrowFolk() }; // borrowFolk: a finished job's own people are still there
   return {
     ...life,
     restoreFolk: back,

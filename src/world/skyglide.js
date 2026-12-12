@@ -6,8 +6,10 @@
 //   * LIFT (2.5 s): she rises a drawn 4 m on the pad's column and drifts a little toward the landing. GLIDE (3.5 s): a shallow arc over the gap, the stick bends the line
 //     within +-2.5 m and never the end (the last 1.5 m are straightened onto the landing spot). LAND (0.4 s): the height eases down to 0 and she comes to rest on the spot;
 //   * the LANDING is the nearest of the precomputed free hop-off spots on the far island (the plan's own, which a test floods), so it is never in a collider or the rim;
-//   * a HARD CAP (GLIDE.maxSec) and the rule that a frame longer than GLIDE.hitchSec (a hitch, a tab put away, a pause) PLACES her on the landing spot, never mid-air.
-//     A frame of NaN or a negative one counts as no time at all. Reduced motion simulates the same seconds and draws nothing: she stays on the pad, then is placed.
+//   * a hitch, a hidden tab or a pause just RESUMES the glide: the walk clamps a frame to 0.05 s. The HARD CAP (GLIDE.maxSec) and the rule that a frame of
+//     GLIDE.hitchSec or more PLACES her on the landing spot are guards for any other caller; the walk reaches neither.
+//     A frame of NaN or a negative one counts as no time at all. Reduced motion simulates the same seconds and draws nothing: she stays on the pad, then is
+//     placed (world/skyreachlife.js answers the press at once with a chime and a line).
 // Her drawn height over the ground is `glideY(st)`. It is read ONLY by world/skyglidelive.js (the drawn lift and the camera): nothing that reads perchY (the finds, the mice,
 // the perch chain) ever reads it, and the glide never writes perchY (test/skyglide.test.js greps the sources), exactly the Moon's pounce-height rule.
 // =============================================================================
@@ -22,7 +24,7 @@ export const GLIDE = Object.freeze({
   liftH: 4, // m: the drawn height at the top of the lift
   endY: 0.25, // m: the height at the end of the arc, before the ease-down
   maxSec: 9, // s: no glide lasts longer than this, whatever else happens
-  hitchSec: 0.5, // s: a frame this long (or longer) places her on the landing spot
+  hitchSec: 0.5, // s: a frame this long (or longer) places her on the landing spot (a guard: the walk's own frame is at most 0.05 s)
   corridor: 2.5, // m: how far the stick can bend the line sideways
   straighten: 1.5, // m: the last stretch of the arc, straightened onto the landing
   latRate: 2.5, // m/s: how fast the sideways bend follows the stick

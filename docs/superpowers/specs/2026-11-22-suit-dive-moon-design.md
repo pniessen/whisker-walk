@@ -248,7 +248,7 @@ Mechanics: the default text in `clanphrases.js` is the everyday-neutral line for
 
 ### 7.2 Line by line
 
-`R` = Reef, `M` = Moon, `S` = suit. "same" = identical in both sets. Lengths suit an 11 and a 9 year old.
+`R` = Reef, `M` = Moon, `S` = suit. "same" = identical in both sets. Lengths suit two children.
 
 **Place and doors**
 
