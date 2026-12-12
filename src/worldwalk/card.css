@@ -39,15 +39,14 @@
   .wwm-pic { width: 38%; max-height: none; aspect-ratio: auto; align-self: stretch; min-height: 120px; border-bottom: 0; border-right: 5px solid var(--wwm-flag); }
   .wwm-card-body { flex: 1 1 0; padding-right: 52px; }
 }
-/* a phone (portrait): compact bottom sheet */
 @media (max-width: 600px) and (min-height: 500px) {
-  .wwm-card { bottom: 52px; left: 0; right: 0; width: 100%; max-width: 100%; border-radius: 20px 20px 0 0; max-height: 38vh; padding: 0; }
+  .wwm-card { inset: auto 0 52px 0; width: 100%; border-radius: 20px 20px 0 0; max-height: 38vh; padding: 0; }
   .wwm-pic { max-height: 80px; aspect-ratio: 16 / 7; border-bottom: 3px solid var(--wwm-flag); }
   .wwm-card-body { padding: 8px 12px; gap: 2px; }
   .wwm-card h3 { font-size: 1rem; margin-bottom: 1px; }
   .wwm-card-line { display: none; }
   .wwm-marks { gap: 2px 8px; font-size: .8rem; margin-bottom: 2px; }
   .wwm-marks li { flex: 0 1 auto; }
-  .wwm-go { margin-top: 1px; min-height: 40px; padding: 4px 16px; font-size: .95rem; }
-  .wwm-x { top: 4px; right: 4px; width: 40px; height: 40px; font-size: 1.2rem; }
+  .wwm-go { margin: 1px 0 0 0; min-height: 40px; padding: 4px 16px; font-size: .95rem; }
+  .wwm-x { inset: 4px 4px auto auto; width: 40px; height: 40px; font-size: 1.2rem; }
 }
