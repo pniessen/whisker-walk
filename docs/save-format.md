@@ -25,7 +25,12 @@ Decided by the owner on 2026-12-05 (review items A and G, `docs/engineering-revi
 3. `test/saveformat.test.js` fails a new top-level key whose format was not bumped (the fresh save's keys must equal the entry for `SAVE_FORMAT`).
 4. The new key still needs a merge rule (`src/catmerge.js`) and a sentinel (`test/savekeys.test.js`), as before.
 
-A new catalogue id with no new key (a new accessory in `CATALOG`) is also a bump: the test cannot see it, so it is on the author.
+A new id with no new key (a new accessory in `CATALOG`, a new story place, a new journal type) is also a bump, and
+`test/saveids.test.js` catches it. `test/fixtures/save-keys.json` holds, under `idSets`, every set of ids the save sanitiser
+accepts for each format (from 10 on) and a fingerprint of it. A set that changes without a new format fails, naming the set and
+the ids. After raising `SAVE_FORMAT` and adding the key list, record the new entry with `node scripts/saveids.mjs --write`
+(it only adds a missing entry, never rewrites one). A sanitiser that gains a **new** id set needs its line in
+`test/helpers/saveids.js`. Not covered: number ranges (story steps, bit masks, caps), which are still on the author.
 
 ## What the number does
 
