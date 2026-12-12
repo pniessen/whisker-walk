@@ -1,4 +1,5 @@
 import { describe, it, expect, beforeEach, afterEach } from 'vitest';
+import './helpers/jobtools.js'; // the skip hint's words come through the jobs chunk's injected phrase()
 import { createGlimpse } from '../src/jobs/glimpse.js';
 import { createGlimpseLive } from '../src/jobs/glimpselive.js';
 
@@ -103,6 +104,8 @@ beforeEach(() => {
 afterEach(() => { if (prevDoc === undefined) delete globalThis.document; else globalThis.document = prevDoc; });
 
 const make = (o = {}) => createGlimpseLive({ camera: cam, hudRoot: hud, premise: 'Find the lost bell', stops: STOPS, session, onDone: () => { calls++; }, ...o });
+// the frame is a lazy chunk: wait for it to load and attach
+const frameLoaded = async () => { await import('../src/jobs/previewframe.js'); await new Promise((r) => setTimeout(r, 0)); };
 const caption = () => hud.children.find((c) => c.id === 'hud-job-caption');
 
 describe('the live glimpse', () => {
@@ -264,28 +267,32 @@ describe('the live glimpse', () => {
       expect(g.active).toBe(true);
     } finally { Object.defineProperty(globalThis, 'navigator', { value: prev, configurable: true }); }
   });
-  it('with a title, shows the preview frame with letterbox bars and title', () => {
-    const g = make({ title: 'Test Story' });
+  it('with a title, shows the preview frame with letterbox bars and title', async () => {
+    make({ title: 'Test Story' });
+    await frameLoaded();
     const frame = hud.children.find((c) => c.id === 'hud-preview-frame');
     expect(frame).toBeTruthy();
     expect(frame.children.length).toBe(2); // top and bottom bars
     expect(frame.children[0].children.some((c) => c.id === 'hud-preview-title')).toBe(true);
   });
-  it('with skipHint: false, the skip hint is not shown', () => {
-    const g = make({ title: 'Test Story', skipHint: false });
+  it('with skipHint: false, the skip hint is not shown', async () => {
+    make({ title: 'Test Story', skipHint: false });
+    await frameLoaded();
     const frame = hud.children.find((c) => c.id === 'hud-preview-frame');
     expect(frame).toBeTruthy();
     expect(frame.querySelector('#hud-preview-skip')).toBeNull();
   });
-  it('the frame is removed with a close animation when the glimpse finishes', () => {
+  it('the frame is removed with a close animation when the glimpse finishes', async () => {
     const g = make({ title: 'Test Story' });
+    await frameLoaded();
     const frame = hud.querySelector('#hud-preview-frame');
     expect(frame).toBeTruthy();
     g.update(3.5);
     expect(frame.classList.contains('closing')).toBe(true);
   });
-  it('with reduced motion, the frame is removed immediately without animation', () => {
+  it('with reduced motion, the frame is removed immediately without animation', async () => {
     const g = make({ title: 'Test Story', reduced: true });
+    await frameLoaded();
     expect(hud.querySelector('#hud-preview-frame')).toBeTruthy();
     g.update(3.0);
     expect(hud.querySelector('#hud-preview-frame')).toBeNull();
