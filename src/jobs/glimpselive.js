@@ -56,6 +56,7 @@ export function createGlimpseLive(/** @type {{ camera: import('three').Camera, h
     if (reduced) caption.classList.add('on');
     else { void caption.offsetWidth; caption.classList.add('on'); } // flush style first so the fade-in runs
   }
+
   // it stands under whatever is at the top (the badges, the place's name), and a phone's toasts under it (world/guideroom.js)
   let placeIn = 0;
   const place = () => {

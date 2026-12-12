@@ -6,7 +6,7 @@ import { createTelemetry, startTelemetry, cleanDetail, reportRow, previousEnd, T
 import { postReport, productOf, reportBuild, PRODUCTS } from '../src/logsend.js';
 import { createDiagnostics } from '../src/diagnostics.js';
 
-const COLUMNS = ['app', 'build', 'detail', 'device', 'first_frame_s', 'kind', 'low_power', 'median_ms', 'memory_gb', 'p95_ms', 'place', 'product', 'rung', 'slow_share', 'thermal', 'tier'];
+const COLUMNS = ['app', 'build', 'detail', 'device', 'draws', 'first_frame_s', 'kind', 'low_power', 'median_ms', 'memory_gb', 'p95_ms', 'place', 'product', 'rung', 'slow_share', 'thermal', 'tier', 'triangles'];
 const flush = () => new Promise((r) => setTimeout(r, 0));
 
 function make(over = {}) {
@@ -112,8 +112,8 @@ describe('the walk row', () => {
     const kinds = t.sent.map((r) => r.kind);
     expect(kinds).toEqual(['session', 'walk', 'use', 'warn']);
     const w = t.sent[1];
-    expect(w).toMatchObject({ place: 'woods', rung: 2, tier: 'high', median_ms: 16.5, p95_ms: 16.5, slow_share: 0 });
-    expect(w.detail).toMatchObject({ end: 'home', load_ms: 1800, frames: 599, fps_med: 60.6, fps_low: 60.6, errors: 0, rung_changes: 0, since_boot_s: 1.8 });
+    expect(w).toMatchObject({ place: 'woods', rung: 2, tier: 'high', median_ms: 16.5, p95_ms: 16.5, slow_share: 0, draws: null, triangles: null });
+    expect(w.detail).toMatchObject({ end: 'home', load_ms: 1800, frames: 599, fps_med: 60.6, fps_low: 60.6, errors: 0, rung_changes: 0, since_boot_s: 1.8, rung_min: 2, rung_max: 2 });
     expect(w.detail.fps_min).toBeGreaterThan(59);
     expect(w.detail.secs).toBe(10);
     expect(t.sent[2].detail).toEqual({ 'sheet:menu': 2, 'place:woods': 1 });
