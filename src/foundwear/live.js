@@ -177,7 +177,7 @@ export function fixedWobble() {
 export function tickFindNose(session, dt, state) {
   const find = session.find;
   if (!find || find.taken || !find.spot) return false;
-  if (!session.scent?.trailTo) return false;
+  if (!session.scent?.trailTo || /** @type {{ job?: { active?: boolean } | null }} */ (session).job?.active) return false; // (a place job's paw marks are the only ones)
   if ((session.idleTime ?? 0) < AUTO_SNIFF_STILL_S) return false;
   const now = session.walkTime ?? 0;
   if (now - (session.findNoseAt ?? -Infinity) < AUTO_SNIFF_EVERY_S) return false;

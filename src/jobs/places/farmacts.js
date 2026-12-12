@@ -5,6 +5,8 @@
 // =============================================================================
 import { registerActor, registerStepFx } from '../kindslive.js';
 import { registerEnding } from '../shared.js';
+import { cuddle } from '../cuddle.js';
+import { stayWith, shotView } from '../stay.js';
 import { createCatActor } from '../actors.js';
 import { geometry } from '../itemmeshes.js';
 import { THREE, litMaterial } from '../tools.js';
@@ -132,14 +134,26 @@ function nuzzleEnding(/** @type {EndingCtx} */ ctx) {
   const lie = () => { mum.group.position.set(NEST.x, NEST.y, NEST.z); kitten.group.position.set(NEST_KITTEN.x, NEST_KITTEN.y, NEST_KITTEN.z); mum.faceTo(HAYLOFT); kitten.faceTo(mum.group.position); mum.sit(); kitten.sit(); };
   if (reduced) lie();
   else { mum.walkTo(NEST, 3.0); kitten.walkTo(NEST_KITTEN, 2.6); } // a brisk trot home: 5.6 m in under 2 s
-  let t = 0, mewed = false, settled = reduced;
+  let t = 0, mewed = false, settled = reduced, cuddling = /** @type {((dt: number) => void) | null} */ (null);
+  // once home, the cuddle in the hay takes over (cuddle.js) and they stay there; the loft's own pair sit out until the walk ends
+  // seen from the side of the two, so her back never hides the kitten (the side shotView finds open)
+  const open = shotView(ctx, NEST, { dist: 2.2, height: 0.9 }), len = Math.hypot(NEST_KITTEN.x - NEST.x, NEST_KITTEN.z - NEST.z) || 1, ax = -(NEST_KITTEN.z - NEST.z) / len, az = (NEST_KITTEN.x - NEST.x) / len;
+  const way = ax * open.x + az * open.z < 0 ? -1 : 1;
+  const stay = stayWith(ctx, { at: NEST, view: { x: ax * way, z: az * way }, actors: [mum, kitten], cheer: () => {}, every: 4, lift: 0.55, dist: 2.2, height: 0.9, seconds: 6, hold: () => { if (flags) /** @type {Record<string, unknown>} */ (flags).nest = true; }, tick: (dt) => tick(dt) });
+  const tick = (/** @type {number} */ dt) => {
+    const near = (/** @type {XZ} */ a, /** @type {XZ} */ b) => Math.hypot(a.x - b.x, a.z - b.z) < 0.05;
+    if (!settled && near(mum.group.position, NEST) && near(kitten.group.position, NEST_KITTEN)) { settled = true; lie(); }
+    if (!settled) return;
+    cuddling ??= cuddle(mum.group, kitten.group, { at: NEST_KITTEN, view: stay.view, reduced, stayPut: true, purr: () => stay.purr() });
+    cuddling(dt);
+  };
   return {
+    stay,
     update(/** @type {number} */ dt) {
       t += dt;
       mum.update(dt);
       kitten.update(dt);
-      const near = (/** @type {XZ} */ a, /** @type {XZ} */ b) => Math.hypot(a.x - b.x, a.z - b.z) < 0.05;
-      if (!settled && near(mum.group.position, NEST) && near(kitten.group.position, NEST_KITTEN)) { settled = true; lie(); }
+      tick(dt);
       if (settled && !mewed && t > 1) { mewed = true; cues?.play('mew', NEST, { loop: false, volume: 0.6 }); }
       return settled && t >= 2.1;
     },

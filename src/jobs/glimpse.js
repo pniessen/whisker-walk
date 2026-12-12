@@ -12,11 +12,11 @@ function pose(/** @type {Stop} */ s) {
   return { pos: { x: s.x, y: s.y, z: s.z }, look: { x: s.lookX, y: s.lookY, z: s.lookZ } };
 }
 
-export function createGlimpse(/** @type {readonly Stop[]} */ stops, { reduced = false, total = 3.0, from = /** @type {{ pos: { x: number, y: number, z: number }, look: { x: number, y: number, z: number } } | null} */ (null) } = {}) {
+export function createGlimpse(/** @type {readonly Stop[]} */ stops, { reduced = false, total = 3.0, still = 2.0, from = /** @type {{ pos: { x: number, y: number, z: number }, look: { x: number, y: number, z: number } } | null} */ (null) } = {}) {
   const last = pose(stops[stops.length - 1]);
-  const span = reduced ? 2.0 : total;
+  const span = reduced ? still : total;
   /** @type {ReturnType<typeof pose>[]} */ const pts = [];
-  if (!reduced) {
+  if (!reduced) { // (reduced: the last stop, still)
     if (from) pts.push({ pos: { ...from.pos }, look: { ...from.look } });
     for (const s of stops) pts.push(pose(s));
   }

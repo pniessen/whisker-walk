@@ -1,7 +1,7 @@
 // THE OLD HOUSE, THE CAT'S THINGS (beauty pass HSE-2). Pure rows, no THREE: the little things a cat's family leaves about,
 // in houseplan.js's piece shape without the level (houseplan.js gives each its room's, as it does the wing's rows). All of
 // them are still, low and walked over (r 0, so no collider, perch, path or spot changes), drawn into their room's one
-// walked-over mesh (houseparts.js flatsMesh, houseparts toys in housetoys.js), except the scratching post, a solid piece that
+// walked-over mesh (housefurniture.js flatsMesh, toys in housetoys.js), except the scratching post, a solid piece that
 // throws no shadow. The wear mark (`armwear`) shares its host piece's footprint on purpose: it is
 // drawn on it. Everything else lies clear of every piece, doorway and stair (test/house.contract.test.js, HSE-2 rows).
 const row = (/** @type {string} */ id, /** @type {string} */ room, /** @type {string} */ kind, /** @type {number} */ x, /** @type {number} */ z, /** @type {number} */ rotY, /** @type {number} */ w, /** @type {number} */ d, /** @type {number} */ h, /** @type {number} */ r, look = /** @type {string | null} */ (null), extra = /** @type {{ nocast?: boolean }} */ ({})) => ({ id, room, kind, x, z, rotY, w, d, h, r, look, ...extra });
