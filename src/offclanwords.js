@@ -252,6 +252,9 @@ export const PHRASES = Object.freeze({
   // ---- her birthday (2026-11-21): plain words; builder's pick
   'bday.home': 'Everyone is coming to the island for your birthday! 🎂',
   'bday.announce': (name) => `Everyone, come and sit round! Today is ${name}'s birthday!`,
+
+  // ---- story and job preview frame
+  'frame.skipHint': 'tap to skip',
 });
 
 // Entries for tutorialwords.js ids (the guided walk, the hints, the home
