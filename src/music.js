@@ -138,8 +138,8 @@ export function createMusic(/** @type {() => AudioContext} */ getCtx, /** @type 
   }
 
   // pluck: triangle osc → lowpass 1800 → exponential-decay envelope (0.35s).
-  function schedulePluck(/** @type {AudioContext} */ ctx, /** @type {number} */ freq, /** @type {number} */ when, /** @type {number} */ len, vel = 1, voice = null) {
-    if (voice) return /** @type {NonNullable<typeof lib>} */ (lib).playVoice(ctx, musicGain, freq, when, len, vel, voice);
+  function schedulePluck(/** @type {AudioContext} */ ctx, /** @type {number} */ freq, /** @type {number} */ when, /** @type {number} */ len, vel = 1, voice = /** @type {string | null | undefined} */ (null)) {
+    if (voice) return /** @type {NonNullable<typeof lib>} */ (lib).playVoice(ctx, /** @type {GainNode} */ (musicGain), freq, when, len, vel, voice);
     const osc = ctx.createOscillator();
     osc.type = 'triangle';
     osc.frequency.value = freq;
@@ -259,7 +259,7 @@ export function createMusic(/** @type {() => AudioContext} */ getCtx, /** @type 
       seed = pendingStart.seed;
       mood = pendingStart.mood;
       area = pendingStart.area;
-      theme = lib ? lib.themeFor(area, mood) : null;
+      theme = lib ? lib.themeFor(/** @type {string} */ (area), mood) : null;
       beatDur = theme ? theme.beat : BASE_BEAT_DUR * (mood === 'dusk' ? 1.15 : 1); // dusk: same 70bpm grid, slightly longer beats = slower feel
       beatCursor = 0;
       phraseIndex = -1;

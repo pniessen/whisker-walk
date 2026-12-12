@@ -1538,12 +1538,12 @@ const gorgeShape = await import('../src/world/gorgeshape.js');
 const { ROCK_WALKS: gorgeRockWalks, GORGE_ROCK_MOUTHS, GORGE_ROCK_KEEP } = await import('../src/world/gorge.js');
 const { seedFromCode } = await import('../src/rng.js');
 const { floodGorge } = await import('./helpers/gorgeflood.js');
-const { LOG: gorgeLog } = await import('../src/world/gorgehighlands.js');
+const { BRIDGE } = await import('../src/world/gorgehighlands.js');
 const { HIGHLANDS: gorgeHighlands } = gorgeShape;
 // the Highlands' bark-ridge-high rims are 0.35 m rock masses: their crest takes the rock's relief, so a face may stand a hand back of the line the cat stops at
 const atRim = (x, z) => gorgeHighlands.rims.some((r) => x >= r.minX - 0.02 && x <= r.maxX + 0.02 && z >= r.minZ - 0.02 && z <= r.maxZ + 0.02);
-// the fallen pine's footprint (deck and bark ridges, from its Highlands end to the clifftop's lip): ground, but drawn as the log, not as rock
-const onLog = (x, z) => x > gorgeLog.x0 - 0.3 && x < gorgeLog.x1 + 0.7 && Math.abs(z - gorgeLog.z) < 1.4;
+// the hanging bridge's footprint (deck and rope sides, from the Highlands' edge to the clifftop's lip): ground, but drawn as planks and ropes, not as rock
+const onBridge = (x, z) => x > BRIDGE.x0 - 0.3 && x < BRIDGE.x1 + 0.7 && Math.abs(z - BRIDGE.z) < 1.4;
 const { findTJunctions } = await import('./helpers/meshcheck.js');
 const { MAX_PASSES } = await import('../src/world/meshconform.js');
 const { createRockRelief, ROCK_PROUD, CAVE_PROUD, CREST_JAG } = await import('../src/world/rockrelief.js');
@@ -1970,7 +1970,7 @@ describe('the Gorge rock: rockTerrain and scree', () => {
           const ix = ex - e.nx * IN;
           const iz = ez - e.nz * IN;
           if (!reached(ex - e.nx * 0.1, ez - e.nz * 0.1) && !reached(ex - e.nx * 0.25, ez - e.nz * 0.25)) continue;
-          if (onLog(ix, iz) || onLog(ex, ez) || atRim(ex + e.nx * 0.1, ez + e.nz * 0.1)) continue;
+          if (onBridge(ix, iz) || onBridge(ex, ez) || atRim(ex + e.nx * 0.1, ez + e.nz * 0.1)) continue;
           const gy = ground.y(ix, iz);
           if (ground.y(ex + e.nx * OUT, ez + e.nz * OUT) - gy < 0.3) continue;
           cands.push({ ix, iz, y: gy + 0.15, nx: e.nx, nz: e.nz });
@@ -2045,7 +2045,7 @@ describe('the Gorge rock: rockTerrain and scree', () => {
     const cands = [];
     forEachReached((x, z) => {
       const gy = ground.y(x, z);
-      if (gy < 0.05 || ground.ceil(x, z) !== Infinity || onLog(x, z)) return;
+      if (gy < 0.05 || ground.ceil(x, z) !== Infinity || onBridge(x, z)) return;
       // well inside a raised shape: a ray down a wall's own line grazes its top
       const M = ROCK_PROUD + 0.05;
       if (raised.some((s) => x > s.minX + M && x < s.maxX - M && z > s.minZ + M && z < s.maxZ - M)) cands.push([x, z, gy]);

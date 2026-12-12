@@ -114,7 +114,7 @@ export function createCatTwo(/** @type {CoopKit} */ kit, /** @type {{ release: (
     } : null);
     const SEATED = SEAT_AREAS.has(s.areaId) || (!!s.areaLife && 'skate' in s.areaLife) ? s : null; // a place with a seat for cat two: fetched now, in no solo walk
     if (SEATED) import('./seats.js').then((m) => m.loadSeat(s.areaId, { life: s.areaLife, session: () => w.cur, log: ctx.log, progression: ctx.progression, say: (/** @type {string} */ t) => ctx.toast?.(t) })).then((x) => { if (x && w.cur === SEATED && state.joined) w.seat = x; else x?.release(null, null); }).catch(() => {});
-    fights.attach(s, { drawn: () => w.cur?.remotes?.list.find((e) => e.playerId === SECOND_ID)?.group, key: () => w.pick?.key, joined: () => state.joined && !!w.mover });
+    fights.attach(s, { drawn: () => w.cur?.remotes?.list.find((e) => e.playerId === SECOND_ID)?.group, key: () => w.pick?.key, joined: () => state.joined && !!w.mover, onBoard: () => !!w.seat?.onBoard });
     cards?.hideTally(); w.tallyLeft = 0;
     w.idle = 0; w.level = ctx.player.cameraZoomLevel ?? 1; w.pull = 1;
     prev.a.set(p.x, p.z); prev.b.set(at.x, at.z);

@@ -323,7 +323,7 @@ export function start(host) {
       scene.shiver(shiver);
       scene.seeThrough(!session.perched && Math.abs(p.x - PORCH.x) < PORCH.w / 2 + 0.2 && Math.abs(p.z - PORCH.z) < PORCH.d / 2 + 0.5, dt);
       scene.update(dt, p);
-      scene.glint(cuesOn() ? [] : targets(), p); // (?cues=1: the shared marks instead)
+      scene.glint(host.marks ? [] : targets(), p); // (the cue marks instead, when they are here)
     },
     prompt: (/** @type {At} */ p) => act(p)?.text ?? null,
     cue() {

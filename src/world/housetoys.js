@@ -1,8 +1,8 @@
-// THE OLD HOUSE, THE CAT'S THINGS DRAWN (beauty pass HSE-2; the rows are housetoyplan.js). Builders in houseparts.js's
+// THE OLD HOUSE, THE CAT'S THINGS DRAWN (beauty pass HSE-2; the rows are housetoyplan.js). Builders in housefurniture.js's
 // piece frame (the middle of the footprint on the floor, front +z): a feather wand and a felt mouse, a scratching post, a
 // cat bed with a dent, a bowl, a water dish, spilled kibble, and the pale pulled threads of a chair arm.
 // Flat swatch colours from the house's own atlas, under 200 triangles a piece (the ground floor's together 370: the house's
-// ground-floor ceiling, test/housebudget.test.js, has about 400 to spare), still. houseparts.js looks a kind up here after
+// ground-floor ceiling, test/housebudget.test.js, has about 400 to spare), still. housefurniture.js looks a kind up here after
 // its own, so they join their room's flats mesh (or, the post, its prop merge): no mesh of their own.
 import * as THREE from 'three';
 

@@ -1644,7 +1644,7 @@ export function build(/** @type {THREE.Scene} */ scene, { water = {}, wind } = /
   // --- CliffClan's camp (part 4) ---------------------------------------------------
   // The leader's rock on the Wide Ledge and the bedding in the den behind it,
   // set on the ground; one collider, the rock (the den is cut into the rock).
-  addCamp(scene, { colliders, ground }, 'gorge'); addHighlands(scene, { colliders, ground }); addHangingFerns(scene, rockFaces, { walls: FLOOR_WALLS, ok: (/** @type {number} */ x, /** @type {number} */ z) => holeDist(x, z) > 0.3 && keepClearDist(x, z) >= 0.9 && mouthDist(x, z) >= 2 && pathDist(x, z) >= 1.2, low: (typeof water.quality === 'string' ? water.quality : /** @type {{ name?: string } | undefined} */ (water.quality)?.name) === 'low' }); // the fallen pine and the Highlands' floor (gorgelog.js); hanging ferns (gorgehang.js, GRG-2)
+  addCamp(scene, { colliders, ground }, 'gorge'); const bridge = addHighlands(scene, { ground }); addHangingFerns(scene, rockFaces, { walls: FLOOR_WALLS, ok: (/** @type {number} */ x, /** @type {number} */ z) => holeDist(x, z) > 0.3 && keepClearDist(x, z) >= 0.9 && mouthDist(x, z) >= 2 && pathDist(x, z) >= 1.2, low: (typeof water.quality === 'string' ? water.quality : /** @type {{ name?: string } | undefined} */ (water.quality)?.name) === 'low' }); // the hanging bridge and the Highlands' floor (gorgelog.js); hanging ferns (gorgehang.js, GRG-2)
 
   return {
     name: 'The Gorge',
@@ -1692,7 +1692,7 @@ export function build(/** @type {THREE.Scene} */ scene, { water = {}, wind } = /
     // merge, before the first frame); dusk, rain and sunset keep the build's.
     life: (/** @type {import('../types/gorge.js').LifeCtx} */ ctx) => {
       if (gorgeDayPaints(ctx)) paintGorgeDay(ctx.scene);
-      return mouthLight.wrap(createGorgeLife(/** @type {Parameters<typeof createGorgeLife>[0]} */ (/** @type {unknown} */ ({ ...ctx, caves: GORGE_CAVES, interiors }))), ctx);
+      return bridge.wrap(mouthLight.wrap(createGorgeLife(/** @type {Parameters<typeof createGorgeLife>[0]} */ (/** @type {unknown} */ ({ ...ctx, caves: GORGE_CAVES, interiors }))), ctx), ctx);
     },
     skyBirdY: GORGE_BIRD_Y,
   };

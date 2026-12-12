@@ -5,7 +5,6 @@
 // the swamp instead of the high water. Nothing but those is saved: a walk left half way starts the chapter again. A step off the logs only sends that kit back to the
 // rock. Cat stats only make it easier (Stealth and Agility: wider logs; Senses: a longer scent trail).
 import * as THREE from 'three';
-import { cuesOn } from '../../cues.js';
 import { createChapter, createLadder } from './core.js';
 import { createActor, createCampHide, createWalker, createPassed, pointer } from './actors.js';
 import { buildGathering } from './gathering.js';
@@ -205,7 +204,7 @@ function build(host, due) {
     waiting.forEach((k) => { k.visible = on && stage === 'meet'; });
     safe.forEach((k, i) => { k.visible = on && home.has(i); });
     mark.visible = spots.group.visible = on && stage === 'inlet';
-    arrow.visible = !cuesOn() && on && stage === 'meet' && said === 0;
+    arrow.visible = !host.marks && on && stage === 'meet' && said === 0;
     if (stage === 'carry') IDS.forEach((id, i) => { if (!home.has(i)) { if (on) put(i); else host.removeItem(id); } });
     if (!on) { kitCats.restore(); campCats.restore(); campQuiet.restore(); }
   };
@@ -228,7 +227,7 @@ function build(host, due) {
       kitCats.hide();
       if (stage !== 'done') { campCats.hide(); campQuiet.apply(); }
       clock += dt; sinceScent += dt; sinceCall += dt; sinceWet += dt;
-      arrow.visible = !cuesOn() && stage === 'meet' && said === 0;
+      arrow.visible = !host.marks && stage === 'meet' && said === 0;
       if (stage === 'meet') meet(dt, cat);
       else if (stage === 'carry') carry(dt, cat);
       else if (stage === 'inlet') {
