@@ -32,7 +32,7 @@ export function createGlimpse(/** @type {readonly Stop[]} */ stops, { reduced = 
   let skipped = false;
 
   // the drift reaches the held stop here; the clock of the drift stands still through the hold
-  const arrive = segs > 0 ? (travel * (holdAt + (from ? 1 : 0))) / segs : 0;
+  const arrive = (travel * (holdAt + (from ? 1 : 0))) / segs; // (read only when segs >= 1)
 
   function at(/** @type {number} */ time) {
     if (reduced) return held;
