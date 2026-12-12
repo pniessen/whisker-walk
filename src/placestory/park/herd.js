@@ -5,6 +5,7 @@
 // the other. It never hops into the pond, the fountain, the oak or the bench, or out of the Park.
 import { softly } from './rules.js';
 import { BUSHES, FLEDGE, KEEP_OUT, BOUNDS } from './spots.js';
+import { NO_MARKS } from './stage.js';
 
 /** @typedef {import('./stage.js').Ctx} Ctx */
 export const NOTICE_R = 5; // she is this near: it hops
@@ -50,12 +51,17 @@ export function createHerd(c) {
     S.sparkle({ x: pos.x, y: 0.4, z: pos.z });
     S.voice.chink(0);
   }
+  const mark = [{ x: 0, z: 0, h: 0.5 }]; // (asked every frame: made once)
   begin(0);
   S.fledges[1].group.visible = false;
   return {
     get index() { return n; },
     get position() { return pos; },
-    targets: () => (safe ? [] : [{ x: pos.x, z: pos.z, h: 0.5 }]),
+    targets: () => {
+      if (safe) return NO_MARKS;
+      mark[0].x = pos.x; mark[0].z = pos.z;
+      return mark;
+    },
     update(/** @type {number} */ dt, /** @type {{ x: number, y: number, z: number }} */ p, /** @type {number} */ sp) {
       pause = Math.max(0, pause - dt);
       chinkT -= dt;

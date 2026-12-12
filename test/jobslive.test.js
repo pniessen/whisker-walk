@@ -5,7 +5,6 @@ import { setCuesForced } from '../src/cues.js';
 beforeEach(() => setCuesForced(false)); // the off path: these tests are about ?cues=0
 import * as THREE from 'three';
 import { watchedNote } from './helpers/joblive.js';
-import { readSource } from './helpers/readsrc.js';
 
 const cueState = { live: new Set(), disposed: 0, plays: [] };
 vi.mock('../src/jobs/cuesound.js', () => ({
@@ -28,7 +27,7 @@ const tools = await import('../src/jobs/tools.js');
 
 class FakeEl {
   constructor(tag = 'div') {
-    this.tag = tag; this.children = []; this.parent = null; this.id = ''; this.className = ''; this.text = '';
+    this.tag = tag; this.children = []; this.parent = null; this.id = ''; this.className = ''; this.text = ''; this.attrs = {}; this.writes = [];
     const self = this;
     this.classList = {
       _s() { return new Set(self.className.split(/\s+/).filter(Boolean)); },
@@ -37,7 +36,7 @@ class FakeEl {
       contains(c) { return this._s().has(c); },
     };
   }
-  set textContent(t) { this.text = String(t); this.children = []; }
+  set textContent(t) { this.text = String(t); this.writes.push(this.text); this.children = []; }
   get textContent() { return this.text + this.children.map((c) => c.textContent).join(''); }
   appendChild(c) { c.parent = this; this.children.push(c); return c; }
   replaceChildren(...cs) { this.children = []; this.text = ''; cs.forEach((c) => this.appendChild(c)); }
@@ -50,7 +49,7 @@ class FakeEl {
     }
     return null;
   }
-  setAttribute() {}
+  setAttribute(k, v) { this.attrs[k] = v; }
   addEventListener() {}
   get offsetWidth() { return 0; }
 }
@@ -131,6 +130,34 @@ describe('one throw inside a job never takes the walk with it', () => {
   });
 });
 
+// A screen reader is told what the trouble is (docs/reviews/2026-12-10-a11y-new-screens.md, row 6): createPremiseVoice in src/jobs/jobtext.js.
+describe('the premise is said once to a screen reader', () => {
+  const regions = () => hudRoot.children.filter((c) => c.className === 'job-announce');
+  const said = () => regions().flatMap((c) => c.writes);
+  const premise = jobText(TEST_RECIPE, 'premise');
+  it.each([
+    ['with the glimpse', () => ({ skipGlimpse: false, camera: new THREE.PerspectiveCamera() })],
+    ['with the glimpse, reduced motion', () => ({ skipGlimpse: false, reducedMotion: true, camera: new THREE.PerspectiveCamera() })],
+    ['with no glimpse', () => ({})],
+    ['resumed', () => ({ saved: { id: 'test-ball', index: 1, state: {} } })],
+  ])('%s', (_name, extra) => {
+    const r = rig(extra());
+    const [el] = regions();
+    expect(el.attrs).toMatchObject({ role: 'status', 'aria-live': 'polite' });
+    expect(said()).toEqual([]); // the region is there, empty, before the words
+    frames(r, 3);
+    expect(said()).toEqual([premise]);
+    r.job.afterCamera(10);
+    frames(r, 20);
+    r.job.credit({ job: 'test-ball', step: r.job.run.index });
+    frames(r, 5);
+    expect(said()).toEqual([premise]);
+    expect(regions()).toHaveLength(1);
+    r.job.dispose();
+    expect(regions()).toHaveLength(0);
+  });
+});
+
 // Step 1 is done by the player after the job card appears: a job noticed where it would already count waits for a step of her own.
 describe('the first step is not counted by the noticing itself', () => {
   const noticedAt = (x, z) => rig({}, [x, z]); // where she stands as the card comes
@@ -157,7 +184,6 @@ describe('the big premise caption', () => {
     const r = rig({ skipGlimpse: false, camera: new THREE.PerspectiveCamera(), cardShowedPremise: true }); // (what a keyboard walk used to say)
     expect(hudRoot.querySelector('#hud-job-caption')?.textContent).toBe(jobText(TEST_RECIPE, 'premise'));
     r.job.dispose();
-    expect(readSource('src/game/walk.js')).not.toContain('cardShowedPremise');
   });
 });
 

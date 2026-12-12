@@ -27,11 +27,11 @@ export const BORDER_ASK = Object.freeze({
 });
 export const BORDER_EVENTS = Object.freeze({ fight: 'patrol-fight', done: 'patrol-done' });
 
-export function borderWords(areaId) {
+export function borderWords(/** @type {string} */ areaId) {
   return {
-    award: (name) => ({ type: 'border', key: `border-${areaId}`, text: phrase('fight.borderAward', name) }),
-    won: (name) => phrase('fight.borderWon', name),
-    lost: (name, scarred) => phrase(scarred ? 'fight.borderLostScar' : 'fight.borderLost', name),
+    award: (/** @type {string} */ name) => ({ type: 'border', key: `border-${areaId}`, text: phrase('fight.borderAward', name) }),
+    won: (/** @type {string} */ name) => phrase('fight.borderWon', name),
+    lost: (/** @type {string} */ name, /** @type {boolean} */ scarred) => phrase(scarred ? 'fight.borderLostScar' : 'fight.borderLost', name),
   };
 }
 
@@ -44,7 +44,7 @@ export function createBorderFight({ patrol, areaId, onLost = () => {}, ...rest }
     areaId,
     intruders: patrol.foe,
     clanHome: false,
-    hostileTo: (cur, cat) => isTrespassing(areaId, cat.x, cat.z),
+    hostileTo: (/** @type {unknown} */ cur, /** @type {import('../types/render.js').XZ} */ cat) => isTrespassing(areaId, cat.x, cat.z),
     challengeRange: NOTICE_DIST,
     challengeWait: BORDER_CHALLENGE_WAIT,
     onBackOff: () => patrol.chaseNow(),
@@ -55,6 +55,6 @@ export function createBorderFight({ patrol, areaId, onLost = () => {}, ...rest }
     words: borderWords(areaId),
     eventTypes: BORDER_EVENTS,
     // A loss is reported (her cat's fading scar), then today's chase.
-    onLost: (r) => { onLost(r); patrol.chaseNow(); },
+    onLost: (/** @type {{ site: string | null }} */ r) => { onLost(r); patrol.chaseNow(); },
   });
 }

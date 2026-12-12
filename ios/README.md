@@ -1,4 +1,4 @@
-# Whisker Walk 2 on iPhone and iPad
+# Whisker Walk on iPhone and iPad
 
 The app in this folder puts Whisker Walk on the home screen of your family's
 iPhones and iPads: tap the cat icon and you're in the game, full screen, with
@@ -232,14 +232,14 @@ What to know:
   nearby joining doesn't show up.
 - **The cat needs a name** (Play together → the name box). Tapping Join
   without one opens the name box and says so.
-- **iOS asks once: "Whisker Walk 2 would like to find and connect to devices
+- **iOS asks once: "Whisker Walk would like to find and connect to devices
   on your local network."** It asks the first time a player opens
   **Play together** on that device, never when the app starts, and never for
   a player who only plays alone. Tap **Allow** on both devices.
 - **If someone tapped Don't Allow,** nothing breaks: the game says nothing
   about it and rooms are joined with the typed code. To switch it on later:
-  **Settings → Privacy & Security → Local Network → Whisker Walk 2** → on
-  (or **Settings → Apps → Whisker Walk 2 → Local Network**). Then close Play
+  **Settings → Privacy & Security → Local Network → Whisker Walk** → on
+  (or **Settings → Apps → Whisker Walk → Local Network**). Then close Play
   together and open it again.
 - **What other devices can see:** the room's 4-character code and the cat's
   name, only while a hosted room is waiting on screen. Never the device's

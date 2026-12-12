@@ -1,0 +1,142 @@
+<!doctype html>
+<meta charset="utf-8">
+<title>Cat motion, round 6: mock-up strips (flat drawings, not the real cat)</title>
+<!-- ?m=chatter | tip | lookup : six key frames of one motion, drawn flat in SVG (side view, cat facing right; the tail-tip sheet adds a
+     plan view from above, because a side-to-side motion cannot be seen from the side).
+     Photographed by tools/verify/cat-motion-round-6-shot.mjs into tools/verify/cat-motion-round-6/ (gitignored).
+     Sizes are exaggerated about 1.3x so the strip reads: 1 px is about 3 mm on a 50 cm cat. -->
+<style>
+  body { margin: 0; background: #f4efe6; font: 13px/1.3 system-ui, sans-serif; color: #3a3226; }
+  h1 { font-size: 15px; margin: 8px 12px 0; }
+  .grid { display: grid; grid-template-columns: repeat(3, 440px); gap: 0; margin: 4px 0 0 12px; }
+  .cell { border: 1px solid #d8cfbf; background: #fbf8f2; }
+  .cap { padding: 3px 8px 5px; min-height: 52px; }
+  .cap b { color: #8a4b12; }
+  svg { display: block; }
+</style>
+<h1 id="title"></h1>
+<div class="grid" id="grid"></div>
+<script>
+const FUR = '#d9a066', DARK = '#b97f45', STRIPE = '#8f5d2b', PINK = '#e9a0a0', INK = '#6b4a2a', BIRD = '#6a8fb8';
+const W = 440, H = 215;
+
+// One side-view cat facing right, standing. p: hx, hy (head centre), hr (deg, + = nose down, - = chin up), ear (deg, + = tips
+// forward, clockwise), lid (0 shut .. 1 open), tail [ex, ey] (the tail's far end), wh (whiskers: 0 rest .. 1 forward fan),
+// wq (px the whiskers are shaken), ghost (px: a faint second head, to show the tremor).
+function cat(p) {
+  const c = FUR, d = DARK;
+  const lid = p.lid === undefined ? 0.85 : p.lid;
+  let s = '';
+  const tl = p.tail || [40, 116], ex = tl[0], ey = tl[1];
+  s += '<path d="M64 116 Q' + ((64 + ex) / 2 - 12) + ' ' + (ey + 8) + ' ' + ex + ' ' + ey + '" fill="none" stroke="' + d + '" stroke-width="10" stroke-linecap="round"/>';
+  s += '<rect x="64" y="130" width="14" height="40" rx="6" fill="' + d + '"/><rect x="82" y="130" width="14" height="40" rx="6" fill="' + c + '"/>';
+  s += '<rect x="126" y="130" width="14" height="40" rx="6" fill="' + d + '"/>';
+  s += '<ellipse cx="112" cy="118" rx="56" ry="26" fill="' + c + '"/>';
+  s += '<path d="M96 96 l4 14 M112 94 l3 16 M128 96 l2 14" stroke="' + STRIPE + '" stroke-width="4" stroke-linecap="round" opacity=".6"/>';
+  s += '<rect x="140" y="130" width="14" height="40" rx="6" fill="' + c + '"/>';
+  s += '<path d="M148 104 L170 96" stroke="' + c + '" stroke-width="18" stroke-linecap="round"/>';
+  const hx = p.hx === undefined ? 178 : p.hx, hy = p.hy === undefined ? 92 : p.hy, hr = p.hr || 0, ea = p.ear || 0;
+  const head = (op, dx, dy) => {
+    let h = '<g opacity="' + op + '" transform="translate(' + (hx + dx) + ' ' + (hy + dy) + ') rotate(' + hr + ')">';
+    h += '<path d="M-14 -14 L-12 -34 L-1 -19 Z" fill="' + d + '" transform="rotate(' + (ea * 0.6) + ' -8 -16)"/>';
+    h += '<path d="M2 -19 L10 -36 L16 -12 Z" fill="' + c + '" transform="rotate(' + (ea * 0.6) + ' 8 -16)"/><path d="M6 -20 L10 -30 L12 -15 Z" fill="' + PINK + '" transform="rotate(' + (ea * 0.6) + ' 8 -16)"/>';
+    h += '<ellipse cx="0" cy="0" rx="22" ry="19" fill="' + c + '"/>';
+    h += '<ellipse cx="9" cy="-3" rx="4.2" ry="' + (4.2 * Math.max(lid, 0.1)).toFixed(2) + '" fill="#2b2418"/>';
+    h += '<path d="M20 4 l5 2 l-3 3 z" fill="' + PINK + '"/><path d="M-4 9 q8 5 14 -1" fill="none" stroke="' + INK + '" stroke-width="1.5"/>';
+    return h + '</g>';
+  };
+  if (p.ghost) s += head(0.35, -p.ghost, 1.5);
+  s += head(1, 0, 0);
+  // the whiskers: three on the near side from the muzzle; at rest they point out and a little down, fanned forward they spread ahead
+  const wh = p.wh || 0, wq = p.wq || 0;
+  s += '<g transform="translate(' + (hx + wq) + ' ' + hy + ') rotate(' + hr + ')" stroke="#4a3a26" stroke-width="1.2" fill="none" stroke-linecap="round">';
+  const rest = [[34, 8], [35, 14], [32, 20]], fwd = [[46, -1], [49, 8], [45, 17]];
+  for (let i = 0; i < 3; i++) s += '<path d="M19 ' + (6 + i * 2) + ' L' + (rest[i][0] + (fwd[i][0] - rest[i][0]) * wh).toFixed(1) + ' ' + (rest[i][1] + (fwd[i][1] - rest[i][1]) * wh).toFixed(1) + '"/>';
+  s += '</g>';
+  return s;
+}
+
+function cell(inner, num, t, text) {
+  return '<div class="cell"><svg width="' + W + '" height="' + H + '" viewBox="0 0 ' + W + ' ' + H + '"><line x1="0" y1="' + (H - 12) + '" x2="' + W + '" y2="' + (H - 12) + '" stroke="#cfc4b0"/>' + inner + '</svg><div class="cap"><b>' + num + '</b> &nbsp;<b>' + t + '</b><br>' + text + '</div></div>';
+}
+const shift = (dx, dy, s) => '<g transform="translate(' + dx + ' ' + dy + ')">' + s + '</g>';
+const tag = (x, y, txt, sz) => '<text x="' + x + '" y="' + y + '" font-size="' + (sz || 14) + '" fill="#8a4b12" font-weight="600">' + txt + '</text>';
+// a small bird (x, y: its body centre), facing left
+const bird = (x, y, wing) => '<g transform="translate(' + x + ' ' + y + ')"><ellipse cx="0" cy="0" rx="12" ry="8" fill="' + BIRD + '"/><circle cx="-11" cy="-4" r="5" fill="' + BIRD + '"/><path d="M-15 -4 l-7 2 l7 2 z" fill="#d8a23a"/><circle cx="-12" cy="-5" r="1.2" fill="#222"/>' +
+  (wing ? '<path d="M-2 -4 Q8 -22 22 -16 Q10 -6 2 2 Z" fill="#587ca6"/>' : '<path d="M4 0 q10 2 18 8 q-8 0 -18 -4 z" fill="#587ca6"/>') + '</g>';
+const branch = (x, y, w) => '<path d="M' + x + ' ' + y + ' h' + w + '" stroke="#8a6a3a" stroke-width="4" stroke-linecap="round"/>';
+const shake = (x, y) => '<g stroke="#8a4b12" stroke-width="2" stroke-linecap="round" fill="none"><path d="M' + x + ' ' + y + ' l-5 -3 M' + x + ' ' + (y + 7) + ' l-7 0 M' + x + ' ' + (y + 14) + ' l-5 3"/></g>';
+
+// Plan view (from above) of the standing cat's tail: the cat faces right, the tail runs left from its rump, five links,
+// the last third (links 4 and 5) turning side to side. yaw3, yaw4: each of those links' own turn (rad).
+function plan(ox, oy, yaw3, yaw4, label) {
+  let s = '<g><rect x="' + (ox - 112) + '" y="' + (oy - 66) + '" width="200" height="132" rx="8" fill="#f4efe6" stroke="#d8cfbf"/>';
+  s += '<text x="' + (ox - 104) + '" y="' + (oy - 50) + '" font-size="12" fill="#8a4b12" font-weight="600">from above</text>';
+  s += '<ellipse cx="' + (ox + 24) + '" cy="' + oy + '" rx="40" ry="17" fill="' + FUR + '"/><circle cx="' + (ox + 72) + '" cy="' + oy + '" r="13" fill="' + FUR + '"/>';
+  s += '<path d="M' + (ox + 66) + ' ' + (oy - 10) + ' l-2 -10 l9 5 z M' + (ox + 66) + ' ' + (oy + 10) + ' l-2 10 l9 -5 z" fill="' + DARK + '"/>';
+  const links = [0, 0, 0, yaw3, yaw4], len = 17;
+  let x = ox - 14, y = oy, a = Math.PI;
+  const pts = [[x, y]];
+  for (let i = 0; i < 5; i++) { a += links[i]; x += Math.cos(a) * len; y += Math.sin(a) * len; pts.push([x, y]); }
+  const line = (from, to, col) => '<polyline points="' + pts.slice(from, to).map((q) => q[0].toFixed(1) + ',' + q[1].toFixed(1)).join(' ') + '" fill="none" stroke="' + col + '" stroke-width="9" stroke-linecap="round" stroke-linejoin="round"/>';
+  s += line(0, 4, DARK) + line(3, 6, '#7a4a22');
+  s += '<text x="' + (ox - 104) + '" y="' + (oy + 58) + '" font-size="11" fill="#3a3226">' + label + '</text></g>';
+  return s;
+}
+
+const SHEETS = {
+  chatter: {
+    title: 'Sheet 1: the chatter (a bird on a branch; she has watched it for a moment). The head and whiskers shake; the mouth line never moves. About 1.2 s of it.',
+    frames() {
+      const B = (wing) => branch(300, 52, 90) + bird(352, 44, wing);
+      const A = (o) => shift(20, 14, cat(Object.assign({ tail: [38, 112] }, o)));
+      const look = { hx: 186, hy: 88, hr: -8, ear: 12, lid: 0.95 };
+      return [
+        cell(B(false) + A({ hx: 182, hy: 91, hr: -3, lid: 0.85 }), 1, '0.0 s: she watches', 'Today\'s glance: head turned to the bird, a hair up. She has now looked at it for 1.0 s (the gate) and the armed window is open.'),
+        cell(B(false) + A(Object.assign({ wh: 0.7 }, look)), 2, '0.3 s: the face sets', 'Whiskers sweep forward (the sniff\'s fan, 0.15 s), ears pricked, lids wide. The head lifts a hair (0.04 rad). Still no shake.'),
+        cell(B(true) + A(Object.assign({ wh: 1, wq: 2.5, ghost: 3.5 }, look, { hx: 188 })) + shake(246, 78), 3, '0.5 s: the quiver', 'Head tremor starts: about 9 times a second, 2 degrees up-and-down and a hair side to side (drawn: the faint second head). The whiskers shake with it, about 4 times today\'s size.'),
+        cell(B(false) + A(Object.assign({ wh: 1, wq: -2.5, ghost: -3.5 }, look, { hx: 184, hy: 90 })) + shake(246, 78), 4, '0.75 s: the other half', 'The same shake, half a cycle later. The mouth is the baked line: it does not open. The body, legs and tail do not shake.'),
+        cell(B(true) + A(Object.assign({ wh: 0.8, wq: 1.5, ghost: 2 }, look)) + shake(246, 78), 5, '1.1 s: dying away', 'The shake\'s size fades over the last 0.3 s (never a sudden stop); the whiskers start back toward rest.'),
+        cell(B(false) + A({ hx: 182, hy: 91, hr: -3, lid: 0.85 }), 6, '1.5 s: done', 'The glance ends as today (0.2 s ease). Every value at rest within 1e-6 (a test). At most once in 4 minutes.'),
+      ];
+    },
+  },
+  tip: {
+    title: 'Sheet 2: the watching tail tip (she watches a mouse; only the last third of the tail twitches, slowly, side to side). About 2.5 s.',
+    frames() {
+      const mouse = '<g transform="translate(372 150)"><ellipse cx="0" cy="0" rx="13" ry="8" fill="#a9a9b0"/><circle cx="-13" cy="-2" r="5" fill="#a9a9b0"/><path d="M13 0 q12 4 18 -4" fill="none" stroke="#a9a9b0" stroke-width="2"/></g>';
+      const A = (o) => shift(-6, 14, cat(Object.assign({ tail: [34, 150], hx: 184, hy: 96, hr: 6, lid: 0.95, ear: 10 }, o)));
+      const rest = { hr: 0, hy: 92, ear: 0, lid: 0.85 };
+      const side = (o) => A(o) + mouse;
+      return [
+        cell(side(rest) + plan(326, 70, 0, 0, 'tail hangs still'), 1, '0.0 s: standing', 'Nothing yet: today\'s tail hangs in the pose\'s own carriage. The glance has not found the mouse (it needs 0.25 s of watching).'),
+        cell(side({}) + plan(326, 70, 0.2, 0.34, 'tip swings one way'), 2, '0.3 s: the tip begins', 'The glance has chosen a critter (not a friend). The last link and half the one before it ease in over 0.35 s and swing one way.'),
+        cell(side({}) + plan(326, 70, -0.19, -0.42, 'and back, further'), 3, '0.8 s: the other way', 'About 0.9 swings a second: slow, a lazy lash. The tip turns about 24 degrees (0.42 rad) either side of straight. The first three links do not move at all.'),
+        cell(side({}) + plan(326, 70, 0.19, 0.42, 'swings again'), 4, '1.4 s: again', 'Side to side only (each link\'s own sideways turn, rotation.y): from the side you see only the tail staying put. It never rises, never curls.'),
+        cell(side({}) + plan(326, 70, -0.19, -0.42, 'a hair slower each time'), 5, '1.9 s: still watching', 'The size and the beat drift a little (the seeded drift the sitting swish uses), so it never repeats exactly.'),
+        cell(A(rest) + mouse + plan(326, 70, 0, 0, 'back to hanging'), 6, '2.5 s: she looks away', 'The glance ends and the tip eases to rest over 0.45 s (slower than it started): the tail is exactly today\'s pose after that.'),
+      ];
+    },
+  },
+  lookup: {
+    title: 'Sheet 3: the look up (a bird flies over, higher than her head): the head tips back, chin up, ears aimed up; eases down when she loses interest. About 4 s.',
+    frames() {
+      const A = (o) => shift(10, 24, cat(Object.assign({ tail: [38, 112], lid: 0.85 }, o)));
+      const arc = '<path d="M230 120 Q300 70 320 30" stroke="#b9ad98" stroke-width="2" fill="none" stroke-dasharray="3 5"/>';
+      return [
+        cell(A({ hx: 182, hy: 91, hr: -2 }) + bird(380, 28, true) + tag(250, 22, 'a bird overhead', 12), 1, '0.0 s: standing', 'Still for 0.9 s, so her glance is free. A bird is up and about 3 m off, 30+ degrees above her head: today the glance caps itself at 17 degrees (0.3 rad) and drops anything more than 2 m up, so nothing happens.'),
+        cell(A({ hx: 183, hy: 87, hr: -22, ear: 12 }) + bird(350, 30, false) + arc, 2, '0.25 s: head starts back', 'The look-up\'s own limit of 0.75 rad (43 degrees) replaces 0.3. The head eases back (0.22 s).'),
+        cell(A({ hx: 184, hy: 85, hr: -44, ear: 26, lid: 0.95 }) + bird(310, 38, true) + arc, 3, '0.8 s: chin up', 'Head tipped back about 35 degrees (drawn about 44), chin lifted (the head turns about its own middle, so it stays where it was on the ground). Ears pitch forward to stay aimed up. Body, legs and tail do not move.'),
+        cell(A({ hx: 184, hy: 85, hr: -46, ear: 28, lid: 0.95 }) + bird(250, 30, false) + arc, 4, '1.8 s: following it', 'The head follows the bird at the glance\'s own pace (at most 4 rad a second); the pitch is held to 43 degrees however high it flies. Held at most 3.5 s.'),
+        cell(A({ hx: 183, hy: 89, hr: -12, ear: 8 }) + bird(190, 12, true), 5, '3.2 s: losing interest', 'The bird is gone (or 3.5 s are up). The head settles down slowly: a 0.28 s time constant, slower than the glance\'s 0.2 s, so it reads as "lost it", not "snapped back".'),
+        cell(A({ hx: 182, hy: 91, hr: -2 }), 6, '4.0 s: done', 'Back to the pose\'s own head and ears to within 1e-6 (a test). The ears\' extra forward share goes with the look.'),
+      ];
+    },
+  },
+};
+const m = new URLSearchParams(location.search).get('m') || 'chatter';
+const sheet = SHEETS[m] || SHEETS.chatter;
+document.getElementById('title').textContent = sheet.title + ' (flat mock-up, exaggerated about 1.3x)';
+document.getElementById('grid').innerHTML = sheet.frames().join('');
+window.__ready = true;
+</script>

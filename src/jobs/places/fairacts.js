@@ -5,6 +5,7 @@
 // =============================================================================
 import { registerActor, registerStepFx, atGround } from '../kindslive.js';
 import { registerEnding } from '../shared.js';
+import { stayWith } from '../stay.js';
 import { createCritterActor, createPersonActor } from '../actors.js';
 import { buildItemMesh, ballMesh } from '../itemmeshes.js';
 import { THREE } from '../tools.js';
@@ -286,6 +287,7 @@ function showEnding(/** @type {EndingCtx} */ ctx) {
       j.update(dt);
       return t >= 2.5;
     },
+    stay: stayWith(ctx, { at: j.group.position, actors: [j], cheer: (n) => { if (n % 2) j.call(); else j.act('juggle'); }, voice: 'chime', lift: 1.8, dist: 3.6, height: 1.6 }),
     dispose() { j.dispose(); },
   };
 }

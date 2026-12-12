@@ -84,7 +84,7 @@ These are his, and they override the rulings above where they differ.
   - The roof birds' idle phases come from critters' own `motionRng` (`CRITTER_MOTION_SALT`), never `walkRng`.
   - These do not move: `test/fixtures/flat-trace.gameplay.json`, `flat-trace.render.json`, `ROOFS_TOURS.firstRoof` and `.terrace` and their timing tests, the floods, every hop and rail.
 - **Nothing that ships changes, except what a task names.** `SAVE_VERSION`, the network message, `CATALOG.areas` (still held back, step 2's R1), the golden-mouse totals and every other area's counts all stay as they are. No fixture changes. No existing test is edited, except where a task names it.
-- **Words:** step 3 adds no text a child reads. If an implementer finds one is needed, it goes through the word tables in both `src/clanwords.js` and `src/offclanwords.js`, in plain words for a 9-year-old, with no series word in a literal. Tour captions are harness-only, plain, like `ROOFS_TOURS`' today.
+- **Words:** step 3 adds no text a child reads. If an implementer finds one is needed, it goes through the word tables in both `src/clanwords.js` and `src/offclanwords.js`, in plain words for a young reader, with no series word in a literal. Tour captions are harness-only, plain, like `ROOFS_TOURS`' today.
 - **Silent:** nothing here calls `audio`. Pictures and films use headless Chrome with `--mute-audio`. Never press M.
 - **Tests check behaviour, never source text.** Offline-first: nothing here touches the network.
 - **Spec values, verbatim:**

@@ -1,0 +1,230 @@
+<!doctype html>
+<meta charset="utf-8">
+<title>Tumbleford (Western Town): flat mock-ups, not the game's renderer</title>
+<style>
+  html,body{margin:0;background:#efe3cc;font:14px system-ui,sans-serif}
+  svg{display:none}
+  svg.on{display:block}
+  svg.wide{width:960px;height:540px}
+  svg.tall{width:390px;height:844px}
+  text{fill:#3a2a1c}
+</style>
+<!-- Six flat paintings for docs/superpowers/specs/2026-12-10-western-design.md. Page protocol of scripts/record-page.mjs:
+     window.__ready, window.__shot(name) with name in plan | spot | lead | ride | drive | phone.
+     Flat primitive shapes only: composition, sizes and mood, not the game's renderer or final art. Wide shots 960x540, phone 390x844.
+     Run (from the repo root; the pictures are gitignored, this page is not):
+       node scripts/record-page.mjs --url file://$PWD/tools/verify/western-mockups/index.html --out tools/verify/western-mockups --shots plan,spot,lead,ride,drive --size 960x540
+       node scripts/record-page.mjs --url file://$PWD/tools/verify/western-mockups/index.html --out tools/verify/western-mockups --shots phone --size 390x844 -->
+
+<!-- 1. PLAN: the place from above, about 90 x 78 m, north up -->
+<svg id="plan" class="wide" viewBox="0 0 960 540">
+  <rect width="960" height="540" fill="#f6ecd8"/>
+  <text x="20" y="26" font-size="17" font-weight="bold">Tumbleford from above (north up, about 90 x 78 m)</text>
+  <rect x="130" y="40" width="720" height="480" fill="#e6cf9c" stroke="#6b4a2a" stroke-width="2"/>
+  <!-- far edge cards -->
+  <g fill="#c9674a" opacity=".85"><polygon points="140,40 190,40 205,18 240,18 258,40"/><polygon points="420,40 470,40 482,22 530,22 548,40"/><polygon points="700,40 760,40 774,16 820,16 840,40"/></g>
+  <text x="300" y="34" font-size="11">red mesas: far flat cards in haze, never climbable, never named</text>
+  <!-- north buildings -->
+  <g fill="#b98a5a" stroke="#6b4a2a" stroke-width="2"><rect x="200" y="86" width="96" height="58"/><rect x="330" y="80" width="130" height="64"/><rect x="494" y="86" width="96" height="58"/></g>
+  <text x="206" y="120" font-size="11">General Store</text><text x="352" y="116" font-size="12" font-weight="bold">MILK BAR</text><text x="500" y="112" font-size="11">Lost-and-Found</text><text x="500" y="126" font-size="11">(star hangs here)</text>
+  <!-- main street -->
+  <rect x="150" y="160" width="520" height="56" fill="#d4b676" stroke="#9a7c3c" stroke-dasharray="8 5"/>
+  <text x="300" y="192" font-size="13" font-weight="bold">Main Street (8 m wide, dust)</text>
+  <!-- south west: depot, tower, rails -->
+  <rect x="160" y="250" width="110" height="40" fill="#a9754c" stroke="#6b4a2a" stroke-width="2"/><text x="166" y="276" font-size="11">Depot (balloon lands)</text>
+  <g stroke="#6b4a2a" stroke-width="3"><path d="M160 306 H340"/><path d="M160 316 H340"/></g><g stroke="#6b4a2a" stroke-width="2"><path d="M180 302 v18 M210 302 v18 M240 302 v18 M270 302 v18 M300 302 v18 M330 302 v18"/></g>
+  <rect x="318" y="296" width="34" height="30" fill="#c8b484" stroke="#6b4a2a" stroke-width="2"/><text x="300" y="340" font-size="11">handcar rail (stretch)</text>
+  <rect x="204" y="224" width="24" height="24" fill="#8a6a44" stroke="#3a2a1c" stroke-width="2"/><circle cx="216" cy="236" r="9" fill="#c8a06a"/><text x="236" y="236" font-size="11">water tower</text>
+  <text x="170" y="364" font-size="12" font-weight="bold">1 The Depot and Water Tower (spawn)</text>
+  <!-- corral -->
+  <rect x="420" y="270" width="150" height="100" fill="none" stroke="#6b4a2a" stroke-width="4" stroke-dasharray="10 4"/>
+  <rect x="580" y="274" width="70" height="46" fill="#a9754c" stroke="#6b4a2a" stroke-width="2"/><text x="590" y="302" font-size="11">stable</text>
+  <g fill="#8a5a38"><ellipse cx="470" cy="320" rx="16" ry="8"/><ellipse cx="520" cy="334" rx="16" ry="8"/></g>
+  <text x="420" y="392" font-size="12" font-weight="bold">3 The Corral (pony, start of the ride)</text>
+  <!-- Long Trail -->
+  <path d="M570 372 C 640 410, 760 420, 810 380 S 830 250, 800 200 S 760 120, 720 120 S 700 190, 640 190" stroke="#2d6cdf" stroke-width="3" fill="none" stroke-dasharray="7 5"/>
+  <text x="620" y="440" font-size="11" style="fill:#2d6cdf">blue dashes: the Long Trail (pony loop, about 150 m)</text>
+  <!-- windmill and flats -->
+  <rect x="740" y="96" width="14" height="14" fill="#8a6a44"/><circle cx="747" cy="90" r="18" fill="none" stroke="#6b4a2a" stroke-width="3"/>
+  <text x="700" y="76" font-size="12" font-weight="bold">4 Windmill Lookout</text>
+  <g fill="#b8a064" opacity=".8"><circle cx="760" cy="300" r="9"/><circle cx="790" cy="330" r="9"/><circle cx="740" cy="352" r="9"/><circle cx="805" cy="270" r="9"/></g>
+  <text x="716" y="388" font-size="11">tumbleweed flats</text>
+  <!-- cacti -->
+  <g fill="#6f9a5c"><rect x="684" y="236" width="8" height="22" rx="4"/><rect x="662" y="262" width="8" height="22" rx="4"/><rect x="842" y="420" width="8" height="22" rx="4"/><rect x="250" y="440" width="8" height="22" rx="4"/><rect x="380" y="470" width="8" height="22" rx="4"/><rect x="560" y="470" width="8" height="22" rx="4"/></g>
+  <!-- dry arroyo -->
+  <path d="M130 470 C 300 450, 500 500, 850 470" stroke="#b79a64" stroke-width="22" fill="none" opacity=".7"/><text x="140" y="500" font-size="11">dry creek bed (shallow, walkable, fenced edges)</text>
+  <!-- herd route -->
+  <path d="M150 150 H660" stroke="#c8452f" stroke-width="2" stroke-dasharray="3 5"/><text x="520" y="152" font-size="11" style="fill:#c8452f">herd route (finale)</text>
+  <text x="866" y="120" font-size="12">N</text><path d="M876 130 V160" stroke="#444" stroke-width="2"/>
+  <text x="26" y="64" font-size="12">edges: hitching</text><text x="26" y="78" font-size="12">rails, fences,</text><text x="26" y="92" font-size="12">prickly-pear hedge;</text><text x="26" y="106" font-size="12">mesas in haze</text>
+  <text x="26" y="534" font-size="11">Four spots: 1 Depot and tower, 2 Milk Bar porch (the heart), 3 Corral, 4 Windmill Lookout. Main Street joins 1 to 2; the Long Trail joins 3 to 4 and home.</text>
+</svg>
+
+<!-- 2. SPOT: Main Street, the milk bar, the water tower, mesas on the horizon -->
+<svg id="spot" class="wide" viewBox="0 0 960 540">
+  <defs><linearGradient id="sk" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#f2c27a"/><stop offset="1" stop-color="#fbe6bd"/></linearGradient></defs>
+  <rect width="960" height="540" fill="url(#sk)"/>
+  <circle cx="800" cy="130" r="46" fill="#fff0c0" opacity=".9"/>
+  <g fill="#c9674a" opacity=".8"><polygon points="0,300 70,300 90,236 170,236 190,300"/><polygon points="330,300 400,300 420,250 500,250 520,300"/><polygon points="640,300 720,300 740,226 840,226 860,300"/></g>
+  <rect x="0" y="300" width="960" height="240" fill="#e0c088"/>
+  <rect x="0" y="420" width="960" height="120" fill="#d4b070"/>
+  <!-- water tower -->
+  <g fill="#8a6a44" stroke="#3a2a1c" stroke-width="2"><rect x="60" y="210" width="8" height="96"/><rect x="116" y="210" width="8" height="96"/><rect x="62" y="240" width="60" height="5"/></g>
+  <rect x="50" y="130" width="84" height="82" rx="6" fill="#b5835a" stroke="#3a2a1c" stroke-width="3"/><polygon points="46,132 138,132 92,98" fill="#8a6a44" stroke="#3a2a1c" stroke-width="2"/>
+  <g stroke="#6b4a2a" stroke-width="2"><path d="M50 150 H134 M50 172 H134 M50 194 H134"/></g>
+  <!-- milk bar -->
+  <rect x="270" y="190" width="300" height="150" fill="#f1dcae" stroke="#6b4a2a" stroke-width="3"/>
+  <polygon points="270,190 570,190 570,170 270,170" fill="#c8452f"/>
+  <rect x="270" y="170" width="300" height="20" fill="#c8452f"/><rect x="330" y="140" width="180" height="40" fill="#f1dcae" stroke="#6b4a2a" stroke-width="3"/>
+  <text x="360" y="168" font-size="22" font-weight="bold" style="fill:#c8452f">MILK BAR</text>
+  <rect x="270" y="320" width="300" height="12" fill="#a9754c"/>
+  <g fill="#fff6dc" stroke="#6b4a2a" stroke-width="2"><rect x="290" y="226" width="60" height="60"/><rect x="480" y="226" width="60" height="60"/></g>
+  <rect x="396" y="236" width="40" height="86" fill="#a9754c" stroke="#6b4a2a" stroke-width="2"/>
+  <g fill="#fff" stroke="#999"><rect x="305" y="244" width="14" height="20" rx="3"/><rect x="326" y="244" width="14" height="20" rx="3"/></g>
+  <g fill="#6b4a2a"><rect x="280" y="340" width="8" height="64"/><rect x="552" y="340" width="8" height="64"/></g><rect x="270" y="336" width="300" height="8" fill="#a9754c"/>
+  <!-- barstools -->
+  <g fill="#8a5a38"><rect x="320" y="372" width="30" height="8"/><rect x="332" y="380" width="6" height="30"/><rect x="480" y="372" width="30" height="8"/><rect x="492" y="380" width="6" height="30"/></g>
+  <!-- general store -->
+  <rect x="640" y="214" width="230" height="124" fill="#d7a874" stroke="#6b4a2a" stroke-width="3"/><rect x="640" y="190" width="230" height="30" fill="#8a6a44"/><text x="690" y="212" font-size="18" font-weight="bold" style="fill:#fff6dc">GENERAL STORE</text>
+  <g fill="#fff6dc" stroke="#6b4a2a" stroke-width="2"><rect x="660" y="240" width="60" height="56"/><rect x="800" y="240" width="50" height="56"/></g>
+  <rect x="636" y="338" width="240" height="8" fill="#a9754c"/>
+  <!-- hay bales, barrel, cactus, hitching rail -->
+  <g fill="#e2c05a" stroke="#8a7a3a" stroke-width="2"><rect x="880" y="360" width="50" height="34"/><rect x="900" y="330" width="50" height="34"/></g>
+  <rect x="590" y="372" width="40" height="46" rx="6" fill="#8a5a38" stroke="#3a2a1c" stroke-width="2"/>
+  <g fill="#6f9a5c" stroke="#3f6a3c" stroke-width="2"><rect x="716" y="380" width="20" height="62" rx="10"/><rect x="694" y="396" width="14" height="30" rx="7"/><rect x="744" y="400" width="14" height="26" rx="7"/></g>
+  <g stroke="#6b4a2a" stroke-width="5"><path d="M140 450 H240"/><path d="M146 446 v30 M234 446 v30"/></g>
+  <!-- tumbleweed -->
+  <g fill="none" stroke="#9a8250" stroke-width="2"><circle cx="440" cy="482" r="20"/><circle cx="440" cy="482" r="13"/><path d="M420 482 H460 M440 462 V502 M426 468 L454 496 M454 468 L426 496"/></g>
+  <!-- cat -->
+  <ellipse cx="500" cy="470" rx="32" ry="22" fill="#e8d4b0" stroke="#6b4a2a" stroke-width="3"/><circle cx="530" cy="450" r="18" fill="#e8d4b0" stroke="#6b4a2a" stroke-width="3"/>
+  <polygon points="520,438 522,420 534,434" fill="#8a6a54"/><polygon points="536,434 546,420 548,438" fill="#8a6a54"/><circle cx="536" cy="452" r="4" fill="#3a2a1c"/>
+  <!-- cue: pillar on the milk bar door -->
+  <rect x="408" y="150" width="14" height="190" fill="#f6d36a" opacity=".45"/>
+  <text x="20" y="28" font-size="17" font-weight="bold">Main Street at golden hour: water tower, Milk Bar, General Store, mesas in haze</text>
+  <text x="20" y="48" font-size="12">Warm gold-orange, long shadows. No sign says any real name. The gold column on the Milk Bar door is the Pillar cue ("go here").</text>
+  <text x="356" y="504" font-size="11">a tumbleweed rolls through (decoration, bat it for play)</text>
+</svg>
+
+<!-- 3. LEAD: Saffron -->
+<svg id="lead" class="wide" viewBox="0 0 960 540">
+  <rect width="960" height="540" fill="#f6e6c4"/>
+  <text x="20" y="28" font-size="17" font-weight="bold">Saffron, the Milk Bar's keeper (our own invention)</text>
+  <rect x="0" y="420" width="960" height="120" fill="#dcc08a"/>
+  <rect x="560" y="260" width="330" height="40" fill="#a9754c" stroke="#6b4a2a" stroke-width="3"/><g stroke="#6b4a2a" stroke-width="5"><path d="M580 300 v120 M870 300 v120"/></g>
+  <g fill="#fff" stroke="#999" stroke-width="2"><rect x="620" y="200" width="46" height="60" rx="6"/><rect x="690" y="214" width="40" height="46" rx="6"/><rect x="760" y="200" width="46" height="60" rx="6"/></g>
+  <g fill="#fff" stroke="#bbb"><rect x="626" y="222" width="34" height="18"/><rect x="766" y="222" width="34" height="18"/></g>
+  <!-- cat: cream with brown points, neckerchief -->
+  <ellipse cx="300" cy="360" rx="100" ry="78" fill="#efe0c0" stroke="#6b4a2a" stroke-width="3"/>
+  <ellipse cx="220" cy="430" rx="30" ry="15" fill="#7a5a44"/><ellipse cx="370" cy="432" rx="30" ry="15" fill="#7a5a44"/>
+  <circle cx="300" cy="240" r="62" fill="#efe0c0" stroke="#6b4a2a" stroke-width="3"/>
+  <ellipse cx="300" cy="262" rx="36" ry="28" fill="#7a5a44" opacity=".55"/>
+  <polygon points="252,210 258,154 292,194" fill="#7a5a44" stroke="#6b4a2a" stroke-width="3"/><polygon points="348,210 342,154 308,194" fill="#7a5a44" stroke="#6b4a2a" stroke-width="3"/>
+  <ellipse cx="278" cy="236" rx="9" ry="12" fill="#fff"/><ellipse cx="322" cy="236" rx="9" ry="12" fill="#fff"/><circle cx="279" cy="238" r="6" fill="#2a5a8a"/><circle cx="323" cy="238" r="6" fill="#2a5a8a"/>
+  <polygon points="294,254 306,254 300,264" fill="#c98a8a"/>
+  <polygon points="250,296 350,296 300,350" fill="#c8452f" stroke="#7a2a1c" stroke-width="2"/>
+  <circle cx="300" cy="312" r="5" fill="#fff6dc"/>
+  <path d="M390 340 q60 -30 40 -90" stroke="#7a5a44" stroke-width="16" fill="none" stroke-linecap="round"/>
+  <text x="140" y="478" font-size="13">cream cat with dark-brown mask, ears, socks and tail; a red neckerchief; knows every customer's order; a little dramatic, never cross.</text>
+  <text x="140" y="498" font-size="13">Not a sheriff, not a calico, no hat, no badge, no sidekick bird: she keeps the Milk Bar. The tin star hangs over the Lost-and-Found, not on her.</text>
+  <text x="560" y="250" font-size="12">milk glasses on the counter</text>
+</svg>
+
+<!-- 4. RIDE: the pony on the Long Trail -->
+<svg id="ride" class="wide" viewBox="0 0 960 540">
+  <defs><linearGradient id="sk2" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#f0b87a"/><stop offset="1" stop-color="#fbe2b4"/></linearGradient></defs>
+  <rect width="960" height="540" fill="url(#sk2)"/>
+  <g fill="#c9674a" opacity=".85"><polygon points="40,300 120,300 140,220 260,220 290,300"/><polygon points="600,300 700,300 724,240 850,240 880,300"/></g>
+  <rect x="0" y="300" width="960" height="240" fill="#dfc08a"/>
+  <path d="M-20 470 C 200 400, 520 440, 980 380 L980 440 C 600 500, 200 470, -20 540 Z" fill="#c9a96a"/>
+  <g fill="#6f9a5c" stroke="#3f6a3c" stroke-width="2"><rect x="120" y="330" width="22" height="80" rx="11"/><rect x="96" y="352" width="14" height="36" rx="7"/><rect x="150" y="346" width="14" height="30" rx="7"/><rect x="760" y="340" width="18" height="64" rx="9"/></g>
+  <g fill="none" stroke="#9a8250" stroke-width="2"><circle cx="840" cy="440" r="22"/><circle cx="840" cy="440" r="14"/><path d="M818 440 H862 M840 418 V462"/></g>
+  <!-- trail posts -->
+  <g stroke="#6b4a2a" stroke-width="6"><path d="M300 380 v-50 M520 366 v-44 M720 350 v-40"/></g><g fill="#c8452f"><polygon points="300,330 322,336 300,344"/><polygon points="520,322 540,328 520,334"/></g>
+  <!-- pony -->
+  <g stroke="#3a2a1c" stroke-width="3">
+    <ellipse cx="480" cy="410" rx="120" ry="52" fill="#9a6a44"/>
+    <path d="M580 392 Q 640 330 660 350 L690 360 Q 700 390 660 394 Z" fill="#9a6a44"/>
+    <polygon points="648,350 656,322 668,350" fill="#9a6a44"/>
+    <path d="M600 372 Q 630 336 650 350" fill="none" stroke="#3a2a1c" stroke-width="12"/>
+    <rect x="380" y="440" width="18" height="80" fill="#9a6a44"/><rect x="420" y="448" width="18" height="74" fill="#9a6a44"/><rect x="530" y="446" width="18" height="76" fill="#9a6a44"/><rect x="574" y="440" width="18" height="80" fill="#9a6a44"/>
+    <path d="M362 396 q-50 20 -40 80" fill="none" stroke="#3a2a1c" stroke-width="12" stroke-linecap="round"/>
+  </g>
+  <circle cx="660" cy="364" r="4" fill="#fff"/>
+  <rect x="470" y="372" width="60" height="22" fill="#c8452f" stroke="#7a2a1c" stroke-width="2"/>
+  <!-- cat sitting on the pony -->
+  <ellipse cx="480" cy="360" rx="30" ry="26" fill="#efe0c0" stroke="#6b4a2a" stroke-width="3"/><circle cx="500" cy="324" r="20" fill="#efe0c0" stroke="#6b4a2a" stroke-width="3"/>
+  <polygon points="488,312 492,290 504,308" fill="#7a5a44"/><polygon points="506,308 518,290 520,312" fill="#7a5a44"/><circle cx="508" cy="326" r="3.5" fill="#2a5a8a"/>
+  <!-- dust puffs -->
+  <g fill="#e8d6a8" opacity=".8"><circle cx="372" cy="520" r="14"/><circle cx="346" cy="526" r="18"/><circle cx="316" cy="528" r="12"/></g>
+  <text x="20" y="28" font-size="17" font-weight="bold">Riding Chaparral on the Long Trail (a pony; the cat sits, the trail steers)</text>
+  <text x="20" y="48" font-size="12">Action button beside the pony at the corral; she sits on the saddle blanket; red trail flags show the way; "Hop off" is always there.</text>
+  <text x="20" y="64" font-size="12">Trot, never gallop; no whip, no spurs, no reins to pull.</text>
+  <text x="780" y="330" font-size="11">cactus (no spines drawn)</text>
+  <text x="790" y="476" font-size="11">tumbleweed</text>
+</svg>
+
+<!-- 5. DRIVE: tumbleweed chase and the cattle drive down Main Street -->
+<svg id="drive" class="wide" viewBox="0 0 960 540">
+  <defs><linearGradient id="sk3" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#e8946a"/><stop offset="1" stop-color="#f8d29a"/></linearGradient></defs>
+  <rect width="960" height="540" fill="url(#sk3)"/>
+  <circle cx="480" cy="250" r="60" fill="#ffe3a0" opacity=".8"/>
+  <g fill="#b0523a" opacity=".85"><polygon points="0,300 90,300 110,240 220,240 250,300"/><polygon points="700,300 790,300 812,236 910,236 940,300"/></g>
+  <rect x="0" y="300" width="960" height="240" fill="#d9b278"/>
+  <rect x="0" y="330" width="960" height="130" fill="#cfa466"/>
+  <!-- building fronts both sides -->
+  <rect x="0" y="210" width="230" height="130" fill="#b98a5a" stroke="#6b4a2a" stroke-width="3"/><rect x="730" y="206" width="230" height="134" fill="#d7a874" stroke="#6b4a2a" stroke-width="3"/>
+  <g fill="#fff6dc" stroke="#6b4a2a" stroke-width="2"><rect x="30" y="246" width="50" height="50"/><rect x="760" y="246" width="50" height="50"/></g>
+  <!-- cattle (long-horned silhouettes: shapes only) -->
+  <g stroke="#3a2a1c" stroke-width="3">
+    <ellipse cx="330" cy="410" rx="64" ry="30" fill="#a05a3a"/><rect x="284" y="428" width="10" height="38" fill="#a05a3a"/><rect x="368" y="428" width="10" height="38" fill="#a05a3a"/><circle cx="392" cy="392" r="18" fill="#a05a3a"/>
+    <path d="M382 380 q-26 -22 -42 -4 M402 380 q26 -22 42 -4" fill="none" stroke="#efe0c0" stroke-width="5"/>
+    <ellipse cx="520" cy="436" rx="56" ry="26" fill="#efe0c0"/><rect x="480" y="450" width="9" height="34" fill="#efe0c0"/><rect x="552" y="450" width="9" height="34" fill="#efe0c0"/><circle cx="580" cy="424" r="16" fill="#efe0c0"/>
+    <ellipse cx="660" cy="404" rx="40" ry="20" fill="#a05a3a"/><rect x="634" y="414" width="7" height="26" fill="#a05a3a"/><rect x="680" y="414" width="7" height="26" fill="#a05a3a"/><circle cx="700" cy="394" r="12" fill="#a05a3a"/>
+  </g>
+  <!-- cat leaping at a tumbleweed (the chase) -->
+  <g fill="none" stroke="#9a8250" stroke-width="2"><circle cx="190" cy="430" r="26"/><circle cx="190" cy="430" r="16"/><path d="M164 430 H216 M190 404 V456 M172 412 L208 448 M208 412 L172 448"/></g>
+  <ellipse cx="120" cy="404" rx="30" ry="18" fill="#efe0c0" stroke="#6b4a2a" stroke-width="3" transform="rotate(-18 120 404)"/><circle cx="152" cy="392" r="16" fill="#efe0c0" stroke="#6b4a2a" stroke-width="3"/>
+  <polygon points="144,380 148,362 158,378" fill="#7a5a44"/><polygon points="160,378 170,364 170,384" fill="#7a5a44"/>
+  <g fill="#e8d6a8" opacity=".8"><circle cx="150" cy="466" r="10"/><circle cx="130" cy="470" r="14"/></g>
+  <text x="62" y="352" font-size="11">the pounce on a tumbleweed</text>
+  <!-- ranch hand figure far -->
+  <rect x="860" y="378" width="14" height="40" fill="#5a7aa0"/><circle cx="867" cy="368" r="9" fill="#d8b08a"/><ellipse cx="867" cy="362" rx="16" ry="4" fill="#8a5a38"/>
+  <text x="820" y="440" font-size="11">ranch hand in work clothes (optional)</text>
+  <text x="20" y="28" font-size="17" font-weight="bold">Two moves: the pounce on a tumbleweed, and the herd coming down Main Street at sundown</text>
+  <text x="20" y="48" font-size="12">The herd walks around her and never pushes her; a calf on the path is a gentle detour. No colliders on animals (the Farm's cows have none).</text>
+</svg>
+
+<!-- 6. PHONE: 390 x 844, the pony ride -->
+<svg id="phone" class="tall" viewBox="0 0 390 844">
+  <defs><linearGradient id="sk4" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#f0b87a"/><stop offset="1" stop-color="#fbe2b4"/></linearGradient></defs>
+  <rect width="390" height="844" fill="url(#sk4)"/>
+  <rect x="14" y="14" width="362" height="48" rx="12" fill="#fff" opacity=".9" stroke="#a97"/>
+  <text x="28" y="44" font-size="15">Saffron: "Take Chaparral out to the windmill!"</text>
+  <g fill="#c9674a" opacity=".85"><polygon points="10,300 80,300 96,240 170,240 190,300"/><polygon points="230,300 310,300 326,250 380,250 390,300"/></g>
+  <rect x="0" y="300" width="390" height="544" fill="#dfc08a"/>
+  <path d="M-10 560 C 100 500, 260 540, 400 480 L400 560 C 260 620, 100 580, -10 650 Z" fill="#c9a96a"/>
+  <g fill="#6f9a5c" stroke="#3f6a3c" stroke-width="2"><rect x="40" y="380" width="22" height="80" rx="11"/><rect x="18" y="400" width="14" height="36" rx="7"/><rect x="330" y="400" width="18" height="64" rx="9"/></g>
+  <g stroke="#6b4a2a" stroke-width="6"><path d="M200 520 v-50"/></g><polygon points="200,470 224,476 200,484" fill="#c8452f"/>
+  <g stroke="#3a2a1c" stroke-width="3">
+    <ellipse cx="160" cy="590" rx="96" ry="42" fill="#9a6a44"/>
+    <path d="M232 578 Q 280 520 296 536 L320 546 Q 328 572 296 576 Z" fill="#9a6a44"/>
+    <rect x="86" y="614" width="14" height="62" fill="#9a6a44"/><rect x="118" y="620" width="14" height="58" fill="#9a6a44"/><rect x="196" y="618" width="14" height="60" fill="#9a6a44"/><rect x="226" y="612" width="14" height="64" fill="#9a6a44"/>
+  </g>
+  <rect x="150" y="552" width="50" height="18" fill="#c8452f" stroke="#7a2a1c" stroke-width="2"/>
+  <ellipse cx="160" cy="540" rx="26" ry="22" fill="#efe0c0" stroke="#6b4a2a" stroke-width="3"/><circle cx="178" cy="510" r="17" fill="#efe0c0" stroke="#6b4a2a" stroke-width="3"/>
+  <polygon points="168,500 172,482 182,497" fill="#7a5a44"/><polygon points="184,497 194,482 196,500" fill="#7a5a44"/>
+  <rect x="300" y="250" width="76" height="76" rx="10" fill="#f6ecd8" stroke="#a97"/>
+  <rect x="300" y="300" width="76" height="10" fill="#c9a96a"/><circle cx="332" cy="290" r="5" fill="#e8d4b0"/><circle cx="352" cy="272" r="7" fill="#f6d36a" stroke="#333"/>
+  <circle cx="84" cy="770" r="46" fill="#000" opacity=".18"/><circle cx="84" cy="770" r="20" fill="#000" opacity=".25"/>
+  <circle cx="312" cy="770" r="40" fill="#000" opacity=".18"/><text x="288" y="776" font-size="14" style="fill:#fff">Hop off</text>
+  <text x="14" y="838" font-size="11">390 x 844: pony, trail flag, cactus read; line under 1/6 of height; one stick, one button</text>
+</svg>
+
+<script>
+  window.__ready = true;
+  window.__shot = (name) => {
+    document.querySelectorAll('svg').forEach((s) => s.classList.toggle('on', s.id === name));
+    return name;
+  };
+  window.__shot('plan');
+</script>

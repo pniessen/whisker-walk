@@ -414,8 +414,39 @@ describe('the Rooftops job: what is on screen at once (budgets), and the finish'
     expect(d2(chick.position, D.GUIDE_LOFT)).toBeLessThan(2.5); // beside it
     expect(chick.position.y).toBeCloseTo(D.LOFT_Y, 2);
     r.frames(40);
-    expect(flags.guideAway).toBe(false); // the scene is over
+    expect(flags.guideAway).toBe(true); // the guide and the chick stay on the loft
     r.job.dispose();
+    expect(flags.guideAway).toBe(false); // the walk is over
     expect(scene.children.length).toBe(0);
+  });
+});
+
+// In a room every member must pick from the same list: the Long Leap job's trial offer is solo only, so no room is ever dealt it, whatever a member's save holds.
+describe('the Rooftops job in a room: the same pick for every save', () => {
+  const READY = { feats: { leap: 15 }, skills: [], walks: {} }; // the Long Leap trial is ready
+  const NOT = { feats: {}, skills: [], walks: {} };
+  const picker = async () => {
+    const { createWalkJobs } = await import('../src/game/walkjobs.js');
+    const { setJobsForced } = await import('../src/jobs/jobflag.js');
+    setJobsForced(true);
+    const wj = createWalkJobs({ jobThree: {}, progression: { state: NOT }, pid: 'p', getPendingRoom: () => null, note: vi.fn() });
+    await wj.load('roofs', false);
+    const ids = (state, roomSeed) => wj.pick({ areaId: 'roofs', isDen: false, lesson: null, roomSeed, roster: [], state, resume: null }).map((r) => r.id);
+    return { ids, done: () => setJobsForced(null) };
+  };
+  it('gives a trial-ready save and a not-ready one the same job for the same seed (0 too), never the Long Leap one', async () => {
+    const p = await picker();
+    for (let seed = 0; seed < 500; seed++) {
+      const ready = p.ids(READY, seed);
+      expect(ready, `seed ${seed}`).toEqual(p.ids(NOT, seed));
+      expect(ready, `seed ${seed}`).not.toContain('roofs-long-leap');
+    }
+    p.done();
+  });
+  it('alone, the Long Leap job is still offered while the trial is ready, and only then', async () => {
+    const p = await picker();
+    expect(p.ids(READY, undefined)).toContain('roofs-long-leap');
+    expect(p.ids(NOT, undefined)).not.toContain('roofs-long-leap');
+    p.done();
   });
 });

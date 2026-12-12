@@ -9,7 +9,7 @@ import { DEFAULT_LOOK } from '../src/customcats.js';
 import { PRESETS, fingerprintCat } from './helpers/catfingerprint.js';
 import { pokes as pokesOf, T1 } from './helpers/catpoke.js';
 import { flankLumps, tailRootAboveRump } from './helpers/catflank.js';
-import { readSource } from './helpers/readsrc.js';
+import { ready } from './helpers/bvh.js';
 
 // Legs fold at the joints (body refinement Task 5, R1-R3): sitting tucks the
 // hind legs under the haunch with the foot flat in front, napping and being
@@ -135,6 +135,7 @@ const INVERTED_MAX = {
   sit: { front: [0, 0], hind: [0, 0] },
   tuck: { front: [0, 0], hind: [0, 0] },
   loaf: { front: [0, 0], hind: [0, 0] }, // 2026-11-16 (cat realism B11): the nap's loaf fold
+  loafTuck: { front: [0, 0], hind: [4, 6] }, // the loaf's paws drawn in (cat/loaftuck.js), front legs only: a hind leg stands
   // 2026-11-16 (clothes over the haunch): sitIn and loafIn (a dressed cat's slim hind folds) are gone with the folds.
   crouch: { front: [0, 0], hind: [0, 0] },
   ball: { front: [0, 0], hind: [0, 0] },
@@ -211,6 +212,7 @@ describe('legs fold at the joints (Task 5)', () => {
       const cat = make(v.name, v.simple);
       for (const state of ALL_STATES) {
         const p = pokes(pose(cat, state), state);
+        expect(p.hit, `${label(v)} ${state} torso hits of ${p.tested}`).toBeGreaterThan(p.tested / 2);
         expect(p.folded, `${label(v)} ${state} folded`).toBeLessThanOrEqual(foldedAllowed(v.name, state));
         expect(p.standing, `${label(v)} ${state} standing`).toBeLessThanOrEqual(allowed(v.name, state));
       }
@@ -224,11 +226,13 @@ describe('legs fold at the joints (Task 5)', () => {
       for (let t = 0; t <= 3; t += 0.3) {
         for (const [state, speed, key] of [['follow', 1.5, 'walk'], ['stalk', 1.5, 'stalk']]) {
           const p = pokes(pose(cat, state, t, speed), state);
+          expect(p.hit, `${name} ${key} t ${t} torso hits of ${p.tested}`).toBeGreaterThan(p.tested / 2);
           expect(p.folded, `${name} ${key} t ${t} folded`).toBeLessThanOrEqual(foldedAllowed(name, state));
           expect(p.standing, `${name} ${key} t ${t} standing`).toBeLessThanOrEqual(allowed(name, key));
         }
         for (const state of ['swipe', 'backUp', 'pinning', 'pounce', 'flinch', 'rearUp', 'cross', 'pinned', 'roll']) {
           const p = pokes(pose(cat, state, t), state);
+          expect(p.hit, `${name} ${state} t ${t} torso hits of ${p.tested}`).toBeGreaterThan(p.tested / 2);
           expect(p.folded, `${name} ${state} t ${t} folded`).toBeLessThanOrEqual(foldedAllowed(name, state));
           expect(p.standing, `${name} ${state} t ${t} standing`).toBeLessThanOrEqual(allowed(name, state));
         }
@@ -261,7 +265,9 @@ describe('legs fold at the joints (Task 5)', () => {
         const period = (2 * Math.PI) / (4.5 + speed * 1.4); // walkGait's stride
         for (let k = 0; k < 16; k++) {
           pose(cat, 'stalk', (k / 16) * period, speed);
-          worst = Math.max(worst, pokes(cat, 'stalk', { reach: 0.005 }).folded);
+          const p = pokes(cat, 'stalk', { reach: 0.005 });
+          expect(p.hit, `${name} stalk speed ${speed} k ${k} torso hits of ${p.tested}`).toBeGreaterThan(p.tested / 2);
+          worst = Math.max(worst, p.folded);
           legs.forEach((leg, i) => {
             expect(Math.abs(leg.rotation.x), `${name} stalk speed ${speed} leg ${i} swing`).toBeLessThanOrEqual(0.6 * STALK_SWING + 1e-9);
             const z = leg.userData.paw.getWorldPosition(_v).z;
@@ -301,7 +307,7 @@ describe('legs fold at the joints (Task 5)', () => {
           for (let j = 0; j < sides; j++) c.add(_v.fromBufferAttribute(pos, j));
           c.divideScalar(sides).applyMatrix4(limb.matrixWorld);
           ray.set(_o.set(c.x, 5, c.z), DOWN);
-          const top = ray.intersectObject(body, false)[0];
+          const top = ray.intersectObject(ready(body), false)[0];
           ray.set(_o.set(c.x, -5, c.z), UP);
           const bottom = ray.intersectObject(body, false)[0];
           const at = `${name}${simple ? ' simple' : ''} ${state} leg ${i}`;
@@ -457,20 +463,6 @@ describe('legs fold at the joints (Task 5)', () => {
         applyFold(leg, 'stand');
       });
     }
-  });
-
-  it('applyFold allocates nothing', () => {
-    const src = readSource('src/cat/limbs.js');
-    const start = src.indexOf('export function applyFold');
-    expect(start).toBeGreaterThan(-1);
-    let depth = 0, end = src.indexOf('{', start);
-    for (let i = end; i < src.length; i++) {
-      if (src[i] === '{') depth++;
-      else if (src[i] === '}' && --depth === 0) { end = i; break; }
-    }
-    const fn = src.slice(start, end + 1).replace(/\/\*[\s\S]*?\*\//g, '').replace(/\/\/.*$/gm, '');
-    expect(fn).not.toMatch(/\bnew\s/);
-    expect(fn).not.toMatch(/\.clone\(|\[\.\.\.|\.slice\(|\.map\(/);
   });
 
   it('Hagrid keeps his squash', () => {

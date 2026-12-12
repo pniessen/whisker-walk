@@ -1,0 +1,268 @@
+{
+ "start": {
+  "now": {
+   "total": 18.9,
+   "cls": "phone",
+   "card": true,
+   "els": [
+    {
+     "tag": "DIV",
+     "text": "The Odd Sock MysterySocks keep van",
+     "x": 138,
+     "y": 99,
+     "w": 364,
+     "h": 75,
+     "share": 11.8
+    },
+    {
+     "tag": "DIV",
+     "text": "Socks keep vanishing from the wash",
+     "x": 150,
+     "y": 107,
+     "w": 340,
+     "h": 55,
+     "share": 8.1
+    },
+    {
+     "tag": "CANVAS.hud-map-disc",
+     "text": "",
+     "x": 552,
+     "y": 16,
+     "w": 72,
+     "h": 72,
+     "share": 2.3
+    },
+    {
+     "tag": "DIV#hud-goals.hud-goals",
+     "text": "○ Sit in a boxWalk into a cardboar",
+     "x": 16,
+     "y": 58,
+     "w": 125,
+     "h": 29,
+     "share": 1.6
+    },
+    {
+     "tag": "DIV.hud-points",
+     "text": "🐾 500",
+     "x": 70,
+     "y": 16,
+     "w": 85,
+     "h": 38,
+     "share": 1.4
+    },
+    {
+     "tag": "DIV.goal",
+     "text": "○ Sit in a box",
+     "x": 26,
+     "y": 62,
+     "w": 105,
+     "h": 21,
+     "share": 1
+    },
+    {
+     "tag": "DIV#hud-area.hud-area",
+     "text": "Peopleville",
+     "x": 552,
+     "y": 93,
+     "w": 72,
+     "h": 18,
+     "share": 0.6
+    },
+    {
+     "tag": "BUTTON#hud-sound.hud-sound",
+     "text": "",
+     "x": 163,
+     "y": 17,
+     "w": 35,
+     "h": 35,
+     "share": 0.5
+    },
+    {
+     "tag": "SPAN#hud-points-value",
+     "text": "500",
+     "x": 109,
+     "y": 22,
+     "w": 32,
+     "h": 26,
+     "share": 0.4
+    },
+    {
+     "tag": "BUTTON.hud-badge",
+     "text": "🦘",
+     "x": 16,
+     "y": 105,
+     "w": 24,
+     "h": 24,
+     "share": 0.3
+    },
+    {
+     "tag": "BUTTON.hud-badge",
+     "text": "👃",
+     "x": 60,
+     "y": 105,
+     "w": 24,
+     "h": 24,
+     "share": 0.3
+    },
+    {
+     "tag": "BUTTON.hud-badge",
+     "text": "🐱",
+     "x": 104,
+     "y": 105,
+     "w": 24,
+     "h": 24,
+     "share": 0.3
+    },
+    {
+     "tag": "SPAN.paw",
+     "text": "🐾",
+     "x": 84,
+     "y": 25,
+     "w": 19,
+     "h": 19,
+     "share": 0.2
+    }
+   ]
+  },
+  "rec": {
+   "total": 14.8,
+   "cls": "phone",
+   "card": true,
+   "els": [
+    {
+     "tag": "DIV",
+     "text": "The Odd Sock MysterySocks keep van",
+     "x": 138,
+     "y": 99,
+     "w": 364,
+     "h": 67,
+     "share": 10.6
+    },
+    {
+     "tag": "DIV",
+     "text": "Socks keep vanishing from the wash",
+     "x": 150,
+     "y": 105,
+     "w": 340,
+     "h": 50,
+     "share": 7.4
+    },
+    {
+     "tag": "CANVAS.hud-map-disc",
+     "text": "",
+     "x": 552,
+     "y": 16,
+     "w": 72,
+     "h": 72,
+     "share": 2.3
+    },
+    {
+     "tag": "DIV.hud-points",
+     "text": "🐾 500",
+     "x": 70,
+     "y": 16,
+     "w": 85,
+     "h": 38,
+     "share": 1.4
+    },
+    {
+     "tag": "BUTTON#hud-sound.hud-sound",
+     "text": "",
+     "x": 163,
+     "y": 17,
+     "w": 35,
+     "h": 35,
+     "share": 0.5
+    },
+    {
+     "tag": "SPAN#hud-points-value",
+     "text": "500",
+     "x": 109,
+     "y": 22,
+     "w": 32,
+     "h": 26,
+     "share": 0.4
+    },
+    {
+     "tag": "SPAN.paw",
+     "text": "🐾",
+     "x": 84,
+     "y": 25,
+     "w": 19,
+     "h": 19,
+     "share": 0.2
+    }
+   ]
+  },
+  "recB": {
+   "total": 11.3,
+   "cls": "phone",
+   "card": true,
+   "els": [
+    {
+     "tag": "DIV",
+     "text": "The Odd Sock MysterySocks keep van",
+     "x": 70,
+     "y": 99,
+     "w": 499,
+     "h": 33,
+     "share": 7.1
+    },
+    {
+     "tag": "DIV",
+     "text": "Socks keep vanishing from the wash",
+     "x": 82,
+     "y": 105,
+     "w": 476,
+     "h": 17,
+     "share": 3.5
+    },
+    {
+     "tag": "CANVAS.hud-map-disc",
+     "text": "",
+     "x": 552,
+     "y": 16,
+     "w": 72,
+     "h": 72,
+     "share": 2.3
+    },
+    {
+     "tag": "DIV.hud-points",
+     "text": "🐾 500",
+     "x": 70,
+     "y": 16,
+     "w": 85,
+     "h": 38,
+     "share": 1.4
+    },
+    {
+     "tag": "BUTTON#hud-sound.hud-sound",
+     "text": "",
+     "x": 163,
+     "y": 17,
+     "w": 35,
+     "h": 35,
+     "share": 0.5
+    },
+    {
+     "tag": "SPAN#hud-points-value",
+     "text": "500",
+     "x": 109,
+     "y": 22,
+     "w": 32,
+     "h": 26,
+     "share": 0.4
+    },
+    {
+     "tag": "SPAN.paw",
+     "text": "🐾",
+     "x": 84,
+     "y": 25,
+     "w": 19,
+     "h": 19,
+     "share": 0.2
+    }
+   ]
+  }
+ }
+}

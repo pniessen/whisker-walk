@@ -12,8 +12,12 @@ import { createFill } from '../render/rig.js';
 import { mergeStaticProps } from '../render/mergeprops.js';
 import { gateStatus } from '../gatecross.js';
 import { placeName } from '../edition.js';
+import { PointsMaterial } from 'three';
+import { installSoftPoints } from '../render/softpoints.js';
 
 // Build the place: the wind, the area itself, its ground, the border and gateway dressing, the fill light and the contact shadows, then merge the static props.
+/** @typedef {import('../types/gamewalkparts.js').WalkArgs} W */
+/** @param {W['NO_GATES']} NO_GATES @param {W['addGatewayDressing']} addGatewayDressing @param {W['areaId']} areaId @param {W['createContactShadows']} createContactShadows @param {W['isDen']} isDen @param {W['pack']} pack @param {W['progression']} progression @param {W['reducedMotion']} reducedMotion @param {W['scene']} scene @param {W['settings']} settings @param {W['state']} state @param {W['tier']} tier @returns {[W['areaData'], W['ground'], W['fill'], W['dressing'], W['gates'], W['teleColliders'], W['decals'], W['wind']]} */
 export function buildPlace(NO_GATES, addGatewayDressing, areaId, createContactShadows, isDen, pack, progression, reducedMotion, scene, settings, state, tier) {
   // The hemisphere light that replaces the old AmbientLight is added AFTER
   // the world build, a few dozen lines down — it needs the area's own ground
@@ -27,6 +31,7 @@ export function buildPlace(NO_GATES, addGatewayDressing, areaId, createContactSh
   // empty rig's update()/dispose() are no-ops. reducedMotion kills the sway
   // outright inside the module — same rule as the body-bob and the
   // particles, and independent of the quality tier.
+  installSoftPoints(PointsMaterial); // a cap on every soft sprite's size on screen and a fade near the camera (render/softpoints.js)
   const wind = createWind({ reducedMotion });
   // Widened the way den.build(scene, { placed }) already was, rather than
   // inventing a second convention. Both keys default inside each area, so an
@@ -64,8 +69,8 @@ export function buildPlace(NO_GATES, addGatewayDressing, areaId, createContactSh
   // every path. A gate is open where she can go now (gateStatus 'go'). Its
   // colliders join the live list below, beside the posts'.
   const gates = !isDen
-    ? addGatewayDressing(scene, areaId, { ground, ends: gateEnds, isOpen: (e) => gateStatus(e, state, CATALOG).kind === 'go',
-      nameFor: (e) => placeName(e.to, state.edition, CATALOG) }) // a gate's name board (Rooftops step 4)
+    ? addGatewayDressing(scene, areaId, { ground, ends: gateEnds, isOpen: (/** @type {NonNullable<Parameters<typeof gateStatus>[0]>} */ e) => gateStatus(e, state, CATALOG).kind === 'go',
+      nameFor: (/** @type {NonNullable<Parameters<typeof gateStatus>[0]>} */ e) => placeName(e.to, state.edition, CATALOG) }) // a gate's name board (Rooftops step 4)
     : NO_GATES;
   // The teleport gates (?gates=1, src/telehook.js): either edition, beside the map's gates, on the same terms (drawn here,
   // never by the builder); their pillars join the live collider list below.

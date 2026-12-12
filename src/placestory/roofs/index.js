@@ -76,6 +76,7 @@ export function start(host) {
   let st = readState(rec);
   const scene = createMagpieScene(host);
   const { bird } = scene;
+  const cued = cuesOn(); // (read once, not per frame: it builds a URLSearchParams. ?cues=1: the shared marks, not these)
   const view = createSpyglass(typeof document === 'undefined' ? null : document);
   const leaps = () => hasSkill(state(), LEAP);
   const has = (/** @type {number} */ bit) => (st.flags & bit) !== 0;
@@ -337,10 +338,10 @@ export function start(host) {
       stepBird(dt, p);
       stepLook(dt);
       scene.update(dt);
-      scene.loftMark(st.mouth === 'bell' && !cuesOn() && !doneBefore && !theft && !host.isDone(), dt, p);
+      scene.loftMark(st.mouth === 'bell' && !cued && !doneBefore && !theft && !host.isDone(), dt, p);
       scene.sun(t);
       if (ending > 0) { ending -= dt; scene.wheel(t); }
-      scene.glint(cuesOn() || doneBefore || theft || host.isDone() ? [] : targetsOf(st, leaps), p, t, antics.pointing ? 2.6 : 1); // (?cues=1: the shared marks instead)
+      scene.glint(cued || doneBefore || theft || host.isDone() ? [] : targetsOf(st, leaps), p, t, antics.pointing ? 2.6 : 1);
       last.x = p.x; last.y = p.y; last.z = p.z;
     },
     prompt: (/** @type {At} */ p) => act(p)?.text ?? null,

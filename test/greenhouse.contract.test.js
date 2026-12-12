@@ -6,6 +6,7 @@ import { describe, it, expect, vi, beforeAll, beforeEach, afterEach } from 'vite
 import * as THREE from 'three';
 import { stubCanvasDocument } from './helpers/canvas.js';
 import { readSource } from './helpers/readsrc.js';
+import { rowsIt } from './helpers/table.js';
 
 stubCanvasDocument();
 const m_events = await import('../src/events.js');
@@ -50,6 +51,13 @@ afterEach(() => { vi.useRealTimers(); });
 const collect = (g, clock, extra = {}) => { const w = new Map(); g.dots({ put: (j, x, y, z, c, a, sz) => w.set(j, [x, y, z, a, sz, c]), hide: (j) => w.set(j, null), j0: 0, clock, ...extra }); return w; };
 // How many slots in [a, b) can be seen.
 const shown = (w, a = -Infinity, b = Infinity) => [...w.entries()].filter(([j, v]) => j >= a && j < b && v && v[3] > 0.05).length;
+
+// A check every pass makes the same way is gathered here, one row a pass, and run as one table test at the end.
+/** @type {[string, () => void][]} */
+const STILL_PICTURE = [],
+  WRITER_SLOTS = [],
+  FRAME_FILLED = [],
+  LITE_SLOTS = [];
 
 // ---------- the frame ----------
 // draws = meshes + Points + lines. build: build(scene) alone; frame: build plus the walk's life.
@@ -101,6 +109,7 @@ const BANNED_WORDS = /moonflow|great oak|bark|hiss/;
 // [file, forbidden pattern]: no clock, no random number (and no DataTexture or playTune where listed).
 const PURE = [
   ['greenhouseliving', `${CLOCK}|new Date|DataTexture|playTune`],
+  ['greenhousecurves', `${CLOCK}|new Date|DataTexture|playTune`],
   ['greenhousebeds', `${CLOCK}|new Date|DataTexture|playTune`],
   ['greenhousecreatures', `${CLOCK}|new Date`],
   ['greenhouseweather', `${CLOCK}|new Date|DataTexture`],
@@ -125,7 +134,7 @@ describe('source-text pins', () => {
     expect(readSource('src/world/greenhousestory.js').replace(/\/\/.*$/gm, ''), 'greenhousestory, comments aside').not.toMatch(new RegExp(CLOCK));
   });
   it('the banned words and the old ladybird note stay out', () => {
-    for (const file of ['greenhouseliving', 'greenhousebeds']) expect(readSource(`src/world/${file}.js`).toLowerCase(), file).not.toMatch(BANNED_WORDS);
+    for (const file of ['greenhouseliving', 'greenhousecurves', 'greenhousebeds']) expect(readSource(`src/world/${file}.js`).toLowerCase(), file).not.toMatch(BANNED_WORDS);
     expect(readSource('src/world/greenhouseliving.js')).not.toMatch(/pass 27: three ladybirds/);
   });
   it('the wiring is still there', () => {
@@ -949,14 +958,14 @@ describe('pass 14', () => {
       for (let h = -3; h <= 30; h += 0.25) for (const v of Object.values(at(h))) { expect(v).toBeGreaterThanOrEqual(0); expect(v).toBeLessThanOrEqual(1); }
       for (const h of [NaN, undefined, null, Infinity]) expect(() => at(h)).not.toThrow();
     });
-    it('reduced motion is one still picture: the same at every hour, no timed event', () => {
+    STILL_PICTURE.push(['pass 14: reduced motion is one still picture: the same at every hour, no timed event', () => {
       const ref = JSON.stringify(at(3, { reducedMotion: true }));
       for (let h = 0; h < 24; h++) expect(JSON.stringify(at(h, { reducedMotion: true }))).toBe(ref);
       const pic = (h) => { const { s } = mk({ reducedMotion: true, hour: h, visits: 1 }); run(s, 2); return JSON.stringify(tail(s)); };
       const p0 = pic(3); for (const h of [8, 12, 16, 22]) expect(pic(h), `hour ${h}`).toBe(p0);
       const a = (clock) => { const { s } = mk({ reducedMotion: true, hour: 9 }); run(s, clock); return JSON.stringify(tail(s)); };
       expect(a(1)).toBe(a(20)); // the still picture does not move
-    });
+    }]);
     it('the barrow stays on its loop and moves a little every second; the frog hops in bounds', () => {
       const a = G.barrowAt(0), b = G.barrowAt(G.barrowSpeedTotal());
       expect(Math.hypot(a.x - b.x, a.z - b.z)).toBeLessThan(1e-6);
@@ -1193,13 +1202,11 @@ describe('pass 16', () => {
   const BEE = [59, 63], DOWN = [66, 72], CAT = [72, 77], BIRD = [77, 83]; // slot ranges (pass 15 used 0-58)
   const slots = (g) => { const w = collect(g, 3); return w.size; };
 
-  describe('pass 16: the frame stays net zero, at any hour and date', () => {
-    it('the writer fills exactly its slots and never goes past them', () => {
-      const w = []; const g = L.createLiving({ hour: 12, visits: 3, force: { sunflower: 1, mouse: 1, sparrow: 1 } });
-      expect(g.dots({ put: (j) => w.push(j), hide: (j) => w.push(j), j0: 50, clock: 5, cat: null, rain: 0 })).toBe(L.LIVING_COUNT);
-      expect(Math.min(...w)).toBeGreaterThanOrEqual(50); expect(Math.max(...w)).toBeLessThan(50 + L.LIVING_COUNT); expect(new Set(w).size).toBe(L.LIVING_COUNT);
-    });
-  });
+  WRITER_SLOTS.push(['pass 16: the writer fills exactly its slots and never goes past them', () => {
+    const w = []; const g = L.createLiving({ hour: 12, visits: 3, force: { sunflower: 1, mouse: 1, sparrow: 1 } });
+    expect(g.dots({ put: (j) => w.push(j), hide: (j) => w.push(j), j0: 50, clock: 5, cat: null, rain: 0 })).toBe(L.LIVING_COUNT);
+    expect(Math.min(...w)).toBeGreaterThanOrEqual(50); expect(Math.max(...w)).toBeLessThan(50 + L.LIVING_COUNT); expect(new Set(w).size).toBe(L.LIVING_COUNT);
+  }]);
 
   describe('the two nits of pass 15', () => {
     it('the seedlings sit on the soil (none below the earth, none floating high above it) and rise as they grow', () => {
@@ -1267,10 +1274,10 @@ describe('pass 16', () => {
   });
 
   describe('reduced motion and lite', () => {
-    it('reduced motion is one still picture at every hour, date and rain', () => {
+    STILL_PICTURE.push(['pass 16: reduced motion is one still picture at every hour, date and rain', () => {
       const pic = (h, c, rain, d) => JSON.stringify([...collect(L.createLiving({ reducedMotion: true, hour: h, dusk: d, visits: 1, force: { sparrow: 1 } }), c, { rain }).entries()]);
       const ref = pic(3, 1, 0, false); for (const h of [0, 8, 12, 17.6, 22]) { expect(pic(h, 1, 0, false), `hour ${h}`).toBe(ref); expect(pic(h, 77, 1, true), `hour ${h} rain`).toBe(ref); }
-    });
+    }]);
     it('lite hides the wing shimmer of the bees', () => {
       const f = (lite) => shown(collect(L.createLiving({ hour: 12, lite }), 3), ...BEE); expect(f(true)).toBeLessThan(f(false));
       expect(slots(L.createLiving({ lite: true }))).toBe(L.LIVING_COUNT);
@@ -1286,13 +1293,11 @@ describe('pass 17', () => {
 
   const SPIDER = [83, 88], WORM = [88, 91], CAN = [91, 95], LIZ = [95, 100];
 
-  describe('pass 17: the frame stays net zero', () => {
-    it('the writer fills exactly its slots', () => {
-      const w = []; const g = L.createLiving({ hour: 12, visits: 3, force: { lizard: 1 } });
-      expect(g.dots({ put: (j) => w.push(j), hide: (j) => w.push(j), j0: 10, clock: 5 })).toBe(L.LIVING_COUNT);
-      expect(Math.min(...w)).toBeGreaterThanOrEqual(10); expect(Math.max(...w)).toBeLessThan(10 + L.LIVING_COUNT); expect(new Set(w).size).toBe(L.LIVING_COUNT);
-    });
-  });
+  WRITER_SLOTS.push(['pass 17: the writer fills exactly its slots', () => {
+    const w = []; const g = L.createLiving({ hour: 12, visits: 3, force: { lizard: 1 } });
+    expect(g.dots({ put: (j) => w.push(j), hide: (j) => w.push(j), j0: 10, clock: 5 })).toBe(L.LIVING_COUNT);
+    expect(Math.min(...w)).toBeGreaterThanOrEqual(10); expect(Math.max(...w)).toBeLessThan(10 + L.LIVING_COUNT); expect(new Set(w).size).toBe(L.LIVING_COUNT);
+  }]);
 
   describe('the spider, the worm, the can', () => {
     it('the spider hangs under the eave on its thread by day, stays in its range, and is away at night', () => {
@@ -1331,11 +1336,11 @@ describe('pass 17', () => {
   });
 
   describe('reduced motion, lite and the beds', () => {
-    it('reduced motion is one still picture at every hour, rain and date', () => {
+    STILL_PICTURE.push(['pass 17: reduced motion is one still picture at every hour, rain and date', () => {
       const pic = (h, c, rain, d) => JSON.stringify([...collect(L.createLiving({ reducedMotion: true, hour: h, dusk: d, visits: 1, force: { sparrow: 1, lizard: 1 } }), c, { rain }).entries()]);
       const ref = pic(3, 1, 0, false); for (const h of [0, 8, 12, 17.6, 22]) { expect(pic(h, 1, 0, false), `hour ${h}`).toBe(ref); expect(pic(h, 77, 1, true), `hour ${h} rain`).toBe(ref); }
-    });
-    it('lite fills the same slots', () => { expect(collect(L.createLiving({ lite: true, hour: 12, force: { lizard: 1 } }), 3).size).toBe(L.LIVING_COUNT); });
+    }]);
+    LITE_SLOTS.push(['pass 17: lite fills the same slots', () => { expect(collect(L.createLiving({ lite: true, hour: 12, force: { lizard: 1 } }), 3).size).toBe(L.LIVING_COUNT); }]);
     it('the sound beds are eight, with the can and the vents, and still share one ceiling', () => {
       expect(B.BEDS).toContain('can'); expect(B.BEDS).toContain('vents');
       const all = Object.fromEntries(B.BEDS.map((k) => [k, 1])); expect(Object.values(B.capBeds(all)).reduce((t, v) => t + v, 0)).toBeLessThanOrEqual(1.0001);
@@ -1357,14 +1362,12 @@ describe('pass 17', () => {
 describe('pass 18', () => {
   const CAN = [91, 95], MUSH = [100, 109], WEB = [109, 131], CHIME = [131, 145], PUD = [145, 155], TORT = [155, 164];
 
-  describe('pass 18: the frame stays net zero', () => {
-    it('the writer fills exactly its slots', () => {
-      const w = []; const g = L.createLiving({ hour: 12, visits: 3, force: { tortoise: 1 } });
-      expect(g.dots({ put: (j) => w.push(j), hide: (j) => w.push(j), j0: 10, clock: 5, wind: 0.8 })).toBe(L.LIVING_COUNT);
-      expect(Math.min(...w)).toBeGreaterThanOrEqual(10); expect(Math.max(...w)).toBeLessThan(10 + L.LIVING_COUNT); expect(new Set(w).size).toBe(L.LIVING_COUNT);
-      expect(L.LIVING_COUNT).toBeGreaterThanOrEqual(TORT[1]);
-    });
-  });
+  WRITER_SLOTS.push(['pass 18: the writer fills exactly its slots', () => {
+    const w = []; const g = L.createLiving({ hour: 12, visits: 3, force: { tortoise: 1 } });
+    expect(g.dots({ put: (j) => w.push(j), hide: (j) => w.push(j), j0: 10, clock: 5, wind: 0.8 })).toBe(L.LIVING_COUNT);
+    expect(Math.min(...w)).toBeGreaterThanOrEqual(10); expect(Math.max(...w)).toBeLessThan(10 + L.LIVING_COUNT); expect(new Set(w).size).toBe(L.LIVING_COUNT);
+    expect(L.LIVING_COUNT).toBeGreaterThanOrEqual(TORT[1]);
+  }]);
 
   describe('the can\'s drip fix', () => {
     it('shows only while the can hangs at its hook, not while she carries it', () => {
@@ -1418,14 +1421,14 @@ describe('pass 18', () => {
   });
 
   describe('reduced motion and lite', () => {
-    it('reduced motion is one still picture at every hour, rain, wind and date', () => {
+    STILL_PICTURE.push(['pass 18: reduced motion is one still picture at every hour, rain, wind and date', () => {
       const pic = (h, c, rain, d, wind) => JSON.stringify([...collect(L.createLiving({ reducedMotion: true, hour: h, dusk: d, visits: 1, force: { sparrow: 1, lizard: 1, tortoise: 1 } }), c, { rain, wind }).entries()]);
       const ref = pic(3, 1, 0, false, 0); for (const h of [0, 8, 12, 17.6, 22]) { expect(pic(h, 1, 0, false, 0), `hour ${h}`).toBe(ref); expect(pic(h, 77, 1, true, 1), `hour ${h} rain`).toBe(ref); }
-    });
+    }]);
     it('reduced motion never rings the chime', () => {
       const rings = []; const g = L.createLiving({ reducedMotion: true, hour: 12, audio: { isMuted: () => false, chime: () => rings.push(1) } }); for (let i = 0; i < 600; i++) g.dots({ put() {}, hide() {}, j0: 0, clock: i / 30, wind: 1 }); expect(rings.length).toBe(0);
     });
-    it('lite fills the same slots', () => { expect(collect(L.createLiving({ lite: true, hour: 12, force: { tortoise: 1 } }), 3, { rain: 1 }).size).toBe(L.LIVING_COUNT); });
+    LITE_SLOTS.push(['pass 18: lite fills the same slots', () => { expect(collect(L.createLiving({ lite: true, hour: 12, force: { tortoise: 1 } }), 3, { rain: 1 }).size).toBe(L.LIVING_COUNT); }]);
   });
 });
 
@@ -1438,14 +1441,12 @@ describe('pass 19', () => {
 
   const ctxStub = () => { const made = { n: 0 }; const ac = { state: 'running', currentTime: 1, destination: {}, createOscillator: () => (made.n++, { type: '', frequency: { setValueAtTime() {}, linearRampToValueAtTime() {} }, connect: (x) => x, disconnect() {}, start() {}, stop() {} }), createGain: () => ({ gain: { setValueAtTime() {}, linearRampToValueAtTime() {}, exponentialRampToValueAtTime() {} }, connect: (x) => x, disconnect() {} }) }; return { made, audio: { isMuted: () => false, getContext: () => ac, getMaster: () => ({}) } }; };
 
-  describe('pass 19: the frame stays net zero', () => {
-    it('the writer fills exactly its slots', () => {
-      const w = []; const g = L.createLiving({ hour: 12, visits: 3, force: { gnome: 1, robin: 1 } });
-      expect(g.dots({ put: (j) => w.push(j), hide: (j) => w.push(j), j0: 10, clock: 5, wind: 0.8 })).toBe(L.LIVING_COUNT);
-      expect(Math.min(...w)).toBeGreaterThanOrEqual(10); expect(Math.max(...w)).toBeLessThan(10 + L.LIVING_COUNT); expect(new Set(w).size).toBe(L.LIVING_COUNT);
-      expect(L.LIVING_COUNT).toBeGreaterThanOrEqual(ROB[1]);
-    });
-  });
+  WRITER_SLOTS.push(['pass 19: the writer fills exactly its slots', () => {
+    const w = []; const g = L.createLiving({ hour: 12, visits: 3, force: { gnome: 1, robin: 1 } });
+    expect(g.dots({ put: (j) => w.push(j), hide: (j) => w.push(j), j0: 10, clock: 5, wind: 0.8 })).toBe(L.LIVING_COUNT);
+    expect(Math.min(...w)).toBeGreaterThanOrEqual(10); expect(Math.max(...w)).toBeLessThan(10 + L.LIVING_COUNT); expect(new Set(w).size).toBe(L.LIVING_COUNT);
+    expect(L.LIVING_COUNT).toBeGreaterThanOrEqual(ROB[1]);
+  }]);
 
   describe('the can\'s sound bed follows the can', () => {
     const home = { x: 20.2, z: 15.6 }, near = { x: 20.6, y: 0, z: 16 };
@@ -1502,13 +1503,11 @@ describe('pass 19', () => {
     });
   });
 
-  describe('reduced motion and lite', () => {
-    it('reduced motion is one still picture at every hour, rain, wind and date, and never sounds', () => {
-      const pic = (h, c, rain, d, wind) => JSON.stringify([...collect(L.createLiving({ reducedMotion: true, hour: h, dusk: d, visits: 1, audio: { isMuted: () => false, peep() { throw new Error('no'); }, chime() { throw new Error('no'); } }, force: { sparrow: 1, lizard: 1, tortoise: 1, gnome: 1, robin: 1 } }), c, { rain, wind }).entries()]);
-      const ref = pic(3, 1, 0, false, 0); for (const h of [0, 8, 12, 17.6, 22]) { expect(pic(h, 1, 0, false, 0), `hour ${h}`).toBe(ref); expect(pic(h, 77, 1, true, 1), `hour ${h} rain`).toBe(ref); }
-    });
-    it('lite fills the same slots', () => { expect(collect(L.createLiving({ lite: true, hour: 12, force: { gnome: 1, robin: 1 } }), 8, { rain: 0 }).size).toBe(L.LIVING_COUNT); });
-  });
+  STILL_PICTURE.push(['pass 19: reduced motion is one still picture at every hour, rain, wind and date, and never sounds', () => {
+    const pic = (h, c, rain, d, wind) => JSON.stringify([...collect(L.createLiving({ reducedMotion: true, hour: h, dusk: d, visits: 1, audio: { isMuted: () => false, peep() { throw new Error('no'); }, chime() { throw new Error('no'); } }, force: { sparrow: 1, lizard: 1, tortoise: 1, gnome: 1, robin: 1 } }), c, { rain, wind }).entries()]);
+    const ref = pic(3, 1, 0, false, 0); for (const h of [0, 8, 12, 17.6, 22]) { expect(pic(h, 1, 0, false, 0), `hour ${h}`).toBe(ref); expect(pic(h, 77, 1, true, 1), `hour ${h} rain`).toBe(ref); }
+  }]);
+  LITE_SLOTS.push(['pass 19: lite fills the same slots', () => { expect(collect(L.createLiving({ lite: true, hour: 12, force: { gnome: 1, robin: 1 } }), 8, { rain: 0 }).size).toBe(L.LIVING_COUNT); }]);
 });
 
 // Greenhouse beauty pass 20: the gnome redrawn, a pinwheel, a mole hill with a rare mole, and a rare hedgehog.
@@ -1516,14 +1515,12 @@ describe('pass 19', () => {
 describe('pass 20', () => {
   const GNO = [192, 210], PIN = [216, 228], MOL = [228, 237], HED = [237, 249];
 
-  describe('pass 20: the frame stays net zero', () => {
-    it('the writer fills exactly its slots', () => {
-      const w = []; const g = L.createLiving({ hour: 22, visits: 3, force: { gnome: 1, robin: 1, hedgehog: 1, mole: 1 } });
-      expect(g.dots({ put: (j) => w.push(j), hide: (j) => w.push(j), j0: 10, clock: 5, wind: 0.8 })).toBe(L.LIVING_COUNT);
-      expect(Math.min(...w)).toBeGreaterThanOrEqual(10); expect(Math.max(...w)).toBeLessThan(10 + L.LIVING_COUNT); expect(new Set(w).size).toBe(L.LIVING_COUNT);
-      expect(L.LIVING_COUNT).toBeGreaterThanOrEqual(HED[1]); // later passes append after the hedgehog
-    });
-  });
+  WRITER_SLOTS.push(['pass 20: the writer fills exactly its slots', () => {
+    const w = []; const g = L.createLiving({ hour: 22, visits: 3, force: { gnome: 1, robin: 1, hedgehog: 1, mole: 1 } });
+    expect(g.dots({ put: (j) => w.push(j), hide: (j) => w.push(j), j0: 10, clock: 5, wind: 0.8 })).toBe(L.LIVING_COUNT);
+    expect(Math.min(...w)).toBeGreaterThanOrEqual(10); expect(Math.max(...w)).toBeLessThan(10 + L.LIVING_COUNT); expect(new Set(w).size).toBe(L.LIVING_COUNT);
+    expect(L.LIVING_COUNT).toBeGreaterThanOrEqual(HED[1]); // later passes append after the hedgehog
+  }]);
 
   describe('the gnome has a silhouette', () => {
     it('stands day and night with boots, coat, arms, face, nose, beard, a four-part hat and a lantern; the hat is above the face, the beard below it', () => {
@@ -1574,13 +1571,11 @@ describe('pass 20', () => {
     });
   });
 
-  describe('reduced motion and lite', () => {
-    it('reduced motion is one still picture at every hour, rain, wind and date', () => {
-      const pic = (h, c, rain, d, wind) => JSON.stringify([...collect(L.createLiving({ reducedMotion: true, hour: h, dusk: d, visits: 1, force: { gnome: 1, robin: 1, hedgehog: 1, mole: 1 } }), c, { rain, wind, cat: { x: L.MOLE.x + 4, z: L.MOLE.z } }).entries()]);
-      const ref = pic(3, 1, 0, false, 0); for (const h of [0, 8, 12, 17.6, 22]) { expect(pic(h, 1, 0, false, 0), `hour ${h}`).toBe(ref); expect(pic(h, 77, 1, true, 1), `hour ${h} rain`).toBe(ref); }
-    });
-    it('lite fills the same slots', () => { expect(collect(L.createLiving({ lite: true, hour: 22, force: { gnome: 1, hedgehog: 1, mole: 1 } }), 8, { rain: 0 }).size).toBe(L.LIVING_COUNT); });
-  });
+  STILL_PICTURE.push(['pass 20: reduced motion is one still picture at every hour, rain, wind and date', () => {
+    const pic = (h, c, rain, d, wind) => JSON.stringify([...collect(L.createLiving({ reducedMotion: true, hour: h, dusk: d, visits: 1, force: { gnome: 1, robin: 1, hedgehog: 1, mole: 1 } }), c, { rain, wind, cat: { x: L.MOLE.x + 4, z: L.MOLE.z } }).entries()]);
+    const ref = pic(3, 1, 0, false, 0); for (const h of [0, 8, 12, 17.6, 22]) { expect(pic(h, 1, 0, false, 0), `hour ${h}`).toBe(ref); expect(pic(h, 77, 1, true, 1), `hour ${h} rain`).toBe(ref); }
+  }]);
+  LITE_SLOTS.push(['pass 20: lite fills the same slots', () => { expect(collect(L.createLiving({ lite: true, hour: 22, force: { gnome: 1, hedgehog: 1, mole: 1 } }), 8, { rain: 0 }).size).toBe(L.LIVING_COUNT); }]);
 });
 
 // Greenhouse beauty pass 21: the gnome's beard is a narrow wedge, a scarecrow, a rare crow on its arm, a rare bat.
@@ -1588,14 +1583,12 @@ describe('pass 20', () => {
 describe('pass 21', () => {
   const GNO = [192, 210], SCA = [249, 266], CRO = [266, 273], BAT = [273, 283];
 
-  describe('pass 21: the frame stays net zero', () => {
-    it('the writer fills exactly its slots', () => {
-      const w = []; const g = L.createLiving({ hour: 22, visits: 3, force: { gnome: 1, crow: 1, bat: 1 } });
-      expect(g.dots({ put: (j) => w.push(j), hide: (j) => w.push(j), j0: 10, clock: 5, wind: 0.8 })).toBe(L.LIVING_COUNT);
-      expect(Math.min(...w)).toBeGreaterThanOrEqual(10); expect(Math.max(...w)).toBeLessThan(10 + L.LIVING_COUNT); expect(new Set(w).size).toBe(L.LIVING_COUNT);
-      expect(L.LIVING_COUNT).toBeGreaterThanOrEqual(BAT[1]);
-    });
-  });
+  WRITER_SLOTS.push(['pass 21: the writer fills exactly its slots', () => {
+    const w = []; const g = L.createLiving({ hour: 22, visits: 3, force: { gnome: 1, crow: 1, bat: 1 } });
+    expect(g.dots({ put: (j) => w.push(j), hide: (j) => w.push(j), j0: 10, clock: 5, wind: 0.8 })).toBe(L.LIVING_COUNT);
+    expect(Math.min(...w)).toBeGreaterThanOrEqual(10); expect(Math.max(...w)).toBeLessThan(10 + L.LIVING_COUNT); expect(new Set(w).size).toBe(L.LIVING_COUNT);
+    expect(L.LIVING_COUNT).toBeGreaterThanOrEqual(BAT[1]);
+  }]);
 
   describe('the gnome\'s beard is a narrow white wedge below the face', () => {
     it('four dots on the centre line, each smaller and lower than the one above, all below the face and not wider than it', () => {
@@ -1646,13 +1639,11 @@ describe('pass 21', () => {
     });
   });
 
-  describe('reduced motion and lite', () => {
-    it('reduced motion is one still picture at every hour, rain, wind and date', () => {
-      const pic = (h, c, rain, d, wind) => JSON.stringify([...collect(L.createLiving({ reducedMotion: true, hour: h, dusk: d, visits: 1, force: { gnome: 1, robin: 1, hedgehog: 1, mole: 1, crow: 1, bat: 1 } }), c, { rain, wind, cat: { x: L.MOLE.x + 4, z: L.MOLE.z } }).entries()]);
-      const ref = pic(3, 1, 0, false, 0); for (const h of [0, 8, 12, 17.6, 22]) { expect(pic(h, 1, 0, false, 0), `hour ${h}`).toBe(ref); expect(pic(h, 77, 1, true, 1), `hour ${h} rain`).toBe(ref); }
-    });
-    it('lite fills the same slots', () => { expect(collect(L.createLiving({ lite: true, hour: 22, force: { crow: 1, bat: 1 } }), 8, { rain: 0 }).size).toBe(L.LIVING_COUNT); });
-  });
+  STILL_PICTURE.push(['pass 21: reduced motion is one still picture at every hour, rain, wind and date', () => {
+    const pic = (h, c, rain, d, wind) => JSON.stringify([...collect(L.createLiving({ reducedMotion: true, hour: h, dusk: d, visits: 1, force: { gnome: 1, robin: 1, hedgehog: 1, mole: 1, crow: 1, bat: 1 } }), c, { rain, wind, cat: { x: L.MOLE.x + 4, z: L.MOLE.z } }).entries()]);
+    const ref = pic(3, 1, 0, false, 0); for (const h of [0, 8, 12, 17.6, 22]) { expect(pic(h, 1, 0, false, 0), `hour ${h}`).toBe(ref); expect(pic(h, 77, 1, true, 1), `hour ${h} rain`).toBe(ref); }
+  }]);
+  LITE_SLOTS.push(['pass 21: lite fills the same slots', () => { expect(collect(L.createLiving({ lite: true, hour: 22, force: { crow: 1, bat: 1 } }), 8, { rain: 0 }).size).toBe(L.LIVING_COUNT); }]);
 });
 
 // Greenhouse beauty pass 22: the bat redrawn with a clear wing outline, a birdhouse with a rare wren, a rare shooting star, a rare hot-air balloon.
@@ -1660,14 +1651,12 @@ describe('pass 21', () => {
 describe('pass 22', () => {
   const BAT = [273, 283], HOUSE = [283, 291], WREN = [291, 295], STAR = [295, 301], BAL = [301, 309];
 
-  describe('pass 22: the frame stays net zero', () => {
-    it('the writer fills exactly its slots', () => {
-      const w = []; const g = L.createLiving({ hour: 22, visits: 3, force: { gnome: 1, crow: 1, bat: 1, wren: 1, star: 1, balloon: 1 } });
-      expect(g.dots({ put: (j) => w.push(j), hide: (j) => w.push(j), j0: 10, clock: 5, wind: 0.8 })).toBe(L.LIVING_COUNT);
-      expect(Math.min(...w)).toBeGreaterThanOrEqual(10); expect(Math.max(...w)).toBeLessThan(10 + L.LIVING_COUNT); expect(new Set(w).size).toBe(L.LIVING_COUNT);
-      expect(L.LIVING_COUNT).toBeGreaterThanOrEqual(BAL[1]); // later passes append after the balloon
-    });
-  });
+  WRITER_SLOTS.push(['pass 22: the writer fills exactly its slots', () => {
+    const w = []; const g = L.createLiving({ hour: 22, visits: 3, force: { gnome: 1, crow: 1, bat: 1, wren: 1, star: 1, balloon: 1 } });
+    expect(g.dots({ put: (j) => w.push(j), hide: (j) => w.push(j), j0: 10, clock: 5, wind: 0.8 })).toBe(L.LIVING_COUNT);
+    expect(Math.min(...w)).toBeGreaterThanOrEqual(10); expect(Math.max(...w)).toBeLessThan(10 + L.LIVING_COUNT); expect(new Set(w).size).toBe(L.LIVING_COUNT);
+    expect(L.LIVING_COUNT).toBeGreaterThanOrEqual(BAL[1]); // later passes append after the balloon
+  }]);
 
   describe('the bat has a wing outline: three dots a side, raised elbow, drooping tip', () => {
     it('each wing is three overlapping dots, wider than before, and the elbow is higher than the tip', () => {
@@ -1714,13 +1703,11 @@ describe('pass 22', () => {
     });
   });
 
-  describe('reduced motion and lite', () => {
-    it('reduced motion is one still picture at every hour, rain, wind and date', () => {
-      const pic = (h, c, rain, d, wind) => JSON.stringify([...collect(L.createLiving({ reducedMotion: true, hour: h, dusk: d, visits: 1, force: { gnome: 1, robin: 1, hedgehog: 1, mole: 1, crow: 1, bat: 1, wren: 1, star: 1, balloon: 1 } }), c, { rain, wind, cat: { x: L.BIRDHOUSE.x - 1, z: L.BIRDHOUSE.z } }).entries()]);
-      const ref = pic(3, 1, 0, false, 0); for (const h of [0, 8, 12, 17.6, 22]) { expect(pic(h, 1, 0, false, 0), `hour ${h}`).toBe(ref); expect(pic(h, 77, 1, true, 1), `hour ${h} rain`).toBe(ref); }
-    });
-    it('lite fills the same slots', () => { expect(collect(L.createLiving({ lite: true, hour: 22, force: { crow: 1, bat: 1, wren: 1, star: 1, balloon: 1 } }), 8, { rain: 0 }).size).toBe(L.LIVING_COUNT); });
-  });
+  STILL_PICTURE.push(['pass 22: reduced motion is one still picture at every hour, rain, wind and date', () => {
+    const pic = (h, c, rain, d, wind) => JSON.stringify([...collect(L.createLiving({ reducedMotion: true, hour: h, dusk: d, visits: 1, force: { gnome: 1, robin: 1, hedgehog: 1, mole: 1, crow: 1, bat: 1, wren: 1, star: 1, balloon: 1 } }), c, { rain, wind, cat: { x: L.BIRDHOUSE.x - 1, z: L.BIRDHOUSE.z } }).entries()]);
+    const ref = pic(3, 1, 0, false, 0); for (const h of [0, 8, 12, 17.6, 22]) { expect(pic(h, 1, 0, false, 0), `hour ${h}`).toBe(ref); expect(pic(h, 77, 1, true, 1), `hour ${h} rain`).toBe(ref); }
+  }]);
+  LITE_SLOTS.push(['pass 22: lite fills the same slots', () => { expect(collect(L.createLiving({ lite: true, hour: 22, force: { crow: 1, bat: 1, wren: 1, star: 1, balloon: 1 } }), 8, { rain: 0 }).size).toBe(L.LIVING_COUNT); }]);
 });
 
 // Greenhouse beauty pass 23: the birdhouse pole shows, a seed packet, a rare snail race, a rare tabby in the seed tray, frost ferns on a winter morning.
@@ -1728,14 +1715,12 @@ describe('pass 22', () => {
 describe('pass 23', () => {
   const PACKET = [309, 314], RACE = [314, 322], TABBY = [322, 334], FROST = [334, 406]; // pass 24 redrew the ferns with 72 dots
 
-  describe('pass 23: the frame stays net zero', () => {
-    it('the writer fills exactly its slots', () => {
-      const w = []; const g = L.createLiving({ hour: 8, visits: 3, season: 'winter', force: { race: 1, tabby: 1, frost: 1, wren: 1 } });
-      expect(g.dots({ put: (j) => w.push(j), hide: (j) => w.push(j), j0: 10, clock: 5, wind: 0.8 })).toBe(L.LIVING_COUNT);
-      expect(Math.min(...w)).toBeGreaterThanOrEqual(10); expect(Math.max(...w)).toBeLessThan(10 + L.LIVING_COUNT); expect(new Set(w).size).toBe(L.LIVING_COUNT);
-      expect(L.LIVING_COUNT).toBeGreaterThanOrEqual(FROST[1]);
-    });
-  });
+  WRITER_SLOTS.push(['pass 23: the writer fills exactly its slots', () => {
+    const w = []; const g = L.createLiving({ hour: 8, visits: 3, season: 'winter', force: { race: 1, tabby: 1, frost: 1, wren: 1 } });
+    expect(g.dots({ put: (j) => w.push(j), hide: (j) => w.push(j), j0: 10, clock: 5, wind: 0.8 })).toBe(L.LIVING_COUNT);
+    expect(Math.min(...w)).toBeGreaterThanOrEqual(10); expect(Math.max(...w)).toBeLessThan(10 + L.LIVING_COUNT); expect(new Set(w).size).toBe(L.LIVING_COUNT);
+    expect(L.LIVING_COUNT).toBeGreaterThanOrEqual(FROST[1]);
+  }]);
 
   describe('the birdhouse pole now shows', () => {
     it('stands clear of the shed (south of its wall and east of it), so the pole is seen against the lawn', () => {
@@ -1786,13 +1771,11 @@ describe('pass 23', () => {
     });
   });
 
-  describe('reduced motion', () => {
-    it('is one still picture at every hour, rain, wind, season and date', () => {
-      const pic = (h, c, rain, d, wind, season) => JSON.stringify([...collect(L.createLiving({ reducedMotion: true, hour: h, dusk: d, season, visits: 1, force: { race: 1, tabby: 1, gnome: 1, crow: 1, bat: 1, wren: 1, star: 1, balloon: 1 } }), c, { rain, wind }).entries()]);
-      const ref = pic(3, 1, 0, false, 0, 'summer'); for (const h of [0, 8, 12, 17.6, 22]) for (const s of ['winter', 'spring']) { expect(pic(h, 1, 0, false, 0, s), `hour ${h}`).toBe(ref); expect(pic(h, 77, 1, true, 1, s), `hour ${h} rain`).toBe(ref); }
-    });
-    it('lite fills the same slots', () => { expect(collect(L.createLiving({ lite: true, hour: 22, season: 'winter', force: { race: 1, tabby: 1, frost: 1 } }), 8).size).toBe(L.LIVING_COUNT); });
-  });
+  STILL_PICTURE.push(['pass 23: is one still picture at every hour, rain, wind, season and date', () => {
+    const pic = (h, c, rain, d, wind, season) => JSON.stringify([...collect(L.createLiving({ reducedMotion: true, hour: h, dusk: d, season, visits: 1, force: { race: 1, tabby: 1, gnome: 1, crow: 1, bat: 1, wren: 1, star: 1, balloon: 1 } }), c, { rain, wind }).entries()]);
+    const ref = pic(3, 1, 0, false, 0, 'summer'); for (const h of [0, 8, 12, 17.6, 22]) for (const s of ['winter', 'spring']) { expect(pic(h, 1, 0, false, 0, s), `hour ${h}`).toBe(ref); expect(pic(h, 77, 1, true, 1, s), `hour ${h} rain`).toBe(ref); }
+  }]);
+  LITE_SLOTS.push(['pass 23: lite fills the same slots', () => { expect(collect(L.createLiving({ lite: true, hour: 22, season: 'winter', force: { race: 1, tabby: 1, frost: 1 } }), 8).size).toBe(L.LIVING_COUNT); }]);
 });
 
 // Greenhouse beauty pass 24: crisper frost ferns, moths at the court lamps, a rare dung beetle, a rare owl pellet on the shed roof.
@@ -1856,13 +1839,11 @@ describe('pass 24', () => {
     });
   });
 
-  describe('reduced motion', () => {
-    it('is one still picture at every hour, rain, wind, season and date', () => {
-      const pic = (h, c, rain, d, wind, season) => JSON.stringify([...collect(L.createLiving({ reducedMotion: true, hour: h, dusk: d, season, visits: 1, force: { beetle: 1, pellet: 1, race: 1, tabby: 1, gnome: 1, crow: 1, bat: 1, wren: 1, star: 1, balloon: 1 } }), c, { rain, wind }).entries()]);
-      const ref = pic(3, 1, 0, false, 0, 'summer'); for (const h of [0, 8, 12, 17.6, 22]) for (const s of ['winter', 'spring']) { expect(pic(h, 1, 0, false, 0, s), `hour ${h}`).toBe(ref); expect(pic(h, 77, 1, true, 1, s), `hour ${h} rain`).toBe(ref); }
-    });
-    it('lite fills the same slots', () => { expect(collect(L.createLiving({ lite: true, hour: 22, force: { beetle: 1, pellet: 1 } }), 8).size).toBe(L.LIVING_COUNT); });
-  });
+  STILL_PICTURE.push(['pass 24: is one still picture at every hour, rain, wind, season and date', () => {
+    const pic = (h, c, rain, d, wind, season) => JSON.stringify([...collect(L.createLiving({ reducedMotion: true, hour: h, dusk: d, season, visits: 1, force: { beetle: 1, pellet: 1, race: 1, tabby: 1, gnome: 1, crow: 1, bat: 1, wren: 1, star: 1, balloon: 1 } }), c, { rain, wind }).entries()]);
+    const ref = pic(3, 1, 0, false, 0, 'summer'); for (const h of [0, 8, 12, 17.6, 22]) for (const s of ['winter', 'spring']) { expect(pic(h, 1, 0, false, 0, s), `hour ${h}`).toBe(ref); expect(pic(h, 77, 1, true, 1, s), `hour ${h} rain`).toBe(ref); }
+  }]);
+  LITE_SLOTS.push(['pass 24: lite fills the same slots', () => { expect(collect(L.createLiving({ lite: true, hour: 22, force: { beetle: 1, pellet: 1 } }), 8).size).toBe(L.LIVING_COUNT); }]);
 });
 
 // Greenhouse beauty pass 25: swaying basket blossoms, firefly jars, rare hoglets, rare fledglings. Dots in the existing Points: net zero frame.
@@ -1916,12 +1897,10 @@ describe('pass 25', () => {
     });
   });
 
-  describe('reduced motion', () => {
-    it('is one still picture at every hour, rain, wind and date', () => {
-      const pic = (h, c, rain, d, wind, season) => JSON.stringify([...collect(L.createLiving({ reducedMotion: true, hour: h, dusk: d, season, visits: 1, force: { hedgehog: 1, hoglets: 1, crow: 1, fledge: 1 } }), c, { rain, wind }).entries()]);
-      const ref = pic(3, 1, 0, false, 0, 'summer'); for (const h of [0, 8, 12, 17.6, 22]) for (const s of ['winter', 'spring']) { expect(pic(h, 1, 0, false, 0, s), `hour ${h}`).toBe(ref); expect(pic(h, 77, 1, true, 1, s), `hour ${h} rain`).toBe(ref); }
-    });
-  });
+  STILL_PICTURE.push(['pass 25: is one still picture at every hour, rain, wind and date', () => {
+    const pic = (h, c, rain, d, wind, season) => JSON.stringify([...collect(L.createLiving({ reducedMotion: true, hour: h, dusk: d, season, visits: 1, force: { hedgehog: 1, hoglets: 1, crow: 1, fledge: 1 } }), c, { rain, wind }).entries()]);
+    const ref = pic(3, 1, 0, false, 0, 'summer'); for (const h of [0, 8, 12, 17.6, 22]) for (const s of ['winter', 'spring']) { expect(pic(h, 1, 0, false, 0, s), `hour ${h}`).toBe(ref); expect(pic(h, 77, 1, true, 1, s), `hour ${h} rain`).toBe(ref); }
+  }]);
 });
 
 // Greenhouse beauty pass 26: bigger fledglings with eyes and a mouth, a tomato cane, a rare wind-up duck, a rare robin pulling a worm. Dots in the existing Points: net zero frame.
@@ -1977,12 +1956,10 @@ describe('pass 26', () => {
     });
   });
 
-  describe('reduced motion', () => {
-    it('is one still picture at every hour, rain, wind and date', () => {
-      const pic = (h, c, rain, d, wind, season) => JSON.stringify([...collect(L.createLiving({ reducedMotion: true, hour: h, dusk: d, season, visits: 1, force: { hedgehog: 1, hoglets: 1, crow: 1, fledge: 1, duck: 1, worm: 1 } }), c, { rain, wind }).entries()]);
-      const ref = pic(3, 1, 0, false, 0, 'summer'); for (const h of [0, 8, 12, 17.6, 22]) for (const s of ['winter', 'spring']) { expect(pic(h, 1, 0, false, 0, s), `hour ${h}`).toBe(ref); expect(pic(h, 77, 1, true, 1, s), `hour ${h} rain`).toBe(ref); }
-    });
-  });
+  STILL_PICTURE.push(['pass 26: is one still picture at every hour, rain, wind and date', () => {
+    const pic = (h, c, rain, d, wind, season) => JSON.stringify([...collect(L.createLiving({ reducedMotion: true, hour: h, dusk: d, season, visits: 1, force: { hedgehog: 1, hoglets: 1, crow: 1, fledge: 1, duck: 1, worm: 1 } }), c, { rain, wind }).entries()]);
+    const ref = pic(3, 1, 0, false, 0, 'summer'); for (const h of [0, 8, 12, 17.6, 22]) for (const s of ['winter', 'spring']) { expect(pic(h, 1, 0, false, 0, s), `hour ${h}`).toBe(ref); expect(pic(h, 77, 1, true, 1, s), `hour ${h} rain`).toBe(ref); }
+  }]);
 });
 
 // Greenhouse beauty pass 27: ladybirds on the cane, a pumpkin vine by season, a rare packet mouse, a rare swallowtail, a waggle dance, a rare can rainbow. Dots in the existing Points: net zero frame.
@@ -2047,12 +2024,10 @@ describe('pass 27', () => {
     });
   });
 
-  describe('reduced motion', () => {
-    it('is one still picture at every hour, rain, wind and date', () => {
-      const pic = (h, c, rain, d, wind, season) => JSON.stringify([...collect(mk({ reducedMotion: true, hour: h, dusk: d, season, visits: 1, force: { hedgehog: 1, hoglets: 1, crow: 1, fledge: 1, duck: 1, worm: 1, nibble: 1, swallow: 1, rainbow: 1, sunflower: 1 } }), c, { rain, wind }).entries()]);
-      const ref = pic(3, 1, 0, false, 0, 'summer'); for (const h of [0, 8, 12, 17.6, 22]) for (const s of ['winter', 'spring', 'autumn']) { expect(pic(h, 1, 0, false, 0, s), `hour ${h}`).toBe(ref); expect(pic(h, 77, 1, true, 1, s), `hour ${h} rain`).toBe(ref); }
-    });
-  });
+  STILL_PICTURE.push(['pass 27: is one still picture at every hour, rain, wind and date', () => {
+    const pic = (h, c, rain, d, wind, season) => JSON.stringify([...collect(mk({ reducedMotion: true, hour: h, dusk: d, season, visits: 1, force: { hedgehog: 1, hoglets: 1, crow: 1, fledge: 1, duck: 1, worm: 1, nibble: 1, swallow: 1, rainbow: 1, sunflower: 1 } }), c, { rain, wind }).entries()]);
+    const ref = pic(3, 1, 0, false, 0, 'summer'); for (const h of [0, 8, 12, 17.6, 22]) for (const s of ['winter', 'spring', 'autumn']) { expect(pic(h, 1, 0, false, 0, s), `hour ${h}`).toBe(ref); expect(pic(h, 77, 1, true, 1, s), `hour ${h} rain`).toBe(ref); }
+  }]);
 });
 
 // Greenhouse beauty pass 28: a rare frog on a lily pad (replacing the cane's ladybirds), the packet mouse redrawn, a rare squirrel burying an acorn, a lavender clump with a bumblebee. Dots in the existing Points: net zero frame.
@@ -2120,12 +2095,10 @@ describe('pass 28', () => {
     });
   });
 
-  describe('reduced motion', () => {
-    it('is one still picture at every hour, rain, wind and date', () => {
-      const pic = (h, c, rain, d, wind, season) => JSON.stringify([...collect(mk({ reducedMotion: true, hour: h, dusk: d, season, visits: 1, force: { hedgehog: 1, nibble: 1, swallow: 1, rainbow: 1, sunflower: 1, pad: 1, squirrel: 1 } }), c, { rain, wind }).entries()]);
-      const ref = pic(3, 1, 0, false, 0, 'summer'); for (const h of [0, 8, 12, 17.6, 22]) for (const s of ['winter', 'spring', 'autumn']) { expect(pic(h, 1, 0, false, 0, s), `hour ${h}`).toBe(ref); expect(pic(h, 77, 1, true, 1, s), `hour ${h} rain`).toBe(ref); }
-    });
-  });
+  STILL_PICTURE.push(['pass 28: is one still picture at every hour, rain, wind and date', () => {
+    const pic = (h, c, rain, d, wind, season) => JSON.stringify([...collect(mk({ reducedMotion: true, hour: h, dusk: d, season, visits: 1, force: { hedgehog: 1, nibble: 1, swallow: 1, rainbow: 1, sunflower: 1, pad: 1, squirrel: 1 } }), c, { rain, wind }).entries()]);
+    const ref = pic(3, 1, 0, false, 0, 'summer'); for (const h of [0, 8, 12, 17.6, 22]) for (const s of ['winter', 'spring', 'autumn']) { expect(pic(h, 1, 0, false, 0, s), `hour ${h}`).toBe(ref); expect(pic(h, 77, 1, true, 1, s), `hour ${h} rain`).toBe(ref); }
+  }]);
 });
 
 // Greenhouse beauty pass 29: a spider spinning an orb web on the north hedge, a rare stream of bats from the shed roof at dusk, a rare rabbit at the clover. Dots in the existing Points: net zero frame.
@@ -2181,13 +2154,11 @@ describe('pass 29', () => {
     });
   });
 
-  describe('reduced motion', () => {
-    it('is one still picture at every hour, rain, wind and date', () => {
-      const pic = (h, c, rain, d, wind, season) => JSON.stringify([...collect(mk({ reducedMotion: true, hour: h, dusk: d, season, visits: 1, force: { hedgehog: 1, nibble: 1, swallow: 1, rainbow: 1, sunflower: 1, pad: 1, squirrel: 1, bats: 1, rabbit: 1 } }), c, { rain, wind }).entries()]);
-      const ref = pic(3, 1, 0, false, 0, 'summer'); for (const h of [0, 8, 12, 17.6, 22]) for (const s of ['winter', 'spring', 'autumn']) { expect(pic(h, 1, 0, false, 0, s), `hour ${h}`).toBe(ref); expect(pic(h, 77, 1, true, 1, s), `hour ${h} rain`).toBe(ref); }
-      const w = collect(mk({ reducedMotion: true, force: { bats: 1, rabbit: 1 } }), 5); expect(shown(w, ...WEB)).toBeGreaterThanOrEqual(60); expect(shown(w, ...BAT)).toBe(25); expect(shown(w, ...RAB)).toBe(8);
-    });
-  });
+  STILL_PICTURE.push(['pass 29: is one still picture at every hour, rain, wind and date', () => {
+    const pic = (h, c, rain, d, wind, season) => JSON.stringify([...collect(mk({ reducedMotion: true, hour: h, dusk: d, season, visits: 1, force: { hedgehog: 1, nibble: 1, swallow: 1, rainbow: 1, sunflower: 1, pad: 1, squirrel: 1, bats: 1, rabbit: 1 } }), c, { rain, wind }).entries()]);
+    const ref = pic(3, 1, 0, false, 0, 'summer'); for (const h of [0, 8, 12, 17.6, 22]) for (const s of ['winter', 'spring', 'autumn']) { expect(pic(h, 1, 0, false, 0, s), `hour ${h}`).toBe(ref); expect(pic(h, 77, 1, true, 1, s), `hour ${h} rain`).toBe(ref); }
+    const w = collect(mk({ reducedMotion: true, force: { bats: 1, rabbit: 1 } }), 5); expect(shown(w, ...WEB)).toBeGreaterThanOrEqual(60); expect(shown(w, ...BAT)).toBe(25); expect(shown(w, ...RAB)).toBe(8);
+  }]);
 });
 
 // Greenhouse beauty pass 30: a bee skep with streaming bees, a rare toad by the can's hook, a rare robin's nest with a chick. Dots in the existing Points: net zero frame.
@@ -2250,13 +2221,11 @@ describe('pass 30', () => {
     });
   });
 
-  describe('reduced motion', () => {
-    it('is one still picture at every hour, rain, wind and date', () => {
-      const pic = (h, c, rain, d, wind, season) => JSON.stringify([...collect(mk({ reducedMotion: true, hour: h, dusk: d, season, visits: 1, force: { toad: 1, nest: 1, bats: 1, rabbit: 1, hedgehog: 1 } }), c, { rain, wind }).entries()]);
-      const ref = pic(3, 1, 0, false, 0, 'summer'); for (const h of [0, 8, 12, 17.6, 22]) for (const s of ['winter', 'spring', 'autumn']) { expect(pic(h, 1, 0, false, 0, s), `hour ${h}`).toBe(ref); expect(pic(h, 77, 1, true, 1, s), `hour ${h} rain`).toBe(ref); }
-      const w = collect(mk({ reducedMotion: true, force: { toad: 1, nest: 1 } }), 5); expect(shown(w, ...HIVE)).toBe(20); expect(shown(w, ...TOAD)).toBe(12); expect(shown(w, ...NEST)).toBe(19);
-    });
-  });
+  STILL_PICTURE.push(['pass 30: is one still picture at every hour, rain, wind and date', () => {
+    const pic = (h, c, rain, d, wind, season) => JSON.stringify([...collect(mk({ reducedMotion: true, hour: h, dusk: d, season, visits: 1, force: { toad: 1, nest: 1, bats: 1, rabbit: 1, hedgehog: 1 } }), c, { rain, wind }).entries()]);
+    const ref = pic(3, 1, 0, false, 0, 'summer'); for (const h of [0, 8, 12, 17.6, 22]) for (const s of ['winter', 'spring', 'autumn']) { expect(pic(h, 1, 0, false, 0, s), `hour ${h}`).toBe(ref); expect(pic(h, 77, 1, true, 1, s), `hour ${h} rain`).toBe(ref); }
+    const w = collect(mk({ reducedMotion: true, force: { toad: 1, nest: 1 } }), 5); expect(shown(w, ...HIVE)).toBe(20); expect(shown(w, ...TOAD)).toBe(12); expect(shown(w, ...NEST)).toBe(19);
+  }]);
 });
 
 // Greenhouse beauty pass 31: the skep and the toad redrawn with a clear outline (1.3x), and a grasshopper on the south lawn. Dots in the existing Points: net zero frame.
@@ -2264,13 +2233,11 @@ describe('pass 31', () => {
   const B0 = 666, HIVE = [B0, B0 + 20], TOAD = [B0 + 20, B0 + 35], HOP = [B0 + 54, B0 + 61], E = L.LIVING_COUNT;
   const mk = (o = {}) => L.createLiving({ hour: 12, ...o });
 
-  describe('pass 31 frame', () => {
-    it("the frame is filled exactly", () => {
-      expect(E).toBeGreaterThanOrEqual(HOP[1]); // slots 666-726 are pass 31's; later passes append
-      const w = []; mk({ hour: 8 }).dots({ put: (j) => w.push(j), hide: (j) => w.push(j), j0: 7, clock: 4 });
-      expect(new Set(w).size).toBe(E); expect(Math.max(...w)).toBe(7 + E - 1);
-    });
-  });
+  FRAME_FILLED.push(['pass 31: the frame is filled exactly', () => {
+    expect(E).toBeGreaterThanOrEqual(HOP[1]); // slots 666-726 are pass 31's; later passes append
+    const w = []; mk({ hour: 8 }).dots({ put: (j) => w.push(j), hide: (j) => w.push(j), j0: 7, clock: 4 });
+    expect(new Set(w).size).toBe(E); expect(Math.max(...w)).toBe(7 + E - 1);
+  }]);
 
   describe('the redrawn skep', () => {
     it('has a crown, an arched door, darker alternate coils and stands 1.3x taller than before', () => {
@@ -2309,13 +2276,11 @@ describe('pass 31', () => {
     });
   });
 
-  describe('reduced motion', () => {
-    it('is one still picture at every hour, rain, wind and date', () => {
-      const pic = (h, c, rain, d, wind, season) => JSON.stringify([...collect(mk({ reducedMotion: true, hour: h, dusk: d, season, visits: 1, force: { toad: 1, nest: 1, bats: 1, rabbit: 1, hedgehog: 1 } }), c, { rain, wind }).entries()]);
-      const ref = pic(3, 1, 0, false, 0, 'summer'); for (const h of [0, 8, 12, 17.6, 22]) for (const s of ['winter', 'spring', 'autumn']) { expect(pic(h, 1, 0, false, 0, s), `hour ${h}`).toBe(ref); expect(pic(h, 77, 1, true, 1, s), `hour ${h} rain`).toBe(ref); }
-      expect(shown(collect(mk({ reducedMotion: true }), 5), ...HOP)).toBe(7);
-    });
-  });
+  STILL_PICTURE.push(['pass 31: is one still picture at every hour, rain, wind and date', () => {
+    const pic = (h, c, rain, d, wind, season) => JSON.stringify([...collect(mk({ reducedMotion: true, hour: h, dusk: d, season, visits: 1, force: { toad: 1, nest: 1, bats: 1, rabbit: 1, hedgehog: 1 } }), c, { rain, wind }).entries()]);
+    const ref = pic(3, 1, 0, false, 0, 'summer'); for (const h of [0, 8, 12, 17.6, 22]) for (const s of ['winter', 'spring', 'autumn']) { expect(pic(h, 1, 0, false, 0, s), `hour ${h}`).toBe(ref); expect(pic(h, 77, 1, true, 1, s), `hour ${h} rain`).toBe(ref); }
+    expect(shown(collect(mk({ reducedMotion: true }), 5), ...HOP)).toBe(7);
+  }]);
 });
 
 // Greenhouse beauty pass 32: a rare kingfisher that dives at the fountain, and fireflies rising from the south lawn at dusk. Dots in the existing Points: net zero frame.
@@ -2323,13 +2288,11 @@ describe('pass 32', () => {
   const E = L.LIVING_COUNT, B0 = 727, KING = [B0, B0 + 10], FIRE = [B0 + 10, B0 + 18];
   const mk = (o = {}) => L.createLiving({ hour: 12, force: { king: 1 }, ...o });
 
-  describe('pass 32 frame', () => {
-    it("the frame is filled exactly", () => {
-      expect(E).toBeGreaterThanOrEqual(FIRE[1]);
-      const w = []; mk({ hour: 8 }).dots({ put: (j) => w.push(j), hide: (j) => w.push(j), j0: 7, clock: 4 });
-      expect(new Set(w).size).toBe(E); expect(Math.max(...w)).toBe(7 + E - 1);
-    });
-  });
+  FRAME_FILLED.push(['pass 32: the frame is filled exactly', () => {
+    expect(E).toBeGreaterThanOrEqual(FIRE[1]);
+    const w = []; mk({ hour: 8 }).dots({ put: (j) => w.push(j), hide: (j) => w.push(j), j0: 7, clock: 4 });
+    expect(new Set(w).size).toBe(E); expect(Math.max(...w)).toBe(7 + E - 1);
+  }]);
 
   describe('the kingfisher', () => {
     it('perches by day, dives, splashes and returns with a fish; rare; gone at night, in rain or when she is close', () => {
@@ -2358,13 +2321,11 @@ describe('pass 32', () => {
     });
   });
 
-  describe('reduced motion', () => {
-    it('is one still picture at every hour, rain, wind and date', () => {
-      const pic = (h, c, rain, d, wind, season) => JSON.stringify([...collect(mk({ reducedMotion: true, hour: h, dusk: d, season, visits: 1 }), c, { rain, wind }).entries()]);
-      const ref = pic(3, 1, 0, false, 0, 'summer'); for (const h of [0, 8, 12, 17.6, 22]) for (const s of ['winter', 'spring', 'autumn']) { expect(pic(h, 1, 0, false, 0, s), `hour ${h}`).toBe(ref); expect(pic(h, 77, 1, true, 1, s), `hour ${h} rain`).toBe(ref); }
-      expect(shown(collect(mk({ reducedMotion: true }), 5), ...KING)).toBe(8); expect(shown(collect(mk({ reducedMotion: true }), 5), ...FIRE)).toBe(8);
-    });
-  });
+  STILL_PICTURE.push(['pass 32: is one still picture at every hour, rain, wind and date', () => {
+    const pic = (h, c, rain, d, wind, season) => JSON.stringify([...collect(mk({ reducedMotion: true, hour: h, dusk: d, season, visits: 1 }), c, { rain, wind }).entries()]);
+    const ref = pic(3, 1, 0, false, 0, 'summer'); for (const h of [0, 8, 12, 17.6, 22]) for (const s of ['winter', 'spring', 'autumn']) { expect(pic(h, 1, 0, false, 0, s), `hour ${h}`).toBe(ref); expect(pic(h, 77, 1, true, 1, s), `hour ${h} rain`).toBe(ref); }
+    expect(shown(collect(mk({ reducedMotion: true }), 5), ...KING)).toBe(8); expect(shown(collect(mk({ reducedMotion: true }), 5), ...FIRE)).toBe(8);
+  }]);
 });
 
 // Greenhouse beauty pass 33: a rare hedgehog drinking at the fountain, a chirping cricket on a stone, brighter fireflies. Dots in the existing Points: net zero frame.
@@ -2372,13 +2333,11 @@ describe('pass 33', () => {
   const E = L.LIVING_COUNT, B0 = 745, SIP = [B0, B0 + 20], CRK = [B0 + 20, B0 + 36], FIRE = [727 + 10, 727 + 18];
   const mk = (o = {}) => L.createLiving({ hour: 22, force: { sip: 1 }, ...o });
 
-  describe('pass 33 frame', () => {
-    it("the frame is filled exactly", () => {
-      expect(L.HUMMING_AT).toBe(CRK[1] + 12); expect(E).toBeGreaterThanOrEqual(L.HUMMING_AT); // later passes append after (pass 34's newt, pass 35's pair)
-      const w = []; mk({ hour: 8 }).dots({ put: (j) => w.push(j), hide: (j) => w.push(j), j0: 7, clock: 4 });
-      expect(new Set(w).size).toBe(E); expect(Math.max(...w)).toBe(7 + E - 1);
-    });
-  });
+  FRAME_FILLED.push(['pass 33: the frame is filled exactly', () => {
+    expect(L.HUMMING_AT).toBe(CRK[1] + 12); expect(E).toBeGreaterThanOrEqual(L.HUMMING_AT); // later passes append after (pass 34's newt, pass 35's pair)
+    const w = []; mk({ hour: 8 }).dots({ put: (j) => w.push(j), hide: (j) => w.push(j), j0: 7, clock: 4 });
+    expect(new Set(w).size).toBe(E); expect(Math.max(...w)).toBe(7 + E - 1);
+  }]);
 
   describe('the drinking hedgehog', () => {
     it('laps at dusk and night, rare, drops ring the spill, curls when she is close, gone by day', () => {
@@ -2411,13 +2370,11 @@ describe('pass 33', () => {
     });
   });
 
-  describe('reduced motion', () => {
-    it('is one still picture at every hour, rain, wind and date', () => {
-      const pic = (h, c, rain, d, wind, season) => JSON.stringify([...collect(mk({ reducedMotion: true, hour: h, dusk: d, season, visits: 1 }), c, { rain, wind }).entries()]);
-      const ref = pic(3, 1, 0, false, 0, 'summer'); for (const h of [0, 8, 12, 17.6, 22]) for (const s of ['winter', 'spring', 'autumn']) { expect(pic(h, 1, 0, false, 0, s), `hour ${h}`).toBe(ref); expect(pic(h, 77, 1, true, 1, s), `hour ${h} rain`).toBe(ref); }
-      expect(shown(collect(mk({ reducedMotion: true }), 5), ...SIP)).toBe(18); expect(shown(collect(mk({ reducedMotion: true }), 5), ...CRK)).toBe(16);
-    });
-  });
+  STILL_PICTURE.push(['pass 33: is one still picture at every hour, rain, wind and date', () => {
+    const pic = (h, c, rain, d, wind, season) => JSON.stringify([...collect(mk({ reducedMotion: true, hour: h, dusk: d, season, visits: 1 }), c, { rain, wind }).entries()]);
+    const ref = pic(3, 1, 0, false, 0, 'summer'); for (const h of [0, 8, 12, 17.6, 22]) for (const s of ['winter', 'spring', 'autumn']) { expect(pic(h, 1, 0, false, 0, s), `hour ${h}`).toBe(ref); expect(pic(h, 77, 1, true, 1, s), `hour ${h} rain`).toBe(ref); }
+    expect(shown(collect(mk({ reducedMotion: true }), 5), ...SIP)).toBe(18); expect(shown(collect(mk({ reducedMotion: true }), 5), ...CRK)).toBe(16);
+  }]);
 });
 
 // Greenhouse beauty pass 34: the cricket 1.5x with legs and feelers, the hedgehog with spines and a pale snout, a newt by the fountain. Dots in the existing Points: net zero frame.
@@ -2425,13 +2382,11 @@ describe('pass 34', () => {
   const SIP = [745, 765], CRK = [765, 781], NEWT = [781, 793];
   const mk = (o = {}) => L.createLiving({ hour: 12, ...o });
 
-  describe('pass 34 frame', () => {
-    it("the frame is filled exactly", () => {
-      expect(L.HUMMING_AT).toBe(NEWT[1]); expect(L.LIVING_COUNT).toBeGreaterThanOrEqual(NEWT[1]); // later passes append after
-      const w = []; mk({ hour: 8 }).dots({ put: (j) => w.push(j), hide: (j) => w.push(j), j0: 7, clock: 4 });
-      expect(new Set(w).size).toBe(L.LIVING_COUNT); expect(Math.max(...w)).toBe(7 + L.LIVING_COUNT - 1);
-    });
-  });
+  FRAME_FILLED.push(['pass 34: the frame is filled exactly', () => {
+    expect(L.HUMMING_AT).toBe(NEWT[1]); expect(L.LIVING_COUNT).toBeGreaterThanOrEqual(NEWT[1]); // later passes append after
+    const w = []; mk({ hour: 8 }).dots({ put: (j) => w.push(j), hide: (j) => w.push(j), j0: 7, clock: 4 });
+    expect(new Set(w).size).toBe(L.LIVING_COUNT); expect(Math.max(...w)).toBe(7 + L.LIVING_COUNT - 1);
+  }]);
 
   describe('the hedgehog and the cricket, redrawn', () => {
     it('the hedgehog has six dark spine tips above its back and a pale snout; the cricket is 1.5x with four legs and four feeler dots', () => {
@@ -2457,13 +2412,11 @@ describe('pass 34', () => {
     });
   });
 
-  describe('reduced motion', () => {
-    it('is one still picture at every hour, rain, wind and date', () => {
-      const pic = (h, c, rain, d, wind, season) => JSON.stringify([...collect(mk({ reducedMotion: true, hour: h, dusk: d, season, visits: 1 }), c, { rain, wind }).entries()]);
-      const ref = pic(3, 1, 0, false, 0, 'summer'); for (const h of [0, 8, 12, 17.6, 22]) for (const s of ['winter', 'spring', 'autumn']) { expect(pic(h, 1, 0, false, 0, s), `hour ${h}`).toBe(ref); expect(pic(h, 77, 1, true, 1, s), `hour ${h} rain`).toBe(ref); }
-      expect(shown(collect(mk({ reducedMotion: true }), 5), ...NEWT)).toBe(12);
-    });
-  });
+  STILL_PICTURE.push(['pass 34: is one still picture at every hour, rain, wind and date', () => {
+    const pic = (h, c, rain, d, wind, season) => JSON.stringify([...collect(mk({ reducedMotion: true, hour: h, dusk: d, season, visits: 1 }), c, { rain, wind }).entries()]);
+    const ref = pic(3, 1, 0, false, 0, 'summer'); for (const h of [0, 8, 12, 17.6, 22]) for (const s of ['winter', 'spring', 'autumn']) { expect(pic(h, 1, 0, false, 0, s), `hour ${h}`).toBe(ref); expect(pic(h, 77, 1, true, 1, s), `hour ${h} rain`).toBe(ref); }
+    expect(shown(collect(mk({ reducedMotion: true }), 5), ...NEWT)).toBe(12);
+  }]);
 });
 
 // Greenhouse beauty pass 35: a rare hummingbird at the lavender, a pond skater on the fountain. Dots in the existing Points: no new mesh, triangle, caster or sound.
@@ -2471,13 +2424,11 @@ describe('pass 35', () => {
   const HUM = [L.HUMMING_AT, L.HUMMING_AT + L.HUMMING_DOTS], SK = [L.SKATER_AT, L.SKATER_AT + L.SKATER_DOTS];
   const mk = (o = {}) => L.createLiving({ hour: 12, force: { hummer: 1 }, ...o });
 
-  describe('pass 35 frame', () => {
-    it("the frame is filled exactly", () => {
-      expect(L.LIVING_COUNT).toBeGreaterThanOrEqual(SK[1]); // later passes append after
-      const w = []; mk({ hour: 8 }).dots({ put: (j) => w.push(j), hide: (j) => w.push(j), j0: 7, clock: 4 });
-      expect(new Set(w).size).toBe(L.LIVING_COUNT); expect(Math.max(...w)).toBe(7 + L.LIVING_COUNT - 1);
-    });
-  });
+  FRAME_FILLED.push(['pass 35: the frame is filled exactly', () => {
+    expect(L.LIVING_COUNT).toBeGreaterThanOrEqual(SK[1]); // later passes append after
+    const w = []; mk({ hour: 8 }).dots({ put: (j) => w.push(j), hide: (j) => w.push(j), j0: 7, clock: 4 });
+    expect(new Set(w).size).toBe(L.LIVING_COUNT); expect(Math.max(...w)).toBe(7 + L.LIVING_COUNT - 1);
+  }]);
 
   describe('the hummingbird', () => {
     it('darts in, hovers at a spike, hops to the next, zips off; rare; by day only; not in winter, rain or with her close', () => {
@@ -2508,14 +2459,12 @@ describe('pass 35', () => {
     });
   });
 
-  describe('reduced motion', () => {
-    it('is one still picture at every hour, rain, wind and date', () => {
-      const pic = (h, c, rain, d, wind, season) => JSON.stringify([...collect(mk({ reducedMotion: true, hour: h, dusk: d, season, visits: 1 }), c, { rain, wind }).entries()]);
-      const ref = pic(12, 1, 0, false, 0, 'summer'); for (const s of ['winter', 'spring', 'autumn']) { expect(pic(12, 1, 0, false, 0, s), s).toBe(ref); expect(pic(12, 77, 1, true, 1, s), s + ' rain').toBe(ref); }
-      expect(pic(2, 1, 0, false, 0, 'summer')).toBe(ref);
-      expect(shown(collect(mk({ reducedMotion: true }), 5), ...HUM)).toBe(L.HUMMING_DOTS); expect(shown(collect(mk({ reducedMotion: true }), 5), ...SK)).toBe(7);
-    });
-  });
+  STILL_PICTURE.push(['pass 35: is one still picture at every hour, rain, wind and date', () => {
+    const pic = (h, c, rain, d, wind, season) => JSON.stringify([...collect(mk({ reducedMotion: true, hour: h, dusk: d, season, visits: 1 }), c, { rain, wind }).entries()]);
+    const ref = pic(12, 1, 0, false, 0, 'summer'); for (const s of ['winter', 'spring', 'autumn']) { expect(pic(12, 1, 0, false, 0, s), s).toBe(ref); expect(pic(12, 77, 1, true, 1, s), s + ' rain').toBe(ref); }
+    expect(pic(2, 1, 0, false, 0, 'summer')).toBe(ref);
+    expect(shown(collect(mk({ reducedMotion: true }), 5), ...HUM)).toBe(L.HUMMING_DOTS); expect(shown(collect(mk({ reducedMotion: true }), 5), ...SK)).toBe(7);
+  }]);
 });
 
 // Greenhouse beauty pass 36: hummingbird wing arcs, a rare chrysalis and butterfly, a chick at the birdhouse door. Dots in the existing Points: no new mesh, triangle, caster or sound.
@@ -2523,13 +2472,11 @@ describe('pass 36', () => {
   const CH = [L.CHRY_AT, L.CHRY_AT + L.CHRY_DOTS], CK = [L.CHICK_AT, L.CHICK_AT + L.CHICK_DOTS], HUM = [L.HUMMING_AT, L.HUMMING_AT + L.HUMMING_DOTS];
   const mk = (o = {}) => L.createLiving({ hour: 12, force: { emerge: 1, wren: 1, hummer: 1 }, ...o });
 
-  describe('pass 36 frame', () => {
-    it("the frame is filled exactly", () => {
-      expect(L.LIVING_COUNT).toBeGreaterThanOrEqual(CK[1]); // later passes append after
-      const w = []; mk({ hour: 8 }).dots({ put: (j) => w.push(j), hide: (j) => w.push(j), j0: 7, clock: 4 });
-      expect(new Set(w).size).toBe(L.LIVING_COUNT); expect(Math.max(...w)).toBe(7 + L.LIVING_COUNT - 1);
-    });
-  });
+  FRAME_FILLED.push(['pass 36: the frame is filled exactly', () => {
+    expect(L.LIVING_COUNT).toBeGreaterThanOrEqual(CK[1]); // later passes append after
+    const w = []; mk({ hour: 8 }).dots({ put: (j) => w.push(j), hide: (j) => w.push(j), j0: 7, clock: 4 });
+    expect(new Set(w).size).toBe(L.LIVING_COUNT); expect(Math.max(...w)).toBe(7 + L.LIVING_COUNT - 1);
+  }]);
 
   describe('the hummingbird wings', () => {
     it('are two arcs of three dots that sweep in turns; lite keeps one', () => {
@@ -2565,14 +2512,12 @@ describe('pass 36', () => {
     });
   });
 
-  describe('reduced motion', () => {
-    it('is one still picture at every hour, rain, wind and date', () => {
-      const pic = (h, c, rain, d, wind, season) => JSON.stringify([...collect(mk({ reducedMotion: true, hour: h, dusk: d, season, visits: 1 }), c, { rain, wind }).entries()]);
-      const ref = pic(12, 1, 0, false, 0, 'summer'); for (const s of ['winter', 'spring', 'autumn']) { expect(pic(12, 1, 0, false, 0, s), s).toBe(ref); expect(pic(12, 77, 1, true, 1, s), s + ' rain').toBe(ref); }
-      expect(pic(2, 1, 0, false, 0, 'summer')).toBe(ref);
-      const w = collect(mk({ reducedMotion: true }), 5); expect(shown(w, ...CH)).toBe(13); expect(shown(w, ...CK)).toBe(2);
-    });
-  });
+  STILL_PICTURE.push(['pass 36: is one still picture at every hour, rain, wind and date', () => {
+    const pic = (h, c, rain, d, wind, season) => JSON.stringify([...collect(mk({ reducedMotion: true, hour: h, dusk: d, season, visits: 1 }), c, { rain, wind }).entries()]);
+    const ref = pic(12, 1, 0, false, 0, 'summer'); for (const s of ['winter', 'spring', 'autumn']) { expect(pic(12, 1, 0, false, 0, s), s).toBe(ref); expect(pic(12, 77, 1, true, 1, s), s + ' rain').toBe(ref); }
+    expect(pic(2, 1, 0, false, 0, 'summer')).toBe(ref);
+    const w = collect(mk({ reducedMotion: true }), 5); expect(shown(w, ...CH)).toBe(13); expect(shown(w, ...CK)).toBe(2);
+  }]);
 });
 
 // Greenhouse beauty pass 37: the darker, bigger chrysalis pod; gardener's gloves with a mouse in one cuff; a rare dragonfly perched on the seed packet's stick. Dots in the existing Points: no new mesh, triangle, caster or sound.
@@ -2580,13 +2525,11 @@ describe('pass 37', () => {
   const GL = [L.GLOVES_AT, L.GLOVES_AT + L.GLOVES_DOTS], PE = [L.PERCH_AT, L.PERCH_AT + L.PERCH_DOTS], CH = [L.CHRY_AT, L.CHRY_AT + L.CHRY_DOTS];
   const mk = (o = {}) => L.createLiving({ hour: 12, force: { gloves: 1, perch: 1, emerge: 1 }, ...o });
 
-  describe('pass 37 frame', () => {
-    it("the frame is filled exactly", () => {
-      expect(PE[1]).toBe(L.MANTIS_AT); expect(L.LIVING_COUNT).toBeGreaterThanOrEqual(L.SNAKE_AT); // later passes append after
-      const w = []; mk({ hour: 8 }).dots({ put: (j) => w.push(j), hide: (j) => w.push(j), j0: 7, clock: 4 });
-      expect(new Set(w).size).toBe(L.LIVING_COUNT); expect(Math.max(...w)).toBe(7 + L.LIVING_COUNT - 1);
-    });
-  });
+  FRAME_FILLED.push(['pass 37: the frame is filled exactly', () => {
+    expect(PE[1]).toBe(L.MANTIS_AT); expect(L.LIVING_COUNT).toBeGreaterThanOrEqual(L.SNAKE_AT); // later passes append after
+    const w = []; mk({ hour: 8 }).dots({ put: (j) => w.push(j), hide: (j) => w.push(j), j0: 7, clock: 4 });
+    expect(new Set(w).size).toBe(L.LIVING_COUNT); expect(Math.max(...w)).toBe(7 + L.LIVING_COUNT - 1);
+  }]);
 
   describe('the chrysalis pod', () => {
     it('is olive-green, darker as it ripens, with a gold band, and 1.3x bigger', () => {
@@ -2624,14 +2567,12 @@ describe('pass 37', () => {
     });
   });
 
-  describe('reduced motion', () => {
-    it('is one still picture at every hour, rain, wind and date', () => {
-      const pic = (h, c, rain, d, wind, season) => JSON.stringify([...collect(mk({ reducedMotion: true, hour: h, dusk: d, season, visits: 1 }), c, { rain, wind }).entries()]);
-      const ref = pic(12, 1, 0, false, 0, 'summer'); for (const s of ['winter', 'spring', 'autumn']) { expect(pic(12, 1, 0, false, 0, s), s).toBe(ref); expect(pic(12, 77, 1, true, 1, s), s + ' rain').toBe(ref); }
-      expect(pic(2, 1, 0, false, 0, 'summer')).toBe(ref);
-      const w = collect(mk({ reducedMotion: true }), 5); expect(shown(w, ...GL)).toBe(20); expect(shown(w, ...PE)).toBe(9);
-    });
-  });
+  STILL_PICTURE.push(['pass 37: is one still picture at every hour, rain, wind and date', () => {
+    const pic = (h, c, rain, d, wind, season) => JSON.stringify([...collect(mk({ reducedMotion: true, hour: h, dusk: d, season, visits: 1 }), c, { rain, wind }).entries()]);
+    const ref = pic(12, 1, 0, false, 0, 'summer'); for (const s of ['winter', 'spring', 'autumn']) { expect(pic(12, 1, 0, false, 0, s), s).toBe(ref); expect(pic(12, 77, 1, true, 1, s), s + ' rain').toBe(ref); }
+    expect(pic(2, 1, 0, false, 0, 'summer')).toBe(ref);
+    const w = collect(mk({ reducedMotion: true }), 5); expect(shown(w, ...GL)).toBe(20); expect(shown(w, ...PE)).toBe(9);
+  }]);
 });
 
 // Greenhouse beauty pass 38: the dragonfly redrawn (blue head, four-dot body, four wings in an X); gloves in half the walks; a rare praying mantis on the tomato cane. Dots in the existing Points: no new mesh, triangle, caster or sound.
@@ -2639,13 +2580,11 @@ describe('pass 38', () => {
   const PE = [L.PERCH_AT, L.PERCH_AT + L.PERCH_DOTS], MA = [L.MANTIS_AT, L.MANTIS_AT + L.MANTIS_DOTS];
   const mk = (o = {}) => L.createLiving({ hour: 12, force: { perch: 1, mantis: 1 }, ...o });
 
-  describe('pass 38 frame', () => {
-    it("the frame is filled exactly", () => {
-      expect(L.LIVING_COUNT).toBeGreaterThanOrEqual(L.SNAKE_AT); expect(MA[1]).toBe(L.SNAKE_AT);
-      const w = []; mk({ hour: 8 }).dots({ put: (j) => w.push(j), hide: (j) => w.push(j), j0: 5, clock: 4 });
-      expect(new Set(w).size).toBe(L.LIVING_COUNT); expect(Math.max(...w)).toBe(5 + L.LIVING_COUNT - 1);
-    });
-  });
+  FRAME_FILLED.push(['pass 38: the frame is filled exactly', () => {
+    expect(L.LIVING_COUNT).toBeGreaterThanOrEqual(L.SNAKE_AT); expect(MA[1]).toBe(L.SNAKE_AT);
+    const w = []; mk({ hour: 8 }).dots({ put: (j) => w.push(j), hide: (j) => w.push(j), j0: 5, clock: 4 });
+    expect(new Set(w).size).toBe(L.LIVING_COUNT); expect(Math.max(...w)).toBe(5 + L.LIVING_COUNT - 1);
+  }]);
 
   describe('the dragonfly', () => {
     it('has a bright blue head, a thin four-dot body in a line, and four wings out to the sides in an X', () => {
@@ -2679,14 +2618,12 @@ describe('pass 38', () => {
     });
   });
 
-  describe('reduced motion', () => {
-    it('is one still picture at every hour, rain, wind and date', () => {
-      const pic = (h, c, rain, d, wind, season) => JSON.stringify([...collect(mk({ reducedMotion: true, hour: h, dusk: d, season, visits: 1 }), c, { rain, wind, cat: { x: L.MANTIS.x, z: L.MANTIS.z } }).entries()]);
-      const ref = pic(12, 1, 0, false, 0, 'summer'); for (const s of ['winter', 'spring', 'autumn']) { expect(pic(12, 1, 0, false, 0, s), s).toBe(ref); expect(pic(12, 77, 1, true, 1, s), s + ' rain').toBe(ref); }
-      expect(pic(2, 1, 0, false, 0, 'summer')).toBe(ref);
-      const w = collect(mk({ reducedMotion: true }), 5); expect(shown(w, ...MA)).toBe(10); expect(shown(w, ...PE)).toBe(9);
-    });
-  });
+  STILL_PICTURE.push(['pass 38: is one still picture at every hour, rain, wind and date', () => {
+    const pic = (h, c, rain, d, wind, season) => JSON.stringify([...collect(mk({ reducedMotion: true, hour: h, dusk: d, season, visits: 1 }), c, { rain, wind, cat: { x: L.MANTIS.x, z: L.MANTIS.z } }).entries()]);
+    const ref = pic(12, 1, 0, false, 0, 'summer'); for (const s of ['winter', 'spring', 'autumn']) { expect(pic(12, 1, 0, false, 0, s), s).toBe(ref); expect(pic(12, 77, 1, true, 1, s), s + ' rain').toBe(ref); }
+    expect(pic(2, 1, 0, false, 0, 'summer')).toBe(ref);
+    const w = collect(mk({ reducedMotion: true }), 5); expect(shown(w, ...MA)).toBe(10); expect(shown(w, ...PE)).toBe(9);
+  }]);
 });
 
 // Greenhouse beauty pass 39: the praying mantis moved onto the lavender (two more dots); a rare grass snake on the south lawn. Dots in the existing Points: no new mesh, triangle, caster or sound.
@@ -2695,13 +2632,11 @@ describe('pass 39', () => {
   const mk = (o = {}) => L.createLiving({ hour: 12, force: { snake: 1, mantis: 1 }, ...o });
   const S = (c, o = {}, x = {}) => collect(mk(o), c, x);
 
-  describe('pass 39 frame', () => {
-    it("fills the frame exactly", () => {
-      expect(SA[1]).toBe(L.DUST_AT);
-      const w = []; mk({ hour: 8 }).dots({ put: (j) => w.push(j), hide: (j) => w.push(j), j0: 5, clock: 4 });
-      expect(new Set(w).size).toBe(L.LIVING_COUNT);
-    });
-  });
+  FRAME_FILLED.push(['pass 39: fills the frame exactly', () => {
+    expect(SA[1]).toBe(L.DUST_AT);
+    const w = []; mk({ hour: 8 }).dots({ put: (j) => w.push(j), hide: (j) => w.push(j), j0: 5, clock: 4 });
+    expect(new Set(w).size).toBe(L.LIVING_COUNT);
+  }]);
 
   describe('the mantis on the lavender', () => {
     it('stands beside the lavender, in front of purple, with a upper arm and a claw tip (ten dots)', () => {
@@ -2737,16 +2672,14 @@ describe('pass 39', () => {
     });
   });
 
-  describe('reduced motion', () => {
-    it('is one still picture at every hour, rain, wind, date and clock', () => {
-      const pic = (h, c, rain, d, wind, season) => JSON.stringify([...collect(mk({ reducedMotion: true, hour: h, dusk: d, season, visits: 1 }), c, { rain, wind, cat: { x: 29, z: 23 } }).entries()].filter(([j]) => j >= L.MANTIS_AT));
-      const ref = pic(12, 1, 0, false, 0, 'summer');
-      for (const s of ['winter', 'spring', 'autumn']) { expect(pic(12, 1, 0, false, 0, s), s).toBe(ref); expect(pic(12, 77, 1, true, 1, s), s + ' rain').toBe(ref); }
-      expect(pic(2, 1, 0, false, 0, 'summer')).toBe(ref);
-      const w = collect(mk({ reducedMotion: true }), 5); expect(shown(w, ...SA)).toBe(13); expect(shown(w, ...MA)).toBe(10);
-      expect(L.snakeAt(1, true)).toEqual(L.snakeAt(99, true));
-    });
-  });
+  STILL_PICTURE.push(['pass 39: is one still picture at every hour, rain, wind, date and clock', () => {
+    const pic = (h, c, rain, d, wind, season) => JSON.stringify([...collect(mk({ reducedMotion: true, hour: h, dusk: d, season, visits: 1 }), c, { rain, wind, cat: { x: 29, z: 23 } }).entries()].filter(([j]) => j >= L.MANTIS_AT));
+    const ref = pic(12, 1, 0, false, 0, 'summer');
+    for (const s of ['winter', 'spring', 'autumn']) { expect(pic(12, 1, 0, false, 0, s), s).toBe(ref); expect(pic(12, 77, 1, true, 1, s), s + ' rain').toBe(ref); }
+    expect(pic(2, 1, 0, false, 0, 'summer')).toBe(ref);
+    const w = collect(mk({ reducedMotion: true }), 5); expect(shown(w, ...SA)).toBe(13); expect(shown(w, ...MA)).toBe(10);
+    expect(L.snakeAt(1, true)).toEqual(L.snakeAt(99, true));
+  }]);
 });
 
 // Greenhouse beauty pass 40: a rare sparrow dust-bathing on the south lawn; a rare bat asleep under the shed eave. Dots in the existing Points: no new mesh, triangle, caster or sound.
@@ -2755,13 +2688,11 @@ describe('pass 40', () => {
   const mk = (o = {}) => L.createLiving({ hour: 12, force: { dust: 1, roost: 1 }, ...o });
   const S = (c, o = {}, x = {}) => collect(mk(o), c, x);
 
-  describe('pass 40 frame', () => {
-    it("fills the frame exactly", () => {
-      expect(RA[1]).toBe(L.ROOST_END); expect(L.LIVING_COUNT).toBeGreaterThanOrEqual(RA[1]); // later passes append after
-      const w = []; mk({ hour: 8 }).dots({ put: (j) => w.push(j), hide: (j) => w.push(j), j0: 5, clock: 4 });
-      expect(new Set(w).size).toBe(L.LIVING_COUNT);
-    });
-  });
+  FRAME_FILLED.push(['pass 40: fills the frame exactly', () => {
+    expect(RA[1]).toBe(L.ROOST_END); expect(L.LIVING_COUNT).toBeGreaterThanOrEqual(RA[1]); // later passes append after
+    const w = []; mk({ hour: 8 }).dots({ put: (j) => w.push(j), hide: (j) => w.push(j), j0: 5, clock: 4 });
+    expect(new Set(w).size).toBe(L.LIVING_COUNT);
+  }]);
 
   describe('the dust-bathing sparrow', () => {
     it('flies in from the west, bathes at the patch with dust rising, flies off east, leaves the patch', () => {
@@ -2792,16 +2723,14 @@ describe('pass 40', () => {
     });
   });
 
-  describe('reduced motion', () => {
-    it('is one still picture at every hour, rain, wind, date and clock', () => {
-      const pic = (h, c, rain, d, wind, season) => JSON.stringify([...collect(mk({ reducedMotion: true, hour: h, dusk: d, season, visits: 1 }), c, { rain, wind, cat: { x: 21.8, z: 23 } }).entries()].filter(([j]) => j >= L.DUST_AT));
-      const ref = pic(12, 1, 0, false, 0, 'summer');
-      for (const s of ['winter', 'spring', 'autumn']) { expect(pic(12, 1, 0, false, 0, s), s).toBe(ref); expect(pic(12, 77, 1, true, 1, s), s + ' rain').toBe(ref); }
-      expect(pic(2, 1, 0, false, 0, 'summer')).toBe(ref);
-      const w = collect(mk({ reducedMotion: true }), 5); expect(shown(w, ...DA)).toBeGreaterThanOrEqual(11); expect(shown(w, ...RA)).toBe(L.ROOST_DOTS);
-      expect(L.dustAt(1, true)).toEqual(L.dustAt(99, true)); expect(L.roostAt(1, true)).toEqual(L.roostAt(99, true));
-    });
-  });
+  STILL_PICTURE.push(['pass 40: is one still picture at every hour, rain, wind, date and clock', () => {
+    const pic = (h, c, rain, d, wind, season) => JSON.stringify([...collect(mk({ reducedMotion: true, hour: h, dusk: d, season, visits: 1 }), c, { rain, wind, cat: { x: 21.8, z: 23 } }).entries()].filter(([j]) => j >= L.DUST_AT));
+    const ref = pic(12, 1, 0, false, 0, 'summer');
+    for (const s of ['winter', 'spring', 'autumn']) { expect(pic(12, 1, 0, false, 0, s), s).toBe(ref); expect(pic(12, 77, 1, true, 1, s), s + ' rain').toBe(ref); }
+    expect(pic(2, 1, 0, false, 0, 'summer')).toBe(ref);
+    const w = collect(mk({ reducedMotion: true }), 5); expect(shown(w, ...DA)).toBeGreaterThanOrEqual(11); expect(shown(w, ...RA)).toBe(L.ROOST_DOTS);
+    expect(L.dustAt(1, true)).toEqual(L.dustAt(99, true)); expect(L.roostAt(1, true)).toEqual(L.roostAt(99, true));
+  }]);
 });
 
 // Greenhouse beauty pass 41: a rare fox cub on the south lawn at dusk and dawn; the dust puffs lifted clear of the sparrow; the sleeping bat with tiny ears, wing folds and feet. Dots in the existing Points: no new mesh, triangle, caster or sound.
@@ -2810,13 +2739,11 @@ describe('pass 41', () => {
   const mk = (o = {}) => L.createLiving({ hour: 19, force: { fox: 1, dust: 1, roost: 1 }, ...o });
   const S = (c, o = {}, x = {}) => collect(mk(o), c, x);
 
-  describe('pass 41 frame', () => {
-    it("fills the frame exactly", () => {
-      expect(FA[1]).toBe(L.FOX_END); expect(RA[1]).toBe(FA[0]);
-      const w = []; mk({ hour: 8 }).dots({ put: (j) => w.push(j), hide: (j) => w.push(j), j0: 5, clock: 4 });
-      expect(new Set(w).size).toBe(L.LIVING_COUNT);
-    });
-  });
+  FRAME_FILLED.push(['pass 41: fills the frame exactly', () => {
+    expect(FA[1]).toBe(L.FOX_END); expect(RA[1]).toBe(FA[0]);
+    const w = []; mk({ hour: 8 }).dots({ put: (j) => w.push(j), hide: (j) => w.push(j), j0: 5, clock: 4 });
+    expect(new Set(w).size).toBe(L.LIVING_COUNT);
+  }]);
 
   describe('the fox cub', () => {
     it('trots in from the west, sniffs with its nose low, looks up, trots off east and is gone', () => {
@@ -2849,15 +2776,13 @@ describe('pass 41', () => {
     });
   });
 
-  describe('reduced motion', () => {
-    it('is one still picture at every hour, rain, wind, date and clock', () => {
-      const pic = (h, c, rain, d, wind, season) => JSON.stringify([...collect(mk({ reducedMotion: true, hour: h, dusk: d, season, visits: 1 }), c, { rain, wind, cat: { x: 21.8, z: 23 } }).entries()].filter(([j]) => j >= L.ROOST_AT));
-      const ref = pic(19, 1, 0, true, 0, 'summer');
-      for (const s of ['winter', 'spring', 'autumn']) { expect(pic(12, 1, 0, false, 0, s), s).toBe(ref); expect(pic(7, 77, 1, true, 1, s), s + ' rain').toBe(ref); }
-      expect(pic(2, 1, 0, false, 0, 'summer')).toBe(ref);
-      const w = collect(mk({ reducedMotion: true, hour: 12 }), 5); expect(shown(w, ...FA)).toBe(L.FOX_DOTS); expect(L.foxAt(1, true)).toEqual(L.foxAt(99, true));
-    });
-  });
+  STILL_PICTURE.push(['pass 41: is one still picture at every hour, rain, wind, date and clock', () => {
+    const pic = (h, c, rain, d, wind, season) => JSON.stringify([...collect(mk({ reducedMotion: true, hour: h, dusk: d, season, visits: 1 }), c, { rain, wind, cat: { x: 21.8, z: 23 } }).entries()].filter(([j]) => j >= L.ROOST_AT));
+    const ref = pic(19, 1, 0, true, 0, 'summer');
+    for (const s of ['winter', 'spring', 'autumn']) { expect(pic(12, 1, 0, false, 0, s), s).toBe(ref); expect(pic(7, 77, 1, true, 1, s), s + ' rain').toBe(ref); }
+    expect(pic(2, 1, 0, false, 0, 'summer')).toBe(ref);
+    const w = collect(mk({ reducedMotion: true, hour: 12 }), 5); expect(shown(w, ...FA)).toBe(L.FOX_DOTS); expect(L.foxAt(1, true)).toEqual(L.foxAt(99, true));
+  }]);
 });
 
 // Greenhouse beauty pass 42: a rare grey heron on the fountain's north rim. Dots in the existing Points: no new mesh, triangle, caster or sound.
@@ -2867,13 +2792,11 @@ describe('pass 42', () => {
   const S = (c, o = {}, x = {}) => collect(mk(o), c, x);
   const H = L.HERON, T = (t, n = 0) => n * H.cycle + H.strike + t;
 
-  describe('pass 42 frame', () => {
-    it("fills the frame exactly", () => {
-      expect(HA[1]).toBe(L.HERON_END);
-      const w = []; mk({ hour: 8 }).dots({ put: (j) => w.push(j), hide: (j) => w.push(j), j0: 5, clock: 4 });
-      expect(new Set(w).size).toBe(L.LIVING_COUNT);
-    });
-  });
+  FRAME_FILLED.push(['pass 42: fills the frame exactly', () => {
+    expect(HA[1]).toBe(L.HERON_END);
+    const w = []; mk({ hour: 8 }).dots({ put: (j) => w.push(j), hide: (j) => w.push(j), j0: 5, clock: 4 });
+    expect(new Set(w).size).toBe(L.LIVING_COUNT);
+  }]);
 
   describe('the heron', () => {
     it('stands tall, strikes at the water with its head low, rises, and sometimes holds a fish it swallows', () => {
@@ -2900,14 +2823,12 @@ describe('pass 42', () => {
     });
   });
 
-  describe('reduced motion', () => {
-    it('is one still picture at every hour, rain, wind, date and clock', () => {
-      const pic = (h, c, rain, d, wind, season) => JSON.stringify([...collect(mk({ reducedMotion: true, hour: h, dusk: d, season, visits: 1 }), c, { rain, wind, cat: { x: 21.8, z: 23 } }).entries()].filter(([j]) => j >= L.HERON_AT && j < L.HERON_END));
-      const ref = pic(12, 1, 0, false, 0, 'summer');
-      for (const s of ['winter', 'spring', 'autumn']) { expect(pic(3, 1, 0, true, 0, s), s).toBe(ref); expect(pic(19, 77, 1, true, 1, s), s + ' rain').toBe(ref); }
-      expect(shown(collect(mk({ reducedMotion: true }), 5), ...HA)).toBe(L.HERON_DOTS - 1); expect(L.heronAt(1, true)).toEqual(L.heronAt(99, true));
-    });
-  });
+  STILL_PICTURE.push(['pass 42: is one still picture at every hour, rain, wind, date and clock', () => {
+    const pic = (h, c, rain, d, wind, season) => JSON.stringify([...collect(mk({ reducedMotion: true, hour: h, dusk: d, season, visits: 1 }), c, { rain, wind, cat: { x: 21.8, z: 23 } }).entries()].filter(([j]) => j >= L.HERON_AT && j < L.HERON_END));
+    const ref = pic(12, 1, 0, false, 0, 'summer');
+    for (const s of ['winter', 'spring', 'autumn']) { expect(pic(3, 1, 0, true, 0, s), s).toBe(ref); expect(pic(19, 77, 1, true, 1, s), s + ' rain').toBe(ref); }
+    expect(shown(collect(mk({ reducedMotion: true }), 5), ...HA)).toBe(L.HERON_DOTS - 1); expect(L.heronAt(1, true)).toEqual(L.heronAt(99, true));
+  }]);
 });
 
 // Greenhouse beauty pass 43: a rare magpie on the shed's flat roof (with pass 42's heron nit). Dots in the existing Points: no new mesh, triangle, caster or sound.
@@ -2917,13 +2838,11 @@ describe('pass 43', () => {
   const S = (c, o = {}, x = {}) => collect(mk(o), c, x);
   const M = L.MAGPIE;
 
-  describe('pass 43 frame', () => {
-    it("fills the frame exactly", () => {
-      expect(MA[1]).toBe(L.MAGPIE_END); expect(MA[0]).toBe(L.HERON_END);
-      const w = []; mk({ hour: 8 }).dots({ put: (j) => w.push(j), hide: (j) => w.push(j), j0: 5, clock: 4 });
-      expect(new Set(w).size).toBe(L.LIVING_COUNT);
-    });
-  });
+  FRAME_FILLED.push(['pass 43: fills the frame exactly', () => {
+    expect(MA[1]).toBe(L.MAGPIE_END); expect(MA[0]).toBe(L.HERON_END);
+    const w = []; mk({ hour: 8 }).dots({ put: (j) => w.push(j), hide: (j) => w.push(j), j0: 5, clock: 4 });
+    expect(new Set(w).size).toBe(L.LIVING_COUNT);
+  }]);
 
   describe('the magpie', () => {
     const head = (w) => w.get(L.MAGPIE_AT + 4);
@@ -2945,14 +2864,12 @@ describe('pass 43', () => {
     });
   });
 
-  describe('reduced motion', () => {
-    it('is one still picture at every hour, rain, wind, date and clock', () => {
-      const pic = (h, c, rain, d, wind, season) => JSON.stringify([...collect(mk({ reducedMotion: true, hour: h, dusk: d, season, visits: 1 }), c, { rain, wind, cat: { x: 21.8, z: 23 } }).entries()].filter(([j]) => j >= L.MAGPIE_AT));
-      const ref = pic(12, 1, 0, false, 0, 'summer');
-      for (const s of ['winter', 'spring', 'autumn']) { expect(pic(3, 1, 0, true, 0, s), s).toBe(ref); expect(pic(19, 77, 1, true, 1, s), s + ' rain').toBe(ref); }
-      expect(shown(collect(mk({ reducedMotion: true }), 5), ...MA)).toBe(L.MAGPIE_DOTS); expect(L.magpieAt(1, true)).toEqual(L.magpieAt(99, true));
-    });
-  });
+  STILL_PICTURE.push(['pass 43: is one still picture at every hour, rain, wind, date and clock', () => {
+    const pic = (h, c, rain, d, wind, season) => JSON.stringify([...collect(mk({ reducedMotion: true, hour: h, dusk: d, season, visits: 1 }), c, { rain, wind, cat: { x: 21.8, z: 23 } }).entries()].filter(([j]) => j >= L.MAGPIE_AT));
+    const ref = pic(12, 1, 0, false, 0, 'summer');
+    for (const s of ['winter', 'spring', 'autumn']) { expect(pic(3, 1, 0, true, 0, s), s).toBe(ref); expect(pic(19, 77, 1, true, 1, s), s + ' rain').toBe(ref); }
+    expect(shown(collect(mk({ reducedMotion: true }), 5), ...MA)).toBe(L.MAGPIE_DOTS); expect(L.magpieAt(1, true)).toEqual(L.magpieAt(99, true));
+  }]);
 });
 
 // Greenhouse beauty pass 44: a rare spotted fawn on the south lawn by day (with pass 43's magpie nit). Dots in the existing Points: no new mesh, triangle, caster or sound.
@@ -2962,13 +2879,11 @@ describe('pass 44', () => {
   const S = (c, o = {}, x = {}) => collect(mk(o), c, x);
   const F = L.FAWN;
 
-  describe('pass 44 frame', () => {
-    it("fills the frame exactly", () => {
-      expect(FA[0]).toBe(L.MAGPIE_END); expect(FA[1]).toBe(L.FAWN_END);
-      const w = []; mk({ hour: 8 }).dots({ put: (j) => w.push(j), hide: (j) => w.push(j), j0: 5, clock: 4 });
-      expect(new Set(w).size).toBe(L.LIVING_COUNT);
-    });
-  });
+  FRAME_FILLED.push(['pass 44: fills the frame exactly', () => {
+    expect(FA[0]).toBe(L.MAGPIE_END); expect(FA[1]).toBe(L.FAWN_END);
+    const w = []; mk({ hour: 8 }).dots({ put: (j) => w.push(j), hide: (j) => w.push(j), j0: 5, clock: 4 });
+    expect(new Set(w).size).toBe(L.LIVING_COUNT);
+  }]);
 
   describe('the magpie nit', () => {
     const w = S(L.MAGPIE.land + 2, { force: { magpie: 1, fawn: 0 } }), at = (k) => w.get(L.MAGPIE_AT + k);
@@ -3000,14 +2915,12 @@ describe('pass 44', () => {
     });
   });
 
-  describe('reduced motion', () => {
-    it('is one still picture at every hour, rain, wind, date and clock', () => {
-      const pic = (h, c, rain, d, wind, season) => JSON.stringify([...collect(mk({ reducedMotion: true, hour: h, dusk: d, season, visits: 1 }), c, { rain, wind, cat: { x: 11.5, z: 27 } }).entries()].filter(([j]) => j >= L.MAGPIE_AT));
-      const ref = pic(12, 1, 0, false, 0, 'summer');
-      for (const s of ['winter', 'spring', 'autumn']) { expect(pic(3, 1, 0, true, 0, s), s).toBe(ref); expect(pic(19, 77, 1, true, 1, s), s + ' rain').toBe(ref); }
-      expect(shown(collect(mk({ reducedMotion: true }), 5), ...FA)).toBe(L.FAWN_DOTS); expect(L.fawnAt(1, true)).toEqual(L.fawnAt(99, true));
-    });
-  });
+  STILL_PICTURE.push(['pass 44: is one still picture at every hour, rain, wind, date and clock', () => {
+    const pic = (h, c, rain, d, wind, season) => JSON.stringify([...collect(mk({ reducedMotion: true, hour: h, dusk: d, season, visits: 1 }), c, { rain, wind, cat: { x: 11.5, z: 27 } }).entries()].filter(([j]) => j >= L.MAGPIE_AT));
+    const ref = pic(12, 1, 0, false, 0, 'summer');
+    for (const s of ['winter', 'spring', 'autumn']) { expect(pic(3, 1, 0, true, 0, s), s).toBe(ref); expect(pic(19, 77, 1, true, 1, s), s + ' rain').toBe(ref); }
+    expect(shown(collect(mk({ reducedMotion: true }), 5), ...FA)).toBe(L.FAWN_DOTS); expect(L.fawnAt(1, true)).toEqual(L.fawnAt(99, true));
+  }]);
 });
 
 // Greenhouse beauty pass 45: a rare woodpecker on the birdhouse pole; the fawn redrawn with a body ellipse, long legs and three white spots. Dots in the existing Points: no new mesh, triangle, caster; one tiny optional tick.
@@ -3017,13 +2930,11 @@ describe('pass 45', () => {
   const S = (c, o = {}, x = {}) => collect(mk(o), c, x);
   const W = L.WOODP;
 
-  describe('pass 45 frame', () => {
-    it("fills the frame exactly", () => {
-      expect(WA[0]).toBe(L.FAWN_END); expect(WA[1]).toBe(L.WOODP_END);
-      const w = []; mk({ hour: 8 }).dots({ put: (j) => w.push(j), hide: (j) => w.push(j), j0: 5, clock: 4 });
-      expect(new Set(w).size).toBe(L.LIVING_COUNT);
-    });
-  });
+  FRAME_FILLED.push(['pass 45: fills the frame exactly', () => {
+    expect(WA[0]).toBe(L.FAWN_END); expect(WA[1]).toBe(L.WOODP_END);
+    const w = []; mk({ hour: 8 }).dots({ put: (j) => w.push(j), hide: (j) => w.push(j), j0: 5, clock: 4 });
+    expect(new Set(w).size).toBe(L.LIVING_COUNT);
+  }]);
 
   describe('the woodpecker', () => {
     const cl = W.from + 2;
@@ -3058,14 +2969,12 @@ describe('pass 45', () => {
     });
   });
 
-  describe('reduced motion', () => {
-    it('is one still picture at every hour, rain, wind, date and clock', () => {
-      const pic = (h, c, rain, d, wind, season) => JSON.stringify([...collect(mk({ reducedMotion: true, hour: h, dusk: d, season, visits: 1 }), c, { rain, wind, cat: { x: 11.5, z: 27 } }).entries()].filter(([j]) => j >= L.WOODP_AT));
-      const ref = pic(12, 1, 0, false, 0, 'summer');
-      for (const s of ['winter', 'spring', 'autumn']) { expect(pic(3, 1, 0, true, 0, s), s).toBe(ref); expect(pic(19, 77, 1, true, 1, s), s + ' rain').toBe(ref); }
-      expect(shown(collect(mk({ reducedMotion: true }), 5), ...WA)).toBe(L.WOODP_DOTS); expect(L.woodpAt(1, true)).toEqual(L.woodpAt(99, true));
-    });
-  });
+  STILL_PICTURE.push(['pass 45: is one still picture at every hour, rain, wind, date and clock', () => {
+    const pic = (h, c, rain, d, wind, season) => JSON.stringify([...collect(mk({ reducedMotion: true, hour: h, dusk: d, season, visits: 1 }), c, { rain, wind, cat: { x: 11.5, z: 27 } }).entries()].filter(([j]) => j >= L.WOODP_AT));
+    const ref = pic(12, 1, 0, false, 0, 'summer');
+    for (const s of ['winter', 'spring', 'autumn']) { expect(pic(3, 1, 0, true, 0, s), s).toBe(ref); expect(pic(19, 77, 1, true, 1, s), s + ' rain').toBe(ref); }
+    expect(shown(collect(mk({ reducedMotion: true }), 5), ...WA)).toBe(L.WOODP_DOTS); expect(L.woodpAt(1, true)).toEqual(L.woodpAt(99, true));
+  }]);
 });
 
 // Greenhouse beauty pass 46: a rare peacock fans its train on the south lawn; the fawn's body dots 1.2x and lighter. Dots in the existing Points: no new mesh, triangle, caster, sound.
@@ -3075,13 +2984,11 @@ describe('pass 46', () => {
   const S = (c, o = {}, x = {}) => collect(mk(o), c, x);
   const P = L.PEA;
 
-  describe('pass 46 frame', () => {
-    it("fills the frame exactly", () => {
-      expect(PA[0]).toBe(L.WOODP_END); expect(PA[1]).toBe(L.PEA_END); expect(L.PEA_DOTS).toBe(26);
-      const w = []; mk({ hour: 8 }).dots({ put: (j) => w.push(j), hide: (j) => w.push(j), j0: 5, clock: 4 });
-      expect(new Set(w).size).toBeGreaterThanOrEqual(L.PEA_END);
-    });
-  });
+  FRAME_FILLED.push(['pass 46: fills the frame exactly', () => {
+    expect(PA[0]).toBe(L.WOODP_END); expect(PA[1]).toBe(L.PEA_END); expect(L.PEA_DOTS).toBe(26);
+    const w = []; mk({ hour: 8 }).dots({ put: (j) => w.push(j), hide: (j) => w.push(j), j0: 5, clock: 4 });
+    expect(new Set(w).size).toBeGreaterThanOrEqual(L.PEA_END);
+  }]);
 
   describe('the peacock', () => {
     const spread = (w) => { const v = [...w.entries()].filter(([j, d]) => j >= L.PEA_AT + 7 && j < L.PEA_END && d).map(([, d]) => d); return [Math.max(...v.map((d) => d[0])) - Math.min(...v.map((d) => d[0])), Math.max(...v.map((d) => d[1]))]; };
@@ -3111,14 +3018,12 @@ describe('pass 46', () => {
     });
   });
 
-  describe('reduced motion', () => {
-    it('is one still picture at every hour, rain, wind, date and clock', () => {
-      const pic = (h, c, rain, d, wind, season) => JSON.stringify([...collect(mk({ reducedMotion: true, hour: h, dusk: d, season, visits: 1 }), c, { rain, wind, cat: { x: 11.5, z: 27 } }).entries()].filter(([j]) => j >= L.PEA_AT));
-      const ref = pic(12, 1, 0, false, 0, 'summer');
-      for (const s of ['winter', 'spring', 'autumn']) { expect(pic(3, 1, 0, true, 0, s), s).toBe(ref); expect(pic(19, 77, 1, true, 1, s), s + ' rain').toBe(ref); }
-      expect(shown(collect(mk({ reducedMotion: true }), 5), ...PA)).toBe(L.PEA_DOTS); expect(L.peaAt(1, true)).toEqual(L.peaAt(99, true));
-    });
-  });
+  STILL_PICTURE.push(['pass 46: is one still picture at every hour, rain, wind, date and clock', () => {
+    const pic = (h, c, rain, d, wind, season) => JSON.stringify([...collect(mk({ reducedMotion: true, hour: h, dusk: d, season, visits: 1 }), c, { rain, wind, cat: { x: 11.5, z: 27 } }).entries()].filter(([j]) => j >= L.PEA_AT));
+    const ref = pic(12, 1, 0, false, 0, 'summer');
+    for (const s of ['winter', 'spring', 'autumn']) { expect(pic(3, 1, 0, true, 0, s), s).toBe(ref); expect(pic(19, 77, 1, true, 1, s), s + ' rain').toBe(ref); }
+    expect(shown(collect(mk({ reducedMotion: true }), 5), ...PA)).toBe(L.PEA_DOTS); expect(L.peaAt(1, true)).toEqual(L.peaAt(99, true));
+  }]);
 });
 
 // Greenhouse beauty pass 47: the peacock's lowered train is a drooping curve of 6 dots ending in 3 teal eyespots; a thick bright-blue neck. Same 26 dots in the existing Points: no new mesh, triangle, caster, sound.
@@ -3162,13 +3067,11 @@ describe('pass 48', () => {
   const S = (c, o = {}, x = {}) => collect(mk(o), c, x);
   const H = L.HEN, at = (w, k) => w.get(L.HEN_AT + k);
 
-  describe('pass 48 frame', () => {
-    it("ends the frame", () => {
-      expect(HA[0]).toBe(L.PEA_END); expect(HA[1]).toBe(L.FISH_AT); expect(L.HEN_DOTS).toBe(16);
-      const w = []; mk({ hour: 8 }).dots({ put: (j) => w.push(j), hide: (j) => w.push(j), j0: 5, clock: 4 });
-      expect(new Set(w).size).toBe(L.LIVING_COUNT);
-    });
-  });
+  FRAME_FILLED.push(['pass 48: ends the frame', () => {
+    expect(HA[0]).toBe(L.PEA_END); expect(HA[1]).toBe(L.FISH_AT); expect(L.HEN_DOTS).toBe(16);
+    const w = []; mk({ hour: 8 }).dots({ put: (j) => w.push(j), hide: (j) => w.push(j), j0: 5, clock: 4 });
+    expect(new Set(w).size).toBe(L.LIVING_COUNT);
+  }]);
 
   describe('the hen', () => {
     it('walks in with three chicks behind her, pecks, and walks off west', () => {
@@ -3194,14 +3097,12 @@ describe('pass 48', () => {
     });
   });
 
-  describe('reduced motion', () => {
-    it('is one still picture at every hour, rain, wind, date and clock', () => {
-      const pic = (h, c, rain, d, wind, season) => JSON.stringify([...collect(mk({ reducedMotion: true, hour: h, dusk: d, season, visits: 1 }), c, { rain, wind, cat: { x: 11.5, z: 27 } }).entries()].filter(([j]) => j >= L.HEN_AT));
-      const ref = pic(12, 1, 0, false, 0, 'summer');
-      for (const s of ['winter', 'spring', 'autumn']) { expect(pic(3, 1, 0, true, 0, s), s).toBe(ref); expect(pic(19, 77, 1, true, 1, s), s + ' rain').toBe(ref); }
-      expect(shown(collect(mk({ reducedMotion: true }), 5), ...HA)).toBe(L.HEN_DOTS); expect(L.henAt(1, true)).toEqual(L.henAt(99, true));
-    });
-  });
+  STILL_PICTURE.push(['pass 48: is one still picture at every hour, rain, wind, date and clock', () => {
+    const pic = (h, c, rain, d, wind, season) => JSON.stringify([...collect(mk({ reducedMotion: true, hour: h, dusk: d, season, visits: 1 }), c, { rain, wind, cat: { x: 11.5, z: 27 } }).entries()].filter(([j]) => j >= L.HEN_AT));
+    const ref = pic(12, 1, 0, false, 0, 'summer');
+    for (const s of ['winter', 'spring', 'autumn']) { expect(pic(3, 1, 0, true, 0, s), s).toBe(ref); expect(pic(19, 77, 1, true, 1, s), s + ' rain').toBe(ref); }
+    expect(shown(collect(mk({ reducedMotion: true }), 5), ...HA)).toBe(L.HEN_DOTS); expect(L.henAt(1, true)).toEqual(L.henAt(99, true));
+  }]);
 });
 
 // Greenhouse beauty pass 49: a goldfish circles the fountain basin. Dots in the existing Points: no new mesh, triangle, caster, sound.
@@ -3211,13 +3112,11 @@ describe('pass 49', () => {
   const S = (c, o = {}, x = {}) => collect(mk(o), c, x);
   const at = (w, k) => w.get(L.FISH_AT + k);
 
-  describe('pass 49 frame', () => {
-    it("ends the frame", () => {
-      expect(FA[0]).toBe(L.HEN_END); expect(FA[1]).toBe(L.DOVE_AT); expect(L.FISH_DOTS).toBe(7);
-      const w = []; mk({ hour: 8 }).dots({ put: (j) => w.push(j), hide: (j) => w.push(j), j0: 5, clock: 4 });
-      expect(new Set(w).size).toBe(L.LIVING_COUNT);
-    });
-  });
+  FRAME_FILLED.push(['pass 49: ends the frame', () => {
+    expect(FA[0]).toBe(L.HEN_END); expect(FA[1]).toBe(L.DOVE_AT); expect(L.FISH_DOTS).toBe(7);
+    const w = []; mk({ hour: 8 }).dots({ put: (j) => w.push(j), hide: (j) => w.push(j), j0: 5, clock: 4 });
+    expect(new Set(w).size).toBe(L.LIVING_COUNT);
+  }]);
 
   describe('the goldfish', () => {
     it('stays in the basin, orange, forked tail behind it, one eye (not on lite)', () => {
@@ -3245,14 +3144,12 @@ describe('pass 49', () => {
     });
   });
 
-  describe('reduced motion', () => {
-    it('is one still picture at every hour, rain, wind, date and clock', () => {
-      const pic = (h, c, rain, d, wind, season) => JSON.stringify([...collect(mk({ reducedMotion: true, hour: h, dusk: d, season, visits: 1 }), c, { rain, wind, cat: { x: 11.5, z: 27 } }).entries()].filter(([j]) => j >= L.FISH_AT && j < L.FISH_END));
-      const ref = pic(12, 1, 0, false, 0, 'summer');
-      for (const s of ['winter', 'spring', 'autumn']) { expect(pic(3, 1, 0, true, 0, s), s).toBe(ref); expect(pic(19, 77, 1, true, 1, s), s + ' rain').toBe(ref); }
-      expect(L.fishAt(1, true)).toEqual(L.fishAt(99, true)); expect(shown(collect(mk({ reducedMotion: true }), 5), ...FA)).toBe(L.FISH_DOTS - 1); // the still fish has no ring
-    });
-  });
+  STILL_PICTURE.push(['pass 49: is one still picture at every hour, rain, wind, date and clock', () => {
+    const pic = (h, c, rain, d, wind, season) => JSON.stringify([...collect(mk({ reducedMotion: true, hour: h, dusk: d, season, visits: 1 }), c, { rain, wind, cat: { x: 11.5, z: 27 } }).entries()].filter(([j]) => j >= L.FISH_AT && j < L.FISH_END));
+    const ref = pic(12, 1, 0, false, 0, 'summer');
+    for (const s of ['winter', 'spring', 'autumn']) { expect(pic(3, 1, 0, true, 0, s), s).toBe(ref); expect(pic(19, 77, 1, true, 1, s), s + ' rain').toBe(ref); }
+    expect(L.fishAt(1, true)).toEqual(L.fishAt(99, true)); expect(shown(collect(mk({ reducedMotion: true }), 5), ...FA)).toBe(L.FISH_DOTS - 1); // the still fish has no ring
+  }]);
 });
 
 // Greenhouse beauty pass 50: a rare white dove on the west court lamp. Dots in the existing Points: no new mesh, triangle, caster, sound.
@@ -3262,13 +3159,11 @@ describe('pass 50', () => {
   const S = (c, o = {}, x = {}) => collect(mk(o), c, x);
   const at = (w, k) => w.get(L.DOVE_AT + k);
 
-  describe('pass 50 frame', () => {
-    it("ends the frame", () => {
-      expect(DA[0]).toBe(L.FISH_END); expect(DA[1]).toBe(L.BOAT_AT); expect(L.DOVE_DOTS).toBe(14);
-      const w = []; mk({ hour: 8 }).dots({ put: (j) => w.push(j), hide: (j) => w.push(j), j0: 5, clock: 4 });
-      expect(new Set(w).size).toBe(L.LIVING_COUNT);
-    });
-  });
+  FRAME_FILLED.push(['pass 50: ends the frame', () => {
+    expect(DA[0]).toBe(L.FISH_END); expect(DA[1]).toBe(L.BOAT_AT); expect(L.DOVE_DOTS).toBe(14);
+    const w = []; mk({ hour: 8 }).dots({ put: (j) => w.push(j), hide: (j) => w.push(j), j0: 5, clock: 4 });
+    expect(new Set(w).size).toBe(L.LIVING_COUNT);
+  }]);
 
   describe('the dove', () => {
     it('sits on the lamp globe: white body, grey wing, head above, tail behind, one eye (not on lite)', () => {
@@ -3295,14 +3190,12 @@ describe('pass 50', () => {
     });
   });
 
-  describe('reduced motion', () => {
-    it('is one still picture at every hour, rain, wind, date and clock', () => {
-      const pic = (h, c, rain, d, wind, season) => JSON.stringify([...collect(mk({ reducedMotion: true, hour: h, dusk: d, season, visits: 1 }), c, { rain, wind, cat: { x: 11.5, z: 27 } }).entries()].filter(([j]) => j >= L.DOVE_AT));
-      const ref = pic(12, 1, 0, false, 0, 'summer');
-      for (const s of ['winter', 'spring', 'autumn']) { expect(pic(3, 1, 0, true, 0, s), s).toBe(ref); expect(pic(19, 77, 1, true, 1, s), s + ' rain').toBe(ref); }
-      expect(L.doveAt(1, true)).toEqual(L.doveAt(99, true)); expect(shown(collect(mk({ reducedMotion: true }), 5), ...DA)).toBe(L.DOVE_DOTS - 2);
-    });
-  });
+  STILL_PICTURE.push(['pass 50: is one still picture at every hour, rain, wind, date and clock', () => {
+    const pic = (h, c, rain, d, wind, season) => JSON.stringify([...collect(mk({ reducedMotion: true, hour: h, dusk: d, season, visits: 1 }), c, { rain, wind, cat: { x: 11.5, z: 27 } }).entries()].filter(([j]) => j >= L.DOVE_AT));
+    const ref = pic(12, 1, 0, false, 0, 'summer');
+    for (const s of ['winter', 'spring', 'autumn']) { expect(pic(3, 1, 0, true, 0, s), s).toBe(ref); expect(pic(19, 77, 1, true, 1, s), s + ' rain').toBe(ref); }
+    expect(L.doveAt(1, true)).toEqual(L.doveAt(99, true)); expect(shown(collect(mk({ reducedMotion: true }), 5), ...DA)).toBe(L.DOVE_DOTS - 2);
+  }]);
 });
 
 // Greenhouse beauty pass 51: a rare red paper boat on the fountain basin; the pass 50 dove gets an orange beak, an eye ring and grey wing tips. Dots in the existing Points: no new mesh, triangle, caster, sound.
@@ -3312,13 +3205,11 @@ describe('pass 51', () => {
   const S = (c, o = {}, x = {}) => collect(mk(o), c, x);
   const at = (w, k) => w.get(L.BOAT_AT + k);
 
-  describe('pass 51 frame', () => {
-    it("ends the frame", () => {
-      expect(BA[0]).toBe(L.DOVE_END); expect(BA[1]).toBe(L.BUB_AT); expect(L.BOAT_DOTS).toBe(8);
-      const w = []; mk({ hour: 8 }).dots({ put: (j) => w.push(j), hide: (j) => w.push(j), j0: 5, clock: 4 });
-      expect(new Set(w).size).toBe(L.LIVING_COUNT);
-    });
-  });
+  FRAME_FILLED.push(['pass 51: ends the frame', () => {
+    expect(BA[0]).toBe(L.DOVE_END); expect(BA[1]).toBe(L.BUB_AT); expect(L.BOAT_DOTS).toBe(8);
+    const w = []; mk({ hour: 8 }).dots({ put: (j) => w.push(j), hide: (j) => w.push(j), j0: 5, clock: 4 });
+    expect(new Set(w).size).toBe(L.LIVING_COUNT);
+  }]);
 
   describe('the paper boat', () => {
     it('floats on the basin: red hull low, yellow sail above it, a wake behind', () => {
@@ -3348,14 +3239,12 @@ describe('pass 51', () => {
     });
   });
 
-  describe('reduced motion', () => {
-    it('is one still picture at every hour, rain, wind, date and clock', () => {
-      const pic = (h, c, rain, d, wind, season) => JSON.stringify([...collect(mk({ reducedMotion: true, hour: h, dusk: d, season, visits: 1 }), c, { rain, wind, cat: { x: 11.5, z: 27 } }).entries()].filter(([j]) => j >= L.BOAT_AT));
-      const ref = pic(12, 1, 0, false, 0, 'summer');
-      for (const s of ['winter', 'spring', 'autumn']) { expect(pic(3, 1, 0, true, 0, s), s).toBe(ref); expect(pic(19, 77, 1, true, 1, s), s + ' rain').toBe(ref); }
-      expect(L.boatAt(1, true)).toEqual(L.boatAt(99, true)); expect(shown(collect(mk({ reducedMotion: true }), 5), ...BA)).toBe(L.BOAT_DOTS);
-    });
-  });
+  STILL_PICTURE.push(['pass 51: is one still picture at every hour, rain, wind, date and clock', () => {
+    const pic = (h, c, rain, d, wind, season) => JSON.stringify([...collect(mk({ reducedMotion: true, hour: h, dusk: d, season, visits: 1 }), c, { rain, wind, cat: { x: 11.5, z: 27 } }).entries()].filter(([j]) => j >= L.BOAT_AT));
+    const ref = pic(12, 1, 0, false, 0, 'summer');
+    for (const s of ['winter', 'spring', 'autumn']) { expect(pic(3, 1, 0, true, 0, s), s).toBe(ref); expect(pic(19, 77, 1, true, 1, s), s + ' rain').toBe(ref); }
+    expect(L.boatAt(1, true)).toEqual(L.boatAt(99, true)); expect(shown(collect(mk({ reducedMotion: true }), 5), ...BA)).toBe(L.BOAT_DOTS);
+  }]);
 });
 
 // Greenhouse beauty pass 52: a rare chain of four soap bubbles floating up off the fountain. Dots in the existing Points: no new mesh, triangle, caster, sound.
@@ -3366,13 +3255,11 @@ describe('pass 52', () => {
   const S = (c, o = {}, x = {}) => collect(mk(o), c, x);
   const at = (w, k) => w.get(L.BUB_AT + k);
 
-  describe('pass 52 frame', () => {
-    it("ends the frame", () => {
-      expect(UA[0]).toBe(L.BOAT_END); expect(UA[1]).toBe(L.PLANE_AT); expect(L.BUB_DOTS).toBe(8);
-      const w = []; mk({ hour: 8 }).dots({ put: (j) => w.push(j), hide: (j) => w.push(j), j0: 5, clock: 4 });
-      expect(new Set(w).size).toBe(L.LIVING_COUNT);
-    });
-  });
+  FRAME_FILLED.push(['pass 52: ends the frame', () => {
+    expect(UA[0]).toBe(L.BOAT_END); expect(UA[1]).toBe(L.PLANE_AT); expect(L.BUB_DOTS).toBe(8);
+    const w = []; mk({ hour: 8 }).dots({ put: (j) => w.push(j), hide: (j) => w.push(j), j0: 5, clock: 4 });
+    expect(new Set(w).size).toBe(L.LIVING_COUNT);
+  }]);
 
   describe('the soap bubbles', () => {
     it('rise off the fountain in a staggered chain, each with a glint', () => {
@@ -3392,14 +3279,12 @@ describe('pass 52', () => {
     });
   });
 
-  describe('reduced motion', () => {
-    it('is one still picture at every hour, rain, wind, date and clock', () => {
-      const pic = (h, c, rain, d, wind, season) => JSON.stringify([...collect(mk({ reducedMotion: true, hour: h, dusk: d, season, visits: 1 }), c, { rain, wind, cat: { x: 11.5, z: 27 } }).entries()].filter(([j]) => j >= L.BUB_AT));
-      const ref = pic(12, 1, 0, false, 0, 'summer');
-      for (const s of ['winter', 'spring', 'autumn']) { expect(pic(3, 1, 0, true, 0, s), s).toBe(ref); expect(pic(19, 77, 1, true, 1, s), s + ' rain').toBe(ref); }
-      expect(L.bubbleAt(1, 2, true)).toEqual(L.bubbleAt(99, 2, true)); expect(shown(collect(mk({ reducedMotion: true }), 5), ...UA)).toBe(L.BUB_DOTS);
-    });
-  });
+  STILL_PICTURE.push(['pass 52: is one still picture at every hour, rain, wind, date and clock', () => {
+    const pic = (h, c, rain, d, wind, season) => JSON.stringify([...collect(mk({ reducedMotion: true, hour: h, dusk: d, season, visits: 1 }), c, { rain, wind, cat: { x: 11.5, z: 27 } }).entries()].filter(([j]) => j >= L.BUB_AT));
+    const ref = pic(12, 1, 0, false, 0, 'summer');
+    for (const s of ['winter', 'spring', 'autumn']) { expect(pic(3, 1, 0, true, 0, s), s).toBe(ref); expect(pic(19, 77, 1, true, 1, s), s + ' rain').toBe(ref); }
+    expect(L.bubbleAt(1, 2, true)).toEqual(L.bubbleAt(99, 2, true)); expect(shown(collect(mk({ reducedMotion: true }), 5), ...UA)).toBe(L.BUB_DOTS);
+  }]);
 });
 
 // Greenhouse beauty pass 53: a rare folded paper plane thrown across the south lawn. Dots in the existing Points: no new mesh, triangle, caster, sound.
@@ -3410,13 +3295,11 @@ describe('pass 53', () => {
   const S = (c, o = {}, x = {}) => collect(mk(o), c, x);
   const at = (w, k) => w.get(L.PLANE_AT + k);
 
-  describe('pass 53 frame', () => {
-    it("ends the frame", () => {
-      expect(UA[0]).toBe(L.BUB_END); expect(UA[1]).toBe(L.PLANE_END); expect(L.PLANE_DOTS).toBe(8);
-      const w = []; mk({ hour: 8 }).dots({ put: (j) => w.push(j), hide: (j) => w.push(j), j0: 5, clock: 4 });
-      expect(new Set(w).size).toBe(L.LIVING_COUNT);
-    });
-  });
+  FRAME_FILLED.push(['pass 53: ends the frame', () => {
+    expect(UA[0]).toBe(L.BUB_END); expect(UA[1]).toBe(L.PLANE_END); expect(L.PLANE_DOTS).toBe(8);
+    const w = []; mk({ hour: 8 }).dots({ put: (j) => w.push(j), hide: (j) => w.push(j), j0: 5, clock: 4 });
+    expect(new Set(w).size).toBe(L.LIVING_COUNT);
+  }]);
 
   describe('the paper plane', () => {
     it('is thrown, swoops down across the lawn and lands on its belly', () => {
@@ -3436,14 +3319,12 @@ describe('pass 53', () => {
     });
   });
 
-  describe('reduced motion', () => {
-    it('is one still picture at every hour, rain, wind, date and clock', () => {
-      const pic = (h, c, rain, d, wind, season) => JSON.stringify([...collect(mk({ reducedMotion: true, hour: h, dusk: d, season, visits: 1 }), c, { rain, wind, cat: { x: P.x1, z: P.z } }).entries()].filter(([j]) => j >= L.PLANE_AT));
-      const ref = pic(12, 1, 0, false, 0, 'summer');
-      for (const s of ['winter', 'spring', 'autumn']) { expect(pic(3, 1, 0, true, 0, s), s).toBe(ref); expect(pic(19, 77, 1, true, 1, s), s + ' rain').toBe(ref); }
-      expect(L.planeAt(1, true)).toEqual(L.planeAt(99, true)); expect(shown(collect(mk({ reducedMotion: true }), 5), ...UA)).toBe(7);
-    });
-  });
+  STILL_PICTURE.push(['pass 53: is one still picture at every hour, rain, wind, date and clock', () => {
+    const pic = (h, c, rain, d, wind, season) => JSON.stringify([...collect(mk({ reducedMotion: true, hour: h, dusk: d, season, visits: 1 }), c, { rain, wind, cat: { x: P.x1, z: P.z } }).entries()].filter(([j]) => j >= L.PLANE_AT));
+    const ref = pic(12, 1, 0, false, 0, 'summer');
+    for (const s of ['winter', 'spring', 'autumn']) { expect(pic(3, 1, 0, true, 0, s), s).toBe(ref); expect(pic(19, 77, 1, true, 1, s), s + ' rain').toBe(ref); }
+    expect(L.planeAt(1, true)).toEqual(L.planeAt(99, true)); expect(shown(collect(mk({ reducedMotion: true }), 5), ...UA)).toBe(7);
+  }]);
 });
 
 // Greenhouse beauty pass 54: the paper plane is a clear folded triangle (4 white dots plus a navy fold line), 1.4x bigger; trimmed shared helpers. Dots in the existing Points: no new mesh, triangle, caster, sound.
@@ -3759,3 +3640,71 @@ describe('the Moonflower: a bonus story, behind ?teasel=1', () => {
     expect(bloomCue({ ...base, no: -1 }, S.START)).toBeNull();
   });
 });
+
+describe('the checks every pass makes', () => {
+  rowsIt('every pass: reduced motion is one still picture', STILL_PICTURE, (_, check) => check());
+  rowsIt('every pass: the writer fills exactly its slots', WRITER_SLOTS, (_, check) => check());
+  rowsIt('every pass: the frame is filled exactly', FRAME_FILLED, (_, check) => check());
+  rowsIt('every pass: lite fills the same slots', LITE_SLOTS, (_, check) => check());
+});
+
+// ---- Folded from test/greenhousegoals.test.js (test diet step 5, docs/test-diet.md), whole. ----
+{
+stubCanvasDocument();
+
+const { createGoals, GOAL_POOL, goalFits } = await import('../src/goals.js');
+const { mulberry32 } = await import('../src/rng.js');
+const { build } = await import('../src/world/greenhouse.js');
+const { yarnSpotsFor } = await import('../src/propsets.js');
+
+// The Greenhouse, milestone G3: the daily goals the place can finish. Three are drawn, always, from what it has: six things to knock over,
+// a box, frogs and sparrows, five treasures, three places and the yarn.
+
+const area = build(new THREE.Scene());
+const SEEDS = Array.from({ length: 400 }, (_, i) => 1000 + i * 7919);
+const spottable = area.critterSpawns.filter((c) => c.type === 'frog' || c.type === 'bird');
+
+function completable(goal) {
+  switch (goal.type) {
+    case 'mischief': return area.tippables.length >= goal.target;
+    case 'sits': return area.boxes.length >= goal.target;
+    case 'pet': return area.critterSpawns.some((c) => c.type === 'villager');
+    case 'critter': return spottable.length >= goal.target;
+    case 'hunt': return area.critterSpawns.filter((c) => c.type === 'frog').length >= goal.target;
+    case 'collectible': return area.collectibles.length >= goal.target;
+    case 'scenic': return area.scenics.length >= goal.target;
+    case 'play': return yarnSpotsFor('greenhouse').length > 0;
+    default: return true; // photos, friends, buried treasure: on offer everywhere outdoors
+  }
+}
+
+describe('the daily goals', () => {
+  it('every goal drawn can be finished here', () => {
+    for (const seed of SEEDS) for (const g of createGoals(mulberry32(seed), area).goals) expect(completable(g), `seed ${seed}: ${g.id} (target ${g.target})`).toBe(true);
+  });
+  it('head scratches are never offered (no one here to give them); tipping, a box, animals, treasures and places are', () => {
+    const seen = new Set();
+    for (const seed of SEEDS) for (const g of createGoals(mulberry32(seed), area).goals) seen.add(g.id);
+    expect(seen.has('get-scratches')).toBe(false);
+    expect(goalFits(GOAL_POOL.find((g) => g.id === 'get-scratches'), area)).toBe(false);
+    for (const id of ['tip-things', 'box-sit', 'spot-critters', 'collect', 'scenic-spots', 'yarn-play']) expect(seen.has(id), id).toBe(true);
+  });
+  it('what the place has is enough: six to knock over, a box, eight animals, five treasures, three places, two yarn spots', () => {
+    expect(area.tippables).toHaveLength(6);
+    expect(area.boxes).toHaveLength(1);
+    expect(spottable).toHaveLength(8);
+    expect(area.collectibles).toHaveLength(5);
+    expect(area.scenics).toHaveLength(6);
+    expect(yarnSpotsFor('greenhouse')).toHaveLength(2);
+  });
+  it('still draws exactly three, however many goals fit', () => {
+    for (const seed of SEEDS.slice(0, 60)) {
+      let draws = 0;
+      const rng = mulberry32(seed);
+      const counted = () => { draws++; return rng(); };
+      expect(createGoals(counted, area).goals).toHaveLength(3);
+      expect(draws).toBe(3);
+    }
+  });
+});
+}

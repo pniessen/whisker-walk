@@ -56,8 +56,9 @@ export function createDeepHelp(host, { early = false } = {}) {
         if (byStones && !seen && !turned && middle) turned = turnToward(/** @type {never} */ (host.walk), cat, middle);
       }
       const up = on && (told || (early && far < NEAR_STONES));
-      if (mark) mark.visible = up && !goalMark;
+      if (mark) mark.visible = up && !goalMark?.up;
       goalMark?.update(dt, up && middle ? { x: middle.x, y: host.ground.y(middle.x, middle.z), z: middle.z } : null, cat);
     },
+    dispose() { goalMark?.dispose(); }, // (the arrow was host.add'ed: the host takes it away; the Pillar is not the host's)
   };
 }

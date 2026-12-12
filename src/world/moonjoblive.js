@@ -22,11 +22,13 @@ import { createMoonSound } from './moonsound.js';
 import { paint } from './moonparts.js';
 import { mergeGeometries } from 'three/examples/jsm/utils/BufferGeometryUtils.js';
 
+/** @typedef {{ x: number, z: number }} XZ */
+/** @typedef {{ scene: import('three').Object3D, reducedMotion?: boolean, ground?: { y: (x: number, z: number) => number }, progression?: { state?: { moon?: unknown, journal?: { mnjob?: unknown } }, recordSighting?: (k: string) => void } | null, log?: { count: (k: string) => number, awardOnce: (a: string, k: string, label: string) => number } | null, audio?: Parameters<typeof createMoonSound>[0], roomSeed?: number, visits?: number, boundOn?: boolean, base?: { board?: { setAlbum?: (a: unknown) => void }, pip?: { position: XZ }, state?: { carrying?: unknown } } | null, star?: { setGuest?: (g: unknown, done?: () => void) => void } | null, launch?: { setSecond?: (fn: (() => void) | null) => void, second?: { stage?: number }, carryingCard?: number } | null, rover?: { state?: { riding?: boolean, x: number, z: number } } | null }} JobCtx */
 export const PROP_NEAR = 55; // m: a tray or a glove farther than this from her is not drawn
 export const GLOVE_REACH = 1.8; // m: pick the glove up
 export const PIP_REACH = 2.6; // m: give it to Pip
-const say = (key, label) => bus.emit('discovery', { type: 'greenhousenote', key, label, points: 0, repeat: false });
-const dist = (a, b) => Math.hypot(a.x - b.x, a.z - b.z);
+const say = (/** @type {string} */ key, /** @type {string} */ label) => bus.emit('discovery', { type: 'greenhousenote', key, label, points: 0, repeat: false });
+const dist = (/** @type {XZ} */ a, /** @type {XZ} */ b) => Math.hypot(a.x - b.x, a.z - b.z);
 
 // every line is a literal phrase('...') so the phrase table's scan reads it
 const SAY = Object.freeze({
@@ -46,9 +48,9 @@ const SAY = Object.freeze({
 });
 
 // ---- the props (one mesh each) ---------------------------------------------------------------------------------------------------
-const flat = (geo, hex) => paint(geo, hex);
+const flat = (/** @type {import('three').BufferGeometry} */ geo, /** @type {number} */ hex) => paint(geo, hex);
 function propMaterial() { return new THREE.MeshLambertMaterial({ vertexColors: true }); }
-function finish(mesh, name) {
+function finish(/** @type {import('three').Mesh} */ mesh, /** @type {string} */ name) {
   mesh.name = name;
   mesh.castShadow = false;
   mesh.receiveShadow = false;
@@ -68,7 +70,7 @@ function makeTray() {
 }
 // The lost glove: a palm, four fingers, a thumb and a cuff (about 0.4 m), warm orange with a pale cuff
 function makeGlove() {
-  const box = (w, h, d, x, y, z, hex) => flat(new THREE.BoxGeometry(w, h, d).translate(x, y, z), hex);
+  const box = (/** @type {number} */ w, /** @type {number} */ h, /** @type {number} */ d, /** @type {number} */ x, /** @type {number} */ y, /** @type {number} */ z, /** @type {number} */ hex) => flat(new THREE.BoxGeometry(w, h, d).translate(x, y, z), hex);
   const parts = [
     box(0.2, 0.06, 0.22, 0, 0, 0, 0xf08a3a),
     box(0.04, 0.05, 0.16, -0.075, 0, -0.18, 0xf08a3a), box(0.04, 0.05, 0.18, -0.025, 0, -0.19, 0xf08a3a),
@@ -83,10 +85,12 @@ function makeGlove() {
 // A ring of light on the ground with a pale shaft over it, one mesh (vertex-coloured, additive): Dot's next post
 function makeMarker() {
   const seg = 28;
+  /** @type {number[]} */
   const pos = [];
+  /** @type {number[]} */
   const col = [];
   const c = new THREE.Color(0x9fffe0);
-  const add = (x, y, z, k) => { pos.push(x, y, z); col.push(c.r * k, c.g * k, c.b * k); };
+  const add = (/** @type {number} */ x, /** @type {number} */ y, /** @type {number} */ z, /** @type {number} */ k) => { pos.push(x, y, z); col.push(c.r * k, c.g * k, c.b * k); };
   const r0 = 1.3; const r1 = 1.8;
   for (let i = 0; i < seg; i++) {
     const a0 = (i / seg) * Math.PI * 2; const a1 = ((i + 1) / seg) * Math.PI * 2;
@@ -107,7 +111,7 @@ function makeMarker() {
 
 // createJobLive(ctx) -> { update, promptAt, interact, credit, goal, onHop, state, plan, dispose }
 // ctx: { scene, reducedMotion, ground, progression, log, audio, roomSeed, visits, base, star, launch, rover }
-export function createJobLive(ctx) {
+export function createJobLive(/** @type {JobCtx} */ ctx) {
   const { scene, reducedMotion = false } = ctx;
   const ground = ctx.ground ?? { y: P.moonY };
   const progression = ctx.progression ?? null;
@@ -140,12 +144,13 @@ export function createJobLive(ctx) {
   let gloveMesh = /** @type {ReturnType<typeof makeGlove> | null} */ (null);
   let marker = /** @type {ReturnType<typeof makeMarker> | null} */ (null);
   const post = goalPillar(scene, { rank: 1 }); // ?cues=1: Dot's next post is the Pillar, not a ring of its own
+  /** @type {{ at: number, fn: () => void }[]} */
   const later = [];
 
   const active = () => eligible && !done && !disposed;
   const spot = J.GLOVE_SPOTS[plan.glove];
-  const albumNow = () => J.albumCount(progression?.state?.journal?.mnjob);
-  const paintBoard = () => base?.board?.setAlbum?.(eligible || albumNow() > 0 ? { count: albumNow(), job: eligible ? J.JOB_ICON[kind] : null, jobDone: done, cards: J.ALBUM } : null);
+  const albumNow = () => J.albumCount(/** @type {number} */ (progression?.state?.journal?.mnjob));
+  const paintBoard = () => base?.board?.setAlbum?.(eligible || albumNow() > 0 ? { count: albumNow(), job: eligible ? /** @type {Record<string, string>} */ (J.JOB_ICON)[kind] : null, jobDone: done, cards: J.ALBUM } : null);
 
   // ---- the props of today's errand ----------------------------------------------------------------------------------------------
   if (eligible && !done) {
@@ -166,7 +171,7 @@ export function createJobLive(ctx) {
   paintBoard();
 
   // ---- done ---------------------------------------------------------------------------------------------------------------------------
-  function complete(remote) {
+  function complete(/** @type {boolean} */ remote) {
     if (!active()) return false;
     if (!remote && !gate.take()) { owed = true; return false; }
     gate.drop();
@@ -187,7 +192,7 @@ export function createJobLive(ctx) {
   // ---- where the ring should point -----------------------------------------------------------------------------------------------------
   function goal() {
     if (!active() || !gate.free()) return null;
-    const at = (x, z, line, icon = J.JOB_ICON[kind]) => ({ x, z, y: ground.y(x, z), icon, line });
+    const at = (/** @type {number} */ x, /** @type {number} */ z, /** @type {string} */ line, icon = /** @type {Record<string, string>} */ (J.JOB_ICON)[kind]) => ({ x, z, y: ground.y(x, z), icon, line });
     if (kind === 'pebbles') {
       if (taken >= J.PEBBLES_NEEDED) return at(J.SAMPLE_TRAY.x, J.SAMPLE_TRAY.z, SAY['moon.job.pebbles']());
       let best = /** @type {(typeof P.PEBBLES)[number] | null} */ (null);
@@ -215,8 +220,8 @@ export function createJobLive(ctx) {
   const presentNow = () => new Set(session0?.collectibleMeshes && typeof session0.collectibleMeshes.keys === 'function' ? [...session0.collectibleMeshes.keys()] : []);
 
   // ---- the action button ----------------------------------------------------------------------------------------------------------
-  const level = (p, y) => Math.abs(p.y - y) < 1.2;
-  function decide(catPos) {
+  const level = (/** @type {{ y: number }} */ p, /** @type {number} */ y) => Math.abs(p.y - y) < 1.2;
+  function decide(/** @type {{ x: number, y: number, z: number } | null | undefined} */ catPos) {
     if (!active() || !catPos) return null;
     if (kind === 'pebbles' && dist(catPos, J.SAMPLE_TRAY) < J.SAMPLE_TRAY.reach && level(catPos, ground.y(J.SAMPLE_TRAY.x, J.SAMPLE_TRAY.z))) return { kind: 'tray', line: SAY['moon.job.tray.prompt']() };
     if (kind === 'glove') {
@@ -234,7 +239,7 @@ export function createJobLive(ctx) {
     get glove() { return gloveMesh; },
     get marker() { return marker; },
     goal,
-    promptAt(catPos) {
+    promptAt(/** @type {{ x: number, y: number, z: number } | null | undefined} */ catPos) {
       target = gate.free() ? decide(catPos) : null;
       return target ? target.line : null;
     },
@@ -257,15 +262,15 @@ export function createJobLive(ctx) {
       return t.kind;
     },
     // a partner's finished errand (the wire event is the room milestone's): it counts for her too when it is today's own; anything else is ignored
-    credit(ev) {
+    credit(/** @type {Parameters<typeof J.validJobCredit>[0]} */ ev) {
       if (!J.validJobCredit(ev, plan)) return null;
       return complete(true) ? 'job' : null;
     },
     // the jump board's hop (moonjumplive.js onHop): the "beat your bound" errand
-    onHop(h) {
-      if (kind === 'bound' && active() && J.beatsBest(h?.cm, h?.before)) complete(false);
+    onHop(/** @type {{ cm?: number, before?: number } | null | undefined} */ h) {
+      if (kind === 'bound' && active() && J.beatsBest(/** @type {number} */ (h?.cm), /** @type {number} */ (h?.before))) complete(false);
     },
-    update(dt, t, catPos = /** @type {{ x: number, y: number, z: number } | null} */ (null), camera = null, session = /** @type {typeof session0} */ (null)) {
+    update(/** @type {number} */ dt, /** @type {number} */ t, catPos = /** @type {{ x: number, y: number, z: number } | null} */ (null), camera = null, session = /** @type {typeof session0} */ (null)) {
       if (disposed) return;
       clock += dt > 0 ? dt : 0;
       for (let i = later.length - 1; i >= 0; i--) if (clock >= later[i].at) later.splice(i, 1)[0].fn();
@@ -276,7 +281,7 @@ export function createJobLive(ctx) {
       if (owed && gate.free() && complete(false)) return;
       if (glove === 'carried' && !gate.free()) glove = 'home';
       if (!told && gate.free() && clock > 2.5) { told = true; const g = goal(); if (g?.line) say('moon-job-today', g.line); }
-      const near = (p) => !catPos || dist(catPos, p) <= PROP_NEAR;
+      const near = (/** @type {XZ} */ p) => !catPos || dist(catPos, p) <= PROP_NEAR;
       if (kind === 'pebbles') {
         const present = presentNow();
         if (!startIds && session0?.collectibleMeshes) startIds = new Set(P.PEBBLES.map((p) => p.id).filter((id) => present.has(id)));
@@ -298,7 +303,7 @@ export function createJobLive(ctx) {
           marker.visible = near(p);
           marker.position.set(p.x, ground.y(p.x, p.z), p.z);
           marker.scale.setScalar(reducedMotion ? 1 : 1 + 0.06 * Math.sin(clock * 3));
-          if (post) { marker.visible = false; postAt = marker.position; }
+          if (post) { if (post.up) marker.visible = false; postAt = marker.position; }
         }
       } else if (kind === 'glove' && gloveMesh) {
         if (glove === 'carried' && (base?.state?.carrying ?? null) !== null) glove = 'home'; // a cell in her mouth takes the place: the glove goes back where it lay
@@ -328,7 +333,7 @@ export function createJobLive(ctx) {
         if (!m) continue;
         scene.remove(m);
         m.geometry.dispose();
-        m.material.dispose();
+        /** @type {import('three').Material} */ (m.material).dispose();
       }
       sound.dispose();
     },

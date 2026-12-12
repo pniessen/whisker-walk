@@ -13,9 +13,10 @@ import {
 
 const PICS = Object.freeze({ 'camp.follow': '🏡', 'camp.trail': '🏡', 'camp.here': '🏡' });
 
+/** @param {ReturnType<typeof import('../progression.js').createProgression>} progression @param {ReturnType<typeof import('../ui/hud.js').createHud>} hud @param {ReturnType<typeof import('../audio.js').createAudio>} audio @param {ReturnType<typeof import('../ui/guidebubble.js').createGuideBubble>} bubble @param {() => boolean} getIsTouch @param {(session: import('../types/guidewalk.js').GuideSession) => void} onLessonChange @param {(session: import('../types/guidewalk.js').GuideSession) => boolean} reduced @param {(session: import('../types/guidewalk.js').GuideSession) => void} showGoals @param {ReturnType<typeof import('../player.js').createPlayer>} player @param {import('three').Camera} camera */
 export function createCampWalk(progression, hud, audio, bubble, getIsTouch, onLessonChange, reduced, showGoals, player, camera) {
   let rt = /** @type {import('../types/guidewalk.js').GuideRt} */ (/** @type {unknown} */ (null)); // the live lesson's running state
-  const layTrail = (session, to, wobble) => layTrailAt(session, to, wobble, reduced(session));
+  const layTrail = (/** @type {import('../types/guidewalk.js').GuideSession} */ session, /** @type {import('../types/guidewalk.js').GuideXY} */ to, /** @type {() => number} */ wobble) => layTrailAt(session, to, wobble, reduced(session));
 
   function paint() {
     if (!rt) return;
@@ -27,14 +28,14 @@ export function createCampWalk(progression, hud, audio, bubble, getIsTouch, onLe
     });
   }
 
-  function beginCamp(session) {
-    const L = session.lesson;
-    const walkable = L.walkable ?? ((x, z) => isWalkableAt(session.areaData, x, z));
-    const e = L.cat ? escort(session, session.clanCats, L.cat, walkable) : null;
+  function beginCamp(/** @type {import('../types/guidewalk.js').GuideSession} */ session) {
+    const L = /** @type {import('../types/guidewalk.js').GuideLesson} */ (session.lesson);
+    const walkable = L.walkable ?? ((/** @type {number} */ x, /** @type {number} */ z) => isWalkableAt(session.areaData, x, z));
+    const e = L.cat ? escort(session, /** @type {import('../types/gamefights.js').EscortOwner} */ (session.clanCats), L.cat, walkable) : null;
     const memo = {};
     const ground = session.ground;
     const canStep = ground && !ground.flat && typeof ground.canStep === 'function'
-      ? (ax, az, bx, bz) => ground.canStep(ax, az, bx, bz) : null;
+      ? (/** @type {number} */ ax, /** @type {number} */ az, /** @type {number} */ bx, /** @type {number} */ bz) => ground.canStep(ax, az, bx, bz) : null;
     rt = /** @type {import('../types/guidewalk.js').GuideRt} */ ({
       kind: 'camp', session, L, e, wobble: wobbler(),
       name: L.cat ? L.cat.name : null,
@@ -50,8 +51,8 @@ export function createCampWalk(progression, hud, audio, bubble, getIsTouch, onLe
     paint();
   }
 
-  function endCamp(session, { arrived }) {
-    const L = session.lesson;
+  function endCamp(/** @type {import('../types/guidewalk.js').GuideSession} */ session, /** @type {{ arrived: boolean }} */ { arrived }) {
+    const L = /** @type {import('../types/guidewalk.js').GuideLesson} */ (session.lesson);
     if (session.campMarker) delete session.campMarker.pulse;
     if (rt.objective) { hud.setObjective(null); rt.objective = false; }
     // (At the camp the hints wait a little longer, until the arrival words have been read.)
@@ -64,7 +65,7 @@ export function createCampWalk(progression, hud, audio, bubble, getIsTouch, onLe
     onLessonChange(session);
   }
 
-  function updateCamp(dt) {
+  function updateCamp(/** @type {number} */ dt) {
     const { session, e, L } = rt;
     const child = session.cat.position;
     if (e) e.tick(dt, child);

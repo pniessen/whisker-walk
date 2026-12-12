@@ -3,7 +3,7 @@
 Lane E7 (future world planning), job `world-plan-tulip-polder`. Docs only: nothing in `src/`, `features/`, `scripts/` or `test/` changes.
 Source gap: `docs/research/2026-12-08-world-pack-ideas.md:31` ("only Snowville is a 'season' (winter). No spring, summer or autumn place")
 and gap 2 at `:37`. Harvest Hollow takes autumn (`:98`, building as PR #560), Snowville is winter; nothing is spring. The place is our own
-invention, inspired by Dutch flower polders in general: no real named place, mill, farm or brand. Players: a girl of 11 and a boy of 9;
+invention, inspired by Dutch flower polders in general: no real named place, mill, farm or brand. Players: two children;
 gentle, no fail screen, no way to be stuck.
 
 Tags: **[E]** read in code or a doc this session (file:line named), **(est.)** my estimate, not measured, **[J]** my judgment.

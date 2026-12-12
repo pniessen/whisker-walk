@@ -70,6 +70,8 @@ import { INNER_EAR, EYE_COLORS, WHISKER_REACH, EYE_PUPIL_Z, EYE_SHINE_Z, DARK_FA
   const EARS = s.ears ?? 1;
   const earH = s.tufts ? 0.19 : 0.15;
   const earLift = (earH * (EARS - 1)) / 2;
+  // A breed's own ear set (model.js STYLE earSet, the Persian's): where its shell ear sits and how far its geometry leans outward.
+  const earSet = s.earSet;
   const eyes = [], pupils = [], shines = [], cheeks = /** @type {THREE.Object3D[]} */ ([]);
   for (const side of [-1, 1]) {
     if (!opts.simple) {
@@ -94,6 +96,10 @@ import { INNER_EAR, EYE_COLORS, WHISKER_REACH, EYE_PUPIL_Z, EYE_SHINE_Z, DARK_FA
     ear.rotation.z = -side * 0.22;
     if (shell) {
       ear.position.set(side * SHELL_EAR.at[0], SHELL_EAR.at[1] + (0.15 * (EARS - 1)) / 2, SHELL_EAR.at[2]);
+      if (earSet) { // the animator rewrites rotation.z every frame, so the extra outward lean is baked into the geometry
+        ear.position.set(side * earSet.at[0], earSet.at[1], earSet.at[2]);
+        ear.geometry.rotateZ(-side * earSet.lean);
+      }
       ear.rotation.set(-SHELL_EAR.tip, -side * SHELL_EAR.yaw, -side * 0.22);
       // the inner ear's mesh, geometry and material are not made: draw their
       // uuids' random numbers all the same, so seeded worlds do not move

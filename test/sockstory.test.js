@@ -1,7 +1,7 @@
 // The Odd Sock Mystery (src/placestory/neighborhood/), played through by a bot on a real walk: the clues, the three traps and the
 // rule for when a patch changes, a wrong name and the right one, the nest, the socks, the mouse and the squirrel's case; a walk
 // picked up again, jobs and errands beside it, where its things stand, and what it draws.
-import { describe, it, expect, beforeAll, beforeEach, afterEach } from 'vitest';
+import { describe, it, expect, beforeAll, beforeEach, afterEach, onTestFinished, vi } from 'vitest';
 import * as THREE from 'three';
 import { walkHarness, areas, fakeDocument } from './helpers/walkharness.js';
 import { loadPlaceStory, quietStoryJobs } from '../src/placestory/hook.js';
@@ -17,11 +17,13 @@ import { build as buildHood } from '../src/world/neighborhood.js';
 import { propsFor } from '../src/propsets.js';
 import { inYard, dogNotices } from '../src/dogs.js';
 import { ERRAND_SPOTS } from '../src/errands/spots.js';
-import { FLAG, readState, MOUTH } from '../src/placestory/neighborhood/rules.js';
+import { FLAG, readState, MOUTH, show } from '../src/placestory/neighborhood/rules.js';
+import { sockCue } from '../src/placestory/neighborhood/cue.js';
+import { setCuesForced } from '../src/cues.js';
 import * as L from '../src/placestory/neighborhood/layout.js';
 import { homeOf } from '../src/placestory/neighborhood/scene.js';
 import { stubMesh } from '../src/placestory/neighborhood/props.js';
-import { SAY } from '../src/placestory/neighborhood/index.js';
+import { SAY, story as hoodStory } from '../src/placestory/neighborhood/index.js';
 import { withOffWords, bannedIn } from './helpers/offwords.js';
 import { readSource } from './helpers/readsrc.js';
 import { stubCanvasDocument } from './helpers/canvas.js';
@@ -153,6 +155,56 @@ function socks(b) {
 }
 
 describe('the Odd Sock Mystery, played through', () => {
+  it('after the mouse says no, the cue leads to a soft thing it has not refused (this walk only)', () => {
+    const h = atHome();
+    const start = hoodStory.start;
+    let live; // the story's own live object, which the walk's wrapper keeps to itself
+    const spy = vi.spyOn(hoodStory, 'start').mockImplementation((host) => (live = start(host)));
+    onTestFinished(() => spy.mockRestore());
+    const b = bot(h);
+    toNest(b);
+    const cue = () => live.cue();
+    const takes = () => cue().take.map((p) => `${p.x},${p.z}`).sort();
+    const at = (...ids) => ids.map((id) => `${L.SOFT[id].x},${L.SOFT[id].z}`).sort();
+    const goal = () => ({ x: cue().goal.x, z: cue().goal.z });
+    const take = (id, name) => {
+      b.go(beside(L.SOFT[id], 0.2, 0.2));
+      b.press(`E — pick up the ${name}`);
+    };
+    const give = () => {
+      b.go(beside(L.NEST, -0.4, 0.5));
+      b.press('E — give it to the mouse');
+    };
+    // before any try, all three are marked: the pompom is not given away
+    b.go(beside(L.NEST, -0.4, 0.5));
+    expect(takes()).toEqual(at('pompom', 'flannel', 'towel'));
+    take('towel', 'big towel');
+    give();
+    expect(takes()).toEqual(at('pompom', 'flannel')); // (while it is still being shoved back, too)
+    b.frames(1.5);
+    b.go(beside(L.SOFT.towel, 0.2, 0.2));
+    expect(takes()).toEqual(at('pompom', 'flannel'));
+    expect([L.SOFT.pompom, L.SOFT.flannel].map((p) => ({ ...p }))).toContainEqual(goal());
+    // the refused one in her mouth again: the pin does not send her back to the nest with it
+    take('towel', 'big towel');
+    expect(cue().key).toBe('soft');
+    expect(takes()).toEqual(at('pompom', 'flannel'));
+    b.press('E — put it back');
+    take('flannel', 'wet flannel');
+    expect(cue().key).toBe('give-flannel'); // (not yet tried: the nest)
+    give();
+    b.frames(1.5);
+    expect(takes()).toEqual(at('pompom'));
+    expect(goal()).toEqual({ ...L.SOFT.pompom });
+    expect(cue()).toBe(cue()); // (the same step object each frame)
+    expect(cue().take).toBe(cue().take);
+    // nothing of it is saved: a later walk marks all three again
+    b.end();
+    const again = bot(h);
+    again.go(beside(L.NEST, -0.4, 0.5));
+    expect(live.cue().take).toHaveLength(3);
+  });
+
   it('has the clues, the traps, the rule, a wrong name, the right one, the nest, the socks and the cap', () => {
     const h = atHome();
     const b = bot(h);
@@ -433,6 +485,70 @@ describe('what the world answers with', () => {
     }
     b.end();
   }, 90_000);
+
+  it('the wool she sets down is a patch on the lawn and a sound; ending the wait is a burst and a chime, with no call from the wool (?cues on)', () => {
+    const b = bot(atHome());
+    clues(b);
+    const e = ears(b);
+    const who = 'squirrel', at = L.PATCHES[who];
+    expect(b.object(`woolPatch:${who}`).visible).toBe(false);
+    b.go(at);
+    e.clear();
+    b.press('E — hook a strand of wool here');
+    const wool = b.object(`woolPatch:${who}`);
+    expect(wool.visible).toBe(true);
+    wool.geometry.computeBoundingBox();
+    expect(wool.geometry.boundingBox.getCenter(new THREE.Vector3()).distanceTo(new THREE.Vector3(at.x, 0.05, at.z))).toBeLessThan(0.3);
+    expect(e.heard).toContain('trill');
+    for (const other of L.SUSPECTS.filter((w) => w !== who)) { b.go(L.PATCHES[other]); b.press('E — hook a strand of wool here'); }
+    b.go(FAR);
+    b.frames(L.AWAY_S - 1);
+    e.clear();
+    b.frames(2);
+    expect(b.has(FLAG.STUB_DOG | FLAG.STUB_SQUIRREL | FLAG.STUB_MOUSE)).toBe(true);
+    expect(e.heard).toContain('chime');
+    for (const w of L.SUSPECTS) { expect(e.puffs.some((q) => by(L.PATCHES[w])(q) && q.y < 1)).toBe(true); expect(b.object(`woolPatch:${w}`).visible).toBe(false); }
+    const c = sockCue({ st: readState(b.rec()), lying: ['stub-dog', 'stub-squirrel', 'stub-mouse'], fetched: false, following: false, canOpen: false }, FAR, { watching() {}, everybody() {} });
+    expect(c.key).toBe('stub');
+    expect(c.take).toHaveLength(3);
+    expect(c.take.some(by(L.PATCHES.mouse))).toBe(true);
+    expect(c.take.some(by(c.goal))).toBe(true); // a stub is still where to go
+    expect(c.caller).toBeFalsy(); // nobody is there, so no Call rings
+    b.end();
+  }, 90_000);
+
+  it('?cues=0: no wool patch, no burst, no chime when the wait ends', () => {
+    setCuesForced(false);
+    try {
+      const b = bot(atHome());
+      clues(b);
+      const e = ears(b);
+      traps(b);
+      for (const w of L.SUSPECTS) expect(b.object(`woolPatch:${w}`).visible).toBe(false);
+      b.go(FAR);
+      b.frames(L.AWAY_S + 1);
+      expect(e.heard).not.toContain('chime');
+      expect(e.puffs.filter((q) => q.y < 1)).toEqual([]); // (the cue engine, loaded before the flag went off, answers higher up)
+      b.end();
+    } finally { setCuesForced(null); }
+  }, 90_000);
+
+  it('what the woman does with a stub is as it always was (a table of show())', () => {
+    const got = [];
+    for (const mouth of ['', 'stub-dog', 'stub-squirrel', 'stub-mouse', 'pompom', 'sock1']) {
+      for (const named of [0, 1024]) {
+        for (const trail of [0, 1, 2]) {
+          const r = show({ flags: named | 7, mouth, trail, open: 0 });
+          got.push(r ? [mouth, named, trail, r.result, r.st.mouth, r.st.flags, r.st.trail] : [mouth, named, trail, null]);
+        }
+      }
+    }
+    const rows = [['stub-dog', 0, 0, 'wrong', '', 519, 1], ['stub-dog', 0, 1, 'wait', 'stub-dog', 7, 1], ['stub-dog', 0, 2, 'wait', 'stub-dog', 7, 2],
+      ['stub-squirrel', 0, 0, 'wrong', '', 519, 2], ['stub-squirrel', 0, 1, 'wait', 'stub-squirrel', 7, 1], ['stub-squirrel', 0, 2, 'wait', 'stub-squirrel', 7, 2],
+      ['stub-mouse', 0, 0, 'right', '', 1031, 0], ['stub-mouse', 0, 1, 'wait', 'stub-mouse', 7, 1], ['stub-mouse', 0, 2, 'wait', 'stub-mouse', 7, 2]];
+    expect(got.filter((r) => r[3] !== null)).toEqual(rows);
+    expect(got.filter((r) => r[3] === null)).toHaveLength(27);
+  });
 
   it('not yet: a shrug, two falling notes, and dust along the trail to follow first', () => {
     const b = bot(atHome());

@@ -1,6 +1,6 @@
 # Cat Day, a summer week that celebrates the cats (design)
 
-Status: DESIGN ONLY, 2026-12-10. No code, no test, no save change in this pull request. Players: a girl of 11 and a boy of 9. Rules carried over from the winter spec (`docs/superpowers/specs/2026-11-27-holiday-merch-design.md`): kind, nothing scary, no countdown pressure, no real money, nothing sold for cash. This one adds two rules: **no food a cat cannot have** (D5), and **every cat is the guest of honour**: nothing is judged, ranked or "best" (D5, D8).
+Status: DESIGN ONLY, 2026-12-10. No code, no test, no save change in this pull request. Players: two children. Rules carried over from the winter spec (`docs/superpowers/specs/2026-11-27-holiday-merch-design.md`): kind, nothing scary, no countdown pressure, no real money, nothing sold for cash. This one adds two rules: **no food a cat cannot have** (D5), and **every cat is the guest of honour**: nothing is judged, ranked or "best" (D5, D8).
 
 Why this holiday: it fills the only long gap in the designed calendar. Summer Splash ends 28 June (`docs/superpowers/specs/2026-12-09-summer-splash-design.md`, D2) and Harvest Moon begins 22 September (`docs/superpowers/specs/2026-12-09-harvest-moon-design.md`); nothing is designed for July or August. International Cat Day, 8 August, is the one calendar moment that is about the players' own cats, in a game that is about cats.
 

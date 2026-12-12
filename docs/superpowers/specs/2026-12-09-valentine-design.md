@@ -1,6 +1,6 @@
 # Valentine's Day as a friendship day (design)
 
-Status: DESIGN ONLY, 2026-12-09. No code, no test, no fixture changed. Players: a girl of 11 and a boy of 9. Rules carried over from the winter spec (`docs/superpowers/specs/2026-11-27-holiday-merch-design.md`): kind, nothing scary, no countdown pressure, no real money, nothing sold. This one adds a fifth rule: **friendship and kindness, not romance**. No couples, no "crush", no "be mine", no kissing; a heart here is a card, a small gift, a thank-you.
+Status: DESIGN ONLY, 2026-12-09. No code, no test, no fixture changed. Players: two children. Rules carried over from the winter spec (`docs/superpowers/specs/2026-11-27-holiday-merch-design.md`): kind, nothing scary, no countdown pressure, no real money, nothing sold. This one adds a fifth rule: **friendship and kindness, not romance**. No couples, no "crush", no "be mine", no kissing; a heart here is a card, a small gift, a thank-you.
 
 Sister designs: winter (in main, `2026-11-27-holiday-merch-design.md`) and Harvest Moon (open PR, `docs/superpowers/specs/2026-12-09-harvest-moon-design.md` on `origin/holiday-autumn-design`). A New Year design is queued (`holiday-new-year-design`). Ids are lowercase and appended, so the three agree (D2, D13).
 
@@ -22,7 +22,7 @@ Pictures: `tools/verify/valentine-mockups/` holds three flat 2D mock-ups (HTML i
 ## Decisions (each one line; answer yes or change it)
 
 ### D1. What it is
-Recommend **"Friendship Day"**, a fourth holiday id `valentine` on the existing machinery. Its name on screen is **Friendship Day**, not "Valentine's Day" (the id is lowercase `valentine` for the calendar and the `?holiday=` switch, never shown to the child). The idea: for a week, the cat writes cards and leaves small gifts for friends and strays, finds three paper hearts, and earns one keepsake. Reason: the players are 11 and 9; "friendship" is real for both, and a card or a gift is something a child can do, where romance is not the game's business. It is a **calendar holiday** (`holidays.js`), not a gift event (`giftevents.js:57` is for a one-off party a code switches on).
+Recommend **"Friendship Day"**, a fourth holiday id `valentine` on the existing machinery. Its name on screen is **Friendship Day**, not "Valentine's Day" (the id is lowercase `valentine` for the calendar and the `?holiday=` switch, never shown to the child). The idea: for a week, the cat writes cards and leaves small gifts for friends and strays, finds three paper hearts, and earns one keepsake. Reason: the players are children; "friendship" is real for both, and a card or a gift is something a child can do, where romance is not the game's business. It is a **calendar holiday** (`holidays.js`), not a gift event (`giftevents.js:57` is for a one-off party a code switches on).
 
 ### D2. Window, switch, yearly recurrence
 Recommend a **fixed window, 11 Feb to 17 Feb inclusive** (7 days, three either side of the 14th), local clock, every year, **no shelf lead** (nothing is sold, so `shelfOpen` is unused):

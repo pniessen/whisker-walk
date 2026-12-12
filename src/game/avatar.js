@@ -32,6 +32,10 @@ import { bus } from '../events.js';
 import { markRest } from '../cat/restlook.js';
 import { isWalkableAt } from '../player.js';
 import { stickTakesOff } from '../climbing.js';
+/** @typedef {import('../types/gameplay.js').PlaySession} PlaySession */
+/** @typedef {import('../types/gameplay.js').SessionArg} SessionArg */
+/** @typedef {import('../types/gameplay.js').Player} Player */
+/** @typedef {import('../types/gameplay.js').Ground} Ground */
 
 /** @typedef {import('../types/session.js').WalkSession} WS */
 /** @typedef {ReturnType<typeof import('../player.js').createPlayer>} Player_ */
@@ -40,13 +44,14 @@ import { stickTakesOff } from '../climbing.js';
 /** @typedef {ReturnType<typeof import('../ui/hud.js').createHud>} Hud_ */
 /** @typedef {ReturnType<typeof import('../discoveries.js').createDiscoveryLog>} Log_ */
 /** @typedef {ReturnType<typeof import('../progression.js').createProgression>} Progression_ */
-/** @typedef {(typeof PERSONALITIES)[string]} Personality_ */
+/** @typedef {(typeof PERSONALITIES)[keyof typeof PERSONALITIES]} Personality_ */
 
 // The y the local cat is drawn at, before the water look: the ground under
 // it (Gorge part 1, R4), then perchY + hopY (where player.js drew it), a
 // fight's lift and the Market's shoo hop (s.hopLift, marketlive.js; 0 or
 // unset everywhere else). On flat ground it is exactly the old sum, with no
 // ground term.
+/** @param {Ground | null | undefined} ground @param {THREE.Object3D} cat @param {Player} player @param {{ fight?: unknown, fightLift?: number, hopLift?: number }} s */
 export function avatarBaseY(ground, cat, player, s) {
   const rel = player.perchY + player.hopY + (player.floatY || 0) + (s.fight ? (s.fightLift ?? 0) : 0) + (s.hopLift || 0);
   if (!ground || ground.flat) return rel;
@@ -59,10 +64,10 @@ export function avatarBaseY(ground, cat, player, s) {
 // eases back to level. The eased { pitch, roll } lives on the session, made
 // once per walk at the slope's own tilt, so a spawn on a slope starts leaning.
 const slopeTarget = { pitch: 0, roll: 0 };
-/** @param {number} dt */
+/** @param {Parameters<typeof groundTilt>[0] | null | undefined} ground @param {THREE.Object3D} cat @param {Player} player @param {{ slopeTilt?: { pitch: number, roll: number }, rideTilt?: { pitch: number, roll: number } | null }} s @param {number} dt */
 export function avatarSlopeTilt(ground, cat, player, s, dt) {
-  if (!ground || ground.flat) return null;
-  if (player.perchY > 0) {
+  if (!ground || ground.flat || s.rideTilt) return s.rideTilt ?? null; // the skateboard leans her with its deck (src/skate/)
+  if (player.perchY !== 0) {
     slopeTarget.pitch = 0;
     slopeTarget.roll = 0;
   } else {
@@ -84,6 +89,7 @@ export const CHASE_GAIT_SPEED = 6;
 
 // The perk line for a mid-air catch: every ready-made pouncer keeps the
 // Calico line; a custom pouncer uses its own name.
+/** @param {THREE.Object3D} cat */
 export function pounceCatchLine(cat) {
   const u = cat.userData;
   if (!u.custom) return 'a Calico masterclass';
@@ -92,12 +98,20 @@ export function pounceCatchLine(cat) {
 
 // The yarn ball's roll home (tickYarnHome).
 let swimWarned = false; // the swim chunk's load failure is logged once
+let swimFailedAt = -Infinity; // nowSec() of its last failure: the next try waits SWIM_RETRY_S, not just the next frame
+const SWIM_RETRY_S = 5;
+/** @param {{ swimMod?: typeof import('../cat/reefswim.js') | null }} s */
+function loadSwim(s) {
+  if (nowSec() - swimFailedAt < SWIM_RETRY_S) return;
+  s.swimMod = null; // loading
+  import('../cat/reefswim.js').then((m) => { s.swimMod = m; }).catch((err) => { s.swimMod = undefined; swimFailedAt = nowSec(); if (!swimWarned) { swimWarned = true; console.warn('swim chunk failed to load; will retry', err); } });
+}
 const _paws = new THREE.Vector3(), _catchAt = new THREE.Vector3(), _momentTo = new THREE.Vector3(); // per-frame scratch (read at once, never kept)
 const YARN_HOME_S = 25;
 const YARN_CHECK_S = 0.5;
 const YARN_REACH = 0.45; // a cat this close bats it (the bat's own reach is 0.5)
 // Can a cat stand within batting reach of a ball at (x, z)?
-/** @param {number} x @param {number} z */
+/** @param {Parameters<typeof isWalkableAt>[0]} area @param {number} x @param {number} z */
 function reachable(area, x, z) {
   if (isWalkableAt(area, x, z)) return true;
   for (let k = 0; k < 8; k++) {
@@ -114,10 +128,10 @@ function reachable(area, x, z) {
 export const TROT_PACE = 1.4; // m/s, a walk
 const TROT_STOP = 0.8; // m from the target
 const TROT_DROP = 0.6; // m, the biggest step down she will take
-/** @param {number} dt */
+/** @param {PlaySession} s @param {Player} player @param {THREE.Object3D} cat @param {number} dt */
 function stepAutoTrot(s, player, cat, dt) {
   const a = s.autoTrot;
-  const stop = (sit) => {
+  const stop = (/** @type {boolean} */ sit) => {
     s.autoTrot = null;
     if (sit) {
       s.idleTime = 11; // past the sit (a napper sits at 5)
@@ -150,7 +164,7 @@ function stepAutoTrot(s, player, cat, dt) {
 }
 
 // Landing from a pounce or a climb-jump: the poof and thump (or the splash), the haptic tap, and the pounce-tag touch.
-/** @param {Player_} player @param {Cat_} cat @param {THREE.Vector3} paws @param {Audio_} audio @param {Hud_} hud @param {(s: unknown, id: string) => void} completeTag */
+/** @param {PlaySession} s @param {Player_} player @param {Cat_} cat @param {THREE.Vector3} paws @param {Audio_} audio @param {Hud_} hud @param {(s: PlaySession, id: string) => void} completeTag */
 function landFromPounce(s, player, cat, paws, audio, hud, completeTag) {
     if (player.inWater) {
       audio.waterSplash('wade'); // landed in water: a splash, no sandy poof or thump
@@ -191,7 +205,7 @@ function landFromPounce(s, player, cat, paws, audio, hud, completeTag) {
 }
 
 // A drink, a nibble or a nap in progress (the rest session): tick it, and its purr.
-/** @param {Player_} player @param {number} dt @param {Audio_} audio */
+/** @param {PlaySession} s @param {Player_} player @param {number} dt @param {Audio_} audio */
 function tickRestSession(s, player, dt, audio) {
   if (s.rest) {
     const stirred = player.inputActive || s.pounceTime > 0 || !!s.perched || s.freezeTime > 0 || !!s.chasing;
@@ -206,7 +220,7 @@ function tickRestSession(s, player, dt, audio) {
 }
 
 // The pose the local cat is drawn in this frame (before the wire pose and the water look): the ladder of timers and state.
-/** @param {Player_} player @param {number} speed @param {number} napAt @param {number} sitAt @param {number} groomAt */
+/** @param {PlaySession} s @param {Player_} player @param {number} speed @param {number} napAt @param {number} sitAt @param {number} groomAt */
 function pickPose(s, player, speed, napAt, sitAt, groomAt) {
   const wasNapping = s.pose === 'nap';
   let pose = 'follow';
@@ -241,7 +255,7 @@ function pickPose(s, player, speed, napAt, sitAt, groomAt) {
 }
 
 // Co-walk and pile awards: the nap pile, and mutual grooming (room walks only).
-/** @param {Cat_} cat @param {string} pose @param {number} napAt @param {number} dt @param {Log_} log @param {Hud_} hud @param {(s: unknown, id: string) => string} petNameFor */
+/** @param {PlaySession} s @param {Cat_} cat @param {string} pose @param {number} napAt @param {number} dt @param {Log_} log @param {Hud_} hud @param {(s: PlaySession, id: string) => string} petNameFor */
 function tickCoWalk(s, cat, pose, napAt, dt, log, hud, petNameFor) {
   if (pose === 'nap' && (!s.rest || s.idleTime > napAt)) {
     const n = s.remotes.list.filter(
@@ -280,7 +294,7 @@ function tickCoWalk(s, cat, pose, napAt, dt, log, hud, petNameFor) {
 }
 
 // Puddles (cold paws, or a joyful splash in booties) and the box ("if I fits, I sits").
-/** @param {Cat_} cat @param {number} speed @param {number} dt @param {Progression_} progression @param {Log_} log @param {Hud_} hud */
+/** @param {PlaySession} s @param {Cat_} cat @param {number} speed @param {number} dt @param {Progression_} progression @param {Log_} log @param {Hud_} hud */
 function tickPuddlesAndBox(s, cat, speed, dt, progression, log, hud) {
   for (const pd of s.areaData.puddles) {
     const inPuddle = Math.hypot(pd.x - cat.position.x, pd.z - cat.position.z) < pd.r + 0.2;
@@ -311,7 +325,7 @@ function tickPuddlesAndBox(s, cat, speed, dt, progression, log, hud) {
 }
 
 // Yarn play: batting the ball, or a remote-owned ghost ball.
-/** @param {Cat_} cat @param {THREE.Vector3} paws @param {number} dt @param {Log_} log @param {Hud_} hud @param {(s: WS, id: string | undefined) => void} noteBat */
+/** @param {PlaySession} s @param {Cat_} cat @param {THREE.Vector3} paws @param {number} dt @param {Log_} log @param {Hud_} hud @param {(s: PlaySession, id: string | undefined) => void} noteBat */
 function tickYarnPlay(s, cat, paws, dt, log, hud, noteBat) {
   if (s.toy.active && !s.toy.held) {
     const dist = paws.distanceTo(s.toy.mesh.position);
@@ -341,7 +355,7 @@ function tickYarnPlay(s, cat, paws, dt, log, hud, noteBat) {
 }
 
 // Pouncing mid-dash catches butterflies and fireflies, and hunts what she pounces on.
-/** @param {Cat_} cat @param {THREE.Vector3} paws @param {number | null} groundUnder @param {Personality_} p @param {Log_} log @param {Progression_} progression @param {Audio_} audio */
+/** @param {PlaySession} s @param {Cat_} cat @param {THREE.Vector3} paws @param {number | null} groundUnder @param {Personality_} p @param {Log_} log @param {Progression_} progression @param {Audio_} audio */
 function tickPounceCatches(s, cat, paws, groundUnder, p, log, progression, audio) {
   if (s.pounceTime > 0) {
     const caught = s.critters.catchAt(_catchAt.copy(cat.position).setY(groundUnder === null ? 0.8 : groundUnder + 0.8));
@@ -369,7 +383,7 @@ function tickPounceCatches(s, cat, paws, groundUnder, p, log, progression, audio
 // within batting reach of it (past a fence, in a footprint, off walkable
 // ground) does it roll back to its spot. Checked twice a second. It stays
 // this device's if it was (a co-walker keeps seeing it as the ghost ball).
-/** @param {number} dt @param {Hud_} hud */
+/** @param {PlaySession} s @param {number} dt @param {Hud_} hud */
 function tickYarnHome(s, dt, hud) {
   const toy = s.toy;
   if (!toy.spot || !s.areaData) return;
@@ -388,16 +402,18 @@ function tickYarnHome(s, dt, hud) {
   hud.toast(where ? `The yarn ball rolled back ${where} 🧶` : 'The yarn ball rolled back 🧶');
 }
 
+/** @typedef {{ player: Player, progression: import('../types/gameplay.js').Progression, settings: Pick<ReturnType<typeof import('../settings.js').createSettings>, 'get'>, log: import('../types/gameplay.js').Log, hud: import('../types/gameplay.js').Hud, audio: import('../types/gameplay.js').Audio, petNameFor(s: SessionArg, playerId: string): string, completeTag(s: SessionArg, otherId: string): void, noteBat(s: SessionArg, batterId: string | undefined): void }} AvatarDeps */
+/** @param {AvatarDeps} deps @returns {Pick<import('../types/gameplay.js').PlayCalls, 'updateAvatar' | 'updateMoments'>} */
 export function createAvatarUpdater({
   player, progression, settings, log, hud, audio,
   petNameFor, completeTag, noteBat,
 }) {
   const fightTilt = { pitch: 0, roll: 0 }; // reused each frame: no allocation mid-fight
-  /** @param {number} dt @param {number} t */
+  /** @param {PlaySession} s @param {number} dt @param {number} t */
   function updateAvatar(s, dt, t) {
     const { cat } = s;
     s.drawOff = player.climbOffset; // the climb jump's draw-only offset (game/composer.js applies it around the render)
-    const p = PERSONALITIES[cat.userData.breed];
+    const p = PERSONALITIES[/** @type {keyof typeof PERSONALITIES} */ (cat.userData.breed)];
 
     // v18 CF-9a — where the PAWS are, as opposed to where the cat is drawn.
     //
@@ -516,12 +532,12 @@ export function createAvatarUpdater({
     const sp = shakeProgress(ws), amount = Math.sin(Math.PI * sp); cat.userData.shakeP = sp > 0 ? sp : undefined; // the shake's wave reads the progress (cat/shakewave.js)
     // The Reef's swim pose (cat/reefswim.js): only where the place has a float, so nothing anywhere else moves a byte.
     // Loaded the first time a place has a float, so the start-up bundle never carries it.
-    if (player.canFloat && s.swimMod === undefined) { s.swimMod = null; import('../cat/reefswim.js').then((m) => { s.swimMod = m; }).catch((err) => { s.swimMod = undefined; if (!swimWarned) { swimWarned = true; console.warn('swim chunk failed to load; will retry', err); } }); }
-    const sm = s.swimMod;
+    if (player.canFloat && s.swimMod === undefined) loadSwim(s);
+    const sm = /** @type {NonNullable<PlaySession['swimMod']>} */ (s.swimMod);
     const swim = sm ? (s.swim ??= sm.newSwim()) : null;
     if (swim) {
       sm.swimStep(swim, floating, player.floatY, dt, reducedMotion);
-      cat.userData.swimDo ??= (c, tt) => sm.swimDo(c, swim, tt);
+      cat.userData.swimDo ??= (/** @type {THREE.Object3D} */ c, /** @type {number} */ tt) => sm.swimDo(c, swim, tt);
     }
     markRest(cat, s, pose); const drawn = waterPose(pose, floating ? FLOAT_STATE : ws, { hagrid: cat.userData.breed === 'hagrid', reducedMotion }); cat.userData.walkOf = (s.ofWalk ??= () => s); // her own cat glances about (cat/headlife.js); at water or food the sniff wears its own look (cat/restlook.js)
     // Hagrid draws a fight's states as his hen ones (cat/henfight.js); the wire
@@ -535,6 +551,7 @@ export function createAvatarUpdater({
       const nw = aimNotice(cat, s.notice?.at ?? null, dt, speed, { kind: s.notice?.kind, pose: drawn });
       aimEars(cat, cat.userData.noticeAim?.at, nw);
     }
+    cat.userData.listenDo?.(cat, drawn, t, speed, reducedMotion); // and a forepaw lifts as she listens (cat/listenpaw.js, in the lazy cat-life chunk)
     // Sets y outright: ground + perchY + hopY (where player.js drew it) − sink + bob.
     // A fight (game/clanfight.js) lifts, pitches and rolls the cat through
     // s.fightLift / s.fightPitch / s.fightRoll; applyWaterLook sets them. The
@@ -577,7 +594,7 @@ export function createAvatarUpdater({
     if (s.pounceTime > 0) tickPounceCatches(s, cat, paws, groundUnder, p, log, progression, audio);
   }
 
-  /** @param {number} dt */
+  /** @param {PlaySession} s @param {number} dt */
   function updateMoments(s, dt) {
     s.momentTimer -= dt;
     if (s.momentTimer <= 0 && s.areaData.moments.length) {

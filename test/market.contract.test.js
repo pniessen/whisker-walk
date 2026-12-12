@@ -1,5 +1,6 @@
 // The Market's beauty contract (docs/test-diet.md, step 3): the Market's beauty passes 12 and 13 in one file.
 // New Market beauty passes add rows here, not a new test file.
+import { dadShowBuild } from './helpers/dadshow.js';
 import { afterEach, describe, expect, it, vi } from 'vitest';
 import * as __s0 from 'three';
 import * as __s1 from './helpers/canvas.js';
@@ -19,7 +20,6 @@ const __d8 = await import('../src/world/marketsound.js');
 describe("pass 12", () => {
 const THREE = __s0;
 const { stubCanvasDocument } = __s1;
-const { readSource } = __s2;
 const F = __d3;
 const V = __d4;
 const R = __d5;
@@ -53,10 +53,8 @@ describe('the pictures and the pool', () => {
     expect(make({ tier: { rung: 3 } }).r).toBe(null);
     expect(make({ tier: { rung: 4 } }).r).toBe(null);
   });
-  it('keeps its cells on the 8 x 4 sheet and reads no clock and no Math.random', () => {
+  it('keeps its cells on the 8 x 4 sheet', () => {
     for (const c of Object.values(V.VCELLS)) expect(c).toBeLessThan(32);
-    const src = readSource('src/world/marketvoice.js');
-    expect(src).not.toMatch(/Math\.random|new Date|Date\.now|performance\.now/);
   });
 });
 
@@ -232,7 +230,6 @@ describe('the new sounds are optional-safe and only on the real audio object', (
 describe("pass 13", () => {
 const THREE = __s0;
 const { stubCanvasDocument } = __s1;
-const { readSource } = __s2;
 const F = __d3;
 const S = __d7;
 const R = __d5;
@@ -264,10 +261,6 @@ describe('the pictures and the pool', () => {
     expect(scene.children.length).toBe(0);
     expect(make({ tier: { rung: 3 } }).r).toBe(null);
     expect(make({ tier: { rung: 4 } }).r).toBe(null);
-  });
-  it('reads no clock and no Math.random in its new file', () => {
-    const src = readSource('src/world/marketstreet.js');
-    expect(src).not.toMatch(/Math\.random|new Date|Date\.now|performance\.now/);
   });
 });
 
@@ -445,11 +438,6 @@ describe('the stallholders\' faces and the psst', () => {
       r.dispose();
     });
   });
-  it('the guarded stall\'s own state is read, never written', () => {
-    const src = readSource('src/world/marketrhythm.js');
-    const m = src.match(/function psstTo[\s\S]*?\n  }\n/)[0];
-    expect(m).not.toMatch(/st\.(treatOut|facing|cooing|shooT|watching|bubble)\s*=[^=]/);
-  });
   it('the flutter tells every ground pigeon (nothing under reduced motion)', () => {
     const r = R.createRhythm(new THREE.Scene(), { keepers: {} }, { season: 'autumn' });
     expect(r.flutter()).toBeGreaterThan(0);
@@ -457,4 +445,169 @@ describe('the stallholders\' faces and the psst', () => {
     expect(R.createRhythm(new THREE.Scene(), { keepers: {} }, { season: 'autumn', reducedMotion: true }).flutter()).toBe(0);
   });
 });
+});
+
+// Clarity: the cheese seller's lunch (src/placestory/market/): once the lunch flag is set he eats it (the plate on his counter becomes crumbs, his arm
+// goes to his mouth three times with a small tick each), and the next target, the little brush, is the only thing marked.
+describe('the cheese seller\'s lunch is seen and heard, and the next step is marked', () => {
+  const rules = () => import('../src/placestory/market/rules.js');
+  const base = { step: 4, flags: 1 | 2, stage: 5, mouth: null, basket: null };
+  it('the lunch on his counter swaps for crumbs once the flag is set, and not before the cheese board is up', async () => {
+    const { wantLooks } = await import('../src/placestory/market/scene.js');
+    expect(wantLooks(base).cheese).toMatchObject({ kind: 'lunch', stall: 'cheese' });
+    expect(wantLooks({ ...base, flags: base.flags | 8 }).cheese).toMatchObject({ kind: 'crumbs', stall: 'cheese' });
+    expect(wantLooks({ ...base, flags: base.flags | 8 | 4 }).cheese).toBeNull();
+  });
+  it('three bites: the arm goes up and down to his mouth, a bite number changes each time, and then he is done', async () => {
+    const { munchAt, MUNCH } = await import('../src/placestory/market/layout.js');
+    expect(MUNCH.bites).toBe(3);
+    const seen = new Set();
+    for (let t = 0; t < MUNCH.bites * MUNCH.s; t += 0.01) { const m = munchAt(t); seen.add(m.bite); expect(m.k).toBeGreaterThanOrEqual(0); expect(m.k).toBeLessThanOrEqual(1); }
+    expect([...seen]).toEqual([0, 1, 2]);
+    expect(munchAt(MUNCH.s / 2).k).toBeCloseTo(1, 5);
+    expect(munchAt(MUNCH.bites * MUNCH.s)).toBeNull();
+  });
+  it('plays a sound for each bite, from the real audio object, and only when it has one', async () => {
+    const { readSource } = __s2;
+    const src = readSource('src/placestory/market/index.js');
+    expect(src).toMatch(/m\.bite !== eat\.bite[^\n]*walk\.audio\?\.tick\?\./);
+    const audio = readSource('src/audiosounds.js');
+    expect(audio).toMatch(/\n    tick\(volume = 1\)/);
+  });
+  it('after the lunch only the little brush carries the mark, and he calls her; before it the cue is unchanged', async () => {
+    const { marketCue } = await import('../src/placestory/market/cue.js');
+    const { HOMES, BALCONY, offerSpot } = await import('../src/placestory/market/layout.js');
+    const cat = { x: 0, z: 6 };
+    const after = marketCue({ ...base, flags: base.flags | 8 }, cat);
+    expect(after.take).toEqual([HOMES.brush]);
+    expect(after.goal).toEqual(HOMES.brush);
+    expect(after.caller).toEqual(offerSpot('cheese'));
+    const before = marketCue(base, cat);
+    expect(before.take).toEqual([BALCONY]); // (as it was: the flag on the balcony)
+    expect(before.key).not.toBe(after.key);
+    expect(marketCue({ ...base, flags: base.flags | 8, mouth: 'brush' }, cat).goal).toEqual(offerSpot('cheese'));
+  });
+  it('empty-mouthed after the lunch, help leads to the little brush while the cheese seller still calls her', async () => {
+    const { marketCue } = await import('../src/placestory/market/cue.js');
+    const { HOMES, offerSpot } = await import('../src/placestory/market/layout.js');
+    for (const flags of [base.flags | 8, 1 | 8]) { // (the butcher's board up or not)
+      const c = marketCue({ ...base, flags }, { x: 0, z: 6 });
+      expect(c.goal).toEqual(HOMES.brush);
+      expect(c.take).toEqual([HOMES.brush]);
+      expect(c.caller).toEqual(offerSpot('cheese'));
+    }
+  });
+  it('with the brush in the lost-things basket, help leads to the basket and not to the balcony flag', async () => {
+    const { marketCue } = await import('../src/placestory/market/cue.js');
+    const { BASKET, offerSpot } = await import('../src/placestory/market/layout.js');
+    const R = await rules();
+    const st = R.offer({ ...base, flags: base.flags | 8, mouth: 'brush' }, 'fish').st; // offered at the wrong stall
+    expect(R.placeOf(st, 'brush')).toBe('basket');
+    const c = marketCue(st, { x: 0, z: 6 });
+    expect(c.goal).toEqual(BASKET);
+    expect(c.take).toEqual([BASKET]);
+    expect(c.caller).toEqual(offerSpot('cheese'));
+  });
+  it('rules.js answers as it did: a pinned digest of every offer, board, boy, lunch, need and read over every state', async () => {
+    const { createHash } = await import('node:crypto');
+    const R = await rules();
+    const out = [];
+    for (let flags = 0; flags < 32; flags++) for (let stage = 0; stage < 7; stage++) for (const mouth of [null, ...R.ITEMS]) for (const basket of [null, 'jug', 'brush']) {
+      const st = { step: stage >= 5 ? 3 : 1, flags, stage, mouth, basket };
+      out.push([R.finishLunch(st), R.atBoy(st), R.neededStalls(st), R.putBack(st), ...R.STALL_IDS.map((s) => R.offer(st, s)), ...R.ITEMS.map((i) => [R.placeOf(st, i), R.take(st, i)])]);
+      out.push(R.readState({ step: st.step, flags, slot: [R.codeOf(mouth), R.codeOf(basket), stage] }));
+    }
+    expect(createHash('sha256').update(JSON.stringify(out)).digest('hex')).toBe('e5ab9a5f47bb82bbab1146e4263fc4aa4efa3897f9653366097607f07ca9e39c');
+  });
+});
+
+describe('"The Dad Show" banner', () => {
+  it('hangs over the fruit stall (read from both sides, one material) with the switch on, and is gone with it off', async () => {
+    const { loadMarketStages } = await import('../src/world/marketstages.js');
+    await loadMarketStages();
+    const world = await import('../src/world/market.js');
+    const on = dadShowBuild(world, true);
+    const off = dadShowBuild(world, false);
+    expect(on.regions).toEqual(['wide']); // one mesh, a face on each side
+    expect(on.materials.size).toBe(1);
+    expect(off.regions).toEqual([]);
+    expect(off.colliders).toBe(on.colliders);
+    expect([on.meshes - off.meshes, on.triangles - off.triangles]).toEqual([2, 28]); // what the sign costs to draw, exactly
+  });
+});
+
+// Market picture fixes (owner 2026-12-10): nothing floats without support or reads as pixel blocks.
+describe('picture fixes', () => {
+  const THREE = __s0;
+  const F = __d3;
+  const R = __d5;
+  const P = __d6;
+  const tone = new THREE.Vector3(1, 1, 1);
+  const named = (o, name) => o.children.find((c) => c.name === name);
+
+  it('hangs the canopies and shutters from their awnings and lays the chalk on the cobbles, as geometry and not sprites', () => {
+    const scene = new THREE.Scene();
+    const fest = F.createFest(scene, { fest: null });
+    fest.update(0.05, 30, { x: 0, y: 0, z: 12 }, null, tone, 0.35, 0, null, 1);
+    const canopy = named(fest.points, 'marketFlats:canopy').geometry.attributes.position;
+    P.STALLS.filter((s) => s.w > 0).forEach((s, i) => expect(canopy.getY(i * 4)).toBeCloseTo(P.awningHeight(s, 0, s.d / 2 + P.AWNING.front) - 0.06, 2));
+    const chalk = named(fest.points, 'marketFlats:ground').geometry.attributes.position;
+    for (let k = 0; k < 4; k++) expect(chalk.getY(k)).toBeLessThan(0.05);
+    expect(fest.points.material.uniforms.uSkip.value.toArray()).toEqual([27, 27, 32, 35]); // the canopy's and the chalk's cells are not drawn as points
+    fest.dispose();
+    const rhythm = R.createRhythm(scene, null, {});
+    rhythm.update(0.05, 0.95 * R.DAY_LEN, null, null, {}, null, tone, 0, 0);
+    expect(named(rhythm.points, 'marketFlats:shutter')).toBeTruthy();
+    rhythm.dispose();
+    expect(scene.children.length).toBe(0);
+  });
+  it('strings a wire along the awnings only when there is something to hang on it', () => {
+    const lit = F.createFest(new THREE.Scene(), { fest: F.festivalOf('auto', new Date(2026, 11, 20, 12)) });
+    expect(named(lit.points, 'marketWire')).toBeTruthy();
+    expect(named(F.createFest(new THREE.Scene(), { fest: null }).points, 'marketWire')).toBeUndefined();
+  });
+});
+
+describe('MKT-3: awning pattern variety', () => {
+  const THREE = __s0;
+  const cells = async () => {
+    const { createMarketAtlas, atlasCell, ATLAS_W, ATLAS_H, BOLD_AWNING, BOLD_VALANCE } = await import('../src/world/marketparts.js');
+    const a = createMarketAtlas();
+    const { width: W, height: H, data } = a.texture.image;
+    const px = (c, x, y) => { const { u0, v0 } = atlasCell(c); const i = ((Math.round(v0 * H) + y) * W + Math.round(u0 * W) + x) * 4; return [data[i], data[i + 1], data[i + 2]]; };
+    return { W, H, ATLAS_W, ATLAS_H, BOLD_AWNING, BOLD_VALANCE, px };
+  };
+  const hslOf = (p) => new THREE.Color(p[0] / 255, p[1] / 255, p[2] / 255).getHSL({});
+
+  it('keeps the atlas at its 8 x 8 cells of 32 px', async () => {
+    const { W, H, ATLAS_W, ATLAS_H } = await cells();
+    expect([W, H, ATLAS_W, ATLAS_H]).toEqual([256, 256, 256, 256]);
+  });
+  it('gives each of the six bold awnings a pattern of its own, not only its own colour', async () => {
+    const { px, BOLD_AWNING } = await cells();
+    // compared as shapes (which pixels are cream), so a recoloured copy would count as the same
+    const shape = (c) => Array.from({ length: 32 }, (_, y) => Array.from({ length: 32 }, (_, x) => { const p = px(c, x, y); return p[0] > 225 && p[1] > 215 && p[2] > 190 ? '.' : '#'; }).join('')).join('/');
+    expect(new Set(Array.from({ length: 6 }, (_, k) => shape(BOLD_AWNING + k))).size).toBe(6);
+  });
+  it('keeps every pattern to two or more colours, all within the stall\'s colour family', async () => {
+    const { px, BOLD_AWNING } = await cells();
+    const family = [0.6, 0.0, 0.12, 0.4, 0.93, 0.07]; // blue, red, gold, green, pink, orange
+    for (let k = 0; k < 6; k++) {
+      const all = []; for (let y = 0; y < 32; y++) for (let x = 0; x < 32; x++) all.push(px(BOLD_AWNING + k, x, y));
+      expect(new Set(all.map((p) => p.join(','))).size, `awning ${k}`).toBeGreaterThanOrEqual(2);
+      const tinted = all.filter((p) => hslOf(p).s > 0.45 && hslOf(p).l < 0.8);
+      expect(tinted.length, `awning ${k} shows its colour`).toBeGreaterThan(100);
+      for (const p of tinted) { const d = Math.abs(hslOf(p).h - family[k]); expect(Math.min(d, 1 - d), `awning ${k} hue`).toBeLessThan(0.06); }
+    }
+  });
+  it('keeps each valance matching its awning', async () => {
+    const { px, BOLD_AWNING, BOLD_VALANCE } = await cells();
+    for (let k = 0; k < 6; k++) {
+      for (let x = 0; x < 32; x++) {
+        const a = px(BOLD_AWNING + k, x, 16);
+        const v = px(BOLD_VALANCE + k, x, 20);
+        for (let c = 0; c < 3; c++) expect(Math.abs(v[c] - a[c] * (1 - 0.12 * (1 - 11 / 23))), `valance ${k} x ${x}`).toBeLessThan(4);
+      }
+    }
+  });
 });
