@@ -1,6 +1,6 @@
 #!/usr/bin/env node
 // Writes every logo file the game ships from design/logo/svg (docs/logo.md):
-//   public/icon.svg, favicon.svg, logo-header.svg, ios/AppIcon.svg   (copies, adjusted)
+//   public/icon.svg, favicon.svg, src/ui/logo-header.svg, ios/AppIcon.svg   (copies, adjusted)
 //   public/icon-192.png, icon-512.png, icon-maskable-512.png, favicon-32.png and the iOS AppIcon-1024.png
 // Uses the headless shell or Chrome (no packages). Usage: node scripts/make-icons.mjs [--chrome <path>]
 import { mkdtempSync, readFileSync, rmSync, writeFileSync, copyFileSync, existsSync } from 'node:fs';
@@ -53,7 +53,7 @@ const face = design('4-cat-in-the-a/icon-small.svg');
 const appIcon = squareSvg(icon);
 writeFileSync(join(root, 'public/icon.svg'), icon);
 writeFileSync(join(root, 'public/favicon.svg'), face);
-writeFileSync(join(root, 'public/logo-header.svg'), headerSvg(design('1-peekaboo/header-navy.svg')));
+writeFileSync(join(root, 'src/ui/logo-header.svg'), headerSvg(design('1-peekaboo/header-navy.svg')));
 writeFileSync(join(root, 'ios/AppIcon.svg'), appIcon);
 
 const dir = mkdtempSync(join(tmpdir(), 'icons-'));

@@ -19,7 +19,7 @@
 // can never drop below the drawn grass (ruling H4).
 
 import { createGround } from '../ground.js';
-import { STACK_GAP, resetStackCell, optGroundSpec, stackSpan, windowPieces } from './houseplanextras.js';
+import { STACK_GAP, resetStackCell, optGroundSpec, stackSpan, windowPieces } from './houseplanextras.js'; import { TOY_ROWS } from './housetoyplan.js';
 import {
   WING_ROOMS, WING_STAIRS, WING_DOORWAYS, WING_WINDOWS, WING_LAMPS, WING_FURNITURE, WING_ZONES, WING_JOINS, ZONE_NEAR, ZONE_LEAVE, OUT_NEAR, OUT_LEAVE, SECRET_WARDROBE, WING_TUNNEL,
 } from './housewingplan.js';
@@ -195,7 +195,7 @@ export const LAMP_R = 0.22; // a lamp's collider
 
 // ---- furniture ----
 
-// Warm, old, cosy furniture (house.js draws it from houseparts.js). Each piece:
+// Warm, old, cosy furniture (house.js draws it from housefurniture.js). Each piece:
 // its room and level, its kind, the centre of its footprint (x, z), rotY (its
 // front is local +z turned by rotY: 0 faces south, PI north, PI/2 east, -PI/2
 // west), the footprint w (across its front) by d (deep), its height h, and r, the
@@ -894,7 +894,7 @@ export const OLD_HOUSE_PLAN = freeze({
   start: 'ground',
   links: LEVEL_LINKS,
   zones: HOUSE_ZONES,
-  furniture: HOUSE_FURNITURE,
+  furniture: freeze([...HOUSE_FURNITURE, ...frozenAll(TOY_ROWS.map((f) => ({ ...f, level: roomById(f.room).level })))]), // + the cat's things (housetoyplan.js), not among the rooms' own rows
   lamps: HOUSE_LAMPS,
   ledges: HOUSE_LEDGES,
   secret: true,

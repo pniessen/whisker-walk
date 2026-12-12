@@ -12,6 +12,7 @@ import { planBeauty2, ZONE_RGB } from './crystaldecor.js';
 import { humNote } from './crystallife.js';
 import { calm } from './crystalcalm.js';
 
+/** @param {number} u */
 const sstep = (u) => { const x = u < 0 ? 0 : u > 1 ? 1 : u; return x * x * (3 - 2 * x); };
 export const CG = Object.freeze({
   clusters: Object.freeze({ high: 8, low: 6, lite: 4 }), perCluster: 3, trail: Object.freeze({ high: 14, low: 10, lite: 6 }), sparks: Object.freeze({ high: 8, low: 6, lite: 4 }),
@@ -20,28 +21,34 @@ export const CG = Object.freeze({
 const PENTA = Object.freeze([1, 9 / 8, 5 / 4, 3 / 2, 5 / 3, 2, 9 / 4, 5 / 2]); // a major pentatonic: one fixed note per cluster, so any two together agree
 const H = Object.freeze([0.5, 0.34, 0.27]); const OX = Object.freeze([0, 0.3, -0.26]); const OZ = Object.freeze([0, -0.12, 0.2]);
 const DIR = Object.freeze([0.8, -0.6]); // the falling star's way across the ceiling
+/** @param {number} x @param {number} z */
 export const inChamber = (x, z) => x > CRYSTAL_BOUNDS.minX && x < CRYSTAL_BOUNDS.maxX && z > CRYSTAL_BOUNDS.minZ && z < CRYSTAL_BOUNDS.maxZ;
 /** A sprout's growth s seconds after it was planted, 0 to 1 (eased). Pure. */
+/** @param {number} s */
 export const growth = (s) => sstep(s / CG.grow);
 
+/** @typedef {'high' | 'low' | 'lite'} Rung */
+/** @typedef {keyof typeof ZONE_RGB} Hue */
 export function createGrowLayer({ rung = 'high', reducedMotion = false, audio = null } = /** @type {any} */ ({})) {
   let cam = /** @type {{ x: number, y: number, z: number } | null} */ (null); // the play camera's place (the echo hands it in), so the falling star can melt away when it passes close
-  const NC = CG.clusters[rung]; const NT = CG.trail[rung]; const NS = CG.sparks[rung]; const NP = NC * CG.perCluster; const n = NP + 1 + NT + NS;
+  const NC = CG.clusters[/** @type {Rung} */ (rung)]; const NT = CG.trail[/** @type {Rung} */ (rung)]; const NS = CG.sparks[/** @type {Rung} */ (rung)]; const NP = NC * CG.perCluster; const n = NP + 1 + NT + NS;
   const hero = planBeauty2('high').hero;
   const cl = Array.from({ length: NC }, () => ({ t0: -1, x: 0, z: 0, y: 0, rgb: [1, 1, 1], chimed: true, pulse: -99 }));
   const st = { still: 0, ax: 1e9, az: 1e9, planted: 0, chimes: 0, lastChime: -99, nextPlant: 0, lull: 0, lullArmed: true, lullAt: -99, lullEnd: -1, lullX: 0, lullZ: 0, lulls: 0, held: 0, dim: 1 };
   const c = { x: 0, z: 0 };
 
+  /** @param {number} t @param {number} x @param {number} z */
   function plant(t, x, z) {
     let k = 0; for (let i = 0; i < NC; i++) { if (cl[i].t0 < 0) { k = i; break; } if (cl[i].t0 < cl[k].t0) k = i; }
     const q = cl[k]; let b = 0; let bd = 1e9; for (let i = 0; i < hero.length; i++) { const d = Math.hypot(hero[i].x - x, hero[i].z - z); if (d < bd) { bd = d; b = i; } }
-    const z0 = ZONE_RGB[hero[b].hue] ?? ZONE_RGB.amber; q.t0 = t; q.x = x; q.z = z; q.y = crystalY(x, z); q.chimed = false; q.pulse = -99;
+    const z0 = ZONE_RGB[/** @type {Hue} */ (hero[b].hue)] ?? ZONE_RGB.amber; q.t0 = t; q.x = x; q.z = z; q.y = crystalY(x, z); q.chimed = false; q.pulse = -99;
     q.rgb[0] = z0[0] * z0[0]; q.rgb[1] = z0[1] * z0[1]; q.rgb[2] = z0[2] * z0[2]; st.planted++; // (a deeper, more saturated colour, so a sprout reads on the pale floor)
   }
+  /** @param {number} dt @param {number} t @param {{ x: number, y?: number, z: number } | null} cat @param {{ perched?: boolean } | null | undefined} session @param {number} fx @param {number} fz */
   function step(dt, t, cat, session, fx, fz) {
     if (!cat) return;
     const moved = Math.hypot(cat.x - c.x, cat.z - c.z); c.x = cat.x; c.z = cat.z;
-    const grounded = !(session && session.perched) && (!Number.isFinite(cat.y) || cat.y - crystalY(cat.x, cat.z) < 0.6);
+    const grounded = !(session && session.perched) && (!Number.isFinite(cat.y) || /** @type {number} */ (cat.y) - crystalY(cat.x, cat.z) < 0.6);
     const slow = dt > 0 && moved / dt < 0.3 && grounded;
     // lingering: the cat stays within lingerR of an anchor for a few seconds
     if (!grounded || Math.hypot(cat.x - st.ax, cat.z - st.az) > CG.lingerR) { st.ax = cat.x; st.az = cat.z; st.held = 0; } else if (slow) st.held += dt;
@@ -70,6 +77,7 @@ export function createGrowLayer({ rung = 'high', reducedMotion = false, audio = 
     st.lull += ((on ? 1 : 0) - st.lull) * Math.min(1, dt * (on ? 0.5 : 1.2)); st.dim = 1 - CG.dim * st.lull;
   }
   /** Slot j at time t: fills out { x, y, z, a, rgb, s }. Pure but for the shared `out`. */
+  /** @param {number} j @param {number} t @param {{ x: number, y: number, z: number, a: number, s: number, h?: number, rgb?: number[] }} out */
   function at(j, t, out) {
     out.a = 0; out.y = -50; out.x = c.x; out.z = c.z; out.s = 1;
     if (j < NP) {
@@ -82,7 +90,8 @@ export function createGrowLayer({ rung = 'high', reducedMotion = false, audio = 
     const age = t - st.lullAt - CG.starDelay; if (age < 0 || age > CG.starLen || st.lulls < 1) return out;
     const e = sstep(age / 1.8) * (1 - sstep((age - (CG.starLen - 4.5)) / 3.5)); const f = age / (CG.starLen - 1); const k = j - NP; const tail = CG.starLen - 6;
     const L = 44; const mx = st.lullX; const mz = st.lullZ;
-    const px = (u) => mx + DIR[0] * (-L / 2 + L * u); const pz = (u) => mz + DIR[1] * (-L / 2 + L * u);
+    /** @param {number} u */ const px = (u) => mx + DIR[0] * (-L / 2 + L * u); 
+    /** @param {number} u */ const pz = (u) => mz + DIR[1] * (-L / 2 + L * u);
     if (k < 1 + NT) { // the star and its train (not under reduced motion: nothing travels)
       if (reducedMotion) return out;
       const u = Math.min(1, f) - k * 0.02; if (u < 0) return out;

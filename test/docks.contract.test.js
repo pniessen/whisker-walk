@@ -26,6 +26,7 @@ const { GOLD_MICE } = await import('../src/goldmice.js');
 const { propsFor } = await import('../src/propsets.js');
 const { DISCS } = await import('../src/rivalclans.js');
 const dressing = await import('../src/world/docksdressing.js');
+const nets = await import('../src/world/docksnets.js');
 const harbour = await import('../src/world/docksharbour.js');
 const jobSpots = await import('../src/jobs/places/docksdata.js');
 const storySpots = await import('../src/placestory/docks/layout.js');
@@ -263,6 +264,79 @@ describe('docks dressing', () => {
           expect(Math.hypot(a.x - b.x, a.z - b.z), `${c.x},${c.z} drums ${i},${j}`).toBeGreaterThanOrEqual(a.r + b.r);
         }
       }
+    }
+  });
+
+  // Docks beauty pass: wet, tarred nets and their floats (docksnets.js). Colour
+  // alone; the 6916-draw and 'adds no record' rows above hold the rest.
+  const coloursOf = (c) => dressing.partsOf(c).map((g) => Array.from(g.attributes.color.array));
+  const has = (cols, hex) => {
+    const k = new THREE.Color(hex);
+    for (let i = 0; i < cols.length; i += 3) {
+      if (Math.abs(cols[i] - k.r) < 1e-5 && Math.abs(cols[i + 1] - k.g) < 1e-5 && Math.abs(cols[i + 2] - k.b) < 1e-5) return true;
+    }
+    return false;
+  };
+  const kind = (k) => dressing.CLUSTERS.filter((c) => c.kind === k);
+
+  it('colours the nets and ropes with no new triangle or mesh', () => {
+    const scene = new THREE.Scene();
+    WORLDS.docks.build(scene);
+    const meshes = dressingOf(scene);
+    expect(meshes.length).toBe(4);
+    expect(meshes.reduce((s, m) => s + trisOf(m.geometry), 0)).toBe(32_432);
+    // two heaps of 70 and five floats of 36; three coils of 120
+    for (const c of kind('net')) expect(dressing.partsOf(c).reduce((s, g) => s + trisOf(g), 0)).toBe(320);
+    for (const c of kind('rope')) expect(dressing.partsOf(c).reduce((s, g) => s + trisOf(g), 0)).toBe(360);
+  }, 120_000);
+
+  it('gives the net clusters different colours that are the same on every build', () => {
+    const nets = kind('net');
+    expect(nets.length).toBeGreaterThanOrEqual(6);
+    const first = nets.map((c) => JSON.stringify(coloursOf(c).slice(0, 2)));
+    expect(new Set(first).size).toBe(nets.length);
+    expect(nets.map((c) => JSON.stringify(coloursOf(c).slice(0, 2)))).toEqual(first);
+  });
+
+  it('darkens each heap toward the cobbles and lays tar ropes over it', () => {
+    const lum = (col, i) => col.getX(i) + col.getY(i) + col.getZ(i);
+    for (const c of kind('net')) {
+      for (const g of dressing.partsOf(c).slice(0, 2)) {
+        const p = g.attributes.position, col = g.attributes.color;
+        const foot = [], crown = [];
+        for (let i = 0; i < p.count; i++) (p.getY(i) < 0.01 ? foot : p.getY(i) > 0.25 ? crown : []).push(lum(col, i));
+        const mean = (a) => a.reduce((s, v) => s + v, 0) / a.length;
+        expect(mean(foot)).toBeLessThan(mean(crown) * 0.75);
+        expect(has(col.array, nets.TAR)).toBe(true);
+      }
+    }
+  });
+
+  it('floats the nets in two oranges and a faded white, each with a warm crown', () => {
+    for (const c of kind('net')) {
+      const used = new Set();
+      for (const g of dressing.partsOf(c).slice(2)) {
+        const cols = g.attributes.color.array;
+        expect(has(cols, nets.FLOAT_SHINE)).toBe(true);
+        // paint() jitters each triangle by ±5%: the nearest of the stated set
+        const lowest = g.attributes.position.count - 3;
+        const near = nets.FLOAT_COLOURS.filter((hex) => {
+          const k = new THREE.Color(hex), f = cols[lowest * 3] / k.r;
+          return Math.abs(f - 1) <= 0.0501 && Math.abs(cols[lowest * 3 + 1] - k.g * f) < 1e-5 && Math.abs(cols[lowest * 3 + 2] - k.b * f) < 1e-5;
+        });
+        expect(near.length, `float of ${c.x},${c.z}`).toBe(1);
+        used.add(near[0]);
+      }
+      expect(used.size).toBe(3);
+    }
+  });
+
+  it('tars the rope coils, with one paler coil on top', () => {
+    const mean = (g) => g.attributes.color.array.reduce((s, v) => s + v, 0) / g.attributes.color.array.length;
+    for (const c of kind('rope')) {
+      const [base, top, spare] = dressing.partsOf(c);
+      expect(mean(top)).toBeGreaterThan(mean(base) * 1.6);
+      expect(mean(top)).toBeGreaterThan(mean(spare) * 1.6);
     }
   });
 

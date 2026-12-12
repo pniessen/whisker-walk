@@ -1,0 +1,234 @@
+<!doctype html>
+<meta charset="utf-8">
+<title>Floating market: design mock-ups</title>
+<style>html,body{margin:0;background:#fff}canvas{display:block}</style>
+<canvas id="c"></canvas>
+<script>
+// Flat paintings of the layout in docs/superpowers/specs/2026-12-10-floating-market-design.md. Not the game's renderer.
+// One set of numbers draws the plan and the boat-level views. Metres: x along the canal, z across it (+z is the near bank), y up.
+const cv = document.getElementById('c');
+let W = innerWidth, H = innerHeight, g;
+const WATER = 9, HX = 36;
+const ROUTE = [7.4, 6.2, 4.8, 3.4, 4.0, 2.6, 1.2, -0.2, -1.6, -0.6, -2.0, -3.4, -4.8, -6.0].map((z, i) => ({ x: -24 + 4 * i, z, gran: i === 13, fruit: false }));
+const SIDE = [{ x: -8, z: 0.6, fruit: true }, { x: 12, z: 2.4, noodle: true }, { x: 20, z: -6.2, flowers: true }];
+const SCENERY = [[-33,2],[-31,-4],[-26,-6],[-20,-2],[-18,-7],[-13,-5],[-6,-6.5],[0,-7],[12,-7],[27,3],[32,-1],[17,6.5],[-14,7.2],[3,7],[30,6]].map(([x, z]) => ({ x, z }));
+const HOUSES = [-31,-23,-15,-7,1,13,20,27,33].map((x, i) => ({ x, z: -13 - (i % 3), w: 5.4, d: 4.5, wall: ['#b9784a','#c9925c','#7fa7a0','#d6b06a','#a8836a'][i % 5], roof: ['#7a4b3a','#5d6b50','#8a5a40'][i % 3] }));
+const BRIDGE_X = 6, BRIDGE_W = 3;
+const arch = (z) => 0.35 + 3.0 * Math.max(0, 1 - (z / 11) ** 2);
+const FRUIT = ['#f2a02c', '#e8d23a', '#7ab648', '#e2543f', '#a65fb0'];
+
+function size(w, h) { W = w; H = h; cv.width = w; cv.height = h; g = cv.getContext('2d'); }
+function path(pts) { g.beginPath(); pts.forEach(([x, y], i) => (i ? g.lineTo(x, y) : g.moveTo(x, y))); g.closePath(); }
+function poly(pts, fill, line) { path(pts); g.fillStyle = fill; g.fill(); if (line) { g.strokeStyle = line; g.lineWidth = 1; g.stroke(); } }
+function label(t, x, y, px = 14, col = '#222', align = 'center') {
+  g.font = `600 ${px}px system-ui, sans-serif`; g.textAlign = align; g.textBaseline = 'middle';
+  g.lineWidth = 4; g.strokeStyle = 'rgba(255,255,255,.88)'; g.strokeText(t, x, y); g.fillStyle = col; g.fillText(t, x, y);
+}
+
+// ---------------------------------------------------------------- plan
+function plan() {
+  const s = Math.min((W - 40) / 72, (H - 90) / 48), ox = W / 2, oy = H / 2 + 10;
+  const P = (x, z) => [ox + x * s, oy + z * s];
+  const rect = (x0, z0, x1, z1, f, l) => poly([P(x0, z0), P(x1, z0), P(x1, z1), P(x0, z1)], f, l);
+  g.fillStyle = '#f4efe4'; g.fillRect(0, 0, W, H);
+  rect(-HX, -24, HX, -9, '#a9c98a'); rect(-HX, 9, HX, 24, '#cfd9a0'); rect(-HX, -WATER, HX, WATER, '#6fb9b4');
+  rect(-HX, 9, HX, 12, '#c99d6b'); rect(-HX, -11, HX, -9, '#c99d6b');
+  for (let x = -HX; x < HX; x += 0.7) { rect(x, 9, x + 0.05, 12, '#9b744b'); }
+  for (const h of HOUSES) { rect(h.x - h.w / 2, h.z - h.d / 2, h.x + h.w / 2, h.z + h.d / 2, h.roof, '#463'); rect(h.x - h.w / 2, h.z + h.d / 2, h.x + h.w / 2, h.z + h.d / 2 + 1.2, '#b98f62'); }
+  const boat = (b, fill, mat) => {
+    const [cx, cy] = P(b.x, b.z);
+    g.beginPath(); g.ellipse(cx, cy, 1.9 * s, 0.95 * s, 0, 0, 7); g.fillStyle = fill; g.fill(); g.lineWidth = 2; g.strokeStyle = '#5a3b22'; g.stroke();
+    if (mat) { g.beginPath(); g.ellipse(cx, cy, 0.75 * s, 0.55 * s, 0, 0, 7); g.fillStyle = mat; g.fill(); }
+  };
+  for (const b of SCENERY) { boat(b, '#a98a66'); rect(b.x - 0.9, b.z - 0.7, b.x + 0.9, b.z + 0.7, '#7d8c97'); }
+  for (const b of ROUTE) boat(b, '#d9a766', b.gran ? '#e46d9a' : '#f6d34a');
+  for (const b of SIDE) boat(b, '#d9a766', b.fruit ? '#f08a2c' : b.noodle ? '#d9534f' : '#c471c9');
+  g.setLineDash([5, 5]); g.strokeStyle = '#fff'; g.lineWidth = 2; g.beginPath();
+  ROUTE.forEach((b, i) => { const p = P(b.x, b.z); i ? g.lineTo(...p) : g.moveTo(...p); }); g.stroke(); g.setLineDash([]);
+  rect(BRIDGE_X - 1.5, -11, BRIDGE_X + 1.5, 11, 'rgba(150,105,65,.78)', '#4b2f1b');
+  for (let z = -10.5; z < 11; z += 0.8) rect(BRIDGE_X - 1.5, z, BRIDGE_X + 1.5, z + 0.1, '#6d4a2d');
+  g.strokeStyle = '#7a1f1f'; g.lineWidth = 3;
+  for (const z of [9, -9]) { g.beginPath(); g.moveTo(...P(-HX, z)); g.lineTo(...P(HX, z)); g.stroke(); }
+  rect(-25.2, 8.8, -22.8, 10.2, '#8a5a35', '#222');
+  for (let i = 0; i < 6; i++) { const [x, y] = P(-30 + i * 12.5, 18 + (i % 2) * 2); g.beginPath(); g.arc(x, y, 1.7 * s, 0, 7); g.fillStyle = '#6c9b55'; g.fill(); }
+  label('stilt houses and a back walk (far bank)', ...P(-14, -21), 15);
+  label('plank walkway (near bank), rail all along', ...P(14, 13.6), 15);
+  label('1  Boarding steps', ...P(-27, 12.8), 14);
+  label('2  Fruit boat', ...P(-8, -1.8), 14);
+  label('3  Gran’s boat', ...P(28, -8), 14);
+  label('noodles', ...P(12, 4.3), 12); label('flowers', ...P(20, -8.1), 12);
+  label('arched bridge, 3 m wide, 3.3 m high (walk back this way)', ...P(8, 16.2), 13);
+  label('yellow mat = a boat she can hop on (14 on the route + 3 side boats). Grey roof = scenery boat.', ox, H - 18, 13);
+  label('Floating market: 72 x 48 m (Reef 96 x 84 m). Canal 18 m wide.', ox, 22, 18);
+  g.strokeStyle = '#222'; g.lineWidth = 3; g.beginPath(); g.moveTo(...P(-35, 22)); g.lineTo(...P(-25, 22)); g.stroke(); label('10 m', ...P(-30, 20.8), 12);
+}
+
+// ---------------------------------------------------------------- perspective views
+let cam;
+function toCam([x, y, z]) {
+  const dx = x - cam.x, dy = y - cam.y, dz = z - cam.z;
+  const f = dx * cam.fx + dz * cam.fz, r = dx * -cam.fz + dz * cam.fx;
+  return [r, dy * cam.cp + f * cam.sp, f * cam.cp - dy * cam.sp];
+}
+const faces = [];
+// Polygons are clipped at the near plane, then painted far to near.
+function face(pts, fill, line, bias = 0) {
+  const c = pts.map(toCam), out = [];
+  for (let i = 0; i < c.length; i++) {
+    const a = c[i], b = c[(i + 1) % c.length];
+    if (a[2] > 0.25) out.push(a);
+    if ((a[2] > 0.25) !== (b[2] > 0.25)) { const t = (0.25 - a[2]) / (b[2] - a[2]); out.push(a.map((v, k) => v + (b[k] - v) * t)); }
+  }
+  if (out.length < 3) return;
+  const depth = out.reduce((s, p) => s + p[2], 0) / out.length - bias;
+  faces.push({ depth, fill, line, pts: out.map(([r, u, f]) => [W / 2 + r / f * cam.k, H / 2 - u / f * cam.k]) });
+}
+function flush() { faces.sort((a, b) => b.depth - a.depth); for (const f of faces) poly(f.pts, f.fill, f.line); faces.length = 0; }
+function box(x, y, z, w, h, d, side, top, bias = 0) {
+  const x0 = x - w / 2, x1 = x + w / 2, z0 = z - d / 2, z1 = z + d / 2, y1 = y + h;
+  face([[x0, y1, z0], [x1, y1, z0], [x1, y1, z1], [x0, y1, z1]], top || side, null, bias + 0.01);
+  if (cam.z > z1) face([[x0, y, z1], [x1, y, z1], [x1, y1, z1], [x0, y1, z1]], side, 'rgba(0,0,0,.25)', bias);
+  if (cam.z < z0) face([[x0, y, z0], [x1, y, z0], [x1, y1, z0], [x0, y1, z0]], side, 'rgba(0,0,0,.25)', bias);
+  if (cam.x < x0) face([[x0, y, z0], [x0, y, z1], [x0, y1, z1], [x0, y1, z0]], side, 'rgba(0,0,0,.35)', bias);
+  if (cam.x > x1) face([[x1, y, z0], [x1, y, z1], [x1, y1, z1], [x1, y1, z0]], side, 'rgba(0,0,0,.35)', bias);
+}
+function ball(x, y, z, r, col, bias = 0) {
+  const pts = [];
+  for (let i = 0; i < 10; i++) { const a = i / 10 * Math.PI * 2; pts.push([x - cam.fz * Math.cos(a) * r, y + Math.sin(a) * r, z + cam.fx * Math.cos(a) * r]); }
+  face(pts, col, 'rgba(0,0,0,.2)', bias);
+}
+function hull(b, mat, bob = 0) {
+  const y = 0.12 + bob, L = 1.8, B = 0.9;
+  const deck = [[-L, 0], [-L * 0.7, -B], [L * 0.7, -B], [L, 0], [L * 0.7, B], [-L * 0.7, B]];
+  const at = (u, v, h) => [b.x + u, h, b.z + v];
+  for (let i = 0; i < 6; i++) { const p = deck[i], q = deck[(i + 1) % 6]; face([at(p[0] * 0.85, p[1] * 0.7, 0), at(q[0] * 0.85, q[1] * 0.7, 0), at(q[0], q[1], y + 0.23), at(p[0], p[1], y + 0.23)], '#8a5a35', 'rgba(0,0,0,.3)'); }
+  face(deck.map(([u, v]) => at(u, v, y + 0.23)), '#d9a766', '#5a3b22', 0.05);
+  if (mat) face([at(-0.8, -0.6, y + 0.25), at(0.8, -0.6, y + 0.25), at(0.8, 0.6, y + 0.25), at(-0.8, 0.6, y + 0.25)], mat, '#6a4a10', 0.1);
+  for (const v of [-B * 0.98, B * 0.98]) box(b.x, y + 0.23, b.z + v, 2.4, 0.14, 0.08, '#9c3d2e', '#c2543f', 0.1);
+}
+function goods(b, kind, bob = 0) {
+  const y = 0.37 + bob;
+  for (let i = 0; i < 9; i++) {
+    const x = b.x - 1.5 + (i % 3) * 0.28, z = b.z - 0.4 + Math.floor(i / 3) * 0.34;
+    if (kind === 'fruit') ball(x, y + 0.14, z, 0.15, FRUIT[i % 3], 0.3);
+    else if (kind === 'flowers') { box(x, y, z, 0.08, 0.28, 0.08, '#4f7a3a'); ball(x, y + 0.34, z, 0.13, FRUIT[(i + 3) % 5], 0.3); }
+    else if (i < 4) { ball(x + i * 0.05, y + 0.08, z, 0.14, '#eee3d0', 0.3); }
+  }
+  if (kind === 'noodle') { box(b.x + 1.2, y, b.z, 0.5, 0.45, 0.5, '#6b6f75', '#aab', 0.2); for (let i = 0; i < 3; i++) ball(b.x + 1.2 + i * 0.08, y + 0.75 + i * 0.28, b.z, 0.1 + i * 0.04, 'rgba(255,255,255,.55)', 0.4); }
+}
+function seller(x, z, shirt, y = 0.37) {
+  box(x, y, z, 0.55, 0.65, 0.4, shirt, shirt, 0.2); ball(x, y + 0.88, z, 0.22, '#c08a63', 0.4); ball(x, y + 1.0, z - 0.04, 0.2, '#3b2c24', 0.3);
+}
+function cat(x, y, z) {
+  const col = '#e08a35';
+  box(x, y + 0.16, z, 0.62, 0.26, 0.26, col, '#eca04c', 0.5);
+  for (const u of [-0.22, 0.22]) box(x + u, y, z, 0.1, 0.18, 0.2, col, col, 0.5);
+  ball(x + 0.38, y + 0.52, z, 0.2, col, 0.7);
+  for (const u of [-0.1, 0.1]) face([[x + 0.38 + u - 0.07, y + 0.67, z], [x + 0.38 + u + 0.07, y + 0.67, z], [x + 0.38 + u, y + 0.84, z]], col, '#8a4a15', 0.8);
+  face([[x - 0.3, y + 0.38, z], [x - 0.55, y + 0.85, z], [x - 0.45, y + 0.88, z], [x - 0.2, y + 0.42, z]], col, '#8a4a15', 0.8);
+}
+function sellerBoat(b, kind) {
+  if (kind === 'fruit') { goods(b, 'fruit'); seller(b.x + 1.35, b.z, '#4a7fb5'); }
+  if (kind === 'noodle') { goods(b, 'noodle'); seller(b.x + 0.55, b.z - 0.35, '#c75d4d'); }
+  if (kind === 'flowers') { goods(b, 'flowers'); seller(b.x + 1.35, b.z, '#6a9e68'); }
+}
+function view(c, opts = {}) {
+  cam = { x: c.eye[0], y: c.eye[1], z: c.eye[2] };
+  const dx = c.at[0] - cam.x, dz = c.at[2] - cam.z, h = Math.hypot(dx, dz);
+  cam.fx = dx / h; cam.fz = dz / h;
+  const p = Math.atan2(cam.y - c.at[1], h);
+  cam.cp = Math.cos(p); cam.sp = Math.sin(p); cam.k = (c.k || 0.9) * Math.max(W, H * 0.8);
+  const horizon = H / 2 - Math.tan(p) * cam.k;
+  const sky = g.createLinearGradient(0, 0, 0, Math.max(1, horizon));
+  sky.addColorStop(0, '#8fcdea'); sky.addColorStop(1, '#fbeed2');
+  g.fillStyle = sky; g.fillRect(0, 0, W, H);
+  g.fillStyle = '#a9c98a'; g.fillRect(0, horizon, W, H - horizon);
+  // ground layers first, always under everything else
+  const flat = (x0, z0, x1, z1, y, f) => face([[x0, y, z0], [x1, y, z0], [x1, y, z1], [x0, y, z1]], f);
+  flat(-60, -60, 60, -9, 0, '#a9c98a'); flat(-60, -9, 60, 9, 0, '#6fb9b4'); flat(-60, 9, 60, 60, 0, '#cfd9a0'); flush();
+  for (let i = 0; i < 70; i++) { const x = (i * 37 % 71) - 35, z = (i * 13 % 17) - 8; flat(x, z, x + 1.4, z + 0.07, 0.01, '#a4dbd4'); }
+  flush();
+  // far trees, houses on stilts
+  for (let x = -50; x <= 50; x += 4.5) ball(x, 2.5 + (Math.abs(x * 3) % 4) * 0.5, -27, 2.8, (x / 4.5) % 2 ? '#6f9d5c' : '#82ab66');
+  for (const o of HOUSES) {
+    for (const u of [-2.3, 0, 2.3]) for (const v of [-1.8, 2.1]) box(o.x + u, 0, o.z + v, 0.22, 1.5, 0.22, '#6d4a2d');
+    box(o.x, 1.5, o.z, o.w, 0.15, o.d + 0.6, '#8a6440', '#b98f62');
+    box(o.x, 1.65, o.z - 0.4, o.w - 0.8, 2.3, o.d - 1.2, o.wall);
+    box(o.x - 1.1, 2.2, o.z + 1.3, 0.9, 1.0, 0.1, '#4c6b78'); box(o.x + 1.0, 1.65, o.z + 1.3, 0.9, 1.8, 0.1, '#6d4a2d');
+    const y = 3.95, a = o.w / 2, d = o.d / 2;
+    face([[o.x - a, y, o.z + d], [o.x + a, y, o.z + d], [o.x + a * 0.7, y + 1.6, o.z], [o.x - a * 0.7, y + 1.6, o.z]], o.roof, '#3a2418', 0.4);
+    for (const s of [-1, 1]) face([[o.x + s * a, y, o.z + d], [o.x + s * a, y, o.z - d], [o.x + s * a * 0.7, y + 1.6, o.z]], '#6a4030', '#3a2418', 0.3);
+  }
+  // walkways and the rail
+  for (const [z0, z1, rz] of [[9, 12, 9.1], [-11, -9, -9.1]]) {
+    for (let x = -36; x < 36; x += 1.2) box(x + 0.55, 0.15, (z0 + z1) / 2, 1.1, 0.15, z1 - z0, '#9b744b', '#c99d6b', -2);
+    for (let x = -36; x <= 36; x += 1.5) box(x, 0.3, rz, 0.12, 0.65, 0.12, '#7a2f22');
+    for (let x = -36; x < 36; x += 1.5) box(x + 0.75, 0.85, rz, 1.5, 0.1, 0.1, '#9c3d2e');
+  }
+  for (const b of SCENERY) {
+    if (opts.hide?.(b)) continue;
+    hull(b, null); box(b.x - 0.6, 0.35, b.z, 0.1, 1.2, 0.1, '#6d4a2d'); box(b.x + 0.6, 0.35, b.z, 0.1, 1.2, 0.1, '#6d4a2d');
+    box(b.x, 1.55, b.z, 1.7, 0.12, 1.5, '#6f808b', '#92a5b0');
+    for (let i = 0; i < 5; i++) ball(b.x - 1.2 + i * 0.6, 0.55, b.z, 0.17, FRUIT[(i + Math.round(b.x + 40)) % 5], 0.1);
+  }
+  ROUTE.forEach((b, i) => {
+    const bob = Math.sin(i * 1.3) * 0.07;
+    hull(b, b.gran ? '#e46d9a' : '#f6d34a', bob);
+    if (b.gran) { seller(b.x + 1.35, b.z, '#8c6bb1'); goods(b, 'flowers', bob); }
+  });
+  for (const b of SIDE) { hull(b, '#f08a2c'); sellerBoat(b, b.fruit ? 'fruit' : b.noodle ? 'noodle' : 'flowers'); }
+  // the bridge
+  for (let z = -11; z < 11; z += 0.8) {
+    const y = arch(z + 0.4);
+    box(BRIDGE_X, y - 0.16, z + 0.4, BRIDGE_W, 0.16, 0.78, '#7d5433', '#b3865a', 0.2);
+    for (const s of [-1, 1]) { box(BRIDGE_X + s * 1.45, y, z + 0.4, 0.1, 0.8, 0.1, '#7a2f22', null, 0.3); box(BRIDGE_X + s * 1.45, y + 0.75, z + 0.4, 0.1, 0.12, 0.8, '#9c3d2e', '#c2543f', 0.35); }
+  }
+  for (const z of [-7, 7]) for (const s of [-1, 1]) box(BRIDGE_X + s * 1.3, 0, z, 0.25, arch(z) - 0.1, 0.25, '#5f3f27');
+  opts.extra?.();
+  flush();
+}
+const project = (p) => { const [r, u, f] = toCam(p); return [W / 2 + r / f * cam.k, H / 2 - u / f * cam.k]; };
+function ring(x, y, z, r, col, width) {
+  g.beginPath();
+  for (let i = 0; i <= 32; i++) { const a = i / 32 * Math.PI * 2; const p = project([x + Math.cos(a) * r, y, z + Math.sin(a) * r]); i ? g.lineTo(...p) : g.moveTo(...p); }
+  g.strokeStyle = col; g.lineWidth = width; g.stroke();
+}
+function arc(a, b, lift) {
+  g.beginPath(); g.setLineDash([7, 7]); g.strokeStyle = '#fff'; g.lineWidth = 3;
+  for (let i = 0; i <= 24; i++) { const u = i / 24; const p = project([a.x + (b.x - a.x) * u, 0.45 + 4 * lift * u * (1 - u), a.z + (b.z - a.z) * u]); i ? g.lineTo(...p) : g.moveTo(...p); }
+  g.stroke(); g.setLineDash([]);
+}
+function banner(title, note) { label(title, W / 2, 24, W < 500 ? 15 : 19); label(note, W / 2, H - 22, W < 500 ? 11 : 14); }
+
+function hop() {
+  const a = ROUTE[2], b = ROUTE[3];
+  view({ eye: [a.x - 4.2, 2.5, a.z + 3.0], at: [b.x + 1.5, 0.3, b.z - 0.7], k: 0.82 }, { extra: () => cat(a.x + 0.1, 0.43, a.z) });
+  arc(a, b, 0.8); ring(b.x, 0.45, b.z, 0.62, '#fff', 4);
+  const t = project([b.x, 1.25, b.z]); label('♪  hop!', t[0], t[1], 17);
+  banner('Stepping stones of boats: the next boat rises, a ring lights, press to hop', 'Press any time: she always lands on a boat. On the beat she also gets a note and a ripple.');
+}
+function gran() {
+  const a = ROUTE[12], b = ROUTE[13];
+  view({ eye: [a.x - 3.6, 2.3, a.z + 3.4], at: [b.x, 0.5, b.z - 0.2], k: 0.82 }, { extra: () => { cat(b.x - 0.35, 0.43, b.z + 0.15); ball(b.x + 0.2, 0.55, b.z + 0.15, 0.17, '#f2a02c', 1.5); } });
+  const t = project([b.x + 1.35, 2.0, b.z]); label('“Oh, a mango! Thank you, little one.”', t[0] - 40, t[1], 15);
+  banner('The far end: one fruit for Gran', 'Gran is a seller who sits with her flowers. No offering, no costume: everyday clothes.');
+}
+function bridge() {
+  view({ eye: [BRIDGE_X - 1.2, 6.3, 2.2], at: [BRIDGE_X + 9, 0.8, -5], k: 0.66 }, { extra: () => cat(BRIDGE_X + 1.2, 4.1, -0.4) });
+  banner('The walk back: over the arched bridge, looking down the boats', 'Rails on both sides. The stilt houses and Gran’s boat are in view.');
+}
+function phone() {
+  const a = ROUTE[5], b = ROUTE[6];
+  view({ eye: [a.x - 3.8, 3.2, a.z + 2.6], at: [b.x, 0.4, b.z - 0.4], k: 1.0 }, { extra: () => { cat(a.x, 0.43, a.z); ball(a.x + 0.65, 0.88, a.z, 0.12, '#f2a02c', 1.5); } });
+  arc(a, b, 0.8); ring(b.x, 0.45, b.z, 0.62, '#fff', 3);
+  g.fillStyle = 'rgba(30,40,50,.35)'; g.beginPath(); g.arc(70, H - 110, 46, 0, 7); g.fill(); g.beginPath(); g.arc(W - 70, H - 110, 38, 0, 7); g.fill();
+  label('move', 70, H - 110, 13); label('Hop', W - 70, H - 110, 15);
+  label('\u{1F96D} for Gran', W / 2, 60, 15);
+  banner('Phone, 390 x 844', 'Is the next boat clear under both thumbs?');
+}
+
+const SHOTS = { plan, hop, gran, bridge, phone };
+window.__shot = (name) => { size(innerWidth, innerHeight); SHOTS[name](); return name; };
+window.__shot('plan');
+window.__ready = true;
+</script>

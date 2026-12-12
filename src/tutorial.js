@@ -27,6 +27,10 @@ export const DONE_LINE_S = 4;      // the finish line stays this long
 export const HOME_RING_S = 6;      // the ring round the pause button stays this long
 export const GIFT_POINTS = 20;
 
+/** @typedef {{ t: string, step?: number, n?: number }} Effect */
+/** @typedef {{ active?: boolean, moved: number, guideDist: number, canFeed?: boolean, hasTreasure?: boolean }} Facts */
+
+/** @type {Record<number, number>} */
 const NUDGES = { 1: 3, 2: 2, 3: 2, 4: 2, 5: 2 };
 
 // createTutorial({ step, did }) -> the machine. `step` and `did` are what a
@@ -53,7 +57,7 @@ export function createTutorial({ step = STEP.walk, did = {} } = /** @type {any} 
   let hasTreasure = true;
   let entered = false; // the current step's entry effects have been given
 
-  const stepDone = (s) => (
+  const stepDone = (/** @type {number} */ s) => (
     s === STEP.walk ? done.moved || done.hello
       : s === STEP.hello ? done.hello
         : s === STEP.fish ? done.fish || !canFeed
@@ -62,6 +66,7 @@ export function createTutorial({ step = STEP.walk, did = {} } = /** @type {any} 
               : false
   );
 
+  /** @param {number} s @param {Effect[]} out */
   function enter(s, out) {
     at = s;
     idle = 0; stage = 0; clock = 0; since = 0; away = 0; grow = false; thumb = null; more = false;
@@ -74,6 +79,7 @@ export function createTutorial({ step = STEP.walk, did = {} } = /** @type {any} 
   }
 
   // Move on past every step whose thing is already done.
+  /** @param {Effect[]} out */
   function advance(out) {
     if (at > STEP.pounce) return;
     if (!entered) {
@@ -86,6 +92,7 @@ export function createTutorial({ step = STEP.walk, did = {} } = /** @type {any} 
     if (s !== at) enter(s, out);
   }
 
+  /** @param {Effect[]} out */
   function nudge(out) {
     stage += 1;
     if (at === STEP.walk) {
@@ -122,7 +129,8 @@ export function createTutorial({ step = STEP.walk, did = {} } = /** @type {any} 
 
     // The thing just happened. `guide` is true when it was done to the guide
     // cat (a hello, a fish). Returns the effects.
-    note(what, /** @type {{ guide?: boolean }} */ { guide = false } = {}) {
+    note(/** @type {string} */ what, /** @type {{ guide?: boolean }} */ { guide = false } = {}) {
+      /** @type {Effect[]} */
       const out = [];
       if (at >= STEP.finish) return out;
       if (what === 'greet') {
@@ -149,7 +157,8 @@ export function createTutorial({ step = STEP.walk, did = {} } = /** @type {any} 
     //   guideDist    metres from the cat to the guide
     //   canFeed      the guide can be fed on this walk
     //   hasTreasure  there is a treasure left to lead to
-    update(dt, f = {}) {
+    update(/** @type {number} */ dt, /** @type {Facts} */ f = /** @type {Facts} */ ({})) {
+      /** @type {Effect[]} */
       const out = [];
       const step = Number.isFinite(dt) && dt > 0 ? dt : 0;
       if (at >= STEP.off) return out;
@@ -224,6 +233,7 @@ export function createTutorial({ step = STEP.walk, did = {} } = /** @type {any} 
 //   'part'   left half way once: one more try, from step 2
 //   anything else: not guided
 // Only on the street, never the den, never in a room (the caller's rules).
+/** @param {unknown} first */
 export function guidedStart(first) {
   if (first === null) return { step: STEP.walk };
   if (first === 'part') return { step: STEP.hello };

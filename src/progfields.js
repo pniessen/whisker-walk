@@ -115,8 +115,7 @@ export function sanitizeKitten(v) {
 /** @param {Untrusted} v @returns {Race} */
 export function sanitizeRace(v) {
   const date = typeof v?.date === 'string' && YMD_PATTERN.test(v.date) ? v.date : null;
-  const knownAreas = new Set(Object.keys(CATALOG.areas));
-  const area = typeof v?.area === 'string' && knownAreas.has(v.area) ? v.area : null;
+  const area = typeof v?.area === 'string' && KNOWN_AREA_IDS.has(v.area) ? v.area : null;
   const bestMs = typeof v?.bestMs === 'number' && Number.isFinite(v.bestMs) && v.bestMs > 0 && v.bestMs <= RACE_MS_MAX
     ? v.bestMs : null;
   return { date, area, bestMs };

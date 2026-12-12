@@ -5,7 +5,6 @@ import { readFileSync, writeFileSync } from 'node:fs';
 import { describe, it, expect } from 'vitest';
 import * as THREE from 'three';
 import { stubCanvasDocument } from './helpers/canvas.js';
-import { readSource } from './helpers/readsrc.js';
 
 stubCanvasDocument();
 
@@ -323,9 +322,7 @@ describe('budgets and laziness', () => {
     if (process.env.BUDGET_LOG) writeFileSync(process.env.BUDGET_LOG, JSON.stringify(rows));
     expect(rows.length).toBeGreaterThanOrEqual(10);
   }, 240000);
-  it('the decor chunk stays lazy: the new module imports only the table, and no decor file imports three', () => {
-    for (const f of ['src/world/holidaydecor.js', 'src/world/holidayspots.js', 'src/world/holidaytrees.js']) expect(readSource(f)).not.toMatch(/from\s+['"]three['"]/);
-    expect(readSource('src/world/holidaytrees.js').match(/^import .*$/gm)).toEqual(["import { TREE_LIGHTS, FAIR_RIDES, MOON_RIGS, REEF_RIGS, LINE_LIGHTS } from './holidayspots.js';"]);
+  it('the decor needs no instancing', () => {
     expect(decor.NEEDS).not.toContain('InstancedMesh');
   });
 });

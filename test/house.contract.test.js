@@ -1927,6 +1927,129 @@ describe('the old house glow', () => {
   });
 });
 
+// ───────────────────────────── HSE-2: the cat's things in the rooms (beauty pass) ─────────────────────────────
+// A feather wand and a felt mouse on the hall runner, a scratching post in the living room, pulled threads on a wing chair arm,
+// a cat bed in the bedroom, a bowl, a water dish and some kibble in the kitchen (housetoyplan.js rows,
+// housetoys.js builders). Still, low, walked over; no collider, perch, path or spot moves. Drawn into the room's walked-over mesh
+// (the post into its prop merge, no caster), so no level gains a mesh. Triangles, before -> after, by the budget test's measure
+// (test/housebudget.test.js, dusk, her cat alone): the ground floor 70,255 -> 70,567 against its 70,600 (the pieces: 312 of them);
+// upstairs gains the bed's 186 (it is no level's worst); meshes and casters 0 -> 0.
+await (await import('../src/world/housestages.js')).loadHouseStages(); // the cat's things are drawn from the wing stage (housestagewing.js), as the game loads it before build()
+const TOYS = await import('../src/world/housetoyplan.js');
+const HP = await import('../src/world/housefurniture.js');
+const THREE = await import('three');
+const HT = await import('../src/world/housethings.js');
+const { HOUSE_FURNITURE, HOUSE_DOORWAYS, HOUSE_STAIRS, HOUSE_SPAWN, TALL_H, houseColliders } = await import('../src/world/houseplan.js');
+describe('HSE-2: the cat\'s things', () => {
+  const rows = TOYS.TOY_ROWS;
+  const plan = P.furniture.filter((f) => rows.some((t) => t.id === f.id));
+  const wear = (f) => f.kind.endsWith('wear'); // drawn on a piece, so on its footprint
+  const rect = (f) => { const c = Math.abs(Math.cos(f.rotY)), s = Math.abs(Math.sin(f.rotY)); const hx = (f.w * c + f.d * s) / 2, hz = (f.w * s + f.d * c) / 2; return { x0: f.x - hx, x1: f.x + hx, z0: f.z - hz, z1: f.z + hz }; };
+  const gap = (a, b) => Math.hypot(Math.max(0, a.x0 - b.x1, b.x0 - a.x1), Math.max(0, a.z0 - b.z1, b.z0 - a.z1));
+  const toSegment = (r, [ax, az], [bx, bz]) => { // the least distance from a rectangle to a segment (sampled every 5 cm)
+    const n = Math.max(2, Math.ceil(Math.hypot(bx - ax, bz - az) / 0.05)); let best = Infinity;
+    for (let i = 0; i <= n; i++) { const x = ax + ((bx - ax) * i) / n, z = az + ((bz - az) * i) / n; best = Math.min(best, Math.hypot(Math.max(0, r.x0 - x, x - r.x1), Math.max(0, r.z0 - z, z - r.z1))); }
+    return best;
+  };
+  const tris = (f) => { const g = HP.furnitureGeometry(f); return g.index ? g.index.count / 3 : g.attributes.position.count / 3; };
+
+  it('is eight rows in the plan, apart from the rooms\' own rows, on their rooms\' levels', () => {
+    expect(rows.length).toBe(8);
+    expect(plan.length).toBe(8);
+    expect(new Set(P.furniture.map((f) => f.id)).size).toBe(P.furniture.length);
+    expect(HOUSE_FURNITURE.some((f) => rows.some((t) => t.id === f.id))).toBe(false); // the rooms' own rows are what they were (housewingplan.test.js pins their hash)
+    for (const f of plan) expect(f.level, f.id).toBe(P.rooms.find((r) => r.id === f.room).level);
+    expect(new Set(rows.map((f) => f.kind))).toEqual(new Set(['toy', 'smallpost', 'armwear', 'catbed', 'bowl']));
+  });
+
+  it('every one lies inside its room\'s floor, clear of every other piece (0.15 m), doorway, stair, route and story spot', () => {
+    const others = P.furniture.filter((f) => !['rug', 'runner'].includes(f.kind)); // a toy may lie on a rug or the runner
+    for (const f of plan) {
+      const room = P.rooms.find((r) => r.id === f.room);
+      const r = rect(f);
+      expect(r.x0, f.id).toBeGreaterThanOrEqual(room.minX + 0.1); expect(r.x1, f.id).toBeLessThanOrEqual(room.maxX - 0.1);
+      expect(r.z0, f.id).toBeGreaterThanOrEqual(room.minZ + 0.1); expect(r.z1, f.id).toBeLessThanOrEqual(room.maxZ - 0.1);
+      if (wear(f)) { // drawn on its host: the same footprint as a solid piece in the room, and no taller than it
+        const host = others.find((o) => !rows.some((t) => t.id === o.id) && o.room === f.room && o.x === f.x && o.z === f.z && o.rotY === f.rotY && o.w === f.w && o.d === f.d);
+        expect(host, f.id).toBeTruthy();
+        expect(f.h, f.id).toBeLessThanOrEqual(host.h);
+        continue;
+      }
+      for (const o of others) if (o.id !== f.id && o.room === f.room && !(wear(o))) expect(gap(r, rect(o)), `${f.id} / ${o.id}`).toBeGreaterThanOrEqual(0.15 - 1e-9);
+      for (const d of HOUSE_DOORWAYS.filter((q) => q.rooms.includes(f.room))) { // the opening: width along its wall
+        const seg = d.axis === 'x' ? [[d.x, d.z - d.width / 2], [d.x, d.z + d.width / 2]] : [[d.x - d.width / 2, d.z], [d.x + d.width / 2, d.z]];
+        expect(toSegment(r, ...seg), `${f.id} / ${d.id}`).toBeGreaterThanOrEqual(0.15);
+      }
+      const opens = [...HOUSE_DOORWAYS.filter((q) => q.rooms.includes(f.room)).map((d) => [d.x, d.z])];
+      for (const s of HOUSE_STAIRS) {
+        const alongZ = s.x0 === s.x1;
+        const sr = alongZ ? { x0: s.x0 - s.width / 2, x1: s.x0 + s.width / 2, z0: Math.min(s.z0, s.z1), z1: Math.max(s.z0, s.z1) } : { x0: Math.min(s.x0, s.x1), x1: Math.max(s.x0, s.x1), z0: s.z0 - s.width / 2, z1: s.z0 + s.width / 2 };
+        expect(gap(r, sr), `${f.id} / stair ${s.id}`).toBeGreaterThanOrEqual(0.15);
+        for (const [x, z] of [[s.x0, s.z0], [s.x1, s.z1]]) if (x >= room.minX - 0.01 && x <= room.maxX + 0.01 && z >= room.minZ - 0.01 && z <= room.maxZ + 0.01) opens.push([x, z]);
+      }
+      if (HOUSE_SPAWN.x >= room.minX && HOUSE_SPAWN.x <= room.maxX && HOUSE_SPAWN.z >= room.minZ && HOUSE_SPAWN.z <= room.maxZ) opens.push([HOUSE_SPAWN.x, HOUSE_SPAWN.z]);
+      for (let i = 0; i < opens.length; i++) for (let j = i + 1; j < opens.length; j++) expect(toSegment(r, opens[i], opens[j]), `${f.id} on a route`).toBeGreaterThanOrEqual(0.08);
+      const spots = [...HT.HOUSE_YARN_SPOTS, ...HT.HOUSE_SCENICS, ...HT.HOUSE_FINDS, ...HT.HOUSE_MICE, ...HT.HOUSE_GOLD_MICE, ...HT.HOUSE_HIDES, ...HT.HOUSE_KNOCKABLES.flatMap((k) => [k, { x: k.fallTo.x, z: k.fallTo.z }])];
+      for (const s of spots) expect(toSegment(r, [s.x, s.z], [s.x2 ?? s.x, s.z2 ?? s.z]), `${f.id} on a spot at ${s.x},${s.z}`).toBeGreaterThanOrEqual(0.3);
+    }
+  });
+
+  it('is low, still and walked over: no collider, no ledge, no fade, nothing tall; the post is the one solid piece and throws no shadow', () => {
+    for (const f of plan) {
+      expect(f.h, f.id).toBeLessThan(TALL_H);
+      expect(f.ledge, f.id).toBeUndefined(); expect(f.fade, f.id).toBeUndefined();
+      if (f.kind === 'smallpost') { expect(f.r, f.id).toBeGreaterThan(0); expect(f.nocast, f.id).toBe(true); expect(f.h, f.id).toBeLessThanOrEqual(0.6); expect(Math.min(f.w, f.d), f.id).toBeLessThanOrEqual(0.4); } else expect(f.r, f.id).toBe(0);
+    }
+    const colliders = houseColliders(P);
+    expect(colliders.filter((c) => plan.some((f) => f.r === 0 && !wear(f) && Math.hypot(c.x - f.x, c.z - f.z) < f.w / 2)).length).toBe(0); // the flat ones have none under them
+    expect(colliders.filter((c) => Math.hypot(c.x - 16.4, c.z - 3.4) < 0.3).length).toBeGreaterThan(0); // the post has
+    for (const f of plan.filter((q) => q.r === 0)) expect(f.h, f.id).toBeLessThanOrEqual(0.7); // houseplan.test.js's rule for what is walked over
+  });
+
+  it('draws into the rooms\' existing meshes: the flat ones into one walked-over, shadowless mesh a room; each level\'s count stays at or under its ceiling', () => {
+    const mat = new THREE.MeshBasicMaterial();
+    const flat = plan.filter((f) => f.r === 0);
+    for (const room of ['hall', 'kitchen', 'bedroom', 'parlour']) {
+      const list = P.furniture.filter((f) => f.room === room && f.r === 0);
+      const m = HP.flatsMesh(list, 0, mat, `houseFlats:${room}`);
+      expect(m.isMesh, room).toBe(true); expect(m.castShadow, room).toBe(false); expect(m.userData.noMerge && m.userData.houseFlat, room).toBeTruthy(); // the one mesh of the room's walked-over things, as before
+      expect(list.some((f) => flat.includes(f)), room).toBe(true);
+    }
+    const post = plan.find((f) => f.kind === 'smallpost');
+    expect(HP.furnitureMesh(post, mat).castShadow).toBe(false);
+    // triangles by level, then in all: ceilings with the ground floor's 400 of room in the house budget (housebudget.test.js)
+    const by = {}; for (const f of plan) { const t = tris(f); expect(t, f.id).toBeLessThanOrEqual(200); by[f.level] = (by[f.level] ?? 0) + t; }
+    expect(by.ground).toBeLessThanOrEqual(330);
+    expect(by.upstairs).toBeLessThanOrEqual(200);
+    expect(Object.values(by).reduce((a, b) => a + b, 0)).toBeLessThanOrEqual(520);
+  });
+
+  it('gives every toy builder its own name: none overrides a wing builder, and the wonder room\'s post is still the wing\'s', async () => {
+    const { TOY_BUILDERS } = await import('../src/world/housetoys.js');
+    const { WING_BUILDERS } = await import('../src/world/housewingparts.js');
+    const { ST } = await import('../src/world/housestages.js');
+    for (const k of Object.keys(TOY_BUILDERS)) expect(Object.keys(WING_BUILDERS), k).not.toContain(k);
+    const wonderPost = P.furniture.find((f) => f.id === 'wonder-post');
+    expect(wonderPost.kind).toBe('scratchpost');
+    expect(ST.wing.builders[wonderPost.kind]).toBe(WING_BUILDERS.scratchpost);
+  });
+
+  it('is drawn inside its footprint and height, the same every time (no clock, no chance, no light, no texture, no mesh of its own)', () => {
+    for (const f of plan) {
+      const g = HP.furnitureGeometry(f); g.computeBoundingBox();
+      const b = g.boundingBox;
+      expect(b.min.y, f.id).toBeGreaterThanOrEqual(-1e-6);
+      expect(b.max.y, f.id).toBeLessThanOrEqual(f.h + 0.02);
+      if (!wear(f)) { expect(Math.max(Math.abs(b.min.x), Math.abs(b.max.x)), f.id).toBeLessThanOrEqual(f.w / 2 + 0.03); expect(Math.max(Math.abs(b.min.z), Math.abs(b.max.z)), f.id).toBeLessThanOrEqual(f.d / 2 + 0.03); }
+      expect(Array.from(HP.furnitureGeometry(f).attributes.position.array), f.id).toEqual(Array.from(g.attributes.position.array));
+    }
+    for (const file of ['src/world/housetoys.js', 'src/world/housetoyplan.js']) {
+      const src = readSource(file).split('\n').filter((l) => !l.trim().startsWith('//')).map((l) => l.replace(/\/\/.*$/, '')).join('\n');
+      expect(src, file).not.toMatch(/Math\.random|Date\.|performance\.|requestAnimationFrame|setTimeout|new THREE\.Mesh|Light\(|Texture|\.update\b|sound|audio/i);
+    }
+  });
+});
+
 // ───────────────────────────── the tables the passes filled ─────────────────────────────
 
 describe('reduced motion: everything stands still and is the same at every hour and date', () => {

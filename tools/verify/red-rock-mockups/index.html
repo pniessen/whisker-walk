@@ -1,0 +1,248 @@
+<!doctype html>
+<meta charset="utf-8">
+<title>Red rock desert mock-ups (throwaway)</title>
+<style>
+  html, body { margin: 0; overflow: hidden; background: #000; font: 600 14px Avenir, sans-serif; color: #fff6e4; }
+  #labels div { position: fixed; transform: translate(-50%, -50%); background: #2a1c18cc; padding: 2px 8px; border-radius: 8px; white-space: nowrap; font-size: 13px; }
+  #cap { position: fixed; left: 10px; top: 10px; background: #2a1c18cc; padding: 6px 12px; border-radius: 10px; max-width: calc(100% - 40px); }
+</style>
+<div id="labels"></div><div id="cap"></div>
+<script type="module">
+  // Design mock-ups for docs/superpowers/specs/2026-12-10-red-rock-desert-design.md. Flat primitive shapes only:
+  // composition and sizes, NOT the game's renderer, models or art. Served by the dev server like verify-places.html;
+  // window.__shot(name) draws one view (scripts/record-page.mjs --shots plan,wash,fins,frame).
+  import * as THREE from 'three';
+
+  const renderer = new THREE.WebGLRenderer({ antialias: true, preserveDrawingBuffer: true });
+  renderer.setPixelRatio(1);
+  renderer.setSize(innerWidth, innerHeight);
+  document.body.appendChild(renderer.domElement);
+
+  const mats = new Map();
+  const mat = (c, o = {}) => {
+    const k = c + JSON.stringify(o);
+    if (!mats.has(k)) mats.set(k, new THREE.MeshLambertMaterial({ color: c, flatShading: true, ...o }));
+    return mats.get(k);
+  };
+  let scene;
+  const add = (geo, c, x, y, z, o) => { const m = new THREE.Mesh(geo, mat(c, o)); m.position.set(x, y, z); scene.add(m); return m; };
+  const box = (w, h, d, c, x, y, z, o) => add(new THREE.BoxGeometry(w, h, d), c, x, y, z, o);
+  const cyl = (rt, rb, h, c, x, y, z, seg = 8, o) => add(new THREE.CylinderGeometry(rt, rb, h, seg), c, x, y, z, o);
+  const ball = (r, c, x, y, z, sx = 1, sy = 1, sz = 1) => { const m = add(new THREE.IcosahedronGeometry(r, 1), c, x, y, z); m.scale.set(sx, sy, sz); return m; };
+  const flat = (w, d, c, x, y, z, ry = 0, o) => { const m = add(new THREE.PlaneGeometry(w, d), c, x, y, z, o); m.rotation.set(-Math.PI / 2, 0, ry); return m; };
+  // A ribbon along (x,z) points: the road and the wash.
+  function ribbon(pts, w, c, y) {
+    for (let i = 0; i < pts.length - 1; i++) {
+      const [ax, az] = pts[i], [bx, bz] = pts[i + 1];
+      const len = Math.hypot(bx - ax, bz - az);
+      const m = add(new THREE.BoxGeometry(w, 0.04, len + w * 0.5), c, (ax + bx) / 2, y, (az + bz) / 2);
+      m.rotation.y = Math.atan2(bx - ax, bz - az);
+    }
+  }
+  let seed = 7;
+  const rnd = () => (seed = (seed * 16807) % 2147483647) / 2147483647;
+
+  // ---- the plan (metres; x east, z south). Zone 1, the Flats: z -40..40. Zone 2, the Stone Windows: z -120..-40. ----
+  const WASH = [[44, -30], [30, -18], [16, -12], [6, -2], [-6, 6], [-16, 16], [-26, 24]];
+  const ROAD = [[4, 40], [4, -26]];
+  const FINS = [[-38, -76, 22], [-32.4, -74, 26], [-26.8, -78, 20], [-21.2, -75, 24], [-15.6, -73, 26], [-10, -77, 18]]; // x, centre z, length
+
+  function butte(x, z, r, h, c = '#b5482c') {
+    cyl(r * 1.25, r * 1.8, h * 0.22, '#8f3b27', x, h * 0.11, z, 7);
+    cyl(r * 0.92, r * 1.08, h * 0.62, c, x, h * 0.5, z, 7);
+    cyl(r * 0.98, r * 0.98, h * 0.07, '#7e3222', x, h * 0.845, z, 7);
+    cyl(r * 0.7, r * 0.82, h * 0.12, '#c25a36', x, h * 0.93, z, 7);
+  }
+  function sage(x, z, s = 1) { for (let i = 0; i < 3; i++) ball(0.32 * s, i === 1 ? '#8fa17c' : '#7c9070', x + (i - 1) * 0.3 * s, 0.22 * s, z + (rnd() - 0.5) * 0.3, 1, 0.8, 1); }
+  function juniper(x, z) { cyl(0.18, 0.25, 0.9, '#6b4a33', x, 0.45, z, 5); ball(1.1, '#45603f', x, 1.6, z, 1, 0.9, 1); ball(0.7, '#51704a', x + 0.6, 2.0, z + 0.2); }
+  function cat(x, z, c = '#e8953c', ry = 0, y = 0) {
+    const g = new THREE.Group(); g.position.set(x, y, z); g.rotation.y = ry; scene.add(g);
+    const p = (geo, col, px, py, pz) => { const m = new THREE.Mesh(geo, mat(col)); m.position.set(px, py, pz); g.add(m); return m; };
+    p(new THREE.BoxGeometry(0.3, 0.3, 0.55), c, 0, 0.36, 0);
+    p(new THREE.BoxGeometry(0.3, 0.28, 0.26), c, 0, 0.56, 0.34);
+    for (const s of [-1, 1]) { p(new THREE.ConeGeometry(0.07, 0.15, 4), c, s * 0.09, 0.77, 0.34); p(new THREE.BoxGeometry(0.06, 0.07, 0.02), '#222', s * 0.07, 0.59, 0.475); }
+    for (const sx of [-1, 1]) for (const sz of [-1, 1]) p(new THREE.BoxGeometry(0.08, 0.24, 0.08), c, sx * 0.1, 0.12, sz * 0.2);
+    p(new THREE.BoxGeometry(0.07, 0.45, 0.07), c, 0, 0.66, -0.3).rotation.x = -0.4;
+    return g;
+  }
+  function roadrunner(x, z, ry = 0) {
+    const g = new THREE.Group(); g.position.set(x, 0, z); g.rotation.y = ry; scene.add(g);
+    const p = (geo, col, px, py, pz, rx = 0) => { const m = new THREE.Mesh(geo, mat(col)); m.position.set(px, py, pz); m.rotation.x = rx; g.add(m); };
+    p(new THREE.BoxGeometry(0.2, 0.2, 0.42), '#6e5b46', 0, 0.42, 0);
+    p(new THREE.BoxGeometry(0.1, 0.26, 0.1), '#6e5b46', 0, 0.56, 0.22, 0.4);
+    p(new THREE.BoxGeometry(0.14, 0.12, 0.18), '#4f4132', 0, 0.7, 0.3);
+    p(new THREE.ConeGeometry(0.04, 0.2, 4), '#333', 0, 0.69, 0.48, Math.PI / 2);
+    p(new THREE.ConeGeometry(0.05, 0.14, 4), '#3b2f25', 0, 0.83, 0.26, -0.5);
+    p(new THREE.BoxGeometry(0.1, 0.04, 0.55), '#3b2f25', 0, 0.62, -0.42, 0.6);
+    for (const k of [-1, 1]) p(new THREE.BoxGeometry(0.035, 0.34, 0.035), '#c8a25a', k * 0.07, 0.17, k * 0.07, k * 0.5);
+  }
+  function horse(x, z) { const c = '#5a3426'; box(2, 0.8, 0.6, c, x, 1.3, z); box(0.5, 0.9, 0.4, c, x + 1.1, 1.9, z); box(0.8, 0.4, 0.4, c, x + 1.45, 2.4, z); for (const dx of [-0.8, -0.5, 0.5, 0.8]) box(0.18, 1, 0.18, c, x + dx, 0.5, z); }
+  function cue(x, z, h = 6) { return add(new THREE.CylinderGeometry(0.35, 0.5, h, 12, 1, true), '#ffd860', x, h / 2, z, { transparent: true, opacity: 0.4, emissive: '#c8982a', depthWrite: false }); }
+
+  // A fin: a rounded sandstone wall running north-south, 2.4 m high, with a walk-up ramp at its south end.
+  function fin(x, z, len) {
+    const s = new THREE.Shape();
+    s.moveTo(-2.2, 0); s.lineTo(-1.1, 1.5); s.quadraticCurveTo(-0.8, 2.4, 0, 2.4); s.quadraticCurveTo(0.8, 2.4, 1.1, 1.5); s.lineTo(2.2, 0);
+    add(new THREE.ExtrudeGeometry(s, { depth: len, bevelEnabled: false }), '#c2603a', x, 0, z - len / 2);
+    for (const [y, c, w] of [[0.55, '#a84a30', 1.78], [1.15, '#d98a5a', 1.35]]) for (const k of [-1, 1]) box(0.12, 0.16, len + 0.05, c, x + k * w, y, z);
+    // the ramp: a wedge from the ground up to the top, about 20 degrees
+    const w = new THREE.Shape(); w.moveTo(0, 0); w.lineTo(6.6, 0); w.lineTo(0, 2.38); w.lineTo(0, 0);
+    const r = add(new THREE.ExtrudeGeometry(w, { depth: 1.4, bevelEnabled: false }), '#d67c4c', x + 0.7, 0, z + len / 2);
+    r.rotation.y = -Math.PI / 2;
+  }
+  // A freestanding arch: a slab with a rounded hole. It faces along `ry`.
+  function arch(x, z, w, h, d, ry, c = '#b9532f') {
+    const s = new THREE.Shape(), o = w / 2, i = w * 0.33, lift = h * 0.5;
+    s.moveTo(-o - 0.6, 0); s.lineTo(-o, lift); s.bezierCurveTo(-o, h * 1.08, o, h * 1.08, o, lift); s.lineTo(o + 0.6, 0);
+    s.lineTo(i, 0); s.lineTo(i, lift); s.bezierCurveTo(i, h * 0.86, -i, h * 0.86, -i, lift); s.lineTo(-i, 0); s.lineTo(-o - 0.6, 0);
+    const m = add(new THREE.ExtrudeGeometry(s, { depth: d, bevelEnabled: false, curveSegments: 10 }), c, x, 0, z);
+    m.rotation.y = ry; return m;
+  }
+  // A living crust garden: dark speckles ringed by cairns (the soft wall that keeps her on the rock).
+  function crust(x, z, r) {
+    for (let i = 0; i < 22; i++) { const a = rnd() * 6.28, k = Math.sqrt(rnd()) * r; ball(0.25 + rnd() * 0.25, i % 3 ? '#4d3d35' : '#5c4a3a', x + Math.cos(a) * k, 0.03, z + Math.sin(a) * k, 1, 0.35, 1); }
+    for (let i = 0; i < 11; i++) { const a = i / 11 * 6.28, px = x + Math.cos(a) * (r + 0.7), pz = z + Math.sin(a) * (r + 0.7); for (let j = 0; j < 3; j++) ball(0.26 - j * 0.06, '#d9b58c', px, 0.14 + j * 0.28, pz, 1, 0.65, 1); }
+  }
+  function bighorn(x, y, z, s, ry) {
+    const g = new THREE.Group(); g.position.set(x, y, z); g.rotation.y = ry; g.scale.setScalar(s); scene.add(g);
+    const p = (geo, col, px, py, pz, rx = 0) => { const m = new THREE.Mesh(geo, mat(col)); m.position.set(px, py, pz); m.rotation.x = rx; g.add(m); };
+    p(new THREE.BoxGeometry(0.34, 0.36, 0.6), '#a88563', 0, 0.55, 0);
+    p(new THREE.BoxGeometry(0.3, 0.3, 0.12), '#eadfc8', 0, 0.58, -0.32);
+    p(new THREE.BoxGeometry(0.16, 0.36, 0.16), '#a88563', 0, 0.78, 0.3, 0.45);
+    p(new THREE.BoxGeometry(0.24, 0.22, 0.28), '#b89572', 0, 0.98, 0.42);
+    for (const k of [-1, 1]) {
+      p(new THREE.ConeGeometry(0.05, 0.14, 5), '#6a553f', k * 0.09, 1.15, 0.38, -0.5);
+      p(new THREE.BoxGeometry(0.03, 0.04, 0.02), '#222', k * 0.07, 1.0, 0.57);
+      for (const j of [-1, 1]) p(new THREE.BoxGeometry(0.09, 0.4, 0.09), '#8a6c50', k * 0.12, 0.2, j * 0.22);
+    }
+  }
+
+  const SKIES = {
+    noon: ['#7fb4e4', '#f2d9b4', 2.2, 1.7, '#fff2dc', [-30, 60, 30]],
+    golden: ['#7b78b4', '#ffc47a', 1.4, 2.4, '#ffbe70', [-30, 26, 40]],
+    sunset: ['#4f4a86', '#f8985a', 1.2, 2.2, '#ffa458', [30, 24, 30]],
+  };
+
+  function build({ sky = 'noon', water = 0, bow = false, pools = false }) {
+    seed = 7;
+    scene = new THREE.Scene();
+    const [top, hor, amb, dir, tint, at] = SKIES[sky];
+    const dome = new THREE.SphereGeometry(420, 32, 16);
+    const cols = [], a = new THREE.Color(hor), b = new THREE.Color(top), p = dome.attributes.position;
+    for (let i = 0; i < p.count; i++) { const c = a.clone().lerp(b, Math.min(1, Math.max(0, p.getY(i) / 170))); cols.push(c.r, c.g, c.b); }
+    dome.setAttribute('color', new THREE.Float32BufferAttribute(cols, 3));
+    scene.add(new THREE.Mesh(dome, new THREE.MeshBasicMaterial({ vertexColors: true, side: THREE.BackSide, fog: false })));
+    scene.fog = new THREE.Fog(hor, 90, 420);
+    scene.add(new THREE.HemisphereLight('#ffffff', '#a8603c', amb));
+    const sun = new THREE.DirectionalLight(tint, dir); sun.position.set(...at); scene.add(sun);
+
+    flat(900, 900, '#c9804d', 0, -0.06, 0);
+    for (let i = 0; i < 90; i++) flat(3 + rnd() * 8, 2 + rnd() * 5, i % 2 ? '#bd7345' : '#d28f5b', (rnd() - 0.5) * 100, -0.045 + i * 1e-4, (rnd() - 0.5) * 80, rnd() * 3);
+    flat(100, 80, '#d6946a', 0, -0.02, -80); // zone 2: pale slickrock
+    for (let i = 0; i < 60; i++) flat(4 + rnd() * 9, 1 + rnd() * 3, i % 2 ? '#cd8660' : '#e0a276', (rnd() - 0.5) * 92, -0.015 + i * 1e-4, -80 + (rnd() - 0.5) * 72, (rnd() - 0.5) * 0.5);
+
+    // ---- zone 1, the Flats ----
+    ribbon(ROAD, 4, '#6b5a55', 0);
+    for (let z = -24; z < 40; z += 4) box(0.18, 0.02, 1.8, '#e8c978', 4, 0.03, z);
+    ribbon(WASH, 5, '#e3b07a', 0.04);
+    if (water) {
+      ribbon(WASH.slice(0, water), 3.4, '#6f8c9c', 0.09);
+      const [x, z] = WASH[water - 1]; for (let i = 0; i < 9; i++) ball(0.32, '#e6d2c2', x + (rnd() - 0.5) * 3, 0.14, z + (rnd() - 0.5) * 1.5, 1, 0.5, 1);
+    }
+    cyl(4.2, 4.2, 0.1, '#a8765a', -28, 0.04, 26, 20);
+    for (let i = 0; i < 14; i++) ball(0.5 + rnd() * 0.5, '#9c5a40', -28 + Math.cos(i / 2.3) * 4.6, 0.2, 26 + Math.sin(i / 2.3) * 4.6, 1, 0.6, 1);
+    butte(17, -31, 4, 13); butte(36, -29, 4.5, 11, '#a8432a'); // the Gap: the way into zone 2
+    for (let x = -50; x < 50; x += 3.2) if (x < 11 || x > 43) ball(2.2 + rnd(), '#a9573a', x, 0.2, -40 + (rnd() - 0.5) * 2, 1, 0.7, 1); // low rim between the zones
+    cyl(3.5, 6, 1.2, '#b96b45', -32, 0.6, -8, 9); box(1.8, 0.7, 1.1, '#9c4a32', -32, 1.5, -9);
+    for (let i = 0; i < 230; i++) {
+      const x = (rnd() - 0.5) * 100, z = (rnd() - 0.5) * 76;
+      if (!(x > 19 && x < 29 && z > -14 && z < 13) && Math.abs(x - 4) > 4 && Math.abs(x + 32) + Math.abs(z + 8) > 8 && !WASH.some(([wx, wz]) => Math.hypot(x - wx, z - wz) < 7)) sage(x, z, 0.7 + rnd() * 0.8);
+    }
+    for (const [x, z] of [[20, 15], [28, 13], [30, 20], [-40, 5], [-38, -22], [40, -6], [-14, 30], [-24, -30]]) juniper(x, z);
+    for (const [x, z, r] of [[-16, -24, 3], [34, 26, 3.2]]) crust(x, z, r);
+
+    // ---- zone 2, the Stone Windows ----
+    for (const [x, z, len] of FINS) fin(x, z, len);
+    arch(-37, -106, 5.6, 6.5, 1.2, Math.PI / 2); // the bowl's arch, on its west rim
+    box(1.4, 0.5, 1.2, '#e6b186', -23, 0.25, -106.6); // the frame stone, on its east rim
+    for (let i = 0; i < 26; i++) { const an = i / 26 * 6.28; if (Math.abs(Math.sin(an)) > 0.35) ball(0.8 + rnd() * 0.5, '#b8603c', -30 + Math.cos(an) * 9, 0.1, -106 + Math.sin(an) * 9, 1, 0.55, 1); }
+    // the Long Span, thin and wide, along the north side
+    for (let i = 0; i < 24; i++) {
+      const P = (t) => [t * 38, Math.sin(t * Math.PI) * 9];
+      const t0 = i / 24, [x0, y0] = P(t0), [x1, y1] = P((i + 1) / 24);
+      const m = box(Math.hypot(x1 - x0, y1 - y0) + 0.4, 1.0 + Math.abs(t0 - 0.5) * 1.8, 1.8, '#b9532f', (x0 + x1) / 2, (y0 + y1) / 2 + 0.4, -114);
+      m.rotation.z = Math.atan2(y1 - y0, x1 - x0);
+    }
+    arch(-42, -52, 4, 5, 1.2, 0.5); arch(-38.8, -53.8, 3, 3.8, 1.2, 0.5, '#a8482c'); // the Double Arch
+    cyl(0.7, 1.7, 4.2, '#a9502f', 4, 2.1, -55); ball(1.9, '#c2603a', 4, 5.4, -55, 1.15, 0.8, 1); // balanced rock
+    for (const [x, z, r] of [[15, -66, 1.2], [19, -70, 0.9], [24, -64, 0.5], [27, -73, 1.1], [18, -78, 0.7], [30, -68, 0.8], [22, -75, 0.45], [14, -73, 0.6], [26, -80, 0.9]]) {
+      cyl(r + 0.2, r + 0.2, 0.06, '#a8653f', x, 0.02, z, 14); cyl(r, r, 0.07, pools ? '#7ab0c4' : '#c08058', x, 0.05, z, 14);
+    }
+    for (const [x, z] of [[34, -90], [38, -72], [-4, -96], [12, -100], [46, -104], [-46, -92], [44, -48], [-6, -47]]) juniper(x, z);
+    for (let i = 0; i < 60; i++) { const x = 8 + rnd() * 38, z = -108 + rnd() * 22; sage(x, z, 0.6 + rnd() * 0.5); }
+    for (const [x, z, r] of [[10, -92, 3.4], [33, -100, 3]]) crust(x, z, r);
+
+    // ---- the far skyline, all outside the walkable box: flat-topped mesas and snow-topped mountains, no spire ----
+    for (const [x, z, r, h] of [[-110, -190, 18, 24], [60, -200, 14, 30], [140, -90, 14, 22], [-170, 30, 20, 20], [-190, -130, 24, 16], [120, 60, 18, 18], [-60, 140, 22, 16]]) butte(x, z, r, h, '#a65540');
+    for (const [x, h] of [[-90, 52], [-40, 66], [10, 48], [70, 60]]) {
+      add(new THREE.ConeGeometry(44, h, 7), '#7c6f94', x, h / 2 - 4, -300);
+      add(new THREE.ConeGeometry(44 * 0.3, h * 0.3, 7), '#f4f0ee', x, h * 0.85 - 3.6, -300);
+    }
+    for (const x of [-72, -68, -63]) horse(x, -38);
+    if (bow) ['#e8584a', '#f09a3c', '#f2d64a', '#6cc267', '#4aa8e0', '#8a6ad0'].forEach((c, i) => {
+      const m = new THREE.Mesh(new THREE.TorusGeometry(90 - i * 2.2, 1.1, 6, 64, Math.PI), new THREE.MeshBasicMaterial({ color: c, transparent: true, opacity: 0.65, fog: false }));
+      m.position.set(-150, -30, 80); m.rotation.y = 2.04; scene.add(m);
+    });
+  }
+
+  const cap = document.getElementById('cap'), labels = document.getElementById('labels');
+  function view(cam, caption, marks = []) {
+    cap.textContent = caption; labels.innerHTML = '';
+    cam.updateProjectionMatrix(); cam.updateMatrixWorld();
+    renderer.render(scene, cam);
+    for (const [text, x, y, z] of marks) {
+      const v = new THREE.Vector3(x, y, z).project(cam);
+      const d = document.createElement('div'); d.textContent = text;
+      d.style.left = `${(v.x + 1) / 2 * innerWidth}px`; d.style.top = `${(1 - v.y) / 2 * innerHeight}px`;
+      labels.appendChild(d);
+    }
+  }
+  const persp = (fov, from, to) => { const c = new THREE.PerspectiveCamera(fov, innerWidth / innerHeight, 0.1, 900); c.position.set(...from); c.lookAt(...to); return c; };
+
+  const SHOTS = {
+    plan() {
+      build({}); scene.fog = null;
+      const h = 176, w = h * innerWidth / innerHeight;
+      const c = new THREE.OrthographicCamera(-w / 2, w / 2, h / 2, -h / 2, 1, 900);
+      c.position.set(0, 300, -40); c.up.set(0, 0, -1); c.lookAt(0, 0, -40);
+      for (const [x, z, bw, bd] of [[0, -120, 100, 0.7], [0, 40, 100, 0.7], [-50, -40, 0.7, 160], [50, -40, 0.7, 160]]) box(bw, 0.4, bd, '#ffffff', x, 16, z);
+      view(c, 'Plan, 100 x 160 m, north up (white line = walkable edge)', [
+        ['Zone 2: the Stone Windows', -96, 1, -80], ['Zone 1: the Flats', -96, 1, 0],
+        ['A. Road in (arrive)', 4, 1, 34], ['B. Sunset Rock', -32, 2, -12], ['C. Dry wash', 12, 1, -7], ['Rock Pool', -28, 1, 33], ['Mosey\'s juniper shade', 30, 1, 20],
+        ['D. The Gap', 27, 1, -32], ['E. Landing shelf: Rusk', 40, 1, -50], ['F. Potholes', 22, 1, -72], ['G. Fin walk and slots', -24, 1, -62],
+        ['H. Bowl: arch and frame stone', -29, 1, -96], ['I. Long Span', 20, 1, -116], ['Balanced Rock', 4, 1, -56], ['Double Arch', -40, 1, -46], ['Cairns ring the crust', 10, 1, -87],
+      ]);
+    },
+    wash() {
+      build({ sky: 'noon', water: 4, bow: true });
+      cat(10.5, -1.5, '#e8953c', -0.85); roadrunner(5.5, 3.5, -0.8); cue(-28, 26, 14);
+      view(persp(52, [19, 6.5, -9], [-1, 0, 5]), 'Zone 1: after the storm the dry wash fills. She runs the bank beside the first water.');
+    },
+    fins() {
+      build({ sky: 'golden', pools: true });
+      cat(-21.2, -68, '#e8953c', 3.5, 2.4); cat(-15.6, -66, '#5b5560', 3.3, 2.4); bighorn(-26.8, 2.4, -74, 1.1, 0.5);
+      view(persp(54, [-9, 8.2, -54], [-27, 1.5, -80]), 'Zone 2: the fin walk. Hop the gaps on top, or squeeze the slots below: both get there.');
+    },
+    frame() {
+      build({ sky: 'sunset', pools: true });
+      const eye = new THREE.Vector3(-17, 2.4, -106), mid = new THREE.Vector3(-37, 4.1, -106);
+      const sunAt = mid.clone().add(mid.clone().sub(eye).multiplyScalar(8));
+      add(new THREE.SphereGeometry(6, 20, 14), '#ffe6a0', sunAt.x, sunAt.y, sunAt.z, { emissive: '#ffd070', fog: false });
+      cat(-23, -106.6, '#e8953c', -Math.PI / 2, 0.5); bighorn(-26, 0, -103.8, 1, -Math.PI / 2 - 0.2);
+      view(persp(46, [eye.x, eye.y, eye.z], [mid.x, 3.5, mid.z]), 'The frame: she sits on the worn stone and the arch holds the evening sun.');
+    },
+  };
+  window.__shot = (name) => { SHOTS[name](); return name; };
+  SHOTS.plan();
+  window.__ready = true;
+</script>

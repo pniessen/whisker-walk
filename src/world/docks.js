@@ -6,6 +6,7 @@ import { SURE_CLAWS_ID } from '../climbing.js';
 import { dressDocks, CLUSTERS, radiusOf } from './docksdressing.js';
 import { skateRecord } from '../skateflag.js';
 import { addDadShow } from './dadshow.js';
+import { solidWalls } from './solidwalls.js';
 
 const mat = (color) => litMaterial(color);
 
@@ -197,6 +198,9 @@ export function build(scene, { water = {} } = /** @type {any} */ ({})) {
 
   const colliders = [];
   const addC = (x, z, r) => colliders.push({ x, z, r });
+  // No building here is entered: each one's drawn footprint (its trim 8 cm proud) keeps the whole cat out, corners and all.
+  const walls = /** @type {import('./solidwalls.js').Box[]} */ ([]);
+  const solidAt = (/** @type {number} */ x, /** @type {number} */ z, /** @type {number} */ w, /** @type {number} */ d, /** @type {number} */ h) => walls.push({ x0: x - w / 2 - 0.08, x1: x + w / 2 + 0.08, z0: z - d / 2 - 0.08, z1: z + d / 2 + 0.08, y1: h });
 
   // v18 CF-9b — Sure Claws' gated perches (see the same block in
   // neighborhood.js for why they carry no label and no vantage).
@@ -226,6 +230,7 @@ export function build(scene, { water = {} } = /** @type {any} */ ({})) {
     scene.add(b.warehouse(x, z, w, d, h, bodyColor, roofColor, bodySurface, look));
     addC(x - spread, z, r);
     addC(x + spread, z, r);
+    solidAt(x, z, w, d, h);
   };
 
   // --- the canal ------------------------------------------------------------
@@ -365,6 +370,7 @@ export function build(scene, { water = {} } = /** @type {any} */ ({})) {
   scene.add(b.warehouse(6.5, -23.5, 6, 5, 1.8, 0x7a6a5a, 0x44404a, 'siding',
     { clear: [{ x: 5.2, z: -21.1 }, { x: 4.0, z: -20.2 }] }));
   addC(6.5, -23.5, 3.2);
+  solidAt(6.5, -23.5, 6, 5, 1.8);
   scene.add(b.platform(4.0, -20.2, 1.1, 0, 1.0, undefined, { surface: 'wood' }));
   addC(4.0, -20.2, 0.55);
 
@@ -432,7 +438,7 @@ export function build(scene, { water = {} } = /** @type {any} */ ({})) {
   const area = {
     floors: DOCKS_FLOORS,
     name: 'The Old Docks',
-    colliders,
+    colliders: solidWalls(colliders, walls),
     // The most compact walk area in the game (76 x 80). That is the whole
     // reason the district reads as a colony: walk.js spawns the same 22
     // strays here as everywhere else, over roughly half the neighborhood's
