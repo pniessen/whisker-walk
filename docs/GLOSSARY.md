@@ -62,6 +62,21 @@ comments. The prefix usually tells you the family.
 | `B1` to `B7` (`ruling B1`) | Decisions for the border patrol fight (2026-11-04) | `plans/2026-11-04-border-patrol-fight.md` |
 | `Step 6a`, `Step 6b`, `Step N` | A numbered step inside a plan task, or a step in a comment's own algorithm | The plan named by the comment; otherwise local to the comment |
 
+## Newer families (December 2026)
+
+Paths relative to `docs/` unless they start with `superpowers/`.
+
+| Id as it appears in `src/` | What it was | Defined in |
+|---|---|---|
+| Beauty ids: `NBH-1`, `PRK-2`, `DCK-3`, `SEA-2`, `FRM-4`, `ROF-3`, `MKT-3`, `HSE-2`, `LGT-2`, `GRN-1`, `REF-4`, `CRY-1`, `MON-2`, `WDS-4`, `RIV-3`, `MOR-3`, `PIN-2`, `GRG-2`, `CMP-1`, `FAI-1`, `DEN-3` | One small look pass on one area: area prefix plus a number, ranked and briefed in the backlog (`src/world/marketawnings.js` is `MKT-3`) | `beauty-backlog.md`: section 3 (ranked list), section 5 (briefs per area), section 8 (what was done) |
+| `round N` in `src/cat/` (`cat realism round 3`, `cat jump round 1`, `cat gait round 2`, `cat motion round 10`) | A numbered round of one cat-look or cat-motion series | `superpowers/specs/2026-12-07-cat-jump-design.md`, `2026-12-07-cat-gait-design.md`, `2026-12-09-cat-motion-round-design.md`, `2026-12-10-cat-motion-round-N-design.md`; the cat realism rounds: **origin not found** |
+| `slice N` | A buildable part of a feature: skill trials slices 1 and 2, Mochi slice 2 | `superpowers/specs/2026-12-03-skill-trials-design.md`, `mochi.md` ("Slice 2") |
+| Cue language (`cues.js`, `?cues=0`) | The marks that say what to take, go to, call or follow. No numbered ids | `superpowers/specs/2026-12-08-cue-language-design.md` |
+| Skateboard (`src/skate/`, `?skate=1`) | The board mode of the walk. No numbered ids | `superpowers/specs/2026-12-10-skateboard-design.md`, `superpowers/plans/2026-12-10-skateboard.md` |
+
+Not ids: `SHA-256`, `AES-256`, `CROW-42` (an example save code), `T-1` and `T-5` (rocket countdown seconds), and the path
+letters in `src/ui/logo-header.svg`.
+
 ## Other recurring terms
 
 | Term | Meaning | Where to read |
