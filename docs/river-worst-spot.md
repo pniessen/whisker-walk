@@ -1,6 +1,6 @@
 # The grown River's worst spot (engineering review 3, P2)
 
-Measured 2026-11-27 with `?grow` on (the default), using `test/helpers/growbudget.js` (`measureStreams`, `worstSpot`, 5 m grid), the River built, merged and caster-swept as `test/riversouth.test.js` does. Nothing in art or ranges was changed.
+First measured 2026-11-27, re-measured 2026-12-11 (`docs/reviews/2026-12-11-river-worst-spot-doc.md`; the worst spot did not move) with `?grow` on (the default), using `test/helpers/growbudget.js` (`measureStreams`, `worstSpot`, 5 m grid), the River built, merged and caster-swept as `test/riversouth.test.js` does. Nothing in art or ranges was changed.
 
 ## Now
 
@@ -8,17 +8,18 @@ Worst spot: x -35, z 0 (the west bank by the reedbed).
 
 | | meshes | casters | triangles | est. draws (meshes + casters) |
 |---|---|---|---|---|
-| measured | 212 | 148 | 69,598 | about 360 |
+| measured 2026-12-11 | 212 | 148 | 69,825 | about 360 |
+| measured 2026-11-27 | 212 | 148 | 69,598 | about 360 |
 | test ceiling | 222 | 155 | 70,000 | about 377 |
 
-Where it comes from (fixed 70 meshes / 17 casters / 29,021 triangles, plus 468 always drawn):
+Where it comes from, 2026-12-11 (fixed 70 meshes / 17 casters / 28,797 triangles, plus 874 always drawn and 4,087 stand-in triangles; 175 triangles under the ceiling):
 
 | stream | tiles in range | meshes | casters | triangles |
 |---|---|---|---|---|
 | core trees (hide 65 m) | 31 | 99 | 99 | 10,612 |
 | west trees (hide 65 m) | 8 | 32 | 32 | 3,540 |
 | west small (hide 38 m) | 8 | 8 | 0 | 6,294 |
-| core small (merged runs) | 39 | 0 | 0 | 2,476 |
+| core small (merged runs) | 39 | 0 | 0 | 2,461 |
 | core-fine (merged runs, hide 20 m) | 39 | 0 | 0 | 13,160 |
 
 Trees are the draw cost: 131 of the 142 streamed meshes, every one a caster, so 262 of about 360 draws are trees (47 core and 13 west tree groups are the biggest kinds of object). Triangles are mostly the fixed ground, not the streams.
