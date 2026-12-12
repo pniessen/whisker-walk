@@ -383,7 +383,7 @@ export function isWadeableAt(/** @type {import('./types/playerstep.js').WalkArea
   }
   const waters = area?.waters;
   if (!waters || waters.length === 0) return true;
-  if (waterClearance(waterSets(waters).walls, x, z) < WATER_MARGIN) return false;
+  if (waterClearance(waterSets(/** @type {readonly import('./types/water.js').WaterShape[]} */ (waters)).walls, x, z) < WATER_MARGIN) return false;
   return shallowExcess(waters, x, z) <= WADE_EPS;
 }
 
@@ -483,7 +483,7 @@ function stepPlayer(/** @type {import('./types/playerstep.js').PlayerStepApi} */
   const pz = avatar.position.z;
   avatar.position.addScaledVector(velocity, dt);
 
-  collidePass(avatar, velocity, api.perchY, api.carried ? [] : colliders, bounds, waters, bumps, blocked);
+  collidePass(avatar, velocity, api.perchY, /** @type {import('./types/render.js').Disc[]} */ (api.carried ? [] : colliders), bounds, /** @type {readonly import('./types/water.js').WaterShape[]} */ (waters), /** @type {import('./types/render.js').Disc[]} */ (bumps), blocked);
   // Gorge part 1 (R3, R4). The edge slide runs LAST, after the collider
   // push, the water pass and the bounds clamp, so nothing can push the cat
   // over a rim after it. Then y: the ground under the cat, plus perchY
@@ -498,7 +498,7 @@ function stepPlayer(/** @type {import('./types/playerstep.js').PlayerStepApi} */
     avatar.rotation.y = Math.atan2(velocity.x, velocity.z) + Math.PI;
   }
 
-  rig.update(avatar, ground, dt, yaw, pitch, fl.cfg, fl.lift, climbOff, colliders, bounds);
+  rig.update(avatar, ground, dt, yaw, pitch, fl.cfg, fl.lift, climbOff, /** @type {import('./types/render.js').Disc[]} */ (colliders), bounds);
 }
 
 // The page listeners of a player that is not headless: pointer lock, the mouse look and the held keys. `ctl` reads what they gate on.

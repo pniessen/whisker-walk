@@ -124,7 +124,7 @@ export function createFairVisitors(/** @type {import('./types/fairvisitors').Fai
       mode: 'stroll',
       s,                 // metres along the loop
       u: 0,              // 0..1 along the way to its watch spot
-      spot: /** @type {(typeof spots)[number] | null} */ (null),
+      spot: null,
       until: 0,          // seconds left watching
       next: VISITOR.STROLL_MIN + rng() * (VISITOR.STROLL_MAX - VISITOR.STROLL_MIN), // metres until it next goes to watch
       side: 0,           // metres it stands to one side of its way (signed)
@@ -137,7 +137,7 @@ export function createFairVisitors(/** @type {import('./types/fairvisitors').Fai
     };
   });
 
-  const { wayOf, advance, wayAhead, anchor, stepCareful, stepRound } = createVisitorWay({ loop, list, spots, free, rng, P, Q });
+  const { wayOf, advance, wayAhead, anchor, stepCareful, stepRound } = createVisitorWay({ loop, list, spots: /** @type {import('./types/fairvisitor.js').VisitorSpot[]} */ (spots), free, rng, P, Q });
   const { C, childSpot, stepChild } = createVisitorChild({ colliders, freeFor, wet, swept });
 
   // A free spot at least KEEP from the cat, as near (x, z) as can be: the
@@ -271,7 +271,7 @@ export function createFairVisitors(/** @type {import('./types/fairvisitors').Fai
     // which way it faces: the cat while it says hello, the ride while it watches, else the way it goes
     let face = Math.atan2(Q.hx, Q.hz);
     if (v.hello > 0) face = Math.atan2(cat.x - v.x, cat.z - v.z);
-    else if (v.mode === 'watch') { const look = /** @type {NonNullable<typeof v.spot>} */ (v.spot).look; face = Math.atan2(look.x - v.x, look.z - v.z); }
+    else if (v.mode === 'watch' && v.spot) { const look = /** @type {typeof spots[number]} */ (v.spot).look; face = Math.atan2(look.x - v.x, look.z - v.z); }
     v.yaw = turn(v.yaw, face, 4 * dt);
     if (v.pair) stepChild(v, dt, catNear ? cat : null, ax0, az0, face, cat);
   }
