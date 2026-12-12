@@ -23,6 +23,7 @@ const { createHouseFest, festivalOf, eveningOf, treeSlots, menorahSlots, stringS
 const { createHouseSound } = await import('../src/world/housesound.js');
 const { createHouseBeds, createHouseWonder, wonderPlan, WONDER, BEDS12, SPACING, dewOf, beamDay } = await import('../src/world/housewonder.js');
 const { setHolidayOverride } = await import('../src/holidays.js');
+const { setCuesForced } = await import('../src/cues.js');
 const { OLD_HOUSE_PLAN: P, HOUSE_LEVELS } = await import('../src/world/houseplan.js');
 const { HOUSE_FINDS } = await import('../src/world/housethings.js');
 const { hash01 } = await import('../src/world/builder.js');
@@ -96,6 +97,20 @@ describe("pass 8: the house answers her voice and moves", () => {
   it('muted: nothing sounds; lite has fewer points than low, low than high', () => {
     const m = mk(); m.v = V.createHouseVoice({ audio: { isMuted: () => true, musicBoxNote: () => m.said.push(1), creak: () => m.said.push(1) } }); m.v.meow(); run(m.v, 2, parlour, quiet()); expect(m.said).toEqual([]);
     expect(V.VX.n.lite).toBeLessThan(V.VX.n.low); expect(V.VX.n.low).toBeLessThan(V.VX.n.high);
+  });
+  describe('the gold specks pick their colour once, when the voice is built', () => {
+    afterEach(() => { setCuesForced(null); vi.unstubAllGlobals(); });
+    it('100 frames of glints never read the page address', () => {
+      setCuesForced(null);
+      const { v } = mk(); let reads = 0; const Real = URLSearchParams;
+      vi.stubGlobal('URLSearchParams', class extends Real { constructor(q) { super(q); reads++; } });
+      for (let f = 0; f < 100; f++) { if (f % 25 === 0) { v.glints(0, 1, 0, 4); v.meow(); v.land(); } v.update(1 / 30, parlour, null, quiet()); }
+      expect(reads).toBe(0); v.dispose();
+    });
+    it.each([[false, [1, 0.84, 0.46]], [true, [0.95, 0.97, 1]]])('a speck keeps its colour with the switch %s', (on, want) => {
+      setCuesForced(on); const { v } = mk(); v.glints(0, 1, 0, 1); v.update(0.3, hall, null, quiet());
+      expect(Array.from(v.points.geometry.attributes.color.array.slice(0, 3))).toEqual(want.map(Math.fround)); v.dispose();
+    });
   });
   it('every spot sits in the plan', () => { for (const k of ['box', 'clock', 'wardrobe', 'piano']) expect(Number.isFinite(V.SPOTS[k].x + V.SPOTS[k].y + V.SPOTS[k].z)).toBe(true); expect(V.SPOTS.seats.length).toBeGreaterThan(2); expect(V.SPOTS.lamps.length).toBeGreaterThan(5); expect(V.WINDOWS.length).toBeGreaterThan(5); });
 });
