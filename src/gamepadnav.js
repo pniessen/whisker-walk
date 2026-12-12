@@ -116,7 +116,7 @@ export function registerMap(api) { map = api || null; }
 const placeCentre = (el) => {
   const x = Number(el.getAttribute?.('data-x'));
   const y = Number(el.getAttribute?.('data-y'));
-  return el.hasAttribute?.('data-dr-map-place') && Number.isFinite(x) && Number.isFinite(y) ? { x, y } : null;
+  return (el.hasAttribute?.('data-dr-map-place') || el.hasAttribute?.('data-map-spot')) && Number.isFinite(x) && Number.isFinite(y) ? { x, y } : null;
 };
 // A place off-screen after a pad hop: centre the view on it, through api.pan
 // (not onFocusIn, whose :focus-visible test a scripted focus() often fails).

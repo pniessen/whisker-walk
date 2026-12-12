@@ -38,6 +38,7 @@ const IN_SCRIPT = {
   'src/ui/minimap.js': /canvas\.style\.pointerEvents = 'auto'/, // inside .hud-map
   'src/trials/ui.js': /zIndex: '3', padding: '0.6em 0.9em', borderRadius: '1em', pointerEvents: 'none'/, // the card ranks; its buttons turn taps on
   'src/world/arrivalcard.js': /pointerEvents: 'none', zIndex: '2'/, // the card ranks; its OK turns taps on
+  'src/tour/land.js': /z-index:5;display:none;pointer-events:auto/, // the balloon's home button, above the layer (1)
   'src/world/reefguidelive.js': /pointerEvents: 'none', zIndex: '2'[\s\S]*zIndex = tv \? '30' : '2'/, // the layer ranks; its card's OK turns taps on
 };
 
