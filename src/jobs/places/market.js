@@ -38,7 +38,7 @@ const CHEESE_JOB = Object.freeze({
       handoff: { sight: 'A cheese seller stands in the square with his arms up while a round cheese rolls away from his feet, spinning, toward the fountain', at: at2(CHEESE_START), sound: 'rattle', actor: { who: 'cheese', act: 'walkTo', to: at2(P1) } },
       beacon: { sight: 'twinkles on the rolling cheese, and the seller waving and calling after it, pale rings spreading from him', at: at2(P1), sound: 'call', actor: { who: 'seller', act: 'show', to: at2(P1) } },
       notice: { x: SELLER_START.x, y: 1.4, z: SELLER_START.z }, state: 'she is beside the cheese seller, the cheese rolling just ahead', stamp: '🧀',
-      kidSays: 'A man is waving and shouting, and his round cheese is rolling away across the square!',
+      kidSays: 'Go after the cheese rolling over the square.',
       fx: ['callring', 'clearzone'],
     },
     { // 2. it rolls on to the fountain, bumps the basin, rolls round it and across the square to the fish stall; he trots home. She follows at a walk; a rush and it keeps still.
@@ -47,7 +47,7 @@ const CHEESE_JOB = Object.freeze({
       handoff: { sight: 'The cheese rolls on across the cobbles toward the fountain, spinning, while the seller trots off round the fountain to the cobbles beyond', at: at2(P1), sound: 'rattle', actor: { who: 'seller', act: 'walkTo', to: { x: SELLER_MEET.x, z: SELLER_MEET.z, route: 'meet' } } },
       beacon: { sight: 'twinkles ride on the rolling cheese; it bumps the fountain, waits a moment, and rolls on whenever she comes near', at: at2(P1) },
       notice: { x: P1.x, y: 0.3, z: P1.z }, state: 'the cheese has rolled to rest by the fish stall, in front of her', stamp: '🏃',
-      kidSays: 'The cheese bumped the fountain and rolled on! It waits for me, so I follow it, but I do not rush.',
+      kidSays: 'Follow the cheese. Walk, do not run.',
       fx: ['clearzone'],
     },
     { // 3. the stray sits by the cheese, behind the fish stall, looking about; creep past its gaze, behind the stall and the crates
@@ -60,7 +60,7 @@ const CHEESE_JOB = Object.freeze({
       handoff: { sight: 'The stray cat sits by the fish stall, guarding the cheese that came to rest by it, and turns its head slowly; a pale cone on the ground shows where it looks', at: at2(STRAY_AT), sound: 'mew', actor: { who: 'ward', act: 'call' } },
       beacon: { sight: 'twinkles on the cheese, lying beside the stray; the stall and the crate stack hide her from its gaze', at: at2(CHEESE_REST) },
       notice: { x: STRAY_AT.x, y: 0.6, z: STRAY_AT.z }, state: 'she is beside the cheese and the stray never saw her', stamp: '🤫',
-      kidSays: 'A stray cat is guarding the cheese. I creep behind the stall and the crates when it looks away, then sneak up to the cheese!',
+      kidSays: 'Creep to the cheese while the cat looks away.',
       fx: ['callring', 'clearzone'],
     },
     { // 4. the cheese in her mouth, home across the square; the seller waves from his stall
@@ -68,7 +68,7 @@ const CHEESE_JOB = Object.freeze({
       handoff: { sight: 'The cheese seller stands on the cobbles across the square, waving both arms and calling to her, pale rings spreading from him', at: at2(SELLER_MEET), sound: 'call', actor: { who: 'seller', act: 'show', to: at2(CHEESE_REST) } },
       beacon: { sight: 'twinkles on the cheese by the fish stall; once she has it the seller walks off to his stall, looking back whenever she falls behind', at: at2(CHEESE_REST), actor: { who: 'seller', act: 'walkTo', to: { x: SELLER_HOME.x, z: SELLER_HOME.z, route: 'lead' } } },
       notice: { x: COUNTER_AT.x, y: 1.2, z: COUNTER_AT.z }, state: 'the cheese is back on its counter', stamp: '🏠',
-      kidSays: 'The cheese is mine to carry! The seller is waving from his cheese stall, so I take it back to him.',
+      kidSays: '{Act} to pick up the cheese. Take it to the stall.',
       fx: ['callring', 'market-take', 'clearzone'],
     },
   ],

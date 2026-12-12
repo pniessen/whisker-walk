@@ -12,6 +12,8 @@ const { isWalkableAt } = await import('../src/player.js');
 const { groundStrips } = await import('../src/render/pawprints.js');
 const { createBoardWorld } = await import('../src/skate/boardworld.js');
 const { stepOffSpot } = await import('../src/skate/boardsim.js');
+const { createBoard, stepBoard } = await import('../src/skate/boardsim.js');
+const { COBBLE_PUDDLES } = await import('../src/world/marketcobbles.js');
 const { SKATE_SPOTS, SKATE_GROUND } = await import('../src/skate/spots.js');
 const { createBoardMesh } = await import('../src/skate/boardmesh.js');
 const { setSkate } = await import('../src/skateflag.js');
@@ -74,6 +76,34 @@ describe('what each place lets the board roll on', () => {
     const { world } = await place('market');
     expect(world.rideable(10, 10)).toBe(true);
     expect(world.rideable(-15, -15)).toBe(true);
+  });
+  // [x, z, rx, rz]: the five flat puddles of world/market.js drawGroundDecor, written out so that a record that loses one fails here
+  const FLAT = [[-3.4, -4.2, 1.0, 0.7], [4.6, 7.4, 1.3, 0.8], [-13.5, 8.2, 1.1, 0.75], [10.2, -4.6, 0.9, 0.6], [2.4, -12.6, 1.2, 0.7]];
+  const drawn = [...FLAT.map(([x, z, rx, rz]) => ({ x, z, rx, rz })), ...COBBLE_PUDDLES];
+  it.each(drawn.map((p) => [p.x, p.z, p]))('the Market: the board cannot roll into the puddle at %s, %s', async (_x, _z, p) => {
+    const { area, world } = await place('market');
+    // on the puddle alone: no stall, lamp or person in the way
+    const open = createBoardWorld({ area: { ...area, colliders: [] }, strips: [], kind: 'open' });
+    expect(world.rideable(p.x, p.z)).toBe(false);
+    for (let i = 0; i < 8; i++) {
+      const heading = (i * Math.PI) / 4;
+      const back = Math.max(p.rx, p.rz) + 0.4; // close enough that the run-up crosses no other puddle
+      const from = { x: p.x - Math.sin(heading) * back, z: p.z - Math.cos(heading) * back };
+      expect(open.rideable(from.x, from.z), `start ${i}`).toBe(true);
+      let s = createBoard({ ...from, heading, run: 4 });
+      for (let n = 0; n < 200 && s.mode === 'ride'; n++) {
+        s = stepBoard(s, { fwd: 1, side: 0 }, 1 / 60, open);
+        expect(open.rideable(s.x, s.z)).toBe(true);
+      }
+      expect([s.mode, s.why], `heading ${i}`).toEqual(['off', 'edge']);
+      expect(d(s, p)).toBeLessThan(Math.max(p.rx, p.rz) + 0.05);
+    }
+  });
+  it('the Market: dry paving beside a puddle still rolls, and the walk\'s own puddle list is untouched', async () => {
+    const { area, world } = await place('market');
+    expect(world.rideable(4.6, 8.4)).toBe(true); // 1 m from the middle, past its 0.8 m half-depth
+    expect(world.rideable(6.1, 7.4)).toBe(true); // past its 1.3 m half-width
+    expect(area.puddles).toEqual([]);
   });
   it('the Docks: the stone, never the canal, its bridges or a puddle', async () => {
     const { world } = await place('docks');

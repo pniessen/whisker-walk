@@ -55,8 +55,9 @@ export function openStep(/** @type {{ kind: 'errand' | 'job' | 'story', target: 
       if (closed) return;
       asks = sinceAsk > ASK_WINDOW ? 1 : asks + 1;
       sinceAsk = 0;
-      if (!pillarOn) { pillarOn = true; hooks.pillar(true); }
-      if (asks >= 2) hooks.trail(target);
+      const lit = pillarOn; // an ask always shows something: with the Pillar already up, the paw trail
+      if (!lit) { pillarOn = true; hooks.pillar(true); }
+      if (lit || asks >= 2) hooks.trail(target);
       if (asks >= LINE_ASK[level]) hooks.line();
     },
     setTarget(/** @type {{ x: number, z: number }} */ t) { target = t; best = Infinity; showPin(); },
@@ -71,6 +72,5 @@ export function openStep(/** @type {{ kind: 'errand' | 'job' | 'story', target: 
     },
   };
   open.add(h);
-  if (ses) { ses.cueAsk = h.ask; showPin(); }
-  return h;
+  if (ses) { ses.cueAsk = h.ask; showPin(); }  return h;
 }

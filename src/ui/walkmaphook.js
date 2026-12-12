@@ -1,5 +1,5 @@
-// The door to the walkable world map (src/worldwalk/, a lazy chunk). It is OFF unless the player turns on "Walk-around map" in Settings
-// (settings.walkMap, per device; the owner's ask, 2026-12-07). ?map=new / ?map=old on the address set that switch and are remembered,
+// The door to the walkable world map (src/worldwalk/, a lazy chunk). It is ON unless the player turns off "Walk-around map" in Settings
+// (settings.walkMap, per device; the default since 2026-12-10, the owner's decision). ?map=new / ?map=old on the address set that switch and are remembered,
 // and the old 'ww-map' key is read once and then removed. A device with no WebGL has no picture to walk, so it keeps the flat map
 // whatever. The setting is read each time the picker opens, so a change needs no reload. This is all start-up carries: the keeper
 // (src/worldwalk/index.js createDoor) and the map itself arrive with the chunk, on the first look at Change place.

@@ -97,7 +97,7 @@ describe('release workflow', () => {
     for (const cmd of [...gate, 'npm test', 'npm run build']) expect(at(cmd), cmd).toBeGreaterThanOrEqual(0);
     const order = [...gate, 'npm test', 'npm run build'].map(at);
     expect(order).toEqual([...order].sort((a, b) => a - b));
-    // deploy.yml runs the full suite as four vitest shards; release runs the whole suite in one go.
+    // deploy.yml runs the full suite as vitest shards (all of them together); release runs the whole suite in one go.
     expect(depRuns.some((c) => c.startsWith('npx vitest run --shard='))).toBe(true);
   });
 

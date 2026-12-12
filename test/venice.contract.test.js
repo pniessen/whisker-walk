@@ -104,9 +104,60 @@ describe('Venice: the built place', () => {
     expect(tris).toBeLessThan(60000);
     expect(scene.children.length).toBeLessThan(60);
   });
-  it('life is quiet in slice 1 (no pigeons, no jobs, no moving boats yet) and disposes cleanly', () => {
+  it('life is quiet on a bare build (no scene: no pigeons, no gondola) and disposes cleanly', () => {
     const life = area.life();
     expect(() => { life.update(); life.dispose(); }).not.toThrow();
+  });
+});
+
+describe('Venice: beauty pass 1 (the water and the buildings along it)', () => {
+  const inWater = (x, z) => P.WATERS.some((w) => x > w.minX && x < w.maxX && z > w.minZ && z < w.maxZ);
+  it('draws each house as two tall narrow ones inside the same footprint, in two colours', () => {
+    const units = P.houseUnits();
+    expect(units).toHaveLength(P.HOUSES.length * 2);
+    P.HOUSES.forEach((h, i) => {
+      const [a, b] = units.slice(i * 2, i * 2 + 2);
+      expect(a.wall, `house ${i}`).not.toBe(b.wall);
+      for (const u of [a, b]) {
+        expect(u.h, `house ${i} is tall`).toBeGreaterThan(Math.min(u.w, u.d) * 1.5);
+        expect(Math.abs(u.x - h.x) + u.w / 2).toBeLessThanOrEqual(h.w / 2 + 0.02);
+        expect(Math.abs(u.z - h.z) + u.d / 2).toBeLessThanOrEqual(h.d / 2 + 0.02);
+      }
+      expect(a.w * a.d + b.w * b.d).toBeCloseTo(h.w * h.d, 0);
+    });
+  });
+  it('stands the old houses past the bounds with their fronts on the water, so nothing there needs to be solid', () => {
+    for (const p of P.PALAZZI) {
+      expect(inside(p.x, p.z), `palazzo ${p.x},${p.z}`).toBe(false);
+      const dx = Math.round(Math.sin(p.face)), dz = Math.round(Math.cos(p.face));
+      expect(inWater(p.x + dx * ((dx ? p.w : p.d) / 2 + 0.2), p.z + dz * ((dz ? p.d : p.w) / 2 + 0.2)), `front of ${p.x},${p.z}`).toBe(true);
+    }
+  });
+  it('puts the water steps in the shallows, where a cat can paddle on them', () => {
+    for (const [x, z, s] of P.STEPS) {
+      expect(inWater(x, z + s * 0.2), `step ${x},${z}`).toBe(true);
+      expect(inWater(x, z - s * 0.2), `bank behind step ${x},${z}`).toBe(false);
+    }
+  });
+  it('lays the reflections on the water only, rippling, and still under reduced motion', async () => {
+    const { reflectionData, drawReflections } = await import('../src/world/venicewater.js');
+    const { pos, col } = reflectionData();
+    expect(pos.length / 3).toBe(col.length / 4);
+    expect(pos.length).toBeGreaterThan(0);
+    for (let i = 0; i < pos.length; i += 3) expect(inWater(pos[i], pos[i + 2]), `streak point ${pos[i]},${pos[i + 2]}`).toBe(true);
+    for (const still of [false, true]) {
+      const s = new THREE.Scene();
+      drawReflections(s, still);
+      const mesh = /** @type {THREE.Mesh} */ (s.getObjectByName('venice:reflections'));
+      expect(/** @type {THREE.Material} */ (mesh.material).depthWrite).toBe(false);
+      expect(Object.hasOwn(mesh, 'onBeforeRender')).toBe(!still);
+    }
+  });
+  it('never sets a mooring pole on a path or a deck', () => {
+    for (const p of P.POLES) {
+      expect(inWater(p.x, p.z), `pole ${p.x},${p.z}`).toBe(true);
+      expect(Object.values(P.DECKS).some((d) => p.x > d.minX && p.x < d.maxX && p.z > d.minZ && p.z < d.maxZ), `pole ${p.x},${p.z}`).toBe(false);
+    }
   });
 });
 
@@ -132,5 +183,324 @@ describe('Venice: today\'s errands', () => {
     const area = build(new THREE.Scene());
     expect(GOAL_POOL.filter((g) => goalFits(g, area)).map((g) => g.type).sort()).toEqual(['friend', 'photo', 'treasure']);
     for (const r of [0, 0.3, 0.6, 0.99]) expect(createGoals(() => r, area).goals).toHaveLength(3);
+  });
+});
+
+// ---- slice 2: the gondola ride (venicegondola.js on the ride kit) ------------------------------------------------------------------------------------
+const G = await import('../src/world/venicegondolaplan.js');
+const { createGondolaLive } = await import('../src/world/venicegondola.js');
+const { GONDOLA_LINES } = await import('../src/world/venicegondolawords.js');
+const { bus } = await import('../src/events.js');
+
+const town = build(new THREE.Scene());
+const dry = (x, z) => !P.WATERS.some((w) => x > w.minX && x < w.maxX && z > w.minZ && z < w.maxZ);
+const wet = (x, z) => !dry(x, z);
+/** Every half metre she can walk from the spawn, over the bridges' humps (ground.canStep), without wading. */
+function walkable() {
+  const STEP = 0.5, key = (x, z) => `${Math.round(x / STEP)},${Math.round(z / STEP)}`;
+  const seen = new Set([key(P.VENICE_SPAWN.x, P.VENICE_SPAWN.z)]);
+  const queue = [P.VENICE_SPAWN];
+  while (queue.length) {
+    const { x, z } = queue.pop();
+    for (const [dx, dz] of [[STEP, 0], [-STEP, 0], [0, STEP], [0, -STEP]]) {
+      const nx = x + dx, nz = z + dz, k = key(nx, nz);
+      if (!seen.has(k) && isWalkableAt(town, nx, nz) && town.ground.canStep(x, z, nx, nz)) { seen.add(k); queue.push({ x: nx, z: nz }); }
+    }
+  }
+  return (x, z) => [-STEP, 0, STEP].some((dx) => [-STEP, 0, STEP].some((dz) => seen.has(key(x + dx, z + dz))));
+}
+const reached = walkable();
+
+describe('Venice: the bridges the gondola goes under', () => {
+  it('are walkable humps, flat everywhere else, and no steeper than a walk allows', () => {
+    expect(town.ground.y(0, 6.5)).toBeCloseTo(P.BRIDGE.h);
+    expect(town.ground.y(20.5, -8)).toBeCloseTo(P.BRIDGE.h);
+    expect(town.ground.y(0, 1.5)).toBeCloseTo(0);
+    expect(town.ground.y(0, 24)).toBe(0);
+    for (let z = 1.5; z < 11.5; z += 0.25) expect(Math.abs(town.ground.y(0, z + 0.25) - town.ground.y(0, z))).toBeLessThanOrEqual(0.25 / 3 + 1e-9);
+  });
+  it('can be walked across, and every place of interest is still reached on foot', () => {
+    for (const p of [...P.VENICE_POIS, { x: 0, z: -15 }, { x: 27, z: -8 }]) expect(reached(p.x, p.z), `(${p.x}, ${p.z})`).toBe(true);
+  });
+});
+
+describe('Venice: the gondola\'s plan', () => {
+  const along = () => Array.from({ length: Math.ceil(G.ROUTE_LEN * 4) + 1 }, (_, i) => Math.min(G.ROUTE_LEN, i / 4));
+  it('keeps the whole boat on the water, clear of the moored boats and poles, all the way', () => {
+    for (const s of along()) {
+      const b = G.boatAt(s), f = { x: Math.sin(b.heading), z: Math.cos(b.heading) };
+      for (const u of [-2.2, -1.1, 0, 1.1, 2.2]) {
+        const x = b.x + f.x * u, z = b.z + f.z * u, half = Math.abs(u) > 2 ? 0.1 : 0.45;
+        for (const v of [-half, half]) expect(wet(x - f.z * v, z + f.x * v), `s ${s} u ${u}`).toBe(true);
+        for (const p of P.POLES) expect(Math.hypot(p.x - x, p.z - z), `pole ${p.x},${p.z} at s ${s}`).toBeGreaterThan(half + 0.1);
+        for (const m of P.BOATS) {
+          const du = (x - m.x) * Math.cos(m.yaw) - (z - m.z) * Math.sin(m.yaw), dv = (x - m.x) * Math.sin(m.yaw) + (z - m.z) * Math.cos(m.yaw);
+          expect(Math.abs(du) > 2.6 || Math.abs(dv) > 0.45 + half - 0.05, `moored ${m.x},${m.z} at s ${s}`).toBe(true);
+        }
+      }
+    }
+  });
+  it('goes under both bridges, with room for a sitting cat', () => {
+    const under = along().filter((s) => { const b = G.boatAt(s); return G.bridgeGap(b.x, b.z) === 0; });
+    expect(under.some((s) => G.boatAt(s).z > 5)).toBe(true);
+    expect(under.some((s) => G.boatAt(s).z < -5)).toBe(true);
+    expect(P.BRIDGE.h - P.BRIDGE.thick).toBeGreaterThan(1.25);
+  });
+  it('has dry, free hop-off spots, reached on foot, with a second one beside each, and one near every bit of the route', () => {
+    for (const h of [...G.HOP_SPOTS, ...G.END_SPOTS]) {
+      for (const p of [h, { x: h.x + h.along.x * G.BESIDE, z: h.z + h.along.z * G.BESIDE }]) {
+        expect(dry(p.x, p.z) && isWalkableAt(town, p.x, p.z), `dry ${p.x},${p.z}`).toBe(true);
+        expect(town.ground.y(p.x, p.z), `level ${p.x},${p.z}`).toBeLessThan(0.05);
+        for (const c of town.colliders) expect(Math.hypot(c.x - p.x, c.z - p.z) - c.r, `collider ${c.x},${c.z} at ${p.x},${p.z}`).toBeGreaterThan(0.2);
+        expect(reached(p.x, p.z), `reached ${p.x},${p.z}`).toBe(true);
+      }
+    }
+    for (const s of along()) { const b = G.boatAt(s); expect(Math.min(...G.HOP_SPOTS.map((h) => Math.hypot(h.x - b.x, h.z - b.z))), `s ${s}`).toBeLessThan(6); }
+    for (const l of G.LANDINGS) expect(reached(l.quay.x, l.quay.z)).toBe(true);
+  });
+});
+
+function rig(reducedMotion = false) {
+  const scene = new THREE.Scene();
+  const cat = new THREE.Object3D();
+  const [south, square] = G.LANDINGS;
+  cat.position.set(south.quay.x + 1, 0, south.quay.z);
+  const player = { perchY: 0, inputActive: false, dir: { x: 0, z: 0 }, inputDirection() { return this.dir; }, halt() {} };
+  const live = createGondolaLive({ scene, reducedMotion, player, ground: town.ground });
+  const camera = new THREE.PerspectiveCamera();
+  camera.position.set(-13, 3, 15);
+  const orig = { update: () => {}, late: () => {}, jump: () => false, pawKind: () => null, canBoard: () => true, groundSpot: () => null, riding: null };
+  const session = { cat, perched: null, perchHold: null, leaping: false, fair: orig };
+  let t = 0;
+  const tick = (dt = 1 / 30) => { t += dt; live.update(dt, t, cat.position, camera, session); session.fair.update(dt, t, { cat, player, session }); session.fair.late(dt, t, { cat, player, session }); };
+  const land = () => { for (let i = 0; i < 60 && session.leaping; i++) tick(); expect(session.leaping).toBe(false); };
+  const press = () => { const line = live.promptAt(cat.position); live.interact(); tick(); land(); return line; };
+  const run = () => { for (let i = 0; i < 3600 && live.rider.riding; i++) tick(); expect(live.rider.riding).toBe(false); land(); };
+  const rest = () => { for (let i = 0; i < 3600; i++) tick(); };
+  const at = (p) => cat.position.set(p.x, 0, p.z);
+  tick();
+  return { scene, live, cat, camera, player, session, orig, tick, press, run, rest, at, land, south, square };
+}
+const onSpot = (p, spots) => spots.some((h) => Math.hypot(h.x - p.x, h.z - p.z) < 0.02);
+
+describe('Venice: the gondola ride on a walk', () => {
+  it('stand by the landing, press E: she hops onto the stern, is poled under the bridges to the square, and set down; the way back works the same', () => {
+    const r = rig();
+    const said = [];
+    const off = bus.on('discovery', (e) => said.push(e.label));
+    expect(r.press()).toBe(GONDOLA_LINES['venice.gondola.board']);
+    expect(r.live.rider.riding).toBe(true);
+    expect(r.session.fair.riding).toEqual({ id: 'venice-gondola' });
+    expect(r.player.perchY).toBeCloseTo(0.36);
+    expect(wet(r.cat.position.x, r.cat.position.z)).toBe(true);
+    expect(r.live.promptAt(r.cat.position)).toBe(GONDOLA_LINES['venice.gondola.off']);
+    let low = 0, highest = 0;
+    for (let i = 0; i < 3600 && r.live.rider.riding; i++) {
+      r.tick();
+      if (!r.live.rider.riding) break;
+      // the walk draws her at the town's ground plus perchY (game/avatar.js): on the water, even under a bridge, that is the boat's own height
+      expect(town.ground.y(r.cat.position.x, r.cat.position.z) + r.player.perchY).toBeCloseTo(0.36, 4);
+      expect(r.cat.position.y).toBeCloseTo(0.36, 4);
+      const s = G.boatAt(r.live.rider.ride.s);
+      expect(Math.hypot(r.cat.position.x - s.x, r.cat.position.z - s.z)).toBeLessThan(2.4);
+      if (G.bridgeGap(r.cat.position.x, r.cat.position.z) === 0) { low++; highest = Math.max(highest, r.camera.position.y); }
+    }
+    r.land();
+    expect(low).toBeGreaterThan(20);
+    expect(highest).toBeLessThan(P.BRIDGE.h - P.BRIDGE.thick); // the view goes under the arches too
+    expect([r.cat.position.x, r.cat.position.y, r.cat.position.z]).toEqual([r.square.quay.x, 0, r.square.quay.z]);
+    expect(said).toContain(GONDOLA_LINES['venice.gondola.land']);
+    // and back
+    expect(r.press()).toBe(GONDOLA_LINES['venice.gondola.board']);
+    r.run();
+    expect([r.cat.position.x, r.cat.position.z]).toEqual([r.south.quay.x, r.south.quay.z]);
+    expect(r.session.perched).toBeNull();
+    expect(r.player.perchY).toBe(0);
+    off();
+    r.live.dispose();
+  });
+  it('"Hop off" anywhere puts her on a dry bank (under a bridge: as soon as she is out), and the empty gondola goes on to its landing', () => {
+    let hopped = 0;
+    for (const frames of [1, 90, 200, 330, 450, 600, 720]) {
+      const r = rig();
+      r.press();
+      for (let i = 0; i < frames && r.live.rider.riding; i++) r.tick();
+      if (!r.live.rider.riding) { r.live.dispose(); continue; }
+      hopped++;
+      r.live.promptAt(r.cat.position);
+      r.live.interact();
+      for (let i = 0; i < 300 && r.live.rider.riding; i++) r.tick();
+      r.land();
+      expect(onSpot(r.cat.position, G.HOP_SPOTS), `after ${frames}`).toBe(true);
+      expect(dry(r.cat.position.x, r.cat.position.z)).toBe(true);
+      expect(r.session.perched).toBeNull();
+      r.rest();
+      expect(r.live.rider.ride.s).toBeCloseTo(G.ROUTE_LEN);
+      r.live.dispose();
+    }
+    expect(hopped).toBeGreaterThanOrEqual(4);
+  });
+  it('is never a press met with nothing: at the other landing she calls it, and while it comes she is told', () => {
+    const r = rig();
+    r.at(r.square.quay);
+    expect(r.press()).toBe(GONDOLA_LINES['venice.gondola.call']);
+    expect(r.live.promptAt(r.cat.position)).toBe(GONDOLA_LINES['venice.gondola.coming']);
+    r.live.interact();
+    r.rest();
+    expect(r.press()).toBe(GONDOLA_LINES['venice.gondola.board']);
+    expect(r.live.rider.riding).toBe(true);
+    r.live.dispose();
+  });
+  it('reaches generously round each landing and offers nothing far away', () => {
+    const r = rig();
+    for (const [dx, dz] of [[4, 0], [-4, 0], [0, 1.5], [3, 3]]) expect(r.live.promptAt({ x: r.south.quay.x + dx, y: 0, z: r.south.quay.z + dz }), `${dx},${dz}`).toBe(GONDOLA_LINES['venice.gondola.board']);
+    expect(r.live.promptAt({ x: 0, y: 0, z: 24 })).toBeNull();
+    r.live.dispose();
+  });
+  it('never leaves her in the water or stuck when the walk ends mid-ride (or mid-hop)', () => {
+    for (const frames of [2, 100, 300]) {
+      const r = rig();
+      r.live.promptAt(r.cat.position);
+      r.live.interact();
+      for (let i = 0; i < frames; i++) r.tick();
+      const saved = r.session.fair.groundSpot();
+      if (r.live.rider.riding) expect(onSpot(saved, G.END_SPOTS)).toBe(true);
+      r.live.dispose();
+      expect(dry(r.cat.position.x, r.cat.position.z), `after ${frames}`).toBe(true);
+      expect(r.session.fair).toBe(r.orig);
+      expect(r.session.perched).toBeNull();
+      expect(r.session.leaping).toBe(false);
+      expect(r.player.perchY).toBe(0);
+      expect(r.scene.children).toHaveLength(0);
+    }
+  });
+  it('reduced motion: she still rides, with no bob, no stroke and no wake', () => {
+    const r = rig(true);
+    r.press();
+    const arm = [];
+    for (let i = 0; i < 120; i++) { r.tick(); arm.push(r.live.parts.body.rotation.x); }
+    expect(r.live.rider.ride.s).toBeGreaterThan(3);
+    expect(r.live.parts.wake.visible).toBe(false);
+    expect(r.live.parts.boat.position.y).toBe(0);
+    expect(new Set(arm.slice(0, 20)).size).toBe(1);
+    r.live.dispose();
+  });
+  it('is the place\'s life on a walk, and quiet on a bare build', () => {
+    const scene = new THREE.Scene();
+    const life = town.life({ scene });
+    expect(typeof life.promptAt).toBe('function');
+    expect(scene.getObjectByName('venice:ride-gondola')).toBeDefined();
+    life.dispose();
+    expect(scene.children).toHaveLength(0);
+    expect(town.life().promptAt).toBeUndefined();
+  });
+});
+
+// ---- beauty pass 2: the square and its landmarks (venicesquare.js, venicepigeons.js) -----------------------------------------------------------------
+const { createPigeons, SCARE } = await import('../src/world/venicepigeons.js');
+
+describe('Venice: beauty pass 2 (the square and its landmarks)', () => {
+  const S = P.SQUARE;
+  const onSquare = (p) => p.x > S.minX && p.x < S.maxX && p.z > S.minZ && p.z < S.maxZ;
+
+  it('stands the café tables, the well, the second column and the masts on the square, solid, off every path and clear of the places of interest', () => {
+    for (const p of [P.WELL, P.COLUMN2, ...P.MASTS, ...P.CAFES]) {
+      expect(onSquare(p), `(${p.x}, ${p.z})`).toBe(true);
+      expect(P.pathGap(p.x, p.z), `(${p.x}, ${p.z})`).toBeGreaterThan(0.5);
+      for (const q of P.VENICE_POIS) expect(Math.hypot(q.x - p.x, q.z - p.z), `(${p.x}, ${p.z})`).toBeGreaterThan(1.4);
+      expect(P.veniceColliders().some((c) => c.x === p.x && c.z === p.z), `solid at (${p.x}, ${p.z})`).toBe(true);
+    }
+  });
+  it('lays the pale inlay over the square\'s stone, which covers the paths that cross it', () => {
+    expect(P.PAVING_Y).toBeGreaterThan(P.SQUARE_Y);
+    expect(P.SQUARE_Y).toBeGreaterThan(0.012);
+  });
+  it('starts the pigeons and lands them in open places, and never makes them something to hunt or press', () => {
+    for (const p of [...P.PIGEONS, ...P.PIGEON_LANDS]) {
+      expect(onSquare(p), `(${p.x}, ${p.z})`).toBe(true);
+      for (const c of P.veniceColliders()) expect(Math.hypot(c.x - p.x, c.z - p.z) - c.r, `(${p.x}, ${p.z})`).toBeGreaterThan(0.3);
+    }
+    expect(town.critterSpawns).toEqual([]);
+    expect(town.goalTypes).not.toContain('critter');
+    const life = town.life({ scene: new THREE.Scene() });
+    expect(life.promptAt({ x: P.PIGEONS[0].x, y: 0, z: P.PIGEONS[0].z })).toBeNull();
+    life.dispose();
+  });
+  it('sends a pigeon up out of the cat\'s way and down again well off, the same way every time, low under reduced motion', () => {
+    const run = (reducedMotion) => {
+      const scene = new THREE.Scene(), flock = createPigeons({ scene, reducedMotion });
+      expect(scene.children.map((m) => m.name)).toEqual(['venice:pigeons-body', 'venice:pigeons-left', 'venice:pigeons-right']);
+      const cat = { x: P.PIGEONS[0].x, y: 0, z: P.PIGEONS[0].z };
+      flock.update(1 / 30, cat);
+      const up = flock.birds.filter((b) => b.air >= 0);
+      expect(up.length).toBeGreaterThan(0);
+      for (const b of up) expect(Math.hypot(b.to.x - cat.x, b.to.z - cat.z)).toBeGreaterThan(SCARE);
+      let high = 0;
+      for (let i = 0; i < 120; i++) { flock.update(1 / 30, { x: 0, y: 0, z: 24 }); high = Math.max(high, ...flock.birds.map((b) => b.y)); }
+      expect(flock.birds.every((b) => b.air < 0 && b.y === 0)).toBe(true);
+      const ended = flock.birds.map((b) => [b.x, b.z]);
+      flock.dispose();
+      expect(scene.children).toHaveLength(0);
+      return { high, ended };
+    };
+    const a = run(false), b = run(false), still = run(true);
+    expect(b.ended).toEqual(a.ended);
+    expect(a.high).toBeGreaterThan(1);
+    expect(still.high).toBeLessThanOrEqual(0.5);
+  });
+});
+
+// ---- beauty pass 3: distance and light (venicedistance.js) ----------------------------------------------------------------------------------------------
+const D = await import('../src/world/venicedistance.js');
+const { walkDusk } = await import('../src/game/session.js');
+const { createLampPools } = await import('../src/render/dusk.js');
+
+describe('Venice: beauty pass 3 (distance and light)', () => {
+  const scene = new THREE.Scene();
+  const place = build(scene);
+
+  it('is always a golden evening: no weather, a warm horizon the fog agrees with, a low warm sun', () => {
+    expect(place.evening).toBe(true);
+    expect(walkDusk({ evening: place.evening }).eveningLook).toBe(true);
+    expect(place.skyDusk).toEqual({ top: P.LOOK.top, horizon: P.LOOK.horizon, warm: P.LOOK.warm });
+    expect(/** @type {THREE.Fog} */ (scene.fog).color.getHex()).toBe(P.LOOK.horizon);
+    const sun = new THREE.Color(place.duskLight.sunColor);
+    expect(sun.r).toBeGreaterThan(sun.b);
+  });
+  it('stands the skyline, the islands and the sails past the bounds, where nothing needs to be solid', () => {
+    for (const [x, z] of [...D.SAILS, ...D.ROWERS, ...D.ISLANDS]) expect(inside(x, z), `(${x}, ${z})`).toBe(false);
+    const pos = /** @type {THREE.Mesh} */ (scene.getObjectByName('venice:skyline')).geometry.attributes.position;
+    for (let i = 0; i < pos.count; i++) expect(inside(pos.getX(i), pos.getZ(i)), `skyline at ${pos.getX(i)},${pos.getZ(i)}`).toBe(false);
+  });
+  it('draws the far cut-outs and the lit panes unshaded, and none of them casts a shadow', () => {
+    for (const name of ['venice:skyline', 'venice:glow', 'venice:fleet']) {
+      const m = /** @type {THREE.Mesh} */ (scene.getObjectByName(name));
+      expect(m.material, name).toBeInstanceOf(THREE.MeshBasicMaterial);
+      expect(m.castShadow, name).toBe(false);
+      expect(m.userData.noCast, name).toBe(true);
+    }
+  });
+  it('draws a roofline with pointed towers and domes, the same every time', () => {
+    const line = D.roofline(0, 80, 8, 3);
+    expect(D.roofline(0, 80, 8, 3)).toEqual(line);
+    expect(Math.max(...line.map(([, v]) => v))).toBeGreaterThan(8);
+    expect(line.map(([u]) => u).every((u) => u >= -0.5 && u <= 80.5)).toBe(true);
+  });
+  it('lays a warm pool of light under every lamp, fainter than a street lamp\'s on the pale stone', () => {
+    const s = new THREE.Scene();
+    D.drawLampGlow(s);
+    const points = s.getObjectByName('venice:lamp-glow').children;
+    expect(points.map((o) => [o.position.x, o.position.z])).toEqual(P.LAMPS.map((l) => [l.x, l.z]));
+    const peak = () => Math.max(...createLampPools(s).geometry.attributes.color.array);
+    const faint = peak();
+    for (const o of points) delete o.userData.lampPoolK;
+    expect(faint).toBeCloseTo(peak() * 0.32);
+  });
+  it('lets the boats drift, and holds them still under reduced motion', () => {
+    for (const still of [false, true]) {
+      const s = new THREE.Scene();
+      D.drawFleet(s, still);
+      expect(Object.hasOwn(s.getObjectByName('venice:fleet'), 'onBeforeRender')).toBe(!still);
+    }
   });
 });

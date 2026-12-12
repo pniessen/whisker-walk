@@ -31,7 +31,7 @@ function tvScale(doc, win) {
 }
 
 // ctx: { scene, ground, life (createGreenhouseLife's), doc, win, reducedMotion }
-/** @param {{ scene?: import('three').Object3D | null, life: { state: unknown, meshes?: { packets?: import('three').Object3D[], clouds?: import('three').Object3D[] } }, ground?: { y: (x: number, z: number) => number } | null, doc: Document, win?: Window, reducedMotion?: boolean }} ctx */
+/** @param {{ scene?: import('three').Object3D | null, life: { state: { seeds: number, seedState: string, held: boolean, watered: number, allWatered: boolean }, meshes?: { packets?: import('three').Object3D[], clouds?: import('three').Object3D[] } }, ground?: { y: (x: number, z: number) => number } | null, doc: Document, win?: Window, reducedMotion?: boolean }} ctx */
 export function createGreenhouseGuideLive(ctx) {
   const { scene, life, doc, win, reducedMotion = false } = ctx;
   const ground = ctx.ground ?? { y: () => 0 };
@@ -173,7 +173,7 @@ export function createGreenhouseGuideLive(ctx) {
   }
   /** @param {{ x: number, z: number } | null | undefined} catPos @param {number} t */
   function frameRing(catPos, t) {
-    if (goalMark) { goalMark.update(0, gp && catPos ? gp : null, catPos); ring.visible = false; live.ringOn = false; return; }
+    goalMark?.update(0, gp && catPos ? gp : null, catPos); if (goalMark?.up) { ring.visible = false; live.ringOn = false; return; }
     if (!gp || !catPos) { ring.visible = false; live.ringOn = false; return; }
     const d = Math.hypot(catPos.x - gp.x, catPos.z - gp.z);
     live.ringOn = ring.visible = d < RING_NEAR;

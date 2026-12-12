@@ -7,6 +7,7 @@
 //   stalking     the pose's own low carriage, plus now and then a quick extra flick of the tip
 //   sitting      a slow lazy swish of the outer links, away from the body and back, flat over the ground
 //   lying        the same, slower and smaller, the last two links only
+//   watching     standing or sitting, her glance on a critter: the tip swings slowly (cat/watchtip.js)
 //   landing      a short damped counter-swing and dip as the paws come down (turns: cat/turn.js, as before)
 //
 // NO SNAPPING. When the pose changes (or a crowd cat's speed jumps), the drawn tail is not moved there (nor lengthened
@@ -24,7 +25,9 @@ import { trotShare } from './gait.js';
 import { TURN } from './turn.js';
 import { stretchTail } from './taillay.js';
 import { slotEvent, eventValues, drift, idleClock } from './idlelife.js';
+import { watchStep, watchStop, watchTip, watchLay } from './watchtip.js';
 import { SALTS } from './salts.js';
+import { RUB } from './flankrub.js';
 
 export const TAIL_LIFE = Object.freeze({
   // each link's lift above level (rad), root to tip
@@ -50,8 +53,9 @@ export const BLEND = Object.freeze({ time: 0.12, quick: 0.05, done: 1, speedJump
 
 const STATES = new Set(['follow', 'stalk', 'perch', 'requestPet', 'nap', 'groom', 'sniff', 'land', 'pounce', 'stretch', 'scared', 'wade', 'swim']);
 const N = 5, ROOT = 0, PX = 1, PY = PX + N, STRETCH = PY + N, LEN = STRETCH + 1; // the channels: the root's lift, each link's bend and turn, the links' length (taillay.js)
+const WATCHES = new Set(['follow', 'perch', 'requestPet']); // where she may watch: standing still, or sitting
 
-/** @typedef {{ t: number, key: string, speed: number, stream: number, greet: number, since: number, landAt: number, last: Float64Array, off: Float64Array, cur: Float64Array }} TailRecord */
+/** @typedef {import('./watchtip.js').Tip & { t: number, key: string, speed: number, stream: number, greet: number, since: number, landAt: number, last: Float64Array, off: Float64Array, cur: Float64Array }} TailRecord */
 
 /** @param {number} v @param {number} m */
 const clamp = (v, m) => (v < -m ? -m : v > m ? m : v);
@@ -113,11 +117,17 @@ function mood(cat, r, state, t, reducedMotion) {
       v[PY + N - 2] += 0.4 * s;
     }
   }
+  if (state === 'follow') watchTip(r, v, PY + N - 1, seed, t); // standing; the sit states swing after the write (watchLay)
   const since = t - r.landAt;
   if (since >= 0 && since < T.land.last) {
     const L = T.land, s = k * Math.exp(-since / L.decay) * Math.sin(since * L.freq) * Math.min(1, (L.last - since) / 0.2);
     for (let i = 0; i < N; i++) v[PY + i] += L.amp * s * L.share[i];
     v[PX] += L.dip * s;
+  }
+  const rub = cat.userData.flankRub; // the flank rub's curl round a friend (cat/flankrub.js; its share already holds reduced motion)
+  if (rub?.tail > 0 && (state === 'follow' || state === 'perch')) {
+    v[ROOT] -= RUB.tail.lift * rub.tail;
+    for (let i = 0; i < N; i++) v[PY + i] -= rub.side * RUB.tail.curl[i] * rub.tail;
   }
 }
 
@@ -157,7 +167,7 @@ export function tailLife(cat, state, t, moveSpeed, reducedMotion) {
   const key = state === 'follow' && moveSpeed > 0.1 ? 'walk' : state;
   if (!r) {
     // the first frame is the pose's own (a freshly built cat measured or posed once looks as it always did)
-    r = ud.tailLife = { t, key, speed: moveSpeed, stream: 0, greet: 0, since: BLEND.done, landAt: -1e9, last: new Float64Array(LEN), off: new Float64Array(LEN), cur: new Float64Array(LEN) };
+    r = ud.tailLife = { t, key, speed: moveSpeed, stream: 0, greet: 0, since: BLEND.done, landAt: -1e9, p: 0, watch: 0, slot: NaN, at: 0, play: false, side: 1, freq: 0, last: new Float64Array(LEN), off: new Float64Array(LEN), cur: new Float64Array(LEN) };
     read(cat, r.last);
     return;
   }
@@ -176,6 +186,8 @@ export function tailLife(cat, state, t, moveSpeed, reducedMotion) {
   }
   // a carriage belongs to the follow: leaving it, the blend below carries the tail on from where it was drawn
   if (state !== 'follow') { r.stream = 0; r.greet = 0; }
+  if (jumped || reducedMotion || !WATCHES.has(state) || moveSpeed > 0.1) watchStop(r);
+  else watchStep(r, ud.watching, ud.idleSeed ?? 0, t, dt);
   r.t = t;
   r.key = key;
   r.speed = moveSpeed;
@@ -191,6 +203,7 @@ export function tailLife(cat, state, t, moveSpeed, reducedMotion) {
     for (let i = 0; i < LEN; i++) r.cur[i] += r.off[i] * f;
   }
   write(cat, r.cur);
-  swish(cat, state, t, reducedMotion, Math.min(1, r.since / BLEND.done)); // eases in after a change of pose
+  swish(cat, state, t, reducedMotion, Math.min(1, r.since / BLEND.done) * (1 - r.watch)); // eases in after a change of pose; the watching tip takes its place
+  if (state === 'perch' || state === 'requestPet') watchLay(r, parts.tail, parts.tailPivots, ud.idleSeed ?? 0, t, Math.min(1, r.since / BLEND.done));
   read(cat, r.last);
 }

@@ -52,7 +52,7 @@ const APPRENTICE = Object.freeze({
       handoff: { sight: 'A pale cat on the heath just ahead stands up and calls out to her, rings spreading from her', at: at2(WARRIOR_AT), sound: 'call', actor: { who: 'guide', act: 'call' } },
       beacon: { sight: 'the pale cat trots away up the heath and waits there, looking back at her, rings spreading from her as she calls', at: at2(STOP_A), sound: 'call', actor: { who: 'guide', act: 'flee', to: at2(STOP_A) } },
       notice: { x: WARRIOR_AT.x, y: 0.7, z: WARRIOR_AT.z }, state: 'she is beside the pale cat, who has stopped to wait', stamp: '👂',
-      kidSays: 'A grown-up cat is calling and running up the heath, and she keeps looking back at me. I follow her!',
+      kidSays: 'Follow the big cat up the heath.',
       fx: [...AWAY, 'moor-clearway'],
     },
     { // 2. she trots on, round the end of the river, and waits again north of it
@@ -60,7 +60,7 @@ const APPRENTICE = Object.freeze({
       handoff: { sight: 'The pale cat calls again and trots on, round the end of the river, and waits there looking back at her', at: at2(STOP_B), sound: 'call', actor: { who: 'guide', act: 'flee', to: at2(STOP_B) } },
       beacon: { sight: 'the pale cat waits on the far side of the river corner, her back turned, rings spreading from her as she calls', at: at2(STOP_B), sound: 'call', actor: { who: 'guide', act: 'stand' } }, // (she waits with her back to the cat, the way she ran: the river is not where she is looking)
       notice: { x: STOP_A.x, y: 0.7, z: STOP_A.z }, state: 'she is beside the pale cat again, north of the river', stamp: '👂',
-      kidSays: 'She runs on past the end of the river and waits for me again. I keep following her.',
+      kidSays: 'Keep following her past the river.',
       fx: [...AWAY, 'moor-clearway'],
     },
     { // 3. she trots to the foot of the tall grey rock and stares up at its top; a hop onto the low rock, then up to the top
@@ -68,7 +68,7 @@ const APPRENTICE = Object.freeze({
       handoff: { sight: 'The pale cat trots off across the heath to the foot of a tall grey rock and stands calling, her head tipped up toward its top', at: at2(TOR_FOOT), sound: 'call', actor: { who: 'guide', act: 'flee', to: at2(TOR_FOOT) } },
       beacon: { sight: 'twinkles climb from the low grey rock to the top of the tall one above the pale cat, who keeps looking at her, rings spreading from her as she calls', at: { x: TOR.x, y: TOR.y, z: TOR.z }, stairs: [TOR_ROCK, TOR].map((p) => ({ x: p.x, y: p.y, z: p.z })), sound: 'call', actor: { who: 'guide', act: 'look' } },
       notice: { x: TOR_FOOT.x, y: 0.7, z: TOR_FOOT.z }, state: 'she is on top of the tall grey rock', stamp: '🧗',
-      kidSays: 'The cat is staring up at the tall rock. I hop onto the little rock and then up to the top to see what she sees.',
+      kidSays: 'Go up the tall rock. {Act} to climb.',
       fx: [...AWAY, 'stairglow'],
     },
     { // 4. from the top: a small young cat across the river, calling and waving; she wades in the shallows by the far bank to reach her (the river's middle is deep, so she crosses by the log)
@@ -76,7 +76,7 @@ const APPRENTICE = Object.freeze({
       handoff: { sight: 'From the top of the rock, a small young cat stands on the far bank of the river, calling up at her, while the pale cat below turns to look that way', at: at2(APPRENTICE_AT), sound: 'mew', actor: { who: 'guide', act: 'show', to: at2(APPRENTICE_AT) } },
       beacon: { sight: 'twinkles in the shallows at the far bank where the young cat stands calling, rings spreading from her', at: at2(SHALLOWS), shaft: at2(APPRENTICE_AT), shaftScale: 0.8, sound: 'mew', actor: { who: 'young', act: 'call' } },
       notice: { x: APPRENTICE_AT.x, y: 0.7, z: APPRENTICE_AT.z }, state: 'she is paddling in the shallows beside the young cat', stamp: '💧',
-      kidSays: 'There is a little cat across the river, calling for help! I go over the log bridge and splash into the shallows to reach her.',
+      kidSays: 'Cross the log and wade to the little cat.',
       fx: [...FX, 'shaft'], // the one shaft: the young cat is a speck from the tor's top, so a faint column stands over her
     },
     { // 5. the young cat trots after her, over the bank and the log (never into the water), and home to where the pale cat waits, calling
@@ -85,7 +85,7 @@ const APPRENTICE = Object.freeze({
       handoff: { sight: 'The young cat stands up and trots to her; far over the river the pale cat has run home and stands calling on the heath beside it', at: at2(WARRIOR_HOME), sound: 'call', actor: { who: 'guide', act: 'flee', to: at2(WARRIOR_HOME) } },
       beacon: { sight: 'the pale cat sits on the heath near home, calling, rings spreading from her; the young cat trots after her', at: at2(WARRIOR_HOME), sound: 'call', actor: { who: 'guide', act: 'call' } },
       notice: { x: WARRIOR_HOME.x, y: 0.7, z: WARRIOR_HOME.z }, state: 'the young cat is beside the pale cat at home', stamp: '🏠',
-      kidSays: 'The little cat follows me! The big cat is waiting at home, so I walk slowly and take her back over the log.',
+      kidSays: 'Walk slowly home over the log.',
       fx: FX,
     },
   ],
@@ -108,7 +108,7 @@ const SKYLARK = Object.freeze({
       handoff: { sight: 'A small sandy bird with a crest shoots up out of the heather, spiralling and trilling', at: at2(LARK_AT), sound: 'chime', actor: { who: 'lark', act: 'call' } },
       beacon: { sight: 'twinkles in the heather under the singing bird, rings spreading from it', at: at2(LARK_AT), sound: 'chime' },
       notice: { x: LARK_AT.x, y: 1, z: LARK_AT.z }, state: 'she is by the singing bird', stamp: '👂',
-      kidSays: 'A little bird is singing and flying up out of the grass! I run over.',
+      kidSays: 'Go to the singing bird.',
       fx: LARK_FX,
     },
     { // 2. it dashes low along the east bank to the stepping stones, and hangs there singing until she is near
@@ -117,7 +117,7 @@ const SKYLARK = Object.freeze({
       handoff: { sight: 'The sandy bird dashes off low over the heather toward the river, then hangs there singing, waiting for her', at: at2(LARK_BANK[1]), sound: 'chime' },
       beacon: { sight: 'twinkles at the end of the stepping stones where the bird is heading', at: at2(LARK_FORD) },
       notice: { x: LARK_BANK[1].x, y: 1, z: LARK_BANK[1].z }, state: 'she is at the stepping stones with the bird', stamp: '🐦',
-      kidSays: 'The bird flies ahead and waits. I chase after it!',
+      kidSays: 'Follow the bird.',
       fx: ['spot', 'moor-hush', 'clearzone'],
     },
     { // 3. over the stones and the water, then west along the lake heath
@@ -126,7 +126,7 @@ const SKYLARK = Object.freeze({
       handoff: { sight: 'The bird skims out over the stepping stones and across the water, singing as it goes', at: at2(LARK_ROAD[1]), sound: 'chime' },
       beacon: { sight: 'twinkles far along the lake heath where the bird is flying', at: at2(LARK_SPOT) },
       notice: { x: LARK_ROAD[1].x, y: 1, z: LARK_ROAD[1].z }, state: 'she is beside the lake with the bird', stamp: '🪨',
-      kidSays: 'It flies over the river! I run across the stones and follow it to the lake.',
+      kidSays: 'Cross the stones and follow it to the lake.',
       fx: ['spot', 'moor-hush', 'clearzone'],
     },
     { // 4. it drops onto the boulder at the old hawthorn's foot and sings: one hop up
@@ -134,7 +134,7 @@ const SKYLARK = Object.freeze({
       handoff: { sight: 'The bird drops onto the grey boulder under the old tree and sings from the top of it', at: at2(BOULDER), sound: 'chime', actor: { who: 'lark', act: 'walkTo', to: { x: BOULDER.x - 0.3, z: BOULDER.z + 0.3, lift: BOULDER.y } } },
       beacon: { sight: 'twinkles on top of the boulder beside the singing bird, rings spreading from it', at: { x: BOULDER.x, y: BOULDER.y, z: BOULDER.z }, stairs: [{ x: BOULDER.x, y: BOULDER.y, z: BOULDER.z }], spot: [{ x: BOULDER.x, y: BOULDER.y, z: BOULDER.z, h: 7 }], sound: 'chime', actor: { who: 'lark', act: 'look' } },
       notice: { x: BOULDER.x, y: 1.4, z: BOULDER.z }, state: 'she is on the boulder with the bird', stamp: '🎵',
-      kidSays: 'It landed on the big rock and it is singing. I hop up beside it!',
+      kidSays: 'The bird is on the rock. {Act} to hop up.',
       fx: ['stairglow', 'spot', ...LARK_FX],
     },
   ],
@@ -161,7 +161,7 @@ const WARREN = Object.freeze({
       handoff: { sight: 'A rabbit on a little mound stands up tall on its hind legs and thumps', at: at2(DRUM_AT), sound: 'thump', actor: { who: 'lookout', act: 'call' } },
       beacon: { sight: 'twinkles on the heath before the warren, rings spreading from the rabbit as it thumps', at: at2(DRUM_AT), sound: 'thump', actor: { who: 'lookout', act: 'call' } },
       notice: { x: LOOKOUT.x, y: 0.8, z: LOOKOUT.z }, state: 'she is on the heath by the warren', stamp: '👂',
-      kidSays: 'Thump, thump! A rabbit is standing up to look around.',
+      kidSays: 'Go to the thumping rabbit.',
       fx: ['callring', 'moor-hush', 'clearzone'],
     },
     { // 2. the lookout turns one way and the other (it rears up just before it turns); a cone shows where it looks; gorse to creep behind
@@ -170,7 +170,7 @@ const WARREN = Object.freeze({
       handoff: { sight: 'The rabbit slowly looks one way and then the other; a pale cone on the heath shows where it is looking, and little rabbits tumble behind it', at: at2(LOOKOUT), sound: 'thump' },
       beacon: { sight: 'bright pools of light behind the two gorse clumps, the safe places to creep to', at: at2(WARREN_EDGE), pools: [{ x: WARREN_COVER.x, z: WARREN_COVER.z, r: 1 }, { x: WARREN_EDGE.x, z: WARREN_EDGE.z, r: 1.1 }] },
       notice: { x: LOOKOUT.x, y: 0.8, z: LOOKOUT.z }, state: 'she is at the edge of the warren and the rabbits are not scared', stamp: '🤫',
-      kidSays: 'The rabbit is watching. I creep behind the bushes when it looks away.',
+      kidSays: 'Creep behind the bushes while it looks away.',
       fx: ['moor-cover', 'lightpool', 'moor-hush', 'clearzone'],
     },
     { // 3. the lookout settles; the little ones tumble in the open
@@ -178,7 +178,7 @@ const WARREN = Object.freeze({
       handoff: { sight: 'The watching rabbit sits down and the little rabbits roll and tumble in the open', at: at2(WARREN_MID), sound: 'squeak', actor: { who: 'lookout', act: 'stand' } },
       beacon: { sight: 'twinkles and a pool of light on the grass beside the tumbling little rabbits', at: at2(WATCH_SPOT), pools: [{ x: WATCH_SPOT.x, z: WATCH_SPOT.z, r: 1.1 }] },
       notice: { x: WARREN_MID.x, y: 0.4, z: WARREN_MID.z }, state: 'she is sitting close and the little rabbits are playing', stamp: '🐇',
-      kidSays: 'The baby rabbits are playing! I go and sit close, very gently.',
+      kidSays: 'Walk gently to the baby rabbits.',
       fx: ['sitspot', 'lightpool', 'moor-hush', 'clearzone'],
     },
   ],

@@ -118,6 +118,25 @@ describe('the tune, the bell and the chatter', () => {
     // its own salt, apart from every other stream's
     expect(new Set([MARKET_SOUND_SALT, MARKET_APPLE_SALT, MARKET_PETAL_SALT, MARKET_STALL_SALT, FIND_SALT, CALLS.pigeon.salt]).size).toBe(6);
   });
+
+  it('hands back update, bell and dispose, and the same seed makes the same calls on the audio object', () => {
+    const run = () => {
+      const audio = fakeAudio();
+      const sound = createMarketSound(audio, { ...opts(), chimes: STALL_SPOTS, zones: { bees: STALL_SPOTS[0], gulls: STALL_SPOTS[1], bells: STALL_SPOTS[2], till: STALL_SPOTS[3] } });
+      for (const k of ['update', 'bell', 'dispose']) expect(typeof sound[k]).toBe('function');
+      walk(sound, audio, 20, byMusician(2));
+      sound.bell(1);
+      sound.thunder(1);
+      sound.air(0.5, 0.2);
+      sound.zones(1 / 30, byMusician(2));
+      sound.dispose();
+      const c = audio.ctx;
+      return JSON.stringify([audio.asked, c.oscs.map((o) => [o.type, o.frequency.events]), c.gains.map((g) => g.gain.events), c.sources.map((s) => s.playbackRate.events), c.filters.map((f) => f.frequency.events)]);
+    };
+    const a = run();
+    expect(a.length).toBeGreaterThan(1000);
+    expect(run()).toBe(a);
+  });
 });
 
 describe('muted', () => {

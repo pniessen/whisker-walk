@@ -1,5 +1,7 @@
 # Device audit: every player screen on four device profiles (2026-11-22)
 
+Status (2026-12-11): each finding is marked fixed, open or stale in `docs/reviews/2026-12-11-device-audit-doc.md`. The text below is the original.
+
 Read-only audit on branch `device-audit`. No source file was changed.
 
 ## Method and limits

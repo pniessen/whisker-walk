@@ -1,40 +1,22 @@
-/* The walkable world map (src/worldwalk/): the picture, the place flags over it, the list. The picture card is card.css. */
+/* The walkable world map (src/worldwalk/): the picture and the place flags over it. The picture card and the list are card.css. */
 .wwm { position: relative; display: flex; flex-direction: column; height: 100%; min-height: 260px; color: #f1e0c2; }
 .wwm-view { position: relative; flex: 1 1 auto; min-height: 220px; overflow: hidden; border-radius: 14px; background: #bfe6f5; touch-action: none; }
 .wwm-canvas { display: block; width: 100%; height: 100%; }
-.wwm.no-picture .wwm-view { display: none; }
 .wwm-stops { position: absolute; inset: 0; pointer-events: none; }
 .wwm-stop { position: absolute; left: 0; top: 0; display: flex; flex-direction: column; align-items: center; gap: 2px; min-width: 44px; min-height: 44px; padding: 0;
   border: 0; background: none; color: #2a2118; font: inherit; cursor: pointer; pointer-events: auto; visibility: hidden; will-change: transform; }
-.wwm-pin { display: flex; align-items: center; justify-content: center; width: 30px; height: 30px; border-radius: 50%; border: 2px solid #fff; background: rgba(42, 33, 24, .55);
-  font-size: 15px; line-height: 1; box-shadow: 0 1px 4px rgba(0, 0, 0, .35); }
-.wwm-stop.here .wwm-pin { background: #f2c230; border-color: #7a4a2a; }
-.wwm-stop.shut .wwm-pin { background: #6b6b78; }
-.wwm-stop.next .wwm-pin { background: #f2c230; }
-.wwm-name { padding: 1px 7px; border-radius: 999px; background: rgba(255, 255, 255, .88); color: #2a2118; font-size: 12px; font-weight: 700; line-height: 1.3; white-space: nowrap; }
+.wwm-pin { display: flex; align-items: center; justify-content: center;
+  font-size: 15px; line-height: 1; }
+.wwm-name { padding: 1px 7px; border-radius: 999px; background: rgba(255, 255, 255, .88); font-size: 12px; font-weight: 700; line-height: 1.3; white-space: nowrap; }
 .wwm-stop.shut .wwm-name { background: rgba(214, 214, 224, .9); color: #4a4a58; }
 /* a place's flag: a pennant in its colour on a pole (the board style keeps its own round markers, board.css) */
-.wwm:not(.wwm-board) .wwm-pin { position: relative; z-index: 0; box-sizing: border-box; width: 34px; height: 32px; padding: 0 6px 9px 2px; border: 0; border-radius: 0; background: none; box-shadow: none; color: #1c2a18; font-weight: 900; filter: drop-shadow(0 0 1px #2a2118) drop-shadow(0 1px 2px rgba(0, 0, 0, .45)); }
+.wwm:not(.wwm-board) .wwm-pin { position: relative; z-index: 0; box-sizing: border-box; width: 34px; height: 32px; padding: 0 6px 9px 2px; color: #1c2a18; font-weight: 900; filter: drop-shadow(0 0 1px #2a2118) drop-shadow(0 1px 2px rgba(0, 0, 0, .45)); }
 .wwm:not(.wwm-board) .wwm-pin::before { content: ''; position: absolute; z-index: -1; inset: 0 0 9px 3px; background: var(--wwm-flag); clip-path: polygon(0 0, 100% 0, 78% 50%, 100% 100%, 0 100%); }
 .wwm:not(.wwm-board) .wwm-pin::after { content: ''; position: absolute; left: 0; top: -2px; bottom: 0; width: 3px; border-radius: 2px; background: #fff; }
 .wwm:not(.wwm-board) .wwm-stop.shut .wwm-pin::before { background: #8c8c99; }
 .wwm:not(.wwm-board) .wwm-stop.next .wwm-pin::before { background: #f2c230; }
 .wwm:not(.wwm-board) .wwm-stop.here .wwm-pin { scale: 1.2; }
 .wwm:not(.wwm-board) .wwm-stop.here .wwm-pin::after { background: #f2c230; }
-.wwm-stop:focus-visible, body.pad-focus .wwm-stop:focus { outline: 3px solid #fff; outline-offset: 2px; border-radius: 12px; box-shadow: 0 0 0 5px #2a2118; }
 .wwm-bar { display: flex; gap: 8px; margin-top: 8px; }
 .wwm-btn { min-height: 44px; padding: 6px 14px; border-radius: 999px; border: 1.5px solid #5b6c88; background: rgba(28, 36, 49, .85); color: #f1e0c2; font: inherit; cursor: pointer; }
-.wwm-btn:hover { background: rgba(28, 36, 49, .95); }
-.wwm-btn:focus-visible, .wwm-row:focus-visible, .wwm-x:focus-visible { outline: 3px solid #fff; outline-offset: 2px; }
 .wwm-hint { margin: 6px 2px 0; font-size: .85rem; opacity: .85; }
-.wwm-x { position: absolute; top: 6px; right: 6px; width: 44px; height: 44px; padding: 0; border-radius: 50%; border: 1.5px solid #5b6c88; background: rgba(28, 36, 49, .95); color: #f1e0c2; font: inherit; cursor: pointer; }
-.wwm-list { position: absolute; inset: 0 0 52px; display: flex; flex-direction: column; border-radius: 14px; background: #1c2431; border: 1.5px solid #5b6c88; z-index: 4; overflow: hidden; }
-.wwm-list-head { position: relative; display: flex; align-items: center; min-height: 56px; padding: 0 60px 0 14px; }
-.wwm-list-head h3 { margin: 0; font-size: 1.1rem; }
-.wwm-list ul { flex: 1 1 auto; overflow-y: auto; margin: 0; padding: 0 8px 8px; list-style: none; display: grid; grid-template-columns: repeat(auto-fill, minmax(220px, 1fr)); gap: 6px; align-content: start; }
-.wwm-row { display: flex; align-items: center; gap: 8px; width: 100%; min-height: 48px; padding: 6px 12px; border-radius: 12px; border: 1.5px solid #3d4a63; background: rgba(61, 74, 99, .35); color: #f1e0c2; font: inherit; text-align: left; cursor: pointer; }
-.wwm-row.here { border-color: #f2c230; }
-.wwm-row.shut { opacity: .78; }
-.wwm-row-name { font-weight: 700; }
-.wwm-row small { margin-left: auto; font-size: .75rem; opacity: .85; text-align: right; }
-@media (prefers-reduced-motion: reduce) { .wwm-stop { will-change: auto; } }

@@ -17,7 +17,7 @@ export interface FairStages { live: typeof import('../fairlive.js'); show: typeo
 export interface HouseStages { wing: StageSlot; story: StageSlot }
 export interface LighthouseStages { story: StageSlot }
 export interface CrystalStages { wingc?: StageSlot; play?: StageSlot; deep?: StageSlot; story: StageSlot; grotto?: StageSlot }
-export interface MarketStages { live: typeof import('../marketlive.js'); life: StageSlot }
+export interface MarketStages { live: typeof import('../marketlive.js'); life: StageSlot; shops?: typeof import('../world/marketshops.js') }
 export interface SnowvilleStages { b?: StageSlot; c?: StageSlot; story: StageSlot }
 export interface TreehouseStages { branches?: StageSlot; lift?: StageSlot; story?: StageSlot }
 /** The Moon's stages put their builders straight on the registry (the stage's sentinel names one of them), so it is a slot itself. */

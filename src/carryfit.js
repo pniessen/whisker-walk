@@ -51,6 +51,7 @@ function size(/** @type {ReturnType<typeof measure>} */ m, /** @type {number} */
 
 // After placeInMouth has put it at her mouth: its size, its lie across her face, its middle on the spot, and the bob.
 function fit(/** @type {THREE.Object3D} */ mesh, /** @type {THREE.Object3D} */ holder) {
+  if (mesh.userData.ownFit) return; // its owner lays and sizes it (the Woods' kitten, by the scruff)
   let m = mesh.userData.inMouth;
   // Measured when new in her mouth, or when its owner drew it anew at another size (its own size given back is not that); its turn is read as it lay.
   if (!m || !(mesh.scale.equals(m.set) || mesh.scale.equals(m.base))) m = mesh.userData.inMouth = measure(mesh);

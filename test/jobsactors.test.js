@@ -136,6 +136,68 @@ describe('createCritterActor', () => {
   });
 });
 
+describe('job actor idle animations', () => {
+  it('two persons started at different positions have different idle gaze phases', () => {
+    const kit = createPeopleKit({ camera: camera() });
+    const a1 = createPersonActor({ people: kit }, { kind: 'adult', at: { x: 0, z: 0 } });
+    const a2 = createPersonActor({ people: kit }, { kind: 'adult', at: { x: 10, z: 20 } });
+    // run both for extended duration in stand mode to let gaze idle through cycles
+    for (let i = 0; i < 100; i++) { a1.update(0.1); a2.update(0.1); }
+    // in stand mode, idle gaze should cycle through directions
+    // even if eye rotation is small, the chest/neck rotation should be different at the same time
+    const chest1Y = a1.person.bones.chest.rotation.y;
+    const chest2Y = a2.person.bones.chest.rotation.y;
+    // different phases should result in different head/chest angles
+    expect(Math.abs(chest1Y - chest2Y)).toBeGreaterThan(0.01);
+    a1.dispose(); a2.dispose(); kit.dispose();
+  });
+  it('idle gaze does not happen in walk, kneel, wave, juggle or shoo modes', () => {
+    const kit = createPeopleKit({ camera: camera() });
+    const checkMode = (mode) => {
+      const a = createPersonActor({ people: kit }, { kind: 'adult', at: { x: 0, z: 0 } });
+      let maxEyeY = 0;
+      // run for a longer duration to let gaze ease toward target
+      for (let i = 0; i < 80; i++) {
+        // keep the mode active throughout the test
+        if (mode === 'walk') {
+          if (i === 0) a.walkTo({ x: 10, z: 0 }, 2);
+        } else if (mode === 'kneel') {
+          if (i === 0) a.sit();
+        } else if (mode === 'wave') {
+          if (i % 25 === 0) a.call(); // renew periodically to keep callT > 0
+        } else if (mode === 'juggle') {
+          if (i === 0) a.act('juggle');
+        } else if (mode === 'shoo') {
+          if (i % 25 === 0) a.act('shoo'); // renew periodically to keep shooT > 0
+        }
+        a.update(0.05);
+        maxEyeY = Math.max(maxEyeY, Math.abs(a.person.bones.eyeL.rotation.y));
+      }
+      a.dispose();
+      return maxEyeY;
+    };
+    // in stand mode, idle gaze should move eyes
+    const standMaxEyeY = checkMode('stand');
+    expect(standMaxEyeY).toBeGreaterThan(0.001);
+    // in other modes, eyes should stay still (at rest)
+    for (const mode of ['walk', 'kneel', 'wave', 'juggle', 'shoo']) {
+      const maxEyeY = checkMode(mode);
+      expect(maxEyeY, `${mode} should not have idle gaze`).toBeLessThan(0.001);
+    }
+    kit.dispose();
+  });
+  it('idle gaze stops under reduced motion', () => {
+    const kit = createPeopleKit({ camera: camera() });
+    const a = createPersonActor({ people: kit, reducedMotion: true }, { kind: 'adult', at: { x: 0, z: 0 } });
+    // run in stand mode
+    for (let i = 0; i < 50; i++) a.update(0.05);
+    // eyes should not move (reduced motion disables idle gaze)
+    const eyeY = a.person.bones.eyeL.rotation.y;
+    expect(Math.abs(eyeY)).toBeLessThan(0.01);
+    a.dispose(); kit.dispose();
+  });
+});
+
 describe('reduced motion (place jobs Task 19)', () => {
   const lift = (reducedMotion, act) => {
     const a = createCritterActor({ reducedMotion }, { type: 'mouse', at: { x: 0, z: 0 } });

@@ -36,7 +36,7 @@ const LABELS = {
 };
 export const itemLabel = (/** @type {string} */ kind) => LABELS[/** @type {keyof typeof LABELS} */ (kind)]?.() ?? '';
 
-const KITTEN_SCALE = 0.6; // big enough to read as a kitten from across a quay
+export const KITTEN_SCALE = 0.6; // big enough to read as a kitten from across a quay
 
 export function geometry(/** @type {number[]} */ pos, /** @type {number[]} */ index) {
   const g = new THREE.BufferGeometry();

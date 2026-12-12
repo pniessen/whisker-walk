@@ -5,6 +5,7 @@
 // =============================================================================
 import { registerActor, registerStepFx, atGround } from '../kindslive.js';
 import { registerEnding } from '../shared.js';
+import { stayWith } from '../stay.js';
 import { createCritterActor, createPersonActor } from '../actors.js';
 import { buildItemMesh } from '../itemmeshes.js';
 import { buildRings } from '../fx.js';
@@ -120,8 +121,9 @@ const drop = {
       if (!k.reduced) it.mesh.rotation.y += dt * 1.6;
     }
     const holding = h.itemId && heldNow(k, h.itemId);
+    if (holding) f.base = undefined; // put down again it floats over the ground it is on
     if (holding && !f.carried) { f.carried = true; k.sparkle.show(`step${h.i}`, atGround(k, f.step.where, 0.4)); }
-    if (!holding && f.carried) { f.carried = false; k.sparkle.show(`step${h.i}`, atGround(k, f.at)); } // dropped on the way
+    if (!holding && f.carried) { f.carried = false; k.sparkle.hide(`step${h.i}`); } // dropped on the way (kindslive.js marks where)
   },
   exit(f) { f.sq.dispose(); },
 };
@@ -131,7 +133,7 @@ const drop = {
 function crustEnding(/** @type {EndingCtx} */ ctx) {
   const { reduced, session, cues, scene } = ctx;
   const cat = session.cat.position;
-  const child = ctx.cast?.adopt?.('child') ?? createPersonActor(ctx.actorCtx, { kind: 'child', at: { x: cat.x - 1.2, z: cat.z + 0.8 }, yaw: 0 });
+  const child = ctx.cast?.adopt?.('child') ?? createPersonActor(ctx.actorCtx, { kind: 'child', at: { x: cat.x - 1.2, z: cat.z + 0.8 }, yaw: 0, dress: { sex: 'f', top: { kind: 'jumper', color: 0xe2433a }, bottom: { kind: 'shorts', color: 0x4a9ad0 }, hat: { kind: 'bobble', color: 0x8a7a5a } } });
   const from = { x: child.group.position.x, y: child.group.position.y, z: child.group.position.z };
   child.faceTo(cat);
   child.lookAt({ x: cat.x, y: cat.y + 0.3, z: cat.z });
@@ -159,6 +161,7 @@ function crustEnding(/** @type {EndingCtx} */ ctx) {
       child.update(dt);
       return t >= 2.4;
     },
+    stay: stayWith(ctx, { at: { x: from.x, z: from.z }, actors: [child], lift: 1.2, dist: 3 }),
     dispose() { child.dispose(); freeTree(crust); },
   };
 }
@@ -203,11 +206,18 @@ function buildCrown(/** @type {number} */ filled) {
 
 // the girl: a child (the people kit's figure) holding her crown up in front of her; setFilled(n) puts n feathers in it
 function makeGirl(/** @type {JobActorCtx} */ actorCtx, /** @type {PlaceOpts} */ opts) {
-  const base = createPersonActor(actorCtx, { kind: 'child', at: opts.at, yaw: opts.yaw ?? 0, dress: { sex: 'f' } });
+  const base = createPersonActor(actorCtx, { kind: 'child', at: opts.at, yaw: opts.yaw ?? 0, dress: { sex: 'f', top: { kind: 'dress', color: 0xd8a640 }, bottom: { kind: 'skirt', color: 0x8a3a4a }, hairStyle: 'pigtails', hat: { kind: 'sunhat', color: 0xe8d8a8 } } });
   /** @type {import('three').Group | null} */ let crown = null;
   const mk = (/** @type {number} */ n) => { if (crown) freeProp(crown); crown = buildCrown(n); crown.position.fromArray(CROWN_HELD.at); crown.rotation.x = CROWN_HELD.tilt; base.group.add(crown); };
   mk(opts.filled ?? 2);
   const dispose = base.dispose;
+  let t = 0;
+  const update = base.update;
+  base.update = (dt) => {
+    t += dt;
+    if (crown) { const phase = base.person.look.seed * Math.PI * 2; crown.rotation.z = CROWN_HELD.tilt + 0.15 * Math.sin(t * 1.2 + phase); }
+    update(dt);
+  };
   base.dispose = () => { if (crown) freeProp(crown); crown = null; dispose(); };
   return Object.assign(base, { setFilled: mk });
 }
@@ -215,9 +225,9 @@ function makeGirl(/** @type {JobActorCtx} */ actorCtx, /** @type {PlaceOpts} */ 
 // the old woman: a person who walks a way of points (walkTo({ x, z, via: [...] })): the gravel to the meadow bench
 const WOMAN_ROOM = 1.5, WOMAN_WAITS = 1.2; // she never walks through the cat, and lets the butterfly get away first
 function makeWoman(/** @type {JobActorCtx} */ actorCtx, /** @type {PlaceOpts} */ opts, /** @type {JobKit} */ k) {
-  const base = createPersonActor(actorCtx, { kind: 'older', at: opts.at, yaw: opts.yaw ?? 0, dress: { sex: 'f', hat: null, glasses: false } });
+  const base = createPersonActor(actorCtx, { kind: 'older', at: opts.at, yaw: opts.yaw ?? 0, dress: { sex: 'f', top: { kind: 'cardigan', color: 0x7a8a4a }, bottom: { kind: 'skirt', color: 0x3e4a66 }, hat: null, glasses: false } });
   /** @type {{ x: number, z: number }[] | null} */ let route = null;
-  let leg = 0, wait = 0, halted = false;
+  let leg = 0, wait = 0, halted = false, t = 0;
   const WALK = 1.8; // (a touch brisker than before: she starts later)
   const rawWalk = base.walkTo;
   // is the cat just in front of her, on the way to the next point?
@@ -232,6 +242,7 @@ function makeWoman(/** @type {JobActorCtx} */ actorCtx, /** @type {PlaceOpts} */
   };
   const update = base.update;
   base.update = (dt) => {
+    t += dt;
     wait = Math.max(0, wait - dt);
     if (route) {
       const g = base.group.position;
@@ -426,6 +437,7 @@ function crownEnding(/** @type {EndingCtx} */ ctx) {
       girl?.update?.(dt);
       return t >= (reduced ? 1.4 : 2.4);
     },
+    stay: stayWith(ctx, { at: GIRL, actors: [girl], lift: 1.5, dist: 3.2 }),
     dispose() { girl?.dispose?.(); },
   };
 }
@@ -456,6 +468,7 @@ function hatEnding(/** @type {EndingCtx} */ ctx) {
       if (fly && t > 1.8) fly.group.visible = false;
       return t >= (reduced ? 1.4 : 2.4);
     },
+    stay: stayWith(ctx, { at: BENCH_WOMAN, actors: [woman], lift: 1.7, dist: 3.4, height: 1.6 }),
     dispose() { if (hat) freeProp(hat); woman?.dispose?.(); fly?.dispose?.(); },
   };
 }
