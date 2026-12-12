@@ -319,6 +319,9 @@ export const JOBS_CUES_GZIP_CEILING_KB = 5;
 // fetched with a place's recipes and not with the core. Counted apart from the core and from every place (a dynamic import from the registry).
 export const JOBS_RUN_ENTRY_MODULES = { jobsrun: ['src/jobs/live.js'] };
 export const JOBS_RUN_GZIP_CEILING_KB = 15;
+// The finish scene (src/jobs/scenekit.js: whoever was helped stays; the held shot, the hearts, a mother with her little one): its own chunk too, fetched with a place.
+export const JOBS_SCENE_ENTRY_MODULES = { jobsscene: ['src/jobs/scenekit.js'] };
+export const JOBS_SCENE_GZIP_CEILING_KB = 6;
 /** Each place's own job files: what its entry downloads beyond start-up and beyond the core (which every place chunk imports). */
 export function jobsPlaceDownloads(manifest) {
   const core = new Set(areaDownloads(manifest, JOBS_ENTRY_MODULES).jobs ?? []);
@@ -437,6 +440,9 @@ if (process.argv[1] && import.meta.url === new URL(`file://${process.argv[1]}`).
   const runKb = (areaDownloads(manifest, JOBS_RUN_ENTRY_MODULES).jobsrun ?? []).filter((f) => !jobsCore.has(f)).reduce((n, f) => n + gzipOf(dir, f), 0) / 1000;
   problems.push(...areaSizeProblems({ 'jobs runner': runKb }, JOBS_RUN_GZIP_CEILING_KB));
   console.log(`  jobs runner   ${runKb.toFixed(1)} kB gzipped (ceiling ${JOBS_RUN_GZIP_CEILING_KB} kB)`);
+  const sceneKb = (areaDownloads(manifest, JOBS_SCENE_ENTRY_MODULES).jobsscene ?? []).filter((f) => !jobsCore.has(f)).reduce((n, f) => n + gzipOf(dir, f), 0) / 1000;
+  problems.push(...areaSizeProblems({ 'jobs scene': sceneKb }, JOBS_SCENE_GZIP_CEILING_KB));
+  console.log(`  jobs scene    ${sceneKb.toFixed(1)} kB gzipped (ceiling ${JOBS_SCENE_GZIP_CEILING_KB} kB)`);
   const jobsPlaceDl = jobsPlaceDownloads(manifest);
   const jobsPlaceKb = Object.fromEntries(JOBS_PLACES.map((p) => [p, (jobsPlaceDl[p] ?? []).reduce((n, f) => n + gzipOf(dir, f), 0) / 1000]));
   problems.push(...areaSizeProblems(Object.fromEntries(Object.entries(jobsPlaceKb).map(([p, v]) => [`jobs place ${p}`, v])), JOBS_PLACE_GZIP_CEILING_KB));

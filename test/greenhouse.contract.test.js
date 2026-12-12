@@ -109,6 +109,7 @@ const BANNED_WORDS = /moonflow|great oak|bark|hiss/;
 // [file, forbidden pattern]: no clock, no random number (and no DataTexture or playTune where listed).
 const PURE = [
   ['greenhouseliving', `${CLOCK}|new Date|DataTexture|playTune`],
+  ['greenhousecurves', `${CLOCK}|new Date|DataTexture|playTune`],
   ['greenhousebeds', `${CLOCK}|new Date|DataTexture|playTune`],
   ['greenhousecreatures', `${CLOCK}|new Date`],
   ['greenhouseweather', `${CLOCK}|new Date|DataTexture`],
@@ -133,7 +134,7 @@ describe('source-text pins', () => {
     expect(readSource('src/world/greenhousestory.js').replace(/\/\/.*$/gm, ''), 'greenhousestory, comments aside').not.toMatch(new RegExp(CLOCK));
   });
   it('the banned words and the old ladybird note stay out', () => {
-    for (const file of ['greenhouseliving', 'greenhousebeds']) expect(readSource(`src/world/${file}.js`).toLowerCase(), file).not.toMatch(BANNED_WORDS);
+    for (const file of ['greenhouseliving', 'greenhousecurves', 'greenhousebeds']) expect(readSource(`src/world/${file}.js`).toLowerCase(), file).not.toMatch(BANNED_WORDS);
     expect(readSource('src/world/greenhouseliving.js')).not.toMatch(/pass 27: three ladybirds/);
   });
   it('the wiring is still there', () => {

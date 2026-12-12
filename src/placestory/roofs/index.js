@@ -8,13 +8,13 @@
 // Nothing is told in cue cards: the magpie, the glints and the prompts beside things say it all.
 import { hasSkill } from '../../skills.js';
 import { phrase } from '../../clanphrases.js';
+import { cuesOn } from '../../cues.js';
 import { NAMES, PAID } from './words.js';
 import { LEAP, FLAG, MOUTH, WINDY_WALK, readState, released, storyDue, waitsOf, waitBits } from './rules.js';
 import { createMagpieScene, homeOf } from './scene.js';
 import { createSpyglass } from './view.js';
 import { createAntics } from './antics.js';
 import { magpieCue } from './cue.js';
-import { cuesOn } from '../../cues.js';
 import {
   HIGH_Y, TOP_Y, LANTERN, LOFT, TAKEOFF, NEST, THEFT_FROM, THEFT_PASS, THEFT_LAND, PILE, GUARD, FOIL_SPOTS, SUN, SCARED_AT, LOFT_PERCH, TOWER_PERCH,
   TELESCOPE_AT, SPIKE_AT, TAKE_R, TAKEOFF_R, NEST_R, TELESCOPE_R, SPIKE_R,

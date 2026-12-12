@@ -8,22 +8,28 @@ import { napEase, napRoot } from './napease.js';
 import { purrFlutter } from './purrflutter.js';
 import { installIdleLife } from './idlelife.js';
 import { headLife } from './headlife.js';
+import { flankRub } from './flankrub.js';
 import { tailLife } from './taillife.js';
 import { askPet } from './askpet.js';
 import { whiskerLife } from './whiskerlife.js';
 import { swimLook } from './swimpose.js';
 import { sitMove } from './sitdown.js';
 import { kneadLook } from './knead.js';
+import { listenPaw } from './listenpaw.js';
+import { tuckLook } from './loaftuck.js';
 
 /** @param {import('three').Object3D} cat @param {string} state @param {number} t @param {number} moveSpeed @param {boolean} reducedMotion */
 export function bodyLook(cat, state, t, moveSpeed, reducedMotion) {
+  cat.userData.listenDo ??= listenPaw; // her paw lifts to listen for a job's cue: game/avatar.js calls it once the notice is aimed (cat/listenpaw.js)
   napRoot(cat, state); // the nap's settle: the tail's root, once the body has carried it (cat/napease.js)
   swimLook(cat, state, t, moveSpeed, reducedMotion); // before the tail's mood, which blends what it is given
   headLife(cat, state, t, moveSpeed, reducedMotion); // first: whom she looks at says whether the tail greets
+  flankRub(cat, state, t, moveSpeed, reducedMotion); // beside a still friend she rubs her cheek and flank along them; the tail's mood reads the curl (cat/flankrub.js)
   tailLife(cat, state, t, moveSpeed, reducedMotion);
   askPet(cat, state, t, reducedMotion); // the sitting cat that asks to be petted tilts her head and lifts a paw (cat/askpet.js)
   whiskerLife(cat, state, t, reducedMotion); // the whiskers fan forward to sniff and stalk, lie back when scared (cat/whiskerlife.js)
   kneadLook(cat, state, t, reducedMotion); // a cat just lain down for a nap makes biscuits first (cat/knead.js)
+  tuckLook(cat, state, t, reducedMotion); // and a while later she draws her fore paws in under her chest (cat/loaftuck.js)
   sitMove(cat, state, t, moveSpeed, reducedMotion); // last: it draws the change between standing and sitting over the pose
 }
 

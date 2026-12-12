@@ -1,0 +1,76 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<title>Gorge crossing harness</title>
+<!-- Dev only (the build reads index.html alone). The Gorge's crossing with a cat on it and a second cat behind, from the
+     side and from the game's own camera. For scripts/record-page.mjs: --shots side,behind,end,under.
+     ?base=/some/folder draws the Gorge from that folder's src/ instead (a copy of another commit, for "before" pictures). -->
+<style>html, body { margin: 0; background: #1c2431; } canvas { display: block; }</style>
+</head>
+<body>
+<script type="module">
+  import * as THREE from 'three';
+
+  const base = new URLSearchParams(location.search).get('base') ?? '';
+  const load = (p) => import(/* @vite-ignore */ `${base}/src/${p}`);
+  const [materials, textures, rig, shadowfit, catcam, camzoom, player, model, gorge] = await Promise.all(
+    ['render/materials.js', 'render/textures.js', 'render/rig.js', 'render/shadowfit.js', 'catcam.js', 'camzoom.js', 'player.js', 'cat/model.js', 'world/gorge.js'].map(load));
+
+  const tier = { name: 'high', envIntensity: 0.45 };
+  textures.setTextureTier(tier);
+  const renderer = new THREE.WebGLRenderer({ antialias: true, preserveDrawingBuffer: true });
+  renderer.setSize(innerWidth, innerHeight);
+  renderer.shadowMap.enabled = true;
+  renderer.shadowMap.type = THREE.PCFShadowMap;
+  renderer.toneMapping = THREE.ACESFilmicToneMapping;
+  renderer.toneMappingExposure = 1.1;
+  textures.setTextureAnisotropy(4);
+  document.body.appendChild(renderer.domElement);
+  const scene = new THREE.Scene();
+  scene.environment = materials.buildEnvMap(renderer);
+  scene.environmentIntensity = tier.envIntensity;
+  scene.background = new THREE.Color(0x86bde6);
+  const sun = rig.createSun();
+  scene.add(sun);
+  const area = gorge.build(scene, { water: { quality: tier, reducedMotion: true } });
+  scene.add(rig.createFill(area.groundBounce));
+
+  const deck = (x) => { area.ground.focus(10.5, x, -26); return area.ground.y(x, -26); };
+  const cats = [['tabby', -7], ['black', -8.7]].map(([coat, x]) => {
+    const cat = model.buildCat(coat);
+    cat.position.set(x, deck(x), -26);
+    cat.rotation.order = 'YXZ';
+    cat.rotation.y = -Math.PI / 2; // nose to the east, up the crossing
+    cat.rotation.x = Math.atan2(deck(x + 0.3) - deck(x - 0.3), 0.6);
+    scene.add(cat);
+    return cat;
+  });
+  const camera = new THREE.PerspectiveCamera(70, innerWidth / innerHeight, 0.1, 300);
+  const shadows = shadowfit.createShadowFit(sun, camera, { radius: 30, mapSize: 2048 });
+  sun.shadow.bias = rig.SUN_BIAS;
+  rig.assignShadowCasters(scene);
+
+  const behind = (cat, camYaw) => {
+    const z = camzoom.ZOOM_STEPS[camzoom.DEFAULT_ZOOM_STEP];
+    camera.position.copy(cat.position).add(catcam.cameraOffset(camYaw, player.DEFAULT_PITCH, z.dist, z.height));
+    camera.lookAt(cat.position.x, cat.position.y + model.CAT_LOOK_Y, cat.position.z);
+  };
+  const VIEWS = {
+    side() { camera.position.set(-8, 12.5, -8); camera.lookAt(-8, 9.8, -26); },
+    behind() { behind(cats[0], -Math.PI / 2); },
+    end() { camera.position.set(7.5, 15, -23.5); camera.lookAt(-8, 9.6, -26); },
+    under() { camera.position.set(-3, 1.5, -13); camera.lookAt(-9, 9, -26); },
+  };
+  window.__shot = (name) => {
+    VIEWS[name]();
+    scene.updateMatrixWorld(true);
+    shadows.update();
+    renderer.render(scene, camera);
+    return name;
+  };
+  window.__shot('behind');
+  window.__ready = true;
+</script>
+</body>
+</html>

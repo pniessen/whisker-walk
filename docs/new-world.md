@@ -80,6 +80,9 @@ Every field is required; use `null` where the world has none. The type is `World
 | `storyRecord` | the key in `STORY_PLACE_IDS` its story saves under, or null |
 | `walksKey` | its key in the save's `walks` (the id) |
 
+**`region`:** `wild` is the five clan lands only (woods, river, moor, pines, gorge), and a child reads it as "Wild lands" or "<Clan> lands". Every other world, however wild it looks,
+picks another region or adds one in `src/regions.js` with its own words. `--promote` refuses `--region wild`, and `test/newworld.test.js` fails on any other world filed there.
+
 ## The hand tables the test checks
 
 | Table | File |
