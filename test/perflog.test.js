@@ -169,6 +169,29 @@ describe('sampler', () => {
   });
 });
 
+describe('budget report', () => {
+  it('--budget mode finds the ceiling tier for draws and pixels', async () => {
+    const { budgetReport } = await import('../scripts/perfreport.mjs');
+    const fixtureText = readFileSync(new URL('./fixtures/perfreport-budget.json', import.meta.url), 'utf8');
+    const rows = JSON.parse(fixtureText);
+    const output = budgetReport(rows);
+    expect(output).toContain('phone/low');
+    expect(output).toContain('phone/high');
+    expect(output).toContain('tablet/low');
+    expect(output).toContain('By draws:');
+    expect(output).toContain('By pixels:');
+    expect(output).toContain('Ceiling by draws:');
+    expect(output).toContain('not enough data');
+  });
+  it('--budget mode shows n for each bucket', async () => {
+    const { budgetReport } = await import('../scripts/perfreport.mjs');
+    const fixtureText = readFileSync(new URL('./fixtures/perfreport-budget.json', import.meta.url), 'utf8');
+    const rows = JSON.parse(fixtureText);
+    const output = budgetReport(rows);
+    expect(output).toMatch(/n=\d+/);
+  });
+});
+
 describe('wiring', () => {
   const read = (f) => neutralise(readFileSync(new URL(f, import.meta.url), 'utf8'));
   it('settings carries the Performance log rows and lazy-loads the sampler', () => {

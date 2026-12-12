@@ -182,6 +182,7 @@ export function start(host) {
     if (st.mouth === 'cock' && near(p, SPIKE_AT, SPIKE_R)) return { text: phrase('magpie.cock.set'), run: setCock };
     return null;
   }
+  let lastPrompt = /** @type {{ text: string, run: () => void } | null} */ (null);
   /** @returns {Act | null} */
   function act(/** @type {At} */ p) {
     if (doneBefore || theft || session.perched || session.traversal?.busy) return null;
@@ -344,9 +345,9 @@ export function start(host) {
       scene.glint(cued || doneBefore || theft || host.isDone() ? [] : targetsOf(st, leaps), p, t, antics.pointing ? 2.6 : 1);
       last.x = p.x; last.y = p.y; last.z = p.z;
     },
-    prompt: (/** @type {At} */ p) => act(p)?.text ?? null,
+    prompt: (/** @type {At} */ p) => { lastPrompt = act(p); return lastPrompt?.text ?? null; },
     targets: () => (doneBefore || theft || host.isDone() ? [] : targetsOf(st, leaps)),
-    interact() { act(host.cat.position)?.run(); },
+    interact() { lastPrompt?.run?.(); },
     jump() {
       const p = host.cat.position;
       if (!guards(p)) return false;
