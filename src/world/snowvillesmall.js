@@ -22,7 +22,7 @@ export const SMALL = Object.freeze({
   bunny: Object.freeze({ x: -6, z: 0 }),
   deer: Object.freeze({ x0: 34, z0: 8, x1: 33, z1: -12, from: 28, secs: 22, plain: 0.22, rich: 0.4, last: 500 }),
 });
-const TAN = [0.32, 0.17, 0.05]; const TAN2 = [0.3, 0.15, 0.05]; const BROWN = [0.12, 0.06, 0.03]; const CREAM = [0.74, 0.6, 0.4]; const BOWL = [0.18, 0.34, 0.7]; const NOSE = [0.03, 0.03, 0.05]; const ZZ = [0.36, 0.5, 0.9];
+const TAN = [0.72, 0.17, 0.02]; const BROWN = [0.12, 0.06, 0.03]; const CREAM = [0.74, 0.6, 0.4]; const BOWL = [0.18, 0.34, 0.7]; const NOSE = [0.03, 0.03, 0.05]; const ZZ = [0.36, 0.5, 0.9];
 const RIDGE = [0.6, 0.7, 0.95]; const EARC = [0.34, 0.42, 0.78]; const GREY = [0.22, 0.21, 0.27]; const EARP = [0.95, 0.55, 0.62]; const HOLE = [0.04, 0.05, 0.1]; const WH = [0.88, 0.92, 1]; const RED = [0.78, 0.1, 0.14]; const CARROT = [0.95, 0.45, 0.08];
 const DEER = [0.3, 0.17, 0.08]; const DEERL = [0.22, 0.13, 0.07]; const ANT = [0.2, 0.13, 0.08]; const BREATH = [0.8, 0.86, 1];
 
@@ -47,13 +47,12 @@ export const dogWake = (/** @type {number} */ d) => sm(1 - (d - 1.5) / (SMALL.do
 export function drawSmallCells(/** @type {CanvasRenderingContext2D} */ g) {
   const { gr, E, L, T, at } = cellPen(g);
   const Q = (/** @type {number} */ x0, /** @type {number} */ y0, /** @type {number} */ cx, /** @type {number} */ cy, /** @type {number} */ x1, /** @type {number} */ y1, /** @type {number} */ w, /** @type {number} */ v) => { g.strokeStyle = gr(v); g.lineWidth = w; g.lineCap = 'round'; g.beginPath(); g.moveTo(x0, y0); g.quadraticCurveTo(cx, cy, x1, y1); g.stroke(); };
-  at(DOGZ, () => { // a dog curled asleep, nose on its paws
-    Q(7, 50, -1, 44, 6, 32, 6, 215); E(26, 46, 23, 13, 235); E(17, 45, 14, 12, 210); E(49, 48, 11, 9, 245); E(58, 50, 6, 4.5, 255); E(61, 49, 2.4, 2, 10); E(52, 56, 9, 3.4, 255);
-    E(45, 41, 4.5, 8, 70, 0.5); g.strokeStyle = gr(20); g.lineWidth = 1.8; g.beginPath(); g.arc(54, 46, 3, 0.2, Math.PI - 0.2); g.stroke(); // (a closed eye)
+  at(DOGZ, () => { // a fox curled asleep: the brush round to the front with its white tip, the head down, two pointed ears
+    E(30, 45, 21, 14, 235); Q(10, 44, 6, 62, 34, 57, 11, 235); E(36, 57, 7, 5, 255); E(46, 46, 11, 9, 245); T([39, 41, 40, 27, 47, 38], 225); T([48, 38, 56, 27, 56, 42], 235); T([52, 44, 63, 51, 51, 53], 255); E(62, 51, 2.2, 2, 10); L(49, 45, 54, 46, 1.8, 20);
   });
-  at(DOGUP, () => { // the same dog sitting up, ears perked, tail out
-    Q(9, 56, -2, 46, 4, 30, 6, 215); E(22, 48, 15, 13, 220); E(35, 38, 10, 19, 245); L(40, 44, 41, 60, 6, 255); L(33, 46, 33, 60, 6, 230); E(43, 15, 10, 9, 250); E(53, 19, 7, 4.6, 255); E(58, 18, 2.6, 2.2, 10);
-    T([37, 9, 38, 0, 45, 7], 60); T([44, 8, 49, 1, 51, 9], 90); E(47, 13, 2, 2, 10); L(36, 27, 46, 29, 3.2, 90); // (ears, an eye, a collar)
+  at(DOGUP, () => { // the same fox sitting up: tall ears, a pointed muzzle, a white bib, the brush with its white tip
+    Q(22, 56, -4, 54, 8, 30, 11, 225); E(8, 29, 5, 7, 255); E(26, 48, 13, 13, 220); E(35, 40, 10, 18, 245); E(41, 40, 5, 11, 255); L(40, 46, 41, 60, 5, 130); L(33, 48, 33, 60, 5, 120); E(41, 20, 9.5, 9, 245); T([46, 19, 63, 25, 45, 28], 255); E(62, 25, 2.4, 2.2, 10);
+    T([33, 15, 33, 0, 42, 12], 220); T([42, 12, 49, 1, 50, 16], 235); E(44, 18, 2, 2, 10);
   });
   at(MOUSEC, () => { // a mouse's face over the lip of its hole: big round ears, bright eyes, a pink-dark nose
     E(32, 60, 14, 10, 225); E(19, 24, 10, 10, 235); E(45, 24, 10, 10, 235); E(19, 24, 5.4, 5.4, 120); E(45, 24, 5.4, 5.4, 120); E(32, 40, 15, 14, 245);
@@ -106,7 +105,7 @@ export function createSmall(/** @type {{ put: (i: number, cell: number, x: numbe
     P_(di + 1, DOGZ * fl, D.x, dy + 0.95 * (1 + 0.012 * br), D.z, dc, 1 - wk, 1.9 + 0.03 * br);
     P_(di + 2, DOGUP * fl, D.x, dy + 1.0 + 0.03 * wag, D.z, dc, wk, 2.0 + 0.04 * wag);
     P_(di + 3, DOT, D.x + 2.3 * fl, dy + 0.15, D.z + 0.35, BOWL, 1, 0.62); // (its bowl)
-    for (let j = 0; j < nZ; j++) { const u = motion ? (((T * 0.22 + j / nZ) % 1) + 1) % 1 : 0.5 + 0.12 * j; const a = (1 - wk) * Math.sin(u * Math.PI) * 0.9; P_(di + 4 + j, STAR, D.x + (1.0 + 0.4 * u + 0.1 * Math.sin(u * 6 + j)) * fl, dy + 1.5 + 0.9 * u, D.z - 0.05, ZZ, a, 0.3 + 0.12 * u); }
+    for (let j = 0; j < nZ; j++) { const u = motion ? (((T * 0.22 + j / nZ) % 1) + 1) % 1 : 0.5 + 0.12 * j; const a = (1 - wk) * Math.sin(u * Math.PI) * 0.9; P_(di + 4 + j, STAR, D.x + (0.4 + 0.3 * u + 0.1 * Math.sin(u * 6 + j)) * fl, dy + 0.75 + 0.8 * u, D.z - 0.05, ZZ, a, 0.3 + 0.12 * u); }
     cnt('dog', di, 4 + nZ);
     // ---- the mouse under the snow: a ridge runs to the hole, a head pops up, looks about, squeaks, ducks (at once if she is near)
     const mu = mouseAt(T - 1.5, motion); const md = Math.hypot(cx - M.bx, cz - M.bz); st.scare = motion ? ease(st.scare, md < M.scare ? 1 : 0, md < M.scare ? 8 : 0.7) : 0; const up = mu.up * (1 - st.scare); const mi = o.mouse;

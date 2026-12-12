@@ -1,0 +1,6 @@
+[{"name":"swing-prompt","x":21.8,"z":-21.9,"toward":[23,-23]},
+{"name":"on-the-swing","stay":true,"x":0,"z":0,"toward":[0,0],"keys":["e"],"wait":5000},
+{"name":"hopped-off","stay":true,"x":0,"z":0,"toward":[0,0],"keys":[" "],"wait":2500},
+{"name":"below-the-leaf","x":28.8,"z":-23.4,"toward":[28.8,-25.6]},
+{"name":"on-the-leaf","stay":true,"x":0,"z":0,"toward":[0,0],"keys":[" "],"wait":2500},
+{"name":"on-the-branch","x":24.6,"z":-24.2,"toward":[26,-26],"keys":[" "],"wait":2500}]

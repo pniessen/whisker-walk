@@ -1,8 +1,8 @@
 /* THE SIMPLER PHONE SCREEN (docs/phone-hud-proposal.md, owner-approved 2026-12-06). A lazy sheet, loaded by createHud() on a phone only.
    Every selector starts html.phone, so the iPad, the laptop and the TV/Board never see it. Left-handed mode: .hud-top keeps its own side. */
 
-/* 1. Top-left: the goals pill moves up under the points. */
-html.phone body.touch-mode .hud-goals { top: calc(max(16px, env(safe-area-inset-top)) + 42px) !important; }
+/* 1. Top-left: the goals pill moves up under the points, its 44 px finger area (10 px upward) clear of the pause button. */
+html.phone body.touch-mode .hud-goals { top: calc(max(16px, env(safe-area-inset-top)) + 54px) !important; }
 
 /* 2. One voice at a time: while the story card is open, the direction line, the speech chip, the hint and the toasts wait. */
 html.phone:has([data-story-card]:not([style*="display: none"])) :is([data-guide-line], #hud-hint, #hud-toasts, [data-reef-guide] > div[aria-hidden="true"]:nth-child(3), [data-moon-guide] > div[aria-hidden="true"]:nth-child(3)) { visibility: hidden !important; }
@@ -24,10 +24,13 @@ html.phone .toast[data-full] { -webkit-line-clamp: unset; overflow-y: auto; }
 html.phone:has(#hud-toasts > .toast) :is(#hud-hint, [data-guide-line], [data-reef-guide] > div[aria-hidden="true"]:nth-child(3), [data-moon-guide] > div[aria-hidden="true"]:nth-child(3)) { visibility: hidden !important; }
 html.phone:has(#hud-hint:not(.hidden)) :is([data-guide-line], [data-reef-guide] > div[aria-hidden="true"]:nth-child(3), [data-moon-guide] > div[aria-hidden="true"]:nth-child(3)) { visibility: hidden !important; }
 
-/* 5. A new skill: one pill (name and what it does), not a card. The kicker and the feat stay in the page for a screen reader. */
+/* 4d. The new-skill card takes its turn too: while it is in the page (its fade included; game/celebrate.js then removes it) the hint, the direction line and every guide's chip wait (a story card already waits for it: ui/storycard.js). */
+html.phone:has(.skill-unlock) :is(#hud-hint, [data-guide-line], [data-reef-guide] > div[aria-hidden="true"]:nth-child(3), [data-moon-guide] > div[aria-hidden="true"]:nth-child(3), [data-crystal-guide] > div[aria-hidden="true"]:nth-child(3)) { visibility: hidden !important; }
+
+/* 5. A new skill: one pill (name and what it does), not a card. This sheet owns the phone's top, padding, radius and sizes; style.css's narrow block (max-width: 480px) keeps only the shared layout and applies its own numbers to html:not(.phone). The kicker and the feat stay in the page for a screen reader. */
 html.phone .skill-unlock { top: 22% !important; }
 html.phone .skill-unlock-inner { padding: 5px 12px !important; border-radius: 14px !important; box-shadow: none !important; animation: none !important; }
-html.phone .skill-unlock-kicker, html.phone .skill-unlock-feat { position: absolute !important; width: 1px; height: 1px; overflow: hidden; clip-path: inset(50%); white-space: nowrap; margin: 0 !important; }
+html.phone .skill-unlock-kicker, html.phone .skill-unlock-feat { display: block !important; position: absolute !important; width: 1px; height: 1px; overflow: hidden; clip-path: inset(50%); white-space: nowrap; margin: 0 !important; }
 html.phone .skill-unlock-name { font-size: 15px !important; margin: 0 !important; }
 html.phone .skill-unlock-effect { font-size: 14px !important; margin: 0 !important; }
 
@@ -36,10 +39,17 @@ html.phone .hud-job:not(.hidden) { max-width: calc(100vw - 32px - var(--map-size
 html.phone .hud-job .job-head { font-size: 14px !important; margin: 0 !important; line-height: 1.2; overflow: hidden; display: -webkit-box; -webkit-box-orient: vertical; -webkit-line-clamp: 2; }
 html.phone .hud-job ol { margin: 0 !important; flex: none; flex-wrap: nowrap; }
 html.phone .hud-job li { min-width: 20px !important; height: 20px !important; line-height: 20px !important; font-size: 14px !important; }
-html.phone .hud-job.tap::before { content: ''; position: absolute; left: 0; right: 0; top: 50%; height: 44px; transform: translateY(-50%); }
+html.phone .hud-job.tap::before { content: ''; position: absolute; left: 0; right: 0; top: -4px; height: 44px; } /* 4 px up only: the pause button ends there */
 
 /* 6b. One message at a time: the job box waits (hidden, not cancelled) while a story card or a toast shows, and is back when they go. */
 html.phone:has([data-story-card]:not([style*="display: none"])) .hud-job, html.phone:has(#hud-toasts > .toast) .hud-job { visibility: hidden !important; }
+
+/* 6c. One voice at a time, for the furniture too: while a story card or a new-skill pill is up, the goals pill, the skill badges, the map's caption and the job box wait (hidden, not removed); during a pill the direction line, hint and toasts wait as well. They are back when the card or pill goes (docs/superpowers/specs/2026-12-09-phone-small-screen-design.md R1). */
+html.phone:has([data-story-card]:not([style*="display: none"]), .skill-unlock) :is(#hud-goals, #hud-badges, #hud-area, .hud-job) { visibility: hidden !important; }
+html.phone:has(.skill-unlock) :is([data-guide-line], #hud-hint, #hud-toasts) { visibility: hidden !important; }
+
+/* 6d. Sideways (under 500 px tall) the job box is one line of words, at most 62vw wide, not a strip across the screen (R4). */
+@media (max-height: 500px) { html.phone .hud-job:not(.hidden) { max-width: min(62vw, 400px) !important; } html.phone .hud-job .job-head { -webkit-line-clamp: 1 !important; } }
 
 /* 7. A short phone (under 700 px tall) gets a 72 px map. */
 @media (max-height: 700px) { html.phone body.touch-mode { --map-size: 72px; } }

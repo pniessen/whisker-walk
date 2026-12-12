@@ -6,6 +6,8 @@
 // =============================================================================
 import { registerActor, registerStepFx, atGround } from '../kindslive.js';
 import { registerEnding } from '../shared.js';
+import { reunion } from '../cuddle.js';
+import { stayWith } from '../stay.js';
 import { createCatActor, createCritterActor, createAdoptActor } from '../actors.js';
 import { THREE, animateCat, aimHead } from '../tools.js';
 import { buildShaft } from '../fx.js';
@@ -404,7 +406,7 @@ const drop = {
     }
     const holding = h.itemId && heldNow(k, h.itemId);
     if (holding && !f.carried) { f.carried = true; k.sparkle.show(`step${h.i}`, atGround(k, FOOD_PILE)); }
-    if (!holding && f.carried) { f.carried = false; k.sparkle.show(`step${h.i}`, atGround(k, f.drop)); }
+    if (!holding && f.carried) { f.carried = false; k.sparkle.hide(`step${h.i}`); } // (kindslive.js marks where it lies)
   },
   exit() {},
 };
@@ -415,8 +417,7 @@ const cast = (/** @type {import('../../types/jobs.js').EndingCtx} */ ctx, /** @t
 const standIn = (/** @type {import('../../types/jobs.js').EndingCtx} */ ctx, /** @type {PlaceOpts} */ opts) => /** @type {import('../../types/jobs.js').PlacedActor} */ (/** @type {unknown} */ (makeCat(ctx.actorCtx, opts, /** @type {import('../../types/jobs.js').JobKit} */ (/** @type {unknown} */ ({ reduced: ctx.reduced })))));
 const at2 = (/** @type {import('../../types/jobs.js').PlacedActor} */ a) => ({ x: a.group.position.x, z: a.group.position.z });
 
-// W1: she has handed the kitten to its mother at the log bridge: it sits down beside her, the mother comes to it and grooms it (the camp's own little ones are not here: the meeting is
-// the end, not the camp).
+// W1: she has handed the kitten to its mother at the log bridge: the mother comes to it, licks it, nuzzles it and curls round it, and there they stay (cuddle.js).
 function kittenEnding(/** @type {EndingCtx} */ ctx) {
   const { reduced, session } = ctx;
   const items = session.carry?.items;
@@ -429,25 +430,13 @@ function kittenEnding(/** @type {EndingCtx} */ ctx) {
   const spot = { x: cat.x + ((m0.x - cat.x) / dm) * 0.9, z: cat.z + ((m0.z - cat.z) / dm) * 0.9 };
   kitten.group.position.set(spot.x, gy({ groundY: ctx.groundY }, spot.x, spot.z), spot.z);
   kitten.group.visible = true;
-  // she steps toward the kitten from where she stands (0.55 m short of it, on her own side), so she turns little and ends facing it; already close, she only turns
-  const dsm = dist2(m0, spot) || 1, near = dsm < 0.7, reach = near ? m0 : { x: spot.x + ((m0.x - spot.x) / dsm) * 0.55, z: spot.z + ((m0.z - spot.z) / dsm) * 0.55 };
-  const to = reach;
-  mother.act('stand');
-  if (reduced || dist2(m0, to) > 8) { mother.group.position.set(to.x, gy({ groundY: ctx.groundY }, to.x, to.z), to.z); mother.faceTo(spot); } else if (near) mother.faceTo(spot); else mother.walkTo(to, 1.6);
-  kitten.faceTo(to);
-  kitten.sit();
-  let t = 0, groomed = false;
+  mother.lookAt(null); kitten.lookAt(null);
+  const stay = reunion(ctx, mother, kitten, { at: spot });
+  ctx.cues?.play('mew', spot, { loop: false, volume: 0.6 });
+  let t = 0;
   return {
-    update(/** @type {number} */ dt) {
-      t += dt;
-      if (!groomed && (reduced || (t > 1.1 && dist2(mother.group.position, to) < 0.35) || t > 2)) {
-        groomed = true;
-        mother.sit(); mother.faceTo(spot); mother.lookAt({ x: spot.x, y: 0.3, z: spot.z }); mother.act('groom');
-        ctx.cues?.play('mew', spot, { loop: false, volume: 0.6 });
-      }
-      mother.update(dt); kitten.update(dt);
-      return t >= 3;
-    },
+    stay,
+    update(/** @type {number} */ dt) { t += dt; mother.update(dt); kitten.update(dt); stay.tick(dt); return t >= 3; },
     dispose() { mother.dispose?.(); kitten.dispose?.(); },
   };
 }
@@ -464,6 +453,8 @@ function borderEnding(/** @type {EndingCtx} */ ctx) {
   if (reduced) { warrior.group.position.set(stop.x, gy({ groundY: ctx.groundY }, stop.x, stop.z), stop.z); warrior.faceTo(cat); warrior.act('requestPet'); } else warrior.walkTo(stop, Math.max(1.3, Math.min(5, dist2(from, stop) / 1.5)));
   let t = 0, touched = false;
   return {
+    // the warrior stays sitting easy beside her
+    stay: stayWith(ctx, { at: stop, actors: [warrior], tick: () => warrior.act('requestPet'), purr: true, lift: 0.7, dist: 2.6, height: 1.1 }),
     update(/** @type {number} */ dt) {
       t += dt;
       if (!touched && !reduced && dist2(warrior.group.position, stop) < 0.1) { touched = true; warrior.faceTo(cat); warrior.act('sniff'); ctx.cues?.play('mew', stop, { loop: false, volume: 0.5 }); }
@@ -484,6 +475,8 @@ function eldersEnding(/** @type {EndingCtx} */ ctx) {
   elders.forEach((e, i) => { if (reduced) { /** @type {NonNullable<typeof e>} */ (e).group.position.set(spots[i].x, /** @type {NonNullable<typeof e>} */ (e).group.position.y, spots[i].z); /** @type {NonNullable<typeof e>} */ (e).faceTo(FOOD_PILE); } else { /** @type {NonNullable<typeof e>} */ (e).walkTo(spots[i], 2.2); } });
   let t = 0;
   return {
+    // the two old cats share their mouse by the food pile
+    stay: stayWith(ctx, { at: FOOD_PILE, actors: elders, tick: () => elders.forEach((e) => /** @type {NonNullable<typeof e>} */ (e).faceTo(FOOD_PILE)), purr: true, lift: 0.7, dist: 3.4, height: 1.5 }),
     update(/** @type {number} */ dt) {
       t += dt;
       elders.forEach((e, i) => { /** @type {NonNullable<typeof e>} */ (e).update(dt); if (!reduced && t > 1.8 && dist2(/** @type {NonNullable<typeof e>} */ (e).group.position, spots[i]) < 0.15) /** @type {NonNullable<typeof e>} */ (e).faceTo(FOOD_PILE); });
