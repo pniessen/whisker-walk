@@ -11,7 +11,7 @@ import { RING_FAINT, flag, free, mat, watch } from './cuemarks.js';
 
 // Pillar: "go here". A soft gold column, brightest at the foot, that fades as the cat gets close. Callers keep at most one in view.
 const BANDS = 5, FOOT_LIFT = 0.05; // the foot disc sits just above the ground the group stands on
-export function pillar(/** @type {{ x: number, y?: number, z: number }} */ at, { height = 24, radius = 0.8 } = {}) {
+export function pillar(/** @type {{ x: number, y?: number, z: number }} */ at, /** @type {{ height?: number, radius?: number, tag?: import('./cuemarks.js').HintTag }} */ { height = 24, radius = 0.8, tag } = {}) {
   S.col ??= new CylinderGeometry(1, 1.2, 1, 14, 1, true);
   S.disc ??= new RingGeometry(0, 1, 28).rotateX(-Math.PI / 2);
   const g = flag(new Group());
@@ -22,6 +22,8 @@ export function pillar(/** @type {{ x: number, y?: number, z: number }} */ at, {
     m.scale.set(radius * (1 - 0.07 * i), height / BANDS, radius * (1 - 0.07 * i)); m.position.y = ((i + 0.5) * height) / BANDS; g.add(flag(m));
   }
   const foot = new Mesh(S.disc, mat(CUE.go, 0, { blending: AdditiveBlending })); foot.scale.setScalar(radius * 2.2); foot.position.y = FOOT_LIFT; g.add(flag(foot)); mats.push(foot.material);
+  /** @type {Mark} */ const mark = { obj: g, mats, rings: false, job: false, cat: null, d: 0, tag: tag ?? { cls: 2, next: true } };
+  watch(mark);
   const upd = (/** @type {{ x: number, z: number } | undefined} */ cat) => {
     const d = cat ? Math.hypot(cat.x - g.position.x, cat.z - g.position.z) : 99, f = Math.min(1, Math.max(0, (d - 3) / 14));
     for (let i = 0; i < BANDS; i++) mats[i].opacity = 0.7 * (1 - i / BANDS) ** 1.2 * f;
@@ -36,7 +38,7 @@ export function pillar(/** @type {{ x: number, y?: number, z: number }} */ at, {
 // Call rings: "someone is calling you". Faint pale rings spreading on the ground from the caller; `at` is read each frame, so it can follow a walking caller.
 // `job`: the caller the current job or story step wants (kept before any other set).
 // `soft`: smaller, thinner rings (the River: broad pale discs spread over the water and past its banks).
-export function callRings(/** @type {() => { x: number, y?: number, z: number } | null | undefined} */ at, { reduced = false, max = 1.8, job = false, soft = false } = {}) {
+export function callRings(/** @type {() => { x: number, y?: number, z: number } | null | undefined} */ at, /** @type {{ reduced?: boolean, max?: number, job?: boolean, soft?: boolean, tag?: import('./cuemarks.js').HintTag }} */ { reduced = false, max = 1.8, job = false, soft = false, tag } = {}) {
   S.ring ??= new RingGeometry(0.8, 1, 40).rotateX(-Math.PI / 2); // a band, so from a distance and a low angle it still reads as a ring on the ground, never a sparkle
   const geo = soft ? (S.thin ??= new RingGeometry(0.88, 1, 40).rotateX(-Math.PI / 2)) : S.ring, from = soft ? 0.4 : 0.3, reach = soft ? 0.8 : max;
   const g = flag(new Group());
@@ -44,7 +46,7 @@ export function callRings(/** @type {() => { x: number, y?: number, z: number } 
   reduced = stillMotion(reduced);
   const ms = [0, 1, 2].map(() => { const m = flag(new Mesh(geo, mat(CUE.call, 0))); g.add(m); return m; });
   const mats = ms.map((m) => /** @type {MeshBasicMaterial} */ (m.material));
-  /** @type {Mark} */ const mark = { obj: g, mats, rings: true, job, cat: null, d: 0 };
+  /** @type {Mark} */ const mark = { obj: g, mats, rings: true, job, cat: null, d: 0, tag: tag ?? { cls: job ? 0 : 4 } };
   watch(mark);
   let t = 0;
   const upd = () => {

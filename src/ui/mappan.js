@@ -246,7 +246,7 @@ export function attachMapPan(frame, { world = WORLD_VIEW, targets = [], focus = 
   // then would slide the place from under the pointer and lose the click.
   function onFocusIn(e) {
     if (pointers.size > 0) return;
-    const el = e.target?.closest?.('[data-dr-map-place]');
+    const el = e.target?.closest?.('[data-dr-map-place]') ?? e.target?.closest?.('[data-map-spot]'); // (a place, or the tour balloon)
     if (!el || !focusVisible(el)) return;
     const x = Number(el.dataset?.x ?? el.getAttribute?.('data-x'));
     const y = Number(el.dataset?.y ?? el.getAttribute?.('data-y'));
