@@ -23,7 +23,7 @@ describe('phonehud.css', () => {
   });
   it('keeps the skill card\'s kicker and feat for a screen reader: it undoes the display:none of style.css, and hides them from the eye only', () => {
     const style = readFileSync(new URL('../src/style.css', import.meta.url), 'utf8');
-    expect(style).toContain('.skill-unlock-kicker, .skill-unlock-feat { display: none; }'); // the narrow-window rule, which a phone gets too
+    expect(style).toContain('html:not(.phone) .skill-unlock-kicker, html:not(.phone) .skill-unlock-feat { display: none; }'); // the narrow-window rule, which a phone gets too
     const mine = /html\.phone \.skill-unlock-kicker, html\.phone \.skill-unlock-feat \{([^}]*)\}/.exec(css)?.[1] ?? '';
     expect(mine).toMatch(/(?:^|;)\s*display: block\b/); // (display:none drops a box from the accessibility tree)
     expect(mine).toMatch(/position: absolute[^}]*clip-path: inset\(50%\)/);
@@ -163,6 +163,12 @@ describe('phone messages stay under a quarter of the screen', () => {
     expect(css).toContain('html.phone:has([data-story-card]:not([style*="display: none"])) :is([data-guide-line], #hud-hint, #hud-toasts');
     expect(css).toMatch(/html\.phone:has\(#hud-toasts > \.toast\) :is\(#hud-hint, \[data-guide-line\][^{]*\{ visibility: hidden !important; \}/);
     expect(css).toMatch(/html\.phone:has\(#hud-hint:not\(\.hidden\)\) :is\(\[data-guide-line\][^{]*\{ visibility: hidden !important; \}/);
+  });
+  it('while the new-skill card is up (fading too), the hint, the direction line and every guide\'s speech chip wait, hidden and not cancelled', () => {
+    const waits = /html\.phone:has\(\.skill-unlock\) :is\(([^{]*)\) \{ visibility: hidden !important; \}/.exec(css)?.[1] ?? '';
+    const chips = ['reef', 'moon', 'crystal'].map((p) => `[data-${p}-guide] > div[aria-hidden="true"]:nth-child(3)`);
+    for (const sel of ['#hud-hint', '[data-guide-line]', ...chips]) expect(waits, sel).toContain(sel);
+    expect(waits).not.toContain('data-story-card'); // the story card's own turn is ui/storycard.js's, not this rule's
   });
   it('leaves the desktop alone: every rule of the sheet is under html.phone, and the desktop toast and hint rules are as they were', () => {
     for (const p of css.split('}').map((r) => r.split('{')[0].trim()).filter((s) => s && !s.startsWith('@'))) expect(p.startsWith('html.phone'), p).toBe(true);
