@@ -44,6 +44,8 @@ export const SALTS = Object.freeze({
   headTilt: 160,
   // watchtip.js: which glances swing the tail's tip, and the drift of the swing's size
   watchTip: 320, watchTipDrift: 321,
+  // headbunt.js: which glances at a close friend get a head-bunt (325: listenpaw took 322 on main)
+  headBunt: 325,
   // liplick.js: the coin for a meal's lick
   lick: 333,
 });
