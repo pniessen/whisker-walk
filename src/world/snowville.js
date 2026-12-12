@@ -20,6 +20,7 @@ import './snowvillewords.js';
 import { ST } from './snowvillestages.js'; // the two stages' slots (filled by their chunks, loaded with this one: areas.js)
 import { createDoorLight, archDoor } from './doorlight.js';
 import { cuesOn } from '../cues.js';
+import { note as record } from '../diagnostics.js';
 import { coop } from '../coopseam.js';
 
 export { SNOWVILLE_NAME, SNOWVILLE_BOUNDS, SNOWVILLE_SPAWN } from './snowvilleplan.js';
@@ -87,8 +88,10 @@ export function build(scene, opts = {}) {
       // the flakes, the glints, the brazier's glow and her cheeks, with Tilly and chapter one (milestone V2) on top
       life: (ctx) => {
         const light = createSnowvilleLight({ ...ctx, jobFlags }); // (ctx.season: a picture page or a test may pin the season; the game reads the date)
-        const tilly = createTilly({ scene: ctx.scene, progression: ctx.progression, audio: ctx.audio, reducedMotion: ctx.reducedMotion, send: ctx.sendEvent });
-        const wing = ST.b?.wing?.({ scene: ctx.scene, tilly, progression: ctx.progression, log: ctx.log, audio: ctx.audio, tier: ctx.tier, reducedMotion: ctx.reducedMotion, send: ctx.sendEvent }); // the hearth, the strings of lights and Lantern Night (milestone V5)
+        let marksLost = false; // the chunk with the marks did not come
+        const lost = () => marksLost;
+        const tilly = createTilly({ marksLost: lost, scene: ctx.scene, progression: ctx.progression, audio: ctx.audio, reducedMotion: ctx.reducedMotion, send: ctx.sendEvent });
+        const wing = ST.b?.wing?.({ marksLost: lost, scene: ctx.scene, tilly, progression: ctx.progression, log: ctx.log, audio: ctx.audio, tier: ctx.tier, reducedMotion: ctx.reducedMotion, send: ctx.sendEvent }); // the hearth, the strings of lights and Lantern Night (milestone V5)
         const makeErrand = () => ST.b?.errand?.({ scene: ctx.scene, reducedMotion: ctx.reducedMotion, progression: ctx.progression, log: ctx.log, audio: ctx.audio, roomSeed: ctx.roomSeed, visits: ctx.visits, tilly, send: ctx.sendEvent, jobSet: ctx.jobSet }); // Tilly's errand of the day (milestone V7, in stage b)
         let errand = ctx.jobActive && !ctx.jobSet ? null : makeErrand(); // (a dealt job's walk has no errand of the day; on a job set walk it waits its turn, jobgate.js)
         const sled = ST.b?.sled?.({ scene: ctx.scene, reducedMotion: ctx.reducedMotion, tier: ctx.tier }); // the sled run down the hill (round two, stage b)
@@ -98,8 +101,8 @@ export function build(scene, opts = {}) {
         const finds = ST.b?.finds?.life(ctx); // the six discoveries (milestone V3)
         const strayNotes = ST.b?.strayNotes?.(); // a line the first time she meets each of the four friendly strays (round two); not said while a place job runs
         let hush = false;
-        let cues = /** @type {import('../placestory/areacues.js').AreaCues | null} */ (null), gone = false; // ?cues=1: Lantern Night's marks (snowvillecue.js), fetched only with the flag
-        if (cuesOn()) import('./snowvillecue.js').then((m) => { if (!gone) cues = m.createSnowvilleCues(ctx, tilly, wing); }).catch((err) => console.warn('cue marks off:', err));
+        let cues = /** @type {import('../placestory/areacues.js').AreaCues | null} */ (null), gone = false; // Lantern Night's cue marks (snowvillecue.js), not fetched with ?cues=0
+        if (cuesOn()) import('./snowvillecue.js').then((m) => { if (!gone) cues = m.createSnowvilleCues(ctx, tilly, wing); }).catch((err) => { marksLost = true; record('area', err); }); // (the old glint and ring come back)
         const critters = ST.story?.critters?.({ ...ctx, jobFlags }); // the otters, hare, robin, fox kit, smoke, bells and crunch (milestone V4, in the story stage)
         const calm = ctx.reducedMotion ? () => 0 : (t) => gustAt(t) * (1 - 0.8 * ST.story.SHARED.fest) * (1 - 0.45 * (ST.story.SHARED.night ?? 0)); // (the festival ducks the wind; a night makes it quieter)
         const bed = ST.story.createSoundBed(ctx.audio, calm); // beauty pass 2: wind with the gusts, sleigh bells, a distant carol chime (silent when muted)

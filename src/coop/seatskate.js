@@ -11,6 +11,7 @@ export function createSeat(/** @type {import('../types/coop.js').SeatHost} */ ho
     sources: [source],
     riding: () => !!rider()?.riding(),
     get leaping() { return !!rider()?.leaping; },
+    get onBoard() { const r = rider(); return !!r && (r.riding() || r.leaping); }, // no rival challenges it then (fights.js)
     get stance() { return rider()?.stance ?? null; },
     get over() { return !!rider()?.over; },
     press: (/** @type {string} */ action) => !!rider()?.press(action),

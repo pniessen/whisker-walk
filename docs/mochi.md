@@ -6,7 +6,7 @@ exactly as it was (Mochi circles her gate, nothing is fetched).
 
 ## What it does
 
-In the Neighbourhood and the Park, on a walk alone, once Mochi is home (`state.kitten.stage >= 2`, the walk's own plan kind
+In the Neighbourhood and the Park (slice 2 adds the Farm and the den, below), on a walk alone, once Mochi is home (`state.kitten.stage >= 2`, the walk's own plan kind
 `home`):
 
 - She stands at her gate, faces the cat, bows and chirps. One press beside her (the prompt "nuzzle Mochi" that exists) and she
@@ -22,7 +22,7 @@ In the Neighbourhood and the Park, on a walk alone, once Mochi is home (`state.k
 
 ## Where it hangs
 
-`src/placestory/hook.js` (start-up; about 12 lines) fetches `placestory/mochi/index.js` (a lazy chunk, `story-mochi` in
+`src/placestory/hook.js` (start-up; a dozen of its lines are hers) fetches `placestory/mochi/index.js` (a lazy chunk, `story-mochi` in
 `scripts/buildjson.mjs`, 30 kB ceiling) beside the place's own story and hangs both on the one `session.story`:
 `joinMochi(session, inner, opts)` returns a story-shaped object that hands everything to the place's story (the Neighbourhood
 has the Odd Sock one; the Park has none) and adds hers. **No new lines in `walk.js`.** She is the kitten the walk already
@@ -36,9 +36,9 @@ One new id, `mochi`, in `STORY_PLACE_IDS` (`placestory/save.js`), in the existin
 
 | Field | Holds |
 |---|---|
-| `step` | 1 she has been greeted; 2 Up learned |
-| `flags` | bit 0: Up learned (bits 1 to 5 are the other five lessons, later) |
-| `slot[0]` | the open lesson (1 = Up), `slot[1]` its half-steps (0 to 5) |
+| `step` | 1 she has been greeted; 2 Up learned (Hush does not move it) |
+| `flags` | bit 0: Up learned, bit 1: Hush learned (bits 2 to 5 are the other four lessons, later; the Hayloft bits are under Slice 2) |
+| `slot[0]` | the open lesson (1 = Up, 2 = Hush), `slot[1]` its half-steps (0 to 5) |
 
 The lesson's half-steps are written the moment a show is made. A save without the key reads as `{}`. No text is saved.
 

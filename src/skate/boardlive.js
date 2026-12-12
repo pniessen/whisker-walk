@@ -13,6 +13,7 @@
 // beyond that: a partner's device draws her board and pose from it (boardguests.js). Cat two (couch play) rides the other board (boardsecond.js). Draws no random number and reads no clock.
 // =============================================================================
 import { bus } from '../events.js';
+import { coop } from '../coopseam.js';
 import { phrase } from '../clanphrases.js';
 import { isWalkableAt } from '../player.js';
 import { groundStrips } from '../render/pawprints.js';
@@ -33,6 +34,7 @@ import './words.js';
 export const REACH = 1.4; // m: how near a board she is offered it
 export const SKATE_FRAME = Object.freeze({ camOut: 0.3, camUp: 0.35, camEase: 2.4, lead: 1.2 });
 const CAT_BUMP = 0.35;
+const OVERHEAD = 1; // m: a co-walker drawn higher than this over the ground (a wheel's seat, a roof) is not in the board's way
 const MOVED = 0.7; // m: further than this from where the board put her, and something else has moved her
 
 /** @typedef {import('../types/skate.js').SkatePlayer} SkatePlayer */
@@ -49,8 +51,17 @@ export function createBoardLive(/** @type {Session} */ session, /** @type {Skate
   const spots = /** @type {readonly import('./spots.js').SkateSpot[]} */ (/** @type {Record<string, readonly unknown[]>} */ (SKATE_SPOTS)[areaId] ?? []);
   const strips = groundStrips(scene, ground);
   const people = () => session.critters?.bumps ?? [];
-  const movers = () => [...people(), ...(session.fair?.show?.bumps ?? []), ...[...(session.strayCats?.strays ?? []), ...(session.clanCats?.list ?? [])].filter((c) => c.group.visible !== false).map((c) => ({ x: c.group.position.x, z: c.group.position.z, r: CAT_BUMP }))];
+  const circle = (/** @type {Pt} */ p) => ({ x: p.x, z: p.z, r: CAT_BUMP });
+  /** Who is in the way of cat one's board, or of couch play's cat two's (`two`): never the rider's own cat. */
+  const movers = (two = false) => {
+    const list = [...people(), ...(session.fair?.show?.bumps ?? []), ...[...(session.strayCats?.strays ?? []), ...(session.clanCats?.list ?? [])].filter((c) => c.group.visible !== false).map((c) => circle(c.group.position))];
+    // co-walk partners and cat two (`local`), where they are drawn
+    for (const e of session.remotes?.placed ?? []) if (e.group.visible && !(two && e.local) && (e.h ?? 0) < OVERHEAD) list.push(circle(e.group.position));
+    if (two) list.push(circle(session.cat.position)); // cat one is not among the co-walkers
+    return list;
+  };
   const world = createBoardWorld({ area: areaData, strips, kind: SKATE_GROUND[areaId], circles: movers, ground });
+  const worldTwo = createBoardWorld({ area: areaData, strips, kind: SKATE_GROUND[areaId], circles: () => movers(true), ground });
   const boards = spots.map((spot) => {
     const mesh = createBoardMesh();
     scene.add(mesh.group);
@@ -76,13 +87,14 @@ export function createBoardLive(/** @type {Session} */ session, /** @type {Skate
   let installed = false;
   let orig = /** @type {Fair | null | undefined} */ (null);
 
-  const free = (/** @type {number} */ x, /** @type {number} */ z) => isWalkableAt(areaData, x, z) && !movers().some((c) => Math.hypot(c.x - x, c.z - z) < c.r + CAT_BUMP);
-  const offSpot = (/** @type {{ x: number, z: number, heading: number }} */ at) => stepOffSpot(at, free, world.rideable);
+  const free = (/** @type {number} */ x, /** @type {number} */ z, two = false) => isWalkableAt(areaData, x, z) && !movers(two).some((c) => Math.hypot(c.x - x, c.z - z) < c.r + CAT_BUMP);
+  const offSpot = (/** @type {{ x: number, z: number, heading: number }} */ at) => stepOffSpot(at, (x, z) => free(x, z), world.rideable);
+  const offSpotTwo = (/** @type {{ x: number, z: number, heading: number }} */ at) => stepOffSpot(at, (x, z) => free(x, z, true), world.rideable);
   /** The nearest board nobody is on, within `reach` of her (on her own level). */
   const near = (/** @type {Pt & { y?: number }} */ p, reach = REACH) => boards.filter((b) => !b.by && Math.hypot(p.x - b.x, p.z - b.z) <= reach && Math.abs((p.y ?? 0) - gy(b.x, b.z)) < 1)
     .sort((a, b) => Math.hypot(p.x - a.x, p.z - a.z) - Math.hypot(p.x - b.x, p.z - b.z))[0] ?? null;
   const edgeLine = () => (SKATE_GROUND[areaId] === 'open' ? phrase('skate.water') : phrase('skate.edge')); // (the Docks' only edges are water)
-  const guests = createGuests({ scene, gy, near, reducedMotion });
+  const guests = createGuests({ scene, gy, near, rideable: world.rideable, reducedMotion });
   /** @type {ReturnType<typeof createSecondRider> | null} */ let second = null;
 
   const hopOff = { get line() { return phrase('skate.off'); }, interact: () => { if (state) getOff(); return 'off'; } };
@@ -209,7 +221,7 @@ export function createBoardLive(/** @type {Session} */ session, /** @type {Skate
     poseOpts.pushing = (input.fwd ?? 0) > 0.2;
     poseOpts.hold = !!state.trick;
     seatCat();
-    if (camera) follow(camera, dt, bx, by, bz);
+    if (camera && !coop.shared) follow(camera, dt, bx, by, bz); // two cats on one screen: couch play has framed both
     if (state.mode === 'off') getOff();
   }
 
@@ -235,6 +247,7 @@ export function createBoardLive(/** @type {Session} */ session, /** @type {Skate
 
   function update(/** @type {number} */ dt) {
     leap.step(dt);
+    if (coop.shared) camW = 0; // (nothing of the ride's framing to hand back)
     ride(dt);
     if (!state && camW > 0) {
       camW = Math.max(0, camW - dt * SKATE_FRAME.camEase * (camW + 0.3));
@@ -279,7 +292,7 @@ export function createBoardLive(/** @type {Session} */ session, /** @type {Skate
     world,
     offSpot,
     /** Cat two's own ride (couch play, src/coop/seatskate.js): made the first time it is asked for. */
-    second(/** @type {import('./boardsecond.js').SecondHost} */ host) { second ??= createSecondRider(host, { boards, world, gy, near, offSpot, areaId, edgeLine, reducedMotion }); return second; },
+    second(/** @type {import('./boardsecond.js').SecondHost} */ host) { second ??= createSecondRider(host, { boards, world: worldTwo, gy, near, offSpot: offSpotTwo,areaId, edgeLine, reducedMotion }); return second; },
     setCamera(/** @type {import('three').PerspectiveCamera} */ c) { camera = c; },
     get riding() { return !!state; },
     get state() { return state; },
