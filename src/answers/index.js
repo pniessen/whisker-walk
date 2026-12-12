@@ -37,9 +37,8 @@ function initLedger() {
  */
 export function answer(kind, at, opts = {}) {
   const session = /** @type {{ walk?: unknown, fx?: unknown }} */ (opts.session ?? {});
-  if (!session.walk) return;
-
-  const walk = /** @type {{ ground?: { y?(x: number, z: number): number }, walkTime?: number, audio?: Record<string, Function> } | undefined} */ (session.walk);
+  const walk = /** @type {{ ground?: { y?(x: number, z: number): number }, walkTime?: number, audio?: Record<string, Function> } | undefined} */ (session.walk ?? opts.walk);
+  if (!walk) return;
   const ley = initLedger();
   ley.count++;
   ley.lastKind = kind;
