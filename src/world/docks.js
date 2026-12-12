@@ -3,7 +3,7 @@ import * as b from './builder.js';
 import { litMaterial } from '../render/materials.js';
 import { createWater } from '../render/water.js';
 import { SURE_CLAWS_ID } from '../climbing.js';
-import { dressDocks } from './docksdressing.js';
+import { dressDocks, CLUSTERS, radiusOf } from './docksdressing.js';
 import { skateRecord } from '../skateflag.js';
 import { addDadShow } from './dadshow.js';
 import { solidWalls } from './solidwalls.js';
@@ -124,6 +124,21 @@ const CANAL = {
 // and this pass is not the place to make it unasked.
 // -----------------------------------------------------------------------------
 // Where a walk places the cat. Exported so rivalclans' tests can prove a rival disc never covers it.
+// What stands proud of the cobbles and is walked on (src/floors.js): the two plank bridges (builder.bridgeDeck's
+// deck) and the quay's stone lips. (Rope coils are ankle high: she steps over them.)
+export const DOCKS_FLOORS = Object.freeze([
+  { x0: -2.5, x1: 2.5, z0: -6.5, z1: 6.5, top: 0.22 },
+  { x0: -25.1, x1: -22.9, z0: -5.5, z1: 5.5, top: 0.18 },
+  { x0: -45, x1: 45, z0: CANAL_HALF, z1: CANAL_HALF + 0.5, top: 0.3 },
+  { x0: -45, x1: 45, z0: -CANAL_HALF - 0.5, z1: -CANAL_HALF, top: 0.3 },
+].map((fl) => Object.freeze(fl)));
+const BARREL_R = 0.3, ROCK_R = 0.45, BOLLARD_R = 0.15;
+const MARKED_BOLLARDS = ['-30,-4.2', '30,4.2', '-6,4.2'];
+
+// The free-standing clusters in the open yards are solid: the cat walks round a stack of fish boxes or lobster pots,
+// never into it (rope is a flat coil she steps over). The circle stops her middle at the cluster's rim.
+export const yardSolids = () => CLUSTERS.filter((c) => c.yard && c.kind !== 'rope').map((c) => ({ x: c.x, z: c.z, r: radiusOf(c) - 0.3 }));
+
 export const SPAWN = Object.freeze({ x: 0, z: -34 });
 
 export function build(scene, { water = {} } = /** @type {any} */ ({})) {
@@ -307,10 +322,10 @@ export function build(scene, { water = {} } = /** @type {any} */ ({})) {
   scene.add(b.roofTank(18.6, 13.6, 5.0, 1.2));
 
   // dark alley between W2 and W3 — the ground golden mouse hides here among
-  // barrels and crates, none of which carry colliders (same trick as the
-  // neighborhood's cardboard box at (-18, 8)), so the cat can walk right in.
+  // barrels and a cardboard box. The barrels are solid; the box is open, so
+  // the cat can walk right in.
   for (const [x, z, c] of [[-15.4, 18.4, 0x4a6a5a], [-17.4, 16.9, 0x6a5a4a], [-17.8, 19.2, 0x4a5a6a]]) {
-    scene.add(b.barrel(x, z, c));
+    scene.add(b.barrel(x, z, c)); addC(x, z, BARREL_R);
   }
   scene.add(b.cardboardBox(-15.6, 16.6, 0.4));
   scene.add(b.lampPost(-14, 20.5));
@@ -379,7 +394,7 @@ export function build(scene, { water = {} } = /** @type {any} */ ({})) {
   // --- quayside dressing ----------------------------------------------------
   for (const [x, z] of [[-30, 4.2], [-18, 4.2], [-6, 4.2], [6, 4.2], [18, 4.2], [30, 4.2],
     [-30, -4.2], [-18, -4.2], [-6, -4.2], [6, -4.2], [18, -4.2], [30, -4.2]]) {
-    scene.add(b.bollard(x, z));
+    scene.add(b.bollard(x, z)); if (!MARKED_BOLLARDS.includes(`${x},${z}`)) addC(x, z, BOLLARD_R); // (those three she marks: src/propsets.js)
   }
   for (const [x, z] of [[-28, 8], [-12, 8], [4, 8], [22, 8], [-28, -8], [-12, -8], [4, -8], [22, -8],
     [0, 24], [0, -24], [-33, 26], [26, -30]]) {
@@ -393,9 +408,10 @@ export function build(scene, { water = {} } = /** @type {any} */ ({})) {
 
   for (const [x, z, c] of [[-9.5, -6.0, 0x6a5a4a], [11.5, -6.2, 0x4a6a5a], [27.5, 7.6, 0x4a5a6a],
     [-25.5, -19.5, 0x6a5a4a], [30.5, -14.5, 0x4a6a5a], [-33.0, 12.0, 0x4a5a6a]]) {
-    scene.add(b.barrel(x, z, c));
+    scene.add(b.barrel(x, z, c)); if (x !== 11.5) addC(x, z, BARREL_R); // (11.5, -6.2 is a walk-up hide: src/propsets.js)
   }
-  for (const [x, z] of [[-31, -26], [29, -31], [-32, 27], [24, 34], [8, -30], [-8, 32]]) scene.add(b.rock(x, z));
+  for (const [x, z] of [[-31, -26], [29, -31], [-32, 27], [24, 34], [8, -30], [-8, 32]]) { scene.add(b.rock(x, z)); addC(x, z, ROCK_R); }
+  colliders.push(...yardSolids()); // the dressing's lobster pots, fish boxes and net heaps in the open yards
   // The two quay benches, one a side. Scenery until CF-9b, and the only
   // gated perches on the north bank — without them a Sure Claws cat would
   // find eight new things to climb in the market and nothing at all among the
@@ -420,6 +436,7 @@ export function build(scene, { water = {} } = /** @type {any} */ ({})) {
   }
 
   const area = {
+    floors: DOCKS_FLOORS,
     name: 'The Old Docks',
     colliders: solidWalls(colliders, walls),
     // The most compact walk area in the game (76 x 80). That is the whole

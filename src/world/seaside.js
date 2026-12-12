@@ -1,5 +1,5 @@
 import * as THREE from 'three';
-import { SEASIDE_VENDORS } from './seasideplan.js';
+import { SEASIDE_CASTLES, SEASIDE_VENDORS } from './seasideplan.js';
 import * as b from './builder.js';
 import { mergeGeometries } from 'three/examples/jsm/utils/BufferGeometryUtils.js';
 import { withLocalUuids } from './localuuids.js';
@@ -8,7 +8,7 @@ import { createWater, WATER_TUNING } from '../render/water.js';
 import { SURE_CLAWS_ID } from '../climbing.js';
 import { tintGround } from './dressing.js';
 import { propsFor } from '../propsets.js';
-import { sandTint, dressBeach, KERB_COL } from './beachdress.js';
+import { sandTint, dressBeach, BEACH_SPOTS, KERB_COL } from './beachdress.js';
 import { wetness } from './seasidewet.js';
 import { addWetSheen } from './seasidesheen.js'; import { swayKite } from './seasidekite.js'; import { addSealRock } from './trialdress.js';
 import { dressSeasideLife } from './seasidedecor.js';
@@ -364,7 +364,7 @@ function boatParts(/** @type {number} */ color, /** @type {boolean} */ striped) 
 // =============================================================================
 
 // The pier deck, as data. Declared before the sea because the sea carries it.
-const PIER = { minX: 22, maxX: 46, minZ: -11.5, maxZ: -8.5 };
+const PIER = { minX: 22, maxX: 46, minZ: -11.5, maxZ: -8.5 }, PIER_Y = 0.25; // PIER_Y: the drawn height of its boards
 // The sea footprint. Both meshes below are BUILT from these records rather
 // than standing beside them, so the drawn water and the declared water — and
 // the drawn pier and the declared deck — cannot drift apart.
@@ -434,7 +434,7 @@ export const SPAWN = Object.freeze({ x: 18, z: 42 });
 // keep-outs and post clearances read the same numbers (frozen [x, z] pairs).
 const pairs = (/** @type {number[][]} */ list) => /** @type {number[][]} */ (/** @type {unknown} */ (Object.freeze(list.map((p) => Object.freeze(p))))); // typed mutable as it was (any) before: callers spread it
 export const SEASIDE_ROCKS = pairs([[-8, 10], [-20, -2], [4, 24], [-28, 18]]);
-export const SEASIDE_ROCKS_EXTRA = pairs([[-32, 30], [12, -10], [-32, -10]]);
+export const SEASIDE_ROCKS_EXTRA = pairs([[-32.8, 31.8], [12, -10], [-32, -10]]);
 export const SEASIDE_BUSHES = pairs([[-14, 30], [-2, -14], [-24, -20], [8, 2]]);
 export const SEASIDE_BUSHES_EXTRA = pairs([[-30, 5], [12, 20]]);
 export const BILLBOARD = Object.freeze({ x: 15, z: 34, yaw: Math.PI / 2 });
@@ -642,7 +642,7 @@ export function build(/** @type {THREE.Scene} */ scene, { water = {}, wind } = /
     surfMat(0xa08050, 'wood', PIER.maxZ - PIER.minZ, PIER.maxX - PIER.minX));
   pier.rotation.x = -Math.PI / 2;
   pier.rotation.z = Math.PI / 2;
-  pier.position.set((PIER.minX + PIER.maxX) / 2, 0.25, (PIER.minZ + PIER.maxZ) / 2);
+  pier.position.set((PIER.minX + PIER.maxX) / 2, PIER_Y, (PIER.minZ + PIER.maxZ) / 2);
   scene.add(pier);
 
   // fishing boats bobbing offshore: pointed hull, gunwale stripe, stern wheelhouse, sail
@@ -760,10 +760,10 @@ export function build(/** @type {THREE.Scene} */ scene, { water = {}, wind } = /
   // waterline and a couple of metres east of the boardwalk.
   const boxes = SEASIDE_BOXES;
   for (const b2 of boxes) scene.add(b.cardboardBox(b2[0], b2[1]));
-
+  for (const c of [...SEASIDE_ROCKS.concat(SEASIDE_ROCKS_EXTRA).map(([x, z]) => ({ x, z, r: 0.45 })), ...SEASIDE_CASTLES.map((k) => ({ x: k.x, z: k.z, r: k.r - 0.15 })), ...BEACH_SPOTS.castles.map((k) => ({ x: k.x, z: k.z, r: 0.45 }))]) addC(c.x, c.z, c.r); // boulders and sand castles are solid
   const area = {
     name: 'Seaside',
-    colliders,
+    colliders, floors: [{ x0: PIER.minX, x1: PIER.maxX, z0: PIER.minZ, z1: PIER.maxZ, top: PIER_Y }], // her paws on the pier's boards (src/floors.js)
     bounds: { minX: -48, maxX: 36, minZ: -34, maxZ: 48 },
     spawn: { x: SPAWN.x, z: SPAWN.z },
     boxes: boxes.map(([x, z]) => ({ x, z })),
@@ -863,7 +863,7 @@ export function build(/** @type {THREE.Scene} */ scene, { water = {}, wind } = /
       // sand beside it: a ground mouse needs no perch, so the boulder cannot
       // shorten anything — it just means a Sure Claws cat can spot the mouse
       // from on top of the rock as well as from beside it.
-      ...[[-20, -2], [4, 24], [-32, 30], [12, -10], [-32, -10]].map(([x, z]) => (
+      ...[[-20, -2], [4, 24], [-32.8, 31.8], [12, -10], [-32, -10]].map(([x, z]) => (
         { x, z, y: 0.72, kind: 'stone', requires: SURE_CLAWS_ID }
       )),
     ],

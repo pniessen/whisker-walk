@@ -326,8 +326,8 @@ describe('Seaside — the dunes’ edge and the boardwalk’s end', () => {
     // (sha256 of their JSON, recorded off the build before this pass).
     expect(rec.colliders.some((c) => Math.hypot(c.x - 20, c.z - 45.3) < 3)).toBe(false);
     const { createHash } = await import('node:crypto');
-    expect(rec.colliders).toHaveLength(19); // 15 + the vendors' stands and vendors (seaside-colliders)
-    expect(createHash('sha256').update(JSON.stringify(rec.colliders)).digest('hex'))
+    expect(rec.colliders).toHaveLength(31); // the 19 shipped ones, unchanged, then 7 boulders' and 5 sand castles' (solid now)
+    expect(createHash('sha256').update(JSON.stringify(rec.colliders.slice(0, 19))).digest('hex'))
       .toBe('0154feefb1d696b2352c5bd7d8079002ef44d958d0ffd89af6c31c0e6880d6d4');
   });
 });

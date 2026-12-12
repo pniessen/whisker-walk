@@ -18,6 +18,7 @@ export interface Spot { x: number; z: number }
 export type Lift = (cat: { x: number; y: number; z: number }) => { x?: number; y?: number; z?: number; line: string; then?: () => void } | null;
 export interface Ground {
   flat?: boolean;
+  lift?(x: number, z: number): number; // the drawn floors under her paws (src/floors.js)
   y(x: number, z: number): number;
   canStep(ax: number, az: number, bx: number, bz: number): boolean;
   sameLevel(ax: number, az: number, bx: number, bz: number): boolean;

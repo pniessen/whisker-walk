@@ -490,9 +490,9 @@ function stepPlayer(/** @type {import('./types/playerstep.js').PlayerStepApi} */
   // (metres above that ground), plus the hop. On flat maps this is
   // exactly the old `api.perchY + lift`, and nothing above reads y.
   if (ground.flat) {
-    avatar.position.y = api.perchY + lift;
+    avatar.position.y = Math.max(api.perchY, ground.lift?.(avatar.position.x, avatar.position.z) ?? 0) + lift; // (src/floors.js)
   } else {
-    avatar.position.y = walkOn(ground, s, px, pz, avatar.position) + api.perchY + lift; // the edge slide, then the ground under her, noted as her floor on a stacked one (ground.js)
+    avatar.position.y = walkOn(ground, s, px, pz, avatar.position) + Math.max(api.perchY, ground.lift?.(avatar.position.x, avatar.position.z) ?? 0) + lift; // the edge slide, then the ground under her, noted as her floor on a stacked one (ground.js); a drawn floor under her paws (src/floors.js)
   }
   if (velocity.length() > 0.15) {
     avatar.rotation.y = Math.atan2(velocity.x, velocity.z) + Math.PI;

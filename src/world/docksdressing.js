@@ -133,7 +133,7 @@ export const CLUSTERS = Object.freeze([
   { x: 24, z: 37.5, rot: -0.8, kind: 'net', s: 1.0, yard: true },
 ].map((c) => Object.freeze(c)));
 
-const radiusOf = (/** @type {import('../types/docksdressing.js').Cluster} */ c) => RADIUS[/** @type {keyof typeof RADIUS} */ (c.kind)] * (c.s ?? 1);
+export const radiusOf = (/** @type {import('../types/docksdressing.js').Cluster} */ c) => RADIUS[/** @type {keyof typeof RADIUS} */ (c.kind)] * (c.s ?? 1);
 
 // ---- gulls and boats -----------------------------------------------------------
 // The boats are static (ruling R1). The gulls move, but only in the vertex

@@ -98,7 +98,7 @@ describe('docks dressing', () => {
   it('adds no record to the area', () => {
     const area = WORLDS.docks.build(new THREE.Scene());
     expect(Object.keys(area).sort()).toEqual([
-      'bounds', 'boxes', 'collectibles', 'colliders', 'critterSpawns', 'groundBounce', 'moments',
+      'bounds', 'boxes', 'collectibles', 'colliders', 'critterSpawns', 'floors', 'groundBounce', 'moments',
       'name', 'perches', 'pois', 'puddles', 'scenics', 'skyDusk', 'spawn', 'tippables', 'waterFx', 'waters',
     ]);
     // The values themselves: the stubbed-compare case below.
@@ -351,12 +351,16 @@ describe('docks dressing', () => {
     }
   });
 
-  it('dresses the open yards: 12 to 18 clusters wholly in bounds, standing free of every collider and prop', () => {
+  it('dresses the open yards: 12 to 18 clusters wholly in bounds, standing free of every collider and prop', async () => {
     const scene = new THREE.Scene();
     const area = WORLDS.docks.build(scene);
     const inside = dressing.itemsOf().filter((it) => dressing.CLUSTERS.some((c) => c.x === it.x && c.z === it.z)
       && Math.abs(it.x) + it.r <= 38 && Math.abs(it.z) + it.r <= 40);
-    const free = inside.filter((it) => !area.colliders.some((c) => Math.hypot(it.x - c.x, it.z - c.z) + it.r <= c.r));
+    // a yard cluster's own circle (it is solid) is not "another" collider
+    const { yardSolids } = await import('../src/world/docks.js');
+    const own = yardSolids();
+    const others = area.colliders.filter((c) => !own.some((o) => o.x === c.x && o.z === c.z && o.r === c.r));
+    const free = inside.filter((it) => !others.some((c) => Math.hypot(it.x - c.x, it.z - c.z) + it.r <= c.r));
     expect(free.length).toBeGreaterThanOrEqual(12);
     expect(free.length).toBeLessThanOrEqual(18);
     // Standing free means touching nothing: no collider, and no bounding box
@@ -370,7 +374,7 @@ describe('docks dressing', () => {
     }
     const bad = [];
     for (const it of free) {
-      for (const c of area.colliders) if (Math.hypot(it.x - c.x, it.z - c.z) < it.r + c.r) bad.push(`${it.what} at ${it.x},${it.z} touches collider ${c.x},${c.z}`);
+      for (const c of others) if (Math.hypot(it.x - c.x, it.z - c.z) < it.r + c.r) bad.push(`${it.what} at ${it.x},${it.z} touches collider ${c.x},${c.z}`);
       for (const b of boxes) {
         const cx = Math.min(Math.max(it.x, b.min.x), b.max.x), cz = Math.min(Math.max(it.z, b.min.z), b.max.z);
         if (Math.hypot(it.x - cx, it.z - cz) < it.r + 0.2) bad.push(`${it.what} at ${it.x},${it.z} touches a prop at ${cx.toFixed(1)},${cz.toFixed(1)}`);

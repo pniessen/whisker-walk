@@ -4,6 +4,7 @@ import { createWind } from '../render/wind.js';
 import { liveEndsFor } from '../gateways.js';
 import { CATALOG } from '../progression.js';
 import { groundOf } from '../ground.js';
+import { FLOORS_BY_AREA, withFloors } from '../floors.js';
 import { goatForDay } from '../critters.js';
 import { addBorderDressing } from '../world/borderpost.js';
 import { addWaterEnds } from '../world/waterends.js';
@@ -50,6 +51,8 @@ export function buildPlace(NO_GATES, addGatewayDressing, areaId, createContactSh
     ? pack.world.build(scene, { placed: progression.state.den.placed, wind })
     : pack.world.build(scene, { water: { quality: tier, reducedMotion }, wind, gateEnds });
   // Gorge part 1: the area's walkable height, FLAT_GROUND on every map today.
+  const floors = areaData.floors ?? FLOORS_BY_AREA[areaId]; // her paws on the drawn decks (src/floors.js)
+  if (floors) areaData.ground = withFloors(groundOf(areaData), floors);
   const ground = groundOf(areaData);
   // Gorge G9: the goat comes on about half the days. On a no-goat day it and
   // its leap are dropped here, by the UTC date alone (the race's day), so

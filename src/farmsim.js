@@ -58,7 +58,7 @@ export * from './farmsimcore.js';
 export function createFarmSim(area, /** @type {{ seed?: string }} */ { seed = 'farm-animals' } = {}) {
   const rng = mulberry32(seedFromCode(String(seed)));
   const A = area.anchors;
-  const colliders = area.colliders ?? [];
+  const colliders = (area.colliders ?? []).filter((/** @type {{ rock?: boolean }} */ c) => !c.rock); // the goats hop about on the boulders: solid for cats only
   const bounds = area.bounds;
   const waters = area.waters ?? [];
   const events = [];

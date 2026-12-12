@@ -6,6 +6,8 @@ import type { WalkTier } from './walkdeps.js';
 
 /** The place's built record (pack.world.build): only what the slices read. */
 export interface WalkArea {
+  floors?: readonly import('../floors.js').Floor[];
+  ground?: ReturnType<typeof import('../ground.js').groundOf>;
   name: string;
   bounds: { minX: number; maxX: number; minZ: number; maxZ: number };
   colliders: { x: number; z: number; r: number }[];
