@@ -784,6 +784,9 @@ describe('the tail chase (tailchase.js)', () => {
     let head = 0;
     for (let t = FIRST - 1; t < FIRST + 2; t += 1 / 30) { expect(step(c, t, 'follow', 0, true)).toBe(0); head = Math.max(head, Math.abs(c.cat.userData.parts.head.rotation.y)); }
     expect(head).toBeGreaterThan(0.4);
+  });
+});
+
 describe('the lip-lick after a meal (src/cat/liplick.js)', () => {
   const DT = 0.02;
   const tongueOf = (cat) => cat.userData.parts.head.children.find((c) => c.name === 'tongue');
