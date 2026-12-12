@@ -108,6 +108,8 @@ export function keepFocus(/** @type {HTMLElement} */ stopsEl, /** @type {Documen
 
 /** Put what is known now on the flags already drawn (in place, so the focus stays where it is). */
 export function dressStops(/** @type {Element} */ stopsEl, /** @type {Model} */ model, /** @type {State} */ state, catalog = CATALOG, locks = 'all', at = { x: 0, z: 0 }, scene = /** @type {Parameters<typeof lockFlags>[4]} */ (null)) {
+  // (here, not in the map's own chunk, which is at its ceiling): the place buttons and the list are the map for a screen reader
+  stopsEl.parentNode?.querySelector('.wwm-canvas')?.setAttribute('aria-hidden', 'true');
   if (locks === 'next' || locks === 'hidden') lockFlags(stopsEl, model, locks, at, scene);
   for (const b of /** @type {NodeListOf<HTMLElement>} */ (stopsEl.querySelectorAll('[data-wwm-stop]'))) {
     const s = model.stops.find((/** @type {Model['stops'][number]} */ x) => x.id === b.getAttribute('data-wwm-stop'));
@@ -154,4 +156,27 @@ export function cardHtml(/** @type {Model} */ model, /** @type {State} */ state,
     + (state ? storyLineHtml(storyLineOf(id, state), { cls: 'wm-card-storyline' }) : '') // the same story line as home's
     + marksHtml(state, id, news === 'done') + button + '</div>'
     + `<button type="button" class="wwm-x" data-wwm-close aria-label="${escapeHtml(phrase('wwm.close'))}">✕</button></div>`;
+}
+
+const focusOn = (/** @type {Element | null} */ el) => { try { /** @type {HTMLElement | null} */ (el)?.focus?.({ preventScroll: true }); } catch { /* a nicety */ } };
+
+/** The card's button takes the focus, unless the focus is on another part of the page. */
+export function focusCardIn(/** @type {Element} */ root) {
+  const doc = root.ownerDocument, button = root.querySelector('.wwm-card-slot')?.querySelector('.wwm-go, .wwm-x') ?? null;
+  if (!doc?.activeElement || doc.activeElement === doc.body || root.contains(doc.activeElement)) focusOn(button);
+}
+
+/**
+ * Asked before a card is shut. With the focus inside it, what to run once it is gone: the place's own button takes the focus
+ * back (the bar's first button if that place is gone), marked so landing there does not walk her to it again (input.js).
+ */
+export function returnFocus(/** @type {Element} */ root, /** @type {string} */ id) {
+  const active = root.ownerDocument?.activeElement;
+  if (!active || !root.querySelector('.wwm-card-slot')?.contains(active)) return;
+  return () => {
+    const el = root.querySelector('[data-wwm-stop="' + CSS.escape(id) + '"]') ?? root.querySelector('.wwm-bar button');
+    el?.setAttribute('data-quiet', '');
+    focusOn(el);
+    el?.removeAttribute('data-quiet');
+  };
 }

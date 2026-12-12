@@ -130,6 +130,7 @@ export interface PlaceActorOpts extends JobActorOpts {
   role?: string;
   route?: JobPoint[];
   routes?: Record<string, JobPoint[]>;
+  paces?: Record<string, number>;
   run?: number;
   sandwich?: boolean;
   scars?: unknown;
