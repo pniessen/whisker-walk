@@ -6,9 +6,12 @@ export const FULL_MAX = 1, FULL_MAX_REACH = 2.5, PIP_FAR = 15, FULL_NEAR = 6; //
 const HYST_RANGE = 1, HYST_TIME = 0.5; // metres and seconds: a mark keeps its tier unless distance + time both shift
 
 /** @typedef {{ cls?: 0|1|2|3|4, task?: string, next?: boolean, reach?: number }} HintTag */
+/** @typedef {{ obj: import('three').Object3D, mats: import('three').Material[], rings: boolean, job: boolean, cat: { x: number, z: number } | null, d: number, tag?: HintTag, tier?: 0|1|2|3 }} Mark */
 
+/** @type {Map<Mark, { tier: 0|1|2|3, movedAt: number, distance: number }>} */
 const history = new Map();
 
+/** @param {Mark[]} marks @param {({ x: number; z: number } | null | undefined)} cat @param {import('three').Camera} camera */
 export function decide(marks, cat, camera) {
   const now = performance.now() / 1000;
   const candidates = [];
@@ -73,6 +76,6 @@ export function tierOf(/** @type {HintTag} */ tag, /** @type {number} */ d) {
 }
 
 /** The scene's quiet layer: set(i, family, at, tier, k) / flush(). Made once per scene, on the first mark that asks. */
-export function quietLayer(/** @type {any} */ scene, /** @type {any} */ options) {
+export function quietLayer(scene, options) {
   return { set() {}, flush() {} }; // placeholder; tier 2/3 rendering is Slice 2+
 }

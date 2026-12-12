@@ -5,7 +5,6 @@
 import { Box3, CanvasTexture, DoubleSide, Group, Mesh, MeshBasicMaterial, PlaneGeometry, SRGBColorSpace, Sprite, SpriteMaterial, Vector3 } from 'three';
 import { CUE, cueCss, cuesOn } from './cues.js';
 import { stillMotion } from './reducedmotion.js';
-import { decide as decideTier } from './cuetier.js';
 
 // ---- shared pieces, made on first use ----------------------------------------------------------------------------------------
 /** @type {{ star?: SpriteMaterial, paw?: CanvasTexture, plane?: PlaneGeometry }} */ const S = {};
@@ -54,6 +53,8 @@ function inView(/** @type {import('three').Object3D} */ o, /** @type {import('th
 }
 const shows = (/** @type {Mark} */ m, /** @type {boolean} */ on) => { for (let i = 0; i < m.mats.length; i++) m.mats[i].visible = on; };
 const better = (/** @type {Mark} */ a, /** @type {Mark | null} */ b) => !b || (a.job !== b.job ? a.job : a.d < b.d);
+let decideTierFn = null;
+let tierImportPromise = null;
 /** Which marks of `scene` show in the frame `camera` is about to draw. */
 export function limitMarks(/** @type {import('three').Object3D} */ scene, /** @type {import('three').Camera} */ camera) {
   let cat = /** @type {{ x: number, z: number } | null} */ (null);
@@ -61,7 +62,7 @@ export function limitMarks(/** @type {import('three').Object3D} */ scene, /** @t
   const at = cat ?? camera.position, card = cardUp();
 
   // Compute distances for all marks in this scene
-  const sceneMarks = [];
+  const sceneMarks = /** @type {Mark[]} */ ([]);
   for (const m of marks) {
     let o = m.obj, seen = true;
     for (; o.parent; o = o.parent) seen &&= o.visible;
@@ -70,8 +71,11 @@ export function limitMarks(/** @type {import('three').Object3D} */ scene, /** @t
     sceneMarks.push(m);
   }
 
-  // Decide tiers if cues are on
-  if (cuesOn()) decideTier(sceneMarks, cat, camera);
+  // Decide tiers if cues are on (cuetier is imported lazily only when first needed)
+  if (cuesOn()) {
+    if (decideTierFn) decideTierFn(sceneMarks, cat, camera);
+    else if (!tierImportPromise) tierImportPromise = import('./cuetier.js').then((mod) => { decideTierFn = mod.decide; if (decideTierFn) decideTierFn(sceneMarks, cat, camera); return mod; });
+  }
 
   // Show/hide based on tier
   let first = /** @type {Mark | null} */ (null), second = /** @type {Mark | null} */ (null), ring = /** @type {Mark | null} */ (null);
