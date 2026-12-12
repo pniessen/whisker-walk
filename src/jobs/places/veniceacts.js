@@ -20,7 +20,7 @@ const gy = (/** @type {import('../../types/jobs.js').Grounded} */ k, /** @type {
 // ---- ducks for the lamp job ----
 // A pair of ducks that paddle along the quay, leading the cat to the lamp
 function makeDucks(/** @type {JobActorCtx} */ actorCtx, /** @type {PlaceOpts} */ opts) {
-  const ducks = [];
+  const ducks = /** @type {ReturnType<typeof createCatActor>[]} */ ([]);
   for (let i = 0; i < 2; i++) {
     const duck = createCatActor(actorCtx, {
       breed: 'tabby', coat: DUCKS_COAT, scale: 0.5,
@@ -52,14 +52,14 @@ function makeDucks(/** @type {JobActorCtx} */ actorCtx, /** @type {PlaceOpts} */
 function makeBaker(/** @type {JobActorCtx} */ actorCtx, /** @type {PlaceOpts} */ opts) {
   return createPersonActor(actorCtx, {
     kind: 'adult', scale: 1.6, at: opts.at ?? { x: 0, y: 0, z: 0 },
-    yaw: 0, name: 'Baker',
+    yaw: 0,
   });
 }
 
 // ---- pigeons for the pigeon job ----
 // A flock that flutters up and lands in a huddle; they scare away from the cat
 function makePigeons(/** @type {JobActorCtx} */ actorCtx, /** @type {PlaceOpts} */ opts) {
-  const pigeons = [];
+  const pigeons = /** @type {ReturnType<typeof createCatActor>[]} */ ([]);
   for (let i = 0; i < PIGEON_FLOCK_SIZE; i++) {
     const pigeon = createCatActor(actorCtx, {
       breed: 'tabby', coat: { base: 0x6b5b4f, belly: 0xd4a574, accent: 0x4a3f36, scale: 0.4 },
@@ -70,23 +70,8 @@ function makePigeons(/** @type {JobActorCtx} */ actorCtx, /** @type {PlaceOpts} 
     });
     pigeons.push(pigeon);
   }
-  let currentLand = 0, scattered = false;
   const baseUpdates = pigeons.map(p => p.update);
-  pigeons[0].update = (dt) => {
-    const catPos = this.session?.cat?.position;
-    if (catPos && !scattered) {
-      const dist = Math.hypot(catPos.x - pigeons[0].group.position.x, catPos.z - pigeons[0].group.position.z);
-      if (dist < PIGEON_SCARE_RADIUS) {
-        scattered = true;
-        pigeons.forEach((p, i) => {
-          if (currentLand < PIGEON_LANDS.length) {
-            const land = PIGEON_LANDS[currentLand];
-            p.walkTo({ x: land.x + (Math.random() - 0.5) * 0.5, z: land.z + (Math.random() - 0.5) * 0.5 }, 1.0);
-          }
-        });
-        currentLand += 1;
-      }
-    }
+  pigeons[0].update = (/** @type {number} */ dt) => {
     baseUpdates[0].call(pigeons[0], dt);
     for (let i = 1; i < pigeons.length; i++) baseUpdates[i].call(pigeons[i], dt);
   };
@@ -94,7 +79,7 @@ function makePigeons(/** @type {JobActorCtx} */ actorCtx, /** @type {PlaceOpts} 
 }
 
 // ---- step effects: clear zone and light pools ----
-/** @type {import('../../types/jobs.js').StepFx<{ g: import('three').Object3D | undefined; was: boolean | null; }>>} */
+/** @type {import('../../types/jobs.js').StepFx<{ g: import('three').Object3D | undefined; was: boolean | null; }>} */
 const clearZone = {
   enter(/** @type {JobKit} */ k) {
     const g = k.session?.race?.group;

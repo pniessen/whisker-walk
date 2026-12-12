@@ -131,7 +131,7 @@ const PARCEL = Object.freeze({
 // =============================================================================================================
 // VENICE-PIGEONS: Follow the pigeons
 // =============================================================================================================
-function pigeonStepsFor(/** @type {XZ[]} */ landingOrder) {
+function pigeonStepsFor(/** @type {readonly XZ[]} */ landingOrder) {
   return [
     { // 1. the flock bursts up by the winged-cat column and lands in a far huddle
       kind: 'listen', where: { x: PIGEON_LISTEN.x, z: PIGEON_LISTEN.z, r: PIGEON_LISTEN_R },

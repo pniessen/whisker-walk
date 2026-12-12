@@ -24,7 +24,7 @@ const { groundOf } = await import('../src/ground.js');
 const TABLE = {
   neighborhood: 'RHSBL', park: 'RHSNL', seaside: 'RHSNBL', docks: 'RHSNBL', woods: 'RHSNBL', river: 'RHSNBL', moor: 'RHSNL', pines: 'RHSNBL', gorge: 'RHSNBL',
   farm: 'RHSNBL', fair: 'RHSNBL', roofs: 'RHSNL', market: 'RHSNL', house: 'RHSNBL', lighthouse: 'RHNB', greenhouse: 'RHN', moon: 'RHNBL', reef: 'RHNBL',
-  crystal: 'RHNBL', treehouse: 'RHNL', jungle: 'RHNBL', snowville: 'RHNBL',
+  crystal: 'RHNBL', treehouse: 'RHNL', jungle: 'RHNBL', snowville: 'RHNBL', venice: 'RHNL',
 };
 const LETTER = { race: 'R', hop: 'H', stalk: 'S', sniff: 'N', brave: 'B', lend: 'L' };
 describe('the errands that fit each place', () => {
