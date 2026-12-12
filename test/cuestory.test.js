@@ -4,6 +4,7 @@ import { describe, it, expect, afterEach } from 'vitest';
 import { Scene, PerspectiveCamera } from 'three';
 import { setCuesForced } from '../src/cues.js';
 import { createStoryCues } from '../src/placestory/cuestory.js';
+import { HEAD_AT, WAITS } from '../src/cueladder.js';
 import { createPlaceStory } from '../src/placestory/host.js';
 import { marketCue } from '../src/placestory/market/cue.js';
 import { mochiCue } from '../src/placestory/mochi/cue.js';
@@ -123,6 +124,18 @@ describe('the story cue engine', () => {
     const eng = createStoryCues(host);
     const c = { key: 'a', goal: { x: 40, z: 0 } };
     for (let i = 0; i < 22; i++) eng.update(1, { x: 0, z: 0 }, c);
+    expect(scene.getObjectByName('cue:pillar')).toBeTruthy();
+    eng.dispose();
+  });
+  it('a goal that walks away does not restart the help clock: the head turn, then the Pillar (review 2026-12-09, finding 7)', () => {
+    const { host, session, scene } = fakeHost();
+    const eng = createStoryCues(host);
+    let x = 40;
+    const walkOn = (seconds) => { for (let i = 0; i < seconds; i++) eng.update(1, { x: 0, z: 0 }, { key: 'a', goal: { x: (x += 3), z: 0 } }); };
+    walkOn(HEAD_AT.story + 2);
+    expect(session.notice).toBeTruthy(); // her cat looks at the goal
+    expect(session.cuePin.x).toBe(x); // and the map pin went with it
+    walkOn(WAITS.story - HEAD_AT.story);
     expect(scene.getObjectByName('cue:pillar')).toBeTruthy();
     eng.dispose();
   });

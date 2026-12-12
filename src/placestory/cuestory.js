@@ -29,7 +29,7 @@ const BEAT_FAR = 10; // metres: a goal nearer than this is already in her view
 const BEAT_FIRST = 4; // seconds into the walk before the first beat (the card and the first sight come first)
 const TRAIL_SECONDS = 10;
 const HEAD_SECONDS = 1.5;
-const MOVED = 2; // metres a goal may drift (a character walking) before the ladder is told it moved
+const MOVED = 2; // metres a goal may drift (a character walking) before the ladder and the map pin are told
 const near = (/** @type {Pt | null | undefined} */ a, /** @type {Pt | null | undefined} */ b, /** @type {number} */ r) => !!a && !!b && Math.hypot(a.x - b.x, a.z - b.z) < r;
 
 /** @param {StoryHost} host */
@@ -139,7 +139,7 @@ export function createStoryCues(host) {
     const me = /** @type {NonNullable<typeof cur>} */ (cur);
     me.caller = c.caller ?? null; me.line = c.line ?? me.line; me.goal = c.goal ?? null;
     const aim = me.goal ?? me.caller ?? c.take?.[0];
-    if (aim && me.setAt && !near(aim, me.setAt, MOVED)) { me.setAt = at(aim); me.h.setTarget(me.setAt); }
+    if (aim && me.setAt && !near(aim, me.setAt, MOVED)) { me.setAt = at(aim); if (event) me.h.setTarget(me.setAt); else me.h.moveTarget(me.setAt); } // (a walking goal keeps the help clock: review 2026-12-09, finding 7)
     if (aim && me.col) { me.col.obj.position.set(aim.x, gy(aim), aim.z); }
     const card = globalThis.document?.querySelector?.('[data-story-card]');
     const paused = !!(c.paused || ses.rest|| ses.chasing || ses.glimpseHold || ses.fair?.riding || (card && /** @type {HTMLElement} */ (card).style.display !== 'none'));

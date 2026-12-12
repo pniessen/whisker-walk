@@ -13,6 +13,7 @@ const { createBoardLive } = await import('../src/skate/boardlive.js');
 const { DECK_TOP } = await import('../src/skate/boardmesh.js');
 const { SKATE_SPOTS } = await import('../src/skate/spots.js');
 const { SKATE_LINES } = await import('../src/skate/words.js');
+const { CAT_LOOK_Y } = await import('../src/cat/model.js');
 const { liftForState } = await import('../src/remotecats.js');
 const { createClanFight } = await import('../src/game/clanfight.js');
 
@@ -399,6 +400,66 @@ describe('over the Fairground\'s rides', () => {
     live.dispose();
     live = null;
     expect(session.fair).toBe(fair);
+  });
+});
+
+describe('couch play: cat one rides, cat two stays in the picture', () => {
+  const seen = (c, o) => { const p = new THREE.Vector3(o.x, o.y + 0.3, o.z).project(c.r.camera); return Math.abs(p.x) < 1 && Math.abs(p.y) < 1 && p.z <= 1; };
+  /** Cat one on a board, cat two beside her, then 3 s of pushing the stick: every frame's picture. */
+  async function rideAway({ opts, push, ride = 180 } = {}) {
+    const c = await couch(opts);
+    const one = c.r.cat.position;
+    const two = c.body.position;
+    c.hopOneOn();
+    two.set(one.x + 1.6, 0, one.z);
+    c.tick(2);
+    const start = two.clone();
+    const lost = [];
+    c.r.player.setTouchMove({ x: 0, z: -1, mag: 1 });
+    if (push) c.stick(push[0], push[1]);
+    let far = 0;
+    for (let i = 0; i < ride; i++) {
+      c.r.camera.updateMatrixWorld(true);
+      c.tick();
+      c.r.camera.updateMatrixWorld(true);
+      far = Math.max(far, flat(one, SPOTS[0]));
+      if (live.riding && !(seen(c, one) && seen(c, two))) lost.push(i);
+    }
+    return { c, one, two, start, lost, far };
+  }
+
+  it('both cats stay in frame, and cat two comes along', async () => {
+    const { two, start, lost, far, one } = await rideAway();
+    expect(far).toBeGreaterThan(12); // a real ride
+    expect(lost).toEqual([]);
+    expect(flat(two, start)).toBeGreaterThan(5);
+    expect(flat(one, two)).toBeLessThan(20);
+  });
+
+  it('the shared camera looks at the middle of the two, not at cat one', async () => {
+    const { c, one, two } = await rideAway();
+    expect(live.riding).toBe(true);
+    const mid = one.clone().add(two).multiplyScalar(0.5);
+    const p = new THREE.Vector3(mid.x, mid.y + CAT_LOOK_Y, mid.z).project(c.r.camera);
+    expect(Math.hypot(p.x, p.y)).toBeLessThan(0.02);
+  });
+
+  it('cat two pushing the other way is still not left out of the picture', async () => {
+    const { lost, far } = await rideAway({ push: [0, 1] });
+    expect(far).toBeGreaterThan(12);
+    expect(lost).toEqual([]);
+  });
+
+  it('with reduced motion both stay in frame too', async () => {
+    const { lost, far } = await rideAway({ opts: { sessionExtra: { reducedMotion: true } } });
+    expect(far).toBeGreaterThan(12);
+    expect(lost).toEqual([]);
+  });
+
+  it('on the split screen the board still frames cat one, and cat two is not drawn along', async () => {
+    const { c, two, start } = await rideAway({ opts: { ctxExtra: { split: () => true } } });
+    expect(flat(two, start)).toBeLessThan(0.05);
+    expect(c.r.camera.position.distanceTo(c.r.cat.position)).toBeLessThan(10);
   });
 });
 
