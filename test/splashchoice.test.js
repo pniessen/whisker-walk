@@ -115,12 +115,53 @@ describe('boot: which show runs', () => {
     await bootSplash({ win: w(''), doc: page(), storage: rec('3d'), load: () => Promise.resolve({ createFlatRenderer: () => rf }), load3d: () => Promise.reject(new Error('chunk failed')) });
     expect(rf.start).toHaveBeenCalledTimes(1);
   });
-  it('in the iOS app the old logo stays up until the show starts, not at boot', () => {
+  // Changed 2026-12-12 (splash-wait-keeps-logo): the old logo used to be hidden when the app's start fired, while the chunk was still
+  // loading (blank navy). It is now kept until the renderer is in hand, in the iOS app too (see the rows below).
+  it('in the iOS app the old logo stays up while the 3-D code loads, not at boot or at the start', () => {
     const add = vi.fn(); const timers = [];
     bootSplash({ win: { location: { search: '?splash=3d' }, webkit: { messageHandlers: { launch: {} } }, setTimeout: (f, ms) => { timers.push({ f, ms }); return 1; } }, doc: { getElementById: () => ({ classList: { add } }) }, storage: store(), load: none, load3d: none });
     expect(add).not.toHaveBeenCalled();
     timers[0].f();
-    expect(add).toHaveBeenCalledWith('flat-pending');
+    expect(add).not.toHaveBeenCalled();
+  });
+  // The three-way check for 3-D: the old logo stays while the code loads, is hidden once the show has started, and a fallback
+  // to the drawn cat (too slow, or no 3-D code) hides it only once the drawn show starts.
+  const pageFor = () => {
+    const cls = new Set();
+    const host = { cls, ownerDocument: { getElementById: () => null }, classList: { add: (c) => cls.add(c), remove: (c) => cls.delete(c) }, addEventListener() {}, removeEventListener() {} };
+    const timers = [];
+    const win = { location: { search: '?splash=3d' }, matchMedia: () => ({ matches: false }), addEventListener() {}, removeEventListener() {}, clearTimeout() {}, setTimeout: (f, ms) => { timers.push({ f, ms }); return timers.length; } };
+    const doc = { readyState: 'complete', getElementById: (id) => (id === 'splash' ? host : null) };
+    return { cls, win, doc, timers };
+  };
+  it('3-D ready in time: the old logo stays until the 3-D show starts, then is hidden', async () => {
+    const pg = pageFor(); const r3 = { name: '3d', onDone: null, start: vi.fn(), skip() {} };
+    const p = bootSplash({ win: pg.win, doc: pg.doc, storage: store(), load3d: () => Promise.resolve({ createSplash3dRenderer: () => r3 }) });
+    pg.timers[0].f();
+    await p;
+    expect(r3.start).toHaveBeenCalledTimes(1);
+    expect(pg.cls.has('flat-pending')).toBe(true);
+  });
+  it('3-D too slow: the old logo stays while the drawn cat loads, then is hidden when that show starts', async () => {
+    const pg = pageFor(); const rf = { name: 'flat', onDone: null, start: vi.fn(), skip() {} };
+    let arrive; const flat = new Promise((r) => { arrive = r; });
+    const p = bootSplash({ win: pg.win, doc: pg.doc, storage: store(), engineMs: 1500, load3d: none, load: () => flat.then(() => ({ createFlatRenderer: () => rf })) });
+    pg.timers[0].f(); // the start: the 3-D code is asked for
+    pg.timers.find((t) => t.ms === 1500).f(); // ...and is not ready in time: the drawn cat's code is asked for
+    await new Promise((r) => setTimeout(r, 0)); // let the fallback run
+    expect(pg.cls.has('flat-pending')).toBe(false);
+    arrive();
+    await p;
+    expect(rf.start).toHaveBeenCalledTimes(1);
+    expect(pg.cls.has('flat-pending')).toBe(true);
+  });
+  it('3-D code that fails to load: the drawn cat is asked for and the old logo is hidden only with it', async () => {
+    const pg = pageFor(); const rf = { name: 'flat', onDone: null, start: vi.fn(), skip() {} };
+    const p = bootSplash({ win: pg.win, doc: pg.doc, storage: store(), load3d: () => Promise.reject(new Error('chunk failed')), load: () => Promise.resolve({ createFlatRenderer: () => rf }) });
+    pg.timers[0].f();
+    await p;
+    expect(rf.start).toHaveBeenCalledTimes(1);
+    expect(pg.cls.has('flat-pending')).toBe(true);
   });
 });
 
