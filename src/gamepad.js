@@ -18,7 +18,7 @@ const LOOK_RAD_PER_SEC = 3.2; // the hero cat's turn at full right-stick push
 /** @param {import('./types/padglue.js').PadGlueOptions} opts */
 export function createGamepad({
   win = window, nav = navigator,
-  getEngaged, getCameraMode, isFighting, isWalkingOn, canResume,
+  getEngaged, getCameraMode, isFighting, isWalkingOn, canResume, stickWalks,
   onMove, onOrbit, onAction, onKick, onResume, toast, onPadUse, onPadConnect, onPadDisconnect, onMenuButton, onLook,
   menuNav: menuNavIn = /** @type {{ alt: (d: string) => void, step: (d: string, clock: number) => void, scroll: (x: number, y: number) => void, press: () => void, zoom?: (d: string) => void, settle?: () => void, enter: () => void } | null} */ (null), menuNavFactory = /** @type {(() => { alt: (d: string) => void, step: (d: string, clock: number) => void, scroll: (x: number, y: number) => void, press: () => void, zoom?: (d: string) => void, settle?: () => void, enter: () => void }) | null} */ (null), padBack = /** @type {(() => void) | null} */ (null), doc = typeof document === 'undefined' ? null : document,
 }) {
@@ -48,10 +48,20 @@ export function createGamepad({
   // { id, vendor } of a pad: Chrome's id reads "... (STANDARD GAMEPAD Vendor: 054c Product: 0ce6)", Firefox's "054c-0ce6-...".
   const infoOf = (/** @type {{ id?: string }} */ p) => ({ id: p.id, vendor: (/Vendor:\s*(\w{4})/i.exec(/** @type {string} */ (p.id)) || /^(\w{4})-\w{4}-/.exec(/** @type {string} */ (p.id)) || [])[1] ?? null });
 
+  // The pad is gone (unplugged, or found missing by pick()): let go of everything it held, once, and forget
+  // its menu buttons, so a button down at the unplug does not swallow the next pad's first press.
+  const release = () => {
+    if (state.moving) onMove?.(null);
+    if (state.kick) onKick?.(false);
+    state = createPadState();
+    gate = null; prevDir = null; held = new Set(); prevDown = new Set();
+  };
+
   const pick = () => {
     let pads;
     try { pads = nav.getGamepads() || []; } catch { return null; }
     if (activeIndex != null && pads[activeIndex]?.connected) return pads[activeIndex];
+    if (activeIndex != null) release(); // lost before (or without) the disconnect event
     for (const p of pads) {
       if (p && p.connected && p.mapping === 'standard') { activeIndex = p.index; state = createPadState(); return p; }
     }
@@ -70,9 +80,7 @@ export function createGamepad({
       if (e.gamepad?.index !== activeIndex) return;
       activeIndex = null;
       onPadDisconnect?.(infoOf(e.gamepad));
-      // Let go of the stick if it was held when the cable came out.
-      if (state.moving) onMove?.(null);
-      state = createPadState();
+      release();
     });
   }
 
@@ -92,7 +100,7 @@ export function createGamepad({
     const edge = (/** @type {number} */ i) => down[i] && !prevDown.has(i);
     let dir = /** @type {string | null} */ (null);
     for (const i of Object.keys(DPAD)) if (down[/** @type {number} */ (/** @type {unknown} */ (i))]) dir = DPAD[i];
-    if (!dir) {
+    if (!dir && !stickWalks?.()) { // on the walk-around map the stick walks her (worldwalk/input.js), it does not also hop focus
       const x = axes[0] || 0, y = axes[1] || 0;
       if (Math.hypot(x, y) > STICK_NAV) dir = Math.abs(x) >= Math.abs(y) ? (x < 0 ? 'left' : 'right') : (y < 0 ? 'up' : 'down');
     }

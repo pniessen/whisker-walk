@@ -68,7 +68,7 @@ const slopeTarget = { pitch: 0, roll: 0 };
 /** @param {Parameters<typeof groundTilt>[0] | null | undefined} ground @param {THREE.Object3D} cat @param {Player} player @param {{ slopeTilt?: { pitch: number, roll: number }, rideTilt?: { pitch: number, roll: number } | null }} s @param {number} dt */
 export function avatarSlopeTilt(ground, cat, player, s, dt) {
   if (!ground || ground.flat || s.rideTilt) return s.rideTilt ?? null; // the skateboard leans her with its deck (src/skate/)
-  if (player.perchY > 0) {
+  if (player.perchY !== 0) {
     slopeTarget.pitch = 0;
     slopeTarget.roll = 0;
   } else {
@@ -552,6 +552,7 @@ export function createAvatarUpdater({
       const nw = aimNotice(cat, s.notice?.at ?? null, dt, speed, { kind: s.notice?.kind, pose: drawn });
       aimEars(cat, cat.userData.noticeAim?.at, nw);
     }
+    cat.userData.listenDo?.(cat, drawn, t, speed, reducedMotion); // and a forepaw lifts as she listens (cat/listenpaw.js, in the lazy cat-life chunk)
     // Sets y outright: ground + perchY + hopY (where player.js drew it) − sink + bob.
     // A fight (game/clanfight.js) lifts, pitches and rolls the cat through
     // s.fightLift / s.fightPitch / s.fightRoll; applyWaterLook sets them. The

@@ -593,7 +593,7 @@ describe('D2: the rat, the key and the barge', () => {
     const { createHash } = await import('node:crypto');
     const recipe = byId['docks-key'];
     const pin = createHash('sha256').update(JSON.stringify(recipe)).digest('hex').slice(0, 12);
-    expect(pin).toBe('e43dd25a7e53'); // (main's, 2026-12-09)
+    expect(pin).toBe('ae6a134b66f4'); // (re-recorded 2026-12-10: the plain kidSays lines the owner asked for)
   });
 });
 
@@ -621,6 +621,24 @@ describe('D3: the kitten', () => {
     expect(low).toBeLessThan(0.3);
     expect(mesh.visible, 'shown once it has landed').toBe(true);
     expect(kit.visible).toBe(false);
+    r.job.dispose();
+  });
+  it('clarity: the glimpse ends close in front of the mother cat; the kitten waits visible on its ledge before it starts down; the way home has rings and a pool of light on the mother', () => {
+    const { r, recipe } = kittenRig();
+    const last = recipe.glimpse.at(-1);
+    expect(Math.hypot(last.lookX - D.MOTHER.x, last.lookZ - D.MOTHER.z)).toBeLessThan(1);
+    expect(Math.hypot(last.x - D.MOTHER.x, last.z - D.MOTHER.z)).toBeLessThan(7);
+    const home = recipe.steps[3].beacon;
+    expect(home.ringAt).toMatchObject({ x: D.MOTHER_END.x, z: D.MOTHER_END.z });
+    expect(home.pools[0]).toMatchObject({ x: D.MOTHER_END.x, z: D.MOTHER_END.z });
+    r.frames(2);
+    r.job.credit({ job: 'docks-kitten', step: 0 }); r.job.credit({ job: 'docks-kitten', step: 1 }); r.frames(3);
+    const kit = scene.children.find((o) => o.name === 'dock-kitten');
+    r.frame(0.5);
+    expect(kit.visible).toBe(true);
+    expect(kit.position.y, 'still on its ledge a moment after she arrives').toBeCloseTo(D.KITTEN_ROOF.y, 1);
+    for (let i = 0; i < 60; i++) r.frame(0.1);
+    expect(kit.position.y, 'then it scrambles down').toBeLessThan(D.KITTEN_ROOF.y - 0.5);
     r.job.dispose();
   });
   it('a kitten picked up early is never hidden or shown again by the actor', () => {

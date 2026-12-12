@@ -1936,7 +1936,7 @@ describe('the old house glow', () => {
 // upstairs gains the bed's 186 (it is no level's worst); meshes and casters 0 -> 0.
 await (await import('../src/world/housestages.js')).loadHouseStages(); // the cat's things are drawn from the wing stage (housestagewing.js), as the game loads it before build()
 const TOYS = await import('../src/world/housetoyplan.js');
-const HP = await import('../src/world/houseparts.js');
+const HP = await import('../src/world/housefurniture.js');
 const THREE = await import('three');
 const HT = await import('../src/world/housethings.js');
 const { HOUSE_FURNITURE, HOUSE_DOORWAYS, HOUSE_STAIRS, HOUSE_SPAWN, TALL_H, houseColliders } = await import('../src/world/houseplan.js');

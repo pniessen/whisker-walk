@@ -33,14 +33,14 @@ Check each of these before moving anything. The per-file sections name the ones 
 
 ## Files over 1,500 lines, ranked by value over risk
 
-The 16 files at or over 1,500 lines on 2026-11-29 (animator was exactly 1,500). **The Lines column is from that day; the Verdict column says what happened since (2026-12-10). Next to take, in order: `roofs.js` street block, `houseparts.js` furniture, `builder.js` bridges and barge** (reasons in the review file). "Value" is mostly lines freed per seam plus how often the file is touched; "risk" is the fan-in, pins and closure state above. Effort is one engineer-session for S, a day for M, several days for L, and counts the pin repointing.
+The 16 files at or over 1,500 lines on 2026-11-29 (animator was exactly 1,500). **The Lines column is from that day; the Verdict column says what happened since (2026-12-10). Next to take, in order: `roofs.js` street block, `builder.js` bridges and barge** (reasons in the review file). "Value" is mostly lines freed per seam plus how often the file is touched; "risk" is the fan-in, pins and closure state above. Effort is one engineer-session for S, a day for M, several days for L, and counts the pin repointing.
 
 | Rank | File | Lines | Value | Risk | Effort | Verdict |
 | ---: | --- | ---: | --- | --- | --- | --- |
-| 1 | `src/render/waterdress.js` | 1661 | med | very low | S | Pure module scope, 7 pin tests, one importer. |
+| 1 | `src/render/waterdress.js` | 1661 | med | very low | S | Pure module scope, 7 pin tests, one importer. **Seam 1 (bank profiles) done: `waterdressbank.js`; 1348 lines now.** |
 | 2 | `src/world/plants.js` | 1896 | med | very low | S | One importer, no pins, flat list of independent exports. |
 | 3 | `src/world/gorge.js` | 1957 | high | low | M | Already half-split (gorgebeauty, gorgeshape); clear sections. 46 tests touch it. |
-| 4 | `src/world/houseparts.js` | 2541 | high | low | M | 3 pin tests, 4 importers; sections are labelled in the file. **Seam 2 (atlas) done: `houseatlas.js`; 2149 lines now.** |
+| 4 | `src/world/houseparts.js` | 2541 | high | low | M | 3 pin tests, 4 importers; sections are labelled in the file. **Seam 2 (atlas) done: `houseatlas.js`; Seam 1 (furniture) done 2026-12-11; 1214 lines now.** |
 | 5 | `src/world/roofs.js` | 3236 | high | low-med | M | Zero static importers (lazy area); `drawX(...)` functions are already independent. |
 | 6 | `src/world/market.js` | 1858 | med | low-med | M | `drawX` helpers take a context object already. Landing is at 69.1 of 110 kB. |
 | 7 | `src/world/camp.js` | 1888 | med | low-med | M | Geometry builders at module scope; the layout already moved to camplayout.js. |
@@ -98,7 +98,7 @@ Risks: `test/gorge.test.js` is in `test:pins` and in the budget tests; `gorge` i
 
 ### 4. src/world/houseparts.js (2541; 2149 on 2026-12-10)
 
-**Seam 2 (the atlas) is done:** `houseatlas.js` (445 lines). Furniture (seam 1) is now at about 1128 to 1930 (`swUV` 1149, `furnitureGeometry` 1902). Seam 3 still to do.
+**Seam 2 (the atlas) is done:** `houseatlas.js`. **Seam 1 (the furniture) is done (2026-12-11):** `housepiece.js` (the swatches and `Piece`), `housefurniture.js` (the builders) and `housefindparts.js` (the swinging leaves and the finds' moving parts); they import the kit from `houseparts.js`, which imports none of them (a re-export would be an import cycle), so importers name the new files. `houseparts.js` is 1214 lines. Seam 3 still to do.
 
 Header comment labels the pieces. Layout: the atlas painter (46 to 480), the parts kit and wall sections (484 to 1220), panes, floors, stairs, skirts (1218 to 1400), lamps and the cellar lid (1402 to 1520), then about 800 lines of furniture (1520 to 2300), then the secret bookcase and finds' moving parts (2322 on).
 
@@ -112,6 +112,8 @@ Stays: the kit (`partsKit`, `kitFace`, `kitBox`, `kitMesh`), panes/floors/stairs
 Risks: only 3 test files mention it, so cheap. The kit functions are shared by the other three, so they must stay in the base and the new modules import from it (no cycle if `houseparts.js` re-exports the new modules **after** the kit is defined; use `export *` at the bottom, or move the kit into `housekit.js` first). It sits in the house landing (52.2 of 110 kB, `housebudget.test.js`). Effort: M.
 
 ### 5. src/world/roofs.js (3236)
+
+**Partly done 2026-12-11:** seam 2 below is `roofsstreet.js` (660 lines), and the geometry and bucket kit both files build from is `roofskit.js` (the `makeKit` prerequisite for the later seams). `roofs.js` is 2325 lines. The line numbers below are from before the move.
 
 Top-level `drawX(K, group, M, ...)` functions, each building one part of the roofs place, called from `build()` (537 to 660). Already split into roofsair, roofsbeauty, roofsbirds, roofsfinds, roofsflock, roofsmoments, roofsparts, roofsplan, roofssky, roofssound.
 

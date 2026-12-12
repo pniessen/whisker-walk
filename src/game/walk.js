@@ -74,7 +74,7 @@ import { buildPlace } from './walkbuild.js';
 import { buildSession } from './walksession.js'; // in start-up on purpose: its water surfaces are drawn by places that are at their size ceilings
 import { mulberry32 } from '../rng.js';
 import { GOLD_PHASE_SALT, ownStream, NO_GOLD_MICE } from './walkconsts.js';
-import { unlockedSkills, skillShown } from '../skills.js'; import { bus } from '../events.js';
+/** @typedef {Parameters<ReturnType<typeof import('../fx.js').createFx>['burst']>} BurstArgs */ import { unlockedSkills, skillShown } from '../skills.js'; import { bus } from '../events.js';
 import { createUnlockCelebration } from './celebrate.js'; import { escapeHtml } from './util.js'; import { themeCue } from '../music.js';
 // its own line: test/session.test.js pins the one above
 
@@ -216,12 +216,12 @@ export function createWalkLifecycle({
   });
 
   // Set by startWalk from the place's pack (game/walkextras.js); every use is inside a walk.
-  let createWaterDressing, createContactShadows, createClouds, createStripTiles, createPawPrints, createPlayerMarks, buildMapLayer, createMinimap, createGreetCue, createTraversalLive, NO_TRAVERSAL, traversalEventEffects, traversalTally, createHomeCats, addGatewayDressing, NO_GATES, createSplash, createPartyBalloons, createPushThroughs, createKnockables, createTippables, createToy, buildYarnBall, createFx, createScent, createCueCollectibles, startGrowthWatch, growthCardHtml;
-  let rollWeather, createWeather, rainPuddleSpots, rollGhosts, createGhosts, createYardDog, kittenPlan, createKittenEncounter, raceCourse, createRace, createClanFight, setupPatrolFights, createFightUi, dressGround, setupGoalsAndLife, setupCritters, wireChat, setupRival, setupIntruders; // (the last six are startWalk's own blocks: game/walkscenery.js, walksocial.js, walkrival.js)
+  let createWaterDressing, createContactShadows, createClouds, createStripTiles, createPawPrints, createPlayerMarks, buildMapLayer, createMinimap, createGreetCue, createTraversalLive, NO_TRAVERSAL, traversalEventEffects, traversalTally, createHomeCats, addGatewayDressing, NO_GATES, createSplash, createPartyBalloons, createPushThroughs, createKnockables, createTippables, createToy, buildYarnBall, createFx, createScent, createCueCollectibles, startGrowthWatch, /** @type {typeof import('./walkextras.js').growthCardHtml} */ growthCardHtml, /** @type {typeof import('../ui/summaryfit.js').watchSummaryCard} */ watchSummaryCard;
+  let /** @type {typeof import('./walkextras.js').rollWeather} */ rollWeather, createWeather, rainPuddleSpots, /** @type {typeof import('./walkextras.js').rollGhosts} */ rollGhosts, /** @type {typeof import('./walkextras.js').createGhosts} */ createGhosts, createYardDog, kittenPlan, createKittenEncounter, raceCourse, createRace, createClanFight, setupPatrolFights, createFightUi, dressGround, setupGoalsAndLife, setupCritters, wireChat, setupRival, setupIntruders; // (the last six are startWalk's own blocks: game/walkscenery.js, walksocial.js, walkrival.js)
   let /** @type {typeof import('./walkself.js').setupSelf} */ setupSelf, /** @type {typeof import('./walklook.js').setupLook} */ setupLook, /** @type {typeof import('./walkcast.js').setupCast} */ setupCast, /** @type {typeof import('./walkprops.js').setupGiftsAndDen} */ setupGiftsAndDen, /** @type {typeof import('./walkprops.js').setupProps} */ setupProps, /** @type {typeof import('./walkencounters.js').setupEncounters} */ setupEncounters, /** @type {typeof import('./walkstart.js').finishStart} */ finishStart, /** @type {typeof import('./walkend.js').createWalkTeardown} */ createWalkTeardown, /** @type {typeof import('./walkghosts.js').spawnGhosts} */ spawnGhostsFor, /** @type {typeof import('../render/shadowfit.js').createShadowFit} */ createShadowFit, /** @type {typeof import('../render/shadowfit.js').createNoShadows} */ createNoShadows; // (more of startWalk's blocks and the teardown: game/walkcore.js)
   let /** @type {ReturnType<typeof import('./walkend.js').createWalkTeardown>['freeWalk']} */ freeWalk, /** @type {ReturnType<typeof import('./walkend.js').createWalkTeardown>['takeBirthdayPhoto']} */ takeBirthdayPhoto; // (game/walkend.js): made by the first walk's start, so every use comes after it
   // spawnGhosts (game/walkghosts.js) reads the cloud, the player id, the session store, the block list and the pack's ghost factories as they stand when it runs.
-  const spawnGhosts = (mySession) => spawnGhostsFor({ getCloud, pid, sessionStore, blockList, rollGhosts, createGhosts }, mySession);
+  const spawnGhosts = (/** @type {Parameters<typeof spawnGhostsFor>[1]} */ mySession) => spawnGhostsFor({ getCloud, pid, sessionStore, blockList, rollGhosts, createGhosts }, mySession);
 
   // homebase's Start button always calls this. Solo (no room) it starts the
   // walk. In a room, anyone's Start starts everyone (game/rooms.js's
@@ -247,7 +247,7 @@ export function createWalkLifecycle({
   //
   // A solo start returns startWalkWhenReady's promise (it settles once the
   // walk has started, or not); a room start returns nothing.
-  function beginWalkFromHomebase({ duskMode }) { themeCue('quiet'); // the place loads: the theme sits quietly under it
+  function beginWalkFromHomebase({ duskMode } = /** @type {{ duskMode?: boolean }} */ ({})) { themeCue('quiet'); // the place loads: the theme sits quietly under it
     if (roofsOn() && !getPendingRoom()) return startWalkWhenReady({ duskMode, areaOverride: 'roofs' });
     // ?market=1: a solo Market walk in Clan Edition, never in a room (Market step 1).
     if (marketOn() && !getPendingRoom()) return startWalkWhenReady({ duskMode, areaOverride: 'market' });
@@ -330,14 +330,14 @@ export function createWalkLifecycle({
     return decorLoad;
   }
   // The parts of three.js the jobs chunk draws with (handed in, not imported there; the whole namespace must not be passed or the bundler keeps all of three).
-  const JOB_THREE = { BufferAttribute: THREE.BufferAttribute, BufferGeometry: THREE.BufferGeometry, CanvasTexture: THREE.CanvasTexture, Color: THREE.Color, DoubleSide: THREE.DoubleSide, Group: THREE.Group, Mesh: THREE.Mesh, MeshBasicMaterial: THREE.MeshBasicMaterial, NormalBlending: THREE.NormalBlending, Points: THREE.Points, PointsMaterial: THREE.PointsMaterial, SRGBColorSpace: THREE.SRGBColorSpace, Sphere: THREE.Sphere, Vector3: THREE.Vector3 };
+  const JOB_THREE = { BufferAttribute: THREE.BufferAttribute, BufferGeometry: THREE.BufferGeometry, CanvasTexture: THREE.CanvasTexture, Color: THREE.Color, DoubleSide: THREE.DoubleSide, Group: THREE.Group, Mesh: THREE.Mesh, MeshBasicMaterial: THREE.MeshBasicMaterial, NormalBlending: THREE.NormalBlending, Points: THREE.Points, PointsMaterial: THREE.PointsMaterial, Raycaster: THREE.Raycaster, SRGBColorSpace: THREE.SRGBColorSpace, Sphere: THREE.Sphere, Vector3: THREE.Vector3 };
   const jobs = createWalkJobs({ jobThree: JOB_THREE, progression, pid, getPendingRoom, note }); // place jobs (src/jobs/, a lazy chunk), beside the place's own
   // Every startWalk counts itself, so a walk-on's moment can tell whether a
   // walk began some other way while it showed.
   let walksStarted = 0;
   let waitTokens = 0;
   let failures = 0;
-  function startWalkWhenReady(opts = {}) {
+  function startWalkWhenReady(opts = /** @type {{ duskMode?: boolean, roomSeed?: number | string, areaOverride?: string | null, resume?: unknown, arrive?: unknown, birthday?: boolean, suitUp?: boolean, cameFrom?: unknown }} */ ({})) {
     const areaId = opts.areaOverride ?? progression.state.area; crumb(`load:${areaId}`); // (the reports time the place's load from here: docs/telemetry.md)
     const inRoom = opts.roomSeed !== undefined;
     // Every start belongs to the room it was made in, or to none: a room left
@@ -412,7 +412,7 @@ export function createWalkLifecycle({
     // The Farm's animals and the Fair's rides and games come with their place.
     const { createFarmAnimals, createFairLive, createFairShow, createMarketLive, createPeopleKit, lodNearFor } = pack.life;
     // Weather, ghosts, the yard dog, the kitten and the race come beside the place (game/walkextras.js).
-    ({ rollWeather, createWeather, rainPuddleSpots, rollGhosts, createGhosts, createYardDog, kittenPlan, createKittenEncounter, raceCourse, createRace, startGrowthWatch, growthCardHtml } = pack.life.walk);
+    ({ rollWeather, createWeather, rainPuddleSpots, rollGhosts, createGhosts, createYardDog, kittenPlan, createKittenEncounter, raceCourse, createRace, startGrowthWatch, growthCardHtml, watchSummaryCard } = pack.life.walk);
     ({ createWaterDressing, createContactShadows, createClouds, createStripTiles, createPawPrints, createPlayerMarks, buildMapLayer, createMinimap, createGreetCue, createTraversalLive, NO_TRAVERSAL, traversalEventEffects, traversalTally, createHomeCats, addGatewayDressing, NO_GATES, createSplash, createPartyBalloons, createPushThroughs, createKnockables, createTippables, createToy, buildYarnBall, createFx, createScent, createCueCollectibles, createClanFight, setupPatrolFights, createFightUi, dressGround, setupGoalsAndLife, setupCritters, wireChat, setupRival, setupIntruders } = pack.life.walk); ({ setupSelf, setupLook, setupCast, setupGiftsAndDen, setupProps, setupEncounters, finishStart, createWalkTeardown, spawnGhostsFor, createShadowFit, createNoShadows } = pack.life.walk); if (!freeWalk) ({ freeWalk, takeBirthdayPhoto } = createWalkTeardown({ renderer, camera, composerRig, player, hud, touchUI, audio, music, album, denShop, sessionStore, clearPendingRoom }));
     // A visit prize held for the tap (styles A and C) goes on FIRST, before
     // anything below reads state.equipped (the avatar, the collar/crown
@@ -656,8 +656,8 @@ export function createWalkLifecycle({
       showNames: true,
       reducedMotion,
       ground,
-      burst: (p, colour, n, o) => session.fx?.burst?.(p, colour, n, o),
-      toast: (text) => hud.toast(text),
+      burst: (/** @type {BurstArgs[0]} */ p, /** @type {BurstArgs[1]} */ colour, /** @type {BurstArgs[2]} */ n, /** @type {BurstArgs[3]} */ o) => session.fx?.burst?.(p, colour, n, o),
+      toast: (/** @type {string} */ text) => hud.toast(text),
       onBlown: () => noteCandlesBlown(),
       boom: () => audio?.firework?.(),
       onPhoto: () => takeBirthdayPhoto(session),
@@ -766,9 +766,9 @@ export function createWalkLifecycle({
   // counted, scars, a crossing's pick, skills, the streak, the profile push,
   // the record, the kitten, what the cat carried home. The session is still
   // live throughout.
-  function bankWalk(session, { together = null, crossTo = null, ledBy = null } = {}) {
+  function bankWalk(/** @type {NonNullable<ReturnType<typeof sessionStore.get>>} */ session, { together = null, crossTo = null, ledBy = null } = {}) {
     // Who was here, read before the teardown below drops the room.
-    const walkedWithNames = session.net ? session.remotes.list.map((r) => r.petName) : [];
+    const walkedWithNames = session.net ? session.remotes.list.map((/** @type {{ petName: string }} */ r) => r.petName) : [];
     // session.areaId is the area actually walked (set in startWalk from
     // areaOverride ?? state.area) — pass it explicitly so a den walk (which
     // never persists state.area) increments walks.den, not whatever other
@@ -786,10 +786,10 @@ export function createWalkLifecycle({
     const stampName = !(stampBefore >= 1) && progression.state.walks[session.areaId] >= 1 ? placeName(session.areaId, progression.state.edition, CATALOG) : '';
     if (JSON.stringify(progression.catScars(scarKey(progression.state))) !== scarsBefore) onScarsChanged();
     // A crossing: this walk counted toward the gate above; now pick the place.
-    let crossLines = [];
+    let /** @type {string[]} */ crossLines = [];
     lastCrossing = null;
     if (crossTo) {
-      const out = crossingOutcome({ crossTo, ledBy, together: together ?? walkedWithNames, pick: (id) => pickOnCrossing(progression, CATALOG, id, { guest: !!ledBy }), catalog: CATALOG, edition: progression.state.edition, touch: !!getIsTouch() });
+      const out = crossingOutcome({ crossTo, ledBy, together: together ?? walkedWithNames, pick: (/** @type {string} */ id) => pickOnCrossing(progression, CATALOG, id, { guest: !!ledBy }), catalog: CATALOG, edition: progression.state.edition, touch: !!getIsTouch() });
       crossLines = out.lines;
       lastCrossing = { to: crossTo, picked: out.picked, clan: true };
     }
@@ -823,7 +823,7 @@ export function createWalkLifecycle({
     const earned = walkEarned(progression.state, session); // paws earned, never minus what she spent (a den shop buy)
     // Den walks carry no goals (session.goals is null there) — the summary
     // below hides the goals stat entirely rather than show "0/3".
-    const goalsDone = session.goals ? session.goals.goals.filter((g) => g.done).length : 0;
+    const goalsDone = session.goals ? session.goals.goals.filter((/** @type {{ done?: boolean }} */ g) => g.done).length : 0;
     const isRecord = progression.recordWalkScore(earned);
     const discoveries = session.discoveryCount;
     const friendsGreeted = session.catsGreeted;
@@ -867,7 +867,7 @@ export function createWalkLifecycle({
     const reduced = prefersReducedMotion(settings);
     const summaryHtml = `<div class="summary-card">
       ${isRecord ? bestWalkConfetti(earned, { reduced }) : ''}
-      <div class="screen-panel summary-panel">
+      <div class="screen-panel summary-panel"><div class="summary-body">
       ${portrait ? `<img class="screen-cat" src="${escapeHtml(portrait)}" alt="">` : ''}
       <h1>Home again!</h1>
       <div class="summary-cheer">${escapeHtml(summaryCheer(earned, discoveries))}</div>
@@ -881,21 +881,21 @@ export function createWalkLifecycle({
       ${lines.mochi ? `<div class="best-line">${lines.mochi}</div>` : ''}${lines.winter ? `<div class="best-line">${lines.winter}</div>` : ''}
       ${lines.brought ? `<div class="best-line">${lines.brought}</div>` : ''}${growthCardHtml(progression.state)}${wishSummaryHtml(progression.state)}
       ${stampName ? `<div class="best-line">${escapeHtml(phrase('passport.stamp', stampName))}</div>` : ''}${crossHtml}
-      <button id="btn-summary-continue" class="primary">Continue${padTag('⟦confirm⟧')}</button>
-      </div>
+      </div><div class="summary-foot"><div class="summary-more" aria-hidden="true">▼ more</div><button id="btn-summary-continue" class="primary">Continue${padTag('⟦confirm⟧')}</button>
+      </div></div>
     </div>`;
 
     freeWalk(session);
 
     overlay.innerHTML = summaryHtml;
     countUp(overlay, { reduced });
-    overlay.classList.remove('hidden');
+    overlay.classList.remove('hidden'); watchSummaryCard(overlay);
   }
 
   // The summary's own lines for what a walk walked on from banked, for
   // main.js to toast (onWalkedOn): a new best, a streak bonus, the kitten,
   // what she brought home (bankedLines, the summary card's words).
-  function arrivalLines(banked) {
+  function arrivalLines(/** @type {ReturnType<typeof bankWalk>} */ banked) {
     const { best, streak, mochi, brought } = bankedLines(banked); // the Winter Lights lines are on the end-of-walk card only, never a toast
     return [best, streak, mochi, brought, banked.stampName ? phrase('passport.stamp', banked.stampName) : null].filter(Boolean);
   }
@@ -906,7 +906,7 @@ export function createWalkLifecycle({
   // walk just left is already banked, so the save still goes up); a walk
   // left half-built starts the page fresh, as a walk picked up again does
   // (walkresume.js pickUpWalk).
-  function cannotStart(err) {
+  function cannotStart(/** @type {unknown} */ err) {
     note('walk', err);
     console.warn('Whisker Walk: the walk-on could not start the next walk', err);
     if (sessionStore.get()) { reloadPage(); return; }

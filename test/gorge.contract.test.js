@@ -105,7 +105,7 @@ describe('polish-gorge5 task 2: rounded rock arches', () => {
         if (eligible && !isTransparentMat(o.material) && !o.userData.noCast) casters++;
       });
     }
-    // gorge-highlands: +2 meshes (the fallen pine, the Highlands' needle floor) and -2 (one near pine, a trunk and its crown, moved off the Highlands' ground)
+    // gorge-highlands: +2 meshes (the crossing, now the hanging bridge; the Highlands' needle floor) and -2 (one near pine, a trunk and its crown, moved off the Highlands' ground)
     // GRG-2: +1 mesh, gorgeHang (the hanging ferns, one noCast InstancedMesh; casters unchanged)
     // GRG-3: +1 mesh, gorge:mouthLight (the cave-mouth light pools, one noCast additive mesh; casters unchanged)
     expect(meshes).toBe(63);

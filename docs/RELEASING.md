@@ -5,7 +5,7 @@
 There are two separate things, and only one of them is a release.
 
 - **Deploying** happens on its own. Every push to `main` runs `.github/workflows/deploy.yml`: a stale-run gate, the
-  static gate, eight test shards, build, deploy to GitHub Pages, then a smoke check of the live site. Nobody has to do anything for the
+  static gate, all the test shards (unless already proven, below), build, deploy to GitHub Pages, then a smoke check of the live site. Nobody has to do anything for the
   website to update. Do not look to a tag for deploys: a tag does not deploy anything.
 - **A release** is a tag on a commit of `main` that is known to be good (the deploy and its smoke check passed). The
   tag is a bookmark: it names a state you can find again, roll back to, and describe in `CHANGELOG.md`. Pushing it runs
@@ -13,6 +13,22 @@ There are two separate things, and only one of them is a release.
   changelog section and a `dist.tar.gz` of the build. It never deploys.
 
 The release workflow only ever creates a **draft**. Nothing is public until you press "Publish release".
+
+## When a deploy skips the tests
+
+The pull request's CI has usually just run the whole suite on the very code being deployed, so the deploy does not run
+it again (owner, 2026-12-10). The `proof` job (`scripts/deploy-proof.mjs`) skips **only the test job**, and only when
+all of these hold:
+
+- the run is a push to `main`, and the pushed commit is a merge commit with two parents;
+- `HEAD^1` (main before the merge) is an ancestor of `HEAD^2` (the pull request head contained main);
+- `HEAD` and `HEAD^2` have the same tree;
+- `static`, `test (1)` to `test (8)` and `build` all concluded success on `HEAD^2` (read with `gh api`).
+
+Anything else runs the tests: a direct push (a revert pushed straight to `main` included), a squash or rebase merge, a pull
+request that was behind `main` when merged, a missing, skipped, red or unfinished check, any error, and every manual
+("Run workflow") run. Static checks, build, headroom and the smoke check are unchanged. The `proof` job's log says
+which it was and why. The check list lives in the script: if the shard count changes, change `SHARDS` there too.
 
 ## Version convention
 
@@ -71,7 +87,7 @@ back. Prefer the first.
 
 1. **Revert on main.** `git revert -m 1 <merge commit>` (or `git revert <bad commit>`) on a branch, open a revert pull
    request and merge it on green with **Create a merge commit** (`CLAUDE.md`, "Pull requests and merging"; `main` takes
-   pull requests only). The normal deploy runs, the tests gate it, the smoke check confirms the live site. Slow (a full CI run, roughly 10 to 15 minutes, see `docs/ci-timing.md`)
+   pull requests only). The normal deploy runs, the tests gate it (they are skipped only if the revert pull request's own CI passed on this exact tree, see above), the smoke check confirms the live site. Slow (a full CI run, roughly 10 to 15 minutes, see `docs/ci-timing.md`)
    but it leaves `main` honest: what is on the site is what is on `main`.
 2. **Re-run the deploy on an older commit.** In Actions, "Deploy to GitHub Pages", "Run workflow", and choose a branch or
    tag; or from a terminal `gh workflow run deploy.yml --ref v2026.11.28` (a tag is accepted by `--ref`).

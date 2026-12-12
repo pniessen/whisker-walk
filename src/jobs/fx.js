@@ -16,7 +16,8 @@ import { THREE } from './tools.js';
 /** @typedef {import('../types/jobs.js').JobKit} JobKit */
 /** @typedef {import('../types/jobs.js').JobStep} JobStep */
 /** @typedef {import('../types/jobs.js').StepHandle} StepHandle */
-import { callRings } from '../cuemarks.js';
+import { RING_NEAR } from '../cuemarks.js';
+import { callRings } from '../cuesigns.js';
 import { CUE, cuesOn } from '../cues.js';
 import { stillMotion } from '../reducedmotion.js';
 import { jobCueKit } from './places/registry.js';
@@ -103,7 +104,7 @@ export function buildShaft(/** @type {JobPoint} */ at, { reduced = false, ground
 }
 
 const RING_EVERY = 2.5, RING_LIFE = 1.3, RING_MAX = 3.2;
-function ringGeo(/** @type {number} */ r0, /** @type {number} */ r1, sides = 20) { // a flat annulus lying in x-z
+export function ringGeo(/** @type {number} */ r0, /** @type {number} */ r1, sides = 20) { // a flat annulus lying in x-z
   const pos = [], idx = [];
   for (let i = 0; i < sides; i++) { const a = (i / sides) * Math.PI * 2, c = Math.cos(a), s = Math.sin(a); pos.push(c * r0, 0, s * r0, c * r1, 0, s * r1); }
   for (let i = 0; i < sides; i++) { const j = (i + 1) % sides; idx.push(i * 2, i * 2 + 1, j * 2 + 1, i * 2, j * 2 + 1, j * 2); }
@@ -156,8 +157,9 @@ registerStepFx('callring', {
     const who = step.beacon?.actor?.who ?? step.handoff?.actor?.who;
     const fixed = step.beacon?.ringAt ?? null; // rings from a fixed point (a waiting kitten that has no actor any more)
     const f = { rings: /** @type {{ update(dt: number): void, dispose(): void, obj?: import('three').Object3D }} */ (/** @type {unknown} */ (null)), h, who, k };
-    const follow = () => { if (fixed) return fixed; const a = h.actors.get(/** @type {string} */ (who)); return a?.group?.visible === false ? null : a?.group?.position; };
-    if (k.cue) { f.rings = callRings(follow, { reduced: k.reduced }); k.scene.add(/** @type {import('three').Object3D} */ (f.rings.obj)); } // the cue language's Call rings (src/cues.js)
+    const far = k.cue && step.beacon?.actor?.act === 'look' ? step.where : null; // someone who only watches gets no rings away from the place to go
+    const follow = () => { if (fixed) return fixed; const g = h.actors.get(/** @type {string} */ (who))?.group; return !g || g.visible === false || (far && Math.hypot(g.position.x - far.x, g.position.z - far.z) > RING_NEAR) ? null : g.position; };
+    if (k.cue) { f.rings = callRings(follow, { reduced: k.reduced, job: true }); k.scene.add(/** @type {import('three').Object3D} */ (f.rings.obj)); } // the cue language's Call rings (src/cues.js)
     else f.rings = buildRings(k.scene, follow, { reduced: k.reduced });
     return f;
   },

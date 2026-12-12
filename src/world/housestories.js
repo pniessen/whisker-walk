@@ -18,7 +18,7 @@ import { hash01 } from './builder.js';
 
 export const SEASONS = Object.freeze(['winter', 'spring', 'summer', 'autumn']);
 // seasonOf(date) -> 0 winter (Dec-Feb), 1 spring (Mar-May), 2 summer (Jun-Aug), 3 autumn (Sep-Nov). Pure.
-export function seasonOf(date) {
+export function seasonOf(/** @type {Date} */ date) {
   const m = date.getMonth();
   return m === 11 || m < 2 ? 0 : m < 5 ? 1 : m < 8 ? 2 : 3;
 }
@@ -41,19 +41,19 @@ export const SURPRISE_P = 0.35; // the chance each roll
 // the music box's lullaby: freq (Hz), seconds from the start
 export const BOX_TUNE = Object.freeze([[523.25, 0.2], [659.25, 0.9], [783.99, 1.6], [659.25, 2.3], [587.33, 3.1], [698.46, 3.8], [880, 4.5], [783.99, 5.4]].map(([freq, at]) => Object.freeze({ freq, at })));
 
-const R = (x0, x1, z0, z1) => (x, z) => x >= x0 && x <= x1 && z >= z0 && z <= z1;
+const R = (/** @type {number} */ x0, /** @type {number} */ x1, /** @type {number} */ z0, /** @type {number} */ z1) => (/** @type {number} */ x, /** @type {number} */ z) => x >= x0 && x <= x1 && z >= z0 && z <= z1;
 const inParlour = R(4, 14, 2, 12);
 const inKitchen = R(4, 14, -8, 2);
 
 // Which surprise can happen where she is (cat { x, y, z }): music box in the parlour, cuckoo in the kitchen, the ghost on or near the big stair. Pure.
-export function surpriseFor(cat) {
+export function surpriseFor(/** @type {{ x: number, y: number, z: number }} */ cat) {
   if (cat.y < 1.2 && inParlour(cat.x, cat.z)) return 'box';
   if (cat.y < 1.2 && inKitchen(cat.x, cat.z)) return 'cuckoo';
   if (cat.y < 3.5 && cat.y > -0.5 && Math.hypot(cat.x - SURPRISE_AT.stair.x, cat.z - SURPRISE_AT.stair.z) < 8) return 'ghost';
   return null;
 }
 // Whether the roll at `slot` (0, 1, ...) of the day (an integer key) comes up. Pure.
-export function surpriseRoll(dayKey, slot) { return hash01(dayKey, slot, 0x5e1f) < SURPRISE_P; }
+export function surpriseRoll(/** @type {number} */ dayKey, /** @type {number} */ slot) { return hash01(dayKey, slot, 0x5e1f) < SURPRISE_P; }
 
 // The sitting cat of the old house, drawn once on a canvas: a warm gold glow in the shape of a cat with two soft eyes.
 function ghostTexture() {
@@ -80,14 +80,14 @@ function ghostTexture() {
 // createSurprises({ scene, audio, reducedMotion, low, dayKey, floorY }) -> { out { box, cuckoo }, start(name, age), update(dt, cat, full), dispose }
 // `out.box` and `out.cuckoo` are 0..1 (the shader's uBox and uCuckoo); the ghost is a sprite in the scene only while it shows. Nothing is allocated per frame.
 export function createSurprises({ scene, audio = null, reducedMotion = false, low = false, dayKey = 0, floorY = null } = /** @type {any} */ ({})) {
-  let t = 0, slot = 0, nextRoll = SURPRISE_FIRST, want = false, name = null, age = 0, call = 0, sprite = /** @type {THREE.Sprite | null} */ (null);
+  let t = 0, slot = 0, nextRoll = SURPRISE_FIRST, want = false, name = /** @type {'box' | 'cuckoo' | 'ghost' | null} */ (null), age = 0, call = 0, sprite = /** @type {THREE.Sprite | null} */ (null);
   const out = { box: 0, cuckoo: 0 };
   const sy = () => (floorY ? floorY(SURPRISE_AT.stair.x, SURPRISE_AT.stair.z) : 0) + 0.7;
-  const fin = (a, d, i, o) => Math.max(0, Math.min(1, a / i, (d - a) / o));
+  const fin = (/** @type {number} */ a, /** @type {number} */ d, /** @type {number} */ i, /** @type {number} */ o) => Math.max(0, Math.min(1, a / i, (d - a) / o));
   const calls = [{ freq: 783.99, at: 0, dur: 0.22 }, { freq: 622.25, at: 0.3, dur: 0.3 }];
   const end = () => { if (sprite) scene.remove(sprite); name = null; out.box = out.cuckoo = 0; };
 
-  function start(which, a0 = 0) {
+  function start(/** @type {'box' | 'cuckoo' | 'ghost' | null} */ which, a0 = 0) {
     if (name || !which || (which === 'ghost' && low)) return false; // one at a time; LITE draws no ghost
     if (which === 'ghost' && !sprite) {
       try {
@@ -106,7 +106,7 @@ export function createSurprises({ scene, audio = null, reducedMotion = false, lo
     out,
     start,
     get active() { return name; },
-    update(dt, cat, full = /** @type {Set<string> | null} */ (null)) {
+    update(/** @type {number} */ dt, /** @type {{ x: number, y: number, z: number } | null} */ cat, full = /** @type {Set<string> | null} */ (null)) {
       if (!(dt > 0)) return out;
       t += dt;
       if (!name) {
