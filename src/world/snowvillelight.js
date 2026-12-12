@@ -68,7 +68,7 @@ export const steamAt = (mug, j, t, out = { x: 0, y: 0, z: 0, u: 0 }) => { // puf
 
 // The cat's cheeks: the face's own cheek pads (userData.cheek, src/cat/model.js), found on the session's cat and tinted toward pink by `k` (0 puts them back exactly).
 /** @typedef {THREE.Object3D & { material: { color: THREE.Color } }} CheekMesh */
-/** @typedef {{ traverse?(fn: (o: CheekMesh) => void): void }} Traversable */
+/** @typedef {{ traverse?(fn: (o: CheekMesh) => void): void, userData?: Record<string, unknown> }} Traversable */
 function createCheeks() {
   let pads = /** @type {{ o: CheekMesh, base: THREE.Color }[]} */ ([]);
   let last = -1;
@@ -193,7 +193,7 @@ export function createSnowvilleLight({ scene, tier = /** @type {{ shadows?: bool
   const cheeks = createCheeks();
   let auroraAt = 25;
   const talk = { said: false };
-  let cold = 0;
+  let cold = 0; let chilled = /** @type {Record<string, unknown> | null} */ (null); // (her cat, told the cold for her cold paw: cat/coldlife.js)
   const tmp = { x: 0, y: 0, z: 0 };
 
   /** @param {number} t @param {number} cx @param {number} cz */
@@ -247,10 +247,10 @@ export function createSnowvilleLight({ scene, tier = /** @type {{ shadows?: bool
       cold = coldStep(cold, dt, warm);
       if (lineStep(talk, cold)) say('snowville-cold', phrase('snowville.cold'));
       else if (warm && before > 0.6 && cold <= 0.6) say('snowville-warm', phrase('snowville.warm'));
-      cheeks.set(session?.cat ?? null, cheekTint(cold));
+      cheeks.set(session?.cat ?? null, cheekTint(cold)); if (session?.cat?.userData) { chilled = session.cat.userData; chilled.coldShare = cold; }
     },
     dispose() {
-      cheeks.restore();
+      cheeks.restore(); delete chilled?.coldShare;
       alive.dispose();
       living.dispose();
       wonder.dispose();

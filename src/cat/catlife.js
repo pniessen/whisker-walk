@@ -11,6 +11,7 @@ import { headLife } from './headlife.js';
 import { flankRub } from './flankrub.js';
 import { tailLife } from './taillife.js';
 import { askPet } from './askpet.js';
+import { coldLife } from './coldlife.js';
 import { whiskerLife } from './whiskerlife.js';
 import { swimLook } from './swimpose.js';
 import { sitMove } from './sitdown.js';
@@ -27,6 +28,7 @@ export function bodyLook(cat, state, t, moveSpeed, reducedMotion) {
   flankRub(cat, state, t, moveSpeed, reducedMotion); // beside a still friend she rubs her cheek and flank along them; the tail's mood reads the curl (cat/flankrub.js)
   tailLife(cat, state, t, moveSpeed, reducedMotion);
   askPet(cat, state, t, reducedMotion); // the sitting cat that asks to be petted tilts her head and lifts a paw (cat/askpet.js)
+  coldLife(cat, state, t, moveSpeed, reducedMotion); // in Snowville's cold, a standing cat lifts a fore paw off the snow (cat/coldlife.js)
   whiskerLife(cat, state, t, reducedMotion); // the whiskers fan forward to sniff and stalk, lie back when scared (cat/whiskerlife.js)
   kneadLook(cat, state, t, reducedMotion); // a cat just lain down for a nap makes biscuits first (cat/knead.js)
   tuckLook(cat, state, t, reducedMotion); // and a while later she draws her fore paws in under her chest (cat/loaftuck.js)

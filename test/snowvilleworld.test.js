@@ -314,12 +314,15 @@ describe('the cheeks theme: a tint, never a failure', () => {
     const cold = pads[0].material.color;
     expect(cold.r).toBeGreaterThan(new THREE.Color(base).r - 1e-9);
     expect(Math.abs(cold.r - pink.r)).toBeLessThan(Math.abs(new THREE.Color(base).r - pink.r));
+    expect(cat.userData.coldShare).toBe(l.cold); // her cat is told the same number, for the cold paw (cat/coldlife.js)
     for (let t = 140; t < 160; t += 1) l.update(1, t, { x: P.BRAZIER.x, z: P.BRAZIER.z + 1 }, null, { cat });
     expect(l.cold).toBe(0);
+    expect(cat.userData.coldShare).toBe(0);
     expect(pads[1].material.color.getHex()).toBe(base);
     for (let t = 160; t < 300; t += 1) l.update(1, t, away, null, { cat });
     l.dispose();
     expect(pads[0].material.color.getHex()).toBe(base);
+    expect('coldShare' in cat.userData).toBe(false);
   });
 });
 
