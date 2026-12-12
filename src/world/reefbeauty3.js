@@ -19,7 +19,7 @@ import { scatterTufts } from './reefdecor.js';
 import { hash01 } from './reefcritters.js';
 
 const SALT = 0x72656633;
-const H = (i, k) => hash01(i + k * 1013, SALT);
+const H = (/** @type {number} */ i, /** @type {number} */ k) => hash01(i + k * 1013, SALT);
 
 export const PUFF = Object.freeze({ pool: 20, life: 1.5, gap: 0.2, minSpeed: 0.7 });
 export const SPARK = Object.freeze({ pool: 22, life: 1.7 });
@@ -32,6 +32,7 @@ export const BRUSH = Object.freeze({ reach: 0.95, shut: 0.65, closeRate: 5, open
 const A = PUFF.pool; const B = A + SPARK.pool; const C = B + BUBS.pool; // C: Pip's head, then its comet, then the nook's twinkle
 const PH = C; const PT = C + 1; const NK = PT + PIP.tail; const N = NK + 1;
 
+/** @param {{ scene: THREE.Scene, reducedMotion?: boolean, rung?: string, audio?: { getContext?: () => AudioContext | null, isMuted?: () => boolean, getMaster?: () => AudioNode | null } | null }} o */
 export function createReefBeauty3({ scene, reducedMotion = false, rung = 'high', audio = /** @type {{ getContext?: () => AudioContext | null, isMuted?: () => boolean, getMaster?: () => AudioNode | null } | null} */ (null) }) {
   const lite = rung === 'lite';
   const pts = makeGlow(N, 0.3, 24);
@@ -56,26 +57,26 @@ export function createReefBeauty3({ scene, reducedMotion = false, rung = 'high',
   const last = new THREE.Vector3(); let haveLast = false;
   let sparkTint = [1, 0.9, 0.6];
 
-  const emit = (slot, k, x, y, z, vx, vy, vz, l) => {
+  const emit = (/** @type {number} */ slot, /** @type {number} */ k, /** @type {number} */ x, /** @type {number} */ y, /** @type {number} */ z, /** @type {number} */ vx, /** @type {number} */ vy, /** @type {number} */ vz, /** @type {number} */ l) => {
     age[slot] = 0; kind[slot] = k; life[slot] = l; pp.setXYZ(slot, x, y, z);
     vel[slot * 3] = vx; vel[slot * 3 + 1] = vy; vel[slot * 3 + 2] = vz;
   };
 
   // ---- anemones: the instances of reef:tufts that are anemones, with how shut each is
-  const tufts = scene.getObjectByName('reef:tufts');
+  const tufts = /** @type {THREE.InstancedMesh | undefined} */ (scene.getObjectByName('reef:tufts'));
   const list = scatterTufts();
-  const anems = [];
+  const anems = /** @type {{ i: number, t: ReturnType<typeof scatterTufts>[number], c: number, y: number, dirty: boolean }[]} */ ([]);
   list.forEach((t, i) => { if (t.anem && (!lite || !t.half)) anems.push({ i, t, c: 0, y: P.reefY(t.x, t.z) - 0.03, dirty: false }); });
   const m4 = new THREE.Matrix4(); const q = new THREE.Quaternion(); const eu = new THREE.Euler(); const pos = new THREE.Vector3(); const sc = new THREE.Vector3();
   let closes = 0; let shutNow = 0;
-  const setAnem = (a) => {
+  const setAnem = (/** @type {(typeof anems)[number]} */ a) => {
     eu.set(0, a.t.yaw, 0); q.setFromEuler(eu);
     pos.set(a.t.x, a.y, a.t.z);
     const w = a.t.w * (1 - 0.35 * a.c); sc.set(w, a.t.h * (1 - BRUSH.shut * a.c), w);
     m4.compose(pos, q, sc);
-    tufts.setMatrixAt(a.i, m4);
+    /** @type {THREE.InstancedMesh} */ (tufts).setMatrixAt(a.i, m4);
   };
-  const stepAnemones = (dt, cat) => {
+  const stepAnemones = (/** @type {number} */ dt, /** @type {THREE.Vector3} */ cat) => {
     if (!tufts || reducedMotion) return;
     let touched = false; shutNow = 0;
     for (const a of anems) {
@@ -96,9 +97,9 @@ export function createReefBeauty3({ scene, reducedMotion = false, rung = 'high',
   };
 
   // ---- Pip, the follower: a head and a short comet of where it has been
-  const pip = new THREE.Vector3(); let pipReady = false; const trailPos = []; let trailT = 0;
+  const pip = new THREE.Vector3(); let pipReady = false; const trailPos = /** @type {THREE.Vector3[]} */ ([]); let trailT = 0;
   for (let k = 0; k < PIP.tail; k++) trailPos.push(new THREE.Vector3());
-  const stepPip = (dt, cat, speed) => {
+  const stepPip = (/** @type {number} */ dt, /** @type {THREE.Vector3} */ cat, /** @type {number} */ speed) => {
     if (!pipReady) { pip.set(cat.x - 1.5, cat.y + 0.7, cat.z - 1.5); trailPos.forEach((v) => v.copy(pip)); pipReady = true; }
     const bob = Math.sin(clock * 2.1) * PIP.bob;
     const sx = Math.sin(clock * 0.45) * 1.1; const sz = Math.cos(clock * 0.45) * 1.1;
@@ -113,7 +114,7 @@ export function createReefBeauty3({ scene, reducedMotion = false, rung = 'high',
     const sh = 0.75 + 0.25 * Math.sin(clock * 5);
     qp.setXYZ(PUFF.pool, pip.x, pip.y, pip.z); qc.setXYZW(PUFF.pool, 1.0, 0.45, 0.1, 0.85 * sh); qs.setX(PUFF.pool, 2.6);
   };
-  const writePip = (on) => {
+  const writePip = (/** @type {boolean} */ on) => {
     for (let k = 0; k < PIP.tail; k++) {
       const s = PT + k;
       const v = trailPos[k];
@@ -153,7 +154,7 @@ export function createReefBeauty3({ scene, reducedMotion = false, rung = 'high',
     points: pts, soft, counts: { slots: N, anemones: anems.length },
     get state() { return { pops: nook.pops, puffs, closes, shut: shutNow, armed: nook.armed }; },
     // pass 6: a pounce lands at (x, z): a ring of sand puffs, and every anemone within a metre and a half shuts at once (they open again as after a brush)
-    pounceAt(x, y, z) {
+    pounceAt(/** @type {number} */ x, /** @type {number} */ y, /** @type {number} */ z) {
       if (reducedMotion) return 0;
       const ground = P.reefY(x, z);
       for (let b = 0; b < (lite ? 4 : 7); b++) {
@@ -162,10 +163,10 @@ export function createReefBeauty3({ scene, reducedMotion = false, rung = 'high',
       }
       let shut = 0;
       if (tufts) for (const a of anems) if (Math.hypot(a.t.x - x, a.t.z - z) < 1.5 && y < a.y + 1.2) { a.c = 1; shut++; closes++; setAnem(a); }
-      if (shut) tufts.instanceMatrix.needsUpdate = true;
+      if (shut) /** @type {THREE.InstancedMesh} */ (tufts).instanceMatrix.needsUpdate = true;
       return shut;
     },
-    update(dt, cat, swimming = false, camera = null) {
+    update(/** @type {number} */ dt, /** @type {THREE.Vector3 | null | undefined} */ cat, swimming = false, camera = null) {
       dt = Math.max(0, Math.min(dt, 0.5)) || 0;
       clock += dt;
       if (cat) {

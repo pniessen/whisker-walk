@@ -1,5 +1,9 @@
 import { describe, it, expect, vi } from 'vitest';
 import * as THREE from 'three';
+import { setDadShow } from '../src/world/dadshow.js';
+
+// This file pins each place itself. "The Dad Show" signs (src/world/dadshow.js) are off here; their exact cost is pinned in the places' contracts.
+setDadShow(false);
 
 // The same headless canvas stub every world test uses (test/roofs.test.js):
 // the ground's and the lamp posts' tiles paint on a canvas.

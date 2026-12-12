@@ -55,10 +55,12 @@ export function createMarketCues(/** @type {{ scene: THREE.Scene, area?: { keepe
   let clock = 0;
   let rung = false;
   const takes = takeMarks(scene, { reduced: reducedMotion }); // ?cues=1: the shared Twinkle stands in for the two glints
+  const gloveAt = { x: 0, y: 0, z: 0 }, bellAt = { x: 0, y: 0, z: 0 }; // one point per mark, filled anew each frame (a Twinkle only copies it)
+  const under = (/** @type {{ x: number, y: number, z: number }} */ out, /** @type {THREE.Sprite} */ s, /** @type {number} */ drop) => { out.x = s.position.x; out.y = s.position.y - drop; out.z = s.position.z; return out; };
   const asTake = (/** @type {number} */ dt, /** @type {{ x: number, z: number }} */ catPos) => {
     if (!takes) return;
-    takes.set('glove', glove.visible ? { x: glove.position.x, y: glove.position.y - (found?.onGround ? 0.35 : 0.9), z: glove.position.z } : null);
-    takes.set('bell', bell.visible ? { x: bell.position.x, y: bell.position.y - 0.35, z: bell.position.z } : null);
+    takes.set('glove', glove.visible ? under(gloveAt, glove, found?.onGround ? 0.35 : 0.9) : null);
+    takes.set('bell', bell.visible ? under(bellAt, bell, 0.35) : null);
     glove.visible = bell.visible = false;
     takes.update(dt, catPos);
   };

@@ -82,7 +82,7 @@ export function createLifecycle(d) {
     progression,
     getIsTouch,
     onLookChanged: () => { rooms.retrackProfile(); pushProfileNow(); },
-    shadowMinPart: (/** @type {{ tier: number }} */ s) => shadowMinPartNow(s.tier, qualityAdapter.status.rung),
+    shadowMinPart: (/** @type {import('../types/session.js').WalkSession} */ s) => shadowMinPartNow(/** @type {Parameters<typeof shadowMinPartNow>[0]} */ (s.tier), qualityAdapter.status.rung),
     getSound: pauseSound,
   });
   return { beginWalkFromHomebase, beginDenWalk, startWalkWhenReady, endWalk, takeCrossing, walkOn, crossing, findCard };

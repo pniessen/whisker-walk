@@ -27,6 +27,11 @@ export const SYNCBASE_KEY = 'whisker-walk-syncbase';
 export function forgetSyncBase(storage) {
   try { storage.removeItem(SYNCBASE_KEY); } catch { /* storage is gone: the base cannot be read either */ }
 }
+// Has this device synced with a cloud save: both halves of the link (game/cloudsync.js) and the base?
+/** @param {{ getItem(k: string): string | null }} storage @returns {boolean} */
+export function hasSyncedLink(storage) {
+  try { return [LINK_CODE_KEY, LINK_SECRET_KEY, SYNCBASE_KEY].every((k) => !!storage.getItem(k)); } catch { return false; }
+}
 const FIELDS = [['id', PLAYER_KEY], ['secret', SECRET_KEY], ['code', LINK_CODE_KEY], ['linkSecret', LINK_SECRET_KEY]];
 
 const str = (v) => (typeof v === 'string' && v.length > 0 ? v : null);

@@ -7,7 +7,7 @@ import { createTouchUI } from '../ui/touchui.js';
 import { createGamepad } from '../gamepad.js';
 import { yOpensDen } from '../gamepadinput.js';
 import { answerChallenge, flowFighting, flowPress } from '../ui/fightanswer.js';
-import { createNav } from '../gamepadnav.js';
+import { createNav, walkMapIsTop } from '../gamepadnav.js';
 import { tvHooks } from '../tvseam.js';
 
 /** @typedef {import('../types/bootdeps.js').ControlsDeps} Deps */
@@ -56,11 +56,12 @@ export function createControls(d) {
     // (padBack, below), never a fake Escape. A walk keeps the pad otherwise.
     menuNavFactory: () => createNav({ doc: document }),
     padBack: () => padBack(),
+    stickWalks: () => walkMapIsTop(document),
     canResume: () => !!getSession() && !getSession()?.walkingOn && !!overlay.querySelector('#btn-resume'),
-    onMove: (/** @type {never} */ v) => player.setTouchMove(v),
+    onMove: (v) => player.setTouchMove(v),
     onOrbit: (/** @type {number} */ dx, /** @type {number} */ dy) => player.addOrbit(dx, dy),
-    onKick: (/** @type {never} */ v) => player.setKick(v), // A held: the Reef's kick (nothing floats elsewhere)
-    onAction: (/** @type {never} */ name) => {
+    onKick: (v) => player.setKick(v), // A held: the Reef's kick (nothing floats elsewhere)
+    onAction: (name) => {
       // Square and Circle answer the challenge pill, same as the touch buttons (they used to fall through to a plain interact / meow).
       if (answerChallenge(getSession()?.clanFight, name) || flowPress(getSession()?.clanFight, 'pad', name)) return;
       // Y / Triangle opens the den panel on a den walk (photo mode stays on its touch and key buttons there).
@@ -71,10 +72,10 @@ export function createControls(d) {
     },
     // No mouse to click for pointer lock, so a pad resumes the way touch does.
     onResume: () => player.setTouchEngaged(true),
-    toast: (/** @type {never} */ m) => hud.toast(m),
-    onPadUse: (/** @type {number} */ i) => { if (tvHooks.padUse) tvHooks.padUse(i); else padHintsOn(i); tvOffer(); },
-    onPadConnect: (/** @type {number} */ i) => tvHooks.padConnect?.(i),
-    onPadDisconnect: (/** @type {number} */ i) => tvHooks.padDisconnect?.(i),
+    toast: (m) => hud.toast(m),
+    onPadUse: (/** @type {import('../types/padglue.js').PadInfo} */ i) => { if (tvHooks.padUse) tvHooks.padUse(i); else padHintsOn(i); tvOffer(); },
+    onPadConnect: (/** @type {import('../types/padglue.js').PadInfo} */ i) => tvHooks.padConnect?.(i),
+    onPadDisconnect: (/** @type {import('../types/padglue.js').PadInfo} */ i) => tvHooks.padDisconnect?.(i),
     onMenuButton: (/** @type {number} */ i) => getDenShop().padButton(i) || (tvHooks.button?.(i) ?? false),
     onLook: (/** @type {number} */ rad) => getHomebase().spinHero(rad),
   });

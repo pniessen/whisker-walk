@@ -8,7 +8,7 @@ import { poseMeasure } from './helpers/catfingerprint.js';
 const BASELINE = JSON.parse(readFileSync(new URL('./fixtures/catpose-baseline.json', import.meta.url), 'utf8'));
 
 
-// Headless scene, like test/catnames.test.js: the module only add()s and remove()s.
+// Headless scene, like test/straycats.test.js: the module only add()s and remove()s.
 function makeScene() {
   const added = new Set();
   return { added, add(o) { added.add(o); }, remove(o) { added.delete(o); } };

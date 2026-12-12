@@ -20,8 +20,8 @@ import { TREAT_COST } from './interactprompts.js';
 
 /** @typedef {ReturnType<typeof JSON.parse>} Loose the session and the context are loose by nature (JSON.parse is typed to give back the any type), as they were in the closure */
 
-/** The tip prompt: Big Swat's cascade, each prop that goes over paying its own award.
- * @param {Loose} s @param {Loose} d */
+// The tip prompt: Big Swat's cascade, each prop that goes over paying its own award.
+/** @param {Loose} s @param {Loose} d */
 function tipProp(s, d) {
   const { log } = d;
   const target = s.prompt.data;
@@ -57,8 +57,8 @@ function tipProp(s, d) {
   }
 }
 
-/** The farm prompt: a Farm job taken on, its saucer lapped, its hat handed in, or the scarecrow's hat tried on.
- * @param {Loose} s */
+// The farm prompt: a Farm job taken on, its saucer lapped, its hat handed in, or the scarecrow's hat tried on.
+/** @param {Loose} s */
 function farmAct(s) {
   // What it pays and says comes with the events (game/farmplay.js); here only what the cat herself does.
   const action = s.prompt.data;
@@ -75,8 +75,8 @@ function farmAct(s) {
   }
 }
 
-/** The stray-gift prompt: the reconciliation, a treat bought with whisker points.
- * @param {Loose} s @param {Loose} d */
+// The stray-gift prompt: the reconciliation, a treat bought with whisker points.
+/** @param {Loose} s @param {Loose} d */
 function reconcileStray(s, d) {
   const { progression, hud, spendablePoints, catVoice } = d;
   // -----------------------------------------------------------------
@@ -141,8 +141,8 @@ function reconcileStray(s, d) {
   catVoice();
 }
 
-/** The ghost prompt: greeting another player's ghost.
- * @param {Loose} s @param {Loose} d */
+// The ghost prompt: greeting another player's ghost.
+/** @param {Loose} s @param {Loose} d */
 function ghostGreet(s, d) {
   const { log, hud, catVoice, MP, getCloud, pid, getPsecret } = d;
   const ghost = s.prompt.data;
@@ -169,9 +169,9 @@ function ghostGreet(s, d) {
   }
 }
 
-/** E pressed with a prompt showing: do what that prompt kind does.
- * @param {Loose} s the live session
- * @param {Loose} d the context interactions.js builds once (see the top of this file) */
+// E pressed with a prompt showing: do what that prompt kind does. `s` is the live session, `d` the context
+// interactions.js builds once (see the top of this file).
+/** @param {Loose} s @param {Loose} d */
 export function handleInteract(s, d) {
   const {
     log, hud, audio, catVoice, progression, completeBoop,
@@ -337,6 +337,10 @@ export function handleInteract(s, d) {
     } else {
       hud.toast('You are out of gifts to leave for now 🎁');
     }
+  } else if (s.prompt.kind === 'lift') {
+    d.doLift(s.prompt.data);
+  } else if (s.prompt.kind === 'move') {
+    s.traversal.jump({ cat: s.cat, player: d.player, session: s });
   } else if (s.prompt.kind === 'race') {
     s.race.begin();
   } else if (s.prompt.kind === 'dig') {
@@ -386,6 +390,9 @@ export function handleInteract(s, d) {
     s.rest = rest;
     hud.toast(/** @type {Loose} */ (REST_TOASTS)[rest.kind]);
     if (rest.kind === 'nap') { audio.purr?.(NAP_PURR_LEN); bus.emit('purr', { seconds: NAP_PURR_LEN }); }
+  } else if (s.prompt.kind === 'star') {
+    if (!s.prompt.data.run) d.doPounce();
+    else { const why = s.prompt.data.run(); if (why) hud.toast(why); }
   } else if (s.prompt.kind === 'scratch') {
     s.prompt.data.scratched = true;
     s.critters.scratchHello?.(s.prompt.data); // they kneel for it (lifelike people)

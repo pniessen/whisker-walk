@@ -1,5 +1,6 @@
 import * as THREE from 'three';
 import { FOLDS } from '../../src/cat/limbs.js';
+import { ready } from './bvh.js';
 
 // Task 6, polish-catlooks (2026-11-02): how far a folded upper leg stands
 // proud of the torso's flank. Shared by folds.test.js.
@@ -91,6 +92,7 @@ const _down = new THREE.Vector3(0, -1, 0);
 export function tailRootAboveRump(cat) {
   cat.updateMatrixWorld(true);
   const { body, tailPivots } = cat.userData.parts;
+  ready(body);
   const mesh = tailPivots[0].children.find((c) => c.isMesh);
   const pos = mesh.geometry.attributes.position, v = new THREE.Vector3(), o = new THREE.Vector3();
   let worst = -Infinity, at = null, checked = 0;

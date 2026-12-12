@@ -64,9 +64,11 @@ const MAX_DISMISSED = 64;
 const LOOKING_SCREENS = ['home', 'together'];
 const HOME_SCREENS = ['home', 'together', 'other'];
 
+/** @typedef {{ code: string, name: string }} Found */
+/** @typedef {{ webkit?: { messageHandlers?: Record<string, { postMessage?(msg: object): void } | undefined> }, document?: unknown }} BridgeHost */
 // The app's message handler, or null anywhere else (Safari, desktop, Android).
 // Never throws: a getter that throws, or no window at all, is "no bridge".
-export function pickBridge(win = globalThis) {
+export function pickBridge(/** @type {BridgeHost | null | undefined} */ win = /** @type {BridgeHost} */ (globalThis)) {
   try {
     const handler = win?.webkit?.messageHandlers?.[NEARBY_HANDLER];
     return handler && typeof handler.postMessage === 'function' ? handler : null;
@@ -83,8 +85,9 @@ export function pickBridge(win = globalThis) {
 // a name passes the check a pet name does (letters, spaces and hyphens: no
 // markup can get through it), one row per code, and a short list. This
 // device's own room is dropped. Never throws.
+/** @param {{ rooms?: unknown } | null | undefined} raw */
 export function sanitizeNearby(raw, { ownCode = null, validName = validPetName, max = MAX_NEARBY } = /** @type {any} */ ({})) {
-  const out = [];
+  const out = /** @type {Found[]} */ ([]);
   let list;
   try { list = raw && typeof raw === 'object' ? raw.rooms : null; } catch { return out; }
   if (!Array.isArray(list)) return out;
@@ -128,11 +131,11 @@ export function createNearby({
   let screen = 'hidden';
   let visible = true;
   let optedThisSession = false;
-  let found = [];             // the sanitized list, as last reported
+  let found = /** @type {Found[]} */ ([]);             // the sanitized list, as last reported
   let browsingNow = false;    // what the shell was last told
   /** @type {string | null} */ let advertisedAs = null;    // 'CODE|Name' the shell was last told, or null
   const dismissed = new Set();
-  const handlers = [];
+  const handlers = /** @type {(() => void)[]} */ ([]);
 
   function notify() {
     for (const fn of handlers) {
@@ -140,7 +143,7 @@ export function createNearby({
     }
   }
 
-  function post(msg) {
+  function post(/** @type {object} */ msg) {
     try { bridge.postMessage(msg); } catch (err) { note('bridge', err); /* a bridge torn down: a missed message, nothing more */ }
   }
 
@@ -213,14 +216,14 @@ export function createNearby({
     refresh,
     // 'home' (the cat's screen), 'together' (Play together), 'other' (any
     // other sheet) or 'hidden' (a walk). Anything else reads as hidden.
-    setScreen(next) {
+    setScreen(/** @type {string} */ next) {
       const s = HOME_SCREENS.includes(next) ? next : 'hidden';
       if (s === screen) return;
       screen = s;
       refresh();
     },
     // The page hidden is the app put away: everything stops until it is back.
-    setVisible(next) {
+    setVisible(/** @type {boolean} */ next) {
       const v = next !== false;
       if (v === visible) return;
       visible = v;
@@ -235,7 +238,7 @@ export function createNearby({
       refresh();
     },
     // The shell's 'whisker-nearby' event detail.
-    receive(detail) {
+    receive(/** @type {{ rooms?: unknown } | null | undefined} */ detail) {
       if (!available || !browsingNow || !online()) return;
       const next = sanitizeNearby(detail, { ownCode: roomState()?.code ?? null, validName });
       const same = next.length === found.length && next.every((r, i) => r.code === found[i].code && r.name === found[i].name);
@@ -256,7 +259,7 @@ export function createNearby({
     // "Not now": no card for this room again this session. Kept by code and
     // not forgotten when the room drops out of the list, because discovery
     // flickers and a walk empties the list; a new room has a new code.
-    dismiss(code) {
+    dismiss(/** @type {string} */ code) {
       if (typeof code !== 'string' || !TYPED_CODE.test(code) || dismissed.has(code)) return;
       if (dismissed.size >= MAX_DISMISSED) dismissed.delete(dismissed.values().next().value);
       dismissed.add(code);
@@ -264,7 +267,7 @@ export function createNearby({
     },
     advertising: () => advertisedAs !== null,
     browsing: () => browsingNow,
-    onChange(fn) {
+    onChange(/** @type {() => void} */ fn) {
       if (typeof fn === 'function') handlers.push(fn);
     },
   };

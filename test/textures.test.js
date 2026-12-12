@@ -1,5 +1,6 @@
 import { describe, it, expect, beforeEach, afterEach } from 'vitest';
 import * as THREE from 'three';
+import { createHash } from 'node:crypto';
 import {
   surfaceTexture,
   surfaceMaps,
@@ -379,6 +380,16 @@ describe('determinism', () => {
       expect(second).toEqual(first);
       expect(first.length).toBeGreaterThan(0);
     }
+  });
+
+  // Guards the painters' move into texturepaint.js: the hash was taken from the
+  // pre-move textures.js (git 524575623) on the same fixed seed, seedFromCode('brick').
+  it('paints the brick surface to the recorded hash', () => {
+    __resetSurfaceTextures();
+    installFakeDocument();
+    surfaceTexture('brick');
+    const h = createHash('sha256').update(JSON.stringify(lastCtx.ops)).digest('hex');
+    expect(h).toBe('159a79db9f77c2a8009d191dfe00eb71a07d3ccc38172b2c146b46788f7e101a');
   });
 });
 

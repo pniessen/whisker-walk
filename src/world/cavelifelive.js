@@ -12,13 +12,13 @@ import * as D from './cavelifeparts.js';
 import './cavelifewords.js';
 
 // createCaveLife({ scene, reducedMotion, tier }) -> { update(dt, t, catPos), dispose(), spottable, counts }
-export function createCaveLife({ scene, reducedMotion = false, tier = null }) {
+export function createCaveLife(/** @type {{ scene: THREE.Object3D, reducedMotion?: boolean, tier?: { rung?: number, name?: string, shadows?: boolean } | null }} */ { scene, reducedMotion = false, tier = null }) {
   const rung = L.lifeRung(tier);
   const N = L.LIFE_COUNT[rung];
   let clock = 0;
-  const pose = {};
-  const spottable = [];
-  const mk = (type, label, range = L.KIND_RANGE[type]) => { const e = { type, label, pos: new THREE.Vector3(), range }; spottable.push(e); return e; };
+  const pose = /** @type {Record<string, number>} */ ({});
+  const spottable = /** @type {{ type: keyof typeof L.KIND_RANGE, label: string, pos: THREE.Vector3, range: number }[]} */ ([]);
+  const mk = (/** @type {keyof typeof L.KIND_RANGE} */ type, /** @type {string} */ label, /** @type {number} */ range = L.KIND_RANGE[type]) => { const e = { type, label, pos: new THREE.Vector3(), range }; spottable.push(e); return e; };
   const sp = {
     fish: Array.from({ length: Math.min(N.fish, 3) }, () => mk('clfish', phrase('cave.life.fish'))),
     hang: Array.from({ length: N.hang }, () => mk('clbat', phrase('cave.life.bat'))),
@@ -56,7 +56,7 @@ export function createCaveLife({ scene, reducedMotion = false, tier = null }) {
     rung,
     spottable,
     counts: { rung, ...N, meshes: 3, triangles: (lit.k + glow.k) / 3 },
-    update(dt) {
+    update(/** @type {number} */ dt) {
       if (reducedMotion) return; // drawn once at time zero
       clock += dt > 0 ? Math.min(dt, 1) : 0;
       draw(); commit();

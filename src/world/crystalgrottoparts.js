@@ -12,24 +12,13 @@ import { mergeGeometries } from 'three/examples/jsm/utils/BufferGeometryUtils.js
 import { crystalY } from './crystalplan.js';
 import { litMaterial } from '../render/materials.js';
 import * as G from './crystalgrottoplan.js';
+import { shade, glowDisc } from './crystalparts.js';
 
 const CAP = [[0x4fe0c4, 0xb8fff0], [0xa88cff, 0xe6d8ff], [0xff8cc8, 0xffd6ec]]; // [rim, top] per hue
 const STEM = 0xe8dcc4;
 const _a = new THREE.Color();
 const _b = new THREE.Color();
 
-// the geometry in the shape every piece shares (non-indexed, position + normal + uv + colour) so any two merge; `tone(x, y, z) -> Color` paints it
-function shade(geo, tone) {
-  const g = geo.index ? geo.toNonIndexed() : geo;
-  if (g !== geo) geo.dispose();
-  if (!g.attributes.normal) g.computeVertexNormals();
-  if (!g.attributes.uv) g.setAttribute('uv', new THREE.BufferAttribute(new Float32Array(g.attributes.position.count * 2), 2));
-  const p = g.attributes.position;
-  const col = new Float32Array(p.count * 3);
-  for (let i = 0; i < p.count; i++) { const c = tone(p.getX(i), p.getY(i), p.getZ(i)); col[i * 3] = c.r; col[i * 3 + 1] = c.g; col[i * 3 + 2] = c.b; }
-  g.setAttribute('color', new THREE.BufferAttribute(col, 3));
-  return g;
-}
 const flat = (hex, jitter = 0) => () => _a.setHex(hex).offsetHSL(0, 0, jitter);
 const sit = (geo, x, z, dy = 0, ry = 0) => { if (ry) geo.rotateY(ry); geo.translate(x, crystalY(x, z) + dy, z); return geo; };
 
@@ -43,33 +32,6 @@ function mushroom(m, segs) {
   const capTone = shade(dome, (x, y) => { const t = Math.min(1, Math.max(0, (y - m.stem) / (m.cap * 0.55))); return _b.setHex(rim).lerp(_a.setHex(top), t * t); });
   return mergeGeometries([stem, capTone]);
 }
-// a soft flat disc of light on the floor (additive): bright in the middle, gone at the edge, `rgb` the middle's colour, `peak` how bright
-function glowDisc(x, z, r, rgb, peak, lift = 0.05, rings = 5, seg = 20) {
-  const pos = []; const col = []; const idx = [];
-  const c = new THREE.Color(rgb);
-  for (let ri = 0; ri <= rings; ri++) {
-    const n = ri === 0 ? 1 : seg;
-    const t = ri / rings;
-    const f = peak * (1 - t) ** 1.7;
-    for (let i = 0; i < n; i++) {
-      const a = (i / seg) * Math.PI * 2;
-      const px = x + Math.cos(a) * r * t; const pz = z + Math.sin(a) * r * t;
-      pos.push(px, crystalY(px, pz) + lift, pz);
-      col.push(c.r * f, c.g * f, c.b * f);
-    }
-  }
-  const at = (ri, i) => 1 + (ri - 1) * seg + (i % seg);
-  for (let i = 0; i < seg; i++) idx.push(0, at(1, i + 1), at(1, i));
-  for (let ri = 1; ri < rings; ri++) for (let i = 0; i < seg; i++) { const a = at(ri, i); const b = at(ri, i + 1); const cc = at(ri + 1, i); const d = at(ri + 1, i + 1); idx.push(a, b, cc, b, d, cc); }
-  const g = new THREE.BufferGeometry();
-  g.setAttribute('position', new THREE.Float32BufferAttribute(pos, 3));
-  g.setAttribute('color', new THREE.Float32BufferAttribute(col, 3));
-  g.setAttribute('normal', new THREE.Float32BufferAttribute(new Float32Array(pos.length).map((_, i) => (i % 3 === 1 ? 1 : 0)), 3));
-  g.setAttribute('uv', new THREE.BufferAttribute(new Float32Array((pos.length / 3) * 2), 2));
-  g.setIndex(idx);
-  return g.toNonIndexed();
-}
-
 const markMesh = (m, name) => {
   m.name = name; m.castShadow = false; m.receiveShadow = false; m.frustumCulled = false;
   Object.assign(m.userData, { noCast: true, noContactShadow: true, noMerge: true });

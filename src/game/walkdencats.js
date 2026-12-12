@@ -12,7 +12,9 @@ import { strayBreed } from '../straynames.js';
 import { CATALOG } from '../progression.js';
 import { attachDenWishes } from '../world/denwishdraw.js'; // the wishes' keepsakes, bubbles and feast (a lazy chunk with the den)
 
+/** @typedef {{ hideaway?: (state: import('../types/gameplay.js').SaveState, catalog: typeof CATALOG) => Parameters<typeof createDenCats>[1] | null | undefined, colliders: { x: number, z: number, r: number }[], boxes?: { x: number, z: number }[] }} HomeArea */
 /** The walk's den cats: the Garden's hideaway, the den's colony, or the inert stand-in. */
+/** @param {import('three').Scene} scene @param {HomeArea} areaData @param {import('../types/gameplay.js').SaveState} state @param {boolean} reducedMotion @param {boolean} isDen */
 export function createHomeCats(scene, areaData, state, reducedMotion, isDen) {
   const hideaway = areaData.hideaway?.(state, CATALOG);
   if (hideaway) return createDenCats(scene, hideaway, { reducedMotion, obstacles: areaData.colliders });
@@ -34,5 +36,5 @@ export function createHomeCats(scene, areaData, state, reducedMotion, isDen) {
       ...areaData.colliders.map((c) => ({ x: c.x, z: c.z, r: c.r })),
       ...(areaData.boxes ?? []).map((bx) => ({ x: bx.x, z: bx.z, r: 0.5 })),
     ],
-  }), scene, state);
+  }), scene, state, reducedMotion);
 }

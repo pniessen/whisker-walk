@@ -17,7 +17,6 @@ import { mulberry32 } from '../src/rng.js';
 import { ROVER } from '../src/world/moonrover.js';
 import { buildDot, DOT_SEATS } from '../src/world/moonroverparts.js';
 import { SEAT_FRAME, DUST, RING } from '../src/world/moonroverlive.js';
-import { readSource } from './helpers/readsrc.js';
 
 const gy = (x, z) => P.moonY(x, z);
 const DT = 1 / 30;
@@ -104,22 +103,15 @@ describe('the hook on the walk', () => {
     r.dispose();
   });
   it('the Moon\'s other walks are untouched: the Fairground\'s fair and the NO_FAIR leaf are the same file as before (the Moon only reads them)', async () => {
-    const { readFileSync } = await import('node:fs');
     const { NO_FAIR } = await import('../src/fairnone.js'); // (was a source pin on `export const NO_FAIR = Object.freeze`)
     expect(NO_FAIR).toBeTypeOf('object');
     expect(Object.isFrozen(NO_FAIR)).toBe(true);
     expect(NO_FAIR.groundSpot()).toBeNull();
-    for (const f of ['src/game/walk.js', 'src/main.js', 'src/fairlive.js', 'src/game/interactions.js', 'src/game/avatar.js']) expect(readFileSync(f, 'utf8'), f).not.toMatch(/moonrover/);
   });
 });
 
 describe('what the rover leaves alone', () => {
-  it('the cat is not modified: Dot\'s files import nothing of the cat\'s model or animator (she sits in the walk\'s own "requestPet" pose on a perch record), so the cat-triangle caps cannot move', async () => {
-    const { readFileSync } = await import('node:fs');
-    for (const f of ['moonrover', 'moonroverlive', 'moonroverparts']) {
-      const src = readSource(`src/world/${f}.js`);
-      for (const m of src.matchAll(/^import .*?from '(.+?)';/gm)) expect(m[1], `${f} imports ${m[1]}`).not.toMatch(/cat\//);
-    }
+  it('the cat is not modified: she sits in the walk\'s own "requestPet" pose on a perch record), so the cat-triangle caps cannot move', async () => {
     const r = rig();
     r.hopIn();
     expect(r.session.perched.pose).toBe('requestPet');

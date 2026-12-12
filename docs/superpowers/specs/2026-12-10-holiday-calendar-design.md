@@ -2,7 +2,17 @@
 
 Status: PLANNING ONLY, 2026-12-10 (written 2026-12-09). No code, no test, no fixture, no save change. Each holiday has its own spec, and each
 says "append my id to `HOLIDAY_IDS`" and "my window does not overlap". This document checks them **together**, over 2027 to 2030. It does not
-redesign any holiday. Where a spec's own words would go wrong once the others land, it says so and recommends the smallest fix. Players: a girl of 11 and a boy of 9.
+redesign any holiday. Where a spec's own words would go wrong once the others land, it says so and recommends the smallest fix. Players: two children.
+
+**Corrected 2026-12-11** (the designs-set review of 2026-12-10). What the code says today, year by year, is in
+[`docs/holiday-windows.md`](../../holiday-windows.md), which a test keeps true. Since this page was written:
+- C0 (D1) is in the code: `holidayOwnDay` (`src/holidays.js`) and `pickHoliday` (`src/ui/holidayflair.js`).
+- Diwali, Cat Day and Kwanzaa have specs on `main`, and more holidays have been designed since (some specs still on branches). This page does not cover
+  the later ones.
+- [`2026-12-10-holiday-day-rules-design.md`](2026-12-10-holiday-day-rules-design.md) proposes one rule for overlapping days. It wins over this page
+  once the owner agrees; its section 5 lists the lines here that it replaces.
+
+Line numbers and "today" below are as of 2026-12-09, except where a line says otherwise.
 
 Picture: `tools/verify/holiday-calendar/year.png` (1280x640) and `phone.png` (390x844), drawn by the throwaway page
 `tools/verify/verify-holiday-calendar.html` (gitignored like the other `verify-*.html` scratch pages, `.gitignore:23`; pictures gitignored by `.gitignore:76`).
@@ -31,11 +41,11 @@ Shelf = the window plus the 7 days before (`SHELF_LEAD_DAYS`, `src/holidays.js:1
 | `lunar` | Lantern Season | designed (#633) | eve to Lantern Festival (16 days) | **none** (no shop, D17) | **moving**: `LUNAR_NEW_YEAR`, 2026-2035, five rows still "verify"; fallback 1 to 15 Feb | Market, Snowville, Neighborhood | 3 paper lanterns | `lanterntassel` (neck); no shop | lunar D2, D5, D6, D8 |
 | `spring` | Spring Bloom | designed (#501) | 15 Mar to 25 Mar | 8 Mar | fixed | Neighborhood (bed), Park | a seed bed, 3 day-stages (not a find) | `blossomcrown` (head); 3 shop, **85 paws** | spring D2, D5-D7, D10 |
 | `summer` | Summer Splash | designed (#503) | 14 Jun to 28 Jun | 7 Jun | fixed | Neighborhood, Park | 3 ice lollies | `lollyshades` (face); 3 shop, **80 paws** | summer D2, D5-D7, D10 |
-| `catday` | Cat Day | **queued** (brief only, no spec) | about 5 to 11 Aug **(est.)** | about 29 Jul **(est.)** | fixed | 2 or 3 places, not the Fair **(est.)** | a small errand **(est.)** | a rosette or ribbon; 3-5 shop at 20-45 paws **(est.)** | brief `holiday-cat-day-design` |
+| `catday` | Cat Day | designed (`2026-12-10-cat-day-design.md`; this row's estimates predate it) | about 5 to 11 Aug **(est.)** | about 29 Jul **(est.)** | fixed | 2 or 3 places, not the Fair **(est.)** | a small errand **(est.)** | a rosette or ribbon; 3-5 shop at 20-45 paws **(est.)** | brief `holiday-cat-day-design` |
 | `harvest` | Harvest Moon | designed (#476) | 22 Sep to 15 Nov | 15 Sep | fixed | Neighborhood, Farm, Park | 3 moon lanterns | `littleharvestmoon` (back float); 5 shop, **150 paws** | harvest D2, D5-D7, D9 |
 | `masquerade` | Moonlit Masquerade | designed (#522) | 28 Oct to 3 Nov | 21 Oct | fixed | Neighborhood, Park | Knock-Knock Round, 5 doors in one walk | `masquerademask` (face); 5 shop, **145 paws** | masquerade D2, D6, D7, D9 |
-| `diwali` | Diwali | **in flight: PR #684 open, not yet merged** | main day - 3 to main day + 3 | 7 days before | **moving**: `DIWALI_DAY`, 2027-2036, **every row "verify"**; fallback 25 to 31 Oct | Market, Old House | 3 little lamps (find-and-light) | `littlelampglow` (back float); 4 shop, **120 paws** | diwali D2, D3, D5-D8 |
-| `kwanzaa` | Kwanzaa | **queued** (brief only, no spec, no branch) | 26 Dec to 1 Jan (the brief) | about 19 Dec **(est.)** | fixed | 2 or 3 places (Market or Old House named) **(est.)** | TBD | one earned; 3-5 shop at 20-45 paws **(est.)** | brief `holiday-kwanzaa-design` |
+| `diwali` | Diwali | designed (`2026-12-10-diwali-design.md`) | main day - 3 to main day + 3 | 7 days before | **moving**: `DIWALI_DAY`, 2027-2036, **every row "verify"**; fallback 25 to 31 Oct | Market, Old House | 3 little lamps (find-and-light) | `littlelampglow` (back float); 4 shop, **120 paws** | diwali D2, D3, D5-D8 |
+| `kwanzaa` | Kwanzaa | designed (`2026-12-10-kwanzaa-design.md`; this row's estimates predate it) | 26 Dec to 1 Jan (the brief) | about 19 Dec **(est.)** | fixed | 2 or 3 places (Market or Old House named) **(est.)** | TBD | one earned; 3-5 shop at 20-45 paws **(est.)** | brief `holiday-kwanzaa-design` |
 | `newyear` | New Year | **no spec, no branch, no PR** (named by valentine:5 and masquerade D3; format 9 left it out, PR #570) | 31 Dec to 1 Jan **(est.)** | none **(est.)** | fixed | inside Winter Lights | none **(est.)** | none **(est.)** | see D3 below |
 
 The brief's in-flight branches `holiday-autumn-design` and `holiday-halloween-design` **are** Harvest Moon (#476) and Moonlit Masquerade (#522). Both are
@@ -54,7 +64,7 @@ Lunar's 2028 to 2030 rows and every Diwali row are marked "verify" in their own 
 
 ## 2. Clashes (date arithmetic, 2027 to 2030)
 
-### What the game does today when two are open
+### What the game did on 2026-12-09 when two were open (the `ownDay` bug below is fixed, by C0)
 `activeHolidays` (`holidays.js:120`) lists them in `HOLIDAY_IDS` order. `decorSet` builds from that list (`holidaydecor.js:43-45`). The home flair shows **one**,
 chosen by `pickHoliday` (`holidayflair.js:25-40`): the Settings pick if it is `christmas` or `hanukkah`, else the holiday whose **own day** is nearest today,
 a tie going to the one whose window began first. The Menu header names it and **one** `other` holiday.
@@ -67,6 +77,9 @@ of that year. So once the ids are appended as their specs say, any two new holid
 Masquerade D4's own fix (`ownDay('harvest') = 1 Nov`, "any date works") **also misfires**. On 1, 2 and 3 Nov, Harvest's own day is nearer than 31 Oct, so Harvest wins three of Masquerade's seven days.
 
 ### D1. The home-flair rule, once, for every id
+**Built since** (Lunar and Diwali still need their own-day rows, from their builds). Two claims below do not hold for holidays designed later:
+the short named week does not always win, and pairs can tie (the day rules, section 1).
+
 Recommend one shared job, **C0** (section 6), that gives every id an own day: Valentine 14 Feb; Lunar its New Year's Day; Spring 20 Mar; Summer 21 Jun;
 Cat Day 8 Aug; **Harvest 22 Sep (its first day)**; Masquerade 31 Oct; Diwali its main day; Kwanzaa 26 Dec. Christmas and Hanukkah keep theirs. Reason: Harvest's
 first day is at least 22 days before any day it shares (the earliest is Diwali's 14 Oct 2028), and a short week's own day is never more than 3 days away, so the short named week always wins without a new rule. The live Christmas and Hanukkah behaviour
@@ -125,7 +138,13 @@ Harvest (22 Sep-15 Nov, 55 days) holds all of Masquerade's window every year and
 masquerade D4 says, and Diwali's sits in places Harvest does not touch; (c) Harvest's lantern finds keep running, but the **walk's find cap of 2 is shared**
 by every holiday open that day (lunar D4's rule, made general in C0), so a late-October walk never offers more than two holiday finds.
 
+(2026-12-11: `shareFindCap` in `src/world/holidayfinds.js` holds the shared cap, but the walk's find plan does not call it yet. The decor and finds rule now
+proposed is section 2 of the day rules.)
+
 ## 3. The save step: what a single "format 10" must take
+
+**The number is out of date.** On 2026-12-11 `SAVE_FORMAT` is 14, 10 to 14 are taken by other work (`docs/save-format.md`), and the holiday step takes
+the next free number when it is built. Read "format 10" in this page as "the next holiday save step". Later designs add keys and ids not in this table.
 
 Format 9 (PR #570, `docs/save-format.md:54`, `src/saveformat.js:10`) already accepts `harvest`, `spring`, `summer`, `valentine` and `masquerade`
 keys in `holidays` and `holidayFinds` (`holidaywear.js:121-122`), Spring's stage range, and 27 held piece ids (`holidaywear.js:58-93`). So **Valentine, Spring,
@@ -134,9 +153,9 @@ Summer, Harvest and Masquerade need no further save step**: their builds are loo
 | Holiday | Key name for `KEY_RE` / `SAVE_HOLIDAYS` | Catalogue ids | Other shape | Ready for format 10? |
 |---|---|---|---|---|
 | Lunar New Year | `lunar` | `lanterntassel` (1) | none (count 0-3) | yes (spec merged; lunar D13) |
-| Diwali | `diwali` | `marigoldcollar`, `festivalscarf`, `starlantern`, `petalsweater`, `littlelampglow` (5) | none (count 0-3) | once PR #684 merges (diwali D12 asks to batch with Lunar) |
-| Cat Day | `catday` **(est.)** | 3-5 shop + 1 earned, ids TBD | TBD | **no: spec not written** |
-| Kwanzaa | `kwanzaa` **(est.)** | 3-5 shop + 1 earned, ids TBD | `&night=1..7` is a `parseOverride` change, not a save one | **no: spec not written** |
+| Diwali | `diwali` | `marigoldcollar`, `festivalscarf`, `starlantern`, `petalsweater`, `littlelampglow` (5) | none (count 0-3) | yes (spec merged; diwali D12 asks to batch with Lunar) |
+| Cat Day | `catday` **(est.)** | 3-5 shop + 1 earned, ids TBD | TBD | spec written since; take the ids from it |
+| Kwanzaa | `kwanzaa` **(est.)** | 3-5 shop + 1 earned, ids TBD | `&night=1..7` is a `parseOverride` change, not a save one | spec written since; take the ids from it |
 | New Year | `newyear` | none expected | none | recommend **not** (D3) |
 | autumn / halloween | already `harvest` / `masquerade` | already held | none | done in format 9 |
 | Masquerade Option B (kept door mask) | already `masquerade` | none | a 5-bit mask branch in `sanitizeHolidayFinds` | only if the owner wants it (masquerade D8; PR #570 left it out) |
@@ -158,7 +177,8 @@ Recommend, appended in **build order** (section 6), the three live ids never mov
 `winter, christmas, hanukkah, valentine, spring, summer, harvest, masquerade, lunar, diwali, catday, kwanzaa`
 
 The order is used only by `activeHolidays` (`holidays.js:120`, and so `decorSet`'s list) and by a stable sort's last tie. With C0's own days (D1), no pair
-of holidays ties on both own day and start, so **nothing on screen depends on the order**. A build that lands out of turn simply appends, and no test may pin
+of the holidays above ties on both own day and start, so **nothing on screen depends on the order**. (Not so for holidays designed since: Nowruz and Spring
+can share an own day. The day rules break every tie.) A build that lands out of turn simply appends, and no test may pin
 the order of new ids. (Spring's spec lists `newyear` in its id list, `spring-bloom-design.md:5`. Per D3 it is not added.)
 
 ### D8. Every id through `parseOverride` (`holidays.js:80-89`)
@@ -191,7 +211,7 @@ is a rest, not a hole: the players come back for the walk, not the calendar. Apr
 | **31 Dec 2027-1 Jan 2028** | Winter Lights, Hanukkah, Kwanzaa (est.), New Year (est.) | 3-4 |
 | 12-20 Dec 2028; 1-9 Dec 2029; 20-26 Dec 2030 | Winter Lights, Christmas, Hanukkah | 3 (live today) |
 
-Three at once is what December already is: Winter Lights is an umbrella, and the home shows one greeting. Four is too much for a 9-year-old **if all four
+Three at once is what December already is: Winter Lights is an umbrella, and the home shows one greeting. Four is too much for a young reader **if all four
 ask for something**. Recommend: (a) the home shows one holiday (D1); (b) the walk offers at most 2 holiday finds in all (D6c); (c) nothing ever says
 "last chance", and every errand keeps its count across walks except the Knock-Knock Round, which is one walk by design (masquerade D7); (d) **New Year
 is not an id** (D3), which keeps New Year's Eve at three. The **owner decides** if late October 2027 still feels busy. The lever is Masquerade's
@@ -212,7 +232,7 @@ From today (2026-12-10), nearest window first. "Merge by" is the day before the 
 
 | # | Build | Opens | Merge by | Jobs | Blocked on |
 |---|---|---|---|---|---|
-| 0 | **C0, the shared calendar step** (no window, no visible change): `ownDay` for every id (D1), `pickHoliday` honours any pick, `other` a list, the shared 2-find cap (D6c), `HOLIDAY_DECOR` follows the ids | n/a | **31 Jan 2027** (before Valentine's flair, V3) | 1 | nothing |
+| 0 | **C0, the shared calendar step** (no window, no visible change): `ownDay` for every id (D1), `pickHoliday` honours any pick, `other` a list, the shared 2-find cap (D6c), `HOLIDAY_DECOR` follows the ids | n/a | **31 Jan 2027** (before Valentine's flair, V3) | 1 | **done** (the finds do not call the shared cap yet, D6) |
 | - | Kwanzaa 2026 | 26 Dec 2026 | n/a | - | **skipped for 2026**: no spec, owner read, format 10. First year 2027 |
 | 1 | **Friendship Day** (V1 to V5; V1 is now id + window + editions line only, the save part is in format 9) | 11 Feb 2027 (no shelf) | **10 Feb 2027** | 5 | nothing (format 9). V4 stops and reports if a card needs a save change (valentine D6) |
 | 2 | Lantern Season (L1, L3; L5 the keepsake) | 5 Feb 2027 (no shelf) | 4 Feb 2027 | 3-5 | **owner read (L2, L3, lion), format 10 (L5)**. Recommend **2028** (opens 25 Jan 2028, merge by 24 Jan 2028) unless the owner reads in December |
@@ -220,7 +240,7 @@ From today (2026-12-10), nearest window first. "Merge by" is the day before the 
 | 4 | **Summer Splash** (SU1 to SU5) | shelf 7 Jun 2027 | SU1-SU2 by **6 Jun 2027**; the rest by 13 Jun | 5 | nothing (format 9) |
 | 5 | Cat Day | shelf about 29 Jul 2027 (est.) | about **28 Jul 2027 (est.)** | up to 5 | **its spec; format 10** |
 | 6 | **Harvest Moon** (H9a to H9e) | shelf 15 Sep 2027 | H9a-H9b by **14 Sep 2027**; the rest by 21 Sep | 5 | nothing (format 9) |
-| 7 | Diwali (W1, W4 shelf, W3, W5) | shelf 19 Oct 2027 | W1, W4 by **18 Oct 2027**; W3, W5 by 25 Oct | 5 | **PR #684 merge; owner read (W2, W3); every date row verified; format 10 (W5)** |
+| 7 | Diwali (W1, W4 shelf, W3, W5) | shelf 19 Oct 2027 | W1, W4 by **18 Oct 2027**; W3, W5 by 25 Oct | 5 | **owner read (W2, W3); every date row verified; format 10 (W5)** |
 | 8 | **Moonlit Masquerade** (M1 to M4) | shelf 21 Oct 2027 | M1-M2 by **20 Oct 2027**; M3-M4 by 27 Oct | 4 | nothing (format 9); **after Harvest** (D2's overlap rule needs Harvest in) |
 | 9 | Kwanzaa | shelf about 19 Dec 2027 (est.) | about **18 Dec 2027 (est.)** | up to 5 | **its spec; owner read; format 10; `&night`** |
 

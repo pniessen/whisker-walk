@@ -130,6 +130,7 @@ export function createMoves(/** @type {CoopKit} */ kit) {
       if (pad2.kick !== undefined) w.mover.player.setKick(pad2.kick); // the Reef's kick: A held (does nothing where nothing floats)
       for (const a of pad2.actions) {
         if ((a === 'interact' || a === 'meow') && fights.answer(a)) continue; // the pill is cat two's: its Square and Circle answer it
+        if (w.seat?.press?.(a)) continue; // on a skateboard A, Circle and Triangle are its tricks
         if (a === 'pounce') hop();
         else if (a === 'meow') { ctx.voice?.(1.26); w.finds?.meow(/** @type {NonNullable<typeof w.cur>} */ (w.cur), w.mover.body); }
         else if (a === 'interact') interact();
@@ -152,7 +153,7 @@ export function createMoves(/** @type {CoopKit} */ kit) {
     const lv = !s.ground.flat && !s.ground.sameLevel(s.cat.position.x, s.cat.position.z, w.mover.body.position.x, w.mover.body.position.z); // a friend on another floor (a stair round a tower, a ledge above) is far however close it stands on the map
     const apart = lv ? Math.max(state.apart, 99) : state.apart;
     const goA = follows[0].step(dt, { stick: sticks[0], apart, on: on && seat0, ...reach });
-    const goB = follows[1].step(dt, { stick: sticks[1], apart, on, ...reach });
+    const goB = follows[1].step(dt, { stick: sticks[1], apart, on: on && !w.carried, ...reach }); // (a stick that trots would steer her board)
     if (goA || trotting[0]) trot(0, goA, s.cat.position, w.mover.body.position, sticks[0], dt);
     if (goB || trotting[1]) trot(1, goB, w.mover.body.position, s.cat.position, sticks[1], dt);
     state.following = [goA, goB];

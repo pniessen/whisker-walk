@@ -2,7 +2,9 @@
 // story award once; every step's target is in the plan, in bounds, reachable on foot and not inside a collider; every step has a cue that points at the next target (the written goal
 // line, Pip's chip, the gold ring and light column, the edge arrow, the journal hint), each id resolving in both word sets with no banned word; the legs are within sight of those
 // cues; and a walk can finish from every saved record, with nothing carried ever saved.
-import { describe, it, expect, vi, afterEach } from 'vitest';
+import { describe, it, expect, vi, afterEach, beforeEach } from 'vitest';
+import { setCuesForced } from '../src/cues.js';
+beforeEach(() => setCuesForced(false)); // the off path: these tests are about ?cues=0
 import * as THREE from 'three';
 import * as P from '../src/world/moonplan.js';
 import * as M from '../src/world/moonmission.js';

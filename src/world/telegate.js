@@ -27,42 +27,49 @@ import { FLAT_GROUND } from '../ground.js';
 
 export const LOOK_BUDGET = Object.freeze({ meshes: 6, triangles: 480, transparent: 1 });
 export const LOOK_NAMES = Object.freeze(['stonering', 'archway', 'hollow', 'cleft', 'grotto', 'hatch']);
-const OUT_YAW = { north: 0, south: Math.PI, east: -Math.PI / 2, west: Math.PI / 2 };
+/** @typedef {{ id: string, look: string, suit?: string | null, faces: string, x: number, z: number }} End */
+/** @typedef {{ lx: number, lz: number, r: number }} Solid */
+const OUT_YAW = /** @type {Record<string, number>} */ ({ north: 0, south: Math.PI, east: -Math.PI / 2, west: Math.PI / 2 });
 
 // What each look is made of that she cannot walk through: circles in the gate's own frame (lx along its width, lz along
 // the way through, -z being on), by look. The two pillars of the ring and of the arch; the trunk of the hollow.
-export const LOOK_SOLIDS = Object.freeze({
+export const LOOK_SOLIDS = /** @type {Readonly<Record<string, readonly Solid[]>>} */ (Object.freeze({
   stonering: Object.freeze([{ lx: -1.3, lz: 0, r: 0.35 }, { lx: 1.3, lz: 0, r: 0.35 }]),
   archway: Object.freeze([{ lx: -0.95, lz: 0, r: 0.32 }, { lx: 0.95, lz: 0, r: 0.32 }]),
   hollow: Object.freeze([{ lx: 0, lz: -1.3, r: 1.1 }]),
   cleft: Object.freeze([{ lx: -1.35, lz: -1.0, r: 0.95 }, { lx: 1.35, lz: -1.0, r: 0.95 }, { lx: 0, lz: -2.2, r: 1.2 }]),
   grotto: Object.freeze([{ lx: -1.35, lz: -1.0, r: 0.95 }, { lx: 1.35, lz: -1.0, r: 0.95 }, { lx: 0, lz: -2.2, r: 1.2 }]),
   hatch: Object.freeze([{ lx: -1.35, lz: -1.0, r: 0.95 }, { lx: 1.35, lz: -1.0, r: 0.95 }, { lx: 0, lz: -2.2, r: 1.2 }]), // the cleft's footprint, so the landing and the pier stay as they were
-});
+}));
 export const STONE_COLLIDER_R = 0.35;
 
 // The disc and the motes: colour by look, and by the suit the place beyond puts on her (the dive's is bluer, the
 // Moon's paler and cooler).
-const LOOK_TINT = { stonering: 0xffeeb4, archway: 0xffe2a0, hollow: 0xcdeeff, cleft: 0xbfe6ff, grotto: 0xe3c8ff, hatch: 0xbff5e8 };
-const SUIT_TINT = { space: 0xe6e2ff, dive: 0x9fd8ff };
-const MOTE_COLOUR = { stonering: 0xfff3b0, archway: 0xffe9a8, hollow: 0xd8f4ff, cleft: 0xd8f4ff, grotto: 0xf0dcff, hatch: 0xc8f4ea };
+const LOOK_TINT = /** @type {Record<string, number>} */ ({ stonering: 0xffeeb4, archway: 0xffe2a0, hollow: 0xcdeeff, cleft: 0xbfe6ff, grotto: 0xe3c8ff, hatch: 0xbff5e8 });
+const SUIT_TINT = /** @type {Record<string, number>} */ ({ space: 0xe6e2ff, dive: 0x9fd8ff });
+const MOTE_COLOUR = /** @type {Record<string, number>} */ ({ stonering: 0xfff3b0, archway: 0xffe9a8, hollow: 0xd8f4ff, cleft: 0xd8f4ff, grotto: 0xf0dcff, hatch: 0xc8f4ea });
 // A pair that keeps its look but not its colour: Snowville's archway pair is the same lantern arch with an icy white-blue disc (by gate id, so no new look name).
-const ID_TINT = { 'farm-snowville': 0xcfe6ff, 'snowville-farm': 0xcfe6ff };
-const ID_MOTE = { 'farm-snowville': 0xeaf4ff, 'snowville-farm': 0xeaf4ff };
-export const discTint = (end) => SUIT_TINT[end.suit] ?? ID_TINT[end.id] ?? LOOK_TINT[end.look] ?? LOOK_TINT.stonering;
+const ID_TINT = /** @type {Record<string, number>} */ ({ 'farm-snowville': 0xcfe6ff, 'snowville-farm': 0xcfe6ff });
+const ID_MOTE = /** @type {Record<string, number>} */ ({ 'farm-snowville': 0xeaf4ff, 'snowville-farm': 0xeaf4ff });
+/** @param {End} end */
+export const discTint = (end) => SUIT_TINT[/** @type {string} */ (end.suit)] ?? ID_TINT[end.id] ?? LOOK_TINT[end.look] ?? LOOK_TINT.stonering;
 
 // ---- time: one clock the whole look reads (a picture page sets its own, so a frame is the same every time) ----
 let clock = () => (globalThis.performance?.now?.() ?? 0) / 1000;
-export function setTeleClock(fn) { clock = typeof fn === 'function' ? fn : () => (globalThis.performance?.now?.() ?? 0) / 1000; }
+/** @param {unknown} fn */
+export function setTeleClock(fn) { clock = typeof fn === 'function' ? /** @type {() => number} */ (fn) : () => (globalThis.performance?.now?.() ?? 0) / 1000; }
 
 // ---- the pieces ----
 
 // A deterministic wobble from a vertex's own place, so the corners two faces share move together (no cracks) and every
 // stone is a little off true.
+/** @param {THREE.BufferGeometry} g @param {number} amt @param {number} salt */
 function wobble(g, amt, salt) {
   const p = g.attributes.position;
   for (let i = 0; i < p.count; i++) {
+    /** @param {number} a @param {number} k */
     const h = (a, k) => Math.sin(Math.round(a * 50) * 12.9898 + k * 78.233 + salt * 37.719) * 43758.5453;
+    /** @param {number} a @param {number} k */
     const f = (a, k) => ((h(a, k) % 1) + 1) % 1 - 0.5;
     p.setXYZ(i, p.getX(i) + f(p.getX(i) + p.getZ(i), 1) * amt, p.getY(i) + f(p.getY(i) + p.getX(i), 2) * amt, p.getZ(i) + f(p.getZ(i) + p.getY(i), 3) * amt);
   }
@@ -70,6 +77,7 @@ function wobble(g, amt, salt) {
 
 // One body piece: flat-shaded, non-indexed, position + normal + colour only (so every piece merges). `moss` greens the
 // foot of it (lower than `mossTo` metres).
+/** @param {THREE.BufferGeometry} geo @param {{ x?: number, y?: number, z?: number, rx?: number, ry?: number, rz?: number, tint?: number, moss?: number, mossTo?: number, wob?: number, salt?: number }} o */
 export function piece(geo, { x = 0, y = 0, z = 0, rx = 0, ry = 0, rz = 0, tint, moss = 0, mossTo = 1.1, wob = 0, salt = 0 }) {
   let g = geo.index ? geo.toNonIndexed() : geo;
   g.deleteAttribute('uv');
@@ -89,6 +97,7 @@ export function piece(geo, { x = 0, y = 0, z = 0, rx = 0, ry = 0, rz = 0, tint, 
   g.setAttribute('color', new THREE.BufferAttribute(col, 3));
   return g;
 }
+/** @param {number} w @param {number} h @param {number} d */
 export const box = (w, h, d) => new THREE.BoxGeometry(w, h, d);
 
 // Which gate: the ring ----------------------------------------------------------------------------------------------
@@ -184,6 +193,7 @@ function hollowBody() {
   parts.push(piece(new THREE.IcosahedronGeometry(1.25, 1), { x: 0.9, y: trunkH + 0.2, z: HOLLOW_Z + 0.3, tint: 0x62ad58, wob: 0.1, salt: 62 }));
   return { geo: mergeGeometries(parts, false), front };
 }
+/** @param {number} front */
 function hollowDisc(front) {
   const g = new THREE.CircleGeometry(0.6, 28);
   g.scale(1, 1.35, 1);
@@ -198,12 +208,14 @@ const CLEFT_FRONT = -0.85; // m, the back rock's face, where the disc sits
 // `grotto` (the Crystal Cave's gate at the Old Docks): the same rocks with no ladder and no ring buoy, a violet cast and two little
 // crystal shards at the cleft's foot.
 // The rocks' round feet are flattened at a hand below the ground, so none sinks further.
+/** @param {THREE.BufferGeometry} geo */
 export function buryFoot(geo) {
   const pos = geo.attributes.position;
   for (let i = 0; i < pos.count; i++) if (pos.getY(i) < -0.1) pos.setY(i, -0.1);
   return geo;
 }
 function cleftBody(grotto = false) {
+  /** @param {number} r @param {number} sx @param {number} sy @param {number} sz @param {{ detail?: number, x?: number, y?: number, z?: number, tint?: number, moss?: number, mossTo?: number, wob?: number, salt?: number }} o */
   const rock = (r, sx, sy, sz, o) => piece(new THREE.IcosahedronGeometry(r, o.detail ?? 1).scale(sx, sy, sz), o);
   const parts = [
     rock(1.1, 0.9, 1.9, 1, { x: -1.35, y: 1.3, z: -1.0, tint: 0x8c9296, moss: 0.8, mossTo: 0.9, wob: 0.1, salt: 71 }),
@@ -225,6 +237,7 @@ function cleftBody(grotto = false) {
 // the hatch ----------------------------------------------------------------------------------------------------------
 const HATCH_Z = -0.86; // m, the porthole's middle (the planks are just behind it)
 const HATCH_Y = 1.5;
+/** @param {boolean} awake */
 function hatchBody(awake) {
   const wood = [0x8a7a66, 0x7d6e5c];
   const brass = awake ? 0xd2a944 : 0x8e7a50;
@@ -261,7 +274,7 @@ function cleftDisc() {
 }
 
 // ---- the swirl: one soft painting for every disc, white on black (the additive material adds it, tinted) ----
-let swirl;
+let swirl = /** @type {THREE.CanvasTexture | null | undefined} */ (undefined);
 function swirlTexture() {
   if (swirl !== undefined) return swirl;
   swirl = null;
@@ -311,6 +324,7 @@ const SPIN = 0.9; // radians a second
 const DRIFT = 0.45; // radians a second, the motes' slow turn
 
 // One gate's group, at `end`'s spot. `awake` false: the body alone, a little greyer. `calm`: nothing moves.
+/** @param {End} end @param {{ ground?: { y: (x: number, z: number) => number }, awake?: boolean, calm?: boolean }} [opts] */
 export function buildTeleGate(end, { ground = FLAT_GROUND, awake = true, calm = false } = /** @type {any} */ ({})) {
   const look = LOOK_NAMES.includes(end.look) ? end.look : 'stonering';
   const g = new THREE.Group();
@@ -348,7 +362,7 @@ export function buildTeleGate(end, { ground = FLAT_GROUND, awake = true, calm = 
   g.add(disc);
 
   // four motes: tiny octahedra at fixed places round the gate, in one geometry, turning slowly about the gate's middle
-  const motes = [];
+  const motes = /** @type {THREE.BufferGeometry[]} */ ([]);
   [[-1.5, 0.3, 0.5], [1.4, 1.2, -0.3], [-0.6, 2.4, 0.7], [0.8, 0.5, 0.9]].forEach(([x, y, z]) => {
     const m = new THREE.OctahedronGeometry(0.05, 0);
     m.deleteAttribute('uv');
@@ -381,15 +395,17 @@ export function buildTeleGate(end, { ground = FLAT_GROUND, awake = true, calm = 
 export const NO_TELE = Object.freeze({ colliders: Object.freeze([]) });
 
 // The solid parts of one gate, as world circles { x, z, r } (the gate's frame turned the way it faces).
+/** @param {End} end */
 export function teleSolids(end) {
   const th = OUT_YAW[end.faces];
   const c = Math.cos(th);
   const s = Math.sin(th);
-  return (LOOK_SOLIDS[end.look] ?? LOOK_SOLIDS.stonering).map(({ lx, lz, r }) => ({ x: end.x + lx * c + lz * s, z: end.z - lx * s + lz * c, r }));
+  return (LOOK_SOLIDS[end.look] ?? LOOK_SOLIDS.stonering).map((/** @type {Solid} */ { lx, lz, r }) => ({ x: end.x + lx * c + lz * s, z: end.z - lx * s + lz * c, r }));
 }
 
 // Adds each end's gate to `scene`; returns { colliders } (the solid parts of each, for walk.js to push on the live
 // collider list: never an area's own list). `awakeOf(end)` says which are awake (default: all).
+/** @param {THREE.Object3D} scene @param {End[]} ends @param {{ ground?: { y: (x: number, z: number) => number }, awakeOf?: (end: End) => boolean, calm?: boolean }} [opts] */
 export function addTeleGates(scene, ends, { ground = FLAT_GROUND, awakeOf = () => true, calm = false } = /** @type {any} */ ({})) {
   const colliders = [];
   for (const end of ends) {

@@ -1,3 +1,4 @@
+import { eachRow } from './helpers/eachrow.js';
 import { describe, it, expect, vi } from 'vitest';
 import * as THREE from 'three';
 import { stubCanvasDocument } from './helpers/canvas.js';
@@ -201,8 +202,7 @@ describe('cloud drift', () => {
 const BANDED = CLOUD_AREAS.filter((a) => a !== 'roofs' && a !== 'lighthouse');
 
 describe('cloud placement', () => {
-  for (const areaId of BANDED) {
-    it(`${areaId}: every cloud clears the horizon band and stays inside the far plane`, () => {
+  it(`every banded area: every cloud clears the horizon band and stays inside the far plane`, () => eachRow(BANDED, String, (areaId) => {
       const { scene, centre, camera } = world(areaId);
       const band = scene.getObjectByName('horizonBand');
       band.geometry.computeBoundingBox();
@@ -229,11 +229,9 @@ describe('cloud placement', () => {
         }
       }
       c.dispose();
-    });
-  }
+    }), 120000);
 
-  for (const areaId of BANDED) {
-    it(`${areaId}: every far bank clears the band in its own bearing, and stays inside the far plane`, () => {
+  it(`every banded area: every far bank clears the band in its own bearing, and stays inside the far plane`, () => eachRow(BANDED, String, (areaId) => {
       const { scene, centre, camera } = world(areaId);
       const prof = bandProfile(scene, centre);
       const c = make(areaId);
@@ -262,8 +260,7 @@ describe('cloud placement', () => {
         }
       }
       c.dispose();
-    });
-  }
+    }), 120000);
 
   it('roofs: no horizon band to clear; the sky is the dusk sky\'s six clouds and four banks, in the far plane', () => {
     // The place's far edge is the far town (`townBand`), a low skyline of

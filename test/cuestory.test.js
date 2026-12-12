@@ -4,6 +4,7 @@ import { describe, it, expect, afterEach } from 'vitest';
 import { Scene, PerspectiveCamera } from 'three';
 import { setCuesForced } from '../src/cues.js';
 import { createStoryCues } from '../src/placestory/cuestory.js';
+import { createPlaceStory } from '../src/placestory/host.js';
 import { marketCue } from '../src/placestory/market/cue.js';
 import { mochiCue } from '../src/placestory/mochi/cue.js';
 import { readState } from '../src/placestory/market/rules.js';
@@ -47,6 +48,9 @@ describe('the Mochi cue', () => {
     expect(mochiCue(k, 'gate', true, { x: 3, z: 0 }, null)).toBeNull();
     expect(mochiCue(k, 'look', true, null, { x: 9, z: 9 }).take).toEqual([{ x: 9, z: 9 }]);
     expect(mochiCue(null, 'gate', false, { x: 3, z: 0 }, null)).toBeNull();
+    const ask = { n: 2, at: { x: 4, z: 5 } }; // after a Hush show: a Twinkle on the next prey, and none once it is made
+    expect(mochiCue(k, 'follow', true, null, null, ask)).toEqual({ key: 'hush2', take: [{ x: 4, z: 5 }], beat: false });
+    expect(mochiCue(k, 'follow', true, null, null, null)).toBeNull();
   });
 });
 
@@ -84,6 +88,23 @@ describe('the story cue engine', () => {
     expect(session.glimpseHold).toBe(false);
     eng.dispose();
   });
+  it('the device\'s reduce-motion setting stills the pin and the Twinkle with the in-game switch off', () => {
+    noCanvas();
+    for (const os of [true, false]) {
+      globalThis.matchMedia = (q) => ({ matches: os && q === '(prefers-reduced-motion: reduce)' });
+      const { host, session, scene } = fakeHost();
+      host.reducedMotion = false;
+      const eng = createStoryCues(host);
+      const c = { key: 'a', goal: { x: 40, z: 0 }, take: [{ x: 5, z: 5 }] };
+      eng.update(0.1, { x: 0, z: 0 }, c);
+      const star = scene.getObjectByName('cue:twinkle'), s0 = star.scale.x;
+      eng.update(0.4, { x: 0, z: 0 }, c);
+      expect(session.cuePin.still).toBe(os);
+      expect(star.scale.x === s0).toBe(os);
+      eng.dispose();
+    }
+    delete globalThis.matchMedia;
+  });
   it('the Pillar comes by itself after 20 s without progress', () => {
     const { host, scene } = fakeHost();
     const eng = createStoryCues(host);
@@ -91,5 +112,25 @@ describe('the story cue engine', () => {
     for (let i = 0; i < 22; i++) eng.update(1, { x: 0, z: 0 }, c);
     expect(scene.getObjectByName('cue:pillar')).toBeTruthy();
     eng.dispose();
+  });
+});
+
+describe('the story host', () => {
+  it('a cue mark that cannot be built is noted and left out; the story runs on', () => {
+    const notes = [], boom = new Error('no marks');
+    let updates = 0, disposed = 0;
+    const story = { start: () => ({ update: () => { updates++; }, dispose: () => { disposed++; } }) };
+    const api = createPlaceStory(story, {
+      place: 'market', session: { cat: { position: { x: 0, y: 0, z: 0 } } }, resumed: false, note: (where, err) => notes.push([where, err]),
+      walk: { scene: new Scene(), areaData: {}, progression: { state: { placeStories: {} } }, hud: {} },
+      cues: { createStoryCues: () => { throw boom; } },
+    });
+    expect(api).toBeTruthy();
+    api.update(0.1, 0, { x: 0, y: 0, z: 0 });
+    api.afterCamera(0.1);
+    expect([updates, disposed, api.cueOpen()]).toEqual([1, 0, false]);
+    expect(notes).toEqual([['area', boom]]);
+    api.dispose();
+    expect(disposed).toBe(1);
   });
 });

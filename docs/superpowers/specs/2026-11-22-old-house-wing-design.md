@@ -4,7 +4,7 @@ Date: 2026-11-22. Status: drafted from a playtester's feedback and the owner's d
 
 ## Intent
 
-A playtester asked for more rooms in the Old House: a bathroom, a solarium with sunny patches ("slots") to lie in, a living room with a sofa for cat naps, a secret cat "wonder room" (cat climbing tree, crinkly tunnel, other cat toys) and a kids' bedroom with bunk beds. The two players, a girl of 11 and a boy of 9, already know the house. This wing gives them five more places to explore, each with something to do, and one real secret to find.
+A playtester asked for more rooms in the Old House: a bathroom, a solarium with sunny patches ("slots") to lie in, a living room with a sofa for cat naps, a secret cat "wonder room" (cat climbing tree, crinkly tunnel, other cat toys) and a kids' bedroom with bunk beds. The two players, two children, already know the house. This wing gives them five more places to explore, each with something to do, and one real secret to find.
 
 ## What the owner decided (binding)
 

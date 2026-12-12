@@ -26,6 +26,9 @@ export interface PlayerStepState {
   readonly pitch: number;
   readonly zoomTune: ZoomTuning;
   zoom: ZoomFlags;
+  /** The floor she last stood on, and on which walk ground (stacked floors: the Gorge, couch play). */
+  floorY?: number;
+  floorOn?: unknown;
   keys: Set<string>;
   velocity: THREE.Vector3;
   waterState: ReturnType<typeof createWaterState>;
@@ -38,7 +41,7 @@ export interface PlayerStepState {
 
 /** The player members stepPlayer and attachListeners touch. */
 export interface PlayerStepApi {
-  locked: boolean; perchY: number; speedFactor: number; water: string; swimming: boolean; wading: boolean; inWater: boolean; shaking: boolean;
+  locked: boolean; carried: boolean; perchY: number; speedFactor: number; water: string; swimming: boolean; wading: boolean; inWater: boolean; shaking: boolean;
   readonly inputActive: boolean; readonly kickHeld: boolean; readonly stalking: boolean; readonly engaged: boolean;
 }
 

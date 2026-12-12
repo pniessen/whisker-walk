@@ -12,15 +12,17 @@ import { NO_GIFTS, createGifts, pickFoundGift } from '../gifts.js';
 import { mulberry32 } from '../rng.js';
 
 // The things on the ground: the yarn ball, tippables, carryables, knockables, the player's marks, the scent, push-throughs, rests, the birthday cake, and the colliders each one adds.
+/** @typedef {import('../types/gamewalkparts.js').WalkArgs} W */
+/** @param {W['areaData']} areaData @param {W['areaId']} areaId @param {W['bdayLife']} bdayLife @param {W['bdayOn']} bdayOn @param {W['bdayPerClan']} bdayPerClan @param {W['bdaySpeaker']} bdaySpeaker @param {W['buildYarnBall']} buildYarnBall @param {W['cat']} cat @param {W['clanCats']} clanCats @param {W['createKnockables']} createKnockables @param {W['createPlayerMarks']} createPlayerMarks @param {W['createPushThroughs']} createPushThroughs @param {W['createScent']} createScent @param {W['createTippables']} createTippables @param {W['createToy']} createToy @param {W['dressing']} dressing @param {W['gates']} gates @param {W['ground']} ground @param {W['isDen']} isDen @param {W['progression']} progression @param {W['reducedMotion']} reducedMotion @param {W['remotes']} remotes @param {W['roomSeed']} roomSeed @param {W['scene']} scene @param {W['soloSeed']} soloSeed @param {W['teleColliders']} teleColliders @param {W['walkRng']} walkRng @returns {[W['carry'], W['yarnSpot'], W['toy'], W['knockables'], W['playerMarks'], W['pushThroughs'], W['rests'], W['scent'], W['tippables'], W['toyGhost'], ReturnType<NonNullable<W['bdayLife']>['planGathering']> | null]} */
 export function setupProps(areaData, areaId, bdayLife, bdayOn, bdayPerClan, bdaySpeaker, buildYarnBall, cat, clanCats, createKnockables, createPlayerMarks, createPushThroughs, createScent, createTippables, createToy, dressing, gates, ground, isDen, progression, reducedMotion, remotes, roomSeed, scene, soloSeed, teleColliders, walkRng,) {
-  const toy = createToy(scene, { ground, rng: ownStream(roomSeed ?? soloSeed, TOY_BAT_SALT) });
+  const toy = createToy(scene, { ground, rng: ownStream(/** @type {number} */ (roomSeed ?? soloSeed), TOY_BAT_SALT) });
   // The yarn ball lies at one of the area's two spots (controls review,
   // 2026-11-19): picked by the day on a walk alone, by the room's seed on a
   // walk together, so both players find it in the same place. A hash, never
   // walkRng. It is nobody's until someone touches it (toy.js `claimed`).
   const yarnSpot = yarnSpotFor(areaId, roomSeed ?? new Date().toISOString().slice(0, 10), areaData.yarnSpots);
   if (yarnSpot) {
-    toy.spot = { x: yarnSpot.x, z: yarnSpot.z };
+    /** @type {{ spot: unknown }} */ (toy).spot = { x: yarnSpot.x, z: yarnSpot.z };
     toy.placeAt(yarnSpot);
   }
   // yarn-rally ghost ball: a single shared marker rendered wherever a
@@ -40,7 +42,7 @@ export function setupProps(areaData, areaId, bdayLife, bdayOn, bdayPerClan, bday
   // built before the ability is ever queried, and hasSkill reads the feat
   // tally off the save, so a player who crosses 40 tip-overs mid-walk gets
   // Big Swat on the very next swat instead of after a reload.
-  const tippables = createTippables(scene, areaData.tippables ?? [], {
+  const tippables = createTippables(scene, /** @type {Parameters<typeof createTippables>[1]} */ (areaData.tippables ?? []), {
     getState: () => progression.state,
     ground,
   });
@@ -55,13 +57,13 @@ export function setupProps(areaData, areaId, bdayLife, bdayOn, bdayPerClan, bday
   const carry = {
     mouth: createMouth(),
     items: createCarryables(scene, isDen ? [] : propsFor(areaId).carryables, { ground }),
-    onDeck: (x, z) => onAnyDeck(areaData.waters, x, z),
+    onDeck: (/** @type {number} */ x, /** @type {number} */ z) => onAnyDeck(areaData.waters, x, z),
   };
   // Task 8 — in a co-walk, a remote cat that leaves or goes quiet takes what
   // she was holding with her (netevents.js). Harmless solo: no remote ever
   // holds anything there.
   // Found outfits: a partner rebuilt for a new look keeps her clan escort.
-  takeHeldItemsWithRemotes(remotes, carry.items, cat, { getClanCats: () => clanCats });
+  takeHeldItemsWithRemotes(/** @type {Parameters<typeof takeHeldItemsWithRemotes>[0]} */ (/** @type {unknown} */ (remotes)), carry.items, cat, { getClanCats: () => clanCats });
   // v21 3b Task 10 — the cups, pots and books a perched cat can knock off a
   // ledge. A knocked one stays down for the rest of this walk and nothing is
   // saved. Created after mergeStaticProps, so nothing here is merged; the
@@ -81,7 +83,7 @@ export function setupProps(areaData, areaId, bdayLife, bdayOn, bdayPerClan, bday
   const playerMarks = createPlayerMarks(scene, areaId, progression.marksIn(areaId), {
     keepSlots: propsFor(areaId).keepSlots,
     colliders: areaData.colliders,
-    isWalkable: (x, z) => isWalkableAt(areaData, x, z),
+    isWalkable: (/** @type {number} */ x, /** @type {number} */ z) => isWalkableAt(areaData, x, z),
     spawn: areaData.spawn,
     ground,
   });
@@ -131,6 +133,7 @@ export function setupProps(areaData, areaId, bdayLife, bdayOn, bdayPerClan, bday
 }
 
 // The gifts stashed at scenic spots, the den's tamed cats, and the solo walk's gift rolls (best friends, the one found gift).
+/** @param {W['areaData']} areaData @param {W['areaId']} areaId @param {W['createHomeCats']} createHomeCats @param {W['ground']} ground @param {W['isDen']} isDen @param {W['progression']} progression @param {W['reducedMotion']} reducedMotion @param {W['roomSeed']} roomSeed @param {W['scene']} scene @param {W['soloSeed']} soloSeed @param {W['state']} state @param {W['strayCats']} strayCats @returns {[W['denCats'], W['gifts']]} */
 export function setupGiftsAndDen(areaData, areaId, createHomeCats, ground, isDen, progression, reducedMotion, roomSeed, scene, soloSeed, state, strayCats,) {
   // v18 Task 3.2 Gift Paws — the gifts this player has stashed at scenic
   // spots on earlier walks, rendered where they were left. Read off the
@@ -143,7 +146,7 @@ export function setupGiftsAndDen(areaData, areaId, createHomeCats, ground, isDen
   const denCats = createHomeCats(scene, areaData, state, reducedMotion, isDen);
 
   if (roomSeed === undefined) {
-    const soloGiftRng = mulberry32((soloSeed ^ 0x61f75a3) >>> 0);
+    const soloGiftRng = mulberry32((/** @type {number} */ (soloSeed) ^ 0x61f75a3) >>> 0);
     for (const stray of strayCats.strays) {
       // CF-7: was a bare Math.random(). Harmless as written — this whole
       // block is already solo-only, where walkRng IS Math.random — but the

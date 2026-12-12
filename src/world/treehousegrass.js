@@ -21,13 +21,17 @@ const LEVELS = Object.freeze([0.0165, 0.0175, 0.0185, 0.0195, 0.0205, 0.0215, 0.
 const TONES = Object.freeze([0x4a7a38, 0x5a8a40, 0x6c9a48, 0x86a850, 0xa0b05a, 0xb4ac5c]); // dark, mid, mid-light, sunny, yellow-green, dry
 const WILD = Object.freeze([0xf4f0e6, 0xf2d34a, 0xb89ae0, 0xea8aa6]);
 
-const near = (x, z, list, m) => list.some(([a, b]) => Math.hypot(x - a, z - b) < m);
+/** @typedef {ReturnType<typeof import('./treehouseparts.js').createKit>} Kit */
+/** @typedef {ReturnType<typeof import('./treehouseparts.js').treehouseMaterials>} Mats */
+/** @typedef {ReturnType<typeof acc>} Acc */
+
+const near = (/** @type {number} */ x, /** @type {number} */ z, /** @type {readonly (readonly number[])[]} */ list, /** @type {number} */ m) => list.some(([a, b]) => Math.hypot(x - a, z - b) < m);
 
 // A pure plan: { patches: [{ x, z, rx, rz, yaw, y, hex }], tufts: [{ x, z, n, h, hex, tip }], specks: [{ x, z, hex, n, s }] }.
 export function planGrass() {
   const cs = P.treehouseColliders();
-  const free = (x, z, m) => Math.abs(x) < 29.5 && Math.abs(z) < 29.5 && Math.hypot(x - P.TREEHOUSE_SPAWN.x, z - P.TREEHOUSE_SPAWN.z) > 1.5 && !cs.some((c) => Math.hypot(x - c.x, z - c.z) < c.r + m) && !near(x, z, TRACK, 1.2);
-  const patches = [];
+  const free = (/** @type {number} */ x, /** @type {number} */ z, /** @type {number} */ m) => Math.abs(x) < 29.5 && Math.abs(z) < 29.5 && Math.hypot(x - P.TREEHOUSE_SPAWN.x, z - P.TREEHOUSE_SPAWN.z) > 1.5 && !cs.some((c) => Math.hypot(x - c.x, z - c.z) < c.r + m) && !near(x, z, TRACK, 1.2);
+  const patches = /** @type {{ x: number, z: number, rx: number, rz: number, yaw: number, y: number, hex: number }[]} */ ([]);
   let rng = mulberry32(0x67726173); // 'gras'
   for (let i = 0, tries = 0; i < 44 && tries++ < 400;) {
     const x = (rng() - 0.5) * 60; const z = (rng() - 0.5) * 60;
@@ -60,9 +64,9 @@ export function planGrass() {
 
 // A small accumulator of loose triangles with a colour at each corner.
 function acc() {
-  const pos = []; const col = [];
+  const pos = /** @type {number[]} */ ([]); const col = /** @type {number[]} */ ([]);
   return {
-    tri(a, b, c, ca, cb, cc) { for (const [p, k] of [[a, ca], [b, cb], [c, cc]]) { pos.push(p[0], p[1], p[2]); col.push(k.r, k.g, k.b); } },
+    tri(/** @type {number[]} */ a, /** @type {number[]} */ b, /** @type {number[]} */ c, /** @type {THREE.Color} */ ca, /** @type {THREE.Color} */ cb, /** @type {THREE.Color} */ cc) { for (const [p, k] of /** @type {[number[], THREE.Color][]} */ ([[a, ca], [b, cb], [c, cc]])) { pos.push(p[0], p[1], p[2]); col.push(k.r, k.g, k.b); } },
     geometry() {
       const g = new THREE.BufferGeometry();
       g.setAttribute('position', new THREE.Float32BufferAttribute(pos, 3));
@@ -75,13 +79,13 @@ function acc() {
   };
 }
 // A three-sided blade from (x, 0, z) leaning (dx, dz), `h` tall, `w` across at the root.
-function blade(a, x, z, h, dx, dz, w, root, tip) {
+function blade(/** @type {Acc} */ a, /** @type {number} */ x, /** @type {number} */ z, /** @type {number} */ h, /** @type {number} */ dx, /** @type {number} */ dz, /** @type {number} */ w, /** @type {THREE.Color} */ root, /** @type {THREE.Color} */ tip) {
   const ring = [0, 1, 2].map((i) => [x + Math.cos((i / 3) * 6.283) * w, 0, z + Math.sin((i / 3) * 6.283) * w]);
   const apex = [x + dx, h, z + dz];
   for (let i = 0; i < 3; i++) a.tri(ring[(i + 1) % 3], ring[i], apex, root, root, tip);
 }
 
-export function drawGrass(kit, M) {
+export function drawGrass(/** @type {Kit} */ kit, /** @type {Mats} */ M) {
   const plan = planGrass();
   for (const p of plan.patches) kit.put('paint', M.paint, paint(placed(pad(7), p.x, p.y + 0.006, p.z, { sx: p.rx, sz: p.rz, yaw: p.yaw }), p.hex, 0));
   const a = acc();

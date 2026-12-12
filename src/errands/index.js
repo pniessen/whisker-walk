@@ -98,14 +98,17 @@ export function createWalkErrands(
   // A kind that runs again keeps its one row. The row is data on the session (o.rows); onRows() has the HUD draw it.
   const kinds = /** @type {const} */ ({ race, lend, hop, sniff, stalk, brave });
   const rows = o.rows;
+  const rowKeys = /** @type {(keyof typeof kinds)[]} */ (Object.keys(kinds)).map((kind) => /** @type {const} */ ([kind, errandKey(kind)])); // built once: syncRows runs every frame
   function syncRows() {
     if (!rows) return;
     let changed = false;
-    for (const [kind, e] of Object.entries(kinds)) {
-      const state = e?.state;
-      const at = rows.findIndex((r) => r.id === errandKey(kind));
+    for (let k = 0; k < rowKeys.length; k++) { // plain loops: no garbage in a frame that changes nothing
+      const kind = rowKeys[k][0], key = rowKeys[k][1];
+      const state = kinds[kind]?.state;
+      let at = rows.length - 1;
+      while (at >= 0 && rows[at].id !== key) at--;
       if (at < 0 && (state === 'running' || state === 'done')) {
-        rows.push({ id: errandKey(kind), text: rowText(kind), type: 'errand', target: 1, progress: state === 'done' ? 1 : 0, done: state === 'done' });
+        rows.push({ id: key, text: rowText(kind), type: 'errand', target: 1, progress: state === 'done' ? 1 : 0, done: state === 'done' });
         changed = true;
       } else if (at >= 0 && state === 'done' && !rows[at].done) {
         Object.assign(rows[at], { progress: 1, done: true });
@@ -127,11 +130,13 @@ export function createWalkErrands(
     sniff,
     stalk,
     brave,
-    // an errand under way and what it is about in reach (game/stepnear.js); a race or a hop course is all one step
-    near(/** @type {{ x: number, z: number }} */ at) {
+    // the E offer of a start she is by (game/starpress.js), or null
+    press: () => lend?.press() ?? stalk?.press() ?? null,
+    // an errand under way and what it is about in reach (game/stepnear.js); a race or a hop course is all one step, but E does nothing in them (button)
+    near(/** @type {{ x: number, z: number }} */ at, button = false) {
       const on = (/** @type {{ state?: string } | null} */ e) => e?.state === 'running';
       const spots = ERRAND_SPOTS[place];
-      return on(race) || on(hop) || (on(lend) && nearAny(at, [lend?.point()])) || (on(sniff) && nearAny(at, [sniff?.target()]))
+      return (!button && (on(race) || on(hop))) || (on(lend) && nearAny(at, [lend?.point()])) || (on(sniff) && nearAny(at, [sniff?.target()]))
         || (on(stalk) && nearAny(at, [spots.stalk?.to ?? spots.stalk])) || (on(brave) && nearAny(at, [brave?.goal.position]));
     },
     update(/** @type {number} */ dt, /** @type {number | undefined} */ t = undefined) { for (const e of others) e?.update(dt); cue?.update(dt, t); syncRows(); },

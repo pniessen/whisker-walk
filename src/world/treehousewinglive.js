@@ -25,9 +25,9 @@ export const LOCKET_ID = 'acornlocket';
 export const PAY_SEQ = Object.freeze({ locket: 2.6 }); // seconds after the pay moment that Nutmeg's locket line shows
 export const BULBS = Object.freeze({ lamps: W.LAMP_RING.n, lampsLow: 6 });
 export const RING_SECS = 2.4; // how long the bell's glow lasts
-const say = (key, label) => bus.emit('discovery', { type: 'greenhousenote', key, label, points: 0, repeat: false });
-const dist = (a, b) => Math.hypot(a.x - b.x, a.z - b.z);
-const smooth = (k) => { const t = Math.min(1, Math.max(0, k)); return t * t * (3 - 2 * t); };
+const say = (/** @type {string} */ key, /** @type {string} */ label) => bus.emit('discovery', { type: 'greenhousenote', key, label, points: 0, repeat: false });
+const dist = (/** @type {{ x: number, z: number }} */ a, /** @type {{ x: number, z: number }} */ b) => Math.hypot(a.x - b.x, a.z - b.z);
+const smooth = (/** @type {number} */ k) => { const t = Math.min(1, Math.max(0, k)); return t * t * (3 - 2 * t); };
 const FLAGS = Object.freeze({ noMerge: true, noCast: true, noContactShadow: true });
 
 let _dot = /** @type {THREE.DataTexture | null} */ (null);
@@ -44,7 +44,7 @@ function dotTexture() {
   _dot.needsUpdate = true;
   return _dot;
 }
-function points(n, { size, colors = /** @type {Float32Array | null} */ (null), color = 0xffffff, name, map, opacity = 0.9 }) {
+function points(/** @type {number} */ n, /** @type {{ size: number, colors?: Float32Array | null, color?: number, name: string, map: THREE.Texture, opacity?: number }} */ { size, colors = /** @type {Float32Array | null} */ (null), color = 0xffffff, name, map, opacity = 0.9 }) {
   const pos = new Float32Array(n * 3);
   const geo = new THREE.BufferGeometry();
   geo.setAttribute('position', new THREE.BufferAttribute(pos, 3));
@@ -55,7 +55,7 @@ function points(n, { size, colors = /** @type {Float32Array | null} */ (null), c
   Object.assign(p.userData, FLAGS);
   return { p, pos, geo };
 }
-const glowSprite = (map, color, opacity, scale, name) => {
+const glowSprite = (/** @type {THREE.Texture} */ map, /** @type {number} */ color, /** @type {number} */ opacity, /** @type {number} */ scale, /** @type {string} */ name) => {
   const sp = new THREE.Sprite(new THREE.SpriteMaterial({ map, color, transparent: true, opacity, depthWrite: false, blending: THREE.AdditiveBlending, fog: true }));
   sp.scale.setScalar(scale);
   sp.name = name;
@@ -66,7 +66,7 @@ const glowSprite = (map, color, opacity, scale, name) => {
 
 // createWing(ctx) -> { promptAt, interact, credit, update, start, ringBell, supperOn, state, dispose }
 // ctx: { scene, nutmeg (world/treehouselife.js's), light (treehouselight's), progression, log, audio, tier, reducedMotion, send (tells the room a step or a supper began) }
-export function createWing(ctx) {
+export function createWing(/** @type {import('../types/treehousewing').WingCtx} */ ctx) {
   const { scene, nutmeg, reducedMotion = false } = ctx;
   const progression = ctx.progression ?? null;
   const audio = ctx.audio ?? null;
@@ -83,7 +83,7 @@ export function createWing(ctx) {
   let target = /** @type {ReturnType<typeof decide> | null} */ (null); // what the action button would do now
   let ringT = -100;
   let stringLevel = rec().step >= M.STEP.bell ? 1 : 0;
-  const later = [];
+  /** @type {{ at: number, fn: () => void }[]} */ const later = [];
 
   // the bridges' strings of lights (every other bulb on the low rungs)
   const all = W.bridgeBulbs();
@@ -148,8 +148,8 @@ export function createWing(ctx) {
     audio?.chime?.();
   }
 
-  const onDeck = (catPos, p) => (catPos.y ?? p.minY) >= p.minY;
-  function decide(catPos) {
+  const onDeck = (/** @type {import('../types/treehousewing').WingPoint} */ catPos, /** @type {{ minY: number }} */ p) => (catPos.y ?? p.minY) >= p.minY;
+  function decide(/** @type {import('../types/treehousewing').WingPoint | null | undefined} */ catPos) {
     if (disposed || !catPos) return null;
     const { step } = rec();
     if (step >= M.STEP.third && dist(catPos, W.RING_AT) < W.RING_AT.reach && onDeck(catPos, W.RING_AT)) return { kind: 'ring', line: phrase('treehouse.bell.prompt') };
@@ -160,7 +160,7 @@ export function createWing(ctx) {
   }
 
   // ---- placing things each frame ----------------------------------------------------------------------------------------------------
-  function placeSupper(k, t, step) {
+  function placeSupper(/** @type {number} */ k, /** @type {number} */ t, /** @type {number} */ step) {
     const p = supperAt(k);
     const on = p.active;
     const done = rec().step >= M.STEP.done;
@@ -223,7 +223,7 @@ export function createWing(ctx) {
     supperOn: () => !!par,
     start,
     ringBell,
-    promptAt(catPos) {
+    promptAt(/** @type {import('../types/treehousewing').WingPoint | null | undefined} */ catPos) {
       target = decide(catPos);
       return target ? target.line : null;
     },
@@ -241,16 +241,16 @@ export function createWing(ctx) {
       return t.kind;
     },
     // a supper begun by anyone in the room starts ours (the shared T0), and takes the steps up to it in order
-    credit(ev) {
+    credit(/** @type {import('../types/treehousewing').WingSupperEvent | null | undefined} */ ev) {
       if (!ev || typeof ev !== 'object' || ev.kind !== 'th-supper' || !Number.isFinite(ev.elapsed) || disposed) return null;
       if (rec().step < M.STEP.supper) nutmeg.step({ kind: 'supper' }, true);
       return start({ own: false, elapsed: ev.elapsed }) ? 'supper-start' : null;
     },
-    update(dt, t) {
+    update(/** @type {number} */ dt, /** @type {number} */ t) {
       if (disposed) return;
       const step = dt > 0 ? dt : 0;
       clock += step;
-      while (later.length && later[0].at <= clock) later.shift().fn();
+      while (later.length && later[0].at <= clock) /** @type {(typeof later)[number]} */ (later.shift()).fn();
       let k = -1;
       if (par) {
         const real = clock - par.t0;

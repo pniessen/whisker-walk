@@ -3,7 +3,7 @@
 // This is the ONE file that holds vocabulary borrowed from that series (spec
 // section 6.8, decision 3). If the game is ever made public, swapping the
 // vocabulary is one commit against this one file: no other module may spell a
-// borrowed word in a string literal. A structural test in clanwords.test.js
+// borrowed word in a string literal. A structural test in serieswords.test.js
 // scans src/ for exactly that, using RANK_WORDS, OUTSIDE_WORDS and CLAN_SUFFIX.
 // (RANK_SUFFIX is deliberately not scanned: 'paw' already appears in unrelated
 // src/ literals.) That is also why the display words below were each grepped

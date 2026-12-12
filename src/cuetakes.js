@@ -1,9 +1,9 @@
-// The cue language's Twinkles for finds and collectibles (docs/superpowers/specs/2026-12-08-cue-language-design.md). Lazy chunks only, behind ?cues=1.
+// The cue language's Twinkles for finds and collectibles (docs/superpowers/specs/2026-12-08-cue-language-design.md). Lazy chunks only; on by default, ?cues=0 turns it off.
 // This file decides WHERE and WHEN a Twinkle is up; its look is cuemarks.js's alone. Nothing here pays, saves or sends anything.
 import { cuesOn, takeKit } from './cues.js';
-import { twinkle } from './cuemarks.js';
+import { STAR_RANGE, twinkle } from './cuemarks.js';
 
-export const TAKE_RANGE = 20; // metres: "seen from about 20 m"
+export const TAKE_RANGE = STAR_RANGE; // metres: only what is close by; of those, the two nearest show (cuemarks.js)
 
 /** @typedef {{ x: number, y?: number, z: number }} Pt */
 /** @typedef {{ x: number, y: number, z: number }} At */
@@ -27,14 +27,14 @@ export function createTakeMarks(/** @type {SceneLike} */ scene, { reduced = fals
     update(/** @type {number} */ dt, /** @type {{ x: number, z: number } | null | undefined} */ cat) {
       for (const m of marks.values()) {
         m.obj.visible = !!cat && Math.hypot(cat.x - m.obj.position.x, cat.z - m.obj.position.z) <= range;
-        if (m.obj.visible) m.update(dt);
+        if (m.obj.visible) m.update(dt, cat);
       }
     },
     dispose() { for (const id of [...marks.keys()]) set(id, null); },
   };
 }
 
-/** The finds of a place that are found by being there (Reef, Crystal Cave, Market): a Twinkle on each not yet found on this walk. null with the flag off. */
+/** The finds of a place that are found by being there (Reef, Crystal Cave, Market): a Twinkle on each not yet found on this walk. null with ?cues=0. */
 export function createFindMarks(/** @type {SceneLike} */ scene, /** @type {Record<string, Pt>} */ spots, /** @type {import('./cues.js').FindOpts} */ { reduced = false, found, log, key, y }) {
   if (!cuesOn()) return null;
   const takes = createTakeMarks(scene, { reduced });
@@ -53,7 +53,7 @@ Object.assign(takeKit, { takes: createTakeMarks, finds: createFindMarks }); // (
 /** @typedef {{ material: { visible: boolean } }} OldStar */
 /**
  * The walk's collectibles: the little orbs, the golden mice, a found outfit and the holiday finds. Each wears the Twinkle while it lies there
- * (an orb only while her nose shows it, as before), and the outfit's and holiday finds' own glints stay hidden. null with the flag off.
+ * (an orb only while her nose shows it, as before), and the outfit's and holiday finds' own glints stay hidden. null with ?cues=0.
  */
 export function createCueCollectibles(
   /** @type {{ cat: { position: Pt }, collectibleMeshes?: Map<string, { visible: boolean, position: At }> | null, goldMice?: { list: { id: string, x: number, z: number, worldY: number }[] } | null,

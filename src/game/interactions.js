@@ -71,6 +71,7 @@ import { handleInteract as runInteract } from './interacthandle.js';
 import { createInteractCarry, yarnInReach } from './interactcarry.js';
 export { yarnInReach } from './interactcarry.js';
 export { CLAN_PAY_CAP } from './straycare.js';
+/** @typedef {import('../types/gameplay.js').PlaySession} PlaySession */
 // How close you stand to pet a tamed cat at home in the den.
 // v21 3b Task 10: how close a perched cat must be to something on its ledge
 // to knock it off.
@@ -78,7 +79,7 @@ export { CLAN_PAY_CAP } from './straycare.js';
 // cushion to drink, eat or nap there, is rests.js's (imported above; the
 // Market's fountain and flour-sack finds read the same one).
 
-/** @param {any} opts */
+/** @param {any} opts @returns {import('../types/gameplay.js').InteractionCalls} */
 export function createInteractions({
   // getIsTouch, not a captured boolean: a hybrid device upgrades into touch
   // mode mid-session (onFirstTouch), and setPrompt must see that upgrade.
@@ -104,14 +105,14 @@ export function createInteractions({
   // Nearing a gate she can go through or open (gateStatus 'go' or 'buy'), or
   // a border post she can go through (postStatus 'go', Task 10), the place
   // beyond starts downloading, once per end or post per walk.
-  function prefetchNearGates(s, catP) {
+  function prefetchNearGates(/** @type {PlaySession} */ s, /** @type {import('three').Vector3} */ catP) {
     let done = gatesFetched.get(s);
-    const fetch = (id, to) => {
+    const fetch = (/** @type {string} */ id, /** @type {string} */ to) => {
       if (!done) { done = new Set(); gatesFetched.set(s, done); }
       done.add(id);
       prefetchArea(to);
     };
-    const near = (p) => Math.hypot(p.x - catP.x, p.z - catP.z) <= GATE_PREFETCH_REACH;
+    const near = (/** @type {{ x: number, z: number }} */ p) => Math.hypot(p.x - catP.x, p.z - catP.z) <= GATE_PREFETCH_REACH;
     for (const end of liveEndsFor(s.areaId, CATALOG)) {
       if (done?.has(end.id) || !near(end)) continue;
       const kind = gateStatus(end, progression.state, CATALOG).kind;
@@ -122,12 +123,12 @@ export function createInteractions({
       if (postStatus(post, progression.state, CATALOG, s.areaId).kind === 'go') fetch(post.id, post.to);
     }
   }
-  const { doMeow, doPounceOrClimb, doCameraToggle } =
+  const { doMeow, doPounceOrClimb, doCameraToggle, doLift, doHopIfAny } =
     createInteractActions({ progression, hud, audio, log, player, catVoice, petNameFor, getSession });
 
   // Touch action-cluster/pause/prompt-pill dispatch — mirrors the same
   // session/engaged/mode guards the keydown handler below applies per key.
-  function handleTouchAction(name) {
+  function handleTouchAction(/** @type {string} */ name) {
     const session = getSession(); track('use', `btn:${name}`);
     if (name === 'pause') {
       player.setTouchEngaged(false);
@@ -146,7 +147,7 @@ export function createInteractions({
     } else if (name === 'camera') {
       doCameraToggle();
     } else if (name === 'interact') {
-      if (!session.prompt && session.job?.active) keySniff(session, () => {}); else handleInteract(session); // the pad's X with nothing to do, during a place job: the job's quiet ask (as the E-key sniff, no words)
+      if (session.prompt) handleInteract(session); else if (session.job?.active) keySniff(session, () => {}, doHopIfAny); else doHopIfAny(); // the pad's X with nothing to do: as the E key, no words
     } else if (name === 'tapWorld') {
       if (session.cameraMode) snapPhoto(session);
     }
@@ -154,7 +155,7 @@ export function createInteractions({
 
   // touch has no E key — the prompt pill becomes tappable there (hud.js
   // strips the "E — " prefix and wires the tap to hud.onPromptTap above).
-  function setPrompt(text) {
+  function setPrompt(/** @type {string | null} */ text) {
     hud.setPrompt(text, getIsTouch());
   }
 
@@ -177,15 +178,15 @@ export function createInteractions({
 
   // The E press itself lives in interacthandle.js; this hands it what the closure shares.
   const interactCtx = {
-    log, hud, audio, catVoice, progression, completeBoop, spendablePoints, MP, pid, getCloud, getPsecret,
+    log, hud, audio, catVoice, progression, completeBoop, spendablePoints, MP, pid, getCloud, getPsecret, doPounce: doPounceOrClimb,
     pickUpYarn, pickUpCarryable, putDownCarried, leaveMark,
-    awardStrayGreet, feedStray, feedDenLittle, clanPay, endClanPatrol, askCrossing, askGate, askGateBuy,
+    awardStrayGreet, feedStray, feedDenLittle, clanPay, endClanPatrol, askCrossing, askGate, askGateBuy, doLift, player,
   };
   /** @param {import("../game/interacthandle.js").Loose} s */
   function handleInteract(s) { runInteract(s, interactCtx); }
 
   return {
-    doMeow, doPounceOrClimb, doCameraToggle, handleTouchAction,
+    doMeow, doPounceOrClimb, doCameraToggle, doHopIfAny, handleTouchAction,
     setPrompt, updateInteractions, awardStrayGreet, handleInteract, tickCarryRain,
     // Task 6: walk.js's onClanBuddyEnd calls it (patrol together).
     endClanPatrol,

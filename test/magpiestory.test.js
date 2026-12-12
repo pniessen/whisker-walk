@@ -1,7 +1,9 @@
 // The Magpie's Stash (src/placestory/roofs/), played through by a bot on a real walk: the theft, both ways to the nest (with
 // Long Leap and without), the windy walk, the bell sneak, the telescope and the weathercock, a walk picked up again, jobs
 // beside it, the saved record and what it draws.
-import { describe, it, expect, beforeAll, beforeEach, afterEach } from 'vitest';
+import { describe, it, expect, beforeAll, beforeEach, afterEach, vi } from 'vitest';
+import { setCuesForced } from '../src/cues.js';
+beforeEach(() => setCuesForced(false)); // the off path: these tests are about ?cues=0
 import * as THREE from 'three';
 import { walkHarness, areas, fakeDocument } from './helpers/walkharness.js';
 import { loadPlaceStory } from '../src/placestory/hook.js';
@@ -428,6 +430,20 @@ describe('the bell: sneak', () => {
     expect(b.object('loftMark').position.z).toBeCloseTo(-43.4, 5);
     expect(b.object('loftMark').position.y).toBeCloseTo(S.HIGH_Y, 5);
     expect(b.session.scene.children.filter((o) => o.name === 'cue:pillar' || o.name === 'magpieStory:loftMark').length).toBe(1); // one mark in view
+  });
+  it('?cues is read when the story starts: no URLSearchParams on any frame while she carries the bell', () => {
+    setCuesForced(null); // the real read, from the address
+    vi.stubGlobal('location', { search: '?cues=0' });
+    try {
+      const b = walk(down);
+      take(b, 'bell', 'magpie.bell');
+      b.go(AWAY);
+      let made = 0;
+      vi.stubGlobal('URLSearchParams', class extends URLSearchParams { constructor(init) { super(init); made++; } });
+      b.frames(5);
+      expect(made).toBe(0);
+      expect(b.object('loftMark').visible).toBe(true); // ?cues=0, as before
+    } finally { vi.unstubAllGlobals(); }
   });
   it('the loft mark goes when the bell goes back to the pile or is hung', () => {
     const b = walk(down);

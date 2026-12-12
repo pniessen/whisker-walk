@@ -193,7 +193,7 @@ export const LINES = Object.freeze({
   'moon.guest.rocket': 'You drew a Rocket!',
   'moon.guest.key': 'You drew a Key!',
   'moon.guest.cup': 'You drew a Cup!',
-  // (guide cues) the goal line at the top and the words beside Pip's picture. {n} is a count and {at} a place said from where she stands now (nowWords in reefpages.js: "about 25 m ahead"), filled in by world/moonguide.js.
+  // (guide cues) the goal line at the top and the words beside Pip's picture. {n} is a count and {at} a place said from where she stands now (nowWords in world/guidegeo.js: "about 25 m ahead"), filled in by world/moonguide.js.
   'moon.guide.pip': 'Wake Pip, the little robot asleep by the lander.',
   'moon.guide.cell0': 'Find a power cell ({n} of 2): on the tall rocks, {at}.',
   'moon.guide.cell1': 'Find a power cell ({n} of 2): at the far beacon, {at}.',

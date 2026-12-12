@@ -14,10 +14,10 @@ import * as B from './moonbeautyplan.js';
 
 const TAU = Math.PI * 2;
 const { PAL, SUN } = B;
-const rgb = (c, a) => `rgba(${c[0]},${c[1]},${c[2]},${a})`;
+const rgb = (/** @type {number[]} */ c, /** @type {number} */ a) => `rgba(${c[0]},${c[1]},${c[2]},${a})`;
 
 // A soft round spot: colour c at alpha a in the middle, nothing at the edge.
-function soft(g, x, y, r, c, a) {
+function soft(/** @type {CanvasRenderingContext2D} */ g, /** @type {number} */ x, /** @type {number} */ y, /** @type {number} */ r, /** @type {number[]} */ c, /** @type {number} */ a) {
   const q = g.createRadialGradient(x, y, 0, x, y, r);
   q.addColorStop(0, rgb(c, a));
   q.addColorStop(1, rgb(c, 0));
@@ -28,7 +28,7 @@ function soft(g, x, y, r, c, a) {
 }
 
 // One crater of radius R px at (cx, cy): the ejecta blanket (a fresh one), the sun's wall in shadow, the far wall lit, the dark floor, the bright rim. `str` 0..1.
-function crater(g, cx, cy, R, fresh, str) {
+function crater(/** @type {CanvasRenderingContext2D} */ g, /** @type {number} */ cx, /** @type {number} */ cy, /** @type {number} */ R, /** @type {boolean} */ fresh, /** @type {number} */ str) {
   if (fresh) {
     const q = g.createRadialGradient(cx, cy, R * 0.9, cx, cy, R * 2.4);
     q.addColorStop(0, rgb(PAL.pale, 0.3 * str));
@@ -65,7 +65,7 @@ function crater(g, cx, cy, R, fresh, str) {
 // (Beauty round 2, bolder in round 3) A big bowl's terraced wall and central peak, painted flat (the heightfield's bowl is a smooth cosine; the shading is what reads as depth): on the
 // far wall (the side away from the sun, where the sun lights it) three stepped lips, each a pale line over a dark one, a few dark slump streaks down the wall, and
 // a small peak at the middle (a lit wedge on the sun's side, a shadowed one away from it, a dark moat of floor round the foot).
-export function bigBowl(g, cx, cy, R, str = 1) {
+export function bigBowl(/** @type {CanvasRenderingContext2D} */ g, /** @type {number} */ cx, /** @type {number} */ cy, /** @type {number} */ R, str = 1) {
   const a0 = Math.atan2(-SUN.z, -SUN.x); // the far wall's middle: away from the sun
   g.save();
   g.beginPath();
@@ -108,10 +108,10 @@ export function bigBowl(g, cx, cy, R, str = 1) {
 }
 
 // Paints the whole ground on a canvas context (S px square for the 130 m ground). `shade`: [{ x, z, s }] the rocks whose smudge goes on the dust.
-export function paintRegolith(g, S, { lite = false, shade = [] } = /** @type {any} */ ({})) {
+export function paintRegolith(/** @type {CanvasRenderingContext2D} */ g, /** @type {number} */ S, { lite = false, shade = [] } = /** @type {any} */ ({})) {
   const k = S / P.GROUND_SIZE;
   const h = P.GROUND_SIZE / 2;
-  const px = (x) => (x + h) * k;
+  const px = (/** @type {number} */ x) => (x + h) * k;
   const rng = mulberry32(0x6a1e);
   g.fillStyle = rgb(PAL.base, 1);
   g.fillRect(0, 0, S, S);
@@ -171,7 +171,7 @@ export function paintRegolith(g, S, { lite = false, shade = [] } = /** @type {an
 }
 
 // The tiled grain: mid-grey with dark and pale specks, 128 px. The ground multiplies it in (0.5 + g) twice at two scales.
-export function paintGrain(g, S = 128) {
+export function paintGrain(/** @type {CanvasRenderingContext2D} */ g, S = 128) {
   const rng = mulberry32(0x91a1);
   g.fillStyle = 'rgb(128,128,128)';
   g.fillRect(0, 0, S, S);
@@ -234,11 +234,11 @@ export function regolithMaterial({ lite = false, shade = [] } = /** @type {any} 
 
 // ---- the rocks ------------------------------------------------------------------------------------------------------
 
-const hash = (i, j) => { const v = Math.sin(i * 12.9898 + j * 78.233) * 43758.5453; return v - Math.floor(v); };
+const hash = (/** @type {number} */ i, /** @type {number} */ j) => { const v = Math.sin(i * 12.9898 + j * 78.233) * 43758.5453; return v - Math.floor(v); };
 
 // A fractured rock: a low-poly stone (a 20-triangle one for the small, an 80-triangle one for the big) pushed about, then CUT by flat planes, so it has
 // sharp edges and flat faces like broken rock, with a flat base. Flat-shaded by the material.
-export function angularRock(salt, big = true) {
+export function angularRock(/** @type {number} */ salt, big = true) {
   const g = new THREE.IcosahedronGeometry(1, big ? 1 : 0);
   const pos = g.attributes.position;
   const cuts = [];
@@ -273,12 +273,12 @@ export function angularRock(salt, big = true) {
 export const ROCK_TOP = 1.28;
 export const ROCK_UNDER = 0.6;
 export const ROCK_FLANK = 0.95;
-export function rockFacetTone(ny, jitter) {
+export function rockFacetTone(/** @type {number} */ ny, /** @type {number} */ jitter) {
   const up = Math.max(-1, Math.min(1, ny));
   const t = up >= 0 ? ROCK_FLANK + (ROCK_TOP - ROCK_FLANK) * up ** 0.8 : ROCK_FLANK + (ROCK_UNDER - ROCK_FLANK) * Math.min(1, -up * 1.6);
   return t * (0.9 + 0.2 * jitter);
 }
-function rockTone(g, salt) {
+function rockTone(/** @type {THREE.BufferGeometry} */ g, /** @type {number} */ salt) {
   const pos = g.attributes.position;
   const col = new Float32Array(pos.count * 3);
   const a = new THREE.Vector3(); const b = new THREE.Vector3(); const c = new THREE.Vector3();
@@ -303,7 +303,7 @@ export const DUST_REACH = 1.5; // m above the ground the kicked-up dust climbs
 const _d = new THREE.Color(DUST_TINT);
 
 // How much dust a surface point carries, 0..1: a veil on everything low (it climbs a metre off the ground, ragged), a fainter one settled on the tops (an up-facing face).
-export function dustAmount(h, ny, x, z, reach = DUST_REACH, gain = 1) {
+export function dustAmount(/** @type {number} */ h, /** @type {number} */ ny, /** @type {number} */ x, /** @type {number} */ z, reach = DUST_REACH, gain = 1) {
   const rag = 0.75 + 0.25 * Math.sin(x * 7.1 + z * 3.3) * Math.cos(z * 5.7 - x * 1.9); // streaks, not a ruler line
   const low = h < reach ? (1 - Math.max(0, h) / reach) ** 1.5 * 0.55 * rag * gain : 0;
   const top = ny > 0.6 ? 0.24 * ((ny - 0.6) / 0.4) * rag * Math.min(1, gain) : 0;
@@ -312,7 +312,7 @@ export function dustAmount(h, ny, x, z, reach = DUST_REACH, gain = 1) {
 
 // Bakes that dust into a vertex-coloured geometry that is already in world coordinates (the Moon's kit is): the colour goes toward the dust by dustAmount.
 // Pure on the geometry and the height function; no draw call, no texture.
-export function dustGeometry(geo, groundY = P.moonY, { reach = DUST_REACH, gain = 1 } = /** @type {any} */ ({})) {
+export function dustGeometry(/** @type {THREE.BufferGeometry} */ geo, groundY = P.moonY, { reach = DUST_REACH, gain = 1 } = /** @type {any} */ ({})) {
   const pos = geo.attributes.position;
   const nor = geo.attributes.normal;
   const col = geo.attributes.color;
@@ -329,7 +329,7 @@ export function dustGeometry(geo, groundY = P.moonY, { reach = DUST_REACH, gain 
 
 // (beauty round 4) A machine's tone, baked into vertex colours: faces that look up are a little brighter, the undersides greyer, and a ragged scuff darkens some of the lower
 // side faces, so a flat panel is not one colour all over. `rag` makes the scuff (a function of the vertex's own position; pure). Pure on the geometry; no draw, no texture.
-export function machineTone(geo, /** @type {{ lo?: number, up?: number, scuff?: number }} */ { lo = 0.86, up = 0.14, scuff = 0.2 } = {}) {
+export function machineTone(/** @type {THREE.BufferGeometry} */ geo, /** @type {{ lo?: number, up?: number, scuff?: number }} */ { lo = 0.86, up = 0.14, scuff = 0.2 } = {}) {
   const pos = geo.attributes.position; const nor = geo.attributes.normal; const col = geo.attributes.color;
   if (!pos || !nor || !col) return geo;
   for (let i = 0; i < pos.count; i++) {
@@ -345,7 +345,7 @@ export function machineTone(geo, /** @type {{ lo?: number, up?: number, scuff?: 
 }
 
 // (beauty round 4) Tread on a tyre: the side face's vertices alternate lighter and darker round the rim (cos 6a at the twelve vertices), which the faces blend into bands that turn with the wheel.
-export function treadTone(geo, amount = 0.3) {
+export function treadTone(/** @type {THREE.BufferGeometry} */ geo, amount = 0.3) {
   const pos = geo.attributes.position; const nor = geo.attributes.normal; const col = geo.attributes.color;
   if (!pos || !nor || !col) return geo;
   for (let i = 0; i < pos.count; i++) {

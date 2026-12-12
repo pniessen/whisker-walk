@@ -30,7 +30,7 @@ export const HANDOFF_GRACE_S = 0.6;
 export const ALONE_HOME_S = 3;
 
 // Let go of the ball without a word: out of the mouth, off the screen.
-export function letGoOfYarn(s) {
+export function letGoOfYarn(/** @type {import('../types/gamenet.js').YarnSession} */ s) {
   if (s.carry?.mouth?.held?.toy) {
     s.carry.mouth.held = null;
     s.carry.mouth.grip = 0;
@@ -40,7 +40,7 @@ export function letGoOfYarn(s) {
 
 // shareYarn(s, now, dt) -> true when the ghost ball should be drawn. Once a
 // frame in a walk together; a walk alone never calls it.
-export function shareYarn(s, now, dt = 0) {
+export function shareYarn(/** @type {import('../types/gamenet.js').YarnSession} */ s, /** @type {number} */ now, dt = 0) {
   const toy = s.toy;
   const r = s.remoteToy;
   if (r && now - r.at < TOY_FRESH_S) {
@@ -75,6 +75,6 @@ export function shareYarn(s, now, dt = 0) {
 
 // The state message's toy: this device's ball once it has touched it (in the
 // mouth too: the mouth is where it is), else null.
-export function toyForState(toy) {
+export function toyForState(/** @type {import('../types/session.js').WalkSession['toy']} */ toy) {
   return toy.active && toy.claimed ? [toy.mesh.position.x, toy.mesh.position.z] : null;
 }

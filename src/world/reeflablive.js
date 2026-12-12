@@ -69,12 +69,13 @@ export function createLabLive({ scene, reefY, look, player = /** @type {ReturnTy
   const bd = glow?.userData?.beads ?? null;
   const bPos = glow && bd?.specs?.length ? glow.geometry.attributes.position : null;
   const bOrig = bPos ? Float32Array.from(bPos.array.subarray(bd.start * 3, (bd.start + bd.verts * bd.specs.length) * 3)) : null;
+  const bAt = { dx: 0, dy: 0, dz: 0 }; // every bead's offset is written here in turn: no new object per update
   function bubble(/** @type {number} */ t) {
     if (!bPos || !bOrig) return;
-    bd.specs.forEach((/** @type {{ sp: number, ph: number, k: number }} */ b, /** @type {number} */ i) => {
-      const o = labBeadAt(b, t);
+    for (let i = 0; i < bd.specs.length; i++) {
+      const o = labBeadAt(bd.specs[i], t, bAt);
       for (let v = 0; v < bd.verts; v++) { const k = i * bd.verts * 3 + v * 3; const a = bd.start * 3 + k; bPos.array[a] = bOrig[k] + o.dx; bPos.array[a + 1] = bOrig[k + 1] + o.dy; bPos.array[a + 2] = bOrig[k + 2] + o.dz; }
-    });
+    }
     bPos.needsUpdate = true;
   }
 

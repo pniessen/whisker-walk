@@ -1,7 +1,9 @@
 import { DEFAULT_ZOOM_STEP, MAX_ZOOM_STEP } from './camzoom.js';
 import { note } from './diagnostics.js';
+import { markStillMotion } from './reducedmotion.js';
 import { isPlainObject } from './plainobject.js';
 import { pageStartsQuiet } from './devquiet.js';
+import { HOLIDAY_IDS } from './holidays.js';
 
 const KEY = 'whisker-walk-settings';
 
@@ -29,8 +31,12 @@ const DEFAULTS = {
   // for a child who cannot pinch. Off by default.
   zoomButtons: false,
   // "Walk-around map" (2026-12-07): the 3D map you walk on when you pick a place; off = the flat map.
-  // Per device, never in the save. Off by default.
-  walkMap: false,
+  // Per device, never in the save. On by default (owner, 2026-12-10). walkMapChosen: the switch or ?map= has been used here;
+  // a stored `false` without it is only the old default, written along with some other setting, and does not count.
+  walkMap: true,
+  walkMapChosen: false,
+  // "Fights: Dance / Buttons": the play-fight dance (src/ui/flowfightui.js) is the fight; true gives the button panel, the Easy assist. Per device.
+  fightButtons: false,
   // The walk-around map's look (src/worldwalk/): 'diorama' (today's, the default) or 'board' (the board-game style, boardstyle.js).
   // Set by ?mapstyle=board / ?mapstyle=diorama (ui/walkmaphook.js); no Settings row yet (the owner decides how players pick). Per device.
   mapStyle: 'diorama',
@@ -57,7 +63,7 @@ const DEFAULTS = {
   crashUpload: true,
 };
 
-const HOLIDAY_DECOR = ['auto', 'christmas', 'hanukkah', 'off'];
+export const HOLIDAY_DECOR = ['auto', ...HOLIDAY_IDS.filter((id) => id !== 'winter'), 'off']; // follows the listed ids
 const MAP_STYLES = ['diorama', 'board'];
 const MAP_LOCKS = ['all', 'next', 'hidden'];
 
@@ -105,7 +111,9 @@ function sanitize(raw) {
     haptics: typeof raw.haptics === 'boolean' ? raw.haptics : DEFAULTS.haptics,
     showTips: typeof raw.showTips === 'boolean' ? raw.showTips : DEFAULTS.showTips,
     zoomButtons: typeof raw.zoomButtons === 'boolean' ? raw.zoomButtons : DEFAULTS.zoomButtons,
-    walkMap: typeof raw.walkMap === 'boolean' ? raw.walkMap : DEFAULTS.walkMap,
+    walkMap: raw.walkMapChosen === true || raw.walkMap === true ? raw.walkMap === true : DEFAULTS.walkMap,
+    walkMapChosen: raw.walkMapChosen === true,
+    fightButtons: raw.fightButtons === true,
     mapStyle: clampEnum(raw.mapStyle, MAP_STYLES, DEFAULTS.mapStyle),
     mapLocks: clampEnum(raw.mapLocks, MAP_LOCKS, DEFAULTS.mapLocks),
     tvMode: typeof raw.tvMode === 'boolean' ? raw.tvMode : DEFAULTS.tvMode,
@@ -136,6 +144,7 @@ function load(storage) {
 // `quiet`: a development window starts muted until the player's own first choice (devquiet.js); never saved.
 export function createSettings(storage, { quiet = pageStartsQuiet() } = {}) {
   let state = load(storage);
+  if (state.reducedMotion) markStillMotion(true);
 
   function save() {
     try {
@@ -146,7 +155,10 @@ export function createSettings(storage, { quiet = pageStartsQuiet() } = {}) {
     }
   }
 
+  /** @type {((key: string) => void)[]} */ const watchers = []; // told after every set (src/boot/devicelogs.js: the reports switch)
+
   return {
+    watch(/** @type {(key: string) => void} */ fn) { watchers.push(fn); },
     get(key) {
       return key === 'muted' && quiet ? true : state[key];
     },
@@ -164,8 +176,11 @@ export function createSettings(storage, { quiet = pageStartsQuiet() } = {}) {
       else if (key === 'holidayDecor') state = { ...state, holidayDecor: clampEnum(val, HOLIDAY_DECOR, state.holidayDecor) };
       else if (key === 'legacyMoveWalks') state = { ...state, legacyMoveWalks: Number.isInteger(val) && val >= 0 && val < 1e9 ? val : state.legacyMoveWalks };
       else if (key === 'cameraZoom') state = { ...state, cameraZoom: zoomStep(val, state.cameraZoom) };
+      else if (key === 'walkMap') state = { ...state, walkMap: !!val, walkMapChosen: true };
       else state = { ...state, [key]: !!val };
+      if (key === 'reducedMotion') markStillMotion(state.reducedMotion);
       save();
+      for (const fn of watchers) { try { fn(key); } catch (err) { note('save', err); } }
     },
     all() {
       return quiet ? { ...state, muted: true } : { ...state };

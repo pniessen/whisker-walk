@@ -1,12 +1,15 @@
 // The Blackbirds' Tree, the follow-ups (src/placestory/park/glimpse.js, help.js): the day's glimpse, the haptic tick, the meow help
 // (the third meow's card line, the idle ears and trot). The stages themselves are in blackbirds.test.js.
 import { describe, it, expect, beforeAll, beforeEach, afterEach } from 'vitest';
+import { setCuesForced } from '../src/cues.js';
+beforeEach(() => setCuesForced(false)); // the off path: these tests are about ?cues=0
 import * as THREE from 'three';
 import { walkHarness, areas, fakeDocument } from './helpers/walkharness.js';
 import { loadPlaceStory } from '../src/placestory/hook.js';
 import { placeStoryCard } from '../src/placestory/cards.js';
 import { dayStamp, setNestDayForced } from '../src/placestory/park/rules.js';
 import { glimpseMark, weightAt, GLIMPSE_S, createGlimpse } from '../src/placestory/park/glimpse.js';
+import { setCuesForced } from '../src/cues.js';
 import { aimFor, createIdle, thirdAsk, cardHint, HINT, EARS_S, TROT_S, PERK_EVERY, TROT_M } from '../src/placestory/park/help.js';
 import * as P from '../src/placestory/park/spots.js';
 import { running } from '../src/placestory/park/index.js';
@@ -15,7 +18,7 @@ import { withOffWords, bannedIn } from './helpers/offwords.js';
 const DT = 1 / 20;
 beforeAll(async () => { await areas.ensureAll(['park']); await loadPlaceStory('park', false); });
 beforeEach(() => { globalThis.document = fakeDocument(); globalThis.innerWidth = 375; globalThis.innerHeight = 812; });
-afterEach(() => { delete globalThis.document; delete globalThis.innerWidth; delete globalThis.innerHeight; setNestDayForced(null); cardHint.text = ''; });
+afterEach(() => { delete globalThis.document; delete globalThis.innerWidth; delete globalThis.innerHeight; setNestDayForced(null); setCuesForced(null); cardHint.text = ''; });
 
 const REC = { step: 0, done: 0, flags: 0, keeps: 0, best: [0, 0, 0, 0], time: [0, 0, 0, 0], slot: [0, 0, 0, 0, 0, 0, 0, 0] };
 function start(rec, extra = {}) {
@@ -189,6 +192,24 @@ describe('the meow help', () => {
     expect(opened).toHaveLength(1);
     b.end();
   });
+  it('meowing every 25 s for minutes says the card line once; the picture still comes every time (review 2026-12-10)', () => {
+    for (const cued of [false, true]) { // (cued: the line is the ladder's, never the meow's)
+      setCuesForced(cued);
+      const b = start({ step: 1, slot: [dayStamp() - 1 || 255] });
+      let opened = 0, t = 1;
+      b.session.storyCard = { dispose() {}, open() { opened++; } };
+      b.session.cat.position.set(P.OAK.x, 0, P.OAK.z + 5);
+      const run = (s) => { for (let i = 0; i < s * 4; i++) { t += 0.25; b.session.story.update(0.25, t, b.session.cat.position); } };
+      for (let i = 0; i < 12; i++) {
+        run(25);
+        const before = opened;
+        b.session.story.meow(b.session.cat.position);
+        expect(opened - before).toBe(!cued && i === 2 ? 1 : 0);
+        expect(running.now.scene.thought.visible).toBe(i >= 1);
+      }
+      b.end();
+    }
+  });
   it('the first and second meow never open the card', () => {
     const b = start({ step: 1, slot: [dayStamp() - 1 || 255] });
     let n = 0;
@@ -205,4 +226,3 @@ describe('the meow help', () => {
     withOffWords(() => { for (const l of HINT) expect(bannedIn(l)).toBeNull(); });
   });
 });
-void running;
