@@ -315,6 +315,7 @@ function upDown(/** @type {string} */ id, /** @type {{ x: number, z: number }} *
 upDown('bin', S(14.5, 36.6), S(14.5, 35.35), 'bin', 'wall', 'bin-1');
 upDown('shed', S(14.5, 35.0), S(14.5, 33.4), 'bin', 'wall', 'bin-1', 'shed');
 upDown('garages', S(13.2, 31.5), S(11.4, 31.5), 'crate', null, 'garages'); // 0.8: no drop mirrors it
+drops.push({ id: 'garages-alley', from: S(11.4, 31.5), to: S(11.4, 34.5), mark: 'wall', prop: 'garages' });
 drops.push({ id: 'shed-alley', from: S(16.6, 31.5), to: S(18.3, 31.5), mark: 'wall', prop: 'shed' });
 drops.push({ id: 'garages-bags', from: S(BIN_BAGS.x, 33.6), to: S(BIN_BAGS.x, BIN_BAGS.z), mark: 'bags', prop: 'binBags' });
 
