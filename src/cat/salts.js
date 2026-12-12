@@ -21,7 +21,7 @@
 //   300, 301   round 8 as revised (open PR), sploot
 //   310, 311   round 8 as revised (open PR), paw-bat
 //   310        stair-descent design: clashed with the paw-bat, so it was built on 360 (stairHop)
-// Taken since: 340 (napEar, round 3's sleep swivel, built). No number named: round 2's swim bob. It, and any new design, take
+// Taken since: 326 (sleepNod, the sleepy nod before the nap, built), 340 (napEar, round 3's sleep swivel, built). No number named: round 2's swim bob. It, and any new design, take
 // one from 324 up (322 is listenPaw, 323 is trotSkip; other queued jobs claim 342 and 355 among others: read the open briefs first).
 export const SALTS = Object.freeze({
   // idlelife.js
@@ -49,6 +49,8 @@ export const SALTS = Object.freeze({
   // trotskip.js: the coin per set-off, and each cat's hop height
   trotSkip: 323,
   // headbunt.js: which glances at a close friend get a head-bunt (325: listenpaw took 322 on main)
+  // sleepnod.js: which sits nod (322 was listenpaw on main; 326 per the cat-motion renumber review)
+  sleepNod: 326,
   headBunt: 325,
   // liplick.js: the coin for a meal's lick
   lick: 333,
