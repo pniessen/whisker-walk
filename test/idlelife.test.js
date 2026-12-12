@@ -72,6 +72,7 @@ describe('the channel salts (src/cat/salts.js)', () => {
       doubleTake: 260, doubleTakeDrift: 261,
       watchTip: 320, watchTipDrift: 321, // added with the watching tail tip
       rest: 190, sploot: 300, splootDrift: 301, // added with the sploot
+      trotSkip: 323, // added with the happy trot-skip
       listenPaw: 322,
       headBunt: 325, // added with the head-bunt
       lick: 333, // added with the lip-lick
