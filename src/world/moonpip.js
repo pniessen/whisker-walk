@@ -29,9 +29,10 @@ export const PIP = Object.freeze({
   crumbEvery: 0.6, crumbMax: 200, level: 1.2, hearR: 6, wake: 1.1, beep: 0.8, dance: 2.6, turn: 9,
 });
 
-const SQ = (n) => n * n;
+const SQ = (/** @type {number} */ n) => n * n;
 
 // Push (x, z) out of every collider by `pad` m beyond its edge (two passes, so a corner between two settles); true if it moved.
+/** @param {import('../types/render.js').XZ} p @param {readonly import('../types/render.js').Disc[]} colliders */
 export function pushOut(p, colliders, pad = PIP.radius) {
   let moved = false;
   for (let pass = 0; pass < 2; pass++) {
@@ -55,6 +56,7 @@ export function pushOut(p, colliders, pad = PIP.radius) {
 }
 
 // One step toward (tx, tz): returns the distance still to go after it. Pure on `p` (moves it).
+/** @param {import('../types/render.js').XZ} p @param {number} tx @param {number} tz @param {number} speed @param {number} dt */
 export function stepToward(p, tx, tz, speed, dt) {
   const dx = tx - p.x;
   const dz = tz - p.z;
@@ -66,11 +68,12 @@ export function stepToward(p, tx, tz, speed, dt) {
   return d - step;
 }
 
-const smooth = (k) => { const t = Math.min(1, Math.max(0, k)); return t * t * (3 - 2 * t); };
-const turnTo = (cur, want, k) => { let d = ((want - cur + Math.PI) % (Math.PI * 2) + Math.PI * 2) % (Math.PI * 2) - Math.PI; return cur + d * Math.min(1, k); };
+const smooth = (/** @type {number} */ k) => { const t = Math.min(1, Math.max(0, k)); return t * t * (3 - 2 * t); };
+const turnTo = (/** @type {number} */ cur, /** @type {number} */ want, /** @type {number} */ k) => { let d = ((want - cur + Math.PI) % (Math.PI * 2) + Math.PI * 2) % (Math.PI * 2) - Math.PI; return cur + d * Math.min(1, k); };
 
 // (beauty round 4) Pip's tone, baked: the top of the shell a touch brighter, the underside greyer, a ragged scuff band low on the shell where he has rolled through dust,
 // and a few dark smears. Into the vertex colours (the geometry is in his own local frame); no draw, no texture.
+/** @param {THREE.BufferGeometry} geo */
 export function pipShade(geo) {
   const pos = geo.attributes.position; const nor = geo.attributes.normal; const col = geo.attributes.color;
   if (!pos || !nor || !col) return geo;
@@ -89,6 +92,7 @@ export function pipShade(geo) {
 // ---- the model: four meshes, about 640 triangles -------------------------------------------------------------------------
 // (beauty round 4) The lantern was one flat colour (a basic material: it is lit by its own colour, the life animates that). A vertex gradient is multiplied into it: the
 // brightest at its crown and the middle of its front, dimmer toward its rim and foot, so it reads as a glowing glass globe, not a disc. Pure on the geometry.
+/** @param {THREE.BufferGeometry} geo */
 export function lanternGlow(geo) {
   const pos = geo.attributes.position;
   const col = new Float32Array(pos.count * 3);
@@ -113,7 +117,7 @@ export function buildPip() {
   body.push(paint(new THREE.BoxGeometry(0.1, 0.07, 0.04).translate(0, 0.36, 0.265), 0x4fd6c4)); // a little chest panel
   // (beauty round 4) panel lines and fittings: three thin dark seams round the shell (a belt line and two meridians), a vent of three slots under the chest panel, two
   // shoulder pods with a dark socket each, a lantern cage ring, a kick-plate under the axle block and a battery hatch on the back.
-  const seam = (g) => body.push(paint(g, 0x8f98a8));
+  const seam = (/** @type {THREE.BufferGeometry} */ g) => body.push(paint(g, 0x8f98a8));
   seam(new THREE.TorusGeometry(0.272, 0.007, 3, 14).rotateX(Math.PI / 2).translate(0, 0.45, 0));
   seam(new THREE.TorusGeometry(0.273, 0.007, 3, 14).rotateY(Math.PI / 2 + 0.5).translate(0, 0.33, 0).scale(1, 0.92, 1));
   for (let i = 0; i < 3; i++) body.push(paint(new THREE.BoxGeometry(0.1, 0.012, 0.012).translate(0, 0.28 - i * 0.025, 0.272 - i * 0.002), 0x39404c));
@@ -153,12 +157,13 @@ const LANTERN = { off: new THREE.Color(0x3a3322), on: new THREE.Color(0xffe39a) 
 const SCRATCH = new THREE.Color();
 
 // createPip({ scene, ground, colliders, reducedMotion, awake }) -> pip
-export function createPip({ scene, ground, colliders = [], reducedMotion = false, awake = false }) {
+/** @param {{ scene: THREE.Scene, ground: import('../types/render.js').Ground, colliders?: readonly import('../types/render.js').Disc[], reducedMotion?: boolean, awake?: boolean }} opts */
+export function createPip({scene, ground, colliders = [], reducedMotion = false, awake = false }) {
   const built = buildPip();
   const { group, tilt, lantern, wheel } = built;
   const pos = { x: PIP_SLEEP.x, z: PIP_SLEEP.z };
   const lastCrumb = { x: 0, z: 0, y: 0, set: false };
-  const crumbs = [];
+  const crumbs = /** @type {import('../types/render.js').XZ[]} */ ([]);
   let state = awake ? 'following' : 'asleep';
   let t0 = 0; // the clock the state began on
   let clock = 0;
@@ -200,9 +205,9 @@ export function createPip({ scene, ground, colliders = [], reducedMotion = false
     rejoin() { crumbs.length = 0; lastCrumb.set = false; },
     beep() { beepAt = clock; },
     dance() { danceAt = clock; },
-    lookAt(x, z) { yaw = Math.atan2(x - pos.x, z - pos.z); },
+    lookAt(/** @type {number} */ x, /** @type {number} */ z) { yaw = Math.atan2(x - pos.x, z - pos.z); },
     // one frame; `cat` = { x, y, z, perched }; `taken`: a power cell is in her mouth or in the Core, so there is nothing left to lead her to
-    update(dt, t, cat, taken = false) {
+    update(/** @type {number} */ dt, /** @type {number} */ t, /** @type {{ x: number, y: number, z: number, perched?: boolean } | null | undefined} */ cat, taken = false) {
       if (disposed) return;
       const step = dt > 0 ? dt : 0;
       if (step > 0) dtLast = step;
@@ -257,7 +262,7 @@ export function createPip({ scene, ground, colliders = [], reducedMotion = false
     },
   };
 
-  function animate(t) {
+  function animate(/** @type {number} */ t) {
       const still = reducedMotion;
       // the lantern: low asleep, up over the wake, a gentle pulse awake, a flash on a beep and in the dance
       let want = state === 'asleep' ? 0.12 : 1;

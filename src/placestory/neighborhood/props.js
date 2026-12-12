@@ -145,6 +145,12 @@ export const strandMesh = (/** @type {string} */ who, /** @type {{ x: number, z:
   box(0.2, 0.03, 0.03, WOOL, [p.x + 0.52, 0.045, p.z + 0.06], [0, 0.6, 0]),
 ]);
 
+// the wool she has set down, a bright red tangle on the bare earth that shows from a way off (?cues=1)
+export const woolPatchMesh = (/** @type {string} */ who, /** @type {{ x: number, z: number }} */ p) => mesh(`woolPatch:${who}`, [
+  disc(0.42, WOOL, [p.x + 0.1, 0.03, p.z + 0.04]),
+  ...[[0.2, 0.1], [-0.12, 0.2], [0.02, -0.22], [0.3, -0.14], [-0.24, -0.08]].map(([dx, dz], i) => ball(0.1, i % 2 ? 0xe86a70 : WOOL, [p.x + dx, 0.08, p.z + dz], [1.3, 0.6, 1.3])),
+]);
+
 // ---- the soft things, and the button -----------------------------------------
 export const pompomMesh = () => mesh('pompom', [
   ball(0.075, 0xf6c04a), ...[[1, 0, 0], [-1, 0, 0], [0, 1, 0], [0, -0.7, 0], [0, 0, 1], [0, 0, -1], [0.7, 0.7, 0.5], [-0.7, 0.6, -0.6]].map(([x, y, z]) => ball(0.038, 0xfbd978, [x * 0.065, y * 0.065, z * 0.065])),

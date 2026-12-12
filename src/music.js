@@ -26,7 +26,7 @@ const ROOTS = {
 
 // Fisher-Yates using the supplied rng, so beat placement stays deterministic
 // for a given seed (never Math.random).
-function shuffled(rng, arr) {
+function shuffled(/** @type {() => number} */ rng, /** @type {number[]} */ arr) {
   const a = arr.slice();
   for (let i = a.length - 1; i > 0; i--) {
     const j = Math.floor(rng() * (i + 1));
@@ -39,8 +39,8 @@ function shuffled(rng, arr) {
 // scale. `rng` is caller-owned (mulberry32 in practice) so the same seed
 // always yields the same phrase — createMusic derives a fresh rng per
 // phrase from mulberry32(seed + phraseIndex).
-export function composePhrase(rng, { mood = 'day', area, lib } = /** @type {any} */ ({})) {
-  const root = ROOTS[mood] ?? ROOTS.day;
+export function composePhrase(/** @type {() => number} */ rng, { mood = 'day', area, lib } = /** @type {any} */ ({})) {
+  const root = ROOTS[/** @type {keyof typeof ROOTS} */ (mood)] ?? ROOTS.day;
   // A themed area (musicthemes.js, loaded on first use so start-up stays small; `lib` is that module) composes its own phrase; no theme (the
   // neighborhood, an unknown id, no area) falls through to the original.
   const th = lib ? lib.themeFor(area, mood) : null;
@@ -53,9 +53,9 @@ export function composePhrase(rng, { mood = 'day', area, lib } = /** @type {any}
   const baseCount = 4 + Math.floor(rng() * 4); // 4..7 inclusive
   const count = mood === 'rain' ? Math.max(1, Math.round(baseCount * 0.4)) : baseCount;
 
-  const beats = shuffled(rng, [0, 1, 2, 3, 4, 5, 6, 7]).slice(0, count).sort((a, b) => a - b);
+  const beats = shuffled(rng, [0, 1, 2, 3, 4, 5, 6, 7]).slice(0, count).sort((/** @type {number} */ a, /** @type {number} */ b) => a - b);
 
-  const steps = beats.map((beat) => {
+  const steps = beats.map((/** @type {number} */ beat) => {
     const degree = SCALE[Math.floor(rng() * SCALE.length)];
     const octaveUp = rng() < 0.2; // occasional +12 lift, per the brief
     const note = degree + (octaveUp ? 12 : 0);
@@ -80,7 +80,7 @@ export const hooks = /** @type {{ cue?: (k: string) => void }} */ ({}); // ?musi
 /** The theme song: 'menu', 'quiet', 'hook' or 'off'. Does nothing without ?music2=1. */
 export const themeCue = (/** @type {string} */ k) => hooks.cue?.(k);
 
-export function createMusic(getCtx, getMaster) {
+export function createMusic(/** @type {() => AudioContext} */ getCtx, /** @type {() => AudioNode} */ getMaster) {
   let intervalId = /** @type {ReturnType<typeof setInterval> | null} */ (null);
   let musicGain = /** @type {GainNode | null} */ (null);
   let volume = 1; // matches audio.js's default-to-full-volume-if-unwired convention
@@ -138,8 +138,8 @@ export function createMusic(getCtx, getMaster) {
   }
 
   // pluck: triangle osc → lowpass 1800 → exponential-decay envelope (0.35s).
-  function schedulePluck(ctx, freq, when, len, vel = 1, voice = null) {
-    if (voice) return /** @type {NonNullable<typeof lib>} */ (lib).playVoice(ctx, musicGain, freq, when, len, vel, voice);
+  function schedulePluck(/** @type {AudioContext} */ ctx, /** @type {number} */ freq, /** @type {number} */ when, /** @type {number} */ len, vel = 1, voice = /** @type {string | null | undefined} */ (null)) {
+    if (voice) return /** @type {NonNullable<typeof lib>} */ (lib).playVoice(ctx, /** @type {GainNode} */ (musicGain), freq, when, len, vel, voice);
     const osc = ctx.createOscillator();
     osc.type = 'triangle';
     osc.frequency.value = freq;
@@ -150,17 +150,17 @@ export function createMusic(getCtx, getMaster) {
     const dur = 0.35 * Math.max(1, len);
     g.gain.setValueAtTime(0.16, when);
     g.gain.exponentialRampToValueAtTime(0.001, when + dur);
-    osc.connect(filt).connect(g).connect(musicGain);
+    osc.connect(filt).connect(g).connect(/** @type {GainNode} */ (musicGain));
     osc.start(when);
     osc.stop(when + dur + 0.05);
   }
 
   // bass: plain sine at root/2, once per bar (phrase).
-  function scheduleBass(ctx, rootFreq, when) {
+  function scheduleBass(/** @type {AudioContext} */ ctx, /** @type {number} */ rootFreq, /** @type {number} */ when) {
     if (theme?.drone) { for (const sm of theme.drone) bassNote(ctx, rootFreq * Math.pow(2, sm / 12), when); return; }
     bassNote(ctx, rootFreq / 2, when);
   }
-  function bassNote(ctx, freq, when) {
+  function bassNote(/** @type {AudioContext} */ ctx, /** @type {number} */ freq, /** @type {number} */ when) {
     const osc = ctx.createOscillator();
     osc.type = 'sine';
     osc.frequency.value = freq;
@@ -169,7 +169,7 @@ export function createMusic(getCtx, getMaster) {
     g.gain.setValueAtTime(0.0001, when);
     g.gain.linearRampToValueAtTime(0.12, when + 0.06);
     g.gain.exponentialRampToValueAtTime(0.001, when + dur);
-    osc.connect(g).connect(musicGain);
+    osc.connect(g).connect(/** @type {GainNode} */ (musicGain));
     osc.start(when);
     osc.stop(when + dur + 0.05);
   }
@@ -177,7 +177,7 @@ export function createMusic(getCtx, getMaster) {
   // pad: the chord, doubled per-tone by two triangles detuned ±4 cents
   // (classic unison-detune pad thickening), 1.2s attack, gain 0.02, held
   // until the next pad (every 2 bars) or stop() kills it.
-  function schedulePad(ctx, rootFreq, chord, when) {
+  function schedulePad(/** @type {AudioContext} */ ctx, /** @type {number} */ rootFreq, /** @type {number[]} */ chord, /** @type {number} */ when) {
     killPad();
     const g = ctx.createGain();
     g.gain.setValueAtTime(0.0001, when);
@@ -191,7 +191,7 @@ export function createMusic(getCtx, getMaster) {
         g.gain.linearRampToValueAtTime(0.0005, when + span * 0.98);
       } else g.gain.linearRampToValueAtTime(pg, when + 1.2);
     } else g.gain.linearRampToValueAtTime(0.02, when + 1.2);
-    g.connect(musicGain);
+    g.connect(/** @type {GainNode} */ (musicGain));
     const oscs = [];
     for (const semi of chord) {
       for (const detune of [-4, 4]) {
@@ -242,7 +242,7 @@ export function createMusic(getCtx, getMaster) {
     get playing() { return playingFlag; },
     // seed/mood per the brief: room walks share roomSeed so co-walkers hear
     // the same song; mood picks the root + (for dusk) a slower beat feel.
-    start(newSeed, newMood = 'day', newArea = /** @type {string | null} */ (null)) {
+    start(/** @type {number} */ newSeed, newMood = 'day', newArea = /** @type {string | null} */ (null)) {
       // Remembered regardless of whether this call actually starts playing —
       // see the `pendingStart` declaration above and setVolume() below.
       pendingStart = { seed: (newSeed ?? 0) >>> 0, mood: newMood, area: newArea };
@@ -259,7 +259,7 @@ export function createMusic(getCtx, getMaster) {
       seed = pendingStart.seed;
       mood = pendingStart.mood;
       area = pendingStart.area;
-      theme = lib ? lib.themeFor(area, mood) : null;
+      theme = lib ? lib.themeFor(/** @type {string} */ (area), mood) : null;
       beatDur = theme ? theme.beat : BASE_BEAT_DUR * (mood === 'dusk' ? 1.15 : 1); // dusk: same 70bpm grid, slightly longer beats = slower feel
       beatCursor = 0;
       phraseIndex = -1;
@@ -287,7 +287,7 @@ export function createMusic(getCtx, getMaster) {
     // raising the slider back above 0 — even mid-walk, with no fresh start()
     // call — resumes the same seed/mood instead of staying silent until the
     // next walk.
-    setVolume(v) {
+    setVolume(/** @type {unknown} */ v) {
       volume = typeof v === 'number' && Number.isFinite(v) ? Math.min(1, Math.max(0, v)) : volume;
       applyGain();
       if (volume === 0 && playingFlag) {
@@ -300,7 +300,7 @@ export function createMusic(getCtx, getMaster) {
     // musicGain.gain directly via applyGain() WITHOUT touching the
     // scheduler/intervalId — unmuting mid-walk resumes seamlessly right
     // where the generated phrase already is, instead of restarting the song.
-    setMuted(m) {
+    setMuted(/** @type {unknown} */ m) {
       muted = !!m;
       applyGain();
     },

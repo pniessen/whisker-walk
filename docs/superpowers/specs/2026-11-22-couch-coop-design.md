@@ -12,7 +12,7 @@ Everything under "What the code does today" was read in this worktree. Numbers m
 
 Today co-walk is two devices online (`src/net.js`, `src/remotecats.js`). The owner's TV design (decision 2) said: one player, and nothing may make two pads impossible later. This is that later.
 
-Anti-goals (from the players, as the other specs have them): the 9-year-old is never stuck waiting for his sister's cat; the 11-year-old is never dragged along by the camera; nobody loses a find to the other kid's sync; nothing says "Player 2"; no text under 24 px on the TV.
+Anti-goals (from the players, as the other specs have them): the younger child is never stuck waiting for his sister's cat; the older child is never dragged along by the camera; nobody loses a find to the other kid's sync; nothing says "Player 2"; no text under 24 px on the TV.
 
 ## 1. Answers at a glance
 
@@ -175,7 +175,7 @@ Keyboard is always player one (today's arrows and WASD, E, Space, M ...); the fi
 | Scars | per cat (`scars[key]`) as today; cat 2 scars on its own key |
 | "Who found it" | a per-walk tally in the summary card: "Mochi found 7, Pip found 5". Not saved. |
 
-Why first: no save change, no cloud change, no cat-login change, no second 150 kB save, no merge, and the 9-year-old cannot lose something because of his sister's save. The cost is that the kids share one pot of paws; the summary tally is the fairness answer. If a kid wants "my own paws", that is Option B.
+Why first: no save change, no cloud change, no cat-login change, no second 150 kB save, no merge, and the younger child cannot lose something because of his sister's save. The cost is that the kids share one pot of paws; the summary tally is the fairness answer. If a kid wants "my own paws", that is Option B.
 
 ### Option B, milestone 7 only if asked: a second saved profile
 
@@ -317,13 +317,13 @@ Each milestone ends with: the named test files, `npm test` once (never between 1
 
 - Chrome's handling of **two DualSenses**: whether both appear with `mapping === 'standard'`, their `index` order, whether both `id` strings are identical, and what happens on a Bluetooth re-pair.
 - Whether `gamepadconnected` fires for a second pad in the same order after sleep and wake, and how long a DualSense stays awake with no input.
-- Real input latency and stick feel with two pads, hold-to-hop timing for a 9-year-old, and whether a quarter turn feels fair.
+- Real input latency and stick feel with two pads, hold-to-hop timing for a young reader, and whether a quarter turn feels fair.
 - The **frame budget**: milliseconds and fps on the TV Mac with two cats at step 3, at 1080p and 4K, in the Fair, Docks and Neighborhood. The computed triangle numbers above are cap arithmetic, not measurements.
 - The real "both cats fit" distances (computed 9 / 14 / 23 m at 16:9; the TV's aspect and any overscan change them).
 - Safari and the iOS WKWebView with two pads (pass-through unverified, as the TV spec says).
 - Whether one gondola or coaster car can hold two cats (the seat model has one `perchHold` per cat; not read in depth).
 - Whether the clan's role rule "fed by two players" can be gamed by a local second cat (not checked in `colony.js`).
-- Anything the kids feel: whether follow-when-idle is helpful or annoying, whether "no free orbit" is acceptable to the 11-year-old.
+- Anything the kids feel: whether follow-when-idle is helpful or annoying, whether "no free orbit" is acceptable to the older child.
 - Agents can test with fake `navigator.getGamepads` and the browser pane, and will say so; nothing here was run.
 
 ## 16. Open questions for the owner (6)

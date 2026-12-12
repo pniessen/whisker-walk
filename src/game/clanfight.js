@@ -84,7 +84,7 @@ const TUMBLE_SPOTS = 16; // points round the tumble's circle: 0.31 m apart at th
 // `terrain` (the walk's ground, src/ground.js; null or flat is flat) also
 // drops every spot off my anchor's level (Gorge part 1, R11); a spot's `y`
 // stays relative to the ground under it.
-export function fightReach(spot, foeAt, ok = /** @type {any} */ (() => true), { actions = false, reachY = null, terrain = null } = /** @type {any} */ ({})) {
+export function fightReach(/** @type {XZ} */ spot, /** @type {XZ} */ foeAt, ok = /** @type {any} */ (() => true), { actions = false, reachY = null, terrain = null } = /** @type {any} */ ({})) {
   let nx = spot.x - foeAt.x;
   let nz = spot.z - foeAt.z;
   const gap = Math.hypot(nx, nz);
@@ -94,8 +94,8 @@ export function fightReach(spot, foeAt, ok = /** @type {any} */ (() => true), { 
   const T = terrain && !terrain.flat ? terrain : null;
   const y0 = T ? T.y(spot.x, spot.z) : 0;
   const keep = T
-    ? (p, i) => i === 0 || (ok(p.x, p.z) === true && Math.abs(T.y(p.x, p.z) - y0) <= FIGHT_LEVEL_TOL)
-    : (p, i) => i === 0 || ok(p.x, p.z) === true;
+    ? (/** @type {XZ} */ p, /** @type {number} */ i) => i === 0 || (ok(p.x, p.z) === true && Math.abs(T.y(p.x, p.z) - y0) <= FIGHT_LEVEL_TOL)
+    : (/** @type {XZ} */ p, /** @type {number} */ i) => i === 0 || ok(p.x, p.z) === true;
   if (actions) {
     return {
       mid, axis: { x: nx, z: nz },
@@ -138,19 +138,19 @@ const STEP_IN = 0.15;     // m of the stare beat's step in
 // nearest its mirror image (whichever way a sidestep goes): a spot's y is the
 // most of the samples it is nearest to. Only the nearest, so a leap's height
 // is never put on a spot nearer a tree than the leap is.
-function actionSpots(at, fx, fz, gap, backs, sides, samples) {
-  const local = [{ a: 0, s: 0 }, ...backs.map((b) => ({ a: -b, s: 0 }))];
+function actionSpots(/** @type {XZ} */ at, /** @type {number} */ fx, /** @type {number} */ fz, /** @type {number} */ gap, /** @type {number[]} */ backs, /** @type {number[]} */ sides, /** @type {{ along: number, side: number, y: number }[] | null | undefined} */ samples) {
+  const local = [{ a: 0, s: 0 }, ...backs.map((/** @type {number} */ b) => ({ a: -b, s: 0 }))];
   const from = -FLINCH_BACK, to = Math.max(gap, 0);
   const n = Math.max(1, Math.ceil((to - from) / REACH_STEP));
   for (let i = 0; i <= n; i++) local.push({ a: from + ((to - from) * i) / n, s: 0 });
   local.push({ a: gap / 2, s: 0 }, { a: STEP_IN, s: 0 });
   for (const s of sides) local.push({ a: 0, s }, { a: 0, s: -s });
-  const spots = [];
+  const spots = /** @type {{ a: number, s: number, y: number }[]} */ ([]);
   for (const p of local) {
     if (!spots.some((q) => Math.abs(q.a - p.a) < 1e-9 && Math.abs(q.s - p.s) < 1e-9)) spots.push({ a: p.a, s: p.s, y: 0 });
   }
   if (Array.isArray(samples)) {
-    const nearest = (a, s) => {
+    const nearest = (/** @type {number} */ a, /** @type {number} */ s) => {
       let best = spots[0], bd = Infinity;
       for (const q of spots) {
         const d = (q.a - a) ** 2 + (q.s - s) ** 2;
@@ -165,7 +165,7 @@ function actionSpots(at, fx, fz, gap, backs, sides, samples) {
   }
   const rx = -fz, rz = fx;
   return spots.map(({ a, s, y }) => {
-    const p = { x: at.x + fx * a + rx * s, z: at.z + fz * a + rz * s };
+    const p = /** @type {{ x: number, z: number, y?: number }} */ ({ x: at.x + fx * a + rx * s, z: at.z + fz * a + rz * s });
     if (y > 0) p.y = y;
     return p;
   });
@@ -201,17 +201,18 @@ const REACH_CELL = 0.01; // m: samples are kept as the most per cell
 // torso centre it turns about), and `y`, how far its top rises there above its
 // standing top: placeFrame's y (without the roll's term) plus its pose's
 // POSE_TOP of its top. Pure: no THREE.
-export function reachYFor(meDims, itDims, gap) {
+/** @typedef {{ top: number, backY: number, pinnedBackY: number, hindZ: number, pivotY: number, poseTop?: Record<string, number> }} FightDims */
+export function reachYFor(/** @type {FightDims} */ meDims, /** @type {FightDims} */ itDims, /** @type {number} */ gap) {
   const dims = { me: cleanDims(meDims), it: cleanDims(itDims) };
   const g = Number.isFinite(gap) && gap > 0 ? gap : FIGHT_GAP;
-  const cells = { me: new Map(), it: new Map() };
+  const cells = { me: /** @type {Map<string, { along: number, side: number, y: number }>} */ (new Map()), it: /** @type {Map<string, { along: number, side: number, y: number }>} */ (new Map()) };
   const placed = { dAlong: 0, dSide: 0, y: 0 };
-  const add = (who, f) => {
+  const add = (/** @type {'me' | 'it'} */ who, /** @type {ReturnType<typeof makeFrame>} */ f) => {
     const d = dims[who];
     placeFrame(f, d, placed);
     const along = placed.dAlong;
     const side = placed.dSide - d.pivotY * Math.sin(f.roll || 0);
-    const catTop = Object.hasOwn(POSE_TOP, f.pose) ? POSE_TOP[f.pose] : POSE_TOP_MAX;
+    const catTop = Object.hasOwn(POSE_TOP, f.pose) ? POSE_TOP[/** @type {keyof typeof POSE_TOP} */ (f.pose)] : POSE_TOP_MAX;
     const ownTop = d.poseTop && Object.hasOwn(d.poseTop, f.pose) ? d.poseTop[f.pose] : 0;
     const y = placed.y - d.pivotY * (1 - Math.cos(f.roll || 0)) + Math.max(catTop, ownTop) * d.top;
     if (!(y > 0)) return;
@@ -225,7 +226,7 @@ export function reachYFor(meDims, itDims, gap) {
     const u = i / REACH_US;
     for (const kind of ACTION_KINDS) {
       for (const big of kind === 'roll' ? [true] : [false, true]) {
-        for (const by of ['me', 'it']) {
+        for (const by of /** @type {const} */ (['me', 'it'])) {
           const other = by === 'me' ? 'it' : 'me';
           actionFrame(kind, big, u, { gap: g, winBackY: dims[by].backY, loseBackY: dims[other].pinnedBackY }, fr);
           add(by, fr.win);
@@ -241,13 +242,13 @@ export function reachYFor(meDims, itDims, gap) {
     for (const answer of ['pounce', 'swipe', 'dodge']) add('me', preludeFrame({ answer }, 'me', u, f));
     for (const move of MOVES) add('it', preludeFrame({ move }, 'it', u, f));
   }
-  const list = (m) => [...m.values()].map((c) => ({ along: c.along + 0, side: c.side + 0, y: c.y }));
+  const list = (/** @type {Map<string, { along: number, side: number, y: number }>} */ m) => [...m.values()].map((c) => ({ along: c.along + 0, side: c.side + 0, y: c.y }));
   return { me: list(cells.me), it: list(cells.it) };
 }
 
-function cleanDims(d) {
-  const n = (v) => (Number.isFinite(v) && v > 0 ? v : 0);
-  const out = { top: n(d?.top), backY: n(d?.backY), pinnedBackY: n(d?.pinnedBackY), hindZ: n(d?.hindZ), pivotY: n(d?.pivotY) };
+function cleanDims(/** @type {Partial<FightDims> | null | undefined} */ d) {
+  const n = (/** @type {number | undefined} */ v) => (Number.isFinite(v) && /** @type {number} */ (v) > 0 ? /** @type {number} */ (v) : 0);
+  const out = /** @type {FightDims} */ ({ top: n(d?.top), backY: n(d?.backY), pinnedBackY: n(d?.pinnedBackY), hindZ: n(d?.hindZ), pivotY: n(d?.pivotY) });
   if (d?.poseTop && typeof d.poseTop === 'object') out.poseTop = d.poseTop;
   return out;
 }
@@ -263,7 +264,7 @@ const FACE_FAR = 50; // m
 // Under reduced motion, as the action starts (with its puff).
 
 // The owned specials, in catalogue order: [{ id, name, hint, answers }].
-function ownedSpecials(ids) {
+function ownedSpecials(/** @type {unknown} */ ids) {
   if (!Array.isArray(ids)) return [];
   return FIGHT_MOVES.filter((m) => ids.includes(m.id));
 }
@@ -359,7 +360,7 @@ function createSheet(ui) {
         wins: fight.wins,
         losses: fight.losses,
         line,
-        specials: owned.map((m) => ({ id: m.id, name: m.name, hint: m.hint, used: used.includes(m.id) })),
+        specials: owned.map((m) => ({ id: m.id, name: m.name, hint: m.hint, used: !!fight.combo || used.includes(m.id) })), ...(fight.combo ? { combo: true } : {}),
       });
     },
   };
@@ -378,15 +379,16 @@ function setFightFields(s, fight, pose) {
 
 // A new fight with its own rng. Specials whatever `actions` is (R6); the
 // actions' lengths and the longer beats only with them.
-/** @param {{ seed: string, playerSpecial: Parameters<typeof edgeFor>[0], playerStars: Parameters<typeof sensesLook>[0], reducedMotion: boolean, owned: ReturnType<typeof ownedSpecials>, actions: boolean, flow?: { timing(rm: boolean): object } }} opts */
-function newFight({ seed, playerSpecial, playerStars, reducedMotion, owned, actions, flow }) {
-  return createFight(/** @type {Parameters<typeof createFight>[0]} */ ({
+/** @typedef {ReturnType<typeof createFight> & { step(dt: number): FightRound[], answer(button: string): FightRound[] }} Fight */
+/** @param {{ seed: string, playerSpecial: Parameters<typeof edgeFor>[0], playerStars: Parameters<typeof sensesLook>[0], reducedMotion: boolean, owned: ReturnType<typeof ownedSpecials>, actions: boolean, flow?: { timing(rm: boolean, rank?: unknown): object }, rank?: unknown }} opts */
+function newFight({ seed, playerSpecial, playerStars, reducedMotion, owned, actions, flow, rank }) {
+  return /** @type {Fight} */ (createFight(/** @type {Parameters<typeof createFight>[0]} */ ({
     rng: mulberry32(seedFromCode(seed)),
     edge: edgeFor(playerSpecial), look: sensesLook(playerStars, LONGER_LOOK),
     reducedMotion,
     specials: owned.map((m) => ({ id: m.id, answers: m.answers })),
-    ...(actions ? { actionTime: (/** @type {FightRound} */ e) => actionTime(e, reducedMotion), beatTime: BEAT_TIME } : {}), ...flow?.timing(reducedMotion), // ?flow=1: short results
-  }));
+    ...(actions ? { actionTime: (/** @type {FightRound} */ e) => actionTime(e, reducedMotion), beatTime: BEAT_TIME } : {}), ...flow?.timing(reducedMotion, rank), // ?flow=1: short results, and the combo for her rank
+  })));
 }
 
 // The beat a round's result plays; with `actions`, the action it plays as too.
@@ -502,7 +504,7 @@ function createFinish(c) {
 /** @param {any} opts */
 export function createClanFight({
   intruders, ui, audio, fx, hud, log,
-  areaId, walkStamp, playerId, playerSpecial, playerStars = null, reducedMotion = false,
+  areaId, walkStamp, playerId, playerSpecial, playerStars = null, playerRank = () => null, reducedMotion = false,
   now = () => Date.now() / 1000,
   isGround = () => true,
   player = null,
@@ -530,7 +532,7 @@ export function createClanFight({
   let sess = /** @type {import('../types/clanfight.js').FightSession | null} */ (null);
   let visit = /** @type {string | null} */ (null);
   let foe = /** @type {{ name: string, clan: string } | null} */ (null);      // { name, clan } of this fight's intruder
-  let fight = /** @type {ReturnType<typeof createFight>} */ (/** @type {unknown} */ (null)); // null while no fight runs: every reader is gated on `mode`
+  let fight = /** @type {Fight} */ (/** @type {unknown} */ (null)); // null while no fight runs: every reader is gated on `mode`
   let spot = /** @type {{ x: number, z: number }} */ (/** @type {unknown} */ (null));     // my cat's spot for the rounds
   let foeAt = /** @type {{ x: number, z: number }} */ (/** @type {unknown} */ (null));    // where the intruder is held
   let act = /** @type {import('../types/clanfight.js').FightBeat | null} */ (null);      // the beat being played: { kind, t, ... }
@@ -547,7 +549,7 @@ export function createClanFight({
   const attempts = new Map(); // visit -> fights this device started on it
 
   const { ground, T, sameLevel, onLevelOf, canStep } = footing(isGround, terrain);
-  const onMyLevel = (x, z) => onLevelOf(x, z, spot);
+  const onMyLevel = (/** @type {number} */ x, /** @type {number} */ z) => onLevelOf(x, z, spot);
 
   const { locks, isFoe, lockedNow, canStand } = createGate({ hostileTo, clanHome, picks, now, player, ground });
 
@@ -600,7 +602,7 @@ export function createClanFight({
     owned = ownedSpecials(ownedMoves());
     // Specials whatever `actions` is (R6); the actions' lengths and the
     // longer beats only with them.
-    fight = newFight({ seed: `${walkStamp}|${visit}|${attempt}`, playerSpecial, playerStars, reducedMotion, owned, actions, flow: ui.flow });
+    fight = newFight({ seed: `${walkStamp}|${visit}|${attempt}`, playerSpecial, playerStars, reducedMotion, owned, actions, flow: ui.flow, rank: playerRank() });
     dims = actions ? { me: cleanDims(measureCat(s.cat)), it: cleanDims(intruders.measure?.(visit)) } : /** @type {typeof dims} */ (/** @type {unknown} */ (null));
     lastRound = null;
     lastWonRound = null;
@@ -622,7 +624,7 @@ export function createClanFight({
     onBackOff();
   }
 
-  function beginRounds(s) {
+  function beginRounds(/** @type {import('./clanfightstage.js').WalkCat} */ s) {
     const cat = s.cat.position;
     spot = { x: cat.x, z: cat.z };
     s.fightGait = 0;
@@ -639,31 +641,34 @@ export function createClanFight({
       faceFar = { x: spot.x + nx * FACE_FAR, z: spot.z + nz * FACE_FAR };
       audio.hiss(); // the square-off is the arch beat
     }
-    stagePoses(s);
+    stagePoses(/** @type {import('../types/clanfight.js').FightSession} */ (/** @type {unknown} */ (s)));
     showSheet();
   }
 
-  function answer(move) {
+  function answer(/** @type {string} */ move) {
     if (mode !== 'fight' || !fight) return;
     handle(fight.answer(move));
   }
 
-  function handle(events) {
+  function handle(/** @type {FightRound[]} */ events) {
     for (const e of events) {
       if (mode !== 'fight') return;
       if (e.type === 'clue') {
-        line = null;
+        line = e.combo ? phrase('flow.combo') : act?.missed ? line : null;
         act = { kind: 'clue', t: 0, move: e.move };
+      } else if (e.type === 'comboMiss') { // ?flow=1: the second reply missed, and nothing is lost
+        line = phrase('flow.comboAway'); act = { kind: 'beat', t: 0, beat: 1, missed: true };
       } else if (e.type === 'secondLook') {
         line = FIGHT_LINES.secondLook;
       } else if (e.type === 'round') {
         line = e.won ? FIGHT_LINES.won : FIGHT_LINES.lost;
         act = roundBeat(e, actions, reducedMotion, preludeTime, ui.flow);
+        ui.flow?.carry(act, fight, reducedMotion);
         lastRound = e;
         if (e.won) lastWonRound = e;
         if (e.answer) audio.pounceWhoosh();
       } else if (e.type === 'over') {
-        finish(e.won);
+        finish(/** @type {boolean} */ (e.won));
         return;
       }
     }
@@ -703,14 +708,15 @@ export function createClanFight({
     get uiShowing() {
       return mode === 'challenge' ? 'challenge' : mode === 'idle' ? null : 'fight';
     },
-    key(k) {
+    key(/** @type {string} */ k) {
       if (mode === 'idle') return false;
       return ui.key(k);
     },
     startFight,
     backOff,
     answer,
-    update(dt, s) {
+    afterCamera() { ui.place?.(); }, // the dance's icon and ring, over the camera the frame is drawn from
+    update(/** @type {number} */ dt, /** @type {import('../types/clanfight.js').FightSession} */ s) {
       if (!s?.cat) return;
       sess = s;
       if (mode === 'walkover' || mode === 'fight') {
@@ -750,7 +756,7 @@ export function createClanFight({
     },
     // Would update open the pill for `s` right now? (The border patrol asks
     // before it chases, src/rivalcats.js intercept.) Never while anything is up.
-    wouldChallenge(s) {
+    wouldChallenge(/** @type {FightCat} */ s) {
       if (mode !== 'idle' || !s?.cat) return false;
       const cur = intruders.current();
       if (!isFoe(cur, s)) return false;
@@ -760,7 +766,7 @@ export function createClanFight({
     },
     // A co-walker's fight on this visit (netevents): my pill goes away.
     // True when it was up for that visit.
-    hideChallengeFor(v) {
+    hideChallengeFor(/** @type {unknown} */ v) {
       if (mode !== 'challenge' || visit !== v) return false;
       hideChallenge();
       return true;
@@ -773,7 +779,7 @@ export function createClanFight({
     // A co-walker chased it off while I was mid-fight on the same visit: my
     // fight ends and I am paid too (once, by the per-visit key). Anyone not
     // fighting that visit gets nothing.
-    chasedOffTogether(v, petName) {
+    chasedOffTogether(/** @type {unknown} */ v, /** @type {string} */ petName) {
       if ((mode !== 'walkover' && mode !== 'fight') || visit !== v) return false;
       chasedOff(v, petName);
       return true;

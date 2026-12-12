@@ -1,0 +1,131 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<title>Skateboard riding pose</title>
+<!-- The riding pose (src/skate/boardpose.js): real buildCat() cats on the real board mesh, posed by animateCat() as the walk poses a rider.
+     __shot(stance|push|carve|wobble): a sheet. Rows: BEFORE (Task 1's sitting placeholder), the same with a hat and a cape, AFTER, AFTER with hat and cape.
+     __tour('ride') + __frame(): the six base breeds, hat and cape on, driven by the real stepBoard: slow with kick-pushes, fast, a carve each way, a bump and its wobble.
+     ?reduced=1 draws reduced motion. -->
+<style>html, body { margin: 0; background: #cfe0ee; font: 13px system-ui, sans-serif; color: #222; overflow: hidden; } canvas { position: fixed; left: 0; top: 0; } span { position: fixed; background: #fffb; padding: 1px 4px; }</style>
+</head>
+<body>
+<script type="module">
+  import * as THREE from 'three';
+  import { buildCat } from '/src/cat/model.js';
+  import { animateCat } from '/src/cat/animator.js';
+  import { installCatLife } from '/src/cat/catlife.js';
+  import { applyBoardPose } from '/src/skate/boardpose.js';
+  import { createBoardMesh, DECK_TOP } from '/src/skate/boardmesh.js';
+  import { createBoard, stepBoard } from '/src/skate/boardsim.js';
+
+  installCatLife();
+  const reduced = new URLSearchParams(location.search).get('reduced') === '1';
+  const SIX = ['tabby', 'siamese', 'persian', 'black', 'calico', 'mainecoon'];
+  const WORN = { head: 'tophat', body: 'cape' };
+  const renderer = new THREE.WebGLRenderer({ antialias: true });
+  renderer.setSize(innerWidth, innerHeight);
+  renderer.setScissorTest(true);
+  document.body.appendChild(renderer.domElement);
+
+  function stage(breed, worn) {
+    const scene = new THREE.Scene();
+    scene.background = new THREE.Color(0xcfe0ee);
+    scene.add(new THREE.HemisphereLight(0xffffff, 0x887766, 2.2));
+    const sun = new THREE.DirectionalLight(0xffffff, 1.4);
+    sun.position.set(3, 5, 2);
+    scene.add(sun);
+    const floor = new THREE.Mesh(new THREE.PlaneGeometry(400, 400), new THREE.MeshStandardMaterial({ color: 0xb7b2aa }));
+    floor.rotation.x = -Math.PI / 2;
+    const grid = new THREE.GridHelper(400, 400, 0x8d887f, 0x8d887f);
+    grid.position.y = 0.002;
+    const cat = buildCat(breed, worn);
+    cat.userData.idleSeed = 7;
+    const board = createBoardMesh();
+    scene.add(floor, grid, cat, board.group);
+    return { scene, cat, board, camera: new THREE.PerspectiveCamera(32, 1, 0.1, 100) };
+  }
+
+  /** Her and the deck for board state `b` at time t, as boardlive.js places them (after) or as Task 1 did (before). */
+  function place(st, b, t, after, pushing = true) {
+    const wobble = b.mode === 'wobble' && !reduced ? 0.22 * Math.sin(b.t * 28) : 0;
+    const deck = wobble || (reduced ? 0 : -0.14 * b.lean);
+    const roll = after ? -deck : 0;
+    const aside = -DECK_TOP * Math.sin(roll);
+    st.cat.userData.rideDo = after ? (c, tt) => applyBoardPose(c, b, tt, { reducedMotion: reduced, pushing }) : undefined;
+    animateCat(st.cat, after ? 'follow' : 'requestPet', t, 0, reduced);
+    st.cat.position.set(b.x - Math.cos(b.heading) * aside, DECK_TOP, b.z + Math.sin(b.heading) * aside);
+    st.cat.rotation.set(0, b.heading + Math.PI, roll);
+    st.board.lay(b.x, 0, b.z, b.heading, deck);
+  }
+
+  function draw(st, b, x, y, w, h, view) {
+    const a = b.heading + view;
+    st.camera.aspect = w / h;
+    st.camera.updateProjectionMatrix();
+    st.camera.position.set(b.x + Math.sin(a) * 2.7, 1.15, b.z + Math.cos(a) * 2.7);
+    st.camera.lookAt(b.x, 0.42, b.z);
+    renderer.setViewport(x, innerHeight - y - h, w, h);
+    renderer.setScissor(x, innerHeight - y - h, w, h);
+    renderer.render(st.scene, st.camera);
+  }
+  const label = (text, x, y) => { const s = document.createElement('span'); s.textContent = text; s.style.left = x + 'px'; s.style.top = y + 'px'; document.body.appendChild(s); };
+
+  const base = { ...createBoard({ x: 0, z: 0, heading: 0 }) };
+  const STATES = {
+    stance: [{ ...base, v: 3.8 }, 5],
+    push: [{ ...base, v: 1.6 }, 1.4 * 0.27],
+    carve: [{ ...base, v: 4.5, lean: 0.9 }, 5],
+    wobble: [{ ...base, mode: 'wobble', t: 0.056 }, 5],
+  };
+  const stages = new Map();
+  const get = (key, breed, worn) => stages.get(key) ?? (stages.set(key, stage(breed, worn)), stages.get(key));
+
+  window.__shot = (name) => {
+    for (const s of document.querySelectorAll('span')) s.remove();
+    const [b, t] = STATES[name];
+    const cats = [...SIX, 'ribbonkit'];
+    const rows = [['before', false, false], ['before, hat and cape', false, true], ['after', true, false], ['after, hat and cape', true, true]];
+    const w = Math.floor(innerWidth / cats.length), h = Math.floor(innerHeight / rows.length);
+    rows.forEach(([text, after, worn], j) => {
+      cats.forEach((breed, i) => {
+        const st = get(`${breed}:${worn}`, breed, worn ? WORN : undefined);
+        place(st, b, t, after);
+        // from ahead and to her left; the carve from straight ahead, so the lean shows
+        draw(st, b, i * w, j * h, w, h, name === 'carve' || name === 'wobble' ? 0.25 : name === 'push' ? 1.15 : 0.95);
+        if (j === 0) label(breed, i * w + 4, 2);
+      });
+      label(`${name}: ${text}`, 4, j * h + h - 20);
+    });
+    return name;
+  };
+
+  // the film
+  const DT = 1 / 30;
+  let ride = null;
+  window.__tour = () => {
+    ride = SIX.map((breed) => ({ st: get(`film:${breed}`, breed, WORN), b: createBoard({ x: 0, z: 0 }), t: 0, breed }));
+    const w = Math.floor(innerWidth / 3), h = Math.floor(innerHeight / 2);
+    SIX.forEach((breed, i) => label(breed, (i % 3) * w + 4, Math.floor(i / 3) * h + 4));
+    label('', 4, innerHeight - 22);
+    return 'ride';
+  };
+  window.__frame = () => {
+    const w = Math.floor(innerWidth / 3), h = Math.floor(innerHeight / 2);
+    let t = 0;
+    ride.forEach((r, i) => {
+      t = (r.t += DT);
+      const input = t < 3 ? { fwd: 0.35 } : t < 4.5 ? { fwd: 1 } : t < 6 ? { fwd: 0.6, side: -0.8 } : t < 7.5 ? { fwd: 0.6, side: 0.8 } : { fwd: 1 };
+      const world = { rideable: () => true, slope: () => 0, blocked: (x0, z0) => (t > 9 ? { x: x0, z: z0, nx: 0, nz: -1, u: 0 } : null) };
+      r.b = stepBoard(r.b, input, DT, world);
+      place(r.st, r.b.mode === 'off' ? { ...r.b, mode: 'ride' } : r.b, t, true, (input.fwd ?? 0) > 0.2);
+      draw(r.st, r.b, (i % 3) * w, Math.floor(i / 3) * h, w, h, t < 4.5 ? 0.95 : 0.35);
+    });
+    const caption = t < 3 ? 'slow: kick-pushes' : t < 4.5 ? 'up to speed' : t < 6 ? 'carve' : t < 7.5 ? 'carve the other way' : t < 9 ? 'riding' : 'a bump: the wobble';
+    document.querySelector('span:last-of-type').textContent = caption;
+    return { done: t > 10, caption };
+  };
+  window.__ready = true;
+</script>
+</body>
+</html>

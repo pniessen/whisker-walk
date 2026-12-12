@@ -182,7 +182,7 @@ export const RULES = Object.freeze({
 // ---- lines ----------------------------------------------------------------------------
 
 // The game's own short title for the edition with the territories in it, and
-// the game's whole title ("Whisker Walk 2", her pick).
+// the game's whole title ("Whisker Walk", her pick).
 const WILD_EDITION = `${CLAN_SUFFIX} Edition`; // builder's pick: the name of that edition in Settings
 
 // Entries for clanphrases.js ids; each takes the place of that table's line.
@@ -213,9 +213,9 @@ export const PHRASES = Object.freeze({
   // no second name for the Neighborhood in the everyday game: no line at all
   'place.townNote': '',
 
-  // the game is "Whisker Walk 2"; only the older plain edition adds its name
+  // the game is "Whisker Walk"; only the older plain edition adds its name
   'edition.title.canon': WILD_EDITION,
-  'edition.game': (editionTitle) => (editionTitle === WILD_EDITION ? 'Whisker Walk 2' : `Whisker Walk 2: ${editionTitle}`),
+  'edition.game': (editionTitle) => (editionTitle === WILD_EDITION ? 'Whisker Walk' : `Whisker Walk: ${editionTitle}`),
   'prize.warpaint.canon': 'War Paint',
 
   // picking a home (worded as choosing where to live, not as an outsider joining)

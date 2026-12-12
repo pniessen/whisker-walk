@@ -1,0 +1,154 @@
+<!doctype html>
+<meta charset="utf-8">
+<title>Tinytown mock-ups</title>
+<style>
+  html, body { margin: 0; background: #1c2431; overflow: hidden; font: 13px Avenir, sans-serif; }
+  #c { display: block; width: 100vw; height: 100vh; }
+  .lab { position: absolute; transform: translate(-50%, -50%); color: #2b2a33; background: #fff8e8e8; border: 2px solid #2b2a33; border-radius: 8px; padding: 2px 8px; font-weight: 700; white-space: nowrap; }
+  #card { position: absolute; left: 50%; bottom: 14px; transform: translateX(-50%); display: none; gap: 10px; background: #fff8e8ee; border: 3px solid #2b2a33; border-radius: 18px; padding: 10px 12px; }
+  #card div { width: 64px; height: 64px; border-radius: 14px; border: 3px solid #2b2a33; display: flex; align-items: center; justify-content: center; font-size: 34px; }
+  #stop { position: absolute; right: 14px; bottom: 100px; display: none; width: 76px; height: 76px; border-radius: 50%; background: #e2433a; border: 4px solid #fff8e8; color: #fff8e8; font-weight: 800; align-items: center; justify-content: center; font-size: 18px; }
+</style>
+<canvas id="c"></canvas><div id="card"></div><div id="stop">STOP</div>
+<script type="module">
+  // THROWAWAY mock-up for docs/superpowers/specs/2026-12-08-tinytown-design.md. Flat toy-shape primitives only: not the game's
+  // renderer, no src/ imports. Every number below is the design's (est.) layout; shots via scripts/record-page.mjs.
+  import * as THREE from 'three';
+  const cv = document.getElementById('c');
+  const renderer = new THREE.WebGLRenderer({ canvas: cv, antialias: true, preserveDrawingBuffer: true });
+  renderer.shadowMap.enabled = true;
+  const scene = new THREE.Scene();
+  const cam = new THREE.PerspectiveCamera(55, 1, 0.1, 400);
+  const mats = new Map();
+  const M = (hex) => { if (!mats.has(hex)) mats.set(hex, new THREE.MeshLambertMaterial({ color: hex, flatShading: true })); return mats.get(hex); };
+  const add = (geo, hex, x, y, z, o = {}) => { const m = new THREE.Mesh(geo, M(hex)); m.position.set(x, y, z); if (o.ry) m.rotation.y = o.ry; if (o.rx) m.rotation.x = o.rx; m.castShadow = !o.noCast; m.receiveShadow = true; (o.parent ?? scene).add(m); return m; };
+  const box = (w, h, d, hex, x, y, z, o) => add(new THREE.BoxGeometry(w, h, d), hex, x, y + h / 2, z, o);
+  const cyl = (r, h, hex, x, y, z, o, seg = 10) => add(new THREE.CylinderGeometry(r, r, h, seg), hex, x, y + h / 2, z, o);
+  const cone = (r, h, hex, x, y, z, o, seg = 8) => add(new THREE.ConeGeometry(r, h, seg), hex, x, y + h / 2, z, o);
+  const ball = (r, hex, x, y, z, o) => add(new THREE.SphereGeometry(r, 10, 8), hex, x, y, z, o);
+
+  // ---- the design's numbers ------------------------------------------------------------------------------------------
+  const T = { minX: -32, maxX: 32, minZ: -22, maxZ: 22 }; // the table, 64 x 44 m (est.)
+  const A = 24, B = 14; // the loop is an ellipse about (0, 0)
+  const ell = (deg) => ({ x: A * Math.cos(deg * Math.PI / 180), z: B * Math.sin(deg * Math.PI / 180) }); // deg 0 = east, 90 = south, 180 = west, 270 = north
+  const STATIONS = { depot: ell(180), town: ell(270), forest: ell(0), lake: ell(90) };
+  const J1 = ell(210), J2 = ell(330);
+  const CHORD = [J1, { x: -12, z: -3 }, { x: 0, z: -1.5 }, { x: 12, z: -3 }, J2];
+  const PAINT = { felt: 0x6fbf73, feltDark: 0x58a65f, wood: 0xc99a5b, woodDark: 0x8f6a44, red: 0xe2433a, cream: 0xfbf1dc, blue: 0x3b82d6, yellow: 0xf9d648, sleeper: 0x8a5a38, rail: 0xcfd6da, lake: 0x7cc8e8, hill: 0x8bb86b, orange: 0xf08a3c, dark: 0x3a3440, coal: 0x2a2630, pink: 0xf59ac0 };
+
+  // ---- the table, the rim, the room beyond ---------------------------------------------------------------------------
+  box(66, 1, 46, PAINT.wood, 0, -1.0, 0);                       // the table slab (top at y 0)
+  box(64, 0.05, 44, PAINT.felt, 0, 0, 0, { noCast: true });     // the baize
+  const rimH = 1.6;
+  box(66, rimH, 1, PAINT.woodDark, 0, 0, -22.5); box(66, rimH, 1, PAINT.woodDark, 0, 0, 22.5);
+  box(1, rimH, 46, PAINT.woodDark, -32.5, 0, 0); box(1, rimH, 46, PAINT.woodDark, 32.5, 0, 0);
+  for (let i = -31; i <= 31; i += 2) for (const z of [-21.8, 21.8]) { box(0.3, 0.9, 0.2, PAINT.cream, i, rimH, z); cone(0.25, 0.4, PAINT.cream, i, rimH + 0.9, z, {}, 4); } // toy picket on the rim
+  for (let i = -20; i <= 20; i += 2) for (const x of [-31.8, 31.8]) { box(0.2, 0.9, 0.3, PAINT.cream, x, rimH, i); cone(0.25, 0.4, PAINT.cream, x, rimH + 0.9, i, {}, 4); }
+  const room = box(400, 1, 400, 0x5a4a6a, 0, -40, 0, { noCast: true });   // the room's floor, far below, dim and plain
+  // the ceiling lamp: the "sun". A big round shade hung far above, warm.
+  ball(5, 0xfff0c0, 30, 70, -40, { noCast: true }).material = new THREE.MeshBasicMaterial({ color: 0xfff0c0 });
+  cyl(0.3, 40, PAINT.dark, 30, 70, -40, { noCast: true });
+
+  // ---- track ---------------------------------------------------------------------------------------------------------
+  const loop = []; for (let d = 0; d < 360; d += 3) loop.push(ell(d));
+  const sampleLoop = (pts, closed, step) => { // even spacing along a polyline
+    const out = []; let carry = 0; const n = pts.length;
+    for (let i = 0; i < (closed ? n : n - 1); i++) {
+      const a = pts[i], b = pts[(i + 1) % n]; const L = Math.hypot(b.x - a.x, b.z - a.z); const yaw = Math.atan2(b.x - a.x, b.z - a.z);
+      for (let s = carry; s < L; s += step) { const t = s / L; out.push({ x: a.x + (b.x - a.x) * t, z: a.z + (b.z - a.z) * t, yaw }); carry = s + step - L; }
+    }
+    return out;
+  };
+  const laySleepers = (list) => { for (const p of list) { box(1.5, 0.12, 0.3, PAINT.sleeper, p.x, 0.02, p.z, { ry: p.yaw, noCast: true }); for (const s of [-0.45, 0.45]) box(0.1, 0.12, 0.36, PAINT.rail, p.x + Math.cos(p.yaw) * s, 0.14, p.z - Math.sin(p.yaw) * s, { ry: p.yaw, noCast: true }); } };
+  // the outer loop skips the inner chord's joins only visually: the chord is a second line from J1 to J2
+  laySleepers(sampleLoop(loop, true, 0.7));
+  laySleepers(sampleLoop(CHORD, false, 0.7));
+
+  // ---- stations ------------------------------------------------------------------------------------------------------
+  function station(p, roof, name, glyph, side) {
+    const g = new THREE.Group(); g.position.set(p.x, 0, p.z); scene.add(g);
+    const o = { parent: g };
+    box(8, 0.5, 3, PAINT.cream, 0, 0, side * 3.2, o);                  // the platform (deck 0.5 m: a step for the cat)
+    box(6, 2.4, 2.4, roof, 0, 0.5, side * 4.4, o);                      // the hall
+    box(7, 0.35, 3.4, PAINT.red, 0, 2.9, side * 4.4, o);               // the flat roof the cat can climb to (the photo spot)
+    cone(2.6, 1.2, roof, 0, 3.25, side * 4.4, { ...o, ry: Math.PI / 4 }, 4);
+    box(0.4, 2.4, 0.4, PAINT.dark, -3.3, 0.5, side * 2.4, o); box(0.4, 2.4, 0.4, PAINT.dark, 3.3, 0.5, side * 2.4, o);
+    box(2.2, 1.2, 0.2, PAINT.cream, 0, 1.2, side * 3.1, o);            // the name board (a picture, no words)
+    return g;
+  }
+  station(STATIONS.depot, PAINT.blue, 'depot', '', 1).rotation.y = Math.PI / 2;
+  station(STATIONS.town, PAINT.red, 'town', '', -1);
+  station(STATIONS.forest, 0x2f8f4f, 'forest', '', 1).rotation.y = -Math.PI / 2;
+  station(STATIONS.lake, PAINT.yellow, 'lake', '', 1);
+
+  // ---- toy houses, the lake, the hills, the forest ---------------------------------------------------------------------
+  const HOUSES = [[-6, -9], [-2, -9.5], [3, -9], [7, -9.5], [-14, -11], [14, -11], [-9, 8], [-14, 6], [9, 7], [13, 5], [-4, -19], [6, -19], [-22, 12], [22, 12]];
+  HOUSES.forEach(([x, z], i) => { const c = [0xf5c27a, 0xf59ac0, 0x9ad0f0, 0xf9e07a][i % 4]; box(2.2, 1.7, 2.2, c, x, 0, z); cone(1.9, 1.1, PAINT.red, x, 1.7, z, { ry: Math.PI / 4 }, 4); box(0.5, 0.9, 0.1, PAINT.woodDark, x, 0, z + 1.12); });
+  add(new THREE.CylinderGeometry(6, 6, 0.12, 24), PAINT.lake, -4, 0.06, 5.8, { noCast: true });            // the mirror pond by Lakeside
+  box(1.6, 0.3, 5, PAINT.wood, -4, 0.1, 5.8);                        // a toy bridge (rail-free; cat walks it)
+  // a hill over each tunnel, with a dark arch portal at both ends of the line through it (hill 1 on the short line, hill 2 on the loop)
+  for (const [hx, hz, hr, dx, dz, yaw] of [[0, -1.5, 7, 6.6, 0.1, 0], [17.4, 9.9, 5, 3.2, -1.6, 1.0]]) {
+    const h = add(new THREE.SphereGeometry(hr, 14, 8, 0, Math.PI * 2, 0, Math.PI / 2), PAINT.hill, hx, 0, hz); h.scale.y = 0.42;
+    for (const s of [-1, 1]) box(3.0, 1.9, 0.5, PAINT.dark, hx + s * dx, 0, hz + s * dz, { ry: yaw + Math.PI / 2, noCast: true });
+  }
+  let seed = 7; const rnd = () => (seed = (seed * 16807) % 2147483647) / 2147483647;
+  for (let i = 0; i < 64; i++) { // the toy forest: east side, a cone on a stick
+    const x = 10 + rnd() * 20, z = -20 + rnd() * 40; if (Math.hypot((x / 24), (z / 14)) > 0.88 && Math.hypot((x / 24), (z / 14)) < 1.12) continue; if (x > 20 && Math.abs(z) < 3) continue;
+    const s = 0.8 + rnd() * 0.7; cyl(0.12 * s, 0.7 * s, PAINT.woodDark, x, 0, z, {}, 5); cone(0.9 * s, 1.5 * s, i % 5 ? 0x2f8f4f : 0x3da05a, x, 0.7 * s, z, {}, 6); cone(0.7 * s, 1.2 * s, 0x3da05a, x, 1.7 * s, z, {}, 6);
+  }
+  for (let i = 0; i < 10; i++) { const x = -30 + rnd() * 10, z = -18 + rnd() * 36; ball(0.6, 0x3da05a, x, 0.6, z); cyl(0.1, 0.5, PAINT.woodDark, x, 0, z, {}, 5); } // round bushes at the west margin
+
+  // ---- the train: Clack at the front, an open wagon with two seats, a cat aboard -------------------------------------------
+  const train = new THREE.Group(); scene.add(train);
+  const tp = { parent: train };
+  cyl(0.7, 2.2, PAINT.blue, 0, 0.55, 0.6, { ...tp, rx: Math.PI / 2 }, 12).rotation.x = Math.PI / 2; train.children[0].position.y = 1.0;
+  box(1.4, 1.4, 1.2, PAINT.red, 0, 0.35, -1.0, tp); cyl(0.25, 0.7, PAINT.dark, 0, 1.3, 1.2, tp, 8);
+  for (const sx of [-0.8, 0.8]) for (const z of [-0.9, 0.5, 1.5]) cyl(0.35, 0.18, PAINT.yellow, sx, 0, z, { ...tp, rz: 0 }, 10).rotation.z = Math.PI / 2;
+  box(1.8, 0.35, 3.4, PAINT.red, 0, 0.3, -3.6, tp);               // the wagon floor
+  box(0.2, 0.7, 3.4, PAINT.yellow, -0.9, 0.65, -3.6, tp); box(0.2, 0.7, 3.4, PAINT.yellow, 0.9, 0.65, -3.6, tp);
+  box(1.4, 0.3, 0.8, PAINT.wood, 0, 0.65, -2.9, tp); box(1.4, 0.3, 0.8, PAINT.wood, 0, 0.65, -4.4, tp);  // two benches
+  function cat(parent, x, y, z) { const g = new THREE.Group(); g.position.set(x, y, z); parent.add(g); const o = { parent: g }; box(0.4, 0.34, 0.7, PAINT.orange, 0, 0, 0, o); ball(0.2, PAINT.orange, 0, 0.5, 0.42, o); cone(0.07, 0.16, PAINT.orange, -0.1, 0.65, 0.42, o, 3); cone(0.07, 0.16, PAINT.orange, 0.1, 0.65, 0.42, o, 3); box(0.1, 0.1, 0.5, PAINT.orange, 0, 0.2, -0.55, o); return g; }
+  cat(train, 0, 0.8, -2.9);
+  const place = (p, yaw) => { train.position.set(p.x, 0.12, p.z); train.rotation.y = yaw; };
+  const onLoop = (deg) => { const a = ell(deg), b = ell(deg + 1); place(a, Math.atan2(b.x - a.x, b.z - a.z)); };
+
+  // Clack: a wind-up engine standing by the depot, key in his back
+  const clack = new THREE.Group(); clack.position.set(STATIONS.depot.x - 4, 0, STATIONS.depot.z - 5); scene.add(clack);
+  cyl(0.5, 1.2, PAINT.yellow, 0, 0.3, 0, { parent: clack }, 12); ball(0.45, PAINT.yellow, 0, 1.9, 0, { parent: clack }); box(0.5, 0.18, 0.1, PAINT.dark, 0, 1.95, 0.4, { parent: clack });
+  box(0.9, 0.12, 0.12, 0xd6a82c, 0, 1.0, -0.6, { parent: clack }); box(0.12, 0.7, 0.12, 0xd6a82c, 0, 1.0, -0.6, { parent: clack }); // the key: an upright brass T
+  box(2.4, 0.15, 1.6, PAINT.wood, 0, 0, 0, { parent: clack, noCast: true });
+  // coal-nuggets and the signal flag, as Twinkle-free props (the cue marks are the game's, not drawn here)
+  for (const [x, z] of [[-6, -14], [-4, 9], [16, -2]]) ball(0.35, PAINT.coal, x, 0.35, z);
+  cyl(0.06, 2.0, PAINT.dark, J1.x - 1.2, 0, J1.z - 1.2, {}, 6); box(0.7, 0.45, 0.06, PAINT.red, J1.x - 0.85, 1.55, J1.z - 1.2);
+  box(0.12, 0.7, 0.12, PAINT.dark, J1.x + 1.2, 0, J1.z + 1.2); box(0.5, 0.12, 0.12, PAINT.red, J1.x + 1.2, 0.7, J1.z + 1.2); // the points lever
+
+  // ---- light -----------------------------------------------------------------------------------------------------------
+  scene.add(new THREE.HemisphereLight(0xfff6e0, 0x8a7a9a, 1.05));
+  const sun = new THREE.DirectionalLight(0xffe8c0, 1.7); sun.position.set(30, 70, -20); sun.castShadow = true; sun.shadow.mapSize.set(2048, 2048);
+  Object.assign(sun.shadow.camera, { left: -40, right: 40, top: 30, bottom: -30, near: 10, far: 200 }); scene.add(sun);
+
+  // ---- shots -------------------------------------------------------------------------------------------------------------
+  // the room beyond the table edge: ceiling cream above, the wall and floor fading dim far below (a flat gradient, as the sky shader will draw it)
+  const gc = document.createElement('canvas'); gc.width = 4; gc.height = 256; const gx = gc.getContext('2d');
+  const gr = gx.createLinearGradient(0, 0, 0, 256); gr.addColorStop(0, '#fff6e6'); gr.addColorStop(0.5, '#f3dcc0'); gr.addColorStop(0.62, '#c9a98a'); gr.addColorStop(1, '#6a5a78');
+  gx.fillStyle = gr; gx.fillRect(0, 0, 4, 256);
+  const roomBg = new THREE.CanvasTexture(gc); roomBg.colorSpace = THREE.SRGBColorSpace;
+  const labels = [];
+  const behind = (up, back, ahead, fov) => { const y = train.rotation.y, fx = Math.sin(y), fz = Math.cos(y); look(train.position.x - fx * back, up, train.position.z - fz * back, train.position.x + fx * ahead, 0.7, train.position.z + fz * ahead, fov); };
+  const clearUI = () => { for (const l of labels.splice(0)) l.remove(); document.getElementById('card').style.display = 'none'; document.getElementById('stop').style.display = 'none'; scene.fog = null; scene.background = roomBg; };
+  const label = (text, v3) => { const d = document.createElement('div'); d.className = 'lab'; d.textContent = text; document.body.appendChild(d); labels.push(d); const p = v3.clone().project(cam); d.style.left = ((p.x + 1) / 2 * innerWidth) + 'px'; d.style.top = ((1 - p.y) / 2 * innerHeight) + 'px'; };
+  const look = (px, py, pz, tx, ty, tz, fov = 55) => { cam.fov = fov; cam.aspect = innerWidth / innerHeight; cam.position.set(px, py, pz); cam.lookAt(tx, ty, tz); cam.updateProjectionMatrix(); renderer.render(scene, cam); };
+  const V = (x, y, z) => new THREE.Vector3(x, y, z);
+  const SHOTS = {
+    'tinytown-1-plan': () => { train.visible = false; look(0, 95, 0.01, 0, 0, 0, 38); label('Depot + Clack', V(-24, 2, 0)); label('Town (N)', V(0, 2, -14)); label('Forest Halt (E)', V(24, 2, 0)); label('Lakeside (S)', V(0, 2, 14)); label('points lever', V(J1.x, 2, J1.z)); label('Hill tunnel (short line)', V(0, 4, -1.5)); label('Mill Hill tunnel', V(18, 4, 9)); label('toy forest', V(20, 3, -12)); label('pond + bridge', V(-4, 2, 5.8)); label('table edge: 64 x 44 m', V(0, 2, -22)); },
+    'tinytown-2-table': () => { onLoop(300); look(-34, 30, 38, 4, 0, -2, 55); },
+    'tinytown-3-station': () => { onLoop(268); look(-10, 2.4, -11.5, 0.5, 1.6, -17, 64); },
+    'tinytown-4-forest': () => { train.visible = false; look(30, 0.9, 19, 18, 1.3, 2, 72); },
+    'tinytown-5-horizon': () => { train.visible = false; look(-29, 0.9, 17, 30, 3.0, 20.5, 72); },
+    'tinytown-6-ride': () => { train.visible = true; onLoop(236); behind(5.4, 9.5, 3, 62); document.getElementById('stop').style.display = 'flex'; },
+    'tinytown-7-phone': () => { train.visible = true; onLoop(342); behind(3.4, 8.0, 2.6, 72); const c = document.getElementById('card'); c.style.display = 'flex'; c.innerHTML = [['#3b82d6', '🏠'], ['#e2433a', '🏙'], ['#3da05a', '🌲'], ['#f9d648', '🌊']].map(([bg, g], i) => `<div style="background:${bg};${i === 2 ? 'outline:5px solid #fff8e8' : ''}">${g}</div>`).join(''); document.getElementById('stop').style.display = 'flex'; },
+  };
+  window.__shot = (name) => { clearUI(); train.visible = true; const f = SHOTS[name]; if (!f) throw new Error('no shot ' + name); renderer.setSize(innerWidth, innerHeight, false); f(); return name; };
+  window.__ready = true;
+  addEventListener('resize', () => renderer.setSize(innerWidth, innerHeight, false));
+</script>

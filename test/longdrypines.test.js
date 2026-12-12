@@ -1,7 +1,7 @@
 // The Long Dry, M5: the Pines chapter (src/placestory/longdry/pines.js). The kits wait on a dry rock in their flooded camp and
 // she carries them along the logs, one at a time; then the inlet that is filling the swamp gives the clue.
 // docs/superpowers/plans/2026-12-05-long-dry.md.
-import { describe, it, expect, beforeAll, beforeEach, afterEach } from 'vitest';
+import { describe, it, expect, beforeAll, beforeEach, afterEach, vi } from 'vitest';
 import { setLongDryForced } from '../src/longdryflag.js';
 import { setGrow } from '../src/grow.js';
 import { PLACE_STORIES } from '../src/placestory/list.js';
@@ -36,7 +36,7 @@ describe('the card', () => {
 
 describe('the words', () => {
   const all = () => { const w = pinesWords(); return [...w.prologue(), ...w.visit(), ...[0, 1, 2].flatMap((i) => [w.take(i), w.kit(i)]), ...['look', 'listen', 'go', 'splash', 'wet', 'past', 'two', 'one', 'allSafe', 'inlet', 'clue', 'trust', 'award'].map((k) => w[k]('pines'))]; };
-  it('are short enough for a 9-year-old and in the set in use', () => {
+  it('are short enough for a young reader and in the set in use', () => {
     const said = all();
     expect(said.join(' ')).toContain('apprentice');
     expect(said.join(' ')).toContain('DuskClan');
@@ -72,11 +72,11 @@ describe('the chapter on a real Pines walk', () => {
   beforeEach(() => { globalThis.document = fakeDocument(); });
   afterEach(() => { delete globalThis.document; });
 
-  const walk = async ({ mine = 'pines', record, on = true } = {}) => {
+  const walk = async ({ mine = 'pines', record, on = true, settingsValues = {} } = {}) => {
     setGrow(true);
     setLongDryForced(on);
     await loadPlaceStory('pines', false);
-    const h = walkHarness({ save: (p) => {
+    const h = walkHarness({ settingsValues, save: (p) => {
       p.setTutorialFirst('done'); p.state.unlocked.areas.push('pines'); p.setArea('pines'); p.state.clanPick.mine = mine; p.state.tutorial.camp = true;
       if (record) p.state.placeStories = { longdry: record };
     } });
@@ -246,6 +246,30 @@ describe('the chapter on a real Pines walk', () => {
     expect(off.get('longdry:flood')).toBeFalsy();
     off.h.w.endWalk();
   }, 120_000);
+
+  it('the lodge beavers bob and pat their tails, and hold still under reduced motion (the in-game switch or the device)', async () => {
+    const idle = async (settingsValues, device) => {
+      if (device) vi.stubGlobal('matchMedia', (q) => ({ matches: q === '(prefers-reduced-motion: reduce)', addEventListener() {}, removeEventListener() {} }));
+      const w = await walk({ record: rec({ step: 3 }), settingsValues });
+      await import('../src/placestory/longdry/beavers.js'); // (fetched by the chapter itself)
+      await new Promise((r) => setTimeout(r, 0));
+      const body = w.get('longdry:lodger1').children[0], tail = body.getObjectByName('tail');
+      const most = { bob: 0, pat: 0 };
+      for (let i = 0; i < 80; i++) {
+        w.step();
+        most.bob = Math.max(most.bob, Math.abs(body.position.y));
+        most.pat = Math.max(most.pat, Math.abs(tail.rotation.x));
+      }
+      w.h.w.endWalk();
+      vi.unstubAllGlobals();
+      globalThis.document = fakeDocument();
+      return most;
+    };
+    const moving = await idle({}, false);
+    expect(moving.bob).toBeGreaterThan(0.003);
+    expect(moving.pat).toBeGreaterThan(0.1);
+    for (const still of [await idle({ reducedMotion: true }, false), await idle({}, true)]) expect(still).toEqual({ bob: 0, pat: 0 });
+  }, 360_000);
 
   it('a second cat on the screen sees no story cats, and a kit in her mouth goes back', async () => {
     const w = await walk();

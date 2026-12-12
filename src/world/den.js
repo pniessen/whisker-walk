@@ -50,10 +50,11 @@ import { SURE_CLAWS_ID } from '../climbing.js';
 import { cosyShell } from './dencosy.js';
 import { CART_DEN_BUILDERS } from './dencart.js';
 import { IVY_FIXTURE, buildFlap, createFlapLife } from './denflap.js';
+import { withDenDust } from './dendust.js';
 import { buildUpDoor, withUpDoor } from './denupdoor.js'; // the painted door opens upstairs (?upstairs=1 only)
 
-const mat = (color, extra) => litMaterial(color, extra);
-const box = (w, h, d, color, extra) => new THREE.Mesh(new THREE.BoxGeometry(w, h, d), mat(color, extra));
+const mat = (/** @type {THREE.ColorRepresentation} */ color, /** @type {Parameters<typeof litMaterial>[1]} */ extra = undefined) => litMaterial(color, extra);
+const box = (/** @type {number} */ w, /** @type {number} */ h, /** @type {number} */ d, /** @type {THREE.ColorRepresentation} */ color, /** @type {Parameters<typeof litMaterial>[1]} */ extra = undefined) => new THREE.Mesh(new THREE.BoxGeometry(w, h, d), mat(color, extra));
 
 // Same palette structure as neighborhood.build's return — a warm interior
 // gets a cozier top/horizon pair than the outdoor blue-sky one, but the
@@ -91,7 +92,7 @@ const SILL_DEPTH = 1.15;
 // slab painted sky-blue (which is what v17 did — the wall WAS the "window").
 // The opening is a hole: what you see through it is the neighbourhood built
 // beyond it by outsideView() below.
-function northWall(scene, wind) {
+function northWall(/** @type {THREE.Scene} */ scene, /** @type {object | null | undefined} */ wind) {
   const side = WALL - WIN_HALF; // width of each pier beside the opening
   for (const sx of [-1, 1]) {
     const pier = box(side, WALL_H, 0.2, WALL_COLOR);
@@ -170,7 +171,7 @@ function northWall(scene, wind) {
 // backdrop painted onto the far wall. The lawn takes `surface: 'grass'` for
 // the same reason the outdoor areas' lawns do (ground() applies the
 // luminance compensation itself, so the authored hex is untouched here).
-function outsideView(scene, wind) {
+function outsideView(/** @type {THREE.Scene} */ scene, /** @type {object | null | undefined} */ wind) {
   const lawn = b.ground(70, 0x6aa04e, { surface: 'grass' });
   lawn.position.set(0, -0.02, -30);
   scene.add(lawn);
@@ -320,7 +321,7 @@ export const DEN_FIXTURES = [
 // Flat detail: everything under ankle height, which is everything the camera
 // rule does not care about and the cat walks straight over. Kept out of
 // DEN_FIXTURES because none of it has a collider or a height worth checking.
-function flatDetail(scene) {
+function flatDetail(/** @type {THREE.Scene} */ scene) {
   // the hearth rug, in front of the fire — stopping short of the fireplace's
   // own stone slab (which reaches z 7.9) rather than z-fighting with it
   scene.add(b.rugRect(-6, 5.8, 3.4, 2.0, 0xb8564e, 0xe8d0a8));
@@ -341,7 +342,7 @@ function flatDetail(scene) {
 // metre outside the box the cat can occupy, so none of it takes a collider —
 // and none of it can be in the camera wedge either, because the only wall the
 // wedge touches is the SOUTH one, which is the open rail and carries nothing.
-function wallDecor(scene) {
+function wallDecor(/** @type {THREE.Scene} */ scene) {
   for (const [x1, z1, x2, z2] of [
     [-8.85, -8.85, 8.85, -8.85],  // north
     [-8.85, -8.85, -8.85, 8.85],  // west
@@ -410,15 +411,15 @@ const FIXED_PERCHES = [
 // A piece dropped at a wall anchor should face the middle of the room rather
 // than all facing +z like a showroom. atan2(-x, -z) is the yaw that turns a
 // prop's local +z (every builder.js prop's front) toward the origin.
-const facingRoom = (spot) => Math.atan2(-spot.x, -spot.z);
+const facingRoom = (/** @type {import('../types/save.js').DenSpot} */ spot) => Math.atan2(-spot.x, -spot.z);
 
-function buildRug(spot) {
+function buildRug(/** @type {import('../types/save.js').DenSpot} */ spot) {
   const m = new THREE.Mesh(new THREE.CylinderGeometry(1.3, 1.3, 0.04, 20), mat(0xd8834e));
   m.position.set(spot.x, 0.02, spot.z);
   return { mesh: m };
 }
 
-function buildCatTree(spot) {
+function buildCatTree(/** @type {import('../types/save.js').DenSpot} */ spot) {
   const g = new THREE.Group();
   const trunk = new THREE.Mesh(new THREE.CylinderGeometry(0.22, 0.25, 1.6, 8), mat(0x9a7048));
   trunk.position.y = 0.8;
@@ -447,7 +448,7 @@ function buildCatTree(spot) {
   };
 }
 
-function buildFishTank(spot) {
+function buildFishTank(/** @type {import('../types/save.js').DenSpot} */ spot) {
   const g = new THREE.Group();
   const tank = box(0.9, 0.7, 0.5, 0x8ac8e0, { transparent: true, opacity: 0.4 });
   tank.position.y = 0.55;
@@ -475,14 +476,14 @@ function buildFishTank(spot) {
   };
 }
 
-function buildBed(spot) {
+function buildBed(/** @type {import('../types/save.js').DenSpot} */ spot) {
   const m = new THREE.Mesh(new THREE.TorusGeometry(0.55, 0.22, 10, 20), mat(0xe0a0b0));
   m.rotation.x = Math.PI / 2;
   m.position.set(spot.x, 0.14, spot.z);
   return { mesh: m };
 }
 
-function buildLamp(spot) {
+function buildLamp(/** @type {import('../types/save.js').DenSpot} */ spot) {
   const g = new THREE.Group();
   const pole = new THREE.Mesh(new THREE.CylinderGeometry(0.05, 0.07, 1.5, 8), mat(0x3a3a42));
   pole.position.y = 0.75;
@@ -497,7 +498,7 @@ function buildLamp(spot) {
   return { mesh: g };
 }
 
-function buildScratcher(spot) {
+function buildScratcher(/** @type {import('../types/save.js').DenSpot} */ spot) {
   const g = new THREE.Group();
   const post = new THREE.Mesh(new THREE.CylinderGeometry(0.28, 0.3, 1.1, 10), mat(0xc8a678));
   post.position.y = 0.55;
@@ -520,11 +521,11 @@ function buildScratcher(spot) {
 
 // No collider: it is 0.34 tall and a cat should be able to stand in its own
 // toy basket.
-function buildToyBasket(spot) {
+function buildToyBasket(/** @type {import('../types/save.js').DenSpot} */ spot) {
   return { mesh: b.toyBasket(spot.x, spot.z) };
 }
 
-function buildPlant(spot) {
+function buildPlant(/** @type {import('../types/save.js').DenSpot} */ spot) {
   return { mesh: b.pottedPlant(spot.x, spot.z, 1.0), collider: { x: spot.x, z: spot.z, r: 0.4 } };
 }
 
@@ -532,7 +533,7 @@ function buildPlant(spot) {
 // point of a tunnel — and its middle is registered as a `boxes` hide spot, so
 // buying one buys a second "if I fits, I sits" moment (game/avatar.js keys
 // those on the boxes array's index, so appending is safe).
-function buildTunnel(spot) {
+function buildTunnel(/** @type {import('../types/save.js').DenSpot} */ spot) {
   return {
     mesh: b.catTunnel(spot.x, spot.z, facingRoom(spot) + Math.PI / 2),
     box: { x: spot.x, z: spot.z },
@@ -542,7 +543,7 @@ function buildTunnel(spot) {
 // Two perches, 0.45 apart: a cat on the seat can always step up to the back,
 // and the seat itself is inside the 1.2 reach a perch at or below y 1 gets
 // from the floor even with the chair's collider pushing the cat out to 0.97.
-function buildArmchair(spot) {
+function buildArmchair(/** @type {import('../types/save.js').DenSpot} */ spot) {
   const rotY = facingRoom(spot);
   const backOff = 0.36; // the backrest's local -z offset, rotated into world
   return {
@@ -561,7 +562,7 @@ function buildArmchair(spot) {
 
 // The top of the telly, which is the only reason it is a CRT — see
 // builder.js's tvSet.
-function buildTelly(spot) {
+function buildTelly(/** @type {import('../types/save.js').DenSpot} */ spot) {
   return {
     mesh: b.tvSet(spot.x, spot.z, facingRoom(spot)),
     collider: { x: spot.x, z: spot.z, r: 0.6 },
@@ -569,7 +570,7 @@ function buildTelly(spot) {
   };
 }
 
-function buildDresser(spot) {
+function buildDresser(/** @type {import('../types/save.js').DenSpot} */ spot) {
   return {
     mesh: b.dresser(spot.x, spot.z, facingRoom(spot)),
     collider: { x: spot.x, z: spot.z, r: 0.62 },
@@ -593,7 +594,7 @@ const BUILDERS = {
   dresser: buildDresser,
 };
 
-export function build(scene, { placed = {}, wind } = /** @type {any} */ ({})) {
+export function build(/** @type {THREE.Scene} */ scene, { placed = {}, wind } = /** @type {any} */ ({})) {
   b.applySky(scene, 0x9fd4e8, 0xcfe8f0);
 
   // Flat, deliberately: floorSeams (below) already draws the floorboards as
@@ -643,7 +644,7 @@ export function build(scene, { placed = {}, wind } = /** @type {any} */ ({})) {
   scene.add(cosyShell({ wallX: WALL, wallZ: WALL, wallH: WALL_H, winHalf: WIN_HALF, sillY: SILL_Y, winTop: WIN_TOP }));
   flatDetail(scene);
 
-  const colliders = [];
+  const colliders = /** @type {{ x: number, z: number, r: number }[]} */ ([]);
   const flap = buildFlap(scene);
   const upDoor = buildUpDoor(scene); // null with the Upstairs switch off: the den is drawn as it always was
   // Cloned, not shared: FIXED_PERCHES is module state and a walk session holds
@@ -675,11 +676,11 @@ export function build(scene, { placed = {}, wind } = /** @type {any} */ ({})) {
   // (mutated in place, never replaced — player.update, interactions.js and
   // avatar.js read them off areaData every frame or every press).
   const pieces = new Map(); // spotId -> { itemId, mesh, collider, perches, box }
-  function addPiece(spot, itemId, prepare) {
+  function addPiece(/** @type {import('../types/save.js').DenSpot} */ spot, /** @type {unknown} */ itemId, /** @type {((mesh: THREE.Object3D) => void) | undefined} */ prepare = undefined) {
     // An id the catalog no longer knows (a save written by a newer build, a
     // hand-edited payload) simply leaves the spot empty — same "unknown data
     // is dropped, never thrown on" posture as progression.js's sanitizeDen.
-    const builder = typeof itemId === 'string' && Object.hasOwn(BUILDERS, itemId) ? BUILDERS[itemId] : null;
+    const builder = typeof itemId === 'string' && Object.hasOwn(BUILDERS, itemId) ? /** @type {Record<string, (spot: import('../types/save.js').DenSpot) => import('../types/den.js').DenBuilt>} */ (BUILDERS)[itemId] : null;
     if (!builder) return null;
     const built = builder(spot);
     const own = [...(built.perch ? [built.perch] : []), ...(built.perches ?? [])];
@@ -691,11 +692,11 @@ export function build(scene, { placed = {}, wind } = /** @type {any} */ ({})) {
     pieces.set(spot.id, { itemId, mesh: built.mesh, collider: built.collider ?? null, perches: own, box: built.box ?? null });
     return built.mesh;
   }
-  const drop = (arr, item) => {
+  const drop = (/** @type {unknown[]} */ arr, /** @type {unknown} */ item) => {
     const i = arr.indexOf(item);
     if (i >= 0) arr.splice(i, 1);
   };
-  function removePiece(spotId) {
+  function removePiece(/** @type {string} */ spotId) {
     const piece = pieces.get(spotId);
     if (!piece) return null;
     pieces.delete(spotId);
@@ -719,10 +720,10 @@ export function build(scene, { placed = {}, wind } = /** @type {any} */ ({})) {
   // shadow casters, contact decals, a perched cat).
   const NOTHING = () => ({ added: null, removed: null, removedPerches: [] });
   const furniture = {
-    at(spotId) {
+    at(/** @type {string} */ spotId) {
       return pieces.get(spotId)?.itemId ?? null;
     },
-    place(spotId, itemId, { prepare } = /** @type {any} */ ({})) {
+    place(/** @type {string} */ spotId, /** @type {unknown} */ itemId, { prepare } = /** @type {any} */ ({})) {
       const spot = DEN_SPOTS.find((s) => s.id === spotId);
       if (!spot) return NOTHING();
       const known = typeof itemId === 'string' && Object.hasOwn(BUILDERS, itemId) ? itemId : null;
@@ -735,7 +736,7 @@ export function build(scene, { placed = {}, wind } = /** @type {any} */ ({})) {
 
   return {
     furniture,
-    life: (ctx) => withUpDoor(createFlapLife(flap, ctx), upDoor, ctx),
+    life: (/** @type {Parameters<typeof createFlapLife>[1]} */ ctx) => withDenDust(withUpDoor(createFlapLife(flap, ctx), upDoor, ctx), ctx),
     name: 'Your Den',
     colliders,
     bounds: { minX: -BOUND, maxX: BOUND, minZ: -BOUND, maxZ: BOUND },

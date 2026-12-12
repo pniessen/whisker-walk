@@ -16,9 +16,10 @@
 import * as P from './jungleplan.js';
 import { activeHolidays, nightOf } from '../holidays.js';
 
+/** @typedef {{ getContext?: () => AudioContext | null | undefined, isMuted?: () => boolean, getMaster?: () => AudioNode | null | undefined }} JungleAudio the walk's audio object, as these sounds use it */
 const TAU = Math.PI * 2;
-export const hash = (n) => { let h = (n * 374761393 + 668265263) | 0; h = (h ^ (h >>> 13)) * 1274126177; return ((h ^ (h >>> 16)) >>> 0) / 4294967296; };
-export const sst = (u) => { const x = u < 0 ? 0 : u > 1 ? 1 : u; return x * x * (3 - 2 * x); };
+export const hash = (/** @type {number} */ n) => { let h = (n * 374761393 + 668265263) | 0; h = (h ^ (h >>> 13)) * 1274126177; return ((h ^ (h >>> 16)) >>> 0) / 4294967296; };
+export const sst = (/** @type {number} */ u) => { const x = u < 0 ? 0 : u > 1 ? 1 : u; return x * x * (3 - 2 * x); };
 
 export const V14 = Object.freeze({
   lanterns: Object.freeze({ high: 14, low: 9, lite: 5 }), // the string; two more slots are the star and its halo
@@ -46,9 +47,10 @@ const COLS = Object.freeze({
 });
 const R = P.LODGE_ROOF; const RIDGE = R.base + R.rise + 0.1; const RCX = (R.x0 + R.x1) / 2; const RCZ = (R.z0 + R.z1) / 2;
 /** The festive slots of a lodge with `n` lanterns: [{ x, y, z, size, cell: 'lantern'|'leaf'|'star'|'glow', hex, ph }] (the last two are the star and its halo). Pure. */
+/** @param {ReturnType<typeof festivalOf>} fest @param {number} n */
 export function festPlan(fest, n) {
   if (!fest) return [];
-  const pal = COLS[fest.kind === 'both' ? 'christmas' : fest.kind]; const out = [];
+  const pal = COLS[/** @type {keyof typeof COLS} */ (fest.kind === 'both' ? 'christmas' : fest.kind)]; const out = [];
   const nFront = Math.ceil(n * 0.58); const nRidge = n - nFront; const harvest = fest.kind === 'harvest';
   for (let i = 0; i < nFront; i++) { // the swag along the front eave, sagging between hanging points
     const u = nFront > 1 ? i / (nFront - 1) : 0.5; const k = n < 9 ? 2 : 4; const f = (u * k) % 1;
@@ -65,36 +67,40 @@ export function festPlan(fest, n) {
   return out;
 }
 /** How lit the festive lights are: dim and still by day, brighter through the dusk, full at night (0.4..1). Pure. */
-export const eveningOf = (day) => 0.4 + 0.6 * Math.min(1, day.dusk + day.night * 1.2);
+export const eveningOf = (/** @type {{ dusk: number, night: number }} */ day) => 0.4 + 0.6 * Math.min(1, day.dusk + day.night * 1.2);
 /** One light's alpha at walk time t (twinkling in sequence along the string; steady when `still`). Pure. */
-export const twinkle = (i, t, still, ev) => (still ? 0.9 : 0.78 + 0.22 * Math.max(0, Math.sin(t * 1.9 - i * 0.9)) ** 2) * (0.62 + 0.38 * ev);
+export const twinkle = (/** @type {number} */ i, /** @type {number} */ t, /** @type {boolean} */ still, /** @type {number} */ ev) => (still ? 0.9 : 0.78 + 0.22 * Math.max(0, Math.sin(t * 1.9 - i * 0.9)) ** 2) * (0.62 + 0.38 * ev);
 
 // ---- (d) the night chorus ----------------------------------------------------------------------------------------------------------------------------------------
 /** Is the night of jungle day k a chorus night (about one in four, from the walk's seed)? Pure. */
-export const chorusNight = (k, seed = 0) => hash(k * 11 + (seed | 0) * 7 + 3) < V14.rare;
+export const chorusNight = (/** @type {number} */ k, seed = 0) => hash(k * 11 + (seed | 0) * 7 + 3) < V14.rare;
 /** The chorus's strength at the jungle's hour `day` on day number k: 0 by day, up through the night on a chorus night. Pure. */
-export const chorusAt = (day, k, seed = 0) => (chorusNight(k, seed) ? sst((day.night - 0.35) / 0.3) : 0);
+export const chorusAt = (/** @type {{ night: number }} */ day, /** @type {number} */ k, seed = 0) => (chorusNight(k, seed) ? sst((day.night - 0.35) / 0.3) : 0);
 /** The fungus's glow at time t: it breathes with the beat (the chorus's pulse). Steady when `still`. Pure. */
-export const fungusPulse = (t, i, still) => (still ? 0.6 : 0.3 + 0.7 * Math.max(0, Math.sin((t / V14.beat) * TAU - i * 0.35)) ** 2);
+export const fungusPulse = (/** @type {number} */ t, /** @type {number} */ i, /** @type {boolean} */ still) => (still ? 0.6 : 0.3 + 0.7 * Math.max(0, Math.sin((t / V14.beat) * TAU - i * 0.35)) ** 2);
 
 // ---- the sounds (the walk's own audio object only; silent when muted; optional-safe) ----------------------------------------------------------------------
+/** @param {JungleAudio | null | undefined} audio @returns {AudioContext | null} */
 export function soundCtx(audio) {
   if (!audio || typeof audio.getContext !== 'function' || audio.isMuted?.()) return null;
   return audio.getContext() ?? null;
 }
+/** @param {JungleAudio | null | undefined} audio @param {AudioContext} ac @param {OscillatorType} type @param {number} f @param {number} to @param {number} at @param {number} dur @param {number} amp */
 export function note(audio, ac, type, f, to, at, dur, amp, rise = 0.01, fdur = dur) { // one soft oscillator note; the pitch glides to `to` over `fdur`
   const t0 = ac.currentTime + at; const o = ac.createOscillator(); const g = ac.createGain();
   o.type = type; o.frequency.setValueAtTime(f, t0); if (to !== f) o.frequency.exponentialRampToValueAtTime(to, t0 + fdur);
   g.gain.setValueAtTime(0.0001, t0); g.gain.exponentialRampToValueAtTime(Math.max(0.0002, amp), t0 + rise); g.gain.exponentialRampToValueAtTime(0.0001, t0 + dur);
-  o.connect(g); g.connect(audio.getMaster?.() ?? ac.destination); o.start(t0); o.stop(t0 + dur + 0.02);
+  o.connect(g); g.connect(/** @type {JungleAudio} */ (audio).getMaster?.() ?? ac.destination); o.start(t0); o.stop(t0 + dur + 0.02);
 }
 /** A hollow knock on a log: two short low thumps with a woody ring. Quiet. */
+/** @param {JungleAudio | null | undefined} audio */
 export function knockRaw(audio, k = 0) {
   const ac = soundCtx(audio); if (!ac) return false;
   for (let n = 0; n < 2; n++) { const f = 150 + 22 * hash(k * 3 + n) + 26 * n; note(audio, ac, 'triangle', f * 1.6, f, n * 0.11, 0.16, 0.02 * (n ? 0.7 : 1), 0.008, 0.05); }
   return true;
 }
 /** One beat of the night chorus. layer 0 the crickets (a run of tiny high pulses), layer 1 the frogs (two soft low croaks). Very quiet. */
+/** @param {JungleAudio | null | undefined} audio */
 export function chorusRaw(audio, layer = 0, k = 0) {
   const ac = soundCtx(audio); if (!ac) return false;
   if (layer === 0) { const f = 3500 + 800 * hash(k * 3 + 1); for (let n = 0; n < 4; n++) note(audio, ac, 'sine', f, f, n * 0.085, 0.06, 0.0026, 0.012); }
@@ -106,4 +112,4 @@ export function chorusRaw(audio, layer = 0, k = 0) {
 /** The porch wind-chime's place (the veranda's east front corner, under the eave). */
 export const CHIME_AT = Object.freeze({ x: P.LODGE.x1 - 1.4, y: P.LODGE.deck + 2.2, z: P.LODGE.z1 - 0.5 });
 /** Is (x, z) on the log bridge's planks? Pure. */
-export const onBridge = (x, z) => Math.abs(x - P.LOG_BRIDGE.x) < P.LOG_BRIDGE.w / 2 + 0.5 && Math.abs(z - P.LOG_BRIDGE.z) < P.LOG_BRIDGE.len / 2;
+export const onBridge = (/** @type {number} */ x, /** @type {number} */ z) => Math.abs(x - P.LOG_BRIDGE.x) < P.LOG_BRIDGE.w / 2 + 0.5 && Math.abs(z - P.LOG_BRIDGE.z) < P.LOG_BRIDGE.len / 2;

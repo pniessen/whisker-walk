@@ -169,7 +169,8 @@ export function createPlaceStory(story, { place, session, resumed, note, walk, c
   // A second cat joining on this screen pauses the story; what it has put in the world stays.
   const on = () => !coop.two;
 
-  cues = cueMod?.createStoryCues(host) ?? null; // ?cues=1: the shared marks and help ladder for the open step (cuestory.js; hook.js fetched it)
+  // ?cues=1: the shared marks and help ladder for the open step (cuestory.js; hook.js fetched it). A mark that cannot be built costs only the marks.
+  try { cues = cueMod?.createStoryCues(host) ?? null; } catch (err) { note('area', err); }
   live = safe(() => story.start(host), null);
   if (!live) { dispose(); return null; }
 

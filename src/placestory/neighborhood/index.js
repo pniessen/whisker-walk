@@ -6,7 +6,7 @@
 import { createSockScene, homeOf } from './scene.js';
 import { createMouse, stepMouse, HEAR_R } from './mouse.js';
 import { createAnswers, createLooseSocks } from './answers.js';
-import { sockCue } from './cue.js';
+import { sockCue, SOFT_BIT } from './cue.js';
 import { cuesOn } from '../../cues.js';
 import { FLAG, CLUES, HOOKS, SOCKS_HOME, SOCK_FLAGS, HOOK_OF, STUB_OF, LABELS, codeOf, readState, stepOf, show } from './rules.js';
 import {
@@ -37,6 +37,17 @@ const dist = (/** @type {{ x: number, z: number }} */ a, /** @type {{ x: number,
 const label = (/** @type {string} */ id) => LABELS[/** @type {keyof typeof LABELS} */ (id)];
 const family = (/** @type {string} */ id) => (id.startsWith('stub-') ? 'stub' : SOFT_IDS.includes(id) ? 'soft' : id);
 
+// (?cues=1) the wait is over: heard from where she waits, and a round burst where the wool changed
+function waitOver(/** @type {StoryHost} */ host, /** @type {{ chime?: () => void } | undefined} */ audio, /** @type {number} */ bits) {
+  audio?.chime?.();
+  for (const who of SUSPECTS) {
+    if (!(bits & STUB_OF[who])) continue;
+    const at = { x: PATCHES[who].x, y: host.ground.y(PATCHES[who].x, PATCHES[who].z) + 0.6, z: PATCHES[who].z };
+    host.session.fx?.burst?.(at, 0xffffff, 14);
+    host.session.fx?.burst?.(at, 0xff9fc8, 8);
+  }
+}
+
 /** @param {StoryHost} host */
 export function start(host) {
   let st = readState(host.record());
@@ -47,7 +58,7 @@ export function start(host) {
   const away = /** @type {Record<string, number>} */ ({ dog: 0, squirrel: 0, mouse: 0 });
   const doneBefore = host.isDone(); // a new case opens on a later walk, not the one that finished the story
   let fetched = st.mouth === 'button';
-  let blocked = false, calm = 0, shiver = 0;
+  let blocked = false, calm = 0, shiver = 0, refused = 0; // (refused: SOFT_BIT, this walk only)
   let push = /** @type {{ id: string, t: number } | null} */ (null);
   const mouse = createMouse();
 
@@ -171,7 +182,7 @@ export function start(host) {
             walk.audio?.trill?.(0.9, 1.6);
           } else { // too wet, or too big: it comes straight back out
             apply({ mouth: '' });
-            push = { id: held, t: 0 };
+            refused |= SOFT_BIT[/** @type {keyof typeof SOFT_BIT} */ (held)]; push = { id: held, t: 0 };
             squeak();
           }
         },
@@ -214,7 +225,9 @@ export function start(host) {
       away[who] = dist(p, PATCHES[who]) > AWAY_R ? away[who] + dt : 0;
       if (away[who] >= AWAY_S) bits |= STUB_OF[who];
     }
-    if (bits) { set(bits); if (cuesOn()) walk.audio?.chime?.(); } // (?cues=1: heard from where she waits)
+    if (!bits) return;
+    set(bits);
+    if (cuesOn()) waitOver(host, walk.audio, bits);
   }
   function follows(/** @type {At} */ p) {
     if (has(FLAG.DRAG) && !has(FLAG.TRAIL) && dist(p, TRAIL_END) <= R.end) set(FLAG.TRAIL);
@@ -286,6 +299,10 @@ export function start(host) {
   save(); // (what a merge of two devices left askew is put right once)
   refresh();
 
+  // sockCue's input and lines, reused each frame
+  const cueNow = { st, lying: scene.lying, fetched: false, following: false, canOpen: false, refused: 0 };
+  const cueSay = { watching: () => host.say(SAY.watching), everybody: () => host.say(SAY.everybody) };
+
   return {
     settled: hideLoose,
     softPaws: () => !done(), // she may creep onto the dog's lawn, stop there and hook her wool
@@ -309,7 +326,10 @@ export function start(host) {
       scene.glint(cuesOn() ? [] : targets(), p); // (?cues=1: the shared marks instead)
     },
     prompt: (/** @type {At} */ p) => act(p)?.text ?? null,
-    cue: () => sockCue({ st, lying: scene.lying, fetched, following: mouse.mode === 'follow', canOpen: canOpenCase() }, session.cat.position, { watching: () => host.say(SAY.watching), everybody: () => host.say(SAY.everybody) }),
+    cue() {
+      cueNow.st = st; cueNow.lying = scene.lying; cueNow.fetched = fetched; cueNow.following = mouse.mode === 'follow'; cueNow.canOpen = canOpenCase(); cueNow.refused = refused;
+      return sockCue(cueNow, session.cat.position, cueSay);
+    },
     interact() { act(session.cat.position)?.run(); },
     meow(/** @type {At} */ p) {
       if (!done() || mouse.mode === 'squeeze' || dist(p, NEST) > HEAR_R) return;

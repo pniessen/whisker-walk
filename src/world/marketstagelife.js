@@ -5,11 +5,12 @@ import { createMarketLife } from './marketlife.js';
 import { dressFacades } from './marketfacade.js';
 import { festivalOf } from './marketfest.js';
 import { seasonOf } from './marketseason.js';
+import { withSkate } from '../skateflag.js';
 
 // beauty pass 9: the shop rows' faces are painted here, once a walk, before the life starts (marketfacade.js)
 // beauty pass 11: the real holiday (or the autumn fair) is worked out once here, from the Settings choice the walk hands in (ctx.holidayDecor) and the date (ctx.now), and dresses the windows and the life
 ST.life = Object.freeze({ createMarketLife: (area, ctx) => {
   const c = ctx.fest !== undefined ? ctx : { ...ctx, fest: festivalOf(ctx.holidayDecor, ctx.now ?? new Date(), ctx.season ?? seasonOf(ctx.now ?? new Date())) };
   dressFacades(area, c);
-  return createMarketLife(area, c);
+  return withSkate(createMarketLife(area, c), { areaId: 'market', areaData: area, scene: c.scene, player: c.player, ground: c.ground, reducedMotion: c.reducedMotion }); // ?skate=1: the found boards
 } });

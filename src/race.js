@@ -359,7 +359,7 @@ export function createRace(scene, course, spawn, { ground = FLAT_GROUND, kind = 
         pennant.rotation.y = Math.atan2(cp.x - pennant.position.x, cp.z - pennant.position.z);
       }
       const to = state === 'running' ? rings[currentRing - 1] : null;
-      goalMark?.update(dt, to ? { x: to.x, y: to.y, z: to.z } : null, catPos);
+      goalMark?.update(dt, to, catPos); // (the ring itself: the mark only reads x, y, z)
       if (state !== 'running') return;
       timeMs += dt * 1000;
       const ring = rings[currentRing - 1];

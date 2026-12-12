@@ -2,7 +2,7 @@
 // skills and sealed from the sea, the seabed under and round it (flat inside, byte for byte the same outside), the scatters taken away after they are made, the
 // finite ceiling and the camera under it at every zoom step, the hatch's round trip (float switched off and put back, air paused, fog and the one light), the
 // prompt arbiter, the blinking cells (still under reduced motion), the lower rungs, the words in both sets, the journal's wing switch and the source rules.
-import { describe, it, expect, afterEach } from 'vitest';
+import { describe, it, expect, afterEach, vi } from 'vitest';
 import * as THREE from 'three';
 import { readFileSync, globSync } from 'node:fs';
 import { stubCanvasDocument } from './helpers/canvas.js';
@@ -12,6 +12,9 @@ import { floodFrom } from './helpers/flood.js';
 import { isWalkableAt, createPlayer } from '../src/player.js';
 import { ZOOM_STEPS } from '../src/camzoom.js';
 import { MAX_PATH_GRADE } from '../src/ground.js';
+import { T3, mergeGeometries } from '../src/world/reefparts.js';
+import { useKit } from '../src/world/reeflabparts.js';
+import { createShowDraw } from '../src/world/reeflabshowdraw.js';
 
 stubCanvasDocument();
 const { build } = await import('../src/world/reef.js');
@@ -553,3 +556,25 @@ describe('the words, the journal and the source rules', () => {
     expect(P.REEF_CEIL_REGIONS.length).toBe(2); // the lab's and the galleon's cabin
   });
 });
+
+// ---- Folded from test/reefkitblending.test.js (test diet step 5, docs/test-diet.md), whole. ----
+{
+// Soak finding 2026-11-28: the Reef hands its lazy stages a kit of three (reefparts.js T3); it lacked AdditiveBlending, so the Sealab show's glow materials were
+// built with `blending: undefined` and three logged "THREE.Material: parameter 'blending' has value of undefined." once per run.
+
+describe('the Reef kit', () => {
+  it('carries the blend constant the Sealab show draws with', () => {
+    expect(T3.AdditiveBlending).toBe(THREE.AdditiveBlending);
+  });
+  it('builds the Sealab show with no three warning', () => {
+    const warn = vi.spyOn(console, 'warn').mockImplementation(() => {});
+    try {
+      useKit({ THREE: T3, mergeGeometries });
+      const scene = new THREE.Scene();
+      createShowDraw({ scene, reefY: () => 0, lowTier: true });
+      const msgs = warn.mock.calls.map((c) => String(c[0]));
+      expect(msgs.filter((m) => /has value of undefined/.test(m))).toEqual([]);
+    } finally { warn.mockRestore(); }
+  });
+});
+}

@@ -14,13 +14,15 @@ export type SaveState = Progression['state'];
 export type SessionArg = Pick<WalkSession, 'scene' | 'cat' | 'reducedMotion'>;
 
 export interface Spot { x: number; z: number }
+/** Beside something to get up to: where E takes the cat and the line it shows (game/interactprompts.js), or null. */
+export type Lift = (cat: { x: number; y: number; z: number }) => { x?: number; y?: number; z?: number; line: string; then?: () => void } | null;
 export interface Ground {
   flat?: boolean;
   y(x: number, z: number): number;
   canStep(ax: number, az: number, bx: number, bz: number): boolean;
   sameLevel(ax: number, az: number, bx: number, bz: number): boolean;
 }
-export interface Perch { x: number; y: number; z: number; label?: string; ride?: unknown; swim?: boolean; pose?: string; vantage?: boolean }
+export interface Perch { x: number; y: number; z: number; label?: string; requires?: string; ride?: unknown; swim?: boolean; pose?: string; vantage?: boolean }
 export interface Collectible { id: string; x: number; z: number; y?: number; label: string }
 export interface Scenic { id: string; x: number; z: number; label: string; gifts?: boolean }
 export interface Moment { id: string; x: number; z: number; label: string }
@@ -51,7 +53,7 @@ export interface CarryItem { id: string; kind?: string; label?: string; job?: bo
 export interface Mouth { held: CarryItem | null; grip: number; dropped: Map<string, unknown> }
 export interface Carry {
   mouth: Mouth;
-  items: { list: CarryItem[]; hold(id: string, cat: THREE.Object3D): void; placeAt(id: string, x: number, z: number): void; showAt(id: string, x: number, z: number): void; nearest(pos: THREE.Vector3, reach: number): CarryItem | null; addHidden(item: { id: string; kind: string; x: number; z: number }): unknown };
+  items: { list: CarryItem[]; hold(id: string, cat: THREE.Object3D): void; placeAt(id: string, x: number, z: number): void; showAt(id: string, x: number, z: number): void; nearest(pos: THREE.Vector3, reach: number, stepNear?: unknown): CarryItem | null; addHidden(item: { id: string; kind: string; x: number; z: number }): unknown };
   onDeck?: (x: number, z: number) => boolean;
 }
 export interface Toy {
@@ -71,7 +73,8 @@ export interface RestSpot { kind: 'drink' | 'eat' | 'nap'; x: number; z: number 
 
 /** What the E key would do now: `kind` picks the shape of `data`. */
 export type Prompt =
-  | { kind: 'bday-candles' | 'dig' | 'quest-accept' | 'quest-complete' | 'kitten' | 'area-life' | 'story' | 'race' | 'yarn-pick' | 'drop'; data?: { interact?: () => void } }
+  | { kind: 'bday-candles' | 'dig' | 'quest-accept' | 'quest-complete' | 'kitten' | 'area-life' | 'story' | 'race' | 'yarn-pick' | 'drop' | 'move'; data?: { interact?: () => void; line?: string } }
+  | { kind: 'lift'; data: NonNullable<ReturnType<Lift>> }
   | { kind: 'collect'; data: Collectible }
   | { kind: 'knock'; data: Knockable }
   | { kind: 'tip'; data: Tippable }
@@ -106,6 +109,7 @@ export interface PlaySession extends SessionArg {
   playerId?: string;
   walkStamp: string;
   prompt?: Prompt | null;
+  stepNear?: ReturnType<typeof import('../game/stepnear.js').stepNear>;
   lastPromptKind?: string | null;
   walk: { carried: number; carryCap: number };
   weather?: { isRaining?: () => boolean };
@@ -113,7 +117,7 @@ export interface PlaySession extends SessionArg {
   perched?: Perch | null; perchHold?: Perch | null; rest?: { kind: string; t: number } | null; pose?: string;
   freezeTime: number; boxTime: number; pounceTime: number; pounceCooldown: number; climbT: number; landTime: number;
   idleTime: number; stepPhase: number; stretchTime: number; sniffTime: number; slowmoTime: number; momentTimer: number;
-  drawOff?: unknown; slopeTilt?: { pitch: number; roll: number }; chasing?: unknown; glimpseHold?: boolean; cameraMode?: boolean;
+  drawOff?: unknown; slopeTilt?: { pitch: number; roll: number }; rideTilt?: { pitch: number; roll: number } | null; chasing?: unknown; glimpseHold?: boolean; cameraMode?: boolean;
   autoTrot?: { to?: Spot | null; left: number } | null; swim?: ReturnType<typeof import('../cat/reefswim.js').newSwim> | null; swimMod?: typeof import('../cat/reefswim.js') | null;
   lookAt?: THREE.Vector3 | null; notice?: { at: THREE.Vector3; until: number; kind: string } | null;
   fight?: unknown; fightPose?: string; fightLift?: number; hopLift?: number; fightPitch?: number; fightRoll?: number; fightGait?: number;
@@ -142,13 +146,14 @@ export interface PlaySession extends SessionArg {
   groomTimers: Map<string, ReturnType<typeof import('../verbs.js').groomTimer>>;
   duetWindow?: { withId: string; until: number } | null;
   // places and things
-  areaLife: { pace?: number; spottable?: Animal[]; promptAt?: (pos: THREE.Vector3) => string | null; interact?: () => void };
+  areaLife: { weak?: boolean; pace?: number; spottable?: Animal[]; promptAt?: (pos: THREE.Vector3) => string | null; interact?: () => void; lift?: Lift };
+  trial?: import('./trials.js').TrialRunner | null;
   farm: { spottable?: Animal[]; jobs: { saucer: Spot; state: Record<string, string>; objective(): { target?: Spot } | null }; actionFor(): FarmAction | null; act(a: FarmAction): boolean; reactToMeow(pos: THREE.Vector3): void };
-  fair: { games?: unknown; actionFor(): FairAction | null; act(a: FairAction): boolean; meow?: (pos: THREE.Vector3) => void; jump(o: { cat: THREE.Object3D; player: Player; session: PlaySession }): boolean };
+  fair: { hopOff?: { line: string } | null; games?: unknown; actionFor(): FairAction | null; act(a: FairAction): boolean; meow?: (pos: THREE.Vector3) => void; jump(o: { cat: THREE.Object3D; player: Player; session: PlaySession }): boolean; trick?(name: 'flip' | 'spin'): boolean };
   market: { actionFor(s: PlaySession): MarketAction | null; act(a: MarketAction, s: PlaySession, o: { dropHeld: () => unknown }): boolean };
   story?: { jump(): boolean; meow(pos: THREE.Vector3): void; offer(s: PlaySession, setPrompt: (text: string | null) => void): void };
-  traversal?: { busy: boolean; speed: number; pose?: string | null; jump(o: { cat: THREE.Object3D; player: Player; session: PlaySession }): boolean };
-  job?: { active?: boolean; done?: boolean; hush?: (cat: Spot) => boolean } | null;
+  traversal?: { busy: boolean; speed: number; pose?: string | null; pressKind?(o: { cat: THREE.Object3D; player: Player; session: PlaySession }): string | null; jump(o: { cat: THREE.Object3D; player: Player; session: PlaySession }): boolean };
+  job?: { active?: boolean; done?: boolean; hush?: (cat: Spot) => boolean; lift?: Lift } | null;
   errands?: { hop?: { aim(): { x: number; z: number; y?: number } | null } | null } | null;
   lesson?: WalkSession['lesson']; roleWalk?: { clanCatSays(role: string | undefined, id: string, name: string): string | null } | null;
   quest: { state?: string; target: Spot; texts: { offer: string; objective: string; done: string; prompt: string }; accept(): void; tryComplete(pos: THREE.Vector3): boolean };
@@ -211,6 +216,7 @@ export interface InteractionCalls extends Pick<PlayCalls, 'updateInteractions' |
   doMeow: () => void;
   doPounceOrClimb: () => void;
   doCameraToggle: () => void;
+  doHopIfAny: () => boolean;
   handleTouchAction: (name: string) => void;
   setPrompt: (text: string | null) => void;
   awardStrayGreet: StrayCare['awardStrayGreet'];

@@ -1,3 +1,4 @@
+import { eachRow } from './helpers/eachrow.js';
 import { describe, it, expect } from 'vitest';
 import fs from 'node:fs';
 import { fingerprintCat, buildFor, goldenKeys, hagridKeys } from './helpers/catfingerprint.js';
@@ -25,6 +26,7 @@ import { fingerprintCat, buildFor, goldenKeys, hagridKeys } from './helpers/catf
 // 2026-11-17, cat leftovers (owner's approval from the before/after sheets): catgolden.json regenerated once. Only siamese, zeetoo, robbie, d2 and digit (full, simple, dressed) move: the first tail link now leaves the rump in the rump's painted colour. Meshes and triangles unchanged in every key. hagrid-golden.json unchanged.
 // 2026-12-06, cat look round 1 (PR #189, owner's approval from the before/after sheets): catgolden.json regenerated once. The 20 full and dressed keys: the underside line's vertex colours only (the neck's pale bib starts lower, torso.js NECK.BIB). Meshes, triangles and boxes unchanged. hagrid-golden.json unchanged.
 // 2026-12-06, cat look round 2 (for the owner's approval from the before/after sheets): catgolden.json regenerated once. Full and dressed keys: the skull line's vertex colours (the cheek band's edge no longer shaded darker, tufts.js CHEEKS.round). Every key with tail fur: the tail-fur link's positions, its lobes turned off the ground for the longer nap tail (torso.js NAP_TAIL), and with them a box edge by 0.1-0.2 mm. Meshes and triangles unchanged in every key. hagrid-golden.json unchanged.
+// 2026-12-10, Persian ears low and wide (for the owner's approval from the before/after sheets): catgolden.json regenerated once. Only the 3 persian:* keys move: the ears (0.75 -> 0.85, set on the skull, wider and leaning out). Every other key unchanged.
 const GOLDEN_FILE =new URL('./fixtures/catgolden.json', import.meta.url);
 const HAGRID_FILE = new URL('./fixtures/hagrid-golden.json', import.meta.url);
 
@@ -37,12 +39,12 @@ const GOLDEN = JSON.parse(fs.readFileSync(GOLDEN_FILE, 'utf8'));
 const HAGRID = JSON.parse(fs.readFileSync(HAGRID_FILE, 'utf8'));
 
 describe('cat golden fingerprints', () => {
-  it.each(goldenKeys())('%s matches its golden fingerprint', (key) => {
+  it('every cat: matches its golden fingerprint', () => eachRow(goldenKeys(), String, (key) => {
     expect(fingerprintCat(buildFor(key))).toEqual(GOLDEN[key]);
-  });
-  it.each(hagridKeys())('%s matches its golden (write-once since the 2026-11-01 body refinement; built and animated)', (key) => {
+  }), 120000);
+  it('every Hagrid key: matches its golden (write-once since the 2026-11-01 body refinement; built and animated)', () => eachRow(hagridKeys(), String, (key) => {
     expect(fingerprintCat(buildFor(key))).toEqual(HAGRID[key]);
-  });
+  }), 120000);
   it('every key builds byte-identically twice', () => {
     for (const key of [...goldenKeys(), ...hagridKeys()]) {
       expect(fingerprintCat(buildFor(key))).toEqual(fingerprintCat(buildFor(key)));

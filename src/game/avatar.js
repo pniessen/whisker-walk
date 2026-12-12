@@ -64,10 +64,10 @@ export function avatarBaseY(ground, cat, player, s) {
 // eases back to level. The eased { pitch, roll } lives on the session, made
 // once per walk at the slope's own tilt, so a spawn on a slope starts leaning.
 const slopeTarget = { pitch: 0, roll: 0 };
-/** @param {Parameters<typeof groundTilt>[0] | null | undefined} ground @param {THREE.Object3D} cat @param {Player} player @param {{ slopeTilt?: { pitch: number, roll: number } }} s @param {number} dt */
+/** @param {Parameters<typeof groundTilt>[0] | null | undefined} ground @param {THREE.Object3D} cat @param {Player} player @param {{ slopeTilt?: { pitch: number, roll: number }, rideTilt?: { pitch: number, roll: number } | null }} s @param {number} dt */
 export function avatarSlopeTilt(ground, cat, player, s, dt) {
-  if (!ground || ground.flat) return null;
-  if (player.perchY > 0) {
+  if (!ground || ground.flat || s.rideTilt) return s.rideTilt ?? null; // the skateboard leans her with its deck (src/skate/)
+  if (player.perchY !== 0) {
     slopeTarget.pitch = 0;
     slopeTarget.roll = 0;
   } else {
@@ -98,6 +98,14 @@ export function pounceCatchLine(cat) {
 
 // The yarn ball's roll home (tickYarnHome).
 let swimWarned = false; // the swim chunk's load failure is logged once
+let swimFailedAt = -Infinity; // nowSec() of its last failure: the next try waits SWIM_RETRY_S, not just the next frame
+const SWIM_RETRY_S = 5;
+/** @param {{ swimMod?: typeof import('../cat/reefswim.js') | null }} s */
+function loadSwim(s) {
+  if (nowSec() - swimFailedAt < SWIM_RETRY_S) return;
+  s.swimMod = null; // loading
+  import('../cat/reefswim.js').then((m) => { s.swimMod = m; }).catch((err) => { s.swimMod = undefined; swimFailedAt = nowSec(); if (!swimWarned) { swimWarned = true; console.warn('swim chunk failed to load; will retry', err); } });
+}
 const _paws = new THREE.Vector3(), _catchAt = new THREE.Vector3(), _momentTo = new THREE.Vector3(); // per-frame scratch (read at once, never kept)
 const YARN_HOME_S = 25;
 const YARN_CHECK_S = 0.5;
@@ -524,7 +532,7 @@ export function createAvatarUpdater({
     const sp = shakeProgress(ws), amount = Math.sin(Math.PI * sp); cat.userData.shakeP = sp > 0 ? sp : undefined; // the shake's wave reads the progress (cat/shakewave.js)
     // The Reef's swim pose (cat/reefswim.js): only where the place has a float, so nothing anywhere else moves a byte.
     // Loaded the first time a place has a float, so the start-up bundle never carries it.
-    if (player.canFloat && s.swimMod === undefined) { s.swimMod = null; import('../cat/reefswim.js').then((m) => { s.swimMod = m; }).catch((err) => { s.swimMod = undefined; if (!swimWarned) { swimWarned = true; console.warn('swim chunk failed to load; will retry', err); } }); }
+    if (player.canFloat && s.swimMod === undefined) loadSwim(s);
     const sm = /** @type {NonNullable<PlaySession['swimMod']>} */ (s.swimMod);
     const swim = sm ? (s.swim ??= sm.newSwim()) : null;
     if (swim) {
@@ -543,6 +551,7 @@ export function createAvatarUpdater({
       const nw = aimNotice(cat, s.notice?.at ?? null, dt, speed, { kind: s.notice?.kind, pose: drawn });
       aimEars(cat, cat.userData.noticeAim?.at, nw);
     }
+    cat.userData.listenDo?.(cat, drawn, t, speed, reducedMotion); // and a forepaw lifts as she listens (cat/listenpaw.js, in the lazy cat-life chunk)
     // Sets y outright: ground + perchY + hopY (where player.js drew it) − sink + bob.
     // A fight (game/clanfight.js) lifts, pitches and rolls the cat through
     // s.fightLift / s.fightPitch / s.fightRoll; applyWaterLook sets them. The

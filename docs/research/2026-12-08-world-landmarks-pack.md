@@ -2,9 +2,32 @@
 
 Status: research and design proposal, 2026-12-08. Docs only: nothing built or watched in play. Companions:
 `docs/research/2026-12-08-world-pack-ideas.md` (the ten worlds and the Great Outdoors pack) and
-`docs/research/2026-12-08-great-outdoors-stories-jobs.md` (its stories and jobs). Players: aged 9 and 11. Builder-day figures are
+`docs/research/2026-12-08-great-outdoors-stories-jobs.md` (its stories and jobs). Players: two children. Builder-day figures are
 estimates. **Facts about real places are from my general knowledge and must be checked against a reliable source before they go on any
 postcard; legal remarks (image rights, trademarks, heritage rules) are recollection, not advice: a lawyer decides.**
+
+## 0. Added 2026-12-10: slickrock arches (Utah-inspired, "The Stone Windows")
+
+The owner asked for an Arches-inspired area on 2026-12-10; the full design is `docs/superpowers/specs/2026-12-10-arches-design.md`. The place card, in this pack's format:
+- **Cat does:** walks the tops of long sandstone fins, hops the narrow gaps and squeezes the slots, then sits on a worn stone so an arch frames the sun or the moon. Verbs: **fin walk** (Rooftops' hop rules) and **the frame**.
+- **Local lead:** *Rusk*, a young desert bighorn lamb (our own invention); lizards, a shy kit fox, ravens, a canyon wren whose falling song leads to a hidden cat-sized arch.
+- **Postcard fact (verify):** arches grow from sandstone fins as water seeps into cracks, freezes and wears the rock; they change slowly and new ones form.
+- **Effort:** M (about 9 builder-days, three slices). **IP risk:** low to medium (no park marks or arch names; no rock art at all: sacred heritage, left out; check image rules for the real park).
+- **Distinct vs existing:** nearest the Gorge, Rooftops and the Moon, and the Rock Canyon and Dune Oasis designs; overlaps the desert Southwest sibling, with which it may be one world of two zones.
+
+## 0b. Western Town (added 2026-12-10, the owner's ask; full design in `docs/superpowers/specs/2026-12-10-western-design.md`)
+
+A place that is **not a real landmark**: an invented frontier-style town, so it has no "inspired by" site and no heritage-image question, but it has **tone, IP and respect risks of its own** (the genre's guns, saloons and its treatment of Native peoples). It is a stop on the World Tour (section 8 and the balloon frame in section 4).
+
+| Field | Tumbleford (working title; the real names "Wild West", Tombstone etc. never appear in the game) |
+|---|---|
+| **Place** | A made-up frontier town in a dry plain with red mesas on the horizon, about 90 x 78 m |
+| **Lead** | **Saffron**, a cream, dark-pointed cat who keeps the town's Milk Bar (not a sheriff, not a calico); the old pony **Chaparral**; calves, prairie dogs, a hawk. Optional: two ranch hands in plain work clothes |
+| **Signature move / ride** | **The pony on the Long Trail** (a path ride, the Farm's cow-ride seat); the **tumbleweed pounce**; the herd walking down Main Street at sundown. The mine-cart kit returns as a stretch **handcar** on a rail siding |
+| **Postcard fact (verify)** | A tumbleweed is a plant that dries, breaks off and rolls with the wind to scatter its seeds; water towers fed the steam trains. **Check both before a card says them** |
+| **Effort** | M, about 24 builder-days (est.) |
+| **IP risk** | Medium: no guns, no sheriff, no real brands, no Native American imagery, no alcohol, and a lead that avoids a published children's series' premise (a calico cat sheriff; check) |
+| **Distinct** | 3 to 4; nearest: the Farm, the Fairground, Dune Oasis. The risk is a fourth warm, dry, open design in a row (Dune Oasis, Rock Canyon, Sunset Savanna) |
 
 ## 1. The idea in one paragraph
 
@@ -17,7 +40,7 @@ off), and so do its budgets (lazy chunk of 110 kB gz or less per place; a triang
 ## 2. Ten candidates
 
 Scores as before: **Distinct** 1-5 (vs the 22 current worlds and the Great Outdoors pack: Harvest Hollow, Firefly Fen, Lantern Lake,
-Bonebrook Valley), **Effort** S (up to 8 builder-days), M (9 to 15), L (more), **Value** 1-5 (for players aged 9 and 11, and broader
+Bonebrook Valley), **Effort** S (up to 8 builder-days), M (9 to 15), L (more), **Value** 1-5 (for the players, and broader
 players). "Landmark scale" is the key budget trick: **never build the monument whole**; build the cat's view of it (a stretch of wall,
 one gate, a facade, a terrace), with distant silhouettes as flat shapes in fog, which also suits the iPad 7.
 
@@ -131,6 +154,18 @@ one gate, a facade, a terrace), with distant silhouettes as flat shapes in fog, 
 - **Amazon, Grand Canyon:** duplicate the Jungle and the Gorge.
 - **Sydney Harbour:** the Opera House has trademark and image-use history (as I recall); skip it.
 
+### 2.12 Outback Australia, "Wattle Creek" (added 2026-12-10, owner request; full design `docs/superpowers/specs/2026-12-10-australia-design.md`)
+The pack had no Australia card (it only says "Sydney Harbour: skip it", 2.11). This is the bush, not the harbour, and no named landmark is drawn.
+- **Cat does:** hops **along with a kangaroo mob** (a gait built on the jump, the mob matches her pace; nothing ridden, chased or scared), wades a billabong, rests in a blue-gum grove of sleeping koalas, hears a kookaburra's laugh at dawn, sees the Southern Cross at night. **Verb:** the **hop-along gait** and wading.
+- **Local lead:** *Dusty*, a young red kangaroo (own invention, an English name, no Aboriginal language borrowed), plus koalas, a kookaburra and two station cows. Animals only.
+- **Jobs:** (1) keep up with the mob (follow); (2) who laughs? (listen, reach); (3) paws in the shallows (wade, find). No new job kind.
+- **Arc hook:** the creek is dry and far-off rain is coming: the cat hears the water first and hops with the mob ahead of it to the billabong ("The Creek Runs").
+- **Distinct vs existing:** nearest the Moor, Appletree Farm and the Gorge; vs designed siblings, **Sunset Savanna and Dune Oasis overlap honestly** (dry, open, water at dusk). Differences: a gait not a ride, a mob that answers her, water that arrives, red earth and white gums.
+- **Reuse / new:** the Moon's bound seam, `movers.js` follow, wade, farm cow rig. New: the mob's rubber-banded route, the repeating hop, a growing water disc.
+- **Effort and risk:** M (about 26 builder-days, est.). Risk: **medium**: do not copy the famous sacred red rock (our own *Leaning Rock*, never climbed, no rock art), no First Nations art styles, no songs, characters or brands (a surf brand, a bush-kangaroo TV star, an airline's flying kangaroo).
+- **Scores:** Distinct 3.5, Effort M, Value 4. **Verdict: build with changes**, gated on a hop-gait film.
+- **Postcard fact (verify):** a dry creek bed can fill with water from rain that fell far away; a billabong is a pool a creek leaves behind.
+
 ## 3. Ranking
 
 | Rank | Place (cat-scale area) | Distinct | Effort | Value | Priority | Notes |
@@ -178,7 +213,7 @@ from the records (no extra field).
   feel like too many. **Recommend building them one after the other and selling the second only after the first is proven.**
 - **Which first: the Great Outdoors.** (1) It is cheaper and safer per world (Harvest Hollow is the cheapest build on the list) and has no
   cultural-review or image-rights lead time. (2) Its Lake hub builds the canoe and paddle code the canal city then reuses. (3) A cosy,
-  nature, social pack fits two players aged 9 and 11 who play together. (4) Around the World needs outside review (native speakers or cultural
+  nature, social pack fits two the players who play together. (4) Around the World needs outside review (native speakers or cultural
   advisers, a lawyer on image rights) which takes calendar time, so **start that review now in parallel** so it is not the bottleneck. A
   one-place **Great Wall prototype** could be the first Around the World slice (its triangle cost is the lowest) while the Great Outdoors builds.
 
@@ -188,7 +223,7 @@ from the records (no extra field).
 2. **Real, local, specific.** Real foods (for example maize and potatoes in the Andes, bread and rice, tea in Jordan and Japan), real crafts (glass, textiles, pottery), real animals of the region (llama, vizcacha, condor, fox, camel, yak), real plants. Each from a reliable source.
 3. **Sacred and burial sites are places to admire, not playgrounds.** No climbing on a monument, temple top, tomb or moai; no jumping on altars; no game mechanic that treats the sacred place as a toy; no horror or "curse" stories; no music or prayer used as a game sound. The Taj Mahal, Chichen Itza, the Giza tombs and the moai are the most sensitive. The Kyoto-inspired path and the Himalayan prayer flags are living religious practice: depict them quietly and accurately, or skip them. The game's cat jumps and climbs, so each place must have **its own cat-scale ground** (a ridge wall, a terrace, a canyon floor) and not the monument.
 4. **"Inspired by", not "replica".** A made-up place with its own name ("The Long Ridge", "The Cloud Terraces") that shows the real place's name only on the postcard fact. No official logos or flags used as decoration.
-5. **Accurate, gentle facts.** One fact per place, with a source, written for age 9; no myths repeated as truth (the Great Wall is not visible from space); say who built a place, in the right terms (the Inca, the Nabataeans, the Sherpa people). Have a person from the culture or a subject expert read it.
+5. **Accurate, gentle facts.** One fact per place, with a source, written for a young reader; no myths repeated as truth (the Great Wall is not visible from space); say who built a place, in the right terms (the Inca, the Nabataeans, the Sherpa people). Have a person from the culture or a subject expert read it.
 6. **Language.** Where a local word appears (a place or a thing), spell it correctly with accents, and say it right in any audio.
 7. **Image rights and IP (check with a lawyer):** landmark names are generally fine and old monuments are in the public domain. Flags to check: the **Eiffel Tower's night lighting** is claimed as a protected work in the EU (as I recall), so do not draw it sparkling; several countries (Italy, for one) regulate **commercial use of images of heritage buildings** (verify); the **Sydney Opera House** and some modern buildings have design or trademark claims; **UNESCO's emblem** and some site logos are restricted; avoid logo-like depictions of any national or shrine symbol.
 8. **People of the region.** The game draws people (the `src/people/` figures). Any person shown (a guide, a baker) must avoid costume stereotypes; consider using only animals as the cast, like the Fen and Lake, which also avoids the question.
@@ -279,7 +314,7 @@ Stat tags: C1 Agility; C2 Heart; C3 Senses; C4 Heart/Agility; C5 Courage. **Foun
 ### 8.7 First-visit guidance, respect and IP
 
 - **How the world leads her:** she arrives on the water bus; the 3-second glimpse drifts along the canal and ends on Baffo and the empty bell hook; the boats' lamps are dark and a faint bell-less *clunk* sounds from the hook; the landing lamps light in turn as the first step ends (the world points to the next). Help ladder as the guidance standard: ears, a trot, a trail on request.
-- **What the 9-year-old gets:** boat-hopping, rooftop chases, the splash-and-climb-out comedy, a glass bell that rings. **The 11-year-old gets:** a beautiful city to explore, the Carnival mask finds, a gentle story about a tradition kept, and a postcard album page.
+- **What the younger child gets:** boat-hopping, rooftop chases, the splash-and-climb-out comedy, a glass bell that rings. **The older child gets:** a beautiful city to explore, the Carnival mask finds, a gentle story about a tradition kept, and a postcard album page.
 - **Respect:** real Venetian foods and crafts only (small bar snacks called *cicchetti*, fried carnival dough, Burano-style biscuits, Murano glass, papier-mache masks, wooden boat carving); no cliches (no gondolier stereotype songs, no mafia or "carnival of fools" jokes); Carnival masks are a craft, handled with care; the basilica and churches are places of worship (admired, never climbed or used as a playground); the plague-doctor mask left out for children; the winged lion shown as a civic emblem, not a logo. Have an Italian or Venetian reader check words and facts.
 - **IP and heritage (owner and lawyer):** Italy regulates **commercial use of images of cultural-heritage buildings** (recollection: verify the current rules); do not reproduce the basilica or the Doge's palace façade closely, use inspired shapes; avoid logo-like use of the winged lion (several companies and festivals use it); check any use of the city's official name or logo; Murano glass has its own trade protections (a "Murano" origin label is protected, recollection): call the place a glassmaking island without selling "Murano" items as products.
 - **Postcard fact (verify):** the city is built on many small islands, its buildings standing on wooden piles driven into the lagoon, and its streets are canals; Murano's glassmakers have worked there for centuries. **Parent hook:** a true, readable fact, and a Carnival craft they can try (a paper mask).

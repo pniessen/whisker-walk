@@ -207,7 +207,8 @@ export function createHomeNav(ctx) {
   // depth(): how many layers are open over the bare home screen. A sheet the
   // Menu opened is two (its Back goes to the Menu); a sheet For grown-ups
   // opened is one more than For grown-ups (three from the Menu); the visit
-  // celebration and the welcome line are not layers (they go by themselves).
+  // celebration is one while it is in view (put away under a sheet, it is not);
+  // the welcome line is not a layer (it goes by itself).
   /** @param {string | null} to @returns {number} */
   function sheetLayers(to) {
     if (to === 'menu') return 2;
@@ -224,13 +225,15 @@ export function createHomeNav(ctx) {
     if (S.openSheet === 'places') n += walkDoor.depth() + (S.dressing?.ui?.mapCard ? 1 : 0); // a place's card (and the walkable map's card or list), over the map
     if (S.newsEl || S.noticeEl || S.momentEl || S.nearbyEl) n += 1;
     if (H.confirmCard.isOpen()) n += 1;
+    if (H.celebration.isShowing()) n += 1;
     return n;
   }
   // back(): close the top layer the way its own button does (a question is
-  // answered "Not now"). true when there was one.
+  // answered "Not now", the celebration "Yay!"). true when there was one.
   function back() {
     if (!S.shown || !homeVisible()) return false;
     if (H.confirmCard.isOpen()) { H.confirmCard.cancel(); return true; }
+    if (H.celebration.isShowing()) { H.celebration.close(); return true; } // its dim layer is over the rest; closing wears the prize
     if (S.momentEl) { H.closeClanMoment(true); return true; }
     if (S.noticeEl) { H.closeNotice(); return true; }
     if (S.newsEl) { H.closeNews(true); return true; }

@@ -11,7 +11,7 @@ learning, having fun."** He also asked for birds to chase on the roofs.
 It is the game's first area played above the ground, and it gives the cat two
 new ways to move that can later be used in every other area.
 
-Players: a girl of 11 (she loves Warrior Cats) and a boy of 9, and soon the
+Players: two children, and soon the
 public. Like every street area it is in both editions and reads the same under
 both word sets.
 
@@ -258,7 +258,7 @@ push need his yes.
   area can place them later.
 - Deterministic for two players: crossings, gaps and birds' routes are data or
   seeded; bird flights may be per device as birds are today.
-- Text for a 9-year-old; any new label goes through the word tables for both
+- Text for a young reader; any new label goes through the word tables for both
   word sets; no series words in string literals outside the word tables.
 - Offline-first: nothing here contacts the database.
 
