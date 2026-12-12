@@ -17,7 +17,7 @@ Maps: `docs/SESSION-HANDOFF.md` (project), `docs/typing-plan.md` and `docs/stric
 
 ## Before you push: the gates
 
-These run on every pull request (`.github/workflows/ci.yml`) and again after a push to `main`, where a red one **blocks the deploy**.
+These run on every pull request (`.github/workflows/ci.yml`) and again after a push to `main`, where a red one **blocks the deploy** (the tests are skipped there only on proof that the exact tree already passed, `scripts/deploy-proof.mjs`).
 Run them yourself first:
 
 | Command | What fails it | The fix |

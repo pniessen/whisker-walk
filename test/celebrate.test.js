@@ -308,7 +308,7 @@ describe('the skill card on a phone (src/style.css)', () => {
     } else { base += css[i]; i++; }
   }
   const skillRules = (text) => text.split('\n').filter((l) => /\.skill-unlock/.test(l)).join('\n');
-  const phone = blocks.find((b) => b.query === '(max-width: 480px)' && b.body.includes('.skill-unlock-kicker, .skill-unlock-feat { display: none; }'));
+  const phone = blocks.find((b) => b.query === '(max-width: 480px)' && b.body.includes('html:not(.phone) .skill-unlock-kicker, html:not(.phone) .skill-unlock-feat { display: none; }'));
 
   it('keeps the base (desktop and iPad) rules as they were', () => {
     const rules = skillRules(base) + base.slice(base.indexOf('.skill-unlock {'), base.indexOf('@keyframes skill-unlock-pop'));
@@ -321,7 +321,17 @@ describe('the skill card on a phone (src/style.css)', () => {
 
   it('puts the small card inside the same max-width: 480px query as the old phone rules', () => {
     expect(phone).toBeTruthy();
-    expect(phone.body).toMatch(/\.skill-unlock \{ top: 26%; left: 4px; right: 4px; transform: none/);
+    expect(phone.body).toMatch(/\.skill-unlock \{ left: 4px; right: 4px; transform: none/);
+    expect(phone.body).toContain('html:not(.phone) .skill-unlock { top: 26%; }');
+  });
+
+  it('gives the numbers one owner: the narrow block sets top, padding, radius and margins only for html:not(.phone); the phone sheet sets them for html.phone', () => {
+    const shared = phone.body.replace(/html:not\(\.phone\)[^{]*\{[^}]*\}/g, '').slice(phone.body.indexOf('Playtester: messages'));
+    expect(shared).not.toMatch(/\btop:|padding:|border-radius:|box-shadow:|margin:|display: none/);
+    expect(phone.body.slice(phone.body.indexOf("*/")).match(/html:not\(\.phone\)[^{]*\{[^}]*\}/g).length).toBe(4);
+    const sheet = readSource('../src/ui/phonehud.css');
+    expect(sheet).toContain('html.phone .skill-unlock { top: 22% !important; }');
+    expect(sheet).toContain('padding: 5px 12px !important; border-radius: 14px !important;');
   });
 
   it('keeps the card text at 14 px or more and lets the effect wrap (never cut)', () => {
