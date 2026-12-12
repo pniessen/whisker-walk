@@ -168,11 +168,12 @@ export function arcadeColumns() {
   const n = Math.floor((ARCADE.maxZ - ARCADE.minZ) / ARCADE.bay);
   return Array.from({ length: n + 1 }, (_, i) => freeze({ x: ARCADE.x, z: round2(ARCADE.minZ + i * ARCADE.bay) }));
 }
-/** The bridges' parapets as lines of small circles down both sides of each (the jetty has none): she crosses a bridge, never through its side. */
+/** The bridges' parapets as lines of small circles down both sides of each (the jetty has none): she crosses a bridge, never through its side.
+ *  They stop a metre short of each end, where she hops off onto the bank (the hop-off spots need clear ground beside them). */
 function parapetColliders() {
   const bridges = /** @type {const} */ ([[DECKS.hump, 'z'], [DECKS.small, 'z'], [DECKS.rio, 'x']]);
   return bridges.flatMap(([k, axis]) => {
-    const [a0, a1, c0, c1] = axis === 'z' ? [k.minZ, k.maxZ, k.minX, k.maxX] : [k.minX, k.maxX, k.minZ, k.maxZ];
+    const [a0, a1, c0, c1] = axis === 'z' ? [k.minZ + 1, k.maxZ - 1, k.minX, k.maxX] : [k.minX + 1, k.maxX - 1, k.minZ, k.maxZ];
     const n = Math.ceil((a1 - a0) / 0.5);
     return [c0 + 0.1, c1 - 0.1].flatMap((v) => Array.from({ length: n + 1 }, (_, i) => {
       const u = round2(a0 + ((a1 - a0) * i) / n);

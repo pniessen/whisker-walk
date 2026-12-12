@@ -21,7 +21,9 @@ const TALL = 0.3; // lower than this is litter, a plank or a paw-high drift: wal
 const WIDE = 0.4; // narrower than this both ways is a stem or a post
 const MIDDLE = 0.65; // the part of the piece's footprint (about its centre) the cat must not stand in
 // Drawn soft on purpose, so walking a little way into it is fine. By mesh name, with the reason; never for a thing that looks hard.
-const SOFT = /^skyreach:rim-/; // the cloud rim round each island: the puffs are the edge's colliders, drawn fluffier than they are solid
+const SOFT = /^skyreach:rim$/; // the cloud rim round each island: the puffs are the edge's colliders, drawn fluffier than they are solid
+// The far horizon ring (builder.horizonBand, named 'horizonBand'): it starts past the world's bounds (lakefen: radius 46, bounds ±38), so the open lawn inside it is not a prop.
+const BACKDROP = 'horizonBand';
 
 /** The connected pieces of one mesh as boxes (vertices at the same spot join). */
 function pieces(/** @type {THREE.Mesh} */ mesh) {
@@ -80,7 +82,7 @@ describe.each(WORLDS)('%s: solid-looking props', (id) => {
     const found = [];
     scene.traverse((o) => {
       const mesh = /** @type {THREE.Mesh} */ (o);
-      if (!mesh.isMesh || mesh.userData.ground || SOFT.test(mesh.name)) return;
+      if (!mesh.isMesh || mesh.userData.ground || SOFT.test(mesh.name) || mesh.name === BACKDROP) return;
       for (const box of pieces(mesh)) {
         const size = box.getSize(new THREE.Vector3());
         if (box.min.y > LOW || box.max.y < TALL || Math.max(size.x, size.z) < WIDE) continue;
