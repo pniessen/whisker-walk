@@ -26,7 +26,7 @@ function follow(/** @type {string} */ key, /** @type {Pt} */ p) {
 }
 
 const NONE = /** @type {Pt[]} */ ([]);
-const NOTICE = { key: 'notice', goal: sit, caller: oak, line: /** @type {Line} */ (null), cueText: 'The great oak' };
+const NOTICE = { key: 'notice', goal: sit, caller: oak, line: /** @type {Line} */ (null), cueText: 'The oak tree' };
 const CARRY = { key: '', goal: oak, caller: oak, line: /** @type {Line} */ (null), cueText: '' };
 const SOFT = { key: '', goal: oak, take: NONE, caller: oak, line: /** @type {Line} */ (null), cueText: 'Soft things in the grass' };
 const MAGPIE = { key: '', goal: sit, caller: oak, line: /** @type {Line} */ (null), beat: false };
