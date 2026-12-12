@@ -63,6 +63,7 @@ describe('the channel salts (src/cat/salts.js)', () => {
       listenPaw: 322,
       lick: 333, // added with the lip-lick
       stairHop: 360, // added with the stair descent
+      chatter: 240, // added with the chatter at a bird
     });
     expect(Object.isFrozen(SALTS)).toBe(true);
   });

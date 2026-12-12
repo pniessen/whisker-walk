@@ -5,7 +5,8 @@
 // then turns her head to something near (another cat, a person, a critter that is moving), holds it a moment and
 // looks back, now and then with a curious tilt of the head (cat/headtilt.js). Never while anything is going on (busy below), never over a job's or a stallholder's own look
 // (cat/headaim.js). The head turns about the middle of its own box (cat/turn.js turnHeadInPlace), so it stays where it was on the ground. Standing and looking at a cat or a
-// person, her tail goes up in greeting (cat/taillife.js reads userData.greeting).
+// person, her tail goes up in greeting (cat/taillife.js reads userData.greeting). After a long look at a bird she may
+// chatter at it (cat/chatter.js).
 //
 // A flying thing clearly over her head tips it right back instead (cat/lookup.js: its own reach, clamp and eases).
 //
@@ -16,6 +17,7 @@ import * as THREE from 'three';
 import { turnHeadInPlace } from './turn.js';
 import { slotEvent, slotIndex, drift } from './idlelife.js';
 import { armTilt, tiltRoll } from './headtilt.js';
+import { CHATTER, chatterRecord, chatterStep, chatterStop } from './chatter.js';
 import { SALTS } from './salts.js';
 import { aimEars } from './earaim.js';
 import { DOUBLE, phase, surprise, newStartle, doubles } from './doubletake.js';
@@ -52,7 +54,7 @@ const clamp = (/** @type {number} */ v, /** @type {number} */ lo, /** @type {num
  * @typedef {import('./watchtip.js').Watching} Watching
  * @typedef {{ t: number, still: number, w: number, yaw: number, up: number, on: boolean, armed: number, target: Seen | null, rise: number, friend: boolean, watching: Watching,
  *   startle: import('./doubletake.js').Startle, prick: boolean,
- *   high: boolean, long: number, cool: number } & import('./headtilt.js').TiltRecord} HeadRecord `high`: this look is a look up; `long`: how long it has been; `cool`: no other before then
+ *   high: boolean, long: number, cool: number, chat: import('./chatter.js').Chatter } & import('./headtilt.js').TiltRecord} HeadRecord `high`: this look is a look up; `long`: how long it has been; `cool`: no other before then
  */
 
 // Anything going on that is hers to attend to: no glance then.
@@ -198,17 +200,18 @@ export function headLife(cat, state, t, moveSpeed, reducedMotion) {
   lookEars(ud, 0); // set again below, while she looks up
   ud.greeting = false;
   ud.watching = null; // set below: what she is watching, for the other glance motions (cat/watchtip.js)
+  ud.chatterW = 0; // and how much she chatters at it (cat/chatter.js)
   let r = /** @type {HeadRecord | undefined} */ (ud.headLife);
-  if (!r) r = ud.headLife = { t, still: 0, w: 0, yaw: 0, up: 0, on: false, armed: -1, target: null, rise: 0, friend: false, startle: newStartle(), prick: false, high: false, long: 0, cool: 0, watching: /** @type {Watching} */ ({ kind: 'critter', held: 0, slot: 0 }), tiltAt: -Infinity, tiltSide: 1, tiltFlip: false, firedSlot: NaN, firedAt: -Infinity };
+  if (!r) r = ud.headLife = { t, still: 0, w: 0, yaw: 0, up: 0, on: false, armed: -1, target: null, rise: 0, friend: false, startle: newStartle(), prick: false, high: false, long: 0, cool: 0, watching: /** @type {Watching} */ ({ kind: 'critter', held: 0, slot: 0 }), chat: chatterRecord(), tiltAt: -Infinity, tiltSide: 1, tiltFlip: false, firedSlot: NaN, firedAt: -Infinity };
   let dt = t - r.t;
   const jumped = !(dt >= 0 && dt <= 0.25);
-  if (jumped) { r.still = 0; r.w = 0; r.target = null; r.armed = -1; r.on = false; r.startle.at = -1; earsRest(cat, r); dt = 0; }
+  if (jumped) { r.still = 0; r.w = 0; r.target = null; r.armed = -1; r.on = false; r.startle.at = -1; chatterStop(r.chat); earsRest(cat, r); dt = 0; }
   r.t = t;
 
-  if (!IDLE_STATES.has(state)) { r.w = 0; r.still = 0; r.target = null; r.armed = -1; r.on = false; r.startle.at = -1; earsRest(cat, r); if (!reducedMotion) surprise(r.startle, cat, s, t, GLANCE.range, GLANCE.behind); return; } // the pose's own head from the first frame
+  if (!IDLE_STATES.has(state)) { r.w = 0; r.still = 0; r.target = null; r.armed = -1; r.on = false; r.startle.at = -1; chatterStop(r.chat); earsRest(cat, r); if (!reducedMotion) surprise(r.startle, cat, s, t, GLANCE.range, GLANCE.behind); return; } // the pose's own head from the first frame
   const free = look(cat, r, s, t, dt, moveSpeed <= 0.1);
   const dbl = startled(cat, r, s, t, dt, free, reducedMotion);
-  let want = free && (dbl || r.on || r.high) && r.target && r.target.visible !== false ? 1 : 0; // a look up outlasts its slot
+  let want = free && (dbl || r.on || r.high || r.chat.e >= 0) && r.target && r.target.visible !== false ? 1 : 0; // a look up outlasts its slot; a chatter holds the look
   if (r.high && !dbl) want = lookingUp(cat, r, t, dt, want);
   const slow = reducedMotion ? 1 / GLANCE.soft : 1;
   const ease = r.high && !dbl ? LOOKUP : GLANCE;
@@ -217,10 +220,13 @@ export function headLife(cat, state, t, moveSpeed, reducedMotion) {
   if (want && !dbl) aim(cat, r, dt, false);
   r.watching.held = r.w > 0.9 ? r.watching.held + dt : 0;
   if (want && !r.friend && !r.prick && r.w > 0.5) ud.watching = r.watching; // a surprise's look is no watching (and may be at a stray)
-  if (!want && r.w < 1e-3) { r.w = 0; earsRest(cat, r); return; }
+  chatterStep(cat, r, ud.idleSeed ?? 0, t, dt, free, reducedMotion);
+  if (!want && r.w < 1e-3) { r.w = 0; chatterStop(r.chat); earsRest(cat, r); return; }
   const k = r.w * (reducedMotion ? GLANCE.soft : 1);
   // a hair of tilt with every look, and now and then the curious tilt (headtilt.js)
-  turnHeadInPlace(cat, parts.head, r.up * k, r.yaw * k, (0.05 * drift(ud.idleSeed ?? 0, SALTS.headRollDrift, 4.1, t) + tiltRoll(r, t, reducedMotion)) * k);
+  const room = r.chat.e >= 0 && !reducedMotion ? CHATTER.pitch * ud.chatterW : 0; // the tremor never lifts past the glance's own limit (a look up's, when up)
+  const cap = r.high ? lookMax(cat) : GLANCE.maxUp;
+  turnHeadInPlace(cat, parts.head, Math.min(r.up * k, cap - room) + r.chat.pitch, r.yaw * k + r.chat.yaw, (0.05 * drift(ud.idleSeed ?? 0, SALTS.headRollDrift, 4.1, t) + tiltRoll(r, t, reducedMotion)) * k);
   if (r.prick && r.target) { // ears up and toward it, never flat: the double-take's own extra prick over a glance's
     aimEars(cat, r.target.position, r.w);
     const { earL, earR } = parts;

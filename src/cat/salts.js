@@ -14,7 +14,6 @@
 //   190-192    kitten design (open PR): clashes with round 7's 190 and 191, so it must move too
 //   195        elder-cat design (open PR)
 //   200, 201   round 7, tail-up approach
-//   240        round 6, chatter
 //   250, 251   round 9, tail tap
 //   270, 280   snow paws design (open PR), cold paw and shiver (a drift channel would be the next number up)
 //   271        round 10 design (open PR), air sniff: 271 clashes with a drift channel for the cold paw
@@ -46,4 +45,6 @@ export const SALTS = Object.freeze({
   watchTip: 320, watchTipDrift: 321,
   // liplick.js: the coin for a meal's lick
   lick: 333,
+  // chatter.js: the armed window for a chatter at a bird (240, claimed by the round 6 design; 360 went to stairHop)
+  chatter: 240,
 });
