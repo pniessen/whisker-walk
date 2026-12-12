@@ -59,6 +59,7 @@ export function start(host) {
   scene.sync(st);
 
   const mouthFree = () => !session.carry?.mouth.held || host.holding() !== null;
+  let lastPrompt = /** @type {{ text: string, run: () => void } | null} */ (null);
 
   function boyAct() {
     if (st.flags & FLAG.HOME) return null;
@@ -215,9 +216,9 @@ export function start(host) {
       scene.update(dt, st, view.open);
       gestures(dt, p);
     },
-    prompt: (/** @type {At} */ p) => act(p)?.text ?? null,
+    prompt: (/** @type {At} */ p) => { lastPrompt = act(p); return lastPrompt?.text ?? null; },
     cue: () => marketCue(st, session.cat.position),
-    interact() { act(session.cat.position)?.run(); },
+    interact() { lastPrompt?.run?.(); },
     paused() { view.close(); }, // a second cat has joined on this screen: nothing of the story's stays over it
     dispose() {
       view.close();
