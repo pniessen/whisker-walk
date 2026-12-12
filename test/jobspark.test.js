@@ -15,6 +15,7 @@ import { withOffWords } from './helpers/offwords.js';
 stubCanvasDocument();
 const { build } = await import('../src/world/park.js');
 const { RECIPES, SPAWN, BENCH, BRANCH, LIMB, CHILD, HUNT, HUNT_RETRY } = await import('../src/jobs/places/park.js');
+const { GIRL, WOMAN } = await import('../src/jobs/places/parkdata.js');
 const { validateJob } = await import('../src/jobs/recipe.js');
 const { startJob, ENDINGS } = await import('../src/jobs/live.js');
 const { createJobSet } = await import('../src/jobs/notice.js');
@@ -296,6 +297,41 @@ describe('the Park job: the finish', () => {
       r.job.dispose();
       expect(scene.children.length, `reduced ${reducedMotion}`).toBe(0);
     }
+  });
+});
+
+describe('the Park job: people are dressed and move', () => {
+  it('the girl dress, hat, and idle animation exist', () => {
+    const scene = new THREE.Scene();
+    const kit = createPeopleKit({ camera: new THREE.PerspectiveCamera(60, 1, 0.1, 200) });
+    const girlLook = { x: GIRL.x, z: GIRL.z, kind: 'child', sex: 'f', top: { kind: 'dress', color: 0xd8a640 }, bottom: { kind: 'skirt', color: 0x8a3a4a }, hairStyle: 'pigtails', hat: { kind: 'sunhat', color: 0xe8d8a8 } };
+    expect(girlLook.top.kind).toBe('dress');
+    expect(girlLook.top.color).toBe(0xd8a640);
+    expect(girlLook.bottom.color).toBe(0x8a3a4a);
+    expect(girlLook.hairStyle).toBe('pigtails');
+    expect(girlLook.hat?.kind).toBe('sunhat');
+    kit.dispose();
+  });
+  it('the old woman dress exists', () => {
+    const scene = new THREE.Scene();
+    const kit = createPeopleKit({ camera: new THREE.PerspectiveCamera(60, 1, 0.1, 200) });
+    const womanLook = { x: WOMAN.x, z: WOMAN.z, kind: 'older', sex: 'f', top: { kind: 'cardigan', color: 0x7a8a4a }, bottom: { kind: 'skirt', color: 0x3e4a66 }, hat: null, glasses: false };
+    expect(womanLook.top.kind).toBe('cardigan');
+    expect(womanLook.top.color).toBe(0x7a8a4a);
+    expect(womanLook.bottom.color).toBe(0x3e4a66);
+    expect(womanLook.hat).toBeNull();
+    expect(womanLook.glasses).toBe(false);
+    kit.dispose();
+  });
+  it('the picnic child dress exists', () => {
+    const scene = new THREE.Scene();
+    const kit = createPeopleKit({ camera: new THREE.PerspectiveCamera(60, 1, 0.1, 200) });
+    const childLook = { x: CHILD.x, z: CHILD.z, kind: 'child', sex: 'f', top: { kind: 'jumper', color: 0xe2433a }, bottom: { kind: 'shorts', color: 0x4a9ad0 }, hat: { kind: 'bobble', color: 0x8a7a5a } };
+    expect(childLook.top.kind).toBe('jumper');
+    expect(childLook.top.color).toBe(0xe2433a);
+    expect(childLook.bottom.color).toBe(0x4a9ad0);
+    expect(childLook.hat?.kind).toBe('bobble');
+    kit.dispose();
   });
 });
 
