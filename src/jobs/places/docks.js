@@ -8,7 +8,7 @@
 // =============================================================================
 import { registerJobText } from '../jobtext.js';
 import { phrase } from '../tools.js';
-import { registerDocksActs } from './docksacts.js';
+import { registerDocksActs, MONGER_DRESS } from './docksacts.js';
 import {
   CAB, SALTY, SALTY_EDGE, SALTY_PACE, FIRST_CRATE, MARKET_GOAL, SHED, YARD, MONGER, MONGER_YAWS, SARDINE_CRATE, SARDINE_ITEM, STACK, BARROW, SAFE_SPOT, D1_PATH, D1_RETRY, SALTY_COAT, SALTY_SCARS,
   CAN, RUNNER_START, RUNNER_ROUTE, HOLES, RAT_PATH, RAT_HIDES, CORNER, RAT_SPOTS, BARGE_QUAY, D2_RETRY,
@@ -55,7 +55,7 @@ const SARDINE = Object.freeze({
       kind: 'sneak', where: { x: SARDINE_CRATE.x, z: SARDINE_CRATE.z, r: 0.9 }, retry: at2(D1_RETRY),
       watcher: {
         at: at2(MONGER), yaws: MONGER_YAWS.slice(), hold: [3, 5], depth: 7, half: 0.7, hides: [{ x: STACK.x, z: STACK.z, r: STACK.r }, { x: BARROW.x, z: BARROW.z, r: BARROW.r }],
-        actor: { type: 'person', who: 'monger', kind: 'adult', scale: 1.7, at: at2(MONGER), yaw: yawFacing(MONGER, SARDINE_CRATE) },
+        actor: { type: 'person', who: 'monger', kind: 'adult', scale: 1.7, at: at2(MONGER), yaw: yawFacing(MONGER, SARDINE_CRATE), dress: MONGER_DRESS },
       },
       handoff: { sight: 'The fishmonger stands guard over the open crate of sardines and slowly turns his head; a pale cone on the ground shows where he looks', at: at2(MONGER), sound: 'call', actor: { who: 'monger', act: 'call' } },
       beacon: { sight: 'a bright pool of light under the sardine crate and another behind the crate stack, the safe hiding place', at: at2(SARDINE_CRATE), pools: [{ x: SARDINE_CRATE.x, z: SARDINE_CRATE.z, r: 1.1 }, { x: SAFE_SPOT.x, z: SAFE_SPOT.z, r: 0.9 }] },
@@ -69,7 +69,7 @@ const SARDINE = Object.freeze({
       beacon: { sight: 'a sparkle on the sardine lying by the crate; Old Salty watches her from the crane', at: at2(SARDINE_ITEM), actor: { who: 'salty', act: 'look' } },
       notice: { x: SARDINE_ITEM.x, y: 0.2, z: SARDINE_ITEM.z }, state: 'the sardine is in her mouth', stamp: '🐟',
       kidSays: 'Go to the sardine and {act} to pick it up.',
-      actors: [{ type: 'person', who: 'monger', kind: 'adult', scale: 1.7, at: at2(MONGER), yaw: MONGER_YAWS[1] }], fx: ['docks-yard', 'callring', 'docks-hush', 'clearzone'],
+      actors: [{ type: 'person', who: 'monger', kind: 'adult', scale: 1.7, at: at2(MONGER), yaw: MONGER_YAWS[1], dress: MONGER_DRESS }], fx: ['docks-yard', 'callring', 'docks-hush', 'clearzone'],
     },
     { // 4. up the crane: crate, container, deck, cab (chain C); the sardine goes down at his paws
       kind: 'carry', item: 'docks-sardine', itemKind: 'sardine', itemAt: at2(SARDINE_ITEM), autoDrop: true, where: { x: CAB.x, y: CAB.y, z: CAB.z, r: 1.4 },

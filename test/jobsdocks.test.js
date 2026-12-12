@@ -406,6 +406,33 @@ describe('D1: Old Salty and the fishmonger', () => {
     expect(Math.hypot(added.x - D.SARDINE_CRATE.x, added.z - D.SARDINE_CRATE.z)).toBeLessThan(1.2);
     r.job.dispose();
   });
+  it('the monger is dressed by hand with MONGER_DRESS in both spawn entries, and two builds compare equal', async () => {
+    const { MONGER_DRESS } = await import('../src/jobs/places/docksacts.js');
+    const sardine = byId['docks-sardine'];
+    const step1 = sardine.steps[1];
+    const step2 = sardine.steps[2];
+    expect(step1.watcher.actor.dress).toBe(MONGER_DRESS);
+    expect(step2.actors[0].dress).toBe(MONGER_DRESS);
+    const kit = createPeopleKit({ camera: new THREE.PerspectiveCamera(60, 1, 0.1, 200) });
+    const { createPersonActor } = await import('../src/jobs/actors.js');
+    const a1 = createPersonActor({ people: kit }, { kind: 'adult', dress: MONGER_DRESS, at: D.MONGER });
+    const a2 = createPersonActor({ people: kit }, { kind: 'adult', dress: MONGER_DRESS, at: D.MONGER });
+    expect(tris(a1.group)).toBe(tris(a2.group));
+    a1.dispose(); a2.dispose(); kit.dispose();
+  });
+  it('under Reduced motion, the monger holds still', async () => {
+    const { MONGER_DRESS } = await import('../src/jobs/places/docksacts.js');
+    const kit = createPeopleKit({ camera: new THREE.PerspectiveCamera(60, 1, 0.1, 200), reducedMotion: true });
+    const { createPersonActor } = await import('../src/jobs/actors.js');
+    const a = createPersonActor({ people: kit, reducedMotion: true }, { kind: 'adult', dress: MONGER_DRESS, at: D.MONGER });
+    const p0 = { x: a.group.position.x, y: a.group.position.y, z: a.group.position.z };
+    for (let i = 0; i < 50; i++) a.update(0.05);
+    const p1 = { x: a.group.position.x, y: a.group.position.y, z: a.group.position.z };
+    expect(p0.x).toBe(p1.x);
+    expect(p0.y).toBe(p1.y);
+    expect(p0.z).toBe(p1.z);
+    a.dispose(); kit.dispose();
+  });
 });
 
 describe('D1: the yard props are solid while they are out', () => {
