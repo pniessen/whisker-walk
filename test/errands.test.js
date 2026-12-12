@@ -1,5 +1,5 @@
 // The errands as a whole (job sets B3): a lazy chunk behind the jobs switch; the pay; what is saved (nothing); and a real walk with the switch off and on.
-import { describe, it, expect, beforeAll, afterEach, beforeEach } from 'vitest';
+import { describe, it, expect, beforeAll, afterEach, beforeEach, vi } from 'vitest';
 import { setCuesForced } from '../src/cues.js';
 beforeEach(() => setCuesForced(false)); // the off path: these tests are about ?cues=0
 import { readFileSync, globSync } from 'node:fs';
@@ -133,6 +133,39 @@ describe('a real walk', () => {
     expect(green.s.errands.race).toBeTruthy();
     green.g.w.endWalk();
   }, 120_000);
+
+  it('switch on: a cue mark in an errand that throws is noted once and dropped; no cue object is left, and the sniff errand still finishes (review 2026-12-10, finding 5)', async () => {
+    setJobsForced(true);
+    setCuesForced(true);
+    const { diagnostics } = await import('../src/diagnostics.js');
+    const { ERRAND_SPOTS } = await import('../src/errands/spots.js');
+    const report = vi.spyOn(diagnostics, 'note');
+    const { g, s } = await walk('park');
+    s.errands.update(0.1, 0.1); // the start's marks are made first
+    const add = s.scene.add.bind(s.scene), boom = new Error('an errand mark that cannot be drawn');
+    let armed = true;
+    const MARKS = ['cue:twinkle', 'cue:pillar', 'cue:trail', 'cue:burst']; // the errands' own marks (the Call rings a job or a trouble draws are not theirs)
+    s.scene.add = (o) => { if (armed && MARKS.includes(String(o.name))) throw boom; return add(o); }; // (a cue mark that cannot be drawn)
+    s.cat.position.set(-40, 0, 40); // far from every start: she is not walking to one, so the start's Pillar comes after its wait
+    let t = 0.1;
+    for (let i = 0; i < 600 && !report.mock.calls.some((c) => c[1] === boom); i++) { t += 0.1; s.errands.update(0.1, t); }
+    armed = false;
+    expect(report.mock.calls.filter((c) => c[0] === 'errand' && c[1] === boom)).toHaveLength(1);
+    const cueNames = []; s.scene.traverse((o) => { if (MARKS.includes(String(o.name))) cueNames.push(o.name); });
+    expect(cueNames).toEqual([]);
+    for (let i = 0; i < 20; i++) { t += 0.1; s.errands.update(0.1, t); } // the walk goes on after the drop
+    expect(report.mock.calls.filter((c) => c[0] === 'errand' && c[1] === boom)).toHaveLength(1);
+    const sniff = s.errands.sniff;
+    s.cat.position.set(ERRAND_SPOTS.park.sniff.x, 0, ERRAND_SPOTS.park.sniff.z);
+    for (let i = 0; i < 5; i++) { t += 0.1; s.errands.update(0.1, t); }
+    expect(sniff.state).toBe('running');
+    const target = sniff.target();
+    s.cat.position.set(target.x, 0, target.z);
+    for (let i = 0; i < 5; i++) { t += 0.1; s.errands.update(0.1, t); }
+    expect(sniff.state).toBe('done');
+    report.mockRestore();
+    g.w.endWalk();
+  }, 60_000);
 });
 
 describe('cat stats', () => {

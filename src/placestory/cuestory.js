@@ -71,6 +71,14 @@ export function createStoryCues(host) {
     ses.fx?.burst?.(p, 0xff9fc8, 8);
   }
   function stopBeat() { beat?.dispose(); beat = null; }
+  // A mark that throws ends the marks for this walk, never the story: every cue object is taken down, the Call rings too (no engine is left to
+  // move or hide them), and the warning is given once (the engine is off from then on).
+  function breakMarks(/** @type {string} */ what, /** @type {unknown} */ err) {
+    broken = true;
+    try { stopBeat(); closeStep(); syncStars(NONE); } catch { /* going anyway: the marks are off */ }
+    rings.obj.visible = false;
+    console.warn(what, err);
+  }
   function startBeat(/** @type {Pt} */ goal, /** @type {Pt} */ cat) {
     const cam = walk.camera;
     if (!cam || ses.glimpseHold || ses.perched || ses.fair?.riding || near(goal, cat, BEAT_FAR)) return;
@@ -184,12 +192,12 @@ export function createStoryCues(host) {
     /** Each frame, with what the story's cue() says (null: no step is open). */
     update(/** @type {number} */ dt, /** @type {Pt} */ cat, /** @type {{ cue?: () => Cue | null } | Cue | null} */ from) {
       if (broken) return;
-      try { tick(dt, cat, from); } catch (err) { broken = true; stopBeat(); closeStep(); syncStars(NONE); console.warn('cue marks off:', err); } // (a mark must never end a story)
+      try { tick(dt, cat, from); } catch (err) { breakMarks('cue marks off:', err); } // (a mark must never end a story)
     },
     /** After the walk's own camera is placed: the beat writes the camera. */
     afterCamera(/** @type {number} */ dt) {
       if (!beat || broken) return;
-      try { beat.update(dt); if (!beat.active) stopBeat(); } catch (err) { broken = true; stopBeat(); console.warn('cue beat off:', err); }
+      try { beat.update(dt); if (!beat.active) stopBeat(); } catch (err) { breakMarks('cue beat off:', err); }
     },
     get open() { return cur?.key ?? null; },
     dispose() {

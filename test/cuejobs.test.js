@@ -111,6 +111,57 @@ describe('one job, live', () => {
   });
 });
 
+// A cue mark that cannot be drawn (a canvas refused, say) throws from scene.add: once armed, the kit's own marks throw when they are added. (The Call
+// rings a step's own effect draws, fx.js, are not the kit's: they are left alone, as is what notice.js puts up.)
+const KIT_MARKS = ['cue:twinkle', 'cue:pillar', 'cue:trail', 'cue:burst'];
+const armedScene = () => {
+  const scene = new THREE.Scene(), add = scene.add.bind(scene), boom = new Error('a cue mark that cannot be drawn');
+  const st = { armed: true, boom };
+  scene.add = (/** @type {{ name?: string }} */ o) => { if (st.armed && KIT_MARKS.includes(String(o.name))) throw boom; return add(o); };
+  return { scene, st, boom };
+};
+
+describe('a cue mark that throws in a job (review 2026-12-10, finding 5)', () => {
+  let dom, r;
+  const juggle = () => RECIPES.find((x) => x.id === 'fair-juggler');
+  const jobNotes = () => r.note.mock.calls.filter((c) => c[0] === 'job');
+  beforeEach(() => { dom = makeDom(); setCuesForced(true); });
+  afterEach(() => { r?.job?.dispose(); r = null; dom.restore(); });
+
+  it('a mark that cannot be made when the step opens is noted once and dropped; the job starts and its step still goes', () => {
+    const { scene } = armedScene();
+    r = makeRig(startJob, { dom, recipe: juggle(), scene, people: createPeopleKit });
+    r.expectJobErrors();
+    r.frames(3);
+    expect(r.job.active).toBe(true);
+    expect(jobNotes()).toHaveLength(1);
+    for (const n of KIT_MARKS) expect(named(scene, n), n).toEqual([]);
+    const w = juggle().steps[0].where;
+    r.at(w.x, 0, w.z); r.frames(3);
+    expect(r.job.run.index).toBeGreaterThan(0);
+    expect(jobNotes()).toHaveLength(1);
+  });
+
+  it('a mark that throws when the Pillar comes is noted once and dropped; no cue object is left, and the job goes on', () => {
+    const { scene, st } = armedScene();
+    st.armed = false;
+    r = makeRig(startJob, { dom, recipe: juggle(), scene, people: createPeopleKit });
+    r.expectJobErrors();
+    r.at(0, 0, 48); r.frames(3);
+    expect(named(scene, 'cue:twinkle').length).toBe(2);
+    st.armed = true; // the Pillar is the next mark the step makes
+    r.frames((WAITS.job + 1) * 10);
+    expect(jobNotes()).toHaveLength(1);
+    expect(jobNotes()[0][1]).toBe(st.boom);
+    expect(r.job.active).toBe(true);
+    for (const n of KIT_MARKS) expect(named(scene, n), n).toEqual([]);
+    const w = juggle().steps[0].where;
+    r.at(w.x, 0, w.z); r.frames(3);
+    expect(r.job.run.index).toBeGreaterThan(0);
+    expect(jobNotes()).toHaveLength(1);
+  });
+});
+
 describe('what is asked every frame', () => {
   const reach = { kind: 'reach', where: { x: 30, z: 0, r: 2 }, handoff: { at: { x: 1, z: 1 } }, beacon: { at: { x: 30, y: 0, z: 0 } } };
 
