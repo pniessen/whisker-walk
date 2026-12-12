@@ -10,12 +10,12 @@ Status: on | off | flag (off by default, behind a switch; ios/android have no ad
 
 | Edition | missing | flag-only | differs |
 |---|---|---|---|
-| web | 0 | 30 | 0 |
-| ios | 0 | 28 | 0 |
-| android | 0 | 28 | 0 |
-| board | 0 | 28 | 0 |
-| family | 0 | 30 | 0 |
-| swift | 47 | 0 | 4 |
+| web | 0 | 31 | 0 |
+| ios | 0 | 29 | 0 |
+| android | 0 | 29 | 0 |
+| board | 0 | 29 | 0 |
+| family | 0 | 31 | 0 |
+| swift | 48 | 0 | 4 |
 
 ## All entries
 
@@ -66,6 +66,7 @@ Status: on | off | flag (off by default, behind a switch; ios/android have no ad
 | walk-around-map | ?map (on; ?map=old (or the Settings switch) gives the flat map, ?map=new turns it back on) | on | on | on | on | on | missing |
 | teleport-gates | ?gates ?suit (on; ?gates=0 turns it off; ?suit=space|dive previews a gate suit) | on | on | on | on | on | differs (the teleport swirl is browser CSS; swift has its own gateways without it) |
 | loading-screen-flat | ?splash (off; today's splash) | flag | flag | flag | flag | flag | missing |
+| market-shops | ?shops (off) | flag | flag | flag | flag | flag | missing |
 | secret-tunnels | ?tunnels (off) | flag | flag | flag | flag | flag | missing |
 | loading-screen-choice | ?splash (off; today's splash) | flag | flag | flag | flag | flag | na |
 | splash-3d | ?splash (off) | flag | flag | flag | flag | flag | na |
