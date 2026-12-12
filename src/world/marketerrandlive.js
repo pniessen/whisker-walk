@@ -4,14 +4,11 @@ import { painted } from './marketparts.js';
 import { bus } from '../events.js';
 import { jobGate } from '../jobgate.js';
 import { withLocalUuids } from './localuuids.js';
-import { buildCat, catStyle } from '../cat/model.js';
-import { animateCat } from '../cat/animator.js';
-import { leanOnGround } from '../ground.js';
-import { keepOutPoint } from '../keepout.js';
 import { ERRAND, ERRAND_IDS, errandKey, errandPageId, initial, apply, isDone, awningAt, musicianSpot } from './marketerrands.js';
 import { ERRAND_WORDS } from './marketerrandwords.js';
 import { noteFinish } from '../jobs/jobsave.js';
 import { createMarketCues } from './marketcues.js';
+import { dist, createMouseActor, createPigeonFlock, createStray } from './marketerrandactors.js';
 
 // =============================================================================
 // THE MARKET'S SIX MISSIONS ON A WALK (docs/superpowers/specs/2026-11-27-market-missions.md). Made once a walk by
@@ -28,18 +25,9 @@ import { createMarketCues } from './marketcues.js';
 /** @typedef {{ carry?: { mouth?: { held?: { id?: string } | null, grip?: number }, items?: { addHidden?: (o: object) => void, placeAt?: (id: string, x: number, z: number) => void, showAt?: (id: string, x: number, z: number) => void, take?: (id: string) => void } }, perched?: number | string | boolean | null, rest?: unknown }} ErrSession */
 /** @typedef {{ scene?: THREE.Scene | null, ground?: { y?: (x: number, z: number) => number } | null, area?: Parameters<typeof createMarketCues>[0]['area'], log?: object | null, progression?: object | null, reducedMotion?: boolean, tink?: ((d: number) => void) | null }} ErrandCtx */
 const SAY = (/** @type {string} */ key, /** @type {string} */ label) => bus.emit('discovery', { type: 'marketnote', key, label, points: 0, repeat: false });
-const dist = (/** @type {Pt} */ a, /** @type {Pt} */ b) => Math.hypot(a.x - b.x, a.z - b.z);
 const popcount = (/** @type {number} */ b) => { let n = 0; for (let v = b >>> 0; v; v >>>= 1) n += v & 1; return n; };
-const DART_S = 0.45; // seconds a mouse takes between two spots
-const FLY_S = 1.3; // a pigeon's flight
 const MOUSE_SEE = 8; // she is told about the mouse within this
-const SHOW_R = 40; // the stray is drawn within this of her
-const FOLLOW_SPEED = 2.4;
-const CATCH_MAX = 5;
-const CATCH_GAIN = 1.0;
 const SNAP_SPEED = 12; // a step faster than this is a perch snap or a respawn, not her running
-const YAW = (/** @type {number} */ dx, /** @type {number} */ dz) => Math.atan2(dx, dz) + Math.PI; // the model faces -z
-const STRAY_LOOK = Object.freeze({ ...catStyle('tabby'), base: 0x7d7468, belly: 0xd9d0bd, accent: 0x4f4840 });
 
 // One merged, vertex-coloured mesh a prop (the life's meshes are counted: test/marketlife.test.js), no shadow, marked as a
 // mission prop so the life's own budget counts leave it to test/marketerrands.test.js.
@@ -71,6 +59,69 @@ function buildPigeon() {
   ]);
 }
 
+// what an earlier walk's pay leaves each mission at (the shape of initial(id) in marketerrands.js, per mission)
+/** @typedef {{ mouse: { n: number }, glove: { stage: number }, pigeons: { bits: number }, bell: { t: number, seen: number }, stray: { stage: number }, fiddle: { secs: number } }} ErrandStates */
+/** @param {Partial<ErrandStates>} state @param {string} id */
+function markDone(state, id) {
+  if (id === 'mouse') state.mouse = { n: 4 };
+  else if (id === 'glove') state.glove = { stage: 2 };
+  else if (id === 'pigeons') state.pigeons = { bits: 7 };
+  else if (id === 'stray') state.stray = { stage: 2 };
+}
+
+// the mouse and the pigeons, in tiny meshes under their own uuid stream
+function makeProps() {
+  return withLocalUuids('market-errands', () => {
+    const mouse = buildMouse();
+    const pigeons = ERRAND.TABLES.map(() => buildPigeon());
+    return { mouse, pigeons };
+  });
+}
+function placeProps(/** @type {THREE.Scene} */ scene, /** @type {ReturnType<typeof makeProps>} */ made, /** @type {number} */ bits) {
+  scene.add(made.mouse);
+  made.pigeons.forEach((/** @type {THREE.Object3D} */ p, /** @type {number} */ i) => {
+    const tb = ERRAND.TABLES[i];
+    p.position.set(tb.x, ERRAND.TABLE_Y, tb.z);
+    p.rotation.y = i * 2.1;
+    p.visible = !(bits & (1 << i));
+    scene.add(p);
+  });
+}
+function disposeProps(/** @type {(THREE.Mesh | null)[]} */ gone) {
+  for (const g of gone) {
+    if (!g) continue;
+    g.removeFromParent();
+    g.geometry.dispose();
+    /** @type {THREE.Material} */ (g.material).dispose();
+  }
+}
+
+/** @typedef {{ x: number, z: number, speed?: number, heldId?: string, release?: (id: string) => void }} ErrTwo */
+// she (or cat two) lets go of a mission's carried thing; hands back her carry for what the mission does next
+function dropHeld(/** @type {ErrSession | null} */ session, /** @type {ErrTwo | null} */ two, /** @type {string} */ id) {
+  const c = session?.carry;
+  if (c?.mouth?.held?.id === id) { c.mouth.held = null; c.mouth.grip = 0; }
+  if (two?.heldId === id) two.release?.(id);
+  return c;
+}
+
+// the stray's eyes (stage 0) and the fish head at his mouth (stage 1), from cat one or cat two: the step to take, or null
+function strayEvent(/** @type {number} */ stage, /** @type {Pt} */ catPos, /** @type {ErrTwo | null} */ t2, /** @type {Pt} */ strayPos, /** @type {ErrSession | null} */ session) {
+  const dSee = Math.min(dist(catPos, strayPos), t2 ? dist(t2, strayPos) : Infinity);
+  if (stage === 0) return dSee <= ERRAND.STRAY_SEE ? { kind: 'see', d: dSee } : null;
+  if (session?.carry?.mouth?.held?.id === ERRAND.FISH_HEAD_ID && dist(catPos, strayPos) <= ERRAND.STRAY_FEED_R) return { kind: 'feed', d: dist(catPos, strayPos) };
+  if (t2?.heldId === ERRAND.FISH_HEAD_ID && dist(t2, strayPos) <= ERRAND.STRAY_FEED_R) return { kind: 'feed', d: dist(t2, strayPos) };
+  return null;
+}
+
+// who hears the fiddler's song: cat one, or the calm cat two for them both (a drink at the fountain is the fountain's own)
+function songEar(/** @type {Pt} */ catPos, /** @type {number} */ catSpeed, /** @type {ErrSession | null} */ session, /** @type {ErrTwo | null} */ t2) {
+  let d = dist(catPos, musicianSpot);
+  let speed = /** @type {{ kind?: string } | null | undefined} */ (session?.rest)?.kind === 'drink' ? 99 : catSpeed;
+  if (t2 && dist(t2, musicianSpot) <= ERRAND.SONG_R && /** @type {number} */ (t2.speed) <= ERRAND.STILL_SPEED && !(d <= ERRAND.SONG_R && speed <= ERRAND.STILL_SPEED)) { d = dist(t2, musicianSpot); speed = /** @type {number} */ (t2.speed); } // the calm one listens for them both
+  return { d, speed };
+}
+
 // createErrands(ctx) -> { update(dt, t, catPos, session), state, dispose() }
 // ctx: { scene, ground, area, log, progression, reducedMotion, tink(d) (the parked bicycle's bell, d m off) }
 export function createErrands(/** @type {ErrandCtx} */ ctx = {}) {
@@ -82,18 +133,12 @@ export function createErrands(/** @type {ErrandCtx} */ ctx = {}) {
   const said = new Set();
   const say = (/** @type {string} */ key, /** @type {string} */ text) => { if (said.has(key)) return; said.add(key); SAY(`market-errand-say-${key}`, text); };
   let disposed = false;
-  let clock = 0;
   const gates = Object.fromEntries(ERRAND_IDS.map((id) => [id, jobGate(`market-${id}`)])); // one job at a time (jobgate.js)
 
   // a walk picked up again: what it already paid is finished
   const doneAtStart = (/** @type {string} */ id) => !!log && log.count(errandKey(id)) > 0;
   const finished = new Set(ERRAND_IDS.filter(doneAtStart));
-  for (const id of finished) {
-    if (id === 'mouse') state.mouse = { n: 4 };
-    else if (id === 'glove') state.glove = { stage: 2 };
-    else if (id === 'pigeons') state.pigeons = { bits: 7 };
-    else if (id === 'stray') state.stray = { stage: 2 };
-  }
+  for (const id of finished) markDone(state, id);
   // fed on an earlier walk (his journal page has a count): he follows her from the start, and the mission is not offered again
   const journalStray = /** @type {number} */ (progression?.state?.journal?.mkstray);
   const follower = Number.isFinite(journalStray) && journalStray > 0;
@@ -109,89 +154,18 @@ export function createErrands(/** @type {ErrandCtx} */ ctx = {}) {
     if (paid > 0) progression?.recordSighting?.(errandPageId(id));
   }
 
-  const made = scene ? withLocalUuids('market-errands', () => {
-    const mouse = buildMouse();
-    const pigeons = ERRAND.TABLES.map(() => buildPigeon());
-    return { mouse, pigeons };
-  }) : null;
+  const made = scene ? makeProps() : null;
   const mouse = made?.mouse ?? null;
-  let mouseFrom = ERRAND.MOUSE_SPOTS[0];
-  let mouseTo = ERRAND.MOUSE_SPOTS[0];
-  let mouseT = DART_S;
-    const placeMouse = (/** @type {number} */ x, /** @type {number} */ z) => { if (mouse) mouse.position.set(x, y0(x, z), z); };
-  if (mouse) {
-    placeMouse(mouseFrom.x, mouseFrom.z);
-    mouse.visible = state.mouse.n < 4;
-    /** @type {THREE.Scene} */ (scene).add(mouse);
-  }
-  const flights = ERRAND.TABLES.map(() => ({ t: -1, dx: 0, dz: 0 }));
-  if (made) {
-    made.pigeons.forEach((/** @type {THREE.Object3D} */ p, /** @type {number} */ i) => {
-      const tb = ERRAND.TABLES[i];
-      p.position.set(tb.x, ERRAND.TABLE_Y, tb.z);
-      p.rotation.y = i * 2.1;
-      p.visible = !(state.pigeons.bits & (1 << i));
-      /** @type {THREE.Scene} */ (scene).add(p);
-    });
-  }
+  const mouseAct = createMouseActor(mouse, y0, state.mouse.n < 4);
+  if (scene && made) placeProps(scene, made, state.pigeons.bits);
+  const flock = createPigeonFlock(made?.pigeons, reducedMotion);
 
   // what points at the lost glove's owner and the bicycle's basket (marketcues.js): no words
   const cues = scene ? createMarketCues({ scene, area, ground, reducedMotion, tink: ctx.tink }) : null;
 
-  // the hungry stray: the game's own cat model, made when she first comes near (or at once, if he follows)
-  let stray = /** @type {THREE.Object3D | null} */ (null);
-  let strayMood = follower ? 'follow' : 'sit'; // sit -> (fed) eat; follow
-  let eatLeft = 0;
-  let pickedUp = false; // the fish head's carryable has been made
-  const strayPos = { x: ERRAND.STRAY_SPOT.x, z: ERRAND.STRAY_SPOT.z };
-  function makeStray(/** @type {Pt | null} */ from) {
-    if (stray || !scene) return;
-    stray = withLocalUuids('market-errand-stray', () => {
-      const c = buildCat('tabby', undefined, { style: STRAY_LOOK });
-      c.name = 'marketStray';
-      c.traverse((/** @type {THREE.Object3D} */ o) => { o.castShadow = false; o.userData.errand = true; });
-      return c;
-    });
-    if (follower && from) { strayPos.x = from.x; strayPos.z = from.z + 2.5; }
-    /** @type {THREE.Object3D} */ (stray).position.set(strayPos.x, y0(strayPos.x, strayPos.z), strayPos.z);
-    scene.add(/** @type {THREE.Object3D} */ (stray));
-  }
-  function strayStep(/** @type {number} */ dt, /** @type {number} */ t, /** @type {Pt} */ catOne, /** @type {ErrSession | null} */ session) {
-    const t2 = twoHere();
-    const catPos = t2 && dist(t2, strayPos) < dist(catOne, strayPos) ? t2 : catOne;
-    if (!stray) { if (follower || dist(catPos, strayPos) <= SHOW_R) makeStray(catPos); if (!stray) return; }
-    const d = dist(catPos, strayPos);
-    stray.visible = d <= SHOW_R;
-    if (!stray.visible) return;
-    if (strayMood === 'follow') {
-      const gap = d - ERRAND.FOLLOW_GAP;
-      let moving = false;
-      let speed = FOLLOW_SPEED;
-      if (gap > 0.05) {
-        speed = Math.min(CATCH_MAX, FOLLOW_SPEED + CATCH_GAIN * gap);
-        const k = Math.min(gap, speed * dt) / d;
-        const q = area ? keepOutPoint(area, strayPos.x + (catPos.x - strayPos.x) * k, strayPos.z + (catPos.z - strayPos.z) * k, true) : { x: strayPos.x + (catPos.x - strayPos.x) * k, z: strayPos.z + (catPos.z - strayPos.z) * k };
-        strayPos.x = q.x; strayPos.z = q.z;
-        stray.rotation.y = YAW(catPos.x - strayPos.x, catPos.z - strayPos.z);
-        moving = true;
-        if (gates.stray.free()) say('stray-follows', ERRAND_WORDS.stray.follows());
-      }
-      animateCat(stray, moving ? 'follow' : 'requestPet', t, moving ? speed : 0, reducedMotion);
-    } else {
-      if (d < 6) stray.rotation.y = YAW(catPos.x - strayPos.x, catPos.z - strayPos.z);
-      if (eatLeft > 0) eatLeft -= dt;
-      animateCat(stray, 'requestPet', t, 0, reducedMotion);
-    }
-    stray.position.set(strayPos.x, y0(strayPos.x, strayPos.z), strayPos.z);
-    if (ground) leanOnGround(stray, ground);
-  }
-  function fishHead(/** @type {ErrSession | null} */ session) {
-    const items = session?.carry?.items;
-    if (!items || pickedUp) return items ?? null;
-    pickedUp = true;
-    items.addHidden?.({ id: ERRAND.FISH_HEAD_ID, kind: 'fishhead', x: ERRAND.FISH_HEAD_SPOT.x, z: ERRAND.FISH_HEAD_SPOT.z });
-    return items;
-  }
+  // the hungry stray (marketerrandactors.js)
+  const stray = createStray({ scene, ground, area, reducedMotion, follower, y0, twoHere: () => twoHere(), onFollow: () => { if (gates.stray.free()) say('stray-follows', ERRAND_WORDS.stray.follows()); } });
+  const strayPos = stray.pos;
 
   // the bell (marketlife.js calls bellRung when she lands in the bicycle's basket)
   let bellCount = 0;
@@ -220,22 +194,14 @@ export function createErrands(/** @type {ErrandCtx} */ ctx = {}) {
   }
 
   function react(/** @type {keyof typeof ERRAND_WORDS} */ id, /** @type {string} */ effect, /** @type {ErrSession | null} */ session) {
-    if (id === 'mouse') {
-      if (effect === 'dart' || effect === 'home') {
-        const n = Math.min(3, state.mouse.n);
-        mouseFrom = { x: mouse ? mouse.position.x : mouseTo.x, z: mouse ? mouse.position.z : mouseTo.z };
-        mouseTo = ERRAND.MOUSE_SPOTS[n];
-        mouseT = 0;
-        if (effect === 'home') { mouseTo = mouseFrom; mouseT = -DART_S; pay('mouse'); }
-        else say('mouse-dart', ERRAND_WORDS.mouse.dart());
-      }
+    if (id === 'mouse' && (effect === 'dart' || effect === 'home')) {
+      mouseAct.redirect(Math.min(3, state.mouse.n), effect === 'home');
+      if (effect === 'home') pay('mouse');
+      else say('mouse-dart', ERRAND_WORDS.mouse.dart());
     } else if (id === 'glove') {
       if (effect === 'got') say('glove-got', ERRAND_WORDS.glove.got());
       else if (effect === 'done') {
-        const c = session?.carry;
-        if (c?.mouth?.held?.id === ERRAND.GLOVE_ID) { c.mouth.held = null; c.mouth.grip = 0; }
-        if (two?.heldId === ERRAND.GLOVE_ID) two.release?.(ERRAND.GLOVE_ID);
-        c?.items?.showAt?.(ERRAND.GLOVE_ID, ERRAND.GLOVE_OWNER.x + 0.5, ERRAND.GLOVE_OWNER.z - 0.9);
+        dropHeld(session, two, ERRAND.GLOVE_ID)?.items?.showAt?.(ERRAND.GLOVE_ID, ERRAND.GLOVE_OWNER.x + 0.5, ERRAND.GLOVE_OWNER.z - 0.9);
         pay('glove');
       }
     } else if (id === 'pigeons') {
@@ -250,13 +216,10 @@ export function createErrands(/** @type {ErrandCtx} */ ctx = {}) {
     } else if (id === 'stray') {
       if (effect === 'met') {
         say('stray-met', ERRAND_WORDS.stray.met());
-        fishHead(session)?.placeAt?.(ERRAND.FISH_HEAD_ID, ERRAND.FISH_HEAD_SPOT.x, ERRAND.FISH_HEAD_SPOT.z);
+        stray.fishHead(session)?.placeAt?.(ERRAND.FISH_HEAD_ID, ERRAND.FISH_HEAD_SPOT.x, ERRAND.FISH_HEAD_SPOT.z);
       } else if (effect === 'done') {
-        const c = session?.carry;
-        if (c?.mouth?.held?.id === ERRAND.FISH_HEAD_ID) { c.mouth.held = null; c.mouth.grip = 0; }
-        if (two?.heldId === ERRAND.FISH_HEAD_ID) two.release?.(ERRAND.FISH_HEAD_ID);
-        c?.items?.take?.(ERRAND.FISH_HEAD_ID);
-        eatLeft = 3;
+        dropHeld(session, two, ERRAND.FISH_HEAD_ID)?.items?.take?.(ERRAND.FISH_HEAD_ID);
+        stray.eat();
         pay('stray');
       }
     } else if (id === 'fiddle') {
@@ -267,33 +230,25 @@ export function createErrands(/** @type {ErrandCtx} */ ctx = {}) {
   }
   let fiddleStarts = 0;
 
+  // a cat at `pos` near the mouse: she is told of it, and it bolts
+  function mouseNear(/** @type {Pt} */ pos, /** @type {ErrSession | null} */ session) {
+    if (state.mouse.n >= 4) return;
+    const d = dist(pos, mouseAct.here());
+    if (state.mouse.n === 0 && d <= MOUSE_SEE && gates.mouse.free()) say('mouse-sight', ERRAND_WORDS.mouse.sight());
+    if (mouseAct.ready() && d <= ERRAND.MOUSE_FLEE) step('mouse', { kind: 'near', d }, session);
+  }
+  const flushPigeons = (/** @type {Pt} */ pos, /** @type {ErrSession | null} */ session) => flock.flushAll(pos, () => state.pigeons.bits, () => gates.pigeons.free(), (i) => step('pigeons', { kind: 'flush', table: i }, session));
+
   function update(/** @type {number} */ dt, /** @type {number} */ t, /** @type {Pt} */ catPos, session = /** @type {ErrSession | null} */ (null)) {
     if (disposed || !catPos) return;
     const step_ = dt > 0 ? dt : 0;
     for (const id of ERRAND_IDS) gates[id].see(session);
     twoAge += step_;
     later(step_, t, catPos, session);
-    clock += step_;
     cues?.update(step_, catPos, session, !isDone('glove', state.glove) && gates.glove.free(), !isDone('bell', state.bell) && state.bell.t < 0 && gates.bell.free()); // (nothing points at an errand while another job holds the gate)
     // ---- the mouse
-    if (state.mouse.n < 4) {
-      const here = mouse ? mouse.position : mouseTo;
-      const d = dist(catPos, here);
-      if (state.mouse.n === 0 && d <= MOUSE_SEE && gates.mouse.free()) say('mouse-sight', ERRAND_WORDS.mouse.sight());
-      if (mouseT >= DART_S && d <= ERRAND.MOUSE_FLEE) step('mouse', { kind: 'near', d }, session);
-    }
-    if (mouse && mouse.visible) {
-      if (mouseT < 0) { // ducking into the cheese: it shrinks away
-        mouseT += step_;
-        mouse.scale.setScalar(Math.max(0.01, -mouseT / DART_S));
-        if (mouseT >= 0) { mouse.visible = false; mouseT = DART_S; }
-      } else if (mouseT < DART_S) {
-        mouseT += step_;
-        const k = Math.max(0, Math.min(1, mouseT / DART_S));
-        placeMouse(mouseFrom.x + (mouseTo.x - mouseFrom.x) * k, mouseFrom.z + (mouseTo.z - mouseFrom.z) * k);
-        mouse.rotation.y = Math.atan2(mouseTo.x - mouseFrom.x, mouseTo.z - mouseFrom.z) + Math.PI;
-      }
-    }
+    mouseNear(catPos, session);
+    mouseAct.tick(step_);
     // ---- the lost glove
     if (!isDone('glove', state.glove)) {
       const heldOne = session?.carry?.mouth?.held?.id === ERRAND.GLOVE_ID;
@@ -302,26 +257,8 @@ export function createErrands(/** @type {ErrandCtx} */ ctx = {}) {
       if (heldOne && dist(catPos, ERRAND.GLOVE_OWNER) <= ERRAND.GLOVE_R) step('glove', { kind: 'give', d: dist(catPos, ERRAND.GLOVE_OWNER) }, session);
     }
     // ---- the pigeons on the tables
-    if (state.pigeons.bits !== 7 || flights.some((f) => f.t >= 0)) {
-      for (let i = 0; i < ERRAND.TABLES.length; i++) {
-        const f = flights[i];
-        const tb = ERRAND.TABLES[i];
-        if (f.t < 0 && !(state.pigeons.bits & (1 << i)) && dist(catPos, tb) <= ERRAND.PIGEON_R && gates.pigeons.free()) {
-          const dx = tb.x - catPos.x, dz = tb.z - catPos.z, l = Math.hypot(dx, dz) || 1;
-          f.t = 0; f.dx = dx / l; f.dz = dz / l;
-          step('pigeons', { kind: 'flush', table: i }, session);
-        }
-        const p = made?.pigeons[i];
-        if (p && f.t >= 0) {
-          f.t += step_;
-          const k = Math.min(1, f.t / FLY_S);
-          if (reducedMotion || k >= 1) { p.visible = false; f.t = -2; } else {
-            p.position.set(tb.x + f.dx * 7 * k, ERRAND.TABLE_Y + 3.2 * Math.sin(k * Math.PI * 0.5) * k + 0.6 * k, tb.z + f.dz * 7 * k);
-            p.rotation.y = Math.atan2(f.dx, f.dz);
-          }
-        }
-      }
-    }
+    if (state.pigeons.bits !== 7) flushPigeons(catPos, session);
+    flock.fly(step_);
   }
 
   function later(/** @type {number} */ dt, /** @type {number} */ t, /** @type {Pt} */ catPos, /** @type {ErrSession | null} */ session) {
@@ -338,23 +275,13 @@ export function createErrands(/** @type {ErrandCtx} */ ctx = {}) {
     }
     // ---- the hungry stray
     if (!finished.has('stray') && state.stray.stage < 2) {
-      const t2 = twoHere();
-      const dSee = Math.min(dist(catPos, strayPos), t2 ? dist(t2, strayPos) : Infinity);
-      if (state.stray.stage === 0) {
-        if (dSee <= ERRAND.STRAY_SEE) step('stray', { kind: 'see', d: dSee }, session);
-      } else if (session?.carry?.mouth?.held?.id === ERRAND.FISH_HEAD_ID && dist(catPos, strayPos) <= ERRAND.STRAY_FEED_R) {
-        step('stray', { kind: 'feed', d: dist(catPos, strayPos) }, session);
-      } else if (t2?.heldId === ERRAND.FISH_HEAD_ID && dist(t2, strayPos) <= ERRAND.STRAY_FEED_R) {
-        step('stray', { kind: 'feed', d: dist(t2, strayPos) }, session);
-      }
+      const ev = strayEvent(state.stray.stage, catPos, twoHere(), strayPos, session);
+      if (ev) step('stray', ev, session);
     }
-    strayStep(dt, t, catPos, session);
+    stray.step(dt, t, catPos);
     // ---- the fiddler's song
     if (!isDone('fiddle', state.fiddle) && !finished.has('fiddle')) {
-      let d = dist(catPos, musicianSpot);
-      let speed = /** @type {{ kind?: string } | null | undefined} */ (session?.rest)?.kind === 'drink' ? 99 : prev.speed;
-      const t2 = twoHere();
-      if (t2 && dist(t2, musicianSpot) <= ERRAND.SONG_R && t2.speed <= ERRAND.STILL_SPEED && !(d <= ERRAND.SONG_R && speed <= ERRAND.STILL_SPEED)) { d = dist(t2, musicianSpot); speed = t2.speed; } // the calm one listens for them both
+      const { d, speed } = songEar(catPos, prev.speed, session, twoHere());
       if (d <= ERRAND.SONG_R || state.fiddle.secs > 0) step('fiddle', { kind: 'listen', dt, d, speed }, session); // (a drink at the fountain, 2 m off, is the fountain's own, as for the finds)
     }
   }
@@ -368,27 +295,12 @@ export function createErrands(/** @type {ErrandCtx} */ ctx = {}) {
     two = /** @type {typeof two} */ (p);
     twoAge = 0;
     const pos = { x: p.x, z: p.z };
-    if (state.mouse.n < 4) {
-      const here = mouse ? mouse.position : mouseTo;
-      const d = dist(pos, here);
-      if (state.mouse.n === 0 && d <= MOUSE_SEE && gates.mouse.free()) say('mouse-sight', ERRAND_WORDS.mouse.sight());
-      if (mouseT >= DART_S && d <= ERRAND.MOUSE_FLEE) step('mouse', { kind: 'near', d }, session);
-    }
+    mouseNear(pos, session);
     if (!isDone('glove', state.glove) && p.heldId === ERRAND.GLOVE_ID) {
       if (state.glove.stage !== 1) step('glove', { kind: 'held', held: true }, session);
       if (dist(pos, ERRAND.GLOVE_OWNER) <= ERRAND.GLOVE_R) step('glove', { kind: 'give', d: dist(pos, ERRAND.GLOVE_OWNER) }, session);
     }
-    if (state.pigeons.bits !== 7) {
-      for (let i = 0; i < ERRAND.TABLES.length; i++) {
-        const f = flights[i];
-        const tb = ERRAND.TABLES[i];
-        if (f.t < 0 && !(state.pigeons.bits & (1 << i)) && dist(pos, tb) <= ERRAND.PIGEON_R && gates.pigeons.free()) {
-          const dx = tb.x - pos.x, dz = tb.z - pos.z, l = Math.hypot(dx, dz) || 1;
-          f.t = 0; f.dx = dx / l; f.dz = dz / l;
-          step('pigeons', { kind: 'flush', table: i }, session);
-        }
-      }
-    }
+    if (state.pigeons.bits !== 7) flushPigeons(pos, session);
   }
 
   return {
@@ -405,18 +317,8 @@ export function createErrands(/** @type {ErrandCtx} */ ctx = {}) {
       if (disposed) return;
       disposed = true;
       cues?.dispose();
-      if (stray) {
-        stray.removeFromParent();
-        stray.traverse((o) => { o.geometry?.dispose(); for (const m of Array.isArray(o.material) ? o.material : o.material ? [o.material] : []) m.dispose(); });
-        stray = null;
-      }
-      const gone = [mouse, ...(made?.pigeons ?? [])];
-      for (const g of gone) {
-        if (!g) continue;
-        g.removeFromParent();
-        g.geometry.dispose();
-        g.material.dispose();
-      }
+      stray.dispose();
+      disposeProps([mouse, ...(made?.pigeons ?? [])]);
     },
   };
 }
