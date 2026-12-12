@@ -9,21 +9,20 @@
 //   161        round 1, meerkat peek
 //   162        round 1, sunny roll
 //   170        round 4, tail wrapped round the paws
-//   190, 191   round 7, back wriggle
-//   190-192    round 8 (knead, paw-bat, sploot): moved: free numbers start at 300 (the knead is built, and takes no salt)
+//   191        round 7, back wriggle's drift channel (190, the shared rest event, is built first by the sploot: `rest` below)
+//   190-192    round 8 (knead, paw-bat, sploot): moved: free numbers start at 300 (the knead is built, and takes no salt; the sploot's 300, 301 are built)
 //   190-192    kitten design (open PR): clashes with round 7's 190 and 191, so it must move too
 //   195        elder-cat design (open PR)
 //   200, 201   round 7, tail-up approach
 //   240        round 6, chatter
-//   250, 251   round 9, tail tap
+//   251        round 9, tail tap (250 is built: tailTap; 251 only if a second coin is needed)
 //   270, 280   snow paws design (open PR), cold paw and shiver (a drift channel would be the next number up)
 //   271        round 10 design (open PR): a drift channel for the cold paw would clash with it
-//   300, 301   round 8 as revised (open PR), sploot
 //   310, 311   round 8 as revised (open PR), paw-bat
 //   310        stair-descent design: clashed with the paw-bat, so it was built on 360 (stairHop)
-// Taken since: 322 (listenPaw), 323 (trotSkip), 325 (headBunt), 328 (airSniff, round 10, built: 271 clashes with a drift channel),
-// 340 (napEar, round 3's sleep swivel, built). No number named: round 2's swim bob. It, and any new design, take one from 329 up
-// (other queued jobs claim 342 and 355 among others: read the open briefs first).
+// Taken since: 190 (rest, the shared rest event, built with the sploot), 300, 301 (sploot, splootDrift), 322 (listenPaw), 323 (trotSkip), 325 (headBunt),
+// 326 (sleepNod, the sleepy nod before the nap, built), 328 (airSniff, round 10, built: 271 clashes with a drift channel), 340 (napEar, round 3's sleep swivel, built).
+// No number named: round 2's swim bob. It, and any new design, take one from 329 up (other queued jobs claim 342 and 355 among others: read the open briefs first).
 export const SALTS = Object.freeze({
   // idlelife.js
   breath: 11, blink: 23, earL: 37, earR: 41, glance: 53, curl: 67, root: 71, twitch: 83, shift: 97, rate: 101, sneeze: 109, scratch: 150, napEar: 340,
@@ -33,6 +32,8 @@ export const SALTS = Object.freeze({
   askTilt: 131, askPaw: 137,
   // taillife.js: the swish's drift, and the stalk flick
   tailSwish: 211, tailFlick: 212,
+  // tailtap.js: the impatient tail tap
+  tailTap: 250,
   // listenpaw.js: which job cues lift her paw, and which paw
   listenPaw: 322,
   // headlife.js: the glance at something, and the drift of the head's roll in it
@@ -47,9 +48,13 @@ export const SALTS = Object.freeze({
   watchTip: 320, watchTipDrift: 321,
   // airsniff.js (slotted in idlelife.js): 328, as the cat-motion renumber plan says (322 is listenPaw's)
   airSniff: 328,
+  // sploot.js: the shared rest event (round 7's slot, built here first), the sploot's own look, and the drift of its hind legs
+  rest: 190, sploot: 300, splootDrift: 301,
   // trotskip.js: the coin per set-off, and each cat's hop height
   trotSkip: 323,
   // headbunt.js: which glances at a close friend get a head-bunt (325: listenpaw took 322 on main)
+  // sleepnod.js: which sits nod (322 was listenpaw on main; 326 per the cat-motion renumber review)
+  sleepNod: 326,
   headBunt: 325,
   // liplick.js: the coin for a meal's lick
   lick: 333,
