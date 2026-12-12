@@ -77,6 +77,9 @@ export function createBoardLive(/** @type {Session} */ session, /** @type {Skate
   let pressed = /** @type {'jump' | 'flip' | 'spin' | null} */ (null); // a trick button, until the next step takes it
   let tricksTold = false;
   const say = (/** @type {string} */ key, /** @type {string} */ label) => bus.emit('discovery', { type: 'greenhousenote', key, label, points: 0, repeat: true });
+  // The three touch buttons' words while she rides (touchui.js takes them off the bus; null puts the walk's back).
+  const rideButtons = () => ({ pounce: { label: phrase('skate.btn.jump'), name: phrase('skate.name.jump') }, meow: { label: phrase('skate.btn.kickflip'), name: phrase('skate.name.kickflip') }, camera: { label: phrase('skate.btn.spin'), name: phrase('skate.name.spin') } });
+  const onPhone = () => globalThis.document?.body?.classList?.contains('touch-mode') === true; // body.touch-mode (src/profile.js): the line names the buttons on screen
   const rideDo = (/** @type {import('three').Object3D} */ cat, /** @type {number} */ t) => { if (state) applyBoardPose(cat, state, t, poseOpts); };
   const placed = { x: 0, z: 0 };
   let state = /** @type {ReturnType<typeof createBoard> | null} */ (null); // set while she rides
@@ -151,7 +154,8 @@ export function createBoardLive(/** @type {Session} */ session, /** @type {Skate
         if (session.fair) { session.fair.riding = { id: 'skate' }; session.fair.hopOff = hopOff; }
         seatCat();
         b.mesh.lay(b.x, gy(b.x, b.z), b.z, state.heading);
-        if (!tricksTold) { tricksTold = true; say('skate-tricks', phrase('skate.tricks')); }
+        bus.emit('skate:buttons', rideButtons());
+        if (!tricksTold) { tricksTold = true; say('skate-tricks', phrase(onPhone() ? 'skate.tricks' : 'skate.tricks.keys')); }
       },
       abort: () => { on = null; b.by = null; },
     });
@@ -164,6 +168,7 @@ export function createBoardLive(/** @type {Session} */ session, /** @type {Skate
     if (!s || !b) return;
     state = null;
     on = null;
+    bus.emit('skate:buttons', null); // the walk's words back on the touch buttons (touchui.js), whatever took her off
     session.cat.userData.rideDo = undefined;
     session.rideTilt = null;
     session.cat.rotation.z = 0;

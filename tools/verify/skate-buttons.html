@@ -1,0 +1,93 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Skateboard on a phone: the buttons say what they do</title>
+<!-- A phone's view (390 x 844, ?skate=1) of the built Neighborhood with the real board (src/skate/boardlive.js) under cat one, riding, and the real
+     touch buttons (src/ui/touchui.js) over it. This is the picture of the walk's buttons while she rides, not a whole walk: no HUD, no other cats.
+     __shot('riding'): she has hopped on and rolls. On origin/main the buttons keep their walking words (pounce, meow, photo); with the change they say
+     jump, kickflip and spin, from the bus event 'skate:buttons' that the board sends. Run with scripts/record-page.mjs --size 390x844. -->
+<link rel="stylesheet" href="/src/style.css">
+<style>html, body { margin: 0; background: #cfe0ee; overflow: hidden; } canvas { position: fixed; left: 0; top: 0; } #hud { position: fixed; inset: 0; }</style>
+</head>
+<body class="touch-mode">
+<div id="hud"></div>
+<script type="module">
+  import * as THREE from 'three';
+  import { buildCat } from '/src/cat/model.js';
+  import { animateCat } from '/src/cat/animator.js';
+  import { installCatLife } from '/src/cat/catlife.js';
+  import { build } from '/src/world/neighborhood.js';
+  import { createBoardLive } from '/src/skate/boardlive.js';
+  import { createTouchUI } from '/src/ui/touchui.js';
+
+  installCatLife();
+  const DT = 1 / 30;
+  const renderer = new THREE.WebGLRenderer({ antialias: true });
+  renderer.setSize(innerWidth, innerHeight);
+  document.body.insertBefore(renderer.domElement, document.getElementById('hud'));
+  const scene = new THREE.Scene();
+  scene.background = new THREE.Color(0xcfe0ee);
+  const area = build(scene);
+  scene.add(new THREE.HemisphereLight(0xffffff, 0x887766, 1.6));
+  const sun = new THREE.DirectionalLight(0xffffff, 1.2);
+  sun.position.set(3, 5, 2);
+  scene.add(sun);
+  const camera = new THREE.PerspectiveCamera(36, innerWidth / innerHeight, 0.1, 300);
+
+  // The touch buttons, as a first walk has them: each still shows its walking word.
+  const touch = createTouchUI(document.getElementById('hud'), { onMove() {}, onOrbit() {}, onAction() {}, onZoom() {}, onKick() {} });
+  touch.setVisible(true);
+  touch.setLabels({ pounce: true, meow: true, camera: true });
+
+  let R = null;
+  /** A rider on the first board: hops on (the real leap) and is rolling. */
+  function rider() {
+    const cat = buildCat('tabby', {});
+    cat.userData.idleSeed = 7;
+    scene.add(cat);
+    const player = { perchY: 0, pace: 3.5, inputActive: false, dir: { x: 0, z: 0 }, inputDirection() { return this.dir; }, halt() {} };
+    const session = { cat, fair: {} };
+    const live = createBoardLive(session, { scene, areaData: area, areaId: 'neighborhood', player, reducedMotion: false });
+    live.install();
+    R = { cat, player, session, live, t: 0, heading: 0 };
+    const spot = live.boards[0];
+    cat.position.set(spot.x, 0, spot.z - 1);
+    cat.rotation.y = Math.PI;
+    live.promptAt(cat.position);
+    live.interact();
+    for (let i = 0; i < 60 && !live.riding; i++) step();
+    R.heading = live.state.heading;
+    R.player.inputActive = true;
+    R.player.dir = { x: Math.sin(R.heading), z: Math.cos(R.heading) };
+    return R;
+  }
+  function step() {
+    R.t += DT;
+    R.session.fair.update(DT, R.t, {});
+    R.cat.rotation.x = R.session.rideTilt?.pitch ?? 0;
+    animateCat(R.cat, R.live.riding ? 'follow' : 'requestPet', R.t, 0, false);
+  }
+  function draw(dist = 3.0) {
+    const c = R.cat.position, a = R.heading + 1.15;
+    camera.aspect = innerWidth / innerHeight;
+    camera.updateProjectionMatrix();
+    const back = dist / Math.min(1, camera.aspect * 1.4);
+    camera.position.set(c.x + Math.sin(a) * back, 1.35, c.z + Math.cos(a) * back);
+    camera.lookAt(c.x, 0.7, c.z);
+    renderer.setViewport(0, 0, innerWidth, innerHeight);
+    renderer.setScissor(0, 0, innerWidth, innerHeight);
+    renderer.render(scene, camera);
+  }
+
+  window.__shot = (name) => {
+    rider();
+    for (let i = 0; i < 20; i++) step();
+    draw();
+    return name;
+  };
+  window.__ready = true;
+</script>
+</body>
+</html>
