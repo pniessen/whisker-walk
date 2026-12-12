@@ -1,0 +1,112 @@
+<!doctype html>
+<meta charset="utf-8">
+<title>Himalayan trail: flat mock-ups (not the game's renderer)</title>
+<style>
+  html,body{margin:0;background:#dfe7ea;font:14px system-ui,sans-serif}
+  svg{display:none;width:960px;height:540px}
+  svg.on{display:block}
+  text{fill:#2a3b3f}
+</style>
+<!-- Three flat paintings for docs/superpowers/specs/2026-12-12-himalayan-trail-design.md. Page protocol of scripts/record-page.mjs:
+     window.__ready, window.__shot(name) with name in layout | view | job. Composition and sizes only, not the real art.
+     The cloth strings are plain, unmarked, in a mix of colours: no symbols, no fixed order, and none near a peak or the bridge. -->
+<svg id="layout" viewBox="0 0 960 540">
+  <rect width="960" height="540" fill="#f4f1ea"/>
+  <text x="20" y="28" font-size="18" font-weight="bold">Layout, seen from above (north up; about 84 x 72 m, not to scale)</text>
+  <rect x="60" y="50" width="840" height="450" rx="10" fill="#e6dcc8" stroke="#6b5b45" stroke-width="2"/>
+  <!-- gorge -->
+  <path d="M60 205 L420 215 L520 235 L900 225 L900 290 L520 300 L420 285 L60 275 Z" fill="#a9b9c4" stroke="#56707f" stroke-width="2"/>
+  <text x="120" y="250" font-size="13">the gorge (rock walls both sides)</text>
+  <!-- bridge -->
+  <rect x="400" y="236" width="150" height="26" fill="#b08655" stroke="#5f4429" stroke-width="3"/>
+  <g stroke="#5f4429" stroke-width="3"><line x1="400" y1="236" x2="550" y2="236"/><line x1="400" y1="262" x2="550" y2="262"/></g>
+  <text x="330" y="318" font-size="12" style="display:none"></text><text x="380" y="198" font-size="12">rope bridge: a walked deck, 1.2 m wide, rope walls both sides</text>
+  <!-- switchbacks -->
+  <path d="M120 470 L440 470 L440 420 L150 420 L150 370 L440 370 L440 320 L330 320" stroke="#9c7a4a" stroke-width="22" fill="none" stroke-linejoin="round" opacity=".75"/>
+  <path d="M120 470 L440 470 L440 420 L150 420 L150 370 L440 370 L440 320 L330 320" stroke="#e8c98a" stroke-width="4" fill="none" stroke-dasharray="3 6"/>
+  <text x="130" y="492" font-size="12">1. spawn, gateway back to the map (0 m)</text>
+  <text x="170" y="412" font-size="12">2. second leg (+2 m)</text>
+  <text x="170" y="362" font-size="12">3. third leg (+4 m), the washed-out step: a leap</text>
+  <text x="450" y="344" font-size="12">4. the west rim (+5 m)</text>
+  <!-- far side -->
+  <path d="M550 249 L640 249 L640 190 L720 190 L720 130 L560 130" stroke="#9c7a4a" stroke-width="22" fill="none" stroke-linejoin="round" opacity=".75"/>
+  <rect x="560" y="75" width="160" height="90" fill="#c96f4a" stroke="#6b2f1a" stroke-width="2"/>
+  <text x="566" y="100" font-size="13" font-weight="bold">tea house (warm room,</text><text x="566" y="116" font-size="13" font-weight="bold">stove, benches) +6 m</text>
+  <rect x="760" y="80" width="110" height="60" fill="#d8cfb6" stroke="#6b5b45"/><text x="764" y="100" font-size="12">yak shed and</text><text x="764" y="116" font-size="12">grazing pen</text>
+  <g fill="#6b4a2a"><circle cx="790" cy="130" r="9"/><circle cx="820" cy="124" r="6"/></g>
+  <text x="700" y="170" font-size="12">yak calf starts here</text>
+  <!-- balance log -->
+  <rect x="640" y="330" width="120" height="10" fill="#82603c" stroke="#5f4429"/><text x="640" y="322" font-size="12">log over a side stream: the balance walk (optional)</text>
+  <!-- routes -->
+  <path d="M780 130 L680 130 L680 190 L640 249 L520 249 L420 249 L440 320" stroke="#2d6cdf" stroke-width="3" fill="none" stroke-dasharray="4 4"/>
+  <text x="70" y="522" font-size="12" fill="#2d6cdf">blue dashed: leading the yak calf across and down to the rim (job 1). Every edge is a wall, so nobody falls.</text>
+  <!-- cub -->
+  <polygon points="860,60 900,40 900,70" fill="#c9d3da" stroke="#7a8a94"/><text x="800" y="48" font-size="11">far crag: the cub (a flat cell)</text>
+</svg>
+
+<svg id="view" viewBox="0 0 960 540">
+  <defs><linearGradient id="sky" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#2f6fb8"/><stop offset=".7" stop-color="#bcd9ee"/><stop offset="1" stop-color="#f1efe6"/></linearGradient></defs>
+  <rect width="960" height="540" fill="url(#sky)"/>
+  <text x="20" y="28" font-size="18" font-weight="bold" fill="#fff" style="fill:#fff">The view from the west rim at zoom step 2 (flat painting)</text>
+  <!-- far ridges as flat cards in fog -->
+  <polygon points="0,300 90,200 150,250 260,130 340,230 430,170 520,260 640,120 740,240 830,190 960,280 960,340 0,340" fill="#dfe8f0"/>
+  <polygon points="0,340 120,270 230,310 360,240 470,320 600,260 720,320 860,270 960,330 960,380 0,380" fill="#b7c6d2"/>
+  <polygon points="0,380 140,330 300,370 480,320 650,375 820,335 960,370 960,420 0,420" fill="#8e9fa9"/>
+  <!-- cub on a far crag -->
+  <polygon points="130,330 180,290 240,330" fill="#7d8a92"/>
+  <ellipse cx="181" cy="290" rx="9" ry="5" fill="#d9d4c8" stroke="#8a8478"/><circle cx="190" cy="286" r="3.5" fill="#d9d4c8" stroke="#8a8478"/>
+  <text x="60" y="270" font-size="12" style="fill:#12304f">the snow leopard cub, far off: one small cell, never nearer</text>
+  <!-- near cliff, far cliff -->
+  <polygon points="0,400 0,540 330,540 330,430 270,410 160,420" fill="#8a6a4a"/>
+  <polygon points="960,380 960,540 640,540 640,430 700,400 800,395" fill="#9a7650"/>
+  <!-- bridge -->
+  <path d="M330 432 Q485 485 640 430" stroke="#5f4429" stroke-width="5" fill="none"/>
+  <path d="M330 408 Q485 460 640 406" stroke="#d2b784" stroke-width="3" fill="none"/>
+  <path d="M330 432 Q485 485 640 430" stroke="#b08655" stroke-width="16" fill="none" stroke-dasharray="9 3"/>
+  <g stroke="#d2b784" stroke-width="2"><line x1="400" y1="418" x2="400" y2="452"/><line x1="470" y1="430" x2="470" y2="468"/><line x1="540" y1="430" x2="540" y2="466"/><line x1="600" y1="418" x2="600" y2="445"/></g>
+  <!-- yak calf + cat -->
+  <ellipse cx="400" cy="436" rx="20" ry="11" fill="#4a3526"/><circle cx="418" cy="430" r="7" fill="#4a3526"/>
+  <ellipse cx="365" cy="428" rx="10" ry="6" fill="#e8a05a"/><circle cx="356" cy="424" r="4" fill="#e8a05a"/>
+  <!-- tea house -->
+  <rect x="700" y="330" width="130" height="75" fill="#c96f4a" stroke="#6b2f1a" stroke-width="2"/>
+  <polygon points="690,330 765,290 840,330" fill="#7a3a22"/>
+  <rect x="740" y="360" width="26" height="45" fill="#f3d27a"/><rect x="785" y="350" width="22" height="20" fill="#f3d27a"/>
+  <!-- plain cloth strings (no marks) on the tea house only -->
+  <path d="M690 330 Q765 360 840 330" stroke="#6b5b45" fill="none"/>
+  <g><rect x="705" y="340" width="12" height="16" fill="#e5483a"/><rect x="731" y="349" width="12" height="16" fill="#f2c230"/><rect x="757" y="352" width="12" height="16" fill="#3a8fd8"/><rect x="783" y="349" width="12" height="16" fill="#f7f4ea"/><rect x="809" y="341" width="12" height="16" fill="#3fa163"/></g>
+  <text x="650" y="425" font-size="12" style="fill:#fff">tea house: warm window,</text><text x="650" y="441" font-size="12" style="fill:#fff">laundry-line colour, no print, no symbols</text>
+  <text x="20" y="520" font-size="12" style="fill:#2a3b3f">Thin air: deep blue top of sky, long clear fog, ridges as flat cards. The strings are plain bunting on the tea house, not on the bridge or a peak.</text>
+</svg>
+
+<svg id="job" viewBox="0 0 960 540">
+  <rect width="960" height="540" fill="#f4f1ea"/>
+  <text x="20" y="28" font-size="18" font-weight="bold">The four jobs on the trail (one cat, one calf; flat sketch)</text>
+  <path d="M40 470 L280 470 L280 400 L80 400 L80 330 L300 330 L300 270 L420 270" stroke="#9c7a4a" stroke-width="18" fill="none" opacity=".7"/>
+  <rect x="420" y="258" width="160" height="22" fill="#b08655" stroke="#5f4429" stroke-width="3"/>
+  <path d="M580 269 L700 269 L700 200 L780 200" stroke="#9c7a4a" stroke-width="18" fill="none" opacity=".7"/>
+  <rect x="780" y="150" width="130" height="80" fill="#c96f4a" stroke="#6b2f1a" stroke-width="2"/>
+  <text x="790" y="190" font-size="12">tea house</text>
+  <g font-size="13">
+    <text x="40" y="500" font-weight="bold">1 Lead the yak calf across</text><text x="40" y="516" font-size="12">(lead: it follows her over; no timer)</text>
+    <text x="340" y="500" font-weight="bold">2 Carry tea up</text><text x="340" y="516" font-size="12">(carry: flask from shed to tea house)</text>
+    <text x="650" y="500" font-weight="bold">3 The blown-away wool</text><text x="650" y="516" font-size="12">(search: three dyed hanks)</text>
+    <text x="600" y="60" font-weight="bold">4 Hold the calf steady (needs two, off by default)</text>
+  </g>
+  <g fill="#ffd45a" stroke="#a07a10"><circle cx="400" cy="300" r="14"/><circle cx="600" cy="300" r="14"/></g>
+  <text x="340" y="330" font-size="12">mark A</text><text x="590" y="330" font-size="12">mark B</text>
+  <text x="620" y="80" font-size="12">a gust makes the calf stop at the bridge end; two cats stand either side</text>
+  <text x="620" y="96" font-size="12">for a count, a solo walk goes on by itself after 90 s</text>
+  <g fill="#e5483a"><rect x="130" y="360" width="14" height="14"/></g><g fill="#f2c230"><rect x="190" y="430" width="14" height="14"/></g><g fill="#3a8fd8"><rect x="360" y="300" width="14" height="14"/></g>
+  <text x="100" y="352" font-size="12">three dyed wool hanks, blown down the trail</text>
+  <ellipse cx="500" cy="312" rx="20" ry="11" fill="#4a3526"/><text x="470" y="345" font-size="12">yak calf</text>
+  <path d="M280 470 L280 400" stroke="#2d6cdf" stroke-width="2" stroke-dasharray="4 4"/>
+  <ellipse cx="60" cy="456" rx="14" ry="8" fill="#e8a05a"/><text x="40" y="440" font-size="12">cat</text>
+</svg>
+<script>
+  window.__ready = true;
+  window.__shot = (name) => {
+    document.querySelectorAll('svg').forEach((s) => s.classList.toggle('on', s.id === name));
+    return name;
+  };
+  window.__shot('layout');
+</script>
