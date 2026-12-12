@@ -314,3 +314,9 @@ export function cameraSpike(maxStep = 2) {
   }
   return rows;
 }
+
+/** the sleepy owl's little ledge on the Bell Tower's front: its middle */
+export const OWL_LEDGE = Object.freeze((() => { const k = /** @type {{ y: number, hut: { x: number, z: number, r: number, h: number } }} */ (/** @type {unknown} */ (deckOf('crown'))); const h = k.hut; return { x: h.x + 1.05, y: k.y + h.h * 0.74 - 0.04, z: h.z + h.r * 0.95 + 0.15 }; })());
+
+/** the Bakery's chimney stack: its middle, standing out of the thatch under the smoke (treehousenight.js CHIMNEY) */
+export const CHIMNEY_STACK = Object.freeze((() => { const k = /** @type {{ y: number, hut: { x: number, z: number, r: number, h: number } }} */ (/** @type {unknown} */ (deckOf('bakery'))); const h = k.hut; return { x: h.x + 0.95, y: k.y + h.h + 0.78, z: h.z + 0.55 }; })());

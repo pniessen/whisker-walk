@@ -20,11 +20,12 @@ import * as M from './treehousemission.js';
 import * as S from './treehousestory.js';
 import { isLowTier } from './treehouselight.js';
 import { createPromptArbiter } from './promptarbiter.js';
+import { HALO, onShow } from './treehousehalos.js';
 import { ST } from './treehousestages.js';
 import { carryAt, leaveMouth } from '../carrylook.js';
 
 export const RING = Object.freeze({ secs: 6, bubble: 4, points: 30 }); // how long the meow's ring and the picture stay
-export const WINDOW_LOOK = Object.freeze({ off: 0x6e5a40, on: 0xffd78a, halo: 3.2, haloHigh: 0.6, rise: 1.2, light: 1.1 });
+export const WINDOW_LOOK = Object.freeze({ off: 0x6e5a40, on: 0xffd78a, halo: 1.8, haloHigh: HALO.window, rise: 1.2, light: HALO.rim.base });
 const COLORS = Object.freeze({ fur: 0xb8582c, furLight: 0xd98a4a, belly: 0xf6e4c4, eye: 0x2c2a38, nose: 0x3a2a2a, paper: 0xfbf1d6, seal: 0xc8483a, glint: 0xfff2c0, wood: 0x7a5a3c });
 /** @typedef {{ x: number, y?: number, z: number }} TPt */
 /** @typedef {{ x: number, z: number }} TXZ */
@@ -275,7 +276,7 @@ export function createNutmeg(/** @type {NutmegCtx} */ ctx) {
       const k = smooth(lit[i]);
       const h = halos[i];
       h.visible = lit[i] > 0.001;
-      h.material.opacity = WINDOW_LOOK.haloHigh * k;
+      h.material.opacity = WINDOW_LOOK.haloHigh * k * onShow(h.position);
       if (k >= top && k > 0) { top = k; at = HOUSES[i]; }
     }
     // the village's one light sits at the newest lit window (not on the low rungs: the glow sprite is enough there)

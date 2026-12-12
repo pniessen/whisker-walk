@@ -65,13 +65,13 @@ export const blob = (/** @type {number} */ x, /** @type {number} */ y, /** @type
 
 // ---- the floor ------------------------------------------------------------------------------------------------------
 export function drawGround() {
-  const g = b.ground(160, L.floor);
+  const g = b.ground(160, L.floor, { segs: 48 }); // (a coarser floor than the default 64: the triangles went to the cats in the round)
   g.name = 'treehouse:ground';
   return g;
 }
 export function drawLitter(/** @type {Kit} */ kit, /** @type {Mats} */ M) {
   for (const k of P.scatterLitter()) {
-    const g = paint(placed(new THREE.CylinderGeometry(k.s, k.s, 0.02, 7), k.x, 0.012, k.z), k.hue < 0.5 ? L.floorLeaf : 0x6f8a3c, k.hue * 6);
+    const g = paint(placed(new THREE.CircleGeometry(k.s, 7), k.x, 0.022, k.z, { pitch: -Math.PI / 2 }), k.hue < 0.5 ? L.floorLeaf : 0x6f8a3c, k.hue * 6); // a flat leaf: only its top is ever seen
     kit.put('paint', M.paint, g, { noCast: false });
   }
 }
@@ -79,7 +79,7 @@ export function drawFerns(/** @type {Kit} */ kit, /** @type {Mats} */ M) {
   for (const f of P.scatterFerns()) {
     for (let i = 0; i < 4; i++) {
       const a = (i / 4) * Math.PI * 2 + f.x;
-      kit.put('leaves', M.leaves, paint(placed(new THREE.ConeGeometry(0.16 * f.s, 0.9 * f.s, 5), f.x + Math.cos(a) * 0.18 * f.s, 0.4 * f.s, f.z + Math.sin(a) * 0.18 * f.s, { pitch: 0.5 * Math.cos(a), yaw: 0 }), i % 2 ? L.leafLight : L.leaf, i), { noCast: true });
+      kit.put('leaves', M.leaves, paint(placed(new THREE.ConeGeometry(0.16 * f.s, 0.9 * f.s, 5, 1, true), f.x + Math.cos(a) * 0.18 * f.s, 0.4 * f.s, f.z + Math.sin(a) * 0.18 * f.s, { pitch: 0.5 * Math.cos(a), yaw: 0 }), i % 2 ? L.leafLight : L.leaf, i), { noCast: true });
     }
   }
 }
@@ -211,6 +211,8 @@ export function drawWalks(/** @type {Kit} */ kit, /** @type {Mats} */ M) {
   for (const k of P.STAIRS) stairs(kit, M, k);
   // the walk's first plank is a small landing on stilts, and the rope bridge's middle hangs from the oak's limbs (a thin rope up from each post)
   const G = P.LANDING;
+  kit.put('paint', M.paint, slab(P.OWL_LEDGE.x, P.OWL_LEDGE.y, P.OWL_LEDGE.z, 0.7, 0.07, 0.34, 0x8a6240)); // the sleepy owl's ledge (treehousecritters.js sits her on it)
+  kit.put('paint', M.paint, slab(P.CHIMNEY_STACK.x, P.CHIMNEY_STACK.y, P.CHIMNEY_STACK.z, 0.28, 0.8, 0.28, 0x8a4434)); // the Bakery's chimney
   kit.put('paint', M.paint, slab(G.x, G.y - 0.1, G.z, G.w, 0.18, G.d, L.plank));
   for (const [x, z] of [[-5.1, 7.3], [-3.7, 8.7]]) kit.put('paint', M.paint, post(x, z, 0, 2.8, 0.1, 0.1, L.trunk, 6));
   for (const p of [BRIDGE_ROPES[0], BRIDGE_ROPES[1]]) kit.put('paint', M.paint, beam(p.x, p.y, p.z, p.x, p.y + 6, p.z, 0.03, L.rope));

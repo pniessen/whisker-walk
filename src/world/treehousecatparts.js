@@ -21,11 +21,11 @@ export const CUSHION = Object.freeze({ x: -11.5, z: 10.5, y: /** @type {NonNulla
 export const RAIL_SEAT = Object.freeze((() => { const k = /** @type {NonNullable<ReturnType<typeof P.deckOf>>} */ (P.deckOf('far')); return { x: k.x + 0.6, z: k.z - k.d / 2, y: k.y + P.RAIL_H + 0.07 }; })());
 
 const YAW_TO = (fx, fz, tx, tz) => Math.atan2(tx - fx, tz - fz) + Math.PI; // the model faces -z (src/player.js)
-// The cast: id, the coat (a low-poly look, treehousecatmesh.js), pose at rest, and where. The sitters face where they watch; the hollow's cat faces out of its hollow.
+// The cast: id, the coat (its colours, treehousecatbody.js), pose at rest, and where. The sitters face where they watch; the hollow's cat faces out of its hollow.
 const LOOKS = Object.freeze({
-  calico: Object.freeze({ base: 0xf0ead8, belly: 0xf8f4e8, accent: 0xd88030, patch: 0x2e2a2a, patches: true }),
-  grey: Object.freeze({ base: 0x8f939c, belly: 0xe6e6ea, accent: 0x6a6d78, stripes: true }),
-  siamese: Object.freeze({ base: 0xe8dcc8, belly: 0xf2ead9, accent: 0x4a3b32, points: true }),
+  calico: Object.freeze({ base: 0xf0ead8, belly: 0xf8f4e8, accent: 0xd88030, patch: 0x2e2a2a, patches: true, eye: 0xd89a28 }),
+  grey: Object.freeze({ base: 0x80858f, belly: 0xeeeef2, accent: 0x4c5058, stripes: true, eye: 0x7cbc48, socks: true }),
+  siamese: Object.freeze({ base: 0xe8dcc8, belly: 0xf2ead9, accent: 0x4a3b32, points: true, eye: 0x4a90d8 }),
 });
 export const CATS = Object.freeze([
   { id: 'cushion', look: LOOKS.calico, rest: 'nap', x: CUSHION.x, y: CUSHION.y + CUSHION.h, z: CUSHION.z, yaw: YAW_TO(CUSHION.x, CUSHION.z, -8, 12), scale: 1 },

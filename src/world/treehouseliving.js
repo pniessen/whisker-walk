@@ -6,6 +6,7 @@ import * as THREE from 'three';
 import * as P from './treehouseplan.js';
 import { createWeather } from './treehouseweather.js';
 import { createNight } from './treehousenight.js';
+import { batPoints } from './treehousebats.js';
 
 export const WIND = Object.freeze({ x: 0.8, z: 0.6 }); // the one wind: leaves, canopy gusts (treehouseglow.js), mist and the pennants' lean all agree
 /** @param {number} h @param {number} c @param {number} w */
@@ -64,6 +65,7 @@ export function createLiving(ctx, env) {
   const mist = new THREE.Points(mk(new Float32Array(lite ? 3 : 21)), new THREE.PointsMaterial({ map: env.dotTexture(), size: 9, sizeAttenuation: true, color: 0xf2f4ee, transparent: true, opacity: 0, depthWrite: false, fog: true }));
   const mp = mist.geometry.attributes.position.array;
   for (const o of [crit, mist]) { o.frustumCulled = false; o.castShadow = o.receiveShadow = false; Object.assign(o.userData, { noMerge: true, noCast: true, noContactShadow: true }); scene.add(o); }
+  const bats = batPoints(crit); // the dusk bats are drawn as bats, not dots (treehousebats.js)
   crit.name = 'treehouse:creatures'; mist.name = 'treehouse:mist'; mist.visible = false;
   const C = new THREE.Color();
   let n = 0;
@@ -103,13 +105,14 @@ export function createLiving(ctx, env) {
     if (high) {
       const bat = still ? 0 : Math.max(rh.night, rh.gold * 0.8);
       for (let i = 0; i < 4; i++) { // bats over the clearing against the dusk sky, flickering as they flap
+        bats.array[n] = bat < 0.25 ? 0 : 0.5 + 0.45 * Math.sin(t * 11 + i); // (one bat, one point; its twin slot stays away)
         if (bat < 0.25) { away(0x15101c); away(0x15101c); continue; }
-        const a = t * (0.5 + 0.08 * i) + i * 1.7; const w = 0.2 * Math.sin(t * 22 + i);
-        for (const d of [0.2, -0.2]) put(P.OAK.x + Math.cos(a) * (12 + 2 * i) - d * Math.sin(a), 8.5 + 1.4 * Math.sin(a * 1.9 + i) + w * d * 5, P.OAK.z + Math.sin(a) * (10 + 2 * i) + d * Math.cos(a), 0x15101c);
+        const a = t * (0.5 + 0.08 * i) + i * 1.7;
+        put(P.OAK.x + Math.cos(a) * (12 + 2 * i), 8.5 + 1.4 * Math.sin(a * 1.9 + i), P.OAK.z + Math.sin(a) * (10 + 2 * i), 0x15101c); away(0x15101c);
       }
     }
     night.draw(t, rh.night, put, away);
-    geo.attributes.position.needsUpdate = true; geo.attributes.color.needsUpdate = true;
+    geo.attributes.position.needsUpdate = true; geo.attributes.color.needsUpdate = true; bats.needsUpdate = true;
     if (!lite) { for (let i = 0; i < 7; i++) { const a = t * 0.35 + i * 9.1; const u = fr(a / 40 + hash01(i, 521)); mp[i * 3] = -18 + 36 * u + 2 * Math.sin(a); mp[i * 3 + 1] = 1.2 + 0.4 * Math.sin(a * 0.7); mp[i * 3 + 2] = -4 + 30 * fr(u * 0.7 + hash01(i, 522)); } mist.geometry.attributes.position.needsUpdate = true; }
   }
 
