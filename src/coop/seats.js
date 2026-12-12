@@ -12,7 +12,7 @@ export const SEATS = { moon: [moon, pillion], reef: [reef], crystal: [pillion, l
 
 export async function loadSeat(/** @type {string} */ areaId, /** @type {import('../types/coop.js').SeatHost} */ host) {
   const own = /** @type {Record<string, (() => Promise<{ createSeat: (host: import('../types/coop.js').SeatHost) => import('../types/coop.js').Seat }>)[]>} */ (SEATS)[areaId];
-  const row = host.life && 'skate' in host.life ? [...(own ?? []), skate] : own; // a place with found boards (?skate=1) has them for cat two too
+  const row = host.life && 'skate' in host.life ? [...(own ?? []), skate] : own; // a place with found boards (skateboard) has them for cat two too
   if (!row) return null;
   const [mods, { createPromptArbiter }] = await Promise.all([Promise.all(row.map((f) => f())), import('../world/promptarbitercat.js')]);
   const seats = mods.map((m) => m.createSeat(host));

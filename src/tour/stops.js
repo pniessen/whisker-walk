@@ -1,0 +1,27 @@
+// The World Tour's stops: the one list a stop registers in (docs/new-world.md, "A World Tour stop"). Pure data: no DOM, no THREE.
+// A stop is offered only when its world is built into the game (a loader in src/world/areas.js) AND its own flag is on. While no
+// real stop is offered, the practice stop is (a trial hop for tests and pictures). A season calendar can narrow `openStops` later.
+//
+// `balloon` is where the balloon stands in the stop's world; `arrive` is where the cat steps out (its yaw looks at the basket).
+// A world with no landing spot of its own uses its start point for `balloon` and a few steps behind it for `arrive`.
+
+/** @typedef {{ id: string, areaId: string, practice?: boolean, flag: (search: string) => boolean,
+ *   balloon: { x: number, z: number }, arrive: { x: number, z: number, yaw: number } }} Stop */
+
+/** @type {readonly Stop[]} */
+export const STOPS = Object.freeze([
+  // Not a World Tour place: Harvest Hollow (a dev-switch world with no walk count and no save key), borrowed to try the trip.
+  { id: 'practice', areaId: 'hollow', practice: true, flag: () => true, balloon: { x: 0, z: 18 }, arrive: { x: 0, z: 24, yaw: 0 } },
+]);
+
+/** The stops on offer. @param {Record<string, unknown>} built the area loaders @param {string} [search] @param {readonly Stop[]} [list] */
+export function openStops(built, search = globalThis.location?.search ?? '', list = STOPS) {
+  const there = list.filter((s) => Object.hasOwn(built, s.areaId) && s.flag(search));
+  const real = there.filter((s) => !s.practice);
+  return real.length ? real : there;
+}
+
+/** The balloon's spot on the world map, in map units: the Fairground's north edge (docs/superpowers/specs, world map expansion). */
+export const MAP_SPOT = Object.freeze({ x: 985, y: 165 });
+/** The balloon's tap target on the 2-D map: 92 units across is still 44 px at the map's least zoom (as the island's star). */
+export const MAP_HIT_R = 52;

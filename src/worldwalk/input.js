@@ -1,5 +1,5 @@
 // Every hand on the world map: pointers, the wheel and the right button (through the gesture reader, gestures.js), the held
-// arrow keys, the zoom keys, the game pad, and a pad's or Tab's hop onto a place. What comes of it goes to the walker, the
+// arrow keys, the camera keys (zoom, tilt, back to the cat), Space to grab the map, the game pad, and a pad's or Tab's hop onto a place. What comes of it goes to the walker, the
 // camera and the controller (index.js) through the callbacks here.
 import { createGestures, wheelIntent, keyIntent, padCamera } from './gestures.js';
 import { stickToMove } from '../gamepadinput.js';
@@ -31,22 +31,29 @@ function handPush(/** @type {ReturnType<typeof createArrows>} */ arrows, /** @ty
 /**
  * The map's own events: pointers, the wheel and the right button go through the gesture reader (gestures.js) to `apply`.
  * @param {HTMLElement} view @param {ReturnType<typeof createGestures>} gestures
- * @param {(list: Intent[]) => void} apply @param {() => boolean} canWheel
+ * @param {(list: Intent[]) => void} apply @param {() => boolean} canWheel @param {() => boolean} [grabbing] Space is held
  */
-export function listenView(view, gestures, apply, canWheel) {
-  const point = (/** @type {PointerEvent} */ ev) => { const r = view.getBoundingClientRect(); return { id: ev.pointerId, x: ev.clientX - r.left, y: ev.clientY - r.top, type: ev.pointerType, button: ev.button }; };
+export function listenView(view, gestures, apply, canWheel, grabbing = () => false) {
+  const point = (/** @type {PointerEvent} */ ev) => { const r = view.getBoundingClientRect(); return { id: ev.pointerId, x: ev.clientX - r.left, y: ev.clientY - r.top, type: ev.pointerType, button: ev.button, grab: grabbing() }; };
+  let scrolledAt = -Infinity; // the last trackpad scroll (the events' own clock)
   const onStop = (/** @type {Event} */ ev) => !!(/** @type {Element | null} */ (ev.target))?.closest?.('[data-wwm-stop]');
   const capture = (/** @type {PointerEvent} */ ev) => { try { view.setPointerCapture?.(ev.pointerId); } catch { /* a nicety */ } };
   view.addEventListener('pointerdown', (ev) => {
-    if (onStop(ev) && gestures.mode === 'none') return; // a place's own button
     const p = point(ev);
-    if (p.type === 'mouse' && p.button > 0) capture(ev);
+    if (onStop(ev) && gestures.mode === 'none' && !p.grab) return; // a place's own button
+    if (p.type === 'mouse' && (p.button > 0 || p.grab)) capture(ev);
     apply(gestures.down(p));
   });
   view.addEventListener('pointermove', (ev) => { const out = gestures.move(point(ev)); if (out.some((i) => i.walk)) capture(ev); apply(out); });
   view.addEventListener('pointerup', (ev) => { const out = gestures.up(point(ev)); apply(onStop(ev) ? out.filter((i) => !i.tap) : out); });
   view.addEventListener('pointercancel', (ev) => apply(gestures.cancel(ev.pointerId)));
-  view.addEventListener('wheel', (ev) => { const it = canWheel() ? wheelIntent(ev) : null; if (it) { ev.preventDefault(); apply([it]); } }, { passive: false });
+  view.addEventListener('wheel', (ev) => {
+    const it = canWheel() ? wheelIntent(ev, ev.timeStamp - scrolledAt < 150) : null;
+    if (!it) return;
+    if (it.pan) scrolledAt = ev.timeStamp;
+    ev.preventDefault();
+    apply([it]);
+  }, { passive: false });
   view.addEventListener('contextmenu', (ev) => ev.preventDefault()); // the right button looks around
 }
 
@@ -60,7 +67,7 @@ const ARROWS = { ArrowLeft: [-1, 0], ArrowRight: [1, 0], ArrowUp: [0, -1], Arrow
  *   walker: ReturnType<typeof import('./walker.js').createWalker>,
  *   attached: () => boolean, listOpen: () => boolean, cardOpen: () => boolean, closeCard: () => unknown,
  *   forget: () => void,
- *   go: (trip: ReturnType<typeof tripToPoint>) => unknown, visit: (id: string) => void,
+ *   go: (trip: ReturnType<typeof tripToPoint>) => unknown, visit: (id: string, hop?: boolean) => void,
  *   intents: (list: Intent[]) => void,
  *   redraw: () => void }} o `forget`: the place she was sent to no longer counts (a hand took over)
  */
@@ -69,6 +76,8 @@ export function createMapInput({ root, view, doc, getScene, getModel, walker, at
   const arrows = createArrows(); // arrow keys held now
   let drag = /** @type {{ x: number, z: number, mag: number } | null} */ (null); // a finger or a mouse dragging on the map: a stick
   let focused = /** @type {string | null} */ (null); // the place's name that had the focus last
+  let grab = false, over = false; // Space is held (a left drag looks around); the mouse is over the map
+  const setGrab = (/** @type {boolean} */ on) => { grab = on; view.classList?.toggle('grab', on); };
 
   /** Carry out what a hand means (gestures.js): walk her, tap to travel, or move the camera. */
   function apply(/** @type {Intent[]} */ list) {
@@ -88,6 +97,7 @@ export function createMapInput({ root, view, doc, getScene, getModel, walker, at
       if (it.pan) now.cam.panPx(it.pan.dx, it.pan.dy, view.clientHeight || 1);
       if (it.zoom) now.cam.zoomBy(it.zoom, !it.smooth);
       if (it.tilt) now.cam.tiltBy(it.tilt, !it.smooth);
+      if (it.home) now.cam.backToCat();
       redraw();
     }
   }
@@ -108,16 +118,19 @@ export function createMapInput({ root, view, doc, getScene, getModel, walker, at
     if (scene && walker.moving && !looking && (scene.cam.pan.x || scene.cam.pan.z)) scene.cam.backToCat();
   }
 
-  listenView(view, gestures, apply, () => !!getScene() && !listOpen());
-  // the pad's hop (or a keyboard Tab) to a place walks her there
+  listenView(view, gestures, apply, () => !!getScene() && !listOpen(), () => grab);
+  view.addEventListener('pointerenter', (ev) => { over = ev.pointerType === 'mouse'; });
+  view.addEventListener('pointerleave', () => { over = false; });
+  // the pad's hop (or a keyboard Tab) to a place walks her there; the focus stays on the place, so the next hop works
   root.addEventListener('focusin', (ev) => {
     const t = /** @type {Element | null} */ (ev.target)?.closest?.('[data-wwm-stop]');
     if (!t) return;
     focused = t.getAttribute('data-wwm-stop');
+    if (t.hasAttribute('data-quiet')) return; // focus put back by the code (card.js), not a Tab or a hop
     const padded = doc.body?.classList?.contains('pad-focus');
     let visible = false;
     try { visible = !!t.matches(':focus-visible'); } catch { /* old engine */ }
-    if (padded || visible) visit(/** @type {string} */ (focused));
+    if (padded || visible) visit(/** @type {string} */ (focused), true);
   });
   const keyOk = (/** @type {KeyboardEvent} */ ev, any = false) => {
     if (!attached() || !getScene() || ev.altKey || ev.ctrlKey || ev.metaKey || !(any || Object.hasOwn(ARROWS, ev.key))) return false;
@@ -126,16 +139,23 @@ export function createMapInput({ root, view, doc, getScene, getModel, walker, at
   };
   // the arrows are held: she walks while they are down (the frame reads the set), and stops where she is when they are let go
   const onKey = (/** @type {KeyboardEvent} */ ev) => {
-    const zoom = keyIntent(ev.key); // + or = in, - out
-    if (zoom && keyOk(ev, true)) { ev.preventDefault(); apply([zoom]); return; }
+    const cam = keyIntent(ev.key); // zoom, tilt, back to the cat
+    if (cam && keyOk(ev, true)) { ev.preventDefault(); apply([cam]); return; }
+    if (ev.key === ' ' && keyOk(ev, true)) { // a button keeps its own Space unless the mouse is on the map
+      if (!over && /** @type {Element | null} */ (ev.target)?.tagName?.toLowerCase() === 'button') return;
+      ev.preventDefault(); setGrab(true); return;
+    }
     if (!keyOk(ev)) return;
     ev.preventDefault();
     if (!arrows.has(ev.key)) { walker.cancel(); forget(); }
     arrows.press(ev.key, !!walker.pos.node);
   };
-  const onKeyUp = (/** @type {KeyboardEvent} */ ev) => { arrows.release(ev.key); };
+  const onKeyUp = (/** @type {KeyboardEvent} */ ev) => {
+    if (ev.key === ' ' && grab) { ev.preventDefault?.(); setGrab(false); }
+    arrows.release(ev.key);
+  };
   /** Every hand let go. */
-  const release = () => { arrows.clear(); drag = null; gestures.reset(); };
+  const release = () => { arrows.clear(); drag = null; setGrab(false); gestures.reset(); };
   const onShow = () => redraw(); // (a page put away may come back with its picture gone: draw it again)
   doc.addEventListener('keydown', onKey);
   doc.addEventListener('keyup', onKeyUp);
@@ -144,6 +164,8 @@ export function createMapInput({ root, view, doc, getScene, getModel, walker, at
 
   return {
     release,
+    /** An on-screen button's intent, carried out as a key's is. */
+    act(/** @type {Intent} */ it) { if (attached() && getScene() && !listOpen()) apply([it]); },
     get focused() { return focused; },
     /** The hand's part of a frame. */
     frame(/** @type {number} */ dt) { steer(dt); lookAround(dt); },

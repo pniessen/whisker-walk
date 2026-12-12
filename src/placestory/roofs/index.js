@@ -8,13 +8,13 @@
 // Nothing is told in cue cards: the magpie, the glints and the prompts beside things say it all.
 import { hasSkill } from '../../skills.js';
 import { phrase } from '../../clanphrases.js';
+import { cuesOn } from '../../cues.js';
 import { NAMES, PAID } from './words.js';
 import { LEAP, FLAG, MOUTH, WINDY_WALK, readState, released, storyDue, waitsOf, waitBits } from './rules.js';
 import { createMagpieScene, homeOf } from './scene.js';
 import { createSpyglass } from './view.js';
 import { createAntics } from './antics.js';
 import { magpieCue } from './cue.js';
-import { cuesOn } from '../../cues.js';
 import {
   HIGH_Y, TOP_Y, LANTERN, LOFT, TAKEOFF, NEST, THEFT_FROM, THEFT_PASS, THEFT_LAND, PILE, GUARD, FOIL_SPOTS, SUN, SCARED_AT, LOFT_PERCH, TOWER_PERCH,
   TELESCOPE_AT, SPIKE_AT, TAKE_R, TAKEOFF_R, NEST_R, TELESCOPE_R, SPIKE_R,
@@ -182,6 +182,7 @@ export function start(host) {
     if (st.mouth === 'cock' && near(p, SPIKE_AT, SPIKE_R)) return { text: phrase('magpie.cock.set'), run: setCock };
     return null;
   }
+  let lastPrompt = /** @type {{ text: string, run: () => void } | null} */ (null);
   /** @returns {Act | null} */
   function act(/** @type {At} */ p) {
     if (doneBefore || theft || session.perched || session.traversal?.busy) return null;
@@ -344,9 +345,9 @@ export function start(host) {
       scene.glint(cued || doneBefore || theft || host.isDone() ? [] : targetsOf(st, leaps), p, t, antics.pointing ? 2.6 : 1);
       last.x = p.x; last.y = p.y; last.z = p.z;
     },
-    prompt: (/** @type {At} */ p) => act(p)?.text ?? null,
+    prompt: (/** @type {At} */ p) => { lastPrompt = act(p); return lastPrompt?.text ?? null; },
     targets: () => (doneBefore || theft || host.isDone() ? [] : targetsOf(st, leaps)),
-    interact() { act(host.cat.position)?.run(); },
+    interact() { lastPrompt?.run?.(); },
     jump() {
       const p = host.cat.position;
       if (!guards(p)) return false;
