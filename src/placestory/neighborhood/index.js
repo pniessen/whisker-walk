@@ -48,6 +48,8 @@ function waitOver(/** @type {StoryHost} */ host, /** @type {{ chime?: () => void
   }
 }
 
+let lastPrompt = /** @type {{ text: string, run: () => void } | null} */ (null);
+
 /** @param {StoryHost} host */
 export function start(host) {
   let st = readState(host.record());
@@ -323,14 +325,14 @@ export function start(host) {
       scene.shiver(shiver);
       scene.seeThrough(!session.perched && Math.abs(p.x - PORCH.x) < PORCH.w / 2 + 0.2 && Math.abs(p.z - PORCH.z) < PORCH.d / 2 + 0.5, dt);
       scene.update(dt, p);
-      scene.glint(cuesOn() ? [] : targets(), p); // (?cues=1: the shared marks instead)
+      scene.glint(host.marks ? [] : targets(), p); // (the cue marks instead, when they are here)
     },
-    prompt: (/** @type {At} */ p) => act(p)?.text ?? null,
+    prompt: (/** @type {At} */ p) => { lastPrompt = act(p); return lastPrompt?.text ?? null; },
     cue() {
       cueNow.st = st; cueNow.lying = scene.lying; cueNow.fetched = fetched; cueNow.following = mouse.mode === 'follow'; cueNow.canOpen = canOpenCase(); cueNow.refused = refused;
       return sockCue(cueNow, session.cat.position, cueSay);
     },
-    interact() { act(session.cat.position)?.run(); },
+    interact() { lastPrompt?.run?.(); },
     meow(/** @type {At} */ p) {
       if (!done() || mouse.mode === 'squeeze' || dist(p, NEST) > HEAR_R) return;
       mouse.mode = 'follow';

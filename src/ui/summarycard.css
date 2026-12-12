@@ -5,7 +5,8 @@
   padding-top: max(12px, env(safe-area-inset-top)); padding-bottom: max(12px, env(safe-area-inset-bottom)); }
 .screen-panel.summary-panel { display: flex; flex-direction: column; align-items: stretch; min-height: 0; max-height: 100%; overflow: hidden; }
 .summary-body { flex: 0 1 auto; display: grid; grid-template-columns: minmax(0, 1fr); justify-items: center; align-content: start;
-  gap: inherit; min-height: 0; overflow-y: auto; overscroll-behavior: contain; }
+  gap: inherit; min-height: 0; overflow-y: auto; overscroll-behavior: contain;
+  padding-bottom: 80px; box-shadow: inset 0 -50px 20px -30px rgba(0, 0, 0, 0.3); }
 .summary-foot { flex: none; display: flex; flex-direction: column; align-items: center; gap: 4px; }
 .summary-more { display: none; font-size: 0.8rem; line-height: 1.2; color: #f1e0c2; }
 .summary-panel.scrolls .summary-more { display: block; visibility: hidden; }

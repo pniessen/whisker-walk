@@ -10,10 +10,13 @@ import { reunion } from '../cuddle.js';
 import { stayWith } from '../stay.js';
 import { createCatActor, createCritterActor, createAdoptActor } from '../actors.js';
 import { THREE, animateCat, aimHead } from '../tools.js';
-import { buildShaft } from '../fx.js';
+import { buildShaft, buildRings } from '../fx.js';
+import { callRings } from '../../cuesigns.js';
+import { cuesOn } from '../../cues.js';
+import { KITTEN_SCALE } from '../itemmeshes.js';
 import { glowMesh, freeProp } from './docksprops.js';
 import {
-  MOOR_SCENT, SNIFF_AT, SNIFF_R, SCENT_TRAIL, SCENT_END, POST_ITEMS, POST_PATH, POST_RIVER, ELDER_SLOTS, ELDER_WALK, ELDER_LOOK, FOOD_PILE, MEET, wayPrints,
+  MOOR_SCENT, SNIFF_AT, SNIFF_R, SCENT_TRAIL, SCENT_END, POST_ITEMS, POST_PATH, POST_RIVER, ELDER_SLOTS, ELDER_WALK, ELDER_LOOK, FOOD_PILE, MEET, wayPrints, KITTEN_SIZE,
 } from './woodsdata.js';
 /** @typedef {import('../../types/jobs.js').PlacedActor} PlacedActor */
 /** @typedef {import('../../types/jobs.js').XZ} XZ */
@@ -42,6 +45,7 @@ const POSES = new Set(['sniff', 'arch', 'stalk', 'groom', 'requestPet', 'pounce'
 //   opts.pose        a pose it holds whenever it stands still ('sniff', 'stalk', 'requestPet', ...); act(name) changes it
 //   opts.cycle       [[pose, seconds], ...] a still cat's poses in turn (the warrior's sniff, bristle, sniff)
 //   opts.routes      { name: [pts] } and walkTo({ x, z, route: name, look?, vanish? }) walks the whole route (round trees, over a log) and then sits looking at `look`
+//   opts.paces       { routeName: m/s } the speed of that route, in place of the walkTo speed
 //   opts.faceOnLook  looking at the cat turns the whole body
 //   opts.sit         starts sitting (a lost kitten)
 export function makeCat(/** @type {JobActorCtx} */ actorCtx, /** @type {PlaceOpts} */ opts, /** @type {JobKit} */ k) {
@@ -63,8 +67,8 @@ export function makeCat(/** @type {JobActorCtx} */ actorCtx, /** @type {PlaceOpt
   base.walkTo = (p, speed = 1.5) => {
     forced = null; cycle = null;
     if (p?.route && opts.routes?.[p.route]) {
-      route = opts.routes[p.route]; leg = 0; routeSpeed = speed; endLook = p.look ?? null; vanish = p.vanish === true;
-      raw.walkTo(/** @type {{ x: number, z: number }[]} */ (route)[0], speed);
+      route = opts.routes[p.route]; leg = 0; routeSpeed = opts.paces?.[p.route] ?? speed; endLook = p.look ?? null; vanish = p.vanish === true;
+      raw.walkTo(/** @type {{ x: number, z: number }[]} */ (route)[0], routeSpeed);
       return;
     }
     route = null;
@@ -328,31 +332,56 @@ const prints = {
 // W1 step 4, the scruff: the kitten in the hollow is the kitten she picks up (the same drawn kitten, so the cast one is hidden while the item lies there and while she carries
 // it), a short look toward the mother the moment she lifts it, and now and then a small mew from her mouth.
 const MEW_EVERY = [4.5, 7];
-// The kitten hangs from her mouth by the scruff: its nape at the mouth point, body below the chin, nose a little up, paws dangling, swaying with her steps.
-// The drawn kitten (itemmeshes.js) is a cat group at rest; while she holds it this turns it (rotation about x, then the nape put on the mouth point) and swings it.
+// The kitten hangs from her mouth by the scruff: its nape at the mouth point, body below the chin and CROSSWISE (the camera is behind her, so a kitten hanging straight down is
+// hidden by her own body), its back to the camera, swaying with her steps. The drawn kitten (itemmeshes.js) is a cat group at rest; this turns it (yaw across her face, then x)
+// and puts the nape on the mouth point. userData.ownFit keeps carryfit.js from re-centring the whole kitten into her head. In the hollow it lies as big as the cast one.
 const REST = { y: 0 }; // (the drawn kitten's own height: the carryable lifts the whole mesh onto the ground)
-const HANG = { rx: 1.25, nape: { y: 0.3, z: -0.14 }, drop: 0.02 };
+const HANG = { rx: 1.25, across: Math.PI / 2, nape: { y: 0.3, z: -0.07 }, drop: 0.02 };
 function hang(/** @type {import('three').Object3D | undefined} */ mesh, /** @type {boolean} */ held, /** @type {number} */ t, /** @type {number} */ speed) {
   const cat = mesh?.children?.[0];
-  if (!cat) return;
+  if (!mesh || !cat) return;
+  mesh.userData.ownFit = true;
+  mesh.scale.setScalar(KITTEN_SIZE / KITTEN_SCALE);
   if (!held) { cat.rotation.set(0, 0, 0); cat.position.set(0, REST.y, 0); return; }
   const walk = Math.min(1, speed / 2.6);
   const sway = 0.05 * Math.sin(t * 1.7) + walk * 0.16 * Math.sin(t * 7.5), nod = walk * 0.07 * Math.sin(t * 15);
-  const rx = HANG.rx + nod, c = Math.cos(rx), s = Math.sin(rx);
-  cat.rotation.set(rx, 0, sway);
-  cat.position.set(0, -(HANG.nape.y * c - HANG.nape.z * s) - HANG.drop, -(HANG.nape.y * s + HANG.nape.z * c));
+  const rx = HANG.rx + nod, c = Math.cos(rx), s = Math.sin(rx), { y, z } = HANG.nape;
+  cat.rotation.set(rx, HANG.across, sway);
+  cat.position.set(-z, -y * c - HANG.drop, -y * s); // (the nape after the two turns: its z is now sideways, and its height turns about x)
 }
-/** @typedef {{ k: import('../../types/jobs.js').JobKit; h: import('../../types/jobs.js').StepHandle; actor: import('../../types/jobs.js').PlacedActor | undefined; was: boolean; mew: number; item: import('../../types/jobs.js').JobItem | undefined; }} ScruffState */
+// Found, the kitten is a step or two ahead of her, where her own body hides it from the camera: the view eases round to one side (once, SIDE radians off the line to it) so it
+// stands beside her. Her own steering ends it (she moves, or lifts the kitten), and a walk picked up again is left alone. Still (one jump) under reduced motion.
+const SIDE = 0.7, SIDE_S = 0.8, SIDE_NEAR = 3;
+const wrapYaw = (/** @type {number} */ a) => Math.atan2(Math.sin(a), Math.cos(a));
+/** @returns {{ from: number, by: number, t: number } | null} */
+function sideView(/** @type {JobKit} */ k, /** @type {XZ} */ kitten) {
+  const c = k.session.cat.position;
+  if (k.resumed || !k.player?.setViewYaw || !k.camera?.getWorldDirection || dist2(c, kitten) > SIDE_NEAR) return null;
+  const d = k.camera.getWorldDirection(new THREE.Vector3());
+  const from = Math.atan2(-d.x, -d.z), off = wrapYaw(from - Math.atan2(c.x - kitten.x, c.z - kitten.z));
+  return Math.abs(off) >= SIDE ? null : { from, by: (off < 0 ? -SIDE : SIDE) - off, t: 0 };
+}
+
+/** @typedef {{ k: import('../../types/jobs.js').JobKit; h: import('../../types/jobs.js').StepHandle; actor: import('../../types/jobs.js').PlacedActor | undefined; was: boolean; mew: number; item: import('../../types/jobs.js').JobItem | undefined; side: ReturnType<typeof sideView>; }} ScruffState */
 /** @type {import('../../types/jobs.js').StepFx<ScruffState>} */
 const scruff = {
   enter(/** @type {JobKit} */ k, /** @type {JobStep} */ step, /** @type {StepHandle} */ h) {
     const actor = h.actors.get('kitten');
     if (actor?.group) actor.group.visible = false;
-    return { k, h, actor, was: false, mew: MEW_EVERY[0], item: k.session.carry?.items?.list?.find((it) => it.id === step.item) };
+    const item = k.session.carry?.items?.list?.find((it) => it.id === step.item);
+    hang(item?.mesh, false, 0, 0);
+    return { k, h, actor, was: false, mew: MEW_EVERY[0], item, side: sideView(k, step.itemAt) };
   },
   update(f, /** @type {number} */ dt) {
     const { k, h } = f;
     const held = !!h.itemId && heldNow(k, h.itemId);
+    if (f.side && (held || (k.player?.speed ?? 0) > 0.5)) f.side = null;
+    if (f.side) {
+      f.side.t += dt;
+      const u = k.reduced ? 1 : Math.min(1, f.side.t / SIDE_S);
+      k.player?.setViewYaw?.(f.side.from + f.side.by * u);
+      if (u >= 1) f.side = null;
+    }
     if (held && !f.was) {
       // she has lifted it: a look at where the mother is (never in a co-walk; any key skips), ending back where the camera was, and the mother calls
       const cam = k.camera;
@@ -424,23 +453,34 @@ function kittenEnding(/** @type {EndingCtx} */ ctx) {
   items?.take?.('woods-kitten');
   const mother = cast(ctx, 'mother', () => standIn(ctx, { breed: 'tabby', scale: 1.25, at: MEET, yaw: 0 }));
   const cat = session.cat.position;
-  const kitten = cast(ctx, 'kitten', () => standIn(ctx, { breed: 'tabby', scale: 0.62, at: MEET, yaw: 0 }));
+  const kitten = cast(ctx, 'kitten', () => standIn(ctx, { breed: 'tabby', scale: 0.7, at: MEET, yaw: 0 }));
   // the kitten is set down beside her, toward the mother (the drawn kitten was hidden while it was the item in her mouth)
   const m0 = at2(mother), dm = dist2(m0, cat) || 1;
   const spot = { x: cat.x + ((m0.x - cat.x) / dm) * 0.9, z: cat.z + ((m0.z - cat.z) / dm) * 0.9 };
   kitten.group.position.set(spot.x, gy({ groundY: ctx.groundY }, spot.x, spot.z), spot.z);
   kitten.group.visible = true;
+  // main's reunion (cuddle.js): she comes up beside it, licks it, nuzzles it and curls round it, and they stay together by the bridge for the rest of the walk (the ending's stay)
   mother.lookAt(null); kitten.lookAt(null);
   const stay = reunion(ctx, mother, kitten, { at: spot });
-  ctx.cues?.play('mew', spot, { loop: false, volume: 0.6 });
-  let t = 0;
+  // the hand-over shows: call rings spread from the mother as she licks it (the cue language's, or the plain ones with ?cues=0), and the mew from her mouth
+  const where = () => mother.group.position;
+  let rings = /** @type {{ update(dt: number, cat?: { x: number, z: number }): void, dispose(): void } | null} */ (null);
+  let t = 0, called = false;
   return {
     stay,
-    update(/** @type {number} */ dt) { t += dt; mother.update(dt); kitten.update(dt); stay.tick(dt); return t >= 3; },
-    dispose() { mother.dispose?.(); kitten.dispose?.(); },
+    update(/** @type {number} */ dt) {
+      t += dt;
+      if (!called && (reduced || t > 1.1)) {
+        called = true;
+        ctx.cues?.play('mew', spot, { loop: false, volume: 0.6 });
+        if (!ctx.scene) rings = null; else if (cuesOn()) { const r = callRings(where, { reduced, job: true }); ctx.scene.add(/** @type {import('three').Object3D} */ (r.obj)); rings = r; } else rings = buildRings(ctx.scene, where, { reduced });
+      }
+      mother.update(dt); kitten.update(dt); stay.tick(dt); rings?.update(dt, cat);
+      return t >= 3;
+    },
+    dispose() { rings?.dispose(); mother.dispose?.(); kitten.dispose?.(); },
   };
 }
-
 // W2: the warrior comes over to her, touches noses (the bristles are gone) and sits down easy.
 function borderEnding(/** @type {EndingCtx} */ ctx) {
   const { reduced, session } = ctx;

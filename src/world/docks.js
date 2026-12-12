@@ -176,10 +176,18 @@ export function build(scene, { water = {} } = /** @type {any} */ ({})) {
   // that read as cardboard) so the far blocks sit with the warm brick of the
   // dressing's warehouse and crane skyline standing in front of them
   // (docksdressing.js SKYLINE). Same lightness, less blue.
-  scene.add(b.horizonBand({
+  //
+  // The distant band (56-112m out) does not cast shadows: it is far enough that
+  // shadows from it are barely visible (beyond the shadow frustum's 40m extent),
+  // and marking it noCast reduces shadow caster work so lower-tier phones keep
+  // MSAA on when rendering the Docks.
+  const band = b.horizonBand({
     kind: 'skyline', inner: 56, outer: 112, height: 9,
     wavelength: 46, blocks: 52, color: 0x6a6870, salt: 41,
-  }));
+  });
+  band.userData.noCast = true;
+  band.traverse((m) => { if (m.isMesh) m.castShadow = false; });
+  scene.add(band);
 
   const colliders = [];
   const addC = (x, z, r) => colliders.push({ x, z, r });

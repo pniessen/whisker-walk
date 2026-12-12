@@ -39,6 +39,7 @@ import * as __s33 from '../src/world/lighthousedetail34.js';
 import * as __s34 from '../src/world/lighthousedetail35.js';
 import * as __s35 from '../src/world/lighthousedetail36.js';
 import * as __s36 from '../src/world/lighthousedetail37.js';
+import * as __s37_detail38 from '../src/world/lighthousedetail38.js';
 import * as __s37 from '../src/world/lighthousethrift.js';
 import * as __s38 from '../src/world/lighthouse.js';
 import * as __s39 from '../src/render/wind.js';
@@ -1961,6 +1962,47 @@ describe('still, bounded and freed', () => {
   EVERY_PASS.slots.push(['pass 37', () => {
     for (const lite of [false, true]) for (const hour of [3, 12, 15, 21]) for (const storm of [0, 0.9]) { const m = make({ hour, lite, lady: 'now', clock: null, wx: { storm, fog: 0, stars: 0 } }); for (let t = 0; t < 400; t += 17) m.s.update(0.5, t); expect(m.s.solid.geometry.attributes.position.count).toBe(slots(lite).solid); m.s.dispose(); expect(m.scene.children.length).toBe(0); }
     const { scene, s } = make({ hour: 12, clock: null, lady: 'now' }); const pos = s.solid.geometry.attributes.position.array; for (let t = 0; t < 100; t += 0.5) s.update(0.5, t); expect(s.solid.geometry.attributes.position.array).toBe(pos); expect(scene.children.length).toBeLessThanOrEqual(2); s.dispose(); expect(scene.children.length).toBe(0);
+  }]);
+});
+});
+
+// Lighthouse Point, beauty pass 38 (LGT-3): dust motes drifting through the lamp's beam on clear nights. Pooled points only, fixed slots.
+// Every case names its own hour; nothing reads the real clock, so it holds at any hour, on any date and under TZ=UTC.
+describe("pass 38", () => {
+const THREE = __s0;
+const { createLighthouseTide, slots } = __s2;
+const { drawDetail38, D38 } = __s37_detail38;
+const { KIND } = __s9;
+
+const CALM = { storm: 0, fog: 0, stars: 0 };
+const STORMY = { storm: 0.9, fog: 0, stars: 0 };
+const FOGGY = { storm: 0, fog: 0.9, stars: 0 };
+const make = (o = {}) => { const scene = new THREE.Scene(); return { scene, s: createLighthouseTide({ scene, clock: 'off', hour: 22, ground: { y: () => 6 }, wx: CALM, tide: 0, ...o }) }; };
+const nd = (s) => Array.from(s.solid.geometry.attributes.aSize.array).filter((x) => x > 0).length;
+const snap = (s) => JSON.stringify([Array.from(s.solid.geometry.attributes.position.array), Array.from(s.solid.geometry.attributes.aSize.array)]);
+
+describe('the pure rules', () => {
+  it('the mote count is fixed', () => {
+    expect(D38.motes).toBe(12); expect(D38.solid).toBe(12);
+  });
+});
+
+describe('the dust motes', () => {
+  it('appear on a clear night with the lamp lit, not in lite, storm, fog or day', () => {
+    const at = (o, t = 10) => { const m = make({ clock: null, ...o }); m.s.update(0.03, t, { lit: 1, beam: 0.6 }); return m.s; };
+    const night = at({ hour: 22, dust: 'now' }); const day = at({ hour: 12, dust: 'now' }); const liteNight = at({ hour: 22, dust: 'now', lite: true }); const stormy = at({ hour: 22, dust: 'now', wx: STORMY }); const foggy = at({ hour: 22, dust: 'now', wx: FOGGY });
+    expect(nd(night)).toBeGreaterThan(nd(day)); expect(nd(night)).toBeGreaterThan(nd(liteNight)); expect(nd(night)).toBeGreaterThan(nd(stormy)); expect(nd(night)).toBeGreaterThan(nd(foggy));
+  });
+});
+
+describe('still, bounded and freed', () => {
+  it('a still walk is the same at any system time', () => {
+    const o = { hour: 22, dust: 'now', reducedMotion: true }; const ref = make(o); ref.s.update(0.03, 5); const a = snap(ref.s);
+    for (const h of [0, 12, 22]) { vi.useFakeTimers(); vi.setSystemTime(new Date(2026, 11, 24, h, 0)); const m = make(o); m.s.update(0.03, 5); expect(snap(m.s)).toBe(a); vi.useRealTimers(); }
+  });
+  EVERY_PASS.slots.push(['pass 38', () => {
+    for (const lite of [false, true]) for (const hour of [3, 22]) for (const storm of [0, 0.9]) for (const fog of [0, 0.9]) { const m = make({ hour, lite, dust: 'now', clock: null, wx: { storm, fog, stars: 0 } }); for (let t = 0; t < 100; t += 3.5) m.s.update(0.5, t); expect(m.s.solid.geometry.attributes.position.count).toBe(slots(lite).solid); m.s.dispose(); expect(m.scene.children.length).toBe(0); }
+    const { scene, s } = make({ hour: 22, clock: null, dust: 'now' }); const pos = s.solid.geometry.attributes.position.array; for (let t = 0; t < 100; t += 0.5) s.update(0.5, t); expect(s.solid.geometry.attributes.position.array).toBe(pos); expect(scene.children.length).toBeLessThanOrEqual(2); s.dispose(); expect(scene.children.length).toBe(0);
   }]);
 });
 });

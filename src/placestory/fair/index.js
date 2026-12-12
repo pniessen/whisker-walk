@@ -69,6 +69,7 @@ export function start(host) {
   const { session, fair, rival, crowd, voice } = c;
   const bell = fair.games.bell;
   const roof = host.scene.getObjectByName('bandstandRoof');
+  let lastPrompt = /** @type {{ text: string, run: () => void } | null} */ (null);
   /** The bell's marker, run up as high as the ribbons. */
   const mark = (/** @type {number} */ n) => {
     bell.level = [0.18, 0.45, 0.75, 1][n];
@@ -158,12 +159,12 @@ export function start(host) {
       dress(dt);
       gate();
     },
-    prompt: (/** @type {At} */ p) => act(p)?.text ?? null,
+    prompt: (/** @type {At} */ p) => { lastPrompt = act(p); return lastPrompt?.text ?? null; },
     cue: () => (host.jobBusy() ? null : fairCue({
       step: c.saved().step, show: contest.show, demo: contest.demo, practice: contest.practice, lost: contest.lost, friend: c.friend(), wonNow: !wonBefore, tried,
       rival: rival.position, perched: session.perched ?? null, onRoof: legUp.onRoof, crouched: legUp.what() === 'back',
     })),
-    interact() { act(session.cat.position)?.run(); },
+    interact() { lastPrompt?.run?.(); },
     meow(/** @type {At} */ p) {
       if (contest.show || flat(p, rival.position) > 2.5) return;
       if (host.jobBusy()) { voice(0.4, 0.8); waits.ask(); return; } // (a sleepy answer, and the clue again: the job comes first)

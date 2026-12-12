@@ -13,6 +13,7 @@
 // beyond that: a partner's device draws her board and pose from it (boardguests.js). Cat two (couch play) rides the other board (boardsecond.js). Draws no random number and reads no clock.
 // =============================================================================
 import { bus } from '../events.js';
+import { coop } from '../coopseam.js';
 import { phrase } from '../clanphrases.js';
 import { isWalkableAt } from '../player.js';
 import { groundStrips } from '../render/pawprints.js';
@@ -220,7 +221,7 @@ export function createBoardLive(/** @type {Session} */ session, /** @type {Skate
     poseOpts.pushing = (input.fwd ?? 0) > 0.2;
     poseOpts.hold = !!state.trick;
     seatCat();
-    if (camera) follow(camera, dt, bx, by, bz);
+    if (camera && !coop.shared) follow(camera, dt, bx, by, bz); // two cats on one screen: couch play has framed both
     if (state.mode === 'off') getOff();
   }
 
@@ -246,6 +247,7 @@ export function createBoardLive(/** @type {Session} */ session, /** @type {Skate
 
   function update(/** @type {number} */ dt) {
     leap.step(dt);
+    if (coop.shared) camW = 0; // (nothing of the ride's framing to hand back)
     ride(dt);
     if (!state && camW > 0) {
       camW = Math.max(0, camW - dt * SKATE_FRAME.camEase * (camW + 0.3));
