@@ -21,9 +21,9 @@
 //   300, 301   round 8 as revised (open PR), sploot
 //   310, 311   round 8 as revised (open PR), paw-bat
 //   310        stair-descent design: clashed with the paw-bat, so it was built on 360 (stairHop)
-// Taken since: 328 (airSniff, round 10, built: 322 is listenPaw's, and 271 clashes with a drift channel), 340 (napEar, round 3's
-// sleep swivel, built). No number named: round 2's swim bob. It, and any new design, take one from 323 up (other queued jobs
-// claim 342 and 355 among others: read the open briefs first).
+// Taken since: 322 (listenPaw), 323 (trotSkip), 325 (headBunt), 328 (airSniff, round 10, built: 271 clashes with a drift channel),
+// 340 (napEar, round 3's sleep swivel, built). No number named: round 2's swim bob. It, and any new design, take one from 329 up
+// (other queued jobs claim 342 and 355 among others: read the open briefs first).
 export const SALTS = Object.freeze({
   // idlelife.js
   breath: 11, blink: 23, earL: 37, earR: 41, glance: 53, curl: 67, root: 71, twitch: 83, shift: 97, rate: 101, sneeze: 109, scratch: 150, napEar: 340,
@@ -47,6 +47,10 @@ export const SALTS = Object.freeze({
   watchTip: 320, watchTipDrift: 321,
   // airsniff.js (slotted in idlelife.js): 328, as the cat-motion renumber plan says (322 is listenPaw's)
   airSniff: 328,
+  // trotskip.js: the coin per set-off, and each cat's hop height
+  trotSkip: 323,
+  // headbunt.js: which glances at a close friend get a head-bunt (325: listenpaw took 322 on main)
+  headBunt: 325,
   // liplick.js: the coin for a meal's lick
   lick: 333,
 });
