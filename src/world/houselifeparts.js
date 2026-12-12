@@ -3,7 +3,7 @@
 import { SINK } from '../housewalls.js';
 import { CAT_LOOK_Y } from '../cat/model.js';
 import { HOLD_PAD } from './housefinds.js';
-import { segmentHitsBox } from '../treefade.js';
+import { segmentHitsBox } from '../treefadebox.js';
 import { toyStop } from './housethings.js';
 
 /** @typedef {import("three").Object3D} Obj */
