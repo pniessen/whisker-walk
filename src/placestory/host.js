@@ -6,6 +6,7 @@ import { PLACE_STORIES } from './list.js';
 import { pick as pickUp } from '../carry.js';
 import { nearAny } from '../game/stepnear.js';
 import { coop } from '../coopseam.js';
+import { cuesOn } from '../cues.js';
 import { raiseRank } from '../catranks.js';
 import { walkedCatId } from '../walkedcat.js';
 import { refreshOwnTag } from '../game/owntag.js';
@@ -72,6 +73,7 @@ export function createPlaceStory(story, { place, session, resumed, note, walk, c
     place, resumed, session, rng, walk,
     scene: w.scene, areaData: w.areaData, ground: w.ground, progression: w.progression, reducedMotion: w.reducedMotion,
     get cat() { return session.cat; },
+    get marks() { return !!cues; }, // (the new cue marks are really here: only then does a story put its old glints away)
     record: rec,
     step: () => rec().step,
     isDone: () => rec().done === 1,
@@ -169,8 +171,8 @@ export function createPlaceStory(story, { place, session, resumed, note, walk, c
   // A second cat joining on this screen pauses the story; what it has put in the world stays.
   const on = () => !coop.two;
 
-  // ?cues=1: the shared marks and help ladder for the open step (cuestory.js; hook.js fetched it). A mark that cannot be built costs only the marks.
-  try { cues = cueMod?.createStoryCues(host) ?? null; } catch (err) { note('area', err); }
+  // The shared marks and help ladder for the open step (cuestory.js; hook.js fetched it, null with ?cues=0). Without them the story keeps its old glints (host.marks).
+  try { cues = (cuesOn() ? cueMod?.createStoryCues(host) : null) ?? null; } catch (err) { note('area', err); }
   live = safe(() => story.start(host), null);
   if (!live) { dispose(); return null; }
 

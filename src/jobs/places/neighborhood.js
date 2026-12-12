@@ -153,10 +153,10 @@ const GATE = Object.freeze({
     { // 2. squeeze through the flap into the yard; the flap glows softly and the yard shows through
       kind: 'reach', where: { ...INSIDE }, retry: rest(GATE_RETRY),
       handoff: { sight: 'The little flap glows softly, the yard showing through it', at: { x: FLAP.x, y: 0.5, z: FLAP.z }, sound: 'rattle', actor: { who: 'boy', act: 'show', to: { x: FLAP.x, y: 0.4, z: FLAP.z } } },
-      beacon: { sight: 'a soft glow round the flap in the gate, and a glint in the grass beyond it', at: { x: FLAP.x, y: 0.5, z: FLAP.z }, actor: { who: 'boy', act: 'look' } },
+      beacon: { sight: 'a soft glow round the flap in the gate, and a glint in the grass beyond it', at: { x: FLAP.x, y: 0.5, z: FLAP.z }, spot: [{ ...rest(KEY_AT), h: 8 }], actor: { who: 'boy', act: 'look' } },
       notice: { x: INSIDE.x, y: 0.4, z: INSIDE.z }, state: 'she is through the flap, in the yard', stamp: '🐈',
       kidSays: 'Walk in through the glowing flap.',
-      fx: ['hood-flap', 'clearzone'],
+      fx: ['hood-flap', 'hood-key', 'spot', 'clearzone'], // (the key lies bigger in the grass beyond, under a slim column: seen from the flap)
     },
     { // 3. the key glints in the grass by the yard's lean-to porch; pick it up
       kind: 'carry', item: 'hood-key', itemKind: 'key', itemAt: rest(KEY_AT), grab: true, where: { x: KEY_AT.x, z: KEY_AT.z, r: 1.2 },
@@ -172,7 +172,7 @@ const GATE = Object.freeze({
       beacon: { sight: 'the boy at the gate with his hand out, looking at the flap', at: rest(BOY), actor: { who: 'boy', act: 'look' } },
       notice: { x: BOY.x, y: 1, z: BOY.z }, state: 'the key is at the boy\'s feet', stamp: '🎉',
       kidSays: 'Carry the key back through the flap to the boy.',
-      fx: ['beckon', 'clearzone'],
+      fx: ['beckon', 'hood-hand', 'clearzone'], // (hood-hand: a column rides on her while the key is in her mouth, and a short look at the boy waving)
     },
   ],
 });

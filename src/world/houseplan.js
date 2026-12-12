@@ -195,7 +195,7 @@ export const LAMP_R = 0.22; // a lamp's collider
 
 // ---- furniture ----
 
-// Warm, old, cosy furniture (house.js draws it from houseparts.js). Each piece:
+// Warm, old, cosy furniture (house.js draws it from housefurniture.js). Each piece:
 // its room and level, its kind, the centre of its footprint (x, z), rotY (its
 // front is local +z turned by rotY: 0 faces south, PI north, PI/2 east, -PI/2
 // west), the footprint w (across its front) by d (deep), its height h, and r, the

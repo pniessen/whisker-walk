@@ -26,6 +26,7 @@ const _to = new THREE.Vector3();
  * @param {number} q seconds since the sneeze ended
  * @param {number} coin the sneeze event's second random value: whether, and which paw
  * @param {number} w how still she is and how free her head, 0..1
+ * @returns {boolean | undefined} true while the wipe has her paw
  */
 export function pawWipe(cat, q, coin, w) {
   const S = WIPE;
@@ -38,6 +39,7 @@ export function pawWipe(cat, q, coin, w) {
   turnHeadInPlace(cat, head, -S.dip * up, S.yaw * stroke, 0);
   (side < 0 ? parts.earR : parts.earL).rotation.x += S.ear * up;
   aim(parts.legs[side < 0 ? 0 : 1], head, S.across * stroke, up);
+  return true;
 }
 
 // Swing the straight leg `up` of the way from where the pose has it to the muzzle (x across it, in the head's frame).
