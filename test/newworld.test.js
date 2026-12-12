@@ -2,11 +2,11 @@
 // The golden file holds the five files the generator creates (whole) and, for each table it edits, only the lines it adds (it removes none), so the tests do not
 // break when another world is added. To change the generator on purpose, regenerate the golden file with `node scripts/newworld.mjs --write-golden --id testmeadow --name "Test Meadow" --desc "Test Meadow (a fixture world)"` and read the diff.
 import { describe, it, expect } from 'vitest';
-import { readFileSync, existsSync, mkdtempSync, writeFileSync, mkdirSync } from 'node:fs';
+import { readFileSync, existsSync, mkdtempSync, writeFileSync, mkdirSync, readdirSync, statSync } from 'node:fs';
 import { tmpdir } from 'node:os';
 import { join, dirname } from 'node:path';
 import { execFileSync, spawnSync } from 'node:child_process';
-import { generate, apply, addedLines } from '../scripts/newworld.mjs';
+import { generate, apply, addedLines, argProblem } from '../scripts/newworld.mjs';
 import { promote, parseGate, fixtureTree, FIXTURE_OPTS } from '../scripts/newworld-promote.mjs';
 import { WORLD, PLACE_R } from '../src/worldmap.js';
 import { RESERVED_PLACE_IDS } from '../src/reservedplaces.js';
@@ -196,5 +196,92 @@ describe('the wild region is the five clan lands only (docs/new-world.md)', () =
     expect(run.stderr).toMatch(/--region 'wild': it is the five clan lands only/);
     expect(run.status).toBe(1);
     for (const p of files) expect(readFileSync(join(dir, p), 'utf8'), p).toBe(tree.read(p));
+  });
+});
+
+/** A temp --root holding the files a command reads: each read is traced by running the same call in process on `view`, so the spawned command sees what the test sees. */
+function tempRootFor(/** @type {(p: string) => string} */ view, /** @type {(p: string) => boolean} */ exists, /** @type {(r: (p: string) => string, e: (p: string) => boolean) => void} */ run) {
+  const dir = mkdtempSync(join(tmpdir(), 'newworld-argv-'));
+  /** @type {Map<string, string>} */ const seen = new Map();
+  const reads = (/** @type {string} */ p) => { const t = view(p); seen.set(p, t); return t; };
+  /** @type {Set<string>} */ const found = new Set();
+  const finds = (/** @type {string} */ p) => { const e = exists(p); if (e) found.add(p); return e; };
+  run(reads, finds);
+  for (const [p, t] of seen) { mkdirSync(dirname(join(dir, p)), { recursive: true }); writeFileSync(join(dir, p), t); }
+  for (const p of found) if (!seen.has(p)) { mkdirSync(dirname(join(dir, p)), { recursive: true }); writeFileSync(join(dir, p), ''); }
+  return dir;
+}
+/** Every file under `dir` with its text: a command that refuses must leave this exactly as it was. */
+function snapshot(/** @type {string} */ dir) {
+  return Object.fromEntries(readdirSync(dir, { recursive: true }).map(String).filter((p) => statSync(join(dir, p)).isFile()).map((p) => [p, readFileSync(join(dir, p), 'utf8')]));
+}
+const cli = (/** @type {string[]} */ args) => spawnSync(process.execPath, [join(ROOT, 'scripts/newworld.mjs'), ...args], { encoding: 'utf8' });
+
+describe('scripts/newworld.mjs: the command line refuses what it does not know, before it reads or writes', () => {
+  const FIX_ARGS = ['--id', FIXTURE.id, '--name', FIXTURE.name, '--desc', FIXTURE.desc];
+  const PROMOTE_ARGS = ['--promote', FIXTURE_OPTS.id, '--region', FIXTURE_OPTS.region, '--map', FIXTURE_OPTS.map, '--gate', FIXTURE_OPTS.gate, '--icon', FIXTURE_OPTS.icon, '--land', FIXTURE_OPTS.land];
+  const newRoot = () => tempRootFor(read, exists, (r, e) => generate(FIXTURE, r, e));
+  const tree = fixtureTree(read, exists);
+  const promoteRoot = () => tempRootFor(tree.read, tree.exists, (r, e) => promote(FIXTURE_OPTS, r, e));
+
+  it('refuses an unknown, mistyped or value-less option, a --flag=value form and a stray word: the option is named and no file changes', () => {
+    /** @type {{ opt: string, root: () => string, args: (d: string) => string[] }[]} */
+    const cases = [
+      { opt: '--dry-run', root: promoteRoot, args: (d) => [...PROMOTE_ARGS, '--dry-run', '--root', d] },
+      { opt: '--dyr', root: newRoot, args: (d) => [...FIX_ARGS, '--dyr', '--root', d] },
+      { opt: '--frobnicate', root: newRoot, args: (d) => [...FIX_ARGS, '--frobnicate', '--root', d] },
+      { opt: '--id=testmeadow', root: newRoot, args: (d) => ['--id=testmeadow', '--name', FIXTURE.name, '--root', d] },
+      { opt: 'extra', root: newRoot, args: (d) => [...FIX_ARGS, 'extra', '--root', d] },
+      // --dry is in these, so a regression could list the files but never write them
+      { opt: '--root', root: newRoot, args: () => [...FIX_ARGS, '--dry', '--root'] },
+      { opt: '--name', root: newRoot, args: (d) => ['--id', FIXTURE.id, '--name', '--root', d, '--dry'] },
+      { opt: '--map', root: promoteRoot, args: (d) => [...PROMOTE_ARGS.slice(0, 4), '--map', '--gate', FIXTURE_OPTS.gate, '--dry', '--root', d] },
+    ];
+    for (const c of cases) {
+      const dir = c.root();
+      const before = snapshot(dir);
+      const run = cli(c.args(dir));
+      expect(run.status, c.opt).toBe(2);
+      expect(run.stderr, c.opt).toContain(c.opt);
+      expect(snapshot(dir), `${c.opt}: a file changed`).toEqual(before);
+    }
+  });
+
+  it('still runs the documented commands: --dry lists and writes nothing, --write-golden reproduces the golden file, a write creates the files', () => {
+    const dir = newRoot();
+    const before = snapshot(dir);
+    const dry = cli([...FIX_ARGS, '--dry', '--root', dir]);
+    expect(dry.status, dry.stderr).toBe(0);
+    expect(dry.stdout).toContain(`create src/world/${FIXTURE.id}.js`);
+    expect(snapshot(dir)).toEqual(before);
+    // the golden is taken before the write: it compares the repo's own tables, which a write changes
+    mkdirSync(join(dir, 'test/fixtures'), { recursive: true });
+    const golden = cli(['--write-golden', ...FIX_ARGS, '--root', dir]);
+    expect(golden.status, golden.stderr).toBe(0);
+    expect(readFileSync(join(dir, GOLDEN_FILE), 'utf8')).toBe(read(GOLDEN_FILE));
+    const written = cli([...FIX_ARGS, '--root', dir]);
+    expect(written.status, written.stderr).toBe(0);
+    for (const [p, t] of Object.entries(result.creates)) expect(readFileSync(join(dir, p), 'utf8'), p).toBe(t);
+  });
+
+  it('still runs a documented --promote: --dry lists the edits and writes nothing, a write makes them', () => {
+    const dir = promoteRoot();
+    const before = snapshot(dir);
+    const dry = cli([...PROMOTE_ARGS, '--dry', '--root', dir]);
+    expect(dry.status, dry.stderr).toBe(0);
+    expect(dry.stdout).toContain('edit   features/worlds.json');
+    expect(snapshot(dir)).toEqual(before);
+    const out = promote(FIXTURE_OPTS, tree.read, tree.exists);
+    const written = cli([...PROMOTE_ARGS, '--root', dir]);
+    expect(written.status, written.stderr).toBe(0);
+    for (const [p, t] of Object.entries(out.edits)) expect(readFileSync(join(dir, p), 'utf8'), p).toBe(t);
+  });
+
+  it('argProblem: a known option with its value is fine, and a stray word or a missing value is named', () => {
+    expect(argProblem([...FIX_ARGS, '--dry', '--root', '/tmp/x'])).toBeNull();
+    expect(argProblem(['--write-golden', ...FIX_ARGS])).toBeNull();
+    expect(argProblem(['--root'])).toMatch(/'--root' needs a value/);
+    expect(argProblem(['--dry-run'])).toMatch(/unknown option '--dry-run'/);
+    expect(argProblem(['hollow'])).toMatch(/'hollow' is not an option/);
   });
 });
