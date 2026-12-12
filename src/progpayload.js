@@ -47,7 +47,7 @@
 /** @typedef {import('./types/save.js').ProgCtx} ProgCtx */
 import { isPlainObject } from './plainobject.js';
 import { note } from './diagnostics.js';
-import { useCatKeyBackup, dropCatKeyBackup, applyKeyState, forgetSyncBase, keepsFirstPair, catKeyBackupAt } from './catkey.js';
+import { useCatKeyBackup, dropCatKeyBackup, applyKeyState, forgetSyncBase, keepsFirstPair, catKeyBackupAt, linkedCode, keptCatCode, unlinkCatKey } from './catkey.js';
 import { mergeUsage } from './usage.js';
 import { FIGHT_MOVE_IDS, earnedMoves } from './fightmoves.js';
 import { prizesWonBy } from './visits.js';
@@ -90,7 +90,8 @@ export function payloadApi(ctx) {
       const before = readRaw(storage);
       // The first load's copy stays, with its key copy, until used or 30 days old (keepsFirstPair, catkey.js).
       const first = readBackup(storage, 'cloud'), keep = !!first && readableSave(parseOrNull(first.raw)) && keepsFirstPair(catKeyBackupAt(storage), first.at, Date.now());
-      if (before && !keep && !writeBackup(storage, 'cloud', before)) return false;
+      // The link is already the new cat's here: the copy is the old cat's, as the kept key copy says (catkey.js).
+      if (before && !keep && !writeBackup(storage, 'cloud', before, keptCatCode(storage))) return false;
       try {
         storage.setItem(SAVE_KEY, JSON.stringify(rawSaveObject));
       } catch (err) {
@@ -209,7 +210,17 @@ export function payloadApi(ctx) {
       // the save, or none of them (catkey.js). Other kinds leave the key alone.
       const key = kind === 'cloud' ? useCatKeyBackup(storage) : { ok: true, changed: false, undo: null };
       if (!key.ok) return false;
-      const putKeyBack = () => { if (key.undo) applyKeyState(storage, key.undo); };
+      /** @type {Record<'id' | 'secret' | 'code' | 'linkSecret', string | null> | null} */
+      let unlinked = null; // the link as it was before the link came off below
+      const putKeyBack = () => { if (unlinked) applyKeyState(storage, unlinked); if (key.undo) applyKeyState(storage, key.undo); };
+      // A copy of another cat, or of no cat (an older copy records none), must never write into this device's cloud
+      // row: the link comes off first, so the restored save is unlinked and the next sync has nothing to push. A copy
+      // of the same cat keeps the link. (Review 2026-12-10, finding 2.)
+      const here = linkedCode(storage);
+      if (here && b.code !== here) {
+        unlinked = unlinkCatKey(storage);
+        if (!unlinked) { putKeyBack(); return false; }
+      }
       try {
         storage.setItem(SAVE_KEY, b.raw);
       } catch (err) {
