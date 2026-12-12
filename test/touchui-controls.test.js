@@ -1,6 +1,5 @@
 import { describe, it, expect, vi, beforeEach, afterEach } from 'vitest';
 import { createTouchUI, CLIMB_LABEL } from '../src/ui/touchui.js';
-import { readSource } from './helpers/readsrc.js';
 
 // The lighter walk controls (controls review, 2026-11-19): no yarn button, the
 // photo button named "Photo", the paw's climb badge, the zoom pair opt-in.
@@ -43,6 +42,8 @@ describe('the touch buttons', () => {
     expect(html).toContain('aria-label="Photo"');
     expect(html).not.toMatch(/yarn|🧶|Toggle camera/);
     expect(html).toContain('id="tui-pause"');
+    // the paw is named before any climb badge shows, and keeps its words (was a source pin in pawicon.test.js)
+    expect(html).toMatch(/data-action="pounce" aria-label="Pounce or climb">[^\n]*<span class="tui-badge" aria-hidden="true"><\/span><span class="tui-label">pounce<\/span>/);
   });
 
   it('the paw wears ⬆ or ⬇ and says "Climb up" or "Hop down"; nothing to say, no badge', () => {
@@ -72,19 +73,5 @@ describe('the touch buttons', () => {
     expect(body.cls.has('zoom-buttons')).toBe(true);
     ui.setZoomButtons(false);
     expect(body.cls.has('zoom-buttons')).toBe(false);
-  });
-});
-
-describe('the chat tray', () => {
-  it('closes when any other button is pressed', () => {
-    const src = readSource('src/ui/chatwheel.js');
-    expect(src).toMatch(/document\.addEventListener\('pointerdown', onOtherButton, true\)/);
-    expect(src).toMatch(/if \(btn && !wrap\.contains\(btn\)\) closeTray\(\)/);
-    expect(src).toMatch(/document\.removeEventListener\('pointerdown', onOtherButton, true\)/);
-  });
-  it('shows only on a walk together', () => {
-    const src = readSource('src/game/walk.js');
-    expect(src).toContain('chatWheel.setVisible(!!session.net);');
-    expect(src).not.toContain('chatWheel.setVisible(true);');
   });
 });

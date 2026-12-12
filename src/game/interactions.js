@@ -123,7 +123,7 @@ export function createInteractions({
       if (postStatus(post, progression.state, CATALOG, s.areaId).kind === 'go') fetch(post.id, post.to);
     }
   }
-  const { doMeow, doPounceOrClimb, doCameraToggle } =
+  const { doMeow, doPounceOrClimb, doCameraToggle, doLift, doHopIfAny } =
     createInteractActions({ progression, hud, audio, log, player, catVoice, petNameFor, getSession });
 
   // Touch action-cluster/pause/prompt-pill dispatch — mirrors the same
@@ -147,7 +147,7 @@ export function createInteractions({
     } else if (name === 'camera') {
       doCameraToggle();
     } else if (name === 'interact') {
-      if (!session.prompt && session.job?.active) keySniff(session, () => {}); else handleInteract(session); // the pad's X with nothing to do, during a place job: the job's quiet ask (as the E-key sniff, no words)
+      if (session.prompt) handleInteract(session); else if (session.job?.active) keySniff(session, () => {}, doHopIfAny); else doHopIfAny(); // the pad's X with nothing to do: as the E key, no words
     } else if (name === 'tapWorld') {
       if (session.cameraMode) snapPhoto(session);
     }
@@ -178,15 +178,15 @@ export function createInteractions({
 
   // The E press itself lives in interacthandle.js; this hands it what the closure shares.
   const interactCtx = {
-    log, hud, audio, catVoice, progression, completeBoop, spendablePoints, MP, pid, getCloud, getPsecret,
+    log, hud, audio, catVoice, progression, completeBoop, spendablePoints, MP, pid, getCloud, getPsecret, doPounce: doPounceOrClimb,
     pickUpYarn, pickUpCarryable, putDownCarried, leaveMark,
-    awardStrayGreet, feedStray, feedDenLittle, clanPay, endClanPatrol, askCrossing, askGate, askGateBuy,
+    awardStrayGreet, feedStray, feedDenLittle, clanPay, endClanPatrol, askCrossing, askGate, askGateBuy, doLift, player,
   };
   /** @param {import("../game/interacthandle.js").Loose} s */
   function handleInteract(s) { runInteract(s, interactCtx); }
 
   return {
-    doMeow, doPounceOrClimb, doCameraToggle, handleTouchAction,
+    doMeow, doPounceOrClimb, doCameraToggle, doHopIfAny, handleTouchAction,
     setPrompt, updateInteractions, awardStrayGreet, handleInteract, tickCarryRain,
     // Task 6: walk.js's onClanBuddyEnd calls it (patrol together).
     endClanPatrol,

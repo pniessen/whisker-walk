@@ -1,36 +1,16 @@
 // The flat (2-D) loading-screen renderer (?splash=flat): the drawing is static markup in index.html (#splash-stage) and
-// the motion is CSS keyframes (flat.css); this only sets her coat and starts the chosen ending. The four endings:
-// 1 sit, slow blink, wave a paw; 2 bat a letter of the logo; 3 circle twice and nap; 4 chase a butterfly and tumble.
+// the motion is CSS keyframes (flat.css); this only sets her coat and starts the chosen ending. The five endings:
+// 1 sit, slow blink, wave a paw; 2 bat the k of the logo; 3 circle twice and nap; 4 chase a butterfly and tumble;
+// 5 chase a mouse, which ends up on her head. A kitten trots in a step behind her and joins each one (flatkitten.css); its coat
+// goes with hers (kitcoat.js). The lettering is drawn paths, not a font, so the k is in the same place on every device and the
+// pounce is aimed once, in flat.css (--hx, --hy).
 import './flat.css';
+import './flatkitten.css';
+import { isDark, kittenCoat } from './kitcoat.js';
 
+export { isDark };
 export const SHOW_MS = 4000;
-// Ending 2 bats the "2" of the logo. Its box depends on the font the device has, so the hit is aimed at run time:
-// the stage measures the 2 and moves the pounce by the difference from where it was drawn to hit (SVG units).
-export const TWO_REF = Object.freeze({ x: 547.6, y: 173.4 });
-const DIGIT_MID = 16.6; // the middle of a digit sits about 0.36 of the 46-unit type above its baseline
 export const REDUCED_MS = 1000;
-
-/** Is this coat dark enough to vanish into the navy? (perceived brightness, 0 to 1) @param {string} hex '#rrggbb' */
-export function isDark(hex) {
-  const n = parseInt(hex.slice(1), 16);
-  return (0.299 * ((n >> 16) & 255) + 0.587 * ((n >> 8) & 255) + 0.114 * (n & 255)) / 255 < 0.28;
-}
-
-/** Aims ending 2's pounce at the 2: its box now and again when the fonts are in. @param {HTMLElement | SVGElement} stage @param {Document} doc */
-export function aimAtTwo(stage, doc) {
-  const aim = () => {
-    try {
-      const two = /** @type {SVGGraphicsElement | null} */ (doc.getElementById?.('letter2') ?? null);
-      if (!two?.getBBox) return;
-      const b = two.getBBox();
-      if (!(b.width > 0)) return;
-      stage.style.setProperty('--hx', (b.x + b.width / 2 - TWO_REF.x).toFixed(1) + 'px');
-      stage.style.setProperty('--hy', (Number(two.getAttribute('y') ?? 190) - DIGIT_MID - TWO_REF.y).toFixed(1) + 'px');
-    } catch { /* an unmeasurable box leaves her pounce as drawn */ }
-  };
-  aim();
-  doc.fonts?.ready?.then(aim, () => {});
-}
 
 /** The edition line under the word: blank until the game names it (homerender.js fills .splash-edition), then copied. Returns the watcher, to disconnect. @param {Document} doc @returns {MutationObserver | null} */
 export function copyEdition(doc) {
@@ -72,10 +52,13 @@ export function createFlatRenderer({ setT = (/** @type {() => void} */ f, /** @t
       set('--patch2', coat.patch2 ?? coat.stripe);
       const doc = host.ownerDocument;
       edition = copyEdition(doc);
-      aimAtTwo(stage, doc);
+      const kit = kittenCoat(coat);
+      set('--kbase', kit.base); set('--kbelly', kit.belly); set('--kstripe', kit.stripe); set('--keye', kit.eye);
       if (isDark(coat.base)) set('--rim', 'drop-shadow(0 0 1.6px rgba(214, 224, 244, .85)) drop-shadow(0 0 4px rgba(150, 170, 210, .4))'); // a dark coat is lifted off the navy; other coats are left alone
       if (reducedMotion) {
         stage.classList.add('rm'); // she simply sits under the logo
+        if (ending === 3) stage.classList.add('rm-nap'); // or, on a nap's turn, lies already curled in her bed
+        if (ending === 5) stage.classList.add('rm-mouse'); // or, after the chase, sits with the mouse on her head
         timer = setT(() => r.onDone?.(), REDUCED_MS);
       } else {
         stage.getBoundingClientRect?.(); // the cat is off screen at the left; the ending starts her walk

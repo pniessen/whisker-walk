@@ -14,8 +14,10 @@ import { COL, paint, stand, box, cyl, ball } from './snowvilleparts.js';
 
 const FINE = 'treeBack';
 const FLOUR = 0xfaf4e4;
-const flat = (w, h) => new THREE.PlaneGeometry(w, h);
-const tri = (a, b, c) => { // one flat triangle facing +z (corners [x, y] each)
+/** @typedef {ReturnType<typeof import('./snowvilleparts.js').createKit>} Kit */
+/** @typedef {ReturnType<typeof import('./snowvilleparts.js').snowvilleMaterials>} Mats */
+const flat = (/** @type {number} */ w, /** @type {number} */ h) => new THREE.PlaneGeometry(w, h);
+const tri = (/** @type {number[]} */ a, /** @type {number[]} */ b, /** @type {number[]} */ c) => { // one flat triangle facing +z (corners [x, y] each)
   const g = new THREE.BufferGeometry();
   g.setAttribute('position', new THREE.Float32BufferAttribute([a[0], a[1], 0, b[0], b[1], 0, c[0], c[1], 0], 3));
   g.setAttribute('normal', new THREE.Float32BufferAttribute([0, 0, 1, 0, 0, 1, 0, 0, 1], 3));
@@ -23,7 +25,7 @@ const tri = (a, b, c) => { // one flat triangle facing +z (corners [x, y] each)
   g.setIndex([0, 1, 2]);
   return g;
 };
-const thin = (r, h, rotZ = 0) => new THREE.CylinderGeometry(r, r, h, 3, 1, true).rotateZ(rotZ); // a stick: three sides, no caps (6 triangles)
+const thin = (/** @type {number} */ r, /** @type {number} */ h, rotZ = 0) => new THREE.CylinderGeometry(r, r, h, 3, 1, true).rotateZ(rotZ); // a stick: three sides, no caps (6 triangles)
 
 // Where each cottage's sign hangs (right of the door, between it and the window) and what it shows.
 export const SIGN = Object.freeze({ x: 0.86, y: 1.45, w: 0.46, h: 0.4 });
@@ -39,18 +41,18 @@ export const SNOWLINGS = Object.freeze([
 export const FORT_SPOTS = Object.freeze([[-24, 7], [12, 10], [-12, 7], [9, 22], [-3, -8], [30, 4]]);
 export const fortSpot = () => FORT_SPOTS.find(([x, z]) => D.isOpen(x, z, 3.0, [])) ?? null;
 
-export function drawLore(kit, M, /** @type {{ low?: boolean }} */ { low = false } = {}) {
-  const by = (id) => /** @type {(typeof P.COTTAGES)[number]} */ (P.COTTAGES.find((c) => c.id === id));
-  const on = (c, geo, hex, jit = 0) => kit.put(FINE, M.paint, stand(paint(geo, hex, jit), c.x, c.z, -0.08, c.yaw), { noCast: true });
-  const zf = (c) => c.d / 2;
+export function drawLore(/** @type {Kit} */ kit, /** @type {Mats} */ M, /** @type {{ low?: boolean }} */ { low = false } = {}) {
+  const by = (/** @type {string} */ id) => /** @type {(typeof P.COTTAGES)[number]} */ (P.COTTAGES.find((c) => c.id === id));
+  const on = (/** @type {{ x: number, z: number, yaw: number }} */ c, /** @type {THREE.BufferGeometry} */ geo, /** @type {number} */ hex, jit = 0) => kit.put(FINE, M.paint, stand(paint(geo, hex, jit), c.x, c.z, -0.08, c.yaw), { noCast: true });
+  const zf = (/** @type {{ d: number }} */ c) => c.d / 2;
 
   // ---- the signs ----------------------------------------------------------------------------------------------------------------------
   for (const [id, pic] of Object.entries(TRADES)) {
     const c = by(id); const s = SIGN; const z = zf(c) + 0.1; const x = s.x;
     on(c, box(s.w + 0.08, s.h + 0.08, 0.04).translate(x, s.y, z), COL.woodDark);
     on(c, box(s.w, s.h, 0.04).translate(x, s.y, z + 0.015), SIGN_HUE[pic]);
-    const f = (g, hex) => on(c, g.translate(0, 0, z + 0.04), hex);
-    const at = (g, dx, dy) => g.translate(x + dx, s.y + dy, 0);
+    const f = (/** @type {THREE.BufferGeometry} */ g, /** @type {number} */ hex) => on(c, g.translate(0, 0, z + 0.04), hex);
+    const at = (/** @type {THREE.BufferGeometry} */ g, /** @type {number} */ dx, /** @type {number} */ dy) => g.translate(x + dx, s.y + dy, 0);
     if (pic === 'loaf') { f(at(new THREE.CircleGeometry(0.15, 6).scale(1.35, 0.8, 1), 0, -0.03), 0xb8793a); f(at(flat(0.04, 0.12).rotateZ(0.5), -0.05, -0.03), 0xe8c07a); f(at(flat(0.04, 0.12).rotateZ(0.5), 0.05, -0.03), 0xe8c07a); }
     else if (pic === 'yarn') { f(at(new THREE.CircleGeometry(0.13, 6), -0.03, -0.03), 0xc8483f); f(at(flat(0.2, 0.025).rotateZ(0.7), -0.03, -0.03), 0xf6d0d0); f(at(flat(0.03, 0.3).rotateZ(-0.45), 0.13, 0.02), 0x6a5a4a); }
     else if (pic === 'hammer') { f(at(flat(0.04, 0.3).rotateZ(0.4), 0, -0.02), 0x7a5438); f(at(flat(0.16, 0.07).rotateZ(0.4), 0.04, 0.1), 0x4a4f5c); }
@@ -127,7 +129,7 @@ export function drawLore(kit, M, /** @type {{ low?: boolean }} */ { low = false 
   const N = P.SNOWMAN;
   for (const s of SNOWLINGS) {
     const x = N.x + s.dx; const z = N.z + s.dz;
-    const put = (geo, hex) => kit.put(FINE, M.paint, paint(stand(geo, x, z, 0, s.yaw), hex), { noCast: true });
+    const put = (/** @type {THREE.BufferGeometry} */ geo, /** @type {number} */ hex) => kit.put(FINE, M.paint, paint(stand(geo, x, z, 0, s.yaw), hex), { noCast: true });
     put(ball(0.34 * s.k * 1.6, 5, 3).translate(0, 0.3 * s.k * 1.6, 0), COL.snowBright); put(ball(0.25 * s.k * 1.6, 5, 3).translate(0, 0.82 * s.k * 1.6, 0), COL.snowBright);
     put(new THREE.TorusGeometry(0.2 * s.k * 1.6, 0.075, 3, 6).rotateX(Math.PI / 2).translate(0, 0.66 * s.k * 1.6, 0), s.scarf);
     put(box(0.09, 0.3 * s.k * 1.6, 0.05).translate(0.12 * s.k * 1.6, 0.52 * s.k * 1.6, 0.18 * s.k * 1.6), s.scarf); // the scarf's end
@@ -137,7 +139,7 @@ export function drawLore(kit, M, /** @type {{ low?: boolean }} */ { low = false 
   const f = fortSpot();
   if (f) {
     const [x, z] = f;
-    const put = (geo, hex, ry = 0) => kit.put(FINE, M.paint, paint(stand(geo, x, z, -0.05, ry), hex, 0), { noCast: true });
+    const put = (/** @type {THREE.BufferGeometry} */ geo, /** @type {number} */ hex, ry = 0) => kit.put(FINE, M.paint, paint(stand(geo, x, z, -0.05, ry), hex, 0), { noCast: true });
     for (let k = 0; k < 6; k++) {
       if (k === 2 || k === 3) continue; // the doorway and a gap
       const a = k * (Math.PI / 3) + 0.3;

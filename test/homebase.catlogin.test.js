@@ -197,9 +197,29 @@ describe('Screen 1: My cat, on any device (nothing linked)', () => {
     const s = await setup();
     await click({ id: 'catlogin-bring' });
     type('sync-load-code', CODE.toLowerCase().split('-').join('  '));
+    const focus = vi.fn();
+    doc.root.querySelector = (q) => (q === '#sync-cancel-load' ? { focus } : null);
     await click({ id: 'sync-load' });
     expect(s.sync.previewLoad).toHaveBeenCalledWith(CODE);
     await vi.waitFor(() => expect(html()).toContain('Confirm — overwrite this device'));
+    expect(focus).toHaveBeenCalledTimes(1);
+  });
+  it('the compare card takes focus to Cancel (the safe answer), is a labelled group and announces its warning', async () => {
+    const focused = [];
+    doc.root.querySelector = (q) => (q === '#sync-cancel-load' && html().includes('id="sync-cancel-load"') ? { focus: () => focused.push(q) } : null);
+    await setup({ linked: CODE });
+    await click({ id: 'sync-load-linked' });
+    await vi.waitFor(() => expect(focused).toEqual(['#sync-cancel-load']));
+    expect(html()).toContain('<div class="sync-preview" role="group" aria-label="Compare before loading">');
+    expect(html()).toMatch(/<div class="tag error" role="alert">Loading will overwrite/);
+  });
+  it('a preview that fails moves no focus to a compare card', async () => {
+    const focus = vi.fn();
+    doc.root.querySelector = (q) => (q === '#sync-cancel-load' ? { focus } : null);
+    await setup({ linked: CODE, preview: async () => ({ ok: false, error: 'No cat there' }) });
+    await click({ id: 'sync-load-linked' });
+    await vi.waitFor(() => expect(html()).toContain('No cat there'));
+    expect(focus).not.toHaveBeenCalled();
   });
   it('an old-shape code still works', async () => {
     const s = await setup();

@@ -1,7 +1,8 @@
 // =============================================================================
 // THE SQUARE'S FESTIVE EVENINGS AND SURPRISES (Market beauty pass 11). Part of the Market's story stage (marketstagelife.js): no
-// triangle, mesh or caster is added. One pooled Points of little painted pictures (its own 8 x 4 sheet drawn in code, normal blend,
+// caster is added. One pooled Points of little painted pictures (its own 8 x 4 sheet drawn in code, normal blend,
 // the pass 10 shader), and a few lines in the shop windows (marketfacade.js).
+// Cloth, chalk and the lights' wire are geometry (marketflats.js: two triangles a cloth), so nothing flat hangs in the air.
 //   * THE REAL HOLIDAY, by the game's own calendar (holidays.js activeHolidays and nightOf, and the Settings choice 'holidayDecor' the
 //     walk hands in; `?holiday=` overrides it as everywhere): Christmas strings small red, gold and green bulbs along every awning
 //     and a chestnut roaster steams at the baker's counter; Hanukkah strings blue and white ones and a menorah burns in a window, one
@@ -19,10 +20,12 @@ import { withLocalUuids } from './localuuids.js';
 import { activeHolidays, nightOf } from '../holidays.js';
 import { STALLS, MUSICIAN, awningHeight, fromStall } from './marketplan.js';
 import { seasonOf } from './marketseason.js';
-import { makeSheet, VERT, FRAG, CELL, COLS } from './marketrhythm.js';
+import { makeSheet, VERT, FRAG, CELL, COLS, ROWS } from './marketrhythm.js';
+import { person, oval, limb, soft } from './marketpaint.js';
+import { createFlats, createWire } from './marketflats.js';
 import { BARE_RUNG } from '../render/quality.js';
 import { VN, VCELLS, paintVoice, createVoice } from './marketvoice.js';
-import { SN, paintStreet, createStreet } from './marketstreet.js';
+import { SN, SCELLS, paintStreet, createStreet } from './marketstreet.js';
 
 export const FSALT = 613;
 const ss = (/** @type {number} */ a, /** @type {number} */ b, /** @type {number} */ x) => { const k = Math.min(1, Math.max(0, (x - a) / (b - a))); return k * k * (3 - 2 * k); };
@@ -62,32 +65,29 @@ function paintSheet(/** @type {CanvasRenderingContext2D} */ g) {
   const E = (/** @type {string} */ c, /** @type {number} */ x, /** @type {number} */ y, /** @type {number} */ rx, /** @type {number} */ ry) => { g.fillStyle = c; g.beginPath(); g.ellipse(x, y, rx, ry, 0, 0, 6.3); g.fill(); };
   const glow = (/** @type {number} */ x, /** @type {number} */ y, /** @type {number} */ r, /** @type {string} */ rgb, /** @type {number} */ a) => { const q = g.createRadialGradient(x, y, 0, x, y, r); q.addColorStop(0, `rgba(${rgb},${a})`); q.addColorStop(1, `rgba(${rgb},0)`); g.fillStyle = q; g.fillRect(x - r, y - r, r * 2, r * 2); };
   const at = (/** @type {number} */ i, /** @type {() => void} */ f) => { g.save(); g.translate((i % COLS) * CELL, Math.floor(i / COLS) * CELL); g.beginPath(); g.rect(0, 0, CELL, CELL); g.clip(); f(); g.restore(); };
-  at(FCELLS.bulb, () => { glow(16, 18, 15, '255,255,255', 0.22); R('#555', 14, 0, 4, 6); R('#aaa', 15, 5, 2, 2); E('#ffffff', 16, 17, 8.2, 10); E('#ffffff', 12.6, 13, 2.6, 3.4); });
+  at(FCELLS.bulb, () => { glow(16, 19, 13, '255,255,255', 0.35); soft(g, '#4a443c', 12.5, 0, 7, 9, 2); E('#ffffff', 16, 18, 9, 10); E('#ffffff', 12.6, 15, 2.6, 3.4); });
   at(FCELLS.flag, () => { R('#777', 3, 0, 26, 2); g.fillStyle = '#ffffff'; g.beginPath(); g.moveTo(4, 2); g.lineTo(28, 2); g.lineTo(16, 28); g.fill(); g.strokeStyle = 'rgba(0,0,0,0.25)'; g.lineWidth = 1.2; g.beginPath(); g.moveTo(8, 4); g.lineTo(16, 22); g.moveTo(24, 4); g.lineTo(16, 22); g.stroke(); });
-  at(FCELLS.roaster, () => { R('#5a4030', 8, 22, 2.5, 9); R('#5a4030', 21.5, 22, 2.5, 9); E('#8a5a2c', 16, 20, 11, 5); E('#c88a48', 16, 18, 11, 4.2); E('#ff8a28', 16, 18, 8, 2.6); E('#6a3a18', 12, 17.5, 2.4, 1.7); E('#6a3a18', 17, 18, 2.4, 1.7); E('#6a3a18', 21, 17.5, 2.2, 1.6); R('#8a5a2c', 4, 16, 5, 2); });
+  at(FCELLS.roaster, () => { limb(g, '#5a4030', 2.5, [11, 22, 8.5, 30]); limb(g, '#5a4030', 2.5, [21, 22, 23.5, 30]); E('#8a5a2c', 16, 20, 11, 5); E('#c88a48', 16, 18, 11, 4.2); E('#ff8a28', 16, 18, 8, 2.6); E('#6a3a18', 12, 17.5, 2.4, 1.7); E('#6a3a18', 17, 18, 2.4, 1.7); E('#6a3a18', 21, 17.5, 2.2, 1.6); limb(g, '#8a5a2c', 2, [3.5, 17, 7, 17]); });
   at(FCELLS.puff, () => glow(16, 16, 15, '255,255,255', 0.9));
   const box = (/** @type {boolean} */ open) => () => {
-    R('#7a4a26', 5, 19, 22, 10); R('#a8683a', 5, 19, 22, 3); R('#caa040', 14, 22, 4, 4); R('#4a2c18', 5, 28, 22, 2);
-    if (open) { R('#a8683a', 6, 6, 20, 3); R('#6a3c1c', 6, 8, 20, 11); R('#e8c8a0', 7, 9, 18, 9); E('#f0a0c0', 16, 12, 2.2, 2.2); R('#f0a0c0', 14.5, 14, 3, 4); R('#f6e8d0', 12, 17, 8, 1.6); } else { R('#8a5430', 5, 13, 22, 7); R('#a8683a', 5, 13, 22, 2); R('#caa040', 14, 17, 4, 3); }
+    soft(g, '#7a4a26', 5, 19, 22, 11, 3); soft(g, '#a8683a', 5, 19, 22, 3.4, 1.6); soft(g, '#caa040', 13.6, 22, 4.8, 4.6, 1.8);
+    if (open) { soft(g, '#a8683a', 6, 5.5, 20, 14, 4); soft(g, '#e8c8a0', 7.6, 8, 16.8, 10, 3); oval(g, '#f0a0c0', 16, 11.6, 2.2, 2.2); soft(g, '#f0a0c0', 14.2, 13.4, 3.6, 4.4, 1.6); oval(g, '#f6e8d0', 16, 17.6, 4.4, 1); } else { soft(g, '#8a5430', 5, 12.5, 22, 8, 4); soft(g, '#a8683a', 6, 13.4, 20, 2.4, 1.2); soft(g, '#caa040', 13.6, 16.6, 4.8, 3.8, 1.4); }
   };
   at(FCELLS.boxShut, box(false)); at(FCELLS.boxOpen, box(true));
   at(FCELLS.note, () => { E('#ffffff', 11, 24, 5.5, 4); R('#ffffff', 15, 6, 2.2, 19); g.fillStyle = '#ffffff'; g.beginPath(); g.moveTo(17, 6); g.quadraticCurveTo(25, 9, 22, 17); g.lineTo(20, 14); g.quadraticCurveTo(22, 11, 17, 10); g.fill(); });
-  // a little child, feet at the cell's bottom: o = { shirt, hair, step 1|2, prop 'drum'|'ribbon'|'flag' }
+  // a little child, feet at the cell's bottom (marketpaint.js), holding a drum, a ribbon or a flag: o = { shirt, hair, step 1|2, prop }
   const kid = (/** @type {{ shirt: string, hair: string, step: number, prop: string }} */ o) => {
-    const { shirt, hair, step, prop } = o;
-    const leg = (/** @type {number} */ x, /** @type {number} */ h) => R('#4a4a5c', x, 22, 4, h);
-    if (step === 1) { leg(10, 8); leg(18, 8); R('#2a2420', 9, 29, 5, 2); R('#2a2420', 18, 29, 5, 2); } else { leg(13, 6); leg(15, 6); R('#2a2420', 12, 29, 5, 2); R('#2a2420', 16, 29, 5, 2); }
-    R(shirt, 10, 11, 12, 12); E('#e8b890', 16, 6, 4.5, 5); E(hair, 16, 3.5, 5, 3.2);
-    R(shirt, 7, 12, 3, 9); R(shirt, 22, 12, 3, 9); R('#e8b890', 7, 21, 3, 3); R('#e8b890', 22, 21, 3, 3);
-    if (prop === 'drum') { R('#c83a3a', 9, 19, 14, 8); R('#f0e0b0', 9, 19, 14, 2); R('#f0e0b0', 9, 25, 14, 2); R('#ffffff', 22, 9, 2, 8); }
-    else if (prop === 'ribbon') { R('#8a5a2a', 25, 3, 2, 21); g.strokeStyle = '#e8503a'; g.lineWidth = 2; g.beginPath(); g.moveTo(26, 4); g.quadraticCurveTo(31, 6, 27, 11); g.quadraticCurveTo(22, 14, 28, 19); g.stroke(); g.strokeStyle = '#f0c030'; g.beginPath(); g.moveTo(26, 4); g.quadraticCurveTo(21, 5, 24, 10); g.stroke(); }
-    else { R('#8a5a2a', 25, 0, 2, 24); g.fillStyle = '#3a8ad8'; g.beginPath(); g.moveTo(27, 1); g.lineTo(32, 4); g.lineTo(27, 8); g.fill(); }
+    const { prop } = o;
+    person(g, o);
+    if (prop === 'drum') { soft(g, '#c83a3a', 8.5, 18.5, 15, 8.5, 3); oval(g, '#f0e0b0', 16, 19.6, 7.4, 2); limb(g, '#f0e0b0', 1.4, [10, 26, 22, 26]); limb(g, '#8a5a2a', 1.4, [22.5, 18, 25, 11]); oval(g, '#ffffff', 25, 11, 1.6, 1.6); }
+    else if (prop === 'ribbon') { limb(g, '#8a5a2a', 1.6, [24.5, 24, 26, 4]); g.strokeStyle = '#e8503a'; g.lineWidth = 2; g.beginPath(); g.moveTo(26, 4); g.quadraticCurveTo(31, 6, 27, 11); g.quadraticCurveTo(22, 14, 28, 19); g.stroke(); g.strokeStyle = '#f0c030'; g.beginPath(); g.moveTo(26, 4); g.quadraticCurveTo(21, 5, 24, 10); g.stroke(); }
+    else { limb(g, '#8a5a2a', 1.6, [24, 24, 26, 2]); g.fillStyle = '#3a8ad8'; g.beginPath(); g.moveTo(27, 1); g.quadraticCurveTo(30, 3, 32, 4); g.quadraticCurveTo(29, 6, 26.6, 8.6); g.fill(); }
   };
   at(FCELLS.drumA, () => kid({ shirt: '#d8a02a', hair: '#3a2418', step: 1, prop: 'drum' })); at(FCELLS.drumB, () => kid({ shirt: '#d8a02a', hair: '#3a2418', step: 2, prop: 'drum' }));
   at(FCELLS.ribbonA, () => kid({ shirt: '#8a5aa8', hair: '#c8a060', step: 1, prop: 'ribbon' })); at(FCELLS.ribbonB, () => kid({ shirt: '#8a5aa8', hair: '#c8a060', step: 2, prop: 'ribbon' }));
   at(FCELLS.flagA, () => kid({ shirt: '#e06a8a', hair: '#7a4a20', step: 1, prop: 'flag' })); at(FCELLS.flagB, () => kid({ shirt: '#e06a8a', hair: '#7a4a20', step: 2, prop: 'flag' }));
-  at(FCELLS.conf, () => R('#ffffff', 7, 8, 18, 15));
-  at(FCELLS.confLong, () => R('#ffffff', 2, 11, 28, 9));
+  at(FCELLS.conf, () => soft(g, '#ffffff', 7, 8, 18, 15, 6));
+  at(FCELLS.confLong, () => soft(g, '#ffffff', 2, 11, 28, 9, 4.4));
   at(FCELLS.sparkle, () => { glow(16, 16, 11, deco('255,240,190', '255,255,255'), 0.9); if (cuesOn()) return; R('#fffbe8', 15, 5, 2, 22); R('#fffbe8', 5, 15, 22, 2); });
   paintVoice({ g, at, R, E }); // beauty pass 12 (marketvoice.js): cells 18 to 27
   paintStreet({ g, at, R, E }); // beauty pass 13 (marketstreet.js): cells 32 to 38
@@ -132,7 +132,7 @@ export function createFest(/** @type {Scene | null | undefined} */ scene, /** @t
   for (const [name, arr, n] of /** @type {any[][]} */ ([['position', pos, 3], ['aCell', cell, 1], ['aSize', size, 1], ['aFlip', flip, 1], ['aAlpha', alpha, 1], ['aTint', tint, 3]])) geo.setAttribute(name, new THREE.BufferAttribute(arr, n));
   const made = withLocalUuids('market-fest', () => {
     const tex = makeSheet(paintSheet);
-    const mat = new THREE.ShaderMaterial({ uniforms: { uAtlas: { value: tex }, uPx: { value: 270 }, uTone: { value: new THREE.Vector3(1, 1, 1) } }, vertexShader: VERT, fragmentShader: FRAG, transparent: true, depthWrite: false });
+    const mat = new THREE.ShaderMaterial({ uniforms: { uAtlas: { value: tex }, uPx: { value: 270 }, uTone: { value: new THREE.Vector3(1, 1, 1) }, uSkip: { value: new THREE.Vector4(VCELLS.tarp, VCELLS.tarp, SCELLS.chalk1, SCELLS.chalk4) } }, vertexShader: VERT, fragmentShader: FRAG, transparent: true, depthWrite: false });
     return { tex, mat, points: new THREE.Points(geo, mat) };
   });
   const { tex, mat, points } = made;
@@ -150,6 +150,11 @@ export function createFest(/** @type {Scene | null | undefined} */ scene, /** @t
   const voice = ctx.voice === 'off' ? null : createVoice({ put, alpha, tintOf, I, gy, reduced, night, force: ctx.vforce ?? null, puddles: (ctx.puddles ?? []).map((/** @type {number[]} */ p) => ({ x: p[0], z: p[1], rx: p[2], rz: p[3] })) });
   // beauty pass 13 (marketstreet.js): the street artist's chalk picture and the church bells' flock of pigeons
   const street = ctx.street === 'off' ? null : createStreet({ put, alpha, tintOf, I, gy, reduced, night, force: ctx.vforce ?? null, onToll: ctx.onToll });
+  // the shower's canopies hang from the awnings and the chalk picture lies on the cobbles: geometry that follows their slots
+  const flats = [
+    createFlats(points, tex, Array.from({ length: voice ? VN.tarp : 0 }, (_, i) => ({ j: I.tarp + i, yaw: Math.atan2(SHOPS[i].face.x, SHOPS[i].face.z) })), 'canopy', { cols: COLS, rows: ROWS, drop: 0.5 }),
+    createFlats(points, tex, Array.from({ length: street ? SN.chalk : 0 }, (_, i) => ({ j: I.chalk + i })), 'ground', { cols: COLS, rows: ROWS, y: gy + 0.03 }),
+  ];
   // the bulbs or bunting along every awning's front edge: where they hang and their colours, set once
   const bx = new Float32Array(N.bulb); const by = new Float32Array(N.bulb); const bz = new Float32Array(N.bulb);
   const lights = fest && fest.kind !== 'harvest';
@@ -160,13 +165,19 @@ export function createFest(/** @type {Scene | null | undefined} */ scene, /** @t
       const j = i * PER + k;
       const lx = ((k + 0.5) / PER - 0.5) * s.w * 0.94; const lz = s.d / 2 + 0.47;
       const p = fromStall(s, lx, lz);
-      bx[j] = p.x; bz[j] = p.z; by[j] = awningHeight(s, lx, lz) + gy;
+      bx[j] = p.x; bz[j] = p.z; by[j] = awningHeight(s, lx, lz) + gy - (fest?.kind === 'harvest' ? 0.02 : 0.1); // the wire's height there
       if (!fest) { alpha[I.bulb + j] = 0; continue; }
       const pal = kind === 'both' ? PAL[(i + k) % 2 ? 'christmas' : 'hanukkah'] : PAL[/** @type {Exclude<Fest['kind'], 'both'>} */ (kind)];
       tintOf(I.bulb + j, pal[(k + i) % pal.length]);
       cell[I.bulb + j] = lights ? FCELLS.bulb : FCELLS.flag;
     }
   }
+  // the wire they hang on: post to post along each awning's front edge, through every bulb's socket, sagging a little between
+  const wireAt = (/** @type {number} */ i, /** @type {number} */ lx) => { const s = SHOPS[i]; const p = fromStall(s, lx, s.d / 2 + 0.47); return [p.x, awningHeight(s, lx, s.d / 2 + 0.47) + gy - (lights ? 0.1 : 0.02), p.z]; };
+  const wire = fest ? createWire(points, SHOPS.map((s, i) => {
+    const xs = [-s.w / 2, ...Array.from({ length: PER }, (_, k) => ((k + 0.5) / PER - 0.5) * s.w * 0.94), s.w / 2];
+    return xs.flatMap((lx, k) => { const here = wireAt(i, lx); if (!k) return [here]; const mid = wireAt(i, (xs[k - 1] + lx) / 2); mid[1] -= 0.035; return [mid, here]; });
+  })) : null;
   // the roaster's puffs and the parade's kids are tinted white; confetti gets its colour
   for (let q = 0; q < N.conf; q++) tintOf(I.conf + q, CONF[q % CONF.length]);
   tintOf(I.note, [1, 0.85, 0.4]); tintOf(I.note + 1, [1, 0.7, 0.85]); tintOf(I.note + 2, [0.7, 0.9, 1]);
@@ -183,21 +194,22 @@ export function createFest(/** @type {Scene | null | undefined} */ scene, /** @t
       const q = I.bulb + j;
       if (lights) {
         const tw = reduced ? 1 : 0.84 + 0.16 * Math.sin(t * 1.3 + j * 1.7);
-        put(q, bx[j], by[j] - 0.3, bz[j], 0.5 * (1 + 0.25 * g), FCELLS.bulb, (0.78 + 0.22 * g) * tw);
-      } else put(q, bx[j], by[j] - 0.55, bz[j], 0.56, FCELLS.flag, 1, j & 1);
+        const s = 0.3 * (1 + 0.25 * g);
+        put(q, bx[j], by[j] - s, bz[j], s, FCELLS.bulb, (0.78 + 0.22 * g) * tw); // its socket on the wire
+      } else put(q, bx[j], by[j] - 0.36, bz[j], 0.36, FCELLS.flag, 1, j & 1);
     }
   }
 
   function roaster(/** @type {number} */ t) {
     const s = SHOPS[BAKER];
-    const lx = 0.95; const lz = s.d / 2 + 0.12;
+    const lx = -0.95; const lz = s.d / 2 + 0.45;
     const p = fromStall(s, lx, lz);
     const on = roast ? 1 : 0;
-    put(I.roaster, p.x, gy + 0.9, p.z, 0.7, FCELLS.roaster, on);
+    put(I.roaster, p.x, gy - 0.04, p.z, 0.8, FCELLS.roaster, on); // on its own legs, on the cobbles
     for (let q = 0; q < N.steam; q++) {
       const f = reduced ? (q + 0.5) / N.steam : (t * 0.3 + q / N.steam) % 1;
       tintOf(I.steam + q, [0.9, 0.93, 1]);
-      put(I.steam + q, p.x + Math.sin(t * 0.9 + q * 2) * 0.05 * (reduced ? 0 : 1), gy + 1.5 + f * 1.2, p.z, 0.5 + 0.5 * f, VCELLS.steam, on * (reduced ? 0.6 : 0.95 * Math.sin(PI * f))); // pass 12: bigger and greyer-edged, so it reads over the lantern's glare
+      put(I.steam + q, p.x + Math.sin(t * 0.9 + q * 2) * 0.05 * (reduced ? 0 : 1), gy + 0.55 + f * 1.2, p.z, 0.5 + 0.5 * f, VCELLS.steam, on * (reduced ? 0.6 : 0.95 * Math.sin(PI * f))); // pass 12: bigger and greyer-edged, so it reads over the lantern's glare
     }
   }
 
@@ -270,12 +282,14 @@ export function createFest(/** @type {Scene | null | undefined} */ scene, /** @t
       voice?.update(reduced ? 0 : dt, t, cat, part, reduced ? 0 : wet, sound, flipOf);
       street?.update(reduced ? 0 : dt, t, cat, sound, flipOf);
       for (const a of ['position', 'aCell', 'aSize', 'aFlip', 'aAlpha', 'aTint']) geo.attributes[a].needsUpdate = true;
+      for (const f of flats) f.update({ position: pos, size, cell, alpha }, tone);
     },
     dispose() {
       if (gone) return;
       gone = true;
       scene.remove(points);
-      geo.dispose(); mat.dispose(); tex?.dispose();
+      for (const f of flats) f.dispose();
+      wire?.dispose(); geo.dispose(); mat.dispose(); tex?.dispose();
     },
   };
   return api;

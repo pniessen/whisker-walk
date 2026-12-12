@@ -9,6 +9,9 @@ export { runQuietly } from './quiet.js';
 export { useJobTools } from './tools.js';
 export { registerActor, registerStepFx, atGround } from './kindslive.js';
 export { registerEnding } from './shared.js';
+export { createStepSay } from './say.js'; // (these two ride in the core chunk: the runner's own is at its 15 kB)
+export { liftFor } from './lift.js';
+export { createGreeter } from './greet.js'; // (in the core chunk too, for the same reason)
 export { createJobSet } from './notice.js';
 export { availableJobs, cardLine, promoteJob, jobsFor, JOB_SET } from './jobset.js';
 export { jobCardFor as cardFor, loadTwo, jobCueMissing } from './places/registry.js';

@@ -408,8 +408,8 @@ export function createHud() {
         // `next` marks the first unfinished goal: the narrowest phones show
         // only that one (style.css).
         el.innerHTML = (el.classList.contains('one') && next ? [next] : goals).map((g) =>
-          `<div class="goal ${g.done ? 'done' : ''}${g === next ? ' next' : ''}">${g.done ? '✓' : '○'} ${g.text}` +
-          (g.target > 1 ? ` — ${Math.min(g.progress, g.target)}/${g.target}` : '') + `</div>` +
+          `<div class="goal ${g.done ? 'done' : ''}${g === next ? ' next' : ''}">${g.done ? '✓' : '○'} ${escapeHtml(g.text)}` +
+          (g.target > 1 ? ` — ${Math.min(g.progress, g.target)}/${Number(g.target)}` : '') + `</div>` +
           (g === next ? goalHowHtml(g) : '')
         ).join('');
       }

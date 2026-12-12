@@ -60,7 +60,7 @@ export function createSystems(d) {
   // A solo player has a clan name too: minted from their own id (spec 6.6).
   progression.ensureClanName(pid);
   const colonySync = createColonySync({
-    MP, pid, getCloud, getPsecret, progression,
+    MP, pid, getCloud, getPsecret: /** @type {() => string} */ (/** @type {unknown} */ (getPsecret)), progression,
     pushProfileNow: () => pushProfileNow(),
     onChange: () => getHomebase().refresh(),
     // Each applied swap is announced here, once (colonysync reports it once,
@@ -77,7 +77,7 @@ export function createSystems(d) {
 
   // Interactions/prompts + the shared action helpers (src/game/interactions.js).
   const {
-    doMeow, doPounceOrClimb, doCameraToggle, handleTouchAction,
+    doMeow, doPounceOrClimb, doCameraToggle, doHopIfAny, handleTouchAction,
     updateInteractions, awardStrayGreet, handleInteract, tickCarryRain, endClanPatrol, canFeedStray,
   } = createInteractions({
     MP, pid, getCloud, getPsecret,
@@ -151,7 +151,7 @@ export function createSystems(d) {
   });
   return {
     petNameFor, completeBoop, completeTag, noteBat, applyRemoteEvent, snapPhoto, colonySync,
-    doMeow, doPounceOrClimb, doCameraToggle, handleTouchAction, updateInteractions, awardStrayGreet, handleInteract, tickCarryRain, endClanPatrol, canFeedStray,
+    doMeow, doPounceOrClimb, doCameraToggle, doHopIfAny, handleTouchAction, updateInteractions, awardStrayGreet, handleInteract, tickCarryRain, endClanPatrol, canFeedStray,
     updateAvatar, updateMoments, areas, rooms, pushProfileNow, getPendingRoom, clearPendingRoom, startRoomTogether, nearby, denShop,
   };
 }

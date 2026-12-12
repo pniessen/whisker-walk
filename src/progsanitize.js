@@ -45,11 +45,11 @@
 /** @typedef {import('./types/save.js').ScarSite} ScarSite */
 /** @typedef {import('./types/save.js').RenderedScar} RenderedScar */
 import { isPlainObject } from './plainobject.js';
+import { RESERVED_PLACE_IDS } from './reservedplaces.js';
 import { emptyDenWishes, sanitizeDenWishes } from './denwishes.js'; import { sanitizeCatRanks } from './catranks.js'; import { foldCatRoles } from './catroles.js'; import { emptyGarden, sanitizeGarden } from './gardenseeds.js';
 import { sanitizeCustomCats, CUSTOM_IDS, CUSTOM_BASE } from './customcats.js';
 import { sanitizeOutfits } from './outfits.js';
 import { sanitizeUsage } from './usage.js';
-import { RESERVED_PLACE_IDS } from './reservedplaces.js';
 import { sanitizeJobs, freshJobs } from './jobs/jobsave.js';
 import { sanitizeCatStats, cleanSince, skillsUnion } from './catstats/save.js';
 import { cleanPlaceStories, storyWearOwned } from './placestory/save.js';
@@ -68,7 +68,7 @@ import { HINT_IDS, HINT_COUNT_MAX } from './hints.js';
 import { IS_FAMILY } from './familyflag.js';
 import { keptOffersOnLoad } from './areaoffer.js';
 import { SAVE_FORMAT, cleanFormat, cleanChangedAt, carryUnknown } from './saveformat.js';
-import { SAVE_VERSION, VISITS_MAX, DUSK_WALKS_MAX, rankFor, RETIRED_CATS, CATALOG, HOLIDAY_AREAS, KNOWN_ACCESSORY_IDS, STARTER_ACCESSORIES, isPrizeAccessory } from './progcatalogue.js';
+import { SAVE_VERSION, VISITS_MAX, DUSK_WALKS_MAX, rankFor, RETIRED_CATS, CATALOG, HOLIDAY_AREAS, KNOWN_AREA_IDS, KNOWN_ACCESSORY_IDS, STARTER_ACCESSORIES, isPrizeAccessory } from './progcatalogue.js';
 import { asFiniteNonNeg, asFiniteNonNegInt, asStringArray, sanitizeJournal, sanitizeGolden, sanitizeStreak, sanitizeKitten, sanitizeRace, sanitizeMoon, sanitizeCrystal, sanitizeSnowville, sanitizeTreehouse, sanitizeJungle, sanitizeReef, sanitizeDen, sanitizeSkills, sanitizeFeats, sanitizeGifts, sanitizeGrudges, sanitizePetName, sanitizeFriends, FIGHTS_WON_MAX, ADDED_MOVES, sanitizeFightMoves, sanitizeScars, sanitizeSleepingCats } from './progfields.js';
 export * from './progfields.js';
 
@@ -139,7 +139,7 @@ export function defaultState() {
     // the River: a save with no 'river' key would pin state.walks.river at NaN. And the Moor, the Pines and the Gorge: no 'moor', 'pines' or 'gorge' key, same NaN.
     // And the Farm: a save from before it loads with farm: 0. And the Fairground: fair: 0. And the Rooftops (in CATALOG.areas since Rooftops step 4): roofs: 0. And the Market Square (in CATALOG.areas since Market step 4): market: 0. And the Old House (in CATALOG.areas since its step 4): house: 0.
     // And Lighthouse Point (in CATALOG.areas since Lighthouse milestone 4): lighthouse: 0. And the Greenhouse (in CATALOG.areas since its G4, behind the gates switch): greenhouse: 0.
-    walks: { neighborhood: 0, park: 0, seaside: 0, den: 0, docks: 0, woods: 0, river: 0, moor: 0, pines: 0, gorge: 0, farm: 0, fair: 0, roofs: 0, market: 0, house: 0, lighthouse: 0, greenhouse: 0, moon: 0, reef: 0, crystal: 0, snowville: 0, treehouse: 0, jungle: 0, hollow: 0, bonebrook: 0, lakefen: 0, ...(IS_FAMILY ? { family: 0 } : {}) },
+    walks: { neighborhood: 0, park: 0, seaside: 0, den: 0, docks: 0, woods: 0, river: 0, moor: 0, pines: 0, gorge: 0, farm: 0, fair: 0, roofs: 0, market: 0, house: 0, lighthouse: 0, greenhouse: 0, moon: 0, reef: 0, crystal: 0, snowville: 0, treehouse: 0, jungle: 0, ...Object.fromEntries(RESERVED_PLACE_IDS.map((id) => [id, 0])), ...(IS_FAMILY ? { family: 0 } : {}) },
     // A COPY of STARTER_ACCESSORIES: buy() pushes into this array.
     unlocked: { cats: ['tabby', 'siamese', 'persian'], accessories: [...STARTER_ACCESSORIES], areas: ['neighborhood', ...(IS_FAMILY ? ['family'] : [])] }, // the family build's own house is open from the start
     equipped: { cat: 'tabby', collar: null, head: null, face: null, neck: null, body: null, back: null, feet: null, custom: null },
@@ -482,11 +482,10 @@ export function sanitizeState(parsed) {
 
   const knownCats = new Set(Object.keys(CATALOG.cats));
   const knownAcc = new Set(Object.keys(CATALOG.accessories));
-  const knownAreas = new Set(Object.keys(CATALOG.areas));
 
   const unlockedCats = asStringArray(parsed.unlocked?.cats).filter((id) => knownCats.has(id));
   const unlockedAcc = asStringArray(parsed.unlocked?.accessories).filter((id) => knownAcc.has(id));
-  const unlockedAreas = asStringArray(parsed.unlocked?.areas).filter((id) => knownAreas.has(id) || RESERVED_PLACE_IDS.includes(id)); // (a reserved id stays owned before its place is on the map)
+  const unlockedAreas = asStringArray(parsed.unlocked?.areas).filter((id) => KNOWN_AREA_IDS.has(id)); // (a reserved id stays owned before its place is on the map)
   // starter unlocks are guaranteed on every fresh save (defaultState) —
   // guarantee them here too so a malformed/truncated payload never leaves
   // the player with zero cats/areas to actually play with.
@@ -549,7 +548,7 @@ export function sanitizeState(parsed) {
   const wantCustom = parsed.equipped?.custom;
   const equippedCustom = typeof wantCustom === 'string' && customCats.some((c) => c.id === wantCustom) ? wantCustom : null;
 
-  const area = typeof parsed.area === 'string' && knownAreas.has(parsed.area) && unlockedAreas.includes(parsed.area) ? parsed.area : d.area;
+  const area = typeof parsed.area === 'string' && Object.hasOwn(CATALOG.areas, parsed.area) && unlockedAreas.includes(parsed.area) ? parsed.area : d.area;
 
   /** @type {Record<string, number>} */ const walks = {};
   for (const key of Object.keys(d.walks)) walks[key] = asFiniteNonNegInt(parsed.walks?.[key], 0);

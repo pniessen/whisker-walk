@@ -25,16 +25,19 @@ function rampGeometry() {
   const ri = H.rs - H.w / 2;
   const ro = H.rs + H.w / 2;
   const floor = -0.3;
-  const top = [];
-  const wall = [];
-  const end = [];
+  /** @type {number[]} */ const top = [];
+  /** @type {number[]} */ const wall = [];
+  /** @type {number[]} */ const end = [];
+  /** @type {(t: number, r: number) => number[]} */
   const st = (t, r) => {
     const a = P.rampAngle(t);
     const x = H.x + Math.cos(a) * r;
     const z = H.z + Math.sin(a) * r;
     return [x, P.moonBaseY(x, z) + P.rampHeight(t), z];
   };
+  /** @type {(p: number[]) => number[]} */
   const down = (p) => [p[0], floor, p[2]];
+  /** @type {(list: number[], a: number[], b: number[], c: number[], d: number[]) => number} */
   const quad = (list, a, b, c, d) => list.push(...a, ...b, ...c, ...a, ...c, ...d);
   for (let i = 0; i < STEPS; i++) {
     const t0 = i / STEPS;
@@ -45,11 +48,13 @@ function rampGeometry() {
   }
   const ei = st(1, ri); const eo = st(1, ro);
   quad(end, ei, eo, down(eo), down(ei));
+  /** @type {(list: number[], hex: number) => THREE.BufferGeometry} */
   const make = (list, hex) => { const g = new THREE.BufferGeometry(); g.setAttribute('position', new THREE.Float32BufferAttribute(list, 3)); g.computeVertexNormals(); return paint(g, hex); };
   return [make(top, WING_COL.top), make(wall, WING_COL.stone), make(end, WING_COL.band)];
 }
 
 // flip: turn a geometry inside out (the dome's inside: front faces look inward), keeping it non-indexed with normals.
+/** @param {THREE.BufferGeometry} g @returns {THREE.BufferGeometry} */
 function flip(g) {
   const geo = g.index ? g.toNonIndexed() : g;
   const p = geo.attributes.position;
@@ -65,6 +70,7 @@ function flip(g) {
 }
 
 // A shallow dome of radius `rad` at its base and `rise` high with a slit, base ring at y = 0, as a cap of a larger sphere.
+/** @param {number} rad @param {number} rise @param {number} slitMid @param {number} slitW @param {number} [inset] */
 function domeCap(rad, rise, slitMid, slitW, inset = 0) {
   const Rs = (rad * rad + rise * rise) / (2 * rise);
   const R = Rs - inset;
@@ -75,6 +81,7 @@ function domeCap(rad, rise, slitMid, slitW, inset = 0) {
 }
 
 // drawWing(mainKit, M) -> { wing, figs, floorY }: the stand-in goes into the Moon's own kit; the returned group is the detail.
+/** @param {ReturnType<typeof createKit>} mainKit @param {ReturnType<typeof import('./moonparts.js').moonMaterials>} M */
 export function drawWing(mainKit, M) {
   const H = P.STAR_HILL;
   const O = P.OBSERVATORY;

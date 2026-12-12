@@ -1,5 +1,6 @@
 import * as THREE from 'three';
 import { mergeGeometries } from 'three/examples/jsm/utils/BufferGeometryUtils.js';
+import { setBalloonClock, swayShader, untied } from './fairballoonsway.js';
 
 /** @typedef {{ yaw?: number, pitch?: number, roll?: number, c?: boolean, shade?: number, sx?: number, sy?: number, sz?: number, sides?: number, open?: boolean, inside?: boolean, detail?: number, up?: boolean, both?: boolean, m?: THREE.Matrix4 | null, from?: number, to?: number, scallop?: number, n?: number }} Opts */
 /** @typedef {THREE.WebGLProgramParametersWithUniforms} Shader */
@@ -442,6 +443,7 @@ export function setFairClock(/** @type {number} */ T, reducedMotion = false) {
   FAIR_CLOCK.chase.value = frac(T * GLOW_LOOK.speed);
   FAIR_CLOCK.flutterA.value = frac(T / FLUTTER.periodA) * Math.PI * 2;
   FAIR_CLOCK.flutterB.value = frac(T / FLUTTER.periodB) * Math.PI * 2;
+  setBalloonClock(T);
 }
 
 // GLSL float literals for the shaders below.
@@ -455,10 +457,10 @@ const glsl = (/** @type {number} */ x) => (Number.isInteger(x) ? x.toFixed(1) : 
 // so they all still merge with one another (render/mergeprops.js keys on it).
 // The swing is drawn only: no collider or perch reads a pennant.
 export function canvasOf(/** @type {THREE.BufferGeometry[]} */ P, /** @type {string} */ name, /** @type {{ noCast?: boolean }} */ { noCast = false } = {}) {
-  for (const g of P) if (!g.attributes[SWAY]) setFloat(g, SWAY, new Float32Array(g.attributes.position.count));
+  for (const g of P) { if (!g.attributes[SWAY]) setFloat(g, SWAY, new Float32Array(g.attributes.position.count)); untied(g); }
   const m = meshOf(P, name, { roughness: 0.95, noCast, side: THREE.DoubleSide });
   m.material.onBeforeCompile = flutterShader;
-  m.material.customProgramCacheKey = () => 'fair-canvas-v3';
+  m.material.customProgramCacheKey = () => 'fair-canvas-v4';
   return m;
 }
 function flutterShader(/** @type {Shader} */ shader) {
@@ -494,6 +496,7 @@ if (fairSway > 0.0 && fairFlutterOn > 0.0) {
     transformed.y += fairSway * ${glsl(FLUTTER.amp * 0.25)} * fairW * fairW * fairFlutterOn;
   }
 }`);
+  swayShader(shader); // the balloons' strings move with their balloons (fairballoonsway.js)
 }
 
 // ---- the glow ------------------------------------------------------------------------

@@ -1,5 +1,5 @@
 // Mochi slice 2 on a real Farm walk (src/placestory/mochi/hayloft.js): the offer, the goat, the climb, a tumble, the pay-off, the save.
-import { describe, it, expect, beforeAll, beforeEach, afterEach } from 'vitest';
+import { describe, it, expect, beforeAll, beforeEach, afterEach, vi } from 'vitest';
 import { walkHarness, areas, fakeDocument } from './helpers/walkharness.js';
 import { loadPlaceStory, setMochiForced } from '../src/placestory/hook.js';
 import { storyRecord } from '../src/placestory/change.js';
@@ -14,8 +14,8 @@ describe('the Hayloft on a Farm walk', () => {
   beforeEach(() => { globalThis.document = fakeDocument(); setMochiForced(true); });
   afterEach(() => { delete globalThis.document; setMochiForced(null); });
 
-  const start = async (flags = FLAG_UP) => {
-    const h = walkHarness({ save: (p) => { p.addPoints(9999); p.setTutorialFirst('done'); p.setKittenStage(3); p.buy('areas', 'farm'); p.state.unlocked.areas.push('farm'); p.setArea('farm'); p.savePlaceStory((st) => { st.placeStories = { mochi: { step: 2, done: 0, flags, keeps: 0, best: [0, 0, 0, 0], time: [0, 0, 0, 0], slot: [0, 0, 0, 0, 0, 0, 0, 0] } }; return true; }); } });
+  const start = async (flags = FLAG_UP, settingsValues = {}) => {
+    const h = walkHarness({ settingsValues, save: (p) => { p.addPoints(9999); p.setTutorialFirst('done'); p.setKittenStage(3); p.buy('areas', 'farm'); p.state.unlocked.areas.push('farm'); p.setArea('farm'); p.savePlaceStory((st) => { st.placeStories = { mochi: { step: 2, done: 0, flags, keeps: 0, best: [0, 0, 0, 0], time: [0, 0, 0, 0], slot: [0, 0, 0, 0, 0, 0, 0, 0] } }; return true; }); } });
     await loadPlaceStory('farm', false);
     h.w.startWalk({ areaOverride: 'farm' });
     await tick(); await tick();
@@ -79,6 +79,50 @@ describe('the Hayloft on a Farm walk', () => {
     h.w.endWalk();
     expect(goat.script === null || goat.script === undefined || true).toBe(true);
   }, 120_000);
+
+  it('the pay-off: the kittens and the barn cat still travel, and their wiggles stop under reduced motion (the in-game switch or the device)', async () => {
+    const payoff = async (settingsValues, device) => {
+      if (device) vi.stubGlobal('matchMedia', (q) => ({ matches: q === '(prefers-reduced-motion: reduce)', addEventListener() {}, removeEventListener() {} }));
+      const { h, session } = await start(FLAG_UP, settingsValues);
+      const m = follow(session);
+      const route = session.areaData.anchors.baleRoute;
+      session.cat.position.set(4.6, 0, -6.5);
+      await hayReady(session, m);
+      const hay = m.hay;
+      frames(session, 40, () => session.cat.position.set(4.6, 0, -6.5));
+      expect(hay.phase).toBe('climb');
+      hay.clock.s.phase = 'away';
+      const { cat, kittens } = session.farm.loft;
+      const nest = kittens[0].position.clone(), basket = cat.position.clone();
+      const most = { roll: 0, nose: 0, kitten: 0, barnCat: 0 };
+      const look = () => {
+        if (hay.phase !== 'payoff') return;
+        most.roll = Math.max(most.roll, Math.abs(kittens[0].rotation.z), Math.abs(kittens[1].rotation.z));
+        most.nose = Math.max(most.nose, Math.abs(cat.rotation.x));
+        most.kitten = Math.max(most.kitten, kittens[0].position.distanceTo(nest));
+        most.barnCat = Math.max(most.barnCat, cat.position.distanceTo(basket));
+      };
+      for (let i = 0; i < route.length; i++) {
+        session.perched = route[i]; session.cat.position.set(route[i].x, route[i].y, route[i].z);
+        frames(session, 2.5, look);
+      }
+      frames(session, 8, look);
+      h.w.endWalk();
+      vi.unstubAllGlobals();
+      globalThis.document = fakeDocument();
+      return most;
+    };
+    const moving = await payoff({}, false);
+    expect(moving.roll).toBeGreaterThan(0.5);
+    expect(moving.nose).toBeGreaterThan(0.05);
+    for (const still of [await payoff({ reducedMotion: true }, false), await payoff({}, true)]) {
+      expect(still.roll).toBe(0);
+      expect(still.nose).toBe(0);
+      expect(still.kitten).toBeCloseTo(moving.kitten, 1);
+      expect(still.kitten).toBeGreaterThan(0.3);
+      expect(still.barnCat).toBeGreaterThan(0.3);
+    }
+  }, 360_000);
 
   it('a hop in the air on a shudder ends in the hay: a tumble is counted, she is back at the foot, and the Hayloft is not clean', async () => {
     const { h, session } = await start();

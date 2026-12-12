@@ -42,7 +42,7 @@ function stepsFor(/** @type {import('../../types/jobs.js').XZ} */ spot) {
       handoff: { sight: 'The mother duck quacks, waddles toward her and looks back', at: at2(MOTHER_START), sound: 'call', actor: { who: 'mother', act: 'walkTo', to: { ...at2(BANK_END), route: 'edge' } } },
       beacon: { sight: 'twinkles where the mother duck is leading', at: at2(BANK_END), actor: { who: 'mother', act: 'call' } },
       notice: { x: MOTHER_START.x, y: 0.4, z: MOTHER_START.z }, state: 'she is on the bank beside the mother duck', stamp: '👂',
-      kidSays: 'A mama duck is quacking and quacking! She waddles up the path to me and then back to the pond, so I follow her.',
+      kidSays: 'Follow the mama duck to the pond.',
       fx: ['callring', 'river-hush', 'clearzone'],
     },
     { // 2. the mother swims out from the bank into the water and calls from it: out into the shallows to her
@@ -50,7 +50,7 @@ function stepsFor(/** @type {import('../../types/jobs.js').XZ} */ spot) {
       handoff: { sight: 'The mother duck swims out and stares at the reeds', at: at2(BANK_END), sound: 'call', actor: { who: 'mother', act: 'walkTo', to: at2(SWIM_TO) } },
       beacon: { sight: 'twinkles and rings on the mother duck on the water', at: at2(SWIM_TO), actor: { who: 'mother', act: 'call' } },
       notice: { x: SWIM_TO.x, y: 0.3, z: SWIM_TO.z }, state: 'she is wading in the shallows beside the mother duck', stamp: '💦',
-      kidSays: 'The mama duck swam out into the pond and she keeps looking at the reeds. I wade in after her, paws wet!',
+      kidSays: 'Wade into the pond after the mama duck.',
       fx: ['callring', 'river-hush', 'clearzone'],
     },
     { // 3. three clumps of reeds sway by the bank, one harder; a thin peep comes from it, and a little duckling peeks out as she comes near
@@ -58,7 +58,7 @@ function stepsFor(/** @type {import('../../types/jobs.js').XZ} */ spot) {
       handoff: { sight: 'The mother duck stares at three clumps of reeds; one sways hard', at: at2(REED_MID), sound: 'squeak', actor: { who: 'mother', act: 'walkTo', to: at2(MOTHER_AT) } },
       beacon: { sight: 'rings from the mother duck by the reeds', at: at2(MOTHER_AT), actor: { who: 'mother', act: 'call' } },
       notice: { x: d.x, y: 0.3, z: d.z }, state: 'she is beside the duckling in the reeds', stamp: '🌾',
-      kidSays: 'The reeds are swaying and something is peeping in them! A tiny yellow duckling is hiding in there.',
+      kidSays: 'Walk into the swaying reeds to find the duckling.',
       fx: ['river-reeds', 'callring', 'river-hush', 'clearzone'],
     },
     { // 4. the duckling paddles after her along the bank, back to its mother, who waits at the pond's south edge calling
@@ -67,7 +67,7 @@ function stepsFor(/** @type {import('../../types/jobs.js').XZ} */ spot) {
       handoff: { sight: 'The duckling hops out; the mother swims to the near edge', at: at2(d), sound: 'squeak', actor: { who: 'mother', act: 'walkTo', to: at2(HOME) } },
       beacon: { sight: 'twinkles on the mother duck waiting at the edge', at: at2(HOME), actor: { who: 'mother', act: 'call' } },
       notice: { x: HOME.x, y: 0.4, z: HOME.z }, state: 'the duckling is beside its mother at the pond', stamp: '🦆',
-      kidSays: 'The duckling follows me! The mama duck is waiting at the pond, so I walk slowly and take it back.',
+      kidSays: 'Walk slowly to the pond. The duckling follows.',
       fx: ['callring', 'river-hush', 'clearzone'],
     },
   ];
@@ -108,7 +108,7 @@ const KINGFISHER_JOB = Object.freeze({
       handoff: { sight: 'A blue and orange bird on a willow branch, bobbing', at: at2(FISHER_AT), sound: 'chime', actor: { who: 'fisher', act: 'call' } },
       beacon: { sight: 'twinkles under its willow branch', at: at2(FISHER_AT), perches: [at2(FISHER_AT)], sound: 'chime', actor: { who: 'fisher', act: 'look' } },
       notice: { x: FISHER_AT.x, y: 1.3, z: FISHER_AT.z }, state: 'she is beside the willow with the blue bird in it', stamp: '👂',
-      kidSays: 'A bright blue bird is whistling in the tree! I go closer to look.',
+      kidSays: 'Go to the blue bird in the tree.',
       fx: [...FISH_FX, 'perches'],
     },
     { // 2. it flits north from tree to tree, waits if she falls behind, flies to cover if she rushes it
@@ -117,7 +117,7 @@ const KINGFISHER_JOB = Object.freeze({
       handoff: { sight: 'The blue bird streaks off along the bank and looks back', at: at2(FISHER_PATH[1]), sound: 'chime' },
       beacon: { sight: 'willow branches along the bank, a column of light on the bird', at: at2(flightEnd), perches: FISHER_PATH.map(at2), actor: { who: 'fisher', act: 'look' } },
       notice: { x: FISHER_PATH[1].x, y: 1.3, z: FISHER_PATH[1].z }, state: 'she is at the river by the old willow with the blue bird', stamp: '🐦',
-      kidSays: 'The blue bird flies on and waits for me. I walk after it, not too fast.',
+      kidSays: 'Follow the blue bird. Walk, do not run.',
       fx: ['river-hush', 'clearzone', 'perches', 'spot'],
     },
     { // 3. it plunges: rings spread on the shallows and something silver glints; she wades in paw-deep
@@ -125,7 +125,7 @@ const KINGFISHER_JOB = Object.freeze({
       handoff: { sight: 'The blue bird dives into the river with a splash; rings spread on the water and a silver glint shines there', at: at2(DIVE), sound: 'bubble', actor: { who: 'fisher', act: 'walkTo', to: { x: DIVE.x, z: DIVE.z, lift: 0.1 } } },
       beacon: { sight: 'twinkles in the shallows beside the spreading rings and the silver glint', at: at2(FISHER_WADE), sound: 'bubble' },
       notice: { x: DIVE.x, y: 0.3, z: DIVE.z }, state: 'she is paddling in the shallows beside the splash', stamp: '💦',
-      kidSays: 'It dived in the water! I paddle in where the rings are to see.',
+      kidSays: 'Paddle in where the rings are.',
       fx: ['river-splash', 'river-hush', 'clearzone'],
     },
   ],
@@ -145,7 +145,7 @@ const DRAGONFLY_JOB = Object.freeze({
       handoff: { sight: 'A cloud of big bright dragonflies swirls and shimmers over the stepping stones', at: at2(FLY_AT), sound: 'chime', actor: { who: 'cloud', act: 'call' } },
       beacon: { sight: 'twinkles at the near end of the stepping stones under the swirling dragonflies', at: at2(FLY_AT), sound: 'chime' },
       notice: { x: FLY_MID.x, y: 1, z: FLY_MID.z }, state: 'she is at the end of the stepping stones', stamp: '👂',
-      kidSays: 'Shiny dragonflies are dancing over the stones! I go to see.',
+      kidSays: 'Go to the dragonflies over the stones.',
       fx: ['river-hush', 'clearzone'],
     },
     { // 2. they land on three stones one by one, each in a ring of light; she hops onto the same stones in that order (a wrong one and they show it again)
@@ -153,7 +153,7 @@ const DRAGONFLY_JOB = Object.freeze({
       handoff: { sight: 'Columns of light on three stones light one at a time, a dragonfly on each', at: at2(FLY_MID), sound: 'chime' },
       beacon: { sight: 'twinkles over the stones while the dragonflies show their order with rings of light', at: at2(FLY_MID) },
       notice: { x: FLY_MID.x, y: 0.5, z: FLY_MID.z }, state: 'she has hopped the three stones in order', stamp: '🪨',
-      kidSays: 'They land on the stones one by one. I hop onto the same stones in the same order!',
+      kidSays: 'Hop on the stones in the order they landed.',
       fx: ['river-dance', 'river-hush', 'clearzone'],
     },
     { // 3. the cloud streams to the low warm rock and hangs over it: she hops up
@@ -161,7 +161,7 @@ const DRAGONFLY_JOB = Object.freeze({
       handoff: { sight: 'The dragonflies stream off the stones to a low warm rock and hang in the air over it', at: at2(WARM_ROCK), sound: 'chime', actor: cloudAt(/** @type {import('../../types/jobs.js').XZ} */ ({ x: WARM_ROCK.x, z: WARM_ROCK.z, lift: 0.7 })) },
       beacon: { sight: 'twinkles on top of the low rock under the hovering dragonflies', at: { x: WARM_ROCK.x, y: WARM_ROCK.y, z: WARM_ROCK.z }, stairs: [{ x: WARM_ROCK.x, y: WARM_ROCK.y, z: WARM_ROCK.z }], spot: [{ x: WARM_ROCK.x, y: WARM_ROCK.y, z: WARM_ROCK.z, h: 7 }] },
       notice: { x: WARM_ROCK.x, y: 1.5, z: WARM_ROCK.z }, state: 'she is on the warm rock with the dragonflies', stamp: '✨',
-      kidSays: 'The dragonflies went to the rock. I hop up to them!',
+      kidSays: 'They are on the rock. {Act} to hop up.',
       fx: ['stairglow', 'spot', 'river-hush', 'clearzone'],
     },
   ],

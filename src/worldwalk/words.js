@@ -19,7 +19,5 @@ export const LINES = Object.freeze({
   'wwm.lower': 'Look from lower',
   'wwm.locked': 'Locked',
   'wwm.today': 'You are going here',
-  'wwm.new': 'Something new here',
-  'wwm.alldone': 'All done here',
   'wwm.nopicture': 'The map picture could not start. The list works the same.',
 });
