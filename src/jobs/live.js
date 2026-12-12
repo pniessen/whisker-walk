@@ -28,7 +28,7 @@ import { createJumpAnswer } from './jumpanswer.js';
 import { enterKind, updateKind, exitKind, resetKind, canInteract, makeCast, SEARCH } from './kindslive.js';
 import { phrase, THREE, buildCat, animateCat, aimHead, buildCritter, litMaterial, recordJobDone } from './tools.js';
 /** @typedef {import('../types/jobs.js').XZ} XZ */
-/** @typedef {{ update?: (dt: number) => unknown, dispose?: () => void, stay?: ReturnType<typeof import('./stay.js').stayWith> }} Ending */
+/** @typedef {{ update?: (dt: number) => unknown, dispose?: () => void, seconds?: number, stay?: ReturnType<typeof import('./stay.js').stayWith> }} Ending */
 /** @typedef {import('../types/jobs.js').JobStep} JobStep */
 /** @typedef {import('../types/jobs.js').JobPoint} JobPoint */
 
@@ -269,18 +269,18 @@ function buildJob(/** @type {JobCtx} */ ctx, /** @type {(() => void)[]} */ undo)
   }
 
   // ---- finishing ----------------------------------------------------------------------
-  let ending = /** @type {Ending | null} */ (null), after = /** @type {ReturnType<ReturnType<typeof import('./stay.js').stayWith>['carry']> | null} */ (null), endingLeft = 0, payResult = /** @type {ReturnType<typeof payJob> | null} */ (null), paid = false;
+  let ending = /** @type {Ending | null} */ (null), heldShot = /** @type {ReturnType<typeof createGlimpseLive> | null} */ (null), after = /** @type {ReturnType<ReturnType<typeof import('./stay.js').stayWith>['carry']> | null} */ (null), endingLeft = 0, payResult = /** @type {ReturnType<typeof payJob> | null} */ (null), paid = false;
   function beginEnding() {
     active = false;
     finishing = true;
     session.autoTrot = null;
     session.notice = null;
     let scene2 = /** @type {Ending | null} */ (null);
-    try { scene2 = ENDINGS[recipe.ending]?.({ ...ctx, recipe, session, scene, reduced, actorCtx, people: actorCtx.people, groundY, sparkle, cues, cast: castApi, tools: TOOLS }) ?? null; } catch (err) { ctx.note?.('job', err); }
+    try { scene2 = ENDINGS[recipe.ending]?.({ ...ctx, recipe, session, scene, reduced, actorCtx, people: actorCtx.people, groundY, sparkle, cues, cast: castApi, tools: TOOLS, glance: kctx.glance }) ?? null; } catch (err) { ctx.note?.('job', err); }
     ending = scene2;
     keepAdopted(cast, adopted, ctx.note);
-    endingLeft = reduced ? 1.5 : ENDING_SECONDS;
-    if (ending?.stay) { glimpseLive?.dispose(); glimpseLive = ending.stay.hold(ctx, session, createGlimpseLive, () => { glimpseLive = null; }); } // (the old hold is let go first)
+    endingLeft = Math.min(ENDING_MAX, ending?.seconds ?? (reduced ? 1.5 : ENDING_SECONDS)); // (an ending that looks somewhere says how long it needs)
+    if (ending?.stay) { glimpseLive?.dispose(); heldShot = glimpseLive = ending.stay.hold(ctx, session, createGlimpseLive, () => { glimpseLive = null; }); } // (the old hold is let go first)
     ({ payResult, paid } = payNow(ctx, recipe, jobLog)); // paid now, at the last step: the ending scene and the finish box follow
   }
   function endEnding() {
@@ -303,9 +303,9 @@ function buildJob(/** @type {JobCtx} */ ctx, /** @type {(() => void)[]} */ undo)
   // A short camera glance from a step's own code (kctx.glance(stops)): the same camera drift as the opening glimpse, no caption. Never in a split (co-walk) job, on a
   // resumed walk, while another glimpse runs; any key skips it. It holds on the last of `stops`, then goes `back` (her own view) if given. -> whether it started.
   kctx.glance = (/** @type {JobRecipe['glimpse']} */ stops, /** @type {NonNullable<JobRecipe['glimpse']>[number] | undefined} */ back) => {
-    if (glimpseLive || disposed || ctx.skipGlimpse || ctx.split || ctx.saved || !ctx.camera || !ctx.hudRoot || !Array.isArray(stops) || !stops.length) return false;
+    if ((glimpseLive && glimpseLive !== heldShot) || disposed || ctx.skipGlimpse || ctx.split || ctx.saved || !ctx.camera || !ctx.hudRoot || !Array.isArray(stops) || !stops.length) return false; // (a finish's held shot gives way to its look; any other glimpse runs first)
+    if (heldShot) { glimpseLive?.dispose(); heldShot = null; }
     glimpseLive = createGlimpseLive({ camera: ctx.camera, hudRoot: ctx.hudRoot, caption: false, stops: back ? [...stops, back] : stops, hold: GLANCE_HOLD, holdAt: stops.length - 1, reduced, session, onDone: () => { glimpseLive = null; } });
-    return true;
   };
 
   // Mine: tell the room (once per step; a credited step is never echoed). Credited: the partner's, so no send.
