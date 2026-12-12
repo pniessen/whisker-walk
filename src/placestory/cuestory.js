@@ -12,6 +12,7 @@
 //   A point may carry `level` (the world height it stands at: a roof, a floor above) and a thing to take `id` (a moving one keeps its Twinkle).
 // A story kept in a world area (not placestory/list.js) hooks up through areacues.js.
 import { openStep } from '../cueladder.js';
+import { answer as sharedAnswer } from '../answers/index.js';
 import { stillMotion } from '../reducedmotion.js';
 import { pawTrail, twinkle } from '../cuemarks.js';
 import { callRings, pillar } from '../cuesigns.js';
@@ -85,9 +86,7 @@ export function createStoryCues(host) {
   // the world answers: a round white and pink burst where the step was, never a gold star
   function answer(/** @type {Pt | null} */ at) {
     if (!at) return;
-    const p = { x: at.x, y: gy(at) + 1.1, z: at.z };
-    ses.fx?.burst?.(p, 0xffffff, 16);
-    ses.fx?.burst?.(p, 0xff9fc8, 8);
+    sharedAnswer('success', at, { session: ses, walk });
   }
   function stopBeat() { beat?.dispose(); beat = null; }
   function showCueCard(/** @type {string} */ text) {

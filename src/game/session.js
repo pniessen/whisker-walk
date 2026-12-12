@@ -206,6 +206,7 @@ const FIELDS = [
   'noseNextAt', // late (interactions.js): when the nose hint may refresh next
   'whiskerNextAt', // late (interactions.js): when the whisker tingle may fire next
   'prompt', // the action prompt on screen, or null
+  'answer', // late (walk.js): answers presses with world reactions, sounds and lines (src/answers/index.js), or null until loaded
   'hints', // late (tips.js): the hint engine for this walk (src/hints.js), or undefined in the den
   'lesson', // the guided first walk or the first camp walk on this walk (game/guidewalk.js), or null: { kind, open, … }
   'autoSniffAt', // late (autosniff.js): the walk time of the last stand-still sniff
