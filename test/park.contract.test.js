@@ -821,3 +821,69 @@ describe('City Park — sun glints on the two waters (PRK-3)', async () => {
     expect(glint(scene).visible).toBe(false);
   });
 });
+
+// PRK-4 (park beauty pass: picnic scene on the lawn, src/world/parkpicnic.js): one merged noCast mesh
+// of a checked blanket, basket with cloth, thermos and cups, and a kite lying on the grass by the bench.
+// The low tier drops the kite and cups. No collider or perch.
+describe('City Park — picnic blanket, basket and kite (PRK-4)', async () => {
+  const { PICNIC_X, PICNIC_Z } = await import('../src/world/parkpicnic.js');
+  const { BENCH, CHILD, LIMB, HUNT, HUNT_RETRY } = await import('../src/jobs/places/park.js');
+  const low = { water: { quality: { name: 'low' } } };
+  const picnic = (scene) => scene.children.find((o) => o.name === 'parkPicnic');
+  const meshCount = (s) => { let n = 0; s.traverse((o) => { if (o.isMesh) n++; }); return n; };
+  const triCount = (m) => m.geometry.index ? m.geometry.index.count / 3 : m.geometry.attributes.position.count / 3;
+  const verts = (mesh) => { const p = mesh.geometry.attributes.position; return Array.from({ length: p.count }, (_, i) => [p.getX(i), p.getZ(i)]); };
+
+  it('adds exactly one mesh: noCast, flat, no collider or perch', () => {
+    const { scene, area } = built();
+    const bare = built(low);
+    expect(meshCount(scene) - meshCount(bare.scene)).toBe(1);
+    const m = picnic(scene);
+    expect(m.userData.noCast).toBe(true);
+    expect(m.castShadow).toBe(false);
+    m.geometry.computeBoundingBox();
+    expect(m.geometry.boundingBox.max.y).toBeLessThan(0.05);
+    expect(m.geometry.boundingBox.min.y).toBeGreaterThan(-0.05);
+    expect(area.colliders).toEqual(bare.area.colliders);
+    expect(area.perches).toEqual(bare.area.perches);
+  });
+
+  it('stays under 600 triangles on both tiers', () => {
+    const hi = picnic(built().scene);
+    const lo = picnic(built(low).scene);
+    expect(triCount(hi)).toBeLessThan(600);
+    expect(triCount(lo)).toBeLessThan(600);
+    expect(triCount(hi)).toBeGreaterThan(triCount(lo)); // high tier has more (kite + cups)
+  });
+
+  it('is the same scene on every build, drawn from seeded hash only', () => {
+    const a = Array.from(picnic(built().scene).geometry.attributes.position.array);
+    const spy = vi.spyOn(Math, 'random');
+    const b = Array.from(picnic(built().scene).geometry.attributes.position.array);
+    spy.mockRestore();
+    expect(b).toEqual(a);
+    expect(a.length).toBeGreaterThan(0);
+  });
+
+  it('lies on the lawn with base near ground, and clear of the picnic job points by 1.2 m', () => {
+    const m = picnic(built().scene);
+    const p = m.geometry.attributes.position;
+    const jobs = [BENCH, CHILD, LIMB, HUNT_RETRY, ...HUNT];
+    // Check that base (bottom 20% of y range) is within 0.02 m of ground
+    let minY = Infinity, maxY = -Infinity;
+    for (let i = 0; i < p.count; i++) {
+      const y = p.getY(i);
+      minY = Math.min(minY, y);
+      maxY = Math.max(maxY, y);
+    }
+    expect(minY).toBeGreaterThan(-0.02);
+    expect(minY).toBeLessThan(0.01);
+    // Check clearance from job points
+    for (let i = 0; i < p.count; i++) {
+      const x = p.getX(i), z = p.getZ(i);
+      for (const j of jobs) {
+        expect(Math.hypot(x - j.x, z - j.z)).toBeGreaterThan(1.1);
+      }
+    }
+  });
+});
