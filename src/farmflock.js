@@ -2,8 +2,17 @@
 // flutter, and the four chicks that follow a calm cat in a line.
 import { HEN, CHICK, clamp, dist, turnToward, inRect, clearance, pushOut, inWater, stepToward, heading, lineSpot } from './farmsimcore.js';
 
+/** @typedef {{ x: number, z: number }} FlockPt */
+/** @typedef {{ minX: number, maxX: number, minZ: number, maxZ: number }} FlockRect */
+/** @typedef {{ id: string, type: string, x: number, z: number, y: number, yaw: number, home: FlockPt, zone: FlockRect | null, mode: string, timer: number, target: FlockPt | null, flutter: { x0: number, z0: number, x1: number, z1: number, t: number } | null, walked: number, moving: boolean, stuck?: number }} Hen */
+/** @typedef {{ id: string, type: string, hen: Hen, x: number, z: number, y: number, yaw: number, mode: string, following: boolean, order: number, tired: number, waitT: number, slot: { a: number, r: number, t: number }, placed: FlockPt | null, coop: { x0: number, z0: number, t: number } | null, hidden: boolean, scatter: { x0: number, z0: number, x1: number, z1: number, t: number } | null, walked: number, moving: boolean, wasFollowing?: boolean }} Chick */
+/** @typedef {{ x: number, z: number, running?: boolean, perched?: boolean, inWater?: boolean, fx?: number, fz?: number }} FlockCat */
+/** @typedef {{ A: { henRun: FlockRect, coopDoor: FlockPt, coop: FlockPt, yard: FlockPt }, rng: () => number, between: (a: number, b: number) => number, colliders: Parameters<typeof clearance>[0], bounds: FlockRect, waters: Parameters<typeof inWater>[0], events: { type: string, id: string }[], catTrail: Parameters<typeof lineSpot>[0] }} FlockDeps */
+
+/** @param {FlockDeps} deps */
 export function createFlock({ A, rng, between, colliders, bounds, waters, events, catTrail }) {
-  function makeHen(id, x, z, zone = /** @type {{ minX: number, maxX: number, minZ: number, maxZ: number } | null} */ (null)) {
+  /** @param {string} id @param {number} x @param {number} z @param {FlockRect | null} [zone] @returns {Hen} */
+  function makeHen(id, x, z, zone = null) {
     return {
       id, type: 'hen', x, z, y: 0, yaw: rng() * Math.PI * 2, home: { x, z }, zone,
       mode: 'peck', timer: between(1, 5), target: null, flutter: null, walked: 0, moving: false,
@@ -19,12 +28,14 @@ export function createFlock({ A, rng, between, colliders, bounds, waters, events
     makeHen('hen-5', A.yard.x + 4.5, A.yard.z - 5.5),
   ];
   for (const h of hens) pushOut(h.home, colliders, 0.6);
+  /** @param {FlockPt} p @param {number} [inset] */
   const inBounds = (p, inset = 0.5) => { p.x = clamp(p.x, bounds.minX + inset, bounds.maxX - inset); p.z = clamp(p.z, bounds.minZ + inset, bounds.maxZ - inset); return p; };
 
+  /** @param {Hen} h @param {number} dt @param {FlockCat} cat */
   function stepHen(h, dt, cat) {
     h.moving = false;
     if (h.mode === 'flutter') {
-      const f = h.flutter;
+      const f = /** @type {NonNullable<Hen['flutter']>} */ (h.flutter);
       f.t += dt / HEN.FLUTTER_TIME;
       const u = Math.min(1, f.t);
       h.x = f.x0 + (f.x1 - f.x0) * u;
@@ -70,9 +81,10 @@ export function createFlock({ A, rng, between, colliders, bounds, waters, events
       return;
     }
     // stroll
+    const goal = /** @type {FlockPt} */ (h.target);
     const before = { x: h.x, z: h.z };
-    h.yaw = turnToward(h.yaw, heading(h.target.x - h.x, h.target.z - h.z), 5 * dt);
-    const left = stepToward(h, h.target.x, h.target.z, HEN.STROLL * dt);
+    h.yaw = turnToward(h.yaw, heading(goal.x - h.x, goal.z - h.z), 5 * dt);
+    const left = stepToward(h, goal.x, goal.z, HEN.STROLL * dt);
     pushOut(h, colliders, 0.35);
     h.walked += dist(before, h);
     h.moving = true;
@@ -83,22 +95,25 @@ export function createFlock({ A, rng, between, colliders, bounds, waters, events
   const coop = { x: A.coopDoor.x, z: A.coopDoor.z };
   // The coop's own doorway, at the top of the ramp (step 3: a chick hops in).
   const coopIn = { x: A.coop.x + (A.coopDoor.x - A.coop.x) * 0.45, z: A.coop.z + (A.coopDoor.z - A.coop.z) * 0.45, y: 0.5 };
+  /** @param {number} i @param {Hen} hen @returns {Chick} */
   function makeChick(i, hen) {
     const a = (i / 4) * Math.PI * 2;
     return {
       id: `chick-${i + 1}`, type: 'chick', hen,
       x: hen.x + Math.sin(a) * 0.6, z: hen.z + Math.cos(a) * 0.6, y: 0, yaw: a,
       mode: 'home', following: false, order: -1, tired: 0, waitT: 0, slot: { a, r: 0.6, t: between(2, 5) },
-      placed: /** @type {{ x: number, z: number } | null} */ (null),   // step 3: { x, z } where a lost chick waits to be found
-      coop: /** @type {{ x0: number, z0: number, t: number } | null} */ (null),     // step 3: the hop up the ramp and in at the coop's door
+      placed: null,   // step 3: { x, z } where a lost chick waits to be found
+      coop: null,     // step 3: the hop up the ramp and in at the coop's door
       hidden: false,  // step 3: inside the coop
       scatter: null, walked: 0, moving: false,
     };
   }
   const chicks = [0, 1, 2, 3].map((i) => makeChick(i, hens[0]));
   const lineOrder = () => chicks.filter((c) => c.following).length;
+  /** @param {Chick} c @returns {FlockPt & { home?: FlockPt }} */
   const chickHome = (c) => c.placed ?? c.hen;
 
+  /** @param {Chick} c @param {number} tx @param {number} tz @param {number} speed @param {number} dt */
   function moveChick(c, tx, tz, speed, dt) {
     const before = { x: c.x, z: c.z };
     const left = stepToward(c, tx, tz, speed * dt);
@@ -107,6 +122,7 @@ export function createFlock({ A, rng, between, colliders, bounds, waters, events
     if (moved > 1e-4) { c.yaw = turnToward(c.yaw, heading(c.x - before.x, c.z - before.z), 12 * dt); c.moving = true; c.walked += moved; }
     return left;
   }
+  /** @param {Chick} c @param {number} dt @param {FlockCat} cat */
   function stepChick(c, dt, cat) {
     c.moving = false;
     if (c.hidden) return;
@@ -127,7 +143,7 @@ export function createFlock({ A, rng, between, colliders, bounds, waters, events
     const d = dist(cat, c);
     const calm = !cat.running && !cat.inWater && !cat.perched;
     if (c.mode === 'scatter') {
-      const s = c.scatter;
+      const s = /** @type {NonNullable<Chick['scatter']>} */ (c.scatter);
       s.t += dt / CHICK.SCATTER_TIME;
       const u = Math.min(1, s.t);
       c.x = s.x0 + (s.x1 - s.x0) * u;
@@ -199,6 +215,7 @@ export function createFlock({ A, rng, between, colliders, bounds, waters, events
     // Chicks: put one somewhere to be found (it waits there and follows a calm
     // cat any distance); ask whether it has been walked to the coop; send it
     // back to its hen.
+    /** @param {string} id @param {number} x @param {number} z */
     placeChick(id, x, z) {
       const c = chicks.find((k) => k.id === id);
       if (!c) return null;
@@ -206,10 +223,12 @@ export function createFlock({ A, rng, between, colliders, bounds, waters, events
       c.x = x; c.z = z; c.mode = 'home'; c.following = false; c.wasFollowing = false; c.tired = 0;
       return c;
     },
+    /** @param {string} id */
     chickAtCoop(id) {
       const c = chicks.find((k) => k.id === id);
       return !!c && dist(c, coop) <= CHICK.COOP_R;
     },
+    /** @param {string} id */
     homeChick(id) {
       const c = chicks.find((k) => k.id === id);
       if (!c) return;
@@ -220,6 +239,7 @@ export function createFlock({ A, rng, between, colliders, bounds, waters, events
     },
     // Step 3: a chick at the coop hops up the ramp and in, and is out of sight
     // until homeChick. The line behind the cat closes up.
+    /** @param {string} id */
     coopChick(id) {
       const c = chicks.find((k) => k.id === id);
       if (!c || c.hidden || c.coop) return false;
