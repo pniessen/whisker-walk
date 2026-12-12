@@ -33,7 +33,9 @@
   import { applyDusk, duskEnv, tintDuskLawn } from '/src/render/dusk.js';
   import { build } from '/src/world/greenhouse.js';
 
+  import { installSoftPoints } from '/src/render/softpoints.js';
   const params = new URLSearchParams(location.search);
+  if (params.get('soft') !== '0') installSoftPoints(THREE.PointsMaterial); // the game's cap on soft sprites (game/walkbuild.js); ?soft=0 = the old look
   window.__errs = []; const ce = console.error; console.error = (...a) => { window.__errs.push(String(a[0]).slice(0, 600)); ce(...a); };
   const rm = params.get('rm') === '1';
   const DUSK = params.get('dusk') === '1';
@@ -553,6 +555,13 @@
     p56_slug: { at: [10, 33], face: [0, -1], secs: 12, cam: { pos: [13.3, 0.8, 32.4], look: [12.95, 0.0, 33.6], fov: 45 }, hold: true },
     p56_slug2: { at: [10, 33], face: [0, -1], secs: 24, cam: { pos: [14.6, 1.5, 31.4], look: [13.3, 0.0, 33.6], fov: 48 }, hold: true },
     p56_kite: { at: [10, 33], face: [0, -1], secs: 8, cam: { pos: [24.0, 4.0, 24.6], look: [20.8, 5.0, 29.4], fov: 45 }, hold: true },
+    // the haze job (fix-haze-blobs): in the Orchid Room at the play camera, standing still at the vista (secs 8) and walking by the benches
+    haze_orchid1: { at: [-24, -9], face: [-1, 0], secs: 8, act: 'still' },
+    haze_orchid2: { at: [-21, -7], face: [-1, 0], secs: 8, act: 'still' },
+    haze_orchid3: { at: [-28, -5.5], face: [-1, 0], secs: 8, act: 'still' },
+    // the gardener's rare orchid (?hour=19&dusk=1&fx=orchid:1) with the camera 2 to 3 m from it: its spotlight discs are 4 m wide
+    haze_orchid_close: { at: [-22, -9], face: [-1, 0], secs: 6, cam: { pos: [-20.6, 1.5, -9.4], look: [-24.5, 1.0, -9], fov: 60 }, hold: true },
+    haze_orchid_close2: { at: [-24.5, -7.6], face: [0, -1], secs: 6, cam: { pos: [-25.8, 1.6, -6.4], look: [-23.5, 0.9, -9], fov: 60 }, hold: true },
     palms: { at: [-6, -9], face: [-1, 0], cam: { pos: [12, 2.4, -2.2], look: [-6, 4, -12], fov: 60 }, hold: true },
   };
   window.__shot = (name) => {

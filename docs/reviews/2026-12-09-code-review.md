@@ -34,7 +34,7 @@ Per-frame allocations (finding 12), for whoever next touches these files:
 - `src/errands/index.js:100-102` `syncRows` (#406, every walk frame). Fixed: #715.
 - `src/placestory/park/scene.js:121`, `park/index.js:99` (#287, the Park story).
 - `src/jobs/needstwo.js:36` (#314, while a moment waits). Fixed: #715.
-- `src/jobs/cuejob.js:21`, `:176` (Fixed: #705); `src/placestory/cuestory.js:100`, `:131`, `:140`; `src/placestory/market/marketlivemouth.js:31` (#421, #422, #433, behind `?cues=1`).
+- `src/jobs/cuejob.js:21`, `:176` (Fixed: #705); `src/placestory/cuestory.js:100`, `:131`, `:140` (Fixed: #716); `src/placestory/market/marketlivemouth.js:31` (#421, #422, #433, behind `?cues=1`).
 
 Notes, not defects:
 - #317 monthly-events: `src/monthly.js`'s header still says "No new save key", but the PR adds `monthly` (with `SAVE_FORMAT` 5 to 6, correctly).

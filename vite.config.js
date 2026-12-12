@@ -92,12 +92,13 @@ export function applyBoardSplash(html, { mode = '' } = {}) {
 
 function cspPolicy(mode) {
   let env = {};
+  const stamp = buildStamp();
   return {
-    name: 'csp-policy',
+    name: 'csp-policy', // the page's build-time edits: the build stamp and the Board splash line too
     configResolved(config) {
       env = config.env;
     },
-    transformIndexHtml: { order: 'post', handler: (html) => applyCsp(applyBoardSplash(html, { mode }), { mode, env }) },
+    transformIndexHtml: { order: 'post', handler: (html) => applyCsp(applyBoardSplash(applyBuildStamp(html, stamp), { mode }), { mode, env }) },
   };
 }
 
@@ -130,7 +131,9 @@ function iosPrune(outDir = IOS_OUT_DIR, name = 'ios-prune') {
 // changes) and the UTC build date, shown in Game settings. Computed once at
 // config time, so it is the same for `vite`, `vite build` and `--mode ios`; a
 // shallow CI checkout still has HEAD. Without git (or outside a repo) the
-// build must not fail, so it falls back to 'dev'.
+// build must not fail, so it falls back to 'dev'. It goes into the page, never
+// into the code (no `define`): a chunk holding it would be renamed by every
+// deploy, and so would every chunk that imports that one.
 export function buildStamp(now = new Date()) {
   let sha = 'dev';
   try {
@@ -141,6 +144,11 @@ export function buildStamp(now = new Date()) {
     /* no git: keep whatever we have */
   }
   return `${sha} · ${now.toISOString().slice(0, 10)}`;
+}
+
+// src/buildstamp.js reads this <meta> from the page at run time.
+export function applyBuildStamp(html, stamp) {
+  return html.replace('</head>', `  <meta name="build-stamp" content="${stamp}" />\n  </head>`);
 }
 
 // "The Dad Show" signs (src/world/dadshow.js): on unless features/editions.json turns the `dadShowSigns` line off for the edition built.
@@ -154,7 +162,7 @@ export function dadShowSigns(mode) {
 // GitHub Pages serves the app from /whisker-walk/, so production builds need
 // that base path; dev stays at / so localhost play is unaffected.
 export default defineConfig(({ command, mode }) => ({
-  define: { __BUILD_STAMP__: JSON.stringify(buildStamp()), __PRIVATE_FAMILY__: JSON.stringify(isFamily(mode)), __BOARD__: JSON.stringify(isBoard(mode)), __DAD_SHOW_SIGNS__: JSON.stringify(dadShowSigns(mode)) },
+  define: {__PRIVATE_FAMILY__: JSON.stringify(isFamily(mode)), __BOARD__: JSON.stringify(isBoard(mode)), __DAD_SHOW_SIGNS__: JSON.stringify(dadShowSigns(mode)) },
   base: mode === IOS_MODE || isFamily(mode) || isBoard(mode) ? './' : command === 'build' ? '/whisker-walk/' : '/',
   // The manifest is how scripts/buildjson.mjs and the tests tell start-up from places.
   build: {
