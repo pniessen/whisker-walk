@@ -12,7 +12,7 @@ import { createGlimpse } from './glimpse.js';
 import { ensureJobStyle } from './jobbox.js';
 import { placeBelow, clearToasts } from '../world/guideroom.js';
 import { phrase } from '../clanphrases.js';
-import { createPreviewFrame, closePreviewFrame } from '../placestory/frameui.js';
+import { createPreviewFrame, closePreviewFrame } from './frameui.js';
 
 const FADE_OUT = 0.5; // seconds before the end the caption starts to fade
 const CSS = `
