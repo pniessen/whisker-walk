@@ -1,6 +1,6 @@
 // The skateboard on a walk (src/skate/boardlive.js) over the real built Neighborhood, with a stand-in session, cat, player and camera: the prompts, getting on and off,
 // everything that sets her down, and "she can always get off" over every reachable cell of the rideable ground. The switch (src/skateflag.js) is checked here too.
-import { describe, it, expect, vi, beforeEach } from 'vitest';
+import { describe, it, expect, vi, beforeEach, afterEach } from 'vitest';
 import * as THREE from 'three';
 import { canvasStub } from './helpers/growriver.js';
 import { floodFrom } from './helpers/flood.js';
@@ -22,6 +22,8 @@ const walkable = (x, z) => isWalkableAt(area, x, z);
 const spawnFlood = floodFrom(area, area.spawn, walkable);
 const onFoot = (p) => walkable(p.x, p.z) && spawnFlood.reachesWithin(p.x, p.z, 0.8);
 let live = null;
+// A phone has body.touch-mode (src/profile.js): the tricks line names the buttons on it, and the keys and the pad otherwise.
+const setPhone = (/** @type {boolean} */ on) => { document.body = { classList: { contains: (/** @type {string} */ c) => on && c === 'touch-mode' } }; };
 
 function rig({ people = [] } = {}) {
   const cat = new THREE.Object3D();
@@ -50,7 +52,7 @@ const offAndFree = (r) => {
   expect(onFoot(r.cat.position), JSON.stringify(r.cat.position)).toBe(true);
 };
 
-beforeEach(() => { live?.dispose(); live = null; });
+beforeEach(() => { live?.dispose(); live = null; setPhone(false); });
 
 describe('on and off', () => {
   it('offers the board near it only, and "Hop off" while riding', () => {
@@ -246,6 +248,47 @@ describe('the switch', () => {
   });
 });
 
+// The touch buttons' words while she rides (touchui.js takes them off the bus as 'skate:buttons'): riding sends them, every way off sends null.
+describe('the touch buttons while she rides', () => {
+  let sent = /** @type {unknown[]} */ ([]);
+  let unsub = () => {};
+  beforeEach(() => { sent = []; unsub = bus.on('skate:buttons', (w) => sent.push(w)); });
+  afterEach(() => unsub());
+  it('riding sends the jump, kickflip and spin words from the phrase list; getting off sends null', () => {
+    const r = rig();
+    r.hopOn();
+    expect(sent).toEqual([{
+      pounce: { label: SKATE_LINES['skate.btn.jump'], name: SKATE_LINES['skate.name.jump'] },
+      meow: { label: SKATE_LINES['skate.btn.kickflip'], name: SKATE_LINES['skate.name.kickflip'] },
+      camera: { label: SKATE_LINES['skate.btn.spin'], name: SKATE_LINES['skate.name.spin'] },
+    }]);
+    expect(sent[0]).toMatchObject({ pounce: { label: 'jump', name: 'Jump' }, meow: { label: 'kickflip', name: 'Kickflip' }, camera: { label: 'spin', name: 'Spin' } });
+    expect(live.promptAt(r.cat.position)).toBe('Hop off');
+    live.interact();
+    expect(sent.at(-1)).toBe(null);
+    expect(sent).toHaveLength(2);
+  });
+  it('a fight takes her off and the walk\'s words come back', () => {
+    const r = rig();
+    r.hopOn();
+    r.session.fight = {};
+    r.tick();
+    offAndFree(r);
+    expect(sent.at(-1)).toBe(null);
+  });
+  it('a walk that ends while she rides gives the words back', () => {
+    const r = rig();
+    r.hopOn();
+    live.dispose();
+    live = null;
+    expect(sent.at(-1)).toBe(null);
+  });
+  it('a walk that never had her on a board sends nothing', () => {
+    rig();
+    expect(sent).toEqual([]);
+  });
+});
+
 describe('the tricks on a walk', () => {
   const rolling = (r) => { r.hopOn(); r.push(0, 1); for (let i = 0; i < 20; i++) r.tick(); };
   const deck = () => scene.children.at(-2);
@@ -263,11 +306,26 @@ describe('the tricks on a walk', () => {
     }
     return seen;
   }
+  it('on a phone the line names the buttons on screen; with keys or a pad it names those', () => {
+    const said = (/** @type {boolean} */ phone) => {
+      setPhone(phone);
+      const lines = [];
+      const off = bus.on('discovery', (e) => { if (e.key === 'skate-tricks') lines.push(e.label); });
+      rolling(rig());
+      off();
+      return lines;
+    };
+    expect(said(true)).toEqual([SKATE_LINES['skate.tricks']]);
+    expect(said(false)).toEqual([SKATE_LINES['skate.tricks.keys']]);
+    expect(SKATE_LINES['skate.tricks']).toMatch(/jump, kickflip and spin buttons/);
+    expect(SKATE_LINES['skate.tricks.keys']).toMatch(/Space or A jumps, V or B flips, C or Y spins/);
+  });
   it('the jump, meow and camera buttons are the ollie, the kickflip and the spin; she lands riding', () => {
     const lines = [];
     const off = bus.on('discovery', (e) => { if (e.key === 'skate-tricks') lines.push(e.label); });
     let landed = 0;
     const offLand = bus.on('pounce:land', () => { landed++; });
+    setPhone(true);
     const r = rig();
     rolling(r);
     expect(lines).toEqual([SKATE_LINES['skate.tricks']]);

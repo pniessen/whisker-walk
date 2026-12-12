@@ -3,6 +3,7 @@ import { joystickVector, classifyTouch, pagePoint } from '../touchinput.js';
 const at = (t) => pagePoint(t.clientX, t.clientY, window.innerWidth, window.innerHeight, document.documentElement?.classList?.contains('flipped') === true);
 import { createPinchTracker } from '../camzoom.js';
 import { PAW } from './pawicon.js';
+import { createRideButtons } from './ridebuttons.js';
 
 // A second finger that lands within PINCH_PAIR_MS of a first finger that has
 // not moved more than STILL_PX is that finger's pinch partner, wherever on the
@@ -89,6 +90,8 @@ export function createTouchUI(root, callbacks, opts = /** @type {{ leftHanded?: 
 
   const paw = /** @type {HTMLElement} */ (wrap.querySelector('.tui-btn[data-action="pounce"]'));
   const pawBadge = /** @type {HTMLElement} */ (paw.querySelector('.tui-badge'));
+  // The words under the buttons: the walk's, or the skateboard's while she rides (ridebuttons.js). Made before the climb or the float can change.
+  const words = createRideButtons({ wrap, paw, walkName: () => CLIMB_LABEL[climb ?? 'null'], floatOn: () => kickMode });
   let climb = /** @type {'up' | 'down' | null} */ (null);
   function setClimb(kind) {
     const next = kind === 'up' || kind === 'down' ? kind : null;
@@ -96,13 +99,12 @@ export function createTouchUI(root, callbacks, opts = /** @type {{ leftHanded?: 
     climb = next;
     paw.dataset.climb = next ?? '';
     pawBadge.textContent = next ? CLIMB_MARK[next] : '';
-    paw.setAttribute('aria-label', CLIMB_LABEL[next ?? 'null']);
+    words.paintPaw();
   }
   // The Reef's kick (the pounce slot, held): where the place floats, the big paw button is HELD to rise and let go to sink (setKick). Elsewhere it is
   // the pounce button it always was, and none of this runs.
   let kickMode = false;
   let kicking = false;
-  const kickLabel = paw.querySelector('.tui-label');
   function kick(on) {
     if (kicking === on) return;
     kicking = on;
@@ -292,6 +294,7 @@ export function createTouchUI(root, callbacks, opts = /** @type {{ leftHanded?: 
       visible = !!v;
       wrap.classList.toggle('hidden', !v);
       if (!v) {
+        words.setRide(null); // a walk that ends while she rides gives the buttons their walking words back
         joyTouch = null;
         orbitTouch = null;
         pinchTouch = null;
@@ -308,16 +311,11 @@ export function createTouchUI(root, callbacks, opts = /** @type {{ leftHanded?: 
       kickMode = next;
       if (!next) kick(false);
       paw.dataset.kick = next ? '1' : '';
-      if (kickLabel) kickLabel.textContent = next ? 'float' : 'pounce';
-      paw.setAttribute('aria-label', next ? 'Float (hold to float up)' : CLIMB_LABEL[climb ?? 'null']);
+      words.paintPaw();
     },
-    setLabels(on) {
-      const each = on && typeof on === 'object';
-      wrap.classList.toggle('tui-labelled', each ? true : !!on);
-      for (const btn of wrap.querySelectorAll('.tui-btn')) {
-        btn.classList.toggle('tui-known', each ? on[/** @type {string} */ (btn.dataset.action)] === false : false);
-      }
-    },
+    setLabels: words.setLabels,
+    // The skateboard's words while she rides (boardlive.js, on the bus); null gives the walk's back.
+    setRide: words.setRide,
     // The resting ring shows again (the guided first walk's step 1, when a
     // first touch put it away and the cat still has not walked). Never while
     // a thumb is on the move side.
