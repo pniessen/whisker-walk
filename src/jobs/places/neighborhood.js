@@ -82,7 +82,8 @@ const SEED = Object.freeze({
 // ---- neighborhood-glasses: Grandpa's glasses fell into the dog's yard (listen, sneak past the dozing dog, reach out over the fence top with them, carry them to Grandpa's feet) ----
 const rest = (/** @type {JobPoint} */ p) => ({ x: p.x, z: p.z });
 const face = (/** @type {JobPoint} */ from, /** @type {JobPoint} */ to) => Math.atan2(to.x - from.x, to.z - from.z) + Math.PI; // the person models face -z
-const grandpa = () => ({ type: 'person', who: 'grandpa', kind: 'older', at: rest(GRANDPA), yaw: face(GRANDPA, GLASSES_AT), dress: { sex: 'm', glasses: false, hat: null } }); // bare-faced, squinting at the yard
+const GRANDPA_DRESS = Object.freeze({ sex: 'm', top: { kind: 'coat', color: 0x5d7fb8 }, bottom: { kind: 'trousers', color: 0x7a6a50 }, shoes: 0x5a3a28, hat: null, glasses: false });
+const grandpa = () => ({ type: 'person', who: 'grandpa', kind: 'older', at: rest(GRANDPA), yaw: face(GRANDPA, GLASSES_AT), dress: GRANDPA_DRESS }); // bare-faced, squinting at the yard
 const dog = () => ({ type: 'hood-dog', who: 'dog', at: rest(DOG_AT) });
 const GLASSES = Object.freeze({
   id: 'neighborhood-glasses', place: 'neighborhood', icon: 'glasses', premise: 'neighborhood.job.glasses.premise', finish: 'neighborhood.job.glasses.finish', ending: 'hood-glasses',
@@ -178,3 +179,4 @@ const GATE = Object.freeze({
 });
 
 export const RECIPES = Object.freeze([SEED, GLASSES, GATE]);
+export { GRANDPA_DRESS, BOY_DRESS };
