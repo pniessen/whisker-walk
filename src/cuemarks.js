@@ -53,8 +53,8 @@ function inView(/** @type {import('three').Object3D} */ o, /** @type {import('th
 }
 const shows = (/** @type {Mark} */ m, /** @type {boolean} */ on) => { for (let i = 0; i < m.mats.length; i++) m.mats[i].visible = on; };
 const better = (/** @type {Mark} */ a, /** @type {Mark | null} */ b) => !b || (a.job !== b.job ? a.job : a.d < b.d);
-let decideTierFn = null;
-let tierImportPromise = null;
+/** @type {Function | null} */ let decideTierFn = null;
+/** @type {Promise<unknown> | null} */ let tierImportPromise = null;
 /** Which marks of `scene` show in the frame `camera` is about to draw. */
 export function limitMarks(/** @type {import('three').Object3D} */ scene, /** @type {import('three').Camera} */ camera) {
   let cat = /** @type {{ x: number, z: number } | null} */ (null);
