@@ -11,6 +11,7 @@ import { headLife } from './headlife.js';
 import { headBunt } from './headbunt.js';
 import { flankRub } from './flankrub.js';
 import { tailLife } from './taillife.js';
+import { tailTap } from './tailtap.js';
 import { askPet } from './askpet.js';
 import { sleepNod } from './sleepnod.js';
 import { whiskerLife } from './whiskerlife.js';
@@ -30,6 +31,7 @@ export function bodyLook(cat, state, t, moveSpeed, reducedMotion) {
   headBunt(cat, state, t, reducedMotion); // greeting a cat close by, her head presses to it (cat/headbunt.js)
   flankRub(cat, state, t, moveSpeed, reducedMotion); // beside a still friend she rubs her cheek and flank along them; the tail's mood reads the curl (cat/flankrub.js)
   tailLife(cat, state, t, moveSpeed, reducedMotion);
+  tailTap(cat, state, t, moveSpeed, reducedMotion); // a cat that has waited a while taps the ground with her tail tip (cat/tailtap.js)
   trotSkip(cat, state, t, moveSpeed, reducedMotion); // the bounce in the first strides toward a friend (cat/trotskip.js)
   askPet(cat, state, t, reducedMotion); // the sitting cat that asks to be petted tilts her head and lifts a paw (cat/askpet.js)
   sleepNod(cat, state, reducedMotion); // the nod before the nap, taking her head over from the tilt (cat/sleepnod.js)
