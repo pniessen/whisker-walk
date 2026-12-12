@@ -25,12 +25,16 @@ export function bootSplash({ win = window, doc = document, storage, load = () =>
   if (!want) return undefined;
   const hide = () => { if (typeof win.__splashHide === 'function') win.__splashHide(); };
   const inApp = !!win.webkit?.messageHandlers?.launch;
-  // The old logo is hidden so the drawn one takes its place without a jump. In the app it stays up while the native cover fades
-  // (LaunchCover.swift: 0.25 s, on "painted"), so the cover never fades onto an empty page; the swap comes with the show.
+  // The old logo stays up until the renderer is in hand: then it is hidden and the drawn one shown in the same task (runShow starts the
+  // renderer, which calls showStage), so no frame is bare navy. If the code never arrives, the old logo stays and the splash ends as usual.
+  // In the app it also stays up while the native cover fades (LaunchCover.swift: 0.25 s, on "painted").
   const hideOldLogo = () => doc.getElementById?.('splash')?.classList?.add('flat-pending');
-  if (!inApp) hideOldLogo();
   /** @param {import('./show.js').SplashRenderer} renderer */
-  const go = async (renderer) => { (await import('./show.js')).runShow({ win, doc, storage: store, record, renderer, hide }); }; // the core is fetched only for a show
+  const go = async (renderer) => {
+    const { runShow } = await import('./show.js'); // the core is fetched only for a show
+    hideOldLogo();
+    runShow({ win, doc, storage: store, record, renderer, hide });
+  };
   const drawn = async () => { await go((await load()).createFlatRenderer()); };
   const threeD = async () => {
     /** @type {import('./show.js').SplashRenderer | null} */
@@ -44,7 +48,6 @@ export function bootSplash({ win = window, doc = document, storage, load = () =>
   };
   return new Promise((resolve) => {
     win.setTimeout(() => {
-      hideOldLogo();
       (want === '3d' ? threeD() : drawn()).catch(hide).then(() => resolve(), () => resolve());
     }, inApp ? COVER_FADE_MS : 0);
   });
