@@ -32,6 +32,7 @@ import { bus } from '../events.js';
 import { markRest } from '../cat/restlook.js';
 import { isWalkableAt } from '../player.js';
 import { stickTakesOff } from '../climbing.js';
+import { deviceStill } from '../reducedmotion.js';
 /** @typedef {import('../types/gameplay.js').PlaySession} PlaySession */
 /** @typedef {import('../types/gameplay.js').SessionArg} SessionArg */
 /** @typedef {import('../types/gameplay.js').Player} Player */
@@ -527,7 +528,7 @@ export function createAvatarUpdater({
     // below stays `pose`.
     s.pose = wirePose(pose); cat.userData.stretchT = pose === 'stretch' ? Math.min(1, Math.max(0, 1 - s.stretchTime)) : undefined; cat.userData.scaredT = pose === 'scared' ? (cat.userData.scaredT === undefined ? 0 : cat.userData.scaredT + dt) : undefined; cat.userData.scaredLeft = s.freezeTime; // how far through the wake-up stretch (cat/stretchease.js); how long scared, how long left (cat/scaredease.js)
     cat.userData.purr = purrStep(cat.userData.purr ?? 0, s.rest?.kind === 'nap', dt); // how much she shows the purr she makes (cat/purrflutter.js)
-    const reducedMotion = settings.get('reducedMotion');
+    const reducedMotion = settings.get('reducedMotion') || deviceStill(s); // the switch, or the device's setting (asked once a walk)
     const ws = player.waterState;
     const sp = shakeProgress(ws), amount = Math.sin(Math.PI * sp); cat.userData.shakeP = sp > 0 ? sp : undefined; // the shake's wave reads the progress (cat/shakewave.js)
     // The Reef's swim pose (cat/reefswim.js): only where the place has a float, so nothing anywhere else moves a byte.
@@ -551,6 +552,7 @@ export function createAvatarUpdater({
       const nw = aimNotice(cat, s.notice?.at ?? null, dt, speed, { kind: s.notice?.kind, pose: drawn });
       aimEars(cat, cat.userData.noticeAim?.at, nw);
     }
+    cat.userData.listenDo?.(cat, drawn, t, speed, reducedMotion); // and a forepaw lifts as she listens (cat/listenpaw.js, in the lazy cat-life chunk)
     // Sets y outright: ground + perchY + hopY (where player.js drew it) − sink + bob.
     // A fight (game/clanfight.js) lifts, pitches and rolls the cat through
     // s.fightLift / s.fightPitch / s.fightRoll; applyWaterLook sets them. The

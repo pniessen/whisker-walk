@@ -4,18 +4,20 @@
 //   take    the things she can take or use now (Twinkle, always): unfound search items, the item to pick up, the hunted creature; and a step early, what the
 //           listen, sneak, wade or reach step leads straight to. TAKE_HERE lists the three steps whose own beacon is the thing.
 //   caller  who wants her (Call rings): the step's actor, else the one near the delivery. A step with its own 'callring' or 'beckon' effect already has rings.
+//           Rings only while the caller stands where the step wants her (RING_NEAR), and never round a watcher: they must not lead her to a bystander.
 //   goal    where the step wants her (map pin; Pillar after the job wait or when asked; the head turn): the item until it is in her mouth, then step.where;
 //           a followed or hunted creature; the nearest unfound item; the one she gives what she found to.
 // A finished step changes the world: a burst of confetti where it was done, the character there waves, and a carried thing is drawn big enough to see.
 import { openStep } from '../cueladder.js';
-import { STAR_LIFT, pawTrail, twinkle, widest } from '../cuemarks.js';
+import { RING_NEAR, STAR_LIFT, pawTrail, twinkle, widest } from '../cuemarks.js';
 import { burst, callRings, pillar } from '../cuesigns.js';
+import { trailRoute } from '../trailroute.js';
 
 /** @typedef {{ x: number, y?: number, z: number }} Pt */
 /** @typedef {{ group?: { position: Pt, visible?: boolean }, call?: () => void, faceTo?: (p: Pt) => void }} Actor */
 /** @typedef {{ id: string, mesh: import('three').Object3D, holder?: unknown, onGround?: boolean, coming?: boolean }} Item */
 /** @typedef {{ add(o: unknown): void }} SceneLike */
-/** @typedef {{ kind: string, where: Pt & { r?: number }, items?: Pt[], itemAt?: Pt, item?: string, holding?: string, give?: { who: string }, fx?: string[], handoff: { at: Pt, actor?: { who?: string } }, beacon: { at: Pt, fx?: string[], beckon?: string, actor?: { who?: string } } }} Step */
+/** @typedef {{ kind: string, where: Pt & { r?: number }, items?: Pt[], itemAt?: Pt, item?: string, holding?: string, give?: { who: string }, fx?: string[], watcher?: { actor?: { who?: string } }, handoff: { at: Pt, actor?: { who?: string } }, beacon: { at: Pt, fx?: string[], beckon?: string, actor?: { who?: string } } }} Step */
 /** @typedef {{ actors: Map<string, Actor>, s?: { found: Set<number>, carry: number }, moverState?: Pt | null, moverActor?: Actor | null }} Handle */
 /** @typedef {{ session: { cat: { position: Pt }, findCard?: unknown, storyCard?: { isOpen?: () => boolean }, notice: unknown, cuePin?: unknown, cueAsk?: unknown, reducedMotion?: boolean, carry?: { mouth?: { held?: { id: string, kind?: string, job?: boolean } | null }, items?: { list?: Item[] } } }, cues: { play(name: string, at: unknown, o: object): unknown }, scene: SceneLike, groundY?: (x: number, z: number) => number, now(): number, cast?: { actors: Map<string, Actor> } }} Kit */
 // A card is up: the pause card (#overlay), a place story's card, or a find card. The last two are flags, read every frame; the pause card is only on the page,
@@ -27,6 +29,7 @@ const TRAIL_SECONDS = 10;
 const HEAD_SECONDS = 1.5;
 const NEAR_ITEM = 2.5; // metres past a step's zone at which the next step's item counts as lying "there"
 const RECEIVER = 3; // metres past the delivery zone to look for whoever receives
+const GLINTS = Object.freeze({ 'key-glint': undefined, 'glasses-glint': 0.8 }); // a step effect's own glints, and their size (none: a Twinkle's own)
 const REACT = 12; // metres: how far a character may be and still answer a finished step
 const HELD_SIZE = 0.9; // metres: a carried object is drawn at least this big (less is hidden behind her head)
 const HELD_MOST = 2.4; // times its own size, at most
@@ -120,17 +123,17 @@ function nearestActor(/** @type {Map<string, Actor> | undefined} */ actors, /** 
 const hasRings = (/** @type {Step} */ s) => [...(s.fx ?? []), ...(s.beacon.fx ?? [])].some((n) => n === 'callring' || n === 'beckon');
 
 // The stand-in for the job sparkle: every mark of the cue language is drawn here, from the step's state, and an ending's celebration is never a gold star.
-// One thing is the step effect's to say: the glint that rides on a carried thing ('key-glint', docksacts.js: it shows from behind her) is a small Twinkle.
+// One thing is the step effect's to say: the glint that rides on a carried thing ('key-glint', docksacts.js: it shows from behind her; 'glasses-glint', larger, lighthouseacts.js) is a Twinkle.
 /** @returns {ReturnType<typeof import('./sparkle.js').createSparkle>} the same shape, so live.js takes either */
 function quietSparkle(/** @type {SceneLike} */ scene, /** @type {boolean} */ reduced) {
   let star = /** @type {ReturnType<typeof twinkle> | null} */ (null);
   const drop = () => { star?.dispose(); star = null; };
   return {
     show(id, at) {
-      if (id !== 'key-glint') return;
-      if (!star) { star = twinkle(at, { reduced, job: true }); scene.add(star.obj); } else star.move(at);
+      if (!(id in GLINTS)) return;
+      if (!star) { star = twinkle(at, { reduced, job: true, size: GLINTS[/** @type {keyof typeof GLINTS} */ (id)] }); scene.add(star.obj); } else star.move(at);
     },
-    hide(id) { if (id === 'key-glint') drop(); },
+    hide(id) { if (id && id in GLINTS) drop(); },
     pulse() {},
     update(dt) { star?.update(dt); },
     dispose: drop,
@@ -172,7 +175,9 @@ export function createCueJob(/** @type {{ scene: SceneLike, reduced?: boolean }}
     let col = /** @type {ReturnType<typeof pillar> | null} */ (null);
     let trail = /** @type {ReturnType<typeof pawTrail> | null} */ (null), trailLeft = 0;
     const caller = () => (step.kind === 'hunt' ? null : callerOf(k, step, handle));
-    const rings = hasRings(step) ? null : callRings(() => { const g = caller()?.group; return g && g.visible !== false ? g.position : null; }, { reduced, job: true });
+    const watching = handle?.actors.get(step.watcher?.actor?.who ?? '');
+    const ringAt = () => { const a = caller(), g = a?.group; return g && a !== watching && g.visible !== false && flat(g.position, now.goal) <= RING_NEAR ? g.position : null; };
+    const rings = hasRings(step) ? null : callRings(ringAt, { reduced, job: true });
     if (rings) k.scene.add(rings.obj);
     const dropTrail = () => { trail?.dispose(); trail = null; };
     const ev = { event: false, paused: false }; // what h.update is told each frame
@@ -198,7 +203,7 @@ export function createCueJob(/** @type {{ scene: SceneLike, reduced?: boolean }}
         trail: () => {
           dropTrail();
           const c = k.session.cat.position, t = now.goal, n = Math.max(3, Math.min(10, Math.round(flat(c, t) / 1.5)));
-          trail = pawTrail({ x: c.x, y: k.groundY ? k.groundY(c.x, c.z) : 0, z: c.z }, t, { steps: n });
+          trail = pawTrail({ x: c.x, y: k.groundY ? k.groundY(c.x, c.z) : 0, z: c.z }, t, { steps: n, ...trailRoute(recipe.place, c, t) });
           k.scene.add(trail.obj);
           trailLeft = TRAIL_SECONDS;
         },

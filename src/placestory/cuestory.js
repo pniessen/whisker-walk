@@ -15,6 +15,7 @@ import { openStep } from '../cueladder.js';
 import { stillMotion } from '../reducedmotion.js';
 import { pawTrail, twinkle } from '../cuemarks.js';
 import { callRings, pillar } from '../cuesigns.js';
+import { trailRoute } from '../trailroute.js';
 import { Raycaster, Vector3 } from 'three';
 import { frameBeat } from '../cuebeat.js';
 import { createGlimpseLive } from '../jobs/glimpselive.js';
@@ -27,8 +28,10 @@ const BEAT_FAR = 10; // metres: a goal nearer than this is already in her view
 const BEAT_FIRST = 4; // seconds into the walk before the first beat (the card and the first sight come first)
 const TRAIL_SECONDS = 10;
 const HEAD_SECONDS = 1.5;
-const MOVED = 2; // metres a goal may drift (a character walking) before the ladder is told it moved
+const MOVED = 2; // metres a goal may drift (a character walking) before the ladder and the map pin are told
 const near = (/** @type {Pt | null | undefined} */ a, /** @type {Pt | null | undefined} */ b, /** @type {number} */ r) => !!a && !!b && Math.hypot(a.x - b.x, a.z - b.z) < r;
+
+/** @type {readonly Pt[]} */ const NONE = [];
 
 /** @param {StoryHost} host */
 export function createStoryCues(host) {
@@ -41,9 +44,15 @@ export function createStoryCues(host) {
   let age = 0, now = 0, broken = false;
   /** @type {{ key: string, n: number, goal: Pt | null, setAt: Pt | null, caller: Pt | null, line: (() => void) | null, h: ReturnType<typeof openStep>, col: ReturnType<typeof pillar> | null, trail: ReturnType<typeof pawTrail> | null, trailLeft: number, beatIn: number } | null} */
   let cur = null;
-  const rings = callRings(() => (cur?.caller && !near(cur.caller, host.cat.position, 3.5) ? { x: cur.caller.x, y: gy(cur.caller), z: cur.caller.z } : null), { reduced, job: true });
+  const ringAt = { x: 0, y: 0, z: 0 }; // (reused each frame: the rings copy it at once)
+  const callerAt = () => { const p = cur?.caller; if (!p || near(p, host.cat.position, 3.5)) return null; ringAt.x = p.x; ringAt.y = gy(p); ringAt.z = p.z; return ringAt; };
+  const rings = callRings(callerAt, { reduced, job: true, max: 4.5 });
   scene.add(rings.obj);
-  /** @type {Map<string, ReturnType<typeof twinkle>>} */ const stars = new Map();
+  // The Twinkles. `x`, `z`, `level`: the spot (of a point with no id) that last gave this key, so the same spot next frame needs no new string.
+  /** @type {{ key: string, x: number, z: number, level: number | undefined, t: ReturnType<typeof twinkle>, seen: number }[]} */ const stars = [];
+  let sweep = 0;
+  /** @type {Element | null | undefined} */ let card = null; // the story card, looked up again only while there is none or it has left the page
+  const frame = { event: false, paused: false }; // what the ladder is told each frame, reused
   /** @type {ReturnType<typeof createGlimpseLive> | null} */ let beat = null;
 
   const dropTrail = () => { if (cur?.trail) { cur.trail.dispose(); cur.trail = null; } };
@@ -93,7 +102,7 @@ export function createStoryCues(host) {
         trail: (t) => {
           me.trail?.dispose();
           const c0 = host.cat.position, n = Math.max(3, Math.min(10, Math.round(Math.hypot(t.x - c0.x, t.z - c0.z) / 1.5)));
-          me.trail = pawTrail({ x: c0.x, y: c0.y ?? gy(c0), z: c0.z }, t, { steps: n }); // (from her paws: she may be on a roof)
+          me.trail = pawTrail({ x: c0.x, y: c0.y ?? gy(c0), z: c0.z }, t, { steps: n, ...trailRoute(host.place, c0, t) }); // (from her paws: she may be on a roof)
           scene.add(me.trail.obj);
           me.trailLeft = TRAIL_SECONDS;
         },
@@ -103,26 +112,45 @@ export function createStoryCues(host) {
     cur = me;
   }
 
+  function starByKey(/** @type {string} */ key) {
+    for (let i = 0; i < stars.length; i++) if (stars[i].key === key) return stars[i];
+    return null;
+  }
+  function starAt(/** @type {Pt} */ p) {
+    for (let i = 0; i < stars.length; i++) { const s = stars[i]; if (s.x === p.x && s.z === p.z && s.level === p.level) return s; }
+    return null;
+  }
+  // Every frame, so nothing is made unless the list changed (a story may hand over fresh objects each time: they are matched by id, else by spot).
   function syncStars(/** @type {readonly Pt[]} */ list) {
-    const want = new Set();
-    for (const p of list) {
-      const id = p.id ?? `${p.x.toFixed(1)},${p.z.toFixed(1)},${p.level ?? ''}`;
-      want.add(id);
-      let t = stars.get(id);
-      if (!t) { t = twinkle({ x: p.x, y: gy(p) + (p.up ?? 0), z: p.z }, { reduced, job: true }); scene.add(t.obj); stars.set(id, t); }
-      else if (p.id) { t.obj.position.x = p.x; t.obj.position.z = p.z; } // (a thing adrift)
+    sweep++;
+    for (let i = 0; i < list.length; i++) {
+      const p = list[i];
+      let key = p.id, s = key == null ? starAt(p) : starByKey(key), made = false;
+      if (!s) {
+        key ??= `${p.x.toFixed(1)},${p.z.toFixed(1)},${p.level ?? ''}`;
+        s = starByKey(key);
+        if (!s) {
+          s = { key, x: NaN, z: NaN, level: undefined, t: twinkle({ x: p.x, y: gy(p) + (p.up ?? 0), z: p.z }, { reduced, job: true }), seen: sweep };
+          scene.add(s.t.obj); stars.push(s); made = true;
+        }
+        if (p.id == null) { s.x = p.x; s.z = p.z; s.level = p.level; }
+      }
+      if (p.id && !made) { s.t.obj.position.x = p.x; s.t.obj.position.z = p.z; } // (a thing adrift)
+      s.seen = sweep;
     }
-    for (const [id, t] of stars) if (!want.has(id)) { t.dispose(); stars.delete(id); }
+    for (let i = stars.length - 1; i >= 0; i--) if (stars[i].seen !== sweep) { stars[i].t.dispose(); stars.splice(i, 1); }
   }
 
   /** @param {number} dt @param {Pt} cat @param {{ cue?: () => Cue | null } | Cue | null} from */
   function tick(dt, cat, from) {
     const c = from && 'cue' in from ? from.cue?.() ?? null : /** @type {Cue | null} */ (from && 'key' in from ? from : null);
     age += dt; now += dt;
+    // ONE "go here" at a time: while a place job is open its marks are the only ones. The story's are all taken down (no celebration; they come back after).
+    if (/** @type {{ job?: { active?: boolean } | null }} */ (/** @type {unknown} */ (session)).job?.active) { stopBeat(); closeStep(); syncStars([]); rings.update(dt); return; }
     if (!c) {
       if (cur) answer(cur.goal ?? cur.caller);
-      stopBeat(); closeStep(); syncStars([]); // (the beat too: with no cue, as with a second cat in, afterCamera never ends it and glimpseHold would keep her still)
-      rings.update(dt, cat);
+      stopBeat(); closeStep(); syncStars(NONE); // (the beat too: with no cue, as with a second cat in, afterCamera never ends it and glimpseHold would keep her still)
+      rings.update(dt);
       return;
     }
     let event = false;
@@ -135,27 +163,28 @@ export function createStoryCues(host) {
     const me = /** @type {NonNullable<typeof cur>} */ (cur);
     me.caller = c.caller ?? null; me.line = c.line ?? me.line; me.goal = c.goal ?? null;
     const aim = me.goal ?? me.caller ?? c.take?.[0];
-    if (aim && me.setAt && !near(aim, me.setAt, MOVED)) { me.setAt = at(aim); me.h.setTarget(me.setAt); }
+    if (aim && me.setAt && !near(aim, me.setAt, MOVED)) { me.setAt = at(aim); if (event) me.h.setTarget(me.setAt); else me.h.moveTarget(me.setAt); } // (a walking goal keeps the help clock: review 2026-12-09, finding 7)
     if (aim && me.col) { me.col.obj.position.set(aim.x, gy(aim), aim.z); }
-    const card = globalThis.document?.querySelector?.('[data-story-card]');
+    if (!card || card.isConnected === false) card = globalThis.document?.querySelector?.('[data-story-card]');
     const paused = !!(c.paused || ses.rest|| ses.chasing || ses.glimpseHold || ses.fair?.riding || (card && /** @type {HTMLElement} */ (card).style.display !== 'none'));
-    me.h.update(dt, cat, { event, paused });
+    frame.event = event; frame.paused = paused;
+    me.h.update(dt, cat, frame);
     me.col?.update(dt, cat);
     if (me.trail && (me.trailLeft -= dt) <= 0) dropTrail();
     if (me.beatIn > 0 && !event && !c.paused) {
       me.beatIn -= dt;
       if (me.beatIn <= 0 && aim && !beat && c.beat !== false) startBeat(aim, cat);
     }
-    syncStars(c.take ?? []);
-    for (const t of stars.values()) t.update(dt, cat);
-    rings.update(dt, cat);
+    syncStars(c.take ?? NONE);
+    for (let i = 0; i < stars.length; i++) stars[i].t.update(dt, cat);
+    rings.update(dt);
   }
 
   return {
     /** Each frame, with what the story's cue() says (null: no step is open). */
     update(/** @type {number} */ dt, /** @type {Pt} */ cat, /** @type {{ cue?: () => Cue | null } | Cue | null} */ from) {
       if (broken) return;
-      try { tick(dt, cat, from); } catch (err) { broken = true; stopBeat(); closeStep(); syncStars([]); console.warn('cue marks off:', err); } // (a mark must never end a story)
+      try { tick(dt, cat, from); } catch (err) { broken = true; stopBeat(); closeStep(); syncStars(NONE); console.warn('cue marks off:', err); } // (a mark must never end a story)
     },
     /** After the walk's own camera is placed: the beat writes the camera. */
     afterCamera(/** @type {number} */ dt) {
@@ -164,7 +193,7 @@ export function createStoryCues(host) {
     },
     get open() { return cur?.key ?? null; },
     dispose() {
-      closeStep(); syncStars([]); stopBeat();
+      closeStep(); syncStars(NONE); stopBeat();
       rings.dispose();
     },
   };

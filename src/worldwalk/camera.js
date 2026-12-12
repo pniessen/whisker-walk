@@ -93,6 +93,13 @@ export function createCameraRig({ land = [], groundAt = () => 0, reduced = false
     get whole() { return along(want.dist) >= WHOLE_AT; },
     /** Looked away from the cat: the "back to cat" button shows then. */
     get panned() { return Math.hypot(want.px, want.pz) > PAN_SHOWN; },
+    /** The zoom and tilt it is heading for are at an end (the map's buttons grey out). */
+    get atNear() { return want.dist <= near + 1e-6; },
+    get atFar() { return want.dist >= far - 1e-6; },
+    get atLow() { return want.tilt <= TILT_MIN + 1e-6; },
+    get atHigh() { return want.tilt >= TILT_MAX - 1e-6; },
+    /** No hand may tilt it (a style's frame, or an angle held). */
+    get tiltLocked() { return frameLock || heldTilt !== null; },
     setReduced(/** @type {unknown} */ on) { reduced = !!on; },
     /** The zoom's two ends; the far one follows the screen's shape. Zoomed all the way out stays all the way out. */
     setRange(/** @type {number} */ n, /** @type {number} */ f) {

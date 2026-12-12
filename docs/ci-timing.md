@@ -1,6 +1,43 @@
 # CI timing
 
-## Cost table re-measured (2026-12-10)
+## Cost table rebuilt again (2026-12-10, evening)
+
+The table below (#957) was already off by the evening: on the medians of ten later green runs it dealt shards of 466 to
+619 s of test time. Rebuilt from those runs (22:30 to 23:05 UTC) with the new one-command script:
+
+| scored on | table | 1 | 2 | 3 | 4 | 5 | 6 | 7 | 8 | spread (max-min) |
+|---|---|---|---|---|---|---|---|---|---|---|
+| the ten runs it was built from | old | 557 | 507 | 619 | 466 | 526 | 511 | 491 | 516 | 153 |
+| the ten runs it was built from | new | 521 | 535 | 521 | 523 | 515 | 536 | 508 | 534 | 28 |
+| twelve other runs (22:03 to 22:30) | old | 508 | 583 | 518 | 490 | 626 | 483 | 599 | 498 | 143 |
+| twelve other runs (22:03 to 22:30) | new | 530 | 534 | 509 | 546 | 563 | 541 | 533 | 550 | 54 |
+
+The twelve-run rows are the fairer ones. They are seconds of test time, not wall time: each runner also loads and
+transforms its files, and one runner can be slower than the next.
+
+`HEAVY_COST` holds the same 71 files as before (so `test:quick` is unchanged), with new figures; 18 of them are now at or
+under 15 and would belong in `MID_COST` if `test:quick` were allowed to run them. `MID_COST` went from 181 rows to 168 (167 on 2026-12-11, as files were removed).
+
+### Regenerating
+
+```
+node scripts/heavycost.mjs --ci --write
+```
+
+**Checked 2026-12-11: this does not work on today's logs.** The `ci.yml` logs of 2026-12-11 and 2026-12-12 hold no per-file
+`✓ test/x.test.js (N tests) 1234ms` lines (only the summary and failures), so `--ci` reads 0 files from every run and stops
+with "no time for gorge.test.js". Until that is fixed, give it saved logs that have those lines, or use the
+`vitest --reporter=json` form in the script's header comment. The description below is how it is meant to work.
+
+It reads the logs of the ten latest green `ci.yml` runs with `gh` (or the run ids or saved log files you name), takes the
+median time of each file, rewrites both tables in `test/heavy.js` and prints the predicted shard sums, old table against
+new. Without `--write` it only prints. It never moves a file between `HEAVY_COST` and `MID_COST`, so `test:quick` runs
+the same files; it lists the rows that look as if they belong in the other table. A new slow file is added to `MID_COST`;
+move it to `HEAVY_COST` by hand if `test:quick` should skip it.
+
+---
+
+## Cost table re-measured (2026-12-10, afternoon; #957)
 
 CI runs 8 test shards. The table in `test/heavy.js` dates from 2026-11-29 (the four-shard days) and no longer matched the
 suite. It is now built from the per-file times vitest prints in CI's own logs: the median over eight green `ci.yml` runs of
@@ -9,7 +46,7 @@ suite. It is now built from the per-file times vitest prints in CI's own logs: t
 - `HEAVY_COST`: files over about 15 s on a runner (71, was 68). `test:quick` leaves these out and they start first.
 - `MID_COST` (new): files from about 4 to 15 s (181). Dealing only; `test:quick` still runs them.
 - `LIGHT_COST`: 1 (was 2). The other files average 0.58 units of test time, plus loading.
-- Units: CI seconds x 0.863, so `gorge.test.js` stays the 31 that `test/heavy.test.js` pins. Only proportions matter.
+- Units: CI seconds x 0.863 (about 0.8 after the evening rebuild), so `gorge.test.js` stays the 31 that `test/heavy.test.js` pins. Only proportions matter.
 
 ### Predicted shard sums (worker-seconds of test time)
 
@@ -22,13 +59,6 @@ The new table is scored on the runs it was built from, and one runner can be muc
 shards to differ by more than 6%. A runner runs several files at once, so wall time is a fraction of these sums.
 
 With only the files over 15 s costed, the predicted spread stayed at 16-20%, which is why `MID_COST` exists.
-
-### Regenerating
-
-Take the median per file from several green runs' logs (`gh run view <id> --log`; the lines are
-`✓ test/x.test.js (N tests) 1234ms`), or use one `npx vitest run --reporter=json --outputFile=vt.json`. Express the times as a
-`vitest --reporter=json` report, scaled so `gorge.test.js` is 31 s, and run `node scripts/heavycost.mjs report.json 12`
-(`HEAVY_COST`), then with `3` and drop the rows already above (`MID_COST`).
 
 ---
 
@@ -49,6 +79,9 @@ other workers' in-flight edits; their timings are still counted. Wall times for 
 itself are NOT measured here, only predicted.
 
 ## What changed
+
+(Since written: `test` no longer needs `static` in `ci.yml` or `deploy.yml` (HQ, 2026-12-09); in `deploy.yml` it needs
+`[gate, proof]`, and `build` still waits for both `static` and `test`. The wiring below is the first version.)
 
 - `.github/workflows/deploy.yml`: new job `static` (needs `gate`, same stale check,
   node 26, `npm ci` with npm cache) runs `typecheck`, `lint`, `anycheck` once.
@@ -105,6 +138,8 @@ predict, so part of that was probably CI noise or stale rows from files that hav
 changed. Check the next three CI runs.
 
 ## Critical-path note
+
+(Out of date: since 2026-12-09 the shards start at once, not after `static`.)
 
 `static` sits before the shards, so its time (job start, cached `npm ci`, three checks)
 is added in front of the shards and removed from `build`, which runs after them:

@@ -35,6 +35,10 @@ not part of this command (see `--promote` below). The generator was made from th
 
 Tests: `test/newworld.test.js` promotes a throwaway world in memory and compares `test/fixtures/newworld-promote-golden.json` (regenerate with `--promote testmeadow --write-golden`).
 
+## A World Tour stop
+
+A World Tour stop registers with the tour balloon instead of a road: add its row to `STOPS` in `src/tour/stops.js` (area id, its flag, where the balloon sets down and where the cat steps out) and its name in `src/tour/words.js`. The balloon offers it once the world has a loader and the flag is on (all behind `?tour=1`).
+
 ## Steps
 
 1. Add the world's row to `features/worlds.json`, saying what the world **should** have. Keep rows sorted by `id`, keys in the
@@ -79,6 +83,9 @@ Every field is required; use `null` where the world has none. The type is `World
 | `storyPlace` | true when `src/placestory/list.js` has a story row for it |
 | `storyRecord` | the key in `STORY_PLACE_IDS` its story saves under, or null |
 | `walksKey` | its key in the save's `walks` (the id) |
+
+**`region`:** `wild` is the five clan lands only (woods, river, moor, pines, gorge), and a child reads it as "Wild lands" or "<Clan> lands". Every other world, however wild it looks,
+picks another region or adds one in `src/regions.js` with its own words. `--promote` refuses `--region wild`, and `test/newworld.test.js` fails on any other world filed there.
 
 ## The hand tables the test checks
 
