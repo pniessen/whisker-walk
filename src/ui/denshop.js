@@ -10,6 +10,7 @@ import { asFiniteNonNeg } from '../progression.js';
 import { escapeHtml } from '../escapehtml.js';
 import { PAW } from './pawicon.js';
 import { DEN_ITEMS, DEN_SPOTS } from '../den.js';
+import { STYLE_SPOT } from '../denpacks.js';
 import { denWord } from './denwords.js';
 import { upWord } from '../upstairswords.js';
 import { iconFor, cellFor, planOrderOk, PLAN_COLS, PLAN_ROWS } from './denplan.js';
@@ -58,9 +59,19 @@ function readDen(state, items, spots) {
   return { owned, placed };
 }
 
-function itemCard(id, item, owned, points, placedHere = true) {
+// Is this paper or floor the one on? (den.placed names it at its pseudo-spot)
+/** @type {(state: { den?: { placed?: Record<string, string> } } | null | undefined, item: import('../types/save.js').DenItem | null | undefined) => string | null} */
+const styleSpotOf = (state, item) => (item?.surface ? state?.den?.placed?.[STYLE_SPOT[/** @type {'wall' | 'floor'} */ (item.surface)]] ?? null : null);
+
+function itemCard(id, item, owned, points, placedHere = true, styleOn = false) {
   const name = escapeHtml(item?.name ?? id);
   const price = asFiniteNonNeg(item?.price, 0);
+  if (owned && item?.surface) { // a style's paper or floor: "Use it" puts it on the room, "Put away" goes back to the shipped look
+    const btn = styleOn ? `<button type="button" class="ds-later" data-den-style-off="${escapeHtml(id)}">${escapeHtml(denWord('putAway'))}</button>` : `<button type="button" class="ds-buy" data-den-style-on="${escapeHtml(id)}">Use it</button>`;
+    return `<div class="ds-card owned" data-den-item="${escapeHtml(id)}">
+      <div class="ds-name">${name}</div><div class="ds-act"><span class="ds-tag">✓ Yours${styleOn ? ' · on' : ''}</span>${btn}</div>
+    </div>`;
+  }
   if (owned) {
     return `<div class="ds-card owned" data-den-item="${escapeHtml(id)}">
       <div class="ds-name">${name}</div><div class="ds-act"><span class="ds-tag">✓ Yours${placedHere ? '' : ' · not placed'}</span></div>
@@ -112,7 +123,7 @@ function shelfHtml(owned, placed, items, stage) {
   if (!owned.length) return `<p class="ds-hint">${escapeHtml(denWord('shelfEmpty'))}</p>`;
   const where = {};
   for (const [spotId, itemId] of Object.entries(placed)) where[itemId] = spotId;
-  const chips = owned.map((id) => {
+  const chips = owned.filter((/** @type {string} */ id) => !items[id]?.surface).map((id) => {
     const at = where[id] ? spotLabel(where[id]) : denWord('notPlaced');
     const held = !!stage && stage.kind === 'hand' && stage.id === id;
     return `<button type="button" class="dp-chip${held ? ' held' : ''}${where[id] ? '' : ' loose'}" data-den-hand-item="${escapeHtml(id)}" aria-pressed="${held}">
@@ -156,7 +167,7 @@ export function renderDenShopHtml(state, items = DEN_ITEMS, spots = DEN_SPOTS, u
   const cart = typeof ui?.cartHtml === 'string' ? ui.cartHtml : '';
   const tab = hand ? 'things' : (ui && (ui.tab === 'shop' || ui.tab === 'things' || (ui.tab === 'wishes' && wishes) || (ui.tab === 'cart' && cart)) ? ui.tab : (owned.length ? 'things' : 'shop'));
   const shop = `<div class="ds-cards">
-      ${Object.entries(catalog).filter(([, item]) => typeof item?.cart !== 'number').map(([id, item]) => itemCard(id, item, owned.includes(id), points, Object.values(placed).includes(id))).join('')}
+      ${Object.entries(catalog).filter(([, item]) => typeof item?.cart !== 'number').map(([id, item]) => itemCard(id, item, owned.includes(id), points, Object.values(placed).includes(id), styleSpotOf(state, item) === id)).join('')}
       </div>`;
   const handState = hand ? { ...stage, from: fromId } : null;
   // the shelf says where a piece stands even when that is in the other room (a cart piece upstairs)

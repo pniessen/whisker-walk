@@ -41,6 +41,16 @@ describe('a thing both devices bought is paid for once', () => {
     expect(save.den.owned).toContain('bed');
     expect(save.points).toBe(75);
   });
+  it('a den style pack row (?denpacks=1) both devices bought since the base is refunded once', () => {
+    // (the pack rows are in DEN_ITEMS, so the den key's PAID line covers them; the 60 is the cabin wall's price)
+    const base = trimBase(copy(sanitizeSave({ version: 4, points: 100, den: { owned: [], placed: {} } })));
+    const side = (points, owned) => copy(sanitizeSave({ version: 4, points, den: { owned, placed: {} } }));
+    const both = mergeSaves({ local: side(40, ['cabwall']), cloud: side(40, ['cabwall']), base }).save;
+    expect(both.den.owned).toEqual(['cabwall']);
+    expect(both.points).toBe(40); // 40 + 40 - 100, plus the refund of 60
+    const one = mergeSaves({ local: side(40, ['cabwall']), cloud: side(100, []), base }).save;
+    expect(one.points).toBe(40); // bought on one side only: no refund, and nothing taken twice
+  });
   it('the extra cat slots', () => {
     expect(MORE_SLOTS_PRICE).toBe(30);
     const save = twoDevices(100, (p) => p.buyMoreSlots());

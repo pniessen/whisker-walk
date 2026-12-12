@@ -69,7 +69,7 @@ function hitY(objs, x, z, from = 20) {
 
 describe('the record', () => {
   it('returns every key the den returns except its furniture', () => {
-    const denKeys = Object.keys(buildDen(new THREE.Scene())).filter((k) => k !== 'furniture');
+    const denKeys = Object.keys(buildDen(new THREE.Scene())).filter((k) => k !== 'furniture' && k !== 'restyle'); // restyle: the den's own paper and floor (den style packs)
     expect(Object.keys(area)).toEqual(expect.arrayContaining(denKeys));
   });
 

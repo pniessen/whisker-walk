@@ -4,13 +4,15 @@
 // owns (they may stand in a room too). Pure; the den shop's chunk.
 import { DEN_ITEMS, DEN_SPOTS, denForSale } from '../den.js';
 import { PLAYROOM_SPOTS } from '../denrooms.js';
+import { denPacksOn } from '../denpackflag.js';
 
 const ROOM_SPOTS = /** @type {import('../types/save.js').DenSpot[]} */ ([...PLAYROOM_SPOTS]);
-const DOWNSTAIRS = Object.freeze(Object.fromEntries(Object.entries(DEN_ITEMS).filter(([, it]) => !it.room && !it.forRoom)));
+const DOWNSTAIRS = Object.freeze(Object.fromEntries(Object.entries(DEN_ITEMS).filter(([, it]) => !it.room && !it.forRoom && !it.pack)));
+const WITH_PACKS = Object.freeze(Object.fromEntries(Object.entries(DEN_ITEMS).filter(([, it]) => !it.room && !it.forRoom)));
 const PLAYROOM = Object.freeze(Object.fromEntries(Object.entries(DEN_ITEMS).filter(([, it]) => it.forRoom === 'room1' || typeof it.cart === 'number')));
 
 /** @param {unknown} areaId the walk's place, or null on the home screen @param {readonly string[]} owned */
 export function shopFor(areaId, owned = []) {
   if (areaId === 'playroom' && denForSale('room1', owned) && owned.includes('room1')) return { items: PLAYROOM, spots: ROOM_SPOTS, others: DEN_SPOTS };
-  return { items: DOWNSTAIRS, spots: DEN_SPOTS, others: ROOM_SPOTS };
+  return { items: denPacksOn() ? WITH_PACKS : DOWNSTAIRS, spots: DEN_SPOTS, others: ROOM_SPOTS };
 }
