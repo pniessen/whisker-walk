@@ -36,18 +36,21 @@ export const AWAY_SALT = 0xa3a9f17b;
 
 const IDS_MAX = 64;
 
+/** @param {number} wins */
 export function awayChance(wins) {
   const n = Number.isInteger(wins) && wins > 0 ? wins : 0;
   return AWAY_CHANCES[Math.min(n, AWAY_CHANCES.length - 1)];
 }
 
 // One cat's number for the walk, in [0, 1).
+/** @param {number} seed @param {string} catId */
 export function awayRoll(seed, catId) {
   const s = Number.isFinite(seed) ? seed >>> 0 : 0;
   return mulberry32(((s + seedFromCode(String(catId))) ^ AWAY_SALT) >>> 0)();
 }
 
 // Who may challenge: the ranks that roam the land.
+/** @param {string} rank */
 export function canChallengeRank(rank) {
   return rank === RANK_KEYS.warrior || rank === RANK_KEYS.apprentice;
 }
@@ -62,9 +65,11 @@ export function awayAllowed({ areaId, mine, picks = [] } = /** @type {any} */ ({
   return !(Array.isArray(picks) && picks.includes(areaId));
 }
 
+/** @type {(v: unknown) => string[]} */
 const idList = (v) => (Array.isArray(v) ? v.filter((s) => typeof s === 'string' && s.length <= 40).slice(0, IDS_MAX) : []);
 
 // A resume note's `away` part, checked like any other outside data.
+/** @param {{ wins: number, fight?: unknown, pass?: unknown, beaten?: unknown } | null | undefined} raw */
 export function sanitizeAway(raw) {
   if (!raw || typeof raw !== 'object') return null;
   const wins = Number.isInteger(raw.wins) && raw.wins >= 0 && raw.wins <= 1000 ? raw.wins : 0;
@@ -94,8 +99,10 @@ export function createAwayLedger({ seed = 0, restore = null } = /** @type {any} 
     get chance() { return awayChance(wins); },
     get cooling() { return cooldown > 0; },
     get cooldown() { return cooldown; },
+    /** @param {string} id */
     decisionOf(id) { return decided.get(id) ?? null; },
     // The first notice of a cat: decided now, at today's chance, and kept.
+    /** @param {string} id */
     decide(id) {
       const had = decided.get(id);
       if (had) return had;
@@ -103,15 +110,20 @@ export function createAwayLedger({ seed = 0, restore = null } = /** @type {any} 
       decided.set(id, d);
       return d;
     },
+    /** @param {string} id */
     isBeaten(id) { return beaten.has(id); },
     // A fight won: against roaming cat `id`, or the border patrol (no id).
+    /** @param {string | null} [id] */
     addWin(id = null) {
       wins += 1;
       if (id !== null) beaten.add(id);
     },
     startCooldown(secs = AWAY_COOLDOWN) { cooldown = Math.max(cooldown, secs); },
+    /** @param {string} id @param {number} [secs] */
     rest(id, secs = AWAY_RETRY) { resting.set(id, secs); },
+    /** @param {string} id */
     isResting(id) { return (resting.get(id) ?? 0) > 0; },
+    /** @param {number} dt */
     tick(dt) {
       if (!(dt > 0)) return;
       cooldown = Math.max(0, cooldown - dt);
@@ -120,12 +132,13 @@ export function createAwayLedger({ seed = 0, restore = null } = /** @type {any} 
       }
     },
     // May this cat square up to her now? (Distance and footing are the caller's.)
+    /** @param {string} id */
     canChallenge(id) {
       return decided.get(id) === 'fight' && !beaten.has(id) && cooldown <= 0 && !this.isResting(id);
     },
     snapshot() {
-      const fight = [];
-      const pass = [];
+      const fight = /** @type {string[]} */ ([]);
+      const pass = /** @type {string[]} */ ([]);
       for (const [id, d] of decided) (d === 'fight' ? fight : pass).push(id);
       return { wins, fight, pass, beaten: [...beaten] };
     },
@@ -141,7 +154,9 @@ export function createAwayLedger({ seed = 0, restore = null } = /** @type {any} 
 const AWAY_TURNS = [0, 1, -1, 2, -2, 3, -3];
 const AWAY_TURN = Math.PI / 6;
 const AWAY_REACH = [1, 0.75, 0.5];
+/** @param {{ x: number, z: number }} catPos @param {{ x: number, z: number }} foePos @param {(x: number, z: number) => boolean} ok */
 export function awayLanding(catPos, foePos, ok, { dist = AWAY_CHASE_DIST } = /** @type {any} */ ({})) {
+  /** @type {(p: { x: number, z: number } | null | undefined) => unknown} */
   const fin = (p) => p && Number.isFinite(p.x) && Number.isFinite(p.z);
   if (!fin(catPos) || !fin(foePos) || typeof ok !== 'function') return null;
   let dx = catPos.x - foePos.x;

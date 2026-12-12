@@ -1,16 +1,23 @@
 // What a jump reaches on the fairground (split out of src/fairsim.js, review F).
 // Reads the rides' numbers; moves nothing.
 import { RIDE, wrap } from './fairsimconst.js';
+import { buildMgr, buildWheel, buildCups, buildBoat, buildSlide, buildCoaster } from './fairsimrides.js';
 
 // createJumpTarget({ mgr, wheel, cups, boat, slide, coaster }) → jumpTarget(cat, from, last, slack, taken)
+/** @typedef {{ x: number, y?: number, z: number }} JumpPos */
+/** @param {{ mgr: ReturnType<typeof buildMgr>, wheel: ReturnType<typeof buildWheel>, cups: ReturnType<typeof buildCups>, boat: ReturnType<typeof buildBoat>, slide: ReturnType<typeof buildSlide>, coaster: ReturnType<typeof buildCoaster> }} rides */
 export function createJumpTarget({ mgr, wheel, cups, boat, slide, coaster }) {
   // ---- what a jump reaches -------------------------------------------------------
   const hit = { type: /** @type {string | null} */ (null), seat: /** @type {import('./coop/rides.js').RideSpot | null} */ (null), perch: /** @type {{ x: number, y: number, z: number } | null} */ (null) };
+  /** @type {(type: string, seat?: import('./coop/rides.js').RideSpot | null, perch?: { x: number, y: number, z: number } | null) => typeof hit} */
   const answer = (type, seat = /** @type {import('./coop/rides.js').RideSpot | null} */ (null), perch = /** @type {{ x: number, y: number, z: number } | null} */ (null)) => { hit.type = type; hit.seat = seat; hit.perch = perch; return hit; };
+  /** @type {(s: JumpPos, cat: JumpPos) => number} */
   const flat = (s, cat) => Math.hypot(s.x - cat.x, s.z - cat.z);
+  /** @type {(s: { x: number, y: number, z: number }, o: JumpPos) => number} */
   const apart = (s, o) => Math.hypot(s.x - o.x, s.y - (o.y ?? 0), s.z - o.z);
 
   // The gondola nearest `at` that is within `reach` of it, or null.
+  /** @param {JumpPos} at @param {number} reach @param {unknown} taken */
   function gondolaNear(at, reach, taken) {
     let best = /** @type {(typeof wheel.gondolas)[number] | null} */ (null);
     let bestD = reach;
@@ -23,15 +30,16 @@ export function createJumpTarget({ mgr, wheel, cups, boat, slide, coaster }) {
 
   // From one of the merry-go-round's seats: the best horse to hop to, or null.
   // `last` is the seat she hopped here from, which is not hopped straight back to.
+  /** @param {{ x: number, z: number, a?: number }} from @param {unknown} last @param {unknown} taken */
   function nextHorse(from, last, taken) {
-    let best = null;
+    let best = /** @type {(typeof mgr.horses)[number] | null} */ (null);
     let bestScore = Infinity;
     for (let i = 0; i < mgr.horses.length; i++) {
       const h = mgr.horses[i];
       if (h === from || h === last || h === taken) continue;
       const d = Math.hypot(h.x - from.x, h.z - from.z);
       if (d >= RIDE.REACH_HORSE) continue;
-      const ahead = wrap(h.a - from.a) > 1e-6;
+      const ahead = wrap(h.a - /** @type {number} */ (from.a)) > 1e-6;
       const score = d - (ahead ? RIDE.AHEAD : 0);
       if (score < bestScore) { best = h; bestScore = score; }
     }
@@ -40,6 +48,7 @@ export function createJumpTarget({ mgr, wheel, cups, boat, slide, coaster }) {
 
   // In front of the coaster's station (STATION_FRONT): on the ground before
   // its deck, on its steps or on the platform, never higher.
+  /** @param {JumpPos} cat */
   function atStation(cat) {
     const st = coaster.station;
     const p = coaster.platform;
@@ -48,9 +57,10 @@ export function createJumpTarget({ mgr, wheel, cups, boat, slide, coaster }) {
   }
   // The car of the train that is alongside the station's deck (`slack`
   // metres beyond either end of it) and nearest `cat`, or null.
+  /** @param {JumpPos} cat @param {number} slack @param {unknown} taken */
   function stationCar(cat, slack, taken) {
     const st = coaster.station;
-    let best = null;
+    let best = /** @type {(typeof coaster.cars)[number] | null} */ (null);
     let bestD = Infinity;
     for (let i = 0; i < coaster.cars.length; i++) {
       const c = coaster.cars[i];
@@ -76,6 +86,7 @@ export function createJumpTarget({ mgr, wheel, cups, boat, slide, coaster }) {
   //             on the boarding deck or the lookout for the next gondola)
   //   'slide'   from the helter-skelter's gallery onto `seat`, the chute: the slide starts
   //   'off'     off the ride, to the ground
+  /** @param {JumpPos} cat @param {(import('./coop/rides.js').RideSpot & { fair?: boolean, a?: number }) | null} from */
   function jumpTarget(cat, from, last = /** @type {import('./coop/rides.js').RideSpot | null} */ (null), slack = 0, taken = /** @type {import('./coop/rides.js').RideSpot | null} */ (null)) {
     if (from && from.fair) {
       if (from.rideId === 'mgr') {
