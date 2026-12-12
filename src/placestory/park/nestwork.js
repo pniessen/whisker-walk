@@ -1,6 +1,7 @@
 // Day 0 (the pair): notice them. Day 1 (the nest): carry three soft things to the foot of the oak while walking softly.
 import { THINGS, THING, ALL_THINGS, softly, MOVING, delivered } from './rules.js';
 import { OAK, LIES, HIGH, CLOSE } from './spots.js';
+import { NO_MARKS } from './stage.js';
 
 /** @typedef {{ x: number, y: number, z: number }} At */
 const dist = (/** @type {{ x: number, z: number }} */ a, /** @type {{ x: number, z: number }} */ b) => Math.hypot(a.x - b.x, a.z - b.z);
@@ -19,7 +20,7 @@ export function createNotice(c) {
   const { S } = c;
   let still = 0, fled = 0;
   return {
-    targets: () => [],
+    targets: () => NO_MARKS,
     update(/** @type {number} */ dt, /** @type {At} */ p, /** @type {number} */ sp) {
       const d = dist(p, OAK);
       if (fled > 0) {
@@ -63,8 +64,27 @@ export function createNestWork(c) {
   show();
 
   const lyingNear = (/** @type {At} */ p) => laid().find((id) => host.holding() !== id && dist(p, lyingAt[id]) <= REACH) ?? null;
+  // targets() is asked every frame: its lists and marks are made once and filled again. The flags are read as saved, since
+  // host.record() makes a new record each time.
+  const foot = [{ x: OAK.x, z: OAK.z, h: 1.6 }];
+  const marks = THINGS.map(() => ({ x: 0, z: 0, h: 0.5 }));
+  const left = /** @type {typeof marks} */ ([]);
+  function targets() {
+    if (host.holding()) return foot;
+    const flags = host.progression.state.placeStories?.park?.flags ?? 0;
+    let n = 0;
+    for (let i = 0; i < THINGS.length; i++) {
+      const id = THINGS[i];
+      if (flags & THING[id]) continue;
+      const m = marks[i];
+      m.x = lyingAt[id].x; m.z = lyingAt[id].z;
+      left[n++] = m;
+    }
+    left.length = n;
+    return left;
+  }
   return {
-    targets: () => (host.holding() ? [{ x: OAK.x, z: OAK.z, h: 1.6 }] : laid().map((id) => ({ ...lyingAt[id], h: 0.5 }))),
+    targets,
     prompt(/** @type {At} */ p) {
       if (host.session.carry?.mouth.held) return null;
       const id = lyingNear(p);

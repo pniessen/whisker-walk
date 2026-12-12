@@ -23,16 +23,16 @@ const GRASS = [0x4e8a3e, 0x3c6e32, 0x5d9a44].map(lin);
 const PETAL = lin(0xf4f0e6);
 const HEART = lin(0xe8c64a);
 
-const flat = (t, A, B, C, col) => {
+const flat = (/** @type {import('./dressing.js').Tris} */ t, /** @type {number[]} */ A, /** @type {number[]} */ B, /** @type {number[]} */ C, /** @type {number[]} */ col) => {
   // wound so the face looks up
   const n = (B[0] - A[0]) * (C[2] - A[2]) - (B[2] - A[2]) * (C[0] - A[0]);
   if (n <= 0) tri(t, A, B, C, col); else tri(t, A, C, B, col);
 };
 
-const r2 = (v) => Math.round(v * 100) / 100;
+const r2 = (/** @type {number} */ v) => Math.round(v * 100) / 100;
 
 // A fallen twig: a thin flat quad 0.35-0.6 m long, and a short fork off it.
-function twig(t, x, z) {
+function twig(/** @type {import('./dressing.js').Tris} */ t, /** @type {number} */ x, /** @type {number} */ z) {
   const L = 0.6 + 0.45 * hash01(x, z, 201);
   const yaw = hash01(x, z, 202) * Math.PI;
   const c = Math.cos(yaw), s = Math.sin(yaw), w = 0.022;
@@ -54,13 +54,13 @@ function twig(t, x, z) {
 
 // A root rib: a flat tapered quad running out of the trunk, high at the trunk
 // and sinking into the ground (two triangles).
-function root(t, tx, tz, scale, k) {
+function root(/** @type {import('./dressing.js').Tris} */ t, /** @type {number} */ tx, /** @type {number} */ tz, /** @type {number} */ scale, /** @type {number} */ k) {
   const a = hash01(tx, tz, 211 + k) * Math.PI * 2;
   const c = Math.cos(a), s = Math.sin(a);
   const r0 = 0.25 * scale, r1 = (1.0 + 0.5 * hash01(tx, tz, 215 + k)) * scale;
   const w0 = 0.15 * scale, w1 = 0.015 * scale;
   const h0 = 0.16 * scale;
-  const P = (r, w, y) => [tx + c * r - s * w, y, tz + s * r + c * w];
+  const P = (/** @type {number} */ r, /** @type {number} */ w, /** @type {number} */ y) => [tx + c * r - s * w, y, tz + s * r + c * w];
   // a ridge: the crest runs from high at the trunk down into the ground, the
   // two flanks are the two triangles
   const top = P(r0 + 0.1 * scale, 0, h0), tip = P(r1, 0, 0.005);
@@ -69,7 +69,7 @@ function root(t, tx, tz, scale, k) {
 }
 
 // A small toadstool of a fairy ring: a 4-sided cap on a one-triangle stem.
-function toadstool(t, x, z, k) {
+function toadstool(/** @type {import('./dressing.js').Tris} */ t, /** @type {number} */ x, /** @type {number} */ z, /** @type {number} */ k) {
   const r = 0.045 + 0.02 * hash01(x, z, 221), h = 0.05 + 0.03 * hash01(x, z, 222);
   const a = hash01(x, z, 223) * Math.PI;
   sliver(t, [x - Math.cos(a) * 0.008, 0, z - Math.sin(a) * 0.008], [x + Math.cos(a) * 0.008, 0, z + Math.sin(a) * 0.008], [x, h, z], STEM);
@@ -82,7 +82,7 @@ function toadstool(t, x, z, k) {
 }
 
 // A grass tuft of three blades, now and then with a wood anemone beside it.
-function tuft(t, x, z) {
+function tuft(/** @type {import('./dressing.js').Tris} */ t, /** @type {number} */ x, /** @type {number} */ z) {
   for (let k = 0; k < 3; k++) {
     const a = hash01(x + k, z, 231) * Math.PI * 2;
     const h = 0.22 + 0.2 * hash01(x, z + k, 232);
@@ -104,8 +104,8 @@ function tuft(t, x, z) {
 // something lying flat, `okTall` for something standing, `okEdge` for what
 // sits beside a path (all (x, z) => bool, built in woods.js from its own
 // rules); `paths` are the path segments.
-export function woodsBeauty({ trees, ok, okTall, okEdge, paths }) {
-  const twigs = [], roots = [], rings = [], tufts = [];
+export function woodsBeauty(/** @type {{ trees: readonly import('../types/woods.js').TreeSpot[], ok: (x: number, z: number) => boolean, okTall: (x: number, z: number) => boolean, okEdge: (x: number, z: number) => boolean, paths: readonly (readonly number[])[] }} */ { trees, ok, okTall, okEdge, paths }) {
+  const twigs = /** @type {number[][]} */ ([]), roots = /** @type {{ x: number, z: number, scale: number, rs: number[] }[]} */ ([]), rings = /** @type {{ x: number, z: number, pts: number[][] }[]} */ ([]), tufts = /** @type {number[][]} */ ([]);
   for (const tr of trees) {
     if (hash01(tr.x, tr.z, 241) < 0.4) {
       const a = hash01(tr.x, tr.z, 242) * Math.PI * 2, d = (1.5 + 1.6 * hash01(tr.x, tr.z, 243)) * tr.scale;
@@ -126,7 +126,7 @@ export function woodsBeauty({ trees, ok, okTall, okEdge, paths }) {
       const x = gx + (hash01(gx, gz, 251) - 0.5) * 5, z = gz + (hash01(gx, gz, 252) - 0.5) * 5;
       if (hash01(gx, gz, 253) > 0.3) continue;
       // seen from the paths: 3-8 m off the nearest one
-      const near = Math.min(...paths.map((q) => segDist(x, z, ...q)));
+      const near = Math.min(...paths.map((q) => segDist(x, z, .../** @type {[number, number, number, number]} */ (q))));
       if (near < 3 || near > 8) continue;
       if (rings.some((r) => Math.hypot(r.x - x, r.z - z) < 20)) continue;
       const n = 6, R = 0.4 + 0.15 * hash01(gx, gz, 254);
@@ -158,7 +158,7 @@ export function woodsBeauty({ trees, ok, okTall, okEdge, paths }) {
   ];
   return {
     twigs, roots, rings, tufts, items,
-    draw(t) {
+    draw(/** @type {import('./dressing.js').Tris} */ t) {
       for (const [x, z] of twigs) twig(t, x, z);
       for (const r of roots) for (const k of r.rs) root(t, r.x, r.z, r.scale, k);
       for (const r of rings) r.pts.forEach(([x, z], i) => toadstool(t, x, z, i));

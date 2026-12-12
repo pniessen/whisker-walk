@@ -15,7 +15,7 @@ const MARK = 0xfff1c4, MARK_ON = 0x7ee08a;
 /** @typedef {(x: number, z: number) => number} GroundY */
 /** @typedef {{ group: import('three').Group, update: (dt: number, taken: boolean[], k: number) => void }} TwoProp */
 /** @typedef {{ x: number, y: number, z: number }} Pt */
-/** @typedef {{ session: { net?: { sendEvent: (e: object) => void } | null, playerId?: unknown, notice: unknown, cat: { position: Pt }, remotes?: { list?: unknown } }, scene: import('three').Object3D, sparkle: { show: (id: string, at: Pt) => void, hide: (id: string) => void, pulse?: (id: string, n: number) => void }, cues: { play: (voice: string, at: object, o?: object) => unknown }, groundY?: GroundY, reduced?: boolean, note?: (tag: string, err: unknown) => void, now: () => number }} TwoKctx */
+/** @typedef {{ session: { net?: { sendEvent: (e: object) => void } | null, playerId?: unknown, notice?: unknown, cat: { position: Pt }, remotes?: { list?: unknown } }, scene: import('three').Object3D, sparkle: { show: (id: string, at: Pt) => void, hide: (id: string) => void, pulse?: (id: string, n: number) => void }, cues: { play(voice: string, at: object, o?: object): unknown }, groundY?: GroundY, reduced?: boolean, note?: (tag: string, err: unknown) => void, now: () => number }} TwoKctx */
 const ARM_UP = 0.8; // metres from the ground at the barrier to its arm
 
 function mesh(/** @type {import('three').Group} */ group, /** @type {import('three').BufferGeometry} */ geo, /** @type {number} */ color, /** @type {Vec3} */ at, extra = {}) {

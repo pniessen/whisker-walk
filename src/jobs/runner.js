@@ -3,19 +3,20 @@
 // Walks a recipe's steps in order using KINDS. Never ticks a finished step.
 // =============================================================================
 import { KINDS } from './kinds.js';
+/** @typedef {import('../types/jobs.js').JobStep} JobStep */
 
 const isPlain = /** @type {<T>(o: T) => o is NonNullable<T>} */ ((o) => !!o && typeof o === 'object' && !Array.isArray(o));
 
 // Layer a saved state over a fresh init (copying it); arrays in the init stay arrays.
-function repair(init, saved) {
+function repair(/** @type {Record<string, unknown>} */ init, /** @type {object} */ saved) {
   const out = { ...init, ...JSON.parse(JSON.stringify(saved)) };
   for (const k of Object.keys(init)) if (Array.isArray(init[k]) && !Array.isArray(out[k])) out[k] = init[k];
   return out;
 }
 
-export function createJobRun(recipe, saved = /** @type {{ id?: string, index: number, state?: object } | null} */ (null)) {
+export function createJobRun(/** @type {{ id?: string, steps?: JobStep[] } | null | undefined} */ recipe, saved = /** @type {{ id?: string, index: number, state?: object } | null} */ (null)) {
   const steps = (recipe && Array.isArray(recipe.steps)) ? recipe.steps : [];
-  const fresh = (i) => KINDS[steps[i].kind].init(steps[i]);
+  const fresh = (/** @type {number} */ i) => /** @type {(step: JobStep) => Record<string, unknown>} */ (KINDS[/** @type {keyof typeof KINDS} */ (steps[i].kind)].init)(steps[i]);
 
   let index = 0;
   let state = steps.length ? fresh(0) : {};
@@ -35,12 +36,12 @@ export function createJobRun(recipe, saved = /** @type {{ id?: string, index: nu
     recipe,
     get index() { return index; },
     get done() { return done; },
-    stamps: () => steps.map((s, i) => (done || i < index ? s.stamp : null)),
+    stamps: () => steps.map((/** @type {JobStep} */ s, /** @type {number} */ i) => (done || i < index ? s.stamp : null)),
     current: () => (done ? null : steps[index]),
-    tick(facts) {
+    tick(/** @type {import('../types/jobs.js').JobFacts} */ facts) {
       if (done) return {};
       const step = steps[index];
-      const r = KINDS[step.kind].tick(state, facts, step);
+      const r = KINDS[/** @type {keyof typeof KINDS} */ (step.kind)].tick(state, facts, step);
       if (r.failed) {
         state = fresh(index);
         return { failed: { retry: step.retry } };
@@ -53,7 +54,7 @@ export function createJobRun(recipe, saved = /** @type {{ id?: string, index: nu
     },
     // A partner finished step i: a step at or past the current one steps the job on through the gap (a dropped event strands nobody), each
     // skipped step done with its stamp. An earlier step, a step past the end, or a finished job: false.
-    credit(i) {
+    credit(/** @type {number} */ i) {
       if (done || !Number.isInteger(i) || i < index || i >= steps.length) return false;
       while (!done && index <= i) finishStep();
       return true;

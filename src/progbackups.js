@@ -59,7 +59,7 @@ import { saveIsNewer } from './saveformat.js';
 // loadState like any boot.
 export const BACKUP_KEYS = Object.freeze({
   unreadable: `${SAVE_KEY}.bak`, // a save this build could not read
-  cloud: `${SAVE_KEY}.before-cloud`, // what the last Load from cloud replaced
+  cloud: `${SAVE_KEY}.before-cloud`, // what the first Load from cloud replaced (kept until used or 30 days old)
   reset: `${SAVE_KEY}.before-reset`, // what the last Start over erased
   restore: `${SAVE_KEY}.before-restore`, // what the last restore replaced
   merge: `${SAVE_KEY}.before-merge`, // what the first catch-up of the day replaced

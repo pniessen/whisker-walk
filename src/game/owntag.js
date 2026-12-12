@@ -16,6 +16,7 @@ export const OWN_TAG_RENDER_ORDER = 999;
 // The second line of her tag: her role's word, and her group after it once she has one
 // ("<role> of <group>", the line a camp cat's tag has). Her group is her own colony's title
 // when she leads (a leader leads only her OWN colony), else her home group; none yet = the role word alone.
+/** @param {import('../types/gameplay.js').SaveState} state @param {string | null} role */
 export function ownTagSub(state, role) {
   const mine = state?.clanPick?.mine;
   // no home group picked yet: the role word alone (the colony's minted title is not a group she chose)
@@ -26,6 +27,7 @@ export function ownTagSub(state, role) {
 
 // Marks `cat` as her custom cat (userData.custom / customName) and gives it
 // its tag. Returns the tag (null for a ready-made cat, or with no document).
+/** @param {import('three').Object3D} cat @param {import('../types/gameplay.js').SaveState} state */
 export function attachOwnTag(cat, state) {
   const active = activeCat(state);
   if (!cat || !active.custom) return null;
@@ -54,6 +56,7 @@ export function attachOwnTag(cat, state) {
 
 // Her rank changed on this walk (a Long Dry ceremony): the same tag with the new name and role line, in the old one's place and size.
 // (The cat keeps the size it was built at until her next walk.)
+/** @param {import('three').Object3D | null | undefined} cat @param {import('../types/gameplay.js').SaveState} state */
 export function refreshOwnTag(cat, state) {
   const old = cat?.userData?.ownTag;
   const me = old ? ownRole(state) : null;

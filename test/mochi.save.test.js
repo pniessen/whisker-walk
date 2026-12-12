@@ -2,6 +2,7 @@
 // writer and the merge are the existing ones. And the switch: off, a save and a walk are as they were.
 import { describe, it, expect } from 'vitest';
 import { STORY_PLACE_IDS, cleanRecord, cleanPlaceStories } from '../src/placestory/save.js';
+import { RESERVED_PLACE_IDS } from '../src/reservedplaces.js';
 import { writePlaceStory, storyRecord } from '../src/placestory/change.js';
 import { mergePlaceStories } from '../src/placestory/merge.js';
 import { PLACE_STORIES } from '../src/placestory/list.js';
@@ -15,8 +16,9 @@ const rec = (over = {}) => ({ ...cleanRecord({}), ...over });
 
 describe('the mochi record', () => {
   it('is one id more, last, and no story row (the arc is not a place story: it has no card in slice 1)', () => {
-    expect(STORY_PLACE_IDS.at(-2)).toBe('mochi'); // (Pocket's `snowville`, save format 10, comes after it)
-    expect(STORY_PLACE_IDS.at(-1)).toBe('snowville');
+    const storied = STORY_PLACE_IDS.filter((id) => !RESERVED_PLACE_IDS.includes(id)); // (the ladder's reserved ids, save format 13, come after)
+    expect(storied.at(-2)).toBe('mochi'); // (Pocket's `snowville`, save format 10, comes after it)
+    expect(storied.at(-1)).toBe('snowville');
     expect(STORY_PLACE_IDS.filter((id) => id === 'mochi')).toHaveLength(1);
     expect(Object.keys(PLACE_STORIES)).not.toContain('mochi');
   });

@@ -4,6 +4,8 @@ import './helpers/jobtools.js';
 // fair route; the strange scent shows only where she sniffs; the camp's elders are adopted and handed back; the numbers copied from the Woods' own plan are held equal to it; the words,
 // the endings and the budgets hold; the one change to the clan cats is inert without a job.
 import { describe, it, expect, beforeEach, afterEach } from 'vitest';
+import { setCuesForced } from '../src/cues.js';
+beforeEach(() => setCuesForced(false)); // the off path: these tests are about ?cues=0
 import * as THREE from 'three';
 import { readFileSync } from 'node:fs';
 import { stubCanvasDocument } from './helpers/canvas.js';

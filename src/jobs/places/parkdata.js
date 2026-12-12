@@ -1,7 +1,7 @@
 // The Park's job-set jobs (B2 batch A: park-feathers, park-butterfly): where things are. Plain numbers, no THREE. test/jobsbatcha.test.js holds every point to the real Park (src/world/park.js) and walks it.
 // (park.js keeps the picnic's own numbers, copied from the world; these are new.)
 const PT = (/** @type {number} */ x, /** @type {number} */ z) => Object.freeze({ x, z });
-const list = (.../** @type { x: number, z: number }[] */ pts) => Object.freeze(pts.map((p) => Object.freeze(p)));
+const list = (/** @type {{ x: number, z: number, stop?: number }[]} */ ...pts) => Object.freeze(pts.map((p) => Object.freeze(p)));
 
 // ---- park-feathers: a girl at the fountain making a feather crown, two feathers on the lawn and the pond shore, the third in the fountain's spray ------------------------------------------------
 export const GIRL = PT(2.6, 17.2); // (a step off the fountain's 3 m basin collider at (0, 20))

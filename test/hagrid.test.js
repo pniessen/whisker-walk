@@ -481,7 +481,7 @@ describe('Hagrid rebuilt (Task 8)', () => {
     it('face items keep today\'s positions', () => {
       // polish-catlooks Task 3 (2026-11-02): the glasses are now three merged
       // meshes built in head space (frames, lenses, glints), each at the head's
-      // origin; where the rims sit over his eyes is asserted in glasses.test.js
+      // origin; where the rims sit over his eyes is asserted in catmodel.test.js
       const today = {
         glasses: [[0, 0, 0], [0, 0, 0], [0, 0, 0]],
         sunglasses: [[0, 0, 0], [0, 0, 0], [0, 0, 0]],

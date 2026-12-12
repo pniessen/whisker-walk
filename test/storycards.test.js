@@ -1,7 +1,9 @@
 // The story cards (ui/storycard.js, ui/storycardwords.js; docs/superpowers/specs/2026-11-28-story-cards-design.md): a short "story so far" card for every place with a
 // mission. Coverage over the catalog of mission places, the chapter rules against the missions' own step repairs, the words in both sets, and the card on a fake page.
 import { STORY_CARDS } from '../src/placestory/cards.js';
-import { describe, it, expect } from 'vitest';
+import { describe, it, expect, beforeEach } from 'vitest';
+import { setCuesForced } from '../src/cues.js';
+beforeEach(() => setCuesForced(false)); // the off path: these tests are about ?cues=0
 import { readFileSync, globSync } from 'node:fs';
 import { fakePage } from './helpers/moonpage.js';
 import { withOffWords, bannedIn } from './helpers/offwords.js';
@@ -298,7 +300,8 @@ describe('the card on a walk', () => {
     const phone = createStoryCard({ doc: page().doc, win: { innerWidth: 390 }, place: 'moon', progression: prog('moon'), visits: 0 });
     const desk = createStoryCard({ doc: page().doc, win: { innerWidth: 1200 }, place: 'moon', progression: prog('moon'), visits: 0 });
     expect(parseInt(phone.els.card.style.fontSize, 10)).toBeLessThan(parseInt(desk.els.card.style.fontSize, 10));
-    expect(phone.els.card.style.width).toBe('min(90vw, 26em)');
+    expect(phone.els.card.style.width).toBe('calc(100vw - 16px)'); // a phone's card is as wide as the screen allows
+    expect(desk.els.card.style.width).toBe('min(90vw, 26em)');
     const tvPage = page();
     tvPage.doc.documentElement = { classList: { contains: (c) => c === 'tv' } };
     const tv = createStoryCard({ doc: tvPage.doc, win: { innerWidth: 1920, getComputedStyle: () => ({ fontSize: '24px' }) }, place: 'moon', progression: prog('moon'), visits: 0 });
@@ -306,7 +309,7 @@ describe('the card on a walk', () => {
   });
   it('on a phone, upright or on its side, the card is capped at 25% of the height (14 px type) and scrolls; desktop and tablet are unchanged', () => {
     const mk = (win, touch = true) => createStoryCard({ doc: page().doc, win, touch, place: 'moon', progression: prog('moon'), visits: 0 }).els.card.style;
-    for (const s of [mk({ innerWidth: 390, innerHeight: 844 }), mk({ innerWidth: 844, innerHeight: 390 })]) {
+    for (const s of [mk({ innerWidth: 390, innerHeight: 844 }), mk({ innerWidth: 844, innerHeight: 390 }), mk({ innerWidth: 360, innerHeight: 640 }), mk({ innerWidth: 640, innerHeight: 360 })]) {
       expect(s.maxHeight).toBe('25vh');
       expect(s.overflowY).toBe('auto');
       expect(parseInt(s.fontSize, 10)).toBe(14);
@@ -316,6 +319,31 @@ describe('the card on a walk', () => {
       expect(s.top).toBe('22%');
       expect(s.fontSize).toBe('18px');
     }
+  });
+  it('a phone card is full width upright and min(78vw, 520px) on its side', () => {
+    const mk = (win) => createStoryCard({ doc: page().doc, win, touch: true, place: 'moon', progression: prog('moon'), visits: 0 }).els.card.style.width;
+    expect(mk({ innerWidth: 360, innerHeight: 640 })).toBe('calc(100vw - 16px)');
+    expect(mk({ innerWidth: 640, innerHeight: 360 })).toBe('min(78vw, 520px)');
+    expect(mk({ innerWidth: 844, innerHeight: 390 })).toBe('min(78vw, 520px)');
+  });
+  it('the short phone card keeps the first sentence of the card; the full card off a phone is unchanged', () => {
+    const c = createStoryCard({ doc: page().doc, win: { innerWidth: 390, innerHeight: 844 }, touch: true, place: 'moon', progression: prog('moon'), visits: 0 });
+    const body = c.els.card.children[1];
+    expect(body.children.length).toBe(1);
+    const first = body.children[0].textContent;
+    expect(c.state.text.lines[0].startsWith(first)).toBe(true);
+    expect(/[.!?]\s/.test(first)).toBe(false);
+    const wide = createStoryCard({ doc: page().doc, win: { innerWidth: 1000, innerHeight: 800 }, place: 'moon', progression: prog('moon'), visits: 0 });
+    expect(wide.els.card.children[1].children.length).toBe(wide.state.text.lines.length);
+  });
+  it('the cut: a sentence end is . ! or ? then a space; no end keeps the whole line; one sentence is unchanged', () => {
+    const src = readFileSync(new URL('../src/ui/storycard.js', import.meta.url), 'utf8');
+    expect(src).toContain("replace(/^(.*?[.!?])\\s.*$/s, '$1')");
+    const cut = (l) => l.replace(/^(.*?[.!?])\s.*$/s, '$1');
+    expect(cut('A busy farm! Four jobs. Go.')).toBe('A busy farm!');
+    expect(cut('Is it? Yes.')).toBe('Is it?');
+    expect(cut('No end here')).toBe('No end here');
+    expect(cut('One sentence.')).toBe('One sentence.');
   });
   it('does nothing without a page, and nothing for a place with no story', () => {
     expect(createStoryCard({ doc: null, place: 'moon', progression: prog('moon') }).isOpen()).toBe(false);

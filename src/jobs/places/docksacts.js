@@ -5,6 +5,8 @@
 // =============================================================================
 import { registerActor, registerStepFx, atGround } from '../kindslive.js';
 import { registerEnding } from '../shared.js';
+import { stayWith } from '../stay.js';
+import { reunion } from '../cuddle.js';
 import { createCatActor, createCritterActor, createAdoptActor } from '../actors.js';
 import { buildItemMesh } from '../itemmeshes.js';
 import { THREE, buildCat, animateCat, aimHead } from '../tools.js';
@@ -16,12 +18,22 @@ import {
 import {
   YARD_COLLIDERS, MARKET_GOAL, SALTY, CAB, SHED, STACK, BARROW, SARDINE_CRATE, HOLES, CAN, BOX_AT, MOTHER_END, SALTY_COAT, SALTY_SCARS, VILLAGER_HOME, VILLAGER_AWAY,
 } from './docksdata.js';
+/** @typedef {import('../../types/jobs.js').PlacedActor} PlacedActor */
+/** @typedef {import('../../types/jobs.js').XZ} XZ */
+/** @typedef {import('../../types/jobs.js').PlaceActorOpts} PlaceOpts */
+/** @typedef {import('../../types/jobs.js').JobKit} JobKit */
+/** @typedef {import('../../types/jobs.js').JobActorCtx} JobActorCtx */
+/** @typedef {import('../../types/jobs.js').StepHandle} StepHandle */
+/** @typedef {import('../../types/jobs.js').JobStep} JobStep */
+/** @typedef {import('../../types/jobs.js').JobPoint} JobPoint */
+/** @typedef {import('../../types/jobs.js').JobNode} JobNode */
+/** @typedef {import('../../types/jobs.js').EndingCtx} EndingCtx */
 
-const clamp01 = (v) => Math.min(1, Math.max(0, v));
-const yawTo = (from, to) => Math.atan2(to.x - from.x, to.z - from.z) + Math.PI; // the cat and critter models face -z
-const dist2 = (a, b) => Math.hypot(a.x - b.x, a.z - b.z);
+const clamp01 = (/** @type {number} */ v) => Math.min(1, Math.max(0, v));
+const yawTo = (/** @type {XZ} */ from, /** @type {XZ} */ to) => Math.atan2(to.x - from.x, to.z - from.z) + Math.PI; // the cat and critter models face -z
+const dist2 = (/** @type {XZ} */ a, /** @type {XZ} */ b) => Math.hypot(a.x - b.x, a.z - b.z);
 const GULL_C = MARKET_GOAL; // the gulls circle low over the market yard
-const gy = (k, x, z) => (k.groundY ? k.groundY(x, z) : 0);
+const gy = (/** @type {import('../../types/jobs.js').Grounded} */ k, /** @type {number} */ x, /** @type {number} */ z) => (k.groundY ? k.groundY(x, z) : 0);
 
 // What the last hunt left behind: where the rat was caught, so the key drops there (null on a resumed walk: the key lies at the corner); and how far
 // the barge door is already open (0 shut, 1 wide) when she arrives with the key, so the ending swings it on from there.
@@ -29,15 +41,15 @@ const LAST = { rat: /** @type {{ x: number, z: number } | null} */ (null), door:
 export const resetDocksState = () => { LAST.rat = null; LAST.door = 0; };
 
 // ---- actors -----------------------------------------------------------------------------------------------
-const heldNow = (k, id) => k.session?.carry?.mouth?.held?.id === id;
-const itemOf = (k, id) => k.session?.carry?.items?.list?.find?.((it) => it.id === id) ?? null;
+const heldNow = (/** @type {JobKit} */ k, /** @type {string | undefined} */ id) => k.session?.carry?.mouth?.held?.id === id;
+const itemOf = (/** @type {JobKit} */ k, /** @type {string | undefined} */ id) => k.session?.carry?.items?.list?.find?.((it) => it.id === id) ?? null;
 
 // A rat: a critter a bit bigger than life (it must read from across an alley), a key in its mouth when `key`, a little glint on the key.
 //   mode 'shy' (a hole's rat): pops its head out now and then with a squeak while the cat is within a few metres, and dives into its hole when she is close.
 //   mode 'peek' (the key rat in its hole): the same, but it never dives: it waits at the hole with the key glinting.
 //   any other mode: a plain rat the movers drive.
 /** @type {[number, number, number]} */ const IN_MOUTH = [0, 0.09, -0.2]; // the key, in the rat group's own frame: at the snout
-function makeRat(actorCtx, opts, k) {
+function makeRat(/** @type {JobActorCtx} */ actorCtx, /** @type {PlaceOpts} */ opts, /** @type {JobKit} */ k) {
   const base = createCritterActor(actorCtx, { type: 'rat', at: opts.at, yaw: opts.yaw ?? 0 });
   base.group.scale.setScalar(opts.scale ?? 2);
   let glint = /** @type {ReturnType<typeof glowMesh> | null} */ (null);
@@ -56,7 +68,7 @@ function makeRat(actorCtx, opts, k) {
   let leg = -1, puffT = 0;
   const trail = route || opts.mode === 'shy' || opts.mode === 'peek' ? [0, 1, 2].map(() => { const p = glowMesh(prismTris(8, 0.16, 0.12), 0xd2bd9a, 0); p.visible = false; actorCtx.scene?.add(p); return { p, age: -1 }; }) : [];
   const rawWalk = base.walkTo;
-  const runLeg = () => rawWalk(route[leg], opts.speed ?? 6);
+  const runLeg = () => rawWalk(/** @type {NonNullable<typeof route>} */ (route)[leg], opts.speed ?? 6);
   if (route) base.walkTo = () => { if (leg < 0) { leg = 0; runLeg(); } };
   const mode = opts.mode ?? 'plain';
   const home = { x: base.group.position.x, z: base.group.position.z };
@@ -103,16 +115,16 @@ function makeRat(actorCtx, opts, k) {
 
 // The kitten on the roof: a small cat that sits at the parapet and, when told to walk, scrambles down `route` (fire escape, crates, ground) and
 // then is gone: the kitten the cat picks up is the carry item lying where it landed (shown only once it has landed, so there are never two).
-function makeKitten(actorCtx, opts, k) {
+function makeKitten(/** @type {JobActorCtx} */ actorCtx, /** @type {PlaceOpts} */ opts, /** @type {JobKit} */ k) {
   const base = createCatActor(actorCtx, { breed: 'tabby', scale: 0.6, at: opts.at, yaw: opts.yaw ?? 0, name: 'dock-kitten' });
   const route = Array.isArray(opts.route) ? opts.route : null;
   let leg = -1, landed = false;
   const baseWalk = base.walkTo;
-  const walkLeg = () => baseWalk(route[leg], 2.4);
+  const walkLeg = () => baseWalk(/** @type {NonNullable<typeof route>} */ (route)[leg], 2.4);
   base.walkTo = (p, speed) => { if (!route) baseWalk(p, speed); else if (leg < 0) { base.group.visible = true; leg = 0; walkLeg(); } };
   let pause = 0, paused = false;
   const update = base.update;
-  const settle = (show) => { const it = itemOf(k, opts.itemId); if (it?.mesh && !heldNow(k, opts.itemId)) it.mesh.visible = show; };
+  const settle = (/** @type {boolean} */ show) => { const it = itemOf(k, opts.itemId); if (it?.mesh && !heldNow(k, opts.itemId)) it.mesh.visible = show; };
   base.update = (dt) => {
     update(dt);
     if (!route || !opts.itemId) return;
@@ -126,7 +138,7 @@ function makeKitten(actorCtx, opts, k) {
     if (leg >= 0 && !landed) {
       const p = base.group.position, to = route[leg];
       if (dist2(p, to) < 0.12 && Math.abs(p.y - (to.y ?? p.y)) < 0.12) {
-        if (to.pause && !paused) { paused = true; pause = to.pause; base.sit?.(); return; }
+        if (/** @type {import('../../types/jobs.js').WalkTarget} */ (to).pause && !paused) { paused = true; pause = /** @type {number} */ (/** @type {import('../../types/jobs.js').WalkTarget} */ (to).pause); base.sit?.(); return; }
         if (leg + 1 < route.length) { leg += 1; walkLeg(); } else { landed = true; base.group.visible = false; settle(true); }
       }
     }
@@ -137,7 +149,7 @@ function makeKitten(actorCtx, opts, k) {
 }
 
 // ---- step effects -------------------------------------------------------------------------------------------
-function placeProp(k, obj, spot, yaw = 0) {
+function placeProp(/** @type {JobKit} */ k, /** @type {import('three').Object3D} */ obj, /** @type {import('../../types/jobs.js').XZ} */ spot, yaw = 0) {
   obj.position.set(spot.x, gy(k, spot.x, spot.z), spot.z);
   obj.rotation.y = yaw;
   k.scene.add(obj);
@@ -147,8 +159,10 @@ function placeProp(k, obj, spot, yaw = 0) {
 // The fish market's yard: the crate stack and the barrow (the fishmonger's hides) and the sardine crate (what the sneak is for).
 // They are solid: the walk's movement reads session.areaData.colliders every frame, so the footprints join that list while the props are out and
 // leave it with them. (The cosy box is not solid: she sits IN it.)
+/** @typedef {{ list: (import('../../types/jobs.js').XZ & { r?: number; })[] | undefined; mine: { x: number; z: number; r: number; }[]; props: import('three').Object3D[]; }} YardState */
+/** @type {import('../../types/jobs.js').StepFx<YardState>} */
 const yard = {
-  enter(k) {
+  enter(/** @type {JobKit} */ k) {
     const list = k.session?.areaData?.colliders;
     const mine = Array.isArray(list) ? YARD_COLLIDERS.map((c) => ({ ...c })) : [];
     if (Array.isArray(list)) list.push(...mine);
@@ -156,12 +170,12 @@ const yard = {
   },
   exit(h) {
     h.props.forEach(freeProp);
-    for (const c of h.mine) { const i = h.list.indexOf(c); if (i >= 0) h.list.splice(i, 1); }
+    for (const c of h.mine) { const i = /** @type {NonNullable<typeof h.list>} */ (h.list).indexOf(c); if (i >= 0) /** @type {NonNullable<typeof h.list>} */ (h.list).splice(i, 1); }
   },
 };
 
 // Three gulls wheeling over the shed: one picture that says "something is going on at the fish market".
-function flyGulls(h, dt) {
+function flyGulls(/** @type {GullsState} */ h, /** @type {number} */ dt) {
   if (!h.reduced) h.t += dt;
   for (const g of h.list) {
     const a = g.phase + h.t * g.w;
@@ -174,8 +188,10 @@ function flyGulls(h, dt) {
     g.right.rotation.x = -flap;
   }
 }
+/** @typedef {{ list: { group: import('three').Group; left: import('three').Group; right: import('three').Group; phase: number; r: number; h: number; w: number; }[]; t: number; reduced: boolean; k: import('../../types/jobs.js').JobKit; }} GullsState */
+/** @type {import('../../types/jobs.js').StepFx<GullsState>} */
 const gulls = {
-  enter(k) {
+  enter(/** @type {JobKit} */ k) {
     const list = [0, 1, 2].map((i) => {
       const gull = buildGull();
       k.scene.add(gull.group);
@@ -190,8 +206,10 @@ const gulls = {
 };
 
 // The alley: three rat holes in the walls and a tin can lying in the middle. In the job's first step the can wobbles and rattles, puffing dust.
+/** @typedef {{ holes: import('three').Group[]; can: import('three').Object3D; puffs: { puff: import('three').Mesh<import('three').BufferGeometry, import('three').MeshBasicMaterial>; phase: number; }[]; t: number; wobble: boolean; reduced: boolean; k: import('../../types/jobs.js').JobKit; }} AlleyState */
+/** @type {import('../../types/jobs.js').StepFx<AlleyState>} */
 const alley = {
-  enter(k, step, h) {
+  enter(/** @type {JobKit} */ k, /** @type {JobStep} */ step, /** @type {StepHandle} */ h) {
     if (h.i === 0) { LAST.rat = null; LAST.door = 0; }
     const holes = HOLES.map((o) => { const hole = buildHole(o.yaw); hole.position.set(o.x, gy(k, o.x, o.z), o.z); k.scene.add(hole); return hole; });
     const can = placeProp(k, buildCan(), CAN, 0.6);
@@ -204,7 +222,7 @@ const alley = {
     });
     return { holes, can, puffs, t: 0, wobble: h.i === 0 && !k.reduced, reduced: !!k.reduced, k };
   },
-  update(f, dt) {
+  update(f, /** @type {number} */ dt) {
     f.t += dt;
     if (f.wobble) {
       f.can.position.y = gy(f.k, CAN.x, CAN.z) + 0.03 * Math.abs(Math.sin(f.t * 11));
@@ -221,17 +239,19 @@ const alley = {
 };
 
 // The key glints on the rat: the job sparkle follows it (a trail of twinkles that goes where it goes), and remembers where the hunt ended.
+/** @typedef {{ k: import('../../types/jobs.js').JobKit; h: import('../../types/jobs.js').StepHandle; every: number; last: null; again: number; rings: { emit(): void; update(dt: number): void; dispose(): void; }; }} RatGlintState */
+/** @type {import('../../types/jobs.js').StepFx<RatGlintState>} */
 const ratGlint = {
-  enter(k, step, h) { return { k, h, every: 0, last: null, again: 0, rings: buildRings(k.scene, () => { const s = h.moverState; return s ? { x: s.x, z: s.z } : null; }, { reduced: k.reduced, every: 1e9, lift: 0.3 }) }; },
+  enter(/** @type {JobKit} */ k, /** @type {JobStep} */ step, /** @type {StepHandle} */ h) { return { k, h, every: 0, last: null, again: 0, rings: buildRings(k.scene, () => { const s = h.moverState; return s ? { x: s.x, z: s.z } : null; }, { reduced: k.reduced, every: 1e9, lift: 0.3 }) }; },
   exit(f) { f.rings.dispose(); },
-  update(f, dt) {
+  update(f, /** @type {number} */ dt) {
     f.every -= dt;
     f.again -= dt;
     f.rings.update(dt);
     const s = f.h.moverState;
     if (!s) return;
     // at each stop on the way it waits, looking back: it rattles and a ring spreads (a visible "over here")
-    if (s.stopLeft > 0 && f.again <= 0) { f.again = 1.2; f.rings.emit(); f.k.cues?.play('rattle', { x: s.x, z: s.z }, { loop: false }); }
+    if (/** @type {NonNullable<typeof s.stopLeft>} */ (s.stopLeft) > 0 && f.again <= 0) { f.again = 1.2; f.rings.emit(); f.k.cues?.play('rattle', { x: s.x, z: s.z }, { loop: false }); }
     LAST.rat = { x: s.x, z: s.z };
     if (f.every <= 0) { f.every = 0.4; f.k.sparkle.show(`step${f.h.i}`, atGround(f.k, s)); }
   },
@@ -242,8 +262,10 @@ const ratGlint = {
 // on the key itself (as the Fair's ball glint does), so it shows from behind her.
 export const KEY_DROP = Object.freeze({ big: 1.8, from: 1.2, fall: 0.5, float: 0.45 }); // times its own size lying; metres it falls from, seconds, metres it floats
 const _keyAt = new THREE.Vector3();
+/** @typedef {{ k: import('../../types/jobs.js').JobKit; step: import('../../types/jobs.js').JobStep; h: import('../../types/jobs.js').StepHandle; drop: { x: number; z: number; }; rat: ReturnType<typeof createCritterActor>; rings: ReturnType<typeof buildRings>; base?: number; placed: boolean; carried: boolean; landed: boolean; own: number; t: number; fallT: number; }} KeyDropState */
+/** @type {import('../../types/jobs.js').StepFx<KeyDropState>} */
 const keyDrop = {
-  enter(k, step, h) {
+  enter(/** @type {JobKit} */ k, /** @type {JobStep} */ step, /** @type {StepHandle} */ h) {
     const drop = LAST.rat ?? { x: step.itemAt.x, z: step.itemAt.z };
     const rat = createCritterActor(k.actorCtx, { type: 'rat', at: drop, yaw: yawTo(drop, k.session.cat.position) });
     rat.group.scale.setScalar(2);
@@ -252,7 +274,7 @@ const keyDrop = {
     const rings = buildRings(k.scene, () => ({ x: drop.x, y: gy(k, drop.x, drop.z), z: drop.z }), { reduced: k.reduced, every: 1e9, lift: 0.05 });
     return { k, step, h, drop, rat, rings, placed: false, carried: false, landed: !!k.reduced, own: 0, t: 0, fallT: 0 };
   },
-  update(f, dt) {
+  update(f, /** @type {number} */ dt) {
     f.t += dt;
     const { k, h } = f;
     f.rat.update(dt);
@@ -274,6 +296,7 @@ const keyDrop = {
       it.mesh.position.y = f.base + KEY_DROP.float + KEY_DROP.from * (1 - u * u) + (k.reduced || !f.landed ? 0 : 0.08 * Math.sin(f.t * 3));
       if (!k.reduced) it.mesh.rotation.y += dt * 1.8;
     }
+    if (holding) f.base = undefined; // put down again it floats over the ground it is on
     if (it?.mesh && holding) { // in her mouth: its own size (carryfit draws it across her face), and the glint on it
       if (!f.carried) it.mesh.scale.setScalar(f.own);
       it.mesh.getWorldPosition(_keyAt);
@@ -286,12 +309,14 @@ const keyDrop = {
 };
 
 // The fishmonger's tell, made unmissable: a ring spreads from him each time he lifts his chin (the moment before he turns).
+/** @typedef {{ rings: { emit(): void; update(dt: number): void; dispose(): void; }; h: import('../../types/jobs.js').StepHandle; was: boolean; }} TellState */
+/** @type {import('../../types/jobs.js').StepFx<TellState>} */
 const tell = {
-  enter(k, step, h) {
+  enter(/** @type {JobKit} */ k, /** @type {JobStep} */ step, /** @type {StepHandle} */ h) {
     const rings = buildRings(k.scene, () => h.actors.get('monger')?.group?.position ?? null, { reduced: k.reduced, every: 1e9, lift: 1.6 });
     return { rings, h, was: false };
   },
-  update(f, dt) {
+  update(f, /** @type {number} */ dt) {
     const telling = !!f.h.watcher?.state().telling;
     if (telling && !f.was) f.rings.emit();
     f.was = telling;
@@ -301,8 +326,10 @@ const tell = {
 };
 
 // The game's own daily-race hoop can stand right on the key rat's route (a checkpoint at the plank bridge's south end): out of the way for the step.
+/** @typedef {{ g: import('three').Object3D | undefined; was: boolean | null; }} HushState */
+/** @type {import('../../types/jobs.js').StepFx<HushState>} */
 const hush = {
-  enter(k) { const g = k.session?.race?.group; const was = g ? g.visible : null; if (g) g.visible = false; return { g, was }; },
+  enter(/** @type {JobKit} */ k) { const g = k.session?.race?.group; const was = g ? g.visible : null; if (g) g.visible = false; return { g, was }; },
   exit(f) { if (f.g && f.was !== null) f.g.visible = f.was; },
 };
 
@@ -311,8 +338,10 @@ const hush = {
 // The barge, locked: its cabin door is shut and the lantern beside it is dark. With the key in her mouth the lantern calls bigger, and as she brings it
 // near the lock clicks and the door swings ajar on a warm lit doorway: the payoff is seen before the finish line (the ending swings it on from there).
 export const DOOR_AJAR = Object.freeze({ far: 7.5, near: 5, most: 0.6 }); // metres from the door where it starts and stops opening; how far (of wide open)
+/** @typedef {{ k: import('../../types/jobs.js').JobKit; door: import('three').Group; lantern: ReturnType<typeof buildBargeLantern>; room: ReturnType<typeof buildBargeInterior>; t: number; open: number; clicked: boolean; reduced: boolean; }} BargeLockedState */
+/** @type {import('../../types/jobs.js').StepFx<BargeLockedState>} */
 const bargeLocked = {
-  enter(k) {
+  enter(/** @type {JobKit} */ k) {
     const door = buildBargeDoor();
     const lantern = buildBargeLantern();
     const room = buildBargeInterior();
@@ -320,7 +349,7 @@ const bargeLocked = {
     LAST.door = 0;
     return { k, door, lantern, room, t: 0, open: 0, clicked: false, reduced: !!k.reduced };
   },
-  update(f, dt, /** @type {{ x: number, z: number } | null | undefined} */ cat) {
+  update(f, /** @type {number} */ dt, /** @type {{ x: number, z: number } | null | undefined} */ cat) {
     f.t += dt;
     const holding = heldNow(f.k, 'docks-key');
     // the destination calls for her: the lantern swells and fades about once a second and the lock glints, so the barge is unmistakable
@@ -341,8 +370,8 @@ const bargeLocked = {
 
 // ---- the finish scenes ----------------------------------------------------------------------------------------------
 // A cat for a finish scene, posed by name ('follow', 'requestPet', 'sniff', 'groom') with its head aimed at a point. Step actors are gone by now.
-export function poser(ctx, spec) {
-  const opts = { simple: true };
+export function poser(/** @type {import('../../types/jobs.js').EndingCtx} */ ctx, /** @type {import('../../types/jobs.js').PoseSpec} */ spec) {
+  const opts = /** @type {{ simple: boolean, style?: unknown, scars?: unknown }} */ ({ simple: true });
   if (spec.coat) opts.style = spec.coat;
   if (spec.scars) opts.scars = spec.scars;
   const group = buildCat(spec.breed ?? 'tabby', undefined, opts);
@@ -350,44 +379,44 @@ export function poser(ctx, spec) {
   group.position.set(spec.at.x, spec.at.y ?? ctx.groundY(spec.at.x, spec.at.z), spec.at.z);
   group.rotation.y = spec.yaw ?? 0;
   group.userData.noMerge = true;
-  group.traverse((o) => { if (o.isMesh) { o.castShadow = false; o.userData.noCast = true; } });
+  group.traverse((/** @type {JobNode} */ o) => { if (o.isMesh) { o.castShadow = false; o.userData.noCast = true; } });
   ctx.scene.add(group);
   let t = spec.t0 ?? 0, state = spec.pose ?? 'follow', look = /** @type {{ x: number, y: number, z: number } | null} */ (null), gone = false;
   return {
     group,
-    pose(s) { state = s; },
-    lookAt(p) { look = p ? { x: p.x, y: p.y ?? group.position.y + 0.4, z: p.z } : null; },
-    face(p) { group.rotation.y = yawTo(group.position, p); },
-    update(dt) { if (gone) return; t += dt; animateCat(group, state, t, 0, ctx.reduced); aimHead(group, look, dt, state, 0); },
+    pose(/** @type {string} */ s) { state = s; },
+    lookAt(/** @type {JobPoint} */ p) { look = p ? { x: p.x, y: p.y ?? group.position.y + 0.4, z: p.z } : null; },
+    face(/** @type {JobPoint} */ p) { group.rotation.y = yawTo(group.position, p); },
+    update(/** @type {number} */ dt) { if (gone) return; t += dt; animateCat(group, state, t, 0, ctx.reduced); aimHead(group, look, dt, state, 0); },
     dispose() { if (gone) return; gone = true; freeProp(group); },
   };
 }
 
 // The same, around a cat group a step already has (an adopted cast member): its own actor is no longer ticked, so this drives its pose.
-export function posedActor(ctx, actor) {
+export function posedActor(/** @type {import('../../types/jobs.js').EndingCtx} */ ctx, /** @type {import('../../types/jobs.js').PlacedActor} */ actor) {
   const group = actor.group;
   let t = 0, state = 'follow', look = /** @type {{ x: number, y: number, z: number } | null} */ (null);
   const w = {
     group,
-    pose(s) { state = s; },
-    lookAt(p) { look = p ? { x: p.x, y: p.y ?? group.position.y + 0.4, z: p.z } : null; },
-    face(p) { group.rotation.y = yawTo(group.position, p); },
-    update(dt) { t += dt; animateCat(group, state, t + (w.poseT0 ?? 0), 0, ctx.reduced); aimHead(group, look, dt, state, 0); },
+    pose(/** @type {string} */ s) { state = s; },
+    lookAt(/** @type {JobPoint} */ p) { look = p ? { x: p.x, y: p.y ?? group.position.y + 0.4, z: p.z } : null; },
+    face(/** @type {JobPoint} */ p) { group.rotation.y = yawTo(group.position, p); },
+    update(/** @type {number} */ dt) { t += dt; animateCat(group, state, t + (/** @type {{ poseT0?: number }} */ (/** @type {unknown} */ (w)).poseT0 ?? 0), 0, ctx.reduced); aimHead(group, look, dt, state, 0); },
     dispose() { actor.dispose?.(); },
   };
   return w;
 }
-export const castOr = (ctx, who, make) => { const a = ctx.cast?.adopt?.(who); return a ? posedActor(ctx, a) : make(); };
+export const castOr = (/** @type {import('../../types/jobs.js').EndingCtx} */ ctx, /** @type {string} */ who, /** @type {() => ReturnType<typeof poser>} */ make) => { const a = ctx.cast?.adopt?.(who); return a ? posedActor(ctx, a) : make(); };
 
 // D1: Old Salty eats the sardine, purrs and gives a slow blink.
-function eatsEnding(ctx) {
+function eatsEnding(/** @type {EndingCtx} */ ctx) {
   const { reduced, session, cues, scene } = ctx;
   const cat = session.cat.position;
   const salty = castOr(ctx, 'salty', () => poser(ctx, { breed: 'mainecoon', coat: SALTY_COAT, scars: SALTY_SCARS, at: SALTY, yaw: yawTo(SALTY, CAB), pose: 'follow', t0: 10 }));
   salty.pose(reduced ? 'requestPet' : 'sniff');
   const home = { x: salty.group.position.x, y: salty.group.position.y, z: salty.group.position.z }; // wherever he stood at the cab's edge
   salty.group.rotation.y = yawTo(home, CAB);
-  salty.poseT0 = 10; // the slow blink falls in the second half of the scene
+  /** @type {{ poseT0?: number }} */ (/** @type {unknown} */ (salty)).poseT0 = 10; // the slow blink falls in the second half of the scene
   salty.lookAt({ x: cat.x, y: cat.y + 0.3, z: cat.z });
   const fish = /** @type {InstanceType<typeof THREE.Group>} */ (buildItemMesh('sardine'));
   const paws = { x: home.x + (CAB.x - home.x) * 0.38, z: home.z + (CAB.z - home.z) * 0.38 };
@@ -399,7 +428,9 @@ function eatsEnding(ctx) {
   let t = 0, purred = false;
   if (reduced) fish.visible = false;
   return {
-    update(dt) {
+    // Salty settles by the cab, full, looking at her and purring
+    stay: stayWith(ctx, { at: home, actors: [salty], tick: () => { const c = session.cat.position; salty.pose('requestPet'); salty.lookAt({ x: c.x, y: c.y + 0.3, z: c.z }); }, purr: true, lift: 0.6, dist: 2.4, height: 1 }),
+    update(/** @type {number} */ dt) {
       t += dt;
       if (!reduced) {
         if (t > 0.35) fish.scale.x = Math.max(0.001, 2 * (1 - clamp01((t - 0.35) / 0.8)));
@@ -417,7 +448,7 @@ function eatsEnding(ctx) {
 
 // D2: the barge door swings open, the lantern lights, and a cosy box turns up on the quay (it stays for the rest of the walk: she can sit in it).
 const ENDING_AJAR = 0.2;
-function bargeEnding(ctx) {
+function bargeEnding(/** @type {EndingCtx} */ ctx) {
   const { reduced, cues, sparkle, session, scene } = ctx;
   const door = buildBargeDoor();
   const room = buildBargeInterior();
@@ -432,14 +463,14 @@ function bargeEnding(ctx) {
   const ground = ctx.groundY(BOX_AT.x, BOX_AT.z);
   // it swings on from wherever her coming with the key left it, and is never shut as the finish line shows (a walk picked up again at the barge)
   const from = Math.max(LAST.door, ENDING_AJAR);
-  const apply = (s, lit, pop) => {
+  const apply = (/** @type {number} */ s, /** @type {number} */ lit, /** @type {number} */ pop) => {
     const u = from + (1 - from) * s;
     door.rotation.y = Math.PI - 1.7 * u;
     room.panel.material.opacity = 0.95 * Math.min(1, u * 2.5);
     room.cushion.visible = u > 0.5;
     lantern.lamp.material.opacity = 0.2 + 0.75 * lit;
     lantern.glow.material.opacity = 0.32 * lit;
-    const it = items?.list?.find?.((i) => i.id === boxId);
+    const it = items?.list?.find?.((/** @type {import('../../types/jobs.js').JobItem} */ i) => i.id === boxId);
     if (pop > 0 && !shown) {
       shown = true;
       items?.showAt?.(boxId, BOX_AT.x, BOX_AT.z);
@@ -451,7 +482,9 @@ function bargeEnding(ctx) {
   };
   apply(reduced ? 1 : 0, reduced ? 1 : 0, reduced ? 1 : 0);
   return {
-    update(dt) {
+    // the lantern burns on, flickering, over the open door and her new box
+    stay: stayWith(ctx, { at: { x: BOX_AT.x, z: BOX_AT.z }, tick: (_, s) => apply(1, reduced ? 1 : 0.9 + 0.1 * Math.sin(s * 6), 1), every: 8, lift: 0.7, dist: 4, height: 1.8 }),
+    update(/** @type {number} */ dt) {
       t += dt;
       if (!reduced) {
         if (chimed < 1 && t > 0.15) { chimed = 1; cues?.play('chime', { x: -15.95, z: -1.2 }, { loop: false }); }
@@ -468,7 +501,7 @@ function bargeEnding(ctx) {
 }
 
 // D3: the mother cat grooms her kitten, who nuzzles in.
-function nuzzleEnding(ctx) {
+function nuzzleEnding(/** @type {EndingCtx} */ ctx) {
   const { reduced } = ctx;
   ctx.session.carry?.items?.take?.('docks-kitten'); // the kitten she set down is these two's now
   const cat = ctx.session.cat.position;
@@ -478,32 +511,19 @@ function nuzzleEnding(ctx) {
   mother.face(cat);
   const to = { x: spot.x + 0.6, z: spot.z + 0.3 };
   const kit = poser(ctx, { breed: 'tabby', scale: 0.6, at: reduced ? to : { x: cat.x, z: cat.z }, yaw: 0, pose: 'follow' });
-  const from = { x: kit.group.position.x, z: kit.group.position.z };
-  kit.face(spot);
-  mother.lookAt({ x: to.x, y: 0.2, z: to.z });
-  kit.lookAt({ x: spot.x, y: 0.5, z: spot.z });
+  const stay = reunion(ctx, mother, kit, { at: to }); // she licks it, nuzzles it and curls round it, and there they stay (cuddle.js)
   let t = 0;
-  if (reduced) mother.pose('groom');
   return {
-    update(dt) {
-      t += dt;
-      if (!reduced) {
-        const u = clamp01(t / 0.9);
-        kit.group.position.set(from.x + (to.x - from.x) * u, ctx.groundY(to.x, to.z), from.z + (to.z - from.z) * u);
-        kit.face(spot);
-        if (t > 0.9) mother.pose('groom');
-      }
-      mother.update(dt); kit.update(dt);
-      return t >= 2.4;
-    },
+    stay,
+    update(/** @type {number} */ dt) { t += dt; mother.update(dt); kit.update(dt); stay.tick(dt); return t >= 2.4; },
     dispose() { mother.dispose(); kit.dispose(); },
   };
 }
 
 // The Docks' quest-giving villager, ADOPTED for the kitten job: her mesh walks off the warehouse crates (her spawn definition and her place in critter list are never
 // changed), and she is put back where she was found when the job ends or is left. Her E prompt measures from her figure, so it follows her. Null if she is not there.
-export function makeVillagerAway(actorCtx, opts, k) {
-  const find = () => { let g = null; k.scene?.traverse?.((o) => { if (!g && o.isGroup && o.userData?.people && Math.hypot(o.position.x - VILLAGER_HOME.x, o.position.z - VILLAGER_HOME.z) < 0.6) g = o; }); return g; };
+export function makeVillagerAway(/** @type {JobActorCtx} */ actorCtx, /** @type {PlaceOpts} */ opts, /** @type {JobKit} */ k) {
+  const find = () => { let g = /** @type {import('three').Object3D | null} */ (null); k.scene?.traverse?.((/** @type {JobNode} */ o) => { if (!g && o.isGroup && o.userData?.people && Math.hypot(o.position.x - VILLAGER_HOME.x, o.position.z - VILLAGER_HOME.z) < 0.6) g = o; }); return g; };
   const a = createAdoptActor(actorCtx, { find }, k);
   a?.walkTo(VILLAGER_AWAY, 1.6);
   return a;

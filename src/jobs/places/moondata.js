@@ -3,7 +3,7 @@
 // Read with src/world/moonplan.js (Echo crater, Skip Ridge, Pip's own numbers) and test/jobsmoon.test.js, which holds every number here equal to the world's own and walks every point.
 // The Moon's dust is open ground: the spawn, the crater and the ridge are on one plain, a cat walks from any of them to any other.
 // =============================================================================
-const P = (x, z) => Object.freeze({ x, z });
+const P = (/** @type {number} */ x, /** @type {number} */ z) => Object.freeze({ x, z });
 
 export const SPAWN = P(0, 45);
 
@@ -13,6 +13,10 @@ export const MUM_AT = P(11.5, 11.5); // in the bowl's west side: the whole of he
 export const MUM_SCALE = 5;
 export const BABY_SCALE = 2.2;
 export const LISTEN_WHERE = Object.freeze({ x: CRATER.x, z: CRATER.z, r: 9 }); // the rim and the dust a stride outside it
+// where she notices the job (not 6 m round the mum, which lies inside LISTEN_WHERE): this circle holds the whole of LISTEN_WHERE, so from every side she is outside it and walks step 1.
+// It leans west, away from the sled lane's errand start, and stops short of the straight way to the brave errand (test/jobsnoticezones.test.js).
+export const NOTICE_AT = P(13.5, 11);
+export const NOTICE_WIDE = 12.5;
 // where the little one counts as home: at its mum (it stops LEAD.near short of the cat, who walks up to the mum: from the ridge in the north or from the spawn side, it ends within 1.2 m of her)
 export const HOME_AT = MUM_AT;
 export const HOME_WHERE = Object.freeze({ x: 11.5, z: 11.5, r: 3.5 }); // the lead ends beside the mum, inside the bowl
@@ -35,7 +39,7 @@ export const BOUNCE = Object.freeze({ stride: 1.3, height: 0.32, leap: 0.9, leap
 // Skip Ridge's two pillars (moonplan.js SKIP): a moonling that follows a cat over them stands on their tops. The test holds them equal to the plan.
 export const PILLARS = Object.freeze([Object.freeze({ x: 7.5, z: -34.5, y: 2.6, r: 1.6 }), Object.freeze({ x: 9.8, z: -37.0, y: 5.0, r: 1.6 })]);
 // How high a moonling stands at (x, z) over the ground `groundY(x, z)`: on a pillar's top inside its ring, else on the dust.
-export function standAt(x, z, groundY) {
+export function standAt(/** @type {number} */ x, /** @type {number} */ z, /** @type {(x: number, z: number) => number} */ groundY) {
   for (const p of PILLARS) if (Math.hypot(x - p.x, z - p.z) <= p.r + 0.15) return Math.max(p.y, groundY(x, z));
   return groundY(x, z);
 }

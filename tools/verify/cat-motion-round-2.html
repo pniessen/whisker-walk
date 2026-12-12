@@ -1,0 +1,193 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<title>Cat motion round 2: mock-up strips</title>
+<!-- MOCK-UPS for docs/superpowers/specs/2026-12-10-cat-motion-round-2-design.md. Nothing here is in the game: the real cat
+     (buildCat, animateCat, the cat's life layer) is posed, and each motion is hand-set on top of it in a body-look hook
+     (so the neck fit follows), at the numbers the doc proposes. Row 1 of each strip is today, row 2 the mock-up.
+     window.__shot(name), with scripts/record-page.mjs --size 1700x500:
+       tail    a tail chase, 6 frames, from above (two circles in 1.6 s)
+       skip    a happy trot-skip, 6 frames, side view (the first three strides)
+       swim    a swimmer's head bob, 6 frames, side view (one stroke)
+     Pictures under tools/verify/cat-motion-round-2-pics/ (gitignored). -->
+<style>
+  html, body { margin: 0; background: #d9dce0; font: 13px/1.3 system-ui, sans-serif; color: #111; }
+  canvas { position: absolute; left: 0; top: 0; }
+</style>
+</head>
+<body>
+<script type="module">
+  import * as THREE from 'three';
+  import { buildCat } from '/src/cat/model.js';
+  import { animateCat, setBodyLook } from '/src/cat/animator.js';
+  import { bodyLook } from '/src/cat/catlife.js';
+  import { TAIL_LIFE } from '/src/cat/taillife.js';
+  import { strideFor } from '/src/cat/gait.js';
+  import { waterPose, applyWaterLook, sinkTarget, WATERLINE } from '/src/cat/waterlook.js';
+  import { createWaterState } from '/src/waterstate.js';
+
+  const TAU = Math.PI * 2;
+  const smooth = (x) => (x <= 0 ? 0 : x >= 1 ? 1 : x * x * (3 - 2 * x));
+  const bump = (u) => (u > 0 && u < 1 ? Math.sin(Math.PI * u) ** 2 : 0);
+  const params = new URLSearchParams(location.search);
+  const breed = params.get('breed') || 'tabby';
+  const CW = 260, CH = 200, HEAD = 30, LEFT = 120, COLS = 6;
+
+  const gl = document.createElement('canvas'), ov = document.createElement('canvas');
+  document.body.append(gl, ov);
+  const renderer = new THREE.WebGLRenderer({ canvas: gl, antialias: true, preserveDrawingBuffer: true });
+  renderer.setPixelRatio(1);
+  const scene = new THREE.Scene();
+  scene.background = new THREE.Color(0xd9dce0);
+  scene.add(new THREE.HemisphereLight(0xffffff, 0x8a8f99, 1.2));
+  const sun = new THREE.DirectionalLight(0xffffff, 1.5); sun.position.set(2, 4, -3); scene.add(sun);
+  const fill = new THREE.DirectionalLight(0xffffff, 0.5); fill.position.set(-3, 2, 4); scene.add(fill);
+  const ground = new THREE.Mesh(new THREE.PlaneGeometry(20, 20), new THREE.MeshBasicMaterial({ color: 0xe6e8ea }));
+  ground.rotation.x = -Math.PI / 2; scene.add(ground);
+  const grid = new THREE.GridHelper(20, 80, 0xbfc4ca, 0xcfd3d8); grid.position.y = 0.002; scene.add(grid);
+  const sheet = new THREE.Mesh(new THREE.PlaneGeometry(8, 8), new THREE.MeshBasicMaterial({ color: 0x3f7f96, transparent: true, opacity: 0.32, side: THREE.DoubleSide, depthWrite: false }));
+  sheet.rotation.x = -Math.PI / 2; sheet.position.y = WATERLINE; sheet.visible = false; scene.add(sheet);
+  const camera = new THREE.PerspectiveCamera(28, CW / CH, 0.05, 80);
+
+  const cat = buildCat(breed);
+  scene.add(cat);
+  let mock = null; // (cat, state, t, speed, rm) => void, run inside the body look, before the neck is fitted
+  setBodyLook((c, s, t, v, rm) => { bodyLook(c, s, t, v, rm); mock?.(c, s, t, v, rm); });
+
+  function page(title, rows) {
+    const W = LEFT + COLS * CW, H = HEAD + rows * CH;
+    renderer.setSize(W, H); ov.width = W; ov.height = H;
+    renderer.setScissorTest(true);
+    renderer.setViewport(0, 0, W, H); renderer.setScissor(0, 0, W, H);
+    renderer.setClearColor(0xffffff); renderer.clear();
+    const ctx = ov.getContext('2d'); ctx.clearRect(0, 0, W, H);
+    ctx.font = '13px system-ui, sans-serif'; ctx.fillStyle = '#111'; ctx.fillText(title, 8, 19);
+    return { ctx, W, H };
+  }
+  function tile(P, row, col, eye, look, fov = 28) {
+    const x = LEFT + col * CW, y = P.H - HEAD - (row + 1) * CH;
+    renderer.setViewport(x + 1, y + 1, CW - 2, CH - 2); renderer.setScissor(x + 1, y + 1, CW - 2, CH - 2);
+    camera.fov = fov; camera.aspect = (CW - 2) / (CH - 2); camera.updateProjectionMatrix();
+    camera.position.set(...eye); camera.lookAt(...look);
+    cat.updateMatrixWorld(true);
+    renderer.render(scene, camera);
+  }
+  const text = (P, row, col, s) => { P.ctx.font = '12px system-ui'; P.ctx.fillStyle = '#111'; P.ctx.fillText(s, LEFT + col * CW + 6, HEAD + row * CH + 15); };
+  const rowLabel = (P, row, s) => s.split('|').forEach((l, i) => { P.ctx.font = i ? '12px system-ui' : 'bold 12px system-ui'; P.ctx.fillStyle = '#111'; P.ctx.fillText(l, 8, HEAD + row * CH + CH / 2 - 6 + i * 15); });
+
+  // ---- 1. the tail chase: standing, then two circles on the spot in 1.6 s, then a head shake and a pleased look ----------
+  const CHASE = { wind: 0.3, spin: 1.6, shake: 0.5, settle: 0.5, circles: 2 }; // s; whole turns
+  function chase(c, u) { // u: seconds into the event. Writes the drawn parts, answers the group's extra yaw
+    const { body, head, tailPivots, legs, earL, earR } = c.userData.parts;
+    const w = smooth(u / CHASE.wind) * (1 - smooth((u - CHASE.wind - CHASE.spin) / 0.2)); // 0..1: absorbed in the chase
+    const s = Math.min(1, Math.max(0, (u - CHASE.wind) / CHASE.spin));
+    const yaw = TAU * CHASE.circles * (s * s * (3 - 2 * s)); // eased in and out: exactly 2 pi n at the end
+    head.rotation.y -= 0.7 * w; body.rotation.y -= 0.3 * w;
+    for (let i = 0; i < tailPivots.length; i++) tailPivots[i].rotation.y -= 0.5 * w;
+    body.position.y -= 0.02 * w;
+    const sw = Math.sin(TAU * 3.4 * (u - CHASE.wind));
+    if (s > 0 && s < 1) legs.forEach((l, i) => { l.rotation.x += 0.28 * sw * (i === 0 || i === 3 ? 1 : -1); });
+    const sh = bump((u - CHASE.wind - CHASE.spin) / CHASE.shake);
+    head.rotation.y += 0.38 * sh * Math.sin(TAU * 4 * (u - CHASE.wind - CHASE.spin));
+    const ear = bump((u - CHASE.wind - CHASE.spin) / (CHASE.shake + CHASE.settle));
+    earL.rotation.x -= 0.12 * ear; earR.rotation.x -= 0.12 * ear;
+    return yaw;
+  }
+  function tailStrip() {
+    const P = page('A tail chase from above: two quick circles on the spot (1.6 s), then one head shake. Her place is fixed; only the drawn yaw turns, and it ends at today\'s heading. Row 1 today, row 2 mock-up.', 2);
+    const keys = [0, 0.3, 0.75, 1.25, 1.9, 2.55]; // s into the event
+    for (let r = 0; r < 2; r++) {
+      rowLabel(P, r, r ? 'MOCK-UP|from above' : 'TODAY|standing');
+      keys.forEach((u, f) => {
+        cat.rotation.y = 0;
+        let yaw = 0;
+        mock = r ? (c) => { yaw = chase(c, u); } : null;
+        animateCat(cat, 'follow', 70 + f * 0.01, 0, false);
+        cat.rotation.y = yaw;
+        tile(P, r, f, [0.2, 3.4, 0.5], [0, 0.1, 0], 30);
+        text(P, r, f, `${u.toFixed(2)} s   yaw ${(yaw / TAU).toFixed(2)} turn`);
+      });
+    }
+    mock = null; cat.rotation.y = 0;
+  }
+
+  // ---- 2. the happy trot-skip: the first three strides after she sets off toward a friend ---------------------------
+  const SKIP = { hop: 0.03, tail: 0.6, ears: 0.12, speed: 2.1 };
+  const skipK = (v) => (1 - smooth((v - 1.2) / 1.8)) * smooth(v / 0.25); // v: strides since she set off
+  function skip(c, ph, v) {
+    const { body, tailPivots, earL, earR, head } = c.userData.parts;
+    const k = skipK(v);
+    body.position.y += SKIP.hop * k * Math.abs(Math.sin(ph + 0.4)) ** 1.5;
+    body.rotation.x -= 0.06 * k * Math.sin(ph + 0.4);
+    for (let i = 0; i < tailPivots.length; i++) tailPivots[i].rotation.x -= SKIP.tail * k * (TAIL_LIFE.greet[i] / 1.36);
+    earL.rotation.x -= SKIP.ears * k; earR.rotation.x -= SKIP.ears * k;
+    head.rotation.x -= 0.05 * k;
+  }
+  function skipStrip() {
+    const P = page('A happy trot-skip, side view: the first three strides after she sets off toward a friend (hop in the bob, ears up, tail high), then the ordinary trot. Row 1 today, row 2 mock-up.', 2);
+    const speed = SKIP.speed, period = TAU / strideFor(speed).freq; // one stride, s (the planted-paw stride, gait.js)
+    const keys = [0.15, 0.7, 1.25, 1.8, 2.5, 3.3]; // strides after the first step
+    for (let r = 0; r < 2; r++) {
+      rowLabel(P, r, r ? 'MOCK-UP|skip, then trot' : 'TODAY|trot');
+      keys.forEach((v, f) => {
+        cat.userData.gaitClock = undefined; cat.userData.startStop = undefined; cat.userData.turn = undefined;
+        cat.rotation.y = 0; mock = null;
+        const t0 = 600;
+        for (let i = 0; i < 40; i++) animateCat(cat, 'follow', t0 - (40 - i) / 60, 0, false); // standing before
+        const steps = Math.round(v * period * 60);
+        let tt = t0;
+        for (let i = 0; i <= steps; i++) {
+          const t = t0 + i / 60, vv = i / 60 / period;
+          mock = r ? (c) => skip(c, c.userData.gaitClock?.ph ?? 0, vv) : null;
+          animateCat(cat, 'follow', t, speed, false);
+          tt = t;
+        }
+        grid.position.z = -speed * (tt - t0) % 0.25;
+        tile(P, r, f, [3.0, 0.55, -0.15], [0, 0.3, -0.12], 28);
+        text(P, r, f, `stride ${v.toFixed(2)}   body y ${(cat.userData.parts.body.position.y * 100).toFixed(1)} cm`);
+      });
+    }
+    mock = null; grid.position.z = 0;
+  }
+
+  // ---- 3. the swimmer's head bob: one stroke, chin just above the water ---------------------------------------------
+  const BOB = { rise: 0.016, dip: 0.016, pitch: 0.09 };
+  function swimBob(c) {
+    const sl = c.userData.swimLook; if (!sl) return;
+    const { head } = c.userData.parts;
+    const x = Math.cos(TAU * (sl.ph - 0.18)); // up on each front pull, down on the recovery; once a stroke
+    head.position.y += x * (x > 0 ? BOB.rise : BOB.dip);
+    head.rotation.x += BOB.pitch * x; // + is nose up here (swimpose.js noseUp)
+  }
+  function swimStrip() {
+    const P = page('A swimmer\'s head bob, side view, one stroke (0.8 s): the head rises with each pull and dips on the recovery, the chin kept above the water. Numbers: the head\'s height; the red line is today\'s average head height. Row 1 today, row 2 mock-up.', 2);
+    sheet.visible = true;
+    for (let r = 0; r < 2; r++) {
+      rowLabel(P, r, r ? 'MOCK-UP|head bob' : 'TODAY|head held high');
+      mock = r ? swimBob : null;
+      const water = createWaterState(); water.mode = 'swim';
+      cat.userData.swimLook = undefined; cat.position.set(0, 0, 0); cat.rotation.y = 0;
+      const step = (t) => { animateCat(cat, waterPose('follow', water, {}), t, 1.5, false); applyWaterLook(cat, water, t, 1 / 60, false, 0); };
+      water.sink = sinkTarget(cat, 'swim');
+      let t = 5; for (let i = 0; i < 90; i++) { step(t); t += 1 / 60; }
+      const period = 1 / 1.25;
+      for (let f = 0; f < COLS; f++) {
+        const until = t + period / COLS - 1 / 120;
+        while (t < until) { step(t); t += 1 / 60; }
+        const hy = cat.userData.parts.head.getWorldPosition(new THREE.Vector3()).y;
+        tile(P, r, f, [2.6, 0.5, -0.1], [0.06, 0.26, 0], 24);
+        const g = new THREE.Vector3(0.06, 0.376, 0).project(camera), gy = HEAD + r * CH + (1 - g.y) / 2 * (CH - 2) + 1;
+        P.ctx.strokeStyle = '#c33'; P.ctx.setLineDash([4, 3]); P.ctx.beginPath(); P.ctx.moveTo(LEFT + f * CW + 1, gy); P.ctx.lineTo(LEFT + (f + 1) * CW - 1, gy); P.ctx.stroke(); P.ctx.setLineDash([]);
+        text(P, r, f, `${(((f + 1) / COLS) * period).toFixed(2)} s   head ${(hy * 100).toFixed(1)} cm`);
+      }
+    }
+    mock = null; sheet.visible = false; cat.position.set(0, 0, 0); cat.rotation.set(0, 0, 0);
+  }
+
+  const SHEETS = { tail: tailStrip, skip: skipStrip, swim: swimStrip };
+  window.__shot = (name) => { ov.getContext('2d').clearRect(0, 0, ov.width, ov.height); SHEETS[name](); return name; };
+  window.__ready = true;
+</script>
+</body>
+</html>

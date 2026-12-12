@@ -1,3 +1,4 @@
+import { eachRow } from './helpers/eachrow.js';
 import { describe, it, expect } from 'vitest';
 import * as THREE from 'three';
 import { stubCanvasDocument } from './helpers/canvas.js';
@@ -52,8 +53,7 @@ function get(name) {
 }
 
 describe('wild-map trails', () => {
-  for (const name of Object.keys(AREAS)) {
-    it(`${name}: one visible pathTrail, N hidden path strips, none in open water`, () => {
+  it(`every wild map: one visible pathTrail, N hidden path strips, none in open water`, () => eachRow(Object.keys(AREAS), String, (name) => {
       const { scene, area } = get(name);
       const trails = scene.children.filter((c) => c.name === 'pathTrail');
       expect(trails.length).toBe(1);
@@ -86,18 +86,14 @@ describe('wild-map trails', () => {
         }
       }
       expect(bad.slice(0, 10)).toEqual([]);
-    }, 120_000);
-  }
+    }), 600000);
 
-  for (const name of Object.keys(AREAS)) {
-    it(`${name}: bounds are +/-50 (addTrails' default map edge assumes it)`, () => {
+  it(`every wild map: bounds are +/-50 (addTrails' default map edge assumes it)`, () => eachRow(Object.keys(AREAS), String, (name) => {
       const { area } = get(name);
       expect(area.bounds).toEqual(expect.objectContaining({ minX: -50, maxX: 50, minZ: -50, maxZ: 50 }));
-    });
-  }
+    }), 120000);
 
-  for (const name of Object.keys(AREAS)) {
-    it(`${name}: no grass where the trail is (near-)opaque, bends and wobble included`, () => {
+  it(`every wild map: no grass where the trail is (near-)opaque, bends and wobble included`, () => eachRow(Object.keys(AREAS), String, (name) => {
       const { scene, area } = get(name);
       const segs = scene.children.find((c) => c.name === 'pathTrail').userData.trail;
       const fps = flatFootprints(scene, groundOf(area));
@@ -122,8 +118,7 @@ describe('wild-map trails', () => {
       }
       expect(opaque).toBeGreaterThan(1000);
       expect(bad.slice(0, 10)).toEqual([]);
-    }, 180_000);
-  }
+    }), 900000);
 
   it('the trail draws below every ground decal in the transparent pass', () => {
     // A fresh Woods (it has prints, a shore band and contact shadows), and

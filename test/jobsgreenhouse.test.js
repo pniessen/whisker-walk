@@ -18,6 +18,7 @@ const D = await import('../src/jobs/places/greenhousedata.js');
 const { RECIPES } = await import('../src/jobs/places/greenhouse.js');
 const { validateJob } = await import('../src/jobs/recipe.js');
 const { startJob, ENDINGS } = await import('../src/jobs/live.js');
+const { setCuesForced } = await import('../src/cues.js');
 const { RECIPES_BY_PLACE, devRecipe, planJob } = await import('../src/jobs/index.js');
 const { LINES } = await import('../src/jobs/jobwords.js');
 const { jobText } = await import('../src/jobs/jobtext.js');
@@ -264,9 +265,11 @@ describe('the Greenhouse job: the gardener', () => {
     expect(r.items.take).toHaveBeenCalledWith('green-hat');
     r.frames(40);
     expect(r.note.mock.calls.map((c) => c[1]?.message ?? c[1])).toEqual([]);
+    expect(flags.gardener.on, 'she stays, in her hat').toBe(true);
+    r.job.dispose();
+    expect(taken()).toHaveLength(0);
     expect(flags.gardener.on).toBe(false);
     expect(flags.gardener.hat).toBe(false); // (her own day draws her hat)
-    expect(taken()).toHaveLength(0);
   });
   it('finishing asks the walk to bring back the seed and watering jobs (jobFlags.restore), once the hat is back', () => {
     let restored = 0;
@@ -519,7 +522,7 @@ describe('the Greenhouse job: step 3, the bird\'s flight with the hat (clarity)'
     return best;
   };
   it('the step list, ids, positions, circles and phrases are byte-equal to main (only the look changed)', () => {
-    expect(createHash('sha256').update(JSON.stringify({ id: JOB.id, cast: JOB.cast, glimpse: JOB.glimpse, steps: JOB.steps })).digest('hex').slice(0, 16)).toBe('64ab6ad15bbd4030');
+    expect(createHash('sha256').update(JSON.stringify({ id: JOB.id, cast: JOB.cast, glimpse: JOB.glimpse, steps: JOB.steps })).digest('hex').slice(0, 16)).toBe('998f5d72c9346d8d');
   });
   it('all through the flight the hat is in the bird\'s claws on every leg: bright straw, bigger than life, drawn, with the shared Twinkle over it', () => {
     const r = rig();
@@ -546,6 +549,13 @@ describe('the Greenhouse job: step 3, the bird\'s flight with the hat (clarity)'
     expect(named('cue:twinkle')).toEqual([]);
     expect(clawHat()).toBeNull();
   });
+  // the next two rows run with ?cues=0 and with the cue language (the default): what the player sees is the same either way
+  describe.each([['?cues=0', false], ['the cue language', true]])('with %s', (_, cues) => {
+  beforeEach(() => setCuesForced(cues));
+  afterEach(() => setCuesForced(null));
+  // the confetti on the landing spot itself (the cue language's own "step done" confetti is at the cat's feet)
+  const landingBurst = () => named('cue:burst').filter((o) => near(o.position, D.HAT_AT) < 0.1);
+  const stars = () => named('cue:twinkle').filter((o) => o.visible);
   it('where the flight ends the bird lets go: the hat falls to where the carry step\'s hat lies, a small burst there, and only then is that hat shown', () => {
     const r = rig();
     const shown = { v: /** @type {boolean | undefined} */ (undefined) };
@@ -553,13 +563,15 @@ describe('the Greenhouse job: step 3, the bird\'s flight with the hat (clarity)'
     fly(r);
     r.frame(0.1);
     expect(clawHat(), 'the hat falling').toBeTruthy();
-    expect(named('cue:twinkle')).toEqual([]); // the Twinkle goes with the letting go
+    expect(stars()).toEqual([]); // the Twinkle goes with the letting go, and none waits on the empty spot
     expect(shown.v).toBe(false);
     let burst = false;
-    for (let i = 0; i < 15; i++) { r.frame(0.1); if (named('cue:burst').length) burst = true; }
+    for (let i = 0; i < 15; i++) { r.frame(0.1); if (landingBurst().length) burst = true; }
     expect(burst).toBe(true);
     expect(clawHat()).toBeNull();
     expect(shown.v).toBe(true);
+    r.frame(0.1);
+    expect(stars().filter((o) => near(o.position, D.HAT_AT) < 0.1), 'the hat that lies there now is a thing to take').toHaveLength(cues ? 1 : 0);
     expect(r.placed.find((p) => p.id === CARRY.item)).toMatchObject({ x: D.HAT_AT.x, z: D.HAT_AT.z });
     r.frames(20);
     expect(named('cue:burst')).toEqual([]); // short
@@ -571,7 +583,9 @@ describe('the Greenhouse job: step 3, the bird\'s flight with the hat (clarity)'
     r.frames(5);
     expect(near(flags.gardener, D.GARDENER_DOOR)).toBeLessThan(0.1);
     expect(flags.gardener.wave).toBe(true);
-    expect(scene.children.some((o) => o.isMesh && o.visible && near(o.position, D.GARDENER_DOOR) < 0.3), 'call rings from her').toBe(true);
+    // rings from her, as seen: ring meshes of their own (?cues=0), or the cue language's Call rings (a group of them)
+    const drawn = (o) => o.visible && (o.isMesh ? o.material.opacity > 0 : o.name === 'cue:rings' && o.children.some(drawn));
+    expect(scene.children.some((o) => drawn(o) && near(o.position, D.GARDENER_DOOR) < 0.3), 'call rings from her').toBe(true);
     const cam = new THREE.PerspectiveCamera(70, 16 / 9, 0.1, 300); // (the game's own camera: main.js)
     cam.position.set(D.LAND_VIEW.x, D.LAND_VIEW.y, D.LAND_VIEW.z);
     cam.lookAt(D.LAND_VIEW.lookX, D.LAND_VIEW.lookY, D.LAND_VIEW.lookZ);
@@ -583,6 +597,7 @@ describe('the Greenhouse job: step 3, the bird\'s flight with the hat (clarity)'
       expect(v.z).toBeLessThan(1);
     }
     r.job.dispose();
+  });
   });
   it('the end look is the job\'s own glance: the camera goes there when the flight ends', () => {
     const cam = new THREE.PerspectiveCamera(70, 16 / 9, 0.1, 300);
@@ -596,15 +611,22 @@ describe('the Greenhouse job: step 3, the bird\'s flight with the hat (clarity)'
     expect(closest).toBeLessThan(0.1);
     r.job.dispose();
   });
-  it('under reduced motion the hat is still shown in the claws (a still Twinkle), and at the end it is simply there: no fall, no burst', () => {
+  it.each([['?cues=0', false], ['the cue language', true]])('with %s: under reduced motion the hat is still shown in the claws (a still Twinkle), and at the end it is simply there: no fall, no burst', (_, cues) => {
+    setCuesForced(cues);
     const r = rig({ reducedMotion: true });
     let seen = 0;
-    fly(r, () => { if (clawHat()?.visible) seen++; });
+    let still = null;
+    fly(r, () => {
+      const [star] = named('cue:twinkle');
+      if (clawHat()?.visible && star?.visible) { seen++; still ??= star.scale.x; expect(star.scale.x, 'a still Twinkle').toBe(still); }
+    });
     expect(seen).toBeGreaterThan(20);
-    expect(named('cue:burst')).toEqual([]);
-    for (let i = 0; i < 15; i++) { r.frame(0.1); expect(named('cue:burst')).toEqual([]); }
+    const landingBurst = () => named('cue:burst').filter((o) => near(o.position, D.HAT_AT) < 0.1); // (the step's own confetti at the cat's feet is not the hat's)
+    expect(landingBurst()).toEqual([]);
+    for (let i = 0; i < 15; i++) { r.frame(0.1); expect(landingBurst()).toEqual([]); }
     expect(clawHat()).toBeNull();
     expect(r.placed.find((p) => p.id === CARRY.item)).toMatchObject({ x: D.HAT_AT.x, z: D.HAT_AT.z });
     r.job.dispose();
+    setCuesForced(null);
   });
 });

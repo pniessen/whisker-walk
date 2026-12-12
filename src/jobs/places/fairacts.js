@@ -5,20 +5,30 @@
 // =============================================================================
 import { registerActor, registerStepFx, atGround } from '../kindslive.js';
 import { registerEnding } from '../shared.js';
+import { stayWith } from '../stay.js';
 import { createCritterActor, createPersonActor } from '../actors.js';
 import { buildItemMesh, ballMesh } from '../itemmeshes.js';
 import { THREE } from '../tools.js';
 import { JUGGLER_COSTUME } from '../../jugglercostume.js';
 import { RAIL_PIN, SLIDE, MAT, PIN1, PIN2 } from './fairdata.js';
+/** @typedef {import('../../types/jobs.js').XZ} XZ */
+/** @typedef {import('../../types/jobs.js').JobPoint} JobPoint */
+/** @typedef {import('../../types/jobs.js').JobActorCtx} JobActorCtx */
+/** @typedef {import('../../types/jobs.js').JobKit} JobKit */
+/** @typedef {import('../../types/jobs.js').JobStep} JobStep */
+/** @typedef {import('../../types/jobs.js').StepHandle} StepHandle */
+/** @typedef {import('../../types/jobs.js').EndingCtx} EndingCtx */
+/** @typedef {import('three').Object3D & { isMesh?: boolean, geometry?: { dispose?: () => void }, material?: import('three').Material | import('three').Material[] }} Obj */
+/** @typedef {{ k: JobKit, h: StepHandle, list: { p: JobPoint, m: Obj, shown: boolean }[], counted: boolean }} PinsState */
 
-const dist2 = (a, b) => Math.hypot(a.x - b.x, a.z - b.z);
-const itemOf = (k, id) => k.session?.carry?.items?.list?.find?.((it) => it.id === id) ?? null;
-const heldNow = (k, id) => k.session?.carry?.mouth?.held?.id === id;
+const dist2 = (/** @type {XZ} */ a, /** @type {XZ} */ b) => Math.hypot(a.x - b.x, a.z - b.z);
+const itemOf = (/** @type {JobKit} */ k, /** @type {string} */ id) => k.session?.carry?.items?.list?.find?.((/** @type {{ id?: string }} */ it) => it.id === id) ?? null;
+const heldNow = (/** @type {JobKit} */ k, /** @type {string} */ id) => k.session?.carry?.mouth?.held?.id === id;
 const PIN_SCALE = 3.2; // a juggling pin, 0.5 m: it must read from the other end of the midway
-const unlit = (root) => root.traverse((o) => { if (o.isMesh) { o.castShadow = false; o.userData.noCast = true; } });
-function freeTree(root) {
+const unlit = (/** @type {Obj} */ root) => root.traverse((/** @type {Obj} */ o) => { if (o.isMesh) { o.castShadow = false; o.userData.noCast = true; } });
+function freeTree(/** @type {Obj} */ root) {
   root.parent?.remove(root);
-  root.traverse((o) => { o.geometry?.dispose?.(); for (const m of o.material ? /** @type {import('three').Material[]} */ ([]).concat(o.material) : []) m.dispose?.(); });
+  root.traverse((/** @type {Obj} */ o) => { o.geometry?.dispose?.(); for (const m of o.material ? /** @type {import('three').Material[]} */ ([]).concat(o.material) : []) m.dispose?.(); });
 }
 function pinMesh(scale = PIN_SCALE) {
   const m = /** @type {import('three').Group} */ (buildItemMesh('pin'));
@@ -37,11 +47,11 @@ const HELD = [['handR', -0.07, 0.35], ['handL', 0, -0.2], ['handR', 0.09, -0.35]
 // ---- the fair's own juggler steps aside ----------------------------------------------------------------------------------
 // He practises behind the east tents (the fair's show moves him and his three balls every frame, so he cannot be adopted): for the job's walk his figure and balls are hidden.
 const HIDDEN = new Map(); // object -> its visible flag before it was hidden (only for HIDDEN_SCENE: a walk in another scene starts afresh)
-let HIDDEN_SCENE = null;
-function hideReal(scene) {
+let HIDDEN_SCENE = /** @type {import('three').Object3D | null | undefined} */ (null);
+function hideReal(/** @type {import('three').Object3D | null | undefined} */ scene) {
   if (HIDDEN_SCENE !== scene) { HIDDEN.clear(); HIDDEN_SCENE = scene; }
-  const found = [];
-  const pick = (name) => { const o = scene?.getObjectByName?.(name); if (o) found.push(o); };
+  const found = /** @type {Obj[]} */ ([]);
+  const pick = (/** @type {string} */ name) => { const o = scene?.getObjectByName?.(name); if (o) found.push(o); };
   pick('fair-juggler');
   for (let i = 0; i < 3; i++) pick(`fair-juggle-ball-${i}`);
   for (const o of found) {
@@ -63,7 +73,7 @@ const JUGGLER_DRESS = { sex: 'm', height: 2.1, ...JUGGLER_COSTUME };
 // opts: at, yaw, pins (how many of his three things are pins, 1 to 3, default 1; the rest are balls). He juggles by himself whenever he is not walking, waving or just turned to look;
 // otherwise the three things are in his hands. Acts: 'juggle' (at once), 'between' (below), faceTo (turns to a point and looks at it), call (waves both arms),
 // walkTo (a point, with `via` points on the way, `append` to go on after the walk he is already on, and `then` a point to turn to and wave at on arrival), lookAt (the head only).
-export function makeJuggler(actorCtx, opts = {}) {
+export function makeJuggler(/** @type {JobActorCtx} */ actorCtx, opts = /** @type {import('../../types/jobs.js').PlaceActorOpts} */ ({})) {
   const base = createPersonActor(actorCtx, { kind: 'adult', at: opts.at, yaw: opts.yaw ?? 0, dress: JUGGLER_DRESS });
   const scene = actorCtx?.scene ?? null;
   let want = 1, hold = 0, juggling = false, t = 0, hid = 0, retry = 0, between = false, swap = 0, flip = 0;
@@ -71,7 +81,7 @@ export function makeJuggler(actorCtx, opts = {}) {
   hid = hideReal(scene);
   const pins = [0, 1, 2].map(() => pinMesh(HAND_PIN)), balls = BALL_COLOURS.map((c) => ballMesh(BALL_R, c, 'fair-juggler-ball'));
   for (const o of [...pins, ...balls]) base.group.add(o);
-  let queue = [], then = null;
+  let queue = /** @type {JobPoint[]} */ ([]), then = /** @type {JobPoint | null} */ (null);
   const reduced = !!actorCtx?.reducedMotion;
   const at = /** @type {import('three').Vector3} */ (new THREE.Vector3());
   // the three things: in the air in a high loop (over his head, so they show from behind too), or carried
@@ -100,9 +110,9 @@ export function makeJuggler(actorCtx, opts = {}) {
   const actor = {
     ...base,
     group: base.group,
-    setPins(n) { want = Math.max(1, Math.min(3, n)); },
+    setPins(/** @type {number} */ n) { want = Math.max(1, Math.min(3, n)); },
     // 'between': he looks from one lost pin to the other (two pins are lost), juggling as he does; any other act ends it
-    act(a) {
+    act(/** @type {string} */ a) {
       between = a === 'between';
       if (between) swap = 0;
       else if (a === 'juggle') { hold = 0; settle(); }
@@ -110,8 +120,8 @@ export function makeJuggler(actorCtx, opts = {}) {
       else if (a !== 'stand') base.act(a);
     },
     call() { hold = GESTURE; base.call(); settle(); },
-    faceTo(p) { if (!p) return; hold = GESTURE; base.faceTo(p); base.lookAt({ x: p.x, y: p.y ?? 1.2, z: p.z }); settle(); },
-    walkTo(p, speed = 3.2) {
+    faceTo(/** @type {JobPoint} */ p) { if (!p) return; hold = GESTURE; base.faceTo(p); base.lookAt({ x: p.x, y: p.y ?? 1.2, z: p.z }); settle(); },
+    walkTo(/** @type {import('../../types/jobs.js').WalkTarget} */ p, speed = 3.2) {
       const was = p.append ? queue.length : 0; // `append`: if he is still on his way somewhere, he finishes that walk first (never a shortcut through a stall)
       queue = [...(p.append ? queue : []), ...(p.via ?? []), { x: p.x, z: p.z }];
       then = p.then ?? null;
@@ -119,7 +129,7 @@ export function makeJuggler(actorCtx, opts = {}) {
       if (!was) base.walkTo(queue[0], Math.max(speed, 2.2));
       settle();
     },
-    update(dt) {
+    update(/** @type {number} */ dt) {
       t += dt;
       hold = Math.max(0, hold - dt);
       settle();
@@ -152,7 +162,7 @@ export function makeJuggler(actorCtx, opts = {}) {
 }
 
 // ---- the gull on the gallery --------------------------------------------------------------------------------------------
-function makeGull(actorCtx, opts = {}) {
+function makeGull(/** @type {JobActorCtx} */ actorCtx, opts = /** @type {import('../../types/jobs.js').PlaceActorOpts} */ ({})) {
   const g = createCritterActor(actorCtx, { type: 'seagull', at: opts.at, yaw: opts.yaw ?? 0 });
   g.group.scale.setScalar(opts.scale ?? 3.2); // a very big gull: it must read from the foot of the tower
   return g;
@@ -163,7 +173,7 @@ function makeGull(actorCtx, opts = {}) {
 // A found pin is gone.
 // The listen step shows both lost pins at once: each glints where it lies, and the juggler looks from one to the other.
 const glints = {
-  enter(k) {
+  enter(/** @type {JobKit} */ k) {
     // each lost pin lies on its side in the grass, big enough to see from the gate (the step's 'spot' puts a column of light on each)
     const list = [PIN1, PIN2].map((p, n) => {
       const m = pinMesh(3);
@@ -176,11 +186,11 @@ const glints = {
     k.cast?.actors?.get('juggler')?.act?.('between');
     return { k, list };
   },
-  exit(f) { for (const m of f.list) freeTree(m); f.k.cast?.actors?.get('juggler')?.act?.('stand'); },
+  exit(/** @type {{ k: JobKit, list: Obj[] }} */ f) { for (const m of f.list) freeTree(m); f.k.cast?.actors?.get('juggler')?.act?.('stand'); },
 };
 const pins = {
-  enter(k, step, h) {
-    const list = step.items.map((p) => {
+  enter(/** @type {JobKit} */ k, /** @type {JobStep} */ step, /** @type {StepHandle} */ h) {
+    const list = step.items.map((/** @type {JobPoint} */ p) => {
       const m = pinMesh(3);
       m.rotation.z = Math.PI / 2; // lying on its side
       m.rotation.y = (p.x * 7 + p.z * 3) % 3;
@@ -190,22 +200,22 @@ const pins = {
     });
     return { k, h, list, counted: false };
   },
-  update(f) {
+  update(/** @type {PinsState} */ f) {
     const given = f.h.s?.given; // a resumed walk: the pins she had already brought back are his again
     if (given && !f.counted) { f.counted = true; f.k.cast?.actors?.get('juggler')?.setPins?.(1 + given.size); }
     const found = f.h.s?.found;
     if (!found) return; // the search has not started its books yet
-    f.list.forEach((e, n) => {
+    f.list.forEach((/** @type {PinsState["list"][number]} */ e, /** @type {number} */ n) => {
       if (found.has(n)) { e.m.visible = false; return; }
       if (!e.shown) { e.shown = true; f.k.sparkle.show(`item${n}`, atGround(f.k, e.p, 0.2)); }
     });
   },
-  exit(f) { for (const e of f.list) freeTree(e.m); },
+  exit(/** @type {PinsState} */ f) { for (const e of f.list) freeTree(e.m); },
 };
 
 // The last pin lies on the gallery floor beside the landing, glinting, turning a little, with the gull beside it.
 const rail = {
-  enter(k) {
+  enter(/** @type {JobKit} */ k) {
     k.cast?.actors?.get('juggler')?.setPins?.(3); // she cannot be here without having brought both back (a resumed walk makes him anew)
     const m = pinMesh(3);
     m.rotation.z = Math.PI / 2;
@@ -213,22 +223,22 @@ const rail = {
     k.scene.add(m);
     return { k, m, t: 0 };
   },
-  update(f, dt) {
+  update(/** @type {{ k: JobKit, m: Obj, t: number }} */ f, /** @type {number} */ dt) {
     f.t += dt;
     if (!f.k.reduced) f.m.rotation.y += dt * 1.2;
   },
-  exit(f) { freeTree(f.m); },
+  exit(/** @type {{ m: Obj }} */ f) { freeTree(f.m); },
 };
 
 // The pin tumbles down the slide (turning as it goes) and lands on the mat; until it lands it is not on the ground to pick up. Reduced motion: it is simply there.
 // A pin already in her mouth (a resumed walk) is left alone.
 const TUMBLE = 2.6;
 const slide = {
-  enter(k, step, h) {
+  enter(/** @type {JobKit} */ k, /** @type {JobStep} */ step, /** @type {StepHandle} */ h) {
     k.cast?.actors?.get('juggler')?.setPins?.(3);
     return { k, step, h, t: 0, armed: false, landed: false, m: pinMesh(3) };
   },
-  update(f, dt) {
+  update(/** @type {{ k: JobKit, step: JobStep, h: StepHandle, t: number, armed: boolean, landed: boolean, m: Obj }} */ f, /** @type {number} */ dt) {
     const { k, h } = f;
     f.t += dt;
     const it = itemOf(k, h.itemId);
@@ -236,7 +246,7 @@ const slide = {
       f.armed = true;
       if (heldNow(k, h.itemId) || k.reduced) { f.landed = true; f.m.visible = false; return; }
       it.onGround = false; // not there to pick up yet
-      it.mesh.visible = false;
+      if (it.mesh) it.mesh.visible = false;
       k.scene.add(f.m);
       f.t = 0;
     }
@@ -253,12 +263,12 @@ const slide = {
       k.cues?.play('chime', MAT, { loop: false });
     }
   },
-  exit(f) { freeTree(f.m); },
+  exit(/** @type {{ m: Obj }} */ f) { freeTree(f.m); },
 };
 
 // ---- the finish scene -----------------------------------------------------------------------------------------------------
 // The juggler, back in the field with all three pins, puts on the show: they fly, a chime and a cheer, and he waves (the pins in his hands). Reduced motion: the pins stand still in their loop.
-function showEnding(ctx) {
+function showEnding(/** @type {EndingCtx} */ ctx) {
   const { reduced, session, cues } = ctx;
   const cat = session.cat.position;
   const j = ctx.cast?.adopt?.('juggler') ?? makeJuggler(ctx.actorCtx, { at: { x: cat.x - 1.4, z: cat.z - 0.6 }, yaw: 0, pins: 3 });
@@ -268,7 +278,7 @@ function showEnding(ctx) {
   j.act('juggle');
   let t = 0, cheered = false, bowed = false;
   return {
-    update(dt) {
+    update(/** @type {number} */ dt) {
       t += dt;
       if (!reduced) {
         if (t > 0.3 && !cheered) { cheered = true; cues?.play('chime', cat, { loop: false }); cues?.play('call', cat, { loop: false, volume: 0.7 }); }
@@ -277,6 +287,7 @@ function showEnding(ctx) {
       j.update(dt);
       return t >= 2.5;
     },
+    stay: stayWith(ctx, { at: j.group.position, actors: [j], cheer: (n) => { if (n % 2) j.call(); else j.act('juggle'); }, voice: 'chime', lift: 1.8, dist: 3.6, height: 1.6 }),
     dispose() { j.dispose(); },
   };
 }

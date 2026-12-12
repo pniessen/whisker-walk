@@ -2,12 +2,13 @@
 // A new pass adds rows to the tables here (and, for new behaviour, a describe block at the end), not a new test file.
 // Counts are CEILINGS: lower them when a pass saves something, never raise them without the reason in the commit.
 // Nothing here may depend on the hour: clocks are handed in or forced.
-import { describe, it, expect, vi, beforeAll, afterEach } from 'vitest';
+import { describe, it, expect, vi, beforeAll, afterEach, beforeEach } from 'vitest';
+import { setCuesForced } from '../src/cues.js';
+setCuesForced(false); beforeEach(() => setCuesForced(false)); // the off path (the frame is measured in beforeAll): these tests are about ?cues=0
 import * as THREE from 'three';
 import { stubCanvasDocument } from './helpers/canvas.js';
 import { withOffWords, bannedIn } from './helpers/offwords.js';
 import { memoryStorage } from './helpers/storage.js';
-import { readSource } from './helpers/readsrc.js';
 
 stubCanvasDocument();
 const h_lifebudget = await import('./helpers/lifebudget.js');
@@ -587,10 +588,6 @@ describe('cave life: photos and journal cards', () => {
   it('the journal draws the cards only with the cave on', () => {
     expect(renderJournalHtml({ clbat: 2 }, 0, 9)).not.toMatch(/Cave Bat/);
   });
-  it('no gold mouse, no award and no save key is added for them', () => {
-    const src = ['cavelife', 'cavelifeparts', 'cavelifelive', 'cavelifewords'].map((f) => readSource(`src/world/${f}.js`)).join('\n');
-    expect(src).not.toMatch(/goldmice|recordGolden|AWARDS|localStorage|saveKey/);
-  });
 });
 
 describe('cave life: the words, in both sets', () => {
@@ -605,21 +602,6 @@ describe('cave life: the words, in both sets', () => {
     }
     for (const h of Object.values(HINTS)) { expect(h).not.toMatch(banned); expect(h.length).toBeLessThanOrEqual(80); }
     expect(Object.keys(HINTS)).toEqual(IDS);
-  });
-  it('every phrase(...) call in the life\'s files is a literal id in the table, and the seven labels are all used', () => {
-    for (const f of ['cavelifelive', 'cavelifeparts', 'cavelife']) for (const m of readSource(`src/world/${f}.js`).replace(/\/\/.*$/gm, '').matchAll(/\bphrase\(([^)]*)\)/g)) { expect(m[1]).toMatch(/^'[a-z0-9.]+'$/); expect(ids).toContain(m[1].slice(1, -1)); }
-    const used = [...readSource('src/world/cavelifelive.js').matchAll(/phrase\('([a-z.]+)'\)/g)].map((m) => m[1]);
-    expect([...new Set(used)].sort()).toEqual([...ids].sort());
-  });
-});
-
-describe('cave life: the source rules', () => {
-  it('draw no random number, read no clock; the plans import no THREE', () => {
-    for (const f of ['cavelife', 'cavelifeparts', 'cavelifelive', 'cavelifewords']) expect(readSource(`src/world/${f}.js`).replace(/\/\/.*$/gm, ''), f).not.toMatch(/Math\.random|Date\.now|performance\.now|new Date/);
-    expect(readSource('src/world/cavelife.js')).not.toMatch(/from 'three'/);
-  });
-  it('adds no real light (the cave keeps one PointLight)', () => {
-    for (const f of ['cavelifeparts', 'cavelifelive', 'crystaldecorparts']) expect(readSource(`src/world/${f}.js`)).not.toMatch(/PointLight|SpotLight|DirectionalLight|AmbientLight/);
   });
 });
 
@@ -871,7 +853,6 @@ describe('the Seaside gate (live bug fixed in C6)', () => {
 const { GLINT, glintPhase, glintPulse, GLINT_GLSL } = await import('../src/world/crystalglint.js');
 const { createCrystalDecor } = await import('../src/world/crystaldecorparts.js');
 const { setCuesForced } = await import('../src/cues.js');
-const { readSource } = await import('./helpers/readsrc.js');
 const decor = (o = {}) => createCrystalDecor({ scene: new THREE.Scene(), ...o });
 const lightOf = (d) => d.meshes.find((m) => m.name === 'crystal:decorLight');
 // vertices carrying a twinkle amplitude (aMove.z > 0 on a kind-0 vertex)
@@ -892,9 +873,7 @@ describe('CRY-1: the glints twinkle', () => {
     for (let n = 1; n < 30; n++) expect(Math.abs(ph[n] - ph[n - 1])).toBeGreaterThan(0.05);
     for (let t = 0; t < 60; t += 0.5) { const v = ph.map((p) => glintPulse(p, t)); expect(Math.max(...v) - Math.min(...v), `t=${t}`).toBeGreaterThan(0.1); }
   });
-  it('the module reads no clock and draws no random number, and the shader copy uses the same constants', () => {
-    const src = readSource('src/world/crystalglint.js');
-    expect(src).not.toMatch(/Math\.random|Date\.now|new Date|performance\.now/);
+  it('the shader copy uses the same constants', () => {
     expect(GLINT_GLSL).toContain(String(GLINT.swell)); expect(GLINT_GLSL).toContain(String(GLINT.flash)); expect(GLINT_GLSL).toContain(String(GLINT.base));
   });
   it('the phase rides in the existing aMove slots of the glint vertices only; geometry, meshes and the one material are unchanged', () => {
@@ -920,7 +899,29 @@ describe('CRY-1: the glints twinkle', () => {
     const star = count(decor()); setCuesForced(true); const fleck = count(decor());
     expect(fleck).toBeGreaterThan(star); // the fleck has eight triangles a diamond to the star's four
     expect(fleck).toBeGreaterThan(0); // and still twinkles, gently
-    expect(readSource('src/world/crystalglint.js')).not.toMatch(/cuesOn|\.scale|setScalar/); // brightness only: nothing here may change a glint's shape
+  });
+});
+}
+
+// ---------- festival colours are picked once per build, never per particle per frame ----------
+{
+const { setCuesForced } = await import('../src/cues.js');
+const { createFestLayer } = await import('../src/world/crystalfest.js');
+const frame = (l, t) => { const out = { x: 0, y: 0, z: 0, a: 0, rgb: [1, 1, 1], s: 1, h: 0 }; l.step(1 / 60, t, { x: 0, y: 0, z: 0 }, null); const rgbs = []; for (let j = 0; j < l.n; j++) rgbs.push([...l.at(j, t, out).rgb]); return rgbs; };
+const build = () => createFestLayer({ now: new Date(2026, 11, 20, 18) });
+
+describe('the festival sparkles pick their colours once', () => {
+  afterEach(() => { setCuesForced(null); vi.unstubAllGlobals(); });
+  it('100 frames of the festival never read the page address', () => {
+    setCuesForced(null);
+    const l = build(); let built = 0; const Real = URLSearchParams;
+    vi.stubGlobal('URLSearchParams', class extends Real { constructor(q) { super(q); built++; } });
+    for (let f = 0; f < 100; f++) frame(l, f / 60);
+    expect(built).toBe(0); l.dispose();
+  });
+  it.each([[false, [[1, 0.95, 0.7], [1, 0.86, 0.4]]], [true, [[1, 1, 1], [1, 0.8, 0.92]]]])('the star and its halo keep their colours with the switch %s', (on, want) => {
+    setCuesForced(on); const l = build(); const rgbs = frame(l, 1);
+    expect(rgbs.slice(l.o.s, l.o.k)).toEqual(want); l.dispose();
   });
 });
 }

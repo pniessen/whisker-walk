@@ -11,6 +11,9 @@
          node scripts/record-page.mjs --url "http://localhost:5411/tools/verify/woods-fireflies.html?fireflies=$F&spot=$S" --size $SZ \
            --out tools/verify/woods-fireflies-pics/$S-f$F-$SZ --shots view; done; done; done
        node scripts/record-page.mjs --url "http://localhost:5411/tools/verify/woods-fireflies.html?hour=12&spot=clearing" --out tools/verify/woods-fireflies-pics/midday --shots view
+     Reduced motion: ?rm=1 turns the game's own setting on, ?spot=start leaves her where the walk starts, and shots head1,head2 look two ways
+     (head2 is turned 35 degrees and 3 m further back): the companions must stay in the same place in the world, not in the same place on the screen.
+       node scripts/record-page.mjs --url "http://localhost:5411/tools/verify/woods-fireflies.html?rm=1&spot=start" --out tools/verify/woods-fireflies-pics/rm --shots head1,head2
      (the pictures are gitignored). -->
 <style>html,body{margin:0;height:100%;background:#000;overflow:hidden}iframe{border:0;width:100vw;height:100vh;display:block}</style>
 </head>
@@ -24,6 +27,8 @@
   const at = here.get('at') ? here.get('at').split(',').map(Number) : spot.at;
   const look = here.get('look') ? here.get('look').split(',').map(Number) : spot.look;
   const f = document.getElementById('g');
+  if (here.get('rm')) localStorage.setItem('whisker-walk-settings', JSON.stringify({ reducedMotion: here.get('rm') === '1' })); // read as the frame loads
+  let startAt = null, startYaw = 0; // ?spot=start
   f.src = '/';
   const sleep = (ms) => new Promise((r) => setTimeout(r, ms));
   const win = () => f.contentWindow;
@@ -68,6 +73,7 @@
     await until(() => !card(), 'the walk to engage');
     await sleep(9000); // the later stages arrive and the arrival glimpse ends (it owns the camera until then)
     await dismiss();
+    if (here.get('spot') === 'start') { const c = win().__ww.session.cat; startAt = [c.position.x, c.position.z]; startYaw = c.rotation.y - Math.PI; }
     if (here.get('fireflies') === '0') win().__ww.session.scene.traverse((o) => { if (o.name === 'woods:fireflies') o.visible = false; });
     window.__ready = true;
   })().catch((e) => { document.title = 'FAILED ' + e.message; const d = document.createElement('pre'); d.style.cssText = 'position:fixed;top:0;left:0;z-index:9;background:#fff;color:#c00;font:12px monospace;max-width:90vw;white-space:pre-wrap'; d.textContent = 'FAILED ' + e.message + '\n' + [...(doc()?.querySelectorAll('button') ?? [])].map((b) => b.id + ':' + b.textContent.trim()).join(' | '); document.body.append(d); window.__ready = true; });
@@ -75,13 +81,17 @@
     const S = win().__ww.session;
     if (!S?.cat) return name; // the setup failed: the red note on the page says why
     for (let k = 0, n = /^[bc]/.test(name) ? 4 : 14; k < n; k++) { // (a later frame of a strip, shots b and c: only a second on, the camera is already settled) // the chase camera swings round behind her slowly: hold her there until it settles
-      S.cat.position.set(at[0], S.ground.y(at[0], at[1]), at[1]);
-      const dx = look[0] - at[0], dz = look[1] - at[1];
+      const turn = name === 'head2' ? 35 * Math.PI / 180 : 0;
+      const step = startAt && name === 'head2' ? 3 : 0;
+      const [ax, az] = startAt ? [startAt[0] - step * Math.sin(startYaw), startAt[1] - step * Math.cos(startYaw)] : at;
+      S.cat.position.set(ax, S.ground.y(ax, az), az);
+      const dx = startAt ? Math.sin(startYaw + turn) : look[0] - at[0], dz = startAt ? Math.cos(startYaw + turn) : look[1] - at[1];
       S.cat.rotation.y = Math.atan2(dx, dz) + Math.PI;
       win().__ww.player.setViewYaw(Math.atan2(-dx, -dz));
       await sleep(250);
     }
     await dismiss();
+    S.scene.traverse((o) => { if (o.name === 'woods:fireflies') console.warn(name, 'cat', S.cat.position.x.toFixed(1), S.cat.position.z.toFixed(1), 'companions', Array.from(o.geometry.attributes.position.array.slice(-9), (v) => v.toFixed(1)).join(' ')); });
     if (here.get('debug')) { const d = document.createElement('pre'); d.style.cssText = 'position:fixed;top:0;left:0;z-index:9;background:#fff;color:#c00;font:14px monospace'; d.textContent = JSON.stringify({ cat: S.cat.position, at, area: S.areaId, vis: S.cat.visible, cam: win().__ww.session.camera?.position }); document.body.append(d); }
     return name; // scripts/record-page.mjs checks the answer
   };

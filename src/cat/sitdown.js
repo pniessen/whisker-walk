@@ -213,7 +213,7 @@ function writeLeg(leg, bend, kind, k) {
 function settleLeg(leg) {
   const ud = leg.userData, st = ud.folds.stand, f = ud.folds[ud.fold] ?? st;
   const geo = /** @type {THREE.Mesh} */ (leg.children[0]).geometry;
-  if (ud.fold !== 'stand') {
+  if (ud.fold !== 'stand' && ud.fold !== 'ease') { // 'ease': this frame's blend (cat/napease.js, stretchease.js) stays
     arr(geo.attributes.position).set(f.pos); arr(geo.attributes.normal).set(f.nor);
     geo.attributes.position.needsUpdate = true; geo.attributes.normal.needsUpdate = true;
     geo.boundingBox?.copy(f.box);

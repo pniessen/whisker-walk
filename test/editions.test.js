@@ -3,7 +3,8 @@
 //   - an entry names a switch that no longer exists in src/;
 //   - a settings key (DEFAULTS in src/settings.js) belongs to no entry, or an entry names one that is gone;
 //   - a place in CATALOG.areas has no `place-*` entry (field `area`);
-//   - an entry lacks a status for any edition, or a "differs" has no `why`.
+//   - an entry lacks a status for any edition, or a "differs" has no `why`;
+//   - docs/editions.md is not what the generator writes from the list (run `npm run editions -- --md`).
 //
 // HOW TO ADD AN ENTRY (a new feature, place, setting or ?switch): add one line to features/editions.json:
 //   {"id":"my-feature","kind":"feature","desc":"one plain sentence","switches":["?myflag"],"default":"off",
@@ -13,9 +14,10 @@
 // Then `npm run editions` shows the gaps, and `npm run editions -- --md` rewrites docs/editions.md.
 // How switches are found (and so what to keep to): scripts/editionslib.mjs.
 import { describe, it, expect } from 'vitest';
+import { readFileSync } from 'node:fs';
 import { readSource } from './helpers/readsrc.js';
 import { CATALOG } from '../src/progression.js';
-import { EDITIONS, loadList, listSrc, scanSwitches, settingKeys, shapeProblems } from '../scripts/editionslib.mjs';
+import { EDITIONS, loadList, listSrc, scanSwitches, settingKeys, shapeProblems, markdown } from '../scripts/editionslib.mjs';
 
 const ROOT = new URL('../', import.meta.url).pathname;
 const list = loadList(ROOT);
@@ -26,6 +28,9 @@ describe('features/editions.json', () => {
   it('names the six editions, and every entry has a status for each (and a why for "differs")', () => {
     expect(list.editions).toEqual(EDITIONS);
     expect(shapeProblems(list)).toEqual([]);
+  });
+  it('has a docs/editions.md that matches the list (stale: run `npm run editions -- --md`)', () => {
+    expect(readFileSync(ROOT + 'docs/editions.md', 'utf8')).toBe(markdown(list));
   });
   it('has an entry for every ?switch and build constant read in src/', () => {
     const missing = [...found].filter(([tok]) => !listed.has(tok)).map(([tok, f]) => `${tok} (${f})`);

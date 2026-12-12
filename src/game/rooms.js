@@ -44,6 +44,7 @@ export const TYPED_CODE = new RegExp(`^[${CODE_ALPHABET}]{6}$`);
 // used when a Start is refused because someone in the room is already walking.
 // createTransport is optional and defaults to the Supabase transport; tests
 // hand it net.js's createFakeHub endpoints.
+/** @param {import('../types/gamenet.js').RoomsDeps} deps */
 export function createRooms({
   MP, pid, supabaseUrl, supabaseAnonKey,
   progression, getCloud, getPsecret, getSession, startWalk,
@@ -80,7 +81,7 @@ export function createRooms({
   // collected, then pickRoomStart's winner
   // starts. Dropped when any walk starts and whenever the room goes away
   // (leave, or endWalk's clear).
-  let gathering = /** @type {{ room: typeof pendingRoom, proposals: Parameters<typeof pickRoomStart>[0], timer: ReturnType<typeof setTimeout> } | null} */ (null);
+  let gathering = /** @type {{ room: typeof pendingRoom, proposals: NonNullable<Parameters<typeof pickRoomStart>[0]>, timer: ReturnType<typeof setTimeout> } | null} */ (null);
   // The gathered walk is starting and its place is still on its way (main.js's
   // startWalk is walk.js's startWalkWhenReady, which waits for it). Home stays
   // on "Starting…", and no second start opens meanwhile: not her own Start,
@@ -96,7 +97,7 @@ export function createRooms({
   // This flag closes that window: it's set synchronously before the first
   // await, so a concurrent call sees it immediately, not just eventually.
   let roomOpInFlight = false;
-  const roomChangeHandlers = [];
+  /** @type {(() => void)[]} */ const roomChangeHandlers = [];
   function notifyRoomChange() {
     for (const fn of roomChangeHandlers) fn();
   }
@@ -120,7 +121,7 @@ export function createRooms({
   // device's id and secret; resolves (never rejects) and is mostly fire-and-forget.
   const pushProfileNow = makeProfilePusher({ MP, pid, progression, getCloud, getPsecret });
 
-  function say(text) { try { toast?.(text); } catch { /* a toast is never worth a crash */ } }
+  function say(/** @type {string} */ text) { try { toast?.(text); } catch { /* a toast is never worth a crash */ } }
 
   // Gathering a start and launching the room's walk: game/roomstart.js. The state stays here, reached by accessors.
   const { clearGathering, startRoomTogether, handleLobbyEvent, starting } = createRoomStart({
@@ -130,7 +131,7 @@ export function createRooms({
     getStartingWalk: () => startingWalk, setStartingWalk: (r) => { startingWalk = r; },
   });
 
-  function setupRoomNet(net, code, pair = false) {
+  function setupRoomNet(/** @type {ReturnType<typeof createNet>} */ net, /** @type {string} */ code, pair = false) {
     // lastStateAt: playerId → when I last heard their walk state (they're out walking).
     pendingRoom = { net, code, roster: [], pair, lastStateAt: Object.create(null) };
     const room = pendingRoom;
@@ -161,7 +162,7 @@ export function createRooms({
 
   // host() mints a code; join(code) and walkWithPartner() join a known one.
   // Both of those end here.
-  async function joinRoom(code, pair) {
+  async function joinRoom(/** @type {string} */ code, /** @type {boolean} */ pair) {
     roomOpInFlight = true;
     const net = createNet(makeTransport());
     const typed = !pair && isTypedRoomCode(code);
@@ -172,7 +173,7 @@ export function createRooms({
       console.warn('Whisker Walk: failed to join room', err);
       note('room', err);
       roomOpInFlight = false;
-      return { ok: false, reason: failReason(err) };
+      return { ok: false, reason: failReason(/** @type {import('../types/gamenet.js').RpcError} */ (err)) };
     }
     // defensive: shouldn't be reachable given the flag above, but if some
     // other path claimed pendingRoom while we awaited, don't clobber it —
@@ -218,7 +219,7 @@ export function createRooms({
         console.warn('Whisker Walk: failed to host a room', err);
         note('room', err);
         roomOpInFlight = false;
-        return { ok: false, reason: failReason(err) };
+        return { ok: false, reason: failReason(/** @type {import('../types/gamenet.js').RpcError} */ (err)) };
       }
       // defensive: see joinRoom.
       if (pendingRoom) {
@@ -235,7 +236,7 @@ export function createRooms({
     // A typed code. Only the 6-character shape a code room has is accepted,
     // so nothing typed can ever reach a pair room ('P' + 16 hex). The home base
     // has already turned what she typed into a code (net.js's normalizeRoomCode).
-    async join(code) {
+    async join(/** @type {string} */ code) {
       if (!MP || !onlineAllowed() || pendingRoom || roomOpInFlight) return { ok: false };
       if (typeof code !== 'string' || !TYPED_CODE.test(code)) return { ok: false };
       return joinRoom(code, false);
@@ -255,7 +256,7 @@ export function createRooms({
     },
     // The host sends a cat away (the room's opener only; the server checks too). The cat is dropped
     // from the room and cannot come back with the code; the others move to a new private channel.
-    async kick(playerId) {
+    async kick(/** @type {string} */ playerId) {
       const room = pendingRoom;
       if (!room || room.pair || room.hosted !== true || typeof playerId !== 'string' || playerId === pid) return { ok: false };
       if (!room.roster.some((p) => p?.playerId === playerId)) return { ok: false };
@@ -271,7 +272,7 @@ export function createRooms({
       notifyRoomChange();
       await net.leave();
     },
-    onChange(fn) {
+    onChange(/** @type {() => void} */ fn) {
       roomChangeHandlers.push(fn);
     },
   };

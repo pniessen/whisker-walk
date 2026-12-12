@@ -13,14 +13,15 @@ import { HUSH } from './shared.js';
 
 /** @typedef {{ x: number, z: number }} Pt */
 /** @typedef {{ id: string, icon?: string, noticeR?: number, noticeAt?: Pt, noticeY?: number, noticeStill?: number, also?: { type: string, at?: Pt }, trouble?: { type: string, at?: Pt }, signal?: Record<string, unknown>, signalWhen?: string, steps?: readonly { where?: Pt, handoff?: { at?: Pt, sound?: string }, beacon?: { sound?: string } }[] }} RecipeLike */
-/** @typedef {{ active: boolean, done: boolean, over: boolean, rung?: number, recipe: RecipeLike, run?: unknown, premiseText?: string | null, update: (dt: number, t: number, cat: Pt, camera: unknown, session?: unknown) => void, afterCamera: (dt: number) => void, ask: (clueOnly?: boolean) => void, hush?: (cat: Pt) => boolean, near?: (cat: Pt) => boolean, credit?: (ev: object) => void, snapshot: () => object | null, dispose: () => void }} LiveJob */
-/** @typedef {{ id?: string, update: (dt: number, cat: Pt) => string, dispose: () => void }} Cue */
+/** @typedef {{ active: boolean, done: boolean, over: boolean, rung?: number, recipe: RecipeLike, run?: unknown, premiseText?: string | null, update: (dt: number, t: number, cat: Pt, camera: unknown, session?: unknown) => void, afterCamera: (dt: number) => void, ask: (clueOnly?: boolean) => void, lift?: (cat: Pt) => object | null, hush?: (cat: Pt) => boolean, near?: (cat: Pt) => boolean, credit?: (ev: object) => void, snapshot: () => object | null, dispose: () => void, keep?: () => { update(dt: number, cat: Pt): void, dispose(): void } | null }} LiveJob */
+/** @typedef {{ id?: string, anchor?: Pt, update: (dt: number, cat: Pt) => string, dispose: () => void }} Cue */
 /** @typedef {{ job?: { active?: boolean, busyOwn?: boolean, claim?: (id: string) => boolean, release?: (id: string) => void } | null, areaData?: { jobFlags?: Record<string, unknown> } | null }} GateSession */
-/** @typedef {{ session: GateSession, scene?: unknown, audio?: unknown, reducedMotion?: boolean, ground?: { y?: (x: number, z: number) => number } | null, note?: (kind: string, err: unknown) => void, los?: (cat: Pt, at: Pt) => boolean }} SetCtx */
+/** @typedef {{ session: GateSession, scene: import('three').Scene, audio?: Parameters<typeof createCueSounds>[0], reducedMotion?: boolean, ground?: { y?: (x: number, z: number) => number } | null, note?: (kind: string, err: unknown) => void, los?: (cat: Pt, at: Pt) => boolean }} SetCtx */
 /** @typedef {{ sparkle?: { show?: (id: string, at: Pt) => void, hide?: (id: string) => void }, cues?: { play?: (voice: string, at: Pt, o: object) => { stop?: () => void } | null }, voice?: string, makeActor?: (at: Pt) => { update?: (dt: number) => void, act?: (a: string) => void, light?: (on: boolean) => void, dispose?: () => void } | null, los?: (cat: Pt, at: Pt) => boolean }} CueDeps */
 
 export const NOTICE_R = 6; // metres at which a trouble is noticed (a recipe's own `noticeR` is shorter: gorge-echo waits beside the spawn, so she has to walk up to it)
-const CUE_EVERY = 6; // seconds between the trouble's calls
+export const START_R = 4; // m from the rings: E starts the job
+const CUE_EVERY = 6;// seconds between the trouble's calls
 const CUE_VOLUME = 0.7;
 const dist2d = (/** @type {Pt} */ a, /** @type {Pt} */ b) => Math.hypot(a.x - b.x, a.z - b.z);
 
@@ -101,9 +102,10 @@ export function createJobSet(/** @type {SetCtx} */ ctx, /** @type {readonly Reci
   const quiet = new Set(/** @type {string[]} */ ([])); // done or broken this walk: their trouble stays quiet
   const own = /** @type {Map<string, number>} */ (new Map()); // a job's own claim -> seconds since its last progress
   /** @type {{ id: string, cue: Cue, recipe: RecipeLike }[]} */ let troubles = [];
-  /** @type {ReturnType<typeof createSparkle> | null} */ let sparkle = null;
+  /** @type {ReturnType<typeof marks> | null} */ let sparkle = null;
   /** @type {ReturnType<typeof createCueSounds> | null} */ let cues = null;
   let disposed = false;
+  /** @type {{ update(dt: number, cat: Pt): void, dispose(): void }[]} */ const stayers = []; // the helped ones of finished jobs: in the world until the walk ends (staylive.js)
   /** @type {Pt | null} */ let dir = null; // a Vector3 borrowed from the camera on first use (the cue sounds want its heading)
 
   const marks = () => jobCueKit()?.createTroubleRings({ scene: /** @type {{ add(o: unknown): void }} */ (ctx.scene), reduced: !!ctx.reducedMotion, groundY: ctx.ground?.y?.bind(ctx.ground) }) ?? createSparkle(ctx.scene, { reduced: !!ctx.reducedMotion }); // (?cues=1: someone calling is Call rings)
@@ -163,7 +165,7 @@ export function createJobSet(/** @type {SetCtx} */ ctx, /** @type {readonly Reci
     const job = cur;
     cur = null;
     if (job?.over) { lastDone = job.recipe.id; quiet.add(job.recipe.id); } else if (job?.recipe) quiet.add(job.recipe.id); // a job that crashed is not started again at once
-    try { job?.dispose(); } catch (err) { ctx.note?.('job', err); }
+    try { const kept = job?.keep?.(); if (kept) stayers.push(kept); job?.dispose(); } catch (err) { ctx.note?.('job', err); }
     if (!disposed) layTroubles();
   }
 
@@ -188,6 +190,12 @@ export function createJobSet(/** @type {SetCtx} */ ctx, /** @type {readonly Reci
     claim(/** @type {string} */ id) { if (!api.canClaim(id)) return false; own.set(id, 0); return true; },
     release(/** @type {string} */ id) { own.delete(id); },
     ask(/** @type {boolean=} */ clueOnly) { cur?.ask(clueOnly); },
+    // E by the rings of a job not yet started begins it (nobody has to know to stand still there); a running job answers for its own step.
+    lift(/** @type {Pt} */ cat) {
+      if (cur) return cur.lift?.(cat) ?? null;
+      const t = troubles.find((x) => dist2d(cat, x.cue.anchor ?? troubleAnchor(x.recipe) ?? cat) <= START_R);
+      return t && !jobBusy(session) ? { line: 'E — help here', then: () => { begin(t.recipe); } } : null;
+    },
     // a running job answers for itself; else any trouble waiting close by
     hush(/** @type {Pt} */ cat) { return cur ? !!cur.hush?.(cat) : troubles.some((t) => dist2d(cat, troubleAnchor(t.recipe) ?? cat) <= HUSH); },
     near(/** @type {Pt} */ cat) { return !!cur?.near?.(cat); }, // (a noticed job's open step only)
@@ -202,6 +210,7 @@ export function createJobSet(/** @type {SetCtx} */ ctx, /** @type {readonly Reci
     update(/** @type {number} */ dt, /** @type {number} */ t, /** @type {Pt} */ catPos, /** @type {{ position: { clone: () => Pt }, getWorldDirection?: (v: Pt) => unknown } | null} */ camera, /** @type {unknown} */ s) {
       if (disposed) return;
       publish();
+      if (catPos) for (const s of stayers) s.update(dt, catPos);
       for (const [id, idle] of own) { if (idle + dt > OWN_IDLE) own.delete(id); else own.set(id, idle + dt); }
       if (cur) {
         cur.update(dt, t, catPos, camera, s);
@@ -222,6 +231,7 @@ export function createJobSet(/** @type {SetCtx} */ ctx, /** @type {readonly Reci
       clearTroubles();
       try { cur?.dispose(); } catch (err) { ctx.note?.('job', err); }
       cur = null;
+      for (const s of stayers.splice(0).reverse()) { try { s.dispose(); } catch (err) { ctx.note?.('job', err); } }
       publish();
     },
   };

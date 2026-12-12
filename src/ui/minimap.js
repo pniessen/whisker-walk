@@ -138,7 +138,7 @@ function pixelRatio() {
   return Math.min(3, globalThis.devicePixelRatio || 1);
 }
 
-// The guided first walk's follow step: the guide cat, a big bright dot with a dark rim and a white halo, nothing else on the map like it.
+// The guided first walk's follow step (the guide cat) or the one-goal walks' cat to greet (greetcue.js): a big bright dot with a dark rim and a white halo, nothing else on the map like it.
 function drawGuideDot(ctx, x, y) {
   ctx.beginPath();
   ctx.arc(x, y, 10, 0, Math.PI * 2);

@@ -15,6 +15,8 @@ import { mochiNext } from '../placestory/mochi/next.js';
 import { dueOn, readSaga, TERRITORIES } from '../placestory/longdry/rules.js';
 import { longDryNext } from '../placestory/longdry/nextwords.js';
 import { storyDue as magpieDue } from '../placestory/roofs/rules.js';
+import { dayStamp, roundupDayAlways, stageDue as roundupDue } from '../placestory/farm/rules.js';
+import { moonDayAlways, stageDue as moonDue } from '../placestory/greenhouse/rules.js';
 import { hasSkill } from '../skills.js';
 import { growOn } from '../grow.js';
 import { areaShown, placeName } from '../edition.js';
@@ -29,6 +31,9 @@ export { NEXT_TIME } from './nextjobwords.js';
 
 // A place story's number of steps (its rules file), for "furthest along". The old six use STORY_DONE_STEP.
 const STEPS = /** @type {Record<string, number>} */ ({ neighborhood: 5, fair: 2, house: 6, lighthouse: 3, docks: 4, roofs: 3, market: 5, seaside: 7, greenhouse: 4, farm: 4 });
+
+// One stage a calendar day: after today's, a walk there has no stage (each story's own rule and its new-day switch).
+const DAILY = /** @type {Record<string, (rec: Parameters<typeof roundupDue>[0]) => number>} */ ({ farm: (rec) => roundupDue(rec, dayStamp(), roundupDayAlways()), greenhouse: (rec) => moonDue(rec, dayStamp(), moonDayAlways()) });
 
 /** The story waiting in a place, or null. `gate`: the place's jobs wait until it is told or this part is played. @param {State} s @param {string} place @returns {PlaceNow['story']} */
 function storyAt(s, place) {
@@ -50,6 +55,7 @@ function storyAt(s, place) {
   // Two stories need a skill before they come: never promise one that would not be there.
   if (place === 'lighthouse' && !(rec.step > 0 && hasSkill(s, 'long-leap'))) return null;
   if (place === 'roofs' && !magpieDue(s, rec)) return null;
+  if (DAILY[place] && DAILY[place](rec) < 0) return null;
   return { begun: rec.step > 0, along: Math.min(1, (rec.step ?? 0) / STEPS[place]), gate: false };
 }
 

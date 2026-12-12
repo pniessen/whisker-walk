@@ -1,5 +1,5 @@
 // Where the Fairground story's things are (metres, the Fair's own map: src/world/fair.js). Plain numbers, no THREE.
-// test/placestoryfair.layout.test.js holds every spot free, every way clear and the roof out of an ordinary jump's reach.
+// test/placestoryfair.contract.test.js ("layout") holds every spot free, every way clear and the roof out of an ordinary jump's reach.
 
 /** @typedef {{ x: number, z: number }} Spot */
 const spot = (/** @type {number} */ x, /** @type {number} */ z) => Object.freeze({ x, z });

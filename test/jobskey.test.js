@@ -6,7 +6,7 @@ import { JOBS_KEY } from '../src/jobs/jobflag.js';
 
 // Co-walkers only get a job when their JOBS_KEY matches, so the key must change whenever ANY recipe changes: the hash covers each recipe's whole content
 // (ids, steps, texts, spots; functions by their source), pinned together with the key it belongs to.
-const PINNED = 'j28:58bd3598';
+const PINNED = 'j34:581ae36d';
 const stable = (v) => JSON.stringify(v, (_k, x) => (typeof x === 'function' ? `fn:${x.toString()}` : x && typeof x === 'object' && !Array.isArray(x) ? Object.fromEntries(Object.keys(x).sort().map((k) => [k, x[k]])) : x));
 const hashOf = () => {
   const all = Object.values(RECIPES_BY_PLACE).flat().sort((a, b) => (a.id < b.id ? -1 : 1));

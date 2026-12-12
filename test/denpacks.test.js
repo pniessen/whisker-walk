@@ -4,7 +4,7 @@ import { describe, it, expect, afterEach } from 'vitest';
 import * as THREE from 'three';
 import { DEN_ITEMS, DEN_SPOTS, canPlaceDen, denForSale } from '../src/den.js';
 import { DENPACK_ITEMS, STYLE_WALL, STYLE_FLOOR } from '../src/denpacks.js';
-import { sanitizeDen, denRefund, DEN_OWNED_MAX, ALL_DEN_SPOT_IDS } from '../src/denrecord.js';
+import { sanitizeDen, DEN_OWNED_MAX, ALL_DEN_SPOT_IDS } from '../src/denrecord.js';
 import { setDenPacksForced, denPacksOn, DENPACKS_DEFAULT_ON } from '../src/denpackflag.js';
 import { shopFor } from '../src/ui/denroomshop.js';
 import { renderDenShopHtml } from '../src/ui/denshop.js';
@@ -65,10 +65,7 @@ describe('the save', () => {
     expect(ALL_DEN_SPOT_IDS.has(STYLE_WALL) && ALL_DEN_SPOT_IDS.has(STYLE_FLOOR)).toBe(true);
     expect(DEN_SPOTS.some((s) => s.id.startsWith('style-'))).toBe(false); // no walking anchor
   });
-  it('the merge refunds a pack row both devices bought since the base, once', () => {
-    expect(denRefund({ owned: [] }, { owned: ['cabwall', 'seashell'] }, { owned: ['cabwall'] })).toBe(60);
-    expect(denRefund({ owned: ['cabwall'] }, { owned: ['cabwall'] }, { owned: ['cabwall'] })).toBe(0);
-  });
+  // (the merge's refund of a pack row both devices bought: test/catmerge.paws.test.js, the den line of catmerge.js PAID)
 });
 
 describe('the switch hides, it never deletes', () => {

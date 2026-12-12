@@ -7,23 +7,35 @@
 // at his mound and plants the flag. No text anywhere. Reduced motion: no flap or bob, the gull is simply gone after the pounce.
 // =============================================================================
 import { registerActor, registerStepFx, atGround } from '../kindslive.js';
-import { registerEnding } from '../shared.js';
+import { registerEnding, makeStandIn } from '../shared.js';
+import { stayWith } from '../stay.js';
 import { createPersonActor } from '../actors.js';
 import { buildItemMesh } from '../itemmeshes.js';
 import { buildRings } from '../fx.js';
 import { THREE, litMaterial } from '../tools.js';
-import { bake, boxTris, prismTris, freeProp, buildCrateStack } from './docksprops.js';
+import { freeProp, buildCrateStack } from './docksprops.js';
+import { GULL_JOINTS, gullPieces, gullBlend, gullGeometry } from '../../world/gullshape.js';
 import { DECK, DECK_Y, CASTLE, KID_KNEEL, KID_WAVE, STACK, STACK_YAW, STACK_COLLIDERS, LUNCH_BAG, BAG_BOB, FISHER, BALL_REST, BALL_REACH, BALL_SPEED, BALL_R, KIDS_RUN_SPEED, TOSS_IDS } from './seasidedata.js';
 import { buildBall } from './seasideprops.js';
+/** @typedef {import('../../types/jobs.js').XZ} XZ */
+/** @typedef {import('../../types/jobs.js').JobKit} JobKit */
+/** @typedef {import('../../types/jobs.js').PlaceActorOpts} PlaceOpts */
+/** @typedef {import('../../types/jobs.js').WalkTarget} WalkTarget */
+/** @typedef {import('../../types/jobs.js').JobNode} JobNode */
+/** @typedef {import('../../types/jobs.js').JobPoint} JobPoint */
+/** @typedef {import('../../types/jobs.js').JobActorCtx} JobActorCtx */
+/** @typedef {import('../../types/jobs.js').JobStep} JobStep */
+/** @typedef {import('../../types/jobs.js').StepHandle} StepHandle */
+/** @typedef {import('../../types/jobs.js').EndingCtx} EndingCtx */
 
-const yawTo = (x, z, tx, tz) => Math.atan2(tx - x, tz - z) + Math.PI; // the cat, critter and person models face -z
-const wrap = (a) => { a = (a + Math.PI) % (2 * Math.PI); if (a < 0) a += 2 * Math.PI; return a - Math.PI; };
-const clamp01 = (v) => Math.min(1, Math.max(0, v));
-const onDeck = (x, z) => x >= DECK.minX && x <= DECK.maxX && z >= DECK.minZ && z <= DECK.maxZ;
-const floorAt = (k, x, z) => (k?.groundY ? k.groundY(x, z) : 0) + (onDeck(x, z) ? DECK_Y : 0);
-const heldNow = (k, id) => k.session?.carry?.mouth?.held?.id === id;
-const itemOf = (k, id) => k.session?.carry?.items?.list?.find?.((it) => it.id === id) ?? null;
-const unlit = (root) => root.traverse((o) => { if (o.isMesh) { o.castShadow = false; o.userData.noCast = true; } });
+const yawTo = (/** @type {number} */ x, /** @type {number} */ z, /** @type {number} */ tx, /** @type {number} */ tz) => Math.atan2(tx - x, tz - z) + Math.PI; // the cat, critter and person models face -z
+const wrap = (/** @type {number} */ a) => { a = (a + Math.PI) % (2 * Math.PI); if (a < 0) a += 2 * Math.PI; return a - Math.PI; };
+const clamp01 = (/** @type {number} */ v) => Math.min(1, Math.max(0, v));
+const onDeck = (/** @type {number} */ x, /** @type {number} */ z) => x >= DECK.minX && x <= DECK.maxX && z >= DECK.minZ && z <= DECK.maxZ;
+const floorAt = (/** @type {JobKit} */ k, /** @type {number} */ x, /** @type {number} */ z) => (k?.groundY ? k.groundY(x, z) : 0) + (onDeck(x, z) ? DECK_Y : 0);
+const heldNow = (/** @type {JobKit} */ k, /** @type {string | undefined} */ id) => k.session?.carry?.mouth?.held?.id === id;
+const itemOf = (/** @type {JobKit} */ k, /** @type {string | undefined} */ id) => k.session?.carry?.items?.list?.find?.((it) => it.id === id) ?? null;
+const unlit = (/** @type {import('three').Object3D} */ root) => root.traverse((/** @type {JobNode} */ o) => { if (o.isMesh) { o.castShadow = false; o.userData.noCast = true; } });
 
 const GULL_SCALE = 2; // about a metre long: it must read from across the beach
 const KID_RUN_SPEED = 2.8, KID_TROT = 2.4, KID_WAIT = 6, KID_WAVE_EVERY = 2.6;
@@ -32,62 +44,52 @@ const TURN = 6, HOP_SECONDS = 0.55, FLY_SPEED = 4.2, FLY_RISE = 2.4, FLY_SECONDS
 const LAST = { gull: /** @type {{ x: number, z: number } | null} */ (null), ball: /** @type {{ x: number, z: number } | null} */ (null) };
 
 // ---- the gull's body ----------------------------------------------------------------------------------------------------
-const WHITE = 0xf6f4ef, GREY = 0xa9b0b9, TIP = 0x22252a, YELLOW = 0xf2b522, RED = 0xd9322b, ORANGE = 0xf08a24, DARK = 0x1b1b1d;
-function lit(parts) {
-  const m = new THREE.Mesh(bake(parts), litMaterial(0xffffff, { vertexColors: true, flatShading: true, side: THREE.DoubleSide }));
+// gullshape.js's gull, turned to face -z. Stands on y = 0. -> { root, head, wings: [right, left] pivots, flag } (the flag, when the gull has it, is a child of the head).
+const behind = (/** @type {readonly number[]} */ p) => /** @type {[number, number, number]} */ ([-p[0], p[1], -p[2]]); // a joint, in the turned gull's frame
+/** @type {WeakMap<import('three').Object3D, { piece: import('../../world/gullshape.js').GullPiece, geo: import('three').BufferGeometry }>} */ const WINGS = new WeakMap();
+function lit(/** @type {import('three').BufferGeometry} */ geo) {
+  const m = new THREE.Mesh(geo, litMaterial(0xffffff, { vertexColors: true, side: THREE.DoubleSide }));
   m.castShadow = false; m.userData.noCast = true;
   return m;
 }
-// Faces -z, stands on y = 0. -> { root, head, wings: [right, left] pivots, flag } (the flag, when the gull has it, is a child of the head).
-/** @type {[number, number, number]} */ const HEAD_AT = [0, 0.3, -0.17]; // the neck, in the gull's own frame
-/** @type {[number, number]} */ const SHOULDER = [0.27, 0.02]; // a wing's joint: height and z (its x is SHOULDER_X either side)
-const SHOULDER_X = 0.085;
-function buildGullBody(withFlag) {
+function buildGullBody(/** @type {boolean} */ withFlag) {
+  const [body, neck, wingR, wingL, legR, legL] = gullPieces();
   const root = new THREE.Group();
-  root.add(lit([
-    { tris: prismTris(7, 0.075, 0.4), color: WHITE, at: [0, 0.2, 0], rot: [Math.PI / 2, 0, 0], scale: [1.15, 1, 1] },
-    { tris: boxTris(0.17, 0.02, 0.26), color: GREY, at: [0, 0.285, 0.04] },
-    { tris: boxTris(0.1, 0.02, 0.14), color: WHITE, at: [0, 0.21, 0.28] },
-    ...[-1, 1].flatMap((s) => [
-      { tris: boxTris(0.015, 0.15, 0.015), color: ORANGE, at: [s * 0.04, 0.075, 0] },
-      { tris: boxTris(0.05, 0.01, 0.07), color: ORANGE, at: [s * 0.04, 0.005, -0.02] },
-    ]),
-  ]));
+  root.add(lit(gullGeometry(THREE, [body, legR, legL], { turn: true })));
   const head = new THREE.Group();
-  head.position.set(...HEAD_AT);
-  head.add(lit([
-    { tris: prismTris(6, 0.056, 0.11), color: WHITE, at: [0, 0.04, -0.03] },
-    { tris: boxTris(0.032, 0.028, 0.11), color: YELLOW, at: [0, 0.03, -0.14] },
-    { tris: boxTris(0.014, 0.014, 0.02), color: RED, at: [0, 0.012, -0.17] },
-    ...[-1, 1].map((s) => ({ tris: boxTris(0.012, 0.012, 0.012), color: DARK, at: [s * 0.046, 0.055, -0.06] })),
-  ]));
+  head.position.set(...behind(GULL_JOINTS.head));
+  head.add(lit(gullGeometry(THREE, [neck], { turn: true, origin: GULL_JOINTS.head })));
   let flag = /** @type {import('three').Object3D | null} */ (null);
   if (withFlag) {
     flag = buildItemMesh('flag'); // gripped by its foot in the beak, the red flag up over the head
     /** @type {NonNullable<typeof flag>} */ (flag).scale.setScalar(1.2);
-    /** @type {NonNullable<typeof flag>} */ (flag).position.set(0, 0.03 + 0.17, -0.2);
-    unlit(flag);
+    /** @type {NonNullable<typeof flag>} */ (flag).position.set(0, 0.04 + 0.17, -0.155);
+    unlit(/** @type {import('three').Object3D} */ (flag));
     head.add(/** @type {NonNullable<typeof flag>} */ (flag));
   }
   root.add(head);
-  const wings = [1, -1].map((s) => {
+  // the turned gull's left wing is the one on +x, its right wing here
+  const wings = [[wingL, GULL_JOINTS.wingL], [wingR, GULL_JOINTS.wingR]].map(([piece, joint]) => {
+    const w = /** @type {import('../../world/gullshape.js').GullPiece} */ (piece), at = /** @type {number[]} */ (joint);
     const pivot = new THREE.Group();
-    pivot.position.set(s * SHOULDER_X, SHOULDER[0], SHOULDER[1]);
-    const w = lit([
-      { tris: boxTris(0.5, 0.012, 0.24), color: GREY, at: [s * 0.25, 0, 0.02] },
-      { tris: boxTris(0.12, 0.012, 0.2), color: TIP, at: [s * 0.56, 0, 0.04] },
-    ]);
-    pivot.add(w);
+    pivot.position.set(...behind(at));
+    const geo = gullGeometry(THREE, [w], { turn: true, origin: at });
+    pivot.add(lit(geo));
     root.add(pivot);
+    WINGS.set(pivot, { piece: w, geo });
     return pivot;
   });
   return { root, head, wings, flag };
 }
-function foldWings(wings, k, flap = 0) { // k 1 folded along the body, 0 spread; flap in radians (spread only)
-  wings.forEach((p, i) => {
+function foldWings(/** @type {import('three').Object3D[]} */ wings, /** @type {number} */ k, flap = 0) { // k 1 folded along the body, 0 spread; flap in radians (spread only)
+  wings.forEach((p, /** @type {number} */ i) => {
     const s = i === 0 ? 1 : -1;
-    p.rotation.set(0, -s * (Math.PI / 2) * k, s * flap * (1 - k));
-    p.scale.x = 0.55 + 0.45 * (1 - k);
+    p.rotation.set(0, 0, s * flap * (1 - k));
+    const { piece, geo } = /** @type {NonNullable<ReturnType<typeof WINGS.get>>} */ (WINGS.get(p));
+    const pos = geo.attributes.position, nor = geo.attributes.normal;
+    gullBlend(piece, k, /** @type {Float32Array} */ (pos.array), /** @type {Float32Array} */ (nor.array), 0, { turn: true, origin: [-p.position.x, p.position.y, -p.position.z] });
+    pos.needsUpdate = true; nor.needsUpdate = true;
+    geo.computeBoundingSphere();
   });
 }
 
@@ -96,7 +98,7 @@ function foldWings(wings, k, flap = 0) { // k 1 folded along the body, 0 spread;
 //  - perched (at.y given): it stays on the post, turning to face what it is told to, until something moves it: the mover puts it at its first bolt-hole (the deck below) and it HOPS down there;
 //  - on the ground it walks and runs at the pace it is told (a waddle), always on the floor under it (the pier's deck is 0.25 above the sand);
 //  - flyAway(from): wings out, up and away from `from`, gone after a few seconds (at once when motion is reduced).
-function makeGull(actorCtx, opts, k) {
+function makeGull(/** @type {JobActorCtx} */ actorCtx, /** @type {PlaceOpts} */ opts, /** @type {JobKit} */ k) {
   const { root, head, wings, flag } = buildGullBody(!!opts.flag);
   const group = new THREE.Group();
   group.name = 'critter-seagull';
@@ -105,7 +107,7 @@ function makeGull(actorCtx, opts, k) {
   group.add(root);
   const at = opts.at ?? { x: 0, z: 0 };
   const perch = Number.isFinite(at.y) ? { x: at.x, y: at.y, z: at.z } : null;
-  group.position.set(at.x, perch ? perch.y : floorAt(k, at.x, at.z), at.z);
+  group.position.set(at.x, perch ? /** @type {number} */ (perch.y) : floorAt(k, at.x, at.z), at.z);
   group.rotation.y = opts.yaw ?? 0;
   actorCtx?.scene?.add(group);
   const reduced = !!actorCtx?.reducedMotion;
@@ -113,17 +115,17 @@ function makeGull(actorCtx, opts, k) {
   let dest = /** @type {{ x: number, z: number } | null} */ (null), speed = 1.5, yawGoal = /** @type {number | null} */ (null), perched = !!perch, hop = /** @type {{ t: number, from: { x: number, y: number, z: number }, to: { x: number, z: number } } | null} */ (null), fly = /** @type {{ dx: number, dz: number, t: number, y0: number } | null} */ (null), hasFlag = !!flag;
   let t = 0, callT = 0, hopT = 0, moving = false, dead = false;
   foldWings(wings, 1);
-  const face = (x, z) => { yawGoal = yawTo(pos.x, pos.z, x, z); if (reduced) { group.rotation.y = yawGoal; yawGoal = null; } };
+  const face = (/** @type {number} */ x, /** @type {number} */ z) => { yawGoal = yawTo(pos.x, pos.z, x, z); if (reduced) { group.rotation.y = yawGoal; yawGoal = null; } };
   const actor = {
     group, voice: 'gull', type: 'seagull',
-    lookAt(p) { if (p) face(p.x, p.z); },
-    faceTo(p) { if (p) face(p.x, p.z); },
-    walkTo(p, s = 1.5) { dest = { x: p.x, z: p.z }; speed = s; },
+    lookAt(/** @type {JobPoint} */ p) { if (p) face(p.x, p.z); },
+    faceTo(/** @type {JobPoint} */ p) { if (p) face(p.x, p.z); },
+    walkTo(/** @type {WalkTarget} */ p, s = 1.5) { dest = { x: p.x, z: p.z }; speed = s; },
     sit() { dest = null; },
     call() { callT = 0.9; },
-    act(a) { if (a === 'shoo' || a === 'hop') hopT = 0.35; else if (a === 'call') actor.call(); },
+    act(/** @type {string} */ a) { if (a === 'shoo' || a === 'hop') hopT = 0.35; else if (a === 'call') actor.call(); },
     dropFlag() { if (flag?.parent) { flag.parent.remove(flag); freeProp(flag); } hasFlag = false; },
-    flyAway(from) {
+    flyAway(/** @type {JobPoint} */ from) {
       if (reduced) { group.visible = false; return; }
       const dx = pos.x - from.x, dz = pos.z - from.z, d = Math.hypot(dx, dz) || 1;
       fly = { dx: dx / d, dz: dz / d, t: 0, y0: pos.y };
@@ -131,7 +133,7 @@ function makeGull(actorCtx, opts, k) {
       group.rotation.y = yawTo(0, 0, /** @type {NonNullable<typeof fly>} */ (fly).dx, /** @type {NonNullable<typeof fly>} */ (fly).dz);
     },
     get hasFlag() { return hasFlag; },
-    update(dt) {
+    update(/** @type {number} */ dt) {
       if (dead) return;
       t += dt;
       callT = Math.max(0, callT - dt);
@@ -148,7 +150,7 @@ function makeGull(actorCtx, opts, k) {
       }
       if (perched && perch && Math.hypot(pos.x - perch.x, pos.z - perch.z) > 0.05) { // the mover put it on the deck below: it hops down there
         perched = false;
-        hop = { t: 0, from: { ...perch }, to: { x: pos.x, z: pos.z } };
+        hop = { t: 0, from: /** @type {{ x: number, y: number, z: number }} */ ({ ...perch }), to: { x: pos.x, z: pos.z } };
         if (reduced) { hop = null; pos.y = floorAt(k, pos.x, pos.z); }
       }
       if (hop) {
@@ -187,21 +189,12 @@ function makeGull(actorCtx, opts, k) {
   return actor;
 }
 
-// The sneak's watcher is a step actor, and step actors are freed when the step ends; the gull lives in the cast. So the watcher gets a stand-in that hands everything to the cast's gull and frees nothing.
-function makeWard(actorCtx, opts, k) {
-  const base = k?.cast?.actors?.get(opts.of);
-  if (!base) return null;
-  return {
-    group: base.group, voice: 'gull',
-    lookAt: (q) => base.lookAt?.(q), faceTo: (q) => base.faceTo?.(q), walkTo: (q, s) => base.walkTo?.(q, s), sit: () => base.sit?.(), call: () => base.call?.(), act: (a) => base.act?.(a),
-    update() {}, dispose() {},
-  };
-}
-
 // ---- step effects -------------------------------------------------------------------------------------------------
 // The fish crates on the deck: where the cat hides from the gull. Solid like the Docks' yard props (their footprints join the walk's colliders while the props are out).
+/** @typedef {{ list: (import('../../types/jobs.js').XZ & { r?: number; })[] | undefined; mine: { x: number; z: number; r: 0.45; }[]; prop: import('three').Group; }} CratesState */
+/** @type {import('../../types/jobs.js').StepFx<CratesState>} */
 const crates = {
-  enter(k) {
+  enter(/** @type {JobKit} */ k) {
     const list = k.session?.areaData?.colliders;
     const mine = Array.isArray(list) ? STACK_COLLIDERS.map((c) => ({ ...c })) : [];
     if (Array.isArray(list)) list.push(...mine);
@@ -213,18 +206,20 @@ const crates = {
   },
   exit(f) {
     freeProp(f.prop);
-    for (const c of f.mine) { const i = f.list.indexOf(c); if (i >= 0) f.list.splice(i, 1); }
+    for (const c of f.mine) { const i = /** @type {NonNullable<typeof f.list>} */ (f.list).indexOf(c); if (i >= 0) /** @type {NonNullable<typeof f.list>} */ (f.list).splice(i, 1); }
   },
 };
 
 // The chase: a sparkle on the gull, and a ring spreads and it squawks each time it bolts (a visible "over here"); remembers where it was last.
+/** @typedef {{ k: import('../../types/jobs.js').JobKit; h: import('../../types/jobs.js').StepHandle; every: number; mode: string | null; rings: { emit(): void; update(dt: number): void; dispose(): void; }; }} ChaseState */
+/** @type {import('../../types/jobs.js').StepFx<ChaseState>} */
 const chase = {
-  enter(k, step, h) {
+  enter(/** @type {JobKit} */ k, /** @type {JobStep} */ step, /** @type {StepHandle} */ h) {
     LAST.gull = null;
     return { k, h, every: 0, mode: null, rings: buildRings(k.scene, () => { const s = h.moverState; return s ? { x: s.x, y: DECK_Y, z: s.z } : null; }, { reduced: k.reduced, every: 1e9, lift: 0.5 }) };
   },
   exit(f) { f.rings.dispose(); },
-  update(f, dt) {
+  update(f, /** @type {number} */ dt) {
     f.every -= dt;
     f.rings.update(dt);
     const s = f.h.moverState;
@@ -238,13 +233,15 @@ const chase = {
 
 // The boy runs from wherever he stands to the pier's landward end while she hunts, so he is in sight when it ends.
 const boyRuns = {
-  enter(k) { k.cast?.actors?.get('kid')?.walkTo?.(KID_WAVE, KID_RUN_SPEED); return {}; },
+  enter(/** @type {JobKit} */ k) { k.cast?.actors?.get('kid')?.walkTo?.(KID_WAVE, KID_RUN_SPEED); return {}; },
   exit() {},
 };
 
 // The flag falls where the gull was caught, and the gull flies off, unharmed. Until it is picked up the sparkle marks it; once it is in her mouth the sparkle goes to the boy.
+/** @typedef {{ k: import('../../types/jobs.js').JobKit; step: import('../../types/jobs.js').JobStep; h: import('../../types/jobs.js').StepHandle; at: { x: number; z: number; }; placed: boolean; carried: boolean; t: number; base: number | null; kid: import('../../types/jobs.js').PlacedActor | null; wave: number; trot: boolean; }} DropState */
+/** @type {import('../../types/jobs.js').StepFx<DropState>} */
 const drop = {
-  enter(k, step, h) {
+  enter(/** @type {JobKit} */ k, /** @type {JobStep} */ step, /** @type {StepHandle} */ h) {
     const cast = k.cast?.actors?.get('gull');
     const at = LAST.gull ?? { x: step.itemAt.x, z: step.itemAt.z };
     const cat = k.session.cat.position;
@@ -254,7 +251,7 @@ const drop = {
     kid?.walkTo?.(KID_WAVE, KID_RUN_SPEED);
     return { k, step, h, at, placed: false, carried: false, t: 0, base: null, kid, wave: 0, trot: false };
   },
-  update(f, dt) {
+  update(f, /** @type {number} */ dt) {
     f.t += dt;
     const { k, h } = f;
     if (!f.placed && h.itemId) {
@@ -264,20 +261,21 @@ const drop = {
     }
     const it = itemOf(k, h.itemId);
     if (it?.mesh && !heldNow(k, h.itemId) && f.placed) { // the flag floats and turns a little until it is picked up
-      f.base ??= floorAt(k, f.at.x, f.at.z);
+      f.base ??= floorAt(k, it.mesh.position.x, it.mesh.position.z);
       it.mesh.position.y = f.base + 0.3 + (k.reduced ? 0 : 0.06 * Math.sin(f.t * 3));
       if (!k.reduced) it.mesh.rotation.y += dt * 1.6;
     }
     const holding = h.itemId && heldNow(k, h.itemId);
-    boyActs(f, dt, holding);
+    boyActs(f, dt, /** @type {boolean} */ (holding));
+    if (holding) f.base = null; // put down again it floats over the ground it is on
     if (holding && !f.carried) { f.carried = true; k.sparkle.show(`step${h.i}`, atGround(k, f.step.where, 0.4)); }
-    if (!holding && f.carried) { f.carried = false; k.sparkle.show(`step${h.i}`, { x: f.at.x, y: floorAt(k, f.at.x, f.at.z) + 0.1, z: f.at.z }); } // dropped on the way
+    if (!holding && f.carried) { f.carried = false; k.sparkle.hide(`step${h.i}`); } // dropped on the way (kindslive.js marks where)
   },
   exit() {},
 };
 
 // The boy waves at the pier's landward end until she has the flag; then he trots back to his castle ahead of her, and waits (looking back, waving) whenever she falls behind: following him is the step.
-function boyActs(f, dt, holding) {
+function boyActs(/** @type {DropState} */ f, /** @type {number} */ dt, /** @type {boolean} */ holding) {
   const kid = f.kid;
   if (!kid) return;
   const cat = f.k.session.cat.position, p = kid.group.position;
@@ -294,7 +292,7 @@ function boyActs(f, dt, holding) {
 
 // ---- the finish scene -----------------------------------------------------------------------------------------------
 // The boy kneels at his mound and plants the flag on it: it rises from his hands to the top of the castle, and a bell rings. Reduced motion: the flag simply stands there.
-function plantEnding(ctx) {
+function plantEnding(/** @type {EndingCtx} */ ctx) {
   const { reduced, session, cues, scene, actorCtx, cast } = ctx;
   const kid = cast?.adopt?.('kid') ?? createPersonActor(actorCtx, { kind: 'child', at: KID_KNEEL, yaw: yawTo(KID_KNEEL.x, KID_KNEEL.z, CASTLE.x, CASTLE.z) });
   const p = kid.group.position;
@@ -304,15 +302,17 @@ function plantEnding(ctx) {
   session.carry?.items?.take?.('seaside-flag'); // the one she carried is planted now
   const flag = buildItemMesh('flag');
   /** @type {NonNullable<typeof flag>} */ (flag).scale.setScalar(1.7);
-  unlit(flag);
-  scene.add(flag);
+  unlit(/** @type {import('three').Object3D} */ (flag));
+  scene.add(/** @type {import('three').Object3D} */ (flag));
   const top = { x: CASTLE.x - 0.05, y: 0.2 + 0.1 * 1.4 * 1.7, z: CASTLE.z }; // the mound's top, and the pole's half length above it
   const hand = { x: KID_KNEEL.x, y: 0.45, z: KID_KNEEL.z - 0.35 };
-  const put = (u) => /** @type {NonNullable<typeof flag>} */ (flag).position.set(hand.x + (top.x - hand.x) * u, hand.y + (top.y - hand.y) * u + (reduced ? 0 : 0.18 * Math.sin(u * Math.PI)), hand.z + (top.z - hand.z) * u);
+  const put = (/** @type {number} */ u) => /** @type {NonNullable<typeof flag>} */ (flag).position.set(hand.x + (top.x - hand.x) * u, hand.y + (top.y - hand.y) * u + (reduced ? 0 : 0.18 * Math.sin(u * Math.PI)), hand.z + (top.z - hand.z) * u);
   put(reduced ? 1 : 0);
   let t = 0, waved = false, rang = false;
   return {
-    update(dt) {
+    // he kneels on by his castle and its flag, and cheers now and then
+    stay: stayWith(ctx, { at: CASTLE, actors: [kid], folk: true, lift: 1.5 }),
+    update(/** @type {number} */ dt) {
       t += dt;
       if (!reduced) {
         if (t > 0.3 && !waved) { waved = true; kid.call(); }
@@ -323,7 +323,7 @@ function plantEnding(ctx) {
       return t >= (reduced ? 1.2 : 2.3);
     },
     dispose() {
-      freeProp(flag);
+      freeProp(/** @type {import('three').Object3D} */ (flag));
       kid.dispose();
       session.areaData?.jobFlags?.restoreFolk?.(); // the world's own boy and gull are back for the rest of the walk
     },
@@ -337,7 +337,7 @@ function plantEnding(ctx) {
 // ============================================================================================================================
 
 // A gull gliding in a circle over the water, never diving: a cast actor (it is one of the gulls of the lunch job). opts: { cx, cz, radius, height, speed (turns a second), phase (radians) }.
-function makeGlider(actorCtx, opts) {
+function makeGlider(/** @type {JobActorCtx} */ actorCtx, /** @type {PlaceOpts} */ opts) {
   const { root, wings } = buildGullBody(false);
   const group = new THREE.Group();
   group.name = 'critter-seagull';
@@ -350,7 +350,7 @@ function makeGlider(actorCtx, opts) {
   let t = 0, dead = false;
   const place = () => {
     const a = phase + t * turn;
-    group.position.set(opts.cx + Math.cos(a) * opts.radius, (opts.height ?? 3.5) + (reduced ? 0 : 0.25 * Math.sin(t * 0.9 + phase)), opts.cz + Math.sin(a) * opts.radius);
+    group.position.set(/** @type {NonNullable<typeof opts.cx>} */ (opts.cx) + Math.cos(a) * /** @type {NonNullable<typeof opts.radius>} */ (opts.radius), (opts.height ?? 3.5) + (reduced ? 0 : 0.25 * Math.sin(t * 0.9 + phase)), /** @type {NonNullable<typeof opts.cz>} */ (opts.cz) + Math.sin(a) * /** @type {NonNullable<typeof opts.radius>} */ (opts.radius));
     group.rotation.y = Math.atan2(-Math.sin(a) * dir, Math.cos(a) * dir) + Math.PI; // along the circle
     root.rotation.z = -dir * 0.25; // banked into the turn
     foldWings(wings, 0, reduced ? 0 : 0.3 * Math.sin(t * 5 + phase));
@@ -359,21 +359,23 @@ function makeGlider(actorCtx, opts) {
   return {
     group, voice: 'gull', type: 'seagull',
     lookAt() {}, faceTo() {}, walkTo() {}, sit() {}, call() {}, act() {},
-    update(dt) { if (dead) return; if (!reduced) t += dt; place(); },
+    update(/** @type {number} */ dt) { if (dead) return; if (!reduced) t += dt; place(); },
     dispose() { if (dead) return; dead = true; group.parent?.remove(group); freeProp(group); },
   };
 }
 
 // The kids and the fisherman are the people kit's figures. A kid of the tossing pair stands with her arms up, as the beach's pair does.
-function makeKid(actorCtx, opts) {
+function makeKid(/** @type {JobActorCtx} */ actorCtx, /** @type {PlaceOpts} */ opts) {
   const a = createPersonActor(actorCtx, opts);
   a.act('juggle');
   return a;
 }
 
 // The bobbing lunch bag: drawn on the waves from the first step (the world's sandwich item is only made at the carry), then the item's own drawing is bobbed until she lifts it.
+/** @typedef {{ mesh: import('three').Group; t: number; k: import('../../types/jobs.js').JobKit; h: import('../../types/jobs.js').StepHandle; }} LunchBagState */
+/** @type {import('../../types/jobs.js').StepFx<LunchBagState>} */
 const lunchBag = {
-  enter(k, step, h) {
+  enter(/** @type {JobKit} */ k, /** @type {JobStep} */ step, /** @type {StepHandle} */ h) {
     const mesh = buildItemMesh('sandwich') ?? new THREE.Group();
     mesh.scale.setScalar(2.8);
     unlit(mesh);
@@ -381,7 +383,7 @@ const lunchBag = {
     k.scene.add(mesh);
     return { mesh, t: 0, k, h };
   },
-  update(f, dt) {
+  update(f, /** @type {number} */ dt) {
     f.t += dt;
     const it = itemOf(f.k, f.h.itemId), held = !!f.h.itemId && heldNow(f.k, f.h.itemId);
     const real = it?.mesh && !held ? it.mesh : null;
@@ -394,17 +396,17 @@ const lunchBag = {
 };
 
 // ---- the ball ------------------------------------------------------------------------------------------------------------
-const stash = (scene, name) => { const o = scene?.getObjectByName?.(name) ?? null; return o ? { o, was: o.visible } : null; };
+const stash = (/** @type {import('three').Scene} */ scene, /** @type {string} */ name) => { const o = scene?.getObjectByName?.(name) ?? null; return o ? { o, was: o.visible } : null; };
 // A ball that hops along the sand (an arc every couple of metres, rolling), sits still and wobbles when she stalks near it, and stands in for the world's tossing pair's ball: while it is in the job the
 // beach's own pair and ball are out of sight (found in the scene by the names seasidefolk.js gives them), and back when it is freed.
-function makeBall(actorCtx, opts, k) {
+function makeBall(/** @type {JobActorCtx} */ actorCtx, /** @type {PlaceOpts} */ opts, /** @type {JobKit} */ k) {
   const g = buildBall(BALL_R);
   const group = new THREE.Group();
   group.name = 'job-ball-actor';
   group.userData.noMerge = true;
   group.add(g);
   const at = opts.at ?? { x: 0, z: 0 };
-  const floor = (x, z) => (actorCtx?.groundY ? actorCtx.groundY(x, z) : 0);
+  const floor = (/** @type {number} */ x, /** @type {number} */ z) => (actorCtx?.groundY ? actorCtx.groundY(x, z) : 0);
   group.position.set(at.x, floor(at.x, at.z) + BALL_R, at.z);
   actorCtx?.scene?.add(group);
   const sc = k?.scene ?? actorCtx?.scene;
@@ -415,10 +417,10 @@ function makeBall(actorCtx, opts, k) {
   return {
     group, voice: 'rattle', type: 'ball',
     lookAt() {}, faceTo() {}, sit() { dest = null; },
-    walkTo(p, s = BALL_SPEED) { dest = { x: p.x, z: p.z }; speed = s > 2 ? s : BALL_SPEED; }, // (a recipe's own slow walk is the beach's gust: always at ball speed)
+    walkTo(/** @type {WalkTarget} */ p, s = BALL_SPEED) { dest = { x: p.x, z: p.z }; speed = s > 2 ? s : BALL_SPEED; }, // (a recipe's own slow walk is the beach's gust: always at ball speed)
     call() { wobble = 0.9; },
-    act(a) { if (a === 'call' || a === 'hop' || a === 'shoo') wobble = 0.9; },
-    update(dt) {
+    act(/** @type {string} */ a) { if (a === 'call' || a === 'hop' || a === 'shoo') wobble = 0.9; },
+    update(/** @type {number} */ dt) {
       if (dead) return;
       t += dt;
       wobble = Math.max(0, wobble - dt);
@@ -446,13 +448,15 @@ function makeBall(actorCtx, opts, k) {
 }
 
 // The hunt's sparkle on the ball and a rattle (and a ring) each time it skips away; remembers where it was when she caught it.
+/** @typedef {{ k: import('../../types/jobs.js').JobKit; h: import('../../types/jobs.js').StepHandle; every: number; mode: string | null; rings: { emit(): void; update(dt: number): void; dispose(): void; }; }} BallfxState */
+/** @type {import('../../types/jobs.js').StepFx<BallfxState>} */
 const ballfx = {
-  enter(k, step, h) {
+  enter(/** @type {JobKit} */ k, /** @type {JobStep} */ step, /** @type {StepHandle} */ h) {
     LAST.ball = null;
     return { k, h, every: 0, mode: null, rings: buildRings(k.scene, () => { const s = h.moverState; return s ? { x: s.x, y: 0.1, z: s.z } : null; }, { reduced: k.reduced, every: 1e9, lift: 0.4 }) };
   },
   exit(f) { f.rings.dispose(); },
-  update(f, dt) {
+  update(f, /** @type {number} */ dt) {
     f.every -= dt;
     f.rings.update(dt);
     const s = f.h.moverState;
@@ -466,7 +470,7 @@ const ballfx = {
 
 // The gust: the ball skips on to the towels and stays there, and the kids run down the sand after it.
 const gust = {
-  enter(k) {
+  enter(/** @type {JobKit} */ k) {
     const ball = k.cast?.actors?.get('ball');
     ball?.walkTo?.(BALL_REST, BALL_SPEED);
     const from = LAST.ball ?? ball?.group?.position ?? BALL_REST;
@@ -480,16 +484,18 @@ const gust = {
 
 // ---- the finishes ------------------------------------------------------------------------------------------------------
 // The cast takes a bow: the ones named cheer (a wave), a chime, a glint, 2.4 s (1.4 reduced). The item she brought (if any) is put away at the end.
-function cheerEnding(whos, where, /** @type {string | null} */ itemId = null) {
-  return (ctx) => {
+function cheerEnding(/** @type {string[]} */ whos, /** @type {import('../../types/jobs.js').JobPoint} */ where, /** @type {string | null} */ itemId = null) {
+  return (/** @type {import('../../types/jobs.js').EndingCtx} */ ctx) => {
     const { reduced, session, cues, sparkle, cast } = ctx;
-    const crew = whos.map((w) => cast?.adopt?.(w)).filter(Boolean);
-    for (const a of crew) a.call?.();
+    const crew = whos.map((/** @type {string} */ w) => cast?.adopt?.(w)).filter(Boolean);
+    for (const a of crew) /** @type {NonNullable<typeof a>} */ (a).call?.();
     let t = 0, glinted = false, chimed = false;
     return {
-      update(dt) {
+      // they stay out, cheering
+      stay: stayWith(ctx, { at: where, actors: crew, folk: true, lift: 1.5, dist: 4.5, height: 2 }),
+      update(/** @type {number} */ dt) {
         t += dt;
-        for (const a of crew) a.update?.(dt);
+        for (const a of crew) /** @type {NonNullable<typeof a>} */ (a).update?.(dt);
         if (!glinted && t > 0.3) { glinted = true; sparkle?.show?.('seaside-cheer', { x: where.x, y: (where.y ?? 0) + 0.8, z: where.z }); }
         if (!chimed && t > 0.9) { chimed = true; cues?.play('chime', { x: where.x, z: where.z }, { loop: false, volume: 0.6 }); }
         return t >= (reduced ? 1.4 : 2.4);
@@ -507,7 +513,7 @@ export function registerSeasideActs() {
   if (registered) return;
   registered = true;
   registerActor('seaside-gull', makeGull);
-  registerActor('seaside-ward', makeWard);
+  registerActor('seaside-ward', makeStandIn); // the sneak's watcher: the cast's gull, handed to a step
   registerStepFx('seaside-crates', crates);
   registerStepFx('seaside-chase', chase);
   registerStepFx('seaside-drop', drop);

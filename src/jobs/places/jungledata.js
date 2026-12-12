@@ -4,8 +4,8 @@
 // test/jobsjungle.test.js, which holds every number here equal to the world's own and walks every point on foot. THE NEST sits on the low branch (one hop of 1 m, no skill): the canopy walk's
 // own planks (6.2 m) are only for looking at (junglewingplan.js: "she cannot climb it"), so the nest is the walk's tree's lowest limb.
 // =============================================================================
-const P = (x, z) => Object.freeze({ x, z });
-const P3 = (x, y, z) => Object.freeze({ x, y, z });
+const P = (/** @type {number} */ x, /** @type {number} */ z) => Object.freeze({ x, z });
+const P3 = (/** @type {number} */ x, /** @type {number} */ y, /** @type {number} */ z) => Object.freeze({ x, y, z });
 
 export const SPAWN = P(0, 32); // the stone ring, facing north
 export const BRANCH_Y = 2.32; // the low branch's top (junglewingplan.js branchY(): the hill's 1.32 and the branch's 1.0)
@@ -31,8 +31,8 @@ export const FOLLOW_RETRY = P(-14, 5);
 export const GRAB_WHERE = Object.freeze({ x: CHICK_END.x, z: CHICK_END.z, r: 1.6 });
 
 // THE NEST: a bowl of twigs on the low branch, a metre in from its outer end. She delivers standing on the branch (the perch, 1.0 m over the hill).
-export const PERCH = P3(26, BRANCH_Y, -26.5);
-export const NEST_AT = P3(26.55, BRANCH_Y + 0.02, -27.05);
+export const PERCH = P3(26, BRANCH_Y, -26);
+export const NEST_AT = P3(26.7, BRANCH_Y + 0.02, -26.7);
 export const NEST_WHERE = Object.freeze({ x: PERCH.x, z: PERCH.z, r: 1.3, y: BRANCH_Y });
 export const NEST_TREE = P(28.3, -28.3);
 export const PARROT_PERCH = P3(NEST_AT.x + 0.8, BRANCH_Y + 0.35, NEST_AT.z - 0.7); // where the guide lands, on the trunk side of the nest, calling (the cat stands on the other side, at PERCH)

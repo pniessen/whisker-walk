@@ -1,12 +1,15 @@
 // The Fairground's beauty passes 5-9 as one contract (test-diet step 4, docs/test-diet.md): one describe per former pass file, same rows.
 // New Fair beauty passes add rows here, not a new test file. Exact pinned counts are ceilings at their measured value.
+import { dadShowBuild } from './helpers/dadshow.js';
 import { describe, it, expect, vi, afterEach, beforeEach } from 'vitest';
 import * as THREE from 'three';
 import { SPOTS, WIND, BEAT, PALS, bedWeights, createFairPals, syncToBeat } from '../src/fairpals.js';
-import { BALE_SEATS, MGR_AT, GATE_AT, GATE_HALF, STALLS } from '../src/world/fair.js';
-import { FERRIS, MGR } from '../src/world/fairrides.js';
+import { BALE_SEATS, MGR_AT, GATE_AT, GATE_HALF, STALLS, FERRIS_AT, TEACUPS_AT, HELTER_AT, BOAT_AT, STATION_DECK, FAIR_BOUNDS, COASTER_TRACK } from '../src/world/fair.js';
+import { FERRIS, MGR, TEACUPS, BOAT } from '../src/world/fairrides.js';
+import { RIDE } from '../src/fairsimconst.js';
 import { TUNE } from '../src/fairlive.js';
 import { FAIR_CLOCK, setFairClock, setFairSeason, seasonOf } from '../src/world/fairkit.js';
+import { BALLOON_SWAY, BALLOON_CLOCK, balloonOffset } from '../src/world/fairballoonsway.js';
 import { createFairAlive, ALIVE } from '../src/fairalive.js';
 import { gustAt, finaleAt, finaleLane, wantedLit, wxCounts } from '../src/fairwx.js';
 import { VISTAS, VISTA, vistaWeight, bestVista, vistaCounts, createVistas } from '../src/fairvista.js';
@@ -473,4 +476,178 @@ describe('fair pass 9', () => {
     }
   });
 
+});
+
+describe('fair pass 10', () => {
+  // The balloon bunches bob and lean (src/world/fairballoonsway.js): drawn only, in the vertex shader of the meshes that were already there.
+  const KNOTS = 6; // the gate's two, the plaza's two, the cart's and the station deck's
+  const BEFORE = { meshes: 180, tris: 71549, draws: 1344 }; // measured on main before this pass
+
+  stubCanvasDocument();
+  beforeEach(() => { vi.useFakeTimers({ toFake: ['Date'] }); vi.setSystemTime(new Date(2026, 7, 10, 12)); setFairSeason(); });
+  afterEach(() => { vi.useRealTimers(); setFairClock(0, true); });
+
+  async function measure() {
+    const { build } = await import('../src/world/fair.js');
+    let draws = 0; let seed = 7;
+    const spy = vi.spyOn(Math, 'random').mockImplementation(() => { draws++; seed = (seed * 16807) % 2147483647; return seed / 2147483647; });
+    const scene = new THREE.Scene();
+    try { build(scene); } finally { spy.mockRestore(); }
+    let meshes = 0; let tris = 0;
+    scene.traverse((o) => { if (o.isMesh) { meshes++; const g = o.geometry; tris += ((g.index ? g.index.count : g.attributes.position.count) / 3) * (o.isInstancedMesh ? o.count : 1); } });
+    return { scene, draws, meshes, tris };
+  }
+
+  /** every tagged vertex of a mesh: { h, phase, knot } */
+  const tied = (mesh) => {
+    const p = mesh.geometry.attributes.position; const a = mesh.geometry.attributes.fairBunch; const out = [];
+    for (let i = 0; i < p.count; i++) if (a.getY(i)) out.push({ h: a.getX(i), phase: a.getY(i), knot: p.getY(i) - a.getX(i) });
+    return out;
+  };
+
+  it('adds no mesh, no triangle and no random draw', async () => {
+    const m = await measure();
+    expect({ meshes: m.meshes, tris: m.tris, draws: m.draws }).toEqual(BEFORE);
+  });
+
+  it('holds still at each knot, and the strings and balloons share one tie', async () => {
+    const { scene } = await measure();
+    const balloons = tied(scene.getObjectByName('fairBalloons')); const strings = tied(scene.getObjectByName('fairBunting'));
+    const bunches = (list) => [...new Set(list.map((v) => v.phase))].sort();
+    expect(bunches(balloons).length).toBe(KNOTS);
+    expect(bunches(strings)).toEqual(bunches(balloons));
+    for (const ph of bunches(balloons)) {
+      const knots = strings.filter((v) => v.phase === ph && v.h < 0.001);
+      expect(knots.length).toBeGreaterThan(0);
+      for (const v of [...strings, ...balloons].filter((o) => o.phase === ph)) expect(v.knot).toBeCloseTo(knots[0].knot, 2);
+    }
+    // a balloon is wholly above the bob's ramp, so it moves in one piece
+    expect(Math.min(...balloons.map((v) => v.h))).toBeGreaterThanOrEqual(BALLOON_SWAY.ramp);
+    for (let T = 0; T < 40; T += 0.37) expect(balloonOffset(0, 2, T, 2.8)).toEqual([0, 0, 0]);
+  });
+
+  it('bobs under 6 cm and leans under 6 degrees, more in a gust, each bunch out of step', async () => {
+    const { scene } = await measure();
+    const balloons = tied(scene.getObjectByName('fairBalloons'));
+    const high = Math.max(...balloons.map((v) => v.h)); const phases = [...new Set(balloons.map((v) => v.phase))];
+    const worst = (on) => {
+      let bob = 0; let lean = 0;
+      for (const ph of phases) {
+        for (let T = 0; T < 120; T += 0.11) {
+          for (const h of [BALLOON_SWAY.ramp, high]) { const [x, y, z] = balloonOffset(h, ph, T, on); bob = Math.max(bob, Math.abs(y)); lean = Math.max(lean, (Math.atan(Math.hypot(x, z) / h) * 180) / Math.PI); }
+        }
+      }
+      return { bob, lean };
+    };
+    const calm = worst(1); const gust = worst(2.8); const wild = worst(20);
+    expect(calm.bob).toBeGreaterThan(0.02); expect(calm.lean).toBeGreaterThan(1.5);
+    expect(gust.bob).toBeGreaterThan(calm.bob); expect(gust.lean).toBeGreaterThan(calm.lean);
+    for (const w of [calm, gust, wild]) { expect(w.bob).toBeLessThan(0.06); expect(w.lean).toBeLessThan(6); }
+    for (let i = 0; i < phases.length; i++) { // out of step: no two bunches move together
+      for (let j = i + 1; j < phases.length; j++) {
+        let apart = 0;
+        for (let T = 0; T < 20; T += 0.5) { const a = balloonOffset(1.5, phases[i], T, 1); const b = balloonOffset(1.5, phases[j], T, 1); apart = Math.max(apart, Math.hypot(a[0] - b[0], a[1] - b[1], a[2] - b[2])); }
+        expect(apart).toBeGreaterThan(0.03);
+      }
+    }
+  });
+
+  it('both shaders move the bunches the same way, on the fair\'s clock, and not at all with reduced motion', async () => {
+    const { scene } = await measure();
+    const compiled = (name) => { const s = { uniforms: {}, vertexShader: THREE.ShaderLib.standard.vertexShader, fragmentShader: THREE.ShaderLib.standard.fragmentShader }; scene.getObjectByName(name).material.onBeforeCompile(s); return s; };
+    const move = (s) => s.vertexShader.slice(s.vertexShader.indexOf('if (fairBunch.x'), s.vertexShader.indexOf('#include <project_vertex>'));
+    const a = compiled('fairBalloons'); const b = compiled('fairBunting');
+    expect(move(a)).toContain('transformed.y +=');
+    expect(move(b)).toBe(move(a));
+    for (const s of [a, b]) {
+      expect(s.vertexShader.match(/attribute vec2 fairBunch;/g)).toHaveLength(1);
+      expect(s.vertexShader.match(/uniform float fairFlutterOn;/g)).toHaveLength(1);
+      expect(s.uniforms.fairFlutterOn).toBe(FAIR_CLOCK.flutterOn);
+      expect(s.uniforms.fairBobA).toBe(BALLOON_CLOCK.bob);
+    }
+    setFairClock(1000, false); const bob = BALLOON_CLOCK.bob.value; setFairClock(1001, false);
+    expect(BALLOON_CLOCK.bob.value).not.toBe(bob);
+    setFairClock(1002, true);
+    expect(balloonOffset(1.5, 2, 1002, FAIR_CLOCK.flutterOn.value)).toEqual([0, 0, 0]);
+  });
+});
+
+describe('"The Dad Show" poster', () => {
+  it('stands by the big wheel with the switch on, with a collider at each post, and is gone with it off', async () => {
+    stubCanvasDocument();
+    const { loadFairStages } = await import('../src/world/fairstages.js');
+    await loadFairStages();
+    const world = await import('../src/world/fair.js');
+    const on = dadShowBuild(world, true);
+    const off = dadShowBuild(world, false);
+    expect(on.regions).toEqual(['card']);
+    expect(off.regions).toEqual([]);
+    expect(on.colliders - off.colliders).toBe(2);
+    expect([on.meshes - off.meshes, on.triangles - off.triangles]).toEqual([2, 38]); // what the sign costs to draw, exactly
+  });
+});
+
+describe('the Fairground rides keep to their own ground (was fairfootprints.test.js)', () => {
+  // Each ride's footprint is the ground it occupies or sweeps (base, frame, stage, queue steps, and for the coaster every
+  // metre of track with its supports), a little generous. Two rides' footprints may never touch.
+  // (Owner feedback 2026-11-28: the Viking boat had been put in the middle of the coaster.)
+  // The built coaster's track is COASTER_TRACK itself (src/world/fair.js, area.rides.coaster.track), so no Fair build is needed.
+  const circle = (x, z, r) => ({ c: [x, z, r] });
+  const box = (minX, maxX, minZ, maxZ) => ({ b: [minX, maxX, minZ, maxZ] });
+  const around = (at, hx, hz) => box(at.x - hx, at.x + hx, at.z - hz, at.z + hz);
+  // distance between two shapes (negative when they overlap)
+  function gap(a, b) {
+    if (a.c && b.c) return Math.hypot(a.c[0] - b.c[0], a.c[1] - b.c[1]) - a.c[2] - b.c[2];
+    if (a.b && b.b) {
+      const dx = Math.max(a.b[0] - b.b[1], b.b[0] - a.b[1]);
+      const dz = Math.max(a.b[2] - b.b[3], b.b[2] - a.b[3]);
+      return dx > 0 && dz > 0 ? Math.hypot(dx, dz) : Math.max(dx, dz);
+    }
+    const [k, r] = a.c ? [a, b] : [b, a];
+    const [x, z, rad] = k.c;
+    const [x0, x1, z0, z1] = r.b;
+    return Math.hypot(Math.max(x0 - x, 0, x - x1), Math.max(z0 - z, 0, z - z1)) - rad;
+  }
+  const D = STATION_DECK;
+  const footprints = {
+    merryGoRound: [circle(MGR_AT.x, MGR_AT.z, MGR.canopyR)],
+    bigWheel: [around(FERRIS_AT, FERRIS.legX + 0.6, 3.2)],
+    teacups: [circle(TEACUPS_AT.x, TEACUPS_AT.z, TEACUPS.baseR)],
+    helterSkelter: [circle(HELTER_AT.x, HELTER_AT.z, 3.2)],
+    coaster: [
+      box(17.4, D.maxX + 0.5, D.minZ, D.maxZ), // the steps, the platform and the queue in front
+      ...COASTER_TRACK.points.map((p) => circle(p.x, p.z, 0.7)), // every metre of rail, with its supports
+    ],
+    vikingBoat: [
+      around(BOAT_AT, BOAT.legX + 0.4, BOAT.legZ + 0.4), // the feet
+      around(BOAT_AT, BOAT.stageX, BOAT.stageZ), // the planks and the ticket post
+      around(BOAT_AT, RIDE.BOAT_SWEEP_X, RIDE.BOAT_SWEEP_Z), // the ground the swing sweeps
+      box(BOAT_AT.x - 4, BOAT_AT.x - 2.5, BOAT_AT.z - 1, BOAT_AT.z + 1), // the way in, by the ticket post
+    ],
+  };
+  const names = Object.keys(footprints);
+  for (let i = 0; i < names.length; i++) {
+    for (let j = i + 1; j < names.length; j++) {
+      it(`${names[i]} and ${names[j]} do not overlap (5 m or more apart, room to walk between)`, () => {
+        let least = Infinity;
+        for (const a of footprints[names[i]]) for (const b of footprints[names[j]]) least = Math.min(least, gap(a, b));
+        expect(least).toBeGreaterThan(5);
+      });
+    }
+  }
+  it('the Viking boat is nowhere near the coaster\'s track (clear)', () => {
+    let least = Infinity;
+    for (const p of COASTER_TRACK.points) for (const s of footprints.vikingBoat) least = Math.min(least, gap(s, circle(p.x, p.z, 0)));
+    expect(least).toBeGreaterThan(2);
+  });
+  it('every ride sits inside the fair', () => {
+    const B = FAIR_BOUNDS;
+    for (const n of names) for (const s of footprints[n]) {
+      const r = s.c ? [s.c[0] - s.c[2], s.c[0] + s.c[2], s.c[1] - s.c[2], s.c[1] + s.c[2]] : s.b;
+      expect(r[0], n).toBeGreaterThanOrEqual(B.minX);
+      expect(r[1], n).toBeLessThanOrEqual(B.maxX);
+      expect(r[2], n).toBeGreaterThanOrEqual(B.minZ);
+      expect(r[3], n).toBeLessThanOrEqual(B.maxZ);
+    }
+  });
 });

@@ -1,5 +1,7 @@
 // The Greenhouse's written guide: the pure goal and words, the arrow's rule, and the live ring and line.
-import { describe, it, expect } from 'vitest';
+import { describe, it, expect, beforeEach } from 'vitest';
+import { setCuesForced } from '../src/cues.js';
+beforeEach(() => setCuesForced(false)); // the off path: these tests are about ?cues=0
 import * as THREE from 'three';
 import { stubCanvasDocument } from './helpers/canvas.js';
 stubCanvasDocument();

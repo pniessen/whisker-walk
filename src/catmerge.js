@@ -26,7 +26,7 @@ import { mergeRecords, mergeSince, isBlank } from './catstats/save.js'; // (also
 import { startingRanks, withRank } from './catranks.js'; // (held by start-up too)
 import { cleanRoles, isDefaultRoles, withRoles, foldCatRoles } from './catroles.js'; // (held by start-up too)
 import { PICK_ROLES } from './catrole.js';
-import { mergeGarden, sanitizeGarden } from './gardenseeds.js'; import { mergeMonthly, sanitizeMonthly } from './monthlysave.js'; import { denRefund } from './denrecord.js';
+import { mergeGarden, sanitizeGarden } from './gardenseeds.js'; import { mergeMonthly, sanitizeMonthly } from './monthlysave.js'; import { DEN_ITEMS } from './den.js'; import { MORE_SLOTS_PRICE } from './customcats.js'; import { FIGHT_MOVES } from './fightmoves.js'; // (prices: held by start-up)
 import { mergePlaceStories } from './placestory/merge.js'; // (this chunk's own; its one import is held by start-up)
 let T = /** @type {SaveTools} */ (/** @type {unknown} */ (null)); // null until useSaveTools, which runs before any merge
 export function useSaveTools(t) { T = t; }
@@ -72,21 +72,35 @@ const perKey = (l, c, f) => {
   return out;
 };
 
-// Paws: base + both changes (spending is a negative change), the price of an
-// item both devices bought since base given back once, never below zero.
+// Every paid thing a save keeps, one line per kind: the save key it lives under (the base must hold that key, or
+// nothing of the kind is refunded: an old base cannot tell when it was bought), the ids a save owns, an id's price, and
+// (where a thing can also be had free) whether a side paid for it. A new purchase kind gets its line here
+// (test/catmerge.paws.test.js finds every `points -=` in src/).
+/** @type {ReadonlyArray<{ key: string, owned: (s: Record<string, unknown>) => unknown, price: (id: string) => unknown, paid?: (s: Record<string, unknown>, id: string) => boolean }>} */
+const PAID = Object.freeze([
+  .../** @type {const} */ (['accessories', 'cats', 'areas']).map((list) => ({ key: 'unlocked', owned: (/** @type {Record<string, unknown>} */ s) => own(s.unlocked, list), price: (/** @type {string} */ id) => own(CATALOG[list], id)?.price })),
+  { key: 'den', owned: (s) => own(s.den, 'owned'), price: (id) => own(DEN_ITEMS, id)?.price }, // furniture, cart pieces, the Upstairs
+  { key: 'moreCatSlots', owned: (s) => (s.moreCatSlots === true ? ['slots'] : []), price: () => MORE_SLOTS_PRICE },
+  // a move is earned free at its earnAt fights won: only one a side holds below that was bought there
+  { key: 'fightMoves', owned: (s) => s.fightMoves, price: (id) => FIGHT_MOVES.find((m) => m.id === id)?.price, paid: (s, id) => num(s.fightsWon) < (FIGHT_MOVES.find((m) => m.id === id)?.earnAt ?? 0) },
+]);
+const ids = (/** @type {unknown} */ v) => (Array.isArray(v) ? v : []);
+
+// Paws: base + both changes (spending is a negative change), the price of a
+// thing both devices bought since base given back once, never below zero.
 function balance(L, C, B) {
   if (!B || typeof B.points !== 'number') return Math.max(num(L.points), num(C.points));
   let p = num(L.points) + num(C.points) - num(B.points);
-  for (const [list, table] of /** @type {Array<[string, Record<string, { price?: number }>]>} */ ([['accessories', CATALOG.accessories], ['cats', CATALOG.cats], ['areas', CATALOG.areas]])) {
-    const had = new Set(own(B.unlocked, list) ?? []);
-    for (const id of L.unlocked[list]) {
-      if (had.has(id) || !C.unlocked[list].includes(id) || !Object.hasOwn(table, id)) continue;
-      const price = table[id].price;
-      if (typeof price === 'number' && price > 0) p += price;
+  for (const { key, owned, price, paid = () => true } of PAID) {
+    if (!Object.hasOwn(B, key)) continue;
+    const had = new Set(ids(owned(B)));
+    const theirs = new Set(ids(owned(C)));
+    for (const id of new Set(ids(owned(L)))) {
+      const cost = had.has(id) || !theirs.has(id) || !paid(L, id) || !paid(C, id) ? 0 : price(id);
+      if (typeof cost === 'number' && cost > 0) p += cost;
     }
   }
-  p += wishRefund(B.denWishes, L.denWishes, C.denWishes); // a wish or feast both devices paid for is charged once
-  p += denRefund(B.den, L.den, C.den); // so is an Upstairs room or room piece (src/denrecord.js)
+  p += wishRefund(B.denWishes, L.denWishes, C.denWishes); // a wish or feast both devices paid for is charged once (counts, not ids)
   return Math.max(0, p);
 }
 
@@ -335,7 +349,7 @@ export const MERGE_RULES = Object.freeze({
   retired: (r) => union(r.L.retired, r.C.retired),
   redeemed: (r) => union(r.L.redeemed, r.C.redeemed), // a union, so a gift code cannot be used twice
   visits: (r) => counter(r.L.visits, r.C.visits, r.B?.visits),
-  visitPrizesSeen: (r) => counter(r.L.visitPrizesSeen, r.C.visitPrizesSeen, r.B?.visitPrizesSeen),
+  visitPrizesSeen: (r) => Math.max(num(r.L.visitPrizesSeen), num(r.C.visitPrizesSeen)), // which prizes were shown, not a running count: both sides showing the same ones is once
   visitPrizePending: (r) => settled(r.L.visitPrizePending, r.C.visitPrizePending, (l, c) => (l === c ? l : newer(l, c, r.B?.visitPrizePending, r.ctx))),
   mapMode: (r) => newer(r.L.mapMode, r.C.mapMode, r.B?.mapMode, r.ctx),
   edition: (r) => (r.L.editionStored || r.C.editionStored ? 'legacy' : newer(r.L.edition, r.C.edition, r.B?.edition, r.ctx)), // stage 1: a Legacy side stays written as it was (progression.js)
@@ -419,7 +433,7 @@ export const MERGE_RULES = Object.freeze({
 // (Object keys, not strings: the word tests read string literals, and `clan` is a key here.)
 const BASE_WANTED = {
   points: 1, walks: 1, unlocked: 1, equipped: 1, customCats: 1, area: 1, lifetimePoints: 1, petName: 1, den: 1,
-  duskWalks: 1, catRoles: 1, moon: 1, reef: 1, jobs: 1, crystal: 1, snowville: 1, treehouse: 1, jungle: 1, clan: 1, visits: 1, visitPrizesSeen: 1, visitPrizePending: 1, mapMode: 1, edition: 1, wordSet: 1, clanPick: 1, fightsWon: 1, sleepingCats: 1, placeStories: 1, garden: 1, denWishes: 1,
+  duskWalks: 1, catRoles: 1, moon: 1, reef: 1, jobs: 1, crystal: 1, snowville: 1, treehouse: 1, jungle: 1, clan: 1, visits: 1, visitPrizesSeen: 1, visitPrizePending: 1, mapMode: 1, edition: 1, wordSet: 1, clanPick: 1, fightsWon: 1, sleepingCats: 1, placeStories: 1, garden: 1, denWishes: 1, moreCatSlots: 1, fightMoves: 1,
 };
 export const BASE_KEYS = Object.freeze(Object.keys(BASE_WANTED));
 
@@ -469,7 +483,7 @@ export function mergeSaves({ local, cloud, base = null, now = Date.now(), localA
   const asleep = new Map();
   for (const s of [...L.sleepingCats, ...C.sleepingCats, ...sleepers]) if (s.rank) asleep.set(content(s), Math.max(s.rank, asleep.get(content(s)) ?? 0));
   // and her roles are merged the same way (no base for a sleeper: the later save decides the choices)
-  const ctx = { cloudNewer: L0.changedAt > 0 && C0.changedAt > 0 ? C0.changedAt > L0.changedAt : cloudAt > localAt };
+  const ctx = { cloudNewer: L0.changedAt > 0 && C0.changedAt > 0 ? C0.changedAt > L0.changedAt : (!B && C0.changedAt > L0.changedAt) || cloudAt > localAt }; // (no base, and only the cloud ever recorded a choice: a lost save's fresh defaults never beat it)
   const asleepRoles = new Map();
   for (const s of [...L.sleepingCats, ...C.sleepingCats, ...sleepers]) if (s.roles) asleepRoles.set(content(s), mergeRoles(asleepRoles.get(content(s)), s.roles, undefined, ctx));
   for (const s of [...L.sleepingCats, ...cloudSleep, ...sleepers].map((c) => withRoles(withRank(c, asleep.get(content(c))), asleepRoles.get(content(c))))) {

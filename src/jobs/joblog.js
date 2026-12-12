@@ -9,7 +9,7 @@ export function createJobLog(storage = globalThis.localStorage) {
       return Array.isArray(v) ? v.filter((e) => e && typeof e === 'object') : [];
     } catch { return []; }
   };
-  const add = (e) => {
+  const add = (/** @type {Record<string, unknown>} */ e) => {
     try {
       const all = read();
       all.push({ ...e, at: Date.now() });
@@ -17,8 +17,8 @@ export function createJobLog(storage = globalThis.localStorage) {
     } catch { /* no storage, or full: drop it */ }
   };
   return {
-    stepEnd: ({ job, step, secs, rung, retries }) => add({ t: 'step', job, step, secs, rung, retries }),
-    jobEnd: ({ job, outcome }) => add({ t: 'job', job, outcome }),
+    stepEnd: (/** @type {{ job: string, step: number, secs: number, rung: number, retries: number }} */ { job, step, secs, rung, retries }) => add({ t: 'step', job, step, secs, rung, retries }),
+    jobEnd: (/** @type {{ job: string, outcome: string }} */ { job, outcome }) => add({ t: 'job', job, outcome }),
     entries: read,
     clear() { try { storage?.removeItem(KEY); } catch { /* ignore */ } },
   };

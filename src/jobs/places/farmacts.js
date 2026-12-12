@@ -5,17 +5,25 @@
 // =============================================================================
 import { registerActor, registerStepFx } from '../kindslive.js';
 import { registerEnding } from '../shared.js';
+import { cuddle } from '../cuddle.js';
+import { stayWith, shotView } from '../stay.js';
 import { createCatActor } from '../actors.js';
 import { geometry } from '../itemmeshes.js';
 import { THREE, litMaterial } from '../tools.js';
 import { SPOTS, NEST, NEST_KITTEN, HAYLOFT, MUM_LOFT, MUM_COAT } from './farmdata.js';
+/** @typedef {import('../../types/jobs.js').JobKit} JobKit */
+/** @typedef {import('../../types/jobs.js').PlaceActorOpts} PlaceOpts */
+/** @typedef {import('../../types/jobs.js').JobActorCtx} JobActorCtx */
+/** @typedef {import('../../types/jobs.js').JobStep} JobStep */
+/** @typedef {import('../../types/jobs.js').EndingCtx} EndingCtx */
+/** @typedef {import('../../types/jobs.js').XZ} XZ */
 
-const gy = (k, x, z) => (k.groundY ? k.groundY(x, z) : 0);
+const gy = (/** @type {import('../../types/jobs.js').Grounded} */ k, /** @type {number} */ x, /** @type {number} */ z) => (k.groundY ? k.groundY(x, z) : 0);
 const KITTEN_SCALE = 0.6; // the carried kitten (itemmeshes.js) is a tabby at this scale: the picture does not change when she picks it up
 
 // ---- the kitten -----------------------------------------------------------------------------------------------------
 // A small tabby that sits in the wheat and mews when told to call. The kitten the cat picks up is the carry item (itemmeshes.js): the same tabby at the same size.
-function makeKitten(actorCtx, opts) {
+function makeKitten(/** @type {JobActorCtx} */ actorCtx, /** @type {PlaceOpts} */ opts) {
   const base = createCatActor(actorCtx, { breed: 'tabby', scale: opts.scale ?? KITTEN_SCALE, at: opts.at, yaw: opts.yaw ?? 0, name: 'farm-kitten' });
   base.sit();
   return base;
@@ -26,13 +34,13 @@ function makeKitten(actorCtx, opts) {
 // stopping to look back (and sitting still) whenever the child is more than LEAD_FAR behind; at the end of a route she faces `gaze` and calls now and then. A walk to a
 // point with no route is a plain walk. She is never in a hurry for the child and never frightened of her.
 const LEAD_START = 16, LEAD_FAR = 9, LEAD_SPEED = 2.3, CALL_EVERY = 3.2;
-function makeMum(actorCtx, opts, k) {
+function makeMum(/** @type {JobActorCtx} */ actorCtx, /** @type {PlaceOpts} */ opts, /** @type {JobKit} */ k) {
   const base = createCatActor(actorCtx, { breed: 'tabby', coat: MUM_COAT, scale: 1.15, at: opts.at, yaw: opts.yaw ?? 0, name: 'Barn cat' });
   const baseWalk = base.walkTo, update = base.update;
   let route = /** @type {{ x: number, z: number }[] | null} */ (null), waits = false, leg = 0, going = false, paused = false, ended = false, t = 0, lastCall = 0;
   const pos = base.group.position;
   const catAt = () => k?.session?.cat?.position ?? null;
-  const far = (c, lim) => !!c && Math.hypot(c.x - pos.x, c.z - pos.z) > lim;
+  const far = (/** @type {import('../../types/jobs.js').XZ | null | undefined} */ c, /** @type {number} */ lim) => !!c && Math.hypot(c.x - pos.x, c.z - pos.z) > lim;
   base.walkTo = (p, speed) => {
     const list = p?.route ? opts.routes?.[p.route] : null;
     if (!list) { baseWalk(p, speed); return; }
@@ -60,13 +68,15 @@ function makeMum(actorCtx, opts, k) {
 
 // ---- step effects ---------------------------------------------------------------------------------------------------
 // The daily race's hoop can stand at the barn doors (a checkpoint at the barn's POI): out of the way for the step.
+/** @typedef {{ g: import('three').Object3D | undefined; was: boolean | null; }} HushState */
+/** @type {import('../../types/jobs.js').StepFx<HushState>} */
 const hush = {
-  enter(k) { const g = k.session?.race?.group; const was = g ? g.visible : null; if (g) g.visible = false; return { g, was }; },
+  enter(/** @type {JobKit} */ k) { const g = k.session?.race?.group; const was = g ? g.visible : null; if (g) g.visible = false; return { g, was }; },
   exit(f) { if (f.g && f.was !== null) f.g.visible = f.was; },
 };
 
 // One tuft: a bunch of tall pale stalks (little three-sided spikes leaning a little), one mesh, standing at (0, 0, 0).
-function tuftGeometry(seed) {
+function tuftGeometry(/** @type {number} */ seed) {
   const pos = [], idx = [];
   let s = seed;
   const rnd = () => { s = (s * 16807) % 2147483647; return s / 2147483647; };
@@ -81,8 +91,10 @@ function tuftGeometry(seed) {
 }
 
 // Three tufts of wheat sway in the field, one much harder: the one with the kitten in it (step.items[0]). Still, but a little taller, under reduced motion.
+/** @typedef {{ k: import('../../types/jobs.js').JobKit; list: { mesh: import('three').Mesh; real: boolean; phase: number; }[]; material: import('three').Material; t: number; }} WheatState */
+/** @type {import('../../types/jobs.js').StepFx<WheatState>} */
 const wheat = {
-  enter(k, step) {
+  enter(/** @type {JobKit} */ k, /** @type {JobStep} */ step) {
     const real = step.items[0];
     const material = litMaterial(0xfffbe0, { side: THREE.DoubleSide });
     const list = SPOTS.map((p, i) => {
@@ -95,7 +107,7 @@ const wheat = {
     });
     return { k, list, material, t: 0 };
   },
-  update(f, dt) {
+  update(f, /** @type {number} */ dt) {
     f.t += dt;
     for (const w of f.list) {
       const amp = w.real ? 0.2 : 0.07;
@@ -112,7 +124,7 @@ const wheat = {
 // ---- the finish scene -----------------------------------------------------------------------------------------------
 // The barn cat walks back to her nest, the kitten trotting at her side, and they curl up in the hay: the nest's own cat and orange kitten take over as the scene ends
 // (the hayloft's own pair, which sat out the job walk, come back with jobFlags.nest cleared). Reduced motion: they are already lying there.
-function nuzzleEnding(ctx) {
+function nuzzleEnding(/** @type {EndingCtx} */ ctx) {
   const { reduced, session, cues, actorCtx } = ctx;
   const flags = session.areaData?.jobFlags;
   const mum = createCatActor(actorCtx, { breed: 'tabby', coat: MUM_COAT, scale: 1.15, at: { x: MUM_LOFT.x, y: MUM_LOFT.y, z: MUM_LOFT.z }, name: 'Barn cat' }); // she has gone up the bales ahead of the child: she is in the loft
@@ -122,18 +134,30 @@ function nuzzleEnding(ctx) {
   const lie = () => { mum.group.position.set(NEST.x, NEST.y, NEST.z); kitten.group.position.set(NEST_KITTEN.x, NEST_KITTEN.y, NEST_KITTEN.z); mum.faceTo(HAYLOFT); kitten.faceTo(mum.group.position); mum.sit(); kitten.sit(); };
   if (reduced) lie();
   else { mum.walkTo(NEST, 3.0); kitten.walkTo(NEST_KITTEN, 2.6); } // a brisk trot home: 5.6 m in under 2 s
-  let t = 0, mewed = false, settled = reduced;
+  let t = 0, mewed = false, settled = reduced, cuddling = /** @type {((dt: number) => void) | null} */ (null);
+  // once home, the cuddle in the hay takes over (cuddle.js) and they stay there; the loft's own pair sit out until the walk ends
+  // seen from the side of the two, so her back never hides the kitten (the side shotView finds open)
+  const open = shotView(ctx, NEST, { dist: 2.2, height: 0.9 }), len = Math.hypot(NEST_KITTEN.x - NEST.x, NEST_KITTEN.z - NEST.z) || 1, ax = -(NEST_KITTEN.z - NEST.z) / len, az = (NEST_KITTEN.x - NEST.x) / len;
+  const way = ax * open.x + az * open.z < 0 ? -1 : 1;
+  const stay = stayWith(ctx, { at: NEST, view: { x: ax * way, z: az * way }, actors: [mum, kitten], cheer: () => {}, every: 4, lift: 0.55, dist: 2.2, height: 0.9, seconds: 6, hold: () => { if (flags) /** @type {Record<string, unknown>} */ (flags).nest = true; }, tick: (dt) => tick(dt) });
+  const tick = (/** @type {number} */ dt) => {
+    const near = (/** @type {XZ} */ a, /** @type {XZ} */ b) => Math.hypot(a.x - b.x, a.z - b.z) < 0.05;
+    if (!settled && near(mum.group.position, NEST) && near(kitten.group.position, NEST_KITTEN)) { settled = true; lie(); }
+    if (!settled) return;
+    cuddling ??= cuddle(mum.group, kitten.group, { at: NEST_KITTEN, view: stay.view, reduced, stayPut: true, purr: () => stay.purr() });
+    cuddling(dt);
+  };
   return {
-    update(dt) {
+    stay,
+    update(/** @type {number} */ dt) {
       t += dt;
       mum.update(dt);
       kitten.update(dt);
-      const near = (a, b) => Math.hypot(a.x - b.x, a.z - b.z) < 0.05;
-      if (!settled && near(mum.group.position, NEST) && near(kitten.group.position, NEST_KITTEN)) { settled = true; lie(); }
+      tick(dt);
       if (settled && !mewed && t > 1) { mewed = true; cues?.play('mew', NEST, { loop: false, volume: 0.6 }); }
       return settled && t >= 2.1;
     },
-    dispose() { mum.dispose(); kitten.dispose(); if (flags) flags.nest = false; },
+    dispose() { mum.dispose(); kitten.dispose(); if (flags) /** @type {Record<string, unknown>} */ (flags).nest = false; },
   };
 }
 

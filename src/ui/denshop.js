@@ -7,6 +7,7 @@
 // where a name came from), and every number from the save goes through
 // asFiniteNonNeg. Counts come from the DEN_ITEMS / DEN_SPOTS passed in.
 import { asFiniteNonNeg } from '../progression.js';
+import { escapeHtml } from '../escapehtml.js';
 import { PAW } from './pawicon.js';
 import { DEN_ITEMS, DEN_SPOTS } from '../den.js';
 import { STYLE_SPOT } from '../denpacks.js';
@@ -34,12 +35,6 @@ export const SPOT_LABEL = Object.freeze({
   get 'p1-a'() { return upWord('spotA'); }, get 'p1-b'() { return upWord('spotB'); }, get 'p1-c'() { return upWord('spotC'); },
   get 'p1-d'() { return upWord('spotD'); }, get 'p1-e'() { return upWord('spotE'); }, get 'p1-f'() { return upWord('spotF'); },
 });
-
-function escapeHtml(str) {
-  return String(str).replace(/[&<>"']/g, (c) => ({
-    '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;',
-  }[c]));
-}
 
 const isObj = (v) => !!v && typeof v === 'object' && !Array.isArray(v);
 const has = (obj, k) => isObj(obj) && typeof k === 'string' && Object.prototype.hasOwnProperty.call(obj, k);

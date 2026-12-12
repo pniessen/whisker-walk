@@ -47,7 +47,7 @@
 /** @typedef {import('./types/save.js').ProgCtx} ProgCtx */
 import { isPlainObject } from './plainobject.js';
 import { note } from './diagnostics.js';
-import { useCatKeyBackup, dropCatKeyBackup, applyKeyState, forgetSyncBase } from './catkey.js';
+import { useCatKeyBackup, dropCatKeyBackup, applyKeyState, forgetSyncBase, keepsFirstPair, catKeyBackupAt } from './catkey.js';
 import { mergeUsage } from './usage.js';
 import { FIGHT_MOVE_IDS, earnedMoves } from './fightmoves.js';
 import { prizesWonBy } from './visits.js';
@@ -88,7 +88,9 @@ export function payloadApi(ctx) {
       if (!readableSave(rawSaveObject)) return false;
       // What this device had is kept first, so the load can be undone: no copy, no load (as restoreBackup).
       const before = readRaw(storage);
-      if (before && !writeBackup(storage, 'cloud', before)) return false;
+      // The first load's copy stays, with its key copy, until used or 30 days old (keepsFirstPair, catkey.js).
+      const first = readBackup(storage, 'cloud'), keep = !!first && readableSave(parseOrNull(first.raw)) && keepsFirstPair(catKeyBackupAt(storage), first.at, Date.now());
+      if (before && !keep && !writeBackup(storage, 'cloud', before)) return false;
       try {
         storage.setItem(SAVE_KEY, JSON.stringify(rawSaveObject));
       } catch (err) {
@@ -154,7 +156,7 @@ export function payloadApi(ctx) {
       if (before) {
         const kept = readBackup(storage, 'merge');
         const day = (/** @type {number} */ ms) => new Date(ms).toISOString().slice(0, 10);
-        if (!kept || kept.at === null || day(kept.at) !== day(Date.now())) writeBackup(storage, 'merge', before);
+        if ((!kept || kept.at === null || day(kept.at) !== day(Date.now())) && !writeBackup(storage, 'merge', before)) return false; // no copy, no merge (as Load from cloud)
       }
       try {
         storage.setItem(SAVE_KEY, JSON.stringify(merged));

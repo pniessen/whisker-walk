@@ -20,6 +20,7 @@ export const COL = Object.freeze({
 // ---- the ground ------------------------------------------------------------------------------------------------------
 
 // Grid lines: 2 m across the walkable plain, coarser out in the hills (they are only ever seen, never walked).
+/** @param {number} min @param {number} max @param {number} edge @param {number} outer */
 function lines(min, max, edge, outer) {
   const out = [];
   for (let i = 0; i < outer; i++) out.push(-edge + ((edge + min) * i) / outer);
@@ -29,17 +30,18 @@ function lines(min, max, edge, outer) {
 }
 
 const _c = new THREE.Color();
-const noise = (x, z) => 0.5 + 0.25 * Math.sin(x * 0.21 + 1.3) * Math.cos(z * 0.17 - 0.4) + 0.15 * Math.sin(x * 0.53 - z * 0.41) + 0.1 * Math.sin(z * 0.9 + x * 0.3);
+/** @param {number} x @param {number} z */ const noise = (x, z) => 0.5 + 0.25 * Math.sin(x * 0.21 + 1.3) * Math.cos(z * 0.17 - 0.4) + 0.15 * Math.sin(x * 0.53 - z * 0.41) + 0.1 * Math.sin(z * 0.9 + x * 0.3);
 
 // (Beauty round 2) The far hills' skyline was a row of soft dunes; this lifts only what is drawn FAR beyond the walk's bounds (never inside them, never the height she
 // stands on: moonBaseY is untouched) into sharp-topped ranges and a few notches, so the horizon reads as mountains and crater rims, not sand.
+/** @param {number} x @param {number} z */
 export function farRidge(x, z) {
   const dx = Math.max(P.MOON_BOUNDS.minX - x, 0, x - P.MOON_BOUNDS.maxX);
   const dz = Math.max(P.MOON_BOUNDS.minZ - z, 0, z - P.MOON_BOUNDS.maxZ);
   const d = Math.hypot(dx, dz);
   if (d < 2) return 0;
   const th = Math.atan2(z, x);
-  const peak = (f, ph, e) => (1 - Math.abs(Math.sin(th * f + ph))) ** e;
+  /** @param {number} f @param {number} ph @param {number} e */ const peak = (f, ph, e) => (1 - Math.abs(Math.sin(th * f + ph))) ** e;
   const crest = 0.55 * peak(9, 1, 1.6) + 0.35 * peak(23, 2, 2.2) + 0.25 * peak(41, 0.4, 3) - 0.35 * peak(5, 3, 8); // a notch (a crater's cut) here and there
   const t = Math.min(1, (d - 2) / 7);
   return 3.2 * t * t * (3 - 2 * t) * crest;
@@ -113,6 +115,7 @@ export function drawGround(lowTier = false) {
 
 // ---- the rocks -------------------------------------------------------------------------------------------------------
 
+/** @param {number} x @param {number} z */
 function keepClear(x, z, extra = 0) {
   for (const [kx, kz, kr] of P.ROCK_KEEP_OUT) if (Math.hypot(x - kx, z - kz) < kr + extra) return false;
   for (const cr of P.CRATERS) if (Math.hypot(x - cr.x, z - cr.z) < cr.r * 0.55) return false; // no rocks on a bowl's floor
@@ -123,8 +126,9 @@ function keepClear(x, z, extra = 0) {
 }
 
 // Where every rock stands, by class: { x, z, s (radius), yaw }. A pure function of the plan (a seeded stream per class).
+/** @typedef {{ x: number, z: number, s: number, yaw: number, tilt?: number }} MoonRock */
 export function scatterRocks(lowTier = false) {
-  const out = {};
+  /** @type {Record<string, MoonRock[]>} */ const out = {};
   for (const [name, cls] of Object.entries(P.ROCK_CLASSES)) {
     const rng = mulberry32(0x6d6f6f6e + name.length * 977);
     const list = [];
@@ -144,9 +148,10 @@ export function scatterRocks(lowTier = false) {
 }
 
 // Every rock that stands on the dust, by class: the plan's scatter and (beauty round 1) the pebble fields and the chunks on the bowls' rims. { x, z, s, ... }
+/** @param {boolean} [lowTier] */
 export function rockLists(lowTier) {
   const r = scatterRocks(lowTier);
-  const out = { small: [...r.small, ...BP.pebbles(lowTier)], medium: r.medium, large: r.large, boulder: r.boulder, rim: BP.rimChunks(lowTier) };
+  /** @type {Record<string, MoonRock[]>} */ const out = { small: [...r.small, ...BP.pebbles(lowTier)], medium: r.medium, large: r.large, boulder: r.boulder, rim: BP.rimChunks(lowTier) };
   for (const k of ['small', 'medium', 'large', 'rim']) out[k] = out[k].filter((t) => !P.MOON_CLEARS.some((f) => t.x + t.s > f.minX && t.x - t.s < f.maxX && t.z + t.s > f.minZ && t.z - t.s < f.maxZ)); // a wing's footprint is cleared after the scatter (boulders are colliders: they stay)
   return out;
 }
@@ -159,6 +164,7 @@ export function rockLists(lowTier) {
 // a hashed grain at two scales from the stone's own (object space) position, so it turns and scales with the stone, and a pale dusting that clings to the
 // up-facing faces. A few ALU on the rocks' pixels; no texture, no draw.
 export const ROCK_GRAIN = Object.freeze({ fine: 26, blotch: 5.5, amount: 0.34 });
+/** @template {THREE.Material} M @param {M} mat */
 export function rockGrain(mat, /** @type {number} */ amount = ROCK_GRAIN.amount, strata = 0) {
   mat.onBeforeCompile = (sh) => {
     sh.vertexShader = sh.vertexShader
@@ -190,7 +196,7 @@ export function drawRocks(lowTier = false) {
     rockGrain(mat);
     const mesh = new THREE.InstancedMesh(angularRock(salt, big), mat, list.length);
     mesh.name = `moon:rocks-${name}`;
-    list.forEach((r, i) => {
+    list.forEach(/** @param {MoonRock} r @param {number} i */ (r, i) => {
       const tilt = r.tilt ?? 0.5 * Math.sin(i * 5.3 + salt); // the stone leans a little, as it fell
       eu.set(tilt, r.yaw, 0.6 * tilt * Math.cos(i * 3.7), 'YXZ');
       q.setFromEuler(eu);
@@ -218,10 +224,11 @@ export function drawRocks(lowTier = false) {
 
 // ---- the kit: pieces gathered by material, one merged mesh per bucket ------------------------------------------------
 
+/** @param {string} prefix */
 export function createKit(prefix) {
   const buckets = new Map();
   return {
-    put(key, mat, geo, /** @type {{ noCast?: boolean }} */ { noCast = false } = {}) {
+    /** @param {string} key @param {THREE.Material} mat @param {THREE.BufferGeometry} geo */ put(key, mat, geo, /** @type {{ noCast?: boolean }} */ { noCast = false } = {}) {
       let b = buckets.get(key);
       if (!b) buckets.set(key, (b = { key, mat, noCast, geos: [] }));
       b.geos.push(geo);
@@ -256,6 +263,7 @@ export function moonMaterials() {
 }
 
 // Paint a geometry one colour (non-indexed, with position, normal, uv and colour so any two merge).
+/** @param {THREE.BufferGeometry} geo @param {number} hex */
 export function paint(geo, hex) {
   const g = geo.index ? geo.toNonIndexed() : geo;
   if (g !== geo) geo.dispose();
@@ -270,15 +278,20 @@ export function paint(geo, hex) {
 }
 
 // place(geo, x, z, dy, ry): sit a geometry on the ground at (x, z), dy over it, turned ry about the vertical.
+/** @template {THREE.BufferGeometry} G @param {G} geo @param {number} x @param {number} z */
 export const at = (geo, x, z, dy = 0, ry = 0, rz = 0) => {
   if (rz) geo.rotateZ(rz);
   if (ry) geo.rotateY(ry);
   geo.translate(x, P.moonY(x, z) + dy, z);
   return geo;
 };
+/** @param {number} w @param {number} h @param {number} d */
 export const box = (w, h, d) => new THREE.BoxGeometry(w, h, d);
+/** @param {number} rt @param {number} rb @param {number} h */
 export const cyl = (rt, rb, h, seg = 8, open = false) => new THREE.CylinderGeometry(rt, rb, h, seg, 1, open);
 
+/** @typedef {ReturnType<typeof createKit>} MoonKit */ /** @typedef {ReturnType<typeof moonMaterials>} MoonMats */
+/** @param {MoonKit} kit @param {MoonMats} M */
 export function drawLander(kit, M) {
   const { x, z, r, deck } = P.LANDER;
   // the body: an eight-sided drum with a flat deck, a yellow band, a dark hatch on the side that faces the spawn (+z)
@@ -314,6 +327,7 @@ export function drawLander(kit, M) {
   kit.put('paint', M.paint, paint(at(cyl(0.07, 0.07, B.y - 0.22, 5), B.x + 0.5, B.z + 0.2, (B.y - 0.22) / 2), COL.steel));
 }
 
+/** @param {MoonKit} kit @param {MoonMats} M */
 export function drawFlag(kit, M) {
   const { x, z } = P.FLAG;
   kit.put('paint', M.paint, paint(at(cyl(0.04, 0.04, 2.6, 6), x, z, 1.3), COL.steel));
@@ -322,6 +336,7 @@ export function drawFlag(kit, M) {
 }
 
 // Four landing lights: a thin post with a glowing lamp on top.
+/** @param {MoonKit} kit @param {MoonMats} M */
 export function drawLights(kit, M) {
   for (const p of P.POLES) {
     kit.put('paint', M.paint, paint(at(cyl(0.05, 0.07, 2.2, 6), p.x, p.z, 1.1), COL.steel));
@@ -330,6 +345,7 @@ export function drawLights(kit, M) {
 }
 
 // The return gate: five leaning stones, a lintel over the back, a soft disc and a faint column of light. Inert in milestone 1.
+/** @param {MoonKit} kit @param {MoonMats} M */
 export function drawGateRing(kit, M) {
   const g = P.RETURN_GATE;
   P.GATE_STONES.forEach((s, i) => {

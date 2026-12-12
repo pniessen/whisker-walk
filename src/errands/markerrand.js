@@ -6,10 +6,12 @@ import { drop } from './lendprops.js';
 import { payErrand } from './pay.js';
 import { createAnswer } from './answer.js';
 import { cuesOn } from '../cues.js';
+import { phrase } from '../clanphrases.js';
 
 export const TOUCH_R = 1.2; // metres: she is at the mark
 export const REARM_R = 2.5; // she must leave it this far before touching it starts another
 export const REST_S = 6;
+export const PRESS_R = 2.5; // metres: this near a start that wears a Twinkle, E answers (it starts, or says why not)
 
 /** @typedef {{ x: number, z: number }} Pt */
 /** @typedef {{ y: (x: number, z: number) => number, sameLevel: (ax: number, az: number, bx: number, bz: number) => boolean }} Ground */
@@ -24,16 +26,16 @@ export const flat = (/** @type {Pt} */ a, /** @type {Pt} */ b) => Math.hypot(a.x
 
 /**
  * parts: { kind, mark (the mesh at the spot), line() -> the ending's words, begin() -> false when it cannot start, run(dt) -> 'done' | 'off' | undefined,
- * reset() puts its things away, dispose() frees them, cue() -> while running, what the cue language marks ({ to, take, n }) }.
+ * reset() puts its things away, dispose() frees them, cue() -> while running, what the cue language marks ({ to, take, n }), startTake: with the cue language on, a Twinkle sits on the start while idle }.
  */
 export function createMarkErrand(
   /** @type {MarkCtx} */ ctx,
-  /** @type {{ kind: string, mark: import('three').Object3D, line: () => string, begin?: () => boolean | void, run: (dt: number) => ('done'|'off'|void), reset?: () => void, dispose?: () => void, cue?: () => import('./cueerrands.js').ErrandCue }} */ parts,
+  /** @type {{ kind: string, mark: import('three').Object3D, line: () => string, begin?: () => boolean | void, run: (dt: number) => ('done'|'off'|void), reset?: () => void, dispose?: () => void, cue?: () => import('./cueerrands.js').ErrandCue, startTake?: boolean }} */ parts,
 ) {
   const { scene, spot, ground, cat, log, blocked = () => false } = ctx;
   const { mark } = parts;
   mark.position.set(spot.x, ground.y(spot.x, spot.z), spot.z);
-  if (!cuesOn()) scene.add(mark); // ?cues=1: no start mark of its own; the Pillar shows the way (cueerrands.js)
+  if (!cuesOn() || parts.startTake) scene.add(mark); // cues on: no start mark (the Pillar shows the way), except under a Twinkle: a star always has a thing under it
 
   let state = /** @type {'idle'|'running'|'done'} */ ('idle');
   let armed = true;
@@ -70,7 +72,12 @@ export function createMarkErrand(
     get state() { return state; },
     start,
     /** @returns {import('./cueerrands.js').ErrandCue} */
-    cue: () => (state === 'idle' ? { to: spot } : state === 'running' ? parts.cue?.() ?? {} : {}),
+    /** The E button by a start that wears a Twinkle (errands/index.js). run() -> why not, in words, or null: it has begun. */
+    press() {
+      if (!parts.startTake || !cuesOn() || state !== 'idle' || flat(cat.position, spot) >= PRESS_R) return null;
+      return { line: phrase('errand.press.grass'), run: () => { if (!blocked()) { start(); return null; } answer.away(); answer.no(mark.position); return phrase('errand.press.later'); } };
+    },
+    cue: () => (state === 'idle' ? (parts.startTake && cuesOn() ? { to: spot, take: blocked() ? undefined : { x: spot.x, y: ground.y(spot.x, spot.z), z: spot.z } } : { to: spot }) : state === 'running' ? parts.cue?.() ?? {} : {}),
     abandon() { if (state === 'running') reset(); },
     update(/** @type {number} */ dt) {
       if (state === 'idle') {

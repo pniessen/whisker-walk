@@ -1,6 +1,8 @@
 import './helpers/jobtools.js';
 // The shared sight cues (src/jobs/fx.js): a shaft of light and rings from a calling actor. Build and dispose cleanly, cast nothing, hold still when reduced.
 import { describe, it, expect, beforeEach, afterEach } from 'vitest';
+import { setCuesForced } from '../src/cues.js';
+beforeEach(() => setCuesForced(false)); // the off path: these tests are about ?cues=0
 import * as THREE from 'three';
 import { makeDom, makeRig } from './helpers/joblive.js';
 

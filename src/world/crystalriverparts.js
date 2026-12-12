@@ -20,6 +20,7 @@ const lift = R.WATER_LIFT;
 const _c = new THREE.Color();
 const _c2 = new THREE.Color();
 
+/** @template {THREE.Object3D} T @param {T} m @param {string} name @returns {T} */
 const flag = (m, name) => {
   m.name = name;
   m.castShadow = false;
@@ -35,17 +36,24 @@ const flag = (m, name) => {
 // A strip along a line (three vertices across: pale edge, deep middle, pale edge) and a disc (deep middle, pale rim), as indexed geometry with a colour.
 const EDGE = 0x78e4e8;
 const DEEP = 0x2f9cc4;
+/** @param {number[]} arr @param {number} hex */
 function colour(arr, hex) { _c.setHex(hex); arr.push(_c.r, _c.g, _c.b); }
+/** @param {{ x: number, z: number, nx: number, nz: number }[]} pts @param {number} halfW @param {(x: number, z: number) => number} [y] */
 function strip(pts, halfW, y = (x, z) => crystalY(x, z) + lift) {
-  const pos = [], col = [], idx = [];
+  /** @type {number[]} */ const pos = [];
+  /** @type {number[]} */ const col = [];
+  /** @type {number[]} */ const idx = [];
   pts.forEach((p, i) => {
     for (const [k, hex] of [[-1, EDGE], [0, DEEP], [1, EDGE]]) { const x = p.x + p.nx * halfW * k, z = p.z + p.nz * halfW * k; pos.push(x, y(x, z), z); colour(col, hex); }
     if (i) { const a = (i - 1) * 3, b = i * 3; idx.push(a, b, a + 1, a + 1, b, b + 1, a + 1, b + 1, a + 2, a + 2, b + 1, b + 2); }
   });
   return { pos, col, idx };
 }
+/** @param {{ x: number, z: number }} c @param {number} r @param {number} [seg] */
 function disc(c, r, seg = 18) {
-  const pos = [c.x, crystalY(c.x, c.z) + lift, c.z], col = [], idx = [];
+  /** @type {number[]} */ const pos = [c.x, crystalY(c.x, c.z) + lift, c.z];
+  /** @type {number[]} */ const col = [];
+  /** @type {number[]} */ const idx = [];
   colour(col, DEEP);
   for (let i = 0; i < seg; i++) {
     const a = (i / seg) * Math.PI * 2, x = c.x + Math.cos(a) * r, z = c.z + Math.sin(a) * r;
@@ -54,6 +62,7 @@ function disc(c, r, seg = 18) {
   }
   return { pos, col, idx };
 }
+/** @param {{ pos: number[], col: number[], idx: number[] }[]} parts */
 function mergeParts(parts) {
   const geos = parts.map((p) => {
     const g = new THREE.BufferGeometry();
@@ -108,15 +117,21 @@ export function drawSheet() {
 }
 
 /** A line of small instanced quads (the fall's streaks): returns { mesh, set(i, x, y, z) }. */
+/** @param {number} count @param {number} w @param {number} h @param {number} hex @param {number} opacity @param {string} name @param {boolean} [flat] */
 export function dashes(count, w, h, hex, opacity, name, flat) {
   const geo = new THREE.PlaneGeometry(w, h);
   if (flat) geo.rotateX(-Math.PI / 2); else geo.rotateY(-Math.PI / 2);
   const mesh = flag(new THREE.InstancedMesh(geo, new THREE.MeshBasicMaterial({ color: hex, transparent: true, opacity, depthWrite: false, side: THREE.DoubleSide }), count), name);
   const dummy = new THREE.Object3D();
-  return { mesh, put(i, x, y, z, yaw = 0) { dummy.position.set(x, y, z); dummy.rotation.set(0, yaw, 0); dummy.updateMatrix(); mesh.setMatrixAt(i, dummy.matrix); mesh.instanceMatrix.needsUpdate = true; } };
+  return {
+    mesh,
+    /** @param {number} i @param {number} x @param {number} y @param {number} z @param {number} [yaw] */
+    put(i, x, y, z, yaw = 0) { dummy.position.set(x, y, z); dummy.rotation.set(0, yaw, 0); dummy.updateMatrix(); mesh.setMatrixAt(i, dummy.matrix); mesh.instanceMatrix.needsUpdate = true; },
+  };
 }
 
 /** The spray at the fall's foot: a few soft dots (half of them on the lower rungs). Returns { points, count, set(positions) }. */
+/** @param {number} count */
 export function drawSpray(count) {
   const geo = new THREE.BufferGeometry();
   geo.setAttribute('position', new THREE.BufferAttribute(new Float32Array(count * 3), 3));

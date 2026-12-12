@@ -1,7 +1,9 @@
 // The Magpie's Stash (src/placestory/roofs/), played through by a bot on a real walk: the theft, both ways to the nest (with
 // Long Leap and without), the windy walk, the bell sneak, the telescope and the weathercock, a walk picked up again, jobs
 // beside it, the saved record and what it draws.
-import { describe, it, expect, beforeAll, beforeEach, afterEach } from 'vitest';
+import { describe, it, expect, beforeAll, beforeEach, afterEach, vi } from 'vitest';
+import { setCuesForced } from '../src/cues.js';
+beforeEach(() => setCuesForced(false)); // the off path: these tests are about ?cues=0
 import * as THREE from 'three';
 import { walkHarness, areas, fakeDocument } from './helpers/walkharness.js';
 import { loadPlaceStory } from '../src/placestory/hook.js';
@@ -409,6 +411,87 @@ describe('the bell: sneak', () => {
     expect(b.object('hung').visible).toBe(true);
     expect(b.paid).toEqual([['perk', 'placestory-roofs-bell']]);
     expect(again(b).object('hung').visible).toBe(true);
+  });
+  // the bell is seen, heard and shown on its way to the loft (clarity pass, step 7: taking the bell)
+  const ringing = (b) => { const rings = []; b.story().host.walk.audio.bell = () => rings.push(1); return rings; };
+  it('taking the bell rings it once and puts it at her mouth; the loft is marked while she carries it', () => {
+    const b = walk(down);
+    const rings = ringing(b);
+    b.go(S.PILE.bell);
+    expect(b.object('loftMark').visible).toBe(false);
+    b.press(phrase('magpie.take', phrase('magpie.bell')));
+    expect(rings.length).toBe(1);
+    expect(b.held()).toBe('bell');
+    expect(b.item('bell').mesh.parent).not.toBeNull();
+    expect(b.item('bell').mesh.visible).toBe(true);
+    b.go(AWAY);
+    expect(b.object('loftMark').visible).toBe(true);
+    expect(b.object('loftMark').position.x).toBeCloseTo(-33, 5);
+    expect(b.object('loftMark').position.z).toBeCloseTo(-43.4, 5);
+    expect(b.object('loftMark').position.y).toBeCloseTo(S.HIGH_Y, 5);
+    expect(b.session.scene.children.filter((o) => o.name === 'cue:pillar' || o.name === 'magpieStory:loftMark').length).toBe(1); // one mark in view
+  });
+  it('?cues is read when the story starts: no URLSearchParams on any frame while she carries the bell', () => {
+    setCuesForced(null); // the real read, from the address
+    vi.stubGlobal('location', { search: '?cues=0' });
+    try {
+      const b = walk(down);
+      take(b, 'bell', 'magpie.bell');
+      b.go(AWAY);
+      let made = 0;
+      vi.stubGlobal('URLSearchParams', class extends URLSearchParams { constructor(init) { super(init); made++; } });
+      b.frames(5);
+      expect(made).toBe(0);
+      expect(b.object('loftMark').visible).toBe(true); // ?cues=0, as before
+    } finally { vi.unstubAllGlobals(); }
+  });
+  it('the loft mark goes when the bell goes back to the pile or is hung', () => {
+    const b = walk(down);
+    take(b, 'bell', 'magpie.bell');
+    b.go(AWAY);
+    expect(b.object('loftMark').visible).toBe(true);
+    b.go(loftTop);
+    b.press(phrase('magpie.bell.hang'));
+    b.go(AWAY);
+    expect(b.object('loftMark').visible).toBe(false);
+    expect(b.has(FLAG.BELL)).toBe(true);
+    const c = again(b);
+    expect(c.object('loftMark').visible).toBe(false);
+  });
+  it('hanging the bell shows it on its hook and rings it once; it swings, or hangs still with reduced motion', () => {
+    for (const reduced of [false, true]) {
+      const b = walk(down);
+      take(b, 'bell', 'magpie.bell');
+      b.frames(4);
+      b.go(loftTop);
+      expect(b.object('hung').visible).toBe(false);
+      b.story().host.reducedMotion = reduced;
+      const rings = ringing(b);
+      b.press(phrase('magpie.bell.hang'));
+      expect(rings.length).toBe(1);
+      expect(b.object('hung').visible).toBe(true);
+      expect(b.object('hung').position.x).toBeCloseTo(S.BELL_HUNG.x, 5);
+      let swung = 0;
+      for (let i = 0; i < 12; i++) { b.frames(); swung = Math.max(swung, Math.abs(b.object('hung').rotation.z)); }
+      if (reduced) expect(swung).toBe(0); else expect(swung).toBeGreaterThan(0.01);
+      b.frames(2);
+      expect(b.object('hung').rotation.z).toBe(0); // it settles
+      expect(rings.length).toBe(1);
+    }
+  });
+  it('the words, flags and steps of the bell are as they were', () => {
+    expect(phrase('magpie.bell.hang')).toBe('E — hang up the bell');
+    expect(phrase('magpie.take', phrase('magpie.bell'))).toBe('E — pick up the little brass bell');
+    expect(phrase('magpie.swap', phrase('magpie.bell'))).toBe('E — take the little brass bell instead');
+    expect(FLAG.BELL).toBe(32);
+    expect(FLAG.DOWN).toBe(16);
+    expect(MOUTH).toEqual(['', 'foil', 'bell', 'eyepiece', 'cock']);
+    const b = walk(down);
+    take(b, 'bell', 'magpie.bell');
+    b.go(loftTop);
+    b.press(phrase('magpie.bell.hang'));
+    expect(b.rec().flags).toBe(FLAG.DOWN | FLAG.BELL);
+    expect(b.rec().step).toBe(2);
   });
 });
 

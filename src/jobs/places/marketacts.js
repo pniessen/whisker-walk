@@ -6,20 +6,28 @@
 // =============================================================================
 import { registerActor, registerStepFx } from '../kindslive.js';
 import { registerEnding } from '../shared.js';
+import { stayWith } from '../stay.js';
 import { createCatActor, createPersonActor } from '../actors.js';
 import { buildItemMesh } from '../itemmeshes.js';
 import { THREE } from '../tools.js';
 import { CHEESE_REST, STRAY_AT, SELLER_MEET_ROUTE, SELLER_HOME, LEAD_FAR, LEAD_NEAR, CHEESE_R, FOUNTAIN, STRAY_COAT, COUNTER_AT, COUNTER_Y } from './marketdata.js';
+/** @typedef {import('../../types/jobs.js').JobActorCtx} JobActorCtx */
+/** @typedef {import('../../types/jobs.js').PlaceActorOpts} PlaceOpts */
+/** @typedef {import('../../types/jobs.js').WalkTarget} WalkTarget */
+/** @typedef {import('../../types/jobs.js').JobNode} JobNode */
+/** @typedef {import('../../types/jobs.js').JobKit} JobKit */
+/** @typedef {import('../../types/jobs.js').JobPoint} JobPoint */
+/** @typedef {import('../../types/jobs.js').EndingCtx} EndingCtx */
 
-const wrap = (a) => { a = (a + Math.PI) % (2 * Math.PI); if (a < 0) a += 2 * Math.PI; return a - Math.PI; };
-const groundAt = (ctx, x, z) => (ctx?.groundY ? ctx.groundY(x, z) : 0);
-const freeTree = (root) => { root.traverse((o) => { o.geometry?.dispose?.(); for (const m of o.material ? /** @type {import('three').Material[]} */ ([]).concat(o.material) : []) m.dispose?.(); }); };
+const wrap = (/** @type {number} */ a) => { a = (a + Math.PI) % (2 * Math.PI); if (a < 0) a += 2 * Math.PI; return a - Math.PI; };
+const groundAt = (/** @type {JobActorCtx} */ ctx, /** @type {number} */ x, /** @type {number} */ z) => (ctx?.groundY ? ctx.groundY(x, z) : 0);
+const freeTree = (/** @type {import('three').Object3D} */ root) => { root.traverse((/** @type {JobNode} */ o) => { o.geometry?.dispose?.(); for (const m of o.material ? /** @type {import('three').Material[]} */ ([]).concat(o.material) : []) m.dispose?.(); }); };
 
 // ---- the cheese ---------------------------------------------------------------------------------------------------------
 // A big truckle (the carried cheese's own mesh, bigger) standing on its edge: it rolls toward wherever it is told to go, spinning at exactly the speed the ground goes by, turns to its
 // way of travel, and when it stops against the fountain's basin it bumps it (a hop and a rattle). The group's origin is on the ground; the wheel is inside it.
 const BUMP_S = 0.7, TURN = 8;
-function makeCheese(actorCtx, opts, k) {
+function makeCheese(/** @type {JobActorCtx} */ actorCtx, /** @type {PlaceOpts} */ opts, /** @type {JobKit} */ k) {
   const R = CHEESE_R;
   const group = new THREE.Group();
   group.name = 'market-cheese';
@@ -42,10 +50,10 @@ function makeCheese(actorCtx, opts, k) {
   const actor = {
     group, voice: 'rattle',
     lookAt() {}, faceTo() {}, sit() {},
-    walkTo(to, s = 1.5) { dest = { x: to.x, z: to.z }; speed = s; },
+    walkTo(/** @type {WalkTarget} */ to, s = 1.5) { dest = { x: to.x, z: to.z }; speed = s; },
     call() { hopT = 0.35; },
-    act(a) { if (a === 'call') actor.call(); },
-    update(dt) {
+    act(/** @type {string} */ a) { if (a === 'call') actor.call(); },
+    update(/** @type {number} */ dt) {
       if (disposed) return;
       let moved = 0;
       if (dest) {
@@ -88,7 +96,7 @@ function makeCheese(actorCtx, opts, k) {
 // A person who waves (and goes on waving every few seconds) when he is told to call or show. A walk to a point that carries a `route` is one of two: 'meet' trots the fixed way to the
 // cobbles north of the fountain; 'lead' waits there, waving, until she holds the cheese, then walks home ahead of her, stopping whenever she is more than LEAD_FAR behind.
 const WAVE_EVERY = 3.4, SELLER_SPEED = 1.7, LEAD_SPEED = 1.9, CHEESE_ITEM = 'market-cheese';
-function makeSeller(actorCtx, opts, k) {
+function makeSeller(/** @type {JobActorCtx} */ actorCtx, /** @type {PlaceOpts} */ opts, /** @type {JobKit} */ k) {
   const base = createPersonActor(actorCtx, { kind: 'adult', at: opts.at, yaw: opts.yaw ?? 0, scale: opts.scale ?? 1.4 });
   const baseWalk = base.walkTo, baseCall = base.call, update = base.update;
   const pos = base.group.position;
@@ -119,19 +127,19 @@ function makeSeller(actorCtx, opts, k) {
 }
 
 // ---- the stray, and the watcher's hands on it -----------------------------------------------------------------------------
-const makeStray = (actorCtx, opts) => {
+const makeStray = (/** @type {JobActorCtx} */ actorCtx, /** @type {PlaceOpts} */ opts) => {
   const cat = createCatActor(actorCtx, { breed: 'tabby', coat: STRAY_COAT, scale: 1, at: opts.at, yaw: opts.yaw ?? 0, name: 'Stray' });
   cat.sit();
   return cat;
 };
 // The sneak step's watcher is a step actor, and step actors are freed when the step ends; the stray lives in the cast. So the watcher gets a stand-in that hands everything to the
 // cast's stray and frees nothing.
-function makeWard(actorCtx, opts, k) {
-  const base = k?.cast?.actors?.get(opts.of);
+function makeWard(/** @type {JobActorCtx} */ actorCtx, /** @type {PlaceOpts} */ opts, /** @type {JobKit} */ k) {
+  const base = k?.cast?.actors?.get(/** @type {string} */ (opts.of));
   if (!base) return null;
   return {
     group: base.group, voice: 'mew',
-    lookAt: (q) => base.lookAt?.(q), faceTo: (q) => base.faceTo?.(q), walkTo: (q, s) => base.walkTo?.(q, s), sit: () => base.sit?.(), call: () => base.call?.(), act: (a) => base.act?.(a),
+    lookAt: (/** @type {JobPoint} */ q) => base.lookAt?.(q), faceTo: (/** @type {JobPoint} */ q) => base.faceTo?.(q), walkTo: (/** @type {WalkTarget} */ q, /** @type {number | undefined} */ s) => base.walkTo?.(q, s), sit: () => base.sit?.(), call: () => base.call?.(), act: (/** @type {string} */ a) => base.act?.(a),
     update() {}, dispose() {},
   };
 }
@@ -139,25 +147,28 @@ function makeWard(actorCtx, opts, k) {
 // ---- step effects -----------------------------------------------------------------------------------------------------
 // The cheese the cat picks up is the carry item (itemmeshes.js): the rolling one in the cast gives way to it, and stays gone (the finish puts a cheese on the counter).
 const take = {
-  enter(k) { const g = k.cast?.actors?.get('cheese')?.group; if (g) g.visible = false; return {}; },
+  enter(/** @type {JobKit} */ k) { const g = k.cast?.actors?.get('cheese')?.group; if (g) g.visible = false; return {}; },
   exit() {},
 };
 
 // ---- the finish scene ---------------------------------------------------------------------------------------------------
 // The seller (he is on his stall's front, where he trotted home to) waves and calls; the cheese sits on the counter and glints; the keeper comes back with the scene's end.
-function nibbleEnding(ctx) {
+function nibbleEnding(/** @type {EndingCtx} */ ctx) {
   const { reduced, session, cues, actorCtx, cast, sparkle } = ctx;
   const flags = session.areaData?.jobFlags;
   const seller = cast?.adopt?.('seller') ?? null;
   const counter = { x: COUNTER_AT.x, y: COUNTER_Y, z: COUNTER_AT.z };
-  const cheese = makeCheese(actorCtx, { at: counter, yaw: 0 }, null);
+  const cheese = makeCheese(actorCtx, { at: counter, yaw: 0 }, /** @type {import('../../types/jobs.js').JobKit} */ (/** @type {unknown} */ (null)));
   cheese.group.position.y = counter.y; // standing on the counter
   ctx.session.carry?.items?.take?.('market-cheese'); // the one she carried is back where it belongs
   seller?.faceTo?.(counter);
   seller?.call?.();
   let t = 0, glinted = false, chimed = false;
+  const open = () => { if (flags) /** @type {Record<string, unknown>} */ (flags).keeperAway = false; }; // the keeper is back behind the counter at once
   return {
-    update(dt) {
+    // the seller stays out front, pleased, with the cheese back on the counter
+    stay: stayWith(ctx, { at: seller?.group?.position ?? counter, actors: [seller], settle: () => { open(); sparkle?.hide?.('market-nibble'); }, voice: 'chime', every: 5, lift: 1.8, dist: 3.6, height: 1.6 }),
+    update(/** @type {number} */ dt) {
       t += dt;
       seller?.update?.(dt);
       cheese.update(dt);
@@ -165,7 +176,7 @@ function nibbleEnding(ctx) {
       if (!chimed && t > 0.9) { chimed = true; cues?.play('chime', counter, { loop: false, volume: 0.6 }); }
       return t >= (reduced ? 1.4 : 2.4);
     },
-    dispose() { sparkle?.hide?.('market-nibble'); cheese.dispose(); if (flags) flags.keeperAway = false; },
+    dispose() { sparkle?.hide?.('market-nibble'); cheese.dispose(); open(); seller?.dispose?.(); },
   };
 }
 

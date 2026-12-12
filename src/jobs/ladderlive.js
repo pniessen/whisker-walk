@@ -11,6 +11,12 @@
 // =============================================================================
 import { JOB_SPARKLE_COLOR } from './sparkle.js';
 import { mulberry32 } from './tools.js';
+/** @typedef {import('../types/jobs.js').JobStep} JobStep */
+/** @typedef {import('../types/jobs.js').JobPoint} JobPoint */
+/** @typedef {import('../types/jobs.js').XZ} XZ */
+/** @typedef {import('../types/jobs.js').JobSession} JobSession */
+/** @typedef {import('../types/jobs.js').JobKit} JobKit */
+/** @typedef {import('../types/jobs.js').StepHandle} StepHandle */
 
 export const PERK_SECONDS = 1.5; // one perk's length
 export const PERK_EVERY = 6; // seconds between perks while rung 1 holds
@@ -19,20 +25,20 @@ export const TROT_METRES = 3.5;
 
 // Where the ladder points for a step: a carry step (or a reach with `holding`) aims at the item, step.itemAt, until it is in her mouth, and at
 // step.where after. heldId = the id of what she holds now (or null).
-export function ladderAim(step, heldId) {
+export function ladderAim(/** @type {JobStep | null} */ step, /** @type {string | null | undefined} */ heldId, /** @type {XZ | null | undefined} */ lies = null) {
   const id = step?.kind === 'carry' ? step.item : step?.kind === 'reach' ? step.holding : null;
-  if (id && step.itemAt && heldId !== id) return step.itemAt;
+  if (id && /** @type {JobStep} */ (step).itemAt && heldId !== id) return lies ?? /** @type {JobStep} */ (step).itemAt; // (put down on the way: where it lies)
   return step?.where ?? null;
 }
 
 // Where the rung-2 trot heads: the aim, unless the straight line to it crosses water (step.trotWet(x, z) says what is wet): then the farthest of the
 // step's trotVia points (the log bridge's ends, in order) that she can see over dry ground, or nowhere (null: she does not trot).
-export function trotTarget(step, from, aim) {
+export function trotTarget(/** @type {JobStep | null} */ step, /** @type {JobPoint} */ from, /** @type {XZ} */ aim) {
   const wet = step?.trotWet;
   if (typeof wet !== 'function' || !from) return aim;
-  const dry = (p) => { const n = Math.ceil(Math.hypot(p.x - from.x, p.z - from.z) / 0.5); for (let k = 1; k <= n; k++) if (wet(from.x + ((p.x - from.x) * k) / n, from.z + ((p.z - from.z) * k) / n)) return false; return true; };
+  const dry = (/** @type {JobPoint} */ p) => { const n = Math.ceil(Math.hypot(p.x - from.x, p.z - from.z) / 0.5); for (let k = 1; k <= n; k++) if (wet(from.x + ((p.x - from.x) * k) / n, from.z + ((p.z - from.z) * k) / n)) return false; return true; };
   if (dry(aim)) return aim;
-  const via = [].concat(step.trotVia ?? []);
+  const via = /** @type {XZ[]} */ ([]).concat(/** @type {JobStep} */ (step).trotVia ?? []);
   for (let i = via.length - 1; i >= 0; i--) if (Math.hypot(via[i].x - from.x, via[i].z - from.z) > 1 && dry(via[i])) return via[i];
   return null;
 }
@@ -44,14 +50,14 @@ export function trotTarget(step, from, aim) {
 // ctx: { session, sparkle, cues, scent, seed, clock, player? }
 //   clock(): REQUIRED, the walk clock avatar.js reads for notice.until (clock.elapsedTime); throws if missing
 //   player: read for inputActive, so rung 2 never starts under the player's hand
-export function createLadderLive({ session, sparkle, cues, scent, seed = 1, clock, player = /** @type {{ inputActive?: boolean } | null} */ (null) }) {
+export function createLadderLive(/** @type {{ session: JobSession, sparkle: JobKit['sparkle'], cues: JobKit['cues'], scent?: JobSession['scent'], seed?: number, clock: () => number, player?: { inputActive?: boolean } | null }} */ { session, sparkle, cues, scent, seed = 1, clock, player = /** @type {{ inputActive?: boolean } | null} */ (null) }) {
   if (typeof clock !== 'function') throw new Error('createLadderLive needs clock: () => walk clock seconds (clock.elapsedTime)');
   const rand = mulberry32((seed >>> 0) || 1);
   const now = () => clock();
   let lastAsk = 0;
   let rung = 0;
-  let step = /** @type {{ notice?: { x: number, y: number, z: number } | null } | null} */ (null);
-  let beacon = /** @type {{ sparkleId?: number | null, cueHandle?: { setLoud?: (v: number) => void } | null } | null} */ (null);
+  let step = /** @type {JobStep | null} */ (null);
+  let beacon = /** @type {StepHandle['beacon']} */ (null);
   let sincePerk = 0;
 
   function perk() {
@@ -68,11 +74,11 @@ export function createLadderLive({ session, sparkle, cues, scent, seed = 1, cloc
   }
 
   return {
-    apply(r, nextStep, nextBeacon, ask = 0) {
+    apply(/** @type {number} */ r, /** @type {JobStep | null} */ nextStep, /** @type {StepHandle['beacon']} */ nextBeacon, ask = 0) {
       if (r === 3) { // the player asked: a trail, once per new ask
         if (!(ask > lastAsk)) return;
         lastAsk = ask;
-        const to = ladderAim(nextStep, session.carry?.mouth?.held?.id ?? null);
+        const to = ladderAim(nextStep, session.carry?.mouth?.held?.id ?? null, session.jobLies);
         const from = session.cat?.position;
         if (to && from) scent?.trailTo({ x: from.x, z: from.z }, { x: to.x, z: to.z }, { color: JOB_SPARKLE_COLOR, rand });
         return;
@@ -87,7 +93,7 @@ export function createLadderLive({ session, sparkle, cues, scent, seed = 1, cloc
         beacon?.cueHandle?.setLoud?.(LOUD);
         if (r === 1) perk();
       }
-      const aim = r === 2 ? ladderAim(step, session.carry?.mouth?.held?.id ?? null) : null;
+      const aim = r === 2 ? ladderAim(step, session.carry?.mouth?.held?.id ?? null, session.jobLies) : null;
       const to = aim ? trotTarget(step, session.cat?.position, aim) : null;
       if (to && !player?.inputActive) {
         session.autoTrot = { to: { x: to.x, z: to.z }, left: TROT_METRES };
@@ -100,7 +106,7 @@ export function createLadderLive({ session, sparkle, cues, scent, seed = 1, cloc
       beacon = null;
       sincePerk = 0;
     },
-    update(dt) {
+    update(/** @type {number} */ dt) {
       if (rung !== 1) return;
       sincePerk += dt;
       if (sincePerk >= PERK_EVERY) perk();

@@ -26,15 +26,15 @@ import * as THREE from 'three';
 import { mergeStaticProps } from '../render/mergeprops.js';
 import { assignShadowCastersFor } from '../render/rig.js';
 
-function mergeOne(mesh) {
+function mergeOne(/** @type {THREE.Object3D} */ mesh) {
   const holder = new THREE.Group();
   holder.add(mesh);
   mergeStaticProps(holder);
   holder.remove(mesh);
 }
 
-function free(object3d) {
-  object3d.traverse((obj) => {
+function free(/** @type {THREE.Object3D} */ object3d) {
+  object3d.traverse((/** @type {import('../types/gamenet.js').DenPiece} */ obj) => {
     if (obj.geometry) obj.geometry.dispose();
     if (obj.material) {
       for (const m of Array.isArray(obj.material) ? obj.material : [obj.material]) {
@@ -52,7 +52,7 @@ function free(object3d) {
  * True when the running den changed. False (and nothing touched) when this is
  * not a den walk, the spot is unknown, or that piece is already there.
  */
-export function applyDenSpot(session, spotId, itemId, { player } = /** @type {any} */ ({})) {
+export function applyDenSpot(/** @type {import('../types/gamenet.js').DenSession | null | undefined} */ session, /** @type {string} */ spotId, /** @type {string | null | undefined} */ itemId, { player } = /** @type {any} */ ({})) {
   const furniture = session?.areaData?.furniture;
   if (!furniture || typeof furniture.place !== 'function') return false;
   const { added, removed, removedPerches } = furniture.place(spotId, itemId ?? null, { prepare: mergeOne });

@@ -1,7 +1,9 @@
 // ROOM FOR THE STORY CARD (seen on screen, 2026-12-05): at the start of a walk the story card lay on the "Your cat's stars" card (src/game/celebrate.js), and the
 // skill badges and the corner map showed through it. Now the story card waits its turn behind a stars card, and stands under the top of the screen's own things.
 import './helpers/jobtools.js';
-import { describe, it, expect } from 'vitest';
+import { describe, it, expect, beforeEach } from 'vitest';
+import { setCuesForced } from '../src/cues.js';
+beforeEach(() => setCuesForced(false)); // the off path: these tests are about ?cues=0
 import { readFileSync } from 'node:fs';
 import { createStoryCard, PHONE_SHOW_SECS } from '../src/ui/storycard.js';
 import { fakePage } from './helpers/moonpage.js';

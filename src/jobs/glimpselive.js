@@ -27,7 +27,7 @@ html.tv #hud-job-caption { top: calc(var(--tv-s, 1) * 76px); font-size: calc(32p
 
 const FALLBACK_REACH = 6; // metres ahead of the camera for the starting look target
 
-export function createGlimpseLive(/** @type {{ camera: import('three').Camera, hudRoot?: HTMLElement, premise?: string, caption?: boolean, stops?: unknown, reduced?: boolean, session?: { glimpseHold?: boolean } | null, onDone?: (() => void) | null }} */ { camera, hudRoot, premise, caption: wantCaption = true, stops, reduced = false, session = null, onDone = null } = /** @type {{ camera: import('three').Camera }} */ ({})) {
+export function createGlimpseLive(/** @type {{ camera: import('three').Camera, hudRoot?: HTMLElement, premise?: string, caption?: boolean, stops?: Parameters<typeof createGlimpse>[0], reduced?: boolean, session?: { glimpseHold?: boolean } | null, onDone?: (() => void) | null, total?: number, still?: number, grace?: number }} */ { camera, hudRoot, premise, caption: wantCaption = true, stops, reduced = false, session = null, onDone = null, total = 3.0, still = 2.0, grace = 0.25 } = /** @type {{ camera: import('three').Camera }} */ ({})) {
   const doc = hudRoot?.ownerDocument ?? globalThis.document;
   let finished = false;
   let alive = true;
@@ -40,8 +40,8 @@ export function createGlimpseLive(/** @type {{ camera: import('three').Camera, h
     const d = camera.getWorldDirection(camera.position.clone());
     if (d && Number.isFinite(d.x)) look = { x: p.x + d.x * FALLBACK_REACH, y: p.y + d.y * FALLBACK_REACH, z: p.z + d.z * FALLBACK_REACH };
   }
-  const path = createGlimpse(stops, { reduced, from: { pos: { x: p.x, y: p.y, z: p.z }, look } });
-  const total = reduced ? 2.0 : 3.0;
+  const path = createGlimpse(/** @type {NonNullable<typeof stops>} */ (stops), { reduced, total, still, from: { pos: { x: p.x, y: p.y, z: p.z }, look } });
+  const span = reduced ? still : total;
 
   let caption = /** @type {HTMLElement | null} */ (null);
   // (caption: false is a step's own glance: the camera only)
@@ -70,8 +70,8 @@ export function createGlimpseLive(/** @type {{ camera: import('three').Camera, h
   // The input that started the walk must not skip it: every input is ignored for a short grace (keys and pointers alike), and an autorepeating
   // key never counts. The listeners (and the pad's baseline) are attached on the FIRST update(), which only runs once the walk is engaged:
   // the key or button that started the walk can then never reach them (it is long up, or inside the grace).
-  const GRACE = 0.25;
-  const onInput = (e) => {
+  const GRACE = grace;
+  const onInput = (/** @type {Event & { key?: string, repeat?: boolean }} */ e) => {
     if (e?.repeat) return;
     if (elapsed < GRACE) return;
     skip();
@@ -100,7 +100,7 @@ export function createGlimpseLive(/** @type {{ camera: import('three').Camera, h
   }
   // Buttons already down at construction (the one that dismissed the card) do not count until released; only a fresh up-to-down press skips.
   const down = new Set();
-  function padScan(record) {
+  function padScan(/** @type {boolean} */ record) {
     const pads = globalThis.navigator?.getGamepads?.();
     let fresh = false;
     if (!pads) return false;
@@ -115,12 +115,12 @@ export function createGlimpseLive(/** @type {{ camera: import('three').Camera, h
     return fresh;
   }
   function skip() { path.skip(); }
-  function put(r) {
+  function put(/** @type {ReturnType<ReturnType<typeof createGlimpse>['tick']>} */ r) {
     camera.position.set(r.pos.x, r.pos.y, r.pos.z);
     camera.lookAt(r.look.x, r.look.y, r.look.z);
   }
 
-  function update(dt) {
+  function update(/** @type {number} */ dt) {
     if (!alive) return;
     attach();
     if (padScan(false)) path.skip();
@@ -130,7 +130,7 @@ export function createGlimpseLive(/** @type {{ camera: import('three').Camera, h
     put(r);
     if (elapsed >= placeIn) { placeIn = elapsed + 0.25; place(); }
     if (caption && !reduced) {
-      if (elapsed >= total - FADE_OUT) caption.classList.remove('on'); else caption.classList.add('on');
+      if (elapsed >= span - FADE_OUT) caption.classList.remove('on'); else caption.classList.add('on');
     }
   }
   function dispose() {

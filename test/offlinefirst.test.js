@@ -311,17 +311,20 @@ describe('cat login M1: bringing a cat here asks for nothing extra', () => {
     await settle();
     expectSilent(g);
   });
-  it('Load from cloud with a named cat makes the one load_save call, and adopting its key makes no other', async () => {
+  it('Load from cloud with a named cat makes the one load_save call, and keeps this device\'s own key', async () => {
     const g = boot();
     const CAT = 'dddddddd-4444-4000-8000-000000000004';
+    const ownId = g.storage.getItem('whisker-walk-player');
     spy.answers.load_save = { secret: 'row-secret-9', payload: { save: g.progression.state, album: { version: 1, photos: [] }, cat: { id: CAT }, social: { met: [], blocked: [] } } };
     const res = await g.sync.previewLoad('plum-otter-crow-42');
     const out = await g.sync.confirmLoad(res.preview);
     await settle();
-    expect(out).toEqual({ ok: true, reload: true });
+    expect(out).toEqual({ ok: true, keptKey: true });
     expect(rpcNames()).toEqual(['load_save']);
-    expect(g.storage.getItem('whisker-walk-player')).toBe(CAT);
-    expect(g.storage.getItem(SECRET_KEY)).toBe('row-secret-9');
+    expect(g.storage.getItem('whisker-walk-player')).toBe(ownId);
+    expect(g.storage.getItem('whisker-walk-player')).not.toBe(CAT);
+    expect(g.storage.getItem(SECRET_KEY)).toBe(null); // the row secret is never the player secret
+    expect(g.storage.getItem(CODE_SECRET_KEY)).toBe('row-secret-9');
   });
 });
 

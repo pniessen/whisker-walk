@@ -67,7 +67,7 @@ the looks; the role lines and the room's `role` field for the reactions.
 - No co-walk deeds or ceremonies in the first release (the Long Dry's and the trials' rule: solo).
 - No new map geometry. Deeds use the territories as built.
 
-**Anti-goals** (the players are 9 and 11; the 11-year-old loves Warrior Cats)
+**Anti-goals** (the players are children; the older child loves Warrior Cats)
 - **No punishment, nothing lost.** A deed that goes wrong puts her back to try again (the jobs' retry). Walking away keeps every
   finished deed. A duty skipped costs nothing. Switching roles loses nothing.
 - **No grind.** Three deeds, each a few minutes; a quest is one to three walks.

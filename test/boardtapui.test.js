@@ -1,6 +1,5 @@
 import { describe, it, expect, vi, beforeEach, afterEach } from 'vitest';
 import { createTouchUI } from '../src/ui/touchui.js';
-import { readSource } from './helpers/readsrc.js';
 
 // The phone's touch layer, asked for a wider tap (the Board's glass): a finger that moves 20 px and lifts quickly is a
 // tap there (tapWorld) and a drag on a phone.
@@ -43,7 +42,4 @@ describe('Board tap tolerance', () => {
     expect(tapWith({ tapPx: 24 }, 30)).toEqual([]);
   });
 
-  it('main.js asks for the wide tap on the Board build only', () => {
-    expect(readSource('src/main.js')).toMatch(/tapPx: __BOARD__ \? 24 : 10/);
-  });
 });

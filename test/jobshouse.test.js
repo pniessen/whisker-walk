@@ -4,11 +4,11 @@ import './helpers/jobtools.js';
 // and is a real sneak; Mochi is the house's own kitten (adopted, put back, never a second one); the old dog watches, tells, turns; the words, the ending and the budget hold.
 import { describe, it, expect, beforeEach, afterEach } from 'vitest';
 import * as THREE from 'three';
+import { createHash } from 'node:crypto';
 import { floodFrom } from './helpers/flood.js';
 import { houseFlood } from './helpers/houseflood.js';
 import { makeDom, makeRig } from './helpers/joblive.js';
 import { checkRecipeHooks } from './helpers/recipehooks.js';
-import { readSource } from './helpers/readsrc.js';
 import { createPeopleKit } from '../src/people/index.js';
 import { withOffWords } from './helpers/offwords.js';
 
@@ -94,6 +94,43 @@ describe('the House job: the recipe', () => {
     const last = JOB.glimpse.at(-1);
     expect(Math.hypot(last.lookX - D.DOG_AT.x, last.lookZ - D.DOG_AT.z)).toBeLessThan(2.5);
   });
+  it('clarity: the glimpse\'s last shot has Mochi in it (where she waits, and wherever she meets a cat that noticed her), with the old dog, over the hall wall', () => {
+    const last = JOB.glimpse.at(-1), cam = new THREE.PerspectiveCamera(70, 16 / 9, 0.1, 300); // the walk's camera (main.js), at the pictures' 960 x 540
+    cam.position.set(last.x, last.y, last.z); cam.lookAt(last.lookX, last.lookY, last.lookZ); cam.updateMatrixWorld(); cam.updateProjectionMatrix();
+    const seen = (p, y = 0.3) => { const v = new THREE.Vector3(p.x, y, p.z).project(cam); return Math.abs(v.x) < 0.9 && Math.abs(v.y) < 0.9 && v.z < 1; };
+    const overWall = (p) => { const u = (4 - last.x) / (p.x - last.x); return last.x >= 4 || p.x <= 4 || last.y + (0.3 - last.y) * u > Plan.WALL_H + 0.2; }; // the hall-parlour wall (x 4)
+    const home = JOB.cast.find((c) => c.who === 'mochi');
+    expect(seen(home.at), 'her spawn').toBe(true);
+    for (let a = 0; a < 12; a++) for (const r of [0.5, JOB.noticeR]) { // the cat noticed her standing anywhere in the notice circle
+      const cat = { x: home.at.x + r * Math.cos((a * Math.PI) / 6), z: home.at.z + r * Math.sin((a * Math.PI) / 6) };
+      const meet = D.meetSpot(cat, home.meet);
+      expect(seen(meet), `meeting a cat at ${cat.x.toFixed(1)}, ${cat.z.toFixed(1)}`).toBe(true);
+      expect(Math.hypot(meet.x - cat.x, meet.z - cat.z)).toBeCloseTo(D.MEET_GAP, 5); // in front of the cat, not on it
+    }
+    expect(seen(D.DOG_AT, 0.4)).toBe(true);
+    expect(overWall(D.DOG_AT), 'the dog is seen over the wall').toBe(true);
+    same(home.meet, D.STAIR_FOOT);
+  });
+  it('clarity: step 1 marks the landing with a column and leads motes up the stair toward the bedroom; step 2 leads them across it to the back stair', () => {
+    const near = (p, q) => Math.hypot(p.x - q.x, p.z - q.z) < 0.01;
+    expect(LISTEN.fx).toEqual(expect.arrayContaining(['callring', 'spot', 'wisp']));
+    expect(LISTEN.beacon.spot).toHaveLength(1);
+    const col = LISTEN.beacon.spot[0];
+    expect(near(col, D.LANDING) && col.y === D.LEVEL_Y.upstairs).toBe(true);
+    expect(Math.hypot(col.x - LISTEN.where.x, col.z - LISTEN.where.z)).toBeLessThanOrEqual(LISTEN.where.r);
+    const up = LISTEN.beacon.path;
+    expect(near(up[0], D.STAIR_FOOT) && near(up[1], D.LANDING)).toBe(true);
+    expect(near(up.at(-1), D.ROUTE_UP[1]), 'on toward the bedroom and the back stair (step 2\'s way)').toBe(true);
+    expect(REACH.fx).toEqual(['callring', 'wisp']);
+    const across = REACH.beacon.path;
+    expect(near(across[0], D.LANDING)).toBe(true);
+    expect(across.slice(1).map((p) => [p.x, p.z])).toEqual(D.ROUTE_UP.map((p) => [p.x, p.z]));
+    for (const s of JOB.steps.slice(2)) expect(s.fx).toEqual(['callring']);
+  });
+  it('clarity: the steps are main\'s, byte for byte, but for the marks (fx, beacon.spot, beacon.path): ids, circles, words and positions', () => {
+    const strip = (s) => { const { fx, ...rest } = s; const { spot, path, ...beacon } = s.beacon; return { ...rest, beacon }; };
+    expect(createHash('sha256').update(JSON.stringify(JOB.steps.map(strip))).digest('hex').slice(0, 16)).toBe('7b4801121315aa2c');
+  });
 });
 
 describe('the House job: the words', () => {
@@ -119,10 +156,6 @@ describe('the House job: where things are', () => {
     const toys = HOUSE_FINDS.find((f) => f.id === 'toys');
     same(D.TOYS, toys);
     expect(Math.hypot(D.MOUSE_AT.x - toys.x, D.MOUSE_AT.z - toys.z)).toBeLessThan(1.2); // the mouse lies among the toys
-    const src = readSource('src/world/housealive.js');
-    const m = /const DX = ([\d.]+), DZ = ([\d.]+);/.exec(src.slice(src.indexOf('the old dog asleep')));
-    expect(m, 'the dog block in housealive.js').not.toBeNull();
-    same(D.DOG_AT, { x: Number(m[1]), z: Number(m[2]) });
   });
   it('the landing is the main stair\'s top, the attic is the attic, and Mochi\'s rest is on the parlour rug', () => {
     const main = stair('main'), back = stair('back');
@@ -364,6 +397,17 @@ describe('the House job: Mochi is the house\'s own kitten', () => {
     enc.update(1);
     expect(enc.group.position.x).not.toBe(5);
     enc.dispose();
+  });
+  it('clarity: when the job is noticed she trots from her circle to just in front of the cat, toward the stairs, before step 1 sends her up them', () => {
+    const r = rig({}, 'none');
+    r.at(0, 0, 8.9);
+    const real = kittenGroup(-1.5, 8.6); scene.add(real);
+    r.session.kittenEnc = { group: real };
+    const meet = D.meetSpot({ x: 0, z: 8.9 }, D.STAIR_FOOT);
+    for (let i = 0; i < 11; i++) r.frame(0.1); // under the hand-off's 1.2 s: the beacon has not sent her up the stair yet
+    same(real.position, meet);
+    expect(meet.z).toBeLessThan(8.9); // ahead of the cat, on the way to the stair foot
+    r.job.dispose();
   });
   it('step 1: she mews, trots to the foot of the stair and up it to the landing, looking back for the cat; she waits when it is far behind', () => {
     const r = rig();

@@ -15,6 +15,7 @@ import { ST } from './reefstages.js';
 import './reeflifewords.js';
 
 // createReefMoreLife({ scene, reducedMotion, tier }) -> { update(dt, t, catPos), dispose(), spottable, counts }
+/** @param {{ scene: THREE.Scene, reducedMotion?: boolean, tier?: { shadows?: boolean, name?: string, rung?: number } | null }} opts */
 export function createReefMoreLife({ scene, reducedMotion = false, tier = null }) {
   const rung = M.lifeRung(tier);
   const cnt = M.MORE_COUNT[rung];
@@ -26,8 +27,10 @@ export function createReefMoreLife({ scene, reducedMotion = false, tier = null }
   const squids = M.SQUIDS.slice(0, cnt.squid);
   let clock = 0;
   let frame = 0;
-  const pose = { tone: [0, 0, 0] }; const eelP = {};
+  const pose = /** @type {{ tone: number[], x: number, y: number, z: number }} */ (/** @type {unknown} */ ({ tone: [0, 0, 0] })); const eelP = {};
+  /** @type {{ type: string, label: string, pos: THREE.Vector3, range: number }[]} */
   const spottable = [];
+  /** @type {(type: string, label: string, range: number) => (typeof spottable)[number]} */
   const mk = (type, label, range) => { const e = { type, label, pos: new THREE.Vector3(), range }; spottable.push(e); return e; };
   const jellySpots = jellies.map(() => mk('rfjelly', phrase('reef.life.jelly'), 8));
   const clownSpots = clowns.filter((f) => f.id % 2 === 0).map(() => mk('rfclown', phrase('reef.life.clown'), 5));
@@ -66,6 +69,7 @@ export function createReefMoreLife({ scene, reducedMotion = false, tier = null }
   const soups = [jel, swim, pin, rocks];
   const names = ['reef:jellies', 'reef:swimmers', 'reef:hiders', 'reef:eelRocks'];
   const made = soups.map((soup, i) => { soup.fit(); const sm = D.moreMesh(soup, names[i], i === 0); scene.add(sm.mesh); return sm; });
+  /** @type {(i: number) => void} */
   const commit = (i) => { const m = made[i]; m.att.position.needsUpdate = true; m.att.normal.needsUpdate = true; m.att.color.needsUpdate = true; m.geo.setDrawRange(0, soups[i].k); };
   soups.forEach((_, i) => commit(i));
 
@@ -73,7 +77,8 @@ export function createReefMoreLife({ scene, reducedMotion = false, tier = null }
   return {
     counts,
     spottable,
-    update(dt) {
+    /** @param {number} [dt] @param {...unknown} _rest (the walk passes more than dt; only dt is used) */
+    update(dt = 0, ..._rest) {
       if (reducedMotion) return; // one picture, drawn once above
       clock += dt > 0 ? Math.min(dt, 1) : 0;
       if (rung !== 'high' && (frame++ & 1)) return; // (the low rungs draw every other frame)

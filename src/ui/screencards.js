@@ -17,14 +17,7 @@ export function summaryCheer(earned, discoveries) {
   return CHEERS[n % CHEERS.length];
 }
 
-// The in-game setting OR the OS setting. Tests (and old browsers) have no
-// matchMedia; then the setting alone decides.
-export function prefersReducedMotion(settings) {
-  if (settings?.get?.('reducedMotion')) return true;
-  const mm = globalThis.matchMedia;
-  if (typeof mm !== 'function') return false;
-  try { return !!mm('(prefers-reduced-motion: reduce)').matches; } catch { return false; }
-}
+export { prefersReducedMotion } from '../reducedmotion.js';
 
 // Every [data-count] inside root counts 0 → N with an ease-out. The markup
 // already holds the final text, so nothing is written until the first frame

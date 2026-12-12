@@ -26,40 +26,40 @@ const MAX_HAVES = 32;
   // drops a cat after 5 s without a state, and a paused device, or one
   // reading a card, sends none. Names may come from either.
   const rosterOf = () => { const r = getRoster(); return Array.isArray(r) ? r : []; };
-  const roomIdsOf = (s) => rosterOf().map((m) => m?.playerId).filter((id) => id !== s.playerId);
-  const remotesOf = (s) => (Array.isArray(s.remotes?.list) ? s.remotes.list : []);
+  const roomIdsOf = (/** @type {import('../types/gamenet.js').CrossSession} */ s) => rosterOf().map((m) => m?.playerId).filter((id) => id !== s.playerId);
+  const remotesOf = (/** @type {import('../types/gamenet.js').CrossSession} */ s) => (Array.isArray(s.remotes?.list) ? s.remotes.list : []);
   // A hidden visitor (ruling R17: "Hide this visitor") is in the roster but
   // never named: she is "A friend" in every line, and left out of who came.
-  const hiddenIn = (s, id) => !!s.isBlocked?.(id);
-  const petNameOf = (s, id) => (hiddenIn(s, id) ? 'A friend'
+  const hiddenIn = (/** @type {import('../types/gamenet.js').CrossSession} */ s, /** @type {string} */ id) => !!s.isBlocked?.(id);
+  const petNameOf = (/** @type {import('../types/gamenet.js').CrossSession} */ s, /** @type {string} */ id) => (hiddenIn(s, id) ? 'A friend'
     : remotesOf(s).find((r) => r.playerId === id)?.petName
       ?? safeRemoteName(rosterOf().find((m) => m?.playerId === id)?.petName, 'A friend'));
   // A net handler this walk-on path adds: freeWalk takes it off with the
   // walk's own (session.netOffs); the caller may take it off sooner.
-  function keepOff(s, off) {
+  function keepOff(/** @type {import('../types/gamenet.js').CrossSession} */ s, /** @type {(() => void) | undefined} */ off) {
     if (typeof off !== 'function') return () => {};
     if (Array.isArray(s.netOffs)) s.netOffs.push(off);
     return off;
   }
   // The place's load, started now; a loader that throws is a failed load.
-  function ensure(id) {
+  function ensure(/** @type {string} */ id) {
     try { return Promise.resolve(ensureArea(id)); } catch (err) { return Promise.reject(err); }
   }
   const notReadyLine = () => phrase(isOnline() ? 'start.notReady' : 'start.notReadyOffline');
 
   // The host's yes in a room that walks on: the moment, the ask (twice), and
   // its own place; settle decides as the answers come in.
-  function askRoom(s, c) {
+  function askRoom(/** @type {import('../types/gamenet.js').CrossSession} */ s, /** @type {import('../types/gamenet.js').CrossState} */ c) {
     const room = { haves: [], ready: false, failed: false, done: false, off: () => {} };
     c.room = room;
     overlay.innerHTML = gateMomentHtml({ name: c.name });
     // A friend who leaves the room mid-wait is not waited for: the roster
     // changing decides again at once (net.onRoster also replays it now).
-    room.off = keepOff(s, s.net.onRoster?.(() => settle(s, c)));
+    room.off = keepOff(s, /** @type {import('../types/gamenet.js').CrossNet} */ (s.net).onRoster?.(() => settle(s, c)));
     const ask = { v: 1, id: s.playerId, type: 'walk-on-ask', from: s.areaId, via: c.via };
-    s.net.sendEvent(ask);
+    /** @type {import('../types/gamenet.js').CrossNet} */ (s.net).sendEvent(ask);
     setTimeout(() => {
-      if (sessionStore.isCurrent(s) && s.crossing === c && !room.done) s.net.sendEvent(ask);
+      if (sessionStore.isCurrent(s) && s.crossing === c && !room.done) /** @type {import('../types/gamenet.js').CrossNet} */ (s.net).sendEvent(ask);
     }, CROSS_RESEND_MS);
     setTimeout(() => settle(s, c, { timedOut: true }), WALK_ON_WAIT_MS);
     ensure(c.to)
@@ -67,7 +67,7 @@ const MAX_HAVES = 32;
       .then(() => settle(s, c));
   }
 
-  function settle(s, c, /** @type {{ timedOut?: boolean }} */ { timedOut = false } = {}) {
+  function settle(/** @type {import('../types/gamenet.js').CrossSession} */ s, /** @type {import('../types/gamenet.js').CrossState} */ c, /** @type {{ timedOut?: boolean }} */ { timedOut = false } = {}) {
     const room = c.room;
     if (!room) return;
     if (room.done || !sessionStore.isCurrent(s) || s.crossing !== c) { room.off(); return; }
@@ -75,10 +75,10 @@ const MAX_HAVES = 32;
     const d = decideWalkOnHave(room.haves, {
       areaId: s.areaId, via: c.via, selfId: s.playerId, remoteIds: roomIdsOf(s), catalog, ready: room.ready, tele: teleLook(),
     });
-    if (d.kind === 'no') { stayHere(s, room, phrase('gate.friendNotReady', petNameOf(s, d.id))); return; }
+    if (d.kind === 'no') { stayHere(s, room, phrase('gate.friendNotReady', petNameOf(s, /** @type {string} */ (d.id)))); return; }
     if (d.kind === 'wait') {
       if (!timedOut) return;
-      stayHere(s, room, room.ready ? phrase('gate.friendNotReady', petNameOf(s, d.waiting[0])) : notReadyLine());
+      stayHere(s, room, room.ready ? phrase('gate.friendNotReady', petNameOf(s, /** @type {string} */ (d.waiting[0]))) : notReadyLine());
       return;
     }
     // Every device has the place: tell the room (twice), then walk on at
@@ -86,15 +86,15 @@ const MAX_HAVES = 32;
     // goes only into the room it was made in.
     room.done = true;
     room.off();
-    const net = s.net;
-    const ev = { v: 1, id: s.playerId, type: 'walk-on', from: s.areaId, via: c.via, seed: nextRoomSeed(s.roomSeed, c.via) };
+    const net = /** @type {import('../types/gamenet.js').CrossNet} */ (s.net);
+    const ev = { v: 1, id: s.playerId, type: 'walk-on', from: s.areaId, via: c.via, seed: nextRoomSeed(/** @type {number} */ (s.roomSeed), c.via) };
     net.sendEvent(ev);
     setTimeout(() => { if (getRoomNet() === net) net.sendEvent(ev); }, CROSS_RESEND_MS);
     goOn(s, c);
   }
 
   // Nobody moves: the pause card comes back with one line.
-  function stayHere(s, room, line) {
+  function stayHere(/** @type {import('../types/gamenet.js').CrossSession} */ s, /** @type {import('../types/gamenet.js').CrossRoom} */ room, /** @type {string} */ line) {
     room.done = true;
     room.off();
     restoreCard(s, line);
@@ -102,7 +102,7 @@ const MAX_HAVES = 32;
   }
 
   // A friend's answer reached the host.
-  function onWalkOnHave(s, ev) {
+  function onWalkOnHave(/** @type {import('../types/gamenet.js').CrossSession | null | undefined} */ s, /** @type {import('../types/net.js').EventMsg} */ ev) {
     const c = s?.crossing;
     if (!c || !c.room || c.room.done || c.room.haves.length >= MAX_HAVES) return;
     c.room.haves.push(ev);
@@ -113,7 +113,7 @@ const MAX_HAVES = 32;
   // host's resend, heard while the answer is on its way (or just after), is
   // the same ask; a later one (she tried again) is answered afresh. Her own
   // load failing gives her its own line too.
-  function onWalkOnAsk(s, ev) {
+  function onWalkOnAsk(/** @type {import('../types/gamenet.js').CrossSession | null | undefined} */ s, /** @type {import('../types/net.js').EventMsg} */ ev) {
     // A walk-on of her own under way would refuse the host's: no answer.
     if (!s || !s.net || s.walkingOn) return;
     const d = decideWalkOnAsk(ev, { areaId: s.areaId, selfId: s.playerId, remoteIds: roomIdsOf(s), catalog, tele: teleLook() });
@@ -138,7 +138,7 @@ const MAX_HAVES = 32;
         const have = { v: 1, id: s.playerId, type: 'walk-on-have', via: d.via, ok };
         net.sendEvent(have);
         setTimeout(() => { if (sessionStore.isCurrent(s)) net.sendEvent(have); }, CROSS_RESEND_MS);
-        if (ok) watchHost(s, net, answer, { via: d.via, to: d.to, hostId: ev.id });
+        if (ok) watchHost(s, net, answer, { via: d.via, to: /** @type {string} */ (d.to), hostId: ev.id });
       });
   }
 
@@ -149,10 +149,10 @@ const MAX_HAVES = 32;
   // sends no state until it plays there, and may sit on that walk's Ready?
   // card a long while), and it is for the via she was last asked about: a
   // new ask takes it off (onWalkOnAsk), so she never follows an older way.
-  function watchHost(s, net, answer, { via, to, hostId }) {
+  function watchHost(/** @type {import('../types/gamenet.js').CrossSession} */ s, /** @type {import('../types/gamenet.js').CrossNet} */ net, /** @type {import('../types/gamenet.js').WalkOnAnswer} */ answer, /** @type {{ via: string, to: string, hostId: string }} */ { via, to, hostId }) {
     if (s.walkOnAnswer !== answer) return; // a newer ask came meanwhile
     let off = () => {};
-    off = keepOff(s, net.onState?.((state) => {
+    off = keepOff(s, net.onState?.((/** @type {import('../types/net.js').StateMsg} */ state) => {
       if (!sessionStore.isCurrent(s) || s.crossLed) { off(); return; }
       if (!decideHostThere(state, { hostId, to, selfId: s.playerId, remoteIds: roomIdsOf(s) })) return;
       off();
@@ -163,12 +163,12 @@ const MAX_HAVES = 32;
 
   // A guest walks on behind the host: once a walk, as a guest (nothing is
   // ever spent for her), into the same next room seed (walk.js derives it).
-  function follow(s, { via, to, hostId }) {
+  function follow(/** @type {import('../types/gamenet.js').CrossSession} */ s, /** @type {{ via: string, to: string, hostId: string }} */ { via, to, hostId }) {
     if (s.crossLed) return;
     s.crossLed = true;
     const name = petNameOf(s, hostId);
     hud.toast(phrase('cross.leading', name, lower(targetName(to, getEdition(), catalog))));
-    walkOn({ via, ledBy: name, guest: true }).then((answer) => {
+    walkOn({ via, ledBy: name, guest: true }).then((/** @type {string} */ answer) => {
       // Her place could not come: she is still in this walk, and the host's
       // resend may lead her on.
       if (answer === 'failed' && sessionStore.isCurrent(s)) s.crossLed = false;
@@ -176,7 +176,7 @@ const MAX_HAVES = 32;
   }
 
   // The host's walk-on reached a guest: follow it.
-  function onRemoteWalkOn(s, ev) {
+  function onRemoteWalkOn(/** @type {import('../types/gamenet.js').CrossSession | null | undefined} */ s, /** @type {import('../types/net.js').EventMsg | null | undefined} */ ev) {
     if (!s || !ev || s.crossLed) return;
     const d = decideWalkOn(ev, {
       areaId: s.areaId, selfId: s.playerId, remoteIds: roomIdsOf(s), catalog, roomSeed: s.roomSeed, tele: teleLook(),

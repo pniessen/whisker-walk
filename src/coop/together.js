@@ -79,7 +79,7 @@ export function createTogether(/** @type {CoopKit} */ kit) {
     }
     w.finds.frame(dt, s, w.mover, body, w.hopT > 0 || w.mover.player.hopY > 0.01);
     const r = w.finds.reach(s, w.mover, body);
-    const text = !r ? null : r.kind === 'collect' ? phrase('coop.pick', r.label) : r.kind === 'carry' ? phrase('coop.carry', r.label) : r.kind === 'drop' ? phrase('coop.drop', r.label) : r.kind === 'dig' ? phrase('coop.dig') : r.kind === 'farm' ? r.label : null;
+    const text = !r || w.seat?.over ? null : r.kind === 'collect' ? phrase('coop.pick', r.label) : r.kind === 'carry' ? phrase('coop.carry', r.label) : r.kind === 'drop' ? phrase('coop.drop', r.label) : r.kind === 'dig' ? phrase('coop.dig') : r.kind === 'farm' ? r.label : null;
     let area = null; // the seat's offer for cat two (src/coop/seats.js, through the per-cat arbiter): a find in reach comes first
     if (!text && w.seat && !fights.showing) area = w.seat.promptAt(body.position);
     w.areaOffer = !!area;

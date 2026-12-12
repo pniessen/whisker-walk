@@ -8,7 +8,7 @@ import { FOLDS, FOLD_BY_STATE, FOLD_LEG, applyFold } from './limbs.js';
 import { strideLegs } from './stride.js';
 import { resetTail } from './taillay.js';
 import { isHenFightState, poseHen, syncHenRig } from './henfight.js';
-import { poseWade, poseSwim, poseShake, poseNap, poseStretch, poseGroom, poseSit, poseSniff, poseStalk, posePounce, poseScared, poseCross, poseSwipe, poseBackUp, poseRearUp, poseFlinch, posePinned, posePinning, poseRoll, poseArch, poseLand, CROSS, ARCH, STALK_TAIL, TAIL_HOOK_SIDE, napTail, sitTail, walkGait } from './posestates.js'; // the state poses of pose()
+import { poseState, CROSS, ARCH, STALK_TAIL, TAIL_HOOK_SIDE, napTail, sitTail, walkGait } from './posestates.js'; // the state poses of pose()
 import { trotShare, walkTrot, gaitBob, settleLegs } from './gait.js'; import { creepPose } from './stalkcreep.js';
 
 const CAT_BASE = { bodyY: TORSO.CENTRE_Y, bodyScale: [...TORSO.SCALE], headPos: [...HEAD.POS], tailRotX: -0.6 };
@@ -179,7 +179,7 @@ const HEAD_NECKWEAR = new Set(['swim']);
     tail.position.y = _anchor.y;
     tail.position.z = _anchor.z;
   }
-  bodyLook?.(cat, state, t, moveSpeed, reducedMotion); cat.userData.swimDo?.(cat, t); // the head's and tail's life (cat/catlife.js); the Reef's swim pose, blended over this one (cat/reefswim.js; only her own cat afloat)
+  bodyLook?.(cat, state, t, moveSpeed, reducedMotion); cat.userData.swimDo?.(cat, t); cat.userData.rideDo?.(cat, t); fightTell?.(cat, state, t); // the head's and tail's life (cat/catlife.js); the Reef's swim pose, blended over this one (cat/reefswim.js; only her own cat afloat); the skateboard's (skate/boardpose.js)
   // Every state, once the body is where the pose fit left it.
   floatBalloons(cat);
   fitNeckSkin(cat, state);
@@ -216,7 +216,7 @@ const bump = (/** @type {number} */ x) => Math.sin(Math.PI * Math.min(1, Math.ma
   if (!set) return; // Hagrid
   const off = cat.userData.blinkSeed ?? 0; t = idleClock(cat, t); // 0..1, set by whoever places many cats (strays, clan cats)
   let open = 1;
-  if (state === 'nap') open = 0;
+  if (state === 'nap') open = cat.userData.knead?.lid ?? 0; // shut, but part way up while she kneads (cat/knead.js)
   else {
     const q = (t + off * BLINK.every) % BLINK.every;
     if (q < BLINK.quick) open = 1 - bump(q / BLINK.quick);
@@ -227,7 +227,7 @@ const bump = (/** @type {number} */ x) => Math.sin(Math.PI * Math.min(1, Math.ma
       if (r < BLINK.slow) open = Math.min(open, 1 - (1 - BLINK.slowLow) * Math.min(1, 1.6 * bump(r / BLINK.slow)));
     }
   }
-  const lid = Math.max(BLINK.shut, open);
+  const k = cat.userData.lidLift; if (k) { cat.userData.lidLift = 0; if (state !== 'nap') open = k > 0 ? open + (1 - open) * Math.min(1, k) : open * (1 + Math.max(-1, k)); } const lid = Math.max(BLINK.shut, open); // lidLift: a motion's one seam, +0..1 lifts toward open, -0..-1 lowers toward shut; read once, cleared, never in the nap
   const dilate = /** @type {Record<string, number | undefined>} */ (BLINK.pupil)[state] ?? 1;
   for (const e of set.eyes) { const b = lidBase(e); e.scale.set(b.x, b.y * lid, b.z); }
   for (const p of set.pupils) {
@@ -770,13 +770,13 @@ function fitLongLegs(/** @type {THREE.Object3D} */ cat) {
   const { legLift: lift, legReach: reach, hipY } = cat.userData.base;
   // Contract with pose(): it may only shrink a leg (scale.y < 1), or fold one
   // with a fold marked `crouch` (limbs.js FOLDS), when it also lowers the body.
-  const crouch = legs.some((/** @type {THREE.Object3D} */ leg) => leg.scale.y < 1 || /** @type {Record<string, { crouch?: boolean } | undefined>} */ (FOLDS)[leg.userData.fold]?.crouch);
+  const crouch = legs.some((/** @type {THREE.Object3D} */ leg) => leg.scale.y < 1 || /** @type {Record<string, { crouch?: boolean } | undefined>} */ (FOLDS)[leg.userData.fold]?.crouch) ? 1 : cat.userData.napCrouch ?? 0; // napCrouch: part-way into or out of the loaf (cat/napease.js)
   for (const child of cat.children) {
     if (legs.includes(child) || child.userData.liftY === undefined) continue;
     if (child === body || child === head) {
-      if (crouch) child.position.y -= lift; // the pose wrote these this frame
+      if (crouch) child.position.y -= lift * crouch; // the pose wrote these this frame
     } else {
-      child.position.y = child.userData.liftY - (crouch ? lift : 0);
+      child.position.y = child.userData.liftY - lift * crouch;
     }
   }
   for (const leg of legs) {
@@ -806,7 +806,7 @@ let jumpPose = /** @type {null | ((cat: THREE.Object3D, state: string, u: number
 export const setJumpPose = (/** @type {typeof jumpPose} */ fn, /** @type {typeof landGive} */ give = null) => { jumpPose = fn; landGive = give; };
 let idleLife = /** @type {null | ((cat: THREE.Object3D, state: string, t: number, moveSpeed: number, reducedMotion: boolean) => void)} */ (null), idleClock = (/** @type {THREE.Object3D} */ cat, /** @type {number} */ t) => t; // the idle life (cat/idlelife.js), installed at start-up (main.js); tests pin the pose without it; idleClock: a cat's own time for its resting rhythms
 export const setIdleLife = (/** @type {typeof idleLife} */ fn, /** @type {typeof idleClock} */ clock) => { idleLife = fn; idleClock = clock; };
-let bodyLook = /** @type {typeof idleLife} */ (null); export const setBodyLook = (/** @type {typeof idleLife} */ fn) => { bodyLook = fn; }; let stretchEase = /** @type {null | ((cat: THREE.Object3D, state: string, bt: number, reducedMotion: boolean) => void)} */ (null); export const setStretchEase = (/** @type {typeof stretchEase} */ fn) => { stretchEase = fn; }; // the wake-up stretch's ease in and out (cat/stretchease.js)
+let bodyLook = /** @type {typeof idleLife} */ (null); export const setBodyLook = (/** @type {typeof idleLife} */ fn) => { bodyLook = fn; }; let stretchEase = /** @type {null | ((cat: THREE.Object3D, state: string, bt: number, reducedMotion: boolean) => void)} */ (null); export const setStretchEase = (/** @type {typeof stretchEase} */ fn) => { stretchEase = fn; }; let fightTell = /** @type {null | ((cat: THREE.Object3D, state: string, t: number) => void)} */ (null); export const setFightTell = (/** @type {typeof fightTell} */ fn) => { fightTell = fn; }; // the wake-up stretch's ease in and out (cat/stretchease.js); the ?flow=1 tell (ui/flowtell.js)
 
 
 // The stalk's stride as a share of the walk's (amplitude and its cap; the
@@ -885,7 +885,7 @@ function stalkReach(/** @type {{ hipY?: number }} */ base) {
   const { underside } = cat.userData.parts;
   if (underside) {
     underside.scale.set(1, 1, 1); underside.userData.drop = 0; underside.userData.aside = 0; underside.userData.neckUp = 0;
-    if (underside.userData.sunk) sinkChest(body, underside, false); // getting up from a sit: the chest's own vertices go back (SIT.chestSink)
+    if (underside.userData.sunk && !((state === 'requestPet' || state === 'perch') && legs[0].userData.folds)) sinkChest(body, underside, false); // getting up from a sit: the chest's own vertices go back (SIT.chestSink)
   } // the sit flattens and lowers it (SIT.chestDepth, chestDrop)
   resetTail(tail, tailPivots, c); // never -0 (Hagrid); every link its built length
   // The folds (body refinement Task 5, R1/R3): each leg takes its state's fold
@@ -910,28 +910,7 @@ function stalkReach(/** @type {{ hipY?: number }} */ base) {
   if (cat.userData.breed === 'hagrid' && isHenFightState(state)) { poseHen(cat, state, t, reducedMotion); return; }
   if (jumpPose && folds && (state === 'pounce' || state === 'land')) return jumpPose(cat, state, jump, t, reducedMotion, c); // the jump (cat/jumppose.js)
 
-  const P = { cat, state, t, moveSpeed, reducedMotion, amount, body, head, tail, tailPivots, legs, earL, earR, underside, base, bsx, bsy, bsz, hx, hy, hz, walking, bt, c, folds, trot, sinkChest }; // the state poses (cat/posestates.js)
-  if (state === 'wade') { poseWade(P); return; }
-  if (state === 'swim') { poseSwim(P); return; }
-  if (state === 'shake') { poseShake(P); return; }
-  if (state === 'nap') { poseNap(P); return; }
-  if (state === 'stretch') { poseStretch(P); return; }
-  if (state === 'groom') { poseGroom(P); return; }
-  if (state === 'requestPet' || state === 'perch') { poseSit(P); return; }
-  if (state === 'sniff') { poseSniff(P); }
-  if (state === 'stalk') { poseStalk(P); }
-  if (state === 'pounce') { posePounce(P); return; }
-  if (state === 'scared') { poseScared(P); }
-  if (state === 'cross') { poseCross(P); }
-  if (state === 'swipe') { poseSwipe(P); return; }
-  if (state === 'backUp') { poseBackUp(P); return; }
-  if (state === 'rearUp') { poseRearUp(P); return; }
-  if (state === 'flinch') { poseFlinch(P); return; }
-  if (state === 'pinned') { posePinned(P); return; }
-  if (state === 'pinning') { posePinning(P); return; }
-  if (state === 'roll') { poseRoll(P); return; }
-  if (state === 'arch') { poseArch(P); }
-  if (state === 'land') { poseLand(P); return; }
+  if (state !== 'follow' && poseState({ cat, state, t, moveSpeed, reducedMotion, amount, body, head, tail, tailPivots, legs, earL, earR, underside, base, bsx, bsy, bsz, hx, hy, hz, walking, bt, c, folds, trot, sinkChest })) return; // the state poses (cat/posestates.js)
   if (state === 'stalk' && folds) creepPose(cat, t, moveSpeed, reducedMotion, STALK_SWING * stalkReach(base)); // the hunting creep (cat/stalkcreep.js)
   else if (walking) {
     // (the stalk's low creep is cat/stalkcreep.js; a rig without folds (Hagrid) keeps today's full swing)

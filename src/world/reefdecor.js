@@ -22,19 +22,20 @@ import { REEF_SPOTS } from '../foundwear/spots/reef.js';
 // salts are distinct from every other stream of the Reef (0x6b656c70 kelp, 0x636f7261 coral, 0x70656262 pebbles, 0x73656167 life, 0x77696e67 wing, ...)
 export const DECOR_SALT = Object.freeze({ arch: 0x5d0c1001, pile: 0x5d0c1002, wood: 0x5d0c1003, fan: 0x5d0c1004, head: 0x5d0c1005, sponge: 0x5d0c1006, anem: 0x5d0c1007, grass: 0x5d0c1008, star: 0x5d0c1009, urchin: 0x5d0c100a, shell: 0x5d0c100b, dollar: 0x5d0c100c, pebble: 0x5d0c100d, ripple: 0x5d0c100e, sand: 0x5d0c100f });
 
-const smooth = (t) => (t <= 0 ? 0 : t >= 1 ? 1 : t * t * (3 - 2 * t));
-const pick = (list, rng) => list[Math.floor(rng() * list.length)];
+const smooth = (/** @type {number} */ t) => (t <= 0 ? 0 : t >= 1 ? 1 : t * t * (3 - 2 * t));
+const pick = (/** @type {readonly unknown[]} */ list, /** @type {() => number} */ rng) => list[Math.floor(rng() * list.length)];
 
 // ---- where the habitats are -----------------------------------------------------------------------------------------------------------
 const HAB_ZONES = ZONES.filter((z) => z.id !== 'ladder');
 // How much of each zone a spot is in (0 at 1.5 radii out, 1 at the middle).
-export const zoneWeights = (x, z) => Object.fromEntries(HAB_ZONES.map((k) => [k.id, smooth(1 - Math.hypot(x - k.x, z - k.z) / (k.r * 1.5))]));
+export const zoneWeights = (/** @type {number} */ x, /** @type {number} */ z) => Object.fromEntries(HAB_ZONES.map((k) => [k.id, smooth(1 - Math.hypot(x - k.x, z - k.z) / (k.r * 1.5))]));
 // The colour story a spot belongs to: its zone, or 'open' (bare sand between).
+/** @param {number} x @param {number} z @returns {import('../types/reefdecor.js').DecorZone} */
 export function zoneOf(x, z) {
   const w = zoneWeights(x, z);
-  let best = 'open';
+  let best = /** @type {import('../types/reefdecor.js').DecorZone} */ ('open');
   let bw = 0.12;
-  for (const id of Object.keys(w)) if (w[id] > bw) { bw = w[id]; best = id; }
+  for (const id of /** @type {import('../types/reefdecor.js').DecorZone[]} */ (Object.keys(w))) if (w[id] > bw) { bw = w[id]; best = id; }
   return best;
 }
 // What each family likes: [kelp, coral, flats, deep, open]
@@ -43,7 +44,7 @@ const LIKES = Object.freeze({
   sponge: [0.3, 0.8, 0.1, 0.6, 0.05], anem: [0.5, 1, 0.15, 0.7, 0.1], grass: [1, 0.35, 0.3, 0.6, 0.25], star: [0.5, 0.8, 0.4, 0.6, 0.2],
   urchin: [0.4, 0.7, 0.2, 0.7, 0.1], shell: [0.2, 0.3, 1, 0.4, 0.6], dollar: [0.1, 0.1, 1, 0.3, 0.5], pebble: [0.3, 0.4, 1, 0.5, 0.6], ripple: [0.1, 0.1, 0.9, 0.5, 0.7],
 });
-const likes = (fam, x, z) => {
+const likes = (/** @type {import('../types/reefdecor.js').DecorFamily} */ fam, /** @type {number} */ x, /** @type {number} */ z) => {
   const w = zoneWeights(x, z);
   const L = LIKES[fam];
   return Math.min(1, L[0] * w.kelp + L[1] * w.coral + L[2] * w.flats + L[3] * w.deep + L[4] * 0.2);
@@ -77,6 +78,7 @@ export function decorAvoid() {
 // The two places a circle is no good for: the boat's hull (and its open stern) and the Glow Cave's cleft with the rocks round it.
 const AX = Math.cos(BOAT.yaw);
 const AZ = Math.sin(BOAT.yaw);
+/** @param {number} x @param {number} z */
 export function inRestricted(x, z) {
   const u = (x - BOAT.x) * AX + (z - BOAT.z) * AZ;
   const v = -(x - BOAT.x) * AZ + (z - BOAT.z) * AX;
@@ -85,6 +87,7 @@ export function inRestricted(x, z) {
   if (x < GLOW.mouthX + 1.5 && z > GLOW.floorZ - 5.5 && z < GLOW.floorZ + 5.5) return true;
   return false;
 }
+/** @param {number} x @param {number} z */
 export function decorClear(x, z, f = 0.2) {
   if (x < REEF_BOUNDS.minX + 2 || x > REEF_BOUNDS.maxX - 2 || z < REEF_BOUNDS.minZ + 2 || z > REEF_BOUNDS.maxZ - 2) return false;
   if (inRestricted(x, z)) return false;
@@ -130,14 +133,11 @@ export const SHELL_TONES = Object.freeze([0xf2e6d0, 0xe8c4b8, 0xe8d6a8, 0xd8b8c0
 
 // ---- the scatter -------------------------------------------------------------------------------------------------------------------------------
 // A patch family: drop `n` patch centres where `likes` accepts, at least `sep` apart, each filled with lo..hi items within `rad`.
-/**
- * @param {any} fam
- * @param {any} opts
- */
+/** @param {import('../types/reefdecor.js').DecorFamily} fam @param {import('../types/reefdecor.js').DecorFamilyOptions} opts */
 function scatterFamily(fam, { n, sep = 3, rad, lo, hi, foot, placed, edge = 3 }) {
   const rng = mulberry32(DECOR_SALT[fam]);
-  const patches = [];
-  const items = [];
+  const patches = /** @type {import('../types/reefdecor.js').DecorPatch[]} */ ([]);
+  const items = /** @type {import('../types/reefdecor.js').DecorItem[]} */ ([]);
   const minX = REEF_BOUNDS.minX + edge;
   const spanX = REEF_BOUNDS.maxX - REEF_BOUNDS.minX - 2 * edge;
   const minZ = REEF_BOUNDS.minZ + edge;
@@ -164,7 +164,7 @@ function scatterFamily(fam, { n, sep = 3, rad, lo, hi, foot, placed, edge = 3 })
       const r = Math.sqrt(rng()) * rad;
       const x = p.x + Math.cos(a) * r;
       const z = p.z + Math.sin(a) * r;
-      const f = typeof foot === 'function' ? foot(rng) : foot;
+      const f = /** @type {number & { r?: number, extra?: object }} */ (typeof foot === 'function' ? foot(rng) : foot);
       if (!decorClear(x, z, f.r ?? f)) continue;
       if (placed && placed.some((o) => Math.hypot(o.x - x, o.z - z) < o.f + (f.r ?? f))) continue;
       const item = { fam, x, z, r: f.r ?? f, half: p.half, zone: p.zone, yaw: rng() * Math.PI * 2, pyaw: p.pyaw, c: Math.floor(rng() * 1000), s: rng(), t: rng(), ...(f.extra ?? {}) };
@@ -177,11 +177,12 @@ function scatterFamily(fam, { n, sep = 3, rad, lo, hi, foot, placed, edge = 3 })
 
 let cached = /** @type {ReturnType<typeof scatterDecor> | null} */ (null);
 let cachedClears = 0; // a stage that clears ground after the first call makes the next call scatter again
+/** @returns {import('../types/reefdecor.js').DecorPlan} */
 export function scatterDecor() {
   if (cached && cachedClears === REEF_CLEARS.length) return cached;
   cachedClears = REEF_CLEARS.length;
-  const placed = []; // the big things keep clear of each other (and the seagrass keeps clear of them)
-  const out = {};
+  const placed = /** @type {import('../types/reefdecor.js').DecorPlaced[]} */ ([]); // the big things keep clear of each other (and the seagrass keeps clear of them)
+  const out = /** @type {import('../types/reefdecor.js').DecorPlan} */ ({});
   out.arch = scatterFamily('arch', { n: 6, sep: 4.5, rad: 0.1, lo: 1, hi: 1, foot: 1.0, placed }).items;
   out.pile = scatterFamily('pile', { n: 24, sep: 4, rad: 0.2, lo: 1, hi: 1, foot: 0.8, placed }).items;
   out.wood = scatterFamily('wood', { n: 9, sep: 6, rad: 0.2, lo: 1, hi: 1, foot: 1.0, placed }).items;
@@ -190,7 +191,7 @@ export function scatterDecor() {
   out.sponge = scatterFamily('sponge', { n: 12, sep: 4, rad: 1.4, lo: 2, hi: 4, foot: 0.35, placed }).items;
   const anem = scatterFamily('anem', { n: 26, sep: 3.2, rad: 0.8, lo: 4, hi: 8, foot: 0.12, placed: null });
   const grass = scatterFamily('grass', { n: 38, sep: 4, rad: 1.9, lo: 8, hi: 15, foot: 0.12, placed: null });
-  const keepBig = (list) => list.filter((t) => !placed.some((o) => Math.hypot(o.x - t.x, o.z - t.z) < o.f + 0.15));
+  const keepBig = (/** @type {import('../types/reefdecor.js').DecorItem[]} */ list) => list.filter((t) => !placed.some((o) => Math.hypot(o.x - t.x, o.z - t.z) < o.f + 0.15));
   out.anem = keepBig(anem.items);
   out.grass = keepBig(grass.items);
   out.grassPatches = grass.patches;
@@ -201,7 +202,7 @@ export function scatterDecor() {
   out.pebble = scatterFamily('pebble', { n: 34, sep: 2.5, rad: 1.1, lo: 3, hi: 7, foot: 0.1 }).items;
   out.ripple = scatterFamily('ripple', { n: 24, sep: 4.2, rad: 0.8, lo: 3, hi: 4, foot: { r: 0.9 }, placed: null }).items;
   // the Sealab's footprint (a stage pushes it onto REEF_CLEARS) takes its plants and decor away now, after every stream has run
-  for (const k of Object.keys(out)) if (k !== 'grassPatches') out[k] = out[k].filter((t) => !inReefClear(t.x, t.z, t.r ?? 0.3));
+  for (const k of /** @type {(keyof import('../types/reefdecor.js').DecorPlan)[]} */ (Object.keys(out))) if (k !== 'grassPatches') out[k] = out[k].filter((t) => !inReefClear(t.x, t.z, t.r ?? 0.3));
   cached = out;
   return out;
 }
@@ -209,7 +210,7 @@ export function scatterDecor() {
 // Every tuft (seagrass and anemone) in one list, half 0 first: { x, z, h (height scale), w (width scale), yaw, tint [r, g, b], anem }.
 export function scatterTufts() {
   const d = scatterDecor();
-  const mk = (list, anem) => list.map((t) => {
+  const mk = (/** @type {import('../types/reefdecor.js').DecorItem[]} */ list, /** @type {boolean} */ anem) => list.map((t) => {
     const tints = (anem ? ANEM_TINT : GRASS_TINT)[t.zone];
     const col = tints[t.c % tints.length];
     const j = 0.85 + 0.3 * t.t;
@@ -234,6 +235,7 @@ function blobs() {
   return sandBlobs;
 }
 // { dark, pale } in 0..1 at a spot of sand (a soft blob with a wobbling edge).
+/** @param {number} x @param {number} z */
 export function sandPatch(x, z) {
   const b = blobs();
   const wob = 1 + 0.25 * Math.sin(x * 0.9 + Math.sin(z * 0.6) * 1.7) * Math.cos(z * 0.8 - x * 0.2);

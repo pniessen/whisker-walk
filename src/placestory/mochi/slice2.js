@@ -106,11 +106,29 @@ export function findThing(list, cat) {
 }
 
 // Where she tries from and lands, for a Hush show: from where she stands, to half a metre short of the prey.
-/** @param {{ x: number, z: number }} from @param {{ x: number, z: number }} prey @returns {{ base: V3, land: V3 }} */
-export function hushTryPath(from, prey) {
-  const d = Math.hypot(prey.x - from.x, prey.z - from.z) || 1;
-  const k = Math.max(0, (d - 0.5) / d);
-  return { base: { x: from.x, y: 0, z: from.z }, land: { x: from.x + (prey.x - from.x) * k, y: 0, z: from.z + (prey.z - from.z) * k } };
+// With `sight` (createSight's view and the cat) the whole path must be in the camera: when it is not, the start is drawn in toward the cat (always in frame).
+/** @param {{ x: number, z: number }} from @param {{ x: number, z: number }} prey @param {{ view: (x: number, y: number, z: number) => boolean, cat: { x: number, y?: number, z: number } }} [sight] @returns {{ base: V3, land: V3 }} */
+export function hushTryPath(from, prey, sight) {
+  const path = (/** @type {{ x: number, z: number }} */ a) => {
+    const d = Math.hypot(prey.x - a.x, prey.z - a.z) || 1;
+    const k = Math.max(0, (d - 0.5) / d);
+    return { base: { x: a.x, y: 0, z: a.z }, land: { x: a.x + (prey.x - a.x) * k, y: 0, z: a.z + (prey.z - a.z) * k } };
+  };
+  if (!sight) return path(from);
+  const y = sight.cat.y ?? 0;
+  const seen = (/** @type {{ base: V3, land: V3 }} */ q) => [0, 0.5, 1].every((u) => sight.view(q.base.x + (q.land.x - q.base.x) * u, y, q.base.z + (q.land.z - q.base.z) * u));
+  for (let w = 0; w < 1; w += 0.25) { // w: how far the start is drawn in toward the cat
+    const q = path({ x: from.x + (sight.cat.x - from.x) * w, z: from.z + (sight.cat.z - from.z) * w });
+    if (seen(q)) return q;
+  }
+  return path({ x: sight.cat.x, z: sight.cat.z });
+}
+
+// The mark for the next Hush show: once one is done and the lesson is idle again, the prey in reach that has not bolted (else null).
+/** @param {{ learned: boolean, halves: number, phase: string }} s @param {{ c: { fleeing?: boolean, group?: unknown } } | null} p @returns {{ n: number, at: { x: number, z: number } } | null} */
+export function hushAsk(s, p) {
+  const g = /** @type {Obj | undefined} */ (p?.c.group);
+  return p && g && !p.c.fleeing && !s.learned && s.halves > 0 && s.phase === 'idle' ? { n: s.halves, at: { x: g.position.x, z: g.position.z } } : null;
 }
 
 // What the camera sees: a frustum, set once a frame, for "out of view" (follow.js puts her back when she has been out of it).

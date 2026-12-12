@@ -9,9 +9,12 @@ export { runQuietly } from './quiet.js';
 export { useJobTools } from './tools.js';
 export { registerActor, registerStepFx, atGround } from './kindslive.js';
 export { registerEnding } from './shared.js';
+export { createStepSay } from './say.js'; // (these two ride in the core chunk: the runner's own is at its 15 kB)
+export { liftFor } from './lift.js';
+export { createGreeter } from './greet.js'; // (in the core chunk too, for the same reason)
 export { createJobSet } from './notice.js';
 export { availableJobs, cardLine, promoteJob, jobsFor, JOB_SET } from './jobset.js';
-export { jobCardFor as cardFor, loadTwo } from './places/registry.js';
+export { jobCardFor as cardFor, loadTwo, jobCueMissing } from './places/registry.js';
 export { RECIPES_BY_PLACE, registerPlace, loadPlace }; // each place is its own lazy chunk (places/registry.js); only loaded places deal jobs
 
 // DEV AID: ?jobs=1&jobdev=<recipe-id> (both spelled out: jobs being on by default is not enough) deals that recipe in any pilot place, whatever the place's own list says, so a real walk can be played and
@@ -22,7 +25,7 @@ export { RECIPES_BY_PLACE, registerPlace, loadPlace }; // each place is its own 
 // (a real id is found once its place is loaded; the test recipes always)
 const DEV_TEST_RECIPES = Object.freeze({ 'test-ball': TEST_RECIPE, ...Object.fromEntries(Object.values(TEST_RECIPES).map((r) => [r.id, r])) });
 const devRecipes = () => ({ ...Object.fromEntries(Object.values(RECIPES_BY_PLACE).flat().map((r) => [r.id, r])), ...DEV_TEST_RECIPES });
-export function devRecipe(search) {
+export function devRecipe(/** @type {unknown} */ search) {
   try {
     const q = new URLSearchParams(typeof search === 'string' ? search : '');
     if (q.get('jobs') !== '1') return null;
@@ -32,10 +35,10 @@ export function devRecipe(search) {
 }
 
 // Which job this walk gets (or null): the pick for a place, filtered by what each recipe needs. `can(need)` says whether a need ('grow', ...) is met.
-export function planJob(areaId, /** @type {{ roomSeed?: number, visits?: number, last?: string, resumeId?: string, can?: (need: string) => boolean, search?: string }} */ { roomSeed, visits, last, resumeId, can = () => true, search = globalThis.location?.search } = {}) {
+export function planJob(/** @type {string} */ areaId, /** @type {{ roomSeed?: number, visits?: number, last?: string, resumeId?: string, can?: (need: string) => boolean, search?: string }} */ { roomSeed, visits, last, resumeId, can = () => true, search = globalThis.location?.search } = {}) {
   const dev = devRecipe(search);
   if (dev) return dev;
-  const ok = (j) => (j.needs ?? []).every((n) => can(n));
+  const ok = (/** @type {Record<string, unknown>} */ j) => (/** @type {string[]} */ (j.needs) ?? []).every((/** @type {string} */ n) => can(n));
   // A walk picked up again (resumeId: the saved job's id) is dealt THAT recipe, finished or not, so a finished job is not followed by a second, unpaid one.
   const again = resumeId ? (RECIPES_BY_PLACE[areaId] ?? []).find((j) => j.id === resumeId && ok(j)) : null;
   const r = again ?? pickJob(RECIPES_BY_PLACE[areaId], { roomSeed, visits, last, can: ok });
@@ -45,11 +48,11 @@ export function planJob(areaId, /** @type {{ roomSeed?: number, visits?: number,
 
 // The recipes a walk may NOTICE (job sets: every job in the place, all day; not one dealt at the start). In a room only the room seed's pick: the room has no way to say
 // "I started that one", so every device offers the same single job. ?jobdev= still deals one recipe at once. A walk picked up again keeps its saved job in the list.
-export function planJobs(areaId, /** @type {{ roomSeed?: number, visits?: number, last?: string, resumeId?: string, can?: (need: string) => boolean, search?: string }} */ opts = {}) {
+export function planJobs(/** @type {string} */ areaId, /** @type {{ roomSeed?: number, visits?: number, last?: string, resumeId?: string, can?: (need: string) => boolean, search?: string }} */ opts = {}) {
   const { roomSeed, can = () => true, search = globalThis.location?.search } = opts;
   const dev = devRecipe(search);
   if (dev) return dev;
-  const ok = (j) => (j.needs ?? []).every((n) => can(n));
+  const ok = (/** @type {Record<string, unknown>} */ j) => (/** @type {string[]} */ (j.needs) ?? []).every((/** @type {string} */ n) => can(n));
   if (roomSeed !== undefined && roomSeed !== null) { const one = planJob(areaId, opts); return one ? [one] : null; }
   const all = (RECIPES_BY_PLACE[areaId] ?? []).filter(ok);
   return all.length ? all : null;

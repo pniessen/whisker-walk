@@ -28,7 +28,11 @@ import { createMoonSound } from './moonsound.js';
 export const RINGS_NEAR = 42; // m from the row's middle: farther than this the hoops' one draw call is skipped (a hoop 1.2 m wide at 42 m is a speck; the draw budget is tight at the dome)
 export const HINT_NEAR = 9; // m from the first ring: the hint shows once a walk
 const SAY = { 'moon.ring.hint': () => phrase('moon.ring.hint'), 'moon.ring.all': () => phrase('moon.ring.all') };
-const say = (key) => bus.emit('discovery', { type: 'greenhousenote', key, label: SAY[key](), points: 0, repeat: false });
+/** @typedef {{ update: (dt: number, t: number, ctx: unknown) => void, jump: (ctx: unknown) => boolean, late: (dt: number, t: number, ctx: unknown) => void, busy: boolean, speed: number }} MoonTraversal */
+/** @typedef {{ pounceTime: number, freezeTime: number, idleTime: number, perched?: unknown, perchHold?: unknown, chasing?: unknown, fight?: unknown, cat?: { userData?: { breed?: string } }, traversal?: MoonTraversal }} MoonSession */
+/** @typedef {ReturnType<typeof import('../player.js').createPlayer>} MoonPlayer */
+/** @typedef {{ cat: import('three').Object3D, player: MoonPlayer, session: MoonSession }} MoonCtx */
+const say = (/** @type {keyof typeof SAY} */ key) => bus.emit('discovery', { type: 'greenhousenote', key, label: SAY[key](), points: 0, repeat: false });
 const ROW = Object.freeze({ x: 0, z: -17 });
 const FRESH = 0.06; // s: a pounce window this close to its full length is a press made since the last frame
 
@@ -42,8 +46,8 @@ export function createBoundLive({ scene, reducedMotion = false, ground, collider
   let allLit = false;
   let hinted = false;
   // the walk's pounce window for the Moon (placephysics.js); the bound's own arc is the same parabola whatever the reduced-motion setting says
-  const logicalArc = (breed) => placeArc(pounceArc(progression?.state, { reducedMotion: false }), 'moon', breed);
-  const world = { bounds: P.MOON_BOUNDS, colliders, rifts: P.RIFTS, canStep: ground?.canStep ? (ax, az, bx, bz) => ground.canStep(ax, az, bx, bz) : null };
+  const logicalArc = (/** @type {string | undefined} */ breed) => placeArc(pounceArc(progression?.state, { reducedMotion: false }), 'moon', breed);
+  const world = { bounds: P.MOON_BOUNDS, colliders, rifts: P.RIFTS, canStep: ground?.canStep ? (/** @type {number} */ ax, /** @type {number} */ az, /** @type {number} */ bx, /** @type {number} */ bz) => ground.canStep(ax, az, bx, bz) : null };
 
   let st = /** @type {ReturnType<typeof startBound> | null} */ (null); // the flight
   let flying = false;
@@ -55,6 +59,7 @@ export function createBoundLive({ scene, reducedMotion = false, ground, collider
   let hookOrig = /** @type {{ update: (dt: number, t: number, ctx: unknown) => void, jump: (ctx: unknown) => boolean, late: (dt: number, t: number, ctx: unknown) => void, busy: boolean, speed: number }} */ (/** @type {unknown} */ (null));
   let installed = false;
 
+  /** @param {number} i */
   function light(i) {
     if (lit.has(i)) return;
     lit.add(i);
@@ -69,6 +74,7 @@ export function createBoundLive({ scene, reducedMotion = false, ground, collider
     }
   }
 
+  /** @param {number} ax @param {number} az @param {number} ay @param {number} bx @param {number} bz @param {number} by */
   function checkRings(ax, az, ay, bx, bz, by) {
     P.RING_GATES.forEach((g, i) => {
       if (lit.has(i)) return;
@@ -77,6 +83,7 @@ export function createBoundLive({ scene, reducedMotion = false, ground, collider
     });
   }
 
+  /** @param {import('three').Object3D} cat @param {MoonPlayer} player @param {MoonSession} session */
   function finish(cat, player, session) {
     flying = false;
     flewThisFrame = true;
@@ -91,6 +98,7 @@ export function createBoundLive({ scene, reducedMotion = false, ground, collider
     }
   }
 
+  /** @param {number} dt @param {number} t @param {MoonCtx} ctx */
   function pre(dt, t, { cat, player, session }) {
     if (!cat || !player || !session) return;
     if (!flying) {
@@ -99,7 +107,7 @@ export function createBoundLive({ scene, reducedMotion = false, ground, collider
       decided = true; // one look per press: the frames after it would read the speed the press's own lunge gave her
       const arc = logicalArc(session.cat?.userData?.breed);
       if (session.pounceTime < arc.time - FRESH) return; // not a press made since the last frame
-      if (!boundWanted({ lastSpeed, inputHeld: player.inputActive, stalking: player.stalking, perched: session.perched, swimming: player.swimming })) return;
+      if (!boundWanted({ lastSpeed, inputHeld: player.inputActive, stalking: player.stalking, perched: /** @type {boolean | undefined} */ (session.perched), swimming: player.swimming })) return;
       const d = player.inputDirection();
       if (!(d.x || d.z)) return;
       st = startBound({ x: cat.position.x, z: cat.position.z, dx: d.x, dz: d.z, speed: boundSpeed(lastSpeed), T: session.pounceTime, H: arc.height });
@@ -130,14 +138,15 @@ export function createBoundLive({ scene, reducedMotion = false, ground, collider
   }
 
   const hook = {
-    update(dt, t, ctx) { hookOrig.update(dt, t, ctx); pre(dt, t, ctx); },
-    jump(ctx) { return flying ? true : hookOrig.jump(ctx); },
-    late(dt, t, ctx) {
+    update(/** @type {number} */ dt, /** @type {number} */ t, /** @type {MoonCtx} */ ctx) { hookOrig.update(dt, t, ctx); pre(dt, t, ctx); },
+    jump(/** @type {MoonCtx} */ ctx) { return flying ? true : hookOrig.jump(ctx); },
+    late(/** @type {number} */ dt, /** @type {number} */ t, /** @type {MoonCtx} */ ctx) {
       hookOrig.late(dt, t, ctx);
       lastSpeed = ctx?.player ? ctx.player.speed : 0;
       flewThisFrame = flying;
     },
   };
+  /** @param {MoonSession} session */
   function install(session) {
     if (installed || !session || !session.traversal) return;
     hookSession = session;
@@ -163,6 +172,7 @@ export function createBoundLive({ scene, reducedMotion = false, ground, collider
     get lift() { return reducedMotion || !st ? 0 : boundY(st); },
     get flying() { return flying; },
     get boundY() { return boundY(st); },
+    /** @param {number} dt @param {number} t @param {{ x: number, z: number }} catPos @param {unknown} camera @param {MoonSession | null} session */
     update(dt, t, catPos, camera, session) {
       if (session) install(session);
       rings.mesh.visible = Math.hypot(catPos.x - ROW.x, catPos.z - ROW.z) <= RINGS_NEAR;

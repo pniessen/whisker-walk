@@ -15,11 +15,11 @@ export const STATS = Object.freeze(['speed', 'agility', 'stealth', 'senses', 'co
 // (these tags move to src/catstats/tags.js once Track A's file exists: a one-line follow-up)
 
 // place, short name (the nameKey is job.name.<place>.<short>), id, source, stats
-const R = (place, id, short, stats) => ({ id, place, source: /** @type {JobSource} */ ('recipe'), stats, nameKey: `job.name.${place}.${short}` });
-const H = (source, place, short, stats) => ({ id: `${place}-${short}`, place, source, stats, nameKey: `job.name.${place}.${short}` });
-const E = (place, short, stats) => H('errand-of-day', place, short, stats);
+const R = (/** @type {string} */ place, /** @type {string} */ id, /** @type {string} */ short, /** @type {string[]} */ stats) => ({ id, place, source: /** @type {JobSource} */ ('recipe'), stats, nameKey: `job.name.${place}.${short}` });
+const H = (/** @type {JobSource} */ source, /** @type {string} */ place, /** @type {string} */ short, /** @type {string[]} */ stats) => ({ id: `${place}-${short}`, place, source, stats, nameKey: `job.name.${place}.${short}` });
+const E = (/** @type {string} */ place, /** @type {string} */ short, /** @type {string[]} */ stats) => H('errand-of-day', place, short, stats);
 const CYCLE = [['senses', 'heart'], ['agility', 'speed'], ['stealth', 'courage'], ['heart', 'agility'], ['speed', 'senses'], ['courage', 'heart']];
-const kinds = (place, shorts) => shorts.map((s, i) => E(place, s, CYCLE[i % CYCLE.length]));
+const kinds = (/** @type {string} */ place, /** @type {string[]} */ shorts) => shorts.map((/** @type {string} */ s, /** @type {number} */ i) => E(place, s, CYCLE[i % CYCLE.length]));
 
 export const JOB_SET = Object.freeze(/** @type {readonly JobRow[]} */ ([
   R('neighborhood', 'neighborhood-glasses', 'glasses', ['stealth', 'courage']), R('neighborhood', 'neighborhood-gate', 'gate', ['agility', 'senses']), R('park', 'park-feathers', 'feathers', ['senses', 'heart']), R('park', 'park-butterfly', 'butterfly', ['stealth', 'heart']), // batch A (job sets B2)

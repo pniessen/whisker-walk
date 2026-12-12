@@ -1,0 +1,157 @@
+// Every hand on the world map: pointers, the wheel and the right button (through the gesture reader, gestures.js), the held
+// arrow keys, the zoom keys, the game pad, and a pad's or Tab's hop onto a place. What comes of it goes to the walker, the
+// camera and the controller (index.js) through the callbacks here.
+import { createGestures, wheelIntent, keyIntent, padCamera } from './gestures.js';
+import { stickToMove } from '../gamepadinput.js';
+import { tripToPoint } from './model.js';
+import { TAP_SNAP } from './graph.js';
+import { createArrows } from './arrows.js';
+
+/** @typedef {import('./gestures.js').Intent} Intent */
+
+/** The first standard game pad, or null. */
+function standardPad() {
+  try { return [...(globalThis.navigator?.getGamepads?.() ?? [])].find((p) => p?.connected && p.mapping === 'standard') ?? null; } catch { return null; }
+}
+
+/** The hand on the map this frame: held arrows, the pad's left stick, or a drag. The strongest wins. */
+function handPush(/** @type {ReturnType<typeof createArrows>} */ arrows, /** @type {{ x: number, z: number, mag: number } | null} */ drag, /** @type {number} */ dt) {
+  const { keys: held, secs: keySecs } = arrows.frame(dt);
+  let secs = held.size ? keySecs : dt;
+  let dx = (held.has('ArrowRight') ? 1 : 0) - (held.has('ArrowLeft') ? 1 : 0);
+  let dz = (held.has('ArrowDown') ? 1 : 0) - (held.has('ArrowUp') ? 1 : 0);
+  let mag = dx || dz ? 1 : 0;
+  if (mag) { const n = Math.hypot(dx, dz); dx /= n; dz /= n; }
+  if (drag && drag.mag > mag) { ({ x: dx, z: dz, mag } = drag); secs = dt; }
+  const pad = standardPad();
+  if (pad) { const s = stickToMove(pad.axes[0], pad.axes[1]); if (s.mag > mag) { ({ x: dx, z: dz, mag } = s); secs = dt; } }
+  return { dx, dz, mag, secs };
+}
+
+/**
+ * The map's own events: pointers, the wheel and the right button go through the gesture reader (gestures.js) to `apply`.
+ * @param {HTMLElement} view @param {ReturnType<typeof createGestures>} gestures
+ * @param {(list: Intent[]) => void} apply @param {() => boolean} canWheel
+ */
+export function listenView(view, gestures, apply, canWheel) {
+  const point = (/** @type {PointerEvent} */ ev) => { const r = view.getBoundingClientRect(); return { id: ev.pointerId, x: ev.clientX - r.left, y: ev.clientY - r.top, type: ev.pointerType, button: ev.button }; };
+  const onStop = (/** @type {Event} */ ev) => !!(/** @type {Element | null} */ (ev.target))?.closest?.('[data-wwm-stop]');
+  const capture = (/** @type {PointerEvent} */ ev) => { try { view.setPointerCapture?.(ev.pointerId); } catch { /* a nicety */ } };
+  view.addEventListener('pointerdown', (ev) => {
+    if (onStop(ev) && gestures.mode === 'none') return; // a place's own button
+    const p = point(ev);
+    if (p.type === 'mouse' && p.button > 0) capture(ev);
+    apply(gestures.down(p));
+  });
+  view.addEventListener('pointermove', (ev) => { const out = gestures.move(point(ev)); if (out.some((i) => i.walk)) capture(ev); apply(out); });
+  view.addEventListener('pointerup', (ev) => { const out = gestures.up(point(ev)); apply(onStop(ev) ? out.filter((i) => !i.tap) : out); });
+  view.addEventListener('pointercancel', (ev) => apply(gestures.cancel(ev.pointerId)));
+  view.addEventListener('wheel', (ev) => { const it = canWheel() ? wheelIntent(ev) : null; if (it) { ev.preventDefault(); apply([it]); } }, { passive: false });
+  view.addEventListener('contextmenu', (ev) => ev.preventDefault()); // the right button looks around
+}
+
+const ARROWS = { ArrowLeft: [-1, 0], ArrowRight: [1, 0], ArrowUp: [0, -1], ArrowDown: [0, 1] };
+
+/**
+ * @param {{
+ *   root: HTMLElement, view: HTMLElement, doc: Document,
+ *   getScene: () => ReturnType<typeof import('./scene.js').createWorldScene> | null,
+ *   getModel: () => ReturnType<typeof import('./model.js').walkMapModel>,
+ *   walker: ReturnType<typeof import('./walker.js').createWalker>,
+ *   attached: () => boolean, listOpen: () => boolean, cardOpen: () => boolean, closeCard: () => unknown,
+ *   forget: () => void,
+ *   go: (trip: ReturnType<typeof tripToPoint>) => unknown, visit: (id: string) => void,
+ *   intents: (list: Intent[]) => void,
+ *   redraw: () => void }} o `forget`: the place she was sent to no longer counts (a hand took over)
+ */
+export function createMapInput({ root, view, doc, getScene, getModel, walker, attached, listOpen, cardOpen, closeCard, forget, go, visit, intents, redraw }) {
+  const gestures = createGestures();
+  const arrows = createArrows(); // arrow keys held now
+  let drag = /** @type {{ x: number, z: number, mag: number } | null} */ (null); // a finger or a mouse dragging on the map: a stick
+  let focused = /** @type {string | null} */ (null); // the place's name that had the focus last
+
+  /** Carry out what a hand means (gestures.js): walk her, tap to travel, or move the camera. */
+  function apply(/** @type {Intent[]} */ list) {
+    if (list.length) intents(list);
+    for (const it of list) {
+      if (it.stop) walker.cancel(); // any input stops her
+      if ('walk' in it) drag = it.walk ?? null;
+      const scene = getScene();
+      if (it.tap && scene) {
+        const hit = scene.tap?.(it.tap.x, it.tap.y); // the style's own (a die rolls; a token is its place)
+        if (hit) { if (hit !== 'dice') visit(hit); redraw(); continue; }
+        const g = scene.pick(it.tap.x, it.tap.y);
+        if (g) go(tripToPoint(getModel(), walker.pos, g.x, g.z, TAP_SNAP));
+      }
+      const now = getScene();
+      if (!now || listOpen()) continue;
+      if (it.pan) now.cam.panPx(it.pan.dx, it.pan.dy, view.clientHeight || 1);
+      if (it.zoom) now.cam.zoomBy(it.zoom, !it.smooth);
+      if (it.tilt) now.cam.tiltBy(it.tilt, !it.smooth);
+      redraw();
+    }
+  }
+  /** Her walking by hand, this frame. */
+  function steer(/** @type {number} */ dt) {
+    if (listOpen()) { walker.drive(0, 0, 0, dt); return; }
+    const { dx, dz, mag, secs } = handPush(arrows, drag, dt);
+    if (mag > 0 && walker.cancel()) forget(); // a hand on the map ends a walk she was sent on
+    const [mx, mz] = getScene()?.steer?.(dx, dz) ?? [dx, dz]; // (the screen's directions on the map)
+    if (walker.drive(mx, mz, mag, secs)) { if (cardOpen() && !walker.pos.node) closeCard(); redraw(); }
+  }
+  /** The pad's camera (right stick, triggers, shoulders), and her walking pulling the view back to her. */
+  function lookAround(/** @type {number} */ dt) {
+    const cam = listOpen() || !getScene() ? null : padCamera(standardPad(), dt);
+    if (cam) apply([{ ...(cam.pan ? { pan: cam.pan } : {}), zoom: cam.zoom, tilt: cam.tilt }]);
+    const looking = !!cam?.pan || ['mouse', 'pinch', 'tilt'].includes(gestures.mode); // a hand is moving the view, so her walking does not pull it back yet
+    const scene = getScene();
+    if (scene && walker.moving && !looking && (scene.cam.pan.x || scene.cam.pan.z)) scene.cam.backToCat();
+  }
+
+  listenView(view, gestures, apply, () => !!getScene() && !listOpen());
+  // the pad's hop (or a keyboard Tab) to a place walks her there
+  root.addEventListener('focusin', (ev) => {
+    const t = /** @type {Element | null} */ (ev.target)?.closest?.('[data-wwm-stop]');
+    if (!t) return;
+    focused = t.getAttribute('data-wwm-stop');
+    const padded = doc.body?.classList?.contains('pad-focus');
+    let visible = false;
+    try { visible = !!t.matches(':focus-visible'); } catch { /* old engine */ }
+    if (padded || visible) visit(/** @type {string} */ (focused));
+  });
+  const keyOk = (/** @type {KeyboardEvent} */ ev, any = false) => {
+    if (!attached() || !getScene() || ev.altKey || ev.ctrlKey || ev.metaKey || !(any || Object.hasOwn(ARROWS, ev.key))) return false;
+    const tag = /** @type {Element | null} */ (ev.target)?.tagName?.toLowerCase();
+    return !(tag === 'input' || tag === 'textarea' || tag === 'select' || listOpen());
+  };
+  // the arrows are held: she walks while they are down (the frame reads the set), and stops where she is when they are let go
+  const onKey = (/** @type {KeyboardEvent} */ ev) => {
+    const zoom = keyIntent(ev.key); // + or = in, - out
+    if (zoom && keyOk(ev, true)) { ev.preventDefault(); apply([zoom]); return; }
+    if (!keyOk(ev)) return;
+    ev.preventDefault();
+    if (!arrows.has(ev.key)) { walker.cancel(); forget(); }
+    arrows.press(ev.key, !!walker.pos.node);
+  };
+  const onKeyUp = (/** @type {KeyboardEvent} */ ev) => { arrows.release(ev.key); };
+  /** Every hand let go. */
+  const release = () => { arrows.clear(); drag = null; gestures.reset(); };
+  const onShow = () => redraw(); // (a page put away may come back with its picture gone: draw it again)
+  doc.addEventListener('keydown', onKey);
+  doc.addEventListener('keyup', onKeyUp);
+  doc.addEventListener('visibilitychange', onShow);
+  globalThis.addEventListener?.('blur', release);
+
+  return {
+    release,
+    get focused() { return focused; },
+    /** The hand's part of a frame. */
+    frame(/** @type {number} */ dt) { steer(dt); lookAround(dt); },
+    dispose() {
+      doc.removeEventListener('keydown', onKey);
+      doc.removeEventListener('keyup', onKeyUp);
+      doc.removeEventListener('visibilitychange', onShow);
+      globalThis.removeEventListener?.('blur', release);
+    },
+  };
+}

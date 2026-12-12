@@ -21,18 +21,23 @@ import { COL, paintBy, bx, bm, cy, sp } from './lighthouseparts.js';
 import { Soup } from './lighthousebeauty.js';
 
 const UP = [0, 1, 0];
+/** @typedef {number[]} Pt3 a point: x, y, z */
+/** @typedef {ReturnType<typeof import('./lighthouseparts.js').createKit>} StoryKit the place's piece buckets */
+/** @typedef {Record<string, import('three').Material>} StoryMats the place's materials by name */
 
 // A flat quad (four corners in order) facing `n`: wound so the front is the side `n` points to.
+/** @param {Soup} S @param {Pt3} a @param {Pt3} b @param {Pt3} c @param {Pt3} d @param {number} hex @param {Pt3} [n] @param {boolean} [both] */
 function face(S, a, b, c, d, hex, n = [0, 0, 1], both = false) {
   const ux = b[0] - a[0]; const uy = b[1] - a[1]; const uz = b[2] - a[2];
   const vx = c[0] - a[0]; const vy = c[1] - a[1]; const vz = c[2] - a[2];
   const dot = (uy * vz - uz * vy) * n[0] + (uz * vx - ux * vz) * n[1] + (ux * vy - uy * vx) * n[2];
   const f = dot >= 0;
-  const t = (p, q, r) => (f ? S.tri(p, q, r, hex, hex, hex, n) : S.tri(p, r, q, hex, hex, hex, n));
+  const t = (/** @type {Pt3} */ p, /** @type {Pt3} */ q, /** @type {Pt3} */ r) => (f ? S.tri(p, q, r, hex, hex, hex, n) : S.tri(p, r, q, hex, hex, hex, n));
   t(a, b, c); t(a, c, d);
   if (both) { const m = [-n[0], -n[1], -n[2]]; (f ? S.tri(a, c, b, hex, hex, hex, m) : S.tri(a, b, c, hex, hex, hex, m)); (f ? S.tri(a, d, c, hex, hex, hex, m) : S.tri(a, c, d, hex, hex, hex, m)); }
 }
 // One triangle facing `n` (and the back too when `both`).
+/** @param {Soup} S @param {Pt3} a @param {Pt3} b @param {Pt3} c @param {number} hex @param {Pt3} [n] @param {boolean} [both] */
 function tri1(S, a, b, c, hex, n = [0, 0, 1], both = false) {
   const dot = ((b[1] - a[1]) * (c[2] - a[2]) - (b[2] - a[2]) * (c[1] - a[1])) * n[0] + ((b[2] - a[2]) * (c[0] - a[0]) - (b[0] - a[0]) * (c[2] - a[2])) * n[1] + ((b[0] - a[0]) * (c[1] - a[1]) - (b[1] - a[1]) * (c[0] - a[0])) * n[2];
   if (dot >= 0) S.tri(a, b, c, hex, hex, hex, n); else S.tri(a, c, b, hex, hex, hex, n);
@@ -42,7 +47,8 @@ function tri1(S, a, b, c, hex, n = [0, 0, 1], both = false) {
 // ---- the harbour post ---------------------------------------------------------------------------------
 const HX = 11.6; const HZ = 32.6;
 // the board's geometry 1.3 times as large about its middle (HX + 0.7, 1.35, HZ); the post and the cormorant's perch do not move
-const boardUp = (g) => { g.translate(-(HX + 0.7), -1.35, -HZ); g.scale(1.3, 1.3, 1.3); g.translate(HX + 0.7, 1.35, HZ); return g; };
+const boardUp = (/** @type {import('three').BufferGeometry} */ g) => { g.translate(-(HX + 0.7), -1.35, -HZ); g.scale(1.3, 1.3, 1.3); g.translate(HX + 0.7, 1.35, HZ); return g; };
+/** @param {StoryKit} kit @param {StoryMats} M */
 function harbourPost(kit, M) {
   kit.put('wood', M.wood, [
     bx(HX - 0.07, HX + 0.07, 0, 1.95, HZ - 0.07, HZ + 0.07, COL.post),
@@ -72,13 +78,14 @@ function harbourPost(kit, M) {
   // the lifebuoy on its rope: red and white by the quarter (pass 8: a third bigger, so it reads from the arrival)
   const bxc = HX - 0.5; const byc = 1.2;
   const ring = new THREE.TorusGeometry(0.36, 0.1, 4, 8).translate(bxc, byc, HZ + 0.1);
-  kit.put('paint', M.paint, paintBy(ring, (x, y) => (Math.floor(((Math.atan2(y - byc, x - bxc) + Math.PI) / (Math.PI / 4)) % 8) % 2 ? 0xf2eee4 : COL.red)), { noCast: true });
+  kit.put('paint', M.paint, paintBy(ring, (/** @type {number} */ x, /** @type {number} */ y) => (Math.floor(((Math.atan2(y - byc, x - bxc) + Math.PI) / (Math.PI / 4)) % 8) % 2 ? 0xf2eee4 : COL.red)), { noCast: true });
   kit.put('wood', M.wood, bm(HX - 0.05, 1.9, HZ + 0.09, bxc, byc + 0.4, HZ + 0.1, 0.025, 0.025, COL.rope), { noCast: true });
 }
 
 // ---- the drying rack ----------------------------------------------------------------------------------
 const RX = 23.6; const RZ = 30.6;
-const rackUp = (g) => { g.translate(-RX, 0, -RZ); g.scale(1.25, 1.25, 1.25); g.translate(RX, 0, RZ); return g; }; // (pass 8: a quarter bigger, standing on the same ground)
+const rackUp = (/** @type {import('three').BufferGeometry} */ g) => { g.translate(-RX, 0, -RZ); g.scale(1.25, 1.25, 1.25); g.translate(RX, 0, RZ); return g; }; // (pass 8: a quarter bigger, standing on the same ground)
+/** @param {StoryKit} kit @param {StoryMats} M */
 function dryingRack(kit, M) {
   kit.put('wood', M.wood, [
     bx(RX - 1.25, RX - 1.15, 0, 1.7, RZ - 0.05, RZ + 0.05, COL.post),
@@ -100,9 +107,10 @@ function dryingRack(kit, M) {
   });
   kit.put('paint', M.paint, rackUp(S.geometry()), { noCast: true });
 }
-const shade = (hex) => new THREE.Color(hex).multiplyScalar(0.8).getHex();
+const shade = (/** @type {number} */ hex) => new THREE.Color(hex).multiplyScalar(0.8).getHex();
 
 // ---- the patched sail ---------------------------------------------------------------------------------
+/** @param {StoryKit} kit @param {StoryMats} M */
 function patchedSail(kit, M) {
   const mx = 7.9; const mz = 31.3;
   kit.put('wood', M.wood, [
@@ -113,7 +121,7 @@ function patchedSail(kit, M) {
   const A = [mx, 2.25, mz]; const B = [mx, 0.64, mz]; const C = [mx - 1.7, 0.74, mz - 0.24];
   const n = [0, 0.14, 1];
   tri1(S, A, B, C, 0xeee3c6, n, true);
-  const at = (u, v) => [A[0] + (B[0] - A[0]) * u + (C[0] - A[0]) * v, A[1] + (B[1] - A[1]) * u + (C[1] - A[1]) * v, A[2] + (B[2] - A[2]) * u + (C[2] - A[2]) * v];
+  const at = (/** @type {number} */ u, /** @type {number} */ v) => [A[0] + (B[0] - A[0]) * u + (C[0] - A[0]) * v, A[1] + (B[1] - A[1]) * u + (C[1] - A[1]) * v, A[2] + (B[2] - A[2]) * u + (C[2] - A[2]) * v];
   [[0.22, 0.16, 0xc2402f], [0.5, 0.2, 0x3a6ea5], [0.4, 0.38, 0xd9a93a]].forEach(([u, v, hex]) => {
     const pts = [at(u, v), at(u + 0.12, v), at(u + 0.12, v + 0.14), at(u, v + 0.14)];
     for (const o of [0.012, -0.012]) face(S, pts[0].map((q, k) => q + n[k] * o), pts[1].map((q, k) => q + n[k] * o), pts[2].map((q, k) => q + n[k] * o), pts[3].map((q, k) => q + n[k] * o), hex, o > 0 ? n : [-n[0], -n[1], -n[2]]);
@@ -122,6 +130,7 @@ function patchedSail(kit, M) {
 }
 
 // ---- the pool sign, the logbook and spyglass ------------------------------------------------------------
+/** @param {StoryKit} kit @param {StoryMats} M */
 function poolSign(kit, M) {
   const x = 19.6; const z = 27.6;
   kit.put('wood', M.wood, [bx(x - 0.06, x + 0.06, 0, 1.25, z - 0.06, z + 0.06, COL.post), bx(x - 0.42, x + 0.42, 0.78, 1.22, z + 0.05, z + 0.09, 0xd9cfae)], { noCast: true });
@@ -131,6 +140,7 @@ function poolSign(kit, M) {
   tri1(S, [x + 0.14, 1.03, zz], [x + 0.3, 1.14, zz], [x + 0.2, 0.96, zz], 0xd9663b, n);
   kit.put('paint', M.paint, S.geometry(), { noCast: true });
 }
+/** @param {StoryKit} kit @param {StoryMats} M */
 function logbook(kit, M) {
   const x = 7.2; const z = 35.6; const y = 0.62; // the barrel's lid
   kit.put('paint', M.paint, [
@@ -142,6 +152,7 @@ function logbook(kit, M) {
 }
 
 // ---- by the cottage door and on the bench ---------------------------------------------------------------
+/** @param {StoryKit} kit @param {StoryMats} M */
 function keepersThings(kit, M) {
   const Y = P.PLATEAU_Y;
   // the keeper's cat's bowl and a patchwork blanket by the door
@@ -154,6 +165,7 @@ function keepersThings(kit, M) {
   kit.put('paint', M.paint, S.geometry(), { noCast: true });
 }
 
+/** @param {StoryKit} kit @param {StoryMats} M */
 export function drawStory(kit, M) {
   harbourPost(kit, M);
   dryingRack(kit, M);

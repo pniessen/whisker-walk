@@ -11,10 +11,13 @@ const CSS = `
   font-size: 14px; max-width: 300px; text-shadow: 0 1px 1px rgba(0,0,0,0.6);
 }
 .hud-job.hidden { display: none; }
-.hud-job.tap { pointer-events: auto; cursor: pointer; touch-action: manipulation; }
+.hud-job.tap { pointer-events: auto; z-index: 2; cursor: pointer; touch-action: manipulation; }
 #hud.job-on #hud-goals { display: none; }
 #hud.job-glimpse .hud-job { visibility: hidden; } /* the caption says the same words, and on a phone it would sit over the box */
 .hud-job .job-head { font-weight: 700; margin-bottom: 4px; overflow-wrap: anywhere; }
+.hud-job .job-say { margin-bottom: 5px; font-size: 13px; line-height: 1.25; color: #ffe9b8; display: -webkit-box; -webkit-box-orient: vertical; -webkit-line-clamp: 2; overflow: hidden; }
+html.phone .hud-job .job-say, body.touch-mode .hud-job .job-say { margin-bottom: 3px; font-size: 12px; }
+html.tv .hud-job .job-say, html.tv body.touch-mode .hud-job .job-say { font-size: calc(24px * var(--tv-s, 1)); margin-bottom: calc(8px * var(--tv-s, 1)); }
 .hud-job ol { list-style: none; margin: 0; padding: 0; display: flex; gap: 6px; flex-wrap: wrap; }
 .hud-job li { min-width: 28px; height: 28px; line-height: 28px; text-align: center; font-size: 20px; border-radius: 8px; background: rgba(255,255,255,0.1); }
 .hud-job li.now { background: rgba(255,246,226,0.35); animation: job-now 1.4s ease-in-out infinite; }
@@ -48,7 +51,7 @@ html.tv .hud-job .job-finish { font-size: calc(28px * var(--tv-s, 1)); }
 `;
 
 // One style element for everything the jobs chunk draws. `extra` is appended once (keyed by its first selector).
-export function ensureJobStyle(hudRoot, extra = '') {
+export function ensureJobStyle(/** @type {HTMLElement} */ hudRoot, extra = '') {
   const doc = hudRoot.ownerDocument ?? document;
   let st = doc.getElementById(STYLE_ID);
   if (!st) {
@@ -62,7 +65,7 @@ export function ensureJobStyle(hudRoot, extra = '') {
   return st;
 }
 
-export function createJobBox(hudRoot, { reduced = false, onTap = /** @type {(() => void) | null} */ (null) } = {}) {
+export function createJobBox(/** @type {HTMLElement} */ hudRoot, { reduced = false, onTap = /** @type {(() => void) | null} */ (null) } = {}) {
   const doc = hudRoot.ownerDocument ?? document;
   ensureJobStyle(hudRoot);
   const el = doc.createElement('div');
@@ -74,13 +77,13 @@ export function createJobBox(hudRoot, { reduced = false, onTap = /** @type {(() 
     el.classList.add('tap');
     el.setAttribute('role', 'button');
     el.setAttribute('aria-label', phrase('job.ask'));
-    el.addEventListener('pointerdown', (e) => { e.stopPropagation?.(); });
-    el.addEventListener('click', (e) => { e.stopPropagation?.(); onTap(); });
+    el.addEventListener('pointerdown', (/** @type {Event} */ e) => { e.stopPropagation?.(); });
+    el.addEventListener('click', (/** @type {Event} */ e) => { e.stopPropagation?.(); onTap(); });
   }
-  let prev = [];
+  /** @type {(string | null)[]} */ let prev = [];
   let disposed = false;
 
-  function set(view) {
+  function set(/** @type {{ heading: string, stamps: (string | null)[], current: number, finish?: string, say?: string } | null} */ view) {
     if (!view) {
       el.classList.add('hidden');
       hudRoot.classList.remove('job-on');
@@ -91,15 +94,21 @@ export function createJobBox(hudRoot, { reduced = false, onTap = /** @type {(() 
     const head = doc.createElement('div');
     head.className = 'job-head';
     head.textContent = view.heading;
-    const kids = [head];
+    /** @type {HTMLElement[]} */ const kids = [head];
     if (view.finish) {
       const fin = doc.createElement('div');
       fin.className = 'job-finish';
       fin.textContent = view.finish;
       kids.push(fin);
     } else {
+      if (view.say) {
+        const say = doc.createElement('div');
+        say.className = 'job-say';
+        say.textContent = view.say;
+        kids.push(say);
+      }
       const ol = doc.createElement('ol');
-      view.stamps.forEach((st, i) => {
+      view.stamps.forEach((/** @type {string | null} */ st, /** @type {number} */ i) => {
         const li = doc.createElement('li');
         const done = typeof st === 'string' && st !== '';
         li.textContent = done ? st : '○';

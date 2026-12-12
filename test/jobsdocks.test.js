@@ -25,6 +25,7 @@ const { jobText } = await import('../src/jobs/jobtext.js');
 const { phrase } = await import('../src/clanphrases.js');
 const { triangleCount } = await import('../src/jobs/places/docksprops.js');
 const { createCatActor } = await import('../src/jobs/actors.js');
+const { setCuesForced } = await import('../src/cues.js');
 
 const area = build(new THREE.Scene());
 const CAT_RADIUS = 0.35;
@@ -533,7 +534,8 @@ describe('D2: the rat, the key and the barge', () => {
     expect(mesh.rotation.y).toBe(turn);
     r.job.dispose();
   });
-  it('the key in her mouth is back to its own size and carries the job glint with it', () => {
+  it.each([['?cues=0', false], ['the cue language', true]])('with %s: the key in her mouth is back to its own size and carries the job glint with it', (_, cues) => {
+    setCuesForced(cues);
     const { r, mesh } = keyRig();
     r.frames(8);
     r.session.carry.mouth.held = { id: 'docks-key', job: true };
@@ -541,10 +543,22 @@ describe('D2: the rat, the key and the barge', () => {
     r.at(-23.8, 0, -6);
     r.frames(6);
     expect(mesh.scale.x).toBe(1);
-    const pool = []; scene.traverse((o) => { if (o.isPoints) pool.push(o); });
-    const near = pool.some((p) => { const a = p.geometry.attributes.position; for (let i = 0; i < a.count; i++) if (Math.hypot(a.getX(i) - mesh.position.x, a.getZ(i) - mesh.position.z) < 0.6 && a.getY(i) > 0.2) return true; return false; });
-    expect(near, 'twinkles ride on the carried key').toBe(true);
+    // what rides on the key, as seen: the job sparkle's points (?cues=0), or a Twinkle (the cue language)
+    const glints = () => {
+      const at = [];
+      scene.traverse((o) => {
+        if (o.name === 'cue:twinkle' && o.visible) at.push(o.position);
+        if (o.isPoints) { const a = o.geometry.attributes.position; for (let i = 0; i < a.count; i++) at.push({ x: a.getX(i), y: a.getY(i), z: a.getZ(i) }); }
+      });
+      return at.some((p) => Math.hypot(p.x - mesh.position.x, p.z - mesh.position.z) < 0.6 && p.y > 0.2);
+    };
+    expect(glints(), 'twinkles ride on the carried key').toBe(true);
+    mesh.position.set(-22, 0.55, -6);
+    r.at(-21.8, 0, -6);
+    r.frames(6);
+    expect(glints(), 'and go where it goes').toBe(true);
     r.job.dispose();
+    setCuesForced(null);
   });
   it('bringing the key, the barge door swings ajar on a lit doorway before she is there, and is open as the finish line shows', () => {
     const { r } = keyRig();
@@ -579,7 +593,7 @@ describe('D2: the rat, the key and the barge', () => {
     const { createHash } = await import('node:crypto');
     const recipe = byId['docks-key'];
     const pin = createHash('sha256').update(JSON.stringify(recipe)).digest('hex').slice(0, 12);
-    expect(pin).toBe('e43dd25a7e53'); // (main's, 2026-12-09)
+    expect(pin).toBe('ae6a134b66f4'); // (re-recorded 2026-12-10: the plain kidSays lines the owner asked for)
   });
 });
 

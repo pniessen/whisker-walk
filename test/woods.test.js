@@ -664,6 +664,16 @@ describe('Woods dusk fireflies (WDS-4): one pooled Points, no mesh, no light', (
     }
   });
 
+  it('leaves the companions where they were under reduced motion, whichever way the camera turns', () => {
+    const p = buildWith('high', true).pts[0]; const f = p.userData.fireflies; const h = f.homes.length;
+    const look = (x, z, yaw) => { const c = new THREE.PerspectiveCamera(); c.position.set(x, 3, z); c.rotation.set(0, yaw, 0); c.updateMatrixWorld(true); return c; };
+    const companions = () => Array.from(p.geometry.attributes.position.array.slice(h * 3));
+    f.update(0, look(4, 12, 0)); const first = companions();
+    for (let c = 0; c < f.companions; c++) expect(Math.hypot(first[c * 3] - 4, first[c * 3 + 2] - 8.5)).toBeLessThan(3); // set ahead of the first camera
+    f.update(0, look(-20, 30, 2));
+    expect(companions()).toEqual(first);
+  });
+
   it('holds still and glows steady under reduced motion, and drifts otherwise', () => {
     const p = buildWith('high', true).pts[0];
     const before = Array.from(p.geometry.attributes.position.array); const glow = Array.from(p.geometry.attributes.color.array);
