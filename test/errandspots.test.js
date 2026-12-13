@@ -28,7 +28,7 @@ const TABLE = {
 };
 const LETTER = { race: 'R', hop: 'H', stalk: 'S', sniff: 'N', brave: 'B', lend: 'L' };
 describe('the errands that fit each place', () => {
-  it('there is a row for each of the 22 places and no other', () => {
+  it('there is a row for each of the 23 places and no other', () => {
     expect(Object.keys(ERRAND_SPOTS).sort()).toEqual([...JOB_PLACES].sort());
   });
   it('matches the spec table, with at least 3 in every place', () => {

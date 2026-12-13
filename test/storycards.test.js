@@ -359,7 +359,7 @@ describe('the pause card', () => {
 });
 
 // ---- job sets (2026-12-03): the welcome card in every place, and its one job line ------------------------------------------------------------------------
-describe('the welcome card in all 22 places', () => {
+describe('the welcome card in all 23 places', () => {
   it('is the 12 story places plus the 11 that lacked one, exactly the job places', () => {
     expect(JOB_CARD_PLACES).toHaveLength(11);
     expect([...JOB_CARD_PLACES].sort()).toEqual(['docks', 'gorge', 'moor', 'neighborhood', 'park', 'pines', 'river', 'roofs', 'seaside', 'venice', 'woods']);
