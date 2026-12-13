@@ -48,7 +48,7 @@ export function createStoryCues(host) {
   let cur = null;
   const ringAt = { x: 0, y: 0, z: 0 }; // (reused each frame: the rings copy it at once)
   const callerAt = () => { const p = cur?.caller; if (!p || near(p, host.cat.position, 3.5)) return null; ringAt.x = p.x; ringAt.y = gy(p); ringAt.z = p.z; return ringAt; };
-  const rings = callRings(callerAt, { reduced, job: true, max: 4.5 });
+  const rings = callRings(callerAt, { reduced, job: true, max: 4.5, tag: { cls: 0 } });
   scene.add(rings.obj);
   let cueCard = /** @type {HTMLElement | null} */ (null);
   let cueMarker = /** @type {HTMLElement | null} */ (null);
@@ -134,7 +134,7 @@ export function createStoryCues(host) {
         pillar: (on) => {
           me.col?.dispose(); me.col = null;
           const g = me.goal ?? me.setAt;
-          if (on && g) { me.col = pillar({ x: g.x, y: gy(g), z: g.z }); scene.add(me.col.obj); }
+          if (on && g) { me.col = pillar({ x: g.x, y: gy(g), z: g.z }, { tag: { cls: 0, next: true } }); scene.add(me.col.obj); }
         },
         trail: (t) => {
           me.trail?.dispose();
@@ -158,8 +158,17 @@ export function createStoryCues(host) {
     return null;
   }
   // Every frame, so nothing is made unless the list changed (a story may hand over fresh objects each time: they are matched by id, else by spot).
-  function syncStars(/** @type {readonly Pt[]} */ list) {
+  function syncStars(/** @type {readonly Pt[]} */ list, /** @type {Pt | null} */ cat) {
     sweep++;
+    let nearest = -1;
+    if (list.length > 0 && cat) {
+      let minDist = Infinity;
+      for (let i = 0; i < list.length; i++) {
+        const p = list[i];
+        const d = Math.hypot(cat.x - p.x, cat.z - p.z);
+        if (d < minDist) { minDist = d; nearest = i; }
+      }
+    }
     for (let i = 0; i < list.length; i++) {
       const p = list[i];
       let key = p.id, s = key == null ? starAt(p) : starByKey(key), made = false;
@@ -167,7 +176,7 @@ export function createStoryCues(host) {
         key ??= `${p.x.toFixed(1)},${p.z.toFixed(1)},${p.level ?? ''}`;
         s = starByKey(key);
         if (!s) {
-          s = { key, x: NaN, z: NaN, level: undefined, t: twinkle({ x: p.x, y: gy(p) + (p.up ?? 0), z: p.z }, { reduced, job: true }), seen: sweep };
+          s = { key, x: NaN, z: NaN, level: undefined, t: twinkle({ x: p.x, y: gy(p) + (p.up ?? 0), z: p.z }, { reduced, job: true, tag: { cls: 0, task: cur?.key ?? '', next: i === nearest } }), seen: sweep };
           scene.add(s.t.obj); stars.push(s); made = true;
         }
         if (p.id == null) { s.x = p.x; s.z = p.z; s.level = p.level; }
@@ -182,11 +191,9 @@ export function createStoryCues(host) {
   function tick(dt, cat, from) {
     const c = from && 'cue' in from ? from.cue?.() ?? null : /** @type {Cue | null} */ (from && 'key' in from ? from : null);
     age += dt; now += dt;
-    // ONE "go here" at a time: while a place job is open its marks are the only ones. The story's are all taken down (no celebration; they come back after).
-    if (/** @type {{ job?: { active?: boolean } | null }} */ (/** @type {unknown} */ (session)).job?.active) { stopBeat(); closeStep(); syncStars([]); rings.update(dt); return; }
     if (!c) {
       if (cur) answer(cur.goal ?? cur.caller);
-      stopBeat(); closeStep(); syncStars(NONE); // (the beat too: with no cue, as with a second cat in, afterCamera never ends it and glimpseHold would keep her still)
+      stopBeat(); closeStep(); syncStars(NONE, cat); // (the beat too: with no cue, as with a second cat in, afterCamera never ends it and glimpseHold would keep her still)
       rings.update(dt);
       return;
     }
@@ -212,7 +219,7 @@ export function createStoryCues(host) {
       me.beatIn -= dt;
       if (me.beatIn <= 0 && aim && !beat && c.beat !== false) startBeat(aim, cat, c.cueText ?? null);
     }
-    syncStars(c.take ?? NONE);
+    syncStars(c.take ?? NONE, cat);
     for (let i = 0; i < stars.length; i++) stars[i].t.update(dt, cat);
     rings.update(dt);
   }
@@ -221,7 +228,7 @@ export function createStoryCues(host) {
     /** Each frame, with what the story's cue() says (null: no step is open). */
     update(/** @type {number} */ dt, /** @type {Pt} */ cat, /** @type {{ cue?: () => Cue | null } | Cue | null} */ from) {
       if (broken) return;
-      try { tick(dt, cat, from); } catch (err) { broken = true; stopBeat(); closeStep(); syncStars(NONE); console.warn('cue marks off:', err); } // (a mark must never end a story)
+      try { tick(dt, cat, from); } catch (err) { broken = true; stopBeat(); closeStep(); syncStars(NONE, cat); console.warn('cue marks off:', err); } // (a mark must never end a story)
     },
     /** After the walk's own camera is placed: the beat writes the camera. */
     afterCamera(/** @type {number} */ dt) {
@@ -241,7 +248,7 @@ export function createStoryCues(host) {
     },
     get open() { return cur?.key ?? null; },
     dispose() {
-      closeStep(); syncStars(NONE); stopBeat(); closeCueCard();
+      closeStep(); syncStars(NONE, null); stopBeat(); closeCueCard();
       rings.dispose();
     },
   };
