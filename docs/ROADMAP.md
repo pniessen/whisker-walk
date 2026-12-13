@@ -224,6 +224,15 @@ Design: `docs/superpowers/specs/2026-11-22-cat-login-design.md`. Plan:
 - **M5** "I already have a cat" and no guided walk for a loaded cat: merged. **Take my cat home (M5.1) is not built.**
 - **M6** privacy text, this list, the two-device check (`ios/README.md`) and the SQL runbook: in review; the privacy text waits for the owner.
 
+## Backlog ideas (unscheduled, added 2026-12-13)
+
+Owner ideas, noted only; nothing here is designed or started.
+
+- **Cat parasail** at the beach or the lighthouse.
+- **Cat hang glider** at the treehouse or the gorge.
+
+---
+
 ## Sequencing rationale
 
 Couture (v11) → Juice & Polish (v12) → Alive World (v13) → Athletics (v14) →
