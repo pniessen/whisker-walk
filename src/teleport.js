@@ -35,6 +35,8 @@ export const CRYSTAL_NEED_WALKS = 2;
 export const SNOWVILLE_NEED_WALKS = 2;
 // Greenhouse walks before the Jungle lodge's mossy stone ring wakes (the plan's JUNGLE_NEED_WALKS: 2; CATALOG.areas.jungle.requires says it too, and a test keeps them equal).
 export const JUNGLE_NEED_WALKS = 2;
+// Docks walks before Venice's gate wakes (CATALOG.areas.venice.requires says it too, and a test keeps them equal).
+export const VENICE_NEED_WALKS = 2;
 
 let H = /** @type {{ teleOn: typeof import('./teleflag.js').teleOn, greenhouseOn: typeof import('./greenhouseflag.js').greenhouseOn, placeName: typeof import('./edition.js').placeName, walkOnMove: typeof import('./gatecross.js').walkOnMove, lower: typeof import('./territories.js').lower, padTag: typeof import('./tvseam.js').padTag, escapeHtml: typeof import('./escapehtml.js').escapeHtml, coopReady: typeof import('./coop/table.js').coopReady, catalog: typeof import('./progression.js').CATALOG, isClan: (state: unknown) => boolean, couch: () => boolean }} */ (/** @type {unknown} */ (null));
 // host: { teleOn, greenhouseOn, placeName, walkOnMove, lower, padTag, escapeHtml, coopReady, catalog, isClan, couch }
@@ -68,7 +70,7 @@ const end = teleRow;
 // Each end's look, by id: 'stonering' (five mossy standing stones round a light disc), 'archway' (a little stone arch in a
 // hedge, with a lantern) or 'hollow' (a trunk with a glowing hole) or 'cleft' (the same in rock, with a ladder and a ring buoy). Pictures of all three in the Park and the Greenhouse:
 // verify-teleport-gates-m1.html. The plan's recommendation for the real pairs: stones for the Moon, hollow for the Reef.
-export const TELE_LOOK = Object.freeze({ 'park-greenhouse': 'archway', 'greenhouse-park': 'archway', 'park-moon': 'stonering', 'moon-park': 'stonering', 'seaside-reef': 'hatch', 'reef-seaside': 'cleft', 'docks-crystal': 'grotto', 'crystal-docks': 'grotto', 'farm-snowville': 'archway', 'snowville-farm': 'archway', 'greenhouse-jungle': 'stonering', 'jungle-greenhouse': 'stonering' });
+export const TELE_LOOK = Object.freeze({ 'park-greenhouse': 'archway', 'greenhouse-park': 'archway', 'park-moon': 'stonering', 'moon-park': 'stonering', 'seaside-reef': 'hatch', 'reef-seaside': 'cleft', 'docks-crystal': 'grotto', 'crystal-docks': 'grotto', 'farm-snowville': 'archway', 'snowville-farm': 'archway', 'greenhouse-jungle': 'stonering', 'jungle-greenhouse': 'stonering', 'docks-venice': 'hatch', 'venice-docks': 'archway' });
 // Where she lands, and facing which way: 'toward' (the milestone 0 choice: 3.6 m out, FACING the gate she stepped out of; the
 // camera stands 4.4 m behind her, so it looks at the way home) or 'away' (the spec's "facing in": 7 m out, looking into
 // the place, the gate behind her; further, so the camera does not stand inside the stones).
@@ -124,6 +126,8 @@ export const TELE_ENDS = Object.freeze({
   docks: Object.freeze([
     end({ id: 'docks-crystal', gateway: 'tele-docks-crystal', x: 10, z: -37.5, faces: 'north', to: 'crystal', twin: 'crystal-docks', look: TELE_LOOK['docks-crystal'],
       placement: 'inside', arrive: arriveFor('north', 10, -37.5), edition: 'all', needWalks: CRYSTAL_NEED_WALKS }),
+    end({ id: 'docks-venice', gateway: 'tele-docks-venice', x: 12, z: -37, faces: 'east', to: 'venice', twin: 'venice-docks', look: TELE_LOOK['docks-venice'],
+      placement: 'inside', arrive: arriveFor('east', 12, -37), edition: 'all', needWalks: VENICE_NEED_WALKS }),
   ]),
   crystal: Object.freeze([
     end({ id: 'crystal-docks', gateway: 'tele-docks-crystal', x: 0, z: 24.5, faces: 'north', to: 'docks', twin: 'docks-crystal', look: TELE_LOOK['crystal-docks'],
@@ -151,12 +155,17 @@ export const TELE_ENDS = Object.freeze({
     end({ id: 'jungle-greenhouse', gateway: 'tele-greenhouse-jungle', x: 0, z: 28, faces: 'north', to: 'greenhouse', twin: 'greenhouse-jungle', look: TELE_LOOK['jungle-greenhouse'],
       placement: 'inside', arrive: arriveFor('north', 0, 28), edition: 'all', own: true }),
   ]),
+  // The Venice pair (Venice S1): a water-side gate at the Docks' south edge, awake after two Docks walks, both editions, no suit, and Venice's own return arch.
+  venice: Object.freeze([
+    end({ id: 'venice-docks', gateway: 'tele-docks-venice', x: 0, z: -32, faces: 'west', to: 'docks', twin: 'docks-venice', look: TELE_LOOK['venice-docks'],
+      placement: 'inside', arrive: arriveFor('west', 0, -32), edition: 'all', own: true }),
+  ]),
 });
 
 export const teleEnds = (areaId) => (typeof areaId === 'string' && Object.hasOwn(TELE_ENDS, areaId) ? TELE_ENDS[areaId] : []);
 
 // Every gate place has a catalog row now (its `gate: 'tele'` keeps it out of the cards while the switch is off); these names are the fallback.
-const NAMES = { greenhouse: 'The Greenhouse', reef: 'The Reef', crystal: 'The Crystal Cave', snowville: 'Snowville', jungle: 'The Jungle Lodge', moon: 'The Moon' };
+const NAMES = { greenhouse: 'The Greenhouse', reef: 'The Reef', crystal: 'The Crystal Cave', snowville: 'Snowville', jungle: 'The Jungle Lodge', moon: 'The Moon', venice: 'Venice' };
 export function placeLive(to, catalog) {
   const areas = catalog && catalog.areas;
   return !!areas && Object.hasOwn(areas, to);

@@ -92,6 +92,7 @@ function chapter(/** @type {import('../../types/placestory.js').StoryHost} */ ho
   // A place job under way, its finish scene included (it still has Biscuit then).
   const busy = () => host.jobBusy() || (!!session.job?.done && session.job.over === false);
 
+  let lastPrompt = /** @type {{ line: string, run: () => void } | null} */ (null);
   // What the action button does where she stands, or null.
   /** @param {import('three').Vector3} p @returns {{ line: string, run: () => void } | null} */
   function action(p) {
@@ -143,8 +144,8 @@ function chapter(/** @type {import('../../types/placestory.js').StoryHost} */ ho
       if (!lineUp()) ropes.update(dt, t, catPos);
       rescue.update(dt, catPos);
     },
-    prompt: (/** @type {import('three').Vector3} */ p) => action(p)?.line ?? null,
-    interact() { action(host.cat.position)?.run(); },
+    prompt: (/** @type {import('three').Vector3} */ p) => { lastPrompt = action(p); return lastPrompt?.line ?? null; },
+    interact() { lastPrompt?.run?.(); },
     meow() { rescue.answer(); },
     cue() {
       if (busy() || rescue.lifting) return null;
