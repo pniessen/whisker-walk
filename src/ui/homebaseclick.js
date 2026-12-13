@@ -10,6 +10,7 @@ import { createTogetherClicks } from './hometogetherclick.js';
 import { createSettingsClicks } from './homesettingsclick.js';
 import { CONTINUE } from './homeclicksig.js';
 
+/** @param {Record<string, any>} ctx */
 export function createHomeHandlers(ctx) {
   const { progression, album, onStartWalk, sync, cloud, colonySync, reload, S, root, bringHere, kitNow, openFresh, switchPlayerTo, runPairing, runTrade, showNotice, confirmCard, needName, showClanMoment, openDen, haveCat, setSheet, sheetBack, render, ownTap, dropStoryCard, pickClan, back } = ctx;
 

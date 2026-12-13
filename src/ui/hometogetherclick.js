@@ -17,6 +17,7 @@ function normalizeFriendCode(input) {
 }
 const FRIEND_CODE_RE = /^[0-9a-f]{6,32}$/;
 
+/** @param {Record<string, any>} ctx */
 export function createTogetherClicks(ctx) {
   const { progression, rooms, cloud, nearby, met, S, root, playerPetNames, loadPlayerPets, confirmCard, needName, joinNearby, render, back } = ctx;
 

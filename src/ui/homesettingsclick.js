@@ -7,6 +7,7 @@ import { BIRTHDAY_EVENT } from '../giftevents.js';
 import { chooseSplash } from '../splash/store.js';
 import { safeStorage } from '../safestorage.js';
 
+/** @param {Record<string, any>} ctx */
 export function createSettingsClicks(ctx) {
   const { progression, rooms, sync, onlineDelete, cloud, settings, onSettingsChange, onTvChange, colonySync, onAudioWake, getIsTouch, reload, family, onWordsChange, S, root, party, partyOn, playBirthdaySong, settingsAdv, cl, kitNow, roleUi, catApi, loadCatlogin, onlineDeleteBlocked, confirmCard, render, back } = ctx;
 
