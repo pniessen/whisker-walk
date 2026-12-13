@@ -151,6 +151,7 @@ function newWalk(session, at, loadMs, r, first, sinceBoot) {
     session, place: txt(s?.areaId, PLACE), start: at, loadMs, tally: createGapTally(), meter: createSecondMeter(), last: -1, errors: 0,
     rungFrom: r, rungNow: r, rungChanges: 0, nextRungCheck: 0, first, sinceBoot,
     drawsTally: createGapTally(), trisTally: createGapTally(), rungMin: r, rungMax: r,
+    rungSecs: [0, 0, 0, 0, 0, 0, 0, 0], rungTimeStart: at, hitchCount: 0,
   };
 }
 
@@ -168,13 +169,19 @@ export function createTelemetry({ enabled, send, storage = null, now = () => Dat
   /** @type {Map<string, number>} */ const warns = new Map();
   /** @type {object[]} */ let steps = [];
   /** @type {Map<string, number>} */ const stepAt = new Map(); // what:id -> time of its last event, for the time a step took
-  /** @type {{ clean: boolean, crash: boolean, walk: object | null }} */ let st = { clean: false, crash: false, walk: null };
+  /** @type {{ clean: boolean, crash: boolean, walk: object | null, sessionSecs?: number }} */ let st = { clean: false, crash: false, walk: null };
   let live = { thermal: 'nominal', lowPower: false };
   let loadAt = -1;
   let walksSeen = 0;
   const bootAt = now();
   /** @type {ReturnType<typeof newWalk> | null} */ let walk = null;
   /** @type {unknown} */ let ended = null; // the session a walk-end crumb has already closed
+  /** @type {Set<string>} */ let placesSeen = new Set();
+  /** @type {Set<string>} */ let placesReturned = new Set();
+  let offlineAt = -1;
+  let offlineSecs = 0;
+  let glLost = 0;
+  let loadFailCount = 0;
 
   const profile = () => { try { return device(); } catch { return null; } };
   const base = () => {
@@ -184,6 +191,26 @@ export function createTelemetry({ enabled, send, storage = null, now = () => Dat
   };
   const on = () => { try { return enabled() === true; } catch { return false; } };
   const save = () => { if (on()) writeState(storage, st); };
+
+  function readSessionsToday() {
+    try {
+      const key = 'whisker-walk-sessions-today';
+      const data = JSON.parse(storage?.getItem?.(key) ?? 'null');
+      if (!data || typeof data !== 'object' || typeof data.date !== 'string' || typeof data.count !== 'number') return 1;
+      const today = new Date().toISOString().slice(0, 10);
+      return data.date === today ? data.count + 1 : 1;
+    } catch { return 1; }
+  }
+
+  function saveSessionsToday() {
+    try {
+      const key = 'whisker-walk-sessions-today';
+      const today = new Date().toISOString().slice(0, 10);
+      const data = JSON.parse(storage?.getItem?.(key) ?? 'null');
+      const count = (data && typeof data === 'object' && data.date === today && typeof data.count === 'number') ? data.count + 1 : 1;
+      storage?.setItem?.(key, JSON.stringify({ date: today, count }));
+    } catch { /* nothing to save */ }
+  }
 
   /** The switch is off: everything gathered and the stored record go. */
   function drop() {
@@ -219,17 +246,25 @@ export function createTelemetry({ enabled, send, storage = null, now = () => Dat
     const r = rung();
     const med = w.tally.count ? w.tally.percentile(0.5) : null;
     const p95 = w.tally.count ? w.tally.percentile(0.95) : null;
+    const p99 = w.tally.count ? w.tally.percentile(0.99) : null;
     const drawsMed = w.drawsTally.count ? w.drawsTally.percentile(0.5) : null;
     const drawsMax = w.drawsTally.count ? Math.round(w.drawsTally.percentile(1.0)) : null;
     const trisMed = w.trisTally.count ? w.trisTally.percentile(0.5) : null;
     const trisMax = w.trisTally.count ? Math.round(w.trisTally.percentile(1.0)) : null;
+    const walkSecs = (now() - w.start) / 1000;
+    if (w.rungNow !== null && w.rungNow >= 0 && w.rungNow < 8) w.rungSecs[w.rungNow] += (now() - w.rungTimeStart) / 1000;
+    const hitchesPm = walkSecs > 0 ? Math.round((w.hitchCount * 60) / walkSecs) : 0;
     /** @type {Record<string, number | string | boolean | null>} */ const detail = {
-      end, secs: Math.round((now() - w.start) / 1000), load_ms: w.loadMs, fps_min: w.meter.min,
+      end, secs: Math.round(walkSecs), load_ms: w.loadMs, fps_min: w.meter.min,
       fps_med: med ? Math.round(10000 / med) / 10 : null, fps_low: p95 ? Math.round(10000 / p95) / 10 : null,
+      p99_ms: p99 ? Math.round(p99 * 10) / 10 : null, hitches_pm: hitchesPm,
       frames: w.tally.count, errors: w.errors, rung_from: w.rungFrom, rung_changes: w.rungChanges,
       ...(w.first ? { since_boot_s: w.sinceBoot } : {}),
       ...memoryDetail(renderer),
     };
+    for (let i = 0; i < 8; i += 1) {
+      if (w.rungSecs[i] > 0) detail[`rung_secs_${i}`] = Math.round(w.rungSecs[i] * 10) / 10;
+    }
     if (drawsMed !== null) detail.draws_med = Math.round(drawsMed);
     if (drawsMax !== null) detail.draws_max = drawsMax;
     if (trisMed !== null) detail.tris_med = Math.round(trisMed);
@@ -261,8 +296,17 @@ export function createTelemetry({ enabled, send, storage = null, now = () => Dat
 
   function startWalk(session, at) {
     walksSeen += 1;
-    walk = newWalk(session, at, loadAt >= 0 && at - loadAt < 600000 ? at - loadAt : null, num(rung().rung, 0, 7, 0), walksSeen === 1, Math.round((at - bootAt) / 100) / 10);
+    const loadMs = loadAt >= 0 && at - loadAt < 600000 ? at - loadAt : null;
+    walk = newWalk(session, at, loadMs, num(rung().rung, 0, 7, 0), walksSeen === 1, Math.round((at - bootAt) / 100) / 10);
+    if (loadMs !== null && loadMs > 15000) bump(warns, 'load-fail');
     loadAt = -1;
+    if (walk && walk.place) {
+      placesSeen.add(walk.place);
+      try {
+        const seen = JSON.parse(storage?.getItem?.('whisker-walk-places-seen') ?? '[]');
+        if (Array.isArray(seen) && !seen.includes(walk.place)) placesReturned.add(walk.place);
+      } catch { /* no history */ }
+    }
   }
 
   function stepRow(what, detail, at) {
@@ -315,14 +359,17 @@ export function createTelemetry({ enabled, send, storage = null, now = () => Dat
         const last = readState(storage);
         const prev = previousEnd(last);
         st = { clean: false, crash: false, walk: null };
+        saveSessionsToday();
         save();
         const nav = /** @type {NavLike | undefined} */ (globalThis.navigator);
         const vw = globalThis.innerWidth;
         const vh = globalThis.innerHeight;
+        const prevSessionSecs = last?.sessionSecs ?? null;
+        const sessionsToday = readSessionsToday();
         const rows = [reportRow('session', { ...base(), tier: idOf(deviceClass), firstFrameS: typeof firstPaintMs === 'number' ? firstPaintMs / 1000 : null }, {
           prev, startup_ms: firstPaintMs, ready_ms: readyMs, cores: nav?.hardwareConcurrency, dpr: globalThis.devicePixelRatio,
           vw: typeof vw === 'number' ? Math.round(vw / 10) * 10 : null, vh: typeof vh === 'number' ? Math.round(vh / 10) * 10 : null,
-          touch: (nav?.maxTouchPoints ?? 0) > 0, ...memoryDetail(null),
+          touch: (nav?.maxTouchPoints ?? 0) > 0, session_secs: prevSessionSecs, sessions_today: sessionsToday, ...memoryDetail(null),
         })];
         const cut = last?.walk;
         if (cut && typeof cut === 'object' && cut.kind === 'walk') rows.push(reportRow('walk', { ...cut, memoryGB: cut.memory_gb, medianMs: cut.median_ms, p95Ms: cut.p95_ms, slowShare: cut.slow_share, lowPower: cut.low_power }, { ...cut.detail, end: 'cut' }));
@@ -338,12 +385,16 @@ export function createTelemetry({ enabled, send, storage = null, now = () => Dat
         if (!walk || walk.session !== session) { if (walk) endWalk('other'); startWalk(session, now()); }
         const w = /** @type {NonNullable<typeof walk>} */ (walk);
         const dt = t - w.last;
-        if (w.last >= 0 && dt > 0 && dt <= PAUSE_MS) { w.tally.add(dt); w.meter.add(dt); } else w.meter.gap();
+        if (w.last >= 0 && dt > 0 && dt <= PAUSE_MS) { w.tally.add(dt); w.meter.add(dt); if (dt > 100) w.hitchCount += 1; } else w.meter.gap();
         w.last = t;
         if (t >= w.nextRungCheck) {
           w.nextRungCheck = t + 1000;
           const r = num(rung().rung, 0, 7, 0);
-          if (r !== null && w.rungNow !== null && r !== w.rungNow) w.rungChanges += 1;
+          if (r !== null && w.rungNow !== null && r !== w.rungNow) {
+            if (w.rungNow >= 0 && w.rungNow < 8) w.rungSecs[w.rungNow] += (t - w.rungTimeStart) / 1000;
+            w.rungTimeStart = t;
+            w.rungChanges += 1;
+          }
           if (r !== null) w.rungNow = r;
           if (r !== null) { if (w.rungMin === null || r < w.rungMin) w.rungMin = r; if (w.rungMax === null || r > w.rungMax) w.rungMax = r; }
           const info = renderer?.info?.render;
@@ -358,12 +409,20 @@ export function createTelemetry({ enabled, send, storage = null, now = () => Dat
       if (THERMAL.includes(d.thermal)) live = { ...live, thermal: d.thermal };
       if (typeof d.lowPower === 'boolean') live = { ...live, lowPower: d.lowPower };
     },
+    onGLContextLoss() { glLost += 1; },
+    onOnline() { if (offlineAt >= 0) { offlineSecs += (now() - offlineAt) / 1000; offlineAt = -1; } },
+    onOffline() { if (offlineAt < 0) offlineAt = now(); },
     /** The page is hidden (the app sent away, the tab closed): the counts so far go, and an open walk is kept for the next start. */
     hidden() {
       try {
         st.clean = true;
         st.walk = walk ? walkRow(walk, 'cut') : null;
+        st.sessionSecs = Math.round((now() - bootAt) / 1000);
         save();
+        try {
+          const allSeen = Array.from(placesSeen);
+          if (allSeen.length > 0) storage?.setItem?.('whisker-walk-places-seen', JSON.stringify(allSeen));
+        } catch { /* nothing to save */ }
         out([countRow('use', uses), countRow('warn', warns), ...steps.splice(0)].filter(Boolean));
       } catch { /* nothing sent */ }
     },

@@ -10,12 +10,12 @@ Status: on | off | flag (off by default, behind a switch; ios/android have no ad
 
 | Edition | missing | flag-only | differs |
 |---|---|---|---|
-| web | 0 | 31 | 0 |
-| ios | 0 | 29 | 0 |
-| android | 0 | 29 | 0 |
-| board | 0 | 29 | 0 |
-| family | 0 | 31 | 0 |
-| swift | 50 | 0 | 4 |
+| web | 0 | 32 | 0 |
+| ios | 0 | 30 | 0 |
+| android | 0 | 30 | 0 |
+| board | 0 | 30 | 0 |
+| family | 0 | 32 | 0 |
+| swift | 52 | 0 | 4 |
 
 ## All entries
 
@@ -40,6 +40,7 @@ Status: on | off | flag (off by default, behind a switch; ios/android have no ad
 | place-snowville | ?snowville (on; ?snowville=0 turns it off) | on | on | on | on | on | on |
 | place-jungle | ?jungle (on; ?jungle=0 turns it off) | on | on | on | on | on | on |
 | jungle-swing |  (on) | on | on | on | on | on | missing |
+| place-venice | ?venice (off; ?venice=1 turns it on (hidden on the map until the story lands)) | flag | flag | flag | flag | flag | missing |
 | place-docks |  | on | on | on | on | on | on |
 | place-woods |  | on | on | on | on | on | on |
 | place-river |  | on | on | on | on | on | on |
@@ -121,6 +122,7 @@ Status: on | off | flag (off by default, behind a switch; ios/android have no ad
 | haptics |  | on | on | on | na | na | on |
 | controls |  | on | on | on | on | on | on |
 | cat-tail-head-life |  | on | on | on | on | on | missing |
+| cat-tail-chase |  | on | on | on | on | on | missing |
 | cat-stair-descent |  | on | on | on | on | on | missing |
 | cat-sit-move |  | on | on | on | on | on | missing |
 | cat-sleepy-nod |  | on | on | on | on | on | missing |

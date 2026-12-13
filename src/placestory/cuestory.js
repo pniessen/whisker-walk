@@ -12,6 +12,7 @@
 //   A point may carry `level` (the world height it stands at: a roof, a floor above) and a thing to take `id` (a moving one keeps its Twinkle).
 // A story kept in a world area (not placestory/list.js) hooks up through areacues.js.
 import { openStep } from '../cueladder.js';
+import { answer as sharedAnswer } from '../answers/index.js';
 import { stillMotion } from '../reducedmotion.js';
 import { pawTrail, twinkle } from '../cuemarks.js';
 import { callRings, pillar } from '../cuesigns.js';
@@ -19,6 +20,7 @@ import { trailRoute } from '../trailroute.js';
 import { Raycaster, Vector3 } from 'three';
 import { frameBeat } from '../cuebeat.js';
 import { createGlimpseLive } from '../jobs/glimpselive.js';
+import { cardsNow } from './cards.js';
 
 /** @typedef {{ x: number, z: number, level?: number, id?: string, up?: number }} Pt */
 /** @typedef {{ key: string, goal?: Pt | null, caller?: Pt | null, take?: readonly Pt[] | null, n?: number, line?: (() => void) | null, beat?: boolean, paused?: boolean, cueText?: string | null }} Cue */
@@ -84,9 +86,7 @@ export function createStoryCues(host) {
   // the world answers: a round white and pink burst where the step was, never a gold star
   function answer(/** @type {Pt | null} */ at) {
     if (!at) return;
-    const p = { x: at.x, y: gy(at) + 1.1, z: at.z };
-    ses.fx?.burst?.(p, 0xffffff, 16);
-    ses.fx?.burst?.(p, 0xff9fc8, 8);
+    sharedAnswer('success', at, { session: ses, walk });
   }
   function stopBeat() { beat?.dispose(); beat = null; }
   function showCueCard(/** @type {string} */ text) {
@@ -118,7 +118,10 @@ export function createStoryCues(host) {
     const stop = { x: f.pos.x, y: f.pos.y, z: f.pos.z, lookX: f.look.x, lookY: f.look.y, lookZ: f.look.z };
     stopBeat();
     if (cueText) showCueCard(cueText);
-    beat = createGlimpseLive({ camera: cam, stops: [stop], reduced, session: /** @type {never} */ (ses), caption: false });
+    const cards = cardsNow();
+    const card = cards[host.place];
+    const titleText = typeof card?.title === 'function' ? card.title() : (card?.title ?? null);
+    beat = createGlimpseLive({ camera: cam, stops: [stop], reduced, session: /** @type {never} */ (ses), caption: false, title: titleText ?? undefined, skipHint: true });
   }
 
   function open(/** @type {Cue} */ c, /** @type {Pt} */ cat) {
