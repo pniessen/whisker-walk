@@ -172,9 +172,9 @@ describe('Venice: the seams', () => {
       expect(search('?venice=0')).toBeNull();
     } finally { delete (/** @type {any} */ (globalThis)).location; }
   });
-  it('has a catalog row behind its own switch and no story record; the save counts its walks (the manifest row says so)', () => {
+  it('has a catalog row behind its own switch and a story record (S3); the save counts its walks', () => {
     const row = JSON.parse(readSource('features/worlds.json')).worlds.find((/** @type {{ id: string }} */ r) => r.id === 'venice');
-    expect(row).toMatchObject({ budget: 'staged', gate: 'tele', flag: 'venice', storyPlace: false, storyRecord: null, walksKey: 'venice', map: { node: 'venice', table: 'GATE_PLACES' } });
+    expect(row).toMatchObject({ budget: 'staged', gate: 'tele', flag: 'venice', storyPlace: true, storyRecord: 'venice', walksKey: 'venice', map: { node: 'venice', table: 'GATE_PLACES' } });
   });
 });
 
@@ -519,5 +519,68 @@ describe('Venice: beauty pass 3 (distance and light)', () => {
       D.drawFleet(s, still);
       expect(Object.hasOwn(s.getObjectByName('venice:fleet'), 'onBeforeRender')).toBe(!still);
     }
+  });
+});
+
+describe('Venice S3: the story, "The Bell Before Carnival"', () => {
+  it('has a story row in PLACE_STORIES with a journal entry', async () => {
+    const { PLACE_STORIES } = await import('../src/placestory/list.js');
+    const row = PLACE_STORIES.venice;
+    expect(row).toBeDefined();
+    expect(row.load).toBeInstanceOf(Function);
+    expect(row.journal.emoji).toBe('🔔');
+    expect(row.journal.title).toBe('The Bell Before Carnival');
+  });
+  it('has story words for all four days in storycardwords.js', async () => {
+    const { STORY_TEXT } = await import('../src/ui/storycardwords.js');
+    const v = STORY_TEXT.venice;
+    expect(v.title).toBe('The Bell Before Carnival');
+    expect(v.ch.quiet).toBeDefined();
+    expect(v.ch.pigeons).toBeDefined();
+    expect(v.ch.glass).toBeDefined();
+    expect(v.ch.boats).toBeDefined();
+    expect(v.ch.done).toBeDefined();
+  });
+  it('has a story row with journal entries: waiting -> in progress -> done', async () => {
+    const { PLACE_STORIES } = await import('../src/placestory/list.js');
+    const row = PLACE_STORIES.venice;
+    expect(row.journal.emoji).toBe('🔔');
+    expect(row.journal.title).toBe('The Bell Before Carnival');
+    expect(row.journal.line({ step: 0, done: false })).toBeNull();
+    expect(row.journal.line({ step: 1, done: false })).toBeTruthy();
+    expect(row.journal.line({ step: 5, done: true })).toMatch(/bell rings/);
+  });
+  it('loads and starts with step 0 and no lamps lit', async () => {
+    const { story } = await import('../src/placestory/venice/index.js');
+    const { readState } = await import('../src/placestory/venice/rules.js');
+    const st = readState({ step: 0, flags: 0, slot: [] });
+    expect(st.step).toBe(0);
+    expect(st.lampsLit).toBe(0);
+    expect(st.cordPickedUp).toBe(false);
+    expect(st.bellTaken).toBe(false);
+    expect(st.bellHung).toBe(false);
+  });
+  it('advances through story steps: light lamps -> pick cord -> take bell -> hang bell -> done', async () => {
+    const { lightLamp, pickUpCord, takeBell, hangBell, finishStory } = await import('../src/placestory/venice/rules.js');
+    let st = { step: 0, flags: 0, day: 0, lampsLit: 0, cordPickedUp: false, bellTaken: false, bellHung: false };
+    // Day 1: light three lamps
+    st = lightLamp(st, 0);
+    expect(st.step).toBe(0);
+    st = lightLamp(st, 1);
+    expect(st.step).toBe(0);
+    st = lightLamp(st, 2);
+    expect(st.step).toBe(1); // all lamps lit, advance to day 2
+    // Day 2: pick up cord
+    st = pickUpCord(st);
+    expect(st.step).toBe(2);
+    // Day 3: take bell
+    st = takeBell(st);
+    expect(st.step).toBe(3);
+    // Day 4: hang bell
+    st = hangBell(st);
+    expect(st.step).toBe(4);
+    // Day 5: finish
+    st = finishStory(st);
+    expect(st.step).toBe(5);
   });
 });
