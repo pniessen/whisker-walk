@@ -179,10 +179,27 @@ describe('Venice: the seams', () => {
 });
 
 describe('Venice: today\'s errands', () => {
-  it('offers only errands that can be finished here (no scenics, yarn ball, finds, boxes or villagers yet)', () => {
+  it('offers errands including play (yarn) for the job spots once S2 lands', () => {
     const area = build(new THREE.Scene());
-    expect(GOAL_POOL.filter((g) => goalFits(g, area)).map((g) => g.type).sort()).toEqual(['friend', 'photo', 'treasure']);
+    expect(GOAL_POOL.filter((g) => goalFits(g, area)).map((g) => g.type).sort()).toEqual(['friend', 'photo', 'play', 'treasure']);
     for (const r of [0, 0.3, 0.6, 0.99]) expect(createGoals(() => r, area).goals).toHaveLength(3);
+  });
+});
+
+describe('Venice: S2 jobs', () => {
+  it('has three jobs: lamp, parcel, pigeons, with daily variation', async () => {
+    const { RECIPES_BY_PLACE, loadPlace } = await import('../src/jobs/places/registry.js');
+    const loaded = await loadPlace('venice');
+    expect(loaded).toBe(true);
+    const recipes = RECIPES_BY_PLACE.venice;
+    expect(recipes).toBeDefined();
+    expect(recipes.map((r) => r.id).sort()).toEqual(['venice-lamp', 'venice-parcel', 'venice-pigeons']);
+    for (const r of recipes) {
+      const seed = 12345;
+      const resolved = r.resolve ? r.resolve(seed) : r;
+      expect(resolved.steps).toBeDefined();
+      expect(resolved.steps.length).toBeGreaterThan(0);
+    }
   });
 });
 
