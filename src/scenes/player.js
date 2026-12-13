@@ -8,6 +8,7 @@ import { createStoryFrame } from '../placestory/storyframe.js';
 import { phrase } from '../jobs/tools.js';
 import { clearToasts } from '../world/guideroom.js';
 
+/** @type {(opts: { scene: any, world: any, host: any, hudRoot: HTMLElement, onDone?: () => void }) => { update: (dt: number) => void, skip: () => void, dispose: () => void, active: boolean } | null} */
 export function createScenePlayer(/** @type {{ scene: any, world: any, host: any, hudRoot: HTMLElement, onDone?: () => void }} */ opts) {
   const { scene, world, host, hudRoot, onDone } = opts;
   if (!scene || !world || !host || !hudRoot) return null;
@@ -28,7 +29,7 @@ export function createScenePlayer(/** @type {{ scene: any, world: any, host: any
   }
 
   // Create glimpse for camera with per-stop durations
-  const glimpseStops = scene.shots.map(shot => ({
+  const glimpseStops = scene.shots.map((/** @type {any} */ shot) => ({
     x: shot.cam.x,
     y: shot.cam.y,
     z: shot.cam.z,

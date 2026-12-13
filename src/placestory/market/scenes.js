@@ -21,7 +21,7 @@ export const SCENES = [
         dur: 3.0,
         cam: { x: 0.5, y: 4.2, z: 9.0, lookX: 3.8, lookY: 0.9, lookZ: 1.0 },
         action: { kind: 'sound', id: 'tick' },
-        caption: 'scene.market.open.1',
+        caption: 'scene.market.open.a',
       },
       {
         at: 3.0,
@@ -31,7 +31,7 @@ export const SCENES = [
           { kind: 'face', who: 'boy', at: 'boat' },
           { kind: 'pose', who: 'boy', name: 'stand' },
         ],
-        caption: 'scene.market.open.2',
+        caption: 'scene.market.open.b',
       },
       {
         at: 6.0,
@@ -52,7 +52,7 @@ export const SCENES = [
           { kind: 'face', who: 'boy', at: 'cat' },
           { kind: 'sound', id: 'trill' },
         ],
-        caption: 'scene.market.open.3',
+        caption: 'scene.market.open.c',
       },
     ],
     end: {
@@ -83,14 +83,14 @@ export const SCENES = [
           { kind: 'pose', who: 'boy', name: 'wave' },
           { kind: 'sound', id: 'trill' },
         ],
-        caption: 'scene.market.end.1',
+        caption: 'scene.market.end.a',
       },
       {
         at: 2.5,
         dur: 3.5,
         cam: { x: 0.0, y: 3.4, z: 5.6, lookX: 0.0, lookY: 0.9, lookZ: 0.0 },
         action: { kind: 'move', prop: 'boat', path: { ring: { cx: 0, cz: 0, r: 2.2, from: 0.6, to: 6.9 } }, arc: 0.012 },
-        caption: 'scene.market.end.2',
+        caption: 'scene.market.end.b',
       },
       {
         at: 6.0,

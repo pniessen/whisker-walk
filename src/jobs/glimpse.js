@@ -33,6 +33,7 @@ export function createGlimpse(/** @type {readonly Stop[]} */ stops, { reduced = 
   let t = 0;
   let skipped = false;
 
+  /** @type {(time: number) => { pos: { x: number, y: number, z: number }, look: { x: number, y: number, z: number } }} */
   function at(/** @type {number} */ time) {
     if (reduced || segs < 1) return last;
     if (perStop && spans) {
@@ -66,6 +67,7 @@ export function createGlimpse(/** @type {readonly Stop[]} */ stops, { reduced = 
     }
   }
 
+  /** @type {(dt: number) => { pos: { x: number, y: number, z: number }, look: { x: number, y: number, z: number }, done: boolean }} */
   function tick(/** @type {number} */ dt) {
     if (skipped) return { pos: { ...last.pos }, look: { ...last.look }, done: true };
     t += Math.max(0, dt) || 0;
