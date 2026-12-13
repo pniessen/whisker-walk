@@ -10,15 +10,16 @@ export const TAKE_RANGE = STAR_RANGE; // metres: only what is close by; of those
 /** @typedef {{ add(o: unknown): void }} SceneLike */
 
 /**
- * A set of Twinkles by id. set(id, at) puts or moves one (at.y: the thing's own foot; the builder lifts the star), set(id, null) takes it away
+ * A set of Twinkles by id. set(id, at, tag) puts or moves one (at.y: the thing's own foot; the builder lifts the star), set(id, null) takes it away
  * (it was taken); update(dt, cat) twinkles them and shows only those within TAKE_RANGE of the cat.
  */
 export function createTakeMarks(/** @type {SceneLike} */ scene, { reduced = false, range = TAKE_RANGE } = {}) {
   /** @type {Map<string, ReturnType<typeof twinkle>>} */ const marks = new Map();
-  const set = (/** @type {string} */ id, /** @type {Pt | null | undefined} */ at) => {
+  /** @type {(id: string, at?: Pt | null, tag?: import('./cuemarks.js').HintTag) => void} */
+  const set = (id, at, tag) => {
     let m = marks.get(id);
     if (!at) { if (m) { m.dispose(); marks.delete(id); } return; }
-    if (!m) { m = twinkle(at, { reduced }); scene.add(m.obj); marks.set(id, m); } else m.move(at);
+    if (!m) { m = twinkle(at, { reduced, tag }); scene.add(m.obj); marks.set(id, m); } else m.move(at);
   };
   return {
     set,
