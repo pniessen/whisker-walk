@@ -135,7 +135,7 @@ export function createStalkErrand(/** @type {StalkCtx} */ ctx) {
     startTake: true,
     reset() { clear(); showing(); },
     dispose: clear,
-    cue: () => ({ to: prey?.position }),
+    cue: () => ({ to: prey?.position, take: prey?.position }),
   });
   showing(); // (in view before she touches the grass)
   return Object.assign(self, { spook, prey: () => prey, mode: () => mode });
