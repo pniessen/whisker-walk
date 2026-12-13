@@ -42,7 +42,7 @@ export function createFindMarks(/** @type {SceneLike} */ scene, /** @type {Recor
   const rows = Object.entries(spots).map(([id, p]) => /** @type {[string, Pt]} */ ([id, y ? { x: p.x, y: y(p.x, p.z), z: p.z } : p]));
   return {
     update(/** @type {number} */ dt, /** @type {{ x: number, z: number } | null | undefined} */ cat) {
-      for (const [id, at] of rows) takes.set(id, found.has(id) || (log?.count(key(id)) ?? 0) > 0 ? null : at);
+      for (const [id, at] of rows) takes.set(id, found.has(id) || (log?.count(key(id)) ?? 0) > 0 ? null : at, { cls: 3 });
       takes.update(dt, cat);
     },
     dispose: () => takes.dispose(),
@@ -66,7 +66,7 @@ export function createCueCollectibles(
   if (!cuesOn()) return null;
   const takes = createTakeMarks(scene, { reduced: reducedMotion });
   const seen = new Set();
-  const put = (/** @type {string} */ id, /** @type {Pt} */ at) => { seen.add(id); takes.set(id, at); };
+  const put = (/** @type {string} */ id, /** @type {Pt} */ at) => { seen.add(id); takes.set(id, at, { cls: 3 }); };
   return {
     takes,
     update(/** @type {number} */ dt) {
