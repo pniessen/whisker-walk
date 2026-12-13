@@ -191,4 +191,18 @@ export interface StorySession {
     };
   } | null;
   story?: unknown;
+  glimpseHold?: boolean;
+}
+
+/** A cut scene: camera moves, actor actions, and captions played as a timeline. */
+export interface Scene {
+  id: string;
+  place: string;
+  story: string;
+  when: 'open' | 'end';
+  bit: number;
+  skipTo: string;
+  shots: any[];
+  cast: Record<string, any>;
+  end: Record<string, any>;
 }

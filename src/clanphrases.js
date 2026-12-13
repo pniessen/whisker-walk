@@ -155,6 +155,15 @@ const TABLE = Object.freeze({
 
   // ---- story and job preview frame -----------------------------------------------
   'frame.skipHint': 'tap to skip',
+
+  // ---- cut scenes: story openings and endings (slice 1) ----
+  // Market: "A Button for a Key" opening
+  'scene.market.open.1': 'A busy little square.',
+  'scene.market.open.2': 'A boy is waiting for his toy boat.',
+  'scene.market.open.3': 'He has lost the key. Maybe the stalls can help.',
+  // Market: "A Button for a Key" ending
+  'scene.market.end.1': 'The boy jumps for joy.',
+  'scene.market.end.2': 'The little boat sails, flag up.',
 });
 
 // ---- lines added on 2026-11-18, for a set that says them differently ---------
