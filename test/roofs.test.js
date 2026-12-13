@@ -125,9 +125,9 @@ const centreOf = (b) => {
 // added, never merged: +1 mesh -> 117 / 68 / 37,335 (merged 59 -> 60 / 30).
 // beauty-roofs (roofsbeauty.js, folded into the alley kit paint bucket: no mesh or caster added):
 // moss, litter, splashes, weeds and pot plants on the flat roofs, +1,827 -> 117 / 68 / 39,162.
-const MEASURED_BUILT = { meshes: 123, casters: 70, triangles: 41185 }; // + the tower's knee braces (rooftowerframe.js, 2026-12-10): 8 beams of 12 in the stone bucket, the quoins become the 4 corner piers, +96 (41,089 before); + the string lights (ROF-4, src/world/roofslights.js): 1 mesh casting nothing, never merged, 616 triangles (122 / 40,473 before); the puddles (ROF-3, src/world/roofspuddles.js): 1 mesh casting nothing, 882 triangles (121 / 39,591 before)
+const MEASURED_BUILT = { meshes: 123, casters: 70, triangles: 41205 }; // + the garages-alley drop glow (+20, 2026-12-12); + the tower's knee braces (rooftowerframe.js, 2026-12-10): 8 beams of 12 in the stone bucket, the quoins become the 4 corner piers, +96 (41,089 before); + the string lights (ROF-4, src/world/roofslights.js): 1 mesh casting nothing, never merged, 616 triangles (122 / 40,473 before); the puddles (ROF-3, src/world/roofspuddles.js): 1 mesh casting nothing, 882 triangles (121 / 39,591 before)
 // // + the chimney nook and its line (src/world/roofsnook.js): 4 meshes, 2 casters, drawn in the roofs' own paint material so they merge (the 117 meshes, 68 casters and 39162 triangles before), 429 triangles
-const MEASURED_MERGED = { meshes: 63, casters: 31, triangles: 41185 }; // 60, 30 and 39162 before the chimney nook
+const MEASURED_MERGED = { meshes: 63, casters: 31, triangles: 41205 }; // 60, 30 and 39162 before the chimney nook
 const MEASURED_DRAWS = 0;
 const TOWN_TRIANGLES = 4960; // the far town's one mesh (Task A: 3,992 before; 4,964 until round two, Task E: its back rows lower, so their fronts have room for three lit windows fewer; 4,958 until Task G: its back row's tallest 2 m higher again, one window more)
 
