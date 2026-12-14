@@ -35,6 +35,10 @@ not part of this command (see `--promote` below). The generator was made from th
 
 Tests: `test/newworld.test.js` promotes a throwaway world in memory and compares `test/fixtures/newworld-promote-golden.json` (regenerate with `--promote testmeadow --write-golden`).
 
+## A World Tour stop
+
+A World Tour stop registers with the tour balloon instead of a road: add its row to `STOPS` in `src/tour/stops.js` (area id, its flag, where the balloon sets down and where the cat steps out) and its name in `src/tour/words.js`. The balloon offers it once the world has a loader and the flag is on (all behind `?tour=1`).
+
 ## Steps
 
 1. Add the world's row to `features/worlds.json`, saying what the world **should** have. Keep rows sorted by `id`, keys in the

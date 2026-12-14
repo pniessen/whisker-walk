@@ -1,6 +1,6 @@
 import * as THREE from 'three';
 import { mergeGeometries } from 'three/examples/jsm/utils/BufferGeometryUtils.js';
-import * as b from './builder.js';
+import * as b from './builder.js'; import { tread } from './water.js';
 import { litMaterial, surfaceProps } from '../render/materials.js';
 import { GOLD_MICE } from '../goldmice.js';
 import { mulberry32, seedFromCode } from '../rng.js';
@@ -36,7 +36,7 @@ const [islandEnd, landEnd] = bridgeEnds('pines');
 export const BRIDGE_DECK = freeze({
   x1: islandEnd.x, z1: islandEnd.z, x2: landEnd.x, z2: landEnd.z,
   halfW: BRIDGE_PLANK.w / 2 - 0.1,
-});
+}); tread(BRIDGE_DECK, BRIDGE_PLANK.y + BRIDGE_PLANK.thick / 2); // the plank top: she walks on it
 
 // The lake and the bay round the island, as plain boxes. pines.js builds its
 // `lake` and `lake-bay` waters from these, and the keep-out below uses the

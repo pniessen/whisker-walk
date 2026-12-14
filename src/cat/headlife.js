@@ -3,7 +3,7 @@
 // The head stays steady as she walks without anything here: the pose holds it still while the back bobs under it
 // (cat/gait.js; test/catgait.test.js). What this adds is the glance. Standing or sitting idle, HER OWN cat now and
 // then turns her head to something near (another cat, a person, a critter that is moving), holds it a moment and
-// looks back, now and then with a curious tilt of the head (cat/headtilt.js). Never while anything is going on (busy below), never over a job's or a stallholder's own look
+// looks back, now and then with a curious tilt of the head (cat/headtilt.js). Never while anything is going on (busy.js), never over a job's or a stallholder's own look
 // (cat/headaim.js). The head turns about the middle of its own box (cat/turn.js turnHeadInPlace), so it stays where it was on the ground. Standing and looking at a cat or a
 // person, her tail goes up in greeting (cat/taillife.js reads userData.greeting). WALKING toward one, it goes up too
 // (approach below writes userData.approach: the friend's distance, else 0).
@@ -21,6 +21,9 @@ import { SALTS } from './salts.js';
 import { aimEars } from './earaim.js';
 import { DOUBLE, phase, surprise, newStartle, doubles } from './doubletake.js';
 import { LOOKUP, overhead, flies, lookEars, lookMax } from './lookup.js';
+import { busy } from './busy.js';
+
+export { busy };
 
 export const GLANCE = Object.freeze({
   every: 5.5, p: 0.65, dur: Object.freeze([1.7, 2.8]),
@@ -74,18 +77,6 @@ const clamp = (/** @type {number} */ v, /** @type {number} */ lo, /** @type {num
  *   high: boolean, long: number, cool: number } & import('./headtilt.js').TiltRecord} HeadRecord `high`: this look is a look up; `long`: how long it has been; `cool`: no other before then
  * @typedef {{ to: Seen | null, last: Seen | null, lostAt: number, count: number, carry: boolean, min: number, stop: number, looked: number, look: number, listed: boolean, d: WeakMap<Seen, number>, at: WeakMap<Seen, number> }} ApproachRecord
  */
-
-// Anything going on that is hers to attend to: no glance then.
-/** @param {Walk} s */
-export function busy(s) {
-  if (!s.started || s.fight || s.chasing || (s.freezeTime ?? 0) > 0 || s.rest || s.lookAt || s.notice || s.glimpseHold || s.autoTrot || s.leaping) return true;
-  if ((s.pounceTime ?? 0) > 0 || (s.climbT ?? 0) > 0 || (s.landTime ?? 0) > 0 || (s.sniffTime ?? 0) > 0 || (s.boxTime ?? 0) > 0 || s.traversal?.busy) return true;
-  if (s.perched?.ride || s.perched?.swim || s.crossing || s.clanFight?.uiShowing || s.findCard || s.trial?.busy || s.cameraMode) return true;
-  if (s.storyCard?.isOpen?.() || (s.job?.active && !s.job.done && !s.job.over)) return true;
-  const list = s.critters?.list; // a head scratch: a person's hand is on her head
-  if (list) for (let i = 0; i < list.length; i++) if (list[i].scratch) return true;
-  return false;
-}
 
 /** @param {Held[] | undefined} cats @param {(o: Seen, up: number, friend: boolean, moving: boolean) => void} see */
 function seeCats(cats, see) {
@@ -155,7 +146,7 @@ function aim(cat, r, dt, first, mul = 1, upAdd = 0, tau = 0) {
 /** @param {THREE.Object3D} cat @param {HeadRecord} r @param {Walk} s @param {number} t @param {number} dt @param {boolean} idle */
 function look(cat, r, s, t, dt, idle) {
   const ud = cat.userData;
-  const free = idle && !busy(s) && !(ud.headAim?.w > 0) && !(ud.noticeAim?.w > 0) && !ud.flankRub?.on; // nor while she rubs a friend (cat/flankrub.js)
+  const free = idle && !busy(s) && !(ud.headAim?.w > 0) && !(ud.noticeAim?.w > 0) && !ud.flankRub?.on && !ud.tailChase?.on; // nor while she rubs a friend (cat/flankrub.js) or chases her tail (tailchase.js)
   r.still = free ? r.still + dt : 0;
   const seed = ud.idleSeed ?? 0;
   const on = r.still > GLANCE.still && slotEvent(seed, SALTS.headGlance, GLANCE.every, GLANCE.p, /** @type {number[]} */ (GLANCE.dur), t) >= 0;
