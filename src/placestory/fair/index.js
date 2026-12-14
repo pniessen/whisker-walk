@@ -21,6 +21,7 @@ import * as L from './layout.js';
 import { callVoice } from '../../catvoice.js';
 import { coop } from '../../coopseam.js';
 import { claimOwn, releaseOwn } from '../../jobgate.js';
+import { answer } from '../../answers/index.js';
 
 /** @typedef {import('./types.js').StoryHost} StoryHost */
 /** @typedef {import('./types.js').At} At */
@@ -100,6 +101,12 @@ export function start(host) {
     c.read();
     voice();
     contest.showHow();
+    // every press answers: he straightens up to her, a ring at him, the trill and "Challenge accepted!"
+    answer('accept', { x: rival.position.x, z: rival.position.z }, {
+      session, audio: c.audio, scene: host.scene, ground: host.ground, reduced: !!host.reducedMotion,
+      lineId: 'answer.accept.challenge',
+      pose: () => rival.rest('perch', session.cat.position), // (he turns to her when he is idle: a rest, so the show steps just queued are not dropped)
+    });
   }
   /** What interact does where she stands, and its prompt line; the show waits while a job runs. */
   function act(/** @type {At} */ p) {
