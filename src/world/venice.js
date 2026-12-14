@@ -2,7 +2,7 @@
 // VENICE (World Tour stop 1, slice 1: the place). A made-up canal town after Venice: the cat steps off the water bus onto a lagoon promenade, takes a lane over a hump bridge
 // across the grand canal to a paved square with a bell tower, a domed front, an arcade and a winged cat on a column, and crosses the side canal to a glass workshop. This file
 // holds the sky, the stone ground, the paths, the square and the water (waders get the shallows; the bridges and the jetty are dry decks); everything drawn on them is the lazy
-// stage (venicestageb.js). Behind ?venice=1 only: no catalog row, no map place, no gate, no walk count, no save key. Its life so far is the gondola ride (venicegondola.js, with the stage); pigeons flutter on the square (venicepigeons.js); the
+// stage (venicestageb.js). Its catalog row, map place, gate and walk count are behind the switch (?venice=0 turns it off; src/venflag.js). Its life so far is the gondola ride (venicegondola.js, with the stage); pigeons flutter on the square (venicepigeons.js); the
 // It is always a golden evening (veniceplan.js LOOK, LIGHT), and the far skyline, islands and sails are venicedistance.js's. The story is a later slice (docs/research/2026-12-08-world-landmarks-pack.md section 8). Draws no random number and reads no clock; builds in withLocalUuids. Plan: veniceplan.js.
 // =============================================================================
 
