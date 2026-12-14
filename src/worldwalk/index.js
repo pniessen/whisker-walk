@@ -79,7 +79,7 @@ export function createWalkMap(deps) {
   const walker = createWalker({ model, reduced, onArrive: (node) => { loop.invalidate(); const id = wanted ? null : stopOfNode(node); wanted = null; if (id) showCard(id); } }); // (a place she was sent to has its card up already)
   /** ?maplocks=hidden: a shut place comes into view as she nears it (asked every frame, like every extra). */
   const nearLocks = { tick: () => lockMode === 'hidden' && !!cards?.locksMoved(stopsEl, model, walker, doc) &&(drawStops(), true) };
-  const features = createFeatureHost({ own: [createSway({ scene: () => scene, reduced: () => reduced }), nearLocks], ...deps.features });
+  const features = createFeatureHost({ own: [createSway({ scene: () => scene, reduced: () => reduced, paced: () => !!root.hasAttribute?.('data-wwm-paced') }), nearLocks], ...deps.features });
 
   const root = doc.createElement('div');
   root.className = 'wwm';
