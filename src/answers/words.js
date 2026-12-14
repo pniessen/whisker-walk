@@ -31,6 +31,7 @@ export const ANSWER_WORDS = Object.freeze({
   'answer.notyet.key': 'Not that key: try the other one.',
   // slice 3: the other stories (Neighborhood, Roofs, Seaside, Venice)
   'answer.take.thing': 'Got it.',
+  'answer.take.sand': 'The sand is cleared away.',
   'answer.swap.thing': 'Swapped for this one.',
   'answer.give.back': 'Back where it was.',
   'answer.give.nest': 'The nest gets a soft new thing.',
@@ -38,12 +39,14 @@ export const ANSWER_WORDS = Object.freeze({
   'answer.give.foil': 'The foil flashes in the light.',
   'answer.give.bell': 'The bell is hung up in the loft.',
   'answer.give.eyepiece': 'The eyepiece fits the telescope.',
+  'answer.give.plank': 'The plank is on the raft.',
   'answer.notyet.wet': 'Too wet, or too big: it comes straight back.',
   'answer.notyet.foil': 'Not in the shade: find a bright spot.',
   'answer.use.tug': 'The sock shivers.',
   'answer.look.thread': 'A loose strand of wool.',
   'answer.look.drag': 'A line dragged through the dirt.',
   'answer.success.cock': 'The weathercock is set!',
+  'answer.success.raft': 'The raft is ready!',
 });
 
 addPhrases(ANSWER_WORDS);
