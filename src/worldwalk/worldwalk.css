@@ -17,6 +17,8 @@
 .wwm:not(.wwm-board) .wwm-stop.next .wwm-pin::before { background: #f2c230; }
 .wwm:not(.wwm-board) .wwm-stop.here .wwm-pin { scale: 1.2; }
 .wwm:not(.wwm-board) .wwm-stop.here .wwm-pin::after { background: #f2c230; }
+.wwm-view.grab,.wwm-view.grab .wwm-stop { cursor: grab; }
+.wwm-view.grab:active { cursor: grabbing; }
 .wwm-bar { display: flex; gap: 8px; margin-top: 8px; }
 .wwm-btn { min-height: 44px; padding: 6px 14px; border-radius: 999px; border: 1.5px solid #5b6c88; background: rgba(28, 36, 49, .85); color: #f1e0c2; font: inherit; cursor: pointer; }
 .wwm-hint { margin: 6px 2px 0; font-size: .85rem; opacity: .85; }

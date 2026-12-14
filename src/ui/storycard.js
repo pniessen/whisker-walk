@@ -15,7 +15,7 @@ import { phrase as jobName } from '../clanphrases.js'; // phrase() under another
 
 // THE CATALOG: every place that has a story card. test/storycards.test.js fails when a mission file or a job list has no entry here.
 export const JOB_CARD_PLACES = Object.freeze(Object.keys(JOB_CARD_TEXT)); // the ten places with only a welcome card (job sets), shown on a walk with jobs
-export const STORY_PLACES = Object.freeze(['moon', 'reef', 'crystal', 'jungle', 'snowville', 'treehouse', 'greenhouse', 'lighthouse', 'farm', 'market', 'house', 'fair']);
+export const STORY_PLACES = Object.freeze(['moon', 'reef', 'crystal', 'jungle', 'snowville', 'treehouse', 'greenhouse', 'lighthouse', 'farm', 'market', 'house', 'fair', 'venice']);
 export const SHOW_SECS = 30;
 export const PHONE_SHOW_SECS = 12; // a phone's short card (two lines, a tap closes it) leaves sooner; the pause card's Story button brings the whole card back
 // the card comes by itself on EVERY arrival in a place (no lesson open); the pause card's Story button brings it back
@@ -106,6 +106,12 @@ export function chapterFor(place, state, /** @type {{ deepOn?: boolean }} */ { d
       return { place, keys, ctx, finished: true };
     }
     return { place, keys: [['unmet', 'stones', 'stones', 'stones', 'stones', 'heart', 'heart'][step]], ctx, finished: false };
+  }
+  if (place === 'venice') {
+    const rec = s.venice ?? {};
+    const step = int(rec.step, 0, 99);
+    if (step >= 2) return { place, keys: ['done'], ctx: {}, finished: true };
+    return { place, keys: [step === 0 ? 'quiet' : 'pigeons'], ctx: {}, finished: false };
   }
   const ARC = {
     jungle: ['fruit', ['unmet', 'fruit', 'fruit', 'fruit', 'set', 'supper', 'supper']],

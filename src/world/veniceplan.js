@@ -213,3 +213,25 @@ export const LIGHT = freeze({
 /** The canals in that light. */
 export const WATER_LIGHT = freeze({ dusk: freeze({ mul: freeze([1.2, 1.08, 0.95]), glow: 0x000000 }) });
 export const VENICE_POIS = freeze([[0, 18], [-20, 18], [0, 6.5], [-8, -5], [6, -15], [26, -8], [-24, 12.5]].map(([x, z]) => freeze({ x, z })));
+
+// Job hook points (added in S2)
+export const LAMP_HOOK = Object.freeze({ x: 16.9, z: -17 });
+export const PARCEL_PICKUP = Object.freeze({ x: -20, z: 18.5 });
+
+// ---- S4: things to do between jobs. The special places pay 'scenic' within 4 m (src/game/interactprompts.js) and are photo subjects; the finds are the
+// generic collectibles (a press of E: "E — pick up …"). Ids only: the names are phrase ids in venicewords.js. None of this is a save key.
+export const SCENICS = freeze([
+  { id: 'venice-column', x: 8.5, z: -1.2 }, // in front of the winged cat's column
+  { id: 'venice-tower', x: -10.5, z: -9.4 }, // at the tower's south foot
+  { id: 'venice-well', x: -5.6, z: -13.2 }, // by the well, on the square's stone
+  { id: 'venice-workshop', x: 27.1, z: -8.9 }, // on the path under the workshop's glowing window
+]);
+export const FINDS = freeze([
+  { id: 'venice-mask', x: -13.2, z: -8.4 }, // between two café tables, under the arcade's end
+  { id: 'venice-button', x: -9, z: 12.4 }, // on the south quay, by the steps
+  { id: 'venice-coin', x: -24, z: 23.4 }, // on the lagoon promenade, by the houses
+]);
+
+// ---- S4: the two-cat moments (src/jobs/needstwo.js): the parcel's gate at the small bridge, and the lamp boat's calm by the north quay's steps
+export const PARCEL_GATE = freeze({ plate: { x: -20, z: 16.5 }, beyond: { x: -20, z: 11 }, bar: { x: -20, z: 14 } }); // a cat on the plate, the other past the bar
+export const LAMP_CALM = freeze({ stones: [{ x: 5, z: 1.4 }, { x: 11, z: 1.4 }], spray: { x: 8, z: 4.6 } }); // a stone each side of the lamp's water
