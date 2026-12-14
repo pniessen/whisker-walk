@@ -326,7 +326,7 @@ have a contact decal and don't need to cast. Give the builders an explicit
 `castShadow` opt-out and let the traversal respect it.
 
 **3.4 — Lock it in with a test.** The suite already covers every area
-(`neighborhood.test.js`, `park.test.js`, `docks.test.js`, `seaside.test.js`,
+(`neighborhood.test.js`, `park.contract.test.js`, `docks.test.js`, `seaside.test.js`,
 `den.test.js`). Add a mesh-count and caster-count ceiling per area so the next
 density pass can't silently spend the budget this wave just recovered.
 
@@ -2452,7 +2452,7 @@ on the phone size. The full suite (221 files, 6,100 tests) and the build pass;
   the top of "The Gorge" now cross the region's top edge onto the paper by the
   Moor's border, as several other labels cross theirs. The gold ring (r 36.5)
   still spills a little past the region's south-east edge onto the paper; it
-  reads as a ring on the edge, not on Twolegplace. `test/territories.test.js`
+  reads as a ring on the edge, not on Twolegplace. `test/worldmap.test.js`
   is kept in step.
 - **The corner map** on a Gorge walk shows the camp as the small brick dome on
   the Wide Ledge, with the den's and caves' dark arches nearby.

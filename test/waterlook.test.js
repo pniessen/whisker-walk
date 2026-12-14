@@ -7,6 +7,7 @@ import {
 } from '../src/cat/waterlook.js';
 import { createWaterState, SHAKE_TIME } from '../src/waterstate.js';
 import { PRESETS, fingerprintCat } from './helpers/catfingerprint.js';
+import { rowsIt } from './helpers/table.js';
 
 // The water look (swimming, Task 5): the opaque water hides everything below
 // WATERLINE, so these tests pose a cat, sink it as the game does, and measure
@@ -24,34 +25,26 @@ function posed(breed, state, mode, { t = 1.3, speed = 0 } = {}) {
 }
 
 describe('wading is belly-deep (sketch C)', () => {
-  for (const b of PRESETS) {
-    for (const speed of [0, 1.5]) {
-      it(`${b}, speed ${speed}`, () => {
-        const cat = posed(b, 'wade', 'wade', { speed });
-        const { body, legs } = cat.userData.parts;
-        for (const leg of legs) expect(box(leg.userData.paw).min.y).toBeLessThan(WATERLINE);
-        const tb = box(body);
-        expect(tb.min.y).toBeLessThan(WATERLINE);
-        expect((tb.min.y + tb.max.y) / 2).toBeGreaterThan(WATERLINE);
-      });
-    }
-  }
+  rowsIt('every preset, standing and walking', PRESETS.flatMap((b) => [0, 1.5].map((speed) => [b, speed])), (b, speed) => {
+    const cat = posed(b, 'wade', 'wade', { speed });
+    const { body, legs } = cat.userData.parts;
+    for (const leg of legs) expect(box(leg.userData.paw).min.y).toBeLessThan(WATERLINE);
+    const tb = box(body);
+    expect(tb.min.y).toBeLessThan(WATERLINE);
+    expect((tb.min.y + tb.max.y) / 2).toBeGreaterThan(WATERLINE);
+  });
 });
 
 describe('swimming: shoulders under, head and back up (sketch A)', () => {
-  for (const b of [...PRESETS, 'hagrid']) {
-    for (const speed of [0, 1.5]) {
-      it(`${b}, speed ${speed}`, () => {
-        const state = b === 'hagrid' ? 'follow' : 'swim';
-        const cat = posed(b, state, 'swim', { speed });
-        const { body, head } = cat.userData.parts;
-        expect(box(head).min.y).toBeGreaterThan(WATERLINE + 0.02);
-        const tb = box(body);
-        expect(tb.max.y).toBeGreaterThan(WATERLINE + 0.1);
-        expect((tb.min.y + tb.max.y) / 2).toBeLessThan(WATERLINE + 0.12 * cat.scale.y);
-      });
-    }
-  }
+  rowsIt('every breed, Hagrid too, still and moving', [...PRESETS, 'hagrid'].flatMap((b) => [0, 1.5].map((speed) => [b, speed])), (b, speed) => {
+    const state = b === 'hagrid' ? 'follow' : 'swim';
+    const cat = posed(b, state, 'swim', { speed });
+    const { body, head } = cat.userData.parts;
+    expect(box(head).min.y).toBeGreaterThan(WATERLINE + 0.02);
+    const tb = box(body);
+    expect(tb.max.y).toBeGreaterThan(WATERLINE + 0.1);
+    expect((tb.min.y + tb.max.y) / 2).toBeLessThan(WATERLINE + 0.12 * cat.scale.y);
+  });
 });
 
 describe('Hagrid sits lower and floats', () => {
@@ -66,16 +59,14 @@ describe('Hagrid sits lower and floats', () => {
 });
 
 describe('the tail floats while swimming', () => {
-  for (const b of PRESETS) {
-    it(b, () => {
-      for (const t of [0, 0.7, 1.3, 2.9]) {
-        const cat = posed(b, 'swim', 'swim', { t });
-        const y = box(cat.userData.parts.tail).min.y;
-        expect(y).toBeGreaterThan(WATERLINE);
-        expect(y).toBeLessThan(WATERLINE + 0.1 * cat.scale.y);
-      }
-    });
-  }
+  rowsIt('every preset: the tail stays just over the water', PRESETS, (b) => {
+    for (const t of [0, 0.7, 1.3, 2.9]) {
+      const cat = posed(b, 'swim', 'swim', { t });
+      const y = box(cat.userData.parts.tail).min.y;
+      expect(y).toBeGreaterThan(WATERLINE);
+      expect(y).toBeLessThan(WATERLINE + 0.1 * cat.scale.y);
+    }
+  });
 });
 
 describe('waterPose', () => {

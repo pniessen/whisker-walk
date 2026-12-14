@@ -1,4 +1,4 @@
-import { describe, it, expect } from 'vitest';
+import { describe, it, expect, vi, afterEach } from 'vitest';
 import * as THREE from 'three';
 import { createAvatarUpdater } from '../src/game/avatar.js';
 import { buildCat } from '../src/cat/model.js';
@@ -8,13 +8,13 @@ import { newSwim, swimStep, swimPitch } from '../src/cat/reefswim.js';
 import { memoryStorage as fakeStorage } from './helpers/storage.js';
 
 // The Reef's swim pose: driven through the real updateAvatar with a stand-in player whose floatY the test sets.
-async function harness({ canFloat = true, rm = false } = {}) {
+async function harness({ canFloat = true, rm = false, makeUpdater = createAvatarUpdater } = {}) {
   const cat = buildCat('tabby');
   const player = {
     perchY: 0, hopY: 0, speed: 0, speedFactor: 1, inputActive: false, stalking: false, swimming: false, wading: false, inWater: false,
     shaking: false, waterState: createWaterState(), canFloat, floatY: 0, clearFloat() { this.floatY = 0; },
   };
-  const { updateAvatar } = createAvatarUpdater({
+  const { updateAvatar } = makeUpdater({
     player, progression: createProgression(fakeStorage()), settings: { get: () => rm }, log: { awardOnce: () => 0, award: () => 0 },
     hud: { toast() {} }, audio: { landThump() {}, bell() {}, fanfare() {}, purr() {}, step() {}, waterSplash() {} }, petNameFor: () => 'x', completeTag() {}, noteBat() {},
   });
@@ -28,7 +28,7 @@ async function harness({ canFloat = true, rm = false } = {}) {
   const tick = (n, y, dt = 1 / 60) => {
     for (let i = 0; i < n; i++) { t += dt; player.floatY = typeof y === 'function' ? y(t) : y; updateAvatar(s, dt, t); } };
   if (canFloat) { tick(1, 0); await new Promise((r) => setTimeout(r, 20)); } // the swim module loads on the first float place
-  return { cat, s, tick };
+  return { cat, s, tick, player };
 }
 const legs = (cat) => cat.userData.parts.legs.map((l) => l.rotation.x);
 
@@ -102,5 +102,55 @@ describe('the swim pose on her cat', () => {
     expect(h.s.swim).toBeUndefined();
     expect(h.cat.userData.swimDo ?? null).toBeNull();
     expect(h.cat.rotation.x).toBe(0);
+  });
+});
+
+// The swim chunk's download can fail (an offline blip). Each row takes a fresh avatar.js: the failure's time and warning live in the module.
+describe('the swim chunk failing to load', () => {
+  afterEach(() => { vi.doUnmock('../src/cat/reefswim.js'); vi.resetModules(); vi.restoreAllMocks(); });
+  // `net.fail` rejects the import, `net.calls` counts the tries, `net.ms` is the clock the backoff reads.
+  async function offline() {
+    const net = { fail: true, calls: 0, ms: 1000 };
+    vi.resetModules();
+    vi.doMock('../src/cat/reefswim.js', async () => { net.calls++; if (net.fail) throw new Error('offline'); return vi.importActual('../src/cat/reefswim.js'); });
+    const { createAvatarUpdater: makeUpdater } = await import('../src/game/avatar.js');
+    const warn = vi.spyOn(console, 'warn').mockImplementation(() => {});
+    vi.spyOn(performance, 'now').mockImplementation(() => net.ms);
+    const h = await harness({ canFloat: false, makeUpdater });
+    h.player.canFloat = true;
+    const settle = () => vi.waitFor(() => expect(h.s.swimMod).not.toBeNull()); // null while loading
+    return { ...h, net, warn, settle };
+  }
+
+  it('goes back to untried after a failure, loads on a later try, and warns once', async () => {
+    const h = await offline();
+    h.tick(1, 0);
+    await h.settle();
+    expect(h.s.swimMod).toBeUndefined();
+    h.net.fail = false;
+    h.net.ms += 5000;
+    h.tick(1, 0);
+    await h.settle();
+    expect(h.s.swimMod?.newSwim).toBeTypeOf('function');
+    expect(h.warn).toHaveBeenCalledTimes(1);
+  });
+
+  it('tries again no sooner than five seconds after a failure, not every frame', async () => {
+    const h = await offline();
+    h.tick(1, 0);
+    await h.settle();
+    for (let i = 0; i < 2; i++) { h.tick(1, 0); await h.settle(); }
+    h.net.ms += 4999;
+    h.tick(1, 0);
+    await h.settle();
+    expect(h.net.calls).toBe(1);
+    h.net.ms += 1;
+    h.tick(1, 0);
+    await h.settle();
+    expect(h.net.calls).toBe(2);
+    h.tick(1, 0); // the second failure starts its own wait
+    await h.settle();
+    expect(h.net.calls).toBe(2);
+    expect(h.warn).toHaveBeenCalledTimes(1);
   });
 });

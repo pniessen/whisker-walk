@@ -4,6 +4,7 @@ import { SKILLS, unlockedSkills } from '../src/skills.js';
 import { createProgression } from '../src/progression.js';
 import { firstWalkSinceUpdate } from '../src/game/bornskills.js';
 import { costTo } from '../src/catstats/stats.js';
+import { readSource } from './helpers/readsrc.js';
 
 // There is no jsdom in this project (see the plan's agent notes), so the DOM
 // side is driven against a minimal element stand-in rather than a real
@@ -287,5 +288,75 @@ describe('who is told once about her cat’s stars (src/game/bornskills.js)', ()
     expect(firstWalkSinceUpdate(at('2126-12-04', { park: 0 }, null))).toBe(false);
     expect(firstWalkSinceUpdate(at('2026-12-03', { park: 3 }, '2026-12-01'))).toBe(false);
     expect(firstWalkSinceUpdate(at(null, { park: 3 }, null))).toBe(false);
+  });
+});
+
+// The phone card (playtester: messages take a quarter of the screen). The card is shrunk only inside the phone media query, so desktop and the
+// iPad read the very same base rules as before.
+describe('the skill card on a phone (src/style.css)', () => {
+  const css = readSource('src/style.css');
+  // every top-level @media block, with its brace-matched body; `base` is the CSS outside them
+  const blocks = [];
+  let base = '';
+  for (let i = 0; i < css.length;) {
+    if (css.startsWith('@media', i)) {
+      const open = css.indexOf('{', i);
+      let depth = 0, j = open;
+      for (; j < css.length; j++) { if (css[j] === '{') depth++; else if (css[j] === '}' && --depth === 0) break; }
+      blocks.push({ query: css.slice(i + 6, open).trim(), body: css.slice(open + 1, j) });
+      i = j + 1;
+    } else { base += css[i]; i++; }
+  }
+  const skillRules = (text) => text.split('\n').filter((l) => /\.skill-unlock/.test(l)).join('\n');
+  const phone = blocks.find((b) => b.query === '(max-width: 480px)' && b.body.includes('html:not(.phone) .skill-unlock-kicker, html:not(.phone) .skill-unlock-feat { display: none; }'));
+
+  it('keeps the base (desktop and iPad) rules as they were', () => {
+    const rules = skillRules(base) + base.slice(base.indexOf('.skill-unlock {'), base.indexOf('@keyframes skill-unlock-pop'));
+    expect(rules).toContain('position: fixed; top: 18%; left: 50%; transform: translateX(-50%);');
+    expect(rules).toContain('padding: 14px 26px; text-align: center;');
+    expect(rules).toContain('.skill-unlock-name { font-size: 1.5rem; font-weight: 700; color: #fff; margin-top: 4px; }');
+    expect(rules).not.toMatch(/display:\s*none/);
+    expect(rules).not.toMatch(/left: 4px/);
+  });
+
+  it('puts the small card inside the same max-width: 480px query as the old phone rules', () => {
+    expect(phone).toBeTruthy();
+    expect(phone.body).toMatch(/\.skill-unlock \{ left: 4px; right: 4px; transform: none/);
+    expect(phone.body).toContain('html:not(.phone) .skill-unlock { top: 26%; }');
+  });
+
+  it('gives the numbers one owner: the narrow block sets top, padding, radius and margins only for html:not(.phone); the phone sheet sets them for html.phone', () => {
+    const shared = phone.body.replace(/html:not\(\.phone\)[^{]*\{[^}]*\}/g, '').slice(phone.body.indexOf('Playtester: messages'));
+    expect(shared).not.toMatch(/\btop:|padding:|border-radius:|box-shadow:|margin:|display: none/);
+    expect(phone.body.slice(phone.body.indexOf("*/")).match(/html:not\(\.phone\)[^{]*\{[^}]*\}/g).length).toBe(4);
+    const sheet = readSource('../src/ui/phonehud.css');
+    expect(sheet).toContain('html.phone .skill-unlock { top: 22% !important; }');
+    expect(sheet).toContain('padding: 5px 12px !important; border-radius: 14px !important;');
+  });
+
+  it('keeps the card text at 14 px or more and lets the effect wrap (never cut)', () => {
+    const mine = phone.body.slice(phone.body.indexOf('Playtester: messages'));
+    const sizes = [...mine.matchAll(/font-size:\s*([\d.]+)px/g)].map((m) => Number(m[1]));
+    expect(sizes.length).toBeGreaterThan(0);
+    for (const px of sizes) expect(px).toBeGreaterThanOrEqual(14);
+    expect(mine).not.toMatch(/overflow:\s*hidden|text-overflow|line-clamp|white-space:\s*nowrap/);
+  });
+
+  it('still stills the card for reduced motion', () => {
+    expect(css).toContain('@media (prefers-reduced-motion: reduce) { .skill-unlock-inner { animation: none; } }');
+  });
+
+  it('shows one card at a time, and holds the queue behind a story moment', () => {
+    const mount = fakeMount();
+    let busy = true;
+    const t = fakeTimers();
+    const c = createUnlockCelebration(mount, { ...t, held: () => busy });
+    c.show(SKILLS[0]);
+    c.show(SKILLS[1]);
+    expect(mount.children).toHaveLength(0);
+    busy = false;
+    t.advance(800);
+    expect(mount.children).toHaveLength(1);
+    expect(c.pending).toBe(2);
   });
 });

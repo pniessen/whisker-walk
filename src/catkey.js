@@ -27,6 +27,11 @@ export const SYNCBASE_KEY = 'whisker-walk-syncbase';
 export function forgetSyncBase(storage) {
   try { storage.removeItem(SYNCBASE_KEY); } catch { /* storage is gone: the base cannot be read either */ }
 }
+// Has this device synced with a cloud save: both halves of the link (game/cloudsync.js) and the base?
+/** @param {{ getItem(k: string): string | null }} storage @returns {boolean} */
+export function hasSyncedLink(storage) {
+  try { return [LINK_CODE_KEY, LINK_SECRET_KEY, SYNCBASE_KEY].every((k) => !!storage.getItem(k)); } catch { return false; }
+}
 const FIELDS = [['id', PLAYER_KEY], ['secret', SECRET_KEY], ['code', LINK_CODE_KEY], ['linkSecret', LINK_SECRET_KEY]];
 
 const str = (v) => (typeof v === 'string' && v.length > 0 ? v : null);
@@ -141,4 +146,24 @@ export function useCatKeyBackup(storage) {
 
 export function dropCatKeyBackup(storage) {
   try { storage.removeItem(KEY_BACKUP_KEY); } catch { /* the copy is harmless left behind */ }
+}
+
+// The cat this device is linked to (its cloud code), or null when it is not linked. A kept copy records it, so a
+// restore can tell whether the copy is this cat's (progbackups.js; review 2026-12-10, finding 2).
+/** @param {Pick<Storage, 'getItem'>} storage @returns {string | null} */
+export function linkedCode(storage) {
+  try { return str(storage.getItem(LINK_CODE_KEY)); } catch { return null; }
+}
+// The cat the kept key copy was linked to: the link as it was just before the last Load from cloud.
+/** @param {Pick<Storage, 'getItem'>} storage @returns {string | null} */
+export function keptCatCode(storage) {
+  return readKeyBackup(storage)?.code ?? null;
+}
+// Take the cloud link off and keep this device's own id and secret. -> the four values as they were, for an
+// undo, or null when nothing could be changed (then nothing was).
+/** @param {{ getItem(k: string): string | null, setItem(k: string, v: string): void, removeItem?(k: string): void }} storage @returns {Record<'id' | 'secret' | 'code' | 'linkSecret', string | null> | null} */
+export function unlinkCatKey(storage) {
+  let before;
+  try { before = /** @type {Record<'id' | 'secret' | 'code' | 'linkSecret', string | null>} */ (snapshotKeyState(storage)); } catch { return null; }
+  return applyKeyState(storage, { ...before, code: null, linkSecret: null }) ? before : null;
 }

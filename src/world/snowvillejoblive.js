@@ -23,8 +23,8 @@ import { carryAt, leaveMouth } from '../carrylook.js';
 
 export const PROP_NEAR = 45; // m: a prop farther than this from her is not drawn
 export const PICK_REACH = E.CUP.reach; // m: pick the button, the cup or the string up
-const say = (key, label) => bus.emit('discovery', { type: 'greenhousenote', key, label, points: 0, repeat: false });
-const dist = (a, b) => Math.hypot(a.x - b.x, a.z - b.z);
+const say = (/** @type {string} */ key, /** @type {string} */ label) => bus.emit('discovery', { type: 'greenhousenote', key, label, points: 0, repeat: false });
+const dist = (/** @type {{ x: number, z: number }} */ a, /** @type {{ x: number, z: number }} */ b) => Math.hypot(a.x - b.x, a.z - b.z);
 
 // every line is a literal phrase call so the phrase table's scan reads it
 const SAY = Object.freeze({
@@ -45,6 +45,7 @@ const SAY = Object.freeze({
 });
 
 // ---- the props (one mesh each) ---------------------------------------------------------------------------------------------------
+/** @param {THREE.BufferGeometry} geo @param {number} hex */
 function paint(geo, hex) {
   const g = geo.index ? geo.toNonIndexed() : geo;
   if (g !== geo) geo.dispose();
@@ -56,6 +57,7 @@ function paint(geo, hex) {
   g.deleteAttribute('uv');
   return g;
 }
+/** @template {THREE.Mesh} T @param {T} mesh @param {string} name @returns {T} */
 function finish(mesh, name) {
   mesh.name = name;
   mesh.castShadow = false;
@@ -65,6 +67,7 @@ function finish(mesh, name) {
   return mesh;
 }
 // The painted parts (non-indexed, position and colour only) joined into one geometry by hand: no merge helper is imported, so this chunk pulls nothing shared into start-up.
+/** @param {THREE.BufferGeometry[]} parts */
 function joinParts(parts) {
   const pos = new Float32Array(parts.reduce((n, g) => n + g.attributes.position.array.length, 0));
   const col = new Float32Array(pos.length);
@@ -76,8 +79,8 @@ function joinParts(parts) {
   out.computeVertexNormals();
   return out;
 }
-const solid = (parts, name) => finish(new THREE.Mesh(joinParts(parts), new THREE.MeshLambertMaterial({ vertexColors: true })), name);
-const glowMat = (hex, opacity) => new THREE.MeshBasicMaterial({ color: hex, transparent: true, blending: THREE.AdditiveBlending, depthWrite: false, fog: true, opacity });
+const solid = (/** @type {THREE.BufferGeometry[]} */ parts, /** @type {string} */ name) => finish(new THREE.Mesh(joinParts(parts), new THREE.MeshLambertMaterial({ vertexColors: true })), name);
+const glowMat = (/** @type {number} */ hex, /** @type {number} */ opacity) => new THREE.MeshBasicMaterial({ color: hex, transparent: true, blending: THREE.AdditiveBlending, depthWrite: false, fog: true, opacity });
 // The snowman's button: a round red disc with a pale rim and two holes (about 0.4 m)
 function makeButton() {
   return solid([
@@ -119,6 +122,7 @@ function makeRing() {
 
 // createSnowErrandLive(ctx) -> { update, promptAt, interact, credit, state, plan, dispose }
 // ctx: { scene, reducedMotion, progression, log, audio, roomSeed, visits, tilly (world/snowvillelife.js's createTilly result, read for her place), send (tells the room an errand is done) }
+/** @param {import('../types/snowvilleerrand.js').SnowErrandCtx} ctx */
 export function createSnowErrandLive(ctx) {
   const { scene, reducedMotion = false, progression = null, log = null, audio = null } = ctx;
   const tillyAt = () => ctx.tilly?.tilly ?? null;
@@ -134,8 +138,8 @@ export function createSnowErrandLive(ctx) {
   let session0 = /** @type {{ cat?: THREE.Object3D, collectibleMeshes?: Map<unknown, unknown> } | null} */ (null);
   let glintP = 0;
   let item = 'home'; // button, cup or string: 'home' | 'carried' | 'given' (never saved)
-  const props = [];
-  const own = (m) => { props.push(m); scene.add(m); return m; };
+  const props = /** @type {THREE.Mesh<THREE.BufferGeometry, THREE.Material>[]} */ ([]);
+  const own = (/** @type {THREE.Mesh<THREE.BufferGeometry, THREE.Material>} */ m) => { props.push(m); scene.add(m); return m; };
   let itemMesh = /** @type {THREE.Object3D | null} */ (null); let glintMesh = /** @type {THREE.Object3D | null} */ (null); let ringMesh = /** @type {THREE.Object3D | null} */ (null);
 
   const active = () => eligible && !done && !disposed;
@@ -153,6 +157,7 @@ export function createSnowErrandLive(ctx) {
   }
 
   // The item at its home (button, cup or string), or brought to where it was wanted: the button on the snowman's middle ball, the cup under the robin's lamp, the lights by the lantern.
+  /** @param {boolean} given */
   function place(given) {
     const m = /** @type {THREE.Object3D} */ (itemMesh);
     const at = given ? dest : home;
@@ -190,7 +195,8 @@ export function createSnowErrandLive(ctx) {
   }
 
   // ---- the action button ----------------------------------------------------------------------------------------------------------
-  const nearTilly = (p) => { const m = tillyAt(); return !!m && dist(p, m) < E.TILLY_REACH; };
+  const nearTilly = (/** @type {{ x: number, z: number }} */ p) => { const m = tillyAt(); return !!m && dist(p, m) < E.TILLY_REACH; };
+  /** @param {{ x: number, z: number } | null | undefined} catPos */
   function decide(catPos) {
     if (!active() || !catPos) return null;
     if (kind === 'cones') return conesGone() >= E.CONES_NEEDED && nearTilly(catPos) ? { kind: 'cones', line: SAY['snowville.job.cones.prompt']() } : null;
@@ -200,13 +206,13 @@ export function createSnowErrandLive(ctx) {
     }
     return null;
   }
-  const lineOf = () => SAY[`snowville.job.${kind}`]();
+  const lineOf = () => SAY[/** @type {keyof typeof SAY} */ (`snowville.job.${kind}`)]();
 
   return {
     plan,
     get state() { return { clock, kind, eligible, done, item, glintP, cones: conesGone() }; },
     get props() { return props.slice(); },
-    promptAt(catPos) {
+    promptAt(/** @type {{ x: number, z: number } | null | undefined} */ catPos) {
       target = gate.free() ? decide(catPos) : null;
       return target ? target.line : null;
     },
@@ -224,11 +230,11 @@ export function createSnowErrandLive(ctx) {
       return t.kind;
     },
     // an errand done by anyone in the room (an `sv-job` event): the same pay on this device, once
-    credit(ev) {
+    credit(/** @type {unknown} */ ev) {
       if (!E.isJobEvent(ev) || disposed) return null;
       return complete({ remote: true }) ? 'job' : null;
     },
-    update(dt, t, catPos = /** @type {{ x: number, y?: number, z: number } | null} */ (null), camera = null, session = /** @type {{ cat?: THREE.Object3D, collectibleMeshes?: Map<unknown, unknown> } | null} */ (null)) {
+    update(/** @type {number} */ dt, /** @type {number} */ t, catPos = /** @type {{ x: number, y?: number, z: number } | null} */ (null), camera = null, session = /** @type {{ cat?: THREE.Object3D, collectibleMeshes?: Map<unknown, unknown> } | null} */ (null)) {
       if (disposed) return;
       const step = dt > 0 ? dt : 0;
       clock += step;
@@ -237,7 +243,7 @@ export function createSnowErrandLive(ctx) {
       if (!active()) return;
       if (item === 'carried' && !gate.free()) item = 'home'; // given up, and another job began: it is back at its place
       if (!told && !ctx.jobSet && clock > 2.5) { told = true; say('snowville-job-today', lineOf()); }
-      const near = (p) => !catPos || dist(catPos, p) <= PROP_NEAR;
+      const near = (/** @type {{ x: number, z: number }} */ p) => !catPos || dist(catPos, p) <= PROP_NEAR;
       const bob = reducedMotion ? 0 : 0.05 * Math.sin(clock * 1.6);
       if (kind === 'otter' && glintMesh) {
         const was = glintP;

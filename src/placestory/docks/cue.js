@@ -11,7 +11,7 @@ const at = (/** @type {Pt} */ p) => ({ x: p.x, z: p.z });
 // Chapter 1: the plate, then a hiding place at each corner (a new step each corner passed, so the world answers when hiding worked).
 /** @returns {Cue} */
 function tailCue(/** @type {import('./rules.js').Follow} */ f) {
-  if (f.mode === 'plate') return { key: 'plate', goal: PLATE, take: [PLATE], caller: at(f) };
+  if (f.mode === 'plate') return { key: 'plate', goal: PLATE, take: [PLATE], caller: at(f), cueText: 'The plate by the market stall' };
   if (f.mode === 'there') return { key: 'there', goal: at(f), caller: at(OLD), beat: false };
   const c = CRATES[coverFor(f)];
   return { key: `hide${f.passed}`, goal: c ? { x: c.x, z: c.z, level: deckY(c.x, c.z) } : at(f), beat: false };
@@ -20,7 +20,7 @@ function tailCue(/** @type {import('./rules.js').Follow} */ f) {
 // Chapter 3: the punt, then each thing adrift.
 /** @param {{ aboard: boolean, punt: Pt, drift: Pt | null, flags: number }} n @returns {Cue} */
 function fishCue({ aboard, punt, drift, flags }) {
-  if (!aboard) return { key: 'punt', goal: at(punt), take: [at(punt)], caller: at(OLD) };
+  if (!aboard) return { key: 'punt', goal: at(punt), take: [at(punt)], caller: at(OLD), cueText: 'The rowboat by the water' };
   const thing = drift && drift.x < DRIFT.to ? drift : null;
   return { key: flags & FLAG.BLANKET ? 'fish-supper' : 'fish-blanket', goal: at(thing ?? punt), take: thing ? [{ x: thing.x, z: thing.z, level: 0, id: 'drift' }] : null, beat: false };
 }
@@ -28,9 +28,9 @@ function fishCue({ aboard, punt, drift, flags }) {
 /** @param {{ step: number, follow: import('./rules.js').Follow | null, tipping: boolean, aboard: boolean, punt: Pt, drift: Pt | null, flags: number }} n @returns {Cue | null} */
 export function dockCue(n) {
   if (n.step < 1) return n.follow ? tailCue(n.follow) : null;
-  if (n.step === 1) return { key: 'sit', goal: SIT, caller: at(OLD) };
+  if (n.step === 1) return { key: 'sit', goal: SIT, caller: at(OLD), cueText: 'The rug by the old cat' };
   if (n.step === 2) return n.tipping ? null : fishCue(n);
   if (n.step !== 3) return null;
   if (n.aboard) return { key: 'ashore', goal: MOORINGS.north.land, beat: false };
-  return { key: 'give', goal: at(OLD), caller: at(OLD) };
+  return { key: 'give', goal: at(OLD), caller: at(OLD), cueText: 'The old cat' };
 }

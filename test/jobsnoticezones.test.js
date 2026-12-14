@@ -6,6 +6,7 @@ import './helpers/jobtools.js';
 import { describe, it, expect, beforeAll } from 'vitest';
 import * as THREE from 'three';
 import { stubCanvasDocument } from './helpers/canvas.js';
+import { describeRows } from './helpers/table.js';
 
 stubCanvasDocument({ measureText: 10 });
 
@@ -63,7 +64,7 @@ const errandStarts = (place) => {
 const storyFor = (place, id) => (PLACE_STORIES[place]?.quiet?.includes(id) ? [] : stories[place]);
 const say = (z, text) => `${z.id} (${z.c.x}, ${z.c.z}) r ${z.r}: ${text}`;
 
-describe.each(JOB_PLACES)('the notice zones of %s', (place) => {
+describeRows('the notice zones of every place', JOB_PLACES, ({ it }, place) => {
   it(`none reaches within ${SPAWN_CLEAR} m of where she arrives (a walk-up-and-stop trouble aside)`, () => {
     const bad = zones(place).filter((z) => flat(z.c, spawns[place]) - z.r < clearBy(z)).map((z) => say(z, `${(flat(z.c, spawns[place]) - z.r).toFixed(1)} m from the spawn`));
     expect(bad).toEqual([]);

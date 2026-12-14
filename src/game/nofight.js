@@ -2,6 +2,7 @@
 export const NO_CLAN_FIGHT = Object.freeze({
   uiShowing: null,
   update() {},
+  afterCamera() {},
   key: () => false,
   startFight() {},
   backOff() {},

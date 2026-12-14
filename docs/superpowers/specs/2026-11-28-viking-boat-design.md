@@ -6,7 +6,7 @@ One ride, one page. Owner asked for it on 2026-11-21 (memory: the Fairground bac
 
 A friendly longship with a green dragon head and tail on a swing frame: two red-and-cream A-frames, a beam, two arms down to the hull. Painted shields along both sides, a red-and-cream striped sail, two benches. Planks on the ground round it and a ticket post (a striped pole with a round shield) on the west side, where the way in is. No water, no weapons, no faces that frown: the dragon has big round eyes and a gold snout.
 
-## How it plays (kids of 9 and 11, no fail screens)
+## How it plays (kids, no fail screens)
 
 - **Getting on.** Walk up to the stage round the boat and press the action (jump) button, like every other ride here. The paw hint shows up. Rides here have no ticket machine; the ticket post is the sign that says where to stand.
 - **Seats for two.** Two benches, bow and stern. The second cat (a couch partner, or a room partner through the ride seat ids) gets the other bench; a taken bench is never offered. No messages: both devices read the same clock.

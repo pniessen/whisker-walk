@@ -48,7 +48,7 @@ function reach(area, from) {
 
 describe('the words', () => {
   const all = () => Object.values(riverWords()).flatMap((f) => f('river'));
-  it('are short enough for a 9-year-old and in the set in use', () => {
+  it('are short enough for a young reader and in the set in use', () => {
     const said = all();
     expect(said.join(' ')).toContain('apprentice');
     expect(said.join(' ')).toContain('BrookClan');

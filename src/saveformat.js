@@ -7,7 +7,7 @@
 // HIGHER format in the cloud pauses its pushes and says "update the game" (catsync.js): it never
 // writes over a save it only half understands. test/saveformat.test.js holds the key list per format
 // (test/fixtures/save-keys.json): a new key without a bump fails there. docs/save-format.md has the steps.
-export const SAVE_FORMAT = 10;
+export const SAVE_FORMAT = 14;
 export const SAVE_VERSION_LIMIT = 4; // progression.js SAVE_VERSION (test/saveformat.test.js holds them equal): a higher `version` is also "newer"
 
 const isObj = (v) => v !== null && typeof v === 'object' && !Array.isArray(v);

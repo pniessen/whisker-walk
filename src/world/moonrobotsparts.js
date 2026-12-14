@@ -6,8 +6,8 @@
 import * as THREE from 'three';
 
 const LIN = new Float32Array(256).map((_, i) => { const c = i / 255; return c <= 0.04045 ? c / 12.92 : ((c + 0.055) / 1.055) ** 2.4; });
-export const rgb = (hex) => [(hex >> 16) & 255, (hex >> 8) & 255, hex & 255];
-const lin = (v) => LIN[v < 0 ? 0 : v > 255 ? 255 : Math.round(v)];
+export const rgb = (/** @type {number} */ hex) => [(hex >> 16) & 255, (hex >> 8) & 255, hex & 255];
+const lin = (/** @type {number} */ v) => LIN[v < 0 ? 0 : v > 255 ? 255 : Math.round(v)];
 
 // A box soup: 12 triangles a box, flat normals, a colour per box.
 export class Boxes {
@@ -15,7 +15,7 @@ export class Boxes {
   begin() { this.k = 0; }
   get triangles() { return this.k / 3; }
   // box(cx, cy, cz, sx, sy, sz, yaw, col): centred, turned about the vertical by yaw (sizes are full widths); col = [r, g, b] sRGB 0..255
-  box(cx, cy, cz, sx, sy, sz, yaw, col) {
+  box(/** @type {number} */ cx, /** @type {number} */ cy, /** @type {number} */ cz, /** @type {number} */ sx, /** @type {number} */ sy, /** @type {number} */ sz, /** @type {number} */ yaw, /** @type {number[]} */ col) {
     if (this.k * 3 + 108 > this.p.length) return;
     const cs = Math.cos(yaw); const sn = Math.sin(yaw);
     const hx = sx / 2; const hy = sy / 2; const hz = sz / 2;
@@ -39,9 +39,9 @@ export class Boxes {
   }
 }
 
-export function soupMesh(soup, name) {
+export function soupMesh(/** @type {Boxes} */ soup, /** @type {string} */ name) {
   const g = new THREE.BufferGeometry();
-  const set = (key, arr) => { const a = new THREE.BufferAttribute(arr, 3); a.setUsage(THREE.DynamicDrawUsage); g.setAttribute(key, a); return a; };
+  const set = (/** @type {string} */ key, /** @type {Float32Array} */ arr) => { const a = new THREE.BufferAttribute(arr, 3); a.setUsage(THREE.DynamicDrawUsage); g.setAttribute(key, a); return a; };
   const att = { position: set('position', soup.p), normal: set('normal', soup.n), color: set('color', soup.c) };
   g.setDrawRange(0, 0);
   const mat = new THREE.MeshLambertMaterial({ vertexColors: true });
@@ -50,7 +50,7 @@ export function soupMesh(soup, name) {
   Object.assign(mesh.userData, { noCast: true, noContactShadow: true, noMerge: true });
   return { mesh, att, geo: g, mat };
 }
-export const commit = (m, soup) => { m.att.position.needsUpdate = true; m.att.normal.needsUpdate = true; m.att.color.needsUpdate = true; m.geo.setDrawRange(0, soup.k); };
+export const commit = (/** @type {ReturnType<typeof soupMesh>} */ m, /** @type {Boxes} */ soup) => { m.att.position.needsUpdate = true; m.att.normal.needsUpdate = true; m.att.color.needsUpdate = true; m.geo.setDrawRange(0, soup.k); };
 
 const C = Object.freeze({
   white: [226, 228, 232], steel: [150, 158, 170], slate: [84, 92, 106], eyeOn: [120, 255, 200], eyeOff: [28, 60, 52], orange: [240, 134, 30], deep: [208, 104, 16], ink: [24, 24, 34], sun: [255, 205, 70],
@@ -58,10 +58,10 @@ const C = Object.freeze({
 });
 
 // A round-ish body from two boxes turned 45 degrees to each other (an eight-sided prism).
-const round = (s, cx, cy, cz, w, h, yaw, col) => { s.box(cx, cy, cz, w, h, w, yaw, col); s.box(cx, cy, cz, w, h, w, yaw + Math.PI / 4, col); };
+const round = (/** @type {Boxes} */ s, /** @type {number} */ cx, /** @type {number} */ cy, /** @type {number} */ cz, /** @type {number} */ w, /** @type {number} */ h, /** @type {number} */ yaw, /** @type {number[]} */ col) => { s.box(cx, cy, cz, w, h, w, yaw, col); s.box(cx, cy, cz, w, h, w, yaw + Math.PI / 4, col); };
 
 // A survey drone at (x, y, z): an eight-sided body, a spinning ring of eight blocks, a front eye that blinks.
-export function drawDrone(s, x, y, z, pose) {
+export function drawDrone(/** @type {Boxes} */ s, /** @type {number} */ x, /** @type {number} */ y, /** @type {number} */ z, /** @type {Record<string, number>} */ pose) {
   round(s, x, y, z, 0.3, 0.2, pose.yaw, C.white);
   round(s, x, y + 0.13, z, 0.18, 0.08, pose.yaw, C.steel);
   for (let i = 0; i < 8; i++) {
@@ -74,7 +74,7 @@ export function drawDrone(s, x, y, z, pose) {
 }
 
 // The dusty cleaner bot: a low body on four wheels, a head with an eye, a brush arm that swings.
-export function drawCleaner(s, x, y, z, pose) {
+export function drawCleaner(/** @type {Boxes} */ s, /** @type {number} */ x, /** @type {number} */ y, /** @type {number} */ z, /** @type {Record<string, number>} */ pose) {
   const yaw = pose.yaw; const fx = Math.sin(yaw); const fz = Math.cos(yaw); const sx = fz; const sz = -fx;
   s.box(x, y + 0.3, z, 0.55, 0.28, 0.8, yaw, C.white);
   s.box(x, y + 0.5, z - fz * 0.12, 0.4, 0.14, 0.4, yaw, C.steel);
@@ -94,7 +94,7 @@ export function drawCleaner(s, x, y, z, pose) {
 }
 
 // A mini-rover: a chassis, a cab with a lamp, six wheels, a little mast.
-export function drawMiniRover(s, x, y, z, pose, i) {
+export function drawMiniRover(/** @type {Boxes} */ s, /** @type {number} */ x, /** @type {number} */ y, /** @type {number} */ z, /** @type {Record<string, number>} */ pose, /** @type {number} */ i) {
   const yaw = pose.yaw; const fx = Math.sin(yaw); const fz = Math.cos(yaw); const sx = fz; const sz = -fx;
   const body = i % 2 ? C.white : C.yellow;
   s.box(x, y + 0.28, z, 0.5, 0.18, 0.95, yaw, body);
@@ -106,7 +106,7 @@ export function drawMiniRover(s, x, y, z, pose, i) {
 }
 
 // The pixel visitor: a flat-topped orange body, two square eyes, little arms, four stubby legs, like a sprite from an old game. `sq` squashes it (1 = none); `look` is its yaw.
-export function drawPixel(s, x, y, z, yaw, sq, arms) {
+export function drawPixel(/** @type {Boxes} */ s, /** @type {number} */ x, /** @type {number} */ y, /** @type {number} */ z, /** @type {number} */ yaw, /** @type {number} */ sq, /** @type {boolean|number} */ arms) {
   const hs = 0.5; // its size, m
   const h = hs * sq; const w = hs * (2 - sq) * 0.9;
   const fx = Math.sin(yaw); const fz = Math.cos(yaw); const sx = fz; const sz = -fx;
@@ -121,7 +121,7 @@ export function drawPixel(s, x, y, z, yaw, sq, arms) {
 }
 
 // The moonling: a small round soft-teal body (three stacked prisms), big shiny eyes, two bobbing antennae with glowing tips, glow dots on its belly. `rung` thins it on the low rungs.
-export function drawMoonling(s, x, y, z, yaw, scale, pose, wave, rung) {
+export function drawMoonling(/** @type {Boxes} */ s, /** @type {number} */ x, /** @type {number} */ y, /** @type {number} */ z, /** @type {number} */ yaw, /** @type {number} */ scale, /** @type {Record<string, number>} */ pose, /** @type {number} */ wave, /** @type {string} */ rung) {
   const k = scale; const fx = Math.sin(yaw); const fz = Math.cos(yaw); const sx = fz; const sz = -fx;
   const by = y + pose.bob;
   round(s, x, by + 0.22 * k, z, 0.5 * k, 0.26 * k, yaw, C.teal);
@@ -147,7 +147,7 @@ export function drawMoonling(s, x, y, z, yaw, scale, pose, wave, rung) {
 }
 
 // The rock the moonling peeks from beside: three blocks.
-export function drawRock(s, x, y, z, yaw) {
+export function drawRock(/** @type {Boxes} */ s, /** @type {number} */ x, /** @type {number} */ y, /** @type {number} */ z, /** @type {number} */ yaw) {
   s.box(x, y + 0.4, z, 1.3, 0.8, 1.0, yaw, C.rock);
   s.box(x + 0.1, y + 0.9, z - 0.05, 0.8, 0.35, 0.65, yaw + 0.5, C.rockLit);
   s.box(x - 0.55, y + 0.2, z + 0.3, 0.55, 0.4, 0.5, yaw - 0.4, C.rock);
@@ -155,7 +155,7 @@ export function drawRock(s, x, y, z, yaw) {
 
 // An additive glow patch on the dust: a fan of twelve triangles, bright in the middle and none at the edge (an additive blend: black adds nothing).
 export const GLOW_VERTS = 36;
-export function writeGlow(pos, col, o, cx, cz, r, level, ground) {
+export function writeGlow(/** @type {Float32Array} */ pos, /** @type {Float32Array} */ col, /** @type {number} */ o, /** @type {number} */ cx, /** @type {number} */ cz, /** @type {number} */ r, /** @type {number} */ level, /** @type {(x: number, z: number) => number} */ ground) {
   const n = 12;
   for (let i = 0; i < n; i++) {
     const a0 = (i / n) * Math.PI * 2; const a1 = ((i + 1) / n) * Math.PI * 2;

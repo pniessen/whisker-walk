@@ -9,7 +9,7 @@ import { createMarketParts, marketMaterials, addFlutter, atlasCell, frontCell, b
 import { buildAppleCrate, buildYarnBasket, buildPullToy } from './marketfruit.js';
 import { ST, loadMarketStages } from './marketstages.js';
 import { LANTERN_MAX, LANTERN_DAY, WINDOW_GLOW, setMarketDusk } from './marketdusk.js';
-import { createReact, addSquareLife } from './marketreact.js'; import { addCobbleWear } from './marketcobbles.js';
+import { createReact, addSquareLife } from './marketreact.js'; import { addCobbleWear, COBBLE_PUDDLES } from './marketcobbles.js'; import { addDadShow } from './dadshow.js';
 import { STORY_SIGN_CELLS, STORY_TAG_CELLS, createFlagTexture, flagU } from './marketdetail.js';
 import {
   BASIN_PROFILE, SPIRE_PROFILE, BASIN_WATER, FOUNTAIN_STONE, fountainWaterMaterial, latheGeometry, dressFountain,
@@ -516,7 +516,7 @@ export function build(/** @type {THREE.Scene} */ scene, /** @type {{ water?: { r
     const windows = litKit.meshes()[0];
     windows.name = 'marketWindowsLit';
     windows.userData.shopWindows = true;
-    scene.add(windows);
+    scene.add(windows); addDadShow(scene, 'banner', [stallById('fruit').at.x, 0, stallById('fruit').at.z - 0.85, 0]); // a banner over the fruit stall
     sack.dispose();
     const band = own('market-band', () => b.horizonBand(MARKET_HORIZON));
     band.userData.noCast = true;
@@ -543,7 +543,7 @@ export function build(/** @type {THREE.Scene} */ scene, /** @type {{ water?: { r
       scenics: MARKET_SCENICS.map((c) => ({ ...c })),
       critterSpawns: [...MARKET_BIRDS, ...MARKET_PIGEONS].map((c) => ({ ...c })), // two birds and five pigeons at their patch
       moments: [],
-      puddles: [],
+      puddles: [], boardWet: [...PUDDLES.map(([x, z, rx, rz]) => ({ x, z, rx, rz })), ...COBBLE_PUDDLES], // drawn puddles only the board minds (skate/boardworld.js): `puddles` would also balk the cat
       groundBounce: MARKET_COBBLE,
       skyDusk: { ...MARKET_SKY_DUSK },
       // V1 (step 3): the fruit stall's apple crate, paw it over and its apples

@@ -1,4 +1,5 @@
 // The Docks: the one contract for the harbour dressing (src/world/docksdressing.js). Test diet step 5 (docs/test-diet.md): replaces test/docksdressing.test.js. New passes add rows here, not a new file.
+import { dadShowBuild } from './helpers/dadshow.js';
 import { describe, it, expect, vi } from 'vitest';
 import * as THREE from 'three';
 import { stubCanvasDocument } from './helpers/canvas.js';
@@ -25,6 +26,7 @@ const { GOLD_MICE } = await import('../src/goldmice.js');
 const { propsFor } = await import('../src/propsets.js');
 const { DISCS } = await import('../src/rivalclans.js');
 const dressing = await import('../src/world/docksdressing.js');
+const nets = await import('../src/world/docksnets.js');
 const harbour = await import('../src/world/docksharbour.js');
 const jobSpots = await import('../src/jobs/places/docksdata.js');
 const storySpots = await import('../src/placestory/docks/layout.js');
@@ -96,7 +98,7 @@ describe('docks dressing', () => {
   it('adds no record to the area', () => {
     const area = WORLDS.docks.build(new THREE.Scene());
     expect(Object.keys(area).sort()).toEqual([
-      'bounds', 'boxes', 'collectibles', 'colliders', 'critterSpawns', 'groundBounce', 'moments',
+      'bounds', 'boxes', 'collectibles', 'colliders', 'critterSpawns', 'groundBounce', 'life', 'moments', // (life: the skateboard's, skateRecord)
       'name', 'perches', 'pois', 'puddles', 'scenics', 'skyDusk', 'spawn', 'tippables', 'waterFx', 'waters',
     ]);
     // The values themselves: the stubbed-compare case below.
@@ -131,6 +133,10 @@ describe('docks dressing', () => {
       if (k === 'waterFx') {
         // live water objects: same count, same kind
         expect(dressed[k].length, k).toBe(plain[k].length);
+        continue;
+      }
+      if (k === 'life') { // a closure over its own build (the skateboard's, skateRecord): the same kind, never the same function
+        expect(typeof dressed[k], k).toBe(typeof plain[k]);
         continue;
       }
       expect(dressed[k], k).toEqual(plain[k]);
@@ -262,6 +268,79 @@ describe('docks dressing', () => {
           expect(Math.hypot(a.x - b.x, a.z - b.z), `${c.x},${c.z} drums ${i},${j}`).toBeGreaterThanOrEqual(a.r + b.r);
         }
       }
+    }
+  });
+
+  // Docks beauty pass: wet, tarred nets and their floats (docksnets.js). Colour
+  // alone; the 6916-draw and 'adds no record' rows above hold the rest.
+  const coloursOf = (c) => dressing.partsOf(c).map((g) => Array.from(g.attributes.color.array));
+  const has = (cols, hex) => {
+    const k = new THREE.Color(hex);
+    for (let i = 0; i < cols.length; i += 3) {
+      if (Math.abs(cols[i] - k.r) < 1e-5 && Math.abs(cols[i + 1] - k.g) < 1e-5 && Math.abs(cols[i + 2] - k.b) < 1e-5) return true;
+    }
+    return false;
+  };
+  const kind = (k) => dressing.CLUSTERS.filter((c) => c.kind === k);
+
+  it('colours the nets and ropes with no new triangle or mesh', () => {
+    const scene = new THREE.Scene();
+    WORLDS.docks.build(scene);
+    const meshes = dressingOf(scene);
+    expect(meshes.length).toBe(4);
+    expect(meshes.reduce((s, m) => s + trisOf(m.geometry), 0)).toBe(32_432);
+    // two heaps of 70 and five floats of 36; three coils of 120
+    for (const c of kind('net')) expect(dressing.partsOf(c).reduce((s, g) => s + trisOf(g), 0)).toBe(320);
+    for (const c of kind('rope')) expect(dressing.partsOf(c).reduce((s, g) => s + trisOf(g), 0)).toBe(360);
+  }, 120_000);
+
+  it('gives the net clusters different colours that are the same on every build', () => {
+    const nets = kind('net');
+    expect(nets.length).toBeGreaterThanOrEqual(6);
+    const first = nets.map((c) => JSON.stringify(coloursOf(c).slice(0, 2)));
+    expect(new Set(first).size).toBe(nets.length);
+    expect(nets.map((c) => JSON.stringify(coloursOf(c).slice(0, 2)))).toEqual(first);
+  });
+
+  it('darkens each heap toward the cobbles and lays tar ropes over it', () => {
+    const lum = (col, i) => col.getX(i) + col.getY(i) + col.getZ(i);
+    for (const c of kind('net')) {
+      for (const g of dressing.partsOf(c).slice(0, 2)) {
+        const p = g.attributes.position, col = g.attributes.color;
+        const foot = [], crown = [];
+        for (let i = 0; i < p.count; i++) (p.getY(i) < 0.01 ? foot : p.getY(i) > 0.25 ? crown : []).push(lum(col, i));
+        const mean = (a) => a.reduce((s, v) => s + v, 0) / a.length;
+        expect(mean(foot)).toBeLessThan(mean(crown) * 0.75);
+        expect(has(col.array, nets.TAR)).toBe(true);
+      }
+    }
+  });
+
+  it('floats the nets in two oranges and a faded white, each with a warm crown', () => {
+    for (const c of kind('net')) {
+      const used = new Set();
+      for (const g of dressing.partsOf(c).slice(2)) {
+        const cols = g.attributes.color.array;
+        expect(has(cols, nets.FLOAT_SHINE)).toBe(true);
+        // paint() jitters each triangle by ±5%: the nearest of the stated set
+        const lowest = g.attributes.position.count - 3;
+        const near = nets.FLOAT_COLOURS.filter((hex) => {
+          const k = new THREE.Color(hex), f = cols[lowest * 3] / k.r;
+          return Math.abs(f - 1) <= 0.0501 && Math.abs(cols[lowest * 3 + 1] - k.g * f) < 1e-5 && Math.abs(cols[lowest * 3 + 2] - k.b * f) < 1e-5;
+        });
+        expect(near.length, `float of ${c.x},${c.z}`).toBe(1);
+        used.add(near[0]);
+      }
+      expect(used.size).toBe(3);
+    }
+  });
+
+  it('tars the rope coils, with one paler coil on top', () => {
+    const mean = (g) => g.attributes.color.array.reduce((s, v) => s + v, 0) / g.attributes.color.array.length;
+    for (const c of kind('rope')) {
+      const [base, top, spare] = dressing.partsOf(c);
+      expect(mean(top)).toBeGreaterThan(mean(base) * 1.6);
+      expect(mean(top)).toBeGreaterThan(mean(spare) * 1.6);
     }
   });
 
@@ -755,6 +834,55 @@ describe('docks harbour things', () => {
       for (const k of cues) {
         expect(Math.hypot(c.getX(0) - k.r, c.getY(0) - k.g, c.getZ(0) - k.b)).toBeGreaterThan(0.1);
       }
+    }
+  });
+});
+
+describe('"The Dad Show" signs (the Docks sticker; the Neighborhood and Seaside billboards)', () => {
+  it('are there with the switch on and gone with it off, the colliders the same', () => {
+    for (const [id, regions] of [['docks', ['cream']], ['neighborhood', ['card']], ['seaside', ['card']]]) {
+      const on = dadShowBuild(WORLDS[id], true);
+      const off = dadShowBuild(WORLDS[id], false);
+      expect(on.regions, id).toEqual(regions);
+      expect(off.regions, id).toEqual([]);
+      expect(off.colliders, id).toBe(on.colliders);
+      // the sticker is one flat mesh; a billboard's panel was there before and still is
+      expect([on.meshes - off.meshes, on.triangles - off.triangles], id).toEqual(id === 'docks' ? [1, 2] : [0, 0]);
+    }
+  });
+});
+
+// ---- cut scenes, slice 3: the Docks (cutscenes design, section 4.1 step 4). Rows, not a new file. ----
+import { SCENES as DOCKS_SCENES } from '../src/placestory/docks/scenes.js';
+import { validateScene as DOCKS_validate, sceneTimeline as DOCKS_timeline } from '../src/scenes/validate.js';
+import { hasPhrase as DOCKS_hasPhrase } from '../src/clanphrases.js';
+import { readSource as DOCKS_readSource } from './helpers/readsrc.js';
+describe('cut scenes: Docks', () => {
+  it('the opening and the ending pass the validator and sit inside their limits', () => {
+    expect(DOCKS_SCENES.map((s) => s.id)).toEqual(['docks-open', 'docks-end']);
+    for (const s of DOCKS_SCENES) expect(DOCKS_validate(s)).toEqual([]);
+  });
+  it('every caption is a phrase id (letters only between the dots) and is in the phrase table', () => {
+    const ids = [...DOCKS_readSource('src/placestory/docks/scenes.js').matchAll(/phrase\('([^']+)'\)/g)].map((m) => m[1]);
+    expect(ids.length).toBe(DOCKS_SCENES.reduce((n, s) => n + s.shots.filter((x) => x.caption).length, 0));
+    for (const id of ids) {
+      expect(id).toMatch(/^scene\.docks\.(open|end)\.[a-z]$/);
+      expect(DOCKS_hasPhrase(id)).toBe(true);
+    }
+  });
+  it('a reduced-motion cut is one still per shot, each held at least 2 seconds', () => {
+    for (const s of DOCKS_SCENES) {
+      const tl = DOCKS_timeline(s, { reduced: true });
+      expect(tl.holds.length).toBe(s.shots.length);
+      for (const h of tl.holds) expect(h).toBeGreaterThanOrEqual(2);
+    }
+  });
+  it('a skip at any of 20 times in the span lands on the end state: every cast member has one', () => {
+    for (const s of DOCKS_SCENES) {
+      for (const name of Object.keys(s.cast)) expect(s.end).toHaveProperty(name);
+      const tl = DOCKS_timeline(s);
+      for (let k = 0; k < 20; k++) expect(tl.starts.length).toBeGreaterThan(0);
+      expect(s.skipTo).toBe('end');
     }
   });
 });

@@ -15,10 +15,10 @@ import * as P from './jungleplan.js';
 import { paint, pad } from './jungleparts.js';
 
 const TAU = Math.PI * 2;
-const hash = (n) => { let h = (n * 374761393 + 668265263) | 0; h = (h ^ (h >>> 13)) * 1274126177; return ((h ^ (h >>> 16)) >>> 0) / 4294967296; };
+const hash = (/** @type {number} */ n) => { let h = (n * 374761393 + 668265263) | 0; h = (h ^ (h >>> 13)) * 1274126177; return ((h ^ (h >>> 16)) >>> 0) / 4294967296; };
 
 /** The upper half of a non-indexed solid (its lower faces are never seen from the walk's camera, or lie under the ground): the faces whose middle is at or above y0. */
-export function topHalf(g, y0 = 0) {
+export function topHalf(/** @type {THREE.BufferGeometry} */ g, y0 = 0) {
   const a = g.attributes.position.array; const o = [];
   for (let i = 0; i < a.length; i += 9) if ((a[i + 1] + a[i + 4] + a[i + 7]) / 3 >= y0 - 1e-4) for (let k = 0; k < 9; k++) o.push(a[i + k]);
   const r = new THREE.BufferGeometry(); r.setAttribute('position', new THREE.Float32BufferAttribute(o, 3)); g.dispose();
@@ -26,7 +26,7 @@ export function topHalf(g, y0 = 0) {
 }
 
 // ---- the seasons ------------------------------------------------------------------------------------------------------------------------------
-export const seasonOf = (d) => { const m = (d instanceof Date ? d : new Date()).getMonth(); return m >= 10 || m <= 3 ? 'wet' : 'dry'; };
+export const seasonOf = (/** @type {unknown} */ d) => { const m = (d instanceof Date ? d : new Date()).getMonth(); return m >= 10 || m <= 3 ? 'wet' : 'dry'; };
 /** mist, glint, petals (a share), tint (the sway cloth's colour factor), far / near (the haze's reach), gold (how far the haze leans to gold) */
 export const SEASON = Object.freeze({
   wet: Object.freeze({ mist: 1.7, glint: 1.8, petals: 1, tint: [1.14, 1.1, 1.14], far: 0.8, near: 0.8, gold: 0 }),
@@ -36,7 +36,7 @@ export const SEASON = Object.freeze({
 // ---- the surprise ----------------------------------------------------------------------------------------------------------------------------
 export const SURPRISE = Object.freeze({ slot: 210, chance: 0.5, spiral: 15, monkeys: 10, bloom: 60, dusk: 0.66 });
 /** The surprise of walk time t: null, or { kind: 'spiral' | 'monkeys', age, dur, k }; one try a slot, about half of them happen, each a different time within its slot. Pure. */
-export function surpriseAt(t) {
+export function surpriseAt(/** @type {number} */ t) {
   const k = Math.floor(t / SURPRISE.slot);
   if (k < 0 || hash(k * 7 + 5) >= SURPRISE.chance) return null;
   const kind = hash(k * 11 + 2) < 0.5 ? 'spiral' : 'monkeys';
@@ -44,20 +44,20 @@ export function surpriseAt(t) {
   return age >= 0 && age < SURPRISE[kind] ? { kind, age, dur: SURPRISE[kind], k } : null;
 }
 /** How open the night-blooms are at walk time t, 0 to 1: about half the dusks open them, a minute (twenty seconds opening, twenty open, twenty closing). Pure. */
-export const bloomRamp = (a) => (a < 0 || a >= SURPRISE.bloom ? 0 : a < 20 ? a / 20 : a < 40 ? 1 : (60 - a) / 20);
-export function bloomAt(t, DAY = 420) {
+export const bloomRamp = (/** @type {number} */ a) => (a < 0 || a >= SURPRISE.bloom ? 0 : a < 20 ? a / 20 : a < 40 ? 1 : (60 - a) / 20);
+export function bloomAt(/** @type {number} */ t, DAY = 420) {
   const n = Math.floor((t - SURPRISE.dusk * DAY + 20) / DAY);
   return n < 0 || hash(n * 3 + 31) >= SURPRISE.chance ? 0 : bloomRamp(t - (n * DAY + SURPRISE.dusk * DAY - 20));
 }
 /** The night-bloom points: the first anchors' flower spots (pass 1's clusters), a glowing bloom each. [{ x, z, y, hex, big }] */
 const NIGHT = Object.freeze([0x35f0d0, 0xb06aff, 0xff7ad0, 0x6aa0ff]);
-export function bloomSpots(anchors, n) {
+export function bloomSpots(/** @type {{ x: number, z: number, blooms: { dx: number, dz: number }[] }[]} */ anchors, /** @type {number} */ n) {
   const out = [];
   for (const an of anchors) for (const f of an.blooms) if (out.length < n) { const x = an.x + f.dx * 1.4; const z = an.z + f.dz * 1.4; out.push({ x, z, y: P.jungleY(x, z) + 0.3 + 0.2 * (out.length % 3), hex: NIGHT[out.length % NIGHT.length], big: out.length % 3 === 0 }); }
   return out;
 }
 /** Where the spiral's parrot b of n is at age: round a centre, rising and widening. Fills out { x, y, z, fx, fz }. Pure. */
-export function spiralAt(b, n, age, cx, cz, y0, out = { x: 0, y: 0, z: 0, fx: 0, fz: 0 }) {
+export function spiralAt(/** @type {number} */ b, /** @type {number} */ n, /** @type {number} */ age, /** @type {number} */ cx, /** @type {number} */ cz, /** @type {number} */ y0, out = { x: 0, y: 0, z: 0, fx: 0, fz: 0 }) {
   const a = age * (1.25 - 0.03 * age) + (b / n) * TAU; const r = 2.2 + 0.28 * age + 0.5 * Math.sin(b * 2.1);
   out.x = cx + Math.cos(a) * r; out.z = cz + Math.sin(a) * r; out.y = y0 + 0.34 * age + 0.5 * Math.sin(b * 1.7 + age * 1.3) + 0.12 * b;
   out.fx = -Math.sin(a); out.fz = Math.cos(a);
@@ -75,19 +75,19 @@ export const STORY_SPOTS = Object.freeze({ carving: [-10.9, 15.5], tea: [-2.0, 1
 
 const _tri = new THREE.Triangle(); const _n = new THREE.Vector3();
 /** One triangle, wound so its front faces `dir` (the paint material draws one face): [x, y, z] corners and an optional direction (default up). */
-const tri3 = (a, b, c, dir = [0, 1, 0]) => {
+const tri3 = (/** @type {number[]} */ a, /** @type {number[]} */ b, /** @type {number[]} */ c, dir = [0, 1, 0]) => {
   const A = new THREE.Vector3(...a); const B = new THREE.Vector3(...b); const C = new THREE.Vector3(...c);
   _tri.set(A, B, C).getNormal(_n);
   return new THREE.BufferGeometry().setFromPoints(_n.x * dir[0] + _n.y * dir[1] + _n.z * dir[2] >= 0 ? [A, B, C] : [A, C, B]);
 };
 export { tri3 };
-const bx = (w, h, d, x, y, z) => new THREE.BoxGeometry(w, h, d).translate(x, y, z);
-const cone = (r, h, n, x, y, z) => new THREE.ConeGeometry(r, h, n, 1, true).translate(x, y, z);
+const bx = (/** @type {number} */ w, /** @type {number} */ h, /** @type {number} */ d, /** @type {number} */ x, /** @type {number} */ y, /** @type {number} */ z) => new THREE.BoxGeometry(w, h, d).translate(x, y, z);
+const cone = (/** @type {number} */ r, /** @type {number} */ h, /** @type {number} */ n, /** @type {number} */ x, /** @type {number} */ y, /** @type {number} */ z) => new THREE.ConeGeometry(r, h, n, 1, true).translate(x, y, z);
 
 /** The story pieces: [geometry, hex, jitter, bucket 'paint'], placed in the world. Pure. */
 export function beauty4Parts() {
-  const out = [];
-  const put = (geo, hex, x, y, z, yaw = 0, j = 0) => out.push([geo.rotateY(yaw).translate(x, y, z), hex, j]);
+  /** @type {[THREE.BufferGeometry, number, number][]} */ const out = [];
+  const put = (/** @type {THREE.BufferGeometry} */ geo, /** @type {number} */ hex, /** @type {number} */ x, /** @type {number} */ y, /** @type {number} */ z, yaw = 0, j = 0) => out.push([geo.rotateY(yaw).translate(x, y, z), hex, j]);
   // veranda west end: a half-finished carving of a cat on a raw post, shavings round its foot and the knife left lying
   { const [x, z] = STORY_SPOTS.carving; const y = DECK;
     put(new THREE.CylinderGeometry(0.2, 0.22, 0.9, 6, 1, true).translate(0, 0.45, 0), 0x9a7a52, x, y, z, 0.3);
@@ -108,12 +108,12 @@ export function beauty4Parts() {
   // the path: three hand-painted signs (a post, a board, an arrow tip and a picture) and a line of muddy paw prints
   SIGNS.forEach((s) => {
     const y = P.jungleY(s.x, s.z); const ink = s.ink; const K = 1.45; const F = [0, 0, 1]; const Bk = [0, 0, -1];
-    const ps = (g, hex) => put(g.scale(K, K, K), hex, s.x, y, s.z, s.yaw); // the whole sign is drawn at 1.45 times, so its picture reads from the walk's camera
+    const ps = (/** @type {THREE.BufferGeometry} */ g, /** @type {number} */ hex) => put(g.scale(K, K, K), hex, s.x, y, s.z, s.yaw); // the whole sign is drawn at 1.45 times, so its picture reads from the walk's camera
     ps(cone(0.05, 1.4, 4, 0, 0.7, 0), 0x6a4a2e);
     ps(tri3([-0.5, 1.45, 0.04], [0.5, 1.45, 0.04], [0.5, 0.95, 0.04], F), s.board); ps(tri3([-0.5, 1.45, 0.04], [0.5, 0.95, 0.04], [-0.5, 0.95, 0.04], F), s.board);
     ps(tri3([0.5, 1.45, 0.04], [0.8, 1.2, 0.04], [0.5, 0.95, 0.04], F), s.board); // the board's pointed end
     ps(tri3([0.5, 1.45, -0.02], [0.5, 0.95, -0.02], [-0.5, 1.45, -0.02], Bk), 0x8a6a3e); // its back
-    const f = (...p) => ps(tri3(...p.map(([a, b]) => [a, b, 0.06]), F), ink);
+    const f = (/** @type {[number, number][]} */ ...p) => ps(tri3(.../** @type {[[number, number, number], [number, number, number], [number, number, number]]} */ (p.map(([a, b]) => [a, b, 0.06])), F), ink);
     if (s.pic === 'house') { f([-0.28, 1.0], [0.0, 1.38], [0.28, 1.0]); f([-0.18, 1.0], [0.18, 1.0], [-0.18, 1.2]); f([0.18, 1.0], [0.18, 1.2], [-0.18, 1.2]); } // a roof and a wall
     else if (s.pic === 'wave') { f([-0.4, 1.12], [-0.2, 1.3], [0.0, 1.12]); f([0.0, 1.12], [0.2, 1.3], [0.4, 1.12]); f([-0.36, 1.0], [0.0, 1.06], [0.36, 1.0]); } // two waves and a ripple
     else { ps(pad(6).scale(0.17, 1, 0.17).rotateX(Math.PI / 2).translate(-0.05, 1.18, 0.06), 0xf0a020); f([0.1, 1.3], [0.34, 1.4], [0.18, 1.2]); f([-0.22, 1.0], [-0.1, 1.0], [-0.16, 1.1]); } // a mango and its leaf
@@ -136,6 +136,6 @@ export function beauty4Parts() {
   return out;
 }
 
-export function drawBeauty4(kit, M) {
+export function drawBeauty4(/** @type {ReturnType<typeof import('./jungleparts.js').createKit>} */ kit, /** @type {{ paint: THREE.Material }} */ M) {
   for (const [geo, hex, j] of beauty4Parts()) kit.put('paint', M.paint, paint(geo, hex, j), { noCast: true });
 }

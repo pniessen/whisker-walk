@@ -34,7 +34,7 @@ export const HINT_PICS = Object.freeze({
   house: '🕰️',
   lighthouse: '🗼',
   greenhouse: '🌿',
-  reef: '🐚',
+  reef: '🐚', float: '🐾',
   find: '✨', 'find-kept': '👕', map: '🗺️',
 });
 
@@ -49,10 +49,10 @@ const STRAY_FAR_MAX_M = 18;
 const YARN_NEAR_M = 8;
 
 const helpAt = new THREE.Vector3();
-const dist = (a, b) => Math.hypot(a.x - b.x, a.z - b.z);
+const dist = (/** @type {import('../types/render.js').XZ} */ a, /** @type {import('../types/render.js').XZ} */ b) => Math.hypot(a.x - b.x, a.z - b.z);
 
 // Ahead of the view, loosely: in the front half and not far off to one side.
-function ahead(from, fwd, to) {
+function ahead(/** @type {import('../types/render.js').XZ} */ from, /** @type {import('../types/render.js').XZ} */ fwd, /** @type {import('../types/render.js').XZ} */ to) {
   const dx = to.x - from.x;
   const dz = to.z - from.z;
   const d = Math.hypot(dx, dz);
@@ -64,7 +64,7 @@ function ahead(from, fwd, to) {
 // a perch or a seat alike: on the merry-go-round's platform the press hops
 // up onto a horse, and on the coaster's platform it boards the train, or does
 // nothing while the train is away. Never while the moves are busy.
-function ridePaw(session, player) {
+function ridePaw(/** @type {import('../types/gamefights.js').TipsSession} */ session, /** @type {ReturnType<typeof import('../player.js').createPlayer>} */ player) {
   if (session.traversal?.busy || !session.fair?.pawKind) return null;
   return session.story?.paw?.() ?? session.fair.pawKind(session.cat, player, session); // (a place story's own use of the button comes first: the Fair's leg-up)
 }
@@ -77,14 +77,15 @@ function ridePaw(session, player) {
 // would take the press (true for a climb-up, false for a leap, a drop, a look
 // or a press on a crossing or mid-hop), then the perches. NO_TRAVERSAL (every
 // shipped area) never takes it.
+/** @param {import('../types/gamefights.js').TipsSession} session @param {ReturnType<typeof import('../player.js').createPlayer>} player @param {ReturnType<typeof import('../progression.js').createProgression>['state']} state @param {string | null} [ride] */
 export function climbInReach(session, player, state, ride = ridePaw(session, player)) {
   if (player.swimming || session.chasing || session.story?.noClimb?.()) return false;
   if (ride) return ride === 'up';
   const move = session.traversal?.pressKind?.({ cat: session.cat, player, session }) ?? null;
   if (move) return move === 'climb';
   const ground = session.ground ?? FLAT_GROUND;
-  const next = bestPerch(session.areaData.perches ?? [], session.cat.position, player.perchY, session.perched, placeBudget(state, session.areaId),
-    { fenceRun: fenceRunning(state), state, ground, aim: session.errands?.hop?.aim() }); // (as the press picks)
+  const next = bestPerch(/** @type {Parameters<typeof bestPerch>[0]} */ (session.areaData.perches ?? []), session.cat.position, player.perchY, session.perched, placeBudget(state, session.areaId),
+    { fenceRun: fenceRunning(state), state, ground: /** @type {typeof FLAT_GROUND} */ (ground), aim: /** @type {{ x: number, z: number } | null | undefined} */ (session.errands?.hop?.aim()) }); // (as the press picks)
   // From a perch, bestPerch also offers drops; only a higher perch is a climb.
   if (next && (!session.perched || next.y > player.perchY + 0.05)) return true;
   return false;
@@ -94,7 +95,7 @@ export function climbInReach(session, player, state, ride = ridePaw(session, pla
 // perch with nothing higher in reach: the paw hops down) or null. The paw
 // button wears it (ui/touchui.js setClimb, controls review 2026-11-19), from
 // the facts the hints use; main.js asks a few times a second.
-export function climbBadge(session, player, state) {
+export function climbBadge(/** @type {import('../types/gamefights.js').TipsSession | null | undefined} */ session, /** @type {ReturnType<typeof import('../player.js').createPlayer>} */ player, /** @type {ReturnType<typeof import('../progression.js').createProgression>['state']} */ state) {
   if (!session?.cat || !session.areaData || session.fight) return null;
   const ride = player.swimming || session.chasing ? null : ridePaw(session, player);
   if (climbInReach(session, player, state, ride)) return 'up';
@@ -105,6 +106,7 @@ export function climbBadge(session, player, state) {
 // walkFacts(session, { player, state, camera }) -> the facts for src/hints.js,
 // written into `f` (one object, reused). Reads only; `turned` and `t` are the
 // caller's running totals.
+/** @param {import('../types/gamefights.js').TipsSession} session @param {{ player: ReturnType<typeof import('../player.js').createPlayer>, state: ReturnType<typeof import('../progression.js').createProgression>['state'] }} who @param {import('../types/gamefights.js').WalkFacts} [f] */
 export function walkFacts(session, { player, state }, f = {}) {
   const cat = session.cat.position;
   const fwd = player.forward();
@@ -115,10 +117,11 @@ export function walkFacts(session, { player, state }, f = {}) {
     && dist(find.spot, cat) < TWINKLE_RANGE && ahead(cat, fwd, find.spot);
   f.room = !!session.net && (session.remotes?.list?.length ?? 0) > 0;
   f.stalking = !!player.stalking && player.speed > 0.3;
-  f.perched = !!session.perched;
+  const skating = !!session.fair?.hopOff; // on the skateboard (src/skate/) she is seated, but Space does not hop her down
+  f.perched = !!session.perched && !skating;
   f.camera = !!session.cameraMode;
   f.inWater = !!player.inWater;
-  const held = session.carry?.mouth?.held;
+  const held = /** @type {{ toy?: unknown, treat?: unknown, story?: unknown } | null | undefined} */ (session.carry?.mouth?.held);
   // the yarn ball has a line of its own; a Market treat is eaten in a moment,
   // never carried home (carry.js `treat`)
   f.carrying = !!held && !held.toy && !held.treat && !held.story; // (a story's thing is not hers to put down)
@@ -137,7 +140,7 @@ export function walkFacts(session, { player, state }, f = {}) {
   f.idleOpen = busy ? 0 : session.idleTime ?? 0;
   f.challenge = session.clanFight?.uiShowing === 'challenge' && !!state.clanPick?.mine && session.areaId === state.clanPick.mine;
 
-  f.canJump = !f.perched && climbInReach(session, player, state);
+  f.canJump = !skating && !f.perched && climbInReach(session, player, state);
 
   f.critterNear = false;
   for (const c of session.critters?.list ?? []) {
@@ -155,7 +158,7 @@ export function walkFacts(session, { player, state }, f = {}) {
   }
   f.strayFar = far && nearest > STRAY_REACH_M;
 
-  f.nearBox = (session.areaData.boxes ?? []).some((b) => dist(b, cat) < BOX_NEAR_M);
+  f.nearBox = (session.areaData.boxes ?? []).some((/** @type {import('../types/render.js').XZ} */ b) => dist(b, cat) < BOX_NEAR_M);
 
   f.helpInView = false;
   if (session.quest?.state === 'offered' && session.questGiver) {
@@ -176,37 +179,48 @@ const REAL_STEP_MAX_S = 1;
 // (game/guidewalk.js): begun, updated with the same real seconds and ended
 // here, so it runs exactly when the hints do (never while the walk is paused)
 // and is told about the walk after session.hints exists.
+/** @param {{ player: ReturnType<typeof import('../player.js').createPlayer>, progression: ReturnType<typeof import('../progression.js').createProgression>, settings?: ReturnType<typeof import('../settings.js').createSettings> | null, hud: ReturnType<typeof import('../ui/hud.js').createHud>, getIsTouch: () => boolean, now?: () => number, bubble?: { hint: (text: string | null, pic?: unknown, ring?: string) => void, update: () => void } | null, coach?: { begin(s: unknown): void, update(s: unknown, dt: number): void, end(): void } | null }} deps */
 export function createTips({ player, progression, settings, hud, getIsTouch, now = () => performance.now(), bubble = /** @type {{ hint: (text: string | null, pic?: unknown, ring?: string) => void, update: () => void } | null} */ (null), coach = /** @type {{ begin: (s: unknown) => void, update: (s: unknown, dt: number) => void, end: () => void } | null} */ (null) }) {
   let live = /** @type {{ session: unknown, engine: ReturnType<typeof createHints>, facts: { t: number, walkNo: number, looked: boolean }, accum: number, turned: number, lastYaw: number | null, lastAt: number | null, jobBlocked?: boolean } | null} */ (null); // { session, engine, facts, accum, lastYaw, turned, lastAt }
   let coached = /** @type {{ session: unknown } | null} */ (null); // { session, lastAt }: a walk the coach is on (the den has no hints, but none of its own either)
+  /** @type {(text: string | null, pic?: string, ring?: string) => void} */
   const showLine = (text, pic, ring) => (bubble ? bubble.hint(text, pic, ring) : hud.setHint(text, pic));
 
   const enabled = () => settings?.get?.('showTips') !== false;
+  let answer = 0; // seconds left of a line that answers a press (a job's "jump": jobs/jumpanswer.js); it shows while a job holds the hints back
 
   // The hint on screen, so a change of input (TV mode: pad words or key words) says it again in the new words.
-  let shown = /** @type {string | null} */ (null);
-  const say = (e) => { shown = e; const words = e.id === 'swim' && !player.canSwim ? 'swim.paddle' : e.id; showLine(line(`hint.${words}`, { ...e.slots, touch: !!getIsTouch(), glyph: true }), HINT_PICS[e.id], e.ring); };
+  let shown = /** @type {import('../types/gamefights.js').HintShown | null} */ (null);
+  const say = (/** @type {import('../types/gamefights.js').HintShown} */ e) => { shown = e; const words = e.id === 'swim' && !player.canSwim ? 'swim.paddle' : e.id; showLine(line(`hint.${words}`, { ...e.slots, touch: !!getIsTouch(), glyph: true }), HINT_PICS[/** @type {keyof typeof HINT_PICS} */ (e.id)], e.ring); };
   onTv(() => { if (shown && live?.engine.showing) say(shown); });
 
-  bus.on('tip', (e) => {
+  bus.on('tip', (/** @type {{ id?: unknown, name?: unknown } | null | undefined} */ e) => {
     if (live && e && typeof e.id === 'string') live.engine.offer(e.id, e.name ? { name: e.name } : null);
   });
-  bus.on('tip:did', (e) => {
+  bus.on('tip:did', (/** @type {{ id?: unknown } | null | undefined} */ e) => {
     if (live && e && typeof e.id === 'string') live.engine.done(e.id);
+  });
+
+  bus.on('tip:answer', (/** @type {{ id?: 'jump' | 'float' } | null | undefined} */ e) => {
+    if (!e?.id) { if (answer > 0) showLine(null); answer = 0; return; }
+    if (!live || !enabled()) return;
+    answer = 6;
+    showLine(line(`hint.${e.id}`, { touch: !!getIsTouch(), glyph: true }), HINT_PICS[e.id]);
   });
 
   return {
     // A walk begins. The den has no hints (nothing in the table happens there).
-    begin(session) {
+    begin(/** @type {import('../types/gamefights.js').TipsSession | null | undefined} */ session) {
       live = null;
       coached = null;
+      answer = 0;
       showLine(null);
       if (!session || session.areaId === 'den') return;
       const state = progression.state;
       const walked = Object.values(state.walks).reduce((n, w) => n + (Number.isFinite(w) ? w : 0), 0);
       const engine = createHints({
-        count: (id) => progression.state.tutorial.hints[id] ?? 0,
-        countUp: (id) => progression.countHint(id),
+        count: (/** @type {string} */ id) => progression.state.tutorial.hints[id] ?? 0,
+        countUp: (/** @type {string} */ id) => progression.countHint(id),
         enabled,
         show: say,
         hide: () => { shown = null; showLine(null); },
@@ -219,7 +233,7 @@ export function createTips({ player, progression, settings, hud, getIsTouch, now
       if (coach) { coached = { session }; coach.begin(session); }
     },
     // Once a frame while the walk is being played.
-    update(session, dt) {
+    update(/** @type {import('../types/gamefights.js').TipsSession} */ session, /** @type {number} */ dt) {
       if (!live || live.session !== session) return;
       const f = live.facts;
       const at = now();
@@ -231,6 +245,7 @@ export function createTips({ player, progression, settings, hud, getIsTouch, now
       if (jobOpen && !live.jobBlocked && !live.engine.blocked) { live.jobBlocked = true; live.engine.setBlocked(true); }
       else if (!jobOpen && live.jobBlocked) { live.jobBlocked = false; live.engine.setBlocked(false); } // only the job's own block is lifted
       f.t += real;
+      if (answer > 0 && (answer -= real) <= 0) showLine(null);
       // Turning the view (a drag, the mouse): once she has, she knows how.
       const yaw = player.viewYaw();
       if (live.lastYaw !== null && !f.looked) {

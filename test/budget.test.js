@@ -11,6 +11,7 @@ const { build: buildDocks } = await import('../src/world/docks.js');
 const { build: buildSeaside } = await import('../src/world/seaside.js');
 const { build: buildDen } = await import('../src/world/den.js');
 const { build: buildGarden } = await import('../src/world/garden.js'); // the Secret Garden (behind the den's flap)
+const { build: buildSkyreach } = await import('../src/world/skyreach.js'); // the Skyreach prototype (?skyreach=1)
 const { build: buildWoods } = await import('../src/world/woods.js');
 const { build: buildRiver } = await import('../src/world/river.js');
 const { build: buildMoor } = await import('../src/world/moor.js');
@@ -421,6 +422,7 @@ const AREA_BUILDERS = {
   seaside: buildSeaside,
   den: buildDen,
   garden: buildGarden,
+  skyreach: buildSkyreach,
   woods: buildWoods,
   river: buildRiver,
   moor: buildMoor,

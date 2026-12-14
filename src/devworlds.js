@@ -1,0 +1,18 @@
+// Dev-switch worlds: a world that is built but not on the map yet is reached with ?<id>=1 in the address (a solo walk there, never in a room; walk.js beginWalkFromHomebase).
+// One line per world; scripts/newworld.mjs adds it. Read at call time, never at import. Tiny on purpose: it is in the start-up download.
+const SWITCHES = {
+  hollow: (/** @type {URLSearchParams} */ q) => q.get('hollow') === '1',
+  lakefen: (/** @type {URLSearchParams} */ q) => q.get('lakefen') === '1',
+  aurora: (/** @type {URLSearchParams} */ q) => q.get('aurora') === '1',
+  venice: (/** @type {URLSearchParams} */ q) => q.get('venice') === '1',
+  bonebrook: (/** @type {URLSearchParams} */ q) => q.get('bonebrook') === '1',
+};
+/** The id of the dev-switch world the address names, or null. */
+export function devWorldShortcut() {
+  try {
+    const q = new URLSearchParams(globalThis.location?.search ?? '');
+    return Object.keys(SWITCHES).find((id) => /** @type {Record<string, (q: URLSearchParams) => boolean>} */ (SWITCHES)[id](q)) ?? null;
+  } catch {
+    return null;
+  }
+}

@@ -1,6 +1,9 @@
 // The Fairground visitors' children: where a grown-up's child stands and how it steps (split out of src/fairvisitors.js;
 // same closure state, passed in). Imported only by src/fairvisitors.js, so it lives in the Fair's lazy chunk. No THREE, no DOM.
 import { clearance } from './farmsim.js';
+/** @typedef {import('./types/fairchild.js').ChildCat} Cat */
+/** @typedef {import('./types/fairchild.js').PairedVisitor} Kid */
+/** @typedef {import('./types/fairchild.js').ChildVisitor} Visitor */
 import { VISITOR, PAIR, TAU, turn } from './fairvisitorbase.js';
 
 // side by side only where the pair's middle is clear by its radius and MARGIN, and the way PAIR.CLEAR wide
@@ -9,20 +12,21 @@ const BESIDE_CLEAR = Math.max(PAIR.CLEAR / 2, PAIR.R + VISITOR.MARGIN);
 const BACK_LINE = Object.freeze([PAIR.BEHIND, 0.7, 0.5, 0.8, 0.9, 1.0, 1.1, 1.2, 1.3, 1.4]);
 
 // env: { colliders, freeFor, wet, swept } - the area's colliders, the free-ground test for a radius, the water test and the rides' sweep.
+/** @param {import('./types/fairchild.js').ChildEnv} env */
 export function createVisitorChild({ colliders, freeFor, wet, swept }) {
   // ---- a pair's child -------------------------------------------------------
   const C = { x: 0, z: 0 };
   // Whether the child may stand at (x, z): free ground by its own radius, and
   // never within `keep` (KEEP) of a cat who is about (null: up high, out of
   // anyone's way).
-  const childOk = (x, z, cat, /** @type {number} */ keep = VISITOR.KEEP) => freeFor(x, z, PAIR.CHILD_R) && !(cat && Math.hypot(x - cat.x, z - cat.z) < keep);
+  const childOk = (/** @type {number} */ x, /** @type {number} */ z, /** @type {Cat | null | undefined} */ cat, /** @type {number} */ keep = VISITOR.KEEP) => freeFor(x, z, PAIR.CHILD_R) && !(cat && Math.hypot(x - cat.x, z - cat.z) < keep);
   // Whether the child may step to (x, z): good ground, with its grown-up (never
   // through it, never further than PAIR.TRAIL), and never a step towards a cat
   // who is within arm's length (`gap`: how far she is from where it stands).
   // `keep`: how near her it may end the step (KEEP; nearer only while she is
   // already within KEEP and the step takes it further from her); `apart`, the
   // same for its grown-up (who may walk up against it while it is pinned).
-  const stepOk = (v, x, z, cat, gap, /** @type {number} */ keep = VISITOR.KEEP, /** @type {number} */ apart = PAIR.APART) => {
+  const stepOk = (/** @type {Kid} */ v, /** @type {number} */ x, /** @type {number} */ z, /** @type {Cat | null | undefined} */ cat, /** @type {number} */ gap, /** @type {number} */ keep = VISITOR.KEEP, /** @type {number} */ apart = PAIR.APART) => {
     const d = Math.hypot(x - v.x, z - v.z);
     if (d > PAIR.TRAIL || d < apart || !childOk(x, z, cat, keep)) return false;
     return !(cat && gap < VISITOR.NEAR && Math.hypot(x - cat.x, z - cat.z) < gap);
@@ -33,6 +37,7 @@ export function createVisitorChild({ colliders, freeFor, wet, swept }) {
   // side first; with a cat near, the side further from her), else a step
   // behind, else the nearest good spot along the grown-up's back line, else
   // the nearest round it. False if nowhere.
+  /** @param {Kid} v @param {Cat | null | undefined} cat */
   function childSpot(v, cat) {
     // (from a cat on the move, a little further: it steps away before she is there)
     const keep = VISITOR.KEEP + (cat ? Math.min(PAIR.LEAD, (cat.speed ?? 0) * 0.15) : 0);
@@ -69,6 +74,7 @@ export function createVisitorChild({ colliders, freeFor, wet, swept }) {
   }
 
   // A step of `len` the way `a0` points, or turned up to a quarter round.
+  /** @param {Kid} v @param {Cat | null | undefined} cat @param {number} gap @param {number} a0 @param {number} len */
   function slide(v, cat, gap, a0, len) {
     if (len < 1e-6) return false;
     for (let k = 0; k <= 6; k++) {
@@ -84,6 +90,7 @@ export function createVisitorChild({ colliders, freeFor, wet, swept }) {
 
   // On its way to its spot, round the cat: (x, z) put out to just KEEP from
   // her, if that is still within a step.
+  /** @param {Kid} v @param {Cat | null | undefined} cat @param {number} gap @param {number} x @param {number} z @param {number} reach */
   function roundCat(v, cat, gap, x, z, reach) {
     if (!cat) return false;
     const d = Math.hypot(x - cat.x, z - cat.z);
@@ -105,6 +112,7 @@ export function createVisitorChild({ colliders, freeFor, wet, swept }) {
   // (A cat who ran at it faster than it walks may be within KEEP: then any
   // good step further from her will do. Her own stop is the child's soft
   // bump, src/fairshow.js, Task 14.)
+  /** @param {Kid} v @param {Cat | null | undefined} cat @param {number} gap @param {number} reach */
   function childAway(v, cat, gap, reach) {
     const keep = cat && gap < VISITOR.KEEP ? gap : VISITOR.KEEP;
     const apart = Math.min(PAIR.APART, Math.hypot(v.childX - v.x, v.childZ - v.z));
@@ -137,6 +145,7 @@ export function createVisitorChild({ colliders, freeFor, wet, swept }) {
   // the best spot within that same step. Pinned (between her and its
   // grown-up, or against a stall), it may trail behind, up to PAIR.TRAIL, and
   // comes back at the same calm pace.
+  /** @param {Kid} v @param {number} dt @param {Cat | null | undefined} cat @param {number} ax0 @param {number} az0 @param {number} face @param {Cat} anyCat */
   function stepChild(v, dt, cat, ax0, az0, face, anyCat) {
     const cx = v.childX;
     const cz = v.childZ;
@@ -187,5 +196,5 @@ export function createVisitorChild({ colliders, freeFor, wet, swept }) {
   // each child starts where it would stand (somewhere free round its grown-up:
   // test/fairgames.test.js holds that there always is such a spot)
 
-  return { C, childSpot, stepChild };
+  return { C, childSpot: /** @type {(v: Visitor, cat: Cat | null | undefined) => boolean} */ (childSpot), stepChild: /** @type {(v: Visitor, dt: number, cat: Cat | null | undefined, ax0: number, az0: number, face: number, anyCat: Cat) => void} */ (stepChild) };
 }

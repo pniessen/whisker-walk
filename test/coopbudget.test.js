@@ -1,3 +1,4 @@
+import { eachRow } from './helpers/eachrow.js';
 import { describe, it, expect } from 'vitest';
 import * as THREE from 'three';
 import { stubCanvasDocument } from './helpers/canvas.js';
@@ -35,6 +36,8 @@ await (await import('../src/world/reefstages.js')).loadReefStages();
 const { build: buildReef } = await import('../src/world/reef.js');
 const { build: buildLighthouse } = await import('../src/world/lighthouse.js');
 const { build: buildDen } = await import('../src/world/den.js');
+await (await import('../src/world/venicestages.js')).loadVeniceStages();
+const { build: buildVenice } = await import('../src/world/venice.js');
 const { buildCat } = await import('../src/cat/model.js');
 const { CATALOG } = await import('../src/progression.js');
 const { castsFromBox, isTransparentMat } = await import('../src/render/rig.js');
@@ -143,6 +146,7 @@ const SCENES = [
   ['crystal', buildCrystal, 46850, 126, 111], // 46,782 / 122 / 107 measured: the whole scene with both dressed cats
   ['reef', buildReef, 72557, 136, 111], // 72,507 / 132 / 107 measured: the whole scene (all three lazy stages loaded) with both dressed cats; over the 70,000 soft couch line by 2,507 (place alone 45,823)
   ['moon', buildMoon, 66700, 141, 118], // 63,500 / 134 / 112 measured: the whole scene (all stages loaded) with both dressed cats, under the 70,000 of the place alone
+  ['venice', buildVenice, 81000, 140, 123], // 80,936 / 136 / 119 measured: the whole scene with both dressed cats (the gondola is the place's life, not counted here)
 ];
 
 const markScene = (withPuff = false) => {
@@ -179,8 +183,7 @@ describe('couch play: place + full cat + simple cat, heaviest outfits', () => {
     expect(triangles(buildCat('d2', undefined, { simple: true }))).toBeLessThanOrEqual(5500);
   });
 
-  for (const [name, build, triCeil, meshCeil, casterCeil] of SCENES) {
-    it(`${name}: place + both cats stays under ${triCeil} triangles, ${meshCeil} meshes, ${casterCeil} casters`, () => {
+  it(`every scene: place + both cats stays under its triangles, meshes and casters ceilings`, () => eachRow(SCENES, (r) => r[0], ([name, build, triCeil, meshCeil, casterCeil]) => {
       const scene = new THREE.Scene();
       build(scene);
       const place = stats(scene);
@@ -190,6 +193,5 @@ describe('couch play: place + full cat + simple cat, heaviest outfits', () => {
       expect(total.triangles).toBeLessThanOrEqual(triCeil);
       expect(total.meshes).toBeLessThanOrEqual(meshCeil);
       expect(total.casters).toBeLessThanOrEqual(casterCeil);
-    });
-  }
+    }), 120000);
 });

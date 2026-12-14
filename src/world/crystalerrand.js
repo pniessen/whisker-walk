@@ -31,29 +31,29 @@ export const ALBUM = Object.freeze([
   ['🌈', '#f5a742'], ['🔮', '#a58be0'], ['🐛', '#9ae08a'], ['🪨', '#b8a8b8'], ['⭐', '#f5c542'], ['🕯️', '#ffd9a8'],
 ].map((p) => Object.freeze(p)));
 
-function hash01(x, z, salt) {
+function hash01(/** @type {number} */ x, /** @type {number} */ z, /** @type {number} */ salt) {
   const h = Math.sin(x * 12.9898 + z * 78.233 + salt * 37.719) * 43758.5453;
   return h - Math.floor(h);
 }
-const keyOf = (roomSeed, visits) => {
+const keyOf = (/** @type {number | null | undefined} */ roomSeed, /** @type {number} */ visits) => {
   const solo = roomSeed === undefined || roomSeed === null;
   const a = solo ? Number(visits) || 0 : Number(roomSeed) % 9973;
   const b = solo ? 5 : (Number(roomSeed) >>> 4) % 7919;
   return [Number.isFinite(a) ? a : 0, Number.isFinite(b) ? b : 5];
 };
-const pickOf = (a, b, salt, n) => {
+const pickOf = (/** @type {number} */ a, /** @type {number} */ b, /** @type {number} */ salt, /** @type {number} */ n) => {
   const i = Math.floor(hash01(a, b, salt) * n);
   return Number.isFinite(i) ? Math.min(n - 1, Math.max(0, i)) : 0;
 };
 
 // planCaveErrand(roomSeed, visits) -> { kind, change, spot }. Pure. `change` is the index (0..5) of the floor find that changed colour, `spot` the glove's and the dim cluster's place (0..5).
-export function planCaveErrand(roomSeed, visits = 0) {
+export function planCaveErrand(/** @type {number | null | undefined} */ roomSeed, /** @type {number} */ visits = 0) {
   const [a, b] = keyOf(roomSeed, visits);
   return { kind: ERRAND_KINDS[pickOf(a, b, ERRAND_SALT, ERRAND_KINDS.length)], change: pickOf(a, b, CHANGE_SALT, CHANGE_IDS.length), spot: pickOf(a, b, SPOT_SALT, SPOTS.length) };
 }
 
 // ---- the places (open floor; test/crystalerrand.test.js walks to each from the spawn) ---------------------------------------------------------------
-const pt = (x, z) => Object.freeze({ x, z });
+const pt = (/** @type {number} */ x, /** @type {number} */ z) => Object.freeze({ x, z });
 export const GLINT_IDS = Object.freeze(['cave-1', 'cave-3', 'cave-4']); // the three crystal bits (crystalfindsplan.js)
 export const CHANGE_IDS = Object.freeze(['cave-1', 'cave-2', 'cave-3', 'cave-4', 'cave-5', 'cave-6']);
 export const SPOTS = Object.freeze([pt(-24, 24), pt(14, 24), pt(28, 10), pt(-30, -14), pt(8, -22), pt(30, -18)]); // the glove's six places, and the dim cluster's
@@ -65,32 +65,32 @@ export const CLUSTER_REACH = 2.2; // the dim cluster wakes from this far
 
 // ---- the progress rules, each a pure step ---------------------------------------------------------------------------------------------------------
 // How many of the ids were taken this walk: present at the start and gone now.
-export function taken(startIds, nowIds, ids) {
+export function taken(/** @type {Set<string>} */ startIds, /** @type {Iterable<string>} */ nowIds, /** @type {Iterable<string>} */ ids) {
   const now = new Set(nowIds);
   let n = 0;
   for (const id of ids) if (startIds.has(id) && !now.has(id)) n++;
   return n;
 }
 // The spark's way along its line (0 to 1): it moves on while she is within `wake` of it (and keeps on once started while she is within `lag`); never backwards, never a failure.
-export function sparkStep(p, catDist, dt, started = p > 0) {
+export function sparkStep(/** @type {number} */ p, /** @type {number} */ catDist, /** @type {number} */ dt, started = p > 0) {
   const len = Math.hypot(SPARK.ring.x - SPARK.start.x, SPARK.ring.z - SPARK.start.z) || 1;
   if (!(dt > 0) || !(p >= 0) || p >= 1) return p >= 1 ? 1 : 0;
   const near = started ? catDist <= SPARK.lag : catDist <= SPARK.wake;
   return near ? Math.min(1, p + (SPARK.speed * Math.min(dt, 0.1)) / len) : p;
 }
-export const sparkAt = (p) => ({ x: SPARK.start.x + (SPARK.ring.x - SPARK.start.x) * p, z: SPARK.start.z + (SPARK.ring.z - SPARK.start.z) * p });
+export const sparkAt = (/** @type {number} */ p) => ({ x: SPARK.start.x + (SPARK.ring.x - SPARK.start.x) * p, z: SPARK.start.z + (SPARK.ring.z - SPARK.start.z) * p });
 
 // ---- the album ------------------------------------------------------------------------------------------------------------------------------------
-const bitsOf = (v) => (Number.isFinite(v) && v > 0 ? Math.floor(v) & 4095 : 0);
-export function albumCount(bits) {
+const bitsOf = (/** @type {number | undefined} */ v) => (typeof v === 'number' && Number.isFinite(v) && v > 0 ? Math.floor(v) & 4095 : 0);
+export function albumCount(/** @type {number | undefined} */ bits) {
   let n = 0;
   for (let b = bitsOf(bits); b; b &= b - 1) n++;
   return n;
 }
 // The index of the rubbing an errand pays now: the lowest bit not yet set, or -1 when the album is full.
-export function nextRubbing(bits) {
+export function nextRubbing(/** @type {number | undefined} */ bits) {
   const b = bitsOf(bits);
   for (let i = 0; i < ALBUM_SIZE; i++) if (!(b & (1 << i))) return i;
   return -1;
 }
-export const withRubbing = (bits, i) => (i >= 0 && i < ALBUM_SIZE ? bitsOf(bits) | (1 << i) : bitsOf(bits));
+export const withRubbing = (/** @type {number | undefined} */ bits, /** @type {number} */ i) => (i >= 0 && i < ALBUM_SIZE ? bitsOf(bits) | (1 << i) : bitsOf(bits));

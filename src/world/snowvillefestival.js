@@ -28,7 +28,7 @@ export function createFestival({ scene, audio = /** @type {{ isMuted?: () => boo
   if (!on) return { active: false, state: st, points: null, step() {}, dispose() {} };
   const K = FEST.scale[rung]; const n = (full) => Math.max(1, Math.round(full * K));
   const L = FEST.lane; const spans = Math.max(3, Math.round(L.spans * (K < 1 ? 0.7 : 1))); const perSpan = K < 0.5 ? 2 : 4;
-  const nLane = spans * perSpan; const nUp = n(32) * 2; const nIce = n(12); const nTree = n(20); const nBurst = n(26); const nCocoa = n(10);
+  const nLane = spans * perSpan; const nUp = n(32) * 2; const nIce = n(12); const nTree = n(20); const nBurst = n(26); const burstGold = deco([1, 0.85, 0.5], [1, 0.65, 0.85]); const nCocoa = n(10);
   const o = { lane: 0, up: nLane * 2, ice: nLane * 2 + nUp, tree: nLane * 2 + nUp + nIce, burst: nLane * 2 + nUp + nIce + nTree, cocoa: nLane * 2 + nUp + nIce + nTree + nBurst };
   const N = o.cocoa + nCocoa;
   const pos = new Float32Array(N * 3); const col = new Float32Array(N * 4); const scl = new Float32Array(N);
@@ -84,7 +84,7 @@ export function createFestival({ scene, audio = /** @type {{ isMuted?: () => boo
       const age = st.burst < 0 ? -1 : t - st.burst;
       if (age < 0 || age > 4.5) { scl[o.burst + i] = 0; continue; }
       const a = hash(i + 70) * TAU; const el = (hash(i + 71) - 0.2) * 1.4; const v = 2 + 2.2 * hash(i + 72); const hy = P.snowY(F.x, F.z) + F.h * 0.55;
-      set(o.burst + i, F.x + Math.cos(a) * Math.cos(el) * v * age, Math.max(P.snowY(F.x, F.z) + 0.1, hy + Math.sin(el) * v * age - 0.9 * age * age), F.z + Math.sin(a) * Math.cos(el) * v * age, i % 2 ? deco([1, 0.85, 0.5], [1, 0.65, 0.85]) : [0.7, 0.9, 1], sm(age / 0.1) * sm((4.5 - age) / 1.5) * (0.6 + 0.4 * Math.sin(age * 14 + i)), 0.6);
+      set(o.burst + i, F.x + Math.cos(a) * Math.cos(el) * v * age, Math.max(P.snowY(F.x, F.z) + 0.1, hy + Math.sin(el) * v * age - 0.9 * age * age), F.z + Math.sin(a) * Math.cos(el) * v * age, i % 2 ? burstGold : [0.7, 0.9, 1], sm(age / 0.1) * sm((4.5 - age) / 1.5) * (0.6 + 0.4 * Math.sin(age * 14 + i)), 0.6);
     }
     // the cocoa steam cloud, drifting toward her
     let dx = cat.x - S.x; let dz = cat.z - S.z; const dl = Math.hypot(dx, dz) || 1; dx /= dl; dz /= dl; const reach = Math.min(4.5, dl * 0.5); const near = 1 - sm((dl - 12) / 8);

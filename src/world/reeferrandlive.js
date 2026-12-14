@@ -28,7 +28,7 @@ import { carryAt, leaveMouth } from '../carrylook.js';
 
 export const PROP_NEAR = 45; // m: a prop farther than this from her is not drawn
 export const PICK_REACH = 1.8; // m: pick the glove or the hat shell up
-const dist = (a, b) => Math.hypot(a.x - b.x, a.z - b.z);
+const dist = (/** @type {{ x: number, z: number }} */ a, /** @type {{ x: number, z: number }} */ b) => Math.hypot(a.x - b.x, a.z - b.z);
 
 // every line is a literal phrase call so the phrase table's scan reads it
 const SAY = Object.freeze({
@@ -51,6 +51,7 @@ const SAY = Object.freeze({
 
 // ---- the props (one mesh each) ---------------------------------------------------------------------------------------------------
 function propMaterial() { return new THREE.MeshLambertMaterial({ vertexColors: true }); }
+/** @template {import('three').Object3D} T @param {T} mesh @param {string} name @returns {T} */
 function finish(mesh, name) {
   mesh.name = name;
   mesh.castShadow = false;
@@ -59,11 +60,11 @@ function finish(mesh, name) {
   mesh.userData.noCast = true;
   return mesh;
 }
-const solid = (parts, name) => finish(new THREE.Mesh(mergeGeometries(parts), propMaterial()), name);
+const solid = (/** @type {import('three').BufferGeometry[]} */ parts, /** @type {string} */ name) => finish(new THREE.Mesh(mergeGeometries(parts), propMaterial()), name);
 const paint = K.paint;
 // The lost glove: a palm, four fingers, a thumb and a cuff (about 0.7 m), warm orange with a pale cuff
 function makeGlove() {
-  const box = (w, h, d, x, y, z, hex) => paint(new THREE.BoxGeometry(w, h, d).translate(x, y, z), hex);
+  const box = (/** @type {number} */ w, /** @type {number} */ h, /** @type {number} */ d, /** @type {number} */ x, /** @type {number} */ y, /** @type {number} */ z, /** @type {number} */ hex) => paint(new THREE.BoxGeometry(w, h, d).translate(x, y, z), hex);
   const o = 0xf08a3a;
   const m = solid([
     box(0.2, 0.06, 0.22, 0, 0, 0, o), box(0.04, 0.05, 0.16, -0.075, 0, -0.18, o), box(0.04, 0.05, 0.18, -0.025, 0, -0.19, o),
@@ -121,7 +122,7 @@ function makeKelpRing() {
   return solid(parts, 'reef:errandkelp');
 }
 // One bubble ring: a translucent torus (additive, one mesh), standing upright and turned to face the way she comes from
-function makeRingMesh(yaw) {
+function makeRingMesh(/** @type {number} */ yaw) {
   const g = new THREE.TorusGeometry(E.RING_R, 0.09, 6, 20);
   const mat = new THREE.MeshBasicMaterial({ color: 0xbff4ff, transparent: true, blending: THREE.AdditiveBlending, depthWrite: false, fog: true, opacity: 0.6 });
   const m = finish(new THREE.Mesh(g, mat), 'reef:errandring');
@@ -136,7 +137,7 @@ function makeGlow() {
 
 // createErrandLive(ctx) -> { update, promptAt, interact, state, plan, dispose }
 // ctx: { scene, reducedMotion, progression, log, audio, roomSeed, visits, marlo (world/reefmarlo.js's), lift: () => float height over the sand (a number) }
-export function createErrandLive(ctx) {
+export function createErrandLive(/** @type {{ scene: import('three').Scene, reducedMotion?: boolean, progression?: { state?: { reef?: { album?: number } & Record<string, unknown> }, addPoints?: (n: number) => unknown, recordSighting?: (id: string) => unknown } | null, log?: { count: (k: string) => number, awardOnce: (kind: string, key: string, text: string) => number } | null, audio?: { chime?: () => void } | null, roomSeed?: unknown, visits?: number, marlo?: { marlo?: { x: number, z: number } | null } | null, lift?: () => number, jobSet?: unknown }} */ ctx) {
   const { scene, reducedMotion = false, progression = null, log = null, audio = null } = ctx;
   const lift = typeof ctx.lift === 'function' ? ctx.lift : () => 0;
   const marloAt = () => ctx.marlo?.marlo ?? null;
@@ -155,10 +156,11 @@ export function createErrandLive(ctx) {
   let schoolP = 0;
   let nextRing = 0;
   let item = 'home'; // glove or hat shell: 'home' | 'carried' | 'given'
-  const props = [];
+  const props = /** @type {import('three').Mesh<import('three').BufferGeometry, import('three').Material>[]} */ ([]);
+  /** @template {import('three').Mesh<import('three').BufferGeometry, import('three').Material>} T @param {T} m @returns {T} */
   const own = (m) => { props.push(m); scene.add(m); return m; };
   let gloveMesh = /** @type {ReturnType<typeof makeGlove> | null} */ (null); let hatMesh = /** @type {ReturnType<typeof makeHat> | null} */ (null); let snailMesh = /** @type {ReturnType<typeof makeSnail> | null} */ (null); let schoolMesh = /** @type {ReturnType<typeof makeSchool> | null} */ (null); let kelpMesh = /** @type {ReturnType<typeof makeKelpRing> | null} */ (null); let glow = /** @type {ReturnType<typeof makeGlow> | null} */ (null);
-  let ringMeshes = [];
+  let ringMeshes = /** @type {import('three').Mesh<import('three').BufferGeometry, import('three').MeshBasicMaterial>[]} */ ([]);
 
   const active = () => eligible && !done && !disposed;
   const spot = E.GLOVE_SPOTS[plan.glove];
@@ -195,7 +197,7 @@ export function createErrandLive(ctx) {
         progression.addPoints?.(0); // the save's own "persist now": it adds nothing
         try { progression.recordSighting?.('rfalbum'); } catch { /* a stand-in save */ }
         say('reef-errand-card', `${E.ALBUM[i][0]} ${SAY['reef.errand.postcard']()}`);
-        if (E.nextPostcard(progression.state.reef.album) < 0) say('reef-errand-full', SAY['reef.errand.full']());
+        if (E.nextPostcard(/** @type {number} */ (progression.state.reef.album)) < 0) say('reef-errand-full', SAY['reef.errand.full']());
       }
       try { progression?.recordSighting?.('rferrand'); } catch { /* a stand-in save */ }
     }
@@ -206,8 +208,8 @@ export function createErrandLive(ctx) {
 
   // ---- the action button ----------------------------------------------------------------------------------------------------------
   const onGround = () => lift() < 1.2;
-  const nearMarlo = (p) => { const m = marloAt(); return !!m && dist(p, m) < E.MARLO_REACH; };
-  function decide(catPos) {
+  const nearMarlo = (/** @type {{ x: number, z: number }} */ p) => { const m = marloAt(); return !!m && dist(p, m) < E.MARLO_REACH; };
+  function decide(/** @type {{ x: number, z: number } | null} */ catPos) {
     if (!active() || !catPos) return null;
     if (kind === 'glass' && nearMarlo(catPos)) return { kind: 'glass', line: SAY['reef.errand.give.prompt']() };
     if (kind === 'glove') {
@@ -220,14 +222,14 @@ export function createErrandLive(ctx) {
     }
     return null;
   }
-  const lineOf = () => SAY[`reef.errand.${kind}`]();
+  const lineOf = () => SAY[/** @type {keyof typeof SAY} */ (`reef.errand.${kind}`)]();
   const glassTaken = () => (startIds ? E.taken(startIds, presentNow(), E.GLASS_IDS) : 0);
 
   return {
     plan,
     get state() { return { clock, kind, eligible, done, item, schoolP, nextRing, glass: glassTaken() }; },
     get props() { return props.slice(); },
-    promptAt(catPos) {
+    promptAt(/** @type {{ x: number, z: number } | null} */ catPos) {
       target = gate.free() ? decide(catPos) : null;
       return target ? target.line : null;
     },
@@ -249,7 +251,7 @@ export function createErrandLive(ctx) {
       }
       return t.kind;
     },
-    update(dt, t, catPos = /** @type {{ x: number, y: number, z: number } | null} */ (null), camera = null, session = /** @type {typeof session0} */ (null)) {
+    update(/** @type {number} */ dt, /** @type {number} */ t, catPos = /** @type {{ x: number, y: number, z: number } | null} */ (null), camera = null, session = /** @type {typeof session0} */ (null)) {
       if (disposed) return;
       const step = dt > 0 ? dt : 0;
       clock += step;
@@ -260,7 +262,7 @@ export function createErrandLive(ctx) {
       if (item === 'carried' && !gate.free()) item = 'home'; // given up, and another job began: it is back at its place
       if (!told && !ctx.jobSet && clock > 2.5) { told = true; say('reef-errand-today', lineOf()); }
       if (!startIds && session0?.collectibleMeshes) startIds = presentNow();
-      const near = (p) => !catPos || dist(catPos, p) <= PROP_NEAR;
+      const near = (/** @type {{ x: number, z: number }} */ p) => !catPos || dist(catPos, p) <= PROP_NEAR;
       const bob = reducedMotion ? 0 : 0.05 * Math.sin(clock * 1.6);
       if (kind === 'shell' && glow) {
         if (startIds?.has(shellSpot.id) && !presentNow().has(shellSpot.id)) { complete(); return; }
@@ -275,7 +277,7 @@ export function createErrandLive(ctx) {
         schoolMesh.position.set(at.x, reefY(at.x, at.z) + 1.5 + bob * 2, at.z);
         schoolMesh.rotation.y = yaw - Math.PI / 2 + (reducedMotion ? 0 : 0.15 * Math.sin(clock * 2.2));
         schoolMesh.visible = near(at);
-        kelpMesh.visible = near(E.SCHOOL.ring);
+        if (kelpMesh) kelpMesh.visible = near(E.SCHOOL.ring);
         if (schoolP >= 1 && catPos && dist(catPos, E.SCHOOL.ring) <= E.SCHOOL.ring.r) complete();
       } else if (kind === 'rings' && ringMeshes.length) {
         const n = catPos && gate.free() ? E.ringStep(nextRing, catPos.x, catPos.z, lift()) : nextRing;
@@ -288,7 +290,7 @@ export function createErrandLive(ctx) {
         });
         if (nextRing >= E.RINGS.length) complete();
       } else if ((kind === 'glove' && gloveMesh) || (kind === 'snail' && hatMesh)) {
-        const m = kind === 'glove' ? gloveMesh : hatMesh;
+        const m = /** @type {NonNullable<typeof gloveMesh>} */ (kind === 'glove' ? gloveMesh : hatMesh);
         const home = kind === 'glove' ? spot : E.HAT;
         if (item === 'carried' && catPos) {
           carryAt(m, session, catPos);

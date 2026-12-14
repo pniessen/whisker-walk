@@ -14,7 +14,7 @@ export function jobsOn() {
 }
 export function setJobsForced(/** @type {number} */ v) { forced = v === null || v === undefined ? null : !!v; }
 
-export const JOB_PLACES = ['docks', 'reef', 'woods', 'park', 'neighborhood', 'farm', 'market', 'fair', 'roofs', 'seaside', 'house', 'lighthouse', 'treehouse', 'greenhouse', 'jungle', 'crystal', 'moon', 'snowville', 'moor', 'river', 'pines', 'gorge'];
+export const JOB_PLACES = ['docks', 'reef', 'woods', 'park', 'neighborhood', 'farm', 'market', 'fair', 'roofs', 'seaside', 'house', 'lighthouse', 'treehouse', 'greenhouse', 'jungle', 'crystal', 'moon', 'snowville', 'moor', 'river', 'pines', 'gorge', 'venice'];
 
 // Pilot rules: a pilot place, never the den, not during an unfinished guided lesson, a place with a story (STORY_DONE_STEP) only once it is told, and in a room only when every member advertises the jobs capability (roomCaps).
 export function jobsApply(/** @type {{ areaId?: string, isDen?: boolean, lesson?: unknown, roomCaps?: boolean, storyDone?: boolean, roomSeed?: number }} */ { areaId, isDen, lesson, roomCaps = false, storyDone: done = true, roomSeed } = {}) {
@@ -28,7 +28,7 @@ export function jobsApply(/** @type {{ areaId?: string, isDen?: boolean, lesson?
 // The jobs capability a member advertises in the room profile: JOBS_KEY (bump it whenever the recipe list changes; test/jobskey.test.js enforces
 // that) plus 'g' when this device has the grow areas on (they change which recipes can be picked). A room walk has a job only when every member's
 // value EQUALS this device's, so all devices pick from the same list. An older build or a flag-off build sends nothing.
-export const JOBS_KEY = 'j29';
+export const JOBS_KEY = 'j36';
 export const jobsCap = (grow = false) => (jobsOn() ? JOBS_KEY + (grow ? 'g' : '') : null);
 // jobsAgreed(roster, selfId, grow, areaId) -> true when this device runs jobs and every other member carries the very same value (her own entry may not
 // have come back from presence yet, and her own build is what she plays with). An empty room is just her: true. With an areaId that has a story row, every other member must also have told that story.
@@ -50,4 +50,4 @@ export const STORY_DONE_STEP = { reef: 7, treehouse: 7, jungle: 7, moon: 8, crys
 export const storyDone = (/** @type {string} */ a, /** @type {Save | undefined} */ st) => !((/** @type {number} */ (st?.[a]?.step) | 0) < STORY_DONE_STEP[a]);
 // A room has the job in a gated place only when EVERY member has told its story: each jobs device sends sd, the list of its done areas ,
 // so the job is there for all or for none. A member sending no sd (an older build) means no job in a gated place.
-export const storyField = (/** @type {Save | undefined} */ state, grow = false) => (jobsCap(grow) ? { sd: Object.keys(STORY_DONE_STEP).filter((a) => storyDone(a, state)) } : {});
+export const storyField = (/** @type {object | undefined} */ state, grow = false) => (jobsCap(grow) ? { sd: Object.keys(STORY_DONE_STEP).filter((a) => storyDone(a, /** @type {Save | undefined} */ (state))) } : {});

@@ -13,6 +13,10 @@ export const MUM_AT = P(11.5, 11.5); // in the bowl's west side: the whole of he
 export const MUM_SCALE = 5;
 export const BABY_SCALE = 2.2;
 export const LISTEN_WHERE = Object.freeze({ x: CRATER.x, z: CRATER.z, r: 9 }); // the rim and the dust a stride outside it
+// where she notices the job (not 6 m round the mum, which lies inside LISTEN_WHERE): this circle holds the whole of LISTEN_WHERE, so from every side she is outside it and walks step 1.
+// It leans west, away from the sled lane's errand start, and stops short of the straight way to the brave errand (test/jobsnoticezones.test.js).
+export const NOTICE_AT = P(13.5, 11);
+export const NOTICE_WIDE = 12.5;
 // where the little one counts as home: at its mum (it stops LEAD.near short of the cat, who walks up to the mum: from the ridge in the north or from the spawn side, it ends within 1.2 m of her)
 export const HOME_AT = MUM_AT;
 export const HOME_WHERE = Object.freeze({ x: 11.5, z: 11.5, r: 3.5 }); // the lead ends beside the mum, inside the bowl

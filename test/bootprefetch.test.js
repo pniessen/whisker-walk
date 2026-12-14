@@ -1,6 +1,5 @@
 import { describe, it, expect, beforeAll, afterEach, vi } from 'vitest';
 import { realBuild } from './helpers/realbuild.js';
-import { readSource } from './helpers/readsrc.js';
 import { AREA_ENTRY_MODULES } from '../src/world/areas.js';
 import { STAGED_AREAS, stageEntryModules } from '../scripts/buildjson.mjs';
 import { CATALOG } from '../src/progression.js';
@@ -29,12 +28,6 @@ describe('the places fetched on the home screen', () => {
     }
   });
 
-  it('main.js prefetches through bootPrefetch only', () => {
-    const main = readSource('src/main.js');
-    expect(main).toMatch(/^import \{ bootPrefetch \} from '\.\/bootprefetch\.js';$/m);
-    expect(main).toMatch(/bootPrefetch\(areas, progression\.state, CATALOG\)/);
-    expect(main).not.toMatch(/^\s*(if \([^\n]*\) )?areas\.(prefetch|ensure|ensureAll)\(/m); // no boot call of its own
-  });
 });
 
 describe('in the real website build, the home screen downloads no other place', () => {

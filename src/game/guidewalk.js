@@ -36,7 +36,7 @@ export { GUIDE_AHEAD_M, CAMP_AHEAD_M, CAMP_GIFT, CAMP_CHIP_AFTER_S } from './gui
 
 // Is a lesson's "switched off" table in force on this walk right now? (The
 // guided first walk's steps 1 to 5.) Read by walk.js and interactions.js.
-export const lessonOpen = (s) => s?.lesson?.open === true;
+export const lessonOpen = (/** @type {{ lesson?: { open?: unknown } | null } | null | undefined} */ s) => s?.lesson?.open === true;
 
 // ---------------------------------------------------------------------------
 // Which lesson, if any, a walk about to start has.
@@ -49,8 +49,8 @@ export const lessonOpen = (s) => s?.lesson?.open === true;
 //          the bubble only.
 // Pure over the save and the walk's facts.
 // ---------------------------------------------------------------------------
-export function lessonFor(state, { areaId, room = false, resume = null, hasCamp = false } = /** @type {any} */ ({})) {
-  const t = state?.tutorial ?? {};
+export function lessonFor(/** @type {{ tutorial?: object, clanPick?: { mine?: string | null } | null } | null | undefined} */ state, { areaId, room = false, resume = null, hasCamp = false } = /** @type {any} */ ({})) {
+  const t = /** @type {{ first?: Parameters<typeof guidedStart>[0], camp?: boolean, guide?: string | null }} */ (state?.tutorial ?? {});
   if (!room && areaId === 'neighborhood') {
     if (resume) {
       const g = resume.guide;
@@ -68,14 +68,14 @@ export function lessonFor(state, { areaId, room = false, resume = null, hasCamp 
 
 // The view heading (player.setViewYaw, cat.rotation.y) that looks from one
 // spot toward another.
-export function headingToward(from, to) {
+export function headingToward(/** @type {import('../types/guidewalk.js').GuideXY} */ from, /** @type {import('../types/guidewalk.js').GuideXY} */ to) {
   return Math.atan2(-(to.x - from.x), -(to.z - from.z));
 }
 
 // Where the guide waits: GUIDE_AHEAD_M ahead of the start, the way the cat
 // faces (into the area, -z), or the furthest spot short of that a cat can
 // stand on.
-export function guideSpot(areaData, ahead = GUIDE_AHEAD_M) {
+export function guideSpot(/** @type {{ spawn: import('../types/guidewalk.js').GuideXY, bounds?: unknown }} */ areaData, ahead = GUIDE_AHEAD_M) {
   const s = areaData.spawn;
   for (let d = ahead; d >= 4; d -= 1) {
     if (isWalkableAt(areaData, s.x, s.z - d)) return { x: s.x, z: s.z - d };
@@ -85,7 +85,7 @@ export function guideSpot(areaData, ahead = GUIDE_AHEAD_M) {
 
 // A spot `dist` metres from (x, z) that a cat can stand on: the first of
 // eight ways round, starting ahead (-z).
-function spotNear(areaData, at, dist) {
+function spotNear(/** @type {object} */ areaData, /** @type {import('../types/guidewalk.js').GuideXY} */ at, /** @type {number} */ dist) {
   for (let i = 0; i < 8; i++) {
     const a = (i * Math.PI) / 4;
     const p = { x: at.x - Math.sin(a) * dist, z: at.z - Math.cos(a) * dist };
@@ -98,7 +98,7 @@ function spotNear(areaData, at, dist) {
 // same cat as before (a walk picked up again, a second try); `near` stands
 // her beside the child instead of ahead of the start. Moves one cat; draws
 // nothing. null when the walk has no stray to be a guide.
-export function placeGuide(strayCats, areaData, { name = null, near = null } = /** @type {any} */ ({})) {
+export function placeGuide(/** @type {ReturnType<typeof import('../straycats.js').createStrayCats>} */ strayCats, /** @type {{ spawn: import('../types/guidewalk.js').GuideXY }} */ areaData, { name = null, near = null } = /** @type {any} */ ({})) {
   const named = typeof name === 'string' ? strayCats.strays.find((s) => s.name === name && !s.cross) : null;
   const stray = named ?? strayCats.pickGuide?.() ?? null;
   if (!stray) return null;
@@ -110,6 +110,7 @@ export function placeGuide(strayCats, areaData, { name = null, near = null } = /
 
 // The camp walk's waiting cat: one of the group's roaming cats (never one
 // that keeps the camp), stood CAMP_AHEAD_M along the way to the camp.
+/** @param {{ list?: { camp?: unknown, buddy?: unknown }[], standAt?: (cat: object, x: number, z: number, yaw: number) => unknown }} clanCats @param {import('../types/guidewalk.js').GuideXY[] | null | undefined} way @param {import('../types/guidewalk.js').GuideXY} from */
 export function placeCampGuide(clanCats, way, from) {
   const cat = clanCats?.list?.find((c) => !c.camp && !c.buddy) ?? null;
   if (!cat || !way || !way.length) return null;
@@ -128,21 +129,21 @@ export function createGuideWalk({
   onLessonChange = () => {},
 } = /** @type {any} */ ({})) {
 
-  const reduced = (s) => !!s?.reducedMotion || settings?.get?.('reducedMotion') === true;
+  const reduced = (/** @type {import('../types/guidewalk.js').GuideSession | null | undefined} */ s) => !!s?.reducedMotion || settings?.get?.('reducedMotion') === true;
   // ---- the things switched off, and back on ---------------------------------
-  function switchOff(session) {
+  function switchOff(/** @type {import('../types/guidewalk.js').GuideSession} */ session) {
     session.strayCats?.setCalm?.(true);
     session.hints?.setBlocked?.(true);
     hud.setToastCap?.(1);
   }
   // `hints` false keeps the hints held back a little longer: at the finish
   // they wait until the finish line and the way home have been read.
-  function switchOn(session, /** @type {{ hints?: boolean }} */ { hints = true } = {}) {
+  function switchOn(/** @type {import('../types/guidewalk.js').GuideSession} */ session, /** @type {{ hints?: boolean }} */ { hints = true } = {}) {
     session.strayCats?.setCalm?.(false);
     if (hints) session.hints?.setBlocked?.(false);
     hud.setToastCap?.(null);
   }
-  function showGoals(session) {
+  function showGoals(/** @type {import('../types/guidewalk.js').GuideSession} */ session) {
     const L = session.lesson;
     if (!L || !L.heldGoals || session.goals) return;
     session.goals = L.heldGoals;
@@ -154,31 +155,31 @@ export function createGuideWalk({
   const camp = createCampWalk(progression, hud, audio, bubble, getIsTouch, onLessonChange, reduced, showGoals, player, camera);
 
   // What the child just did, from interactions.js.
-  bus.on('guide:did', (ev) => {
+  bus.on('guide:did', (/** @type {{ what?: unknown, stray?: unknown }} */ ev) => {
     first.note(ev);
   });
 
   return {
     // The walk's first engage.
-    begin(session) {
+    begin(/** @type {{ lesson?: unknown, job?: unknown }} */ session) {
       loadCues();
       first.clear();
       camp.clear();
       bubble.guide(null);
-      const L = session?.lesson;
+      const L = /** @type {import('../types/guidewalk.js').GuideLesson | null | undefined} */ (session?.lesson);
       if (!L) return;
-      if (L.kind === 'first' && L.stray && L.tutorial && !L.tutorial.skipped) first.begin(session);
-      else if (L.kind === 'camp' && !L.finished && !session.job) camp.begin(session); // (a co-walk with a place job: the camp walk waits for the next walk)
+      if (L.kind === 'first' && L.stray && L.tutorial && !L.tutorial.skipped) first.begin(/** @type {import('../types/guidewalk.js').GuideSession} */ (session));
+      else if (L.kind === 'camp' && !L.finished && !session.job) camp.begin(/** @type {import('../types/guidewalk.js').GuideSession} */ (session)); // (a co-walk with a place job: the camp walk waits for the next walk)
     },
     // Once a frame while the walk is played, with real seconds.
-    update(session, dt) {
+    update(/** @type {unknown} */ session, /** @type {number} */ dt) {
       if (first.rt && first.rt.session === session) first.update(dt);
       else if (camp.rt && camp.rt.session === session) camp.update(dt);
     },
     // "Skip the lesson" on the pause card: one tap, nothing asked. The walk
     // becomes an ordinary walk and the three goals appear.
-    skip(session) {
-      const L = session?.lesson;
+    skip(/** @type {{ lesson?: unknown, job?: unknown } | null | undefined} */ session) {
+      const L = /** @type {import('../types/guidewalk.js').GuideLesson | null | undefined} */ (session?.lesson);
       if (!L || L.finished || L.skipped) return false;
       L.skipped = true;
       if (L.kind === 'first') {
@@ -187,18 +188,18 @@ export function createGuideWalk({
         L.open = false;
         progression.setTutorialFirst('skipped');
         if (first.rt && first.rt.session === session) {
-          switchOn(session);
+          switchOn(/** @type {import('../types/guidewalk.js').GuideSession} */ (session));
           hud.setToastHold?.(false);
           first.dropGroundRing();
           first.rt.e.release();
         }
         hud.setLesson?.(false);
-        showGoals(session);
+        showGoals(/** @type {import('../types/guidewalk.js').GuideSession} */ (session));
       } else if (camp.rt && camp.rt.session === session) {
-        camp.end(session, { arrived: false });
+        camp.end(/** @type {import('../types/guidewalk.js').GuideSession} */ (session), { arrived: false });
       } else {
         progression.setTutorialCamp?.();
-        showGoals(session);
+        showGoals(/** @type {import('../types/guidewalk.js').GuideSession} */ (session));
       }
       first.clear();
       camp.clear();
@@ -221,6 +222,7 @@ export function createGuideWalk({
 
 // The lesson a walk carries on its session, built by walk.js once the cats
 // exist. null when the walk turns out to have nobody to lead (no stray).
+/** @param {NonNullable<ReturnType<typeof lessonFor>>} plan @param {{ strayCats: ReturnType<typeof import('../straycats.js').createStrayCats>, areaData: { spawn: import('../types/guidewalk.js').GuideXY }, goals: import('../types/guidewalk.js').GuideSession['goals'], resume?: import('../types/guidewalk.js').GuideXY | null, pace?: number }} walk */
 export function buildFirstLesson(plan, { strayCats, areaData, goals, resume, pace = 0 }) {
   const stray = placeGuide(strayCats, areaData, {
     name: plan.name,

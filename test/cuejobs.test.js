@@ -1,14 +1,14 @@
 // The cue language on every place job (?cues=1, src/jobs/cuejob.js): each step of each recipe names a goal; the things to take carry Twinkles; the old sparkle,
 // columns and three-rung ladder are not used; a finished step answers in the world; with the switch off nothing of it is there.
 import './helpers/jobtools.js';
-import { describe, it, expect, beforeAll, beforeEach, afterEach, afterAll } from 'vitest';
+import { describe, it, expect, beforeAll, beforeEach, afterEach, afterAll, vi } from 'vitest';
 import * as THREE from 'three';
 import { stubCanvasDocument } from './helpers/canvas.js';
 import { makeDom, makeRig } from './helpers/joblive.js';
 import { createPeopleKit } from '../src/people/index.js';
 import { setCuesForced } from '../src/cues.js';
 import { WAITS } from '../src/cueladder.js';
-import { burst, BURST_SECONDS } from '../src/cuemarks.js';
+import { burst, BURST_SECONDS } from '../src/cuesigns.js';
 stubCanvasDocument();
 const { JOB_PLACES } = await import('../src/jobs/jobflag.js');
 const { loadPlace, loadCueKit, jobCueKit, RECIPES_BY_PLACE } = await import('../src/jobs/places/registry.js');
@@ -16,6 +16,9 @@ const { enterKind, exitKind } = await import('../src/jobs/kindslive.js');
 const { stepTargets, callerOf, TAKE_HERE } = await import('../src/jobs/cuejob.js');
 const { startJob } = await import('../src/jobs/live.js');
 const { buildShaft } = await import('../src/jobs/fx.js');
+const { createCarryables } = await import('../src/carryables.js');
+const { placeInMouth, leaveMouth } = await import('../src/carrylook.js');
+await import('../src/carryfit.js');
 for (const p of JOB_PLACES) await loadPlace(p);
 const RECIPES = JOB_PLACES.flatMap((p) => (RECIPES_BY_PLACE[p] ?? []).map((r) => (r.resolve ? r.resolve(1) : r)));
 
@@ -124,7 +127,8 @@ describe('what is asked every frame', () => {
       for (let i = 0; i < 6000; i++) job.update(1 / 60, session.cat.position, false); // 110 s under the card: no head turn
       expect(session.notice).toBeNull();
       expect(looks).toBeGreaterThan(0);
-      expect(looks).toBeLessThan(6600 / 10);
+      expect(looks).toBeLessThanOrEqual(110 * 4 + 1); // 110 s, one look per CARD_LOOK (0.25 s, cuejob.js)
+      expect(looks).toBeGreaterThanOrEqual(110 * 4 * 0.9); // (float steps may stretch a wait by a frame)
       up = false;
       for (let i = 0; i < 25 * 60; i++) job.update(1 / 60, session.cat.position, false);
       expect(session.notice).not.toBeNull();
@@ -160,10 +164,58 @@ describe('what she carries', () => {
     job.open({ session, scene, cues: { play() {} }, now: () => 0 }, recipe, 0, null, true);
     job.update(0.1, session.cat.position, false);
     job.update(0.1, session.cat.position, false);
-    expect(mesh.scale.x).toBeCloseTo(2.4);
+    placeInMouth(mesh, new THREE.Group()); // (what carry.items.update does later in the frame)
+    expect(mesh.scale.x).toBeCloseTo(4); // 2.4 times for the cue, then up to carryfit's span
     job.close('left');
+    leaveMouth(mesh);
     expect(mesh.scale.x).toBe(1);
     job.dispose();
+  });
+
+  // A walk's own frame order: the job (the cue boost) first, then the carried items (carryfit).
+  function carrying() {
+    const scene = new THREE.Scene();
+    const items = createCarryables(scene, []);
+    const mesh = new THREE.Mesh(new THREE.BoxGeometry(0.2, 0.05, 0.05));
+    items.addHidden({ id: 'x', kind: 'ribbon', mesh, x: 0, z: 0 });
+    const cat = new THREE.Group();
+    scene.add(cat);
+    items.hold('x', cat);
+    const session = { cat: { position: new THREE.Vector3() }, carry: { mouth: { held: { id: 'x', job: true } }, items } };
+    const job = jobCueKitForced().createCueJob({ scene });
+    const recipe = { id: 'a-b', steps: [{ kind: 'reach', where: { x: 9, z: 9, r: 1 }, handoff: { at: { x: 9, z: 9 } }, beacon: { at: { x: 9, z: 9 } } }] };
+    const open = () => job.open({ session, scene, cues: { play() {} }, now: () => 0 }, recipe, 0, null, true);
+    const frame = () => { job.update(0.1, session.cat.position, false); items.update(); };
+    return { items, mesh, job, session, open, frame };
+  }
+
+  it.each([
+    ['boosted from the first frame', false, 4],
+    ['boosted when already drawn in her mouth (the next step)', true, 4.5],
+  ])('put down, it is its own size on the very next frame: %s', (_name, late, drawn) => {
+    const c = carrying();
+    if (late) c.items.update();
+    c.open();
+    for (let i = 0; i < 3; i++) c.frame();
+    expect(c.mesh.scale.x).toBeCloseTo(drawn);
+    c.items.placeAt('x', 1, 1);
+    c.session.carry.mouth.held = null;
+    c.items.update(); // the next frame, with no cue update (a hop back, a glimpse, needs-two)
+    expect(c.mesh.scale.toArray()).toEqual([1, 1, 1]);
+    c.job.dispose();
+  });
+
+  it('it is measured once per pick-up, not every frame, even when a step effect gives it its own size back each frame', () => {
+    const c = carrying();
+    const measured = vi.spyOn(c.mesh, 'traverse'); // (carryfit's measure is the only walk of the mesh)
+    c.open();
+    for (let i = 0; i < 5; i++) c.frame();
+    for (let i = 0; i < 3; i++) { c.mesh.scale.setScalar(1); c.frame(); } // ('big', showcues.js)
+    c.job.close('done'); c.open(); // the next step
+    for (let i = 0; i < 5; i++) c.frame();
+    expect(measured).toHaveBeenCalledTimes(1);
+    expect(c.mesh.scale.x).toBeGreaterThanOrEqual(4);
+    c.job.dispose();
   });
 });
 

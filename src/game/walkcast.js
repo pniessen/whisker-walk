@@ -20,6 +20,8 @@ import { buildFirstLesson, placeCampGuide, headingToward } from './guidewalk.js'
 import { findPath } from '../pathfind.js';
 
 // Who is on this walk besides the cat: the colony's cats, the legendary and wandering visitors, the strays, the clan's cats, the border patrol warrior, the birthday gathering's cast and the guided lesson.
+/** @typedef {import('../types/gamewalkparts.js').WalkArgs} W */
+/** @param {W['areaData']} areaData @param {W['areaId']} areaId @param {W['arrive']} arrive @param {W['birthday']} birthday @param {W['getPendingRoom']} getPendingRoom @param {W['ground']} ground @param {W['indoor']} indoor @param {W['isDen']} isDen @param {W['lessonPlan']} lessonPlan @param {W['pace']} pace @param {W['pack']} pack @param {W['pid']} pid @param {W['progression']} progression @param {W['reducedMotion']} reducedMotion @param {W['resume']} resume @param {W['roomSeed']} roomSeed @param {W['scene']} scene @param {W['soloSeed']} soloSeed @param {W['state']} state @param {W['tier']} tier @param {W['walkStamp']} walkStamp @returns {[W['strayCats'], W['bdayLife'], W['bdayOn'], W['bdayPerClan'], W['bdaySpeaker'], W['clanCats'], W['lesson'], W['roomAtStart'], W['campMarker'], W['colonyWalk'], W['clanWalkable'], (fn: (cat: unknown, reason: string, secs: number) => void) => void, W['borderFoe'], W['borderScars'], W['wanderName']]} */
 export function setupCast(areaData, areaId, arrive, birthday, getPendingRoom, ground, indoor, isDen, lessonPlan, pace, pack, pid, progression, reducedMotion, resume, roomSeed, scene, soloSeed, state, tier, walkStamp,) {
   // v20 Ruffled Fur (D1): the grudges this save is carrying, handed to the
   // strays at spawn so a cat that took against you on an earlier walk is
@@ -99,7 +101,7 @@ export function setupCast(areaData, areaId, arrive, birthday, getPendingRoom, gr
   // sisters' screens give the same answer.
   // Solo the roll comes off the walk's own seed, so a walk picked up again
   // rolls the same visitor (its spot too: the extras' rng below).
-  const soloLegendRoll = roomSeed === undefined ? mulberry32((soloSeed ^ 0x1e6e2d) >>> 0)() : 0;
+  const soloLegendRoll = roomSeed === undefined ? mulberry32((/** @type {number} */ (soloSeed) ^ 0x1e6e2d) >>> 0)() : 0;
   const legend = colonyWalk && !indoor ? legendaryFor(state, areaId, roomSeed === undefined ? soloLegendRoll : legendaryRoll(roomSeed), { shared: roomSeed !== undefined }) : null;
   // Kittypets — now and then a kittypet wanders into the Woods, the River or
   // the Moor. housecats.js decides from the UTC day and the area (plus the
@@ -115,13 +117,13 @@ export function setupCast(areaData, areaId, arrive, birthday, getPendingRoom, gr
   // An area record with strays: false (the Rooftops) has no strays and no wanderer.
   const noStrays = areaData.strays === false;
   const wanderName = noStrays ? null : walkWanderer(state, areaId, { ymd: wanderToday, colonyWalk, isDen });
-  const wanderSpot = wanderName && !legend ? wanderSpotFor(clearSpot(wanderStart(areaData.spawn), areaData.colliders ?? [], areaData.bounds, areaData.waters ?? []), clanWalkableFor(areaData, areaId), DISCS[areaId]) : null;
+  const wanderSpot = wanderName && !legend ? wanderSpotFor(clearSpot(wanderStart(areaData.spawn), areaData.colliders ?? [], areaData.bounds, areaData.waters ?? []), clanWalkableFor(areaData, areaId), DISCS[/** @type {keyof typeof DISCS} */ (areaId)]) : null;
   const extras = legend ? [{
     name: legend,
-    rng: mulberry32((seedFromCode(legend) ^ (roomSeed ?? soloSeed)) >>> 0),
+    rng: mulberry32((seedFromCode(legend) ^ /** @type {number} */ (roomSeed ?? soloSeed)) >>> 0),
   }] : wanderSpot ? [{
     name: /** @type {string} */ (wanderName), wanderer: true, spot: wanderSpot,
-    rng: mulberry32((seedFromCode(/** @type {string} */ (wanderName)) ^ (roomSeed ?? soloSeed)) >>> 0),
+    rng: mulberry32((seedFromCode(/** @type {string} */ (wanderName)) ^ /** @type {number} */ (roomSeed ?? soloSeed)) >>> 0),
   }] : [];
   // Clan Life Part 1 — in a territory with a camp, the clan's cats replace
   // strays one for one: lonersFor gives tier.strays − the clan shown − the
@@ -135,7 +137,7 @@ export function setupCast(areaData, areaId, arrive, birthday, getPendingRoom, gr
   // non-partner co-walk gets 0 on both devices and the two agree.
   const fedHere = colonyCats.length;
   // Snowville keeps a few friendly cats at their own homes (area.strayCap, fewer on the lower rungs); the cap only ever shortens the same cast, so no draw shifts.
-  const loners = indoor && !(areaData.strayCap > 0) ? 0 : capStrayCount(areaData.strayCap, lonersFor(areaId, tier.strays, fedHere), tier.strays); // an indoor place with its own cap (a yard's homes) has that many
+  const loners = indoor && !(/** @type {number} */ (areaData.strayCap) > 0) ? 0 : capStrayCount(areaData.strayCap, lonersFor(areaId, tier.strays, fedHere), tier.strays); // an indoor place with its own cap (a yard's homes) has that many
   // The wanderer takes an ordinary loner's slot, never a colony cat's.
   // The lite rung's count is small enough to fall below her colony here
   // (createStrayCats counts fed cats inside the number and drops the ones
@@ -143,7 +145,7 @@ export function setupCast(areaData, areaId, arrive, birthday, getPendingRoom, gr
   // gives up: tier.keepFedCats raises the count to the colony's size. It
   // is a longer prefix of the same cast on the strays' own stream, like
   // every other count, so no draw shifts anywhere.
-  const strayCount = areaData.strayCap > 0 ? loners : wanderStrayCount(tier.keepFedCats ? Math.max(loners, fedHere) : loners, fedHere, !!wanderSpot);
+  const strayCount = /** @type {number} */ (areaData.strayCap) > 0 ? loners : wanderStrayCount(tier.keepFedCats ? Math.max(loners, fedHere) : loners, fedHere, !!wanderSpot);
   const strayCats = createStrayCats(scene, areaData, strayCount, strayStream(roomSeed ?? soloSeed), {
     grudges: progression.grudgeNames?.() ?? [],
     collarFor: (name) => collarFor(progression.state, name),
@@ -183,13 +185,13 @@ export function setupCast(areaData, areaId, arrive, birthday, getPendingRoom, gr
   // download): a solo Pines walk while the event is on and today's candles
   // are lit. Its cats come from every clan; the Pines' own who go are not
   // in their camp on this walk. Nothing here draws from any stream.
-  const bdayLife = pack.life.planGathering ? pack.life : null;
+  const bdayLife = /** @type {W['bdayLife']} */ (pack.life.planGathering ? pack.life : null);
   const bdayOn = !!bdayLife && roomSeed === undefined && !isDen && areaId === BDAY_AREA && birthdayDue(progression);
   const bdaySpeaker = bdayOn ? speakerFor(state) : null;
   const bdayPerClan = tier.strays >= 20 ? 3 : 2;
   const bdayAway = bdayOn ? new Set([bdaySpeaker?.id, ...bdayLife.gatheringCast(bdaySpeaker, bdayPerClan).map((m) => m.id)]) : null;
   const clanCast = (isDen ? [] : castFor(areaId).slice(0, clanCountFor(tier.strays, fedHere)))
-    .filter((m) => m !== borderFoe && !bdayAway?.has(m.id));
+    .filter((/** @type {{ id: string }} */ m) => m !== borderFoe && !bdayAway?.has(m.id));
   // Task 6 (patrol together): set to interactions.js's endClanPatrol once
   // `session` exists below. The clan cats only call it from update, which
   // first runs after the session is built.
@@ -201,14 +203,14 @@ export function setupCast(areaData, areaId, arrive, birthday, getPendingRoom, gr
     roomSeed,
     showNames: true,
     reducedMotion,
-    onBuddyEnd: (cat, reason, secs) => onClanBuddyEnd(cat, reason, secs),
+    onBuddyEnd: (/** @type {unknown} */ cat, /** @type {string} */ reason, /** @type {number} */ secs) => onClanBuddyEnd(cat, reason, secs),
     // A patrol ends at this territory's camp disc (rivalclans.isTrespassing).
     areaId,
     ground,
     // A camp cat she beat wears her scar (applied at build).
-    scarsFor: (id) => progression.intruderScars(id),
+    scarsFor: (/** @type {string} */ id) => progression.intruderScars(id),
   }) : NO_CLAN_CATS;
-  const setClanBuddyEnd = (fn) => { onClanBuddyEnd = fn; };
+  const setClanBuddyEnd = (/** @type {(cat: unknown, reason: string, secs: number) => void} */ fn) => { onClanBuddyEnd = fn; };
   // The camp on the corner map (Clan Edition only; Legacy shows no clan layer).
   const campAt = clanCast.length ? campLayout(areaId) : null;
   // This walk's lesson, now that its cats exist. The guided first walk
@@ -217,16 +219,16 @@ export function setupCast(areaData, areaId, arrive, birthday, getPendingRoom, gr
   // camp (solo only). Neither draws from any stream: the cast, and every
   // other cat's spot, are exactly what they were. No stray (or no camp)
   // means no lesson, and an ordinary walk.
-  let lesson = /** @type {{ kind: string, finished: boolean, skipped: boolean, heldGoals: unknown, heading?: number, [k: string]: unknown } | null} */ (null);
+  let lesson = /** @type {W['lesson']} */ (null);
   if (lessonPlan?.kind === 'first') {
-    lesson = buildFirstLesson(lessonPlan, { strayCats, areaData, goals: null, resume, pace });
+    lesson = buildFirstLesson(/** @type {Parameters<typeof buildFirstLesson>[0]} */ (lessonPlan), { strayCats, areaData, goals: null, resume, pace });
   } else if (lessonPlan?.kind === 'camp' && campAt && !birthday) {
-    const camp = { x: campAt.cx, z: campAt.cz, r: DISCS[areaId]?.r ?? 6 };
+    const camp = { x: campAt.cx, z: campAt.cz, r: DISCS[/** @type {keyof typeof DISCS} */ (areaId)]?.r ?? 6 };
     // From where she starts: a walk picked up again, a walk walked on into
     // (Task 10: a border post's arrival), else the spawn.
     const start = resume ?? arrive;
     const from = start ? { x: start.x, z: start.z } : areaData.spawn;
-    const canStep = ground.flat ? null : (ax, az, bx, bz) => ground.canStep(ax, az, bx, bz);
+    const canStep = ground.flat ? null : (/** @type {number} */ ax, /** @type {number} */ az, /** @type {number} */ bx, /** @type {number} */ bz) => ground.canStep(ax, az, bx, bz);
     const way = roomSeed === undefined ? findPath(clanWalkable, areaData.bounds, from, camp, { canStep }) : null;
     lesson = {
       kind: 'camp', camp, pace, open: false, room: roomSeed !== undefined, walkable: clanWalkable,
@@ -236,7 +238,7 @@ export function setupCast(areaData, areaId, arrive, birthday, getPendingRoom, gr
     };
   }
   const campMarker = !isDen && campAt
-    ? { x: campAt.cx, z: campAt.cz, color: CLAN_COLOURS[areaId] }
+    ? { x: campAt.cx, z: campAt.cz, color: CLAN_COLOURS[/** @type {keyof typeof CLAN_COLOURS} */ (areaId)] }
     : null;
   return [strayCats, bdayLife, bdayOn, bdayPerClan, bdaySpeaker, clanCats, lesson, roomAtStart, campMarker, colonyWalk, clanWalkable, setClanBuddyEnd, borderFoe, borderScars, wanderName];
 }

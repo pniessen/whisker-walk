@@ -14,7 +14,7 @@
 //                 <out>/<name>-frames/f00001.jpg, ... until it says done (or
 //                 --max-frames), then ffmpeg (ffmpegArgs below) makes
 //                 <out>/<name>.mp4 at --fps.
-// Chrome is muted and always killed at the end. Nothing here touches the
+// Chrome is muted and always closed at the end (scripts/browserclose.mjs). Nothing here touches the
 // network beyond the page's own URL and Chrome's local DevTools port.
 import { spawn, spawnSync } from 'node:child_process';
 import { mkdtempSync, mkdirSync, readFileSync, readdirSync, rmSync, writeFileSync, existsSync } from 'node:fs';
@@ -22,6 +22,7 @@ import { tmpdir } from 'node:os';
 import { join } from 'node:path';
 import { pathToFileURL } from 'node:url';
 import { pickChrome } from './chromepath.mjs';
+import { trackBrowser } from './browserclose.mjs';
 
 export const DEFAULT_CHROME = pickChrome(); // the headless shell when present: no Dock icon (scripts/chromepath.mjs)
 export const FFMPEG = '/opt/homebrew/bin/ffmpeg';
@@ -145,6 +146,7 @@ async function main() {
     '--headless=new', '--remote-debugging-port=0', `--user-data-dir=${profile}`, `--window-size=${w},${h}`,
     '--ignore-gpu-blocklist', '--mute-audio', '--no-first-run', '--no-default-browser-check', 'about:blank',
   ], { stdio: 'ignore' });
+  const browser = trackBrowser(chrome, { profile });
   let cdp = null;
   try {
     const port = await readPort(profile);
@@ -195,6 +197,8 @@ async function main() {
           break;
         }
       }
+      cdp.close();
+      await browser.close(); // not left open while ffmpeg blocks this script
       const outFile = join(opts.out, `${opts.tour}.mp4`);
       const ff = spawnSync(FFMPEG, ffmpegArgs(framesDir, opts.fps, outFile), { stdio: ['ignore', 'ignore', 'pipe'] });
       if (ff.status !== 0) throw new Error(`ffmpeg failed: ${ff.stderr?.toString().slice(-800)}`);
@@ -202,9 +206,7 @@ async function main() {
     }
   } finally {
     cdp?.close();
-    chrome.kill('SIGKILL');
-    await sleep(200);
-    rmSync(profile, { recursive: true, force: true });
+    await browser.close();
   }
 }
 

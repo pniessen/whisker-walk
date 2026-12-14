@@ -1,4 +1,4 @@
-import { describe, it, expect, vi } from 'vitest';
+import { describe, it, expect, vi, onTestFinished } from 'vitest';
 import * as THREE from 'three';
 import { readFileSync } from 'node:fs';
 import { fileURLToPath } from 'node:url';
@@ -6,6 +6,11 @@ import { stubCanvasDocument } from './helpers/canvas.js';
 import { readSource } from './helpers/readsrc.js';
 
 stubCanvasDocument({ measureText: 0, pointerLock: true });
+
+// The two sweeps over 200 seeds below read only where the cats stand, so they take
+// them from a pool instead of building 4,800 cats each (test/helpers/catpool.js).
+const pool = await vi.hoisted(async () => (await import('./helpers/catpool.js')).createCatPool());
+vi.mock('../src/cat/model.js', async (original) => pool.mock(await original()));
 
 const gorge = await import('../src/world/gorge.js');
 const { crystalGlow } = await import('../src/world/caveroom.js');
@@ -343,7 +348,7 @@ describe('the Gorge: the area record', () => {
 });
 
 
-// test/clanwords.test.js's borrowedIn (every borrowed word, matched as a
+// test/serieswords.test.js's borrowedIn (every borrowed word, matched as a
 // whole word, case-blind). The scan's BOOK and SCANNED are at the top.
 const BORROWED = [...Object.values(OUTSIDE_WORDS), ...Object.values(RANK_WORDS), ...Object.values(PLACE_WORDS), CLAN_SUFFIX];
 const borrowedIn = (text) => BORROWED.filter((w) => new RegExp(`\\b${w}\\b`, 'i').test(text));
@@ -1058,7 +1063,10 @@ describe('the Gorge: every random spot stands where a cat can walk', () => {
       }
     }
 
+    pool.on = true;
+    onTestFinished(() => { pool.on = false; });
     for (let seed = 1; seed <= SEEDS; seed++) {
+      pool.recycle();
       const strays = createStrayCats(new THREE.Scene(), area, STRAYS, strayStream(seed), { roomSeed: seed });
       const seen = new Map();
       for (const s of strays.strays) check(`seed ${seed} stray spawn`, s.group.position.x, s.group.position.z);
@@ -1279,9 +1287,12 @@ describe('the Gorge: no stray or ghost goes under a roof', () => {
     const bad = [];
     const check = (what, x, z) => { if (roofed(x, z)) bad.push(`${what} (${x.toFixed(2)}, ${z.toFixed(2)})`); };
     const random = vi.spyOn(Math, 'random');
+    pool.on = true;
+    onTestFinished(() => { pool.on = false; });
     try {
       for (let seed = 1; seed <= 200; seed++) {
-        random.mockImplementation(mulberry32(2000 + seed)); // the ghosts' wander, seeded
+        pool.recycle();
+        random.mockImplementation(mulberry32(2000 + seed));
         // The Snug Cave's homed cat (part 3, C8) lives under its roof: every
         // other stray is checked.
         const strays = createStrayCats(new THREE.Scene(), area, 22, strayStream(seed), { roomSeed: seed, homes: area.strayHomes });
@@ -1290,6 +1301,7 @@ describe('the Gorge: no stray or ghost goes under a roof', () => {
         const ghosts = createGhosts(new THREE.Scene(), area, [ghostProfile('g1'), ghostProfile('g2')], mulberry32(seed));
         for (const [i, s] of strays.strays.entries()) if (s.roam === null) check(`seed ${seed} stray ${i} spawn`, s.group.position.x, s.group.position.z);
         for (const [i, g] of ghosts.list.entries()) check(`seed ${seed} ghost ${i} spawn`, g.group.position.x, g.group.position.z);
+        random.mockImplementation(mulberry32(2000 + seed)); // the ghosts' wander, seeded (after the build, which draws too: pooled cats do not)
         for (let f = 0; f < 100; f++) {
           strays.update(0.1, f * 0.1, FAR_CAT, {});
           ghosts.update(0.1, f * 0.1);

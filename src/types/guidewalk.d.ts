@@ -5,9 +5,10 @@ import type { createLeader } from '../leadwait.js';
 export interface GuideXY { x: number; z: number }
 /** The walk session fields the guide reads and writes (the full list is src/game/session.js). */
 export interface GuideSession {
+  errandRows?: { id: string; text: string; type: string; target: number; progress: number; done: boolean }[] | null;
   lesson?: GuideLesson | null;
   areaData: { bounds: unknown; collectibles?: { id: string; x: number; z: number; y?: number }[] };
-  ground?: { flat?: boolean; canStep?: (ax: number, az: number, bx: number, bz: number) => boolean; y: (x: number, z: number) => number };
+  ground?: { flat?: boolean; canStep: (ax: number, az: number, bx: number, bz: number) => boolean; y: (x: number, z: number) => number };
   cat: THREE.Object3D;
   camera?: THREE.Camera;
   scene?: THREE.Object3D;
@@ -19,19 +20,20 @@ export interface GuideSession {
   goals?: { goals: unknown[]; [key: string]: unknown } | null;
   collectibleMeshes: Map<string, unknown>;
   walk: { carried: number; carryCap: number };
-  prompt?: unknown;
+  prompt?: { kind: string; data?: unknown } | null;
   fx?: { burst: (...args: unknown[]) => void; popup?: (...args: unknown[]) => void };
   campMarker?: { pulse?: string } | null;
   quest?: { state?: string } | null;
   race?: { state?: string } | null;
   job?: unknown;
+  reducedMotion?: boolean;
 }
 /** The lesson a walk starts with (lessonFor), plus what the guide adds while it runs. */
 export interface GuideLesson {
-  kind: string; resumed?: boolean; finished?: boolean; open?: boolean; skipped?: boolean; pace?: unknown; room?: boolean;
-  heldGoals?: GuideSession['goals']; gift?: number; walkable?: unknown;
-  stray: { name?: string; group: THREE.Object3D; [key: string]: unknown };
-  cat?: { name?: string; [key: string]: unknown } | null;
+  kind: string; resumed?: boolean; finished?: boolean; open?: boolean; skipped?: boolean; pace?: number; room?: boolean;
+  heldGoals?: GuideSession['goals']; gift?: number; walkable?: (x: number, z: number) => boolean;
+  stray: { name: string; group: THREE.Object3D; [key: string]: unknown };
+  cat?: { name?: string; group: THREE.Object3D; [key: string]: unknown } | null;
   camp: { x: number; z: number; r?: number };
   tutorial: ReturnType<typeof createTutorial>;
 }

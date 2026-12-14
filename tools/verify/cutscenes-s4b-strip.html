@@ -1,0 +1,33 @@
+<!doctype html>
+<meta charset="utf-8">
+<title>Cut scenes, slice 4b: a strip of stills (contact sheet)</title>
+<style>html,body{margin:0;background:#22201d;color:#eee;font:14px Avenir,sans-serif}
+#grid{display:grid;grid-template-columns:repeat(var(--cols,4),1fr);gap:10px;padding:10px}
+figure{margin:0}figure img{width:100%;display:block;border:1px solid #444}figcaption{padding:4px 2px;font-size:12px;opacity:.85}
+</style>
+<div id="grid"></div>
+<script type="module">
+// A contact sheet of the stills that tools/verify/cutscenes-s4b.html writes (scripts/record-page.mjs --shots). Shows the stills named
+// in ?names=a,b,c (each one is a file in tools/verify/s4b-pics/, looked up by its name only) in a grid; ?cols=N sets the columns.
+const q = new URLSearchParams(location.search);
+const NAME = /^[\w-]+$/; // a still's name: letters, digits, dashes and underscores only (never a path)
+const names = (q.get('names') ?? '').split(',').map((s) => s.trim()).filter((s) => NAME.test(s));
+document.documentElement.style.setProperty('--cols', String(Math.max(1, Math.min(8, Number(q.get('cols')) || 4))));
+// ?dir=phone reads tools/verify/s4b-pics/phone/ (a folder name only: letters, digits and dashes)
+const DIR = q.get('dir') ?? '';
+const folder = /^[\w-]*$/.test(DIR) && DIR ? DIR + '/' : '';
+const grid = document.getElementById('grid');
+for (const n of names) {
+  const fig = document.createElement('figure');
+  const img = document.createElement('img');
+  img.src = `./s4b-pics/${folder}${n}.png`;
+  img.alt = n;
+  const cap = document.createElement('figcaption');
+  cap.textContent = n;
+  fig.append(img, cap);
+  grid.append(fig);
+}
+// the picture: waits until every still has loaded (or failed), then answers with the shot's name, as record-page.mjs expects
+window.__shot = (name) => Promise.all([...grid.querySelectorAll('img')].map((img) => (img.complete ? null : new Promise((ok) => { img.onload = img.onerror = ok; })))).then(() => name);
+window.__ready = true;
+</script>

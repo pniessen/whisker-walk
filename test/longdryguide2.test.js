@@ -1,5 +1,7 @@
 // The Long Dry, a second playthrough (as the Woods clan): the places a child was still stuck. Behind ?longdry=1.
 import { describe, it, expect, beforeAll, beforeEach, afterEach, vi } from 'vitest';
+import { setCuesForced } from '../src/cues.js';
+beforeEach(() => setCuesForced(false)); // the off path: these tests are about ?cues=0
 import { setLongDryForced } from '../src/longdryflag.js';
 import { cleanRecord } from '../src/placestory/save.js';
 import { placeStoryCard } from '../src/placestory/cards.js';

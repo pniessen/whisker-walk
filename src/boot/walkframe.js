@@ -481,7 +481,7 @@ function walkFrame() {
       subject: session.clanFight.cameraSubject, cameraMode: session.cameraMode, camera, cat: session.cat.position,
       sheetTop: session.clanFight.cameraSubject ? sheetTopFrom(parseFloat(/** @type {string} */ (hudEl?.style.getPropertyValue('--fight-sheet-h'))), window.innerHeight) : null,
     });
-    session.job?.afterCamera(dt); session.story?.afterCamera(dt); // the job's opening glimpse, and a story's cut sequence, write the camera last
+    session.job?.afterCamera(dt); session.story?.afterCamera(dt); session.clanFight.afterCamera?.(); // a job's glimpse or a story's cut writes the camera last; then the fight's icon
     // The tree fade, over the camera's final place this frame: a tree between
     // it and the cat (at CAT_LOOK_Y, the fight camera's look) turns
     // see-through. Materials only; the den's list is empty.

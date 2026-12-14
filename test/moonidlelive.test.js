@@ -1,6 +1,8 @@
 // The Moon's idle ring on a walk (world/moonlife.js hook + world/moonidle.js schedule) through the real Moon life and a fake clock: the gold ring shows by itself after ~30 s without
 // progress at each stage's goal, the same ring and picture a meow lights; it resets on progress, holds when a page or the count is up, and never points at a goal that is not there.
-import { describe, it, expect, vi, afterEach } from 'vitest';
+import { describe, it, expect, vi, afterEach, beforeEach } from 'vitest';
+import { setCuesForced } from '../src/cues.js';
+beforeEach(() => setCuesForced(false)); // the off path: these tests are about ?cues=0
 import * as THREE from 'three';
 import * as P from '../src/world/moonplan.js';
 import * as J from '../src/world/moonjob.js';

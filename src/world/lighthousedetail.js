@@ -15,7 +15,12 @@ import { Soup, tuft, patch, shell, lawnOk, sandOk, nearCollider, poolNear, mixHe
 
 const h01 = hash01;
 
+/** @typedef {InstanceType<typeof Soup>} SoupT */
+/** @typedef {ReturnType<typeof import('./lighthouseparts.js').createKit>} KitT */
+/** @typedef {ReturnType<typeof import('./lighthouseparts.js').lighthouseMaterials>} MatsT */
+
 // a thin stalk with a seed head: a long blade and a small dark-gold tip cluster
+/** @param {SoupT} S @param {number} x @param {number} y @param {number} z @param {number} seed @param {number} h @param {number} base @param {number} head */
 function seedGrass(S, x, y, z, seed, h, base, head) {
   tuft(S, x, y, z, seed, h, base, mixHex(base, 0xe8e08e, 0.5), 3);
   const a = h01(seed, 3, 601) * 6.283;
@@ -25,6 +30,7 @@ function seedGrass(S, x, y, z, seed, h, base, head) {
 }
 
 // a flat daisy: six white petals and a gold eye, lying a little off the ground
+/** @param {SoupT} S @param {number} x @param {number} y @param {number} z @param {number} seed @param {number} hex */
 function daisy(S, x, y, z, seed, hex) {
   const a = h01(seed, 1, 611) * 6.283; const r = 0.07 + 0.03 * h01(seed, 2, 611);
   for (let k = 0; k < 4; k++) {
@@ -34,6 +40,7 @@ function daisy(S, x, y, z, seed, hex) {
 }
 
 // a low lichened stone: a flattened five-sided hump, grey with an orange crust on its crown
+/** @param {SoupT} S @param {number} x @param {number} y @param {number} z @param {number} r @param {number} seed */
 function stone(S, x, y, z, r, seed) {
   const apex = [x, y + r * 0.55, z];
   const base = 0x8e8a7c;
@@ -45,6 +52,7 @@ function stone(S, x, y, z, r, seed) {
   }
 }
 
+/** @param {KitT} kit @param {MatsT} M */
 function drawLawnMore(kit, M) {
   const T = new Soup(); // grass
   const F = new Soup(); // daisies and clover
@@ -97,6 +105,7 @@ function drawLawnMore(kit, M) {
   kit.put('flora', M.stone, [T.geometry(), F.geometry()], { noCast: true });
 }
 
+/** @param {KitT} kit @param {MatsT} M */
 function drawSandMore(kit, M) {
   const W = new Soup();
   const D = new Soup();
@@ -160,7 +169,7 @@ function drawSandMore(kit, M) {
     g++;
     seedGrass(G, x, 0.02, z, 1400 + i, 0.5 + 0.4 * h01(i, 3, 731), 0x6f7d4a, 0xc2b274);
   }
-  const wrackX = (z) => 30.2 + 1.4 * Math.sin(z * 0.23) + 0.8 * Math.sin(z * 0.71 + 1);
+  const wrackX = (/** @type {number} */ z) => 30.2 + 1.4 * Math.sin(z * 0.23) + 0.8 * Math.sin(z * 0.71 + 1);
   for (let i = 0; i < 30; i++) {
     const z = -40 + 82 * h01(i, 1, 741);
     const x = wrackX(z) + 0.6 + 0.5 * h01(i, 2, 741);
@@ -171,6 +180,7 @@ function drawSandMore(kit, M) {
   kit.put('wet', M.stone, [W.geometry(), G.geometry(), D.geometry()], { noCast: true });
 }
 
+/** @param {KitT} kit @param {MatsT} M */
 export function drawDetail(kit, M) {
   drawLawnMore(kit, M);
   drawSandMore(kit, M);

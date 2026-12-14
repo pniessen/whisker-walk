@@ -1,0 +1,88 @@
+<!doctype html>
+<html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Songkran: three flat mock-ups</title>
+<!-- Songkran design (docs/superpowers/specs/2026-12-10-songkran-design.md). THROWAWAY flat 2-D sketches, not the game and not 3-D renders.
+     Shots: blessing (the Neighborhood bowl), street (Neighborhood dressing), park (pond), picked with window.__shot(name).
+     No figure, no Buddha image, no costume: a bowl, flowers, water, sand mounds with paper flags, a cat. -->
+<style>
+html, body { margin: 0; background: #12303a; }
+svg { display: block; width: 100vw; height: 100vh; }
+text { font-family: system-ui, sans-serif; }
+</style></head>
+<body><div id="v"></div>
+<script>
+const C = { sky: '#bfe6ee', skyLow: '#e9f7f4', grass: '#86c18a', grassDk: '#5fa371', path: '#e8d9b4', water: '#5ec2d6', waterDk: '#2f98b4', jas: '#fffdf4', mari: '#f2a900', silver: '#cfd8df', silverDk: '#8e9ba6', sand: '#e7cf9a', sandDk: '#c9ac6c', wall: '#f3e4c8', roof: '#7ea0b6', ink: '#24424d', flag: ['#5ec2d6', '#fffdf4', '#f2a900', '#8fcf8e'] };
+const DEFS = '<defs><radialGradient id="drop"><stop offset="0" stop-color="#fff" stop-opacity=".9"/><stop offset="1" stop-color="#5ec2d6" stop-opacity=".25"/></radialGradient></defs>';
+
+// a jasmine flower: five round white petals, a pale centre
+const jas = (x, y, r = 6) => { let s = ''; for (let i = 0; i < 5; i++) { const a = i / 5 * 6.283 - 1.57; s += `<circle cx="${x + Math.cos(a) * r * .7}" cy="${y + Math.sin(a) * r * .7}" r="${r * .55}" fill="${C.jas}" stroke="#d8d2b8" stroke-width=".7"/>`; } return s + `<circle cx="${x}" cy="${y}" r="${r * .25}" fill="#f3e3a0"/>`; };
+const mari = (x, y, r = 7) => { let s = `<circle cx="${x}" cy="${y}" r="${r}" fill="${C.mari}"/>`; for (let i = 0; i < 8; i++) { const a = i / 8 * 6.283; s += `<circle cx="${x + Math.cos(a) * r * .55}" cy="${y + Math.sin(a) * r * .55}" r="${r * .38}" fill="#f7bd2e"/>`; } return s + `<circle cx="${x}" cy="${y}" r="${r * .25}" fill="#d98a00"/>`; };
+
+// the silver bowl on a short stand, flowers floating in it; water level wavy
+const bowl = (x, y, s = 1, { drops = true } = {}) => {
+  let g = `<g transform="translate(${x} ${y}) scale(${s})">`;
+  g += `<ellipse cx="0" cy="4" rx="46" ry="8" fill="#0003"/>`;
+  g += `<path d="M-14 0 L14 0 L9 -16 L-9 -16 Z" fill="${C.silverDk}"/>`;
+  g += `<path d="M-44 -50 Q-44 -14 0 -14 Q44 -14 44 -50 Z" fill="${C.silver}" stroke="${C.silverDk}" stroke-width="2"/>`;
+  g += `<ellipse cx="0" cy="-50" rx="44" ry="11" fill="${C.waterDk}"/><ellipse cx="0" cy="-51" rx="40" ry="9" fill="${C.water}"/>`;
+  g += jas(-18, -52, 7) + mari(2, -50, 8) + jas(20, -53, 6.5) + jas(-4, -57, 5) + `<path d="M-26 -48 q4 3 8 0 M10 -47 q4 3 8 0" stroke="#fff" stroke-width="1.5" fill="none" opacity=".8"/>`;
+  g += `<path d="M-44 -50 Q-44 -14 0 -14 Q44 -14 44 -50" fill="none" stroke="${C.silverDk}" stroke-width="1" opacity=".6"/><path d="M-30 -30 Q-26 -20 -14 -18" stroke="#fff" stroke-width="3" stroke-linecap="round" fill="none" opacity=".7"/>`;
+  return g + '</g>';
+};
+// a small dipper of water poured in a thin stream onto a paw
+const pour = (x, y) => `<g transform="translate(${x} ${y})"><path d="M0 0 q14 -4 26 -14 l6 8 q-14 12 -30 12 Z" fill="${C.silver}" stroke="${C.silverDk}" stroke-width="1.5"/><path d="M2 2 Q-4 24 -8 52" stroke="${C.water}" stroke-width="4" fill="none" stroke-linecap="round" opacity=".9"/><circle cx="-9" cy="58" r="4" fill="url(#drop)"/><circle cx="-1" cy="30" r="2.2" fill="#fff" opacity=".8"/><circle cx="-6" cy="44" r="1.8" fill="#fff" opacity=".8"/></g>`;
+// the cat, flat, one front paw raised; a jasmine garland when worn
+const cat = (x, y, k = 1, { garland = false, paw = false } = {}) => {
+  const f = (n) => n * k; let g = `<g transform="translate(${x} ${y})">`;
+  g += `<path d="M${f(18)} ${f(-6)} Q${f(44)} ${f(-4)} ${f(40)} ${f(-26)}" stroke="#d9822b" stroke-width="${f(6)}" fill="none" stroke-linecap="round"/>`;
+  g += `<ellipse cx="${f(4)}" cy="${f(-22)}" rx="${f(20)}" ry="${f(22)}" fill="#e89a3c"/>`;
+  g += `<path d="M${f(-6)} ${f(-38)} q${f(4)} ${f(6)} 0 ${f(12)} M${f(6)} ${f(-40)} q${f(4)} ${f(6)} 0 ${f(12)}" stroke="#b8651e" stroke-width="${f(2.4)}" fill="none"/>`;
+  g += `<ellipse cx="${f(10)}" cy="${f(-2)}" rx="${f(6)}" ry="${f(3)}" fill="#f2b468"/>`;
+  g += paw ? `<ellipse cx="${f(-24)}" cy="${f(-34)}" rx="${f(5)}" ry="${f(8)}" fill="#e89a3c" transform="rotate(-30 ${f(-24)} ${f(-34)})"/><circle cx="${f(-27)}" cy="${f(-41)}" r="${f(4.5)}" fill="#f2b468"/>` : `<ellipse cx="${f(-10)}" cy="${f(-2)}" rx="${f(6)}" ry="${f(3)}" fill="#f2b468"/>`;
+  g += `<circle cx="${f(-6)}" cy="${f(-50)}" r="${f(15)}" fill="#e89a3c"/><path d="M${f(-18)} ${f(-58)} L${f(-16)} ${f(-74)} L${f(-6)} ${f(-62)} Z M${f(2)} ${f(-62)} L${f(8)} ${f(-74)} L${f(10)} ${f(-56)} Z" fill="#e89a3c"/>`;
+  g += `<path d="M${f(-16)} ${f(-61)} L${f(-15)} ${f(-69)} L${f(-10)} ${f(-63)} Z M${f(4)} ${f(-62)} L${f(7)} ${f(-69)} L${f(8)} ${f(-59)} Z" fill="#f6b8b0"/>`;
+  g += `<circle cx="${f(-12)}" cy="${f(-52)}" r="${f(2.2)}" fill="#2c3a1a"/><circle cx="${f(0)}" cy="${f(-52)}" r="${f(2.2)}" fill="#2c3a1a"/><path d="M${f(-7)} ${f(-46)} l${f(1.5)} ${f(2)} l${f(1.5)} ${f(-2)} Z" fill="#c6646a"/>`;
+  if (garland) { g += `<path d="M${f(-19)} ${f(-38)} Q${f(-6)} ${f(-20)} ${f(9)} ${f(-38)}" stroke="#7fae6f" stroke-width="${f(1.4)}" fill="none"/>`; for (let i = 0; i < 6; i++) { const t = i / 5; g += jas(f(-19 + 28 * t), f(-38 + 14 * Math.sin(t * 3.14)), f(3.2)); } g += mari(f(-5), f(-23), f(3.6)); }
+  return g + '</g>';
+};
+// a sand mound with a small paper flag (a sand pagoda, drawn as a plain hill with a few little flags)
+const mound = (x, y, s = 1) => { let g = `<g transform="translate(${x} ${y}) scale(${s})">`; g += `<path d="M-26 0 Q-20 -22 0 -30 Q20 -22 26 0 Z" fill="${C.sand}" stroke="${C.sandDk}" stroke-width="1.5"/><path d="M-12 -6 Q0 -14 12 -6" stroke="${C.sandDk}" fill="none" stroke-width="1.2"/>`; g += `<line x1="0" y1="-30" x2="0" y2="-52" stroke="#6b5a3a" stroke-width="1.5"/>`; C.flag.slice(0, 3).forEach((c, i) => { g += `<path d="M0 ${-52 + i * 5} l${10 - i} 2.4 l-${10 - i} 2.4 Z" fill="${c}" stroke="#0002" stroke-width=".5"/>`; }); return g + '</g>'; };
+const bunting = (x1, y1, x2, y2, n = 9, sag = 10) => { let s = `<path d="M${x1} ${y1} Q${(x1 + x2) / 2} ${(y1 + y2) / 2 + sag * 2} ${x2} ${y2}" stroke="#4a5d66" stroke-width="1.2" fill="none"/>`; for (let i = 1; i < n; i++) { const t = i / n, x = (1 - t) ** 2 * x1 + 2 * (1 - t) * t * ((x1 + x2) / 2) + t * t * x2, y = (1 - t) ** 2 * y1 + 2 * (1 - t) * t * ((y1 + y2) / 2 + sag * 2) + t * t * y2; s += `<path d="M${x - 5} ${y} L${x + 5} ${y} L${x} ${y + 11} Z" fill="${C.flag[i % 4]}" stroke="#0002" stroke-width=".5"/>`; } return s; };
+const house = (x, y, w, h, door = '#7ea0b6') => `<rect x="${x}" y="${y}" width="${w}" height="${h}" fill="${C.wall}"/><path d="M${x - 8} ${y} L${x + w / 2} ${y - 30} L${x + w + 8} ${y} Z" fill="${C.roof}"/><rect x="${x + w / 2 - 9}" y="${y + h - 34}" width="18" height="34" rx="2" fill="${door}"/><rect x="${x + 10}" y="${y + 14}" width="18" height="16" fill="#cfe9ee" stroke="#0002"/><rect x="${x + w - 28}" y="${y + 14}" width="18" height="16" fill="#cfe9ee" stroke="#0002"/>`;
+const rings = (x, y, r, n = 3, still = false) => { let s = ''; for (let i = 0; i < n; i++) s += `<ellipse cx="${x}" cy="${y}" rx="${r * (1 + i * .55)}" ry="${r * (1 + i * .55) * .38}" fill="none" stroke="#fff" stroke-width="${still ? 1.2 : 1.6}" opacity="${(still ? .5 : .75) - i * .2}"/>`; return s; };
+const tag = (t, w = 960) => `<g><rect x="12" y="12" width="${t.length * 7.4 + 20}" height="24" rx="6" fill="#12303acc"/><text x="22" y="29" font-size="13" fill="#e6f6f4">${t}</text></g>`;
+const lilies = (x, y, n, rx, ry, seed = 3) => { let s = ''; for (let i = 0; i < n; i++) { const a = (i * 2.399 + seed) % 6.283, r = Math.sqrt((i + .5) / n); s += jas(x + Math.cos(a) * rx * r, y + Math.sin(a) * ry * r, 5); if (i % 4 === 0) s += mari(x + Math.cos(a + .6) * rx * r * .8, y + Math.sin(a + .6) * ry * r * .8, 5.5); } return s; };
+
+const SHOTS = {
+  // 1. the blessing: bowl on a stand, a small dipper pouring on the raised paw, flowers floating, a leaf-and-flower string
+  blessing: () => `<svg viewBox="0 0 960 540">${DEFS}<rect width="960" height="540" fill="${C.sky}"/><rect y="340" width="960" height="200" fill="${C.grass}"/><rect x="0" y="380" width="960" height="70" fill="${C.path}"/>
+    ${house(60, 170, 260, 190)}${house(620, 190, 280, 170, '#8fcf8e')}${bunting(40, 120, 340, 130, 12, 8)}${bunting(600, 140, 930, 130, 12, 8)}
+    ${bowl(430, 450, 2.1)}${pour(560, 300)}${cat(660, 470, 2.4, { garland: true, paw: true })}
+    <g opacity=".9">${jas(250, 480, 8)}${jas(300, 500, 7)}${mari(220, 505, 8)}</g>
+    ${tag('Blessing at the Neighborhood bowl: a small pour on her paw, one pour, one piece')}
+    <text x="22" y="522" font-size="13" fill="#17394a">Flat sketch. The garland shows the earned piece worn. No figure, no costume, no countdown, no text on any piece.</text></svg>`,
+  // 2. the street: bowls out front, sand mounds with paper flags, bunting, a splash puddle, a cool-splash ring; three data rows marked
+  street: () => `<svg viewBox="0 0 960 540">${DEFS}<rect width="960" height="540" fill="${C.sky}"/><rect y="330" width="960" height="210" fill="${C.grass}"/><path d="M0 400 L960 380 L960 470 L0 480 Z" fill="${C.path}"/>
+    ${house(40, 160, 230, 180)}${house(330, 180, 230, 160, '#f2a900')}${house(640, 150, 250, 190, '#8fcf8e')}
+    ${bunting(30, 110, 300, 120, 10, 8)}${bunting(300, 125, 580, 125, 10, 8)}${bunting(600, 105, 930, 115, 11, 8)}
+    ${bowl(150, 395, .7)}${bowl(450, 380, .7)}${bowl(770, 385, .7)}
+    ${mound(250, 470, 1.5)}${mound(310, 485, 1.1)}${mound(360, 472, 1.3)}
+    <ellipse cx="600" cy="450" rx="52" ry="14" fill="${C.water}" opacity=".85"/>${rings(600, 450, 22, 3)}
+    ${cat(690, 480, 1.7)}
+    <g font-size="12" fill="#17394a"><text x="105" y="318">Neighborhood row 1: bowls at doors</text><text x="205" y="525">row 2: sand mounds with paper flags</text><text x="520" y="512">row 3: one puddle of cool splash rings</text><text x="40" y="95">row 4: bunting</text></g>
+    ${tag('The Neighborhood in Songkran week (13 to 15 April), four data rows')}</svg>`,
+  // 3. the park pond: a ring of flowers on the water, splash rings, a bowl on the bank; the reduced-motion inset
+  park: () => `<svg viewBox="0 0 960 540">${DEFS}<rect width="960" height="540" fill="${C.sky}"/><rect y="300" width="960" height="240" fill="${C.grass}"/><ellipse cx="400" cy="420" rx="300" ry="95" fill="#d9cfa6"/><ellipse cx="400" cy="418" rx="285" ry="86" fill="${C.waterDk}"/><ellipse cx="400" cy="416" rx="275" ry="80" fill="${C.water}"/>
+    ${lilies(400, 416, 26, 230, 58)}${rings(300, 430, 16, 3)}${rings(520, 400, 14, 3)}${rings(430, 440, 10, 2)}
+    <g stroke="#fff" stroke-width="2" opacity=".85" fill="none"><path d="M300 380 q6 -20 12 0 M322 372 q6 -22 12 0 M278 374 q6 -18 12 0"/></g>
+    <path d="M60 300 Q80 200 130 190 Q180 200 190 300 Z" fill="#6aa66c"/><path d="M780 310 Q800 200 850 190 Q900 200 910 310 Z" fill="#6aa66c"/>
+    ${bowl(790, 450, 1.0)}${cat(710, 480, 1.7, { paw: true })}
+    <g><rect x="640" y="30" width="300" height="190" rx="10" fill="#12303ae6"/><text x="656" y="54" font-size="13" fill="#e6f6f4">Reduced motion: the same scene, still</text>
+      <ellipse cx="790" cy="140" rx="110" ry="42" fill="${C.water}"/>${lilies(790, 140, 14, 85, 22)}${rings(740, 150, 8, 2, true)}
+      <text x="656" y="206" font-size="11.5" fill="#bfe6ee">rings stay drawn, no ripple, flowers do not drift</text></g>
+    ${tag('Park pond in Songkran week: a drifting ring of flowers and cool splash rings')}</svg>`,
+};
+window.__shot = (name) => { if (!SHOTS[name]) throw new Error('no shot ' + name); document.getElementById('v').innerHTML = SHOTS[name](); return name; };
+window.__shot('blessing');
+requestAnimationFrame(() => requestAnimationFrame(() => { window.__ready = true; }));
+</script></body></html>

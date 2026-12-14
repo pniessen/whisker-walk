@@ -1,8 +1,10 @@
 # Strictness plan (P3-14): what each stricter TypeScript flag costs
 
-> **Status, 2026-12-01:** `strictNullChecks` is on in `jsconfig.json` for the whole tree and `npm run typecheck` is at zero errors
-> (baseline empty). The numbers below are the original measurement. The per-file guard (`scripts/strictnull-files.json`, `npm run strictnull`) was retired on 2026-12-01: the global flag replaces it.
-> The cheap flags in section 2 are on as well. Next: `noImplicitAny` (section 4).
+> **Status, 2026-12-10:** `strictNullChecks` and the seven cheap flags of section 2 are on in `jsconfig.json`; `npm run typecheck` is at
+> zero errors (baseline `{}`). `noImplicitAny` is under way (section 9): 11,972 errors in 619 files today, ratcheted by `npm run typecheck:nia`
+> in CI. Not on: `noImplicitAny` itself, `exactOptionalPropertyTypes`, `noUncheckedIndexedAccess`. Sections 1-8 and the step results in
+> section 9 are dated measurements and plans, not today's numbers. The per-file `strictnull` guard was retired on 2026-12-01.
+> Per section: [reviews/2026-12-10-typing-docs.md](reviews/2026-12-10-typing-docs.md).
 
 
 Measured on the tree as it stands (1,100 `.js` files under `src/`, 190 errors in 54 files in
@@ -352,3 +354,11 @@ Left for step 2 among the 1-error files: the four `boot/*` factories (a `d` of d
 ### Step 2 result
 
 45,064 -> **44,970** errors, 1,260 -> 1,210 files with errors (50 files fully cleaned; the 45,064 figure includes the 150 `src/worldwalk` errors recorded on merge). The seven 1-error files step 1 left are done: the four `boot/*` factories now take `BackWiringDeps`, `DeviceLogsDeps`, `OverlayClicksDeps`, `PageLifeDeps` (`src/types/bootdeps.d.ts`, built from `ReturnType<typeof createX>`), plus `family/index.js`, `savekeep.js`, `greenhousepages.js`. Then the 2-error files, mostly one-line parameter types (the `P(x, z)` point helpers of `jobs/places/*data.js`, the `set<Place>`/`resumable*` flag files, `clan(everyday, flavoured)` word helpers, `rng.js`, `regions.js`, ...). Left: the other ~30 two-error files, then 3-error files.
+
+### Step 13 result (src/game/)
+
+42,540 -> **40,556** errors in the baseline, 1,072 -> 1,001 files with errors. `src/game/` apart from `walk.js` and `jumpclock.js`
+(left alone: other work was open on them) went 1,954 -> **1**. Shapes are in `src/types/gamefights.d.ts`, `gamenet.d.ts`,
+`gameplay.d.ts` and `gamewalkparts.d.ts`. The one left is `pauseCardFor`'s `s` (`walkcards.js`): `boot/overlayclicks.js` passes a
+session that may be null, so the fix belongs on the caller's side. Many JSDoc casts mark places where `WalkSession` declares a rig more
+narrowly than the code uses it; widening `src/types/session.d.ts` would let them go.

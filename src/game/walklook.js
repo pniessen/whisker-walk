@@ -7,6 +7,8 @@ import { hasSkill } from '../skills.js';
 import { puddle as puddleProp } from '../world/builderlate.js';
 
 // The walk's light and weather: dusk (or day), the exposure, the dusk lawn's ground list and this walk's weather with its rain puddles.
+/** @typedef {import('../types/gamewalkparts.js').WalkArgs} W */
+/** @param {W['areaData']} areaData @param {W['areaId']} areaId @param {W['cat']} cat @param {W['composerRig']} composerRig @param {W['createWeather']} createWeather @param {W['duskMode']} duskMode @param {W['equipped']} equipped @param {W['fill']} fill @param {W['ground']} ground @param {W['indoor']} indoor @param {W['pack']} pack @param {W['progression']} progression @param {W['rainPuddleSpots']} rainPuddleSpots @param {W['reducedMotion']} reducedMotion @param {W['rollWeather']} rollWeather @param {W['roomSeed']} roomSeed @param {W['scene']} scene @param {W['state']} state @param {W['sun']} sun @param {W['tier']} tier @param {W['walkRng']} walkRng @returns {[W['duskActive'], W['weather'], W['duskGround'], W['duskLookNow'], W['eveningLook'], W['countsDusk']]} */
 export function setupLook(areaData, areaId, cat, composerRig, createWeather, duskMode, equipped, fill, ground, indoor, pack, progression, rainPuddleSpots, reducedMotion, rollWeather, roomSeed, scene, state, sun, tier, walkRng) {
   // In a room walk (roomSeed set), duskMode was already gated on the
   // HOST's own glow-collar equip check before being broadcast as
