@@ -1,13 +1,13 @@
-// DEFAULT: OFF unless the address has ?venice=1. The Venice switch (S1-S3 builds).
-// Until S3 lands, Venice is OFF for everyone: ?venice=1 turns it on (the catalog row, its map circle and the Docks' gate are all behind it:
-// src/edition.js areaShown, src/teleport.js liveTeleEnds). The story milestone (S3) flips the default to on (?venice=0 then turns it off).
-// Without an address bar (node tests) it stays off unless a test forces it.
+// DEFAULT: ON for everyone in a browser; ?venice=0 turns it off. (The owner approved the Italian words, 2026-12-14.)
+// The Venice switch: the catalog row, its map circle, the Docks' gate and the walk are all behind it (src/edition.js areaShown,
+// src/teleport.js liveTeleEnds). UNDO: change `!== '0'` on the return line below to `=== '1'` (the old default, ON only with ?venice=1).
+// Without an address bar (node tests) it stays off unless a test forces it. A forced value (setVenice) always wins.
 /** @type {boolean | null} */ let forced = null;
 export function veniceOn() {
   if (forced !== null) return forced;
   try {
     const search = globalThis.location?.search;
-    return typeof search === 'string' && new URLSearchParams(search).get('venice') === '1';
+    return typeof search === 'string' && new URLSearchParams(search).get('venice') !== '0';
   } catch {
     return false;
   }
