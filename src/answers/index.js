@@ -7,16 +7,17 @@ import { NOT_YET } from '../placestory/neighborhood/answers.js';
 // Every id here is in words.js, which joins the table when this chunk arrives.)
 import { phrase as lineWord } from '../clanphrases.js';
 import './words.js';
+import { walkRow } from './walkkinds.js';
 
 /** @typedef {{ x: number, z: number, y?: number }} At */
 /** @typedef {'take' | 'give' | 'accept' | 'success' | 'look' | 'use' | 'notyet'} Kind */
 /**
  * What a press needs from its door. Every field is optional: a missing one is simply not done (a press is never an error).
  * fx: the burst pool; audio: the walk's sounds; scene: where a still ring goes; ground: the height the thing stands at;
- * reduced: reduced motion (a still ring, no burst); pose: the one who reacts turns or straightens (the actor's own hook);
+ * reduced: reduced motion (a still ring, no burst); ring: a still ring even when not reduced (an errand's start, which bursts nothing); pose: the one who reacts turns or straightens (the actor's own hook);
  * line: the words, already read (a caller's own text); lineId: a phrase id (src/answers/words.js, or any id in the phrase table), read here through phrase();
  * session/walk: the older cuestory.js spelling of fx and audio.
- * @typedef {{ fx?: unknown, audio?: unknown, scene?: unknown, ground?: unknown, reduced?: boolean, pose?: (() => void) | null, line?: string | null, lineId?: string | null, key?: string, session?: unknown, walk?: unknown }} AnswerOpts
+ * @typedef {{ fx?: unknown, audio?: unknown, scene?: unknown, ground?: unknown, reduced?: boolean, ring?: boolean, pose?: (() => void) | null, line?: string | null, lineId?: string | null, key?: string, session?: unknown, walk?: unknown }} AnswerOpts
  */
 
 const LINE_MS = 2500;
@@ -91,6 +92,7 @@ function stillRing(scene, p, colour) {
   const geo = new RingGeometry(0.42, 0.52, 28);
   const mat = new MeshBasicMaterial({ color: colour, transparent: true, opacity: 0.85, depthWrite: false });
   const ring = new Mesh(geo, mat);
+  ring.userData = { answerRing: true }; // (clearRings takes it down when its errand is disposed)
   ring.rotation.x = -Math.PI / 2;
   ring.position.set(p.x, p.y, p.z);
   const s = /** @type {{ add(o: unknown): void, remove(o: unknown): void }} */ (scene);
@@ -118,8 +120,8 @@ export function answer(kind, at, opts = {}) {
   const reduced = !!opts.reduced;
   const p = { x: at.x, y: at.y ?? (ground?.y?.(at.x, at.z) ?? 0) + 1.1, z: at.z };
 
-  // The world: a still ring (look, notyet, and everyone under reduced motion), else the white and pink burst pair.
-  if ('ring' in fam || reduced) {
+  // The world: a still ring (look, notyet, a press that asks for one, and everyone under reduced motion), else the white and pink burst pair.
+  if ('ring' in fam || reduced || opts.ring) {
     stillRing(opts.scene, p, kind === 'notyet' ? RING_COLOUR : 0xffffff);
   } else if ('burst' in fam) {
     const burst = /** @type {{ burst?: (at: unknown, colour: number, n: number) => void } | undefined} */ (fx);
@@ -149,6 +151,38 @@ export function answer(kind, at, opts = {}) {
 export function storyAnswers(host, walk) {
   return (/** @type {Kind} */ kind, /** @type {At} */ at, /** @type {{ lineId?: string, line?: string, pose?: (() => void) | null }} */ words = {}) =>
     answer(kind, at, { session: host.session, audio: walk.audio, scene: host.scene, ground: host.ground, reduced: !!host.reducedMotion, ...words });
+}
+
+/**
+ * answerWalk(s, ok, audio): the walk's own E press (interacthandle.js) answered by its prompt kind (walkkinds.js). The reaction goes at the thing
+ * (its group, or the cat), the family's sound unless the press makes its own, and the line. ok false: the press could not work (not yet).
+ * @param {{ prompt?: { kind?: string, data?: unknown } | null, cat?: { position: { x: number, y: number, z: number } }, fx?: unknown, scene?: unknown, ground?: unknown, reducedMotion?: boolean }} s
+ * @param {boolean} ok @param {Record<string, unknown> | null | undefined} audio
+ * @returns {Ledger | null}
+ */
+export function answerWalk(s, ok, audio) {
+  const data = /** @type {Record<string, unknown> | null | undefined} */ (s.prompt?.data);
+  const row = walkRow(String(s.prompt?.kind ?? ''), data, ok !== false);
+  if (!row || !s.cat) return null;
+  const group = /** @type {{ group?: { position?: At } } | null | undefined} */ (data)?.group;
+  const at = group?.position ?? s.cat.position;
+  return answer(/** @type {Kind} */ (row.family), { x: at.x, z: at.z }, {
+    fx: s.fx, audio: row.own && row.family !== 'notyet' ? null : audio, scene: s.scene, ground: s.ground, reduced: !!s.reducedMotion, lineId: row.lineId, // (a press that has its own sound keeps it on success; a not-yet always has the falling notes)
+  });
+}
+
+/**
+ * Takes down the answer rings still in a scene (an errand's own dispose: a ring lasts about a second, but a freed errand must leave nothing behind).
+ * @param {unknown} scene
+ */
+export function clearRings(scene) {
+  const s = /** @type {{ children?: { userData?: { answerRing?: boolean }, geometry?: { dispose?(): void }, material?: { dispose?(): void } }[], remove?(o: unknown): void } | null | undefined} */ (scene);
+  for (const o of [...(s?.children ?? [])]) {
+    if (!o.userData?.answerRing) continue;
+    s?.remove?.(o);
+    o.geometry?.dispose?.();
+    o.material?.dispose?.();
+  }
 }
 
 export function getLedger() {

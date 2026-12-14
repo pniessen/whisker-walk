@@ -60,7 +60,7 @@ export function start(host) {
   scene.sync(st);
 
   // every press answers (src/answers/index.js): the reaction at `where`, its sound, and the line (a phrase id, or none)
-  /** @param {import('../../answers/index.js').Kind} kind @param {At} where @param {string | null} [lineId] */
+  /** @param {import('../../answers/index.js').Kind} kind @param {{ x: number, z: number, y?: number }} where @param {string | null} [lineId] */
   const say = (kind, where, lineId = null) => answer(kind, where, { session, audio: walk.audio, scene: host.scene, ground: host.ground, reduced: !!host.reducedMotion, lineId });
   const boatAt = () => ({ x: BOAT.x, z: BOAT.z, y: host.ground.y(BOAT.x, BOAT.z) + 0.9 });
   const flagAt = () => ({ x: BALCONY.x, z: BALCONY.z, y: BALCONY.y });
@@ -100,7 +100,7 @@ export function start(host) {
   function basketAct() {
     const id = st.basket;
     if (!id || !mouthFree()) return null;
-    return { text: `E — take the ${label(id)} from the basket`, run: () => { const next = take(st, id); if (next) apply(next); } };
+    return { text: `E — take the ${label(id)} from the basket`, run: () => { const next = take(st, id); if (next) { apply(next); say('take', BASKET, 'answer.take.thing'); } else say('notyet', BASKET, 'answer.notyet.else'); } };
   }
 
   function keyAct(/** @type {At} */ p) {
@@ -110,16 +110,16 @@ export function start(host) {
     if (best < 0) return null;
     const id = KEY_IDS[best];
     if (placeOf(st, id) === 'home') {
-      return { text: isKey(st.mouth) ? 'E — change keys' : 'E — take this key', run: () => { const next = take(st, id); if (next) apply(next); } };
+      return { text: isKey(st.mouth) ? 'E — change keys' : 'E — take this key', run: () => { const next = take(st, id); if (next) { apply(next); say('take', keySpot(best), 'answer.take.key'); } else say('notyet', keySpot(best), 'answer.notyet.else'); } };
     }
-    return st.mouth === id ? { text: 'E — put the key back', run: () => { const next = putBack(st); if (next) apply(next); } } : null;
+    return st.mouth === id ? { text: 'E — put the key back', run: () => { const next = putBack(st); if (next) { apply(next); say('give', keySpot(best), 'answer.give.key'); } else say('notyet', keySpot(best), 'answer.notyet.else'); } } : null;
   }
 
   // holding one thing, beside another lying in the square: the first goes back where it came from
   function swapAct(/** @type {At} */ p) {
     if (!st.mouth || host.holding() === null) return null;
     const id = ITEMS.find((i) => Object.hasOwn(HOMES, i) && placeOf(st, i) === 'home' && dist(p, HOMES[/** @type {keyof typeof HOMES} */ (i)]) <= TAKE_R);
-    return id ? { text: `E — take the ${label(id)}`, run: () => { const next = take(st, id); if (next) apply(next); } } : null;
+    return id ? { text: `E — take the ${label(id)}`, run: () => { const next = take(st, id); if (next) { apply(next); say('take', HOMES[/** @type {keyof typeof HOMES} */ (id)], 'answer.take.thing'); } else say('notyet', HOMES[/** @type {keyof typeof HOMES} */ (id)], 'answer.notyet.else'); } } : null;
   }
 
   function offerAct(/** @type {At} */ p) {
@@ -133,8 +133,9 @@ export function start(host) {
       text: `E — offer the ${label(gave)}`,
       run() {
         const r = offer(st, at);
-        if (!r) return;
+        if (!r) { say('notyet', spots[at], 'answer.notyet.else'); return; }
         apply(r.st);
+        say('give', spots[at], 'answer.give.stall');
         if (r.result === 'basket') {
           scene.fly(gave, at);
           walk.audio?.landThump?.();
