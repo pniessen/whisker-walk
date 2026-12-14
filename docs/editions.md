@@ -10,12 +10,12 @@ Status: on | off | flag (off by default, behind a switch; ios/android have no ad
 
 | Edition | missing | flag-only | differs |
 |---|---|---|---|
-| web | 0 | 31 | 0 |
-| ios | 0 | 29 | 0 |
-| android | 0 | 29 | 0 |
-| board | 0 | 29 | 0 |
-| family | 0 | 31 | 0 |
-| swift | 48 | 0 | 4 |
+| web | 0 | 33 | 0 |
+| ios | 0 | 31 | 0 |
+| android | 0 | 31 | 0 |
+| board | 0 | 31 | 0 |
+| family | 0 | 33 | 0 |
+| swift | 53 | 0 | 4 |
 
 ## All entries
 
@@ -35,10 +35,12 @@ Status: on | off | flag (off by default, behind a switch; ios/android have no ad
 | place-reef | ?reef (on; ?reef=0 turns it off) | on | on | on | on | on | on |
 | place-moon | ?moon (on; ?moon=0 turns it off) | on | on | on | on | on | on |
 | place-crystal | ?crystal (on; ?crystal=0 turns it off) | on | on | on | on | on | on |
+| feature-tour-balloon | ?tour (off; ?tour=1 shows the balloon on the world map) | flag | flag | flag | flag | flag | missing |
 | world-hollow | ?hollow (off; ?hollow=1 starts a solo walk there (a dev switch, not in the menu)) | flag | flag | flag | flag | flag | missing |
 | place-snowville | ?snowville (on; ?snowville=0 turns it off) | on | on | on | on | on | on |
 | place-jungle | ?jungle (on; ?jungle=0 turns it off) | on | on | on | on | on | on |
 | jungle-swing |  (on) | on | on | on | on | on | missing |
+| place-venice | ?venice (off; ?venice=1 turns it on (hidden on the map until the story lands)) | flag | flag | flag | flag | flag | missing |
 | place-docks |  | on | on | on | on | on | on |
 | place-woods |  | on | on | on | on | on | on |
 | place-river |  | on | on | on | on | on | on |
@@ -70,6 +72,7 @@ Status: on | off | flag (off by default, behind a switch; ios/android have no ad
 | secret-tunnels | ?tunnels (off) | flag | flag | flag | flag | flag | missing |
 | loading-screen-choice | ?splash (off; today's splash) | flag | flag | flag | flag | flag | na |
 | splash-3d | ?splash (off) | flag | flag | flag | flag | flag | na |
+| feature-scenes | ?scenes (off; ?scenes=1 turns it on) | flag | flag | flag | flag | flag | missing |
 | monthly-events | ?monthly (off; ?monthly=1 turns it on, ?monthly=2027-02 pins a month) | flag | flag | flag | flag | flag | missing |
 | park-nestday | ?nestday (off; builders and playtests only) | flag | flag | flag | flag | flag | na |
 | map-list-first | ?maplist (off; ?maplist=first turns it on for that page) | flag | flag | flag | flag | flag | missing |
@@ -87,7 +90,7 @@ Status: on | off | flag (off by default, behind a switch; ios/android have no ad
 | bonus-pocket | ?pocket ?pocketday (off; ?pocket=1 turns it on; ?pocketday=1 makes every Snowville walk a new day (builders and playtests only)) | flag | flag | flag | flag | flag | missing |
 | raft-arc | ?raft (off) | flag | flag | flag | flag | flag | missing |
 | long-dry | ?longdry (on; ?longdry=0 turns it off) | on | on | on | on | on | missing |
-| skateboard | ?skate (off; ?skate=1 turns it on) | flag | flag | flag | flag | flag | missing |
+| skateboard | ?skate (on; ?skate=0 turns it off) | on | on | on | on | on | missing |
 | mochi-arc | ?mochi (on; ?mochi=0 turns it off) | on | on | on | on | on | on |
 | role-quests | ?rolequests (off) | flag | flag | flag | flag | flag | missing |
 | jobs | ?jobs ?jobdev (on; ?jobs=0 turns them off; ?jobdev picks one for a test) | on | on | on | on | on | on |
@@ -120,8 +123,10 @@ Status: on | off | flag (off by default, behind a switch; ios/android have no ad
 | haptics |  | on | on | on | na | na | on |
 | controls |  | on | on | on | on | on | on |
 | cat-tail-head-life |  | on | on | on | on | on | missing |
+| cat-tail-chase |  | on | on | on | on | on | missing |
 | cat-stair-descent |  | on | on | on | on | on | missing |
 | cat-sit-move |  | on | on | on | on | on | missing |
+| cat-sleepy-nod |  | on | on | on | on | on | missing |
 | accessibility |  | on | on | on | on | on | on |
 | tv-mode | ?tv ?profile (off; offered once on a TV-like device; ?tv=0 declines; ?profile forces a device profile) | on | on | on | on | on | on |
 | couch-play | ?coop (off; ?coop=1 / ?coop=0 override one page load) | on | on | on | on | on | on |
