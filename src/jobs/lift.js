@@ -15,10 +15,11 @@ export function liftFor(/** @type {JobStep} */ step, /** @type {At} */ cat, /** 
   const w = /** @type {{ x: number, y?: number, z: number, r?: number } | undefined} */ (step.where);
   if (step.kind === 'hunt') {
     if (!mover || mover.caught || flat(cat, mover) > CATCH_R || (w?.y !== undefined && w.y - cat.y > LIFT_RISE)) return null;
-    return { line: 'E — catch it', then: () => { mover.caught = true; mover.mode = 'caught'; } }; // from where she is: no jump, no exact spot
+    return { line: 'E — catch it', ans: 'catch', then: () => { mover.caught = true; mover.mode = 'caught'; } }; // from where she is: no jump, no exact spot (ans: the answer's family, src/answers/walkkinds.js)
   }
   const held = step.kind === 'reach' ? !step.holding || cat.carrying === step.holding : step.kind === 'carry' && cat.carrying === step.item;
   if (!held || !w || w.y === undefined || cat.y >= w.y - (step.kind === 'carry' ? 0.6 : 0.3) || w.y - cat.y > LIFT_RISE) return null;
   if (flat(cat, w) > Math.max(w.r ?? 0, LIFT_R)) return null;
-  return { x: w.x, y: w.y, z: w.z, line: w.y - cat.y > 1.2 ? 'E — climb up' : 'E — hop up' };
+  const climb = w.y - cat.y > 1.2;
+  return { x: w.x, y: w.y, z: w.z, line: climb ? 'E — climb up' : 'E — hop up', ans: climb ? 'climb' : 'hop' };
 }

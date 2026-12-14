@@ -61,6 +61,13 @@ describe('world map: gate place circles (I1)', () => {
     expect(worldMapModel(bare, CATALOG).regions.some((r) => r.kind === 'gate')).toBe(false);
   });
 
+  it('Venice: its circle is drawn once she has walked it, and only while its switch is on (on for everyone; ?venice=0 turns it off)', () => {
+    setTele(true);
+    setVenice(true);
+    expect(find(worldMapModel(save({ venice: 1 }), CATALOG), 'venice')).toBeTruthy();
+    setVenice(false);
+    expect(find(worldMapModel(save({ venice: 1 }), CATALOG), 'venice')).toBeUndefined();
+  });
   it('nothing is drawn or tappable for an unwalked place, nor while the gates switch is off', () => {
     setTele(true);
     const m = worldMapModel(save(), CATALOG);

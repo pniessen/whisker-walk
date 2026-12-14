@@ -220,7 +220,30 @@ export function apply({ edits, creates }, root) {
   }
 }
 
+const VALUE_OPTIONS = ['id', 'name', 'desc', 'root', 'promote', 'region', 'map', 'gate', 'icon', 'land'];
+const FLAG_OPTIONS = ['dry', 'write-golden'];
+const USAGE = 'usage: node scripts/newworld.mjs --id hollow --name "Harvest Hollow" [--desc "..."] [--root DIR] [--dry | --write-golden]\n'
+  + '       node scripts/newworld.mjs --promote <id> --region <r> --map <x,y> --gate <rule> [--icon E] [--land #rrggbb] [--root DIR] [--dry]';
+
+/** The command line's problem as a message, or null when every option is one the generator knows and each value is there.
+ *  A word that is no option, an unknown or mistyped option (--dry-run), and an option with no value (a value-less --root, or another option where a value goes) all stop it. */
+export function argProblem(argv) {
+  for (let i = 0; i < argv.length; i++) {
+    const a = argv[i];
+    if (!a.startsWith('--')) return `'${a}' is not an option (options start with --)`;
+    const k = a.slice(2);
+    if (FLAG_OPTIONS.includes(k)) continue;
+    if (!VALUE_OPTIONS.includes(k)) return `unknown option '${a}'`;
+    if (i + 1 >= argv.length || argv[i + 1].startsWith('--')) return `option '${a}' needs a value`;
+    i++;
+  }
+  return null;
+}
+
 if (process.argv[1] && resolve(process.argv[1]) === fileURLToPath(import.meta.url)) {
+  // checked first: nothing is read or written for a command line the generator does not know
+  const problem = argProblem(process.argv.slice(2));
+  if (problem) { console.error(`newworld: ${problem}\n${USAGE}`); process.exit(2); }
   const arg = (k) => { const i = process.argv.indexOf(`--${k}`); return i > 0 ? process.argv[i + 1] : undefined; };
   const root = resolve(arg('root') ?? fileURLToPath(new URL('..', import.meta.url)));
   const read = (p) => readFileSync(resolve(root, p), 'utf8');

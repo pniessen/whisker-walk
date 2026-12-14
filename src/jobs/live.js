@@ -21,6 +21,7 @@ import { createSparkle } from './sparkle.js';
 import { STEP_NEAR } from '../game/stepnear.js';
 import { createLadderLive, ladderAim } from './ladderlive.js';
 import { createGlimpseLive } from './glimpselive.js';
+import { GLANCE_HOLD } from './glimpse.js';
 import { liftFor } from './lift.js';
 import { createStepSay } from './say.js';
 import { createJumpAnswer } from './jumpanswer.js';
@@ -300,11 +301,11 @@ function buildJob(/** @type {JobCtx} */ ctx, /** @type {(() => void)[]} */ undo)
   let glimpseLive = glimpse;
   undo.push(() => glimpseLive?.dispose());
   // A short camera glance from a step's own code (kctx.glance(stops)): the same camera drift as the opening glimpse, no caption. Never in a split (co-walk) job, on a
-  // resumed walk, while another glimpse runs; any key skips it. -> whether it started.
-  kctx.glance = (/** @type {JobRecipe['glimpse']} */ stops) => {
-    if ((glimpseLive && glimpseLive !== heldShot) || disposed || ctx.skipGlimpse || ctx.split || ctx.saved || !ctx.camera || !ctx.hudRoot || !Array.isArray(stops) || !stops.length) return false; // (a finish's held shot gives way to its look; any other glimpse runs first)
+  // resumed walk, while another glimpse runs; any key skips it. It holds on the last of `stops`, then goes `back` (her own view) if given. -> whether it started.
+  kctx.glance = (/** @type {JobRecipe['glimpse']} */ stops, /** @type {NonNullable<JobRecipe['glimpse']>[number] | undefined} */ back) => {
+    if ((!!glimpseLive && glimpseLive !== heldShot) || disposed || ctx.skipGlimpse || ctx.split || ctx.saved || !ctx.camera || !ctx.hudRoot || !Array.isArray(stops) || !stops.length) return false; // (a finish's held shot gives way to its look; any other glimpse runs first)
     if (heldShot) { glimpseLive?.dispose(); heldShot = null; }
-    glimpseLive =createGlimpseLive({ camera: ctx.camera, hudRoot: ctx.hudRoot, caption: false, stops, reduced, session, onDone: () => { glimpseLive = null; } });
+    glimpseLive = createGlimpseLive({ camera: ctx.camera, hudRoot: ctx.hudRoot, caption: false, stops: back ? [...stops, back] : stops, hold: GLANCE_HOLD, holdAt: stops.length - 1, reduced, session, onDone: () => { glimpseLive = null; } });
     return true;
   };
 

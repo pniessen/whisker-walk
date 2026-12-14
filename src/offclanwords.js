@@ -255,6 +255,10 @@ export const PHRASES = Object.freeze({
 
   // ---- story and job preview frame
   'frame.skipHint': 'tap to skip',
+
+  // ---- cut scenes: story openings and endings (slice 1) ----
+  // Market: "A Button for a Key" opening
+  // Market: "A Button for a Key" ending
 });
 
 // Entries for tutorialwords.js ids (the guided walk, the hints, the home
