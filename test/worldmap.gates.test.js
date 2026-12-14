@@ -3,6 +3,7 @@
 import { describe, it, expect, afterEach } from 'vitest';
 import { setTele } from '../src/teleflag.js';
 import { setJungle } from '../src/jungleflag.js';
+import { setVenice } from '../src/venflag.js';
 import { CATALOG } from '../src/progression.js';
 import { WORLD, LAYOUT, GATE_PLACES, GATE_LAND, COAST, GATEWAYS, ISLAND_HIT_R, worldMapModel, tapTargets } from '../src/worldmap.js';
 import { renderWorldMapHtml } from '../src/ui/territorymap.js';
@@ -19,7 +20,7 @@ const save = (walks = {}, edition = 'canon') => ({
 });
 const find = (m, id) => m.regions.find((r) => r.id === id);
 const dist = (ax, ay, bx, by) => Math.hypot(ax - bx, ay - by);
-afterEach(() => { setTele(null); setJungle(null); });
+afterEach(() => { setTele(null); setJungle(null); setVenice(null); });
 
 // Each row of a place's label boxed from its baseline, as test/worldmap.test.js (Chalkboard SE widths, an unlisted glyph 0.8 em).
 const EM = { a: 0.56, b: 0.58, c: 0.51, d: 0.6, e: 0.55, f: 0.45, g: 0.55, h: 0.57, i: 0.27, j: 0.41, k: 0.55, l: 0.32, m: 0.76, n: 0.53, o: 0.51, p: 0.55, q: 0.54, r: 0.46, s: 0.45, t: 0.48, u: 0.55, v: 0.49, w: 0.74, x: 0.58, y: 0.56, z: 0.56,
@@ -87,8 +88,8 @@ describe('world map: gate place circles (I1)', () => {
   });
 
   it('placement: inside the world, every circle at least 46 (92 across), clear of every other circle, the star and the roads (the Jungle lodge\'s too, with its switch on)', () => {
-    setTele(true); setJungle(true);
-    const m = worldMapModel(save({ reef: 1, crystal: 1, moon: 1, jungle: 1, snowville: 1 }), CATALOG);
+    setTele(true); setJungle(true); setVenice(true);
+    const m = worldMapModel(save({ reef: 1, crystal: 1, moon: 1, jungle: 1, snowville: 1, venice: 1 }), CATALOG);
     for (const p of GATE_PLACES) {
       const me = find(m, p.id);
       expect(me.r).toBeGreaterThanOrEqual(46);

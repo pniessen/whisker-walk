@@ -102,6 +102,16 @@ export const STORY_CARDS = {
       ...(rec.flags & 16 ? ['The flag is back on the boat.'] : rec.flags & 1 ? ['Its little flag blew up to a high balcony.'] : []),
     ],
   },
+  venice: {
+    title: 'The Bell Before Carnival',
+    preview: 'An old grey cat waits by an empty bell hook on a bridge over the lagoon.',
+    soFar: (rec) => [
+      'An old grey cat waits by an empty bell hook on a bridge over the lagoon.',
+      ...(rec.step >= 1 ? ['The bell is in the bell tower. It has not rung for forty years.'] : []),
+      ...(rec.step >= 2 ? ['The carnival lights are hung. You rang the bell at dusk.'] : []),
+    ],
+    done: ['The glass bell rings across the lagoon, and the lamps light up at dusk.'],
+  },
 };
 
 // The Long Dry: one card for all five territories, saying what is due on this walk (longdry/rules.js), or none. A chapter whose

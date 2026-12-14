@@ -7,7 +7,8 @@ import { createKeyView } from './view.js';
 import { marketCue } from './cue.js';
 import { stillMotion } from '../../reducedmotion.js';
 import { FLAG, LABELS, KEY_IDS, ITEMS, STALL_IDS, isKey, readState, slotsOf, placeOf, take, putBack, offer, atBoy, finishLunch, neededStalls } from './rules.js';
-import { BOY, BASKET, HOMES, BALCONY, BOY_R, BASKET_R, KEY_R, FLAG_R, OFFER_R, SEEN_R, AWAY_R, MIDDLE_R, munchAt, offerSpot, keySpot } from './layout.js';
+import { BOY, BASKET, HOMES, BALCONY, BOY_R, BASKET_R, KEY_R, FLAG_R, OFFER_R, SEEN_R, AWAY_R, MIDDLE_R, BOAT, munchAt, offerSpot, keySpot } from './layout.js';
+import { answer } from '../../answers/index.js';
 
 /** @typedef {import('../../types/placestory.js').StoryHost} StoryHost */
 /** @typedef {import('./rules.js').MarketState} MarketState */
@@ -58,7 +59,14 @@ export function start(host) {
   save(); // (what a merge of two devices left askew is put right once)
   scene.sync(st);
 
+  // every press answers (src/answers/index.js): the reaction at `where`, its sound, and the line (a phrase id, or none)
+  /** @param {import('../../answers/index.js').Kind} kind @param {At} where @param {string | null} [lineId] */
+  const say = (kind, where, lineId = null) => answer(kind, where, { session, audio: walk.audio, scene: host.scene, ground: host.ground, reduced: !!host.reducedMotion, lineId });
+  const boatAt = () => ({ x: BOAT.x, z: BOAT.z, y: host.ground.y(BOAT.x, BOAT.z) + 0.9 });
+  const flagAt = () => ({ x: BALCONY.x, z: BALCONY.z, y: BALCONY.y });
+
   const mouthFree = () => !session.carry?.mouth.held || host.holding() !== null;
+  let lastPrompt = /** @type {{ text: string, run: () => void } | null} */ (null);
 
   function boyAct() {
     if (st.flags & FLAG.HOME) return null;
@@ -73,18 +81,20 @@ export function start(host) {
             apply(r.st);
             scene.sail();
             walk.audio?.trill?.(1);
+            say('success', boatAt(), 'answer.success.sail');
           } else {
             scene.shake();
             view.show(true, st.mouth);
             walk.audio?.landThump?.();
+            say('notyet', boatAt(), 'answer.notyet.key');
           }
         },
       };
     }
     if (st.mouth === 'flag') {
-      return { text: 'E — give him the flag', run: () => { const r = atBoy(st); if (r) { apply(r.st); walk.audio?.trill?.(1); } } };
+      return { text: 'E — give him the flag', run: () => { const r = atBoy(st); if (r) { apply(r.st); walk.audio?.trill?.(1); say('success', boatAt(), 'answer.success.sail'); } } };
     }
-    return fitted ? null : { text: 'E — look at the boat', run: () => view.show(st.stage >= 5, st.mouth) };
+    return fitted ? null : { text: 'E — look at the boat', run: () => { view.show(st.stage >= 5, st.mouth); say('look', boatAt(), 'answer.look.boat'); } };
   }
 
   function basketAct() {
@@ -138,10 +148,11 @@ export function start(host) {
 
   /** @returns {Act | null} */
   function act(/** @type {At} */ p) {
-    if (view.open) return { text: 'E — close the picture', run: () => view.close() };
+    if (view.open) return { text: 'E — close the picture', run: () => { view.close(); say('look', boatAt(), 'answer.look.away'); } };
     if (session.perched) {
       if (placeOf(st, 'flag') !== 'home' || scene.flagFlying || !mouthFree() || p.y < BALCONY.y - 0.2 || dist(p, BALCONY) > FLAG_R) return null;
-      return { text: 'E — take the little flag', run: () => { const next = take(st, 'flag'); if (next) apply(next); } };
+      // (the flag is gone until the key is fitted, so this prompt is not offered before it: the else is kept so a take that cannot happen is never silent)
+      return { text: 'E — take the little flag', run: () => { const next = take(st, 'flag'); if (next) apply(next); else say('notyet', flagAt(), 'answer.notyet.boatkey'); } };
     }
     const toBoy = dist(p, BOY), toBasket = dist(p, BASKET);
     const basket = toBasket <= BASKET_R ? basketAct() : null;
@@ -215,9 +226,9 @@ export function start(host) {
       scene.update(dt, st, view.open);
       gestures(dt, p);
     },
-    prompt: (/** @type {At} */ p) => act(p)?.text ?? null,
+    prompt: (/** @type {At} */ p) => { lastPrompt = act(p); return lastPrompt?.text ?? null; },
     cue: () => marketCue(st, session.cat.position),
-    interact() { act(session.cat.position)?.run(); },
+    interact() { lastPrompt?.run?.(); },
     paused() { view.close(); }, // a second cat has joined on this screen: nothing of the story's stays over it
     dispose() {
       view.close();

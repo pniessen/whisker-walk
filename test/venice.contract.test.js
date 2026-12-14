@@ -172,17 +172,35 @@ describe('Venice: the seams', () => {
       expect(search('?venice=0')).toBeNull();
     } finally { delete (/** @type {any} */ (globalThis)).location; }
   });
-  it('has no catalog row and no story record; the save counts its walks (the manifest row says so)', () => {
+  it('has a catalog row behind its own switch and a story record (S3); the save counts its walks', () => {
     const row = JSON.parse(readSource('features/worlds.json')).worlds.find((/** @type {{ id: string }} */ r) => r.id === 'venice');
-    expect(row).toMatchObject({ budget: 'staged', gate: null, flag: null, storyPlace: false, storyRecord: null, walksKey: 'venice', map: null });
+    expect(row).toMatchObject({ budget: 'staged', gate: 'tele', flag: 'venice', storyPlace: true, storyRecord: 'venice', walksKey: 'venice', map: { node: 'venice', table: 'GATE_PLACES' } });
   });
 });
 
 describe('Venice: today\'s errands', () => {
-  it('offers only errands that can be finished here (no scenics, yarn ball, finds, boxes or villagers yet)', () => {
+  it('offers errands including play (yarn) for the job spots once S2 lands', () => {
     const area = build(new THREE.Scene());
-    expect(GOAL_POOL.filter((g) => goalFits(g, area)).map((g) => g.type).sort()).toEqual(['friend', 'photo', 'treasure']);
+    // S4 adds the special places ('scenic') and the finds ('collectible') to what the place can offer
+    expect(GOAL_POOL.filter((g) => goalFits(g, area)).map((g) => g.type).sort()).toEqual(['collectible', 'friend', 'photo', 'play', 'scenic', 'treasure']);
     for (const r of [0, 0.3, 0.6, 0.99]) expect(createGoals(() => r, area).goals).toHaveLength(3);
+  });
+});
+
+describe('Venice: S2 jobs', () => {
+  it('has three jobs: lamp, parcel, pigeons, with daily variation', async () => {
+    const { RECIPES_BY_PLACE, loadPlace } = await import('../src/jobs/places/registry.js');
+    const loaded = await loadPlace('venice');
+    expect(loaded).toBe(true);
+    const recipes = RECIPES_BY_PLACE.venice;
+    expect(recipes).toBeDefined();
+    expect(recipes.map((r) => r.id).sort()).toEqual(['venice-lamp', 'venice-parcel', 'venice-pigeons']);
+    for (const r of recipes) {
+      const seed = 12345;
+      const resolved = r.resolve ? r.resolve(seed) : r;
+      expect(resolved.steps).toBeDefined();
+      expect(resolved.steps.length).toBeGreaterThan(0);
+    }
   });
 });
 
@@ -502,5 +520,147 @@ describe('Venice: beauty pass 3 (distance and light)', () => {
       D.drawFleet(s, still);
       expect(Object.hasOwn(s.getObjectByName('venice:fleet'), 'onBeforeRender')).toBe(!still);
     }
+  });
+});
+
+describe('Venice S3: the story, "The Bell Before Carnival"', () => {
+  it('has a story row in PLACE_STORIES with a journal entry', async () => {
+    const { PLACE_STORIES } = await import('../src/placestory/list.js');
+    const row = PLACE_STORIES.venice;
+    expect(row).toBeDefined();
+    expect(row.load).toBeInstanceOf(Function);
+    expect(row.journal.emoji).toBe('🔔');
+    expect(row.journal.title).toBe('The Bell Before Carnival');
+  });
+  it('has story words for all four days in storycardwords.js', async () => {
+    const { STORY_TEXT } = await import('../src/ui/storycardwords.js');
+    const v = STORY_TEXT.venice;
+    expect(v.title).toBe('The Bell Before Carnival');
+    expect(v.ch.quiet).toBeDefined();
+    expect(v.ch.pigeons).toBeDefined();
+    expect(v.ch.glass).toBeDefined();
+    expect(v.ch.boats).toBeDefined();
+    expect(v.ch.done).toBeDefined();
+  });
+  it('has a story row with journal entries: waiting -> in progress -> done', async () => {
+    const { PLACE_STORIES } = await import('../src/placestory/list.js');
+    const row = PLACE_STORIES.venice;
+    expect(row.journal.emoji).toBe('🔔');
+    expect(row.journal.title).toBe('The Bell Before Carnival');
+    expect(row.journal.line({ step: 0, done: false })).toBeNull();
+    expect(row.journal.line({ step: 1, done: false })).toBeTruthy();
+    expect(row.journal.line({ step: 5, done: true })).toMatch(/bell rings/);
+  });
+  it('loads and starts with step 0 and no lamps lit', async () => {
+    const { story } = await import('../src/placestory/venice/index.js');
+    const { readState } = await import('../src/placestory/venice/rules.js');
+    const st = readState({ step: 0, flags: 0, slot: [] });
+    expect(st.step).toBe(0);
+    expect(st.lampsLit).toBe(0);
+    expect(st.cordPickedUp).toBe(false);
+    expect(st.bellTaken).toBe(false);
+    expect(st.bellHung).toBe(false);
+  });
+  it('advances through story steps: light lamps -> pick cord -> take bell -> hang bell -> done', async () => {
+    const { lightLamp, pickUpCord, takeBell, hangBell, finishStory } = await import('../src/placestory/venice/rules.js');
+    let st = { step: 0, flags: 0, day: 0, lampsLit: 0, cordPickedUp: false, bellTaken: false, bellHung: false };
+    // Day 1: light three lamps
+    st = lightLamp(st, 0);
+    expect(st.step).toBe(0);
+    st = lightLamp(st, 1);
+    expect(st.step).toBe(0);
+    st = lightLamp(st, 2);
+    expect(st.step).toBe(1); // all lamps lit, advance to day 2
+    // Day 2: pick up cord
+    st = pickUpCord(st);
+    expect(st.step).toBe(2);
+    // Day 3: take bell
+    st = takeBell(st);
+    expect(st.step).toBe(3);
+    // Day 4: hang bell
+    st = hangBell(st);
+    expect(st.step).toBe(4);
+    // Day 5: finish
+    st = finishStory(st);
+    expect(st.step).toBe(5);
+  });
+});
+
+// ---- S4: things to do between jobs (venicewords.js; veniceplan.js SCENICS, FINDS and the two-cat marks; the lamps; the job rotation) ---------------------
+describe('Venice S4: things to do between jobs', () => {
+  const colliders = P.veniceColliders();
+  const clearOf = (/** @type {number} */ x, /** @type {number} */ z, /** @type {number} */ m) => colliders.every((c) => Math.hypot(c.x - x, c.z - z) > c.r + m);
+  const things = [...P.SCENICS, ...P.FINDS];
+
+  it('puts the four special places and three finds on dry ground she can reach, clear of anything solid', () => {
+    expect(P.SCENICS.map((s) => s.id)).toEqual(['venice-column', 'venice-tower', 'venice-well', 'venice-workshop']);
+    expect(P.FINDS.map((f) => f.id)).toEqual(['venice-mask', 'venice-button', 'venice-coin']);
+    for (const t of things) {
+      expect(inside(t.x, t.z, 1), t.id).toBe(true);
+      expect(dry(t.x, t.z), t.id).toBe(true);
+      expect(reached(t.x, t.z), t.id).toBe(true);
+      expect(clearOf(t.x, t.z, 0.3), t.id).toBe(true);
+    }
+  });
+
+  it('names each thing through the phrase table, and the place reads the names back (a child sees the same words in both sets)', async () => {
+    const { hasPhrase } = await import('../src/clanphrases.js');
+    const { veniceLabels } = await import('../src/world/venicewords.js');
+    const names = veniceLabels();
+    for (const t of things) {
+      expect(Object.hasOwn(names, t.id), t.id).toBe(true);
+    }
+    for (const id of ['venice.scenic.column', 'venice.scenic.tower', 'venice.scenic.well', 'venice.scenic.workshop', 'venice.find.mask', 'venice.find.button', 'venice.find.coin']) {
+      expect(id, id).toMatch(/^[a-z]+(\.[a-z]+)+$/); // letters between dots, no digits
+      expect(hasPhrase(id), id).toBe(true);
+    }
+    const area = build(new THREE.Scene());
+    expect(area.scenics.map((s) => [s.id, s.label])).toEqual(P.SCENICS.map((s) => [s.id, names[s.id]]));
+    expect(area.collectibles.map((c) => [c.id, c.label])).toEqual(P.FINDS.map((f) => [f.id, names[f.id]]));
+    expect(area.goalTypes).toEqual(expect.arrayContaining(['scenic', 'collectible']));
+  });
+
+  it('lights the lamps at dusk on every walk with no press: each lamp has its post and its warm pool', () => {
+    const s = new THREE.Scene();
+    D.drawLampGlow(s);
+    const anchors = s.getObjectByName('venice:lamp-glow').children;
+    expect(anchors).toHaveLength(P.LAMPS.length);
+    for (const o of anchors) expect(o.userData.lampGlobeY).toBeGreaterThan(0);
+    expect(createLampPools(s)).not.toBeNull();
+  });
+
+  it('turns the three jobs from walk to walk (lamp spot, parcel door, pigeon landing order), the same for the same seed', async () => {
+    const { RECIPES_BY_PLACE, loadPlace } = await import('../src/jobs/places/registry.js');
+    expect(await loadPlace('venice')).toBe(true);
+    const recipe = (/** @type {string} */ id) => RECIPES_BY_PLACE.venice.find((r) => r.id === id);
+    const lampSpot = (/** @type {number} */ seed) => recipe('venice-lamp').resolve(seed).steps[2].where; // step 2 picks the lamp up where it drifted; the last step is the hook
+    const doorOf = (/** @type {number} */ seed) => recipe('venice-parcel').resolve(seed).steps.at(-1).where;
+    const landOf = (/** @type {number} */ seed) => recipe('venice-pigeons').resolve(seed).steps[1].mover.path[0];
+    const seeds = Array.from({ length: 12 }, (_, i) => i);
+    for (const f of [lampSpot, doorOf, landOf]) {
+      expect(new Set(seeds.map((s) => JSON.stringify(f(s)))).size).toBeGreaterThan(1);
+      expect(JSON.stringify(f(7))).toBe(JSON.stringify(f(7)));
+    }
+  });
+
+  it('has the two needs-two moments: a gate for the parcel (a cat on the plate, one past the bar) and a calm for the lamp (a stone each side)', async () => {
+    const { MOMENTS, createTwoRule } = await import('../src/jobs/needstwo.js');
+    const { RECIPES_BY_PLACE, loadPlace } = await import('../src/jobs/places/registry.js');
+    await loadPlace('venice');
+    const gate = MOMENTS['venice-parcel'], calm = MOMENTS['venice-lamp'];
+    expect(gate).toEqual({ kind: 'gate', step: 2, hold: 0.4, marks: [P.PARCEL_GATE.plate, P.PARCEL_GATE.beyond], at: P.PARCEL_GATE.bar });
+    expect({ kind: calm.kind, step: calm.step, marks: calm.marks, at: calm.at }).toEqual({ kind: 'calm', step: 2, marks: P.LAMP_CALM.stones, at: P.LAMP_CALM.spray });
+    for (const [id, m] of [['venice-parcel', gate], ['venice-lamp', calm]]) {
+      const r = RECIPES_BY_PLACE.venice.find((x) => x.id === id);
+      expect(m.step, id).toBeLessThan(r.resolve(1).steps.length); // the step that waits is a real one, and never the first
+      expect(m.step, id).toBeGreaterThan(0);
+    }
+    for (const p of [...gate.marks, ...calm.marks]) expect(reached(p.x, p.z), JSON.stringify(p)).toBe(true);
+    const on = (/** @type {{ x: number, z: number }} */ p) => ({ x: p.x, y: 0, z: p.z });
+    // the gate: one cat on the plate and the other past the bar, held for `hold`, is done; one cat on its own is not
+    expect(createTwoRule(gate).step(0.5, [on(gate.marks[0]), on(gate.marks[1])]).done).toBe(true);
+    expect(createTwoRule(gate).step(0.5, [on(gate.marks[0])]).done).toBe(false);
+    expect(createTwoRule(calm).step(1.2, [on(calm.marks[0]), on(calm.marks[1])]).done).toBe(true);
+    expect(createTwoRule(calm).step(1.2, [on(calm.marks[0])]).done).toBe(false);
   });
 });

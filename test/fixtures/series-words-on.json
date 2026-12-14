@@ -91,6 +91,7 @@
     "crystal": "The Crystal Cave",
     "snowville": "Snowville",
     "jungle": "The Jungle Lodge",
+    "venice": "Venice",
     "docks": "The Old Docks",
     "woods": "The Woods",
     "river": "The River and Marshes",
@@ -3445,6 +3446,7 @@
     "crystal": "",
     "snowville": "",
     "jungle": "",
+    "venice": "",
     "docks": "",
     "woods": "StormClan land",
     "river": "BrookClan land",
@@ -3529,6 +3531,7 @@
     "crystal": "Marmalade will wait for you here in The Crystal Cave 🐾",
     "snowville": "Marmalade will wait for you here in Snowville 🐾",
     "jungle": "Marmalade will wait for you here in The Jungle Lodge 🐾",
+    "venice": "Marmalade will wait for you here in Venice 🐾",
     "docks": "Marmalade will wait for you here in The Old Docks 🐾",
     "woods": "Marmalade will wait for you here in The Woods 🐾",
     "river": "Marmalade will wait for you here in The River and Marshes 🐾",
@@ -3552,6 +3555,7 @@
     "crystal": "opens after you explore the Old Docks 2 times · 1/2",
     "snowville": "opens after you explore Appletree Farm 2 times · 1/2",
     "jungle": "opens after you explore the Greenhouse 2 times · 1/2",
+    "venice": "opens after you explore the Old Docks 2 times · 1/2",
     "docks": "opens after you explore City Park 2 times · 1/2",
     "woods": "opens after you explore Twolegplace 2 times · 1/2",
     "river": "opens after you explore the Woods 2 times · 1/2",
@@ -3576,6 +3580,7 @@
     "crystal": null,
     "snowville": null,
     "jungle": null,
+    "venice": null,
     "docks": "opens after you explore City Park 2 times · 0/2",
     "woods": "opens after you explore Twolegplace 2 times · 0/2",
     "river": "opens after you explore the Woods 2 times · 0/2",
@@ -6034,6 +6039,12 @@
   "bday.prompt": "E — Blow out the candles 🎂",
   "bday.wish": "Make a wish! 🎂",
   "bday.photo": "My birthday 2026",
-  "bday.photoSaved": "📸 Saved to your Album!"
+  "bday.photoSaved": "📸 Saved to your Album!",
+  "frame.skipHint": "tap to skip",
+  "scene.market.open.a": "A busy little square.",
+  "scene.market.open.b": "A boy is waiting for his toy boat.",
+  "scene.market.open.c": "He has lost the key. Maybe the stalls can help.",
+  "scene.market.end.a": "The boy jumps for joy.",
+  "scene.market.end.b": "The little boat sails, flag up."
  }
 }

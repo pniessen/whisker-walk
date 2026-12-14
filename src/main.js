@@ -22,7 +22,7 @@ import { birthdayTune } from './birthdaysong.js';
 import { createAlbum } from './album.js';
 import { askToKeepSaves } from './savekeep.js';
 import { createSettings } from './settings.js';
-import { startProfile, markTouch } from './profile.js'; import { startPhoneSheet } from './ui/phonesheetload.js';
+import { startProfile, markTouch } from './profile.js'; import { startPhoneSheet } from './ui/phonesheetload.js'; import { tourOn } from './tourflag.js';
 import { tvWanted } from './tvseam.js';
 import { coop, coopMode } from './coopseam.js'; import { splitMode } from './splitflag.js';
 import { createBlockList } from './blocklist.js';
@@ -386,6 +386,7 @@ function init() {
     getCrossing: () => crossing, getFindCard: () => findCard,
   });
 
+  if (tourOn()) import('./tour/index.js').then((m) => m.install({ getSession: sessionStore.get, startWalkWhenReady, endWalk, getPendingRoom, reduced: () => !!settings.get('reducedMotion'), toast: (t) => hud.toast(t), engaged: () => player.engaged, pause: () => handleTouchAction('pause'), wakeSound: () => audio.getContext() })).catch((err) => note('ui', err)); // Juniper's tour balloon (?tour=1)
   attachResize({ camera, renderer, composerRig });
   attachBusHaptics({ haptics, progression, log, getSession: () => session });
   function resumeWalk() {

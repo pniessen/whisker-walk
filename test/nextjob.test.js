@@ -14,6 +14,7 @@ import { setMoonDayForced } from '../src/placestory/greenhouse/rules.js';
 import { setTele } from '../src/teleflag.js';
 import { setTreehouse } from '../src/treehouseflag.js';
 import { setJungle } from '../src/jungleflag.js';
+import { setVenice } from '../src/venflag.js';
 import { memoryStorage } from './helpers/storage.js';
 import { withOffWords, bannedIn } from './helpers/offwords.js';
 
@@ -33,8 +34,8 @@ const base = (areas, { jobs, placeStories, fresh = false, ...extra } = {}) => ({
 const dry = { step: 4, done: 1 };
 const point = (fields) => { const s = save(fields); return nextOpen(s, CATALOG, s.area); };
 
-// (the gate places, the Treehouse and the Jungle are on in a browser, off in node unless forced)
-const switches = (v) => { setTele(v); setTreehouse(v); setJungle(v); };
+// (the gate places, the Treehouse, the Jungle and Venice are on in a browser, off in node unless forced)
+const switches = (v) => { setTele(v); setTreehouse(v); setJungle(v); setVenice(v); };
 beforeAll(async () => { switches(true); await loadPointer(); });
 afterAll(() => switches(null));
 afterEach(() => setJobsForced(null));

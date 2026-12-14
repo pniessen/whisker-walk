@@ -15,5 +15,5 @@ ST.life = Object.freeze({ createMarketLife: (area, ctx) => {
   dressFacades(area, c);
   const life = createMarketLife(area, c);
   ST.shops?.addMarketShops(area, c, life, marketFigure); // ?shops=1: the three shops (marketshops.js)
-  return withSkate(life, { areaId: 'market', areaData: area, scene: c.scene, player: c.player, ground: c.ground, reducedMotion: c.reducedMotion }); // ?skate=1: the found boards
+  return withSkate(life, { areaId: 'market', areaData: area, scene: c.scene, player: c.player, ground: c.ground, reducedMotion: c.reducedMotion }); // the found boards (skateflag.js)
 } });

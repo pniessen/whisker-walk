@@ -157,8 +157,11 @@ export function createSecondRider(/** @type {SecondHost} */ host, /** @type {Sha
       ride(dt);
       return true;
     },
-    /** After the co-walkers are placed: her drawn cat takes the riding pose and the deck's lean. */
+    /** After the co-walkers are placed: her drawn cat takes the riding pose and the deck's lean. A fight, hers or cat one's, puts her down first: this runs after the
+     * walk's fight has had its frame, and in her own fight `carry` is not called at all. */
     late() {
+      const walk = /** @type {{ fight?: unknown, clanFight?: { uiShowing?: string | null } | null } | null} */ (/** @type {unknown} */ (host.session()));
+      if ((state || leap.on) && (walk?.fight || walk?.clanFight?.uiShowing === 'fight')) this.release();
       const g = state && drawn();
       if (!g) return;
       g.userData.rideDo = rideDo;

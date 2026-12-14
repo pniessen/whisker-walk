@@ -176,11 +176,17 @@ export function createInteractions({
     claimFoundGift, maybeScuffle, prefetchNearGates, updateSenses, canFeedStray, catVoice, petNameFor, MP, getCloud, getPsecret,
   });
 
+  // Every press answers (src/answers/index.js): a lazy chunk fetched once here, at walk start. A press before it has arrived keeps its old toast only.
+  /** @type {{ answer?: typeof import('../answers/index.js').answer }} */
+  const answers = {};
+  import('../answers/index.js').then((m) => { answers.answer = m.answer; }, (err) => note('area', err));
   // The E press itself lives in interacthandle.js; this hands it what the closure shares.
   const interactCtx = {
     log, hud, audio, catVoice, progression, completeBoop, spendablePoints, MP, pid, getCloud, getPsecret, doPounce: doPounceOrClimb,
     pickUpYarn, pickUpCarryable, putDownCarried, leaveMark,
     awardStrayGreet, feedStray, feedDenLittle, clanPay, endClanPatrol, askCrossing, askGate, askGateBuy, doLift, player,
+    answer: (/** @type {string} */ kind, /** @type {{ x: number, z: number, y?: number }} */ at, /** @type {Record<string, unknown>} */ opts) =>
+      answers.answer?.(/** @type {import('../answers/index.js').Kind} */ (kind), at, /** @type {import('../answers/index.js').AnswerOpts} */ (opts)),
   };
   /** @param {import("../game/interacthandle.js").Loose} s */
   function handleInteract(s) { runInteract(s, interactCtx); }

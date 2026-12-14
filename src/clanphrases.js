@@ -152,6 +152,18 @@ const TABLE = Object.freeze({
   // the photo the game takes for her Album after the candles, and its toast
   'bday.photo': 'My birthday 2026',
   'bday.photoSaved': '📸 Saved to your Album!',
+
+  // ---- story and job preview frame -----------------------------------------------
+  'frame.skipHint': 'tap to skip',
+
+  // ---- cut scenes: story openings and endings (slice 1) ----
+  // Market: "A Button for a Key" opening
+  'scene.market.open.a': 'A busy little square.',
+  'scene.market.open.b': 'A boy is waiting for his toy boat.',
+  'scene.market.open.c': 'He has lost the key. Maybe the stalls can help.',
+  // Market: "A Button for a Key" ending
+  'scene.market.end.a': 'The boy jumps for joy.',
+  'scene.market.end.b': 'The little boat sails, flag up.',
 });
 
 // ---- lines added on 2026-11-18, for a set that says them differently ---------

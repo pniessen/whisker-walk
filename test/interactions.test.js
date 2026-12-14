@@ -1,6 +1,7 @@
 import { describe, it, expect, beforeEach, afterEach, beforeAll, vi } from 'vitest';
 import * as THREE from 'three';
 import { createInteractions, TREAT_COST, GOAT_SPOT } from '../src/game/interactions.js';
+import { handleInteract } from '../src/game/interacthandle.js';
 import { createTippables } from '../src/tippables.js';
 import { createCarryables, placeInMouth } from '../src/carryables.js';
 import { createToy } from '../src/toy.js';
@@ -4774,5 +4775,77 @@ describe('handleInteract — collecting a find a co-walker just took', () => {
     h.handleInteract(s);
     expect(s.walk.carried).toBe(1);
     expect(h.sent.filter((e) => e.type === 'collect')).toHaveLength(1);
+  });
+});
+
+// Every press answers (docs/superpowers/specs/2026-12-12-every-press-answers-design.md, section 2): the walk's own HUD-only prompts, and the
+// star press, call d.answer(kind, at, opts) with the family and a line id. The spy stands in for src/answers/index.js.
+describe('every press answers: the walk\'s own prompts', () => {
+  const press = (/** @type {Record<string, unknown>} */ s, extra = {}) => {
+    const answer = vi.fn();
+    const d = { log: { awardOnce: () => 1, award: () => 1 }, hud: { toast() {}, setObjective() {}, setPoints() {} }, audio: {}, catVoice() {}, progression: { setKittenStage() {} }, doPounce: vi.fn(), answer, ...extra };
+    handleInteract(/** @type {never} */ (s), /** @type {never} */ (d));
+    return { answer, doPounce: d.doPounce };
+  };
+  const cat = { x: 1, y: 0, z: 2 };
+  const base = (/** @type {string} */ kind, /** @type {unknown} */ data = {}, /** @type {Record<string, unknown>} */ more = {}) => ({
+    prompt: { kind, data }, fight: false, rest: null, cat: { position: cat }, critters: { dismayNear() {} }, net: null, playerId: 'me', scene: null, fx: null, ...more,
+  });
+  const at = { x: 3, z: 4 };
+
+  it('tip: a prop that goes over answers success at the prop; one already down answers not yet', () => {
+    const target = { id: 't1', group: { position: { x: 3, y: 0, z: 4 } } };
+    const up = press(base('tip', target, { tippables: { list: [], tip: () => true } }));
+    expect(up.answer).toHaveBeenCalledWith('success', expect.objectContaining(at), expect.objectContaining({ lineId: 'answer.success.tip' }));
+    const down = press(base('tip', target, { tippables: { list: [], tip: () => false } }));
+    expect(down.answer).toHaveBeenCalledWith('notyet', expect.objectContaining(at), expect.objectContaining({ lineId: 'answer.notyet.tip' }));
+  });
+
+  it('tip-gnome: the gnome is bowled over, a success at the gnome', () => {
+    const gnome = { group: { position: { x: 3, y: 0, z: 4 }, rotation: { z: 0 }, userData: {} } };
+    const r = press(base('tip-gnome', gnome));
+    expect(r.answer).toHaveBeenCalledWith('success', expect.objectContaining(at), expect.objectContaining({ lineId: 'answer.success.gnome' }));
+  });
+
+  it('quest-accept: an accept, and quest-complete answers success when it completes and not yet when it does not', () => {
+    const quest = { accept() {}, texts: { offer: 'o', objective: 'x', done: 'd' }, tryComplete: () => false };
+    const accepted = press(base('quest-accept', {}, { quest, questGiver: {}, questObject: null }));
+    expect(accepted.answer).toHaveBeenCalledWith('accept', expect.anything(), expect.objectContaining({ lineId: 'answer.accept.quest' }));
+    const waiting = press(base('quest-complete', {}, { quest, questObject: null }));
+    expect(waiting.answer).toHaveBeenCalledWith('notyet', expect.anything(), expect.objectContaining({ lineId: 'answer.notyet.quest' }));
+    const done = press(base('quest-complete', {}, { quest: { ...quest, tryComplete: () => true }, questObject: null }));
+    expect(done.answer).toHaveBeenCalledWith('success', expect.anything(), expect.objectContaining({ lineId: 'answer.success.quest' }));
+  });
+
+  it('clan-patrol and clan-bye: a walk that cannot start answers not yet; one that starts answers accept', () => {
+    const busy = press(base('clan-patrol', { patrolled: false, name: 'Pip' }, { clanBuddy: { id: 'x' }, clanCats: { startBuddy: () => true } }));
+    expect(busy.answer).toHaveBeenCalledWith('notyet', expect.anything(), expect.objectContaining({ lineId: 'answer.notyet.patrol' }));
+    const other = press(base('clan-bye', {}, { clanBuddy: null, clanCats: { endBuddy: () => ({ seconds: 0 }) } }));
+    expect(other.answer).toHaveBeenCalledWith('notyet', expect.anything(), expect.objectContaining({ lineId: 'answer.notyet.bye' }));
+  });
+
+  it('boop: waiting for a boop back answers use, at her', () => {
+    const r = press(base('boop', { playerId: 'them' }, { incomingBoop: null, pendingBoop: null }));
+    expect(r.answer).toHaveBeenCalledWith('use', expect.anything(), expect.objectContaining({ lineId: 'answer.use.boop' }));
+  });
+
+  it('kitten, no prey: the tiny mew answers look', () => {
+    const r = press(base('kitten', {}, { kittenPlanKind: 'trail', kittenEnc: { interact() {} } }));
+    expect(r.answer).toHaveBeenCalledWith('look', expect.anything(), expect.objectContaining({ lineId: 'answer.look.kitten' }));
+  });
+
+  it('star with no errand to start is a pounce: the leap and a use answer', () => {
+    const r = press(base('star', {}));
+    expect(r.doPounce).toHaveBeenCalledOnce();
+    expect(r.answer).toHaveBeenCalledWith('use', expect.anything(), expect.objectContaining({ lineId: 'answer.use.pounce' }));
+  });
+
+  it('star with an errand: the errand answers its own start (not here, so no second answer)', () => {
+    const r = press(base('star', { line: 'E', run: () => null }));
+    expect(r.answer).not.toHaveBeenCalled();
+  });
+
+  it('without an answer function a press still does its work (the walk before the chunk arrives)', () => {
+    expect(() => press(base('quest-accept', {}, { quest: { accept() {}, texts: { offer: 'o', objective: 'x' } }, questGiver: {}, questObject: null }), { answer: undefined })).not.toThrow();
   });
 });
