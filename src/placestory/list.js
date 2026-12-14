@@ -16,6 +16,7 @@ export const PLACE_STORIES = {
   neighborhood: {
     module: 'src/placestory/neighborhood/index.js',
     load: () => import('./neighborhood/index.js'),
+    scenes: () => import('./neighborhood/scenes.js'), // (cut scenes: ?scenes=1 only; src/scenes/run.js)
     quiet: ['neighborhood-glasses'], // (it borrows the yard dog)
     wear: [{ id: 'detectivecap', name: 'Detective Cap', slot: 'head', bit: 0 }],
     journal: { emoji: '🧦', title: 'The Odd Sock Mystery', line: (rec) => (rec.done ? 'The mouse under the porch is your friend now.' : rec.step ? 'Socks keep vanishing from a washing line.' : null) },
@@ -23,12 +24,14 @@ export const PLACE_STORIES = {
   fair: {
     module: 'src/placestory/fair/index.js',
     load: () => import('./fair/index.js'),
+    scenes: () => import('./fair/scenes.js'), // (cut scenes: ?scenes=1 only; src/scenes/run.js)
     wear: [{ id: 'spangledcollar', name: 'Spangled Show Collar', slot: 'collar', bit: 0 }],
     journal: { emoji: '🎪', title: 'The Ginger Show-off', line: (rec) => (rec.done ? `Marmalade is your friend. Your best ribbons: bell ${rec.best[0]}, star ${rec.best[1]}.` : rec.step ? 'A ginger cat at the fair wants a show against you.' : null) },
   },
   house: {
     module: 'src/placestory/house/index.js',
     load: () => import('./house/index.js'),
+    scenes: () => import('./house/scenes.js'), // (cut scenes: ?scenes=1 only; src/scenes/run.js)
     wear: [{ id: 'blueribbon', name: 'Blue Ribbon', slot: 'collar', bit: 0 }],
     journal: {
       emoji: '🖍️',
