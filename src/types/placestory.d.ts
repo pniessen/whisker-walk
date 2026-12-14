@@ -191,4 +191,31 @@ export interface StorySession {
     };
   } | null;
   story?: unknown;
+  glimpseHold?: boolean;
 }
+
+/** A cut scene: camera moves, actor actions, and captions played as a timeline. */
+export interface Scene {
+  id: string;
+  place: string;
+  story: string;
+  when: 'open' | 'end';
+  bit: number;
+  skipTo: string;
+  shots: SceneShot[];
+  cast: Record<string, Record<string, unknown>>;
+  end: Record<string, unknown>;
+}
+
+/** One shot of a cut scene: its camera stop, an action or two, and an optional caption. */
+export interface SceneShot {
+  at: number;
+  dur?: number;
+  cam: { x: number; y: number; z: number; lookX: number; lookY: number; lookZ: number };
+  action?: unknown;
+  caption?: () => string;
+}
+
+/** What the scene player reads off the world and the host. */
+export interface ScenePlayerWorld { camera: import('three').PerspectiveCamera }
+export interface ScenePlayerHost { session?: Record<string, unknown>; reducedMotion?: boolean }
