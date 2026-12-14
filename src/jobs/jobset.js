@@ -46,6 +46,7 @@ export const JOB_SET = Object.freeze(/** @type {readonly JobRow[]} */ ([
   R('treehouse', 'treehouse-kite', 'kite', ['agility', 'speed']), ...kinds('treehouse', ['parcel', 'stamp', 'lanterns', 'postcard', 'acorns']),
   R('jungle', 'jungle-chick', 'chick', ['heart', 'agility']), ...kinds('jungle', ['umbrella', 'frog', 'boat', 'vines', 'rain', 'slipper']),
   R('snowville', 'snowville-ginger', 'ginger', ['senses', 'heart']), ...kinds('snowville', ['cones', 'otter', 'button', 'cup', 'lights']),
+  R('venice', 'venice-lamp', 'lamp', ['speed', 'heart']), R('venice', 'venice-parcel', 'parcel', ['agility', 'speed']), R('venice', 'venice-pigeons', 'pigeons', ['senses', 'courage']),
   // batch-E
   R('fair', 'fair-fortune', 'fortune', ['speed', 'heart']), R('fair', 'fair-tune', 'tune', ['senses', 'stealth']), R('roofs', 'roofs-kite', 'kite', ['speed', 'courage']), R('roofs', 'roofs-chimneys', 'chimneys', ['senses', 'agility']), R('roofs', 'roofs-long-leap', 'longleap', ['agility', 'courage']),
   // batch-E end

@@ -22,7 +22,7 @@ import { birthdayTune } from './birthdaysong.js';
 import { createAlbum } from './album.js';
 import { askToKeepSaves } from './savekeep.js';
 import { createSettings } from './settings.js';
-import { startProfile, markTouch } from './profile.js'; import { startPhoneSheet } from './ui/phonesheetload.js';
+import { startProfile, markTouch } from './profile.js'; import { startPhoneSheet } from './ui/phonesheetload.js'; import { tourOn } from './tourflag.js';
 import { tvWanted } from './tvseam.js';
 import { coop, coopMode } from './coopseam.js'; import { splitMode } from './splitflag.js';
 import { createBlockList } from './blocklist.js';
@@ -350,7 +350,7 @@ function init() {
   const homebaseCloud = createHomebaseCloud({ MP, pid, getCloud, getPsecret, onlineAllowed: togetherAllowed, pushProfileNow, blockList });
   // "Delete my online data" on the Cloud save sheet (src/game/onlinedelete.js).
   const onlineDelete = createOnlineDelete({ MP, pid, getCloud: openCloud, getPsecret, sync, progression });
-  const homebase = createHomeBase({ players: PLAYER_BOOT.ok && RAW_STORAGE ? { raw: RAW_STORAGE, saveKey: SAVE_KEY } : null, progression, album, onStartWalk: beginWalkFromHomebase, rooms, sync, onlineDelete, cloud: homebaseCloud, settings, onSettingsChange: applySettings, onTvChange: (on) => tvLoader.apply(on), onVisitDen: beginDenWalk, onOpenDen: (o) => denShop.openHome(o), colonySync, myId: pid, toast: cloudToast, onCelebrate: () => { audio.unlockFanfare(); themeCue('hook'); }, onBirthdaySong: () => audio.playTune(birthdayTune(), settings.get('musicVolume')), onAudioWake: () => { const c = audio.getContext(); if (c.state === 'suspended') c.resume?.()?.catch?.(() => {}); themeCue('menu'); }, onCardsClosed: () => showColonyNews([]), onMapSound: (k) => { if (k === 'dice') { audio.tick(); for (const [ms, v] of [[110, 0.8], [230, 0.6]]) setTimeout(() => audio.tick(v), ms); setTimeout(() => audio.landThump(), 560); } }, haptics: haptics.available, nearby, getIsTouch: () => isTouch, family: { tryCode: tryFamilyCode }, onWordsChange: () => wordsChanged() });
+  const homebase = createHomeBase({ players: PLAYER_BOOT.ok && RAW_STORAGE ? { raw: RAW_STORAGE, saveKey: SAVE_KEY } : null, progression, album, onStartWalk: beginWalkFromHomebase, rooms, sync, onlineDelete, cloud: homebaseCloud, settings, onSettingsChange: applySettings, onTvChange: (on) => tvLoader.apply(on), onVisitDen: beginDenWalk, onOpenDen: (o) => denShop.openHome(o), colonySync, myId: pid, toast: cloudToast, onCelebrate: () => { audio.unlockFanfare(); themeCue('hook'); }, onBirthdaySong: () => audio.playTune(birthdayTune(), settings.get('musicVolume')), onAudioWake: () => { const c = audio.getContext(); if (c.state === 'suspended') c.resume?.()?.catch?.(() => {}); themeCue('menu'); }, onCardsClosed: () => showColonyNews([]), onMapSound: (k) => { if (k === 'dice') { audio.tick(); for (const [ms, v] of [[110, 0.8], [230, 0.6]]) setTimeout(() => audio.tick(v), ms); setTimeout(() => audio.landThump(), 560); } else if (k === 'chime') audio.chime(); }, haptics: haptics.available, nearby, getIsTouch: () => isTouch, family: { tryCode: tryFamilyCode }, onWordsChange: () => wordsChanged() });
   // Visit milestones: count this open before show(), so the header badge has
   // the number. A milestone's celebration comes before every other card; the
   // farewell and the news follow once it closes. A plain visit shows the
@@ -386,6 +386,7 @@ function init() {
     getCrossing: () => crossing, getFindCard: () => findCard,
   });
 
+  if (tourOn()) import('./tour/index.js').then((m) => m.install({ getSession: sessionStore.get, startWalkWhenReady, endWalk, getPendingRoom, reduced: () => !!settings.get('reducedMotion'), toast: (t) => hud.toast(t), engaged: () => player.engaged, pause: () => handleTouchAction('pause'), wakeSound: () => audio.getContext() })).catch((err) => note('ui', err)); // Juniper's tour balloon (?tour=1)
   attachResize({ camera, renderer, composerRig });
   attachBusHaptics({ haptics, progression, log, getSession: () => session });
   function resumeWalk() {

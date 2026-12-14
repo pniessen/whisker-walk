@@ -1,0 +1,116 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<title>Cat head-bunt sheet</title>
+<!-- The head-bunt (src/cat/headbunt.js): a before/after strip of the real motion. The real buildCat() rig posed by the
+     real animateCat() at 60 fps, standing by a friend 0.62 m to her front left. Six frames across one bunt. BEFORE is
+     the same cat and the same glance, greeting an unseen stand-in at the friend's spot that is not a cat (so no bunt).
+     URL params: breeds=tabby,persian  views=side,three
+     window.__ready is true after the first draw. -->
+<style>
+  html, body { margin: 0; background: #d9dce0; font: 12px/1.3 system-ui, sans-serif; color: #222; overflow: hidden; }
+  canvas { position: fixed; left: 0; top: 0; }
+</style>
+</head>
+<body>
+<script type="module">
+  import * as THREE from 'three';
+  import { buildCat } from '/src/cat/model.js';
+  import { animateCat, setBodyLook } from '/src/cat/animator.js';
+  import { installIdleLife } from '/src/cat/idlelife.js';
+  import { bodyLook } from '/src/cat/catlife.js';
+
+  const params = new URLSearchParams(location.search);
+  const breeds = (params.get('breeds') || 'tabby,persian').split(',').filter(Boolean);
+  const views = (params.get('views') || 'side,three').split(',').filter(Boolean);
+  installIdleLife();
+  setBodyLook(bodyLook);
+
+  const AT = new THREE.Vector3(-0.35, 0, -0.51); // the friend, to her front left (clear of the view from her right)
+  const MARKS = [0, 0.18, 0.37, 0.55, 0.8, 1.04]; // s from the bunt's start
+  const DT = 1 / 60, CW = 260, CH = 220, HEAD = 26, LEFT = 96;
+  const rows = [];
+  for (const b of breeds) for (const v of views) for (const after of [false, true]) rows.push({ breed: b, view: v, after });
+  const W = LEFT + MARKS.length * CW, H = HEAD + rows.length * CH;
+  const gl = document.createElement('canvas'), ov = document.createElement('canvas');
+  document.body.append(gl, ov);
+  gl.width = ov.width = W; gl.height = ov.height = H;
+  gl.style.width = ov.style.width = `${W}px`; gl.style.height = ov.style.height = `${H}px`;
+  const renderer = new THREE.WebGLRenderer({ canvas: gl, antialias: true, preserveDrawingBuffer: true });
+  renderer.setPixelRatio(1); renderer.setSize(W, H, false); renderer.setScissorTest(true);
+  const scene = new THREE.Scene();
+  scene.background = new THREE.Color(0xd9dce0);
+  scene.add(new THREE.HemisphereLight(0xffffff, 0x8a8f99, 1.1));
+  const sun = new THREE.DirectionalLight(0xffffff, 1.6); sun.position.set(2, 4, -3); scene.add(sun);
+  const fill = new THREE.DirectionalLight(0xffffff, 0.5); fill.position.set(-3, 2, 4); scene.add(fill);
+  const ground = new THREE.Mesh(new THREE.PlaneGeometry(20, 20), new THREE.MeshBasicMaterial({ color: 0xc4c9cf }));
+  ground.rotation.x = -Math.PI / 2; ground.position.y = -0.002; scene.add(ground);
+  const camera = new THREE.PerspectiveCamera(28, CW / CH, 0.05, 50);
+  const target = new THREE.Vector3(-0.05, 0.4, -0.2);
+  const DIRS = { side: [1, 0.1, 0], three: [0.65, 0.3, -0.75] };
+
+  const friend = buildCat('calico');
+  friend.position.copy(AT); friend.rotation.y = Math.atan2(AT.x, AT.z); // facing her
+  animateCat(friend, 'follow', 0, 0, false);
+  scene.add(friend);
+
+  // one cat standing by the friend; `real` greets the cat itself, else a stand-in that is not one
+  function stand(breed, real) {
+    const cat = buildCat(breed);
+    Object.assign(cat.userData, { idleSeed: 7, idleRate: 1, idleStart: 0 });
+    const stub = new THREE.Group(); stub.position.copy(AT);
+    const s = { started: true, critters: { list: [] }, remotes: { list: [{ group: real ? friend : stub }] } };
+    cat.userData.walkOf = () => s;
+    return cat;
+  }
+  // the first bunt's start, on the cat's own clock
+  function findStart(breed) {
+    const cat = stand(breed, true);
+    for (let i = 0; i < 120 / DT; i++) {
+      animateCat(cat, 'follow', 20 + i * DT, 0, false);
+      const r = cat.userData.headBunt;
+      if (r && r.start >= 0) return r.start;
+    }
+    throw new Error('no bunt in two minutes');
+  }
+
+  function draw() {
+    const ctx = ov.getContext('2d');
+    ctx.clearRect(0, 0, W, H);
+    ctx.fillStyle = '#111'; ctx.font = 'bold 14px system-ui';
+    ctx.fillText('Head-bunt hello. Each pair of rows: BEFORE (main) over AFTER (this change). Seconds from the start of the bunt.', 6, 18);
+    rows.forEach((row, ri) => {
+      const yTop = HEAD + ri * CH;
+      const start = findStart(row.breed);
+      const cat = stand(row.breed, row.after);
+      scene.add(cat);
+      const marks = MARKS.map((s) => Math.round((start + s - 20) / DT));
+      let k = 0;
+      for (let i = 0; k < marks.length; i++) {
+        animateCat(cat, 'follow', 20 + i * DT, 0, false);
+        if (i !== marks[k]) continue;
+        scene.updateMatrixWorld(true);
+        camera.position.copy(target).addScaledVector(new THREE.Vector3(...DIRS[row.view]).normalize(), 3.3);
+        camera.lookAt(target);
+        const x = LEFT + k * CW, y = H - yTop - CH;
+        renderer.setViewport(x, y, CW, CH); renderer.setScissor(x, y, CW, CH);
+        renderer.render(scene, camera);
+        ctx.fillStyle = '#333'; ctx.font = '11px system-ui';
+        ctx.fillText(`${MARKS[k].toFixed(2)} s`, x + 4, yTop + 13);
+        k++;
+      }
+      scene.remove(cat);
+      ctx.fillStyle = row.after ? '#0a5c2e' : '#7a1f1f'; ctx.font = 'bold 13px system-ui';
+      ctx.fillText(row.after ? 'AFTER' : 'BEFORE', 6, yTop + CH / 2 - 8);
+      ctx.fillStyle = '#222'; ctx.font = '12px system-ui';
+      ctx.fillText(row.breed, 6, yTop + CH / 2 + 8);
+      ctx.fillText(row.view, 6, yTop + CH / 2 + 24);
+      ctx.strokeStyle = '#888'; ctx.beginPath(); ctx.moveTo(0, yTop + (row.after ? CH : 0)); ctx.lineTo(W, yTop + (row.after ? CH : 0)); ctx.stroke();
+    });
+  }
+  draw();
+  window.__ready = true;
+</script>
+</body>
+</html>

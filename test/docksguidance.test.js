@@ -80,7 +80,7 @@ describe('asking for help always shows something', () => {
 });
 
 describe('one "go here" at a time', () => {
-  it('a place story puts its marks away while a job is open, and brings them back after', () => {
+  it('a place story marks drop to tier 2-3 while a job is open (job beacon is the only full "go here")', () => {
     const session = { fx: { burst: () => {} }, cuePin: null, cueAsk: null, notice: null, job: /** @type {any} */ (null) };
     const scene = new THREE.Scene();
     const eng = createStoryCues({ place: 'docks', session, scene, ground: { y: () => 0 }, cat: { position: { x: 0, y: 0, z: 0 } }, reducedMotion: true, walk: {} });
@@ -89,8 +89,10 @@ describe('one "go here" at a time', () => {
     expect(session.cuePin).toBeTruthy();
     session.job = { active: true };
     eng.update(0.1, { x: 0, z: 0 }, wanted);
-    expect(session.cuePin).toBeNull();
-    expect(scene.getObjectByName('cue:twinkle')).toBeFalsy();
+    expect(session.cuePin).toBeTruthy();
+    expect(session.cuePin).toMatchObject({ x: 20, z: 0, place: 'docks' });
+    const marksInScene = scene.getObjectByName('cue:twinkle') || scene.getObjectByName('cue:pillar');
+    expect(marksInScene).toBeTruthy();
     session.job = { active: false };
     eng.update(0.1, { x: 0, z: 0 }, wanted);
     expect(session.cuePin).toBeTruthy();
