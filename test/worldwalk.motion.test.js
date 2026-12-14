@@ -6,6 +6,7 @@ import { readdirSync } from 'node:fs';
 import { CATALOG } from '../src/progression.js';
 import { walkMapModel } from '../src/worldwalk/model.js';
 import { createWorldScene, buildTerrain } from '../src/worldwalk/scene.js';
+import { drawLandmark } from '../src/worldwalk/places.js'; // (the miniatures: handed in, as index.js does once their chunk loads)
 import { boardScene } from '../src/worldwalk/boardstyle.js';
 import { createSway } from '../src/worldwalk/sway.js';
 import { createLife } from '../src/worldwalk/life/index.js';
@@ -42,7 +43,7 @@ function makeRoot() {
 }
 /** The real scene with the motion on it, stepped by hand at `hz` frames a second. */
 function rig({ reduced = false, lite = false, make = createWorldScene } = {}) {
-  const scene = make({ reduced, createRenderer: () => /** @type {any} */ (fake()) });
+  const scene = make({ reduced, landmarks: drawLandmark, createRenderer: () => /** @type {any} */ (fake()) });
   scene.resize(800, 450);
   const model = walkMapModel(full(), CATALOG);
   scene.setModel(model);
@@ -73,7 +74,7 @@ const poses = (parts) => JSON.stringify([...parts.values()].map((m) => [m.positi
 describe('every moving part is accounted for', () => {
   it('has a motion or is on the still list, never both, and neither list names a part that is not there', () => {
     const parts = [];
-    buildTerrain(walkMapModel(full(), CATALOG), parts);
+    buildTerrain(walkMapModel(full(), CATALOG), parts, null, drawLandmark);
     expect(parts.length).toBeGreaterThanOrEqual(22);
     for (const { id } of parts) expect([!!motionFor(id), isStill(id)].filter(Boolean), id).toHaveLength(1);
     const names = parts.map((p) => p.id.split(':')[1]);
@@ -84,7 +85,7 @@ describe('every moving part is accounted for', () => {
   });
   it('its phase is seeded by its name: the same every time, different from part to part', () => {
     const parts = [];
-    buildTerrain(walkMapModel(full(), CATALOG), parts);
+    buildTerrain(walkMapModel(full(), CATALOG), parts, null, drawLandmark);
     const ph = parts.map((p) => phaseOf(p.id));
     expect(ph).toEqual(parts.map((p) => phaseOf(p.id)));
     expect(new Set(ph).size).toBe(parts.length);
